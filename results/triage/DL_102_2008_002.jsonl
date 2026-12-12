@@ -1,0 +1,1 @@
+{"act": "DL 102/2008", "ctx": "anexo4", "label": "Listas I e II", "code": "formalized", "why": "Not a real triage: lists I and II are formalized in Law/Acts/DL_102_2008/P002.lean (VerbaI, VerbaII, classe); this line exists only because the citation pattern of tools/coverage.py cannot read a label without digits."}

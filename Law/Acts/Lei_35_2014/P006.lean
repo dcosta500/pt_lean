@@ -1,0 +1,722 @@
+import Law.Common
+import Law.Prazos.Counting
+
+/-!
+# LTFP (Lei 35/2014, annex): life of collective agreements, arbitration, conciliation, mediation, strikes
+
+## Articles formalized
+* Collective agreements: 373 (duration and renewal), 374 (denunciation), 375 (survival, lapse, arbitration).
+* Arbitration: 381 (voluntary), 383 (constitution of the tribunal), 384 (lists of arbitrators).
+* Conciliation and mediation: 388, 389, 391, 392.
+* Strikes: 395 (who may call one), 396 (notice), 398 (services to be kept), 400 (arbitral college),
+  402 (summary decision), 404 (decision).
+
+## Modelling choices and readings
+* Days are `Date.toDays` numbers, `C : Cal` is any holiday calendar (`Law.Prazos`). Periods in plain days follow
+  CC art. 279.º (`ccEnd`, so "15 dias" are two weeks); "dias úteis" are Monday to Friday, not holidays.
+* Moments are hour numbers: hour `h` belongs to day `h / 24`. Forward periods of 24 or 48 hours are one or two
+  days (CC art. 279.º d)); other periods in hours run hour by hour (`fimHoras`). Minimum distances counted
+  back from a moment ("até 48 horas antes", "antecedência mínima de 24 horas") are taken in real hours.
+* Art. 404.º n.º 5: the 12 hours are not moved by Sundays or holidays, because this arbitration may run on any
+  day of the calendar (art. 402.º n.º 1).
+* Months and years end at 24:00 of the corresponding day (CC art. 279.º c)): "decorrido" and "após" hold from the
+  next day. "Há menos de três anos" (402 n.º 5) stops holding on the third anniversary.
+* Art. 373.º: the minimum of one year of n.º 1 is applied to each of the periods that n.º 3 allows. It is not
+  applied to renewals agreed under n.º 2 a), which the text leaves to the agreement.
+* Art. 373.º gives no duration to an agreement that fixes none, though art. 374.º n.º 3 supposes such agreements. CT art.
+  499.º n.º 2 (one year, renewed), which applies through art. 4.º, fills this. `termo373` needs a fixed period.
+* Art. 374.º n.º 2: the notice exceeds three months when three months counted from it end before the term.
+* Art. 375.º n.º 1: the text does not say from when the 18 months run. Both answers are kept (`Inicio375`).
+* Art. 389.º n.º 1: the 15 days may bound the summons or the start of the procedure. Both are kept (`Leitura389`).
+* Art. 395.º: "a maioria dos trabalhadores não esteja representada" has two readings (`Leitura395`).
+* "Terceiro dia posterior" (398) and "quarto dia posterior" (400) name calendar days, with no transfer.
+* Where the text does not say what starts a period (the draws by DGAEP in 381, 383, 388, 392; the month of
+  384 n.º 2), the starting day is an argument.
+* Judgments ("elementos idênticos", "meios idóneos", necessity, proportionality, ...) are `Bool` inputs.
+
+## Findings
+* `seguranca_sem_orgao`: art. 398.º n.ºs 2 and 3 provide negotiation and an arbitral college only for "os serviços
+  mínimos previstos no n.º 1 do artigo anterior". For the safety and maintenance services of art. 397.º n.º 3,
+  which n.º 1 also orders to be defined, nobody decides if there is neither instrument nor agreement.
+  Depends on not extending n.ºs 2 and 3 by analogy. Art. 405.º and DL 259/2009, and CT art. 538.º, do not fill it.
+
+## Observations (not claimed as errors)
+* `leituras395`: the readings differ exactly when the unions represent half of the workers.
+* `greve_mais_de_um_quarto`: a strike called by an assembly has the votes of more than a quarter of the workers.
+* `inicio375_ordem`, `caducidade_ate_21_meses`: the two starts of the 18 months, and a limit valid for both.
+* `convocatoria_antes_do_fim_da_negociacao`: to have the college ready on the fourth day, the draw must be
+  announced while the three days for an agreement are still running.
+* `janela_da_decisao`, `esclarecimento_sem_folga`: the timetable before a strike fits, with no slack at its end.
+
+## Left out
+* 375 n.º 2 as to what the agreed effects are; 381 n.ºs 5, 6, 8; 384 n.ºs 5, 6; 388 n.º 2 and 389 n.º 2 (DGAEP support
+  and place); 392 n.ºs 5, 7, 11; 398 n.º 5 (posting); 400 n.ºs 7, 8 (minutes); 402 n.ºs 2 to 4; 404 n.ºs 4, 6.
+* The effects of a defective notice or of a strike called by someone without power: these articles do not state them.
+-/
+
+namespace Law.Acts.Lei_35_2014.P006
+open Law Law.Date Law.Prazos
+
+/-! ## Common pieces -/
+
+/-- Last hour of day `d`. -/
+def ultimaHora (d : Nat) : Nat := 24 * d + 23
+
+/-- Last hour of a period of `n` hours from an event at hour `h`, counted by CC art. 279.º b), d), e). -/
+def fimHoras (C : Cal) (h n : Nat) : Nat :=
+  if n = 24 then ultimaHora (roll (ccOpen C) (h / 24 + 1))
+  else if n = 48 then ultimaHora (roll (ccOpen C) (h / 24 + 2))
+  else if ccOpen C ((h + n) / 24) then h + n
+  else ultimaHora (roll (ccOpen C) ((h + n) / 24))
+
+/-- Last day of a period of `n` working days counted from day `s`. -/
+def fimUteis (C : Cal) (s n : Nat) : Nat := addC C.biz s n
+
+/-- `a` happened and not later than `limite`. -/
+def emTempo (a : Option Nat) (limite : Nat) : Bool :=
+  match a with | some x => decide (x ≤ limite) | none => false
+
+theorem daysInMonth_le (y m : Nat) : daysInMonth y m ≤ 31 := by
+  unfold daysInMonth; split <;> (try split) <;> omega
+
+/-- Adding the same number of months keeps the order of dates. -/
+theorem addMonths_mono (a b : Date) (k : Nat) (ha : a.valid = true) (hb : b.valid = true) (h : a ≤ b) :
+    addMonths a k ≤ addMonths b k := by
+  obtain ⟨y, m, d⟩ := a
+  obtain ⟨y', m', d'⟩ := b
+  have e1 := daysInMonth_le y m
+  have e2 := daysInMonth_le y' m'
+  simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at ha hb
+  change y * 10000 + m * 100 + d ≤ y' * 10000 + m' * 100 + d' at h
+  change (addMonths ⟨y, m, d⟩ k).key ≤ (addMonths ⟨y', m', d'⟩ k).key
+  simp only [addMonths, key]
+  by_cases hs : y = y' ∧ m = m'
+  · obtain ⟨rfl, rfl⟩ := hs
+    omega
+  · have := daysInMonth_le (y + (m - 1 + k) / 12) ((m - 1 + k) % 12 + 1)
+    omega
+
+/-! ## Art. 373.º: duration and renewal -/
+
+/-- What the agreement says about its renewal. -/
+inductive Renovacao
+  /-- it regulates it: the day on which the `k`-th renewal ends, `none` if there is no such renewal -/
+  | prevista (fim : Nat → Option Date)
+  /-- it says nothing -/
+  | omissa
+
+/-- Source: Lei 35/2014 [anexo] art. 373 n.ºs 1, 3 (vigor 1900-01-01). The periods (in months) that the agreement fixes for each
+matter or homogeneous group of clauses are lawful: none is below one year. -/
+def prazosLicitos (prazos : List Nat) : Bool := prazos.all (12 ≤ ·)
+
+/-- Source: Lei 35/2014 [anexo] art. 373 n.ºs 1, 2 (vigor 1900-01-01). Last day of force of a matter whose agreed period is
+`prazo` months, after `k` renewals: as the agreement provides, or else by successive periods of one year. -/
+def termo373 (entradaEmVigor : Date) (prazo : Nat) (r : Renovacao) (k : Nat) : Option Date :=
+  if k = 0 then some (addMonths entradaEmVigor prazo)
+  else match r with
+    | .prevista fim => fim k
+    | .omissa => some (addMonths entradaEmVigor (prazo + 12 * k))
+
+/-! ## Art. 374.º: denunciation -/
+
+structure Denuncia where
+  dia : Date
+  porOutorgante : Bool
+  porEscrito : Bool
+  dirigidaAOutraParte : Bool
+  comPropostaNegocial : Bool
+
+/-- What the agreement says about its duration. -/
+inductive Duracao
+  /-- a period was fixed: `termo` is the end of that period or of the renewal under way -/
+  | comPrazo (termo : Date)
+  /-- no period was fixed -/
+  | semPrazo (entradaEmVigor : Date)
+
+/-- Source: Lei 35/2014 [anexo] art. 374 n.ºs 2, 3 (vigor 1900-01-01). The moment of the denunciation is allowed: not more than three
+months before the end of the current period, or, without a fixed period, after 10 months in force. -/
+def momentoPermitido (d : Date) : Duracao → Bool
+  | .comPrazo termo => decide (d ≤ termo) && decide (termo ≤ addMonths d 3)
+  | .semPrazo inicio => decide (addMonths inicio 10 < d)
+
+/-- Source: Lei 35/2014 [anexo] art. 374 n.ºs 1, 2, 3 (vigor 1900-01-01). The denunciation is valid: by a signatory, in writing, to the other
+party, with a negotiating proposal, and at an allowed moment. -/
+def denunciaValida (x : Denuncia) (a : Duracao) : Bool :=
+  x.porOutorgante && x.porEscrito && x.dirigidaAOutraParte && x.comPropostaNegocial && momentoPermitido x.dia a
+
+/-! ## Art. 375.º: survival, lapse and what remains -/
+
+/-- From when the 18 months of n.º 1 run. -/
+inductive Inicio375
+  /-- from the end of the current period, as a renewal -/
+  | doTermo
+  /-- from the denunciation itself -/
+  | daDenuncia
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 375 n.ºs 1, 2 (vigor 1900-01-01). Last day in force of an agreement validly denounced on `denuncia`,
+whose current period ends on `termo`: 18 months more, after which it lapses. -/
+def ultimoDiaSobrevigencia (i : Inicio375) (denuncia termo : Date) : Date :=
+  match i with
+  | .doTermo => addMonths termo 18
+  | .daDenuncia => addMonths denuncia 18
+
+/-- Counting from the denunciation never gives a later lapse than counting from the end of the period. -/
+theorem inicio375_ordem (d t : Date) (hd : d.valid = true) (ht : t.valid = true) (h : d ≤ t) :
+    ultimoDiaSobrevigencia .daDenuncia d t ≤ ultimoDiaSobrevigencia .doTermo d t :=
+  addMonths_mono d t 18 hd ht h
+
+/-- With a fixed period, the agreement lapses at most 21 months after a timely denunciation, whichever way the
+18 months are counted. -/
+theorem caducidade_ate_21_meses (i : Inicio375) (d t : Date) (hd : d.valid = true) (ht : t.valid = true)
+    (h : momentoPermitido d (.comPrazo t) = true) :
+    ultimoDiaSobrevigencia i d t ≤ addMonths d 21 := by
+  simp only [momentoPermitido, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h1, h2⟩ := h
+  have key1 : addMonths t 18 ≤ addMonths d 21 := by
+    obtain ⟨y, m, x⟩ := d
+    obtain ⟨y', m', x'⟩ := t
+    have e1 := daysInMonth_le y m
+    have e2 := daysInMonth_le y' m'
+    simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at hd ht
+    change y' * 10000 + m' * 100 + x' ≤ (addMonths ⟨y, m, x⟩ 3).key at h2
+    change (addMonths ⟨y', m', x'⟩ 18).key ≤ (addMonths ⟨y, m, x⟩ 21).key
+    simp only [addMonths, key] at h2 ⊢
+    by_cases hs : y' * 12 + m' = y * 12 + m + 3
+    · have a1 : y' + (m' - 1 + 18) / 12 = y + (m - 1 + 21) / 12 := by omega
+      have a2 : (m' - 1 + 18) % 12 + 1 = (m - 1 + 21) % 12 + 1 := by omega
+      rw [a1, a2]
+      omega
+    · have := daysInMonth_le (y' + (m' - 1 + 18) / 12) ((m' - 1 + 18) % 12 + 1)
+      have := daysInMonth_le (y + (m - 1 + 3) / 12) ((m - 1 + 3) % 12 + 1)
+      have hlt : y' * 12 + m' < y * 12 + m + 3 := by omega
+      have b1 : 1 ≤ min x (daysInMonth (y + (m - 1 + 21) / 12) ((m - 1 + 21) % 12 + 1)) := by
+        have : 1 ≤ daysInMonth (y + (m - 1 + 21) / 12) ((m - 1 + 21) % 12 + 1) := by
+          unfold daysInMonth; split <;> (try split) <;> omega
+        omega
+      omega
+  cases i
+  · exact key1
+  · have := addMonths_mono d t 18 hd ht h1
+    exact Nat.le_trans this key1
+
+/-- Matters on which an agreement produces effects in the contracts. -/
+inductive Materia | remuneracao | duracaoTempoTrabalho | outra
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 375 n.ºs 2, 3 (vigor 1900-01-01). Effects of the lapsed agreement that remain on `dia` (a day after the
+lapse) for a matter. Until a new agreement or arbitral decision is in force, those the parties agreed or, failing that, those already
+produced on pay and working time. The other rights of the worker come from the law itself. -/
+def efeitoMantido (acordoSobreEfeitos : Option (Materia → Bool)) (novoInstrumento : Option Date) (dia : Date)
+    (jaProduzido : Bool) (m : Materia) : Bool :=
+  let substituido := match novoInstrumento with | some n => decide (n ≤ dia) | none => false
+  !substituido && match acordoSobreEfeitos with
+    | some f => f m
+    | none => jaProduzido && (m == .remuneracao || m == .duracaoTempoTrabalho)
+
+/-- Source: Lei 35/2014 [anexo] art. 375 n.º 4 (vigor 1900-01-01). Either party may start the necessary arbitration: one year has passed since
+the lapse, there is no new agreement, the other means are exhausted, and the other party and DGAEP are told. -/
+def podeAcionarArbitragemNecessaria (caducidade dia : Date) (novoAcordo outrosMeiosEsgotados : Bool)
+    (comunicadoAOutraParte comunicadoADGAEP : Bool) : Bool :=
+  decide (addMonths caducidade 12 < dia) && !novoAcordo && outrosMeiosEsgotados &&
+    comunicadoAOutraParte && comunicadoADGAEP
+
+/-! ## Art. 381.º: voluntary arbitration -/
+
+/-- How an arbitrator came to sit. -/
+inductive Origem
+  /-- named by the party -/
+  | parte
+  /-- chosen by the two arbitrators of the parties -/
+  | arbitros
+  /-- drawn by lot by DGAEP -/
+  | sorteio
+  deriving DecidableEq, Repr
+
+/-- The rules of n.ºs 3, 4 and 7, which apply when the parties agreed nothing else. -/
+structure RegrasSupletivas381 where
+  arbitros : Nat
+  /-- how the third arbitrator is found, given whether the other two chose one -/
+  terceiro : Bool → Origem
+  /-- last day for the draw, from the day on which it is clear that no third arbitrator was chosen -/
+  fimSorteio : Nat → Nat
+  /-- last day to send the decision to the parties and to DGAEP, from the day of the decision -/
+  fimEnvio : Nat → Nat
+
+/-- Source: Lei 35/2014 [anexo] art. 381 n.ºs 1, 2, 3, 4, 7 (vigor 1900-01-01). Voluntary arbitration is open at any time and follows the agreement of
+the parties. Without one: three arbitrators, the third chosen by the other two or drawn within five working days; decision sent within 15 days. -/
+def regras381 {α : Type} (acordo : Option α) (C : Cal) : α ⊕ RegrasSupletivas381 :=
+  match acordo with
+  | some a => .inl a
+  | none => .inr
+    { arbitros := 3
+      terceiro := fun escolhido => if escolhido then .arbitros else .sorteio
+      fimSorteio := fun falta => fimUteis C falta 5
+      fimEnvio := fun decisao => ccEnd C decisao 15 }
+
+/-! ## Art. 383.º: constitution of the tribunal in necessary arbitration -/
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.º 1 (vigor 1900-01-01). The arbitration was duly started: a reasoned communication of one party to the
+other and to DGAEP. -/
+def acionadaRegularmente (fundamentada aOutraParte aDGAEP : Bool) : Bool := fundamentada && aOutraParte && aDGAEP
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.º 3 (vigor 1900-01-01). Last hour for each party to name its arbitrator: 48 hours from the communication. -/
+def fimNomeacao (C : Cal) (comunicacao : Nat) : Nat := fimHoras C comunicacao 48
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 3, 4 (vigor 1900-01-01). Last hour to tell the others who was named or chosen: 24 hours from the naming. -/
+def fimComunicacao (C : Cal) (nomeacao : Nat) : Nat := fimHoras C nomeacao 24
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 4, 5 (vigor 1900-01-01). Last hour to choose the third arbitrator: 72 hours from the communication
+of the arbitrators of the parties (the later one, when they are not told at the same time). -/
+def fimEscolhaTerceiro (C : Cal) (comunicacaoA comunicacaoB : Nat) : Nat :=
+  fimHoras C (max comunicacaoA comunicacaoB) 72
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 5, 6 (vigor 1900-01-01). Last day for DGAEP to draw a missing arbitrator (of a party, or the third):
+five working days from the day `falta` on which it is missing. -/
+def fimSorteio383 (C : Cal) (falta : Nat) : Nat := fimUteis C falta 5
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 2, 3, 5 (vigor 1900-01-01). Where the arbitrator of a party comes from: named by it within 48 hours;
+otherwise drawn from the list of its side, unless it offers another within 48 hours of the draw. All moments are hours. -/
+def arbitroDaParte (C : Cal) (comunicacao : Nat) (nomeado : Option Nat) (sorteio : Nat) (oferecido : Option Nat) : Origem :=
+  if emTempo nomeado (fimNomeacao C comunicacao) then .parte
+  else if emTempo oferecido (fimHoras C sorteio 48) then .parte
+  else .sorteio
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 2, 4, 6 (vigor 1900-01-01). Where the third arbitrator comes from: chosen in time by the other two, or drawn
+from the list of presiding arbitrators. -/
+def terceiroArbitro (C : Cal) (comunicacaoA comunicacaoB : Nat) (escolhido : Option Nat) : Origem :=
+  if emTempo escolhido (fimEscolhaTerceiro C comunicacaoA comunicacaoB) then .arbitros else .sorteio
+
+/-- Source: Lei 35/2014 [anexo] art. 383 n.º 7 (vigor 1900-01-01). Hour at which the draw takes place: the hour set, if all the representatives are there;
+otherwise one hour later, with those present. -/
+def horaDoSorteio383 (marcada : Nat) (todosPresentes : Bool) : Nat := if todosPresentes then marcada else marcada + 1
+
+/-! ## Art. 384.º: lists of arbitrators -/
+
+inductive Lado | trabalhadores | empregadoresPublicos
+  deriving DecidableEq, Repr
+
+inductive Elaborador | confederacoesSindicais | membroDoGoverno | presidenteCES
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 384 n.ºs 1, 2 (vigor 1900-01-01). Who draws up the list of a side: the union confederations or the member of the
+Government; if they did not do so as n.º 1 requires (eight arbitrators), the president of the CES. -/
+def quemElabora (l : Lado) (elaborada : Option Nat) : Elaborador :=
+  if elaborada = some 8 then
+    match l with
+    | .trabalhadores => .confederacoesSindicais
+    | .empregadoresPublicos => .membroDoGoverno
+  else .presidenteCES
+
+/-- Source: Lei 35/2014 [anexo] art. 384 n.º 2 (vigor 1900-01-01). Last day for the president of the CES to draw up the missing list: one month from the
+day `devolucao` on which the task passes to him. -/
+def fimListaCES (C : Cal) (devolucao : Date) : Nat := roll (ccOpen C) (addMonths devolucao 1).toDays
+
+inductive Conselho | magistratura | tribunaisAdministrativos | ministerioPublico
+  deriving DecidableEq, Repr
+
+structure ArbitroPresidente where
+  indicadoPor : Conselho
+  /-- "juízes ou magistrados jubilados" -/
+  juizOuMagistradoJubilado : Bool
+
+/-- Source: Lei 35/2014 [anexo] art. 384 n.º 3 (vigor 1900-01-01). The list of presiding arbitrators is properly made up: only retired judges or
+magistrates, three from each of the three councils. -/
+def listaPresidentesRegular (l : List ArbitroPresidente) : Bool :=
+  l.all (·.juizOuMagistradoJubilado) &&
+    [Conselho.magistratura, .tribunaisAdministrativos, .ministerioPublico].all
+      fun c => (l.filter (·.indicadoPor == c)).length == 3
+
+/-- Such a list has nine arbitrators. -/
+theorem presidentes_sao_nove (l : List ArbitroPresidente) (h : listaPresidentesRegular l = true) : l.length = 9 := by
+  have key : l.length = (l.filter (·.indicadoPor == .magistratura)).length +
+      (l.filter (·.indicadoPor == .tribunaisAdministrativos)).length +
+      (l.filter (·.indicadoPor == .ministerioPublico)).length := by
+    clear h
+    induction l with
+    | nil => rfl
+    | cons a t ih =>
+      obtain ⟨c, j⟩ := a
+      cases c <;> simp <;> omega
+  simp [listaPresidentesRegular] at h
+  omega
+
+/-- Source: Lei 35/2014 [anexo] art. 384 n.º 4 (vigor 1900-01-01). A list that took effect on `inicio` is in force on `dia`: three years. -/
+def listaEmVigor (inicio dia : Date) : Bool := decide (inicio ≤ dia) && decide (dia ≤ addMonths inicio 36)
+
+/-! ## Arts. 388.º and 389.º: conciliation -/
+
+/-- Who promotes the conciliation. -/
+inductive Promotor
+  | acordoDasPartes
+  /-- one party; `avisoEscrito` is the day of its written notice to the other -/
+  | umaParte (faltaDeRespostaAProposta : Bool) (avisoEscrito : Option Nat)
+
+/-- Source: Lei 35/2014 [anexo] art. 388 n.º 1 (vigor 1900-01-01). Whether conciliation may be promoted on `dia`: by agreement at any time; by one party if
+its proposal (to make or revise the agreement) had no reply, or otherwise after eight days' written notice.
+
+`none`: the collective agreement regulates conciliation and the article does not apply. -/
+def conciliacaoAdmissivel (regulamentacaoConvencional : Bool) (dia : Nat) (p : Promotor) : Option Bool :=
+  if regulamentacaoConvencional then none
+  else some <| match p with
+    | .acordoDasPartes => true
+    | .umaParte true _ => true
+    | .umaParte false (some a) => decide (a + ccEff 8 < dia)
+    | .umaParte false none => false
+
+/-- Source: Lei 35/2014 [anexo] art. 388 n.ºs 2, 4 (vigor 1900-01-01). The request is in order: made to DGAEP and stating its object. -/
+def requerimentoConciliacaoRegular (aDGAEP indicaObjeto : Bool) : Bool := aDGAEP && indicaObjeto
+
+/-- Source: Lei 35/2014 [anexo] art. 388 n.ºs 2, 3 (vigor 1900-01-01). Last day for DGAEP to draw the conciliator from the presiding arbitrators: five
+working days from `inicio` (the text does not name the event; naturally the request). -/
+def fimSorteioConciliador (C : Cal) (inicio : Nat) : Nat := fimUteis C inicio 5
+
+/-- What the 15 days of art. 389.º n.º 1 limit. -/
+inductive Leitura389
+  /-- the day of the summons -/
+  | convocatoria
+  /-- the day on which the procedure starts -/
+  | inicio
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 389 n.º 1 (vigor 1900-01-01). The conciliator summoned the parties in time: within 15 days of the request. -/
+def convocatoriaEmTempo (C : Cal) (r : Leitura389) (pedido convocatoria inicio : Nat) : Bool :=
+  match r with
+  | .convocatoria => decide (convocatoria ≤ ccEnd C pedido 15)
+  | .inicio => decide (inicio ≤ ccEnd C pedido 15)
+
+/-- Source: Lei 35/2014 [anexo] art. 389 n.º 3 (vigor 1900-01-01). Whether the conciliator must invite someone who takes part in the negotiation: when the
+conciliation is about the revision of an agreement and that party did not ask for it. -/
+def deveConvidar (objetoRevisao parteNoProcessoNegocial requereu : Bool) : Bool :=
+  objetoRevisao && parteNoProcessoNegocial && !requereu
+
+/-- Source: Lei 35/2014 [anexo] art. 389 n.º 4 (vigor 1900-01-01). Last day to answer the invitation: five working days. -/
+def fimRespostaConvite (C : Cal) (convite : Nat) : Nat := fimUteis C convite 5
+
+/-- Source: Lei 35/2014 [anexo] art. 389 n.º 5 (vigor 1900-01-01). A party breaches its duty if it does not attend a conciliation meeting. -/
+def faltaAReuniao (parte compareceu : Bool) : Bool := parte && !compareceu
+
+/-- If DGAEP draws the conciliator within five working days of the request, and there are no holidays, the 15 days of
+art. 389.º n.º 1 end at least a week later. -/
+theorem conciliador_tem_sete_dias (C : Cal) (hh : ∀ z, C.hol z = false) (s : Nat) :
+    fimSorteioConciliador C s + 7 ≤ ccEnd C s 15 := by
+  have hb : C.biz = bizW := by funext z; simp [Cal.biz, bizW, hh]
+  have h1 := bizW_small s 4 (by decide)
+  have h2 := ccEnd_ge C s 15
+  simp only [fimSorteioConciliador, fimUteis, hb]
+  simp only [ccEff] at h2
+  simp at h1 h2
+  omega
+
+/-! ## Arts. 391.º and 392.º: mediation -/
+
+/-- Source: Lei 35/2014 [anexo] art. 391 n.ºs 1, 2, 3 (vigor 1900-01-01). Whether mediation may be requested on `dia`, stating its object: by agreement at any time;
+failing agreement, by one party at DGAEP, one month after the conciliation started. -/
+def mediacaoAdmissivel (acordo : Bool) (inicioConciliacao : Option Date) (dia : Date) (naDGAEP indicaObjeto : Bool) : Bool :=
+  indicaObjeto && (acordo ||
+    (naDGAEP && match inicioConciliacao with | some c => decide (addMonths c 1 < dia) | none => false))
+
+/-- Source: Lei 35/2014 [anexo] art. 392 n.ºs 1, 2 (vigor 1900-01-01). Last day for DGAEP to draw the mediator from the presiding arbitrators: five working
+days from `inicio` (the text does not name the event; naturally the request). -/
+def fimSorteioMediador (C : Cal) (inicio : Nat) : Nat := fimUteis C inicio 5
+
+/-- Who settles the object of the mediation. -/
+inductive FixaObjeto | partes | mediador
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 392 n.ºs 3, 4 (vigor 1900-01-01). The mediator must ask the other party about the object when only one party requested the
+mediation; and who settles the object: the parties, or the mediator if they disagree. -/
+def objetoDaMediacao (requeridaPorUmaSo discordam : Bool) : Bool × FixaObjeto :=
+  (requeridaPorUmaSo, if discordam then .mediador else .partes)
+
+/-- Source: Lei 35/2014 [anexo] art. 392 n.º 6 (vigor 1900-01-01). A party breaches its duty if it misses a meeting called by the mediator. -/
+def faltaAReuniaoMediacao (convocadaPeloMediador compareceu : Bool) : Bool := convocadaPeloMediador && !compareceu
+
+/-- Source: Lei 35/2014 [anexo] art. 392 n.º 8 (vigor 1900-01-01). The proposal was sent as it should: by registered letter, within 30 days of the mediator's
+appointment. -/
+def propostaRegular (C : Cal) (nomeacao envio : Nat) (cartaRegistada : Bool) : Bool :=
+  cartaRegistada && decide (envio ≤ ccEnd C nomeacao 30)
+
+/-- The proposal as one party dealt with it. -/
+structure Resposta where
+  recebida : Nat
+  /-- day of a written acceptance; `none` for a refusal, silence or an oral acceptance -/
+  aceiteEscrito : Option Nat
+
+/-- Source: Lei 35/2014 [anexo] art. 392 n.º 9 (vigor 1900-01-01). The proposal is accepted only if both parties accept it in writing, each within 10 days of
+receiving it; otherwise it counts as refused. -/
+def propostaAceite (C : Cal) (a b : Resposta) : Bool :=
+  emTempo a.aceiteEscrito (ccEnd C a.recebida 10) && emTempo b.aceiteEscrito (ccEnd C b.recebida 10)
+
+/-- Source: Lei 35/2014 [anexo] art. 392 n.º 10 (vigor 1900-01-01). The mediator told both parties the outcome as he should: at the same time, after the period to
+accept has ended for both, and within the next five days. -/
+def resultadoComunicadoRegularmente (C : Cal) (a b : Resposta) (comunicacaoA comunicacaoB : Nat) : Bool :=
+  let fim := max (ccEnd C a.recebida 10) (ccEnd C b.recebida 10)
+  comunicacaoA == comunicacaoB && decide (fim < comunicacaoA) && decide (comunicacaoA ≤ ccEnd C fim 5)
+
+/-! ## Art. 395.º: who may call a strike -/
+
+/-- "a maioria dos trabalhadores não esteja representada por associações sindicais". -/
+inductive Leitura395
+  /-- more than half are not represented -/
+  | maioriaNaoRepresentada
+  /-- it is not the case that more than half are represented -/
+  | naoHaMaioriaRepresentada
+  deriving DecidableEq, Repr
+
+structure Assembleia where
+  trabalhadores : Nat
+  representadosPorSindicatos : Nat
+  convocantes : Nat
+  expressamenteConvocadaParaAGreve : Bool
+  votantes : Nat
+  aFavor : Nat
+  votoSecreto : Bool
+
+/-- The unions do not represent the majority of the workers of the body or service. -/
+def semMaioriaSindical (r : Leitura395) (a : Assembleia) : Bool :=
+  match r with
+  | .maioriaNaoRepresentada => decide (a.trabalhadores < 2 * (a.trabalhadores - a.representadosPorSindicatos))
+  | .naoHaMaioriaRepresentada => decide (2 * a.representadosPorSindicatos ≤ a.trabalhadores)
+
+/-- Source: Lei 35/2014 [anexo] art. 395 (vigor 1900-01-01). The assembly validly decided a strike: the majority is not represented by unions; it was expressly called for
+that by 20 % or 200 workers; most workers of the service voted; and most voters approved, by secret ballot. -/
+def assembleiaDeclaraGreve (r : Leitura395) (a : Assembleia) : Bool :=
+  semMaioriaSindical r a &&
+    a.expressamenteConvocadaParaAGreve && (decide (a.trabalhadores ≤ 5 * a.convocantes) || decide (200 ≤ a.convocantes)) &&
+    decide (a.trabalhadores < 2 * a.votantes) && a.votoSecreto && decide (a.votantes < 2 * a.aFavor)
+
+/-- Source: Lei 35/2014 [anexo] art. 395 (vigor 1900-01-01). A strike may be called by a union, whose right is untouched, or by the assembly. -/
+def greveDeclaradaPorQuemPode (r : Leitura395) (associacaoSindical : Bool) (assembleia : Option Assembleia) : Bool :=
+  associacaoSindical || match assembleia with | some a => assembleiaDeclaraGreve r a | none => false
+
+/-- The two readings differ exactly when the unions represent half of the workers. -/
+theorem leituras395 (a : Assembleia) (h : a.representadosPorSindicatos ≤ a.trabalhadores) :
+    semMaioriaSindical .maioriaNaoRepresentada a ≠ semMaioriaSindical .naoHaMaioriaRepresentada a ↔
+      2 * a.representadosPorSindicatos = a.trabalhadores := by
+  simp only [semMaioriaSindical, ne_eq, decide_eq_decide]
+  omega
+
+/-- A strike called by an assembly has in favour more than a quarter of all the workers of the service. -/
+theorem greve_mais_de_um_quarto (r : Leitura395) (a : Assembleia) (h : assembleiaDeclaraGreve r a = true) :
+    a.trabalhadores < 4 * a.aFavor := by
+  simp [assembleiaDeclaraGreve] at h
+  omega
+
+/-! ## Art. 396.º: notice of the strike -/
+
+/-- Source: Lei 35/2014 [anexo] art. 396 n.º 1 (vigor 1900-01-01). Working days of notice: 5, or 10 in bodies or services that meet imperative social needs. -/
+def diasDeAviso (necessidadesImpreteriveis : Bool) : Nat := if necessidadesImpreteriveis then 10 else 5
+
+/-- Source: Lei 35/2014 [anexo] art. 396 n.º 1 (vigor 1900-01-01). First day on which a strike announced on day `aviso` may start: the day after the working
+days of notice have gone by. -/
+def primeiroDiaDeGreve (C : Cal) (necessidadesImpreteriveis : Bool) (aviso : Nat) : Nat :=
+  fimUteis C aviso (diasDeAviso necessidadesImpreteriveis) + 1
+
+structure AvisoPrevio where
+  dia : Nat
+  porEntidadeComLegitimidade : Bool
+  aoEmpregadorPublico : Bool
+  aoGovernoAdministracaoPublica : Bool
+  aosRestantesMembrosCompetentes : Bool
+  /-- in writing, through the media, or otherwise suitable -/
+  meioIdoneo : Bool
+  propostaServicosSeguranca : Bool
+  propostaServicosMinimos : Bool
+
+/-- Source: Lei 35/2014 [anexo] art. 396 n.ºs 1, 2 (vigor 1900-01-01). The notice of a strike starting on day `inicioGreve` is in order: author, addressees, means,
+working days, the proposal on safety and maintenance services and, where imperative social needs are at stake, one on minimum services. -/
+def avisoRegular (C : Cal) (necessidadesImpreteriveis : Bool) (a : AvisoPrevio) (inicioGreve : Nat) : Bool :=
+  a.porEntidadeComLegitimidade && a.aoEmpregadorPublico && a.aoGovernoAdministracaoPublica &&
+    a.aosRestantesMembrosCompetentes && a.meioIdoneo &&
+    decide (primeiroDiaDeGreve C necessidadesImpreteriveis a.dia ≤ inicioGreve) &&
+    a.propostaServicosSeguranca && (!necessidadesImpreteriveis || a.propostaServicosMinimos)
+
+/-! ## Art. 398.º: services to be kept during the strike -/
+
+inductive Servicos
+  /-- minimum services for imperative social needs (art. 397.º n.º 1) -/
+  | minimos
+  /-- safety and maintenance of equipment and premises (art. 397.º n.º 3) -/
+  | segurancaEManutencao
+  deriving DecidableEq, Repr
+
+inductive Definicao
+  /-- collective instrument or agreement with the workers' representatives -/
+  | instrumentoOuAcordo
+  /-- negotiation called by the member of the Government -/
+  | negociacao
+  | colegioArbitral
+  /-- the article gives the decision to nobody -/
+  | ninguem
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 398 n.ºs 1, 2, 3 (vigor 1900-01-01). Who defines, on day `dia`, the services to be kept in a strike announced on day `aviso`.
+
+`acordo` is the day of an agreement. Minimum services not settled by instrument or agreement are negotiated until the end of the third day after the
+notice, and then belong to an arbitral college of three. N.ºs 2 and 3 speak only of the minimum services of art. 397.º n.º 1. -/
+def quemDefine (s : Servicos) (previstoEmInstrumento : Bool) (acordo : Option Nat) (aviso dia : Nat) : Definicao :=
+  if previstoEmInstrumento || emTempo acordo dia then .instrumentoOuAcordo
+  else match s with
+    | .minimos => if dia ≤ aviso + 3 then .negociacao else .colegioArbitral
+    | .segurancaEManutencao => .ninguem
+
+/-- **Finding**: the cases in which nobody defines the services are exactly those of safety and maintenance services with neither instrument nor
+agreement, on any day before or during the strike. Minimum services always have somebody. -/
+theorem seguranca_sem_orgao (s : Servicos) (p : Bool) (acordo : Option Nat) (aviso dia : Nat) :
+    quemDefine s p acordo aviso dia = .ninguem ↔
+      s = .segurancaEManutencao ∧ p = false ∧ emTempo acordo dia = false := by
+  cases s <;> cases p <;> cases h : emTempo acordo dia <;> simp [quemDefine, h]
+  split <;> simp
+
+/-- Source: Lei 35/2014 [anexo] art. 398 n.º 4 (vigor 1900-01-01). Last hour for the public employer to tell DGAEP that the agreement of n.º 2 has to be negotiated:
+24 hours from receiving the notice. -/
+def fimComunicacaoDGAEP (C : Cal) (rececaoAviso : Nat) : Nat := fimHoras C rececaoAviso 24
+
+/-- Source: Lei 35/2014 [anexo] art. 398 n.º 5 (vigor 1900-01-01). The decision of the college has effect at hour `h`: from its notification to both the workers'
+representatives and those of the public employers. -/
+def decisaoProduzEfeitos (notificadaTrabalhadores notificadaEmpregadores : Option Nat) (h : Nat) : Bool :=
+  emTempo notificadaTrabalhadores h && emTempo notificadaEmpregadores h
+
+inductive Designante | representantesDosTrabalhadores | empregadorPublico
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 35/2014 [anexo] art. 398 n.º 6 (vigor 1900-01-01). Who designates the workers that provide the services: their representatives, until 24 hours before
+the strike starts; if they did not, the public employer. -/
+def quemDesigna (designacaoDosRepresentantes : Option Nat) (inicioGreve : Nat) : Designante :=
+  match designacaoDosRepresentantes with
+  | some d => if d + 24 ≤ inicioGreve then .representantesDosTrabalhadores else .empregadorPublico
+  | none => .empregadorPublico
+
+/-- Source: Lei 35/2014 [anexo] art. 398 n.º 7 (vigor 1900-01-01). The definition of minimum services respects the three principles, which are for judgment. -/
+def definicaoRespeitaPrincipios (necessaria adequada proporcional : Bool) : Bool := necessaria && adequada && proporcional
+
+/-! ## Art. 400.º: the arbitral college -/
+
+/-- Source: Lei 35/2014 [anexo] art. 400 n.º 1 (vigor 1900-01-01). Day on which the member of the Government declares the college constituted: the fourth after the notice. -/
+def diaConstituicaoColegio (aviso : Nat) : Nat := aviso + 4
+
+/-- Source: Lei 35/2014 [anexo] art. 400 n.ºs 2, 3 (vigor 1900-01-01). The numbered balls for one list: its arbitrators in alphabetical order (`antes`), leaving out those
+legally barred in the case. Ball `i` is the arbitrator in position `i`. -/
+def bolas {α : Type} (antes : α → α → Bool) (impedido : α → Bool) (lista : List α) : List α :=
+  (lista.mergeSort antes).filter fun x => !impedido x
+
+/-- Source: Lei 35/2014 [anexo] art. 400 n.ºs 3, 4 (vigor 1900-01-01). Outcome of a draw in which the balls came out in the order `ordem`: the first is the sitting
+arbitrator, the others his substitutes. `none` if not every ball was drawn once, or there was none. -/
+def resultadoSorteio {α : Type} (bs : List α) (ordem : List Nat) : Option (α × List α) :=
+  if ordem.isPerm (List.range bs.length) then
+    match ordem.filterMap (bs[·]?) with
+    | [] => none
+    | efetivo :: suplentes => some (efetivo, suplentes)
+  else none
+
+/-- Source: Lei 35/2014 [anexo] art. 400 n.º 5 (vigor 1900-01-01). The representatives were told of the day and hour of the draw at least 24 hours before. -/
+def convocatoriaSorteioRegular (notificacao sorteio : Nat) : Bool := decide (notificacao + 24 ≤ sorteio)
+
+/-- Source: Lei 35/2014 [anexo] art. 400 n.º 6 (vigor 1900-01-01). Number of DGAEP workers designated to attend the draw: one for each absent representative. -/
+def trabalhadoresDGAEPNoSorteio (presenteTrabalhadores presenteEmpregadores : Bool) : Nat :=
+  (if presenteTrabalhadores then 0 else 1) + (if presenteEmpregadores then 0 else 1)
+
+structure AmbitoGreve where
+  inicio : Nat
+  fim : Nat
+  /-- areas and sectors covered, as codes -/
+  areas : List Nat
+  setores : List Nat
+
+/-- Two strikes coincide, in whole or in part, in period, in area and in sector. -/
+def coincidem (a b : AmbitoGreve) : Bool :=
+  decide (a.inicio ≤ b.fim) && decide (b.inicio ≤ a.fim) && a.areas.any (b.areas.contains ·) && a.setores.any (b.setores.contains ·)
+
+/-- Source: Lei 35/2014 [anexo] art. 400 n.º 9 (vigor 1900-01-01). The member of the Government may give the decision to the college of another strike: it is still pending there,
+the strikes coincide at least in part, and that college agrees. -/
+def podeRemeterAOutroColegio (estaGreve outraGreve : AmbitoGreve) (pendente parecerFavoravel : Bool) : Bool :=
+  pendente && coincidem estaGreve outraGreve && parecerFavoravel
+
+/-- For the college to be drawn by the end of the fourth day, the representatives must be told of the draw before the end of the third day, while the
+agreement that would make it useless is still possible. -/
+theorem convocatoria_antes_do_fim_da_negociacao (aviso notificacao sorteio : Nat)
+    (h1 : convocatoriaSorteioRegular notificacao sorteio = true)
+    (h2 : sorteio ≤ ultimaHora (diaConstituicaoColegio aviso)) :
+    quemDefine .minimos false none aviso (notificacao / 24) = .negociacao := by
+  simp [convocatoriaSorteioRegular, ultimaHora, diaConstituicaoColegio] at h1 h2
+  simp [quemDefine, emTempo]
+  omega
+
+/-! ## Art. 402.º: start and summary decision -/
+
+/-- An earlier decision on minimum services, as compared with the case under way. -/
+structure DecisaoAnterior where
+  data : Date
+  mesmasPartes : Bool
+  elementosRelevantesIdenticos : Bool
+  /-- decided as the tribunal now intends to decide -/
+  mesmoSentido : Bool
+
+/-- Source: Lei 35/2014 [anexo] art. 402 n.º 1 (vigor 1900-01-01). The arbitration may be under way at hour `h`: any day, from the notification of the arbitrators drawn. -/
+def arbitragemIniciada (notificacaoArbitros h : Nat) : Bool := decide (notificacaoArbitros ≤ h)
+
+/-- Source: Lei 35/2014 [anexo] art. 402 n.º 5 (vigor 1900-01-01). The tribunal may decide at once, without hearing the parties or taking evidence: at least three decisions to the same
+effect, with the same parties and identical relevant elements, the last less than three years old, and equal circumstances now. -/
+def decisaoImediataAdmissivel (anteriores : List DecisaoAnterior) (hoje : Date) (iguaisCircunstancias : Bool) : Bool :=
+  let l := anteriores.filter fun d => d.mesmasPartes && d.elementosRelevantesIdenticos && d.mesmoSentido
+  decide (3 ≤ l.length) && l.any (fun d => decide (d.data ≤ hoje) && decide (hoje < addMonths d.data 36)) && iguaisCircunstancias
+
+/-! ## Art. 404.º: the decision -/
+
+/-- Source: Lei 35/2014 [anexo] art. 404 n.º 1 (vigor 1900-01-01). The decision was notified in time: at least 48 hours before the strike starts. -/
+def decisaoNotificadaEmTempo (notificacao inicioGreve : Nat) : Bool := decide (notificacao + 48 ≤ inicioGreve)
+
+structure DecisaoArbitral where
+  arbitros : Nat
+  assinaturas : Nat
+  fundamentada : Bool
+  escrita : Bool
+  identificaPartes : Bool
+  identificaObjeto : Bool
+  identificaArbitros : Bool
+  indicaLugarEData : Bool
+  /-- names the arbitrators who could not sign -/
+  indicaQuemNaoPodeAssinar : Bool
+  haVotosDeVencido : Bool
+  incluiVotosDeVencidoIdentificados : Bool
+
+/-- Source: Lei 35/2014 [anexo] art. 404 n.ºs 2, 3 (vigor 1900-01-01). The final decision has the required form and content: reasons, writing, the mentions of a) to f), signatures of at least a
+majority of the arbitrators, and the dissenting votes. Mention f) is needed only if some arbitrator did not sign. -/
+def decisaoRegular (d : DecisaoArbitral) : Bool :=
+  d.fundamentada && d.escrita && d.identificaPartes && d.identificaObjeto && d.identificaArbitros && d.indicaLugarEData &&
+    decide (d.assinaturas ≤ d.arbitros) && decide (d.arbitros < 2 * d.assinaturas) &&
+    (d.assinaturas == d.arbitros || d.indicaQuemNaoPodeAssinar) &&
+    (!d.haVotosDeVencido || d.incluiVotosDeVencidoIdentificados)
+
+/-- Source: Lei 35/2014 [anexo] art. 404 n.º 5 (vigor 1900-01-01). A party may ask the tribunal to clear up an obscurity or ambiguity of the decision or its grounds at hour `pedido`: within
+12 hours of its notification. -/
+def esclarecimentoEmTempo (notificacao pedido : Nat) : Bool :=
+  decide (notificacao ≤ pedido) && decide (pedido ≤ notificacao + 12)
+
+/-- In every calendar, where 10 working days of notice are due, the decision may still be notified at any time in the six days after the
+college is constituted. -/
+theorem janela_da_decisao (C : Cal) (aviso inicio n : Nat) (hi : primeiroDiaDeGreve C true aviso ≤ inicio)
+    (hn : n ≤ ultimaHora (diaConstituicaoColegio aviso + 6)) :
+    decisaoNotificadaEmTempo n (24 * inicio) = true := by
+  have h1 := addC_sub C.biz bizW (fun z h => biz_sub_bizW C z h) aviso 10
+  have h2 := (bizW_bounds aviso 10 (by decide)).1
+  simp only [primeiroDiaDeGreve, fimUteis, diasDeAviso, ↓reduceIte] at hi
+  simp only [ultimaHora, diaConstituicaoColegio] at hn
+  simp only [decisaoNotificadaEmTempo, decide_eq_true_eq]
+  simp at h2
+  omega
+
+/-- A clarification may be asked for 12 hours and, under DL 259/2009, art. 27.º, must be answered in the 12 hours after those. An answer within these
+limits never comes after the last moment to designate the workers. If the decision was notified at the last moment and both periods are used up, it comes
+exactly at that moment: one hour later only the public employer may designate. -/
+theorem esclarecimento_sem_folga (notificacao resposta inicioGreve : Nat)
+    (h1 : decisaoNotificadaEmTempo notificacao inicioGreve = true) (h2 : resposta ≤ notificacao + 12 + 12) :
+    quemDesigna (some resposta) inicioGreve = .representantesDosTrabalhadores ∧
+      (notificacao + 48 = inicioGreve → resposta = notificacao + 12 + 12 →
+        quemDesigna (some (resposta + 1)) inicioGreve = .empregadorPublico) := by
+  simp [decisaoNotificadaEmTempo] at h1
+  simp only [quemDesigna]
+  refine ⟨if_pos (by omega), fun h4 h5 => if_neg (by omega)⟩
+
+end Law.Acts.Lei_35_2014.P006

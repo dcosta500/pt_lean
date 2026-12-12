@@ -1,0 +1,1108 @@
+import Law.Common
+import Law.Fiscal.CPPT
+
+/-!
+# Código dos Contratos Públicos (DL 18/2008, anexo): arts. 283-A to 378, execution of contracts and public works
+
+## Articles formalized
+283-A, 290-A, 292, 295, 296, 299-A, 304, 315, 318-A, 319-A, 321-A, 327, 332, 333, 334, 345, 353, 354, 359, 361, 366,
+372, 373, 378. Nothing is triaged.
+
+## Modelling choices and readings
+* Days are day numbers (`Date.toDays`); a period of `n` days counted from an event of day `e` ends on day `e + n`
+  (art. 471 n.º 1 a), b)). Months and years go from a `Date` to the corresponding day (`Law.Fiscal.CPPT.addMonths`,
+  same rule as art. 471 n.º 1 c)). Ends are nominal: the transfer of an end falling on a closed day (art. 471 n.º 1 d))
+  is not applied.
+* Money is in cents (`Nat`). Percentages are compared exactly; where an article gives a share of an amount, the
+  definition returns the exact numerator and the docstring gives the divisor, because the Code has no rounding rule.
+* Judgments ("motivo atendível", "boa fé", "gravemente prejudicial", "adequado") are `Bool` inputs.
+* Silence (arts. 319-A, 345, 361, 373) goes through one function, `comSilencio`: an answer after the period has no
+  effect, because acceptance has already happened.
+* Art. 283-A n.º 1 b): when the contract is not in writing (art. 95 n.º 3) the act compared with the standstill is the
+  start of execution, which is what art. 95 n.º 3 forbids. n.º 2 c): "não antes de 10 dias após" is day ≥ publication + 10,
+  while a standstill that must have "decorrido" is day > notification + 10.
+* Art. 295 n.º 5: "primeiro ano" etc. are the years of the period for correcting defects, counted from its start (the
+  article does not name the trigger). n.º 2: "progressivamente" is read as proportional to what was delivered.
+* Art. 332 n.º 2: "nesse último caso" is read as the case where termination gravely harms the public interest.
+* Art. 354 n.º 2: the text gives two triggers (event, knowledge) joined by "ou"; `leituras354` gives the exact cases
+  where they differ.
+* Art. 361 n.º 4: "para além do que seja estritamente necessário" qualifies only the partial deadlines; price and total
+  period cannot change at all.
+* Art. 373 n.º 3: in design-and-build contracts the contractor always makes a proposal, whatever the kind of works.
+* Art. 378 n.º 2, final part: errors induced by the owner's elements leave n.º 2 but may still fall under n.ºs 3 to 5.
+
+## Findings
+* `conflito_299_299A`: art. 299 n.º 4 says the contractual payment period may not exceed 60 days "em qualquer caso";
+  art. 299-A n.º 1 voids periods over 60 days only "sem motivo atendível e justificado". A justified period over 60 days
+  for a debt of the public party is forbidden by the first and spared by the second. Depends on reading art. 299-A as
+  covering debts of the public party, as its n.º 2 (referral to art. 299, which only deals with those) indicates.
+* `caucao_sobrevive_garantia`: with a defects period over three and under five years, art. 295 n.º 5 still releases the last
+  instalments at the end of the fourth and fifth years, after the guaranteed obligation has ended; with exactly three
+  years everything is released within 30 days of the end. Depends on reading the years of n.º 5 as fixed, which is its
+  letter, and counted from the start of that period.
+* `fundamento_e_inalcancavel`, `atingir_nao_basta`: art. 333 n.º 1 e) allows termination if the accumulated penalties
+  "exceder" the limit of art. 329 n.º 2, but that rule says they "não pode[m] exceder" it, and art. 329 n.º 3 treats
+  termination as available once the limit is "atingido". Depends on reading "valor acumulado das sanções" as the value of
+  the penalties validly applied (not of those that would have accrued without the cap).
+* `sem_base_de_pagamento`: art. 373 n.º 7 has the works executed and paid, pending agreement, on the owner's
+  counter-proposal, but n.º 5 makes the counter-proposal optional ("podendo"). After a bare refusal no price applies.
+  Depends on reading "podendo" as a faculty.
+
+## Properties (not defects)
+* `fundamentos_exclusivos`, `salvaguarda_completa`: the two annulment grounds of art. 283-A n.º 1 never coexist, because the
+  standstill only applies when a notice was published in the JOUE; hence the safe harbour of n.º 2, which names only
+  ground a), is enough.
+* `justificacao_so_adia_30`: under art. 321-A the main contractor's objection delays direct payment by 30 days at most.
+* `nulidade_inverte`: an unjustified clause of more than 60 days gives the debtor a shorter period than one of 60.
+* `oposicao_tardia_face_a_aviso_curto`: a contractual notice under 15 days (art. 327 n.º 3) lets the refusal start while the
+  public party may still oppose it.
+* `resolver_antes_de_suspender`: for a debt over 25 % of the price, termination by declaration (art. 332 n.º 4) can take
+  effect before a suspension for non-payment under art. 366 n.º 3 b) can begin.
+* `lacuna_dia_notificacao`: art. 318-A n.ºs 5 and 6 leave out obligations created on the day of the notification, before it.
+
+## Left out
+Duties without a testable condition (290-A n.º 1 permanence of the monitoring, 304 n.º 2 content of orders, 361 n.ºs 1 and 2
+contents of the plan), cross-references to other regimes (arts. 88, 90, 325 n.ºs 2 to 4, CPA arts. 69 to 76, CPTA), the
+contents of the JOUE notice model, the statutory rate of default interest (parameter-free: only the days of delay are
+given), and the sameness of conditions after an assignment (318-A n.º 3), which only says that nothing changes.
+Art. 333 n.º 4 says "os atos que as aplicaram", wording of art. 329 n.º 5 with no antecedent here; it is read as the act of
+termination.
+-/
+
+namespace Law.Acts.DL_18_2008.P005
+
+open Law Law.Date
+open Law.Fiscal.CPPT (addMonths)
+
+/-! ## Silence as acceptance (shared by arts. 319-A, 345, 361, 373) -/
+
+/-- What the public party communicated. `outra`: a communication that neither accepts nor refuses. -/
+inductive Comunicacao
+  | aceita | recusa | outra
+  deriving DecidableEq, Repr
+
+inductive Resultado
+  | pendente | aceite | recusado
+  deriving DecidableEq, Repr
+
+/-- State on day `d` of a request that is accepted by silence when nothing is communicated up to day `fim`. -/
+def comSilencio (fim : Nat) (resposta : Option (Nat × Comunicacao)) (d : Nat) : Resultado :=
+  match resposta with
+  | some (r, c) =>
+      if r ≤ fim then
+        if r ≤ d then
+          match c with
+          | .aceita => .aceite
+          | .recusa => .recusado
+          | .outra => .pendente
+        else .pendente
+      else if fim < d then .aceite else .pendente
+  | none => if fim < d then .aceite else .pendente
+
+/-- A refusal sent after the period changes nothing: the request is accepted on every later day. -/
+theorem resposta_tardia_ineficaz (fim r d : Nat) (c : Comunicacao) (hr : fim < r) (hd : fim < d) :
+    comSilencio fim (some (r, c)) d = .aceite := by
+  simp [comSilencio, hd, Nat.not_le.mpr hr]
+
+/-! ## Art. 283-A — annulment for defects of the award procedure -/
+
+/-- A concluded contract, as far as art. 283-A looks at it. `ato` is the day of the signature or, for a contract not in
+writing, of the start of execution. -/
+structure Celebracao where
+  escrito : Bool
+  ajusteDiretoOuConsulta : Bool
+  anuncioJOUE : Bool
+  anuncioJOUEExigivel : Bool
+  /-- framework agreement covering all aspects, or concluded with one entity only -/
+  acordoQuadro : Bool
+  umaSoProposta : Bool
+  /-- day of the notification of the award (to all tenderers, art. 104) -/
+  notificacao : Nat
+  ato : Nat
+  /-- procedure chosen on a material ground of arts. 24 to 27 -/
+  criterioMaterial : Bool
+  /-- day of publication of the voluntary transparency notice of art. 78-A -/
+  anuncioVoluntario : Option Nat
+  /-- any other ground ("designadamente") -/
+  outroFundamento : Bool
+
+/-- Auxiliary (arts. 95 n.º 4 and 104 n.º 2): does the ten-day standstill apply? -/
+def suspensaoAplicavel (c : Celebracao) : Bool :=
+  c.anuncioJOUE && !c.acordoQuadro && !c.umaSoProposta && !(c.escrito && c.ajusteDiretoOuConsulta)
+
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 1 a) (vigor 2026-10-01). Ground a): no notice in the JOUE although one was required. -/
+def fundamentoSemAnuncio (c : Celebracao) : Bool := c.anuncioJOUEExigivel && !c.anuncioJOUE
+
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 1 b) (vigor 2026-10-01). Ground b): concluded before the applicable ten-day standstill has run. -/
+def fundamentoSuspensao (c : Celebracao) : Bool :=
+  suspensaoAplicavel c && decide (c.ato ≤ c.notificacao + 10)
+
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 2 (vigor 2026-10-01). Safe harbour against ground a): material ground, voluntary notice, and
+signature not before ten days after its publication, cumulatively. -/
+def salvaguarda (c : Celebracao) : Bool :=
+  c.criterioMaterial && match c.anuncioVoluntario with
+    | some p => decide (p + 10 ≤ c.ato)
+    | none => false
+
+/-- Source: DL 18/2008 [anexo] art. 283-A n.ºs 1, 2 (vigor 2026-10-01). The contract can be annulled. -/
+def anulavel (c : Celebracao) : Bool :=
+  (fundamentoSemAnuncio c && !salvaguarda c) || fundamentoSuspensao c || c.outroFundamento
+
+/-- The two named grounds never coexist. -/
+theorem fundamentos_exclusivos (c : Celebracao) :
+    ¬ (fundamentoSemAnuncio c = true ∧ fundamentoSuspensao c = true) := by
+  cases h : c.anuncioJOUE <;> simp [fundamentoSemAnuncio, fundamentoSuspensao, suspensaoAplicavel, h]
+
+/-- So a contract without a JOUE notice that meets n.º 2 is safe from both, although n.º 2 mentions only ground a). -/
+theorem salvaguarda_completa (c : Celebracao) (hs : salvaguarda c = true) (hj : c.anuncioJOUE = false)
+    (ho : c.outroFundamento = false) : anulavel c = false := by
+  simp [anulavel, fundamentoSuspensao, suspensaoAplicavel, hs, hj, ho]
+
+/-- Reason invoked to keep the contract in force. -/
+inductive RazaoManutencao
+  /-- costs of delay, of a new procedure, of changing the contractor, of legal duties arising from the annulment, or other
+  economic interest directly related to the contract -/
+  | economicaDireta
+  /-- any other; `imperiosa`: the court finds it imperative and requiring that the contract stay in force -/
+  | outra (imperiosa : Bool)
+  deriving DecidableEq, Repr
+
+/-- What the decision orders instead of annulment. -/
+inductive Consequencia
+  | reducaoDuracao (nova : Nat)
+  | sancaoPecuniaria (montante : Nat)
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 4 (vigor 2026-10-01). Economic interest directly related to the contract is no reason of general interest. -/
+def razaoAtendivel : RazaoManutencao → Bool
+  | .economicaDireta => false
+  | .outra i => i
+
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 3 (vigor 2026-10-01). The decision (of a court or arbitral tribunal) may set the annulment aside: an
+admissible reason and one of two consequences, a shorter duration or a penalty of at most the contract price. -/
+def afastamentoValido (duracao preco : Nat) (r : RazaoManutencao) : Consequencia → Bool
+  | .reducaoDuracao nova => razaoAtendivel r && decide (nova < duracao)
+  | .sancaoPecuniaria m => razaoAtendivel r && decide (m ≤ preco)
+
+/-! ## Art. 290-A — contract manager -/
+
+/-- Source: DL 18/2008 [anexo] art. 290-A n.ºs 1, 2 (vigor 2026-10-01). At least one manager; with more than one, their duties must be defined. -/
+def designacaoValida (gestores : Nat) (funcoesDefinidas : Bool) : Bool :=
+  decide (1 ≤ gestores) && (decide (gestores = 1) || funcoesDefinidas)
+
+/-- Source: DL 18/2008 [anexo] art. 290-A n.º 3 (vigor 2026-10-01). Performance indicators are mandatory for contracts of special technical or financial
+complexity or lasting more than three years. -/
+def indicadoresObrigatorios (complexidadeEspecial : Bool) (inicio fim : Date) : Bool :=
+  complexidadeEspecial || decide (addMonths inicio 36 < fim)
+
+/-- Source: DL 18/2008 [anexo] art. 290-A n.º 4 (vigor 2026-10-01). A manager who detects a deviation, defect or anomaly complies only by informing the
+competent body at once and proposing suitable corrective measures in a reasoned report. -/
+def deverComunicacaoCumprido (anomaliaDetetada comunicadaDeImediato relatorioComMedidas : Bool) : Bool :=
+  !anomaliaDetetada || (comunicadaDeImediato && relatorioComMedidas)
+
+inductive Medida
+  | modificacaoContrato | cessacaoContrato | outraCorretiva
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 290-A n.º 5 (vigor 2026-10-01). Powers that may be delegated to the manager: corrective measures, except modification
+and termination of the contract. -/
+def delegavel : Medida → Bool
+  | .outraCorretiva => true
+  | _ => false
+
+/-- Source: DL 18/2008 [anexo] art. 290-A n.ºs 6, 7 (vigor 2026-10-01). Who may manage: nobody with an impediment under CPA arts. 69 to 76 or a conflict of
+interests (art. 1-A n.º 4); a third party only in exceptional, duly reasoned cases. -/
+def podeSerGestor (terceiro casoExcecional fundamentado impedidoCPA conflitoInteresses : Bool) : Bool :=
+  !impedidoCPA && !conflitoInteresses && (!terceiro || (casoExcecional && fundamentado))
+
+/-! ## Art. 292 — advance payments -/
+
+structure Adiantamento where
+  /-- total of the advances -/
+  valor : Nat
+  precoContratual : Nat
+  /-- security given for the advances -/
+  caucao : Nat
+  /-- the expenditure falls in more than one economic year -/
+  variosAnosEconomicos : Bool
+  /-- value of the performances and preparatory or ancillary acts carried out by the end of the year of the advances -/
+  realizadoAteFimDoAno : Nat
+  previstoNoContrato : Bool
+  /-- introduced later, with a ground for modification justifying it and within the limits of the Code -/
+  introduzidoPorModificacaoValida : Bool
+  casoExcecional : Bool
+  /-- reasoned decision of the body competent to authorise the expenditure -/
+  decisaoFundamentada : Bool
+
+/-- Source: DL 18/2008 [anexo] art. 292 n.º 1 a), b) (vigor 1900-01-01). At most 30 % of the price, and security at least equal to the advances. -/
+def condicoesGerais292 (a : Adiantamento) : Bool :=
+  decide (100 * a.valor ≤ 30 * a.precoContratual) && decide (a.valor ≤ a.caucao)
+
+/-- Source: DL 18/2008 [anexo] art. 292 n.º 2 (vigor 1900-01-01). Over several economic years, work worth at least the advances must be done by the end
+of the year in which they are made. -/
+def condicaoPlurianual292 (a : Adiantamento) : Bool :=
+  !a.variosAnosEconomicos || decide (a.valor ≤ a.realizadoAteFimDoAno)
+
+/-- Source: DL 18/2008 [anexo] art. 292 n.ºs 1, 2, 3, 4 (vigor 1900-01-01). The advance is admissible: always provided for in the contract (or by a valid
+modification), and either meeting n.ºs 1 and 2 or exceptional with a reasoned decision. For contracts with a price paid by the public party. -/
+def adiantamentoAdmissivel (a : Adiantamento) : Bool :=
+  (a.previstoNoContrato || a.introduzidoPorModificacaoValida) &&
+    ((condicoesGerais292 a && condicaoPlurianual292 a) || (a.casoExcecional && a.decisaoFundamentada))
+
+/-- Source: DL 18/2008 [anexo] art. 292 n.ºs 5, 6 (vigor 1900-01-01). Default imputation: the advances are deducted from the payments provided for in the
+contract; each pair is (payment, deduction). How the deduction is spread must be fixed in the contract, so any spreading qualifies. -/
+def imputacaoValida (adiantado : Nat) (l : List (Nat × Nat)) : Prop :=
+  (∀ x ∈ l, x.2 ≤ x.1) ∧ (l.map (·.2)).sum = adiantado
+
+/-! ## Art. 295 — release of the security -/
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.º 1 (vigor 2022-12-02). The release rules are those of the contract; they can change during execution only with a
+ground for modification that justifies it and within the limits of the Code. -/
+def alteracaoRegimeAdmissivel (fundamentoJustifica respeitaLimites : Bool) : Bool :=
+  fundamentoJustifica && respeitaLimites
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.º 2 (vigor 2022-12-02). Security for advances: part to be released once goods or services worth `prestado` were
+delivered against an advance of `adiantado`; numerator, to be divided by `adiantado`. -/
+def liberacaoAdiantamentoNum (caucao adiantado prestado : Nat) : Nat := caucao * min prestado adiantado
+
+/-- One instalment: months after the start of the defects period, extra days, percentage of the security. -/
+structure Parcela where
+  meses : Nat
+  dias : Nat
+  pct : Nat
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.ºs 4, 5 (vigor 2022-12-02). Calendar for a defects period of `p` months: up to three years, everything within 30 days
+of its end; beyond, 30, 30, 15, 15 and 10 % at the end of the first five years. -/
+def calendario (p : Nat) : List Parcela :=
+  if p ≤ 36 then [⟨p, 30, 100⟩]
+  else [⟨12, 0, 30⟩, ⟨24, 0, 30⟩, ⟨36, 0, 15⟩, ⟨48, 0, 15⟩, ⟨60, 0, 10⟩]
+
+/-- Last day to release an instalment, the defects period starting on `inicio`. -/
+def Parcela.dia (x : Parcela) (inicio : Date) : Nat := (addMonths inicio x.meses).toDays + x.dias
+
+/-- Defects obligations of the contract. -/
+inductive Garantia
+  /-- none; all the contractor's obligations were performed on day `cumprimento` -/
+  | nenhuma (cumprimento : Nat)
+  /-- a period of `meses` months starting on `inicio` -/
+  | prazo (inicio : Date) (meses : Nat)
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.ºs 3, 4, 5 (vigor 2022-12-02). Percentage of the performance security that must have been released by day `d`; without
+defects obligations, all of it within 30 days of the performance of all obligations. -/
+def pctDevida (g : Garantia) (d : Nat) : Nat :=
+  match g with
+  | .nenhuma c => if c + 30 ≤ d then 100 else 0
+  | .prazo i p => ((calendario p).map fun x => if x.dia i ≤ d then x.pct else 0).sum
+
+theorem calendario_total (p : Nat) : ((calendario p).map (·.pct)).sum = 100 := by
+  unfold calendario; split <;> rfl
+
+theorem pctDevida_le (g : Garantia) (d : Nat) : pctDevida g d ≤ 100 := by
+  cases g with
+  | nenhuma c => simp only [pctDevida]; split <;> omega
+  | prazo i p =>
+    simp only [pctDevida, calendario]
+    split <;> simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] <;> (repeat' split) <;> omega
+
+/-- Percentage whose release falls after the end of the defects period itself (n.º 4's 30 days are not counted as later). -/
+def pctAposTermo (p : Nat) : Nat := ((calendario p).map fun x => if p < x.meses then x.pct else 0).sum
+
+/-- A defects period between three and five years: 25 % (under four years) or 10 % (under five) of the security stays with
+the public party after the obligation it guarantees has ended. For every other period nothing does. -/
+theorem caucao_sobrevive_garantia (p : Nat) :
+    pctAposTermo p = if 36 < p ∧ p < 48 then 25 else if 48 ≤ p ∧ p < 60 then 10 else 0 := by
+  unfold pctAposTermo calendario
+  split <;> simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] <;> (repeat' split) <;> omega
+
+/-- A set of elements of the works with its own guarantee period (structural, non-structural, equipment). -/
+structure Conjunto where
+  valor : Nat
+  inicio : Date
+  meses : Nat
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.º 7 (vigor 2022-12-02). Different guarantee periods (art. 397 n.º 2) and partial acceptances: each set releases the share
+of the security matching its value. Amount due by day `d`: `caucao` times this, divided by 100 times the total value of the sets. -/
+def liberacaoPorConjuntos (l : List Conjunto) (d : Nat) : Nat :=
+  (l.map fun c => c.valor * pctDevida (.prazo c.inicio c.meses) d).sum
+
+/-- The sets together never release more than the whole security. -/
+theorem liberacaoPorConjuntos_le (l : List Conjunto) (d : Nat) :
+    liberacaoPorConjuntos l d ≤ 100 * (l.map (·.valor)).sum := by
+  induction l with
+  | nil => simp [liberacaoPorConjuntos]
+  | cons c t ih =>
+    have h := Nat.mul_le_mul_left c.valor (pctDevida_le (.prazo c.inicio c.meses) d)
+    simp only [liberacaoPorConjuntos, List.map_cons, List.sum_cons] at ih ⊢
+    omega
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.º 8 (vigor 2022-12-02). The releases of n.ºs 4 to 7 depend on there being no defects, or on those detected so far being
+corrected, unless the public party decides otherwise; the release of n.º 3 (`semGarantia`) does not. -/
+def liberacaoExigivel (semGarantia defeitosPorCorrigir decisaoEmContrario : Bool) : Bool :=
+  semGarantia || !defeitosPorCorrigir || decisaoEmContrario
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.º 9 (vigor 2022-12-02). The contractor may release the security himself on day `d`: the release was due on day `prazo` and did not
+happen, he notified the public party afterwards, and 15 days passed without compliance. -/
+def autoLiberacao (exigivel : Bool) (prazo notificacao d : Nat) (liberada : Bool) : Bool :=
+  exigivel && !liberada && decide (prazo < notificacao) && decide (notificacao + 15 < d)
+
+/-- Source: DL 18/2008 [anexo] art. 295 n.º 10 (vigor 2022-12-02). Compensation for late release: the cost of keeping the security for the days beyond the due day, plus
+any other damage ("designadamente"). -/
+def indemnizacaoMora295 (custoDiario prazo liberacao outrosDanos : Nat) : Nat :=
+  custoDiario * (liberacao - prazo) + if prazo < liberacao then outrosDanos else 0
+
+/-! ## Art. 296 — calling the security -/
+
+/-- Source: DL 18/2008 [anexo] art. 296 n.º 1 (vigor 1900-01-01). Amount the public party may call, without a prior court or arbitral decision: what the contractor owes
+because of non-performance (penalties, losses, penalty clauses, other sums), within the security. -/
+def montanteExecutavel (caucao sancoes prejuizos clausulasPenais outras : Nat) : Nat :=
+  min caucao (sancoes + prejuizos + clausulasPenais + outras)
+
+/-- Source: DL 18/2008 [anexo] art. 296 n.º 2 (vigor 1900-01-01). After a total or partial call, the contractor fails to renew the value within 15 days of the notification
+made for that purpose (`renovacao`: day of the renewal). Seen on day `d`. -/
+def renovacaoEmFalta (notificacao : Nat) (renovacao : Option Nat) (d : Nat) : Bool :=
+  decide (notificacao + 15 < d) && match renovacao with
+    | some r => decide (d < r)
+    | none => true
+
+/-- Source: DL 18/2008 [anexo] art. 296 n.º 3 (vigor 1900-01-01). An undue call gives the contractor compensation for the resulting losses. -/
+def indemnizacaoExecucaoIndevida (executado executavel prejuizosDaExecucao : Nat) : Nat :=
+  if executavel < executado then prejuizosDaExecucao else 0
+
+/-! ## Art. 299-A — clauses on when money debts fall due -/
+
+/-- Source: DL 18/2008 [anexo] art. 299-A n.º 1 (vigor 1900-01-01). A clause giving more than 60 days is void unless an acceptable reason justifies it in the concrete
+circumstances. -/
+def clausulaNula (dias : Nat) (motivoAtendivel : Bool) : Bool := decide (60 < dias) && !motivoAtendivel
+
+/-- Source: DL 18/2008 [anexo] art. 299-A n.º 2 (vigor 1900-01-01). Days until the debt falls due: a void clause counts as not written and the 30 days of art. 299 n.º 1 apply
+(from the receipt of the invoice or the other events listed there). -/
+def prazoEfetivo (dias : Nat) (motivoAtendivel : Bool) : Nat :=
+  if clausulaNula dias motivoAtendivel then 30 else dias
+
+/-- Asking for more than 60 days without a reason leaves the debtor worse off than asking for 60. -/
+theorem nulidade_inverte (dias : Nat) (h : 60 < dias) : prazoEfetivo dias false < prazoEfetivo 60 false := by
+  simp [prazoEfetivo, clausulaNula, h]
+
+/-- Auxiliary (art. 299 n.º 4): the contract may set another period, "não devendo este exceder, em qualquer caso, 60 dias". -/
+def permitido299n4 (dias : Nat) : Bool := decide (dias ≤ 60)
+
+/-- The two articles disagree exactly on justified periods of more than 60 days: valid for art. 299-A, forbidden by
+art. 299 n.º 4. -/
+theorem conflito_299_299A (dias : Nat) (motivo : Bool) :
+    (clausulaNula dias motivo = false ∧ permitido299n4 dias = false) ↔ (60 < dias ∧ motivo = true) := by
+  cases motivo <;> simp [clausulaNula, permitido299n4]
+
+/-! ## Art. 304 — direction of performance -/
+
+/-- Source: DL 18/2008 [anexo] art. 304 n.º 1 (vigor 1900-01-01). When the public party may direct: a matter necessary for performance that is unregulated or insufficiently
+regulated, to avoid inconvenient or untimely performance, strictly as needed (art. 303 n.º 2) and outside the contractor's reserved autonomy. -/
+def poderDirecao (necessaria carenteDeRegulacao evitaInconveniente limitadaAoNecessario reservaDeAutonomia : Bool) : Bool :=
+  necessaria && carenteDeRegulacao && evitaInconveniente && limitadaAoNecessario && !reservaDeAutonomia
+
+/-- Source: DL 18/2008 [anexo] art. 304 n.º 3 (vigor 1900-01-01). Form of an order given on day `emissao`: in writing; or oral if the circumstances impose it, then put in writing
+and notified (day `reducao`) within five days, unless there is a justified impediment. -/
+def formaRegular (escrita circunstanciasImpoemOral : Bool) (emissao : Nat) (reducao : Option Nat) (justoImpedimento : Bool) :
+    Bool :=
+  escrita || (circunstanciasImpoemOral && match reducao with
+    | some r => decide (r ≤ emissao + 5) || justoImpedimento
+    | none => justoImpedimento)
+
+/-! ## Art. 315 — publicity of modifications -/
+
+/-- Ground of the modification: the paragraph of art. 312 n.º 1. -/
+inductive Alinea312
+  | a | b | c | d | e
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 315 n.º 1 (vigor 2026-10-01). Last day to publish a modification, complementary performances included, in the public contracts portal. -/
+def prazoPublicitacao (concretizacao : Nat) : Nat := concretizacao + 5
+
+/-- Source: DL 18/2008 [anexo] art. 315 n.º 1 (vigor 2026-10-01). Last day on which the publication must be kept: six months after the contract ends. -/
+def publicitacaoAte (extincao : Date) : Nat := (addMonths extincao 6).toDays
+
+/-- Source: DL 18/2008 [anexo] art. 315 n.º 2 (vigor 2026-10-01). A notice in the JOUE is also needed when the award procedure was advertised there and the modification rests
+on c) or d) of art. 312 n.º 1. -/
+def exigeJOUE (procedimentoComJOUE : Bool) (f : Alinea312) : Bool :=
+  procedimentoComJOUE && (f == .c || f == .d)
+
+/-- Published on or before day `d`. -/
+def feitoAte (x : Option Nat) (d : Nat) : Bool :=
+  match x with
+  | some p => decide (p ≤ d)
+  | none => false
+
+/-- Source: DL 18/2008 [anexo] art. 315 n.º 3 (vigor 2026-10-01). The modification has effect for payments on day `d`: published as n.ºs 1 and 2 require or, for works executed on the
+owner's counter-proposal (`caso375n2`), by his unilateral declaration. Late publication still counts from its day. -/
+def eficazParaPagamentos (procedimentoComJOUE : Bool) (f : Alinea312) (portal joue : Option Nat) (caso375n2 : Bool)
+    (declaracaoUnilateral : Option Nat) (d : Nat) : Bool :=
+  if caso375n2 then feitoAte declaracaoUnilateral d
+  else feitoAte portal d && (!exigeJOUE procedimentoComJOUE f || feitoAte joue d)
+
+/-! ## Art. 318-A — assignment of the contract for breach -/
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.º 1 (vigor 2026-10-01). Assignment is possible if the contract provides for it and the contractor's breach meets the conditions for termination. -/
+def cessaoAdmissivel (previstaNoContrato incumprimento pressupostosResolucao : Bool) : Bool :=
+  previstaNoContrato && incumprimento && pressupostosResolucao
+
+/-- A tenderer of the original procedure, and whether it agrees when asked. -/
+structure Concorrente where
+  id : Nat
+  aceita : Bool
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.ºs 1, 2 (vigor 2026-10-01). The tenderers, listed by final ranking and without the defaulting contractor, are asked one by one; the assignee is
+the first who agrees. -/
+def cessionario (ordenados : List Concorrente) : Option Concorrente := ordenados.find? (·.aceita)
+
+/-- A moment: day and minute of the day. -/
+structure Momento where
+  dia : Nat
+  minuto : Nat
+  deriving DecidableEq, Repr
+
+def Momento.antes (a b : Momento) : Bool := decide (a.dia < b.dia) || (decide (a.dia = b.dia) && decide (a.minuto < b.minuto))
+
+inductive Posicao | direito | obrigacao
+  deriving DecidableEq, Repr
+
+inductive Destino
+  /-- passes to the assignee on the day the act takes effect, without opposition -/
+  | automatica
+  /-- binds the assignee only if it says so after the assignment -/
+  | seDeclarar
+  | semRegra
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.ºs 5, 6 (vigor 2026-10-01). What happens to a right or obligation of the contractor created at moment `c`, the act being notified at moment `n`:
+n.º 5 covers those created "em data anterior à da notificação", n.º 6 the obligations assumed "depois da notificação". -/
+def destino (p : Posicao) (c n : Momento) : Destino :=
+  if c.dia < n.dia then .automatica
+  else if p = .obrigacao ∧ n.antes c = true then .seDeclarar
+  else .semRegra
+
+/-- Obligations without a rule: those created on the day of the notification but not after it. -/
+theorem lacuna_dia_notificacao (c n : Momento) :
+    destino .obrigacao c n = .semRegra ↔ c.dia = n.dia ∧ c.minuto ≤ n.minuto := by
+  unfold destino Momento.antes
+  by_cases h1 : c.dia < n.dia
+  · simp [h1]; omega
+  · by_cases h2 : n.dia < c.dia
+    · simp [h1, h2]; omega
+    · have : n.dia = c.dia := by omega
+      by_cases h3 : n.minuto < c.minuto <;> simp [this, h3] <;> omega
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.º 4 (vigor 2026-10-01). The assignment works by the act of the public party alone, from the day it states. -/
+def cessaoEficaz (atoPraticado : Bool) (dataIndicada d : Nat) : Bool := atoPraticado && decide (dataIndicada ≤ d)
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.º 7 (vigor 2026-10-01). The first contractor's security is reduced in proportion to the value actually performed; numerator of what
+remains, to be divided by `valorTotal`. -/
+def caucaoReduzidaNum (caucao valorTotal executado : Nat) : Nat := caucao * (valorTotal - executado)
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.º 7 (vigor 2026-10-01). Day of the release of what remains: six months after the assignment or, with guarantee obligations, after the end of
+the last of their periods (`fimGarantias`: their last days). Done by notice of the public party to the depositaries or issuers. -/
+def liberacaoAposCessao (cessao : Date) (fimGarantias : List Nat) : Nat :=
+  match fimGarantias with
+  | [] => (addMonths cessao 6).toDays
+  | l => l.foldl max 0 + 1
+
+/-- Source: DL 18/2008 [anexo] art. 318-A n.º 8 (vigor 2026-10-01). The position in the subcontracts passes automatically, unless the assignee refuses. -/
+def subcontratoTransmitido (cessionarioRecusa : Bool) : Bool := !cessionarioRecusa
+
+/-! ## Art. 319-A — subcontracting -/
+
+/-- Source: DL 18/2008 [anexo] art. 319-A n.ºs 2, 3 (vigor 1900-01-01). The contract validly reserves a performance to the contractor: critical, for reasons tied to its object, by a
+clause adequate, limited to what is necessary and not restricting competition. -/
+def reservaValida (critica razoesDoObjeto adequadaELimitada restringeConcorrencia : Bool) : Bool :=
+  critica && razoesDoObjeto && adequadaELimitada && !restringeConcorrencia
+
+structure Subcontratacao where
+  habilitacaoApresentada : Bool
+  /-- the contract expressly makes subcontracting depend on technical / financial capacity -/
+  contratoExigeTecnica : Bool
+  contratoExigeFinanceira : Bool
+  /-- the contractor relied on subcontractors' capacity to qualify -/
+  capacidadeUsadaNaQualificacao : Bool
+  temCapacidadeTecnica : Bool
+  temCapacidadeFinanceira : Bool
+  /-- minimum technical capacity for the performances to be subcontracted -/
+  temCapacidadeTecnicaDasPrestacoes : Bool
+
+/-- Source: DL 18/2008 [anexo] art. 319-A n.ºs 4, 5 (vigor 1900-01-01). Requirements of every authorisation, also when the contract itself authorises (checked then at the time of
+subcontracting): qualification documents, and the capacities required by the contract or used to qualify. -/
+def requisitosSubcontratacao (s : Subcontratacao) : Bool :=
+  s.habilitacaoApresentada
+    && (!s.contratoExigeTecnica || s.temCapacidadeTecnica)
+    && (!s.contratoExigeFinanceira || s.temCapacidadeFinanceira)
+    && (!s.capacidadeUsadaNaQualificacao || s.temCapacidadeTecnicaDasPrestacoes)
+
+/-- Source: DL 18/2008 [anexo] art. 319-A n.ºs 1, 6, 7, 8 (vigor 1900-01-01). Proposal to subcontract made during execution on day `apresentacao` (reasoned, with all supporting documents when
+`instruida`): the public party has 30 days; with no communication in that time it is accepted. A badly documented one starts no period. -/
+def propostaSubcontratacao (apresentacao : Nat) (instruida : Bool) (resposta : Option (Nat × Comunicacao)) (d : Nat) :
+    Resultado :=
+  if instruida then comSilencio (apresentacao + 30) resposta d
+  else match resposta with
+    | some (r, .aceita) => if r ≤ d then .aceite else .pendente
+    | some (r, .recusa) => if r ≤ d then .recusado else .pendente
+    | _ => .pendente
+
+/-! ## Art. 321-A — direct payment to the subcontractor -/
+
+inductive TipoContrato
+  | concessaoObras | concessaoServicos | parceriaPublicoPrivada | outro
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 321-A n.º 6 (vigor 2026-10-01). Not applicable to concessions of works or services nor to public-private partnerships. -/
+def aplicavel321A : TipoContrato → Bool
+  | .outro => true
+  | _ => false
+
+/-- Source: DL 18/2008 [anexo] art. 321-A n.º 1 (vigor 2026-10-01). Sum withheld from the contractor when the subcontractor claims `emAtraso`: the same amount, out of what is owed under the main contract. -/
+def retencao321A (emAtraso devidoAoCocontratante : Nat) : Nat := min emAtraso devidoAoCocontratante
+
+/-- The contractor's reply to the notification: justified reason, and day of reply plus the days in which he proposes to pay. -/
+structure Justificacao where
+  motivoJustificado : Bool
+  dia : Nat
+  prazoProposto : Nat
+
+/-- Source: DL 18/2008 [anexo] art. 321-A n.º 2 (vigor 2026-10-01). A valid justification must propose to pay the debt within at most 30 days. -/
+def justificacaoValida (j : Justificacao) : Bool := j.motivoJustificado && decide (j.prazoProposto ≤ 30)
+
+/-- Source: DL 18/2008 [anexo] art. 321-A n.ºs 2, 3 (vigor 2026-10-01). On day `d`, after the contractor was notified and while the debt is unpaid, the public party must pay the subcontractor:
+the rules of the contract do not forbid payments to third parties, and there is no valid justification or its proposed period has passed. No period is fixed for
+the reply, so `oposicao = none` means that none was given. -/
+def devePagarDiretamente (t : TipoContrato) (proibidoPagarTerceiros : Bool) (oposicao : Option Justificacao) (d : Nat) : Bool :=
+  aplicavel321A t && !proibidoPagarTerceiros && match oposicao with
+    | some j => !justificacaoValida j || decide (j.dia + j.prazoProposto < d)
+    | none => true
+
+/-- Source: DL 18/2008 [anexo] art. 321-A n.ºs 4, 5 (vigor 2026-10-01). Amount paid directly, limited to the debts to the contractor due and unpaid plus the future ones it recognised; and what is
+still owed to the contractor after set-off. -/
+def pagamentoDireto (emDivida vencidosNaoPagos futurosReconhecidos : Nat) : Nat × Nat :=
+  let limite := vencidosNaoPagos + futurosReconhecidos
+  (min emDivida limite, limite - min emDivida limite)
+
+/-- However good the reason, the contractor's objection cannot hold direct payment for more than 30 days after his reply. -/
+theorem justificacao_so_adia_30 (j : Justificacao) (d : Nat) (h : j.dia + 30 < d) :
+    devePagarDiretamente .outro false (some j) d = true := by
+  simp only [devePagarDiretamente, aplicavel321A, justificacaoValida]
+  by_cases hp : j.prazoProposto ≤ 30
+  · have : j.dia + j.prazoProposto < d := by omega
+    simp [this]
+  · simp [hp]
+
+/-! ## Art. 327 — exceptio non adimpleti contractus of the contractor -/
+
+/-- The reasoned decision of the public party opposing the refusal. -/
+structure ResolucaoFundamentada where
+  dia : Nat
+  /-- declares, with reasons, that the refusal would gravely harm the public interest -/
+  declaraGravePrejuizo : Bool
+  /-- annulled or suspended by the court (n.º 5) -/
+  anuladaOuSuspensa : Bool
+
+/-- Source: DL 18/2008 [anexo] art. 327 n.º 4 (vigor 2026-10-01). The opposition is effective: within 15 days of the contractor's notification and with the required declaration. -/
+def oposicaoEficaz (notificacao : Nat) (r : ResolucaoFundamentada) : Bool :=
+  decide (r.dia ≤ notificacao + 15) && r.declaraGravePrejuizo && !r.anuladaOuSuspensa
+
+/-- Source: DL 18/2008 [anexo] art. 327 n.ºs 1, 3, 4 (vigor 2026-10-01). The contractor may refuse to perform on day `d`: bilateral contract, breach imputable to the public party, notice with reasons
+at least 15 days earlier (or the notice set in the contract), and no effective opposition by then. -/
+def recusaLicita (bilateral incumprimentoImputavel notificacaoFundamentada : Bool) (notificacao : Nat) (avisoContratual : Option Nat)
+    (oposicao : Option ResolucaoFundamentada) (d : Nat) : Bool :=
+  bilateral && incumprimentoImputavel && notificacaoFundamentada && decide (notificacao + avisoContratual.getD 15 ≤ d) &&
+    match oposicao with
+    | some r => !(oposicaoEficaz notificacao r && decide (r.dia ≤ d))
+    | none => true
+
+/-- Source: DL 18/2008 [anexo] art. 327 n.º 5 (vigor 2026-10-01). When the contractor may ask the court to annul the decision and suspend its effects. -/
+def podePedirAnulacao (viabilidadeManifestamenteEmCausa excessivamenteOneroso : Bool) : Bool :=
+  viabilidadeManifestamenteEmCausa || excessivamenteOneroso
+
+/-- With a contractual notice `a` there is a day on which the refusal is lawful and an opposition still to come in time will
+stop it, if and only if `a < 15`. With the statutory notice the two periods end together. -/
+theorem oposicao_tardia_face_a_aviso_curto (n a : Nat) :
+    (∃ r : ResolucaoFundamentada, oposicaoEficaz n r = true ∧ ∃ d, d < r.dia ∧
+      recusaLicita true true true n (some a) (some r) d = true ∧
+      recusaLicita true true true n (some a) (some r) (max r.dia d) = false) ↔ a < 15 := by
+  constructor
+  · rintro ⟨r, ho, d, hd, h, -⟩
+    simp [oposicaoEficaz] at ho
+    simp [recusaLicita] at h
+    omega
+  · intro h
+    refine ⟨⟨n + 15, true, false⟩, by simp [oposicaoEficaz], n + a, by simp; omega, ?_, ?_⟩
+    · simp [recusaLicita, oposicaoEficaz]; omega
+    · simp [recusaLicita, oposicaoEficaz]; omega
+
+/-! ## Art. 332 — termination by the contractor -/
+
+/-- Source: DL 18/2008 [anexo] art. 332 n.º 1 c) (vigor 1900-01-01). Non-payment by the public party for more than six months after `vencimento`, or arrears over 25 % of the contract price without interest.
+`emDivida` is the capital due on day `d`. -/
+def incumprimentoPecuniario (vencimento : Date) (emDivida precoContratual d : Nat) : Bool :=
+  decide (0 < emDivida) &&
+    (decide ((addMonths vencimento 6).toDays < d) ||
+      (decide (vencimento.toDays < d) && decide (25 * precoContratual < 100 * emDivida)))
+
+inductive Fundamento332
+  /-- a) abnormal and unforeseeable change of circumstances -/
+  | alteracaoCircunstancias
+  /-- b) definitive breach imputable to the public party -/
+  | incumprimentoDefinitivo
+  /-- c) see `incumprimentoPecuniario` -/
+  | pecuniario
+  /-- d) unlawful use of the powers over the contract, making it contrary to good faith to demand its continuation -/
+  | exercicioIlicitoDePoderes
+  /-- e) breach of court or arbitral decisions on the contract -/
+  | incumprimentoDeDecisoes
+  /-- other serious breach specially provided for in the contract -/
+  | previstoNoContrato
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 332 n.º 2 (vigor 1900-01-01). Extra condition for a): termination does not gravely harm the public interest or, if it does, keeping the contract manifestly endangers
+the contractor's viability or is excessively onerous, after weighing the public and private interests. -/
+def condicaoAlteracao (gravePrejuizo viabilidadeEmCausa excessivamenteOneroso ponderacaoFavoravel : Bool) : Bool :=
+  !gravePrejuizo || ((viabilidadeEmCausa || excessivamenteOneroso) && ponderacaoFavoravel)
+
+/-- Source: DL 18/2008 [anexo] art. 332 n.ºs 1, 2 (vigor 1900-01-01). The contractor may terminate on ground `f`, whose facts are verified; a) also needs the condition of n.º 2. Compensation is independent of this. -/
+def direitoResolucao332 (f : Fundamento332) (verificado condicaoN2 : Bool) : Bool :=
+  verificado && match f with
+    | .alteracaoCircunstancias => condicaoN2
+    | _ => true
+
+/-- Source: DL 18/2008 [anexo] art. 332 n.ºs 3, 4 (vigor 1900-01-01). Termination is exercised in court or by arbitration; only for c) is a declaration to the public party enough. -/
+def bastaDeclaracao : Fundamento332 → Bool
+  | .pecuniario => true
+  | _ => false
+
+/-- Source: DL 18/2008 [anexo] art. 332 n.º 4 (vigor 1900-01-01). Day on which the declaration received on day `recepcao` takes effect: 30 days later, or never (`none`) if the public party pays the arrears with
+default interest (day `pagamentoComJuros`) within that time. -/
+def efeitoDeclaracao (recepcao : Nat) (pagamentoComJuros : Option Nat) : Option Nat :=
+  match pagamentoComJuros with
+  | some p => if p ≤ recepcao + 30 then none else some (recepcao + 30)
+  | none => some (recepcao + 30)
+
+/-! ## Art. 333 — termination as a sanction -/
+
+/-- Facts for art. 333 n.º 1. -/
+structure Situacao333 where
+  incumprimentoDefinitivo : Bool
+  incumprimentoDeOrdens : Bool
+  oposicaoReiteradaFiscalizacao : Bool
+  cessaoOuSubcontratacaoIrregular : Bool
+  /-- it would be against good faith for the contractor to demand that the public party stay bound -/
+  contrariaBoaFe : Bool
+  /-- accumulated money penalties applied, and contract price -/
+  sancoesAcumuladas : Nat
+  precoContratual : Nat
+  incumprimentoDeDecisoes : Bool
+  caucaoNaoRenovada : Bool
+  insolvencia : Bool
+  /-- other serious breach specially provided for in the contract -/
+  previstoNoContrato : Bool
+
+/-- Source: DL 18/2008 [anexo] art. 333 n.º 1 e) (vigor 2026-10-01). Accumulated money penalties above the limit of art. 329 n.º 2 (20 % of the contract price). -/
+def sancoesExcedemLimite (sancoes preco : Nat) : Bool := decide (20 * preco < 100 * sancoes)
+
+/-- Source: DL 18/2008 [anexo] art. 333 n.º 1 (vigor 2026-10-01). The public party may terminate the contract as a sanction. For g) see `renovacaoEmFalta`. -/
+def resolucaoSancionatoria (s : Situacao333) : Bool :=
+  s.incumprimentoDefinitivo || s.incumprimentoDeOrdens || s.oposicaoReiteradaFiscalizacao
+    || (s.cessaoOuSubcontratacaoIrregular && s.contrariaBoaFe)
+    || sancoesExcedemLimite s.sancoesAcumuladas s.precoContratual
+    || s.incumprimentoDeDecisoes || s.caucaoNaoRenovada || s.insolvencia || s.previstoNoContrato
+
+/-- Source: DL 18/2008 [anexo] art. 333 n.ºs 2, 3 (vigor 2026-10-01). The contractor's liability (which includes the losses from a new award procedure) is deducted from what he is owed: what is still paid to
+him, and what is left to collect by calling the guarantees. -/
+def acertoResolucao (devidoAoCocontratante responsabilidade : Nat) : Nat × Nat :=
+  (devidoAoCocontratante - responsabilidade, responsabilidade - devidoAoCocontratante)
+
+/-- Source: DL 18/2008 [anexo] art. 333 n.º 4 (vigor 2026-10-01). Last day to inform the IMPIC, only for ground a): 10 days after the act can no longer be challenged. -/
+def comunicacaoIMPIC (incumprimentoDefinitivo : Bool) (inimpugnavel : Nat) : Option Nat :=
+  if incumprimentoDefinitivo then some (inimpugnavel + 10) else none
+
+/-- Auxiliary (art. 329 n.ºs 2, 3): the limit on accumulated penalties in percent, raised once it was reached and the public party
+decided not to terminate because that would gravely harm the public interest. -/
+def limite329 (decidiuNaoResolver : Bool) : Nat := if decidiuNaoResolver then 30 else 20
+
+/-- As long as the public party has not decided to keep the contract, penalties that respect art. 329 n.º 2 never trigger
+ground e): it opens only after the decision not to terminate. -/
+theorem fundamento_e_inalcancavel (sancoes preco : Nat) (decidiu : Bool)
+    (hcap : 100 * sancoes ≤ limite329 decidiu * preco) (he : sancoesExcedemLimite sancoes preco = true) :
+    decidiu = true := by
+  cases decidiu
+  · simp [limite329] at hcap; simp [sancoesExcedemLimite] at he; omega
+  · rfl
+
+/-- At exactly the limit, where art. 329 n.º 3 presupposes a choice to terminate, ground e) is not met. -/
+theorem atingir_nao_basta (sancoes preco : Nat) (h : 100 * sancoes = 20 * preco) :
+    sancoesExcedemLimite sancoes preco = false := by
+  simp [sancoesExcedemLimite]; omega
+
+/-! ## Art. 334 — termination for reasons of public interest -/
+
+/-- Source: DL 18/2008 [anexo] art. 334 n.º 1 (vigor 1900-01-01). Requires duly reasoned public interest and payment of fair compensation. -/
+def resolucaoInteressePublico (razoes fundamentada pagaIndemnizacao : Bool) : Bool :=
+  razoes && fundamentada && pagaIndemnizacao
+
+/-- Source: DL 18/2008 [anexo] art. 334 n.º 2 (vigor 1900-01-01). Compensation: actual losses plus lost profits, the latter less the benefit of receiving the expected gains early. -/
+def indemnizacao334 (danosEmergentes lucrosCessantes beneficioAntecipacao : Nat) : Nat :=
+  danosEmergentes + (lucrosCessantes - beneficioAntecipacao)
+
+/-- Source: DL 18/2008 [anexo] art. 334 n.º 3 (vigor 1900-01-01). Days of default interest owed on day `d` on unpaid compensation: they run once 30 days have passed since the amount was definitively fixed. -/
+def diasMora334 (apuramento d : Nat) : Nat := d - (apuramento + 30)
+
+/-! ## Art. 345 — the contractor's safeguards about records of works -/
+
+/-- How the claim or reservation was made. -/
+inductive Reclamacao345
+  /-- in the record itself, signed on day `assinatura`, perhaps followed by a written statement of reasons -/
+  | noAuto (assinatura : Nat) (exposicao : Option Nat)
+  /-- separately: day the record was notified to the contractor, day of delivery -/
+  | separada (notificacao entrega : Nat)
+
+/-- Source: DL 18/2008 [anexo] art. 345 n.ºs 1, 3, 4 (vigor 1900-01-01). In time: in the record itself (the statement of reasons, optional, within 15 days, counted from the signature), or within 10 days of the
+notification of the record. -/
+def tempestiva345 : Reclamacao345 → Bool
+  | .noAuto _ none => true
+  | .noAuto s (some e) => decide (e ≤ s + 15)
+  | .separada n e => decide (e ≤ n + 10)
+
+/-- Source: DL 18/2008 [anexo] art. 345 n.º 5 (vigor 1900-01-01). Last day for the owner to decide and notify: 15 days from the signature of the record, or from the delivery of the claim or of the statement of
+reasons when there is one. -/
+def fimDecisao345 : Reclamacao345 → Nat
+  | .noAuto s none => s + 15
+  | .noAuto _ (some e) => e + 15
+  | .separada _ e => e + 15
+
+/-- Source: DL 18/2008 [anexo] art. 345 n.º 5 (vigor 1900-01-01). State of a timely claim on day `d`; silence grants the claim or accepts the reservation. -/
+def decisao345 (r : Reclamacao345) (resposta : Option (Nat × Comunicacao)) (d : Nat) : Option Resultado :=
+  if tempestiva345 r then some (comSilencio (fimDecisao345 r) resposta d) else none
+
+/-- Source: DL 18/2008 [anexo] art. 345 n.ºs 2, 6 (vigor 1900-01-01). Regular record: in writing, signed by the owner's representative, a duplicate given to the contractor, and signed by the contractor or, if he
+refuses, with the refusal and its reason noted and two witnesses. -/
+def autoRegular (escrito assinadoDono duplicadoEntregue assinadoEmpreiteiro mencaoRecusaERazao : Bool) (testemunhas : Nat) : Bool :=
+  escrito && assinadoDono && duplicadoEntregue && (assinadoEmpreiteiro || (mencaoRecusaERazao && decide (2 ≤ testemunhas)))
+
+/-- Source: DL 18/2008 [anexo] art. 345 n.º 7 (vigor 1900-01-01). The missing record of an act that needed one can be held against the contractor unless the omission is unjustified and imputable to the owner. -/
+def omissaoOponivel (justificada imputavelAoDono : Bool) : Bool := justificada || !imputavelAoDono
+
+/-! ## Art. 353 — reinforcement of the security -/
+
+/-- Source: DL 18/2008 [anexo] art. 353 n.ºs 1, 2 (vigor 1900-01-01). Deduction from a partial payment, in units of 10⁻⁵ cent (`scaled`): 5 %, or the lower rate set in the contract (a higher one has no effect);
+nothing if the contract waives it or it is replaced by State securities, bank guarantee on first demand or surety insurance. -/
+def deducaoReforco (pagamento : Cents) (taxaContratual : Option Rate) (dispensada substituida : Bool) : Int :=
+  if dispensada || substituida then 0
+  else scaled pagamento (match taxaContratual with
+    | some t => min t 5000
+    | none => 5000)
+
+/-! ## Art. 354 — rebalancing for higher costs caused by the owner -/
+
+/-- Source: DL 18/2008 [anexo] art. 354 n.º 1 (vigor 2018-01-01). Right to financial rebalancing: the owner did or caused something that made the works harder and their costs higher. -/
+def direitoReposicao (factoDoDono maiorDificuldade agravamentoEncargos : Bool) : Bool :=
+  factoDoDono && maiorDificuldade && agravamentoEncargos
+
+/-- Trigger of the 30 days. -/
+inductive Leitura354 | evento | conhecimento
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 354 n.ºs 2, 3 (vigor 2018-01-01). The claim (a written request with grounds and evidence) of day `reclamacao` avoids the lapse of the right: within 30 days of the event or of its
+knowledge by the contractor, even if the extent of the damage is not yet known. -/
+def reclamacaoATempo (l : Leitura354) (evento conhecimento reclamacao : Nat) : Bool :=
+  match l with
+  | .evento => decide (reclamacao ≤ evento + 30)
+  | .conhecimento => decide (reclamacao ≤ conhecimento + 30)
+
+/-- The readings differ exactly for claims made after 30 days from the event and within 30 days of its knowledge. -/
+theorem leituras354 (e k r : Nat) (hk : e ≤ k) :
+    reclamacaoATempo .evento e k r ≠ reclamacaoATempo .conhecimento e k r ↔ e + 30 < r ∧ r ≤ k + 30 := by
+  by_cases h1 : r ≤ e + 30 <;> by_cases h2 : r ≤ k + 30 <;> simp [reclamacaoATempo, h1, h2] <;> omega
+
+/-- Source: DL 18/2008 [anexo] art. 354 n.º 4 (vigor 2018-01-01). Last day for the owner to decide: 90 days, plus the extension he decided if further steps were needed. -/
+def fimDecisao354 (reclamacao : Nat) (diligenciasNecessarias : Bool) (prorrogacao : Nat) : Nat :=
+  reclamacao + 90 + if diligenciasNecessarias then prorrogacao else 0
+
+/-- Source: DL 18/2008 [anexo] art. 354 n.º 5 (vigor 2018-01-01). Recourse to the administrative courts on day `d`: against the decision, or against its absence once the period is over. Silence does not grant the claim here,
+unlike in arts. 345, 361 and 373. -/
+def impugnavel354 (decisao : Option Nat) (fim d : Nat) : Bool :=
+  match decisao with
+  | some x => decide (x ≤ d) || decide (fim < d)
+  | none => decide (fim < d)
+
+/-! ## Art. 359 — handing over the site -/
+
+inductive Consignacao
+  | total | primeiraParcial | parcialSeguinte
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 359 n.º 1 (vigor 1900-01-01). Last day to complete the handover: the one agreed; otherwise 30 days after the conclusion of the contract for a total or first partial handover, and for the
+others as soon as the owner has access to the land and may hand it to others. -/
+def prazoConsignacao (c : Consignacao) (estipulado : Option Nat) (celebracao acessoAosPredios : Nat) : Nat :=
+  match estipulado with
+  | some d => d
+  | none => match c with
+    | .parcialSeguinte => acessoAosPredios
+    | _ => celebracao + 30
+
+/-- Source: DL 18/2008 [anexo] art. 359 n.º 2 (vigor 1900-01-01). Number of records: one for a total handover, one per partial handover. -/
+def autosConsignacao (parciais : Option Nat) : Nat := parciais.getD 1
+
+/-- What happened at a call to sign the record. `justificada`: the owner accepted the justification of the absence. -/
+inductive Chamada
+  | aindaNaoFeita | compareceu
+  | faltou (justificada : Bool)
+  deriving DecidableEq, Repr
+
+inductive ConsequenciaFalta
+  | nenhuma | novaNotificacao | podeResolver
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 359 n.º 3 (vigor 1900-01-01). The contractor does not attend to sign the record: he is notified of another date and time. Under art. 405 n.º 1 b) the owner may
+terminate once he misses the second call too, both absences without an accepted justification. -/
+def faltaConsignacao (primeira segunda : Chamada) : ConsequenciaFalta :=
+  match primeira, segunda with
+  | .faltou _, .aindaNaoFeita => .novaNotificacao
+  | .faltou false, .faltou false => .podeResolver
+  | .faltou _, .faltou _ => .novaNotificacao
+  | _, _ => .nenhuma
+
+/-! ## Art. 361 — work plan -/
+
+/-- Source: DL 18/2008 [anexo] art. 361 n.ºs 3, 4 (vigor 2021-06-20). Adjustment of the contract's work plan to the owner's final handover plan: no change of price nor of the total period, and changes of partial deadlines only as strictly
+necessary for that adaptation. -/
+def ajustamentoAdmissivel (haPlanoFinalConsignacao alteraPreco alteraPrazoExecucao alteraPrazosParciais estritamenteNecessario : Bool) :
+    Bool :=
+  haPlanoFinalConsignacao && !alteraPreco && !alteraPrazoExecucao && (!alteraPrazosParciais || estritamenteNecessario)
+
+/-- Source: DL 18/2008 [anexo] art. 361 n.ºs 5, 7 (vigor 2021-06-20). Approval by the owner within five days of the contractor's notification; silence is acceptance. The plan is accepted or refused as a whole, so there is no partial result. -/
+def aprovacaoPlano (notificacao : Nat) (resposta : Option (Nat × Comunicacao)) (d : Nat) : Resultado :=
+  comSilencio (notificacao + 5) resposta d
+
+/-- Source: DL 18/2008 [anexo] art. 361 n.º 6 (vigor 2021-06-20). The adjustment is finished in time: before the day on which the total or first partial handover is completed. -/
+def ajustamentoATempo (conclusaoAjustamento conclusaoConsignacao : Nat) : Bool :=
+  decide (conclusaoAjustamento < conclusaoConsignacao)
+
+/-! ## Art. 366 — suspension by the contractor -/
+
+/-- Source: DL 18/2008 [anexo] art. 366 n.º 1 (vigor 1900-01-01). Free suspension: works of one year or more (`inicio` to `fim`), once in each year, at most 10 days in a row, no express opposition by the owner, and partial and final deadlines not
+endangered. -/
+def suspensaoAnual (inicio fim : Date) (jaSuspendeuNesseAno : Bool) (dias : Nat) (oposicaoExpressa prazosComprometidos : Bool) : Bool :=
+  decide (addMonths inicio 12 ≤ fim) && !jaSuspendeuNesseAno && decide (dias ≤ 10) && !oposicaoExpressa && !prazosComprometidos
+
+inductive MotivoSuspensao
+  | anual | faltaDeSeguranca | faltaDePagamento | outroLegalOuContratual
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 366 n.º 2 (vigor 1900-01-01). Extra costs that this article puts on the contractor: those of the yearly suspension of n.º 1. -/
+def encargosDoEmpreiteiro (m : MotivoSuspensao) (encargos : Nat) : Nat :=
+  match m with
+  | .anual => encargos
+  | _ => 0
+
+/-- Source: DL 18/2008 [anexo] art. 366 n.ºs 4, 6 (vigor 1900-01-01). Regular communication: at once after the event, stating the ground and the facts, in writing; or oral in an emergency incompatible with prior writing, then put in writing within
+five days of day `comunicacao`. -/
+def comunicacaoRegular (imediata comFundamentoEFactos escrita urgenciaIncompativel : Bool) (comunicacao : Nat)
+    (formalizacao : Option Nat) : Bool :=
+  imediata && comFundamentoEFactos &&
+    (escrita || (urgenciaIncompativel && match formalizacao with
+      | some f => decide (f ≤ comunicacao + 5)
+      | none => false))
+
+/-- Source: DL 18/2008 [anexo] art. 366 n.ºs 3 b), 4, 5 (vigor 1900-01-01). Suspension for non-payment on day `suspensao`: one month has passed since the debt fell due when it is communicated, the communication comes at least 15 days before, the normal progress
+of the works is kept meanwhile, and the owner has not paid (day `pagamento`) by the end of the notice. -/
+def suspensaoPorFaltaDePagamento (vencimento : Date) (comunicacao suspensao : Nat) (planoAssegurado : Bool) (pagamento : Option Nat) : Bool :=
+  decide ((addMonths vencimento 1).toDays < comunicacao) && decide (comunicacao + 15 ≤ suspensao) && planoAssegurado &&
+    match pagamento with
+    | some p => decide (suspensao < p)
+    | none => true
+
+/-- Source: DL 18/2008 [anexo] art. 366 n.º 3 a) (vigor 1900-01-01). Lack of safety conditions: suspension as soon as it is regularly communicated, with no minimum notice. -/
+def suspensaoPorSeguranca (faltaCondicoes comunicada : Bool) : Bool := faltaCondicoes && comunicada
+
+/-- One month is at least 28 days. -/
+theorem um_mes_ge_28 (v : Date) (hy0 : 1 ≤ v.y) (hm : 1 ≤ v.m ∧ v.m ≤ 12) (hd : 1 ≤ v.d ∧ v.d ≤ daysInMonth v.y v.m) :
+    v.toDays + 28 ≤ (addMonths v 1).toDays := by
+  obtain ⟨y, m, d⟩ := v
+  simp only at hy0 hm hd
+  have hl : isLeap y = true ↔ (y % 4 = 0 ∧ y % 100 ≠ 0) ∨ y % 400 = 0 := by simp [isLeap]
+  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by omega
+  rcases this with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+    by_cases hy : isLeap y = true <;> simp [addMonths, toDays, daysInMonth, hy] at hd ⊢ <;>
+    (try rw [hl] at hy) <;> omega
+
+/-- A debt over a quarter of the price: termination declared the day after it falls due takes effect 31 days after that day,
+earlier than any suspension for non-payment under art. 366. -/
+theorem resolver_antes_de_suspender (v : Date) (hy0 : 1 ≤ v.y) (hm : 1 ≤ v.m ∧ v.m ≤ 12) (hd : 1 ≤ v.d ∧ v.d ≤ daysInMonth v.y v.m)
+    (divida preco : Nat) (h : 25 * preco < 100 * divida) (c s : Nat) (pl : Bool) (pag : Option Nat)
+    (hs : suspensaoPorFaltaDePagamento v c s pl pag = true) :
+    incumprimentoPecuniario v divida preco (v.toDays + 1) = true ∧
+      efeitoDeclaracao (v.toDays + 1) none = some (v.toDays + 31) ∧ v.toDays + 31 < s := by
+  have h28 := um_mes_ge_28 v hy0 hm hd
+  simp only [suspensaoPorFaltaDePagamento, Bool.and_eq_true, decide_eq_true_eq] at hs
+  refine ⟨?_, rfl, by omega⟩
+  have : 0 < divida := by omega
+  simp [incumprimentoPecuniario, this, h]
+
+/-! ## Art. 372 — refusal of complementary works -/
+
+/-- Source: DL 18/2008 [anexo] art. 372 n.º 1 (vigor 2026-10-01). Admissible claim against the order: reasoned, within 10 days of its receipt, on a ground of art. 371 n.º 4 (the contractor is not obliged) or because the conditions of art. 312 n.º 1 c)
+are not met. -/
+def reclamacaoOrdem (fundamentada naoObrigado371n4 faltam312n1c : Bool) (ordem reclamacao : Nat) : Bool :=
+  fundamentada && (naoObrigado371n4 || faltam312n1c) && decide (reclamacao ≤ ordem + 10)
+
+/-- Source: DL 18/2008 [anexo] art. 372 n.º 2 (vigor 2026-10-01). Last day for the owner to examine the claim. The article gives silence no effect. -/
+def fimApreciacao372 (recepcaoReclamacao : Nat) : Nat := recepcaoReclamacao + 10
+
+/-- What the owner may do. -/
+inductive Reacao372
+  /-- a) call on the contractor to execute, notified on one day for another -/
+  | notificarParaExecutar (notificacao inicio : Nat)
+  /-- b) execute directly or through a third party (art. 325 n.ºs 2 to 4) -/
+  | executarPorOutrem
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 372 n.º 3 (vigor 2026-10-01). When the owner finds the refusal unjustified: a) with at least five days' notice; b) only if the contractor has stated peremptorily that he will not execute the works. -/
+def reacaoAdmissivel (recusaInjustificada intencaoPerentoria : Bool) : Reacao372 → Bool
+  | .notificarParaExecutar n i => recusaInjustificada && decide (n + 5 ≤ i)
+  | .executarPorOutrem => recusaInjustificada && intencaoPerentoria
+
+/-- Second step, when the contractor called under n.º 3 a) does not start. -/
+inductive Reacao372n4
+  | sancaoCompulsoria | executarPorOutrem
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 372 n.º 4 (vigor 2026-10-01). Both reactions are open if the contractor, notified under n.º 3 a), does not start; here a peremptory refusal is not needed. Termination stays possible. -/
+def segundaReacaoAdmissivel (notificadoN3a iniciou : Bool) : Reacao372n4 → Bool
+  | _ => notificadoN3a && !iniciou
+
+/-- Source: DL 18/2008 [anexo] art. 372 n.º 4 a) (vigor 2026-10-01). Compulsory penalty for `dias` days of delay, in thousandths of a cent: 1 ‰ of the contract price a day, or the higher rate (in ‰) set in the contract. -/
+def sancaoCompulsoria (precoContratual dias : Nat) (taxaContratual : Option Nat) : Nat :=
+  max 1 (taxaContratual.getD 1) * precoContratual * dias
+
+/-- At the statutory rate the 20 % limit of art. 329 n.º 2 is passed after day 200. -/
+theorem sancao_dentro_do_limite (p dias : Nat) (hp : 0 < p) :
+    100 * sancaoCompulsoria p dias none ≤ 20 * (1000 * p) ↔ dias ≤ 200 := by
+  have e1 : 100 * sancaoCompulsoria p dias none = p * (100 * dias) := by
+    simp [sancaoCompulsoria, Nat.mul_left_comm]
+  have e2 : 20 * (1000 * p) = p * 20000 := by omega
+  rw [e1, e2, Nat.mul_le_mul_left_iff hp]; omega
+
+/-! ## Art. 373 — price and period of complementary works -/
+
+inductive RegimePreco
+  /-- contract price and partial deadlines of the work plan for that kind of works -/
+  | contratual
+  /-- proposal by the contractor -/
+  | proposta
+  /-- as the contract stipulates -/
+  | estipulado
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 373 n.ºs 1, 3 (vigor 2026-10-01). How price and period are fixed: by the contract's own stipulation; otherwise at contract terms for works of a kind already provided for and under similar conditions; otherwise by proposal. In
+design-and-build contracts always by proposal. -/
+def regimePreco (haEstipulacao concecaoConstrucao mesmaEspecie condicoesSemelhantes : Bool) : RegimePreco :=
+  if haEstipulacao then .estipulado
+  else if concecaoConstrucao then .proposta
+  else if mesmaEspecie && condicoesSemelhantes then .contratual
+  else .proposta
+
+/-- Source: DL 18/2008 [anexo] art. 373 n.ºs 2, 3 (vigor 2026-10-01). Last day for the contractor's proposal: 15 days from receipt of the request. Outside design-and-build the request must come with the design elements needed, otherwise the period does not run (`none`). -/
+def prazoProposta373 (concecaoConstrucao elementosDeProjeto : Bool) (pedido : Nat) : Option Nat :=
+  if concecaoConstrucao || elementosDeProjeto then some (pedido + 15) else none
+
+/-- Source: DL 18/2008 [anexo] art. 373 n.ºs 3, 4 (vigor 2026-10-01). Complete design-and-build proposal: price and period of the design elements and, separately, those of the construction works when there are any; the latter may come later, with the design
+elements, if giving them now is manifestly unreasonable. -/
+def propostaConcecaoCompleta (incluiProjeto haObra incluiObraDiscriminada manifestamenteIrrazoavel : Bool) : Bool :=
+  incluiProjeto && (!haObra || incluiObraDiscriminada || manifestamenteIrrazoavel)
+
+/-- Source: DL 18/2008 [anexo] art. 373 n.ºs 5, 6 (vigor 2026-10-01). State of the contractor's proposal: the owner has 15 days; with no communication in that time it is accepted. -/
+def propostaTrabalhos (apresentacao : Nat) (resposta : Option (Nat × Comunicacao)) (d : Nat) : Resultado :=
+  comSilencio (apresentacao + 15) resposta d
+
+/-- Owner's answer to the proposal of n.º 5. -/
+inductive RespostaDono
+  | silencio | aceita | recusaSimples | contraproposta (preco : Nat)
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 373 n.ºs 5, 6, 7 (vigor 2026-10-01). Price at which the works are paid: the one agreed or fixed by a court or arbitral tribunal (`fixado`); before that, the proposal if accepted expressly or by silence, or the owner's
+counter-proposal. `none`: the article gives no price. -/
+def precoAplicavel (proposta : Nat) (r : RespostaDono) (fixado : Option Nat) : Option Nat :=
+  match fixado with
+  | some p => some p
+  | none => match r with
+    | .silencio | .aceita => some proposta
+    | .contraproposta c => some c
+    | .recusaSimples => none
+
+/-- Source: DL 18/2008 [anexo] art. 373 n.º 7 (vigor 2026-10-01). Correction once the price is agreed or fixed: the difference to what was paid at the counter-proposal, plus default interest. -/
+def correcao373 (precoFinal pagoPelaContraproposta juros : Int) : Int := precoFinal - pagoPelaContraproposta + juros
+
+/-- A refusal without counter-proposal is the only answer that leaves the works without a price while there is no agreement. -/
+theorem sem_base_de_pagamento (proposta : Nat) (r : RespostaDono) (fixado : Option Nat) :
+    precoAplicavel proposta r fixado = none ↔ r = .recusaSimples ∧ fixado = none := by
+  cases fixado <;> cases r <;> simp [precoAplicavel]
+
+/-! ## Art. 378 — who pays for complementary works -/
+
+/-- When the error or omission could be required to be detected. -/
+inductive Detecao
+  /-- in the award procedure (art. 50); `identificadoNaoAceite`: an interested party pointed it out and the owner did not expressly accept it -/
+  | naFormacao (identificadoNaoAceite : Bool)
+  /-- only once the site was handed over: day of the total or first partial handover, day of the contractor's claim -/
+  | naConsignacao (consignacao : Nat) (reclamacao : Option Nat)
+  /-- neither: day from which detection could be required, day of identification by the contractor -/
+  | naExecucao (exigivelDesde : Nat) (identificacao : Option Nat)
+
+structure TrabalhoComplementar where
+  ordenadoPeloDono : Bool
+  /-- meant to make good errors and omissions -/
+  supreErrosOmissoes : Bool
+  /-- the contractor had to prepare the execution design, and the errors are in it -/
+  erroDoProjetoDoEmpreiteiro : Bool
+  /-- those errors were induced by elements prepared or supplied by the owner -/
+  induzidoPeloDono : Bool
+  detecao : Detecao
+
+/-- Done by the given last day. -/
+def dentroDoPrazo (x : Option Nat) (fim : Nat) : Bool :=
+  match x with
+  | some d => decide (d ≤ fim)
+  | none => false
+
+/-- Source: DL 18/2008 [anexo] art. 378 n.ºs 3, 4, 5 (vigor 2021-06-20). Percentage of the value borne by the contractor for errors detected late: half if detection was required in the award procedure (unless pointed out there and not accepted), half if not claimed
+within 60 days of the handover, half if not identified within 30 days of the day detection could be required. -/
+def quotaPorDetecao : Detecao → Nat
+  | .naFormacao identificadoNaoAceite => if identificadoNaoAceite then 0 else 50
+  | .naConsignacao c r => if dentroDoPrazo r (c + 60) then 0 else 50
+  | .naExecucao e i => if dentroDoPrazo i (e + 30) then 0 else 50
+
+/-- Source: DL 18/2008 [anexo] art. 378 n.ºs 2, 3, 4, 5 (vigor 2021-06-20). Percentage borne by the contractor: all for errors of his own execution design, unless induced by the owner's elements; otherwise as in `quotaPorDetecao`; nothing for works that do not
+make good errors or omissions. -/
+def quotaEmpreiteiro (t : TrabalhoComplementar) : Nat :=
+  if !t.supreErrosOmissoes then 0
+  else if t.erroDoProjetoDoEmpreiteiro && !t.induzidoPeloDono then 100
+  else quotaPorDetecao t.detecao
+
+/-- Source: DL 18/2008 [anexo] art. 378 n.º 1 (vigor 2021-06-20). Percentage paid by the owner for works he ordered: what the contractor does not bear. -/
+def quotaDono (t : TrabalhoComplementar) : Nat :=
+  if t.ordenadoPeloDono then 100 - quotaEmpreiteiro t else 0
+
+/-- Source: DL 18/2008 [anexo] art. 378 n.º 6 (vigor 2021-06-20). Errors due to breach of design duties owed to the owner by third parties: the owner must claim against them, and the contractor is subrogated up to the amount he bears under n.ºs 3 to 5 (numerator, to be
+divided by 100). What he bears under n.º 2 gives no subrogation. -/
+def limiteSubRogacaoNum (t : TrabalhoComplementar) (valor : Nat) : Nat :=
+  if t.supreErrosOmissoes && !(t.erroDoProjetoDoEmpreiteiro && !t.induzidoPeloDono) then valor * quotaPorDetecao t.detecao else 0
+
+/-- Source: DL 18/2008 [anexo] art. 378 n.º 7 (vigor 2021-06-20). Liability of those third parties: when it rests on the contract, at most three times their fees, unless there was intent or gross negligence. -/
+def responsabilidadeTerceiro (dano honorarios : Nat) (tituloContratual doloOuNegligenciaGrosseira : Bool) : Nat :=
+  if tituloContratual && !doloOuNegligenciaGrosseira then min dano (3 * honorarios) else dano
+
+/-- The contractor never bears more than half unless the error is in his own design and was not induced by the owner. -/
+theorem quota_acima_de_metade (t : TrabalhoComplementar) (h : 50 < quotaEmpreiteiro t) :
+    t.erroDoProjetoDoEmpreiteiro = true ∧ t.induzidoPeloDono = false := by
+  have hq : quotaPorDetecao t.detecao ≤ 50 := by
+    cases t.detecao <;> simp only [quotaPorDetecao] <;> split <;> omega
+  unfold quotaEmpreiteiro at h
+  cases h1 : t.supreErrosOmissoes <;> cases h2 : t.erroDoProjetoDoEmpreiteiro <;> cases h3 : t.induzidoPeloDono <;>
+    simp [h1, h2, h3] at h ⊢ <;> omega
+
+end Law.Acts.DL_18_2008.P005
