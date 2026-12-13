@@ -52,13 +52,13 @@ Contexts: `decreto` (the act itself), `anexo` (annex I), `anexo2` (annex II), `a
   structured deposits nor hold client funds) or the duties of n.ºs 5 and 6 (`alinea_d_remete_para_permissao`).
   Depends on reading n.º 2 as a permission; at most it implies that other entities may not appoint. The general
   clause of art. 210 m) of the RGICSF may still reach those breaches, with a lower coima.
-* Anexo3 art. 6 n.º 2 c) leaves out of the count the holdings of a market maker "que atinjam ou ultrapassem 5 %".
-  Read literally, a smaller holding is counted, so going from just under 5 % to 5 % lowers the total
-  (`criador_mercado_nao_monotono`). The wording comes from a rule on communication of thresholds (CVM art. 16-A n.º 1 d)),
-  where it describes the crossing of 5 %. Depends on the literal reading; art. 6 n.º 3 refers to CVM 16-A, and an
-  interpreter could use it to leave out the smaller holdings too.
 
 ## Observations
+* Anexo3 art. 6 n.º 2 c) leaves out of the count the holdings of a market maker "que atinjam ou ultrapassem 5 %". Read
+  literally (as encoded in `excluida6`), a smaller holding is counted whole, so going from just under 5 % to 5 % lowers
+  the counted total (`criador_mercado_nao_monotono`). This is not claimed as a finding: art. 6 n.º 3 applies CVM 16-A
+  to alínea c), and CVM 16-A n.º 1 d) speaks of holdings that "atinjam, ultrapassem ou se tornem inferiores" to the 5 %
+  threshold, which supports leaving out the smaller holdings too. The theorem only shows what the literal wording does.
 * `publicacao_cinco_anos_com_interdicao`: the bans of anexo2 art. 11 b) and c) last at most three years, so they never
   extend the five years of publication of art. 13 n.º 5. Only a sanction with another limit, or with none, can.
 * `maximo_igual_acima_do_limiar`: once 3 % of turnover reaches 5 000 000 €, grave and very grave offences of a legal
@@ -67,7 +67,7 @@ Contexts: `decreto` (the act itself), `anexo` (annex I), `anexo2` (annex II), `a
 ## Left out
 The sanction rules of other acts that arts. 21 (anexo) and 11 (anexo2) refer to, except the coima frame of RGICSF 210;
 the effect of attempt and negligence on the coima; the attribution of voting rights by CVM 20, 20-A and 21 (the share
-attributed is an input); regulations that the authorities may issue. Triaged: anexo art. 22.
+attributed is an input); regulations that the authorities may issue. Triaged: anexo art. 22. Anexo3 art. 8 n.º 2 (voting rights blocked) is not part of this batch.
 -/
 
 namespace Law.Acts.Lei_35_2018.P001
@@ -92,8 +92,8 @@ def avaliador26 : Empregador → Autoridade
   | .intermediarioFinanceiro => .cmvm
   | .instituicaoCredito => .bancoPortugal
 
-/-- Source: Lei 35/2018 [decreto] art. 26 (vigor 1900-01-01). The evaluation is compulsory once two years have passed since the entry into force; before that it is possible but not imposed. -/
-def avaliacaoObrigatoria26 (hoje : Date) : Bool := decide (addMonths entradaEmVigor 24 ≤ hoje)
+/-- Source: Lei 35/2018 [decreto] art. 26 (vigor 1900-01-01). The evaluation is compulsory once two years have passed since the entry into force (the period of CC 279 b) and c) ends at the end of the corresponding day, so the duty runs from the day after); before that it is possible but not imposed. -/
+def avaliacaoObrigatoria26 (hoje : Date) : Bool := decide (addMonths entradaEmVigor 24 < hoje)
 
 /-- An energy derivative contract, as far as art. 27 n.º 4 looks at it. -/
 structure Derivado where
@@ -807,8 +807,8 @@ inductive SupervisorAdquirente | bancoPortugal | asf | nenhumDestes
 def pareceresObrigatorios6 (supervisores : List SupervisorAdquirente) : List SupervisorAdquirente :=
   supervisores.filter (· != .nenhumDestes)
 
-/-- A passive market maker that told the CMVM: below 5 % the holding is counted whole, from 5 % on it is not counted.
-With any other holding `x`, growing from `q` to `q'` lowers the total whenever `0 < q < 5 % ≤ q'`. -/
+/-- Literal reading of art. 6 n.º 2 c) (see the observations in the header): for a passive market maker that told the
+CMVM, below 5 % the holding is counted whole, from 5 % on it is not counted. With any other holding `x`, growing from `q` to `q'` lowers the total whenever `0 < q < 5 % ≤ q'`. -/
 theorem criador_mercado_nao_monotono (hoje : Date) (x q q' : Int) (h0 : 0 < q) (h1 : q < 5000) (h2 : 5000 ≤ q') :
     votosContados6 hoje [(.outra, x), (.criadorMercado false false true, q)] = x + q ∧
     votosContados6 hoje [(.outra, x), (.criadorMercado false false true, q')] = x ∧
@@ -828,13 +828,6 @@ def comunicacaoCumprida7 (C : Cal) (a : Ato7) (dia : Nat) (aCMVM aCSD : Option N
   match aCMVM, aCSD with
   | some m, some s => decide (m ≤ prazoComunicar7 C a dia) && decide (s ≤ prazoComunicar7 C a dia)
   | _, _ => false
-
-/-- Source: Lei 35/2018 [anexo3] art. 7 n.º 1 (vigor 2024-09-30). Effect of missing the period (art. 8 n.º 2 of the same annex): on day `hoje` the voting rights are blocked if the period has ended and one of the two communications is still missing. -/
-def votosInibidos7 (C : Cal) (a : Ato7) (dia hoje : Nat) (aCMVM aCSD : Option Nat) : Bool :=
-  let feita : Option Nat → Bool := fun
-    | some x => decide (x ≤ hoje)
-    | none => false
-  decide (prazoComunicar7 C a dia < hoje) && !(feita aCMVM && feita aCSD)
 
 /-- Source: Lei 35/2018 [anexo3] art. 10 a) (vigor 1900-01-01). What the board of the CSD publishes on the website about qualifying and controlling holdings: every purchase, increase, reduction and end, with the holder's identity, for voting capital and for total capital. -/
 structure InformacaoParticipacoes10 where

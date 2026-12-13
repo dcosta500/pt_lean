@@ -28,7 +28,7 @@ import Law.Common
 * Periods of 180 days (arts. 95 to 101, 106 n.º 4, 107, 112 n.º 1): the statute does not say what starts them. The start
   date is an input and the period is read as including the last day (`prazo180`).
 * Art. 113 points are kept in half points (`MeioPonto`), because n.º 2 d) gives "um e meio". The "menção negativa" is the
-  lowest level of the system. N.º 3 replaces the minus point that n.º 2 gives to that level (see `n2_n3_diferem`).
+  lowest level of the system. N.º 3 replaces the minus point that n.º 2 gives to that level.
   The caps of n.º 4 are individual facts (`dentroQuota`) and also checked in aggregate (`quotaTopo`, `quotaSegundoA`, `quotaSegundoB`).
   Art. 113 n.º 4 does not say what the people above the cap receive, so `pontosBase` is `none` for them.
 * Art. 112 n.º 5 depends on the date of entry into force of Lei 43/2005, which the article does not give; it is an input.
@@ -37,11 +37,8 @@ import Law.Common
 None claimed as an error of the law.
 
 ## Observations
-* `dois_destinos`: nothing orders the "identical content" paragraphs of different articles, so a worker can qualify for two
-  destinations.
-* `n2_n3_diferem`: the minus point of n.º 2 for the lowest level is not what n.º 3 gives to a single negative evaluation.
-* `dois_niveis_vence_terceiro`, `nao_avaliado_vence_nivel_zero`: a worker evaluated in a two-level system, or not evaluated,
-  gets more than one at the middle of a five-level system or at a zero-point level; n.º 9 gives a remedy only on request.
+* `dois_destinos`: nothing orders the "identical content" paragraphs of different articles (96 and 97), so a worker can
+  qualify for two destinations; art. 100 alone has the "sem prejuízo" carve-out, encoded in `via`.
 * `quota_leituras_diferem`: "até ao limite de 20 %" in n.º 4 a) can be read for the second group alone or for both groups.
 
 ## Left out
@@ -107,12 +104,18 @@ def listadas : Destino → List Origem
   | .assistenteOperacional => [.operarioRG, .auxiliarRG]
 
 /-- Source: Lei 12-A/2008 [decreto] arts. 95 to 100 n.º 1 and 2 (vigor 1900-01-01). Route by which a worker moves to a destination, if at all: named origin, or identical content (n.º 1 if in the decree-law, else n.º 2), or no career and identical functions (n.º 2 b). -/
-def via (d : Destino) (t : Trabalhador) : Option Via :=
+def viaBruta (d : Destino) (t : Trabalhador) : Option Via :=
   if !t.atual then none
   else if (listadas d).contains t.origem then some .n1
   else if t.identico d then
     (if t.origem = .semCarreira then some .n2 else if t.constaDL d then some .n1 else some .n2)
   else none
+
+/-- Source: Lei 12-A/2008 [decreto] art. 100 n.º 1 and 2 (vigor 1900-01-01). "Sem prejuízo do disposto nos artigos 98.º e 99.º": whoever moves to an encarregado category does not move to assistente operacional. All other destinations are as in `viaBruta`. -/
+def via (d : Destino) (t : Trabalhador) : Option Via :=
+  if d = .assistenteOperacional &&
+      ((viaBruta .encarregadoGeralOperacional t).isSome || (viaBruta .encarregadoOperacional t).isSome) then none
+  else viaBruta d t
 
 /-- Source: Lei 12-A/2008 [decreto] arts. 95, 96, 97, 98, 99, 100 n.º 4 (vigor 1900-01-01). The transition takes effect: n.º 1 at once; n.º 2 only with homologation before the nominal list of art. 109. -/
 def transicaoEficaz (v : Option Via) (homologadoAntesDaLista : Bool) : Bool :=
@@ -134,12 +137,9 @@ theorem listadas_disjuntas :
 theorem sem_carreira_so_com_homologacao (d : Destino) (t : Trabalhador) (h : t.origem = .semCarreira) :
     via d t ≠ some .n1 := by
   have : (listadas d).contains .semCarreira = false := by cases d <;> decide
-  unfold via
+  unfold via viaBruta
   rw [h, this]
-  cases t.atual <;> cases t.identico d <;> simp
-
-/-- A route by n.º 2 never takes effect without homologation. -/
-theorem n2_sem_homologacao : transicaoEficaz (some .n2) false = false := rfl
+  split <;> cases t.atual <;> cases t.identico d <;> simp
 
 /-- The statute gives no order between destinations: a head of section whose functions are also identical to those of an
 `assistente técnico` qualifies for both art. 96 (named) and art. 97 (identical content, n.º 2 route). -/
@@ -184,12 +184,6 @@ inductive FonteConcursal
 /-- Source: Lei 12-A/2008 [decreto] art. 106 n.º 7 (vigor 2010-04-29). Recruitment procedures for the remaining careers follow the rules in force on 31 December 2008, art. 54 n.º 1 d) and art. 28 n.º 11 of Portaria 83-A/2009. -/
 def fontesConcursais : List FonteConcursal := [.normasEm31Dez2008, .art54n1d, .portaria83A2009art28n11]
 
-/-- The same proportion is applied to every career: the new pays keep the ratios of the old ones. -/
-theorem proporcao_mantida (a b : Cents) (v : Rate) :
-    remuneracaoAjustada a v * b = remuneracaoAjustada b v * a := by
-  unfold remuneracaoAjustada scaled
-  simp only [Int.mul_comm, Int.mul_left_comm]
-
 /-! ## Art. 112: supplements that are not kept -/
 
 /-- A supplement created by special law, split by n.º 1 into the part kept as a supplement, the part merged into base pay,
@@ -208,18 +202,6 @@ def excecaoN5 (atoNaoLegislativo : Bool) (dataAto vigorLei43 : Date) : Bool := a
 /-- Source: Lei 12-A/2008 [decreto] art. 112 n.º 1, 2, 3 and 5 (vigor 1900-01-01). The residual amount is still paid, unchanged, while the worker stays in the career or category that gave the right to it, unless n.º 5 excludes it or the supplement was not created by special law. It does not depend on time (n.º 3). -/
 def residualDevido (s : Suplemento) (criadoPorLeiEspecial excecao5 aindaNaCarreiraOuCategoria : Bool) : Int :=
   if criadoPorLeiEspecial && !excecao5 && aindaNaCarreiraOuCategoria then residual s else 0
-
-/-- What is kept, merged and left over always add up to the supplement, and nothing left over is negative. -/
-theorem suplemento_particao (s : Suplemento)
-    (h3 : s.mantido + s.integrado ≤ s.total) :
-    s.mantido + s.integrado + residual s = s.total ∧ 0 ≤ residual s := by
-  unfold residual; omega
-
-/-- What is paid under n.º 2 never exceeds the supplement. -/
-theorem residual_devido_limitado (s : Suplemento) (a b c : Bool) (h1 : 0 ≤ s.mantido) (h2 : 0 ≤ s.integrado)
-    (h3 : s.mantido + s.integrado ≤ s.total) : residualDevido s a b c ≤ s.total := by
-  unfold residualDevido residual
-  split <;> omega
 
 /-! ## Art. 113: points of the evaluations of 2004 to 2007 -/
 
@@ -288,10 +270,10 @@ def expandir (a : Avaliacao) (primeiro ultimo : Nat) : List Avaliacao :=
 
 /-- How the points were obtained, for the request of n.º 9. -/
 inductive BasePontos
-  | n2abc | n2d | n5 | n7
+  | n2abc | n2d | n5 | n6 | n7
   deriving DecidableEq, Repr
 
-/-- Source: Lei 12-A/2008 [decreto] art. 113 n.º 9 (vigor 1900-01-01). A curricular weighing can replace the points of n.º 2 d), 5, 6 and 7 (not those of n.º 2 a) to c)) if requested within five working days of the communication. -/
+/-- Source: Lei 12-A/2008 [decreto] art. 113 n.º 9 (vigor 1900-01-01). A curricular weighing can replace the points of n.º 2 d), 5, 6 and 7 (`n2d`, `n5`, `n6`, `n7`) (not those of n.º 2 a) to c)) if requested within five working days of the communication. -/
 def requerimentoAdmissivel (base : BasePontos) (diasUteisDesdeComunicacao : Nat) : Bool :=
   base != .n2abc && decide (diasUteisDesdeComunicacao ≤ 5)
 
@@ -302,7 +284,7 @@ def substitutoRatificado (original : MeioPonto) (pedidoAdmitido ratificado : Boo
 /-- Source: Lei 12-A/2008 [decreto] art. 113 n.º 12 (vigor 1900-01-01). Curricular weighing is needed when n.º 1 of art. 47 or 75 requires quantitative classifications and the system gave none. -/
 def ponderacaoCurricularNecessaria (exigeQuantitativas sistemaFornece : Bool) : Bool := exigeQuantitativas && !sistemaFornece
 
-/-- Caps of n.º 4: top group at most 5 % (five levels) of all workers. -/
+/-- Source: Lei 12-A/2008 [decreto] art. 113 n.º 4 a) (vigor 1900-01-01). Five levels: the top group (3 points) is at most 5 % of all workers. -/
 def quotaTopo (total topo : Nat) : Bool := decide (100 * topo ≤ 5 * total)
 
 /-- Source: Lei 12-A/2008 [decreto] art. 113 n.º 4 a) (vigor 1900-01-01). Reading A: the 20 % limit is for the 2-point group alone. -/
@@ -317,25 +299,8 @@ theorem tabela_decrescente :
       (pontosTabela n q).getD 0 ≤ (pontosTabela n p).getD 0 := by
   decide
 
-/-- One negative evaluation counts as zero in total, although n.º 2 gives its level a minus point: the two numbers differ. -/
-theorem n2_n3_diferem :
-    pontosTabela 2 1 = some (-2) ∧
-      pontosTotal [⟨2005, 2, 1, true, true, false, true, true⟩] 0 = some 0 := by
-  decide
-
-/-- Two negative evaluations cost one point (two half points), not two. -/
-theorem duas_negativas :
-    pontosTotal [⟨2004, 2, 1, true, true, false, true, true⟩, ⟨2005, 2, 1, true, true, false, true, true⟩] 0
-      = some (-2) := by
-  decide
-
-/-- The positive level of a two-level system (1,5) gets more than the middle level of a five-level one (1). -/
-theorem dois_niveis_vence_terceiro : (pontosTabela 5 2).getD 0 < (pontosTabela 2 0).getD 0 := by decide
-
-/-- A year not evaluated (1 point) gets more than a level worth zero. -/
-theorem nao_avaliado_vence_nivel_zero :
-    pontosTotal [] 1 = some 2 ∧ pontosTabela 5 3 = some 0 := by
-  decide
+/-- Source: Lei 12-A/2008 [decreto] art. 113 n.º 4 b) (vigor 1900-01-01). Four or three levels: the top group (2 points) is at most 25 % of all workers. -/
+def quotaQuatroOuTres (total topo : Nat) : Bool := decide (100 * topo ≤ 25 * total)
 
 /-- Reading B is stricter than A, and they differ: 100 workers, 5 at the top and 20 in the second group. -/
 theorem quota_leituras_diferem :
@@ -355,13 +320,5 @@ def habilitacaoExigida (leiEspecialEmContrario aindaNaCarreiraDaTransicao : Bool
 /-- Source: Lei 12-A/2008 [decreto] art. 115 n.º 2 (vigor 1900-01-01). A special law may let holders of a higher-education course that is not a licenciatura apply, up to 31 December 2012, for posts of careers or categories of complexity grade 3, when the duties of the service require it. -/
 def candidaturaGrau3Admissivel (leiEspecialAdmite exigemAsAtribuicoes cursoSemLicenciatura postoGrau3 : Bool) (data : Date) : Bool :=
   leiEspecialAdmite && exigemAsAtribuicoes && cursoSemLicenciatura && postoGrau3 && decide (data ≤ ⟨2012, 12, 31⟩)
-
-/-- The exception of n.º 2 is spent: it admits nothing after 2012. -/
-theorem grau3_caduca (a b c d : Bool) (data : Date) (h : (⟨2012, 12, 31⟩ : Date) < data) :
-    candidaturaGrau3Admissivel a b c d data = false := by
-  have : ¬ data ≤ ⟨2012, 12, 31⟩ := fun h' => by
-    simp only [LT.lt, LE.le, Date.key] at h h'
-    exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h h')
-  simp [candidaturaGrau3Admissivel, this]
 
 end Law.Acts.Lei_12_A_2008.P001

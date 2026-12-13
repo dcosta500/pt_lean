@@ -48,7 +48,7 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
   apply to them (its art. 29 n.º 1). CSC 143 does not list this cause; the regime of DL 76-A/2006 [anexo3] 5 d) does.
 * 538 n.º 4: "10% do capital" is read as the capital before the annulment. `leitura538` shows that, if the annulment
   reduces the capital, what is left is still more than 10% of the new capital.
-* 540 n.º 2: for two holdings of equal nominal value the rule designates neither (`empate540`).
+* 540 n.º 2: for two holdings of equal nominal value the rule designates neither (`impedida540` gives `regraNaoDesigna`).
 
 ## Findings
 * `coima528n5_geral_sem_destinatario`: art. 528 n.º 5 still punishes breach of "artigos 447.º e 448.º" with a general
@@ -480,11 +480,6 @@ be punishable for a single frame, the one of a board member under art. 516 n.º 
 theorem tentativa_regra_geral : molduras.filter (fun m => decide (36 < m.prisaoMax)) = [.prisaoOuMulta 48 480] := by
   decide
 
-/-- The reduction by one third is a whole number of months and days for every frame, so `tentativa` rounds nothing. -/
-theorem tentativa_exata : ∀ m ∈ molduras,
-    3 * (m.map menosUmTerco menosUmTerco).prisaoMax = 2 * m.prisaoMax ∧
-    3 * (m.map menosUmTerco menosUmTerco).multaMax = 2 * m.multaMax := by decide
-
 /-- The general release from penalty (Código Penal 74 n.º 1: prison up to 6 months, or only a fine up to 120 days) is open for
 none of these frames: without 527 n.º 4, 519 n.º 5 or 518 n.º 4 there would be no release at all. -/
 theorem dispensa_geral_inaplicavel : ∀ m ∈ molduras,
@@ -734,14 +729,6 @@ def aDissolver533 (s : Sociedade533) (hoje : Date) : Bool :=
         foraDePrazo (ultimoDiaLiberacao533 a) hoje a.liberado
       else decide (fimPrazoAumento533 < hoje)
 
-/-- A company that increased its capital in time is safe from n.º 4 until the end of the period for paying up, which may lie up to
-1 November 1994, five years after the end of the period of n.º 1. -/
-theorem liberacao_protege (s : Sociedade533) (a : Aumento) (hoje : Date) (hs : s.aumento = some a)
-    (h1 : a.data ≤ fimPrazoAumento533) (h2 : s.minimo ≤ a.novoCapital) (h3 : hoje ≤ ultimoDiaLiberacao533 a) :
-    aDissolver533 s hoje = false := by
-  have : ¬ ultimoDiaLiberacao533 a < hoje := Nat.not_lt.mpr h3
-  simp [aDissolver533, hs, h1, h2, foraDePrazo, this]
-
 /-- Source: DL 262/1986 [anexo] art. 533 n.º 5 (vigor 2006-06-30). Nominal values of quotas or shares agreed under the old law may
 stay below the new minimum, until the capital is increased, under this article or for any other reason. -/
 def valorNominalAdmissivel533 (nominal minimo : Cents) (conformeLegislacaoAnterior capitalJaAumentado : Bool) : Bool :=
@@ -830,17 +817,6 @@ def impedida540 (nominalA nominalB : Cents) (acordo : Option Impedida) : Impedid
   match acordo with
   | some x => x
   | none => if nominalA < nominalB then .a else if nominalB < nominalA then .b else .regraNaoDesigna
-
-/-- Without an agreement the rule designates nobody exactly when the two holdings have the same nominal value. -/
-theorem empate540 (x y : Cents) : impedida540 x y none = .regraNaoDesigna ↔ x = y := by
-  unfold impedida540
-  unfold Cents at *
-  simp only
-  split
-  · simp; omega
-  · split
-    · simp; omega
-    · simp; omega
 
 /-- Source: DL 262/1986 [anexo] art. 540 n.º 3 (vigor 1987-05-21). Holdings existing at the entry into force count, with later ones, for
 the 10% of the capital of 485. -/

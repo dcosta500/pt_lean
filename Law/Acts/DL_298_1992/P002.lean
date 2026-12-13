@@ -37,36 +37,42 @@ by the Banco de Portugal), 110 (list of shareholders), 114 (acquisitions in repa
 * 97 n.º 1: the limit is the larger of the two amounts ("se superior"). Profits and reserves are in cents.
 * 114: two readings of when the two years start, see Other results.
 * 115-G n.º 2: each band contains its lower bound, because the duty starts at "iguais ou superiores a 1 000 000".
+* 115-X n.º 3: "que seja suscetível de a colocar em situação de desequilíbrio financeiro" is read as qualifying both the
+  serious irregularity and the signs of infringement.
+* 114: the extension granted by the Banco de Portugal ("nas condições que este determinar") is a parameter in months; art.
+  114 is only a tolerance for excess caused by acquisitions in repayment of own credit.
 
 ## Findings
-* 114: "Os limites previstos nos artigos 100.º e 101.º podem ser excedidos": art. 100 was revoked by DL 157/2014 and
-  art. 114 was not changed, so one of its three exceptions has no object (`remissao114_sem_objeto`).
 * 115-W n.º 7: the Banco de Portugal ensures that the measures "a) Não conduzem a uma normalização ...; b) Não criam
   incentivos errados; ou c) Não incentivam outras instituições a adotar métodos idênticos". With "ou" between
-  negative conditions, the literal rule is met by a measure that has two of the three defects. The literal and
-  the cumulative readings differ exactly when the measure has one or two of them (`leituras_115W`).
-* 85 n.º 8: members of the board "não podem participar na apreciação e decisão de operações ... a sociedades ... de que
-  sejam gestores ..., bem como na apreciação e decisão dos casos abrangidos pelo n.º 7". Read literally, the second part
-  bars every member, linked to the beneficiary or not, and nobody is left to form the majority of the "restantes
-  membros" that the same paragraph requires (`literal85_sem_restantes`). It works only if the link to the beneficiary
-  is also required in the cases of n.º 7 (`restantes85`).
+  negative conditions, the literal rule is met by a measure that has one or two of the three defects. The literal and
+  the cumulative readings differ exactly when the measure keeps the objectives and has one or two of them
+  (`leituras_115W`). It is a drafting ambiguity: the cumulative reading is the likely purpose.
+* 85 n.º 8 (drafting ambiguity, depends on the grammar of the second limb): members "não podem participar na apreciação e
+  decisão de operações ... a sociedades ... de que sejam gestores ..., bem como na apreciação e decisão dos casos
+  abrangidos pelo n.º 7". If the relative clause "de que sejam gestores ..." qualifies only the first object, every member
+  is barred in the cases of n.º 7 and nobody is left to form the majority of the "restantes membros" that the same
+  paragraph requires (`literal85_sem_restantes`). The reading in which the bar reaches only members linked to the
+  beneficiary leaves a workable body (`coerente85_restantes`) and is the purposive one.
 
 ## Other results (readings and consequences, not errors)
+* 114: "Os limites previstos nos artigos 100.º e 101.º podem ser excedidos": art. 100 is revoked in the DRE text (DL
+  157/2014, art. 24, in force from 2014-11-23) and art. 114 was not changed, so that reference has no object if the
+  revocation flag is read as current law. No theorem: it is a fact of the data, not a computed consequence.
 * `antecedencia51_vs_mes`: a change announced exactly 30 days ahead can take effect before the one month of the Banco
   de Portugal (51 n.º 2) is over: by one day, exactly when that month has 31 days. Arts. 40 and 42 ask for one month.
 * `leituras_56A`: 56-A n.º 7 ("antes do final do prazo inicial de dois meses ... ou da tomada de uma decisão conjunta").
 * `afim_fora_85A`: relatives by marriage are presumed to be indirect beneficiaries (85 n.º 2) but are the only family
   members missing from the documentation duty of 85-A.
-* `reserva97_nunca_chega`: an institution whose free reserves and retained earnings exceed its capital and its legal
+* `reserva97_nunca_chega`: an institution whose free reserves and retained earnings exceed its legal
   reserve, and that retains all its profits, never reaches the limit of 97 n.º 1, because the limit grows faster.
 * `lista110_max_49`: at most 49 shareholders have to be in the list of art. 110.
 * `leituraA_114_inutil`: if the two years of art. 114 start at the acquisition, they end before the three years that
   art. 101 already gives for any holding; for art. 101 the exception is useful only if they start with the excess.
-* `excecao116C_inerte`: the exception at the end of 116-C n.º 7 applies only if information received in another format is not
-  "substancialmente idêntica" in the sense of n.º 6.
+
 
 ## Left out
-43 n.º 3 and 115-G n.º 5 (references); 56-A n.ºs 5, 6, 8 (form and effects of the decisions) and 10 (power to refer);
+43 n.º 3, 43-C n.º 1 c), e), h) and n.º 4, and 115-G n.º 5 (references); 56-A n.ºs 1, 5, 6, 8 (form and effects of the decisions) and 10 (power to refer);
 58 n.º 4, 115-G n.ºs 1, 3, 4 (reporting to the EBA, regulations); 85 n.º 9, 115-X n.ºs 1, 2, 7, 8 (annual reports, systems);
 90-A n.ºs 1 to 3, 7, 8; 97 n.ºs 2 and 3; 115-W n.ºs 4 and 5; 116-B n.ºs 1 to 3 and 5 to 10 (content of the review);
 116-C n.º 2 (open list of measures) and n.º 8 (extension to financial holding companies).
@@ -520,19 +526,17 @@ def excluida85 (o : Operacao85) : Bool := o.noPerimetro || o.seguradoraLigadaAoP
 /-- Source: DL 298/1992 [corpo] art. 85 n.ºs 1, 2, 3, 4, 7 (vigor 2017-11-25). The operation is prohibited. -/
 def proibida85 (o : Operacao85) : Bool := abrangida85 o && !ressalvada85 o && !excluida85 o
 
-/-- A member and his links to the beneficiary of one operation. -/
+/-- A member and his link to the beneficiary of one operation. -/
 structure Membro85 where
   /-- manages the beneficiary or has a qualifying holding in it -/
   gestorOuParticipacaoQualificada : Bool
-  /-- dominates the beneficiary directly or indirectly -/
-  domina : Bool
 
 /-- Source: DL 298/1992 [corpo] art. 85 n.º 8 (vigor 2017-11-25). The member cannot take part in the assessment and decision:
 `incluidaN1` says that the company is one of those of n.º 1 and `casoN7` that the operation falls under n.º 7. `literal := true` bars every
 member in the cases of n.º 7; `literal := false` only the members linked to the beneficiary. -/
 def impedido85 (literal incluidaN1 casoN7 : Bool) (m : Membro85) : Bool :=
   (!incluidaN1 && m.gestorOuParticipacaoQualificada) ||
-  (casoN7 && (literal || m.gestorOuParticipacaoQualificada || m.domina))
+  (casoN7 && (literal || m.gestorOuParticipacaoQualificada))
 
 /-- The "restantes membros" of the management body. -/
 def restantes85 (literal incluidaN1 casoN7 : Bool) (orgao : List Membro85) : List Membro85 :=
@@ -548,10 +552,10 @@ theorem literal85_sem_restantes (incluidaN1 : Bool) (orgao : List Membro85) :
     restantes85 true incluidaN1 true orgao = [] := by
   simp [restantes85, impedido85]
 
-/-- With the other reading, in the cases of n.º 7 the remaining members are exactly those with no link to the beneficiary. -/
+/-- With the other reading, in the cases of n.º 7 the remaining members are exactly those who are not managers of the beneficiary and have no qualifying holding in it. -/
 theorem coerente85_restantes (incluidaN1 : Bool) (orgao : List Membro85) (m : Membro85) :
     m ∈ restantes85 false incluidaN1 true orgao ↔
-      m ∈ orgao ∧ m.gestorOuParticipacaoQualificada = false ∧ m.domina = false := by
+      m ∈ orgao ∧ m.gestorOuParticipacaoQualificada = false := by
   cases incluidaN1 <;> simp [restantes85, impedido85]
 
 /-- Source: DL 298/1992 [corpo] art. 85 n.º 6 (vigor 2017-11-25); art. 109 n.ºs 1, 2, 3 (vigor 2017-11-25). When the Banco de Portugal
@@ -714,22 +718,6 @@ theorem lista110_max_49 (capital : Nat) (ps : List Nat) (hsum : ps.sum ≤ capit
 
 /-! ## 114 — acquisitions in repayment of own credit -/
 
-/-- The three rules that art. 114 allows to be exceeded. -/
-inductive Regra114
-  /-- art. 100: holdings against own funds -/
-  | artigo100
-  /-- art. 101: more than 25% of the votes of a company for more than three years -/
-  | artigo101
-  /-- art. 112: real estate not needed for the business -/
-  | artigo112
-  deriving DecidableEq
-
-/-- Source: DL 298/1992 [corpo] art. 100 (vigor 2014-11-23, revoked by DL 157/2014); art. 101 (vigor 2009-07-21); art. 112 (vigor 1900-01-01). Is the
-rule in force? -/
-def emVigor114 : Regra114 → Bool
-  | .artigo100 => false
-  | .artigo101 | .artigo112 => true
-
 /-- Source: DL 298/1992 [corpo] art. 114 (vigor 1900-01-01). Last day to regularise a situation that started on `inicio`: two years, plus
 the months of an extension by the Banco de Portugal for a justified reason. -/
 def fimRegularizacao114 (C : Cal) (inicio : Date) (mesesProrrogacao : Nat) (motivoFundado : Bool) : Nat :=
@@ -740,10 +728,6 @@ from an acquisition in repayment of the institution's own credit and the period 
 def toleradoPor114 (C : Cal) (reembolsoCreditoProprio : Bool) (inicio : Date) (mesesProrrogacao : Nat) (motivoFundado : Bool)
     (hoje : Nat) : Prop :=
   reembolsoCreditoProprio = true ∧ hoje ≤ fimRegularizacao114 C inicio mesesProrrogacao motivoFundado
-
-/-- Of the rules that art. 114 allows to be exceeded, only that of art. 100 is no longer in force. -/
-theorem remissao114_sem_objeto (r : Regra114) : emVigor114 r = false ↔ r = .artigo100 := by
-  cases r <;> simp [emVigor114]
 
 /-- A date two years later is before the date three years later. -/
 theorem dois_antes_tres (t : Date) (hv : t.valid = true) :
@@ -776,12 +760,6 @@ def escalao115G (r : Nat) : Option Nat := if milhao ≤ r then some (r / milhao)
 /-- Source: DL 298/1992 [corpo] art. 115-G n.º 2 (vigor 2022-12-10). Number of staff reported in band `k`. -/
 def numero115G (rendimentos : List Nat) (k : Nat) : Nat :=
   (rendimentos.filter (fun r => escalao115G r == some k)).length
-
-/-- The bands are disjoint and leave no gap. -/
-theorem escalao115G_iff (r k : Nat) :
-    escalao115G r = some k ↔ 1 ≤ k ∧ k * milhao ≤ r ∧ r < (k + 1) * milhao := by
-  unfold escalao115G milhao
-  split <;> simp <;> omega
 
 /-! ## 115-W — comparison of internal methods -/
 
@@ -902,11 +880,5 @@ def podeExigirReporte116C (adequadoEProporcional identicaJaComunicada podeSerPro
     diferencaImpedeQualidade : Bool) : Bool :=
   adequadoEProporcional && !redundante116C identicaJaComunicada podeSerProduzida &&
   !(recebidaNoutroFormato && !diferencaImpedeQualidade)
-
-/-- If information received in another format always counted as substantially identical (n.º 6), the exception at the end of n.º 7 would
-never apply: once received in another format it could not be required, even when the difference prevents the same quality. -/
-theorem excecao116C_inerte (adequado identica produzivel impede : Bool) (leitura : identica = true) :
-    podeExigirReporte116C adequado identica produzivel true impede = false := by
-  simp [podeExigirReporte116C, redundante116C, leitura]
 
 end Law.Acts.DL_298_1992.P002

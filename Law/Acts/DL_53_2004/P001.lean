@@ -81,8 +81,7 @@ art. 67 n.º 3, for the committee decisions): a majority of the voters and of th
 def majority53 (v : Votes) : Prop :=
   v.votersAgainst < v.votersFor ∧ v.amountAgainst < v.amountFor
 
-/-- Source: DL 53/2004 [anexo] art. 53 n.º 1 (vigor 2012-05-20). Whatever passes the art. 53 majority passes the general
-art. 77 majority (the art. 53 one is the higher). -/
+/-- Whatever passes the art. 53 majority passes the general art. 77 majority (the art. 53 one is the higher). -/
 theorem majority53_implies_77 (v : Votes) (h : majority53 v) : majority77 v := ⟨h.2, trivial⟩
 
 /-- Reading: the converse fails when a few large creditors outvote many small ones. -/
@@ -121,14 +120,10 @@ def suspended (death today : Nat) : Prop := death ≤ today ∧ today < death + 
 
 instance (death today : Nat) : Decidable (suspended death today) := by unfold suspended; infer_instance
 
-/-- Source: DL 53/2004 [anexo] art. 10 n.º 2 (vigor 2012-05-20). An act done during the suspension by someone who neither
-should nor could know of it may be confirmed or ratified by the interested parties by simple communication. -/
-def ratifiable (death actDay : Nat) (actorShouldOrCouldKnow communicated : Bool) : Prop :=
-  suspended death actDay ∧ actorShouldOrCouldKnow = false ∧ communicated = true
-
-/-- The suspension never goes beyond the fifth day. -/
-theorem suspension_not_extendable (death t : Nat) (h : death + 5 ≤ t) : ¬ suspended death t := by
-  unfold suspended; omega
+/-- Source: DL 53/2004 [anexo] art. 10 n.º 2 (vigor 2012-05-20). An act done during the suspension by someone who
+should not or cannot know of it ("não deva ou não possa conhecer") may be confirmed or ratified by the interested parties by simple communication. -/
+def ratifiable (death actDay : Nat) (actorShouldKnow actorCanKnow communicated : Bool) : Prop :=
+  suspended death actDay ∧ (actorShouldKnow = false ∨ actorCanKnow = false) ∧ communicated = true
 
 /-! ## Art. 24: documents the debtor files with its own petition -/
 
@@ -202,10 +197,6 @@ def delivery26 (uc : Cents) (allDelivered : Bool) : Delivery26 :=
 /-- Source: DL 53/2004 [anexo] art. 26 n.º 4 (vigor 1900-01-01). Copies of the petition for the debtor's administrators are
 always extracted by the court, if there are administrators. -/
 def administratorCopiesByCourt (hasAdministrators : Bool) : Bool := hasAdministrators
-
-/-- Missing duplicates never stop the process, whatever the amount of the multa. -/
-theorem delivery26_always_proceeds (uc : Cents) (b : Bool) : (delivery26 uc b).proceeds = true := by
-  cases b <;> rfl
 
 /-! ## Art. 27: preliminary assessment -/
 
@@ -281,13 +272,9 @@ accompanied by the list of the five largest creditors, excluding the requester, 
 def oppositionReceived (cnt : Counter) (start filedDay : Nat) (listOfFiveLargestCreditors : Bool) : Prop :=
   filedDay ≤ oppositionLastDay cnt start ∧ listOfFiveLargestCreditors = true
 
-/-- The two grounds of opposition (n.º 3). -/
+/-- The two grounds of opposition named in n.º 3 ("pode basear-se na inexistência do facto ... ou na inexistência da situação de insolvência"). -/
 inductive Ground30 | factDoesNotExist | notInsolvent
   deriving DecidableEq, Repr
-
-/-- Source: DL 53/2004 [anexo] art. 30 n.º 3 (vigor 2004-09-15). The opposition may rest only on the inexistence of the
-fact the petition relies on or on the inexistence of insolvency; both grounds are listed. -/
-def groundAllowed (_ : Ground30) : Bool := true
 
 /-- Source: DL 53/2004 [anexo] art. 30 n.º 4 (vigor 2004-09-15). On the ground of solvency, the debtor bears the burden of
 proof. -/
@@ -305,19 +292,7 @@ def declaredByDefault (hearingDispensed opposed factsFitArt20 : Bool) : Bool :=
 def defaultDeclarationDay (C : Cal) (cnt : Counter) (start : Nat) : Nat :=
   next C.biz (oppositionLastDay cnt start)
 
-/-- The default declaration comes strictly after the end of the period. -/
-theorem default_declaration_after (C : Cal) (cnt : Counter) (start : Nat) :
-    oppositionLastDay cnt start < defaultDeclarationDay C cnt start :=
-  next_gt _ _
-
 /-! ## Art. 31: precautionary measures -/
-
-/-- The measures the judge may take (n.º 2 lists the administrator "designadamente"; others stay open). -/
-inductive Cautelar
-  | provisionalAdministratorExclusive
-  | provisionalAdministratorAssisting
-  | other
-  deriving DecidableEq, Repr
 
 /-- Source: DL 53/2004 [anexo] art. 31 n.º 1 (vigor 2012-05-20). On justified fear of acts of bad management the judge,
 ex officio or on request, orders the measures necessary or convenient to prevent the debtor's assets from worsening,
@@ -363,18 +338,6 @@ def hearingOutcome (debtorPresent requesterPresent hearingDispensed factsFitArt2
 five days. -/
 def sentenceLastDay (cnt : Counter) (hearingDay : Nat) : Nat := cnt hearingDay 5
 
-/-- An absent requester can never obtain a declaration at the hearing unless the debtor's default confesses the facts:
-a requester's absence alone leads to withdrawal. -/
-theorem requester_absent_withdraws (dp hd f : Bool) (h : (!dp && !hd) = false) :
-    hearingOutcome dp false hd f = .homologateWithdrawal := by
-  simp [hearingOutcome, h]
-
-/-- Whenever the debtor's default does not apply and the requester is present, the process goes to trial of the dispute
-(never to a declaration at the hearing). -/
-theorem requester_present_no_declaration (dp hd f : Bool) (h : (!dp && !hd) = false) :
-    hearingOutcome dp true hd f = .identifyDisputeThemes := by
-  simp [hearingOutcome, h]
-
 /-! ## Art. 37: citation and notification of the sentence -/
 
 /-- Ways of being told of the sentence. -/
@@ -408,14 +371,6 @@ def citationMethod (c : Creditor37) : Cit :=
   else if c.isStatePublicBody then (if c.electronicPossible then .electronic else .registeredLetter)
   else if c.bigFiveNotRequester then (if c.inPortugal then .personal else .registeredLetter)
   else .edital
-
-/-- Source: DL 53/2004 [anexo] art. 37 n.º 3 e 4 (vigor 2024-11-10). The two rules agree for a large creditor in another
-Member State: both give a registered letter, so the order in which `citationMethod` tests them does not matter. -/
-theorem n3_n4_agree (c : Creditor37) (h2 : c.inPortugal = false)
-    (h3 : c.knownInOtherMemberState = true) :
-    citationMethod c = .registeredLetter ∧
-      (if c.inPortugal then Cit.personal else Cit.registeredLetter) = .registeredLetter := by
-  simp [citationMethod, h2, h3]
 
 /-- Source: DL 53/2004 [anexo] art. 37 n.º 7 e 8 (vigor 2024-11-10). The edital has a dilation of five days, counted from the
 publication of the announcement on Citius; the period for appeal, embargos and claims of credits starts only after it. -/
@@ -555,13 +510,6 @@ insolvency process at any time, but it continues only if the amount the judge re
 deposited. -/
 def newProcessContinues (required deposited : Cents) : Prop := required ≤ deposited
 
-/-- The presumption is monotone: more assets can only remove the presumption. -/
-theorem presumed_antitone {a b : Cents} (h : a ≤ b) (hb : presumedInsufficient b) : presumedInsufficient a := by
-  unfold presumedInsufficient at hb ⊢; exact Int.lt_of_le_of_lt h hb
-
-/-- Assets of exactly 5000 euros are not presumed insufficient ("inferior a"). -/
-theorem not_presumed_at_5000 : ¬ presumedInsufficient 500000 := by decide
-
 /-! ## Art. 40: embargos to the sentence -/
 
 /-- Who may oppose by embargos (n.º 1). -/
@@ -576,6 +524,8 @@ inductive Embargante
 
 /-- The facts that decide standing. -/
 structure Facts40 where
+  /-- "revelia absoluta": the debtor never took part in the process -/
+  absoluteDefault : Bool
   notPersonallyCited : Bool
   debtorNaturalPerson : Bool
   sentenceBasedOnFlight : Bool
@@ -590,7 +540,7 @@ heir, legatee or representative, when death occurred before the period a) would 
 shows that quality; e) those legally liable for the debts; f) partners, associates or members. -/
 def hasStanding (e : Embargante) (f : Facts40) : Bool :=
   match e with
-  | .debtorInAbsoluteDefault => f.notPersonallyCited
+  | .debtorInAbsoluteDefault => f.absoluteDefault && f.notPersonallyCited
   | .closeRelative => f.debtorNaturalPerson && f.sentenceBasedOnFlight
   | .heirOrRepresentativeOfDeceased => f.deathBeforeEndOfPeriodOfA
   | .creditor => f.creditorLegitimated
@@ -616,11 +566,6 @@ permits is `art158n2Permits`). -/
 def liquidationSuspended (embargosFiled appealPending art158n2Permits : Bool) : Bool :=
   (embargosFiled || appealPending) && !art158n2Permits
 
-/-- Embargos are not available to a debtor who was personally cited (alínea a) needs absence of personal citation). -/
-theorem personally_cited_debtor_no_standing (f : Facts40) (h : f.notPersonallyCited = false) :
-    hasStanding .debtorInAbsoluteDefault f = false := by
-  simp [hasStanding, h]
-
 /-! ## Art. 41: processing of the embargos -/
 
 /-- Source: DL 53/2004 [anexo] art. 41 n.º 1 (vigor 2004-09-15). The petition is filed at once as a separate record and the case
@@ -637,10 +582,6 @@ beforehand (at most ten days), the trial takes place within the next five days. 
 the notification to answer. -/
 def latestTrialDay (cnt : Counter) (notificationDay : Nat) : Nat :=
   cnt (cnt (answerLastDay cnt notificationDay) 10) 5
-
-/-- With plain calendar days the trial is at most 20 days after the notification to answer. -/
-theorem latest_trial_continuous (n : Nat) : latestTrialDay continuous n = n + 20 := by
-  unfold latestTrialDay answerLastDay continuous; omega
 
 /-! ## Art. 53: another administrator chosen by the creditors -/
 
@@ -661,10 +602,6 @@ lacks idoneidade or aptidão, the remuneration approved is manifestly excessive,
 none of the circumstances of n.º 2 holds. -/
 def judgeMayRefuse (lacksSuitability manifestlyExcessivePay onOfficialList circumstanceOfN2 : Bool) : Bool :=
   lacksSuitability || manifestlyExcessivePay || (!onOfficialList && !circumstanceOfN2)
-
-/-- A person not on the list who has no justification can always be refused. -/
-theorem refuse_unlisted_unjustified (a b : Bool) : judgeMayRefuse a b false false = true := by
-  simp [judgeMayRefuse]
 
 /-! ## Art. 59: liability of the administrator -/
 
@@ -691,10 +628,6 @@ def prescriptionEnd (knowledge : Date) (cessation : Option Date) : Nat :=
   match cessation with
   | none => (addMonths knowledge 24).toDays
   | some c => min (addMonths knowledge 24).toDays (addMonths c 24).toDays
-
-/-- The cap from cessation of functions always applies. -/
-theorem prescription_capped (k c : Date) : prescriptionEnd k (some c) ≤ (addMonths c 24).toDays :=
-  Nat.min_le_right _ _
 
 /-- The cap binds: someone who learns of the damage three years after the administrator left cannot claim, although
 two years from knowledge would give a later date. -/
@@ -726,9 +659,10 @@ def demandedPeriodOk (days : Nat) : Prop := 15 ≤ days
 /-- Source: DL 53/2004 [anexo] art. 62 n.º 3 (vigor 2022-04-11). The accounts are drawn as a current account with a summary of
 all receipts and expenses, including payments in partial distributions (art. 178), and accompanied by numbered
 vouchers cross-referenced in each item. -/
-def accountsInProperForm (currentAccountForm summaryOfReceiptsAndExpenses includesPartialDistributions
+def accountsInProperForm (currentAccountForm summaryOfReceiptsAndExpenses partialDistributionsMade includesPartialDistributions
     vouchersNumberedAndReferenced : Bool) : Bool :=
-  currentAccountForm && summaryOfReceiptsAndExpenses && includesPartialDistributions && vouchersNumberedAndReferenced
+  currentAccountForm && summaryOfReceiptsAndExpenses && (!partialDistributionsMade || includesPartialDistributions) &&
+    vouchersNumberedAndReferenced
 
 /-! ## Art. 64: judgment of the accounts -/
 
@@ -886,8 +820,5 @@ def resumptionOk (C : Cal) (suspensionDay resumeDay : Nat) : Prop :=
 number of creditors present or represented or the percentage of the credits they hold (no quorum). -/
 def assemblyCarriedGeneral (v : Votes) (higherRequirement : Votes → Prop := fun _ => True) : Prop :=
   majority77 v higherRequirement
-
-/-- The general rule needs no quorum: a single vote for and none against carries it. -/
-theorem general_no_quorum : assemblyCarriedGeneral ⟨1, 0, 1, 0⟩ := ⟨by decide, trivial⟩
 
 end Law.Acts.DL_53_2004.P001

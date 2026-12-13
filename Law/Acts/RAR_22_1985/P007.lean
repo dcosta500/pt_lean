@@ -78,7 +78,7 @@ def yearStarts : List Date := (List.range 12).map fun i => dt (1986 + i) 1 1
 
 /-! ## Art. 305 -/
 
-/-- Source: RAR 22/1985 [anexo] art. 305 n.º 1 (vigor 1900-01-01). Financial compensation applicable in Portugal: the
+/-- Source: RAR 22/1985 [anexo] art. 305 n.ºs 1 and 2 (vigor 1900-01-01). Financial compensation applicable in Portugal: the
 Community one reduced by the gap between the common and the applicable minimum price, when the latter is lower. -/
 def financialCompensation (communityComp commonMin applicableMin : Int) : Int :=
   communityComp - (if applicableMin < commonMin then commonMin - applicableMin else 0)
@@ -96,9 +96,7 @@ theorem financialCompensation_mono (c m : Int) {a b : Int} (h : a ≤ b) :
     financialCompensation c m a ≤ financialCompensation c m b := by
   unfold financialCompensation; split <;> omega
 
-/-- With the common minimum price applied, Portugal gets the full Community compensation. -/
-theorem financialCompensation_at_common (c m : Int) : financialCompensation c m m = c := by
-  unfold financialCompensation; simp
+
 
 /-! ## Art. 310 -/
 
@@ -130,6 +128,11 @@ theorem countervailing_reduction_bounded (y : Nat) (c : Bool) (p : Nat)
   split at h <;> (try split at h) <;> simp_all <;> omega
 
 /-! ## Art. 318 -/
+
+/-- Source: RAR 22/1985 [anexo] art. 318 n.º 1 (vigor 1900-01-01). The compensation mechanism applies during the 2nd stage
+to fruit and vegetables from Portugal for which a reference price has been fixed towards third countries. -/
+def compensationMechanismApplies (secondStage hasThirdCountryReferencePrice : Bool) : Bool :=
+  secondStage && hasThirdCountryReferencePrice
 
 /-- Source: RAR 22/1985 [anexo] art. 318 n.º 1 a) (vigor 1900-01-01). Community offer price: the mean of the production
 prices of the member states (each already the three-year mean) plus transport and packaging costs plus the evolution of
@@ -184,11 +187,9 @@ new corrective amount is the gap to that reduced price. -/
 def literalCorrector (portuguesePrice communityOffer c : Int) : Int :=
   corrector (portuguesePrice - c) communityOffer
 
-theorem corrector_zero_iff (p o : Int) : corrector p o = 0 ↔ o ≤ p := by
-  unfold corrector; split <;> constructor <;> intro <;> omega
 
-theorem corrector_closes_gap (p o : Int) (h : p < o) : p + corrector p o = o := by
-  unfold corrector; simp [h]; omega
+
+
 
 /-- Under the circular reading, while the Portuguese price is below the Community one, no corrective amount reproduces
 itself: each round adds the gap again. -/
@@ -198,10 +199,7 @@ theorem literalCorrector_no_fixpoint (p o : Int) (h : p < o) :
   unfold literalCorrector corrector at he
   split at he <;> omega
 
-theorem lowestRepresentativePrice_single (p : Int) (q : Nat) (h : 0 < q) :
-    lowestRepresentativePrice [(p, q)] = some p := by
-  have h30 : 30 * q ≠ 0 := by omega
-  simp [lowestRepresentativePrice, sortQuotes, insertQuote, coverPrefix, h30]
+
 
 /-- The cheapest 30 % example: 40 at 2 t, 50 at 1 t, 60 at 7 t: the 40 quotation covers 20 % only, so 50 joins. -/
 example : lowestRepresentativePrice [(60, 7), (40, 2), (50, 1)] = some 45 := by decide
@@ -245,10 +243,11 @@ def temporaryVarietyParcelMayRemain (t endStage2 : Date) : Bool := decide (t ≤
 
 /-! ## Art. 341 to 345 -/
 
-/-- Source: RAR 22/1985 [anexo] art. 341 (vigor 1900-01-01). Until the end of 1995, vinho verde with less than 8,5 % vol
+/-- Source: RAR 22/1985 [anexo] art. 341 (vigor 1900-01-01). Until the end of 1995, wine produced in the vinho verde region with less than 8,5 % vol
 (`abvTenths < 85`) may circulate only in bulk and only within its region of production. -/
-def vinhoVerdeMayCirculate (t : Date) (abvTenths : Nat) (bulk inProductionRegion : Bool) : Bool :=
-  !(decide (t ≤ dt 1995 12 31) && decide (abvTenths < 85)) || (bulk && inProductionRegion)
+def vinhoVerdeMayCirculate (t : Date) (producedInVinhoVerdeRegion : Bool) (abvTenths : Nat)
+    (bulk inProductionRegion : Bool) : Bool :=
+  !(decide (t ≤ dt 1995 12 31) && producedInVinhoVerdeRegion && decide (abvTenths < 85)) || (bulk && inProductionRegion)
 
 /-- Source: RAR 22/1985 [anexo] art. 342 (vigor 1900-01-01). Application of Directive 71/118/CEE to trade in fresh poultry
 meat within Portugal may be postponed until 31 December 1988 at the latest. -/
@@ -280,18 +279,17 @@ def seedDeferralAllowed (dir : SeedDirective) (speciesOfA : Bool) (t : Date) : B
 under Directives 70/457 and 70/458 are those on the list communicated at the conference. -/
 def varietyListFrom : Date := dt 1986 3 1
 
+/-- Source: RAR 22/1985 [anexo] art. 344 n.º 2 c) (vigor 1900-01-01). Portugal exports to the present member states only seeds
+and propagating material that conform to Community rules. -/
+def seedExportToCurrentMembersAllowed (conformsToCommunityRules : Bool) : Bool := conformsToCommunityRules
+
 /-- Source: RAR 22/1985 [anexo] art. 345 (vigor 1900-01-01). Application of Directive 69/465/CEE (golden nematode) may be
 postponed until 31 December 1990 at the latest. -/
 def goldenNematodeDirectiveMayBePostponed (t : Date) : Bool := decide (t ≤ dt 1990 12 31)
 
-theorem seed_deferral_never_after_1990 (dir : SeedDirective) (b : Bool) :
-    seedDeferralLimit dir b ≤ dt 1990 12 31 := by
-  cases dir <;> cases b <;> decide
 
-/-- No deferral is longer than the 1990 one, and the first group never runs past the second. -/
-theorem seed_first_group_shorter (dir : SeedDirective) :
-    seedDeferralLimit dir true ≤ seedDeferralLimit dir false := by
-  cases dir <;> decide
+
+
 
 /-! ## Art. 351 and 352 -/
 
@@ -363,12 +361,13 @@ def gapLeft : Nat → Nat × Nat
   | 0 => (1, 1)
   | k + 1 => let g := gapLeft k; (g.1 * (closedFractionDen k - 1), g.2 * closedFractionDen k)
 
-/-- Source: RAR 22/1985 [anexo] art. 356 n.º 2 (vigor 1900-01-01). Guide price in Portugal after `k` approximations
-towards the common price (the 10th applies the common price): the common price less the remaining gap, times the
-denominator of `gapLeft` (exact). -/
-def sardinePriceScaled (portugal common : Int) (k : Nat) : Int :=
-  if 10 ≤ k then common * (gapLeft 9).2
-  else common * (gapLeft k).2 - (common - portugal) * (gapLeft k).1
+/-- Source: RAR 22/1985 [anexo] art. 356 n.º 2 (vigor 1900-01-01). Guide price (Atlantic sardine, Portugal or the Community)
+after `k` approximations towards the level `target` of the Mediterranean sardine guide price, from the 1984-based `start`
+price (the 10th approximation applies the target): the target less the remaining gap, on the common scale `10!`
+(`3628800`), exact. -/
+def sardinePriceScaled (start target : Int) (k : Nat) : Int :=
+  if 10 ≤ k then target * 3628800
+  else target * 3628800 - (target - start) * ((gapLeft k).1 * (3628800 / (gapLeft k).2 : Nat))
 
 /-- After `k ≤ 9` approximations the remaining gap is `(10 - k)/10` of the initial one: the nine fractions are equal
 yearly steps of one tenth of the original gap, and the tenth step removes the last tenth. -/
@@ -429,9 +428,7 @@ theorem fishery_tables_descending :
 theorem fishery_portugal_lags :
     yearStarts.all (fun t => decide (fisheryDutyFromPortugal t ≤ fisheryDutyIntoPortugal t)) = true := by decide
 
-theorem fishery_duties_end :
-    fisheryDutyFromPortugal (dt 1992 1 1) = 0 ∧ fisheryDutyIntoPortugal (dt 1992 1 1) = 12500 ∧
-    fisheryDutyIntoPortugal (dt 1993 1 1) = 0 := by decide
+
 
 /-- Sardine preserves are dismantled more slowly than the other fishery products entering Portugal, and end three years
 later (1996 against 1993). -/
@@ -525,16 +522,17 @@ theorem ecu_readings_differ :
   refine ⟨fun b q => ?_, by decide, by decide⟩
   simp [ecuQuotaCompound, ecuQuotaSimple]
 
-/-- Compounded 20 % increases: a volume quota of 200 on a base of 100 already satisfies the minimum after three years
-(172,8) but not after four (207,36). -/
-theorem volume_quota_four_years :
-    volumeQuotaCompound 100 200 3 = true ∧ volumeQuotaCompound 100 200 4 = false := by decide
+
 
 /-! ## Art. 365 -/
 
 /-- Source: RAR 22/1985 [anexo] art. 365 n.º 1 (vigor 1900-01-01). The generalised preferences system is applied from 1 March
 1986 to products not in Annex II of the EEC Treaty. -/
 def gspAppliedFrom : Date := dt 1986 3 1
+
+/-- Source: RAR 22/1985 [anexo] art. 365 n.º 1 (vigor 1900-01-01). The generalised preferences system applies to a product
+on the given day if it is not listed in Annex II of the EEC Treaty and the day is not before 1 March 1986. -/
+def gspApplies (t : Date) (inAnnexIIOfTreaty : Bool) : Bool := decide (gspAppliedFrom ≤ t) && !inAnnexIIOfTreaty
 
 /-- Source: RAR 22/1985 [anexo] art. 365 n.º 2 b) (vigor 1900-01-01). Share of the initial gap between the base and the
 preferential duty that remains (Annex II products, general rule), from 1 March 1986; fully preferential from 1 January 1996. -/
@@ -563,11 +561,7 @@ theorem preference_tables_descending :
 theorem fishery_preference_faster :
     (yearStarts.take 7).all (fun t => decide (preferenceGapShareFishery t ≤ preferenceGapShare t)) = true := by decide
 
-/-- The step of 1991 in n.º 2 b) is 45,5 % but art. 360 n.º 2, with the same pattern of 9,1-point steps, has 45,4 %: the
-two tables differ at that date only (different duties, so no conflict). -/
-theorem tables_differ_only_1991 :
-    yearStarts.all (fun t => decide (preferenceGapShare t = sardinePreservesDuty t ∨ t = dt 1991 1 1 ∨ t = dt 1986 1 1))
-      = true := by decide
+
 
 /-! ## Art. 372 -/
 

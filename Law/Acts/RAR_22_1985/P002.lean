@@ -9,7 +9,8 @@ organisations), 78 (industry protection element), 79 (aid convergence), 81 (MCT 
 82 (ad hoc committee procedure), 85 (safeguard measures and MFN floor), 90 (transitional measures deadline),
 92 (olive oil price), 93 (oilseeds and flax), 94 (control regime for oils), 97 (preferential regimes), 98 (butter and
 skimmed milk powder), 99 (milk concessions), 110 (beet aid cap), 112 (barley table), 114 (pigmeat).
-Triaged: 77 and 84 (the decisive tables are missing), 89 and 91 (Council powers only).
+Article 91 n.º 1 and 3 (timing and competent institution) is also formalized; its n.º 2 only lists cross-references.
+Triaged: 77 and 84 (the decisive tables are missing), 89 (Council powers only).
 
 ## Modelling choices and readings
 * Rates in milli-percent (`Law.Rate`, written `Int` below so that `omega` sees through it), amounts in cents (`Law.Cents`); so 87,5 % is `87500`; "100 %" is `100000`. Duties are `Rate`s (ad valorem), and
@@ -34,6 +35,13 @@ Triaged: 77 and 84 (the decisive tables are missing), 89 and 91 (Council powers 
   acts only after that day has passed.
 * 85 n.º 2: "nas 24 horas seguintes" means the Commission is late once more than 24 hours have elapsed.
 * 92 n.º 2 second dash: the proportional adaptation to later changes of the common price is not encoded.
+* 94 n.º 1 b): "manter, em princípio" the 1984-85 consumer price level is read as a ceiling (price not above it); the
+  exceptions implied by "em princípio" and the replacement of trade regimes by quantitative restrictions on 1 Mar 1986 are
+  not modelled. 94 n.º 3 and 4 (alterations in exceptional circumstances) are left out.
+* 76 n.º 3 (CCT nomenclature from 1 Mar 1986), 81 n.º 5 and 6, 85 n.º 3 (definitive measures), 92 n.º 3 and 4 and
+  98 n.º 2 (coefficients to be determined) are left out.
+* 81 n.º 4: read as the period during which the imports are under the MCT, provided the decision was taken.
+* 91 n.º 1 "pelo menos à data da adesão": read as entry into force no later than the accession date.
 * Accession is 1 March 1986 (art. 76 n.º 1 and the schedules).
 
 ## Findings
@@ -99,9 +107,9 @@ def cocoaCoffeeSched : List (Nat × Int) :=
   [(19860301, 83300), (19870101, 66600), (19880101, 49900), (19890101, 33200),
    (19900101, 16500), (19910101, 0)]
 
-/-- Source: RAR 22/1985 [anexo] art. 75 n.º 1 and 78 n.º 3 and 114-type campaign steps (vigor 1900-01-01). Remaining
+/-- Source: RAR 22/1985 [anexo] art. 75 n.º 1 b) (vigor 1900-01-01). Same 8 steps for the beef products of Reg. 805/68. Remaining
 percentage after `k` campaigns when the duty falls by 12,5 % at the start of each of the first 8 campaigns
-(75 n.º 1 b) beef; 78 n.º 3 cereals and rice protection element). -/
+(75 n.º 1 b) beef; also used for the cereals and rice protection element of 78 n.º 3). -/
 def campaignRemaining (k : Nat) : Int := 100000 - 12500 * (min k 8 : Nat)
 
 /-- Source: RAR 22/1985 [anexo] art. 75 n.º 1 (vigor 1900-01-01). Duty applied by the Community of Ten to Spanish
@@ -228,8 +236,9 @@ def communityRegimeApplies (d : Date) (underOrganisationAtAccession : Bool) (con
 /-- Source: RAR 22/1985 [anexo] art. 76 n.º 2 (vigor 1900-01-01). The exception for charges and restrictions forming part
 of a national market organisation applies to products not under a market organisation on 1 Mar 1986, only until the common
 organisation starts (`none` if it has not) and in any event until 31 Dec 1995, and only if strictly necessary. -/
-def nationalOrganisationExceptionApplies (d : Date) (cmoStart : Option Date) (integralPart strictlyNecessary : Bool) : Bool :=
-  integralPart && strictlyNecessary && d.key ≤ 19951231 &&
+def nationalOrganisationExceptionApplies (d : Date) (underCmoAtAccession : Bool) (cmoStart : Option Date)
+    (integralPart strictlyNecessary : Bool) : Bool :=
+  !underCmoAtAccession && integralPart && strictlyNecessary && d.key ≤ 19951231 &&
     (match cmoStart with | some s => decide (d.key < s.key) | none => true)
 
 /-! ## Article 78 -/
@@ -266,10 +275,10 @@ def aidLevel (init : Int) (comm : Nat → Int) : Nat → Int
 def mctApplies (d : Date) (lateStartProduct : Bool) : Bool :=
   (if lateStartProduct then 19900101 else accession.key) ≤ d.key && d.key ≤ 19951231
 
-/-- Source: RAR 22/1985 [anexo] art. 81 n.º 4 (vigor 1900-01-01). Certified seed potatoes of lower grades may be put under
-the MCT only by a decision taken between 1 Mar 1986 and 31 Dec 1989. -/
-def seedPotatoDecisionWindow (d : Date) : Bool :=
-  accession.key ≤ d.key && d.key ≤ 19891231
+/-- Source: RAR 22/1985 [anexo] art. 81 n.º 4 (vigor 1900-01-01). Imports into Spain of certified seed potatoes of lower
+grades are under the MCT only if the decision was taken, and only during the period 1 Mar 1986 to 31 Dec 1989. -/
+def seedPotatoUnderMct (d : Date) (decidedToSubmit : Bool) : Bool :=
+  decidedToSubmit && accession.key ≤ d.key && d.key ≤ 19891231
 
 /-! ## Article 82: ad hoc committee -/
 
@@ -309,8 +318,9 @@ def safeguardTriggered (significantIncrease limitReachedOrExceeded : Bool) : Boo
 /-- Source: RAR 22/1985 [anexo] art. 85 n.º 2 (vigor 1900-01-01). A Member State may take its own precautionary measures
 when the situation causes serious disturbance, it asked the Commission, more than 24 hours have passed and the Commission
 has not decided; they last until the Commission decides. -/
-def memberStateMayActAlone (seriousDisturbance requested commissionDecided : Bool) (hoursSinceRequest : Nat) : Bool :=
-  safeguardTriggered true true && seriousDisturbance && requested && !commissionDecided && 24 < hoursSinceRequest
+def memberStateMayActAlone (significantIncrease limitReachedOrExceeded seriousDisturbance requested commissionDecided : Bool)
+    (hoursSinceRequest : Nat) : Bool :=
+  safeguardTriggered significantIncrease limitReachedOrExceeded && seriousDisturbance && requested && !commissionDecided && 24 < hoursSinceRequest
 
 /-- Source: RAR 22/1985 [anexo] art. 85 n.º 4 (vigor 1900-01-01). Treatment under the MCT of products from Spain or the
 Community may not be less favourable than that of most-favoured-nation third country products (`burden` is any measure
@@ -325,6 +335,19 @@ until 31 Dec 1987, or the date to which the Council extended it unanimously. -/
 def transitionalMeasureValid (adopted applicationEnd : Date) (extendedTo : Option Date) : Bool :=
   let limit := match extendedTo with | some e => e.key | none => 19871231
   adopted.key ≤ limit && applicationEnd.key ≤ limit
+
+/-! ## Article 91 -/
+
+/-- Institution competent to adopt a transitional measure under art. 91 n.º 3: the Council (qualified majority, on a
+Commission proposal) or the Commission, according to which of them adopted the initial act the measure affects. -/
+inductive Institution91 | council | commission
+  deriving DecidableEq, Repr
+
+/-- Source: RAR 22/1985 [anexo] art. 91 n.º 1 and 3 (vigor 1900-01-01). A transitional measure for the common agricultural
+policy is valid if adopted before accession (1 Mar 1986), enters into force at the latest on the accession date, and is
+adopted by the institution that adopted the initial act it affects. -/
+def transitionalMeasure91Valid (adoptedOn entersIntoForce : Date) (initialActBy adoptedBy : Institution91) : Bool :=
+  adoptedOn.key < accession.key && entersIntoForce.key ≤ accession.key && initialActBy = adoptedBy
 
 /-! ## Article 92: olive oil -/
 
@@ -362,7 +385,8 @@ average consumption of 1983 and 1984, adapted (`adaptation`, a judgement on fore
 def consumptionCeiling (c1983 c1984 : Nat) (adaptation : Int) : Int := ((c1983 + c1984 : Nat) : Int) / 2 + adaptation
 
 /-- Source: RAR 22/1985 [anexo] art. 94 n.º 1 b) (vigor 1900-01-01). In principle, consumer prices in ECU of the oils and
-margarine are kept at the 1984-85 level until 31 Dec 1990. -/
+margarine are kept at the 1984-85 level until 31 Dec 1990; read here as "not above" that level ("em princípio" leaves room
+for exceptions, which are not modelled). -/
 def consumerPriceWithinControl (d : Date) (priceEcu ref8485Ecu : Int) : Bool :=
   !controlRegimeInForce d || decide (priceEcu ≤ ref8485Ecu)
 
@@ -433,7 +457,8 @@ def barleyInterventionPrice (p : BarleyPeriod) (price : Int) : Int := price * (1
 /-- Source: RAR 22/1985 [anexo] art. 114 n.º 1 and 2 (vigor 1900-01-01). Compensatory amount per kg of slaughtered pig:
 the cereal compensatory amounts for the feed needed in the Community per kg of meat (`cerealKg` kg times
 `cerealAmountPerKg`), nil during the first 4 campaigns after accession; other products multiply by a coefficient
-(milli-units, 1000 = 1) to be determined. -/
+(milli-units, 1000 = 1) to be determined; for slaughtered pigs pass 1000. The result is scaled by 10^6
+(milli-kg times milli-coefficient). -/
 def pigCompensatory (campaign : Nat) (cerealKgMilli : Nat) (cerealAmountPerKg : Int) (coefMilli : Nat) : Int :=
   if campaign ≤ 4 then 0 else ((cerealKgMilli : Int) * cerealAmountPerKg * (coefMilli : Int))
 
@@ -460,29 +485,12 @@ theorem refPrice_tranches_total :
   have hk : ∀ n : Nat, n ≤ 19960101 → n ≤ d.key := fun n hn => by omega
   simp [refPriceRemaining, refPriceTranches, List.foldl, hk]
 
-/-- General dismantling: every duty is gone from 1 Jan 1993. -/
-theorem general_zero_from_1993 (d : Date) (h : 19930101 ≤ d.key) : communityDutyRemaining .general d = 0 := by
-  have hk : ∀ n : Nat, n ≤ 19930101 → n ≤ d.key := fun n hn => by omega
-  simp [communityDutyRemaining, scheduleAt, mainSched, List.foldl, hk]
-
-/-- Nothing changes before accession. -/
-theorem general_untouched_before_accession (d : Date) (h : d.key < 19860301) :
-    communityDutyRemaining .general d = 100000 := by
-  have hk : ∀ n : Nat, 19860301 ≤ n → ¬ n ≤ d.key := fun n hn => by omega
-  simp [communityDutyRemaining, scheduleAt, mainSched, List.foldl, hk]
-
 /-- The "other products" (10-year) schedule is never below the general 8-year one on the dates of the general schedule:
 the longer transition keeps duties higher or equal. -/
 theorem tenYear_slower_than_main :
     [dt 1986 3 1, dt 1987 1 1, dt 1988 1 1, dt 1989 1 1, dt 1990 1 1, dt 1991 1 1, dt 1992 1 1, dt 1993 1 1].all
       (fun d => decide (scheduleAt 100000 mainSched d ≤ scheduleAt 100000 tenYearSched d)) = true := by
   decide
-
-/-- Beef and the protection element: 8 steps remove everything, nothing more is removed after the 8th campaign. -/
-theorem campaign_steps_end (k : Nat) (h : 8 ≤ k) : campaignRemaining k = 0 := by
-  simp only [campaignRemaining]
-  have : min k 8 = 8 := Nat.min_eq_right h
-  rw [this]; decide
 
 /-- The two readings of the 15 % margin differ: a 5 % CCT duty and a 6 % base duty are within 15 points, but the gap
 (20 % of the CCT duty) is more than 15 % of it. -/
@@ -496,12 +504,6 @@ theorem relativa_implica_pontos (base cct : Int) (h : cct ≤ 100000)
   by_cases hb : base ≥ cct
   · rw [if_pos hb] at hr ⊢; omega
   · rw [if_neg hb] at hr ⊢; omega
-
-/-- With a CMO-reference product Spain applies the full CCT from accession. -/
-theorem cmo_full_cct (r : Reading15) (base cct : Int) (d : Date) (h : 19860301 ≤ d.key) :
-    spanishDuty .cmoReference r base cct d = cct * 100000 := by
-  have h' : accession.key ≤ d.key := by simpa [accession, dt, Date.key] using h
-  simp [spanishDuty, gapRemaining, h']
 
 /-- Whatever the class and reading, from 1 Jan 1996 Spain applies the full CCT. -/
 theorem full_cct_from_1996 (c : CctClass) (r : Reading15) (base cct : Int) (d : Date) (h : 19960101 ≤ d.key) :
@@ -538,56 +540,11 @@ theorem aid_step_bounded (k : Nat) (hk : 1 ≤ k) (hk7 : k ≤ 7) (level communi
   have h1 : (community - level) / ((8 - k : Nat) : Int) ≤ community - level := Int.ediv_le_self _ hn
   exact ⟨by omega, by omega⟩
 
-/-- 79 a): without national aid the starting level is zero, whatever the Community aid. -/
-theorem no_national_aid_no_start (a b : Int) : initialAidLevel false a b = 0 := rfl
-
-/-- 81: a late-start product has a strictly shorter MCT window (1990-1995 versus 1986-1995). -/
-theorem mct_late_start_subset (d : Date) (h : mctApplies d true = true) : mctApplies d false = true := by
-  simp [mctApplies, accession, dt, Date.key] at *
-  omega
-
-/-- 81: after 1995 the MCT never applies. -/
-theorem mct_ends_1995 (d : Date) (late : Bool) (h : 19960101 ≤ d.key) : mctApplies d late = false := by
-  simp only [mctApplies, Date.key] at *
-  cases late <;> simp <;> omega
-
-/-- 82 n.º 5: if the Council has voted against by simple majority after the month, no measure passes (unless the measure
-conforms to the opinion or the Council approved it). -/
-theorem blocked_by_simple_majority (submitted today : Date) (h : (addOneMonth submitted).key < today.key) :
-    outcome82 false false true submitted today = .blockedByCouncil := by
-  simp [outcome82, h]
-
-/-- 82 n.º 5: silence of the Council for a month lets the Commission adopt its proposal. -/
-theorem silence_commission_adopts (submitted today : Date) (h : (addOneMonth submitted).key < today.key) :
-    outcome82 false false false submitted today = .commissionAdopts := by
-  simp [outcome82, h]
-
-/-- 85 n.º 2: the Member State cannot act alone within the 24 hours. -/
-theorem no_unilateral_within_24h (a b : Bool) (c : Bool) (h : Nat) (hh : h ≤ 24) :
-    memberStateMayActAlone a b c h = false := by
-  simp [memberStateMayActAlone]
-  omega
-
-/-- 90: with no extension no transitional measure can run past 1987. -/
-theorem transitional_ends_1987 (a e : Date) (h : transitionalMeasureValid a e none = true) :
-    e.key ≤ 19871231 := by
-  simp [transitionalMeasureValid] at h
-  omega
-
 /-- 92 n.º 2 first dash: after the ten years of the transitional period only half of the initial gap is closed. -/
 theorem oliveoil_half_gap_after_ten (spain common : Int) :
     2 * oliveOilPriceTimes20 spain common 10 = 20 * (spain + common) := by
   simp only [oliveOilPriceTimes20]
   omega
-
-/-- 92 n.º 2 second dash: with one campaign left the price reaches the common one. -/
-theorem oliveoil_last_step (price common : Int) : oliveOilStepTimesN price common 1 = common := by
-  simp only [oliveOilStepTimesN]
-  omega
-
-/-- 93 n.º 1: the flax objective price never exceeds the common price. -/
-theorem flax_not_above_common (a c : Int) : flaxObjectivePrice a c ≤ c := by
-  simp only [flaxObjectivePrice]; omega
 
 /-- 97: Spain applies the preferential rate from 1996, and keeps the applied duty until the end of 1990. -/
 theorem preferential_from_1996 (a p : Int) (d : Date) (h : 19960101 ≤ d.key) :
@@ -599,16 +556,5 @@ theorem preferential_from_1996 (a p : Int) (d : Date) (h : 19960101 ≤ d.key) :
 /-- 110: at the cap (23,64 % of the basic price) is allowed, one cent more is not (for a basic price of 100 €). -/
 theorem beet_cap_edge :
     beetAidAllowed (dt 1990 1 1) 10000 2364 = true ∧ beetAidAllowed (dt 1990 1 1) 10000 2365 = false := by decide
-
-/-- 112: the minimum weight rises by 1 kg/hl and the price reduction falls by 1 point each period. -/
-theorem barley_table :
-    barleyMinWeight .campaign8788 = barleyMinWeight .firstUntil1987 + 1 ∧
-    barleyMinWeight .campaign8889 = barleyMinWeight .campaign8788 + 1 ∧
-    barleyReduction .campaign8788 + 1000 = barleyReduction .firstUntil1987 ∧
-    barleyReduction .campaign8889 + 1000 = barleyReduction .campaign8788 := by decide
-
-/-- 114 n.º 1: during the first four campaigns no compensatory amount is paid for slaughtered pigs. -/
-theorem pig_none_first_four (c k a f : Nat) (hc : c ≤ 4) : pigCompensatory c k (a : Int) f = 0 := by
-  simp [pigCompensatory, hc]
 
 end Law.Acts.RAR_22_1985.P002

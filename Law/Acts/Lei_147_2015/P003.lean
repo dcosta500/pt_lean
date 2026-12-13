@@ -55,7 +55,8 @@ Triaged: 121.º (the annex formula is missing from the DB), 126.º (no formula).
   (`inicio201_respeita_prazo`).
 * `criador_mercado_contado_iff`, `criador_mercado_inversao`: 166.º n.º 6 d) leaves out the holdings of market makers "que
   atinjam ou ultrapassem 5 %". Read literally, a holding below 5 % counts and a larger one does not, so that buying
-  more shares can end a qualifying holding.
+  more shares can end a qualifying holding. This depends on the literal reading (the intended rule may be the opposite);
+  the same words are in other texts of the DB (e.g. DL 298/1992 13.º-A d)), so they are not an artefact of this entry.
 
 ## Other properties
 * `silencio192`: the ASF has one month to communicate the reinsurer's branch, but three to notify a refusal.
@@ -163,10 +164,6 @@ changes are communicated within five days after approval. -/
 def regular161 (c : Contagem) (a : AtoSocietario) (aprovacao efeito : Nat) (autorizacao comunicacao : Option Nat) : Bool :=
   if carecAutorizacao161 a then autorizacao.any (fun d => decide (d ≤ efeito))
   else comunicacao.any (fun d => decide (d ≤ fimDias c aprovacao 5))
-
-/-- Counting in working days never gives less time than counting in calendar days. -/
-theorem fimDias_corridos_le (C : Law.Prazos.Cal) (s n : Nat) : fimDias .corridos s n ≤ fimDias (.uteis C) s n :=
-  Law.Prazos.addC_ge C.biz s n
 
 /-! ## Art. 166.º: imputation of voting rights -/
 
@@ -620,13 +617,6 @@ theorem inicio_com_prazo_do_acolhimento_em_curso (com rec : Date) (h : addMonths
   · have : addMonths rec 2 ≤ addMonths rec 2 := Nat.le_refl _
     simp [condicoesTempestivas184, emMeses, this]
 
-/-- Example: sent on 1 March and received on 10 March 2026, the branch may start on 2 May; the host authority may send the
-conditions until 10 May. -/
-theorem inicio186_exemplo :
-    podeIniciar186 (some ⟨2026, 3, 1⟩) none none ⟨2026, 5, 2⟩ = true ∧
-    podeIniciar186 (some ⟨2026, 3, 1⟩) none none ⟨2026, 5, 1⟩ = false ∧
-    condicoesTempestivas184 ⟨2026, 3, 10⟩ ⟨2026, 5, 10⟩ = true := by decide
-
 /-- Items of 183.º: a) Member State, b) programme of activities, c) address, d) general agent, e) membership of the
 national bureau and guarantee fund. -/
 inductive Elemento183 | a | b | c | d | e
@@ -869,7 +859,7 @@ n.º 1 is over and no decision was notified within it. -/
 def indeferimentoTacito219 (entrega : Date) (complementares notificacao : Option Date) (t : Date) : Bool :=
   decide (limite219 entrega complementares < t) && !ocorreu notificacao (limite219 entrega complementares)
 
-theorem limite219_le_doze (entrega : Date) (c : Option Date) : limite219 entrega c ≤ addMonths entrega 12 := by
+private theorem limite219_le_doze (entrega : Date) (c : Option Date) : limite219 entrega c ≤ addMonths entrega 12 := by
   unfold limite219 menorData
   split
   · assumption

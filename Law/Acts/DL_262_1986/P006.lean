@@ -42,7 +42,9 @@ import Law.Societario.CSC
 * CSC 355 n.º 7, "por metade dos votos correspondentes a todos os obrigacionistas": `empate355`. It depends on reading
   "por metade" as "at least half" and the sentence as replacing the ordinary majority; if the ordinary majority is also
   required, or "metade" means more than half, there is no tie problem. `primeira_implica_segunda` shows that the two
-  dates are otherwise consistent (the first being the harder up to a turnout of three quarters).
+  dates are otherwise consistent (the first being the harder up to a turnout of three quarters). That at full turnout the
+  first date can be easier than the second is not claimed as a defect: the second date has no quorum, so a higher
+  proportion is asked.
 
 ## Left out
 The valuations of CSC 105 and Código Civil 1021; the order of priority between categories (CSC 458 n.º 4); the list of
@@ -1100,11 +1102,6 @@ def ultimoDiaDesignacao362 (fimDaPrimeiraSubscricaoOuVacatura : Date) : Date := 
 def impede362 : Alinea414A → Bool
   | .h => false
   | _ => true
-
-/-- The auditor of the bondholders and their common representative are excluded by the same situations, except the special
-ones of auditors (item i). -/
-theorem impedimentos_diferem_so_em_i (x : Alinea414A) : impede362 x ≠ impede357 x ↔ x = .i := by
-  cases x <;> decide
 
 /-! ## CSC 366, 367 — convertible bonds -/
 

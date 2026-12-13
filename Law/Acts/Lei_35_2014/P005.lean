@@ -34,17 +34,21 @@ bargaining and collective agreements). Nothing is triaged.
 * Art. 372: "até ao termo … e, no mínimo, durante 12 meses" is the later of the two dates.
 
 ## Findings
-1. Art. 341 n.º 2, wrong cross-reference (`art341_leituras_divergem_iff`). N.º 1 a) lets the union's competent body and the
+1. Art. 341 n.º 2, apparently wrong cross-reference (`art341_leituras_divergem_iff`; depends on reading n.º 2 as
+   restrictive, which n.ºs 2 b) and 3 suggest). N.º 1 a) lets the union's competent body and the
    union delegate convene meetings outside working hours, with no special condition. N.º 2 says that "Para efeitos do
    n.º 1 do artigo anterior" they may do so only "Excecionalmente". Art. 340 n.º 1 is about union activity in general, not
    about meetings; taken literally it covers every union meeting and contradicts n.º 1 a). The conflict disappears if
    the reference is read as "alínea b) do número anterior" (meetings during working hours). The repealed regime supports
    that: Lei 59/2008 [anexo2] artigo 247 n.º 1 had the same words "Para efeitos do n.º 2 do artigo 331.º do Regime",
    and that n.º 2 was the rule on meetings during working hours.
-2. Art. 364 n.º 5, "e" where "ou" fits (`art364_cumulativo_limiar_inutil`, `art364_juntar_prejudica`). Unions
+2. Art. 364 n.º 5, "e" that may be meant as "ou" (`art364_cumulativo_limiar_inutil`, `art364_juntar_prejudica`).
+   Depends on reading "e" as cumulative; the cumulative reading is coherent (5 % plus coverage of every area), only
+   its 2,5 % is dead, and n.º 5 ("ainda") adds a route without taking away n.º 1. Unions
    presenting a joint proposal must "em conjunto" meet "os critérios das alíneas b) e c) do n.º 1 do artigo 349.º". If
    both are required, the 2,5 % of c) never matters, because b) already asks for 5 %, and a union that has legitimacy
-   alone under b) is part of a joint proposal that lacks it (the union can still conclude an agreement by itself, n.º 1). The problem disappears if either criterion is enough. The
+   alone under b) may be part of a joint proposal that lacks it (the union can still conclude an agreement by itself,
+   n.º 1: the joint route is only stricter, nothing is taken away). The oddity disappears if either criterion is enough. The
    repealed Lei 59/2008 [anexo] artigo 347 n.º 4 said "ii) ou iii)" for the same two criteria.
 
 Noted, not claimed as findings:
@@ -353,7 +357,7 @@ def fimFuncoesFusao (integradorTemComissao : Bool) (fusao : Date) (novaIniciaFun
 
 /-- Source: Lei 35/2014 [anexo] art. 335 (vigor 1900-01-01). The ministry must report to the public prosecutor a workers'
 committee or coordinating committee (not a subcommittee) for which no registration of an election was requested in the six
-years after the last registration. -/
+years after the last registration (`registoRequeridoDesdeEntao`: requested within that period). -/
 def deveComunicarInatividade (e : Estrutura) (ultimoRegisto hoje : Date) (registoRequeridoDesdeEntao : Bool) : Bool :=
   decide (e ≠ .subcomissao) && !registoRequeridoDesdeEntao && decide (addMonths ultimoRegisto 72 < hoje)
 
@@ -397,6 +401,7 @@ inductive Leitura341 | literal | duranteHorario
 structure Reuniao where
   foraDoHorario : Bool
   promotor : Promotor
+  /-- exceptional circumstances, as recognised by the union (n.º 3) -/
   excecional : Bool
   /-- there is shift work or overtime -/
   turnosOuSuplementar : Bool
@@ -530,17 +535,6 @@ the union or promoting committee in the three days after the communication. `rec
 def autorizacaoTacita (c : ComunicacaoMesa) (recusa : Option (Dia × Dia)) : Prop :=
   ¬ ∃ d n, recusa = some (d, n) ∧ d ≤ c.apresentacao + 3 ∧ n ≤ c.apresentacao + 3
 
-/-- With a regular communication the organisers know where they stand at least seven days before the table opens, and a
-refusal notified in those last seven days comes too late. -/
-theorem art346B_sete_dias (c : ComunicacaoMesa) (h : comunicacaoRegular c) :
-    c.apresentacao + 3 + 7 ≤ c.instalacao ∧
-    ∀ d n, c.instalacao < n + 7 → autorizacaoTacita c (some (d, n)) := by
-  have := h.1
-  refine ⟨by omega, ?_⟩
-  rintro d n hn ⟨d', n', h1, -, h3⟩
-  simp at h1
-  omega
-
 /-! ## Arts. 349, 364: who can negotiate and sign -/
 
 /-- A union (or several counted together). `α` is the type of the areas that c) requires to be covered: all public
@@ -649,7 +643,7 @@ def legitimaConjunta {α : Type} (l : Leitura364) (areas : List α) (total : Nat
     | .cumulativa => criterioB total (emConjunto gs) ∧ criterioC areas total (emConjunto gs)
     | .alternativa => criterioB total (emConjunto gs) ∨ criterioC areas total (emConjunto gs)
 
-/-- Finding 2, first part: if both criteria are required, the 2,5 % threshold of c) has no effect. -/
+/-- Finding 2, first part: if both criteria are required, the 2,5 % threshold of c) has no effect (only the coverage of c) does). -/
 theorem art364_cumulativo_limiar_inutil {α : Type} (areas : List α) (total : Nat) (gs : List (Associacao α)) :
     legitimaConjunta .cumulativa areas total true gs ↔
       criterioB total (emConjunto gs) ∧ cobreTodas areas (emConjunto gs) := by
@@ -671,7 +665,8 @@ theorem sindicalizados_le_conjunto {α : Type} (gs : List (Associacao α)) (a : 
 
 /-- Finding 2, second part: take any union with legitimacy alone under b) and any joint proposal that includes it and leaves
 some ministry or administration without members. If both criteria are required, the group has no legitimacy for what the
-union could conclude alone; if one is enough, it has. -/
+union could conclude alone; if one is enough, it has. The union itself keeps its own legitimacy (first conjunct): the joint
+route is only stricter. -/
 theorem art364_juntar_prejudica {α : Type} (areas : List α) (total : Nat) (gs : List (Associacao α))
     (a : Associacao α) (ha : a ∈ gs) (hb : criterioB total a) (hc : ¬ cobreTodas areas (emConjunto gs)) :
     legitima364 areas total 0 false a .carreirasGerais ∧
@@ -830,11 +825,6 @@ def acordoAplicavel (empregadorAbrangido integradoNaCarreiraOuFuncoes : Bool) (f
     | .outorgante => true
     | .naoSindicalizado => integradoNaCarreiraOuFuncoes && !oposicaoEmTempo entradaEmVigor oposicaoTrabalhador
     | .outra leg => integradoNaCarreiraOuFuncoes && !(leg && oposicaoEmTempo entradaEmVigor oposicaoAssociacao)
-
-/-- Joining a union removes the personal right to oppose: a worker in the career who belongs to a union without legitimacy to
-conclude the agreement is bound whatever the worker or the union says. -/
-theorem art370_filiado_sem_oposicao (v : Dia) (t s : Option Dia) :
-    acordoAplicavel true true (.outra false) v t s = true := rfl
 
 /-- A collective agreement applicable in the employer's scope, with the number of workers it covers there. -/
 structure AcordoConcorrente where

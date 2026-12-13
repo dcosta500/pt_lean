@@ -33,6 +33,8 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
 * 153-I n.º 2: the triple is encoded for each institution and for the aggregate; see `triplo_individual_agregado`.
 * 153-H n.º 3 and 161 n.º 2: the risk profile enters as a factor multiplying rate and base. The cycle is taken into
   account by the Banco de Portugal in fixing the rate. The concrete method is left by the law to the Banco de Portugal.
+* 158 n.º 2: "maioria dos votos dos membros presentes" is read as more than half of the members present; a tie of votes
+  for and against is broken by the president. Abstentions therefore count against approval unless the votes tie.
 * 158 n.º 4: "renováveis até ao máximo de quatro mandatos" is four terms in all.
 * 165 n.º 1 d) and 167-A n.º 9: the two-year and twelve-month windows include the day of the event.
 * 167-B n.º 1: limit a) applies to the bail-in and b) to every other measure. A measure combining both is not modelled.
@@ -327,11 +329,11 @@ structure Suspensao where
   deriving DecidableEq, Repr
 
 /-- Source: DL 298/1992 [corpo] art. 153-I n.º 4 (vigor 2015-03-31). The Banco de Portugal may suspend all or part of the payment
-for up to 180 days if it endangers the liquidity or solvency of the institution; an extension needs a request of the
+for up to 180 days if it endangers the liquidity or solvency of the institution; a period over 180 days needs an extension requested by the
 institution (the text sets no maximum for it). -/
 def suspensaoAdmissivelFdR (comprometeLiquidezOuSolvabilidade : Bool) (s : Suspensao) : Prop :=
-  comprometeLiquidezOuSolvabilidade = true ∧ s.suspenso ≤ s.devido ∧ s.dias ≤ 180 ∧
-    (s.prorrogada = true → s.prorrogacaoPedidaPelaInstituicao = true)
+  comprometeLiquidezOuSolvabilidade = true ∧ s.suspenso ≤ s.devido ∧
+    (s.dias ≤ 180 ∨ (s.prorrogada = true ∧ s.prorrogacaoPedidaPelaInstituicao = true))
 
 /-- Source: DL 298/1992 [corpo] art. 153-I n.ºs 4, 5 (vigor 2015-03-31). Amount payable: while payment endangers the institution
 and the suspension is running, the part not suspended; as soon as it does not, everything at once. -/
@@ -497,12 +499,6 @@ theorem resgatavel_eq_cobertura_perdida (a b : Nat) :
     resgatavelFusao a b = garantido a + garantido b - garantido (a + b) := by
   unfold resgatavelFusao garantido limite166; omega
 
-/-- With long notice the right ends before the operation takes effect, hence before any coverage is lost: this happens
-exactly when the notification precedes the effects by more than 90 days. -/
-theorem resgate_termina_antes_dos_efeitos (n e : Date) :
-    fimResgate n < e.toDays ↔ 90 < e.toDays - n.toDays := by
-  unfold fimResgate; omega
-
 /-! ## Management board (158) -/
 
 /-- Source: DL 298/1992 [corpo] art. 158 n.º 2 (vigor 2012-02-15). Votes of the members present: more than half in favour, or a tie
@@ -582,11 +578,11 @@ This paragraph does not mention bridge institutions, so they are not excluded. -
 def podeSerDispensadaEspeciais (origem : Origem) (adesao data : Date) : Prop :=
   origem ≠ .fusaoCisaoTransformacaoDeParticipantes ∧ data ≤ addMonths adesao 36
 
-/-- Source: DL 298/1992 [corpo] art. 162 n.º 7 (vigor 2015-03-31). Suspension for up to 180 days, extendable at the institution's
-request, if payment would materially endanger its liquidity or solvency. -/
+/-- Source: DL 298/1992 [corpo] art. 162 n.º 7 (vigor 2015-03-31). Suspension for up to 180 days, extendable beyond that only at the
+institution's request, if payment would materially endanger its liquidity or solvency. -/
 def suspensaoAdmissivelFGD (comprometeMaterialmente : Bool) (s : Suspensao) : Prop :=
-  comprometeMaterialmente = true ∧ s.suspenso ≤ s.devido ∧ s.dias ≤ 180 ∧
-    (s.prorrogada = true → s.prorrogacaoPedidaPelaInstituicao = true)
+  comprometeMaterialmente = true ∧ s.suspenso ≤ s.devido ∧
+    (s.dias ≤ 180 ∨ (s.prorrogada = true ∧ s.prorrogacaoPedidaPelaInstituicao = true))
 
 /-- Source: DL 298/1992 [corpo] art. 162 n.ºs 7, 8 (vigor 2015-03-31). Amount payable: the part not suspended while payment materially
 endangers the institution and the suspension runs; everything at once as soon as it does not. -/
@@ -608,12 +604,12 @@ def podeContrairDeOutroSistema (p : PedidoEmprestimo) (depCobertos : Nat) : Prop
   p.recursosInsuficientes = true ∧ p.especiaisDeterminadas = true ∧ p.destinadoAoReembolso164 = true ∧
     p.deveEmprestimoAOutroSistema = false ∧ ∃ m, p.montanteIndicado = some m ∧ 1000 * m ≤ 5 * depCobertos
 
-/-- Source: DL 298/1992 [corpo] art. 162 n.ºs 10, 11 (vigor 2015-03-31). The FGD may lend to a scheme that asks for it and that itself
-meets the conditions of n.º 9 (with its own covered deposits). In both cases the European Banking Authority is informed:
-of the amount and conditions when borrowing, of the initial rate and term when lending. -/
-def podeEmprestarAOutroSistema (pedido : Bool) (p : PedidoEmprestimo) (depCobertosRequerente : Nat)
-    (comunicaTaxaEPrazoABE : Bool) : Prop :=
-  pedido = true ∧ podeContrairDeOutroSistema p depCobertosRequerente ∧ comunicaTaxaEPrazoABE = true
+/-- Source: DL 298/1992 [corpo] art. 162 n.º 11 (vigor 2015-03-31). The FGD may lend to a scheme that asks for it and that itself
+meets the conditions of n.º 9 (with its own covered deposits). The duties to inform the European Banking Authority (n.º 10
+when borrowing, n.º 11 when lending: initial rate and term) are duties that accompany the loan, not conditions of it, and
+are not modelled. -/
+def podeEmprestarAOutroSistema (pedido : Bool) (p : PedidoEmprestimo) (depCobertosRequerente : Nat) : Prop :=
+  pedido = true ∧ podeContrairDeOutroSistema p depCobertosRequerente
 
 /-- Source: DL 298/1992 [corpo] art. 162 n.ºs 12, 13 (vigor 2015-03-31). Terms of these loans: on every day of the term the rate is at
 least that of the ECB marginal lending facility, and repayment, possibly in instalments, is complete within five years. -/
@@ -789,12 +785,6 @@ theorem intervencao_aciona_reposicao (r ds x : Nat) (hx : x ≤ r) :
     (preservaMetadeDoNivel r x ds ∧ gatilhoFGD (r - x) ds) ↔
       (ds < 250 * (r - x) ∧ 375 * (r - x) < 2 * ds) := by
   simp only [preservaMetadeDoNivel, gatilhoFGD, nivelMinimoFGD]; omega
-
-/-- Without temporary high balances, a transfer that reaches 100 000 € leaves nothing guaranteed behind: n.º 4 takes
-nothing away. -/
-theorem credito_transferencia_regular (regular movido : Nat) (h : perdeCreditoSobreFundo true regular 0 movido) :
-    garantidoFGD regular 0 false ≤ movido := by
-  simp only [perdeCreditoSobreFundo, garantidoFGD, garantido] at *; simp at *; omega
 
 /-- With them, the numerical reading extinguishes a claim that the guarantee of 166.º n.º 2 would still cover. The readings
 differ exactly when the amount moved is between 100 000 € and the guaranteed amount. -/

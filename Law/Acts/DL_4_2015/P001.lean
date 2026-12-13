@@ -36,7 +36,7 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
 * CPA 103 n.º 5 gives diplomatic missions no period to forward a request; the residual 10 days of CPA 86 n.º 1 are applied.
 
 ## Findings
-* `sem_diploma_176_nunca`: art. 8 n.º 2 of the decree makes CPA 176 n.º 1 (coercive enforcement only "nos casos e segundo
+* `sem_diploma_176_nunca` (depends on there being no such diploma): art. 8 n.º 2 of the decree makes CPA 176 n.º 1 (coercive enforcement only "nos casos e segundo
   as formas e termos expressamente previstos na lei") depend on a diploma "a aprovar no prazo de 60 dias", and art. 6
   keeps art. 149 n.º 2 of the 1991 code in force until then. Nothing follows from missing the 60 days: without the
   diploma the temporary rule lasts for ever, although art. 7 revokes the 1991 code and the DRE data marks its art. 149 as
@@ -46,11 +46,13 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
   the president's casting vote carries the proposal. One supporter fewer helps the proposal. Depends on reading "empate"
   as equal votes for and against, whatever the abstentions, and on the body being one that may abstain (CPA 30 only
   forbids it for consultative functions).
-* `suspensao71_vazia`: CPA 75 n.º 3 applies arts. 71 and 72 when the request for escusa or suspeição has been granted
-  ("Sendo reconhecida procedência ao pedido"), but the suspension of CPA 71 n.º 1 lasts only "até à decisão do
-  incidente". Taken literally, the suspension never operates in these cases, and nothing in arts. 73 to 75 suspends the
-  activity of the official while the request is pending. Only 71 n.º 2 and 72 keep a content. Depends on the literal
-  reading of 75 n.º 3 (and disappears if 71 n.º 1 is applied by analogy from the request).
+
+## Readings noted (no defect claimed)
+* CPA 75 n.º 3 applies arts. 71 and 72 only "sendo reconhecida procedência ao pedido", while the suspension of art. 71 n.º 1
+  lasts "até à decisão do incidente" and is triggered by the communication or request of art. 70 (impediments), not by a
+  request for escusa or suspeição. Whether the official is suspended while such a request is pending is therefore not
+  settled by arts. 73 to 75. This is only a reading of the cross-reference (an analogy from art. 71 n.º 1 closes it), and
+  it is not modelled: a theorem about it would only restate the definition.
 
 ## Left out
 CPA 21 n.ºs 2 and 4 (general functions and standing of the president), 62 n.ºs 2 and 4 (duties of electronic service),
@@ -346,10 +348,12 @@ inductive Divulgacao24
   | jornalELocaisDeEstilo
   deriving DecidableEq
 
-/-- Source: DL 4/2015 [anexo] art. 24 n.º 5 (vigor 2020-11-17). How the requesters send the call: by e-mail to all members when
-the addresses are registered under the statutes or rules of the body, otherwise by publication. -/
-def divulgacaoRequerentes (enderecosDeTodosRegistados : Bool) : Divulgacao24 :=
-  if enderecosDeTodosRegistados then .enderecosEletronicos else .jornalELocaisDeEstilo
+/-- Source: DL 4/2015 [anexo] art. 24 n.º 5 (vigor 2020-11-17). How the requesters may send the call: by e-mail to all members,
+but only when the addresses are registered under the statutes or rules of the body, "ou" by publication, which is always
+open to them. -/
+def divulgacaoAdmissivel (enderecosDeTodosRegistados : Bool) : Divulgacao24 → Bool
+  | .enderecosEletronicos => enderecosDeTodosRegistados
+  | .jornalELocaisDeEstilo => true
 
 /-- After a request, a valid date is still available exactly while the second day after the notice fits in the 15-day
 window ("48 horas" read as two days, either counting of the 15 days). -/
@@ -763,11 +767,6 @@ charge and stop all activity in the procedure. -/
 def prestadorCumpre (juntouDeclaracao incompatibilidadeSuperveniente comunicouDesdeLogo cessouAtividade : Bool) : Bool :=
   juntouDeclaracao && (!incompatibilidadeSuperveniente || (comunicouDesdeLogo && cessouAtividade))
 
-/-- Collateral relatives in the third degree (uncle, nephew) give no impediment: they are only a ground for escusa or
-suspeição (CPA 73 n.º 1 a)), unless they live in the same household (another `Vinculo` of the same person). -/
-theorem colateral_proximo_iff (g : Nat) : proximo (.parenteOuAfim false g) = true ↔ g ≤ 2 := by
-  simp [proximo]
-
 /-! ## CPA 75 — decision on escusa or suspeição -/
 
 inductive Visado75
@@ -814,21 +813,6 @@ def efeito75 (procedente avocacao orgaoColegial haSuplente : Bool) : Efeito75 :=
   else if haSuplente then .suplente
   else if orgaoColegial then .orgaoSemOMembro
   else .semSolucaoExpressa
-
-/-- Source: DL 4/2015 [anexo] art. 75 n.º 3 (vigor 1900-01-01). Suspension of the activity of the official under CPA 71 n.º 1, taken literally:
-the reference operates once the request is granted (from `decisao`), and the suspension runs from the request to
-the decision. `contraria`: whoever may replace the official ordered otherwise. -/
-def suspenso75 (procedente contraria : Bool) (pedido decisao dia : Nat) : Bool :=
-  (procedente && decide (decisao ≤ dia)) && (!contraria && decide (pedido ≤ dia) && decide (dia < decisao))
-
-/-- **Finding.** On no day does CPA 75 n.º 3 suspend the official by way of CPA 71 n.º 1: the rule is called only after the
-decision, and the suspension ends with it. -/
-theorem suspensao71_vazia (procedente contraria : Bool) (pedido decisao dia : Nat) :
-    suspenso75 procedente contraria pedido decisao dia = false := by
-  by_cases h : decisao ≤ dia
-  · have : ¬ dia < decisao := by omega
-    simp [suspenso75, this]
-  · simp [suspenso75, h]
 
 /-! ## CPA 79 — holding a procedural conference -/
 
@@ -905,7 +889,7 @@ def fimConferencia (C : Cal) (inicio : Nat) (prorrogada : Bool) (atosPraticados 
   | none => prazoConferencia C inicio prorrogada
 
 inductive Desfecho81
-  /-- Nobody is against: n.º 5 does not block the request. -/
+  /-- No unfavourable position, or not a deliberative conference: n.º 5 does not block the request. -/
   | semVeto
   | indeferimento
   /-- The conference is repeated if the interested party makes the agreed changes. -/
@@ -914,8 +898,8 @@ inductive Desfecho81
 
 /-- Source: DL 4/2015 [anexo] art. 81 n.º 5 (vigor 1900-01-01). In a deliberative conference one unfavourable position is enough to reject the
 request, unless the bodies agree both on the changes needed and on the possibility of repeating the conference. -/
-def desfecho81 (posicoes : List Posicao) (acordoNasAlteracoes acordoNaRepeticao : Bool) : Desfecho81 :=
-  if posicoes.any (· == .desfavoravel) then
+def desfecho81 (m : Modalidade) (posicoes : List Posicao) (acordoNasAlteracoes acordoNaRepeticao : Bool) : Desfecho81 :=
+  if m == .deliberativa && posicoes.any (· == .desfavoravel) then
     if acordoNasAlteracoes && acordoNaRepeticao then .repeticaoSeAlterado else .indeferimento
   else .semVeto
 
@@ -936,7 +920,7 @@ def atosAproveitados {α : Type} (atos : List (α × Bool)) : List α := (atos.f
 /-- CPA 79 n.º 6 with 81 n.º 5: an absent body never causes the rejection, whether or not it invokes "justo
 impedimento"; only a body that takes part can veto. -/
 theorem ausente_nao_veta (C : Cal) (m : Modalidade) (r : Nat) (p : Participante) (ps : List Posicao) (a b : Bool)
-    (h : p.presente = false) : desfecho81 (posicao79 C m r p :: ps) a b = desfecho81 ps a b := by
+    (h : p.presente = false) : desfecho81 m (posicao79 C m r p :: ps) a b = desfecho81 m ps a b := by
   have : (posicao79 C m r p == .desfavoravel) = false := by
     simp only [posicao79, h]
     (repeat' split) <;> first | rfl | contradiction

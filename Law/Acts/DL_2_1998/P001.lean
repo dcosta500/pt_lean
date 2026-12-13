@@ -14,8 +14,8 @@ import Law.Common
   `viaPublicaOuEquiparada`. "motociclo ou automóvel" is `motocicloOuAutomovel`.
 * n.º 2 applies "nos termos do número anterior", so only when the conduct of n.º 1 is present.
 
-## What the theorems show
-* The n.º 2 frame is exactly double the n.º 1 frame in both alternatives (`art3_n2_dobro`).
+## Theorems
+None: the article is a plain rule and any theorem would restate the definition.
 
 ## Left out
 * All articles of the `anexo` in this batch (the 1998 reprint of the Código da Estrada, coimas in escudos): they are
@@ -44,20 +44,5 @@ def art3 (viaPublicaOuEquiparada habilitado motocicloOuAutomovel : Bool) : Optio
   if viaPublicaOuEquiparada && !habilitado then
     some (if motocicloOuAutomovel then art3_n2 else art3_n1)
   else none
-
-/-- The n.º 2 frame is double the n.º 1 frame, in both alternatives. -/
-theorem art3_n2_dobro :
-    art3_n2.prisaoMesesAte = 2 * art3_n1.prisaoMesesAte ∧ art3_n2.multaDiasAte = 2 * art3_n1.multaDiasAte := by
-  decide
-
-/-- The offence is made out exactly when the road is public (or equivalent) and the driver is not licensed. -/
-theorem art3_punido_iff (v h m : Bool) : (art3 v h m).isSome = true ↔ (v = true ∧ h = false) := by
-  cases v <;> cases h <;> cases m <;> simp [art3]
-
-/-- Where the offence is made out, a motorcycle or car never gets a lower maximum than another vehicle. -/
-theorem art3_veiculo_mais_grave (p : PenaMax) (h1 : art3 true false true = some p) :
-    art3_n1.prisaoMesesAte ≤ p.prisaoMesesAte ∧ art3_n1.multaDiasAte ≤ p.multaDiasAte := by
-  simp [art3, art3_n2, art3_n1] at h1
-  subst h1; decide
 
 end Law.Acts.DL_2_1998.P001

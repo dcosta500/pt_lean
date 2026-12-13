@@ -16,7 +16,7 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
 * Periods in months or years run between calendar dates with `Law.Prazos.addMonths`; periods in days use consecutive day
   numbers (12.º-A n.º 1: "contínuos"), periods in business days use `Law.Prazos.addC` over a calendar. The transfer of an
   end falling on a Sunday or holiday is not applied. The interruption of 30-day and one-month BdP periods (12.º-A n.ºs
-  2-3) is modelled in `Law.Financeiro.RGICSF`; here it only appears as the `suspensao` input of 34 n.º 2.
+  2-3) is modelled in `Law.Financeiro.RGICSF`; here it appears as the `suspensao` input of 33 n.º 11, 34 n.º 2 and 40 n.º 2 (the one-month period).
 * Facts left to judgment are `Bool` inputs. "Pode" is encoded as what is open to the authority, not as a result.
 * Decree 3 n.º 3: "daquela data" is read as the date of publication, the only date the paragraph mentions.
 * 1-A: each group company has its own total assets and its contribution to the consolidated total. n.º 3 (branches in the
@@ -40,18 +40,21 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   of the count, so a smaller one counts in full. With 6 % of other votes, 4 % held as market maker makes a qualified
   holding of 10 %, while 5 % does not. Depends on the literal reading of "que atinjam ou ultrapassem 5 %".
 * 21-A n.º 1 (`art21A_alinea_c_sem_evento`, `art21A_alinea_c_exemplo`): a firm that is a credit institution only by the
-  decision of 1-A n.º 2 c) never meets event a) or b), so no date is set for its application and n.º 2 does not cover its
-  activity meanwhile. Depends on the two events being exhaustive, as "o primeiro dos seguintes eventos" suggests.
+  decision of 1-A n.º 2 c) never meets event a) or b), so no date is set for its application. Depends on the two events
+  being exhaustive, as "o primeiro dos seguintes eventos" suggests, and on the supervisor's decision not itself fixing a
+  date. Whether n.º 2 ("nas situações previstas no número anterior") lets such a firm go on meanwhile is open: it does if
+  the "situation" is being a firm referred to in n.º 1, not if it is the occurrence of an event. The transitional rule
+  of DL 109-H/2021, 17.º does not fill the gap: it concerns firms already active on 24 December 2019.
 
 ## Other properties
-`art3_n4_n5_mesma_sancao`, `art13C_leituras`, `art23B_leituras`, `art32A_sem_limite`, `art33_peso_executivo`,
-`art33_leituras`, `dissolucao_tacita_dentro_do_preaviso`, `art35F_impasse`.
+`art3_n4_n5_mesma_sancao`, `art13C_leituras`, `art23B_leituras`, `art33_peso_executivo`, `art33_leituras`,
+`dissolucao_tacita_dentro_do_preaviso`.
 
 ## Left out
 1-A: composition of the "colégio de supervisão". 17 n.º 3: the technical criteria of the articles cited. 22 n.º 4: the
 procedure of 145.º-AI and 145.º-AJ. 30-B n.ºs 6 and 10, 33 n.ºs 2, 8 and 9, 35-F n.º 4, 37 n.º 2: means of assessment,
 exchange of information and content of communications. 21-A n.º 3: simplicity of the procedure. 31-A n.º 1: purpose of the
-requirement. 35-G n.º 3: reservation of two other diplomas.
+requirement. 35-G n.º 3: reservation of two other diplomas. 32-A n.º 3 d): the duty to notify the start of the procedure.
 -/
 
 namespace Law.Acts.DL_298_1992.P001
@@ -101,9 +104,11 @@ inductive Lei | nova | anterior
 
 /-- Source: DL 298/1992 [corpo] art. 3 n.º 4 (vigor 1900-01-01). Facts of 210.º and 211.º committed before the Regime Geral
 and already punishable: the new law (201.º to 232.º) applies unless the earlier one is more favourable. `sevNova` and
-`sevAnterior` order the two laws by severity in the case. `none`: the paragraph does not apply. -/
-def art3LeiFactosAnteriores (facto : Date) (jaPunivel : Bool) (sevNova sevAnterior : Nat) : Option Lei :=
-  if facto < entradaEmVigor ∧ jaPunivel = true then some (if sevAnterior < sevNova then .anterior else .nova) else none
+`sevAnterior` order the two laws by severity in the case. `dos210ou211`: the fact is one of those of 210.º and 211.º.
+`none`: the paragraph does not apply. -/
+def art3LeiFactosAnteriores (facto : Date) (dos210ou211 jaPunivel : Bool) (sevNova sevAnterior : Nat) :
+    Option Lei :=
+  if facto < entradaEmVigor ∧ dos210ou211 = true ∧ jaPunivel = true then some (if sevAnterior < sevNova then .anterior else .nova) else none
 
 /-- Source: DL 298/1992 [corpo] art. 3 n.º 5 (vigor 1900-01-01). Proceedings pending on 1 January 1993: the earlier
 substantive and procedural law applies unless the new one is more favourable. -/
@@ -118,7 +123,7 @@ def severidade (sevNova sevAnterior : Nat) : Lei → Nat
 /-- Decree 3 n.ºs 4 and 5 start from opposite laws, and both apply to an earlier punishable fact in a pending case. The
 proviso on the more favourable law makes them agree on the severity of the sanction in every case. -/
 theorem art3_n4_n5_mesma_sancao (facto : Date) (n a : Nat) (h : facto < entradaEmVigor) :
-    (art3LeiFactosAnteriores facto true n a).map (severidade n a) =
+    (art3LeiFactosAnteriores facto true true n a).map (severidade n a) =
       (art3LeiProcessoPendente true n a).map (severidade n a) := by
   simp only [art3LeiFactosAnteriores, art3LeiProcessoPendente, h, true_and, if_true, Option.map_some]
   congr 1
@@ -262,7 +267,8 @@ theorem somaMeses_lt (f : Nat → Cents) (L : Cents) (i : Nat) (h : ∀ m, f m <
 
 /-- **Finding (21-A n.º 1).** While the firm's own assets and the total of the small active companies of its group stay
 below the threshold, neither event of 21-A n.º 1 ever occurs. This is the position of every firm that is a credit
-institution only through 1-A n.º 2 c), so the article sets no date for its application. -/
+institution only through 1-A n.º 2 c), so the article sets no date for its application (unless the supervisor's decision
+under 1-A n.º 2 c) itself fixes one, which the text does not say). -/
 theorem art21A_alinea_c_sem_evento (h : Historico) (g : Nat → Grupo) (hg : h.grupo = some g) (r : Bool)
     (h1 : ∀ m, h.ativos m < limiar30mM) (h2 : ∀ m, totalPequenas r (g m) < limiar30mM) (i : Nat) :
     evento r h i = false := by
@@ -782,12 +788,6 @@ def Suspensao.vigora (s : Suspensao) (t : Nat) : Bool :=
   decide (s.inicio ≤ t) && !feitoAteDia s.levantadaPeloBdP t && !feitoAteDia s.autorizacaoRevogada t &&
     !feitoAteDia s.medidaDo32 t && !(decide (s.inicio + 30 < t) && !feitoAteDia s.procedimentoInstaurado (s.inicio + 30))
 
-/-- The 30 days of 32-A n.º 3 d) limit only the opening of the procedure. Once it is opened in time, the article sets no
-maximum duration: the suspension lasts for as long as none of the acts of a) to c) is taken. -/
-theorem art32A_sem_limite (inicio p t : Nat) (hp : p ≤ inicio + 30) (ht : inicio ≤ t) :
-    ({ inicio := inicio, procedimentoInstaurado := some p } : Suspensao).vigora t = true := by
-  simp [Suspensao.vigora, feitoAteDia, hp, ht]
-
 /-! ## 33 — accumulation of posts -/
 
 /-- Relation of the entity where the post is held with the credit institution (33 n.º 4). -/
@@ -847,9 +847,11 @@ def acumulacaoPermitida (conjuntoUnico significativa designadoNoApoioPublico aut
 
 /-- Source: DL 298/1992 [corpo] art. 33 n.ºs 1, 10 and 11 (vigor 2015-03-31). Whether the BdP can still oppose the new functions on
 day `t`, when it considers the accumulation harmful to the functions already held. In an entity it supervises, it does so
-in the authorization procedure; elsewhere, within 30 days of the communication, after which silence is non-opposition. -/
-def podeOporSe (prejudicaFuncoes entidadeSupervisionada pedidoPendente : Bool) (comunicacao t : Nat) : Bool :=
-  prejudicaFuncoes && (if entidadeSupervisionada then pedidoPendente else decide (t ≤ comunicacao + 30))
+in the authorization procedure; elsewhere, within 30 days of the communication, after which silence is non-opposition.
+`suspensao`: days for which the 30 days were interrupted by BdP requests for information (12.º-A n.ºs 2 and 3, at most 60). -/
+def podeOporSe (prejudicaFuncoes entidadeSupervisionada pedidoPendente : Bool) (comunicacao t : Nat)
+    (suspensao : Nat := 0) : Bool :=
+  prejudicaFuncoes && (if entidadeSupervisionada then pedidoPendente else decide (t ≤ comunicacao + 30 + suspensao))
 
 /-- Source: DL 298/1992 [corpo] art. 33 n.º 11 (vigor 2015-03-31). The institution told the BdP at least 30 days before the new
 functions were due to start. -/
@@ -1004,13 +1006,6 @@ def desfecho35F (p : Processo35F) : Desfecho35F :=
   if submissaoAdmissivel p then (if p.decisaoEBA.isSome then .conformeEBA else .aguardaEBA)
   else if p.decisaoConjunta.isSome then .acordo else .semDecisor
 
-/-- With no agreement, a referral one day or more after the two months leaves the procedure without anyone to decide, because
-n.º 8 closes the way to the EBA and the two months of n.º 3 only bind the authorities to make every effort. -/
-theorem art35F_impasse (r s : Date) (e : Option Date) (h : addMonths r 2 < s) :
-    desfecho35F ⟨r, none, some s, e⟩ = .semDecisor := by
-  have : ¬ s ≤ addMonths r 2 := Nat.not_le.mpr h
-  simp [desfecho35F, submissaoAdmissivel, limiteDecisaoConjunta, this]
-
 /-- Source: DL 298/1992 [corpo] art. 35-G n.º 1 (vigor 2022-12-10). The coordinator's agreement is needed for a decision on a
 mixed financial holding company under 35.º-B n.º 3, 35.º-D n.ºs 1 and 4 or 35.º-H, if the consolidating supervisor or the
 competent authority of the Member State of establishment is not the coordinator. -/
@@ -1031,8 +1026,10 @@ inductive Resposta | pendente | comunicada | recusada | recusaPresumida
   deriving DecidableEq, Repr
 
 /-- Source: DL 298/1992 [corpo] art. 37 n.º 1 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23). Last day for the BdP to pass the
-information to the host supervisor: three months from receipt, or one month for a change to the elements communicated. -/
-def limiteComunicacao (alteracao : Bool) (rececao : Date) : Date := addMonths rececao (if alteracao then 1 else 3)
+information to the host supervisor: three months from receipt, or one month for a change to the elements communicated
+(plus any interruption under 12.º-A n.º 2, which covers one-month periods). -/
+def limiteComunicacao (alteracao : Bool) (rececao : Date) (suspensao : Nat := 0) : Date :=
+  if alteracao then (addMonths rececao 1).addDays suspensao else addMonths rececao 3
 
 /-- Source: DL 298/1992 [corpo] art. 37 n.º 3 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23). Last day for the CMVM opinion, which the
 BdP must request before the communication if the programme includes intermediation in financial instruments: one month, or
@@ -1043,9 +1040,11 @@ def limiteParecerCMVM (programaIncluiIntermediacao alteracao : Bool) (pedidoDePa
 
 /-- Source: DL 298/1992 [corpo] art. 37 n.º 1 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23). Position on day `t`. A communication or a
 refusal counts if made within the period; after it, the communication is presumed refused (38.º n.º 3, which 40 n.º 2 also
-applies to changes). -/
-def respostaUE (alteracao : Bool) (rececao : Date) (comunicacao recusa : Option Date) (t : Date) : Resposta :=
-  let lim := limiteComunicacao alteracao rececao
+applies to changes). `suspensao`: days for which the one month of a change was interrupted by BdP requests for information
+(12.º-A n.ºs 2 and 3, at most 60; the three months of 37.º n.º 1 are not covered by 12.º-A n.º 2). -/
+def respostaUE (alteracao : Bool) (rececao : Date) (comunicacao recusa : Option Date) (t : Date)
+    (suspensao : Nat := 0) : Resposta :=
+  let lim := limiteComunicacao alteracao rececao suspensao
   if feitoAte comunicacao lim && feitoAte comunicacao t then .comunicada
   else if feitoAte recusa lim && feitoAte recusa t then .recusada
   else if lim < t then .recusaPresumida else .pendente

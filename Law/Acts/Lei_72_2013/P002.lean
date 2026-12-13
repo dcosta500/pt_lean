@@ -30,7 +30,11 @@ parking), 50-A (motorhomes), 52 (stops of public transport).
 * 38 n.º 3 describes the position for overtaking on the left; it is not applied to overtaking on the right under 37.
 * 40 n.º 3: "os condutores dos veículos referidos no n.º 1" takes over the kind of vehicle and the slow speed, not
   the place (outside localities, one lane each way).
-* 49 n.º 1 c), vehicles on rails: whether the 5 m in front of the sign also apply is a parameter (`carris_leituras_iff`).
+* 45 n.º 1 b) and 47 n.º 1 b): "de visibilidade reduzida" qualifies every place listed (curves, roundabouts, crossroads,
+  junctions); `mesmos_lugares_45_47` holds only on that reading.
+* 40 n.º 1: "que transitem em marcha lenta" qualifies every vehicle listed. 50-A n.º 2: a motorhome that is not approved
+  by the IMT is not allowed to stay overnight, and that is a breach of n.º 2.
+* 49 n.º 1 c), vehicles on rails (a vehicle at the sign itself counts as behind it): whether the 5 m in front of the sign also apply is a parameter (`carris_leituras_iff`).
 * 49 n.º 2 a): whether "de visibilidade reduzida" also qualifies junctions is a parameter (`junção50_leituras_iff`).
 * 49 n.º 3: "impedindo a passagem de peões" qualifies both the crossings and the pavements.
 * 50-A n.º 2: the exception for authorised places lifts the 48-hour limit, not the need for an approved vehicle.
@@ -260,11 +264,6 @@ theorem coluna_e_passagem_nivel (i : Bool) (d d' : Direita) (coluna v : Veiculo)
     (hc : coluna.colunaOuEscolta = true) (h31 : coluna.situacao31 = none) (hv : v.saiPassagemNivel = true) :
     deveCeder i d coluna v = true ∧ deveCeder i d' v coluna = true := by
   simp [deveCeder, deverEspecial, dever31_1, dever31_2, dever32, dever32_1, hc, h31, hv]
-
-/-- The express reservation of 32 n.º 1 does work for 31 n.º 1: a column entering a roundabout is owed nothing under
-32 n.º 1 and gives way itself. -/
-theorem coluna_na_rotunda (coluna : Veiculo) (h : coluna.situacao31 = some .entraRotunda) :
-    dever32_1 coluna = false ∧ dever31_1 coluna = true := by simp [dever32_1, dever31_1, h]
 
 /-- Crossroads with arms numbered so that arm `i + 1` (mod 4) is to the right of arm `i`: the driver on arm `i` may go
 first when nobody comes from the right. -/
@@ -614,8 +613,9 @@ def proibido47 (recuoDo33_2 : Bool) (l : Lugar) : Bool :=
 /-- Source: Lei 72/2013 [anexo] art. 47 n.º 2 (vigor 1900-01-01). 120 to 600 euros for reversing where it is prohibited. -/
 def coima47 (recuoDo33_2 : Bool) (l : Lugar) : Option Coima := se (proibido47 recuoDo33_2 l) c120
 
-/-- Paragraph d) ("onde quer que a visibilidade seja insuficiente") already contains b), so naming roundabouts only in
-47 makes no difference: U-turns and reversing are prohibited in the same places. -/
+/-- On the reading that "de visibilidade reduzida" qualifies every place listed in b), paragraph d) ("onde quer que a
+visibilidade seja insuficiente") already contains b), so naming roundabouts only in 47 makes no difference: U-turns
+and reversing are prohibited in the same places. If roundabouts were not qualified, 47 would be wider. -/
 theorem mesmos_lugares_45_47 (l : Lugar) : proibido47 false l = proibido45 l := by
   simp only [proibido47, proibido45]
   cases l.lomba <;> cases l.curva <;> cases l.cruzamentoOuEntroncamento <;> cases l.rotunda <;>
@@ -726,9 +726,9 @@ structure Local49 where
   linhaContinuaCm : Option Nat
   deriving DecidableEq, Repr
 
-/-- Source: Lei 72/2013 [anexo] art. 49 n.º 1 c) (vigor 1900-01-01). Less than 5 m in front and 25 m behind a public transport stop sign; for vehicles on rails, less than 6 m behind. `carrisTambemFrente`: the 5 m in front also apply to rails. -/
+/-- Source: Lei 72/2013 [anexo] art. 49 n.º 1 c) (vigor 1900-01-01). Less than 5 m in front and 25 m behind a public transport stop sign; for vehicles on rails, less than 6 m behind (the sign itself included). `carrisTambemFrente`: the 5 m in front also apply to rails. -/
 def proibido49c (carrisTambemFrente sobreCarris : Bool) (pos : Int) : Bool :=
-  if sobreCarris then (-600 < pos && pos < 0) || (carrisTambemFrente && 0 ≤ pos && pos < 500)
+  if sobreCarris then (-600 < pos && pos ≤ 0) || (carrisTambemFrente && 0 < pos && pos < 500)
   else -2500 < pos && pos < 500
 
 /-- Source: Lei 72/2013 [anexo] art. 49 n.º 1 (vigor 1900-01-01). Places where stopping and parking are always prohibited, a) to g). -/
@@ -778,13 +778,13 @@ theorem art48_3_coberto_por_49_2 (q : Bool) (i : Imobilizacao) (p : Posicao48) (
 
 /-- The two readings of c) for rails differ exactly in the 5 m in front of the sign. -/
 theorem carris_leituras_iff (sobreCarris : Bool) (pos : Int) :
-    proibido49c true sobreCarris pos ≠ proibido49c false sobreCarris pos ↔ (sobreCarris = true ∧ 0 ≤ pos ∧ pos < 500) := by
+    proibido49c true sobreCarris pos ≠ proibido49c false sobreCarris pos ↔ (sobreCarris = true ∧ 0 < pos ∧ pos < 500) := by
   cases sobreCarris
   · simp [proibido49c]
-  · by_cases h1 : pos < 0
-    · have : ¬ 0 ≤ pos := by omega
+  · by_cases h1 : pos ≤ 0
+    · have : ¬ 0 < pos := by omega
       simp [proibido49c, this]
-    · have h0 : 0 ≤ pos := by omega
+    · have h0 : 0 < pos := by omega
       simp [proibido49c, h1, h0]
 
 /-- The two readings of n.º 2 a) differ exactly near an intersection with good visibility and no such bend or hump. -/
@@ -891,9 +891,6 @@ def pagamentoImediato50A (notificado : Bool) (c : Coima) : Option Cents := if no
 
 /-- Source: Lei 72/2013 [anexo] art. 50-A n.º 7 (vigor 2021-08-25). The platform may keep a daily registration for at most 60 days. -/
 def registoConservavel (diasDesdeRegisto : Nat) : Bool := diasDesdeRegisto ≤ 60
-
-/-- Amounts after the increase of n.º 9: 90 to 450 euros and 180 to 900 euros. -/
-theorem agravadas : agravar c60 = ⟨9000, 45000⟩ ∧ agravar c120 = ⟨18000, 90000⟩ := by decide
 
 /-- Hours from the first 22:00 to the last 7:00 of `k` consecutive full nights. -/
 def horasDecorridas (k : Nat) : Nat := if k = 0 then 0 else 24 * (k - 1) + 9

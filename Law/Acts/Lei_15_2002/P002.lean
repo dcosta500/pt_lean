@@ -28,16 +28,21 @@ Nothing is triaged.
 
 ## Findings (details in the docstrings)
 * `despacho_g_fora_do_n3`: 87-B n.º 4 lets the parties complain about orders made for purpose g), but
-  87-B n.º 3 never produces such an order (CPC 593 n.º 2 d), the parallel rule, expressly does).
-* `remissao93_vazia`: 93 n.º 3 sends to "alínea b) do número anterior", and n.º 2 has no alíneas.
+  87-B n.º 3 itself never produces such an order (CPC 593 n.º 2 d), the parallel rule, expressly does;
+  the CPC may fill it supletivamente, so the gap is textual rather than certain in effect).
 * `remissao101_diverge`: 101 applies 58 n.º 3 "à contagem do prazo", but 58 n.º 3 is not a counting rule
-  (58 n.º 2 is): it opens extra periods that run beyond the month.
+  (58 n.º 2 is): it opens extra periods that run beyond the month. The reference was written in 2015
+  together with the present numbering of 58, so it may be a deliberate import of the late-filing cases;
+  the two readings give different results (depends on the reading).
 * `lacuna116`: 116 n.º 3-4 say when a new request may follow a rejection for grounds a) to e), not f).
+
+Drafting note (not a finding, no effect): 93 n.º 3 says "alínea b) do número anterior" but means n.º 1 b)
+(Lei 118/2019 art. 6 inserted a new n.º 2; its republication in anexo III reads "alínea b) do n.º 1").
 
 Other properties (not defects): `colegio_reduzido_*` (the bench shrinks when a court passes from 9 to 10
 judges), `massa_perde_58_dias`, `massa_mais_lenta_que_metade`, `janela_sem_suspensao` (an action can be
 in time and yet get no automatic stay), `janela60_excede_mes`, `caducidade_antes_do_prazo`,
-`tribunal_omisso_nunca_rejeita`, `intimacao_decidida_em_19_dias`, `alegacoes102_divergem_iff`.
+`intimacao_decidida_em_19_dias`, `alegacoes102_divergem_iff`.
 
 ## Left out
 Content requirements of the judgment (94 n.º 2-3), registration (94 n.º 6), the pleading template
@@ -154,7 +159,8 @@ indicados". So no order for g) (programming the audiência final) ever arises fr
 purposes, and that part of n.º 4 is empty. The parallel CPC 593 expressly makes the judge issue the
 programming order (n.º 2 d)), which is what its n.º 3 complaint refers to; the CPTA copied the complaint
 but not that order. Reading: "apenas" and "fins indicados" taken literally, and n.º 4 read as
-the follow-up to n.º 3. -/
+the follow-up to n.º 3. Not conclusive in effect: 88 n.º 5 and artigo 1 send to the CPC, so a programming order may
+come from CPC 593 n.º 2 d) supletivamente, which would give n.º 4 g) content. -/
 theorem despacho_g_fora_do_n3 (dil pros disp : Bool) (fins : List Fim87A) :
     reclamavel .g = true ∧ Fim87A.g ∉ despachosN3 dil pros disp fins := by
   refine ⟨rfl, ?_⟩
@@ -332,22 +338,6 @@ theorem colegio_reduzido_excesso (n : Nat) (h : 9 < n) : interv true n < interv 
 /-- With rounding down, exactly for 10 to 13 judges. -/
 theorem colegio_reduzido_defeito (n : Nat) (h : 9 < n) : interv false n < interv false 9 ↔ n ≤ 13 := by
   simp [interv, doisTercos, h]; omega
-
-/-- Source: Lei 15/2002 [anexo] art. 93 (vigor 2019-11-16). The alíneas that each number of the article
-contains. -/
-def alineas93 : Nat → List Char
-  | 1 => ['a', 'b']
-  | _ => []
-
-/-- **Finding (cross-reference).** n.º 3 speaks of "A consulta prevista na alínea b) do número anterior",
-but the preceding number, n.º 2, has no alíneas; the consulta is in n.º 1 b). Lei 118/2019 (artigo 6)
-inserted the new n.º 2 and kept the old text as "3 - (Anterior n.º 2.)", so "número anterior" lost its
-target. The republication annexed to the same law reads "alínea b) do n.º 1", so the meaning is not in
-doubt, but the amending text (followed by the consolidated version) and the republication differ. -/
-theorem remissao93_vazia : 'b' ∉ alineas93 (3 - 1) ∧ 'b' ∈ alineas93 1 ∧ ∀ n, 'b' ∈ alineas93 n → n = 1 := by
-  refine ⟨by decide, by decide, fun n h => ?_⟩
-  unfold alineas93 at h
-  split at h <;> simp_all
 
 /-! ## 5. The judgment: 94, 95 -/
 
@@ -536,8 +526,8 @@ def fundamentoAdmissivel98 (ilegalidadeDe : Option AtoAnterior98) (reagiuContraE
 
 /-- Source: Lei 15/2002 [anexo] art. 98 n.º 5 (vigor 2015-12-01). In higher courts, a case not decided by the relator
 is judged, without vistos, in the first session after the order of n.º 4 b). -/
-def julgamento98 (decididoPeloRelator : Bool) (sessoes : List Nat) (despacho : Nat) : Option Nat :=
-  if decididoPeloRelator then none else primeiraSessao sessoes despacho
+def julgamento98 (tribunalSuperior decididoPeloRelator : Bool) (sessoes : List Nat) (despacho : Nat) : Option Nat :=
+  if !tribunalSuperior || decididoPeloRelator then none else primeiraSessao sessoes despacho
 
 /-! ## 8. Mass procedures: 99 -/
 
@@ -585,8 +575,8 @@ def apensarA (mesmoProcedimento pressupostosColigacaoCumulacao : Bool) (processo
 /-- Source: Lei 15/2002 [anexo] art. 99 n.º 6 (vigor 2019-11-16). In higher courts, a case not decided by the relator is
 judged, without vistos, in the first session after the order of n.º 5 b). (The text says "alínea b) do número
 anterior", which is n.º 5 b).) -/
-def julgamento99 (decididoPeloRelator : Bool) (sessoes : List Nat) (despacho : Nat) : Option Nat :=
-  if decididoPeloRelator then none else primeiraSessao sessoes despacho
+def julgamento99 (tribunalSuperior decididoPeloRelator : Bool) (sessoes : List Nat) (despacho : Nat) : Option Nat :=
+  if !tribunalSuperior || decididoPeloRelator then none else primeiraSessao sessoes despacho
 
 /-- Source: Lei 15/2002 [anexo] art. 99 n.º 7 (vigor 2019-11-16). When other claims are cumulated with the challenge or
 condemnation, the judge must attend to artigo 4 n.º 4 (deciding the main claim first when complexity justifies it);
@@ -607,7 +597,7 @@ days, for the items missing from the notification (author, date, reasons) interr
 day they are supplied. `pedido60` = (day of the request, date of supply); the 30 days are counted continuously. -/
 def inicio101 (notif : Date) (pedido60 : Option (Nat × Date)) : Date :=
   match pedido60 with
-  | some (p, satisfeito) => if p ≤ toDays notif + 30 then satisfeito else notif
+  | some (p, satisfeito) => if toDays notif ≤ p ∧ p ≤ toDays notif + 30 then satisfeito else notif
   | none => notif
 
 /-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 59 n.º 4 applied to the month: `suspensos` = days during
@@ -615,13 +605,13 @@ which an administrative challenge suspended the period. -/
 def fimComSuspensao101 (inicio : Date) (suspensos : Nat) : Nat := rollUtil (toDays (fimBase101 inicio) + suspensos)
 
 /-- Late-filing cases of artigo 58 n.º 3: a) justo impedimento, b) error induced by the Administration (with the date it
-ceased), c) excusable delay (with the date of the act or publication). -/
+ceased), c) excusable delay (with the date of the act or publication; the year is over after its last day, as in CC 279 c)). -/
 inductive Atraso58 | justoImpedimento | erroInduzido (cessacao : Date) | desculpavel (ato : Date)
 
 def Atraso58.admite : Atraso58 → Nat → Bool
   | .justoImpedimento, _ => true
   | .erroInduzido c, d => decide (d ≤ rollUtil (toDays (addMonths c 3)))
-  | .desculpavel a, d => decide (d < toDays (addMonths a 12))
+  | .desculpavel a, d => decide (d ≤ toDays (addMonths a 12))
 
 /-- What "à contagem do prazo o disposto no n.º 3 do artigo 58.º" brings in. -/
 inductive Leitura101
@@ -639,9 +629,10 @@ def tempestiva101 (l : Leitura101) (palm : Nat) (inicio : Date) (atraso : Option
   | .n3Literal => decide (d ≤ rollUtil (toDays (fimBase101 inicio))) || (atraso.any (·.admite d))
   | .n2Contagem => decide (d ≤ transfer58 palm (fimBase101 inicio))
 
-/-- **Finding (stale cross-reference).** 101 says "sendo aplicável à contagem do prazo o disposto no n.º 3 do artigo
+/-- **Finding (ambiguous cross-reference).** 101 says "sendo aplicável à contagem do prazo o disposto no n.º 3 do artigo
 58.º". Artigo 58 n.º 3 does not count anything: it admits actions "para além do prazo". The counting rule is 58 n.º 2. (In
-the text before DL 214-G/2015, see Lei 4-A/2003, n.º 3 was the counting rule.) The two readings really diverge:
+the Lei 4-A/2003 text the counting rule was n.º 3, but 101 then had no reference to 58; the reference was added by DL 214-G/2015
+when 58 already had its present numbering, so it may be meant literally.) The two readings really diverge:
 a) notified on 1 March 2027 with the excusable-delay ground, an action filed on 1 October 2027 is in time under the literal
 reading and late under the counting one; b) notified on 28 June 2027, with no ground, one filed on 1 September is late under
 the literal reading and in time under the counting one, because the month ends in the férias. Dependence: 97 n.º 1 applies the chapter
@@ -1008,11 +999,6 @@ def fundamentoA (emFalta : List Elemento114) (suprido : Elemento114 → Bool) : 
 
 /-- Source: Lei 15/2002 [anexo] art. 116 n.º 1 e 2 (vigor 2015-12-01). The request is admitted iff no ground applies (b) to f) must be manifest). -/
 def admitido116 (fundamentos : List Fundamento116) : Bool := fundamentos.isEmpty
-
-/-- Failing to name the court is in the list of 114 n.º 3, but alone it never supports rejection under a), whatever the applicant
-does, because it is supplied ex officio (114 n.º 6). -/
-theorem tribunal_omisso_nunca_rejeita (suprido : Elemento114 → Bool) : fundamentoA [.tribunal] suprido = false := by
-  simp [fundamentoA, suprimento]
 
 inductive NovoRequerimento
   /-- n.º 3: a new request may be filed. -/

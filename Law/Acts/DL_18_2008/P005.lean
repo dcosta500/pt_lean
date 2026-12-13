@@ -29,6 +29,11 @@ import Law.Fiscal.CPPT
 * Art. 361 n.º 4: "para além do que seja estritamente necessário" qualifies only the partial deadlines; price and total
   period cannot change at all.
 * Art. 373 n.º 3: in design-and-build contracts the contractor always makes a proposal, whatever the kind of works.
+* Art. 366 n.º 3 b), n.º 4: the "event" that the communication must follow is the lapse of one month after the due date,
+  so the communication comes after that month; "até ao termo do prazo ali referido" (n.º 5) is the end of the 15 days
+  counted from the communication.
+* Art. 373 n.º 2: the period of 15 days runs only from a request accompanied by the design elements ("o qual deve ser
+  acompanhado"); the article states no consequence otherwise, so this is a reading (`prazoProposta373`).
 * Art. 378 n.º 2, final part: errors induced by the owner's elements leave n.º 2 but may still fall under n.ºs 3 to 5.
 
 ## Findings
@@ -43,7 +48,9 @@ import Law.Fiscal.CPPT
 * `fundamento_e_inalcancavel`, `atingir_nao_basta`: art. 333 n.º 1 e) allows termination if the accumulated penalties
   "exceder" the limit of art. 329 n.º 2, but that rule says they "não pode[m] exceder" it, and art. 329 n.º 3 treats
   termination as available once the limit is "atingido". Depends on reading "valor acumulado das sanções" as the value of
-  the penalties validly applied (not of those that would have accrued without the cap).
+  the penalties validly applied (not of those that would have accrued without the cap). The intent is clear from the end
+  of art. 329 n.º 2 ("sem prejuízo do poder de resolução") and n.º 3, so this is a drafting slip; the sharpest point is
+  exactly 20 %: "atingido" in art. 329 n.º 3 and n.º 5, "exceder" in art. 333 n.º 1 e).
 * `sem_base_de_pagamento`: art. 373 n.º 7 has the works executed and paid, pending agreement, on the owner's
   counter-proposal, but n.º 5 makes the counter-proposal optional ("podendo"). After a bare refusal no price applies.
   Depends on reading "podendo" as a faculty.
@@ -62,7 +69,7 @@ import Law.Fiscal.CPPT
 
 ## Left out
 Duties without a testable condition (290-A n.º 1 permanence of the monitoring, 304 n.º 2 content of orders, 361 n.ºs 1 and 2
-contents of the plan), cross-references to other regimes (arts. 88, 90, 325 n.ºs 2 to 4, CPA arts. 69 to 76, CPTA), the
+contents of the plan), the owner's duty to claim against the designers (378 n.º 6 a), cross-references to other regimes (arts. 88, 90, 325 n.ºs 2 to 4, CPA arts. 69 to 76, CPTA), the
 contents of the JOUE notice model, the statutory rate of default interest (parameter-free: only the days of delay are
 given), and the sameness of conditions after an assignment (318-A n.º 3), which only says that nothing changes.
 Art. 333 n.º 4 says "os atos que as aplicaram", wording of art. 329 n.º 5 with no antecedent here; it is read as the act of
@@ -98,11 +105,6 @@ def comSilencio (fim : Nat) (resposta : Option (Nat × Comunicacao)) (d : Nat) :
         else .pendente
       else if fim < d then .aceite else .pendente
   | none => if fim < d then .aceite else .pendente
-
-/-- A refusal sent after the period changes nothing: the request is accepted on every later day. -/
-theorem resposta_tardia_ineficaz (fim r d : Nat) (c : Comunicacao) (hr : fim < r) (hd : fim < d) :
-    comSilencio fim (some (r, c)) d = .aceite := by
-  simp [comSilencio, hd, Nat.not_le.mpr hr]
 
 /-! ## Art. 283-A — annulment for defects of the award procedure -/
 
@@ -909,11 +911,11 @@ def comunicacaoRegular (imediata comFundamentoEFactos escrita urgenciaIncompativ
       | none => false))
 
 /-- Source: DL 18/2008 [anexo] art. 366 n.ºs 3 b), 4, 5 (vigor 1900-01-01). Suspension for non-payment on day `suspensao`: one month has passed since the debt fell due when it is communicated, the communication comes at least 15 days before, the normal progress
-of the works is kept meanwhile, and the owner has not paid (day `pagamento`) by the end of the notice. -/
+of the works is kept meanwhile, and the owner has not paid (day `pagamento`) by the end of the 15 days of n.º 5 ("até ao termo do prazo ali referido"). -/
 def suspensaoPorFaltaDePagamento (vencimento : Date) (comunicacao suspensao : Nat) (planoAssegurado : Bool) (pagamento : Option Nat) : Bool :=
   decide ((addMonths vencimento 1).toDays < comunicacao) && decide (comunicacao + 15 ≤ suspensao) && planoAssegurado &&
     match pagamento with
-    | some p => decide (suspensao < p)
+    | some p => decide (comunicacao + 15 < p)
     | none => true
 
 /-- Source: DL 18/2008 [anexo] art. 366 n.º 3 a) (vigor 1900-01-01). Lack of safety conditions: suspension as soon as it is regularly communicated, with no minimum notice. -/

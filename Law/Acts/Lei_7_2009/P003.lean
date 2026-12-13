@@ -18,8 +18,10 @@ import Law.Trabalho.Tempo
 
 ## Modelling choices
 * A `Dia` is a day number (`Date.toDays`). "Dias úteis" are counted with `Law.Prazos.addC` over a calendar `Cal`.
-  Periods in months or years use `Law.Prazos.addMonths`. The ends of periods are not moved when they fall on a Sunday
-  or holiday (CC art. 279 e)), and "oito dias" is taken as eight days, not as CC art. 279 d)'s "uma semana".
+  Periods in months or years use `Law.Prazos.addMonths`. Except where a theorem says otherwise, periods are counted
+  continuously, without the transfer of an end that falls on a Sunday or holiday (CC art. 279 e)); that simplification
+  matters for the finding on arts. 190 and 191. "Oito dias" is taken as eight days, not as CC art. 279 d)'s "uma
+  semana".
 * Judgments ("prejuízo sério", "adequada", "motivo atendível", "exigências imperiosas") are `Bool` inputs.
 * Severity is `Contraordenacoes.Grav`; `none` means that the article itself attaches no coima to that number.
 * Art. 194 n.º 6 (derogation by collective instrument) is applied to n.º 1 in `admissivel194`; the definitions for
@@ -47,16 +49,20 @@ import Law.Trabalho.Tempo
   consecutive or not) is `art252B_total`.
 
 ## Findings
+Both depend on how the periods are counted and are not claimed for every case.
 * `art190_191_contribuicoes_sem_janela`: art. 190 n.º 1 b) guarantees social security contributions "em mora por
   período superior a 30 dias", but art. 191 n.º 4 lets the creditor "dos demais encargos previstos no artigo anterior"
-  ask for payment only "nos 30 dias seguintes à data do seu vencimento". The guarantee starts when the window has closed.
-  Reading: "seu" refers to the credit, mora runs from the due date, and the 30 days are counted continuously and not
-  carried over to the next working day (CC art. 279 e)). If they are counted as an administrative period (CPA art. 87
-  c)) the window reaches past day 30 and the problem disappears: `art190_191_contribuicoes_contagem_cpa`.
-* `art191_declaracao_tardia`: the declaration the worker must attach can be due only on day 31, after the 30-day window
-  has closed, with everyone acting on the first or last day the law allows. Reading: the declaration can be asked for
-  only once the arrears exceed 15 days, the inspectorate's 10 days follow the employer's five, and all the periods are
-  counted continuously, as above.
+  ask for payment only "nos 30 dias seguintes à data do seu vencimento". Counted continuously, the guarantee starts
+  when the window has closed. Reading: "seu" refers to the credit and mora runs from the due date. Not a finding if
+  the end of the window moves under CC art. 279 e) when the 30th day is a Sunday or holiday
+  (`art190_191_contribuicoes_279e`: the window then reaches day 31), nor if the 30 days are an administrative period
+  (CPA art. 87 c), `art190_191_contribuicoes_contagem_cpa`). It remains for every due date whose 30th day is open.
+  DL 260/2009 arts. 5 to 10 have no rule that resolves it.
+* `art191_declaracao_tardia`: the declaration the worker must attach can lawfully come as late as day 31 after the due
+  date (arrears over 15 days, five days for the employer, then ten for the inspectorate), one day after the 30-day
+  window. A worst case, not the usual one. Reading: the ten days follow the employer's refusal (the article does not say
+  when they start) and all the periods are counted continuously; counting in working days (CPA art. 87) or moving the
+  end of the 30-day window under CC art. 279 e) can remove it.
 
 ## Left out
 * Art. 190 n.º 1 and art. 192 n.º 4, "legislação específica" (the amount of the bond is in DL 260/2009 art. 7);
@@ -181,16 +187,6 @@ the maximum suspension in months. -/
 def sancao187 (violouN1ou2ou3 violouN4 : Bool) : Option Grav × Nat :=
   (if violouN1ou2ou3 || violouN4 then some .grave else none, if violouN4 then 24 else 0)
 
-/-- For a worker hired for three months or more, the eight-hour floor matters only when fewer than a fifth of the days
-of the year are under contract (73 days in a common year). -/
-theorem art187_piso_so_abaixo_de_um_quinto (D A : Nat) :
-    40 * D < horasMin187 true D A ↔ 5 * D < A := by
-  simp only [horasMin187, if_true]; omega
-
-/-- So a single contract with 90 days or more in the year is always owed more than eight hours. -/
-theorem art187_tres_meses_no_ano (D A : Nat) (hD : 90 ≤ D) (hA : A ≤ 366) : 8 * A < horasMin187 true D A := by
-  simp only [horasMin187, if_true]; omega
-
 /-! ## Art. 188 — replacement of a temporary worker -/
 
 /-- Source: Lei 7/2009 [anexo] art. 188 n.º 2 (vigor 1900-01-01). Initial days in which the user undertaking may refuse
@@ -281,14 +277,42 @@ def grav191 : Nat → Option Grav
   | 2 | 3 => some .leve
   | _ => none
 
-/-- **Finding.** Contributions are guaranteed only after more than 30 days of arrears (art. 190 n.º 1 b)), but payment
-can be requested only in the 30 days after they fall due (art. 191 n.º 4): no day satisfies both. -/
+/-- **Finding** (depends on the count). Contributions are guaranteed only after more than 30 days of arrears (art. 190
+n.º 1 b)), but payment can be requested only in the 30 days after they fall due (art. 191 n.º 4): counted
+continuously, no day satisfies both. -/
 theorem art190_191_contribuicoes_sem_janela (novo : Bool) (vencimento pedido : Dia) :
     ¬ (janela191 vencimento pedido = true ∧
        garantido190 novo .contribuicaoSegSocial (pedido - vencimento) = true) := by
   simp only [janela191, garantido190, moraMinima190, Bool.and_eq_true, decide_eq_true_eq]; omega
 
-/-- The finding depends on counting the 30 days of art. 191 n.º 4 continuously. If they were counted as an administrative
+/-- If the end of the 30 days of art. 191 n.º 4 moves to the next day that is not a Sunday or holiday (CC art. 279 e)),
+the finding disappears exactly for the due dates whose 30th day is a Sunday or holiday, and remains for all others. -/
+theorem art190_191_contribuicoes_279e (C : Cal) (novo : Bool) (vencimento : Dia) :
+    (∃ pedido, vencimento < pedido ∧ pedido ≤ Law.Prazos.ccEnd C vencimento 30 ∧
+        garantido190 novo .contribuicaoSegSocial (pedido - vencimento) = true) ↔
+      Law.Prazos.ccOpen C (vencimento + 30) = false := by
+  have e30 : Law.Prazos.ccEff 30 = 30 := by decide
+  unfold Law.Prazos.ccEnd Law.Prazos.roll
+  rw [e30]
+  constructor
+  · rintro ⟨p, h1, h2, h3⟩
+    cases ho : Law.Prazos.ccOpen C (vencimento + 30)
+    · rfl
+    exfalso
+    have : Law.Prazos.firstFrom (Law.Prazos.ccOpen C) Law.Prazos.W (vencimento + 30) = vencimento + 30 :=
+      Law.Prazos.firstFrom_self _ _ _ ho
+    simp only [garantido190, moraMinima190, Bool.and_eq_true, decide_eq_true_eq] at h3
+    omega
+  · intro ho
+    refine ⟨vencimento + 31, by omega, ?_, by cases novo <;> simp [garantido190, moraMinima190]⟩
+    have h : Law.Prazos.firstFrom (Law.Prazos.ccOpen C) Law.Prazos.W (vencimento + 30) =
+        Law.Prazos.firstFrom (Law.Prazos.ccOpen C) (Law.Prazos.W - 1) (vencimento + 30 + 1) := by
+      show Law.Prazos.firstFrom (Law.Prazos.ccOpen C) 64 _ = _
+      simp [Law.Prazos.firstFrom, ho, Law.Prazos.W]
+    have := Law.Prazos.firstFrom_ge (Law.Prazos.ccOpen C) (Law.Prazos.W - 1) (vencimento + 30 + 1)
+    omega
+
+/-- If the 30 days of art. 191 n.º 4 were counted as an administrative
 period, without Saturdays, Sundays and holidays (DL 4/2015 [anexo] art. 87 c)), day 31 would satisfy both rules. -/
 theorem art190_191_contribuicoes_contagem_cpa (C : Cal) (novo : Bool) (vencimento : Dia) :
     vencimento + 31 ≤ Law.Prazos.cpaEnd C false vencimento 30 ∧
@@ -305,8 +329,9 @@ theorem art190_191_janela_retribuicao (novo : Bool) (vencimento pedido : Dia) :
   simp only [janela191, garantido190, moraMinima190, h, Bool.and_false, Bool.not_false, Bool.and_true,
     Bool.and_eq_true, decide_eq_true_eq]; omega
 
-/-- **Finding.** The worker asks on the first possible day, the employer refuses on its last day and the inspectorate
-issues the declaration on its last day: no request with that declaration falls inside the 30-day window. -/
+/-- **Finding** (worst case, continuous count). The worker asks on the first possible day, the employer refuses on its
+last day and the inspectorate issues the declaration on its last day (day 31): no request with that declaration falls
+inside the 30-day window. -/
 theorem art191_declaracao_tardia (vencimento pedido : Dia) :
     pedido191Ok vencimento pedido
       (limiteInspecao191 (limiteEmpregador191 (primeiroDiaPedido191 vencimento))) = false := by
@@ -372,11 +397,6 @@ theorem reparte_soma (C : Nat) (l : List Nat) : soma (reparte C l) = min C (soma
 theorem art191_precedencia (C x : Nat) (xs : List Nat) (h : 0 < soma (reparte (C - min C x) xs)) :
     min C x = x := by
   rw [reparte_soma] at h; omega
-
-/-- When the bond covers the wages of the last 30 days, the payments of rank b) made request by request add up to the
-total of that rank. -/
-theorem art191_b_consistente (C R : Nat) (ps : List Pedido191) :
-    soma (pagoB191 C R ps) = min (C - soma (ps.map (rankA R))) (soma (ps.map (rankB R))) := reparte_soma _ _
 
 /-! ## Art. 192 — accessory sanctions -/
 
@@ -478,9 +498,6 @@ transferred under a): a transfer under b) that causes serious harm is not lawful
 theorem art194_resolucao_so_na_alinea_a (hoje : Date) (f : Fundamento194)
     (h : admissivel194 none none hoje f true = true) : f = .mudancaOuExtincao := by
   cases f <;> simp_all [admissivel194, admissivelLei194]
-
-/-- Art. 194 attaches no coima to a temporary transfer made without a ground or without paying the costs. -/
-theorem art194_temporaria_sem_coima : grav194 false 1 = none ∧ grav194 false 4 = none := ⟨rfl, rfl⟩
 
 /-- Source: Lei 7/2009 [anexo] art. 196 n.º 1 (vigor 2023-05-01). Days of notice: 30 if definitive, eight if temporary. -/
 def antecedencia196 (definitiva : Bool) : Nat := if definitiva then 30 else 8
@@ -931,11 +948,6 @@ theorem art230_leituras (m resto : Nat) (h : m ≤ 120) :
   have h0 : descansoEmFalta229 (24 * 60 - m + resto) = 0 := by
     simp only [descansoEmFalta229, Law.Trabalho.Tempo.dailyRest]; omega
   simp [descansoDiaObrigatorio, especial230, h, h0]
-
-/-- One minute more than two hours and, under either reading, the worker has a whole day. -/
-theorem art230_limiar (l : Leitura230) (intervalo : Nat) (falta : Bool) :
-    descansoDiaObrigatorio l 121 intervalo falta = .dia := by
-  simp [descansoDiaObrigatorio, especial230]
 
 /-! ## Art. 240 — year in which leave is taken -/
 

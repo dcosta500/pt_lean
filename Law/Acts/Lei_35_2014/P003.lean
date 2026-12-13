@@ -42,10 +42,12 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
 * 220 n.º 4 gives the 30 days for the decision only three starting dates: receipt of the process "quando a entidade
   competente para punir concorde com as conclusões do relatório final", the end of the period for new inquiries, and the
   end of the period for an opinion. An authority that disagrees with the report and decides at once has none
-  (`sem_inicio_iff`), although n.º 1 ("concordando ou não") and the first words of n.º 4 allow that decision. Read
-  literally, the forfeiture of n.º 6 then never occurs (`discordancia_nunca_caduca`). It depends on taking the three
-  cases as exhaustive; counting from receipt by analogy closes the gap (`prazo_por_analogia`), and the 18 months of 178
-  n.º 5 still apply.
+  (`sem_inicio_iff`), although n.º 1 ("concordando ou não") and the first words of n.º 4 allow that decision. The
+  same n.º 4 does say that every decision is made "no prazo máximo de 30 dias", so the gap is in the starting date, not
+  in the existence of a period. Taking the three listed dates as the only ones, no day can be shown to be late and the
+  forfeiture of n.º 6 cannot be established for such a decision (`discordancia_nunca_caduca`). It depends on taking the
+  three cases as exhaustive; counting from receipt by analogy closes the gap (`prazo_por_analogia`), and the 18 months
+  of 178 n.º 5 still apply.
 
 ## Other results worth knowing (not defects)
 * `desconto13_exige_sete_meses`, `desconto13_deixa_nove`: the 13 days a year of 135 n.º 1 need seven months, and taken
@@ -186,7 +188,7 @@ def faltaPorContaDeFerias (meiosDiasPorMes : List Nat) (comunicadaEmTempo autori
   dentroDosLimites135 meiosDiasPorMes ∧ comunicadaEmTempo = true ∧ autorizada = true
 
 /-- Source: Lei 35/2014 [anexo] art. 135 n.º 4 (vigor 1900-01-01). Replacement of absences with loss of pay by `dias` days
-of leave, one for one, by express notice of the worker and without authorisation. 20 days of leave must remain, or in
+of leave, one for one, by express notice of the worker (the article mentions no authorisation for this). 20 days of leave must remain, or in
 the year of admission 20/12 for each of the `mesesAdmissao` months. `direito` is the leave entitlement. -/
 def substituicaoPorFerias (perdaDeRemuneracao comunicacaoExpressa : Bool) (mesesAdmissao : Option Nat)
     (direito diasFalta dias : Nat) : Prop :=
@@ -223,8 +225,9 @@ theorem desconto13_deixa_nove :
     ∃ l, dentroDosLimites135 l ∧ 2 * 22 - l.sum = 2 * 9 :=
   ⟨[4, 4, 4, 4, 4, 4, 2], by unfold dentroDosLimites135; decide, by decide⟩
 
-/-- In the year of admission (2 days a month, CT 239 n.º 1), the largest number of days that can be replaced: reading
-the proportion by time, and reading it as 20/22 of the entitlement. -/
+/-- In the year of admission, assuming an entitlement of 2 days per month of service (an assumption from the Código do
+Trabalho, which is not in this batch; 126 n.º 2 gives 22 days a year), the largest number of days that can be replaced:
+reading the proportion by time, and reading it as 20/22 of the entitlement. -/
 def substituiveisPorTempo (m : Nat) : Nat := (12 * (2 * m) - 20 * m) / 12
 def substituiveisPorDireito (m : Nat) : Nat := (22 * (2 * m) - 20 * (2 * m)) / 22
 
@@ -406,19 +409,6 @@ def natalVezesAno (baseMensal : Cents) (a : AnoDeServico) : Int :=
 
 /-- Source: Lei 35/2014 [anexo] art. 151 n.º 1 (vigor 1900-01-01). It must be paid in November of the year. -/
 def pagoEmTempo151 (ano : Nat) (pagamento : Date) : Bool := pagamento.y = ano && pagamento.m = 11
-
-/-- The three proportional cases and the full case are one formula, so there is no jump between them. -/
-theorem natal_formula_unica (b : Cents) (a : AnoDeServico) (h : a.valido) :
-    natalVezesAno b a = b * ((a.vinculo - a.suspensoOutro : Nat) : Int) := by
-  unfold AnoDeServico.valido at h
-  unfold natalVezesAno
-  split
-  · rfl
-  · rename_i hc
-    simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hc
-    have hv := h.2.2.2 (by simpa using hc.1.1) (by simpa using hc.1.2)
-    have : a.vinculo - a.suspensoOutro = a.unidadesAno := by omega
-    rw [this]
 
 /-! ## 152 — pay during leave -/
 
@@ -941,8 +931,8 @@ theorem sem_inicio_iff (p : Percurso) :
   rcases p with ⟨r, c, n, o⟩
   cases c <;> cases n <;> cases o <;> simp [limiteDecisao, datasIniciais]
 
-/-- FINDING. Hence, read literally, the right to punish never lapses under n.º 6 when the entity simply disagrees,
-however late the decision. -/
+/-- FINDING (reading: the three dates of n.º 4 are exhaustive). Hence the lapse of n.º 6 cannot be established when the
+entity simply disagrees, however late the decision; the 30 days exist but have no starting date. -/
 theorem discordancia_nunca_caduca (rececao d : Nat) : ¬ caducou ⟨rececao, false, none, none⟩ d := by
   simp [caducou, despachosEmTempo, limiteDecisao, datasIniciais]
 

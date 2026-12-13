@@ -30,7 +30,10 @@ missions), 31 (minors), 31-A (exit bans), 33 and 33-A (alerts), 38 (refusal of e
 * Art. 15 n.º 3 dispenses with personal completion and signature, not with the form of each person (n.º 2).
 * Art. 15 n.º 5: the day after the report of departure is the first day of the year of conservation.
 * Art. 16 n.º 1 does not say what starts the three days; the start of the lodging is used.
-* Art. 31 n.º 1: see the findings. Both readings are encoded.
+* Art. 31 n.º 1 joins by "ou" the minor without a parent and the absence in Portugal of an authorised person. Taken
+  literally, a minor who arrives with both parents is refused if nobody in Portugal was authorised, and an unaccompanied
+  minor is refused even if an authorised person is waiting; reading "ou" as "e" removes this. This is an ambiguity of
+  drafting, not a proven defect: both readings are encoded (`recusa31_leituras_iff` gives the exact cases where they differ).
 * Art. 31-A n.º 7: the 30 days and the 90 days run from the registration; without the copy of the court request the
   registration is taken to lapse after the 30 days (the text does not say it expressly).
 * Art. 33 n.º 3: two readings of the first limb (`indicacaoFacultativa`).
@@ -39,15 +42,12 @@ missions), 31 (minors), 31-A (exit bans), 33 and 33-A (alerts), 38 (refusal of e
 ## Findings
 * `centro_definicoes_divergem_iff`, `centro_nao_reconhecido`: art. 3 n.º 1 defines «Centro de investigação» twice. F)
   requires that it "seja reconhecido oficialmente", pp) does not. Arts. 57 and 91-B repeat the requirement in their own
-  text, but arts. 61 n.º 1 e) and 62 n.º 2 do not, so there the choice of definition decides.
+  text, but arts. 61 n.º 1 e) and 62 n.º 2 do not, so there the choice of definition decides. Art. 62 n.º 3 speaks of a centre "oficialmente reconhecido", which would be
+  redundant under f).
 * `imobiliario_so_pela_sociedade`, `imobiliario_exemplo`: the ban on real-estate investment of art. 3 n.º 5 covers the
   "subalíneas referidas no número anterior", that is ii) and v) to viii). Ix) (500 000 € in a company, with jobs) is left
   out, so capital put into a real-estate company with five permanent jobs is not caught. Depends on the literal
   cross-reference; the text does not show whether the omission was intended.
-* `recusa31_leituras_iff`: art. 31 n.º 1 joins by "ou" the minor without a parent and the absence in Portugal of a person
-  authorised to take charge. Literally a minor who arrives with both parents is refused if nobody in Portugal was
-  authorised, and an unaccompanied minor is refused even if an authorised person is waiting. Reading "ou" as "e"
-  removes it.
 
 ## Other results
 * `art43_janela_vazia_iff`: under art. 43 n.º 3 the authority erases the data after the passengers enter but within 24 hours
@@ -81,7 +81,7 @@ def qualificacoesElevadas (diploma : Bool) (mesesExperiencia : Nat) (nivelCompar
   diploma || (decide (60 ≤ mesesExperiencia) && nivelComparavel && pertinente)
 
 /-- Source: Lei 23/2007 [corpo] art. 3 n.º 1 v) (vigor 2026-09-11). Legal resident: holder of a residence title in Portugal
-valid for one year or more. `validade` is the first and last day of the title. -/
+valid for one year or more. `validade` is the first day of the title and the day on which it ends. -/
 def residenteLegal (validade : Option (Date × Date)) : Bool :=
   match validade with
   | some (de, ate) => decide (addMonths de 12 ≤ ate)
@@ -205,10 +205,6 @@ a company, leading to one of the situations in Portugal for at least five years 
 def atividadeInvestimento (tresAnosNova bd imobiliario : Bool) (meses : Nat) (s : Situacao) : Bool :=
   situacaoCumprida tresAnosNova bd s && decide (60 ≤ meses) && !proibidoImobiliario s imobiliario
 
-/-- The reduced minimums in a low-density territory: 8 jobs, 400 000 € in research, 200 000 € in culture. -/
-theorem minimos_reduzidos :
-    minimo true 10 = 8 ∧ minimo true (eur 500000) = eur 400000 ∧ minimo true (eur 250000) = eur 200000 := by decide
-
 /-- A low-density territory never hurts, and it changes nothing for vii), viii) and ix). -/
 theorem baixaDensidade_efeito (r : Bool) (s : Situacao) :
     (situacaoCumprida r false s = true → situacaoCumprida r true s = true) ∧
@@ -265,7 +261,7 @@ structure Entrada where
   fronteiraSemControlo : Bool
   vindoDeEstadoMembro : Bool
   residente : Bool
-  /-- First and last day of an authorised stay, if any. -/
+  /-- First day of an authorised stay and the day on which it ends (CC 279 c)), if any. -/
   permanenciaAutorizada : Option (Date × Date)
   /-- Where the person settles "logo após a entrada", if in lodging provided by someone else. -/
   alojamentoImediato : Option Alojamento
@@ -328,13 +324,6 @@ all the foreign guests. -/
 def assinaturasBastam (assinantes hs : List Hospede) : Bool :=
   hs.all fun h => !h.estrangeiro || assinantes.any fun s => podeAssinar s h
 
-/-- A travel group needs a single signatory, whatever its size; the number of forms does not change. -/
-theorem grupo_um_assinante (s : Hospede) (g : Nat) (hs : List Hospede) (h1 : s.grupo = some g)
-    (h2 : ∀ h ∈ hs, h.grupo = some g) : assinaturasBastam [s] hs = true := by
-  simp only [assinaturasBastam, List.all_eq_true]
-  intro h hh
-  simp [podeAssinar, h1, h2 h hh]
-
 /-- Source: Lei 23/2007 [corpo] art. 15 n.º 5 (vigor 2023-10-29). Last day on which forms, duplicates and substitute media are kept:
 one year counted from the day after the report of departure. `none`: departure not reported, so the year has not
 started. -/
@@ -361,9 +350,6 @@ def infracao16 (C : Cal) (a : Alojamento) (inicio : Facto) (saida : Option Facto
    (match saida with
     | some s => decide (tresDiasUteis C s.dia < hoje) && !comunicadoATempo C s
     | none => false))
-
-/-- Three working days are at least three calendar days, for every calendar. -/
-theorem tresDiasUteis_ge (C : Cal) (s : Nat) : s + 3 ≤ tresDiasUteis C s := cpa_ge_cont C s 3
 
 /-! ## Arts. 19 and 28 — travel documents -/
 
@@ -432,7 +418,7 @@ def recusa31 (literal : Bool) (m : EntradaMenor) : Bool :=
   (if literal then !m.acompanhado || !m.responsavelEmPortugal
    else !m.acompanhado && !m.responsavelEmPortugal)
 
-/-- **Finding.** The readings of n.º 1 differ exactly when one ground is met and the other is not: the minor who comes with
+/-- The readings of n.º 1 differ exactly when one ground is met and the other is not: the minor who comes with
 the parents and has no authorised person in Portugal, and the minor who comes alone and has one. The literal text
 refuses both. -/
 theorem recusa31_leituras_iff (m : EntradaMenor) :
@@ -450,13 +436,6 @@ def recusaPorAcompanhante (responsavelNaoAdmitido casoExcecional : Bool) : Bool 
 /-- Source: Lei 23/2007 [corpo] art. 31 n.º 3 (vigor 2022-08-26). If the minor is not admitted, entry is also refused to the person to
 whom the minor was entrusted. A parent is not mentioned here. -/
 def recusaAQuemFoiConfiado (menorAdmitido : Bool) : Bool := !menorAdmitido
-
-/-- N.ºs 2 and 3 together: outside exceptional cases a minor and the person to whom he is entrusted are both
-admitted or both refused. -/
-theorem menor_e_confiado (menorAdm confiadoAdm : Bool)
-    (h2 : recusaPorAcompanhante (!confiadoAdm) false = true → menorAdm = false)
-    (h3 : recusaAQuemFoiConfiado menorAdm = true → confiadoAdm = false) : menorAdm = confiadoAdm := by
-  cases menorAdm <;> cases confiadoAdm <;> simp_all [recusaPorAcompanhante, recusaAQuemFoiConfiado]
 
 /-- Source: Lei 23/2007 [corpo] art. 31 n.º 4 (vigor 2022-08-26). Refusal of exit: minor, Portuguese or resident foreigner,
 travelling without whoever exercises parental responsibilities and without that person's legally certified
@@ -620,13 +599,6 @@ was based on art. 32 n.º 1 d), the personal circumstances were assessed, the pr
 and the length fixed by order of the GNR or PSP head (`meses`) is at most five years. -/
 def indicacaoNaFronteira (recusaAlineaD avaliacaoPessoal ameaca : Bool) (meses : Nat) : Bool :=
   recusaAlineaD && avaliacaoPessoal && ameaca && decide (meses ≤ 60)
-
-/-- The five years of art. 33-A n.º 5 are a hard limit even though a threat is required, while after a removal decision a
-grave threat lifts the limit of five years (art. 144 n.º 1). -/
-theorem limite_na_fronteira (d p a : Bool) (meses : Nat) (h : indicacaoNaFronteira d p a meses = true) :
-    meses ≤ 60 ∧ Law.Estrangeiros.banRemovalMax true = none := by
-  simp [indicacaoNaFronteira] at h
-  exact ⟨h.2, rfl⟩
 
 /-! ## Art. 38 — refusal of entry -/
 

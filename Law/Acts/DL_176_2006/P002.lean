@@ -7,11 +7,11 @@ import Law.Saude.Medicamento
 
 ## Articles formalized
 142 (content of the application for traditional-use registration, 30/15-year proof, referral to the Committee),
-144 (n.os 3 and 4: exemptions for Community-list substances; 3-month deadline after withdrawal from the list),
+144 (n.os 1, 3 and 4: exemptions for Community-list substances; 3-month deadline after withdrawal from the list),
 156 (n.os 2 b), 3, 4, 5: five-year record retention, 15-day transmission, solidary liability without fault),
 159 (sponsorship disclosure, five-year retention, 30-day benefit communication, 30-day validation, tacit validity,
-definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5), 171 (n.os 1 c), d), 3),
-172 (n.os 4, 7), 173-C (n.os 2 to 5), 175-C (n.os 3, 4, 6), 175-E (n.os 2, 3), 178 (n.os 4, 5, 6, 7),
+definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5), 171 (n.os 1 c), d), 2, 3),
+172 (n.os 4, 7), 173-C (n.os 2 to 5), 175-C (n.os 1, 3, 4, 6), 175-E (n.os 2, 3), 178 (n.os 4, 5, 6, 7),
 198 (n.º 4), 202 (n.os 7, 8).
 
 ## Modelling choices and readings
@@ -28,6 +28,12 @@ definition and exclusions of "benefício"), 164 (n.os 3, 4), 170-B (n.os 1, 3, 5
   expenses incurred; both are amounts the statute leaves to judgment.
 * 178 n.º 7: "dolo ou negligência grosseira" is a fact about the party who received the recalled medicine.
 * 175-E: the article has no deemed approval; silence of INFARMED after 60 days does not allow the study to start.
+* 142 n.º 2 m) and 4 b): completeness requires 30 years of use in total; the 15 Member-State years are not a condition of
+  completeness because n.º 4 b) provides for referral to the Committee when use in a Member State is below 15 years
+  (`longUseProven` states the strict n.º 2 m) proof).  n.º 3 adds no input: marketing without a specific authorisation
+  or reduced substances do not affect the proof.  Art. 144 n.º 3 waives j), l), m) for Community-list substances.
+* 171 n.º 2: clinical-trial reactions are outside the holder's Eudravigilance duty here (Lei 46/2004).
+* Boundary-only theorems are kept; restatements of definitions were removed.
 * Facts such as "a publicidade é proibida", "o risco é grave" are Boolean inputs.
 
 ## Findings
@@ -35,7 +41,7 @@ None.
 
 ## Left out
 Art. 181-C (criteria for fixing the coima, all open-textured) is in the triage file.  Organisational parts of 164 n.º 1,
-2, 5, 170-B n.º 4, 172 n.os 1 to 3, 5, 6, 9, 173-C n.º 1, 175-C n.os 1, 2, 5, 7, 178 n.os 1 to 3, 198 n.os 1 to 3,
+2, 5, 170-B n.º 4, 172 n.os 1 to 3, 5, 6, 9, 173-C n.º 1, 175-C n.os 2, 5, 7, 178 n.os 1 to 3, 198 n.os 1 to 3,
 202 n.os 1 to 6, 9, 10, and the lists of content that are only checked as "present or not" in 142 and 159 n.º 3.
 -/
 
@@ -84,8 +90,16 @@ structure Application where
   /-- n.º 2 m): of those years, how many in a Member State. -/
   yearsInMemberState : Nat
 
-/-- Source: DL 176/2006 [decreto] art. 142 n.os 1 and 2 (vigor 1900-01-01). The application contains every element required by n.º 1 a) to e) (b) except for applicants seated in another Member State, c) only if a name is applicable) and the documents of n.º 2 (g) manufacturing certificate unless made in Portugal; j) only for combinations). -/
-def applicationComplete (a : Application) : Prop :=
+/-- Items of art. 142 n.º 2 and art. 141 n.º 1 that art. 144 n.º 3 may waive. -/
+inductive WaivableItem
+  | art142_2_j | art142_2_l | art142_2_m | art141_1_d | art141_1_e
+  deriving DecidableEq, Repr
+
+/-- Source: DL 176/2006 [decreto] art. 144 n.º 3 (vigor 1900-01-01). For an application concerning a substance, preparation or combination on the Community list, items j), l), m) of art. 142 n.º 2 and d), e) of art. 141 n.º 1 do not apply. -/
+def itemRequired (onCommunityList : Bool) (_ : WaivableItem) : Bool := !onCommunityList
+
+/-- Source: DL 176/2006 [decreto] art. 142 n.os 1 and 2 (vigor 1900-01-01). The application contains every element required by n.º 1 a) to e) (b) except for applicants seated in another Member State, c) only if a name is applicable) and the documents of n.º 2 (g) manufacturing certificate unless made in Portugal; j) only for combinations; j), l), m) not required when the application concerns a substance, preparation or combination on the Community list, art. 144 n.º 3; m) thirty years of use in total, the fifteen Member-State years being checked by art. 142 n.º 4 b)). -/
+def applicationComplete (onCommunityList : Bool) (a : Application) : Prop :=
   a.identification = true ∧
   (a.taxNumber = true ∨ a.seatInOtherMemberState = true) ∧
   (a.nameApplicable = false ∨ a.nameProposed = true) ∧
@@ -93,16 +107,14 @@ def applicationComplete (a : Application) : Prop :=
   a.plainDocuments = true ∧ a.pharmacovigilance = true ∧
   a.manufacturingData = true ∧
   (a.manufacturedInPortugal = true ∨ a.manufacturingCertificate = true) ∧
-  (a.isCombination = false ∨ a.combinationData = true) ∧
-  a.foreignAuthorisations = true
+  (itemRequired onCommunityList .art142_2_j = false ∨ a.isCombination = false ∨ a.combinationData = true) ∧
+  (itemRequired onCommunityList .art142_2_l = false ∨ a.foreignAuthorisations = true) ∧
+  (itemRequired onCommunityList .art142_2_m = false ∨
+    (30 ≤ a.yearsOfUse ∧ a.yearsInMemberState ≤ a.yearsOfUse))
 
-/-- Source: DL 176/2006 [decreto] art. 142 n.º 2 m) (vigor 1900-01-01). The proof of therapeutic use: at least thirty years before, of which fifteen mandatorily in a Member State. -/
+/-- Source: DL 176/2006 [decreto] art. 142 n.os 2 m) and 3 (vigor 1900-01-01). The proof of therapeutic use: at least thirty years before, of which fifteen mandatorily in a Member State; per n.º 3 it is irrelevant whether the product was marketed under a specific authorisation or whether its substances were reduced, so neither is an input. -/
 def longUseProven (a : Application) : Prop :=
   30 ≤ a.yearsOfUse ∧ 15 ≤ a.yearsInMemberState ∧ a.yearsInMemberState ≤ a.yearsOfUse
-
-/-- Source: DL 176/2006 [decreto] art. 142 n.º 3 (vigor 1900-01-01). The proof of use counts as given even if the marketing was not based on a specific authorisation or the quantity of substances was reduced: neither fact is an input of `longUseProven`.  This predicate states the exact conditions under which the n.º 2 m) proof is met whatever those two facts are. -/
-def longUseProvenRegardless (a : Application) (_marketedWithoutSpecificAuthorisation _quantityReduced : Bool) : Prop :=
-  longUseProven a
 
 instance (a : Application) : Decidable (longUseProven a) := by
   unfold longUseProven; infer_instance
@@ -113,32 +125,9 @@ def committeeReferralRequired (yearsInMemberState : Nat) : Prop := yearsInMember
 instance (n : Nat) : Decidable (committeeReferralRequired n) := by
   unfold committeeReferralRequired; infer_instance
 
-/-- Whoever proves the 15 Member-State years of n.º 2 m) never triggers the mandatory referral of n.º 4 b); and an
-application that triggers it cannot meet n.º 2 m). -/
-theorem referral_iff_not_fifteen (a : Application) :
-    committeeReferralRequired a.yearsInMemberState ↔ ¬ 15 ≤ a.yearsInMemberState := by
-  unfold committeeReferralRequired; omega
-
-theorem referral_excludes_proof (a : Application) (h : committeeReferralRequired a.yearsInMemberState) :
-    ¬ longUseProven a := by
-  unfold committeeReferralRequired at h
-  unfold longUseProven; omega
-
-/-- The two facts of n.º 3 do not matter. -/
-theorem proof_independent_of_authorisation (a : Application) (b1 b2 b3 b4 : Bool) :
-    longUseProvenRegardless a b1 b2 ↔ longUseProvenRegardless a b3 b4 := Iff.rfl
-
-/-- Items of art. 142 n.º 2 and art. 141 n.º 1 that art. 144 n.º 3 may waive. -/
-inductive WaivableItem
-  | art142_2_j | art142_2_l | art142_2_m | art141_1_d | art141_1_e
-  deriving DecidableEq, Repr
-
 /-- Source: DL 176/2006 [decreto] art. 144 n.º 1 (vigor 1900-01-01). The procedures of sections II and III of chapter II apply by analogy when a Community monograph exists, or the herbal medicine consists of substances, preparations or combinations on the Community list. -/
 def analogousProcedure (monographExists onCommunityList : Bool) : Prop :=
   monographExists = true ∨ onCommunityList = true
-
-/-- Source: DL 176/2006 [decreto] art. 144 n.º 3 (vigor 1900-01-01). For an application concerning a substance, preparation or combination on the Community list, items j), l), m) of art. 142 n.º 2 and d), e) of art. 141 n.º 1 do not apply. -/
-def itemRequired (onCommunityList : Bool) (_ : WaivableItem) : Bool := !onCommunityList
 
 /-- Source: DL 176/2006 [decreto] art. 144 n.º 4 (vigor 1900-01-01). Last day to submit the data of art. 142 n.º 2 j) to n): three months from the withdrawal of the substance from the Community list. -/
 def resubmissionDeadline (withdrawal : Date) : Date := addMonths withdrawal 3
@@ -161,14 +150,6 @@ theorem submit_on_deadline_not_revoked (w t : Date) :
   have : (resubmissionDeadline w).key < (resubmissionDeadline w).key := h
   omega
 
-/-- Before the deadline there is no revocation, whatever was submitted. -/
-theorem no_revocation_before_deadline (w t : Date) (s : Option Date)
-    (h : t ≤ resubmissionDeadline w) : ¬ registrationRevoked w t s := by
-  intro ⟨h1, _⟩
-  have h2 : (resubmissionDeadline w).key < t.key := h1
-  have h3 : t.key ≤ (resubmissionDeadline w).key := h
-  omega
-
 /-! ## Art. 156: duties of the marketing-authorisation holder and of promoting companies -/
 
 /-- Source: DL 176/2006 [decreto] art. 156 n.º 2 b) (vigor 1900-01-01). Last day of the minimum period (five years from the date of first diffusion) during which advertising records must be kept available. -/
@@ -188,15 +169,8 @@ def transmissionOnTime (adverseReaction : Bool) (daysAfterReceipt : Nat) : Prop 
 instance (b : Bool) (d : Nat) : Decidable (transmissionOnTime b d) := by
   unfold transmissionOnTime; infer_instance
 
-/-- An immediate transmission is also within fifteen days: the adverse-reaction rule is the stricter one. -/
-theorem immediate_implies_fifteen (d : Nat) (h : transmissionOnTime true d) : transmissionOnTime false d := by
-  unfold transmissionOnTime at *; simp at *; omega
-
 /-- Source: DL 176/2006 [decreto] art. 156 n.os 4 and 5 (vigor 1900-01-01). The holder and the promoting company are jointly and severally liable for recruitment, training and acts of the medical sales representatives who have a contract; the liability does not depend on fault (the `atFault` input is ignored). -/
 def jointlyLiable (hasContract : Bool) (_atFault : Bool) : Prop := hasContract = true
-
-/-- n.º 5: fault plays no role. -/
-theorem liability_independent_of_fault (c f₁ f₂ : Bool) : jointlyLiable c f₁ ↔ jointlyLiable c f₂ := Iff.rfl
 
 /-! ## Art. 159: transparency of sponsorship and benefits -/
 
@@ -236,15 +210,6 @@ theorem reaction_on_last_day_counts (n t : Date) (v : Bool) :
   have : validationDeadline n ≤ validationDeadline n := Nat.le_refl _
   simp [this]
   cases v <;> simp
-
-/-- Silence after the deadline is deemed validation. -/
-theorem silence_is_validation (n t : Date) (h : validationDeadline n < t) :
-    benefitStatus n t none = .tacitlyValid := by
-  unfold benefitStatus
-  have h1 : (validationDeadline n).key < t.key := h
-  have : ¬ t ≤ validationDeadline n := by
-    intro h2; have : t.key ≤ (validationDeadline n).key := h2; omega
-  simp [this]
 
 /-- Source: DL 176/2006 [decreto] art. 159 n.º 9 (vigor 2017-02-05). A benefit transferred directly to entities taking part in the scientific or promotional action is deemed granted to the organising entity. -/
 def benefitRecipient (transferredDirectlyToParticipant : Bool) (participant organiser : α) : α :=
@@ -315,11 +280,11 @@ structure Reaction where
 def holderEudraDays (r : Reaction) : Option Nat :=
   if r.serious then some 15 else if r.inUnion then some 90 else none
 
-/-- Source: DL 176/2006 [decreto] art. 171 n.º 3 (vigor 2013-02-15). For substances in the Agency's monitored literature the holder need not notify Eudravigilance of reactions included in the inventoried literature (but must follow the remaining literature). -/
-def holderMustNotifyEudra (r : Reaction) (inInventoriedLiterature : Bool) : Prop :=
-  inInventoriedLiterature = false ∧ (holderEudraDays r).isSome = true
+/-- Source: DL 176/2006 [decreto] art. 171 n.os 2 and 3 (vigor 2013-02-15). Reactions in clinical trials are reported under Lei 46/2004 instead (n.º 2). For substances in the Agency's monitored literature the holder need not notify Eudravigilance of reactions included in the inventoried literature (but must follow the remaining literature). -/
+def holderMustNotifyEudra (r : Reaction) (inClinicalTrial inInventoriedLiterature : Bool) : Prop :=
+  inClinicalTrial = false ∧ inInventoriedLiterature = false ∧ (holderEudraDays r).isSome = true
 
-instance (r : Reaction) (b : Bool) : Decidable (holderMustNotifyEudra r b) := by
+instance (r : Reaction) (a b : Bool) : Decidable (holderMustNotifyEudra r a b) := by
   unfold holderMustNotifyEudra; infer_instance
 
 /-- Source: DL 176/2006 [decreto] art. 171 n.º 1 c), d) (vigor 2013-02-15). Last day for the holder's Eudravigilance report, when one is due. -/
@@ -330,13 +295,6 @@ def holderEudraDeadline (r : Reaction) (aware : Date) : Option Date :=
 theorem nonserious_third_country_no_duty (aware : Date) :
     holderEudraDeadline ⟨false, false⟩ aware = none := by
   simp [holderEudraDeadline, holderEudraDays]
-
-/-- Serious reactions have the shorter period whenever the non-serious one exists. -/
-theorem serious_shorter (inU : Bool) :
-    ∀ a b, holderEudraDays ⟨true, inU⟩ = some a → holderEudraDays ⟨false, true⟩ = some b → a < b := by
-  intro a b ha hb
-  simp [holderEudraDays] at ha hb
-  omega
 
 /-- Source: DL 176/2006 [decreto] art. 172 n.º 7 (vigor 2013-02-15). Days from receipt within which INFARMED must forward to Eudravigilance a reaction notified in Portugal: 15 if serious, 90 if not. -/
 def infarmedForwardDays (serious : Bool) : Nat := if serious then 15 else 90
@@ -417,16 +375,6 @@ def studyMayStart (approval : Option Date) (start : Date) : Prop :=
 instance (a : Option Date) (s : Date) : Decidable (studyMayStart a s) := by
   unfold studyMayStart; cases a <;> simp <;> infer_instance
 
-/-- Without an approval decision there is no start date from which the study may begin, even after 60 days. -/
-theorem no_deemed_approval (s : Date) : ¬ studyMayStart none s := by simp [studyMayStart]
-
-/-- Starting on the approval day is allowed; before it is not. -/
-theorem start_before_approval_forbidden (a s : Date) (h : s < a) : ¬ studyMayStart (some a) s := by
-  intro h1
-  have h2 : a.key ≤ s.key := h1
-  have h3 : s.key < a.key := h
-  omega
-
 /-! ## Art. 178: recall system -/
 
 /-- Source: DL 176/2006 [decreto] art. 178 n.º 5 (vigor 2013-09-06). If INFARMED considers that a medicine posing a serious public-health risk (n.º 4) reached patients it must issue public emergency communiqués within 24 hours; the number of hours allowed, or `none` if no communiqué is required. -/
@@ -455,22 +403,16 @@ def holderBearsCost (partyWilfulOrGrossNegligence : Bool) : Prop :=
 instance (b : Bool) : Decidable (holderBearsCost b) := by
   unfold holderBearsCost; infer_instance
 
-/-- Wilful or grossly negligent conduct always moves the cost off the holder. -/
-theorem wilful_moves_cost : ¬ holderBearsCost true := by simp [holderBearsCost]
-
 /-! ## Art. 198 and 202 -/
 
 /-- Source: DL 176/2006 [decreto] art. 198 n.º 4 (vigor 1900-01-01). Last day of the five years during which entities that market or dispense medicines must keep the purchase invoices, counted from the invoice date (reading: the start is not stated). -/
 def invoiceRetentionUntil (invoiceDate : Date) : Date := addMonths invoiceDate 60
 
-/-- Source: DL 176/2006 [decreto] art. 202 n.º 7 (vigor 2013-02-15). Until the recall regulation exists, the period for selling off recalled medicines is the one fixed in the recall decision or, if none was fixed, the shelf life of the medicine (in days). -/
+/-- Source: DL 176/2006 [decreto] art. 202 n.º 7 (vigor 2013-02-15). Until the recall regulation exists, the period for selling off recalled medicines is the one fixed in the recall decision or, if none was fixed, the shelf life of the medicine (in days); applies to the cases not covered by the 1988/1993 Despachos ("nos restantes casos"). -/
 def sellOffPeriodDays (fixedByDecision : Option Nat) (shelfLifeDays : Nat) : Nat :=
   fixedByDecision.getD shelfLifeDays
 
-/-- A period fixed in the decision always prevails over the shelf life. -/
-theorem fixed_period_prevails (n s : Nat) : sellOffPeriodDays (some n) s = n := rfl
-
-/-- Source: DL 176/2006 [decreto] art. 202 n.º 8 (vigor 2013-02-15). Homeopathic medicines authorised or registered under the legislation in force on 31 December 1993 are not subject to the registration or authorisation duty of this decree-law. -/
+/-- Source: DL 176/2006 [decreto] art. 202 n.º 8 (vigor 2013-02-15). Homeopathic medicines authorised or registered under the legislation in force on 31 December 1993 are not subject to the registration or authorisation duty of this decree-law (reading: authorised or registered on or before that date). -/
 def homeopathicExempt (authorisedOrRegisteredBefore : Option Date) : Prop :=
   match authorisedOrRegisteredBefore with
   | none => False

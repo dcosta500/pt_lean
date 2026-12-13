@@ -37,17 +37,16 @@ Unqualified article numbers are those of the Código da Estrada (ctx `anexo`).
   (`art8_peoes_abaixo_do_geral_iff`).
 * Arts. 13 n.º 3 and 14 n.º 2 give opposite answers in a locality (`art13_art14_conflito`); art. 14 is the special rule.
 * Arts. 14 and 15 differ on exactly one purpose of changing lane, overtaking (`art14_art15_diferem_iff`).
-* Arts. 22 and 23: at night in a locality no ordinary vehicle can lawfully sound the horn, even in imminent danger
-  (`noite_localidade_sem_sonoros`).
-* Places where the article itself has a duty without a coima: art. 8 n.º 3 (`art8_n3_sem_coima`; article 3 n.º 2 may
-  cover the facts) and art. 14-A n.º 1 a) (`art14A_a_sem_coima`; article 31 n.º 1 c) and n.º 3 covers them).
+* Arts. 22 and 23: at night in a locality a horn blast in imminent danger is allowed by art. 22 n.º 2 a) but is still
+  sanctioned by art. 23 n.º 2 (`noite_localidade_sem_sonoros`), which has no exception for it.
 
-## Finding
-* Art. 10 n.º 4: the coima covers "o condicionamento previsto no n.º 2", which may be "permanente", and the vehicles are
-  held "até findar o período em que vigora a proibição". If the hold applies to every breach sanctioned by n.º 4, a
-  permanent restriction has no period that ends and the vehicle is never released (`art10_retencao_sem_fim`). If it
-  applies only to the "proibição" of n.º 1, the problem disappears, but a breach of n.º 2 then never leads to a hold
-  (`art10_leitura_restrita`).
+## Readings of omissions (not findings)
+* Art. 10 n.º 4: the coima covers the "proibição" of n.º 1 and the "condicionamento" of n.º 2, but the hold ("sendo os
+  veículos impedidos de prosseguir a sua marcha até findar o período em que vigora a proibição") names only the
+  "proibição", as n.º 3 also distinguishes the two. It is therefore read as applying to the prohibition of n.º 1 only
+  (`impedidoDeProsseguir`); a permanent restriction raises no question of a hold that never ends.
+* Duties without a coima of their own: art. 8 n.º 3 (article 3 n.º 2 may cover the facts) and art. 14-A n.º 1 a)
+  (article 31 n.º 1 c) and n.º 3 covers them). `coimaArt8` and `coimaArt14A` simply do not mention them.
 
 ## Left out
 * Content referred to regulations (art. 22 n.os 4 and 5, art. 23 n.os 3 and 4), and the guia of article 161 n.º 5.
@@ -285,13 +284,6 @@ theorem art8_gravidade (p : Pessoa) (n : Nat) :
     (coimaOrganizador .outrosVeiculos p n).max < (coimaOrganizador .motorizados p n).max := by
   cases p <;> simp only [coimaOrganizador, baseOrganizador, porParticipante, eur, Law.Cents] <;> omega
 
-/-- Authorised and signposted works that cut off the pavement breach n.º 3, and art. 8 gives no coima for it (unless
-the authorisation made it a condition). -/
-theorem art8_n3_sem_coima (a : Agente8) (u : UsoEspecial) (ho : u.obras = true) (h1 : u.autorizado = true)
-    (h2 : u.condicoesCumpridas = true) (h3 : u.sinalizacaoTemporaria = true) :
-    violaArt8n3 u.obras true false = true ∧ coimaArt8 a u = none := by
-  simp [violaArt8n3, coimaArt8, violaArt8n1, ho, h1, h2, h3]
-
 /-! ## Art. 10 — prohibition or restriction of certain vehicles -/
 
 /-- A measure adopted by regulation for certain kinds of vehicles or vehicles carrying certain goods. `fim` is the last
@@ -312,34 +304,13 @@ def medidaRegular (m : Medida10) (porRegulamento divulgacaoPrevia circunstancias
 the restriction. -/
 def coimaArt10 (_m : Medida10) (infringe : Bool) : Option Coima := coimaSe infringe (eur 150 750)
 
-/-- To which breaches "sendo os veículos impedidos de prosseguir a sua marcha" applies. -/
-inductive LeituraRetencao
-  /-- Every breach sanctioned by n.º 4. -/
-  | todas
-  /-- Only breach of the "proibição" of n.º 1. -/
-  | soProibicao
-
 /-- Source: Lei 72/2013 [anexo] art. 10 n.º 4, second part (vigor 1900-01-01). Whether, on `hoje`, a vehicle found in
-breach is still prevented from going on: "até findar o período em que vigora a proibição". -/
-def impedidoDeProsseguir (l : LeituraRetencao) (m : Medida10) (hoje : Date) : Bool :=
-  match m, l with
-  | .proibicao f, _ => decide (hoje ≤ f)
-  | .condicionamento _, .soProibicao => false
-  | .condicionamento (some f), .todas => decide (hoje ≤ f)
-  | .condicionamento none, .todas => true
-
-/-- FINDING (reading `todas`). For a permanent restriction the hold has no end: the vehicle is prevented from going on
-at every date, because no period ever ends. -/
-theorem art10_retencao_sem_fim (hoje : Date) :
-    coimaArt10 (.condicionamento none) true = some (eur 150 750) ∧
-    impedidoDeProsseguir .todas (.condicionamento none) hoje = true := ⟨rfl, rfl⟩
-
-/-- Under the narrow reading the vehicle is never held for breach of a restriction, temporary or permanent, and the
-two readings agree on the prohibition. -/
-theorem art10_leitura_restrita (f : Option Date) (g hoje : Date) :
-    impedidoDeProsseguir .soProibicao (.condicionamento f) hoje = false ∧
-    impedidoDeProsseguir .soProibicao (.proibicao g) hoje = impedidoDeProsseguir .todas (.proibicao g) hoje :=
-  ⟨by cases f <;> rfl, rfl⟩
+breach is still prevented from going on: "até findar o período em que vigora a proibição". Only the prohibition of n.º 1
+has an end date; the hold is not applied to a breach of the restriction of n.º 2. -/
+def impedidoDeProsseguir (m : Medida10) (hoje : Date) : Bool :=
+  match m with
+  | .proibicao f => decide (hoje ≤ f)
+  | .condicionamento _ => false
 
 /-! ## Arts. 11 and 12 — driving and starting off -/
 
@@ -492,11 +463,6 @@ n.º 2. Breach of n.º 1 a) is not listed. -/
 def coimaArt14A (r : Rotunda) : Option Coima :=
   coimaSe (violaViasRotunda r || violaConvenienciaOuSaida r) (eur 60 300)
 
-/-- Entering without giving way has no effect on the coima of art. 14-A: only the general rule on giving way
-(article 31, 120 to 600 euros) sanctions it. -/
-theorem art14A_a_sem_coima (r : Rotunda) (b : Bool) :
-    coimaArt14A { r with cedeuPassagem := b } = coimaArt14A r := rfl
-
 /-! ## Art. 16 — islands, posts and similar devices -/
 
 /-- Where the obstacle is. -/
@@ -615,11 +581,6 @@ def coimaArt20Outros (z : Zona) (transporteRetomaMarcha abrandou paragemNecessar
 immediately before moving off and take the precautions needed to avoid any accident; otherwise 60 to 300 euros. -/
 def coimaArt20Transporte (retomaMarcha assinalouImediatamenteAntes precaucoes : Bool) : Option Coima :=
   coimaSe (retomaMarcha && !(assinalouImediatamenteAntes && precaucoes)) (eur 60 300)
-
-/-- The priority of the bus does not excuse its driver: both can be sanctioned for the same departure. -/
-theorem art20_ambos_infringem :
-    (coimaArt20Outros .dentro true false false false).isSome = true ∧
-    (coimaArt20Transporte true false true).isSome = true := by decide
 
 inductive Manobra
   | reduzirVelocidade | parar | estacionar | mudarDirecao | mudarVia | iniciarUltrapassagem | inverterMarcha

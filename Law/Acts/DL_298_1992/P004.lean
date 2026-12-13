@@ -37,7 +37,8 @@ import Law.Prazos.Counting
 * `so_alavancagem_aprova_plano_inerte` (138-AD): n.º 1 also requires a plan from an institution that fails only the
   "requisito de reserva para rácio de alavancagem", but the approval test of n.º 4 asks only whether the plan allows it
   to "satisfazer o requisito combinado de reservas". Read literally, a plan that leaves the leverage breach untouched
-  passes, and the measures of n.º 5 are not available. Articles 138-AA n.º 8, 138-AB n.º 5 and 138-AC n.º 3 do extend their
+  passes, and the measures of n.º 5 are not available. This depends on reading n.º 4 as the only approval test and on not
+  reading the leverage buffer into the "requisito combinado" (138-AA n.º 8 and 10 treat the two requirements separately). Articles 138-AA n.º 8, 138-AB n.º 5 and 138-AC n.º 3 do extend their
   rules to the leverage buffer; nothing does so for 138-AD n.ºs 3 c) and 4. (General powers of 116-C remain.)
 
 ## Observations (not claimed as errors)
@@ -448,8 +449,8 @@ def ambitoU (t : TaxaU) : Bool :=
   | .portugal | .paisTerceiro => true
   | .outroEstadoMembro => decide (t.setor = .todas) || t.reconhecimento
 
-/-- Source: DL 298/1992 [corpo] art. 138-U n.º 4 (vigor 2022-12-10). Rates are set in steps of 0,5 % or multiples of it. -/
-def passoU (taxa : Rate) : Bool := decide (0 < taxa) && decide (taxa % 500 = 0)
+/-- Source: DL 298/1992 [corpo] art. 138-U n.º 4 (vigor 2022-12-10). Rates are set in steps of 0,5 % or multiples of it (zero is a multiple). -/
+def passoU (taxa : Rate) : Bool := decide (0 ≤ taxa) && decide (taxa % 500 = 0)
 
 /-- Source: DL 298/1992 [corpo] art. 138-U n.º 9 (vigor 2022-12-10). If the buffer is based on exposures in other Member States, it is
 set at the same level for all exposures located in the Union, except the rates set to recognise the one of another Member State. -/

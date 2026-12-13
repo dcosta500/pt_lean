@@ -25,6 +25,9 @@ import Law.Financeiro.CVM
 * 251-F n.º 2: the 20 days run from the last of the resolutions (n.º 1 requires all of them). Votes are
   entered without plural voting (artigo 21.º-D n.º 5). n.º 4 reuses `minPrice` and the two readings of
   artigo 188.º n.º 4 from `Law.Financeiro.CVM`.
+* 233 n.º 4 puts the duty to name a representative on "o emitente de valores mobiliários admitidos" who
+  "solicita a admissão"; encoded for every request made by the issuer, whether or not it already has
+  admitted securities (the other reading would exclude a first admission).
 * Retention periods whose start the article does not state (257-C n.º 7, 303 n.º 4, 305-E n.º 2) take the
   start as an input.
 * 257-B n.º 3 puts the duty to inform the CMVM of a deferral on "os emitentes" although the article
@@ -249,11 +252,6 @@ theorem admissao_em_prazo_recusada (C : Cal) (p d n hoje : Nat) (hn : n ≤ hoje
     refine ⟨h1, by omega, ?_⟩
     intro m hm; injection hm with hm; omega
 
-/-- With notification on the day of the decision, as "imediatamente" suggests, the two rules agree. -/
-theorem sem_conflito_se_notificada_no_dia (C : Cal) (p d hoje : Nat) (h : d ≤ termoDecisao C p) :
-    ¬ recusaTacita C p (some d) hoje := by
-  rintro ⟨_, h2⟩; have := h2 d rfl; omega
-
 /-! ## Art. 237: concurrent requests and foreign prospectuses -/
 
 /-- The articles that Lei 99-A/2021, artigo 21.º g), revoked among those named by 237 (it revoked 145.º to 148.º). -/
@@ -283,12 +281,15 @@ def prospetoReconhecido (r : Remissao) (oferta pedido : Date)
    | .dinamica => 147 ∉ revogadosEm2022 ∧ conforme147 = true
    | .estatica => conforme147 = true)
 
-/-- FINDING. Every article to which 237 refers, in every case, is revoked. -/
+/-- FINDING (dangling cross-references). Every article to which 237 sends the case, in every case, is on the list
+of those revoked by Lei 99-A/2021, artigo 21.º g) ("os artigos 145.º a 148.º"); 237 itself was left in place. -/
 theorem n237_so_remete_para_revogados (c p : Bool) :
     ∀ a ∈ remissoes237 c p, a ∈ revogadosEm2022 := by
   cases c <;> cases p <;> decide
 
-/-- FINDING. If the reference is to the law in force, no foreign prospectus can be recognised under n.º 2. -/
+/-- FINDING, on the reading that the reference means the rule in force. Then "em conformidade com o disposto no
+artigo 147.º" can never be met, so no foreign prospectus is recognised under n.º 2. (Under the static reading, which
+freezes the revoked text, the test is only `conforme147`.) -/
 theorem sem_reconhecimento_dinamico (o p : Date) (a c : Bool) :
     ¬ prospetoReconhecido .dinamica o p a c := by
   rintro ⟨_, _, _, h, _⟩; exact h (by decide)
@@ -896,9 +897,12 @@ def usoNaoProibido (b : BemCliente) (empresaDeInvestimento acordoDoTitular : Boo
   | .dinheiro => !empresaDeInvestimento
 
 /-- Source: DL 486/1999 [anexo] art. 306 n.º 2 (vigor 2018-08-01). Opening insolvency, recovery or reorganisation proceedings
-against the intermediary does not affect acts it did for clients: an act keeps the effect it had. -/
-def atoMantemEfeitos (eficazAntes porContaDeCliente outraCausaDeIneficacia : Bool) : Bool :=
-  eficazAntes && (porContaDeCliente || !outraCausaDeIneficacia)
+against the intermediary does not affect acts it did for clients: an act keeps the effect it had, whatever
+effect the general regime would attach to the opening of the proceedings (`afetadoPelaAbertura`, the
+general law's own reading; other grounds of ineffectiveness are not removed by this rule and stay in
+`eficazAntes`). For acts not done for clients the article says nothing and the general regime decides. -/
+def atoMantemEfeitos (eficazAntes porContaDeCliente afetadoPelaAbertura : Bool) : Bool :=
+  eficazAntes && (porContaDeCliente || !afetadoPelaAbertura)
 
 structure Salvaguarda where
   /-- n.º 1 a), n.º 5 a), b): assets of each client and own assets told apart at any time; exact, auditable records. -/

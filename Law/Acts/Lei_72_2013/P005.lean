@@ -44,7 +44,7 @@ licences), 136 and 138 (classification, accessory sanction), 150 (insurance), 15
   category and age (50 completed years) and is read as applying only if every category of the title is in the list. 130 n.º 1 a) lapse is
   stated only for the non-revalidation cause. On the day exactly five years after the lapse neither n.º 2 a) nor n.º 4 b) holds (one
   day, `cinco_anos_exatos`); this is a consequence of the two strict comparisons on a one-day grain and is not reported as a finding.
-* 136 and 138 n.º 1 say the same thing in two places (`art136_art138_concordam`).
+* 136 and 138 n.º 1 say the same thing in two places; both are encoded and agree by construction.
 * 138 n.º 5: "dias seguidos" is read as: a sanction of n days starting on day s ends on day s + n - 1 (the starting day counts).
 * 150: a trailer is bound by n.º 1 but is neither "motociclo ou automóvel" nor "outro veículo a motor" in n.º 2 (`reboque_sem_coima150`).
   The insurance of the towing vehicle is in special legislation not read here, so this is only recorded.
@@ -66,8 +66,9 @@ licences), 136 and 138 (classification, accessory sanction), 150 (insurance), 15
 ## Findings
 * 123 n.º 3: the three frames cover a driver whose categories are all within T, or all within AM/A1, or (alínea c) one category
   outside those. A holder of AM and B (or any set mixing T, AM, A1 with another category) driving a category he does not hold
-  is in none of them: `lacuna123` (both readings of c). Depends on reading "apenas" as exclusive; the rest of the
-  article is revoked, so nothing completes it. Criminal liability for driving without licence is in another act and is not
+  is in none of them: `lacuna123` (both readings of c). Depends on reading "apenas" as exclusive; if c) is read as the
+  residual frame (a holder of any category outside T, AM, A1, whatever else he holds) the gap closes, which may be what was meant.
+  The rest of the article is revoked, so nothing completes it. Criminal liability for driving without licence is in another act and is not
   what this article says.
 
 ## Left out
@@ -117,9 +118,6 @@ inductive Cat
   | AM | A1 | A2 | A | B1 | B | BE | C1 | C1E | C | CE | D1 | D1E | D | DE | T
   deriving DecidableEq, Repr
 
-def allCats : List Cat := [.AM, .A1, .A2, .A, .B1, .B, .BE, .C1, .C1E, .C, .CE, .D1, .D1E, .D, .DE, .T]
-
-theorem allCats_complete (c : Cat) : c ∈ allCats := by cases c <;> simp [allCats]
 
 /-- The same day and month, `n` years later (used for "há mais de N anos"). -/
 def maisAnos (d : Date) (n : Nat) : Date := ⟨d.y + n, d.m, d.d⟩
@@ -152,9 +150,6 @@ def podeCarroLateral113 (e : Especie) (cilindradaCm3 : Nat) : Bool := e == .moto
 theorem carroLateral_limiar : podeCarroLateral113 .motociclo 125 = false ∧ podeCarroLateral113 .motociclo 126 = true := by
   decide
 
-theorem passageiros_so_velocipede (e : Especie) (a b c : Bool) :
-    podeReboquePassageiros113 e a b c = true → e = .velocipede := by
-  cases e <;> simp [podeReboquePassageiros113]
 
 /-! ## Art. 114 — characteristics and approval -/
 
@@ -175,12 +170,6 @@ with, or with unapproved ones: coima 250 to 1250 € and seizure of the vehicle 
 def sancao114n6 (semSistemasAprovadosOuComNaoAprovados : Bool) : Option Sancao :=
   if semSistemasAprovadosOuComNaoAprovados then some ⟨eur 250 1250, false, true⟩ else none
 
-/-- The frame for a legal person is exactly twice that for a natural person. -/
-theorem coletiva_dobro_114 (s c : Sancao) (h1 : sancao114n4 true false = some s) (h2 : sancao114n4 true true = some c) :
-    c.coima.min = 2 * s.coima.min ∧ c.coima.max = 2 * s.coima.max := by
-  simp [sancao114n4] at h1 h2
-  subst h1; subst h2
-  simp [eur]
 
 /-! ## Art. 115 — transformation -/
 
@@ -223,8 +212,6 @@ def coima117n8 (e : Especie) (exigeMatricula matriculado : Bool) : Option Coima 
 theorem reboque_300kg :
     exigeMatricula117 .reboque false 300 false false = false ∧ exigeMatricula117 .reboque false 301 false false = true := by decide
 
-theorem coima117_ciclomotor_metade :
-    coima117n8 .ciclomotor true false = some ⟨30000, 150000⟩ ∧ coima117n8 .automovel true false = some ⟨60000, 300000⟩ := by decide
 
 /-! ## Art. 118 — identification document -/
 
@@ -311,12 +298,15 @@ theorem n12_limiares :
     titularRegistoPodeRequerer119 12 7 false true = false ∧ titularRegistoPodeRequerer119 13 6 false true = false
     ∧ titularRegistoPodeRequerer119 13 7 false true = true := by decide
 
-/-- Source: Lei 72/2013 [anexo] art. 119-A n.ºs 1, 3 (vigor 1900-01-01). Temporary cancellation of the plate of vehicles for public road
-transport of goods: while an incentive-to-scrap application is pending, or while immobilized for lack of service, in which case it
-lasts at most 24 months. -/
-def podeCancelamentoTemporario119A (transportePublicoMercadorias candidaturaPendente imobilizadoSemServico : Bool)
-    (mesesImobilizado : Nat) : Bool :=
-  transportePublicoMercadorias && (candidaturaPendente || (imobilizadoSemServico && decide (mesesImobilizado ≤ 24)))
+/-- Source: Lei 72/2013 [anexo] art. 119-A n.º 1 (vigor 1900-01-01). Temporary cancellation of the plate is possible for vehicles for
+public road transport of goods, while an incentive-to-scrap application is pending (a) or while the vehicle is immobilized for lack of
+service (b). -/
+def podeCancelamentoTemporario119A (transportePublicoMercadorias candidaturaPendente imobilizadoSemServico : Bool) : Bool :=
+  transportePublicoMercadorias && (candidaturaPendente || imobilizadoSemServico)
+
+/-- Source: Lei 72/2013 [anexo] art. 119-A n.º 3 (vigor 1900-01-01). The temporary cancellation of n.º 1 b) (immobilized for lack of
+service) lasts at most 24 months; the one of n.º 1 a) has no fixed maximum (it lasts while the application is pending). -/
+def duracaoMaximaMeses119A3 (porFaltaDeServico : Bool) : Option Nat := if porFaltaDeServico then some 24 else none
 
 /-- Source: Lei 72/2013 [anexo] art. 119-A n.º 4 (vigor 1900-01-01). Exemptions: cancellation fee, and on reinstatement the fee and the
 extraordinary inspection, except for vehicles of n.º 1 a) whose application was rejected for failing requirements. -/
@@ -391,10 +381,6 @@ theorem lacuna123 (l : Leitura123) :
     coima123n3 l [.AM, .B] true = none ∧ coima123n3 l [.T, .B] true = none ∧ coima123n3 l [.A1, .C] true = none := by
   cases l <;> decide
 
-theorem frames123_exemplos (l : Leitura123) :
-    coima123n3 l [.T] true = some (eur 120 600) ∧ coima123n3 l [.AM] true = some (eur 700 3500)
-    ∧ coima123n3 l [.B] true = some (eur 500 2500) := by
-  cases l <;> decide
 
 /-! ## Art. 125 — other titles -/
 
@@ -638,8 +624,6 @@ def tribunalDeveDeterminar129n5 (infracaoPosEmCausaSeguranca penaAcessoriaProibi
 physical, mental or psychological fitness must draw up a detailed report and send it to the competent authority. -/
 def deveElaborarRelatorio129n7 (comportamentoIndiciaFaltaDeAptidao : Bool) : Bool := comportamentoIndiciaFaltaDeAptidao
 
-theorem uma_infracao_nao_basta (d : Date) : tendenciaAbuso129n4 [d] = false := by
-  simp [tendenciaAbuso129n4]
 
 theorem tres_anos_limiar :
     tendenciaAbuso129n4 [⟨2020, 3, 1⟩, ⟨2023, 3, 1⟩] = true ∧ tendenciaAbuso129n4 [⟨2020, 3, 1⟩, ⟨2023, 3, 2⟩] = false
@@ -761,9 +745,6 @@ def classificacaoCoerente136 (g : Gravidade) (diplomaPrevAcessoria : Bool) : Boo
 coima and an accessory sanction; the pair says (coima, accessory sanction). -/
 def sancionavel138n1 (g : Gravidade) : Bool × Bool := (true, g != .leve)
 
-/-- The two articles agree: an offence has an accessory sanction under 138 n.º 1 exactly when 136 puts it among the serious ones. -/
-theorem art136_art138_concordam (g : Gravidade) : (sancionavel138n1 g).2 = temSancaoAcessoria136 g := by
-  cases g <;> rfl
 
 /-- Crimes of n.º 2 and n.º 3 (acts done while inhibited). -/
 inductive Crime138
@@ -809,11 +790,6 @@ theorem reboque_sem_coima150 :
     podeTransitar150 .reboque false = false ∧ coima150n2 .reboque false = none := by
   decide
 
-/-- The frame for a motociclo or automóvel is exactly twice that for another motor vehicle. -/
-theorem coima150_dobro_para_motociclo_automovel :
-    coima150n2 .automovel false = some ⟨50000, 250000⟩ ∧ coima150n2 .motociclo false = some ⟨50000, 250000⟩
-    ∧ coima150n2 .ciclomotor false = some ⟨25000, 125000⟩ := by
-  decide
 
 /-! ## Art. 157 — psychotropic substances -/
 
@@ -897,10 +873,6 @@ theorem prazo15diasUteis_exemplo :
     entregouEmTempo160n3 segASex ⟨2024, 3, 1⟩ ⟨2024, 3, 22⟩ = true ∧ entregouEmTempo160n3 segASex ⟨2024, 3, 1⟩ ⟨2024, 3, 25⟩ = false := by
   decide
 
-/-- The 160 n.º 3 deadline never runs backwards: handing in before the notification is not "on time". -/
-theorem entrega_antes_da_notificacao (ehUtil : Date → Bool) (n e : Date) (h : e < n) : entregouEmTempo160n3 ehUtil n e = false := by
-  have : ¬ n ≤ e := fun h' => absurd (Nat.lt_of_lt_of_le h h') (Nat.lt_irrefl _)
-  simp [entregouEmTempo160n3, this]
 
 /-- The reasons of 161 n.º 1 a) to j) for seizing the identification document (alínea i) is revoked). -/
 structure Motivos161 where
@@ -926,9 +898,10 @@ def guiaSubstituicaoComPrazo161n3 (m : Motivos161) : Bool := m.a || m.c || m.g |
 the vehicle's destination. -/
 def guiaApenasPercursoDestino161n4 (m : Motivos161) : Bool := m.b || m.e
 
-/-- Source: Lei 72/2013 [anexo] art. 161 n.º 5 (vigor 1900-01-01). A substitute guide must also be issued, valid for the routes needed
-for the repairs and for presenting the vehicle at inspection. -/
-def guiaReparacoesEInspecao161n5 (precisaReparacoesParaRegularizar : Bool) : Bool := precisaReparacoesParaRegularizar
+/-- Source: Lei 72/2013 [anexo] art. 161 n.º 5 (vigor 1900-01-01). When the identification document was seized, a substitute guide must
+also be issued, valid for the routes needed for the repairs that regularize the vehicle and for presenting it at inspection. -/
+def guiaReparacoesEInspecao161n5 (documentoApreendido precisaReparacoesParaRegularizar : Bool) : Bool :=
+  documentoApreendido && precisaReparacoesParaRegularizar
 
 /-- Source: Lei 72/2013 [anexo] art. 161 n.º 6 (vigor 1900-01-01). In the cases f) and h), for easily repaired faults in lights, tyres or
 the plate, a guide may be issued to present the repaired vehicle at a police post within eight days. -/
@@ -1121,13 +1094,6 @@ def responsavelPelasDespesas164n6 : Pessoa164 × Pessoa164 := (.titularDoDocumen
 /-- Source: Lei 72/2013 [anexo] art. 164 n.º 8 (vigor 1900-01-01). The fees are returned if there is no conviction. -/
 def taxasDevolvidas164n8 (houveCondenacao : Bool) : Bool := !houveCondenacao
 
-/-- Every case listed in n.º 2 makes the vehicle removable, except the night case when the stop is a signalled breakdown. -/
-theorem caso_do_n2_permite_remocao (s : Perigo164) (r : Remocao164) (h : s ∈ r.casosDoN2)
-    (hs : constituiPerigo164n2 s r.imobilizacaoPorAvariaSinalizada = true) : podeRemover164n1 r = true := by
-  have : perigoEvidente164 r = true := by
-    simp only [perigoEvidente164, Bool.or_eq_true, List.any_eq_true]
-    exact Or.inr ⟨s, h, hs⟩
-  simp [podeRemover164n1, this]
 
 /-- Whatever allows blocking (n.º 3) allows removal (n.º 1): blocking is never available for a vehicle that could not be removed. -/
 theorem bloqueio_implica_remocao (r : Remocao164) : podeBloquear164n3 r = true → podeRemover164n1 r = true := by

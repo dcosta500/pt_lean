@@ -36,7 +36,8 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
 * 193: "maioria dos gerentes" is more than half of all managers. The text does not say what happens if neither side
   reaches it, and the result `semDecisao` says only that (`empate193`).
 * 194 n.º 1: a clause allowing a majority below three quarters is treated as no authorization (unanimity applies).
-* 203 n.º 1: half of the company's duration is measured from the start of the company, also for a capital increase.
+* 203 n.º 1: "o prazo equivalente a metade da duração da sociedade" is a period of that length counted from the same event as the
+  five years (the contract, or the resolution to increase the capital).
 * 205 n.º 4: any opposition filed in time blocks the sale until the final judgment; whether the price reached the real
   value (n.º 3) is the merit of the opposition.
 * 217 n.º 2: an extension voted for more than 60 days counts as 60.
@@ -456,19 +457,6 @@ theorem sem_consentimento_nao_continua (m : Morte184) (h : m.consentimentoDoSuce
   simp only at h; subst h
   cases e <;> cases cl <;> simp [destino184, supletivo184] <;> (try split) <;> simp_all <;> split <;> simp_all
 
-/-- The representative steps in only when both periods of 90 days have passed. -/
-theorem representante_apos_dois_prazos (k hoje : Date) (t : Option Date) (o : Option (Date × Opcao184)) (e : Bool)
-    (h : incapaz184 k t o e hoje = .representanteRequerExoneracao ∨
-      incapaz184 k t o e hoje = .representanteRequerDissolucao) : ¬ hoje ≤ (k.addDays 90).addDays 90 := by
-  intro hle
-  unfold incapaz184 at h
-  simp only [hle, if_true] at h
-  split at h
-  · simp at h
-  · split at h
-    · simp at h
-    · split at h <;> simp at h
-
 /-! ## CSC 185 — withdrawal of a partner -/
 
 /-- Duration of the company in the contract. -/
@@ -746,15 +734,16 @@ def diferimentoValido203 : Diferimento203 → Bool
   | .outro => false
   | _ => true
 
-/-- Middle of the duration of the company. -/
-def metadeDaDuracao (inicio fim : Date) : Date := Date.ofDays ((inicio.toDays + fim.toDays) / 2)
+/-- Half of the duration of the company, in days. -/
+def metadeDaDuracao (inicio fim : Date) : Nat := (fim.toDays - inicio.toDays) / 2
 
 /-- Source: DL 262/1986 [anexo] art. 203 n.º 1 (vigor 2011-04-06). Latest day from which the contribution may be demanded in any case: five
-years after the contract (or the resolution to increase the capital), or the middle of the company's duration if earlier. -/
+years after the contract (or the resolution to increase the capital), or a period of half the company's duration counted from the same
+event, if that ends earlier. -/
 def limite203 (contratoOuAumento : Date) (duracao : Option (Date × Date)) : Date :=
   let cinco := addMonths contratoOuAumento 60
   match duracao with
-  | some (i, f) => maisCedo cinco (metadeDaDuracao i f)
+  | some (i, f) => maisCedo cinco (contratoOuAumento.addDays (metadeDaDuracao i f))
   | none => cinco
 
 /-- Source: DL 262/1986 [anexo] art. 203 n.º 1 (vigor 2011-04-06). Whether the contribution may be demanded on day `hoje`. -/
@@ -783,19 +772,6 @@ theorem entrada_sem_interpelacao_nao_prescreve (c : Option Nat) (d : Date) (n : 
     termo174 (.entradaOuPrestacaoSuplementar (inicioDaMora203 (some (d, n)))) c = none := by
   have : ¬ (30 ≤ n ∧ n ≤ 60) := by omega
   simp [termo174, inicio174, inicioDaMora203, this]
-
-/-- If the half of the duration is measured from the start of the company (the reading of `limite203`), then after a capital
-increase made past that middle nothing can really be deferred: the new contributions may be demanded at once. Measured from
-the increase instead, the limit would still lie ahead. -/
-theorem aumento_depois_de_metade (d : Diferimento203) (aumento i f hoje : Date)
-    (h1 : metadeDaDuracao i f ≤ aumento) (h2 : aumento ≤ hoje) : exigivel203 d aumento (some (i, f)) hoje = true := by
-  have h : limite203 aumento (some (i, f)) ≤ hoje := by
-    simp only [limite203, maisCedo]
-    rw [le_iff] at *
-    split
-    · rename_i h3; rw [le_iff] at h3; omega
-    · omega
-  simp [exigivel203, h]
 
 /-! ## CSC 205 — sale of the quota of the excluded member -/
 
@@ -1186,10 +1162,10 @@ inductive Atribuicao223
 /-- Source: DL 262/1986 [anexo] art. 223 n.ºs 5, 6 (vigor 1900-01-01). Whether the representative may do the act toward the company. Ordinary powers may be
 reduced, but only with written communication; acts of disposal need powers granted by law, will, court or all the co-owners, the
 last communicated in writing. -/
-def podePraticar223 (a : Acto223) (reduzidoAosOrdinarios reducaoComunicadaPorEscrito : Bool)
+def podePraticar223 (a : Acto223) (reducaoAbrangeOActo reducaoComunicadaPorEscrito : Bool)
     (atribuicao : Option Atribuicao223) : Bool :=
   match a with
-  | .ordinario => !(reduzidoAosOrdinarios && reducaoComunicadaPorEscrito)
+  | .ordinario => !(reducaoAbrangeOActo && reducaoComunicadaPorEscrito)
   | .dispositivo => match atribuicao with
     | some (.todosOsContitulares c) => c
     | some _ => true

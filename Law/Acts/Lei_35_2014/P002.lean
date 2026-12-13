@@ -38,13 +38,17 @@ import Law.Trabalho.LTFP
 * Art. 116: "dias úteis" are Monday to Friday, as in art. 126 n.º 6. Shifts on only some of those days, and none at the
   weekend, are taken as weekly ("apenas de segunda-feira a sexta-feira").
 * Art. 121: the five years run from the day of the overtime (the article does not say).
+* Art. 129 n.º 2: the leave "nos termos previstos no artigo 127" is taken as the two working days per complete month of
+  art. 127 n.º 1, counted over the months of the year of return (art. 127 itself is written for bonds shorter than six months).
 * Art. 129 n.º 4: leave pay "correspondente ao tempo de serviço" is the proportional part of the year's leave.
 
 ## Findings
 * `art38_doutor_sem_proposta`, `art38_doutor_sem_proposta_lato`: n.º 6 forbids offering a later candidate more than an
   earlier one refused; n.º 8 forbids offering a doctor less than the 3rd position of técnico superior. After a refusal
   at the 1st or 2nd position no offer to a doctor is lawful. N.º 6 reserves "o disposto no número seguinte", but n.º 7 is
-  revoked and the floor is in n.º 8. Reading: n.º 8 is not treated as a special rule that prevails over n.º 6.
+  revoked and the floor is in n.º 8. Reading: n.º 8 is not treated as a special rule that prevails over n.º 6. If the
+  reservation is read as meant for the doctor floor (or n.º 8 as the special rule), the floor prevails and there is no
+  conflict, only a ceiling that does not bind doctors.
 * `art95_98_lacuna`: for categories of complexity 1 or 2 art. 95 n.º 3 lowers the limit for mobility without consent to
   30 km, but art. 98 starts at "mais de 60 km" for everybody. Between 30 and 60 km consent is always needed; beyond
   60 km it can be waived. Reading: art. 98 n.º 1 is taken literally.
@@ -233,10 +237,6 @@ def transferencia31 (verbaNaoUtilizada postoDesocupadoPermanentemente : Bool) : 
   | .recrutamento, .premios | .alteracoesDePosicao, .premios => verbaNaoUtilizada
   | .remuneracoes, .recrutamento => postoDesocupadoPermanentemente
   | _, _ => false
-
-/-- Adding the remainder to the prizes neither creates nor loses money. -/
-theorem art31_reforco_conserva (v : Verbas31) (gb gc : Nat) : (reforcoPremios31 v gb gc).total = v.total := by
-  simp only [reforcoPremios31, Verbas31.total]; omega
 
 /-- The pay of a vacant post can end up, in two allowed steps, as performance prizes; nothing ever flows back to pay. -/
 theorem art31_vaga_para_premios :

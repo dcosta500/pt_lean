@@ -22,8 +22,10 @@ import Law.Prazos.Counting
 * 307-B n.º 7 f) does not say when the period starts: the day of the recording is used. "Exigências mais rigorosas"
   (n.º 1) are an optional later date.
 * 312-H n.º 5 exempts professionals from "os deveres previstos nos n.os 1 e 4", but n.º 2, which n.º 4 relaxes,
-  already covers only non-professionals. The exemption from n.º 4 therefore has no object, and the text does not say
-  that a professional who asks in writing gets the suitability document (`adequacao_profissional`).
+  already covers only non-professionals. On the reading used here the exemption from n.º 4 has no object, and the text
+  does not say that a professional who asks in writing gets the suitability document (`adequacao_profissional`). A
+  reading that revives n.º 4 for the professional who asks, and with it the document, is possible; this is a drafting
+  remark, not a conflict.
 * 317-B n.º 3 a): "frequência média de 10 operações por trimestre" is read as at least 10.
 * 322 n.º 1: "só produzem efeito três dias úteis após" is read as: effective once the third business day has ended, so
   that the whole period of n.º 2 comes before any effect.
@@ -41,8 +43,9 @@ import Law.Prazos.Counting
   the Ministério Público in n.º 6, and no consequence for a late one.
 * 412 n.º 1: "uma das seguintes medidas" is modelled as a single choice. N.º 2: the earliest of the three events ends
   the measure.
-* 422 n.º 3 a) is read as three cases: sumaríssimo, suspended sanction, and slight unlawfulness and guilt ("para além
-  desses casos").
+* 422 n.º 3 a) is read as two grounds: in a sumaríssimo process, suspension of the sanction; and, "para além desses
+  casos", slight unlawfulness and guilt (in any process). A sumaríssimo process alone is not a ground.
+* 312-H n.º 1: the "antecedência suficiente" is not modelled.
 
 ## Findings
 * `divulgacao_mais_curta`: art. 422 n.º 6 keeps decisions online for five years, "salvo se tiver sido aplicada uma sanção
@@ -57,14 +60,19 @@ import Law.Prazos.Counting
 * `pendencia_dupla_qualificacao`: the breaches of art. 180 n.º 1 a) and b) while a takeover bid is pending are "grave"
   by art. 393 n.º 4 h) and i), and also fall in the words of n.º 2 j), "muito grave" ("deveres [...] relativos à
   realização de transacções na pendência de oferta pública de aquisição"). The Code has no rule choosing between them;
-  treating n.º 4 as the special rule resolves it, and leaves n.º 2 j) for other duties.
-* `consolidacao_sem_dever`: 393 n.º 4 g) still punishes "a violação do dever de envio à CMVM do documento de
-  consolidação da informação anual", but the article creating that document, 248-C, was revoked by Lei 99-A/2021 art. 21
-  from 2022-01-01. For later facts the offence has no duty behind it in the Code.
+  treating n.º 4 as the special rule resolves it, and leaves n.º 2 j) for other duties. For h) (a "proibição") the overlap
+  also needs "deveres" in n.º 2 j) to include a duty to abstain; for i) (a reporting duty) it does not.
+
+Claim examined and rejected: that 393 n.º 4 g) lost its duty from 2022-01-01 because art. 248-C (the annual-information
+consolidation document) was revoked by Lei 99-A/2021 art. 21. That article does not list 248-C or n.º 4 g) of art. 393 (it
+revokes n.º 4 a) and f)). It was DL 18/2013 art. 15 (in force the day after publication, 2013-02-06) that revoked "o artigo
+248.º-C, e a alínea g) do n.º 4 do artigo 393.º". The consolidated text used here still prints n.º 4 g), so the oddity is
+in that text, not a defect of the law; `Tipo393.n4g` is kept only because the text prints it.
 
 ## Left out
 * 357-A n.º 6, 363 n.º 6 and 368-B n.º 11 (power to regulate), 368-B n.º 2 and 7 (internal organisation), 369 n.º 1–2
-  (principles), 380-A n.º 4 (reference to the CPP), 409 n.ºs 3–5 (recording and videoconference), 385 n.ºs 2 and 5
+  (principles), 363 n.º 2 (principles), 366 n.º 1 (competence), 368-B n.º 1 and 10 (organisation, register),
+  380-A n.º 4 (reference to the CPP), 409 n.ºs 3–5 (recording and videoconference), 385 n.ºs 2 and 5
   (cooperation, CPP regime), 412-A n.º 5 second part (allegations).
 * The content of the EU rules to which 307-B and 312-H refer.
 -/
@@ -207,8 +215,8 @@ inductive Ambito312 where
 instruments of entities linked under i), only on those of other entities with close ties under ii), or neither. A mix of
 the two is in neither sub-paragraph and is declared as wide or limited. -/
 def declaracaoAmbito (emitentes : List Ligacao) (ampla : Bool) : Ambito312 :=
-  if emitentes.all ligadaI then .apenasLigadas
-  else if emitentes.all (fun l => !ligadaI l && l.estreitaRelacao) then .apenasRelacoesEstreitas
+  if emitentes ≠ [] && emitentes.all ligadaI then .apenasLigadas
+  else if emitentes ≠ [] && emitentes.all (fun l => !ligadaI l && l.estreitaRelacao) then .apenasRelacoesEstreitas
   else .outro ampla
 
 /-- Content of the information before the service. -/
@@ -316,7 +324,7 @@ inductive Remissao where
   | n2Deste
   deriving DecidableEq, Repr
 
-/-- Source: DL 486/1999 [anexo] art. 317-A (vigor 1900-01-01). Whether the provision foresees an evaluation of the client.
+/-- Reading of art. 317-A (not a source line): whether the provision foresees an evaluation of the client.
 Art. 317-A does not: it deals with the opposite request (written agreement, presumed scope, termination at any time). -/
 def preveAvaliacao : Remissao → Bool
   | .artigo317A => false
@@ -474,14 +482,6 @@ def fimPrescricao (doloOuCulpaGrave : Bool) (cat : Categoria) (conheceConclusao 
   else match conheceConclusao, conheceTermos with
     | some a, some b => some (addYears (maisTarde a b) (anosPrescricao cat))
     | _, _ => none
-
-/-- Cost of the treatment of art. 317-B: for every deal and date of knowledge, a client classified as professional loses
-the claim eight years of counting earlier than a non-professional. -/
-theorem profissional_prescreve_antes (a b : Date) :
-    ∃ p n, fimPrescricao false .profissional (some a) (some b) = some p ∧
-      fimPrescricao false .naoProfissional (some a) (some b) = some n ∧ p < n ∧
-      p = addMonths (maisTarde a b) 24 ∧ n = addMonths (maisTarde a b) (24 + 8 * 12) :=
-  ⟨_, _, rfl, rfl, addMonths_strict _ (by decide), rfl, rfl⟩
 
 /-! ## Art. 327-A — validity of orders -/
 
@@ -788,8 +788,7 @@ def tipoAto (apenasProcedimentosInternosDeCategorias : Bool) : Ato369 :=
   if apenasProcedimentosInternosDeCategorias then .instrucao else .regulamento
 
 /-- Source: DL 486/1999 [anexo] art. 369 n.º 3, 5 and 6 (vigor 2022-01-01). Means of publicity: regulations are published in
-the 2nd series of the Diário da República; instructions are not, and are notified to their addressees. Regulations are
-also made available on the CMVM website. -/
+the 2nd series of the Diário da República; instructions are not, and are notified to their addressees. (The disclosure on the CMVM website, n.º 6, is not modelled.) -/
 structure Publicidade where
   diarioDaRepublica2aSerie : Bool
   notificacaoAosDestinatarios : Bool
@@ -987,7 +986,8 @@ inductive Tipo393 where
   | n4d
   /-- Duty of prior communication of the registration document to the CMVM. -/
   | n4e
-  /-- Duty to send the CMVM the annual consolidated information document. -/
+  /-- Duty to send the CMVM the annual consolidated information document. Printed in the consolidated text, but revoked
+  by DL 18/2013 art. 15 (see the header). -/
   | n4g
   /-- Offeror or persons of art. 20: ban on trading outside a regulated market without CMVM authorization. -/
   | n4h
@@ -1043,22 +1043,6 @@ theorem pendencia_dupla_qualificacao (t : Transacao)
       coimaLo .muitoGrave = 2 * coimaLo .grave ∧ coimaHi .muitoGrave = 2 * coimaHi .grave := by
   refine ⟨?_, rfl, rfl, rfl, by decide, by decide⟩
   cases ha : viola180a t <;> cases hb : viola180b t <;> simp [tiposLiterais, ha, hb] at h ⊢
-
-/-- Source: DL 486/1999 [anexo] art. 248-C n.º 1 (vigor 2022-01-01). Whether the Code imposes the annual document on an issuer
-admitted to a regulated market for a fact of date `d`: the article was revoked from 2022-01-01 by Lei 99-A/2021 art. 21
-(its start date is not in the text used here and is not modelled). -/
-def deverDocumentoAnual (admitidoEmMercadoRegulamentado : Bool) (d : Date) : Bool :=
-  admitidoEmMercadoRegulamentado && decide (d < ⟨2022, 1, 1⟩)
-
-/-- Source: DL 486/1999 [anexo] art. 393 n.º 4 g) (vigor 2022-01-01). Offence: the duty to send the annual document existed and
-was breached. -/
-def infracao4g (admitido enviou : Bool) (d : Date) : Bool := deverDocumentoAnual admitido d && !enviou
-
-/-- FINDING (offence without a duty): from 2022-01-01 no conduct can breach the duty punished by n.º 4 g). -/
-theorem consolidacao_sem_dever (adm env : Bool) (d : Date) (h : (⟨2022, 1, 1⟩ : Date) ≤ d) :
-    infracao4g adm env d = false := by
-  have h' : ¬ d < (⟨2022, 1, 1⟩ : Date) := Nat.not_lt.mpr h
-  simp [infracao4g, deverDocumentoAnual, h']
 
 /-! ## Art. 409 — witnesses and experts -/
 
@@ -1202,12 +1186,7 @@ no rounding rule. -/
 def quota (sumarissimo condenado : Bool) (condenados folhas : Nat) : Nat × Nat :=
   if condenado then (custasDevidas sumarissimo condenados folhas, condenados) else (0, 1)
 
-/-- From 76 sheets on, the two-step tariff is one line: a tenth of a unit plus a tenth per set of 25 sheets or fraction.
-So there is no jump at 100 sheets. -/
-theorem custas_formula (n : Nat) (h : 76 ≤ n) : custasDecimosUC n = 1 + (n + 24) / 25 := by
-  unfold custasDecimosUC
-  split <;> omega
-
+/-- The tariff never falls as the file grows. -/
 theorem custas_mono {m n : Nat} (h : m ≤ n) : custasDecimosUC m ≤ custasDecimosUC n := by
   unfold custasDecimosUC
   split <;> split <;> omega
@@ -1243,8 +1222,9 @@ structure Fundamentos422 where
   danoDesproporcionado : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 486/1999 [anexo] art. 422 n.º 3 a) (vigor 2017-05-31). -/
-def fundamentoA (f : Fundamentos422) : Bool := f.sumarissimo || f.sancaoSuspensa || f.ilicitudeECulpaDiminutas
+/-- Source: DL 486/1999 [anexo] art. 422 n.º 3 a) (vigor 2017-05-31). Ground a): in a sumaríssimo process, suspension of the
+sanction; and, besides those cases, slight unlawfulness and guilt. -/
+def fundamentoA (f : Fundamentos422) : Bool := (f.sumarissimo && f.sancaoSuspensa) || f.ilicitudeECulpaDiminutas
 
 /-- Source: DL 486/1999 [anexo] art. 422 n.º 3 (vigor 2017-05-31). The CMVM may delay publication or publish anonymously. -/
 def podeDiferirOuAnonimizar (f : Fundamentos422) : Bool :=

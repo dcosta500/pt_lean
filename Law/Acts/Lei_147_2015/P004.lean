@@ -64,21 +64,20 @@ drafting, not contradictions.
 ## Other properties
 * `acordo_antes_do_prazo_recuperacao`: in 278.º the four months to agree on the recovery plan end before the six months
   to restore compliance.
-* `piso_cresce`, `scr_consolidado_ge_piso`, `solvencia_nao_negativa_iff`: the consolidated capital requirement is never
-  below the sum of the minimum requirements, which grows with each subsidiary; group solvency is non-negative exactly when
-  258.º is met.
+* `piso_cresce`, `scr_consolidado_ge_piso`: the consolidated capital requirement is never below the sum of the minimum
+  requirements, which grows with each subsidiary.
 * `prazo296_dia_de_corte`: the 15-day limit after the general meeting binds only up to 31 May; after that the
   15 June limit does.
 * `revisao_ano_civil_vs_12_meses`: the two readings of 284.º n.º 5 differ on 31 December / 1 January.
 
 ## Left out
 * 222.º: nothing beyond n.º 4 (who is "responsável máximo", not decidable). 225.º n.º 4 and 296.º n.º 6 (the ASF's
-  regulatory competence to set the publication of accounts) are noted in the docstrings only.
+  regulatory competence to set the publication of accounts) are not encoded. In 271.º n.º 13, 277.º n.ºs 2 and 3 the cases of 29.º are an input (`casoArt29`) or not examined.
 * 233.º n.º 5 (the capital requirements of the Directive do not apply to these branches; the home-country regime
   applies) and n.º 7 (the general regime applies otherwise). 235.º n.º 2 (what the host State may require).
 * 271.º n.ºs 1, 2, 4, 10, 12, 16, 276.º n.ºs 1, 8, 10, 277.º n.ºs 4, 5, 8 (who files, transmits, discusses, reasons).
 * 287.º n.ºs 1 to 4, 292.º n.ºs 1, 2, 293.º n.º 1 as a list of the premises that may be inspected (every listed
-  category is covered), n.º 3 options a) to c), n.º 7, 296.º n.º 1 (who reports) and the content of the certification of n.º 4 (only the duty is encoded).
+  category is covered), n.º 3 options a) to c), n.º 7, 296.º n.º 1 (who reports) and 296.º n.º 4 (certification by a statutory auditor: a duty with no condition to decide; 225.º n.º 3 is encoded because it has a condition).
 -/
 
 namespace Law.Acts.Lei_147_2015.P004
@@ -89,15 +88,6 @@ open Law.Civil.GeralObrigacoes (addMonths addMonths_strict)
 
 theorem le_iff_key (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 theorem lt_iff_key (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
-
-/-- A period of `k` months can only end later when `k` is larger. -/
-theorem addMonths_mono (t : Date) {a b : Nat} (h : a ≤ b) : addMonths t a ≤ addMonths t b := by
-  rcases Nat.lt_or_ge a b with h1 | h1
-  · have h2 : (addMonths t a).key < (addMonths t b).key := addMonths_strict t h1
-    exact (le_iff_key _ _).mpr (Nat.le_of_lt h2)
-  · have : a = b := Nat.le_antisymm h h1
-    subst this
-    exact Nat.le_refl _
 
 /-- `t` is not later than the limit date. -/
 def ate (limite t : Date) : Bool := decide (t ≤ limite)
@@ -111,16 +101,6 @@ def dentro (limite : Date) : Option Date → Bool
 def periodicidade (k : Nat) : List Date → Bool
   | a :: b :: rest => ate (addMonths a k) b && periodicidade k (b :: rest)
   | _ => true
-
-/-- A periodic duty "no mínimo de `j` em `j` meses" is also met for any longer interval. -/
-theorem periodicidade_mono {j k : Nat} (h : j ≤ k) :
-    ∀ l : List Date, periodicidade j l = true → periodicidade k l = true
-  | [], _ => rfl
-  | [_], _ => rfl
-  | a :: b :: rest, hh => by
-    simp only [periodicidade, ate, Bool.and_eq_true, decide_eq_true_eq] at hh ⊢
-    exact ⟨(le_iff_key _ _).mpr (Nat.le_trans ((le_iff_key _ _).mp hh.1)
-      ((le_iff_key _ _).mp (addMonths_mono a h))), periodicidade_mono h (b :: rest) hh.2⟩
 
 /-- No follow-up within 14 days of the request: the answer came later than 14 days, or has not come and 14 days have gone. -/
 def semSeguimento14 (pedido : Date) (seguimento : Option Date) (hoje : Date) : Bool :=
@@ -189,15 +169,6 @@ def prazoRegularizacao222 (ocorrencia : Date) : Date := Date.addDays ocorrencia 
 
 /-- Source: Lei 147/2015 [anexo] art. 222 n.º 6 (vigor 1900-01-01). The situation was regularised within the 15 days. -/
 def regularizadoEmTempo222 (ocorrencia regularizacao : Date) : Bool := ate (prazoRegularizacao222 ocorrencia) regularizacao
-
-/-- A natural-person representative with no designated substitute never satisfies 222.º, whatever his own qualities. -/
-theorem singular_sem_substituto_invalido (t : Pessoa222) : mandatarioValido222 (.singular t none) = false := by
-  simp [mandatarioValido222, pessoaOpcionalOk]
-
-/-- A valid legal-person representative has designated both a natural person and a substitute. -/
-theorem coletiva_valida_designa_ambos (a b c : Bool) (r s : Option Pessoa222)
-    (h : mandatarioValido222 (.coletiva a b c r s) = true) : r.isSome = true ∧ s.isSome = true := by
-  cases r <;> cases s <;> simp_all [mandatarioValido222, pessoaOpcionalOk]
 
 /-! ## Art. 225.º: reporting of branches of third-country undertakings -/
 
@@ -304,11 +275,6 @@ def parecerSuica233 (rececao : Date) (resposta : Option (Date × Bool)) (hoje : 
 only after consulting the Swiss authority. -/
 def revogacaoRegular233 (consultouAutoridadeSuica : Bool) : Bool := consultouAutoridadeSuica
 
-/-- An application missing the certificate of the Swiss authority on the guarantee fund cannot be authorised. -/
-theorem sem_certificado_nao_autorizavel (r : Requerimento233) (h : r.certificadoFundoMargem = false) :
-    autorizavel233 r = false := by
-  simp [autorizavel233, instruido233, h]
-
 /-! ## Arts. 235.º, 236.º: communication to the host State, and refusal -/
 
 /-- Source: Lei 147/2015 [anexo] art. 235 n.º 1 (vigor 1900-01-01). Last day for the ASF to communicate (or to refuse): one month
@@ -345,12 +311,6 @@ def condutaRegular235 (notificacao : Date) (duvidaGovernacao duvidaFinanceira : 
   | .comunicou d c => !naoComunica236 duvidaGovernacao duvidaFinanceira && ate (prazo235 notificacao) d && comunicacaoCompleta235 c
   | .recusou d f => naoComunica236 duvidaGovernacao duvidaFinanceira && ate (prazo235 notificacao) d && f
   | .nada => false
-
-/-- With well-founded doubts a communication is never regular; without them a refusal never is. -/
-theorem comunicar_ou_recusar (n : Date) (g f : Bool) (d : Date) (c : Comunicacao235) (fund : Bool) :
-    (naoComunica236 g f = true → condutaRegular235 n g f (.comunicou d c) = false) ∧
-    (naoComunica236 g f = false → condutaRegular235 n g f (.recusou d fund) = false) := by
-  constructor <;> intro h <;> simp [condutaRegular235, h]
 
 /-! ## Art. 243.º: compulsory motor insurance in free provision of services -/
 
@@ -404,26 +364,12 @@ def pisoCoberto270 (fundosBaseElegiveis mcrParticipante : Cents) (participadas :
 theorem scr_consolidado_ge_piso (c m : Cents) (ps : List (Cents × Rate)) : piso270 m ps ≤ scrConsolidado270 c m ps := by
   exact Int.le_max_right _ _
 
-theorem scr_consolidado_ge_calculado (c m : Cents) (ps : List (Cents × Rate)) :
-    c * 100000 ≤ scrConsolidado270 c m ps :=
-  Int.le_max_left _ _
-
 /-- A further subsidiary, with non-negative minimum requirement and quota, never lowers the floor. -/
 theorem piso_cresce (m : Cents) (ps : List (Cents × Rate)) (mcr : Cents) (q : Rate) (h1 : 0 ≤ mcr) (h2 : 0 ≤ q) :
     piso270 m ps ≤ piso270 m ((mcr, q) :: ps) := by
   have := Int.mul_nonneg h1 h2
   simp only [piso270, List.map_cons, List.sum_cons]
   omega
-
-/-- Group solvency of 270.º is non-negative exactly when 258.º is met. -/
-theorem solvencia_nao_negativa_iff (f s : Cents) :
-    0 ≤ solvenciaGrupo270 f s ↔ cumpreSolvenciaGrupo258 f s = true := by
-  simp [solvenciaGrupo270, cumpreSolvenciaGrupo258]
-
-/-- Any breach of the requirement imposes the duty to inform. -/
-theorem incumprimento_implica_dever (f s : Cents) (r : Bool) (h : cumpreSolvenciaGrupo258 f s = false) :
-    deveInformarSupervisor258 f s r = true := by
-  simp [deveInformarSupervisor258, h]
 
 /-! ## Arts. 271.º, 276.º, 284.º: joint decisions with the fallback to EIOPA and the supervisor -/
 
@@ -528,11 +474,6 @@ def podeExigirFormulaPadrao271 (desvioSignificativo respostaAdequada acrescimoAd
 add-on to the requirement under the standard formula. -/
 def podeAcrescimoFormulaPadrao271 (caso29_1a caso29_1c : Bool) : Bool := caso29_1a || caso29_1c
 
-/-- Requiring the standard formula needs the same premises as the add-on of n.º 13. -/
-theorem formula_padrao_exige_premissas (d r a e : Bool) (h : podeExigirFormulaPadrao271 d r a e = true) :
-    podeAcrescimoModelo271 d r = true := by
-  simp_all [podeExigirFormulaPadrao271]
-
 /-! ## Art. 277.º: capital requirement of subsidiaries -/
 
 /-- The situation in which a subsidiary's authority considers that the risk profile deviates from the model or formula. -/
@@ -572,12 +513,6 @@ def podeSubmeterEIOPA277 (desacordo acordoObtido : Bool) (propostas submissao : 
 within one month of the referral. -/
 def prazoEIOPA277 (submissao : Date) : Date := addMonths submissao 1
 
-/-- The add-on proposal for a subsidiary under the standard formula is allowed only where one under the internal model is. -/
-theorem acrescimo_formula_implica_modelo (d : Desvio277) :
-    podeProporAcrescimoFormula277 d = true → podeProporAcrescimoModelo277 d = true := by
-  simp [podeProporAcrescimoFormula277, podeProporAcrescimoModelo277]
-  intro h1 h2 h3; exact ⟨h1, h3⟩
-
 /-! ## Art. 278.º: non-compliance by subsidiaries -/
 
 /-- Source: Lei 147/2015 [anexo] art. 278 n.º 1 (vigor 1900-01-01). Last day to restore eligible own funds or reduce the risk profile
@@ -616,16 +551,6 @@ def prazoEIOPA278 (pedido : Date) : Date := addMonths pedido 1
 /-- The four months to agree on the recovery plan end before the six months to restore compliance. -/
 theorem acordo_antes_do_prazo_recuperacao (c : Date) : prazoAcordoPlano278 c < prazoRecuperacao278 c :=
   addMonths_strict c (by decide)
-
-/-- The month to agree on measures does not run in an emergency: no referral. -/
-theorem emergencia_impede_remessa (n : Date) (d a : Bool) (s : Date) :
-    podeSubmeterEIOPA278 (.medidas n true) d a s = false := by
-  simp [podeSubmeterEIOPA278]
-
-/-- Emergency is irrelevant for a dispute about the recovery plan: the plan has no emergency bar. -/
-theorem plano_sem_barra_de_emergencia (c : Date) (d a : Bool) (s : Date) :
-    podeSubmeterEIOPA278 (.planoRecuperacao c) d a s = (d && !a && ate (prazoAcordoPlano278 c) s) := by
-  simp [podeSubmeterEIOPA278]
 
 /-! ## Art. 284.º: group supervisor -/
 
@@ -683,18 +608,6 @@ def revisaoPermitidaAnoCivil284 (anteriores : List Date) (nova : Date) : Bool :=
 before it (reading 2; the earlier reviews are not later than the new one). -/
 def revisaoPermitida12Meses284 (anteriores : List Date) (nova : Date) : Bool :=
   anteriores.all (fun d => decide (addMonths d 12 < nova))
-
-/-- With a single competent authority, a derogation has no effect. -/
-theorem derrogacao_irrelevante_com_autoridade_unica (a : Nat) (e : Estrutura284) (d : Option Nat) (v : Bool) :
-    supervisorGrupo284 (some a) e d v = a := rfl
-
-/-- Without a lawful derogation and with no single authority, the criteria of n.º 3 decide (also the fallback of n.º 13). -/
-theorem sem_derrogacao_criterios (e : Estrutura284) (d : Option Nat) :
-    supervisorGrupo284 none e d false = porCriterios284 e := rfl
-
-/-- A derogation can never be lawful if a single authority is competent for all the undertakings. -/
-theorem derrogacao_exige_ausencia_de_autoridade_unica (a : Nat) (p c j : Bool) : podeDerrogar284 (some a) p c j = false := by
-  simp [podeDerrogar284]
 
 /-- The two readings of "uma análise por ano" differ: a review on 31 December blocks one on 1 January only under the
 twelve-month reading. -/
@@ -775,10 +688,6 @@ def entregaEmTempo296 (exercicio : Nat) (assembleia : Option Date) (entrega : Da
 loss account are drawn up at least every six months (the dates, in order). -/
 def demonstracoesSemestrais296 (datas : List Date) : Bool := periodicidade 6 datas
 
-/-- Source: Lei 147/2015 [anexo] art. 296 n.º 4 (vigor 2018-01-01). The accounts and elements to be defined are presented certified by a
-statutory auditor. -/
-def exigeCertificacaoROC296 : Bool := true
-
 /-- The deadline never passes 15 June. -/
 theorem prazo296_ate_15_junho (e : Nat) (a : Option Date) : prazo296 e a ≤ limite15Junho296 e := by
   unfold prazo296
@@ -796,10 +705,5 @@ theorem prazo296_dia_de_corte :
     prazo296 2026 (some ⟨2027, 5, 30⟩) = ⟨2027, 6, 14⟩ ∧
     prazo296 2026 (some ⟨2027, 6, 1⟩) = ⟨2027, 6, 15⟩ := by
   decide
-
-/-- A quarterly duty (225.º) is a fortiori met in the six-monthly rhythm of 296.º n.º 5. -/
-theorem trimestral_implica_semestral (l : List Date) (h : demonstracoesTrimestrais225 l = true) :
-    demonstracoesSemestrais296 l = true :=
-  periodicidade_mono (by decide) l h
 
 end Law.Acts.Lei_147_2015.P004

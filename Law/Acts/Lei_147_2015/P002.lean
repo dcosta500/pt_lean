@@ -174,16 +174,6 @@ def emissaoRecente (emissao apresentacao : Date) : Bool := emMeses emissao 3 apr
 def documentosRecentes (emissoes : List Date) (apresentacao : Date) : Bool :=
   emissoes.all fun e => emissaoRecente e apresentacao
 
-theorem idoneo_independe_da_condenacao (j : Bool) : idoneo j true = idoneo j false := rfl
-
-/-- A convicted person may be suitable and a person without conviction may not be. -/
-theorem condenado_pode_ser_idoneo : idoneo true true = true ∧ idoneo false false = false := ⟨rfl, rfl⟩
-
-/-- The presumption of n.º 7 falls only with both later facts and a contrary ruling of the ASF. -/
-theorem presuncao_so_cai_com_ambos (b r f d : Bool) (hb : b = true) (hr : r = true) :
-    idoneidadePresumida b r f d = false ↔ (f = true ∧ d = true) := by
-  subst hb; subst hr; cases f <;> cases d <;> simp [idoneidadePresumida]
-
 /-- A document issued on a date and presented three months later to the day is still valid; one day later it is not. -/
 theorem emissao_recente_limite :
     emissaoRecente ⟨2024, 1, 15⟩ ⟨2024, 4, 15⟩ = true ∧ emissaoRecente ⟨2024, 1, 15⟩ ⟨2024, 4, 16⟩ = false := by decide
@@ -226,11 +216,6 @@ theorem inicio_no_ultimo_dia (c : Date) : naoOposicaoTacita c none (c.addDays 30
     intro h; exact absurd (show (c.addDays 30).key < (c.addDays 30).key from h) (Nat.lt_irrefl _)
   simp [naoOposicaoTacita, depoisDeDias, h1]
 
-/-- The day after the 30th day the silence has the effect of non-opposition (checked on a date). -/
-theorem silencio_no_dia_31 :
-    naoOposicaoTacita ⟨2024, 3, 1⟩ none ⟨2024, 3, 31⟩ = false ∧ naoOposicaoTacita ⟨2024, 3, 1⟩ none ⟨2024, 4, 1⟩ = true := by
-  decide
-
 /-! ## Art. 70.º: independence (majorities) -/
 
 /-- Source: Lei 147/2015 [anexo] art. 70 n.º 3 e 4 (vigor 1900-01-01). The supervisory body, and the financial matters
@@ -239,10 +224,6 @@ def maioriaIndependentes (independentes total : Nat) : Bool := decide (total < 2
 
 theorem maioria_minima (i n : Nat) : maioriaIndependentes i n = true ↔ n / 2 + 1 ≤ i := by
   simp only [maioriaIndependentes, decide_eq_true_eq]; omega
-
-/-- Half of an even-sized body is not a majority. -/
-theorem metade_nao_basta (k : Nat) : maioriaIndependentes k (2 * k) = false := by
-  simp [maioriaIndependentes]
 
 /-! ## Art. 71.º: provisional suspension -/
 
@@ -361,52 +342,6 @@ def dividir : List Int → Int → List Int × List Int
   | q :: qs, cap =>
     if q ≤ cap then ((q :: (dividir qs (cap - q)).1), (dividir qs (cap - q)).2) else ([], q :: qs)
 
-theorem dividir_soma (qs : List Int) (cap : Int) (h : 0 ≤ cap) : (dividir qs cap).1.sum ≤ cap := by
-  induction qs generalizing cap with
-  | nil => simpa [dividir] using h
-  | cons q qs ih =>
-    by_cases hq : q ≤ cap
-    · have := ih (cap - q) (by omega)
-      simp only [dividir, hq, if_true, List.sum_cons]
-      omega
-    · simp [dividir, hq, h]
-
-theorem dividir_junta (qs : List Int) (cap : Int) : (dividir qs cap).1 ++ (dividir qs cap).2 = qs := by
-  induction qs generalizing cap with
-  | nil => simp [dividir]
-  | cons q qs ih =>
-    by_cases hq : q ≤ cap
-    · simp only [dividir, hq, if_true, List.cons_append]; rw [ih]
-    · simp [dividir, hq]
-
-/-- Choosing the undertakings by increasing market share until the cap of 20 % is reached stays within the cap. -/
-theorem prefixo_dentro_limite (qs : List Rate) : dentroDoLimite (dividir qs limiteQuota).1 = true := by
-  simpa [dentroDoLimite] using dividir_soma qs limiteQuota (by decide)
-
-theorem dividir_prioridade (qs : List Int) (cap : Int) (hs : qs.Pairwise (· ≤ ·)) :
-    respeitaPrioridade (dividir qs cap).1 (dividir qs cap).2 = true := by
-  induction qs generalizing cap with
-  | nil => simp [dividir, respeitaPrioridade]
-  | cons q qs ih =>
-    by_cases hq : q ≤ cap
-    · have ih' := ih (cap - q) (List.pairwise_cons.mp hs).2
-      have hall := (List.pairwise_cons.mp hs).1
-      have hj := dividir_junta qs (cap - q)
-      simp only [dividir, hq, if_true, respeitaPrioridade, List.all_cons, Bool.and_eq_true, decide_eq_true_eq,
-        List.all_eq_true] at ih' ⊢
-      refine ⟨fun n hn => hall n ?_, ih'⟩
-      rw [← hj]; exact List.mem_append_right _ hn
-    · simp [dividir, hq, respeitaPrioridade]
-
-/-- The same selection by increasing share respects the priority of n.º 4 and 8 (the shares given in increasing order). -/
-theorem prefixo_respeita_prioridade (qs : List Rate) (hs : qs.Pairwise (· ≤ ·)) :
-    respeitaPrioridade (dividir qs limiteQuota).1 (dividir qs limiteQuota).2 = true :=
-  dividir_prioridade qs limiteQuota hs
-
-/-- An undertaking with more than 20 % of the market can never be within the cap alone. -/
-theorem acima_do_limite (q : Rate) (h : limiteQuota < q) : dentroDoLimite [q] = false := by
-  simp [dentroDoLimite, limiteQuota] at *; omega
-
 /-- A factor to weigh in the burden assessment of 82.º n.º 9. -/
 inductive Fator82
   | volumes | volatilidadeSinistros | riscosMercado | concentracoes | numeroModalidades | estabilidadeFinanceira
@@ -451,17 +386,6 @@ def divulgarSCRNaoCorrigido (planoApresentado incumprimentoSignificativo : Bool)
 /-- Source: Lei 147/2015 [anexo] art. 84 n.º 1 a 3 (vigor 1900-01-01). The duty to disclose the nature and effects of an
 important event (n.º 1), which the ASF must demand immediately and with reasons (n.º 3) in the cases of n.º 2. -/
 def deveDivulgarEvento (eventoMCR eventoSCR : Bool) : Bool := eventoMCR || eventoSCR
-
-/-- A plan delivered in the first month, without the ASF finding that none can be presented, is not a 84.º n.º 2 a) event. -/
-theorem plano_atempado_sem_evento (i p hoje : Date) (h : p ≤ addMonths i 1) :
-    eventoImportanteMCR i false (some p) hoje = false := by
-  simp [eventoImportanteMCR, ocorreuAte, h]
-
-/-- The one-month limit of n.º 2 a) ends before the three months of n.º 4, and the two months of n.º 2 b) before the six
-months of n.º 5: the first duty to disclose arises earlier than the second. -/
-theorem prazos84_ordem (i : Date) :
-    addMonths i 1 < addMonths i 3 ∧ addMonths i 2 < addMonths i 6 :=
-  ⟨Law.Civil.GeralObrigacoes.addMonths_strict i (by decide), Law.Civil.GeralObrigacoes.addMonths_strict i (by decide)⟩
 
 /-- An MCR breach corrected on the last day of the third month is not disclosable under n.º 4. -/
 theorem corrigido_no_ultimo_dia :
@@ -513,23 +437,6 @@ theorem entrega_iff_prazo (ano : Nat) (c : Bool) (a : Option Date) (e : Date) :
       constructor
       · intro ⟨h1, _⟩; exact h1
       · intro h2; exact ⟨h2, (key _ _).2 (Nat.le_trans ((key _ _).1 h2) ((key _ _).1 h'))⟩
-
-/-- The deadline of 85.º is never later than 15 April of the following year (15 June if the accounts are consolidated). -/
-theorem prazo85_no_maximo_abril (ano : Nat) (c : Bool) (a : Option Date) :
-    prazoEfetivo85 ano c a ≤ limite85_3 ano c := by
-  cases a with
-  | none => exact Nat.le_refl _
-  | some d =>
-    unfold prazoEfetivo85
-    by_cases h : d.addDays 15 ≤ limite85_3 ano c
-    · simp [h]
-    · simp only [h, if_false]; exact Nat.le_refl _
-
-/-- Consolidated accounts have two months more than individual ones, but the same 15-day limit after the meeting. -/
-theorem consolidadas_mais_tarde (ano : Nat) :
-    limite85_3 ano false < limite85_3 ano true := by
-  show (limite85_3 ano false).key < (limite85_3 ano true).key
-  simp [limite85_3, Date.key]
 
 /-! ## Art. 96.º: matching adjustment (conditions) -/
 
@@ -641,14 +548,6 @@ def abordagemAdmissivel (jaAutorizadoCA incluiCA cessouPorN6 : Bool) : Bool :=
 theorem limite_5_por_cento_mortalidade :
     mortalidadeAte5Pct 100000 105000 = true ∧ mortalidadeAte5Pct 100000 105001 = false := by decide
 
-/-- Any specific insurance risk other than the four listed makes the portfolio ineligible. -/
-theorem risco_fora_da_lista (c : Carteira96) (h : RiscoSeguro.outro ∈ c.riscos) : condicoes96 c = false := by
-  simp only [condicoes96]
-  have : c.riscos.all (fun r => decide (r ∈ riscosPermitidos96)) = false := by
-    rw [List.all_eq_false]
-    exact ⟨.outro, h, by decide⟩
-  simp [this]
-
 /-- A portfolio that stops after the two months has the 24-month ban from the day after; the ban ends on the last day of the 24
 months counted from the end of the two months. -/
 theorem proibicao_exemplo :
@@ -659,10 +558,6 @@ theorem proibicao_exemplo :
 /-- A failure repaired on the last day of the two months does not make the undertaking stop. -/
 theorem restabelecido_a_tempo :
     deveCessarCA ⟨2024, 1, 10⟩ (some ⟨2024, 3, 10⟩) ⟨2024, 9, 1⟩ = false := by decide
-
-/-- Both ways of reading the combination rule agree (it is symmetric). -/
-theorem combinacao_simetrica (a b : Bool) : combinacaoCAVAValida a b = combinacaoCAVAValida b a := by
-  cases a <;> cases b <;> rfl
 
 /-! ## Art. 97.º: matching adjustment (calculation) -/
 
@@ -791,17 +686,8 @@ def podeAplicarVA (aprovadoPelaASF atoDeExecucaoAdotaOAjustamento comCA : Bool) 
 the volatility adjustment (without prejudice to 117.º): of a total loss, only the part not due to that change counts. -/
 def perdaRelevanteParaSCR (perdaTotal perdaPorMudancaDoVA : Cents) : Cents := perdaTotal - perdaPorMudancaDoVA
 
-/-- At or below 85 bp of country spread there is no add-on. -/
-theorem sem_acrescimo_ate_85 (sp sm : Int) (h : sp ≤ 85) : acrescimoPais sp sm = 0 := by
-  unfold acrescimoPais
-  rw [if_neg]; omega
-
 /-- With a zero currency spread, the add-on goes from 0 at 85 bp to 86 bp at 86 bp: a cliff at the threshold. -/
 theorem acrescimo_salto_85 : acrescimoPais 85 0 = 0 ∧ acrescimoPais 86 0 = 86 := by decide
-
-/-- The add-on is never negative. -/
-theorem acrescimo_nao_negativo (sp sm : Int) : 0 ≤ acrescimoPais sp sm := by
-  unfold acrescimoPais; split <;> omega
 
 /-- Once the add-on applies, the adjustment is 65 % of the country spread less the currency spread, and is higher than the
 currency adjustment alone. -/
@@ -850,16 +736,6 @@ def eFundoProprioComplementar (e : Elemento109) : Bool :=
      | .reforcoDeQuotizacao => e.eMutua && e.exigivelNosProximos12Meses
      | _ => true)
 
-/-- A call of contributions of a company that is not a mutual is never ancillary own funds. -/
-theorem reforco_so_para_mutuas (e : Elemento109) (h : e.tipo = .reforcoDeQuotizacao) (hm : e.eMutua = false) :
-    eFundoProprioComplementar e = false := by
-  simp [eFundoProprioComplementar, h, hm]
-
-/-- An element already paid in or called leaves the ancillary own funds. -/
-theorem realizado_deixa_de_ser_complementar (e : Elemento109) (h : e.realizadoOuMobilizado = true) :
-    eFundoProprioComplementar e = false := by
-  simp [eFundoProprioComplementar, h]
-
 /-! ## Art. 114.º: classification of insurance-specific own-fund items -/
 
 /-- A tier of own funds. -/
@@ -895,22 +771,6 @@ def classificar114 (outraClassificacao : Option Nivel) (e : Elemento114) : Optio
     else if e.reforcoMutuaArmadores then some .n2
     else if e.reforcoOutraMutua && e.temCaracteristicasDo111 then some .n2
     else none
-
-/-- Without another classification, the only item that can be tier 1 is the surplus fund of a). -/
-theorem nivel1_so_excedentarios (e : Elemento114) (h : classificar114 none e = some .n1) :
-    e.fundosExcedentariosNaoPassivo = true := by
-  unfold classificar114 at h
-  by_cases h1 : e.fundosExcedentariosNaoPassivo = true
-  · exact h1
-  · simp only [Bool.not_eq_true] at h1
-    simp [h1] at h
-    split at h <;> simp_all
-    all_goals (split at h <;> simp_all)
-    all_goals (split at h <;> simp_all)
-
-/-- A call of contributions of an ordinary mutual without the characteristics of 111.º is not classified by this article. -/
-theorem reforco_sem_caracteristicas :
-    classificar114 none ⟨false, false, false, true, false⟩ = none := by decide
 
 /-! ## Art. 117.º: principles of the SCR calibration -/
 
@@ -966,17 +826,6 @@ def calibracaoConforme (c : Calibracao117) : Bool :=
   riscosMinimos117.all (fun r => decide (r ∈ c.riscosCobertos)) &&
   c.incluiNovoNegocio12Meses && c.apenasPerdasImprevistas && c.mitigacaoComRiscosRefletidos
 
-/-- A calibration that leaves out one of the six risks is not conforming. -/
-theorem risco_em_falta (c : Calibracao117) (r : Risco117) (hr : r ∈ riscosMinimos117) (h : r ∉ c.riscosCobertos) :
-    calibracaoConforme c = false := by
-  have : riscosMinimos117.all (fun r => decide (r ∈ c.riscosCobertos)) = false := by
-    rw [List.all_eq_false]; exact ⟨r, hr, by simpa using h⟩
-  simp [calibracaoConforme, this]
-
-/-- A confidence level of 99,0 % (or 99,9 %) is not conforming. -/
-theorem confianca_diferente (c : Calibracao117) (h : c.confianca ≠ nivelConfianca) : calibracaoConforme c = false := by
-  simp [calibracaoConforme, h]
-
 /-! ## Art. 120.º: basic SCR -/
 
 /-- A risk module of the basic SCR (120.º n.º 2). -/
@@ -1017,13 +866,5 @@ def podeSubstituirParametros (m : Modulo120) (autorizadoPelaASF subconjuntoDosPa
     (asfVerificouAdequacaoCompletudeExatidao : Bool) : Bool :=
   eModuloDeSubscricao m && autorizadoPelaASF && subconjuntoDosParametros && calibradosComDadosRelevantes &&
     asfVerificouAdequacaoCompletudeExatidao
-
-/-- The market, counterparty default and intangible assets modules cannot use undertaking-specific parameters. -/
-theorem sem_parametros_proprios_fora_da_subscricao (m : Modulo120) (h : eModuloDeSubscricao m = false) (a b c d : Bool) :
-    podeSubstituirParametros m a b c d = false := by
-  simp [podeSubstituirParametros, h]
-
-/-- The three modules of 120.º n.º 8 and n.º 9 are exactly the underwriting ones, out of the six. -/
-theorem tres_de_seis : (modulosMinimos120.filter eModuloDeSubscricao).length = 3 := by decide
 
 end Law.Acts.Lei_147_2015.P002

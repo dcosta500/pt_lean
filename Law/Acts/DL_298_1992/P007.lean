@@ -33,6 +33,11 @@ management vehicle), 145-X (contractual recognition of bail-in).
 * 145-X n.º 9 c) and 10: whether a contract that gives rise to a claim is an "instrumento" is an input. If every contract
   is one, only claims with a security can be the object of the notification of n.º 8 (`notificacao_so_com_garantia`).
 * 145-X n.º 16: the amounts of the two groups of claims are taken as not overlapping.
+* 145-K n.º 1: the 24 hours run from the consultation of the resolution authority of the resolution entity, which exists
+  only "quando diferente" from the Banco de Portugal. When it is the same there is no consultation and no period; the
+  notification only has to come before the determination (`notificacaoAtempada`).
+* 145-P n.º 3: the Fundo de Resolução's own funds are read as always part of the subscription ("com recurso aos seus
+  fundos e, se for o caso, através do exercício do poder"), so a capital subscribed wholly by conversion is not regular.
 
 ## Findings
 * 145-X n.º 18 says that claims under instruments "que não incluam a cláusula prevista no n.º 3 não relevam" for own
@@ -40,11 +45,8 @@ management vehicle), 145-X (contractual recognition of bail-in).
   claims for which n.º 3 requires no clause, such as those governed by Portuguese law, which can never be within the
   exception of n.º 4 (`letra_exclui_lei_portuguesa`). `leituras_n18` gives the exact cases in which the letter and the
   reading limited to the instruments covered by n.º 3 differ. The limited reading is supported by n.º 7 b) ("créditos
-  abrangidos pelo n.º 3, que não incluam a cláusula").
-* 145-K n.º 1: the period of 24 hours runs from the consultation of the resolution authority of the resolution entity,
-  which exists only "quando diferente" from the Banco de Portugal. When it is the same, the period has no start, and the
-  only limit left is that the notification comes before the determination (`sem_consulta_sem_prazo`, against
-  `com_consulta_prazo`). Depends on not treating some other event as the start.
+  abrangidos pelo n.º 3, que não incluam a cláusula"). So this is a drafting ambiguity, not a clear error: it depends on
+  reading "instrumentos ou contratos" in n.º 18 as every instrument.
 
 ## Left out
 Rules with no decidable condition: 145-N n.º 1 (commercial conditions, State aid), 145-O n.ºs 4, 10 and 11, 145-P
@@ -120,16 +122,6 @@ def notificacaoAtempada (autoridadeDiferente : Bool) (consulta : Option Nat) (no
       | some c => decide (c ≤ notificacao) && decide (notificacao ≤ c + 24)
       | none => false
     else true)
-
-/-- With a consultation, the notification is confined to a window of 24 hours. -/
-theorem com_consulta_prazo (c n d : Nat) (h : notificacaoAtempada true (some c) n d = true) :
-    c ≤ n ∧ n ≤ c + 24 ∧ n < d := by
-  simp [notificacaoAtempada] at h; omega
-
-/-- When the Banco de Portugal is itself the resolution authority there is no consultation to count from: every moment
-before the determination is in time. -/
-theorem sem_consulta_sem_prazo (n d : Nat) : notificacaoAtempada false none n d = true ↔ n < d := by
-  simp [notificacaoAtempada]
 
 /-- Source: DL 298/1992 [corpo] art. 145-K n.º 3 (vigor 1900-01-01). The Member States in which the Banco de Portugal
 must consider the potential impact of the resolution: for alíneas c) to e), when the institution or its group has
@@ -362,7 +354,7 @@ def devolucaoPermitida (o : Objeto) (autorizacaoAdquirente _oposicaoInstituicaoO
   | .direitosEObrigacoes => autorizacaoAdquirente
   | .acoesOuTitulos => true
 
-/-- Source: DL 298/1992 [corpo] art. 145-N n.º 3 b) (vigor 1900-01-01). To whom what is returned goes. -/
+/-- To whom the proceeds or the price go. -/
 inductive Beneficiario
   /-- shareholders and holders of other securities representing the capital. -/
   | acionistas
@@ -405,8 +397,8 @@ def podeIniciarAtividade (decisaoBdP estatutosAprovadosBdP _registoComercial : B
   decisaoBdP && estatutosAprovadosBdP
 
 /-- Source: DL 298/1992 [corpo] art. 145-P n.º 3 (vigor 1900-01-01). Whether the capital is subscribed as required: in
-whole or in part by the Fundo de Resolução, with its own funds and, if it applies, by conversion of eligible claims
-(145-U n.º 2 a)). -/
+whole or in part by the Fundo de Resolução, with its own funds and, if it applies, by the power of 145-U n.º 2 a)
+(conversion of eligible claims into capital of the bridge institution). -/
 def capitalRegular (capital comFundosProprios porConversao : Cents) : Bool :=
   decide (0 < comFundosProprios) && decide (0 ≤ porConversao) && decide (comFundosProprios + porConversao ≤ capital)
 

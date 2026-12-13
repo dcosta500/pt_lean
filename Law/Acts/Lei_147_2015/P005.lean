@@ -135,31 +135,10 @@ group supervisor is the authority of 284.º n.os 2 and 3. -/
 def supervisorTemporario299 (balancoEmpresaUE balancoMae : Nat) : Supervisor299 :=
   if balancoMae < balancoEmpresaUE then .autoridadeCriterios284 else .regimeArtigoSeguinte
 
-/-- With no act at all, the authority verifies (n.º 2) and 301.º applies as well (n.º 7). -/
-theorem verificacao_implica_301 (a : Atos299) (h : verificaEquivalencia299 a = true) : aplica301Art299 a = true := by
-  cases a with
-  | mk c e t => cases c <;> cases e <;> cases t <;> simp_all [verificaEquivalencia299, aplica301Art299]
-
 /-- Under a temporary act, neither the verification of n.º 2 nor 301.º (n.º 7) applies: n.º 8 governs. -/
 theorem temporario_afasta_verificacao_e_301 (a : Atos299) (h : a.temporario = true) :
     verificaEquivalencia299 a = false ∧ aplica301Art299 a = false := by
   simp [verificaEquivalencia299, aplica301Art299, h]
-
-/-- Finding: if the Commission has adopted the criteria act of n.º 2, the authority has no verification to make. -/
-theorem criterios_bloqueiam_verificacao (a : Atos299) (h : verificaEquivalencia299 a = true) : a.criterios = false := by
-  cases hc : a.criterios <;> simp_all [verificaEquivalencia299]
-
-/-- Finding: n.º 4 presupposes the act under n.º 2 (`criterios`), which excludes the n.º 2 verification; so no
-verification is ever subject to n.º 4. -/
-theorem n4_inalcancavel : ∀ a : Atos299, verificaEquivalencia299 a = true → ¬ (a.criterios = true) := by
-  intro a h hc
-  have := criterios_bloqueiam_verificacao a h
-  rw [hc] at this
-  exact absurd this (by decide)
-
-/-- A temporary-equivalence act with a larger undertaking in the Union always changes the supervisor. -/
-theorem temporario_empresa_maior (e m : Nat) (h : m < e) : supervisorTemporario299 e m = .autoridadeCriterios284 := by
-  simp [supervisorTemporario299, h]
 
 /-! ## Annex I, 305.º: reporting of irregularities -/
 
@@ -193,10 +172,6 @@ def deveConservar305 (criacao dia : Date) : Bool := decide (dia ≤ fimConservac
 /-- Source: Lei 147/2015 [anexo] art. 305 n.º 6 (vigor 1900-01-01). A report is no ground for disciplinary, civil or criminal
 proceedings unless it was deliberately and manifestly unfounded. -/
 def fundamentoProcedimento305 (deliberada manifestamenteInfundada : Bool) : Bool := deliberada && manifestamenteInfundada
-
-/-- A report that is only negligently unfounded, or only manifestly unfounded, never grounds a proceeding. -/
-theorem participacao_negligente_protegida (m : Bool) : fundamentoProcedimento305 false m = false := by
-  simp [fundamentoProcedimento305]
 
 /-! ## Annex I, 311.º and 312.º: recovery measures -/
 
@@ -264,19 +239,6 @@ def responsavel312 (ilicito dolo culpaGrave : Bool) : Bool := ilicito && (dolo |
 theorem prazo_total312_le_24 (d p : Nat) (h : prazo312Regular d p = true) : d + p ≤ 24 := by
   simp [prazo312Regular] at h
   omega
-
-/-- The provisional directors' cap (311.º n.º 5) and the committee's cap (312.º n.º 4) coincide at two years. -/
-theorem prazo_total311_eq_312 (primeira fim : Date) (h : mandato311Regular primeira fim = true) :
-    fim ≤ addMonths primeira (12 + 12) := by
-  simpa [mandato311Regular] using h
-
-/-- A committee that is one ROC and two others, one with accounting knowledge, is validly composed. -/
-theorem composicao312_exemplo :
-    composicao312 [⟨true, false, false⟩, ⟨false, true, true⟩, ⟨false, true, false⟩] = true := by decide
-
-/-- A committee of two is never valid. -/
-theorem composicao312_minimo (ms : List Membro312) (h : ms.length < 3) : composicao312 ms = false := by
-  simp [composicao312, Nat.not_le.mpr h]
 
 /-! ## Annex I, 318.º: standing in interim proceedings -/
 
@@ -368,14 +330,6 @@ def podeAplicar358 (condenadoPorCrime : Bool) : PenaAcessoria358 → Bool
   | .dissolucaoLiquidacaoJudicial => condenadoPorCrime
   | .publicacaoSentenca => condenadoPorCrime
 
-/-- Disqualification beyond five years is never allowed. -/
-theorem interdicao358_max (c : Bool) (m : Nat) (h : 60 < m) : podeAplicar358 c (.interdicao m) = false := by
-  simp [podeAplicar358, Nat.not_le.mpr h]
-
-/-- A prison term above five years is outside the frame. -/
-theorem prisao356_max (m : Nat) (h : 60 < m) : penaDentroDaMoldura356 (.prisao m) = false := by
-  simp [penaDentroDaMoldura356, Nat.not_le.mpr h]
-
 /-! ## Annex II, 3.º: prerogatives of the ASF in the investigation of crimes -/
 
 /-- State of a request that is validated by silence after 48 hours. -/
@@ -426,10 +380,6 @@ theorem validacao_ate_96h (a : Nat) (h : autorizacaoNoPrazo3 a = true) : momento
   simp [autorizacaoNoPrazo3, momentoValidacao3] at *
   omega
 
-/-- A refusal in the 48 hours prevents validation; none, after 48 hours, validates. -/
-theorem validacao_sem_recusa (h : Nat) (hh : 48 ≤ h) : validacaoHomologacao3 h none = .validada := by
-  simp [validacaoHomologacao3, estado48, hh]
-
 /-! ## Annex II, 9.º: interim measures -/
 
 /-- Source: Lei 147/2015 [anexo2] art. 9 n.º 1 (vigor 1900-01-01). When necessary for the effective investigation or to protect
@@ -467,21 +417,6 @@ def sancaoRestante9 (suspensaoTotal condenadoNaInterdicao : Bool) (diasSuspensao
 competent, revoking the ASF's interim measures must be preceded by hearing the ASF. -/
 def revogacaoRegular9 (concursoComCompetenciaDosTribunais ouviuASF : Bool) : Bool :=
   !concursoComCompetenciaDosTribunais || ouviuASF
-
-/-- The deduction never makes the remaining sanction longer. -/
-theorem sancaoRestante9_le (a b : Bool) (s d : Nat) : sancaoRestante9 a b s d ≤ d := by
-  unfold sancaoRestante9; split <;> omega
-
-/-- A suspension at least as long as the sanction exhausts it. -/
-theorem sancaoRestante9_esgota (s d : Nat) (h : d ≤ s) : sancaoRestante9 true true s d = 0 := by
-  simp [sancaoRestante9]; omega
-
-/-- The amount secured never exceeds the debt. -/
-theorem garantia9_le (v c k : Nat) : garantia9 v c k ≤ c + k := by unfold garantia9; omega
-
-/-- The measure is not in force before its start, nor from the day it is revoked. -/
-theorem vigora9_revogada (i d r : Nat) (h : r ≤ d) : vigora9 i d none (some r) none = false := by
-  simp [vigora9]; omega
 
 /-! ## Annex II, 11.º: warning -/
 
@@ -579,26 +514,11 @@ refusal. -/
 def notificacaoCompleta15 (arguido factos normas sancao formaPagamentoSeCoima comportamentoSeHouver consequencias : Bool) : Bool :=
   arguido && factos && normas && sancao && formaPagamentoSeCoima && comportamentoSeHouver && consequencias
 
-/-- The cap for several offences is at least that of any single offence among them (with a positive minimum), because 20 times
-the highest minimum is at least 5 times any of them. -/
-theorem coima15_concurso_mais_larga (a b : Int) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    coimaMaxima15 [a] ≤ coimaMaxima15 [a, b] := by
-  show 5 * a ≤ 20 * (max (max 0 a) b)
-  omega
-
 /-- With five offences with equal minimum the single fine is capped at 20 minima, less than the five separate caps (25). -/
 theorem coima15_concurso_cinco (m : Int) (h : 0 < m) :
     coimaMaxima15 [m, m, m, m, m] < 5 * m + 5 * m + 5 * m + 5 * m + 5 * m := by
   show 20 * (max (max (max (max (max 0 m) m) m) m) m) < 5 * m + 5 * m + 5 * m + 5 * m + 5 * m
   omega
-
-/-- A refusal always makes the offer lapse. -/
-theorem recusa_sem_efeito (r : Resposta15) (c : Bool) (h : r.recusou = true) : semEfeito15 r c = true := by
-  simp [semEfeito15, h]
-
-/-- The decision is never definitive after a refusal, whatever else was done. -/
-theorem recusa_nao_definitiva (r : Resposta15) (c : Bool) (h : r.recusou = true) : definitiva15 r c = false := by
-  simp [definitiva15, recusa_sem_efeito r c h]
 
 /-- Acceptance without timely payment satisfies the words of n.º 5 ("aceitar a sanção") and also those of n.º 6 c); the
 definition gives n.º 6 priority. -/
@@ -675,14 +595,6 @@ def desfecho21 (condenadoNovamente cumpriuInjuncoes : Bool) : Desfecho21 :=
 /-- Source: Lei 147/2015 [anexo2] art. 21 n.º 3 (vigor 2019-01-21). The suspension does not cover costs: what is due at once is
 the unsuspended part of the sanction plus the costs. -/
 def devidoDeImediato21 (sancao suspensa custas : Cents) : Cents := (sancao - suspensa) + custas
-
-/-- The costs are always due at once, however much of the sanction is suspended. -/
-theorem custas21_sempre_devidas (s p c : Int) (hs : p ≤ s) : c ≤ devidoDeImediato21 s p c := by
-  unfold devidoDeImediato21; omega
-
-/-- The suspension of two to five years is at most five years. -/
-theorem suspensao21_max (a : Nat) (h : duracaoSuspensaoRegular21 a = true) : a ≤ 5 := by
-  simp [duracaoSuspensaoRegular21] at h; omega
 
 /-! ## Annex II, 22.º and 23.º: costs and payment -/
 
@@ -823,13 +735,6 @@ theorem remicao8n5_mono (v c c' m : Nat) (h : c ≤ c') (hc' : c' ≤ v) (ok : r
   simp [remicao8n5Ok] at *
   omega
 
-/-- A participant's own contributions may always be taken in capital, with the rest limited to a third. -/
-theorem remicao8n5_proprio_capital (v c : Nat) : remicao8n5Ok v c c = true := by
-  simp [remicao8n5Ok]
-
-/-- Total redemption needs the three-party agreement; the instalment limit alone does not suffice. -/
-theorem remicaoTotal8_exige_acordo (p r : Nat) : remicaoTotalOk8 false p r = false := by simp [remicaoTotalOk8]
-
 /-! ## Annex III, 19.º, 20.º, 22.º: publication, authorisation, management contract -/
 
 /-- Source: Lei 147/2015 [anexo3] art. 19 n.º 2 (vigor 1900-01-01). The managing entity sends the ASF a copy of the acts subject
@@ -921,11 +826,5 @@ def fimEnvioContrato22 (celebracao : Date) : Date := celebracao.addDays 30
 /-- Source: Lei 147/2015 [anexo3] art. 22 n.º 5 (vigor 1900-01-01). The sending is due for the initial version and for versions
 that change the investment policy. -/
 def envioDevido22 (versaoInicial alteraPoliticaInvestimento : Bool) : Bool := versaoInicial || alteraPoliticaInvestimento
-
-/-- An open fund always needs authorisation. -/
-theorem aberto_exige_autorizacao (p : TipoPlano20) (i : Bool) : exigeAutorizacao20 .aberto p i = true := rfl
-
-/-- A closed defined-contribution fund not resulting from a collective instrument needs notification, not authorisation. -/
-theorem fechado_cd_sem_irct : exigeAutorizacao20 .fechado .contribuicaoDefinida false = false := rfl
 
 end Law.Acts.Lei_147_2015.P005

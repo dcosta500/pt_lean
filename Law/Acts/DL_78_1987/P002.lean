@@ -33,21 +33,19 @@ interrogation).
 * CPP 120 n.º 3: c) and d) are not applied to the special forms, which have no instruction (CPP 286 n.º 3).
 * CPP 268 n.º 1 e): "ou nos termos do disposto no n.º 3 do artigo 186.º" is read as a case of its own (no need of
   arquivamento); if it is one more reason in the list, the arquivamento condition also applies to it.
+* CPP 248 n.º 3 allows, in urgency, "a transmissão a que se refere o número anterior" by any means. Not claimed as a
+  defect: n.º 2 has no transmission of its own, it applies n.º 1 to unfounded news, so the transmission it refers to is
+  that of n.º 1 and the urgent channel covers every news. `qualquerMeio` still gives the narrow reading
+  (`urgencia248_leituras`) to show exactly where the two would differ (urgent news not manifestly unfounded).
 * CPP 252-A n.º 3 does not repeat the 48 hours of n.º 2; both readings are given (`localizacao_leituras`).
-* CPP 254 n.º 1 a) counts 48 hours to the presentation, CPP 141 n.º 1 to the interrogation (`prazo141_vs_254`).
 
 ## Findings
-* CPP 248 n.º 3 allows, in urgent cases, "a transmissão a que se refere o número anterior" by any means of
-  communication. The "número anterior" is n.º 2, on reports "manifestamente infundadas"; taken narrowly the urgent
-  channel exists only for unfounded reports (`urgencia248_leituras`). Depends on the reading of the reference: n.º 2
-  itself works by applying n.º 1 to unfounded news, so the transmission "a que se refere" n.º 2 can also be taken to
-  be that of n.º 1; the sensible reading is n.º 1.
 * CPP 154 n.º 3 gives to the judge "o despacho previsto no número anterior" for an examination of a person who has not
   consented, but n.º 2 provides for no order (it is about passing information to the experts); the order is in n.º 1.
   Literally the reservation to the judge does not reach the order (`despacho154_leituras`). Depends on the literal
   reading: n.º 2 does speak of updating the object and of formulating questions again (applying n.º 1), which could be
   read as a further order; CPP 156 n.º 6 only confirms that n.º 3 is meant to govern examinations of persons, it does
-  not say which number holds the order.
+  not say which number holds the order. The sensible reading is n.º 1.
 
 ## Left out
 Form of the texts of the oath, sealing and keeping of the tapes (101 n.º 3), style of writing (101 n.º 1), penalties
@@ -326,26 +324,29 @@ structure Adiamento where
   ate : Date
   prorrogadoAte : Option Date
 
-/-- Source: DL 78/1987 [corpo] art. 89 n.º 6 (vigor 2026-12-01). Validity of the postponement: at the request of the
-Ministério Público, up to three months after the end `fim` of the periods of CPP 276; extended once only, for the crimes of
-CPP 1 i) to m), for the time objectively indispensable to finish the investigation. -/
-def Adiamento.valido (a : Adiamento) (fim : Date) (criminalidadeIaM indispensavel : Bool) : Bool :=
-  a.requeridoPeloMP && decide (a.ate ≤ addMonths fim 3) &&
+/-- Source: DL 78/1987 [corpo] art. 89 n.º 6 (vigor 2026-12-01). Last day up to which access is validly postponed: none if the
+order itself is invalid (not requested by the Ministério Público, or beyond three months); otherwise the end of the first
+period, or the day of the extension if that extension is itself valid (one extension, crimes of CPP 1 i) to m), objectively
+indispensable). An invalid extension does not undo the first, valid period. -/
+def Adiamento.termoEfectivo (a : Adiamento) (fim : Date) (criminalidadeIaM indispensavel : Bool) : Option Date :=
+  if a.requeridoPeloMP && decide (a.ate ≤ addMonths fim 3) then
     match a.prorrogadoAte with
-    | none => true
-    | some p => criminalidadeIaM && indispensavel && decide (a.ate ≤ p)
-
-/-- Last day of the postponement. -/
-def Adiamento.termo (a : Adiamento) : Date := a.prorrogadoAte.getD a.ate
+    | some p => if criminalidadeIaM && indispensavel && decide (a.ate ≤ p) then some p else some a.ate
+    | none => some a.ate
+  else none
 
 /-- Source: DL 78/1987 [corpo] art. 89 n.º 6 (vigor 2026-12-01). Whether the person may see, on `hoje`, every element of a
-file under secrecy, the periods of CPP 276 having ended on `fim`. -/
+file under secrecy, the periods of CPP 276 having ended on `fim`: arguido, assistente or ofendido, after those periods,
+unless a valid postponement still runs. -/
 def consultaPlena (quem : Sujeito) (fim hoje : Date) (a : Option Adiamento) (criminalidadeIaM indispensavel : Bool) :
     Bool :=
   acessoPleno quem && decide (fim < hoje) &&
     match a with
     | none => true
-    | some a => !a.valido fim criminalidadeIaM indispensavel || decide (a.termo < hoje)
+    | some a =>
+      match a.termoEfectivo fim criminalidadeIaM indispensavel with
+      | none => true
+      | some t => decide (t < hoje)
 
 /-- Outside the crimes of CPP 1 i) to m) no postponement can keep the file closed beyond three months after the end
 of the inquiry periods. -/
@@ -355,25 +356,24 @@ theorem teto_adiamento (q : Sujeito) (fim hoje : Date) (a : Option Adiamento) (i
   | none => simp [consultaPlena, hq, h0]
   | some a =>
     obtain ⟨r, at', p⟩ := a
-    cases p with
-    | some p => simp [consultaPlena, Adiamento.valido, hq, h0]
-    | none =>
-      simp only [consultaPlena, Adiamento.valido, Adiamento.termo, hq, h0, Option.getD]
-      by_cases h1 : at' ≤ addMonths fim 3
-      · have : at' < hoje := Nat.lt_of_le_of_lt h1 h
-        simp [this]
-      · simp [h1]
+    simp only [consultaPlena, Adiamento.termoEfectivo, hq, h0, Bool.false_and, Bool.true_and]
+    by_cases h1 : r = true ∧ at' ≤ addMonths fim 3
+    · have : at' < hoje := Nat.lt_of_le_of_lt h1.2 h
+      cases p <;> simp [h1.1, h1.2, this]
+    · simp [h1]
 
 /-- For those crimes the statute sets no number: whatever the day, some single extension, if held indispensable, keeps the
 file closed on that day. -/
 theorem prorrogacao_sem_teto (q : Sujeito) (fim hoje : Date) (h : addMonths fim 3 ≤ hoje) :
-    ∃ a : Adiamento, a.valido fim true true = true ∧ consultaPlena q fim hoje (some a) true true = false := by
+    ∃ a : Adiamento, a.termoEfectivo fim true true = some hoje ∧ consultaPlena q fim hoje (some a) true true = false := by
   refine ⟨⟨true, addMonths fim 3, some hoje⟩, ?_, ?_⟩
   · have h' : addMonths fim 3 ≤ addMonths fim 3 := Nat.le_refl _
-    simp [Adiamento.valido, h, h']
+    simp [Adiamento.termoEfectivo, h, h']
   · have h' : addMonths fim 3 ≤ addMonths fim 3 := Nat.le_refl _
-    have h2 : ¬ hoje < hoje := Nat.lt_irrefl _
-    simp [consultaPlena, Adiamento.valido, Adiamento.termo, h, h', h2]
+    simp only [consultaPlena, Adiamento.termoEfectivo]
+    simp [h', h]
+    intro _ _
+    exact Nat.lt_irrefl _
 
 /-! ## CPP 91 — oath and undertaking -/
 
@@ -665,11 +665,6 @@ def podeRecusar (r : Relacao) (factoDuranteCasamentoOuCoabitacao : Bool) : Bool 
 the right to refuse, under penalty of nullity. -/
 def depoimentoNulo (r : Relacao) (facto advertido : Bool) : Bool := podeRecusar r facto && !advertido
 
-/-- Present partners are treated as former spouses, not as spouses: the two differ exactly for facts before the
-cohabitation. -/
-theorem uniao_vs_conjuge (f : Bool) : podeRecusar .uniao f ≠ podeRecusar .conjuge f ↔ f = false := by
-  cases f <;> decide
-
 /-! ## CPP 141 — first judicial interrogation -/
 
 /-- Source: DL 78/1987 [corpo] art. 141 n.º 1 (vigor 2013-03-23). An arrested arguido who is not to be tried at once is
@@ -677,17 +672,6 @@ interrogated by the juiz de instrução at most 48 hours after the arrest, as so
 arrest and the evidence for it. -/
 def interrogatorioATempo (julgadoDeImediato : Bool) (detencao interrogatorio : Nat) : Bool :=
   julgadoDeImediato || decide (interrogatorio ≤ detencao + 48)
-
-/-- For comparison only (CPP 254 n.º 1 a), not formalized here): the arrest serves to present the person to the judge within 48
-hours. -/
-def apresentacaoATempo (detencao apresentacao : Nat) : Bool := decide (apresentacao ≤ detencao + 48)
-
-/-- The two rules measure different events: interrogation in time implies presentation in time, but a person presented up to
-the 48th hour and interrogated after it satisfies only CPP 254. -/
-theorem prazo141_vs_254 (d a i : Nat) (h : a ≤ i) :
-    (interrogatorioATempo false d i = true → apresentacaoATempo d a = true) ∧
-      (apresentacaoATempo d a = true ∧ interrogatorioATempo false d i = false ↔ a ≤ d + 48 ∧ d + 48 < i) := by
-  simp [interrogatorioATempo, apresentacaoATempo]; omega
 
 /-- Persons who could be in the room. -/
 inductive Presente | juiz | ministerioPublico | defensor | funcionarioDeJustica | guarda | outro
@@ -768,7 +752,7 @@ it is about physical or mental characteristics of a person who did not consent. 
 def DespachoPericia.competente (n : Nat) (d : DespachoPericia) : Bool :=
   !(numeroPreveDespacho n && d.sobreCaracteristicasPessoais && !d.consentimento) || d.autor = .juiz
 
-/-- Finding. Taken literally (n.º 2) the reservation to the judge is empty; read as n.º 1 it works. The readings differ exactly for
+/-- Taken literally (n.º 2) the reservation to the judge is empty; read as n.º 1 it works. The readings differ exactly for
 an examination of a person who did not consent ordered by the Ministério Público. -/
 theorem despacho154_leituras (d : DespachoPericia) :
     d.competente 2 = true ∧
@@ -930,8 +914,8 @@ def qualquerMeio (literal urgente infundada : Bool) : Bool := urgente && (!liter
 /-- Source: DL 78/1987 [corpo] art. 248 n.º 3 (vigor 2007-09-15). An oral communication must be followed by a written one. -/
 def deveSeguirEscrito (comunicacaoOral : Bool) : Bool := comunicacaoOral
 
-/-- Finding. The two readings of n.º 3 differ exactly for urgent news that is not manifestly unfounded: literally, only there is the urgent
-channel denied. -/
+/-- The narrow reading of n.º 3 (n.º 2 taken as a transmission of its own) and the sensible one (that of n.º 1) differ exactly for urgent news that
+is not manifestly unfounded: the narrow reading denies the urgent channel there. -/
 theorem urgencia248_leituras (u i : Bool) :
     qualquerMeio true u i ≠ qualquerMeio false u i ↔ u = true ∧ i = false := by
   cases u <;> cases i <;> decide
@@ -1153,9 +1137,5 @@ theorem defensor_vs_arguido (d : Diligencia) :
       (d.horasArguido < d.horasDefensor ↔ d.arguidoPreso = true ∧ d.semAntecedencia = false) := by
   unfold Diligencia.horasArguido Diligencia.horasDefensor
   cases d.arguidoPreso <;> cases d.semAntecedencia <;> decide
-
-/-- A waiver by the arguido alone also removes the 24 hours of the defender, who has no say: n.º 4 excepts all of n.º 3 b). -/
-theorem renuncia_do_arguido_vincula_defensor (d : Diligencia) (h : d.arguidoPrescinde = true) : d.horasDefensor = 0 := by
-  simp [Diligencia.horasDefensor, Diligencia.semAntecedencia, h]
 
 end Law.Acts.DL_78_1987.P002

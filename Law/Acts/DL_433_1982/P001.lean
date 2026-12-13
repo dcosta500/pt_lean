@@ -181,22 +181,20 @@ def sancaoRecusaAdmissivel (recusaInjustificada : Bool) (sancao : Cents) : Bool 
 after an unjustified refusal. -/
 def podeExigirReparacao (recusaInjustificada : Bool) : Bool := recusaInjustificada
 
-theorem sem_sancao_se_recusa_justificada (s : Cents) : sancaoRecusaAdmissivel false s = false := by
-  simp [sancaoRecusaAdmissivel]
 
 /-! ## Art. 55 -/
 
 /-- Source: DL 433/1982 [corpo] art. 55 n.º 1, n.º 2 (vigor 1900-01-01). A measure of the administrative
-authority taken during the process can be challenged by the person it is directed at, except measures that
+authority taken during the process can be challenged by the arguido or the person it is directed at
+(`visadoOuArguido`), except measures that
 only prepare the final decision (archiving or coima) and do not collide with rights or interests. -/
-def impugnavelMedida (apenasPreparaDecisaoFinal colideComDireitos : Bool) : Bool :=
-  !(apenasPreparaDecisaoFinal && !colideComDireitos)
+def impugnavelMedida (visadoOuArguido apenasPreparaDecisaoFinal colideComDireitos : Bool) : Bool :=
+  visadoOuArguido && !(apenasPreparaDecisaoFinal && !colideComDireitos)
 
 /-- Source: DL 433/1982 [corpo] art. 55 n.º 3 (vigor 1900-01-01). The court of art. 61 decides on the
 challenge in last instance: no further appeal. -/
 def recursoDaDecisaoSobreMedida : Bool := false
 
-theorem preparatoria_que_colide_e_impugnavel : impugnavelMedida true true = true := by decide
 
 /-! ## Art. 58 -/
 
@@ -222,12 +220,6 @@ def decisaoCompleta (d : Decisao) : Bool :=
   (match d.prazoPagamentoOrdenado with | none => false | some n => decide (n ≤ 10)) &&
   d.informaComunicacaoImpossibilidade
 
-theorem decisao_completa_prazo (d : Decisao) (h : decisaoCompleta d = true) :
-    ∃ n, d.prazoPagamentoOrdenado = some n ∧ n ≤ 10 := by
-  unfold decisaoCompleta at h
-  cases hp : d.prazoPagamentoOrdenado with
-  | none => simp [hp] at h
-  | some n => refine ⟨n, rfl, ?_⟩; simp [hp] at h; simp_all
 
 /-! ## Art. 59 and 62 -/
 
@@ -316,9 +308,6 @@ theorem retiradas_audiencia (a m : Bool) :
     podeRetirarRecurso false false false m = true := by
   cases a <;> cases m <;> simp [podeRetirarAcusacao, podeRetirarRecurso]
 
-theorem nenhuma_retirada_depois_da_decisao (a m h : Bool) :
-    podeRetirarAcusacao a true false = false ∧ podeRetirarRecurso true false h m = false := by
-  simp [podeRetirarAcusacao, podeRetirarRecurso]
 
 /-! ## Art. 73 and 74 -/
 
@@ -359,9 +348,6 @@ def admiteRecurso (i : Item73) : Bool :=
 recurso goes up only for those items that meet the conditions. -/
 def itensAdmitidos (xs : List Item73) : List Item73 := xs.filter admiteRecurso
 
-theorem itensAdmitidos_sub (xs : List Item73) (i : Item73) (h : i ∈ itensAdmitidos xs) :
-    i ∈ xs ∧ admiteRecurso i = true := by
-  simpa [itensAdmitidos] using h
 
 def itemBase : Item73 :=
   ⟨0, false, false, 0, false, false, false, false, false⟩
@@ -401,10 +387,7 @@ rejection equals withdrawal; otherwise the appeal follows the criminal procedure
 def estadoRecurso (casoN2 requerimentoAceite : Bool) : EstadoRecurso :=
   if casoN2 && !requerimentoAceite then .retirado else .segueTramitePenal
 
-theorem recurso_N2_indeferido_retira : estadoRecurso true false = .retirado := by decide
 
-theorem recurso_fora_N2_nunca_retirado (b : Bool) : estadoRecurso false b = .segueTramitePenal := by
-  simp [estadoRecurso]
 
 /-! ## Art. 80 -/
 
@@ -508,9 +491,6 @@ ex officio or at the request of the Ministério Público or of the arguido. -/
 def podeDeclararCaducidade : Requerente → Bool
   | .outro => false | _ => true
 
-theorem exequivel_sem_obstaculos (m c a : Bool) :
-    estadoExecucao m c a = .exequivel ↔ (m = false ∧ c = false ∧ a = false) := by
-  cases m <;> cases c <;> cases a <;> simp [estadoExecucao]
 
 /-! ## Art. 93 and 95 -/
 
@@ -533,14 +513,7 @@ def devidaTaxa : Ato → Bool
 def taxaConforme (t : Cents) (criteriosRespeitados : Bool) : Bool :=
   decide (75 ≤ t ∧ t ≤ 37410) && criteriosRespeitados
 
-theorem taxa_fixa_no_intervalo (t : Cents) (b : Bool) (h : taxaConforme t b = true) : 75 ≤ t ∧ t ≤ 37410 := by
-  simp [taxaConforme] at h; exact h.1
 
-theorem so_decisao_desfavoravel_paga (a : Ato) : devidaTaxa a = true ↔ a = .decisaoJudicial true := by
-  cases a with
-  | processoAdministrativo => simp [devidaTaxa]
-  | impugnacaoJudicial => simp [devidaTaxa]
-  | decisaoJudicial b => cases b <;> simp [devidaTaxa]
 
 /-- Source: DL 433/1982 [corpo] art. 95 n.º 1 (vigor 1995-10-01). Last day to challenge the authority's
 decision on costs: 10 days from knowing it, counted as CPC art. 138. -/
@@ -550,7 +523,5 @@ def prazoImpugnacaoCustas (C : Cal) (cont : Bool) (conhecimento : Nat) : Nat := 
 there is appeal to the Relação only if the amount exceeds that court's alçada (a parameter). -/
 def recursoCustasParaRelacao (montante alcada : Cents) : Bool := decide (alcada < montante)
 
-theorem custas_sem_recurso_na_alcada (m a : Int) (h : m ≤ a) : recursoCustasParaRelacao m a = false := by
-  simp [recursoCustasParaRelacao]; omega
 
 end Law.Acts.DL_433_1982.P001

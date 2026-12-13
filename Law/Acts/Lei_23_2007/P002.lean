@@ -45,6 +45,10 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
   absent, hence favourable.
 * Art. 54 n.º 1: a stay "inferior a um ano"; the end of the stay is the date on which the stay ends. Purpose f) says
   "duração igual ou inferior a um ano": `especialPrevalece` chooses whether f) is an exception to the head.
+* Art. 57: the instruments listed in a) are given "nomeadamente", so admission to a recognised centre is enough in itself.
+* Art. 96 n.º 5: as in 56-C, the days of suspension under n.º 4 are added to the period (the text does not say so; the
+  analysis being suspended, the clock is read as stopped).
+* Art. 99 n.º 5: nationality (third-country or stateless) is a `Bool` input.
 * Art. 56-C n.º 6 "sem prejuízo do disposto no número anterior": the days during which the analysis is suspended (n.º 5)
   are added to the period.
 * Art. 93 n.º 2: validity is 24 months for a long internship; otherwise the duration of the programme plus 3 months if
@@ -59,8 +63,10 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
 ## Findings
 * `um_ano_exato_divergem`, `leituras_54_so_divergem_em_um_ano`: art. 54 n.º 1 opens with a stay "por período inferior a
   um ano" but alínea f) admits stays "de duração igual ou inferior a um ano". A stay of exactly one year for study is
-  within f) and outside the head. Depends on reading f) as not being an exception to the head (the text does not say
-  so); if f) prevails as the specific rule, there is no conflict.
+  within f) and outside the head. Depends on reading: it holds only if f) is not an exception to the head. It is
+  resolved if f) prevails as the specific rule, and it may not arise at all if the "duração" of f) is that of the
+  programme of study (which can be one year) while the stay itself must still be shorter than a year. Nothing else in
+  the article settles it.
 
 ## Other results
 * `n5_suspensa_redundante`: if the first limb of art. 53 n.º 5 (and art. 81 n.º 3 b)) already includes suspended
@@ -68,16 +74,13 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
   (`n5_leituras_divergem`). Not a finding: both readings are coherent.
 * `recusa_n3_nao_cobre`: art. 52 n.º 3 refuses residence and temporary-stay visas only, so a short-stay applicant with a
   conviction for a crime punishable with more than a year is not refused by it.
-* `sazonal_dispensa_titulo`: no return ticket for a seasonal short-stay visa.
-* `parecer_tardio_ignorado`, `silencio_favoravel`: silence after 7 or 20 days is favourable.
-* `validade93_curta_pode_nao_cobrir`: under the reading used, a non-long internship of 8 months gets 6 months of residence.
 
 ## Left out
 Art. 52 n.º 7 (what is taken into account for means of subsistence, after an individual examination), n.º 9
 (competence of the director-general), n.º 8 only as a mapping. Art. 53 n.º 3, 4, 8, 10, 12 (competence and
 communication between bodies). Art. 56-C n.º 1 to 4 (where the request is filed, documents, information). Art. 56-D n.º 1
 and 2 (rights; equal treatment). Art. 56-G n.º 1 and art. 97-C n.º 1 (content of the statistics). Art. 65 n.º 1, 4, 5,
-6 (communications, automatic numbers, opinion). Art. 70 n.º 5 to 7 (competence). Art. 76 n.º 3 only as a flag. Art. 81
+6 (communications, automatic numbers, opinion). Art. 70 n.º 5 to 7 (competence). Art. 76 n.º 3 only as a flag. Art. 81 n.º 5, art. 111 n.º 4 and art. 116 n.º 3 (permissions or savings clauses with nothing to compute). Art. 81
 n.º 6, 7 (revoked). Art. 88 n.º 2, 3, 6 (revoked) and n.º 4 (communications). Art. 93 n.º 3 (revoked). Art. 96 n.º 1 to 3
 and 6 (place of application, information, notification).
 -/
@@ -219,34 +222,10 @@ theorem recusa_n3_nao_cobre :
     recusa52n3 { requerenteBase .curtaDuracao with penaMaximaMeses := some 60 } = false ∧
     concedivel52 { requerenteBase .curtaDuracao with penaMaximaMeses := some 60 } = true := by decide
 
-/-- The same conviction does refuse a residence visa. -/
-theorem recusa_n3_residencia :
-    concedivel52 { requerenteBase .residencia with penaMaximaMeses := some 13 } = false := by decide
-
 /-- The limit of "mais de um ano" is a cliff at 13 months. -/
 theorem recusa_n3_limite :
     recusa52n3 { requerenteBase .residencia with penaMaximaMeses := some 12 } = false ∧
     recusa52n3 { requerenteBase .residencia with penaMaximaMeses := some 13 } = true := by decide
-
-/-- A seasonal short-stay or temporary-stay visa needs no return ticket; the job-search visa always does. -/
-theorem sazonal_dispensa_titulo (p : Requerente52) (h : p.trabalhoSazonal = true)
-    (ht : p.tipo = .curtaDuracao ∨ p.tipo = .estadaTemporaria) : exigeTituloTransporte52 p = false := by
-  unfold exigeTituloTransporte52
-  rcases ht with ht | ht <;> simp [h, ht]
-
-theorem procura_trabalho_exige_titulo (p : Requerente52) (h : p.tipo = .procuraTrabalho) (hs : p.trabalhoSazonal = false) :
-    exigeTituloTransporte52 p = true := by
-  unfold exigeTituloTransporte52; simp [h, hs]
-
-/-- An unaccompanied minor without authorization fails n.º 1 g); an accompanied one needs none. -/
-theorem menor_sozinho_sem_autorizacao :
-    condicoes52n1 { requerenteBase .curtaDuracao with menor := true, acompanhado := false } = false ∧
-    condicoes52n1 { requerenteBase .curtaDuracao with menor := true, acompanhado := true } = true := by decide
-
-/-- The ban period that may justify the refusal never goes beyond 7 years. -/
-theorem interdicao_nunca_acima_de_7 (a : Nat) (g : Bool) : interdicaoAdmissivel52 a g = true → a ≤ 7 := by
-  unfold interdicaoAdmissivel52 maxInterdicaoAnos52
-  cases g <;> simp <;> omega
 
 /-! ## Art. 53 — prior opinions -/
 
@@ -305,25 +284,10 @@ of the bodies whose opinion is required. -/
 def vistoBloqueado53 (t : TipoVisto) (exig : Pareceres) (aima ucfe : Option (Nat × Bool)) : Bool :=
   (exig.aima && !parecerFavoravel53 t aima) || (exig.ucfe && !parecerFavoravel53 t ucfe)
 
-theorem silencio_favoravel (t : TipoVisto) : parecerFavoravel53 t none = true := rfl
-
-theorem parecer_tardio_ignorado (t : TipoVisto) (dia : Nat) (h : prazoParecer53 t < dia) (fav : Bool) :
-    parecerFavoravel53 t (some (dia, fav)) = true := by
-  unfold parecerFavoravel53; simp [Nat.not_le.mpr h]
-
-theorem parecer_curta_duracao_mais_curto : prazoParecer53 .curtaDuracao < prazoParecer53 .residencia := by decide
-
-/-- With no opinion required nothing blocks, whatever was issued. -/
-theorem sem_parecer_exigido_nao_bloqueia (t : TipoVisto) (a u : Option (Nat × Bool)) :
-    vistoBloqueado53 t ⟨false, false⟩ a u = false := by simp [vistoBloqueado53]
-
 /-- The higher-education exemption does not cover reasons of national interest (n.º 11 "sem prejuízo da alínea b)"). -/
 theorem n11_nao_cobre_razoes (t : TipoVisto) :
     pareceresExigidos53 t true true ≠ ⟨false, false⟩ := by
   cases t <;> simp [pareceresExigidos53]
-
-theorem n11_dispensa :
-    pareceresExigidos53 .residencia false true = ⟨false, false⟩ := by decide
 
 /-- If suspended sentences are counted by the first limb, the second limb of n.º 5 adds nothing. -/
 theorem n5_suspensa_redundante (cs : List Condenacao)
@@ -422,13 +386,6 @@ theorem leituras_54_so_divergem_em_um_ano (e : Estada54) :
   · simp [hf] at h1 h2
     simp_all
 
-/-- In the cases other than f) the readings coincide. -/
-theorem leituras_54_iguais_fora_de_f (e : Estada54) (h : e.finalidade ≠ .excecionalMaisDeTresMeses) :
-    duracaoOk54 true e = duracaoOk54 false e := by
-  unfold duracaoOk54
-  have : (e.finalidade == .excecionalMaisDeTresMeses) = false := by simpa using h
-  simp [this]
-
 /-! ## Art. 55 — transfer of workers -/
 
 /-- Categories of art. 55 b). -/
@@ -483,16 +440,6 @@ def indeferido56A (p : Sazonal56A) : Bool :=
   !p.condicoesDeConcessao || p.documentosFraudulentos || p.sancaoAoEmpregador || p.incumpriuAdmissaoAnterior ||
   supressaoNos12Meses56A p || p.empregadorInativoOuInsolvente
 
-/-- The refusal is exactly the absence of all six conditions. -/
-theorem indeferido56A_iff (p : Sazonal56A) :
-    indeferido56A p = false ↔ (p.condicoesDeConcessao = true ∧ p.documentosFraudulentos = false ∧
-      p.sancaoAoEmpregador = false ∧ p.incumpriuAdmissaoAnterior = false ∧ supressaoNos12Meses56A p = false ∧
-      p.empregadorInativoOuInsolvente = false) := by
-  unfold indeferido56A
-  cases p.condicoesDeConcessao <;> cases p.documentosFraudulentos <;> cases p.sancaoAoEmpregador <;>
-    cases p.incumpriuAdmissaoAnterior <;> cases supressaoNos12Meses56A p <;> cases p.empregadorInativoOuInsolvente <;>
-    simp
-
 /-- A request with no ground of refusal except possibly e). -/
 def sazonalBase (s : Option Date) (d : Date) : Sazonal56A :=
   ⟨true, false, false, false, s, d, false⟩
@@ -542,14 +489,6 @@ to judicial challenge and time limit (the court is not mentioned). -/
 def notificacao56Cn9 (n : Notificacao) : Bool :=
   n.escrita && n.fundamentos && n.direitoImpugnacao && n.prazoImpugnacao
 
-theorem notificacao_n8_basta_para_n9 (n : Notificacao) : notificacao56Cn8 n = true → notificacao56Cn9 n = true := by
-  unfold notificacao56Cn8 notificacao56Cn9
-  simp only [Bool.and_eq_true]
-  intro ⟨⟨⟨⟨a, b⟩, c⟩, _⟩, e⟩
-  exact ⟨⟨⟨a, b⟩, c⟩, e⟩
-
-theorem simplificado_mais_curto : prazoDecisao56C true < prazoDecisao56C false := by decide
-
 /-- Thirty days from 31 January 2025 end on 2 March 2025. -/
 example : limiteDecisao56C ⟨2025, 1, 31⟩ false 0 = ⟨2025, 3, 2⟩ := by decide
 
@@ -566,15 +505,6 @@ automatically from the pay, may not exceed 20 % of it, and must be proportional 
 (`proporcional` is a judgment). Amounts in cents. -/
 def rendaAdmissivel56D (renda remuneracao : Cents) (deduzidaAutomaticamente proporcional : Bool) : Bool :=
   proporcional && !deduzidaAutomaticamente && decide (0 ≤ renda) && decide (100 * renda ≤ 20 * remuneracao)
-
-/-- With no pay no rent can be charged. -/
-theorem sem_remuneracao_sem_renda (renda : Int) (d p : Bool) :
-    rendaAdmissivel56D renda 0 d p = true → renda ≤ 0 := by
-  unfold rendaAdmissivel56D
-  intro h
-  simp at h
-  have h2 : (100 : Int) * renda ≤ 0 := by simpa using h.2
-  omega
 
 /-- The cap is exactly one fifth: a rent of 20 % is admissible, one cent more is not (pay of 1 000 €, in cents). -/
 theorem renda_limite :
@@ -600,20 +530,19 @@ theorem limite_transmissao_30_junho (ano : Nat) :
 structure Pedido57 where
   inicio : Date
   fim : Date
-  /-- Admitted to collaborate in a research centre recognised by the ministry (a). -/
+  /-- Admitted to collaborate in a research centre recognised by the ministry (a); the instruments listed there
+  (promise or contract of work, proposal or contract for services, research grant) are given "nomeadamente", so none is
+  required in itself. -/
   admitidoCentroReconhecido : Bool
-  /-- Promise or contract of work, proposal or contract for services, or research grant (a). -/
-  instrumentoDoCentro : Bool
   /-- Promise or contract of work, written proposal or contract for services for teaching in higher education or highly
   qualified activity (b). -/
   ofertaDocenteOuAltaQualificacao : Bool
 
 /-- Source: Lei 23/2007 [corpo] art. 57 (vigor 1900-01-01). The temporary-stay visa for research, higher-education teaching or
-a highly qualified activity, for less than one year, if a) admitted to a recognised research centre with one of the
-instruments, or b) has an offer for teaching or highly qualified activity in Portugal. -/
+a highly qualified activity, for less than one year, if a) admitted to a recognised research centre, or b) has an offer for teaching or highly qualified activity in Portugal. -/
 def condicoes57 (p : Pedido57) : Bool :=
   decide (p.fim < addMonths p.inicio 12) &&
-  ((p.admitidoCentroReconhecido && p.instrumentoDoCentro) || p.ofertaDocenteOuAltaQualificacao)
+  (p.admitidoCentroReconhecido || p.ofertaDocenteOuAltaQualificacao)
 
 /-! ## Art. 61 — residence visa for teaching, high qualification or culture -/
 
@@ -691,16 +620,6 @@ def deveCancelar70n4 (vistoResidencia autorizacaoIndeferida : Bool) : Bool := vi
 /-- Source: Lei 23/2007 [corpo] art. 70 n.ºs 1 and 2 (vigor 2023-10-29). The visa may be cancelled under n.º 1 or n.º 2. -/
 def podeCancelar70 (s : Situacao70) : Bool := podeCancelar70n1 s || podeCancelar70n2 s
 
-/-- The absence ground is a cliff at 60 days. -/
-theorem ausencia_limite (s : Situacao70) (h1 : s.vistoResidenciaOuEstada = true) (h2 : s.ausenciaComRazoesAtendiveis = false) :
-    podeCancelar70n2 s = true ↔ 60 ≤ s.diasAusencia := by
-  unfold podeCancelar70n2; simp [h1, h2]
-
-/-- Absence is not a ground for a visa that is neither residence nor temporary stay. -/
-theorem ausencia_so_residencia_estada (s : Situacao70) (h : s.vistoResidenciaOuEstada = false) :
-    podeCancelar70n2 s = false := by
-  unfold podeCancelar70n2; simp [h]
-
 /-! ## Art. 76 — permanent residence -/
 
 /-- Source: Lei 23/2007 [corpo] art. 76 n.ºs 1 and 2 (vigor 2023-10-29). A permanent residence permit has no limit of validity;
@@ -753,15 +672,6 @@ the applicant, the holder of a residence visa may work. -/
 def podeTrabalharEmPendencia81 (titularVistoResidencia causaImputavelAoRequerente : Bool) : Bool :=
   titularVistoResidencia && !causaImputavelAoRequerente
 
-/-- Source: Lei 23/2007 [corpo] art. 81 n.º 5 (vigor 2026-09-11). An applicant for a residence permit may ask at the same time for
-family reunification. -/
-def reagrupamentoSimultaneo81 : Bool := true
-
-/-- The refusal under n.º 3 b) is the same rule as the negative opinion of art. 53 n.º 5. -/
-theorem indeferido81_condenacao (l : Bool) (cs : List Condenacao) :
-    indeferido81n3 l false cs false = negativoUCFE53n5 l cs := by
-  simp [indeferido81n3]
-
 /-! ## Art. 86 — register of residents -/
 
 /-- Source: Lei 23/2007 [corpo] art. 86 (vigor 2023-10-29). Residents must report a change of marital status or address to AIMA
@@ -811,11 +721,6 @@ of the programme (months beyond the first 24). -/
 def renovacaoMeses93 (longa jaRenovada : Bool) (duracaoProgramaMeses : Nat) : Option Nat :=
   if longa && !jaRenovada then some (duracaoProgramaMeses - 24) else none
 
-/-- Under the reading used, a non-long internship of 8 months gets a permit of 6 months. -/
-theorem validade93_curta_pode_nao_cobrir : validadeMeses93 false 8 < 8 := by decide
-
-theorem validade93_longa_renovacao_unica (d : Nat) : renovacaoMeses93 true true d = none := rfl
-
 /-! ## Art. 96 — procedure -/
 
 /-- Source: Lei 23/2007 [corpo] art. 96 n.º 4 (vigor 2026-09-11). Missing information or documents must be supplied within 10 days;
@@ -840,8 +745,6 @@ def mencaoTitulo96 (c : Categoria) (programaComMobilidade : Bool) : Mencao :=
   | .estudanteSecundario => .estudanteSecundario
   | .estagiario => .estagiario
   | .voluntario => .voluntario
-
-theorem decisao96_estudante_mais_curta : prazoDecisao96 true false < prazoDecisao96 false false := by decide
 
 /-! ## Art. 99 — family members -/
 
@@ -882,8 +785,8 @@ def membroFamilia99n3 (f : Familiar99) (titularArt90A : Bool) : Bool :=
 /-- Source: Lei 23/2007 [corpo] art. 99 n.º 5 (vigor 2025-10-23). An unaccompanied minor is a third-country national or stateless
 person under 18 who entered the territory unaccompanied and not in the care of a responsible adult by law or custom, or who
 was abandoned after entry. -/
-def menorNaoAcompanhado99 (idadeAnos : Nat) (entrouSemAcompanhamento semAdultoResponsavel abandonadoAposEntrada : Bool) : Bool :=
-  decide (idadeAnos < 18) && ((entrouSemAcompanhamento && semAdultoResponsavel) || abandonadoAposEntrada)
+def menorNaoAcompanhado99 (nacionalEstadoTerceiroOuApatrida : Bool) (idadeAnos : Nat) (entrouSemAcompanhamento semAdultoResponsavel abandonadoAposEntrada : Bool) : Bool :=
+  nacionalEstadoTerceiroOuApatrida && decide (idadeAnos < 18) && ((entrouSemAcompanhamento && semAdultoResponsavel) || abandonadoAposEntrada)
 
 /-- Source: Lei 23/2007 [corpo] art. 99 n.º 2 (vigor 2025-10-23). For the reunification of an unaccompanied refugee minor, the
 family also includes first-degree direct ascendants and, if there are none or they cannot be located, the legal guardian or
@@ -902,24 +805,6 @@ or de facto union recognised under Portuguese law, and that both the applicant a
 the request. -/
 def reagrupamentoConjuge99 (uniaoValidaReconhecida : Bool) (idadeRequerente idadeConjuge : Nat) : Bool :=
   uniaoValidaReconhecida && decide (18 ≤ idadeRequerente) && decide (18 ≤ idadeConjuge)
-
-/-- The family of n.º 3 is always within that of n.º 1. -/
-theorem familia_n3_subconjunto (f : Familiar99) (t : Bool) : membroFamilia99n3 f t = true → membroFamilia99n1 f t = true := by
-  unfold membroFamilia99n3
-  simp only [Bool.and_eq_true]
-  exact fun h => h.1
-
-/-- Adult children, ascendants and siblings are never family of a student, trainee or volunteer. -/
-theorem familia_n3_exclui (f : Familiar99) (t : Bool)
-    (h : f.vinculo = .filhoMaiorEstudaEmPortugal ∨ f.vinculo = .filhoMaiorEstudaTitularArt90A ∨
-         f.vinculo = .ascendente1Grau ∨ f.vinculo = .irmaoMenorSobTutela) :
-    membroFamilia99n3 f t = false := by
-  unfold membroFamilia99n3
-  rcases h with h | h | h | h <;> simp [h]
-
-/-- A spouse of 17 years is refused whatever the other conditions. -/
-theorem conjuge_menor_de_18 (u : Bool) (a : Nat) : reagrupamentoConjuge99 u a 17 = false := by
-  simp [reagrupamentoConjuge99]
 
 /-! ## Art. 109 — victims of trafficking and of smuggling of migrants -/
 
@@ -954,12 +839,6 @@ def validadeMeses109 : Nat := 12
 def renovavel109 (condicoesN2Mantem identificadaVitimaTrafico necessidadeProtecao : Bool) : Bool :=
   condicoesN2Mantem || (identificadaVitimaTrafico && necessidadeProtecao)
 
-/-- The victim of trafficking needs no cooperation: after the reflection period only the break with the perpetrators counts. -/
-theorem trafico_dispensa_colaboracao :
-    concedivel109 { vitima := true, identificadaVitimaTrafico := true, reflexaoTerminou := true,
-                    necessarioProrrogar := false, vontadeClaraColaborar := false, rompeuRelacoes := true } false = true := by
-  decide
-
 /-- Before the end of the period nothing is granted without the clear will to cooperate. -/
 theorem antes_do_prazo_exige_colaboracao (c : Caso109) (h : c.reflexaoTerminou = false) (h2 : c.vontadeClaraColaborar = false) :
     concedivel109 c true = false := by
@@ -986,13 +865,6 @@ person, who is entitled to the treatment of art. 112. `inicio` and `duracao` in 
 def emReflexao111 (inicio duracao hoje : Nat) : Bool := decide (inicio ≤ hoje) && decide (hoje ≤ inicio + duracao)
 
 def podeExecutarAfastamento111 (inicio duracao hoje : Nat) : Bool := !emReflexao111 inicio duracao hoje
-
-/-- Source: Lei 23/2007 [corpo] art. 111 n.º 4 (vigor 2023-10-29). The reflection period gives no right of residence under the
-section. -/
-def direitoResidenciaPeloPrazo111 : Bool := false
-
-theorem reflexao_protege (i d h : Nat) (hi : i ≤ h) (hh : h ≤ i + d) : podeExecutarAfastamento111 i d h = false := by
-  simp [podeExecutarAfastamento111, emReflexao111, hi, hh]
 
 theorem reflexao_inicio_mais_cedo :
     inicioReflexao111 (some 10) (some 5) (some 8) = some 5 ∧ inicioReflexao111 none none (some 8) = some 8 ∧
@@ -1037,20 +909,5 @@ def autorizacao116 (r : Residente116) : Bool :=
   direitoResidencia116 r && r.meiosSubsistencia && r.alojamento &&
   (!r.subordinada || r.condicoesArt88n1) && (!r.independente || r.condicoesArt89n1) &&
   (!r.estudoOuFormacao || r.matriculaOuAdmissao)
-
-/-- Source: Lei 23/2007 [corpo] art. 116 n.º 3 (vigor 2012-10-08). The article does not affect the application of the Community
-social-security law to third-country nationals. -/
-def seguraSocialComunitariaAplicavel116 : Bool := true
-
-/-- Posted workers are never covered, whatever else holds. -/
-theorem destacado_sem_direito (r : Residente116) (h : r.trabalhadorDestacado = true) : direitoResidencia116 r = false := by
-  unfold direitoResidencia116; simp [h]
-
-/-- The permit needs the right of residence. -/
-theorem autorizacao_exige_direito (r : Residente116) : autorizacao116 r = true → direitoResidencia116 r = true := by
-  unfold autorizacao116
-  simp only [Bool.and_eq_true]
-  intro h
-  exact h.1.1.1.1.1
 
 end Law.Acts.Lei_23_2007.P002

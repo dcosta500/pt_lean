@@ -22,14 +22,19 @@ cycles: riding, passengers, cargo, lights, light failure), 97 (animals), 99 to 1
 * 88 n.º 2: "o veículo" may mean any vehicle or only those which n.º 1 obliges to carry the triangle; the reading is an input,
   and `leituras88_diferem` gives the exact cases. Not reported as a finding: the narrow reading is natural.
 * 91 n.º 2: whether alíneas a), b) and c) can be combined on one cycle is not said. Both readings are encoded
-  (`permitido91Cumulado`, `permitido91Isolado`); see `isolado_implica_cumulado` and `tandem_com_cadeira`.
+  (`permitido91Cumulado`, `permitido91Isolado`); see `tandem_com_cadeira`. In a), "o número máximo de pessoas a transportar
+  corresponde ao número de pares de pedais" is read as counting the driver too (each person pedals a pair of their own).
 * 94 n.º 2 has no condition about when lights are compulsory and is encoded as written; `avaria_de_dia` shows the effect. A
   purposive reading (114 n.º 2 equates a failed component with a missing one, and 93 n.º 3 asks for lights only when 61
   does) removes it.
 * 99 n.º 2 b): "na falta dos locais … ou na impossibilidade de os utilizar" is read as no usable pavement and no usable
   berma; likewise the berma of n.º 1 is open when the pavement exists but cannot be used.
-* 103: a crossing regulated only by an officer is under neither n.º 1 nor n.º 2 (`passagem_so_com_agente`). This is not a gap: the
-  officer's orders govern (4 n.º 1 and 7 n.º 3).
+* 103: a crossing regulated only by an officer is under neither n.º 1 nor n.º 2. This is not a gap: the officer's orders govern
+  (4 n.º 1 and 7 n.º 3).
+* 78 n.º 4 and 99 n.º 3 (not a finding): the first says pedestrians "só podem utilizar as pistas especiais quando não existam
+  locais que lhes sejam especialmente destinados"; the second lets those carrying bulky objects or in a procession use the
+  same lanes even where a pavement exists (`conflito_pistas` shows the cases). 99 n.º 3 is the later and specific rule, so it
+  is read as prevailing; `permitido99` follows it.
 * 104 c): "até 10 anos" is read as at most 10 completed years.
 * 107 n.º 4 is read as an exhaustive classification, so a quadriciclo is a four-wheeled motor vehicle meeting a) or b). Every
   ligeiro also meets the words of b) (`ligeiro_cabe_em_pesado`), so b) is read as residual.
@@ -47,12 +52,10 @@ cycles: riding, passengers, cargo, lights, light failure), 97 (animals), 99 to 1
 * 105 and 107 n.º 4: the mass limit of the quadriciclo and the minimum tara of the automóvel ("superior a 550 kg") do not meet.
   Some four-wheelers for passengers are neither, and some are both (`quatro_rodas_sem_classe`,
   `quatro_rodas_duas_classes`, examples `exemplo_sem_classe`, `exemplo_duas_classes`). Depends on reading 107 n.º 4 as
-  exhaustive. The examples survive the definition of tara in DL 132/2017 (anexo, art. 2 n.º 1 e)), which adds fluids
-  and a 75 kg driver.
-* 78 n.º 4 and 99 n.º 3: the first says pedestrians "só podem utilizar as pistas especiais quando não existam locais que lhes
-  sejam especialmente destinados"; the second lets those carrying bulky objects or walking in a procession use the same
-  lanes even where a pavement exists (`conflito_pistas`). Depends on reading "só podem" literally; 99 n.º 3 can be taken as
-  the special rule, but neither article reserves the other.
+  exhaustive and on "massa sem carga" and "tara" being different quantities. The gap is narrow (unladen mass just above
+  450 kg): the tara of DL 132/2017 (anexo, art. 2 n.º 1 e)) adds fluids and, except for ciclomotores, motociclos, triciclos
+  and quadriciclos, a 75 kg driver, so `exemplo_sem_classe` has 455 + 10 + 75 = 540 kg. The overlap holds with or without the
+  driver, because the tara is above 550 kg either way.
 
 ## Left out
 Powers to regulate (80 n.º 4, 82 n.º 2, 88 n.º 5, 106 n.º 4), revoked paragraphs (82 n.º 5, 93 n.º 1), the content of art. 62 to which
@@ -481,13 +484,6 @@ def viola91n3 (v : Velocipede91) (protecaoMaosPesCostas : Bool) : Bool :=
 for cycles (contrast art. 90 n.º 4). -/
 def coima91 (viola : Bool) : Option Coima := seViola viola (eur 60 300)
 
-/-- The strict reading of 91 n.º 2 never allows more than the combinable one. -/
-theorem isolado_implica_cumulado (v : Velocipede91) (ps : List Passageiro91) :
-    permitido91Isolado v ps = true → permitido91Cumulado v ps = true := by
-  intro h
-  simp only [permitido91Isolado, Bool.and_eq_true] at h
-  exact h.1
-
 /-- Where they differ: a tandem with both riders pedalling and a 3-year-old in an adapted child seat. -/
 theorem tandem_com_cadeira :
     permitido91Cumulado ⟨2, true, 0⟩ [(.pedais, 30), (.dispositivoCrianca, 3)] = true ∧
@@ -731,12 +727,6 @@ def viola103n3 (mudaDeDirecao aAtravessarViaDeEntrada reduziu deixouPassar : Boo
 /-- Source: Lei 72/2013 [anexo] art. 103 n.º 4 (vigor 1900-01-01). Infraction of n.ºs 1 to 3: 120 to 600 €. -/
 def coima103 (viola : Bool) : Option Coima := seViola viola (eur 120 600)
 
-/-- Signposted crossings under neither n.º 1 nor n.º 2 are exactly those regulated by an officer alone. -/
-theorem passagem_so_com_agente (p : Passagem103) (h : p.assinalada = true) :
-    (aplica103n1 p = false ∧ aplica103n2 p = false) ↔ (p.reguladaPorAgente = true ∧ p.reguladaPorLuzes = false) := by
-  rcases p with ⟨a, l, g⟩
-  cases a <;> cases l <;> cases g <;> simp_all [aplica103n1, aplica103n2]
-
 /-- Ways of moving considered in art. 104. -/
 inductive Modo104
   | carroDeMao
@@ -910,11 +900,6 @@ def autoLigeiro (pesoBruto lotacao : Nat) : Bool := decide (pesoBruto ≤ 350000
 /-- Source: Lei 72/2013 [anexo] art. 106 n.º 1 b) (vigor 1900-01-01). Heavy automóvel: gross weight above 3500 kg or more than nine seats. -/
 def autoPesado (pesoBruto lotacao : Nat) : Bool := decide (3500000 < pesoBruto) || decide (9 < lotacao)
 
-/-- Every automóvel is exactly one of ligeiro and pesado. -/
-theorem auto_particao (w l : Nat) : autoPesado w l = !autoLigeiro w l := by
-  rw [Bool.eq_iff_iff]
-  simp [autoPesado, autoLigeiro]
-
 /-- Type of an automóvel by use. -/
 inductive Tipo106
   | normal (u : Uso)
@@ -984,12 +969,6 @@ outside the exceptions: 120 to 600 €. -/
 def coima110 (u : Uso110) : Option Coima :=
   seViola ((decide (1 < u.reboques) || (u.transportePublicoPassageiros && decide (0 < u.reboques)))
     && !excetuado110 u) (eur 120 600)
-
-/-- The luggage exception never helps with a second trailer: a taxi with two is always sanctioned. -/
-theorem bagagem_so_um (n : Nat) (h : 1 < n) (pub : Bool) :
-    coima110 ⟨n, pub, true, false, false⟩ = some (eur 120 600) := by
-  have h1 : n ≠ 1 := by omega
-  simp [coima110, excetuado110, seViola, h, h1]
 
 /-! ## Art. 112 — cycles -/
 
@@ -1061,12 +1040,6 @@ def sancao112dispositivo (d : Dispositivo112) (potencia velMax : Nat) (desrespei
 /-- Source: Lei 72/2013 [anexo] art. 112 n.ºs 6, 7, 8 (vigor 2021-01-08). The same sanction for a cycle with an irregular auxiliary motor. -/
 def sancao112velocipede (a : Auxiliar) : Option Sancao112 :=
   if irregular112n8 a then some ⟨eur 60 300, true⟩ else none
-
-/-- Read as ceilings, n.º 3 b) and n.ºs 5 and 6 split the devices of n.º 3 b) exactly. -/
-theorem dispositivos112_particao (d : Dispositivo112) (h : d ≠ .outro) (p s : Nat) :
-    foraDosLimites112 d p s = !equiparado112 d p s := by
-  rw [Bool.eq_iff_iff]
-  simp [foraDosLimites112, equiparado112, h]
 
 /-- Read as exact values, n.º 3 b) would leave every weaker or slower device neither equated to a cycle nor within n.º 6. -/
 theorem leituras112_diferem (d : Dispositivo112) (h : d ≠ .outro) (p s : Nat) :

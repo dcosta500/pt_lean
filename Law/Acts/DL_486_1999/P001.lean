@@ -5,7 +5,7 @@ import Law.Financeiro.CVM
 # DL 486/1999 — transitional articles and Código dos Valores Mobiliários, arts. 13-A to 25
 
 ## Articles formalized
-* Approving decree (`[decreto]`): 4, 5, 6, 8, 9, 10 (and 2, needed as the base date of the others).
+* Approving decree (`[decreto]`): 4, 5, 6, 8, 9, 10 (and 2, which gives the base date of the others).
 * Code (`[anexo]`): 13-A, 13-B, 16-A, 19, 21, 21-A, 21-E, 21-I, 21-J, 22-A, 23, 23-A, 23-B, 23-C,
   23-D, 23-E, 24, 25.
 Nothing in the batch is triaged.
@@ -26,15 +26,19 @@ Nothing in the batch is triaged.
 
 ## Findings
 * `exit_unreachable_literal`: 13-A n.º 2 requires the new choice to be communicated "nos termos do
-  n.º 7", but n.º 7 imposes no communication; the communication duty is in n.º 6.
+  n.º 7"; the communication duty is in n.º 6 and n.º 7 only says what follows when it is missing. Probably a
+  mis-citation of n.º 6 (or of the n.º 7 time limit); depends on reading the citation literally.
 * `proxy_deadline_literal_after_declaration`, `proxy_deadline_literal_before_declaration`:
   23 n.º 2 takes the shareholder's deadline to deliver a proxy from 23-B n.º 3, which is the deadline
   for disclosing proposals to the shareholders. The result falls before or after the deadline to
   declare participation depending on how the meeting was convened.
 * `company_liability_citation`: 24 n.º 3 sets aside the exclusion of liability "pelo disposto no n.º 4 do
   artigo 72.º" CSC. In the text in force that exclusion is in n.º 5; n.º 4 concerns failure to oppose.
-* `fee_exemption_literal_empty`: 10 n.º 3 of the decree exempts "a conversão a que se refere o
-  n.º 1", but the conversion is ordered by n.º 2.
+
+## Readings considered and not claimed
+* Decree art. 10 n.º 3 exempts acts of "a conversão a que se refere o n.º 1". N.º 1 does not convert securities,
+  but it replaces a legal requirement by the nominative form, which can itself require acts (changes of statutes,
+  registrations); the exemption therefore has an object and is modelled as covering n.ºs 1 and 2.
 
 ## Other consequences proved (not claimed as errors)
 * `default_rule_reaches_seat_issuers`: read literally, 13-A n.º 7 also covers issuers of n.º 1 a),
@@ -198,24 +202,10 @@ def registeredBearerOutcome (g : RegistrationGround) (issuerKeepsBearer : Bool) 
   else if g.holderOption then .bearerWithoutRegistration
   else .notCovered
 
-/-- Source: DL 486/1999 [decreto] art. 10 n.ºs 1 e 2 (vigor 1900-01-01). Whether paragraph `n` orders the conversion of
-existing securities. N.º 1 only changes what a legal requirement accepts; n.º 2 orders the conversion. -/
-def ordersConversion (n : Nat) (g : RegistrationGround) : Bool :=
-  n == 2 && (g.law || g.statutes)
-
 /-- Source: DL 486/1999 [decreto] art. 10 n.º 3 (vigor 1900-01-01). Fees due for an act required by, or resulting from, the
-conversion ordered by paragraph `n`. The text says `n = 1`; the rule has an object only with `n = 2`. -/
-def conversionFees (n : Nat) (g : RegistrationGround) (actOfConversion : Bool) (tariff : Cents) : Cents :=
-  if ordersConversion n g && actOfConversion then 0 else tariff
-
-/-- FINDING. With the paragraph cited in the text (n.º 1) the exemption never reduces a fee; with n.º 2 it
-covers every act of a conversion imposed by law or by the statutes. -/
-theorem fee_exemption_literal_empty (g : RegistrationGround) (tariff : Cents) :
-    (∀ act, conversionFees 1 g act tariff = tariff) ∧
-    ((g.law || g.statutes) = true → conversionFees 2 g true tariff = 0) := by
-  constructor
-  · intro act; simp [conversionFees, ordersConversion]
-  · intro h; simp [conversionFees, ordersConversion, h]
+adaptation of the legal or statutory requirement (n.º 1) or the conversion of existing securities (n.º 2): none. -/
+def conversionFees (actRequiredByOrResultingFromConversion : Bool) (tariff : Cents) : Cents :=
+  if actRequiredByOrResultingFromConversion then 0 else tariff
 
 /-! ## 2. Competent Member State and disclosure (13-A, 13-B) -/
 
@@ -292,11 +282,11 @@ def communicatedUnder (n : Nat) (c : Communication) : Bool :=
   n == 6 && c.toCMVM
 
 /-- Source: DL 486/1999 [anexo] art. 13-A n.º 2 (vigor 2022-01-01). The non-EU issuer's choice of Portugal stays valid unless
-it chose another State under n.º 5 and communicated it under paragraph `n`. The text says `n = 7`. -/
+it chose another State under n.º 5 and communicated it under paragraph `n`. The text cites `n = 7`; `n = 6` is the likely intent. -/
 def thirdCountryChoiceValid (n : Nat) (choseAnother : Bool) (c : Communication) : Bool :=
   !(choseAnother && communicatedUnder n c)
 
-/-- FINDING. Read with the paragraph cited (n.º 7) the choice of Portugal never ends, whatever the issuer does;
+/-- FINDING (depends on a literal reading of the citation). Read with the paragraph cited (n.º 7) the choice of Portugal never ends, whatever the issuer does;
 read with n.º 6 it ends exactly when the issuer chose another State and told the CMVM. -/
 theorem exit_unreachable_literal (another : Bool) (c : Communication) :
     thirdCountryChoiceValid 7 another c = true ∧
@@ -315,15 +305,6 @@ def defaultStates (i : Issuer) : List MS :=
   if i.admitted.contains PT then
     if i.admitted.all (· == PT) then [PT] else i.admitted
   else []
-
-/-- Portugal is competent by default whenever the securities are admitted here. The two cases of n.º 7 differ
-only in whether other States share the competence. -/
-theorem default_includes_PT (i : Issuer) : PT ∈ defaultStates i ↔ PT ∈ i.admitted := by
-  unfold defaultStates
-  by_cases h : PT ∈ i.admitted
-  · simp only [List.contains_iff_mem, h, if_true, iff_true]
-    split <;> simp [h]
-  · simp [h]
 
 /-- N.º 6 binds all issuers of n.º 1, and n.º 7 refers to the communication "prevista no número anterior" without
 distinction. So for a Portuguese company with shares admitted here and in another State `s`, for which n.º 1 a)
@@ -651,8 +632,9 @@ def mayCorrect (legalPerson incompleteOrInaccurate : Bool) : Bool := legalPerson
 
 /-- Source: DL 486/1999 [anexo] art. 21-E n.º 10 (vigor 2022-01-01). Intermediaries with neither seat nor central administration in the
 Union are bound when they serve shares of companies with seat in a Member State admitted to a Portuguese market. -/
-def bindsNonEUIntermediary (companySeatInEU admittedInPortugal : Bool) : Bool :=
-  companySeatInEU && admittedInPortugal
+def bindsNonEUIntermediary (intermediaryOutsideUnion providesServicesOnTheShares companySeatInEU admittedInPortugal : Bool) :
+    Bool :=
+  intermediaryOutsideUnion && providesServicesOnTheShares && companySeatInEU && admittedInPortugal
 
 /-! ## 6. Notice and preparation of the general meeting (21-I, 21-J, 23-A, 23-B) -/
 
@@ -875,7 +857,7 @@ theorem record_day_at_least_7 {T : Nat → Bool} {mtg r : Nat} (h : IsRecordDay 
 
 /-- With the 10-day notice of 21-I n.º 4 and a weekday meeting, the last day to ask for an agenda item (5 days, which
 21-I n.º 5 does not reduce) falls after the record day, the last day on which added items may be disclosed. A
-request made in time can then not be disclosed in time. -/
+request made on the last day can then not be disclosed in time. -/
 theorem request_after_record_day {T : Nat → Bool} {pub r : Nat} (h : IsRecordDay T (pub + 10) r)
     (hT : ∀ d, T d = true → d % 7 < 5) (hm : (pub + 10) % 7 < 5) :
     r < agendaRequestDeadline pub ∧
@@ -900,7 +882,7 @@ the proxy within that period. -/
 def statutesMayRefuseProxy (delivered mtg : Nat) (byPublication shorter : Bool) : Bool :=
   decide (proxyDeadline mtg byPublication shorter < delivered)
 
-/-- FINDING (first half). When the meeting is convened by registered letter, or with the shorter notice, the proxy
+/-- FINDING (first half; probable wrong reference, rule applicable as written). When the meeting is convened by registered letter, or with the shorter notice, the proxy
 deadline taken from 23-B n.º 3 always falls after the last day `p` to declare participation (23-C n.º 3), in every
 calendar. -/
 theorem proxy_deadline_literal_after_declaration {T : Nat → Bool} {mtg r p : Nat} (h : IsRecordDay T mtg r)
@@ -1048,10 +1030,6 @@ def oddSharesNetCash (gross _transferCosts : Int) : Int := gross
 giving one vote to several shares must leave at least one vote for each 1000 euro of capital. `capitalPerVote` in cents. -/
 def votesClauseStillLawful (capitalPerVote : Cents) : Bool := decide (capitalPerVote ≤ 100000)
 
-/-- Nothing is lost: whole new shares and odd shares add up to the original holding. -/
-theorem reverse_split_conserves (n p q : Nat) : p * newShares n p q + oddShares n p q = n * q :=
-  Nat.div_add_mod _ _
-
 /-- A holder is left with no share, and only a claim to cash, exactly when the holding is below the coefficient. The
 article sets no minimum level of acceptance or stake for this; its limit is the "princípio de proteção dos
 investidores" and the shareholders' resolution. -/
@@ -1096,7 +1074,7 @@ def managersLiableToCompany (setAside : Nat) (voidOrAnnulled executed validWarni
   managersLiable voidOrAnnulled executed validWarning tookWarningIntoAccount &&
   [4, 5].all fun n => n == setAside || !excludesLiabilityToCompany n actBasedOnResolution
 
-/-- FINDING. Carrying out a resolution is always an act based on it. With n.º 4 set aside, as the text says, the
+/-- FINDING (depends on reading the citation of n.º 4 literally; read as n.º 5 the rule works). Carrying out a resolution is always an act based on it. With n.º 4 set aside, as the text says, the
 exclusion of n.º 5 survives and the managers are never liable to the company; with n.º 5 set aside they are liable
 whenever n.º 3 says so. -/
 theorem company_liability_citation (v e w t : Bool) :
@@ -1127,12 +1105,5 @@ def separateCategory (resolution t : Nat) (c : Option Challenge) : Bool :=
     | none => false
     | some c => decide (c.filed ≤ resolution + 30) &&
         (match c.final with | none => true | some f => decide (t ≤ f))))
-
-/-- An action filed after the 30 days, such as a later action for nullity, never brings the separate category
-back. -/
-theorem late_challenge_no_effect (resolution t : Nat) (c : Challenge) (h : resolution + 30 < c.filed) :
-    separateCategory resolution t (some c) = separateCategory resolution t none := by
-  have : ¬ c.filed ≤ resolution + 30 := by omega
-  simp [separateCategory, this]
 
 end Law.Acts.DL_486_1999.P001

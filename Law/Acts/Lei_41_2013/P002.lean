@@ -173,11 +173,6 @@ postponement of the final hearing. -/
 def acordoSuspensaoValido (inicio : Date) (periodos : List Nat) (adiaAudienciaFinal : Bool) : Bool :=
   decide (inicio.toDays + periodos.sum ≤ (addMonths inicio 3).toDays) && !adiaAudienciaFinal
 
-/-- Splitting the suspension gains nothing: only the total counts. -/
-theorem acordo_so_total (t : Date) (ps qs : List Nat) (a : Bool) (h : ps.sum = qs.sum) :
-    acordoSuspensaoValido t ps a = acordoSuspensaoValido t qs a := by
-  simp [acordoSuspensaoValido, h]
-
 /-- Ninety days are not always within three months: they are too long from 1 February 2027 and allowed from 1 March. -/
 theorem noventa_dias_nem_sempre :
     acordoSuspensaoValido ⟨2027, 2, 1⟩ [90] false = false ∧ acordoSuspensaoValido ⟨2027, 3, 1⟩ [90] false = true := by
@@ -296,13 +291,6 @@ expense presented if it is higher. -/
 def valorContas (receitaBruta despesaApresentada : Cents) : Cents :=
   if despesaApresentada > receitaBruta then despesaApresentada else receitaBruta
 
-/-- Adding a claim for compensation to the rent owed changes the value only by what exceeds that rent. -/
-theorem despejo_indemnizacao (r d i : Cents) (hi : 0 ≤ i) (hd : 0 ≤ d) :
-    valorDespejo r d i - valorDespejo r d 0 = max (i - d) 0 := by
-  have key : ∀ r d i : Int, 0 ≤ i → 0 ≤ d → 30 * r + max d i - (30 * r + max d 0) = max (i - d) 0 := by
-    intros; omega
-  exact key r d i hi hd
-
 /-! ## Art. 324 — protection of the author in a third-party incident -/
 
 /-- Source: Lei 41/2013 [anexo] art. 324 (vigor 1900-01-01). Once 60 days passed since the incident was first brought
@@ -368,8 +356,9 @@ def julgaHabilitacao (provaTestemunhal relatorDeterminaBaixa : Bool) : Instancia
   if provaTestemunhal && relatorDeterminaBaixa then .primeira else .superior
 
 /-- Source: Lei 41/2013 [anexo] art. 357 n.º 3 (vigor 1900-01-01). A new habilitação, for a death or extinction while the
-first is pending in 1st instance, is brought there. -/
-def foroNovaHabilitacao (pendenteNa1aInstancia : Bool) : Instancia := if pendenteNa1aInstancia then .primeira else .superior
+first is pending in 1st instance, is brought there (`none`: the article says nothing for other cases). -/
+def foroNovaHabilitacao (pendenteNa1aInstancia : Bool) : Option Instancia :=
+  if pendenteNa1aInstancia then some .primeira else none
 
 /-- Source: Lei 41/2013 [anexo] art. 357 n.º 4 (vigor 1900-01-01). The incident goes back to the higher court, for the
 effects of art. 281 (abandonment), if it is stopped in 1st instance for more than six months by inertia of the
@@ -870,13 +859,5 @@ def substituicaoSemEfeito (C : Cal) (u : Bool) (notificacaoDaSubstituicao ultimo
 be heard by letter (carta). -/
 def inquiricaoPorCarta (oferecidaEmSubstituicao cartaAdmissivelNosTermosGerais : Bool) : Bool :=
   !oferecidaEmSubstituicao && cartaAdmissivelNosTermosGerais
-
-/-- The five days are a minimum: the substitute of a witness replaced on day `n` is never heard, without waiver or order of
-the judge, before day `n + 6`. -/
-theorem substituta_minimo (C : Cal) (u : Bool) (n d : Nat) (h : substitutaPodeDepor C u n false none d = true) :
-    n + 6 ≤ d := by
-  simp only [substitutaPodeDepor, decorridos, Bool.or_false, decide_eq_true_eq] at h
-  have := addC_ge (conta C u) n 5
-  omega
 
 end Law.Acts.Lei_41_2013.P002

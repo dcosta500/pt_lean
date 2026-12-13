@@ -17,10 +17,15 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
 * 413 n.º 2 a), 396, 397, 400, 403 n.º 5, 412 n.º 1 and 441 n.º 1 a), to which the batch refers, are encoded only as far as needed.
 * 414 n.º 5: the list is open ("nomeadamente"), so other circumstances are an input. "Reeleita por mais de dois mandatos"
   is read as more than two re-elections; `reelection_readings` gives the only case where "more than two terms" differs.
-* 414 n.º 3: the conditions "neste último caso" are required of shareholders only, as written. Individuals who are not
-  shareholders are admitted (the text does not mention them); legal persons other than the two kinds of firm are not.
+* 414 n.º 3: the conditions "neste último caso" are required of shareholders only, as written. The list of who "pode ser" is
+  read as exhaustive: law firms, audit firms and shareholders. A non-shareholder who is an individual (even an individual
+  auditor) is not in the list, so is not admitted as one of the remaining members (the auditor required by n.º 2 sits in
+  the separate `auditor` slot of `Council`).
 * 414-A n.º 1 h): the five companies are other companies; `five_companies_readings` shows why the audited one is not counted.
+* 414-A n.º 2: the designation lapses when a ground appears that the person did not have at the designation, even if
+  another ground was already present.
 * 414-A n.º 3: encoded as written; see Findings.
+* 423 n.º 1 and 445 n.º 2 a): "todos os trimestres" / "em cada trimestre" are read as calendar quarters.
 * 415 n.º 3: an alternate who is an auditor replaces only an auditor. When no auditor alternate is left the paragraph does
   not itself exclude another alternate, but 414 n.º 2 may (`non_auditor_cannot_fill_auditor_seat`).
 * 418 n.º 5: shares count when held three months before the earlier of the two meetings.
@@ -49,7 +54,9 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
   esta não tiver conselho fiscal", but 419 n.º 3 lets the "administração" always ask, on the same ground of just cause, for
   dismissal followed by a new judicial appointment. The restriction has no effect.
 * `late_dismissal_no_ban`: in 450 n.º 4 the five-year ban runs from the facts, not from the dismissal, while the period to
-  ask for the inquiry runs from disclosure (n.º 3). If the dismissal comes more than five years after the facts there is no ban.
+  ask for the inquiry runs from disclosure (n.º 3), and the judicial dismissal of 449 n.º 4 has no deadline of its own. If the
+  dismissal comes more than five years after the facts there is no ban. The second half of the theorem only records the
+  reading of n.º 3 under which the inquiry is still open while the transaction is undisclosed.
 
 ## Left out
 The contents of the functions listed in 420 n.º 1 and 441; the rules of 88 beyond the date of internal effect; the
@@ -140,10 +147,10 @@ def soleAuditorOk (sole alternate : Member) : Bool :=
   isAuditor sole && !sole.shareholder && isAuditor alternate && !alternate.shareholder
 
 /-- Source: DL 262/1986 [anexo] art. 414 n.º 3 (vigor 2006-06-30). The remaining members: law firms, audit firms or
-shareholders; a shareholder must be a natural person with full capacity and adequate qualifications. -/
+shareholders (exhaustive list); a shareholder must be a natural person with full capacity and adequate qualifications. -/
 def remainingMemberOk (m : Member) : Bool :=
   if m.shareholder then m.kind = .natural && m.fullCapacity && m.adequateQualifications
-  else m.kind != .otherLegalPerson
+  else m.kind = .lawFirm || m.kind = .auditFirm
 
 /-- A fiscal council: the auditor that n.º 2 requires, if any, and the remaining members. -/
 structure Council where
@@ -233,9 +240,26 @@ def incompatibleExcept (setOwn setFamily : List Ground) (c : Candidate) : Bool :
 council, sole auditor or auditor: any of grounds a) to j). -/
 def incompatible (c : Candidate) : Bool := incompatibleExcept [] [] c
 
+/-- h) five or more other companies, outside the exempt professions. -/
+def fiveOrMore (c : Candidate) : Bool := !c.exemptProfession && decide (5 ≤ c.otherCompanies)
+
 /-- Source: DL 262/1986 [anexo] art. 414-A n.º 2 (vigor 2019-02-10). A ground that appears after the designation makes the
-designation lapse. -/
-def lapses (atDesignation now : Candidate) : Bool := !incompatible atDesignation && incompatible now
+designation lapse, even if the person already had another ground at the time. -/
+def lapses (atDesignation now : Candidate) : Bool :=
+  (now.grounds.any fun g => !atDesignation.grounds.contains g) ||
+  (barredByFamily [] now.family && !barredByFamily [] atDesignation.family) ||
+  (fiveOrMore now && !fiveOrMore atDesignation) ||
+  (now.auditorIncompatibility && !atDesignation.auditorIncompatibility) ||
+  (now.dependentAdult && !atDesignation.dependentAdult) ||
+  (now.insolvent && !atDesignation.insolvent) ||
+  (now.inhibitedByConviction && !atDesignation.inhibitedByConviction)
+
+/-- A designation can only lapse for a ground that now applies. -/
+theorem lapses_implies_incompatible (a n : Candidate) (h : lapses a n = true) : incompatible n = true := by
+  simp [lapses, incompatible, incompatibleExcept, fiveOrMore] at h ⊢
+  rcases h with (((((⟨x, hx, _⟩ | h) | h) | h) | h) | h) | h
+  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨x, hx⟩)))))
+  all_goals simp_all
 
 /-- Source: DL 262/1986 [anexo] art. 414-A n.º 3 (vigor 2019-02-10). Null designation, as written: breach of the
 incompatibility in n.º 1 of "o artigo anterior" (414: the sole auditor or alternate may not be a shareholder) or of one in

@@ -39,8 +39,9 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
   138.º-AO n.º 2 makes the result a percentage of the exposure of the institution that must comply. If the resolution
   entity's exposure is k times the subsidiary's, the subsidiary complies with 1/k of the amount of n.º 1 or n.º 3.
 * `equivalente_exclui_acima`, `leituras138BN`: 138.º-BN n.º 4 exempts institutions whose own funds and eligible credits are
-  "equivalente [...] a 150 %" of the requirement. Read literally an institution at 151 % must report and one at exactly
-  150 % need not; the readings "equivalente" and "pelo menos" differ exactly above 150 %.
+  "equivalente [...] a 150 %" of the requirement. Read literally (equality) an institution at 151 % must report and one at
+  exactly 150 % need not; the readings "equivalente" and "pelo menos" differ exactly above 150 %. It depends on taking
+  "equivalente" as equality; the purpose points to "at least".
 * `individual_antes_do_fim_da_conjunta`, `conjunta_sem_inicio`: 145.º-B n.º 6 counts the five days for a joint decision from the
   notification of n.º 4 (the decision), n.º 9 counts the five days after which the BdP may decide alone from the
   notification of n.ºs 1 and 3 (the opening of the consultation). When the former is later, the BdP may decide alone
@@ -65,7 +66,7 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
 * 138.º-BN n.º 1 e) i) to iii): the detail of the information on each element.
 * 143.º n.ºs 3, 4, 7, 10, 145.º-A n.ºs 2-5, 8, 12, 14 and 145.º-G n.ºs 1-3, 5-6, 9-11: duties, powers, pay and publication without a
   computable condition.
-* 145.º-B n.ºs 7, 8, 11: form of the joint decision, help of the EBA, matters to be weighed.
+* 145.º-A n.º 11: the BdP may also appoint a fiscal commission (143.º applies). 145.º-B n.ºs 7, 8, 11: form of the joint decision, help of the EBA, matters to be weighed.
 -/
 
 namespace Law.Acts.DL_298_1992.P006
@@ -268,14 +269,6 @@ def podeDispensarN3 (o : OrganismoCentral) (dispensaDaAssociada : Bool) : Bool :
   o.ambosEmPortugal && o.mesmoGrupoResolucao && (o.responsabilidadeSolidaria || o.garantiaIntegralDoCentral) &&
   o.monitorizacaoConsolidada && (!dispensaDaAssociada || o.podeEmitirInstrucoes) && o.grupoCumpreConsolidado &&
   !o.impedimentos
-
-/-- When the parent is itself the resolution entity, whose MREL is met on a consolidated basis (138.º-AU n.º 1), n.º 1
-already implies n.º 2: n.º 2 adds something only for intermediate parents. -/
-theorem n1_implica_n2 (r : RelacaoBE) (h : r.garanteCumpre = true → r.garanteCumpreConsolidado = true) :
-    podeDispensarN1 r = true → podeDispensarN2 r = true := by
-  simp only [podeDispensarN1, podeDispensarN2, Bool.and_eq_true]
-  rintro ⟨⟨⟨⟨a, b⟩, c⟩, d⟩, e⟩
-  exact ⟨⟨⟨⟨a, b⟩, c⟩, h d⟩, e⟩
 
 /-! ## Art. 138.º-BG: transition periods -/
 
@@ -584,9 +577,10 @@ statutory auditor, where the institution itself is supervised by a sole auditor.
 def fiscalUnicoAdmissivel (instituicaoTemFiscalUnico : Bool) (nomeado : Membro) : Bool :=
   instituicaoTemFiscalUnico && nomeado.roc
 
-/-- Source: DL 298/1992 [corpo] art. 143 n.º 5 (vigor 2015-03-31). The BdP may impose another statutory auditor, whom it appoints and whose
-pay, set by it, the institution bears, if the auditor who certifies the accounts is outside the supervisory body. -/
-def podeSubstituirROC (rocIntegraOrgaoFiscalizacao : Bool) : Bool := !rocIntegraOrgaoFiscalizacao
+/-- Source: DL 298/1992 [corpo] art. 143 n.º 5 (vigor 2015-03-31). Where the institution has adopted one of the governance models of the Código
+das Sociedades Comerciais (`modeloCSC`) and the auditor who certifies the accounts is outside the supervisory body, the BdP may impose
+another statutory auditor, whom it designates and whose pay, set by it, the institution bears. -/
+def podeSubstituirROC (modeloCSC rocIntegraOrgaoFiscalizacao : Bool) : Bool := modeloCSC && !rocIntegraOrgaoFiscalizacao
 
 /-- Source: DL 298/1992 [corpo] art. 143 n.º 6 (vigor 2015-03-31). Term in months: at most one year, extendable to a total of two years. -/
 def mandato143 (inicial prorrogacao : Nat) : Prop := inicial ≤ 12 ∧ inicial + prorrogacao ≤ 24

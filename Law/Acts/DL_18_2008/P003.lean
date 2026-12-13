@@ -29,7 +29,8 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
   while the declaration is in force are allowed; the strict reading (only after it ends) is `janela129AEstrita`.
 * 129-A n.º 6: the text does not say whether the 30 days from the start of execution are counted under article 470 or
   article 471, so the counted end is an input.
-* 132 n.º 1 o) is listed without condition, as written. 164 n.º 1 j) and l) presuppose that minimum requirements exist
+* 132 n.º 1 o) is listed without condition, as written. 132 n.º 1 j), 164 n.º 1 m) and 189 n.º 2 d) have no
+  "se for o caso" in the text, but are read as due only when some document may be in a foreign language. 164 n.º 1 j) and l) presuppose that minimum requirements exist
   (alínea h) says "se aplicável").
 * 138 and 177 n.º 1: "no dia imediato" is the next calendar day, since it names a day and not a period.
 * 143 n.º 1 wants two days elapsed ("decorridos"), so the auction opens after the second day. 214 n.º 1 and 191
@@ -124,16 +125,6 @@ def acumulado127C (ano : Nat) (h : List Adjudicacao) : Nat :=
 (free supplies) or n.º 6 (set up to evade), or its accumulated price reaches the limit. -/
 def impedida127C (o : Objeto) (a : Adj) (ano : Nat) (h : List Adjudicacao) (gratuitos fraude : Bool) : Bool :=
   gratuitos || fraude || decide (limite127C o a ≤ acumulado127C ano h)
-
-/-- The test looks only at past awards, so one more contract of any value `v` can take the total to one cent less than
-the limit plus `v`. -/
-theorem acumulado127C_ultrapassa (o : Objeto) (a : Adj) (ano v : Nat) :
-    ∃ h, impedida127C o a ano h false false = false ∧
-      acumulado127C ano (⟨ano, v, true, true⟩ :: h) = v + (limite127C o a - 1) := by
-  refine ⟨[⟨ano, limite127C o a - 1, true, true⟩], ?_, ?_⟩
-  · have : 0 < limite127C o a := by cases o <;> cases a <;> decide
-    simp [impedida127C, acumulado127C, conta127C]; omega
-  · simp [acumulado127C, conta127C]
 
 /-! ## Exceptional situations: simplified direct award -/
 
@@ -454,9 +445,9 @@ def impossibilidadeCaucao161B (faltaLiquidez comprovadaPorTermo : Bool) (entidad
   faltaLiquidez && comprovadaPorTermo && decide (2 ≤ entidadesQueRecusaram)
 
 /-- Source: DL 18/2008 [anexo] art. 161-B n.º 2 (vigor 1900-01-01). The security may be waived on the grounds of article 88 n.º 2
-(price below 1 000 000 €, awardee under articles 2 or 7, contract under article 95 n.º 1 c)) or for impossibility. -/
-def caucaoDispensavel161B (preco : Nat) (adjudicatario2ou7 contrato95c impossibilidade : Bool) : Bool :=
-  caucaoDispensable preco || adjudicatario2ou7 || contrato95c || impossibilidade
+(price below 1 000 000 €, awardee under articles 2 or 7, contract under article 95 n.º 1 c)) or, only under the flexible regime, for impossibility. -/
+def caucaoDispensavel161B (regimeFlexivel : Bool) (preco : Nat) (adjudicatario2ou7 contrato95c impossibilidade : Bool) : Bool :=
+  caucaoDispensable preco || adjudicatario2ou7 || contrato95c || (regimeFlexivel && impossibilidade)
 
 /-- Source: DL 18/2008 [anexo] art. 161-B n.º 3 (vigor 1900-01-01). When the security was waived for impossibility, the entity may
 retain up to 10 % of a payment, if the specifications provide for it (article 88 n.º 3). -/
@@ -583,16 +574,6 @@ def convite167OK (fimManifestacao envio : Date) (simultaneo comPrograma : Bool) 
 performances, the website and price of the specifications, and the duration of the contract. -/
 def conteudoConvite167OK (anuncioPeriodico prestacoes sitioEPreco prazoVigencia : Bool) : Bool :=
   anuncioPeriodico && prestacoes && sitioEPreco && prazoVigencia
-
-/-- Eleven months and then one month never end after twelve months from publication, the longest period a notice may
-cover in general under article 35 n.º 2. -/
-theorem calendario167_cabe_em_12_meses (p : Date) :
-    Law.Prazos.addMonths (Law.Prazos.addMonths p 11) 1 ≤ Law.Prazos.addMonths p 12 := by
-  show Date.key _ ≤ Date.key _
-  have hy : p.y + (p.m - 1 + 11) / 12 + ((p.m - 1 + 11) % 12 + 1 - 1 + 1) / 12 = p.y + (p.m - 1 + 12) / 12 := by omega
-  have hm : ((p.m - 1 + 11) % 12 + 1 - 1 + 1) % 12 + 1 = (p.m - 1 + 12) % 12 + 1 := by omega
-  simp only [Law.Prazos.addMonths, Date.key, hy, hm]
-  omega
 
 /-! ## Restricted tender: applications and qualification -/
 

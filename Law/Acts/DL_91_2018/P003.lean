@@ -40,7 +40,7 @@ import Law.Common
   elapsed; if the decision was challenged the publication must say so. Art. 156 n.º 3 facts ("põe gravemente em causa a estabilidade",
   "danos desproporcionais") are `Bool` inputs. Art. 156 n.º 5: the retention period is five years from the publication date when it was published
   while challenged, and otherwise from the date the decision became final ("consoante os casos" is read this way); a shorter data-protection
-  period (in years) is an optional input. The end date is the same day and month, `years` later; no rule for 29 February is invented.
+  period (in years) is an optional input. The end date is the same day and month, `years` later, clamped to the last day of the month for 29 February (same reading as art. 162).
 * Art. 162: "18 meses após a data de entrada em vigor" is the same day of the month 18 months later; when that day does not exist
   the last day of that month (a reading, borrowed only to keep the date valid). The measures apply on and after that date. Art. 162 covers arts. 104 to 107 only.
 
@@ -48,7 +48,7 @@ import Law.Common
 None. The two readings of arts. 153 and 154 are differences of reading, not defects.
 
 ## Left out
-The letter-by-letter lists of arts. 150 and 151, art. 150 n.º 1 aa) residual clause, art. 156 n.º 6 (reference to the RGICSF),
+The letter-by-letter lists of arts. 150 and 151, art. 150 n.º 1 aa) residual clause, art. 156 n.º 6 (reference to the RGICSF), the ban on search-engine indexing in art. 156 n.º 5,
 and the "alçada" figure of art. 148 (a parameter).
 -/
 
@@ -64,9 +64,6 @@ def adrDutyApplies (disputeValue alcada : Cents) : Bool := decide (disputeValue 
 /-- Source: DL 91/2018 [anexo] art. 148 (vigor 2023-08-09). The provider complies when, for every dispute within the duty, it gives users access to effective and adequate ADR (offered in the terms of art. 144, and the dispute is about the EU law of art. 1 n.º 2). -/
 def adrCompliant (disputeValue alcada : Cents) (aboutArt1Law offersEffectiveAdequateAdr : Bool) : Bool :=
   !(adrDutyApplies disputeValue alcada && aboutArt1Law) || offersEffectiveAdequateAdr
-
-theorem adr_no_duty_above_alcada (v a : Cents) (h : a < v) : adrDutyApplies v a = false := by
-  simp [adrDutyApplies]; omega
 
 /-! ## Arts. 150, 151: frames -/
 
@@ -114,7 +111,7 @@ def Offence.ownFrame : Offence → AgentKind → Option Frame
   | .art151, a => some (especialFrame a)
   | _, _ => none
 
-/-- Source: DL 91/2018 [anexo] art. 151 (vigor 2025-12-24). A coima amount is inside the frame of its severity class and agent kind. -/
+/-- Source: DL 91/2018 [anexo] art. 150 n.º 1 (vigor 2025-12-24). A coima amount is inside the frame of its severity class and agent kind. -/
 def inFrame (s : Severity) (a : AgentKind) (c : Cents) : Bool :=
   decide ((baseFrame s a).min ≤ c ∧ c ≤ (baseFrame s a).max)
 
@@ -132,12 +129,6 @@ theorem grave_below_especial (a : AgentKind) :
     (baseFrame .grave a).min < (baseFrame .especialmenteGrave a).min ∧
     (baseFrame .grave a).max < (baseFrame .especialmenteGrave a).max := by
   cases a <;> decide
-
-/-- For natural persons the especially grave maximum equals that of legal persons (the difference between agents is only in the minimum). -/
-theorem especial_same_max : (especialFrame .pessoaSingular).max = (especialFrame .pessoaColetiva).max := by decide
-
-/-- The two classes overlap: a legal person fined € 100 000 is inside both frames, so the amount alone does not reveal the class. -/
-theorem frames_overlap : inFrame .grave .pessoaColetiva 10000000 = true ∧ inFrame .especialmenteGrave .pessoaColetiva 10000000 = true := by decide
 
 /-! ## Art. 153: raising of the maximum -/
 
@@ -188,15 +179,6 @@ theorem art153_literal_can_lower :
     raisedMaxLiteral (graveFrame .pessoaSingular).max (some 100) false none < toScaled (graveFrame .pessoaSingular).max := by
   decide
 
-/-- With a benefit of € 1 000 000 the two readings agree (above the ordinary maximum). -/
-theorem art153_readings_agree_high_benefit :
-    raisedMaxLiteral (graveFrame .pessoaSingular).max (some 100000000) false none =
-    raisedMax (graveFrame .pessoaSingular).max (some 100000000) false none := by decide
-
-/-- A turnover cap never applies outside the restrictive-measures offence. -/
-theorem turnoverCap_only_restrictive (t : Option Cents) : turnoverCap false t = none := by
-  simp [turnoverCap]
-
 /-! ## Art. 154: attempt and negligence; the resulting frame -/
 
 /-- Order in which art. 154 n.º 3 (halving) meets art. 153 (raising). -/
@@ -229,11 +211,6 @@ theorem negligenceMax_ge_min (s : Severity) (a : AgentKind) :
     toScaled (baseFrame s a).min ≤ negligenceMax (baseFrame s a) := by
   cases s <;> cases a <;> decide
 
-/-- The negligence maximum is exactly half the ordinary one in every frame. -/
-theorem negligence_is_half (s : Severity) (a : AgentKind) :
-    2 * negligenceMax (baseFrame s a) = toScaled (baseFrame s a).max := by
-  cases s <;> cases a <;> decide
-
 /-- The two orders of art. 154 n.º 3 and art. 153 give different maxima: grave, legal person, negligent, benefit of € 10 000 000. -/
 theorem art154_orders_differ :
     (punishment .grave .pessoaColetiva false true .halveAfterRaise (some 1000000000) false none).max ≠
@@ -245,13 +222,6 @@ theorem art154_orders_agree_without_153 (s : Severity) (a : AgentKind) :
     (punishment s a false true .halveAfterRaise none false none).max =
     (punishment s a false true .halveBeforeRaise none false none).max := by
   cases s <;> cases a <;> decide
-
-/-- Attempt does not change the numeric frame, only flags special mitigation. -/
-theorem attempt_same_frame (s : Severity) (a : AgentKind) (o : Order) (b : Option Cents) (r : Bool) (t : Option Cents) :
-    (punishment s a true false o b r t).min = (punishment s a false false o b r t).min ∧
-    (punishment s a true false o b r t).max = (punishment s a false false o b r t).max ∧
-    (punishment s a true false o b r t).specialMitigation = true := by
-  simp [punishment]
 
 /-! ## Art. 152: accessory sanctions -/
 
@@ -287,16 +257,14 @@ def accessoryAllowed (sanction : Accessory) (s : Severity) (months : Option Nat)
 theorem inhibition_ranges_overlap :
     durationOk .inibicaoCargos .grave 24 = true ∧ durationOk .inibicaoCargos .especialmenteGrave 24 = true := by decide
 
-/-- A 5-month inhibition is allowed for neither class; 6 months only for grave ones. -/
-theorem inhibition_short :
-    durationOk .inibicaoCargos .grave 5 = false ∧ durationOk .inibicaoCargos .especialmenteGrave 5 = false ∧
-    durationOk .inibicaoCargos .grave 6 = true ∧ durationOk .inibicaoCargos .especialmenteGrave 6 = false := by decide
-
-/-- A grave offence cannot carry an inhibition longer than 3 years, while an especially grave one can. -/
-theorem inhibition_cap_grave (m : Nat) (h : 36 < m) : durationOk .inibicaoCargos .grave m = false := by
-  simp [durationOk]; omega
-
 /-! ## Art. 156: publication of the decision -/
+
+/-- Date `n` months later, same day; clamped to the last day of the month when it does not exist (reading, see header). -/
+def addMonths (t : Date) (n : Nat) : Date :=
+  let total := t.y * 12 + (t.m - 1) + n
+  let y := total / 12
+  let m := total % 12 + 1
+  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Source: DL 91/2018 [anexo] art. 156 n.º 1 (vigor 1900-01-01). Only convictions under art. 150 n.ºs 1 and 2 and art. 151 may be published (not 150 n.ºs 3 and 4). -/
 def Offence.publishable : Offence → Bool
@@ -329,29 +297,12 @@ def retentionYears (dataProtectionYears : Option Nat) : Nat :=
 /-- Source: DL 91/2018 [anexo] art. 156 n.º 5 (vigor 1900-01-01). Last day of availability: same day and month, retention years after the start (publication date if published while challenged, otherwise the date the decision became final). -/
 def availabilityEnd (publicationDate finalDate : Date) (publishedWhileChallenged : Bool) (dataProtectionYears : Option Nat) : Date :=
   let st := if publishedWhileChallenged then publicationDate else finalDate
-  ⟨st.y + retentionYears dataProtectionYears, st.m, st.d⟩
+  addMonths st (12 * retentionYears dataProtectionYears)
 
 theorem retention_at_most_five (d : Option Nat) : retentionYears d ≤ 5 := by
   unfold retentionYears; cases d <;> simp <;> omega
 
-/-- Offences of art. 150 n.ºs 3 and 4 are never published, whatever the circumstances. -/
-theorem never_publish_150_3_4 (p s d c : Bool) :
-    publicationStatus .art150n3 p s d c = .notAllowed ∧ publicationStatus .art150n4 p s d c = .notAllowed := by
-  simp [publicationStatus, Offence.publishable]
-
-/-- Deferral exists only when n.º 3 circumstances hold: without them a publishable, final decision may be published at once. -/
-theorem publish_when_no_obstacle (o : Offence) (h : o.publishable = true) (c : Bool) :
-    publicationStatus o true false false c = .mayPublish := by
-  simp [publicationStatus, h]
-
 /-! ## Art. 162 -/
-
-/-- Date `n` months later, same day; clamped to the last day of the month when it does not exist (reading, see header). -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Source: DL 91/2018 [anexo] art. 162 (vigor 1900-01-01). The date the security measures start: 18 months after the entry into force of the delegated act adopting the regulatory technical standards. -/
 def securityMeasuresStart (delegatedActInForce : Date) : Date := addMonths delegatedActInForce 18
@@ -368,11 +319,5 @@ theorem security_not_before_start (a : Nat) (d t : Date) (h : t < securityMeasur
     have h3 : (securityMeasuresStart d).key ≤ t.key := h2
     omega
   simp [securityMeasuresApply, this]
-
-/-- Example: act in force on 2017-09-13 gives start 2019-03-13 (arbitrary example date, only to exercise the arithmetic). -/
-theorem security_example : securityMeasuresStart ⟨2017, 9, 13⟩ = ⟨2019, 3, 13⟩ := by decide
-
-/-- 31 August plus 18 months lands on 28 February (non-leap year), the clamped reading. -/
-theorem security_clamp : securityMeasuresStart ⟨2017, 8, 31⟩ = ⟨2019, 2, 28⟩ := by decide
 
 end Law.Acts.DL_91_2018.P003

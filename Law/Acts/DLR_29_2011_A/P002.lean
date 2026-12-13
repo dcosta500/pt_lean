@@ -937,7 +937,9 @@ minimum (about 1,5 % of the investment): art. 92 n.º 2's floor does not apply t
 theorem reduced_below_initial_floor (inv : Int) (h : 0 < inv) :
     GuaranteeChange.newAmount .reduceTo15 (minLandfillGuarantee inv) < minLandfillGuarantee inv ∨ minLandfillGuarantee inv = 0 := by
   simp only [GuaranteeChange.newAmount, GuaranteeChange.percent, minLandfillGuarantee]
-  omega
+  by_cases h0 : inv / 10 = 0
+  · exact Or.inr h0
+  · left; omega
 
 /-! ## Art. 95 — provisional licence -/
 

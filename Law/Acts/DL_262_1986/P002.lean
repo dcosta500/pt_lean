@@ -43,6 +43,8 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
   nominal value the issue value is used (DL 49/2010 art. 5).
 * 98 n.º 2 b): "trimestre anterior à data do projeto" is read as the three months before the plan. The calendar-quarter
   reading is `trimestreCivil98`; it accepts more (`leitura_trimestre98`).
+* 101-C n.º 3: bondholders may oppose only if their meeting did not approve the merger (inferred: the text says what
+  happens when the meeting does not approve, and is silent on the other case).
 * 101-B: a successful opposition does not lift the block by itself; it is lifted by payment, security or deposit.
 * 105 n.º 4: "o prazo" is the period for the second valuation. CSC 105 does not fix it but sends to the Código de
   Processo Civil (its art. 487 n.º 1: 10 days from knowledge of the first result), so its length is an input.
@@ -55,14 +57,19 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
 
 ## Findings
 * 117-G n.º 8 is an incomplete sentence: it opens with "se [...] os serviços do registo comercial detetarem indícios de
-  que a fusão prossegue fins abusivos" and ends without saying what the registry must or may do. The same words are in
-  the amending act (DL 114-D/2023 art. 2). Only n.º 7 b) (abuse established) and n.º 9 (longer period) have effects, so
-  mere signs of abuse never change the decision itself (`indicios_sem_estatuicao117G`).
+  que a fusão prossegue fins abusivos" and ends without a main clause, so it does not say what the registry must or may
+  do. The same words are in the amending act (DL 114-D/2023 art. 2). What follows depends on the reading: n.º 7 b) (abuse
+  verified, "avaliação caso a caso") and n.º 9 (longer period) are the only effects the text states; if n.º 8 is read as
+  only describing how the assessment of n.º 7 b) is made, signs feed that assessment, and if it is read as a power of its
+  own, the text does not say which. The model gives signs no effect on the decision, only on the period
+  (`indicios_sem_estatuicao117G`); that is a modelling choice, not something the text settles.
 
 ## Left out
 89 n.º 1 and 5, 98 n.º 4, 100 n.º 5, 100 n.º 6 as to other forms of notice, 115 n.º 5, 117 n.º 4, 117-C n.º 12,
-117-F n.º 3 (sends to 102 and 103) and n.º 9 (exit request by e-mail), 117-G n.º 4
-(information on the workers' participation procedure, examined for the certificate): references, publicity and formal options. CSC
+117-F n.º 3 (sends to 102 and 103) and n.º 9 (exit request by e-mail), 117-G n.º 3 and 4 (documents and information the
+registry examines for the certificate) and the consultation powers of n.º 5: references, publicity and formal options.
+117-C n.º 4 and 5 (what the sections of the report must explain) and 100 n.º 1 (register and publish at once) are only
+reflected in flags. CSC
 117-L (a cross-border merger already effective cannot be declared null) limits 117 and is not modelled.
 -/
 
@@ -208,13 +215,6 @@ def estado87 (hoje : Date) (outros : List NaoParticipante) : Estado87 :=
   if outros.any opostoEmTempo then .ineficaz
   else if outros.all (prazoFindoSemOposicao hoje) then .eficaz
   else .pendente
-
-/-- One member is enough to stop the conversion, whatever his holding and although the others have the majority that
-could amend the contract. -/
-theorem um_opositor_basta87 (hoje : Date) (outros : List NaoParticipante) (s : NaoParticipante)
-    (hs : s ∈ outros) (ho : opostoEmTempo s = true) : estado87 hoje outros = .ineficaz := by
-  have : outros.any opostoEmTempo = true := List.any_eq_true.mpr ⟨s, hs, ho⟩
-  simp [estado87, this]
 
 /-- While one member has not received the communication the conversion is never effective: there is no default date. -/
 theorem sem_comunicacao_nao_eficaz87 (hoje : Date) (outros : List NaoParticipante) (s : NaoParticipante)
@@ -527,24 +527,6 @@ theorem solicitacao_a_tempo101A (pub cred s : Date) (hv : pub.valid = true) (hy 
   simp [oposicaoAdmissivel101A, ateMeses, haPeloMenos, h2, hc, le_iff]
   omega
 
-theorem addMonths_lt (t : Date) {j k : Nat} (h : j < k) : addMonths t j < addMonths t k := by
-  show (addMonths t j).key < (addMonths t k).key
-  have h1 := daysInMonth_bounds (t.y + (t.m - 1 + j) / 12) ((t.m - 1 + j) % 12 + 1)
-  have h2 := daysInMonth_bounds (t.y + (t.m - 1 + k) / 12) ((t.m - 1 + k) % 12 + 1)
-  simp only [addMonths, Date.key]
-  omega
-
-/-- When the notice of the meeting is published with the plan (100 n.º 4), the members may already resolve on the
-first day after the month, while the creditors can still oppose. -/
-theorem assembleia_antes_do_fim_da_oposicao (pub a : Date) (ha : a ≤ addMonths pub 3) (hm : addMonths pub 1 < a)
-    (h0 : pub ≤ a) (c : Convocatoria100) (hc : convocatoriaCompleta100 c = true) :
-    assembleiaRegular100 pub pub a c false = true ∧ ateMeses pub 3 a = true := by
-  have h : pub ≤ pub := (le_iff _ _).mpr (Nat.le_refl _)
-  simp [assembleiaRegular100, ateMeses, hc, hm, ha, h0, h]
-
-/-- Such a period always exists. -/
-theorem um_mes_antes_de_tres (pub : Date) : addMonths pub 1 < addMonths pub 3 := addMonths_lt pub (by omega)
-
 /-- Where an opposition stands. -/
 inductive Oposicao101B
   | pendente
@@ -695,16 +677,6 @@ division of the assets in a liquidation. Result: (to creditors, to members). -/
 def reparticao115 (indemnizacao : Nat) (aviso : Date) (dias : Nat) (credores : List Reclamante115) : Nat × Nat :=
   let devido := ((credores.filter (emTempo115 aviso dias)).map (·.porPagar)).sum
   (min indemnizacao devido, indemnizacao - devido)
-
-/-- The whole indemnity is divided. -/
-theorem reparticao115_total (i : Nat) (a : Date) (n : Nat) (cs : List Reclamante115) :
-    (reparticao115 i a n cs).1 + (reparticao115 i a n cs).2 = i := by
-  simp only [reparticao115]; omega
-
-/-- A creditor who is late gets nothing, even when a surplus goes to the members. -/
-theorem credor_tardio115 (i : Nat) (a : Date) (n : Nat) (cs : List Reclamante115) (c : Reclamante115)
-    (h : emTempo115 a n c = false) : reparticao115 i a n (c :: cs) = reparticao115 i a n cs := by
-  simp [reparticao115, h]
 
 /-! ## CSC 116 — incorporation of a company held at 90 % or more -/
 
@@ -950,9 +922,12 @@ def decisao117G (s : Situacao117G) (concedePrazo : Bool) : Decisao117G :=
   else if s.atosEFormalidadesCumpridos then .emite
   else if concedePrazo then .recusaComPrazoParaSuprir else .recusa
 
-/-- Finding: signs of abuse (n.º 8) never change the decision; the sentence about them does not say what follows. -/
-theorem indicios_sem_estatuicao117G (atos fins i j c : Bool) :
-    decisao117G ⟨atos, fins, i⟩ c = decisao117G ⟨atos, fins, j⟩ c := rfl
+/-- Finding (incomplete sentence in n.º 8): in the model, signs of abuse do not change the decision, because the text
+states no outcome for them; their only effect is on the period (n.º 9), where an extension needs them. -/
+theorem indicios_sem_estatuicao117G :
+    (∀ atos fins i j c, decisao117G ⟨atos, fins, i⟩ c = decisao117G ⟨atos, fins, j⟩ c) ∧
+    fimControlo117G ⟨2026, 1, 15⟩ true true 3 ≠ fimControlo117G ⟨2026, 1, 15⟩ false true 3 := by
+  refine ⟨fun _ _ _ _ _ => rfl, by decide⟩
 
 /-- Three months plus three months never end after six months from the request. -/
 theorem prorrogado_ate_seis_meses117G (r : Date) (i d : Bool) (n : Nat) : fimControlo117G r i d n ≤ addMonths r 6 := by
@@ -1031,11 +1006,5 @@ def disponibilizacao117I (nenhumaAssembleiaAprova : Bool) (disponiveis : List Da
 /-- Source: DL 262/1986 [anexo] art. 117-I n.º 4 b) (vigor 2024-01-04). Members, creditors and workers' representatives may send observations up to
 five business days before the date of the decision. -/
 def observacaoEmTempo117I (C : Cal) (observacao decisao : Date) : Bool := decide (5 ≤ diasUteisAte C observacao decisao)
-
-/-- Without meetings the report may reach the workers later: the minimum notice of one month is always at least 11 days
-shorter than the six weeks of 117-C n.º 6. -/
-theorem antecedencia_menor117I (d : Date) (hv : d.valid = true) (hy : 1 ≤ d.y) :
-    (addMonths d 1).toDays + 11 ≤ d.toDays + 42 := by
-  have := um_mes d hv hy; omega
 
 end Law.Acts.DL_262_1986.P002

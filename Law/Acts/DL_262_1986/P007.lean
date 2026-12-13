@@ -22,9 +22,9 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
   n.º 1 and n.º 4: the conditions can only shorten the periods.
 * 374 n.º 4: the order is number of shares, then seniority, then age. The text does not break a tie on all three.
 * 375 n.º 4: "antes de decorridos 45 dias" includes day 45, as in CSC 168. n.º 6: the request counts as not granted when it
-  is refused, when the 15 days pass without publication, or when the meeting called is outside n.º 4. n.º 7: the condition
-  "se o tribunal julgar procedente" is read of the court costs; the expenses of calling and holding are always borne by the
-  company.
+  is refused, when the 15 days pass without publication, or when the meeting called is outside n.º 4. n.º 7: "nos casos
+  previstos no número anterior, se o tribunal julgar procedente o requerimento" governs both the expenses of calling and
+  holding and the court costs; the paragraph says nothing of who bears them otherwise.
 * 377 n.º 4: "deve mediar, pelo menos, 21 dias" is read as a meeting on day `d + 21` or later.
 * 378 n.º 1: a request may also be made before the notice, so only the end of the 5 days is checked.
 * 391 n.º 4: a term of `k` calendar years ends on 31 December of the `k`-th year, the first being that of the designation.
@@ -34,7 +34,12 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
   dominated companies.
 * 397 n.º 5 sets aside n.ºs 2, 3 and 4 but not n.º 1. Taken literally this also removes the extension of n.º 1 to companies in a
   control or group relation (`emprestimo_no_comercio_proprio`).
-* 398 n.º 2: the age of the contract is counted from its conclusion to the designation.
+* 398 n.º 2: the age of the contract is counted from its conclusion to the designation, in whole days. A designation exactly
+  one year after the conclusion is in neither branch of the text (`semRegraNoTexto`); this is a boundary of the day count,
+  not reported as a finding.
+* 392 n.º 7: "nos sistemas previstos nos números anteriores" is not read as bringing the election of n.º 1 under the
+  outvoted-minority vote: the list that wins the separate vote of n.º 4 is itself a winning proposal, and n.º 8 pairs n.ºs 6 and
+  7. No conflict with n.º 5 is claimed.
 * 408 n.º 1: the contract can lower the number of directors needed, not raise it above the majority.
 * 410 n.º 7: main reading, majority of the votes of all the directors who are present, represented or vote by letter, so an
   abstention counts against; `leituras410` compares it with a majority of the votes cast. Directors barred by n.º 6
@@ -45,13 +50,10 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
 
 ## Findings
 * `limites392_literal`: 392 n.º 1, "mais de 20% e de menos de 10%", taken literally excludes nobody.
-* `ciclo392`: 392 n.º 7 cannot be applied to the isolated election of n.º 1, although it says "Nos sistemas previstos nos
-  números anteriores": n.º 5 puts that election before the election that n.º 7 presupposes.
 * `remissao393`: 393 n.ºs 5 and 6 refer to substitutions "nos termos do n.º 1", but n.º 1 is about absences; the
   substitutions are in n.º 3.
 * `correio_sem_prazo378`: 378 n.º 3 gives a period for letters and for publications, none for the e-mail notice that 377
   n.º 3 allows.
-* `um_ano_exacto398`: 398 n.º 2 covers contracts of less than one year and of more than one year, not of exactly one.
 
 ## Left out
 The content of the articles that 372-B n.º 5 makes applicable (366 to 369, 371, 372); the laws on directors appointed by the
@@ -337,15 +339,9 @@ def convocacaoJudicial375 (r : Requerimento375) (resposta : Resposta375) (hoje :
     | .indeferiu _ => true
     | .nadaFez => !ateDias r.recepcao 15 hoje
 
-inductive Despesa375 | convocacaoEReuniao | custasJudiciais
-  deriving DecidableEq
-
-/-- Source: DL 262/1986 [anexo] art. 375 n.º 7 (vigor 2006-06-30). The company bears the expenses of the call and the meeting, and
-the court costs if the court grants the request. -/
-def aCargoDaSociedade375 (d : Despesa375) (tribunalJulgouProcedente : Bool) : Bool :=
-  match d with
-  | .convocacaoEReuniao => true
-  | .custasJudiciais => tribunalJulgouProcedente
+/-- Source: DL 262/1986 [anexo] art. 375 n.º 7 (vigor 2006-06-30). In the case of judicial convocation of n.º 6, the expenses of the call and
+the meeting and the court costs are borne by the company if the court grants the request. -/
+def aCargoDaSociedade375 (tribunalJulgouProcedente : Bool) : Bool := tribunalJulgouProcedente
 
 /-! ## CSC 377 — notice, place and content -/
 
@@ -494,8 +490,8 @@ def comunicacaoEmPrazo378 (f : Forma377) (comunicacao reuniao : Date) : Option B
 
 /-- Source: DL 262/1986 [anexo] art. 378 n.º 4 (vigor 1900-01-01). If a valid request is not satisfied, those concerned may ask the
 court to call a new meeting on the matters (first component); the costs follow 375 n.º 7 (second component). -/
-def novaAssembleia378 (pedidoValido satisfeito : Bool) (d : Despesa375) (procedente : Bool) : Bool × Bool :=
-  (pedidoValido && !satisfeito, aCargoDaSociedade375 d procedente)
+def novaAssembleia378 (pedidoValido satisfeito : Bool) (procedente : Bool) : Bool × Bool :=
+  (pedidoValido && !satisfeito, aCargoDaSociedade375 procedente)
 
 /-- With a published notice, after the last day for the request there are still at least 13 days to communicate the new
 matters ten days before the meeting. -/
@@ -577,10 +573,6 @@ the number of effective directors. -/
 def suplentesValidos390 (contratoAutoriza : Bool) (efectivos suplentes : Nat) : Bool :=
   decide (suplentes = 0) || (contratoAutoriza && ateUmTerco suplentes efectivos)
 
-/-- A board of one or two directors cannot have an alternate. -/
-theorem sem_suplentes_ate_dois (c : Bool) (n s : Nat) (h : n ≤ 2) : suplentesValidos390 c n s = true → s = 0 := by
-  simp [suplentesValidos390, ateUmTerco]; omega
-
 /-! ## CSC 391 — designation and term -/
 
 /-- Source: DL 262/1986 [anexo] art. 391 n.º 2 (vigor 2021-12-10). Documents for the registration: proof of the designation and, when
@@ -637,12 +629,6 @@ def representacaoPermitida391 : Representacao391 → Bool
   | .delegacaoDePoderes p => p
   | .mandatarioDaSociedadeParaCertosActos => true
   | .outra => false
-
-/-- Since the first calendar year counts as full, a one-year term given on 31 December ends that day, and a four-year term
-given on that day lasts three years. -/
-theorem mandato_designado_em_31_de_dezembro (y : Nat) :
-    fimDoMandato391 ⟨y, 12, 31⟩ 1 = ⟨y, 12, 31⟩ ∧ fimDoMandato391 ⟨y, 12, 31⟩ 4 = addMonths ⟨y, 12, 31⟩ 36 := by
-  simp [fimDoMandato391, addMonths, Date.daysInMonth]
 
 /-! ## CSC 392 — special election rules -/
 
@@ -726,28 +712,11 @@ excludes no group, since no holding is both. -/
 theorem limites392_literal (a c : Nat) : grupoProponenteLiteral392 a c = true := by
   simp [grupoProponenteLiteral392]; omega
 
-/-- n.º 5 as an order: the separate election comes before that of the other directors. -/
-def Ordem392n5 (isolada outros : Nat) : Prop := isolada < outros
-
-/-- n.º 7 as an order: those who vote are "os accionistas que tenham votado contra a proposta que fez vencimento na eleição
-dos administradores", so that election comes first. -/
-def Ordem392n7 (especial geral : Nat) : Prop := geral < especial
-
-/-- Finding. When lists are presented, n.º 7 cannot be followed in the system of n.º 1, whatever the moments of the two
-elections. -/
-theorem ciclo392 : ¬ ∃ isolada geral : Nat, Ordem392n5 isolada geral ∧ Ordem392n7 isolada geral := by
-  rintro ⟨i, g, h1, h2⟩; unfold Ordem392n5 at h1; unfold Ordem392n7 at h2; omega
-
 /-- The separate election needs a board of at least three. With fewer directors, a company bound by n.º 8 can only use the
 system of the outvoted minority. -/
 theorem isolada_exige_tres (k n c : Nat) (l : List Lista392) (h : eleicaoIsoladaValida392 k n c l = true) (hk : 1 ≤ k) :
     3 ≤ n := by
   simp [eleicaoIsoladaValida392, ateUmTerco] at h; omega
-
-/-- The alternates of n.º 10 always fit the limit of 390 n.º 5 in the system of n.º 1. -/
-theorem suplentes_compativeis (k n : Nat) (h : ateUmTerco k n = true) :
-    suplentesValidos390 true n (suplentesEspeciais392 true k) = true := by
-  simp [suplentesValidos390, suplentesEspeciais392, h]
 
 theorem menosVotado_ge (ws : List Nat) (i m v : Nat) (h : m < i) : menosVotado i m v ws < i + ws.length := by
   induction ws generalizing i m v with
@@ -836,10 +805,6 @@ theorem leituras410 (v : Votacao410) (h : v.favor + v.contra ≤ v.votantes) :
   cases quorum410 v.membros v.presentesOuRepresentados
   · simp
   · by_cases h1 : v.votantes < 2 * v.favor <;> by_cases h2 : v.contra < v.favor <;> simp [h1, h2] <;> omega
-
-/-- In a board of two only the chair can call a meeting: there are not two other directors. -/
-theorem conselho_de_dois (outros : Nat) (h : outros + 1 ≤ 2) : reuniaoConvocada410 false outros = false := by
-  simp [reuniaoConvocada410]; omega
 
 /-! ## CSC 393 — replacement of directors -/
 
@@ -1090,11 +1055,6 @@ theorem emprestimo_no_comercio_proprio (c : Circunstancias397) (h : excepcao397 
       regime397 .emprestimoOuCredito .sociedadeEmDominioOuGrupo c = .permitido := by
   simp [regime397, proibido397, h]
 
-/-- The authorization of n.º 2 never saves an act of n.º 1. -/
-theorem autorizacao_nao_sana (a : Acto397) (c : Circunstancias397) (h : proibido397 a = true) :
-    regime397 a .propriaSociedade c = .proibido := by
-  simp [regime397, h]
-
 /-! ## CSC 398 — other activities of directors -/
 
 /-- Source: DL 262/1986 [anexo] art. 398 n.º 1 (vigor 2006-06-30). During the period of designation a director cannot work, under a
@@ -1140,17 +1100,6 @@ def consequencias398 (violacao : Bool) (prejuizo : Cents) : Bool × Cents := (vi
 shareholders know of the activity and in any case five years after it began. -/
 def prescrito398 (conhecimentoDeTodos : Option Date) (inicioDaActividade hoje : Date) : Bool :=
   conhecimentoDeTodos.any (fun c => !ateDias c 90 hoje) || !ate (addMonths inicioDaActividade 60) hoje
-
-/-- Finding. "se tiverem sido celebrados há menos de um ano antes da designação, ou suspendem-se, caso tenham durado mais do que
-esse ano": a contract of exactly one year is in neither branch. -/
-theorem um_ano_exacto398 (c d : Date) :
-    efeito398 c d = .semRegraNoTexto ↔ d.toDays = (addMonths c 12).toDays := by
-  unfold efeito398
-  split
-  · simp; omega
-  · split
-    · simp; omega
-    · simp; omega
 
 /-! ## CSC 400 — suspension of directors -/
 
@@ -1247,13 +1196,6 @@ def destinatarioValido408 : Autor408 → Destinatario408 → Bool
   | .terceiro, .orgaoDeFiscalizacao => false
   | .outroAdministrador, d => decide (d = .presidenteDoConselho)
   | .presidenteDoConselho, d => decide (d = .orgaoDeFiscalizacao)
-
-/-- No clause of the contract raises the number needed above the majority. -/
-theorem contrato_nao_agrava408 (n : Nat) (c : Option Nat) : necessarios408 n c ≤ necessarios408 n none := by
-  unfold necessarios408
-  cases c
-  · simp
-  · simp only; split <;> omega
 
 /-! ## CSC 412 — challenge of invalid board resolutions -/
 

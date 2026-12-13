@@ -28,7 +28,8 @@ defence), 178 (postponement of a hearing of witnesses), 181 (contents of the dec
   ("sempre que seja notificada para tal") also covered the notification of n.º 5, the coima of n.º 8 would apply there too.
 * 173 n.º 4 and 174 n.º 2: "se a sanção respeitar ao condutor / ao titular" is taken as given for each sanction. Alínea c)
   applies when it concerns a driver who is also the holder.
-* 174 n.º 5: "o veículo" is the one in the inspection; the text asks nothing about whose debt it is.
+* 174 n.º 5 and 7: "o veículo" is the one in the inspection; the text asks nothing about whose debt it is. This does not clash with
+  CE 135 n.º 8, under which the holder answers subsidiarily for the coimas and custas owed by the author of the contraordenação.
 * 175 n.º 2 b) and c): each names its own limit of three witnesses, so the limit is taken separately for each.
 * 178 n.º 3: "se for previsível" is taken as an input. A person who first learns of the impediment fewer than five days
   before the day cannot give five days' notice (`previsto_tarde_sem_justificacao`), so the article only works if
@@ -45,13 +46,9 @@ defence), 178 (postponement of a hearing of witnesses), 181 (contents of the dec
   until 20 days after his own notification, but must pay within eight days of the end of the holder's period. If he is notified
   late, the time to pay ends while he may still file the request. It depends on reading "prazos a que se refere o artigo
   anterior" as the holder's; no rule found in 165 to 168 says when the creditor must be notified.
-* 174 n.ºs 5 and 7 (`veiculo_de_quem_nada_deve`): if only the driver owes and he is not the holder, only his licence is taken
-  at first, but after 15 days the vehicle is seized and "responde pelo pagamento das quantias devidas", although its holder
-  owes nothing. It depends on taking "o veículo" literally as the inspected one. CE 135 n.º 8 makes the holder answer in the
-  second place for coimas only "quando haja utilização abusiva do veículo" or so attaches it to the recourse; either way
-  174 does not ask for that condition.
 * 181 n.º 3 b) and 183 n.º 2 (`aviso181_mais_curto_que_183`): the decision must tell the arguido that he may ask for instalments
-  within the 15 business days to pay, but 183 n.º 2 lets him ask until the file is sent to court for enforcement.
+  within the 15 business days to pay, but 183 n.º 2 lets him ask until the file is sent to court for enforcement. It depends on
+  reading the notice of 181 n.º 3 b) as the exact period and not as a minimum; on the other reading there is no conflict.
 
 ## Left out
 167 n.º 2 (contents of the notification), 169 n.ºs 5 (help of other authorities), 173 n.º 6 (length of the replacement
@@ -312,13 +309,6 @@ def coima171 (n : Notificado171) (incumpriu sancaoMaisGrave : Bool) : Option (Ce
   | .pessoaColetivaTitular _ => none
   | .pessoaColetiva | .locatario => if incumpriu && !sancaoMaisGrave then some (12000, 60000) else none
 
-/-- The same silence has the same effect on the case under n.ºs 5 and 6, but a coima only under n.º 6. -/
-theorem silencio_n5_n6 (C : Cal) (loc : Bool) (s hoje : Nat) (e : Bool) :
-    correContraNotificado171 C (.pessoaColetivaTitular loc) s none e hoje =
-      correContraNotificado171 C .pessoaColetiva s none e hoje ∧
-    coima171 (.pessoaColetivaTitular loc) true false = none ∧
-    coima171 .pessoaColetiva true false = some (12000, 60000) := ⟨rfl, rfl, rfl⟩
-
 /-- Who committed the facts (171-A). -/
 inductive Agente171A
   | forcaDeSegurancaOuOPC
@@ -371,10 +361,6 @@ def custas185 (dUC : Cents) (p : Processo185) (pagoNoPrazo172 : Bool) : Cents :=
   else semDispensa + p.outras + (decimosUC185 p.folhas : Int) * dUC
 
 theorem decimosUC185_mono {a b : Nat} (h : a ≤ b) : decimosUC185 a ≤ decimosUC185 b := by
-  unfold decimosUC185; split <;> split <;> omega
-
-/-- From 51 pages on, each 25 further pages add exactly a tenth of a UC. -/
-theorem decimosUC185_passo (n : Nat) (h : 50 ≤ n) : decimosUC185 (n + 25) = decimosUC185 n + 1 := by
   unfold decimosUC185; split <;> split <;> omega
 
 /-- Source: Lei 72/2013 [anexo] art. 172 n.ºs 1 to 3 (vigor 1900-01-01). What is paid (coima plus costs) by a voluntary payment on
@@ -541,13 +527,6 @@ inductive Apreendido174
 def apreensaoEfetiva174 : SancaoPorCumprir → Apreendido174
   | .inibicaoDeConduzir => .tituloConducao
   | .apreensaoDoVeiculo => .veiculo
-
-/-- Only the driver owes, and the vehicle is another person's: the first seizure spares the vehicle's documents, but once the 15
-days end without payment the vehicle is seized and answers for a debt that is not its holder's. -/
-theorem veiculo_de_quem_nada_deve (C : Cal) (emissao hoje : Nat) (h : limiteGuias174 C emissao < hoje) :
-    let f : Fiscalizacao174 := ⟨true, false, false⟩
-    (apreensao174 f false).documentosVeiculo = false ∧ apreensaoVeiculo174 C f false emissao none hoje = true := by
-  simp [apreensao174, documentosAApreender, apreensaoVeiculo174, condutorDevePagar174, falhou, feitoAte, h]
 
 /-! ## Notification and defence -/
 

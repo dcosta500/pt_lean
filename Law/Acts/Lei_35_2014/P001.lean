@@ -15,14 +15,15 @@ import Law.Trabalho.Contraordenacoes
 
 ## Modelling choices and readings
 * Days are `Date.toDays` numbers and `C : Cal` is any holiday calendar (`Law.Prazos`). "Dias úteis" are Monday to Friday,
-  not holidays; the day of the event is not counted. Art. 19 n.º 2 calls art. 72.º of the 1991 CPA, whose rules are those of
-  art. 87.º of the present CPA (`cpaEnd`).
+  not holidays; the day of the event is not counted. Art. 19 n.º 2 calls art. 72.º of the 1991 CPA, which is not in the
+  database; the counting rule of art. 87.º of the present CPA (`cpaEnd`) is applied as the nearest text.
 * For periods in plain days the law does not say whether the civil or the administrative rule applies. The choice is an
   argument (`Contagem`).
 * Entry into force: first day of the second month after publication (20 June 2014), that is 1 August 2014 (`emVigor`).
 * Art. 12 n.º 1 a): "por cada ano completo" is read as written, without a proportional part. What "a LTFP" gives for the time
   after the cut is an input. The figures of n.º 2 a) are those of art. 252.º n.ºs 4 and 5 of the RCTFP (annex to Lei 59/2008).
-* Art. 15: the days are counted from the last return to work (n.º 3), so each spell starts again at day 1. "Nas situações a
+* Art. 15: "interrompida" (n.º 3) is read as a reset: the days are counted from the last return to work, so each spell starts again
+  at day 1 (the alternative, that the three days of a) accumulate across spells although "interpoladas", is not modelled). "Nas situações a
   que se refere a alínea a)" (n.º 5) lifts only the loss of the first three days; the 10 % of days 4 to 30 still applies. N.º 2 a)
   takes "a totalidade da remuneração diária" and n.º 5 saves "a remuneração base diária"; the two readings are `Leitura15`.
 * Arts. 17 n.º 6 and 19 n.º 4: "até à data da entrada" includes that day.
@@ -46,21 +47,21 @@ None claimed as an error of the law.
 * `autodeclaracao_sem_remuneracao`: the days that a self-declaration can justify are, outside the cases of art. 15 n.ºs 5 and 7,
   days without pay.
 * `entrega_um_dia_depois`: one day of delay in handing in the proof makes at least seven days unjustified.
-* `horario_sem_verificacao`: art. 20 n.º 3 asks for a timetable for home checks even when n.º 1 excludes the check.
 * `dezoito_meses_em_dias`: 18 months are 546 to 550 days, never 540.
 * `intervalo_longo_reinicia_contagem`: with more than 30 days between spells the 18-month count always starts again.
-* Art. 25 n.º 1 says "sem prejuízo do disposto no artigo 36.º". The corresponding rule of DL 100/99 (art. 38.º) pointed to the
-  article on prolonged illness, which is now art. 37.º. Art. 37.º n.º 1 itself extends the limit of art. 25.º, so nothing is lost.
+* Art. 25 n.º 1 says "sem prejuízo do disposto no artigo 36.º" (the worker may ask for the CGA board during the illness); this is
+  not modelled. The extension for prolonged illness is art. 37.º n.º 1, which is modelled (`limiteMeses`).
 * `ano_incompleto_antes_do_corte`: in art. 12 the fraction of a year before 1 August 2014 counts for fixed-term workers (n.º 2) but
   not, as written, for permanent ones (n.º 1).
 * `multa_negligencia_acima_do_minimo_do_dolo`: doubling only the maximum makes the negligence and intent ranges overlap.
-* `leituras17c`: read literally, "ou" would admit a person barred from all public functions.
+* `leituras17c`: if "ou" is read as "one of the two is absent", a person barred from all public functions, or only from the
+  functions applied for, would pass; the module requires both.
 
 ## Left out
 * Art. 17 n.ºs 2 and 3: the list of establishments is an enumeration, `Comprovativo`; the official form is an input.
 * Art. 29 n.º 1 (communication on the same day), 34 n.º 9 (priority) and 37 n.º 2 (list of illnesses, set by order) as procedure.
 * Art. 15 n.º 9: absences may be set against holidays instead (LTFP art. 135.º).
-* Art. 41 n.º 2 a), c) and d): guidance for the legislator.
+* Art. 41 n.º 2 (a to d): what the future revision of the careers must ensure; guidance for the legislator.
 -/
 
 namespace Law.Acts.Lei_35_2014.P001
@@ -497,11 +498,6 @@ weekday `i`. When the illness requires staying at home no timetable is needed. -
 def horarioEmOrdem (doencaImplicaPermanencia : Bool) (semana : Fin 7 → List Periodo) : Bool :=
   doencaImplicaPermanencia || decide (3 ≤ ((List.finRange 7).filter fun i => diaValido (semana i)).length)
 
-/-- The timetable is demanded even where n.º 1 rules out the check: with an SNS certificate, a worker whose illness does not require
-staying at home must still give it. -/
-theorem horario_sem_verificacao :
-    podeVerificarNoDomicilio false .sns false = false ∧ horarioEmOrdem false (fun _ => []) = false := by decide
-
 /-- Source: Lei 35/2014 [decreto] art. 20 n.º 4 (vigor 1900-01-01). Whether all the absences become unjustified because the worker was not found at home or at the place given.
 
 By order of the top head of the service, unless the worker justifies the absence with adequate proof within two working days
@@ -647,8 +643,7 @@ def diasContados (antes : Nat) : List Episodio → Nat
   | e :: es =>
     diasContados ((if 30 < e.intervalo - e.ferias then 0 else antes) + e.dias + e.diasAteParecer) es
 
-/-- With more than 30 days of interval, without holidays, before every spell, only the last spell counts. However many there are,
-the limit is never reached by adding them up. -/
+/-- If the interval before the last spell, without holidays, is over 30 days, only that spell counts, whatever came before. -/
 theorem intervalo_longo_reinicia_contagem (antes : Nat) (es : List Episodio) (u : Episodio)
     (h : 30 < u.intervalo - u.ferias) : diasContados antes (es ++ [u]) = u.dias + u.diasAteParecer := by
   induction es generalizing antes with
@@ -723,19 +718,14 @@ def injustificadasPorRecusaDeExames (recusa : Bool) (dataFixada : Nat) : Option 
 
 /-- Source: Lei 35/2014 [decreto] art. 34 n.ºs 3 e 8 (vigor 1900-01-01). Whether a worker on unpaid leave may return now.
 
-The leave asked for under n.º 1 b) is not tied to any period. The automatic leave follows LTFP art. 281.º n.º 5: if the post is taken,
-the worker waits for a vacant post in the staff plan. -/
-def podeRegressarDaLicenca (s : Situacao34) (postoOcupado postoVagoPrevisto : Bool) : Bool :=
+N.º 8: the leave asked for under n.º 1 b) is not tied to any waiting period. The post is still governed by LTFP art. 281.º: n.º 3
+says so for the automatic leave (n.º 5: if the post is taken, wait for a vacant post in the staff plan); for the leave asked for,
+n.º 4 gives the right to the post when the leave lasts under one year (`menosDeUmAno`), n.º 5 applies otherwise. -/
+def podeRegressarDaLicenca (s : Situacao34) (menosDeUmAno postoOcupado postoVagoPrevisto : Bool) : Bool :=
   match s with
-  | .licencaPedida => true
+  | .licencaPedida => menosDeUmAno || !postoOcupado || postoVagoPrevisto
   | .licencaAutomatica => !postoOcupado || postoVagoPrevisto
   | _ => false
-
-/-- Asking for the leave in time is never worse than letting it come by itself, and is better when the post was filled. -/
-theorem licenca_pedida_melhor (C : Cal) (r : Contagem) (f d : Nat) (h : d ≤ limitePedidoCGA C r f) :
-    podeRegressarDaLicenca (situacao34 C r f true (some (.licenca d)) false) true false = true ∧
-    podeRegressarDaLicenca (situacao34 C r f true none false) true false = false := by
-  simp [situacao34, h, podeRegressarDaLicenca]
 
 /-! ## Art. 41.º: careers not yet revised -/
 
@@ -778,9 +768,6 @@ def concursoCaduca (inicioDaRevisao : Option Date) (abertura : Date) (fim : Opti
   | none => false
   | some r => decide (r ≤ t) && decide (abertura < r) && (match fim with | some f => decide (r < f) | none => true)
 
-/-- Source: Lei 35/2014 [decreto] art. 41 n.º 2 b) (vigor 1900-01-01). Pay after repositioning in the revised career: the amount of Lei 12-A/2008 art. 104.º n.º 1, without any increase. -/
-def remuneracaoReposicionada (montanteArt104 : Cents) : Cents := montanteArt104
-
 /-- Source: Lei 35/2014 [decreto] art. 41 n.º 3 (vigor 1900-01-01). Last day of the recruitment reserve, 18 months, when a reasoned order provides for one. -/
 def fimReservaRecrutamento (despachoFundamentado : Bool) (constituicao : Date) : Option Date :=
   if despachoFundamentado then some (addMonths constituicao 18) else none
@@ -799,7 +786,7 @@ def regimePSP (vigorLeiEspecial : Option Date) (t : Date) : RegimePSP :=
   | some v => if v ≤ t then .leiEspecial else .leiAnteriorALTFP
   | none => .leiAnteriorALTFP
 
-/-- Source: DL 243/2015 [corpo] art. 167 (vigor 1900-01-01). Entry into force of the PSP statute, published on 19 October 2015. -/
+/-- Source: DL 243/2015 [decreto] art. 167 (vigor 1900-01-01). Entry into force of the PSP statute, published on 19 October 2015. -/
 def vigorEstatutoPSP : Date := primeiroDoSegundoMes ⟨2015, 10, 19⟩
 
 /-- The special law came after the date set for it. The earlier law covered the gap, until 30 November 2015. -/

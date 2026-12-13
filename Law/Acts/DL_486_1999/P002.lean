@@ -40,23 +40,27 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
 * 44 n.º 2, 48 n.º 1, 77 n.º 3: the text does not say when the period starts. It is counted from the change, from
   the decision and from the provisional registration.
 * 51 n.º 3: the 45 days run from the later of the publication and the last communication to a holder.
-* 64-A n.º 2 c): the declaration of insolvency is accepted as a trigger for any issuer; n.º 4 takes the earliest event.
+* 64-A n.º 2 c): the declaration of insolvency is accepted as a trigger for any issuer ("nos demais casos" is not modelled); n.º 4 takes the earliest event.
+* 29-I n.º 1: read as a deadline of six months (see Findings).
 * 79 n.º 3: the 90 days are a period for an act in court, so judicial holidays move its end; the three years are not.
 
 ## Findings
-* `literal_reference_reproduces_nothing`: 44 n.º 3 sends to "alíneas a), b) e c) do número anterior", but n.º 2 has
-  no alíneas; the items are those of n.º 1.
-* `payments_report_readings_exclusive`, `payments_report_literal_never_late`: 29-I n.º 1 says "decorridos seis meses",
-  without the "no máximo" of 29-J. Literally the report cannot come before six months and has no last day.
-* `liquidation_without_trigger`: 64-A n.º 1 covers issuers "em liquidação", but no event of n.º 2 covers a solvent
-  voluntary liquidation, so the duty to change the registration and its six months never start.
+None claimed. The three candidates of the author were examined and not kept as findings:
+* 29-I n.º 1 "decorridos seis meses": taken as the six-month deadline of the Transparency Directive scheme; the
+  duty is "anualmente", so the literal reading ("after six months", no last day) is a drafting looseness, not a
+  conflict in the law.
+* 44 n.º 3 sends to "alíneas a), b) e c) do número anterior", but n.º 2 has no alíneas. Plain cross-reference slip;
+  read as n.º 1 (`reproducedItems` is applied to the items of n.º 1).
+* 64-A n.º 1 covers issuers "em liquidação", but no event of n.º 2 is a solvent voluntary dissolution. n.º 1 itself
+  applies at once without a period, and "liquidação" is read in the bank-resolution sense of n.º 2 b); only the
+  six months of n.º 4 have no start for a voluntary liquidation.
 
 ## Noted, not claimed as findings
 * `mixed_debt_issuer_not_exempt`: 29-M n.º 1 b) and c) each say "apenas"; an issuer with one security of each kind
   meets neither, although each security alone would exempt it.
 * `single_market_old_debt_freer`: in a single Member State, old debt of 50 000 euros has the free language choice of
   29-F n.º 7 but new debt of 100 000 euros has not. It depends on the reading of n.º 8 given above.
-* `refusal_has_no_long_stop`: 79 n.º 3 counts the three years from "a data do registo", which a refusal lacks.
+* 79 n.º 3 counts the three years from "a data do registo", which a refusal lacks: a refusal has only the 90 days.
 * `equivalence_silent_on_decreases`: 29-N n.º 1 g) accepts a foreign law that does not report decreases.
 * 26-L: the DB row starts with a copy of the text of 26-K. Only the text of 26-L proper is encoded.
 * 26-L n.º 8 is encoded as it stands; it does not say "também", and the article has no express rule for advisers
@@ -219,12 +223,6 @@ def remunerationStepsOk (submittedToNextAnnualMeeting auditorChecked : Bool) (me
 def websiteOk (published today : Date) (online hasPersonalData : Bool) : Bool :=
   if today ≤ addYears published 10 then online else !(online && hasPersonalData)
 
-/-- A report that is never touched becomes unlawful when the 10 years end. -/
-theorem untouched_report_expires (published today : Date) (h : addYears published 10 < today) :
-    websiteOk published today true true = false := by
-  have : ¬ today ≤ addYears published 10 := Nat.not_le.mpr h
-  simp [websiteOk, this]
-
 /-! ## 26-L — proxy advisers -/
 
 /-- Yearly public statement of a proxy adviser about its code of conduct. -/
@@ -379,12 +377,6 @@ theorem english_alone_suffices (l : Language) (r : LanguageRegime) (he : l.engli
     (hc : l.customaryInFinance = true) : languagesOk false [l] r = true := by
   cases r <;> simp [languagesOk, okForPortugal, he, hc]
 
-/-- An objection of the CMVM to English matters only when the securities are admitted in Portugal and Portugal is the
-home Member State. -/
-theorem objection_matters_only_at_home (used : List Language) :
-    languagesOk true used .onlyOthers = languagesOk false used .onlyOthers ∧
-    languagesOk true used .foreignHomeState = languagesOk false used .foreignHomeState := ⟨rfl, rfl⟩
-
 /-- In a single Member State, debt of 50 000 euros admitted before the cut-off has the free choice of n.º 7, and debt
 of 100 000 euros admitted later has not (with n.º 8 read by its own market condition). -/
 theorem single_market_old_debt_freer :
@@ -436,7 +428,7 @@ def annualAccountsForms (mustConsolidate : Bool) : List AccountsForm :=
   if mustConsolidate then [.individualUnderNationalLaw, .consolidatedUnderEULaw] else [.individualUnderNationalLaw]
 
 /-- Source: DL 486/1999 [anexo] art. 29-G n.º 6 (vigor 2022-01-01). The documents go to the CMVM as soon as they are made available
-to the shareholders, here read as the same day. -/
+to the shareholders, here read as no later than that day. -/
 def annualReportSentOk (availableToShareholders sentToCMVM : Date) : Bool :=
   decide (sentToCMVM ≤ availableToShareholders)
 
@@ -449,28 +441,13 @@ public administrations (at consolidated level)? Only if active in extraction or 
 def paymentsReportDue (extractiveIndustry primaryForestLogging : Bool) : Bool :=
   extractiveIndustry || primaryForestLogging
 
-/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). Literal reading of "decorridos seis meses a contar do termo de
-cada exercício": the report comes after the six months. -/
-def paymentsReportTimelyLiteral (yearEnd disclosed : Date) : Bool := decide (addMonths yearEnd 6 < disclosed)
+/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). Last day to disclose the payments report: six months from the
+end of the financial year ("decorridos seis meses a contar do termo de cada exercício", read as a deadline like the
+"no máximo" of 29-J, since the duty is yearly). -/
+def paymentsReportDeadline (yearEnd : Date) : Date := addMonths yearEnd 6
 
-/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). Reading as a deadline: the report comes within the six months. -/
-def paymentsReportTimelyDeadline (yearEnd disclosed : Date) : Bool := decide (disclosed ≤ addMonths yearEnd 6)
-
-/-- FINDING. On no day are both readings met: every report that is in time under one is out of time under the other. -/
-theorem payments_report_readings_exclusive (e d : Date) :
-    paymentsReportTimelyLiteral e d = !paymentsReportTimelyDeadline e d := by
-  unfold paymentsReportTimelyLiteral paymentsReportTimelyDeadline
-  by_cases h : d ≤ addMonths e 6
-  · have : ¬ addMonths e 6 < d := Nat.not_lt.mpr h
-    simp [h, this]
-  · have : addMonths e 6 < d := Nat.lt_of_not_le h
-    simp [h, this]
-
-/-- FINDING. Under the literal reading a report once in time stays in time however late it is disclosed. -/
-theorem payments_report_literal_never_late (e d d' : Date) (h : d ≤ d')
-    (hd : paymentsReportTimelyLiteral e d = true) : paymentsReportTimelyLiteral e d' = true := by
-  simp only [paymentsReportTimelyLiteral, decide_eq_true_eq] at *
-  exact Nat.lt_of_lt_of_le hd h
+/-- Source: DL 486/1999 [anexo] art. 29-I n.º 1 (vigor 2022-01-01). Is the payments report disclosed in time? -/
+def paymentsReportTimely (yearEnd disclosed : Date) : Bool := decide (disclosed ≤ paymentsReportDeadline yearEnd)
 
 /-- Source: DL 486/1999 [anexo] art. 29-J n.º 1 (vigor 2022-01-01). Last day for the half-yearly information of issuers of shares
 and debt: three months after the end of the first half of the year (and as soon as possible before that). -/
@@ -502,7 +479,7 @@ def halfYearIndividualAccounts (mustConsolidate individualSignificant : Bool) : 
 sheet against the end of the preceding year, the income statement against the same period of that year (given by
 its two limits). -/
 def comparativeDates (precedingYearEnd halfStart halfEnd : Date) : Date × (Date × Date) :=
-  (precedingYearEnd, (⟨halfStart.y - 1, halfStart.m, halfStart.d⟩,
+  (precedingYearEnd, (⟨halfStart.y - 1, halfStart.m, min halfStart.d (daysInMonth (halfStart.y - 1) halfStart.m)⟩,
     ⟨halfEnd.y - 1, halfEnd.m, min halfEnd.d (daysInMonth (halfEnd.y - 1) halfEnd.m)⟩))
 
 /-! ## 29-K — other information -/
@@ -904,20 +881,10 @@ def reproductionAccount (inCentralisedSystem singleIntermediaryUnder63 : Bool) :
   else if singleIntermediaryUnder63 then some .registeringIntermediary
   else none
 
-/-- Source: DL 486/1999 [anexo] art. 44 n.º 3 (vigor 1900-01-01). Items reproduced, with their changes, when "alíneas a), b) e c)" is looked up in
-the list of items of the paragraph referred to. -/
+/-- Source: DL 486/1999 [anexo] art. 44 n.º 3 (vigor 1900-01-01). Items reproduced, with their changes: alíneas a), b) e c) of
+the list of items (read as those of n.º 1, see the header). -/
 def reproducedItems (itemsOfParagraph : List IssueRecordItem) : List IssueRecordItem :=
   itemsOfParagraph.filter [IssueRecordItem.a_issuer, .b_characteristics, .c_quantity].contains
-
-/-- Alíneas of 44 n.º 2, the "número anterior" of n.º 3: it has none. -/
-def itemsOfParagraph2 : List IssueRecordItem := []
-
-/-- FINDING. The reference of n.º 3 to "alíneas a), b) e c) do número anterior" reproduces nothing when followed
-literally (n.º 2), and the issuer, characteristics and quantity when read as n.º 1. -/
-theorem literal_reference_reproduces_nothing (certificated : Bool) :
-    reproducedItems itemsOfParagraph2 = [] ∧
-    reproducedItems (issueRecordItems certificated) = [.a_issuer, .b_characteristics, .c_quantity] := by
-  cases certificated <;> decide
 
 /-! ## 48 — conversion -/
 
@@ -983,8 +950,6 @@ inductive CessationEvent
   /-- Authorisation withdrawn or registration cancelled. -/
   | authorisationWithdrawn (specialCessationRegime : Bool)
   | insolvencyDeclared
-  /-- Dissolution by the shareholders, followed by liquidation. -/
-  | voluntaryDissolution
   deriving DecidableEq, Repr
 
 /-- Source: DL 486/1999 [anexo] art. 64-A n.º 2 (vigor 2026-09-01). Does the event oblige the issuer to change the registration? a) a measure
@@ -994,7 +959,6 @@ def triggersChange : CessationEvent → Bool
   | .bankResolution foreseeableEnd => foreseeableEnd
   | .authorisationWithdrawn special => special
   | .insolvencyDeclared => true
-  | .voluntaryDissolution => false
 
 /-- Earliest of a list of dates. -/
 def earliest : List Date → Option Date
@@ -1014,16 +978,6 @@ def changeFees (_usualCharge : Cents) : Cents := 0
 /-- Source: DL 486/1999 [anexo] art. 64-A n.º 6 (vigor 2026-09-01). Must the periodic statement of 85.º n.º 4 a) still be sent to a holder? Only if
 something changed since the last one or the holder asks. -/
 def statementStillDue (changedSinceLast requestedByHolder : Bool) : Bool := changedSinceLast || requestedByHolder
-
-/-- FINDING. A listed issuer dissolved by its shareholders is in liquidation, so n.º 1 applies, but however many such
-events there are no trigger of n.º 2 is met and the six months of n.º 4 never start. -/
-theorem liquidation_without_trigger (dates : List Date) :
-    mustRegisterWithIssuer true true false = true ∧
-    changeDeadline (dates.map (fun d => (CessationEvent.voluntaryDissolution, d))) = none := by
-  refine ⟨rfl, ?_⟩
-  have : (dates.map (fun d => (CessationEvent.voluntaryDissolution, d))).filter (fun e => triggersChange e.1) = [] := by
-    simp [List.filter_eq_nil_iff, triggersChange]
-  simp [changeDeadline, this, earliest]
 
 /-! ## 77 — refusal of registration -/
 
@@ -1088,11 +1042,6 @@ theorem late_knowledge_no_challenge (C : Cal) (k r filed : Date) (h1 : addYears 
     challengeTimely C k (some r) filed = false := by
   have : ¬ filed ≤ addYears r 3 := Nat.not_le.mpr (Nat.lt_of_lt_of_le h1 h2)
   simp [challengeTimely, this]
-
-/-- A refusal, having no date of registration, is limited by the 90 days alone. -/
-theorem refusal_has_no_long_stop (C : Cal) (k filed : Date) :
-    challengeTimely C k none filed = true ↔ filed.toDays ≤ Law.Prazos.ccEndJuizo C k.toDays 90 := by
-  simp [challengeTimely]
 
 /-! ## 89 — operational rules of the centralised system -/
 

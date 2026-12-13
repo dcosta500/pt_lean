@@ -34,13 +34,20 @@ import Law.Processo.Administrativo
   longer part of the formation of the contract). This is the parameter `Contagem`.
 * Art. 78 n.º 4: the words "quando o anúncio ... desse sistema tenha sido publicado" qualify only the dynamic
   purchasing system. Framework agreements follow the condition of n.º 1 itself.
+* Art. 55 n.º 1 g): the three years run from the use of the undeclared labour, not from the sanction.
+* Art. 55 n.º 3: `impedido` takes the facts of n.º 3 (entity authorizes, declaration given) and computes the authorization with
+  `autorizadoN3`; it is not a free input.
+* Art. 122 n.º 1: "salvo no caso previsto no n.º 4 do artigo 67.º" is read as an exception to the ranking only; the three-day
+  period for the report stays.
 * Art. 96 n.º 7 is applied only to contracts reduced to writing, because n.º 1 is.
 * Arts. 104 n.º 3 a) and 120 n.º 1 "antecedência mínima": the event may take place on the last of the 5 or 3 days.
 
 ## Findings
-* Art. 78 n.º 2 (`anuncio_78_n2_letra_morta`): it lists the ajustes diretos of arts. 25 n.º 1 b) and 26 n.º 1 b), but
+* Art. 78 n.º 2 (`anuncio_78_n2_letra_morta`): it lists the ajustes diretos of arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b), but
   those need an estimated value below the EU threshold and n.º 2 needs a price at or above the same threshold. The duty
-  arises only if the price exceeds the estimated value.
+  arises only if the price exceeds the estimated value. Art. 24 n.º 1 b) ("contratos de valor inferior aos limiares") has the
+  same shape and is covered by the theorem. Art. 17 n.º 1 defines the estimated value as an estimate, not as a cap, so the
+  duty is not strictly impossible; it needs a price above the estimate.
 * Art. 91 n.º 4 (`art91_omite_proposta_seguinte`): the duty to award to the next bid covers only "o caso previsto no
   n.º 1" (failure attributable to the awardee). If the award lapses under n.º 3 (not attributable, extra time missed), no
   paragraph says it, while art. 86 n.º 6 covers "os números anteriores". (N.º 3 also speaks of "documentos em falta",
@@ -66,7 +73,7 @@ import Law.Processo.Administrativo
 
 ## Left out
 * Coimas for these breaches (arts. 456 to 458), art. 55-A (an input in art. 87-A), the model forms of the notices,
-  competence and signature formalities, and the general rules on damages of arts. 79 n.º 4 and 87-A n.º 4.
+  competence and signature formalities, and the general rule on damages of art. 87-A n.º 4.
 -/
 
 namespace Law.Acts.DL_18_2008.P002
@@ -295,13 +302,14 @@ def autorizadoN3 (l : LeituraDivida) (o : Operador) (entidadeAutoriza declaracao
 /-- The alíneas that n.º 3 does not touch. -/
 def outrasAlineas : List Alinea55 := [.a, .b, .c, .f, .g, .h, .i, .j, .k, .l, .m]
 
-/-- Source: DL 18/2008 [anexo] art. 55 n.ºs 1 and 3 (vigor 2026-10-01). An operator cannot take part if it is in any situation of n.º 1, except that d) and e) do not exclude an operator authorized under n.º 3 (`autorizadoN3`). -/
-def impedido (o : Operador) (hoje : Date) (autorizado : Bool) : Bool :=
-  outrasAlineas.any (naSituacao o hoje) || ((naSituacao o hoje .d || naSituacao o hoje .e) && !autorizado)
+/-- Source: DL 18/2008 [anexo] art. 55 n.ºs 1 and 3 (vigor 2026-10-01). An operator cannot take part if it is in any situation of n.º 1, except that d) and e) do not exclude an operator authorized under n.º 3: the entity authorizes, the debt is at most 10 000 € and the declaration is given (`autorizadoN3`). -/
+def impedido (l : LeituraDivida) (o : Operador) (hoje : Date) (entidadeAutoriza declaracaoCessaoERetencao : Bool) : Bool :=
+  outrasAlineas.any (naSituacao o hoje) ||
+    ((naSituacao o hoje .d || naSituacao o hoje .e) && !autorizadoN3 l o entidadeAutoriza declaracaoCessaoERetencao)
 
-/-- Source: DL 18/2008 [anexo] art. 55 n.º 1 (vigor 2026-10-01). "... ou integrar qualquer agrupamento": one impeded member is enough to taint the group. Each member comes with its own authorization. -/
-def agrupamentoImpedido (membros : List (Operador × Bool)) (hoje : Date) : Bool :=
-  membros.any fun x => impedido x.1 hoje x.2
+/-- Source: DL 18/2008 [anexo] art. 55 n.º 1 (vigor 2026-10-01). "... ou integrar qualquer agrupamento": one impeded member is enough to taint the group. Each member comes with its own authorization (entity authorizes, declaration given). -/
+def agrupamentoImpedido (l : LeituraDivida) (membros : List (Operador × Bool × Bool)) (hoje : Date) : Bool :=
+  membros.any fun x => impedido l x.1 hoje x.2.1 x.2.2
 
 /-- What the awardee must prove under art. 81 n.º 1: that it is not in the situations of art. 55 n.º 1 b), d), e) and h). -/
 def podeComprovar81 (o : Operador) (hoje : Date) : Bool :=
@@ -326,11 +334,12 @@ theorem leituras_divida_diferem :
 
 /-- Finding: an operator authorized under n.º 3 can take part, but cannot give the proof that art. 81 n.º 1 asks of the
 awardee, because it still is in the situation of d) or e). -/
-theorem autorizado_nao_comprova_81 (o : Operador) (hoje : Date)
+theorem autorizado_nao_comprova_81 (l : LeituraDivida) (o : Operador) (hoje : Date)
     (hde : naSituacao o hoje .d = true ∨ naSituacao o hoje .e = true)
-    (hout : outrasAlineas.any (naSituacao o hoje) = false) :
-    impedido o hoje true = false ∧ podeComprovar81 o hoje = false := by
-  refine ⟨by simp [impedido, hout], ?_⟩
+    (hout : outrasAlineas.any (naSituacao o hoje) = false)
+    (ha : autorizadoN3 l o true true = true) :
+    impedido l o hoje true true = false ∧ podeComprovar81 o hoje = false := by
+  refine ⟨by simp [impedido, hout, ha], ?_⟩
   rcases hde with h | h <;> simp [podeComprovar81, h]
 
 /-- In b) the three years run from the crime. If the sentence becomes final three or more years after it, b) never
@@ -505,22 +514,25 @@ def conteudoAnuncioRegular (concessao anunciosDiretiva23 publicitadoPorPreInform
   (!concessao || anunciosDiretiva23) &&
     (!(publicitadoPorPreInformacao && semMaisContratos) || indicaSemMaisContratos)
 
-/-- The value ceilings that arts. 25 n.º 1 b) and 26 n.º 1 b) set for these two grounds. The State gets the threshold of
+/-- The value ceilings that arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b) set for these grounds. The State gets the threshold of
 474 n.º 3 b) and the others that of c), which is the wider reading of "inferior aos limiares referidos nas alíneas b) e c)". -/
 def valorPermitidoPeloFundamento (f : Fundamento) (t : Tipo) (estimado : Nat) : Bool :=
   match f, t with
+  | .art24b, .obras => decide (estimado < euThr .obras)
+  | .art24b, .bens e => decide (estimado < euThr (.bens e))
+  | .art24b, .outros => false
   | .art25b, .obras => decide (estimado < euThr .obras)
   | .art25b, _ => false
   | .art26n1b, .bens e => decide (estimado < euThr (.bens e))
   | .art26n1b, _ => false
   | _, _ => true
 
-/-- Finding: for the research contracts of arts. 25 n.º 1 b) and 26 n.º 1 b), n.º 2 never requires a notice as long as the
+/-- Finding: for the value-capped grounds of arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b), n.º 2 never requires a notice as long as the
 price does not exceed the estimated value, in the general regime and in the special sectors. -/
-theorem anuncio_78_n2_letra_morta (f : Fundamento) (hf : f = .art25b ∨ f = .art26n1b) (t : Tipo) (setor : Bool)
+theorem anuncio_78_n2_letra_morta (f : Fundamento) (hf : f = .art24b ∨ f = .art25b ∨ f = .art26n1b) (t : Tipo) (setor : Bool)
     (estimado preco : Nat) (hp : preco ≤ estimado) (hv : valorPermitidoPeloFundamento f t estimado = true) :
     anuncioAdjudicacaoObrigatorio (.ajusteDireto f) t setor preco = false := by
-  rcases hf with rfl | rfl <;> cases t <;> (try rename_i e; cases e) <;> cases setor <;>
+  rcases hf with rfl | rfl | rfl <;> cases t <;> (try rename_i e; cases e) <;> cases setor <;>
     simp_all [valorPermitidoPeloFundamento, anuncioAdjudicacaoObrigatorio, limiar78, limiar78N2, limiar78N3,
       euThr, euThrSectorBens, Fundamento.abrangidoN2] <;> omega
 
@@ -598,7 +610,7 @@ def fimPrazoHabilitacao (notificacao prazoFixado prorrogacao : Nat) (pedidaPeloA
   else if prorrogacao ≤ 5 ∧ pedidaPeloAdjudicatario = true then some (addUtil notificacao (prazoFixado + prorrogacao))
   else none
 
-/-- Source: DL 18/2008 [anexo] art. 85 n.ºs 1 and 3 (vigor 2026-10-01). Which bidders are notified of the awardee's qualification (all at the same time) and can consult the documents on the platform: those whose bids were not excluded. -/
+/-- Source: DL 18/2008 [anexo] art. 85 n.ºs 1 and 3 (vigor 2026-10-01). Which bidders are notified of the awardee's qualification (all at the same time) and can consult the documents on the platform: those whose bids were not excluded. Each bidder comes with `true` if its bid was excluded. -/
 def destinatariosHabilitacao {α : Type} (concorrentes : List (α × Bool)) : List α :=
   (concorrentes.filter fun x => !x.2).map (·.1)
 
@@ -819,11 +831,6 @@ def Documento96.ordem : Documento96 → Nat
 /-- Source: DL 18/2008 [anexo] art. 96 n.º 5 (vigor 2026-10-01). If two documents of n.º 2 diverge, the one listed first prevails. -/
 def prevaleceEntreDocumentos (x y : Documento96) : Documento96 := if x.ordem ≤ y.ordem then x else y
 
-/-- Two different documents never tie, so n.º 5 always settles the divergence, whichever is named first. -/
-theorem prevalencia_bem_definida (x y : Documento96) :
-    prevaleceEntreDocumentos x y = prevaleceEntreDocumentos y x := by
-  cases x <;> cases y <;> decide
-
 /-- An adjustment to the contract proposed by the contracting entity under art. 99. -/
 structure Ajustamento where
   /-- proposed in accordance with art. 99 -/
@@ -884,7 +891,7 @@ def FundamentoReclamacao.admissivel : FundamentoReclamacao → Bool
   | .outro => false
   | _ => true
 
-/-- Source: DL 18/2008 [anexo] art. 102 n.º 2 (vigor 2026-10-01). Day and result (`true` = granted) of a complaint received on day `r`: the decision notified within 10 days, or else rejection by silence at the end of them. -/
+/-- Source: DL 18/2008 [anexo] art. 102 n.º 2 (vigor 2026-10-01). Day and result (`true` = granted) of a complaint received on day `r`: the decision notified within 10 days, or else rejection by silence at the end of them. A decision after the 10 days is ignored, because silence has already rejected the complaint (a modelling choice). -/
 def decisaoReclamacao (r : Nat) (resposta : Option (Nat × Bool)) : Nat × Bool :=
   match resposta with
   | some (dia, deferida) => if dia ≤ addUtil r 10 then (dia, deferida) else (addUtil r 10, false)
@@ -1058,9 +1065,11 @@ def acessoAAtasEComunicacoes : FaseNegocial → Bool
   | .negociacao => false
   | .audienciaPrevia => true
 
-/-- Source: DL 18/2008 [anexo] art. 122 n.º 1 (vigor 1900-01-01). Last day for the reasoned preliminary report, three days after the bids are analysed and the criterion applied; `none` if the jury was dispensed because there is a single bid (art. 67 n.º 4). -/
-def fimRelatorioPreliminar (aplicacaoDoCriterio : Nat) (juriDispensadoPropostaUnica : Bool) : Option Nat :=
-  if juriDispensadoPropostaUnica then none else some (addUtil aplicacaoDoCriterio 3)
+/-- Source: DL 18/2008 [anexo] art. 122 n.º 1 (vigor 1900-01-01). Last day for the reasoned preliminary report: three days after the bids are analysed and the criterion applied. -/
+def fimRelatorioPreliminar (aplicacaoDoCriterio : Nat) : Nat := addUtil aplicacaoDoCriterio 3
+
+/-- Source: DL 18/2008 [anexo] art. 122 n.º 1 (vigor 1900-01-01). The report must propose the ranking of the bids, except when the jury was dispensed because there is a single bid (art. 67 n.º 4). The "salvo" is read as qualifying the ranking ("no qual deve propor a ordenação das mesmas, salvo ..."), not the duty to make the report or its deadline. -/
+def deveProporOrdenacao (juriDispensadoPropostaUnica : Bool) : Bool := !juriDispensadoPropostaUnica
 
 /-- Source: DL 18/2008 [anexo] art. 122 n.º 2 (vigor 1900-01-01). The report proposes the exclusion of a bid for any ground of art. 70 n.ºs 2 and 3, or if the final version changes attributes about aspects declared not negotiable (art. 121 n.º 1). -/
 def proporExclusao (motivoArt70N2ou3 versaoFinalAlteraAtributoNaoNegociavel : Bool) : Bool :=

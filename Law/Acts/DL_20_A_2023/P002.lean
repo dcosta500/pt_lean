@@ -20,6 +20,12 @@ Corpo: 28 (payments), 29 (suspension of payments), 33 (reduction or revocation o
   completion, or longer when requested, justified and accepted; with no fixed deadline, 45 days apply.
 * Art. 34 n.º 6: the "prestações iguais" are read as debt = number of instalments × instalment (in whole cents); the
   interest on the debt is not part of the plan here.
+* Art. 28 n.º 10: the text does not say from when the 60 days run; the day of the advance payment is assumed.
+* Art. 29 n.º 3: the 90 days are counted from the start of the suspension (the text names no start); a guarantee given
+  after the 90 days does not avert the revocation.
+* Art. 34 n.º 7: the dispensation of the guarantee is optional ("pode"), so it is a permission, not an exemption.
+* Art. 33 n.º 4 c) and d): lack of communication of changes is a separate ground; a late reimbursement form is a ground
+  only where the specific regulation foresees it.
 * Art. 29 n.º 4 refers to alíneas a) and f) of n.º 1 (outstanding tax/social security/fund debts, and change of bank
   account), as printed.
 * Art. 33 n.º 2 and 4 say "designadamente": the lists are not exhaustive. We encode that a listed ground is present, and
@@ -161,24 +167,12 @@ conditions for payment are met. -/
 def creditsRevert (dissolvedOrExtinct insolvent insolvencyClosedAfterFinalApportionment : Bool) : Bool :=
   dissolvedOrExtinct || (insolvent && insolvencyClosedAfterFinalApportionment)
 
-/-- With no extra percentage, an initial advance is at most a tenth of the approved total. -/
-theorem initialAdvance_tenth (approved adv : Int) (h : initialAdvanceOk approved adv none) :
-    adv * 10 ≤ approved := by
-  unfold initialAdvanceOk withinPct at h
-  simp at h
-  omega
-
 /-- The reimbursement cap always leaves at least 5 % of the approved total for the final balance. -/
 theorem retained_at_least_five_percent (approved globalMax : Int)
     (h : withinPct globalMax approved 95000) : (retainedForBalance approved globalMax) * 20 ≥ approved := by
   unfold withinPct at h
   unfold retainedForBalance
   omega
-
-/-- An authority that does nothing is late exactly after the 30 days plus the suspension; a suspension moves the deadline
-one day for one day. -/
-theorem payOrder_suspension_shifts (r s : Nat) : payOrderDeadline r s = payOrderDeadline r 0 + s := by
-  unfold payOrderDeadline decisionDeadline; omega
 
 /-- Reimbursement paid on day 6 after the order is never before the order, and the whole chain from receipt to money is
 bounded: 30 days + suspension + 6. -/
@@ -187,48 +181,56 @@ theorem money_by_deadline (r s resp : Nat) (h : payOrderTimely r s resp) :
   unfold payOrderTimely payOrderDeadline decisionDeadline at h
   unfold paymentDeadline; omega
 
-/-- The balance request period is at most 90 days unless a longer one was requested, justified and accepted. -/
-theorem balancePeriod_bounded (fixed : Option Nat) (h : balanceRequestPeriodAdmissible fixed false = true) :
-    balanceRequestPeriod fixed ≤ 90 := by
-  cases fixed with
-  | none => simp [balanceRequestPeriod]
-  | some n => simpa [balanceRequestPeriodAdmissible, balanceRequestPeriod] using h
-
-/-- Missing the 30-day proof for an invoice advance makes it recoverable, even if reimbursements justify it
-(the `fullyJustifiedByReimbursements` input is then true): the n.º 11 period is independent of n.º 18's first limb. -/
-theorem late_invoice_proof_recoverable (paid d : Nat) (h : paid + 30 < d) :
-    advanceRecoverable .contraFatura paid (some d) true = true := by
-  simp [advanceRecoverable, invoiceProofDeadline, h]
-
 /-! ## Article 29 -/
 
-/-- Source: DL 20-A/2023 [corpo] art. 29 n.º 1 (vigor 2026-02-18). The grounds a) to j) on which payments may be suspended;
-each field says the ground is present. Alínea j) is a judgment of the managing authority. -/
+/-- Source: DL 20-A/2023 [corpo] art. 29 n.º 1 (vigor 2026-02-18). Facts behind the grounds a) to j) on which payments may be
+suspended. Alínea c) needs a request not answered in time and no accepted justification; d) and e) a change of execution
+site or domicile; f) a change of bank account. Alínea j) is a judgment of the managing authority (input). -/
 structure SuspensionGrounds where
   a_unregularizedDebt : Bool
   b_seriousDeficiencies : Bool
-  c_missingElements : Bool
-  d_locationChangeImpactful : Bool
-  e_domicileChange : Bool
-  f_bankAccountChange : Bool
+  c_requestedElementsNotSentInTime : Bool
+  c_justificationGivenAndAccepted : Bool
+  d_executionSiteChanged : Bool
+  domicileChanged : Bool
+  changeImpactsExecution : Bool
+  changeCommunicatedAndAuthorized : Bool
+  e_domicileChangePriorCommunication : Bool
+  f_bankAccountChanged : Bool
+  f_priorCommunication : Bool
   g_debtsToTrainees : Bool
   h_art16Situations : Bool
   i_investigations : Bool
   j_risk : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 20-A/2023 [corpo] art. 29 n.º 1 (vigor 2026-02-18). Payments may be suspended if at least one ground is
+/-- Alínea c): elements requested were not sent in time, unless a justification was given and accepted. -/
+def SuspensionGrounds.groundC (g : SuspensionGrounds) : Bool :=
+  g.c_requestedElementsNotSentInTime && !g.c_justificationGivenAndAccepted
+
+/-- Alínea d): change of execution site or of domicile with impact on the operation, without communication and
+authorization. -/
+def SuspensionGrounds.groundD (g : SuspensionGrounds) : Bool :=
+  (g.d_executionSiteChanged || g.domicileChanged) && g.changeImpactsExecution && !g.changeCommunicatedAndAuthorized
+
+/-- Alínea e): change of domicile not covered by d), without prior communication. -/
+def SuspensionGrounds.groundE (g : SuspensionGrounds) : Bool :=
+  g.domicileChanged && !g.groundD && !g.e_domicileChangePriorCommunication
+
+/-- Alínea f): change of bank account without prior communication. -/
+def SuspensionGrounds.groundF (g : SuspensionGrounds) : Bool :=
+  g.f_bankAccountChanged && !g.f_priorCommunication
+
+/-- Source: DL 20-A/2023 [corpo] art. 29 n.º 1 (vigor 2026-02-18). Payments may be suspended if at least one ground a) to j) is
 present (until the decision on the situation or its regularization by the beneficiary). -/
 def mayRegisterSuspension (g : SuspensionGrounds) : Bool :=
-  g.a_unregularizedDebt || g.b_seriousDeficiencies || g.c_missingElements || g.d_locationChangeImpactful ||
-  g.e_domicileChange || g.f_bankAccountChange || g.g_debtsToTrainees || g.h_art16Situations ||
-  g.i_investigations || g.j_risk
+  g.a_unregularizedDebt || g.b_seriousDeficiencies || g.groundC || g.groundD || g.groundE || g.groundF ||
+  g.g_debtsToTrainees || g.h_art16Situations || g.i_investigations || g.j_risk
 
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 2 (vigor 2026-02-18). The grounds b) to e) and g) give the beneficiary a period
 of at most 60 days from notification to regularize. -/
 def regularizationGround (g : SuspensionGrounds) : Bool :=
-  g.b_seriousDeficiencies || g.c_missingElements || g.d_locationChangeImpactful || g.e_domicileChange ||
-  g.g_debtsToTrainees
+  g.b_seriousDeficiencies || g.groundC || g.groundD || g.groundE || g.g_debtsToTrainees
 
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 2 (vigor 2026-02-18). Reduction or revocation may follow if, after the period
 (at most 60 days from notification) granted for a ground of `regularizationGround`, the situation persists. -/
@@ -237,28 +239,24 @@ def mayReduceOrRevokeAfterRegularization (g : SuspensionGrounds) (notified today
   regularizationGround g && decide (grantedDays ≤ 60) && decide (notified + grantedDays < today) && persists
 
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 3 (vigor 2026-02-18). For grounds h) to j), suspension continues until an
-adequate guarantee is given within at most 90 days (art. 16); with no guarantee after that, the financing is revoked.
-Result: `true` when the financing is revoked on `today`. -/
+adequate guarantee is given (art. 16) within at most 90 days (counted from `start`, a day the text does not name, here the
+start of the suspension); with no guarantee by then, the financing is revoked. `guaranteeGivenDay = none`: not given.
+Result: `true` when the financing stands revoked on `today`. -/
 def revokedForMissingGuarantee (g : SuspensionGrounds) (start today : Nat) (guaranteeGivenDay : Option Nat) : Bool :=
-  (g.h_art16Situations || g.i_investigations || g.j_risk) &&
+  (g.h_art16Situations || g.i_investigations || g.j_risk) && decide (start + 90 < today) &&
     (match guaranteeGivenDay with
-     | none => decide (start + 90 < today)
+     | none => true
      | some d => decide (start + 90 < d))
 
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 4 (vigor 2026-02-18). Credits of operations with payments suspended on grounds a)
 or f) revert to the Agência, I. P. (or IFAP, I. P. for FEAMPA) if, one year after notification, the facts persist. A year is
 taken as `yearEnd`, the date one year after the notification, supplied by the caller. -/
 def suspendedCreditsRevert (g : SuspensionGrounds) (yearEnd today : Nat) (factsPersist : Bool) : Bool :=
-  (g.a_unregularizedDebt || g.f_bankAccountChange) && decide (yearEnd < today) && factsPersist
+  (g.a_unregularizedDebt || g.groundF) && decide (yearEnd < today) && factsPersist
 
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 5 (vigor 2026-02-18). When the suspension stems from an unregularized situation
 with the European funds, it covers only the amount still unregularized at each moment. -/
 def suspendedAmount (unregularizedNow : Int) : Int := unregularizedNow
-
-/-- If no ground of n.º 1 is present, none of the grounds with a cure period of n.º 2 is present either. -/
-theorem no_ground_no_suspension (g : SuspensionGrounds) (h : mayRegisterSuspension g = false) :
-    regularizationGround g = false := by
-  cases g <;> simp_all [mayRegisterSuspension, regularizationGround]
 
 /-! ## Article 33 -/
 
@@ -293,8 +291,12 @@ def reductionGroundExists (gs : List ReductionGrounds) : Bool :=
 structure RevocationGrounds where
   a_noReimbursementRequestsForAdvances : Bool
   b_nonExecutionOrObjectivesMissed : Bool
-  c_changesWithoutAcceptance : Bool
-  d_lateBalanceOrReimbursementForms : Bool
+  c_changesUndermineMerit : Bool
+  c_changesExpresslyAccepted : Bool
+  c_changesNotCommunicated : Bool
+  d_lateBalanceForm : Bool
+  d_lateReimbursementForm : Bool
+  d_regulationProvidesForReimbursementForms : Bool
   d_lateJustificationAccepted : Bool
   e_interruptionDays : Nat
   e_interruptionAuthorized : Bool
@@ -313,42 +315,19 @@ structure RevocationGrounds where
 not count if the beneficiary's justification was accepted; alínea e) needs an unauthorized interruption of more than 90
 days. -/
 def revocationGroundExists (g : RevocationGrounds) : Bool :=
-  g.a_noReimbursementRequestsForAdvances || g.b_nonExecutionOrObjectivesMissed || g.c_changesWithoutAcceptance ||
-  (g.d_lateBalanceOrReimbursementForms && !g.d_lateJustificationAccepted) ||
+  g.a_noReimbursementRequestsForAdvances || g.b_nonExecutionOrObjectivesMissed ||
+  (g.c_changesUndermineMerit && !g.c_changesExpresslyAccepted) || g.c_changesNotCommunicated ||
+  ((g.d_lateBalanceForm || (g.d_lateReimbursementForm && g.d_regulationProvidesForReimbursementForms)) &&
+    !g.d_lateJustificationAccepted) ||
   (decide (90 < g.e_interruptionDays) && !g.e_interruptionAuthorized) ||
   g.f_costsToSeveralBodies || g.g_reductionCompromisesExecution || g.h_deficienciesNotFixed ||
   g.i_traineeDebtsNotSettled || g.j_refusalOfControl || g.k_guaranteeMissing || g.l_participantsInProductiveWork ||
   g.m_falseDeclarations || g.n_noTechnicalAccountingFile
 
 /-- Source: DL 20-A/2023 [corpo] art. 33 n.º 4 d) (vigor 1900-01-01). When the late filing is justified and accepted, the
-eligible period for expenses remains the one defined as the deadline for the reimbursement or balance request. -/
-def eligibleExpensePeriodEnd (requestDeadline actualFilingDay : Nat) (lateJustificationAccepted : Bool) : Nat :=
-  if lateJustificationAccepted then requestDeadline else actualFilingDay
-
-/-- An interruption of exactly 90 days is not a ground; 91 days is (when not authorized). -/
-theorem interruption_threshold (g : RevocationGrounds)
-    (h0 : g.a_noReimbursementRequestsForAdvances = false) (h1 : g.b_nonExecutionOrObjectivesMissed = false)
-    (h2 : g.c_changesWithoutAcceptance = false) (h3 : g.d_lateBalanceOrReimbursementForms = false)
-    (h5 : g.f_costsToSeveralBodies = false) (h6 : g.g_reductionCompromisesExecution = false)
-    (h7 : g.h_deficienciesNotFixed = false) (h8 : g.i_traineeDebtsNotSettled = false)
-    (h9 : g.j_refusalOfControl = false) (h10 : g.k_guaranteeMissing = false)
-    (h11 : g.l_participantsInProductiveWork = false) (h12 : g.m_falseDeclarations = false)
-    (h13 : g.n_noTechnicalAccountingFile = false) (hau : g.e_interruptionAuthorized = false) :
-    (revocationGroundExists { g with e_interruptionDays := 90 } = false) ∧
-    (revocationGroundExists { g with e_interruptionDays := 91 } = true) := by
-  simp [revocationGroundExists, h0, h1, h2, h3, h5, h6, h7, h8, h9, h10, h11, h12, h13, hau]
-
-/-- A reduction for publicity breach never exceeds 3 % of the support, hence never the whole support when the support is
-positive. -/
-theorem publicity_reduction_lt_support (red sup : Int) (hs : 0 < sup) (h : publicityReductionOk red sup) :
-    red < sup := by
-  unfold publicityReductionOk withinPct at h
-  omega
-
-/-- In a cooperation operation, a ground for one beneficiary is a ground for the whole operation (n.º 3). -/
-theorem cooperation_any_beneficiary (g : ReductionGrounds) (rest : List ReductionGrounds)
-    (h : g.a_unjustifiedExpense = true) : reductionGroundExists (g :: rest) = true := by
-  simp [reductionGroundExists, h]
+eligible period for expenses stays the one defined as the request deadline (`none`: the text says nothing otherwise). -/
+def eligibleExpensePeriodEnd (requestDeadline : Nat) (lateJustificationAccepted : Bool) : Option Nat :=
+  if lateJustificationAccepted then some requestDeadline else none
 
 /-! ## Article 34 -/
 
@@ -377,14 +356,15 @@ def instalmentPlanValid (debt : Int) (n : Nat) (instalment : Int) : Prop :=
 instance (d : Int) (n : Nat) (i : Int) : Decidable (instalmentPlanValid d n i) := by
   unfold instalmentPlanValid; infer_instance
 
-/-- Source: DL 20-A/2023 [corpo] art. 34 n.º 6 (vigor 2026-02-18). The plan must be requested and authorized while the n.º 4
-period runs: last day to request. -/
-def planRequestTimely (notified requestedOn : Nat) : Prop := requestedOn ≤ repaymentDeadline notified
+/-- Source: DL 20-A/2023 [corpo] art. 34 n.º 6 (vigor 2026-02-18). The plan must be requested and authorized during the
+n.º 4 period: both days at most the last day of that period. -/
+def planRequestTimely (notified requestedOn authorizedOn : Nat) : Prop :=
+  requestedOn ≤ repaymentDeadline notified ∧ authorizedOn ≤ repaymentDeadline notified
 
 /-- Source: DL 20-A/2023 [corpo] art. 34 n.º 6 and n.º 7 (vigor 2026-02-18). A guarantee (bank guarantee, deposit or
-surety insurance) is required for the plan unless each monthly instalment is at most the RMMG in force when the plan is
-approved (`rmmg`, a parameter). -/
-def planNeedsGuarantee (instalment rmmg : Int) : Bool := decide (rmmg < instalment)
+surety insurance) is required for the plan; n.º 7 only allows ("pode") the authority to dispense it when each monthly
+instalment is at most the RMMG in force when the plan is approved (`rmmg`, a parameter). -/
+def guaranteeMayBeDispensed (instalment rmmg : Int) : Bool := decide (instalment ≤ rmmg)
 
 /-- Source: DL 20-A/2023 [corpo] art. 34 n.º 8 (vigor 2026-02-18). Missing one instalment makes all the remaining ones fall
 due immediately: the amount due when the n-th instalment (counted from 1, `missed`) is missed. -/
@@ -419,11 +399,6 @@ theorem repaymentDeadlineExt_bounds (n : Nat) (e : Option Nat) :
     unfold repaymentDeadline repaymentDeadlineExt
     by_cases h : k ≤ 45 <;> simp [h] <;> omega
 
-/-- Interest starts only after the extended deadline: paying on the last day owes nothing. -/
-theorem no_interest_on_last_day (n : Nat) (e : Option Nat) :
-    defaultInterestDays n e (repaymentDeadlineExt n e) = 0 := by
-  simp [defaultInterestDays]
-
 /-- A plan exists only for debts of at least 200 EUR, and never has more instalments than the debt allows at the minimum
 instalment: n ≤ debt / 200 EUR. So a 36-instalment plan needs a debt of at least 7200 EUR. -/
 theorem plan_instalments_bounded (debt : Int) (n : Nat) (i : Int) (h : instalmentPlanValid debt n i) :
@@ -437,12 +412,6 @@ theorem plan_instalments_bounded (debt : Int) (n : Nat) (i : Int) (h : instalmen
 theorem plan36_needs_7200 (debt : Int) (i : Int) (h : instalmentPlanValid debt 36 i) : 720000 ≤ debt := by
   have := (plan_instalments_bounded debt 36 i h).2
   simpa using this
-
-/-- Because 200 EUR is below any plausible RMMG, the smallest permitted instalment never needs a guarantee when the RMMG
-in force is at least 200 EUR; the guarantee matters only for larger instalments. -/
-theorem minimal_instalment_no_guarantee (rmmg : Int) (h : 20000 ≤ rmmg) :
-    planNeedsGuarantee 20000 rmmg = false := by
-  simp [planNeedsGuarantee]; omega
 
 /-- Imputation conserves the amount recovered and never pays capital while interest is outstanding. -/
 theorem impute_conserves (r d : Int) :

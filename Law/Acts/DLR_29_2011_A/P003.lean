@@ -1,747 +1,596 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
-# Decreto Legislativo Regional n.º 29/2011/A (resíduos, Açores) — batch 003
+# DLR 29/2011/A (Açores, waste management): licence life-cycle, concession contract, SRIR registration
 
-## Articles formalized (context `decreto`)
-* Licence (Secção III): 101 (revisão oficiosa), 102 (revisão a pedido), 103 (transmissão), 104 (suspensão e
-  revogação), 105 (suspensão e cessação voluntárias), 106 (entrega do alvará).
-* Concession (Capítulo IV, Secção II): 119 (prazo), 120 (início), 124 (propriedade dos bens), 128 (certificação da
-  qualidade), 129 (planos plurianuais), 132 (tarifas), 136 (fiscalização, n.º 4), 138 (seguro), 140 (suspensão do
-  serviço), 141 (caução), 142 (execução da garantia), 147 (projectos de engenharia), 148 (multas), 155 (resgate).
-* SRIR (Capítulo V): 161 (inscrição e registo obrigatórios), 163 (inscrição), 165 (recusa), 167 (mapas de registo).
+## Articles formalized
+Licence life-cycle: 101 (ex officio review), 102 (review on request), 103 (transfer), 104 (suspension and revocation),
+105 (voluntary suspension and cessation), 106 (handing in the alvará).
+Concession: 119 (term), 120 (start), 124 (ownership of assets, compensation), 128 (quality certification), 129
+(multi-year plans), 132 (tariffs), 136 (supervision duties and reports), 138 (insurance), 140 (suspension of service),
+141 and 142 (bank guarantee), 147 (engineering projects), 148 (contractual fines), 155 (redemption).
+SRIR: 161 (who must register), 163 (registration), 165 (refusal), 167 (registration maps).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`. "No prazo de N dias a contar de X" is read as: the start day X is excluded and the last day
-  (X + N) is included (`noPrazo`), as in Código Civil art. 279.º b). Periods of "dias úteis" (art. 163 n.º 3) are given
-  as a count of business days elapsed, since the business-day calendar is not part of this act.
-* Where the text names no starting point (art. 103 n.º 3, 105 n.º 3, 132 n.º 3), the receipt of the request, or the
-  submission of the budget, is the start: a reading.
-* Index updates (art. 138 n.º 3, 141 n.º 7, 148 n.º 5) multiply by `1 + ipc`, `ipc` in milli-percent, truncated to a
-  cent; the statute gives no rounding rule. The index may be negative; the text says "actualizado", not "aumentado".
-* Facts the statute leaves to judgment ("adequadas", "atendíveis", "risco significativo") are `Bool` inputs. Discretionary
-  powers ("pode") are encoded as the condition under which the power exists, not as an obligation to use it.
-* Art. 124 n.º 2: "no prazo de 18 meses antes do termo" has two readings: the option is exercised in the last 18 months
-  (`Leitura124.ultimos18Meses`) or at least 18 months before the end (`Leitura124.antecedencia18Meses`).
-* Art. 165: n.º 1 a) says the request "é recusada" when poorly instructed, n.º 3 gives 10 days to cure. `recusaLiteral`
-  ignores the cure period, `recusaAposSuprimento` applies it; the second is the coherent reading
-  (`recusa_literal_inutiliza_prazo`).
-* Art. 132 n.º 4: the gain is the positive difference of average unit costs; it is not multiplied by a quantity, which
-  the text does not mention.
-* Art. 155 n.º 4: net book value = gross value revalued by a coefficient, minus tax amortisations, minus subsidies.
-  The text does not say whether the amortisations are also revalued; they are taken as given in the same terms.
+* Days are day numbers (`Law.Date.toDays`) and deadlines are plain calendar-day sums; weekend or holiday roll-over is not
+  applied (the act does not say that the CC / CPA regime applies; compare `Law.Prazos`). Only art. 163 n.º 3 ("dias úteis")
+  uses the business-day counter `Law.Prazos.addC` with the national calendar.
+* Facts that the text leaves to the authority's judgment ("adequado", "motivos de interesse público", "valor adequado")
+  are `Bool` inputs. Values the text does not give (CPI variation published by SRE Açores, the Código dos Contratos
+  Públicos direct-award threshold, the first year of the biennial certificate cycle) are parameters.
+* "Até 20 %", "superior a 20 %": strict inequalities are encoded exactly with integers (`100 * novo > 120 * antigo`).
+* Indexation by the consumer price index is encoded as a rate in milli-percent applied as `x * (100000 + r) / 100000`
+  (integer division, rounding down; the text does not say how to round).
+* Art. 102 n.º 4: "no prazo de 30 dias a contar da data de entrada do requerimento de revisão ou da realização da
+  vistoria" is read as: from the vistoria when one was carried out, otherwise from the entry of the request.
+* Art. 105 n.º 1 a): "não superior a um ano" is read as the end date not after the same day twelve months later.
+* Art. 124 n.º 3, art. 132 n.º 4: money amounts are given per unit or in the units the caller chooses; the text fixes no
+  quantity.
+* Art. 132 n.º 5: "diferença superior a 10 %" is read relative to the forecast quantity.
+* Art. 138 n.º 6: the notice is late when given more than 30 days after the termination took effect.
+* Art. 165: n.º 1 says the registration "é recusada sempre que" the request is deficient; n.º 3 requires notifying the
+  applicant and allowing 10 days to cure. Both are encoded (`art165Literal`, `art165Outcome`) and compared.
 
 ## Findings
-None.
+None: the points that looked like gaps (the cap of 30 years versus excluded delays in art. 119, refusal versus cure in
+art. 165) are resolved by the article's own other paragraphs.
 
 ## Left out
-Art. 101 n.º 1 (duty of preventive measures with the best available techniques: open-textured), 102 n.º 5, 103 n.º 4,
-104 n.º 5 (entries in the alvará), 105 n.º 4, 106 n.º 2 (measures "sempre que necessário"), 124 n.º 1 beyond the
-reversion rule, 128 n.º 4 and 5 (powers of ERSARA, "poderá impor"), 129 n.º 1 and 4 (funding sources),
-132 n.º 6, 136 n.º 1 to 3 and 5, 138 n.º 1 and 7, 141 n.º 4, 5 and 8, 142 n.º 3 beyond the allocation of expenses,
-147 n.º 1 and 3, 148 n.º 4 and 6, 155 n.º 3 (amount fixed by an independent entity "atendendo ao valor contabilístico e ao
-rendimento esperado": open-textured), 161 and 163 n.º 2 (descriptive), 167 n.º 1 and 3.
-Each is organisational, descriptive, or a discretionary power with no decidable condition.
+Art. 101 n.º 1 and 129 n.º 4-5 (funding sources and contract content are descriptive), 103 n.º 1 "transmitted under the
+licensed terms" is encoded only as a flag, 136 n.ºs 1-3 (competence, access), 128 n.ºs 4-5 (ERSARA monitoring, optional
+stricter control), 124 n.º 2 compensation computed as in n.º 3.
 -/
 
 namespace Law.Acts.DLR_29_2011_A.P003
 
 open Law
 
-/-! ## Common helpers -/
-
-/-- Same month and day `n` years later; if that day does not exist, the last day of that month. -/
-def addYears (t : Date) (n : Nat) : Date :=
-  ⟨t.y + n, t.m, min t.d (Date.daysInMonth (t.y + n) t.m)⟩
-
-/-- An act on `act` is within `n` days of `start`: start day excluded, last day included. -/
-def noPrazo (start : Date) (n : Nat) (act : Date) : Prop := act ≤ Date.addDays start n
-
-instance (start : Date) (n : Nat) (act : Date) : Decidable (noPrazo start n act) :=
-  inferInstanceAs (Decidable (act ≤ Date.addDays start n))
-
-/-- Update of an amount by the consumer price index (`ipc` in milli-percent), truncated to a cent. -/
-def actualizar (v : Cents) (ipc : Rate) : Cents := v * (100000 + ipc) / 100000
-
-/-! ## Art. 101 — Revisão oficiosa da licença -/
-
-/-- The three situations of art. 101 n.º 3 a), b), c). -/
-structure Situacao101 where
-  /-- a) entrada em vigor de novos dispositivos legais ou aprovação de novas normas técnicas -/
-  novaNorma : Bool
-  /-- b) necessidade de medidas contra efeitos negativos para a saúde pública, segurança ou ambiente -/
-  efeitosNegativos : Bool
-  /-- c) alteração significativa das circunstâncias de facto existentes à data da licença -/
-  alteracaoCircunstancias : Bool
-
-def Situacao101.alguma (s : Situacao101) : Bool :=
-  s.novaNorma || s.efeitosNegativos || s.alteracaoCircunstancias
-
-/-- Source: DLR 29/2011/A [decreto] art. 101 n.º 2 (vigor 1900-01-01). The licensing entity may impose measures only by
-reasoned decision, for negative effects not foreseen that occurred during the waste management operations. -/
-def podeImporMedidas (efeitoNaoPrevisto decisaoFundamentada : Bool) : Bool :=
-  efeitoNaoPrevisto && decisaoFundamentada
-
-/-- Source: DLR 29/2011/A [decreto] art. 101 n.º 3 (vigor 1900-01-01). In the case of n.º 2 the entity fixes a deadline
-for adopting the measures in the situations a), b) and c). -/
-def fixaPrazoParaMedidas (efeitoNaoPrevisto decisaoFundamentada : Bool) (s : Situacao101) : Bool :=
-  podeImporMedidas efeitoNaoPrevisto decisaoFundamentada && s.alguma
-
-/-- Source: DLR 29/2011/A [decreto] art. 101 n.º 4 (vigor 1900-01-01). In the situations of n.º 3 the operator is given
-at most 20 days to comment on the changes; `dias` is the period granted. -/
-def prazoPronunciaValido (s : Situacao101) (dias : Nat) : Bool :=
-  !s.alguma || decide (dias ≤ 20)
-
-/-! ## Art. 102 — Revisão a pedido do titular -/
-
-/-- Operation before (`ant`) and after (`nov`) the intended change, art. 102 n.º 1. -/
-structure Alteracao102 where
-  aditaModificaOperacao : Bool
-  aditaModificaResiduo : Bool
-  capacidadeAnt : Nat
-  capacidadeNov : Nat
-  areaAnt : Nat
-  areaNov : Nat
-  quantidadeAnt : Nat
-  quantidadeNov : Nat
-  alteraMetodosOuEquipamentos : Bool
-
-/-- "Aumento superior a 20 %": the new value exceeds the old by more than 20 % of the old. -/
-def aumentoSuperior20 (ant nov : Nat) : Bool := decide (nov * 100 > ant * 120)
-
-/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 1 (vigor 1900-01-01). The holder must request a review when at least one
-of a) to f) holds (type of operation, type of waste, capacity, area or quantity increased by more than 20 %, methods
-or equipment). The caveat "sem prejuízo do disposto no artigo 77.º" is not modelled. -/
-def deveRequererRevisao (a : Alteracao102) : Bool :=
-  a.aditaModificaOperacao || a.aditaModificaResiduo ||
-  aumentoSuperior20 a.capacidadeAnt a.capacidadeNov ||
-  aumentoSuperior20 a.areaAnt a.areaNov ||
-  aumentoSuperior20 a.quantidadeAnt a.quantidadeNov ||
-  a.alteraMetodosOuEquipamentos
-
-/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 2 (vigor 1900-01-01). The request is accompanied by the proof of payment of
-the fee and by the relevant elements of the licence request for the intended changes, except those that already
-instructed the previous request and remain valid (`elementosEmFalta` is the number of elements missing). -/
-def pedidoRevisaoInstruido (taxaComprovada : Bool) (elementosEmFalta : Nat) : Bool :=
-  taxaComprovada && decide (elementosEmFalta = 0)
-
-/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 3 (vigor 1900-01-01). The environmental authority may make approval
-depend on an inspection (`vistoria`) under art. 90: the condition is only discretion, so approval before the
-inspection is possible only when the authority did not require it. -/
-def aprovacaoPermitida (vistoriaExigida vistoriaRealizada : Bool) : Bool :=
-  !vistoriaExigida || vistoriaRealizada
-
-/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 4 (vigor 1900-01-01). The final decision is due within 30 days from the
-entry of the request or, if there is an inspection, from the inspection. Reading: when the inspection is held, the
-period runs from it. -/
-def limiteDecisaoRevisao (entrada : Date) (vistoria : Option Date) : Date :=
-  Date.addDays (vistoria.getD entrada) 30
-
-/-! ## Art. 103 — Transmissão da licença -/
-
-/-- Content of the joint request of art. 103 n.º 2 a) to f). -/
-structure Requerimento103 where
-  identificacaoTransmissario : Bool
-  documentosRequisitosAterro : Bool
-  declaracaoTitular : Bool
-  declaracaoTransmissario : Bool
-  responsavelTecnico : Bool
-  garantiaESeguro : Bool
-
-/-- Source: DLR 29/2011/A [decreto] art. 103 n.º 2 (vigor 1900-01-01). The joint request must contain a), c), d), e); b) and
-f) are required when the operation is a landfill ("caso aplicável"; "caso se trate de operação de deposição de resíduos
-em aterro"). -/
-def requerimentoCompleto (aterro : Bool) (r : Requerimento103) : Bool :=
-  r.identificacaoTransmissario && r.declaracaoTitular && r.declaracaoTransmissario && r.responsavelTecnico &&
-  (!aterro || (r.documentosRequisitosAterro && r.garantiaESeguro))
-
-/-- Source: DLR 29/2011/A [decreto] art. 103 n.º 1 (vigor 1900-01-01). The licence may be transmitted if the transferee runs
-the operation under the licensed terms and conditions, after obtaining prior authorization. -/
-def transmissaoPermitida (opera_nos_termos_licenciados autorizacaoPrevia : Bool) : Bool :=
-  opera_nos_termos_licenciados && autorizacaoPrevia
-
-/-- Source: DLR 29/2011/A [decreto] art. 103 n.º 3 (vigor 1900-01-01). The licensing entity decides within 20 days; read as
-counted from the receipt of the request. -/
-def limiteDecisaoTransmissao (recepcao : Date) : Date := Date.addDays recepcao 20
-
-/-! ## Art. 104 — Suspensão e revogação da licença -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 2 (vigor 1900-01-01). The licence is suspended when a) there is, or may be,
-a significant risk of negative effects (regardless of fault or proof of damage), or b) the holder did not comply, within the
-fixed deadline, with the changes imposed in an art. 101 review. -/
-def licencaSuspensa (riscoSignificativo naoCumpriuAlteracoesNoPrazo : Bool) : Bool :=
-  riscoSignificativo || naoCumpriuAlteracoesNoPrazo
-
-/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 3 (vigor 1900-01-01). Suspension lasts until the facts that caused it
-cease to exist; it is preceded by a hearing of the holder, who has at most five days (`diasAudicao`). -/
-def suspensaoRegular (factosPersistem : Bool) (audicaoRealizada : Bool) (diasAudicao : Nat) : Bool × Bool :=
-  (factosPersistem, audicaoRealizada && decide (diasAudicao ≤ 5))
-
-/-- Facts of art. 104 n.º 4. -/
-structure Revogacao104 where
-  /-- a) inviável a adopção das medidas impostas numa revisão oficiosa (art. 101 n.º 3 b)) -/
-  medidasInviaveis : Bool
-  /-- b) incumprimento reiterado da licença ou das medidas impostas numa revisão oficiosa -/
-  incumprimentoReiterado : Bool
-  /-- c) não assegurada a constante adopção de medidas preventivas e melhores técnicas -/
-  medidasPreventivasNaoAssseguradas : Bool
-  /-- c) daí resultando efeitos negativos evitáveis para o ambiente -/
-  efeitosNegativosEvitaveis : Bool
-  /-- d) realização de operação proibida pelos n.os 3 e 4 do artigo 15.º -/
-  operacaoProibida : Bool
-
-/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 4 (vigor 1900-01-01). The licence is revoked, in whole or in part, when a),
-b), c) (lack of preventive measures with avoidable negative effects) or d) holds. -/
-def licencaRevogada (r : Revogacao104) : Bool :=
-  r.medidasInviaveis || r.incumprimentoReiterado ||
-  (r.medidasPreventivasNaoAssseguradas && r.efeitosNegativosEvitaveis) || r.operacaoProibida
-
-/-! ## Art. 105 — Suspensão e cessação voluntárias -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 1 a) (vigor 1900-01-01). A voluntary suspension lasts at least 30 days and at
-most one year (`addYears`). -/
-def suspensaoVoluntariaValida (inicio fim : Date) : Prop :=
-  Date.addDays inicio 30 ≤ fim ∧ fim ≤ addYears inicio 1
-
-instance (inicio fim : Date) : Decidable (suspensaoVoluntariaValida inicio fim) :=
-  inferInstanceAs (Decidable (_ ∧ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 1 b) (vigor 1900-01-01). Ceasing the activity depends on the licensing
-entity accepting the request for renunciation of the licence. -/
-def cessacaoVoluntariaAutorizada (renunciaAceite : Bool) : Bool := renunciaAceite
-
-/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 2 (vigor 1900-01-01). Within 15 days of the request the entity may ask for
-supplementary information (last day to ask). -/
-def limitePedidoInformacaoSuplementar (pedido : Date) : Date := Date.addDays pedido 15
-
-/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 3 (vigor 1900-01-01). The entity must decide within 30 days; the text gives no
-starting point, so it is taken to be the date of the request. -/
-def limiteDecisaoSuspensaoOuCessacao (pedido : Date) : Date := Date.addDays pedido 30
-
-/-! ## Art. 106 — Entrega do alvará -/
-
-/-- Situations of art. 106 n.º 1. -/
-inductive Situacao106
-  | caducidadeRevogacaoSuspensao
-  | cessacaoOuSuspensaoVoluntaria
-
-/-- Source: DLR 29/2011/A [decreto] art. 106 n.º 1 (vigor 1900-01-01). The alvará is handed over to the licensing entity: in
-the case of expiry, revocation or suspension within 10 days of the notification; in the case of voluntary cessation or
-suspension, together with the request. -/
-def limiteEntregaAlvara (s : Situacao106) (notificacao requerimento : Date) : Date :=
-  match s with
-  | .caducidadeRevogacaoSuspensao => Date.addDays notificacao 10
-  | .cessacaoOuSuspensaoVoluntaria => requerimento
-
-/-! ## Art. 119 — Prazo da concessão -/
-
-/-- A delay in the works or equipment (art. 119 n.º 3), in months. -/
-structure Atraso where
-  meses : Nat
-  /-- "alterações anormais e imprevisíveis das circunstâncias ou outras razões não imputáveis à concessionária" -/
-  naoImputavelConcessionaria : Bool
-  /-- "julgadas atendíveis pela concedente" -/
-  atendivel : Bool
-  /-- "mediante despacho fundamentado" -/
-  despachoFundamentado : Bool
-
-/-- A delay is left out of the term when it is not attributable to the concessionaire, found acceptable by the grantor,
-by reasoned order. -/
-def Atraso.excluido (a : Atraso) : Bool :=
-  a.naoImputavelConcessionaria && a.atendivel && a.despachoFundamentado
-
-/-- Months of delay left out of the count. -/
-def mesesExcluidos (as : List Atraso) : Nat :=
-  as.foldl (fun acc a => if a.excluido then acc + a.meses else acc) 0
-
-/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 3 (vigor 1900-01-01). Delays found acceptable are not counted in the term of
-the contract: months counted = months elapsed since the contract minus excluded months. -/
-def mesesContados (decorridos : Nat) (as : List Atraso) : Nat := decorridos - mesesExcluidos as
-
-/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 1, 2 (vigor 1900-01-01). The term of the concession, counted from the date of
-the contract (construction and installation included), is at most 30 years (360 months), and does not exceed the period
-indispensable to recover the investment and remunerate the capital (`mesesIndispensaveis`; its value is a judgment of
-proportionality and an input). -/
-def prazoConcessaoValido (prazoMeses mesesIndispensaveis : Nat) : Bool :=
-  decide (prazoMeses ≤ 360) && decide (prazoMeses ≤ mesesIndispensaveis)
-
-/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 4 (vigor 1900-01-01). Extending the term initially contracted is possible only
-exceptionally, within a process of economic and financial rebalancing under art. 121. -/
-def prorrogacaoAdmitida (excepcional emReequilibrio : Bool) : Bool := excepcional && emReequilibrio
-
-/-! ## Art. 120 — Início da concessão -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 120 n.º 1 (vigor 1900-01-01). A transition period, from the date of the contract to
-the start of operation, is at most 12 months. -/
-def periodoTransicaoValido (meses : Nat) : Bool := decide (meses ≤ 12)
-
-/-- Source: DLR 29/2011/A [decreto] art. 120 n.º 2 (vigor 1900-01-01). The date relevant for the responsibilities of the
-parties is the date of the contract, not the start of operation. -/
-def dataParaResponsabilidades (celebracao _inicioFuncionamento : Date) : Date := celebracao
-
-/-! ## Art. 124 — Propriedade dos bens afectos à concessão -/
-
-/-- Destination of the assets at the end of the concession. -/
-inductive Destino
-  | regiao
-  | associacaoOuMunicipios
-  deriving DecidableEq, Repr
-
-/-- The two readings of "no prazo de 18 meses antes do termo da concessão". -/
-inductive Leitura124
-  | ultimos18Meses
-  | antecedencia18Meses
-  deriving DecidableEq, Repr
-
-/-- The option is exercised `mesesAntesDoTermo` months before the end of the concession. -/
-def opcaoNoPrazo (l : Leitura124) (mesesAntesDoTermo : Nat) : Bool :=
-  match l with
-  | .ultimos18Meses => decide (mesesAntesDoTermo ≤ 18)
-  | .antecedencia18Meses => decide (18 ≤ mesesAntesDoTermo)
-
-/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 1, 2 (vigor 1900-01-01). At the end of the concession the assets not owned by
-public entities revert to the Region, free of charge. For urban waste they may instead revert to an association of
-municipalities or to the municipalities that use the system, if the option is exercised in time, the indemnity of n.º 3
-is paid and the grantor approves. -/
-def destinoDosBens (l : Leitura124) (residuosUrbanos : Bool) (opcaoExercida : Bool) (mesesAntesDoTermo : Nat)
-    (indemnizacaoPaga aprovadaPelaConcedente : Bool) : Destino :=
-  if residuosUrbanos && opcaoExercida && opcaoNoPrazo l mesesAntesDoTermo && indemnizacaoPaga &&
-      aprovadaPelaConcedente then .associacaoOuMunicipios else .regiao
-
-/-- A new investment of the concessionaire (art. 124 n.º 3). -/
-structure Investimento where
-  /-- valor contabilístico corrigido da depreciação monetária -/
-  valorCorrigido : Cents
-  /-- amortizações fiscais acumuladas -/
-  amortizacoesFiscais : Cents
-  /-- expansão, modernização ou diversificação dos serviços -/
-  expansaoModernizacaoDiversificacao : Bool
-  /-- não previstos no contrato por impossibilidade de previsão -/
-  naoPrevistoNoContrato : Bool
-  /-- feitos a cargo da concessionária -/
-  aCargoConcessionaria : Bool
-  /-- aprovados ou impostos pela concedente -/
-  aprovadoOuImpostoPelaConcedente : Bool
-
-def Investimento.elegivel (i : Investimento) : Bool :=
-  i.expansaoModernizacaoDiversificacao && i.naoPrevistoNoContrato && i.aCargoConcessionaria &&
-  i.aprovadoOuImpostoPelaConcedente
-
-/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 3 (vigor 1900-01-01). Indemnity for one investment: corrected book value net
-of tax amortisations, when the investment qualifies and is not fully amortised; zero otherwise. -/
-def indemnizacaoInvestimento (i : Investimento) : Cents :=
-  if i.elegivel then max 0 (i.valorCorrigido - i.amortizacoesFiscais) else 0
-
-/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 3 (vigor 1900-01-01). Total indemnity at the end of the concession. -/
-def indemnizacaoTermo (is : List Investimento) : Cents :=
-  is.foldl (fun acc i => acc + indemnizacaoInvestimento i) 0
-
-/-! ## Art. 128 — Certificação da qualidade -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 1 (vigor 1900-01-01). In the first two years of operation the concessionaire
-certifies its quality management system, at least under NP EN ISO 9001, with a scope covering all the concessioned
-services. -/
-def certificacaoCumprida (inicioFuncionamento dataCertificacao : Date) (normaISO9001 todosOsServicos : Bool) : Prop :=
-  dataCertificacao ≤ addYears inicioFuncionamento 2 ∧ normaISO9001 = true ∧ todosOsServicos = true
-
-instance (a b : Date) (c d : Bool) : Decidable (certificacaoCumprida a b c d) :=
-  inferInstanceAs (Decidable (_ ∧ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 2 (vigor 1900-01-01). A copy of the latest certificate is sent to the grantor
-every two years, in January of the year concerned. `anoBase` is the year of the first sending (the text does not fix
-it); a date is a valid sending date when it falls in January of a year two years apart from `anoBase`. -/
-def envioCertificadoValido (anoBase : Nat) (data : Date) : Prop :=
-  data.m = 1 ∧ anoBase ≤ data.y ∧ (data.y - anoBase) % 2 = 0
-
-instance (a : Nat) (d : Date) : Decidable (envioCertificadoValido a d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 3 (vigor 1900-01-01). A certification is accepted when it conforms to NP EN ISO
-9001 and was granted under the accreditation of a certification body accredited by IPAC or by an entity covered by the
-multilateral recognition agreements (MLA) of the EA and IAF. -/
-def certificacaoAceite (conformeNPENISO9001 acreditadoIPAC acreditadoMLA_EA_IAF : Bool) : Bool :=
-  conformeNPENISO9001 && (acreditadoIPAC || acreditadoMLA_EA_IAF)
-
-/-! ## Art. 129 — Planos integrados de actividades e financeiros plurianuais -/
-
-/-- The elements a) to h) of art. 129 n.º 3. -/
-structure Plano129 where
-  objectivos : Bool
-  obrasAccoesEquipamentos : Bool
-  caracterizacaoDiagnostico : Bool
-  planoFinanciamento : Bool
-  planoInvestimentos : Bool
-  planoOperacao : Bool
-  planoManutencao : Bool
-  planoSeguranca : Bool
-
-def Plano129.completo (p : Plano129) : Bool :=
-  p.objectivos && p.obrasAccoesEquipamentos && p.caracterizacaoDiagnostico && p.planoFinanciamento &&
-  p.planoInvestimentos && p.planoOperacao && p.planoManutencao && p.planoSeguranca
-
-/-- Source: DLR 29/2011/A [decreto] art. 129 n.º 2, 3 (vigor 1900-01-01). A plan is valid and elaborated for five years, is
-proposed and adopted after approval, certified by an auditor accepted by the grantor, and contains at least the
-elements a) to h). -/
-def planoValido (anos : Nat) (aprovado certificadoPorAuditor : Bool) (p : Plano129) : Bool :=
-  decide (anos = 5) && aprovado && certificadoPorAuditor && p.completo
-
-/-- Source: DLR 29/2011/A [decreto] art. 129 n.º 5 (vigor 1900-01-01). The concession contract must provide the conditions
-applicable to the grants and subsidies of n.º 4 b). -/
-def contratoPrevCondicoesSubsidios (preve : Bool) : Bool := preve
-
-/-! ## Art. 132 — Fixação e revisão das tarifas -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 1 (vigor 1900-01-01). A change in tariffs always depends on approval by the
-grantor, after prior opinion of ERSARA. -/
-def alteracaoTarifariaValida (parecerPrevioERSARA aprovadaPelaConcedente : Bool) : Bool :=
-  parecerPrevioERSARA && aprovadaPelaConcedente
-
-/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 1, 2 (vigor 1900-01-01). The tariff project for year `ano` is submitted
-within the annual budget by the end of September of the previous year (30 September included). -/
-def projectoTarifarioEmTempo (ano : Nat) (entrega : Date) : Prop :=
-  entrega ≤ ⟨ano - 1, 9, 30⟩
-
-instance (a : Nat) (d : Date) : Decidable (projectoTarifarioEmTempo a d) :=
-  inferInstanceAs (Decidable (d ≤ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 3 (vigor 1900-01-01). The grantor pronounces on the budget and tariff
-project within 60 days; read as counted from the submission. -/
-def limitePronunciaConcedente (entrega : Date) : Date := Date.addDays entrega 60
-
-/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 4 (vigor 1900-01-01). The concessionaire is entitled to 50 % of the
-productivity gains, i.e. of the (positive) difference between the budgeted and the actual average unit cost; exact value
-in 10⁻⁵ cent (`Law.scaled`, 50 % = 50 000 milli-percent). -/
-def ganhoConcessionaria (custoUnitarioPrevisto custoUnitarioEfectivo : Cents) : Int :=
-  scaled (max 0 (custoUnitarioPrevisto - custoUnitarioEfectivo)) 50000
-
-/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 5 (vigor 1900-01-01). When the quantity of waste actually delivered differs
-from the forecast by more than 10 % (of the forecast), there is an adjustment of tariffs at the end of the year. -/
-def hasAcertoTarifas (previsto efectivo : Nat) : Bool :=
-  decide ((if previsto ≤ efectivo then efectivo - previsto else previsto - efectivo) * 100 > previsto * 10)
-
-/-! ## Art. 136 — Fiscalização, n.º 4 -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 a) (vigor 1900-01-01). The programme of internal quality and environmental
-audits for the following year, with the non-conformities found, is sent in the last quarter (October to December). -/
-def programaAuditoriasEmTempo (envio : Date) (ano : Nat) : Prop :=
-  envio.y = ano ∧ 10 ≤ envio.m ∧ envio.m ≤ 12
-
-instance (e : Date) (a : Nat) : Decidable (programaAuditoriasEmTempo e a) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 b) (vigor 1900-01-01). The accounting documents of the financial year `exercicio`
-(management report and accounts, certified by an auditor accepted by the grantor) are sent by the end of the first
-half of the following year (30 June included). -/
-def documentosContabilisticosEmTempo (exercicio : Nat) (envio : Date) (certificados : Bool) : Prop :=
-  envio ≤ ⟨exercicio + 1, 6, 30⟩ ∧ certificados = true
-
-instance (x : Nat) (e : Date) (c : Bool) : Decidable (documentosContabilisticosEmTempo x e c) :=
-  inferInstanceAs (Decidable (_ ∧ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 (vigor 1900-01-01). The sending is made annually and simultaneously to the
-grantor and to ERSARA: the two sending dates are the same. -/
-def envioSimultaneo (aConcedente aERSARA : Date) : Prop := aConcedente = aERSARA
-
-instance (a b : Date) : Decidable (envioSimultaneo a b) := inferInstanceAs (Decidable (a = b))
-
-/-! ## Art. 138 — Responsabilidade civil extracontratual -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 2 (vigor 1900-01-01). Proof of the existence and validity of the policy is
-given to the grantor by 31 January of each year. -/
-def provaApoliceEmTempo (ano : Nat) (data : Date) : Prop := data ≤ ⟨ano, 1, 31⟩
-
-instance (a : Nat) (d : Date) : Decidable (provaApoliceEmTempo a d) := inferInstanceAs (Decidable (d ≤ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 3 (vigor 1900-01-01). The minimum capital of each year is updated
-automatically on 31 March by the consumer price index of the previous calendar year (`ipc`, milli-percent). -/
-def capitalMinimoActualizado (capital : Cents) (ipc : Rate) : Cents := actualizar capital ipc
-
-/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 4 (vigor 1900-01-01). The policy covers losses occurring during its term, when
-claimed up to two years after they occur. -/
-def sinistroCoberto (ocorrencia reclamacao : Date) (ocorreuNaVigencia : Bool) : Prop :=
-  ocorreuNaVigencia = true ∧ reclamacao ≤ addYears ocorrencia 2
-
-instance (o r : Date) (b : Bool) : Decidable (sinistroCoberto o r b) := inferInstanceAs (Decidable (_ ∧ _))
-
-/-- Parties to whom a deductible may be set up. -/
-inductive Parte
-  | titularDoSeguro
-  | terceiroLesado
-  deriving DecidableEq, Repr
-
-/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 5 (vigor 1900-01-01). The policy may include a deductible, which cannot be
-set up against injured third parties. -/
-def franquiaOponivelA (p : Parte) : Bool :=
-  match p with
-  | .titularDoSeguro => true
-  | .terceiroLesado => false
-
-/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 6 (vigor 1900-01-01). On termination the insurer must inform the grantor within
-30 days of the date it took effect, otherwise the termination cannot be set up against third parties. -/
-def resolucaoOponivelATerceiros (efeitos comunicacao : Date) : Prop := noPrazo efeitos 30 comunicacao
-
-instance (e c : Date) : Decidable (resolucaoOponivelATerceiros e c) := inferInstanceAs (Decidable (noPrazo e 30 c))
-
-/-! ## Art. 140 — Suspensão do serviço -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 140 n.º 1, 2 (vigor 1900-01-01). The concessionaire may suspend the service to a user
-in arrears for more than 120 days, until the debt is paid, and only with the approval of the grantor. -/
-def podeSuspenderServico (diasEmMora : Nat) (aprovadaPelaConcedente : Bool) : Bool :=
-  decide (diasEmMora > 120) && aprovadaPelaConcedente
-
-/-- Source: DLR 29/2011/A [decreto] art. 140 n.º 1 (vigor 1900-01-01). The suspension lasts until the debt is paid. -/
-def suspensaoServicoMantem (debitoPago : Bool) : Bool := !debitoPago
-
-/-! ## Art. 141 — Caução -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 3 (vigor 1900-01-01). The guarantee is provided for successive periods of
-five years (the end of the period that starts on `inicio`). -/
-def fimPeriodoCaucao (inicio : Date) : Date := addYears inicio 5
-
-/-- Terms of the bank guarantee, art. 141 n.º 6. -/
-structure Garantia where
-  valor : Cents
-  instituicaoAutorizadaBdP : Bool
-  beneficiariaRegiao : Bool
-  autonoma : Bool
-  incondicional : Bool
-  irrevogavel : Bool
-  aPrimeiraSolicitacao : Bool
-  /-- days within which it is payable after the beneficiary's request -/
-  diasParaLiquidacao : Nat
-
-/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 6 (vigor 1900-01-01). The guarantee is a bank guarantee with an institution
-authorised by Banco de Portugal naming the Região as beneficiary, worth at least 5 % of the global investment
-(`investimento`), autonomous, unconditional, irrevocable, on first demand, payable within five days of the request. -/
-def garantiaValida (investimento : Cents) (g : Garantia) : Bool :=
-  g.instituicaoAutorizadaBdP && g.beneficiariaRegiao &&
-  decide (g.valor * 100000 ≥ scaled investimento 5000) &&
-  g.autonoma && g.incondicional && g.irrevogavel && g.aPrimeiraSolicitacao &&
-  decide (g.diasParaLiquidacao ≤ 5)
-
-/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 7 (vigor 1900-01-01). The guarantee value is updated in the first quarter of
-each year by the consumer price index of the previous year. -/
-def caucaoActualizada (valor : Cents) (ipc : Rate) : Cents := actualizar valor ipc
-
-/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 2 (vigor 1900-01-01). When the concessionaire has not paid, or contests, the
-fines for breach of contractual obligations, the guarantee may be called without a court decision, by order of the
-grantor. -/
-def podeExecutarCaucao (multaNaoPagaOuContestada despachoConcedente : Bool) : Bool :=
-  multaNaoPagaOuContestada && despachoConcedente
-
-/-! ## Art. 142 — Execução e liberação da garantia -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 142 n.º 1 (vigor 1900-01-01). When the guarantee is executed, wholly or partly, the
-holder must prove its reinforcement or a new guarantee within 60 days of notification by the beneficiary. -/
-def limiteReforcoGarantia (notificacao : Date) : Date := Date.addDays notificacao 60
-
-/-- Source: DLR 29/2011/A [decreto] art. 142 n.º 2 (vigor 1900-01-01). The guarantee stays in force until cancelled by written
-communication of the environmental authority to the issuing institution, after definitive cessation of the concessioned
-activity and verification that the obligations were met. -/
-def garantiaPodeSerCancelada (cessacaoDefinitiva obrigacoesVerificadas comunicacaoEscrita : Bool) : Bool :=
-  cessacaoDefinitiva && obrigacoesVerificadas && comunicacaoEscrita
-
-/-- Source: DLR 29/2011/A [decreto] art. 142 n.º 3 (vigor 1900-01-01). The expenses of providing and maintaining the guarantee
-are borne by the holder. -/
-def suportaDespesasDaCaucao (p : Parte) : Bool :=
-  match p with
-  | .titularDoSeguro => true
-  | .terceiroLesado => false
-
-/-! ## Art. 147 — Aprovação dos projectos de engenharia -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 2 (vigor 1900-01-01). Engineering projects, and their changes, need prior
-approval of the grantor after binding opinion of ERSARA when the value exceeds the threshold from which the Código dos
-Contratos Públicos no longer allows direct award for public works contracts (`limiteAjusteDirecto`, a parameter). -/
-def exigeAprovacaoPrevia (valor limiteAjusteDirecto : Cents) : Bool := decide (valor > limiteAjusteDirecto)
-
-/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 2 (vigor 1900-01-01). The approval is valid when, if required, the grantor
-approved it after a binding opinion of ERSARA. -/
-def projectoAprovado (valor limiteAjusteDirecto : Cents) (parecerVinculativoERSARA aprovacaoConcedente : Bool) : Bool :=
-  !exigeAprovacaoPrevia valor limiteAjusteDirecto || (parecerVinculativoERSARA && aprovacaoConcedente)
-
-/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 4, 5 (vigor 1900-01-01). Building, demolition and works promoted by the
-concessionaire in pursuit of the object of the concession are exempt from municipal licensing, but the projects are
-submitted to the binding opinion of the municipality, which must give it within 20 days. -/
-def dispensaLicenciamentoMunicipal (prossegueObjetoDaConcessao : Bool) : Bool := prossegueObjetoDaConcessao
-
-def limiteParecerMunicipio (submissao : Date) : Date := Date.addDays submissao 20
-
-/-! ## Art. 148 — Multas contratuais -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 1 (vigor 1900-01-01). The maximum contractual fine: 1 000 000 euros, in cents. -/
-def multaMaximaInicial : Cents := 100000000
-
-/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 5 (vigor 1900-01-01). The maximum is updated automatically each January by the
-consumer price index of the previous year. -/
-def multaMaximaActualizada (limite : Cents) (ipc : Rate) : Cents := actualizar limite ipc
-
-/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 1 (vigor 1900-01-01). A fine is within the limit when it does not exceed the
-current maximum (the gravity of the infraction, the damage and the degree of fault only grade it below the maximum). -/
-def multaDentroDoLimite (multa limite : Cents) : Bool := decide (0 ≤ multa) && decide (multa ≤ limite)
-
-/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 2, 3 (vigor 1900-01-01). A fine can only be applied after a hearing of the
-concessionaire, which may submit written defence in the period fixed in the notice and before the fine. -/
-def podeAplicarMulta (audienciaRealizada : Bool) : Bool := audienciaRealizada
-
-/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 7 (vigor 1900-01-01). Fines not paid voluntarily within 30 days of fixation
-and notification may be drawn from the guarantee. -/
-def podeLevantarMultaDaCaucao (fixacaoENotificacao hoje : Date) (paga : Bool) : Bool :=
-  !paga && decide (¬ noPrazo fixacaoENotificacao 30 hoje)
-
-/-! ## Art. 155 — Resgate da concessão -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 1 (vigor 1900-01-01). The grantor may redeem the concession when reasons of
-public interest justify it, at least half of the contractual term has elapsed, and prior notice was given by registered
-letter with acknowledgment of receipt at least one year ahead (`avisoAntecedenciaDias`; a year read as 365 days is not
-imposed: the date of redemption is at least a year after the date of the notice, `addYears`). -/
-def resgatePermitido (interessePublico : Bool) (mesesDecorridos prazoContratualMeses : Nat)
-    (cartaRegistadaComAR : Bool) (aviso resgate : Date) : Prop :=
-  interessePublico = true ∧ 2 * mesesDecorridos ≥ prazoContratualMeses ∧ cartaRegistadaComAR = true ∧
-    addYears aviso 1 ≤ resgate
-
-instance (a : Bool) (b c : Nat) (d : Bool) (e f : Date) : Decidable (resgatePermitido a b c d e f) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 2 (vigor 1900-01-01). After one year from the notice the Region takes
-possession of all the assets of the concession. -/
-def regiaoEntraNaPosse (aviso hoje : Date) : Prop := addYears aviso 1 ≤ hoje
-
-instance (a h : Date) : Decidable (regiaoEntraNaPosse a h) := inferInstanceAs (Decidable (_ ≤ _))
-
-/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 4 (vigor 1900-01-01). Net book value of tangible fixed assets: gross value
-revalued by the legal monetary correction coefficient (`coef` in milli-units, 1000 = no correction), minus tax
-amortisations and minus grants and non-refundable subsidies. -/
-def valorContabilLiquido (bruto : Cents) (coef : Int) (amortizacoesFiscais subsidios : Cents) : Cents :=
-  bruto * coef / 1000 - amortizacoesFiscais - subsidios
-
-/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 5 (vigor 1900-01-01). The credit for the indemnity is set off against the
-debts to the grantor for contractual fines and damages: what remains of the credit and what remains of the debts. -/
-def compensacao (credito dividas : Cents) : Cents × Cents :=
-  (max 0 (credito - dividas), max 0 (dividas - credito))
-
-/-! ## Art. 161 — Obrigatoriedade de inscrição e registo -/
-
-/-- Producer of waste, art. 161 n.º 1. Daily urban waste is the monthly average of the last three months. -/
-structure Produtor where
-  produzNaoUrbanos : Bool
-  trabalhadores : Nat
-  mediaDiariaLitros : Nat
-  mediaDiariaKg : Nat
-  produzPerigososNaoUrbanos : Bool
-  produzHospitalares : Bool
-
-/-- Source: DLR 29/2011/A [decreto] art. 161 n.º 1 (vigor 1900-01-01). A producer must register each establishment in the SRIR
-when at least one holds: a) produces non-urban waste and employs at least six workers; b) produces urban waste whose
-daily production exceeds 1100 l or 250 kg ("ou" read as either); c) produces hazardous non-urban waste; d) produces
-hospital waste. -/
-def produtorObrigadoARegisto (p : Produtor) : Bool :=
-  (p.produzNaoUrbanos && decide (6 ≤ p.trabalhadores)) ||
-  decide (p.mediaDiariaLitros > 1100) || decide (p.mediaDiariaKg > 250) ||
-  p.produzPerigososNaoUrbanos || p.produzHospitalares
-
-/-- The kinds of entity of art. 161 n.º 2 a) to g). -/
-structure Entidade161 where
-  sistemaResiduosUrbanos : Bool
-  sistemaFluxoEspecifico : Bool
-  instalacaoAvaliacaoLicenciamentoAmbiental : Bool
-  operadorMercadoOuImportador : Bool
-  operadorTransporteArmazenagemTriagemValorizacaoEliminacao : Bool
-  operadorDescontaminacaoSolos : Bool
-  administracaoRegionalOuAutarquica : Bool
-
-/-- Source: DLR 29/2011/A [decreto] art. 161 n.º 2 (vigor 1900-01-01). Also subject to registration in the SRIR is any entity of
-kinds a) to g). -/
-def entidadeSujeitaARegisto (e : Entidade161) : Bool :=
-  e.sistemaResiduosUrbanos || e.sistemaFluxoEspecifico || e.instalacaoAvaliacaoLicenciamentoAmbiental ||
-  e.operadorMercadoOuImportador || e.operadorTransporteArmazenagemTriagemValorizacaoEliminacao ||
-  e.operadorDescontaminacaoSolos || e.administracaoRegionalOuAutarquica
-
-/-! ## Art. 163 — Inscrição -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 163 n.º 1 (vigor 1900-01-01). Access to the SRIR requires prior registration of the
-entities of art. 161 on the electronic portal. -/
-def acessoAoSRIR (inscrita : Bool) : Bool := inscrita
-
-/-- Source: DLR 29/2011/A [decreto] art. 163 n.º 3 (vigor 1900-01-01). The registration is made within 30 working days from the
-start of the activity (`diasUteisDecorridos` counted by the caller, start day excluded). -/
-def inscricaoEmTempo (diasUteisDecorridos : Nat) : Bool := decide (diasUteisDecorridos ≤ 30)
-
-/-! ## Art. 165 — Recusa de inscrição -/
-
-/-- Request for registration: facts relevant to refusal. -/
-structure Pedido165 where
-  /-- elementos essenciais do registo preenchidos -/
-  essenciaisPreenchidos : Bool
-  /-- contém declarações falsas ou é inexacto -/
-  inexactoOuFalso : Bool
-  /-- days after notification in which the deficiency was cured, if it was -/
-  suprimidoEmDias : Option Nat
-
-/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 2 (vigor 1900-01-01). The request is poorly instructed when the essential
-elements of the registration are not filled in. -/
-def deficientementeInstruido (p : Pedido165) : Bool := !p.essenciaisPreenchidos
-
-/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 1 (vigor 1900-01-01). Literal reading of n.º 1: refusal whenever the request is
-poorly instructed or inexact or false, without regard to the cure period. -/
-def recusaLiteral (p : Pedido165) : Bool := deficientementeInstruido p || p.inexactoOuFalso
-
-/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 3 (vigor 1900-01-01). A poorly instructed request is notified and 10 days are
-given to cure the deficiency; the deficiency counts for refusal only if not cured within the 10 days. -/
-def deficienciaPersiste (p : Pedido165) : Bool :=
-  deficientementeInstruido p &&
-    match p.suprimidoEmDias with
-    | some d => decide (d > 10)
-    | none => true
-
-/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 1, 3 (vigor 1900-01-01). Refusal after the cure period: the request is
-refused when a deficiency persists after the 10 days, or when it is inexact or false. -/
-def recusaAposSuprimento (p : Pedido165) : Bool := deficienciaPersiste p || p.inexactoOuFalso
-
-/-! ## Art. 167 — Mapas de registo -/
-
-/-- Source: DLR 29/2011/A [decreto] art. 167 n.º 2 (vigor 1900-01-01). The entities responsible for urban waste systems and
-for specific waste-flow systems (art. 161 n.º 2 a), b)) fill in the specific registration maps, whose content bears on the
-licensed or authorised activity. -/
-def mapasEspecificos (e : Entidade161) : Bool := e.sistemaResiduosUrbanos || e.sistemaFluxoEspecifico
-
-/-- Source: DLR 29/2011/A [decreto] art. 167 n.º 4 (vigor 1900-01-01). The maps are kept for at least three years: the earliest
-date on which a map of date `data` may be discarded. -/
-def conservacaoMinimaAte (data : Date) : Date := addYears data 3
-
-/-! ## Theorems -/
-
-/-- Art. 101 n.º 3 and 4: the fixed deadline requires a reasoned decision and one of the three situations;
-without a situation the 20-day cap does not apply. -/
-theorem prazo_medidas_exige_fundamentacao (e : Bool) (s : Situacao101) :
-    fixaPrazoParaMedidas e false s = false := by
-  simp [fixaPrazoParaMedidas, podeImporMedidas]
-
-theorem prazo_pronuncia_sem_situacao (dias : Nat) :
-    prazoPronunciaValido ⟨false, false, false⟩ dias = true := by
-  simp [prazoPronunciaValido, Situacao101.alguma]
-
-theorem prazo_pronuncia_limite (s : Situacao101) (h : s.alguma = true) (dias : Nat) :
-    prazoPronunciaValido s dias = true ↔ dias ≤ 20 := by
-  simp [prazoPronunciaValido, h]
-
-/-- Art. 102 n.º 1: an increase of exactly 20 % does not require a review; one cent above does (capacity 100 → 120 vs 121),
-and any increase from zero does. -/
-theorem aumento_20_exacto : aumentoSuperior20 100 120 = false ∧ aumentoSuperior20 100 121 = true := by decide
-
-theorem aumento_a_partir_de_zero (n : Nat) (h : 0 < n) : aumentoSuperior20 0 n = true := by
-  simp [aumentoSuperior20]; omega
-
-/-- Art. 102 n.º 1: a shrinking or unchanged installation with the same operation, waste and methods needs no review. -/
-theorem sem_alteracao_sem_revisao (c a q : Nat) :
-    deveRequererRevisao ⟨false, false, c, c, a, a, q, q, false⟩ = false := by
-  simp [deveRequererRevisao, aumentoSuperior20]
+/-- Increase by more than 20 %: new value strictly above 120 % of the old one, exact in integers. -/
+def exceeds20pct (old new : Nat) : Bool := decide (120 * old < 100 * new)
+
+/-- Apply a CPI variation `r` (milli-percent) to an amount, rounding down. -/
+def indexed (x : Cents) (r : Rate) : Cents := x * (100000 + r) / 100000
+
+/-! ## Art. 101 -/
+
+/-- Situations of art. 101 n.º 3 in which the licensing entity fixes a deadline. -/
+structure Review101Case where
+  newLegalProvisionsOrTechnicalNorms : Bool
+  needMeasuresForPublicHealthSafetyEnvironment : Bool
+  significantChangeOfFactsAtLicensing : Bool
+
+/-- Source: DLR 29/2011/A [decreto] art. 101 n.º 3 (vigor 1900-01-01). The three situations in which the entity fixes a deadline for the measures. -/
+def art101DeadlineSituation (c : Review101Case) : Bool :=
+  c.newLegalProvisionsOrTechnicalNorms || c.needMeasuresForPublicHealthSafetyEnvironment ||
+    c.significantChangeOfFactsAtLicensing
+
+/-- Source: DLR 29/2011/A [decreto] art. 101 n.º 2 (vigor 1900-01-01). The entity may impose measures only by reasoned decision and for unforeseen negative effects that occurred during the operations. -/
+def art101MayImpose (unforeseenNegativeEffectsOccurred reasonedDecision : Bool) : Bool :=
+  unforeseenNegativeEffectsOccurred && reasonedDecision
+
+/-- Source: DLR 29/2011/A [decreto] art. 101 n.º 4 (vigor 1900-01-01). The hearing period granted to the operator is at most 20 days. -/
+def art101HearingPeriodOk (daysGranted : Nat) : Bool := decide (daysGranted ≤ 20)
+
+/-! ## Art. 102 -/
+
+/-- The changes of art. 102 n.º 1. Sizes are before/after (capacity, occupied area, quantity of waste). -/
+structure Change102 where
+  addsOrChangesOperationType : Bool
+  addsOrChangesWasteType : Bool
+  capacityOld : Nat
+  capacityNew : Nat
+  areaOld : Nat
+  areaNew : Nat
+  quantityOld : Nat
+  quantityNew : Nat
+  changesMethodsOrEquipment : Bool
+
+/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 1 (vigor 1900-01-01). A review request is required when at least one of a) to f) occurs (increases must exceed 20 %). -/
+def art102ReviewRequired (c : Change102) : Bool :=
+  c.addsOrChangesOperationType || c.addsOrChangesWasteType ||
+  exceeds20pct c.capacityOld c.capacityNew || exceeds20pct c.areaOld c.areaNew ||
+  exceeds20pct c.quantityOld c.quantityNew || c.changesMethodsOrEquipment
+
+/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 3 (vigor 1900-01-01). The authority may make approval depend on an inspection; this is the only effect modelled: the inspection day, if any, moves the start of the n.º 4 period. -/
+def art102DecisionDeadline (entryDay : Nat) (inspectionDay : Option Nat) : Nat :=
+  inspectionDay.getD entryDay + 30
+
+/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 4 (vigor 1900-01-01). The final decision is in time when taken within 30 days of the request or of the inspection. -/
+def art102DecisionInTime (entryDay : Nat) (inspectionDay : Option Nat) (decisionDay : Nat) : Bool :=
+  decide (decisionDay ≤ art102DecisionDeadline entryDay inspectionDay)
+
+/-- Source: DLR 29/2011/A [decreto] art. 102 n.º 2 (vigor 1900-01-01). The request must include fee receipt and the licence-application elements for the changes, except those still valid from the previous request. -/
+def art102RequestComplete (feeProof : Bool) (elementsNeeded : List Bool) : Bool :=
+  feeProof && elementsNeeded.all id
+
+/-- exactly 20 % more does not trigger a review, one unit above does. -/
+theorem art102_threshold : exceeds20pct 100 120 = false ∧ exceeds20pct 100 121 = true := by decide
+
+/-- an inspection can only postpone the deadline. -/
+theorem art102_deadline_inspection_not_earlier (e v : Nat) (h : e ≤ v) :
+    art102DecisionDeadline e none ≤ art102DecisionDeadline e (some v) := by
+  simp [art102DecisionDeadline]; omega
+
+/-! ## Art. 103 -/
+
+/-- Contents of the joint request for prior authorisation (n.º 2). -/
+structure Transfer103 where
+  transfereeIdentified : Bool
+  landfillRequirementsDocs : Bool
+  holderDeclaresWillToTransfer : Bool
+  transfereeUndertakingDeclaration : Bool
+  technicalResponsibleIdentified : Bool
+  guaranteeAndInsuranceDocs : Bool
+
+/-- Source: DLR 29/2011/A [decreto] art. 103 n.º 2 (vigor 1900-01-01). The joint request is complete when a), c), d), e) are present and, for landfill operations, also b) and f). -/
+def art103RequestComplete (isLandfill : Bool) (r : Transfer103) : Bool :=
+  r.transfereeIdentified && (!isLandfill || r.landfillRequirementsDocs) &&
+  r.holderDeclaresWillToTransfer && r.transfereeUndertakingDeclaration &&
+  r.technicalResponsibleIdentified && (!isLandfill || r.guaranteeAndInsuranceDocs)
+
+/-- Source: DLR 29/2011/A [decreto] art. 103 n.º 1 (vigor 1900-01-01). Transfer needs prior authorisation and that the transferee runs the operation under the licensed terms. -/
+def art103TransferAllowed (priorAuthorisation transfereeKeepsLicensedTerms : Bool) : Bool :=
+  priorAuthorisation && transfereeKeepsLicensedTerms
+
+/-- Source: DLR 29/2011/A [decreto] art. 103 n.º 3 (vigor 1900-01-01). The entity decides within 20 days of the request. -/
+def art103DecisionInTime (requestDay decisionDay : Nat) : Bool := decide (decisionDay ≤ requestDay + 20)
+
+/-! ## Art. 104 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 2 (vigor 1900-01-01). The licence is suspended on significant risk (regardless of fault or proof of damage) or when the holder did not comply in time with the conditions imposed in an ex officio review. -/
+def art104MustSuspend (significantRisk failedToComplyWithin101Deadline : Bool) : Bool :=
+  significantRisk || failedToComplyWithin101Deadline
+
+/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 3 (vigor 1900-01-01). Suspension lasts while the grounds persist; it must be preceded by a hearing of at most 5 days. -/
+def art104SuspensionContinues (groundsPersist : Bool) : Bool := groundsPersist
+
+/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 3 (vigor 1900-01-01). Hearing period of the holder is at most 5 days. -/
+def art104HearingPeriodOk (daysGranted : Nat) : Bool := decide (daysGranted ≤ 5)
+
+/-- Source: DLR 29/2011/A [decreto] art. 104 n.º 4 (vigor 1900-01-01). Revocation (total or partial) in cases a) to d). -/
+def art104MustRevoke (measuresUnfeasible repeatedNonCompliance preventiveMeasuresNotAssuredWithAvoidableEffects
+    prohibitedOperation : Bool) : Bool :=
+  measuresUnfeasible || repeatedNonCompliance || preventiveMeasuresNotAssuredWithAvoidableEffects || prohibitedOperation
+
+/-! ## Art. 105 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 1 a) (vigor 1900-01-01). Voluntary suspension: at least 30 days and at most one year (end not after the same day twelve months later). -/
+def art105SuspensionPeriodOk (start stop : Date) : Bool :=
+  decide (start.toDays + 30 ≤ stop.toDays) && decide (stop ≤ Law.Prazos.addMonths start 12)
+
+/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 1 b) (vigor 1900-01-01). Cessation depends on the entity accepting the renunciation of the licence. -/
+def art105CessationAllowed (priorAuthorisation renunciationAccepted : Bool) : Bool :=
+  priorAuthorisation && renunciationAccepted
+
+/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 2 (vigor 1900-01-01). The entity may ask for more information within 15 days of the request. -/
+def art105SupplementRequestInTime (requestDay askedDay : Nat) : Bool := decide (askedDay ≤ requestDay + 15)
+
+/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 3 (vigor 1900-01-01). The entity decides within 30 days of the request. -/
+def art105DecisionInTime (requestDay decisionDay : Nat) : Bool := decide (decisionDay ≤ requestDay + 30)
+
+/-- Source: DLR 29/2011/A [decreto] art. 105 n.º 3 b) (vigor 1900-01-01). For cessation, closure and post-closure maintenance must be assured. -/
+def art105CessationCriteria (closureAndAftercareAssured : Bool) : Bool := closureAndAftercareAssured
+
+/-- 29 days of voluntary suspension are too short, 30 are enough. -/
+theorem art105_minimum :
+    art105SuspensionPeriodOk ⟨2024, 3, 1⟩ ⟨2024, 3, 30⟩ = false ∧
+    art105SuspensionPeriodOk ⟨2024, 3, 1⟩ ⟨2024, 3, 31⟩ = true := by decide
+
+/-- A one-year suspension starting on 2024-03-01 may end on 2025-03-01 but not a day later. -/
+theorem art105_maximum :
+    art105SuspensionPeriodOk ⟨2024, 3, 1⟩ ⟨2025, 3, 1⟩ = true ∧
+    art105SuspensionPeriodOk ⟨2024, 3, 1⟩ ⟨2025, 3, 2⟩ = false := by decide
+
+/-! ## Art. 106 -/
+
+/-- Situations in which the alvará must be handed in. -/
+inductive Handover106
+  | expiryRevocationOrSuspension
+  | voluntaryCessationOrSuspension
+
+/-- Source: DLR 29/2011/A [decreto] art. 106 n.º 1 (vigor 1900-01-01). Deadline to hand in the alvará: 10 days from notification (caducidade, revogação, suspensão) or together with the request (voluntary cessation or suspension). -/
+def art106HandoverDeadline : Handover106 → (notificationDay requestDay : Nat) → Nat
+  | .expiryRevocationOrSuspension, n, _ => n + 10
+  | .voluntaryCessationOrSuspension, _, r => r
+
+/-- Source: DLR 29/2011/A [decreto] art. 106 n.º 2 (vigor 1900-01-01). When needed the authority imposes the measures on negative effects and closure within the period it fixes. -/
+def art106MustImposeMeasures (measuresNeeded : Bool) : Bool := measuresNeeded
+
+/-! ## Art. 119 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 2 (vigor 1900-01-01). Maximum contract term in months (30 years). -/
+def maxTermMonths : Nat := 360
+
+/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 3 (vigor 1900-01-01). Months counted towards the term: elapsed time since signing less accepted delays. -/
+def countedTermMonths (elapsedSinceSigning acceptedDelayMonths : Nat) : Nat :=
+  elapsedSinceSigning - acceptedDelayMonths
+
+/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 1 n.º 2 (vigor 1900-01-01). The term counts from signing (construction time included), may not exceed 30 years and may not exceed the time needed to recover and adequately remunerate the investment. -/
+def art119TermOk (termMonths recoveryMonths : Nat) : Bool :=
+  decide (termMonths ≤ maxTermMonths) && decide (termMonths ≤ recoveryMonths)
+
+/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 3 (vigor 1900-01-01). A delay is excluded from the term only when the grantor accepts it by reasoned order, and it is not attributable to the concessionaire. -/
+def art119DelayExcluded (notAttributableToConcessionaire grantorAcceptsByReasonedOrder : Bool) : Bool :=
+  notAttributableToConcessionaire && grantorAcceptsByReasonedOrder
+
+/-- Source: DLR 29/2011/A [decreto] art. 119 n.º 4 (vigor 1900-01-01). Extension of the initial term only exceptionally, within an economic-financial rebalancing. -/
+def art119ExtensionAllowed (exceptional inRebalancingProcess : Bool) : Bool :=
+  exceptional && inRebalancingProcess
+
+/-- With excluded delays, a contract counted at 30 years can actually last longer than 30 years. -/
+theorem art119_delays_extend_real_duration :
+    ∃ elapsed delays, countedTermMonths elapsed delays ≤ maxTermMonths ∧ maxTermMonths < elapsed :=
+  ⟨372, 12, by decide, by decide⟩
+
+/-! ## Art. 120 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 120 n.º 1 (vigor 1900-01-01). The transition period, from signing to the start of operation, is at most 12 months. -/
+def art120TransitionOk (months : Nat) : Bool := decide (months ≤ 12)
+
+/-- Source: DLR 29/2011/A [decreto] art. 120 n.º 2 (vigor 1900-01-01). For responsibilities of the parties the relevant date is the signing date, not the start of operation. -/
+def art120ResponsibilityDate (signing _operationStart : Date) : Date := signing
+
+/-! ## Art. 124 -/
+
+/-- Owners of assets of the concession (n.º 1). -/
+inductive AssetOwner
+  | region | municipality | otherPublicEntity | privateOwner
+  deriving DecidableEq
+
+/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 1 (vigor 1900-01-01). At the end of the concession, assets assigned to it and not owned by the Region, municipalities or other public entities revert free of charge to the Region (subject to n.º 2 and 3). -/
+def art124RevertsToRegion (owner : AssetOwner) (assignedByContract : Bool) : Bool :=
+  assignedByContract && decide (owner = .privateOwner)
+
+/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 2 (vigor 1900-01-01). For urban waste the municipalities (association or all users) may take the assets by an option exercised in the 18 months before the end, paying the n.º 3 indemnity, with the grantor's approval. -/
+def art124MunicipalOptionValid (urbanWaste : Bool) (monthsBeforeEnd : Nat) (indemnityPaid grantorApproves : Bool) : Bool :=
+  urbanWaste && decide (monthsBeforeEnd ≤ 18) && indemnityPaid && grantorApproves
+
+/-- An expansion, modernisation or diversification investment at the end of the concession. -/
+structure Investment124 where
+  unforeseeableInContract : Bool
+  atConcessionaireCost : Bool
+  approvedOrImposedByGrantor : Bool
+  fullyAmortised : Bool
+  /-- book value corrected for monetary depreciation, net of fiscal amortisation -/
+  correctedNetBookValue : Cents
+
+/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 3 (vigor 1900-01-01). A new investment gives right to indemnity when unforeseeable, at the concessionaire's cost, approved or imposed by the grantor, and not fully amortised. -/
+def art124Eligible (i : Investment124) : Bool :=
+  i.unforeseeableInContract && i.atConcessionaireCost && i.approvedOrImposedByGrantor && !i.fullyAmortised
+
+/-- Source: DLR 29/2011/A [decreto] art. 124 n.º 3 (vigor 1900-01-01). Indemnity: sum of the corrected net book values of the eligible investments. -/
+def art124Indemnity (is : List Investment124) : Cents :=
+  (is.filter art124Eligible).foldl (fun s i => s + i.correctedNetBookValue) 0
+
+/-- Fully amortised investments never raise the indemnity. -/
+theorem art124_fully_amortised_nothing (i : Investment124) (h : i.fullyAmortised = true) :
+    art124Indemnity [i] = 0 := by
+  simp [art124Indemnity, art124Eligible, h]
+
+/-! ## Art. 128 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 1 (vigor 1900-01-01). Certification (at least NP EN ISO 9001, covering all concessioned services) within the first two years of operation. -/
+def art128CertificationOk (monthsSinceOperationStart : Nat) (certified coversAllServices : Bool) (stdIsoOrBetter : Bool) : Bool :=
+  decide (monthsSinceOperationStart ≤ 24) && certified && coversAllServices && stdIsoOrBetter
+
+/-- Years in which the certificate copy is sent: every second year counted from `firstYear` (the text does not fix it). -/
+def art128ProofYear (firstYear year : Nat) : Bool := decide (firstYear ≤ year) && decide ((year - firstYear) % 2 = 0)
+
+/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 2 (vigor 1900-01-01). Copy of the latest certificate sent every two years, in January of the year concerned. -/
+def art128ProofSentOk (firstYear : Nat) (sent : Date) : Bool :=
+  art128ProofYear firstYear sent.y && decide (sent.m = 1)
+
+/-- Source: DLR 29/2011/A [decreto] art. 128 n.º 3 (vigor 1900-01-01). A certificate is accepted if conforming to NP EN ISO 9001 and granted by a body accredited by IPAC or by an MLA (EA/IAF) signatory. -/
+def art128CertificateAccepted (conformsToIso9001 accreditedByIpac accreditedByMlaSignatory : Bool) : Bool :=
+  conformsToIso9001 && (accreditedByIpac || accreditedByMlaSignatory)
+
+/-! ## Art. 129 -/
+
+/-- Required contents of each plan (n.º 3 a) to h)). -/
+structure Plan129 where
+  objectives : Bool
+  worksActionsEquipment : Bool
+  characterisation : Bool
+  financingPlan : Bool
+  investmentPlan : Bool
+  operationPlan : Bool
+  maintenancePlan : Bool
+  safetyPlan : Bool
+
+/-- Source: DLR 29/2011/A [decreto] art. 129 n.º 3 (vigor 1900-01-01). A plan must contain at least all eight items. -/
+def art129ContentComplete (p : Plan129) : Bool :=
+  p.objectives && p.worksActionsEquipment && p.characterisation && p.financingPlan &&
+  p.investmentPlan && p.operationPlan && p.maintenancePlan && p.safetyPlan
+
+/-- Source: DLR 29/2011/A [decreto] art. 129 n.º 2 (vigor 1900-01-01). A plan is made for five years, approved, and certified by an auditor accepted by the grantor, including later changes. -/
+def art129PlanValid (periodYears : Nat) (approved certifiedByAcceptedAuditor : Bool) (p : Plan129) : Bool :=
+  decide (periodYears = 5) && approved && certifiedByAcceptedAuditor && art129ContentComplete p
+
+/-! ## Art. 132 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 1 (vigor 1900-01-01). A tariff change always needs the grantor's approval after the prior opinion of ERSARA. -/
+def art132ChangeApproved (grantorApproval ersaraPriorOpinion : Bool) : Bool := grantorApproval && ersaraPriorOpinion
+
+/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 2 (vigor 1900-01-01). The tariff project goes with the annual budget, submitted by the end of September of the previous year, with an auditor's opinion. -/
+def art132SubmissionOk (submitted : Date) (taxYear : Nat) (auditorOpinion : Bool) : Bool :=
+  decide (submitted ≤ ⟨taxYear - 1, 9, 30⟩) && auditorOpinion
+
+/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 3 (vigor 1900-01-01). The grantor pronounces itself within 60 days. -/
+def art132ResponseInTime (submittedDay responseDay : Nat) : Bool := decide (responseDay ≤ submittedDay + 60)
+
+/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 4 (vigor 1900-01-01). Concessionaire keeps 50 % of the productivity gain per unit (forecast minus actual average unit cost, when positive); result in hundredths of a cent. -/
+def art132ProductivityShare (forecastUnitCost actualUnitCost : Cents) : Int :=
+  50 * max 0 (forecastUnitCost - actualUnitCost)
+
+/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 5 (vigor 1900-01-01). A year-end tariff adjustment is due when delivered quantity differs from the forecast by more than 10 % of the forecast. -/
+def art132AdjustmentDue (forecast actual : Nat) : Bool :=
+  decide (10 * ((forecast : Int) - actual).natAbs > forecast)
+
+/-- Source: DLR 29/2011/A [decreto] art. 132 n.º 6 (vigor 1900-01-01). Contract tariffs may be reviewed once at the start of operation under the same rules. -/
+def art132FirstReviewAllowed (atOperationStart alreadyReviewed : Bool) : Bool := atOperationStart && !alreadyReviewed
+
+/-- No share is due when the actual cost is not below the forecast, and never more than half the forecast cost. -/
+theorem art132_share_bounds (f a : Int) (hf : 0 ≤ f) (ha : 0 ≤ a) :
+    (f ≤ a → art132ProductivityShare f a = 0) ∧ art132ProductivityShare f a ≤ 50 * f := by
+  unfold art132ProductivityShare; refine ⟨fun h => ?_, ?_⟩ <;> omega
+
+/-- A deviation of exactly 10 % does not trigger an adjustment. -/
+theorem art132_ten_percent : art132AdjustmentDue 1000 900 = false ∧ art132AdjustmentDue 1000 899 = true := by decide
+
+/-! ## Art. 136 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 a) (vigor 1900-01-01). The audit programme for the next year is sent in the last quarter of the year (October to December). -/
+def art136AuditProgrammeOk (sent : Date) : Bool := decide (10 ≤ sent.m) && decide (sent.m ≤ 12)
+
+/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 b) (vigor 1900-01-01). Accounting documents are sent by the end of the first semester of the following year, certified by an auditor accepted by the grantor. -/
+def art136AccountsOk (financialYear : Nat) (sent : Date) (certifiedByAcceptedAuditor : Bool) : Bool :=
+  decide (sent ≤ ⟨financialYear + 1, 6, 30⟩) && certifiedByAcceptedAuditor
+
+/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 4 (vigor 1900-01-01). Reports go to the grantor and to ERSARA at the same time. -/
+def art136SimultaneousSend (toGrantor toErsara : Date) : Bool := decide (toGrantor = toErsara)
+
+/-- Source: DLR 29/2011/A [decreto] art. 136 n.º 5 (vigor 1900-01-01). The grantor may delegate its powers to a technically qualified public entity. -/
+def art136CanDelegateTo (isPublicEntity technicallyQualified : Bool) : Bool := isPublicEntity && technicallyQualified
+
+/-! ## Art. 138 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 2 (vigor 1900-01-01). Proof of a valid policy is given to the grantor until 31 January of each year. -/
+def art138ProofInTime (proof : Date) (year : Nat) : Bool := decide (proof ≤ ⟨year, 1, 31⟩)
+
+/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 3 (vigor 1900-01-01). Minimum capital per annuity, automatically updated on 31 March by the CPI of the previous civil year (without housing). -/
+def art138UpdatedMinimumCapital (minimum : Cents) (cpiMilliPercent : Rate) : Cents := indexed minimum cpiMilliPercent
+
+/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 4 (vigor 1900-01-01). Cover applies to claims for accidents during the policy, if claimed within two years after occurrence. -/
+def art138ClaimCovered (occurrence claim policyStart policyEnd : Date) : Bool :=
+  decide (policyStart ≤ occurrence) && decide (occurrence ≤ policyEnd) &&
+  decide (claim ≤ Law.Prazos.addMonths occurrence 24)
+
+/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 5 (vigor 1900-01-01). A deductible may exist but cannot be set up against injured third parties. -/
+def art138DeductibleAgainstThirdParties : Bool := false
+
+/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 6 (vigor 1900-01-01). On termination the insurer informs the grantor within 30 days after it took effect; otherwise the termination cannot be set up against third parties. -/
+def art138TerminationOpposable (effectDay noticeDay : Nat) : Bool := decide (noticeDay ≤ effectDay + 30)
+
+/-- Source: DLR 29/2011/A [decreto] art. 138 n.º 1 (vigor 1900-01-01). The concessionaire must have its civil liability covered by insurance. -/
+def art138Compliant (hasInsurance : Bool) : Bool := hasInsurance
+
+/-! ## Art. 140 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 140 n.º 1 n.º 2 (vigor 1900-01-01). Service may be suspended to a user in arrears for more than 120 days, with the grantor's approval, until the debt is paid. -/
+def art140MaySuspend (daysInArrears : Nat) (grantorApproved debtPaid : Bool) : Bool :=
+  decide (120 < daysInArrears) && grantorApproved && !debtPaid
+
+/-- 120 days of arrears are not enough, 121 are. -/
+theorem art140_boundary : art140MaySuspend 120 true false = false ∧ art140MaySuspend 121 true false = true := by decide
+
+/-! ## Art. 141 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 6 a) (vigor 1900-01-01). Minimum value of the guarantee: 5 % of the global planned investment. -/
+def art141MinGuarantee (investment guarantee : Cents) : Bool := decide (5 * investment ≤ 100 * guarantee)
+
+/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 6 b) (vigor 1900-01-01). The guarantee is autonomous, unconditional, irrevocable, callable on first demand and payable within five days of the call. -/
+def art141GuaranteeTermsOk (autonomous unconditional irrevocable firstDemand : Bool) (payDays : Nat) : Bool :=
+  autonomous && unconditional && irrevocable && firstDemand && decide (payDays ≤ 5)
+
+/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 6 (vigor 1900-01-01). Bank guarantee by an institution authorised by Banco de Portugal naming the Região Autónoma dos Açores as beneficiary. -/
+def art141IssuerOk (authorisedByBdP beneficiaryIsRegion : Bool) : Bool := authorisedByBdP && beneficiaryIsRegion
+
+/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 2 (vigor 1900-01-01). The guarantee may be called without court decision, by order of the grantor, if fines are unpaid or contested. -/
+def art141MayCall (finesUnpaidOrContested grantorOrder : Bool) : Bool := finesUnpaidOrContested && grantorOrder
+
+/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 3 (vigor 1900-01-01). The guarantee is given for successive periods of five years. -/
+def art141PeriodYears : Nat := 5
+
+/-- Source: DLR 29/2011/A [decreto] art. 141 n.º 7 (vigor 1900-01-01). Value updated in the first quarter of each year by the CPI of the previous year. -/
+def art141UpdatedValue (value : Cents) (cpiMilliPercent : Rate) : Cents := indexed value cpiMilliPercent
+
+/-- 5 % of 1,000,000.00 euro is the minimum, one cent below is not enough. -/
+theorem art141_boundary : art141MinGuarantee 100000000 5000000 = true ∧ art141MinGuarantee 100000000 4999999 = false := by decide
+
+/-- A non-negative CPI never lowers the guarantee or the fine ceiling. -/
+theorem indexed_mono (x r : Int) (hx : 0 ≤ x) (hr : 0 ≤ r) : x ≤ indexed x r := by
+  unfold indexed
+  apply Int.le_ediv_of_mul_le (by decide)
+  have : x * 100000 ≤ x * (100000 + r) := Int.mul_le_mul_of_nonneg_left (by omega) hx
   omega
 
-/-- Art. 102 n.º 4: an inspection can only postpone the deadline, never advance it, when it is held after the request. -/
-theorem limite_decisao_com_vistoria (entrada v : Date) (h : entrada.toDays ≤ v.toDays) :
-    Date.addDays entrada 30 ≤ limiteDecisaoRevisao entrada (some v) := by
-  show (Date.addDays entrada 30).key ≤ (Date.addDays v 30).key
-  sorry
+/-! ## Art. 142 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 142 n.º 1 (vigor 1900-01-01). After calling (part of) the guarantee, the holder proves reinforcement or a new guarantee within 60 days of notification. -/
+def art142ReinforcementInTime (notificationDay proofDay : Nat) : Bool := decide (proofDay ≤ notificationDay + 60)
+
+/-- Source: DLR 29/2011/A [decreto] art. 142 n.º 2 (vigor 1900-01-01). The guarantee is cancelled only after definitive end of the concessioned activity, verified compliance, and written notice from the environmental authority. -/
+def art142MayCancel (definitiveCessation obligationsVerified writtenNotice : Bool) : Bool :=
+  definitiveCessation && obligationsVerified && writtenNotice
+
+/-- Source: DLR 29/2011/A [decreto] art. 142 n.º 3 (vigor 1900-01-01). All costs of the guarantee are borne by the holder. -/
+def art142CostsBorneByHolder : Bool := true
+
+/-! ## Art. 147 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 2 n.º 3 (vigor 1900-01-01). Prior approval of the grantor, after binding opinion of ERSARA, when the value exceeds the Código dos Contratos Públicos threshold for direct award of public works (parameter). -/
+def art147ApprovalRequired (projectValue directAwardThreshold : Cents) : Bool := decide (directAwardThreshold < projectValue)
+
+/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 2 (vigor 1900-01-01). The project may proceed when no approval is required, or approval and binding opinion exist. -/
+def art147MayProceed (projectValue directAwardThreshold : Cents) (grantorApproval ersaraBindingOpinion : Bool) : Bool :=
+  !art147ApprovalRequired projectValue directAwardThreshold || (grantorApproval && ersaraBindingOpinion)
+
+/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 4 n.º 5 (vigor 1900-01-01). Building and demolition works pursuing the concession object need no municipal licence, but a binding opinion of the municipality given within 20 days. -/
+def art147MunicipalLicenceNeeded (pursuesConcessionObject : Bool) : Bool := !pursuesConcessionObject
+
+/-- Source: DLR 29/2011/A [decreto] art. 147 n.º 5 (vigor 1900-01-01). The municipality's binding opinion is due within 20 days. -/
+def art147MunicipalOpinionInTime (requestDay opinionDay : Nat) : Bool := decide (opinionDay ≤ requestDay + 20)
+
+/-! ## Art. 148 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 1 (vigor 1900-01-01). Contractual fines up to 1 000 000 euro (cents) before indexation. -/
+def art148BaseMaxFine : Cents := 100000000
+
+/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 5 (vigor 1900-01-01). The ceiling is updated each January by the CPI (without housing) of the previous year, compounding over the years. -/
+def art148MaxFine : List Rate → Cents
+  | [] => art148BaseMaxFine
+  | r :: rs => indexed (art148MaxFine rs) r
+
+/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 1 n.º 2 (vigor 1900-01-01). A fine is valid when within the (indexed) ceiling and preceded by a hearing of the concessionaire. -/
+def art148FineValid (fine : Cents) (cpiHistory : List Rate) (hearingHeld : Bool) : Bool :=
+  decide (0 ≤ fine) && decide (fine ≤ art148MaxFine cpiHistory) && hearingHeld
+
+/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 7 (vigor 1900-01-01). A fine unpaid more than 30 days after fixing and notification may be taken from the guarantee. -/
+def art148MayTakeFromGuarantee (daysSinceNotification : Nat) (paid : Bool) : Bool :=
+  decide (30 < daysSinceNotification) && !paid
+
+/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 6 (vigor 1900-01-01). The fines go to ERSARA. -/
+def art148RecipientIsErsara : Bool := true
+
+/-- Source: DLR 29/2011/A [decreto] art. 148 n.º 4 (vigor 1900-01-01). A fine does not exclude other contractual sanctions or civil, criminal or administrative-offence liability. -/
+def art148ExcludesOtherLiability : Bool := false
+
+theorem art148_max_one_year (r : Rate) (hr : 0 ≤ r) : art148BaseMaxFine ≤ art148MaxFine [r] := by
+  simp only [art148MaxFine]; exact indexed_mono _ _ (by decide) hr
+
+/-! ## Art. 155 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 1 (vigor 1900-01-01). Redemption requires public-interest grounds, at least half of the contract term elapsed, and a notice by registered letter with receipt at least one year ahead. -/
+def art155RedemptionAllowed (publicInterest : Bool) (elapsedMonths termMonths : Nat) (noticeRegisteredWithReceipt : Bool)
+    (noticeMonthsAhead : Nat) : Bool :=
+  publicInterest && decide (termMonths ≤ 2 * elapsedMonths) && noticeRegisteredWithReceipt && decide (12 ≤ noticeMonthsAhead)
+
+/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 2 (vigor 1900-01-01). The Region takes possession of the assets after one year from the notice. -/
+def art155PossessionAllowed (noticeMonths : Nat) : Bool := decide (12 ≤ noticeMonths)
+
+/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 4 (vigor 1900-01-01). Net book value of tangible assets: corrected cost less fiscal amortisation and non-repayable grants. -/
+def art155NetBookValue (correctedCost amortisation grants : Cents) : Cents := correctedCost - amortisation - grants
+
+/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 3 (vigor 1900-01-01). The indemnity is fixed by an independent third party chosen by agreement, with regard to net book value and expected income (both inputs). -/
+def art155IndemnityIndependentlyFixed (agreedThirdParty : Bool) : Bool := agreedThirdParty
+
+/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 5 (vigor 1900-01-01). The credit is set off against debts for contractual fines and damages: remaining credit of the concessionaire. -/
+def art155RemainingCredit (indemnity debts : Cents) : Cents := max 0 (indemnity - debts)
+
+/-- Source: DLR 29/2011/A [decreto] art. 155 n.º 5 (vigor 1900-01-01). Debt left to the concessionaire after the set-off. -/
+def art155RemainingDebt (indemnity debts : Cents) : Cents := max 0 (debts - indemnity)
+
+/-- Set-off preserves the net amount. -/
+theorem art155_setoff_net (i d : Int) : art155RemainingCredit i d - art155RemainingDebt i d = i - d := by
+  unfold art155RemainingCredit art155RemainingDebt
+  show max (0:Int) (i - d) - max (0:Int) (d - i) = i - d
+  omega
+
+/-! ## Art. 161 -/
+
+/-- Facts about an establishment relevant to art. 161 n.º 1. -/
+structure Establishment161 where
+  producesNonUrbanWaste : Bool
+  employees : Nat
+  producesUrbanWaste : Bool
+  /-- daily production averaged over the monthly figures of the last three months -/
+  urbanLitresPerDay : Nat
+  urbanKgPerDay : Nat
+  producesHazardousNonUrban : Bool
+  producesHospitalWaste : Bool
+
+/-- Source: DLR 29/2011/A [decreto] art. 161 n.º 1 (vigor 1900-01-01). A producer must register each establishment if any of a) to d): non-urban waste with at least six workers; urban waste above 1100 l or 250 kg per day; hazardous non-urban waste; hospital waste. -/
+def art161ProducerMustRegister (e : Establishment161) : Bool :=
+  (e.producesNonUrbanWaste && decide (6 ≤ e.employees)) ||
+  (e.producesUrbanWaste && (decide (1100 < e.urbanLitresPerDay) || decide (250 < e.urbanKgPerDay))) ||
+  e.producesHazardousNonUrban || e.producesHospitalWaste
+
+/-- Entities of art. 161 n.º 2 a) to g). -/
+structure Entity161 where
+  urbanWasteSystemManager : Bool
+  specificFlowSystemManager : Bool
+  operatesLicensedInstallation : Bool
+  marketOperatorOrImporter : Bool
+  transportStorageSortingRecoveryDisposal : Bool
+  soilDecontamination : Bool
+  regionalOrLocalPublicService : Bool
+
+/-- Source: DLR 29/2011/A [decreto] art. 161 n.º 2 (vigor 1900-01-01). Also subject to registration: any entity of a) to g). -/
+def art161EntityMustRegister (e : Entity161) : Bool :=
+  e.urbanWasteSystemManager || e.specificFlowSystemManager || e.operatesLicensedInstallation ||
+  e.marketOperatorOrImporter || e.transportStorageSortingRecoveryDisposal || e.soilDecontamination ||
+  e.regionalOrLocalPublicService
+
+/-- A non-urban producer with five workers and nothing else is not obliged; with six it is. -/
+theorem art161_six_workers :
+    art161ProducerMustRegister ⟨true, 5, false, 0, 0, false, false⟩ = false ∧
+    art161ProducerMustRegister ⟨true, 6, false, 0, 0, false, false⟩ = true := by decide
+
+/-- Exactly 1100 l or 250 kg a day is not enough, one more is. -/
+theorem art161_urban_threshold :
+    art161ProducerMustRegister ⟨false, 0, true, 1100, 250, false, false⟩ = false ∧
+    art161ProducerMustRegister ⟨false, 0, true, 1101, 0, false, false⟩ = true ∧
+    art161ProducerMustRegister ⟨false, 0, true, 0, 251, false, false⟩ = true := by decide
+
+/-! ## Art. 163 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 163 n.º 1 (vigor 1900-01-01). Access to SRIR requires prior registration on the electronic portal. -/
+def art163MayAccessSrir (registered : Bool) : Bool := registered
+
+/-- Source: DLR 29/2011/A [decreto] art. 163 n.º 3 (vigor 1900-01-01). Last day to register: 30 business days (national calendar) after the start of the activity, start day excluded. -/
+def art163RegistrationDeadline (activityStart : Date) : Nat :=
+  Law.Prazos.addC Law.Prazos.pt.biz activityStart.toDays 30
+
+/-- The deadline is at least 30 days after the start. -/
+theorem art163_deadline_at_least_30 (d : Date) : d.toDays + 30 ≤ art163RegistrationDeadline d :=
+  Law.Prazos.addC_ge _ _ _
+
+/-! ## Art. 165 -/
+
+/-- Outcomes of an application for registration. -/
+inductive Outcome165
+  | refused | notifyToCure | accepted
+  deriving DecidableEq, Repr
+
+/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 1 (vigor 1900-01-01). Literal rule: refused whenever deficiently instructed (essential elements missing, n.º 2) or inexact/false. -/
+def art165Literal (essentialElementsMissing inexactOrFalse : Bool) : Outcome165 :=
+  if essentialElementsMissing || inexactOrFalse then .refused else .accepted
+
+/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 3 (vigor 1900-01-01). With n.º 3: a deficient (but not inexact) application is first notified, with 10 days to cure; refusal follows only if not cured. -/
+def art165Outcome (essentialElementsMissing inexactOrFalse curedWithin10Days periodElapsed : Bool) : Outcome165 :=
+  if inexactOrFalse then .refused
+  else if essentialElementsMissing then
+    (if curedWithin10Days then .accepted else if periodElapsed then .refused else .notifyToCure)
+  else .accepted
+
+/-- Source: DLR 29/2011/A [decreto] art. 165 n.º 3 (vigor 1900-01-01). Cure period granted to the applicant, in days. -/
+def art165CurePeriodDays : Nat := 10
+
+/-- The readings differ exactly when the application is only deficient and not yet refused by the lapse of the period. -/
+theorem art165_readings_differ (m i c p : Bool) :
+    art165Literal m i ≠ art165Outcome m i c p ↔ (i = false ∧ m = true ∧ (c = true ∨ p = false)) := by
+  cases m <;> cases i <;> cases c <;> cases p <;> simp [art165Literal, art165Outcome]
+
+/-! ## Art. 167 -/
+
+/-- Source: DLR 29/2011/A [decreto] art. 167 n.º 2 n.º 3 (vigor 1900-01-01). Managers of urban-waste and specific-flow systems (urban-waste and specific-flow system managers) use the specific maps covering their licensed or authorised activity. -/
+def art167UsesSpecificMaps (e : Entity161) : Bool := e.urbanWasteSystemManager || e.specificFlowSystemManager
+
+/-- Source: DLR 29/2011/A [decreto] art. 167 n.º 4 (vigor 1900-01-01). Maps are kept for at least three years; discarding is allowed from the same date three years later. -/
+def art167MayDiscard (created today : Date) : Bool := decide (Law.Prazos.addMonths created 36 ≤ today)
+
+/-- Source: DLR 29/2011/A [decreto] art. 167 n.º 1 (vigor 1900-01-01). Registration is the user's responsibility, made by filling in the electronic maps provided by SRIR. -/
+def art167UserResponsible (filledOnElectronicMaps : Bool) : Bool := filledOnElectronicMaps
 
 end Law.Acts.DLR_29_2011_A.P003

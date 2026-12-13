@@ -10,7 +10,8 @@ import Law.Common
   operation limits), art. 89 (reception of hazardous waste),
 * arts. 96, 98, 100, 101, 102 (solvent regime: exclusion, existing installation, derogations, reporting dates, substantial
   change, ban on discharges), arts. 106, 107 (fees and their distribution), art. 110 (inspection intervals and deadlines),
-* arts. 115, 117 (reporting and transitional dates).
+* arts. 115, 117 (reporting and transitional dates), art. 116 (PNRE in force until 31 December 2015), art. 119 d) (conditional
+  repeal on the date the portaria of art. 107 n.º 1 enters into force).
 
 ## Modelling choices and readings
 * Day terms are on day numbers (`Date.toDays`): the day of the act is not counted, a term of `n` days from `s` ends on `s + n`

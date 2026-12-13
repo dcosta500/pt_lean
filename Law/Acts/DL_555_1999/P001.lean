@@ -94,22 +94,6 @@ def RegNorm.null (n : RegNorm) : Bool := n.forbidden
 def regulationProcedureOk (discussionDays : Nat) (publishedInDR2 : Bool) : Bool :=
   decide (30 ≤ discussionDays) && publishedInDR2
 
-theorem lawful_norm_not_null (n : RegNorm) (h : n.forbidden = false) : n.null = false := h
-
-/-- A procedural norm that the law remits to regulation is not null on that ground. -/
-theorem remitted_procedure_ok :
-    ({ procedural := true, lawRemitsProcedure := true, instructoryBeyondLaw := false,
-       requiresElementOutsidePortaria := false, requiresElementNotLegal := false,
-       cognitionBeyondLaw := false } : RegNorm).null = false := by decide
-
-theorem unremitted_procedure_null :
-    ({ procedural := true, lawRemitsProcedure := false, instructoryBeyondLaw := false,
-       requiresElementOutsidePortaria := false, requiresElementNotLegal := false,
-       cognitionBeyondLaw := false } : RegNorm).null = true := by decide
-
-theorem short_discussion_fails (d : Nat) (h : d < 30) (p : Bool) : regulationProcedureOk d p = false := by
-  simp [regulationProcedureOk]; omega
-
 /-! ## Article 4-A — Títulos urbanísticos -/
 
 /-- How a licence was granted. -/
@@ -202,7 +186,8 @@ and parcels in the conditions of alíneas a) and b) of article 71 n.º 7. -/
 def registryCommunicationComplete (isLapse specifiesLots : Bool) : Bool := !isLapse || specifiesLots
 
 /-- Source: DL 555/1999 [corpo] art. 4-A n.º 12 (vigor 2026-10-01). The substitute proves the substitution to the president
-of the câmara so that it is annotated "no prazo de 15 dias a contar da data da substituição". -/
+of the câmara so that it is annotated "no prazo de 15 dias a contar da data da substituição". The text places the 15 days after
+"proceda ao respetivo averbamento"; it is read here as the time limit from the substitution for the proof as well. -/
 def substitutionTimely (daysSinceSubstitution : Nat) : Bool := decide (daysSinceSubstitution ≤ 15)
 
 /-- Source: DL 555/1999 [corpo] art. 4-A n.º 13 (vigor 2026-10-01). The title of use of a building or unit passes
@@ -237,19 +222,6 @@ def requiredMention : TitleSituation → Mention
 or units is voidable ("anulabilidade") if it does not carry the mention required by the transferor's situation. -/
 def deedVoidable (transfersUrbanProperty : Bool) (s : TitleSituation) (mention : Option Mention) : Bool :=
   transfersUrbanProperty && decide (mention ≠ some (requiredMention s))
-
-theorem requiredMention_injective (a b : TitleSituation) (h : requiredMention a = requiredMention b) : a = b := by
-  cases a <;> cases b <;> simp_all [requiredMention]
-
-theorem deed_ok_iff (s : TitleSituation) (m : Option Mention) :
-    deedVoidable true s m = false ↔ m = some (requiredMention s) := by
-  simp [deedVoidable]
-
-/-- A deed with the mention of a different situation is voidable. -/
-theorem wrong_mention_voidable (s s' : TitleSituation) (h : s ≠ s') :
-    deedVoidable true s (some (requiredMention s')) = true := by
-  have := mt (requiredMention_injective s' s) (Ne.symm h)
-  cases s <;> cases s' <;> simp_all [deedVoidable, requiredMention]
 
 /-! ## Article 6-A — Obras de escassa relevância urbanística -/
 
@@ -366,10 +338,6 @@ theorem classified_never_scarce (L : Limits) (site : Site) (h : site.classified 
 theorem window_in_protection_zone (L : Limits) (g s e : Bool) :
     Work.scarce L ⟨false, true, false⟩ (.windows g s e) = (g && s && e) := by
   simp [Work.scarce, Work.excluded, Work.baseOk]
-
-theorem protection_zone_excludes_fence (L : Limits) (h : Nat) (b : Bool) :
-    Work.scarce L ⟨false, true, false⟩ (.fence h b) = false := by
-  simp [Work.scarce, Work.excluded]
 
 /-- Municipal limits at least as large only admit more works. -/
 theorem scarce_mono_limits (M L : Limits) (hM : M.atLeast L = true) (site : Site) (w : Work) :
@@ -528,17 +496,7 @@ communication and exempt works, the exempt works may proceed whatever the state 
 comply fully with the legal and regulatory norms. -/
 def exemptWorkMayProceed (compliesFully : Bool) (_otherFormalitiesDone : Bool) : Bool := compliesFully
 
-/-- A conservation work in classified property is exempt by alínea a) whatever the opinion required by alínea k):
-the condition of k) does not change the exemption (the opinion is required by the heritage legislation that the
-introductory words ressalvam). -/
-theorem classified_conservation_exempt_by_a (f d : Bool) :
-    Exemption.conservation.exempt = true ∧ (Exemption.classifiedConservation f d).exempt = (f && d) := ⟨rfl, rfl⟩
-
 theorem straddling_tie_undetermined (a : Nat) : (Loc.straddling a a).rule = none := by simp [Loc.rule]
-
-/-- With the larger area inside the urban perimeter the rule is n.º 4. -/
-theorem straddling_larger_inside (i o : Nat) (h : o < i) : (Loc.straddling i o).rule = some .n4 := by
-  simp [Loc.rule, h]
 
 theorem destaque_ban_example :
     newDestaqueAllowed (some ⟨2020, 2, 29⟩) ⟨2030, 2, 28⟩ = false ∧
@@ -552,11 +510,11 @@ theorem no_exemption_on_tie (d : Destaque) (a : Nat) (h : d.loc = .straddling a 
 /-- Who promotes the operation. -/
 inductive Promoter
   /-- Autarquias locais, their associations, municipal or intermunicipal companies (`isMunicipality`: the municipality
-  itself). -/
-  | local (isMunicipality : Bool)
+  itself; `isCompany`: a municipal or intermunicipal company, which n.º 3 does not name). -/
+  | local (isMunicipality isCompany : Bool)
   /-- The State, public institutes (including public real-estate investment funds), universities, polytechnics and public
-  companies of the State and regional business sector. -/
-  | state
+  companies of the State and regional business sector (`isStateItself`: the State itself, the only one n.º 4 names). -/
+  | state (isStateItself : Bool)
   /-- Concessionaire of public works or services. -/
   | concessionaire
   /-- Housing cooperative or other private entity. -/
@@ -606,8 +564,8 @@ entities for housing, under a contract after competition; h) edification and reh
 centres and the Bolsa Nacional with public funding and favourable opinion. -/
 def Op7.exempt (o : Op7) : Bool :=
   (match o.promoter with
-    | .local _ => o.coveredByTerritorialPlan
-    | .state =>
+    | .local _ _ => o.coveredByTerritorialPlan
+    | .state _ =>
         (match o.purpose with
           | .publicServices | .directPublicUse | .housing | .industrialOrLogisticsPark | .culturalHeritageEquipment => true
           | .portRailAirWater j => j
@@ -618,10 +576,10 @@ def Op7.exempt (o : Op7) : Bool :=
     | .other => false) ||
   (decide (o.facility ≠ .none) && o.kind = .building && o.publiclyFunded && o.regulatorFavourable)
 
-/-- Source: DL 555/1999 [corpo] art. 7 n.º 2 (vigor 2026-10-01). Except those of the municipalities, the operations require
-a prior non-binding opinion of the câmara. -/
+/-- Source: DL 555/1999 [corpo] art. 7 n.º 2 (vigor 2026-10-01). The operations of n.º 1 (the exempt ones), except those promoted
+by the municipalities themselves, require a prior non-binding opinion of the câmara. -/
 def needsCameraOpinion (o : Op7) : Bool :=
-  match o.promoter with | .local true => false | _ => true
+  o.exempt && (match o.promoter with | .local true _ => false | _ => true)
 
 /-- Source: DL 555/1999 [corpo] art. 7 n.º 2 (vigor 2026-10-01). The opinion is due "no prazo de 20 dias" from the receipt of
 the request; `suspension` are the days the deadline is suspended under n.º 5. -/
@@ -635,14 +593,15 @@ def publicDiscussionRequired (o : Op7) (coveredByUrbanisationOrDetailPlan : Bool
 /-- Source: DL 555/1999 [corpo] art. 7 n.º 5 (vigor 2026-10-01). The announcement and the discussion last 8 and 15 days. -/
 def discussionSpan : Nat := 8 + 15
 
-/-- Source: DL 555/1999 [corpo] art. 7 n.ºs 3, 4 (vigor 2026-10-01). A loteamento or urbanização of a local authority outside a
-plan area needs prior authorisation of the municipal assembly after the non-binding opinion of the CCDR (20 days); one of
-the State needs prior authorisation of the two ministers after hearing the câmara (20 days). -/
+/-- Source: DL 555/1999 [corpo] art. 7 n.ºs 3, 4 (vigor 2026-10-01). A loteamento or urbanização of a local authority or its
+association (not of a municipal company) outside a plan area needs prior authorisation of the municipal assembly after the
+non-binding opinion of the CCDR (20 days); one of the State itself needs prior authorisation of the two ministers after
+hearing the câmara (20 days). -/
 def authorisationRequired (o : Op7) : Bool :=
   (decide (o.kind = .lot) || decide (o.kind = .urbanisation)) &&
     (match o.promoter with
-      | .local _ => !o.coveredByTerritorialPlan
-      | .state => true
+      | .local _ isCompany => !isCompany && !o.coveredByTerritorialPlan
+      | .state isStateItself => isStateItself
       | _ => false)
 
 /-- Source: DL 555/1999 [corpo] art. 7 n.º 8 (vigor 2026-10-01). The operation may start only after the opinions and
@@ -657,22 +616,15 @@ information on the start of works, and (when due) cessions and fees paid before 
 def preStartDutiesDone (termo publicity startInfo cessionsDueAndDone feesDueAndPaid : Bool) : Bool :=
   termo && publicity && startInfo && cessionsDueAndDone && feesDueAndPaid
 
-/-- A loteamento or urbanização of a local authority outside the area of a plan is not exempt under any alínea of n.º 1,
-although n.º 3 regulates it and n.º 8 treats it as "prevista no presente artigo". -/
-theorem n3_operations_not_exempt_by_n1 (o : Op7) (m : Bool) (h1 : o.promoter = .local m)
+/-- A loteamento or urbanização of a local authority or its association outside the area of a plan is not exempt under any
+alínea of n.º 1, although n.º 3 regulates it and n.º 8 treats it as "prevista no presente artigo". -/
+theorem n3_operations_not_exempt_by_n1 (o : Op7) (m : Bool) (h1 : o.promoter = .local m false)
     (h2 : o.coveredByTerritorialPlan = false) (h3 : o.kind = .lot ∨ o.kind = .urbanisation) :
     o.exempt = false ∧ authorisationRequired o = true := by
   constructor
   · simp only [Op7.exempt, h1, h2]
     rcases h3 with h | h <;> simp [h]
   · simp [authorisationRequired, h1, h2]; rcases h3 with h | h <;> simp [h]
-
-/-- The minimum span of the n.º 5 discussion pushes the opinion deadline to at least 43 days if it starts with the request. -/
-theorem opinion_with_discussion : opinionDeadline discussionSpan = 43 := rfl
-
-/-- A municipality does not need the opinion of its own câmara; any other promoter of the article does. -/
-theorem municipality_needs_no_opinion (o : Op7) (h : o.promoter = .local true) : needsCameraOpinion o = false := by
-  simp [needsCameraOpinion, h]
 
 /-! ## Article 9 — Requerimento e instrução -/
 
@@ -772,8 +724,6 @@ def Demand.prohibited : Demand → Bool
 shown in the course of inspection, when applicable. -/
 def safetyPlanShownOnInspection (applicable requestedAtInspection : Bool) : Bool := applicable && requestedAtInspection
 
-theorem expired_when_invalid_allowed : (Demand.resendExpiredDocument false).prohibited = false := rfl
-
 /-! ## Article 12 — Publicidade do pedido -/
 
 /-- Source: DL 555/1999 [corpo] art. 12 (vigor 2008-03-02). The request for a licence or the comunicação prévia is publicised
@@ -813,13 +763,6 @@ execution or maintenance of the works are expressly stated as conditions and the
 are proportionate to the overload of the existing infrastructures. -/
 def deferralValid (g : Ground) (u : Undertaking) (cautionAndWorksStatedAsCondition chargesProportionate : Bool) : Bool :=
   mayDeferDespiteRefusal g u && cautionAndWorksStatedAsCondition && chargesProportionate
-
-theorem other_ground_not_convertible (u : Undertaking) : mayDeferDespiteRefusal .other u = false := by
-  simp [mayDeferDespiteRefusal]
-
-theorem nine_years_not_enough (g : Ground) (u : Undertaking) (h : u.guaranteedYears ≤ 9) :
-    mayDeferDespiteRefusal g u = false := by
-  simp [mayDeferDespiteRefusal]; intros; omega
 
 /-! ## Article 27 — Alterações à licença -/
 
@@ -904,14 +847,6 @@ theorem simple9_needs_10_fogos (c : Bool) (old new : Nat) (rest : List (Nat × N
   simp [simpleDeliberation9, varWithin] at h
   obtain ⟨⟨⟨⟨⟨⟨_, ⟨h1, h2⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := h
   split at h2 <;> omega
-
-/-- Two disjoint groups of lot holders cannot both hold the majority of the area. -/
-theorem opposition_majority_exclusive (total x y : Nat) (hxy : x + y ≤ total)
-    (hx : total < 2 * x) : ¬ total < 2 * y := by omega
-
-/-- Without a deliberation the alteration is tacitly approved after day 30, not before. -/
-theorem tacit_after_30 (elapsed : Nat) : decision false elapsed = .tacitApproval ↔ 30 < elapsed := by
-  simp only [decision]; split <;> simp_all
 
 /-! ## Article 34 — Âmbito da comunicação prévia -/
 
@@ -1021,8 +956,6 @@ def respectsParameters (required privateArea cededArea : AreaKind → Nat) : Boo
 
 theorem affordable_boundary : affordableLot 700 1000 = true ∧ affordableLot 699 1000 = false := by decide
 
-theorem affordable_needs_gfa (a : Nat) : affordableLot a 0 = false := by simp [affordableLot]
-
 theorem parameters_mono_ceded (req p c c' : AreaKind → Nat) (h : ∀ k, c k ≤ c' k)
     (hr : respectsParameters req p c = true) : respectsParameters req p c' = true := by
   simp only [respectsParameters, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq] at hr ⊢
@@ -1109,20 +1042,12 @@ def subjectToCessions (isLoteamento relevantImpactByRegulation : Bool) : Bool :=
 
 /-- Source: DL 555/1999 [corpo] art. 44 n.º 8 (vigor 1900-01-01). Unless a plan expressly provides otherwise, the edificability of
 the parcels ceded for affordable housing does not prejudice that of the operation that originated the cession. -/
-def originEdificabilityPrejudiced (planExpresslyProvidesOtherwise : Bool) : Bool := planExpresslyProvidesOtherwise
+def originEdificabilityMayBePrejudiced (planExpresslyProvidesOtherwise : Bool) : Bool := planExpresslyProvidesOtherwise
 
 /-- Source: DL 555/1999 [corpo] art. 44 n.ºs 1, 4 (vigor 1900-01-01). The ceded parcels for green spaces, equipment and infrastructure
 integrate the municipal domain; those for affordable housing belong to the private domain of the municipality. -/
 def cededDomain : AreaKind → Bool
   | .housing => false
   | _ => true
-
-theorem formalisation_deadline_20 (event d : Nat) :
-    cessionFormalisedInTime .tacitLicence event d = true ↔ d ≤ event + 20 := by
-  simp [cessionFormalisedInTime]
-
-theorem exempt_cession_before_start (event d : Nat) :
-    cessionFormalisedInTime .exempt event d = true ↔ d < event := by
-  simp [cessionFormalisedInTime]
 
 end Law.Acts.DL_555_1999.P001

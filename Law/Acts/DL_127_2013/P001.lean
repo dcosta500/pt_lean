@@ -13,7 +13,7 @@ import Law.Common
 * art. 19: n.º 1 (what is an alteration), n.º 3 to 6 (APA deadlines, suspension, standardized LA), n.º 7 (duty to ask for
   an update), n.º 8, n.º 9, n.º 11.
 * art. 19-A: n.º 1, 2, 6, 7 (seven-year review, request six months before the end, suspension, lapse).
-* art. 22: n.º 1 to 4 (lapse of LA and LE).
+* art. 22: n.º 1 to 5 (lapse of LA and LE, new licence).
 * art. 28: n.º 3 (20 days, silence is a favourable opinion).
 * art. 29: n.º 2, 3, 4, 6, 8, 9, 10 (exclusion from the RPCIP).
 * art. 30: n.º 4 to 6, 8, 11, 12 (VLE, derogation, monitoring).
@@ -58,7 +58,7 @@ import Law.Common
 ## Left out
 Art. 3 alíneas that only define words or refer to other acts; art. 4 n.º 1, n.º 2 a) and b), n.º 3 (competences); art. 12 n.º 3
 and 4 (duties of the APA and the EC, no condition); art. 18 n.º 1 a) to f), i), j) as such (publication duties without
-condition, except the split of g)/h) and n.º 2); art. 19 n.º 2 and n.º 10; art. 19-A n.º 3, 4, 5, 8; art. 22 n.º 5 and 6;
+condition, except the split of g)/h) and n.º 2); art. 19 n.º 2 and n.º 10; art. 19-A n.º 3, 4, 5, 8; art. 22 n.º 6;
 art. 28 n.º 1 and 2; art. 29 n.º 1, 5 and 7; art. 30 n.º 1, 2, 3, 7, 9, 10; art. 35 n.º 2, 3, 5.
 -/
 
@@ -91,13 +91,6 @@ def subMonths (t : Date) (n : Nat) : Date :=
 theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth
   split <;> (try split) <;> omega
-
-theorem addMonths_key_mono (t : Date) (h : t.d ≤ 31) {a b : Nat} (hab : a < b) (hm : b - a ≥ 12) :
-    (addMonths t a).key < (addMonths t b).key := by
-  have h1 := daysInMonth_le ((t.y * 12 + (t.m - 1) + a) / 12) ((t.y * 12 + (t.m - 1) + a) % 12 + 1)
-  have h2 := daysInMonth_le ((t.y * 12 + (t.m - 1) + b) / 12) ((t.y * 12 + (t.m - 1) + b) % 12 + 1)
-  simp only [addMonths, Date.key]
-  omega
 
 /-! ## Art. 3 -/
 
@@ -356,5 +349,371 @@ theorem lapse_implies_suspend (e today : Date) (h : (reviewRequestDeadline e).ke
   omega
 
 end Art19A
+
+
+/-! ## Art. 22 -/
+
+/-- The two licences of the regime: the environmental licence (LA) and the operating licence (LE) of waste (co)incineration. -/
+inductive LicenceKind | LA | LE
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 1 (vigor 1900-01-01). Absence of activity for a reason attributable to the operator makes the licence lapse: after three years or more for the LA, one year or more for the LE (periods in months). -/
+def lapsesForInactivity (k : LicenceKind) (attributableToOperator : Bool) (monthsInactive : Nat) : Bool :=
+  attributableToOperator &&
+    match k with
+    | .LA => 36 ≤ monthsInactive
+    | .LE => 12 ≤ monthsInactive
+
+/-- Facts for the further lapse cases of art. 22 n.º 2 (the LA). -/
+structure LALapseFacts where
+  /-- a) the exploitation title or authorisation lapsed. -/
+  exploitationTitleLapsed : Bool
+  /-- b) the installed capacity fell below the annex I thresholds. -/
+  belowAnnexIThresholds : Bool
+  /-- c) exclusion from the regime was obtained. -/
+  exclusionObtained : Bool
+  /-- d) part of an annex I installation was transferred without complying with art. 20 n.º 1 c). -/
+  transferWithoutArt20n1c : Bool
+  /-- e) the cases of art. 21 n.º 3: the operator did not give the information the APA asked for. -/
+  art21n3 : Bool
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 2 (vigor 1900-01-01). The LA also lapses in any of the cases a) to e). -/
+def laLapsesOtherwise (f : LALapseFacts) : Bool :=
+  f.exploitationTitleLapsed || f.belowAnnexIThresholds || f.exclusionObtained || f.transferWithoutArt20n1c || f.art21n3
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 e 4 (vigor 1900-01-01). Last day to start exploiting a waste (co)incineration installation: six months from the issue of the LE, or twelve if the single extension of n.º 4 was granted (it requires a "motivo atendível", a judgment given as input). -/
+def leStartDeadline (issued : Date) (extensionGranted motivoAtendivel : Bool) : Date :=
+  if extensionGranted && motivoAtendivel then addMonths issued 12 else addMonths issued 6
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). The LE lapses (besides art. 21 n.º 3) when exploitation did not start within the deadline; `start = none` means it has not started by `today`. -/
+def leLapsesForNotStarting (issued : Date) (extensionGranted motivoAtendivel : Bool) (start : Option Date) (today : Date) : Bool :=
+  match start with
+  | some d => leStartDeadline issued extensionGranted motivoAtendivel < d
+  | none => leStartDeadline issued extensionGranted motivoAtendivel < today
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 3 (vigor 1900-01-01). The LE also lapses in the cases of art. 21 n.º 3 (input `art21n3`). -/
+def leLapses (issued : Date) (extensionGranted motivoAtendivel art21n3 : Bool) (start : Option Date) (today : Date)
+    (inactiveAttributable : Bool) (monthsInactive : Nat) : Bool :=
+  art21n3 || leLapsesForNotStarting issued extensionGranted motivoAtendivel start today ||
+    lapsesForInactivity .LE inactiveAttributable monthsInactive
+
+/-- Source: DL 127/2013 [decreto] art. 22 n.º 5 (vigor 1900-01-01). After lapse, any further exploitation needs a new licence, under the regime for new installations. -/
+def newLicenceRequired (lapsed exploitingAfterwards : Bool) : Bool := lapsed && exploitingAfterwards
+
+namespace Art22
+
+/-- The same inactivity (attributable to the operator) lapses the LE before the LA: for 12 to 35 months only the LE lapses. -/
+theorem le_lapses_before_la (m : Nat) (h1 : 12 ≤ m) (h2 : m < 36) :
+    lapsesForInactivity .LE true m = true ∧ lapsesForInactivity .LA true m = false := by
+  simp only [lapsesForInactivity, Bool.true_and, decide_eq_true_eq, decide_eq_false_iff_not]
+  omega
+
+/-- If the lapse for inactivity applies to the LA, it applies to the LE: the LE rule is the stricter. -/
+theorem la_lapse_implies_le_lapse (b : Bool) (m : Nat) :
+    lapsesForInactivity .LA b m = true → lapsesForInactivity .LE b m = true := by
+  cases b <;> simp [lapsesForInactivity] <;> omega
+
+/-- The extension of n.º 4 never brings the deadline forward. -/
+theorem extension_never_earlier (issued : Date) (h : issued.d ≤ 31) :
+    leStartDeadline issued false true ≤ leStartDeadline issued true true := by
+  have h1 := daysInMonth_le ((issued.y * 12 + (issued.m - 1) + 6) / 12) ((issued.y * 12 + (issued.m - 1) + 6) % 12 + 1)
+  have h2 := daysInMonth_le ((issued.y * 12 + (issued.m - 1) + 12) / 12) ((issued.y * 12 + (issued.m - 1) + 12) % 12 + 1)
+  show (addMonths issued 6).key ≤ (addMonths issued 12).key
+  simp only [addMonths, Date.key]
+  omega
+
+/-- Without the "motivo atendível" the extension is ineffective, whatever the APA granted. -/
+theorem no_reason_no_extension (issued : Date) :
+    leStartDeadline issued true false = leStartDeadline issued false false := by
+  simp [leStartDeadline]
+
+end Art22
+
+/-! ## Art. 28 -/
+
+/-- Outcome of the opinion required by art. 28 n.º 1. -/
+inductive OpinionState | favourable | unfavourable | pending
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 28 n.º 3 (vigor 1900-01-01). The opinion is due within 20 days of the request; silence within that period equals a favourable opinion. `issued = some (day, favourable)` is an opinion given `day` days after the request; `today` counts days since the request. An opinion given after day 20 does not count (silence has already produced a favourable opinion). -/
+def opinionState (issued : Option (Nat × Bool)) (today : Nat) : OpinionState :=
+  match issued with
+  | some (day, fav) =>
+      if day ≤ 20 ∧ day ≤ today then (if fav then .favourable else .unfavourable)
+      else if 20 < today then .favourable else .pending
+  | none => if 20 < today then .favourable else .pending
+
+namespace Art28
+
+/-- After the 20 days an opinion can only be unfavourable if it was issued within them. -/
+theorem unfavourable_only_if_in_time (issued : Option (Nat × Bool)) (today : Nat)
+    (h : opinionState issued today = .unfavourable) : ∃ d, issued = some (d, false) ∧ d ≤ 20 := by
+  cases issued with
+  | none => simp [opinionState] at h; split at h <;> simp at h
+  | some p =>
+    obtain ⟨d, f⟩ := p
+    simp only [opinionState] at h
+    split at h
+    · rename_i hc
+      cases f
+      · exact ⟨d, rfl, hc.1⟩
+      · simp at h
+    · split at h <;> simp at h
+
+end Art28
+
+/-! ## Art. 29 -/
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 2 (vigor 1900-01-01). An LA of an installation for which exclusion was requested lapses when the EC issues a favourable decision on the exclusion. -/
+def laLapsesOnExclusion (hasLA favourableDecisionIssued : Bool) : Bool := hasLA && favourableDecisionIssued
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 3 e 4 (vigor 1900-01-01). The APA gives its binding opinion on the exclusion within 15 days of receiving the file from the EC; the period is suspended while clarifications asked of the operator are pending (`suspended` days). -/
+def exclusionOpinionOnTime (elapsed suspended : Nat) : Bool := withinDays 15 elapsed suspended
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 6 (vigor 1900-01-01). If the opinion of n.º 3 is not communicated within the period, the request is tacitly granted under art. 23 (which preserves the duties listed there). -/
+def exclusionTacitlyGranted (opinionCommunicated : Bool) (elapsed suspended : Nat) : Bool :=
+  !opinionCommunicated && !(exclusionOpinionOnTime elapsed suspended)
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 8 (vigor 1900-01-01). The EC reports the result of the annual verification of an excluded installation's nominal capacity to the APA within 10 days. -/
+def annualVerificationReportOnTime (daysSinceVerification : Nat) : Bool := daysSinceVerification ≤ 10
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 9 (vigor 1900-01-01). The EC revokes the exclusion when the installation exceeds the capacity for which the operator was authorised (and informs the APA, IGAMAOT and ASAE). -/
+def mustRevokeExclusion (actualCapacity authorisedCapacity : Nat) : Bool := authorisedCapacity < actualCapacity
+
+/-- Source: DL 127/2013 [decreto] art. 29 n.º 10 (vigor 1900-01-01). The operator must apply for an LA when the exclusion is revoked or a change brings the installation under the regime again. -/
+def mustApplyForLA (exclusionRevoked changeBringsUnderRegime : Bool) : Bool := exclusionRevoked || changeBringsUnderRegime
+
+namespace Art29
+
+/-- Tacit grant needs the APA to be late: within the 15 days (net of suspension) it never happens. -/
+theorem no_tacit_grant_in_time (c : Bool) (e s : Nat) (h : e - s ≤ 15) :
+    exclusionTacitlyGranted c e s = false := by
+  simp [exclusionTacitlyGranted, exclusionOpinionOnTime, withinDays, netDays, h]
+
+/-- An installation using exactly its authorised capacity does not lose the exclusion. -/
+theorem at_limit_not_revoked (c : Nat) : mustRevokeExclusion c c = false := by
+  simp [mustRevokeExclusion]
+
+end Art29
+
+/-! ## Art. 30 -/
+
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 4 (vigor 1900-01-01). A VLE in an LA, in normal operation, must not exceed the BAT-associated emission level of the BAT conclusions, for the same period (or shorter periods) and the same reference conditions. -/
+def vleRespectsBatAel (vle batAel : Nat) (samePeriodOrShorter sameReferenceConditions : Bool) : Bool :=
+  samePeriodOrShorter && sameReferenceConditions && vle ≤ batAel
+
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 5 (vigor 1900-01-01). Without BAT-associated levels in the conclusions, the VLE must guarantee the best environmental performance the installation can reach in normal operation (a judgment, input). -/
+def vleBestPerformance (guaranteesBestAttainablePerformance : Bool) : Bool := guaranteesBestAttainablePerformance
+
+/-- Grounds of art. 30 n.º 6 for a less strict VLE. -/
+structure Derogation where
+  /-- no significant pollution is caused. -/
+  noSignificantPollution : Bool
+  /-- a high level of protection of the environment as a whole is reached. -/
+  highProtection : Bool
+  /-- the operator showed that BAT levels mean disproportionately high costs compared with the environmental benefit. -/
+  disproportionateCostsShown : Bool
+  /-- a) geographical location or local environmental conditions. -/
+  locationGround : Bool
+  /-- b) technical characteristics of the installation. -/
+  technicalGround : Bool
+
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 6 (vigor 1900-01-01). The APA may set less strict VLE if there is no significant pollution, a high level of protection, and the operator shows disproportionate costs due to a) location or b) technical characteristics. -/
+def derogationAllowed (d : Derogation) : Bool :=
+  d.noSignificantPollution && d.highProtection && d.disproportionateCostsShown && (d.locationGround || d.technicalGround)
+
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 8 (vigor 1900-01-01). A derogated VLE cannot exceed the VLE of the annexes where they apply (`none` = no annex VLE applies). -/
+def derogatedVleWithinAnnex (derogatedVle : Nat) (annexVle : Option Nat) : Bool :=
+  match annexVle with
+  | some a => derogatedVle ≤ a
+  | none => true
+
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 11 (vigor 1900-01-01). Where possible, the monitoring method has a detection limit of at most 10 % of the VLE in the LA (same unit; `possible` is a judgment). -/
+def detectionLimitOk (possible : Bool) (detectionLimit vle : Nat) : Bool :=
+  !possible || detectionLimit * 10 ≤ vle
+
+/-- Medium monitored under art. 30 n.º 12. -/
+inductive Medium | groundwater | soil
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 30 n.º 12 (vigor 1900-01-01). Monitoring of groundwater and soil must recur at least every 5 and 10 years respectively (read as a maximum interval), unless the periodicity rests on a systematic analysis of contamination risks, then set under n.º 10 (not decided here, `true`). -/
+def monitoringIntervalOk (m : Medium) (basedOnRiskAnalysis : Bool) (yearsBetween : Nat) : Bool :=
+  basedOnRiskAnalysis ||
+    match m with
+    | .groundwater => yearsBetween ≤ 5
+    | .soil => yearsBetween ≤ 10
+
+namespace Art30
+
+/-- A derogation needs both a ground and the disproportionate cost: location or technical ground alone is not enough. -/
+theorem ground_alone_not_enough (d : Derogation) (h : d.disproportionateCostsShown = false) :
+    derogationAllowed d = false := by
+  simp [derogationAllowed, h]
+
+/-- Where the annex sets a VLE, the derogated VLE under n.º 6 stays at or below it, hence no looser than the annex. -/
+theorem derogation_capped (v a : Nat) (h : derogatedVleWithinAnnex v (some a) = true) : v ≤ a := by
+  simpa [derogatedVleWithinAnnex] using h
+
+/-- Soil may go twice as long as groundwater between monitorings: an interval of 6 to 10 years passes for soil only. -/
+theorem soil_longer_than_groundwater (y : Nat) (h1 : 5 < y) (h2 : y ≤ 10) :
+    monitoringIntervalOk .soil false y = true ∧ monitoringIntervalOk .groundwater false y = false := by
+  simp only [monitoringIntervalOk, Bool.false_or, decide_eq_true_eq, decide_eq_false_iff_not]
+  omega
+
+end Art30
+
+/-! ## Art. 35 -/
+
+/-- What the LA request carries (art. 35 n.º 1), one flag per alínea: `true` when the element is in the form. -/
+structure LARequest where
+  a_description : Bool
+  b_technicalOfficer : Bool
+  c_rawMaterials : Bool
+  d_emissionSources : Bool
+  /-- e) site description and, when applicable, the base report (art. 42 n.º 2). -/
+  e_siteState : Bool
+  f_drawingsDigital : Bool
+  g_emissionsAndValues : Bool
+  h_technologyAndBat : Bool
+  i_wasteMeasures : Bool
+  j_art7Measures : Bool
+  k_monitoring : Bool
+  l_alternatives : Bool
+  /-- m) destination of livestock effluents and carcasses, if applicable. -/
+  m_livestock : Bool
+  n_nonTechnicalSummary : Bool
+  /-- o) data for the TEGEE, if requested at the same time (art. 24). -/
+  o_tegee : Bool
+  /-- p) data for the OGR and water-resource decisions, if requested at the same time (arts. 28 and 25). -/
+  p_ogrWater : Bool
+  /-- q) express mention of delivery of the EIA/RECAPE with DIA, the location opinion request or the safety report, if the AIA or RPAG procedure runs at the same time. -/
+  q_aiaRpagMention : Bool
+
+/-- Which of the conditional alíneas apply to the case. -/
+structure LARequestCase where
+  baseReportApplicable : Bool
+  livestockApplicable : Bool
+  tegeeSimultaneous : Bool
+  ogrWaterSimultaneous : Bool
+  aiaOrRpagSimultaneous : Bool
+
+/-- Source: DL 127/2013 [decreto] art. 35 n.º 1 (vigor 1900-01-01). The request is complete when the unconditional elements a) to d), f) to l) and n) are present and the conditional ones (e base report, m, o, p, q) are present whenever they apply. -/
+def requestComplete (r : LARequest) (c : LARequestCase) : Bool :=
+  r.a_description && r.b_technicalOfficer && r.c_rawMaterials && r.d_emissionSources && r.e_siteState &&
+  r.f_drawingsDigital && r.g_emissionsAndValues && r.h_technologyAndBat && r.i_wasteMeasures && r.j_art7Measures &&
+  r.k_monitoring && r.l_alternatives && r.n_nonTechnicalSummary &&
+  (!c.livestockApplicable || r.m_livestock) && (!c.tegeeSimultaneous || r.o_tegee) &&
+  (!c.ogrWaterSimultaneous || r.p_ogrWater) && (!c.aiaOrRpagSimultaneous || r.q_aiaRpagMention)
+
+/-- Source: DL 127/2013 [decreto] art. 35 n.º 4 (vigor 1900-01-01). The EC sends the request to the APA within three days of receiving the form, unless another law sets a different period (`otherLegalPeriod`). -/
+def ecSendsOnTime (otherLegalPeriod : Option Nat) (daysSinceForm : Nat) : Bool :=
+  match otherLegalPeriod with
+  | some n => daysSinceForm ≤ n
+  | none => daysSinceForm ≤ 3
+
+/-- Source: DL 127/2013 [decreto] art. 35 n.º 6 (vigor 1900-01-01). Any alteration under art. 19 to an installation holding a standardized LA obliges the operator to send the information of n.º 1. -/
+def mustSendN1Info (standardizedLA alterationUnderArt19 : Bool) : Bool := standardizedLA && alterationUnderArt19
+
+/-! ## Art. 37 -/
+
+/-- The APA's choices in art. 37 n.º 1. -/
+inductive FirstLook | conferenceCall | askForRectification | rejectLiminarly
+  deriving DecidableEq, Repr
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 (vigor 2023-02-11). The APA checks the instruction and decides within 15 days of the request (the suspension of n.º 3 is subtracted). -/
+def firstLookOnTime (elapsed suspended : Nat) : Bool := withinDays 15 elapsed suspended
+
+/-- Facts for art. 37 n.º 1 c). -/
+structure LiminarFacts where
+  /-- i) a project subject to AIA, in the execution-project phase. -/
+  aiaExecutionPhase : Bool
+  validDIA : Bool
+  aiaProcedureOrVerificationRunning : Bool
+  /-- ii) a project subject to AIA in the previous-study or preliminary-project phase. -/
+  aiaEarlyPhase : Bool
+  conformityDecisionOfExecutionProject : Bool
+  tacitDeferralPeriodElapsed : Bool
+  /-- iii) an AIA project without a decision dispensing the procedure (judgment, not decided here). -/
+  aiaWithoutDispensation : Bool
+  /-- iv) a project under the RPAG. -/
+  rpag : Bool
+  locationOpinionOrSafetyReportApproved : Bool
+  mentionsSimultaneousRpag : Bool
+  /-- v) VLE proposed differ from BAT-associated levels without cost-effectiveness analysis. -/
+  vleDissonantWithoutAnalysis : Bool
+  /-- vi) non-BAT technique proposed without justification. -/
+  nonBatWithoutJustification : Bool
+  /-- vii) deficient instruction that cannot be remedied. -/
+  irremediableDeficiency : Bool
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 c) i) (vigor 2023-02-11). Default reading: rejection when the project in execution phase has neither a valid DIA nor a running AIA or conformity procedure. -/
+def liminarI (f : LiminarFacts) : Bool :=
+  f.aiaExecutionPhase && !f.validDIA && !f.aiaProcedureOrVerificationRunning
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 c) i) (vigor 2023-02-11). Literal reading of "sem DIA válida ou não se encontrando a decorrer": rejection when either is missing. -/
+def liminarILiteral (f : LiminarFacts) : Bool :=
+  f.aiaExecutionPhase && (!f.validDIA || !f.aiaProcedureOrVerificationRunning)
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 c) ii) (vigor 2023-02-11). Default reading: rejection when the early-phase project has neither the conformity decision, nor a running verification, nor the lapse of the tacit-deferral period. -/
+def liminarII (f : LiminarFacts) : Bool :=
+  f.aiaEarlyPhase && !f.conformityDecisionOfExecutionProject && !f.aiaProcedureOrVerificationRunning && !f.tacitDeferralPeriodElapsed
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 c) iv) (vigor 2023-02-11). Literal reading: a project under the RPAG is rejected when the location opinion or safety-report approval has not been issued, or when the request mentions that the RPAG procedure runs simultaneously. -/
+def liminarIV (f : LiminarFacts) : Bool :=
+  f.rpag && (!f.locationOpinionOrSafetyReportApproved || f.mentionsSimultaneousRpag)
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 1 c) (vigor 2023-02-11). The request is rejected liminarly in any of the cases i) to vii) (default readings of i) and ii)). -/
+def liminarRejection (f : LiminarFacts) : Bool :=
+  liminarI f || liminarII f || f.aiaWithoutDispensation || liminarIV f || f.vleDissonantWithoutAnalysis ||
+    f.nonBatWithoutJustification || f.irremediableDeficiency
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 2 e 4 (vigor 2023-02-11). After a request for rectification (b) the operator has 45 days to answer, on pain of liminar rejection; if non-conformity remains after the additional elements, the APA rejects within five days of their filing. `answerDay = none` means no answer by `today` (days since the request for rectification). -/
+def rejectedAfterRectification (answerDay : Option Nat) (today : Nat) (nonConformityRemains : Bool) (daysSinceAnswer : Nat) : Bool :=
+  match answerDay with
+  | none => 45 < today
+  | some d => 45 < d || (nonConformityRemains && daysSinceAnswer > 5)
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 4 (vigor 2023-02-11). The APA must reject within five days of the filing of the additional elements when non-conformity remains. -/
+def apaRejectionOnTime (daysSinceAnswer : Nat) : Bool := daysSinceAnswer ≤ 5
+
+/-- Source: DL 127/2013 [decreto] art. 37 n.º 5 (vigor 2023-02-11). If there is no liminar rejection the request goes to technical evaluation and public consultation. -/
+def goesToTechnicalEvaluation (rejected : Bool) : Bool := !rejected
+
+namespace Art37
+
+/-- The default and literal readings of c) i) differ: valid DIA but no running procedure is rejected only on the literal reading. -/
+theorem liminarI_readings_differ :
+    ∃ f : LiminarFacts, liminarI f = false ∧ liminarILiteral f = true :=
+  ⟨⟨true, true, false, false, false, false, false, false, false, false, false, false, false⟩, by decide, by decide⟩
+
+/-- Where the default reading rejects, the literal reading rejects too: the literal is strictly the wider rule. -/
+theorem liminarI_implies_literal (f : LiminarFacts) : liminarI f = true → liminarILiteral f = true := by
+  unfold liminarI liminarILiteral
+  cases f.aiaExecutionPhase <;> cases f.validDIA <;> cases f.aiaProcedureOrVerificationRunning <;> simp
+
+/-- Finding: art. 35 n.º 1 q) requires the request to mention that the RPAG procedure runs at the same time, and c) iv),
+read literally, rejects every request that makes that mention, whatever else it contains. -/
+theorem rpag_simultaneous_always_rejected (f : LiminarFacts) (h1 : f.rpag = true) (h2 : f.mentionsSimultaneousRpag = true) :
+    liminarRejection f = true := by
+  simp [liminarRejection, liminarIV, h1, h2]
+
+/-- Unlike the RPAG mention, a simultaneous AIA procedure can save the request (c) i), default reading). -/
+theorem aia_simultaneous_not_rejected_by_i (f : LiminarFacts) (h : f.aiaProcedureOrVerificationRunning = true) :
+    liminarI f = false := by
+  simp [liminarI, h]
+
+/-- The first look within 15 days is net of suspension: any number of suspended days only helps the APA. -/
+theorem suspension_only_helps (e s : Nat) : firstLookOnTime e 0 = true → firstLookOnTime e s = true := by
+  simp only [firstLookOnTime, withinDays, netDays, decide_eq_true_eq]
+  omega
+
+/-- A complete (no ground) request is never rejected liminarly. -/
+theorem clean_request_not_rejected (f : LiminarFacts)
+    (h1 : f.aiaExecutionPhase = false) (h2 : f.aiaEarlyPhase = false) (h3 : f.aiaWithoutDispensation = false)
+    (h4 : f.rpag = false) (h5 : f.vleDissonantWithoutAnalysis = false) (h6 : f.nonBatWithoutJustification = false)
+    (h7 : f.irremediableDeficiency = false) : liminarRejection f = false := by
+  simp [liminarRejection, liminarI, liminarII, liminarIV, h1, h2, h3, h4, h5, h6, h7]
+
+end Art37
 
 end Law.Acts.DL_127_2013.P001

@@ -37,20 +37,27 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
 
 ## Findings
 * `letra129H_nao_protege_credor`: 129-H n.º 3, under the heading "Proteção dos credores", makes the other companies
-  "solidariamente responsáveis perante a sociedade à qual é atribuído o elemento passivo". Read as written, the beneficiary of the
-  joint liability is the debtor company and not the creditor.
-* `remissao129J_sem_alienacao`: 129-J n.º 1 a) ii) and b) ii) except the members who sold their shares "nos termos do n.º 1 do
-  artigo 129.º-G", but the right to have them acquired is in n.º 2; n.º 1 is only the claim for an adequate price.
-* `letra140K_impede_entrada`: 140-K n.º 11 asks, for a transformation into Portugal, for "certificado referido na alínea a)" of
-  n.º 2, which is the one issued in Portugal as State of departure.
-* `remissao149_sem_destino`: 149 n.º 3 refers to articles 1500 and 1501 of the Código de Processo Civil; the Code in force ends at
-  1139. The same text is now in articles 1070 and 1071.
+  "solidariamente responsáveis perante a sociedade à qual é atribuído o elemento passivo". Read literally, the beneficiary of the
+  joint liability is the debtor company and not the creditor. Depends on that literal reading of "perante"; art. 122 (joint
+  liability for debts, applicable subsidiarily through 129-B n.º 1) may give the creditor the protection. The same wording is in DL
+  114-D/2023 art. 7, so it is not an error of the consolidated text.
+* `letra140K_impede_entrada`: 140-K n.º 11 asks, for a transformation into Portugal, for the "certificado referido na alínea a)" of
+  n.º 2, which is the one issued in Portugal as State of departure. Depends on reading the cross-reference as to the certificate issued by
+  the Portuguese registry; read as to the kind of certificate (the prior certificate of the State of departure, 140-C n.º 2), as 117-G
+  n.º 11 does for mergers, the request can succeed. A drafting imprecision, not a proven impossibility.
+* `remissao149_sem_destino`: 149 n.º 3 refers to articles 1500 and 1501 of the Código de Processo Civil; the Code in force (Lei 41/2013)
+  ends at 1139. The same procedure (investidura em cargos sociais) is now in its articles 1070 and 1071. Out-of-date cross-reference;
+  Lei 41/2013 art. 2 maps only the forms of declarative process, not article numbers.
+
+Not claimed: the cross-reference of 129-J n.º 1 a) ii) and b) ii) (outside this batch) to "n.º 1 do artigo 129.º-G". It is not shown to be
+empty: n.º 1 itself speaks of the "aquisição das suas participações sociais".
 
 ## Left out
 The calculation of the price (105 n.º 2, Código Civil 1021); rules with no condition to evaluate: requests by e-mail (129-G n.º 3,
-140-I n.º 2), access through the interconnection of registers (140-G n.º 6), other rights of information (129-D n.º 10,
-140-E n.º 10), the continued legal personality and the rules that apply during liquidation (146 n.ºs 2 and 5), and consultation
-of other authorities (140-K n.º 5, second part).
+140-I n.º 2), access through the interconnection of registers (140-G n.º 6), automatic publication of the notice (140-G n.º 4), the
+auditor's right to information (140-F n.º 4), exclusive jurisdiction of the Portuguese courts (140-I n.º 6), the rules kept for public
+creditors (140-J n.º 5), other rights of information (129-D n.º 10, 140-E n.º 10), the continued legal personality and the rules
+that apply during liquidation (146 n.ºs 2 and 5), and consultation of other authorities (140-K n.º 5, second part).
 -/
 
 namespace Law.Acts.DL_262_1986.P003
@@ -83,22 +90,6 @@ theorem addMonths_mono (t : Date) {j k : Nat} (h : j ≤ k) : addMonths t j ≤ 
   · have : j = k := by omega
     subst this; exact Nat.le_refl _
 
-/-- The same period counted from a later day never ends earlier. -/
-theorem addMonths_mono_inicio {s t : Date} (k : Nat) (hs : s.valid = true) (ht : t.valid = true) (h : s ≤ t) :
-    addMonths s k ≤ addMonths t k := by
-  have a1 := daysInMonth_le s.y s.m
-  have a2 := daysInMonth_le t.y t.m
-  have b1 := daysInMonth_le (s.y + (s.m - 1 + k) / 12) ((s.m - 1 + k) % 12 + 1)
-  rw [le_iff] at *
-  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hs ht
-  simp only [Date.key] at h
-  by_cases e : s.y = t.y ∧ s.m = t.m
-  · obtain ⟨e1, e2⟩ := e
-    simp only [addMonths, Date.key, e1, e2]
-    omega
-  · simp only [addMonths, Date.key]
-    omega
-
 /-! ## CSC 117-J — cross-border merger by a company that holds 90 % -/
 
 /-- Holding of the absorbing company in one absorbed company, in nominal value (cents). -/
@@ -123,8 +114,10 @@ issues no new shares. -/
 def semPeritos117I (p : Participacao117J) (novasParticipacoes : Bool) : Bool :=
   decide (p.detido = p.capital) && !novasParticipacoes
 
-/-- A holding of 100 % is also "pelo menos 90 %", so the words of 117-I and of 117-J both cover it, with opposite results for the
-expert reports. Only the more special character of 117-I, and the heading "tendente ao domínio total", separate them. -/
+/-- A holding of 100 % is also "pelo menos 90 %", so the words of 117-I and of 117-J both cover it. For the expert reports of the absorbed
+company 117-I n.º 2 says the rules on them do not apply, while 117-J says they are "sempre exigidos". The text of 117-J overrides only waivers
+under the law of a company with seat in another State, so the two may be reconciled; this module does not decide whether 117-J also
+overrides the Portuguese waiver of 117-I. -/
 theorem sobreposicao_117I_117J (c : Nat) (d : Bool) :
     semPeritos117I ⟨c, c⟩ false = true ∧ relatoriosEDocumentosExigidos117J true [⟨c, c⟩] d = some true := by
   have h : 90 * c ≤ 100 * c := by omega
@@ -357,24 +350,6 @@ def contrapartidaSuplementar129G (m : Modalidade129A) (s : Socio129G) (exerceuDi
     (deliberacao pedido : Date) : Bool :=
   decide (m ≠ .separacao) && exerceuDireitoDeAlienar && s.consideraContrapartidaInadequada && noPrazoMeses deliberacao 6 pedido
 
-/-- What a member asked for under 129-G. -/
-inductive Pedido129G | /-- n.º 1 -/ fixacaoJudicial | /-- n.º 2 -/ aquisicao
-  deriving DecidableEq
-
-/-- The paragraph of 129-G in which each request is. -/
-def numeroDoPedido129G : Pedido129G → Nat | .fixacaoJudicial => 1 | .aquisicao => 2
-
-/-- Whether the request makes the member lose his shares. -/
-def implicaAlienacao129G : Pedido129G → Bool | .fixacaoJudicial => false | .aquisicao => true
-
-/-- **Finding.** CSC 129-J n.º 1 a) ii) and b) ii) keep out of the beneficiary companies the members who sold their shares "nos termos do
-n.º 1 do artigo 129.º-G". No request under that n.º 1 is a sale, and every request that is a sale is under n.º 2: as written, the
-exception covers nobody. -/
-theorem remissao129J_sem_alienacao (p : Pedido129G) :
-    (numeroDoPedido129G p = 1 → implicaAlienacao129G p = false) ∧
-    (implicaAlienacao129G p = true → numeroDoPedido129G p = 2) := by
-  cases p <;> simp [numeroDoPedido129G, implicaAlienacao129G]
-
 /-! ## CSC 129-H — protection of the creditors -/
 
 /-- Source: DL 262/1986 [anexo] art. 129-H n.º 1 (vigor 1900-01-01). A creditor may ask the court for adequate guarantees within three months
@@ -415,7 +390,7 @@ def exigivelPeloCredor129H (l : Leitura129H) (m : Modalidade129A) (devedora s : 
 def exigivelPelaDevedora129H (l : Leitura129H) (m : Modalidade129A) (devedora s : Sociedade129H) (divida activoLiquido : Nat) : Nat :=
   if solidaria129H m devedora s && decide (l = .letra) then min divida activoLiquido else 0
 
-/-- **Finding.** Read as written, n.º 3 gives the creditor nothing against any other company, in any form of division, and gives a claim
+/-- **Finding (depends on reading "perante" literally).** Read as written, n.º 3 gives the creditor nothing against any other company, in any form of division, and gives a claim
 to the company that owes the debt. (Art. 122, through art. 129-B n.º 1, may give the creditor the joint liability of domestic
 divisions.) -/
 theorem letra129H_nao_protege_credor (m : Modalidade129A) (devedora : Sociedade129H) (i divida activo : Nat)
@@ -456,13 +431,6 @@ def certificado129I (formalidadesCumpridas finsAbusivosFraudulentosOuCriminosos 
 complexity, the applicant is told the reasons before the period ends. -/
 def notificacaoDoAtraso129I (recepcao : Date) (prorrogado : Bool) (notificacao : Date) : Bool :=
   decide (notificacao ≤ termoDoControlo129I recepcao prorrogado)
-
-/-- The documents go to the registry after the resolution. If the control is extended, its last day is never before the last day to ask
-the court for a (supplementary) price: the member may have to sue before knowing whether the division will be registered. -/
-theorem accao129G_antes_do_fim_do_controlo (deliberacao recepcao : Date) (h1 : deliberacao.valid = true)
-    (h2 : recepcao.valid = true) (h : deliberacao ≤ recepcao) :
-    addMonths deliberacao 6 ≤ termoDoControlo129I recepcao true :=
-  addMonths_mono_inicio 6 h1 h2 h
 
 /-! ## CSC 132 — report on the transformation -/
 
@@ -649,9 +617,6 @@ def relatorioCompleto140F (haDificuldades : Bool) (presente : PontoRelatorio140F
   completo [.parecerSobreACompensacao, .valorDeReferencia, .metodos, .adequacaoValoresEImportanciaRelativa, .dificuldadesEspeciais]
     (fun | .dificuldadesEspeciais => haDificuldades | _ => true) presente
 
-/-- Source: DL 262/1986 [anexo] art. 140-F n.º 4 (vigor 1900-01-01). The auditor is entitled to the information his work needs. -/
-def direitoAInformacao140F (necessariaAsFuncoes : Bool) : Bool := necessariaAsFuncoes
-
 /-! ## CSC 140-G — registration, publication and meeting -/
 
 /-- Source: DL 262/1986 [anexo] art. 140-G n.ºs 1, 2 (vigor 1900-01-01). The draft is registered and published, and the meeting takes place only
@@ -663,10 +628,6 @@ def assembleiaRegular140G (projectoRegistado projectoPublicado : Bool) (publicac
 notice must say: members, creditors, and the workers' representatives or, if there are none, the workers. -/
 def podeConsultar140G (socio credor representanteDosTrabalhadores trabalhador haRepresentantes : Bool) : Bool :=
   socio || credor || representanteDosTrabalhadores || (trabalhador && !haRepresentantes)
-
-/-- Source: DL 262/1986 [anexo] art. 140-G n.º 4 (vigor 1900-01-01). The notice is published automatically and free of charge, with the
-registration of the draft, if the request for registration has the elements of n.º 3. -/
-def convocatoriaAutomaticaEGratuita140G (elementosNoPedidoDeRegisto : Bool) : Bool := elementosNoPedidoDeRegisto
 
 /-- Business days from `x` to the eve of `a` (both as day numbers). -/
 def diasUteisAntes (C : Cal) (x a : Nat) : Nat := ((List.range (a - x)).filter fun i => C.biz (x + i)).length
@@ -690,10 +651,6 @@ def termoDoPagamento140I (inscricao : Date) : Date := addMonths inscricao 2
 the court for a supplement within six months from the resolution. -/
 def contrapartidaSuplementar140I (exerceuODireito consideraInadequada : Bool) (deliberacao pedido : Date) : Bool :=
   exerceuODireito && consideraInadequada && noPrazoMeses deliberacao 6 pedido
-
-/-- Source: DL 262/1986 [anexo] art. 140-I n.º 6 (vigor 1900-01-01). Actions on these rights belong only to the Portuguese courts and follow
-Portuguese law. -/
-def tribunalCompetente140I (tribunalPortugues : Bool) : Bool := tribunalPortugues
 
 /-- With no ground in the law or in the contract, the member who votes against may leave in a cross-border transformation but not in a
 domestic one. -/
@@ -724,10 +681,6 @@ def garantiasDevidas140J (previstasNoProjecto ordenadasPeloTribunal transformaca
 Portuguese courts in the two years after the transformation takes effect, besides any other rule of jurisdiction. -/
 def accaoEmPortugal140J (c : Credito140J) (publicacao producaoDeEfeitos accao : Date) (outraRegraDeCompetencia : Bool) : Bool :=
   (decide (c.constituicao < publicacao) && noPrazoMeses producaoDeEfeitos 24 accao) || outraRegraDeCompetencia
-
-/-- Source: DL 262/1986 [anexo] art. 140-J n.º 5 (vigor 1900-01-01). For obligations owed to the State and other public bodies the Portuguese rules
-on performance and guarantees still apply, besides n.º 1. -/
-def mantemRegrasPortuguesas140J (credorPublico : Bool) : Bool := credorPublico
 
 /-- A claim already due when the draft is published never gives guarantees under n.º 1; if older than the publication, it keeps the two years
 of n.º 4. -/
@@ -796,18 +749,12 @@ def pedidoDeRegisto140K (aLetra : Bool) (emissor : Emissor) (apresentadoPelaSoci
   apresentadoPelaSociedade && projectoAprovadoJunto && (!aLetra || decide (emissor = .registoPortugues)) &&
     noPrazoMeses emissaoDoCertificado 6 pedido
 
-/-- **Finding.** N.º 11 asks for the "certificado referido na alínea a) do mesmo número", the one given when Portugal is the State of
-departure. For a company that comes from another Member State that certificate does not exist: as written, no request could succeed.
-The certificate of the State of departure must be meant (140-C n.º 2). -/
+/-- **Finding (depends on the literal reading).** N.º 11 asks for the "certificado referido na alínea a) do mesmo número". If that means the
+certificate issued by the Portuguese registry as State of departure (`aLetra`), a company that comes from another Member State cannot have it
+and no request could succeed. The sensible reading is the certificate of the State of departure (140-C n.º 2; compare 117-G n.º 11). -/
 theorem letra140K_impede_entrada (a b : Bool) (e p : Date) :
     pedidoDeRegisto140K true (emissorDoCertificado .entradaEmPortugal) a b e p = false := by
   simp [pedidoDeRegisto140K, emissorDoCertificado]
-
-/-- As in the division: an extended control never ends before the last day to ask the court for a supplement (140-I n.º 5). -/
-theorem accao140I_antes_do_fim_do_controlo (deliberacao recepcao : Date) (h1 : deliberacao.valid = true)
-    (h2 : recepcao.valid = true) (h : deliberacao ≤ recepcao) :
-    addMonths deliberacao 6 ≤ termoDoControlo140K recepcao true :=
-  addMonths_mono_inicio 6 h1 h2 h
 
 /-! ## CSC 141 — immediate dissolution -/
 
@@ -993,10 +940,11 @@ def obrigadoAsContas149 (dissolucao hoje : Date) (cumprido : Bool) : Option Obri
   else if hoje ≤ dissolucao.addDays 60 then some .administracao
   else some .liquidatarios
 
-/-- Source: DL 262/1986 [anexo] art. 149 n.º 3 (vigor 1900-01-01). Refusal to hand over all the books, documents and assets prevents the liquidators from
-exercising their office, and so opens the judicial procedure to put them in office. -/
-def investiduraJudicial149 (entregouLivros entregouDocumentos entregouHaveres : Bool) : Bool :=
-  !(entregouLivros && entregouDocumentos && entregouHaveres)
+/-- Source: DL 262/1986 [anexo] art. 149 n.º 3 (vigor 1900-01-01). A refusal to hand over to the liquidators all the books, documents and assets is an
+impediment to the exercise of their office (for the purposes of the Código de Processo Civil provisions on investiture). Read as: refusing any of the
+three classes is such a refusal. -/
+def impedimentoAoCargo149 (recusouLivros recusouDocumentos recusouHaveres : Bool) : Bool :=
+  recusouLivros || recusouDocumentos || recusouHaveres
 
 /-- Last article of the Código de Processo Civil in force (Lei 41/2013, anexo). -/
 def ultimoArtigoDoCPC : Nat := 1139
@@ -1082,9 +1030,9 @@ structure Regresso161 where
   /-- Higher majority set by the contract for the return, if any. -/
   maioriaSuperiorEstipulada : Option Nat
   outrosRequisitosCumpridos : Bool
-  /-- Debts not yet paid or secured (154), except those in `dispensado`; cents. -/
+  /-- Debts not yet paid under art. 154; cents. -/
   passivoPorLiquidar : Nat
-  /-- Part of it whose holders expressly gave up repayment in the liquidation. -/
+  /-- Part of it whose holders expressly gave up repayment in the liquidation; only that part may remain unpaid. -/
   dispensado : Nat
   causaDeDissolucaoSubsiste : Bool
   /-- The resolution itself takes the steps needed to end that cause (n.º 4). -/

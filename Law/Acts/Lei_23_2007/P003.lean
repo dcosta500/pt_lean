@@ -40,18 +40,15 @@ title), 147 (border conduction), 154 and 155 (trial and its adjournment), 161 (d
 None. Observations that are not findings are listed below.
 
 ## Other results
-* `prazo_prorrogado_excede_antecedencia`: art. 174 n.º 2 asks for a request at least two days (48 h) before the transit;
-  art. 176 n.º 2 lets the deciding State take 48 h, extendable to 96 h. A request made at the last moment can still be
-  undecided at the planned time of the transit when the period is extended.
 * `um_mes_vs_30_dias`: art. 121-M n.º 3 lets the applicant work "decorrido um mês" and n.º 5 sets 30 days for the decision;
   a month has 28 to 31 days, so the right to work arises before or after the deadline of the decision depending on the
   start.
 * `cliff_na_maioridade`: art. 122 n.º 1 b) is for minors; a person born in Portugal who came back at 12, studies and is
   child of a holder is covered at 17 and, under c) and d), not at 18 (reading of b) as not needing an unbroken stay).
-* `deferimento_tacito_nao_antes_de_6_meses`, `prazo117_cabe_no_silencio`: the three-month decision period of art. 117
+* `prazo117_cabe_no_silencio`: the three-month decision period of art. 117
   n.º 4 and its extension never go beyond the six months after which the silence is a grant.
-* `julgamento_adiado_no_maximo`, `adiamento_uma_so_vez`: with art. 154 n.º 1 and art. 155 n.º 1, when the fifth day is an
-  open day a trial is never held later than 15 days after the case is received, and only one adjournment is possible.
+* `julgamento_adiado_no_maximo`: with art. 154 n.º 1 and art. 155 n.º 1, when the fifth day is an
+  open day a trial is never held later than 15 days after the case is received, (`adiamentoPermitido` allows only one adjournment).
 * Art. 194 does not say, as art. 195 does, "quando dele careçam" for the visa; the text taken literally punishes the
   transport of a person who needs no visa but has no visa. Not a finding: the implicit reading is obvious.
 * Art. 121-O n.º 5 speaks of the obligation of reentry "prevista no número anterior", but the reentry obligation is in
@@ -103,11 +100,6 @@ def deferimentoTacito117 (pedido : Date) (decisao : Option Date) (hoje : Date) :
     (match decisao with
      | none => true
      | some d => decide (addMonths pedido 6 < d))
-
-theorem deferimento_tacito_nao_antes_de_6_meses (pedido : Date) (d : Option Date) (hoje : Date)
-    (h : hoje ≤ addMonths pedido 6) : deferimentoTacito117 pedido d hoje = false := by
-  have := not_lt_of_le_date h
-  simp [deferimentoTacito117, this]
 
 theorem prazo117_cabe_no_silencio (a b c : Bool) : prazoDecisao117 a b c ≤ 6 := by
   unfold prazoDecisao117; split <;> omega
@@ -206,6 +198,7 @@ def independenteAdmitida (cumpreCondicoes acessoria : Bool) : Bool := cumpreCond
 that are needed before moving to Portugal: 12, or six if mobility was already used in another Member State. -/
 def mesesMinimos121M (jaExerceuMobilidade : Bool) : Nat := if jaExerceuMobilidade then 6 else 12
 
+/-- Source: Lei 23/2007 [corpo] art. 121-M n.º 1 (vigor 1900-01-01). The holder may move to Portugal once the months of residence reach the minimum. -/
 def podeDeslocar121M (jaExerceuMobilidade : Bool) (mesesResidencia : Nat) : Bool :=
   decide (mesesMinimos121M jaExerceuMobilidade ≤ mesesResidencia)
 
@@ -253,8 +246,6 @@ depend on the state of the card. -/
 def reentradaDevida (indeferido cartaoCaducadoOuCancelado : Bool) : Bool :=
   let _ := cartaoCaducadoOuCancelado
   indeferido
-
-theorem reentrada_independe_do_cartao (i c : Bool) : reentradaDevida i c = reentradaDevida i (!c) := rfl
 
 /-! ## Art. 121-O — costs and reentry -/
 
@@ -397,11 +388,6 @@ applicant as companion or informal carer. -/
 def extensivelAAcompanhante (concedidaPorAlineaG acompanhaComoCuidador : Bool) : Bool :=
   concedidaPorAlineaG && acompanhaComoCuidador
 
-theorem abandono_deve_vs_pode :
-    efeitoAbandono .preEscolarOuBasico true = .deve ∧ efeitoAbandono .secundarioOuProfissional true = .pode ∧
-    efeitoAbandono .preEscolarOuBasico false = .nenhum ∧ efeitoAbandono .secundarioOuProfissional false = .nenhum := by
-  decide
-
 /-- At 17 covered by b); at 18 not covered by any limb (born in Portugal, came back at 12, child of a holder, studying). -/
 theorem cliff_na_maioridade :
     dispensaVisto { idade := 17, nascidoEmPortugal := true, filhoDeTitularAR := true, permaneceuEmPortugal := true,
@@ -409,10 +395,6 @@ theorem cliff_na_maioridade :
     dispensaVisto { idade := 18, nascidoEmPortugal := true, filhoDeTitularAR := true, permaneceuEmPortugal := true,
                     frequentaEnsino := true, idadeInicioPermanencia := 12, permanenciaHabitual := true } = false := by
   decide
-
-/-- The limbs for minors do not apply to adults. -/
-theorem maior_sem_alineas_de_menor (r : Req122) (h : 18 ≤ r.idade) : r.menor = false := by
-  simp [Req122.menor]; omega
 
 /-! ## Art. 124 — minors born in the country -/
 
@@ -469,10 +451,6 @@ def notificacao124DCompleta (cancelamento : Bool) (fundamentos direitoImpugnacao
 within 15 days (day numbers). -/
 def alteracao124DComunicada (alteracao comunicacao : Nat) : Bool := emDias alteracao comunicacao 15
 
-theorem metade_exata :
-    prazoDecisao124D false true = 45 ∧ prazoDecisao124D true true = 15 ∧
-    prazoDecisao124D false false = 90 ∧ prazoDecisao124D true false = 30 := by decide
-
 /-- A request filed 30 days before expiry and decided within the 30 days is decided in time; if the 10 days of the
 documents are not counted, it need not be. -/
 theorem renovacao_decidida_a_tempo (pedido validadeFim decisao : Nat)
@@ -510,9 +488,9 @@ def podeSerConduzidoFronteira (detidoNosTermos146 informado declaraQuerSair docu
   detidoNosTermos146 && informado && declaraQuerSair && documentado && juizDetermina
 
 /-- Source: Lei 23/2007 [corpo] art. 147 n.º 2 (vigor 2023-10-29). The ban on entering and staying lasts one year; the text does
-not say from when, here from the declaration. -/
+not say from when, here from the declaration (included: the ban binds as soon as it is made). -/
 def interditoDeEntrada147 (declaracao hoje : Date) : Bool :=
-  decide (declaracao < hoje) && decide (hoje ≤ addMonths declaracao 12)
+  decide (declaracao ≤ hoje) && decide (hoje ≤ addMonths declaracao 12)
 
 /-! ## Arts. 154 and 155 — trial -/
 
@@ -566,10 +544,6 @@ theorem julgamento_adiado_no_maximo (C : Cal) (recebido nova : Nat) (c : Bool) (
     omega
   · omega
 
-theorem adiamento_uma_so_vez (c : Bool) (m : Motivo155) (a b : Nat) :
-    adiamentoPermitido true c m a b = false := by
-  simp [adiamentoPermitido]
-
 /-! ## Art. 161 — disobedience -/
 
 /-- Source: Lei 23/2007 [corpo] art. 161 n.º 1 (vigor 2022-08-26). A foreign national who does not leave within the fixed period
@@ -592,8 +566,6 @@ carried out while it is pending. -/
 def reenvioExecutavel (decidido recursoPendente : Bool) : Bool :=
   let _ := recursoPendente
   decidido
-
-theorem recurso_nao_suspende (d : Bool) : reenvioExecutavel d true = reenvioExecutavel d false := rfl
 
 /-! ## Arts. 169 and 171 — decisions of other Member States -/
 
@@ -638,16 +610,13 @@ def autoridadeReconhecimento (d : Decisao169) (titularARemPortugal : Bool) : Aut
 permit from another Member State or State party. -/
 def devePedirConsulta (titularAROutroEstado : Bool) : Bool := titularAROutroEstado
 
-theorem ameaca_exige_n2 (d : Decisao169) (h : d.fundamento = .ameacaGraveAtual)
-    (hc : d.condenadoPenaMaximaMeses = none) (hr : d.razoesSeriasActosGraves = false) : reconhecida d = false := by
-  simp [reconhecida, h, hc, hr]
-
 /-- Source: Lei 23/2007 [corpo] art. 171 n.ºs 1 and 2 (vigor 2025-08-21). The recognised decision is executed only if artigo 135
 is respected and a prior analysis shows that nothing in the Constitution, conventions or law prevents it; a national of a
 third State who stays illegally and is the object of a decision under artigo 169 is detained for conduction to the border. -/
 def execucaoPermitida171 (art135Respeitado analisePrevia impedimento : Bool) : Bool :=
   art135Respeitado && analisePrevia && !impedimento
 
+/-- Source: Lei 23/2007 [corpo] art. 171 n.º 2 (vigor 2025-08-21). A third-country national staying illegally and subject to a decision under artigo 169 is detained. -/
 def deveSerDetido171 (permaneceIlegalmente comDecisao169 : Bool) : Bool := permaneceIlegalmente && comDecisao169
 
 /-- Source: Lei 23/2007 [corpo] art. 171 n.º 3 (vigor 2025-08-21). The challenge to the decision to execute has "efeito
@@ -701,9 +670,6 @@ def prazoComunicacaoHoras (prorrogado : Bool) : Nat := if prorrogado then 96 els
 start the transit by mere notification. -/
 def transitoPorNotificacao (horasDesdePedido : Nat) (prorrogado : Bool) (haDecisao : Bool) : Bool :=
   !haDecisao && decide (prazoComunicacaoHoras prorrogado < horasDesdePedido)
-
-theorem prazo_prorrogado_excede_antecedencia :
-    2 * 24 = prazoComunicacaoHoras false ∧ 2 * 24 < prazoComunicacaoHoras true := by decide
 
 /-- Source: Lei 23/2007 [corpo] art. 177 n.ºs 2 and 3 (vigor 1900-01-01). Support measures; mutual consultations are needed except
 for emergency medical treatment (b). -/
@@ -772,10 +738,5 @@ theorem coima195_igual_194 (c : Bool) : (quadro195 c).min = (quadro194 c).min �
 theorem coletiva_acima_e_sobreposicao :
     (quadro194 false).min < (quadro194 true).min ∧ (quadro194 false).max < (quadro194 true).max ∧
     (quadro194 true).contem (eur 4500) = true ∧ (quadro194 false).contem (eur 4500) = true := by decide
-
-theorem quadro_por_pessoas_valido (q : Quadro) (n : Nat) (h : q.min ≤ q.max) :
-    (quadroPorPessoas q n).min ≤ (quadroPorPessoas q n).max := by
-  simp only [quadroPorPessoas]
-  exact Int.mul_le_mul_of_nonneg_left h (Int.natCast_nonneg n)
 
 end Law.Acts.Lei_23_2007.P003

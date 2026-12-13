@@ -39,9 +39,9 @@ import Law.Publico.Contratos
 * 24.º n.º 2 b): the six months start at the end of the submission period if nobody came forward, and at the exclusion
   decision if everybody was excluded. 24.º n.º 13: the year after the declaration is an end limit, so the ground is
   also available while the declaration is in force.
-* 34.º n.º 1 a) "e cujo preço seja igual ou superior ao limiar": the limit is applied to the total of the planned
-  contracts, as alínea b) and n.º 5 do. `preInformacao_individual_implica_total` and
-  `preInformacao_leituras_diferem` compare this with a limit applied to each contract.
+* 34.º n.º 1 a) "e cujo preço seja igual ou superior ao limiar": the relative clause qualifies the contracts, so the
+  limit is applied to each contract; alínea b) says the total reaches the limit, and is applied to the total.
+  `preInformacao_individual_implica_total` and `preInformacao_leituras_diferem` compare with a total for a).
 * 35.º-C n.º 2 c): the 90 days are the limit of the whole test, extension included.
 * 18.º n.º 2 [decreto]: "não sendo os mesmos aplicáveis aos contratos já celebrados" is read as: the repealed 260.º to 264.º of DL 59/99 no
   longer apply even to contracts already signed, except to conciliation proceedings pending on the day the repeal takes effect.
@@ -175,13 +175,16 @@ def prorrogacaoMinima (C : Cal) (p : PedidoDePecas) (entregaEfetiva : Nat) (pedi
 def diaDoActoPublico (C : Cal) (suportePapelAdmitido ajusteDirecto : Bool) (fimDoPrazo : Nat) : Option Nat :=
   if suportePapelAdmitido && !ajusteDirecto then some (next C.biz fimDoPrazo) else none
 
-/-- Source: DL 18/2008 [decreto] art. 11 n.º 1, 2 e 3 (vigor 2008-07-30). The session may be on the legal day or, for a justified reason, within the five following days, by decision of the competent body that is notified at once and added to the documents. -/
+/-- Source: DL 18/2008 [decreto] art. 11 n.º 1 e 2 (vigor 2008-07-30). The session may be on the legal day or, for a justified reason, within the five following days, on a date set by the body competent to decide to contract. -/
 def dataActoPublicoValida (C : Cal) (fimDoPrazo dia : Nat)
-    (motivoJustificado decididaPeloOrgaoCompetente notificadaDeImediato juntaAsPecas : Bool) : Bool :=
+    (motivoJustificado decididaPeloOrgaoCompetente : Bool) : Bool :=
   let legal := next C.biz fimDoPrazo
   decide (dia = legal) ||
-    (motivoJustificado && decididaPeloOrgaoCompetente && notificadaDeImediato && juntaAsPecas &&
-      decide (legal < dia ∧ dia ≤ addC C.biz legal 5))
+    (motivoJustificado && decididaPeloOrgaoCompetente && decide (legal < dia ∧ dia ≤ addC C.biz legal 5))
+
+/-- Source: DL 18/2008 [decreto] art. 11 n.º 3 (vigor 2008-07-30). Duty that accompanies a change of the date: it is notified at once to everyone who acquired the procedure documents, and a copy of the decision is added to those documents. It is a duty on the entity; the text does not make the new date depend on it. -/
+def deveresDaAlteracaoDeData (notificadaDeImediatoAosInteressados copiaJuntaAsPecas : Bool) : Bool :=
+  notificadaDeImediatoAosInteressados && copiaJuntaAsPecas
 
 inductive Presente11
   | concorrenteOuCandidato
@@ -416,9 +419,6 @@ structure Regime5A where
 def regime5A (c : ContratoInterno) : Option Regime5A :=
   if foraDaParteII_5A c then some ⟨true, true, true⟩ else none
 
-theorem somaVolumes_cons (v : Volume) (l : List Volume) :
-    somaVolumes (v :: l) = ⟨v.parte + (somaVolumes l).parte, v.total + (somaVolumes l).total⟩ := rfl
-
 /-- If every cooperating entity is below 20 %, all of them together are too. -/
 theorem cooperacao_cada_uma (l : List Volume) (hp : ∀ v ∈ l, v.parte ≤ v.total)
     (h : ∀ v ∈ l, vinteOuMais v = false) : vinteOuMais (somaVolumes l) = false := by
@@ -431,8 +431,7 @@ theorem cooperacao_cada_uma (l : List Volume) (hp : ∀ v ∈ l, v.parte ≤ v.t
       have hv := h v List.mem_cons_self
       have hpv := hp v List.mem_cons_self
       simp only [vinteOuMais, decide_eq_false_iff_not] at hv
-      rw [somaVolumes_cons]
-      simp only
+      simp only [somaVolumes, List.foldr_cons, Volume.mais] at *
       omega
   simp only [vinteOuMais, decide_eq_false_iff_not]
   omega
@@ -600,13 +599,6 @@ def foraDaParteII_13 (c : Contrato13) : Bool :=
       | some a => exclusaoDeGrupo a c.contraparte
       | none => false))
 
-/-- 5.º-A asks for more than 80 % and 13.º for at least 80 %: the two tests differ only at exactly 80 %. -/
-theorem limiares80_diferem (v : Volume) (h : 0 < v.total) :
-    (peloMenos80 v ≠ maisDe80 v) ↔ 100 * v.parte = 80 * v.total := by
-  simp only [peloMenos80, maisDe80]
-  by_cases h1 : 80 * v.total ≤ 100 * v.parte <;> by_cases h2 : 80 * v.total < 100 * v.parte <;>
-    simp [h1, h2, h] <;> omega
-
 /-- A joint body meant to last less than three years blocks the exclusion when the member awards to it, but not when it awards to the member: n.º 2 covers only alíneas c) and e). -/
 theorem tres_anos_so_num_sentido (parte : Bool) (a p : Nat) (h : a < 3) :
     exclusaoDeGrupo .setorialAB (.entidade .setorialConjunta parte a p) = false ∧
@@ -744,16 +736,6 @@ def ajusteDireto24 : Fundamento24 → Bool
 def relatorioAComissao (f : Fundamento24) (pedidoDaComissao : Bool) : Bool :=
   pedidoDaComissao && (match f with | .a _ _ => true | _ => false)
 
-/-- From the limit of 474.º up, tenders all excluded on other grounds (a price above the maximum, for instance) do not allow "ajuste direto" by a) or b). -/
-theorem excluidas_por_outro_fundamento (l : List (Option ExclusaoProposta)) (h : some .outroFundamento ∈ l)
-    (v lim : Nat) (hv : lim ≤ v) :
-    (ResultadoAnterior.propostas l).alineaA = false ∧ (ResultadoAnterior.propostas l).alineaB v lim = false := by
-  constructor
-  · simp only [ResultadoAnterior.alineaA, List.all_eq_false]
-    exact ⟨_, h, by decide⟩
-  · have : ¬ v < lim := by omega
-    simp [ResultadoAnterior.alineaB, this]
-
 /-- Procedure that led to the initial contract. -/
 inductive ProcedimentoInicial
   | concursoPublico | concursoLimitado | negociacao | dialogoConcorrencial | parceriaInovacao | outro
@@ -861,13 +843,20 @@ def contabilizados (c : Categoria34) (envio : Date) (l : List Previsto) : List P
 
 def totalPrevisto (l : List Previsto) : Nat := (l.map Previsto.precoEstimado).sum
 
-/-- Source: DL 18/2008 [anexo] art. 34 n.º 1 (vigor 2026-10-01). An entity of 2.º may send the notice for a category when the estimated total of its planned contracts reaches the applicable limit. -/
-def podeEnviarPreInformacao (entidadeDo2 : Bool) (e : Entidade) (c : Categoria34) (envio : Date) (l : List Previsto) : Bool :=
-  entidadeDo2 && decide (limiar34 e c ≤ totalPrevisto (contabilizados c envio l))
+/-- The estimated total of the planned contracts of a category reaches the applicable limit (n.º 1 b): "o preço contratual estimado de todos os contratos ... seja igual ou superior aos limiares"). -/
+def totalAtingeLimiar (e : Entidade) (c : Categoria34) (envio : Date) (l : List Previsto) : Bool :=
+  decide (limiar34 e c ≤ totalPrevisto (contabilizados c envio l))
 
-/-- Other reading of n.º 1 a): some contract reaches the limit by itself. -/
+/-- Some planned contract reaches the limit by itself (n.º 1 a): the notice gives the price of the contracts "cujo preço seja igual ou superior ao limiar"). -/
 def algumAtingeLimiar (e : Entidade) (c : Categoria34) (envio : Date) (l : List Previsto) : Bool :=
   (contabilizados c envio l).any (fun p => decide (limiar34 e c ≤ p.precoEstimado))
+
+/-- Source: DL 18/2008 [anexo] art. 34 n.º 1 (vigor 2026-10-01). An entity of 2.º may send the notice for a category when, for goods and services (alínea a)), some planned contract reaches the applicable limit by itself, and for works and concessions (alínea b)), when the estimated total of the planned contracts reaches the limit. -/
+def podeEnviarPreInformacao (entidadeDo2 : Bool) (e : Entidade) (c : Categoria34) (envio : Date) (l : List Previsto) : Bool :=
+  entidadeDo2 &&
+    (match c with
+      | .bensOuServicos => algumAtingeLimiar e c envio l
+      | _ => totalAtingeLimiar e c envio l)
 
 /-- Source: DL 18/2008 [anexo] art. 34 n.º 2 (vigor 2026-10-01). Notice for concessions of social or other specific services (anexo iv of Directive 2014/23/UE): no value condition. -/
 def podeEnviarPreInformacaoSocial (entidadeDo2 concessaoDeServicosSociaisOuEspecificos : Bool) : Bool :=
@@ -915,20 +904,20 @@ theorem preco_le_total (l : List Previsto) (p : Previsto) (h : p ∈ l) : p.prec
     · omega
     · have := ih h; omega
 
-/-- Whenever one contract reaches the limit, the total does too: the reading by total never allows less. -/
+/-- Whenever one contract reaches the limit, the total does too: reading alínea a) by total (as alínea b) is worded) would never allow less. -/
 theorem preInformacao_individual_implica_total (e : Entidade) (c : Categoria34) (envio : Date) (l : List Previsto)
-    (h : algumAtingeLimiar e c envio l = true) : podeEnviarPreInformacao true e c envio l = true := by
+    (h : algumAtingeLimiar e c envio l = true) : totalAtingeLimiar e c envio l = true := by
   simp only [algumAtingeLimiar, List.any_eq_true, decide_eq_true_eq] at h
   obtain ⟨p, hp, hv⟩ := h
   have := preco_le_total _ p hp
-  simp only [podeEnviarPreInformacao, Bool.true_and, decide_eq_true_eq]
+  simp only [totalAtingeLimiar, decide_eq_true_eq]
   omega
 
-/-- The two readings differ for several smaller contracts: two State supplies of 70 000 € pass 139 000 € only together. -/
+/-- The two readings of alínea a) differ for several smaller contracts: two State supplies of 70 000 € pass 139 000 € only together, so under the wording "cujo preço seja igual ou superior" no notice may be sent for them. -/
 theorem preInformacao_leituras_diferem :
     let l : List Previsto := [⟨.bensOuServicos, 7000000, ⟨2027, 3, 1⟩, false⟩, ⟨.bensOuServicos, 7000000, ⟨2027, 6, 1⟩, false⟩]
-    podeEnviarPreInformacao true .estado .bensOuServicos ⟨2027, 1, 4⟩ l = true ∧
-    algumAtingeLimiar .estado .bensOuServicos ⟨2027, 1, 4⟩ l = false := by decide
+    totalAtingeLimiar .estado .bensOuServicos ⟨2027, 1, 4⟩ l = true ∧
+    podeEnviarPreInformacao true .estado .bensOuServicos ⟨2027, 1, 4⟩ l = false := by decide
 
 /-! ## CCP: unsolicited proposals and software trials (35.º-B, 35.º-C) -/
 
@@ -1071,12 +1060,6 @@ def decisaoDeContratarRegular (d : Decisao36) : Bool :=
   (!exigeCustoBeneficio d.parceriaInovacao d.valorEstimado d.excecao ||
     (d.avaliacaoCustoBeneficio && d.elementos.all Elemento.ok)) &&
   d.pareceresELicencas.all Elemento.ok
-
-/-- Choosing an innovation partnership adds the evaluation exactly from 2 500 000 € to just under 5 000 000 €. -/
-theorem custo_beneficio_parceria (v : Nat) :
-    (exigeCustoBeneficio true v none = true ∧ exigeCustoBeneficio false v none = false) ↔
-      250000000 ≤ v ∧ v < 500000000 := by
-  simp [exigeCustoBeneficio]
 
 /-- Specifications of a works procedure. -/
 structure CadernoEmpreitada where

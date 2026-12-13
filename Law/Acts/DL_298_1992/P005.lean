@@ -58,9 +58,9 @@ import Law.Financeiro.RGICSF
   amount it adjusts (n.º 6) and the same rule for subsidiaries (138-BD n.º 8 b)) say "não superior a um ano". The texts
   disagree exactly for a period of one year. A drafting mismatch of small effect.
 
-Properties that are not defects of the law: `excecao_exige_perturbacao` (138-AM n.º 6), `sem_comunicacao_sem_dever`
-(138-AM n.º 6: the nine months run from the institution's own notice, although the discretionary power of n.º 1 does not
-depend on it), `situacaoAM_implica_15_dias`, `percentagem_teto_dobro`, `teto_BA_redundante`, `penhor_metade`.
+Properties that are not defects of the law: `excecao_exige_perturbacao` (138-AM n.º 6), `situacaoAM_implica_15_dias`,
+`percentagem_teto_dobro`, `teto_BA_redundante`. (138-AM n.º 6: the nine months run from the institution's own notice, so
+`deveExercer` is false without one, although the discretionary power of n.º 1 does not depend on it.)
 
 ## Left out
 * AK n.º 7: the wording of each measure is kept only as a constructor, its stated purpose being one `Bool`.
@@ -178,7 +178,7 @@ structure PonderacaoN8 where
 def PonderacaoN8.completa (p : PonderacaoN8) : Bool :=
   p.riscosEstabilidade && p.efeitosEntidade && p.efeitosMercadoInterno && p.efeitosEstadosMembros
 
-/-- Source: DL 298/1992 [corpo] art. 138-AK n.ºs 7 and 8 (vigor 2022-12-10). Preconditions of a measure. `finalidade`:
+/-- Source: DL 298/1992 [corpo] art. 138-AK n.º 7 (vigor 2022-12-10). Preconditions of a measure. `finalidade`:
 the purpose written in the alínea, where it has one (a, c, g, i to l), is pursued. Alínea m) also requires the entity
 to be a subsidiary of a "companhia mista" and the separate holding to be necessary ("caso seja necessário para
 facilitar a sua resolução e evitar" negative effects on the non-financial part of the group). -/
@@ -494,12 +494,6 @@ theorem excecao_exige_perturbacao (f : FactosN6) (h : excecaoN6 f = true) : f.pe
   obtain ⟨p, a, b, e, o, i, r⟩ := f
   revert h; revert p a b e o i r; decide
 
-/-- The nine months run from the institution's own notice: while it has not given it (in breach of n.º 3), the exercise of
-the power never becomes mandatory, however long the breach. -/
-theorem sem_comunicacao_sem_dever (c : Contagem) (s : SituacaoReservas) (hoje : Date) (f : FactosN6) :
-    deveExercer c s none hoje f = false := by
-  simp [deveExercer]
-
 /-- An institution in the situation of AM n.º 1 is always in the case of AK n.º 3 a): if BdP notifies impediments to its
 resolvability, it has the 15-day duty as well as the four-month one. -/
 theorem situacaoAM_implica_15_dias (c : Contagem) (rececao : Date) (s : SituacaoReservas) (h : situacaoN1 s = true) :
@@ -790,11 +784,6 @@ def exigivelDesde (impossibilidade determinacao : Option Date) : Option Date :=
 must be shown by an independent, reasoned legal opinion or in another way. -/
 def provaN7 (bdpExige parecerIndependente outraDemonstracao : Bool) : Bool :=
   !bdpExige || parecerIndependente || outraDemonstracao
-
-/-- The collateral covers at least half of the requirement it replaces; the rest may be an unsecured promise. -/
-theorem penhor_metade (c : Contagem) (hoje : Date) (k : Compromisso) (h : k.valido c hoje) :
-    k.requisitoSubstituido ≤ 2 * k.valorAposMargens := by
-  obtain ⟨h1, h2, _, h3, _⟩ := h; unfold Cents at *; omega
 
 /-! ## 138-AS: general criteria -/
 

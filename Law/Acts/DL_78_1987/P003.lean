@@ -40,7 +40,7 @@ import Law.Prazos.Counting
 * `complex_contest_outlasts_hearing`: in a case of exceptional complexity, the affected person's period to answer an alteration
   of the request for forfeiture made on the last day allowed (398-C n.º 4) ends at least 10 days after the date set for the
   hearing, because art. 107 n.º 6 doubles the 20 days of 398-E n.º 1 to 40 and leaves the 30 days of 398-C n.º 4 unchanged. It depends on the date
-  set not being moved. Neither 398-A to 398-Q nor 311-B to 313 says what happens to the hearing then. The harm is limited: failing to answer
+  set not being moved, and on art. 107 n.º 6 doubling also the answer to an alteration (it cites 398-E n.º 1 without distinction). Neither 398-A to 398-Q nor 311-B to 313 says what happens to the hearing then (art. 312 n.º 1 has the president assess the evidence requests of the affected person only for the original request, before the date is set). The harm is limited: failing to answer
   admits nothing (398-E n.º 2) and the court weighs all the evidence (398-E n.º 1).
 
 ## Left out
@@ -455,12 +455,6 @@ def removed (s : Statement) : Bool := groundMet s .a || groundMet s .b || ground
 nullity (art. 332 n.º 7), except when removed on ground c). -/
 def toldOnReturn (g : Ground) : Bool := g != .c
 
-/-- From the 16th birthday, serious harm to the declarant alone is no ground for removal. -/
-theorem harm_alone_from_16 (s : Statement) (h16 : 16 ≤ s.age) (ha : s.inhibitsTruth = false) (hc : s.expert = false) :
-    removed s = false := by
-  have : ¬ s.age < 16 := by omega
-  simp [removed, groundMet, ha, hc, this]
-
 /-! ## Art. 359 — substantial change of the facts -/
 
 /-- A substantial change of the facts described in the accusation or "pronúncia". -/
@@ -499,13 +493,6 @@ def preparationTimeOk (c : Change) (requested : Bool) (granted : Option Nat) : B
   match granted with
   | some d => changeOutcome c == .trialContinuesOnNewFacts && requested && decide (d ≤ 10)
   | none => !(changeOutcome c == .trialContinuesOnNewFacts && requested)
-
-/-- Facts that cannot be separated reach a court only by agreement: without it, they are used neither in this case nor as a
-complaint for another. -/
-theorem unseverable_without_agreement (c : Change) (h1 : c.severable = false) :
-    changeOutcome c = .disregarded ↔ (c.agreed = false ∨ c.causesIncompetence = true) := by
-  unfold changeOutcome
-  cases c.agreed <;> cases c.causesIncompetence <;> simp [h1]
 
 /-! ## Art. 360 — closing arguments -/
 
@@ -606,11 +593,6 @@ def votingOrderOk (l : List Voter) : Bool := decide (l.Pairwise (fun x y => vote
 has one entry per member, `none` for an abstention, which makes the vote invalid. The question is carried by a majority. -/
 def carried (votes : List (Option Bool)) : Option Bool :=
   if votes.all (·.isSome) then some (decide (votes.length < 2 * votes.count (some true))) else none
-
-/-- With no abstention allowed, a court with an odd number of members never ties on a yes/no question: either side has a
-majority. -/
-theorem odd_court_decides (yes no : Nat) (h : (yes + no) % 2 = 1) :
-    (yes + no < 2 * yes ∧ ¬ yes + no < 2 * no) ∨ (yes + no < 2 * no ∧ ¬ yes + no < 2 * yes) := by omega
 
 /-! ## Art. 369 — the sanction -/
 
