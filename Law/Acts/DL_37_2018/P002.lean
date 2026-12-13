@@ -284,6 +284,8 @@ theorem reports_within_term (c : Date) (m : Nat) (d : Date) (hd : d ∈ reportDu
 
 /-- Facts about a financed dwelling under the special regime of affectation. -/
 structure Affectation where
+  /-- The beneficiary is one of the entities of art. 26 a) to c) (the only ones bound by art. 72 n.º 1). -/
+  entityArt26abc : Bool
   /-- n.º 2: the unit is a residential unit (counted from the last use of the financing). -/
   residentialUnit : Bool
   /-- Rehabilitation of units already rented. -/
@@ -312,24 +314,25 @@ def affectationEnd (a : Affectation) : Date := addYears (affectationStart a) 20
 financed purpose on `d` only after the 20 years have elapsed and, if the loan term exceeds that period, only after the
 loan has been fully repaid. -/
 def mayDisaffect (a : Affectation) (d : Date) : Bool :=
-  affectationEnd a < d &&
-    (!a.loanTermExceeds20Years ||
-      (match a.fullRepayment with
-       | some r => r ≤ d
-       | none => false))
+  !a.entityArt26abc ||
+    (affectationEnd a < d &&
+      (!a.loanTermExceeds20Years ||
+        (match a.fullRepayment with
+         | some r => r ≤ d
+         | none => false)))
 
 /-- Disaffectation is never possible within the 20 years. -/
-theorem no_disaffectation_within_period (a : Affectation) (d : Date) (h : mayDisaffect a d = true) :
-    affectationEnd a < d := by
+theorem no_disaffectation_within_period (a : Affectation) (d : Date) (hb : a.entityArt26abc = true)
+    (h : mayDisaffect a d = true) : affectationEnd a < d := by
   unfold mayDisaffect at h
-  simp at h
+  simp [hb] at h
   exact h.1
 
 /-- With a loan longer than the period, repayment is a further condition. -/
-theorem long_loan_needs_repayment (a : Affectation) (d : Date) (hl : a.loanTermExceeds20Years = true)
-    (h : mayDisaffect a d = true) : ∃ r, a.fullRepayment = some r ∧ r ≤ d := by
+theorem long_loan_needs_repayment (a : Affectation) (d : Date) (hb : a.entityArt26abc = true)
+    (hl : a.loanTermExceeds20Years = true) (h : mayDisaffect a d = true) : ∃ r, a.fullRepayment = some r ∧ r ≤ d := by
   unfold mayDisaffect at h
-  simp [hl] at h
+  simp [hb, hl] at h
   obtain ⟨_, h2⟩ := h
   revert h2
   cases a.fullRepayment <;> simp
@@ -418,10 +421,11 @@ theorem price_readings (sale comp : Cents) (f : Rate) :
   omega
 
 /-- With positive prices and inflation, reading A allows a strictly higher price than reading B. -/
-theorem readings_differ_with_inflation (sale comp : Cents) (f : Rate) (hs : 0 < sale) (hf : 100000 < f) :
+theorem readings_differ_with_inflation (sale comp : Int) (f : Int) (hs : 0 < sale) (hf : 100000 < f) :
     maxPriceB sale comp f < maxPriceA sale comp f := by
   have := price_readings sale comp f
-  have : 0 < sale * (f - 100000) := Int.mul_pos hs (by omega)
+  have hf' : 0 < f - 100000 := by omega
+  have : 0 < sale * (f - 100000) := Int.mul_pos hs hf'
   omega
 
 /-- Source: DL 37/2018 [corpo] art. 73 n.ºs 5 and 6 (vigor 2025-04-01). Amount (IHRU comparticipation or AT's IVA
@@ -437,11 +441,11 @@ theorem payment_update_only_early (h : Dwelling73) (amount : Cents) (pct : Rate)
 
 /-- Cliff: for a positive amount and rate, a transfer up to the end of the eighth year costs strictly more than one
 after it. -/
-theorem cliff_after_eight_years (h : Dwelling73) (amount : Cents) (pct : Rate) (ha : 0 < amount) (hp : 0 < pct)
+theorem cliff_after_eight_years (h : Dwelling73) (amount : Int) (pct : Int) (ha : 0 < amount) (hp : 0 < pct)
     (d1 d2 : Date) (h1 : d1 ≤ addYears h.periodStart 8) (h2 : ¬ d2 ≤ addYears h.periodStart 8) :
     paymentDue h amount pct d2 < paymentDue h amount pct d1 := by
   simp only [paymentDue, h1, h2, if_true, if_false]
-  have e : amount * (100000 + pct) = amount * 100000 + amount * pct := Int.mul_add _ _ _
+  rw [Int.mul_add]
   have := Int.mul_pos ha hp
   omega
 
@@ -507,14 +511,23 @@ def transferAllowed (r : LandRight) (reference : Cents) (viabilityRequires : Boo
 theorem zero_price_within_cap (r : LandRight) (reference : Cents) (h : 0 ≤ reference) :
     priceAllowed r reference 0 = true := by
   unfold priceAllowed capPct
-  cases r <;> simp <;> omega
+  cases r <;> simp <;> exact Int.mul_nonneg h (by decide)
 
-/-- The surface right is capped lower than full ownership. -/
-theorem surface_cap_lower (reference price : Cents) (h : priceAllowed .fullOwnership reference price = false)
-    (h2 : priceAllowed .surfaceRight reference price = true) : False := by
+/-- The surface right is capped lower than full ownership: a price allowed for it is allowed for full ownership too
+(for a non-negative reference value), and not conversely. -/
+theorem surface_price_allowed_implies_full (reference price : Int) (h0 : 0 ≤ reference)
+    (h : priceAllowed .surfaceRight reference price = true) : priceAllowed .fullOwnership reference price = true := by
   unfold priceAllowed capPct at *
-  simp at h h2
+  simp at h ⊢
+  obtain ⟨h1, h2⟩ := h
+  refine ⟨h1, ?_⟩
+  have h2' : price * 100000 ≤ reference * 80000 := h2
+  show price * 100000 ≤ reference * 90000
   omega
+
+theorem full_price_not_always_surface : ∃ reference price : Int, 0 ≤ reference ∧
+    priceAllowed .fullOwnership reference price = true ∧ priceAllowed .surfaceRight reference price = false :=
+  ⟨100000, 90000, by decide, by decide, by decide⟩
 
 /-- The two readings of "respetivamente" give different caps, e.g. full ownership bought from the IHRU. -/
 theorem cap_readings_differ : capPct .fullOwnership ≠ capPctBySeller .ihru ∧
@@ -576,17 +589,28 @@ def reductionAllowed (ihruFoundDelays beneficiariesHeard : Bool) (original reduc
 to the general financing regime. -/
 def mayConvertToGeneralRegime (completion : Date) : Bool := ⟨2030, 12, 31⟩ < completion
 
+theorem key_lit (y m d : Nat) : (⟨y, m, d⟩ : Date).key = y * 10000 + m * 100 + d := rfl
+
 /-- The rate of n.º 5 never rises when completion is later. -/
 theorem rateN5_antitone (d1 d2 : Date) (h : d1 ≤ d2) : (rateN5 d2).getD 0 ≤ (rateN5 d1).getD 0 := by
   rw [le_iff_key] at h
   unfold rateN5
-  simp only [le_iff_key, Date.key]
-  split <;> split <;> split <;> split <;> simp_all <;> omega
+  simp only [le_iff_key, key_lit, Nat.reduceMul, Nat.reduceAdd]
+  by_cases a1 : d1.key ≤ 20261231 <;> by_cases a2 : d1.key ≤ 20270630 <;>
+  by_cases a3 : d1.key ≤ 20271231 <;> by_cases a4 : d1.key ≤ 20301231 <;>
+  by_cases b1 : d2.key ≤ 20261231 <;> by_cases b2 : d2.key ≤ 20270630 <;>
+  by_cases b3 : d2.key ≤ 20271231 <;> by_cases b4 : d2.key ≤ 20301231 <;>
+  first
+  | (exfalso; omega)
+  | simp [a1, a2, a3, a4, b1, b2, b3, b4]
 
 /-- When a rate is due under n.º 5 it lies between 60 % and 85 %. -/
-theorem rateN5_bounds (d : Date) (r : Rate) (h : rateN5 d = some r) : 60000 ≤ r ∧ r ≤ 85000 := by
+theorem rateN5_bounds (d : Date) (r : Int) (h : rateN5 d = some r) : 60000 ≤ r ∧ r ≤ 85000 := by
   unfold rateN5 at h
-  split at h <;> (try split at h) <;> (try split at h) <;> (try split at h) <;> simp_all <;> omega
+  simp only [le_iff_key, key_lit, Nat.reduceMul, Nat.reduceAdd] at h
+  by_cases a1 : d.key ≤ 20261231 <;> by_cases a2 : d.key ≤ 20270630 <;>
+  by_cases a3 : d.key ≤ 20271231 <;> by_cases a4 : d.key ≤ 20301231 <;>
+  simp [a1, a2, a3, a4] at h <;> (subst h; exact ⟨by decide, by decide⟩)
 
 /-- N.º 5 and n.º 7 partition the completion dates: either a rate is due, or conversion to the general regime is open. -/
 theorem rateN5_none_iff (d : Date) : rateN5 d = none ↔ mayConvertToGeneralRegime d = true := by

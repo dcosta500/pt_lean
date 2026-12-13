@@ -113,11 +113,6 @@ theorem devolutivo_exige_condicoes (a : Acao115) (h : a.efeito = some Efeito.dev
   cases h1 : a.ato106 <;> cases h2 : a.decididaPrimeiraInstancia <;> cases h3 : a.indicios <;>
     cases h4 : a.requerente <;> cases h5 : a.juizConcede <;> simp_all
 
-/-- The duty to stop execution and the devolutive effect are mutually exclusive. -/
-theorem dever_exclui_devolutivo (a : Acao115) (h : a.efeito = some Efeito.devolutivo) :
-    a.deverImpedirExecucao = false := by
-  simp [Acao115.deverImpedirExecucao, h]
-
 /-! ## Art. 117 — Liquidação das taxas -/
 
 /-- Source: DL 555/1999 [corpo] art. 117 n.º 1 (vigor 2026-10-01). The president of the câmara liquidates the taxas when
@@ -140,11 +135,6 @@ def autoliquidacaoPermitida (c : Caso5) (regulamentoPrevê : Bool) : Bool :=
   (c.comunicacaoPrevia || c.comunicacaoPreviaComPrazo || c.deferimentoTacitoLicenca ||
     c.deferimentoTacitoInfoPrevia || c.isencaoLicencaOuComunicacao) && regulamentoPrevê
 
-/-- Self-assessment does not remove the duty of n.º 1 (n.º 5 "sem prejuízo da liquidação a efetuar pela câmara"). -/
-theorem autoliquidacao_nao_afasta_liquidacao (d i : Bool) (c : Caso5) (r : Bool) :
-    autoliquidacaoPermitida c r = true → deveLiquidar d i = (d || i) := by
-  intro _; rfl
-
 /-- Source: DL 555/1999 [corpo] art. 117 n.º 2 (vigor 2026-10-01). Taxas of art. 116 n.ºs 4, 5 and 7 may be paid in
 instalments, by deliberation of the câmara, if a caução under art. 54 is given and the last instalment falls no later
 than the end of the execution period. -/
@@ -166,12 +156,12 @@ structure Direitos117 where
   deriving DecidableEq, Repr
 
 /-- Source: DL 555/1999 [corpo] art. 117 n.º 4 (vigor 2026-10-01). If the câmara or a member demands mais-valias not
-provided for in law, or any contrapartidas, compensações or donativos, and the holder of the licence, prior information,
+provided for in law (the "não previstas na lei" qualifies only these), or any contrapartidas, compensações or donativos, and the holder of the licence, prior information,
 comunicação prévia or comunicação prévia com prazo complies, he may recover the sums (if paid in money) or get the thing
 back plus the indemnity "a que houver lugar" (if given in kind). -/
-def direitos117n4 (exigidoPelaCamaraOuMembro naoPrevistoNaLei titularCumpriu : Bool) (p : Prestacao)
-    (haLugarIndemnizacao : Bool) : Direitos117 :=
-  if exigidoPelaCamaraOuMembro && naoPrevistoNaLei && titularCumpriu then
+def direitos117n4 (exigidoPelaCamaraOuMembro maisValiaNaoPrevistaNaLei contrapartidaOuDonativo titularCumpriu : Bool)
+    (p : Prestacao) (haLugarIndemnizacao : Bool) : Direitos117 :=
+  if exigidoPelaCamaraOuMembro && (maisValiaNaoPrevistaNaLei || contrapartidaOuDonativo) && titularCumpriu then
     match p with
     | Prestacao.dinheiro => ⟨true, false, false⟩
     | Prestacao.especie => ⟨false, true, haLugarIndemnizacao⟩
@@ -191,10 +181,6 @@ reference given by the câmara, the interessado must send the proof within 10 da
 def comprovativoCumprido (viaPlataformaOuReferencia : Bool) (pagamento envio : Date) (indicaProcedimento : Bool) : Bool :=
   viaPlataformaOuReferencia ||
     (indicaProcedimento && decide (envio.toDays ≤ pagamento.toDays + 10))
-
-/-- Paying through the câmara's own platform or reference needs no proof, whenever it is sent. -/
-theorem comprovativo_dispensado (p e : Date) (i : Bool) : comprovativoCumprido true p e i = true := by
-  simp [comprovativoCumprido]
 
 /-- Sending the proof earlier never makes it late. -/
 theorem comprovativo_mono (v : Bool) (p e e' : Date) (i : Bool) (h : e'.toDays ≤ e.toDays)

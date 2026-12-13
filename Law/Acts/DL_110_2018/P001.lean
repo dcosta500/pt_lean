@@ -45,6 +45,10 @@ different-class case has a notification (n.º 2), so the consequence of more tha
 stated there (art. 185, outside this batch, may say it).
 
 ## Left out
+Art. 10 n.º 3's choice between a Portuguese address and an electronic one is not ranked by the text (`notificationAddress` prefers the
+Portuguese address as one reading; the text only says "a morada ..., o endereço ... ou o número"). Art. 118 n.ºs 8 and 12 (same rules
+for extensions; notification and publication of corrections) add no new condition. Art. 187 n.º 8 and art. 191 n.º 7 (notification of
+the refusal/decision) are procedural.
 Art. 62 n.º 3–5 (quality of claims, description and drawings: open-textured), the contents of the art. 61 n.º 3 minimum
 elements and of art. 12 (other batches), art. 113 n.ºs 3–4 publication mechanics beyond the effect condition, the
 fees themselves (portaria).
@@ -72,12 +76,36 @@ theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
 
 /-- Adding more months never gives an earlier date (for valid days of month). -/
 theorem addMonths_mono (t : Date) (n k : Nat) (h : n ≤ k) : addMonths t n ≤ addMonths t k := by
+  rcases Nat.eq_or_lt_of_le h with rfl | hlt
+  · exact Nat.le_refl _
   have h1 := daysInMonth_le ((t.y * 12 + (t.m - 1) + n) / 12) ((t.y * 12 + (t.m - 1) + n) % 12 + 1)
   have h2 := daysInMonth_le ((t.y * 12 + (t.m - 1) + k) / 12) ((t.y * 12 + (t.m - 1) + k) % 12 + 1)
   show (addMonths t n).key ≤ (addMonths t k).key
   unfold addMonths Date.key
   simp only []
   omega
+
+/-- A day-of-month in 1..31 and a month in 1..12 (what the calendar lemmas need). -/
+def okDate (t : Date) : Prop := 1 ≤ t.m ∧ t.m ≤ 12 ∧ t.d ≤ 31
+
+/-- Adding the same number of months to a later date never gives an earlier date. -/
+theorem addMonths_mono_date (t u : Date) (n : Nat) (ht : okDate t) (hu : okDate u) (h : t ≤ u) :
+    addMonths t n ≤ addMonths u n := by
+  obtain ⟨t1, t2, t3⟩ := ht
+  obtain ⟨u1, u2, u3⟩ := hu
+  have h1 := daysInMonth_le ((t.y * 12 + (t.m - 1) + n) / 12) ((t.y * 12 + (t.m - 1) + n) % 12 + 1)
+  have h2 := daysInMonth_le ((u.y * 12 + (u.m - 1) + n) / 12) ((u.y * 12 + (u.m - 1) + n) % 12 + 1)
+  have hk : t.key ≤ u.key := h
+  unfold Date.key at hk
+  show (addMonths t n).key ≤ (addMonths u n).key
+  rcases Nat.lt_or_ge (t.y * 12 + (t.m - 1) + n) (u.y * 12 + (u.m - 1) + n) with hlt | hge
+  · unfold addMonths Date.key
+    simp only []
+    omega
+  · have heq : t.y * 12 + (t.m - 1) + n = u.y * 12 + (u.m - 1) + n := by omega
+    unfold addMonths Date.key
+    simp only [heq]
+    omega
 
 /-- `d` falls inside the period of `months` months that starts at `start`. -/
 def within (start : Date) (months : Nat) (d : Date) : Prop := d ≤ addMonths start months
@@ -144,12 +172,7 @@ theorem cureRun_truncate (ps : List (Nat × Nat)) (rs : List Round) :
           cases r.response with
           | none => rfl
           | some d =>
-              simp only []
-              split
-              · split
-                · rfl
-                · exact ih rs
-              · rfl
+              simp only [ih rs]
 
 /-- Longest time (months) the rounds of `ps` can take, with every extension used. -/
 def maxMonths (ps : List (Nat × Nat)) : Nat := (ps.map fun p => p.1 + p.2).foldl (· + ·) 0
@@ -185,7 +208,8 @@ def inForce (p : Provision) (d : Date) : Prop := entryIntoForce p ≤ d
 the trade-secret rules start nothing else of the CPI is in force yet. -/
 theorem entry_order :
     entryIntoForce .art4 = ⟨2019, 1, 9⟩ ∧ entryIntoForce .tradeSecrets < entryIntoForce .otherCPI
-      ∧ entryIntoForce .tradeSecrets < entryIntoForce .art4 := by decide
+      ∧ entryIntoForce .tradeSecrets < entryIntoForce .art4 := by
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
 /-- The art. 4 rule is in force 8 days after the trade-secret rules but 173 days before the rest of the CPI. -/
 theorem otherCPI_not_before_art4 (d : Date) (h : inForce .otherCPI d) : inForce .art4 d := by
@@ -224,6 +248,15 @@ def notificationRecipient (mandataries : List Nat) (applicantOverride : Option N
   match applicantOverride with
   | some m => some m
   | none => mandataries.getLast?
+
+/-- Source: DL 110/2018 [anexo] art. 10 n.º 4 (vigor 1900-01-01). The persons referred to in n.ºs 1 to 3 (those who may promote acts) can always inspect the file and, on request, obtain authenticated copies. -/
+def mayInspectFileAndGetCopies (a : Actor) : Bool := canPromote a
+
+/-- Source: DL 110/2018 [anexo] art. 10 n.º 5 (vigor 1900-01-01). In the n.º 3 cases notifications are sent, for all legal purposes, to the Portuguese address, e-mail or fax indicated (a Portuguese address if given, otherwise the electronic one). -/
+def notificationAddress (ptAddress electronicAddress : Option Nat) : Option Nat :=
+  match ptAddress with
+  | some a => some a
+  | none => electronicAddress
 
 /-- Effect of an irregular or omitted act (n.º 8). -/
 structure ActEffect where
@@ -277,7 +310,7 @@ theorem translationInTime_mono (n : Date) (d : Option Date) (h : translationInTi
   | none => simp [translationInTime, inTime] at h
   | some x =>
       simp only [translationInTime, inTime, decide_eq_true_eq] at h ⊢
-      exact within_mono n _ _ x (by omega) h
+      exact within_mono n _ _ x (by simp) h
 
 /-! ## Art. 14 — proof of the right of priority -/
 
@@ -299,7 +332,7 @@ theorem priorityKept_extension_helps (n : Date) (d : Option Date) :
   | some x =>
       simp only [priorityKept, inTime, Bool.not_true, Bool.false_or, decide_eq_true_eq]
       intro h
-      exact within_mono n _ _ x (by omega) h
+      exact within_mono n _ _ x (by simp) h
 
 /-- A missing document always loses the priority once INPI has asked for proof. -/
 theorem priority_lost_if_nothing (n : Date) (e : Bool) : priorityKept true n e none = false := by
@@ -323,8 +356,15 @@ theorem request_suspension_cap (c a : Bool) (m : Nat) (e : Bool) (h : requestSus
 there is a cause longer than it. -/
 theorem cause_suspension_unbounded (N : Nat) :
     ∃ s e : Date, s ≤ e ∧ suspendedByCause true s e e = true ∧ N < e.key - s.key := by
-  refine ⟨⟨2000, 1, 1⟩, ⟨2000 + N + 1, 1, 1⟩, ?_, ?_, ?_⟩ <;>
-    simp [suspendedByCause, Date.key, LE.le] <;> omega
+  refine ⟨⟨2000, 1, 1⟩, ⟨2000 + N + 1, 1, 1⟩, ?_, ?_, ?_⟩
+  · show Date.key _ ≤ Date.key _
+    simp only [Date.key]; omega
+  · have h1 : (⟨2000, 1, 1⟩ : Date) ≤ ⟨2000 + N + 1, 1, 1⟩ := by
+      show Date.key _ ≤ Date.key _
+      simp only [Date.key]; omega
+    have h2 : ∀ x : Date, x ≤ x := fun x => Nat.le_refl x.key
+    simp [suspendedByCause, h1, h2]
+  · simp only [Date.key]; omega
 
 /-! ## Art. 62 — documents of the patent application -/
 
@@ -534,8 +574,8 @@ inductive IntLang
   | pt | fr | en | de | other
   deriving DecidableEq, Repr
 
-/-- Source: DL 110/2018 [anexo] art. 92 n.º 1 (vigor 1900-01-01). Applicants domiciled in Portugal may file at INPI, the EPO or WIPO. -/
-def venueAllowed (domiciledInPT : Bool) (_v : Venue) : Bool := domiciledInPT
+/-- Source: DL 110/2018 [anexo] art. 92 n.º 1 (vigor 1900-01-01). Applicants domiciled in Portugal may file at INPI, the EPO or WIPO; for other applicants the article says nothing (`none`). -/
+def venueAllowed (domiciledInPT : Bool) (_v : Venue) : Option Bool := if domiciledInPT then some true else none
 
 /-- Source: DL 110/2018 [anexo] art. 92 n.º 2 (vigor 1900-01-01). Without a claimed priority from an earlier Portuguese application the application must be filed at INPI, or it has no effects in Portugal. -/
 def effectsInPortugal (claimsPortuguesePriority : Bool) (v : Venue) : Bool :=
@@ -558,7 +598,7 @@ def portugueseTranslationRequired (claimsPortuguesePriorityForSameInvention : Bo
 
 /-- Filing at the EPO or WIPO is allowed (n.º 1) but produces effects in Portugal only with a Portuguese priority (n.º 2). -/
 theorem epo_wipo_need_priority (v : Venue) (hv : v ≠ .inpi) :
-    venueAllowed true v = true ∧ (effectsInPortugal false v = false) := by
+    venueAllowed true v = some true ∧ (effectsInPortugal false v = false) := by
   cases v <;> simp_all [venueAllowed, effectsInPortugal]
 
 /-- Language permitted at INPI is exactly the four PCT languages named. -/
@@ -613,9 +653,12 @@ def appealDeadlineLast (notifiedA notifiedB : Date) : Date :=
 def licenceEffective (favourable resJudicata registered feesPaid : Bool) : Bool :=
   favourable && resJudicata && registered && feesPaid
 
-theorem appealDeadlineOwn_le_last (a b : Date) : appealDeadlineOwn a ≤ appealDeadlineLast a b := by
+theorem appealDeadlineOwn_le_last (a b : Date) (ha : okDate a) (hb : okDate b) :
+    appealDeadlineOwn a ≤ appealDeadlineLast a b := by
   unfold appealDeadlineOwn appealDeadlineLast
-  sorry
+  split
+  · exact addMonths_mono_date a b 3 ha hb ‹_›
+  · exact Nat.le_refl _
 
 /-- No stage of the licence process can take effect before registration. -/
 theorem licence_needs_registration (f j r p : Bool) (h : licenceEffective f j r p = true) : r = true := by
@@ -717,7 +760,7 @@ theorem priority_data_needed (r : UMRequest) (h : r.priorityClaimed = true) (h2 
 theorem minimum_of_complete (r : UMRequest) (h : umRequestComplete r = true) :
     umMinimumElements r true false = true := by
   simp [umRequestComplete, umMinimumElements] at *
-  tauto
+  exact ⟨⟨h.1.1.1.1.1.1.1.2, h.1.1.1.1.1.1.2⟩, h.1.1.1.1.1.2⟩
 
 /-! ## Art. 132 — examination of the utility model -/
 
@@ -862,7 +905,10 @@ theorem relative_grounds_need_invocation (rd : ReadingN2) (g : Ground192) (hg : 
 /-- A partial grant needs the opposition to succeed for some but not all products. -/
 theorem partial_iff (o : Bool) (p u : Nat) :
     decision191 o p u = .partiallyGranted ↔ o = true ∧ 0 < u ∧ 0 < p ∧ u < p := by
-  cases o <;> simp [decision191] <;> omega
+  unfold decision191
+  cases o
+  · simp
+  · by_cases h1 : u = 0 <;> by_cases h2 : p = 0 <;> by_cases h3 : p ≤ u <;> simp [h1, h2, h3] <;> omega
 
 /-! ## Art. 192 — grounds for refusing a design -/
 

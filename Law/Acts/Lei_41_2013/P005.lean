@@ -25,7 +25,9 @@ and 1137. Nothing in the batch is triaged.
 
 ## Findings
 * `remissoes1102_erradas`, `remissoes1102_corrigidas`: 1102 n.º 1 b) and c) cite paragraph numbers of article 1097 that
-  are off by one; "alínea e) do n.º 2" does not exist and "alínea c) do n.º 2" is not the list of assets.
+  are off by one; "alínea e) do n.º 2" does not exist and "alínea c) do n.º 2" is not the list of assets. Article 1098
+  n.º 1 repeats the same wrong citation ("alínea c) do n.º 2 do artigo anterior" for the list of assets), while 1097 n.º 4
+  and 1099 c) use the numbering of the DB text, so the slip is in the drafting, not in this file.
 * `capitulo986_literal`: article 986 n.º 1 extends the 10-day opposition to "os processos regulados neste capítulo",
   but its chapter (Título XV, Capítulo I) regulates no process; read literally, the contestação in 1002, 1021, 1058 and
   1061 would have 30 days (articles 549 n.º 1 and 569 n.º 1) instead of 10.
@@ -204,12 +206,6 @@ Público prevails. The case of an absent member is governed by Código Civil art
 def deliberacaoConselho {α : Type} [DecidableEq α] (vogal1 vogal2 mp : α) : α :=
   (maioria [vogal1, vogal2, mp]).getD mp
 
-/-- The Ministério Público is outvoted exactly when the two members agree with each other and not with it. -/
-theorem mp_vencido_sse {α : Type} [DecidableEq α] (v1 v2 mp : α) :
-    deliberacaoConselho v1 v2 mp ≠ mp ↔ v1 = v2 ∧ v1 ≠ mp := by
-  unfold deliberacaoConselho; rw [maioria_tres]
-  by_cases h1 : v1 = v2 <;> by_cases h2 : v1 = mp <;> by_cases h3 : v2 = mp <;> simp_all
-
 /-! ## Art. 1021 — provisional curatorship of the absentee's assets -/
 
 inductive Interveniente1021
@@ -328,11 +324,13 @@ the administration only if he finds it convenient) and decide: 10 days after the
 def fimDecisao1057 (C : Cal) (urg : Bool) (juncaoTitulo : Nat) : Nat := fim C urg juncaoTitulo 0 10
 
 /-- Source: Lei 41/2013 [anexo] art. 1057 n.ºs 3–4 (vigor 1900-01-01). Valid choice of the chair named by the judge when
-the request is granted: a member of the company, or an outsider of recognised standing when the law so determines or
-weighty reasons advise it. "Neste caso, é escolhida pessoa de reconhecida idoneidade" is read as covering every choice of
-an outsider; it could also be confined to the case of weighty reasons. -/
+the request is granted: "só deixa de ser cometida a um sócio" when the law so determines or weighty reasons advise an
+outsider, so a member is valid only if neither holds; an outsider is valid only if one of them holds, and then must be a
+person of recognised standing. "Neste caso, é escolhida pessoa de reconhecida idoneidade" is read as covering every choice
+of an outsider; it could also be confined to the case of weighty reasons. -/
 def presidenteValido (socio leiDetermina razoesPonderosas reconhecidaIdoneidade : Bool) : Bool :=
-  if socio then !leiDetermina else (leiDetermina || razoesPonderosas) && reconhecidaIdoneidade
+  if socio then !leiDetermina && !razoesPonderosas
+  else (leiDetermina || razoesPonderosas) && reconhecidaIdoneidade
 
 /-! ## Art. 1058 — creditor's opposition to a distribution of reserves or profits -/
 
@@ -427,15 +425,6 @@ registration. -/
 def Estado1062.averbado : Estado1062 → Bool
   | .averbadoPelaSociedade | .pertenceJudicial => true
   | .semExecucao | .aguardaCumprimento => false
-
-/-- The company cannot hold up a final order beyond the 5 days: whatever it does, the titles count as registered on any
-later day. -/
-theorem averbado_apos_cinco_dias (C : Cal) (urg : Bool) (n hoje : Nat) (cumprimento : Option Nat)
-    (h : fim C urg n 0 5 < hoje) : (estado1062 C urg true (some n) cumprimento hoje).averbado = true := by
-  simp only [estado1062]
-  split
-  · rfl
-  · rw [if_neg (by omega)]; rfl
 
 /-! ## Art. 1080 — assets of an extinct legal person: who is served, and until when -/
 

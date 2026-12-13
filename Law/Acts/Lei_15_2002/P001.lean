@@ -37,25 +37,24 @@ Unqualified articles below are those of the CPTA (ctx `anexo`).
 * Art. 29 n.º 8: "ainda que o ato tenha sido entretanto praticado" is read of acts done after the three months; an act
   done earlier is not a case of three months of delay.
 * Art. 45 n.º 1 d): "prorrogado até 60 dias" is 60 days in total.
-* Art. 48 n.º 8: with a joint selection, the panel is either three judges, or the judge of the case and three others
-  (four); both are given. The text also draws them from "diferentes tribunais", although n.º 4 allows a joint
-  selection inside one court.
+* Art. 48 n.º 8: with a joint selection, the panel is "três juízes de entre os mais antigos dos diferentes tribunais",
+  read as three judges in all (the alternative to the judge of the case plus two). The text draws them from
+  "diferentes tribunais", although n.º 4 allows a joint selection inside one court.
 * Art. 60 n.º 3: the 30 days are counted from the defective notification or publication. Either CC 279 or the working
   days of CPA 87 can be argued; `art60_cc_antes_de_cpa` shows that the first never ends later.
 * Art. 82 n.º 3: the 15 days are an additional possibility ("podendo"), they do not cut the ordinary period.
+* Art. 85 n.º 4: when no file is joined and no contestação is filed the text names no starting event; the function
+  then returns `none` (no window is computed). That is a plain omission (a defendant in default), not a finding.
 * Art. 85-A n.º 3 gives no period for the réplica of n.º 2 (negative declaration); the general 10 days of art. 29 n.º 1
   are used. A réplica that answers both exceptions and a counterclaim is judged part by part.
 
 ## Findings
-* Art. 85-A n.º 1 admits a réplica to the peremptory exceptions raised by the Ministério Público, but n.º 3 starts every
-  réplica to exceptions at the notification of the contestação. The Ministério Público may act until 30 days after the
+* Art. 85-A n.º 1 admits a réplica to the peremptory exceptions raised by the Ministério Público, but n.º 3 counts every
+  réplica to exceptions from the notification of the contestação. The Ministério Público may act until 30 days after the
   event of art. 85 n.º 4 (notice of the administrative file or, failing that, the last contestação). If the contestação was
   notified by then, its window never closes before the réplica's (`art85A_mp_depois_da_replica`), and it can raise the exception when the réplica period is already over (`art85A_replica_ao_mp_expirada`). Depends on
   reading n.º 3 literally; art. 85 n.º 4 (the parties are notified "para se pronunciarem") and CPC 149 n.º 2 (a reply
-  is always counted from the act replied to) offer a way out.
-* Art. 85 n.º 4 counts the 30 days from the notification of the joining of the administrative file or, failing that,
-  from the last contestação. If no file is joined and nobody contests, no event starts the period
-  (`art85_4_sem_inicio_iff`). Depends on the literal text; the end of the period to contest is the natural substitute.
+  is always counted from the act replied to) offer a way out, so the practical effect may be nil.
 
 ## Left out
 The form and content of pleadings (art. 85-A n.ºs 4 and 5), the aims of the preliminary hearing beyond a list, and the
@@ -515,10 +514,9 @@ def recursoSuspensao48 (C : Cal) (urg faltaPressupostoN1 : Bool) (notificacao t 
   faltaPressupostoN1 && decide (t ≤ termo C urg notificacao 15)
 
 /-- Source: Lei 15/2002 [anexo] art. 48 n.º 8 (vigor 2019-11-16). Number of judges who try the selected case: its judge and two of the most senior of the court; with a
-joint selection, three of the most senior of the different courts, read alone or (`juizAcresce`) with the judge of the case. The
-urgent rule of art. 36 n.º 4 applies to the selected case. -/
-def formacao48 (seleccaoConjugada juizAcresce : Bool) : Nat :=
-  if seleccaoConjugada then (if juizAcresce then 1 + 3 else 3) else 1 + 2
+joint selection, three of the most senior of the different courts. (The reference to art. 36 n.º 4 is not encoded.) -/
+def formacao48 (seleccaoConjugada : Bool) : Nat :=
+  if seleccaoConjugada then 3 else 1 + 2
 
 /-- What was done in a suspended case after notification of the decision in the selected one. -/
 inductive Reaccao48
@@ -876,12 +874,6 @@ gives no starting event. -/
 def fimIntervencao85 (C : Cal) (urg : Bool) (notificacaoDaJuncao ultimaContestacao : Option Nat) : Option Nat :=
   (notificacaoDaJuncao <|> ultimaContestacao).map fun s => termo C urg s 30
 
-/-- Finding. Art. 85 n.º 4: the window of the Ministério Público has no starting event exactly when no file is joined and
-no contestação is filed. -/
-theorem art85_4_sem_inicio_iff (C : Cal) (urg : Bool) (pa uc : Option Nat) :
-    fimIntervencao85 C urg pa uc = none ↔ pa = none ∧ uc = none := by
-  cases pa <;> cases uc <;> simp [fimIntervencao85]
-
 /-- How the Ministério Público is called after asking for evidence. -/
 inductive Notificacao85
   /-- a) to take part in the evidence at the final hearing. -/
@@ -1015,11 +1007,6 @@ def absolvicao87 (f : Falta87) (fimFixado : Nat) (correccao : Option Nat) : Bool
 decision, counts for timeliness as filed on the date of the first. -/
 def dataPeticao87_8 (C : Cal) (urg houveDespachoPrevio suprivel cumprePrescricoes : Bool) (notificacao primeira nova : Nat) : Nat :=
   dataEficaz (!houveDespachoPrevio && suprivel && cumprePrescricoes && decide (nova ≤ termo C urg notificacao 15)) primeira nova
-
-/-- Arts. 4 n.º 7 and 12 n.º 4 against art. 87 n.º 8: a decision becomes final no earlier than it is notified, so the window after
-an unlawful joinder (30 days from the final decision) never ends before the one for other curable defects. -/
-theorem art87_8_prazo_mais_curto (C : Cal) (urg : Bool) (notificacao transito : Nat) (h : notificacao ≤ transito) :
-    termo C urg notificacao 15 ≤ termo C urg transito 30 := termo_mono C urg h (by decide)
 
 /-- Aims of the preliminary hearing, alíneas a) to g) of art. 87-A n.º 1. -/
 inductive Fim87A

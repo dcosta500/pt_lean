@@ -415,6 +415,7 @@ theorem prazo_80C6_completamento_nao_antecipa (a c : Date) (h : a.toDays ≤ c.t
   simp only [Bool.false_eq_true, if_false, if_true]
   exact uteis_mono a c h 20
 
+set_option maxRecDepth 10000 in
 /-- A concrete case: application on Monday 2024-03-04, completed on 2024-03-25. -/
 theorem leituras_80C_n6_divergem :
     prazoConcederDispensaCondicional false ⟨2024, 3, 4⟩ ⟨2024, 3, 25⟩ <

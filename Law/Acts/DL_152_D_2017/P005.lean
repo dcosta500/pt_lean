@@ -348,10 +348,11 @@ theorem batteryBan_readings_differ (x : MarketItem) :
     (batteryBanWide x = true → batteryBanNarrow x = true) ∧
     (batteryBanNarrow x = true ∧ batteryBanWide x = false →
       x.legallyPlacedBefore = true ∧ banMercury x = true) := by
-  obtain ⟨a, b, c, d, e, f, g, m, cd, h, i, j, l⟩ := x
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> cases g <;> cases h <;> cases i <;> cases l <;>
-    simp [batteryBanWide, batteryBanNarrow, banMercury, banCadmiumBase, cadmiumExempt] <;>
-    (by_cases hj : j ≤ (⟨2016, 12, 31⟩ : Date) <;> simp [hj] <;> omega)
+  unfold batteryBanWide batteryBanNarrow
+  generalize banMercury x = M
+  generalize banCadmiumBase x = C
+  generalize cadmiumExempt x = E
+  cases x.legallyPlacedBefore <;> cases M <;> cases C <;> cases E <;> simp
 
 /-! ### Art. 90: classificação das contraordenações dos artigos do lote -/
 
@@ -439,10 +440,9 @@ theorem qualification_only_incumbents (d : Date) : qualificationDeadline false d
 structure EntityStatus where
   licenceInForce : Bool
   licensingProcessOngoing : Bool
-  isIndividualSystem : Bool
 
 /-- Source: DL 152-D/2017 [decreto] art. 102 n.º 1 (vigor 1900-01-01). Art. 11 n.º 2 does not apply to entities with a licence in force or a licensing process under way at the entry into force. -/
-def art11n2Exempt (e : EntityStatus) : Bool := !e.isIndividualSystem && (e.licenceInForce || e.licensingProcessOngoing)
+def art11n2Exempt (e : EntityStatus) : Bool := e.licenceInForce || e.licensingProcessOngoing
 
 /-- Source: DL 152-D/2017 [decreto] art. 102 n.º 2 (vigor 1900-01-01). The caução of art. 9 n.º 2 and art. 11 n.º 6 does not apply to individual and integrated entities whose authorisation or licence is in force, nor to candidates with a process under way. -/
 def cautionExempt (e : EntityStatus) : Bool := e.licenceInForce || e.licensingProcessOngoing
@@ -467,12 +467,16 @@ def oldRegimeStillApplies (d : Date) : Prop := d ≤ ⟨2018, 12, 31⟩
 
 /-- Every date falls under exactly one of the category d) and category e) coverage rules: no gap and no overlap at 14/15 August 2018. -/
 theorem eee_categories_partition (d : Date) : eeeCategoryDCovered d ↔ ¬ eeeCategoryECovered d := by
-  simp only [eeeCategoryDCovered, eeeCategoryECovered, LE.le, Date.key]
+  unfold eeeCategoryDCovered eeeCategoryECovered
+  show d.key ≤ Date.key ⟨2018, 8, 14⟩ ↔ ¬ Date.key ⟨2018, 8, 15⟩ ≤ d.key
+  simp only [Date.key]
   omega
 
-/-- The old DL 366-A/97 provisions (until 2018-12-31) and art. 28 of this decree-law (from 2019-01-01) are adjacent. -/
-theorem old_regime_art28_adjacent (d : Date) : oldRegimeStillApplies d ↔ ¬ art28Applies d := by
-  simp only [oldRegimeStillApplies, art28Applies, LE.le, Date.key]
+/-- For any real calendar date, the old DL 366-A/97 provisions (until 2018-12-31) and art. 28 of this decree-law (from 2019-01-01) are adjacent: no gap, no overlap. -/
+theorem old_regime_art28_adjacent (d : Date) (hm : 1 ≤ d.m ∧ d.m ≤ 12) (hd : 1 ≤ d.d ∧ d.d ≤ 31) : oldRegimeStillApplies d ↔ ¬ art28Applies d := by
+  unfold oldRegimeStillApplies art28Applies
+  show d.key ≤ Date.key ⟨2018, 12, 31⟩ ↔ ¬ Date.key ⟨2019, 1, 1⟩ ≤ d.key
+  simp only [Date.key]
   omega
 
 end Law.Acts.DL_152_D_2017.P005

@@ -48,19 +48,24 @@ import Law.Trabalho.Contraordenacoes
 * `concurso_incompativel_iff`, `concurso_incompativel_exemplo`: art. 235 n.º 2 caps the single fine at twice
   the highest maximum, while Lei 107/2009 art. 25 n.º 2 (since 2023-05-01) orders that fines in concurrence
   are "sempre" added up. Both cover social-security offences; they conflict exactly when the sum exceeds
-  the cap, which needs three or more offences (`concurso_dois_compativel`). The later rule may be held to prevail, but
-  art. 235 was neither repealed nor amended.
+  the cap, which needs three or more offences (`concurso_dois_compativel`). Depends on reading "cúmulo material" as
+  plain addition and on Lei 107/2009 art. 25 n.º 2 reaching the fine of art. 235. The later rule may be held to
+  prevail, but art. 235 was neither repealed nor amended.
 * `invalido_espera_pelos_70`, `alinea_a_sem_efeito`: art. 262 a) gives a refund to the totally disabled, but
   art. 265 lets those "nas situações estabelecidas no artigo 262.º" apply only from age 70. Read literally,
-  everyone who can then apply under a) also qualifies under b), so a) has no effect of its own.
+  everyone who can then apply under a) also qualifies under b), so a) has no effect of its own. Depends on art. 265
+  applying to both alíneas, as its wording says; read as limited to b) the problem disappears.
 * `reembolso_positivo_iff`, `regimes_sem_reembolso`, `deficiente_paga_11_sem_reembolso`: the subtraction of
   art. 266 n.º 2 gives a rate of zero or less whenever the global rate is 26,25 % or lower. That includes the
   self-employed, and disabled workers, who pay the full 11 % themselves (only the employer's part is reduced).
+  Depends on reading "essa diferença" literally, on the global rates now in force, and on the refund being
+  available in those regimes.
 
 ## Observations (not claimed as errors)
-* `base251_vazia_iff`: 251 n.º 1 gives no base to someone who, on becoming a pensioner, was neither working
+* 251 n.º 1 gives no base (`bases251n1` is empty) to someone who, on becoming a pensioner, was neither working
   nor receiving a benefit with equivalence.
-* `antecipada_paga_sempre_22_7`: contributors of 249 a) hold an early old-age pension, so they never pay 26,9 %.
+* Contributors of 249 a) hold an early old-age pension, so under 250 n.º 2 they pay 22,7 %, never 26,9 %
+  (`ambitoVoluntario true`).
 * `autorizacao_inverte`: with consent a pension below the social pension can be reduced, while one at or just
   above the guaranteed amount cannot; `garantia_esvazia_n5` is the stricter reading, where n.º 5 is idle.
 * `teto_sobre_base_vazio`: the 75 % cap of 241 n.º 1 must be measured on the minimum as raised by 233 n.º 4;
@@ -662,12 +667,6 @@ of a cent: average of the last 12 months with registered earnings, updated, befo
 def base251n2Doze (registos : List Cents) : Option Int :=
   if 12 ≤ registos.length then some (registos.take 12).sum else none
 
-/-- The text gives no base exactly when the person was neither working nor receiving such a benefit. -/
-theorem base251_vazia_iff (p : Passagem) :
-    bases251n1 p = [] ↔ p.emActividade = none ∧ p.prestacaoEquivalencia = none := by
-  obtain ⟨a, b⟩ := p
-  cases a <;> cases b <;> simp [bases251n1]
-
 /-- Protection bought with the contributions. -/
 inductive Ambito
   | invalidezVelhiceMorte
@@ -690,21 +689,6 @@ or 22,7 %, by the same distinction. -/
 def taxa260 : Ambito → Rate
   | .invalidezVelhiceMorte => 26900
   | .velhiceMorte => 22700
-
-/-- The two cases of artigo 249.º. -/
-inductive Voluntario
-  /-- a): holder of an early pension of the flexible-age regime. -/
-  | pensaoAntecipada
-  /-- b): purchase of bonus periods; may or may not already hold an old-age pension. -/
-  | bonificacao (titularPensaoVelhice : Bool)
-
-/-- Whether the contributor holds an old-age pension when applying; an early pension is one. -/
-def titularVelhice : Voluntario → Bool
-  | .pensaoAntecipada => true
-  | .bonificacao t => t
-
-/-- Case a) is always charged 22,7 %. -/
-theorem antecipada_paga_sempre_22_7 : taxa252 (ambitoVoluntario (titularVelhice .pensaoAntecipada)) = 22700 := rfl
 
 /-! ## Retroactive contributions (257, 259) -/
 

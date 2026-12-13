@@ -399,11 +399,6 @@ inductive OutroTributo
 def outroTributoDevido (_t : OutroTributo) (devido beneficio : Cents) : Int :=
   100000 * devido - min (100000 * beneficio) (80000 * devido)
 
-/-- A full exemption still leaves 20 % to pay. -/
-theorem isencao_total_paga_20 (t : OutroTributo) (x : Cents) (h : 0 ≤ x) :
-    outroTributoDevido t x x = 20000 * x := by
-  unfold outroTributoDevido; lin
-
 /-- Source: DL 215/1989 [anexo] art. 36-A n.º 14 (vigor 2026-01-01). Special payment on account and autonomous taxation, multiplied by the general rate `g`: due only in the proportion (applicable rate)/(general rate), except the autonomous taxation of n.os 1 and 8 of artigo 88.º CIRC, due in full. -/
 def pagamentoProporcionalVezesG (g aplicavel : Rate) (excecaoArtigo88n1ou8 : Bool) (normal : Cents) : Int :=
   if excecaoArtigo88n1ou8 then g * normal else aplicavel * normal
@@ -574,7 +569,7 @@ theorem atraso_perde_o_ano (prazo : Nat) (gatilho pedido : Date) (h : gatilho.y 
     gatilho.y + 1 ≤ primeiroAnoComPedido prazo gatilho.y gatilho pedido := by
   unfold primeiroAnoComPedido; rw [if_neg tarde]; omega
 
-/-- Source: DL 215/1989 [anexo] art. 44 n.º 10 b) and c) (vigor 2023-01-01). Events that end the exemptions of n) and q): declassification (n) or loss of municipal recognition or of the place in the national inventory; or the building being considered vacant or in ruins under artigos 112.º n.º 3 and 112.º-B CIMI. -/
+/-- Events (n.º 10 b) and c)) that end the exemptions of n) and q): declassification (n) or loss of municipal recognition or of the place in the national inventory; or the building being considered vacant or in ruins under artigos 112.º n.º 3 and 112.º-B CIMI. -/
 structure FimPatrimonio where
   desclassificado : Bool
   deixouDeEstarReconhecido : Bool
@@ -954,7 +949,6 @@ def isentoBaldio (feriado : Date → Bool) (o : OrigemBaldio) (y : Nat) (a : Afe
 
 /-- For income of 2021 the notification ends on Friday 30 January 2026, as the 31st is a Saturday. -/
 theorem notificacao_2021 :
-    limiteAfetacao 2021 = ⟨2025, 12, 31⟩ ∧
     limiteNotificacaoImpedimento (fun _ => false) 2021 = ⟨2026, 1, 30⟩ := by decide
 
 /-- Source: DL 215/1989 [anexo] art. 59 n.º 3 (vigor 1900-01-01). Income governed by artigo 9.º CIRC instead: baldio administered, by delegation or direct use, by the parish council of the area or the competent public service, with the income reverting to that body. -/

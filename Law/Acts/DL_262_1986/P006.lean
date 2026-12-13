@@ -21,7 +21,8 @@ import Law.Societario.CSC
 * 288 n.º 4: a company with a site discharges the duty by publishing on it; one without a site, by e-mail on request.
 * 289 n.º 3: the eight days run from the request (the text does not say).
 * 291: when the request falls in n.º 2 (and its stated aim is not patently false), the grounds of n.º 4 are not available,
-  because n.º 4 opens with "Fora do caso mencionado no n.º 2". If the aim is patently false, n.º 2 allows the refusal.
+  because n.º 4 opens with "Fora do caso mencionado no n.º 2". If the aim is patently false, the request is outside n.º 2
+  and is treated like any other: it may be refused only on a ground of n.º 4.
 * 297: the second half of the financial year starts six months after its first day (a twelve-month year). The 30 days of
   the interim balance sheet are measured to the resolution, which it must precede.
 * 323 n.º 1: the three years run from the day the excess began (an input). n.º 3: quantities are numbers of shares; all
@@ -32,13 +33,16 @@ import Law.Societario.CSC
   one-year and six-month periods both run from the fact.
 * 350 n.º 3: the five years run from the resolution of the shareholders (the text does not say).
 * 355 n.º 9: the unanimity exception is attached to the increase of charges only, as the sentence is built.
-* 366 n.º 5: "e ou" is kept as two readings.
+* 366 n.º 5: "e ou" is kept as two readings. 366 n.º 3 is not extended to other securities by n.º 5, so a capital increase
+  that the bonds may lead to still needs its own resolution.
 
 ## Findings
 * CSC 366 n.º 5, "se não conduzir, imediata ou mediatamente, ao aumento do capital social e ou se o contrato de sociedade
   não estabelecer quórum mais exigente": `leituras366_diferem` and `leituraOu366_aumento_sem_maioria_qualificada`.
-* CSC 355 n.º 7, "por metade dos votos correspondentes a todos os obrigacionistas": `empate355` and
-  `primeira_mais_facil_que_segunda`.
+* CSC 355 n.º 7, "por metade dos votos correspondentes a todos os obrigacionistas": `empate355`. It depends on reading
+  "por metade" as "at least half" and the sentence as replacing the ordinary majority; if the ordinary majority is also
+  required, or "metade" means more than half, there is no tie problem. `primeira_implica_segunda` shows that the two
+  dates are otherwise consistent (the first being the harder up to a turnout of three quarters).
 
 ## Left out
 The valuations of CSC 105 and Código Civil 1021; the order of priority between categories (CSC 458 n.º 4); the list of
@@ -253,9 +257,9 @@ def admissivel291 (p : Pedido291) : Bool :=
   atinge 10 p.accoes p.capital && p.escrito && (decide (p.facto = .praticado) || p.podeResultarResponsabilidade)
 
 /-- Source: DL 262/1986 [anexo] art. 291 n.ºs 2, 4 (vigor 2006-06-30). Whether the board may lawfully refuse an admissible
-request. -/
+request: never if it states the aim of n.º 2 and that aim is not patently false; otherwise only on a ground of n.º 4. -/
 def recusaLicita291 (p : Pedido291) : Bool :=
-  if p.mencionaResponsabilidade then p.patenteOutroFim
+  if p.mencionaResponsabilidade && !p.patenteOutroFim then false
   else p.receioUsoEstranho || p.prejuizoRelevante || p.segredoLegal
 
 /-- Source: DL 262/1986 [anexo] art. 291 n.º 5 (vigor 2006-06-30). On day `hoje` the information counts as refused if it was not
@@ -807,12 +811,6 @@ def dataConversao346 (reembolsado : Cents) : Meio346 → Option Date
 /-- Source: DL 262/1986 [anexo] art. 346 n.º 10 (vigor 2000-03-01). Amortization and conversion resolutions must be registered and published. -/
 def formalidades346 (registada publicada : Bool) : Bool := registada && publicada
 
-/-- Reimbursement plus first share in the liquidation give the same total to shares of the same value, however much was
-reimbursed on each: the amortization advances the value and does not increase it. -/
-theorem amortizacao_neutra (a b : Accao346) (h : a.valor = b.valor) :
-    a.reembolsado + primeiraPartilha346 a = b.reembolsado + primeiraPartilha346 b := by
-  simp only [primeiraPartilha346]; unfold Cents at *; omega
-
 /-! ## CSC 347 — amortization with reduction of the capital -/
 
 /-- Whether the articles impose or allow the amortization. -/
@@ -943,12 +941,13 @@ inductive Convocante355 | representanteComum | presidenteDaMesaDosAccionistas | 
   deriving DecidableEq
 
 /-- Source: DL 262/1986 [anexo] art. 355 n.ºs 2, 3 (vigor 2015-03-02). Who may convene: the common representative; the chair of the shareholders' meeting
-if there is no representative yet or he refuses; the court, if both refuse, at the request of holders of 5 % of the bonds. -/
+if there is no representative yet or he refuses; the court, if both refuse (the chair alone, if there is no representative
+to refuse), at the request of holders of 5 % of the bonds. -/
 def podeConvocar355 (representanteEleito representanteRecusa presidenteRecusa : Bool)
     (obrigacoesDosRequerentes obrigacoes : Nat) : Convocante355 → Bool
   | .representanteComum => representanteEleito
   | .presidenteDaMesaDosAccionistas => !representanteEleito || representanteRecusa
-  | .tribunal => representanteEleito && representanteRecusa && presidenteRecusa &&
+  | .tribunal => presidenteRecusa && (!representanteEleito || representanteRecusa) &&
       decide (5 * obrigacoes ≤ 100 * obrigacoesDosRequerentes)
 
 /-- Source: DL 262/1986 [anexo] art. 355 n.º 5 (vigor 2015-03-02). One vote per bond. -/
@@ -973,25 +972,16 @@ dissenting: more charges need the unanimity of the holders of those bonds; unequ
 def vincula355 (aprovada aumentaEncargos unanimeDosTitulares tratamentoDesigual : Bool) : Bool :=
   aprovada && (!aumentaEncargos || unanimeDosTitulares) && !tratamentoDesigual
 
-/-- FINDING (n.º 7). With every bond voting and an exact tie, a change of the credit conditions passes on the first date,
-while the most ordinary resolution fails with the same votes, and the same change fails on the second date. -/
+/-- FINDING (n.º 7), if "por metade" is read literally (one half is enough, and the sentence replaces the ordinary majority): with
+every bond voting and an exact tie, a change of the credit conditions passes on the first date, while an ordinary resolution
+with the same votes fails. -/
 theorem empate355 (n : Nat) (h : 0 < n) :
-    modificacao355 .primeira (2 * n) n n = true ∧ ordinaria355 n n = false ∧ modificacao355 .segunda (2 * n) n n = false := by
-  refine ⟨by simp [modificacao355], by simp [ordinaria355], ?_⟩
-  have : ¬ 2 * (n + n) ≤ 3 * n := by omega
-  simp [modificacao355, this]
+    modificacao355 .primeira (2 * n) n n = true ∧ ordinaria355 n n = false := by
+  exact ⟨by simp [modificacao355], by simp [ordinaria355]⟩
 
-/-- FINDING (n.º 7), also if an ordinary majority is required on top: with a full turnout, from one half up to two thirds
-of the votes is enough on the first date and not on the second. -/
-theorem primeira_mais_facil_que_segunda (favor contra : Nat) (h1 : contra < favor) (h2 : favor < 2 * contra) :
-    modificacao355 .primeira (favor + contra) favor contra = true ∧ ordinaria355 favor contra = true ∧
-    modificacao355 .segunda (favor + contra) favor contra = false := by
-  have a : favor + contra ≤ 2 * favor := by omega
-  have b : ¬ 2 * (favor + contra) ≤ 3 * favor := by omega
-  simp [modificacao355, ordinaria355, a, b, h1]
-
-/-- If fewer than three quarters of the bonds vote, the first date asks for more than the second: whatever passes on the
-first date passes on the second. -/
+/-- Counter-check of the finding: if at most three quarters of the bonds vote, the first date asks for at least as much as the
+second (whatever passes on the first date passes on the second), so the two dates are consistent in the cases where the
+second date is likely to be used. -/
 theorem primeira_implica_segunda (total favor contra : Nat) (h0 : 0 < total) (hv : 4 * (favor + contra) ≤ 3 * total)
     (h : modificacao355 .primeira total favor contra = true) : modificacao355 .segunda total favor contra = true := by
   simp [modificacao355] at *; omega

@@ -62,7 +62,8 @@ def countWD (c : Cal) (a b : Nat) : Nat := ((List.range (b + 1 - a)).filter (fun
 
 theorem countWD_le (c : Cal) (a b : Nat) : countWD c a b ≤ b + 1 - a := by
   unfold countWD
-  exact (List.length_filter_le _ _).trans (by simp)
+  have h := List.length_filter_le (fun k => c (a + k)) (List.range (b + 1 - a))
+  simpa using h
 
 /-! ## Art. 5 — Autoridade da Concorrência -/
 
@@ -122,7 +123,7 @@ def publicationDeadline (received : Nat) (despacho : Option Nat) : Nat := approv
 theorem approvalDay_le (received : Nat) (despacho : Option Nat) : approvalDay received despacho ≤ received + 61 := by
   unfold approvalDay
   cases despacho with
-  | none => omega
+  | none => simp
   | some d => simp only; split <;> omega
 
 /-- Publication is due at the latest 91 days after receipt, whatever the Government does. -/
@@ -546,7 +547,7 @@ def judgeMayRequireInfo (actorIsJudge : Bool) : Bool := actorIsJudge
 theorem night_search_unlawful (s : Search) (hi : s.inhabited = true) (h : s.endMin > 21 * 60) : lawful s = false := by
   unfold lawful hoursOk
   simp [hi]
-  intro _ _ _ _ _ _ _ _
+  intros
   omega
 
 /-- A search of a lawyer's office without the judge present is never lawful. -/

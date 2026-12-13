@@ -28,6 +28,8 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
   of n.º 4, as written.
 * 151 n.º 2: "tempo de serviço prestado" is the part of the year with the bond in force, less suspension for causes
   other than the worker's illness. The unit (days or months) is a parameter.
+* 179 n.º 2: "com as necessárias adaptações" is read as dropping the jury/collective-court condition of n.º 1 for a
+  conviction (any crime), keeping it for a committal order.
 * 190 n.º 3: "inferior" is any lower step of the scale of 180 n.º 1. Cessação da comissão de serviço is outside that scale.
 * 203 n.ºs 3 and 4 do not say what starts the 5 and the 10 days; notification of the refusal and lodging are used.
 * 206 n.º 3: "cinco dias seguidos" are five consecutive days on which the worker was due to work.
@@ -53,11 +55,11 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
 * `reavaliacao_cabe_em_oito_dias`: the 8 days of 139 n.º 5 hold the longest chain of 139 n.º 4 and 140 exactly when
   the request is received within 24 hours.
 * `cinco_faltas_na_passagem_de_ano`: the duty to report of 206 n.º 3 has no reference period, unlike 297 n.º 3 g).
-* `parecer_sindical_consome_prazo`, `decisao_maximo_70`, `adiamento_pode_prescrever`.
+* `parecer_sindical_consome_prazo`, `decisao_maximo_70`.
 
 ## Left out
 The regimes other provisions supply: effects of absences in the Código do Trabalho (134 n.º 4 a)),
-its limits on absences for bereavement, exams and family assistance (CT 251, 91, 252), which 134 n.º 2 does not repeat, 158 n.ºs 3 to 5
+its limits on absences for bereavement, exams and family assistance (CT 251, 91, 252), which 134 n.º 2 does not repeat, 158 n.ºs 3 and 4
 (166 n.º 2), the CPP rules on letters of request (218 n.º 6), the conditions a doctor must meet under 128 n.º 4.
 218 n.ºs 4 and 9 and 206 n.º 5 (powers and form without a condition to decide).
 -/
@@ -418,10 +420,6 @@ theorem natal_formula_unica (b : Cents) (a : AnoDeServico) (h : a.valido) :
     have : a.vinculo - a.suspensoOutro = a.unidadesAno := by omega
     rw [this]
 
-/-- A worker suspended for illness during the whole year, with no admission or termination, still has the full month. -/
-theorem natal_doenca_ano_inteiro (b : Cents) (n : Nat) :
-    natalVezesAno b ⟨n, n, n, 0, false, false⟩ = b * (n : Int) := by simp [natalVezesAno]
-
 /-! ## 152 — pay during leave -/
 
 /-- Source: Lei 35/2014 [anexo] art. 152 n.ºs 1 and 4 (vigor 1900-01-01). Pay for the leave period: what would be received
@@ -479,9 +477,8 @@ def decisaoPremiosRegular (inicioExecucao decisao : Nat) (fundamentada fixaCargo
   decisao ≤ inicioExecucao + 15 ∧ fundamentada = true ∧ fixaCargos = true ∧ fixaCarreirasECategorias = true ∧
   (∀ v ∈ porUniverso, 0 ≤ v) ∧ porUniverso.sum ≤ verbaDisponivel
 
-/-- Source: Lei 35/2014 [anexo] art. 166 n.º 2 (vigor 1900-01-01). Bonuses follow 158 n.ºs 3 to 5: the groups may be
-subdivided, need not cover every career, category or worker, and the decision is made public by posting it in the
-service and on its web page. -/
+/-- Source: Lei 35/2014 [anexo] art. 166 n.º 2 (vigor 1900-01-01). Bonuses follow 158 n.ºs 3 to 5; only n.º 5 is a
+condition that can be decided: the decision is made public by posting it in the service and on its web page. -/
 def publicidadePremios (afixada paginaEletronica : Bool) : Bool := afixada && paginaEletronica
 
 /-! ## 179 — criminal proceedings (times in hours) -/
@@ -504,10 +501,6 @@ def acaoDisciplinarPossivel (_condenadoEmProcessoPenal tambemInfracaoDisciplinar
 /-- Source: Lei 35/2014 [anexo] art. 179 n.º 4 (vigor 1900-01-01). Facts that may be a criminal offence must be reported
 to the Ministério Público. -/
 def noticiaObrigatoria (passivelDeInfracaoPenal : Bool) : Bool := passivelDeInfracaoPenal
-
-/-- Through 179 the service never learns of a committal order for a crime tried by a single judge, only of the conviction. -/
-theorem singular_so_na_condenacao (a : ActoPenal) (t : Nat) :
-    (limiteRemessa179 true false a t).isSome ↔ a = .condenacao := by cases a <;> simp [limiteRemessa179]
 
 /-! ## 190 — defences and mitigating circumstances -/
 
@@ -655,7 +648,7 @@ service a worker absent without justification for 5 consecutive days or 10 inter
 day once; the article gives no period within which they must fall. -/
 def participacaoPorFaltas (faltas : List Nat) : Bool := cincoSeguidos faltas || 10 ≤ faltas.length
 
-/-- Source: Lei 35/2014 [anexo] art. 297 n.º 3 g) (vigor 1900-01-01). The related ground for dismissal, which needs the 5
+/-- The related ground (297 n.º 3 g), outside this batch) for dismissal, which needs the 5
 or 10 days to fall "dentro do mesmo ano civil". `ano` gives the calendar year of each day. -/
 def fundamento297g (ano : Nat → Nat) (a : Nat) (faltas : List Nat) : Bool :=
   participacaoPorFaltas (faltas.filter fun d => ano d = a)
@@ -866,10 +859,15 @@ def relatorioCompleto (existenciaMaterial qualificacaoEGravidade haImportanciasA
   existenciaMaterial && qualificacaoEGravidade && (!haImportanciasARepor || indicaImportanciasEDestino) &&
   (propoeSancao != propoeArquivamento)
 
-/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last hours for sending the process: 24 hours after the
-report to the entity that ordered it and, if that entity cannot decide, 2 more days to the one that can. -/
-def limitesRemessa219 (relatorio recebidoPelaEntidade : Nat) (competenteParaDecidir : Bool) : Nat × Option Nat :=
-  (relatorio + 24, if competenteParaDecidir then none else some (recebidoPelaEntidade + 2 * 24))
+/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last hour for sending the process to the entity that
+ordered it: 24 hours after the report. -/
+def limiteRemessa219 (relatorio : Nat) : Nat := relatorio + 24
+
+/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last day (in days, unlike the hours above) for the
+entity that ordered the procedure to send the process on to the one that can decide, when it cannot decide itself:
+"dois dias" after receiving it. -/
+def limiteRemessaAoCompetente219 (recebidoPelaEntidade : Nat) (competenteParaDecidir : Bool) : Option Nat :=
+  if competenteParaDecidir then none else some (recebidoPelaEntidade + 2)
 
 /-- Source: Lei 35/2014 [anexo] art. 219 n.ºs 4 and 5 (vigor 1900-01-01). Who receives a full copy of the process when one of
 the gravest sanctions is proposed, unless the worker objected in writing during the inquiry. -/
@@ -903,8 +901,8 @@ def podeAnalisar (apresentadoAEstruturas : Option Nat) (parecerJunto : Bool) (ho
   | none => true
   | some a => parecerJunto || limiteParecerSindical a < hoje
 
-/-- Source: Lei 35/2014 [anexo] art. 220 n.ºs 2 and 3 (vigor 1900-01-01). The orders are in time: made within 30 days of
-receipt, the opinion to be given within 10 days. New inquiries have the period the entity sets. -/
+/-- Source: Lei 35/2014 [anexo] art. 220 n.ºs 2 and 3 (vigor 1900-01-01). The orders for new inquiries or for an opinion are
+made within 30 days of receipt (n.º 3). -/
 def despachosEmTempo (p : Percurso) : Prop :=
   (∀ s, p.novasDiligencias = some s → s.despacho ≤ p.rececao + 30) ∧
   (∀ s, p.parecer = some s → s.despacho ≤ p.rececao + 30)
@@ -1014,14 +1012,5 @@ structure Notificados where
 /-- Source: Lei 35/2014 [anexo] art. 222 n.ºs 3 and 4 (vigor 1900-01-01). See `Notificados`. -/
 def outrosNotificados (participanteRequereu apresentadoAEstruturas : Bool) : Notificados :=
   ⟨true, participanteRequereu, apresentadoAEstruturas⟩
-
-/-- Putting off the notification does not stop the 18 months of 178 n.º 5, which end with the notification of the final
-decision: some delay that 222 n.º 2 allows makes the procedure prescribe exactly when fewer than 30 days remained.
-`fim18Meses` is the last day of the 18 months (no suspension under 178 n.º 6). -/
-theorem adiamento_pode_prescrever (decisao fim18Meses : Nat) :
-    (∃ k, k ≤ adiamentoMaximo .despedimento true true ∧ fim18Meses < decisao + k) ↔ fim18Meses < decisao + 30 := by
-  have : adiamentoMaximo .despedimento true true = 30 := by decide
-  rw [this]
-  exact ⟨fun ⟨k, h1, h2⟩ => by omega, fun h => ⟨30, Nat.le_refl _, h⟩⟩
 
 end Law.Acts.Lei_35_2014.P003

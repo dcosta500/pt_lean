@@ -44,14 +44,18 @@ Articles formalized: 229, 230, 231, 232, 235, 237, 239, 240, 241, 244, 251, 257,
 * `convocacao_e_citacao_do_estado_incompativeis`: 241 n.º 1 has the tax directors cited "Se não se
   verificarem as circunstâncias do n.º 3 do artigo anterior". Those circumstances used to be the cases
   where the body could skip the call of creditors; Lei 53-A/2006 turned 240 n.º 3 into the case where the
-  call takes place and left the "não" in 241. Read literally, the State is asked for its claims only when no
-  creditors are called. `redacao_2005_alinhada` proves the two matched under the earlier text.
+  call takes place and left the "não" in 241. Read literally (the circumstance being a security on file), the
+  State is asked for its claims only when no creditors are called, the reverse of the earlier text
+  (`redacao_2005_alinhada`). This depends on that reading: it can also be meant that the State, whose
+  privileges need not show in the file, is asked precisely when the file shows no security.
 * `revisao_sem_termo_inicial`: 293 n.º 3 counts 30 days "dos factos referidos no número anterior", but
   n.º 2 was repealed by Lei 118/2019, so the text in force gives no starting fact, also for the three months
-  of n.º 4.
+  of n.º 4. This depends on reading "número anterior" literally; taking the fact behind the chosen
+  CPC ground is a workable interpretation (`revisaoTempestiva`).
 * `taxa_maxima_leituras_disjuntas`, `percentagem_nao_monotona`: 244 n.º 3 withdraws the protection of the home
   when its value falls in the "taxa máxima" of IMT. The highest percentage in the table is the marginal 8 %
-  of a middle bracket; the last bracket has 7,5 %. The two readings never pick the same home.
+  of a middle bracket; the last bracket has 7,5 %. The two readings never pick the same home. This is an ambiguity, not an error:
+  the last bracket is a coherent reading and avoids the anomaly.
 
 ## Left out
 229 n.º 1 a) and 232 b): what is recorded in the file. 230 n.º 1 (priority at the registry, 195 n.º 4), 230 n.º 3
@@ -347,8 +351,9 @@ inductive RespostaDoOrgao
 /-- Source: DL 433/1999 [anexo] art. 241 n.º 3 (vigor 2018-01-01), applying art. 80 n.º 2: with no debts, a simple official letter replaces the certificate. -/
 def respostaDevida (haDividas : Bool) : RespostaDoOrgao := if haDividas then .certidao else .oficioSemDividas
 
-/-- **Finding.** Under the texts in force the two steps exclude each other: whenever creditors are called,
-no tax director is cited for the State's claims, and whenever one is cited, no creditors are called. -/
+/-- **Finding (depends on reading 241 n.º 1 literally, "circumstances of n.º 3" = a security is on file).** The two
+steps then exclude each other: whenever creditors are called, no tax director is cited for the State's claims, and
+whenever one is cited, no creditors are called. -/
 theorem convocacao_e_citacao_do_estado_incompativeis (g : Bool) (dom proc : Nat) :
     (convocaCredores g && citaDiretorRegional g dom proc) = false := by
   cases g <;> simp [convocaCredores, citaDiretorRegional]
@@ -395,6 +400,7 @@ structure Imovel where
   destinoExclusivoHPP : Bool
   /-- The home of the debtor or of the debtor's household is actually used as such. -/
   afetacaoEfetiva : Bool
+  /-- Taxable value in cents, at the moment of the seizure (n.º 3). -/
   valorTributavel : Int
 
 /-- The home described in art. 244 n.º 2, whatever its value. -/
@@ -480,8 +486,9 @@ def vendaDaConcessaoValida (c : Contagem) (venda : Nat) (requerimentoDoAdquirent
 
 inductive FundamentoAnulacao
   | onusReal (tomadoEmConsideracao caducado : Bool)
-  /-- Error about the object or its qualities. -/
-  | erro (faltaDeConformidadeComOAnunciado : Bool)
+  /-- Error about the object transmitted (`sobreOObjeto`), or about its qualities through non-conformity with what
+  was announced (`faltaDeConformidadeComOAnunciado`). Either one gives the 90 days of n.º 1 a). -/
+  | erro (sobreOObjeto faltaDeConformidadeComOAnunciado : Bool)
   /-- Ground of opposition to the execution raised by the person under execution. -/
   | oposicao (naoPodeApresentarNoPrazoDo203 : Bool)
   /-- Other cases of the CPC; `cabeNaOposicao`: the reason is also a ground of opposition. -/
@@ -491,7 +498,7 @@ inductive FundamentoAnulacao
 /-- Source: DL 433/1999 [anexo] art. 257 n.º 1 (vigor 2012-01-01). Days to request the annulment: 90 for an in rem encumbrance not considered and not lapsed, or error from non-conformity with the notice; 30 for a ground of opposition that could not be raised in the period of 203 n.º 1 a); 15 for the other cases of the CPC. `none`: conditions of the alínea not met. -/
 def FundamentoAnulacao.dias : FundamentoAnulacao → Option Nat
   | .onusReal considerado caducado => if !considerado && !caducado then some 90 else none
-  | .erro falta => if falta then some 90 else none
+  | .erro objeto falta => if objeto || falta then some 90 else none
   | .oposicao naoPode => if naoPode then some 30 else none
   | .outroDoCPC _ => some 15
 
@@ -625,12 +632,6 @@ theorem subida_desde_entrega_antecede (c : Contagem) (hc : c.Regular) (a : Nat) 
   · exact hc.mono a (by decide)
   · exact hc.mono a (by decide)
 
-/-- Even an urgent reclamação may thus take 18 running days, or 38 if the act came from another body, to leave
-the enforcement body. -/
-theorem subida_dias_corridos (a : Nat) :
-    limiteSubida corrida a false true false = some (a + 18) ∧
-    limiteSubida corrida a true true false = some (a + 38) := ⟨rfl, rfl⟩
-
 /-- Source: DL 433/1999 [anexo] art. 278 n.º 6 (vigor 2021-02-27). The reclamação of n.º 3 suspends the effects of the act and follows the rules of urgent proceedings. -/
 def suspendeAtoEUrgente (imediata : Bool) : Bool := imediata
 
@@ -747,7 +748,8 @@ def serieDePublicacao : TribunalSuperior → Nat
 
 /-! ## Artigo 293.º: revision of a final decision -/
 
-/-- Last day to file the request of revision counted from a given fact. -/
+/-- Last day to file the request of revision counted from a given fact: 30 days through `c`, or three months for the
+Ministério Público (months are counted by `addMonths`, without moving the end to a working day). -/
 def limiteDesdeFacto (c : Contagem) (requeridaPeloMP : Bool) (facto : Date) : Nat :=
   if requeridaPeloMP then (addMonths facto 3).toDays else c facto.toDays 30
 

@@ -31,18 +31,23 @@ interrogation).
 * CPP 117 n.º 2: "sob pena de não justificação da falta" is attached to the content of the communication; we apply the
   same result to a communication or a proof given late.
 * CPP 120 n.º 3: c) and d) are not applied to the special forms, which have no instruction (CPP 286 n.º 3).
+* CPP 268 n.º 1 e): "ou nos termos do disposto no n.º 3 do artigo 186.º" is read as a case of its own (no need of
+  arquivamento); if it is one more reason in the list, the arquivamento condition also applies to it.
 * CPP 252-A n.º 3 does not repeat the 48 hours of n.º 2; both readings are given (`localizacao_leituras`).
 * CPP 254 n.º 1 a) counts 48 hours to the presentation, CPP 141 n.º 1 to the interrogation (`prazo141_vs_254`).
 
 ## Findings
 * CPP 248 n.º 3 allows, in urgent cases, "a transmissão a que se refere o número anterior" by any means of
-  communication. The "número anterior" is n.º 2, on reports "manifestamente infundadas"; taken literally the urgent
-  channel exists only for unfounded reports (`urgencia248_leituras`). Depends on the literal reading of the reference;
-  the sensible one is to n.º 1.
+  communication. The "número anterior" is n.º 2, on reports "manifestamente infundadas"; taken narrowly the urgent
+  channel exists only for unfounded reports (`urgencia248_leituras`). Depends on the reading of the reference: n.º 2
+  itself works by applying n.º 1 to unfounded news, so the transmission "a que se refere" n.º 2 can also be taken to
+  be that of n.º 1; the sensible reading is n.º 1.
 * CPP 154 n.º 3 gives to the judge "o despacho previsto no número anterior" for an examination of a person who has not
   consented, but n.º 2 provides for no order (it is about passing information to the experts); the order is in n.º 1.
   Literally the reservation to the judge does not reach the order (`despacho154_leituras`). Depends on the literal
-  reading; CPP 156 n.º 6 ("As perícias referidas no n.º 3 do artigo 154.º") points to n.º 1.
+  reading: n.º 2 does speak of updating the object and of formulating questions again (applying n.º 1), which could be
+  read as a further order; CPP 156 n.º 6 only confirms that n.º 3 is meant to govern examinations of persons, it does
+  not say which number holds the order.
 
 ## Left out
 Form of the texts of the oath, sealing and keeping of the tapes (101 n.º 3), style of writing (101 n.º 1), penalties
@@ -113,11 +118,6 @@ three asks and it does not lift, the judge decides, without appeal (n.º 5). -/
 def levantado (o : Origem) (mpLevanta : Bool) (requerente : Option Sujeito) (juizLevanta : Bool) : Bool :=
   if o = .mp && mpLevanta then true
   else requerente.any podeRequererSegredo && juizLevanta
-
-/-- Secrecy ordered by the judge (n.º 2) ends during the inquiry only if a party asks: neither the Ministério Público
-nor the judge can lift it on their own motion under these rules. -/
-theorem segredo_do_juiz_so_a_pedido (mp jz : Bool) : levantado .juiz mp none jz = false := by
-  cases mp <;> cases jz <;> decide
 
 /-- Acts that the public may want to attend. -/
 inductive Acto | debateInstrutorio | julgamento | outro
@@ -670,14 +670,6 @@ cohabitation. -/
 theorem uniao_vs_conjuge (f : Bool) : podeRecusar .uniao f ≠ podeRecusar .conjuge f ↔ f = false := by
   cases f <;> decide
 
-/-- A child under 16 with mental aptitude must testify, but without an oath: capacity has no age limit and the oath starts at
-16. -/
-theorem menor_depoe_sem_juramento (idade : Nat) (fase : Bool) (h : idade < 16) :
-    deveDepor true false = true ∧ deveJurar .testemunha idade false fase = false := by
-  refine ⟨by decide, ?_⟩
-  have : ¬ 16 ≤ idade := by omega
-  simp [deveJurar, this]
-
 /-! ## CPP 141 — first judicial interrogation -/
 
 /-- Source: DL 78/1987 [corpo] art. 141 n.º 1 (vigor 2013-03-23). An arrested arguido who is not to be tried at once is
@@ -686,7 +678,7 @@ arrest and the evidence for it. -/
 def interrogatorioATempo (julgadoDeImediato : Bool) (detencao interrogatorio : Nat) : Bool :=
   julgadoDeImediato || decide (interrogatorio ≤ detencao + 48)
 
-/-- Source: DL 78/1987 [corpo] art. 254 n.º 1 a) (vigor 1998-09-15). The arrest serves to present the person to the judge within 48
+/-- For comparison only (CPP 254 n.º 1 a), not formalized here): the arrest serves to present the person to the judge within 48
 hours. -/
 def apresentacaoATempo (detencao apresentacao : Nat) : Bool := decide (apresentacao ≤ detencao + 48)
 

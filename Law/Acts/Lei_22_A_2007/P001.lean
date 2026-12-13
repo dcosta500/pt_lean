@@ -34,20 +34,27 @@ import Law.Common
   zero for table B vehicles. A request makes the formula the final assessment whether or not it is lower.
 * Article 13 n.º 2 (half requirements in the autonomous regions) covers alíneas b) and c) of n.º 1. "Mais de" also
   governs the 20 vehicles of alínea c). "Nos últimos 5 anos" governs both kinds of conviction of alínea e).
+* Article 8 is modelled with its wording in force from 2026-01-01 and articles 7 and 9 with that of 2024-01-01; earlier
+  wordings are not modelled (only the motorhome percentages of article 9 n.º 3 are dated).
+* Article 11 n.º 1 applies only to a vehicle with a definitive registration of another Member State: that is a `Bool`
+  input of `liquidacaoProvisoria`.
+* Article 23 n.º 5: "e possua antiguidade superior a 10 anos ou quando [a ANCP] o tenha avaliado em valor inferior a
+  1000 €" is read as two independent grounds; only the first needs that the vehicle does not meet the conditions for the
+  State's fleet.
 * Article 24 n.º 2 does not say when the 30 days start; the start is an input. The same holds for the five days of
   article 23 n.º 3.
 
 ## Finding
-* `mixed_overlap`: a mixed-use vehicle can meet both article 8 n.º 1 b) (40 % of table A) and article 9 n.º 1 a)
-  (15 % of table B). Neither rule contains the other, and no article says which prevails.
+* `mixed_overlap` (with `mixed_overlap_proper`): a mixed-use vehicle can meet both article 8 n.º 1 b) (40 % of table A)
+  and article 9 n.º 1 a) (15 % of table B). Neither rule contains the other, and no article of the Code says which
+  prevails; article 7 n.º 1 b), as worded in Lei 64-B/2011, sends to table A only mixed-use vehicles "que não sejam
+  tributados pelas taxas reduzidas nem pela taxa intermédia", which does not choose between the two. It depends on
+  reading the two alíneas as independent rules, each applying whenever its own conditions are met.
 
 ## Observations (not counted as findings)
 * `art8_hybrid_overlap`, `art8_a_rarely_alone`: a plug-in hybrid with more than 50 km of range and less than 50 g/km
   meets both article 8 n.º 1 a) (60 %) and d) (25 %). Reading d) as the special rule for plug-ins resolves this and
   leaves a) only for hybrids that cannot be charged from the grid.
-* `art25_n6_second_branch_zero`: article 25 n.º 6 also allows the difference to the tax that "deveria ser [pago], caso
-  não houvesse lugar à isenção ou taxa reduzida". At unchanged rates that is zero. The branch makes sense for a later
-  transformation of an exempt vehicle; loss of the exemption has its own rule, "liquidação integral" (article 47 n.º 1).
 * `art22_window_empty`: article 22 n.º 3 allows circulation "Decorrido o prazo para apresentação da DAV e até ao termo
   do prazo para pagamento". A private person who files by the 10th working day and is notified at once has a payment
   deadline that ends before the 20 working days for the DAV do, so the window is empty for them. Circulation before
@@ -708,11 +715,19 @@ def carrinhaMista : Veiculo where
   particulas := some 500
   matriculaOutroEstado := none
 
-/-- Finding: a mixed-use vehicle can meet articles 8 n.º 1 b) and 9 n.º 1 a) at once. Here the choice is between
-6948,62 € and 1953,23 € (amounts in 1/100 cent). -/
+/-- Finding (depends on reading the alíneas as independent rules): a mixed-use vehicle can meet articles 8 n.º 1 b) and
+9 n.º 1 a) at once. Here the choice is between 6948,62 € and 1953,23 € (amounts in 1/100 cent). -/
 theorem mixed_overlap :
     regras carrinhaMista ⟨2026, 6, 1⟩ = [⟨.A, 40⟩, ⟨.B, 15⟩] ∧
     impostoNovo carrinhaMista ⟨.A, 40⟩ = 69486160 ∧ impostoNovo carrinhaMista ⟨.B, 15⟩ = 19532295 := by decide +kernel
+
+/-- Neither rule contains the other: dropping the partition meets only article 8 n.º 1 b); a lighter two-seat vehicle meets only
+article 9 n.º 1 a). -/
+theorem mixed_overlap_proper :
+    let semAntepara : Veiculo := { carrinhaMista with especie := .misto ⟨.fechada, 135, 150, true, false, true⟩ }
+    let leve : Veiculo := { carrinhaMista with pesoBrutoKg := 2400, lotacao := 2 }
+    art8_1b semAntepara = true ∧ art9_1a semAntepara = false ∧ art8_1b leve = false ∧ art9_1a leve = true := by
+  decide
 
 /-- For a goods vehicle at 10 % of table B with no surcharge, the 100 € minimum replaces the table up to 817 cm³. -/
 theorem minimum_binds_10pct_iff (cc : Nat) : 10 * ccB cc < 1000000 ↔ cc ≤ 817 := by
@@ -720,7 +735,7 @@ theorem minimum_binds_10pct_iff (cc : Nat) : 10 * ccB cc < 1000000 ↔ cc ≤ 81
 
 /-! ## Art. 10 — motorcycles, tricycles and quadricycles -/
 
-/-- Source: Lei 22-A/2007 [anexo] art. 10 (vigor 2024-01-01). Table C, fixed amount in cents by engine capacity; the table starts at 120 cm³, so there is no tax (`none`) below it. -/
+/-- Source: Lei 22-A/2007 [anexo] art. 10 (vigor 2024-01-01). Table C, fixed amount in cents by engine capacity; the table starts at 120 cm³, so it gives no amount (`none`) below it. -/
 def tabelaC (cc : Nat) : Option Cents :=
   if cc < 120 then none
   else if cc ≤ 250 then some 7378
@@ -749,10 +764,12 @@ def reducaoTabelaD (primeira fimPrazoDAV : Date) : Nat :=
 /-- The 100 € minimum of article 7 n.º 4 on a fraction with positive denominator. -/
 def comMinimo (x : Frac) : Frac := ⟨max (1000000 * x.den) x.num, x.den⟩
 
-/-- Source: Lei 22-A/2007 [anexo] art. 11 n.º 1 (vigor 2025-01-01). Provisional assessment of a used car: the tax of its table with the diesel surcharge, less the table D reduction,
-never below 100 €. -/
-def liquidacaoProvisoria (v : Veiculo) (r : Regra) (primeira fimPrazoDAV : Date) : Frac :=
-  comMinimo ⟨(100 - (reducaoTabelaD primeira fimPrazoDAV : Int)) * impostoBruto v r, 100⟩
+/-- Source: Lei 22-A/2007 [anexo] art. 11 n.º 1 (vigor 2025-01-01). Provisional assessment of a used car, only for a vehicle with a definitive registration of another Member State (`none` otherwise): the tax of its
+table with the diesel surcharge, less the table D reduction, never below 100 €. -/
+def liquidacaoProvisoria (matriculaDefinitivaOutroEstado : Bool) (v : Veiculo) (r : Regra) (primeira fimPrazoDAV : Date) : Option Frac :=
+  if matriculaDefinitivaOutroEstado then
+    some (comMinimo ⟨(100 - (reducaoTabelaD primeira fimPrazoDAV : Int)) * impostoBruto v r, 100⟩)
+  else none
 
 /-- Source: Lei 22-A/2007 [anexo] art. 11 n.º 1 (vigor 2025-01-01). Provisional assessment of a used motorcycle, in 1/100 cent: table C less the table D reduction. -/
 def liquidacaoProvisoriaMoto (cc : Nat) (primeira fimPrazoDAV : Date) : Option Centi :=
@@ -888,12 +905,6 @@ def pedidoInstruido (certidaoRegisto sociedadeComercial pactoSocial localArmazen
 and not meeting the conditions for a registered operator. -/
 def podeSerReconhecido (r : Requerente) (comercioEAdmissaoHabituais : Bool) (pedido : Date) : Bool :=
   comercioEAdmissaoHabituais && requisitosIdoneidade r pedido && !podeSerRegistado r pedido
-
-/-- For a trader who passes the conduct conditions, the two statuses are exclusive and one is always open:
-only capital or volume separates them. -/
-theorem statuses_partition (r : Requerente) (pedido : Date) (h : requisitosIdoneidade r pedido = true) :
-    podeSerReconhecido r true pedido = !podeSerRegistado r pedido := by
-  simp [podeSerReconhecido, h]
 
 /-- Source: Lei 22-A/2007 [anexo] art. 14 n.º 1 (vigor 1900-01-01); art. 15 n.º 3 (vigor 2014-01-01). The status may be withdrawn at the holder's reasoned request, or by the director-general on proof of a serious
 breach of the duties of the Code or its complementary rules, after a prior hearing (n.º 2). -/
@@ -1107,15 +1118,16 @@ inductive TributacaoVenda
   | comoUsado
   /-- customs duties as scrap -/
   | direitosComoSucata
-  | nenhuma
+  /-- the article says nothing: dismantling of a vehicle already in free circulation -/
+  | semRegraNoArtigo
   deriving DecidableEq, Repr
 
 /-- Source: Lei 22-A/2007 [anexo] art. 23 n.º 4 (vigor 2008-01-01). Taxes on the sale: as a used vehicle if it is for consumption and national registration; customs duties as scrap if it is for dismantling and the vehicle is not
-in free circulation. -/
+in free circulation; for dismantling in free circulation the article gives no tax rule. -/
 def tributacaoVenda (d : DestinoVenda) (livrePratica : Bool) : TributacaoVenda :=
   match d with
   | .consumoComMatricula => .comoUsado
-  | .desmantelamento => if livrePratica then .nenhuma else .direitosComoSucata
+  | .desmantelamento => if livrePratica then .semRegraNoArtigo else .direitosComoSucata
 
 /-- Source: Lei 22-A/2007 [anexo] art. 23 n.º 5 (vigor 2008-01-01). Customs may have the vehicle destroyed when it is unfit for the State's fleet and more than 10 years old, or when the agency valued it below 1000 €;
 always by a registered operator licensed for end-of-life vehicles (VFV) and at no cost to the State. -/
@@ -1142,8 +1154,8 @@ def pedidoSaidaTempestivo (pedido saida : Nat) : Prop := pedido + 10 ≤ saida
 /-- Source: Lei 22-A/2007 [anexo] art. 24 n.º 4 (vigor 2018-01-01). If such a vehicle is later introduced into consumption, both the rates and the time of use are those of the date of the DAV: the table D reduction stops
 growing on that date, whenever the introduction takes place. The rule `r` must be one in force on that date.
 For a motorcycle the same holds with `liquidacaoProvisoriaMoto`. -/
-def impostoIntroducaoPosterior (v : Veiculo) (r : Regra) (primeiraMatricula dav : Date) : Frac :=
-  liquidacaoProvisoria v r primeiraMatricula dav
+def impostoIntroducaoPosterior (matriculaDefinitivaOutroEstado : Bool) (v : Veiculo) (r : Regra) (primeiraMatricula dav : Date) : Option Frac :=
+  liquidacaoProvisoria matriculaDefinitivaOutroEstado v r primeiraMatricula dav
 
 /-! ## Arts. 25 to 28 — assessment, payment and refund -/
 
@@ -1204,13 +1216,6 @@ inductive Subtraendo
 without the benefit. -/
 def liquidacaoAposBeneficio (aPagar : Centi) : Subtraendo → Centi
   | .jaPago x | .devidoSemBeneficio x => aPagar - x
-
-/-- At unchanged rates, the second alternative of article 25 n.º 6 gives zero whatever the tax, while the first gives the whole tax `t`
-to someone who was fully exempt, which is the "liquidação integral" of article 47 n.º 1. They agree only when there is no tax. -/
-theorem art25_n6_second_branch_zero (t : Centi) :
-    liquidacaoAposBeneficio t (.devidoSemBeneficio t) = 0 ∧ liquidacaoAposBeneficio t (.jaPago 0) = t ∧
-    (liquidacaoAposBeneficio t (.devidoSemBeneficio t) = liquidacaoAposBeneficio t (.jaPago 0) ↔ t = 0) := by
-  simp only [liquidacaoAposBeneficio, Centi] at *; omega
 
 /-- Source: Lei 22-A/2007 [anexo] art. 26 (vigor 1900-01-01). Customs assess the tax of their own motion, on the data they have, when the assessment is missing or late through the taxpayer's fault, or when an error, omission or
 other irregularity harms collection. -/

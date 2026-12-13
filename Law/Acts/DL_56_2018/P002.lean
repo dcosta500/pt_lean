@@ -21,7 +21,7 @@ import Law.Prazos.Counting
 * Matters left to judgment ("interesses dos participantes", "casos devidamente justificados", "adequado") are `Bool`
   inputs. Amounts left to other texts (initial capital, the CRR art. 97 floor) are parameters.
 * 38 n.º 2: the right to redeem is exercisable on day `x` when informed and when at least five business days lie in
-  `(x, calc]`; so the last day is the fifth business day before the date of the exchange terms.
+  `(x, calcDay]`; so the last day is the fifth business day before the date of the exchange terms.
 * 42 n.º 1 c): read as: the resolution of the assembly is needed in both branches (documents allow it, or listing
   promised but not achieved in 12 months).
 * 44 n.º 4: the 180 business days run from the day the dissolution takes effect (the text says "liquidação").
@@ -31,11 +31,27 @@ import Law.Prazos.Counting
   before the day of assessment.
 * 96 n.º 6: the seven days run from the decision or, with no decision within the month, from the end of the month.
 
+* 60 n.º 1 b) i): "respetivamente" is read as measuring an increase from the last increase and a reduction from the last
+  reduction (reductions of the first part of n.º 3 are not counted), or from the constitution if there is none.
+* 62 n.º 12 cites "alínea a) do n.º 10" and "alínea c) do n.º 10", and 62 n.º 5 puts the redemption "ao abrigo do n.º 2":
+  the definitions follow the evident targets (n.º 9 a) and c); n.º 3), see findings.
+* 71 n.º 9: "as atividades referidas na alínea a) do n.º 2 do artigo 68.º e na alínea b) do artigo 69.º" is read as
+  either activity sufficing.
+* 77 n.º 1 and n.º 2: a request by the manager needs the documents to provide for it and the interests unaffected; a
+  request by participants of a closed OIA needs reasons, and the CMVM's weighing is a `Bool` input.
+* 96 n.º 6: the seven days run from the decision or, with no decision within the month, from the end of the month; the
+  month runs from the filing of the request (n.º 4 says "receção", n.º 6 "apresentação": same day assumed).
+* 96 n.º 1 and n.º 2 are combined: each case means the manager needs the CMVM's prior authorisation (or must file for it).
+* Cross-references to art. 75 n.º 3 to 5 (in 51 n.º 3 and n.º 4), to the RGICSF (51 n.º 7, 65 n.º 2, 75 n.º 5) and to other
+  articles of this Regime are not followed: 51 n.º 2 and n.º 5 are encoded on their own.
+
 ## Findings
-* `art62_n12_refs_missing`, `art62_n5_cites_n2`: art. 62 n.º 12 cites "alínea a) do n.º 10" and "alínea c) do n.º 10";
-  n.º 10 has no alíneas, the resolution and the request for admission are in n.º 9 a) and c). Art. 62 n.º 5 puts the
-  redemption "ao abrigo do disposto no n.º 2"; n.º 2 is the communication to the CMVM, the redemption right is n.º 3.
-  The definitions use the corrected references.
+* `art62_n12_refs_missing`: art. 62 n.º 12 a) cites "a deliberação dos participantes referida na alínea a) do n.º 10" and
+  b) "o pedido referido na alínea c) do n.º 10"; n.º 10 has no alíneas, while n.º 9 has a) (the resolution) and c) (the
+  request for admission), which is what n.º 12 describes. Depends on reading n.º 12 as meant for n.º 9.
+* `art62_n5_cites_n2`: art. 62 n.º 5 values units "cujo resgate seja pedido ao abrigo do disposto no n.º 2"; n.º 2 is the
+  communication to the CMVM, the redemption right of the participants who voted against is n.º 3. Depends on the reading
+  that n.º 5 is about the redemption of n.º 3 (the only redemption right on extension in the article).
 
 ## Observations (not findings)
 * `window_may_close_before_effect`: the one month of 62 n.º 10 can end before the conversion takes effect (n.º 11).
@@ -44,9 +60,10 @@ import Law.Prazos.Counting
 * `extension_void_at_twenty_years`: under the reading where 20 years is the total, a 20-year fund cannot be extended.
 
 ## Left out
-* 38 n.º 4 beyond the date rule, 42 n.º 2 contents of the notices, 43 n.º 2 a), c)–e), n.º 8, n.º 12 (CSC 162),
-  44 n.º 3 and n.º 7, 48 n.º 5, 62 n.º 2, n.º 6, n.º 12 and n.º 13, 65 n.º 3–4 (liability and indemnity under a CMVM
-  regulation), 71 n.º 9, 75 n.º 6, 87 -A n.º 1–3, n.º 8, 88 n.º 5, 96 n.º 5 and n.º 7 (immediate information, strategy).
+* 38 n.º 4 beyond the date rule (the rule is only that the date is the one of subscription in the merged UCITS), 36 n.º 3
+  (the recommendation is optional, so nothing is required), 42 n.º 2 contents of the notices, 43 n.º 2 c) to e), n.º 12
+  (CSC 162), 44 n.º 6 (revoked), 48 n.º 5, 62 n.º 2, n.º 6, n.º 12 and n.º 13, 65 n.º 3 and n.º 4 (liability and
+  indemnity under a CMVM regulation), 75 n.º 6, 77 n.º 7, 87-A n.º 1 to n.º 3 and n.º 8, 88 n.º 5, 96 n.º 5.
 -/
 
 namespace Law.Acts.DL_56_2018.P002
@@ -145,7 +162,7 @@ structure MergerNotice where
   foreignApprovalProcedure : Bool
   cashPaymentDateAndForm : Bool
   subscriptionRedemptionPeriod : Bool
-  moment ofRights : Bool
+  momentOfRights : Bool
   tacitMembership : Bool
   summaryCrossReferences : Bool
   plainLanguageExplanation : Bool
@@ -195,12 +212,6 @@ def mergerNoticeComplete (f : MergerFacts) (n : MergerNotice) : Bool :=
   hasContext n && repercussionsComplete f n && specialRightsComplete n && proceduralComplete f n &&
   cashPaymentInfoOk f n && membershipInfoOk n && summaryRefsOk f n && plainLanguageOk f n
 
-/-- Source: DL 56/2018 [anexo2] art. 36 n.º 3 (vigor 1900-01-01). In a cross-border merger approved by a vote under the
-law of a UCITS not authorised in Portugal, the information may also carry a recommendation: it is optional, so
-completeness does not depend on it. -/
-theorem recommendation_optional (f : MergerFacts) (n : MergerNotice) :
-    mergerNoticeComplete f n = mergerNoticeComplete f { n with plainLanguageExplanation := n.plainLanguageExplanation } := rfl
-
 /-- A merger with no performance fees, no differences of risk, no tax change, no cash and no foreign element needs
 fewer elements: the conditional ones are not required. -/
 theorem conditional_elements_not_required (n : MergerNotice) :
@@ -209,8 +220,6 @@ theorem conditional_elements_not_required (n : MergerNotice) :
                taxWarning := false } = (n.repercussions && n.rightsDifferences && n.chargesComparison &&
         n.costAllocation && n.mergedReallocation && n.acquiringReallocation) := by
   simp [repercussionsComplete, imp]
-  cases n.repercussions <;> cases n.rightsDifferences <;> cases n.chargesComparison <;> cases n.costAllocation <;>
-    cases n.mergedReallocation <;> cases n.acquiringReallocation <;> simp
 
 /-! ## Art. 38 — right to redeem -/
 
@@ -219,29 +228,31 @@ def bizCount (C : Cal) (a b : Nat) : Nat := ((List.range (b - a)).filter (fun i 
 
 theorem bizCount_le (C : Cal) (a b : Nat) : bizCount C a b ≤ b - a := by
   unfold bizCount
-  exact (List.length_filter_le _ _).trans (by simp)
+  exact Nat.le_trans (List.length_filter_le _ _) (by simp)
 
 /-- Source: DL 56/2018 [anexo2] art. 38 n.º 2 (vigor 1900-01-01). The right of the participants of the UCITS involved in
 a merger to redeem (or exchange) can be exercised from the day they are informed (`informed`) and ends five business days
-before the day fixed for calculating the exchange terms (`calc`): it is exercisable on `x` when at least five business
-days lie after `x` up to `calc`. -/
-def redemptionRightOpen (C : Cal) (informed calc x : Nat) : Bool :=
-  decide (informed ≤ x) && decide (5 ≤ bizCount C x calc)
+before the day fixed for calculating the exchange terms (`calcDay`): it is exercisable on `x` when at least five business
+days lie after `x` up to `calcDay`. -/
+def redemptionRightOpen (C : Cal) (informed calcDay x : Nat) : Bool :=
+  decide (informed ≤ x) && decide (5 ≤ bizCount C x calcDay)
 
 /-- The right ends at least five days before the calculation day, and never opens if the information comes later. -/
-theorem redemption_right_ends_early (C : Cal) (informed calc x : Nat)
-    (h : redemptionRightOpen C informed calc x = true) : informed ≤ x ∧ x + 5 ≤ calc := by
+theorem redemption_right_ends_early (C : Cal) (informed calcDay x : Nat)
+    (h : redemptionRightOpen C informed calcDay x = true) : informed ≤ x ∧ x + 5 ≤ calcDay := by
   simp only [redemptionRightOpen, Bool.and_eq_true, decide_eq_true_eq] at h
-  have := bizCount_le C x calc
+  have := bizCount_le C x calcDay
   omega
 
 /-- If the participants are informed fewer than five days before the calculation day, there is no day to exercise it. -/
-theorem no_window_if_informed_late (C : Cal) (informed calc : Nat) (h : calc < informed + 5) :
-    ∀ x, redemptionRightOpen C informed calc x = false := by
+theorem no_window_if_informed_late (C : Cal) (informed calcDay : Nat) (h : calcDay < informed + 5) :
+    ∀ x, redemptionRightOpen C informed calcDay x = false := by
   intro x
-  by_contra hx
-  have := redemption_right_ends_early C informed calc x (by simpa using hx)
-  omega
+  cases hx : redemptionRightOpen C informed calcDay x with
+  | false => rfl
+  | true =>
+    have := redemption_right_ends_early C informed calcDay x hx
+    omega
 
 /-- Source: DL 56/2018 [anexo2] art. 38 n.º 1 (vigor 1900-01-01). The redemption is free of charges other than those the
 UCITS retains to cover disinvestment costs; the exchange is into units of a similar UCITS of the same or a connected
@@ -314,11 +325,14 @@ writing to its depositary that the transfer of assets and liabilities (when ther
 def depositaryConfirmationOk (transferCompleted confirmedInWriting : Bool) : Bool := imp transferCompleted confirmedInWriting
 
 /-- A cash payment never exceeds a tenth of the value of the units, whatever the plan. -/
-theorem cash_never_above_tenth (p : Bool) (cash nav : Cents) (h : cashPaymentOk p cash nav = true) :
+theorem cash_never_above_tenth (p : Bool) (cash nav : Int) (hnav : 0 ≤ nav) (h : cashPaymentOk p cash nav = true) :
     10 * cash ≤ nav := by
-  cases p <;> simp [cashPaymentOk] at h
-  · omega
-  · exact h.2
+  cases p
+  · simp [cashPaymentOk] at h
+    have h' : cash = 0 := h
+    omega
+  · simp [cashPaymentOk] at h
+    exact h.2
 
 /-! ## Art. 42 — dissolution -/
 
@@ -414,8 +428,16 @@ def mayDesignateOther (c : DissolutionCause) (justified : Bool) : Bool :=
 def liquidator (docsOtherwise cmvmDesignates : Bool) (c : DissolutionCause) (justified : Bool) : Liquidator :=
   if docsOtherwise || (cmvmDesignates && mayDesignateOther c justified) then .other else .manager
 
+/-- Source: DL 56/2018 [anexo2] art. 43 n.º 1 (vigor 1900-01-01). When the CMVM designates the liquidator, its
+remuneration is fixed by the CMVM and is borne by the managing entity. -/
+def liquidatorRemunerationBorneByManager (cmvmDesignated : Bool) : Bool := cmvmDesignated
+
 /-- Cause e) (lapse of authorisation) is the one cause in which the CMVM may never designate another liquidator. -/
 theorem lapse_never_designated (j : Bool) : mayDesignateOther .authorisationLapsed j = false := rfl
+
+/-- Source: DL 56/2018 [anexo2] art. 43 n.º 2 a) (vigor 1900-01-01). During liquidation the duties of information on the
+value of the units of OICVM and OIAVM are suspended (`kindHasDuty`: the undertaking is an OICVM or an OIAVM). -/
+def unitValueInfoDutyApplies (kindHasDuty inLiquidation : Bool) : Bool := kindHasDuty && !inLiquidation
 
 /-- Source: DL 56/2018 [anexo2] art. 43 n.º 2 b) (vigor 1900-01-01). A monthly explanatory memorandum to the CMVM is
 due only for OII (real estate undertakings). -/
@@ -459,7 +481,14 @@ theorem guaranteeShare_le (balance units total : Nat) (h : units ≤ total) :
   unfold guaranteeShare
   rcases Nat.eq_zero_or_pos total with rfl | hp
   · simp
-  · exact (Nat.div_le_of_le_mul (Nat.mul_le_mul_left balance h |>.trans (by omega))).trans (le_refl _)
+  · exact Nat.div_le_of_le_mul (by rw [Nat.mul_comm total balance]; exact Nat.mul_le_mul_left balance h)
+
+/-- Source: DL 56/2018 [anexo2] art. 43 n.º 8 (vigor 1900-01-01). When the OII is the real estate developer and the
+buyers' legal guarantee ends after the OII is extinct, the managing entity holds in trust the amount it considers
+reasonable (judgment: `reasonableAmount`) to cover the costs of that liability; the amount held is `reasonableAmount`
+in exactly that case, otherwise nothing. -/
+def guaranteeAmountHeld (isDeveloper : Bool) (guaranteeEnd extinction : Nat) (reasonableAmount : Cents) : Cents :=
+  if isDeveloper && decide (extinction < guaranteeEnd) then reasonableAmount else 0
 
 /-- Source: DL 56/2018 [anexo2] art. 43 n.º 10 (vigor 1900-01-01). An asset that cannot be liquidated in time may be
 held for the participants in an account with the depositary only if all of a) to f) hold: not real estate (or a real
@@ -507,6 +536,11 @@ regulated market may not be sold on a valuation more than 15 business days old. 
 def saleValuationOk (C : Cal) (admittedToRegulatedMarket : Bool) (valuation sale : Nat) : Bool :=
   admittedToRegulatedMarket || decide (sale ≤ bizEnd C valuation 15)
 
+/-- Source: DL 56/2018 [anexo2] art. 44 n.º 7 (vigor 1900-01-01). If a participant cannot be paid the proceeds within the
+term set for completing the liquidation, the liquidator takes the steps needed to safeguard the right (such as depositing
+the amounts due) and tells the CMVM at once: the duty arises exactly when payment within the term was not possible. -/
+def unpaidParticipantProcedureDue (paymentPossibleInTerm : Bool) : Bool := !paymentPossibleInTerm
+
 /-! ## Art. 45 — term for liquidation -/
 
 /-- Kinds of undertaking with their own term. -/
@@ -540,19 +574,9 @@ theorem late_refusal_ignored (r : Counting) (C : Cal) (s d : Nat) (h : r.lastDay
     extensionEffective r C s (some (d, false)) = some (r.lastDay C s 20 + 1) := by
   simp [extensionEffective, decided]; omega
 
-/-- A closed-OIA sized comparison: an OII has more time than every other kind (two months, 15 and 30 business days at
-most 62 days and 46 days...). The ordering of the terms in calendar days from any dissolution day is `oicvm ≤ oiavm`
-and `oianf ≤ oii` for the business-day and month-based terms respectively. -/
+/-- The business-day term of an OIAVM ends no earlier than that of an OICVM, for the same dissolution. -/
 theorem oicvm_le_oiavm (C : Cal) (d : Date) : maxLiquidationEnd C .oicvm d ≤ maxLiquidationEnd C .oiavm d := by
-  have : addC C.biz d.toDays 15 ≤ addC C.biz d.toDays 30 := by
-    have := fun k => addC_lt C.biz d.toDays k
-    have mono : ∀ a b, a ≤ b → addC C.biz d.toDays a ≤ addC C.biz d.toDays b := by
-      intro a b hab
-      induction hab with
-      | refl => exact le_refl _
-      | step _ ih => exact ih.trans (this _).le
-    exact mono 15 30 (by omega)
-  simpa [maxLiquidationEnd, bizEnd] using this
+  simpa [maxLiquidationEnd, bizEnd] using addC_mono_k C.biz d.toDays (show 15 ≤ 30 by omega)
 
 /-! ## Art. 48 — reversal of liquidation -/
 
@@ -620,16 +644,21 @@ theorem six_months_binds_from_two_years (p d : Nat) (hd : 24 ≤ d) :
   unfold initialSubscriptionOk
   by_cases h : p ≤ 6 <;> simp [h] <;> omega
 
-/-- A change of capital: its date and whether it was a reduction of the kind in the first part of n.º 3 (those do not
-restart the six months). -/
+/-- A change of capital: its date, whether it was an increase (otherwise a reduction), and whether it was a reduction of
+the kind in the first part of n.º 3 (those are left out of the count of six months). -/
 structure CapitalChange where
   date : Date
+  isIncrease : Bool
   reductionUnderN3 : Bool
 
 /-- Source: DL 56/2018 [anexo2] art. 60 n.º 1 b) i) (vigor 1900-01-01). At least six months must have elapsed since the
-constitution or the last change of capital, not counting the reductions of the first part of n.º 3. -/
-def sixMonthsElapsed (constitution : Date) (changes : List CapitalChange) (newChange : Date) : Bool :=
-  let anchor := ((changes.filter (fun c => !c.reductionUnderN3)).map (·.date)).getLast?.getD constitution
+constitution or since the last increase or reduction, "respetivamente": a new increase is measured from the last increase
+and a new reduction from the last reduction (reductions of the first part of n.º 3 are not counted), and from the
+constitution when there is none. `changes` are in chronological order. -/
+def sixMonthsElapsed (constitution : Date) (changes : List CapitalChange) (newIsIncrease : Bool) (newChange : Date) :
+    Bool :=
+  let sameKind := changes.filter (fun c => c.isIncrease == newIsIncrease && !c.reductionUnderN3)
+  let anchor := (sameKind.map (·.date)).getLast?.getD constitution
   decide ((addMonths anchor 6).toDays ≤ newChange.toDays)
 
 /-- Source: DL 56/2018 [anexo2] art. 60 n.º 1 b) ii) and iii) and n.º 2 (vigor 1900-01-01). The change is approved in an
@@ -656,11 +685,11 @@ def capitalChangeOpposed (r : Counting) (C : Cal) (professionalOnly privateSubsc
   mayOpposeCapitalChange professionalOnly privateSubscription && decide (day ≤ r.lastDay C communicated 15)
 
 /-- With a listed OIA the price band contains the unlisted price: the manager has more room, not less. -/
-theorem traded_band_contains_unlisted (a b : Bool) (v q : Cents) :
+theorem traded_band_contains_unlisted (a b : Bool) (v q : Int) :
     capitalChangePriceOk false a b v v q = true → capitalChangePriceOk true a b v v q = true := by
   intro h
   cases a <;> cases b <;> simp [capitalChangePriceOk] at h ⊢
-  omega
+  exact ⟨Int.min_le_left _ _, Int.le_max_left _ _⟩
 
 /-! ## Art. 62 — duration of closed OIA -/
 
@@ -680,9 +709,14 @@ def totalWithin20 (initialMonths extensionsSoFar newExtension : Nat) : Bool :=
 theorem extension_void_at_twenty_years (ext : Nat) (h : totalWithin20 240 0 ext = true) : ext = 0 := by
   simp [totalWithin20] at h; omega
 
-/-- Source: DL 56/2018 [anexo2] art. 62 n.º 3 and n.º 10 (vigor 1900-01-01). Participants who voted against an extension,
-or against the passage to indefinite duration, may redeem free of cost within one month of the resolution. -/
+/-- Last day of the month a participant has to redeem after a resolution (`resolution` is the date of the resolution). -/
 def redemptionWindowEnd (C : Cal) (resolution : Date) : Nat := monthsEnd C resolution 1
+
+/-- Source: DL 56/2018 [anexo2] art. 62 n.º 3 and n.º 10 (vigor 1900-01-01). Participants who voted against an extension,
+or against the passage to indefinite duration, may redeem their units without costs within one month counted from the
+date of the resolution. Returns whether a participant may redeem free of cost on `day`. -/
+def mayRedeemFreeOfCost (C : Cal) (votedAgainst : Bool) (resolution : Date) (day : Nat) : Bool :=
+  votedAgainst && decide (resolution.toDays ≤ day) && decide (day ≤ redemptionWindowEnd C resolution)
 
 /-- Source: DL 56/2018 [anexo2] art. 62 n.º 4 (vigor 1900-01-01). After a resolution not to extend, the OIA may be
 extended among those who voted for the extension if: the resolution is taken only with them, there is agreement on the
@@ -751,21 +785,6 @@ def privateRegimeAuthorisation (r : Counting) (C : Cal) (requestComplete : Nat) 
     (decision : Option (Nat × Bool)) : Option Nat :=
   decided (r.lastDay C (max requestComplete (supplementary.getD 0)) 20) decision
 
-/-- The silence rule never produces a grant before the request is complete. -/
-theorem authorisation_after_request (r : Counting) (C : Cal) (s : Nat) (sup : Option Nat) (dec : Option (Nat × Bool))
-    (x : Nat) (hx : privateRegimeAuthorisation r C s sup dec = some x) (hd : ∀ d ok, dec = some (d, ok) → s ≤ d) :
-    s ≤ x := by
-  unfold privateRegimeAuthorisation at hx
-  cases dec with
-  | none =>
-    simp [decided] at hx
-    have : max s (sup.getD 0) ≤ r.lastDay C (max s (sup.getD 0)) 20 := by
-      cases r
-      · simp only [Counting.lastDay]; have := ccEnd_ge C (max s (sup.getD 0)) 20; omega
-      · simp only [Counting.lastDay]; sorry
-    omega
-  | some p => sorry
-
 /-! ## Art. 65 — managers -/
 
 /-- Kinds of manager of art. 65. -/
@@ -809,45 +828,48 @@ def supplement (nav : Cents) : Int := scaled (max 0 (nav - 25000000000)) 20
 
 /-- Source: DL 56/2018 [anexo2] art. 71 n.º 2 (vigor 1900-01-01). With authorisation the manager need not constitute up to
 50 % of the supplement if it has a guarantee of the same amount from a credit institution or insurer in the EU: the
-supplement still to hold is `supp − min(guarantee, supp / 2)` when authorised. -/
+supplement still to hold is `supp − min(guarantee, supp / 2)` when authorised (a negative guarantee counts as none). -/
 def supplementHeld (authorised : Bool) (supp guarantee : Int) : Int :=
-  if authorised then supp - min guarantee (supp / 2) else supp
+  if authorised then supp - min (max 0 guarantee) (supp / 2) else supp
 
 /-- Source: DL 56/2018 [anexo2] art. 71 n.º 3 and n.º 4 (vigor 1900-01-01). The initial capital plus the supplement
-cannot exceed 10 000 000 € (1 000 000 000 cents, in 10⁻⁵ cent below), but own funds may in no case be less than the
-amount of art. 97 n.º 1 of Regulation (EU) 575/2013 (`crrFloor`, a parameter, in 10⁻⁵ cent). `initialCapital` is in cents. -/
-def requiredOwnFunds (initialCapital : Cents) (nav : Cents) (crrFloor : Int) : Int :=
-  max (min (initialCapital * 100000 + supplement nav) (1000000000 * 100000)) crrFloor
+cannot exceed 10 000 000 € (1 000 000 000 cents), but own funds may in no case be less than the amount of art. 97 n.º 1
+of Regulation (EU) 575/2013 (`crrFloor`, a parameter, in 10⁻⁵ cent). `initialCapital` is in cents; the supplement is the
+one of n.º 1 after the guarantee of n.º 2, if authorised. -/
+def requiredOwnFunds (initialCapital : Cents) (nav : Cents) (authorised : Bool) (guarantee : Int) (crrFloor : Int) : Int :=
+  max (min (initialCapital * 100000 + supplementHeld authorised (supplement nav) guarantee) (1000000000 * 100000)) crrFloor
 
-theorem required_ge_floor (ci nav : Cents) (fl : Int) : fl ≤ requiredOwnFunds ci nav fl := by
-  unfold requiredOwnFunds; exact le_max_right _ _
+theorem required_ge_floor (ci nav : Int) (a : Bool) (g fl : Int) : fl ≤ requiredOwnFunds ci nav a g fl := by
+  unfold requiredOwnFunds; omega
 
-/-- Once the initial capital reaches the cap, the supplement no longer matters (up to the CRR floor). -/
-theorem required_cap_binds (ci nav : Cents) (fl : Int) (h : 1000000000 ≤ ci) (hn : 0 ≤ supplement nav) :
-    requiredOwnFunds ci nav fl = max (1000000000 * 100000) fl := by
-  unfold requiredOwnFunds
-  have : 1000000000 * 100000 ≤ ci * 100000 + supplement nav := by omega
-  rw [min_eq_right this]
-
-theorem supplement_nonneg (nav : Cents) : 0 ≤ supplement nav := by
-  unfold supplement scaled
-  exact Int.mul_nonneg (le_max_left _ _) (by decide)
+theorem supplement_nonneg (nav : Int) : 0 ≤ supplement nav := by
+  unfold supplement scaled; omega
 
 /-- No supplement up to the threshold. -/
-theorem no_supplement_below_threshold (nav : Cents) (h : nav ≤ 25000000000) : supplement nav = 0 := by
+theorem no_supplement_below_threshold (nav : Int) (h : nav ≤ 25000000000) : supplement nav = 0 := by
   unfold supplement scaled
   have : max 0 (nav - 25000000000) = 0 := by omega
   rw [this]; rfl
 
-theorem supplement_mono (a b : Cents) (h : a ≤ b) : supplement a ≤ supplement b := by
+theorem supplement_mono (a b : Int) (h : a ≤ b) : supplement a ≤ supplement b := by
   unfold supplement scaled
-  exact Int.mul_le_mul_of_nonneg_right (by omega) (by decide)
+  have : max 0 (a - 25000000000) ≤ max 0 (b - 25000000000) := by omega
+  exact Int.mul_le_mul_of_nonneg_right this (by decide)
+
+/-- Once the initial capital reaches the cap and there is no guarantee, the supplement no longer matters (up to the CRR
+floor): the cap of n.º 3 is on the sum, so a large initial capital absorbs it entirely. -/
+theorem required_cap_binds (ci nav : Int) (fl : Int) (h : 1000000000 ≤ ci) :
+    requiredOwnFunds ci nav false 0 fl = max (1000000000 * 100000) fl := by
+  unfold requiredOwnFunds supplementHeld
+  have := supplement_nonneg nav
+  simp only [Bool.false_eq_true, if_false]
+  have h2 : 1000000000 * 100000 ≤ ci * 100000 + supplement nav := by omega
+  rw [Int.min_eq_right h2]
 
 /-- The guarantee lowers what must be held by at most half of the supplement. -/
-theorem guarantee_halves (supp g : Int) (h : 0 ≤ supp) : supp - supp / 2 ≤ supplementHeld true supp g := by
+theorem guarantee_halves (supp g : Int) : supp - supp / 2 ≤ supplementHeld true supp g := by
   unfold supplementHeld
   simp only [if_true]
-  have := min_le_right g (supp / 2)
   omega
 
 /-- Source: DL 56/2018 [anexo2] art. 71 n.º 6 (vigor 1900-01-01). When own funds are below 125 000 € (12 500 000 cents,
@@ -865,6 +887,11 @@ def liabilityCoverOk (managesOIA : Bool) (suppFundsSufficient insuranceSufficien
 /-- Source: DL 56/2018 [anexo2] art. 71 n.º 8 (vigor 1900-01-01). The minimum and supplementary own funds are invested in
 liquid assets and include no speculative positions. -/
 def ownFundsInvestmentOk (liquid noSpeculativePositions : Bool) : Bool := liquid && noSpeculativePositions
+
+/-- Source: DL 56/2018 [anexo2] art. 71 n.º 9 (vigor 1900-01-01). Managers that carry on the activities of art. 68 n.º 2 a)
+or of art. 69 b) are also subject, for that activity, to the prudential supervision regime of investment firms (read:
+either activity suffices). -/
+def subjectToInvestmentFirmRegime (doesArt68n2a doesArt69b : Bool) : Bool := doesArt68n2a || doesArt69b
 
 /-! ## Art. 75 — independence -/
 
@@ -913,12 +940,20 @@ def endOfNextMonth (d : Date) : Date :=
   let m := if m0 = 12 then 1 else m0 + 1
   ⟨y, m, Date.daysInMonth y m⟩
 
-/-- Source: DL 56/2018 [anexo2] art. 77 n.º 1 and n.º 2 (vigor 1900-01-01). The manager may be replaced with the CMVM's
-authorisation on its own request if the constitutive documents provide for it and the interests of participants and the
-regular functioning of the market are not affected (judgment); in closed OIA the participants may request it, with
-reasons, whatever the documents say, and the CMVM decides weighing the interests present. -/
-def replacementMayBeAuthorised (docsProvide interestsAffected requestedByParticipantsOfClosedOIA : Bool) : Bool :=
-  requestedByParticipantsOfClosedOIA || (docsProvide && !interestsAffected)
+/-- Who asks for the replacement of the manager. -/
+inductive Requester | manager | participants
+  deriving DecidableEq, Repr
+
+/-- Source: DL 56/2018 [anexo2] art. 77 n.º 1 and n.º 2 (vigor 1900-01-01). The manager may be replaced, with the CMVM's
+authorisation, on the request of the manager itself if the constitutive documents provide for it and the interests of
+participants and the regular functioning of the market are not affected (judgment: `interestsAffected`). In closed OIA the
+participants may request it with reasons, whatever the documents say, and the CMVM decides according to the interests
+present and the functioning of the market (judgment: `weighingFavours`). -/
+def replacementMayBeAuthorised (who : Requester) (closedOIA docsProvide reasoned interestsAffected weighingFavours : Bool) :
+    Bool :=
+  match who with
+  | .manager => docsProvide && !interestsAffected
+  | .participants => closedOIA && reasoned && weighingFavours
 
 /-- Source: DL 56/2018 [anexo2] art. 77 n.º 3 and n.º 6 (vigor 1900-01-01). The decision is notified within 15 days of the
 complete request; with no decision in that period the authorisation is deemed granted. The result is the day the
@@ -935,14 +970,18 @@ def replacementDate (authorised : Date) (otherDate : Option Date) (expressAgreem
   | some o => if expressAgreement then o else endOfNextMonth authorised
   | none => endOfNextMonth authorised
 
-/-- The default date is always after the authorisation, by between one and 62 days. -/
-theorem replacement_default_after (d : Date) (hv : d.valid = true) :
+/-- The default date is always after the day of authorisation. -/
+theorem replacement_default_after (d : Date) (hv : d.valid = true) (hy : 1 ≤ d.y) :
     d.toDays < (endOfNextMonth d).toDays := by
   obtain ⟨y, m, dd⟩ := d
+  simp only at hy
   unfold Date.valid at hv
-  simp at hv
-  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by omega
-  sorry
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hv
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hv
+  have hm : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by omega
+  unfold endOfNextMonth Date.toDays
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [Date.daysInMonth] at h4 ⊢ <;> (try split at h4) <;> (try split) <;> omega
 
 /-! ## Art. 79-F — derivatives report -/
 
@@ -950,6 +989,10 @@ theorem replacement_default_after (d : Date) (hv : d.valid = true) :
 every year, for the OICVM and OIAVM they manage, a report on the derivatives used; it is delivered by 30 April of the
 year after the one it concerns. -/
 def derivativesReportDue (year : Nat) : Date := ⟨year + 1, 4, 30⟩
+
+/-- Source: DL 56/2018 [anexo2] art. 79-F n.º 1 (vigor 1900-01-01). The report is about the OICVM and OIAVM the manager
+manages: the other kinds are not covered. -/
+def derivativesReportRequired (k : Kind) : Bool := k == .oicvm || k == .oiavm
 
 def derivativesReportOnTime (year : Nat) (delivered : Date) : Bool := decide (delivered ≤ derivativesReportDue year)
 
@@ -978,19 +1021,16 @@ def proceedingAgainstAuthorAllowed (falseReport badFaith : Bool) : Bool := false
 
 /-! ## Art. 88 — keeping of records -/
 
-/-- Source: DL 56/2018 [anexo2] art. 88 n.º 1 and n.º 2 (vigor 1900-01-01). The manager of an OICVM keeps documents and
-records for five years from the operation (orders included), the end of a contract, the receipt or payment of
-remuneration, commission or benefit, or otherwise the production of the document or fact (`start`). The duty continues
-after revocation of the authorisation for the rest of the five years (there is no input for revocation: it changes
-nothing). The record must be kept through `start + 60 months`. -/
+/-- Source: DL 56/2018 [anexo2] art. 88 n.º 1 (vigor 1900-01-01). The manager of an OICVM keeps documents and records for
+five years from the operation (orders included), the end of a contract, the receipt or payment of remuneration,
+commission or benefit, or otherwise the production of the document or fact (`start`). The record must be kept through
+`start + 60 months`. By n.º 2 the duty continues after the revocation of the manager's authorisation for the rest of the
+five years, so revocation is not an input. -/
 def mustKeep (start today : Date) : Bool := decide (today.toDays ≤ (addMonths start 60).toDays)
 
 /-- Source: DL 56/2018 [anexo2] art. 88 n.º 3 (vigor 1900-01-01). On replacement the replaced manager gives the new one the
 records of the last five years: the records that must still be kept on the day of replacement. -/
 def handedOver (recordStart replacementDay : Date) : Bool := decide (replacementDay.toDays ≤ (addMonths recordStart 60).toDays)
-
-/-- The records handed over on replacement are exactly those still to be kept that day. -/
-theorem handover_iff_kept (s t : Date) : handedOver s t = mustKeep s t := rfl
 
 /-- Source: DL 56/2018 [anexo2] art. 88 n.º 4 (vigor 1900-01-01). Records are kept on a medium that stores them accessibly
 for the CMVM and so that: the CMVM can reach them promptly and reconstitute each essential stage of every operation;
@@ -1026,22 +1066,30 @@ def needsAuthorisation (p : ThirdCountryPlan) : Bool :=
 may be the reference State, the manager must file a request for determination of it (Implementing Regulation 448/2013). -/
 def mustRequestDetermination (n2Activity otherStatePossible : Bool) : Bool := n2Activity && otherStatePossible
 
-/-- Source: DL 56/2018 [anexo2] art. 96 n.º 4 and n.º 6 (vigor 1900-01-01). The CMVM decides jointly with the other
-authorities within one month of receiving the request. If the manager is not duly informed within seven days of the
-decision (or, with no decision within the month, of the end of the month), it may choose Portugal as reference State
-(without prejudice to art. 1 n.º 15 of that Regulation). `informed` is the day it was informed, if it was. -/
-def mayChoosePortugal (C : Cal) (filing : Date) (decision informed : Option Nat) : Bool :=
-  let monthEnd := monthsEnd C filing 1
+/-- Source: DL 56/2018 [anexo2] art. 96 n.º 4 (vigor 1900-01-01). The CMVM and the other authorities involved decide which
+is the reference State within one month of the receipt of the request; this is the last day of that month. -/
+def referenceStateDeadline (C : Cal) (received : Date) : Nat := monthsEnd C received 1
+
+/-- Source: DL 56/2018 [anexo2] art. 96 n.º 6 (vigor 1900-01-01). If the manager is not duly informed within seven days of
+the decision (or, with no decision within the month, of the end of the month), it may choose Portugal as reference State
+(without prejudice to art. 1 n.º 15 of Regulation 448/2013). `informed` is the day it was informed, if it was, and `today` the
+day of the question: with no information the choice opens after the seventh day. -/
+def mayChoosePortugal (C : Cal) (filing : Date) (decision informed : Option Nat) (today : Nat) : Bool :=
+  let monthEnd := referenceStateDeadline C filing
   let start := match decision with
     | some d => if d ≤ monthEnd then d else monthEnd
     | none => monthEnd
   match informed with
   | some i => decide (start + 7 < i)
-  | none => true
+  | none => decide (start + 7 < today)
 
 /-- Informed on the seventh day is still in time: the choice opens only from the eighth day. -/
-theorem seventh_day_in_time (C : Cal) (f : Date) (d : Nat) (h : d ≤ monthsEnd C f 1) :
-    mayChoosePortugal C f (some d) (some (d + 7)) = false := by
+theorem seventh_day_in_time (C : Cal) (f : Date) (d : Nat) (h : d ≤ referenceStateDeadline C f) (today : Nat) :
+    mayChoosePortugal C f (some d) (some (d + 7)) today = false := by
   simp [mayChoosePortugal, h]
+
+/-- Source: DL 56/2018 [anexo2] art. 96 n.º 7 (vigor 1900-01-01). The manager must be able to prove its intention to market
+in Portugal by disclosing its marketing strategy to the CMVM. -/
+def marketingIntentionProven (strategyDisclosedToCMVM : Bool) : Bool := strategyDisclosedToCMVM
 
 end Law.Acts.DL_56_2018.P002

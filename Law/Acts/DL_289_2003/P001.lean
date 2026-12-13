@@ -160,7 +160,7 @@ structure PistaEstado where
   poeiraOuTerra : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 289/2003 [decreto] art. 3 alínea qqqq) (vigor 1900-01-01). Contaminated runway: paved, with more than 25 %
+/-- Source: DL 289/2003 [decreto] art. 3 alínea qqqq) (vigor 1900-01-01). Contaminated runway (the paved-runway requirement is not modelled): more than 25 %
 of its area affected by at least one of: water above 3 mm, loose snow or slush above 3 mm water equivalent, ice,
 compacted snow, rubber, dust or earth. -/
 def pistaContaminada (p : PistaEstado) : Bool :=
@@ -776,8 +776,8 @@ theorem leitura_adicional_n1_nunca_vinculativo (n : Nat) (h1 : 19 < n) (h2 : n <
 /-- Under the proportional reading the requirement never decreases when seats are added. -/
 theorem proporcional_monotona (m n : Nat) (h : m ≤ n) :
     tripulantesCabinaMinimos .proporcionalComPiso m ≤ tripulantesCabinaMinimos .proporcionalComPiso n := by
-  simp only [tripulantesCabinaMinimos, blocos50]
-  split <;> split <;> simp <;> omega
+  unfold tripulantesCabinaMinimos blocos50
+  by_cases h1 : 19 < m <;> by_cases h2 : 19 < n <;> simp [h1, h2] <;> omega
 
 /-- Source: DL 289/2003 [decreto] art. 81 n.º 3 (vigor 1900-01-01). Helicopter cabin crew, where required, is composed
 according to the cited standard (given as a fact). -/
@@ -800,12 +800,12 @@ def chefeCabinaQualificado (mesesExperienciaComoTripulante : Nat) (cursoAprovado
 /-- Source: DL 289/2003 [decreto] art. 83 n.º 1 a 3 (vigor 1900-01-01). Designation complies: a qualified chief if more than
 one cabin crew member; substitution procedures set; the chief answers to the commander (a fact). -/
 def designacaoChefeConforme (tripulantesCabinaDesignados : Nat) (chefeNomeado : Option (Nat × Bool))
-    (procedimentosSubstituicao responsavelPerante​Comandante : Bool) : Bool :=
+    (procedimentosSubstituicao responsavelPeranteComandante : Bool) : Bool :=
   (!exigeChefeCabina tripulantesCabinaDesignados ||
       (match chefeNomeado with
         | none => false
         | some (meses, curso) => chefeCabinaQualificado meses curso)) &&
-    procedimentosSubstituicao && responsavelPerante​Comandante
+    procedimentosSubstituicao && responsavelPeranteComandante
 
 /-! ## Art. 88 — helicopter-specific operations -/
 

@@ -1,7 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
 import Law.Majorias.Votes
-import Law.Penal.Frames
 
 /-!
 # Código das Sociedades Comerciais (DL 262/1986, anexo): capital increase and usufruct, comandita, sociedades coligadas, crimes
@@ -34,12 +33,15 @@ accounts and non-financial statement); crimes: 509 to 514.
 * 492 n.º 4: equal participation is read as the same positive number of seats for each company.
 * 497 n.º 3: the contract is forbidden before the period is over "ou" before the known oppositions are decided, so it is
   allowed only when both have happened.
+* 490 n.º 6: the action is timely only from the end of the period given (or the receipt of the offer) up to 30 days after it.
+* 508-G n.º 8: the exemption is tied to a separate report with the full contents of n.º 2; whether it was also published as
+  n.º 9 requires (`publicidadeRegular508G`) is not made a condition of the exemption, which the text does not state.
 * 506 n.º 1: an exercise is complete if the contract was in force from its first to its last day. Both companies are
   taken to close their accounts in the same month. n.º 5 repeats the authorization already required by n.º 4.
 * 508-G n.º 11 b): the three limits are parameters, because the article refers to the wording of DL 98/2015, and the
   consolidated text of DL 158/2009 now has other amounts. The rule of two consecutive periods of DL 158/2009 (9-A) is applied.
-* Crimes: the result is the maximum of the prison term in months; every frame has a fine as alternative. The general limits
-  (Código Penal 41 and 47) come from `Law.Penal.Frames`. "Em violação da lei" is an input.
+* Crimes: the result is the maximum of the prison term in months; every frame has a fine as alternative (the general limits
+  of the Código Penal are not restated). "Em violação da lei" is an input.
 * 509 n.º 2: the reservation of a heavier penalty is written only for n.º 2, and is not extended to n.º 3.
 * 512 n.º 2: the conduct of the member refers to the redemption described in n.º 1, so it must also be unlawful and lack
   the consent of the holder of the right.
@@ -556,17 +558,22 @@ def limiteAccao490 : FundamentoAccao490 → Date
   | .faltaDeOferta fim => fim.addDays 30
   | .ofertaInsatisfatoria recepcao => recepcao.addDays 30
 
+/-- First day on which the action can be brought: the end of the period given, or the receipt of the offer. -/
+def inicioAccao490 : FundamentoAccao490 → Date
+  | .faltaDeOferta fim => fim
+  | .ofertaInsatisfatoria recepcao => recepcao
+
 /-- What the court decides for a successful free member. -/
 structure Sentenca490 where
   adquiridasDesde : Date
   aPagarEmDinheiro : Cents
   deriving DecidableEq
 
-/-- Source: DL 262/1986 [anexo] art. 490 n.º 6 (vigor 2022-01-30). In an action brought in time the court declares the
+/-- Source: DL 262/1986 [anexo] art. 490 n.º 6 (vigor 2022-01-30). In an action brought in time (in the 30 days that follow) the court declares the
 shares acquired by the controlling company from the day the action was brought, fixes their value in money
 (`valorFixado`) and orders it paid. -/
 def accao490 (f : FundamentoAccao490) (proposta : Date) (valorFixado : Cents) : Option Sentenca490 :=
-  if proposta ≤ limiteAccao490 f then some ⟨proposta, valorFixado⟩ else none
+  if inicioAccao490 f ≤ proposta ∧ proposta ≤ limiteAccao490 f then some ⟨proposta, valorFixado⟩ else none
 
 /-! ## CSC 506 — end of the contrato de subordinação -/
 
@@ -970,14 +977,6 @@ def danoAgravante (d : Dano) : Bool :=
 /-- Any damage of a list aggravates. -/
 def agrava (ds : List Dano) : Bool := ds.any danoAgravante
 
-/-- A concrete penalty. -/
-inductive Pena | prisao (dias : Nat) | multa (dias : Nat)
-
-/-- Penalty allowed by a frame "prisão até `maxMeses` ou multa", with the general limits of the Código Penal. -/
-def penaAdmissivel (maxMeses : Nat) : Pena → Prop
-  | .prisao dias => Penal.Frames.prisonMin ≤ dias ∧ dias ≤ maxMeses * Penal.Frames.month
-  | .multa dias => Penal.Frames.fineMin ≤ dias ∧ dias ≤ Penal.Frames.fineMax
-
 /-- Source: DL 262/1986 [anexo] art. 509 n.ºs 1 to 3 (vigor 2022-03-21). Failure to collect contributions: a manager or
 director who omits, or causes another to omit, the necessary acts. Maximum prison in months: 12; 24 with intent to cause
 damage, unless another provision gives a heavier penalty (`outraPena`, its maximum); 36 with serious damage. -/
@@ -1098,10 +1097,5 @@ theorem terceiro_so_agrava_511 :
     pena511 .gerente true true false [⟨true, true, .terceiro⟩] = some 36 ∧
       pena512 .gerente .propor true true false [⟨true, true, .terceiro⟩] = some 24 := by
   decide
-
-/-- The general maximum of the fine is 360 days, so it is the same for the lightest (12 months) and the heaviest (36
-months) of these frames. -/
-theorem multa_igual_em_todos (m n dias : Nat) : penaAdmissivel m (.multa dias) ↔ penaAdmissivel n (.multa dias) :=
-  Iff.rfl
 
 end Law.Acts.DL_262_1986.P009

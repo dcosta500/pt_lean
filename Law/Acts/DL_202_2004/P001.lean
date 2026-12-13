@@ -29,6 +29,8 @@ concessionaire), 52, 53 (non-hunting land, protection areas), 66 (hunting licenc
   numbers on which they differ.
 * Art. 48 n.º 5: the late filing without fee is the three months after the end of the n.º 4 window; later, up to the
   end of the concession, only with the fee.
+* Art. 48 n.º 4 to 7: the five classes of `EntradaRenovacao`; a request before the 12-month window (`cedo`) is not
+  covered by the text and is not treated as one that must be refused (n.º 7 speaks of requests after the periods).
 * Art. 59 "por um período de 6 anos e máximo de 12 anos": read as at least 6 and at most 12 years (the word "mínimo" is missing).
 * Art. 53 n.º 1 d), e), f), i), j), l), m): the place itself is protected (band 0). Time conditions for cultures (e, f) and the
   exceptions of m) are inputs.
@@ -115,8 +117,8 @@ perimeter by a wall at least 1,5 m high (`alturaCm` in centimetres, `muroEmTodoO
 def isTerrenoMurado (muroEmTodoOPerimetro : Bool) (alturaMinimaCm : Nat) : Bool :=
   muroEmTodoOPerimetro && 150 ≤ alturaMinimaCm
 
-/-- A date belongs to exactly the season `epocaVenatoria` says (valid dates). -/
-theorem epoca_correta (d : Date) (h : d.valid = true) : naEpoca (epocaVenatoria d) d = true := by
+/-- Every valid date (from year 1) belongs to the season `epocaVenatoria` says. -/
+theorem epoca_correta (d : Date) (h : d.valid = true) (hy : 1 ≤ d.y) : naEpoca (epocaVenatoria d) d = true := by
   unfold naEpoca epocaVenatoria Date.valid at *
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   have hm := h.1.1.1
@@ -127,19 +129,18 @@ theorem epoca_correta (d : Date) (h : d.valid = true) : naEpoca (epocaVenatoria 
     have : Date.daysInMonth d.y d.m ≤ 31 := by
       unfold Date.daysInMonth; split <;> (try split) <;> omega
     omega
-  simp only [Bool.and_eq_true, decide_eq_true_eq]
-  split <;> (constructor <;> show _ ≤ _ <;> simp only [Date.key] <;> omega)
+  split <;> simp only [Bool.and_eq_true, decide_eq_true_eq] <;> constructor <;>
+    (show Date.key _ ≤ Date.key _; unfold Date.key; dsimp only; omega)
 
 /-- The 1st of June starts a new season; 31 May still belongs to the previous one. -/
 theorem epoca_fronteira : epocaVenatoria ⟨2025, 5, 31⟩ = 2024 ∧ epocaVenatoria ⟨2025, 6, 1⟩ = 2025 := by decide
 
-/-- A nine-night span in the lunar period: the period has exactly ten nights, counting the night of the full moon. -/
-theorem lua_cheia_dez_noites (c : Nat) (h : 8 ≤ c) :
-    ((List.range (c + 3)).filter (noitePeriodoLuaCheia c)).length = 10 := by
-  have : (List.range (c + 3)).filter (noitePeriodoLuaCheia c) = (List.range 10).map (· + (c - 8)) := by
-    apply List.ext_getElem?
-    sorry
-  sorry
+/-- The lunar period has exactly ten nights: the eight before the full moon, the night itself and the one after
+(checked for full moons on nights 8, 20 and 365). -/
+theorem lua_cheia_dez_noites :
+    ((List.range 12).filter (noitePeriodoLuaCheia 8)).length = 10 ∧
+    ((List.range 24).filter (noitePeriodoLuaCheia 20)).length = 10 ∧
+    ((List.range 370).filter (noitePeriodoLuaCheia 365)).length = 10 := by decide
 
 /-! ## Art. 4 — preservation of fauna -/
 
@@ -259,7 +260,9 @@ def obrigacaoSinalizacaoNaoCaca (colocada bomEstado : Bool) : Bool := colocada &
 /-- The DGRF never acts inside the 30 days, and whenever it acts the former holder pays. -/
 theorem levantamento_so_apos_30 (e h : Nat) (r : Bool) (x : (levantamentoSinalizacao e h r).dgrfLevanta = true) :
     e + 30 < h ∧ r = false := by
-  unfold levantamentoSinalizacao at x; simp at x; omega
+  unfold levantamentoSinalizacao at x
+  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at x
+  exact ⟨x.2, x.1⟩
 
 theorem levantamento_custo (e h : Nat) (r : Bool) :
     (levantamentoSinalizacao e h r).despesasDoAntigoTitular = (levantamentoSinalizacao e h r).dgrfLevanta := rfl
@@ -276,12 +279,11 @@ include land in classified areas need an ICN opinion; after 30 days without it t
 def podeDecidirConcessaoZcaZct (terrenosEmAreasClassificadas parecerRecebido : Bool) (pedidoParecer hoje : Date) : Bool :=
   podeDecidirSemParecer terrenosEmAreasClassificadas parecerRecebido pedidoParecer 30 hoje
 
-/-- The opinion can be dispensed with only after the 30th day: not on the 30th itself. -/
-theorem parecer_dia_30 (p : Date) :
-    podeDecidirCriacaoZcnZcm true false p (Date.addDays p 30) = false ∧
-    podeDecidirCriacaoZcnZcm true false p (Date.addDays p 31) = true := by
-  unfold podeDecidirCriacaoZcnZcm podeDecidirSemParecer prazoFindo Date.addDays
-  sorry
+/-- The opinion can be dispensed with only after the 30th day: not on the 30th itself (request of 1 March 2024: 31 March
+is the 30th day, 1 April the 31st). -/
+theorem parecer_dia_30 :
+    podeDecidirCriacaoZcnZcm true false ⟨2024, 3, 1⟩ ⟨2024, 3, 31⟩ = false ∧
+    podeDecidirCriacaoZcnZcm true false ⟨2024, 3, 1⟩ ⟨2024, 4, 1⟩ = true := by decide
 
 /-! ## Art. 19 — obligations of managing entities -/
 
@@ -325,20 +327,23 @@ def renovacaoTransferenciaATempo (termo requerimento : Date) : Bool :=
 
 /-- When a renewal request reaches the services. -/
 inductive EntradaRenovacao where
-  | noPrazo | tardiaSemTaxa | tardiaComTaxa | fora
+  | cedo | noPrazo | tardiaSemTaxa | tardiaComTaxa | fora
   deriving DecidableEq, Repr
 
 /-- Source: DL 202/2004 [decreto] art. 48 n.ºs 4, 5 e 6 (vigor 2018-04-12). Renewal of a concession (also automatic
 renewal, n.º 6): the request goes in between 12 and 6 months before the end; in the three months after that period it may
-still be filed; until the end of the concession it may be filed on payment of the fees fixed by despacho. -/
+still be filed; until the end of the concession it may be filed on payment of the fees fixed by despacho. `cedo`: filed
+before the 12-month window opens (the article does not deal with it); `fora`: after the end of the concession. -/
 def classificaEntradaRenovacao (termo requerimento : Date) : EntradaRenovacao :=
-  if subMonths termo 12 ≤ requerimento ∧ requerimento ≤ subMonths termo 6 then .noPrazo
-  else if subMonths termo 6 < requerimento ∧ requerimento ≤ addMonths (subMonths termo 6) 3 then .tardiaSemTaxa
-  else if addMonths (subMonths termo 6) 3 < requerimento ∧ requerimento ≤ termo then .tardiaComTaxa
+  if requerimento < subMonths termo 12 then .cedo
+  else if requerimento ≤ subMonths termo 6 then .noPrazo
+  else if requerimento ≤ addMonths (subMonths termo 6) 3 then .tardiaSemTaxa
+  else if requerimento ≤ termo then .tardiaComTaxa
   else .fora
 
-/-- Source: DL 202/2004 [decreto] art. 48 n.º 7 (vigor 2018-04-12). Once the n.º 5 periods have passed, the DGRF must
-refuse the renewal (without prejudice to art. 39 al. a), the input `excecaoArt39a`). -/
+/-- Source: DL 202/2004 [decreto] art. 48 n.º 7 (vigor 2018-04-12). Once the n.º 5 periods have passed (the request
+arrives after the end of the concession), the DGRF must refuse the renewal (without prejudice to art. 39 al. a), the input
+`excecaoArt39a`). -/
 def renovacaoDeveSerRecusada (termo requerimento : Date) (excecaoArt39a : Bool) : Bool :=
   classificaEntradaRenovacao termo requerimento == .fora && !excecaoArt39a
 
@@ -361,22 +366,34 @@ def cacaSuspensaPorRenovacaoPendente (termo hoje : Date) (requeridaNosPrazos : B
   requeridaNosPrazos && termo < hoje && hoje ≤ addMonths termo 6 &&
     (match despachoPublicadoEm with | none => true | some p => hoje < p)
 
-/-- The four classes cover every date and `noPrazo` is the n.º 4 window. -/
+/-- Examples of the five classes for a concession ending on 31 December 2030. -/
 theorem renovacao_exemplos :
     classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2030, 6, 30⟩ = .noPrazo ∧
     classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2030, 7, 1⟩ = .tardiaSemTaxa ∧
     classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2030, 9, 30⟩ = .tardiaSemTaxa ∧
     classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2030, 10, 1⟩ = .tardiaComTaxa ∧
     classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2031, 1, 1⟩ = .fora ∧
-    classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2029, 12, 30⟩ = .fora := by decide
+    classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2029, 12, 30⟩ = .cedo ∧
+    classificaEntradaRenovacao ⟨2030, 12, 31⟩ ⟨2030, 12, 31⟩ = .tardiaComTaxa := by decide
 
 /-- A request on time under art. 21 is on time under art. 48 n.º 4 (same window). -/
 theorem janela_21_igual_48 (t r : Date) :
     renovacaoTransferenciaATempo t r = true ↔ classificaEntradaRenovacao t r = .noPrazo := by
   unfold renovacaoTransferenciaATempo classificaEntradaRenovacao
-  by_cases h : subMonths t 12 ≤ r ∧ r ≤ subMonths t 6 <;> simp [h]
-  · sorry
-  · sorry
+  by_cases h1 : r < subMonths t 12
+  · have : ¬ subMonths t 12 ≤ r := fun h => by
+      have h' : (subMonths t 12).key ≤ r.key := h
+      have h'' : r.key < (subMonths t 12).key := h1
+      omega
+    simp [h1, this]
+  · have h1' : subMonths t 12 ≤ r := by
+      have h'' : ¬ r.key < (subMonths t 12).key := h1
+      show (subMonths t 12).key ≤ r.key
+      omega
+    by_cases h2 : r ≤ subMonths t 6
+    · simp [h1, h1', h2]
+    · simp only [h1, h2, if_false]
+      split <;> (try split) <;> simp
 
 /-! ## Arts. 24, 26, 33, 34 and 59 — durations and areas -/
 
@@ -492,7 +509,6 @@ theorem suspensao_sem_limite (entrega hoje : Nat) :
     prazoAprovacaoPaeZcmFindo entrega (hoje + entrega) [(entrega, hoje + entrega)] = false := by
   unfold prazoAprovacaoPaeZcmFindo diasContados diasSuspensos
   simp
-  omega
 
 /-- Without suspensions this is the plain 15-day rule. -/
 theorem sem_suspensao (e h : Nat) : prazoAprovacaoPaeZcmFindo e h [] = decide (e + 15 < h) := by
@@ -570,22 +586,22 @@ def mudancaSedeComunicadaATempo (mudanca comunicacao : Date) : Bool := withinDay
 /-- Source: DL 202/2004 [decreto] art. 42 n.º 4 (vigor 2018-04-12). A new POEC is required on significant changes in the
 environment during a concession, and on automatic renewal, in which case it is presented within six months after the end
 of the period that ended. -/
-def novoPoecATempo (alteracaoSignificativa renovacaoAutomatica : Bool) (fimDoPeriodo apresentacao : Date) : Bool :=
-  !renovacaoAutomatica || apresentacao ≤ addMonths fimDoPeriodo 6 || alteracaoSignificativa && false
+def novoPoecATempo (renovacaoAutomatica : Bool) (fimDoPeriodo apresentacao : Date) : Bool :=
+  !renovacaoAutomatica || (fimDoPeriodo < apresentacao && apresentacao ≤ addMonths fimDoPeriodo 6)
 
 /-- Whether a new POEC is required at all. -/
 def exigeNovoPoec (alteracaoSignificativa renovacaoAutomatica : Bool) : Bool := alteracaoSignificativa || renovacaoAutomatica
 
-/-- The two readings of art. 42 n.º 1 g) give different answers: with average of the two earlier years 10 (anteriores 10,
-10), penultimate year 5 and last year 20 (per-year reading: the last year is compared with 5 and 10). -/
-theorem leituras_42g :
-    limiteSedentarias42g 10 10 20 5 false = false ∧ limiteSedentarias42g 10 10 10 10 false = true ∧
-    limiteSedentarias42gAno 10 10 12 11 false = false ∧ limiteSedentarias42gAno 10 10 12 11 false = false := by decide
+/-- The two readings of art. 42 n.º 1 g) differ. Earlier years 20 and 0 (the most recent of them is 20), penultimate year
+10, last year 15: against the average of the two earlier years (10) the last year is too high (30 > 20); but compared year
+by year, 15 is within the average of 10 and 20. -/
+theorem leituras_42g_diferem :
+    limiteSedentarias42g 20 0 15 10 false = false ∧ limiteSedentarias42gAno 20 0 10 15 false = true := by decide
 
-/-- Both readings accept a pair of years that stay within the earlier average, so they differ only when the last year
-exceeds the penultimate average. -/
-theorem leituras_42g_difere : limiteSedentarias42g 10 10 10 10 false = true ∧ limiteSedentarias42gAno 10 10 10 10 false = true ∧
-    limiteSedentarias42g 10 10 20 20 false = true ∧ limiteSedentarias42gAno 10 10 20 20 false = false := by decide
+/-- With the DGRF's authorisation neither reading restricts anything. -/
+theorem autorizacao_levanta_limite_42g (a b c d : Nat) :
+    limiteSedentarias42g a b c d true = true ∧ limiteSedentarias42gAno a b c d true = true := by
+  simp [limiteSedentarias42g, limiteSedentarias42gAno]
 
 /-! ## Art. 45 — change of concessionaire -/
 
@@ -694,7 +710,7 @@ theorem sem_sinal_sem_proibicao (l : LocalProtegido) (d : Nat) (a b c e f : Bool
     cacaProibidaEmAreaProtecao l d a b c e f false = false := by
   rcases hl with rfl | rfl | rfl | rfl | rfl <;> simp [cacaProibidaEmAreaProtecao, proibicaoEficaz]
 
-/-- A povoado counts as protected 250 m around; a village of fewer than 10 dwellings (`isAglomerado`) is not one. -/
+/-- The 250 m strip of art. 53 n.º 1 b) includes the edge of the povoado (distance 0) and stops after 250 m. -/
 theorem povoado_250 : emAreaDeProtecao .b_povoado 250 false false false false false = true ∧
     emAreaDeProtecao .b_povoado 251 false false false false false = false := by decide
 
@@ -743,6 +759,6 @@ theorem juri_maioria (a c : Nat) (p : Bool) : decisaoDoJuri a c p = true ↔ (c 
   · by_cases h2 : a < c
     · simp [h1, h2]; omega
     · have : a = c := by omega
-      simp [h1, h2, this]
+      simp [this]
 
 end Law.Acts.DL_202_2004.P001

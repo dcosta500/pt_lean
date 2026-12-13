@@ -39,19 +39,18 @@ sentence).
 ## Findings
 * CP 83 n.º 3 (`art83_lacuna_no_meio`): under the literal reading, a gap above 5 years removes only the crime just before
   it, so the most recent earlier crime can be disregarded while older ones still count.
-* CP 55 d) (`prorrogacao_cumulativa_iff`, `prorrogacao_piso_iff`): an extension of up to half the initial period, of at
-  least 1 year and within the 5-year maximum, is impossible for initial periods above 4 years, and for those below 2 years
-  unless the one-year minimum overrides the half.
+* CP 55 d) (`prorrogacao_cumulativa_iff`, `prorrogacao_piso_iff`): "até metade" and "não por menos de 1 ano" cannot both
+  hold for an initial period below 2 years. Read cumulatively, d) is then a dead letter (extension possible only for 2 to 4
+  years); if the one-year minimum prevails, exactly 1 year can be added. Depends on that reading.
 * CP 66 n.º 1 (`art66_dispensa_pior_que_pena`): with the penalty actually imposed as the test, an official exempted from
   penalty for corruption can be barred from office, but one sentenced to up to 3 years for the same crime cannot (CP 46
   only offers the prohibition as a substitute for the prison). It disappears under the abstract reading.
 * CP 69-B and 69-C (`art176B_fora`): organising travel for sexual tourism with minors (176-B) is skipped by the list
   "163.º a 176.º-A e 176.º-C", so it allows none of these accessory penalties.
-* CP 69-B n.º 2 (`art69B_n2_omite_nao_remuneradas`): "ainda que não remuneradas" appears in n.ºs 1 and 3 but not in n.º 2,
-  the case of a minor victim. Depends on an a contrario reading; "funções ou atividades" may cover unpaid ones anyway.
 
 ## Left out
-CP 38 n.º 2 as to the form of consent (any means), CP 44 n.º 1 as to which circumstances are relevant, CP 54 n.º 1 (content
+CP 69-B: the words "ainda que não remuneradas" appear in n.ºs 1 and 3 but not in n.º 2; this is not treated as a gap, since
+"funções ou atividades" covers unpaid ones. CP 38 n.º 2 as to the form of consent (any means), CP 44 n.º 1 as to which circumstances are relevant, CP 54 n.º 1 (content
 of the plan), CP 66 n.º 2 and 67 n.º 3 as to which professions depend on a public title. CP 42 is in the triage file.
 -/
 
@@ -124,16 +123,6 @@ def multaUnica (normaCumulativa prisaoSubstituidaPorMulta : Bool) (direta : Mult
 (two thirds of the days) applies when the fines are in days; `none` when this paragraph does not make it applicable. -/
 def prisaoSubsidiariaX3 (m : MultaUnica) : Option Nat :=
   if m.todaEmTempo then some (sub49x3 m.dias) else none
-
-/-- Nothing paid, all fines in days. With the single fine, two thirds of the total are served. If the two fines had stayed
-separate, CP 45 n.º 2 would require the whole prison `p` of the judgment, plus two thirds of the direct fine. The single
-fine is the milder of the two exactly when the substitution fine is below one and a half times the prison. -/
-theorem multa_unica_mais_favoravel_iff (d s p : Nat) :
-    ((multaUnica true true (.emTempo d) s).bind prisaoSubsidiariaX3 = some (2 * (d + s))) ∧
-    (2 * (d + s) < 3 * p + sub49x3 d ↔ 2 * s < 3 * p) := by
-  constructor
-  · rfl
-  · unfold sub49x3; omega
 
 /-- The two principal penalties of a cumulative provision. -/
 inductive PenaCumulada
@@ -210,13 +199,6 @@ def interrompePrescricao (p : ProcessoAntigo) (a : ActoProcessual) : Bool :=
     | .prisao | .notificacaoPronunciaOuEquivalente => true
     | .marcacaoDiaJulgamento => p.ausentes
     | .outro => false
-
-/-- In these old cases the suspension has no maximum: while the case is pending it holds on every day from the
-notification on, however late, where CP 120 n.º 2 ("a suspensão não pode ultrapassar 3 anos") would have ended it. -/
-theorem suspensao_antiga_sem_maximo (p : ProcessoAntigo) (n d : Date) (h87 : instauradoAte1987 p = true)
-    (ha : p.ausentes = false) (hp : p.fimPendencia = none) (hn : p.notificacaoPronuncia = some n)
-    (hd : n ≤ d) : prescricaoSuspensa p d = true := by
-  simp [prescricaoSuspensa, pendente, h87, ha, hp, hn, hd]
 
 /-! ## CP 38 — consent -/
 
@@ -425,7 +407,8 @@ theorem prorrogacao_cumulativa_iff (p : Nat) :
   · intro h; exact ⟨360, by omega⟩
 
 /-- With the one-year minimum prevailing, some extension is possible exactly for initial periods up to 4 years. A suspension
-set above 4 years, up to the maximum of 5, can be extended under neither reading. -/
+set above 4 years, up to the maximum of 5, can be extended under neither reading (the 5-year cap leaves less than the
+one-year minimum). -/
 theorem prorrogacao_piso_iff (p : Nat) :
     (∃ e, prorrogacaoAdmissivelPiso p e) ↔ p ≤ 4 * year := by
   unfold prorrogacaoAdmissivelPiso year
@@ -639,10 +622,6 @@ def anos69B : Proibicao69B → Nat × Nat
   | .contactoVitimaAdulta => (2, 20)
   | .contactoVitimaMenor | .estabelecimentos => (5, 20)
 
-/-- Source: DL 48/1995 [corpo] art. 69-B n.ºs 1, 2, 3 (vigor 2024-03-01). Whether an activity is expressly covered by the wording:
-all cover public and private ones; "ainda que não remuneradas" is written in n.ºs 1 and 3 only. -/
-def expressamenteAbrangida (p : Proibicao69B) (remunerada : Bool) : Bool := remunerada || p != .contactoVitimaMenor
-
 /-- The measures of CP 69-C. -/
 inductive Medida69C
   /-- n.º 1: prohibition of taking charge of a minor, victim not a minor. -/
@@ -690,11 +669,6 @@ theorem art176B_fora (a : ArtigoCP) (h1 : 163 ≤ a.num) (h2 : a.pos ≤ 17603) 
     cases h
     exact ⟨by intro m p; cases m <;> cases p <;> decide,
       by intro m d q; cases m <;> cases d <;> cases q <;> decide⟩
-
-/-- **Finding.** The only case in which the wording does not expressly reach an activity is the unpaid one with a minor victim. -/
-theorem art69B_n2_omite_nao_remuneradas (p : Proibicao69B) (r : Bool) :
-    expressamenteAbrangida p r = false ↔ p = .contactoVitimaMenor ∧ r = false := by
-  cases p <;> cases r <;> decide
 
 /-! ## CP 74 — exemption from penalty -/
 
@@ -880,7 +854,7 @@ theorem pri_coerente (r : RegimePRI) (c : Nat) (hc : c ≤ prisonMaxAbs) :
   omega
 
 /-- CP 84 also covers every CP 83 case with at least four earlier crimes of the CP 83 kind: the two rules then both apply, with
-different maxima, and the code does not say which prevails. -/
+different maxima. The title of CP 84 ("Outros casos") suggests that CP 83 prevails, as `regimeAplicavel` assumes. -/
 theorem art83_art84_sobreposicao (j : Julgamento) (h : pressupostos83 j = true)
     (h4 : 4 ≤ ((contados (anosDeRelevancia j) j.dataDoCrime j.anteriores).filter relevante83).length) :
     pressupostos84 j = true := by

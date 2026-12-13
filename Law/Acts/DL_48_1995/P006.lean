@@ -36,16 +36,19 @@ Every article of the batch is formalized; none is triaged.
   read as the bare conduct of n.º 1.
 * `familiar_literalmente_excluido`: art. 322 n.º 3 protects accompanying or cohabiting family members, but n.º 1 requires
   "encontrando-se o ofendido em Portugal no desempenho de funções oficiais"; a family member without official functions
-  of their own never meets that condition. The branch works only if the functions of the official are enough.
+  of their own never meets that condition, so on the literal reading the family branch bites only for relatives who hold
+  functions themselves. It works for the others only if the functions of the official they accompany are enough.
 
 ## Other properties (not errors)
 * `art290_n3_sem_efeito`: negligent danger on the road (n.º 3) has the same frame as no danger at all (n.º 1).
 * `art293_leituras`: the two readings of "ou qualquer outro tipo de veículo" differ exactly for a service vehicle that
   is not moving.
-* `agravado_dentro_do_art41`, `sequestro_aeronave_com_morte`: with every aggravation of art. 294 no frame passes
-  20 years; aircraft hijacking resulting in death reaches exactly 20.
-* `embriaguez_abaixo_do_homicidio`, `chefe_atenuado_acima_do_membro`, `retirada_espontanea_nao_isenta`,
-  `proteccao_so_altera_crimes_menores`.
+* `agravado_dentro_do_art41`: with every aggravation of art. 294 no frame passes 20 years.
+* `embriaguez_abaixo_do_homicidio`, `retirada_espontanea_nao_isenta`, `proteccao_so_altera_crimes_menores`.
+
+## Readings worth knowing
+* Art. 318 n.º 2 ("a acção se traduzir em ... suprimir marcos") is read as a milder form of the n.º 1 action, so it keeps
+  the n.º 1 elements (evidence of a fact on foreign relations, aptness to endanger national interests).
 
 ## Left out
 The driving and flying ban (art. 69), the Government's participation and reciprocity for arts. 321–323 (art. 324), the
@@ -165,20 +168,6 @@ def art287 (alvo : Alvo287) (t : Nat) (apossouSe desviouDaRota pessoasABordo : B
     | .comboio _ => if pessoasABordo then some (rng (yr 2) (yr 10)) else none
     | .transporteColectivoPassageiros _ => some (rng (yr 1) (yr 8))
   else none
-
-/-- A train full of passengers is outside art. 287 until it sets off (n.º 4 c)); an aircraft, by contrast, is already in
-flight once its doors are closed, whether or not it has moved (n.º 4 a)). -/
-theorem comboio_parado_nao_coberto (m : Marcha) (t : Nat) (a d p : Bool) (h : t < m.inicioMarcha) :
-    art287 (.comboio m) t a d p = none := by
-  have : ¬ (max m.fimEmbarque m.inicioMarcha ≤ t) := by omega
-  simp [art287, Alvo287.emCurso, Marcha.emCurso, this]
-
-/-- After a forced landing, opening a door does not end the flight: while the authority has not taken charge, seizing
-the aircraft with people on board is still the 5–15 year crime. -/
-theorem aterragem_forcada_continua_em_voo (v : Voo) (t : Nat) (hf : v.aterragemForcada = true)
-    (ha : v.autoridadeResponsabilizada = none) (h : max v.fimEmbarque v.portasFechadas ≤ t) :
-    art287 (.aeronave v) t true false true = some (rng (yr 5) (yr 15)) := by
-  simp [art287, Alvo287.emCurso, Voo.emVoo, hf, ha, antesDe, h]
 
 /-! ## Arts. 288–290 -/
 
@@ -478,10 +467,6 @@ theorem agravado_dentro_do_art41 :
   · decide
   · intro c e k a; cases c <;> cases e <;> cases k <;> cases a <;> decide
 
-/-- Hijacking an aircraft with a resulting death: 6 years 8 months to exactly 20 years. -/
-theorem sequestro_aeronave_com_morte :
-    (art294n3 287 (rng (yr 5) (yr 15)) true false false).moldura = rng (yr 6 + mo 8) (yr 20) := by decide
-
 /-! ## Art. 295 and the cap it shares with arts. 297 and 298 -/
 
 /-- A concrete penalty: prison in ticks or fine in days. -/
@@ -640,12 +625,6 @@ def opcoes299 (base : Frame) (impediuContinuacao esforcouSeSeriamente comunicouA
   if impediuContinuacao || esforcouSeSeriamente || comunicouATempoDeEvitarCrimes then
     [some base, some (att base), none]
   else [some base]
-
-/-- The attenuated ceiling of a cooperating leader (5 years 4 months) is still above the ordinary ceiling of a member
-who does not cooperate (5 years), while the attenuated minimum falls to 1 month for both. -/
-theorem chefe_atenuado_acima_do_membro :
-    att (rng (yr 2) (yr 8)) = upTo (yr 5 + mo 4) ∧ (rng (yr 1) (yr 5)).hi < (att (rng (yr 2) (yr 8))).hi ∧
-      (att (rng (yr 1) (yr 5))).lo = (att (rng (yr 2) (yr 8))).lo := by decide
 
 /-! ## Arts. 302–307 -/
 

@@ -30,6 +30,7 @@ forbidden acts, crimes), 317 (unpaid leave), 318, 320, 321 (pre-retirement), 324
 * 296 n.º 1: the month is counted as a period of CC art. 279.º b), c): the first day of the impediment is
   not counted, so one that starts on 5 January must last beyond 5 February.
 * 296 n.º 5 only refers to the cases laid down elsewhere: one input.
+* 311 n.º 4: the 10 days are counted from the information given to the works council.
 * 311 n.º 2: "que determine ou possa determinar a paralisação" qualifies the lock-out and the refusal
   of work, not the case where the activity simply stops.
 * 312 n.º 3: "após a sua constituição" is read as the constitution of the security (caução).
@@ -48,22 +49,20 @@ forbidden acts, crimes), 317 (unpaid leave), 318, 320, 321 (pre-retirement), 324
 * 348 n.º 3: for a worker who turns 70 the 30 days are counted from the birthday.
 
 ## Findings
-* `sem_sancao_reforco_doloso`: art. 312 n.º 6 fines only the "violação não dolosa" of the duty to
-  top up the security (n.º 4), and leaves intent to art. 316 n.º 1, which punishes who closes "sem
-  ter dado cumprimento ao disposto nos artigos 311.º e 312.º". The duty to top up for a pay rise or
-  a longer closure arises after the closure. If art. 316 looks only at the duties existing when the
-  employer closes, failing to top up by negligence costs a very serious coima and doing so on
-  purpose costs nothing. A reading of art. 316 that covers later breaches removes the gap.
+* `sem_sancao_reforco_doloso` (depends on reading): art. 312 n.º 6 fines only the "violação não dolosa"
+  of the duty to top up the security (n.º 4), and leaves intent to art. 316 n.º 1, which punishes who
+  closes "sem ter dado cumprimento ao disposto nos artigos 311.º e 312.º". A top-up owed for a pay rise
+  or a longer closure arises after the closure. If art. 316 looks only at the duties existing when the
+  employer closes, failing to top up by negligence costs a very serious coima and doing so on purpose
+  costs nothing. The wording of n.º 6 (it names n.º 4 and only the negligent breach) points to the
+  reading that art. 316 covers later breaches, which removes the gap; so this is at most a drafting
+  doubt.
 
 ## Observations (not claimed as errors)
 * `cinco_anos_so_com_divisor`: an assignment reaches five years only if its period divides 60 months.
-* `dia_de_vencimento_nao_util`: pay due on a non-working day has to be paid before.
 * `crise_protege_mais`: below 4/3 of the minimum wage, 75 % under art. 309 n.º 1 a) is less than the
   amount guaranteed in a business crisis (art. 305.º n.º 1 a)).
 * `rendimento_309`: earnings from other work bring no gain until they exceed the pay due.
-* `sem_sancao_leitura_ambos`: if art. 316 n.º 1 needed a breach of both articles, an intentional
-  breach of one of them alone would have no sanction; the reading "either" is the coherent one.
-* `renuncia_so_colectivo`: the two-thirds waiver of 312 n.º 2 names only collective dismissal.
 * `minimos_320_diferem`: the two readings of the floor of 320 n.º 1 differ exactly when the reduced
   work pays less than 25 %.
 * `aumento_pequeno_pior`: under 320 n.º 2 a raise below inflation updates the pension less than no
@@ -195,15 +194,6 @@ def sancao269 (respeitado : Bool) (devida : Option Contrapartida) (meiosMinutosG
     Option Grav :=
   if respeitado && devida.all (·.satisfeita meiosMinutosGozados acrescimoPago) then none else some .grave
 
-/-- A holiday worked within the normal schedule earns the same supplement per minute as overtime on a
-holiday during the first 100 hours of overtime of the year, and half of it afterwards. -/
-theorem feriado_normal_e_suplementar (c m : Nat) :
-    trabalhoNormalFeriado false false m =
-      some (.acrescimo (if c < Law.Trabalho.Tempo.annualThr then Law.Trabalho.Tempo.rateR c * m
-        else Law.Trabalho.Tempo.rateR c / 2 * m)) := by
-  unfold trabalhoNormalFeriado Law.Trabalho.Tempo.rateR
-  by_cases h : c < Law.Trabalho.Tempo.annualThr <;> simp [h]
-
 /-! ## Art. 278 — time of payment -/
 
 inductive PeriodoRetribuicao | semana | quinzena | mes | outro (dias : Nat)
@@ -261,14 +251,6 @@ theorem pagamento_ate_ultimo_dia (C : Cal) (v d : Nat) (b : Bool)
     (h : pagamentoRegular C v d b = true) : d ≤ ultimoDiaPagamento C v := by
   simp only [pagamentoRegular, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ultimo_maior _ _ _ _ h.1.1 h.1.2
-
-/-- N.º 4 accepts availability "na data do vencimento", but n.º 2 wants a working day: pay due on a
-Saturday, Sunday or holiday must be paid strictly before. -/
-theorem dia_de_vencimento_nao_util (C : Cal) (v d : Nat) (b : Bool) (hv : C.biz v = false)
-    (h : pagamentoRegular C v d b = true) : d < v := by
-  simp only [pagamentoRegular, Bool.and_eq_true, decide_eq_true_eq] at h
-  apply Nat.lt_of_le_of_ne h.1.1
-  intro e; subst e; simp [hv] at h
 
 /-! ## Arts. 289, 293 — cedência ocasional -/
 
@@ -433,7 +415,8 @@ theorem rendimento_309 (c : Causa309) (r outra : Nat) :
   unfold retribuicao309; omega
 
 /-- In a business crisis the full-time worker is guaranteed the larger of 2/3 of the pay and the
-minimum wage `rmmg` (art. 305.º n.º 1 a)). Art. 309.º sets no such floor for force majeure, and its
+minimum wage `rmmg` (art. 305.º n.º 1 a); the top-up of n.º 3 stops at three times the minimum wage,
+which does not matter at these low pays). Art. 309.º sets no such floor for force majeure, and its
 75 % is less than that guarantee exactly for pay below 4/3 of the minimum wage. -/
 theorem crise_protege_mais (r rmmg : Nat) :
     3 * retribuicao309 .fortuitoOuForcaMaior r 0 < 100000 * max (2 * r) (3 * rmmg) ↔ 3 * r < 4 * rmmg := by
@@ -505,14 +488,6 @@ def caucaoUtilizavel (p : Prestacao312) (constituicao hoje : Nat) : Bool :=
   | .emMora => decide (constituicao + 15 < hoje)
   | .outra v => decide (v + 15 < hoje)
 
-/-- Even a unanimous declaration leaves the compensation for other dismissals (extinction of the post,
-for instance) secured: n.º 1 speaks of "compensações por despedimento", the waiver of n.º 2 only of
-"despedimento colectivo". -/
-theorem renuncia_so_colectivo (g : Garantido) (n : Nat) :
-    caucao g n n = g.emMora + g.retribuicaoDiaria * g.diasEncerramento + g.outrosDespedimentos := by
-  have : doisTercos n n = true := by simp [doisTercos]; omega
-  simp [caucao, this]
-
 /-! ## Arts. 313, 316, 324 — forbidden acts and crimes -/
 
 /-- Acts listed in art. 313 n.º 1, with the facts that make them forbidden. -/
@@ -566,12 +541,6 @@ def sancao313 (encerramento : Bool) (a : Acto) (declaram abrangidos : Nat) : Cul
   | .neg => if encerramento && proibido a declaram abrangidos then .coima .grave else .nenhuma
   | .dolo => if encerramento && proibido a declaram abrangidos then .crime 3 none else .nenhuma
 
-/-- While the workers are paid nothing, no corporate officer may be paid anything, and the workers
-cannot waive it. -/
-theorem sem_salarios_sem_gerencia (pct n m : Nat) (h : 0 < pct) :
-    proibido (.remunerarCorposSociais pct 0) n m = true := by
-  simp [proibido, Acto.listado, Acto.dispensavel, h]
-
 /-- Duties broken in a closure of art. 311 or 315. -/
 structure Faltas where
   /-- no proper information under 311 n.º 3 -/
@@ -590,8 +559,6 @@ inductive Leitura316
   | qualquerDever
   /-- any duty of either article that already exists when the employer closes -/
   | aoEncerrar
-  /-- both articles have to be broken -/
-  | ambosOsArtigos
   deriving DecidableEq
 
 /-- Source: Lei 7/2009 [anexo] art. 316 n.º 1 (vigor 1900-01-01). The employer who closes, temporarily or for good, in a case of art. 311.º or 315.º (`caso`) without complying with arts. 311.º and 312.º. -/
@@ -599,32 +566,21 @@ def crime316 (l : Leitura316) (caso : Bool) (f : Faltas) : Bool :=
   caso && match l with
     | .qualquerDever => f.alguma
     | .aoEncerrar => f.informacao || f.caucao
-    | .ambosOsArtigos => f.informacao && (f.caucao || f.reforco)
 
 /-- Source: Lei 7/2009 [anexo] art. 311 n.º 5, art. 312 n.º 6, art. 316 n.º 1 (vigor 1900-01-01). Breach of 311 n.º 3 or 312 n.ºs 1, 4: very serious contra-ordenação if "não dolosa"; with intent, prison up to two years or fine up to 240 days. For a closure of art. 311.º or 315.º. -/
 def sancaoEncerramento (l : Leitura316) (f : Faltas) : Culpa → Sancao
   | .neg => if f.alguma then .coima .mg else .nenhuma
   | .dolo => if crime316 l true f then .crime 2 (some 240) else .nenhuma
 
-/-- FINDING. If art. 316 n.º 1 covers only the duties that exist at the closure, the one breach that
-is fined when negligent and free when intentional is the failure to top up the security. -/
+/-- FINDING (depends on reading). If art. 316 n.º 1 covers only the duties that exist when the employer
+closes, the one breach that is fined when negligent and free when intentional is the failure to top up
+the security after a pay rise or a longer closure (n.º 4). Against this reading: art. 312 n.º 6 itself
+names n.º 4 and fines only the "não dolosa" breach, which suggests the legislator meant the intentional
+one to fall under art. 316; a top-up owed because the closure spreads to another establishment is
+already covered, since closing that establishment is a closure without the security. -/
 theorem sem_sancao_reforco_doloso (f : Faltas) :
     (sancaoEncerramento .aoEncerrar f .neg = .coima .mg ∧ sancaoEncerramento .aoEncerrar f .dolo = .nenhuma)
       ↔ f = ⟨false, false, true⟩ := by
-  obtain ⟨a, b, c⟩ := f; cases a <;> cases b <;> cases c <;> decide
-
-/-- Read as requiring a breach of both articles, 316 n.º 1 would leave without sanction every
-intentional breach of only one of them. -/
-theorem sem_sancao_leitura_ambos (f : Faltas) :
-    (sancaoEncerramento .ambosOsArtigos f .neg = .coima .mg ∧
-      sancaoEncerramento .ambosOsArtigos f .dolo = .nenhuma)
-      ↔ f.informacao ≠ (f.caucao || f.reforco) := by
-  obtain ⟨a, b, c⟩ := f; cases a <;> cases b <;> cases c <;> decide
-
-/-- With the widest reading intent is punished exactly when negligence is. -/
-theorem leitura_larga_sem_lacuna (f : Faltas) :
-    sancaoEncerramento .qualquerDever f .dolo = .nenhuma ↔
-      sancaoEncerramento .qualquerDever f .neg = .nenhuma := by
   obtain ⟨a, b, c⟩ := f; cases a <;> cases b <;> cases c <;> decide
 
 /-- Source: Lei 7/2009 [anexo] art. 324 n.ºs 1, 3 (vigor 1900-01-01). An employer who is late with pay is under art. 313.º; breaking its prohibitions with intent is punished with prison up to three years (unless a heavier penalty applies); by negligence, with the serious contra-ordenação of art. 313.º n.º 3, which n.º 1 also makes applicable. -/

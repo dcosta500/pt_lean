@@ -740,14 +740,15 @@ theorem exempt_income_no_repayment (n : Nat) (s : Cents) :
 /-- Any other remunerated activity makes the whole year's subsidy repayable. -/
 theorem other_income_repays (l : List Income) (s : Cents) (h : Income.otherRemunerated ∈ l) :
     subsidyToRepay l s = s := by
-  simp [subsidyToRepay, commitmentBroken, List.any_eq_true]
-  intro hn
-  exact absurd ⟨_, h, rfl⟩ (by simpa [List.any_eq_true] using hn)
+  have hb : commitmentBroken l = true := by
+    simp only [commitmentBroken, List.any_eq_true]
+    exact ⟨_, h, by decide⟩
+  simp [subsidyToRepay, hb]
 
 /-- The 35 % supplement is never larger than the salary of the letter (salaries are not negative). -/
 theorem complementary_below_salary (v : Cents) (h : 0 ≤ v) : complementaryRemuneration v ≤ scaled v 100000 := by
-  simp [complementaryRemuneration, scaled]
-  omega
+  unfold complementaryRemuneration scaled
+  exact Int.mul_le_mul_of_nonneg_left (by decide) h
 
 /-- Two readings of the transitional time limits of the curriculum assessment cannot be reconciled. On the literal reading
 of the amended art. 90 n.º 4 and 5, the council has up to 60 days after the end of the submission period to give a

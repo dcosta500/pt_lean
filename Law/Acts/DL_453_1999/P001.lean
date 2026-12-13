@@ -282,7 +282,10 @@ def imovelConforme (viaDacaoOuExecucao : Bool) (entrada alienacao : Date) (motiv
 
 /-- The 75 % limit is monotone in credits: more credits never breaks it. -/
 theorem limite75_mono (c c' a : Int) (h : c ≤ c') (hl : limiteCreditos75 c a = true) : limiteCreditos75 c' a = true := by
-  simp only [limiteCreditos75, decide_eq_true_eq] at hl ⊢
+  unfold limiteCreditos75 at hl ⊢
+  simp only [decide_eq_true_eq] at hl ⊢
+  have h1 : (3:Int) * a ≤ 4 * c := hl
+  show (3:Int) * a ≤ 4 * c'
   omega
 
 /-- The limit is exactly 75 %: 75 of 100 passes, 74 of 100 fails. -/
@@ -732,13 +735,27 @@ theorem maximoElevado_mono_volume (q : QuadroCoima) (b : Option Cents) (t t' : I
     maximoElevado q b (some t) ≤ maximoElevado q b (some t') := by
   unfold maximoElevado
   simp only [scaled]
-  cases b <;> simp <;> omega
+  have h2 : t * 10000 / 100000 ≤ t' * 10000 / 100000 := Int.ediv_le_ediv (by decide) (by omega)
+  generalize q.maximo = k
+  cases b with
+  | none =>
+    dsimp only
+    simp only [Int.max_def]
+    repeat' split
+    all_goals first | omega | exact Int.le_refl _
+  | some x =>
+    dsimp only
+    simp only [Int.max_def]
+    repeat' split
+    all_goals first | omega | exact Int.le_refl _
 
 /-- A cliff-free upper end: with turnover below 50 million €, 10 % is below the n.º 1 maximum, so the statutory maximum prevails; above it, 10 % of turnover is the cap. -/
 theorem volume_decide_maximo (t : Int) :
     maximoElevado quadroN1 none (some t) = max 500000000 (t * 10000 / 100000) := by
-  simp [maximoElevado, quadroN1, scaled]
-  omega
+  simp only [maximoElevado, quadroN1, scaled]
+  simp only [Int.max_def]
+  repeat' split
+  all_goals first | omega | rfl
 
 /-- The literal reading can set a cap below the statutory maximum (small turnover, no benefit): the two readings differ. -/
 theorem leituraLiteral_pode_baixar :

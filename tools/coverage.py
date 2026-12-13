@@ -82,7 +82,7 @@ def copies(arts):
     blocks = collections.defaultdict(dict)  # block -> {(label, epigraph): [vigor, ...]}
     for a in arts:
         if norm(a["epigraph"]):
-            blocks[a["act"], a["ctx"]].setdefault((a["label"], norm(a["epigraph"])), a["vigor"] or "")
+            blocks[a["act"], a["ctx"], a["code"]].setdefault((a["label"], norm(a["epigraph"])), a["vigor"] or "")
     inv = collections.defaultdict(list)
     for b, s in blocks.items():
         for x in s:
@@ -91,7 +91,7 @@ def copies(arts):
     for b, s in blocks.items():
         if len(s) < 10:
             continue
-        hit = collections.Counter(o for x in s for o in inv[x] if o[0] != b[0])
+        hit = collections.Counter(o for x in s for o in inv[x] if o[:2] != b[:2])
         for o, n in hit.most_common(6):
             if n < 0.7 * len(s):
                 break
@@ -104,15 +104,24 @@ def copies(arts):
     return out
 
 
+STRUCT = re.compile(r"^(Parte|Livro|T[ií]tulo|Cap[ií]tulo|Sec[cç][aã]o|Subsec[cç][aã]o|Artigo|Base|Anexo|Diploma|Preâmbulo)\b", re.I)
+
+
+def code_of(path):
+    """Name of the code an article sits in, when an annex republishes several (e.g. RGIT + CPPT + LGT)."""
+    parts = (path or "").split(" > ")
+    return parts[1] if len(parts) > 2 and not STRUCT.match(parts[1]) else ""
+
+
 def load():
     db = sqlite3.connect(DB, uri=True)
-    rows = db.execute("""select a.key,a.title,f.ctx,f.label,f.epigraph,f.text,f.ord,f.vigor from frags f join acts a on a.id=f.act_id
+    rows = db.execute("""select a.key,a.title,f.ctx,f.label,f.epigraph,f.text,f.ord,f.vigor,f.path from frags f join acts a on a.id=f.act_id
         where a.source='dre' and f.kind in ('Artigo','Base') and coalesce(f.revoked,0)=0 and (a.revoked_by is null or a.revoked_by='')
         order by a.id,f.ord""").fetchall()
     arts = []
-    for key, title, ctx, label, epi, text, o, vigor in rows:
+    for key, title, ctx, label, epi, text, o, vigor, path in rows:
         kinds = [k for k, r in FORMAL.items() if r.search(text or "")]
-        arts.append(dict(act=key, title=title, ctx=ctx, label=label, epigraph=epi, kinds=kinds, n=len(text or ""), ord=o, vigor=vigor,
+        arts.append(dict(act=key, title=title, ctx=ctx, label=label, epigraph=epi, kinds=kinds, n=len(text or ""), ord=o, vigor=vigor, code=code_of(path),
                          amends=amending(text or "")))
     return arts
 
@@ -130,7 +139,7 @@ def status(arts):
         mods = c.get((a["act"], a["ctx"], a["label"]), set()) | c.get((a["act"], None, a["label"]), set())
         a["modules"] = sorted(mods)
         a["status"] = "formalized" if mods else "triaged" if (a["act"], a["ctx"], a["label"]) in tri else \
-            "superseded-copy" if (a["act"], a["ctx"]) in cop else "amending" if a["amends"] else "open"
+            "superseded-copy" if (a["act"], a["ctx"], a["code"]) in cop else "amending" if a["amends"] else "open"
     return arts
 
 

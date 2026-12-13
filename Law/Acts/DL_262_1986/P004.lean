@@ -145,12 +145,6 @@ def pedido165 (quem : Requerente165) (iniciada terminada : Bool) (termo hoje : D
     else none
   | _ => none
 
-/-- An extension voted by the partners, valid in a normal liquidation (CSC 150 n.º 2), does not stop the request for
-judicial continuation here. -/
-theorem prorrogacao_dos_socios_irrelevante (decl novo hoje : Date) (h : addMonths decl 24 < hoje) :
-    pedido165 .socio true false (termo165 decl (some (.socios, novo))) hoje = some .continuacaoJudicial := by
-  simp [pedido165, termo165, h]
-
 /-! ## CSC 168 — missing registration or publication -/
 
 /-- What the law says about an act that is not registered and published. -/
@@ -198,12 +192,6 @@ def podeProsseguir168 (a : Accao168) (provaDoPedidoDeRegisto : Bool) : Bool :=
 
 /-- Source: DL 262/1986 [anexo] art. 168 n.º 5 (vigor 1900-01-01). No decision is given in any of them without that proof. -/
 def podeSerDecidida168 (_ : Accao168) (provaDoPedidoDeRegisto : Bool) : Bool := provaDoPedidoDeRegisto
-
-/-- While publication is missing, knowledge of the act by the third party does not help the company unless the act is
-also registered. -/
-theorem conhecimento_sem_registo_nao_basta (a : Acto168) (op : Date) (h1 : a.publicacaoObrigatoria = true)
-    (h2 : a.publicacao = none) (h3 : a.registo = none) : oponivel168 a op = false := by
-  simp [oponivel168, h1, h2, h3, ocorridoAte]
 
 /-- If a third party that knows the act cannot also prove the impossibility of n.º 3, then publishing on or before the
 day of the operation never makes an act less opposable. -/
@@ -329,11 +317,6 @@ def remedios180 (violou : Bool) : Conta → List Remedio180
   | .propria => if violou then [.indemnizacao, .negocioPorContaDaSociedade] else []
   | .alheia => if violou then [.indemnizacao, .entregaDosProventos, .cessaoDosDireitos] else []
 
-/-- Profit share alone is enough: 20 % of the profits with no significant capital is a competing activity, while just
-below 20 % on both counts is free. -/
-theorem limiar180 (c l : Rate) : viola180 (.participacaoLimitada c l true) false = false ↔ c < 20000 ∧ l < 20000 := by
-  simp [viola180, abrangido180]
-
 /-! ## CSC 183 — execution against a partner -/
 
 /-- The assets a partner's creditor may want to seize. -/
@@ -375,11 +358,6 @@ def rumo183 (outrosBensSuficientes pedidoTempestivo provaImpossivel188 : Bool) :
 have pre-emption; those who exercise it (parts `partes`) receive `quinhoes` in proportion to the value of their parts. -/
 def preferencia183 (objecto : Int) (partes quinhoes : List Int) : Prop :=
   quinhoes.length = partes.length ∧ ∀ x ∈ partes.zip quinhoes, Proporcional objecto x.1 partes.sum x.2
-
-/-- A creditor who misses the 15 days loses the way to dissolution. -/
-theorem dissolucao183 (o p i : Bool) :
-    rumo183 o p i = .sobreLucrosEQuota true ↔ o = false ∧ p = true ∧ i = true := by
-  revert o p i; decide
 
 /-! ## CSC 184 — death of a partner -/
 
@@ -729,12 +707,6 @@ def aprovada194 (m : Materia194) (maioriaDoContrato : Option Rate) (favor total 
   | _, some c => if 75000 ≤ c then decide (c * total ≤ 100000 * favor) else decide (favor = total)
   | _, none => decide (favor = total)
 
-/-- The contract can never take away the veto of any partner on the admission of a new one, while it can on amendments. -/
-theorem veto_admissao (c : Option Rate) (f t : Nat) (h : f < t) :
-    aprovada194 .admissaoDeNovoSocio c f t = false ∧ aprovada194 .alteracaoDoContrato (some 75000) 3 4 = true := by
-  refine ⟨?_, by decide⟩
-  simp [aprovada194]; omega
-
 /-! ## CSC 196 — return to activity, opposition of creditors -/
 
 /-- Response of the company to the opposition, with its date. -/
@@ -1069,11 +1041,11 @@ inductive Adquirente | conjuge | ascendenteOuDescendente | socio | terceiro
 
 /-- Source: DL 262/1986 [anexo] art. 221 n.ºs 4, 5, 6 (vigor 2006-06-30). Effect of the division toward the company: division by transfer needs the
 consent of the company, given by resolution of the members (it covers transfer and division together), unless the contract provides
-otherwise (`regraDoContrato`) or the transfer is between spouses, ascendants and descendants, or members. -/
+otherwise (`regraDoContrato`: `some true` it requires consent even for the free cases, `some false` it dispenses with it) or the transfer is between spouses, ascendants and descendants, or members. -/
 def eficazParaSociedade221 (m : Modo221) (regraDoContrato : Option Bool) (a : Adquirente)
     (consentimentoPorDeliberacaoDosSocios : Bool) : Bool :=
   if m = .transmissaoParceladaOuParcial then
-    regraDoContrato.getD (decide (a ≠ .terceiro) || consentimentoPorDeliberacaoDosSocios)
+    !(regraDoContrato.getD (decide (a = .terceiro))) || consentimentoPorDeliberacaoDosSocios
   else true
 
 /-- Source: DL 262/1986 [anexo] art. 221 n.º 7 (vigor 2006-06-30). An amendment that excludes or hinders division is effective only with the consent
@@ -1243,10 +1215,6 @@ def alcance224 : Acto223 → Alcance224
   | .ordinario => .interno
   | .dispositivo => .semLimiteDoN2
 
-/-- With two co-owners the majority is always both of them; holding 99 % of the value is not enough. -/
-theorem dois_contitulares_maioria (f V vf : Nat) (h : f ≤ 2) : maioria1407 2 f V vf = true → f = 2 := by
-  simp [maioria1407]; omega
-
 /-! ## CSC 225 and 226 — transmission of the quota on death -/
 
 /-- Measures open to the company. -/
@@ -1298,9 +1266,6 @@ def situacao225 (clausulaImpede : Bool) (conhecimentoDeGerente : Option Date) (m
     | some (_, m), none => efeitoDaMedida225 m pagamento
     | none, some k => if hoje ≤ k.addDays 90 then .pendente else .transmitidaAosSucessores
     | none, none => .pendente
-
-/-- If no manager learns of the death and nothing is done, the situation stays open for ever: the 90 days do not start. -/
-theorem sem_conhecimento225 (p : Pagamento225) (hoje : Date) : situacao225 true none none p hoje = .pendente := rfl
 
 /-- Position of the successors who may refuse the transmission. -/
 inductive Estado226

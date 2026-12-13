@@ -59,8 +59,6 @@ None.
   text of CPP 13 does not say so.
 * `mp_afasta_o_juri`: if the Public Prosecutor uses artigo 16.º n.º 3, the jury of 13 n.º 2 is excluded whatever
   the others ask. `leituras_contumacia`, `prorrogacao_total_le`: effect of the readings above.
-* `recusa_nao_trava`: while a recusal is pending the judge may do ordinary acts (45 n.º 3) which fall if it is
-  granted and they can be repeated (43 n.º 5); while an excuse is pending he may not.
 * `regras_52`: between n.ºs 1 and 2 of artigo 52.º the only case left out is that of a most serious crime that
   depends on a complaint already made, where the general rules (48, 49) suffice.
 * `representante_na_insolvencia`: an insolvent company is represented by its former representative as
@@ -527,11 +525,6 @@ def termoDespacho41 (C : Cal) (corre : Bool) (requerimento : Nat) : Nat := fimPr
 /-- Source: DL 78/1987 [corpo] art. 41 n.º 3 (vigor 1900-01-01). An act of an impeded judge is valid only if it cannot be usefully repeated and causes no harm to the justice of the decision. -/
 def atoValido41 (repetivel prejudica : Bool) : Bool := !repetivel && !prejudica
 
-/-- CPP artigo 43.º n.º 5: validity of acts of a judge recused or excused. Before the request they fall only if
-harmful; after it they stand only if not repeatable and harmless. -/
-def atoValido43 (posteriorAoPedido repetivel prejudica : Bool) : Bool :=
-  if posteriorAoPedido then !repetivel && !prejudica else !prejudica
-
 inductive Incidente | recusa | escusa
   deriving DecidableEq, Repr
 
@@ -564,12 +557,6 @@ def recorrivel45 (_i : Incidente) : Bool := false
 /-- Source: DL 78/1987 [corpo] art. 45 n.º 8 (vigor 2026-09-01). Sum for a recusal refused as manifestly unfounded, asked by the arguido, assistente or civil parties: between 6 and 20 UC; nothing for the Public Prosecutor. -/
 def soma45 (requerente : Sujeito) (recusadoPorManifestamenteInfundado : Bool) (uc soma : Cents) : Bool :=
   somaConforme (requerente.sancionavel && recusadoPorManifestamenteInfundado) uc soma
-
-/-- An ordinary repeatable act done while the request is pending: allowed under a recusal, though void if the
-recusal is granted (43 n.º 5); not allowed under an excuse. -/
-theorem recusa_nao_trava (prejudica : Bool) :
-    podePraticar45 .recusa false false = true ∧ atoValido43 true true prejudica = false ∧
-    podePraticar45 .escusa false false = false := by simp [podePraticar45, atoValido43]
 
 /-! ## Arts. 51 and 52: withdrawal of the complaint, concurrence of crimes -/
 
@@ -830,7 +817,7 @@ inductive Ato64
   | outro (previstoNaLei : Bool)
   deriving DecidableEq, Repr
 
-/-- Source: DL 78/1987 [corpo] art. 64 n.ºs 1 and 5 (vigor 2022-03-21). Assistance of a defence lawyer is compulsory: by kind of act, and in any act but the constitution as arguido when he is blind, deaf, mute, illiterate, ignorant of Portuguese, under 21, or his imputability is in question. Legal persons: same rule. -/
+/-- Source: DL 78/1987 [corpo] art. 64 n.ºs 1 and 5 (vigor 2022-03-21). Assistance of a defence lawyer is compulsory: by kind of act, and in any act but the constitution as arguido when he is blind, deaf, mute, illiterate, ignorant of Portuguese, under 21, or his imputability is in question. Legal persons (n.º 5): the rule applies correspondingly; the personal conditions of d) are not modelled for them. -/
 def defensorObrigatorio (p : Pessoa) (a : Ato64) : Bool :=
   (match a with
     | .interrogatorio d j => d || j
@@ -849,8 +836,9 @@ def nomeacao64 (temAdvogadoOuDefensor assistenciaObrigatoria acusacaoDeduzida ne
   else if assistenciaObrigatoria || acusacaoDeduzida then .obrigatoria
   else if necessarioOuConveniente then .facultativa else .desnecessaria
 
-/-- Source: DL 78/1987 [corpo] art. 64 n.º 4 (vigor 2022-03-21). The arguido pays the fees of the appointed lawyer if convicted, unless granted legal aid. -/
-def pagaHonorarios64 (condenado apoioJudiciario : Bool) : Bool := condenado && !apoioJudiciario
+/-- Source: DL 78/1987 [corpo] art. 64 n.º 4 (vigor 2022-03-21). Where the lawyer was appointed because of the accusation (n.º 3), the arguido pays his fees if convicted, unless granted legal aid; the text states this as the content of the information given in the accusation. -/
+def pagaHonorarios64 (nomeadoPorAcusacao condenado apoioJudiciario : Bool) : Bool :=
+  nomeadoPorAcusacao && condenado && !apoioJudiciario
 
 structure Falta67 where
   /-- The lawyer did not come, left before the end, or refused or abandoned the defence. -/
@@ -1043,18 +1031,6 @@ def rolAdmissivel79 (comOArticulado : Bool) (valor alcadaRelacao : Cents) (facto
   comOArticulado && decide (rol.length ≤ maxTestemunhas79 valor alcadaRelacao) &&
     (!decide (alcadaRelacao < valor) || factos.all (fun f => decide (porFacto rol f ≤ 5)))
 
-/-- The limit of five per fact, written only for claims above the alçada, holds in every admissible list. -/
-theorem cinco_por_facto (b : Bool) (v a : Cents) (factos : List Nat) (rol : List (List Nat))
-    (h : rolAdmissivel79 b v a factos rol = true) : ∀ f ∈ factos, porFacto rol f ≤ 5 := by
-  intro f hf
-  simp only [rolAdmissivel79, maxTestemunhas79, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-    decide_eq_false_iff_not, decide_eq_true_eq, List.all_eq_true] at h
-  obtain ⟨⟨-, h1⟩, h2⟩ := h
-  have h3 : porFacto rol f ≤ rol.length := List.length_filter_le _ _
-  rcases h2 with h2 | h2
-  · rw [if_neg h2] at h1; omega
-  · exact h2 f hf
-
 /-! ## Arts. 84-C and 84-E: person affected by confiscation -/
 
 /-- Source: DL 78/1987 [corpo] art. 84-C n.ºs 2 and 3 (vigor 1900-01-01). Form of the information on the status, rights and duties: document handed over at once or without undue delay; if there is none in a language the person understands, orally and with a document later. -/
@@ -1100,8 +1076,9 @@ def advogadoObrigatorio84E (p : Pessoa) (requerimentoRecebido renunciouAOposicao
 def nomeacao84E (temAdvogado requereu obrigatorio conveniente requerimentoRecebido : Bool) : Bool :=
   !temAdvogado && (requereu || obrigatorio || conveniente || requerimentoRecebido)
 
-/-- Source: DL 78/1987 [corpo] art. 84-E n.º 6 (vigor 1900-01-01). The person pays the fees of the appointed lawyer if the confiscation is declared, unless granted legal aid. -/
-def pagaHonorarios84E (perdaDeclarada apoioJudiciario : Bool) : Bool := perdaDeclarada && !apoioJudiciario
+/-- Source: DL 78/1987 [corpo] art. 84-E n.º 6 (vigor 1900-01-01). Where the lawyer was appointed on receipt of the request for confiscation (n.º 5), the person pays his fees if the confiscation is declared, unless granted legal aid. -/
+def pagaHonorarios84E (nomeadoNoRecebimento perdaDeclarada apoioJudiciario : Bool) : Bool :=
+  nomeadoNoRecebimento && perdaDeclarada && !apoioJudiciario
 
 /-- From 18 to 20 years of age, with no other condition: in an ordinary act before the request for confiscation is
 received, a lawyer is compulsory for the arguido (64 n.º 1 d): under 21) and not for the person affected

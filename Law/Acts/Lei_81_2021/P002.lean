@@ -49,7 +49,7 @@ listing, therapeutic use exemptions, monitoring programme).
 None. See the remarks below.
 
 ## Remarks that are not findings
-* `confidencialidade_sem_fim`: art. 90 n.º 15 ends the confidentiality duty of the notified bodies with ADoP's public
+* `confidencialidade_sem_fim` (decisions of minors, protected and recreational athletes are never mandatorily published): art. 90 n.º 15 ends the confidentiality duty of the notified bodies with ADoP's public
   disclosure, but n.º 10 and n.º 12 mean there are decisions that are never required to be disclosed (acquittals,
   minors, protected and recreational athletes); for those the duty has no fixed end.
 * `cada_infracao_tem_agente`: the annex lets 2.1 to 2.4 be committed only by the athlete.
@@ -85,7 +85,7 @@ def publication : Date := ⟨2021, 11, 30⟩
 /-- Source: Lei 81/2021 [decreto] art. 102 (vigor 1900-01-01). The law enters into force 15 days after publication (nominal count). -/
 def entryIntoForce (pub : Date) : Date := pub.addDays 15
 
-theorem entry_2021 : entryIntoForce publication = ⟨2021, 12, 15⟩ := by decide
+theorem entry_2021 : entryIntoForce publication = ⟨2021, 12, 15⟩ := by decide +kernel
 
 /-! ## Article 94: transitional rule -/
 
@@ -99,7 +99,7 @@ def adaptedInTime (entry adopted : Date) : Bool := decide (adopted ≤ adaptatio
 def regulationCompliant (entry adopted : Date) (registeredAtAdoP : Bool) : Bool :=
   adaptedInTime entry adopted && registeredAtAdoP
 
-theorem deadline_2022 : adaptationDeadline (entryIntoForce publication) = ⟨2022, 4, 14⟩ := by decide
+theorem deadline_2022 : adaptationDeadline (entryIntoForce publication) = ⟨2022, 4, 14⟩ := by decide +kernel
 
 theorem unregistered_never_compliant (entry adopted : Date) :
     regulationCompliant entry adopted false = false := by
@@ -132,11 +132,15 @@ def listInTime (communicated seasonStart : Date) : Bool := decide (communicated 
 
 theorem lista_ignora_modalidade (t : Date) (l : List Suspension) :
     suspensionList t (l.map fun s => { s with sport := 0 }) = suspensionList t l := by
-  simp [suspensionList, List.filter_map, Function.comp_def, servingOn, List.map_map]
+  simp only [suspensionList, List.filter_map, List.map_map, Function.comp_def]
+  congr 1
 
 theorem lista_completa (t : Date) (l : List Suspension) (a : Nat) :
     a ∈ suspensionList t l ↔ ∃ s ∈ l, s.athlete = a ∧ servingOn t s = true := by
-  simp [suspensionList, List.mem_map, List.mem_filter, and_comm]
+  simp only [suspensionList, List.mem_map, List.mem_filter]
+  constructor
+  · rintro ⟨s, ⟨h1, h2⟩, h3⟩; exact ⟨s, h1, h3, h2⟩
+  · rintro ⟨s, h1, h3, h2⟩; exact ⟨s, ⟨h1, h2⟩, h3⟩
 
 /-- Source: Lei 81/2021 [decreto] art. 90 n.º 3 (vigor 1900-01-01). A federation with competitions involving animals must report to ADoP the controls done and their results. -/
 def animalFederationMustReport (hasAnimalCompetitions : Bool) : Bool := hasAnimalCompetitions
@@ -255,9 +259,6 @@ theorem confidencialidade_sem_fim (c : Category) (h : c ≠ .adult) :
     publicationMandatory true c = false := by
   cases c <;> simp_all [publicationMandatory]
 
-theorem disclosure_never_before_event (e : FinalEvent) (d : Date) :
-    disclosureDeadline e d = d.addDays 20 := rfl
-
 theorem disclosure_20_days_example :
     disclosureInTime .resJudicata ⟨2023, 1, 10⟩ ⟨2023, 1, 30⟩ = true ∧
     disclosureInTime .resJudicata ⟨2023, 1, 10⟩ ⟨2023, 1, 31⟩ = false := by decide
@@ -297,6 +298,7 @@ inductive Proibicao
   | none
   | soEmCompeticao
   | sempre
+  deriving DecidableEq
 
 /-- Source: Lei 81/2021 [anexo2] art. 4 n.º 4.2.1 (vigor 1900-01-01). A substance or method is prohibited at all times (in and out of competition) or only in competition. -/
 def Proibicao.proibida : Proibicao → Bool → Bool
@@ -370,7 +372,7 @@ theorem posse_fora_competicao_so_competicao (a j : Bool) :
     viol261 .soEmCompeticao false true a j = false := by
   simp [viol261, Proibicao.proibida]
 
-theorem posse_em_competicao_sempre (a j : Bool) :
+theorem posse_em_competicao_sempre :
     viol261 .sempre true true false false = true := by decide
 
 /-- Source: Lei 81/2021 [anexo2] art. 2 n.º 2.7 (vigor 1900-01-01). Violation 2.7: trafficking or attempted trafficking of a prohibited substance or method, by an athlete or other person. -/
@@ -514,13 +516,13 @@ structure Entrada where
   indicadaRecreativa : Bool
 
 /-- Source: Lei 81/2021 [anexo2] art. 4 n.º 4.2.2 (vigor 1900-01-01). For art. 10 every prohibited substance not indicated as non-specific is a specific substance; a method is specific only if the list expressly says so. -/
-def Entrada.substanciaEspecifica (e : Entrada) : Bool := e.proibicao != .none && !e.indicadaNaoEspecifica
+def Entrada.substanciaEspecifica (e : Entrada) : Bool := decide (e.proibicao ≠ .none) && !e.indicadaNaoEspecifica
 
 /-- Source: Lei 81/2021 [anexo2] art. 4 n.º 4.2.2 (vigor 1900-01-01). A prohibited method is specific only on express indication in the list. -/
 def metodoEspecifico (indicadoExpressamente : Bool) : Bool := indicadoExpressamente
 
 /-- Source: Lei 81/2021 [anexo2] art. 4 n.º 4.2.3 (vigor 1900-01-01). A recreational substance is a prohibited substance identified as such in the list; for new classes (4.2.4) the WADA Executive Committee makes that classification. -/
-def Entrada.recreativa (e : Entrada) : Bool := e.proibicao != .none && e.indicadaRecreativa
+def Entrada.recreativa (e : Entrada) : Bool := decide (e.proibicao ≠ .none) && e.indicadaRecreativa
 
 /-- Source: Lei 81/2021 [anexo2] art. 4 n.º 4.3 (vigor 1900-01-01). A substance or method is a candidate for listing if WADA finds two of the three criteria (performance, health risk, spirit of sport) or masking potential (4.3.2). -/
 def candidataALista (desempenho saude espirito mascara : Bool) : Bool :=
@@ -604,12 +606,14 @@ def tueInternacional (concedida : Bool) (diasDesdeNotificacao : Nat) (nadoRemete
 
 theorem tue_nacional_pendente_nunca_internacional (r : Bool) (n : Option Bool) (a : Bool) :
     (tueNacional true r none n a).internacional = false := by
-  cases r <;> cases n <;> cases a <;> decide
+  rcases r with _ | _ <;> rcases n with _ | _ | _ <;> cases a <;>
+    simp [tueNacional, Ambito.nacionalEFora, Ambito.nada]
 
 theorem tue_nacional_recusada_nunca_internacional_sem_AMA (n : Option Bool) (a : Bool) (r : Bool) (w : Option Bool)
     (h : w ≠ some true ∨ r = false) :
     (tueNacional true r w n a).internacional = false := by
-  cases r <;> cases w <;> cases n <;> cases a <;> simp_all [tueNacional] <;> rename_i b <;> cases b <;> simp_all
+  rcases r with _ | _ <;> rcases w with _ | _ | _ <;> rcases n with _ | _ | _ <;> cases a <;>
+    simp_all [tueNacional, Ambito.nacionalEFora, Ambito.nada, Ambito.tudo]
 
 theorem tue_internacional_nacional_so_apos_21_dias (d : Nat) (h : d ≤ 21) :
     (tueInternacional true d false none).nacional = false := by
@@ -626,7 +630,7 @@ theorem tue_remetida_sem_decisao_nunca_nacional (d : Nat) :
 def usoPermitidoNoEvento (temAUTExistente organizadorRecusa recursoProcedente aUTDoEvento : Bool) : Bool :=
   aUTDoEvento || (temAUTExistente && (!organizadorRecusa || recursoProcedente))
 
-theorem evento_recusa_sem_recurso (aut : Bool) :
+theorem evento_recusa_sem_recurso :
     usoPermitidoNoEvento true true false false = false := rfl
 
 /-- Decisions on a TUE, for the forum of appeal. -/

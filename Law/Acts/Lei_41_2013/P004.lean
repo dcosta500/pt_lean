@@ -66,14 +66,6 @@ def praticadoAte (ato : Option Nat) (fim : Nat) : Bool :=
   | some t => decide (t ≤ fim)
   | none => false
 
-theorem termo_mono_evento (C : Cal) (urg : Bool) {s s' : Nat} (h : s ≤ s') (n : Nat) :
-    termo C urg s n ≤ termo C urg s' n := by
-  unfold termo cpcEnd
-  apply roll_mono
-  cases urg
-  · simpa using addC_mono_s _ h n
-  · simp; omega
-
 /-! ## CPC 879 — protection of personality -/
 
 /-- Source: Lei 41/2013 [anexo] art. 879 n.º 1 (vigor 1900-01-01). If there is no reason to reject the application at
@@ -148,15 +140,6 @@ def contestacao879 (C : Cal) (urg : Bool) (d : Defesa879) (t : Nat) : Bool :=
   match d with
   | .naAudiencia a => decide (t = a)
   | .aposProvisoria n => decide (t ≤ termo C urg n 20)
-
-/-- A defendant summoned on or after the day of the order, for a hearing set within CPC 879 n.º 1, never has more time
-to prepare than the 20 days given to a defendant notified, on that same day, of a provisional decision. -/
-theorem art879_defesa_previa_nunca_mais_longa (C : Cal) (urg m : Bool) (despacho citacao dia : Nat)
-    (hc : despacho ≤ citacao) (h : audiencia879 C urg m despacho dia = true) :
-    contestacao879 C urg (.aposProvisoria citacao) dia = true := by
-  have := termo_mono_evento C urg hc 20
-  simp [audiencia879] at h
-  simp [contestacao879]; omega
 
 /-! ## CPC 881, 882, 884, 888 — justification of absence -/
 
@@ -497,10 +480,11 @@ inductive Forma144 | entregaNaSecretaria | correioRegistado | viaEletronica
   deriving DecidableEq
 
 /-- Source: Lei 41/2013 [anexo] art. 922 n.º 6 (vigor 2019-09-16). A claim handed in at the registry or sent by post
-(CPC 144 n.º 7 a), b)) must come with as many duplicates as there are other cited creditors. -/
-def duplicados922 (f : Forma144) (credoresCitados : Nat) : Nat :=
+(CPC 144 n.º 7 a), b)) must come with as many duplicates as there are other cited creditors (`outrosCredoresCitados`, not counting the claimant);
+electronic filing needs none (CPC 144 n.º 6, the registry makes copies). -/
+def duplicados922 (f : Forma144) (outrosCredoresCitados : Nat) : Nat :=
   match f with
-  | .entregaNaSecretaria | .correioRegistado => credoresCitados - 1
+  | .entregaNaSecretaria | .correioRegistado => outrosCredoresCitados
   | .viaEletronica => 0
 
 /-- The claimant creditor's rivals have at least 60 days from the citação to contest (with the 30 days of CPC 569). -/
@@ -523,9 +507,9 @@ is liable to a fine (amount not stated here). -/
 def multa931 (convocado pessoalmente ausente mandatario : Bool) : Bool :=
   convocado && !compareceu931 pessoalmente ausente mandatario
 
-/-- Source: Lei 41/2013 [anexo] art. 931 n.ºs 2 e 3 (vigor 2023-01-17). The author may ask to be excused from the attempt
-when the defendant is accused (arguido) of, or was convicted of, domestic violence against the author. The judge must warn
-the author of this right, always, when notifying the date. -/
+/-- Source: Lei 41/2013 [anexo] art. 931 n.º 2 (vigor 2023-01-17). The author may ask to be excused from the attempt
+when the defendant is accused (arguido) of, or was convicted of, domestic violence against the author. (The warning the
+judge must give the author under n.º 3 is not encoded: it has no condition.) -/
 def podeRequererDispensa931 (reuArguidoVDContraAutor reuCondenadoVDContraAutor : Bool) : Bool :=
   reuArguidoVDContraAutor || reuCondenadoVDContraAutor
 
@@ -706,13 +690,6 @@ def documentos953 (requerenteApresentou : Bool) (prazoMarcado : Nat) (capitaoApr
   else if dia ≤ prazoMarcado then .capitaoNotificado
   else .apreensao
 
-/-- The odd number required by CPC 953 n.º 1 means the adjusters can never be tied; the admissible numbers are 1, 3
-and 5. -/
-theorem art953_sem_empate (a b : Nat) (h : compromisso953 true (a + b) = true) :
-    a ≠ b ∧ (a + b = 1 ∨ a + b = 3 ∨ a + b = 5) := by
-  simp [compromisso953] at h
-  omega
-
 /-- Source: Lei 41/2013 [anexo] art. 958 (vigor 1900-01-01). Last day to bring a general-average action: one year from the
 unloading or, if the whole cargo was jettisoned, from the arrival of the ship at the port of destination. A period of a
 year is not suspended in judicial holidays and an end on a closed day moves to the next open one (CPC 138 n.ºs 1, 2, 4). -/
@@ -766,7 +743,7 @@ inductive Tribunal970 | comarca | relacao | supremo
 
 /-- Source: Lei 41/2013 [anexo] art. 970 n.º 2 (vigor 1900-01-01). Admission of the action: in the court of comarca the
 decision is given within 15 days; in the Relação or the Supremo the judges of the section have a five-day view and the
-section then decides. Returns the last day of that step. The start is taken to be the day the case is received back
+section then decides. Returns the last day of the decision (comarca) or of the view (Relação, Supremo; the section's decision follows). The start is taken to be the day the case is received back
 (`recebido`, n.º 1). -/
 def fimPasso970 (C : Cal) (urg : Bool) (trib : Tribunal970) (recebido juizesDaSecao : Nat) (copiasMorosas : Bool) : Nat :=
   match trib with

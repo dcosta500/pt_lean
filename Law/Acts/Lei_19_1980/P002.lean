@@ -29,7 +29,7 @@ None triaged. The DB shows vigor 1900-01-01 (unknown) for all of them; they are 
 * Art. 57 n.º 2: the dates of "férias grandes" are parameters; when the last day of the 60-day period falls inside them,
   the tests are held within 30 days after they end.
 * Art. 59: times in minutes. The 24-hour interval is between starts of consecutive tests; the 60-minute presentation is
-  read as a limit (at most). Arts. 58 and 47, cited by the text, are not in this batch: whether a test is one of those
+  read as exact ("terá a duração de"), the discussion as at most that long. Arts. 58 and 47, cited by the text, are not in this batch: whether a test is one of those
   "referidas nos n.os 1 e 2, alínea b), do artigo anterior" is a Bool input.
 * Art. 71/72: times in minutes (a night lesson hour is 90 day minutes; computed in half-minutes to stay in ℕ).
 * Art. 73 n.º 1 i) and j): conditions "missão oficial", "autorização do Ministro", "por tempo limitado" and the national
@@ -337,9 +337,9 @@ def provasEspacadas (inicios : List Nat) : Bool := espacadas inicios
 def publicidadeCorrecta (refereArt58n1 refereArt58n2b publica : Bool) : Bool :=
   !(refereArt58n1 || refereArt58n2b) || publica
 
-/-- Source: Lei 19/1980 [anexo] art. 59 n.º 2 (vigor 1900-01-01). Presentation of the report lasts sixty minutes; the discussion is by a single jury member and lasts at most as long. -/
+/-- Source: Lei 19/1980 [anexo] art. 59 n.º 2 (vigor 1900-01-01). Presentation and justification of the report last sixty minutes; the discussion is by a single jury member and lasts at most as long. -/
 def relatorioProvaValida (apresentacaoMin discussaoMin membrosQueDiscutem : Nat) : Bool :=
-  decide (apresentacaoMin ≤ 60) && decide (discussaoMin ≤ apresentacaoMin) && decide (membrosQueDiscutem ≤ 1)
+  decide (apresentacaoMin = 60) && decide (discussaoMin ≤ apresentacaoMin) && decide (membrosQueDiscutem ≤ 1)
 
 /-- Source: Lei 19/1980 [anexo] art. 59 n.º 4 (vigor 1900-01-01). Discussion of the synthesis work is by a single jury member and lasts at most sixty minutes. -/
 def discussaoSinteseValida (discussaoMin membrosQueDiscutem : Nat) : Bool :=
@@ -486,9 +486,9 @@ def subsidioAssistenteEstagiario (letraA : Cents) : Int := scaled letraA 10000
 def gratificacaoMonitor (vencimentoEstagiario : Cents) : Int := scaled vencimentoEstagiario 40000
 
 /-- A monitor's gratification is below the estagiário's vencimento (in the same units), and the estagiário's subsidy is below the assistente's. -/
-theorem monitor_e_subsidio_ordem (v a : Cents) (hv : 0 < v) (ha : 0 < a) :
+theorem monitor_e_subsidio_ordem (v a : Int) (hv : 0 < v) (ha : 0 < a) :
     gratificacaoMonitor v < scaled v 100000 ∧ subsidioAssistenteEstagiario a < subsidioAssistente a := by
-  unfold gratificacaoMonitor scaled subsidioAssistenteEstagiario subsidioAssistente
+  simp only [gratificacaoMonitor, scaled, subsidioAssistenteEstagiario, subsidioAssistente]
   constructor <;> omega
 
 /-! ## Art. 77: sabbatical leave -/
@@ -516,7 +516,8 @@ def dispensaProjectoValida (tempoIntegral deliberacaoConselho contratoComInstitu
 /-- Presenting the results on the last allowed day (same day two years later) avoids the repayment. -/
 theorem apresentar_no_limite_nao_repoe (f : Date) :
     deveRepor f ⟨f.y + 3, f.m, f.d⟩ (some ⟨f.y + 2, f.m, f.d⟩) = false := by
-  simp [deveRepor]
+  simp only [deveRepor, decide_eq_false_iff_not]
+  exact fun h => Nat.lt_irrefl _ h
 
 /-! ## Art. 82: seniority and precedence -/
 
@@ -601,8 +602,14 @@ def requerimentoJuriConselhoNoPrazo (fimPrazoArt90n1 requerimento : Date) : Bool
 /-- A catedrático always keeps the chair definitively and nobody else gets a definitive provimento. -/
 theorem definitivo_so_catedratico (s : Situacao87) : provimento s = .definitivo → s.origem = .catedratico := by
   unfold provimento
-  cases h : s.origem <;> simp
-  all_goals (split <;> try split <;> try split <;> simp)
+  split
+  · intro _; assumption
+  · intro h; simp at h
+  · intro h
+    exfalso
+    revert h
+    repeat' split
+    all_goals simp
 
 /-- Source: Lei 19/1980 [anexo] art. 90 n.º 1 (vigor 1900-01-01). Within thirty days the interested party hands in five copies of the curriculum and one copy of each work cited; `inicio` is when the period starts. -/
 def apresentacaoCurricularValida (inicio entrega : Date) (exemplaresCurriculo : Nat) (exemplaresPorTrabalho : List Nat) : Bool :=
@@ -634,7 +641,7 @@ def nomeacaoJuriPublicada (publicadoEmDR : Bool) : Bool := publicadoEmDR
 def parecerJuriNoPrazo (publicacao parecer : Date) (fundamentado : Bool) : Bool :=
   noPrazo publicacao 30 parecer && fundamentado
 
-/-- Source: Lei 19/1980 [anexo] art. 90 n.os 4, 5 e 8 (vigor 1900-01-01). Latest date for the final jury opinion given the start of the period of n.º 1 and the appointment publication date. -/
+/-- Source: Lei 19/1980 [anexo] art. 90 n.º 8 (vigor 1900-01-01). Latest date for the jury's reasoned opinion: thirty days after the publication of the appointment despacho. -/
 def ultimoDiaParecerJuri (publicacaoNomeacao : Date) : Date := publicacaoNomeacao.addDays 30
 
 /-- Source: Lei 19/1980 [anexo] art. 90-A n.º 1 (vigor 1900-01-01). Curricular appraisals are not carried out if the interested party so requests the president of the conselho científico within fifteen days (of `inicio`, not fixed by the text). -/
@@ -654,9 +661,6 @@ def categoriaPorDispensa (anterior : CategoriaAnterior) (aceitaExpressamente : B
           | .auxiliar => .auxiliar)
   else none
 
-/-- Source: Lei 19/1980 [anexo] art. 90-A n.º 3 (vigor 1900-01-01). Making the request does not mean giving up the normal promotion procedures of the statute. -/
-def mantemPromocaoNormalAposRequerimento (_requereu : Bool) : Bool := true
-
 /-- Source: Lei 19/1980 [anexo] art. 90-B n.º 1 (vigor 1900-01-01). When catedráticos and associados to be provided exceed the vacancies, the excess is provided as supranumerários, extinguished as places fall vacant. -/
 def numeroSupranumerarios (aProver vagas : Nat) : Nat := aProver - vagas
 
@@ -675,11 +679,17 @@ inductive OpcaoRegime where
   | tempoParcial
   deriving DecidableEq, Repr
 
+/-- Category of an assistente after the option of art. 91 n.º 1. -/
+inductive CategoriaAssistente where
+  | assistente
+  | assistenteConvidado
+  deriving DecidableEq, Repr
+
 /-- Source: Lei 19/1980 [anexo] art. 91 n.º 1 (vigor 1900-01-01). Current assistentes who opt for full time remain assistentes; those who opt for part time are contracted as assistentes convidados. -/
-def categoriaAssistenteAposOpcao (o : OpcaoRegime) : Categoria × Bool :=
+def categoriaAssistenteAposOpcao (o : OpcaoRegime) : CategoriaAssistente :=
   match o with
-  | .tempoIntegral => (.outra, true)
-  | .tempoParcial => (.convidadoOutra, false)
+  | .tempoIntegral => .assistente
+  | .tempoParcial => .assistenteConvidado
 
 /-- Source: Lei 19/1980 [anexo] art. 91 n.º 2 (vigor 1900-01-01). On completing eight years (96 months) of effective service as university teachers, assistentes may request, as provided in art. 26 n.º 2, the extension of their contracts by two further biennia (48 months). -/
 def podeRequererProrrogacao (mesesServico : Nat) : Bool := decide (96 ≤ mesesServico)

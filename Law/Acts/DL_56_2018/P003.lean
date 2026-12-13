@@ -13,7 +13,7 @@ All have vigor 1900-01-01 in the DB.
 * "Prazo de N meses" is computed with `addMonths` (same day-of-month N months later, clamped to the last day of a shorter
   month; the statute gives no rule for 31 January + 1 month, so this is a reading). Prazos in days are calendar days
   (`Date.addDays`): the statute does not say "dias úteis" in these articles.
-* Art. 98: the CMVM's decision is `refuse` / `admit`; the Banco de Portugal opinion is an `Option Bool`
+* Art. 98: the CMVM's decision is `refuse` / `accept`; the Banco de Portugal opinion is an `Option Bool`
   (`none` = no opinion yet). Nothing in art. 98 says what silence of the Banco de Portugal means, so it blocks the grant
   (n.º 5); with art. 101 n.º 3 the application is then deemed refused (`art98_silence_blocks_grant`).
 * Art. 99: the conditions a) to h) are `Bool` facts; n.º 1 h) is computed from the capital figures. Art. 100 ("sem
@@ -64,6 +64,15 @@ open Law
 
 /-! ## Helpers -/
 
+theorem date_le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
+theorem date_lt_iff (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
+
+theorem dim_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth; split <;> (try split) <;> omega
+
+theorem dim_ge (y m : Nat) : 28 ≤ Date.daysInMonth y m := by
+  unfold Date.daysInMonth; split <;> (try split) <;> omega
+
 /-- `n` months after `t`: same day of the month, clamped to the last day of the target month. -/
 def addMonths (t : Date) (n : Nat) : Date :=
   let total := t.y * 12 + (t.m - 1) + n
@@ -86,16 +95,16 @@ inductive Recipient
 
 /-! ## Art. 98: procedure for authorising a third-country manager -/
 
-inductive Art98Decision | refuse | admit
+inductive Art98Decision | refuse | accept
   deriving DecidableEq, Repr
 
 /-- Source: DL 56/2018 [anexo2] art. 98 n.º 2 a) b) (vigor 1900-01-01). The CMVM refuses the application if the criteria of article 96 n.ºs 1 and 2 (choice of Portugal as reference Member State) are not met, and admits it if they are. -/
-def art98Decision (criteriaMet : Bool) : Art98Decision := if criteriaMet then .admit else .refuse
+def art98Decision (criteriaMet : Bool) : Art98Decision := if criteriaMet then .accept else .refuse
 
 /-- Source: DL 56/2018 [anexo2] art. 98 n.º 2 b) (vigor 1900-01-01). On admission the CMVM notifies ESMA (opinion on the assessment) and the Banco de Portugal (opinion on prudential requirements); a refusal notifies neither. -/
 def art98Notified : Art98Decision → List Recipient
   | .refuse => []
-  | .admit => [.esma, .bdp]
+  | .accept => [.esma, .bdp]
 
 /-- Source: DL 56/2018 [anexo2] art. 98 n.º 2 b) ii) (vigor 1900-01-01). The Banco de Portugal must give its opinion within two months of the notification. -/
 def art98BdpOpinionDue (notified : Date) : Date := addMonths notified 2
@@ -176,7 +185,8 @@ theorem art99_capital_monotone (k : MgmtKind) (c c' : Cents) (own : Bool) (h : c
   obtain ⟨hk, hc, ho⟩ := hf
   simp only [Art99Facts.capitalOk, Bool.and_eq_true, decide_eq_true_eq]
   intro ⟨h1, h2⟩
-  exact ⟨by rw [hk] at *; omega, h2⟩
+  rw [← hc] at h
+  exact ⟨Int.le_trans h1 h, h2⟩
 
 /-! ## Art. 101: decision on the application -/
 
@@ -208,9 +218,10 @@ theorem art98_silence_then_deemed_refusal (r : Date) (s : Art101Suspension) :
     art98MayGrant none = false ∧ art101Outcome r s none = .deemedRefused := ⟨rfl, rfl⟩
 
 theorem art101_art102_cure_capped (n : Nat) : (Art101Suspension.days ⟨0, n⟩) ≤ 10 := by
-  simp [Art101Suspension.days]
+  show 0 + min n 10 ≤ 10
+  omega
 
-theorem art101_example : art101Deadline ⟨2024, 1, 31⟩ ⟨0, 0⟩ = ⟨2024, 4, 30⟩ := by decide
+theorem art101_example : art101Deadline ⟨2024, 1, 31⟩ ⟨0, 0⟩ = ⟨2024, 4, 30⟩ := by decide +kernel
 
 /-! ## Art. 102: refusal -/
 
@@ -253,7 +264,7 @@ def art103MayRevoke (graveOrSystematicBreach falseStatementsOrIrregular conditio
 /-- Source: DL 56/2018 [anexo2] art. 103 n.º 2 (vigor 1900-01-01). The authorisation is no longer in force when it has lapsed or the manager has expressly renounced it. -/
 def art103Ended (lapsed renounced : Bool) : Bool := lapsed || renounced
 
-theorem art103_cessation_exact (c : Date) : art103Lapses ⟨2024, 1, 1⟩ (some ⟨2024, 1, 1⟩) (some ⟨2024, 3, 15⟩) ⟨2024, 9, 15⟩ = true ∧
+theorem art103_cessation_exact : art103Lapses ⟨2024, 1, 1⟩ (some ⟨2024, 1, 1⟩) (some ⟨2024, 3, 15⟩) ⟨2024, 9, 15⟩ = true ∧
     art103Lapses ⟨2024, 1, 1⟩ (some ⟨2024, 1, 1⟩) (some ⟨2024, 3, 15⟩) ⟨2024, 9, 14⟩ = false := by
   decide
 
@@ -298,8 +309,7 @@ def art108MayRequestChange (authorised changeDate : Date) (changedStrategy : Boo
 /-- No change date is both inside the art. 107 n.º 2 window and after it (art. 108 n.º 3): the two regimes partition the dates. -/
 theorem art107_108_partition (a c : Date) :
     (art107MustNotifyBefore a c true true = true) ↔ ¬ (art108MayRequestChange a c true = true) := by
-  simp [art107MustNotifyBefore, art108MayRequestChange, Date.instLEDate]
-  omega
+  simp [art107MustNotifyBefore, art108MayRequestChange, date_le_iff, date_lt_iff]
 
 theorem art107_notified_when_agree : art107DecisionRecipients true = art107DecisionRecipients false ++ [.homeStateAuthorities] := rfl
 
@@ -330,19 +340,19 @@ def art111MayStartServices (notifiedOn : Option Date) (today : Date) : Bool :=
   | none => false
   | some n => decide (n ≤ today)
 
-theorem art111_branch_later (r : Date) (h : r.d ≤ 28) (h2 : r.m ≤ 10) (h3 : 1 ≤ r.m) :
-    art111SendDeadline r .direct ≤ art111SendDeadline r .branch := by
-  simp only [art111SendDeadline, addMonths, Date.instLEDate, Date.key]
-  have : (r.y * 12 + (r.m - 1) + 1) / 12 = r.y := by omega
-  have h' : (r.y * 12 + (r.m - 1) + 1) % 12 = r.m := by omega
-  have h'' : (r.y * 12 + (r.m - 1) + 2) / 12 = r.y := by omega
-  have h''' : (r.y * 12 + (r.m - 1) + 2) % 12 = r.m + 1 := by omega
-  simp only [this, h', h'', h''']
-  have : (min r.d (Date.daysInMonth r.y (r.m + 1))) ≤ 99 := by
-    have : Date.daysInMonth r.y (r.m + 1) ≤ 31 := by
-      unfold Date.daysInMonth; split <;> (try split) <;> omega
-    omega
+/-- Adding more months always gives a later date (the clamped day never matters, being at most 31). -/
+theorem addMonths_lt (t : Date) (n n' : Nat) (h : n < n') : addMonths t n < addMonths t n' := by
+  rw [date_lt_iff]
+  have h1 := dim_le ((t.y * 12 + (t.m - 1) + n) / 12) ((t.y * 12 + (t.m - 1) + n) % 12 + 1)
+  have h2 := dim_le ((t.y * 12 + (t.m - 1) + n') / 12) ((t.y * 12 + (t.m - 1) + n') % 12 + 1)
+  have h3 := dim_ge ((t.y * 12 + (t.m - 1) + n) / 12) ((t.y * 12 + (t.m - 1) + n) % 12 + 1)
+  simp only [addMonths, Date.key]
   omega
+
+/-- The two-month branch deadline is later than the one-month direct-management deadline. -/
+theorem art111_branch_later (r : Date) : art111SendDeadline r .direct ≤ art111SendDeadline r .branch := by
+  simp only [art111SendDeadline]
+  exact Nat.le_of_lt (addMonths_lt r 1 2 (by decide))
 
 /-! ## Art. 112: changes to the elements communicated -/
 
@@ -383,7 +393,7 @@ def art113MayRevokeOrCancel (managesUcitsOfOtherState consultedHomeAuthorities :
 /-- Source: DL 56/2018 [anexo2] art. 113 n.º 5 (vigor 1900-01-01). The CMVM, after prior information to the Banco de Portugal, must immediately notify the UCITS home State authorities of problems that may materially affect the manager's capacity or of non-compliance with chapter I of title II. -/
 def art113MustNotifyHome (materialProblem breachOfChapterI : Bool) : Bool := materialProblem || breachOfChapterI
 
-theorem art113_third_country_extra : art113Measures true = art113Measures false.take 1 ++ [.askThirdCountrySupervisor] ++ [.communicateMeasuresToHost] := rfl
+theorem art113_third_country_extra : art113Measures true = [Art113Measure.ensureInformationOrEndBreach] ++ [.askThirdCountrySupervisor] ++ [.communicateMeasuresToHost] := rfl
 
 /-! ## Art. 120: depositary -/
 
@@ -473,26 +483,12 @@ theorem art125_default_date_example : art125ReplacementDate ⟨2024, 1, 31⟩ no
     art125ReplacementDate ⟨2024, 12, 5⟩ none = ⟨2025, 1, 31⟩ := by decide
 
 /-- The default replacement date is after the authorisation date. -/
-theorem art125_default_date_after (t : Date) (h : 1 ≤ t.m) (h2 : t.m ≤ 12) (h3 : t.d ≤ 31) :
+theorem art125_default_date_after (t : Date) (h : 1 ≤ t.m) (h3 : t.d ≤ 31) :
     t < art125ReplacementDate t none := by
-  simp only [art125ReplacementDate, endOfNextMonth, addMonths, Date.instLTDate, Date.key]
-  have hd : ∀ y m, Date.daysInMonth y m ≥ 28 ∧ Date.daysInMonth y m ≤ 31 := by
-    intro y m
-    unfold Date.daysInMonth
-    split <;> (try split) <;> omega
-  by_cases hm : t.m = 12
-  · have e1 : (t.y * 12 + (1 - 1 + 11) + 1) = (t.y + 1) * 12 := by omega
-    have : (t.y * 12 + (t.m - 1) + 1) / 12 = t.y + 1 := by omega
-    have h' : (t.y * 12 + (t.m - 1) + 1) % 12 = 0 := by omega
-    simp only [Nat.one_sub, this, h']
-    have := hd (t.y + 1) 1
-    simp only [Nat.zero_add] at *
-    omega
-  · have : (t.y * 12 + (t.m - 1) + 1) / 12 = t.y := by omega
-    have h' : (t.y * 12 + (t.m - 1) + 1) % 12 = t.m := by omega
-    simp only [this, h']
-    have := hd t.y (t.m + 1)
-    omega
+  rw [date_lt_iff]
+  have h1 := dim_ge ((t.y * 12 + (t.m - 1) + 1) / 12) ((t.y * 12 + (t.m - 1) + 1) % 12 + 1)
+  simp only [art125ReplacementDate, endOfNextMonth, addMonths, Date.key]
+  omega
 
 /-! ## Art. 128: content of the depositary contract -/
 
@@ -713,7 +709,8 @@ theorem art145_three_in_a_row : art145NoThreeInARow 1 [[1, 2], [1, 3], [1, 4]] =
 
 /-- A window containing a single valuation always breaks the 50 % limit for each of its experts. -/
 theorem art145_3b_single_valuation (e : Nat) (v : Valuation) (h : v.contains e = true) : art145HalfLimit e [v] = false := by
-  simp [art145HalfLimit, h]
+  have h' : (e ∈ v) := List.contains_iff_mem.mp h
+  simp [art145HalfLimit, h']
 
 theorem art145_half_limit_example : art145HalfLimit 1 [[1, 2], [3, 4], [1, 5], [6, 7]] = true ∧ art145HalfLimit 1 [[1, 2], [3, 4], [1, 5]] = false := by decide
 
@@ -878,12 +875,14 @@ theorem art147_2_i_ii_redundant (f : Art147_2Facts) :
 
 theorem art147_4b_sale_and_purchase_rules_collide (a b p : Cents) (h : art147_4bPriceOk .organismSells p [a, b] = true)
     (h2 : art147_4bPriceOk .organismBuys p [a, b] = true) : a = b := by
-  simp [art147_4bPriceOk, List.foldl] at h h2
-  omega
+  simp [art147_4bPriceOk] at h h2
+  have h5 : max (a : Int) b ≤ min (a : Int) b := Int.le_trans h h2
+  exact Int.le_antisymm (Int.le_trans (Int.le_max_left a b) (Int.le_trans h5 (Int.min_le_right a b)))
+    (Int.le_trans (Int.le_max_right a b) (Int.le_trans h5 (Int.min_le_left a b)))
 
 theorem art147_4b_between_is_average : art147_4bPriceOk .betweenTwoOrganisms 150 [100, 200] = true := by decide
 
-theorem art147_3_deadline_example : art147_3SaleDeadline ⟨2024, 1, 10⟩ = ⟨2024, 7, 25⟩ := by decide
+theorem art147_3_deadline_example : art147_3SaleDeadline ⟨2024, 1, 10⟩ = ⟨2024, 7, 25⟩ := by decide +kernel
 
 theorem art147_listed_thresholds_strict :
     (⟨false, false, false, 10000, false, 20000, false, false, false, false, false⟩ : Counterparty).listed = false ∧

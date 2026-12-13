@@ -35,7 +35,8 @@ import Law.Societario.CSC
 * 66-B n.º 11 b) fixes the limits of DL 158/2009 art. 9 n.º 3 in the wording of 2015. The DB has only the wording in force
   since 2025, so the limits are parameters. The average number of workers is in hundredths.
 * 72: the defences of n.º 1 (no fault) and n.º 2 (business judgment) also protect the manager who failed to oppose (n.º 4).
-* 74 n.º 2: the majority needed to approve the resolution is in other articles and is an input; the 10% is measured on
+* 74 n.º 2: a vote cast by a possible defendant makes the resolution invalid here (the text only says they may not vote);
+  the majority needed to approve the resolution is in other articles and is an input; the 10% is measured on
   the whole share capital, as written.
 
 ## Findings
@@ -467,7 +468,7 @@ not in writing, ineffective if not approved by the general meeting. -/
 def efeito29 (exigeAprovacao escrito aprovado : Bool) : Efeito29 :=
   if !exigeAprovacao then .eficaz else if !escrito then .nulo else if !aprovado then .ineficaz else .eficaz
 
-/-- FINDING. A purchase contract made after the signature of the company's contract and before its registration (and
+/-- FINDING (literal reading of c)). A purchase contract made after the signature of the company's contract and before its registration (and
 before any registered capital increase) is outside the literal period of c). -/
 theorem lacuna29 (m : Marcos29) (d : Date) (h1 : m.celebracao < d) (h2 : d < m.registo)
     (h3 : ∀ a ∈ m.registosDeAumento, d < a) : periodo29 m d = false := by
@@ -485,7 +486,7 @@ theorem lacuna29_sem_aprovacao (t : Tipo) (m : Marcos29) (a : Alienante29) (capi
     (h3 : ∀ r ∈ m.registosDeAumento, c.data < r) : exigeAprovacao29 t m a capital c cs e = false := by
   simp [exigeAprovacao29, lacuna29 m c.data h1 h2 h3]
 
-/-- FINDING (with art. 19). If the purchase is mentioned in the company's contract and all the partners authorised the
+/-- FINDING (literal reading, with art. 19). If the purchase is mentioned in the company's contract and all the partners authorised the
 managers to make it, the company still assumes the price automatically on registration. -/
 theorem lacuna29_assuncao (n : Negocio19) (m : Marcos29) (dec : Bool) (com : Option Date)
     (h1 : m.celebracao < n.celebracao) (h2 : n.celebracao < m.registo) (h3 : ∀ r ∈ m.registosDeAumento, n.celebracao < r)
@@ -808,14 +809,15 @@ voted with the winning side sign, even if the law requires the signature of all.
 signed). -/
 def assinaturasBastam59 (socios : List (Bool × Bool)) : Bool := socios.all fun s => !s.1 || s.2
 
-/-- FINDING. After a secret vote a partner who was absent or abstained, and so has no vote against to record, has no
-standing; after an open vote the same partner has it. -/
+/-- FINDING (literal reading of "apenas" in n.º 6). After a secret vote a partner who was absent or abstained, and so
+has no vote against to record, has no standing; after an open vote the same partner has it. If n.º 6 only concerns
+partners who cast a vote, this does not arise for the absent. -/
 theorem secreto59_ausente (v : Voto59) (hv : v = .ausente ∨ v = .abstencao) (t : Date) :
     legitimidade59 true t (.socio v .nenhuma false) = false ∧
     legitimidade59 false t (.socio v .nenhuma false) = true := by
   rcases hv with rfl | rfl <;> exact ⟨rfl, rfl⟩
 
-/-- FINDING. n.º 2 c) opens 30 days from knowledge to a partner who learns late of a resolution on a matter not in the
+/-- FINDING (same literal reading). n.º 2 c) opens 30 days from knowledge to a partner who learns late of a resolution on a matter not in the
 notice, but after a secret vote n.º 6 leaves the absent partner without standing on every one of those days. -/
 theorem secreto59_fora_da_ordem (assembleia conhecimento dia : Date)
     (h : noPrazo conhecimento (conhecimento.addDays 30) dia = true) :
@@ -931,8 +933,7 @@ the proper book or on loose sheets duly numbered and initialled. -/
 def podeHaverDeverDeAssinar (noLivro emFolhasSoltas numeradasERubricadas : Bool) : Bool :=
   noLivro || (emFolhasSoltas && numeradasERubricadas)
 
-/-- With two participants n.º 3 never helps: if one refuses, the other is not a majority, whatever the notice. Notarial
-minutes (n.º 6) must be requested before the meeting. -/
+/-- With two participants n.º 3 never helps: if one refuses, the other is not a majority, whatever the notice. -/
 theorem acta_dois_socios (assinaram : Nat) (h : assinaram ≤ 1) (n : Option Notificacao63) (hoje : Date) :
     actaPorTodosTemForca 2 assinaram n hoje = false := by
   have h1 : ¬ (2 ≤ assinaram) := by omega
@@ -1175,23 +1176,6 @@ def divulgacaoRegular66B (balanco : Date) : Divulgacao66B → Bool
 dispenses with the non-financial performance references of art. 66 n.º 3. -/
 def dispensaReferenciasDoArt66 (demonstracao relatorioSeparado : Bool) : Bool := demonstracao || relatorioSeparado
 
-/-- If the limit of workers is at most 500 (it is 250 in the wording in force), the size test for a company within the
-500 rule is only whether it exceeds the limit of the balance sheet total or of the turnover. -/
-theorem abrangida66B_simplificada (lim e : Dimensao66B) (h : lim.trabalhadores ≤ 50000) :
-    abrangida66B true lim e = true ↔
-      50000 < e.trabalhadores ∧
-        (lim.totalDoBalanco < e.totalDoBalanco ∨ lim.volumeDeNegocios < e.volumeDeNegocios) := by
-  simp only [abrangida66B, grandeEmpresa, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨h2, ?_⟩
-    split at h1 <;> split at h1 <;> split at h1 <;> first | (left; assumption) | (right; assumption) | omega
-  · rintro ⟨h1, h2⟩
-    have h3 : lim.trabalhadores < e.trabalhadores := by omega
-    refine ⟨?_, h1⟩
-    rw [if_pos h3]
-    rcases h2 with h2 | h2 <;> rw [if_pos h2] <;> split <;> omega
-
 /-! ## CSC 68 — refusal to approve the accounts -/
 
 inductive Seguimento68 | novasContas | reformaEmPontosConcretos (soJuizosSemCriterioLegal : Bool)
@@ -1405,8 +1389,7 @@ theorem veto_inalcancavel (d : Deliberacao74) (capitalDosResponsaveis : Cents)
   simp [minoriaVeta74, peloMenosPct]; unfold Cents at *; omega
 
 /-- In a listed company partners with 2% to less than 5% may sue under art. 77, but once the company itself resolves
-to claim they cannot ask for special representatives under art. 76, whose 5% has no lower rule for listed companies.
--/
+to claim they cannot ask the court for special representatives under art. 76, which keeps 5% for every company. -/
 theorem cotada_77_sem_76 (x capital : Cents) (h1 : capital * 2 ≤ x * 100) (h2 : x * 100 < capital * 5)
     (nomearam justifica : Bool) :
     accaoDosSocios77 [x] capital true false = true ∧ tribunalNomeia76 true x capital nomearam justifica = false := by

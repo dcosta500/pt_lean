@@ -75,6 +75,10 @@ open Law
 /-- `r` milli-percent of `x`, rounded down to the cent. -/
 def pct (x : Cents) (r : Rate) : Cents := x * r / 100000
 
+-- `omega` after exposing the `Cents`/`Rate` abbreviations and `pct` (omega does not recognise numerals typed as the abbreviation).
+local macro "cents_omega" : tactic =>
+  `(tactic| ((try simp only [pct, Cents, Rate] at *); omega))
+
 theorem pct_mono_rate (x : Cents) (hx : 0 ≤ x) (r s : Rate) (h : r ≤ s) : pct x r ≤ pct x s := by
   unfold pct
   exact Int.ediv_le_ediv (by decide) (Int.mul_le_mul_of_nonneg_left h hx)
@@ -109,13 +113,15 @@ def Reading.raise (r : Reading) (base inc : Rate) : Rate :=
   | .percentagePoints => base + inc
   | .relative => base * (100000 + inc) / 100000
 
-theorem raise_pp_ge_relative (base inc : Rate) (h0 : 0 ≤ base) (h1 : base ≤ 100000) (hi : 0 ≤ inc) :
+theorem raise_pp_ge_relative (base inc : Rate) (h1 : base ≤ 100000) (hi : 0 ≤ inc) :
     Reading.raise .relative base inc ≤ Reading.raise .percentagePoints base inc := by
-  unfold Reading.raise
-  have : base * (100000 + inc) ≤ (base + inc) * 100000 := by nlinarith
-  have h2 := Int.ediv_le_ediv (c := 100000) (by decide) this
-  have h3 : (base + inc) * 100000 / 100000 = base + inc := by omega
-  omega
+  simp only [Reading.raise]
+  have h3 : inc * base ≤ inc * 100000 := Int.mul_le_mul_of_nonneg_left h1 hi
+  have h4 : base * (100000 + inc) ≤ (base + inc) * 100000 := by
+    rw [Int.mul_add, Int.add_mul, Int.mul_comm base inc]; cents_omega
+  have h2 := Int.ediv_le_ediv (c := 100000) (by decide) h4
+  have h5 : (base + inc) * 100000 / 100000 = base + inc := Int.mul_ediv_cancel _ (by decide)
+  cents_omega
 
 /-! ## Article 4 -/
 
@@ -329,7 +335,7 @@ def eligibleAfterInKind (totalExpenses technicalInKind materialInKind : Cents) :
   max 0 (totalExpenses - technicalInKind - materialInKind)
 
 theorem inKindTechnical_le_tenPercent (v p : Cents) : inKindTechnicalValue v p ≤ pct p 10000 := by
-  unfold inKindTechnicalValue; omega
+  unfold inKindTechnicalValue; cents_omega
 
 /-! ## Article 16 -/
 
@@ -346,11 +352,11 @@ theorem techSupport_n4_irrelevant_large (a amount : Cents) (h : 400000000 ≤ pc
   unfold techSupportAllowed
   by_cases h1 : amount ≤ pct a 2000
   · simp [h1]
-  · have : ¬ amount ≤ 400000000 := by omega
+  · have : ¬ amount ≤ 400000000 := by cents_omega
     simp [h1, this]
 
 theorem techSupport_readings_differ : ∃ a x : Cents, techSupportAllowed a x = false ∧ techSupportAllowedB a x = true :=
-  ⟨1000000000, 600000000, by decide⟩
+  ⟨1000000000, 410000000, by decide⟩
 
 /-! ## Article 18 -/
 
@@ -365,21 +371,11 @@ def maxFinancingDirect (reference eligible : Cents) : Cents := min reference eli
 
 theorem financingReadings (r e : Cents) (hr : 0 ≤ r) (he : 0 ≤ e) :
     maxFinancingNew r e ≤ maxFinancingNewB r e := by
-  unfold maxFinancingNew maxFinancingNewB pct
-  have h1 : min r e * 90000 / 100000 ≤ r * 90000 / 100000 :=
-    Int.ediv_le_ediv (by decide) (Int.mul_le_mul_of_nonneg_right (min_le_left _ _) (by decide))
-  have h2 : min r e * 90000 / 100000 ≤ e := by
-    have : min r e * 90000 ≤ e * 100000 := by
-      have := min_le_right r e
-      nlinarith [min_le_right r e, le_min (le_refl 0) hr]
-    omega
-  exact le_min h1 h2
+  unfold maxFinancingNew maxFinancingNewB; cents_omega
 
 theorem financingNew_le_direct (r e : Cents) (hr : 0 ≤ r) (he : 0 ≤ e) :
     maxFinancingNew r e ≤ maxFinancingDirect r e := by
-  unfold maxFinancingNew maxFinancingDirect pct
-  have : min r e ≥ 0 := le_min hr he
-  omega
+  unfold maxFinancingNew maxFinancingDirect; cents_omega
 
 /-- Source: DL 37/2018 [corpo] art. 18 n.º 4 (vigor 2020-11-02). Publicity of the financing: visible during the works, and on the building within three months after acquisition or completion. -/
 def publicityCompliant (displayedDuringWorks : Bool) (acquisitionOrCompletion : Date) (displayedOnBuildingDate : Option Date) : Bool :=
@@ -429,7 +425,9 @@ def combinedBonuses (bonuses : List Rate) (isSubletRentSupport : Bool) : Rate :=
 theorem combinedBonuses_cap (bs : List Rate) (h : 2 ≤ bs.length) :
     combinedBonuses bs false ≤ 25000 := by
   unfold combinedBonuses
-  simp [h]
+  have : (2 ≤ bs.length && !false) = true := by simp [h]
+  rw [if_pos this]
+  exact Int.min_le_right _ _
 
 theorem single_bonus_can_exceed_cap : combinedBonuses [30000] false = 30000 := by decide
 
@@ -465,11 +463,11 @@ def subsidyActive (monthIndex : Nat) : Bool := decide (1 ≤ monthIndex) && deci
 /-- Source: DL 37/2018 [corpo] art. 20 n.º 3 (vigor 1900-01-01). Loans have a total term of at most 30 years (360 months). -/
 def loanTermValid (months : Nat) : Bool := decide (months ≤ 360)
 
-theorem subsidyRate_le_B (t c : Rate) (h : 0 ≤ t) : subsidyRateB t c ≤ subsidyRate t c ∨ subsidyRate t c ≤ subsidyRateB t c := by
-  omega
+theorem subsidyRate_le_B (t c : Rate) (ht : 0 ≤ t) (hc : 0 ≤ c) : subsidyRate t c ≤ subsidyRateB t c := by
+  unfold subsidyRate subsidyRateB; cents_omega
 
-theorem subsidyRate_le_contract (t c : Rate) : subsidyRate t c ≤ c := by
-  unfold subsidyRate; omega
+theorem subsidyRate_le_contract (t c : Rate) (ht : 0 ≤ t) (hc : 0 ≤ c) : subsidyRate t c ≤ c := by
+  unfold subsidyRate; cents_omega
 
 /-! ## Article 22 -/
 
@@ -536,7 +534,7 @@ def releaseAllowed (ihruHasLiquidity previousExpensesProven : Bool) : Bool := ih
 theorem advance_within_final_cap (f : Cents) (s : WorkState) (hf : 0 ≤ f) :
     advanceCap f s ≤ maxCumulativeRelease f false := by
   unfold advanceCap maxCumulativeRelease pct
-  cases s <;> simp <;> omega
+  cases s <;> simp <;> cents_omega
 
 /-! ## Article 34 -/
 
@@ -551,24 +549,24 @@ def maxComparticipation (base rmm charge ias referenceLimit : Cents) (aviso : Bo
 
 theorem effort_antitone_rmm (r r' c ias : Cents) (m : Nat) (h : r ≤ r') :
     monthlyEffort r c ias m ≤ monthlyEffort r' c ias m := by
-  unfold monthlyEffort pct
-  omega
+  unfold monthlyEffort
+  cents_omega
 
 theorem comparticipation_antitone_rmm (b r r' c ias L : Cents) (a : Bool) (h : r ≤ r') :
     maxComparticipation b r' c ias L a ≤ maxComparticipation b r c ias L a := by
   unfold maxComparticipation
   have := effort_antitone_rmm r r' c ias (if a then 2 else 1) h
-  omega
+  cents_omega
 
 theorem effort_zero_when_poor (r c ias : Cents) (m : Nat) (h : r - c ≤ (m : Int) * ias) (hi : 0 ≤ ias) :
     monthlyEffort r c ias m = 0 := by
-  unfold monthlyEffort pct
-  omega
+  unfold monthlyEffort
+  cents_omega
 
 theorem aviso_effort_le (r c ias : Cents) (hi : 0 ≤ ias) :
     monthlyEffort r c ias 2 ≤ monthlyEffort r c ias 1 := by
-  unfold monthlyEffort pct
-  omega
+  unfold monthlyEffort
+  cents_omega
 
 /-! ## Article 36 -/
 
@@ -637,15 +635,12 @@ theorem rentSupport_steps_down (r : Reading) (inc : Rate) (d m : Cents) (hd : 0 
   simp only [show (6 : Nat) ≠ 0 by decide, show ¬ (6 ≤ 5) by decide, show (6 ≤ 10) by decide,
     show (5 : Nat) ≠ 0 by decide, show (5 ≤ 5) by decide, if_true, if_false]
   have e1 : r.raise 25000 inc ≤ r.raise 50000 inc := by
-    rcases hr with rfl | rfl <;> unfold Reading.raise <;> omega
+    rcases hr with rfl | rfl <;> unfold Reading.raise <;> cents_omega
   have e2 : r.raise 20000 inc ≤ r.raise 40000 inc := by
-    rcases hr with rfl | rfl <;> unfold Reading.raise <;> omega
+    rcases hr with rfl | rfl <;> unfold Reading.raise <;> cents_omega
   have := pct_mono_rate d hd _ _ e1
   have := pct_mono_rate m hm _ _ e2
-  omega
-
-theorem pp_reading_gives_more (inc : Rate) (hi : 0 ≤ inc) (d m : Cents) :
-    True := trivial
+  cents_omega
 
 /-- Source: DL 37/2018 [corpo] art. 40 n.º 3 c) (vigor 1900-01-01). Lapse two months after the end of a sub-lease with no new sub-lease made in that time. -/
 def lapseNoNewSublease (cessation : Date) (newSublease : Option Date) : Option Date :=
@@ -715,16 +710,16 @@ def rehabMaxArt36 (rd : Reading) (eligible reference : Cents) : Cents :=
   rehabMax eligible reference (art36Percent rd 50000) (art36Percent rd 40000)
 
 theorem rehabMax_le_reference (e r : Cents) : rehabMaxArt43 e r ≤ pct r 40000 := by
-  unfold rehabMaxArt43 rehabMax; omega
+  unfold rehabMaxArt43 rehabMax; cents_omega
 
 theorem art36_raises_rehab (rd : Reading) (e r : Cents) (he : 0 ≤ e) (hr : 0 ≤ r) :
     rehabMaxArt43 e r ≤ rehabMaxArt36 rd e r := by
   unfold rehabMaxArt43 rehabMaxArt36 rehabMax
   have h1 : pct e 50000 ≤ pct e (art36Percent rd 50000) :=
-    pct_mono_rate e he _ _ (by cases rd <;> unfold art36Percent Reading.raise <;> omega)
+    pct_mono_rate e he _ _ (by cases rd <;> unfold art36Percent Reading.raise <;> cents_omega)
   have h2 : pct r 40000 ≤ pct r (art36Percent rd 40000) :=
-    pct_mono_rate r hr _ _ (by cases rd <;> unfold art36Percent Reading.raise <;> omega)
-  omega
+    pct_mono_rate r hr _ _ (by cases rd <;> unfold art36Percent Reading.raise <;> cents_omega)
+  cents_omega
 
 /-! ## Articles 47, 51, 54, 55, 56 -/
 
@@ -750,7 +745,7 @@ def landLoanTermValid (acquisition maturity : Date) (phasedConstruction lenderEx
 
 theorem landLoan_total_le_reference (ref cost : Cents) (hr : 0 ≤ ref) :
     landComparticipationMax cost ref + landLoanMax ref (landComparticipationMax cost ref) ≤ max (pct ref 90000) (landComparticipationMax cost ref) := by
-  unfold landLoanMax; omega
+  unfold landLoanMax; cents_omega
 
 /-! ## Article 58 -/
 

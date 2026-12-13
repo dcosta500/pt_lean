@@ -805,9 +805,13 @@ theorem closed_does_not_need_listing (c : PropertyCompany) (h : c.eligible true 
 /-- Art. 207: if all derivatives are over the counter with only two counterparties, total exposure is at most two thirds
 of the net assets, whatever n.º 3 would allow: n.º 3 alone allows 100 %, n.º 4 makes the full amount reachable only with at
 least three counterparties. -/
-theorem two_otc_counterparties_cap (a b nav : Cents) (ha : otcCounterpartyExposureOk a nav = true)
+theorem two_otc_counterparties_cap (a b nav : Int) (ha : otcCounterpartyExposureOk a nav = true)
     (hb : otcCounterpartyExposureOk b nav = true) : 3 * (a + b) ≤ 2 * nav := by
-  simp only [otcCounterpartyExposureOk, atMostFrac, decide_eq_true_eq] at ha hb
+  unfold otcCounterpartyExposureOk atMostFrac at ha hb
+  have ha' := of_decide_eq_true ha
+  have hb' := of_decide_eq_true hb
+  have h1 : a * 3 ≤ nav := by simpa using ha'
+  have h2 : b * 3 ≤ nav := by simpa using hb'
   omega
 
 /-- Art. 211 n.º 1 d) and e): the minimum of leased immovables (10 %) is below the cap on those leased to related
@@ -858,6 +862,7 @@ theorem reaching_vs_returning_to_threshold :
 (a calendar with no business day makes the deadline vacuous). -/
 theorem same_day_notification_in_time (isBD : Date → Bool) (d : Date) : notificationInTime isBD d d = true := by
   simp [notificationInTime, businessDaysBetween]
+  exact Nat.le_refl _
 
 /-- Art. 223 n.º 11: a credit-institution manager owes none of the leverage duties of n.ºs 4 and 5. -/
 theorem credit_institution_exempt (a b c : Bool) :

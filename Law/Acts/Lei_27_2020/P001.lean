@@ -530,12 +530,14 @@ def investimentoConforme (p : PrincipioGestorPrudente) : Bool :=
 
 /-- With two entities in the associate's group, the 10 % group cap is implied by the 5 % individual caps (it only binds when
 three or more entities are involved). -/
-theorem limite10_redundante_para_duas_entidades (carteira a b : Cents)
-    (h : limitesAssociadoRespeitados carteira [a, b] = true) : a + b ≤ carteira * 10 / 100 ∨ (a + b) * 100 ≤ carteira * 10 := by
-  right
+theorem limite10_redundante_para_duas_entidades (carteira a b : Int)
+    (h : limitesAssociadoRespeitados carteira [a, b] = true) : (a + b) * 100 ≤ carteira * 10 := by
   unfold limitesAssociadoRespeitados at h
-  simp only [List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq] at h
-  omega
+  simp only [List.all_cons, List.all_nil, List.foldl_cons, List.foldl_nil, Bool.and_true, Bool.and_eq_true,
+    decide_eq_true_eq] at h
+  obtain ⟨_, h3⟩ := h
+  have h4 : (a + b) * 100 ≤ carteira * 10 := by simpa using h3
+  exact h4
 
 /-- The group cap binds from three entities on: three entities of 5 % each exceed it. -/
 theorem limite10_vincula_com_tres_entidades :
@@ -707,7 +709,6 @@ theorem metade_nao_e_maioria (n : Nat) :
     ambitoRecusa n (2 * n) false = .soPessoasEmCausa := by
   unfold ambitoRecusa
   simp
-  omega
 
 /-! ## Anexo, art. 81: attribution of voting rights -/
 
@@ -845,10 +846,11 @@ def elementosCorrespondemAFundosDeBase (elementoPrevistoNoRegimeDasGestoras corr
   elementoPrevistoNoRegimeDasGestoras && correspondeAFundoPropriosDeBase
 
 /-- The same own funds are not counted twice: the eligible amount plus the amount tied to pension fund management never exceeds the basic own funds. -/
-theorem sem_dupla_contagem (base afetos : Cents) (h : 0 ≤ afetos) (h2 : afetos ≤ base) :
+theorem sem_dupla_contagem (base afetos : Int) (_h : 0 ≤ afetos) (h2 : afetos ≤ base) :
     fundosPropriosElegiveisParaSCRouMCR base afetos + afetos ≤ base := by
   unfold fundosPropriosElegiveisParaSCRouMCR
-  omega
+  rw [Int.max_def]
+  split <;> (dsimp only [Cents, Law.Cents] at *; omega)
 
 /-! ## Anexo, art. 106: forbidden or conditioned acts -/
 
@@ -886,6 +888,13 @@ def negocioAdmitido (viaMercadoOrganizado contraparteDesconhecida : Bool) (notif
     (transparencia prevalenciaInteresseDoFundo vantagemInequivoca : Bool) : Bool :=
   (viaMercadoOrganizado && contraparteDesconhecida) ||
   (decide (notificacao.addDays 30 ≤ ato) && transparencia && prevalenciaInteresseDoFundo && vantagemInequivoca)
+
+/-- Source: Lei 27/2020 [anexo] art. 106 n.º 3 (vigor 1900-01-01). A related-party purchase or sale of n.ºs 3 and 4 is forbidden unless it is admitted under n.º 5 (the n.ºs 3 and 4 are "sem prejuízo" of n.º 5). -/
+def negocioVedado (viaMercadoOrganizado contraparteDesconhecida : Bool) (notificacao ato : Date)
+    (transparencia prevalenciaInteresseDoFundo vantagemInequivoca : Bool)
+    (entidadeOuSubcontratadaOuOrgaoOuGrupo associadoOuOrgaoOuGrupo compraAoFundoOuVendeAoFundo : Bool) : Bool :=
+  negocioComPartesRelacionadas entidadeOuSubcontratadaOuOrgaoOuGrupo associadoOuOrgaoOuGrupo compraAoFundoOuVendeAoFundo &&
+  !negocioAdmitido viaMercadoOrganizado contraparteDesconhecida notificacao ato transparencia prevalenciaInteresseDoFundo vantagemInequivoca
 
 /-- The prohibitions of n.º 1 (own account) and n.º 2 (as manager) coincide for own shares and loans granted: acting as manager
 adds only the borrowing and guarantee limits. -/

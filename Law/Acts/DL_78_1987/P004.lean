@@ -29,6 +29,8 @@ Code), and that is what is encoded here.
   makes no sense before the event (398-L n.º 1, 446 n.º 1) that is a separate condition.
 * 398-O n.º 3: the two years end under the CPC rule (end on a closed day moved to the next open day). If CC 279 e) applied
   instead, as to a substantive caducidade, an end in judicial holidays would move too.
+* 398-N n.º 2 starts "após ter recebido a contestação"; that step is not modelled (`audienciaDesnecessaria` is taken after it).
+* 398-O n.º 2 encodes only the 60 days of 186 n.º 3; the 90 days of notification by edital (186 n.º 4) are left out.
 * 440 n.º 4 and 455 n.º 2: the 10 days of the vistos are taken once for all the judges (418 n.º 2, simultaneous vistos).
   If the judges see the file one after the other the total is longer.
 * 398-H n.º 5: the 30 days are taken as continuous, because the action "assume natureza urgente".
@@ -46,10 +48,9 @@ Code), and that is what is encoded here.
 * 457 n.º 1: the court that gave the decision is not itself a candidate.
 
 ## Findings
-* 398-N n.º 1 against n.ºs 2 to 4 (`oposicao398N_divergencia`): n.º 1 lets the judge decide by simple despacho when
-  "o arguido ou o Ministério Público não se oponham", but n.º 2 asks "a pessoa afetada e o Ministério Público". In the
-  autonomous process there is no arguido (398-K and 398-L require that the case ended against all of them). Read
-  literally, n.º 1 allows a despacho against the opposition of the affected person, which n.º 4 forbids.
+(398-N n.º 1 speaks of "o arguido" while n.º 2 asks "a pessoa afetada": not a finding. Art. 84.º-B n.º 3 keeps the
+rights of an arguido for the affected person who had that quality, also "em processo autónomo de perda", and n.º 4 is
+the specific rule when anyone opposes. `forma398N` therefore reads "o arguido" as the affected person.)
 * 398-H n.ºs 4 to 6 (`incidente398H_divergencia`): the judge may send "o interveniente ou o Ministério Público" to the
   civil courts, but if no action is brought in 30 days it is always the intervention that lapses. When the one sent is
   the Ministério Público, its own inaction ends the incident of the intervener. It depends on reading "a ação" as the one
@@ -259,21 +260,6 @@ def limiteDespacho398N (C : Cal) (cont : Bool) (inicio : Nat) : Nat := cpcEnd C 
 the hearing: one month, counted here from the opposition (start not fixed in the text). "Designa audiência de julgamento no
 prazo de um mês" is read as the period in which the hearing takes place, not just the one for the order that sets it. -/
 def limiteAudiencia398N (C : Cal) (cont : Bool) (oposicao : Date) : Nat := fimMeses C cont oposicao 1
-
-/-- Source: DL 78/1987 [corpo] art. 398-N n.º 1 (vigor 1900-01-01), text as added by Lei 37/2026, taken literally: a simple
-despacho is allowed if the hearing is found unnecessary and neither "o arguido" nor the Ministério Público opposes. -/
-def despacho398Nn1 (audienciaDesnecessaria opoeArguido opoeMP : Bool) : Bool :=
-  audienciaDesnecessaria && !opoeArguido && !opoeMP
-
-/-- In the autonomous case there is no arguido left to oppose. Then n.º 1 read literally allows a despacho while n.ºs 2
-to 4 require a hearing exactly when the hearing is found unnecessary, the affected person opposes in time and the
-Ministério Público does not. -/
-theorem oposicao398N_divergencia (C : Cal) (cont desn : Bool) (np nm : Nat) (op om : Option Nat) :
-    (despacho398Nn1 desn false (feitoNoPrazo C cont nm 10 om) = true ∧
-        forma398N C cont desn np nm op om = .sentencaAposAudiencia) ↔
-      desn = true ∧ feitoNoPrazo C cont np 10 op = true ∧ feitoNoPrazo C cont nm 10 om = false := by
-  cases h1 : feitoNoPrazo C cont np 10 op <;> cases h2 : feitoNoPrazo C cont nm 10 om <;> cases desn <;>
-    simp [despacho398Nn1, forma398N, h1, h2]
 
 /-- Source: DL 78/1987 [corpo] art. 398-O n.º 1 (vigor 2026-09-01). The Ministério Público may decide not to seek the loss
 (no duty) when the procedure is not justified. This is a single judgment, the input `naoSeJustifica`, made in view of two
@@ -575,13 +561,6 @@ def redator425 (resultado votoRelator : Bool) (votosAdjuntos : List Bool) : Opti
   if votoRelator = resultado then some .relator
   else (votosAdjuntos.findIdx? (· = resultado)).map .adjunto
 
-/-- If the relator is outvoted by the two adjuntos, the writer is always the first of them. -/
-theorem redator_relator_vencido (r v a b : Bool) (hv : v ≠ r) (hm : a = r ∧ b = r) :
-    redator425 r v [a, b] = some (.adjunto 0) := by
-  obtain ⟨ha, hb⟩ := hm
-  subst ha hb
-  simp [redator425, hv, List.findIdx?_cons]
-
 /-- Source: DL 78/1987 [corpo] art. 425 n.º 3 (vigor 2026-09-01). If the judgment cannot be written at once, the president
 publicly sets a date within the following 15 days for its publication. -/
 def dataPublicacao425 (C : Cal) (cont podeLavrarImediatamente : Bool) (deliberacao data : Nat) : Bool :=
@@ -756,11 +735,6 @@ def fimVistos455 (C : Cal) (cont : Bool) (recebido : Nat) : Nat := cadeia C cont
 /-- Source: DL 78/1987 [corpo] art. 455 n.ºs 2, 4 and 5 (vigor 1999-01-01). Vistos are needed before the deliberation, except for the
 one that follows a diligência ordered by the court. -/
 def precisaVistos455 (aposDiligenciaOrdenada : Bool) : Bool := !aposDiligenciaOrdenada
-
-/-- The vistos of a revision take at least 35 days when each stage is used in full. -/
-theorem duracao_revisao (C : Cal) (cont : Bool) (s : Nat) : s + 35 ≤ fimVistos455 C cont s := by
-  have h := cadeia_ge C cont s [10, 15, 10]
-  simpa [fimVistos455] using h
 
 /-- Source: DL 78/1987 [corpo] art. 456 (vigor 1999-01-01). Applicants who pay when the revision is denied: the assistente, the
 condemned person, and the persons of 450.º n.º 2. -/

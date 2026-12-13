@@ -35,10 +35,14 @@ import Law.Prazos.Counting
 * Judgments ("elementos idênticos", "meios idóneos", necessity, proportionality, ...) are `Bool` inputs.
 
 ## Findings
-* `seguranca_sem_orgao`: art. 398.º n.ºs 2 and 3 provide negotiation and an arbitral college only for "os serviços
-  mínimos previstos no n.º 1 do artigo anterior". For the safety and maintenance services of art. 397.º n.º 3,
-  which n.º 1 also orders to be defined, nobody decides if there is neither instrument nor agreement.
-  Depends on not extending n.ºs 2 and 3 by analogy. Art. 405.º and DL 259/2009, and CT art. 538.º, do not fill it.
+* `seguranca_sem_orgao`: art. 398.º n.º 1 orders the safety and maintenance services of art. 397.º n.º 3 to be defined by
+  instrument or agreement, but n.ºs 2 and 3 (negotiation, then the arbitral college) speak only of "os serviços mínimos
+  previstos no n.º 1 do artigo anterior". Textually, no body is given power to define the safety and maintenance services if
+  there is neither instrument nor agreement. Depends on reading n.ºs 2 and 3 literally, without extension by analogy.
+  It is not a gap in the duty itself: art. 397.º n.º 3 binds unions and workers directly, art. 396.º n.º 2 has the notice
+  propose those services and n.º 6 of art. 398.º lets the public employer designate the workers. The same wording is in CT
+  art. 538.º (applicable with adaptations by art. 394.º n.º 3), and art. 405.º and DL 259/2009 (minimum services only) do not
+  fill it.
 
 ## Observations (not claimed as errors)
 * `leituras395`: the readings differ exactly when the unions represent half of the workers.
@@ -206,12 +210,12 @@ inductive Materia | remuneracao | duracaoTempoTrabalho | outra
 
 /-- Source: Lei 35/2014 [anexo] art. 375 n.ºs 2, 3 (vigor 1900-01-01). Effects of the lapsed agreement that remain on `dia` (a day after the
 lapse) for a matter. Until a new agreement or arbitral decision is in force, those the parties agreed or, failing that, those already
-produced on pay and working time. The other rights of the worker come from the law itself. -/
+produced, in both cases only as to pay and working time (the list of a) and b) is read as qualifying both limbs). The other rights of the worker come from the law itself. -/
 def efeitoMantido (acordoSobreEfeitos : Option (Materia → Bool)) (novoInstrumento : Option Date) (dia : Date)
     (jaProduzido : Bool) (m : Materia) : Bool :=
   let substituido := match novoInstrumento with | some n => decide (n ≤ dia) | none => false
   !substituido && match acordoSobreEfeitos with
-    | some f => f m
+    | some f => (m == .remuneracao || m == .duracaoTempoTrabalho) && f m
     | none => jaProduzido && (m == .remuneracao || m == .duracaoTempoTrabalho)
 
 /-- Source: Lei 35/2014 [anexo] art. 375 n.º 4 (vigor 1900-01-01). Either party may start the necessary arbitration: one year has passed since
@@ -326,20 +330,6 @@ def listaPresidentesRegular (l : List ArbitroPresidente) : Bool :=
   l.all (·.juizOuMagistradoJubilado) &&
     [Conselho.magistratura, .tribunaisAdministrativos, .ministerioPublico].all
       fun c => (l.filter (·.indicadoPor == c)).length == 3
-
-/-- Such a list has nine arbitrators. -/
-theorem presidentes_sao_nove (l : List ArbitroPresidente) (h : listaPresidentesRegular l = true) : l.length = 9 := by
-  have key : l.length = (l.filter (·.indicadoPor == .magistratura)).length +
-      (l.filter (·.indicadoPor == .tribunaisAdministrativos)).length +
-      (l.filter (·.indicadoPor == .ministerioPublico)).length := by
-    clear h
-    induction l with
-    | nil => rfl
-    | cons a t ih =>
-      obtain ⟨c, j⟩ := a
-      cases c <;> simp <;> omega
-  simp [listaPresidentesRegular] at h
-  omega
 
 /-- Source: Lei 35/2014 [anexo] art. 384 n.º 4 (vigor 1900-01-01). A list that took effect on `inicio` is in force on `dia`: three years. -/
 def listaEmVigor (inicio dia : Date) : Bool := decide (inicio ≤ dia) && decide (dia ≤ addMonths inicio 36)
@@ -547,7 +537,7 @@ inductive Definicao
   /-- negotiation called by the member of the Government -/
   | negociacao
   | colegioArbitral
-  /-- the article gives the decision to nobody -/
+  /-- the article gives the power to define to nobody (the duty of art. 397.º n.º 3 still binds) -/
   | ninguem
   deriving DecidableEq, Repr
 
@@ -561,8 +551,8 @@ def quemDefine (s : Servicos) (previstoEmInstrumento : Bool) (acordo : Option Na
     | .minimos => if dia ≤ aviso + 3 then .negociacao else .colegioArbitral
     | .segurancaEManutencao => .ninguem
 
-/-- **Finding**: the cases in which nobody defines the services are exactly those of safety and maintenance services with neither instrument nor
-agreement, on any day before or during the strike. Minimum services always have somebody. -/
+/-- **Finding** (depends on a literal reading of n.ºs 2 and 3): no body is given the power to define the services exactly in the case of safety and maintenance
+services with neither instrument nor agreement. Minimum services always have a body. The duty of art. 397.º n.º 3 still binds directly. -/
 theorem seguranca_sem_orgao (s : Servicos) (p : Bool) (acordo : Option Nat) (aviso dia : Nat) :
     quemDefine s p acordo aviso dia = .ninguem ↔
       s = .segurancaEManutencao ∧ p = false ∧ emTempo acordo dia = false := by

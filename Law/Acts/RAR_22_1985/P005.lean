@@ -598,25 +598,48 @@ def art243_n2b_duty (base cct : Int) (t : Date) : Int := art243_n2_scheduled oil
 /-- Source: RAR 22/1985 [anexo] art. 243 n.º 2 (vigor 1900-01-01) c). Vegetable oils other than olive oil for human consumption: base duty during the controls, then the gap is reduced to 83,3 % ... 16,5 % from 1991-01-01; CCT fully from 1996-01-01. -/
 def art243_n2c_duty (base cct : Int) (t : Date) : Int := art243_n2_scheduled vegOilSchedule (D 1991 1 1) base cct t
 
-theorem ecOnPT_antitone (t t' : Date) (h : t ≤ t') : levelAt ecOnPT t' ≤ levelAt ecOnPT t := by
-  have h' : t.key ≤ t'.key := h
-  simp only [levelAt, ecOnPT, List.foldl, Date.le_iff, D_key, Nat.reduceMul, Nat.reduceAdd]
-  (repeat' split) <;> omega
+/-- Generic monotonicity: a schedule whose levels never increase (and are at most the starting level) gives a level that
+never increases with the date. -/
+theorem foldl_level_anti (s : Schedule) (t t' : Date) (h : t ≤ t') :
+    ∀ (acc acc' : Int), acc' ≤ acc → (∀ e ∈ s, e.2 ≤ acc) → s.Pairwise (fun a b => b.2 ≤ a.2) →
+      s.foldl (fun a e => if e.1 ≤ t' then e.2 else a) acc' ≤ s.foldl (fun a e => if e.1 ≤ t then e.2 else a) acc := by
+  induction s with
+  | nil => intro acc acc' h1 _ _; simpa using h1
+  | cons e rest ih =>
+    intro acc acc' h1 h2 h3
+    simp only [List.foldl_cons]
+    have he : e.2 ≤ acc := h2 e (List.mem_cons_self ..)
+    have hp := List.pairwise_cons.mp h3
+    have h2' : ∀ x ∈ rest, x.2 ≤ acc := fun x hx => h2 x (List.mem_cons_of_mem _ hx)
+    by_cases c : e.1 ≤ t
+    · have c' : e.1 ≤ t' := by
+        have : e.1.key ≤ t.key := c
+        have h' : t.key ≤ t'.key := h
+        exact Nat.le_trans this h'
+      simp only [c, c', if_true]
+      exact ih _ _ (Int.le_refl _) (fun x hx => hp.1 x hx) hp.2
+    · simp only [c, if_false]
+      by_cases c' : e.1 ≤ t'
+      · simp only [c', if_true]
+        exact ih _ _ he h2' hp.2
+      · simp only [c', if_false]
+        exact ih _ _ h1 h2' hp.2
 
-theorem ptOnEC_antitone (t t' : Date) (h : t ≤ t') : levelAt ptOnEC t' ≤ levelAt ptOnEC t := by
-  have h' : t.key ≤ t'.key := h
-  simp only [levelAt, ptOnEC, List.foldl, Date.le_iff, D_key, Nat.reduceMul, Nat.reduceAdd]
-  (repeat' split) <;> omega
+theorem levelAt_anti (s : Schedule) (hs : s.Pairwise (fun a b => b.2 ≤ a.2)) (h0 : ∀ e ∈ s, e.2 ≤ 100000)
+    (t t' : Date) (h : t ≤ t') : levelAt s t' ≤ levelAt s t :=
+  foldl_level_anti s t t' h 100000 100000 (Int.le_refl _) h0 hs
 
-theorem oilseed_antitone (t t' : Date) (h : t ≤ t') : levelAt oilseedSchedule t' ≤ levelAt oilseedSchedule t := by
-  have h' : t.key ≤ t'.key := h
-  simp only [levelAt, oilseedSchedule, List.foldl, Date.le_iff, D_key, Nat.reduceMul, Nat.reduceAdd]
-  (repeat' split) <;> omega
+theorem ecOnPT_antitone (t t' : Date) (h : t ≤ t') : levelAt ecOnPT t' ≤ levelAt ecOnPT t :=
+  levelAt_anti _ (by decide) (by decide) t t' h
 
-theorem vegOil_antitone (t t' : Date) (h : t ≤ t') : levelAt vegOilSchedule t' ≤ levelAt vegOilSchedule t := by
-  have h' : t.key ≤ t'.key := h
-  simp only [levelAt, vegOilSchedule, List.foldl, Date.le_iff, D_key, Nat.reduceMul, Nat.reduceAdd]
-  (repeat' split) <;> omega
+theorem ptOnEC_antitone (t t' : Date) (h : t ≤ t') : levelAt ptOnEC t' ≤ levelAt ptOnEC t :=
+  levelAt_anti _ (by decide) (by decide) t t' h
+
+theorem oilseed_antitone (t t' : Date) (h : t ≤ t') : levelAt oilseedSchedule t' ≤ levelAt oilseedSchedule t :=
+  levelAt_anti _ (by decide) (by decide) t t' h
+
+theorem vegOil_antitone (t t' : Date) (h : t ≤ t') : levelAt vegOilSchedule t' ≤ levelAt vegOilSchedule t :=
+  levelAt_anti _ (by decide) (by decide) t t' h
 
 /-- At every date Portuguese duties on Community goods are at least the Community's duties on Portuguese goods. -/
 theorem ptOnEC_slower (t : Date) : levelAt ecOnPT t ≤ levelAt ptOnEC t := by

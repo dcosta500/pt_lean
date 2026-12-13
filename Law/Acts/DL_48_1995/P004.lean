@@ -39,7 +39,8 @@ import Law.Penal.Especial
   need "do agente ou de outra pessoa mencionada na alínea a)", but a) lists the relatives of the
   *victim*. Read to the letter, stealing food for one's own child is not covered, and stealing it
   for a child of the victim is. Reading a) as a list of kinds of relationship, to be applied to the
-  agent, removes the problem.
+  agent, removes the problem. This is a drafting ambiguity that depends on the literal reading of
+  "mencionada na alínea a)", not an error that survives the purposive reading.
 
 ## Observations (not claimed as errors)
 * `leituras_tortura`: if the intention to disturb the will is required in every case, severe pain

@@ -115,7 +115,9 @@ def motivoDeCassacaoModelo (modeloApresentado modeloAprovado : Bool) : Bool := !
 
 /-- The deviation threshold never rises over the licence years (30, 25, 10). -/
 theorem limiarDesvio_antitono (a b : Nat) (h : a ≤ b) : limiarDesvio b ≤ limiarDesvio a := by
-  unfold limiarDesvio; split <;> split <;> split <;> split <;> omega
+  unfold limiarDesvio
+  repeat' split
+  all_goals omega
 
 /-- A deviation of 30 points reverts nothing in year 1 but reverts in year 2 and later: the threshold is a cliff. -/
 theorem desvio_trinta_pontos : revertePara 30 1 = false ∧ revertePara 30 2 = true ∧ revertePara 30 3 = true := by decide
@@ -125,12 +127,15 @@ alínea b) of n.º 4 allocates the unclaimed deposits. -/
 theorem lacuna_30O_n4 (desvio ano : Nat) (h : desvio ≤ limiarDesvio ano) :
     reinvestidoNaAtividade false = false ∧ revertePara desvio ano = false := by
   refine ⟨rfl, ?_⟩
-  unfold revertePara; simp; omega
+  unfold revertePara
+  exact decide_eq_false (Nat.not_lt.mpr h)
 
 /-- The two funds together never receive more than the amount, and lose at most one cent. -/
-theorem repartoFundos_soma (v : Cents) (h : 0 ≤ v) :
+theorem repartoFundos_soma (v : Int) (h : 0 ≤ v) :
     (repartoFundos v).1 + (repartoFundos v).2 ≤ v ∧ v - 1 ≤ (repartoFundos v).1 + (repartoFundos v).2 := by
-  unfold repartoFundos; simp; omega
+  unfold repartoFundos
+  show (v / 2 : Int) + v / 2 ≤ v ∧ v - 1 ≤ (v / 2 : Int) + v / 2
+  constructor <;> omega
 
 /-! ## Art. 30-P — financing of collection points -/
 
@@ -215,7 +220,8 @@ theorem reservas_isencao_dois_anos (a : Nat) : devePorReservas a = true ↔ 3 �
 
 /-- The effective ceiling never exceeds the 5 % ceiling. -/
 theorem limiteEfetivo_le_teto (l g : Cents) : limiteEfetivoReservas l g ≤ tetoReservas g := by
-  unfold limiteEfetivoReservas; omega
+  unfold limiteEfetivoReservas
+  exact Int.min_le_right _ _
 
 /-! ## Art. 30-R — licensing time limits -/
 
@@ -310,8 +316,9 @@ theorem duc_antes_do_pagamento (ano q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
     prazoComunicacaoDUC (prazoDIC ano q) < prazoPagamentoContribuicao ano q := by
   unfold prazoComunicacaoDUC prazoDIC prazoPagamentoContribuicao
   show Date.key _ < Date.key _
-  unfold Date.key
-  split <;> split <;> simp <;> omega
+  by_cases hq : q = 4
+  · simp only [if_pos hq]; unfold Date.key; dsimp only; omega
+  · simp only [if_neg hq]; unfold Date.key; dsimp only; omega
 
 /-- If the DIC is processed late, in the month in which payment is already due (second month after quarters 1 to 3), the n.º 1
 deadline for sending the DUC (20th) is later than the payment deadline (15th): the two paragraphs cannot both be met in the
@@ -319,9 +326,9 @@ order the statute presupposes. -/
 theorem duc_depois_do_pagamento_se_dic_tardia (ano q d : Nat) (h1 : 1 ≤ q) (h3 : q ≤ 3) :
     prazoPagamentoContribuicao ano q < prazoComunicacaoDUC ⟨ano, 3 * q + 2, d⟩ := by
   unfold prazoComunicacaoDUC prazoPagamentoContribuicao
+  have hq : ¬ q = 4 := by omega
   show Date.key _ < Date.key _
-  unfold Date.key
-  split <;> simp <;> omega
+  simp only [if_neg hq]; unfold Date.key; dsimp only; omega
 
 /-- Source: DL 152-D/2017 [decreto] art. 41 n.º 1 (vigor 1900-01-01). Taxable persons report to APA by 31 March of each year
 the estimate for that year and the actual quantity of the previous year. -/

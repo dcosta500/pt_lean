@@ -478,9 +478,9 @@ inductive DestinoTransporte
   deriving DecidableEq, Repr
 
 /-- Source: Lei 15/2001 [anexo] art. 108 n.º 2 (vigor 2021-02-27). Loss of the transport used in the offence of n.º 1 if the goods concerned are the more valuable part of the load and worth over 3750 €, with the exceptions of art. 19 n.º 1. -/
-def transporte108 (valorInfracao valorRestante : Nat) (semConhecimentoNemNegligenciaDoDono desproporcionada : Bool) :
-    DestinoTransporte :=
-  if valorRestante < valorInfracao ∧ 375000 < valorInfracao then
+def transporte108 (usadoNaContraOrdenacaoDoN1 : Bool) (valorInfracao valorRestante : Nat)
+    (semConhecimentoNemNegligenciaDoDono desproporcionada : Bool) : DestinoTransporte :=
+  if usadoNaContraOrdenacaoDoN1 ∧ valorRestante < valorInfracao ∧ 375000 < valorInfracao then
     if semConhecimentoNemNegligenciaDoDono then .infratorPagaOValor
     else if desproporcionada then .quantiaRazoavel
     else .perda
@@ -581,11 +581,16 @@ def crimeValor96 (todasAsAlineas : Bool) (f : Facto96) (v : Valor) (m : Modo) : 
   | .veiculo, .prestacao t => crimePeloValor (.prestacao t) m
   | .veiculo, .semPrestacao _ => false
 
-/-- Source: Lei 15/2001 [anexo] art. 109 n.º 1 (vigor 2015-01-01). Facts of art. 96 that are no crime because of the value, or done by negligence: 1500 € to 165 000 €. -/
-def introducao109n1 (todasAsAlineas : Bool) (f : Facto96) (factoDescrito : Bool) (v : Valor) (m : Modo) (k : Culpa) :
-    Option Coima :=
+/-- Source: Lei 15/2001 [anexo] art. 109 n.ºs 5, 6 (vigor 2015-01-01). Half for products taxed at the zero rate; double the maximum for n.º 2 p). -/
+def ajuste109 (taxaZero agravado : Bool) (c : Coima) : Coima :=
+  let d := if taxaZero then 2 else 1
+  { c with lo := c.lo / d, hi := (if agravado then 2 else 1) * (c.hi / d) }
+
+/-- Source: Lei 15/2001 [anexo] art. 109 n.º 1 (vigor 2015-01-01). Facts of art. 96 that are no crime because of the value, or done by negligence: 1500 € to 165 000 €, halved if the products are taxed at the zero rate (n.º 5, which covers "os números anteriores"). -/
+def introducao109n1 (todasAsAlineas taxaZero : Bool) (f : Facto96) (factoDescrito : Bool) (v : Valor) (m : Modo)
+    (k : Culpa) : Option Coima :=
   if factoDescrito && (decide (k = .neg) || !crimeValor96 todasAsAlineas f v m)
-  then some ⟨150000, 16500000, false⟩ else none
+  then some (ajuste109 taxaZero false ⟨150000, 16500000, false⟩) else none
 
 /-- Facts of n.ºs 2 and 3. Alíneas g), i) and j) of n.º 2 are revoked. -/
 inductive Facto109
@@ -651,11 +656,6 @@ def punivel109 (cumulativa : Bool) : Facto109 → Bool
 def Facto109.agravado : Facto109 → Bool
   | .p _ => true
   | _ => false
-
-/-- Source: Lei 15/2001 [anexo] art. 109 n.ºs 5, 6 (vigor 2015-01-01). Half for products taxed at the zero rate; double the maximum for n.º 2 p). -/
-def ajuste109 (taxaZero agravado : Bool) (c : Coima) : Coima :=
-  let d := if taxaZero then 2 else 1
-  { c with lo := c.lo / d, hi := (if agravado then 2 else 1) * (c.hi / d) }
 
 /-- Source: Lei 15/2001 [anexo] art. 109 n.ºs 2, 3, 5, 6 (vigor 2015-01-01). 250 € to 165 000 €, with the adjustments of n.ºs 5 and 6. -/
 def introducao109n2n3 (cumulativa taxaZero : Bool) (f : Facto109) : Option Coima :=

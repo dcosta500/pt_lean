@@ -29,10 +29,14 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
   renunciation; it is read as producing its effects for every product (the request was not obstructed).
 * Art. 263 n.º 2: "já tiver terminado o prazo de cinco anos" is read as: five years counted from the registration date
   (art. 268 n.º 5) have been completed (`≤`) on the application or priority date of the later mark.
+* Art. 230 n.º 2: "o despacho proferido no prazo de um mês" is counted from the end of the holder's period (the text
+  gives no starting point). Arts. 232 n.º 1 a) to d) and 289 n.º 1 a) to d) require the earlier mark or logo to be
+  "registado por outrem" (`marcaDeOutrem`, `logoDeOutrem`); art. 289 n.º 1 i) says "já registado", so a pending
+  application does not count there.
 * Unspecified consequences (art. 239 n.º 2 if the requirements are not met in two months) are not invented.
 
 ## Finding
-* `art266_n5_pedido_indeferido_pela_art262_n4`: art. 266 n.º 5 has the court invite the defendant to file, within 10
+* `art266_n5_pedido_e_art262_n4`: art. 266 n.º 5 has the court invite the defendant to file, within 10
   days, a request for nullity or annulment at the INPI, while the counterclaim stays pending (suspended) in court. Art.
   262 n.º 4 orders the INPI to reject "desde logo" a request when "se encontre pendente no tribunal um pedido
   reconvencional ... deduzido em momento anterior, com o mesmo objeto e entre as mesmas partes". The request filed on the
@@ -386,10 +390,12 @@ def art230_n6_caducidadeApreciada (procedimentoArt269 : Bool) : Bool := procedim
 /-- Facts for art. 232 (on goods and services of the application). -/
 structure Fatos232 where
   marcaAnterior : EstadoAnterior
+  marcaDeOutrem : Bool      -- "registada por outrem": the earlier mark belongs to someone other than the applicant
   reproduzMarca : Bool
   imitaMarca : Bool
   relProdutosMarca : Relacao
   logoAnterior : EstadoAnterior
+  logoDeOutrem : Bool       -- "registado por outrem"
   reproduzLogo : Bool
   imitaLogo : Bool
   relAtividadeLogo : Relacao
@@ -400,7 +406,8 @@ structure Fatos232 where
   doigMerecProtecao : Bool
   doigEstado : EstadoAnterior
   doigPedidoEm : Date
-  dataReferencia : Date
+  pedidoMarcaEm : Date                -- application date of the mark
+  prioridadeReivindicada : Option Date -- claimed priority date, if any
   infracaoOutrosDireitosPI : Bool
   empregaNomeOuRetrato : Bool
   falecido : Bool
@@ -413,28 +420,30 @@ structure Fatos232 where
 /-- Source: DL 110/2018 [anexo] art. 232 n.º 1 a) (vigor 1900-01-01). Reproduction of an earlier mark of another for
 identical goods or services. -/
 def art232_n1_a (f : Fatos232) : Bool :=
-  anteriorConta f.marcaAnterior && f.reproduzMarca && f.relProdutosMarca == .identicos
+  anteriorConta f.marcaAnterior && f.marcaDeOutrem && f.reproduzMarca && f.relProdutosMarca == .identicos
 
 /-- Source: DL 110/2018 [anexo] art. 232 n.º 1 b) (vigor 1900-01-01). Reproduction for similar goods, or imitation for identical
 or similar goods, that may cause error or confusion or involves a risk of association. -/
 def art232_n1_b (f : Fatos232) : Bool :=
-  anteriorConta f.marcaAnterior &&
+  anteriorConta f.marcaAnterior && f.marcaDeOutrem &&
     qualificada f.reproduzMarca f.imitaMarca f.relProdutosMarca (f.confusaoMarca || f.associacaoMarca)
 
 /-- Source: DL 110/2018 [anexo] art. 232 n.º 1 c) (vigor 1900-01-01). Reproduction of an earlier logo for an entity whose
 activity is identical to the goods or services of the mark. -/
 def art232_n1_c (f : Fatos232) : Bool :=
-  anteriorConta f.logoAnterior && f.reproduzLogo && f.relAtividadeLogo == .identicos
+  anteriorConta f.logoAnterior && f.logoDeOutrem && f.reproduzLogo && f.relAtividadeLogo == .identicos
 
 /-- Source: DL 110/2018 [anexo] art. 232 n.º 1 d) (vigor 1900-01-01). Reproduction of a logo for a similar activity, or imitation
 for an identical or similar one, if it may mislead or confuse the consumer. -/
 def art232_n1_d (f : Fatos232) : Bool :=
-  anteriorConta f.logoAnterior && qualificada f.reproduzLogo f.imitaLogo f.relAtividadeLogo f.confusaoLogo
+  anteriorConta f.logoAnterior && f.logoDeOutrem &&
+    qualificada f.reproduzLogo f.imitaLogo f.relAtividadeLogo f.confusaoLogo
 
 /-- Source: DL 110/2018 [anexo] art. 232 n.º 1 e) (vigor 1900-01-01). Reproduction or imitation of a protected denomination of
 origin or geographical indication whose application was filed before the application date (or priority date). -/
 def art232_n1_e (f : Fatos232) : Bool :=
-  f.doigReproduzOuImita && f.doigMerecProtecao && anteriorConta f.doigEstado && f.doigPedidoEm < f.dataReferencia
+  f.doigReproduzOuImita && f.doigMerecProtecao && anteriorConta f.doigEstado &&
+    f.doigPedidoEm < dataReferencia f.pedidoMarcaEm f.prioridadeReivindicada
 
 /-- Source: DL 110/2018 [anexo] art. 232 n.º 1 f) (vigor 1900-01-01). Infringement of other industrial property rights. -/
 def art232_n1_f (f : Fatos232) : Bool := f.infracaoOutrosDireitosPI
@@ -476,7 +485,7 @@ later registration: the refusal is final only once the earlier right is register
 def art232_n5_recusaDefinitiva (e : EstadoAnterior) : Bool := e == .registado
 
 /-- A pending application is enough to start the ground of n.º 1 a) but not for a final refusal. -/
-theorem art232_pedido_pendente_so_provisorio (f : Fatos232) (h : art232_n1_a f = true)
+theorem art232_pedido_pendente_so_provisorio (f : Fatos232)
     (hp : f.marcaAnterior = .pedidoPendente) : art232_n5_recusaDefinitiva f.marcaAnterior = false := by
   simp [art232_n5_recusaDefinitiva, hp]
 
@@ -584,8 +593,8 @@ theorem art258_n3_limite_seis_meses (notif hoje : Date) (p : Nat) (h : addMonths
 /-- Source: DL 110/2018 [anexo] art. 263 n.º 1 (vigor 1900-01-01). When the annulment is based on an earlier mark registered at
 least five years on the date of the request, the holder of the challenged registration may demand proof of serious
 use in the five consecutive years before that date, or of justo motivo. -/
-def art263_n1_podeExigirProva (registoAnterior pedidoAnulacao : Date) : Bool :=
-  addMonths registoAnterior 60 ≤ pedidoAnulacao
+def art263_n1_podeExigirProva (anulacaoFundadaEmMarcaAnterior : Bool) (registoAnterior pedidoAnulacao : Date) : Bool :=
+  anulacaoFundadaEmMarcaAnterior && addMonths registoAnterior 60 ≤ pedidoAnulacao
 
 /-- Source: DL 110/2018 [anexo] art. 263 n.º 1-2 (vigor 1900-01-01). Periods of five years for which use must be proved: the
 one before the request and, if the five-year non-use period (art. 268 n.º 1, counted from registration) had ended on
@@ -628,8 +637,8 @@ def art263_n6_criterioDeUso (t : TipoMarca) : CriterioUso :=
 procedure was started. -/
 def art263_n7_caducidadeApreciada (procedimentoArt269 : Bool) : Bool := procedimentoArt269
 
-/-- If the five-year period of art. 268 n.º 1 had ended before the later mark's application date, two periods of proof are
-required, and the second always ends no later than... the later mark's date: exactly two periods in that case, one otherwise. -/
+/-- Exactly two periods of proof are required when the five-year period of art. 268 n.º 1 had already ended on the later
+mark's application (or priority) date, and one otherwise. -/
 theorem art263_numero_de_periodos (r p q : Date) (pr : Option Date) :
     (art263_n2_periodosDeProva r p q pr).length =
       if addMonths r 60 ≤ dataReferencia q pr then 2 else 1 := by
@@ -677,16 +686,21 @@ def art266_n6_reconvencaoRetirada (convite : Date) (apresentouEm : Option Date) 
   | some d => !noPrazo d (art266_n5_fimPrazo convite)
   | none => true
 
-/-- FINDING. A request filed at the INPI in answer to the invitation of art. 266 n.º 5 comes after the counterclaim, between the
-same parties and on the same object, with the counterclaim still pending (suspended) in court: art. 262 n.º 4 then makes
-the INPI reject it "desde logo". On the reading that a suspended counterclaim is "pendente". -/
-theorem art266_n5_pedido_indeferido_pela_art262_n4 (convite : Date) (apresentouEm : Date)
-    (h : apresentouEm ≤ art266_n5_fimPrazo convite) :
-    -- the defendant complies with art. 266 n.º 5 (so n.º 6 does not apply) ...
+/-- Reading of "pendente no tribunal" in art. 262 n.º 4 / art. 204 n.º 4: whether a counterclaim whose proceedings are
+suspended (art. 266 n.º 1 and 5) still counts as pending. -/
+def pendenteNoTribunal (suspensaContaComoPendente suspensa : Bool) : Bool := !suspensa || suspensaContaComoPendente
+
+/-- FINDING. After the invitation of art. 266 n.º 5 the case is suspended and the defendant files at the INPI a request that
+is later than the counterclaim, between the same parties and on the same object. Whether the INPI must then reject it
+"desde logo" (art. 262 n.º 4) depends exactly on the reading of "pendente": if a suspended counterclaim is pending the
+request the court asked for is rejected; if it is not, it is admitted. The text of art. 266 n.º 5-6 only says what
+happens when the request is not filed. -/
+theorem art266_n5_pedido_e_art262_n4 (convite apresentouEm : Date) (h : apresentouEm ≤ art266_n5_fimPrazo convite) :
     art266_n6_reconvencaoRetirada convite (some apresentouEm) = false ∧
-    -- ... and the INPI must reject the request under art. 262 n.º 4 (pending, earlier, same object, same parties)
-    art262_n4_indeferidoDeImediato true true true true = true := by
-  refine ⟨?_, rfl⟩
+    art266_n5_podeSuspender true true true = true ∧
+    art262_n4_indeferidoDeImediato (pendenteNoTribunal true true) true true true = true ∧
+    art262_n4_indeferidoDeImediato (pendenteNoTribunal false true) true true true = false := by
+  refine ⟨?_, rfl, rfl, rfl⟩
   simp [art266_n6_reconvencaoRetirada, noPrazo, h]
 
 /-! ## Art. 269: declaration of caducidade -/
@@ -732,10 +746,12 @@ theorem art269_n8_nunca_depois_do_pedido (pedido : Date) (m : Option Date) (b : 
 /-- Facts for art. 289. -/
 structure Fatos289 where
   logoAnterior : EstadoAnterior
+  logoDeOutrem : Bool       -- "registado por outrem"
   reproduzLogo : Bool
   imitaLogo : Bool
   relAtividadeLogo : Relacao
   marcaAnterior : EstadoAnterior
+  marcaDeOutrem : Bool      -- "registada por outrem"
   reproduzMarca : Bool
   imitaMarca : Bool
   relProdutosAtividade : Relacao
@@ -762,22 +778,23 @@ structure Fatos289 where
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 a) (vigor 1900-01-01). Reproduction of an earlier logo for an entity of identical
 activity. -/
 def art289_n1_a (f : Fatos289) : Bool :=
-  anteriorConta f.logoAnterior && f.reproduzLogo && f.relAtividadeLogo == .identicos
+  anteriorConta f.logoAnterior && f.logoDeOutrem && f.reproduzLogo && f.relAtividadeLogo == .identicos
 
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 b) (vigor 1900-01-01). Reproduction of a logo for a similar activity, or imitation
 for an identical or similar one, if likely to mislead or confuse. -/
 def art289_n1_b (f : Fatos289) : Bool :=
-  anteriorConta f.logoAnterior && qualificada f.reproduzLogo f.imitaLogo f.relAtividadeLogo f.confusaoLogo
+  anteriorConta f.logoAnterior && f.logoDeOutrem &&
+    qualificada f.reproduzLogo f.imitaLogo f.relAtividadeLogo f.confusaoLogo
 
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 c) (vigor 1900-01-01). Reproduction of an earlier mark for goods or services
 identical to those of the activity of the entity. -/
 def art289_n1_c (f : Fatos289) : Bool :=
-  anteriorConta f.marcaAnterior && f.reproduzMarca && f.relProdutosAtividade == .identicos
+  anteriorConta f.marcaAnterior && f.marcaDeOutrem && f.reproduzMarca && f.relProdutosAtividade == .identicos
 
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 d) (vigor 1900-01-01). Reproduction of an earlier mark for similar goods or
 services, or imitation for identical or similar ones, if likely to mislead or if there is a risk of association. -/
 def art289_n1_d (f : Fatos289) : Bool :=
-  anteriorConta f.marcaAnterior &&
+  anteriorConta f.marcaAnterior && f.marcaDeOutrem &&
     qualificada f.reproduzMarca f.imitaMarca f.relProdutosAtividade (f.confusaoMarca || f.associacaoMarca)
 
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 e) (vigor 1900-01-01). Reproduction or imitation of a protected denomination of origin
@@ -798,10 +815,10 @@ def art289_n1_g (f : Fatos289) : Bool :=
 def art289_n1_h (f : Fatos289) : Bool := f.concorrenciaDesleal
 
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 i) (vigor 1900-01-01). Names, designations, figures or drawings reproducing or
-imitating a logo already registered by another, except that persons with equal patronymic names may include them if
+imitating a logo already registered by another (a registration, not a pending application: n.º 5 extends only a) to d)), except that persons with equal patronymic names may include them if
 they are perfectly distinguishable. -/
 def art289_n1_i (f : Fatos289) : Bool :=
-  anteriorConta f.logoAnterior && f.empregaElementosDeLogotipoAnterior &&
+  f.logoAnterior == .registado && f.logoDeOutrem && f.empregaElementosDeLogotipoAnterior &&
     !(f.patronimicosIguais && f.distinguemPerfeitamente)
 
 /-- Source: DL 110/2018 [anexo] art. 289 n.º 1 (vigor 1900-01-01). Some ground of n.º 1 a) to i) exists. -/
@@ -830,12 +847,12 @@ def art289_n5_recusaDefinitiva (e : EstadoAnterior) : Bool := e == .registado
 
 /-! ## Art. 298: lapse of a logotipo -/
 
-/-- Source: DL 110/2018 [anexo] art. 298 n.º 1 (vigor 1900-01-01). Besides art. 36, the registration lapses on closure and
+/-- Source: DL 110/2018 [anexo] art. 298 n.º 1 (vigor 1900-01-01). Besides art. 36, the registration lapses on a ground of art. 36 (input), on closure and
 liquidation of the establishment or extinction of the entity (a), or on non-use for five consecutive years, unless
 there is justo motivo (b). -/
-def art298_n1_caduca (encerramentoELiquidacao extincaoDaEntidade : Bool) (mesesSemUsoConsecutivos : Nat)
-    (justoMotivo : Bool) : Bool :=
-  (encerramentoELiquidacao || extincaoDaEntidade) || (60 ≤ mesesSemUsoConsecutivos && !justoMotivo)
+def art298_n1_caduca (fundamentoArt36 encerramentoELiquidacao extincaoDaEntidade : Bool)
+    (mesesSemUsoConsecutivos : Nat) (justoMotivo : Bool) : Bool :=
+  fundamentoArt36 || (encerramentoELiquidacao || extincaoDaEntidade) || (60 ≤ mesesSemUsoConsecutivos && !justoMotivo)
 
 /-- Source: DL 110/2018 [anexo] art. 298 n.º 2 (vigor 1900-01-01). The caducidade procedure follows arts. 267 to 269 with adaptations:
 the holder's answer period is that of art. 269 n.º 3-4. -/

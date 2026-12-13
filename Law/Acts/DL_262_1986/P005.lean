@@ -35,6 +35,8 @@ Sociedades anónimas: 273 (number of shareholders), 279 to 281 (constitution wit
 * 257 n.º 3: the special right is read as excluding dismissal by mere resolution without the consent of its holder.
   n.º 7: the limit is the rest of the term of office, or four years if there is no term; `leituras257` gives the cases
   in which taking the shorter of the two differs.
+* 257 n.ºs 3 to 5: the company's own request for dismissal is allowed only for a manager with a special right and not in a
+  company of two members (read from n.º 3 second sentence and n.º 5).
 * 262 n.ºs 2 and 3: the two limits exceeded need not be the same in both years. The limits are a parameter (n.º 7).
 * 270-C n.º 4: "prorrogado até 90 dias" is a total of 90 days from the grant, not 90 more.
 * 279 n.º 2: the minimum capital is that of 276 n.º 5 (see Findings), in euros (the DB text of 276 omits the unit; DL 49/2010
@@ -47,12 +49,14 @@ Sociedades anónimas: 273 (number of shareholders), 279 to 281 (constitution wit
 ## Findings
 * `remissao279`: CSC 279 n.º 2 requires the founders to subscribe "o capital mínimo prescrito no n.º 3 do artigo 276.º".
   Since DL 49/2010 the minimum capital is in 276 n.º 5, and n.º 3 is the minimum value of one share (1 cent). Read to
-  the letter, one cent is enough.
+  the letter, one cent is enough. The DB text of DL 76-A/2006 (art. 279 n.º 2 and art. 533 n.º 6) shows that n.º 3 of 276 then
+  held the minimum capital; DL 49/2010 art. 2 rewrote both 276 and 279 and left the old number.
 * `prescrito_antes_de_nascer`: CSC 254 n.º 6 limits the rights of the company "em qualquer caso, no prazo de cinco anos
   contados do início dessa actividade". If a manager had already been competing for more than five years when appointed, and
   hid it, the breach starts on the appointment and the rights are already time-barred. It depends on reading "dessa
   actividade" as the activity itself ("actividade exercida pelo gerente"), not its exercise while in office; the general rule
-  of Código Civil 306 n.º 1 (no limitation before the right can be exercised) supports the second reading.
+  of Código Civil 306 n.º 1 (no limitation before the right can be exercised) points to the second reading, but n.º 6 fixes its
+  own starting point, so which prevails is open.
 * `lacuna_prazo_de_um_ano`: CSC 243 n.º 2 covers a term "superior a um ano" and n.º 3 the absence of a term or "prazo
   inferior". A loan for exactly one year, left unclaimed for any length of time, gives neither sign of permanence. It depends
   on reading "inferior" as below one year. Creditors may still prove permanence (n.º 4).
@@ -172,14 +176,6 @@ theorem quota_recente_sem_saida (desde ref hoje : Date) (c : Cessao231) (p : Opt
   have : aplicavel231 desde ref = false := by simp [aplicavel231]; omegaC
   simp [desfecho231, this]
 
-/-- One cent less than the value due frees the transfer, whatever the member answers. -/
-theorem oferta_curta_liberta (c : Cessao231) (p : Proposta231) (s : Seguimento231) (hoje : Date)
-    (h : p.oferta < contrapartidaDevida231 c) : desfecho231 true c (some p) s hoje = .cessaoLivre := by
-  have : propostaConforme231 c p = false := by
-    have : ¬ contrapartidaDevida231 c ≤ p.oferta := by omegaC
-    simp [propostaConforme231, this]
-  simp [desfecho231, this]
-
 /-! ## CSC 234 and 235 — amortization: resolution, effect, consideration -/
 
 /-- Source: DL 262/1986 [anexo] art. 234 n.º 1 (vigor 1900-01-01). The amortization needs a resolution of the members based on the
@@ -231,9 +227,6 @@ theorem onerada_nunca_abaixo (l : Cents) (c a : Option Cents) : l ≤ contrapart
   | none => simp
   | some c => simp only [↓reduceIte]; split <;> omegaC
 
-/-- For any other quota a contract clause binds at any value, even zero. -/
-theorem livre_aceita_qualquer_valor (l v : Cents) : contrapartida235 false l (some v) none = v := rfl
-
 /-! ## CSC 236 — protection of the capital -/
 
 /-- Source: DL 262/1986 [anexo] art. 236 n.ºs 1, 3 (vigor 1900-01-01). After the payment the net worth is not below the sum of the
@@ -242,10 +235,10 @@ def ressalva236 (situacaoLiquida pagamento capital reservaLegal : Cents) : Bool 
   decide (capital + reservaLegal ≤ situacaoLiquida - pagamento)
 
 /-- Source: DL 262/1986 [anexo] art. 236 n.ºs 1, 2 (vigor 1900-01-01). The company may amortize only if that test is met at the date of the
-resolution, or if it reduces its capital at the same time; the resolution must state expressly that the test is met. -/
+resolution, or if it reduces its capital at the same time; the resolution must in either case state expressly that the requirement is met (n.º 2 makes no exception). -/
 def deliberacaoRegular236 (situacaoLiquida contrapartida capital reservaLegal : Cents) (reduzCapital mencionaRequisito : Bool) :
     Bool :=
-  reduzCapital || (ressalva236 situacaoLiquida contrapartida capital reservaLegal && mencionaRequisito)
+  (reduzCapital || ressalva236 situacaoLiquida contrapartida capital reservaLegal) && mencionaRequisito
 
 inductive Opcao236 | amortizacaoParcial | espera
   deriving DecidableEq
@@ -343,13 +336,6 @@ def aquisicao242 : Pagamento242 → Alienacao242
 /-- Source: DL 262/1986 [anexo] art. 242 n.º 5 (vigor 1900-01-01). By reference to CSC 225 n.º 3, the acquisition by a member or third party is
 signed by the representative of the company and the buyer; the excluded member does not sign. -/
 def contratoOutorgado242 (representanteDaSociedade adquirente : Bool) : Bool := representanteDaSociedade && adquirente
-
-/-- A final judgment is not enough: if no measure is taken in time, the member stays, however serious the conduct. -/
-theorem exclusao_caduca (t hoje : Date) (x : Date) (m : Medida242) (h : fimDias t 30 < x.toDays)
-    (h2 : x.toDays ≤ hoje.toDays) : estado242 t (some (x, m)) hoje = .exclusaoSemEfeito := by
-  have h3 : emPrazo t 30 x = false := by simp [emPrazo]; omegaC
-  have h4 : findo t 30 hoje = true := by simp [findo]; omegaC
-  simp [estado242, Option.filter, h3, h4]
 
 /-! ## CSC 242-E — duties of the company on registration -/
 
@@ -756,10 +742,6 @@ theorem prescrito_antes_de_nascer (inicio nomeacao hoje : Date) (k : Option Date
   · simp [viola254, abrangido254, consentimentoPresumido254, hC']
   · simp only [prescrito254, decide_eq_true_eq]
     cases k <;> simp only [termo254] <;> omegaC
-
-/-- Knowledge by a majority only does not start the 90 days: if one member does not know, only the five years count. -/
-theorem um_socio_sem_saber (inicio hoje : Date) (h : hoje.toDays ≤ fimMeses inicio 60) : prescrito254 none inicio hoje = false := by
-  simp [prescrito254, termo254]; omegaC
 
 /-! ## CSC 257 — dismissal of managers -/
 

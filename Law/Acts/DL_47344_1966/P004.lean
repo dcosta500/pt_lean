@@ -53,7 +53,8 @@ marriage), 1608 (impediment of guardianship), 1614 (six months to marry), 1626 (
 * CC 1424 n.º 1 puts the expenses on whoever owned the unit "no momento das respetivas deliberações"; CC 1424-A n.º 4
   puts on the new owner all amounts falling due after the transfer. They name different debtors exactly when the
   expense was approved up to the transfer and falls due after it (`encargos_conflito_1424`). Depends on not
-  reading 1424-A n.º 4 as the "disposição em contrário" that 1424 n.º 1 allows.
+  reading 1424-A n.º 4 (specific to transfers, "independentemente da sua natureza") as the "disposição em contrário" that
+  1424 n.º 1 allows; on that reading 1424-A prevails and there is no conflict.
 
 ## Left out
 The power of the assembly to choose the form of sale (1428 n.º 1), the rules on the sale of another's property (1687
@@ -73,8 +74,8 @@ def emMeses (s : Date) (n : Nat) (t : Date) : Bool := decide (t ≤ addMonths s 
 /-- On day `t` the whole period of `n` months started on `s` has already run. -/
 def decorridos (s : Date) (n : Nat) (t : Date) : Bool := decide (addMonths s n < t)
 
-/-- `t` is not later than `n` days after `s`. -/
-def emDias (s : Date) (n : Nat) (t : Date) : Bool := decide (t.toDays ≤ s.toDays + n)
+/-- `t` is not earlier than `s` and not later than `n` days after it. -/
+def emDias (s : Date) (n : Nat) (t : Date) : Bool := decide (s.toDays ≤ t.toDays && t.toDays ≤ s.toDays + n)
 
 theorem decorridos_eq (s : Date) (n : Nat) (t : Date) : decorridos s n t = !emMeses s n t := by
   unfold decorridos emMeses
@@ -489,7 +490,8 @@ def inicio1595 : FimDaPromessa → Date
 
 /-- Source: DL 47344/1966 [anexo] art. 1595 (vigor 1900-01-01). The right to claim back the gifts, or compensation, can
 be exercised on day `t` only within one year. -/
-def podeExigirRestituicaoOuIndemnizacao (f : FimDaPromessa) (t : Date) : Bool := emMeses (inicio1595 f) 12 t
+def podeExigirRestituicaoOuIndemnizacao (f : FimDaPromessa) (t : Date) : Bool :=
+  decide (inicio1595 f ≤ t) && emMeses (inicio1595 f) 12 t
 
 /-! ## CC 1608, 1614 — impediment of guardianship; period to marry -/
 
@@ -662,7 +664,7 @@ inductive Requerente
 spouse who did not consent or by the heirs, within six months of the applicant learning of the act and never more than
 three years after it. -/
 def podeAnular1687 (a : ActoSemConsentimento) (r : Requerente) (conhecimento celebracao t : Date) : Bool :=
-  decide (sancao1687 a = .anulavel) && decide (r ≠ .outro) &&
+  decide (sancao1687 a = .anulavel) && decide (r ≠ .outro) && decide (conhecimento ≤ t) &&
   emMeses conhecimento 6 t && emMeses celebracao 36 t
 
 /-- Acts of disposal or encumbrance of a movable. -/
@@ -859,7 +861,7 @@ def caducaPorPremorte (mortePrimeiro : Option Date) (conf : Option Confirmacao) 
   match mortePrimeiro, conf with
   | none, _ => false
   | some _, none => true
-  | some m, some c => !(emMeses m 3 c.data && c.comAFormaDaDoacao)
+  | some m, some c => !(decide (m ≤ c.data) && emMeses m 3 c.data && c.comAFormaDaDoacao)
 
 /-- Source: DL 47344/1966 [anexo] art. 1766 n.º 1 a), b) and c) (vigor 1978-04-01). Lapse of a gift between spouses:
 predecease without confirmation; marriage declared void or annulled, subject to the rules on putative marriage; divorce

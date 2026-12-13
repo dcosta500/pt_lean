@@ -47,8 +47,7 @@ import Law.Prazos.Counting
 * 693 n.º 2: interest is constant over time and measured in months; amounts are in twelfths of a cent.
 
 ## Findings
-None. Observations: `origination_clause_never_enough` (560), `creditor_always_has_a_month` and
-`month_floor_idle_if_notified_early` (652), `consignment_on_land_always_ends` (659),
+None. Observations: `origination_clause_never_enough` (560), `month_floor_idle_if_notified_early` (652), `consignment_on_land_always_ends` (659),
 `reduction_grounds_differ_in_cover` and `better_cover_without_ground` (720),
 `clash_only_on_first_day` (decree 2 and 13).
 
@@ -72,16 +71,6 @@ def closing (C : Cal) (emJuizo : Bool) (e : Date) : Nat :=
 
 /-- `k` years counted from `s` have elapsed on `t`: `t` is after the last day of the period. -/
 def yearsElapsed (s : Date) (k : Nat) (t : Date) : Bool := decide (addYears s k < t)
-
-theorem dmax_ge_right (a b : Date) : b ≤ dmax a b := by
-  unfold dmax; split
-  · exact Nat.le_refl _
-  · rename_i h; exact Nat.le_of_lt (Nat.lt_of_not_le h)
-
-theorem dmin_le_right (a b : Date) : dmin a b ≤ b := by
-  unfold dmin; split
-  · assumption
-  · exact Nat.le_refl _
 
 /-! ## Decree: entry into force and pending actions -/
 
@@ -379,11 +368,6 @@ def preemptionLapsed (C : Cal) (complete : Bool) (received : Option Date) (bound
       | none => true
       | some x => decide (e < toDays x)
 
-/-- The obligor cannot shorten the period on his own: whatever he grants, a holder not bound to a
-shorter period has at least eight days. -/
-theorem obligor_cannot_shorten (granted : Option Nat) : 8 ≤ preemptionDays none granted := by
-  simp [preemptionDays]; omega
-
 /-! ## CC 453 and 455: contrato para pessoa a nomear -/
 
 structure Nomination where
@@ -430,23 +414,12 @@ def enrichmentPrescribed (C : Cal) (emJuizo : Bool) (enriched : Date) (knewRight
     (t : Date) : Bool :=
   decide (closing C emJuizo (enrichmentTerm enriched knewRight knewPerson) < toDays t)
 
-/-- Whatever the creditor learns and whenever, the term never goes beyond twenty years from the
-enrichment. -/
-theorem enrichment_term_le_ordinary (e : Date) (a b : Option Date) :
-    enrichmentTerm e a b ≤ addYears e 20 := by
-  cases a with
-  | none => exact Nat.le_refl _
-  | some a =>
-    cases b with
-    | none => exact Nat.le_refl _
-    | some b => exact dmin_le_right _ _
-
 /-! ## CC 560: interest on interest -/
 
 structure OverdueInterest where
   /-- Day the interest fell due. -/
   due : Date
-  /-- The interest corresponds to the period from `start` to `stop`. -/
+  /-- The interest corresponds to the period from `start` (first day) to `stop` (first day after the period, exclusive), so a full year runs from 1 January to the next 1 January. -/
   start : Date
   stop : Date
   /-- Date of an agreement to capitalise it, if any. -/
@@ -534,10 +507,6 @@ def fiancaLapsesNoCall (excussion dueOnlyOnCall : Bool) (assumed demanded credit
     (called : Option Date) (t : Date) : Bool :=
   mayDemandInterpellation excussion dueOnlyOnCall assumed demanded &&
     decide (creditorLastDay < called.getD t)
-
-/-- However late the fiador gives notice, the creditor's period never ends before one month from it. -/
-theorem creditor_always_has_a_month (due notified : Date) :
-    addMonths notified 1 ≤ creditorTerm due notified := dmax_ge_right _ _
 
 /-- If the creditor is notified within a month of the due date, the one-month floor adds nothing: the
 period ends two months after the due date. -/

@@ -94,7 +94,7 @@ inductive Usurpacao
   /-- a) acting as an official, military command or public security force. -/
   | funcoesPublicas (autorizado arrogaSeQualidade : Bool)
   /-- b) practising a regulated profession, or an act proper to it. -/
-  | profissao (arrogaSePossuirOuPreencher possuiTituloEPreencheCondicoes : Bool)
+  | profissao (leiExigeTituloOuCondicoes arrogaSePossuirOuPreencher possuiTituloEPreencheCondicoes : Bool)
   /-- c) continuing in public functions after official notice of dismissal or suspension. -/
   | continuacao (notificadoOficialmenteDemissaoOuSuspensao : Bool)
 
@@ -103,7 +103,7 @@ fine up to 240 days. The claim to the quality or title may be express or tacit. 
 def pena358 (u : Usurpacao) : Option Frame :=
   let punido : Bool := match u with
     | .funcoesPublicas aut arr => !aut && arr
-    | .profissao arr tem => arr && !tem
+    | .profissao exige arr tem => exige && arr && !tem
     | .continuacao n => n
   if punido then some (upToF (yr 2) 240) else none
 
@@ -324,9 +324,9 @@ def pena365 (f : Factos365) : Option Frame :=
         | .contraordenacaoOuFaltaDisciplinar, true => upToM (yr 3))
   else none
 
-/-- Source: DL 48/1995 [corpo] art. 365 n.º 5 (vigor 1900-01-01); art. 189 n.º 1 (vigor 1900-01-01). The court must order
-public knowledge of the conviction when the victim asks for it, under art. 189: until the end of the first-instance
-hearing (at the agent's expense). -/
+/-- Source: DL 48/1995 [corpo] art. 365 n.º 5 (vigor 1900-01-01). The court must order public knowledge of the
+conviction when the victim asks for it. The deadline modelled (end of the first-instance hearing) is the one of art. 189
+n.º 1, to which n.º 5 refers ("nos termos do artigo 189.º"); art. 189 itself is not formalized here. -/
 def ordenaConhecimentoPublico (condenado requeridoPeloOfendido ateEncerramentoDaAudienciaEm1aInstancia : Bool) : Bool :=
   condenado && requeridoPeloOfendido && ateEncerramentoDaAudienciaEm1aInstancia
 

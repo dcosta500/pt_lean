@@ -25,7 +25,7 @@ instalments), 40 (prescription of reposição), 41 (issue of reposição slips),
 * Art. 50: "até 31 de Maio do ano seguinte" is read as 31 May of the year after the year of the accounts (the reference
   date of n.º 1 is 31 December of the accounts year). Whether n.º 2 and 3 (clear view, accuracy) are met is a judgment, so
   they are `Bool` inputs.
-* Art. 34 n.º 5 and 6 (competence of the member of the Government; scope by art. 57), art. 35 n.º 7 (procedure by
+* Art. 31-A n.º 2 (consultation of the debtor's status, when authorised, replaces the certificates) changes only how the status is proved, not who must check or retain, so it is not encoded. Art. 34 n.º 5 and 6 (competence of the member of the Government; scope by art. 57), art. 35 n.º 7 (procedure by
   instructions of the DGO), art. 31-A n.º 4 (saving of Lei 110/2009 art. 198) are not encoded.
 
 ## Findings
@@ -147,22 +147,23 @@ def taxShare (taxDebt contribDebt payment : Cents) : Cents :=
 def contribShare (taxDebt contribDebt payment : Cents) : Cents :=
   retention false (taxDebt + contribDebt) payment - taxShare taxDebt contribDebt payment
 
-theorem retention_cap (regular : Bool) (owed payment : Int) :
-    retention regular owed payment ≤ max 0 (retentionCap payment) := by
+/-- Whatever the debts, the retention never exceeds 25 % of the payment (for a non-negative payment). -/
+theorem retention_cap (regular : Bool) (owed payment : Int) (hp : 0 ≤ payment) :
+    retention regular owed payment ≤ payment * 25 / 100 := by
   unfold retention retentionCap
   split
-  · trace_state; omega
-  · trace_state; omega
+  · exact Int.ediv_nonneg (by omega) (by omega)
+  · exact Int.min_le_right _ _
 
-theorem retention_le_owed (owed payment : Int) (h : 0 ≤ owed) (hp : 0 ≤ payment) :
+theorem retention_le_owed (owed payment : Int) :
     retention false owed payment ≤ owed := by
   unfold retention retentionCap
-  split <;> first | omega | simp_all
+  exact Int.min_le_left _ _
 
 /-- The two shares add up to the total retention, which stays within 25 % of the payment. -/
 theorem shares_add_up (t c payment : Int) :
     taxShare t c payment + contribShare t c payment = retention false (t + c) payment := by
-  unfold contribShare; omega
+  unfold contribShare; exact (by intro a b; omega : ∀ a b : Int, a + (b - a) = b) _ _
 
 /-! ## Art. 34 -/
 
@@ -259,8 +260,9 @@ two limits are refused while smaller and larger ones are accepted. -/
 theorem instalment_gap (total baseSalary i : Int) (h : baseSalary * 30 < i * 100) (h2 : i * 100 < total * 5) :
     instalmentOk i total baseSalary = false := by
   unfold instalmentOk
-  simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]
-  omega
+  have h1 : ¬ (i * 100 ≥ total * 5) := by omega
+  have h2 : ¬ (i * 100 ≤ baseSalary * 30) := by omega
+  simp [h1, h2]
 
 /-! ## Art. 40 -/
 

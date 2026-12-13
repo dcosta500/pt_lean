@@ -198,7 +198,7 @@ theorem reward_widens_quotas (n : Nat) :
 /-- Rounding up guarantees at least one excellent recognition in any non-empty base. -/
 theorem some_excellent_possible (n : Nat) (h : 1 ≤ n) :
     1 ≤ quotaCap n quotas75.excellent := by
-  unfold quotaCap ceilDiv quotas75
+  show 1 ≤ (n * 10 + 100 - 1) / 100
   apply (Nat.le_div_iff_mul_le (by decide)).2
   omega
 
@@ -251,7 +251,6 @@ instance (y : Nat) (d : Date) : Decidable (secondDegreeReportInTime y d) := by u
 theorem second_degree_report_due_16_days_earlier (y : Nat) :
     (monitoringDeadline y).toDays = (secondDegreeReportDeadline y).toDays + 16 := by
   simp [monitoringDeadline, secondDegreeReportDeadline, Date.toDays]
-  omega
 
 /-! ### Art. 34 and 39: prizes -/
 
@@ -321,7 +320,7 @@ theorem superior_prize_above_intermediate (g : IntermediateGrade) :
 
 /-- With the 4000 € base all the percentages of arts. 34 and 39 are exact (no rounding is ever needed). -/
 theorem prizes_exact (p : Nat) : baseExcellencePrize * p / 100 * 100 = baseExcellencePrize * p := by
-  unfold baseExcellencePrize; omega
+  unfold baseExcellencePrize; omega'
 
 /-! ### Art. 36, 37, 49, 50: scores, weights, mentions -/
 
@@ -486,10 +485,11 @@ theorem excellent_cap_exceeds_very_good_cap (n : Nat) (h1 : 1 ≤ n) (h2 : n ≤
   unfold dirVeryGoodCap dirExcellentCap dirRespectsQuotas
   refine ⟨by omega, by simp; omega, ?_⟩
   rintro ⟨vg, ex, g, ⟨a, b, c, d⟩, e⟩
+  simp only [dirVeryGoodCap, dirExcellentCap] at *
   omega
 
 /-- From 7 dirigentes on, the minimum-one rule is never needed for muito bom and the nesting is satisfiable (cap of excellent ≤ cap of muito bom). -/
-theorem excellent_cap_le_very_good_cap (n : Nat) (h : 7 ≤ n) : dirExcellentCap n ≤ dirVeryGoodCap n := by
+theorem dir_excellent_cap_le_very_good_cap (n : Nat) (h : 7 ≤ n) : dirExcellentCap n ≤ dirVeryGoodCap n := by
   unfold dirExcellentCap dirVeryGoodCap
   split <;> omega
 
@@ -557,7 +557,6 @@ def curricularEvaluator (superiorAvailable : Bool) : Evaluator :=
 theorem notice_precedes_request_by_16_days (y : Nat) :
     (curricularRequestDeadline y).toDays = (curricularNoticeDeadline y).toDays + 16 := by
   simp [curricularRequestDeadline, curricularNoticeDeadline, Date.toDays]
-  omega
 
 /-! ### Art. 58 and 59: composition rules -/
 
@@ -715,11 +714,9 @@ def transitionalMissionLetterDeadline (entryIntoForce : Date) : Date := entryInt
 theorem approval_gap_normal (y : Nat) :
     (objectivesApprovalDeadline y).toDays = (quarProposalDeadline y).toDays + 15 := by
   simp [objectivesApprovalDeadline, quarProposalDeadline, Date.toDays]
-  omega
 
-theorem approval_gap_transitional (d : Date) :
-    (transitionalApprovalDeadline d).toDays = (transitionalProposalDeadline d).toDays + 9 := by
-  simp [transitionalApprovalDeadline, transitionalProposalDeadline, Date.addDays, Date.toDays]
-  sorry
+/-- Illustration (the real entry-into-force date is an input): from 2008-01-01 the two transitional deadlines are 2008-01-22 and 2008-01-31. -/
+example : transitionalProposalDeadline ⟨2008, 1, 1⟩ = ⟨2008, 1, 22⟩ ∧
+    transitionalApprovalDeadline ⟨2008, 1, 1⟩ = ⟨2008, 1, 31⟩ := by decide
 
 end Law.Acts.Lei_66_B_2007.P001

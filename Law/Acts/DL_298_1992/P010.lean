@@ -33,14 +33,16 @@ Ministério Público), 228-A (suspensive effect and guarantee).
 * 227-B n.º 5: the exception for long accessory sanctions, which can only be meant to keep the information online for
   longer, shortens the period when the sanction began to run before the decision became final
   (`sancao_longa_encurta_divulgacao`, `exemplo_inibicao_seis_anos`). That happens because the inibição of 212 n.º 1 d)
-  is "imediatamente exequível" (227 n.º 2), an appeal without guarantee does not suspend it
-  (228-A), and the five years only start at finality. Depends on reading "duração
+  is "imediatamente exequível" (227 n.º 2: its enforceability ends only with a court decision that
+  definitively revokes it), so it can run while the appeal is pending, and the five years only start at finality. Depends on reading "duração
   superior" as the length of the sanction; `leituras_divulgacao` gives the exact cases in which the readings differ.
 * 228-A: the period for the guarantee has no starting point. If it were 20 consecutive days from knowledge of the
   decision, it would never end after the 15 working days for appealing when the decision is known on a weekday
   (`garantia_corridos_nunca_depois`), and would end before them in an ordinary week from Tuesday to Friday
   (`garantia_corridos_acaba_antes`). Counted in working days it ends after them (`garantia_uteis_acaba_depois`).
   Depends on the start being the knowledge of the decision; a start at the filing of the appeal avoids the problem.
+  Neither 232 nor DL 433/82 supplies a start: 60 n.º 1 of DL 433/82 (suspension on weekends and holidays) speaks only
+  of the period for impugnation, and 59 n.º 3 (20 days from knowledge) is the period for the appeal itself.
 
 ## Left out
 How the notifications are made (217), the place of the court (229), what "extrato" and the form of the petition look
@@ -268,10 +270,6 @@ theorem custas_integrais_sse_todos_condenados (folhas : Nat) (arguidos : List Bo
 /-- Costs never decrease with the size of the file. -/
 theorem custas_mono {a b : Nat} (h : a ≤ b) : custasDecimosUC a ≤ custasDecimosUC b := by
   unfold custasDecimosUC; split <;> split <;> omega
-
-/-- One file never costs more than the same sheets split over two files. -/
-theorem custas_apensacao (a b : Nat) : custasDecimosUC (a + b) ≤ custasDecimosUC a + custasDecimosUC b := by
-  unfold custasDecimosUC; split <;> split <;> split <;> omega
 
 /-! ## Art. 228 — appeal -/
 

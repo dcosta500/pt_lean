@@ -57,8 +57,6 @@ its challenge), 2178 (reduction of gifts), 2196 (gift to the accomplice in adult
 * `reducao_ate_doze_anos`: the recipient of a gift can be sued up to twelve years after the forced heir
   learns of the call (ten to accept, two more from acceptance).
 * `indignidade_e_deserdacao_nao_coincidem`: neither list contains the other.
-* `separacao_de_facto_ate_seis_anos_nao_salva`: a separation long enough for divorce (art. 1781.º a)) does not
-  save the gift of art. 2196.º until it exceeds six years.
 * `encargo_vencido_apos_vinte_anos`: a charge first in default after the twenty years of art. 2248 n.º 3
   never allows resolution.
 
@@ -320,9 +318,9 @@ inductive Requerente
   deriving DecidableEq, Repr
 
 /-- Source: DL 47344/1966 [anexo] art. 2049 n.º 1 (vigor 1900-01-01). The court may order the notice: known person, fifteen days from the calling gone without acceptance or repudiation, request by the Public Prosecutor or an interested party. -/
-def podeNotificar (C : Cal) (conhecido : Bool) (chamamento : Date) (decisao : Option Date)
+def podeNotificar (C : Cal) (conhecido : Bool) (chamamento : Date) (aceitouOuRepudiou : Option Date)
     (r : Requerente) (t : Date) : Bool :=
-  conhecido && !ate decisao t && decide (ccEnd C chamamento.toDays 15 < t.toDays) && decide (r ≠ .outro)
+  conhecido && !ate aceitouOuRepudiou t && decide (ccEnd C chamamento.toDays 15 < t.toDays) && decide (r ≠ .outro)
 
 /-- Reaction of the notified person inside the period fixed by the court; later reactions count as `nada`. -/
 inductive Resposta
@@ -728,23 +726,7 @@ def disposicaoNula (x : Disposicao) (aberturaSucessao : Date) : Bool :=
         separadosMaisDeSeisAnos x.separadosDeFactoDesde aberturaSucessao) &&
     !x.soAlimentos
 
-/-- Separation de facto of one year is a ground for divorce (art. 1781.º a)), and divorce would save the
-gift; a separation of up to six years without divorce does not. -/
-theorem separacao_de_facto_ate_seis_anos_nao_salva (x : Disposicao) (s a : Date)
-    (hc : x.cumpliceDoAdulterio = true) (hal : x.soAlimentos = false)
-    (hj : x.separadosJudicialmente = false) (hs : x.separadosDeFactoDesde = some s)
-    (h6 : ¬ addYears s 6 < a) :
-    disposicaoNula x a = !x.casamentoDissolvido := by
-  simp [disposicaoNula, separadosMaisDeSeisAnos, hc, hal, hj, hs, h6]
-
 /-! ## Art. 2209.º: closed will -/
-
-inductive Guarda
-  | testador | terceiro | reparticaoNotarial
-  deriving DecidableEq, Repr
-
-/-- Source: DL 47344/1966 [anexo] art. 2209 n.º 1 (vigor 1900-01-01). The testator may keep the closed will, entrust it to a third party or deposit it in any notary's office. -/
-def guardaLicita (_g : Guarda) : Bool := true
 
 structure Consequencia where
   respondePelosDanos : Bool

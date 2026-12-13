@@ -31,6 +31,7 @@ import Law.Penal.ExecucaoPenas
   (`trabalhoEmFalta`). The stricter reading, under which work is excluded when more than a year is
   missing, is `trabalhoSoSeCouber`; they differ exactly when more than a year is missing.
 * 94 n.º 2: the time left to the maximum prevails over the two-year minimum ("todavia").
+* 100 n.º 2: "prorrogado por outro período até 3 anos" is read as one extension only (`prorrogacaoAdmissivel`).
 * 120: the cap is applied to one continuous suspension for each cause; overlaps are not added up here.
 
 ## Findings
@@ -39,8 +40,12 @@ import Law.Penal.ExecucaoPenas
   a ground of its own; under the other reading its limit must be supplied from n.º 1.
 * `perda_cai_nos_crimes_mais_graves`: art. 112-B keeps the loss of assets alive after limitation only if
   the limitation period is under 15 years, so it is lost for the gravest crimes (and the corruption
-  list of art. 118 n.º 1 a)) and kept for the lesser ones. Depends on art. 112-B being the only basis
-  for loss after limitation; CPP art. 398-L makes it so once there is an accusation.
+  list of art. 118 n.º 1 a)) and kept for the lesser ones. Limited to proceedings that end by limitation
+  after the accusation (or the committal decision): CPP art. 398-L ties the conversion into autonomous
+  loss proceedings to the grounds of art. 112-B, whereas CPP art. 398-K lets the Ministério Público
+  start them for cases that end in inquiry or instruction, whatever the length of the period (unless
+  limitation had run before the inquiry was opened). Depends on art. 112-B being the only basis for
+  loss at that stage.
 * `cassacao_piloto_prescreve_no_dobro`, `sem_titulo_prescreve_no_dobro`: art. 124 n.º 2 (5 years) speaks
   only of "cassação da licença de condução". Withdrawal of a pilot's title and the ban imposed on someone
   without a title (both art. 101) fall in the 10 years of n.º 1. Depends on the literal reading.
@@ -54,7 +59,6 @@ import Law.Penal.ExecucaoPenas
 * `cinco_sextos_sem_efeito`: the reference of art. 99 n.º 5 to art. 61 n.º 4 adds no case to art. 99 n.º 4.
 * `sem_minimo_de_seis_meses`: release at half under art. 99 n.º 2 lacks the six months of art. 61 n.º 2.
 * `prova_abaixo_do_minimo`: trial release lasts under two years exactly when less than that is left.
-* `pedido_so_no_fim`: with a one-year ban the request of art. 103 is possible only when the ban is over.
 
 ## Left out
 * 90-M n.º 3 (content of the extract), 93 n.º 1 beyond the fact that review is possible at any time,
@@ -521,9 +525,6 @@ someone not released under the earlier paragraphs. -/
 def trabalhoAteDoisTercosAdmissivel (c : Caso99) (requerimento : Bool) : Bool :=
   c.internamentoCessa && requerimento && !lcMetade c && decide (3 * c.cumprido < 2 * c.pena)
 
-/-- Hours of work for the days replaced: one hour a day, at most 480 (art. 58.º n.º 3). -/
-def horasDeTrabalho (dias : Nat) : Nat := min dias 480
-
 inductive Escolha99 | cumprirPena | continuarInternamento
   deriving DecidableEq, Repr
 
@@ -551,11 +552,6 @@ theorem sem_minimo_de_seis_meses (p t : Nat) (h : p ≤ 2 * t) :
 theorem leituras_do_maximo_de_um_ano (falta : Nat) :
     trabalhoEmFalta falta ≠ trabalhoSoSeCouber falta ↔ 360 < falta := by
   unfold trabalhoEmFalta trabalhoSoSeCouber; split <;> omega
-
-/-- The 480-hour ceiling of art. 58.º n.º 3 never binds here: a year of prison is at most 360 hours. -/
-theorem horas_nunca_chegam_ao_teto (falta : Nat) :
-    horasDeTrabalho (trabalhoEmFalta falta) = trabalhoEmFalta falta := by
-  unfold horasDeTrabalho trabalhoEmFalta; omega
 
 /-- Source: DL 48/1995 [corpo] art. 106 n.º 1 (vigor 1900-01-01). Execution of the prison sentence is suspended, until the condition
 ceases, when a mental anomaly arises after the crime without making the offender dangerous in the
@@ -711,12 +707,6 @@ def pedidoAdmissivel (m : MedidaNaoPrivativa) (transito : Date) (diasProvisorios
 def declaraExtinta (pedidoAdmitido pressupostosSubsistem : Bool) : Bool :=
   pedidoAdmitido && !pressupostosSubsistem
 
-/-- A ban fixed at the one-year minimum cannot be shortened: the first admissible request comes when
-the ban has already ended. -/
-theorem pedido_so_no_fim (m : MedidaNaoPrivativa) (t : Date) (pr su : Nat) (ind : Option Date) (p : Date)
-    (h : pedidoAdmissivel m t pr su ind p = true) : fimInterdicao t 12 pr su ≤ toDays p := by
-  simp [pedidoAdmissivel] at h; exact h.1.2
-
 /-! ## Loss of assets -/
 
 /-- Source: DL 48/1995 [corpo] art. 112-A n.º 1 (vigor 1900-01-01). Where payment of the value replaces loss in kind (arts. 109.º n.º 3, 110.º n.º 4, 111.º n.º 3 or special law), the loss is time-barred
@@ -745,8 +735,9 @@ otherwise by the maximum prison `hi` (days, 360-day year). -/
 def prazo118 (noCatalogo : Bool) (hi : Nat) : Nat :=
   if noCatalogo then 180 else 12 * Law.Penal.Frames.presc118 hi
 
-/-- FINDING. After limitation, the assets are still lost exactly for crimes outside the 15-year list
-with at most ten years of prison: the gravest crimes are the ones for which the loss fails. -/
+/-- FINDING (for proceedings ending by limitation after the accusation; before it CPP art. 398-K is wider).
+After limitation, the assets are still lost exactly for crimes outside the 15-year list with at most ten
+years of prison: the gravest crimes are the ones for which art. 112-B does not keep the loss. -/
 theorem perda_cai_nos_crimes_mais_graves (cat : Bool) (hi : Nat) :
     perdaSubsiste true (.prescricao (prazo118 cat hi)) = true ↔ cat = false ∧ hi ≤ 10 * 360 := by
   cases cat

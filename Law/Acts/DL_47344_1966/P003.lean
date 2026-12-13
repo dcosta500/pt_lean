@@ -30,7 +30,8 @@ Article 1276 is in the triage file.
 * CC 1278 n.º 3 says "na falta de título, a mais antiga" and does not mention two titled possessions. `melhorPosse` then
   goes on to seniority; `melhorPosseLiteral` gives no answer (`melhorPosse_leituras`). The date on which the possession
   must be more than one year old is also not stated and is an input.
-* CC 1324 n.º 3: the rights it takes away arise only if the owner cannot be determined, so the case "fizer seu o achado …
+* CC 1324 n.º 3: the loss is "sem exclusão dos que lhe possam caber como proprietário", so a finder who is also the owner
+  of the place loses that half too (`achadorEProprietarioDoLugar`). The rights it takes away arise only if the owner cannot be determined, so the case "fizer seu o achado …
   sabendo quem é o dono" has an effect only if the finder learned who the owner was after the find. `quinhoes1324` gives
   no shares when the owner can be determined.
 * CC 1337: the increase is compared with the value of the thing before the work.
@@ -300,7 +301,8 @@ def mesesEmMora : List Prestacao → Nat
   | [] => 0
   | p :: ps => (if p.emMora then p.meses else 0) + mesesEmMora ps
 
-/-- Cases of CC 780 n.º 1, to which CC 1235 refers. -/
+/-- Cases of CC 780 n.º 1, to which CC 1235 refers. The second and third require a cause attributable to the debtor
+(`por causa imputável ao devedor` governs both); the inputs state the result of that judgment. -/
 structure Casos780 where
   insolvente : Bool
   garantiasDiminuidasPorCausaImputavelAoDevedor : Bool
@@ -381,16 +383,16 @@ serves) from 25 000 euros. -/
 def formaMinima1239 (valorAlienado : Cents) : Forma :=
   if 2500000 ≤ valorAlienado then .documentoParticularAutenticado else .documentoEscrito
 
-/-- Source: DL 47344/1966 [anexo] art. 1239 (vigor 2008-07-21). The form used is enough: special rules on the alienation of
-the thing or right (`formaDaAlienacao`) apply as well, and a special law (`leiEspecial`) takes precedence. -/
+/-- Source: DL 47344/1966 [anexo] art. 1239 (vigor 2008-07-21). The form used is enough: the special rules on the alienation of
+the thing or right (`formaDaAlienacao`) always apply as well, and a special law on the form of the annuity (`leiEspecial`)
+replaces the form of the article. -/
 def formaSuficiente1239 (valorAlienado : Cents) (formaDaAlienacao leiEspecial : Option Forma) (usada : Forma) : Bool :=
-  match leiEspecial with
-  | some f => decide (f.grau ≤ usada.grau)
-  | none =>
-    decide ((formaMinima1239 valorAlienado).grau ≤ usada.grau) &&
-    (match formaDaAlienacao with
-      | some f => decide (f.grau ≤ usada.grau)
-      | none => true)
+  (match leiEspecial with
+    | some f => decide (f.grau ≤ usada.grau)
+    | none => decide ((formaMinima1239 valorAlienado).grau ≤ usada.grau)) &&
+  (match formaDaAlienacao with
+    | some f => decide (f.grau ≤ usada.grau)
+    | none => true)
 
 /-! ## CC 1267, 1282, 1278 — possession -/
 
@@ -566,6 +568,8 @@ structure Achado where
   evidentementeEscondidoEm : Option Date
   fezSeuSabendoQuemEODono : Bool
   ocultouDoProprietarioDoLugar : Bool
+  /-- The finder is himself the owner of the thing or land where the treasure was hidden. -/
+  achadorEProprietarioDoLugar : Bool
 
 /-- Source: DL 47344/1966 [anexo] art. 1324 n.º 2 (vigor 1900-01-01). The finder must announce the find or tell the
 authorities, unless it is evident that the treasure was hidden more than twenty years ago. -/
@@ -588,23 +592,27 @@ structure Quinhoes where
   deriving DecidableEq
 
 /-- Source: DL 47344/1966 [anexo] art. 1324 n.ºs 1, 3 (vigor 1900-01-01). Half to the finder (to the State if he loses it),
-half to the owner of the movable or immovable where it was hidden. `none`: not a treasure, or the owner can be determined. -/
+half to the owner of the movable or immovable where it was hidden. The loss of n.º 3 is "sem exclusão dos que lhe possam
+caber como proprietário": a finder who loses his rights also loses the half he would have as owner of the place, and the
+State takes both halves. `none`: not a treasure, or the owner can be determined. -/
 def quinhoes1324 (a : Achado) : Option Quinhoes :=
   if a.movelDeAlgumValor && a.escondidaOuEnterrada && !a.donoDeterminavel then
-    some (if perdeParaOEstado a then ⟨0, 1, 1⟩ else ⟨1, 1, 0⟩)
+    some (if perdeParaOEstado a then
+            (if a.achadorEProprietarioDoLugar then ⟨0, 0, 2⟩ else ⟨0, 1, 1⟩)
+          else ⟨1, 1, 0⟩)
   else none
 
-/-- Source: DL 47344/1966 [anexo] art. 1324 n.ºs 1, 3 (vigor 1900-01-01). Halves that go to the finder as a person: if he also
-owns the place he adds the owner's half, which the loss to the State does not touch. -/
-def metadesDoAchador (q : Quinhoes) (tambemEProprietario : Bool) : Nat :=
-  q.achador + (if tambemEProprietario then q.proprietarioDoLugar else 0)
-
-/-- The treasure is always fully shared out, and a finder who owns the place never gets less than half. -/
+/-- The treasure is always fully shared out, and a finder who owns the place and loses his rights gives the State the whole
+treasure. -/
 theorem tesouro_repartido (a : Achado) (q : Quinhoes) (h : quinhoes1324 a = some q) :
-    q.achador + q.proprietarioDoLugar + q.estado = 2 ∧ 1 ≤ metadesDoAchador q true := by
+    q.achador + q.proprietarioDoLugar + q.estado = 2 ∧
+    (a.achadorEProprietarioDoLugar = true → perdeParaOEstado a = true → q.estado = 2) := by
   unfold quinhoes1324 at h
   split at h
-  · split at h <;> (injection h with h; subst h; simp [metadesDoAchador])
+  · split at h
+    · rename_i hp
+      split at h <;> (injection h with h; subst h; simp [hp]) <;> simp_all
+    · injection h with h; subst h; simp_all
   · simp at h
 
 /-! ## CC 1329, 1337, 1343 — accession -/

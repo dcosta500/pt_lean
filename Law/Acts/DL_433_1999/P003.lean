@@ -33,11 +33,13 @@ import Law.Fiscal.CPPT
 * Art. 227 n.º 2 d): the floor and the cap are worked out by each payer: `two_payers_double_cap`.
 
 ## Findings
-* `small_wage_costs_more_than_it_brings` (art. 227 n.º 2 h)): receiving any wage or pension in the
-  month, however small, removes the whole protection of professional fees.
-* `deposit_can_fall_due_with_the_reduction_order` (art. 223 n.ºs 8-9): the bank's deposit term is
-  "o prazo referido no número anterior", which is the tax body's own term for ordering the release or
-  reduction, so both can end on the same day.
+* `small_wage_costs_more_than_it_brings` (art. 227 n.º 2 h)): on the literal reading, receiving any wage
+  or pension in the month, however small, removes the whole protection of professional fees; it depends
+  on "não aufiram" covering any amount (the qualifier "que assegurem a sua subsistência" may limit it).
+* `deposit_can_fall_due_with_the_reduction_order` (art. 223 n.ºs 8-9): an ambiguity, not a defect: the
+  bank's deposit term is "o prazo referido no número anterior", which is the tax body's own term for
+  ordering the release or reduction. Read literally both end on the same day; read as borrowing only the
+  length of the term, counted from the order, the problem disappears.
 
 ## Left out
 Art. 221 n.º 1 c): the descriptive contents of the record other than signatures. Art. 223 n.ºs 1-4,
@@ -735,19 +737,21 @@ def bankEnforcedFor (deadline today : Nat) (delivered : Option Nat) (depositValu
     | some d => decide (deadline < d)
   if late then depositValue + costs else 0
 
-/-- **Finding.** N.º 9 gives the bank "o prazo referido no número anterior", but n.º 8 is the tax body's
-term for ordering that the seizures be released or reduced. On the literal reading a timely order given on
-its last day reaches the bank on the day its deposit is due, and an order given `k` days after the report
-leaves `5 - k` days; the bank that waits past that day to learn the correct amount is enforced against for
-the whole deposit. Counting from the order leaves the full five days. -/
+/-- **Reading-dependent ambiguity.** N.º 9 gives the bank "o prazo referido no número anterior", but n.º 8
+is the tax body's term for ordering that the seizures be released or reduced, counted from its receipt of
+the bank's report. On the literal reading a timely order given `k` days after the report leaves the bank
+`5 - k` days to deposit (none if the order comes on the last day), and a bank that deposits one day after
+the end is enforced against for the whole deposit (n.º 10). Counting the five days from the order
+(`bankDepositEndFromOrder`) leaves it the full term. The article does not say which is meant. -/
 theorem deposit_can_fall_due_with_the_reduction_order (received : Nat) :
-    bankDepositEndLiteral received = releaseOrderEnd received ∧
     (∀ k, k ≤ 5 → bankDepositEndLiteral received - (received + k) = 5 - k) ∧
+    bankDepositEndLiteral received - (releaseOrderEnd received) = 0 ∧
     (∀ order, bankDepositEndFromOrder order - order = 5) ∧
     (∀ value costs, bankEnforcedFor (bankDepositEndLiteral received) (releaseOrderEnd received + 1)
       (some (releaseOrderEnd received + 1)) value costs = value + costs) := by
-  refine ⟨rfl, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro k hk; unfold bankDepositEndLiteral releaseOrderEnd; omega
+  · unfold bankDepositEndLiteral; omega
   · intro o; unfold bankDepositEndFromOrder; omega
   · intro v c; simp [bankEnforcedFor, bankDepositEndLiteral]
 
@@ -828,10 +832,12 @@ def netFeesQ (gross : Nat) : Nat := 3 * gross
 
 /-- Source: DL 433/1999 [anexo] art. 227 n.º 2 a), b) e c) (vigor 2022-06-28). Monthly exempt amount in
 quarter-cents: two thirds of the net part, at most three minimum wages and, if the debtor has no other
-income, at least one. -/
+income, at least one; never more than the whole amount paid (a floor cannot protect money that is not
+there). -/
 def exemptFeesQ (smn gross : Nat) (hasOtherIncome : Bool) : Nat :=
   let capped := min (2 * netFeesQ gross / 3) (4 * (3 * smn))
-  if hasOtherIncome then capped else max capped (4 * smn)
+  -- the floor cannot protect more than the debtor is actually paid
+  min (4 * gross) (if hasOtherIncome then capped else max capped (4 * smn))
 
 /-- Source: DL 433/1999 [anexo] art. 227 n.º 2 d) (vigor 2022-06-28). The limits are worked out once a month
 over everything the same payer owes: the exemption is that of the month's total. -/
@@ -879,11 +885,13 @@ theorem two_payers_double_cap (smn a b : Nat) (o : Bool) (ha : 6 * smn ≤ a) (h
       exemptMonthQ smn [a, b] o = 4 * (3 * smn) := by
   cases o <;> simp [exemptMonthQ, exemptFeesQ, netFeesQ] <;> omega
 
-/-- **Finding.** Alínea h) removes the whole exemption as soon as the debtor receives *any* wage, pension or
-similar income in the month. A wage of `w` cents that is below both half the fee and three minimum wages is
-worth less than the exemption it destroys, even if the wage itself is kept whole. Reading: "não aufiram"
-covers any amount, and fees are not themselves protected by the general rule of CPC art. 738 n.º 1 (whose
-n.º 8 f) repeats the same exclusion for fees). -/
+/-- **Finding (reading-dependent).** Read literally, alínea h) removes the whole exemption as soon as the
+debtor receives *any* wage, pension or similar income in the month. A wage of `w` cents that is below both
+half the fee and three minimum wages is worth less than the exemption it destroys, even if the wage itself
+is kept whole. Readings: (i) "não aufiram" covers any amount (modelled here); (ii) the closing words "que
+assegurem a sua subsistência" qualify the whole list, so a small wage does not trigger h): then the cliff
+moves to the wage that secures subsistence and does not disappear. Fees are not themselves protected by
+the general rule of CPC art. 738 n.º 1 (whose n.º 8 f) repeats the same exclusion for fees). -/
 theorem small_wage_costs_more_than_it_brings (smn g w : Nat) (o : Bool) (hw : 0 < w) (h1 : 2 * w < g)
     (h2 : w < 3 * smn) :
     applicableExemptionQ smn g w o = 0 ∧

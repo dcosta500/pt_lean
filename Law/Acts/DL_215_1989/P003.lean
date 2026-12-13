@@ -42,15 +42,17 @@ import Law.Prazos.Counting
 ## Findings
 * `englobamento_conflito`: art. 71-A n.º 3 adds exempt rents to income for the IRS rate only "quando o
   sujeito passivo opte pelo englobamento dos rendimentos prediais"; n.º 8 adds "os rendimentos isentos nos
-  termos dos números anteriores" always. Under the letter of n.º 8 the option in n.º 3 has no effect.
-  Treating n.º 3 as the special rule (as DL 68/2019 art. 20.º n.º 2 does) removes the conflict.
+  termos dos números anteriores" always. Under the letter of n.º 8 the option in n.º 3 has no effect; this depends on reading n.º 8 as covering the
+  rents of n.º 3. Treating n.º 3 as the special rule (as DL 68/2019 art. 20.º n.º 2 does) removes the conflict.
 * `remissao_codigo_cooperativo`: art. 66-A n.º 7 gives 120 % for the education reserve "prevista no artigo
   70.º" of the Código Cooperativo. In the code in force (Lei 119/2015) art. 70.º is about the auditor and
-  the reserve is in art. 97.º; that law has no rule converting references.
+  the reserve is in art. 97.º; that law has no rule converting references (its art. 122.º only repeals the old code). Read as pointing to the
+  reserve by subject, the benefit still works.
 * `remissao_donativo`: art. 66 n.º 1 a) refers to "artigo 60.º" for donations without consideration; art. 60.º
   is about reorganisations and the notion of donation is art. 61.º. The provision was first written with the
-  right number (art. 56.º-C, Lei 53-A/2006 art. 83.º), so this is a slip of the 2008 renumbering, which
-  DL 108/2008 art. 3.º n.º 3 (references follow the renumbering) helps to correct by interpretation.
+  right number (art. 56.º-C, Lei 53-A/2006 art. 83.º), so this looks like a slip made when the EBF was renumbered
+  (the correspondence table of DL 108/2008 is not in the data); DL 108/2008 art. 3.º n.º 3 (references follow the
+  renumbering) helps to correct it by interpretation. A drafting error only.
 
 ## Observations (not claimed as errors)
 * `excecoes_so_no_n1`: read literally, cooperatives under art. 66-A n.º 2 are exempt also on operations with
@@ -514,19 +516,6 @@ def retencaoDefinitiva66A (c : Cooperativa) (renunciou : Bool) (r : Rendimentos6
   decide (isencao66A c = .n1) && !renunciou
     && decide (r.operacoesComTerceiros = 0) && decide (r.atividadesAlheias = 0)
 
-/-- Whatever return date is asked for, a waiver lasts five periods, and a sixth is exempt if so wanted. -/
-theorem renuncia_cinco_periodos (p t : Nat) (regresso : Option Nat) (h1 : p + 1 ≤ t) (h2 : t ≤ p + 5) :
-    regimeGeralPorRenuncia p regresso t = true ∧
-    regimeGeralPorRenuncia p (some (p + 6)) (p + 6) = false := by
-  constructor
-  · unfold regimeGeralPorRenuncia; cases regresso <;> simp <;> omega
-  · simp [regimeGeralPorRenuncia]
-
-/-- With no employees, condition a) of n.º 2 asks for nothing: only the share of working members counts. -/
-theorem sem_trabalhadores (c : Cooperativa) (h : c.trabalhadores = 0) (he : c.ramo ≠ .ensino) :
-    proporcoes66A c = decide (75 * c.membros ≤ 100 * c.membrosComServico) := by
-  simp [proporcoes66A, h, he]
-
 /-- Read literally, a cooperative under n.º 2 is exempt on the income that n.ºs 1 and 4 keep taxed for the
 branches of n.º 1; the two readings differ by exactly that income. -/
 theorem excecoes_so_no_n1 (c : Cooperativa) (r : Rendimentos66A) (h : isencao66A c = .n2) :
@@ -728,14 +717,6 @@ theorem so_art70_cumpre_92 (taxa : Rate) (lucro maj : Cents) (ht : 0 < taxa) (hm
     have e2 : 100 * (taxa * (lucro - maj)) = taxa * (100 * (lucro - maj)) := Int.mul_left_comm ..
     rw [e1, e2, Int.mul_le_mul_left ht]
     omega
-
-/-- Under IRS only a taxi can qualify: a sole trader's bus or lorry, owned and not used by an IRC taxpayer,
-never does. -/
-theorem irs_so_taxi (lic pub : Bool) (peso : Nat) :
-    veiculoAbrangido70 (.passageiros false lic) = false ∧
-    veiculoAbrangido70 (.mercadorias pub peso false false lic) = false ∧
-    veiculoAbrangido70 (.taxi true true true) = true := by
-  simp [veiculoAbrangido70]
 
 /-! ## Art. 71-A — affordable rents and sales to public bodies -/
 

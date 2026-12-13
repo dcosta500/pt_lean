@@ -51,7 +51,7 @@ non-separable ECAL packaging in 29 n.º 8 (`ecal_fora_do_n8`) is read as leaving
 by the packaging as a whole, not as a defect.
 
 ## Left out
-* Administrative cooperation and competences (19 n.os 4, 5, 8, 9, 11; 20 n.º 6; 23 n.os 5, 6, 7, 9, 10, 12, 14 to 18;
+* Administrative cooperation and competences (19 n.os 4, 5, 8, 9, 11; 20 n.º 6; 23 n.os 5, 6, 7, 10, 12, 14 to 18; 25-A n.º 4 (study due 31 December 2022, spent);
   24 n.os 1 to 5, 7, 9; 26 n.os 1, 4; 28 n.os 2, 3, 6, 7, 8; 29 n.º 6 is modelled, n.º 10 revoked; 30 n.os 1 to 5;
   30-B n.º 5; 30-D n.os 3 to 5; 30-G n.os 1, 3, 4; 30-J n.os 1 to 4, 9 to 12) where there is no decidable condition
   beyond what is modelled.
@@ -577,16 +577,21 @@ theorem existe_licenca_conforme :
     licencaConforme (fun a => if a = 2026 then 70000 else if a = 2027 then 80000 else if a = 2028 then 85000 else 90000) = true := by
   decide
 
-/-- Whatever the licence, the 2028 target lies strictly between 80 % and 90 %: the statute fixes no figure for 2028 but forces one. -/
-theorem meta2028_entre (metas : Nat → Rate) (h : licencaConforme metas = true) :
-    80000 < metas 2028 ∧ metas 2028 < 90000 := by
-  simp [licencaConforme] at h
-  omega
+/-- Whatever the licence, the 2028 target must exceed 80 %: the 2027 minimum is 80 % and the target must rise strictly
+each year, so the statute forces a figure for 2028 that it does not state (and the 2029 target must exceed it). -/
+theorem meta2028_acima_de_80 (metas : Nat → Int) (h : licencaConforme metas = true) :
+    80000 < metas 2028 ∧ metas 2028 < metas 2029 := by
+  unfold licencaConforme at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨_, h2⟩, _⟩, h4⟩, h5⟩, h6⟩ := h
+  exact ⟨Int.lt_of_le_of_lt h2 h5, h6⟩
 
-/-- A licence cannot keep the target at 70 % through 2027: increase is strict. -/
-theorem licenca_sem_estagnar (metas : Nat → Rate) (h : licencaConforme metas = true) :
+/-- A licence cannot keep the 2026 target unchanged in 2027: the increase is strict. -/
+theorem licenca_sem_estagnar (metas : Nat → Int) (h : licencaConforme metas = true) :
     metas 2026 < metas 2027 := by
-  simp [licencaConforme] at h
+  unfold licencaConforme at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨_, h2⟩, _⟩, h4⟩, h5⟩, h6⟩ := h
   omega
 
 /-! ## 30-F — refund of the deposit -/
@@ -696,14 +701,14 @@ def deverDeRecolha (vendeBebidasSDR : Bool) (areaCentesimosM2 : Nat) (quotaAlime
 def tipoDePonto (escolheAutomatico : Bool) : TipoPonto := if escolheAutomatico then .automatico else .manual
 
 /-- A shop of 400 m2 or more with at least 10 % food trade must receive all SDR packaging. -/
-theorem grande_recebe_tudo (area : Nat) (q : Rate) (c d p : Bool) (ha : 40000 ≤ area) (hq : 10000 ≤ q) :
+theorem grande_recebe_tudo (area : Nat) (q : Int) (c d p : Bool) (ha : 40000 ≤ area) (hq : 10000 ≤ q) :
     deverDeRecolha true area q c d p = .todasAsEmbalagensSDR := by
   have h1 : ¬ area ≤ 5000 := by omega
   have h2 : ¬ q < 10000 := by omega
   simp [deverDeRecolha, isentoDeRecolha, h1, h2, ha]
 
 /-- A large shop with little food trade is exempt despite n.º 1 a): n.º 4 applies "independentemente da área". -/
-theorem grande_sem_alimentar_isenta (area : Nat) (q : Rate) (c d p : Bool) (hq : q < 10000) :
+theorem grande_sem_alimentar_isenta (area : Nat) (q : Int) (c d p : Bool) (hq : q < 10000) :
     deverDeRecolha true area q c d p = .nenhum := by
   simp [deverDeRecolha, isentoDeRecolha, hq]
 
@@ -760,7 +765,7 @@ def responsavelRecolhaETratamento (notificacao hoje : Date) (resposta : Option (
 def contaParaMetasSGRU (recolhidoViaSDR : Nat) (recolhidoSGRU : Nat) : Nat := recolhidoSGRU + recolhidoViaSDR
 
 /-- Silence for more than 60 days after notification is the same as renunciation: the entidade gestora takes over. -/
-theorem silencio_equivale_renuncia (n h d : Date) (hh : n.addDays 60 < h) :
+theorem silencio_equivale_renuncia (n h : Date) (hh : n.addDays 60 < h) :
     responsavelRecolhaETratamento n h none = .entidadeGestoraSDR := by
   simp [responsavelRecolhaETratamento, hh]
 

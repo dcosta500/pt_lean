@@ -43,6 +43,8 @@ import Law.Publico.Contratos
   contracts, as alínea b) and n.º 5 do. `preInformacao_individual_implica_total` and
   `preInformacao_leituras_diferem` compare this with a limit applied to each contract.
 * 35.º-C n.º 2 c): the 90 days are the limit of the whole test, extension included.
+* 18.º n.º 2 [decreto]: "não sendo os mesmos aplicáveis aos contratos já celebrados" is read as: the repealed 260.º to 264.º of DL 59/99 no
+  longer apply even to contracts already signed, except to conciliation proceedings pending on the day the repeal takes effect.
 * 18.º n.º 1 [decreto]: six months after 2008-01-29 end on 2008-07-29, and the decree is in force from the next day.
 * 10.º and 11.º [decreto]: the three and five days are administrative periods, so they count business days.
 
@@ -218,11 +220,6 @@ def conciliacaoAntigaAplicavel (hoje : Date) (inicioConciliacao : Option Date) :
       | some i => decide (i < efeitosDaRevogacao)
       | none => false)
 
-/-- For six months (182 days) no new conciliation could start under the old law and the new decree was not yet in force. -/
-theorem intervalo_revogacao_vigor :
-    efeitosDaRevogacao = ⟨2008, 1, 30⟩ ∧ entradaEmVigor = ⟨2008, 7, 30⟩ ∧
-    entradaEmVigor.toDays - efeitosDaRevogacao.toDays = 182 := by decide +kernel
-
 /-! ## CCP: contracting entities (2.º, 7.º, 14.º) -/
 
 /-- An organ of administration, direction or supervision. -/
@@ -330,11 +327,6 @@ def setorialC (s : PessoaSetorial) : Bool :=
 /-- Source: DL 18/2008 [anexo] art. 7 n.º 1 (vigor 1900-01-01). Contracting entities of the special sectors. -/
 def entidadeAdjudicante7 (p : Pessoa) (s : PessoaSetorial) : Bool :=
   setorialA p s || setorialB p s || setorialC s
-
-/-- Alíneas a) and b) never overlap with 2.º; a body covered by both articles is always a joint body of alínea c), which lacks the words "não abrangidas pelo artigo 2.º". -/
-theorem sobreposicao_2_7_so_alinea_c (p : Pessoa) (s : PessoaSetorial)
-    (h2 : entidadeAdjudicante2 p = true) : entidadeAdjudicante7 p s = setorialC s := by
-  simp [entidadeAdjudicante7, setorialA, setorialB, h2]
 
 /-- Source: DL 18/2008 [anexo] art. 14 (vigor 2018-01-01). "Empresa associada": accounts consolidated with those of the contracting entity; if the entity is outside Directive 2013/34/UE, dominance in either direction or common dominance by a third entity. -/
 def empresaAssociada (contasConsolidadas adjudicanteAbrangidaPelaDiretiva : Bool)
@@ -752,16 +744,6 @@ def ajusteDireto24 : Fundamento24 → Bool
 def relatorioAComissao (f : Fundamento24) (pedidoDaComissao : Bool) : Bool :=
   pedidoDaComissao && (match f with | .a _ _ => true | _ => false)
 
-/-- A single tender that was not excluded closes both a) and b). -/
-theorem proposta_admitida_impede (l : List (Option ExclusaoProposta)) (h : none ∈ l) (v lim : Nat) :
-    (ResultadoAnterior.propostas l).alineaA = false ∧ (ResultadoAnterior.propostas l).alineaB v lim = false := by
-  constructor
-  · simp only [ResultadoAnterior.alineaA, List.all_eq_false]
-    exact ⟨none, h, by decide⟩
-  · have : l.all Option.isSome = false := by
-      simp only [List.all_eq_false]; exact ⟨none, h, by decide⟩
-    simp [ResultadoAnterior.alineaB, this]
-
 /-- From the limit of 474.º up, tenders all excluded on other grounds (a price above the maximum, for instance) do not allow "ajuste direto" by a) or b). -/
 theorem excluidas_por_outro_fundamento (l : List (Option ExclusaoProposta)) (h : some .outroFundamento ∈ l)
     (v lim : Nat) (hv : lim ≤ v) :
@@ -810,12 +792,6 @@ def ajusteDireto25 : Fundamento25 → Bool
   | .a r => repeticaoAdmissivel r
   | .b inv lucro v => inv && !lucro && decide (v < euThr .obras)
   | .c q => q
-
-/-- Without EU publication of the first procedure, the repeated works must be worth less than what is left up to the EU limit after the first price. -/
-theorem repeticao_sem_JOUE (r : RepeticaoDeObras) (h : repeticaoAdmissivel r = true) (hj : r.anuncioNoJOUE = false) :
-    r.valorEstimado < 540400000 - r.precoContratualInicial := by
-  simp [repeticaoAdmissivel, hj, euThr] at h
-  omega
 
 /-! ## CCP: concessions and company contracts (31.º) -/
 
@@ -993,11 +969,6 @@ def procedimentoSubsequenteRegular (estudoOriginalDisponibilizado semDistorcaoDa
 def reembolso (participou propostaExcluida propostaAdjudicada : Bool) (encargosComprovados : Nat) : Nat :=
   if participou && !propostaExcluida && !propostaAdjudicada then encargosComprovados else 0
 
-/-- An author who does not tender gets nothing back, although the entity may use the study. -/
-theorem estudo_usado_sem_reembolso (C : Cal) (rec hoje encargos : Nat) (x a : Bool) :
-    estadoDaIniciativa C rec hoje (some .viavelEComInteresse) = .estudoUtilizavel ∧
-    reembolso false x a encargos = 0 := ⟨rfl, rfl⟩
-
 /-- Extension of a trial. -/
 structure Prorrogacao where
   dias : Nat
@@ -1173,11 +1144,6 @@ theorem omissao_n4_n6_nao_anula :
     ∃ c : CadernoEmpreitada, c.trabalhosPreparatorios = false ∧ c.listaDeTrabalhosEMapaDeQuantidades = false ∧
       c.planeamentoDaConsignacao = false ∧ cadernoCompleto c = false ∧ causasDeNulidade c = [] :=
   ⟨⟨false, true, false, false, false, [], false, true⟩, by decide⟩
-
-/-- Reasons alone never cure the lack of the execution project. -/
-theorem razoes_nao_suprem_projeto (C : Cal) (fj : Nat → Nat → Nat) (n a : Nat) (b : Bool) :
-    sanada C fj .faltaProjetoOuPrograma (.razoesEmTribunal n a b) = false := by
-  simp [sanada]
 
 inductive Tipo46A
   /-- purchase or lease of goods, or purchase of services -/

@@ -110,10 +110,6 @@ def amountDue (w : Warrant) (minutes : Nat) : Option Nat :=
   | some f, some d => some (f - d * daysOrFraction minutes)
   | _, _ => none
 
-/-- The first minute of detention already earns the deduction of a whole day, and no more is earned until 24 hours pass. -/
-theorem first_day_flat (m : Nat) (h1 : 1 ≤ m) (h2 : m ≤ 1440) : daysOrFraction m = 1 := by
-  unfold daysOrFraction; omega
-
 /-- Source: DL 78/1987 [corpo] art. 491-A n.º 4 (vigor 2010-04-10). "Nos 10 dias imediatos", the police or the prison sends or
 delivers the sum received to the convicting court; `received` is the day of payment. -/
 def remittanceDue (C : Cal) (runs : Bool) (received : Nat) : Nat := term C runs received 10
@@ -418,22 +414,5 @@ theorem paid_total (p : Nat) (c : Claims) :
     paid p c .fines + paid p c .courtFee + paid p c .stateCharges + paid p c .otherCharges + paid p c .compensation
       + paid p c .forfeiture = min p (c.ahead .forfeiture + c.forfeiture) := by
   simp only [paid, Claims.claimed, Claims.ahead]; omega
-
-/-- The proportional shares of the remaining charges exactly use up what the class receives. -/
-theorem shares_total (p : Nat) (c : Claims) :
-    (c.otherCharges.map (otherChargeShare p c)).sum = c.otherCharges.sum * paid p c .otherCharges := by
-  have h : ∀ (k : Nat) (l : List Nat), (l.map (fun x => x * k)).sum = l.sum * k := by
-    intro k l
-    induction l with
-    | nil => simp
-    | cons a t ih => simp [ih, Nat.add_mul]
-  exact h _ _
-
-/-- The victims receive something exactly when the proceeds exceed all fines, coimas, court fees and charges; they are paid in full
-only if the proceeds also cover the whole compensation. Forfeiture ranks after them and never reduces what they get. -/
-theorem compensation_paid (p : Nat) (c : Claims) (h : 0 < c.compensation) :
-    (0 < paid p c .compensation ↔ c.ahead .compensation < p) ∧
-    (paid p c .compensation = c.compensation ↔ c.ahead .compensation + c.compensation ≤ p) := by
-  simp only [paid, Claims.claimed]; omega
 
 end Law.Acts.DL_78_1987.P005

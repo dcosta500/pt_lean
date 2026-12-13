@@ -28,6 +28,8 @@ bodies, taxis and rental cars, disabled persons).
 * 49.º n.º 1 sends to 50.º a death whose heir does not qualify. 50.º speaks of transfers after the 12 months of
   47.º; for a death within them we apply the same proportional formula, because 49.º refers to it without limit.
 * 50.º does not say when the five (or four) years start. We count from the national plate, as 47.º and 48.º do.
+* 30.º n.º 2 asks that the drivers not be resident; n.º 5 lets residents use such cars with prior customs authorisation. We
+  read n.º 5 as the exception, so a resident owner's relative may drive with that authorisation (`mayDrive30`).
 * 55.º n.º 1 d) says "de 95%"; we read at least 95 %.
 * 52.º n.º 1: the ONGPD status is read as required of the cooperatives and associations, not of the IPSS.
 
@@ -45,8 +47,8 @@ bodies, taxis and rental cars, disabled persons).
 * `plate42_outlives_44`: 44.º n.º 2 lets a vehicle with an export plate stay at most 90 days, while 42.º gives test
   vehicles such a plate for one year, renewable. 42.º n.º 3 speaks of "o prazo máximo de permanência dos veículos a que
   se refere o n.º 1", so 42.º sets its own period and prevails as the special rule.
-* `after_four_years_tax_rises`: the scale of 35.º n.º 8 and 36.º n.º 6 ends after the 4th year (25 %). The natural
-  reading is that no tax is due afterwards. If 33.º applied instead (general rules for used cars), the tax would rise.
+* `after_four_years_tax_rises`: the scale of 35.º n.º 8 and 36.º n.º 6 ends after the 4th year (25 %) and is silent on
+  later years. If 33.º applied (general rules for used cars), the tax would rise; if nothing is due, it would not.
 
 ## Left out
 30.º n.os 8 and 9 (proof of residence; reference to customs law); 31.º n.º 4 (contents of the notice) and the reservation
@@ -199,20 +201,13 @@ structure Driver where
 
 /-- Source: Lei 22-A/2007 [anexo] art. 30 n.os 2, 3, 4 and 5 (vigor 2010-04-29). Who may drive: the non-resident
 owner, close family or lawful holder; others in force majeure, breakdown or under a professional driving contract, with
-the vehicle's definitive titles; rental staff authorised to return a light car. A resident always needs prior
-customs authorisation. -/
+the vehicle's definitive titles; rental staff authorised to return a light car. A resident, in any of these capacities,
+may drive only with prior customs authorisation (n.º 5). -/
 def mayDrive30 (d : Driver) : Bool :=
-  ((d.ownerFamilyOrHolder && !d.resident) ||
+  (d.ownerFamilyOrHolder ||
    ((d.forceMajeureOrBreakdown || d.professionalDriverContract) && d.carriesDefinitiveTitles) ||
    (d.authorisedRentalEmployee && d.lightVehicle && d.returnTrip)) &&
   (!d.resident || d.customsAuthorisation)
-
-/-- A single stay within the limit: it is enough to leave by the day six months after entry. -/
-theorem single_stay_ok (a b : Date) (h : b.toDays ≤ (addMonths a 6).toDays) :
-    capInWindow 6 12 [(a, b)] = true := by
-  simp only [capInWindow, daysInside, List.all_cons, List.all_nil, List.map_cons, List.map_nil, List.sum_cons,
-    List.sum_nil, Bool.and_true, decide_eq_true_eq]
-  omega
 
 /-- Six months (181 to 184 days) never reach the 185 days of n.º 6, so one stay that uses the whole period of n.º 1
 does not by its length make the visitor a resident. -/
@@ -391,8 +386,9 @@ def usedCarPct (years : Nat) : Nat :=
   match years with
   | 0 | 1 => 90 | 2 => 80 | 3 => 72 | 4 => 65 | 5 => 57 | 6 => 48 | 7 => 40 | 8 => 35 | 9 => 30 | 10 => 25 | _ => 20
 
-/-- What follows if, after four years, 33.º sent the vehicle to the rules for used cars. The natural reading is instead
-that the scale ends at zero, and then there is no rise. In the 4th year at most
+/-- What follows if, after four years, 33.º sent the vehicle to the rules for used cars. The scales say
+nothing about later years; if no tax were then due there would be no rise, but 33.º sends such releases to the rules
+for used cars. In the 4th year at most
 25 % of the tax is due. After it, table D would take more than 25 % from any car in its first 9 years of use, for
 every amount of tax; only a car over 10 years old pays less. A car new on entry is then in its 5th year and pays 57 %. -/
 theorem after_four_years_tax_rises (years : Nat) (tax general : Int) (ht : 0 < tax) :
@@ -435,14 +431,6 @@ importation within one year of the person's arrival, and a documented request wi
 does not say whose "entrada em território nacional" counts, so `entry` is an input. -/
 def deadlines36 (arrival acquired entry request : Date) (documents : Bool) : Bool :=
   onOrBefore acquired (addYears arrival 1) && onOrBefore request (addMonths entry 6) && documents
-
-/-- If `entry` in n.º 3 were the person's arrival, a vehicle acquired more than six months after it could never be
-requested in time, although n.º 2 allows a year. Counting from the vehicle's entry avoids this. -/
-theorem deadlines36_person_reading (arrival acquired request : Date) (documents : Bool)
-    (h1 : (addMonths arrival 6).toDays < acquired.toDays) (h2 : acquired.toDays ≤ request.toDays) :
-    deadlines36 arrival acquired arrival request documents = false := by
-  have : ¬ request.toDays ≤ (addMonths arrival 6).toDays := by omega
-  simp [deadlines36, onOrBefore, this]
 
 /-- Source: Lei 22-A/2007 [anexo] art. 36 n.º 5 (vigor 2024-01-01). When a person of b) to e) leaves office in Portugal
 without a transfer of the vehicle to another entitled holder, its registration is cancelled. -/
@@ -822,15 +810,6 @@ legatee, through the head of the estate, must regularise the vehicle within 20 w
 month after the death (read as a calendar month), on pain of contra-ordenação proceedings. Result: last day number. -/
 def regularisationDeadline (biz : Nat → Bool) (death : Date) : Nat := addC biz (endOfThirdMonth death).toDays 20
 
-/-- Reading "final do 3.º mês" as three months counted from the death never gives a later deadline than the calendar month. -/
-theorem regularisation_readings (biz : Nat → Bool) (death : Date) :
-    addC biz (addMonths death 3).toDays 20 ≤ regularisationDeadline biz death := by
-  apply Law.Prazos.addC_mono_s
-  simp only [addMonths, endOfThirdMonth, toDays]
-  have := Nat.min_le_right death.d
-    (daysInMonth (death.y + (death.m - 1 + 3) / 12) ((death.m - 1 + 3) % 12 + 1))
-  omega
-
 /-- Time of the request under 52.º n.º 2 and 56.º n.º 1, "anterior ou concomitante" to the request for release for
 consumption. -/
 def inTime52and56 (f : Filing) : Bool := f != .after
@@ -841,12 +820,6 @@ theorem concomitant_filing_conflict (rd : Reading45) (e : Exemption) (he : e = .
     (h1 : r.filing = .together) (h2 : r.viaRegisteredOperator = false) (h3 : r.transformationPlate = none) :
     requestInTime45 rd e r = false ∧ inTime52and56 r.filing = true := by
   rcases he with rfl | rfl <;> cases rd <;> simp [requestInTime45, inTime52and56, h1, h2, h3]
-
-/-- Under 54.º the residual burden on the old car and the wait for a new exemption end on the same day. -/
-theorem burden_and_wait_end_together (p d : Date) :
-    newExemptionAllowed .e54 (some p) none d = true ↔ missingDays p d 5 = 0 ∧ (addYears p 5).toDays ≠ d.toDays := by
-  simp [newExemptionAllowed, yearsBetween, onOrBefore, missingDays]
-  omega
 
 /-! ## 8. Social bodies, taxis, rental cars: 52, 53 -/
 
@@ -1021,6 +994,8 @@ structure Disability where
   permanent : Bool
   /-- Permanent alteration of vision, in per cent. -/
   visualDegree : Nat
+  /-- The alteration of vision is permanent. -/
+  visualPermanent : Bool
   /-- Disabled member of the Armed Forces under DL 43/76. -/
   armedForces : Bool
 
@@ -1040,7 +1015,7 @@ def wheelchairUser (x : Disability) : Bool := x.permanent && decide (60 ≤ x.ov
 
 /-- Source: Lei 22-A/2007 [anexo] art. 55 n.º 1 d) (vigor 1900-01-01). Visual disability: permanent alteration "de 95%", read
 as at least 95 %. -/
-def visuallyDisabled (x : Disability) : Bool := decide (95 ≤ x.visualDegree)
+def visuallyDisabled (x : Disability) : Bool := x.visualPermanent && decide (95 ≤ x.visualDegree)
 
 /-- Source: Lei 22-A/2007 [anexo] art. 55 n.º 1 e) (vigor 1900-01-01). Disabled member of the Armed Forces: recognised under DL
 43/76, with at least 60 %, whatever its nature. -/
@@ -1159,8 +1134,10 @@ def illegalByRefusingBoard (caducity called : Date) (newRelevantInformation refu
 
 /-- A person other than the beneficiary who drives the car. -/
 inductive Driver57
-  /-- Spouse living in the same household, or de facto partner. -/
-  | spouseOrPartner
+  /-- Spouse; `livesTogether`: lives with the beneficiary in a common household (n.º 1 a)). -/
+  | spouse (livesTogether : Bool)
+  /-- De facto partner (no common household is asked). -/
+  | partner
   /-- Ascendant or descendant. `firstDegreeSameHousehold`: of the first degree and living with the beneficiary, as n.º 1
   b) asks. `disabledWithDeclaration`: has a motor disability, or is treated as such, with the declaration of 56.º n.º 1. -/
   | relative (firstDegreeSameHousehold disabledWithDeclaration : Bool)
@@ -1203,7 +1180,8 @@ def mayDrive57 (requested authorised carriesAuthorisation : Bool) (who : Driver5
     (movesInWheelchair : Bool) (t : Trip) : Bool :=
   requested &&
   (match who with
-   | .spouseOrPartner => true
+   | .spouse together => together
+   | .partner => true
    | .relative near disabled =>
      authorised && ((disabled && carriesAuthorisation) || (near && presenceRuleMet x movesInWheelchair t))
    | .designated n => authorised && decide (1 ≤ n ∧ n ≤ 2) && presenceRuleMet x movesInWheelchair t

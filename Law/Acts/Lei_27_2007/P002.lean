@@ -338,21 +338,17 @@ def dataRelatorio45 (k : Nat) : Date := ⟨2021 + 2 * k, 12, 19⟩
 def cumpre46n1 (coberturaNacional : Bool) (baseMin obrasMin : Nat) : Bool :=
   !coberturaNacional || decide (10 * baseMin ≤ 100 * obrasMin)
 
-/-- Source: Lei 27/2007 [corpo] art. 46 n.º 2 (vigor 2021-02-17). General-interest services devote at least half the time of that percentage (5 % of the base) to independent European creative works originally in Portuguese produced less than five years ago. -/
-def cumpre46n2 (generalista : Bool) (baseMin obrasMin : Nat) : Bool :=
-  !generalista || decide (5 * baseMin ≤ 100 * obrasMin)
+/-- Source: Lei 27/2007 [corpo] art. 46 n.º 2 (vigor 2021-02-17). The services of n.º 1 (national coverage) that are classified as general-interest devote at least half the time of that percentage (5 % of the base) to independent European creative works originally in Portuguese produced less than five years ago. -/
+def cumpre46n2 (coberturaNacional generalista : Bool) (baseMin obrasMin : Nat) : Bool :=
+  !coberturaNacional || !generalista || decide (5 * baseMin ≤ 100 * obrasMin)
 
 /-- Source: Lei 27/2007 [corpo] art. 46 n.º 3 (vigor 2021-02-17). Only the first five exhibitions of each work count (same rule as art. 44 n.º 4). -/
 def exibicoesContabilizaveis46 (duracoes : List Nat) : Nat := (duracoes.take 5).sum
 
 /-- When n.º 2 names the same category of works as n.º 1 (as the text of 2021 does), a service that meets n.º 1 meets n.º 2: n.º 2 adds nothing. -/
-theorem n2_implicado_por_n1_46 (c g : Bool) (b x : Nat) (h : cumpre46n1 c b x = true) (hc : c = true) :
-    cumpre46n2 g b x = true := by
-  subst hc
-  simp only [cumpre46n1, cumpre46n2] at *
-  simp only [Bool.not_true, Bool.false_or, decide_eq_true_eq] at h
-  simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq]
-  right; omega
+theorem n2_implicado_por_n1_46 (c g : Bool) (b x : Nat) (h : cumpre46n1 c b x = true) :
+    cumpre46n2 c g b x = true := by
+  cases c <;> cases g <;> simp_all [cumpre46n1, cumpre46n2] <;> omega
 
 /-! ## Art. 47 — assessment -/
 
@@ -496,7 +492,7 @@ def reservaEntregaEmTempo (programaPronto : Bool) (horasAntesDaReserva horasAnte
 /-- A ready programme can be delivered later than a pre-recorded one, never earlier. -/
 theorem pronto_entrega_mais_tarde (r h : Nat) :
     reservaEntregaEmTempo false r h = true → reservaEntregaEmTempo true r h = true := by
-  simp only [reservaEntregaEmTempo, Bool.and_eq_true, decide_eq_true_eq, if_true, if_false]
+  simp only [reservaEntregaEmTempo, Bool.and_eq_true, decide_eq_true_eq, Bool.false_eq_true, ↓reduceIte]
   omega
 
 /-! ## Art. 66-69 — right of reply and rectification -/
@@ -602,7 +598,8 @@ def transmissaoGratuita (gratuita noMesmoProgramaOuHoraEquivalente : Bool) (serv
   gratuita && (if servicoSobPedido then associadaNoCatalogoComMesmoDestaque else noMesmoProgramaOuHoraEquivalente)
 
 /-- Source: Lei 27/2007 [corpo] art. 69 n.º 5 (vigor 2011-05-11). The transmission may not be preceded or followed by comments, except those needed to point out an inaccuracy or factual error. -/
-def comentarioAdmitido (apontaInexactidaoOuErroDeFacto : Bool) : Bool := apontaInexactidaoOuErroDeFacto
+def comentarioAdmitido (haComentario apontaInexactidaoOuErroDeFacto : Bool) : Bool :=
+  !haComentario || apontaInexactidaoOuErroDeFacto
 
 /-- A suspension never shortens the period. -/
 theorem prazoFinal_ge (s : List (Nat × Nat)) : dias 20 ≤ prazoFinal s := by

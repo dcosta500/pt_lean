@@ -603,7 +603,9 @@ theorem despesa_no_encerramento_nao_elegivel (d : DespesaAnterior) (h : d.data =
   | mk data enc conc ext lim =>
     simp only at h hx
     subst h hx
-    simp [despesaAnteriorElegivel, Bool.and_eq_true, LT.lt]
+    have hn : ¬ (⟨data.y, data.m, data.d⟩ : Date) < data := fun h => Nat.lt_irrefl _ h
+    cases data
+    simp [despesaAnteriorElegivel, hn]
 
 /-- An expense of an operation concluded before approval is never eligible, whatever the extension. -/
 theorem despesa_operacao_concluida_nunca (d : DespesaAnterior) (h : d.concluidaAntesAprovacao = true) :
@@ -626,27 +628,33 @@ theorem abertura_dez_dias (m : Modalidade) :
 theorem custo_minimo_cliff : custoMinimoElegivel 499999 = false ∧ custoMinimoElegivel 500000 = true := by
   decide
 
-theorem custo_minimo_monotono (a b : Cents) (h : a ≤ b) (ha : custoMinimoElegivel a = true) :
+theorem custo_minimo_monotono (a b : Int) (h : a ≤ b) (ha : custoMinimoElegivel a = true) :
     custoMinimoElegivel b = true := by
-  simp only [custoMinimoElegivel, decide_eq_true_eq] at *
-  omega
+  unfold custoMinimoElegivel at *
+  simp only [decide_eq_true_eq] at *
+  exact Int.le_trans ha h
 
 /-- The guarantee of 110 % always exceeds the advance (when positive). -/
-theorem caucao_excede_adiantamento (c a : Cents) (h : adiantamentoValido true a c = true) (ha : 0 < a) : a < c := by
+theorem caucao_excede_adiantamento (c a : Int) (h : adiantamentoValido true a c = true) (ha : 0 < a) : a < c := by
   simp only [adiantamentoValido, Bool.true_and, decide_eq_true_eq] at h
+  have h' : c * 100 = a * 110 := h
   omega
 
 /-- The guarantee of exactly 110 % exists in whole cents only for advances that are multiples of 10 cents. -/
-theorem reforco_caucao_exata (a : Cents) (h : ∃ c, adiantamentoValido true a c = true) : a % 10 = 0 := by
+theorem reforco_caucao_exata (a : Int) (h : ∃ c : Int, adiantamentoValido true a c = true) : a % 10 = 0 := by
   obtain ⟨c, hc⟩ := h
   simp only [adiantamentoValido, Bool.true_and, decide_eq_true_eq] at hc
+  have h' : c * 100 = a * 110 := hc
   omega
 
 /-- The forest road cannot stand alone: with no other eligible expense nothing is eligible for the road. -/
-theorem via_nao_isolada (naRede : Bool) (v : Cents) (hv : 0 < v) :
+theorem via_nao_isolada (naRede : Bool) (v : Int) (hv : 0 < v) :
     viaFlorestalElegivel naRede v 0 = false := by
-  simp [viaFlorestalElegivel]
-  intro _; omega
+  simp only [viaFlorestalElegivel, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+  right
+  intro h
+  have h' : v * 100 ≤ 0 * 40 := h
+  omega
 
 /-- The 40 % cap is exact: 40 on 100 passes, 41 on 100 does not. -/
 theorem via_teto_40 : viaFlorestalElegivel true 40 100 = true ∧ viaFlorestalElegivel true 41 100 = false := by
@@ -668,10 +676,15 @@ theorem iva_sem_certidao (s : SituacaoIVA) (h : s.certidaoFinancas = false) : iv
   simp [ivaTotalmenteElegivel, h]
 
 /-- The combined ceiling implies the per-subacção one: the combined reading is the stricter. -/
-theorem teto_conjunto_mais_estrito (a b : Cents) (ha : 0 ≤ a) (hb : 0 ≤ b) (h : tetoConjunto a b = true) :
+theorem teto_conjunto_mais_estrito (a b : Int) (ha : 0 ≤ a) (hb : 0 ≤ b) (h : tetoConjunto a b = true) :
     tetoPorSubaccao a b = true := by
-  simp only [tetoConjunto, tetoPorSubaccao, Bool.and_eq_true, decide_eq_true_eq] at *
-  omega
+  simp only [tetoConjunto, tetoPorSubaccao, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  have h' : a + b ≤ 100000000 := h
+  constructor
+  · show a ≤ 100000000
+    omega
+  · show b ≤ 100000000
+    omega
 
 /-- The two readings of the annex IV ceiling differ: 600 000 EUR under each subacção. -/
 theorem leituras_do_teto_diferem :
@@ -683,9 +696,11 @@ theorem autonomia_pre_pos : autonomiaFinanceiraOk .preProjeto 22000 = true ∧
     autonomiaFinanceiraOk .posProjeto 22000 = false := by decide
 
 /-- The post-project requirement is stricter than the pre-project one. -/
-theorem autonomia_pos_implica_pre (af : Rate) (h : autonomiaFinanceiraOk .posProjeto af = true) :
+theorem autonomia_pos_implica_pre (af : Int) (h : autonomiaFinanceiraOk .posProjeto af = true) :
     autonomiaFinanceiraOk .preProjeto af = true := by
-  simp only [autonomiaFinanceiraOk, decide_eq_true_eq] at *
+  simp only [autonomiaFinanceiraOk, decide_eq_true_eq] at h ⊢
+  have h' : 25000 ≤ af := h
+  show 20000 ≤ af
   omega
 
 /-- The product bands cover every positive number of certified products, without overlap. -/
@@ -695,7 +710,8 @@ theorem faixas_completas (n : Nat) (h : 1 ≤ n) : ∃ f, faixaProdutos n = some
 
 /-- The GPP deadline falls after the OC deadline, for every year. -/
 theorem prazo_oc_antes_gpp (y : Nat) : prazoOC y < prazoGPP y := by
-  simp [prazoOC, prazoGPP, LT.lt, Date.key]
+  show (prazoOC y).key < (prazoGPP y).key
+  show (y + 1) * 10000 + 1 * 100 + 30 < (y + 1) * 10000 + 3 * 100 + 15
   omega
 
 /-- A control window of 24 months after a final payment of 2020-02-29 ends on 2022-02-28 (day moved back). -/

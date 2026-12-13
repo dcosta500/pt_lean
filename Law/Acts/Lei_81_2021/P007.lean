@@ -7,7 +7,7 @@ import Law.Common
 24 (monitoring of compliance: reporting failures, the notice of non-compliance and the 21-day contest, referral to CAS,
 interventions in 10 days, re-accreditation dispute, classification of requirements, the list of consequences and to
 whom each applies, additional consequences), 25 (amendment: approval majorities, entry into force, implementation
-deadlines; withdrawal with six months' notice).
+deadlines, incorporation of the 2021 Code by 1 January 2021; withdrawal with six months' notice).
 
 ## Modelling choices and readings
 * Deadlines are inclusive ("no prazo de 21 dias a contar da data em que recebe"): the last day is received + 21 days,
@@ -205,6 +205,10 @@ def entryIntoForce (approval : Date) : Date := addMonths approval 3
 
 /-- Source: Lei 81/2021 [anexo2] art. 25 n.º 1.4 (vigor 1900-01-01). Signatories must implement a subsequent applicable amendment within one year of its approval by the Founding Board. -/
 def implementationDeadline (approval : Date) : Date := addMonths approval 12
+
+/-- Source: Lei 81/2021 [anexo2] art. 25 n.º 1.4 (vigor 1900-01-01). Signatories must modify their rules to incorporate the 2021 Code on 1 January 2021 or earlier, to take effect on 1 January 2021: the rules are in time if adopted on or before that date. -/
+def incorporatedCode2021InTime (adopted : Date) : Bool :=
+  decide (adopted ≤ (⟨2021, 1, 1⟩ : Date))
 
 /-- Source: Lei 81/2021 [anexo2] art. 25 n.º 1.4 (vigor 1900-01-01). A signatory has met the implementation obligation if it implemented on or before the deadline. -/
 def implementedInTime (approval implemented : Date) : Bool :=

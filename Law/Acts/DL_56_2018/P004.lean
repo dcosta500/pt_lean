@@ -687,12 +687,14 @@ theorem art176_n8_mais_restritivo :
     art176n1a e 10000 = true ∧ art176n1b e 10000 = true ∧ art176n8 e 10000 = false := by decide
 
 /-- For an entity without special holdings, n.º 10 adds nothing to n.º 8 (net asset value never exceeds the assets). -/
-theorem art176_n10_redundante_sem_especial (e : Entidade176) (vlg ativo : Cents) (h0 : 0 ≤ vlg) (hle : vlg ≤ ativo)
+theorem art176_n10_redundante_sem_especial (e : Entidade176) (vlg ativo : Int) (h0 : 0 ≤ vlg) (hle : vlg ≤ ativo)
     (hs : e.especial = .nenhum) (h8 : art176n8 e vlg = true) : art176n10 e ativo = true := by
   simp [art176n8, hs, atMostPct] at h8
   simp [art176n10, atMostPct]
-  trace_state
-  omega
+  have key : ∀ s : Int, s * 100000 ≤ 20000 * vlg → s * 100000 ≤ 35000 * ativo := by
+    intro s h
+    omega
+  exact key _ h8
 
 /-- N.º 10 does bind when there are special holdings: 35 % State securities plus 5 % deposits (of equal NAV and assets). -/
 theorem art176_n10_com_especial :
@@ -794,9 +796,10 @@ def art179n4EPrincipal (nAlimentacao : Nat) (eAlimentacao detemUnidadesDeAliment
 def art179n5aDispensaCaptacaoPublica (nAlimentacao : Nat) : Bool := decide (2 ≤ nAlimentacao)
 
 /-- A feeder fully invested in its master with no other assets satisfies both numbers. -/
-theorem art179_todo_no_principal (vlg : Cents) (h : 0 ≤ vlg) :
+theorem art179_todo_no_principal (vlg : Int) (h : 0 ≤ vlg) :
     art179n1 ⟨vlg, 0, 0, 0, 0, 0, false⟩ vlg = true ∧ art179n2 ⟨vlg, 0, 0, 0, 0, 0, false⟩ vlg = true := by
   simp [art179n1, art179n2, atMostPct]
+  change 85000 * vlg ≤ vlg * 100000 ∧ 0 ≤ 15000 * vlg
   omega
 
 /-- The 85 % and the 15 % leave no gap: at 84 % in the master the feeder fails n.º 1 even with nothing else. -/

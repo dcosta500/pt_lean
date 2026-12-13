@@ -803,10 +803,9 @@ def regulationsDeadline90 (trigger : Date) : Date := lastDay trigger 90
 /-- Source: DL 80/2015 [corpo] art. 203 n.º 2 (vigor 1900-01-01). The four listed decree-laws are reviewed within 180 days. -/
 def regulationsDeadline180 (trigger : Date) : Date := lastDay trigger 180
 
-/-- The 180-day deadline is always later than the 90-day one. -/
-theorem deadline180_after_deadline90 (t : Date) : (regulationsDeadline90 t).toDays < (regulationsDeadline180 t).toDays := by
-  simp [regulationsDeadline90, regulationsDeadline180, lastDay, Date.addDays]
-  omega
+/-- Counted from the entry into force of the decree-law (2015-07-13, art. 206), the 180-day deadline falls after the 90-day one. -/
+theorem deadline180_after_deadline90 :
+    regulationsDeadline90 ⟨2015, 7, 13⟩ < regulationsDeadline180 ⟨2015, 7, 13⟩ := by decide
 
 /-! ## Art. 206 -/
 

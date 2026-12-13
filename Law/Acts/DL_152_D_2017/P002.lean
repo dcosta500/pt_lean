@@ -492,21 +492,20 @@ def cautionReplenishDeadline (executed : Date) : Date := executed.addDays 30
 theorem reserves_readings_differ :
     reservesBase 1000 400 100 0 ≠ reservesBaseCapitalOnly 1000 400 := by decide
 
-/-- The band of art. 11 n.º 6 is never empty and its ends are 10 % and 40 %: a reserve in the band for expenses `e ≥ 0` is
-between `e/10` and `4e/10`. -/
-theorem reserve_band_bounds (e r : Cents) (h : reserveInBand false e 0 r = true) :
+/-- A reserve in the art. 11 n.º 6 band (not the first year) is between 10 % and 40 % of the previous year's expenses `e`. -/
+theorem reserve_band_bounds (e r : Int) (h : reserveInBand false e 0 r = true) :
     e * 10000 ≤ r * 100000 ∧ r * 100000 ≤ e * 40000 := by
   simp only [reserveInBand, atLeastRate, atMostRate, Bool.and_eq_true, decide_eq_true_eq] at h
   simp at h
-  omega
+  (dsimp only [Cents, Rate] at *; omega)
 
-/-- For non-negative expenses the band of art. 11 n.º 6 is non-empty (10 % of the expenses lies in it). -/
-theorem reserve_band_nonempty (e : Cents) (h : 0 ≤ e) :
-    ∃ r, reserveInBand false e 0 r = true := by
-  refine ⟨e / 10, ?_⟩
+/-- For previous-year expenses of `10 * k` cents (`k ≥ 0`) the band of art. 11 n.º 6 is non-empty: `k` (10 %) lies in it. -/
+theorem reserve_band_nonempty (k : Int) (h : 0 ≤ k) :
+    ∃ r, reserveInBand false (10 * k) 0 r = true := by
+  refine ⟨k, ?_⟩
   simp only [reserveInBand, atLeastRate, atMostRate, Bool.and_eq_true, decide_eq_true_eq]
   simp
-  omega
+  (dsimp only [Cents, Rate] at *; omega)
 
 /-- A reserve of 10 % of the previous year's expenses is in the band; a reserve of 41 % is not. -/
 theorem reserve_band_edges :
@@ -514,47 +513,51 @@ theorem reserve_band_edges :
     reserveInBand false 10000 0 999 = false ∧ reserveInBand false 10000 0 4001 = false := by decide
 
 /-- Art. 11 n.ºs 7-8: the surplus is fully accounted for. -/
-theorem surplusSplit_sum (s m : Cents) : (surplusSplit s m).1 + (surplusSplit s m).2 = s := by
-  simp only [surplusSplit]; omega
+theorem surplusSplit_sum (s m : Int) : (surplusSplit s m).1 + (surplusSplit s m).2 = s := by
+  simp only [surplusSplit]
+  (dsimp only [Cents, Rate] at *; omega)
 
 /-- Art. 11 n.º 10: a non-negative result is entirely allocated. -/
-theorem allocateResult_total (r res m : Cents) (a : Bool) (h : 0 ≤ r) :
+theorem allocateResult_total (r res m : Int) (a : Bool) (h : 0 ≤ r) :
     (allocateResult r res m a).toReserves + (allocateResult r res m a).toTargetActions +
       (allocateResult r res m a).toLowerContribution = r := by
-  cases a <;> simp only [allocateResult] <;> simp <;> omega
+  cases a <;> simp only [allocateResult] <;> simp <;> (dsimp only [Cents, Rate] at *; omega)
 
 /-- Art. 11 n.º 10: the top-up never takes the reserves above the n.º 6 maximum (if they were not above it already). -/
-theorem allocateResult_reserve_le (r res m : Cents) (a : Bool) (h : res ≤ m) :
+theorem allocateResult_reserve_le (r res m : Int) (a : Bool) (h : res ≤ m) :
     res + (allocateResult r res m a).toReserves ≤ m := by
-  cases a <;> simp only [allocateResult] <;> simp <;> omega
+  cases a <;> simp only [allocateResult] <;> simp <;> (dsimp only [Cents, Rate] at *; omega)
 
 /-- Art. 11 n.º 10 b) and c) are exclusive: the remainder goes to one of them only. -/
-theorem allocateResult_exclusive (r res m : Cents) (a : Bool) :
+theorem allocateResult_exclusive (r res m : Int) (a : Bool) :
     (allocateResult r res m a).toTargetActions = 0 ∨ (allocateResult r res m a).toLowerContribution = 0 := by
   cases a <;> simp [allocateResult]
 
 /-- Art. 12 n.º 1 h): the reduced floor is below the full floor, so meeting the full floor always meets the reduced one. -/
-theorem awareness_full_floor_suffices (spend income : Cents) (t : Bool)
+theorem awareness_full_floor_suffices (spend income : Int) (t : Bool)
     (h : awarenessSpendOk spend income false = true) (hi : 0 ≤ income) :
     awarenessSpendOk spend income t = true := by
   cases t
   · exact h
   · simp only [awarenessSpendOk, atLeastRate, awarenessFloor, decide_eq_true_eq] at h ⊢
     simp at h ⊢
-    omega
+    (dsimp only [Cents, Rate] at *; omega)
 
 /-- Art. 12 n.º 1 h): 7,5 % of 1 000 000 is 75 000; 74 999 is short unless all targets are met, when 15 000 suffices. -/
 theorem awareness_examples :
     awarenessSpendOk 7500000 100000000 false = true ∧ awarenessSpendOk 7499999 100000000 false = false ∧
     awarenessSpendOk 1500000 100000000 true = true ∧ awarenessSpendOk 1499999 100000000 true = false := by decide
 
-/-- Art. 12 n.º 1 j), o): the 15 April deadline and the 31 July interim deadline fall in different years' halves, and a report
-filed on 15 April is on time while 16 April is late. -/
+/-- Art. 12 n.º 1 j): a report on the year `y` filed on 15 April of `y + 1` is on time; on 16 April it is late. -/
 theorem report_deadline_cliff (y : Nat) :
     filedOnTime ⟨y + 1, 4, 15⟩ (annualReportDeadline y) = true ∧
     filedOnTime ⟨y + 1, 4, 16⟩ (annualReportDeadline y) = false := by
-  simp [filedOnTime, annualReportDeadline, Date.instLEDate, Date.key]
-  omega
+  unfold filedOnTime annualReportDeadline
+  have h1 : (⟨y + 1, 4, 15⟩ : Date) ≤ ⟨y + 1, 4, 15⟩ := Nat.le_refl _
+  have h2 : ¬ ((⟨y + 1, 4, 16⟩ : Date) ≤ ⟨y + 1, 4, 15⟩) := by
+    show ¬ (Date.key _ ≤ Date.key _)
+    simp only [Date.key]; omega
+  simp [h1, h2]
 
 /-- Art. 13 n.º 4 b): the 400 m2 and 25 cm limits are inclusive. -/
 theorem smallWEEE_edges :
@@ -595,7 +598,7 @@ theorem ten_percent_cliff :
     exceedsTenPercent 10000 9000 = false ∧ exceedsTenPercent 10000 8999 = true := by decide
 
 /-- An update that does not exceed 10 % never needs the extra dossier. -/
-theorem small_update_needs_nothing (o n : Cents) (h : exceedsTenPercent o n = false) :
+theorem small_update_needs_nothing (o n : Int) (h : exceedsTenPercent o n = false) :
     updateDossierOk o n false false false = true := by
   simp [updateDossierOk, h]
 
@@ -604,9 +607,9 @@ theorem large_update_incomplete_dossier :
     updateDossierOk 10000 12000 true true false = false := by decide
 
 /-- Art. 15 n.º 2: the contribution is monotone in operating costs and reserves and antitone in other income. -/
-theorem contribution_monotone (o1 o2 n r i : Cents) (h : o1 ≤ o2) :
+theorem contribution_monotone (o1 o2 n r i : Int) (h : o1 ≤ o2) :
     financialContribution o1 n r i ≤ financialContribution o2 n r i := by
-  simp only [financialContribution]; omega
+  simp only [financialContribution]; (dsimp only [Cents, Rate] at *; omega)
 
 /-- Art. 16 n.º 11: the caution of 5 % of 2 000 000 EUR (in cents) is 10 000 000 cents; a caution that is not exactly 5 % does not
 satisfy the paragraph (neither a shortfall nor an excess). -/
@@ -636,12 +639,12 @@ theorem opinion_before_decision_examples :
     opinionDeadline ⟨2023, 12, 31⟩ < licenceDecisionDeadline ⟨2023, 12, 31⟩ := by decide
 
 /-- Art. 18 n.º 11: what can be executed never exceeds the debt or the caution, and is never negative. -/
-theorem executable_bounds (d c : Cents) :
+theorem executable_bounds (d c : Int) :
     executableAmount d c ≤ d ∨ d < 0 ∧ executableAmount d c = 0 := by
-  simp only [executableAmount]; omega
+  simp only [executableAmount]; (dsimp only [Cents, Rate] at *; omega)
 
-theorem executable_le_caution (d c : Cents) : executableAmount d c ≤ max 0 c := by
-  simp only [executableAmount]; omega
+theorem executable_le_caution (d c : Int) : executableAmount d c ≤ max 0 c := by
+  simp only [executableAmount]; (dsimp only [Cents, Rate] at *; omega)
 
 /-- Art. 18 n.º 11: the caution can be executed from the sixteenth day, not on the fifteenth. -/
 theorem caution_execution_edges :

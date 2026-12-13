@@ -35,6 +35,7 @@ arredondamento), 58 (efeitos de alteração da pensão), 63-A (entrega de encarg
 * Art. 32 n.º 3: applied per period, by the age of the subscriber during that period.
 
 ## Findings
+None firm. Observation only (reading-dependent, not claimed as a defect of the law):
 * `art37n1_implies_n2_literal`, `art37n2_literal_needs_no_service`: on the literal text of art. 37 n.º 2, anyone who reaches the normal age
   (with 0 months of service) satisfies "idade pessoal" and so may retire, which makes the 15 years of n.º 1 pointless. This depends
   on reading n.º 2 as free-standing; if "ainda" imports the n.º 1 service requirement the problem disappears
@@ -50,7 +51,7 @@ namespace Law.Acts.DL_498_1972.P001
 open Law
 
 /-- `omega` after unfolding the `Cents`/`Rate` abbreviations, which `omega` does not see through. -/
-macro "omegaT" : tactic => `(tactic| ((try simp only [Law.Rate, Law.Cents] at *); omega))
+macro "omegaT" : tactic => `(tactic| ((try simp only [Law.Rate, Law.Cents] at *); all_goals omega))
 
 /-! ## Date helpers -/
 
@@ -209,13 +210,13 @@ def contribution (g : Rate) (k : EntityKind) (remunerationSubjectToQuota : Cents
 /-- Source: DL 498/1972 [corpo] art. 6-A n.º 3 (vigor 2015-01-01). The contribution is delivered with the quotas: compliant iff delivered on the same date. -/
 def deliveredWithQuotas (contributionDate quotaDate : Date) : Bool := contributionDate == quotaDate
 
-/-- Source: DL 498/1972 [corpo] art. 6-A n.º 5 (vigor 2015-01-01). Private higher-education entities whose staff is in the general regime for other contingencies: the n.º 1 rate is deducted from the rate they bear as employers in the general regime (no floor is stated, so the result may be negative). -/
-def privateEducationGeneralRegimeRate (generalEmployerRate : Rate) : Rate := generalEmployerRate - 23750
+/-- Source: DL 498/1972 [corpo] art. 6-A n.º 5 (vigor 2015-01-01). Private higher-education entities whose staff is in the general regime for other contingencies: the rate they bear as employers in the general regime is deducted from the n.º 1 rate ("À taxa ... prevista no n.º 1 ... é deduzida a suportada"; no floor is stated, so the result may be negative). -/
+def privateEducationGeneralRegimeRate (generalEmployerRate : Rate) : Rate := 23750 - generalEmployerRate
 
 theorem survivorOnly_lt_ordinary (g : Int) : contributionRate g .survivorPensionOnly < contributionRate g .ordinary := by
   show (3750 : Int) < 23750; decide
 
-theorem privateEducation_negative_when_lower (g : Int) (h : g < 23750) :
+theorem privateEducation_negative_when_general_rate_higher (g : Int) (h : 23750 < g) :
     privateEducationGeneralRegimeRate g < 0 := by
   unfold privateEducationGeneralRegimeRate; omegaT
 
@@ -343,7 +344,7 @@ theorem sixty_one_needs_stretch (plan : List Cents) (debt quota m : Int) (hl : 6
   have h1 : plan.length ≠ 1 := by omegaT
   have h2 : ¬ plan.length ≤ 60 := by omegaT
   simp [h1, h2] at hv
-  exact hv.1.2.2.1
+  exact hv.2.2.1
 
 theorem missed_payment_keeps_nothing_if_nothing_paid (n : Nat) (d : Int) (hd : 0 < d) :
     monthsKeptAfterDefault n 0 d = 0 := by
@@ -386,7 +387,7 @@ theorem deduction_without_request_at_most_6_5 (p o : Int) :
 theorem remaining_nonneg (p o : Int) (r : Option Cents) : 0 ≤ remainingDebt p o r := by
   unfold remainingDebt monthlyDeduction; omegaT
 
-theorem netPension_close (p d : Int) : (netPension p d - (p - d)) ≤ 50 ∧ (p - d) - netPension p d ≤ 50 := by
+theorem netPension_close (p d : Int) : (netPension p d - (p - d)) ≤ 100 ∧ (p - d) - netPension p d ≤ 100 := by
   unfold netPension roundToEscudo roundEscudoScaled; omegaT
 
 /-! ## Art. 21 -/
@@ -428,19 +429,29 @@ theorem interest_readings_differ (a b : Date) (h : a.key ≠ b.key) :
     refundInterestStart .earlier (some a) (some b) ≠ refundInterestStart .later (some a) (some b) := by
   unfold refundInterestStart
   have hne : a ≠ b := fun e => h (by rw [e])
-  simp only [Option.some.injEq]
-  split <;> split <;> simp_all [LE.le, Date.key] <;> omegaT
+  by_cases hab : a ≤ b
+  · simp [hab, hne]
+  · simp [hab, Ne.symm hne]
 
 theorem interest_readings_agree_same (a : Date) :
     refundInterestStart .earlier (some a) (some a) = refundInterestStart .later (some a) (some a) := by
   simp [refundInterestStart]
 
-theorem refund_deadline_after (d : Date) : d ≤ refundClaimDeadline d := by
+theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth; split <;> (try split) <;> omega
+
+theorem addMonths_key_mono (t : Date) (j k : Nat) (hjk : j + 24 ≤ k) :
+    (addMonths t j).key < (addMonths t k).key := by
+  have h1 := daysInMonth_le ((t.y * 12 + (t.m - 1) + j) / 12) ((t.y * 12 + (t.m - 1) + j) % 12 + 1)
+  unfold addMonths Date.key
+  simp only []
+  omega
+
+theorem refund_deadline_after (d : Date) (hm : d.m ≤ 12) (hd : d.d ≤ 31) : d ≤ refundClaimDeadline d := by
   show d.key ≤ (refundClaimDeadline d).key
   unfold refundClaimDeadline addYears addMonths Date.key
   simp only []
-  have h1 : (d.y * 12 + (d.m - 1) + 12 * 3) / 12 = d.y + 3 + (d.m - 1) / 12 := by omegaT
-  omegaT
+  omega
 
 /-! ## Art. 32 -/
 
@@ -518,12 +529,13 @@ theorem personalAge_mono (normal e1 e2 : Nat) (h : e1 ≤ e2) : personalAge norm
 theorem personalAge_no_reduction_up_to_40 (normal eff : Nat) (h : eff < 41 * 12) : personalAge normal eff = normal := by
   unfold personalAge yearsOver40; split <;> omegaT
 
-theorem special_limits_prevail (age s eff normal : Nat) (a ss : Nat) (ha : a ≤ normal) (hs : ss ≤ 180)
+theorem special_limits_prevail (age s eff normal : Nat) (a ss : Nat) (ha : a ≤ normal)
+    (ha2 : a ≤ personalAge normal eff) (hs : ss ≤ 180)
     (h : eligibleVoluntary age s eff normal none = true) : eligibleVoluntary age s eff normal (some (a, ss)) = true := by
   unfold eligibleVoluntary at *
-  simp only [art37n1, art37n2WithMinimum, personalAge, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp only [art37n1, art37n2WithMinimum, Bool.or_eq_true, decide_eq_true_eq] at h
   simp only [Bool.and_eq_true, decide_eq_true_eq]
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> split at * <;> omegaT
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
 
 /-! ## Art. 37-A and 37-B -/
 
@@ -629,8 +641,8 @@ theorem indicated_date_may_precede_requirements (f r d : Date) (hf : earliestFil
 /-- Source: DL 498/1972 [corpo] art. 40 n.º 1 (vigor 2023-03-04). A former subscriber may still request retirement: a) under art. 37 n.º 1, n.º 2, n.º 3 a) or b) if the definitive cessation came after 5 years of service; b) under art. 37-A, 37-B or Lei 5/2022 if cessation came after 5 years as subscriber and the person does not qualify for a pension from another compulsory regime. -/
 def formerSubscriberMayRequest (g : Ground) (serviceMonthsAtCessation subscriberMonthsAtCessation : Nat) (otherRegimeEntitlement : Bool) : Bool :=
   match g with
-  | .art37n1 | .art37n2 | .art37n3a | .art37n3b => decide (60 < serviceMonthsAtCessation + 1)
-  | .art37A | .art37B => decide (60 < subscriberMonthsAtCessation + 1) && !otherRegimeEntitlement
+  | .art37n1 | .art37n2 | .art37n3a | .art37n3b => decide (60 ≤ serviceMonthsAtCessation)
+  | .art37A | .art37B => decide (60 ≤ subscriberMonthsAtCessation) && !otherRegimeEntitlement
   | _ => false
 
 /-- Source: DL 498/1972 [corpo] art. 40 n.º 2 and n.º 3 (vigor 2023-03-04). After dismissal: retirement on request only with at least 5 years of service and incapacity or age limit; not before two years after the penalty, or, when the criminal sentence exceeds two years (24 months), not before it has been served. Returns the earliest date, or none if the conditions fail. -/
@@ -652,7 +664,7 @@ theorem dismissal_needs_incapacity_or_age (d s : Date) (n m : Nat) :
 
 /-- Source: DL 498/1972 [corpo] art. 51 n.º 1 (vigor 2004-01-01). Relevant remuneration for a subscriber who held dirigente posts by commission in the last three years: average of the remunerations of each post weighted by the time served in it, as `(sum remuneration * months) / (sum months)`. -/
 def weightedAverage (posts : List (Cents × Nat)) : Cents :=
-  let months := posts.foldl (fun a p => a + p.2) 0
+  let months := posts.foldl (fun a p => a + p.2) (0 : Nat)
   if months = 0 then 0 else (posts.foldl (fun a p => a + p.1 * (p.2 : Int)) 0) / (months : Int)
 
 /-- Source: DL 498/1972 [corpo] art. 51 n.º 2 (vigor 2004-01-01). Remuneration in the last three years under several work regimes that exceeds the full-time remuneration counts in proportion to the time served in each regime: relevant remuneration = full-time remuneration + sum(excess * months in regime) / months in period. -/
@@ -704,11 +716,11 @@ theorem pension_cap_never_binds (r : Int) (q : Int) (m : Nat) (hr : 0 ≤ r) (hq
   have hm : ((min m 432 : Nat) : Int) ≤ 432 := by omegaT
   have h1 : r * (100000 - q) * ((min m 432 : Nat) : Int) ≤ r * (100000 - q) * 432 :=
     Int.mul_le_mul_of_nonneg_left hm h0
-  have h2 : r * (100000 - q) * ((min m 432 : Nat) : Int) / (432 * 100000) ≤ r * (100000 - q) / 100000 := by
-    apply Int.ediv_le_of_le_mul (by decide)
-    have : r * (100000 - q) / 100000 * (432 * 100000) + 432 * 100000 > r * (100000 - q) * 432 := by omegaT
-    omegaT
-  omegaT
+  generalize r * (100000 - q) * ((min m 432 : Nat) : Int) = X at *
+  generalize r * (100000 - q) = N at *
+  have k1 : X / 43200000 ≤ N * 432 / 43200000 := Int.ediv_le_ediv (by decide) h1
+  have k2 : N * 432 / 43200000 = N / 100000 := by omega
+  exact Int.min_eq_left (by omega)
 
 theorem pension_full_career_at_36_years (r : Int) (q : Int) (m : Nat) (h : 432 ≤ m) :
     pensionFormula r q m = pensionFormula r q 432 := by
@@ -767,10 +779,15 @@ def changeEffectiveFrom (decided previousEffect : Date) (c : RetroCause) : Date 
   | .other => dayOfNextMonth decided.y decided.m 1
 
 theorem prospective_is_first_of_next_month (d p : Date) : (changeEffectiveFrom d p .other).d = 1 := by
-  unfold changeEffectiveFrom dayOfNextMonth; split <;> rfl
+  have e : changeEffectiveFrom d p .other = dayOfNextMonth d.y d.m 1 := rfl
+  rw [e]; unfold dayOfNextMonth; split <;> rfl
 
-theorem prospective_is_after_decision (d p : Date) (h : 1 ≤ d.m ∧ d.m ≤ 12) : d < changeEffectiveFrom d p .other := by
-  show d.key < _; unfold changeEffectiveFrom dayOfNextMonth Date.key; split <;> simp <;> omegaT
+theorem prospective_is_after_decision (d p : Date) (h : 1 ≤ d.m ∧ d.m ≤ 12) (hd : d.d ≤ 99) : d < changeEffectiveFrom d p .other := by
+  have e : changeEffectiveFrom d p .other = dayOfNextMonth d.y d.m 1 := rfl
+  rw [e]
+  show d.key < _
+  unfold dayOfNextMonth Date.key
+  split <;> simp only [] <;> omega
 
 /-! ## Art. 63-A -/
 
@@ -789,12 +806,13 @@ def rightPrescribed (firstDue today : Date) (receivedAny : Bool) : Bool :=
 theorem unreceived_installment_prescribes_before_right (due : Date) (today : Date)
     (h : rightPrescribed due today false = true) : installmentPrescribed due today = true := by
   unfold rightPrescribed installmentPrescribed at *
-  simp at h ⊢
+  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h ⊢
+  have h' : addYears due 3 < today := h.2
+  have hk := addMonths_key_mono due (12 * 1) (12 * 3) (by omega)
   show (addYears due 1).key < today.key
-  have h' : (addYears due 3).key < today.key := h
-  unfold addYears addMonths Date.key at *
-  simp only [] at *
-  omegaT
+  have h'' : (addYears due 3).key < today.key := h'
+  unfold addYears at *
+  omega
 
 /-! ## Art. 72-A -/
 

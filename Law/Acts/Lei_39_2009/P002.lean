@@ -888,8 +888,8 @@ theorem n7_n8_leituras :
 
 /-- Attempt and recidivism together: ×2/3 × 4/3 = ×8/9 (not ×1, as if the two thirds cancelled). -/
 theorem tentativa_e_reincidencia (a : Ato) :
-    fator a { semCirc with tentativa := true, reincidente := true } = (8, 9) ∨ a.d == .a39 ∧ a.n == 1 → True := by
-  intro _; trivial
+    fator a { semCirc with tentativa := true, reincidente := true } = (8, 9) := by
+  simp [fator, fator7, fator8, fator9, fator10, fator41A, semCirc, mulF]
 
 /-- Source: Lei 39/2009 [corpo] art. 41-A n.º 1 (vigor 2023-09-09). Recidivism: a new misdemeanour within two years after a conviction for another, if the agent is to be
 blamed because the earlier sanction was not enough of a warning (an input). The two years end as in CC 279 c). -/
@@ -991,6 +991,7 @@ def fimCautelar (determinada : Nat) (abertura : Option Nat) : Nat :=
 /-- The measure never lasts more than ten days. -/
 theorem cautelar_ate_10 (d : Nat) (i : Option Nat) : fimCautelar d i ≤ d + 10 := by
   cases i <;> simp [fimCautelar]
+  exact Nat.min_le_right _ _
 
 /-! ## Art. 43-A — summary procedure -/
 
@@ -1056,6 +1057,7 @@ theorem sumarissimo_leituras_dias (d : Nat) :
     (decisaoDefinitiva43A true none (some d) false true = true ↔ d ≤ 5) ∧
     (decisaoDefinitiva43A false none (some d) false true = true ↔ d ≤ 10) := by
   simp [decisaoDefinitiva43A, prossegue43A, noPrazo]
+  omega
 
 /-! ## Art. 44 — proceeds -/
 

@@ -68,8 +68,9 @@ namespace Law.Acts.DL_45103_1963.P003
 
 open Law
 
-/-- Money of this act, in whole escudos. -/
-abbrev Escudos := Int
+-- Money of this act, in whole escudos.
+-- Whole escudos (notation for `Int`, so that `omega` sees the numerals).
+local notation "Escudos" => Int
 
 /-- Group of taxpayer of the contribuição industrial. -/
 inductive Grupo | A | B | C
@@ -191,8 +192,8 @@ theorem avisos_antes_do_pagamento :
   · intro c; cases c <;> decide
   · intro _ _ _; rfl
   · intro _ _ _; rfl
-  · intro colecta ag m; unfold plano; split <;> rfl
-  · intro colecta ag m; unfold plano; split <;> rfl
+  · intro colecta ag m; simp only [plano]; (repeat' split) <;> rfl
+  · intro colecta ag m; simp only [plano]; (repeat' split) <;> rfl
 
 /-- The instalments always add up to the colecta plus the surcharge. -/
 theorem art101_total (l : Liquidacao) (colecta ag : Escudos) (m : Nat) :
@@ -207,7 +208,7 @@ theorem art101_prestacoes_iguais_iff (colecta : Escudos) : colecta / 2 = colecta
 theorem desconto_nao_aumenta (colecta : Escudos) (mes : Nat) (p : Bool) (h : 0 ≤ colecta) :
     valorA1 colecta 0 mes p ≤ colecta := by
   unfold valorA1 descontoA1
-  split_ifs <;> omega
+  (repeat' split) <;> omega
 
 /-! ## Art. 101-A -/
 
@@ -225,14 +226,14 @@ theorem art101A_conserva (a p1 p2 : Escudos) (ha : 0 ≤ a) (h1 : 0 ≤ p1) (h2 
     let r := anulacaoPorDeducao a p1 p2
     r.1 + r.2.1 + r.2.2 = a ∧ r.1 ≤ p1 ∧ r.2.1 ≤ p2 ∧ 0 ≤ r.1 ∧ 0 ≤ r.2.1 ∧ 0 ≤ r.2.2 := by
   simp only [anulacaoPorDeducao, Int.min_def]
-  split_ifs <;> omega
+  (repeat' split) <;> omega
 
 /-- The second instalment is exhausted before the first is touched, and a title arises only when both are exhausted. -/
 theorem art101A_ordem (a p1 p2 : Escudos) (ha : 0 ≤ a) (h1 : 0 ≤ p1) (h2 : 0 ≤ p2) :
     let r := anulacaoPorDeducao a p1 p2
     (0 < r.1 → r.2.1 = p2) ∧ (0 < r.2.2 → r.1 = p1 ∧ r.2.1 = p2) := by
   simp only [anulacaoPorDeducao, Int.min_def]
-  split_ifs <;> omega
+  (repeat' split) <;> omega
 
 /-! ## Art. 102 -/
 
@@ -296,7 +297,7 @@ def fimReclamacaoNovaDeterminacao (notificacao : Date) : Date := notificacao.add
 
 /-- Five yearly draws of 10% reach at most half of the taxpayers, so the DGCI must examine at least the other half. -/
 theorem sorteio_cobre_no_maximo_metade (n : Nat) : 5 * numeroSorteados n ≤ n / 2 ∧ n / 2 ≤ exameDiscricionarioMinimo n := by
-  unfold numeroSorteados exameDiscricionarioMinimo
+  unfold exameDiscricionarioMinimo numeroSorteados
   omega
 
 /-! ## Arts. 119, 128, 130 -/
@@ -349,7 +350,7 @@ def fimReclamacaoExtraordinaria (inicio : Date) : Date := addAnos inicio 1
 def deveNotificarDecisao (decisaoDosArtigosListados divergeDoContribuinte : Bool) : Bool :=
   decisaoDosArtigosListados && divergeDoContribuinte
 
-/-- Source: DL 45103/1963 [anexo] art. 138 § 1.º, § 2.º (vigor 1976-07-05). Last day of the hierarchical appeal (8 days from the notification), and of the opinion of the taxpayers' body (10 days from the view). -/
+/-- Source: DL 45103/1963 [anexo] art. 138 § 1.º (vigor 1976-07-05). Last day of the hierarchical appeal to the Minister of Finance, 8 days from the notification. -/
 def fimRecursoHierarquico (notificacao : Date) : Date := notificacao.addDays 8
 
 /-- Source: DL 45103/1963 [anexo] art. 138 § 2.º (vigor 1976-07-05). Last day of the opinion of the national body representing the taxpayer, 10 days after it is given the file. -/
@@ -396,11 +397,14 @@ def tituloDeAnulacao (anulado : Escudos) (dias baseAno : Nat) (comJuros : Bool) 
 /-- Interest never decreases with the number of days (non-negative amounts). -/
 theorem juros_monotono (m : Escudos) (d1 d2 b : Nat) (hm : 0 ≤ m) (h : d1 ≤ d2) : juros m d1 b ≤ juros m d2 b := by
   unfold juros
-  apply Int.ediv_le_ediv
-  · omega
-  · have : (d1 : Int) ≤ d2 := by exact_mod_cast h
-    have := Int.mul_le_mul_of_nonneg_left this (by omega : 0 ≤ m * 12)
-    exact this
+  by_cases hb : b = 0
+  · subst hb; simp
+  · apply Int.ediv_le_ediv
+    · have : 0 < b := Nat.pos_of_ne_zero hb
+      omega
+    · have : (d1 : Int) ≤ d2 := by exact_mod_cast h
+      have := Int.mul_le_mul_of_nonneg_left this (by omega : 0 ≤ m * 12)
+      simpa [Int.mul_assoc] using this
 
 /-! ## Art. 142 -/
 
@@ -446,7 +450,7 @@ def presumeDolo (faltaDeclaracao45_55_60 abrangidoArt21 declaracaoInexactaDeCess
 theorem multa142_bem_formada (i : Infraccao142) (h : 0 ≤ i.contribuicaoNaoLiquidada) :
     (multa142 i).min ≤ (multa142 i).max := by
   unfold multa142
-  cases i.grupo <;> simp only [molduraBase, minimoDolo, Int.max_def, Int.min_def] <;> split_ifs <;> simp <;> omega
+  cases i.grupo <;> simp only [molduraBase, minimoDolo, Int.max_def, Int.min_def] <;> (repeat' split) <;> simp <;> omega
 
 /-- The minimum under dolo is above the ordinary minimum, in every group. -/
 theorem minimo_dolo_acima_do_ordinario : ∀ g, (molduraBase g).min < minimoDolo g := by

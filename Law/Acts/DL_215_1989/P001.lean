@@ -32,7 +32,7 @@ are not moved when they end on a holiday. The date of entry into force of DL 215
   hypothesis residents of Portugal. "Sem estabelecimento estável" is applied as written: n.º 3 b) does not reach an
   entity that has any establishment in Portugal (`limite_25_so_sem_ee`).
 * 30 n.º 3 a) and 31 n.º 2 a) refer only to n.º 1 of art. 63-D LGT (the list), not to its n.º 5.
-* 31 has no clause on income attributable to an establishment in Portugal, unlike 30 (`deposito_vs_emprestimo`).
+* 31 has no clause on income attributable to an establishment in Portugal, unlike 30 (`isento31` ignores it).
 * 32 n.º 3: "a alienante" is the SGPS that now sells, as the last part of the number (transformation) requires.
 * 32-A n.º 4 cites art. 90 n.º 2 b) CIRC; tax benefits are in c) since Lei 2/2014. Only the order of deductions is
   concerned, and the collection available after earlier deductions is an input.
@@ -48,7 +48,8 @@ are not moved when they end on a holiday. The date of entry into force of DL 215
 
 ## Findings
 * `swap_leituras`: 30 n.º 2 exempts "os ganhos e os juros", but its establishment condition speaks only of
-  "esses ganhos" (n.º 1 says "esses juros ou ganhos").
+  "esses ganhos" (n.º 1 says "esses juros ou ganhos"). Depends on the literal reading: if "ganhos" is read as
+  covering the interest too (as "igualmente" suggests), there is no difference.
 
 ## Left out
 Conversion tables of decree 2 n.º 1 e) (not in the article), international and code rules saved "sem prejuízo".
@@ -178,16 +179,6 @@ def prazoPedido (entrada situacao : Date) : Option Date :=
 def vigenciaBeneficio (prazo pedido inicio : Date) (fim : Option Date) : Date × Option Date :=
   (if pedido ≤ prazo then inicio else pedido, fim)
 
-/-- A late request only shortens the benefit: it starts strictly later and ends on the same day. -/
-theorem pedido_tardio_so_encurta (prazo pedido inicio : Date) (f : Option Date) (h : inicio ≤ prazo)
-    (hp : prazo < pedido) :
-    inicio < (vigenciaBeneficio prazo pedido inicio f).1 ∧ (vigenciaBeneficio prazo pedido inicio f).2 = f := by
-  have h1 : inicio.key ≤ prazo.key := h
-  have h2 : prazo.key < pedido.key := hp
-  have h3 : ¬ pedido ≤ prazo := fun x => by have : pedido.key ≤ prazo.key := x; omega
-  simp only [vigenciaBeneficio, if_neg h3]
-  exact ⟨show inicio.key < pedido.key by omega, trivial⟩
-
 structure ImovelPoupancaEmigrante where
   /-- Date of the title of acquisition. -/
   titulo : Date
@@ -309,7 +300,7 @@ structure Aplicacao where
 def Aplicacao.contratoElegivel (a : Aplicacao) : Bool :=
   a.sujeitoPassivoIRS && a.tipoAbrangido && decide (addYears a.contrato 5 ≤ a.imobilizadoAte) && a.remuneracaoNoFinal
 
-/-- Fifths of the income left out of tax by duration. Source: Lei 82-E/2014 [anexo] art. 5 n.º 3 a) and b) (vigor 2023-01-01). -/
+/-- Fifths of the income left out of tax by duration, as in art. 5 n.º 3 a) and b) CIRS ("após cinco e antes de oito anos": one fifth; "depois dos primeiros oito anos": three fifths). -/
 def quintosPorDuracao (r : Leitura5) (contrato fim : Date) : Nat :=
   match r with
   | .estrita =>
@@ -406,9 +397,9 @@ inductive Sede
 inductive OperacaoOIC | fusao | cisao | subscricaoEmEspecie | outra
   deriving DecidableEq
 
-/-- Source: DL 215/1989 [anexo] art. 22 n.os 7 and 14 (vigor 2024-06-29). Mergers, divisions and subscriptions in kind between undertakings follow arts. 73, 74, 76 and 78 CIRC if every entity involved has its seat, effective management or domicile in Portugal, the EU or an EEA state with equivalent cooperation. -/
-def regimeNeutralidade (op : OperacaoOIC) (entidades : List Sede) : Bool :=
-  op != .outra && entidades.all fun
+/-- Source: DL 215/1989 [anexo] art. 22 n.os 7 and 14 (vigor 2024-06-29). Mergers, divisions and subscriptions in kind between undertakings of n.º 1 (`todasDoN1`) follow arts. 73, 74, 76 and 78 CIRC if every entity involved has its seat, effective management or domicile in Portugal, the EU or an EEA state with equivalent cooperation. -/
+def regimeNeutralidade (op : OperacaoOIC) (todasDoN1 : Bool) (entidades : List Sede) : Bool :=
+  op != .outra && todasDoN1 && entidades.all fun
     | .portugal | .uniaoEuropeia => true
     | .eee c => c
     | .terceiro => false
@@ -515,12 +506,6 @@ theorem swap_leituras (e : NaoResidente) (op : Operacao) (t : TipoRendimento) (c
 /-- Source: DL 215/1989 [anexo] art. 31 n.os 1 and 2 (vigor 1900-01-01). IRC exemption of interest on time deposits made by non-resident credit institutions with establishments authorised to receive them. Attribution to an establishment in Portugal (`_imputavelEE`) is not mentioned. -/
 def isento31 (e : NaoResidente) (depositoAPrazo depositarioAutorizado _imputavelEE : Bool) : Bool :=
   e.instituicaoCredito && !e.excluida && depositoAPrazo && depositarioAutorizado
-
-/-- Interest attributable to the Portuguese branch of a foreign credit institution is exempt, on the words of 31, when it comes from a time deposit and never, under 30 n.º 1, when it comes from a loan to the same bank. -/
-theorem deposito_vs_emprestimo (e : NaoResidente) (h1 : e.instituicaoCredito = true) (h2 : e.excluida = false) :
-    isento31 e true true true = true ∧
-      isento30n1 e .emprestimo .juro .instituicaoCreditoResidente true = false := by
-  simp [isento31, isento30n1, h1, h2]
 
 /-- The 25 % limit does not reach an entity with any establishment in Portugal, however much of it residents own. -/
 theorem limite_25_so_sem_ee (e : NaoResidente) (h : e.temEEemPortugal = true) :

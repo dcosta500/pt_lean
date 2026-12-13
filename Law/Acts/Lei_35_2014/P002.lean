@@ -29,8 +29,7 @@ import Law.Trabalho.LTFP
   changes of pay position must be funded.
 * Art. 38 n.º 6: the ceiling is the lowest of the maxima refused by the candidates ranked before (`teto38`), or only the
   highest of them (`teto38Lato`).
-* Art. 77 n.º 2 c): the compensation equals the training costs, less an equitable reduction, or the training costs are
-  the measure of the reduction (as in art. 136 n.º 2 c) of the Código do Trabalho). Art. 77 n.º 4: "até ao montante"
+* Art. 77 n.º 2 c): the training costs are the measure of the largest equitable reduction. Art. 77 n.º 4: "até ao montante"
   is either the floor below which the compensation cannot fall, or the cap on what is deducted.
 * Art. 96 n.º 2: the three-year bar covers any waiver of the origin's agreement, under a) or b).
 * Art. 98 n.º 6: the two years run from the end of the earlier mobility (the article does not say).
@@ -53,9 +52,10 @@ import Law.Trabalho.LTFP
   service closed on Mondays) fit none of the three regimes, so art. 161 n.º 2 sets no percentage for the supplement that
   art. 161 n.º 1 grants. Reading: "cinco dias úteis" are Monday to Friday.
 * `art129_prazo_indiferente`, `art129_seis_meses_perde`: n.º 3 depends on "o prazo referido no número anterior", but
-  neither n.º 2 nor art. 127 sets any period to wait for (the model, Lei 59/2008 art. 179, sent to its art. 172 n.º 2,
-  with six months). With no waiting period the phrase has no effect; if the six months are read in, whoever returns in
-  November or December can never use the leave by 30 April.
+  neither n.º 2 nor art. 127 sets any period to wait for (art. 127 has six months only as the threshold of the length
+  of a bond; the model, Lei 59/2008 art. 179, sent to its art. 172 n.º 2). With no waiting period the phrase has no
+  effect; if six months are read in, whoever returns in November or December can never use the leave by 30 April.
+  Depends on the reading of the dangling reference.
 
 ## Left out
 * Art. 38 n.º 9 (public access to the file), art. 40 n.º 5 and art. 121 n.º 2 (models approved by portaria), art. 46
@@ -66,7 +66,7 @@ import Law.Trabalho.LTFP
 namespace Law.Acts.Lei_35_2014.P002
 
 open Law.Prazos (Cal addC addMonths)
-open Law.Trabalho.LTFP (Carreira probIndet Turno turnoAdm ltfpDay ltfpWeek feriasCurto ferias)
+open Law.Trabalho.LTFP (Carreira probIndet Turno turnoAdm ltfpDay ltfpWeek feriasCurto)
 
 /- A day number, as given by `Date.toDays`. -/
 local notation "Dia" => Nat
@@ -436,22 +436,9 @@ def licito77 (p : Pacto77) : Bool :=
   p.escrito && p.noContratoOuNoAcordoDeCessacao && p.prejuizoEfetivo && p.compensacaoAtribuida &&
     decide (p.fimDaLimitacao ≤ addMonths p.cessacao (maxMeses77 p.confiancaOuInformacaoSensivel))
 
-/-- Source: Lei 35/2014 [anexo] art. 77 n.º 2 c) (vigor 1900-01-01). Compensation, reading 1: equal to what the employer
-spent on the worker's training, less an equitable reduction. -/
-def compensacao77Formacao (despesaFormacao reducaoEquitativa : Nat) : Nat := despesaFormacao - reducaoEquitativa
-
-/-- Source: Lei 35/2014 [anexo] art. 77 n.º 2 c) (vigor 1900-01-01). Compensation, reading 2: the agreed amount, which can
-be reduced by an amount equivalent to what the employer spent on training. -/
-def compensacao77Reducao (acordada despesaFormacao : Nat) : Nat := acordada - despesaFormacao
-
-/-- The two readings of n.º 2 c) move in opposite directions: training costs raise the compensation in the first and lower
-it in the second. With no training costs the first leaves nothing to pay and the second leaves the full amount. -/
-theorem art77_leituras_compensacao (acordada f f' : Nat) (h : f ≤ f') :
-    compensacao77Formacao f 0 ≤ compensacao77Formacao f' 0 ∧
-    compensacao77Reducao acordada f' ≤ compensacao77Reducao acordada f ∧
-    compensacao77Formacao 0 0 = 0 ∧ compensacao77Reducao acordada 0 = acordada := by
-  unfold compensacao77Formacao compensacao77Reducao
-  exact ⟨by omega, by omega, rfl, rfl⟩
+/-- Source: Lei 35/2014 [anexo] art. 77 n.º 2 c) (vigor 1900-01-01). Compensation during the limitation: the agreed amount, which
+can be reduced equitably by an amount equivalent to what the employer spent on the worker's training. -/
+def compensacao77 (acordada despesaFormacao : Nat) : Nat := acordada - despesaFormacao
 
 /-- Source: Lei 35/2014 [anexo] art. 77 n.º 3 (vigor 1900-01-01). After an unlawful dismissal, or termination by the worker
 with just cause for an unlawful act of the employer, the compensation `c` of n.º 2 c) is raised to the equivalent of the
@@ -537,13 +524,6 @@ def requisitoCumprido84 (obtido : Option Date) (fimPeriodoExperimental : Date) :
   | some d => decide (d ≤ fimPeriodoExperimental)
   | none => false
 
-/-- With the probation periods of art. 49 n.º 1, a course of six months started on the first day fits into probation only at
-complexity 3 (240 days): six months are never less than 181 days. Special careers may set another period (49 n.º 4). -/
-theorem seis_meses_no_periodo_experimental (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) (c : Carreira) :
-    (addMonths t 6).toDays - t.toDays ≤ probIndet c ↔ c = .tecnicoSuperior := by
-  have := Law.Prazos.six_months_span t hv hy
-  cases c <;> simp [probIndet] <;> omega
-
 /-! ## Art. 88 — the general careers -/
 
 /-- Source: Lei 35/2014 [anexo] art. 88 n.º 1 (vigor 1900-01-01). The general careers. -/
@@ -561,24 +541,6 @@ def encarregadoGeral88 (encarregadosACoordenar : Nat) : Bool := decide (3 ≤ en
 /-- Source: Lei 35/2014 [anexo] art. 88 n.º 5 (vigor 1900-01-01). Posts of encarregado operacional: at least 10 assistentes
 operacionais of the sector to coordinate. -/
 def encarregadoOperacional88 (assistentesACoordenar : Nat) : Bool := decide (10 ≤ assistentesACoordenar)
-
-/-- N.ºs 4 and 5 together: an encarregado geral needs at least 30 assistentes operacionais below him, when each
-encarregado has a team of his own (`equipas` has the size of each team). -/
-theorem art88_encarregado_geral_30 (equipas : List Nat) (hg : encarregadoGeral88 equipas.length = true)
-    (h : ∀ n ∈ equipas, encarregadoOperacional88 n = true) : 30 ≤ equipas.sum := by
-  have key : ∀ l : List Nat, (∀ n ∈ l, encarregadoOperacional88 n = true) → 10 * l.length ≤ l.sum := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons a l ih =>
-      intro hl
-      have h1 := hl a (by simp)
-      have h2 := ih (fun n hn => hl n (by simp [hn]))
-      simp [encarregadoOperacional88] at h1
-      simp only [List.length_cons, List.sum_cons]; omega
-  have h1 := key equipas h
-  simp [encarregadoGeral88] at hg
-  omega
 
 /-! ## Arts. 94, 95, 96, 98 — who must agree to mobility -/
 
@@ -654,11 +616,11 @@ def escusa98 (fim : Contagem) (selecao : Selecao98) (comunicacao : Dia) (pedido 
   selecao == .criteriosObjetivos && feitoAte pedido (fim comunicacao 10) && prejuizoSerioDemonstrado
 
 /-- Source: Lei 35/2014 [anexo] art. 98 n.º 6 (vigor 1900-01-01). A new mobility under this article only after two years,
-unless the worker agrees; he then keeps the right to allowances. `fimDaAnterior` is the end of the previous one. -/
-def novaMobilidade98Ok (fimDaAnterior : Option Date) (t : Date) (acordo ajudasDeCusto : Bool) : Bool :=
+unless the worker agrees (the right to allowances is kept, under n.º 1 d)). `fimDaAnterior` is the end of the previous one. -/
+def novaMobilidade98Ok (fimDaAnterior : Option Date) (t : Date) (acordo : Bool) : Bool :=
   match fimDaAnterior with
   | none => true
-  | some f => decide (addMonths f 24 ≤ t) || (acordo && ajudasDeCusto)
+  | some f => decide (addMonths f 24 ≤ t) || acordo
 
 /-- Source: Lei 35/2014 [anexo] art. 96 n.ºs 1 e 2 (vigor 1900-01-01). In the direct and indirect administration of the State
 the agreement of the service of origin is waived a) for a service or unit outside the two metropolitan areas, or b) six
@@ -844,11 +806,6 @@ theorem art115_turno_completo_tem_pausa (t : TurnoDiario) (hok : turno115Ok ltfp
     simp [ltfpDay] at hfull
     omega
 
-/-- With one interruption of at most 30 minutes, a full seven-hour shift has at least 6 h 30 of actual work. -/
-theorem art115_trabalho_efetivo (b1 b2 p : Nat) (hp : p ≤ 30) (h : tempoContado115 ⟨[b1, b2], [p], rfl⟩ = ltfpDay) :
-    6 * 60 + 30 ≤ b1 + b2 := by
-  simp [tempoContado115, hp, ltfpDay] at h; omega
-
 /-- Read as any four weeks, e) implies the reading by blocks; the latter still allows six weeks without a free Sunday. -/
 theorem art115_domingo_leituras :
     (∀ dom, domingo115Janela dom → domingo115Blocos dom) ∧
@@ -859,11 +816,6 @@ theorem art115_domingo_leituras :
     | zero => exact ⟨0, by omega, rfl⟩
     | succ k => exact ⟨3, by omega, by simp; omega⟩
   · intro i hi; simp; omega
-
-/-- Arts. 103 n.º 2 and 115 n.º 3: normal operating hours never need more than two shifts of seven hours. -/
-theorem art103_115_dois_turnos (i f : Nat) (a : Bool) (h : funcionamento103Ok false i f a = true) :
-    f - i ≤ 2 * ltfpDay := by
-  simp [funcionamento103Ok] at h; simp [ltfpDay]; omega
 
 /-! ## Art. 116 — shift regimes -/
 
@@ -1035,10 +987,10 @@ year `ano`. -/
 def limite129 (ano : Nat) : Date := ⟨ano + 1, 4, 30⟩
 
 /-- Source: Lei 35/2014 [anexo] art. 129 n.º 4 (vigor 1900-01-01). If the contract ends after the impediment, the pay and leave
-subsidy for the service of the year in which the suspension began. Scaled by the days of that year (`diasDoAno`): the
-statute does not say how to round. -/
+subsidy for the service of the year in which the suspension began: the annual leave pro rata `diasDeServico / diasDoAno`,
+rounded down (the statute does not say how to round). -/
 def cessacao129 (feriasAnuais diasDeServico diasDoAno porDia subsidioPorDia : Nat) (_h : diasDeServico ≤ diasDoAno) : Nat :=
-  feriasAnuais * diasDeServico * (porDia + subsidioPorDia)
+  feriasAnuais * diasDeServico / diasDoAno * (porDia + subsidioPorDia)
 
 /-- FINDING. Neither n.º 2 nor art. 127 sets a period that must go by. Whatever value is given to that condition, the days
 carried over are the same: the words "antes de decorrido o prazo referido no número anterior" have no effect. -/
@@ -1052,10 +1004,5 @@ theorem art129_seis_meses_perde (y m d : Nat) (hm : m = 11 ∨ m = 12) (hd : 1 �
     limite129 y < addMonths ⟨y, m, d⟩ 6 := by
   show (limite129 y).key < (addMonths ⟨y, m, d⟩ 6).key
   rcases hm with rfl | rfl <;> simp [limite129, addMonths, Date.key, Date.daysInMonth] <;> omega
-
-/-- The two days per month of n.º 2 never exceed the 22 working days of a normal year: a worker whose impediment ended during
-the year has at most 11 complete months left. -/
-theorem art129_ferias_ate_22 (meses : Nat) (h : meses ≤ 11) : ferias129 meses ≤ ferias 0 := by
-  simp only [ferias129, feriasCurto, ferias]; omega
 
 end Law.Acts.Lei_35_2014.P002

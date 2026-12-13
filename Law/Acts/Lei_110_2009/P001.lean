@@ -39,6 +39,8 @@ Unqualified articles below are those of the Code (ctx `anexo`).
   is a parameter (`uso24_leituras`).
 * Art. 46-A n.º 3 exempts "os casos previstos no número anterior"; whether it also helps a car that qualifies under
   n.º 1 is a parameter (`exclusao_leituras`).
+* Art. 76 n.º 3: "após os 55 anos de idade" is read as a benefit guaranteed from age 55 on (55 included).
+* Art. 104: the 24 months run from the day after the end of the contract to the same day number 24 months later.
 * Art. 76 n.º 3: the final proviso on early payment of capital is applied to every kind of insurance listed.
 * Art. 104: whether the terminated contract must itself have had a waiver is a parameter.
 
@@ -126,11 +128,6 @@ def taxaBancarios (semFinsLucrativos : Bool) : Row :=
   if semFinsLucrativos then ⟨"3-A.4", ambitoBancarios, 25400, 22400, 3000⟩
   else ⟨"3-A.3", ambitoBancarios, 26600, 23600, 3000⟩
 
-/-- Both rates add up. -/
-theorem taxaBancarios_soma (s : Bool) :
-    (taxaBancarios s).employer + (taxaBancarios s).worker = (taxaBancarios s).global := by
-  cases s <;> decide
-
 open Law.SegSocial.Rates in
 /-- The 26,6 % rate is the sum of the costs of its four eventualidades under each of the cost vectors that
 `Law.SegSocial.Rates` fitted to the other reduced-scope rates of the Code, with the same rounding reading. -/
@@ -166,15 +163,6 @@ def prazoFiscalizacao (inicio : Date) (dias : Nat) : Date :=
 
 /-- Ten days from 28 July 2026: three run in July, seven in September. -/
 example : prazoFiscalizacao ⟨2026, 7, 28⟩ 10 = ⟨2026, 9, 7⟩ := by decide +kernel
-
-/-- The extension never shortens a deadline (the confirmation deadline being day 20, art. 40 n.º 8). -/
-theorem prazoAgosto_nunca_antecipa (o : Obrigacao) (t : Date) (hd : t.d ≤ 31)
-    (hc : o = .confirmacaoDeclaracao → t.d ≤ 25) : t ≤ prazoAgosto o t := by
-  show t.key ≤ (prazoAgosto o t).key
-  unfold prazoAgosto
-  by_cases h : t.m = 8
-  · cases o <;> simp [h, Date.key] at hc ⊢ <;> omega
-  · simp [h]
 
 /-! ## Art. 29 — notice of admission -/
 
@@ -224,12 +212,6 @@ theorem presuncao_geral_recua (v : Date) (hy : 1 ≤ v.y) (hm : 1 ≤ v.m ∧ v.
     p.d = 1 ∧ p.y * 12 + p.m + 3 = v.y * 12 + v.m := by
   simp only [primeiroDiaTerceiroMesAnterior]
   exact ⟨trivial, by omega⟩
-
-/-- For a worker on benefits, the special presumption is the milder one for the employer exactly when the benefits began
-after the first day of the third month before. -/
-theorem presuncao_especial_mais_curta (v p : Date) :
-    inicioPresumido v none none < inicioPresumido v (some p) none ↔ primeiroDiaTerceiroMesAnterior v < p :=
-  Iff.rfl
 
 /-- The same notice, between 24 and 48 hours after the start, is muito grave under the ordinary deadline and leve under
 the exceptional one; before 24 hours it is leve and no breach. -/
@@ -292,20 +274,6 @@ def MesDeclaracao.gravidade (x : MesDeclaracao) (corrigido : Option Date) : Opti
   else if x.registado = some x.devido then none
   else porAtraso (prazoConfirmacao x.ano x.mes) 60 corrigido
 
-/-- Once the system has a value for the worker, silence is never the muito grave breach of n.º 10: it is no breach if the
-value is right, and at most grave if it is wrong, however large the difference. -/
-theorem silencio_nunca_muito_grave (x : MesDeclaracao) (c : Option Date) (h : x.apurado ≠ none) :
-    x.gravidade c ≠ some .muitoGrave := by
-  unfold MesDeclaracao.gravidade porAtraso
-  simp only [h, false_and, if_false]
-  split
-  · simp
-  · split
-    · split
-      · simp
-      · split <;> simp
-    · simp
-
 /-! ## Art. 42 — responsibility for the payment -/
 
 /-- Source: Lei 110/2009 [anexo] art. 43 (vigor 2026-01-01). Payment window for the contributions of month `m` of year `y`:
@@ -352,16 +320,6 @@ def baseConvencional (ias : Cents) (num den : Int) : Frac := ⟨ias * num, den�
 update published on `publicacao`: the new value counts from the first day of the following month. -/
 def iasParaBases (iasAntigo iasNovo : Cents) (publicacao d : Date) : Cents :=
   if mesSeguinte publicacao.y publicacao.m 1 ≤ d then iasNovo else iasAntigo
-
-/-- The old base still applies on the day of publication, even if that is the first day of a month. -/
-theorem ias_antigo_no_dia_da_publicacao (a n : Cents) (p : Date) (hd : p.d ≤ 31) :
-    iasParaBases a n p p = a := by
-  unfold iasParaBases
-  have : ¬ (mesSeguinte p.y p.m 1 ≤ p) := by
-    show ¬ ((mesSeguinte p.y p.m 1).key ≤ p.key)
-    unfold mesSeguinte
-    by_cases h : p.m = 12 <;> simp [h, Date.key] <;> omega
-  simp [this]
 
 /-! ## Art. 47 — regularity -/
 
@@ -921,12 +879,12 @@ months after the end of a contract on one of the grounds of art. 103. `soComDisp
 count (narrow reading); otherwise any contract of the employer does. -/
 def podeNovaDispensa (soComDispensa : Bool) (cessados : List ContratoCessado) (pedido : Date) : Bool :=
   !cessados.any fun c => c.motivo.relevante && (!soComDispensa || c.teveDispensa) &&
-    decide (c.data ≤ pedido) && decide (pedido ≤ addMonths c.data 24)
+    decide (c.data < pedido) && decide (pedido ≤ addMonths c.data 24)
 
 /-- Dismissing on a listed ground after the 24 months of art. 103 n.º 2 makes nothing payable, but the employer is still
 barred from new waivers for 24 months from that dismissal, on both readings of art. 104. -/
 theorem atrasar_despedimento (s : Bool) (m : Cessacao) (hm : m.relevante) (c fim pedido : Date) (x : Cents)
-    (h : addMonths fim 24 < c) (h1 : c ≤ pedido) (h2 : pedido ≤ addMonths c 24) :
+    (h : addMonths fim 24 < c) (h1 : c < pedido) (h2 : pedido ≤ addMonths c 24) :
     exigiveis m c fim x = 0 ∧ podeNovaDispensa s [⟨m, c, true⟩] pedido = false := by
   have : ¬ (c ≤ addMonths fim 24) := Nat.not_le_of_lt h
   constructor

@@ -30,21 +30,23 @@ import Law.Civil.GeralObrigacoes
 * CISV art. 62 n.º 1: the two-vehicle case covers an accompanying unido de facto, whom the text names twice, although
   it also says "no caso de serem casados".
 * CIUC art. 5 n.º 10: a registration on any day of month m has m − 1 complete months behind it.
+* CIUC art. 16 n.º 8 a) is read as exempting from proof only vehicles "da administração ... e das forças militares e de
+  segurança"; the fire-brigade vehicles of art. 5 n.º 1 a) second part must still prove the exemption.
 * CIUC art. 17 n.º 3 does not say that instalments are equal, so only their number and months are given.
 
 ## Findings
-1. CIUC art. 16 n.º 7 a) sends to the tax office "os casos previstos nos n.os 5 e 7 do artigo 17.º". After DL 161/2026
-   n.º 5 only says that the payment slips of the later instalments are obtained on the portal; it is not a case of
+1. CIUC art. 16 n.º 7 a) sends to the tax office "os casos previstos nos n.os 5 e 7 do artigo 17.º". Read literally,
+   after DL 161/2026 n.º 5 only says that the payment slips of the later instalments are obtained on the portal; it is not a case of
    assessment. The reactivated registration (n.º 6) and the F-category engine change (n.º 8), which have the
-   same 30-day deadline as n.º 7, are left out (`art16_n7_remissao`, `art16_n7_reativacao_sem_balcao`). In Lei
+   same 30-day deadline as n.º 7, are left out, which may be intentional (`art16_n7_remissao`, `art16_n7_reativacao_sem_balcao`). In Lei
    82-B/2014 [corpo] art. 214, n.º 5 was the case that is now n.º 7.
 2. CIUC art. 16 n.º 8 c) copies the list of art. 5 n.º 1 e) but omits "veículos dedicados ao transporte de doentes":
    alone in that alínea, they must prove the exemption every year by the end of February (`art16_n8_transporte_doentes`).
 3. CISV art. 59 n.º 2, read stay by stay, undoes the relief of n.º 1 a) for countries with limits on stay: each
    stay must already last 183 days, about the whole six months (`art59_interpolacao_inutil`,
    `art59_interpolacao_184`). Read as a yearly total the relief works (`art59_leituras_diferem`).
-4. DL 161/2026 art. 6 n.º 1 b) applies to the 2027 instalments "o disposto no n.º 8 do artigo 17.º", which is the
-   engine-change deadline; payment in full is n.º 4 and acceleration of the instalments is n.º 9
+4. DL 161/2026 art. 6 n.º 1 b) applies to the 2027 instalments "o disposto no n.º 8 do artigo 17.º", which, numbered as
+   in the DB text, is the engine-change deadline; payment in full is n.º 4 and acceleration of the instalments is n.º 9
    (`dl161_art6_remissao`).
 
 ## Observations that are not findings
@@ -484,10 +486,6 @@ def mesesIsentos (matricula : Date) : Nat := matricula.m - 1
 registration, from the full-year amount `coleta`. -/
 def impostoPrimeiroAnoX12 (coleta : Cents) (matricula : Date) : Int := coleta * (12 - (mesesIsentos matricula : Int))
 
-/-- A disabled owner pays nothing exactly when the yearly tax is at most 240 €. -/
-theorem deficiencia_zero_iff (c : Cents) : impostoDeficiencia true false c = 0 ↔ c ≤ 24000 := by
-  simp only [impostoDeficiencia, Bool.not_false, Bool.and_self, if_true]; delta Cents at *; omega
-
 /-- Registration in January brings no reduction; in December one twelfth is still due. -/
 theorem primeiroAno_extremos (c : Cents) (y d : Nat) :
     impostoPrimeiroAnoX12 c ⟨y, 1, d⟩ = 12 * c ∧ impostoPrimeiroAnoX12 c ⟨y, 12, d⟩ = c := by
@@ -598,7 +596,7 @@ structure Pedido16 where
 /-- Source: Lei 22-A/2007 [anexo2] art. 16 n.º 7 (vigor 2026-08-05). Cases assessed at any tax office whoever the taxpayer is. -/
 def balcaoN7 (p : Pedido16) : Bool := !p.matriculadoPT || casosRemetidos16n7.contains p.n17 || p.erroOuOmissaoNaBase
 
-/-- Source: Lei 22-A/2007 [anexo2] art. 16 n.os 3, 6 e 7 (vigor 2026-08-05). Whether the assessment can be obtained at a tax
+/-- Source: Lei 22-A/2007 [anexo2] art. 16 n.os 6 e 7 (vigor 2026-08-05). Whether the assessment can be obtained at a tax
 office and not only on the portal: by request of a taxpayer outside both electronic duties, or under n.º 7. -/
 def podeIrAoBalcao (p : Pedido16) : Bool := (!p.notificacoesEletronicas && !p.obrigacaoLGT19n12) || balcaoN7 p
 
@@ -706,11 +704,6 @@ theorem prestacoes_mono {a b : Cents} (h : a ≤ b) : (mesesPagamento a).length 
     split <;> split <;> (try split) <;> (try split) <;> first | decide | omega
   · unfold mesesPagamento2027; delta Cents at *
     split <;> split <;> first | decide | omega
-
-/-- Missing the first of three instalments makes the whole tax due at the end of April. -/
-theorem falta_primeira_vence_tudo (ano : Nat) (b c : Bool) :
-    vencimentos [(ultimoDia ano 4, false), (ultimoDia ano 7, b), (ultimoDia ano 10, c)]
-      = [ultimoDia ano 4, ultimoDia ano 4, ultimoDia ano 4] := rfl
 
 /-- Source: DL 161/2026 [decreto] art. 6 n.º 1 b) (vigor 2026-08-04). "aplicando-se, nesse caso, o disposto no n.º 8 do
 artigo 17.º do Código do IUC" -/

@@ -54,8 +54,6 @@ common danger), 281 (danger to animals and plants), 282 (food and medicines), 28
 ## Other results (not findings)
 * `negligencia_grosseira_vs_137`: the aggravated frame for negligent conduct followed by death (CP 285 on 277 n.º 3,
   282 n.º 3, 283 n.º 3) stops at 4 years, below the 5 years of CP 137 n.º 2, so it cannot displace the latter.
-* `poluicao_negligente_sem_agravacao`: negligent pollution is outside CP 280 and so outside CP 285, unlike the
-  negligent conduct of CP 272, 277, 282 and 283.
 * `pri_limite_25_inerte`: the 25-year ceiling never matters for the indeterminate penalty of CP 274-A.
 
 ## Left out
@@ -662,7 +660,8 @@ inductive Acto278
   /-- n.º 1 a), second part: eliminates specimens of (any) fauna or flora -/
   | eliminarFaunaOuFlora (emNumeroSignificativo : Bool)
   /-- n.º 1 b): destroys or significantly deteriorates a natural habitat -/
-  | destruirOuDeteriorarHabitat (habitatProtegido perdasEmEspeciesProtegidas perdasEmNumeroSignificativo : Bool)
+  | destruirOuDeteriorarHabitat (destruidoOuSignificativamenteDeteriorado habitatProtegido perdasEmEspeciesProtegidas
+      perdasEmNumeroSignificativo : Bool)
   /-- n.º 1 c): affects subsoil resources -/
   | afectarRecursosDoSubsolo (gravemente : Bool)
   /-- n.º 2: trades in a specimen of a protected species, alive or dead, or in any part or product of it, or holds it for
@@ -684,7 +683,7 @@ def pena278 (inobservanciaDeNormasOuObrigacoes : Bool) (a : Acto278) (c : Culpa)
     match a with
     | .eliminarOuCapturarProtegidas => n1 true
     | .eliminarFaunaOuFlora sig => n1 sig
-    | .destruirOuDeteriorarHabitat prot pe pn => n1 (prot || pe || pn)
+    | .destruirOuDeteriorarHabitat dest prot pe pn => n1 (dest && (prot || pe || pn))
     | .afectarRecursosDoSubsolo grave => n1 grave
     | .comercializarOuDeterParaComercio =>
       some (match c with | .dolo => ateAnosOuDias 2 360 | .negligencia => multaAte 240)
@@ -954,15 +953,6 @@ theorem negligencia_grosseira_vs_137 :
     yr 4 < p137_2.f.hi ∧ p137_2.f.fine = none := by
   refine ⟨?_, ?_, ?_, by decide, by decide⟩ <;> intro a ps p h <;>
     (obtain rfl := tresGraus_negligente h; decide)
-
-/-- Pollution by negligence never falls under CP 280, whatever the danger, and the crime of CP 279 is not on the list of
-CP 285, so a death resulting from it does not raise the penalty (homicide by negligence remains a separate crime). -/
-theorem poluicao_negligente_sem_agravacao (x : Poluicao) (ps : List Perigo) (p : Pena) (g i : Bool) :
-    pena280 x .negligencia ps = none ∧ pena285 .a279 p true g i = p := by
-  constructor
-  · unfold pena280 tresGraus
-    split <;> (try split) <;> simp_all
-  · simp [pena285, agravavelPeloResultado]
 
 /-- Even aggravated by the result, no forest fire exceeds 16 years. -/
 theorem florestal_max_16 (f : FogoFlorestal) (p : Pena) (h : pena274 f = some p) (m g i : Bool) :

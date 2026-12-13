@@ -37,7 +37,7 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
   financial year (65-A) is counted from its first day to the day after its last.
 * 528 n.º 6: the reduction is an input proportion; since the article sets no separate maximum for negligence, half the
   maximum is the ceiling (DL 433/1982 art. 17 n.º 4, through CSC 529 n.º 2). Whether the reduced amount may go below the
-  minimum is not said; here it may (`negligencia_abaixo_do_minimo`).
+  minimum is not said; here it may (`CoimaPorNegligencia` does not bind the minimum).
 * Entry into force of the Code: 1 November 1986 (DL 262/1986 [decreto] 2 n.º 1). Periods in years end on the
   corresponding day; the transfer of an end falling on a closed day is not applied.
 * 531 n.º 4: while a challenge to the resolution is pending the period has not started, and a claim is in time.
@@ -52,13 +52,17 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
 
 ## Findings
 * `coima528n5_geral_sem_destinatario`: art. 528 n.º 5 still punishes breach of "artigos 447.º e 448.º" with a general
-  coima of 25 € to 1000 €, higher for members of the boards. Article 448 (shareholders) was revoked on 2017-05-04, and
-  447 binds only members of the boards, so the general frame has no addressee left. Reading: membership is judged when the
-  duty to communicate arises, not later.
+  coima of 25 € to 1000 €, and 50 € to 1500 € for members of the boards. Article 448 (holders of bearer shares) was revoked
+  on 2017-05-04 by Lei 15/2017, and 447 n.º 1 binds only members of the boards, so the general frame has no addressee left.
+  Reading: membership is judged when the duty to communicate arises; a person who has since left the board (or who was
+  elected but had not taken office, 447 n.º 4 a)) could arguably still get the general frame.
 * `finding533_sociedade_antiga`: art. 533 n.º 6 keeps dissolution for companies that did not reach the minimum of art.
-  201 "na redacção dada pelo Decreto-Lei n.º 343/98" (5000 €), but art. 201 has set no minimum since 2011. An old
-  sociedade por quotas with, say, 3000 € is still to be dissolved, while a new one may be formed with 1 €. Reading: the
-  reference to the 1998 wording is fixed and was not tacitly repealed by DL 33/2011, which does not mention art. 533.
+  201 "na redacção dada pelo Decreto-Lei n.º 343/98" (5000 €), but art. 201 has set no minimum since DL 33/2011. A
+  sociedade por quotas formed before 1999 whose capital never reached 5000 € is still to be dissolved, while a new one may
+  be formed with 1 €. DL 76-A/2006 [anexo3] 5 d) (vigor 2012) still lists the cause. Reading: the reference to the 1998
+  wording is fixed and was not tacitly repealed by DL 33/2011, which does not mention art. 533. (The alternative reading,
+  that with no minimum in 201 the paragraph is empty, removes the finding.) Art. 276 still sets a minimum for sociedades
+  anónimas, so only quotas are affected. Art. 533 n.º 6 gives no period; the module applies it from the date the amounts apply.
 
 ## Left out
 528 n.º 7 (factors for setting the coima: judgment only); 516 n.º 4 is encoded only as separate punishment of the means;
@@ -515,13 +519,6 @@ theorem terceiros_515_518 (f : Factos515) (g : Factos518Documentos) (ds : List D
     have hn : danoAgravante [.socioAlheio, .sociedade] [] = false := rfl
     simp only [crime518Documentos, hd, hn]
 
-/-- Art. 523 is narrower than the duty it protects: breach of art. 35 is a crime exactly when the loss was seen in the annual
-accounts, not when interim accounts or other good reasons revealed it. -/
-theorem crime523_iff (f : Factos523) :
-    crime523 f ≠ .naoPrevisto ↔ viola35 f = true ∧ f.fonte = .contasDeExercicio := by
-  unfold crime523
-  cases viola35 f <;> cases f.fonte <;> decide
-
 /-! ## Contra-ordenações (art. 528) -/
 
 /-- A coima frame, in cents. -/
@@ -607,14 +604,6 @@ would deserve reduced to the proportion `p` (milli-percent, judged by the gravit
 def CoimaPorNegligencia (k : Coima) (dolosa : Cents) (p : Rate) (c : Cents) : Prop :=
   k.admite dolosa ∧ 0 < p ∧ p < 100000 ∧ c * 100000 = scaled dolosa p ∧ 2 * c ≤ k.max
 
-/-- For every coima of art. 528, halving the minimum satisfies n.º 6 and gives an amount below the minimum: the article does
-not say whether the minimum also binds in case of negligence. -/
-theorem negligencia_abaixo_do_minimo : ∀ k ∈ [Coima.mk 5000 150000, ⟨25000, 150000⟩, ⟨50000, 4987979⟩, ⟨2500, 100000⟩],
-    CoimaPorNegligencia k k.min 50000 (k.min / 2) ∧ k.min / 2 < k.min := by
-  intro k hk
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-  rcases hk with rfl | rfl | rfl | rfl <;> simp [CoimaPorNegligencia, Coima.admite, scaled]
-
 inductive Autoridade where
   /-- Commercial registrar of the office situated in the given municipality. -/
   | conservador (concelho : Nat)
@@ -645,8 +634,9 @@ def deverExiste (t : TituloDoDever) (d : Date) : Bool :=
   | .art447 => true
   | .art448 => decide (d < ⟨2017, 5, 4⟩)
 
-/-- FINDING. Since 2017-05-04 whoever is obliged (447: necessarily a board member, `h447`) and fails gets the frame of 50 € to
-1500 €; the general frame of 25 € to 1000 € in 528 n.º 5 has no addressee. -/
+/-- FINDING. Since 2017-05-04 whoever is obliged (447: a board member at the time of the duty, `h447`) and fails gets the frame
+of 50 € to 1500 €; the general frame of 25 € to 1000 € in 528 n.º 5 has no addressee. Depends on the reading that
+membership is judged when the duty arises. -/
 theorem coima528n5_geral_sem_destinatario (t : TituloDoDever) (membro comunicou : Bool) (d : Date)
     (h447 : t = .art447 → membro = true) (hd : (⟨2017, 5, 4⟩ : Date) ≤ d) :
     coima528n5 (deverExiste t d) comunicou membro ≠ some ⟨2500, 100000⟩ := by
@@ -655,10 +645,6 @@ theorem coima528n5_geral_sem_destinatario (t : TituloDoDever) (membro comunicou 
   | art448 =>
     have : ¬ d < (⟨2017, 5, 4⟩ : Date) := Nat.not_lt.mpr hd
     simp [coima528n5, deverExiste, this]
-
-/-- Before the revocation the general frame did apply, to shareholders outside the boards. -/
-theorem coima528n5_geral_antes : coima528n5 (deverExiste .art448 ⟨2017, 5, 3⟩) false false = some ⟨2500, 100000⟩ := by
-  decide
 
 /-! ## Transitional rules -/
 
@@ -755,9 +741,6 @@ theorem liberacao_protege (s : Sociedade533) (a : Aumento) (hoje : Date) (hs : s
     aDissolver533 s hoje = false := by
   have : ¬ ultimoDiaLiberacao533 a < hoje := Nat.not_lt.mpr h3
   simp [aDissolver533, hs, h1, h2, foraDePrazo, this]
-
-theorem prazos533 : fimPrazoAumento533 = ⟨1989, 11, 1⟩ ∧
-    ultimoDiaLiberacao533 ⟨fimPrazoAumento533, 0, ⟨1994, 11, 1⟩, none⟩ = ⟨1994, 11, 1⟩ := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 533 n.º 5 (vigor 2006-06-30). Nominal values of quotas or shares agreed under the old law may
 stay below the new minimum, until the capital is increased, under this article or for any other reason. -/

@@ -19,6 +19,11 @@ Articles formalized. [decreto]: 6, 10, 14. [anexo] = RGIT: 8, 17, 28, 28-A, 32-A
 * 8 n.º 1 a): whether "quando tiver sido por culpa sua" also governs facts of the person's own term
   (`LeituraCulpa`, `art8_leituras_culpa`); n.º 2 speaks of "actos ou omissões culposos" generally.
 * 8 n.º 3: see findings.
+  A third reading takes "e o atraso ... não lhes seja imputável" as part of what must be communicated, so that liability
+  would follow from silence alone; it is not modelled.
+* [decreto] 10 n.º 1: "sem decisão ... há mais de três anos" is measured up to the day of withdrawal; measured up to the entry
+  into force of the act, fewer cases would qualify.
+* 79 n.º 1 e): the destination of the goods is required only when goods were seized.
 * 32-A n.º 3: "a redução ... é de 40 %" is a reduction OF 40 %, so 60 % of the minimum is paid, while art. 30 n.º 1
   speaks of reduction "PARA" a percentage. The other reading would make partial compliance cheaper than full
   compliance (`leitura_para_40_incoerente`).
@@ -48,7 +53,7 @@ Articles formalized. [decreto]: 6, 10, 14. [anexo] = RGIT: 8, 17, 28, 28-A, 32-A
 * `art38n3_impossivel_desde_apreensao`: art. 38 n.º 3 wants the decision on perishable goods "no prazo de dois dias" under
   CPP art. 185, whose n.ºs 3 and 10 (vigor 2026-09-01) give the affected person 10 days, or 5 in urgent cases, to
   respond first. Depends on the two days running from the seizure, on the person using the whole period, and on the
-  hearing not being set aside by "com as necessárias adaptações"; counted from the end of the hearing the two days can
+  hearing not being set aside by "com as necessárias adaptações" (the specific two-day limit may itself be such an adaptation); counted from the end of the hearing the two days can
   be met (`art38n3_possivel_desde_audiencia`). CPP 185 n.º 4 exempts unknown or untraceable persons.
 
 Interactions noted, not claimed as defects: `garantia_e_advertencia` (the warning of art. 79 n.º 2 offers appeal as a

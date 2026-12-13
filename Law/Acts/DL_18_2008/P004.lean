@@ -29,8 +29,9 @@ challenges), 275 (subsidised contracts). Nothing in the batch was triaged.
 * 274 n.º 2: where a hearing was due but nobody was notified, the text fixes no starting point; the function is `none`.
 
 ## Findings
-* `participada_contorna_rotacao` (250-D n.º 5): an organisation that itself won a reserved contract from the same entity
-  within the last three years is deemed to meet n.º 2 d) if one entity holding any share in it meets n.º 2.
+* `participada_contorna_rotacao` (250-D n.º 5): on the literal reading that n.º 5 covers all of n.º 2 including d), an
+  organisation that itself won a reserved contract from the same entity within the last three years is deemed to meet
+  n.º 2 d) if one entity holding any share in it meets n.º 2.
 * `n6_sem_aplicacao`, `sem_demonstracao_acima` (256-A): n.º 6 governs "os casos previstos na alínea c)", which is
   revoked, so it never applies; above 139 000 € n.º 1 grants an exception that n.º 3 gives no way to demonstrate.
   N.º 5 likewise still refers to "a declaração" of the revoked subalínea i).
@@ -38,7 +39,7 @@ challenges), 275 (subsidised contracts). Nothing in the batch was triaged.
 ## Left out
 Content of notices, programmes and model forms (incl. 240 n.ºs 1 c) and 2, 245 n.ºs 3 and 6), portaria powers, competence
 and responsibility rules (241-A n.º 5, 266-B n.º 2, 275 n.º 2), standards of conduct (219-A n.º 4, 219-B n.º 3, 241-B
-n.º 4), the award of prizes in 219-I n.º 2, 219-J n.ºs 2, 4 and 7, and the definition of social enterprise (250-D n.º 7).
+n.º 4), the award of prizes in 219-I n.º 2, 219-J n.ºs 2, 4 and 7, and the definition of social enterprise (250-D n.º 7), the three-day complaint periods of 138 n.º 3 and 177 n.º 3 reserved by art. 270.
 -/
 
 namespace Law.Acts.DL_18_2008.P004
@@ -459,11 +460,16 @@ def seguimento : Demonstracao → Seguimento
   | .atributos => .documentosValemComoProposta
   | .alineaC => .procedimentoParteII
 
-/-- Source: DL 18/2008 [anexo] art. 256-A n.º 7 (vigor 2026-10-01). Form b) only: does the showing end the call-off without
-award (with the notice of art. 79 n.º 2)? The decision to contract must be taken together with the one to send the
-invitation to the outside entity. -/
-def semAdjudicacaoNoAQ (m : ModalidadeAQ) (decisoesSimultaneas demonstrado : Bool) : Bool :=
-  m == .b && decisoesSimultaneas && demonstrado
+/-- Source: DL 18/2008 [anexo] art. 256-A n.º 7 a) (vigor 2026-10-01). Form b) only: the decision to contract under the
+framework agreement must be taken together with the decision to send the invitation to the outside entity. -/
+def decisaoContratarRegular (m : ModalidadeAQ) (decisoesSimultaneas : Bool) : Bool :=
+  m != .b || decisoesSimultaneas
+
+/-- Source: DL 18/2008 [anexo] art. 256-A n.º 7 b) (vigor 2026-10-01). Form b) only: does the showing end the call-off without
+award (with the notice of art. 79 n.º 2)? It does whenever the documents let the entity show the n.º 1 requirements,
+whether or not the simultaneity duty of alínea a) was observed. -/
+def semAdjudicacaoNoAQ (m : ModalidadeAQ) (demonstrado : Bool) : Bool :=
+  m == .b && demonstrado
 
 /-- FINDING (256-A n.º 6). N.º 6 applies to "os casos previstos na alínea c)", which is revoked: no admissible showing ever
 leads to the procedure it prescribes. -/
@@ -564,21 +570,13 @@ administration, absent other legal provision, in quarter-cents: (share kept by t
 Treasury). The service keeps 25 % of the proceeds; the rest goes to the Treasury after deducting the costs of sale. -/
 def repartirProduto (produto encargos : Int) : Int × Int := (produto, 3 * produto - 4 * encargos)
 
-/-- The service's 25 % is taken on the gross proceeds, so costs fall only on the Treasury: its share is nil or negative once
-costs reach 75 % of the proceeds, while the service still keeps its quarter. -/
-theorem encargos_so_no_estado (produto encargos : Int) :
-    (repartirProduto produto encargos).1 = produto ∧
-    ((repartirProduto produto encargos).2 ≤ 0 ↔ 75 * produto ≤ 100 * encargos) := by
-  simp only [repartirProduto, true_and]; omega
-
 /-! ## Administrative challenges -/
 
 /-- Source: DL 18/2008 [anexo] art. 270 (vigor 1900-01-01). Last day to challenge a decision in the formation of a public
-contract: five days from its notification; but, "sem prejuízo" of arts. 138 n.º 3 and 177 n.º 3, three days from
-publication of the list for someone left off the list of competitors or candidates. CPA 87 counting, no dilação
-(art. 267 n.º 2). `inicio` is the day of notification or of publication of the list. -/
-def fimImpugnacao (C : Cal) (omissaoDaLista : Bool) (inicio : Nat) : Nat :=
-  cpaEnd C false inicio (if omissaoDaLista then 3 else 5)
+contract: five days from its notification, CPA 87 counting, no dilação (art. 267 n.º 2). The "sem prejuízo" of arts. 138
+n.º 3 and 177 n.º 3 (three-day complaint about omission from a list) is not modelled: it is a separate complaint, not
+a shorter challenge period set by this article. -/
+def fimImpugnacao (C : Cal) (notificacao : Nat) : Nat := cpaEnd C false notificacao 5
 
 /-- The decision challenged (273). -/
 inductive Objeto

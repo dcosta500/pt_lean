@@ -37,7 +37,7 @@ enforcement, injunção); 859, 868, 874, 875, 876 (delivery of a thing, performa
 ## Observations (not claimed as errors)
 * `sobreposicao825`: during the five days of 825.º n.º 3 the preferente may still deposit the price, yet the agent may
   already exercise the options of n.º 1, which open when the defaulter's period ends.
-* `empate_ignorado`: 825.º n.º 1 a) read literally ("valor imediatamente inferior") skips a bid equal to the
+* 825.º n.º 1 a) (see `propostaSeguinte`) read literally ("valor imediatamente inferior") skips a bid equal to the
   defaulter's that had lost the draw of 820.º n.º 3.
 * 775.º n.º 1 and 776.º n.ºs 1 and 3 attach no consequence to silence of the exequente (on keeping the penhora)
   or of the executado (on the debtor's statement): the results are `semRegra`.
@@ -239,7 +239,7 @@ def podeRecorrente (C : Cal) (urg : Bool) (d : Decisao617) (notificacao dia : Na
 def fimRespostaRecorrido (C : Cal) (urg : Bool) (notificacaoDaAlteracao : Nat) : Nat :=
   cpcEnd C urg notificacaoDaAlteracao 10
 
-/-- Source: Lei 41/2013 [anexo] art. 617 n.º 4 (vigor 1900-01-01). When the appellant withdraws because the correction sought was obtained, the respondent may in the same period (10 days, counted here from the notification of the withdrawal) have the case go up to decide whether the change was admissible, and becomes the appellant. -/
+/-- Source: Lei 41/2013 [anexo] art. 617 n.º 4 (vigor 1900-01-01). When the appellant withdraws because the correction sought was obtained, the respondent may in the same period (the 10 days of n.º 3, counted from the notification of the correction) have the case go up to decide whether the change was admissible, and becomes the appellant. -/
 def recorridoPodePedirSubida (C : Cal) (urg desistenciaPorSuprimento : Bool) (notificacao dia : Nat) : Bool :=
   desistenciaPorSuprimento && noPrazo C urg notificacao 10 dia
 
@@ -488,13 +488,6 @@ def levantaArresto825 (emFalta acrescimos pago : Cents) : Bool := decide (emFalt
 def preferentePodeDepositar (C : Cal) (urg exerceuNoAto : Bool) (notificacao dia : Nat) : Bool :=
   !exerceuNoAto && decide (fimDeposito824 C urg notificacao < dia) &&
     decide (dia ≤ cpcEnd C urg (fimDeposito824 C urg notificacao) 5)
-
-/-- Literal reading of 825.º n.º 1 a): the replacement bid is always strictly lower, so an equal bid (that lost
-the draw of 820.º n.º 3) is never the one accepted. -/
-theorem empate_ignorado (preco : Nat) (propostas : List Nat) (p : Nat)
-    (h : propostaSeguinte preco propostas = some p) : p < preco ∧ p ∈ propostas := by
-  have := List.max?_mem (h : (propostas.filter _).max? = some p)
-  simp at this; exact ⟨this.2, this.1⟩
 
 /-- On each of the first five days after the defaulter's period the preferente may still take the goods at the
 defaulted price, and the agent may already accept a lower bid or sell otherwise. -/

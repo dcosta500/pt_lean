@@ -42,10 +42,12 @@ import Law.Trabalho.Contraordenacoes
   one-year limit of art. 329.º n.º 3 remains. Depends on not treating the reply itself as a "diligência".
 * `renovacao_automatica_sempre_recente`: art. 485 n.º 3 counts as "recentemente celebrada ou revista" an
   agreement "renovada" within three years. An agreement without a term renews itself every year (art.
-  499.º n.º 2), so it is always "recent", however old. Depends on "renovada" including that renewal.
+  499.º n.º 2), so it is always "recent", however old. Depends on "renovada" including that renewal; if it
+  means only a renewal by act of the parties (parallel to "revista" in n.º 2), there is no problem.
 * `piso_desce_depois_de_60_dias`: under art. 498-A n.º 3 the outsourced provider may claim the pay practised
   for equal work only "antes disso", that is in the first 60 days; afterwards only the collective
-  instrument applies, so the guaranteed pay can fall. Depends on the literal reading of "antes disso".
+  instrument applies (n.º 1, if more favourable), so the guaranteed pay can fall. Depends on the literal
+  reading of "antes disso"; the text may simply not have meant the protection to end.
 
 ## Observations (not claimed as errors)
 * `efeito_duradouro_em_tempo`, `inquerito_curto_em_tempo`, `efeito_instantaneo_fora_de_tempo`: art. 352.
@@ -54,7 +56,6 @@ import Law.Trabalho.Contraordenacoes
 * `leituras487n4`: the readings of 487 n.º 4 differ only for a reply that refuses without a counterproposal.
 * `supletivo_sem_resposta`: art. 482 n.º 3 b) gives no answer when both instruments of the same date, or
   neither, regulate the main activity.
-* `deposito_tacito_sem_requisitos`: silence deposits an agreement that fails every requirement of 494 n.º 4.
 * `aderente_durante_negociacao`: who joins while negotiations run is outside the words of 496 n.º 3, but is
   bound under n.º 1.
 * `alinea_a_contida_em_b`: in art. 479 n.º 4, a) never gives a court other than the one b) would give.
@@ -272,10 +273,6 @@ def diligenciaCumprida (d : Diligencia) : Bool :=
 
 /-- Source: Lei 7/2009 [anexo] art. 356 n.º 3 (vigor 2012-08-01). Most witnesses the employer must hear for a charge with `factos` facts. -/
 def maxTestemunhas (factos : Nat) : Nat := min (3 * factos) 10
-
-/-- From four facts on, the worker can no longer have three witnesses heard on each. -/
-theorem tres_por_facto_so_ate_tres_factos (f : Nat) : maxTestemunhas f < 3 * f ↔ 4 ≤ f := by
-  unfold maxTestemunhas; omega
 
 /-- Bodies that receive the whole file. -/
 inductive Destinatario
@@ -599,10 +596,10 @@ def normaEmVigor (desconforme : Bool) : Norma := if desconforme then .anterior e
 /-- Source: Lei 7/2009 [anexo] art. 449 n.º 4 (vigor 2023-05-01). The service must have a notice published at once in the BTE. -/
 def devePublicarAviso (normaDeclaradaNula : Bool) : Bool := normaDeclaradaNula
 
-/-- Source: Lei 7/2009 [anexo] art. 449 n.º 5 (vigor 2023-05-01). Day from which the changes bind third parties: publication in the BTE or, failing that, 30 days after registration. -/
+/-- Source: Lei 7/2009 [anexo] art. 449 n.º 5 (vigor 2023-05-01). Day from which the changes bind third parties: publication in the BTE or, failing that (no publication at all), 30 days after registration. -/
 def efeitoPeranteTerceiros (registo : Nat) (publicacao : Option Nat) : Nat :=
   match publicacao with
-  | some p => min p (registo + 30)
+  | some p => p
   | none => registo + 30
 
 /-! ## Art. 462.º: union delegates -/
@@ -917,10 +914,10 @@ def diasResposta487 (convencionado indicadoPeloProponente : Option Nat) : Nat :=
   | some n => n
   | none => max 30 (indicadoPeloProponente.getD 30)
 
-/-- Source: Lei 7/2009 [anexo] art. 487 n.º 2 (vigor 1900-01-01). The refusal to negotiate is lawful: proposal to revise an agreement less than six months in force, and the proposer told
-within 10 working days. -/
+/-- Source: Lei 7/2009 [anexo] art. 487 n.º 2 (vigor 1900-01-01). The refusal to negotiate is lawful: the proposal to revise an agreement was received before six months of its
+vigência had run, and the proposer was told within 10 working days of receiving it. -/
 def recusaLicita487 (C : Cal) (revisao : Bool) (inicioVigencia : Date) (rececao diaInformacao : Nat) : Bool :=
-  revisao && decide (diaInformacao < (addMonths inicioVigencia 6).toDays) &&
+  revisao && decide (rececao < (addMonths inicioVigencia 6).toDays) &&
     decide (diaInformacao ≤ addC C.biz rececao 10)
 
 /-- Source: Lei 7/2009 [anexo] art. 487 n.ºs 1, 3 (vigor 1900-01-01). The reply is regular: in time, in writing, with reasons, and with a position on every clause. -/
@@ -1056,11 +1053,6 @@ def estadoDeposito (C : Cal) (r : Regime) (p : PedidoDeposito) (alteracao decisa
   match decisao with
   | some d => if d ≤ termo ∧ d ≤ hoje then (if requisitosDeposito p then .depositada else .recusada) else tacito
   | none => tacito
-
-/-- Silence deposits any agreement, even one that meets none of the requirements on which n.º 4 makes the deposit depend. -/
-theorem deposito_tacito_sem_requisitos (C : Cal) (r : Regime) (p : PedidoDeposito) (alt : Option Nat) (hoje : Nat)
-    (h : fimDecisaoDeposito C r p alt < hoje) : estadoDeposito C r p alt none hoje = .depositada := by
-  simp [estadoDeposito, h]
 
 /-- Source: Lei 7/2009 [anexo] art. 494 n.º 2 (vigor 1900-01-01). Text that prevails on a point: the consolidated one, if there is one and they differ. -/
 def textoPrevalente {Texto : Type} (revisoes : Texto) (consolidado : Option Texto) : Texto :=

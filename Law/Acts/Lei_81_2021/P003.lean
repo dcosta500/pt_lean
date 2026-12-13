@@ -38,7 +38,8 @@ None.
 
 ## Left out
 5.1, 5.1.1, 5.4.1, 5.4.2, 5.7 (purposes and duties delegated to the International Standard for Testing, no decidable
-condition), 5.2.6 final duty to notify is encoded; 7 introductory paragraph (principles; minimum criteria are those of
+condition); 5.6.2 duty to notify the sanctioning ADO of the retirement; 7.4.3 last sentence (the ADO's rules must
+provide an expedited appeal; a duty on the rules, not a condition of imposing); 7 introductory paragraph (principles; minimum criteria are those of
 the International Standard for Results Management), 7.1.1 (CAS single arbitrator, expedited review), 7.2 and 7.6
 (only refer to the International Standard and to article 14), 7.1.4 content of the event body's hearing (covered by
 `decisionIssues`), 7.1.6 transmission to WADA through ADAMS (no period).
@@ -108,9 +109,9 @@ def venueResponsible (internationalEvent : Bool) : Org :=
 /-- Source: Lei 81/2021 [anexo2] art. 5 n.º 3.1 (vigor 1900-01-01). On request of the event body, tests during the event period away from the venue must be coordinated with it. -/
 def mustCoordinateOffVenue (requestedByEventBody : Bool) : Bool := requestedByEventBody
 
-/-- Source: Lei 81/2021 [anexo2] art. 5 n.º 3.2 (vigor 1900-01-01). An ADO with authority that is not responsible for the event may test at the venue if the event body permits, or if WADA, after consulting the event body, approves. -/
-def mayTestAtVenue (isResponsible permissionGranted wadaApproves wadaConsultedEventBody : Bool) : Bool :=
-  isResponsible || permissionGranted || (wadaApproves && wadaConsultedEventBody)
+/-- Source: Lei 81/2021 [anexo2] art. 5 n.º 3.2 (vigor 1900-01-01). An ADO that otherwise has authority to test (`hasAuthority`) and is not responsible for the event may test at the venue if the event body permits, or if WADA, after consulting the event body, approves. -/
+def mayTestAtVenue (hasAuthority isResponsible permissionGranted wadaApproves wadaConsultedEventBody : Bool) : Bool :=
+  hasAuthority && (isResponsible || permissionGranted || (wadaApproves && wadaConsultedEventBody))
 
 /-- Source: Lei 81/2021 [anexo2] art. 5 n.º 3.2 (vigor 1900-01-01). Tests authorised under 5.3.2 count as out-of-competition tests unless the authorisation says otherwise. -/
 def authorisedVenueTestTiming (authorisationSaysOtherwise : Option Timing) : Timing :=
@@ -209,7 +210,7 @@ theorem addMonths_clamp : addMonths ⟨2025, 8, 31⟩ 6 = ⟨2026, 2, 28⟩ := b
 theorem no_art24_outside_pool : art24Consequences false = false := rfl
 
 /-- Without permission, WADA's approval alone is not enough: it must have consulted the event body first. -/
-theorem wada_needs_consultation : mayTestAtVenue false false true false = false := rfl
+theorem wada_needs_consultation : mayTestAtVenue true false false true false = false := rfl
 
 /-! ## Artigo 7 -/
 

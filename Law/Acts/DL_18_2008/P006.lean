@@ -38,6 +38,10 @@ participating), 462 (destination of coimas), 464-E (conciliation). Nothing in th
   n.º 1, is an input (`n2Autonomo`).
 * CCP 422 n.º 2: only the date of effect of the resgate, not that of the notice, must respect the minimum time of n.º 1.
   N.º 5: the anticipation benefit is deducted from lost profits only, so it cannot reduce the actual damage.
+* CCP 397 n.º 1: the warranty starts "na data da assinatura do auto de recepção provisória". For a tacit reception (CCP 394
+  n.º 7 or 395 n.º 8) there is no auto, and the text gives no start; `inicioGarantia` leaves it undefined (`none`) and
+  `deveCorrigir` then decides nothing. This is a modelling choice, not a finding: the natural reading is that the warranty
+  runs from the tacit reception, and CCP 395 n.º 8 preserves the warranty duty.
 * CCP 440 and 444 n.º 5, 397: periods fixed in years are compared in months.
 
 ## Findings
@@ -45,22 +49,17 @@ participating), 462 (destination of coimas), 464-E (conciliation). Nothing in th
   When no such entity reported them, only 90 % of the coima has a destination. Depends on proceedings being possible
   without such a report (CCP 461 n.º 1 gives their opening to the IMPIC, and does not require one).
 * CCP 419-A n.ºs 2 and 3 (`substituicao_em_concessao_curta`): n.º 3 exempts replacement contracts only from n.º 1. In a
-  concession of one year or less, n.º 2 still requires a term "não inferior ao prazo da concessão", so a worker absent for
+  concession of one year or less, n.º 2 still requires a term "não inferior ao prazo da concessão", so on that reading a worker absent for
   less than that cannot be replaced by a fixed-term contract that also respects Código do Trabalho 140 n.º 1 ("apenas pelo
-  período estritamente necessário"). In longer concessions the same contract is allowed. Depends on n.º 2 covering
-  replacement contracts, which its words and the contrast with n.º 4 ("n.ºs 1 e 2") support.
-* CCP 394 n.º 7 with CCP 397 n.º 1 (`recepcao_tacita_sem_inicio_da_garantia`): the warranty starts "na data da assinatura do
-  auto de recepção provisória", but in a tacit reception for lack of inspection there is no such auto, so the text gives
-  no starting date (CCP 399 n.º 2, by contrast, counts from the reception). CCP 395 n.º 8 shows that the warranty duty
-  survives another tacit reception, so this is a gap about the start, not an absence of warranty. Depends on the
-  literal reading of "assinatura do auto".
+  período estritamente necessário"). In longer concessions the same contract is allowed. Depends on reading n.º 2 as a
+  condition that also binds replacement contracts (the contrast with n.º 4, "n.ºs 1 e 2", supports it; read as a mere
+  permission it would add nothing to the general law).
 
 ## Other results (not findings)
 * `tacita_mais_de_60_dias`: no tacit reception within 60 days of the contractor's request.
 * `atraso_de_um_dia`: for works of less than 40 days, one day of imputable delay in starting is a ground of termination.
 * `resolver_antes_da_posse`: a missing modified plan allows termination (CCP 405 n.º 1 f)) at a stage where the administrative
   possession of CCP 404 n.º 3 is not yet available.
-* `relatorio_sem_inicio`: after a timely claim, the 10 days of CCP 402 start only if the contractor signs the account.
 * `leitura_literal_encurta`: the literal reading of CCP 397 n.º 4 would let a supplier's guarantee shorten a longer
   contractual one.
 
@@ -417,11 +416,6 @@ finally decided. -/
 def podeLiquidar (reclamacaoPendente decididaDefinitivamente : Bool) : Bool :=
   !reclamacaoPendente || decididaDefinitivamente
 
-/-- A tacit reception leaves the warranty of CCP 397 n.º 1 without a starting date, although the final account has one. -/
-theorem recepcao_tacita_sem_inicio_da_garantia (f : Dia → Bool) (d : Dia) (prazo identificado : Nat) :
-    inicioGarantia (.tacita d) = none ∧ deveCorrigir (.tacita d) prazo identificado = none ∧
-      limiteContaFinal f none (Recepcao.tacita d).data none = limiteMeses f d 2 := ⟨rfl, rfl, rfl⟩
-
 /-- Source: DL 18/2008 [anexo] art. 401 n.º 1 (vigor 1900-01-01). The final account is sent to the contractor within 15 days of being drawn up. -/
 def limiteEnvioConta (fechado : Dia → Bool) (elaboracao : Dia) : Dia := limite fechado elaboracao 15
 
@@ -467,11 +461,6 @@ inductive Remetente | donoDaObra | concessionario
 sends the report. -/
 def remetenteRelatorio (integradaEmConcessao : Bool) : Remetente :=
   if integradaEmConcessao then .concessionario else .donoDaObra
-
-/-- After a timely claim, the term of the final report has a start exactly when the contractor signs the account. -/
-theorem relatorio_sem_inicio (f : Dia → Bool) (rec : Dia) (r : Resposta) (h : reclamou f rec r = true) :
-    limiteRelatorio f rec r = none ↔ r.assinatura = none := by
-  simp [limiteRelatorio, inicioPrazoRelatorio, h]
 
 /-! ## CCP 404 and 405: deviation from the plan, termination by the owner -/
 
@@ -807,18 +796,6 @@ def custoTestesDoFornecedor (justificadamenteNecessarios : Bool) (custo : Cents)
 the caderno de encargos and the supplier proposed more. -/
 def garantiaFornecimentoAdmissivel (g : Clausula) : Bool :=
   decide (g.meses ≤ 36) || (g.submetidoAConcorrencia && g.propostoPeloCocontratante)
-
-/-- The lack of functional autonomy never makes the period start earlier for any delivery. -/
-theorem sem_autonomia_nunca_antes (rs : List Dia) (d : Dia) (h : d ∈ rs) :
-    inicioConformidade true rs d ≤ inicioConformidade false rs d := by
-  simp only [inicioConformidade, if_true]
-  induction rs with
-  | nil => cases h
-  | cons a t ih =>
-    simp only [Bool.false_eq_true, if_false, List.foldr_cons] at ih ⊢
-    cases h with
-    | head => exact Nat.le_max_left _ _
-    | tail _ h => exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
 
 /-- Source: DL 18/2008 [anexo] art. 448 n.º 1 (vigor 1900-01-01). The public party may terminate the supply for a serious or repeated breach; a delivery more than three months
 late, or declared in writing to become so, is one. -/

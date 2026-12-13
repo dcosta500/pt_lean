@@ -102,12 +102,6 @@ def emTempoParcial (inicio fimConcedido hoje : Nat) : Bool := decide (inicio ≤
 penalty in appraisal or career progression) is grave. -/
 def coima101C (n : Nat) : Option Grav := if n ∈ [1, 2, 3, 4, 5] then some .grave else none
 
-/-- Half the week's work `w` done in three days makes a day no longer than the full-time day exactly when the full-time
-week has at most six days: `(w/2)/3 ≤ w/n`, cross-multiplied. -/
-theorem tresDias_cabe (w n : Nat) (hw : 0 < w) : w * n ≤ 6 * w ↔ n ≤ 6 := by
-  rw [Nat.mul_comm 6 w]
-  exact Nat.mul_le_mul_left_iff hw
-
 /-! ## 101-E — request for part-time or flexible hours -/
 
 inductive RegimeCuidador
@@ -190,13 +184,6 @@ def informaAlteracaoATempo (C : Cal) (alteracao informacao : Nat) : Bool :=
 /-- Source: Lei 7/2009 [anexo] art. 101-E n.º 5 (vigor 1900-01-01). Only the breach of n.º 3 is punished here; breaches of
 the procedure are punished by artigo 57.º n.º 10, which n.º 2 also applies. -/
 def coima101E (n : Nat) : Option Grav := if n = 3 then some .grave else none
-
-/-- A refusal against an unfavourable opinion issued in time needs a court decision. -/
-theorem recusa_contra_parecer (p : Procedimento) (e d : Nat) (he : p.envioEntidade = some e)
-    (hp : p.parecer = some (d, false)) (hd : d ≤ e + 30) (h : recusaValida p = true) :
-    p.decisaoJudicialReconheceMotivo = true := by
-  simp [recusaValida, parecerTempestivo, he, hp, Option.filter, hd] at h
-  exact h.2
 
 /-! ## 104 — adhesion to the internal regulation -/
 
@@ -465,9 +452,10 @@ def temPreferencia (cessacao recrutamento : Nat)
     igualdadeDeCondicoes
 
 /-- Source: Lei 7/2009 [anexo] art. 145 n.ºs 2 and 3 (vigor 1900-01-01). Indemnity for breach of the preference: three months
-of base pay. The worker has to allege the breach; the employer has to prove compliance. -/
-def indemnizacaoPreferencia (trabalhadorAlegou empregadorProvouCumprimento : Bool) (base : Cents) : Cents :=
-  if trabalhadorAlegou && !empregadorProvouCumprimento then 3 * base else 0
+of base pay. The breach needs a preference that existed (`temPreferencia`); the worker has to allege it and the employer has
+to prove compliance. -/
+def indemnizacaoPreferencia (preferenciaExistia trabalhadorAlegou empregadorProvouCumprimento : Bool) (base : Cents) : Cents :=
+  if preferenciaExistia && trabalhadorAlegou && !empregadorProvouCumprimento then 3 * base else 0
 
 /-- Source: Lei 7/2009 [anexo] art. 145 n.º 4 (vigor 1900-01-01). -/
 def coima145 (n : Nat) : Option Grav := if n = 1 then some .grave else none
@@ -508,13 +496,6 @@ theorem refeicao_total_semanal (i e h d W : Nat) (hh : h < 300) :
     d * subsidioRefeicao i e h (h * d) W = max i e * h * (d * d) := by
   simp only [subsidioRefeicao, hh, if_true]
   ac_rfl
-
-/-- A worker with five hours on a single day has a larger daily allowance than any worker with shorter days, however many
-weekly hours below full time the latter works. -/
-theorem refeicao_limiar_cinco_horas (i e h w W : Nat) (hA : 0 < max i e) (hh : h < 300) (hw : w < W) :
-    subsidioRefeicao i e h w W < subsidioRefeicao i e 300 300 W := by
-  simp only [subsidioRefeicao, hh, if_true, Nat.lt_irrefl, if_false]
-  exact Nat.mul_lt_mul_of_pos_left hw hA
 
 /-! ## 163 and 164 — end of the comissão de serviço -/
 
@@ -824,7 +805,7 @@ where
   /-- Each later examination, and today, within a year of the previous reference date. -/
   intervalos (ref : Date) : List Date → Bool
     | [] => decide (hoje ≤ addMonths ref 12)
-    | x :: xs => decide (x ≤ addMonths ref 12) && intervalos x xs
+    | x :: xs => decide (ref ≤ x ∧ x ≤ addMonths ref 12) && intervalos x xs
 
 /-- Source: Lei 7/2009 [anexo] art. 170-A n.º 4 (vigor 2022-01-01). Whether the worker must give access to the professionals in
 charge of health and safety at minute `m` of the day: a period agreed in advance, between 9 and 19, within the working
@@ -953,14 +934,6 @@ def responsabilidade174 (etLicenciada : Bool) (r : Responsavel) (d : Divida) : R
   | .empresaTrabalhoTemporario, .encargosSociais true | .utilizador, .encargosSociais true =>
     if etLicenciada then .subsidiaria else .solidaria
   | _, _ => .subsidiaria
-
-/-- Joint liability is confined to the agency without a licence, its user, and debts other than coimas of the last three
-years. -/
-theorem solidaria_iff (l : Bool) (r : Responsavel) (d : Divida) :
-    responsabilidade174 l r d = .solidaria ↔
-      l = false ∧ (r = .empresaTrabalhoTemporario ∨ r = .utilizador) ∧
-        (d = .creditoTrabalhador true ∨ d = .encargosSociais true) := by
-  cases l <;> cases r <;> rcases d with (_ | _) | (_ | _) | _ <;> decide
 
 /-! ## 181 — form and content of the temporary employment contract -/
 

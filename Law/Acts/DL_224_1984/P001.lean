@@ -272,14 +272,15 @@ theorem hipoteca_voluntaria_acima_do_limite_nao_caduca (limite v : Cents) :
     (anosDeCaducidade limite .hipotecaVoluntaria v = if v ≤ limite then some 10 else none) ∧
     (limite < v → anosDeCaducidade limite .hipotecaVoluntaria v = none) := by
   refine ⟨rfl, fun h => ?_⟩
-  simp only [anosDeCaducidade]
-  rw [if_neg (by omega)]
+  have : ¬ v ≤ limite := Int.not_le.mpr h
+  simp [anosDeCaducidade, this]
 
 /-- A judicial mortgage lapses after 10 years whatever the value, so above the limit it is the only mortgage that lapses
 at 10 years. -/
 theorem so_hipoteca_judicial_caduca_acima_do_limite (limite v : Cents) (h : limite < v) (t : Registo12)
     (ht : anosDeCaducidade limite t v = some 10) : t = .hipotecaJudicial := by
-  cases t <;> simp [anosDeCaducidade] at ht <;> first | rfl | omega
+  have hn : ¬ v ≤ limite := Int.not_le.mpr h
+  cases t <;> simp [anosDeCaducidade, hn] at ht ⊢
 
 /-! ## Art. 16-B: invocação da falsidade dos documentos -/
 

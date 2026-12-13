@@ -10,7 +10,7 @@ import Law.Common
   49 (clarifications), 53 (accountant communication).
 
 ## Modelling choices and readings
-* Amounts are integer escudos (`Escudos`), the currency of the text; 1 conto = 1000 escudos. `Law.Common.Cents` is not
+* Amounts are integer escudos (`Int`), the currency of the text; 1 conto = 1000 escudos. `Law.Common.Cents` is not
   used because it means euro cents. Percentages are milli-percent (`Rate`) as in `Law.Common`.
 * Where the statute does not say how to round a percentage cap, caps are floored (`minPct`).
 * "decorridos 30 dias sobre a data deste diploma" (decreto art. 2) is read as `data + 30 dias`, and the diploma date is
@@ -50,11 +50,8 @@ namespace Law.Acts.DL_45103_1963.P001
 
 open Law
 
-/-- Amounts in escudos. -/
-abbrev Escudos := Int
-
 /-- 1 conto = 1000 escudos. -/
-def conto : Escudos := 1000
+def conto : Int := 1000
 
 /-- Floor of `pct` percent of `base`, unless `m` already fits under it, in which case `m`. -/
 def minPct (m base pct : Int) : Int := if m * 100 ≤ base * pct then m else base * pct / 100
@@ -77,7 +74,7 @@ inductive Regime1963 | legislacaoAnterior | codigo
 
 /-- Source: DL 45103/1963 [decreto] art. 2 (vigor 1900-01-01). The 1963 contribuição follows the previous legislation,
 except for taxpayers whose 1962 colecta rose, through higher rates, by more than 100 % over 1961: for them the code applies. -/
-def art2_regime1963 (colecta1961 agravamento : Escudos) : Regime1963 :=
+def art2_regime1963 (colecta1961 agravamento : Int) : Regime1963 :=
   if agravamento > colecta1961 then .codigo else .legislacaoAnterior
 
 /-- Source: DL 45103/1963 [decreto] art. 3 (vigor 1900-01-01). Special assessment regimes are abolished from 1964-01-01,
@@ -94,16 +91,16 @@ def art3_taxaAnterior : Rate := 3480
 
 /-- Source: DL 45103/1963 [decreto] art. 7 (vigor 1900-01-01). For the three-year average of art. 7 f) of the code, a year
 without a determined lucro tributável uses the rendimento colectável of group C. -/
-def art7dec_valorDoAno (lucroTributavel : Option Escudos) (rendimentoColectavelC : Escudos) : Escudos :=
+def art7dec_valorDoAno (lucroTributavel : Option Int) (rendimentoColectavelC : Int) : Int :=
   lucroTributavel.getD rendimentoColectavelC
 
 /-- Source: DL 45103/1963 [decreto] art. 7 (vigor 1900-01-01). Sum of the three yearly values entering the average. -/
-def art7dec_soma3 (a b c : Option Escudos × Escudos) : Escudos :=
+def art7dec_soma3 (a b c : Option Int × Int) : Int :=
   art7dec_valorDoAno a.1 a.2 + art7dec_valorDoAno b.1 b.2 + art7dec_valorDoAno c.1 c.2
 
 /-- Source: DL 45103/1963 [decreto] art. 7 § único (vigor 1900-01-01). The finance offices pool ("englobamento") the
 rendimentos colectáveis assigned to a taxpayer throughout the country. -/
-def art7dec_englobamento (rendimentos : List Escudos) : Escudos := rendimentos.foldl (· + ·) 0
+def art7dec_englobamento (rendimentos : List Int) : Int := rendimentos.foldl (· + ·) 0
 
 /-- Source: DL 45103/1963 [decreto] art. 11 (vigor 1900-01-01). Group A taxpayers with taxable activity in 1963 must make
 the art. 53 communication by 1964-03-15; this says whether a communication on `d` is in time. -/
@@ -117,12 +114,12 @@ def taxaBase80 : Rate := 15000
 
 /-- Source: DL 45103/1963 [decreto] art. 13 (vigor 1900-01-01). Highest rate the Government may fix for 1964: 20 % if
 applying 15 % would give a global liquidation below that of 1963, otherwise 15 %. -/
-def art13_taxaMaxima1964 (liquidacaoGlobalA15 liquidacao1963 : Escudos) : Rate :=
+def art13_taxaMaxima1964 (liquidacaoGlobalA15 liquidacao1963 : Int) : Rate :=
   if liquidacaoGlobalA15 < liquidacao1963 then 20000 else taxaBase80
 
 /-- Source: DL 45103/1963 [decreto] art. 13 (vigor 1900-01-01). A rate fixed by decree for 1964 is admissible when it lies
 between 15 % and the maximum of `art13_taxaMaxima1964`. -/
-def art13_taxa1964Admissivel (t : Rate) (liquidacaoGlobalA15 liquidacao1963 : Escudos) : Bool :=
+def art13_taxa1964Admissivel (t : Rate) (liquidacaoGlobalA15 liquidacao1963 : Int) : Bool :=
   decide (taxaBase80 ≤ t ∧ t ≤ art13_taxaMaxima1964 liquidacaoGlobalA15 liquidacao1963)
 
 /-- Source: DL 45103/1963 [decreto] art. 13 § único (vigor 1900-01-01). In later years the rate may be successively
@@ -131,18 +128,18 @@ def art13_reducaoAdmissivel (anterior nova : Rate) : Bool := decide (taxaBase80 
 
 /-- Source: DL 45103/1963 [decreto] art. 14 (vigor 1900-01-01). Provisional liquidation in 1963 under art. 85 of the code
 is 80 % of the colecta liquidated in 1963 under the old legislation (exact, in units of 10⁻⁵ escudo). -/
-def art14_liquidacaoProvisoria (colecta1963Antiga : Escudos) : Int := scaled colecta1963Antiga 80000
+def art14_liquidacaoProvisoria (colecta1963Antiga : Int) : Int := scaled colecta1963Antiga 80000
 
 /-- Source: DL 45103/1963 [decreto] art. 15 (vigor 1900-01-01). Cost of the 1963 exercício: the contribuição industrial
 (with receitas liquidated with it) plus, only when the prédios are under art. 3 § 1 of the Código da Contribuição Predial,
 the contribuição predial. -/
-def art15_custoExercicio1963 (contribuicaoIndustrial receitasConjuntas contribuicaoPredial : Escudos)
-    (prediosNasCondicoes : Bool) : Escudos :=
+def art15_custoExercicio1963 (contribuicaoIndustrial receitasConjuntas contribuicaoPredial : Int)
+    (prediosNasCondicoes : Bool) : Int :=
   contribuicaoIndustrial + receitasConjuntas + (if prediosNasCondicoes then contribuicaoPredial else 0)
 
 /-- Source: DL 45103/1963 [decreto] art. 15 (vigor 1900-01-01). The 1964 liquidation under the code is based on the 1963
 lucro tributável, computed after taking `art15_custoExercicio1963` as a cost. -/
-def art15_baseLiquidacao1964 (lucroAntesDestesCustos : Escudos) (custo : Escudos) : Escudos := lucroAntesDestesCustos - custo
+def art15_baseLiquidacao1964 (lucroAntesDestesCustos : Int) (custo : Int) : Int := lucroAntesDestesCustos - custo
 
 /-- Source: DL 45103/1963 [decreto] art. 15 § 2 (vigor 1900-01-01). No liquidation under the code for taxpayers that
 ceased activity on or before 1963-06-30. -/
@@ -153,19 +150,19 @@ def art15_sujeitoLiquidacaoCodigo (cessouEm : Option Date) : Bool :=
 
 /-- Source: DL 45103/1963 [decreto] art. 16 § 1 (vigor 1900-01-01). Excess of the 1962 rate-driven increase over 100 % of
 the 1961 colecta (zero if none). -/
-def art16_excedenteAgravamento (colecta1961 agravamento : Escudos) : Escudos := max 0 (agravamento - colecta1961)
+def art16_excedenteAgravamento (colecta1961 agravamento : Int) : Int := max 0 (agravamento - colecta1961)
 
 /-- Source: DL 45103/1963 [decreto] art. 16 § 1 (vigor 1900-01-01). Code colecta of 1963 after discounting the excess, floored at zero. -/
-def art16_colectaCodigoAjustada (colectaCodigo colecta1961 agravamento : Escudos) : Escudos :=
+def art16_colectaCodigoAjustada (colectaCodigo colecta1961 agravamento : Int) : Int :=
   max 0 (colectaCodigo - art16_excedenteAgravamento colecta1961 agravamento)
 
 /-- Source: DL 45103/1963 [decreto] art. 16 (vigor 1900-01-01). New "conhecimento" is issued only for the difference, if the
 adjusted code colecta exceeds what was liquidated under the old legislation. -/
-def art16_novoConhecimento (ajustada antiga : Escudos) : Escudos := max 0 (ajustada - antiga)
+def art16_novoConhecimento (ajustada antiga : Int) : Int := max 0 (ajustada - antiga)
 
 /-- Source: DL 45103/1963 [decreto] art. 16 § 2 (vigor 1900-01-01). Annulment title issued ex officio in the taxpayer's favour
 when the code gives no colecta or a lower one than the old legislation: the difference. -/
-def art16_anulacao (ajustada antiga : Escudos) : Escudos := max 0 (antiga - ajustada)
+def art16_anulacao (ajustada antiga : Int) : Int := max 0 (antiga - ajustada)
 
 /-- Source: DL 45103/1963 [decreto] art. 17 § 1 (vigor 1900-01-01). For taxpayers in professions outside the Imposto
 Profissional table, liquidation must be made by 1963-09-15. -/
@@ -182,19 +179,19 @@ def art20_entregaEmPrazo (novoContribuinte : Bool) (d : Date) : Bool := !novoCon
 
 /-- Source: DL 45103/1963 [anexo] art. 7 f) (vigor 1976-07-05). Three-year average of rendimentos colectáveis above 300
 contos, stated on the sum of the three years (strictly above 900 contos). -/
-def art7_f (soma3Anos : Escudos) : Bool := decide (soma3Anos > 3 * (300 * conto))
+def art7_f (soma3Anos : Int) : Bool := decide (soma3Anos > 3 * (300 * conto))
 
 /-- Facts about a taxpayer relevant for group A. -/
 structure Contribuinte where
   anonimaOuComanditaPorAcoes : Bool
   cooperativa : Bool
   sociedadeComercialOuCivilFormaComercial : Bool
-  capital : Escudos
+  capital : Int
   instituicaoCreditoOuSeguros : Bool
   /-- regime of art. 2 § único, or the conditions of arts. 3, 4 or 5 -/
   regimeArt2UnicoOuArts345 : Bool
   /-- sum of the rendimentos colectáveis (group B basis) over the last three years -/
-  soma3Anos : Escudos
+  soma3Anos : Int
 
 /-- Source: DL 45103/1963 [anexo] art. 7 (vigor 1976-07-05). Taxed under group A: a) sociedades anónimas e em comandita por
 acções; b) cooperativas; c) other sociedades with capital above 3000 contos; d) credit institutions and insurers; e) art. 2
@@ -218,7 +215,7 @@ def art8_p1_notificacaoEmPrazo (fixacaoDefinitiva notificacao : Date) : Bool := 
 
 /-- Source: DL 45103/1963 [anexo] art. 8 § 2 (vigor 1900-01-01). An f) taxpayer may ask to move to group B when, in three
 consecutive years, the rendimentos colectados by group A are each below 300 contos. -/
-def art8_p2_podeRequererGrupoB (taxpayerAlineaF : Bool) (r1 r2 r3 : Escudos) : Bool :=
+def art8_p2_podeRequererGrupoB (taxpayerAlineaF : Bool) (r1 r2 r3 : Int) : Bool :=
   taxpayerAlineaF && decide (r1 < 300 * conto) && decide (r2 < 300 * conto) && decide (r3 < 300 * conto)
 
 /-- Source: DL 45103/1963 [anexo] art. 9 (vigor 1900-01-01). A group B taxpayer may opt for group A if it says so in the
@@ -242,7 +239,7 @@ def art18_n3_n7_isento (pousadaRegional lisnave : Bool) : Bool := pousadaRegiona
 
 /-- Source: DL 45103/1963 [anexo] art. 18 n.º 8 (vigor 1976-07-05). Metallurgical establishments are exempt for the part of
 profits from treating national ores and coals, during ten years from installation: the exempt amount on `d`. -/
-def art18_n8_isencao (lucroMineriosCarvoesNacionais : Escudos) (instalacao d : Date) : Escudos :=
+def art18_n8_isencao (lucroMineriosCarvoesNacionais : Int) (instalacao d : Date) : Int :=
   if dentroDeDezAnos instalacao d then max lucroMineriosCarvoesNacionais 0 else 0
 
 /-- Source: DL 45103/1963 [anexo] art. 18 n.º 9 (vigor 1976-07-05). Mine operators are exempt for ten years from the date
@@ -261,7 +258,7 @@ def art18_p2_isencaoPossivel (parecerFundamentado unidadeRegiaoDesfavorecidaOuRe
 
 /-- Source: DL 45103/1963 [anexo] art. 18 § 3 (vigor 1976-07-05). The Minister may exempt all or part of the profits of
 occasional activities raising funds for social purposes, on a reasoned opinion: exempt amount. -/
-def art18_p3_isencao (parecerFundamentado atividadeOcasionalFimSocial : Bool) (lucros parteConcedida : Escudos) : Escudos :=
+def art18_p3_isencao (parecerFundamentado atividadeOcasionalFimSocial : Bool) (lucros parteConcedida : Int) : Int :=
   if parecerFundamentado && atividadeOcasionalFimSocial then min (max parteConcedida 0) (max lucros 0) else 0
 
 /-! ## Anexo (Código): determination of taxable profit -/
@@ -274,8 +271,8 @@ inductive ProvisaoTipo
 /-- Source: DL 45103/1963 [anexo] art. 33 (vigor 1976-07-05). Amount of a provision accepted for art. 26 n.º 8: only types
 a) to e); b) capped at 80 % of the premiums that would be due to a national insurer; c) and d) within the Minister's limit
 (§ 1); `finalidadeCumprida` says the provision serves its stated purpose. -/
-def art33_provisaoAdmitida (t : ProvisaoTipo) (finalidadeCumprida : Bool) (montante premiosHipoteticos : Escudos)
-    (limiteMinisterial : Option Escudos) : Escudos :=
+def art33_provisaoAdmitida (t : ProvisaoTipo) (finalidadeCumprida : Bool) (montante premiosHipoteticos : Int)
+    (limiteMinisterial : Option Int) : Int :=
   let m := max montante 0
   if !finalidadeCumprida then 0 else
   match t with
@@ -289,7 +286,7 @@ def art33_provisaoAdmitida (t : ProvisaoTipo) (finalidadeCumprida : Bool) (monta
 
 /-- Source: DL 45103/1963 [anexo] art. 33 § 2 (vigor 1976-07-05). A provision that is not needed because the events did not
 occur, or that was used for other purposes, becomes a proveito of the exercício. -/
-def art33_p2_proveito (naoSubsiste usadaParaOutroFim : Bool) (montante : Escudos) : Escudos :=
+def art33_p2_proveito (naoSubsiste usadaParaOutroFim : Bool) (montante : Int) : Int :=
   if naoSubsiste || usadaParaOutroFim then montante else 0
 
 /-- Beneficiary classes of art. 36. -/
@@ -300,7 +297,7 @@ inductive BeneficiarioDonativo
 /-- Source: DL 45103/1963 [anexo] art. 36 (vigor 1976-07-05). Donation counted as cost: up to 10 % of the previous year's
 taxed income for recognised education/research institutions (a), 5 % for the entities of b), all of it for the State and
 local authorities (§ único), nothing for other beneficiaries. -/
-def art36_donativoCusto (b : BeneficiarioDonativo) (donativo rendimentoAnoAnterior : Escudos) : Escudos :=
+def art36_donativoCusto (b : BeneficiarioDonativo) (donativo rendimentoAnoAnterior : Int) : Int :=
   match b with
   | .estadoOuAutarquia => donativo
   | .ensinoInvestigacaoReconhecida => minPct donativo rendimentoAnoAnterior 10
@@ -308,7 +305,7 @@ def art36_donativoCusto (b : BeneficiarioDonativo) (donativo rendimentoAnoAnteri
   | .outro => 0
 
 /-- An income item eligible (or not) for the deductions of art. 42: (eligible, gross amount, tax due). -/
-abbrev ItemArt42 := Bool × Escudos × Escudos
+abbrev ItemArt42 := Bool × Int × Int
 
 /-- Source: DL 45103/1963 [anexo] art. 42 a) e § 1 (vigor 1976-07-05). Dividends from national companies subject to the
 tax: holder is a commercial company (or civil in commercial form), held two consecutive years (or since a foundation less
@@ -321,20 +318,20 @@ def art42_a_elegivel (titularSociedadeComercial participadaNacionalSujeita detid
 /-- Source: DL 45103/1963 [anexo] art. 42 b) (vigor 1976-07-05). Dividends and interest from national securities in which
 insurers' technical reserves are invested, or held by companies that merely manage a portfolio and have capital above
 100000 contos. -/
-def art42_b_elegivel (titulosNacionais reservasTecnicasSeguros gestaoDeCarteira : Bool) (capital : Escudos) : Bool :=
+def art42_b_elegivel (titulosNacionais reservasTecnicasSeguros gestaoDeCarteira : Bool) (capital : Int) : Bool :=
   titulosNacionais && (reservasTecnicasSeguros || (gestaoDeCarteira && decide (capital > 100000 * conto)))
 
 /-- Source: DL 45103/1963 [anexo] art. 42 § 2 (vigor 1976-07-05). Amounts to deduct are net of tax when due. -/
-def art42_somaLiquida (itens : List ItemArt42) : Escudos :=
+def art42_somaLiquida (itens : List ItemArt42) : Int :=
   itens.foldl (fun s (i : ItemArt42) => if i.1 then s + (i.2.1 - i.2.2) else s) 0
 
 /-- Source: DL 45103/1963 [anexo] art. 42 (vigor 1976-07-05). Deduction from the lucro líquido, up to its amount. -/
-def art42_deducao (lucroLiquido : Escudos) (itens : List ItemArt42) : Escudos :=
+def art42_deducao (lucroLiquido : Int) (itens : List ItemArt42) : Int :=
   min (max lucroLiquido 0) (art42_somaLiquida itens)
 
 /-- Source: DL 45103/1963 [anexo] art. 43 (vigor 1968-04-10). A loss is deducted from the taxable profits of one or more of
 the next three years; the first component is the loss left unabsorbed (lost), the second the profits after deduction. -/
-def art43_aplicar (prejuizo : Escudos) : List Escudos → Escudos × List Escudos
+def art43_aplicar (prejuizo : Int) : List Int → Int × List Int
   | [] => (prejuizo, [])
   | l :: ls =>
     let d := min prejuizo (max l 0)
@@ -352,7 +349,7 @@ def art43_p3_aproveita (mesmoContribuinte sucessaoPorMorte : Bool) : Bool := mes
 
 /-- Source: DL 45103/1963 [anexo] art. 43 (vigor 1968-04-10). Loss carry-forward over the three following years' profits
 (`l1 l2 l3`), applied only when §§ 1 and 3 allow it. -/
-def art43_reporte (prejuizo : Escudos) (aproveita : Bool) (l1 l2 l3 : Escudos) : Escudos × List Escudos :=
+def art43_reporte (prejuizo : Int) (aproveita : Bool) (l1 l2 l3 : Int) : Int × List Int :=
   if aproveita then art43_aplicar prejuizo [l1, l2, l3] else (prejuizo, [l1, l2, l3])
 
 /-- Source: DL 45103/1963 [anexo] art. 44 (vigor 1976-07-05). Profits taken to reserves count for the deduction when the
@@ -376,7 +373,7 @@ def art44_p3_anoPerdido (conclusao entrega : Date) (ano : Nat) : Bool :=
 /-- Source: DL 45103/1963 [anexo] art. 44 § 2 (vigor 1976-07-05). Annual quotas over the three-year window; the part that
 cannot be deducted in a year for lack of profit is carried to the following years but not beyond the window. Items are
 (quota, profit, year admissible); result is the unused remainder (lost) and the profits after deduction. -/
-def art44_p2_aplicar (carry : Escudos) : List (Escudos × Escudos × Bool) → Escudos × List Escudos
+def art44_p2_aplicar (carry : Int) : List (Int × Int × Bool) → Int × List Int
   | [] => (carry, [])
   | (q, l, e) :: rest =>
     let cap := carry + (if e then max q 0 else 0)
@@ -431,7 +428,7 @@ def art53_comunicacaoEmPrazo (admissao comunicacao : Date) : Bool := decide (com
 /-! ## Theorems -/
 
 /-- The code starts on 1963-07-31 on the reading "data + 30 dias". -/
-theorem art2_inicio_1963_07_31 : art2_inicioVigenciaCodigo = ⟨1963, 7, 31⟩ := by decide
+theorem art2_inicio_1963_07_31 : art2_inicioVigenciaCodigo = ⟨1963, 7, 31⟩ := by decide +kernel
 
 /-- The 1 % rate is lower than the 3,48 % it replaces. -/
 theorem art3_taxa_reduzida : art3_taxaSegurosNaoAutorizados < art3_taxaAnterior := by decide
@@ -442,36 +439,36 @@ theorem art3_so_excecoes (d : Date) (h : ¬ d < ⟨1964, 1, 1⟩) (a b : Bool) :
   simp [art3_regimeEspecialSubsiste, h]
 
 /-- The 20 % ceiling is available only when 15 % would lower the global liquidation. -/
-theorem art13_vinte_so_se_baixa (a b : Escudos) (h : art13_taxaMaxima1964 a b = 20000) : a < b := by
+theorem art13_vinte_so_se_baixa (a b : Int) (h : art13_taxaMaxima1964 a b = 20000) : a < b := by
   unfold art13_taxaMaxima1964 taxaBase80 at h
   split at h
   · assumption
-  · omega
+  · exact absurd h (by decide)
 
 /-- The provisional liquidation of art. 14 never exceeds the old colecta (in the same 10⁻⁵ scale) when it is non-negative. -/
-theorem art14_nao_excede (c : Escudos) (h : 0 ≤ c) : art14_liquidacaoProvisoria c ≤ scaled c 100000 := by
+theorem art14_nao_excede (c : Int) (h : 0 ≤ c) : art14_liquidacaoProvisoria c ≤ scaled c 100000 := by
   simp only [art14_liquidacaoProvisoria, scaled]
   omega
 
 /-- A taxpayer whose rate-driven increase is at most 100 % stays under the old legislation. -/
-theorem art2_ate_100_fica_na_lei_antiga (c a : Escudos) (h : a ≤ c) : art2_regime1963 c a = .legislacaoAnterior := by
+theorem art2_ate_100_fica_na_lei_antiga (c a : Int) (h : a ≤ c) : art2_regime1963 c a = .legislacaoAnterior := by
   simp [art2_regime1963]; omega
 
 /-- Art. 16: a new conhecimento and an annulment are never both positive. -/
-theorem art16_nao_ambos (a b : Escudos) : art16_novoConhecimento a b = 0 ∨ art16_anulacao a b = 0 := by
+theorem art16_nao_ambos (a b : Int) : art16_novoConhecimento a b = 0 ∨ art16_anulacao a b = 0 := by
   unfold art16_novoConhecimento art16_anulacao; omega
 
 /-- Art. 16: new minus annulment is exactly the change in colecta. -/
-theorem art16_diferenca (a b : Escudos) : art16_novoConhecimento a b - art16_anulacao a b = a - b := by
+theorem art16_diferenca (a b : Int) : art16_novoConhecimento a b - art16_anulacao a b = a - b := by
   unfold art16_novoConhecimento art16_anulacao; omega
 
 /-- A taxpayer within the 100 % limit gets no discount under art. 16 § 1. -/
-theorem art16_sem_excedente (c a : Escudos) (h : a ≤ c) (k : Escudos) (hk : 0 ≤ k) :
+theorem art16_sem_excedente (c a : Int) (h : a ≤ c) (k : Int) (hk : 0 ≤ k) :
     art16_colectaCodigoAjustada k c a = k := by
   unfold art16_colectaCodigoAjustada art16_excedenteAgravamento; omega
 
 /-- Art. 8 § 2 against art. 7 f): three years each below 300 contos never satisfy the f) condition. -/
-theorem art8_p2_implica_fora_de_f (r1 r2 r3 : Escudos) (h : art8_p2_podeRequererGrupoB true r1 r2 r3 = true) :
+theorem art8_p2_implica_fora_de_f (r1 r2 r3 : Int) (h : art8_p2_podeRequererGrupoB true r1 r2 r3 = true) :
     art7_f (r1 + r2 + r3) = false := by
   simp [art8_p2_podeRequererGrupoB, art7_f, conto] at h ⊢
   omega
@@ -486,35 +483,35 @@ theorem art7_c_fronteira (c : Contribuinte) (h1 : c.anonimaOuComanditaPorAcoes =
   simp [art7_grupoA, art7_f, h1, h2, h3, h4, h5, h6, conto]
 
 /-- Donations to the State are fully a cost; a recognised education body gets a higher cap than the b) entities. -/
-theorem art36_a_maior_que_b (d r : Escudos) (hr : 0 ≤ r) (hd : 0 ≤ d) :
+theorem art36_a_maior_que_b (d r : Int) (hr : 0 ≤ r) (hd : 0 ≤ d) :
     art36_donativoCusto .entidadeUtilidadePublicaEnsinoCulturaAssistencia d r
       ≤ art36_donativoCusto .ensinoInvestigacaoReconhecida d r := by
   simp only [art36_donativoCusto, minPct]
   split <;> split <;> omega
 
 /-- A donation never counts for more than was given (for non-negative donations and income). -/
-theorem art36_nao_excede (b : BeneficiarioDonativo) (d r : Escudos) (hr : 0 ≤ r) (hd : 0 ≤ d) :
+theorem art36_nao_excede (b : BeneficiarioDonativo) (d r : Int) (hr : 0 ≤ r) (hd : 0 ≤ d) :
     art36_donativoCusto b d r ≤ d := by
   cases b <;> simp only [art36_donativoCusto, minPct] <;> (try split) <;> omega
 
 /-- Art. 33: the accident-reserve provision never exceeds 80 % of the hypothetical premiums. -/
-theorem art33_b_limite (m p : Escudos) (hp : 0 ≤ p) :
+theorem art33_b_limite (m p : Int) (hp : 0 ≤ p) :
     (art33_provisaoAdmitida .acidentesTrabalho true m p none) * 100 ≤ p * 80 := by
   simp only [art33_provisaoAdmitida]
   simp
   split <;> omega
 
 /-- Art. 33: provisions of other kinds are not admitted. -/
-theorem art33_outra_zero (f : Bool) (m p : Escudos) (l : Option Escudos) :
+theorem art33_outra_zero (f : Bool) (m p : Int) (l : Option Int) :
     art33_provisaoAdmitida .outra f m p l = 0 := by
   cases f <;> simp [art33_provisaoAdmitida]
 
 /-- Art. 42: the deduction never exceeds the lucro líquido. -/
-theorem art42_nao_excede_lucro (l : Escudos) (is : List ItemArt42) (h : 0 ≤ l) : art42_deducao l is ≤ l := by
+theorem art42_nao_excede_lucro (l : Int) (is : List ItemArt42) (h : 0 ≤ l) : art42_deducao l is ≤ l := by
   unfold art42_deducao; omega
 
 /-- Art. 43: the unabsorbed loss is never negative and never larger than the loss. -/
-theorem art43_resto_limites (p : Escudos) (ls : List Escudos) (h : 0 ≤ p) :
+theorem art43_resto_limites (p : Int) (ls : List Int) (h : 0 ≤ p) :
     0 ≤ (art43_aplicar p ls).1 ∧ (art43_aplicar p ls).1 ≤ p := by
   induction ls generalizing p with
   | nil => simp [art43_aplicar]; omega
@@ -524,7 +521,7 @@ theorem art43_resto_limites (p : Escudos) (ls : List Escudos) (h : 0 ≤ p) :
     omega
 
 /-- Art. 43: the deduction keeps the number of years, so a fourth year is never reached. -/
-theorem art43_tres_anos (p l1 l2 l3 : Escudos) (b : Bool) : ((art43_reporte p b l1 l2 l3).2).length = 3 := by
+theorem art43_tres_anos (p l1 l2 l3 : Int) (b : Bool) : ((art43_reporte p b l1 l2 l3).2).length = 3 := by
   cases b <;> simp [art43_reporte, art43_aplicar]
 
 /-- Art. 43: a loss of 100 against profits 30, 30, 30 leaves 10 lost after three years. -/
@@ -548,7 +545,7 @@ theorem art44_entrega_em_janeiro_nao_perde (c e : Date) (h : e.y = c.y + 1) (hm 
   simp [art44_p3_anoPerdido, art44_p3_tardio, this]
 
 /-- Art. 44 § 2: the unused remainder is never negative. -/
-theorem art44_resto_nao_negativo (c : Escudos) (xs : List (Escudos × Escudos × Bool)) (h : 0 ≤ c) :
+theorem art44_resto_nao_negativo (c : Int) (xs : List (Int × Int × Bool)) (h : 0 ≤ c) :
     0 ≤ (art44_p2_aplicar c xs).1 := by
   induction xs generalizing c with
   | nil => simpa [art44_p2_aplicar] using h

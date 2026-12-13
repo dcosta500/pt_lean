@@ -415,9 +415,9 @@ theorem periodicidade_fronteira (ias : Int) (k : Int) (hk : ias = 100 * k) :
     periodicidade k ias = .mensal ∧ periodicidade (k - 1) ias = .semestral := by
   subst hk
   unfold periodicidade
-  constructor
-  · rw [if_neg (by omega)]
-  · rw [if_pos (by omega)]
+  have h1 : ¬ (k * 100 < 100 * k) := by omega
+  have h2 : (k - 1) * 100 < 100 * k := by omega
+  exact ⟨if_neg h1, if_pos h2⟩
 
 /-! ## Art. 91 — prescription -/
 
@@ -562,27 +562,29 @@ theorem igualdade_fica_limitada (ias x : Int) : regraP1 ias x x = .limitadoN1 :=
 
 /-- Taken alone, artigo 101 makes the pension non-monotone in P1 around P1 = P2 > 12 IAS: it falls when P1 reaches P2
 and rises again just above. -/
-theorem sem_garantia_nao_monotona (ias x : Int) (w1 w2 : Nat) (hx : 12 * ias < x) (hw : 0 < w1) :
+theorem sem_garantia_nao_monotona (ias x : Int) (w1 w2 : Nat) (hx : 12 * ias + 1 < x) (hw : 0 < w1) :
     pensaoVezesC ias (x - 1) x w1 w2 > pensaoVezesC ias x x w1 w2 ∧
     pensaoVezesC ias (x + 1) x w1 w2 > pensaoVezesC ias x x w1 w2 := by
   have e : regraP1 ias x x = .limitadoN1 := igualdade_fica_limitada ias x
   have e1 : regraP1 ias (x - 1) x = .semLimiteN2 := by
-    unfold regraP1; rw [if_pos (by omega)]
+    have : x - 1 < x := by omega
+    unfold regraP1; rw [if_pos this]
   have e2 : regraP1 ias (x + 1) x = .semLimiteN3 := by
-    unfold regraP1; rw [if_neg (by omega), if_pos (by omega)]
+    have a : ¬ (x + 1 < x) := by omega
+    have b : 12 * ias < x + 1 ∧ 12 * ias < x ∧ x < x + 1 := by omega
+    unfold regraP1; rw [if_neg a, if_pos b]
   have hw' : (0 : Int) < w1 := by omega
-  simp only [pensaoVezesC, e, e1, e2, p1Aplicado]
-  constructor
-  · simp only [Int.mul_add, Int.sub_mul]
-    have : min x (12 * ias) = 12 * ias := by omega
-    rw [this]
-    have : (12 * ias) * (w1 : Int) < x * w1 := Int.mul_lt_mul_of_pos_right (by omega) hw'
-    omega
-  · have : min x (12 * ias) = 12 * ias := by omega
-    rw [this]
-    have : (12 * ias) * (w1 : Int) < x * w1 := Int.mul_lt_mul_of_pos_right (by omega) hw'
-    rw [Int.mul_add]
-    omega
+  have hm : min x (12 * ias) = 12 * ias := by omega
+  have k1 : (12 * ias) * (w1 : Int) < (x - 1) * w1 := Int.mul_lt_mul_of_pos_right (by omega) hw'
+  have k2 : (12 * ias) * (w1 : Int) < x * w1 := Int.mul_lt_mul_of_pos_right (by omega) hw'
+  have p0 : pensaoVezesC ias x x w1 w2 = (12 * ias) * w1 + x * w2 := by
+    simp only [pensaoVezesC, e, p1Aplicado, hm]
+  have p1 : pensaoVezesC ias (x - 1) x w1 w2 = (x - 1) * w1 + x * w2 := by
+    simp only [pensaoVezesC, e1, p1Aplicado]
+  have p2 : pensaoVezesC ias (x + 1) x w1 w2 = x * (w1 + w2) := by
+    simp only [pensaoVezesC, e2]
+  rw [p0, p1, p2, Int.mul_add]
+  omega
 
 /-- With the guarantee of artigo 33 n.º 5 the case P1 = P2 gives P2 times C, so there is no drop. -/
 theorem com_garantia_igualdade (ias x : Int) (w1 w2 : Nat) :
@@ -606,8 +608,13 @@ def excecaoPensaoLegislacaoAnterior (condicoesDaLegislacaoAnterior : Bool) (ias 
 
 theorem excecao_iff_limite_levantado (ias p1 p2 : Int) :
     excecaoLimitacaoAtualizacoes ias p1 p2 = true ↔ (p1 < p2 ∨ (12 * ias < p1 ∧ 12 * ias < p2 ∧ p2 < p1)) := by
-  simp only [excecaoLimitacaoAtualizacoes, regraP1]
-  split <;> split <;> simp_all
+  unfold excecaoLimitacaoAtualizacoes regraP1
+  by_cases h1 : p1 < p2
+  · simp [h1]
+  · by_cases h2 : 12 * ias < p1 ∧ 12 * ias < p2 ∧ p2 < p1
+    · simp [h1, h2]
+    · simp only [h1, h2, if_false]
+      simp [h2, h1]
 
 /-! ## Art. 105 — convergence of the minimum pension of absolute invalidity -/
 
@@ -627,8 +634,10 @@ def minimoInvalidezAbsoluta (tabela : Nat → Nat → Cents) (ano : Nat) : Optio
 
 theorem escalao_monotono (a b : Nat) (ha : 2008 ≤ a) (hab : a ≤ b) :
     ∃ x y, escalaoGarantido a = some x ∧ escalaoGarantido b = some y ∧ x.1 ≤ y.1 ∧ x.2 ≤ y.2 := by
-  simp only [escalaoGarantido]
-  split <;> split <;> split <;> split <;> split <;> split <;> simp_all <;> omega
+  unfold escalaoGarantido
+  by_cases h1 : a ≤ 2009 <;> by_cases h2 : a ≤ 2011 <;> by_cases h3 : b < 2008 <;>
+    by_cases h4 : b ≤ 2009 <;> by_cases h5 : b ≤ 2011 <;>
+    simp [show ¬ a < 2008 by omega, h1, h2, h3, h4, h5] <;> omega
 
 theorem minimo_monotono (tabela : Nat → Nat → Int)
     (ht : ∀ a b c d, a ≤ c → b ≤ d → tabela a b ≤ tabela c d) (a b : Nat) (ha : 2008 ≤ a) (hab : a ≤ b) :

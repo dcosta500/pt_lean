@@ -36,12 +36,16 @@ and privacy. Every article is of `DL 48/1995 [corpo]`.
 ## Findings
 * `difusao192_sem_agravacao`, `difusao192a_desceu`: 197 n.º 2 omits 192, and 193 covers only "imagens, fotografias ou
   gravações". Facts of private life or written transcripts of conversations published in the media have no
-  aggravation, and for 192 n.º 1 a) the maximum is below that of the text republished by Lei 59/2007.
+  aggravation, and for 192 n.º 1 a) the maximum is below that of the text republished by Lei 59/2007. It depends on
+  reading "gravações" as not covering written text.
 * `importunacao_publica_ato_sexual_com_queixa`: 178 n.ºs 1 and 3: against a minor, 170 is prosecuted without
-  complaint, while the more heavily punished 173, whose victim is always a minor, depends on one.
+  complaint, while the more heavily punished 173, whose victim is always a minor, depends on one. CP 113 n.º 5 a) softens
+  this, and the inversion may be a deliberate choice (consensual relations between adolescents).
 * `cp_pode_cpp_determina`: 178 n.º 4 makes the provisional suspension discretionary; CPP 281 n.º 9 makes it
-  mandatory for the same crimes and adds a condition.
-* `so_176B_fora_das_penas_acessorias`: the ranges in CP 69-B and 69-C skip 176-B.
+  mandatory for the same crimes and adds a condition. It depends on reading "determina" as a duty; the two can be
+  reconciled by treating the CPP as mandatory within its conditions and the CP as a residual power.
+* `so_176B_fora_das_penas_acessorias`: on a literal reading, the ranges in CP 69-B and 69-C ("163.º a 176.º-A e 176.º-C")
+  skip 176-B.
 
 ## Other properties
 `consulta_ate_dia`, `apos_24_semanas`, `aborto_agravado_abaixo_de_negligencia_grosseira`,
@@ -362,8 +366,8 @@ def artigoSexual (n s : Nat) : Bool := (163 ≤ n && n ≤ 175 && s == 0) || (n 
 artigos 163.º a 176.º-A e 176.º-C". -/
 def permitePenaAcessoria (n s : Nat) : Bool := (163 ≤ n && n ≤ 175 && s == 0) || (n == 176 && (s ≤ 1 || s == 3))
 
-/-- **Finding.** 176-B is the only crime of the chapter for which the court cannot order the ban on work with minors or the ban
-on having minors in one's care. -/
+/-- **Finding.** On the literal wording of CP 69-B and 69-C, 176-B is the only crime of the chapter for which those accessory
+bans (work with minors, having minors in one's care) are available. -/
 theorem so_176B_fora_das_penas_acessorias (n s : Nat) (h : artigoSexual n s = true) :
     permitePenaAcessoria n s = false ↔ n = 176 ∧ s = 2 := by
   simp [artigoSexual, permitePenaAcessoria] at *

@@ -510,7 +510,7 @@ def penaDentroDaAutorizacao (c : CrimeDuplaUtilizacao) (negligente : Bool) (pris
   else
     decide (prisaoAnos ≤ maxPrisaoAnos c) && decide (multaDias ≤ maxMultaDias c)
 
-/-- Source: Lei 83-C/2013 [decreto] art. 238 n.º 2 e) i), f) i) e j), i) (vigor 1900-01-01). Accessory sanctions: the
+/-- Source: Lei 83-C/2013 [decreto] art. 238 n.º 2 e) i), i) e j) (vigor 1900-01-01). Accessory sanctions: the
 ban from applying for licences lasts at least 2 years (compulsory); the non-grant of a new global licence lasts 2 years
 (compulsory); suspension of authorisations lasts up to 2 years (optional). Returns (min ban years, global licence
 years, max suspension years). -/
@@ -600,19 +600,23 @@ def anoReferenciaLei11_2013 (anoNoTexto : Nat) : Nat := if anoNoTexto = 2013 the
 theorem taxaCicloCombinado_mono {h₁ h₂ : Nat} (h : h₁ ≤ h₂) :
     taxaCicloCombinado h₁ ≤ taxaCicloCombinado h₂ := by
   unfold taxaCicloCombinado
-  split <;> split <;> split <;> split <;> omega
+  (repeat' split) <;> first | decide | omega
 
 /-- The refinery scale is monotone in the index. -/
 theorem taxaRefinaria_mono {i₁ i₂ : Int} (h : i₁ ≤ i₂) : taxaRefinaria i₁ ≤ taxaRefinaria i₂ := by
   unfold taxaRefinaria
-  split <;> split <;> split <;> split <;> omega
+  (repeat' split) <;> first | decide | omega
 
 /-- No asset-base rate exceeds the general rate; the reduced rates only ever lower the burden. -/
 theorem taxaAtivos_le_geral (t : TipoAtivos) : taxaAtivos t ≤ taxaGeral := by
   cases t with
   | geral => exact Int.le_refl _
-  | cicloCombinado h => unfold taxaAtivos taxaCicloCombinado taxaGeral; split <;> try split <;> omega
-  | refinaria i => unfold taxaAtivos taxaRefinaria taxaGeral; split <;> try split <;> omega
+  | cicloCombinado h =>
+    simp only [taxaAtivos, taxaCicloCombinado, taxaGeral]
+    (repeat' split) <;> decide
+  | refinaria i =>
+    simp only [taxaAtivos, taxaRefinaria, taxaGeral]
+    (repeat' split) <;> decide
 
 /-- The period of 1 January to 15 December 2014 (art. 6 n.º 3) has exactly 349 days, so the factor 365/349 is the
 annualisation of that period. -/
@@ -623,8 +627,9 @@ theorem periodo2014_tem_349_dias :
 theorem afetacaoReceita_soma (a b : Cents) :
     let r := afetacaoReceita a b
     r.1 + r.2.1 + r.2.2 = scaled a 100000 + scaled b 100000 := by
-  simp only [afetacaoReceita]
-  omega
+  have h' : ∀ x y : Int, x * 3000 + y * 3000 + (x * 100000 - x * 3000) + (y * 100000 - y * 3000)
+      = x * 100000 + y * 100000 := by intro x y; omega
+  exact h' a b
 
 /-- The exclusions never increase the base: `baseN1` is at most the sum of the three kinds of asset when these
 are non-negative. -/
@@ -644,15 +649,18 @@ theorem baseN1_le (a : Ativos) (h1 : 0 ≤ a.tangiveis) (h2 : 0 ≤ a.intangivei
         · exact Int.le_refl _
       have := ih (fun i hi => h i (by simp [hi]))
       simp only [List.map_cons, List.sum_cons]
-      omega
-  have := key _ hx
-  unfold baseN1
-  omega
+      exact Int.add_nonneg hx0 this
+  have hk := key _ hx
+  have fin : ∀ a b c d : Int, 0 ≤ a → 0 ≤ b → 0 ≤ c → 0 ≤ d → max 0 (a + b + c - d) ≤ a + b + c := by
+    intro a b c d h1 h2 h3 h4; omega
+  exact fin _ _ _ _ h1 h2 h3 hk
 
 /-- A regulated base is never lower than the n.º 1 base. -/
 theorem baseAtivosAtividadeRegulada_ge (b r : Cents) : b ≤ baseAtivosAtividadeRegulada b r := by
   unfold baseAtivosAtividadeRegulada
-  split <;> omega
+  have w : ∀ b r : Int, b ≤ (if b < r then r else b) := by
+    intro b r; by_cases c : b < r <;> simp [c] <;> omega
+  exact w b r
 
 /-- The negligent frame of a legal person equals the frame of the ordinary conduct of a natural person
 (doubling and halving cancel), and the minimum never exceeds the maximum. -/
@@ -688,13 +696,12 @@ theorem alinea_p_subsumida (x : Atividade) (h : x.isencaoPBruta = true) :
   by_cases hc : x.cogeracao = true
   · right
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h ⊢
-    exact ⟨⟨h.1.1.1, hc⟩, h.2⟩
+    exact ⟨⟨h.1.1, hc⟩, h.2⟩
   · left
     have hc' : x.cogeracao = false := by simpa using hc
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    simp [hc', h.1.1.1, h.1.1.2]
-    intro _ hp
-    omega
+    simp [hc']
+    exact ⟨h.1, Or.inr h.2⟩
 
 /-- FINDING (consequence). The 60 MW limit of regime 4.º n.º 2 never changes whether an activity is exempt: the
 result is the same whatever the subject's guaranteed-remuneration renewable power. -/

@@ -64,7 +64,8 @@ art. 120 n.º 1, art. 121 n.º 2, art. 129 n.º 5 beyond the destination, art. 1
 
 namespace Law.Acts.DL_202_2004.P002
 
-open Law Law.Prazos (addMonths)
+open Law
+open Law.Prazos (addMonths)
 
 /-! ## Month subtraction (needed for "nos 12 meses que antecedem") -/
 
@@ -176,10 +177,10 @@ theorem sem_validade_apos_60 : validadeInicial ⟨1950, 5, 10⟩ ⟨2020, 1, 1�
 /-! ## Art. 76 — insurance -/
 
 /-- Source: DL 202/2004 [decreto] art. 76 n.º 1 (vigor 2015-08-26). Original minimum civil-liability cover, 100 000 EUR, in cents. -/
-def seguroMinimoOriginal : Cents := 10000000
+def seguroMinimoOriginal : Int := 10000000
 
 /-- Source: DL 202/2004 [decreto] art. 76 n.º 1 e n.º 3 (vigor 2015-08-26). A hunter needs a civil-liability policy covering at least the minimum (100 000 EUR unless updated by portaria, n.º 3). -/
-def seguroCacadorValido (minimo montante : Cents) (contratado : Bool) : Bool :=
+def seguroCacadorValido (minimo montante : Int) (contratado : Bool) : Bool :=
   contratado && decide (minimo ≤ montante)
 
 /-- Source: DL 202/2004 [decreto] art. 76 n.º 2 (vigor 2015-08-26). The entity responsible for a montaria, batida or largada must have a policy on the conditions set by portaria. -/
@@ -188,9 +189,9 @@ def seguroEntidadeValido (contratado condicoesPortariaCumpridas : Bool) : Bool :
 
 theorem seguro_original_99999 : seguroCacadorValido seguroMinimoOriginal 9999999 true = false := by decide
 
-theorem seguro_mais_alto_serve (m a b : Cents) (h : a ≤ b) (hv : seguroCacadorValido m a true = true) :
+theorem seguro_mais_alto_serve (m a b : Int) (h : a ≤ b) (hv : seguroCacadorValido m a true = true) :
     seguroCacadorValido m b true = true := by
-  simp [seguroCacadorValido] at *
+  simp only [seguroCacadorValido, Bool.true_and, decide_eq_true_eq] at *
   omega
 
 /-! ## Art. 79 — firearms and ammunition -/
@@ -408,13 +409,12 @@ theorem pombos_depois_das_16 (nascer por t : Nat) (h : 960 < t) (p : ProcessoHor
   have : ¬ t ≤ 960 := by omega
   simp [this, jornadaGeralPermitida]
 
-theorem patos_espera_hora_extra (nascer por : Nat) (h : 60 ≤ nascer) :
+theorem patos_espera_hora_extra (nascer por : Nat) (h : 60 ≤ nascer) (hp : nascer ≤ por) :
     jornadaPermitida nascer por (nascer - 60) .pato .espera false true false = true := by
   simp only [jornadaPermitida, jornadaGeralPermitida]
   have h1 : nascer ≤ nascer - 60 + 60 := by omega
-  have h2 : nascer - 60 ≤ por + 60 := by
-    sorry
-  sorry
+  have h2 : nascer - 60 ≤ por + 60 := by omega
+  simp [h1, h2]
 
 /-! ## Art. 89 — hunting days -/
 
@@ -641,8 +641,8 @@ def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamado : Bool) : Bool 
 def beneficiarioDosBensPerdidos : String := "DGRF"
 
 theorem perdido_dois_meses :
-    perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 3, 28⟩ false = false
-    ∧ perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 3, 29⟩ false = true := by decide
+    perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 3, 31⟩ false = false
+    ∧ perdidoPorNaoReclamacao ⟨2026, 1, 31⟩ ⟨2026, 4, 1⟩ false = true := by decide
 
 theorem prova_necessaria_nao_restitui (p d : Bool) : deveRestituir true p false d = false := by
   simp [deveRestituir]
@@ -762,36 +762,34 @@ theorem renovacao_excepcional_coima :
 /-! ## Art. 139 — split of the coimas -/
 
 /-- Source: DL 202/2004 [decreto] art. 139 (vigor 1900-01-01). Shares of a coima in cents: 10% the detecting entity, 20% the investigating entity, 10% the entity that applies it, 60% the State (floor division). -/
-def distribuicao (c : Cents) : Cents × Cents × Cents × Cents :=
+def distribuicao (c : Int) : Int × Int × Int × Int :=
   (c * 10 / 100, c * 20 / 100, c * 10 / 100, c * 60 / 100)
 
-theorem distribuicao_soma_exata (c : Cents) (h : c % 10 = 0) :
-    let (a, b, d, e) := distribuicao c
-    a + b + d + e = c := by
+theorem distribuicao_soma_exata (c : Int) (h : c % 10 = 0) :
+    (distribuicao c).1 + (distribuicao c).2.1 + (distribuicao c).2.2.1 + (distribuicao c).2.2.2 = c := by
   simp only [distribuicao]
   omega
 
-theorem distribuicao_nao_excede (c : Cents) (h : 0 ≤ c) :
-    let (a, b, d, e) := distribuicao c
-    a + b + d + e ≤ c := by
+theorem distribuicao_nao_excede (c : Int) (h : 0 ≤ c) :
+    (distribuicao c).1 + (distribuicao c).2.1 + (distribuicao c).2.2.1 + (distribuicao c).2.2.2 ≤ c := by
   simp only [distribuicao]
   omega
 
 /-! ## Art. 148 — revenue -/
 
 /-- Source: DL 202/2004 [decreto] art. 148 n.º 2 (vigor 2018-04-12). The Fundo Florestal Permanente receives 10% of the yearly revenue from hunting licences, up to 500 000 EUR (cents). -/
-def receitaFFP (receitaLicencas : Cents) : Cents := min (receitaLicencas * 10 / 100) 50000000
+def receitaFFP (receitaLicencas : Int) : Int := min (receitaLicencas * 10 / 100) 50000000
 
 /-- Source: DL 202/2004 [decreto] art. 148 n.º 3 (vigor 2018-04-12). The OSC involved in collecting the fees may keep 30% of them. -/
-def parteOSC (taxasCobradas : Cents) : Cents := taxasCobradas * 30 / 100
+def parteOSC (taxasCobradas : Int) : Int := taxasCobradas * 30 / 100
 
-theorem ffp_teto (r : Cents) : receitaFFP r ≤ 50000000 := by
+theorem ffp_teto (r : Int) : receitaFFP r ≤ 50000000 := by
   simp only [receitaFFP]; omega
 
-theorem ffp_atinge_teto (r : Cents) : receitaFFP r = 50000000 ↔ 500000000 ≤ r := by
+theorem ffp_atinge_teto (r : Int) : receitaFFP r = 50000000 ↔ 500000000 ≤ r := by
   simp only [receitaFFP]; omega
 
-theorem ffp_monotona (a b : Cents) (h : a ≤ b) : receitaFFP a ≤ receitaFFP b := by
+theorem ffp_monotona (a b : Int) (h : a ≤ b) : receitaFFP a ≤ receitaFFP b := by
   simp only [receitaFFP]; omega
 
 /-! ## Art. 157 — municipal hunting councils -/

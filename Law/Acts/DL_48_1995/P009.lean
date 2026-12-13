@@ -32,7 +32,10 @@ import Law.Civil.GeralObrigacoes
   no special minimum. Through the subsidiarity clause the dano penalty displaces that of art. 387, so the minimum
   drops from 6 months to 1 month of prison, and from 60 to 10 fine days, for the killing of an owned animal
   compared with a stray or the offender's own, and only when the owner files the complaint that art. 212 n.º 3
-  requires. Depends on "mais grave" meaning the higher maximum, and on the displaced minimum not being kept.
+  requires. Depends on "mais grave" meaning the higher maximum (not the minimum or the whole frame), on the displaced
+  minimum not being kept, and, for the aggravated killing of n.º 2, on the clause of n.º 1 carrying over. Only
+  simple dano is covered. Another reading is that the abstract dano penalty displaces art. 387 even without a
+  complaint; this file keeps the dano penalty available only with the complaint.
 
 Not a finding, but a reading that matters: `acessoria_bcd_esgotada` / `acessoria_duas_leituras`. Art. 388-A n.º 2
 counts the three years from the "decisão condenatória". If that is the first conviction, rather than the final one,

@@ -47,7 +47,8 @@ None triaged.
 * `sem_remessa_nao_ha_decurso`: the period of 198 n.º 1 runs from the "remessa do processo", which is in the
   hands of the author of the contested act (195 n.º 2). If the file is never sent, the period never starts, and
   in a necessary appeal silence never opens the courts under n.º 4. It depends on reading "data da remessa" as
-  the actual sending, not as the day on which it was due; the Code has no rule for the missing remessa.
+  the actual sending, not as the day on which it was due; the Code has no rule for the missing remessa (CPTA artigo 67.º n.º 3, which imputes to the competent organ
+  the inertia of an organ that did not forward a request, could be extended by analogy; that would close the gap).
 
 ## Other results (no defect claimed)
 * `notificacao_em_prazo_e_tacito`: an act notified within the five days of 114 n.º 5 can still be too late to
@@ -165,15 +166,6 @@ def novaDataAdmissivel (C : Cal) (audienciaAdiada novaData : Nat) : Bool :=
 
 /-- Source: DL 4/2015 [anexo] art. 123 n.º 4 (vigor 1900-01-01). Minutes must be drawn up with an extract of the arguments made by the interested party. -/
 def ataConforme (lavrada contemExtratoDasAlegacoes : Bool) : Bool := lavrada && contemExtratoDasAlegacoes
-
-/-- When written arguments are added, relative to the hearing. -/
-inductive MomentoAlegacoes | antes | duranteAAudiencia | depois
-  deriving DecidableEq, Repr
-
-/-- Source: DL 4/2015 [anexo] art. 123 n.º 4 (vigor 1900-01-01). The interested party may add written arguments during the hearing or afterwards; no last day is fixed. -/
-def podeJuntarAlegacoesEscritas : MomentoAlegacoes → Bool
-  | .antes => false
-  | .duranteAAudiencia | .depois => true
 
 /-! ## Artigo 132.º: abandonment -/
 
@@ -812,7 +804,8 @@ def meioAberto (recursoNecessario contraOmissao : Bool) (fim : Option Nat) (d : 
 necessary appeal that is not decided never opens the courts under n.º 4, however many days pass, even if another
 law fixes the length of the period. With the file sent on any day `r`, they open the day after the period ends.
 The sending is a duty of the author of the contested act (artigo 195.º n.º 2, 15 or 30 days), and the
-Code attaches no consequence to its breach. Depends on "data da remessa" being the actual sending. -/
+Code attaches no consequence to its breach (the appellant is told of the remessa, 195 n.º 2, so can see it was
+not made). Depends on "data da remessa" being the actual sending and on no analogy with CPTA artigo 67.º n.º 3. -/
 theorem sem_remessa_nao_ha_decurso (C : Cal) (lei : Option (Nat → Nat)) (instr omissao : Bool) (n : Nat) :
     (∀ hoje, meioAberto true omissao (fimDecisaoRecurso C lei none instr n) none hoje = none) ∧
     (∀ r, ∃ e, fimDecisaoRecurso C lei (some r) instr n = some e ∧

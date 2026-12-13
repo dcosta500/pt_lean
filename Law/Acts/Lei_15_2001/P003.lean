@@ -41,8 +41,8 @@ around them: which conduct falls under which number, the exclusions, the presump
 * `numerario_no_limite_exato`: LGT art. 63.º-E n.º 1 forbids cash for amounts "iguais ou superiores" to
   3 000 € (10 000 € in n.º 3), but art. 129.º n.º 3 punishes transactions that "excedam os limites". Read
   literally, exactly 3 000 € (10 000 €) is forbidden and not punished by n.º 3. If "o limite" is read as the
-  highest lawful amount there is no gap. For taxpayers bound to use a bank account, n.º 2 covers the
-  payment with the same frame (`numerario_com_conta_obrigatoria`).
+  highest lawful amount there is no gap. Taxpayers bound to move their payments through a bank account
+  (LGT art. 63.º-C) are caught by art. 129.º n.º 2, which has the same frame as n.º 3 (not modelled).
 
 ## Observations (not claimed as errors)
 * `omitir_custa_mais_que_nao_entregar`: for every person and degree of fault, an omission in a return has a
@@ -52,8 +52,6 @@ around them: which conduct falls under which number, the exclusions, the presump
 * `presuncao_so_atua_sem_prova`: exact effect of the presumption of art. 119 n.º 6.
 * `fatura_nao_conservada_duas_molduras`: not keeping an invoice fits art. 122 n.º 2 and art. 123 n.º 2,
   with different maxima; art. 123 is the more specific rule.
-* `titulos_com_intervencao_sem_prova`: securities bought through a notary or bank fall outside art. 125-A,
-  but the holder who cannot prove it falls under art. 125-B.
 
 ## Left out
 * Gravity (art. 23), except the express rule of art. 121 n.º 3; reductions and waivers (arts. 29–32), in
@@ -473,12 +471,6 @@ art. 138.º n.º 3 requires the proof. -/
 def coima125B (provaDevida provaDeclaracao provaIntervencao : Bool) : Option Moldura :=
   pune (provaDevida && !provaDeclaracao && !provaIntervencao) (euros 375 37500)
 
-/-- Securities acquired through one of those entities: paying their income is never punished by art. 125-A,
-but the holder bound to prove it who proves nothing is punished by art. 125-B. -/
-theorem titulos_com_intervencao_sem_prova (pagou prova : Bool) :
-    coima125A pagou true prova = none ∧ coima125B true false false = some (euros 375 37500) := by
-  cases pagou <;> cases prova <;> decide
-
 /-- Source: Lei 15/2001 [anexo] art. 126 (vigor 1900-01-01). Transfer abroad of taxable income obtained in
 Portugal by a non-resident, with the tax due neither paid nor secured: 375 € to 37 500 €. -/
 def coima126 (transferiuParaEstrangeiro sujeitoAImposto obtidoEmPortugal naoResidente : Bool)
@@ -564,12 +556,5 @@ theorem numerario_no_limite_exato (nr : Bool) (v : Nat) :
   by_cases h : limite63E nr < v
   · simp [proibido63E, coima129n3, pune, h]; omega
   · simp [proibido63E, coima129n3, pune, h]; omega
-
-/-- For those bound to make the movement through a bank account (LGT art. 63.º-C) the gap is closed: a cash
-payment of exactly the limit escapes n.º 3 but falls under n.º 2, with the same frame. -/
-theorem numerario_com_conta_obrigatoria (limite : Nat) :
-    coima129n3 limite limite false = none ∧
-    coima129n2 true false = coima129n3 limite (limite + 1) false := by
-  simp [coima129n2, coima129n3, pune]
 
 end Law.Acts.Lei_15_2001.P003

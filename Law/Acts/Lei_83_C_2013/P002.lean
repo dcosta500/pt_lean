@@ -474,9 +474,9 @@ def renewalAuthoriser (level : Admin) : DispatchIssuer :=
   | .state => .government
   | _ => .ownBody
 
-/-- Source: Lei 83-C/2013 [decreto] art. 55 n.º 4, 5, 6 e 7 (vigor 1900-01-01). A renewal in violation is null; the
-head of the service is disciplinarily liable and this is a ground for ending their commission; in local and regional
-administrations the State transfers are cut by the amount spent on those renewals (`spent`). -/
+/-- Source: Lei 83-C/2013 [decreto] art. 55 n.º 6 e 7 (vigor 1900-01-01). In local and regional administrations a renewal
+in violation cuts the State transfers by the amount spent on those renewals (`spent`); the State level has no such cut.
+The nullity (n.º 4) and the disciplinary liability of the head of service (n.º 5) are not modelled. -/
 def renewalViolationTransferCut (level : Admin) (violated : Bool) (spent : Cents) : Cents :=
   if violated then (match level with | .state => 0 | _ => spent) else 0
 

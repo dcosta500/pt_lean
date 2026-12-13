@@ -35,17 +35,15 @@ import Law.Common
   n.º 1 keeps the old escalão ("mantém-se igual") while art. 180 n.º 2 caps the base at the 5.º, saving only art. 183.
   It depends on "sejam enquadrados" covering a new enrolment; art. 183 n.º 2, which lifts the age limit for some
   beneficiaries "ao retomarem o enquadramento", suggests that it does.
-* `spouse_literal_exceeds_worker`: art. 166 n.º 1 makes the spouse's (monthly) base "70 % do rendimento relevante do
-  trabalhador independente", but since the 2018 reform that income is quarterly (art. 162 n.º 1), or annual (n.º 3),
-  and only art. 163 divides it by 3 or 12, for the worker. Literally the spouse's base is 2.1 (or 8.4) times the
-  worker's. The evident intention is 70 % of the monthly amount (`spouse_monthly_ratio`); the words do not say it.
-* `contracting_status_open_at_Q1`: art. 153 obliges "entidades contratantes" to declare each quarter "do ano civil em
-  curso", under a grave contra-ordenação, but the status (art. 140 n.os 1–2) depends on shares and totals of the whole
-  civil year: whatever happened in the first quarter, it can still go either way. It depends on "entidades
-  contratantes" having in art. 153 the meaning defined in art. 140.
 
 Not claimed as findings, because a sensible reading removes them: `foreign_regime_exit_reentry` (art. 174 n.º 3 does
-not repeat the qualification of art. 169 n.º 1) and `late_restart_inverts` (art. 145 n.os 3 and 4).
+not repeat the qualification of art. 169 n.º 1), `late_restart_inverts` (art. 145 n.os 3 and 4),
+`spouse_readings_differ` (art. 166 n.º 1 says "base" but art. 166 n.º 2 speaks of the "rendimento relevante ... que lhes
+foi aplicado", so n.º 1 fixes the spouse's relevant income, 70 % of the worker's, and the base follows by art. 163 n.º 1;
+the literal reading is only an artefact of the 2018 wording) and the status of contracting entities at art. 153 (art.
+150 n.º 3: the institution itself "apura oficiosamente o valor dos serviços", from these declarations, so art. 153 binds
+every entity that acquires services from self-employed workers and its declaration is what settles the status of art.
+140; there is no circularity to report).
 
 ## Left out
 Art. 139 n.º 2 in fine is applied through art. 138 "com as devidas adequações" only as to duration. Art. 171 (pensioners
@@ -587,18 +585,6 @@ complies in the following 30 days, grave otherwise. -/
 def servicesDeclarationOffence (deadline : Date) (declared : Option Date) : Contra :=
   lateClass 30 deadline declared
 
-/-- Finding. Whatever a worker billed in the first quarter (`a` to the entity, `b` to others, all services), the rest of
-the year can make the entity a contracting entity or keep it from being one, so on 10 April nobody can know whether the
-art. 153 duty binds it. -/
-theorem contracting_status_open_at_Q1 (ias a b : Int) (hi : 0 ≤ ias) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    (∃ a' b', 0 ≤ a' ∧ 0 ≤ b' ∧
-      contractingEntity ias true true ⟨a + a', a + a' + (b + b'), a + a' + (b + b')⟩) ∧
-    (∃ a' b', 0 ≤ a' ∧ 0 ≤ b' ∧
-      ¬ contractingEntity ias true true ⟨a + a', a + a' + (b + b'), a + a' + (b + b')⟩) := by
-  refine ⟨⟨b + 6 * ias + 1, 0, by omega, by omega, ?_⟩, ⟨0, a, by omega, ha, ?_⟩⟩
-  · refine ⟨rfl, rfl, ?_, ?_⟩ <;> simp only [] <;> omega
-  · simp only [contractingEntity]; omega
-
 /-! ## Art. 155: payment by workers and contracting entities -/
 
 /-- Source: Lei 110/2009 [anexo] art. 155 n.º 1 (vigor 2018-01-10). The worker's contribution is due for month `k` from the
@@ -653,15 +639,10 @@ brought to one month (÷ 3 or ÷ 12, as art. 163 does for the worker), not below
 def spouseBaseMonthly (ias : Cents) (minBase : Int) (m : Assessment) (r : Cents) : Int :=
   max (minimumBase ias minBase m) (7 * workerMonthly r m / 10)
 
-/-- In the monthly reading the spouse has exactly 70 % of the worker's base, before minimum and maximum limits. -/
-theorem spouse_monthly_ratio (r : Int) (m : Assessment) :
-    10 * (7 * workerMonthly r m / 10) = 7 * workerMonthly r m := by
-  cases m <;> simp only [workerMonthly] <;> omega
-
-/-- Finding. Literally, the base of the spouse is 2.1 times (quarterly) or 8.4 times (annual profit) the worker's own
-base before limits; it exceeds it for every positive income, although n.º 1 sets it at "70 %" and n.º 2 lets the spouse
-rise only "até ao limite do rendimento relevante dos trabalhadores independentes". -/
-theorem spouse_literal_exceeds_worker (ias : Int) (minBase : Int) (m : Assessment) (r : Int) (h : 0 < r) :
+/-- The two readings of n.º 1 differ by a factor of 3 (quarterly assessment) or 12 (organised accounts) before limits; the
+literal one exceeds the worker's own base, which n.º 2 (spouse may rise only up to the worker's relevant income) does not
+contemplate. The monthly reading is the one this module's n.º 2 uses. -/
+theorem spouse_readings_differ (ias : Int) (minBase : Int) (m : Assessment) (r : Int) (h : 0 < r) :
     workerMonthly r m < spouseBaseLiteral ias minBase m r ∧
     10 * (84 * r) = (match m with | .quarterly => 21 | .annualProfit => 84) * workerMonthly r m := by
   cases m <;> simp only [workerMonthly, spouseBaseLiteral, minimumBase] <;> omega

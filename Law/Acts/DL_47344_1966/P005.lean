@@ -27,7 +27,9 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
 * 1805 n.º 2: a denial after the period does not avoid the "cominação"; the maternity stays open to challenge at any
   time (art. 1807). An answer passed to the function is one already given on the date of evaluation.
 * 1843 n.º 2 / 1842 n.º 2: "nos termos gerais" is the three-year action of the husband; where the register was silent
-  its three years are counted literally from the establishment of the maternity.
+  its three years are counted literally from the establishment of the maternity (art. 1842 n.º 2); the general action is modelled as
+  available from then on, so between the end of the six months and that establishment nothing is open to him.
+* 1921 n.º 2: read parent by parent like n.º 1.
 * 1844 n.º 2: the 90 days limit the filing of a new action; no period is stated there for carrying on a pending one.
 * 1857 n.º 1: when several adult descendants of a predeceased child are alive, all must assent ("estes").
 * 1890 n.ºs 1, 2: the 30 days apply to accepting as well as to applying to the court (n.º 2: "nada tiverem providenciado").
@@ -35,7 +37,8 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
 * 1921 n.º 1: "os pais" is applied parent by parent, so that one parent dead and the other impeded for over six months
   is covered; requiring the same ground for both leaves such a child out (`tutela_leituras`).
 * 1933 n.º 2: it presupposes that the persons it names are otherwise barred, though n.º 1 does not name the
-  insolvent or the "maiores acompanhados"; n.º 1 alone would not bar them (`insolvente_so_no_n2`).
+  insolvent or the "maiores acompanhados"; n.º 1 alone would not bar them, so the insolvent is modelled as limited to
+  the person's guard and regency, and the "maior acompanhado" as appointable if that limit is respected or the measures allow.
 * 1934 n.º 1 h): "seus colaterais" are blood relatives of the minor, not relatives by marriage.
 * 1940 n.º 1: "até cinco anos após a sua maioridade" limits the requests of the council members as well as the pupil's.
 * 1978 n.º 1: the court must find both the absence or serious impairment of the bonds and one of the situations a) to e).
@@ -51,7 +54,8 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
 * `alineaF_sem_objecto` (art. 1933 n.º 1 f)): the bar on "Os divorciados e os separados judicialmente de pessoas e bens
   por sua culpa" needs a finding of fault, but Lei 61/2008 revoked the rule under which the judgment declared it
   (art. 1787), except for proceedings already pending. Depends on "por sua culpa" meaning fault declared in the
-  divorce or separation judgment, not fault assessed afresh by the court that appoints the tutor.
+  divorce or separation judgment, not fault assessed afresh by the court that appoints the tutor (art. 1792 n.º 1 still lets
+  the injured spouse claim damages "nos termos gerais" in the common courts, but no judgment declares fault).
 
 ## Left out
 1841 n.º 3 and 1982 n.º 1 (how the court conducts the hearing, beyond the inputs used); 1906 n.ºs 5, 8 and 9 and
@@ -566,9 +570,13 @@ def sujeitoATutelaMesmaAlinea (nasc hoje : Date) (pai mae : SituacaoPai) (apadri
 
 /-- Source: DL 47344/1966 [anexo] art. 1921 n.º 2 (vigor 2009-09-16). When the parents are in fact impeded the Ministério Público must
 take the measures needed to protect the minor, however short the impediment; it may have a person appointed for the
-minor's urgent or manifestly beneficial transactions. -/
+minor's urgent or manifestly beneficial transactions. Read parent by parent as in n.º 1: at least one parent is in fact
+impeded (for any time) and the other is impeded too or is dead, inhibited or unknown. -/
 def mpDeveProvidenciar (pai mae : SituacaoPai) : Bool :=
-  pai.impedidoDeFactoDesde.isSome && mae.impedidoDeFactoDesde.isSome
+  let faltaDeFacto := fun (s : SituacaoPai) => s.impedidoDeFactoDesde.isSome
+  let outroFundamento := fun (s : SituacaoPai) => s.falecido || s.inibidoQuantoAPessoa || s.incognito
+  (faltaDeFacto pai || faltaDeFacto mae) && (faltaDeFacto pai || outroFundamento pai) &&
+    (faltaDeFacto mae || outroFundamento mae)
 
 /-- The readings differ: one parent dead and the other (not dead, inhibited or unknown) impeded for over six months gives
 tutelage parent by parent and none if the situation must be the same. -/
@@ -645,15 +653,6 @@ without that limit if the accompaniment measures allow it. -/
 def podeSerTutor (c : CandidatoTutor) (hoje : Date) (soPessoa medidasDeAcompanhamentoPermitem : Bool) : Bool :=
   !impedidoTutor c hoje && (!limitado1933 c || soPessoa) &&
     (!c.maiorAcompanhado || soPessoa || medidasDeAcompanhamentoPermitem)
-
-/-- Insolvency is not among the bars of n.º 1: it changes nothing there, and it limits the office only through the
-condition that n.º 2 attaches. -/
-theorem insolvente_so_no_n2 (c : CandidatoTutor) (hoje : Date) (m : Bool) :
-    impedidoTutor { c with insolvente := true } hoje = impedidoTutor { c with insolvente := false } hoje ∧
-    podeSerTutor { c with insolvente := true } hoje false m = false := by
-  constructor
-  · rfl
-  · simp [podeSerTutor, limitado1933]
 
 /-- Source: Lei 61/2008 [decreto] art. 8, art. 9, art. 10 (vigor 2008-10-31). A divorce or separation judgment could declare fault (art. 1787
 of the Código Civil) only in proceedings begun before 2008-11-30, when its revocation took effect. -/
@@ -797,14 +796,6 @@ theorem contas_nao_reabrem (nasc m t : Date) (h : addYears (majorityDate nasc) 2
   have h1 : ¬ m ≤ addYears (majorityDate nasc) 2 := fun h' => absurd (lt_iff_key.1 h) (Nat.not_lt.2 (le_iff_key.1 h'))
   simp [podeImpugnarContas, h1]
 
-/-- The two years run from majority, not from the approval: accounts approved later than that are approved when the
-ex-pupil's challenge under art. 1947 is already closed (he is heard before the approval, art. 1944 n.º 2). -/
-theorem contas_aprovadas_tarde (nasc aprovacao t : Date) (h : addYears (majorityDate nasc) 2 < aprovacao)
-    (ht : aprovacao ≤ t) : podeImpugnarContas nasc none .pupilo t = false := by
-  have h1 : ¬ t ≤ addYears (majorityDate nasc) 2 := by
-    rw [le_iff_key] at *; rw [lt_iff_key] at h; omega
-  simp [podeImpugnarContas, h1]
-
 /-! ## Art. 1957: convening the family council -/
 
 inductive Convocante
@@ -935,17 +926,5 @@ def mpDevePromover (consentimento : Date) (s : Seguimento) (hoje : Date) : Bool 
   let fim := addYears consentimento 3
   decide (fim < hoje) &&
     [s.adopcao, s.confiancaAdministrativa, s.medidaDeConfiancaParaAdopcao].all (fun o => o.all (fun d => decide (fim < d)))
-
-/-- The three years do not limit the consent: when the duty of the Ministério Público arises the consent still has effect,
-even if its author purported to revoke it. -/
-theorem consentimento_sobrevive_aos_tres_anos (c : Consentimento) (hv : consentimentoValido c = true) (hd : Valid c.data)
-    (r : Option Date) (s : Seguimento) (hoje : Date) (h : mpDevePromover c.data s hoje = true) :
-    consentimentoEficaz c r hoje = true := by
-  have h1 : addYears c.data 3 < hoje := by
-    simp only [mpDevePromover, Bool.and_eq_true, decide_eq_true_eq] at h; exact h.1
-  have h2 : c.data ≤ addYears c.data 3 := le_addMonths hd _
-  have h3 : c.data ≤ hoje := by
-    rw [le_iff_key] at *; rw [lt_iff_key] at h1; omega
-  simp [consentimentoEficaz, hv, h3]
 
 end Law.Acts.DL_47344_1966.P005

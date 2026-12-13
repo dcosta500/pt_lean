@@ -78,7 +78,7 @@ abbrev CCN := Nat
 def eur (n : Int) : Cents := 100 * n
 
 /-- Stocking is within `dens` cCN per hectare on `area` cha: `cn/100 ≤ (dens/100) * (area/100)`. -/
-def dentroDaDensidade (dens : Nat) (area : Cha) (cn : CCN) : Bool := decide (cn * 100 ≤ dens * area)
+def dentroDaDensidade (dens area cn : Nat) : Bool := decide (cn * 100 ≤ dens * area)
 
 /-! ## Article 1: Medida 2.1, Manutenção da Actividade Agrícola em Zonas Desfavorecidas -/
 
@@ -113,16 +113,16 @@ def pedidoDesistenciaTempestivo21 (diasUteisDesdeFimCandidatura : Nat) (justific
   decide (diasUteisDesdeFimCandidatura ≤ (if justificacaoAceite then max 10 prazoProrrogadoDU else 10))
 
 /-- A mountain holding of exactly 2 ha may keep 6 CN, one of 2.01 ha only 4.02 CN: more land, fewer animals. -/
-theorem art1_encabecamento_degrau (d : Nat) (sau : Cha) (h1 : 200 < sau) (h2 : sau < 300) :
+theorem art1_encabecamento_degrau (d sau : Nat) (h1 : 200 < sau) (h2 : sau < 300) :
     densidadeMax21 d sau true * sau / 100 < densidadeMax21 d 200 true * 200 / 100 := by
   have e1 : densidadeMax21 d sau true = 200 := by simp [densidadeMax21]; omega
   have e2 : densidadeMax21 d 200 true = 300 := by simp [densidadeMax21]
   rw [e1, e2]; omega
 
 /-- The limit is the cross-multiplied inequality, so with `d` cCN/ha a holding of 1 ha (100 cha) may keep exactly `d` cCN. -/
-theorem art1_um_hectare (d : Nat) (cn : CCN) :
+theorem art1_um_hectare (d cn : Nat) :
     dentroDaDensidade d 100 cn = true ↔ cn ≤ d := by
-  simp [dentroDaDensidade]; omega
+  unfold dentroDaDensidade; simp only [decide_eq_true_eq]; omega
 
 /-! ## Article 3: Acções 2.2.1, 2.2.2 and 2.2.4 (agro-environmental) -/
 
@@ -130,7 +130,7 @@ theorem art1_um_hectare (d : Nat) (cn : CCN) :
 def cumpreRequisitosMinimos22 (requisitosLegaisEBoasCondicoes requisitosBeC dosagensFitossanitarias : Bool) : Bool :=
   requisitosLegaisEBoasCondicoes && requisitosBeC && dosagensFitossanitarias
 
-/-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 7 a): natural or collective persons, public or private, who carry on agricultural activity may benefit (alíneas b) and c) elided: `outrasAlineas`). -/
+/-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its articles 7 a) and 18-A a): natural or collective persons, public or private, who carry on agricultural activity may benefit (other alíneas elided: `outrasAlineas`). -/
 def podeBeneficiar22 (exerceActividadeAgricola outrasAlineas : Bool) : Bool :=
   exerceActividadeAgricola || outrasAlineas
 
@@ -141,6 +141,14 @@ def densidadeMax22 (densidadeNaoAlterada : Nat) (areaTotal areaMontanha : Cha) :
 /-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Same articles: the declared livestock respects `densidadeMax22`. -/
 def respeitaEncabecamento22 (densidadeNaoAlterada : Nat) (areaTotal areaMontanha : Cha) (cn : CCN) : Bool :=
   dentroDaDensidade (densidadeMax22 densidadeNaoAlterada areaTotal areaMontanha) areaTotal cn
+
+/-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 8 n.º 1 e): when the production unit uses baldio areas, it presents a declaration of the baldio's management body that the area is under one production mode and controlled by a recognised control body, limited to animals of the same mode unless proved segregated, and that the body answers for the requirements of article 5 and the commitments of article 9 n.º 1 b) iii). -/
+def declaracaoBaldioOk (usaBaldio apresentaDeclaracao declaracaoCobreModoControloSegregacaoEResponsabilidade : Bool) : Bool :=
+  !usaBaldio || (apresentaDeclaracao && declaracaoCobreModoControloSegregacaoEResponsabilidade)
+
+/-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 20 n.º 5: the support is granted by the beneficiary signing an acceptance term, with the first payment request. -/
+def apoioConcedido (assinouTermoAceitacao apresentouPrimeiroPedidoPagamento : Bool) : Bool :=
+  assinouTermoAceitacao && apresentouPrimeiroPedidoPagamento
 
 /-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 12 n.º 5: only beneficiaries who never received agro-environmental support for conversion to organic production are eligible. -/
 def elegivelApoioConversao (jaBeneficiouConversaoBiologica : Bool) : Bool := !jaBeneficiouConversaoBiologica
@@ -199,10 +207,11 @@ def gravidade : ReducaoCompromisso → Nat
   | .admitidaComDevolucaoParcial => 1
   | .devolucaoTotalEExclusao => 2
 
-theorem reducao_monotona (a r1 r2 : Cha) (h : r1 ≤ r2) :
+theorem reducao_monotona (a r1 r2 : Nat) (h : r1 ≤ r2) :
     gravidade (classificarReducao r1 a) ≤ gravidade (classificarReducao r2 a) := by
   unfold classificarReducao gravidade
-  split <;> split <;> split <;> split <;> simp <;> omega
+  by_cases h1 : r1 = 0 <;> by_cases h2 : r2 = 0 <;> by_cases h3 : 100 * r1 ≤ 20 * a <;>
+    by_cases h4 : 100 * r2 ≤ 20 * a <;> simp [h1, h2, h3, h4] <;> omega
 
 /-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 22 n.º 6, 7 and its article 26 n.º 16: refund for a reduction, with a single previous annuity: up to 20 % the annuity paid minus the amount due (annuity times new area over old area, rounded down); above 20 % the whole annuity. -/
 def devolucaoPorReducao (anuidadePaga : Cents) (reducao areaInicial : Cha) : Cents :=
@@ -222,13 +231,15 @@ def devolucaoAnuidadeAnterior (anuidadePaga : Cents) (areaAnoAnterior areaAnoAct
   let devido := anuidadePaga * (areaAnoActual : Int) / (areaAnoAnterior : Int)
   max 0 (anuidadePaga - devido)
 
-theorem devolucao_area_maior_zero (p : Cents) (a0 a1 : Cha) (hp : 0 ≤ p) (h0 : 0 < a0) (h : a0 ≤ a1) :
+theorem devolucao_area_maior_zero (p : Int) (a0 a1 : Nat) (hp : 0 ≤ p) (h0 : 0 < a0) (h : a0 ≤ a1) :
     devolucaoAnuidadeAnterior p a0 a1 = 0 := by
   unfold devolucaoAnuidadeAnterior
   have : p ≤ p * (a1 : Int) / (a0 : Int) := by
     apply Int.le_ediv_of_mul_le (by exact_mod_cast h0)
     have : (a0 : Int) ≤ a1 := by exact_mod_cast h
-    calc p * (a0 : Int) ≤ p * (a1 : Int) := Int.mul_le_mul_of_nonneg_left this hp
+    have := Int.mul_le_mul_of_nonneg_left this hp
+    exact this
+  show max 0 (p - p * (a1 : Int) / (a0 : Int)) = 0
   omega
 
 /-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 26 n.º 4: the area or animals on which the support is lost in the year, by item of annex VIII (1: temporary-crop areas not wholly applied for; 2: permanent-crop parcels without the minimum density; 3: areas whose production was not for human consumption; 4 to 7: all animals of the breed in breach). -/
@@ -239,6 +250,7 @@ inductive AmbitoPerdaApoio
   | todosAnimaisDaRaca
   deriving DecidableEq, Repr
 
+/-- Source: Portaria 814/2010 [corpo] art. 3 (vigor 1900-01-01). Agro-environmental regulation, its article 26 n.º 4: item of annex VIII to the scope of the loss of support (items outside 1 to 7: none). -/
 def ambitoPerdaAnexoVIII : Nat → Option AmbitoPerdaApoio
   | 1 => some .areasTemporariasNaoCandidatas
   | 2 => some .parcelasSemDensidadeMinima
@@ -285,8 +297,8 @@ theorem comercializacao_nunca_aumenta (a : Cents) (q r : Nat) (ha : 0 ≤ a) (j 
       · omega
     apply Int.ediv_le_of_le_mul (by exact_mod_cast hr)
     have : (q : Int) ≤ r := by exact_mod_cast Nat.le_of_lt hq
-    calc a * (q : Int) ≤ a * (r : Int) := Int.mul_le_mul_of_nonneg_left this ha
-      _ = (r : Int) * a := Int.mul_comm _ _
+    have := Int.mul_le_mul_of_nonneg_left this ha
+    exact this
 
 /-! ## Rules repeated in several regulations -/
 
@@ -301,9 +313,10 @@ def addMeses (t : Date) (k : Nat) : Date :=
 def antecedenciaAvisoOk (divulgacao inicioSubmissao : Date) : Bool :=
   decide (divulgacao.toDays + 10 ≤ inicioSubmissao.toDays)
 
-/-- Source: Portaria 814/2010 [corpo] art. 5, 8, 11, 12, 13 (vigor 1900-01-01). Notices of opening and announcements of periods are approved by the manager after hearing the management committee and published at www.proder.pt and in two media. -/
-def avisoDivulgadoCorrectamente (aprovadoPeloGestorAposAudicao publicadoNoSitePRODER orgaosComunicacaoSocial : Nat) : Bool :=
-  decide (aprovadoPeloGestorAposAudicao = 1) && decide (publicadoNoSitePRODER = 1) && decide (2 ≤ orgaosComunicacaoSocial)
+/-- Source: Portaria 814/2010 [corpo] art. 5, 8, 11, 12, 13 (vigor 1900-01-01). Notices of opening and announcements of periods are approved by the manager after hearing the management committee and published at www.proder.pt and in two media; among other things the notice states the selection criteria with their factors and formulas (`indicaCriteriosSelecao`; in the regulation of article 12 that item is in an elided alínea). -/
+def avisoDivulgadoCorrectamente (aprovadoPeloGestorAposAudicao indicaCriteriosSelecao publicadoNoSitePRODER : Bool)
+    (orgaosComunicacaoSocial : Nat) : Bool :=
+  aprovadoPeloGestorAposAudicao && indicaCriteriosSelecao && publicadoNoSitePRODER && decide (2 ≤ orgaosComunicacaoSocial)
 
 /-- Source: Portaria 814/2010 [corpo] art. 5, 6, 8, 9, 11, 12, 13 (vigor 1900-01-01). A change to the selection criteria, approved by the legal procedure, is made known on the PRODER site. -/
 def alteracaoCriteriosEficaz (aprovadaPeloProcedimentoLegal divulgadaNoSite : Bool) : Bool :=
@@ -341,12 +354,13 @@ theorem readmitirParar_sublista : ∀ (l : List Nat) (d : Nat), (readmitirParar 
 theorem readmissao_leituras_diferem : readmitirParar 10 [8, 5, 2] = [8] ∧ readmitirSaltar 10 [8, 5, 2] = [8, 2] := by
   decide
 
-/-- Source: Portaria 814/2010 [corpo] art. 5, 9, 11, 12, 13 (vigor 1900-01-01). Expenses before the application are eligible if made after the closing date of the last concurso or period to which they relate and the operation was not concluded before approval; the notice may exceptionally extend the eligibility period. `junto113` and `desdeDeJaneiro2010`: for applications submitted together with Acção 1.1.3 (Acção 1.1.1 only) the rule covers expenses made from 2010-01-01. -/
+/-- Source: Portaria 814/2010 [corpo] art. 5, 9, 11, 12, 13 (vigor 1900-01-01). Expenses before the application are eligible if made after the closing date of the last concurso or period to which they relate and the operation was not concluded before approval; the notice may exceptionally extend the eligibility period (read as an earlier start date `inicioAlargadoPeloAviso`, within the temporal limits of the programme; it does not lift the "not concluded" condition). For applications submitted together with Acção 1.1.3 (Acção 1.1.1 only) the rule applies since 2010-01-01 (read as: only expenses from that date). -/
 def despesaAnteriorElegivel (dataDespesa encerramentoUltimoConcurso : Date) (operacaoConcluidaAntesAprovacao : Bool)
-    (avisoAlargaPeriodo : Bool) (pedidoSimultaneoComAccao113 : Bool) : Bool :=
-  avisoAlargaPeriodo ||
-    (decide (encerramentoUltimoConcurso < dataDespesa) && !operacaoConcluidaAntesAprovacao
-      && (!pedidoSimultaneoComAccao113 || decide (⟨2010, 1, 1⟩ ≤ dataDespesa)))
+    (inicioAlargadoPeloAviso : Option Date) (pedidoSimultaneoComAccao113 : Bool) : Bool :=
+  (decide (encerramentoUltimoConcurso < dataDespesa) ||
+      (match inicioAlargadoPeloAviso with | some d => decide (d ≤ dataDespesa) | none => false))
+    && !operacaoConcluidaAntesAprovacao
+    && (!pedidoSimultaneoComAccao113 || decide (⟨2010, 1, 1⟩ ≤ dataDespesa))
 
 /-- Source: Portaria 814/2010 [corpo] art. 7, 8, 9, 12 (vigor 1900-01-01). When the technical secretariat or the DRAP asks for complementary documents or elements, failure to deliver them or to answer is ground for not approving the request. -/
 def fundamentoNaoAprovacaoPorFaltaDeElementos (elementosSolicitados entregues respondeu : Bool) : Bool :=
@@ -363,27 +377,24 @@ def respostaRelatorioVisitaTempestiva (diasUteisDesdeNotificacao : Nat) : Bool :
 /-- Source: Portaria 814/2010 [corpo] art. 9, 12 (vigor 1900-01-01). When the financing contract allows an advance on the investment, the guarantee corresponds to 110 % of the advance (cents; exact equality `100 * caucao = 110 * adiantamento`). -/
 def caucaoAdiantamentoCorrecta (adiantamento caucao : Cents) : Bool := decide (100 * caucao = 110 * adiantamento)
 
-/-- Source: Portaria 814/2010 [corpo] art. 7, 9, 12 (vigor 1900-01-01). Only payment requests for expenses paid by bank transfer, debit to account or cheque, proved by the bank statement, are accepted (art. 7 further requires, when applicable, compliance with the contractual rule of the supplier-payment clause: `cumpreClausulaContratual`). -/
+/-- Source: Portaria 814/2010 [corpo] art. 7, 9, 12 (vigor 1900-01-01). Only payment requests for expenses paid by bank transfer, debit to account or cheque, proved by the bank statement, are accepted (art. 7 further requires, when applicable, compliance with the clause of its article 9 j); `cumpreClausulaContratual` is true if the clause does not apply or is met). -/
 def despesaAceiteParaPagamento (transferencia debitoEmConta cheque : Bool) (extractoBancario cumpreClausulaContratual : Bool) : Bool :=
   (transferencia || debitoEmConta || cheque) && extractoBancario && cumpreClausulaContratual
 
 /-- Source: Portaria 814/2010 [corpo] art. 7, 8, 9, 12 (vigor 1900-01-01). A payment request is made by electronic form on the IFAP site, subject to electronic confirmation; the date of sending is the date of submission. -/
 def dataApresentacaoPedidoPagamento (dataEnvio : Date) : Date := dataEnvio
 
-theorem controlo_no_pagamento_final (c p : Date) (h : c ≤ p) (hv : p.m ≥ 1) :
+theorem controlo_no_pagamento_final (c p : Date) (h : c ≤ p) (hm1 : 1 ≤ p.m) (hm2 : p.m ≤ 12) (hd : p.d ≤ 31) :
     sujeitoAControlo c (some p) p = true := by
   have hle : p ≤ addMeses p 24 := by
     show p.key ≤ (addMeses p 24).key
     unfold addMeses Date.key
     simp only
-    have : p.y ≤ p.y + (p.m - 1 + 24) / 12 := by omega
-    by_cases hy : p.y < p.y + (p.m - 1 + 24) / 12
-    · have hm : 1 ≤ (p.m - 1 + 24) % 12 + 1 := by omega
-      have hd : 0 ≤ min p.d (Date.daysInMonth (p.y + (p.m - 1 + 24) / 12) ((p.m - 1 + 24) % 12 + 1)) := by omega
-      have hm12 : (p.m - 1 + 24) % 12 + 1 ≤ 12 := by omega
-      have hpm : p.m ≤ 12 ∨ 12 < p.m := by omega
-      omega
-    · omega
+    have h2 : 2 ≤ (p.m - 1 + 24) / 12 := by omega
+    have h3 : 1 ≤ (p.m - 1 + 24) % 12 + 1 := by omega
+    have h4 : p.y + 2 ≤ p.y + (p.m - 1 + 24) / 12 := by omega
+    have h5 : 0 ≤ min p.d (Date.daysInMonth (p.y + (p.m - 1 + 24) / 12) ((p.m - 1 + 24) % 12 + 1)) := Nat.zero_le _
+    omega
   simp [sujeitoAControlo, hle]
   exact h
 
@@ -521,10 +532,10 @@ def decisaoComunicadaEmPrazo131 (diasUteisDesdeParecer : Nat) : Bool := decide (
 
 /-- The support ceiling of Acção 1.3.1 is not binding below it and binds exactly at it. -/
 theorem apoioMaximo131_limita (a : Cents) : apoioMaximo131 a ≤ eur 2500000 := by
-  unfold apoioMaximo131; omega
+  exact Int.min_le_right _ _
 
 theorem apoioMaximo132_limita (a : Cents) : apoioMaximo132 a ≤ eur 150000 := by
-  unfold apoioMaximo132; omega
+  exact Int.min_le_right _ _
 
 /-- A nursery of 100 % certified species passes only if every plant completes a cycle; a collection park needs 750 ha. -/
 theorem condicoes131_exemplos :

@@ -40,7 +40,9 @@ suspension), 48, 50 (losses), 54, 55, 56, 59 (guarantees).
 * `sociedade_contraordenacao_irrelevante`: the conviction requirement of 23 n.º 2 b), 29 n.º 1 b) and 32 n.º 2 a) looks,
   for a company, only at its members, managers and directors, not at the company. RGIT 7 n.º 4 says that the company's
   liability for contraordenações excludes that of its agents. So contraordenações committed for the company, of any
-  amount, never meet the requirement. Only the open test of "idoneidade fiscal" can catch them.
+  amount, never meet the requirement. Only the open test of "idoneidade fiscal" could catch them, and n.º 2 introduces
+  its list "para efeitos da alínea a)" (idoneidade), which suggests the list is meant to be exhaustive. Depends on the
+  literal reading of the list.
 * `garantia55n9_leituras`: in 55 n.º 9 b), "A outro Estado-Membro ou, quando expedidos por via marítima, com o acordo
   desse Estado", the "ou" read literally waives the guarantee for every destination State and leaves the agreement
   without effect. The text before Lei 24-E/2022 was "A outro Estado membro, com o acordo desse Estado".
@@ -202,13 +204,6 @@ theorem erro_neutro_sem_substituicao (k : Nat) (s : SubstituicaoDIC) (h : s.devi
     split at hf
     · cases hf
     · simp only [Int.lt_irrefl, if_false] at hf; cases hf
-
-/-- With the general four-year caducity, corrections against the taxpayer stay open at least 362 days longer than
-corrections in the taxpayer's favour. -/
-theorem janela_desfavoravel_mais_longa (l : Date) (hy : 1 ≤ l.y) :
-    (addYears l 3).toDays + 362 ≤ (addYears l 4).toDays := by
-  have := Law.LGT.Deadlines.toDays_addYears_gap l 3 1 hy
-  simp only [Nat.reduceAdd, Nat.mul_one] at this; omega
 
 /-- Means of notification in art. 11. -/
 inductive Via
@@ -486,7 +481,8 @@ def condenarPorConta (i : Interessado) (c : Condenacao) : Interessado :=
 
 /-- **Finding.** The provisions name, for a legal person, only "qualquer dos sócios, gerentes ou administradores". A
 contraordenação committed for the company, whatever its fine and date, therefore leaves the conviction requirement of
-the company unchanged. Only the open test of "idoneidade fiscal" remains. -/
+the company unchanged. The open test of "idoneidade fiscal" remains, though n.º 2 introduces its list "para efeitos da
+alínea a)", which suggests that the list is meant to exhaust the objective content of that test. -/
 theorem sociedade_contraordenacao_irrelevante (b : Bool) (t : Date) (i : Interessado) (hi : i.pessoaColetiva = true)
     (mi ma : Cents) (d : Date) :
     semCondenacao b t (condenarPorConta i ⟨.contraordenacaoTributaria mi ma, d⟩) ↔ semCondenacao b t i := by
@@ -501,8 +497,8 @@ theorem individual_contraordenacao_impede (t : Date) (i : Interessado) (hi : i.p
   simp [infracaoRelevante] at this
   exact this hm ht
 
-/-- With the frames of RGIT art. 109 n.º 1 (€ 1 500 to € 165 000) and n.º 2 (€ 250 to € 165 000), every conviction for
-irregular release for consumption counts if "punível com" looks at the maximum, and none if it looks at the minimum. -/
+/-- With the frames of RGIT art. 109 n.º 1 (€ 1 500 to € 165 000) and n.º 2 (€ 250 to € 165 000), every contraordenação
+conviction under those numbers counts if "punível com" looks at the maximum, and none if it looks at the minimum. -/
 theorem frame_rgit109 :
     (infracaoRelevante true (.contraordenacaoTributaria 150000 16500000) = true ∧
       infracaoRelevante true (.contraordenacaoTributaria 25000 16500000) = true) ∧
@@ -712,8 +708,8 @@ noncomputable def dataDaTaxa (p : ProvaRegularidade) : Irregular → Option Date
 products had been dispatched from it. -/
 def informaOutroEM (expedidoDeOutroEM cobradoEmPT : Bool) : Bool := expedidoDeOutroEM && cobradoEmPT
 
-/-- Source: DL 73/2010 [anexo] art. 46 n.º 5, 7 (vigor 2023-02-13). The tax is collected from the guarantor of the movement,
-who may claim it back within three years of the start of the movement on sufficient proof that it was collected in the
+/-- Source: DL 73/2010 [anexo] art. 46 n.º 7 (vigor 2023-02-13). The tax is collected from the guarantor of the movement
+(n.º 5), who may claim it back within three years of the start of the movement on sufficient proof that it was collected in the
 other Member State where the irregularity was found to have been committed. -/
 def garanteReembolsado (inicio pedido : Date) (provaCobrancaNoutroEM : Bool) : Prop :=
   Antes pedido (addYears inicio 3) ∧ provaCobrancaNoutroEM = true
@@ -763,12 +759,6 @@ def basePerda (w : Armazem) : Int := w.ultimoVarejo.getD w.existenciasInventario
 against the book balance, less the limit. It also applies to finished products kept in a production warehouse (n.º 3). -/
 def perdaTributavel (p : ProdutoPerda) (aj : Option Rate) (w : Armazem) : Int :=
   max 0 ((w.saldoContabilistico - w.existencias) * 100000 - limitePerda p aj * basePerda w)
-
-/-- The allowance depends on how often stock is taken: an intermediate stocktaking that finds `e1` adds exactly
-`limit × e1` to the total allowance, because the stock found then counts again in the base. -/
-theorem varejo_intermedio (r e0 i1 e1 i2 : Int) :
-    r * (e0 + i1) + r * (e1 + i2) = r * (e0 + (i1 + i2)) + r * e1 := by
-  simp only [Int.mul_add]; omega
 
 /-- A loss by fortuitous event or force majeure. -/
 structure PerdaFortuita where

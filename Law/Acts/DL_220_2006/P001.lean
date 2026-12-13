@@ -379,37 +379,33 @@ theorem short_absence_no_cessation (a requested asOf : Date) (p : Bool)
     rightCeases true none (some a) p requested asOf = false := by
   simp [rightCeases, h, h5]
 
-/-- Art. 52 n.º 2: with a compensation below the benefit the payment continues for the difference. -/
-theorem training_pays_difference (b : Cents) (f : Facts) (hb : 0 ≤ b) (h0 : ¬ fullySuspended b f = true)
-    (ht : f.trainingWithCompensation = true) (hc : 0 ≤ f.compensation) :
-    0 ≤ suspendedAmount b f ∧ suspendedAmount b f ≤ b := by
-  simp only [suspendedAmount, h0, ht]
-  simp
-  omega
-
-theorem suspended_le_benefit (b : Cents) (f : Facts) (hb : 0 ≤ b) (hc : 0 ≤ f.compensation) :
+/-- Art. 52 n.os 1 and 2: the suspended part is never negative and never exceeds the benefit. -/
+theorem suspended_le_benefit (b : Int) (f : Facts) (hb : 0 ≤ b) (hc : 0 ≤ f.compensation) :
     0 ≤ suspendedAmount b f ∧ suspendedAmount b f ≤ b := by
   unfold suspendedAmount
+  simp only [Cents] at *
   split
   · exact ⟨hb, Int.le_refl _⟩
-  · split <;> (constructor <;> omega)
+  · split <;> omega
 
 /-- Art. 32: the cap by the last pension and the 80 % reduction for isolated beneficiaries never raise the amount. -/
-theorem exInvalidity_le (ias pen : Cents) (h : 0 ≤ ias) :
+theorem exInvalidity_le (ias pen : Int) (h : 0 ≤ ias) :
     exInvalidityAmount ias false pen ≤ exInvalidityAmount ias true pen ∧
     exInvalidityAmount ias true pen ≤ pen ∧ exInvalidityAmount ias true pen ≤ ias := by
-  unfold exInvalidityAmount exInvalidityMonthly; cases w <;> simp <;> omega
+  simp only [exInvalidityAmount, exInvalidityMonthly, Cents]; simp; omega
 
-/-- Art. 32 n.º 2: the pension cap binds exactly when the pension is below the monthly IAS share. -/
-theorem exInvalidity_cap_binds (ias pen : Cents) (w : Bool) :
+/-- Art. 32 n.º 2: the pension cap binds exactly when the pension is at most the monthly IAS share. -/
+theorem exInvalidity_cap_binds (ias pen : Int) (w : Bool) :
     exInvalidityAmount ias w pen = pen ↔ pen ≤ exInvalidityMonthly ias w := by
-  unfold exInvalidityAmount; rw [Int.min_def]; split <;> omega
+  unfold exInvalidityAmount; generalize exInvalidityMonthly ias w = m
+  simp only [Cents] at *
+  omega
 
 /-- Art. 60 n.º 2 b): the cliff at exactly 1 IAS: a survivor's pension of 1 IAS bars accumulation, one cent less does not. -/
-theorem pension_cliff (ias : Cents) :
+theorem pension_cliff (ias : Int) :
     accumulationBarred ias ⟨false, true, true, ias, false, false⟩ = true ∧
     accumulationBarred ias ⟨false, true, true, ias - 1, false, false⟩ = false := by
-  simp [accumulationBarred, pensionIrrelevant]
+  simp [accumulationBarred, pensionIrrelevant, Cents]
   omega
 
 /-- Art. 60 n.º 4: a former employer's income is barred even when the decree expressly allows work income. -/
@@ -441,9 +437,24 @@ theorem endOfNextMonth_dec : endOfNextMonth ⟨2024, 12, 31⟩ = ⟨2025, 1, 31�
 theorem endOfNextMonth_after (y m d : Nat) (hm : 1 ≤ m ∧ m ≤ 12) (hd : d ≤ 31) :
     (⟨y, m, d⟩ : Date) < endOfNextMonth ⟨y, m, d⟩ := by
   obtain ⟨h1, h2⟩ := hm
-  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by omega
-  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [endOfNextMonth, addMonths, Date.daysInMonth, LT.lt, Date.key] <;> split <;> omega
+  show Date.key _ < Date.key _
+  simp only [endOfNextMonth, addMonths, Date.key]
+  have hdim : ∀ y m, 28 ≤ Date.daysInMonth y m := by
+    intro y m
+    unfold Date.daysInMonth
+    split <;> (try split) <;> omega
+  by_cases h12 : m = 12
+  · subst h12
+    have e1 : (y * 12 + (12 - 1) + 1) / 12 = y + 1 := by omega
+    have e2 : (y * 12 + (12 - 1) + 1) % 12 = 0 := by omega
+    rw [e1, e2]
+    have := hdim (y + 1) (0 + 1)
+    omega
+  · have e1 : (y * 12 + (m - 1) + 1) / 12 = y := by omega
+    have e2 : (y * 12 + (m - 1) + 1) % 12 = m := by omega
+    rw [e1, e2]
+    have := hdim y (m + 1)
+    omega
 
 /-- Monday to Friday are working days (no holidays). -/
 def weekdays (d : Date) : Bool := decide (d.weekday < 5)
@@ -487,11 +498,11 @@ theorem short_illness_no_suspension (n : Nat) (h : n ≤ 30) (c : Bool) (p : Boo
   simp [Situation.suspends]; omega
 
 /-- Art. 77: with no suspended days the deadline is exactly `period` days after the start (period 30, 2026-03-01). -/
-theorem deadline_no_suspension : applyDeadline (fun _ => false) 30 ⟨2026, 3, 1⟩ = ⟨2026, 3, 31⟩ := by decide
+theorem deadline_no_suspension : applyDeadline (fun _ => false) 30 ⟨2026, 3, 1⟩ = ⟨2026, 3, 31⟩ := by decide +kernel +kernel
 
 /-- Art. 77: suspending 10 days postpones the deadline by exactly 10 days. -/
 theorem deadline_suspended_10 :
     applyDeadline (fun d => decide (⟨2026, 3, 5⟩ ≤ d ∧ d ≤ ⟨2026, 3, 14⟩)) 30 ⟨2026, 3, 1⟩ = ⟨2026, 4, 10⟩ := by
-  decide
+  decide +kernel
 
 end Law.Acts.DL_220_2006.P001

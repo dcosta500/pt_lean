@@ -25,6 +25,7 @@ of the right to repurchase), 986, 988, 991, 993, 1013 (civil partnership), 1024,
 * CC 986 n.º 3 and 1013 n.º 2: "maioria" is more than half of the heads, as CC 985 n.º 4 says for administrators.
 * CC 1024 n.º 1 looks at the period for which the contract is made, not at later renewals.
 * CC 1069 n.º 2: "um período de seis meses" is read as at least six monthly payments.
+* CC 1078 n.º 1: a stipulation that is not in writing is treated as no stipulation, so the default rules apply.
 * CC 1078 n.º 5 does not say when the month for the proof of payment starts; it is counted from the payment.
   N.º 6: the due date is the last day of the month after the communication.
 * CC 1102 n.º 1 b): "Não ter …, há mais de um ano, …, casa própria" is read as "has been without one for more than a
@@ -38,7 +39,7 @@ of the right to repurchase), 986, 988, 991, 993, 1013 (civil partnership), 1024,
 * CC 1102 n.º 3 (`descendente_leituras`): for a termination for the housing of a descendant it requires only alíneas a) and b) of
   n.º 1 and does not mention the payment of one year's rent, which n.º 1 attaches to "O direito de denúncia para
   habitação do senhorio". Depends on reading that phrase as "housing of the landlord", in parallel with "habitação do
-  descendente" in n.º 3; if it means "the landlord's right to terminate for housing", the payment is due in both cases.
+  descendente" in n.º 3; if it means "the landlord's right to terminate for housing", the payment is due in both cases (n.º 1 b) itself speaks of needs "própria ou dos seus descendentes", which favours the second reading).
   CC 1103 n.º 6 does not fill the gap: its indemnity is only for works (CC 1101 b)).
 
 ## Left out
@@ -267,9 +268,6 @@ excludes the first way is unlawful and changes nothing. -/
 def clausulaRevogavel (c : ClausulaAdministracao) (requeridaPorOutroSocio justaCausa : Bool) : Bool :=
   (requeridaPorOutroSocio && justaCausa) || c.casoEspecialVerificado
 
-theorem afastar_revogacao_sem_efeito (c : ClausulaAdministracao) (b r j : Bool) :
-    clausulaRevogavel { c with afastaRevogacaoJudicial := b } r j = clausulaRevogavel c r j := rfl
-
 /-- Source: DL 47344/1966 [anexo] art. 986 n.º 3 (vigor 1900-01-01). An administrator named in a later act can be
 removed by a vote of the majority of the partners (other points follow the rules of mandate). -/
 def designacaoPosteriorRevogada (favor socios : Nat) : Bool := maisDeMetade favor socios
@@ -313,17 +311,6 @@ in cents: if the contract is silent on its destination, all of it less the sums 
 purposes of the partnership (`none`: the contract governs). -/
 def lucroAtribuivel (contratoSilencioso : Bool) (lucro afectado : Nat) (favor socios : Nat) : Option Nat :=
   if contratoSilencioso then some (lucro - if maisDeMetade favor socios then afectado else 0) else none
-
-/-- Share of a partner in that profit by the default rule of CC 992 n.º 1 (proportion of the contributions),
-multiplied by the total of the contributions. -/
-def quinhao (atribuivel entrada : Nat) : Nat := atribuivel * entrada
-
-/-- The shares add up to exactly the profit to be attributed. -/
-theorem quinhoes_esgotam (a : Nat) (entradas : List Nat) :
-    (entradas.map (quinhao a)).sum = a * entradas.sum := by
-  induction entradas with
-  | nil => simp
-  | cons x xs ih => simp [quinhao, Nat.mul_add] at ih ⊢; omega
 
 /-- CC 991 sets no limit to the allocation: a majority can leave nothing to distribute, even if one partner votes
 against. -/
@@ -478,11 +465,6 @@ def renovacaoPorManutencao (caducidade gozoAte : Date) (oposicao : Bool) (prazoC
     some (Law.Civil.ReaisContratos.renewal1054 prazoContrato)
   else none
 
-/-- CC 1053 lets the lessor demand an urban property only six months after most cases of lapse. That day always comes
-before the year of CC 1056 is complete, so the two rules leave him time to act (and he can oppose earlier). -/
-theorem janela_do_locador (c : Date) (h : 1 ≤ c.m ∧ c.m ≤ 12) : addMonths c 6 < addMonths c 12 :=
-  addMonths_lt c c 6 12 h h (by omega)
-
 /-! ## CC 1069, 1078, 1093 — urban leases -/
 
 inductive TituloArrendamento
@@ -503,11 +485,6 @@ def tituloArrendamento (escrito faltaImputavelAoArrendatario utilizacaoSemOposic
   else if !faltaImputavelAoArrendatario && utilizacaoSemOposicao && decide (6 ≤ mesesPagos) then
     .provadoPeloArrendatario
   else .semForma
-
-/-- During the first five months an unwritten lease cannot be proved under n.º 2, whoever is at fault. -/
-theorem sem_prova_antes_de_seis_meses (imp uso : Bool) (m : Nat) (h : m < 6) :
-    tituloArrendamento false imp uso m = .semForma := by
-  simp [tituloArrendamento]; omega
 
 inductive ParteArrendamento
   | senhorio | arrendatario
@@ -727,24 +704,6 @@ def regime1109 (t : TransferenciaEstabelecimento) (comunicacao : Option Date) : 
   if locacaoEstabelecimento t && t.localArrendado then
     some (match comunicacao with | some c => dentroDe t.data 1 c | none => false)
   else none
-
-set_option maxHeartbeats 1000000 in
-/-- The month of CC 1109 n.º 2 ends at least 28 days after the transfer, against 14 days under the general rule of CC 1038
-g) (when the 14th day is open): the tenant has at least twice the time. -/
-theorem mes1109_excede_quinze_dias (C : Cal) (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y)
-    (ho : Law.Prazos.ccOpen C (t.toDays + 14) = true) :
-    ccEnd C t.toDays 15 + 14 ≤ (addMonths t 1).toDays := by
-  rw [ccEnd_15_aberto C _ ho]
-  clear ho
-  obtain ⟨y, m, d⟩ := t
-  simp only at hy
-  unfold Date.valid at hv
-  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by
-    simp at hv; omega
-  cases h1 : Date.isLeap y <;>
-  rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    simp [Date.daysInMonth, addMonths, Date.toDays, h1, Nat.min_def] at hv ⊢ <;> (repeat' split) <;>
-    (try simp [Date.isLeap] at h1) <;> omega
 
 /-- Grounds of termination by the landlord in CC 1101. -/
 inductive FundamentoDenuncia

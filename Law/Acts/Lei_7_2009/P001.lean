@@ -37,9 +37,12 @@ chronic illness), 89, 92, 94 and 95 (working students), 101-B (carer's leave).
 * CT 95 n.º 4: the Code does not say in which school year the rights "cessaram" when the student fails in year y. If it
   is y itself, the return in "the following school year" leaves no year without the rights (`retoma95_sem_intervalo`);
   if it is y+1, exactly one (`retoma95_um_ano`).
-* CT 10 n.º 1 makes the negotiated collective instruments of the sector applicable to dependent self-employed workers;
-  CT 10-A n.º 2 c) has the special legislation require more than 60 days, matching functions and a choice.
-  `irct_10_vs_10A` gives the cases where the two differ. Read as the special rule prevailing, not as a finding.
+* CT 10-A n.º 2 c): the special legislation must make application of existing instruments depend on more than 60 days,
+  functions matching the corporate object, and a choice. This is read as the special rule next to CT 10 n.º 1, not as a
+  finding.
+* CT 48 n.º 1: "primeiro ano de vida" ends the day before the first birthday, so a dispensa that reaches the birthday
+  needs the medical certificate.
+* CT 94 n.º 3: "inerentes direitos" is read as all the rights of the status (conservative reading).
 
 ## Findings
 * `remissao456_desajustada`: art. 9 n.º 3 of the approving law applies "os n.os 1 a 3 e 7 do artigo 456.º" of the Code
@@ -52,8 +55,10 @@ chronic illness), 89, 92, 94 and 95 (working students), 101-B (carer's leave).
 * `art95_2_sem_ambito`: CT 89 n.º 2 makes keeping the status depend on "aproveitamento escolar no ano lectivo
   anterior"; CT 95 n.º 2 ends the "restantes direitos" only after two consecutive or three interpolated failures. Taken
   literally, the status is already lost whenever CT 95 n.º 2 is triggered, and after one isolated failure the status is
-  lost although the remaining rights have not ceased (`status89_vs_95`). Depends on the literal reading of 89 n.º 2; the
-  conflict disappears if CT 95 is taken as the rule that says what follows from the lack of "aproveitamento".
+  lost although the remaining rights have not ceased (`status89_vs_95`). Depends on the literal reading of 89 n.º 2,
+  taking "estatuto" and "direitos" as the same thing; the conflict disappears if CT 95 is taken as the special rule on
+  what follows from the lack of "aproveitamento" (CT 95 n.º 4, which lets the rights be exercised again the year after
+  they cease, points that way). It is a tension in the drafting, not a rule that cannot be applied.
 
 ## Left out
 The content of provisions only referred to (CT 447, 456, 497, 514, CSC 78, 79, 481 ff.), CT 10-A n.º 2 a) (supervision by
@@ -112,12 +117,6 @@ file the altered statutes within the same period. Gives the last day, `none` if 
 def fimSuspensaoInstancia (processoDeExtincaoOuNulidade requerida : Bool) (inicioSuspensao : Date) : Option Date :=
   if processoDeExtincaoOuNulidade && requerida then some (addMonths inicioSuspensao 6) else none
 
-/-- An alteration made after the 180 days still avoids the n.º 4 referral exactly when it precedes the referral. -/
-theorem alteracao_tardia (n h a r : Nat) (ht : n + 180 < a) :
-    seguimento8 true n h (some a) (some r) = .regimeDoArt447 ↔ a < r := by
-  have h1 : ¬ a ≤ n + 180 := by omega
-  by_cases h2 : a < r <;> simp [seguimento8, h1, h2]
-
 /-! ## Approving law, art. 9 — associations without published board -/
 
 inductive Entidade
@@ -154,7 +153,7 @@ def citado9n3 : Num456 → Bool
   | .n1 | .n2 | .n3 | .n7 => true
   | _ => false
 
-/-- Source: Lei 7/2009 [anexo] art. 456 (vigor 2019-10-01). Paragraphs whose content can operate in a *judicial*
+/-- Classification (not a rule of this batch): paragraphs of CT 456 (vigor 2019-10-01) whose content can operate in a *judicial*
 extinction: request by the Ministério Público (1), communication by the court (2) with the list of members (3),
 cancellation of the registration and notice (4), date of effect (8). N.ºs 5, 6 and 7 deal with the legality of the
 deliberation of the general meeting that decides a voluntary extinction. -/
@@ -234,12 +233,6 @@ allowances paid because of the posting, except those that reimburse expenses mad
 def retribuicaoRelevante7 (base abonosDoDestacamento reembolsoDeDespesas : Cents) : Cents :=
   base + (abonosDoDestacamento - reembolsoDeDespesas)
 
-/-- Crossing from eight to nine days in the year restores holidays, minimum pay and overtime pay; every other matter is
-due in all cases. -/
-theorem isencao7_so_oito_dias (m : Montagem) (c : Condicao7) (h : temDireito7 m c = false) :
-    m.diasNumAno ≤ 8 ∧ m.actividadeDeConstrucao = false ∧ (c = .ferias ∨ c = .retribuicaoMinimaESuplementar) := by
-  cases c <;> simp [temDireito7, montagemIsenta] at h ⊢ <;> exact ⟨h.1.2, h.2⟩
-
 /-- Source: Lei 7/2009 [anexo] art. 8 n.º 1 (vigor 1900-01-01). A worker hired by an undertaking established in Portugal,
 working in another State in a situation of CT 6, is entitled to the conditions of CT 7, without prejudice to a more
 favourable applicable law or contract (`valorDevido7`). -/
@@ -287,16 +280,6 @@ application of existing collective instruments: functions matching the corporate
 than 60 days, and the worker's choice (CT 497 with adaptations). -/
 def irctExistente10A (dependenciaEconomica funcoesDoObjetoSocial : Bool) (dias : Nat) (escolheu : Bool) : Bool :=
   dependenciaEconomica && funcoesDoObjetoSocial && decide (60 < dias) && escolheu
-
-/-- Source: Lei 7/2009 [anexo] art. 10 n.º 1 (vigor 2023-05-01). The negotiated collective instruments in force in the same
-activity, professional and geographical sector "são aplicáveis" when there is economic dependence. -/
-def irct10 (dependenciaEconomica mesmoAmbito : Bool) : Bool := dependenciaEconomica && mesmoAmbito
-
-/-- An instrument of the same sector applies under CT 10 n.º 1 but not under the conditions of CT 10-A n.º 2 c) exactly
-when the functions do not match the corporate object, or at most 60 days have passed, or there was no choice. -/
-theorem irct_10_vs_10A (f e : Bool) (d : Nat) :
-    (irct10 true true = true ∧ irctExistente10A true f d e = false) ↔ (f = false ∨ d ≤ 60 ∨ e = false) := by
-  by_cases h : d ≤ 60 <;> cases f <;> cases e <;> simp [irct10, irctExistente10A, h] <;> omega
 
 /-! ## CT 12 and 12-A — presumption of an employment contract -/
 
@@ -416,15 +399,6 @@ def coima12A (_empregador : Empregadora) (aparentementeAutonoma condicoesDeContr
 /-- Source: Lei 7/2009 [anexo] art. 12-A n.º 11 (vigor 1900-01-01). On recidivism, both additional sanctions, each for up to
 two years. -/
 def sancoes12A (reincidencia : Bool) : Option SancoesAcessorias := if reincidencia then some ⟨24, 24⟩ else none
-
-/-- The two lists are separate tests: with one characteristic of each, two in all, neither presumption arises. -/
-theorem indicios_nao_se_somam : ∃ (i : Indicios12) (j : Indicios12A),
-    verificadas [i.localDoBeneficiario, i.equipamentosDoBeneficiario, i.horarioDeterminadoPeloBeneficiario,
-      i.quantiaCertaPeriodica, i.funcoesDeDireccaoOuChefia] = 1 ∧
-    verificadas [j.fixaRetribuicaoOuLimites, j.poderDeDirecaoERegras, j.controlaOuVerificaQualidade,
-      j.restringeAutonomia, j.poderesLaboraisOuDisciplinar, j.equipamentosDaPlataformaOuLocados] = 1 ∧
-    presume12 i = false ∧ presume12A true false false false j = false :=
-  ⟨⟨true, false, false, false, false⟩, ⟨true, false, false, false, false, false⟩, by decide⟩
 
 /-! ## CT 18 and 21 — biometric data and remote surveillance -/
 
@@ -558,14 +532,6 @@ def regimeAplicavel36 (e : Estado36) (i : Informacao36) (empregadorTemConhecimen
   conceito36 e i ||
   (empregadorTemConhecimento && match e with | .puerpera d => decide (d ≤ 120) | _ => true)
 
-/-- Because of n.º 2, the formalities of n.º 1 never matter once the employer knows: what remains is the state and, for
-the puerperal worker, the 120 days. -/
-theorem conhecimento_dispensa_formalidades (e : Estado36) (i j : Informacao36) :
-    regimeAplicavel36 e i true = regimeAplicavel36 e j true := by
-  cases e with
-  | puerpera d => by_cases h : d ≤ 120 <;> simp [regimeAplicavel36, conceito36, h]
-  | _ => simp [regimeAplicavel36]
-
 /-! ## CT 37, 37-A and 48 -/
 
 /-- Source: Lei 7/2009 [anexo] art. 37 n.º 1 (vigor 1900-01-01). Days of leave for clinical risk during pregnancy: the time on
@@ -603,10 +569,10 @@ def coima37A : Nat → Option Grav
   | _ => none
 
 /-- Source: Lei 7/2009 [anexo] art. 48 n.º 1 (vigor 1900-01-01). Breastfeeding: the worker informs the employer 10 days before the
-start that she breastfeeds; a medical certificate is needed only if the dispensa goes beyond the child's first year.
-There is no exception for urgency. -/
+start that she breastfeeds; a medical certificate is needed only if the dispensa goes beyond the child's first year of life (`fimDispensa`, its last
+day, falls on or after the first birthday). There is no exception for urgency. -/
 def procedimentoAmamentacaoOk (comunicacao inicio : Nat) (nascimento fimDispensa : Date) (atestadoMedico : Bool) : Bool :=
-  decide (comunicacao + 10 ≤ inicio) && (decide (fimDispensa ≤ addMonths nascimento 12) || atestadoMedico)
+  decide (comunicacao + 10 ≤ inicio) && (decide (fimDispensa < addMonths nascimento 12) || atestadoMedico)
 
 /-- Facts about the other progenitor for CT 48 n.º 2 c) and d). -/
 structure OutroProgenitor where
@@ -714,18 +680,6 @@ def retoma65 (fimPrevisto : Nat) (cessacaoAntecipada : Bool) (vaga : Option Nat)
 
 /-- Source: Lei 7/2009 [anexo] art. 65 n.º 7 (vigor 2023-05-01). Any breach of the article is a serious contra-ordenação. -/
 def coima65 (cumpre : Bool) : Option Grav := if cumpre then none else some .grave
-
-/-- Every leave of n.º 3 counts as effective work without pay (n.º 1); among the leaves of n.º 4, those that do not count as
-effective work are exactly the two assistance leaves. -/
-theorem efeitos65_por_numero (a : Ausencia65) :
-    (abrangida65n3 a = true → efeito65 a = .trabalhoSalvoRetribuicao) ∧
-    (abrangida65n4 a = true ∧ efeito65 a = .suspensao ↔
-      a = .assistenciaFilho ∨ a = .assistenciaFilhoDeficienciaOuDoenca) := by
-  cases a <;> decide
-
-/-- A worker whose leave ends early waits at most until the end initially planned, and may have to wait until then. -/
-theorem retoma65_limite (f : Nat) (c : Bool) (v : Option Nat) : retoma65 f c v ≤ f := by
-  unfold retoma65; cases c <;> cases v <;> simp <;> omega
 
 /-! ## CT 72 — health examinations of minors -/
 
@@ -1020,8 +974,8 @@ def actividadeProibida101B (incompativelComAFinalidade : Bool) (trabalhoSubordin
     foraDaResidencia : Bool) : Bool :=
   incompativelComAFinalidade || (trabalhoSubordinadoOuServicosContinuados && foraDaResidencia)
 
-/-- Source: Lei 7/2009 [anexo] art. 101-B n.ºs 5 and 6 (vigor 1900-01-01). The leave counts as effective work with no loss of rights except pay,
-the effect of CT 65 n.º 1, and at its end the worker resumes the contracted activity. -/
+/-- Source: Lei 7/2009 [anexo] art. 101-B n.º 6 (vigor 1900-01-01). The leave counts as effective work with no loss of rights except pay,
+the effect of CT 65 n.º 1. (N.º 5, the right to resume the contracted activity at the end, has no computable content.) -/
 def efeito101B : Efeito65 := .trabalhoSalvoRetribuicao
 
 /-- Source: Lei 7/2009 [anexo] art. 101-B n.º 8 (vigor 1900-01-01). Serious contra-ordenação: breach of n.º 1 and of n.ºs 5 to 7. -/

@@ -41,7 +41,7 @@ jurisdiction, conflicts), 120 (suspicion of the judge), 145, 148, 151 (acts, cop
 * `art226_remissao`: 226 n.º 6 lets the registry appoint the enforcement agent unless the author made "a declaração prevista
   no n.º 8 do artigo 231.º". N.º 8 is the declaration that service by an enforcement agent is wanted at once; the
   declaration that a court officer should serve is n.º 9 (so cited by 256 n.º 1 and 552 n.º 11). Read to the letter, the
-  author who asks for an agent and names none gets none, and the one who asks for an officer gets an agent.
+  author who asks for an agent and names none gets none, and the one who asks for an officer gets an agent. This depends on reading n.º 6 literally; a court could correct the reference by interpretation.
 
 ## Left out
 Content of rules found elsewhere: general requirements of joinder (36), allotment procedure (204, 213), content of the notice
@@ -184,14 +184,13 @@ inductive RespostaPreterido
   | silencio | ratifica | naoRatifica
   deriving DecidableEq, Repr
 
-/-- Source: Lei 41/2013 [anexo] art. 27 n.º 3 (vigor 2019-02-10). One parent was left out: if duly notified and silent in the period set, the earlier acts are ratified; if the parents disagree on repeating the action or renewing the acts, artigo 18.º applies. -/
+/-- Source: Lei 41/2013 [anexo] art. 27 n.º 3 (vigor 2019-02-10). One parent was left out: if duly notified and silent in the period set (or ratifying), the earlier acts are ratified; if they are not ratified and the parents disagree on repeating the action or renewing the acts, artigo 18.º applies. -/
 def preteridoUmDosPais (devidamenteNotificado : Bool) (r : RespostaPreterido) (desacordoSobreRenovacao : Bool) :
     EfeitoSuprimento :=
   if !devidamenteNotificado then .vicioSubsiste
-  else if desacordoSobreRenovacao then .aplicaArtigo18
   else match r with
     | .silencio | .ratifica => .segueComoSemVicio
-    | .naoRatifica => .anuladoPosteriorAoVicio
+    | .naoRatifica => if desacordoSobreRenovacao then .aplicaArtigo18 else .anuladoPosteriorAoVicio
 
 /-- Source: Lei 41/2013 [anexo] art. 27 n.º 4 (vigor 2019-02-10). Day on which prescription or caducity is complete: if the incapable person is the author, the case was annulled from the start and the period ended after the filing or ends in the two months after the annulment, it is complete only at the end of those two months. -/
 def fimPrescricao (incapazAutor anuladoDesdeOInicio : Bool) (propositura termo : Nat) (anulacao : Date) : Nat :=
@@ -347,14 +346,15 @@ inductive QuestaoPrejudicial
   | decideComEfeitoSoNoProcesso
   deriving DecidableEq, Repr
 
-/-- Source: Lei 41/2013 [anexo] art. 92 n.ºs 1 e 2 (vigor 1900-01-01). The judge may stay the case; the stay lapses on day `hoje` if the criminal or administrative action was not brought within one month (counted from `inicio`, which the text does not state), or if that case has stood still for a month through the negligence of the parties (`paradoDesde`). -/
+/-- Source: Lei 41/2013 [anexo] art. 92 n.ºs 1 e 2 (vigor 1900-01-01). The judge may stay the case; the stay lapses on day `hoje` if the criminal or administrative action was not brought within one month (counted from `inicio`, which the text does not state), or if that case has stood still for a month through the negligence of the parties (`paradoDesde`, only if the stop is due to the parties' negligence). -/
 def questaoPrejudicial (C : Cal) (urgente dependeDeOutroTribunal juizSuspende : Bool) (inicio : Date)
-    (acaoExercida : Option Nat) (paradoDesde : Option Date) (hoje : Nat) : QuestaoPrejudicial :=
+    (acaoExercida : Option Nat) (paradoDesde : Option Date) (paragemPorNegligenciaDasPartes : Bool) (hoje : Nat) :
+    QuestaoPrejudicial :=
   let fim := cpcEnd C urgente inicio.toDays (diasDeMeses inicio 1)
   let naoExercida := decide (fim < hoje) && !acaoExercida.any (fun d => decide (d ≤ fim))
   let parado := match paradoDesde with
     | none => false
-    | some p => decide ((addMonths p 1).toDays ≤ hoje)
+    | some p => paragemPorNegligenciaDasPartes && decide ((addMonths p 1).toDays ≤ hoje)
   if !(dependeDeOutroTribunal && juizSuspende) then .prossegue
   else if naoExercida || parado then .decideComEfeitoSoNoProcesso
   else .aguardaTribunalCompetente
@@ -366,9 +366,13 @@ inductive FundamentoIncompetencia
   | pactoPrivativoDeJurisdicao | pretericaoDeTribunalArbitral | outro
   deriving DecidableEq, Repr
 
-/-- Source: Lei 41/2013 [anexo] art. 99 n.º 1 (vigor 1900-01-01). Effect: rejection in the preliminary order where the process has one and it is at that stage, otherwise absolution of the defendant from the instance (`true` = rejection). -/
-def indeferimentoLiminar (processoComportaDespachoLiminar nessaFase : Bool) : Bool :=
-  processoComportaDespachoLiminar && nessaFase
+inductive EfeitoIncompetenciaAbsoluta
+  | indeferimentoLiminar | absolvicaoDaInstancia
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 41/2013 [anexo] art. 99 n.º 1 (vigor 1900-01-01). Effect of absolute lack of jurisdiction: rejection in the preliminary order where the process allows it ("quando o processo o comportar"), otherwise absolution of the defendant from the instance. -/
+def efeitoIncompetenciaAbsoluta (processoComportaIndeferimentoLiminar : Bool) : EfeitoIncompetenciaAbsoluta :=
+  if processoComportaIndeferimentoLiminar then .indeferimentoLiminar else .absolvicaoDaInstancia
 
 /-- Source: Lei 41/2013 [anexo] art. 99 n.ºs 2 e 3 (vigor 1900-01-01). The pleadings are kept and the file sent to the right court if the decision came after the end of the pleadings, the author asks within 10 days from the day it became final and the defendant gives no justified opposition; never for breach of a jurisdiction agreement or of an arbitral court's competence. -/
 def aproveitaArticulados (C : Cal) (urgente : Bool) (f : FundamentoIncompetencia) (articuladosFindos : Bool)
@@ -453,9 +457,9 @@ structure FactosSuspeicao where
   inimizadeOuIntimidade : Bool
   outroMotivoSerioEGrave : Bool
 
-/-- Source: Lei 41/2013 [anexo] art. 120 n.º 1 a) (vigor 1900-01-01). Kinship or affinity of the judge or the spouse with a party, in the direct line or up to the 4th collateral degree, if not already covered by artigo 115.º. -/
+/-- Source: Lei 41/2013 [anexo] art. 120 n.º 1 a) (vigor 1900-01-01). Kinship or affinity of the judge or the spouse with a party, in the direct line or up to the 4th collateral degree, if not already covered by artigo 115.º (which reaches the judge's own kin up to the 2nd collateral degree, not the spouse's). -/
 def suspeicaoA (f : FactosSuspeicao) : Bool :=
-  (f.vinculoJuiz.any noAmbitoDe120 || f.vinculoConjuge.any noAmbitoDe120) && !f.vinculoJuiz.any impedidoPor115
+  (f.vinculoJuiz.any noAmbitoDe120 && !f.vinculoJuiz.any impedidoPor115) || f.vinculoConjuge.any noAmbitoDe120
 
 /-- Source: Lei 41/2013 [anexo] art. 120 n.ºs 1 c), 2 e 3 (vigor 1900-01-01). A case, civil or criminal, pending or ended in the three years before `ref`, outside 115 n.º 1 g), and not brought in order to refuse the judge. -/
 def suspeicaoC (f : FactosSuspeicao) (ref : Nat) : Bool :=
@@ -623,7 +627,7 @@ structure FactosCitacao where
   ausenteEmParteIncerta : Bool
   pessoasIncertas : Bool
 
-/-- Source: Lei 41/2013 [anexo] art. 225 n.ºs 1, 2, 3, 6, 7 e 8 (vigor 2024-11-10). Whether a natural person may be served in a given form on day `dia`: on the lawyer only with special powers given less than four years before; by edital only if absent in an unknown place or if the persons are unknown. The electronic way also needs the conditions of 230-A (`citacaoEletronicaAplicavel`). -/
+/-- Source: Lei 41/2013 [anexo] art. 225 n.ºs 1, 2, 3, 6, 7 e 8 (vigor 2024-11-10). Whether a natural person may be served in a given form on day `dia`: on the lawyer only with special powers given less than four years before; by edital only if absent in an unknown place or if the persons are unknown. -/
 def formaAdmissivel (f : FactosCitacao) (dia : Nat) : FormaCitacao → Bool
   | .viaEletronica | .viaPostal | .contactoPessoal | .promovidaPorMandatario => true
   | .pessoaDiversaEncarregada => f.leiPreveTerceiro
@@ -830,9 +834,10 @@ inductive AvisoFalhado
 def avisoNaoDeixado (mudouDeEndereco novoEnderecoIndicado : Bool) : AvisoFalhado :=
   if mudouDeEndereco && novoEnderecoIndicado then .repeteAvisoParaNovoEndereco else .aguardaOs30Dias
 
-/-- Source: Lei 41/2013 [anexo] art. 230-A n.ºs 9 e 11 (vigor 2024-11-10). On day `hoje` the registry may turn to service by enforcement agent (231): the service was not opened up to and including the 30th day, and counts as returned, or the case cannot wait for the 30 days. -/
+/-- Source: Lei 41/2013 [anexo] art. 230-A n.ºs 9 e 11 (vigor 2024-11-10). On day `hoje` the registry may turn to service by enforcement agent (231): the service was not opened up to and including the 30th day and counts as returned (a later opening only fixes the day of service, n.º 10), or the case cannot wait for the 30 days and has not been opened yet. -/
 def passaAoArtigo231 (disponibilizacao : Nat) (consulta : Option Nat) (naoPodeAguardar : Bool) (hoje : Nat) : Bool :=
-  !consulta.any (fun c => decide (c ≤ hoje)) && (naoPodeAguardar || decide (disponibilizacao + 30 < hoje))
+  (decide (disponibilizacao + 30 < hoje) && !consulta.any (fun c => decide (c ≤ disponibilizacao + 30))) ||
+    (naoPodeAguardar && !consulta.any (fun c => decide (c ≤ hoje)))
 
 /-- Source: Lei 41/2013 [anexo] art. 230-A n.º 9 (vigor 2024-11-10). On day `hoje`, after the 30 days, not having opened the service in them is presumed to be a refusal to receive it, unless the contrary is shown. -/
 def presumeSeRecusa (disponibilizacao : Nat) (consulta : Option Nat) (demonstracaoEmContrario : Bool) (hoje : Nat) : Bool :=

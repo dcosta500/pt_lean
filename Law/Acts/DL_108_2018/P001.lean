@@ -55,7 +55,7 @@ namespace Law.Acts.DL_108_2018.P001
 
 /-! ## Art. 2: scope -/
 
-inductive ExposureKind | occupational | public | medical
+inductive ExposureKind | occupational | publicExposure | medical
   deriving DecidableEq, Repr
 
 inductive ExposureSituation | planned | existing | emergency
@@ -108,7 +108,7 @@ theorem scope_equipment_5kV :
 
 /-- An ignorable exposure alone is out of scope. -/
 theorem scope_ignorable_exposure :
-    inScope { exposureKind := some .public, ignorable := true, situation := some .planned } = false := by decide
+    inScope { exposureKind := some .publicExposure, ignorable := true, situation := some .planned } = false := by decide
 
 /-! ## Art. 4: definitions with decidable content -/
 
@@ -240,10 +240,13 @@ theorem art10_art11_differ :
   constructor
   · intro r h; simp [respondsInTime, allowedDays, h, art10Compliant]
   · intro r h hv
-    unfold extensionValid at hv
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hv
-    simp [respondsInTime, allowedDays, h, art10Compliant, extensionValid, hv.1.2, hv.2]
-    omega
+    have hv' := hv
+    unfold extensionValid at hv'
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hv'
+    have h10 : 10 < r.extensionDays := hv'.1.2
+    constructor
+    · simp [respondsInTime, allowedDays, h, hv]
+    · simp [art10Compliant]; omega
 
 /-- Without emergency or valid extension the term is 10 days (inclusive). -/
 theorem plain_term (r : InfoRequest) (h1 : r.emergency = false) (h2 : extensionValid r = false) :

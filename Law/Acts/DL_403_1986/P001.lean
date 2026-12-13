@@ -427,11 +427,11 @@ theorem incompatible_inverts : fate .incompatible .convertedToDefinitive = .laps
     fate .incompatible .cancelledOrLapsed = .convertedOfficiously := by decide
 
 /-- The art. 65 fixed terms (1 year, 5 years) all exceed the six-month default of art. 18 n.º 3. -/
-theorem fixed_terms_exceed_default : ∀ (num : Nat) (c : Char), num ≤ 2 →
-    (match provisionalValidity num c none with | .months n => 6 ≤ n | _ => True) := by
-  intro num c _
-  unfold provisionalValidity
-  split <;> simp_all
+theorem fixed_terms_exceed_default : ∀ (num : Nat) (c : Char) (n : Nat),
+    provisionalValidity num c none = .months n → 6 ≤ n := by
+  intro num c n h
+  unfold provisionalValidity at h
+  split at h <;> simp_all <;> omega
 
 /-! ### Art. 71: publication -/
 
@@ -507,11 +507,18 @@ theorem extension_never_shortens (o : Date) (e : Option Date) (r : Bool) :
     ∀ x, provisionalEnd o r e = some x → o ≤ x := by
   intro x h
   unfold provisionalEnd at h
-  cases r <;> cases e <;> simp [Date.maxDate] at h
-  · subst h; exact Nat.le_refl _
-  · subst h; exact Nat.le_refl _
-  · split at h <;> simp at h <;> subst h <;> first | exact Nat.le_refl _ | (rename_i hh; exact hh)
-  · split at h <;> simp at h <;> subst h <;> first | exact Nat.le_refl _ | (rename_i hh; exact hh)
+  have hrefl : o ≤ o := Nat.le_refl _
+  cases r
+  · simp at h; subst h; exact hrefl
+  · cases e with
+    | none => simp at h
+    | some e' =>
+      simp at h
+      subst h
+      unfold Date.maxDate
+      by_cases hc : o ≤ e'
+      · rw [if_pos hc]; exact hc
+      · rw [if_neg hc]; exact hrefl
 
 /-! ### Art. 88: summary rejection -/
 
@@ -620,7 +627,8 @@ def reclamationValid (registrationPeriodEnd notified lodged : Date) (byPost disp
 /-- A late dispatch is notified after the registration period ended, so the n.º 2 deadline is never earlier than the n.º 1 deadline. -/
 theorem late_dispatch_not_earlier (e n : Date) (b : Bool) (h : e.toDays ≤ n.toDays) :
     claimDeadlineDay e n b true ≥ claimDeadlineDay e n b false := by
-  unfold claimDeadlineDay; simp; omega
+  unfold claimDeadlineDay
+  cases b <;> simp <;> omega
 
 /-- A postal applicant who is notified early gets an earlier deadline than the general rule would give:
 registration period ends on day 10 after presentation, notification on day 3, so the n.º 2 deadline is 33 and n.º 1 would give 40. -/

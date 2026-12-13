@@ -18,8 +18,8 @@ falsity), 471, 483, 487 (experts), 505, 508, 510, 526 (witnesses).
   (`decorridos`); it is suspended in judicial holidays, but its end is not moved, because 138 n.º 2 speaks of periods "para a
   prática do ato".
 * "Mais de 30 dias" of a state of things (276 n.º 4, 450 n.º 4) is a plain number of days. Months follow `addMonths`.
-* 265 covers only the case without agreement (with agreement: 264). N.º 6 is read as a further limit on changes that are
-  each allowed; `modificacao_leituras` compares the reading as an autonomous permission.
+* 265 covers only the case without agreement (with agreement: 264). N.º 6 is read as an autonomous permission ("É permitida"),
+  limited only by the change of legal relation; `modificacao_leituras` compares the reading in which each change must also be allowed alone.
 * 272 n.º 2 limits only the suspension founded on the pending case, not the one for "outro motivo justificado". N.º 4:
   the agreed periods, placed end to end from the first day, must not pass the corresponding day three months later.
 * 279 n.º 2: "se a nova ação for intentada ou o réu for citado" is read literally as alternatives; see `efeitos_leituras`.
@@ -46,7 +46,7 @@ period leaves no extra time, learning of it a day later gives ten more days; 471
 
 ## Left out
 Content of the incidents regulated elsewhere (316 ff., 358 to 360, 448, 449, 503), the general requirements of the arrest,
-the amount of the fines, 361 n.º 2 (appointment of the arbitrators, by reference to that of the experts), 487 n.º 3
+279 n.º 1 and 344 n.º 1 (plain statements, nothing to compute), the amount of the fines, 361 n.º 2 (appointment of the arbitrators, by reference to that of the experts), 487 n.º 3
 (object of the second examination), more than three arbitrators in 361.
 -/
 
@@ -138,18 +138,19 @@ def alteraPedido (fimDiscussao fimAudienciaFinal : Option Nat) (acto : Nat) : Mu
 written in its record. -/
 def constaDaAta (modificacaoDoPedido feitaNaAudienciaFinal : Bool) : Bool := modificacaoDoPedido && feitaNaAudienciaFinal
 
-/-- Source: Lei 41/2013 [anexo] art. 265 n.º 6 (vigor 1900-01-01). Simultaneous change of claim and cause of action:
-each must be allowed by itself and together they must not turn into a different legal relation. -/
-def alteraAmbos (pedidoPermitido causaPermitida convolacao : Bool) : Bool :=
-  pedidoPermitido && causaPermitida && !convolacao
+/-- Source: Lei 41/2013 [anexo] art. 265 n.º 6 (vigor 1900-01-01). "É permitida a modificação simultânea do pedido e da causa
+de pedir desde que tal não implique convolação para relação jurídica diversa da controvertida": read as an autonomous
+permission, whose only condition is that the legal relation stays the same. -/
+def alteraAmbos (convolacao : Bool) : Bool := !convolacao
 
-/-- Other reading of art. 265 n.º 6: an autonomous permission, limited only by the change of legal relation. -/
-def alteraAmbosAutonoma (convolacao : Bool) : Bool := !convolacao
+/-- Other, restrictive reading of art. 265 n.º 6: each change must also be allowed by itself (n.ºs 1 and 2). -/
+def alteraAmbosCumulativa (pedidoPermitido causaPermitida convolacao : Bool) : Bool :=
+  pedidoPermitido && causaPermitida && !convolacao
 
 /-- The autonomous reading allows more exactly when one of the two changes is not allowed by itself and the legal
 relation stays the same. -/
 theorem modificacao_leituras (p c v : Bool) :
-    alteraAmbos p c v ≠ alteraAmbosAutonoma v ↔ (p && c) = false ∧ v = false := by
+    alteraAmbosCumulativa p c v ≠ alteraAmbos v ↔ (p && c) = false ∧ v = false := by
   cases p <;> cases c <;> cases v <;> decide
 
 /-! ## Art. 272 — suspension by the judge or by agreement -/
@@ -229,10 +230,6 @@ def cessaComRepresentacaoPeloMP (mpNotificado : Bool) (fim : Nat) (nomeacao : Op
   mpNotificado && decide (fim < hoje) && (match nomeacao with | none => true | some n => decide (fim < n))
 
 /-! ## Art. 279 — scope and effects of the absolution from the instance -/
-
-/-- Source: Lei 41/2013 [anexo] art. 279 n.º 1 (vigor 1900-01-01). An absolution from the instance, whatever its ground,
-does not prevent another action on the same object. The result is true when that absolution prevents it. -/
-def absolvicaoObstaANovaAcao (_fundamento : Nat) : Bool := false
 
 /-- The event (`none` if it did not happen) took place in 30 days from the final absolution. -/
 def em30Dias (C : Cal) (u : Bool) (transito : Nat) : Option Nat → Bool
@@ -331,10 +328,6 @@ were judicially sold or awarded (`venda`). -/
 def embargosAdmissiveis (C : Cal) (u : Bool) (diligencia conhecimento : Nat) (venda : Option Nat)
     (provasOferecidas : Bool) (acto : Nat) : Bool :=
   (emPrazo C u diligencia 30 acto || emPrazo C u conhecimento 30 acto) && ateEvento venda acto && provasOferecidas
-
-/-- Source: Lei 41/2013 [anexo] art. 344 n.º 1 (vigor 1900-01-01). The objections are processed as an annex (por apenso) to
-the case in which the offending act was ordered, and to no other (cases are numbered). -/
-def embargosPorApenso (causa causaEmQueOAtoFoiOrdenado : Nat) : Bool := causa == causaEmQueOAtoFoiOrdenado
 
 /-- The later of the two starting days decides. -/
 theorem embargos_inicio_mais_tardio (C : Cal) (u : Bool) (d k a : Nat) (v : Option Nat) (p : Bool) :

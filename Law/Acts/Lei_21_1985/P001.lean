@@ -5,7 +5,7 @@ import Law.Justica.Magistrados
 # Lei n.º 21/85 (Estatuto dos Magistrados Judiciais), batch 001
 
 ## Formalized (ctx `decreto`)
-arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47.
+arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47, 47-A, 48, 51, 52, 53, 54, 62, 63, 64-B, 66.
 
 ## Modelling choices and readings
 * Years of service and periods are in months, short deadlines in days; money in cents; rates in milli-percent.
@@ -33,6 +33,24 @@ arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47.
 * Art. 47: "o dobro" of the vacancies is called; the 1:2 ratio of Bom com distinção to Muito bom is applied to the
   number called with floor division on the Bom com distinção share (the statute does not say how to round); the
   selection by seniority inside each class is not modelled.
+
+* Art. 47-A: jury composition is `vogais47A`; the deliberation rule (simple majority, casting vote) is `majorityDecision`, shared
+  with art. 52 n.º 4. The factors of n.º 2 ("entre outros") are not decidable and left out; n.º 5 is organisational.
+* Art. 48: n.º 1 validity in months (end included); the limit of art. 46 n.º 3 is an input; "preferencialmente" of n.º 4 is a
+  preference over months of service in the jurisdiction.
+* Art. 51: "terço superior" is read as the first ceiling(size/3) positions (`necessaryCandidate`), the floor reading is
+  `necessaryCandidateFloor`; they differ unless the size is a multiple of 3 (`upper_third_roundings_differ`). "20 dias" and
+  "8 dias" are counted as calendar days from the publication/occurrence. "Pelo menos 30 anos ... exclusiva ou sucessivamente" is the
+  sum of the months of teaching and advocacy.
+* Art. 52: n.º 3 "sendo este substituído, no mesmo caso" is read as the vice-president being replaced when he is impeded too.
+  n.º 8 is applied in blocks of five (`allocate`); the unfilled PGA places go to desembargadores, the jurist places are lost.
+  n.º 9 (one fifth of the quadro legal) is a separate check on the stock of jurists (`juristQuotaOk`).
+* Art. 53: 10 days are calendar days; the first is the day after publication. Art. 54: ban of two years = 24 months.
+* Art. 62 n.º 3: "em qualquer caso" is read as qualifying both limbs (`csmAuthorises`); the narrow reading is
+  `csmAuthorisesNarrow` and `authorisation_readings_differ` gives the exact cases where they differ.
+* Art. 63: the third period (n.º 1) is a renewal, so the n.º 2 bar does not prevent it; n.º 5 default if the mandate is not limited.
+* Art. 64-B n.º 4: the number of renewals is not stated, hence a parameter.
+* Art. 66: the quesitos deadline of n.º 4 ("no mesmo prazo") and n.os 3 and 5 (procedure) are not modelled beyond the 30 days.
 
 ## Findings
 None claimed. `flagrante_detention_vs_coacao` is a consequence of the thresholds of art. 20, not a defect.
@@ -315,9 +333,9 @@ def repRate : Cargo → Option Rate
   | _ => some 10000
 
 /-- Source: Lei 21/1985 [decreto] art. 27 n.º 1 (vigor 1900-01-01). Amount in units of 10⁻⁵ cent (`Law.scaled`): base × rate. -/
-def repAmount (c : Cargo) (baseCents : Cents) : Option Int := (repRate c).map (Law.scaled baseCents)
+def repAmount (c : Cargo) (baseCents : Int) : Option Int := (repRate c).map (Law.scaled baseCents)
 
-theorem rep_stj_double (b : Cents) : repAmount .presidenteSTJ b = some (b * 20000) ∧
+theorem rep_stj_double (b : Int) : repAmount .presidenteSTJ b = some (b * 20000) ∧
     repAmount .vicePresidenteSTJ b = some (b * 10000) := by simp [repAmount, repRate, Law.scaled]
 
 theorem rep_only_stj_20 (c : Cargo) : repRate c = some 20000 → c = .presidenteSTJ := by
@@ -332,28 +350,30 @@ def accumulationPaid (consecutiveDays interpolatedDaysInYear : Nat) : Bool :=
 
 /-- Source: Lei 21/1985 [decreto] art. 29 (vigor 1900-01-01). The amount fixed by the CSM lies between one fifth and the whole of the
 remuneration of a magistrado judicial placed in the juízo or tribunal. -/
-def accumulationAmountOk (amount remunerationOfPlaced : Cents) : Bool :=
+def accumulationAmountOk (amount remunerationOfPlaced : Int) : Bool :=
   decide (remunerationOfPlaced ≤ 5 * amount) && decide (amount ≤ remunerationOfPlaced)
 
 theorem accumulation_cliffs :
     accumulationPaid 30 90 = false ∧ accumulationPaid 31 0 = true ∧ accumulationPaid 0 91 = true := by decide
 
-theorem accumulation_bounds_nonempty (r : Cents) (h : 0 ≤ r) : ∃ a, accumulationAmountOk a r = true :=
-  ⟨r, by simp [accumulationAmountOk]; omega⟩
+theorem accumulation_bounds_nonempty (r : Int) (h : 0 ≤ r) : ∃ a, accumulationAmountOk a r = true :=
+  ⟨r, by simp only [accumulationAmountOk, Bool.and_eq_true, decide_eq_true_eq]; omega⟩
 
 /-! ## Art. 32-A — Redução remuneratória -/
 
 /-- Source: Lei 21/1985 [decreto] art. 32-A n.º 1 (vigor 1900-01-01). Components reduced as the Orçamento do Estado sets: `rate` is that
 reduction in milli-percent (input). -/
-def reducedByOE (component : Cents) (rate : Rate) : Cents := component - component * rate / 100000
+def reducedByOE (component : Int) (rate : Rate) : Int := component - component * rate / 100000
 
 /-- Source: Lei 21/1985 [decreto] art. 32-A n.º 2 (vigor 1900-01-01). The subsídios de fixação and de compensação are reduced by 20 %. -/
-def reducedSubsidy (amount : Cents) : Cents := amount - amount * 20000 / 100000
+def reducedSubsidy (amount : Int) : Int := amount - amount * 20000 / 100000
 
-theorem reducedSubsidy_le (a : Cents) (h : 0 ≤ a) : reducedSubsidy a ≤ a := by
-  unfold reducedSubsidy; omega
+theorem reducedSubsidy_le (a : Int) (h : 0 ≤ a) : reducedSubsidy a ≤ a := by
+  unfold reducedSubsidy
+  have : a * 20000 / 100000 ≥ 0 := Int.ediv_nonneg (by omega) (by omega)
+  omega
 
-theorem reducedSubsidy_exact (k : Nat) : reducedSubsidy (5 * k) = 4 * k := by
+theorem reducedSubsidy_exact (k : Nat) : reducedSubsidy (5 * (k : Int)) = 4 * (k : Int) := by
   unfold reducedSubsidy; omega
 
 /-! ## Art. 38 — Movimentos judiciais -/
@@ -535,7 +555,7 @@ def selection (total availMB availBD : Nat) : Nat × Nat :=
   let mb0 := min mbT availMB
   let bd0 := min bdT availBD
   let bd := bd0 + min (total - mb0 - bd0) (availBD - bd0)
-  let mb := mb0 + min (total - bd) (availMB - mb0)
+  let mb := mb0 + min (total - mb0 - bd) (availMB - mb0)
   (mb, bd)
 
 theorem selection_total_le (t a b : Nat) : (selection t a b).1 + (selection t a b).2 ≤ t := by
@@ -558,5 +578,455 @@ theorem selection_proportion (k : Nat) : selection (3 * k) (3 * k) (3 * k) = (2 
 /-- Without Muito bom candidates all places go to Bom com distinção, and vice versa (n.º 3). -/
 theorem selection_vice_versa (t b : Nat) (h : t ≤ b) : selection t 0 b = (0, t) ∧ selection t b 0 = (t, 0) := by
   constructor <;> (simp only [selection]; apply Prod.ext <;> simp <;> omega)
+
+/-! ## Art. 47-A — Avaliação curricular e graduação (acesso à Relação) -/
+
+/-- Seats of the jury of art. 47-A (besides the president). -/
+inductive Seat47A | vicePresidenteCSM | desembargadorCSM | naoMagistradoCSM
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 21/1985 [decreto] art. 47-A n.º 1 (vigor 1900-01-01). Vogais of the jury: if the president of the CSM does not delegate,
+the vice-president, one desembargador member and three non-magistrate members; if he delegates (to the vice-president, who then
+presides), two desembargador members and three non-magistrate members. -/
+def vogais47A (presidentDelegates : Bool) : List Seat47A :=
+  if presidentDelegates then
+    [.desembargadorCSM, .desembargadorCSM, .naoMagistradoCSM, .naoMagistradoCSM, .naoMagistradoCSM]
+  else
+    [.vicePresidenteCSM, .desembargadorCSM, .naoMagistradoCSM, .naoMagistradoCSM, .naoMagistradoCSM]
+
+/-- Source: Lei 21/1985 [decreto] art. 47-A n.º 4 and art. 52 n.º 4 (vigor 1900-01-01). Simple majority of the votes cast, the president
+having the casting vote ("voto de qualidade"): `inFavour` and `against` count all votes, including the president's, who votes in
+favour or against (`presidentInFavour`). A tie is decided by the president's side. -/
+def majorityDecision (inFavour against : Nat) (presidentInFavour : Bool) : Bool :=
+  decide (against < inFavour) || (decide (inFavour = against) && presidentInFavour)
+
+/-- Source: Lei 21/1985 [decreto] art. 47-A n.º 3 (vigor 1900-01-01). The CSM's deliberation on the projected graduation must be reasoned
+("fundamentada") when it disagrees with the jury's opinion on a candidate. -/
+def graduationDeliberationValid (disagreesWithJury reasoned : Bool) : Bool := !disagreesWithJury || reasoned
+
+/-- With a delegation the vice-president presides and is not a vogal; either way there are five vogais, three of them not magistrates. -/
+theorem vogais47A_shape (d : Bool) :
+    (vogais47A d).length = 5 ∧ (vogais47A d).count .naoMagistradoCSM = 3 := by
+  cases d <;> decide
+
+theorem vogais47A_desembargadores (d : Bool) :
+    (vogais47A d).count .desembargadorCSM = (if d then 2 else 1) := by
+  cases d <;> decide
+
+/-- The jury of art. 47-A (president + 5 vogais) has an even number of members, so ties occur and the casting vote matters:
+with a 3-3 split the result is the president's side. -/
+theorem casting_vote_decides_ties (n : Nat) (p : Bool) : majorityDecision n n p = p := by
+  cases p <;> simp [majorityDecision]
+
+theorem majority_strict (a b : Nat) (p : Bool) (h : b < a) : majorityDecision a b p = true := by
+  simp [majorityDecision, h]
+
+theorem majority_lost (a b : Nat) (p : Bool) (h : a < b) : majorityDecision a b p = false := by
+  have h1 : ¬ b < a := by omega
+  have h2 : a ≠ b := by omega
+  simp [majorityDecision, h1, h2]
+
+/-! ## Art. 48 — Preenchimento de vagas (acesso à Relação) -/
+
+/-- Source: Lei 21/1985 [decreto] art. 48 n.º 1 (vigor 1900-01-01). The CSM fixes the validity of the graduation, between one and three
+years. -/
+def graduationPeriodOk (years : Nat) : Bool := decide (1 ≤ years) && decide (years ≤ 3)
+
+/-- Source: Lei 21/1985 [decreto] art. 48 n.º 1 (vigor 1900-01-01). A vacancy is covered by the graduation if it occurs within the validity
+period (counted in months from the graduation, the end of the period included). -/
+def graduationCovers (monthsSinceGraduation periodYears : Nat) : Bool :=
+  graduationPeriodOk periodYears && decide (monthsSinceGraduation ≤ 12 * periodYears)
+
+/-- Source: Lei 21/1985 [decreto] art. 48 n.º 2 (vigor 1900-01-01). Placement is by competition in the movements after the graduation, only
+while the time limit resulting from art. 46 n.º 3 (an input, not in this batch) has not run out and when, on the occasion of the
+movement, vacancies of juízes desembargadores exist and need to be filled. -/
+def placementByConcurso (withinArt46Limit vacancyExists needsProvision : Bool) : Bool :=
+  withinArt46Limit && vacancyExists && needsProvision
+
+/-- Source: Lei 21/1985 [decreto] art. 48 n.º 3 (vigor 1900-01-01). The application may cover all the jurisdictional sections or any of
+the existing sections of specialisation (a non-empty list of sections that exist). -/
+def sectionRequestValid (requested existing : List Nat) : Bool :=
+  !requested.isEmpty && requested.all (fun x => existing.contains x)
+
+/-- Source: Lei 21/1985 [decreto] art. 48 n.º 4 (vigor 1900-01-01). Placement in a specialisation section prefers the candidate with
+effective service as juiz de direito in the corresponding jurisdiction (more months preferred; "preferencialmente" is a
+preference, not a requirement). `true` when candidate 1 is preferred. -/
+def sectionPreferred (monthsInJurisdiction1 monthsInJurisdiction2 : Nat) : Bool :=
+  decide (monthsInJurisdiction2 < monthsInJurisdiction1)
+
+theorem graduationCovers_cliff :
+    graduationCovers 36 3 = true ∧ graduationCovers 37 3 = false ∧ graduationCovers 0 4 = false := by decide
+
+theorem graduation_never_longer_than_36_months (m y : Nat) (h : graduationCovers m y = true) : m ≤ 36 := by
+  simp only [graduationCovers, graduationPeriodOk, Bool.and_eq_true, decide_eq_true_eq] at h
+  omega
+
+/-! ## Art. 51 — Concurso de acesso ao Supremo Tribunal de Justiça -/
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 1 (vigor 2025-07-25). The aviso opening the competition is published at least 90 days
+before the foreseeable date of the vacancies, or within the 8 days after they occur (`occurred`). -/
+def avisoInTime51 (aviso expectedVacancies : Law.Date) (occurred : Option Law.Date) : Bool :=
+  decide (aviso.toDays + 90 ≤ expectedVacancies.toDays) ||
+  (match occurred with
+   | some o => decide (o.toDays ≤ aviso.toDays) && decide (aviso.toDays ≤ o.toDays + 8)
+   | none => false)
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 2 (vigor 2025-07-25). Necessary candidates: juízes desembargadores in the upper third of the
+seniority list at the opening date who do not renounce. Position `pos` is 1-based in a list of `size`; the upper third is read as
+the first ceiling(size/3) places (the statute does not say how to round). -/
+def necessaryCandidate (pos size : Nat) (renounces : Bool) : Bool :=
+  decide (1 ≤ pos) && decide (pos ≤ (size + 2) / 3) && !renounces
+
+/-- The same, with the third rounded down. -/
+def necessaryCandidateFloor (pos size : Nat) (renounces : Bool) : Bool :=
+  decide (1 ≤ pos) && decide (pos ≤ size / 3) && !renounces
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 3 a) (vigor 2025-07-25). A procurador-geral-adjunto may compete voluntarily if he asks, has
+seniority at least that of the most junior judge of n.º 2 and the classification Muito bom or Bom com distinção. -/
+def voluntaryPGA (requests : Bool) (seniorityMonths juniorNecessarySeniorityMonths : Nat) (c : Classif) : Bool :=
+  requests && decide (juniorNecessarySeniorityMonths ≤ seniorityMonths) && decide (3 ≤ classRank c)
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 3 b) (vigor 2025-07-25). A jurist of merit may compete if he asks and has at least 30 years
+(360 months) of professional activity exclusively or successively in university teaching or advocacy. -/
+def voluntaryJurista (requests : Bool) (monthsTeaching monthsAdvocacy : Nat) : Bool :=
+  requests && decide (360 ≤ monthsTeaching + monthsAdvocacy)
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.os 4 and 5 (vigor 2025-07-25). The applications (and the PGR's transmission of curricular data
+for PGAs) are due within twenty days counted from the publication of the aviso. -/
+def requestInTime51 (published submitted : Law.Date) : Bool := decide (submitted.toDays ≤ published.toDays + 20)
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 4 (vigor 2025-07-25). A necessary candidate who files no application in time is deemed to
+renounce the promotion. -/
+def deemedRenounced (necessary : Bool) (filedInTime : Bool) : Bool := necessary && !filedInTime
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 6 (vigor 2025-07-25). Jurists (n.º 3 b)) must cease public party-political activity on
+being notified of admission to the second phase; so such activity is allowed unless a jurist has been notified. -/
+def partyActivityAllowed (isJurista notifiedOfAdmission : Bool) : Bool := !(isJurista && notifiedOfAdmission)
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 7 (vigor 2025-07-25). If, after the first phase, the renunciations exceed one fifth of the
+candidates, the CSM calls once, for 10 days, the next juízes desembargadores on the list, as many as the renunciations. Returns
+the number called (0 when renunciations are at most a fifth). -/
+def extraCalled (renunciations candidates : Nat) : Nat :=
+  if candidates < 5 * renunciations then renunciations else 0
+
+/-- Duration in days of the extra call of n.º 7. -/
+def extraCallDays : Nat := 10
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 8 (vigor 2025-07-25). In the first phase the CSM excludes liminarly the candidates of
+n.º 3 who do not meet the legal requirements. -/
+def excludedLiminarly (isVoluntary meetsRequirements : Bool) : Bool := isVoluntary && !meetsRequirements
+
+/-- Source: Lei 21/1985 [decreto] art. 51 n.º 9 (vigor 2025-07-25). Even after admission, a jurist (n.º 3 b)) may be excluded by the CSM on
+the jury's reasoned proposal for objective lack of legal requirements or of merit. -/
+def excludedAfterAdmission (isJurista juryProposes objectiveLackOfRequirements objectiveLackOfMerit : Bool) : Bool :=
+  isJurista && juryProposes && (objectiveLackOfRequirements || objectiveLackOfMerit)
+
+theorem extraCalled_cliff : extraCalled 2 10 = 0 ∧ extraCalled 3 10 = 3 ∧ extraCalled 0 0 = 0 := by decide
+
+theorem extraCalled_zero_or_all (r c : Nat) : extraCalled r c = 0 ∨ extraCalled r c = r := by
+  unfold extraCalled; split <;> simp
+
+/-- The two roundings of "terço superior" differ whenever the list size is not a multiple of 3 (e.g. 4 desembargadores: position 2 is
+necessary only under the ceiling reading). -/
+theorem upper_third_roundings_differ :
+    necessaryCandidate 2 4 false = true ∧ necessaryCandidateFloor 2 4 false = false := by decide
+
+theorem upper_third_agree_on_multiples (k pos : Nat) (r : Bool) :
+    necessaryCandidate pos (3 * k) r = necessaryCandidateFloor pos (3 * k) r := by
+  unfold necessaryCandidate necessaryCandidateFloor
+  have : (3 * k + 2) / 3 = 3 * k / 3 := by omega
+  rw [this]
+
+theorem avisoInTime51_cliff :
+    avisoInTime51 ⟨2025, 1, 1⟩ ⟨2025, 4, 1⟩ none = true ∧
+    avisoInTime51 ⟨2025, 1, 2⟩ ⟨2025, 4, 1⟩ none = false ∧
+    avisoInTime51 ⟨2025, 1, 9⟩ ⟨2025, 4, 1⟩ (some ⟨2025, 1, 1⟩) = true ∧
+    avisoInTime51 ⟨2025, 1, 10⟩ ⟨2025, 4, 1⟩ (some ⟨2025, 1, 1⟩) = false := by decide
+
+/-! ## Art. 52 — Avaliação curricular, graduação e preenchimento de vagas (acesso ao STJ) -/
+
+/-- Seats of the jury of art. 52 n.º 2. -/
+inductive Seat52
+  | presidenteCSM | vicePresidenteCSM | naoMagistradoCSM | membroCSMP | professorCatedratico | advogadoCSOA
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 21/1985 [decreto] art. 52 n.º 2 (vigor 2025-07-25). Composition of the jury: the president of the CSM presides; the vogais are
+the vice-president of the CSM, a non-magistrate member of the CSM, a member of the CSMP, a professor catedrático of Law and an
+advogado with functions in the Conselho Superior da Ordem dos Advogados. -/
+def jury52 : List Seat52 :=
+  [.presidenteCSM, .vicePresidenteCSM, .naoMagistradoCSM, .membroCSMP, .professorCatedratico, .advogadoCSOA]
+
+/-- Who presides the jury. -/
+inductive Presiding | presidente | vicePresidente | juizConselheiroIndicado
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 21/1985 [decreto] art. 52 n.º 3 (vigor 2025-07-25). The president of the CSM, when impeded, is replaced by the
+vice-president, who, in the same case (read: when the vice-president is also impeded), is replaced by a judge of the STJ indicated
+by the CSM. -/
+def presiding52 (presidentImpeded vicePresidentImpeded : Bool) : Presiding :=
+  if !presidentImpeded then .presidente
+  else if !vicePresidentImpeded then .vicePresidente
+  else .juizConselheiroIndicado
+
+/-- Source: Lei 21/1985 [decreto] art. 52 n.º 6 (vigor 2025-07-25). Each law school indicates a professor within 20 dias úteis of the
+CSM's request. -/
+def indicationInTime (diasUteisSinceRequest : Nat) : Bool := decide (diasUteisSinceRequest ≤ 20)
+
+/-- Result of distributing vacancies: (desembargadores, procuradores-gerais-adjuntos, juristas). -/
+abbrev Allocation := Nat × Nat × Nat
+
+/-- Source: Lei 21/1985 [decreto] art. 52 n.º 8 (vigor 2025-07-25). Distribution of `n` vacancies "sucessivamente" in blocks of five: three
+for desembargadores, one for a PGA, one for a jurist. In a final incomplete block the places are taken in that order. Vacancies of
+the PGA slot not filled (`availPGA` candidates) go to desembargadores (d); vacancies of the jurist slot not filled (`availJur`
+candidates) cannot be filled by others (e), so they are lost. Returns the number of vacancies given to each class. -/
+def allocate (n availPGA availJur : Nat) : Allocation :=
+  let blocks := n / 5
+  let r := n % 5
+  let des0 := 3 * blocks + min r 3
+  let pga0 := blocks + (if r = 4 then 1 else 0)
+  let jur0 := blocks
+  let pga := min pga0 availPGA
+  let jur := min jur0 availJur
+  (des0 + (pga0 - pga), pga, jur)
+
+/-- Source: Lei 21/1985 [decreto] art. 52 n.º 9 (vigor 2025-07-25). The number of juízes conselheiros appointed as jurists may not exceed
+one fifth of the legal staff (quadro legal). -/
+def juristQuotaOk (juristsInPost quadroLegal : Nat) : Bool := decide (5 * juristsInPost ≤ quadroLegal)
+
+theorem jury52_size : jury52.length = 6 := by decide
+
+/-- The jury of art. 52 has six members, so ties are possible and `majorityDecision` (n.º 4) gives the casting vote to the president. -/
+theorem jury52_tie_possible : majorityDecision 3 3 false = false ∧ majorityDecision 3 3 true = true := by decide
+
+theorem presiding52_chain :
+    presiding52 false true = .presidente ∧ presiding52 true false = .vicePresidente ∧
+    presiding52 true true = .juizConselheiroIndicado := by decide
+
+theorem allocate_le (n a j : Nat) : (allocate n a j).1 + (allocate n a j).2.1 + (allocate n a j).2.2 ≤ n := by
+  simp only [allocate]
+  by_cases h : n % 5 = 4 <;> simp only [h, if_true, if_false] <;> omega
+
+/-- Jurists never get more than one vacancy in five (rounded down), and jurist vacancies not filled are lost. -/
+theorem allocate_jurist_bound (n a j : Nat) : (allocate n a j).2.2 ≤ n / 5 := by
+  simp only [allocate]; omega
+
+theorem allocate_lost_jurist (n a : Nat) : (allocate n a 0).1 + (allocate n a 0).2.1 + (allocate n a 0).2.2 + n / 5 ≤ n := by
+  simp only [allocate]
+  by_cases h : n % 5 = 4 <;> simp only [h, if_true, if_false] <;> omega
+
+/-- With plenty of candidates, a block of five is split 3-1-1. -/
+theorem allocate_block (k : Nat) : allocate (5 * k) k k = (3 * k, k, k) := by
+  simp only [allocate]
+  have h1 : 5 * k / 5 = k := by omega
+  have h2 : 5 * k % 5 = 0 := by omega
+  simp [h1, h2]
+
+/-- If no PGA applies, all the PGA vacancies go to desembargadores: nothing is lost except the jurist slots. -/
+theorem allocate_no_pga (k : Nat) : allocate (5 * k) 0 k = (4 * k, 0, k) := by
+  simp only [allocate]
+  have h1 : 5 * k / 5 = k := by omega
+  have h2 : 5 * k % 5 = 0 := by omega
+  simp [h1, h2]
+  omega
+
+/-- Without jurists a block of five yields only four appointments: the fifth vacancy stays unfilled (e)). -/
+theorem allocate_no_jurist (k : Nat) : allocate (5 * k) k 0 = (3 * k, k, 0) := by
+  simp only [allocate]
+  have h1 : 5 * k / 5 = k := by omega
+  have h2 : 5 * k % 5 = 0 := by omega
+  simp [h1, h2]
+
+/-! ## Art. 53 — Requisitos da posse -/
+
+/-- Source: Lei 21/1985 [decreto] art. 53 n.os 3 and 4 (vigor 1900-01-01). Last day to take posse: without a special period, 10 days
+starting the day after publication of the nomination in the Diário da República (so the last day is publication + 10; calendar days,
+the statute does not say dias úteis). The CSM may extend the period in justified cases (`extensionDays`, only if it grants it). -/
+def posseDeadline (published : Law.Date) (specialDays : Option Nat) (extensionDays : Nat) (csmGrantsExtension : Bool) : Law.Date :=
+  published.addDays (specialDays.getD 10 + (if csmGrantsExtension then extensionDays else 0))
+
+/-- Source: Lei 21/1985 [decreto] art. 53 n.º 3 (vigor 1900-01-01). Posse is taken within the deadline. -/
+def posseInTime (published taken : Law.Date) (specialDays : Option Nat) (extensionDays : Nat) (csmGrants : Bool) : Bool :=
+  decide (taken.toDays ≤ (posseDeadline published specialDays extensionDays csmGrants).toDays)
+
+/-- Source: Lei 21/1985 [decreto] art. 53 n.os 1 and 4 (vigor 1900-01-01). Posse is taken personally and at the court where the magistrate
+will serve, unless the CSM authorises or determines another place. -/
+def posseFormValid (personally atCourtOfService csmAllowsElsewhere : Bool) : Bool :=
+  personally && (atCourtOfService || csmAllowsElsewhere)
+
+theorem posse_default_ten_days :
+    posseInTime ⟨2025, 3, 1⟩ ⟨2025, 3, 11⟩ none 0 false = true ∧
+    posseInTime ⟨2025, 3, 1⟩ ⟨2025, 3, 12⟩ none 0 false = false := by decide
+
+theorem posse_extension_only_if_granted (p : Law.Date) (s : Option Nat) (e : Nat) :
+    posseDeadline p s e false = p.addDays (s.getD 10) := by
+  simp [posseDeadline]
+
+/-! ## Art. 54 — Falta de posse -/
+
+/-- Consequence of failing to take posse. -/
+inductive Consequence54
+  | none
+  | nominationAnnulledAndBarred (barMonths : Nat)
+  | abandonoDeLugar
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 21/1985 [decreto] art. 54 n.º 3 (vigor 1900-01-01). The justification is requested within ten days of the end of the
+fact that made posse impossible. -/
+def justificationRequestInTime (impedimentEnded requested : Law.Date) : Bool :=
+  decide (requested.toDays ≤ impedimentEnded.toDays + 10)
+
+/-- Source: Lei 21/1985 [decreto] art. 54 n.os 1 and 2 (vigor 1900-01-01). Failure to take posse in time: if justified (accepted and
+requested in time) nothing follows; if unjustified at the first nomination, the nomination is annulled without formalities and the
+person cannot be named to the same post for two years (24 months); in the other cases it counts as abandono de lugar. -/
+def faltaDePosse (tookPosseInTime firstNomination justificationAccepted requestedInTime : Bool) : Consequence54 :=
+  if tookPosseInTime || (justificationAccepted && requestedInTime) then .none
+  else if firstNomination then .nominationAnnulledAndBarred 24
+  else .abandonoDeLugar
+
+/-- Source: Lei 21/1985 [decreto] art. 54 n.º 1 (vigor 1900-01-01). While the two-year bar runs the person cannot be named to the same
+post. -/
+def barredFromSamePost (monthsSinceAnnulment : Nat) : Bool := decide (monthsSinceAnnulment < 24)
+
+theorem falta_cases :
+    faltaDePosse false true false false = .nominationAnnulledAndBarred 24 ∧
+    faltaDePosse false false false false = .abandonoDeLugar ∧
+    faltaDePosse false true true true = .none := by decide
+
+/-- A justification that is accepted but requested late does not save the magistrate: the lateness alone has the effect of the
+unjustified failure. -/
+theorem late_justification_useless (f : Bool) :
+    faltaDePosse false f true false ≠ .none := by
+  cases f <;> simp [faltaDePosse]
+
+/-! ## Art. 62 — Autorização das comissões de serviço -/
+
+/-- Source: Lei 21/1985 [decreto] art. 62 n.os 1 and 2 (vigor 1900-01-01). Nomination to a comissão de serviço requires prior CSM
+authorisation, which can be given only to magistrates with at least five years (60 months) of effective service. -/
+def mayBeAuthorised (effectiveServiceMonths : Nat) : Bool := decide (60 ≤ effectiveServiceMonths)
+
+/-- Source: Lei 21/1985 [decreto] art. 62 n.º 3 (vigor 1900-01-01). The CSM authorises when the functions either do not imply serious
+prejudice to the service or represent a relevant public interest, and in any case do not harm the image of independence or the
+prestige of the judiciary. -/
+def csmAuthorises (seriousPrejudice relevantPublicInterest harmsImage : Bool) : Bool :=
+  (!seriousPrejudice || relevantPublicInterest) && !harmsImage
+
+/-- Alternative reading of n.º 3: "em qualquer caso" qualifies only the second limb (public interest), so no-serious-prejudice alone
+suffices. -/
+def csmAuthorisesNarrow (seriousPrejudice relevantPublicInterest harmsImage : Bool) : Bool :=
+  !seriousPrejudice || (relevantPublicInterest && !harmsImage)
+
+/-- Authorisation of a comissão de serviço: both the time requirement and the n.º 3 condition. -/
+def authorised (effectiveServiceMonths : Nat) (seriousPrejudice relevantPublicInterest harmsImage : Bool) : Bool :=
+  mayBeAuthorised effectiveServiceMonths && csmAuthorises seriousPrejudice relevantPublicInterest harmsImage
+
+theorem authorised_needs_five_years (m : Nat) (a b c : Bool) (h : authorised m a b c = true) : 60 ≤ m := by
+  simp only [authorised, mayBeAuthorised, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
+
+/-- The two readings of n.º 3 differ exactly when there is no serious prejudice but the functions harm the image of the judiciary. -/
+theorem authorisation_readings_differ (a b c : Bool) :
+    csmAuthorises a b c ≠ csmAuthorisesNarrow a b c ↔ (a = false ∧ c = true) := by
+  cases a <;> cases b <;> cases c <;> decide
+
+theorem authorisation_wide_implies_narrow (a b c : Bool) :
+    csmAuthorises a b c = true → csmAuthorisesNarrow a b c = true := by
+  cases a <;> cases b <;> cases c <;> decide
+
+/-! ## Art. 63 — Prazo das comissões de serviço -/
+
+/-- Kinds of commission by how the term is fixed. -/
+inductive CommissionKind
+  | ordinary
+  | international
+  | alongsideJudge (mandateMonths : Option Nat)
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 21/1985 [decreto] art. 63 n.os 1, 4 and 5 (vigor 1900-01-01). Term in months of one period. Without a special provision it
+is three years (36 months); international commissions last as long as the activity (`none`: not fixed in advance); commissions
+alongside a judge (art. 61 n.º 2 h)) last for the judge's mandate when that is limited by law, otherwise the n.º 1 default
+applies. -/
+def commissionTerm (k : CommissionKind) (specialProvision : Option Nat) : Option Nat :=
+  match k with
+  | .ordinary => some (specialProvision.getD 36)
+  | .international => none
+  | .alongsideJudge m => some (m.getD (specialProvision.getD 36))
+
+/-- Source: Lei 21/1985 [decreto] art. 63 n.º 1 (vigor 1900-01-01). Renewal after `periodsServed` periods: the first renewal is allowed
+(one period served); a further renewal only exceptionally, for relevant public interest. -/
+def mayRenew (periodsServed : Nat) (relevantPublicInterest : Bool) : Bool :=
+  decide (periodsServed = 1) || (decide (periodsServed = 2) && relevantPublicInterest)
+
+/-- Source: Lei 21/1985 [decreto] art. 63 n.º 1 (vigor 1900-01-01). Maximum duration, in months, of an ordinary commission with the
+default term of 36 months. -/
+def maxOrdinaryMonths (exceptionalRenewal : Bool) : Nat := if exceptionalRenewal then 108 else 72
+
+/-- Source: Lei 21/1985 [decreto] art. 63 n.os 2 and 3 (vigor 1900-01-01). A new commission may not start before three years (36 months)
+after the end of the last period if the magistrate served six consecutive years (72 months), unless the CSM authorises it
+exceptionally for public interest with reasons (n.º 3). -/
+def newCommissionAllowed (consecutiveMonthsServed monthsSinceEnd : Nat) (csmAuthorisesExceptionally : Bool) : Bool :=
+  decide (consecutiveMonthsServed < 72) || decide (36 ≤ monthsSinceEnd) || csmAuthorisesExceptionally
+
+/-- Source: Lei 21/1985 [decreto] art. 63 n.º 6 (vigor 1900-01-01). Time in a commission under art. 61 n.os 2 and 3 counts as effective
+service in the function; for other commissions the article says nothing. -/
+def countsAsEffectiveService (underArt61n2or3 : Bool) : Bool := underArt61n2or3
+
+theorem commission_default : commissionTerm .ordinary none = some 36 ∧ commissionTerm .international none = none := by decide
+
+theorem renewal_chain : mayRenew 1 false = true ∧ mayRenew 2 false = false ∧ mayRenew 2 true = true ∧ mayRenew 3 true = false := by decide
+
+/-- Even with the exceptional third period an ordinary commission ends after 9 years, and after any two ordinary periods
+(six consecutive years) the n.º 2 bar already applies: only an exceptional authorisation allows a new commission earlier. -/
+theorem cooling_off_after_two_periods :
+    newCommissionAllowed 72 35 false = false ∧ newCommissionAllowed 72 36 false = true ∧
+    newCommissionAllowed 72 0 true = true ∧ newCommissionAllowed 71 0 false = true := by decide
+
+/-! ## Art. 64-B — Magistrados jubilados -/
+
+/-- Source: Lei 21/1985 [decreto] art. 64-B n.os 1 to 3 (vigor 1900-01-01). The CSM may order a retired magistrate to serve if there is a
+relevant interest for the service, the intention was made public and the magistrate was heard; the magistrate may, for justified
+reasons, ask to be excused, and is then excused. Returns whether the nomination can proceed against the magistrate. -/
+def jubiladoNominationValid (relevantInterest published heard excuseRequested excuseJustified : Bool) : Bool :=
+  relevantInterest && published && heard && !(excuseRequested && excuseJustified)
+
+/-- Source: Lei 21/1985 [decreto] art. 64-B n.º 4 (vigor 1900-01-01). The nomination is a comissão de serviço for one year (12 months),
+renewable for an equal period. The text does not say how many times: `renewals` is the number of renewals chosen. -/
+def jubiladoMonths (renewals : Nat) : Nat := 12 * (1 + renewals)
+
+theorem jubilado_first_term : jubiladoMonths 0 = 12 ∧ jubiladoMonths 1 = 24 := by decide
+
+/-- A request to be excused blocks the nomination only if the reasons are justified. -/
+theorem jubilado_excuse_needs_justification :
+    jubiladoNominationValid true true true true true = false ∧
+    jubiladoNominationValid true true true true false = true := by decide
+
+/-! ## Art. 66 — Incapacidade -/
+
+/-- Source: Lei 21/1985 [decreto] art. 66 n.º 1 (vigor 1900-01-01). Incapacity: debility of the physical or intellectual faculties,
+manifested in the normal exercise of the function, that prevents continuing it without grave disturbance of justice or of the
+services (the three facts are inputs, the assessment is a judgment). -/
+def incapacitated (weaknessManifestedInFunction cannotContinueWithoutGraveDisturbance : Bool) : Bool :=
+  weaknessManifestedInFunction && cannotContinueWithoutGraveDisturbance
+
+/-- Source: Lei 21/1985 [decreto] art. 66 n.os 2 and 3 (vigor 1900-01-01). After notification the magistrate has 30 days either to ask
+for retirement or to present observations; once the period has run without a retirement request, the CSM may, by reasoned
+deliberation, promote the medical examination. Presenting observations does not prevent it (`observations` is ignored). -/
+def csmMayPromoteExam (daysSinceNotification : Nat) (requestedRetirement _observations reasoned : Bool) : Bool :=
+  decide (30 < daysSinceNotification) && !requestedRetirement && reasoned
+
+/-- Source: Lei 21/1985 [decreto] art. 66 n.º 6 (vigor 1900-01-01). The CSM may order the immediate suspension of a magistrate in the
+situation of n.º 1 whose incapacity especially justifies it. -/
+def mayOrderSuspension (incapacityFound especiallyJustifies : Bool) : Bool := incapacityFound && especiallyJustifies
+
+/-- Source: Lei 21/1985 [decreto] art. 66 n.º 7 (vigor 1900-01-01). The suspension has no effect on the remuneration received. -/
+def payDuringSuspension (pay : Int) : Int := pay
+
+theorem exam_cliff :
+    csmMayPromoteExam 30 false false true = false ∧ csmMayPromoteExam 31 false false true = true ∧
+    csmMayPromoteExam 31 true false true = false ∧ csmMayPromoteExam 31 false true true = true := by decide
+
+/-- Retirement request is the only thing that stops the CSM; observations are irrelevant. -/
+theorem observations_irrelevant (d : Nat) (r o1 o2 re : Bool) :
+    csmMayPromoteExam d r o1 re = csmMayPromoteExam d r o2 re := by
+  simp [csmMayPromoteExam]
 
 end Law.Acts.Lei_21_1985.P001

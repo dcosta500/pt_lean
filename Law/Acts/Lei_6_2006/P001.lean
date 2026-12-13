@@ -225,10 +225,11 @@ def sancaoTotalIntimacao (dias : Nat) (elevada : Bool) : Cents := dias * sancaoD
 
 /-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). The intimation lapses, and the penalty with it, if the
 injunction is not requested within 30 days from the end of the n.º 4 period (that is, within 60 days of receipt), or
-is refused. `pedido` is the date of the request, if any. -/
-def intimacaoCaduca (recebida : Date) (pedido : Option Date) (indeferida : Bool) : Bool :=
+is refused. `pedido` is the date of the request, if any; `hoje` is the day on which the question is asked (without a
+request, the intimation has lapsed only once the 60 days have run). -/
+def intimacaoCaduca (recebida : Date) (pedido : Option Date) (indeferida : Bool) (hoje : Date) : Bool :=
   indeferida || match pedido with
-    | none => true
+    | none => decide (recebida.toDays + 60 < hoje.toDays)
     | some p => !dentroDe recebida p 60
 
 /-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). A lapsed intimation extinguishes the penalty. -/
@@ -423,10 +424,10 @@ theorem recusavel_mais_estreito_que_conteudo :
 /-- The exception of n.º 2 removes only the civil number of the respondent: with it, a requerimento that is otherwise
 complete is not refusable, and without the declaration it is. -/
 theorem excecao_numero_civil :
-    recusavel { Requerimento.completo with numeroCivilRequeridoIndicado := false, requeridoPessoaSingular := true,
-        declaraDesconhecerNumeroCivil := true } = false ∧
-    recusavel { Requerimento.completo with numeroCivilRequeridoIndicado := false, requeridoPessoaSingular := true,
-        declaraDesconhecerNumeroCivil := false } = true := by decide
+    recusavel { Requerimento.completo with numeroCivilRequeridoIndicado := false, declaraDesconhecerNumeroCivil := true }
+      = false ∧
+    recusavel { Requerimento.completo with numeroCivilRequeridoIndicado := false, declaraDesconhecerNumeroCivil := false }
+      = true := by decide
 
 /-- A legal-person respondent never benefits from the exception. -/
 theorem excecao_so_pessoa_singular (r : Requerimento) (h1 : r.numeroCivilRequeridoIndicado = false)
@@ -478,7 +479,8 @@ structure Oposicao where
   apresentadaEm : Date
   viaEletronicaNoBAS : Bool
   taxaPagaComAOposicao : Bool
-  caucaoDevidaPaga : Bool
+  /-- Amount of caução paid with the opposition. -/
+  caucaoPaga : Cents
   /-- The respondent asked for dispensa or pagamento faseado and it was finally refused on this date. -/
   indeferimentoApoioNotificadoEm : Option Date
   taxaPagaEm : Option Date
@@ -494,22 +496,36 @@ def taxaRegular (o : Oposicao) : Bool :=
 /-- Source: Lei 6/2006 [decreto] art. 15-F n.º 1 (vigor 2023-10-07). The respondent may oppose within 15 days of the
 notification, by electronic means in the BAS (n.º 2); without the taxa (n.º 5, 7) or caução (n.º 6) the opposition is
 deemed not lodged. -/
-def oposicaoDeduzida (notificacao : Date) (o : Oposicao) : Bool :=
-  dentroDe notificacao o.apresentadaEm 15 && o.viaEletronicaNoBAS && taxaRegular o && o.caucaoDevidaPaga
+def oposicaoDeduzida (notificacao : Date) (o : Oposicao) (caucao : Cents) : Bool :=
+  dentroDe notificacao o.apresentadaEm 15 && o.viaEletronicaNoBAS && taxaRegular o && decide (caucao ≤ o.caucaoPaga)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 3 (vigor 2023-10-07). With the opposition the tenant identifies the persons to
+whom the right is communicable, the matrimonial property regime (when applicable), other lawful residents, any
+situation justifying suspension or deferral (art. 15-M), and whether the premises are the family home. -/
+def oposicaoIdentificaTudo (pessoasComunicaveis regimeDeBensOuNaoAplicavel outrosResidentes situacoesDeSuspensao
+    casaDeMoradaDeFamilia : Bool) : Bool :=
+  pessoasComunicaveis && regimeDeBensOuNaoAplicavel && outrosResidentes && situacoesDeSuspensao && casaDeMoradaDeFamilia
+
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 4 (vigor 2023-10-07). The respondent may raise the incident of intervenção
+principal provocada within the period for the opposition (15 days from the notification). -/
+def intervencaoDoRequeridoNoPrazo (notificacao pedido : Date) : Bool := dentroDe notificacao pedido 15
 
 /-- The caução never exceeds six rents, nor the arrears. -/
-theorem caucao_limites (a r : Cents) (c j : Bool) (ha : 0 ≤ a) :
+theorem caucao_limites (a r : Int) (c j : Bool) (ha : 0 ≤ a) (hr : 0 ≤ r) :
     caucaoDevida a r c j ≤ 6 * r ∧ caucaoDevida a r c j ≤ a := by
   unfold caucaoDevida
-  split <;> simp <;> omega
+  split
+  · exact ⟨Int.min_le_right .., Int.min_le_left ..⟩
+  · show (0 : Int) ≤ 6 * r ∧ (0 : Int) ≤ a
+    omega
 
 /-- With apoio judiciário no caução is due. -/
 theorem caucao_isento_apoio (a r : Cents) (c : Bool) : caucaoDevida a r c true = 0 := by
   simp [caucaoDevida]
 
 /-- An opposition lodged after the 15 days is never deduced. -/
-theorem oposicao_tardia (n : Date) (o : Oposicao) (h : n.toDays + 15 < o.apresentadaEm.toDays) :
-    oposicaoDeduzida n o = false := by
+theorem oposicao_tardia (n : Date) (o : Oposicao) (c : Cents) (h : n.toDays + 15 < o.apresentadaEm.toDays) :
+    oposicaoDeduzida n o c = false := by
   simp only [oposicaoDeduzida, dentroDe]
   have : ¬ (o.apresentadaEm.toDays ≤ n.toDays + 15) := by omega
   simp [this]
@@ -603,12 +619,10 @@ def limiteRemocaoDeBens (posse : Date) : Date := posse.addDays 15
 
 /-- Source: Lei 6/2006 [decreto] art. 15-K n.º 2 (vigor 2023-10-07). Goods are abandoned if not removed within 15 days of
 the possession. -/
-def bemAbandonado (posse remocao : Option Date) : Bool :=
+def bemAbandonado (posse : Date) (remocao : Option Date) : Bool :=
   match remocao with
   | none => true
-  | some r => match posse with
-    | none => false
-    | some p => !dentroDe p r 15
+  | some r => !dentroDe posse r 15
 
 /-- Source: Lei 6/2006 [decreto] art. 15-K n.º 3 (vigor 2023-10-07). When notification is not possible, a notice fixed on the
 door on the date of the inventory counts as notification. -/
@@ -618,10 +632,11 @@ def consideradoNotificadoPorAfixacao (notificacaoImpossivel : Bool) (afixacao : 
 /-! ## Art. 15-LA — payment guarantee -/
 
 /-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 1 (vigor 1900-01-01). The State assumes the rents falling due after the end of the
-opposition period when all four conditions a) to d) hold. -/
-def estadoAssumeRendas (resolucaoHabitacionalPorMora usouFaculdadeArt15n6 mantemMoraSemCuraCC1084n3 mantemOcupacao : Bool) :
+opposition period when all four conditions a) to d) hold; c) is that the tenant has not ended the arrears under
+art. 1084 n.º 3 of the Código Civil. -/
+def estadoAssumeRendas (resolucaoHabitacionalPorMora usouFaculdadeArt15n6 arrendatarioPosTermoAMora mantemOcupacao : Bool) :
     Bool :=
-  resolucaoHabitacionalPorMora && usouFaculdadeArt15n6 && !mantemMoraSemCuraCC1084n3.not && mantemOcupacao
+  resolucaoHabitacionalPorMora && usouFaculdadeArt15n6 && !arrendatarioPosTermoAMora && mantemOcupacao
 
 /-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 1 (vigor 1900-01-01). Only rents due after the end of the opposition period are
 covered. -/
@@ -646,15 +661,19 @@ def creditoSubrogado (pagoPeloEstado : Cents) : Cents := pagoPeloEstado
 
 /-- Five monthly payments, each within 1,5 RMMG, never use up the total of 9 RMMG: the cap of n.º 6 binds only from the
 sixth month. -/
-theorem cinco_meses_nao_esgotam (p1 p2 p3 p4 p5 rmmg : Cents) (hr : 0 < rmmg) (h1 : 2 * p1 ≤ 3 * rmmg)
+theorem cinco_meses_nao_esgotam (p1 p2 p3 p4 p5 rmmg : Int) (hr : 0 < rmmg) (h1 : 2 * p1 ≤ 3 * rmmg)
     (h2 : 2 * p2 ≤ 3 * rmmg) (h3 : 2 * p3 ≤ 3 * rmmg) (h4 : 2 * p4 ≤ 3 * rmmg) (h5 : 2 * p5 ≤ 3 * rmmg) :
     p1 + p2 + p3 + p4 + p5 < 9 * rmmg := by omega
 
 /-- Six payments at the monthly cap reach the total cap exactly (for an even RMMG in cents). -/
-theorem seis_meses_esgotam (rmmg : Cents) (h : rmmg % 2 = 0) :
+theorem seis_meses_esgotam (rmmg : Int) (h : rmmg % 2 = 0) :
     pagamentoDentroDosLimites (3 * rmmg / 2) (5 * (3 * rmmg / 2)) rmmg = true := by
   simp only [pagamentoDentroDosLimites, Bool.and_eq_true, decide_eq_true_eq]
-  omega
+  constructor
+  · show 2 * (3 * rmmg / 2) ≤ (3 * rmmg : Int)
+    omega
+  · show 5 * (3 * rmmg / 2) + 3 * rmmg / 2 ≤ (9 * rmmg : Int)
+    omega
 
 /-- The State pays nothing once the premises are vacated, because condition d) fails. -/
 theorem sem_ocupacao_sem_pagamento (a b c : Bool) : estadoAssumeRendas a b c false = false := by
@@ -684,8 +703,10 @@ def cometeDesobedienciaQualificada (infringeDecisaoDeDesocupacao : Bool) : Bool 
 def multaValida (multa taxa : Cents) : Bool := decide (multaMinima taxa ≤ multa)
 
 /-- The fine frame has a floor but no ceiling in this article. -/
-theorem multa_sem_teto (taxa : Cents) (ht : 0 < taxa) (m : Cents) : multaValida (m + multaMinima taxa) taxa = true := by
+theorem multa_sem_teto (taxa m : Int) (hm : 0 ≤ m) :
+    multaValida (m + multaMinima taxa) taxa = true := by
   simp only [multaValida, multaMinima, decide_eq_true_eq]
+  show 10 * taxa ≤ m + 10 * taxa
   omega
 
 /-! ## Art. 15-S — final provisions -/
@@ -799,9 +820,10 @@ theorem sancao_apos_injuncao_tres_meios : 2 * sancaoDiariaAposInjuncao true = 3 
 theorem decreto_encarece (f : FinalidadeIMA) (hf : agravaSancao f = true) (n : Nat) (e : Bool) (hn : 0 < n) :
     sancaoTotalComInjuncao f n 0 e < sancaoTotalComInjuncao f 0 n e := by
   unfold sancaoTotalComInjuncao sancaoTotalIntimacao
-  simp only [hf, if_true, Nat.zero_mul, Nat.add_zero, Nat.zero_add]
+  simp only [hf, if_true]
   have := sancao_apos_injuncao_maior e
-  exact Nat.mul_lt_mul_of_pos_left this hn |> fun h => by simpa [Nat.mul_comm] using h
+  have hn' : (0 : Int) < (n : Int) := by omega
+  exact Int.mul_lt_mul_of_pos_left this hn' |> fun h => by simpa [Int.mul_comm] using h
 
 /-! ## Art. 21 — impugnação do depósito -/
 
@@ -905,12 +927,240 @@ def limiteDeEntregaDoLocado (rececaoPeloSenhorio : Date) : Date := (efeitoDaDenu
 /-- Source: Lei 6/2006 [decreto] art. 34 n.º 2 (vigor 1900-01-01). There is no update of the rent in this case. -/
 def rendaAposDenuncia (rendaAtual : Cents) : Cents := rendaAtual
 
-/-- The delivery date is later than the date of effect. -/
-theorem entrega_depois_do_efeito (d : Date) : (efeitoDaDenuncia d).toDays < (limiteDeEntregaDoLocado d).toDays := by
-  unfold limiteDeEntregaDoLocado
-  have h : ∀ t : Date, (t.addDays 30).toDays = t.toDays + 30 := by
-    intro t
-    sorry
-  sorry
+/-- A denúncia received on 31 December takes effect on the last day of February, not on a non-existent 31 February. -/
+theorem efeito_da_denuncia_fim_de_mes :
+    efeitoDaDenuncia ⟨2024, 12, 31⟩ = ⟨2025, 2, 28⟩ := by decide
+
+/-! ## Art. 36 — tenants aged 65 or more, or disabled -/
+
+/-- The personal condition tested by arts. 13-B n.º 6, 26 n.º 4 c), 36 and 57 n.º 5. -/
+structure CondicaoPessoal where
+  idadeAnos : Nat
+  grauDeficiencia : Nat
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 1 a) (vigor 2023-10-07). Age of 65 or more, or a proven degree of disability of
+60 % or more ("igual ou superior"; the title of the article says "superior a 60 %"). -/
+def cumpreCondicaoDoArt36 (c : CondicaoPessoal) : Bool := decide (65 ≤ c.idadeAnos) || decide (60 ≤ c.grauDeficiencia)
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 1 (vigor 2023-10-07). The contract does not pass to the NRAU, as to the rent, if
+the tenant invokes and proves a) that he is 65 or more or has a disability of 60 % or more; or b) that a spouse, unido de
+facto or first-degree relative in the direct line, in one of those conditions, has lived in the premises for more than
+five years (`mesesDeResidencia > 60`), the household RABC being below 5 RMNA (read as qualifying alínea b) only). -/
+def arrendamentoNaoTransita (invocouEComprovou : Bool) (arrendatario : CondicaoPessoal) (coabitanteQualificado : Bool)
+    (coabitante : CondicaoPessoal) (mesesDeResidencia : Nat) (rabc rmna : Cents) : Bool :=
+  invocouEComprovou &&
+    (cumpreCondicaoDoArt36 arrendatario ||
+      (coabitanteQualificado && decide (60 < mesesDeResidencia) && cumpreCondicaoDoArt36 coabitante &&
+        decide (rabc < 5 * rmna)))
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 2 (vigor 2023-10-07). Day on which a new rent is due: the 1st day of the 2nd month
+following the month of the date given (the receipt by the landlord of the response, or the end of the period for it). -/
+def primeiroDiaDoSegundoMesSeguinte (d : Date) : Date :=
+  let total := d.y * 12 + (d.m - 1) + 2
+  ⟨total / 12, total % 12 + 1, 1⟩
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 2 (vigor 2023-10-07). If the tenant accepts the rent proposed by the landlord, the
+new rent is due on the 1st day of the 2nd month following receipt of the response by the landlord. -/
+def vencimentoRendaAceiteDoSenhorio (rececaoDaResposta : Date) : Date := primeiroDiaDoSegundoMesSeguinte rececaoDaResposta
+
+/-- Answer of the landlord to the rent proposed by the tenant (n.º 3). -/
+inductive RespostaDoSenhorio
+  | aceita | naoAceita
+  deriving DecidableEq, Repr
+
+/-- What happens to the rent after the tenant proposes a new value. -/
+inductive DestinoDaRenda
+  | rendaDoArrendatarioDevidaDesde (data : Date)
+  | atualizacaoNosTermosDoArt24
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 3 (vigor 2023-10-07). The landlord has 30 days from receipt of the tenant's response
+to say whether he accepts the rent proposed by the tenant. -/
+def respostaDoSenhorioNoPrazo (rececaoDaResposta : Date) (resposta : Option (RespostaDoSenhorio × Date)) :
+    Option RespostaDoSenhorio :=
+  match resposta with
+  | some (r, d) => if dentroDe rececaoDaResposta d 30 then some r else none
+  | none => none
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 4 a 6 (vigor 2023-10-07). No reply of the landlord counts as acceptance (n.º 4);
+if he accepts, or by silence, the new rent is due on the 1st day of the 2nd month after the receipt of the response or
+after the end of the 30 days, respectively (n.º 5); if he refuses, the update follows art. 24 (n.º 6). A reply after the 30
+days is treated as no reply. -/
+def destinoDaRendaAposContraproposta (rececaoDaResposta : Date) (resposta : Option (RespostaDoSenhorio × Date)) :
+    DestinoDaRenda :=
+  match respostaDoSenhorioNoPrazo rececaoDaResposta resposta with
+  | some .aceita => .rendaDoArrendatarioDevidaDesde (primeiroDiaDoSegundoMesSeguinte rececaoDaResposta)
+  | some .naoAceita => .atualizacaoNosTermosDoArt24
+  | none => .rendaDoArrendatarioDevidaDesde (primeiroDiaDoSegundoMesSeguinte (rececaoDaResposta.addDays 30))
+
+/-- Source: Lei 6/2006 [decreto] art. 36 n.º 10 (vigor 2023-10-07). Tenant whose contract passed to the NRAU without exercising
+the n.º 1 right: if he has lived in the premises for more than 15 years (`mesesDeResidencia > 180`), shown by a certificate
+of the junta de freguesia, and at the date of the transition was 65 or more or had a disability of 60 % or more, the
+landlord can oppose the renewal only on the ground of art. 1101 b) of the Código Civil. -/
+def senhorioSoPodeOporSeArt1101b (transitouSemExercerN1 : Bool) (mesesDeResidencia : Nat) (atestadoDaJunta : Bool)
+    (naTransicao : CondicaoPessoal) : Bool :=
+  transitouSemExercerN1 && decide (180 < mesesDeResidencia) && atestadoDaJunta && cumpreCondicaoDoArt36 naTransicao
+
+/-- The 1st day of the 2nd month is always on day 1 and exactly two calendar months after the month of the given date. -/
+theorem segundo_mes_seguinte (d : Date) :
+    (primeiroDiaDoSegundoMesSeguinte d).d = 1 ∧
+    (primeiroDiaDoSegundoMesSeguinte d).y * 12 + ((primeiroDiaDoSegundoMesSeguinte d).m - 1) = d.y * 12 + (d.m - 1) + 2 := by
+  unfold primeiroDiaDoSegundoMesSeguinte
+  simp only
+  constructor
+  · trivial
+  · omega
+
+/-- A refusal communicated after the 30 days has the effect of silence: the tenant's rent is due. -/
+theorem recusa_tardia_vale_silencio (r d : Date) (h : dentroDe r d 30 = false) :
+    destinoDaRendaAposContraproposta r (some (.naoAceita, d)) = destinoDaRendaAposContraproposta r none := by
+  simp [destinoDaRendaAposContraproposta, respostaDoSenhorioNoPrazo, h]
+
+/-- A refusal within the 30 days sends the rent to the update of art. 24. -/
+theorem recusa_no_prazo_vai_para_art24 (r d : Date) (h : dentroDe r d 30 = true) :
+    destinoDaRendaAposContraproposta r (some (.naoAceita, d)) = .atualizacaoNosTermosDoArt24 := by
+  simp [destinoDaRendaAposContraproposta, respostaDoSenhorioNoPrazo, h]
+
+/-! ## Art. 57 — death of the tenant (housing) -/
+
+/-- Relationship of a survivor to the primitive tenant, as far as art. 57 n.º 1 is concerned. -/
+inductive Parentesco
+  | conjuge | unidoDeFacto | ascendente1 | filhoOuEnteado
+  deriving DecidableEq, Repr
+
+/-- A person who survives the primitive tenant. Durations are in months, ages in months. -/
+structure Sobrevivente where
+  parentesco : Parentesco
+  idadeMeses : Nat
+  /-- Lives in the premises (alínea a)). -/
+  resideNoLocado : Bool
+  /-- Months of residence in the premises (alínea b)). -/
+  residenciaNoLocadoMeses : Nat
+  /-- Months of living together with the tenant (alíneas c) to f)). -/
+  convivenciaMeses : Nat
+  /-- Months of união de facto with the tenant (alínea b)). -/
+  uniaoDeFactoMeses : Nat
+  grauDeficiencia : Nat
+  /-- Attends the 11th or 12th year, or post-secondary or higher education. -/
+  frequentaEnsino : Bool
+  /-- At the date of death owns or rents another house in the area of art. 57 n.º 3. -/
+  outraCasaNaArea : Bool
+
+/-- The alíneas of art. 57 n.º 1, in the order of n.º 2. -/
+inductive Alinea
+  | a | b | c | d | e | f
+  deriving DecidableEq, Repr
+
+/-- Position of an alínea in the order of succession of n.º 2. -/
+def Alinea.ordem : Alinea → Nat
+  | .a => 0 | .b => 1 | .c => 2 | .d => 3 | .e => 4 | .f => 5
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 1 a) (vigor 2019-02-13). Spouse resident in the premises. -/
+def cumpreAlineaA (s : Sobrevivente) : Bool := s.parentesco == .conjuge && s.resideNoLocado
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 1 b) (vigor 2019-02-13). Person in união de facto for more than two years, resident
+in the premises for more than one year. -/
+def cumpreAlineaB (s : Sobrevivente) : Bool :=
+  s.parentesco == .unidoDeFacto && decide (24 < s.uniaoDeFactoMeses) && decide (12 < s.residenciaNoLocadoMeses)
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 1 c) (vigor 2019-02-13). First-degree ascendant who lived with the tenant for more
+than one year. -/
+def cumpreAlineaC (s : Sobrevivente) : Bool := s.parentesco == .ascendente1 && decide (12 < s.convivenciaMeses)
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 1 d) (vigor 2019-02-13). Child or stepchild under one year of age, or who lived
+with the tenant for more than one year and is a minor (`maioridadeAnos` is an input) or, being under 26, attends the 11th or
+12th year or post-secondary or higher education. -/
+def cumpreAlineaD (maioridadeAnos : Nat) (s : Sobrevivente) : Bool :=
+  s.parentesco == .filhoOuEnteado &&
+    (decide (s.idadeMeses < 12) ||
+      (decide (12 < s.convivenciaMeses) &&
+        (decide (s.idadeMeses < 12 * maioridadeAnos) || (decide (s.idadeMeses < 12 * 26) && s.frequentaEnsino))))
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 1 e) (vigor 2019-02-13). Child or stepchild who lived with the tenant for more than
+one year and has a proven degree of disability above 60 % ("superior"). -/
+def cumpreAlineaE (s : Sobrevivente) : Bool :=
+  s.parentesco == .filhoOuEnteado && decide (12 < s.convivenciaMeses) && decide (60 < s.grauDeficiencia)
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 1 f) (vigor 2019-02-13). Child or stepchild who lived with the tenant for more than
+five years, aged 65 or more, the household RABC being below 5 RMNA. -/
+def cumpreAlineaF (rabc rmna : Cents) (s : Sobrevivente) : Bool :=
+  s.parentesco == .filhoOuEnteado && decide (60 < s.convivenciaMeses) && decide (65 * 12 ≤ s.idadeMeses) &&
+    decide (rabc < 5 * rmna)
+
+/-- The alíneas of n.º 1 that a survivor fulfils, in the order of n.º 2. -/
+def alineasQueCumpre (maioridadeAnos : Nat) (rabc rmna : Cents) (s : Sobrevivente) : List Alinea :=
+  ([(Alinea.a, cumpreAlineaA s), (.b, cumpreAlineaB s), (.c, cumpreAlineaC s), (.d, cumpreAlineaD maioridadeAnos s),
+    (.e, cumpreAlineaE s), (.f, cumpreAlineaF rabc rmna s)].filter (·.2)).map (·.1)
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 3 (vigor 2019-02-13). The right to the transmission does not exist if, at the date of
+death, the holder has another house, own or rented, in the area of the concelhos of Lisboa or Porto and neighbours or, for the
+rest of the country, in the concelho; otherwise the alínea under which the survivor qualifies (the first in the order of
+n.º 1) is returned. -/
+def alineaDoDireito (maioridadeAnos : Nat) (rabc rmna : Cents) (s : Sobrevivente) : Option Alinea :=
+  if s.outraCasaNaArea then none else (alineasQueCumpre maioridadeAnos rabc rmna s).head?
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 2 (vigor 2019-02-13). Of two candidates the one in the earlier alínea prefers; in the
+same alínea the older one (read as the tie-break "em igualdade de condições"). -/
+def preferido (x y : Sobrevivente × Alinea) : Sobrevivente × Alinea :=
+  if x.2.ordem < y.2.ordem then x
+  else if y.2.ordem < x.2.ordem then y
+  else if x.1.idadeMeses < y.1.idadeMeses then y else x
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 2 (vigor 2019-02-13). The survivor to whom the position of tenant is transmitted:
+the preferred one among those with the right (n.º 1 and 3), or none (the lease lapses). -/
+def sucessor (maioridadeAnos : Nat) (rabc rmna : Cents) (ss : List Sobrevivente) : Option (Sobrevivente × Alinea) :=
+  (ss.filterMap fun s => (alineaDoDireito maioridadeAnos rabc rmna s).map fun a => (s, a)).foldl
+    (fun acc x => match acc with | none => some x | some y => some (preferido y x)) none
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 4 (vigor 2019-02-13). When more than one ascendant survives, there is transmission on
+death among them. -/
+def transmissaoEntreAscendentes (ascendentesSobrevivos : Nat) : Bool := decide (1 < ascendentesSobrevivos)
+
+/-- Regime of the contract after the transmission (n.º 5 and 6). -/
+inductive RegimeAposTransmissao
+  | semMudanca
+  /-- Submitted to the NRAU at once, for a fixed term of the given number of years (absent agreement). -/
+  | nrauDeImediatoPrazoCerto (anos : Nat)
+  /-- Submitted to the NRAU when the child reaches the given age in years, for a fixed term of 2 years (absent agreement). -/
+  | nrauQuandoFilhoFizerIdade (anos : Nat)
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 6/2006 [decreto] art. 57 n.º 5 e 6 (vigor 2019-02-13). A transmission to an ascendant under 65 at the death
+submits the contract to the NRAU, for 2 years absent agreement; a transmission to a child under alínea d), except where
+alínea e) also applies, submits it when the child reaches majority or, if attending the 11th or 12th year or post-secondary
+or higher education, 26 years of age. -/
+def regimeAposTransmissao (maioridadeAnos : Nat) (s : Sobrevivente) (a : Alinea) : RegimeAposTransmissao :=
+  if a = Alinea.c && decide (s.idadeMeses < 12 * 65) then .nrauDeImediatoPrazoCerto 2
+  else if a = Alinea.d && !cumpreAlineaE s then .nrauQuandoFilhoFizerIdade (if s.frequentaEnsino then 26 else maioridadeAnos)
+  else .semMudanca
+
+/-- Whoever has another house in the area has no right, whatever else is true (n.º 3). -/
+theorem outra_casa_exclui (m : Nat) (rabc rmna : Cents) (s : Sobrevivente) (h : s.outraCasaNaArea = true) :
+    alineaDoDireito m rabc rmna s = none := by
+  simp [alineaDoDireito, h]
+
+/-- With a resident spouse (alínea a)) and a child under one year old (alínea d)) surviving, the spouse succeeds. -/
+theorem conjuge_prefere_a_filho :
+    let conj : Sobrevivente := ⟨.conjuge, 50 * 12, true, 0, 0, 0, 0, false, false⟩
+    let filho : Sobrevivente := ⟨.filhoOuEnteado, 6, false, 0, 0, 0, 0, false, false⟩
+    (sucessor 18 0 0 [filho, conj]).map (·.2) = some Alinea.a := by decide
+
+/-- A child who is a minor and also disabled (above 60 %) is placed in alínea d) by the order of n.º 2, but art. 57 n.º 6
+excludes him from the submission to the NRAU on majority: the contract continues. -/
+theorem filho_deficiente_menor_nao_passa_ao_nrau :
+    let filho : Sobrevivente := ⟨.filhoOuEnteado, 10 * 12, false, 0, 24, 0, 70, false, false⟩
+    alineaDoDireito 18 0 0 filho = some Alinea.d ∧ regimeAposTransmissao 18 filho Alinea.d = .semMudanca := by decide
+
+/-- The same child without the disability is submitted to the NRAU at 18. -/
+theorem filho_menor_passa_ao_nrau_na_maioridade :
+    let filho : Sobrevivente := ⟨.filhoOuEnteado, 10 * 12, false, 0, 24, 0, 0, false, false⟩
+    regimeAposTransmissao 18 filho Alinea.d = .nrauQuandoFilhoFizerIdade 18 := by decide
+
+/-- A degree of disability of exactly 60 % qualifies a tenant under art. 36 n.º 1 a) ("igual ou superior") but a child under
+art. 57 n.º 1 e) ("superior a 60 %") only above 60 %. -/
+theorem grau60_art36_mas_nao_art57e :
+    cumpreCondicaoDoArt36 ⟨0, 60⟩ = true ∧
+    cumpreAlineaE ⟨.filhoOuEnteado, 30 * 12, false, 0, 24, 0, 60, false, false⟩ = false ∧
+    cumpreAlineaE ⟨.filhoOuEnteado, 30 * 12, false, 0, 24, 0, 61, false, false⟩ = true := by decide
 
 end Law.Acts.Lei_6_2006.P001
