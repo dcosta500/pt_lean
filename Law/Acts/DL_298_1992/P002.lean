@@ -286,11 +286,17 @@ theorem antecedencia51_vs_mes (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) 
   obtain ⟨y, m, d⟩ := t
   simp only at hy
   unfold Date.valid at hv
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hv
+  obtain ⟨⟨⟨hm1, hm2⟩, hd1⟩, hd2⟩ := hv
+  have hL : ∀ z, isLeap z = true ↔ (z % 4 = 0 ∧ z % 100 ≠ 0) ∨ z % 400 = 0 := by
+    intro z; simp [isLeap]
+  have hL0 := hL y
+  have hL1 := hL (y+1)
   have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by
-    simp at hv; omega
-  cases h1 : isLeap y <;>
+    omega
+  cases h1 : isLeap y <;> cases h2 : isLeap (y+1) <;> simp only [h1, h2] at hL0 hL1 <;>
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-  simp [addMonths, toDays, daysInMonth, h1, isLeap] at * <;> omega
+  simp [addMonths, toDays, daysInMonth, h1] at hd2 ⊢ <;> omega
 
 /-! ## 56-A — significant branch -/
 
@@ -694,14 +700,11 @@ theorem lista110_max_49 (capital : Nat) (ps : List Nat) (hsum : ps.sum ≤ capit
     | nil => simp
     | cons p ps ih =>
       by_cases h : 2 * capital < 100 * p
-      · simp only [List.filter_cons, incluir110, h, decide_true, ↓reduceIte, List.length_cons, List.sum_cons,
-          Nat.succ_mul]
-        have ih' := ih
-        simp only [incluir110] at ih'
+      · have hf : incluir110 capital p = true := by simp [incluir110, h]
+        rw [List.filter_cons_of_pos hf, List.length_cons, List.sum_cons, Nat.succ_mul]
         omega
-      · simp only [List.filter_cons, incluir110, h, decide_false, Bool.false_eq_true, ↓reduceIte, List.sum_cons]
-        have ih' := ih
-        simp only [incluir110] at ih'
+      · have hf : incluir110 capital p = false := by simp [incluir110, h]
+        rw [List.filter_cons_of_neg (by simp [hf]), List.sum_cons]
         omega
   have h := key ps
   apply Nat.le_of_not_lt

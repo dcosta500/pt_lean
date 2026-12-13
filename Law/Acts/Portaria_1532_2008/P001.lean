@@ -49,8 +49,8 @@ at the field.
 * 25 n.ºs 2 and 5 (`via_com_C_ou_F_sem_classe`): an interior protected route giving direct access to a room C or F, and to
   no D or E, is excluded from n.º 2 and not reached by n.º 5, so neither sets a class, although n.º 5 cites the tables of C
   and F.
-* 32 n.º 4 (`art32_n4_remissao_desatualizada`): it reserves "o n.º 7 do artigo 14.º", which Portaria 135/2020 renumbered n.º 8.
-  The current n.º 7 is about other materials. If the reservation is lost, the door class can fall below half the wall's.
+* 32 n.º 4 (`art32_n4_remissao_desatualizada`): it reserves "o n.º 7 do artigo 14.º", which in the DRE text of artigo 14.º (vigor 2020-08-01) is n.º 8.
+  The text of n.º 7 is about other materials. If the reservation is lost, the door class can fall below half the wall's.
 
 ## Left out
 Purely descriptive or procedural sentences: 6 n.º 1, 7 n.º 16 (content of a Nota Técnica), 8 n.º 7 (content of the
@@ -218,10 +218,14 @@ def faixaConforme (f : FaixaOperacao) : Prop :=
 theorem via_acima9m_serve_ate9m (b : Bool) (cat : Categoria) (d : Bool) (v : Via) (h : viaAcima9m b v) :
     viaAte9m v ∧ impasseAte9m cat d v := by
   obtain ⟨_, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  have hl : 600 ≤ v.larguraUtil := by split at h1 <;> omega
-  refine ⟨⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩, ?_⟩
+  have hl : 600 ≤ v.larguraUtil := by
+    by_cases hi : v.impasse = true
+    · rw [if_pos hi] at h1; omega
+    · rw [if_neg hi] at h1; omega
+  refine ⟨⟨by omega, by omega, by omega, Int.le_trans h4 (by decide), by omega, by omega, by omega⟩, ?_⟩
   intro hi _
-  exact Or.inl (by split at h1 <;> omega)
+  rw [if_pos hi] at h1
+  exact Or.inl (by omega)
 
 /-- Source: Portaria 1532/2008 [anexo] art. 6 n.º 2 (vigor 2020-08-01). Minimum number of entry points of a floor: one per 800 m² of floor area "ou fracção" (area in dm²). -/
 def pontosPenetracaoMinimos (areaPiso : Nat) : Nat := (areaPiso + 79999) / 80000
@@ -952,7 +956,7 @@ theorem pvc_dispensado_fora_do_n5 (c : Conduta) (a : Bool) (hm : c.material = .p
   have := h.1
   omega
 
-/-- Finding: 32 n.º 4 says "Sem prejuízo do disposto no n.º 7 do artigo 14.º", and Portaria 135/2020 moved that text to n.º 8 without changing artigo 32. The reservation matters exactly when half the time of the element crossed exceeds the 30 or 60 minutes of n.º 4: for up to 28 m, elements above 60 minutes; above 28 m, elements above 120. -/
+/-- Finding: 32 n.º 4 says "Sem prejuízo do disposto no n.º 7 do artigo 14.º", but in the DRE text of artigo 14 the half-time rule for ducts is n.º 8 (n.º 7 is about other materials). The reservation matters exactly when half the time of the element crossed exceeds the 30 or 60 minutes of n.º 4: for up to 28 m, elements above 60 minutes; above 28 m, elements above 120. -/
 theorem art32_n4_remissao_desatualizada (h m : Nat) :
     (portaDucto h).min < minutosPortaDuctoComReserva h m ↔ (if h ≤ 2800 then 60 < m else 120 < m) := by
   unfold minutosPortaDuctoComReserva portaDucto

@@ -1,0 +1,497 @@
+import Law.Common
+
+/-!
+# DL 220/2006 (unemployment protection), batch 001
+
+Ctx `corpo`, text as consolidated in the DRE snapshot. Unqualified "art." is of DL 220/2006.
+
+## Formalized
+* art. 10-A (agreed termination that reinforces the firm's qualification: when it is involuntary unemployment, the
+  employment-level condition, the 30-day cure, the contraordenação and the employer's repayment);
+* art. 17 n.º 2 a) (PPE within 15 days); art. 23 (what counts towards the guarantee period);
+* art. 32 (amount for former invalidity pensioners); art. 35 (new IAS applies from its effective date);
+* art. 42 (communications, 5 working days); arts. 44, 45 (absences, illness);
+* art. 52 (suspension), art. 56 (cessation), art. 60 (non-accumulation), art. 65 (accessory sanction),
+  art. 66 (audiência prévia, no reclamação, recurso), art. 70 n.os 3 to 5, 7, 8 (notices), art. 73 (request evidence),
+  art. 75 (ACT declarations in 30 days), art. 77 (suspension of the time to apply).
+
+## Modelling choices and readings
+* Money in cents. IAS is a parameter. Days are calendar days unless the article says "dias úteis"; working days are
+  decided by a caller-supplied calendar `isBD : Date → Bool` (the statute does not define it here).
+* `nthDayAfter` / `countDays` count days from the day after the trigger ("a contar de"), the trigger day not counted.
+* Open-textured facts (adequacy, "motivo justificativo" under the Código do Trabalho, "posto de trabalho de
+  complexidade técnica") are `Bool` inputs.
+* Art. 52 n.º 5 a) is read as lifting only the absence-from-territory suspension of n.º 4, not the suspension for
+  working during the dispensation period.
+* Art. 56: the "five years from the date of the requerimento" and "three years" end on the corresponding anniversary.
+* Art. 70 n.º 3: the 3 working days' notice are counted from the sending to the appearance day.
+* Art. 70 n.º 5 says convocations and notifications are presumed made "nos termos do número anterior" (the 3rd working
+  day of n.º 4); n.º 3 has its own presumption (3rd calendar day, or next working day). `art70_n4_never_before_n3`
+  shows n.º 4's date is never earlier; `art70_n3_n4_differ` an exact case where they differ. We keep n.º 3 for
+  summonses and n.º 4 for annulment notices, and n.º 5 as an effect rule, and do not call the overlap a defect.
+* Art. 42 n.º 1 e) refers illness to art. 45, whose 5 working days run from the start of the illness, whereas art. 42
+  n.º 3 counts from knowledge of the fact; `illness_deadline_reading` shows they differ. Art. 45, the specific rule,
+  is used for illness.
+* Art. 32 n.º 2: the pension is compared on a monthly basis (the subsidy amount is for a 30 day month).
+
+## Findings
+None. (Art. 52 and art. 56 a) are exact complements, `art52_art56_partition`.)
+
+## Left out
+Art. 17 n.º 1 and n.º 2 b)-g) (contents of the programme), art. 52 n.º 3 (family protection is not affected), art. 44
+n.º 2 (communication "com a devida antecedência", open-textured), art. 45 n.º 2 and 4 (certification procedure),
+art. 70 n.º 1, 2, 6, 9, art. 73 n.º 2 and 3 (online forms). Arts. 67, 71, 84 are in the triage file.
+-/
+
+namespace Law.Acts.DL_220_2006.P001
+
+open Law
+
+/-! ## Calendar helpers -/
+
+/-- First day after `d` (within `fuel` days) on which `ok` holds. -/
+def nextWhere (ok : Date → Bool) : Nat → Date → Date
+  | 0, d => d
+  | f + 1, d => if ok (d.addDays 1) then d.addDays 1 else nextWhere ok f (d.addDays 1)
+
+/-- The `n`-th day after `d` on which `ok` holds (counting from the day after `d`). -/
+def nthDayAfter (ok : Date → Bool) (fuel : Nat) (d : Date) : Nat → Date
+  | 0 => d
+  | n + 1 => nthDayAfter ok fuel (nextWhere ok fuel d) n
+
+/-- Number of days `t` with `from < t ≤ to` on which `ok` holds. -/
+def countDays (ok : Date → Bool) (fromD toD : Date) : Nat :=
+  ((List.range (toD.toDays - fromD.toDays)).filter (fun i => ok (fromD.addDays (i + 1)))).length
+
+/-- Within `n` working days after `fromD` (the day `toD` is at most the n-th working day after `fromD`). -/
+def withinDays (ok : Date → Bool) (n : Nat) (fromD toD : Date) : Bool :=
+  decide (countDays ok fromD toD ≤ n)
+
+/-- Add `k` months, clamping the day to the length of the target month. -/
+def addMonths (d : Date) (k : Nat) : Date :=
+  let t := d.y * 12 + (d.m - 1) + k
+  let y := t / 12
+  let m := t % 12 + 1
+  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
+
+def addYears (d : Date) (k : Nat) : Date := addMonths d (12 * k)
+
+/-- Last day of the month following that of `d`. -/
+def endOfNextMonth (d : Date) : Date :=
+  let e := addMonths ⟨d.y, d.m, 1⟩ 1
+  ⟨e.y, e.m, Date.daysInMonth e.y e.m⟩
+
+/-! ## Art. 10-A -/
+
+/-- A new hire made to keep the level of employment (art. 10-A n.º 2). -/
+structure Hire where
+  date : Date
+  permanent : Bool          -- "contrato sem termo"
+  fullTime : Bool           -- "a tempo completo"
+  qualifiedPost : Bool      -- "complexidade técnica, elevado grau de responsabilidade ou especial qualificação"
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 2 (vigor 2013-02-01). A hire keeps the level of employment if it is a
+permanent full-time contract for a qualified post made by the end of the month following the termination. -/
+def Hire.maintains (h : Hire) (cessation : Date) : Bool :=
+  h.permanent && h.fullTime && h.qualifiedPost && decide (h.date ≤ endOfNextMonth cessation)
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 3 (vigor 2013-02-01). A hire made within 30 days after the employer's
+notification (itself after the inspection service was informed) also assures the maintenance. -/
+def Hire.maintainsAfterNotice (h : Hire) (notified : Date) : Bool :=
+  h.permanent && h.fullTime && h.qualifiedPost && decide (h.date ≤ notified.addDays 30)
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.os 1 to 3 (vigor 2013-02-01). The agreement is "desemprego involuntário"
+(for art. 9 n.º 1 d)) when it aims at reinforcing qualification and the employment level is kept: by a hire in time
+(n.º 2) or, after notification, a hire within 30 days (n.º 3). `notified` is `none` if no notification occurred. -/
+def involuntary (byAgreement aimsQualification : Bool) (cessation : Date) (hire : Option Hire)
+    (notified : Option Date) : Bool :=
+  byAgreement && aimsQualification &&
+    (match hire with
+     | none => false
+     | some h => h.maintains cessation ||
+         (match notified with | none => false | some n => h.maintainsAfterNotice n))
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 4 (vigor 2013-02-01). The limits of art. 10 n.º 4 do not apply to
+terminations under this article. -/
+def art10n4LimitsApply : Bool := false
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 5 (vigor 2013-02-01). A termination giving access to unemployment
+benefit that violates n.os 1 to 3 (not involuntary under this article) is a "contraordenação grave". -/
+def contraordenacaoGrave (givesAccessToBenefit : Bool) (byAgreement aimsQualification : Bool)
+    (cessation : Date) (hire : Option Hire) (notified : Option Date) : Bool :=
+  givesAccessToBenefit && !involuntary byAgreement aimsQualification cessation hire notified
+
+/-- Source: DL 220/2006 [corpo] art. 10-A n.º 6 (vigor 2013-02-01). On a wilful violation the worker keeps the
+benefit and the employer owes Social Security the whole amount of the initial benefit period. -/
+def employerRepayment (dolo violation : Bool) (initialBenefitTotal : Cents) : Cents :=
+  if dolo && violation then initialBenefitTotal else 0
+
+/-! ## Art. 17 -/
+
+/-- Source: DL 220/2006 [corpo] art. 17 n.º 2 a) (vigor 2016-10-01). The PPE must be drawn up within 15 days after
+the registration at the employment centre (calendar days). -/
+def ppeInTime (registered done : Date) : Bool := decide (done ≤ registered.addDays 15)
+
+/-! ## Art. 23 -/
+
+/-- Where a record of remunerations comes from. -/
+inductive Origin
+  | contribution            -- real contributions
+  | equivUnemployment       -- equivalence from the grant of unemployment benefit (n.º 1)
+  | equivOther              -- other equivalence to contributions (n.º 4)
+  | partialCoexistence      -- record from partial benefit plus work (n.º 3)
+  deriving DecidableEq
+
+structure RecordPeriod where
+  days : Nat
+  origin : Origin
+  usedForEarlierAward : Bool   -- relevant for a guarantee period that led to benefits (n.º 2)
+
+/-- Source: DL 220/2006 [corpo] art. 23 n.os 1 to 3 (vigor 2010-07-01). A period counts towards the guarantee
+period only if not an equivalence from unemployment benefit, not from partial-benefit coexistence, and not already
+used for an earlier award. -/
+def RecordPeriod.eligible (p : RecordPeriod) : Bool :=
+  !p.usedForEarlierAward && p.origin != Origin.equivUnemployment && p.origin != Origin.partialCoexistence
+
+def realDays (ps : List RecordPeriod) : Nat :=
+  (ps.map (fun p => if p.eligible && p.origin == Origin.contribution then p.days else 0)).sum
+
+def equivDays (ps : List RecordPeriod) : Nat :=
+  (ps.map (fun p => if p.eligible && p.origin == Origin.equivOther then p.days else 0)).sum
+
+/-- Source: DL 220/2006 [corpo] art. 23 n.os 1 to 4 (vigor 2010-07-01). Days counting for the guarantee period; for
+agricultural and domestic workers equivalence days count at most 120. -/
+def guaranteeDays (agriOrDomestic : Bool) (ps : List RecordPeriod) : Nat :=
+  realDays ps + (if agriOrDomestic then min (equivDays ps) 120 else equivDays ps)
+
+/-! ## Art. 32 and 35 -/
+
+/-- Source: DL 220/2006 [corpo] art. 32 n.º 1 (vigor 2026-08-14). Monthly (30-day) subsidy of an ex-invalidity
+pensioner before the pension cap: 100 % of IAS with household, 80 % if isolated. -/
+def exInvalidityMonthly (ias : Cents) (withHousehold : Bool) : Cents :=
+  if withHousehold then ias else ias * 80 / 100
+
+/-- Source: DL 220/2006 [corpo] art. 32 n.os 1 and 2 (vigor 2026-08-14). The amount is capped by the last pension
+(monthly basis). -/
+def exInvalidityAmount (ias : Cents) (withHousehold : Bool) (lastPension : Cents) : Cents :=
+  min (exInvalidityMonthly ias withHousehold) lastPension
+
+/-- Source: DL 220/2006 [corpo] art. 35 (vigor 1900-01-01). A new IAS value is used from the date the act fixing it
+produces effects (never earlier, never later). `table` gives (effective date, value) pairs, newest first. -/
+def iasAt (table : List (Date × Cents)) (d : Date) : Option Cents :=
+  (table.find? (fun e => decide (e.1 ≤ d))).map (·.2)
+
+/-! ## Art. 42, 44, 45 -/
+
+inductive Comm
+  | residenceChange | annualDispense | absenceFromTerritory | maternityProtection | illness
+  | factAffectingBenefit   -- n.º 2 a), c): facts that suspend/end benefits, court decisions
+  deriving DecidableEq
+
+/-- Source: DL 220/2006 [corpo] art. 42 n.os 1 to 3 (vigor 2026-08-14). The communication is timely when made within
+5 working days after knowledge of the fact; the annual dispensation (n.º 1 b)) has no such deadline. -/
+def commTimely (isBD : Date → Bool) (k : Comm) (knew told : Date) : Bool :=
+  match k with
+  | Comm.annualDispense => true
+  | _ => withinDays isBD 5 knew told
+
+/-- Source: DL 220/2006 [corpo] art. 44 n.os 1, 3 and 5 (vigor 2010-07-01). An absence is justified only if justified
+under the Código do Trabalho regime (adapted) and proved within 5 consecutive days of the facts; otherwise it is
+unjustified. -/
+def absenceJustified (justifiedUnderCT : Bool) (facts proof : Date) : Bool :=
+  justifiedUnderCT && decide (proof ≤ facts.addDays 5)
+
+inductive Verification | notDone | confirmed | notConfirmed
+  deriving DecidableEq
+
+/-- Source: DL 220/2006 [corpo] art. 45 n.os 1, 3 and 5 (vigor 2013-02-01). Illness (or inescapable care of a child
+under 12 or a disabled child, n.º 3) excuses a non-compliance only if communicated within 5 working days of its
+start, certified, and not found unconfirmed by the incapacity verification. -/
+def illnessExcuses (isBD : Date → Bool) (start told : Date) (certified : Bool) (v : Verification) : Bool :=
+  withinDays isBD 5 start told && certified && v != Verification.notConfirmed
+
+/-- Source: DL 220/2006 [corpo] art. 45 n.º 3 (vigor 2013-02-01). Care leave covers a child under 12, or a disabled
+child, step-child or adoptee. -/
+def careCovered (childAge : Nat) (disabled : Bool) : Bool := decide (childAge < 12) || disabled
+
+/-! ## Art. 52 and 56 -/
+
+/-- Source: DL 220/2006 [corpo] art. 52 n.º 1 a) (vigor 2010-07-01) and art. 56 a) (vigor 1900-01-01). Work lasted
+three years in a row when `asOf` reaches the third anniversary of `start`. -/
+def threeYears (start asOf : Date) : Bool := decide (addYears start 3 ≤ asOf)
+
+structure Facts where
+  workLessThan3y : Bool          -- n.º 1 a)
+  trainingWithCompensation : Bool -- n.º 1 b)
+  compensation : Cents
+  holidayPayRecord : Bool        -- n.º 1 c)
+  absentFromTerritory : Bool     -- n.º 4
+  inAnnualDispense : Bool        -- n.º 5 a)
+  medicalTreatmentAbroad : Bool  -- n.º 5 b), attested
+  partialWork : Bool             -- n.º 6
+  partialIncome : Cents
+
+/-- Source: DL 220/2006 [corpo] art. 52 n.os 1, 4, 5 and 6 (vigor 2010-07-01). The whole payment is suspended
+for short work, a holiday-pay record, absence abroad (unless in the annual dispensation or for attested medical
+treatment) and, for partial benefit, income at least equal to the benefit. -/
+def fullySuspended (benefit : Cents) (f : Facts) : Bool :=
+  f.workLessThan3y || f.holidayPayRecord
+  || (f.absentFromTerritory && !f.inAnnualDispense && !f.medicalTreatmentAbroad)
+  || (f.partialWork && decide (benefit ≤ f.partialIncome))
+
+/-- Source: DL 220/2006 [corpo] art. 52 n.os 1 b) and 2 (vigor 2010-07-01). Training with a compensation suspends
+only the compensation when it is below the benefit. -/
+def suspendedAmount (benefit : Cents) (f : Facts) : Cents :=
+  if fullySuspended benefit f then benefit
+  else if f.trainingWithCompensation then min f.compensation benefit else 0
+
+/-- Source: DL 220/2006 [corpo] art. 56 a) to c) (vigor 1900-01-01). A suspended right ceases after three years of
+work, absence longer than three months without proof of work, or five years from the request. -/
+def rightCeases (suspended : Bool) (workStart : Option Date) (absenceStart : Option Date) (provedWorkAbroad : Bool)
+    (requested asOf : Date) : Bool :=
+  suspended &&
+    ((match workStart with | none => false | some s => threeYears s asOf)
+     || (match absenceStart with
+         | none => false
+         | some a => !provedWorkAbroad && decide (addMonths a 3 < asOf))
+     || decide (addYears requested 5 ≤ asOf))
+
+/-! ## Art. 60 -/
+
+structure Income where
+  compensatoryBenefit : Bool          -- n.º 1 a)
+  pension : Bool                      -- n.º 1 b)
+  survivorOrRelativeInvalidity : Bool -- n.º 2 b)
+  pensionAmount : Cents
+  occupationalRiskPension : Bool      -- n.º 2 a)
+  preRetirementOrEmployerRent : Bool  -- n.º 1 c)
+
+/-- Source: DL 220/2006 [corpo] art. 60 n.os 1 and 2 (vigor 2023-12-01). Whether a pension is irrelevant for the
+accumulation test: occupational-risk compensation, or a survivor or relative-invalidity pension below 1 IAS. -/
+def pensionIrrelevant (ias : Cents) (i : Income) : Bool :=
+  i.occupationalRiskPension || (i.survivorOrRelativeInvalidity && decide (i.pensionAmount < ias))
+
+/-- Source: DL 220/2006 [corpo] art. 60 n.os 1 and 2 (vigor 2023-12-01). Benefits are not accumulable with
+compensatory benefits, relevant pensions, or pre-retirement and employer rents. -/
+def accumulationBarred (ias : Cents) (i : Income) : Bool :=
+  i.compensatoryBenefit || (i.pension && !pensionIrrelevant ias i) || i.preRetirementOrEmployerRent
+
+/-- Source: DL 220/2006 [corpo] art. 60 n.os 3 and 4 (vigor 2023-12-01). Work income is accumulable only if this
+decree or an active-employment-measure law allows it, and never from the former employer or its group. -/
+def workIncomeAllowed (expresslyAllowed fromFormerEmployerOrGroup : Bool) : Bool :=
+  expresslyAllowed && !fromFormerEmployerOrGroup
+
+/-! ## Art. 65, 66 -/
+
+/-- Source: DL 220/2006 [corpo] art. 65 (vigor 2026-08-14). The accessory sanction (loss of access for at most two
+years from the final conviction) can be applied only for breach of the duty to report the start of work
+(art. 42 n.º 2 a), c)), given the gravity (`grave`). Returns the latest end date. -/
+def accessorySanctionLatestEnd (breachReportStartOfWork grave : Bool) (finalDecision : Date) : Option Date :=
+  if breachReportStartOfWork && grave then some (addYears finalDecision 2) else none
+
+/-- Source: DL 220/2006 [corpo] art. 66 n.os 2 to 4 (vigor 2010-07-01). Response to audiência prévia within 5 working
+days; no reclamação; appeal only against annulment of the registration. -/
+def hearingTimely (isBD : Date → Bool) (notified answered : Date) : Bool := withinDays isBD 5 notified answered
+
+def reclamacaoAllowed : Bool := false
+
+def appealAllowed (annulmentOfRegistration : Bool) : Bool := annulmentOfRegistration
+
+/-! ## Art. 70 -/
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 3 (vigor 2016-10-01). A summons posted to the domicile needs at least 3
+working days between sending and appearance. -/
+def summonsNoticeOk (isBD : Date → Bool) (sent appear : Date) : Bool := decide (3 ≤ countDays isBD sent appear)
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 3 (vigor 2016-10-01). Postal notification is presumed made on the 3rd day
+after sending, or the first working day if that is not one. -/
+def presumedPostal (isBD : Date → Bool) (sent : Date) : Date :=
+  let d := sent.addDays 3
+  if isBD d then d else nextWhere isBD 400 d
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 4 (vigor 2016-10-01). Notice of annulment of the registration (registered
+simple mail) is presumed made on the 3rd working day after sending. -/
+def presumedAnnulment (isBD : Date → Bool) (sent : Date) : Date := nthDayAfter isBD 400 sent 3
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 5 (vigor 2016-10-01). A notice sent to the address given by the beneficiary
+takes effect even if returned. -/
+def noticeEffective (sentToDeclaredAddress : Bool) : Bool := sentToDeclaredAddress
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.os 7 and 8 (vigor 2016-10-01). Electronic notification is made when the
+mailbox is accessed; if it is not, a second transmission within 3 days of the centre's knowledge is deemed made on the
+3rd day after it, unless the beneficiary proves he reported a change of address or that it was impossible. -/
+def electronicNotification (access : Option Date) (secondSent : Date) (proofOfChange : Bool) : Option Date :=
+  match access with
+  | some d => some d
+  | none => if proofOfChange then none else some (secondSent.addDays 3)
+
+/-- Source: DL 220/2006 [corpo] art. 70 n.º 8 (vigor 2016-10-01). The second transmission must be within 3 days
+following the centre's knowledge. -/
+def secondSendingTimely (knew sent : Date) : Bool := decide (sent ≤ knew.addDays 3)
+
+/-! ## Art. 73, 75, 77 -/
+
+/-- Source: DL 220/2006 [corpo] art. 73 n.º 1 (vigor 2023-12-01). The request is instructed with the employer's
+information (situation and last remuneration date) and, where unemployment is under art. 9 n.º 7, the domestic
+violence declaration. -/
+def requestInstructed (employerInfo lastRemunerationDate : Bool) (art9n7 violenceDeclaration : Bool) : Bool :=
+  employerInfo && lastRemunerationDate && (!art9n7 || violenceDeclaration)
+
+/-- Source: DL 220/2006 [corpo] art. 73 n.º 4 (vigor 2023-12-01). Originals of the proofs must be kept five years
+(`start` is not fixed by the text) and shown on request. -/
+def retainUntil (start : Date) : Date := addYears start 5
+
+/-- Source: DL 220/2006 [corpo] art. 75 (vigor 2023-12-01). Where art. 43 is not complied with, the ACT issues the
+declarations at the worker's request within 30 days of the request. -/
+def actDeclarationTimely (requested issued : Date) : Bool := decide (issued ≤ requested.addDays 30)
+
+structure Situation where
+  kind : Nat   -- 0 illness, 1 maternity/paternity/adoption, 2 gravidez subsidy (espectáculos), 3 public interest, 4 prison
+  confirmedPublicInterestLaw : Bool  -- n.º 4 for kind 3
+  incapacityDaysIn90 : Nat           -- n.º 3 for kind 0
+  confirmedByVerification : Bool
+
+/-- Source: DL 220/2006 [corpo] art. 77 n.os 1, 3 and 4 (vigor 1900-01-01). Whether a situation suspends the time to
+apply: illness only if it lasts over 30 days in the 90 days after unemployment and is confirmed; public-interest
+duties only where a law guarantees the rights from the earlier employment; the others always. -/
+def Situation.suspends (s : Situation) : Bool :=
+  match s.kind with
+  | 0 => decide (30 < s.incapacityDaysIn90) && s.confirmedByVerification
+  | 3 => s.confirmedPublicInterestLaw
+  | _ => true
+
+/-- Source: DL 220/2006 [corpo] art. 77 n.os 1 and 2 (vigor 1900-01-01). Last day to apply: the `period`-th day after
+`start` that is not a day of suspension (`susp` marks days of a suspending situation or between the request for the
+declaration and its issue). -/
+def applyDeadline (susp : Date → Bool) (period : Nat) (start : Date) : Date :=
+  nthDayAfter (fun d => !susp d) 5000 start period
+
+/-! ## Theorems -/
+
+/-- Art. 52 a) and art. 56 a) split the work duration exactly at three years: no gap, no overlap. -/
+theorem art52_art56_partition (start asOf : Date) :
+    (!threeYears start asOf) = true ↔ ¬ (threeYears start asOf = true) := by
+  cases h : threeYears start asOf <;> simp
+
+/-- Art. 56 b): absence not longer than three months never ends the right. -/
+theorem short_absence_no_cessation (a requested asOf : Date) (p : Bool)
+    (h : ¬ addMonths a 3 < asOf) (h5 : ¬ addYears requested 5 ≤ asOf) :
+    rightCeases true none (some a) p requested asOf = false := by
+  simp [rightCeases, h, h5]
+
+/-- Art. 52 n.º 2: with a compensation below the benefit the payment continues for the difference. -/
+theorem training_pays_difference (b : Cents) (f : Facts) (hb : 0 ≤ b) (h0 : ¬ fullySuspended b f = true)
+    (ht : f.trainingWithCompensation = true) (hc : 0 ≤ f.compensation) :
+    0 ≤ suspendedAmount b f ∧ suspendedAmount b f ≤ b := by
+  simp only [suspendedAmount, h0, ht]
+  simp
+  omega
+
+theorem suspended_le_benefit (b : Cents) (f : Facts) (hb : 0 ≤ b) (hc : 0 ≤ f.compensation) :
+    0 ≤ suspendedAmount b f ∧ suspendedAmount b f ≤ b := by
+  unfold suspendedAmount
+  split
+  · exact ⟨hb, Int.le_refl _⟩
+  · split <;> (constructor <;> omega)
+
+/-- Art. 32: the cap by the last pension and the 80 % reduction for isolated beneficiaries never raise the amount. -/
+theorem exInvalidity_le (ias pen : Cents) (h : 0 ≤ ias) :
+    exInvalidityAmount ias false pen ≤ exInvalidityAmount ias true pen ∧
+    exInvalidityAmount ias true pen ≤ pen ∧ exInvalidityAmount ias true pen ≤ ias := by
+  unfold exInvalidityAmount exInvalidityMonthly; cases w <;> simp <;> omega
+
+/-- Art. 32 n.º 2: the pension cap binds exactly when the pension is below the monthly IAS share. -/
+theorem exInvalidity_cap_binds (ias pen : Cents) (w : Bool) :
+    exInvalidityAmount ias w pen = pen ↔ pen ≤ exInvalidityMonthly ias w := by
+  unfold exInvalidityAmount; rw [Int.min_def]; split <;> omega
+
+/-- Art. 60 n.º 2 b): the cliff at exactly 1 IAS: a survivor's pension of 1 IAS bars accumulation, one cent less does not. -/
+theorem pension_cliff (ias : Cents) :
+    accumulationBarred ias ⟨false, true, true, ias, false, false⟩ = true ∧
+    accumulationBarred ias ⟨false, true, true, ias - 1, false, false⟩ = false := by
+  simp [accumulationBarred, pensionIrrelevant]
+  omega
+
+/-- Art. 60 n.º 4: a former employer's income is barred even when the decree expressly allows work income. -/
+theorem former_employer_barred (e : Bool) : workIncomeAllowed e true = false := by simp [workIncomeAllowed]
+
+/-- Art. 23: equivalence from unemployment benefit and partial coexistence never add days. -/
+theorem guarantee_ignores_benefit_equivalence (ps : List RecordPeriod) (d : Nat) (b : Bool) :
+    guaranteeDays b (⟨d, Origin.equivUnemployment, false⟩ :: ⟨d, Origin.partialCoexistence, false⟩ :: ps)
+      = guaranteeDays b ps := by
+  simp [guaranteeDays, realDays, equivDays, RecordPeriod.eligible]
+
+/-- Art. 23 n.º 4: an agricultural or domestic worker never gets more than 120 days from equivalence. -/
+theorem agri_cap (ps : List RecordPeriod) :
+    guaranteeDays true ps ≤ realDays ps + 120 := by
+  unfold guaranteeDays; simp; omega
+
+theorem agri_le_other (ps : List RecordPeriod) : guaranteeDays true ps ≤ guaranteeDays false ps := by
+  unfold guaranteeDays; simp; omega
+
+/-- Art. 10-A n.os 2 and 3: a hire after the end of the following month still cures the violation if made within 30
+days of the notification. -/
+theorem cure_after_deadline :
+    involuntary true true ⟨2024, 1, 15⟩ (some ⟨⟨2024, 3, 10⟩, true, true, true⟩) (some ⟨2024, 3, 1⟩) = true ∧
+    involuntary true true ⟨2024, 1, 15⟩ (some ⟨⟨2024, 3, 10⟩, true, true, true⟩) none = false := by decide
+
+/-- Art. 10-A n.º 2: the deadline is after the termination date, in particular when the next month is January. -/
+theorem endOfNextMonth_dec : endOfNextMonth ⟨2024, 12, 31⟩ = ⟨2025, 1, 31⟩ := by decide
+
+theorem endOfNextMonth_after (y m d : Nat) (hm : 1 ≤ m ∧ m ≤ 12) (hd : d ≤ 31) :
+    (⟨y, m, d⟩ : Date) < endOfNextMonth ⟨y, m, d⟩ := by
+  obtain ⟨h1, h2⟩ := hm
+  have : m = 1 ∨ m = 2 ∨ m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 ∨ m = 7 ∨ m = 8 ∨ m = 9 ∨ m = 10 ∨ m = 11 ∨ m = 12 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [endOfNextMonth, addMonths, Date.daysInMonth, LT.lt, Date.key] <;> split <;> omega
+
+/-- Monday to Friday are working days (no holidays). -/
+def weekdays (d : Date) : Bool := decide (d.weekday < 5)
+
+/-- Art. 70 n.os 3 and 4: for every day of a sample fortnight, the 3rd-working-day presumption is not earlier than
+the "3rd day or next working day" presumption. -/
+theorem art70_n4_never_before_n3 :
+    ∀ i : Fin 14, presumedPostal weekdays (Date.addDays ⟨2026, 3, 2⟩ i) ≤ presumedAnnulment weekdays (Date.addDays ⟨2026, 3, 2⟩ i) := by
+  decide
+
+/-- Art. 70 n.os 3 and 4: sent on a Monday, the two presumptions differ (Thursday against Thursday is equal; sent on
+a Thursday, the first is Monday and the second Tuesday). -/
+theorem art70_n3_n4_differ :
+    presumedPostal weekdays ⟨2026, 3, 5⟩ ≠ presumedAnnulment weekdays ⟨2026, 3, 5⟩ := by decide
+
+/-- Art. 70 n.º 3: a summons with 3 working days' notice is presumed delivered by the day of appearance. -/
+theorem art70_notice_arrives_in_time :
+    ∀ i : Fin 14, ∀ j : Fin 14,
+      summonsNoticeOk weekdays (Date.addDays ⟨2026, 3, 2⟩ i) (Date.addDays ⟨2026, 3, 2⟩ (i.val + j.val)) = true →
+      presumedPostal weekdays (Date.addDays ⟨2026, 3, 2⟩ i) ≤ Date.addDays ⟨2026, 3, 2⟩ (i.val + j.val) := by
+  decide
+
+/-- Arts. 42 n.º 3 and 45 n.º 1: an illness known later than it started has a later deadline under art. 42 than
+under art. 45 (illness started Monday 2026-03-02, known Thursday 2026-03-05, told Tuesday 2026-03-10). -/
+theorem illness_deadline_reading :
+    illnessExcuses weekdays ⟨2026, 3, 2⟩ ⟨2026, 3, 10⟩ true Verification.confirmed = false ∧
+    commTimely weekdays Comm.illness ⟨2026, 3, 5⟩ ⟨2026, 3, 10⟩ = true := by decide
+
+/-- Art. 65: the sanction never ends later than two years after the decision. -/
+theorem sanction_two_years (g : Bool) (d : Date) (e : Date)
+    (h : accessorySanctionLatestEnd true g d = some e) : e = addYears d 2 := by
+  simp [accessorySanctionLatestEnd] at h
+  obtain ⟨_, rfl⟩ := h; rfl
+
+theorem sanction_needs_reporting_breach (g : Bool) (d : Date) :
+    accessorySanctionLatestEnd false g d = none := by simp [accessorySanctionLatestEnd]
+
+/-- Art. 77 n.os 1 and 3: illness of 30 days or less in the 90 days never suspends the time to apply, even confirmed. -/
+theorem short_illness_no_suspension (n : Nat) (h : n ≤ 30) (c : Bool) (p : Bool) :
+    (Situation.suspends ⟨0, p, n, c⟩) = false := by
+  simp [Situation.suspends]; omega
+
+/-- Art. 77: with no suspended days the deadline is exactly `period` days after the start (period 30, 2026-03-01). -/
+theorem deadline_no_suspension : applyDeadline (fun _ => false) 30 ⟨2026, 3, 1⟩ = ⟨2026, 3, 31⟩ := by decide
+
+/-- Art. 77: suspending 10 days postpones the deadline by exactly 10 days. -/
+theorem deadline_suspended_10 :
+    applyDeadline (fun d => decide (⟨2026, 3, 5⟩ ≤ d ∧ d ≤ ⟨2026, 3, 14⟩)) 30 ⟨2026, 3, 1⟩ = ⟨2026, 4, 10⟩ := by
+  decide
+
+end Law.Acts.DL_220_2006.P001

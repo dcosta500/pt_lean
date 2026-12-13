@@ -416,7 +416,6 @@ theorem resolucao163_divergencia (C : Cal) (o : Oferta163) (d : Nat)
     | some p =>
       simp only [] at *
       cases an <;> simp [resolveSemPedido, fundamentoA, Oferta163.pedidoAte, hd]
-      by_cases h1 : p ≤ ap <;> by_cases h2 : p ≤ ccEnd C dv 60 <;> simp [h1, h2] <;> omega
 
 /-! ## Arts. 175.º, 176.º-A and 176.º-B: announcement, prospectus, addendum -/
 

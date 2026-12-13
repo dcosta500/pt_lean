@@ -274,7 +274,7 @@ when there are fewer than 14 participants, and a lower maximum when there are fe
 theorem art8_peoes_abaixo_do_geral_iff (p : Pessoa) (n : Nat) :
     ((coimaOrganizador .peoesOuAnimais p n).min < coimaGeralArt8.min ↔ n < 14) ∧
     ((coimaOrganizador .peoesOuAnimais p n).max < coimaGeralArt8.max ↔ n < 67) := by
-  constructor <;> simp only [coimaOrganizador, baseOrganizador, porParticipante, coimaGeralArt8, eur] <;> omega
+  constructor <;> simp only [coimaOrganizador, baseOrganizador, porParticipante, coimaGeralArt8, eur, Law.Cents] <;> omega
 
 /-- With the same organiser and the same number of participants, motor events are never cheaper than events with other
 vehicles, and these never cheaper than events on foot. -/
@@ -283,7 +283,7 @@ theorem art8_gravidade (p : Pessoa) (n : Nat) :
     (coimaOrganizador .outrosVeiculos p n).min < (coimaOrganizador .motorizados p n).min ∧
     (coimaOrganizador .peoesOuAnimais p n).max < (coimaOrganizador .outrosVeiculos p n).max ∧
     (coimaOrganizador .outrosVeiculos p n).max < (coimaOrganizador .motorizados p n).max := by
-  cases p <;> simp only [coimaOrganizador, baseOrganizador, porParticipante, eur] <;> omega
+  cases p <;> simp only [coimaOrganizador, baseOrganizador, porParticipante, eur, Law.Cents] <;> omega
 
 /-- Authorised and signposted works that cut off the pavement breach n.º 3, and art. 8 gives no coima for it (unless
 the authorisation made it a condition). -/

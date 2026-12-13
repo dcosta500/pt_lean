@@ -1,0 +1,746 @@
+import Law.Common
+
+/-!
+# DL 123/2009 (ITED / ITUR): opposition to individual infrastructures, ITED professionals, training bodies,
+# fines, accessory sanctions, titles and transitional rules
+
+## Articles formalized
+64 (opposition to an individual telecom infrastructure, dismantling); 67 (who may be an ITED designer); 69 (designer's
+duties); 75 (professional title of the installer, tacit grant); 76 (installer's duties); 78 n.os 2, 3 and 79 (training
+bodies); 83 (alteration of infrastructures); 89 (classification and fine frames); 90 (accessory sanctions); 91 n.os 6, 7
+(split of the fines); 94-A (title revoked or suspended); 100 (ITUR transitional regime); 101 (agreement with the
+professional associations); 103 (updating of ITED technicians).
+
+## Units and conventions
+* Money is `Cents` (`eur 500 = 50000`). Percentages of the fines are `Rate` in milli-percent and applied with
+  `Law.scaled`, so no rounding is invented.
+* Dates are `Law.Date`; "no prazo de N dias a contar de D" is `entrega ≤ D + N days` (the day of the event is not counted,
+  the last day is inclusive). Months and years are added on the calendar without clamping the day (`addMonths`), so
+  "decorridos seis meses sobre 31 de Agosto" is reached on 1 March.
+* Facts that the text leaves to judgment ("mesmos serviços e mesma tecnologia", "gravidade da infracção e a culpa",
+  "danos para terceiros", habilitation of the technician) are `Bool` inputs.
+* Data the statute takes from elsewhere (date of the "aviso" of artigo 106 n.º 2, date of entry into force) are parameters.
+
+## Modelling choices and readings
+* 64 n.º 1 a): the owners may oppose if they installed an equivalent collective infrastructure within 60 days of the
+  communication; n.º 2 adds the vote of two thirds of the invested capital, only when the owners do not bear the cost
+  (so, if they bear it, no vote at all is enough: `sem_oposicao_se_encargo`).
+* 64 n.º 5: both conditions are cumulative ("cumulativamente").
+* 67 n.º 2: the restriction to works up to class 2 applies to the technician who qualifies only through alínea d).
+* 75 n.º 3: a refusal given after the 20 days does not undo the tacit grant (the title exists since the 21st day).
+* 89: the classification of n.os 5 and 6 is encoded as lists of (n.º, alínea); the alíneas "(Revogada.)" are not
+  offences. n.º 4 is all "muito grave" (n.º 6, last words). The frame of n.os 8 and 10 for n.º 4 depends on the chapter of
+  the matter: "capítulos ii, iii e iv" and "v e vi" are read as the chapters of this decree-law in which the provision
+  concerned lies (artigo 87 is in chapter VII, artigo 105 in chapter VIII). The n.º 8 for n.º 1 is taken without chapter
+  condition; all of artigos 6 to 26 lie in chapters II to IV, so both readings agree.
+* 89 n.os 11 to 14 (autarquias subject to the regime, duty not dispensed, attempt and negligence punishable, saving of
+  other regimes) are not computations and are left out.
+* 90 n.º 1 b): "primeira parte da alínea s)" is a flag. "ambos" is read as n.os 2 and 3.
+* 100 n.º 5: "entregues ... 30 dias após" is read as delivered on or after the 30th day; this makes the "sem prejuízo" of
+  the end meaningful: the 30th day is covered by n.os 3 and 4 and by n.º 5 (`janela_100`).
+* 103 n.º 4: the consequence "sob pena de revogação" is encoded as being liable to revocation.
+
+## Findings
+* 90 n.º 1 c) lists "alíneas f), g), h), o) e r) do n.º 1" of artigo 89, but 89 n.º 1 r) is "(Revogada.)": the sanction is
+  attached to a provision that no longer exists (`privacao_refere_alinea_revogada`). It depends on reading the reference
+  as to the current alíneas of artigo 89, as the text says "do artigo anterior".
+
+## Left out
+64 n.º 3 as to the Código Civil rules of convocation; 67 n.os 4, 5, 69, 76 n.os 3 (approval of the model), 78 n.os 1, 4,
+83 and 91 n.os 1 to 5 (competences, approvals, cooperation); 94-A n.º 3 (audiência prévia); 103 n.os 1 and 2 beyond the
+deadline (who must train, associations' duty).
+-/
+
+namespace Law.Acts.DL_123_2009.P002
+
+open Law
+
+/-- `n` euros in cents. -/
+def eur (n : Nat) : Cents := (n : Int) * 100
+
+/-- `d` plus `n` months, day kept (may be a day that does not exist; only used for comparisons by `Date.key`). -/
+def addMonths (d : Date) (n : Nat) : Date :=
+  let t := d.y * 12 + (d.m - 1) + n
+  ⟨t / 12, t % 12 + 1, d.d⟩
+
+/-- Delivery on `entrega` is within `n` days counted from `inicio` (the last day is inclusive). -/
+def noPrazoDias (inicio entrega : Date) (n : Nat) : Bool := decide (entrega ≤ inicio.addDays n)
+
+/-- An optional delivery date is within `n` days of `inicio`; a missing delivery never is. -/
+def entregueNoPrazo (inicio : Date) (entrega : Option Date) (n : Nat) : Bool :=
+  match entrega with
+  | some e => noPrazoDias inicio e n
+  | none => false
+
+/-! ## Artigo 64: opposition to an individual infrastructure -/
+
+/-- A collective-use infrastructure and whether it can ensure the same services and the same technology. -/
+structure InfraColetiva where
+  mesmosServicos : Bool
+  mesmaTecnologia : Bool
+
+/-- It ensures "os mesmos serviços e a mesma tecnologia". -/
+def InfraColetiva.equivalente (c : InfraColetiva) : Bool := c.mesmosServicos && c.mesmaTecnologia
+
+/-- Facts of a request to install an individual infrastructure (artigo 64). -/
+structure Pedido64 where
+  /-- Date of the communication of the intention by the condómino, tenant or occupant. -/
+  comunicacao : Date
+  /-- Collective infrastructure the building already has (alínea b). -/
+  existente : Option InfraColetiva
+  /-- Collective infrastructure installed after the communication, with its date of installation (alínea a). -/
+  instalada : Option (InfraColetiva × Date)
+  /-- The owners decided not to install it (n.º 2). -/
+  decidiramNaoInstalar : Bool
+  /-- The 60 days elapsed and the collective infrastructure is not available (n.º 2). -/
+  decorridoPrazoSemDisponibilidade : Bool
+  /-- The owners bear the cost of altering the existing infrastructure. -/
+  encargoDosProprietarios : Bool
+  /-- Invested capital of the condóminos (any unit). -/
+  capitalInvestido : Nat
+  /-- Invested capital represented by the condóminos who vote for the opposition. -/
+  capitalOpositor : Nat
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 1 a) (vigor 1900-01-01). Opposition is allowed when, after the communication, the owners
+installed within 60 days a collective infrastructure ensuring the same services and technology. -/
+def oposicaoAlineaA (p : Pedido64) : Bool :=
+  match p.instalada with
+  | some (c, d) => c.equivalente && noPrazoDias p.comunicacao d 60
+  | none => false
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 1 b) (vigor 1900-01-01). Opposition is allowed when the building already has a collective
+infrastructure ensuring the same services and technology. -/
+def oposicaoAlineaB (p : Pedido64) : Bool :=
+  match p.existente with
+  | some c => c.equivalente
+  | none => false
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 2 (vigor 1900-01-01). Opposition by a vote of at least two thirds of the invested capital,
+when the owners decided not to install (or the 60 days elapsed without it) and the cost is not theirs. -/
+def oposicaoPorDeliberacao (p : Pedido64) : Bool :=
+  (p.decidiramNaoInstalar || p.decorridoPrazoSemDisponibilidade) && !p.encargoDosProprietarios
+    && decide (3 * p.capitalOpositor ≥ 2 * p.capitalInvestido)
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 1, n.º 2 (vigor 1900-01-01). The owners or the administration may oppose only in the
+cases of n.º 1 a), n.º 1 b) or, by the vote, n.º 2. -/
+def podeOporSe (p : Pedido64) : Bool :=
+  oposicaoAlineaA p || oposicaoAlineaB p || oposicaoPorDeliberacao p
+
+/-- Who convenes the assembly that considers the proposal. -/
+inductive Convocante
+  | condominoInteressado
+  | emRepresentacaoDeArrendatarioOuOcupante
+  | outro
+  deriving DecidableEq, Repr
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 3 (vigor 1900-01-01). The assembly is convened by the interested condómino, or by one
+acting for the tenant or occupant who wants the service. -/
+def convocanteLegitimo : Convocante → Bool
+  | .condominoInteressado => true
+  | .emRepresentacaoDeArrendatarioOuOcupante => true
+  | .outro => false
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 4 (vigor 1900-01-01). A proposal communicated after the convocation is added to the
+agenda if the convened are notified at least five days before the meeting. -/
+def aditamentoValido (notificacao reuniao : Date) : Bool := decide (notificacao.addDays 5 ≤ reuniao)
+
+/-- Source: DL 123/2009 [decreto] art. 64 n.º 5 (vigor 1900-01-01). The individual infrastructure must be dismantled when both a
+collective one with the same technology and services is installed and damage to third parties from the installation is proven. -/
+def desmontagemObrigatoria (coletivaEquivalenteInstalada : Bool) (danosComprovados : Bool) : Bool :=
+  coletivaEquivalenteInstalada && danosComprovados
+
+/-- With the cost on the owners and no equivalent collective infrastructure, no vote allows the opposition, even unanimous. -/
+theorem sem_oposicao_se_encargo (p : Pedido64) (h : p.encargoDosProprietarios = true)
+    (ha : oposicaoAlineaA p = false) (hb : oposicaoAlineaB p = false) : podeOporSe p = false := by
+  simp [podeOporSe, oposicaoPorDeliberacao, h, ha, hb]
+
+/-- The two-thirds threshold is exactly "pelo menos": 2 of 3 units is enough, 1 of 3 and 66 of 100 are not. -/
+theorem limiar_dois_tercos :
+    (3 * 2 ≥ 2 * 3) ∧ ¬ (3 * 1 ≥ 2 * 3) ∧ ¬ (3 * 66 ≥ 2 * 100) ∧ (3 * 67 ≥ 2 * 100) := by decide
+
+/-- Installing the collective infrastructure on the 61st day does not support opposition under alínea a). -/
+theorem dia_61_nao_basta :
+    oposicaoAlineaA ⟨⟨2020, 1, 1⟩, none, some (⟨true, true⟩, Date.addDays ⟨2020, 1, 1⟩ 61), false, false, false, 0, 0⟩ = false ∧
+    oposicaoAlineaA ⟨⟨2020, 1, 1⟩, none, some (⟨true, true⟩, Date.addDays ⟨2020, 1, 1⟩ 60), false, false, false, 0, 0⟩ = true := by
+  decide
+
+/-! ## Artigo 67: who may be an ITED designer -/
+
+/-- The ways to be an ITED designer (artigo 67 n.º 1). -/
+structure Qualificacao67 where
+  /-- a) engineer or technical engineer in a professional body, who is considered qualified under the law on the
+  qualification required to subscribe projects. -/
+  engenheiroHabilitado : Bool
+  /-- b) engineer or technical engineer registered after the recognition of equivalent qualifications. -/
+  reconhecimentoEquivalente : Bool
+  /-- c) citizen of the EU/EEA with equivalent qualifications, providing services, with prior declaration to the Ordem. -/
+  cidadaoUEcomDeclaracaoPrevia : Bool
+  /-- d) other technician registered with ICP-ANACOM as ITED designer on the date the decree-law entered into force. -/
+  inscritoAnacomNaEntradaEmVigor : Bool
+
+/-- Source: DL 123/2009 [decreto] art. 67 n.º 1 (vigor 2013-09-08). A person may be an ITED designer through any of the four ways. -/
+def podeSerProjetista (q : Qualificacao67) : Bool :=
+  q.engenheiroHabilitado || q.reconhecimentoEquivalente || q.cidadaoUEcomDeclaracaoPrevia || q.inscritoAnacomNaEntradaEmVigor
+
+/-- Source: DL 123/2009 [decreto] art. 67 n.º 2 (vigor 2013-09-08). A designer by alínea d) alone may subscribe projects only for
+buildings whose estimated budget is up to class 2; the others have no such limit. `classe` is the class of the work. -/
+def podeSubscrever (q : Qualificacao67) (classe : Nat) : Bool :=
+  q.engenheiroHabilitado || q.reconhecimentoEquivalente || q.cidadaoUEcomDeclaracaoPrevia
+    || (q.inscritoAnacomNaEntradaEmVigor && decide (classe ≤ 2))
+
+/-- A designer who is so only by alínea d) cannot subscribe a project of class 3 or higher, but can one of class 2. -/
+theorem so_alinea_d_limitado :
+    podeSubscrever ⟨false, false, false, true⟩ 2 = true ∧ podeSubscrever ⟨false, false, false, true⟩ 3 = false := by decide
+
+/-- Whoever may subscribe some work is a designer (n.º 2 only narrows what a designer may subscribe). -/
+theorem subscrever_implica_projetista (q : Qualificacao67) (c : Nat) :
+    podeSubscrever q c = true → podeSerProjetista q = true := by
+  cases q with | mk a b c' d => cases a <;> cases b <;> cases c' <;> cases d <;> simp [podeSubscrever, podeSerProjetista]
+
+/-! ## Artigos 69 and 76: duties of the designer and of the installer, 78 and 79: training bodies -/
+
+/-- Continuing training: in each period of five years, at least 50 hours. -/
+def formacaoQuinquenalCumprida (horas : Nat) : Bool := decide (50 ≤ horas)
+
+/-- Facts to assess the duties of an ITED designer (artigo 69 n.º 1). -/
+structure Projetista69 where
+  /-- a) the project follows artigo 70 and the technical norms. -/
+  projetoConforme : Bool
+  /-- b) a termo de responsabilidade was issued. -/
+  emitiuTermo : Bool
+  /-- Date of the signature of the technical project. -/
+  assinaturaProjeto : Date
+  /-- Date on which the termo was submitted to ANACOM. -/
+  submissaoAnacom : Option Date
+  /-- Date on which the termo was submitted to the dono da obra. -/
+  submissaoDonoDaObra : Option Date
+  /-- d) follows the work (by himself or an agent), notes it in the livro de obra. -/
+  acompanhouObra : Bool
+  /-- d) final confirmation in the book that the installation follows the project. -/
+  confirmacaoFinal : Bool
+  /-- e) hours of training in the five-year period, at a body of artigo 77. -/
+  horasFormacaoQuinquenio : Nat
+
+/-- Source: DL 123/2009 [decreto] art. 69 n.º 1 c) (vigor 2017-08-01). The termo goes to ANACOM and to the dono da obra within 10 days of the
+signature of the technical project. -/
+def termoProjetistaNoPrazo (p : Projetista69) : Bool :=
+  entregueNoPrazo p.assinaturaProjeto p.submissaoAnacom 10 && entregueNoPrazo p.assinaturaProjeto p.submissaoDonoDaObra 10
+
+/-- Source: DL 123/2009 [decreto] art. 69 n.º 1 a), b), c), d), e) (vigor 2017-08-01). The designer meets all the duties: project per norms,
+termo issued and submitted on time, work followed with final confirmation, 50 hours of training per five years. -/
+def projetistaCumpre (p : Projetista69) : Bool :=
+  p.projetoConforme && p.emitiuTermo && termoProjetistaNoPrazo p && p.acompanhouObra && p.confirmacaoFinal
+    && formacaoQuinquenalCumprida p.horasFormacaoQuinquenio
+
+/-- Facts to assess the duties of an ITED installer (artigo 76 n.º 1). -/
+structure Instalador76 where
+  /-- a) the title is up to date; `exigeTitulo` is false when the installer needs none ("nos casos aplicáveis"). -/
+  exigeTitulo : Bool
+  tituloAtualizado : Bool
+  /-- b) only conforming equipment and materials. -/
+  equipamentosConformes : Bool
+  /-- c) installed per the project and the technical norms. -/
+  instaladoConformeProjeto : Bool
+  /-- d) termo de execução issued. -/
+  emitiuTermo : Bool
+  /-- Date of the conclusion of the installation. -/
+  conclusao : Date
+  /-- e) submission dates of the termo to ANACOM, dono da obra, diretor da obra, diretor de fiscalização, proprietário
+  or administração (in this order). -/
+  submissoes : List (Option Date)
+  /-- f) hours of training in the five-year period. -/
+  horasFormacaoQuinquenio : Nat
+
+/-- Source: DL 123/2009 [decreto] art. 76 n.º 1 e) (vigor 2017-08-01). The termo is submitted to the five recipients within 10 days
+of the conclusion of the installation. -/
+def termoInstaladorNoPrazo (i : Instalador76) : Bool :=
+  decide (i.submissoes.length = 5) && i.submissoes.all (fun s => entregueNoPrazo i.conclusao s 10)
+
+/-- Source: DL 123/2009 [decreto] art. 76 n.º 1 a), b), c), d), e), f) (vigor 2017-08-01). The installer meets all the duties of the list. -/
+def instaladorCumpre (i : Instalador76) : Bool :=
+  (!i.exigeTitulo || i.tituloAtualizado) && i.equipamentosConformes && i.instaladoConformeProjeto && i.emitiuTermo
+    && termoInstaladorNoPrazo i && formacaoQuinquenalCumprida i.horasFormacaoQuinquenio
+
+/-- Source: DL 123/2009 [decreto] art. 76 n.º 4 (vigor 2017-08-01). The ITED may be connected to public networks or used to provide
+public electronic communications only after the termo de execução was issued and submitted to ANACOM. -/
+def ligacaoPermitida (termoEmitido termoSubmetidoAnacom : Bool) : Bool := termoEmitido && termoSubmetidoAnacom
+
+/-- The 10th day is on time, the 11th is not (designer's termo). -/
+theorem prazo_10_dias_projetista :
+    termoProjetistaNoPrazo ⟨true, true, ⟨2020, 3, 1⟩, some ⟨2020, 3, 11⟩, some ⟨2020, 3, 11⟩, true, true, 50⟩ = true ∧
+    termoProjetistaNoPrazo ⟨true, true, ⟨2020, 3, 1⟩, some ⟨2020, 3, 11⟩, some ⟨2020, 3, 12⟩, true, true, 50⟩ = false := by
+  decide
+
+/-- 49 hours of training in the five years do not meet artigos 69 n.º 1 e) and 76 n.º 1 f); 50 do. -/
+theorem formacao_limiar : formacaoQuinquenalCumprida 49 = false ∧ formacaoQuinquenalCumprida 50 = true := by decide
+
+/-- Source: DL 123/2009 [decreto] art. 78 n.º 2 (vigor 2013-09-08). The certification of a training body, express or tacit, is
+communicated by electronic means to the central service of the training ministry within 10 days. -/
+def certificacaoComunicadaNoPrazo (certificacao comunicacao : Date) : Bool := noPrazoDias certificacao comunicacao 10
+
+/-- Source: DL 123/2009 [decreto] art. 78 n.º 3 (vigor 2013-09-08). The certification procedure starts only after payment of the fees due,
+at the filing of the request: the start is the later of filing and payment, and there is none without payment. -/
+def inicioProcedimentoCertificacao (apresentacao : Date) (pagamentoTaxas : Option Date) : Option Date :=
+  pagamentoTaxas.map (fun p => if apresentacao ≤ p then p else apresentacao)
+
+/-- Facts to assess the duties of a training body (artigo 79). -/
+structure Formadora79 where
+  /-- a) gives the ITED courses, continuing training included, per artigo 77. -/
+  ministraCursos : Bool
+  /-- b) uses only equipment and premises that meet the ICP-ANACOM requirements. -/
+  equipamentosEInstalacoesConformes : Bool
+  /-- c) the trainers are duly qualified. -/
+  formadoresHabilitados : Bool
+  /-- d) periodic calibration of the equipment, documented in a plan. -/
+  calibracaoDocumentada : Bool
+  /-- End date of a course and the date of the information to ICP-ANACOM on trainees with and without success. -/
+  fimDoCurso : Date
+  informacaoAprovados : Option Date
+  /-- f) prior communication of each action: date of the communication, start of the action, and whether it gave
+  place, date and time. -/
+  comunicacaoPrevia : Option Date
+  inicioDaAcao : Date
+  indicouLocalDataHora : Bool
+
+/-- Source: DL 123/2009 [decreto] art. 79 e) (vigor 2013-09-08). The information on trainees, per course, goes to ICP-ANACOM within 15 days
+of the end of the course. -/
+def informacaoFormandosNoPrazo (f : Formadora79) : Bool := entregueNoPrazo f.fimDoCurso f.informacaoAprovados 15
+
+/-- Source: DL 123/2009 [decreto] art. 79 f) (vigor 2013-09-08). Each training action is communicated to ICP-ANACOM beforehand (strictly
+before its start), with place, date and time. -/
+def comunicacaoPreviaValida (f : Formadora79) : Bool :=
+  match f.comunicacaoPrevia with
+  | some c => decide (c < f.inicioDaAcao) && f.indicouLocalDataHora
+  | none => false
+
+/-- Source: DL 123/2009 [decreto] art. 79 a), b), c), d), e), f) (vigor 2013-09-08). The training body meets all its duties. -/
+def formadoraCumpre (f : Formadora79) : Bool :=
+  f.ministraCursos && f.equipamentosEInstalacoesConformes && f.formadoresHabilitados && f.calibracaoDocumentada
+    && informacaoFormandosNoPrazo f && comunicacaoPreviaValida f
+
+/-! ## Artigo 75: professional title of the installer -/
+
+/-- A decision of ICP-ANACOM on a request for the title: date and whether it grants it. -/
+abbrev Decisao75 := Date × Bool
+
+/-- Source: DL 123/2009 [decreto] art. 75 n.º 1 (vigor 2013-09-08). Practising as an installer of the kinds in the subalíneas i) and ii) of
+the previous artigo depends on holding a valid title issued by ICP-ANACOM; the other installers need none here. -/
+def podeExercer (categoriaIouII : Bool) (tituloValido : Bool) : Bool := !categoriaIouII || tituloValido
+
+/-- Source: DL 123/2009 [decreto] art. 75 n.º 3 (vigor 2013-09-08). Outside the n.º 2 case, ICP-ANACOM has 20 days from the regular
+filing (with the certificate of qualifications) to decide, after which the request is tacitly granted; a refusal after the 20 days
+comes too late. On `hoje`, with no decision yet, the grant is tacit once the 20 days have passed. -/
+def deferimentoTacito (pedidoRegular : Bool) (entrega : Date) (decisao : Option Decisao75) (hoje : Date) : Bool :=
+  pedidoRegular &&
+    (match decisao with
+     | none => decide (entrega.addDays 20 < hoje)
+     | some (d, _) => decide (entrega.addDays 20 < d))
+
+/-- Source: DL 123/2009 [decreto] art. 75 n.º 3 (vigor 2013-09-08). The proofs of submission of the request and of payment of the fee
+count, for all legal effects, as the title during the tacit grant. -/
+def valeComoTitulo (tacito : Bool) (comprovativoPedido comprovativoTaxa : Bool) : Bool :=
+  tacito && comprovativoPedido && comprovativoTaxa
+
+/-- Source: DL 123/2009 [decreto] art. 75 n.º 2, n.º 3 (vigor 2013-09-08). The applicant holds the title: by an express grant in time
+or, outside the EU/EEA recognition case, tacitly. In the recognition case the title is issued with the deferral decision
+under the other law, so only an express grant counts (`decisaoDeferida`). -/
+def temTitulo (reconhecimentoUE : Bool) (pedidoRegular : Bool) (entrega : Date) (decisao : Option Decisao75) (hoje : Date)
+    (comprovativos : Bool) : Bool :=
+  if reconhecimentoUE then
+    (match decisao with | some (_, g) => g | none => false)
+  else
+    (match decisao with
+     | some (d, true) => decide (d ≤ entrega.addDays 20) || deferimentoTacito pedidoRegular entrega decisao hoje
+     | some (_, false) => deferimentoTacito pedidoRegular entrega decisao hoje && comprovativos
+     | none => valeComoTitulo (deferimentoTacito pedidoRegular entrega none hoje) comprovativos comprovativos)
+
+/-- Source: DL 123/2009 [decreto] art. 75 n.º 4 (vigor 2013-09-08). References to installers habilitados by ICP-ANACOM include the
+professionals of the subalínea iii), unless the provision says otherwise. -/
+def referenciaAbrangeSubalineaIII (contrarioNaNorma : Bool) : Bool := !contrarioNaNorma
+
+/-- The 20th day after filing is still inside ANACOM's time; the tacit grant exists from the 21st day. -/
+theorem tacito_a_partir_do_dia_21 :
+    deferimentoTacito true ⟨2020, 1, 1⟩ none (Date.addDays ⟨2020, 1, 1⟩ 20) = false ∧
+    deferimentoTacito true ⟨2020, 1, 1⟩ none (Date.addDays ⟨2020, 1, 1⟩ 21) = true := by decide
+
+/-- A refusal communicated after the 20 days does not undo the tacit grant (reading in the header). -/
+theorem recusa_tardia_nao_desfaz :
+    deferimentoTacito true ⟨2020, 1, 1⟩ (some (Date.addDays ⟨2020, 1, 1⟩ 25, false)) (Date.addDays ⟨2020, 1, 1⟩ 30) = true := by decide
+
+/-! ## Artigo 83: alteration of infrastructures in buildings -/
+
+/-- Facts of an alteration of telecom infrastructures in a building (artigo 83). -/
+structure Alteracao83 where
+  /-- A simplified technical project was made before the alteration. -/
+  projetoSimplificadoPrevio : Bool
+  projetistaHabilitado : Bool
+  instaladorHabilitado : Bool
+  /-- Done per the ITED manual. -/
+  conformeManual : Bool
+  /-- Date of conclusion of the project, of the installation. -/
+  conclusaoProjeto : Date
+  conclusaoInstalacao : Date
+  /-- Dates of delivery of the designer's termo to: dono de obra or administração, requesting condóminos, ICP-ANACOM. -/
+  termosProjetista : List (Option Date)
+  /-- Same for the installer's termo. -/
+  termosInstalador : List (Option Date)
+
+/-- Source: DL 123/2009 [decreto] art. 83 n.º 2 (vigor 2013-09-08). The designer and the installer deliver their termos to the dono de
+obra or the administration, to the requesting condóminos and to ICP-ANACOM within 10 days of the respective conclusion. -/
+def termosEntreguesNoPrazo (a : Alteracao83) : Bool :=
+  decide (a.termosProjetista.length = 3) && a.termosProjetista.all (fun s => entregueNoPrazo a.conclusaoProjeto s 10)
+    && decide (a.termosInstalador.length = 3) && a.termosInstalador.all (fun s => entregueNoPrazo a.conclusaoInstalacao s 10)
+
+/-- Source: DL 123/2009 [decreto] art. 83 n.º 1, n.º 2 (vigor 2013-09-08). The alteration complies with the artigo: simplified project made
+beforehand by a qualified designer, installation by a qualified installer, per the ITED manual, and the termos delivered. -/
+def alteracaoConforme (a : Alteracao83) : Bool :=
+  a.projetoSimplificadoPrevio && a.projetistaHabilitado && a.instaladorHabilitado && a.conformeManual && termosEntreguesNoPrazo a
+
+/-! ## Artigo 89: classification and frames of the fines -/
+
+/-- Size of the offender, as in the frames of n.os 7 to 10. -/
+inductive Porte
+  | pessoaSingular
+  | microempresa
+  | pequenaEmpresa
+  | mediaEmpresa
+  | grandeEmpresa
+  deriving DecidableEq, Repr
+
+inductive Gravidade
+  | grave
+  | muitoGrave
+  deriving DecidableEq, Repr
+
+/-- A fine frame: minimum and maximum, in cents. -/
+structure Intervalo where
+  min : Cents
+  max : Cents
+  deriving DecidableEq, Repr
+
+/-- An offence is the pair (n.º of artigo 89, alínea). -/
+abbrev Infracao := Nat × String
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 7 (vigor 2017-08-01). Frames of the "graves" of n.º 1, by size of the offender. -/
+def quadroN7 : Porte → Intervalo
+  | .pessoaSingular => ⟨eur 500, eur 7500⟩
+  | .microempresa => ⟨eur 1000, eur 10000⟩
+  | .pequenaEmpresa => ⟨eur 2000, eur 25000⟩
+  | .mediaEmpresa => ⟨eur 4000, eur 50000⟩
+  | .grandeEmpresa => ⟨eur 10000, eur 1000000⟩
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 8 (vigor 2017-08-01). Frames of the "muito graves" of n.º 1 and of n.º 4 on matter of chapters
+II, III and IV. -/
+def quadroN8 : Porte → Intervalo
+  | .pessoaSingular => ⟨eur 1000, eur 20000⟩
+  | .microempresa => ⟨eur 2000, eur 50000⟩
+  | .pequenaEmpresa => ⟨eur 6000, eur 150000⟩
+  | .mediaEmpresa => ⟨eur 10000, eur 450000⟩
+  | .grandeEmpresa => ⟨eur 20000, eur 5000000⟩
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 9 (vigor 2017-08-01). Frames of the "graves" of n.os 2 and 3. -/
+def quadroN9 : Porte → Intervalo
+  | .pessoaSingular => ⟨eur 500, eur 5000⟩
+  | .microempresa => ⟨eur 750, eur 7500⟩
+  | .pequenaEmpresa => ⟨eur 1500, eur 15000⟩
+  | .mediaEmpresa => ⟨eur 3000, eur 50000⟩
+  | .grandeEmpresa => ⟨eur 7500, eur 250000⟩
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 10 (vigor 2017-08-01). Frames of the "muito graves" of n.os 2 and 3 and of n.º 4 on matter of
+chapters V and VI. -/
+def quadroN10 : Porte → Intervalo
+  | .pessoaSingular => ⟨eur 1000, eur 10000⟩
+  | .microempresa => ⟨eur 1500, eur 15000⟩
+  | .pequenaEmpresa => ⟨eur 4000, eur 50000⟩
+  | .mediaEmpresa => ⟨eur 8000, eur 250000⟩
+  | .grandeEmpresa => ⟨eur 16000, eur 1000000⟩
+
+/-- The alíneas of n.º 1 that are in force ("b)" and "r)" are "(Revogada.)"). -/
+def existentesN1 : List String := ["a", "c", "d", "e", "f", "g", "h", "i", "j", "l", "m", "n", "o", "p", "q"]
+/-- The alíneas of n.º 2 in force. -/
+def existentesN2 : List String :=
+  ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "n", "o", "r", "s", "u", "x", "z", "aa", "bb", "cc", "dd", "ee"]
+/-- The alíneas of n.º 3 in force. -/
+def existentesN3 : List String := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "n", "o", "q", "r", "s", "u", "x", "z"]
+/-- The alíneas of n.º 4. -/
+def existentesN4 : List String := ["a", "b", "c"]
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 5 (vigor 2017-08-01). The "contraordenações graves": d) and i) of n.º 1; d), i), j) and dd) of
+n.º 2; d), h) and i) of n.º 3. -/
+def graves : List Infracao :=
+  [(1, "d"), (1, "i"), (2, "d"), (2, "i"), (2, "j"), (2, "dd"), (3, "d"), (3, "h"), (3, "i")]
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 6 (vigor 2017-08-01). The "contraordenações muito graves": the listed alíneas of n.os 1, 2 and
+3 (n.º 4 is entirely muito grave and is handled in `gravidade`). -/
+def muitoGraves : List Infracao :=
+  [(1, "a"), (1, "c"), (1, "e"), (1, "f"), (1, "g"), (1, "h"), (1, "j"), (1, "l"), (1, "m"), (1, "n"), (1, "o"), (1, "p"), (1, "q"),
+   (2, "a"), (2, "b"), (2, "c"), (2, "e"), (2, "f"), (2, "g"), (2, "h"), (2, "n"), (2, "o"), (2, "r"), (2, "s"), (2, "u"), (2, "x"),
+   (2, "z"), (2, "aa"), (2, "bb"), (2, "cc"), (2, "ee"),
+   (3, "a"), (3, "b"), (3, "c"), (3, "e"), (3, "f"), (3, "g"), (3, "j"), (3, "n"), (3, "o"), (3, "q"), (3, "r"), (3, "s"), (3, "u"),
+   (3, "x"), (3, "z")]
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 5, n.º 6 (vigor 2017-08-01). The gravity of an offence; `none` for an alínea that is not an
+offence in force. -/
+def gravidade (i : Infracao) : Option Gravidade :=
+  if graves.contains i then some .grave
+  else if muitoGraves.contains i || (i.1 == 4 && existentesN4.contains i.2) then some .muitoGrave
+  else none
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 7, n.º 8, n.º 9, n.º 10 (vigor 2017-08-01). The fine frame for an offence of gravity `g` of n.º
+`par`, committed by an offender of size `p`; `capitulo` is the chapter of the matter, used only for n.º 4. `none` when the
+artigo gives no frame. -/
+def quadro (g : Gravidade) (par : Nat) (capitulo : Nat) (p : Porte) : Option Intervalo :=
+  match g, par with
+  | .grave, 1 => some (quadroN7 p)
+  | .muitoGrave, 1 => some (quadroN8 p)
+  | .muitoGrave, 4 =>
+      if capitulo = 2 ∨ capitulo = 3 ∨ capitulo = 4 then some (quadroN8 p)
+      else if capitulo = 5 ∨ capitulo = 6 then some (quadroN10 p)
+      else none
+  | .grave, 2 => some (quadroN9 p)
+  | .grave, 3 => some (quadroN9 p)
+  | .muitoGrave, 2 => some (quadroN10 p)
+  | .muitoGrave, 3 => some (quadroN10 p)
+  | _, _ => none
+
+/-- Source: DL 123/2009 [decreto] art. 89 n.º 3 i), n.º 1 (vigor 2017-08-01). Opposing an individual infrastructure outside the
+situations of artigo 64 (n.º 1 a), b) and n.º 2) is the offence of 89 n.º 3 i). -/
+def contraOrdenacaoOposicaoIndevida (p : Pedido64) (opos : Bool) : Bool := opos && !podeOporSe p
+
+/-- Every alínea in force of n.os 1 to 4 has exactly one gravity: n.os 5 and 6 are a partition. -/
+theorem classificacao_total_e_exclusiva :
+    (∀ a ∈ existentesN1, (graves.contains (1, a) || muitoGraves.contains (1, a)) = true ∧
+        !(graves.contains (1, a) && muitoGraves.contains (1, a)) = true) ∧
+    (∀ a ∈ existentesN2, (graves.contains (2, a) || muitoGraves.contains (2, a)) = true ∧
+        !(graves.contains (2, a) && muitoGraves.contains (2, a)) = true) ∧
+    (∀ a ∈ existentesN3, (graves.contains (3, a) || muitoGraves.contains (3, a)) = true ∧
+        !(graves.contains (3, a) && muitoGraves.contains (3, a)) = true) := by decide
+
+/-- Every alínea listed in n.os 5 and 6 is an offence in force of the corresponding n.º. -/
+theorem listas_so_com_alineas_existentes :
+    (∀ i ∈ graves ++ muitoGraves,
+      (i.1 = 1 ∧ i.2 ∈ existentesN1) ∨ (i.1 = 2 ∧ i.2 ∈ existentesN2) ∨ (i.1 = 3 ∧ i.2 ∈ existentesN3)) := by decide
+
+/-- In each table the minimum and the maximum do not decrease with the size of the offender, and the minimum is below the maximum. -/
+theorem quadros_monotonos :
+    ∀ q ∈ [quadroN7, quadroN8, quadroN9, quadroN10],
+      (∀ p, (q p).min < (q p).max) ∧
+      (q .pessoaSingular).min ≤ (q .microempresa).min ∧ (q .microempresa).min ≤ (q .pequenaEmpresa).min ∧
+      (q .pequenaEmpresa).min ≤ (q .mediaEmpresa).min ∧ (q .mediaEmpresa).min ≤ (q .grandeEmpresa).min ∧
+      (q .pessoaSingular).max ≤ (q .microempresa).max ∧ (q .microempresa).max ≤ (q .pequenaEmpresa).max ∧
+      (q .pequenaEmpresa).max ≤ (q .mediaEmpresa).max ∧ (q .mediaEmpresa).max ≤ (q .grandeEmpresa).max := by
+  intro q hq
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl <;>
+    refine ⟨fun p => ?_, ?_⟩ <;> first
+      | (cases p <;> decide)
+      | decide
+
+/-- For the same size, the frame of a "muito grave" is above that of a "grave" (minimum and maximum), both for n.º 1 (n.os 7, 8)
+and for n.os 2 and 3 (n.os 9, 10). -/
+theorem muito_grave_acima_de_grave (p : Porte) :
+    (quadroN7 p).min ≤ (quadroN8 p).min ∧ (quadroN7 p).max ≤ (quadroN8 p).max ∧
+    (quadroN9 p).min ≤ (quadroN10 p).min ∧ (quadroN9 p).max ≤ (quadroN10 p).max := by
+  cases p <;> decide
+
+/-- An offence of n.º 4 on matter outside chapters II to VI has no frame (reading in the header: the chapter of the provision
+concerned; artigos 87 and 105, to which n.º 4 a) and b) refer, are in chapters VII and VIII). -/
+theorem n4_fora_dos_capitulos_sem_quadro (p : Porte) (c : Nat) (h : c = 1 ∨ c ≥ 7) :
+    quadro .muitoGrave 4 c p = none := by
+  have h1 : ¬ (c = 2 ∨ c = 3 ∨ c = 4) := by omega
+  have h2 : ¬ (c = 5 ∨ c = 6) := by omega
+  simp [quadro, h1, h2]
+
+/-- In chapters II to IV the n.º 4 offences have the frame of n.º 8, in V and VI that of n.º 10, and the second is lower for every size. -/
+theorem n4_quadros_por_capitulo (p : Porte) :
+    quadro .muitoGrave 4 3 p = some (quadroN8 p) ∧ quadro .muitoGrave 4 5 p = some (quadroN10 p) ∧
+    (quadroN10 p).max ≤ (quadroN8 p).max := by
+  cases p <;> decide
+
+/-! ## Artigo 90: accessory sanctions -/
+
+/-- The accessory sanctions of n.º 1. -/
+inductive Sancao
+  | perdaDeObjetos
+  | interdicaoDaAtividade
+  | privacaoDeConcursos
+  deriving DecidableEq, Repr
+
+/-- Offences to which n.º 1 b) (interdiction of the activity) applies; the alínea s) of n.º 2 only in its first part. -/
+def alvosInterdicao : List Infracao :=
+  [(2, "e"), (2, "n"), (2, "o"), (2, "s"), (2, "u"), (2, "x"), (3, "e"), (3, "i"), (3, "j"), (3, "o"), (3, "q"), (3, "u")]
+
+/-- Offences to which n.º 1 c) (deprivation of the right to take part in tenders) applies. -/
+def alvosPrivacao : List Infracao := [(1, "f"), (1, "g"), (1, "h"), (1, "o"), (1, "r"), (2, "f"), (2, "i")]
+
+/-- Source: DL 123/2009 [decreto] art. 90 n.º 1 (vigor 2013-09-08). Sanction `s` may be applied to the offence `i` when the gravity and the
+culpa justify it (`justifica`). `primeiraParteS` says that the offence of n.º 2 s) is the one of its first part. Alínea a): loss of
+the illicit objects, for 89 n.º 2 z); b) interdiction; c) deprivation. -/
+def sancaoAplicavel (s : Sancao) (i : Infracao) (justifica : Bool) (primeiraParteS : Bool) : Bool :=
+  justifica &&
+    (match s with
+     | .perdaDeObjetos => i == (2, "z")
+     | .interdicaoDaAtividade => alvosInterdicao.contains i && (i != (2, "s") || primeiraParteS)
+     | .privacaoDeConcursos => alvosPrivacao.contains i)
+
+/-- Source: DL 123/2009 [decreto] art. 90 n.º 1 b), c) (vigor 2013-09-08). The interdiction and the deprivation last at most two years
+(24 months). -/
+def duracaoAdmissivel (s : Sancao) (meses : Nat) : Bool :=
+  match s with
+  | .perdaDeObjetos => true
+  | _ => decide (meses ≤ 24)
+
+/-- Source: DL 123/2009 [decreto] art. 90 n.º 2 (vigor 2013-09-08). Seized objects that, after notification of the interested parties, are
+not claimed within 60 days are lost to the State. `hoje` is later than the 60th day. -/
+def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamado : Bool) : Bool :=
+  !reclamado && decide (notificacao.addDays 60 < hoje)
+
+/-- Source: DL 123/2009 [decreto] art. 90 n.º 4 (vigor 2013-09-08). A title attributed by ICP-ANACOM is suspended for the same period as
+the interdiction applied to its holder (in months; none if there is no such title). -/
+def suspensaoDoTitulo (interdicaoMeses : Option Nat) (tituloDoAnacom : Bool) : Option Nat :=
+  if tituloDoAnacom then interdicaoMeses else none
+
+/-- The deprivation of n.º 1 c) refers to alínea r) of 89 n.º 1, which is "(Revogada.)": it is not among the alíneas in force
+and has no gravity and no fine frame. All the other targets of n.º 1 b) and c) exist and are offences. -/
+theorem privacao_refere_alinea_revogada :
+    ((1, "r") ∈ alvosPrivacao) ∧ ("r" ∉ existentesN1) ∧ gravidade (1, "r") = none ∧
+    (∀ i ∈ alvosPrivacao, i ≠ (1, "r") → (gravidade i).isSome = true) ∧
+    (∀ i ∈ alvosInterdicao, (gravidade i).isSome = true) := by decide
+
+/-- The interdiction of the activity cannot be applied to an offence not in its list, nor that of n.º 2 s) outside the first part. -/
+theorem interdicao_so_nos_alvos :
+    sancaoAplicavel .interdicaoDaAtividade (2, "s") true false = false ∧
+    sancaoAplicavel .interdicaoDaAtividade (2, "s") true true = true ∧
+    sancaoAplicavel .interdicaoDaAtividade (1, "a") true true = false ∧
+    sancaoAplicavel .perdaDeObjetos (2, "z") false true = false := by decide
+
+/-! ## Artigo 91 n.os 6 and 7: destination of the fines -/
+
+/-- Source: DL 123/2009 [decreto] art. 91 n.º 6, n.º 7 (vigor 2013-09-08). Shares of a fine (State, ICP-ANACOM, local authority) in
+milli-percent: 60 % / 40 %, or 60 % / 20 % / 20 % when the proceedings began from a participation of a local authority. -/
+def reparticaoCoimas (participacaoAutarquia : Bool) : Rate × Rate × Rate :=
+  if participacaoAutarquia then (60000, 20000, 20000) else (60000, 40000, 0)
+
+/-- The shares add to 100 % and so account for every cent, without rounding, in both cases. -/
+theorem reparticao_total (b : Bool) (c : Cents) :
+    (let r := reparticaoCoimas b
+     scaled c r.1 + scaled c r.2.1 + scaled c r.2.2 = scaled c 100000) := by
+  cases b <;> simp [reparticaoCoimas, scaled] <;> omega
+
+/-- The State receives 60 % in both cases. -/
+theorem estado_sempre_60 (b : Bool) : (reparticaoCoimas b).1 = 60000 := by cases b <;> rfl
+
+/-! ## Artigo 94-A: title revoked or suspended -/
+
+/-- Source: DL 123/2009 [decreto] art. 94-A n.º 1 (vigor 2013-09-08). The title is revoked when any element proving the requirements for its
+issue is false. -/
+def revogadoPorFalsidade (elementoFalso : Bool) : Bool := elementoFalso
+
+/-- The measures of n.º 2. -/
+inductive Medida94A
+  | suspensao (meses : Nat)
+  | revogacaoTotal
+  | revogacaoParcial
+  deriving DecidableEq, Repr
+
+/-- Source: DL 123/2009 [decreto] art. 94-A n.º 2 (vigor 2013-09-08). ICP-ANACOM may suspend (up to six months) or revoke, totally or
+partly, the title or certification, when the designer, installer or training body seriously or repeatedly breaches the duties of
+artigos 43, 49, 69, 76 and 79; `artigoViolado` is that artigo. Which measure fits depends on the gravity and the culpa. -/
+def medidaAdmissivel (grave reiterado : Bool) (artigoViolado : Nat) (m : Medida94A) : Bool :=
+  (grave || reiterado) && [43, 49, 69, 76, 79].contains artigoViolado &&
+    (match m with
+     | .suspensao n => decide (n ≤ 6)
+     | _ => true)
+
+/-- Source: DL 123/2009 [decreto] art. 94-A n.º 4 (vigor 2013-09-08). After a revocation no new title may be issued before six months
+have elapsed from the date of the revocation (`hoje` on or after the same day six months later). -/
+def novoTituloPermitido (revogacao hoje : Date) : Bool := decide (addMonths revogacao 6 ≤ hoje)
+
+/-- Source: DL 123/2009 [decreto] art. 94-A n.º 1, n.º 2, n.º 5 (vigor 2013-09-08). The infringer is notified to hand in the title
+voluntarily at ICP-ANACOM, under pain of seizure, when it is revoked for falsity or a measure of n.º 2 is applied. -/
+def notificadoParaEntregar (revogadoPorFalso : Bool) (medidaN2Aplicada : Bool) : Bool := revogadoPorFalso || medidaN2Aplicada
+
+/-- A suspension of seven months is not admissible, one of six is; a grave breach of an artigo not in the list is not. -/
+theorem suspensao_max_seis_meses :
+    medidaAdmissivel true false 76 (.suspensao 6) = true ∧ medidaAdmissivel true false 76 (.suspensao 7) = false ∧
+    medidaAdmissivel true false 70 .revogacaoTotal = false ∧ medidaAdmissivel false false 76 .revogacaoTotal = false := by decide
+
+/-- Revoked on 31 August 2020: a new title is possible on 1 March 2021 but not on 28 February 2021 (reading in the header);
+revoked on 15 March: possible on 15 September, not on 14 September. -/
+theorem seis_meses_exatos :
+    novoTituloPermitido ⟨2020, 8, 31⟩ ⟨2021, 2, 28⟩ = false ∧ novoTituloPermitido ⟨2020, 8, 31⟩ ⟨2021, 3, 1⟩ = true ∧
+    novoTituloPermitido ⟨2020, 3, 15⟩ ⟨2020, 9, 14⟩ = false ∧ novoTituloPermitido ⟨2020, 3, 15⟩ ⟨2020, 9, 15⟩ = true := by decide
+
+/-! ## Artigo 100: transitional regime of the ITUR -/
+
+/-- Last day of the transitional window: 30 days after the publication of the "aviso" of artigo 106 n.º 2 (ITUR manual). -/
+def fimJanelaTransitoria (aviso : Date) : Date := aviso.addDays 30
+
+/-- Source: DL 123/2009 [decreto] art. 100 n.º 1 (vigor 1900-01-01). Alterations of private ITUR made up to 30 days after the aviso must
+provide space for fibre equipment and cabling, its entry and its connection to existing infrastructures by more than one
+electronic communications company. -/
+def n1Aplica (alteracao aviso : Date) : Bool := decide (alteracao ≤ fimJanelaTransitoria aviso)
+
+/-- Source: DL 123/2009 [decreto] art. 100 n.º 1, n.º 2 (vigor 1900-01-01). The alteration meets the requirements: space, entry and connection
+for more than one company, and interconnections with spaces suited to the number of cables and of buildings. -/
+def alteracaoItur (privada espaco entradaELigacaoVariasEmpresas interligacoesAdequadas : Bool) : Bool :=
+  !privada || (espaco && entradaELigacaoVariasEmpresas && interligacoesAdequadas)
+
+/-- Source: DL 123/2009 [decreto] art. 100 n.º 3 (vigor 1900-01-01). The regime of n.os 1 and 2 also applies to private ITUR whose licensing
+processes are filed after the entry into force and up to 30 days after the aviso. -/
+def n3Aplica (entradaEmVigor entrega aviso : Date) : Bool :=
+  decide (entradaEmVigor < entrega) && decide (entrega ≤ fimJanelaTransitoria aviso)
+
+/-- Source: DL 123/2009 [decreto] art. 100 n.º 4 (vigor 1900-01-01). Public ITUR whose processes are filed in the same window must have
+tubing suited to fibre, copper pairs and coaxial cabling, for more than one company. -/
+def n4Cumpre (fibra paresCobre coaxial maisDeUmaEmpresa : Bool) : Bool := fibra && paresCobre && coaxial && maisDeUmaEmpresa
+
+/-- Source: DL 123/2009 [decreto] art. 100 n.º 5 (vigor 1900-01-01). The ITUR design and installation regime of chapter V is mandatory for
+subdivisions and urbanisation works whose processes are filed 30 days after the aviso or later. -/
+def n5Obrigatorio (entrega aviso : Date) : Bool := decide (fimJanelaTransitoria aviso ≤ entrega)
+
+/-- A process filed after the entry into force is always under n.º 3/4 or n.º 5, never neither; on the 30th day after the aviso it is
+under both (hence the "sem prejuízo" of n.º 5). -/
+theorem janela_100 (v e a : Date) (hv : v < e) :
+    (n3Aplica v e a = true ∨ n5Obrigatorio e a = true) ∧
+    (n3Aplica v e a = true ∧ n5Obrigatorio e a = true → e.key = (fimJanelaTransitoria a).key) := by
+  have hv' : v.key < e.key := hv
+  have h1 : n3Aplica v e a = true ↔ e.key ≤ (fimJanelaTransitoria a).key := by
+    simp only [n3Aplica, Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨fun h => h.2, fun h => ⟨hv', h⟩⟩
+  have h2 : n5Obrigatorio e a = true ↔ (fimJanelaTransitoria a).key ≤ e.key := by
+    simp only [n5Obrigatorio, decide_eq_true_eq]
+    exact Iff.rfl
+  rw [h1, h2]
+  omega
+
+/-! ## Artigo 101: agreement with the professional associations -/
+
+/-- Source: DL 123/2009 [decreto] art. 101 (vigor 1900-01-01). ICP-ANACOM and the professional associations must agree, within 30 days of
+the entry into force of the decree-law, the terms of the supply of the information of the other provisions. -/
+def acordoNoPrazo (entradaEmVigor acordo : Date) : Bool := noPrazoDias entradaEmVigor acordo 30
+
+/-! ## Artigo 103: updating of ITED technicians -/
+
+/-- Source: DL 123/2009 [decreto] art. 103 n.º 3 (vigor 1900-01-01). The training actions must be done within one year of the publication of
+the aviso of artigo 106 n.º 2 (last day inclusive). -/
+def prazoFormacaoFim (aviso : Date) : Date := addMonths aviso 12
+
+/-- Source: DL 123/2009 [decreto] art. 103 n.º 3, n.º 4 (vigor 1900-01-01). A technician not covered by a professional association must prove
+to ICP-ANACOM, within that year, that he did the training, otherwise his registration is liable to revocation. `prova` is the date of
+the proof, `hoje` the date of the assessment. -/
+def inscricaoSujeitaARevogacao (naoAbrangidoPorAssociacao : Bool) (aviso hoje : Date) (prova : Option Date) : Bool :=
+  naoAbrangidoPorAssociacao &&
+    (match prova with
+     | none => decide (prazoFormacaoFim aviso < hoje)
+     | some p => decide (prazoFormacaoFim aviso < p))
+
+/-- Proof on the last day of the year is in time, one day later is not; without proof the registration is exposed only after
+the year ended. -/
+theorem prazo_um_ano :
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 10⟩ none = false ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ none = true ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 10⟩) = false ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 11⟩) = true := by decide
+
+end Law.Acts.DL_123_2009.P002

@@ -565,8 +565,8 @@ theorem art342_peneira_250mm_impossivel (l : List Fragmento) (h : ∀ f ∈ l, f
 theorem art342_passa_com_250_micrometros :
     retencao98 250 [⟨mm 5, 99⟩, ⟨100, 1⟩] ∧ ¬ retencao98 malhaImpressa [⟨mm 5, 99⟩, ⟨100, 1⟩] := by
   constructor
-  · simp [retencao98, massaRetida, massaTotal]
-  · exact art342_peneira_250mm_impossivel _ (by simp) (by simp [massaTotal])
+  · simp [retencao98, massaRetida, massaTotal, mm]
+  · exact art342_peneira_250mm_impossivel _ (by simp [mm]) (by simp [massaTotal])
 
 structure Pulsacoes where
   /-- on the vehicle on a roller bench, or on the engine on a test bench -/
@@ -932,8 +932,8 @@ theorem art386z_so_em_280 (s : Nat) (h : formulaAlternativaPermitida s) : altura
   unfold formulaAlternativaPermitida at h
   unfold alturaC
   by_cases h' : s ≤ mm 280
-  · simp [h']; omega
-  · simp [h']; omega
+  · simp only [mm] at *; simp [h']; omega
+  · simp only [mm] at *; simp [h']; omega
 
 /-- Which place the reference plane P belongs to; lateral coordinates from the vehicle's median plane. -/
 inductive LugarP
@@ -1048,6 +1048,10 @@ theorem art390_leituras (b : BancoCinto) :
   by_cases h : b.anguloEncosto < 200
   · have : ¬ 200 ≤ b.anguloEncosto := by omega
     simp [h, this]
+    intro h1 h2
+    rcases h1 with h1 | h1
+    · simp_all
+    · exact h1
   · have : 200 ≤ b.anguloEncosto := by omega
     simp [h, this]
 
@@ -1084,11 +1088,11 @@ def br (s : Nat) (escolheAlternativa : Bool) : Nat :=
 
 /-- The 675 mm of n.º 3 is a floor: the two branches meet at S = 200 mm, so there is no step. -/
 theorem art391_dr_minimo (s : Nat) : dr s = max (10 * mm 675) (10 * mm 315 + 18 * s) := by
-  unfold dr; split <;> omega
+  unfold dr; simp only [mm]; split <;> omega
 
 /-- D is always higher on the reference line than B, whichever formula is used, so the two planes cross it in order. -/
 theorem art391_d_acima_de_b (s : Nat) (alt : Bool) : br s alt < dr s := by
-  unfold dr br; split <;> split <;> omega
+  unfold dr br; simp only [mm]; split <;> split <;> omega
 
 /-- Position of an upper effective anchorage relative to the planes of art. 391. Planes FN and FK are given by their angle with
 the reference line and by the distance from R (0,1 micrometre) at which they cross it. -/

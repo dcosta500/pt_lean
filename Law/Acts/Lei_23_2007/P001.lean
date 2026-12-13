@@ -215,7 +215,7 @@ theorem baixaDensidade_efeito (r : Bool) (s : Situacao) :
     ((∃ c a b m t p, s = .fundo c a b m t p ∨ s = .oic c a b m t p) ∨ (∃ c a f m, s = .sociedade c a f m) →
       situacaoCumprida r true s = situacaoCumprida r false s) := by
   constructor
-  · cases s <;> simp [situacaoCumprida, minimo, eur] <;> intros <;> simp_all <;> omega
+  · cases s <;> simp [situacaoCumprida, minimo, eur] <;> (try intro h) <;> (try simp_all) <;> omega
   · rintro (⟨c, a, b, m, t, p, rfl | rfl⟩ | ⟨c, a, f, m, rfl⟩) <;> rfl
 
 /-- **Finding.** An investment intended for real estate can qualify only through ix), the company route. -/

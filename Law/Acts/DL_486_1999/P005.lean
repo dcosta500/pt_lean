@@ -70,7 +70,8 @@ import Law.Prazos.Counting
 -/
 
 namespace Law.Acts.DL_486_1999.P005
-open Law Law.Date Law.Prazos
+open Law Law.Date
+open Law.Prazos hiding addMonths
 open Law.Civil.GeralObrigacoes (addMonths addYears addMonths_strict addMonths_mono WF le_trans' lt_le)
 open Law.Financeiro.CVM (Sev coimaLo coimaHi coimaAccessoryMax Duty187_7)
 

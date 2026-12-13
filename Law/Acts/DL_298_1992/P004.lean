@@ -62,6 +62,9 @@ import Law.Prazos.Counting
 namespace Law.Acts.DL_298_1992.P004
 open Law Law.Date Law.Prazos
 
+/-- `omega` after unfolding the abbreviations `Rate` and `Cents`, which `omega` does not see through. -/
+macro "omega!" : tactic => `(tactic| ((try simp only [Law.Rate, Law.Cents] at *) <;> omega))
+
 /-- 2,5 % of the total risk exposure amount, the limit used by articles 138-J to 138-L. -/
 def limite25 : Rate := 2500
 
@@ -155,7 +158,7 @@ theorem leituras_excecaoK (t p : Rate) (hp : 0 ≤ p) :
     admissivelK true (some t) true p ≠ admissivelK false (some t) true p ↔ t > 2500 ∧ p ≤ 2500 := by
   simp only [admissivelK, podeDeterminarK, limite25]
   by_cases h1 : t > 2500 <;> by_cases h2 : p > 2500 <;> by_cases h3 : t ≤ p <;>
-    by_cases h4 : p = t <;> simp_all <;> omega
+    by_cases h4 : p = t <;> simp [h1, h2, h3, h4] <;> omega!
 
 /-! ## Institution-specific countercyclical rate -/
 
@@ -238,7 +241,7 @@ theorem media_entre_extremos (l : List (Rate × Cents)) (a b : Rate)
     have h1 : a * k ≤ r * k := Int.mul_le_mul_of_nonneg_right h0.1 h0.2.2
     have h2 : r * k ≤ b * k := Int.mul_le_mul_of_nonneg_right h0.2.1 h0.2.2
     simp only [totalRequisitos, somaPonderada, Int.mul_add]
-    omega
+    omega!
 
 /-- The specific rate exceeds 2,5 % only through a recognised rate (138-J), a rate set for a third country (138-K) or the rate
 for Portugal (138-G n.º 3): without any of them above 2,5 %, the average stays at or below it. -/
@@ -253,7 +256,7 @@ theorem especifica_ate_25 (iP pK : Bool) (l : List (TaxaLocal × Cents))
     simp only at hr hk hpt
     subst hr
     cases f <;> cases k <;> cases j <;> cases iP <;> cases pK <;>
-      simp_all [taxaAplicavelL, limitadaL, limite25] <;> (repeat' split) <;> omega
+      simp_all [taxaAplicavelL, limitadaL, limite25] <;> (repeat' split) <;> omega!
   unfold taxaEspecificaL
   induction l with
   | nil => simp [somaPonderada, totalRequisitos]
@@ -261,7 +264,7 @@ theorem especifica_ate_25 (iP pK : Bool) (l : List (TaxaLocal × Cents))
     have ih' := ih (fun q hq => h q (by simp [hq])) (fun q hq => key q (by simp [hq]))
     have h1 := Int.mul_le_mul_of_nonneg_right (key p (by simp)) (h p (by simp)).1
     simp only [List.map, somaPonderada, totalRequisitos, Int.mul_add] at ih' ⊢
-    omega
+    omega!
 
 /-- The two readings of 138-L n.º 3 differ exactly when the rate for Portugal exceeds 2,5 % and has not been "recognised": then
 the literal reading would bring it back to 2,5 %. -/
@@ -270,7 +273,7 @@ theorem leituras_L3_portugal (pK : Bool) (j : TaxaLocal) :
       j.jurisdicao = .portugal ∧ j.reconhecidaJ = false ∧ j.fixada.getD 0 > 2500 := by
   obtain ⟨q, f, r, k⟩ := j
   cases f <;> cases k <;> cases q <;> cases r <;> cases pK <;>
-    simp [taxaAplicavelL, limitadaL, limite25] <;> omega
+    simp [taxaAplicavelL, limitadaL, limite25] <;> omega!
 
 /-- If "essa percentagem" in 138-K n.º 2 is the rate being set, the exception only allows rates above the 2,5 % that 138-L n.º 4
 would apply anyway to an unrecognised third-country rate. -/
@@ -278,8 +281,8 @@ theorem excecaoK_acima_de_L4 (t p : Rate) (h : admissivelK true (some t) true p 
     limitadaL t false < p := by
   simp only [admissivelK, podeDeterminarK, limite25] at h
   simp at h
-  have : p > 2500 := by omega
-  have : t > 2500 := by omega
+  have : p > 2500 := by omega!
+  have : t > 2500 := by omega!
   simp [limitadaL, limite25, *]
 
 /-- If 138-L n.ºs 3 and 4 were applied literally even where the Banco de Portugal has set its own rate, a rate set under the exception
@@ -328,13 +331,13 @@ theorem escalaP_minimo (n : Nat) (taxa : Nat → Rate) (h : EscalaP n taxa) (k :
   induction k with
   | zero => have := h.1; simp [this]
   | succ k ih =>
-    have h1 := ih (by omega)
+    have h1 := ih (by omega!)
     have h2 := h.2 k hk
     have h3 : taxa k + 500 ≤ taxa (k + 1) := h2
     show (1000 : Int) + 500 * ((k + 1 : Nat) : Int) ≤ taxa (k + 1)
     have h4 : (taxa k : Int) + 500 ≤ taxa (k + 1) := h3
     have h5 : (1000 : Int) + 500 * (k : Int) ≤ taxa k := h1
-    omega
+    omega!
 
 /-- Source: DL 298/1992 [corpo] art. 138-R n.ºs 1, 4 (vigor 2022-12-10). The Banco de Portugal may require an O-SII buffer of up to 3 %
 of the total risk exposure amount; above 3 % only with the authorisation of the European Commission. -/
@@ -371,7 +374,7 @@ def tetoFilialS (mae : MaeS) (gsiiGrupo osiiGrupo : Rate) (autorizadaGrupo : Opt
 less than 2 %. -/
 theorem tetoS_abaixo_de_R (mae : MaeS) (g o : Rate) (h : mae ≠ .outra) :
     (∃ t, tetoFilialS mae g o none = some t ∧ t < 3000) ↔ g < 2000 ∧ o < 2000 := by
-  cases mae <;> simp [tetoFilialS, reservaGrupoS] at h ⊢ <;> omega
+  cases mae <;> simp [tetoFilialS, reservaGrupoS] at h ⊢ <;> omega!
 
 /-- Source: DL 298/1992 [corpo] art. 138-T n.º 3 (vigor 2022-12-10). Notice to the European Systemic Risk Board before publishing
 the decision to require an O-SII buffer: one month for 138-R n.º 1 (up to 3 %), three months for n.º 4 (above 3 %). -/
@@ -541,7 +544,7 @@ theorem tres_regimes (x : Bool) (d : DecisaoU) (h : d.aumenta = true) (hr : d.re
     (avisoUmMesV7 d, parecerV9 x d, autorizacaoW d) ∈
       [(true, false, false), (false, true, false), (false, false, true)] := by
   by_cases h1 : d.combinadaPropria ≤ 3000 <;> by_cases h2 : d.combinadaPropria ≤ 5000 <;>
-    cases x <;> simp [avisoUmMesV7, parecerV9, autorizacaoW, h, hr, h1, h2] <;> omega
+    cases x <;> simp [avisoUmMesV7, parecerV9, autorizacaoW, h, hr, h1, h2] <;> omega!
 
 /-- If n.º 8 is confined to n.º 7, as "para efeitos do número anterior" says, one-month notice and Commission opinion apply together
 when the own rates stay within 3 % and the recognised ones take the total above 3 % and up to 5 %. If n.º 8 also governs n.º 9 they
@@ -561,7 +564,7 @@ theorem sobreposicao_V7_V9 (d : DecisaoU) :
   · simp only [avisoUmMesV7, parecerV9, Bool.and_eq_true, decide_eq_true_eq]
     rintro ⟨⟨_, b⟩, ⟨_, c⟩, _⟩
     simp at c
-    omega
+    omega!
 
 /-- State of the procedure of 138-V n.ºs 9 to 12. -/
 structure ProcessoV where
@@ -610,7 +613,7 @@ theorem soma_apanha_o_que_os_outros_nao :
   constructor
   · intro o s h1 h2 h3
     simp [admissivelR, autorizacaoX, somaX, reservaGrupoS] at h1 h3
-    omega
+    omega!
   · refine ⟨by decide, by decide, ?_⟩
     intro t p a b h
     rw [← h]
@@ -620,11 +623,11 @@ theorem soma_apanha_o_que_os_outros_nao :
 the authorisation of 138-X n.º 5. -/
 theorem gsii_quinta_subcategoria (n : Nat) (taxa : Nat → Rate) (h : EscalaP n taxa) (hn : 5 ≤ n) (o s : Rate)
     (hs : 2000 < s) : 3000 ≤ taxa 4 ∧ autorizacaoX (taxa 4) o s = true := by
-  have h1 := escalaP_minimo n taxa h 4 (by omega)
+  have h1 := escalaP_minimo n taxa h 4 (by omega!)
   have h2 : (3000 : Int) ≤ taxa 4 := by simpa using h1
   refine ⟨h2, ?_⟩
   simp [autorizacaoX, somaX, reservaGrupoS]
-  omega
+  omega!
 
 /-! ## Capital conservation plan -/
 
@@ -652,8 +655,8 @@ def limitePlanoAD (C : Cal) (verificacao : Nat) (alargadoPara : Option Nat) : Na
 theorem limitePlanoAD_entre (C : Cal) (v : Nat) (a : Option Nat) :
     addC C.biz v 5 ≤ limitePlanoAD C v a ∧ limitePlanoAD C v a ≤ addC C.biz v 10 := by
   cases a with
-  | none => exact ⟨Nat.le_refl _, addC_mono_k _ _ (by omega)⟩
-  | some n => exact ⟨addC_mono_k _ _ (by omega), addC_mono_k _ _ (by omega)⟩
+  | none => exact ⟨Nat.le_refl _, addC_mono_k _ _ (by omega!)⟩
+  | some n => exact ⟨addC_mono_k _ _ (by omega!), addC_mono_k _ _ (by omega!)⟩
 
 /-- Source: DL 298/1992 [corpo] art. 138-AD n.º 3 (vigor 2022-12-10). The plan contains a) estimates and forecast balance sheet, b) measures to
 raise the own funds ratios, c) a dated programme to raise own funds so as to meet the combined requirement in full, and d) what
@@ -870,7 +873,7 @@ theorem c_absorvida (sig : Bool) (a pib : Cents) (h : 15000000000000 ≤ pib) :
   · have : ¬ a * 100 > 20 * pib := by
       have : ¬ (a : Int) > 3000000000000 := h1
       show ¬ (a : Int) * 100 > 20 * pib
-      omega
+      omega!
     simp [h1, this]
 
 /-- With a GDP below 25 000 000 000 €, the 20 % ratio never decides: a non-significant institution is excluded exactly from 5 000 000 000 € of
@@ -885,13 +888,13 @@ theorem limiar_pib_pequeno (a pib : Cents) (h : pib < 2500000000000) :
     rcases x with x | x
     · have : (a : Int) > 3000000000000 := x
       show (a : Int) ≥ 500000000000
-      omega
+      omega!
     · have := x.2
       exact Int.not_lt.mp this
   · intro x
     have x' : (a : Int) ≥ 500000000000 := x
     refine Or.inr ⟨?_, Int.not_lt.mpr x⟩
     show (a : Int) * 100 > 20 * pib
-    omega
+    omega!
 
 end Law.Acts.DL_298_1992.P004

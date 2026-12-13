@@ -590,7 +590,15 @@ theorem civil_waiver_not_later (C : Cal) (received : Date) :
     have hw : Law.Prazos.isSun z = false := by
       simp only [Law.Prazos.isSun, beq_eq_false_iff_ne]; omega
     simp [Law.Prazos.ccOpen, hw, hb.2]
-  exact Nat.le_trans (Law.Prazos.roll_mono _ h2) (Law.Prazos.roll_sub _ _ hsub _)
+  have h3 : Law.Prazos.roll (Law.Prazos.ccOpen C) (received.toDays + Law.Prazos.ccEff 15)
+      ≤ Law.Prazos.roll C.opn (received.toDays + Law.Prazos.ccEff 15) :=
+    Law.Prazos.roll_sub C.opn (Law.Prazos.ccOpen C) hsub _
+  have h4 : Law.Prazos.roll C.opn (received.toDays + Law.Prazos.ccEff 15)
+      ≤ Law.Prazos.roll C.opn (Law.Prazos.addC C.biz received.toDays 15) :=
+    Law.Prazos.roll_mono C.opn h2
+  unfold waiverDeadlineCivil waiverDeadlineCPA Law.Prazos.ccEnd Law.Prazos.cpaEnd
+  simp only [Bool.false_eq_true, if_false]
+  exact Nat.le_trans h3 h4
 
 /-! ## 29-M — exempt issuers -/
 

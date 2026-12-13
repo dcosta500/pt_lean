@@ -336,7 +336,8 @@ theorem remoto_comparacao (rmmg : Cents) (s : Situacao) (p : ProvaRemota) :
   cases p with
   | mk a b c d e f g r1 r2 r3 t =>
     cases s <;> simp only [remotoResidencia, remotoEstadaTemporaria, vinculoResidencia] <;>
-      generalize rendimentoRemoto rmmg _ = r <;> revert a b c d e f g t r <;> decide
+      generalize rendimentoRemoto rmmg _ = r <;>
+      cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> cases g <;> cases t <;> cases r <;> simp
 
 /-! ## Temporary work, research, exceptional cases, courses -/
 
@@ -609,21 +610,21 @@ def prorrogacaoDestacamento (circunstanciasProvadas : Bool) (diasDestacamento : 
 /-- If the three days were continuous (CC 279), the declaration would never be due later than on the count in business days of LE 14
 n.º 1, in any calendar. -/
 theorem declaracao_cc_le (C : Cal) (s : Nat) : ccEnd C s 3 ≤ fimDeclaracaoEntrada C s := by
-  have h0 : ccEnd C s 3 = roll (ccOpen C) (s + 3) := rfl
-  have h1 : addC C.biz s 3 ≤ fimDeclaracaoEntrada C s := roll_ge _ _
-  have h2 := addC_ge C.biz s 2
-  refine Nat.le_trans ?_ h1
-  rw [h0, addC_succ]
-  unfold roll Law.Prazos.next
-  rcases firstFrom_hit C.biz Law.Prazos.W (addC C.biz s 2 + 1) with h | h
-  · refine firstFrom_le_of _ _ _ _ ?_ ?_
-    · have := firstFrom_ge C.biz Law.Prazos.W (addC C.biz s 2 + 1); omega
-    · generalize Law.Prazos.firstFrom C.biz Law.Prazos.W (addC C.biz s 2 + 1) = z at h
-      simp only [Cal.biz, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-      have hw : (Law.Prazos.wd z == 6) = false := by
-        have := h.1; simp; omega
-      simp [ccOpen, Law.Prazos.isSun, hw, h.2]
-  · rw [h]; have := firstFrom_le (ccOpen C) Law.Prazos.W (s + 3); omega
+  have h0 : ccEnd C s 3 = roll (ccOpen C) (s + 3) := by
+    simp [ccEnd, Law.Prazos.ccEff]
+  have h1 : roll (ccOpen C) (s + 3) ≤ roll (ccOpen C) (addC C.biz s 3) :=
+    Law.Prazos.roll_mono _ (addC_ge C.biz s 3)
+  have h2 : roll (ccOpen C) (addC C.biz s 3) ≤ roll C.opn (addC C.biz s 3) := by
+    refine Law.Prazos.roll_sub C.opn (ccOpen C) ?_ _
+    intro z hz
+    have hb := Law.Prazos.opn_sub_biz C z hz
+    simp only [Cal.biz, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hb
+    have hw : (Law.Prazos.wd z == 6) = false := by
+      have := hb.1; simp; omega
+    simp [ccOpen, Law.Prazos.isSun, hw, hb.2]
+  rw [h0]
+  unfold fimDeclaracaoEntrada cpaEnd
+  exact Nat.le_trans h1 h2
 
 /-- Entry on Friday 11 December 2026: Monday 14 on the continuous count, Wednesday 16 on the count in business days. -/
 theorem declaracao_exemplo :

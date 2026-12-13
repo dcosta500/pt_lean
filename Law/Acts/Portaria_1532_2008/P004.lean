@@ -37,12 +37,17 @@ With these units "1 m³/s por cada 100 m²" is exactly 1 ml/s per cm².
 * `extintores_6L`: for 6-litre extinguishers the number of 163.º n.º 2 b) meets the volume of a) only between 400 and
   500 m² per floor.
 * `duplicacao_literal_impossivel`, `duplicacao_util`: two readings of 173.º n.º 1 a).
+* 161.º n.º 4 ("Em edifícios de grande altura ... podem ser realizadas por") is read as allowing those two methods only in
+  buildings of great height; n.º 1 methods are allowed everywhere.
+* 154.º n.º 5 c): the exception is to the stopping of supply in the affected compartment; the supply in adjacent ones (b))
+  still applies.
 
 ## Findings
-* `tipos_aceites_sem_uso`: 174.º n.º 1 accepts five types of sprinkler system "em função dos riscos", but n.º 2 fixes the
-  type of every system of 173.º as wet, or deluge for large stage boxes. Dry, alternate and pre-action systems are
-  accepted and can never be used under 173.º, not even where water may freeze (168.º n.º 6 has a rule for that case, but
-  only for dry risers). Reading: "os sistemas a utilizar referidos no artigo anterior" covers all of 173.º.
+None. 174.º n.º 1 accepts five types of sprinkler system but n.º 2 fixes "os sistemas a utilizar referidos no artigo
+anterior" as wet (or deluge for large stage boxes). If that covers every system of 173.º, compensatory ones included,
+dry, alternate and pre-action systems can never be used (`tipos_aceites_sem_uso`). If it covers only those that 173.º
+n.º 1 says "devem ser utilizados", n.º 1 and n.º 2 are consistent (`seco_compensatorio_so_na_leitura_restrita`). The text
+supports both, so this is a reading, not a defect; `SistemaSprinklers.conforme` takes the reading as a parameter.
 
 ## Left out
 * 154.º n.º 4 and n.º 5 d) (other ventilation systems may be used if they meet the same rules: no new condition);
@@ -487,14 +492,15 @@ structure ParqueFechado where
 /-- Source: Portaria 1532/2008 [anexo] art. 154 n.º 5 a) a c) (vigor 1900-01-01). Closed covered car parks, in case of
 fire. a) Extraction at 600 m³/h per vehicle in the affected fire compartment; b) supply stopped there and started in the
 adjacent communicating compartments at 60 % of the extraction of the affected floor. c) Compartment with no ramps to
-other floors: smoke is cleared in that same compartment by extraction (flow of a)) or by supply (60 % of it). -/
+other floors: the supply need not stop; smoke is cleared in that same compartment by extraction (flow of a)) or by supply
+(60 % of it). The supply in adjacent compartments (b)) is not touched by c). -/
 def ParqueFechado.conforme (p : ParqueFechado) : Prop :=
-  if p.temRampasParaOutrosPisos then
-    600 * p.veiculosNoCompartimento ≤ p.extracaoNoCompartimento ∧ p.insuflacaoNoCompartimento = 0 ∧
-      ∀ q ∈ p.insuflacaoAdjacentes, 100 * q = 60 * p.extracaoDoPisoSinistrado
+  (∀ q ∈ p.insuflacaoAdjacentes, 100 * q = 60 * p.extracaoDoPisoSinistrado) ∧
+  (if p.temRampasParaOutrosPisos then
+    600 * p.veiculosNoCompartimento ≤ p.extracaoNoCompartimento ∧ p.insuflacaoNoCompartimento = 0
   else
     600 * p.veiculosNoCompartimento ≤ p.extracaoNoCompartimento ∨
-      60 * (600 * p.veiculosNoCompartimento) ≤ 100 * p.insuflacaoNoCompartimento
+      60 * (600 * p.veiculosNoCompartimento) ≤ 100 * p.insuflacaoNoCompartimento)
 
 /-! ## 6. Horizontal escape routes: 156, 157, 158 -/
 
@@ -920,7 +926,7 @@ def TipoCarretel.conforme : TipoCarretel → Prop
   | .tamborFixo face guia => face ∧ guia
   | .encastrado rodar => rodar
 
-/-- Source: Portaria 1532/2008 [anexo] art. 166 (vigor 2020-08-01). Handle at most 1,50 m above the floor; type rules of
+/-- Source: Portaria 1532/2008 [anexo] art. 166 n.os 1 e 2 (vigor 2020-08-01). Handle at most 1,50 m above the floor; type rules of
 b) and c); cabinet approved together with the reel and its door, which is flush with or proud of the wall and turns
 170º; EN 671-1; a clear space of 1 m radius and 2 m height centred on the reel. -/
 def Carretel.conforme (c : Carretel) : Prop :=
@@ -966,6 +972,9 @@ structure RedeCarreteis where
   /-- justified departure from that rule, which holds "em geral" -/
   excecaoCanalizacao : Bool
   coeficienteK : Nat
+  /-- number of hose reels of the network, and how many are open when the flow and pressure below are measured -/
+  totalBocas : Nat
+  bocasAbertas : Nat
   /-- dynamic pressure (mbar) upstream of the most unfavourable reel, with `bocasEmFuncionamento` reels open -/
   pressaoDinamica : Nat
   /-- flow (ml/s) at that reel in the same conditions -/
@@ -973,11 +982,12 @@ structure RedeCarreteis where
   manometrosNosPontosDesfavoraveis : Bool
 
 /-- Source: Portaria 1532/2008 [anexo] art. 167 n.os 1 a 3 (vigor 2020-08-01). Flow and pressure at the most unfavourable
-reel with half the reels open: 1,5 l/s with K at least 42; or, where 14.º-A of DL 220/2008 or n.º 5 applies, from
+reel with half the reels open (at most four required): 1,5 l/s with K at least 42; or, where 14.º-A of DL 220/2008 or n.º 5 applies, from
 1 l/s but then with K equal to 64. The upstream dynamic pressure must assure the flow. -/
 def RedeCarreteis.caudalEPressao (r : RedeCarreteis) : Prop :=
   let reduzivel := r.abrangida14A ∨
     (r.alimentacao = .redePublica ∧ redePublicaAdmitida r.categoria r.garantiasRedePublica)
+  bocasEmFuncionamento r.totalBocas ≤ r.bocasAbertas ∧
   ((1500 ≤ r.caudal ∧ 42 ≤ r.coeficienteK) ∨ (reduzivel ∧ 1000 ≤ r.caudal ∧ r.coeficienteK = 64)) ∧
   assegura r.coeficienteK r.pressaoDinamica r.caudal
 
@@ -1125,7 +1135,8 @@ stage boxes above 50 m² of stage spaces that can be isolated. -/
 def tipoDevido (caixaDePalcoIsolavel : Bool) (area : Nat) : TipoSistema :=
   if caixaDePalcoIsolavel ∧ 500000 < area then .diluvio else .humido
 
-/-- Three of the five types accepted by n.º 1 are never the type that n.º 2 imposes, whatever the space. -/
+/-- Broad reading (n.º 2 binds every system of 173.º, compensatory ones included): three of the five types accepted by
+n.º 1 are never the type that n.º 2 imposes, whatever the space. -/
 theorem tipos_aceites_sem_uso (t : TipoSistema) :
     (t ∈ tiposAceites ∧ ∀ palco area, tipoDevido palco area ≠ t) ↔ t = .seco ∨ t = .alternado ∨ t = .preAcao := by
   constructor
@@ -1156,16 +1167,34 @@ structure SistemaSprinklers where
   depositoPrivativoECentralDeBombagem : Bool
   aguaConformeEspecificacao171 : Bool
   postosComandoAcessiveisESinalizados : Bool
+  /-- the system is one of those that 173.º n.º 1 says "devem ser utilizados" (not a compensatory one of n.º 2) -/
+  exigidoPor173N1 : Bool
 
-/-- Source: Portaria 1532/2008 [anexo] art. 174 n.os 2, 3 e 5 (vigor 2020-08-01). The type due; quadro XXXVII or the
-technical specification of 172.º n.º 4; sprinklers set (usually) at 68 ºC or under that specification; water from a
+/-- Source: Portaria 1532/2008 [anexo] art. 174 n.os 1 a 3 e 5 (vigor 2020-08-01). Type among those accepted (n.º 1); the
+type due (n.º 2) when `tipoSoDosObrigatorios` is false (broad reading: n.º 2 binds every system of 173.º) or the system is
+one required by 173.º n.º 1 (narrow reading: "os sistemas a utilizar" are those that "devem ser utilizados"); quadro
+XXXVII or the technical specification of 172.º n.º 4; sprinklers set (usually) at 68 ºC or under that specification; water from a
 private tank with a pumping station, or under the specification of 171.º n.º 2; control posts accessible to the fire
 brigade and signalled. -/
-def SistemaSprinklers.conforme (s : SistemaSprinklers) : Prop :=
-  s.tipo = tipoDevido s.caixaDePalcoIsolavel s.area ∧
+def SistemaSprinklers.conforme (tipoSoDosObrigatorios : Bool) (s : SistemaSprinklers) : Prop :=
+  s.tipo ∈ tiposAceites ∧
+  ((tipoSoDosObrigatorios = false ∨ s.exigidoPor173N1 = true) → s.tipo = tipoDevido s.caixaDePalcoIsolavel s.area) ∧
   (s.respeitaQuadroXXXVII ∨ s.parametrosDaEspecificacao172) ∧
   (s.calibracao = 68 ∨ s.aspersoresConformesEspecificacao172) ∧
   (s.depositoPrivativoECentralDeBombagem ∨ s.aguaConformeEspecificacao171) ∧
   s.postosComandoAcessiveisESinalizados
+
+/-- Narrow reading: a dry, alternate or pre-action system is lawful as a compensatory measure (173.º n.º 2), provided its
+other conditions hold; the broad reading rules it out. -/
+theorem seco_compensatorio_so_na_leitura_restrita (s : SistemaSprinklers) (h : s.tipo = .seco)
+    (hc : s.exigidoPor173N1 = false) (hs : s.respeitaQuadroXXXVII ∨ s.parametrosDaEspecificacao172)
+    (h1 : s.calibracao = 68 ∨ s.aspersoresConformesEspecificacao172)
+    (h2 : s.depositoPrivativoECentralDeBombagem ∨ s.aguaConformeEspecificacao171)
+    (h3 : s.postosComandoAcessiveisESinalizados) :
+    s.conforme true ∧ ¬ s.conforme false := by
+  have hn : s.tipo ≠ tipoDevido s.caixaDePalcoIsolavel s.area := by
+    rw [h]; unfold tipoDevido; split <;> decide
+  refine ⟨⟨by rw [h]; decide, fun hh => ?_, hs, h1, h2, h3⟩, fun hh => hn (hh.2.1 (Or.inl rfl))⟩
+  rcases hh with hh | hh <;> simp_all
 
 end Law.Acts.Portaria_1532_2008.P004

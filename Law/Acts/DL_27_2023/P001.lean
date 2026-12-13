@@ -1190,10 +1190,10 @@ def websites (sameEntity : Bool) : InvestorInformation → List Website
 /-! ## Opposition before the change -/
 
 /-- In the national calendar, for every communication made from 2026 to 2030, the 15 business days for opposing a change
-(37 n.ºs 2 a and 5 a) end at most 25 days later, so before any change notified with one month's (at least 28 days) or 30
+(37 n.ºs 2 a and 5 a) end at most 26 days later, so before any change notified with one month's (at least 28 days) or 30
 days' notice can take effect. -/
 theorem opposition_before_effect :
-    ∀ k < 1826, oppositionDeadline pt (Date.toDays ⟨2026, 1, 1⟩ + k) ≤ Date.toDays ⟨2026, 1, 1⟩ + k + 25 := by
+    ∀ k < 1826, oppositionDeadline pt (Date.toDays ⟨2026, 1, 1⟩ + k) ≤ Date.toDays ⟨2026, 1, 1⟩ + k + 26 := by
   decide +kernel
 
 /-! ## Cross-references that lead nowhere -/

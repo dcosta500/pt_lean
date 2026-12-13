@@ -148,7 +148,7 @@ ask until 30 April. -/
 theorem exemplo_pagamento_antes :
     let h := limiteTitular165 Law.Prazos.pt false (Date.toDays ⟨2026, 3, 2⟩)
     Date.ofDays h = ⟨2026, 4, 16⟩ ∧ Date.ofDays (limitePagamento167 Law.Prazos.pt h) = ⟨2026, 4, 23⟩ ∧
-    Date.ofDays (limiteRequerimento167 Law.Prazos.pt (Date.toDays ⟨2026, 4, 10⟩) h) = ⟨2026, 4, 30⟩ := by decide
+    Date.ofDays (limiteRequerimento167 Law.Prazos.pt (Date.toDays ⟨2026, 4, 10⟩) h) = ⟨2026, 4, 30⟩ := by decide +kernel
 
 /-! ## Competence -/
 
@@ -405,12 +405,21 @@ theorem atraso_custa_meia_UC (C : Cal) (dUC m : Cents) (p : Processo185) (s x y 
     (hx : x ≤ limiteUteis C s 15) (hy : limiteUteis C s 15 < y) :
     ∃ a b, pagamentoVoluntario172 C dUC m p s none x = some a ∧ pagamentoVoluntario172 C dUC m p s none y = some b ∧
       a + 5 * dUC ≤ b := by
-  refine ⟨_, _, by simp only [pagamentoVoluntario172, hx, if_true],
-    by simp only [pagamentoVoluntario172, Nat.not_le.mpr hy, if_false, if_true], ?_⟩
+  have e1 : pagamentoVoluntario172 C dUC m p s none x = some (m + custas185 dUC p true) := by
+    simp [pagamentoVoluntario172, hx]
+  have e2 : pagamentoVoluntario172 C dUC m p s none y = some (m + custas185 dUC p false) := by
+    simp [pagamentoVoluntario172, Nat.not_le.mpr hy]
+  refine ⟨_, _, e1, e2, ?_⟩
   have h5 : (5 : Int) ≤ (decimosUC185 p.folhas : Int) := by
     unfold decimosUC185; rw [if_neg hf]; omega
   have := Int.mul_le_mul_of_nonneg_right h5 hd
-  simp only [custas185, hdef, Bool.not_false, Bool.and_true, if_true, Bool.false_and, Bool.false_eq_true, if_false]
+  have hd' : (0 : Int) ≤ dUC := hd
+  have ho' : (0 : Int) ≤ p.outras := ho
+  have key : 5 * dUC ≤ p.outras + (decimosUC185 p.folhas : Int) * dUC :=
+    Int.le_trans this (Int.le_add_of_nonneg_left ho')
+  simp [custas185, hdef]
+  generalize (decimosUC185 p.folhas : Int) * dUC = q at *
+  show (_ : Int) ≤ (_ : Int)
   omega
 
 /-- How the infraction was notified (173 n.ºs 1 and 2). -/
@@ -475,11 +484,12 @@ def destinoDeposito173 (defesaNoPrazo sancaoAcessoriaAplicavel condenacao : Bool
 payment of the same amount: a person notified on the spot who waits has the documents seized while he may still pay. -/
 theorem deposito_antes_do_pagamento (C : Cal) (hA : Law.Prazos.Adequate C.biz) (s : Nat) :
     limiteDeposito173 C s < limiteUteis C s 15 := by
-  have hb := Law.Prazos.addC_hit C.biz hA s 1
+  have hb : C.biz (addC C.biz s 2) = true := Law.Prazos.addC_hit C.biz hA s 1
   have ho : Law.Prazos.ccOpen C (addC C.biz s 2) = true := by
     simp only [Law.Prazos.Cal.biz, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hb
     have h6 : Law.Prazos.isSun (addC C.biz s 2) = false := by
-      simp only [Law.Prazos.isSun, beq_eq_false_iff_ne]; have := hb.1; simp only [Law.Prazos.Cal.biz] at *; omega
+      have hw := hb.1
+      simp only [Law.Prazos.isSun, beq_eq_false_iff_ne]; omega
     simp only [Law.Prazos.ccOpen, h6, Bool.false_or, Bool.not_eq_true']; exact hb.2
   have h1 : limiteDeposito173 C s ≤ addC C.biz s 2 :=
     Law.Prazos.firstFrom_le_of _ _ _ _ (Law.Prazos.addC_ge C.biz s 2) ho

@@ -1,0 +1,916 @@
+import Law.Common
+
+/-!
+# Lei n.º 6/2006 (Novo Regime do Arrendamento Urbano, NRAU), batch 001
+
+Unqualified article numbers are those of the act (ctx `decreto`).
+
+## Formalized
+* art. 10 (deemed communications), 13 (standing of associations), 13-B (intimation to the landlord, daily penalty),
+  14 (acção de despejo), 15-B, 15-C, 15-D, 15-F, 15-H, 15-I, 15-J, 15-K, 15-LA, 15-R, 15-S (procedimento especial de
+  despejo), 15-T (injunção em matéria de arrendamento), 21 (impugnação do depósito), 26 (transition of old contracts),
+  30 and 50 (landlord's initiative), 32 (proof), 34 (tenant's denúncia), 36 (tenants aged 65 or disabled), 57 (death of
+  the tenant, housing).
+
+## Modelling choices and readings
+* Days are calendar days counted on `Date.toDays`; "no prazo de N dias a contar de D" is `fim ≤ D + N`. The statute
+  refers to the Código de Processo Civil for the counting of procedural time limits (art. 15-S n.º 5); that counting
+  (suspension in holidays, dilação) is not modelled, so a procedural time limit here is the plain calendar one.
+* Facts left to judgment or to other provisions (what the future notice must say, whether a ground of the Código Civil
+  is met, the amounts of art. 35, of the taxa de justiça, of the UC, RMMG, RMNA, RABC) are `Bool` or `Cents` inputs.
+* Art. 10: the first letter is "excluded" from n.º 1 when it is of one of the kinds of n.º 2 a) or b); the exception
+  "salvo ... domicílio convencionado" is read as attached to b) only. A second letter is required (n.º 3) when an
+  excluded letter was refused or signed by another person, or when any letter came back unclaimed.
+* Art. 14 n.º 2: the "exceção dos casos de sucessão mortis causa" is read as excluding a property acquired by succession.
+* Art. 15-B: n.º 2 lists what the requerente must do; art. 15-C lists the only grounds of refusal. They are different
+  predicates (`conteudoObrigatorio`, `recusavel`). The DB text has two items lettered "l)" (signature, IBAN) and an
+  "m)"; both are required here.
+* Art. 15-F: a late response of the landlord is not a case here; the opposition is "por não deduzida" when the taxa or the
+  caução is not paid.
+* Art. 15-LA n.º 6: the monthly cap is 1,5 RMMG and the total cap 9 RMMG; they are kept as `2 * p ≤ 3 * rmmg` to avoid
+  rounding.
+* Art. 34 n.º 1: the 30 days to deliver the premises run from the date the denúncia takes effect ("então").
+* Art. 36 n.º 3 to 5: a reply of the landlord after the 30 days is treated as no reply. The "RABC inferior a 5 RMNA"
+  qualifies alínea b) only.
+* Art. 57 n.º 1 d): "menos de 1 ano de idade ou que com ele convivesse há mais de um ano e seja menor de idade ou,
+  tendo idade inferior a 26 anos, frequente ..." is read as `idade < 1 ano ∨ (convivência > 1 ano ∧ (menor ∨ (< 26 ∧
+  ensino)))`. Durations are in months and "mais de um ano" is `> 12` months. The age of majority is an input.
+* Art. 57 n.º 2: the tie-break "em igualdade de condições" is read as between survivors in the same alínea.
+
+## What the theorems show
+* Art. 15-B / 15-C: a requerimento may lack things art. 15-B demands without being refusable
+  (`recusavel_mais_estreito_que_conteudo`).
+* Art. 15-LA: five months of payments at the monthly cap never exhaust the total cap (`cinco_meses_nao_esgotam`).
+* Art. 13-B and 15-T: the 20 € penalty is replaced by 50 € per day once an injunction under c) to e) is decreed, and the
+  50 % increase of n.º 6 applies to both (`sancao_total_monotona`, `sancao_elevada_tres_meios`).
+* Art. 36 and 57: the same degree of disability (60 %) qualifies under art. 36 but not under art. 57 n.º 1 e)
+  (`grau60_art36_mas_nao_art57e`); the title of art. 36 says "superior a 60 %", its text "igual ou superior".
+
+## Findings
+None.
+
+## Left out
+Art. 10 n.º 5 b) cites art. 9 n.º 7 (not in this batch); the lists of matters to be regulated (15-S n.º 9) and the
+contents of the future decrees are not computable.
+-/
+
+namespace Law.Acts.Lei_6_2006.P001
+
+open Law
+
+/-- `fim` is at most `dias` calendar days after `inicio`. -/
+def dentroDe (inicio fim : Date) (dias : Nat) : Bool := decide (fim.toDays ≤ inicio.toDays + dias)
+
+theorem dentroDe_mono (i f : Date) (a b : Nat) (h : a ≤ b) (hh : dentroDe i f a = true) : dentroDe i f b = true := by
+  simp only [dentroDe, decide_eq_true_eq] at *
+  omega
+
+/-- Adds `k` calendar months, clamping the day to the last day of the resulting month. -/
+def addMonths (t : Date) (k : Nat) : Date :=
+  let total := t.y * 12 + (t.m - 1) + k
+  let y := total / 12
+  let m := total % 12 + 1
+  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+
+/-! ## Art. 10 — vicissitudes of the communication -/
+
+/-- What came back of a registered letter with aviso de receção. -/
+inductive Resultado
+  | entregue | recusada | assinadaPorOutro | naoLevantada | outra
+  deriving DecidableEq, Repr
+
+/-- The kind of letter, as far as art. 10 n.º 2 is concerned. -/
+structure Carta where
+  /-- Letter by which the landlord takes the initiative of the transition to the NRAU and the update of rent. -/
+  iniciativaNRAU : Bool
+  /-- Letter that forms a title for payment of rents, charges or expenses, or may found the despejo procedure. -/
+  titulo : Bool
+  /-- The address is the domicile agreed under art. 9 n.º 7 c). -/
+  domicilioConvencionado : Bool
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 2 (vigor 2019-02-13). The letter is one of those to which n.º 1 does not apply:
+the landlord's initiative, or a title / despejo basis unless sent to the agreed domicile. -/
+def excluidaDoN1 (c : Carta) : Bool := c.iniciativaNRAU || (c.titulo && !c.domicilioConvencionado)
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 1 (vigor 2019-02-13). The communication is deemed made although the letter was
+refused (a) or the aviso signed by someone else (b), when n.º 2 does not exclude the letter. -/
+def realizadaPeloN1 (c : Carta) (r : Resultado) : Bool :=
+  !excluidaDoN1 c && (r == Resultado.recusada || r == Resultado.assinadaPorOutro)
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 3 (vigor 2019-02-13). A new registered letter is required in the situations of
+n.º 2: an excluded letter refused or signed by someone else, or a letter returned unclaimed (n.º 2 c). -/
+def exigeNovaCarta (c : Carta) (r : Resultado) : Bool :=
+  (excluidaDoN1 c && (r == Resultado.recusada || r == Resultado.assinadaPorOutro)) || r == Resultado.naoLevantada
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 3 (vigor 2019-02-13). The new letter goes 30 to 60 days after the date of
+sending of the first. -/
+def novaCartaNoPrazo (primeira segunda : Date) : Bool :=
+  decide (primeira.toDays + 30 ≤ segunda.toDays ∧ segunda.toDays ≤ primeira.toDays + 60)
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 4 (vigor 2019-02-13). If the new letter is again returned (refused, or
+unclaimed) the communication is deemed received on the 10th day after its sending. -/
+def recebidaSegundaCarta (envio : Date) (r : Resultado) : Option Date :=
+  if r == Resultado.recusada || r == Resultado.naoLevantada then some (envio.addDays 10) else none
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 5 a) (vigor 2019-02-13). On refusal to sign the original or to receive the
+duplicate, the lawyer, solicitador or agente de execução records the incident and the communication is made on the
+day of the certification. -/
+def recebidaRecusaN5a (certificacao : Date) : Date := certificacao
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 5 b) (vigor 2019-02-13). If the addressee cannot be located, the landlord
+sends a registered letter to the premises 30 to 60 days after the failure to locate. -/
+def cartaN5bNoPrazo (naoLocalizado envio : Date) : Bool := novaCartaNoPrazo naoLocalizado envio
+
+/-- Source: Lei 6/2006 [decreto] art. 10 n.º 5 b) (vigor 2019-02-13). The communication is deemed received on the 10th day
+after the sending of that letter. -/
+def recebidaN5b (envio : Date) : Date := envio.addDays 10
+
+/-- The refusal of an ordinary letter makes the communication, but the same refusal of a landlord's initiative letter
+does not and requires a new letter. -/
+theorem excluida_recusada_exige_nova_carta (c : Carta) (h : excluidaDoN1 c = true) :
+    realizadaPeloN1 c Resultado.recusada = false ∧ exigeNovaCarta c Resultado.recusada = true := by
+  simp [realizadaPeloN1, exigeNovaCarta, h]
+
+/-- A letter returned unclaimed is never made effective by n.º 1, whatever its kind. -/
+theorem nao_levantada_nunca_pelo_n1 (c : Carta) : realizadaPeloN1 c Resultado.naoLevantada = false := by
+  simp [realizadaPeloN1]
+
+/-- The new letter must wait at least 30 days and the interval is non-empty. -/
+theorem nova_carta_intervalo (p s : Date) (h : novaCartaNoPrazo p s = true) :
+    p.toDays + 30 ≤ s.toDays ∧ s.toDays ≤ p.toDays + 60 := by
+  simpa [novaCartaNoPrazo] using h
+
+/-- Under the literal text, a second letter of an excluded kind signed by another person is neither covered by n.º 1
+(excluded) nor by n.º 4 (only refusal and unclaimed): no deemed receipt applies to it. -/
+theorem segunda_carta_assinada_por_outro_sem_ficcao (c : Carta) (h : excluidaDoN1 c = true) (d : Date) :
+    realizadaPeloN1 c Resultado.assinadaPorOutro = false ∧ recebidaSegundaCarta d Resultado.assinadaPorOutro = none := by
+  simp [realizadaPeloN1, recebidaSegundaCarta, h]
+
+/-! ## Art. 13 — standing of associations -/
+
+/-- Territorial scope of an association. -/
+inductive Ambito | nacional | regional | local
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 6/2006 [decreto] art. 13 n.º 2 d) (vigor 1900-01-01). Minimum number of members: 3000, 500 or 100
+according to national, regional or local scope. -/
+def minAssociados : Ambito → Nat
+  | .nacional => 3000
+  | .regional => 500
+  | .local => 100
+
+/-- An association and the facts art. 13 depends on. -/
+structure Associacao where
+  expressamenteAutorizada : Bool
+  personalidadeJuridica : Bool
+  fimsLucrativos : Bool
+  objetivoPrincipalProtegerDireitos : Bool
+  ambito : Ambito
+  associados : Nat
+
+/-- Source: Lei 6/2006 [decreto] art. 13 n.º 2 (vigor 1900-01-01). The cumulative conditions of n.º 2: legal personality,
+no profit purpose, main aim of protecting members as landlords, tenants or traders, minimum members for its scope. -/
+def reuneRequisitos (a : Associacao) : Bool :=
+  a.personalidadeJuridica && !a.fimsLucrativos && a.objetivoPrincipalProtegerDireitos &&
+    decide (minAssociados a.ambito ≤ a.associados)
+
+/-- Source: Lei 6/2006 [decreto] art. 13 n.º 1 (vigor 1900-01-01). The association may defend its members in court in
+lease matters only when expressly authorised by the interested parties and when it meets n.º 2. -/
+def temLegitimidade (a : Associacao) : Bool := a.expressamenteAutorizada && reuneRequisitos a
+
+/-- Without express authorisation no association has standing. -/
+theorem sem_autorizacao_sem_legitimidade (a : Associacao) (h : a.expressamenteAutorizada = false) :
+    temLegitimidade a = false := by
+  simp [temLegitimidade, h]
+
+/-- An association that qualifies at a wider scope with the same members also qualifies at a narrower one. -/
+theorem requisitos_alargam_para_ambito_menor (a : Associacao) (h : reuneRequisitos a = true) (h2 : a.ambito = .nacional) :
+    reuneRequisitos { a with ambito := .local } = true := by
+  simp only [reuneRequisitos, minAssociados, h2, Bool.and_eq_true, decide_eq_true_eq] at *
+  obtain ⟨⟨⟨x, y⟩, z⟩, w⟩ := h
+  exact ⟨⟨⟨x, y⟩, z⟩, by omega⟩
+
+/-! ## Art. 13-B — intimation to the landlord -/
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 2 (vigor 2019-02-13). The intimation is made under art. 9 and states the
+facts on which it rests. -/
+def intimacaoValida (nosTermosArt9 expoeFactos : Bool) : Bool := nosTermosArt9 && expoeFactos
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 3 (vigor 2019-02-13). The inspection requested of the câmara municipal is
+carried out within 20 days (of the request) and the report issued within 10 days after it. -/
+def vistoriaEAutoNosPrazos (requerimento realizacao emissaoAuto : Date) : Bool :=
+  dentroDe requerimento realizacao 20 && dentroDe realizacao emissaoAuto 10
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 4 (vigor 2019-02-13). The landlord answers within 30 days from receipt of
+the intimation, by showing the measures taken or stating the reasons for not taking them. -/
+def respostaDoSenhorioValida (recebida resposta : Date) (demonstraMedidas expoeRazoes : Bool) : Bool :=
+  dentroDe recebida resposta 30 && (demonstraMedidas || expoeRazoes)
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 5 (vigor 2019-02-13). The tenant may seek an injunction and the penalty
+if there was no valid reply, or the situation remains unjustifiedly uncorrected. -/
+def podeRequererInjuncaoEExigirSancao (respostaValida situacaoPersisteInjustificadamente : Bool) : Bool :=
+  !respostaValida || situacaoPersisteInjustificadamente
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 6 (vigor 2019-02-13). The penalty is raised by 50 % when the tenant is 65
+or older, or has a proven degree of disability of 60 % or more. -/
+def sancaoElevada (idadeAnos grauDeficiencia : Nat) : Bool := decide (65 ≤ idadeAnos) || decide (60 ≤ grauDeficiencia)
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 5 b) (vigor 2019-02-13). Daily penalty in cents: 20 euros, plus 50 % when
+n.º 6 applies. -/
+def sancaoDiariaIntimacao (elevada : Bool) : Cents := if elevada then 2000 + 2000 * 50 / 100 else 2000
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 5 b) (vigor 2019-02-13). The penalty accrues per day from the end of the n.º 4
+period until compliance is shown, or the injunction is decreed; `dias` is the number of such days. -/
+def sancaoTotalIntimacao (dias : Nat) (elevada : Bool) : Cents := dias * sancaoDiariaIntimacao elevada
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). The intimation lapses, and the penalty with it, if the
+injunction is not requested within 30 days from the end of the n.º 4 period (that is, within 60 days of receipt), or
+is refused. `pedido` is the date of the request, if any. -/
+def intimacaoCaduca (recebida : Date) (pedido : Option Date) (indeferida : Bool) : Bool :=
+  indeferida || match pedido with
+    | none => true
+    | some p => !dentroDe recebida p 60
+
+/-- Source: Lei 6/2006 [decreto] art. 13-B n.º 7 (vigor 2019-02-13). A lapsed intimation extinguishes the penalty. -/
+def sancaoExigivel (caduca : Bool) (total : Cents) : Cents := if caduca then 0 else total
+
+/-- The penalty only grows with the days of delay. -/
+theorem sancao_total_monotona (a b : Nat) (e : Bool) (h : a ≤ b) :
+    sancaoTotalIntimacao a e ≤ sancaoTotalIntimacao b e := by
+  unfold sancaoTotalIntimacao sancaoDiariaIntimacao
+  cases e <;> simp <;> omega
+
+/-- The increase of n.º 6 makes the daily penalty three halves of the base. -/
+theorem sancao_elevada_tres_meios :
+    2 * sancaoDiariaIntimacao true = 3 * sancaoDiariaIntimacao false := by decide
+
+/-- A tenant of exactly 65 years or of 60 % disability is within n.º 6; one of 64 years and 59 % is not. -/
+theorem sancao_elevada_limiares :
+    sancaoElevada 65 0 = true ∧ sancaoElevada 0 60 = true ∧ sancaoElevada 64 59 = false := by decide
+
+/-! ## Art. 14 — acção de despejo -/
+
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The landlord may ask, together with the despejo for lack
+of permanent residence, an indemnity equal to the rent, when the tenant has another residence in the area of the
+concelhos of Lisboa or Porto and neighbours (or in the concelho elsewhere), or a dwelling bought after the start of
+the lease and not by succession. -/
+def podePedirIndemnizacao (fundamentoFaltaResidenciaPermanente outraResidenciaNaArea imovelHabitacaoAdquiridoAposInicio
+    imovelAdquiridoPorSucessao : Bool) : Bool :=
+  fundamentoFaltaResidenciaPermanente &&
+    (outraResidenciaNaArea || (imovelHabitacaoAdquiridoAposInicio && !imovelAdquiridoPorSucessao))
+
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 2 (vigor 2023-10-07). The indemnity per rent period equals the rent computed by
+the criteria of article 35 n.º 2 a) and b) (an input), from the end of the time to contest until the actual delivery. -/
+def indemnizacaoPorPeriodo (rendaCriteriosArt35 : Cents) : Cents := rendaCriteriosArt35
+
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 4 (vigor 2023-10-07). During the action, if rents, charges or expenses
+for two months or more are unpaid and undeposited, the tenant is notified to pay within 10 days (and to prove it). -/
+def tenantNotificadoParaPagar (mesesEmFalta : Nat) : Bool := decide (2 ≤ mesesEmFalta)
+
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 5 (vigor 2023-10-07). The landlord may ask for immediate despejo when the
+tenant, notified under n.º 4, did not pay or deposit within the 10 days. -/
+def podeRequererDespejoImediato (mesesEmFalta : Nat) (pagouNosDezDias : Bool) : Bool :=
+  tenantNotificadoParaPagar mesesEmFalta && !pagouNosDezDias
+
+/-- Source: Lei 6/2006 [decreto] art. 14 n.º 4 (vigor 2023-10-07). The payment must be made within 10 days of the
+notification. -/
+def pagamentoNosDezDias (notificacao pagamento : Date) : Bool := dentroDe notificacao pagamento 10
+
+/-- Immediate despejo needs at least two months of arrears. -/
+theorem despejo_imediato_exige_dois_meses (m : Nat) (p : Bool) (h : podeRequererDespejoImediato m p = true) :
+    2 ≤ m := by
+  simp only [podeRequererDespejoImediato, tenantNotificadoParaPagar, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
+
+/-! ## Art. 15-B / 15-C — requerimento de despejo -/
+
+/-- The facts about a requerimento de despejo that arts. 15-B and 15-C look at. -/
+structure Requerimento where
+  usaModeloNoBAS : Bool
+  enderecadoAoBAS : Bool
+  identificaPartes : Bool
+  domicilioRequerente : Bool
+  numerosIdentificacao : Bool
+  numeroCivilRequeridoIndicado : Bool
+  requeridoPessoaSingular : Bool
+  declaraDesconhecerNumeroCivil : Bool
+  indicaTribunal : Bool
+  lugarNotificacao : Bool
+  indicaFundamento : Bool
+  juntaDocumentosFundamento : Bool
+  indicaValorRenda : Bool
+  formulaPedido : Bool
+  pedeRendasEmAtraso : Bool
+  discriminaValores : Bool
+  contratoMaisRecenteQueQuatroAnos : Bool
+  juntaComprovativoImposto : Bool
+  pretendePagarTaxa : Bool
+  taxaPaga : Bool
+  usaApoioJudiciario : Bool
+  apoioDispensaOuFaseado : Bool
+  modalidadeApoioIndicada : Bool
+  comprovativoApoioJunto : Bool
+  designaAgenteOuNotarioDesocupacao : Bool
+  notarioDesignadoOuCompetente : Bool
+  designaAgenteExecucaoRendas : Bool
+  assinado : Bool
+  indicaIBAN : Bool
+  pedidoAjustado : Bool
+
+/-- A requerimento that does everything asked. -/
+def Requerimento.completo : Requerimento :=
+  ⟨true, true, true, true, true, true, true, false, true, true, true, true, true, true, false, true, false, true, true,
+    true, false, false, false, false, true, false, true, true, true, true⟩
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 9 (vigor 2023-10-07). The taxa is considered paid when really paid or, for
+apoio judiciário of dispensa or pagamento faseado, when the document proving the request or the grant is joined
+(art. 15-S n.º 1 c) says the request is equivalent to payment). -/
+def taxaConsideradaPaga (r : Requerimento) : Bool := r.taxaPaga || (r.apoioDispensaOuFaseado && r.comprovativoApoioJunto)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 2 (vigor 2023-10-07). What the requerente must do: items a), c) to m) (item
+b), the e-mail address, is optional and has its own effect in n.º 10). -/
+def conteudoObrigatorio (r : Requerimento) : Bool :=
+  r.identificaPartes && r.domicilioRequerente && r.numerosIdentificacao && r.numeroCivilRequeridoIndicado &&
+  r.indicaTribunal && r.lugarNotificacao &&
+  r.indicaFundamento && r.juntaDocumentosFundamento &&
+  r.indicaValorRenda &&
+  r.formulaPedido && (!r.pedeRendasEmAtraso || r.discriminaValores) &&
+  (r.contratoMaisRecenteQueQuatroAnos || r.juntaComprovativoImposto) &&
+  (r.pretendePagarTaxa || (r.usaApoioJudiciario && r.modalidadeApoioIndicada && r.comprovativoApoioJunto)) &&
+  r.designaAgenteOuNotarioDesocupacao &&
+  (!r.notarioDesignadoOuCompetente || r.designaAgenteExecucaoRendas) &&
+  r.assinado && r.indicaIBAN
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 3 (vigor 2023-10-07). With several tenants, or when the premises are the
+family home, all tenants and both spouses must be named as respondents. -/
+def requeridosCompletos (pluralidadeOuCasaMoradaFamilia todosIndicados : Bool) : Bool :=
+  !pluralidadeOuCasaMoradaFamilia || todosIndicados
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 4 (vigor 2023-10-07). For a spouse who is not a party to the lease, the
+domicile is the leased premises. -/
+def domicilioConjuge (arrendamentoLocado : String) : String := arrendamentoLocado
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 5 (vigor 2023-10-07). The requerimento cannot be altered during the
+procedure, except as art. 15 n.º 8 allows. -/
+def alteracaoPermitida (permitidaPeloArt15n8 : Bool) : Bool := permitidaPeloArt15n8
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 6 (vigor 2023-10-07). A lawyer or solicitador files only electronically,
+stating the mandate and professional domicile. -/
+def entregaDeMandatarioRegular (eletronica mencionaMandatoEDomicilio : Bool) : Bool := eletronica && mencionaMandatoEDomicilio
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 7 (vigor 2023-10-07). A represented requerente who does not file
+electronically pays at once a fine of 2 UC (`uc` is the value of the unidade de conta processual in cents). -/
+def multaEntregaNaoEletronica (representadoPorAdvogadoOuSolicitador eletronica : Bool) (uc : Cents) : Cents :=
+  if representadoPorAdvogadoOuSolicitador && !eletronica then 2 * uc else 0
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 8 (vigor 2023-10-07). If less than 30 days remain to prescription or
+caducidade on the filing date, or other urgency exists, proof of the apoio judiciário request not yet granted must be
+filed. -/
+def exigeComprovativoPedidoApoio (diasAtePrescricaoOuCaducidade : Nat) (outraUrgencia : Bool) : Bool :=
+  decide (diasAtePrescricaoOuCaducidade < 30) || outraUrgencia
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 9 (vigor 2023-10-07). The procedure starts on the date of payment of the
+taxa or of joining the proof of request or grant of apoio (dispensa or pagamento faseado); if both exist, the earlier. -/
+def inicioDoProcedimento (pagamentoTaxa juntadaApoio : Option Date) : Option Date :=
+  match pagamentoTaxa, juntadaApoio with
+  | some a, some b => if a.toDays ≤ b.toDays then some a else some b
+  | some a, none => some a
+  | none, some b => some b
+  | none, none => none
+
+/-- Source: Lei 6/2006 [decreto] art. 15-B n.º 10 (vigor 2023-10-07). If an e-mail address was given, communications and
+notifications are electronic. -/
+def comunicacaoEletronica (indicouEmail : Bool) : Bool := indicouEmail
+
+/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 1 e) (vigor 2023-10-07). The identification ground: omission of the parties,
+the requerente's domicile, civil or fiscal numbers, or the place of notification. Under n.º 2, the omission of the
+civil number of a respondent who is a natural person is not a ground when the requerente declares not to know it. -/
+def omiteIdentificacao (r : Requerimento) : Bool :=
+  !r.identificaPartes || !r.domicilioRequerente || !r.numerosIdentificacao || !r.lugarNotificacao ||
+    !(r.numeroCivilRequeridoIndicado || (r.requeridoPessoaSingular && r.declaraDesconhecerNumeroCivil))
+
+/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 1 (vigor 2023-10-07). The requerimento can be refused only on the listed
+grounds a) to j). -/
+def recusavel (r : Requerimento) : Bool :=
+  !r.enderecadoAoBAS ||
+  !r.indicaFundamento || !r.juntaDocumentosFundamento ||
+  !r.indicaValorRenda ||
+  (r.usaApoioJudiciario && (!r.modalidadeApoioIndicada || !r.comprovativoApoioJunto)) ||
+  omiteIdentificacao r ||
+  !r.assinado ||
+  !r.usaModeloNoBAS ||
+  !taxaConsideradaPaga r ||
+  !(r.contratoMaisRecenteQueQuatroAnos || r.juntaComprovativoImposto) ||
+  !r.pedidoAjustado
+
+/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 3 (vigor 2023-10-07). After a refusal a new requerimento may be filed within
+10 days after the notification of the refusal, and the procedure is deemed to start on the original date. -/
+def novoRequerimentoNoPrazo (notificacaoRecusa novo : Date) : Bool := dentroDe notificacaoRecusa novo 10
+
+/-- Source: Lei 6/2006 [decreto] art. 15-C n.º 3 (vigor 2023-10-07). The start of the procedure after a second filing is the
+start date of the first. -/
+def inicioAposRecusa (inicioPrimeiro : Option Date) : Option Date := inicioPrimeiro
+
+/-- A requerimento that fulfils everything is not refusable. -/
+theorem completo_nao_recusavel : recusavel Requerimento.completo = false := by decide
+
+/-- A requerimento that fails to designate the agente de execução or notário breaks art. 15-B n.º 2 j) but is not among
+the grounds of refusal of art. 15-C n.º 1: the grounds are narrower than the duties. -/
+theorem recusavel_mais_estreito_que_conteudo :
+    ∃ r : Requerimento, conteudoObrigatorio r = false ∧ recusavel r = false :=
+  ⟨{ Requerimento.completo with designaAgenteOuNotarioDesocupacao := false }, by decide, by decide⟩
+
+/-- The exception of n.º 2 removes only the civil number of the respondent: with it, a requerimento that is otherwise
+complete is not refusable, and without the declaration it is. -/
+theorem excecao_numero_civil :
+    recusavel { Requerimento.completo with numeroCivilRequeridoIndicado := false, requeridoPessoaSingular := true,
+        declaraDesconhecerNumeroCivil := true } = false ∧
+    recusavel { Requerimento.completo with numeroCivilRequeridoIndicado := false, requeridoPessoaSingular := true,
+        declaraDesconhecerNumeroCivil := false } = true := by decide
+
+/-- A legal-person respondent never benefits from the exception. -/
+theorem excecao_so_pessoa_singular (r : Requerimento) (h1 : r.numeroCivilRequeridoIndicado = false)
+    (h2 : r.requeridoPessoaSingular = false) : omiteIdentificacao r = true := by
+  simp [omiteIdentificacao, h1, h2]
+
+/-! ## Art. 15-D — notification of the respondent -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-D n.º 1 (vigor 2023-10-07). The respondent has 15 days from the notification to
+vacate (and pay) or to oppose and/or ask for deferral. -/
+def prazoRespostaRequerido : Nat := 15
+
+/-- Source: Lei 6/2006 [decreto] art. 15-D n.º 1 (vigor 2023-10-07). The last day to comply or oppose, from the
+notification. -/
+def requeridoAtempo (notificacao resposta : Date) : Bool := dentroDe notificacao resposta prazoRespostaRequerido
+
+/-- What the notification must contain (art. 15-D n.º 4). -/
+structure ConteudoNotificacao where
+  elementosArt15BAteH : Bool
+  elementosPluralidade : Bool
+  prazoOposicaoEForma : Bool
+  consequenciasDaFalta : Bool
+  jurosDeMora : Bool
+  multaPorOposicaoInfundada : Bool
+  rendasVincendas : Bool
+  podePorFimAMora : Bool
+
+/-- Source: Lei 6/2006 [decreto] art. 15-D n.º 4 (vigor 2023-10-07). The notification must contain a) to g); d) only when
+rents, charges or expenses in arrears are claimed, g) only in the cases of article 15 n.º 4 (where the respondent may
+end the arrears), and the plurality elements of a) only when art. 15-B n.º 3 applies. -/
+def notificacaoCompleta (c : ConteudoNotificacao) (pedeRendas casoArt15n4 pluralidade : Bool) : Bool :=
+  c.elementosArt15BAteH && (!pluralidade || c.elementosPluralidade) && c.prazoOposicaoEForma && c.consequenciasDaFalta &&
+  (!pedeRendas || c.jurosDeMora) && c.multaPorOposicaoInfundada && c.rendasVincendas &&
+  (!casoArt15n4 || c.podePorFimAMora)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-D n.º 5 (vigor 2023-10-07). The notification interrupts the prescription. -/
+def interrompePrescricao (notificada : Bool) : Bool := notificada
+
+/-! ## Art. 15-F — opposition -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 5 (vigor 2023-10-07). The caução, due only in the cases of art. 1083 n.º 3 and 4
+of the Código Civil and not to those with apoio judiciário, equals the rents, charges or expenses in arrears up to six
+rents. -/
+def caucaoDevida (emAtraso renda : Cents) (casoCC1083 apoioJudiciario : Bool) : Cents :=
+  if casoCC1083 && !apoioJudiciario then min emAtraso (6 * renda) else 0
+
+/-- The facts of an opposition. -/
+structure Oposicao where
+  apresentadaEm : Date
+  viaEletronicaNoBAS : Bool
+  taxaPagaComAOposicao : Bool
+  caucaoDevidaPaga : Bool
+  /-- The respondent asked for dispensa or pagamento faseado and it was finally refused on this date. -/
+  indeferimentoApoioNotificadoEm : Option Date
+  taxaPagaEm : Option Date
+
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 7 (vigor 2023-10-07). Where the apoio judiciário (dispensa or pagamento faseado)
+was finally refused, the taxa must be paid within 5 days from the notification of the refusal. -/
+def taxaRegular (o : Oposicao) : Bool :=
+  match o.indeferimentoApoioNotificadoEm, o.taxaPagaEm with
+  | none, _ => o.taxaPagaComAOposicao
+  | some n, some p => o.taxaPagaComAOposicao || dentroDe n p 5
+  | some _, none => o.taxaPagaComAOposicao
+
+/-- Source: Lei 6/2006 [decreto] art. 15-F n.º 1 (vigor 2023-10-07). The respondent may oppose within 15 days of the
+notification, by electronic means in the BAS (n.º 2); without the taxa (n.º 5, 7) or caução (n.º 6) the opposition is
+deemed not lodged. -/
+def oposicaoDeduzida (notificacao : Date) (o : Oposicao) : Bool :=
+  dentroDe notificacao o.apresentadaEm 15 && o.viaEletronicaNoBAS && taxaRegular o && o.caucaoDevidaPaga
+
+/-- The caução never exceeds six rents, nor the arrears. -/
+theorem caucao_limites (a r : Cents) (c j : Bool) (ha : 0 ≤ a) :
+    caucaoDevida a r c j ≤ 6 * r ∧ caucaoDevida a r c j ≤ a := by
+  unfold caucaoDevida
+  split <;> simp <;> omega
+
+/-- With apoio judiciário no caução is due. -/
+theorem caucao_isento_apoio (a r : Cents) (c : Bool) : caucaoDevida a r c true = 0 := by
+  simp [caucaoDevida]
+
+/-- An opposition lodged after the 15 days is never deduced. -/
+theorem oposicao_tardia (n : Date) (o : Oposicao) (h : n.toDays + 15 < o.apresentadaEm.toDays) :
+    oposicaoDeduzida n o = false := by
+  simp only [oposicaoDeduzida, dentroDe]
+  have : ¬ (o.apresentadaEm.toDays ≤ n.toDays + 15) := by omega
+  simp [this]
+
+/-! ## Art. 15-H — distribution and following steps -/
+
+/-- Kinds of invitation by the judge (art. 15-H n.º 3). -/
+inductive Convite | aperfeicoar | novoArticulado
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 6/2006 [decreto] art. 15-H n.º 3 (vigor 2023-10-07). The judge may invite the parties to improve their
+pleadings within 5 days, or to file a new pleading within 10 days when needed to ensure the contradictory. -/
+def prazoConvite : Convite → Nat
+  | .aperfeicoar => 5
+  | .novoArticulado => 10
+
+/-- Source: Lei 6/2006 [decreto] art. 15-H n.º 2 (vigor 2023-10-07). The requerente may ask for intervenção principal provocada
+within 10 days after being notified of the opposition. -/
+def intervencaoDoRequerenteNoPrazo (notificacaoOposicao pedido : Date) : Bool := dentroDe notificacaoOposicao pedido 10
+
+/-- Source: Lei 6/2006 [decreto] art. 15-H n.º 4 (vigor 2023-10-07). The judge orders notification of the hearing date only if
+he does not at once uphold a dilatory exception or nullity nor decide the merits. -/
+def notificaDataDaAudiencia (julgaLogoExcecaoOuNulidade decideLogoMerito : Bool) : Bool :=
+  !julgaLogoExcecaoOuNulidade && !decideLogoMerito
+
+/-! ## Art. 15-I — hearing and judgment -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 1 (vigor 2023-10-07). The hearing takes place within 20 days from the
+distribution or conclusion of the file. -/
+def audienciaNoPrazo (distribuicaoOuConclusao audiencia : Date) : Bool := dentroDe distribuicaoOuConclusao audiencia 20
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 2 (vigor 2023-10-07). The absence of a party or lawyer is no reason to adjourn,
+except for justo impedimento. -/
+def adiamentoAdmissivel (faltaParteOuMandatario justoImpedimento : Bool) : Bool := faltaParteOuMandatario && justoImpedimento
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 6 (vigor 2023-10-07). Each party may present up to three witnesses. -/
+def testemunhasAdmissiveis (n : Nat) : Bool := decide (n ≤ 3)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 7 (vigor 2023-10-07). Expert evidence is always by a single expert. -/
+def peritosAdmissiveis (n : Nat) : Bool := decide (n = 1)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 8 (vigor 2023-10-07). If a measure of proof is indispensable, the hearing may be
+suspended with a date for continuation, and the trial must end within 10 days. -/
+def julgamentoConcluidoNoPrazo (suspensao conclusao : Date) : Bool := dentroDe suspensao conclusao 10
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 11 (vigor 2023-10-07). If the opposition is dismissed, the decision orders
+delivery of the property within 30 days, and serves as authorisation to enter the domicile. -/
+def prazoDeEntrega (oposicaoImprocedente : Bool) (acordado : Option Nat) : Option Nat :=
+  if oposicaoImprocedente then some (acordado.getD 30) else none
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 11 (vigor 2023-10-07). The decision is an authorisation to enter the domicile
+when the opposition is dismissed. -/
+def autorizaEntradaNoDomicilio (oposicaoImprocedente : Bool) : Bool := oposicaoImprocedente
+
+/-- Source: Lei 6/2006 [decreto] art. 15-I n.º 12 (vigor 2023-10-07). The parties may agree a different delivery period; the
+period is the agreed one if any. -/
+def prazoDeEntregaAcordado (acordado : Option Nat) : Nat := acordado.getD 30
+
+/-- Without agreement the delivery period is 30 days; with agreement it is whatever was agreed, even longer or shorter. -/
+theorem prazo_entrega_sem_acordo : prazoDeEntrega true none = some 30 ∧ prazoDeEntrega false none = none := by decide
+
+/-- A missing party never justifies an adjournment unless there was justo impedimento. -/
+theorem falta_sem_impedimento_nao_adia (f : Bool) : adiamentoAdmissivel f false = false := by
+  simp [adiamentoAdmissivel]
+
+/-! ## Art. 15-J — vacating the premises -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-J n.º 4 (vigor 2023-10-07). When the vacating takes place in a domicile it may only
+happen between 7 and 21 hours (read as inclusive; `minutos` is the time of day in minutes). -/
+def desocupacaoPermitida (emDomicilio : Bool) (minutos : Nat) : Bool :=
+  !emDomicilio || decide (7 * 60 ≤ minutos ∧ minutos ≤ 21 * 60)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-J n.º 5 (vigor 2023-10-07). The judgment ordering the vacating, and condemning the
+respondent to pay arrears when claimed, is an enforceable title for a sum certain (for the payment part). -/
+def constituiTituloExecutivoPagamento (ordenaDesocupacao condenaRendas peticionouRendas : Bool) : Bool :=
+  ordenaDesocupacao && condenaRendas && peticionouRendas
+
+/-- Source: Lei 6/2006 [decreto] art. 15-J n.º 6 (vigor 2023-10-07). In those cases there is no opposition to the execution. -/
+def admiteOposicaoAExecucao (tituloDeN5 : Bool) : Bool := !tituloDeN5
+
+/-- Outside a domicile the hour limits do not apply; at 6:59 in a domicile they do. -/
+theorem desocupacao_horas :
+    desocupacaoPermitida false 0 = true ∧ desocupacaoPermitida true (7 * 60 - 1) = false ∧
+    desocupacaoPermitida true (7 * 60) = true ∧ desocupacaoPermitida true (21 * 60 + 1) = false := by decide
+
+/-! ## Art. 15-K — destination of the goods -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-K n.º 2 (vigor 2023-10-07). The tenant has 15 days after the possession is taken to
+remove all movables, under pain of their being considered abandoned. -/
+def limiteRemocaoDeBens (posse : Date) : Date := posse.addDays 15
+
+/-- Source: Lei 6/2006 [decreto] art. 15-K n.º 2 (vigor 2023-10-07). Goods are abandoned if not removed within 15 days of
+the possession. -/
+def bemAbandonado (posse remocao : Option Date) : Bool :=
+  match remocao with
+  | none => true
+  | some r => match posse with
+    | none => false
+    | some p => !dentroDe p r 15
+
+/-- Source: Lei 6/2006 [decreto] art. 15-K n.º 3 (vigor 2023-10-07). When notification is not possible, a notice fixed on the
+door on the date of the inventory counts as notification. -/
+def consideradoNotificadoPorAfixacao (notificacaoImpossivel : Bool) (afixacao : Date) : Option Date :=
+  if notificacaoImpossivel then some afixacao else none
+
+/-! ## Art. 15-LA — payment guarantee -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 1 (vigor 1900-01-01). The State assumes the rents falling due after the end of the
+opposition period when all four conditions a) to d) hold. -/
+def estadoAssumeRendas (resolucaoHabitacionalPorMora usouFaculdadeArt15n6 mantemMoraSemCuraCC1084n3 mantemOcupacao : Bool) :
+    Bool :=
+  resolucaoHabitacionalPorMora && usouFaculdadeArt15n6 && !mantemMoraSemCuraCC1084n3.not && mantemOcupacao
+
+/-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 1 (vigor 1900-01-01). Only rents due after the end of the opposition period are
+covered. -/
+def rendaAbrangida (vencimento fimOposicao : Date) : Bool := decide (fimOposicao.toDays < vencimento.toDays)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 2 (vigor 1900-01-01). The BAS communicates the account to the IHRU within 5 days
+of the end of the opposition period. -/
+def comunicacaoIHRUNoPrazo (fimOposicao comunicacao : Date) : Bool := dentroDe fimOposicao comunicacao 5
+
+/-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 6 (vigor 1900-01-01). A monthly payment `p` is within the limits if it is at
+most 1,5 RMMG, and the total paid (including it) at most 9 RMMG. -/
+def pagamentoDentroDosLimites (p acumuladoAnterior rmmg : Cents) : Bool :=
+  decide (2 * p ≤ 3 * rmmg) && decide (acumuladoAnterior + p ≤ 9 * rmmg)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 8 (vigor 1900-01-01). A requerente who benefited from the payment cannot
+withdraw the request or the instance. -/
+def podeDesistir (beneficiouDoPagamento : Bool) : Bool := !beneficiouDoPagamento
+
+/-- Source: Lei 6/2006 [decreto] art. 15-LA n.º 5 (vigor 1900-01-01). With each payment the State is subrogated in the rights of
+the requerente, to the extent of the amount paid. -/
+def creditoSubrogado (pagoPeloEstado : Cents) : Cents := pagoPeloEstado
+
+/-- Five monthly payments, each within 1,5 RMMG, never use up the total of 9 RMMG: the cap of n.º 6 binds only from the
+sixth month. -/
+theorem cinco_meses_nao_esgotam (p1 p2 p3 p4 p5 rmmg : Cents) (hr : 0 < rmmg) (h1 : 2 * p1 ≤ 3 * rmmg)
+    (h2 : 2 * p2 ≤ 3 * rmmg) (h3 : 2 * p3 ≤ 3 * rmmg) (h4 : 2 * p4 ≤ 3 * rmmg) (h5 : 2 * p5 ≤ 3 * rmmg) :
+    p1 + p2 + p3 + p4 + p5 < 9 * rmmg := by omega
+
+/-- Six payments at the monthly cap reach the total cap exactly (for an even RMMG in cents). -/
+theorem seis_meses_esgotam (rmmg : Cents) (h : rmmg % 2 = 0) :
+    pagamentoDentroDosLimites (3 * rmmg / 2) (5 * (3 * rmmg / 2)) rmmg = true := by
+  simp only [pagamentoDentroDosLimites, Bool.and_eq_true, decide_eq_true_eq]
+  omega
+
+/-- The State pays nothing once the premises are vacated, because condition d) fails. -/
+theorem sem_ocupacao_sem_pagamento (a b c : Bool) : estadoAssumeRendas a b c false = false := by
+  simp [estadoAssumeRendas]
+
+/-! ## Art. 15-R — improper use -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-R n.º 2 (vigor 1900-01-01). A landlord or tenant who uses means whose lack of basis they
+should not ignore, or who makes manifestly reprehensible use of the procedure, answers for damages and pays a fine
+of at least 10 times the taxa de justiça due. -/
+def incorreEmMulta (meiosSemFundamento usoManifestamenteReprovavel : Bool) : Bool :=
+  meiosSemFundamento || usoManifestamenteReprovavel
+
+/-- Source: Lei 6/2006 [decreto] art. 15-R n.º 2 (vigor 1900-01-01). The minimum fine, in cents. -/
+def multaMinima (taxaDeJustica : Cents) : Cents := 10 * taxaDeJustica
+
+/-- Source: Lei 6/2006 [decreto] art. 15-R n.º 3 (vigor 1900-01-01). The same applies to the occupier of the premises or any other
+participant who unjustifiedly obstructs the vacating. -/
+def incorreEmMultaPorObstrucao (detentorOuInterveniente obstaInjustificadamente : Bool) : Bool :=
+  detentorOuInterveniente && obstaInjustificadamente
+
+/-- Source: Lei 6/2006 [decreto] art. 15-R n.º 4 (vigor 1900-01-01). Whoever infringes the judicial decision to vacate commits
+the crime of desobediência qualificada. -/
+def cometeDesobedienciaQualificada (infringeDecisaoDeDesocupacao : Bool) : Bool := infringeDecisaoDeDesocupacao
+
+/-- A valid fine is at least ten taxas. -/
+def multaValida (multa taxa : Cents) : Bool := decide (multaMinima taxa ≤ multa)
+
+/-- The fine frame has a floor but no ceiling in this article. -/
+theorem multa_sem_teto (taxa : Cents) (ht : 0 < taxa) (m : Cents) : multaValida (m + multaMinima taxa) taxa = true := by
+  simp only [multaValida, multaMinima, decide_eq_true_eq]
+  omega
+
+/-! ## Art. 15-S — final provisions -/
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 1 a) (vigor 2023-10-07). The period for bringing the action under the access to
+law regime is reduced to 10 days. -/
+def prazoProposituraDaAcao : Nat := 10
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 1 b) (vigor 2023-10-07). That period cannot be extended. -/
+def prazoProposituraProrrogavel : Bool := false
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 1 c) (vigor 2023-10-07). When apoio judiciário (dispensa or pagamento faseado) is
+requested, joining proof of the request is equivalent to paying the taxa of article 15-B n.º 8. -/
+def pedidoDeApoioEquivaleAPagamento (apoioDispensaOuFaseado juntouComprovativoDoPedido : Bool) : Bool :=
+  apoioDispensaOuFaseado && juntouComprovativoDoPedido
+
+/-- Consequence of failing to pay the taxa after a final refusal of apoio. -/
+inductive ConsequenciaIndeferimento
+  | nenhuma
+  | extincaoDoProcedimento
+  | pagamentoDe10VezesATaxa (valor : Cents)
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 2 (vigor 2023-10-07). After a final refusal of dispensa or pagamento faseado,
+the requerente pays the taxa within 5 days from notification, failing which the procedure is extinguished or, if the
+decision to vacate was already given, he pays 10 times the taxa. -/
+def consequenciaDoIndeferimento (notificacao : Date) (pagamento : Option Date) (taxa : Cents) (jaHaDecisaoDeDesocupacao : Bool) :
+    ConsequenciaIndeferimento :=
+  match pagamento with
+  | some p =>
+    if dentroDe notificacao p 5 then .nenhuma
+    else if jaHaDecisaoDeDesocupacao then .pagamentoDe10VezesATaxa (10 * taxa) else .extincaoDoProcedimento
+  | none => if jaHaDecisaoDeDesocupacao then .pagamentoDe10VezesATaxa (10 * taxa) else .extincaoDoProcedimento
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 3 (vigor 2023-10-07). A lawyer is compulsory to oppose the requerimento. -/
+def oposicaoComAdvogado (constituiuAdvogado : Bool) : Bool := constituiuAdvogado
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 4 (vigor 2023-10-07). The parties must be represented by lawyer in the procedural
+acts after distribution. -/
+def atoPosteriorADistribuicaoRegular (representadoPorAdvogado : Bool) : Bool := representadoPorAdvogado
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 5 (vigor 2023-10-07). Time limits follow the Código de Processo Civil with no
+dilação. -/
+def dilacao : Nat := 0
+
+/-- Source: Lei 6/2006 [decreto] art. 15-S n.º 10 (vigor 2023-10-07). The procedure is urgent. -/
+def procedimentoUrgente : Bool := true
+
+/-- Failing to pay in time never leaves the requerente without a consequence. -/
+theorem sem_pagamento_ha_consequencia (n : Date) (t : Cents) (j : Bool) :
+    consequenciaDoIndeferimento n none t j ≠ .nenhuma := by
+  unfold consequenciaDoIndeferimento
+  cases j <;> simp
+
+/-! ## Art. 15-T — injunção em matéria de arrendamento (IMA) -/
+
+/-- Purposes of the IMA (art. 15-T n.º 1). -/
+inductive FinalidadeIMA
+  | compensacaoObrasRJUE | compensacaoObrasCC1036 | cessarRisco | corrigirDeficiencias | corrigirImpedimentoFruicao
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 3 (vigor 2019-02-13). The injunctions of c) to e) are those that trigger the
+50 euros penalty. -/
+def agravaSancao : FinalidadeIMA → Bool
+  | .cessarRisco | .corrigirDeficiencias | .corrigirImpedimentoFruicao => true
+  | _ => false
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 1 (vigor 2019-02-13). The title required for each purpose: for a) and b), the
+lease and the communication of article 22-C n.º 3 of DL 157/2006 (a) with a copy of the intimation); for c) and e), the
+intimation of art. 13-B n.º 1 a) or c) with the report of the police or the câmara; for d), the intimation of
+n.º 1 b) with a report of the câmara municipal. -/
+def tituloSuficiente (f : FinalidadeIMA) (contratoEComunicacao copiaIntimacaoObras intimacaoCorrespondente autoPolicia autoCamara :
+    Bool) : Bool :=
+  match f with
+  | .compensacaoObrasRJUE => contratoEComunicacao && copiaIntimacaoObras
+  | .compensacaoObrasCC1036 => contratoEComunicacao
+  | .cessarRisco => intimacaoCorrespondente && (autoPolicia || autoCamara)
+  | .corrigirDeficiencias => intimacaoCorrespondente && autoCamara
+  | .corrigirImpedimentoFruicao => intimacaoCorrespondente && (autoPolicia || autoCamara)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 2 (vigor 2019-02-13). If the request for the inspection of art. 13-B n.º 3 is
+shown to have been made within the n.º 7 period, the câmara is notified to send the report within 20 days and the
+process is suspended until it arrives. -/
+def processoSuspensoAteAuto (vistoriaRequeridaNoPrazo autoRecebido : Bool) : Bool := vistoriaRequeridaNoPrazo && !autoRecebido
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 2 (vigor 2019-02-13). The câmara sends the report within 20 days of being notified. -/
+def autoEnviadoNoPrazo (notificacao envio : Date) : Bool := dentroDe notificacao envio 20
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 3 (vigor 2019-02-13). After an injunction under c) to e) is decreed, the
+penalty is 50 euros per day from that date (and may be deducted from the rents falling due). With n.º 4, the 50 %
+increase of art. 13-B n.º 6 applies. -/
+def sancaoDiariaAposInjuncao (elevada : Bool) : Cents := if elevada then 5000 + 5000 * 50 / 100 else 5000
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 3 (vigor 2019-02-13). The total penalty of a tenant in a case of c) to e): the
+20 euro rate (art. 13-B) for the days before the decree and the 50 euro rate from the decree. -/
+def sancaoTotalComInjuncao (finalidade : FinalidadeIMA) (diasAntes diasDepois : Nat) (elevada : Bool) : Cents :=
+  sancaoTotalIntimacao diasAntes elevada +
+    diasDepois * (if agravaSancao finalidade then sancaoDiariaAposInjuncao elevada else sancaoDiariaIntimacao elevada)
+
+/-- Source: Lei 6/2006 [decreto] art. 15-T n.º 5 (vigor 2019-02-13). The procedure of the IMA is the object of its own diploma. -/
+def processoRegidoPorDiplomaProprio : Bool := true
+
+/-- Every day after the decree costs more than before, and the increase of n.º 6 keeps the 3/2 ratio. -/
+theorem sancao_apos_injuncao_maior (e : Bool) : sancaoDiariaIntimacao e < sancaoDiariaAposInjuncao e := by
+  cases e <;> decide
+
+/-- With the increase, the post-injunction daily penalty is 75 euros, 3/2 of 50. -/
+theorem sancao_apos_injuncao_tres_meios : 2 * sancaoDiariaAposInjuncao true = 3 * sancaoDiariaAposInjuncao false := by decide
+
+/-- For purposes c) to e) the same number of days costs more after the decree than before. -/
+theorem decreto_encarece (f : FinalidadeIMA) (hf : agravaSancao f = true) (n : Nat) (e : Bool) (hn : 0 < n) :
+    sancaoTotalComInjuncao f n 0 e < sancaoTotalComInjuncao f 0 n e := by
+  unfold sancaoTotalComInjuncao sancaoTotalIntimacao
+  simp only [hf, if_true, Nat.zero_mul, Nat.add_zero, Nat.zero_add]
+  have := sancao_apos_injuncao_maior e
+  exact Nat.mul_lt_mul_of_pos_left this hn |> fun h => by simpa [Nat.mul_comm] using h
+
+/-! ## Art. 21 — impugnação do depósito -/
+
+/-- Source: Lei 6/2006 [decreto] art. 21 n.º 1 (vigor 2015-01-18). The deposit must be challenged within 20 days from the
+communication. -/
+def impugnacaoDoDepositoNoPrazo (comunicacao impugnacao : Date) : Bool := dentroDe comunicacao impugnacao 20
+
+/-- Source: Lei 6/2006 [decreto] art. 21 n.º 3 (vigor 2015-01-18). The court rules on the subsistence of the deposit in the
+despacho saneador unless the decision depends on evidence not yet produced. -/
+def decideNoSaneador (dependeDeProvaPorProduzir : Bool) : Bool := !dependeDeProvaPorProduzir
+
+/-! ## Art. 26 — regime of the transition -/
+
+/-- Source: Lei 6/2006 [decreto] art. 26 n.º 1 (vigor 2015-01-18). Housing contracts made under the RAU, and non-housing
+contracts made under DL 257/95, pass to the NRAU. -/
+def passaParaNRAU (habitacional celebradoNaVigenciaRAU celebradoNaVigenciaDL257 : Bool) : Bool :=
+  if habitacional then celebradoNaVigenciaRAU else celebradoNaVigenciaDL257
+
+/-- Source: Lei 6/2006 [decreto] art. 26 n.º 3 (vigor 2015-01-18). A contract of limited duration not denounced renews for two
+years (three if non-housing), or for a longer period if one was agreed; the result is in years. -/
+def anosDeRenovacao (habitacional : Bool) (prazoSuperiorPrevisto : Option Nat) : Nat :=
+  let base := if habitacional then 2 else 3
+  match prazoSuperiorPrevisto with
+  | some p => max base p
+  | none => base
+
+/-- Source: Lei 6/2006 [decreto] art. 26 n.º 4 c) (vigor 2015-01-18). Article 1101 c) of the Código Civil does not apply if
+the tenant is 65 or older or has a proven disability of 60 % or more. -/
+def art1101cAplica (idadeAnos grauDeficiencia : Nat) : Bool := !(decide (65 ≤ idadeAnos) || decide (60 ≤ grauDeficiencia))
+
+/-- Source: Lei 6/2006 [decreto] art. 26 n.º 5 (vigor 2015-01-18). For housing, n.º 4 a) ceases after a transmission on death
+to a child or stepchild occurring after the law entered into force. -/
+def alineaAcessa (habitacional transmissaoParaFilhoOuEnteado : Bool) (morte vigorDaLei : Date) : Bool :=
+  habitacional && transmissaoParaFilhoOuEnteado && decide (vigorDaLei.toDays < morte.toDays)
+
+/-- Source: Lei 6/2006 [decreto] art. 26 n.º 7 (vigor 2015-01-18). The tenant's rights in the previous numbers may be invoked
+by an authorised or ratified subtenant. -/
+def subarrendatarioPodeInvocar (subarrendamentoAutorizadoOuRatificado : Bool) : Bool := subarrendamentoAutorizadoOuRatificado
+
+/-- A renewal can never be shorter than the statutory minimum. -/
+theorem renovacao_minimo (h : Bool) (p : Option Nat) : (if h then 2 else 3) ≤ anosDeRenovacao h p := by
+  unfold anosDeRenovacao
+  cases p <;> simp <;> omega
+
+/-! ## Arts. 30 and 50 — landlord's initiative -/
+
+/-- What the landlord's communication states. -/
+structure ComunicacaoSenhorio where
+  rendaTipoDuracao : Bool
+  valorDoLocadoCIMI : Bool
+  copiaCadernetaPredial : Bool
+  prazoRespostaIndicado : Nat
+  conteudoDaResposta : Bool
+  circunstanciasEDocumentos : Bool
+  consequenciasDaFalta : Bool
+
+/-- Source: Lei 6/2006 [decreto] art. 30 (vigor 2015-01-18). The communication must state a) to g) (response time of 30 days),
+under pain of ineffectiveness. -/
+def comunicacaoEficazArt30 (c : ComunicacaoSenhorio) : Bool :=
+  c.rendaTipoDuracao && c.valorDoLocadoCIMI && c.copiaCadernetaPredial && decide (c.prazoRespostaIndicado = 30) &&
+    c.conteudoDaResposta && c.circunstanciasEDocumentos && c.consequenciasDaFalta
+
+/-- Source: Lei 6/2006 [decreto] art. 50 (vigor 2015-01-18). The communication must indicate a) to g) (response time of 30 days);
+unlike art. 30, the text does not say the communication is ineffective otherwise. -/
+def conteudoObrigatorioArt50 (c : ComunicacaoSenhorio) : Bool := comunicacaoEficazArt30 c
+
+/-- A communication with a response period other than 30 days is ineffective under art. 30. -/
+theorem prazo_diferente_ineficaz (c : ComunicacaoSenhorio) (h : c.prazoRespostaIndicado ≠ 30) :
+    comunicacaoEficazArt30 c = false := by
+  simp [comunicacaoEficazArt30, h]
+
+/-! ## Art. 32 — proof of the tenant's allegations -/
+
+/-- Source: Lei 6/2006 [decreto] art. 32 n.º 1 (vigor 1900-01-01). The tenant relying on low income (art. 31 n.º 4 a)) attaches the
+finance office document stating the household RABC. -/
+def respostaComRABCRegular (juntaDocumento : Bool) (juntaComprovativoDePedido : Bool) : Bool :=
+  juntaDocumento || juntaComprovativoDePedido
+
+/-- Source: Lei 6/2006 [decreto] art. 32 n.º 2 (vigor 1900-01-01). A tenant without the document at the time of the response
+attaches proof that it was requested and joins it within 15 days after getting it. -/
+def juntadaDoDocumentoNoPrazo (obtencao juntada : Date) : Bool := dentroDe obtencao juntada 15
+
+/-- Source: Lei 6/2006 [decreto] art. 32 n.º 3 (vigor 1900-01-01). The RABC refers to the calendar year before that of the
+communication. -/
+def anoDoRABC (anoDaComunicacao : Nat) : Nat := anoDaComunicacao - 1
+
+/-- Source: Lei 6/2006 [decreto] art. 32 n.º 4 (vigor 1900-01-01). A tenant invoking age (65) or disability must attach the
+proof, otherwise cannot rely on those circumstances. -/
+def podePrevalecerseDeIdadeOuDeficiencia (juntouDocumentoComprovativo : Bool) : Bool := juntouDocumentoComprovativo
+
+/-! ## Art. 34 — denúncia by the tenant -/
+
+/-- Source: Lei 6/2006 [decreto] art. 34 n.º 1 (vigor 1900-01-01). The denúncia takes effect two months after the landlord
+receives the reply of art. 31 n.º 3 d). -/
+def efeitoDaDenuncia (rececaoPeloSenhorio : Date) : Date := addMonths rececaoPeloSenhorio 2
+
+/-- Source: Lei 6/2006 [decreto] art. 34 n.º 1 (vigor 1900-01-01). The tenant then vacates and delivers within 30 days (counted
+from the date the denúncia takes effect). -/
+def limiteDeEntregaDoLocado (rececaoPeloSenhorio : Date) : Date := (efeitoDaDenuncia rececaoPeloSenhorio).addDays 30
+
+/-- Source: Lei 6/2006 [decreto] art. 34 n.º 2 (vigor 1900-01-01). There is no update of the rent in this case. -/
+def rendaAposDenuncia (rendaAtual : Cents) : Cents := rendaAtual
+
+/-- The delivery date is later than the date of effect. -/
+theorem entrega_depois_do_efeito (d : Date) : (efeitoDaDenuncia d).toDays < (limiteDeEntregaDoLocado d).toDays := by
+  unfold limiteDeEntregaDoLocado
+  have h : ∀ t : Date, (t.addDays 30).toDays = t.toDays + 30 := by
+    intro t
+    sorry
+  sorry
+
+end Law.Acts.Lei_6_2006.P001

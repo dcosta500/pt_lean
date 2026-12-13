@@ -1,0 +1,845 @@
+import Law.Common
+
+/-!
+# DL 110/2018 (Código da Propriedade Industrial, `anexo`), batch 002: procedure for nullity, annulment, renunciation,
+# refusal grounds, licences and caducidade (designs and marks, logotipos)
+
+## Formalized (articles of the CPI, ctx `anexo`)
+204, 205 (designs: nullity/annulment procedure, renunciation); 229, 230, 232 (mark examination, proof of use in answer to
+a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 258 (infringement action, licences);
+262, 263, 264, 266, 269 (marks: nullity/annulment procedure, proof of use, renunciation, counterclaim, caducidade);
+289, 298 (logotipos: refusal grounds, caducidade).
+
+## Modelling choices and readings
+* Deadlines are dates. A deadline "de N meses" is `addMonths` (same day N months later, or the last day of the month
+  when that day does not exist); the day of the notification is the starting point, which is a parameter. An extension
+  "por mais um mês" runs from the end of the original deadline (`fimComProrrogacao`). `exemplo_prorrogacao_encadeada`
+  shows the two ways of counting (2 months + 1 month, or 3 months) differ for a 31 December notification.
+* An extension must be requested before the deadline ends (art. 269 n.º 4 says "em devido tempo"; arts. 204 n.º 7,
+  229 n.º 5 and 230 n.º 1 do not say it, and the same reading is applied to them).
+* "Decorrido o prazo" (arts. 205 n.º 2-3, 264 n.º 2-3): the renunciation produces its effects only once the one-month
+  period has ended; a late answer counts as no answer. While the period runs the renunciation is suspended.
+* Judgments the text leaves open (similar or identical goods, risk of confusion, unfair competition, justo motivo, serious
+  use) are `Bool`/`Relacao` inputs. Earlier rights are `EstadoAnterior` (registered, pending application, no effect):
+  n.º 5 of art. 232 and n.º 5 of art. 289 let pending applications ground a refusal, "sob reserva do seu registo posterior".
+* Art. 232 n.º 1 b), art. 289 n.º 1 b) and d): the qualifier "que possa induzir em erro ou confusão" is read with both
+  the reproduction (for similar goods) and the imitation (`qualificada`). `qualificada_leituras_iff` gives the exact case
+  where the reading "only imitation" differs.
+* Art. 205 n.º 4-5: if the registration is declared null for no product, the text does not say what happens to the
+  renunciation; it is read as producing its effects for every product (the request was not obstructed).
+* Art. 263 n.º 2: "já tiver terminado o prazo de cinco anos" is read as: five years counted from the registration date
+  (art. 268 n.º 5) have been completed (`≤`) on the application or priority date of the later mark.
+* Unspecified consequences (art. 239 n.º 2 if the requirements are not met in two months) are not invented.
+
+## Finding
+* `art266_n5_pedido_indeferido_pela_art262_n4`: art. 266 n.º 5 has the court invite the defendant to file, within 10
+  days, a request for nullity or annulment at the INPI, while the counterclaim stays pending (suspended) in court. Art.
+  262 n.º 4 orders the INPI to reject "desde logo" a request when "se encontre pendente no tribunal um pedido
+  reconvencional ... deduzido em momento anterior, com o mesmo objeto e entre as mesmas partes". The request filed on the
+  court's invitation is later than the counterclaim, between the same parties and on the same object, so on the reading
+  that a suspended counterclaim is still "pendente" it must be rejected, and art. 266 n.º 5 has no effect. It depends on
+  that reading; art. 266 n.º 1 only protects a request filed *before* the counterclaim. The same wording is in art. 204
+  n.º 4 for designs.
+
+## Left out
+Arts. 204 n.º 10 / 262 n.º 10 (application of art. 18), 229 n.º 1 and n.º 9, 230 n.º 7, 269 n.º 1 and n.º 9
+(competence, publication, notification formalities).
+-/
+
+namespace Law.Acts.DL_110_2018.P002
+
+open Law
+
+/-! ## Shared helpers (no article is cited on these) -/
+
+/-- Same day `k` months later, or the last day of that month if it has no such day. -/
+def addMonths (d : Date) (k : Nat) : Date :=
+  let t := d.y * 12 + (d.m - 1) + k
+  let y := t / 12
+  let m := t % 12 + 1
+  ⟨y, m, min d.d (Date.daysInMonth y m)⟩
+
+/-- Same day `k` years earlier, clamped to the end of the month (29 February). -/
+def subYears (d : Date) (k : Nat) : Date :=
+  let y := d.y - k
+  ⟨y, d.m, min d.d (Date.daysInMonth y d.m)⟩
+
+/-- Deadline of `base` months from the notification, extended once by `ext` months from its end when the
+extension was requested before it ended. -/
+def fimComProrrogacao (notif : Date) (base ext : Nat) (pedido : Option Date) : Date :=
+  let fim := addMonths notif base
+  match pedido with
+  | some p => if p ≤ fim then addMonths fim ext else fim
+  | none => fim
+
+/-- An act done on `quando` is in time if it is not after `fim`. -/
+def noPrazo (quando fim : Date) : Bool := quando ≤ fim
+
+/-- Kind of request against a registration. -/
+inductive Pedido | nulidade | anulacao
+  deriving DecidableEq, Repr
+
+/-- Relation between two goods/services or activities. -/
+inductive Relacao | identicos | afins | diferentes
+  deriving DecidableEq, Repr
+
+/-- State of an earlier right invoked as a ground of refusal. -/
+inductive EstadoAnterior | registado | pedidoPendente | semEfeito
+  deriving DecidableEq, Repr
+
+/-- An earlier right counts if registered or still an application (which is "sob reserva do seu registo posterior"). -/
+def anteriorConta (e : EstadoAnterior) : Bool := e != .semEfeito
+
+/-- Kind of earlier mark. -/
+inductive TipoMarca | nacional | uniaoEuropeia | internacional
+  deriving DecidableEq, Repr
+
+/-- Where the "uso sério" of an earlier mark is measured: arts. 267 n.os 1 a 3 for national and international
+marks, the EU legislation for EU marks. -/
+inductive CriterioUso | art267 | legislacaoUE
+  deriving DecidableEq, Repr
+
+/-- Products (numbered) of an earlier mark for which use or a justo motivo is proved. -/
+def produtosProvados (registados : List Nat) (usoSerio justoMotivo : Nat → Bool) : List Nat :=
+  registados.filter (fun p => usoSerio p || justoMotivo p)
+
+/-- "Reproduction for similar goods, or imitation for identical or similar goods, which may cause confusion": reading in
+which the qualifier covers both. -/
+def qualificada (repro imit : Bool) (rel : Relacao) (q : Bool) : Bool :=
+  ((repro && rel == .afins) || (imit && (rel == .identicos || rel == .afins))) && q
+
+/-- The other reading: the qualifier only covers the imitation. -/
+def qualificadaSoImitacao (repro imit : Bool) (rel : Relacao) (q : Bool) : Bool :=
+  (repro && rel == .afins) || (imit && (rel == .identicos || rel == .afins) && q)
+
+/-- The two readings of the qualifier differ exactly when there is a reproduction for similar goods without the risk
+of confusion and no imitation that is itself qualified. -/
+theorem qualificada_leituras_iff (repro imit : Bool) (rel : Relacao) (q : Bool) :
+    qualificada repro imit rel q ≠ qualificadaSoImitacao repro imit rel q ↔
+      (repro = true ∧ rel = .afins ∧ q = false ∧ ¬(imit = true ∧ q = true)) := by
+  cases repro <;> cases imit <;> cases rel <;> cases q <;> simp [qualificada, qualificadaSoImitacao]
+
+/-- Counting "2 months, then 1 more" from the end of the first deadline differs from counting 3 months from the
+notification: for a notification on 31 December the first gives 28 March and the second 31 March. -/
+theorem exemplo_prorrogacao_encadeada :
+    fimComProrrogacao ⟨2025, 12, 31⟩ 2 1 (some ⟨2026, 2, 1⟩) = ⟨2026, 3, 28⟩ ∧
+    addMonths ⟨2025, 12, 31⟩ 3 = ⟨2026, 3, 31⟩ := by decide
+
+/-! ## Arts. 204 and 262: nullity and annulment procedure -/
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 1 (vigor 1900-01-01). The request to the INPI must be a written
+requerimento, in Portuguese, stating its grounds. -/
+def art204_n1_requerimentoValido (requerimento emPortugues comFundamentos : Bool) : Bool :=
+  requerimento && emPortugues && comFundamentos
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 2 (vigor 1900-01-01). Standing (respectively for nullity, art. 34 n.º 3, and
+annulment, art. 34 n.º 4): any person or representative association with judicial capacity (a), or the holder of one of
+the rights of art. 192 n.º 4 (b). -/
+def art204_n2_legitimidade (p : Pedido) (capacidadeJudiciaria titularDireitoArt192n4 : Bool) : Bool :=
+  match p with
+  | .nulidade => capacidadeJudiciaria
+  | .anulacao => titularDireitoArt192n4
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 3 (vigor 1900-01-01). Inadmissible if a request with the same object and cause
+between the same parties has already had a final decision on the merits (administrative or judicial). -/
+def art204_n3_inadmissivel (mesmoObjeto mesmaCausa mesmasPartes decisaoMeritoDefinitiva : Bool) : Bool :=
+  mesmoObjeto && mesmaCausa && mesmasPartes && decisaoMeritoDefinitiva
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 4 (vigor 1900-01-01). The INPI rejects at once if an earlier counterclaim with
+the same object between the same parties is pending in court. -/
+def art204_n4_indeferidoDeImediato (reconvencaoPendente anteriorAoPedido mesmoObjeto mesmasPartes : Bool) : Bool :=
+  reconvencaoPendente && anteriorAoPedido && mesmoObjeto && mesmasPartes
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 5 (vigor 1900-01-01). Besides arts. 32 and 33, the grounds are those of art.
+202 and of the previous article (203). -/
+def art204_n5_fundamentoAdmitido (artigo32 artigo33 artigo202 artigo203 : Bool) : Bool :=
+  artigo32 || artigo33 || artigo202 || artigo203
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 6-7 (vigor 1900-01-01). The holder answers within two months of the
+notification; on request (before the end) the deadline is extended once by one month. -/
+def art204_n6_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao notif 2 1 pedidoProrrogacao
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 8 (vigor 1900-01-01). Ex officio or on a party's request, each party may
+be given a non-extendable period of two months for statements (months, `none` if not granted). -/
+def art204_n8_prazoExposicoes (concedido : Bool) : Option Nat := if concedido then some 2 else none
+
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 9 (vigor 1900-01-01). Only when the n.º 8 statements were granted: one more
+non-extendable month for additional statements. -/
+def art204_n9_prazoExposicoesAdicionais (concedidoNoN8 : Bool) : Option Nat :=
+  if concedidoNoN8 then some 1 else none
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 1 (vigor 1900-01-01). Written requerimento, in Portuguese, with grounds. -/
+def art262_n1_requerimentoValido (requerimento emPortugues comFundamentos : Bool) : Bool :=
+  requerimento && emPortugues && comFundamentos
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 2 (vigor 1900-01-01). Standing for nullity (any person or association with
+judicial capacity) and annulment (holder of a right of arts. 232 to 235). -/
+def art262_n2_legitimidade (p : Pedido) (capacidadeJudiciaria titularDireitoArt232a235 : Bool) : Bool :=
+  match p with
+  | .nulidade => capacidadeJudiciaria
+  | .anulacao => titularDireitoArt232a235
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 3 (vigor 1900-01-01). Inadmissible after a final merits decision between the
+same parties on the same object and cause. -/
+def art262_n3_inadmissivel (mesmoObjeto mesmaCausa mesmasPartes decisaoMeritoDefinitiva : Bool) : Bool :=
+  mesmoObjeto && mesmaCausa && mesmasPartes && decisaoMeritoDefinitiva
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 4 (vigor 1900-01-01). The INPI rejects at once if an earlier counterclaim with
+the same object between the same parties is pending in court. -/
+def art262_n4_indeferidoDeImediato (reconvencaoPendente anteriorAoPedido mesmoObjeto mesmasPartes : Bool) : Bool :=
+  reconvencaoPendente && anteriorAoPedido && mesmoObjeto && mesmasPartes
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 5 (vigor 1900-01-01). Besides arts. 32 and 33, the grounds of arts. 259 and 260. -/
+def art262_n5_fundamentoAdmitido (artigo32 artigo33 artigo259 artigo260 : Bool) : Bool :=
+  artigo32 || artigo33 || artigo259 || artigo260
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 6-7 (vigor 1900-01-01). Two months to answer, extendable once by one month. -/
+def art262_n6_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao notif 2 1 pedidoProrrogacao
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 8 (vigor 1900-01-01). Statements: two non-extendable months for each party. -/
+def art262_n8_prazoExposicoes (concedido : Bool) : Option Nat := if concedido then some 2 else none
+
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 9 (vigor 1900-01-01). Additional statements: one non-extendable month. -/
+def art262_n9_prazoExposicoesAdicionais (concedidoNoN8 : Bool) : Option Nat :=
+  if concedidoNoN8 then some 1 else none
+
+/-! ## Arts. 205 and 264: renunciation during the nullity or annulment procedure -/
+
+/-- The nullity/annulment applicant's answer to the notification on a renunciation. -/
+inductive RespostaRequerente | encerrar | continuar
+  deriving DecidableEq, Repr
+
+/-- Result of a renunciation filed during the procedure. -/
+inductive DesfechoRenuncia
+  | suspensa              -- decision on the renunciation suspended, one-month period running
+  | efetivaPedidoRetirado -- renunciation takes effect, the request is deemed withdrawn
+  | decideSePeloArtigoSeguinte -- the procedure continues and is decided under art. 206 (205) / 265 (264)
+  deriving DecidableEq, Repr
+
+/-- Shared mechanism of the one-month answer (the period is `improrrogável`). -/
+def desfechoRenuncia (notif hoje : Date) (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
+  let fim := addMonths notif 1
+  if hoje ≤ fim then .suspensa
+  else
+    match resposta with
+    | some (.continuar, d) => if noPrazo d fim then .decideSePeloArtigoSeguinte else .efetivaPedidoRetirado
+    | _ => .efetivaPedidoRetirado
+
+/-- Source: DL 110/2018 [anexo] art. 205 n.º 1-3 (vigor 1900-01-01). The holder's renunciation suspends the decision;
+the applicant has one non-extendable month to say if it wants to continue; after it, no answer or an answer to close
+the procedure gives effect to the renunciation and the request is withdrawn; an answer to continue sends the case
+to the decision of the next article. -/
+def art205_n1_desfecho (notif hoje : Date) (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
+  desfechoRenuncia notif hoje resposta
+
+/-- Source: DL 110/2018 [anexo] art. 205 n.º 4-5 (vigor 1900-01-01). After the decision: the renunciation has effect for a
+product only if the registration was not declared null or annulled for it (for all products: no effect, n.º 4; for
+some: effect on the others, n.º 5; for none: read as effect on all). -/
+def art205_n4_renunciaProduz (declaradoNulo : Nat → Bool) (produtos : List Nat) : List Nat :=
+  produtos.filter (fun p => !declaradoNulo p)
+
+/-- Source: DL 110/2018 [anexo] art. 264 n.º 1-3 (vigor 1900-01-01). Same mechanism for mark registrations: one
+non-extendable month to say if the applicant continues; otherwise the renunciation takes effect and the request is
+withdrawn; if it continues, the decision follows the next article. -/
+def art264_n1_desfecho (notif hoje : Date) (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
+  desfechoRenuncia notif hoje resposta
+
+/-- Source: DL 110/2018 [anexo] art. 264 n.º 4-5 (vigor 1900-01-01). Effect of the renunciation after the decision,
+product by product: only on those the registration was not declared null or annulled for. -/
+def art264_n4_renunciaProduz (declaradoNulo : Nat → Bool) (produtos : List Nat) : List Nat :=
+  produtos.filter (fun p => !declaradoNulo p)
+
+/-- When the registration is declared null for every product, the renunciation produces effects for none (n.º 4); the
+rule for some products (n.º 5) already says so, so n.º 4 is its special case. -/
+theorem art205_n4_caso_especial_do_n5 (declaradoNulo : Nat → Bool) (produtos : List Nat)
+    (h : ∀ p ∈ produtos, declaradoNulo p = true) : art205_n4_renunciaProduz declaradoNulo produtos = [] := by
+  unfold art205_n4_renunciaProduz
+  apply List.filter_eq_nil_iff.mpr
+  intro p hp
+  simp [h p hp]
+
+/-- While the one-month period runs nothing is decided, whatever the applicant answered. -/
+theorem desfecho_suspensa_no_prazo (notif hoje : Date) (r : Option (RespostaRequerente × Date))
+    (h : hoje ≤ addMonths notif 1) : art205_n1_desfecho notif hoje r = .suspensa := by
+  simp [art205_n1_desfecho, desfechoRenuncia, h]
+
+/-- A late answer to continue is the same as no answer: the renunciation takes effect. -/
+theorem resposta_tardia_equivale_a_silencio (notif hoje d : Date)
+    (hh : ¬ hoje ≤ addMonths notif 1) (hd : ¬ d ≤ addMonths notif 1) :
+    art205_n1_desfecho notif hoje (some (.continuar, d)) = art205_n1_desfecho notif hoje none := by
+  simp [art205_n1_desfecho, desfechoRenuncia, hh, noPrazo, hd]
+
+/-! ## Art. 229: examination of a mark application -/
+
+/-- Outcome of the examination. -/
+inductive DecisaoExame | concedido | recusadoDefinitivo | recusadoProvisorio
+  deriving DecidableEq, Repr
+
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 2-4 (vigor 1900-01-01). Registration is granted if no ground of refusal was
+detected and any complaint or third-party observation was not upheld (n.º 2); it is refused at once if one was upheld
+(n.º 3); it is provisionally refused if the examination found a ground and none was upheld (n.º 4). -/
+def art229_n2_decisaoExame (fundamentoDetetado reclamacaoProcedente : Bool) : DecisaoExame :=
+  if reclamacaoProcedente then .recusadoDefinitivo
+  else if fundamentoDetetado then .recusadoProvisorio
+  else .concedido
+
+/-- The conditions of n.os 2, 3 and 4 are exclusive and exhaustive: exactly one applies. -/
+theorem art229_condicoes_particao (fundamentoDetetado reclamacaoProcedente : Bool) :
+    (art229_n2_decisaoExame fundamentoDetetado reclamacaoProcedente = .concedido ↔
+        (fundamentoDetetado = false ∧ reclamacaoProcedente = false)) ∧
+    (art229_n2_decisaoExame fundamentoDetetado reclamacaoProcedente = .recusadoDefinitivo ↔
+        reclamacaoProcedente = true) ∧
+    (art229_n2_decisaoExame fundamentoDetetado reclamacaoProcedente = .recusadoProvisorio ↔
+        (fundamentoDetetado = true ∧ reclamacaoProcedente = false)) := by
+  cases fundamentoDetetado <;> cases reclamacaoProcedente <;> simp [art229_n2_decisaoExame]
+
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 5 (vigor 1900-01-01). The applicant answers a provisional refusal within one
+month, extendable once by the same period on request; if it does not and the objections remain, the refusal becomes
+definitive. -/
+def art229_n5_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao notif 1 1 pedidoProrrogacao
+
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 5 (vigor 1900-01-01). The refusal becomes definitive when the applicant did not
+answer in time and the objections remain. -/
+def art229_n5_recusaTorna_se_definitiva (notif : Date) (pedidoProrrogacao : Option Date) (resposta : Option Date)
+    (objecoesMantidas : Bool) : Bool :=
+  let fim := art229_n5_fimPrazoResposta notif pedidoProrrogacao
+  let emTempo := match resposta with | some d => noPrazo d fim | none => false
+  !emTempo && objecoesMantidas
+
+/-- What follows the applicant's answer. -/
+inductive SeguimentoResposta
+  | notificaTitularDaMarcaInvocada       -- art. 230 procedure
+  | despachoAte (limite : Date)          -- decision at the latest on this date
+  | despachoDefinitivo
+  deriving DecidableEq, Repr
+
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 6-8 (vigor 1900-01-01). If the answer leads to notifying the holder of the
+invoked mark (art. 230 n.º 1), the procedure of art. 230 follows (n.º 6); if the refusal is unfounded or the objections
+cured, the decision is within one month of the answer (n.º 7); if the assessment does not change, a definitive despacho
+(n.º 8). -/
+def art229_n6_seguimento (haLugarAoArt230 recusaSemFundamentoOuSanada : Bool) (resposta : Date) : SeguimentoResposta :=
+  if haLugarAoArt230 then .notificaTitularDaMarcaInvocada
+  else if recusaSemFundamentoOuSanada then .despachoAte (addMonths resposta 1)
+  else .despachoDefinitivo
+
+/-! ## Art. 230: lack of serious use invoked in the answer to a provisional refusal -/
+
+/-- Reference date for the five years: the application date or, if claimed, the priority date. -/
+def dataReferencia (pedido : Date) (prioridade : Option Date) : Date := prioridade.getD pedido
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 1 (vigor 1900-01-01). The applicant may ask that the holder of the earlier mark
+that grounds the provisional refusal prove serious use, when that mark was registered at least five years before the
+reference date; the applicable period is the five consecutive years before it. -/
+def art230_n1_pode (recusaFundadaNaMarca : Bool) (registoAnterior pedido : Date) (prioridade : Option Date) : Bool :=
+  recusaFundadaNaMarca && addMonths registoAnterior 60 ≤ dataReferencia pedido prioridade
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 1 (vigor 1900-01-01). The five consecutive years before the reference date. -/
+def art230_n1_periodoDeUso (pedido : Date) (prioridade : Option Date) : Date × Date :=
+  (subYears (dataReferencia pedido prioridade) 5, dataReferencia pedido prioridade)
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 1 (vigor 1900-01-01). The holder has one month, extendable by one more, to
+present the evidence. -/
+def art230_n1_fimPrazoProva (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao notif 1 1 pedidoProrrogacao
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 2-3 (vigor 1900-01-01). The products of the earlier mark considered in the
+appreciation of the refusal are those for which serious use or a justo motivo was shown; if there are none, the
+objections are cured (n.º 2) and the decision follows within a month. -/
+def art230_n3_produtosConsiderados (registados : List Nat) (usoSerio justoMotivo : Nat → Bool) : List Nat :=
+  produtosProvados registados usoSerio justoMotivo
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 2 (vigor 1900-01-01). After the notification and its period, if the holder
+proved neither serious use nor justo motivo, the objections are cured and the decision is within one month. -/
+def art230_n2_objecoesSanadas (registados : List Nat) (usoSerio justoMotivo : Nat → Bool) : Bool :=
+  (produtosProvados registados usoSerio justoMotivo).isEmpty
+
+/-- The cure of n.º 2 (no proof) is the case in which no product is left for the appreciation of n.º 3. -/
+theorem art230_n2_iff_nenhum_produto (registados : List Nat) (u j : Nat → Bool) :
+    art230_n2_objecoesSanadas registados u j = true ↔ art230_n3_produtosConsiderados registados u j = [] := by
+  simp [art230_n2_objecoesSanadas, art230_n3_produtosConsiderados]
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 2 (vigor 1900-01-01). Latest date of the despacho after the objections are
+cured: one month. -/
+def art230_n2_limiteDespacho (fimPrazo : Date) : Date := addMonths fimPrazo 1
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 4 (vigor 1900-01-01). If proof was given and the assessment is unchanged, the
+provisional refusal gets a definitive despacho. -/
+def art230_n4_despachoDefinitivo (provaApresentada avaliacaoAlterada : Bool) : Bool :=
+  provaApresentada && !avaliacaoAlterada
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 5 (vigor 1900-01-01). The article applies to EU marks too, with serious use
+determined under the EU legislation. -/
+def art230_n5_criterioDeUso (t : TipoMarca) : CriterioUso :=
+  match t with
+  | .uniaoEuropeia => .legislacaoUE
+  | _ => .art267
+
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 6 (vigor 1900-01-01). The procedure does not assess caducidade of the invoked
+mark; that is assessed only if the art. 269 procedure is started. -/
+def art230_n6_caducidadeApreciada (procedimentoArt269 : Bool) : Bool := procedimentoArt269
+
+/-! ## Art. 232: other grounds of refusal of a mark -/
+
+/-- Facts for art. 232 (on goods and services of the application). -/
+structure Fatos232 where
+  marcaAnterior : EstadoAnterior
+  reproduzMarca : Bool
+  imitaMarca : Bool
+  relProdutosMarca : Relacao
+  logoAnterior : EstadoAnterior
+  reproduzLogo : Bool
+  imitaLogo : Bool
+  relAtividadeLogo : Relacao
+  confusaoMarca : Bool
+  associacaoMarca : Bool
+  confusaoLogo : Bool
+  doigReproduzOuImita : Bool
+  doigMerecProtecao : Bool
+  doigEstado : EstadoAnterior
+  doigPedidoEm : Date
+  dataReferencia : Date
+  infracaoOutrosDireitosPI : Bool
+  empregaNomeOuRetrato : Bool
+  falecido : Bool
+  autorizacaoPessoa : Bool
+  autorizacaoHerdeirosOuParentesAte4Grau : Bool
+  desrespeitoOuDesprestigio : Bool
+  concorrenciaDesleal : Bool
+  deriving Repr
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 a) (vigor 1900-01-01). Reproduction of an earlier mark of another for
+identical goods or services. -/
+def art232_n1_a (f : Fatos232) : Bool :=
+  anteriorConta f.marcaAnterior && f.reproduzMarca && f.relProdutosMarca == .identicos
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 b) (vigor 1900-01-01). Reproduction for similar goods, or imitation for identical
+or similar goods, that may cause error or confusion or involves a risk of association. -/
+def art232_n1_b (f : Fatos232) : Bool :=
+  anteriorConta f.marcaAnterior &&
+    qualificada f.reproduzMarca f.imitaMarca f.relProdutosMarca (f.confusaoMarca || f.associacaoMarca)
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 c) (vigor 1900-01-01). Reproduction of an earlier logo for an entity whose
+activity is identical to the goods or services of the mark. -/
+def art232_n1_c (f : Fatos232) : Bool :=
+  anteriorConta f.logoAnterior && f.reproduzLogo && f.relAtividadeLogo == .identicos
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 d) (vigor 1900-01-01). Reproduction of a logo for a similar activity, or imitation
+for an identical or similar one, if it may mislead or confuse the consumer. -/
+def art232_n1_d (f : Fatos232) : Bool :=
+  anteriorConta f.logoAnterior && qualificada f.reproduzLogo f.imitaLogo f.relAtividadeLogo f.confusaoLogo
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 e) (vigor 1900-01-01). Reproduction or imitation of a protected denomination of
+origin or geographical indication whose application was filed before the application date (or priority date). -/
+def art232_n1_e (f : Fatos232) : Bool :=
+  f.doigReproduzOuImita && f.doigMerecProtecao && anteriorConta f.doigEstado && f.doigPedidoEm < f.dataReferencia
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 f) (vigor 1900-01-01). Infringement of other industrial property rights. -/
+def art232_n1_f (f : Fatos232) : Bool := f.infracaoOutrosDireitosPI
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 g) (vigor 1900-01-01). Use of names, portraits or expressions without the
+authorisation of the person (or, if deceased, of heirs or relatives up to the 4th degree), or, even with it, if it
+disrespects or discredits them. -/
+def art232_n1_g (f : Fatos232) : Bool :=
+  let autorizado := if f.falecido then f.autorizacaoHerdeirosOuParentesAte4Grau else f.autorizacaoPessoa
+  f.empregaNomeOuRetrato && (!autorizado || f.desrespeitoOuDesprestigio)
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 h) (vigor 1900-01-01). Recognition that the applicant intends unfair competition,
+or that it is possible whatever the intention. -/
+def art232_n1_h (f : Fatos232) : Bool := f.concorrenciaDesleal
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 1 (vigor 1900-01-01). Some ground of n.º 1 a) to h) exists. -/
+def art232_n1 (f : Fatos232) : Bool :=
+  art232_n1_a f || art232_n1_b f || art232_n1_c f || art232_n1_d f || art232_n1_e f || art232_n1_f f ||
+    art232_n1_g f || art232_n1_h f
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 2 (vigor 1900-01-01). Grounds that count only if invoked by an interested party:
+firm or company name of another likely to confuse (a), copyright infringement (b), infringement of art. 212 (c). -/
+def art232_n2 (invocadoPorInteressado firmaDeOutremSuscetivelConfundir infracaoDireitoAutor infracaoArt212 : Bool) : Bool :=
+  invocadoPorInteressado && (firmaDeOutremSuscetivelConfundir || infracaoDireitoAutor || infracaoArt212)
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 3 (vigor 1900-01-01). In the case of n.º 2 c), the transfer of the registration
+(total or partial) may be granted instead of a refusal if the holder asked for it. -/
+def art232_n3_transmissaoEmVezDeRecusa (infracaoArt212 titularPediuTransmissao : Bool) : Bool :=
+  infracaoArt212 && titularPediuTransmissao
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 4 (vigor 1900-01-01). "Marca anteriormente registada" is any national, EU or
+international registration that has effect in Portugal. -/
+def art232_n4_marcaAnteriorRegistada (t : TipoMarca) (produzEfeitosEmPortugal : Bool) : Bool :=
+  match t with
+  | .nacional | .uniaoEuropeia | .internacional => produzEfeitosEmPortugal
+
+/-- Source: DL 110/2018 [anexo] art. 232 n.º 5 (vigor 1900-01-01). Grounds a) to d) also cover applications, subject to their
+later registration: the refusal is final only once the earlier right is registered. -/
+def art232_n5_recusaDefinitiva (e : EstadoAnterior) : Bool := e == .registado
+
+/-- A pending application is enough to start the ground of n.º 1 a) but not for a final refusal. -/
+theorem art232_pedido_pendente_so_provisorio (f : Fatos232) (h : art232_n1_a f = true)
+    (hp : f.marcaAnterior = .pedidoPendente) : art232_n5_recusaDefinitiva f.marcaAnterior = false := by
+  simp [art232_n5_recusaDefinitiva, hp]
+
+/-! ## Art. 239: transformation of an EU mark -/
+
+/-- Situation of the EU mark. -/
+inductive EstadoMUE | recusado | retirado | consideradoRetirado | registoSemEfeitos | emVigor
+  deriving DecidableEq, Repr
+
+/-- Source: DL 110/2018 [anexo] art. 239 n.º 1 (vigor 1900-01-01). The applicant or holder may ask to transform the EU
+application or registration into a national application when the application was refused, withdrawn or deemed
+withdrawn, or the registration ceases to have effect. -/
+def art239_n1_podeRequererTransformacao (e : EstadoMUE) : Bool := e != .emVigor
+
+/-- Source: DL 110/2018 [anexo] art. 239 n.º 2 (vigor 1900-01-01). After deciding admissibility, the INPI notifies the
+applicant to complete, within two months of the notification, the form in Portuguese, the representation, the address
+(if art. 10 n.º 1 b) applies) and the fee. -/
+def art239_n2_requisitosCumpridos (formularioPT representacao moradaOuContacto taxaPaga moradaExigida : Bool) : Bool :=
+  formularioPT && representacao && (moradaOuContacto || !moradaExigida) && taxaPaga
+
+/-- Source: DL 110/2018 [anexo] art. 239 n.º 2 (vigor 1900-01-01). Two months from the notification. -/
+def art239_n2_fimPrazo (notif : Date) : Date := addMonths notif 2
+
+/-- Source: DL 110/2018 [anexo] art. 239 n.º 3 (vigor 1900-01-01). A national process number is assigned once the
+requirements were fulfilled (in time) after the request was found admissible. -/
+def art239_n3_atribuiNumeroDeProcesso (admissivel requisitosCumpridos : Bool) (notif dataCumprimento : Date) : Bool :=
+  admissivel && requisitosCumpridos && noPrazo dataCumprimento (art239_n2_fimPrazo notif)
+
+/-- Source: DL 110/2018 [anexo] art. 239 n.º 4 (vigor 1900-01-01). Seniority claimed for an EU mark ends when it is later
+found that the national or international registration it was based on was extinguished or renounced, provided the
+extinction could have happened or been declared when the mark was extinguished or renounced. -/
+def art239_n4_antiguidadeCessa (baseExtintaOuRenunciada extincaoPodiaOcorrerNaData : Bool) : Bool :=
+  baseExtintaOuRenunciada && extincaoPodiaOcorrerNaData
+
+/-! ## Art. 252: infringement action -/
+
+/-- Source: DL 110/2018 [anexo] art. 252 n.º 1 (vigor 1900-01-01). The holder can prevent use of a sign only if, when the
+action is brought, the right is not liable to lapse under art. 268 n.º 1. -/
+def art252_n1_podeImpedir (suscetivelDeCaducidadeNaDataDaAcao : Bool) : Bool := !suscetivelDeCaducidadeNaDataDaAcao
+
+/-- Source: DL 110/2018 [anexo] art. 252 n.º 2 (vigor 1900-01-01). If the registration had completed five years on the date of
+the action, the alleged infringer may ask in the defence that the holder prove serious use or a justo motivo. -/
+def art252_n2_podeExigirProva (registo dataAcao : Date) (requeridoNaContestacao : Bool) : Bool :=
+  addMonths registo 60 ≤ dataAcao && requeridoNaContestacao
+
+/-- Source: DL 110/2018 [anexo] art. 252 n.º 2 (vigor 1900-01-01). The holder satisfies the requirement when proof was not
+demanded, or serious use or justo motivo is shown. -/
+def art252_n2_titularSatisfaz (provaExigida usoSerio justoMotivo : Bool) : Bool :=
+  !provaExigida || usoSerio || justoMotivo
+
+/-- Source: DL 110/2018 [anexo] art. 252 n.º 3 (vigor 1900-01-01). The holder cannot prevent use of a later mark registered in
+Portugal (or an EU mark) that can no longer be declared null or annulled under the provisions cited. -/
+def art252_n3_naoPodeImpedirMarcaPosterior (posteriorRegistada posteriorInatacavel : Bool) : Bool :=
+  posteriorRegistada && posteriorInatacavel
+
+/-- Source: DL 110/2018 [anexo] art. 252 n.º 4 (vigor 1900-01-01). In the cases of n.º 3, the holder of the later mark cannot
+oppose the use of the earlier mark either. -/
+def art252_n4_posteriorNaoPodeOporSe (posteriorRegistada posteriorInatacavel : Bool) : Bool :=
+  art252_n3_naoPodeImpedirMarcaPosterior posteriorRegistada posteriorInatacavel
+
+/-! ## Art. 258: licences -/
+
+/-- Matter of a licence clause. -/
+inductive MateriaClausula | prazo | identidadeDaMarca | naturezaProdutos | territorio | qualidade | outra
+  deriving DecidableEq, Repr
+
+/-- Source: DL 110/2018 [anexo] art. 258 n.º 1 (vigor 1900-01-01). The holder can invoke the registration's rights against a
+licensee who breaches a clause on term, identity of the mark, nature of the goods or services, territory or quality. -/
+def art258_n1_podeInvocarDireitos (clausulasViolada : List MateriaClausula) : Bool :=
+  clausulasViolada.any (fun m => m != .outra)
+
+/-- Source: DL 110/2018 [anexo] art. 258 n.º 2 (vigor 1900-01-01). Unless the contract provides otherwise, a licensee may bring
+an infringement action only with the holder's consent. -/
+def art258_n2_licenciadoPodeAgirComConsentimento (estipulacaoContraria consentimentoDoTitular : Bool) : Bool :=
+  estipulacaoContraria || consentimentoDoTitular
+
+/-- Source: DL 110/2018 [anexo] art. 258 n.º 3 (vigor 1900-01-01). The exclusive licensee may sue if, after notifying the holder,
+the holder does not sue within a period that cannot exceed six months. -/
+def art258_n3_licenciadoExclusivoPodeAgir (exclusiva : Bool) (notif hoje : Date) (prazoFixadoMeses : Nat)
+    (titularInstaurou : Bool) : Bool :=
+  exclusiva && !titularInstaurou && addMonths notif (min prazoFixadoMeses 6) < hoje
+
+/-- Source: DL 110/2018 [anexo] art. 258 n.º 4 (vigor 1900-01-01). Any licensee may intervene in the infringement action, within
+the terms and deadlines of civil procedure, to obtain reparation. -/
+def art258_n4_podeIntervir (acaoPendente licenciado nosTermosEPrazosProcessuais : Bool) : Bool :=
+  acaoPendente && licenciado && nosTermosEPrazosProcessuais
+
+/-- The licensee's overall standing to bring the action: n.º 2 or n.º 3. -/
+def licenciadoPodeInstaurar (estip consent exclusiva : Bool) (notif hoje : Date) (prazo : Nat) (titularInstaurou : Bool) : Bool :=
+  art258_n2_licenciadoPodeAgirComConsentimento estip consent ||
+    art258_n3_licenciadoExclusivoPodeAgir exclusiva notif hoje prazo titularInstaurou
+
+/-- However long the period the notification fixes, an exclusive licensee whose holder did not sue can act after six
+months (exact bound of n.º 3). -/
+theorem art258_n3_limite_seis_meses (notif hoje : Date) (p : Nat) (h : addMonths notif 6 < hoje) :
+    art258_n3_licenciadoExclusivoPodeAgir true notif hoje p false = true ∨ p < 6 := by
+  by_cases hp : p < 6
+  · exact Or.inr hp
+  · left
+    have : min p 6 = 6 := by omega
+    simp [art258_n3_licenciadoExclusivoPodeAgir, this, h]
+
+/-! ## Art. 263: lack of serious use invoked in annulment proceedings -/
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 1 (vigor 1900-01-01). When the annulment is based on an earlier mark registered at
+least five years on the date of the request, the holder of the challenged registration may demand proof of serious
+use in the five consecutive years before that date, or of justo motivo. -/
+def art263_n1_podeExigirProva (registoAnterior pedidoAnulacao : Date) : Bool :=
+  addMonths registoAnterior 60 ≤ pedidoAnulacao
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 1-2 (vigor 1900-01-01). Periods of five years for which use must be proved: the
+one before the request and, if the five-year non-use period (art. 268 n.º 1, counted from registration) had ended on
+the application or priority date of the later mark, also the one before that date. -/
+def art263_n2_periodosDeProva (registoAnterior pedidoAnulacao pedidoPosterior : Date) (prioridadePosterior : Option Date) :
+    List (Date × Date) :=
+  let ref := dataReferencia pedidoPosterior prioridadePosterior
+  (subYears pedidoAnulacao 5, pedidoAnulacao) ::
+    (if addMonths registoAnterior 60 ≤ ref then [(subYears ref 5, ref)] else [])
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 3 (vigor 1900-01-01). The proof may be demanded in the answer to the annulment
+request or in the statements of art. 262 n.º 8-9. -/
+def art263_n3_momentoValido (naResposta nasExposicoes : Bool) : Bool := naResposta || nasExposicoes
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 4 (vigor 1900-01-01). The holder of the earlier mark has one month from the
+notification, extendable by one more, to prove use or a justo motivo. -/
+def art263_n4_fimPrazoProva (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao notif 1 1 pedidoProrrogacao
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 4 (vigor 1900-01-01). If, after notification, the holder does not prove serious
+use (n.os 1-2) or a justo motivo in time, the annulment request is dismissed. -/
+def art263_n4_pedidoImprocedente (notif : Date) (pedidoProrrogacao : Option Date) (provaEm : Option Date)
+    (provaSuficiente : Bool) : Bool :=
+  let fim := art263_n4_fimPrazoProva notif pedidoProrrogacao
+  let emTempo := match provaEm with | some d => noPrazo d fim | none => false
+  !(emTempo && provaSuficiente)
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 5 (vigor 1900-01-01). If proof is made for all or only some products or services,
+the request is appreciated with regard to those. -/
+def art263_n5_produtosConsiderados (registados : List Nat) (usoSerio justoMotivo : Nat → Bool) : List Nat :=
+  produtosProvados registados usoSerio justoMotivo
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 6 (vigor 1900-01-01). For EU marks serious use is determined under the EU law. -/
+def art263_n6_criterioDeUso (t : TipoMarca) : CriterioUso :=
+  match t with
+  | .uniaoEuropeia => .legislacaoUE
+  | _ => .art267
+
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 7 (vigor 1900-01-01). Caducidade of the earlier mark is assessed only if the art. 269
+procedure was started. -/
+def art263_n7_caducidadeApreciada (procedimentoArt269 : Bool) : Bool := procedimentoArt269
+
+/-- If the five-year period of art. 268 n.º 1 had ended before the later mark's application date, two periods of proof are
+required, and the second always ends no later than... the later mark's date: exactly two periods in that case, one otherwise. -/
+theorem art263_numero_de_periodos (r p q : Date) (pr : Option Date) :
+    (art263_n2_periodosDeProva r p q pr).length =
+      if addMonths r 60 ≤ dataReferencia q pr then 2 else 1 := by
+  unfold art263_n2_periodosDeProva
+  split <;> simp_all
+
+/-! ## Art. 266: counterclaim -/
+
+/-- Who decides a counterclaim for nullity or annulment of a mark. -/
+inductive CompetenciaReconvencao | tribunal | suspensaAteDecisaoINPI
+  deriving DecidableEq, Repr
+
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 1 (vigor 1900-01-01). The court decides counterclaims, unless a request had been filed at
+the INPI before the counterclaim, in which case the case is suspended until the INPI's decision is final or the request
+is withdrawn. -/
+def art266_n1_competencia (pedidoINPI : Option Date) (reconvencao : Date) (decisaoINPIDefinitivaOuDesistencia : Bool) :
+    CompetenciaReconvencao :=
+  match pedidoINPI with
+  | some d => if d < reconvencao && !decisaoINPIDefinitivaOuDesistencia then .suspensaAteDecisaoINPI else .tribunal
+  | none => .tribunal
+
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 2 (vigor 1900-01-01). The court rejects the counterclaim if the INPI has already given
+a final merits decision between the same parties on the same object and cause. -/
+def art266_n2_tribunalIndefere (decisaoMeritoDefinitivaINPI mesmasPartes mesmoObjeto mesmaCausa : Bool) : Bool :=
+  decisaoMeritoDefinitivaINPI && mesmasPartes && mesmoObjeto && mesmaCausa
+
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 3-4 (vigor 1900-01-01). When a counterclaim is filed the court tells the INPI (for the
+annotation and for art. 262 n.º 4); if an earlier request is pending at the INPI, the INPI tells the court. Result:
+(the court must communicate, the INPI must inform the court). -/
+def art266_n3_comunicacoes (reconvencaoDeduzida pedidoAnteriorPendenteNoINPI : Bool) : Bool × Bool :=
+  (reconvencaoDeduzida, reconvencaoDeduzida && pedidoAnteriorPendenteNoINPI)
+
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 5 (vigor 1900-01-01). After a counterclaim the court may suspend the case at the
+claimant's request, after hearing the other parties, inviting the defendant to file at the INPI within 10 days. -/
+def art266_n5_podeSuspender (reconvencaoDeduzida requerenteRequereu partesOuvidas : Bool) : Bool :=
+  reconvencaoDeduzida && requerenteRequereu && partesOuvidas
+
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 5-6 (vigor 1900-01-01). The end of the 10-day period counted from the invitation. -/
+def art266_n5_fimPrazo (convite : Date) : Date := Date.addDays convite 10
+
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 6 (vigor 1900-01-01). If the defendant does not file at the INPI in time, the
+counterclaim is deemed withdrawn. -/
+def art266_n6_reconvencaoRetirada (convite : Date) (apresentouEm : Option Date) : Bool :=
+  match apresentouEm with
+  | some d => !noPrazo d (art266_n5_fimPrazo convite)
+  | none => true
+
+/-- FINDING. A request filed at the INPI in answer to the invitation of art. 266 n.º 5 comes after the counterclaim, between the
+same parties and on the same object, with the counterclaim still pending (suspended) in court: art. 262 n.º 4 then makes
+the INPI reject it "desde logo". On the reading that a suspended counterclaim is "pendente". -/
+theorem art266_n5_pedido_indeferido_pela_art262_n4 (convite : Date) (apresentouEm : Date)
+    (h : apresentouEm ≤ art266_n5_fimPrazo convite) :
+    -- the defendant complies with art. 266 n.º 5 (so n.º 6 does not apply) ...
+    art266_n6_reconvencaoRetirada convite (some apresentouEm) = false ∧
+    -- ... and the INPI must reject the request under art. 262 n.º 4 (pending, earlier, same object, same parties)
+    art262_n4_indeferidoDeImediato true true true true = true := by
+  refine ⟨?_, rfl⟩
+  simp [art266_n6_reconvencaoRetirada, noPrazo, h]
+
+/-! ## Art. 269: declaration of caducidade -/
+
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 2 (vigor 1900-01-01). Grounds: any of those of art. 268 n.os 1 to 3. -/
+def art269_n2_fundamento (n1 n2 n3 : Bool) : Bool := n1 || n2 || n3
+
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 3-4 (vigor 1900-01-01). The holder is always notified and answers within one month;
+on request in due time the deadline is extended once by one month. -/
+def art269_n3_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao notif 1 1 pedidoProrrogacao
+
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 5 (vigor 1900-01-01). The holder or licensee must prove use; without proof the mark is
+presumed not used. -/
+def art269_n5_presumeNaoUsada (usoProvadoPeloTitularOuLicenciado : Bool) : Bool := !usoProvadoPeloTitularOuLicenciado
+
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 6 (vigor 1900-01-01). After the answer period the INPI decides within one month. -/
+def art269_n6_limiteDecisao (fimPrazoResposta : Date) : Date := addMonths fimPrazoResposta 1
+
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 7 (vigor 1900-01-01). The procedure ends if the request is withdrawn before the decision. -/
+def art269_n7_extingue (desistenciaEm decisaoEm : Date) : Bool := desistenciaEm < decisaoEm
+
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 8 (vigor 1900-01-01). Caducidade takes effect from the date of the request, unless,
+on a party's request, an earlier date on which a ground occurred is fixed. -/
+def art269_n8_dataDeEfeitos (pedido : Date) (dataMotivo : Option Date) (partePediuDataAnterior : Bool) : Date :=
+  match dataMotivo with
+  | some d => if partePediuDataAnterior && d < pedido then d else pedido
+  | none => pedido
+
+/-- The effects of caducidade never start after the request. -/
+theorem art269_n8_nunca_depois_do_pedido (pedido : Date) (m : Option Date) (b : Bool) :
+    art269_n8_dataDeEfeitos pedido m b = pedido ∨ ∃ d, art269_n8_dataDeEfeitos pedido m b = d ∧ d < pedido := by
+  unfold art269_n8_dataDeEfeitos
+  cases m with
+  | none => simp
+  | some d =>
+    by_cases h : (b && decide (d < pedido)) = true
+    · right; exact ⟨d, by simp_all, by simp_all⟩
+    · left; simp [h]
+
+/-! ## Art. 289: other grounds of refusal of a logotipo -/
+
+/-- Facts for art. 289. -/
+structure Fatos289 where
+  logoAnterior : EstadoAnterior
+  reproduzLogo : Bool
+  imitaLogo : Bool
+  relAtividadeLogo : Relacao
+  marcaAnterior : EstadoAnterior
+  reproduzMarca : Bool
+  imitaMarca : Bool
+  relProdutosAtividade : Relacao
+  confusaoLogo : Bool
+  confusaoMarca : Bool
+  associacaoMarca : Bool
+  doigReproduzOuImita : Bool
+  doigMerecProtecao : Bool
+  doigEstado : EstadoAnterior
+  doigPedidoEm : Date
+  dataPedidoLogotipo : Date
+  infracaoOutrosDireitosPI : Bool
+  empregaNomeOuRetrato : Bool
+  falecido : Bool
+  autorizacaoPessoa : Bool
+  autorizacaoHerdeirosOuParentesAte4Grau : Bool
+  desrespeitoOuDesprestigio : Bool
+  concorrenciaDesleal : Bool
+  empregaElementosDeLogotipoAnterior : Bool
+  patronimicosIguais : Bool
+  distinguemPerfeitamente : Bool
+  deriving Repr
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 a) (vigor 1900-01-01). Reproduction of an earlier logo for an entity of identical
+activity. -/
+def art289_n1_a (f : Fatos289) : Bool :=
+  anteriorConta f.logoAnterior && f.reproduzLogo && f.relAtividadeLogo == .identicos
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 b) (vigor 1900-01-01). Reproduction of a logo for a similar activity, or imitation
+for an identical or similar one, if likely to mislead or confuse. -/
+def art289_n1_b (f : Fatos289) : Bool :=
+  anteriorConta f.logoAnterior && qualificada f.reproduzLogo f.imitaLogo f.relAtividadeLogo f.confusaoLogo
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 c) (vigor 1900-01-01). Reproduction of an earlier mark for goods or services
+identical to those of the activity of the entity. -/
+def art289_n1_c (f : Fatos289) : Bool :=
+  anteriorConta f.marcaAnterior && f.reproduzMarca && f.relProdutosAtividade == .identicos
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 d) (vigor 1900-01-01). Reproduction of an earlier mark for similar goods or
+services, or imitation for identical or similar ones, if likely to mislead or if there is a risk of association. -/
+def art289_n1_d (f : Fatos289) : Bool :=
+  anteriorConta f.marcaAnterior &&
+    qualificada f.reproduzMarca f.imitaMarca f.relProdutosAtividade (f.confusaoMarca || f.associacaoMarca)
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 e) (vigor 1900-01-01). Reproduction or imitation of a protected denomination of origin
+or geographical indication whose application predates the logo's application. -/
+def art289_n1_e (f : Fatos289) : Bool :=
+  f.doigReproduzOuImita && f.doigMerecProtecao && anteriorConta f.doigEstado && f.doigPedidoEm < f.dataPedidoLogotipo
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 f) (vigor 1900-01-01). Infringement of other industrial property rights. -/
+def art289_n1_f (f : Fatos289) : Bool := f.infracaoOutrosDireitosPI
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 g) (vigor 1900-01-01). Names or portraits without authorisation (of the person or, if
+deceased, heirs or relatives up to the 4th degree), or with it if it disrespects or discredits them. -/
+def art289_n1_g (f : Fatos289) : Bool :=
+  let autorizado := if f.falecido then f.autorizacaoHerdeirosOuParentesAte4Grau else f.autorizacaoPessoa
+  f.empregaNomeOuRetrato && (!autorizado || f.desrespeitoOuDesprestigio)
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 h) (vigor 1900-01-01). Unfair competition intended or possible whatever the intention. -/
+def art289_n1_h (f : Fatos289) : Bool := f.concorrenciaDesleal
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 i) (vigor 1900-01-01). Names, designations, figures or drawings reproducing or
+imitating a logo already registered by another, except that persons with equal patronymic names may include them if
+they are perfectly distinguishable. -/
+def art289_n1_i (f : Fatos289) : Bool :=
+  anteriorConta f.logoAnterior && f.empregaElementosDeLogotipoAnterior &&
+    !(f.patronimicosIguais && f.distinguemPerfeitamente)
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 1 (vigor 1900-01-01). Some ground of n.º 1 a) to i) exists. -/
+def art289_n1 (f : Fatos289) : Bool :=
+  art289_n1_a f || art289_n1_b f || art289_n1_c f || art289_n1_d f || art289_n1_e f || art289_n1_f f ||
+    art289_n1_g f || art289_n1_h f || art289_n1_i f
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 2 (vigor 1900-01-01). The refusal grounds of arts. 233 to 235 also apply to logos,
+with the necessary adaptations (here: `outroFundamento233a235`). -/
+def art289_n2 (n1 : Bool) (outroFundamento233a235 : Bool) : Bool := n1 || outroFundamento233a235
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 3 (vigor 1900-01-01). When invoked by an interested party: firm or company name of
+another likely to confuse (a), or copyright infringement (b). -/
+def art289_n3 (invocadoPorInteressado firmaDeOutremSuscetivelConfundir infracaoDireitoAutor : Bool) : Bool :=
+  invocadoPorInteressado && (firmaDeOutremSuscetivelConfundir || infracaoDireitoAutor)
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 4 (vigor 1900-01-01). For n.º 1 c) and d), "marca anteriormente registada" is any
+national, EU or international registration with effect in Portugal. -/
+def art289_n4_marcaAnteriorRegistada (t : TipoMarca) (produzEfeitosEmPortugal : Bool) : Bool :=
+  match t with
+  | .nacional | .uniaoEuropeia | .internacional => produzEfeitosEmPortugal
+
+/-- Source: DL 110/2018 [anexo] art. 289 n.º 5 (vigor 1900-01-01). Grounds a) to d) also cover applications, subject to later
+registration: refusal is final only once the earlier right is registered. -/
+def art289_n5_recusaDefinitiva (e : EstadoAnterior) : Bool := e == .registado
+
+/-! ## Art. 298: lapse of a logotipo -/
+
+/-- Source: DL 110/2018 [anexo] art. 298 n.º 1 (vigor 1900-01-01). Besides art. 36, the registration lapses on closure and
+liquidation of the establishment or extinction of the entity (a), or on non-use for five consecutive years, unless
+there is justo motivo (b). -/
+def art298_n1_caduca (encerramentoELiquidacao extincaoDaEntidade : Bool) (mesesSemUsoConsecutivos : Nat)
+    (justoMotivo : Bool) : Bool :=
+  (encerramentoELiquidacao || extincaoDaEntidade) || (60 ≤ mesesSemUsoConsecutivos && !justoMotivo)
+
+/-- Source: DL 110/2018 [anexo] art. 298 n.º 2 (vigor 1900-01-01). The caducidade procedure follows arts. 267 to 269 with adaptations:
+the holder's answer period is that of art. 269 n.º 3-4. -/
+def art298_n2_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  art269_n3_fimPrazoResposta notif pedidoProrrogacao
+
+end Law.Acts.DL_110_2018.P002

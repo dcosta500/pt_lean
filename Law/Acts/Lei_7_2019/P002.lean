@@ -309,7 +309,7 @@ def quadro : Gravidade → Pessoa → Coima
   | .muitoGrave => quadroMuitoGrave
 
 /-- The letter `c` repeated `k` times. -/
-def rep (c : Char) (k : Nat) : String := String.ofList (List.replicate k c)
+def rep (c : Char) (k : Nat) : String := String.mk (List.replicate k c)
 
 /-- The alíneas of annex 112: `a` to `r`. -/
 def alineas112 : List String :=
@@ -405,7 +405,8 @@ theorem reincidencia_nao_muda_de_classe (p : Pessoa) :
 theorem reincidencia_eleva (c : Coima) (h : 0 ≤ c.min) (h' : 0 ≤ c.max) :
     c.min * 3 ≤ (quadroReincidenteEmTercos c).1 ∧ c.max * 3 ≤ (quadroReincidenteEmTercos c).2 := by
   unfold quadroReincidenteEmTercos
-  constructor <;> omega
+  have key : ∀ x : Int, 0 ≤ x → x * 3 ≤ x * 4 := by intro x hx; omega
+  exact ⟨key _ h, key _ h'⟩
 
 /-- The last day of the five years: a practice on the anniversary day is still a repeat, the day after is not. -/
 theorem reincidencia_marco_cinco_anos :
@@ -442,7 +443,12 @@ theorem ordem_incumprida_multiplica_teto (p : Pessoa) :
 theorem ordem_cumprida_ou_impossivel (r : Bool) (prazo : Date) (c : Option Date) (o : Bool) :
     incumprimentoDaOrdem r false o prazo c = none ∧ incumprimentoDaOrdem r true false prazo c = none ∧
     (r = true → incumprimentoDaOrdem r true true prazo (some prazo) = none) := by
-  refine ⟨?_, ?_, ?_⟩ <;> simp [incumprimentoDaOrdem, deveSubsiste]
+  refine ⟨?_, ?_, ?_⟩
+  · simp [incumprimentoDaOrdem, deveSubsiste]
+  · simp [incumprimentoDaOrdem, deveSubsiste]
+  · intro h
+    have : decide (prazo ≤ prazo) = true := decide_eq_true (Nat.le_refl prazo.key)
+    simp [incumprimentoDaOrdem, deveSubsiste, h, this]
 
 /-! ## Annex 110: prescription -/
 

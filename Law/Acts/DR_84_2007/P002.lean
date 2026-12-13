@@ -131,7 +131,8 @@ theorem tres_anos_readings (i : Investimento) :
     cases sede
     · simp [alineaR]
     · by_cases h1 : 50000000 ≤ k <;> by_cases h2 : 5 ≤ perm <;> by_cases h3 : 3 ≤ anos <;>
-        simp [alineaR, h1, h2, h3] <;> omega
+        simp [alineaR, h1, h2, h3]
+      all_goals first | omega | exact ⟨k, perm, anos, ⟨rfl, rfl, rfl⟩, h1, h2, by omega⟩
   | _ => simp [alineaR]
 
 /-- Means of proof of investment. -/

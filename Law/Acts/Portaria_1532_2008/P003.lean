@@ -1028,7 +1028,8 @@ def escadaPressurizada (serveSubsolo saidaDirectaExterior : Bool) : Bool := serv
 /-- The two readings of n.º 5 differ only for the first buried floor of a building with two or more. -/
 theorem leituras_135 (p n : Nat) :
     exigeActivo135 .porEdificio p n ≠ exigeActivo135 .porProfundidade p n ↔ (n = 1 ∧ 2 ≤ p) := by
-  simp only [exigeActivo135, ne_eq, Bool.eq_iff_iff, Bool.and_eq_true, decide_eq_true_eq]
-  omega
+  unfold exigeActivo135
+  by_cases h1 : n = 1 <;> by_cases h2 : 2 ≤ p <;> by_cases h3 : 1 ≤ n <;> by_cases h4 : n ≤ p <;> by_cases h5 : 1 < p <;>
+    by_cases h6 : 1 < n <;> simp [h1, h2, h3, h4, h5, h6] <;> omega
 
 end Law.Acts.Portaria_1532_2008.P003

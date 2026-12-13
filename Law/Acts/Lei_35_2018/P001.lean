@@ -297,7 +297,7 @@ theorem tres_anos_civis (e : Exercicio) (y : Nat) (r : Date) (hr : r.valid = tru
     simp [Date.valid] at hr; omega
   have hb : 1 ≤ rm ∧ rm ≤ 12 ∧ 1 ≤ rd := by simp [Date.valid] at hr; omega
   have ha : addMonths ⟨y, 12, 31⟩ 36 = ⟨y + 3, 12, 31⟩ := by
-    simp [addMonths, Date.daysInMonth]; omega
+    simp [addMonths, Date.daysInMonth]
   simp only [Exercicio.releva, he, ha, Bool.and_eq_true, decide_eq_true_eq]
   show (y * 10000 + 12 * 100 + 31 < ry * 10000 + rm * 100 + rd ∧
     ry * 10000 + rm * 100 + rd ≤ (y + 3) * 10000 + 12 * 100 + 31) ↔ _
@@ -605,10 +605,13 @@ def classe10 : Dever10 → Classe10
   | _ => .muitoGrave
 
 /-- Source: Lei 35/2018 [anexo2] art. 10 n.ºs 1 and 2 (vigor 2026-07-14). Coima: 4 000 € to 1 000 000 € (natural) or 10 000 € to 5 000 000 € (legal person); half of those values if grave. -/
-def moldura10 : Classe10 → Pessoa → Cents × Cents
-  | .muitoGrave, .singular => (400000, 100000000)
-  | .muitoGrave, .coletiva => (1000000, 500000000)
-  | .grave, p => ((moldura10 .muitoGrave p).1 / 2, (moldura10 .muitoGrave p).2 / 2)
+def moldura10 (c : Classe10) (p : Pessoa) : Cents × Cents :=
+  let mg : Cents × Cents := match p with
+    | .singular => (400000, 100000000)
+    | .coletiva => (1000000, 500000000)
+  match c with
+  | .muitoGrave => mg
+  | .grave => (mg.1 / 2, mg.2 / 2)
 
 /-- Source: Lei 35/2018 [anexo2] art. 10 n.º 3 (vigor 2026-07-14). Maximum after the increase, in units of 10⁻⁵ cent: the larger of the ordinary maximum, twice the economic benefit, and, for a legal person, 3 % of yearly turnover in the last approved accounts (consolidated if it must draw them up). -/
 def maximo10 (c : Classe10) (p : Pessoa) (beneficio volumeNegocios : Cents) : Int :=
@@ -620,16 +623,22 @@ def maximo10 (c : Classe10) (p : Pessoa) (beneficio volumeNegocios : Cents) : In
 
 /-- Without an economic benefit, turnover raises the maximum of a legal person only above 166 666 666,66 € (very grave)
 or 83 333 333,33 € (grave). -/
-theorem limiar_volume_negocios (v : Cents) :
+theorem limiar_volume_negocios (v : Int) :
     (500000000 * 100000 < maximo10 .muitoGrave .coletiva 0 v ↔ 16666666666 < v) ∧
     (250000000 * 100000 < maximo10 .grave .coletiva 0 v ↔ 8333333333 < v) := by
   simp only [maximo10, moldura10, scaled]
+  show ((500000000 * 100000 : Int) < max (500000000 * 100000 : Int) (max (2 * 0 * 100000 : Int) ((v : Int) * 3000)) ↔
+      16666666666 < (v : Int)) ∧
+    ((250000000 * 100000 : Int) < max (500000000 / 2 * 100000 : Int) (max (2 * 0 * 100000 : Int) ((v : Int) * 3000)) ↔
+      8333333333 < (v : Int))
   constructor <;> omega
 
 /-- Once 3 % of turnover reaches 5 000 000 €, both classes have the same maximum: the increase is not halved. -/
-theorem maximo_igual_acima_do_limiar (b v : Cents) (h : 16666666667 ≤ v) :
+theorem maximo_igual_acima_do_limiar (b v : Int) (h : 16666666667 ≤ v) :
     maximo10 .grave .coletiva b v = maximo10 .muitoGrave .coletiva b v := by
   simp only [maximo10, moldura10, scaled]
+  show max (500000000 / 2 * 100000 : Int) (max (2 * (b : Int) * 100000) ((v : Int) * 3000)) =
+    max (500000000 * 100000 : Int) (max (2 * (b : Int) * 100000) ((v : Int) * 3000))
   omega
 
 /-- A structured deposit can fall under both annexes. For a natural person the ordinary maximum of annex I is five times
@@ -800,7 +809,7 @@ def pareceresObrigatorios6 (supervisores : List SupervisorAdquirente) : List Sup
 
 /-- A passive market maker that told the CMVM: below 5 % the holding is counted whole, from 5 % on it is not counted.
 With any other holding `x`, growing from `q` to `q'` lowers the total whenever `0 < q < 5 % ≤ q'`. -/
-theorem criador_mercado_nao_monotono (hoje : Date) (x q q' : Rate) (h0 : 0 < q) (h1 : q < 5000) (h2 : 5000 ≤ q') :
+theorem criador_mercado_nao_monotono (hoje : Date) (x q q' : Int) (h0 : 0 < q) (h1 : q < 5000) (h2 : 5000 ≤ q') :
     votosContados6 hoje [(.outra, x), (.criadorMercado false false true, q)] = x + q ∧
     votosContados6 hoje [(.outra, x), (.criadorMercado false false true, q')] = x ∧
     x < x + q := by
@@ -903,7 +912,9 @@ theorem civil_antes_de_cpa (C : Cal) (s : Nat) : prazoOposicao13 C .civil s ≤ 
     have hb := opn_sub_biz C z hz
     simp [Cal.biz] at hb
     simp [ccOpen, isSun, hb.2]; omega
-  show roll (ccOpen C) (s + ccEff 30) ≤ roll C.opn (addC C.biz s 30)
+  have e : ccEff 30 = 30 := by decide
+  unfold prazoOposicao13 ccEnd cpaEnd
+  simp only [Bool.false_eq_true, ↓reduceIte, e]
   exact Nat.le_trans (roll_sub C.opn (ccOpen C) h2 _) (roll_mono _ h1)
 
 /-- With either count, nobody starts before the 31st day after the CMVM receives the communication. An early

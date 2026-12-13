@@ -54,7 +54,7 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   leads to the same result as n.º 4.
 
 ## Left out
-153-F n.º 8 (terms to be agreed), 155 n.ºs 1 and 8 (object; website), 156 n.ºs 6 and 9, 157 n.ºs 10 and 11, 158 n.ºs 1 and 5
+153-F n.º 8 (terms to be agreed), 155 n.ºs 1 and 8 (object; website), 156 n.ºs 6 and 9, 157 n.ºs 9, 10 and 11, 158 n.ºs 1 and 5
 (composition, guests), 161 n.ºs 3, 4 and 6, 162 n.º 3 (portaria), n.º 14 (a portaria may require participants to provide
 guarantees for the loans of n.ºs 1 and 2) and n.º 16 (no duty of the State), 167-A n.ºs 7, 8, 10, 11,
 188 n.º 4 (further regime). 162 n.ºs 1 and 2 are missing from the DB text, which starts at n.º 3. 165 n.º 1 c) still cites
@@ -469,8 +469,8 @@ def publicidadeAdmitida (factual : Bool) : ConteudoPublicidade → Bool
   | .fundoGaranteODeposito | .funcionamentoDoFundo => factual
   | .coberturaIlimitada | .outraInformacaoSobreAGarantia => false
 
-/-- Source: DL 298/1992 [corpo] art. 157 n.ºs 9, 14 (vigor 2015-03-31). Electronic communication is enough for a user of homebanking
-who has not asked for paper. Information on the conditions and formalities of reimbursement is due on request. -/
+/-- Source: DL 298/1992 [corpo] art. 157 n.º 14 (vigor 2015-03-31). Electronic communication is enough for a user of homebanking
+who has not asked for paper. (The duty of n.º 9 to inform on request about reimbursement is not modelled.) -/
 def viaEletronicaBasta (usaHomebanking pediuPapel : Bool) : Bool := usaHomebanking && !pediuPapel
 
 /-- Source: DL 298/1992 [corpo] art. 157 n.º 12 (vigor 2015-03-31). A merger, conversion of subsidiaries into branches or similar
@@ -768,7 +768,7 @@ def intervencaoAdmissivel (bail : Bool) (t : TaxasDePerda) (depCobertos recursos
   dentroDoLimite167B bail t depCobertos x ∧ preservaMetadeDoNivel recursos x depSistema
 
 /-- Source: DL 298/1992 [corpo] art. 167-B n.º 3 (vigor 2015-03-31). Claim of the fund on the institution under resolution: the amount of
-the intervention. It has the privilege of 166.º-A n.ºs 1 and 2 (second component). -/
+the intervention. Under 166.º-A n.º 3 it has the privileges of n.ºs 1 and 2 (second component). -/
 def creditoDoFundo (intervencao : Nat) : Nat × Bool := (intervencao, true)
 
 /-- Source: DL 298/1992 [corpo] art. 167-B n.º 4 (vigor 2015-03-31). Covered deposits moved to a buyer or a bridge institution: the holder

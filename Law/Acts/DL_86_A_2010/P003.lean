@@ -1062,8 +1062,7 @@ theorem art207_cobertura (v : Veiculo) :
   cases v with
   | ciclomotor => simp [catA, catB, catC, catD]
   | motociclo c p m =>
-    simp only [catA, catB, catC, catD, false_and, not_false_eq_true, true_and, and_true, false_or, or_false, not_and, not_or,
-      imp_false]
+    simp only [catA, catB, catC, catD]
     by_cases hb : (c ≤ 125 ∧ p ≤ 11000) <;> by_cases hc : (p ≤ 25000 ∧ 1000 * p ≤ 160 * m) <;> simp [hb, hc]
 
 /-- FINDING. The categories are not a subdivision: a 125 cm3, 11 kW motorcycle of 100 kg is in both B and C. -/

@@ -1,0 +1,642 @@
+import Law.Common
+import Law.Coimas.Ambiente
+import Law.Prazos.Counting
+
+/-!
+# DL 102-D/2020 (Regime Geral da Gestão de Resíduos, annexes): environmental offences, landfill regime
+
+## Articles formalized (source: `DL 102-D/2020`, consolidated text in `data/dre.sqlite3`)
+* `[anexo]` (Anexo I, RGGR) art. 117 (classification of acts as muito grave / grave / leve; the full lettered lists are
+  transcribed), art. 118 n.º 2 (who investigates and decides when the arresting entity is not competent).
+* `[anexo2]` (Anexo II, landfill regime) art. 4 n.º 1 b) and n.º 2 (what is a landfill and what is excluded), art. 6 (waste that
+  may not be landfilled), art. 8 (landfill-reduction targets and how the weight is counted), art. 9 (ban on landfilling
+  biodegradable waste from 2026-01-01), art. 10 (temporary deposit and landfill mining), art. 13 (three-level admission procedure),
+  art. 15 (suspension of reception), art. 16 (exceptional admission), art. 17 n.ºs 2-5 and 7 (licensing of multi-cell landfills).
+
+## Modelling choices and readings
+* Art. 117: an act is identified by the number of the paragraph (1, 2, 3) and its letter. Each lettered act is kept as a record
+  with its text; revoked letters are `revogada`; letter `bbb)` of n.º 2 has in the DB only the note "[Anterior alínea vv).]" and
+  is `semTexto` (it classifies nothing we can read). `gravidade` returns the class (`Law.Coimas.Ambiente.Grav`) of an active act;
+  the coima frame is not in this article ("nos termos da Lei-Quadro das Contraordenações Ambientais"), so `coimaEnquadramento`
+  just delegates to the frames table of `Law.Coimas.Ambiente` (`t15`), without re-deriving them.
+* Periods are counted as completed days (or hours) elapsed; a silence deferral is read as taking effect once the whole period has
+  elapsed (`prazo ≤ elapsed`). The statute does not say how the period is counted (see `Law.Prazos.Counting`; not applied).
+* Facts left to judgment (impediment "imprevisível", "melhores resultados ambientais", "razões de ordem ou saúde públicas",
+  conformity of the project with the RGGR) are `Bool` inputs.
+* Art. 4: only n.º 1 b) and n.º 2 are modelled; the other definitions in n.º 1 (a, c-m) are definitions of terms without a decidable
+  condition. Storage periods are in months (`inferior a três anos` = `< 36`, `inferior a um ano` = `< 12`).
+* Art. 8: weights are in kilograms (`Nat`). The "35 %" and "10 %" are tested by cross-multiplication.
+* Art. 9: the three cumulative conditions are a), b) (revoked, so absent) and c). Condition c) is read literally as requiring both
+  that the waste was subject to a treatment process and that it still has biodegradable characteristics in the terms of the
+  despacho; so untreated biodegradable waste is not caught by art. 9 itself (art. 6 e) and other rules apply). This is a
+  reading, not claimed as a defect.
+* Art. 13: Level 2 "o mais tardar um ano após a caracterização básica e repetida, pelo menos, anualmente" is read as: first
+  verification within 12 months of the basic characterisation, consecutive verifications at most 12 months apart, and the latest one
+  not more than 12 months before the admission.
+* Art. 17: the coordination of the licensing entities in n.º 5 ("entidades licenciadoras") is a single `Bool` for "pronounced".
+
+## Findings
+None. Cross-checked: no provision cited in art. 117 appears with contradictory classes for the same conduct; `ss)` and `tt)`
+of n.º 2 repeat the same obligation (art. 42) in the same class, which is redundancy, not a conflict.
+
+## Left out
+Art. 117's reference-only content (the acts violated are in other provisions of the RGGR / Regulamento MTR and are not
+re-stated); art. 118 n.º 1 (competence of the entities of art. 116, whose list is not in this batch); art. 4 n.º 1 a), c)-m)
+(plain definitions); art. 10 n.º 2's technical risk assessment; art. 13's parte A of annex II; art. 17 n.º 1 (subjection to
+licensing under the RGGR, chapter VIII) and n.º 6 (the application is made under DL 75/2015).
+-/
+
+namespace Law.Acts.DL_102_D_2020.P004
+
+open Law
+open Law.Coimas.Ambiente (Grav)
+open Law.Prazos (addMonths)
+
+/-! ## Art. 117 — Contraordenações ambientais -/
+
+/-- State of a lettered act in the consolidated text. -/
+inductive Estado | ativa | revogada | semTexto deriving DecidableEq, Repr
+
+/-- A lettered act (alínea) of art. 117, with the text of the DB. -/
+structure Alinea where
+  letra : String
+  estado : Estado
+  texto : String
+  deriving Repr
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 1 (vigor 2026-11-01). The lettered acts of n.º 1, in the order of the text. -/
+def muitoGraves : List Alinea := [
+  ⟨"a", .ativa, "A violação das proibições previstas nos n.os 2 e 3 do artigo 4.º;"⟩,
+  ⟨"b", .ativa, "O incumprimento de normas estabelecidas nos termos dos n.os 4 e 5 do artigo 35.º;"⟩,
+  ⟨"c", .ativa, "A violação da proibição de mistura, na recolha seletiva, entre biorresíduos e outros resíduos, nos termos do n.º 5 do artigo 36.º;"⟩,
+  ⟨"d", .ativa, "A violação da proibição de incineração e deposição em aterro dos resíduos recolhidos de forma seletiva nos termos do n.º 10 do artigo 36.º;"⟩,
+  ⟨"e", .ativa, "Transferência de resíduos destinados a operações de eliminação ou de valorização identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR, sem obtenção de consentimento por parte de todas as autoridades competentes de destino, de expedição e de trânsito à notificação prévia à autoridade competente de expedição, nos termos das alíneas a) e b) do n.º 1 do artigo 9.º do Regulamento MTR;"⟩,
+  ⟨"f", .ativa, "Transferência de resíduos destinados a operações de eliminação ou de valorização identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR, em violação das condições impostas pelas autoridades competentes de destino, de expedição e de trânsito, nos termos do artigo 10.º do Regulamento MTR;"⟩,
+  ⟨"g", .ativa, "Transferência de resíduos destinados a operações de eliminação ou a operações de valorização identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR, em violação da decisão de objeção à transferência apresentada pelas autoridades competentes, nos termos do artigo 12.º do Regulamento MTR;"⟩,
+  ⟨"h", .ativa, "Transferência de resíduos destinados a operações de eliminação ou de valorização identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR, tendo obtido a autorização das autoridades competentes envolvidas através de falsificação, deturpação ou fraude, nos termos do n.º 26 do artigo 3.º do Regulamento MTR;"⟩,
+  ⟨"i", .ativa, "Transferência de resíduos destinados a operações de eliminação ou de valorização identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR, sem autorização das autoridades competentes envolvidas, nos termos do n.º 26 do artigo 3.º do Regulamento MTR;"⟩,
+  ⟨"j", .ativa, "Transferência de resíduos utilizando os procedimentos dos requisitos gerais de informação estabelecidos no artigo 18.º do Regulamento MTR, em que os resíduos não constem dos anexos iii, iii-a ou iii-b, do Regulamento MTR, nos termos do n.º 26 do artigo 3.º do Regulamento MTR;"⟩,
+  ⟨"k", .ativa, "O incumprimento da obrigação de retoma pelo notificador de facto ou notificador de direito, em caso de transferência ilegal nos termos do n.º 2 do artigo 25.º do Regulamento MTR;"⟩,
+  ⟨"l", .ativa, "O incumprimento da obrigação de retoma pelo destinatário, em caso de transferência ilegal nos termos do n.º 8 do artigo 25.º do Regulamento MTR;"⟩,
+  ⟨"m", .ativa, "O incumprimento das obrigações previstas no n.º 14 do artigo 25.º do Regulamento MTR pela pessoa que trata da transferência;"⟩,
+  ⟨"n", .ativa, "O incumprimento pelo destinatário das obrigações de retoma estipuladas pela autoridade competente, em caso de transferência ilegal nos termos da alínea g) do n.º 26 do artigo 3.º do Regulamento MTR;"⟩,
+  ⟨"o", .ativa, "Transferência de resíduos para eliminação no alto mar a partir de portos portugueses sem a obtenção da autorização prevista no n.º 1 do artigo 43.º;"⟩,
+  ⟨"p", .ativa, "Violação da proibição de exportação de resíduos destinados a eliminação prevista no n.º 1 do artigo 37.º do Regulamento MTR;"⟩,
+  ⟨"q", .ativa, "Violação da proibição de exportação de resíduos destinados a valorização prevista no n.º 1 do artigo 39.º ou no n.º 1 do artigo 40.º do Regulamento MTR;"⟩,
+  ⟨"r", .ativa, "Violação da proibição de exportação de resíduos prevista nos artigos 48.º ou 49.º do Regulamento MTR;"⟩,
+  ⟨"s", .ativa, "Violação da proibição de importação de resíduos destinados a eliminação nos termos do n.º 1 do artigo 50.º do Regulamento MTR;"⟩,
+  ⟨"t", .ativa, "Violação da proibição de importação de resíduos destinados a valorização nos termos do n.º 1 do artigo 52.º do Regulamento MTR;"⟩,
+  ⟨"u", .ativa, "A permissão da transferência de resíduos da sua instalação, pelo produtor ou detentor, sem os documentos de acompanhamento previstos nos artigos 5.º do Regulamento MTR disponibilizados eletronicamente através do sistema a que se refere o artigo 27.º do Regulamento MTR;"⟩,
+  ⟨"v", .ativa, "A transferência de resíduos para países aos quais não se aplica a Decisão da OCDE, destinados a operações de tratamento em instalações, as quais não constam da lista de países para os quais são autorizadas exportações de resíduos não perigosos da União para valorização, referida no artigo 41.º do Regulamento MTR;"⟩,
+  ⟨"w", .ativa, "A transferência de resíduos para países aos quais não se aplica a Decisão da OCDE, que não constam da lista de países para os quais são autorizadas exportações de resíduos não perigosos da União para valorização referida no artigo 41.º do Regulamento MTR;"⟩,
+  ⟨"x", .ativa, "A transferência de resíduos para países aos quais não se aplica a Decisão da OCDE, em incumprimento do procedimento de controlo de notificação e autorização prévias por escrito, quando indicado na lista de países para os quais são autorizadas exportações de resíduos não perigosos da União para valorização, referida no artigo 41.º do Regulamento MTR;"⟩,
+  ⟨"y", .ativa, "O incumprimento, pela pessoa que trata da transferência, das obrigações de retoma quando a transferência não possa ser concluída como previsto, estabelecidas no n.º 1 do artigo 23.º do Regulamento MTR;"⟩,
+  ⟨"z", .ativa, "O incumprimento, pelo destinatário, das obrigações de retoma quando a transferência não possa ser concluída como previsto, previstas no n.º 1 do artigo 23.º do Regulamento MTR;"⟩,
+  ⟨"aa", .ativa, "O incumprimento, pelo notificador ou pela pessoa que trata da transferência, em transferências de resíduos de Portugal para países fora da União, da obrigação da instalação de tratamento ter sido sujeita a uma auditoria que demonstre que a instalação cumpre os critérios indicados na parte B do anexo x, de acordo com o previsto nos n.os 2 e 5 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"bb", .ativa, "A violação da proibição de proceder à operação de mistura incluindo a diluição de resíduos perigosos nos termos do n.º 8 do artigo 57.º;"⟩,
+  ⟨"cc", .ativa, "O exercício não licenciado das atividades de tratamento de resíduos em violação do disposto no n.º 2 do artigo 4.º e nos n.os 1 e 2 do artigo 59.º;"⟩,
+  ⟨"dd", .ativa, "A remediação de um solo contaminado, incluindo a sua escavação e transporte, sem prévio licenciamento, bem como a sua remediação em incumprimento da licença de operação de remediação do solo emitida, ao abrigo do artigo 77.º;"⟩,
+  ⟨"ee", .ativa, "A realização de operações de gestão de resíduos com base em licença suspensa ou revogada pela entidade licenciadora nos termos do artigo 81.º;"⟩,
+  ⟨"ff", .ativa, "A gestão de fluxos específicos de resíduos sem licença ou autorização nos termos do n.º 3 do artigo 90.º;"⟩,
+  ⟨"gg", .ativa, "A gestão como subproduto após reversão da desclassificação pela ANR, nos termos do n.º 7 do artigo 91.º;"⟩,
+  ⟨"hh", .ativa, "O abandono e a descarga de RCD em local não licenciado ou autorizado para o efeito."⟩]
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 2 (vigor 2026-11-01). The lettered acts of n.º 2, in the order of the text. -/
+def graves : List Alinea := [
+  ⟨"a", .ativa, "O incumprimento, pelos operadores, das prioridades da hierarquia de resíduos nos termos do n.º 1 do artigo 7.º;"⟩,
+  ⟨"b", .ativa, "O incumprimento do dever de assegurar a gestão de resíduos, a quem, nos termos do previsto no artigo 9.º, caiba essa responsabilidade;"⟩,
+  ⟨"c", .ativa, "O incumprimento do dever de entrega dos resíduos recolhidos ou transportados a operadores de tratamento de resíduos, nos termos do n.º 7 do artigo 9.º;"⟩,
+  ⟨"d", .ativa, "O exercício de recolha complementar sem a autorização referida no n.º 3 do artigo 11.º;"⟩,
+  ⟨"e", .ativa, "O exercício de recolha complementar sem sujeição a uma tarifa distinta da aplicada no âmbito do serviço público, nos termos do n.º 5 do artigo 11.º;"⟩,
+  ⟨"f", .ativa, "O incumprimento pelos sistemas municipais ou multimunicipais da obrigação de assegurar uma contabilização autónoma nos termos do n.º 6 do artigo 11.º;"⟩,
+  ⟨"g", .ativa, "A violação, pelo produtor do produto, da obrigação de promover as alterações na conceção do produto nos termos do n.º 2 do artigo 12.º;"⟩,
+  ⟨"h", .ativa, "O incumprimento da obrigação de elaboração dos planos municipais, intermunicipais e multimunicipais nos termos do disposto no n.º 2 do artigo 18.º;"⟩,
+  ⟨"i", .ativa, "O incumprimento do dever de envio à ANR do plano de minimização resíduos perigosos, nos termos do n.º 1 do artigo 26.º;"⟩,
+  ⟨"j", .ativa, "O incumprimento da taxa mínima de incorporação de material reciclado, prevista no n.º 1 do artigo 28.º após a sua aprovação nos termos da portaria prevista no n.º 2 do artigo 28.º;"⟩,
+  ⟨"k", .ativa, "O incumprimento da taxa mínima de incorporação de material reciclado, prevista no n.º 5 do artigo 28.º;"⟩,
+  ⟨"l", .ativa, "O incumprimento do dever de receção de resíduos pelos municípios nos termos do n.º 3 do artigo 35.º;"⟩,
+  ⟨"m", .ativa, "O incumprimento pelos produtores de resíduos das obrigações previstas nas alíneas b) a e) do n.º 2 do artigo 29.º;"⟩,
+  ⟨"n", .ativa, "O incumprimento pelos produtores e operadores de gestão de resíduos do dever de assegurar a recolha separada, nos termos do n.º 1 do artigo 36.º;"⟩,
+  ⟨"o", .ativa, "O incumprimento pela entidades responsáveis pelo sistema municipal ou multimunicipal de gestão de resíduos urbanos de proceder à recolha seletiva das frações e nos prazos previstos no n.º 2 do artigo 36.º;"⟩,
+  ⟨"p", .ativa, "O incumprimento do dever de recolha seletiva pelos operadores nos termos do n.º 3 do artigo 36.º;"⟩,
+  ⟨"q", .ativa, "O incumprimento da obrigação de recolha e transporte de resíduos de forma separada prevista no n.º 1 do artigo 38.º;"⟩,
+  ⟨"r", .ativa, "O envio, o transporte ou a receção de resíduos para os quais não tenha sido emitida a e-GAR nos termos do n.º 2 do artigo 38.º;"⟩,
+  ⟨"s", .ativa, "A emissão de e-GAR, e respetiva autorização, se aplicável, nos termos do n.º 2 do artigo 38.º, após início do transporte;"⟩,
+  ⟨"t", .ativa, "O não cumprimento pelo transportador da obrigação de disponibilização da e-GAR, devidamente autorizada pelo produtor ou detentor dos resíduos, se aplicável, quando solicitado pelas autoridades competentes, nos termos da portaria prevista no n.º 4 do artigo 38.º;"⟩,
+  ⟨"u", .ativa, "O envio, transporte ou receção de resíduos em território nacional sem que o transporte tenha sido previamente autorizado pelo produtor ou detentor dos resíduos, se aplicável, nos termos da portaria prevista no n.º 4 do artigo 38.º;"⟩,
+  ⟨"v", .ativa, "A rejeição de e-GAR sem que tenha ocorrido a correspondente rejeição da carga de resíduos, nos termos da portaria prevista no n.º 4 do artigo 38.º"⟩,
+  ⟨"w", .ativa, "A Conclusão de e-GAR sem que tenha ocorrido o transporte físico de resíduos correspondente, nos termos do n.º 2 do artigo 38.º;"⟩,
+  ⟨"x", .ativa, "A anulação de e-GAR corretamente preenchida quando tenha ocorrido o correspondente transporte de resíduos, nos termos do n.º 2 do artigo 38.º;"⟩,
+  ⟨"y", .ativa, "O transportador, comerciante ou destinatário dos resíduos assumirem-se como produtor ou detentor numa e-GAR exceto quando autorizados pela ANR;"⟩,
+  ⟨"z", .ativa, "A aceitação pela instalação de valorização ou eliminação, de resíduos resultantes de uma transferência sem que tenham sido disponibilizadas eletronicamente através do sistema a que se refere o artigo 27.º do Regulamento MTR as informações constantes no documento de acompanhamento referido no n.º 1 do artigo 16.º ou no n.º 4 do artigo 18.º do Regulamento MTR;"⟩,
+  ⟨"aa", .ativa, "O incumprimento, pela instalação que efetue uma operação intermédia de valorização ou eliminação de resíduos, da obrigação de efetuar nova notificação, nos termos dos n.os 7 e 8 do artigo 15.º do Regulamento MTR;"⟩,
+  ⟨"bb", .ativa, "A falta de cumprimento pela instalação intermédia ou não intermédia de valorização ou de eliminação, conforme aplicável, das obrigações previstas nos n.os 5, 6 e 7 do artigo 16.º do Regulamento MTR;"⟩,
+  ⟨"cc", .ativa, "O incumprimento, pelo notificador, das obrigações relativas aos documentos de acompanhamento devidas após a autorização de uma transferência, nos termos dos n.os 1 e 2 do artigo 16.º do Regulamento MTR;"⟩,
+  ⟨"dd", .ativa, "O incumprimento, pelo notificador, da obrigação de efetuar nova notificação, nos termos do artigo 17.º do Regulamento MTR;"⟩,
+  ⟨"ee", .ativa, "A transferência, pelo produtor dos resíduos e/ou pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR, sem que as informações constantes no documento de acompanhamento do anexo vii exigido no artigo 18.º do Regulamento MTR tenham sido disponibilizadas eletronicamente através do sistema a que se refere o artigo 27.º do Regulamento MTR;"⟩,
+  ⟨"ff", .revogada, ""⟩,
+  ⟨"gg", .ativa, "A transferência, pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR, com o documento do anexo vii incompleto ou preenchido de forma incorreta no sistema a que se refere o artigo 27.º do Regulamento MTR, nos termos da alínea g) do n.º 26 do artigo 3.º do mesmo Regulamento;"⟩,
+  ⟨"hh", .ativa, "A transferência, pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR sem a existência do contrato elaborado nos termos do n.º 10 do artigo 18.º do Regulamento MTR e respetiva submissão eletronicamente através do sistema a que se refere o artigo 27.º do Regulamento MTR, no caso de transferências com origem em território nacional;"⟩,
+  ⟨"ii", .ativa, "A transferência, pela pessoa que trata da transferência, de resíduos para análise laboratorial ou ensaios de tratamento experimentais para efeitos de avaliação das características físicas ou químicas dos resíduos ou de determinação da sua adequação para valorização ou eliminação utilizando os requisitos gerais de informação estabelecidos no artigo 18.º do Regulamento MTR, em que não tenha sido respeitado o n.º 5 do artigo 4.º do Regulamento MTR;"⟩,
+  ⟨"jj", .ativa, "A violação da proibição de mistura de resíduos durante a transferência prevista no artigo 19.º do Regulamento MTR;"⟩,
+  ⟨"kk", .ativa, "A transferência de resíduos efetuada de tal modo que resulte na valorização ou eliminação em violação das regras comunitárias e internacionais, nos termos do n.º 26 do artigo 3.º do Regulamento MTR;"⟩,
+  ⟨"ll", .ativa, "O incumprimento pelo notificador da obrigação de retoma de resíduos quando a transferência de resíduos não possa ser concluída como previsto, nos termos do n.º 2 do artigo 22.º do Regulamento MTR;"⟩,
+  ⟨"mm", .ativa, "O incumprimento pelo notificador identificado de acordo com a hierarquia estabelecida no n.º 6 do artigo 3.º do Regulamento MTR, da obrigação de efetuar nova notificação nos termos dos n.os 5 e 6 do artigo 22.º do Regulamento MTR;"⟩,
+  ⟨"nn", .ativa, "A falta de apresentação, pelo notificador inicial, de um pedido devidamente fundamentado ou de novo documento de acompanhamento, quando exigíveis nos termos dos n.os 7 e 8 do artigo 22.º do Regulamento MTR;"⟩,
+  ⟨"oo", .ativa, "O incumprimento pelo notificador de facto ou de direito da obrigação de efetuar nova notificação ou de apresentação de pedido devidamente fundamentado, quando exigível, nos termos do n.º 5 do artigo 25.º do Regulamento MTR;"⟩,
+  ⟨"pp", .revogada, ""⟩,
+  ⟨"qq", .ativa, "O incumprimento, pelo produtor ou pelo notificador ou por outras empresas envolvidas numa transferência e/ou na valorização ou eliminação de resíduos, das obrigações de proteção do ambiente estabelecidas no artigo 59.º do Regulamento MTR;"⟩,
+  ⟨"rr", .revogada, ""⟩,
+  ⟨"ss", .ativa, "O incumprimento das obrigações relativas à transferência de resíduos por via marítima, previstas no artigo 42.º;"⟩,
+  ⟨"tt", .ativa, "O não cumprimento das obrigações relativas à transferência de resíduos por via marítima, previstas no artigo 42.º;"⟩,
+  ⟨"uu", .ativa, "A utilização, pelo notificador ou pela pessoa que trata da transferência, de um relatório de auditoria efetuada por uma entidade terceira que não seja independente do notificador ou da pessoa que trata da transferência assim como da instalação auditada, conforme previsto no n.º 3 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"vv", .ativa, "A utilização, pelo notificador ou pela pessoa que trata da transferência, de um relatório de auditoria que não tenha sido efetuada por uma entidade terceira que disponha de qualificações adequadas, de acordo com os requisitos estabelecidos na parte A do anexo x, conforme previsto no n.º 3 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"ww", .ativa, "O incumprimento, pelo notificador ou pela pessoa que trata da transferência, da obrigação de encomendar uma auditoria ad hoc sem demora, caso receba informações fiáveis de que uma instalação deixou de cumprir os critérios estabelecidos na parte B do anexo x, prevista no n.º 5 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"xx", .ativa, "O incumprimento, pelo notificador ou pela pessoa que trate da transferência, da obrigação de cessar imediatamente a exportação de resíduos para uma instalação e/ou informar as autoridades competentes de expedição em causa, no caso de uma auditoria ad hoc demonstrar que essa instalação deixou de cumprir os critérios estabelecidos na parte B do anexo x, conforme previsto no n.º 5 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"yy", .ativa, "O incumprimento, pelo notificador ou pessoa que trata da transferência, da obrigação de apresentação das provas documentais solicitadas por uma autoridade envolvida nas inspeções, e numa língua aceite pelas autoridades em causa, prevista no n.º 9 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"zz", .ativa, "O incumprimento pela instalação de valorização ou pelo laboratório das obrigações previstas no n.º 8 do artigo 18.º do Regulamento MTR;"⟩,
+  ⟨"aaa", .ativa, "O incumprimento pela instalação de valorização das obrigações previstas no n.º 9 do artigo 18.º do Regulamento MTR;"⟩,
+  ⟨"bbb", .semTexto, "[Anterior alínea vv).]"⟩,
+  ⟨"ccc", .ativa, "O incumprimento da obrigação de reciclagem na origem ou de recolha seletiva de biorresíduos e encaminhamento para reciclagem pelos municípios nos termos do n.º 8 do artigo 45.º;"⟩,
+  ⟨"ddd", .ativa, "O incumprimento do dever de manutenção e de monitorização ambiental das lixeiras nos termos do n.º 2 do artigo 48.º;"⟩,
+  ⟨"eee", .ativa, "A manutenção e a monitorização ambiental das lixeiras em inobservância dos planos aprovados nos termos no n.º 5 do artigo 48.º;"⟩,
+  ⟨"fff", .ativa, "O incumprimento do dever de assegurar a gestão de RCD, por quem, nos termos do previsto nos n.os 1, 3 e 10 do artigo 49.º, tenha essa responsabilidade;"⟩,
+  ⟨"ggg", .ativa, "O incumprimento das normas para a correta remoção dos materiais contendo amianto, para o acondicionamento dos respetivos RCD com amianto gerados, e para o seu transporte e gestão, nos termos do n.º 8 do artigo 49.º;"⟩,
+  ⟨"hhh", .ativa, "O incumprimento pelos produtores e operadores de gestão de RCD do previsto no n.º 10 do artigo 49.º;"⟩,
+  ⟨"iii", .ativa, "O incumprimento pelos produtores de RCD do previsto no n.º 11 do artigo 49.º;"⟩,
+  ⟨"jjj", .ativa, "O incumprimento da obrigação de assegurar, na obra ou em local afeto à mesma, a triagem de RCD ou o seu encaminhamento para operador de gestão licenciado, em violação do disposto nos n.os 1 e 2 do artigo 51.º;"⟩,
+  ⟨"kkk", .ativa, "A deposição de RCD em aterro em violação do disposto no n.º 3 do artigo 51.º;"⟩,
+  ⟨"lll", .ativa, "A realização de operações de triagem e fragmentação de RCD em instalações que não observem os requisitos técnicos a que estão obrigadas nos termos do n.º 4 do artigo 51.º;"⟩,
+  ⟨"mmm", .ativa, "A não elaboração do plano de prevenção e gestão de RCD, nos termos do artigo 55.º;"⟩,
+  ⟨"nnn", .ativa, "O incumprimento nas obras particulares sujeitas a licenciamento ou controlo prévio da obrigação de subscrição do termo de responsabilidade, previsto nos n.os 5 e 6 do artigo 54.º;"⟩,
+  ⟨"ooo", .ativa, "A inexistência, na obra, de um sistema de acondicionamento em violação do disposto na alínea b) do n.º 1 do artigo 54.º e da alínea b) do n.º 4 do artigo 55.º;"⟩,
+  ⟨"ppp", .ativa, "O incumprimento da obrigação de realizar a auditoria de pré-demolição ou a não elaboração do relatório de identificação e avaliação de materiais, nos termos do artigo 55.º-A;"⟩,
+  ⟨"qqq", .ativa, "A realização de operações de gestão de resíduos com base em licença transmitida sem observância do procedimento de transmissão de licenças previsto no artigo 80.º;"⟩,
+  ⟨"rrr", .ativa, "A produção, recolha, transporte, armazenagem e tratamento de resíduos perigosos realizados em violação do disposto no n.º 1 do artigo 57.º;"⟩,
+  ⟨"sss", .ativa, "A errada classificação de perigosidade dos resíduos, nos termos do n.º 2 do artigo 57.º;"⟩,
+  ⟨"ttt", .ativa, "O incumprimento do dever de proceder à separação dos resíduos perigosos nos termos do n.º 10 do artigo 57.º;"⟩,
+  ⟨"uuu", .ativa, "As operações de gestão de resíduos efetuadas em incumprimento das normas técnicas constantes no regulamento de funcionamento dos CIRVER, previstas nos termos do n.º 1 do artigo 58.º;"⟩,
+  ⟨"vvv", .ativa, "O incumprimento pelo operador de tratamento de resíduos das medidas impostas pela entidade licenciadora nas vistorias previstas nos artigos 64.º, 65.º e 73.º;"⟩,
+  ⟨"www", .ativa, "A violação das regras gerais relativas à gestão de resíduos previstas nos n.os 1 e 2 do artigo 66.º;"⟩,
+  ⟨"xxx", .ativa, "A inexistência de um seguro de responsabilidade civil, previsto no artigo 67.º;"⟩,
+  ⟨"yyy", .ativa, "A execução de projeto de instalação ou alteração sem a aprovação referida no artigo 71.º;"⟩,
+  ⟨"zzz", .ativa, "O início de exploração de um estabelecimento ou instalação de tratamento de resíduos sem a licença prevista no artigo 74.º ou no artigo 76.º;"⟩,
+  ⟨"aaaa", .ativa, "O exercício das atividades de tratamento de resíduos em violação das condições impostas na licença de exploração, nos termos do artigo 63.º;"⟩,
+  ⟨"bbbb", .ativa, "A cessação da atividade de operação de gestão de resíduos licenciada sem a aceitação, por parte da entidade licenciadora, de um pedido de renúncia da respetiva licença, nos termos previstos no n.º 4 do artigo 82.º;"⟩,
+  ⟨"cccc", .ativa, "A desclassificação como subproduto em incumprimento das condições aplicáveis nos termos dos n.os 4, 5, 9 ou 11 do artigo 91.º;"⟩,
+  ⟨"dddd", .ativa, "A não disponibilização da declaração de subproduto pelo produtor, transportador ou utilizador final, nos termos do n.º 4 ou do n.º 9 do artigo 91.º quando solicitado pelas autoridades competentes."⟩,
+  ⟨"eeee", .ativa, "O incumprimento das condições previstas nos artigos 92.º e 93.º, relativos ao fim do estatuto de resíduo e outras formas de desclassificação, respetivamente;"⟩,
+  ⟨"ffff", .ativa, "O incumprimento da obrigação de submissão de dados no SIRER, em violação do disposto no artigo 98.º;"⟩,
+  ⟨"gggg", .ativa, "O incumprimento da obrigação de inscrição no SIRER, em violação do disposto no artigo 97.º;"⟩,
+  ⟨"hhhh", .ativa, "A violação da obrigação de facultar informações nos termos do n.º 2 do artigo 100.º;"⟩,
+  ⟨"iiii", .ativa, "A violação da obrigação de facultar documentos nos termos do n.º 4 do artigo 100.º;"⟩,
+  ⟨"jjjj", .ativa, "A violação da obrigação de facultar informações nos termos do n.º 4 do artigo 104.º;"⟩,
+  ⟨"kkkk", .ativa, "O não cumprimento da determinação de realização de auditorias nos termos do n.º 5 do artigo 104.º;"⟩,
+  ⟨"llll", .ativa, "O incumprimento do dever de repercussão da TGR nas tarifas e prestações financeiras, nos termos do n.º 3 do artigo 110.º;"⟩,
+  ⟨"mmmm", .ativa, "O incumprimento da obrigação de disponibilização da informação prevista na portaria prevista no n.º 1 do artigo 113.º;"⟩,
+  ⟨"nnnn", .ativa, "A utilização dos perfis especiais de produtor/detentor de resíduos, referidos na portaria prevista no n.º 2 do artigo 95.º, para fins diferentes dos previstos."⟩,
+  ⟨"oooo", .ativa, "A violação da obrigação de facultar informações nos termos do n.º 2 do artigo 113.º"⟩]
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 3 (vigor 2026-11-01). The lettered acts of n.º 3, in the order of the text. -/
+def leves : List Alinea := [
+  ⟨"a", .ativa, "O incumprimento da obrigação de notificação nos termos do disposto no n.º 2 do artigo 6.º-A;"⟩,
+  ⟨"b", .ativa, "O incumprimento pelo produtor do produto ou pelas entidades gestoras de fluxos específicos de resíduos do dever de informação previsto na alínea e) do n.º 2 do artigo 13.º;"⟩,
+  ⟨"c", .ativa, "O incumprimento pelo detentor de produtos do dever de armazenar e transportar os produtos de forma a permitir a reutilização dos mesmos e dos seus componentes, nos termos do n.º 1 do artigo 22.º;"⟩,
+  ⟨"d", .ativa, "A organização da receção de produtos pelo distribuidor de forma que impeça a reutilização dos produtos e dos seus componentes, em violação do disposto no n.º 2 do artigo 22.º;"⟩,
+  ⟨"e", .ativa, "O incumprimento pelos estabelecimentos de restauração da adoção de medidas de combate ao desperdício alimentar, nos termos do n.º 1 do artigo 23.º;"⟩,
+  ⟨"f", .ativa, "O incumprimento pelas indústrias agroalimentares, empresas de catering, supermercados e hipermercados da adoção de medidas de combate ao desperdício alimentar, nos termos do n.º 2 do artigo 23.º;"⟩,
+  ⟨"g", .ativa, "O incumprimento da obrigação de prestação de informação nos termos do n.º 3 do artigo 23.º;"⟩,
+  ⟨"h", .ativa, "O incumprimento da proibição prevista no n.º 4 do artigo 23.º;"⟩,
+  ⟨"i", .ativa, "O incumprimento pelo produtor de resíduos do dever de fornecer as informações solicitadas nos termos da alínea f) do n.º 2 do artigo 29.º;"⟩,
+  ⟨"j", .ativa, "O incumprimento pelos produtores de biorresíduos provenientes das atividades de restauração, distribuição e indústria de separação na origem, nos termos previstos no n.º 1 do artigo 30.º;"⟩,
+  ⟨"k", .ativa, "O incumprimento da triagem preliminar de resíduos prevista na alínea c) do n.º 1 do artigo 29.º ou do período máximo de armazenagem de resíduos no local de produção nos termos da alínea a) do n.º 2 do artigo 29.º;"⟩,
+  ⟨"l", .ativa, "O incumprimento do período máximo de armazenagem preliminar de resíduos nos termos do n.º 2 do artigo 35.º;"⟩,
+  ⟨"m", .ativa, "Incumprimento da obrigação de manutenção das e-GAR durante o período definido na portaria prevista no n.º 4 do artigo 38.º;"⟩,
+  ⟨"n", .ativa, "Incumprimento do prazo de 30 dias para conclusão da e-GAR definido na portaria prevista no n.º 4 do artigo 38.º, por parte do produtor ou detentor ou do destinatário dos resíduos;"⟩,
+  ⟨"o", .ativa, "A conclusão da e-GAR com dados incorretos, por parte do produtor ou detentor e do destinatário dos resíduos;"⟩,
+  ⟨"p", .ativa, "Transporte, carregamento ou descarga de resíduos em condições contrárias aos requisitos técnicos estabelecidos, nomeadamente quanto ao acondicionamento, embalagem, cobertura ou derrame, nos termos legais ou nos termos previstos na portaria referida no n.º 4 do artigo 38.º;"⟩,
+  ⟨"q", .ativa, "O incumprimento, por parte do notificador, da obrigação de informação às autoridades competentes de destino, de expedição e de trânsito de alterações essenciais à autorização, nos termos do n.º 1 do artigo 17.º do Regulamento MTR;"⟩,
+  ⟨"r", .ativa, "O incumprimento, pelo transportador, da obrigação de assegurar que os documentos referidos nos n.os 1 e 3 do artigo 16.º podem ser disponibilizados por meios alternativos no veículo de transporte, nos termos do n.º 4 do artigo 16.º do Regulamento MTR;"⟩,
+  ⟨"s", .ativa, "Transferência de resíduos efetuada, pelo notificador, de um modo que não esteja em conformidade com as informações contidas no documento de notificação ou contidas ou a prestar no documento de acompanhamento, nos termos da alínea d) do n.º 26 do artigo 3.º do Regulamento MTR;"⟩,
+  ⟨"t", .revogada, ""⟩,
+  ⟨"u", .revogada, ""⟩,
+  ⟨"v", .revogada, ""⟩,
+  ⟨"w", .ativa, "O incumprimento, pela pessoa que trata da transferência ou pelo destinatário, da obrigação de apresentar uma cópia do contrato, a pedido da autoridade fiscalizadora ou inspetiva, nos termos do n.º 11 do artigo 18.º do Regulamento MTR;"⟩,
+  ⟨"x", .ativa, "O incumprimento pelo notificador dos prazos estipulados nos termos dos n.os 4 e 5 do artigo 9.º do Regulamento MTR, na transferência de resíduos identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR;"⟩,
+  ⟨"y", .revogada, ""⟩,
+  ⟨"z", .ativa, "Não cumprimento, pelo notificador, pela pessoa que trata da transferência, pelo destinatário ou pela instalação que recebe os resíduos, da obrigação de conservação de documentos e informações, nos termos do artigo 20.º do Regulamento MTR;"⟩,
+  ⟨"aa", .ativa, "O incumprimento pelo notificador de facto ou de direito da obrigação de preenchimento de novo documento de acompanhamento, nos termos do n.º 9 do artigo 25.º do Regulamento MTR;"⟩,
+  ⟨"bb", .ativa, "O incumprimento pelo notificador, pelo destinatário ou pela pessoa que trata da transferência da obrigação de apresentação às autoridades competentes envolvidas de traduções autenticadas nos termos do n.º 2 do artigo 28.º do Regulamento MTR;"⟩,
+  ⟨"cc", .ativa, "O incumprimento, pelo transportador, da obrigação de entrega de cópia do documento de acompanhamento, nos termos da alínea c) do artigo 38.º ou da alínea d) do n.º 3 do artigo 51.º do Regulamento MTR;"⟩,
+  ⟨"dd", .revogada, ""⟩,
+  ⟨"ee", .revogada, ""⟩,
+  ⟨"ff", .revogada, ""⟩,
+  ⟨"gg", .ativa, "O incumprimento, pelo notificador ou pela pessoa que trata da transferência, da obrigação de notificação à Comissão das auditorias que tenha encomendado, prevista no n.º 7 do artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"hh", .ativa, "O incumprimento, pelo notificador ou pela pessoa que trate da transferência, que exporte resíduos para fora da União, da obrigação de disponibilizar anualmente ao público, por via eletrónica, as informações previstas no n.º 10 artigo 46.º do Regulamento MTR;"⟩,
+  ⟨"ii", .ativa, "A transferência, pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR, com origem em território nacional, sem o cumprimento dos prazos previstos no n.º 5 do artigo 18.º, através do sistema a que se refere o artigo 27.º do Regulamento MTR;"⟩,
+  ⟨"jj", .ativa, "O incumprimento do dever de deposição de resíduos urbanos da responsabilidade do município nos termos do n.º 1 do artigo 45.º;"⟩,
+  ⟨"kk", .ativa, "O incumprimento por entidades que efetuem campanhas de recolha de resíduos urbanos sob responsabilidade dos municípios das obrigações previstas nos n.os 3 e 5 do artigo 45.º;"⟩,
+  ⟨"ll", .ativa, "O incumprimento do disposto na alínea a) do n.º 4 do artigo 55.º, relativo à incorporação de materiais reciclados em obra;"⟩,
+  ⟨"mm", .ativa, "O incumprimento da obrigação de registo de dados nos termos das alíneas e) e f) do n.º 1 do artigo 54.º;"⟩,
+  ⟨"nn", .ativa, "A alteração do plano de prevenção e gestão de RCD em violação do disposto no n.º 5 do artigo 55.º;"⟩,
+  ⟨"oo", .ativa, "A não disponibilização do plano de prevenção e gestão de RCD nos termos definidos no n.º 6 do artigo 55.º;"⟩,
+  ⟨"pp", .ativa, "A emissão de licenças em incumprimento do disposto no artigo 63.º;"⟩,
+  ⟨"qq", .ativa, "O incumprimento da obrigação de comunicação da suspensão da atividade e do respetivo reinício à entidade licenciadora, nos termos do n.º 1 do artigo 82.º;"⟩,
+  ⟨"rr", .ativa, "O reinício da atividade após um período de inatividade do estabelecimento superior a um ano e inferior a três anos, sem pedido de vistoria, nos termos do n.º 2 do artigo 82.º;"⟩,
+  ⟨"ss", .ativa, "O incumprimento dos termos da implementação do acordo previsto no n.º 4 do artigo 32.º;"⟩,
+  ⟨"tt", .ativa, "O incumprimento da obrigação de submissão de informação de forma correta e completa nos termos do artigo 99.º;"⟩,
+  ⟨"uu", .ativa, "O incumprimento da obrigação de manutenção de registo de dados nos termos do n.º 1 do artigo 100.º;"⟩,
+  ⟨"vv", .ativa, "O incumprimento dos prazos de inscrição e submissão de dados nos termos do artigo 101.º;"⟩,
+  ⟨"ww", .ativa, "O incumprimento da introdução de dados sobre atividades de tratamento de resíduos nos termos do artigo 102.º"⟩,
+  ⟨"xx", .ativa, "O envio e transporte de resíduos com e-GAR incorretamente preenchida, nos termos do n.º 2 do artigo 38.º"⟩,
+  ⟨"yy", .ativa, "O incumprimento da obrigação de verificação prevista no n.º 6 do artigo 54.º"⟩]
+
+/-- The `k`-th letter label of the statute's lettering: a, b, …, z, aa, bb, …, zz, aaa, … (k from 0). -/
+def letraNum (k : Nat) : String := String.mk (List.replicate (k / 26 + 1) (Char.ofNat (97 + k % 26)))
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 1, 2 e 3 (vigor 2026-11-01). The list of acts of paragraph `n` (1 muito grave,
+2 grave, 3 leve). -/
+def lista (n : Nat) : List Alinea :=
+  match n with
+  | 1 => muitoGraves
+  | 2 => graves
+  | 3 => leves
+  | _ => []
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 1, 2 e 3 (vigor 2026-11-01). The class of the paragraph: n.º 1 muito grave,
+n.º 2 grave, n.º 3 leve. -/
+def classeDoNumero (n : Nat) : Option Grav :=
+  match n with
+  | 1 => some .mg
+  | 2 => some .grave
+  | 3 => some .leve
+  | _ => none
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 1, 2 e 3 (vigor 2026-11-01). The class of the act at letter `letra` of paragraph
+`n`: defined only when that letter is an active (neither revoked nor textless) act of the list. -/
+def gravidade (n : Nat) (letra : String) : Option Grav :=
+  if (lista n).any (fun a => a.letra == letra && a.estado == .ativa) then classeDoNumero n else none
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 1, 2 e 3 (vigor 2026-11-01). The coima frame is given "nos termos da
+Lei-Quadro das Contraordenações Ambientais": the base frame of Lei 50/2006 art. 22 for the class, person and culpa. -/
+def coimaEnquadramento (n : Nat) (letra : String) (w : Law.Coimas.Ambiente.Who) (c : Law.Coimas.Ambiente.Cul) :
+    Option Law.Coimas.Ambiente.Frame :=
+  (gravidade n letra).map (fun g => Law.Coimas.Ambiente.t15 g w c)
+
+/-- Every list follows the lettering without gaps or repetitions: a, …, z, aa, …, zz, aaa, … -/
+theorem letras_sequenciais_1 : muitoGraves.map (·.letra) = (List.range 34).map letraNum := by decide
+theorem letras_sequenciais_2 : graves.map (·.letra) = (List.range 93).map letraNum := by decide
+theorem letras_sequenciais_3 : leves.map (·.letra) = (List.range 51).map letraNum := by decide
+
+/-- Number of active acts of paragraph `n`. -/
+def nAtivas (n : Nat) : Nat := ((lista n).filter (·.estado == .ativa)).length
+
+/-- No revoked act in n.º 1; three revoked letters in n.º 2, seven in n.º 3, one textless letter in n.º 2. -/
+theorem contagens : nAtivas 1 = 34 ∧ nAtivas 2 = 89 ∧ nAtivas 3 = 44 := by decide
+
+/-- A revoked or textless letter classifies nothing. -/
+theorem revogada_sem_gravidade : gravidade 2 "ff" = none ∧ gravidade 3 "t" = none ∧ gravidade 2 "bbb" = none := by decide
+
+/-- Examples of the three classes. -/
+theorem exemplos_gravidade :
+    gravidade 1 "hh" = some .mg ∧ gravidade 2 "r" = some .grave ∧ gravidade 3 "yy" = some .leve := by decide
+
+/-- The class is a function of the paragraph only: for an active act, class `mg` iff n.º 1, `grave` iff n.º 2, `leve` iff n.º 3. -/
+theorem gravidade_segue_o_numero (n : Nat) (l : String) (g : Grav) (h : gravidade n l = some g) :
+    classeDoNumero n = some g := by
+  unfold gravidade at h
+  split at h
+  · exact h
+  · cases h
+
+/-- Within a class the monetary frames are never lower for a *more* serious class (leve ≤ grave ≤ muito grave) in the maximum
+for natural persons, so the numbering of art. 117 is consistent with the frames it delegates to. -/
+theorem maximo_cresce_com_gravidade (c : Law.Coimas.Ambiente.Cul) :
+    (Law.Coimas.Ambiente.t15 .leve .sing c).hi ≤ (Law.Coimas.Ambiente.t15 .grave .sing c).hi ∧
+    (Law.Coimas.Ambiente.t15 .grave .sing c).hi ≤ (Law.Coimas.Ambiente.t15 .mg .sing c).hi := by
+  cases c <;> decide
+
+/-! ## Art. 118 — Instrução e decisão dos processos -/
+
+/-- The entities that can investigate and decide. -/
+inductive Instrutor | entidadeAutuante | igamaot deriving DecidableEq, Repr
+
+/-- Source: DL 102-D/2020 [anexo] art. 118 n.º 2 (vigor 1900-01-01). If the arresting entity is competent to investigate, it investigates
+and decides (n.º 1 gives the competence to the entities of art. 116); otherwise the IGAMAOT investigates and decides, and must tell
+the arresting entity of its decisions. -/
+def instrutorEDecisor (autuanteCompetenteParaInstruir : Bool) : Instrutor :=
+  if autuanteCompetenteParaInstruir then .entidadeAutuante else .igamaot
+
+/-- Source: DL 102-D/2020 [anexo] art. 118 n.º 2 (vigor 1900-01-01). The IGAMAOT must communicate its decision to the arresting entity
+exactly when it took over the case. -/
+def deveComunicarDecisao (autuanteCompetenteParaInstruir : Bool) : Bool :=
+  instrutorEDecisor autuanteCompetenteParaInstruir == .igamaot
+
+theorem igamaot_so_se_autuante_incompetente (b : Bool) :
+    instrutorEDecisor b = .igamaot ↔ b = false := by
+  cases b <;> simp [instrutorEDecisor]
+
+/-! ## Anexo II, art. 4 — Definições (aterro) -/
+
+/-- Why a place is used to store waste before its destination. -/
+inductive FimArmazenagem | valorizacao | eliminacao deriving DecidableEq, Repr
+
+/-- Source: DL 102-D/2020 [anexo2] art. 4 n.º 1 b) (vigor 1900-01-01). An installation is a landfill (before the exclusions of n.º 2) if it
+disposes of waste by deposit above or below the natural surface (including internal disposal sites of the producer), or it is a
+permanent installation (useful life over one year) used for temporary storage. -/
+def aterroAntesDeExclusoes (eliminaPorDeposicao : Bool) (vidaUtilMeses : Nat) (usadaParaArmazenagemTemporaria : Bool) : Bool :=
+  eliminaPorDeposicao || (decide (12 < vidaUtilMeses) && usadaParaArmazenagemTemporaria)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 4 n.º 2 (vigor 1900-01-01). Exclusions: a) installations where waste is unloaded to prepare it for transport
+elsewhere; b) storage before valorização for less than three years; c) storage before eliminação for less than one year. -/
+def excluidaDeAterro (descargaParaPrepararTransporte : Bool) (fim : Option FimArmazenagem) (mesesArmazenagem : Nat) : Bool :=
+  descargaParaPrepararTransporte ||
+  match fim with
+  | some .valorizacao => decide (mesesArmazenagem < 36)
+  | some .eliminacao => decide (mesesArmazenagem < 12)
+  | none => false
+
+/-- Source: DL 102-D/2020 [anexo2] art. 4 n.º 1 b) e n.º 2 (vigor 1900-01-01). Landfill: meets n.º 1 b) and is not excluded by n.º 2. -/
+def eAterro (eliminaPorDeposicao : Bool) (vidaUtilMeses : Nat) (usadaParaArmazenagemTemporaria : Bool)
+    (descargaParaPrepararTransporte : Bool) (fim : Option FimArmazenagem) (mesesArmazenagem : Nat) : Bool :=
+  aterroAntesDeExclusoes eliminaPorDeposicao vidaUtilMeses usadaParaArmazenagemTemporaria &&
+    !excluidaDeAterro descargaParaPrepararTransporte fim mesesArmazenagem
+
+/-- Cliffs of n.º 2: storage before eliminação of exactly one year is not excluded; before valorização, exactly three years is not
+excluded; the two thresholds differ. -/
+theorem limiares_armazenagem :
+    excluidaDeAterro false (some .eliminacao) 11 = true ∧ excluidaDeAterro false (some .eliminacao) 12 = false ∧
+    excluidaDeAterro false (some .valorizacao) 35 = true ∧ excluidaDeAterro false (some .valorizacao) 36 = false ∧
+    excluidaDeAterro false (some .valorizacao) 12 = true := by decide
+
+/-- A site that stores for valorização for two years is excluded even if it is a permanent installation (useful life over a year)
+used for temporary storage: the exclusion of n.º 2 b) prevails over n.º 1 b) ii). -/
+theorem armazenagem_curta_valorizacao_nao_e_aterro :
+    eAterro false 24 true false (some .valorizacao) 24 = false := by decide
+
+/-- A permanent storage installation that keeps waste for valorização three years or more is a landfill. -/
+theorem armazenagem_longa_valorizacao_e_aterro :
+    eAterro false 24 true false (some .valorizacao) 36 = true := by decide
+
+/-! ## Anexo II, art. 6 — Resíduos não admissíveis em aterros -/
+
+/-- Characteristics of a waste relevant for art. 6. -/
+structure Residuo where
+  liquido : Bool
+  explosivoCorrosivoOxidanteInflamavel : Bool
+  hospitalarRiscoInfecioso : Bool
+  pneuUsado : Bool
+  pneuUtilizacaoComoProtecaoAutorizada : Bool
+  pneuDiametroExteriorMm : Nat
+  recolhidoSelectivamentePrepReutilizacaoReciclagem : Bool
+  resultaDeTratamentoSubsequenteARecolhaSeletiva : Bool
+  aterroDaOsMelhoresResultadosAmbientais : Bool
+
+/-- Source: DL 102-D/2020 [anexo2] art. 6 a) a e) (vigor 1900-01-01). A waste may not be landfilled if it is: a) liquid; b) explosive, corrosive,
+oxidising, highly flammable or flammable under the cited regulations; c) infectious hospital waste; d) used tyres, except tyres
+authorised as protection in landfills and tyres with outer diameter over 1400 mm; e) selectively collected for reuse preparation
+and recycling, except waste from subsequent treatment of the selective collection (e.g. sorting) whose landfilling gives the best
+environmental results under the waste hierarchy. -/
+def proibidoEmAterro (r : Residuo) : Bool :=
+  r.liquido || r.explosivoCorrosivoOxidanteInflamavel || r.hospitalarRiscoInfecioso ||
+  (r.pneuUsado && !r.pneuUtilizacaoComoProtecaoAutorizada && !decide (1400 < r.pneuDiametroExteriorMm)) ||
+  (r.recolhidoSelectivamentePrepReutilizacaoReciclagem &&
+    !(r.resultaDeTratamentoSubsequenteARecolhaSeletiva && r.aterroDaOsMelhoresResultadosAmbientais))
+
+/-- Tyres of exactly 1400 mm are still banned; only strictly above 1400 mm are allowed (alínea d). -/
+theorem pneu_1400_ainda_proibido (r : Residuo) (h : r.pneuUsado = true) (h2 : r.pneuUtilizacaoComoProtecaoAutorizada = false)
+    (h3 : r.pneuDiametroExteriorMm = 1400) : proibidoEmAterro r = true := by
+  simp [proibidoEmAterro, h, h2, h3]
+
+/-- A selectively collected waste that is not itself a residue of subsequent treatment can never be landfilled. -/
+theorem recolha_seletiva_sem_tratamento_proibida (r : Residuo) (h : r.recolhidoSelectivamentePrepReutilizacaoReciclagem = true)
+    (h2 : r.resultaDeTratamentoSubsequenteARecolhaSeletiva = false) : proibidoEmAterro r = true := by
+  simp [proibidoEmAterro, h, h2]
+
+/-! ## Anexo II, art. 8 — Metas -/
+
+/-- Municipal waste weights of a calendar year, in kg. -/
+structure AnoResiduosUrbanos where
+  produzidos : Nat
+  depositadosEmAterro : Nat
+  residuosDeTratamentoAnteriorAReciclagemOuValorizacaoDepositados : Nat
+  eliminadosPorIncineracao : Nat
+  residuosDeEstabilizacaoDaFracaoBiodegradavelParaAterro : Nat
+  residuosDeOperacoesDeReciclagemOuValorizacaoDepositados : Nat
+  enviadosParaAterroNoutroEstadoOuExportados : Nat
+
+/-- Source: DL 102-D/2020 [anexo2] art. 8 n.º 2 a) a d) e n.º 3 (vigor 1900-01-01). Weight reported as landfilled: direct landfilling, plus residues of
+pre-treatment (sorting, mechanical-biological treatment) later landfilled (b), plus waste disposed by incineration and the output of
+stabilisation of the biodegradable fraction for later landfill (c), plus waste sent to another Member State or exported for
+landfilling (n.º 3, counted for the State where produced); not including residues of recycling or valorisation operations later
+landfilled (d). -/
+def pesoComunicadoEmAterro (a : AnoResiduosUrbanos) : Nat :=
+  a.depositadosEmAterro + a.residuosDeTratamentoAnteriorAReciclagemOuValorizacaoDepositados + a.eliminadosPorIncineracao +
+    a.residuosDeEstabilizacaoDaFracaoBiodegradavelParaAterro + a.enviadosParaAterroNoutroEstadoOuExportados
+
+/-- Source: DL 102-D/2020 [anexo2] art. 8 n.º 1 b) e n.º 2 (vigor 1900-01-01). By 2035, the weight landfilled must be at most 10 % of the weight of
+municipal waste produced, calculated for each calendar year. -/
+def metaAterro2035 (a : AnoResiduosUrbanos) : Bool :=
+  decide (100 * pesoComunicadoEmAterro a ≤ 10 * a.produzidos)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 8 n.º 1 a) (vigor 1900-01-01). Biodegradable municipal waste destined for landfill must not exceed 35 % of the
+weight of biodegradable municipal waste produced in 1995. -/
+def metaBiodegradaveis (biodegradaveisParaAterro biodegradaveisProduzidosEm1995 : Nat) : Bool :=
+  decide (100 * biodegradaveisParaAterro ≤ 35 * biodegradaveisProduzidosEm1995)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 8 n.º 1 b) (vigor 1900-01-01). The 2035 target applies from the year 2035: the year in which the target must be
+met is at the latest 2035. -/
+def anoSujeitoAMeta2035 (ano : Nat) : Bool := decide (ano ≤ 2035)
+
+/-- Residues of recycling operations (d) do not count: changing them never changes the verdict. -/
+theorem residuos_reciclagem_nao_contam (a : AnoResiduosUrbanos) (x : Nat) :
+    metaAterro2035 { a with residuosDeOperacoesDeReciclagemOuValorizacaoDepositados := x } = metaAterro2035 a := rfl
+
+/-- Incineration for disposal counts as landfilled (c): more of it can only break the target. -/
+theorem incineracao_so_piora (a : AnoResiduosUrbanos) (x : Nat) (h : a.eliminadosPorIncineracao ≤ x)
+    (hm : metaAterro2035 { a with eliminadosPorIncineracao := x } = true) : metaAterro2035 a = true := by
+  simp only [metaAterro2035, pesoComunicadoEmAterro, decide_eq_true_eq] at hm ⊢
+  omega
+
+/-- Exports for landfilling count for the producing State (n.º 3): exporting does not help to meet the target. -/
+theorem exportacao_conta (a : AnoResiduosUrbanos) (x : Nat) :
+    pesoComunicadoEmAterro { a with enviadosParaAterroNoutroEstadoOuExportados := a.enviadosParaAterroNoutroEstadoOuExportados + x }
+      = pesoComunicadoEmAterro a + x := by
+  simp only [pesoComunicadoEmAterro]; omega
+
+/-- With zero production the 2035 target holds only if nothing is reported as landfilled. -/
+theorem meta_sem_producao (a : AnoResiduosUrbanos) (h : a.produzidos = 0) :
+    metaAterro2035 a = true ↔ pesoComunicadoEmAterro a = 0 := by
+  simp only [metaAterro2035, h, decide_eq_true_eq]; omega
+
+/-! ## Anexo II, art. 9 — Desvio de resíduos biodegradáveis -/
+
+/-- Source: DL 102-D/2020 [anexo2] art. 9 (vigor 2024-03-27). From 1 January 2026 it is forbidden to landfill biodegradable waste that
+cumulatively (a) has a LER code in the despacho and (c), having been subject to a treatment process, still has biodegradable
+characteristics in the terms of the despacho (b is revoked), save unforeseeable technical impediments immediately communicated to the
+licensing entity. -/
+def depositoBiodegradavelProibido (dataDeposito : Date) (codigoLERNoDespacho sujeitoATratamento aindaBiodegradavelNosTermosDoDespacho
+    impedimentoTecnicoImprevisivel comunicadoImediatamenteAEntidadeLicenciadora : Bool) : Bool :=
+  decide (⟨2026, 1, 1⟩ ≤ dataDeposito) && codigoLERNoDespacho && sujeitoATratamento && aindaBiodegradavelNosTermosDoDespacho &&
+    !(impedimentoTecnicoImprevisivel && comunicadoImediatamenteAEntidadeLicenciadora)
+
+/-- Before 2026-01-01 the ban of art. 9 never applies. -/
+theorem sem_proibicao_antes_de_2026 (d : Date) (h : d < ⟨2026, 1, 1⟩) (a b c e f : Bool) :
+    depositoBiodegradavelProibido d a b c e f = false := by
+  have : ¬ (⟨2026, 1, 1⟩ ≤ d) := by
+    intro hh; exact absurd h (Nat.not_lt.mpr hh)
+  simp [depositoBiodegradavelProibido, this]
+
+/-- An uncommunicated impediment does not exempt, however unforeseeable. -/
+theorem impedimento_nao_comunicado_nao_isenta (d : Date) (h : ⟨2026, 1, 1⟩ ≤ d) :
+    depositoBiodegradavelProibido d true true true true false = true := by
+  simp [depositoBiodegradavelProibido, h]
+
+/-! ## Anexo II, art. 10 — Recuperação de resíduos valorizáveis -/
+
+/-- Source: DL 102-D/2020 [anexo2] art. 10 n.º 3 (vigor 1900-01-01). Deferral by silence: the request is deemed granted if the licensing entity has
+not answered within 90 days of receipt (read as: 90 completed days elapsed with no answer). -/
+def deferidoTacitamente90 (prazoDias : Nat) (respondeu : Bool) : Bool := !respondeu && decide (90 ≤ prazoDias)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 10 n.º 3 (vigor 1900-01-01). The operations of n.ºs 1 and 2 need prior authorisation of the licensing entity,
+on the operator's request: express favourable decision or tacit deferral. -/
+def operacaoAutorizada (decisaoFavoravelExpressa : Bool) (diasDesdeRececaoDoPedido : Nat) (entidadeRespondeu : Bool) : Bool :=
+  decisaoFavoravelExpressa || deferidoTacitamente90 diasDesdeRececaoDoPedido entidadeRespondeu
+
+/-- Source: DL 102-D/2020 [anexo2] art. 10 n.º 1 (vigor 1900-01-01). Temporary deposit of valorizable waste: in exceptional situations (e.g. temporary
+technical incapacity of the complementary treatment plant), for at most 180 days, in a duly signed place of the cell, with effective
+separation from the other landfilled waste, and (n.º 3) with prior authorisation. -/
+def depositoTemporarioAdmitido (situacaoExcecional : Bool) (dias : Nat) (localSinalizado separacaoEfetiva autorizado : Bool) : Bool :=
+  situacaoExcecional && decide (dias ≤ 180) && localSinalizado && separacaoEfetiva && autorizado
+
+/-- Source: DL 102-D/2020 [anexo2] art. 10 n.º 2 (vigor 1900-01-01). Landfill mining (removal of waste with valorisation potential) is allowed if it
+guarantees no increased risk to health or environment (explosion, odours, leachates), and (n.º 3) with prior authorisation. -/
+def mineracaoDeAterroAdmitida (semRiscosAcrescidos autorizada : Bool) : Bool := semRiscosAcrescidos && autorizada
+
+/-- Source: DL 102-D/2020 [anexo2] art. 10 n.º 4 (vigor 1900-01-01). In the case of n.º 1 the operator must tell the licensing entity the start date of
+removal at least five days in advance (and the foreseen end date). -/
+def avisoRemocaoAtempado (dataAviso dataInicioRemocao : Date) (indicouDataPrevistaDeConclusao : Bool) : Bool :=
+  decide (dataAviso.addDays 5 ≤ dataInicioRemocao) && indicouDataPrevistaDeConclusao
+
+/-- 180 days is allowed, 181 is not. -/
+theorem deposito_180_dias :
+    depositoTemporarioAdmitido true 180 true true true = true ∧ depositoTemporarioAdmitido true 181 true true true = false := by decide
+
+/-- Silence only counts as consent after the whole period; an answer, even negative, blocks it. -/
+theorem silencio_90_dias :
+    operacaoAutorizada false 89 false = false ∧ operacaoAutorizada false 90 false = true ∧ operacaoAutorizada false 200 true = false := by
+  decide
+
+/-! ## Anexo II, art. 13 — Procedimento de admissão -/
+
+/-- Source: DL 102-D/2020 [anexo2] art. 13 b) (vigor 1900-01-01). Level 2: first verification of conformity at the latest one year after the basic
+characterisation, repeated at least annually. `verifs` is the chronological list of verification dates. -/
+def nivel2Regular (caracterizacao : Date) (verifs : List Date) : Bool :=
+  match verifs with
+  | [] => false
+  | v :: rest =>
+    decide (v ≤ addMonths caracterizacao 12) &&
+    (List.zip verifs rest).all (fun p => decide (p.1 < p.2) && decide (p.2 ≤ addMonths p.1 12))
+
+/-- Source: DL 102-D/2020 [anexo2] art. 13 a), b), c) (vigor 1900-01-01). Before admission, waste must have gone through level 1 (basic
+characterisation by producer or holder), level 2 (regular conformity verification) and level 3 (on-site verification by the operator). -/
+def admissaoPrevia (nivel1Feito nivel3Feito : Bool) (caracterizacao : Date) (verifs : List Date) (dataAdmissao : Date) : Bool :=
+  nivel1Feito && nivel3Feito && nivel2Regular caracterizacao verifs &&
+    (match verifs.getLast? with
+     | none => false
+     | some u => decide (u ≤ dataAdmissao) && decide (dataAdmissao ≤ addMonths u 12))
+
+/-- Without any level-2 verification no admission is possible. -/
+theorem sem_nivel2_sem_admissao (n1 n3 : Bool) (c d : Date) : admissaoPrevia n1 n3 c [] d = false := by
+  simp [admissaoPrevia, nivel2Regular]
+
+/-- Example: characterisation on 2025-03-10, verified on 2026-03-10 and 2027-03-10: admission on 2027-06-01 is allowed; on
+2028-03-11 it is not (the last verification is more than a year old). -/
+theorem exemplo_nivel2 :
+    admissaoPrevia true true ⟨2025,3,10⟩ [⟨2026,3,10⟩, ⟨2027,3,10⟩] ⟨2027,6,1⟩ = true ∧
+    admissaoPrevia true true ⟨2025,3,10⟩ [⟨2026,3,10⟩, ⟨2027,3,10⟩] ⟨2028,3,11⟩ = false := by decide
+
+/-! ## Anexo II, art. 15 — Suspensão da receção -/
+
+/-- Source: DL 102-D/2020 [anexo2] art. 15 (vigor 1900-01-01). The operator must suspend reception when the maximum capacity set in the licence has been
+reached. -/
+def deveSuspenderRececao (capacidadeMaximaLicenca quantidadeDepositada : Nat) : Bool :=
+  decide (capacidadeMaximaLicenca ≤ quantidadeDepositada)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 15 (vigor 1900-01-01). The licensing entity must be informed with at least 48 hours' notice. -/
+def avisoSuspensaoAtempado (horasDeAntecedencia : Nat) : Bool := decide (48 ≤ horasDeAntecedencia)
+
+/-! ## Anexo II, art. 16 — Admissão excecional -/
+
+/-- Source: DL 102-D/2020 [anexo2] art. 16 n.º 1 (vigor 1900-01-01). Deferral by silence: the request, filed at least 90 days before the planned admission,
+is presumed granted if the entity has not answered within that period (read as: 90 completed days elapsed with no answer). -/
+def deferimentoPresumido (diasDesdeOPedido : Nat) (entidadeRespondeu : Bool) : Bool :=
+  !entidadeRespondeu && decide (90 ≤ diasDesdeOPedido)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 16 n.º 1 (vigor 1900-01-01). The request must be made by the operator at least 90 days before the planned
+admission of the waste. -/
+def pedidoAtempado (dataPedido dataPrevistaAdmissao : Date) : Bool :=
+  decide (dataPedido.addDays 90 ≤ dataPrevistaAdmissao)
+
+/-- Source: DL 102-D/2020 [anexo2] art. 16 n.º 2 (vigor 1900-01-01). At the request of judicial, police or other competent public entities, the entity may
+authorise the exceptional admission without licensing, on grounds of public order or health. -/
+def dispensaDeLicenciamentoAutorizavel (pedidoDeEntidadeJudicialPoliciaOuPublicaCompetente razoesDeOrdemOuSaudePublicas
+    autorizacaoDaEntidadeLicenciadora : Bool) : Bool :=
+  pedidoDeEntidadeJudicialPoliciaOuPublicaCompetente && razoesDeOrdemOuSaudePublicas && autorizacaoDaEntidadeLicenciadora
+
+/-- Source: DL 102-D/2020 [anexo2] art. 16 n.º 3 (vigor 1900-01-01). The exceptional admission can happen only after a favourable decision, or after tacit
+deferral under n.º 1. -/
+def admissaoExcecionalPermitida (decisaoFavoravel : Bool) (diasDesdeOPedido : Nat) (entidadeRespondeu : Bool) : Bool :=
+  decisaoFavoravel || deferimentoPresumido diasDesdeOPedido entidadeRespondeu
+
+/-- A request filed exactly 90 days ahead reaches the tacit deferral only on the very day of the planned admission: with 89 elapsed days no
+admission is permitted. -/
+theorem pedido_no_limite :
+    admissaoExcecionalPermitida false 89 false = false ∧ admissaoExcecionalPermitida false 90 false = true := by decide
+
+/-- Same deadline as art. 10 n.º 3: the two silences coincide. -/
+theorem mesmo_prazo_que_art10 (d : Nat) (r : Bool) : deferimentoPresumido d r = deferidoTacitamente90 d r := rfl
+
+/-! ## Anexo II, art. 17 — Licenciamento -/
+
+/-- Source: DL 102-D/2020 [anexo2] art. 17 n.º 2 e n.º 7 (vigor 2024-03-27). The licence application may be granted only if the project meets art. 69 RGGR and annex I, the
+entities of art. 70 RGGR and the regional health authority were consulted, and the APA's opinion on water resources (binding) is
+favourable. -/
+def licencaPodeSerConcedida (projetoCumpreArt69RGGR projetoCumpreAnexoI consultasFeitas parecerHidricoAPAFavoravel : Bool) : Bool :=
+  projetoCumpreArt69RGGR && projetoCumpreAnexoI && consultasFeitas && parecerHidricoAPAFavoravel
+
+/-- Source: DL 102-D/2020 [anexo2] art. 17 n.º 3 a) (vigor 2024-03-27). In a multi-cell landfill whose licence covers all cells, a prior inspection (vistoria prévia, RGGR art. 73) must be requested before
+starting to operate a new cell. -/
+def podeExplorarNovaCelula (vistoriaPreviaRequerida : Bool) : Bool := vistoriaPreviaRequerida
+
+/-- Source: DL 102-D/2020 [anexo2] art. 17 n.º 3 b), n.º 4 e n.º 5 (vigor 2024-03-27). Construction of a new, already licensed cell: the operator must
+declare the start of construction beforehand, indicating changes to the approved project. The licensing entity may obstruct it only
+if there are changes requiring licensing (n.º 4); absent a pronouncement within 20 days the operator may start (n.º 5, read as:
+20 completed days after the declaration, without any pronouncement). -/
+def podeIniciarConstrucaoCelula (declaracaoDeInicioApresentada : Bool) (haAlteracoesQueExigemLicenciamento : Bool)
+    (entidadePronunciou entidadeObstou : Bool) (diasDesdeDeclaracao : Nat) : Bool :=
+  declaracaoDeInicioApresentada &&
+    (if entidadePronunciou then !(entidadeObstou && haAlteracoesQueExigemLicenciamento)
+     else decide (20 ≤ diasDesdeDeclaracao))
+
+/-- An obstruction without a licensable change does not block construction (n.º 4). -/
+theorem obstrucao_sem_alteracao_nao_impede (n : Nat) :
+    podeIniciarConstrucaoCelula true false true true n = true := by simp [podeIniciarConstrucaoCelula]
+
+/-- An obstruction grounded on a licensable change blocks construction, whatever the time elapsed. -/
+theorem obstrucao_com_alteracao_impede (n : Nat) :
+    podeIniciarConstrucaoCelula true true true true n = false := by simp [podeIniciarConstrucaoCelula]
+
+/-- Silence: construction may start at 20 days and not at 19. -/
+theorem silencio_20_dias :
+    podeIniciarConstrucaoCelula true true false false 19 = false ∧ podeIniciarConstrucaoCelula true true false false 20 = true := by decide
+
+/-- Without a declaration of start the operator can never start construction. -/
+theorem sem_declaracao_nao_inicia (a b c : Bool) (n : Nat) : podeIniciarConstrucaoCelula false a b c n = false := by
+  simp [podeIniciarConstrucaoCelula]
+
+/-- The licence is refused whenever the binding hydric opinion is unfavourable. -/
+theorem parecer_hidrico_desfavoravel_bloqueia (a b c : Bool) : licencaPodeSerConcedida a b c false = false := by
+  simp [licencaPodeSerConcedida]
+
+end Law.Acts.DL_102_D_2020.P004

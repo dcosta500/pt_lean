@@ -569,7 +569,8 @@ theorem haste_grupo2_degrau (c r : Nat) :
 theorem grupos_incomparaveis :
     (criterios102 .dois (.chapa (mm 2) (mm 2)) ∧ ¬ criterios102 .um (.chapa (mm 2) (mm 2))) ∧
     (criterios102 .um (.chapa (mm 3) (um 500)) ∧ ¬ criterios102 .dois (.chapa (mm 3) (um 500))) := by
-  simp [criterios102]
+  simp only [criterios102, mm, um]
+  omega
 
 /-- Parts covered by artigo 103; lengths in µm. -/
 inductive Parte103

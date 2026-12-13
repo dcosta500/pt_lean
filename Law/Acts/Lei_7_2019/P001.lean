@@ -236,13 +236,17 @@ def excluida2n2 (s : SeguroComplementar) : Bool :=
 def limiteSubstitutivo (s : SeguroComplementar) : Bool :=
   if s.complementarDeServico && s.servicoAte3Meses then limitePorPessoa s else limiteAnual s
 
+theorem aux_limites (p : Int) (d b : Nat) (hd : d ≤ 121) (hp : 1 ≤ b) (h : p * 365 ≤ 60000 * (d : Int)) :
+    p ≤ 20000 * (b : Int) := by omega
+
 /-- When the insurance lasts up to 121 days, the two readings of b) agree: a premium within 600 € a year is then below
 200 €. -/
 theorem leituras2_coincidem (s : SeguroComplementar) (hd : s.diasSeguro ≤ 121) (hp : 1 ≤ s.pessoas) :
     (limiteAnual s || limitePorPessoa s) = limiteSubstitutivo s := by
   unfold limiteSubstitutivo limitePorPessoa limiteAnual
   cases s.complementarDeServico <;> cases s.servicoAte3Meses <;> simp
-  intro h; omega
+  intro h
+  exact aux_limites s.premio s.diasSeguro s.pessoas hd hp h
 
 /-- They differ for a one-year policy of 500 € for one person, attached to a short service. -/
 theorem leituras2_diferem :
@@ -356,13 +360,18 @@ def qualificado (paraAcessorio : Bool) (f : Formacao) (h : Historico) (y : Nat) 
 preceding year, 2018, is all before the entry into force. -/
 theorem presuncao_fechada_em_2019 (ac : Bool) (h : Historico) (entrada : Dia) (he : publicacao ≤ entrada) :
     ativoNoAnoPrecedente ac (historicoAtendivel entrada false h) 2018 = false := by
-  have h1 : inicioAno 2019 ≤ publicacao := by decide +kernel
-  have h2 : inicioAno 2018 ≤ inicioAno 2019 := by decide +kernel
+  have h1 : inicioAno (2018 + 1) ≤ publicacao := by decide +kernel
+  have h2 : inicioAno 2018 ≤ inicioAno (2018 + 1) := by decide +kernel
   simp only [ativoNoAnoPrecedente, List.any_eq_false, Bool.and_eq_true, not_and, List.mem_range, historicoAtendivel,
     Bool.false_or, decide_eq_true_eq]
   intro f _ _ hk
   obtain ⟨k, hk, hk'⟩ := List.any_eq_true.mp hk
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.mem_range] at hk hk'
+  have e1 : @LE.le Nat _ publicacao entrada := he
+  have e2 : @LE.le Nat _ (inicioAno (2018 + 1)) publicacao := h1
+  have e3 : @LE.le Nat _ (inicioAno 2018) (inicioAno (2018 + 1)) := h2
+  have e4 : @LE.le Nat _ entrada (inicioAno 2018 + k) := hk'.2
+  have e5 : @LT.lt Nat _ k (inicioAno (2018 + 1) - inicioAno 2018) := hk
   omega
 
 /-- With the same year of activity, the person who sells for an ancillary intermediary is presumed qualified to become an
@@ -692,18 +701,33 @@ def emTempo60 (semDemora : Bool) (alteracao comunicacao : Dia) : Bool :=
 inductive Consequencia60
   | alteracaoDosElementos | averbamento | suspensao | cancelamento
 
+theorem aux_conflito (a c : Nat) :
+    ((decide (c ≤ a + 30) = true ∧ ∀ s : Bool, (s && decide (c ≤ a + 14)) = false) ↔ (a + 14 < c ∧ c ≤ a + 30)) ∧
+    (∀ s : Bool, (s && decide (c ≤ a + 14)) = true → decide (c ≤ a + 30) = true) := by
+  constructor
+  · constructor
+    · rintro ⟨h1, h2⟩
+      have h3 := h2 true
+      simp only [Bool.true_and, decide_eq_false_iff_not] at h3
+      simp only [decide_eq_true_eq] at h1
+      omega
+    · rintro ⟨h1, h2⟩
+      refine ⟨by simpa using h2, fun s => ?_⟩
+      have : decide (c ≤ a + 14) = false := by simpa using (by omega : ¬ c ≤ a + 14)
+      simp [this]
+  · intro s h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    simpa using (by omega : c ≤ a + 30)
+
 /-- Between the end of the period of annex 60 and the 30th day, the report of the same change is in time under annex 34
 n.º 1 c) and late under annex 60; whatever is in time under 60 is in time under 34. -/
 theorem conflito_34_60 (a c : Dia) :
     ((emTempo34c a c = true ∧ ∀ s, emTempo60 s a c = false) ↔ (a + 14 < c ∧ c ≤ a + 30)) ∧
     (∀ s, emTempo60 s a c = true → emTempo34c a c = true) := by
   have e : ccEff 15 = 14 := by decide
-  simp only [emTempo34c, emTempo60, e, decide_eq_true_eq, Bool.and_eq_true, Bool.and_eq_false_iff,
-    decide_eq_false_iff_not]
-  refine ⟨⟨fun ⟨h1, h2⟩ => ?_, fun h => ⟨h.2, fun s => Or.inr (by omega)⟩⟩, fun s h => by omega⟩
-  have := h2 true
-  simp at this
-  omega
+  unfold emTempo34c emTempo60
+  rw [e]
+  exact aux_conflito a c
 
 /-! ## Annex 35: duties of the broker -/
 
@@ -787,7 +811,12 @@ def informouDispensado (data informacao : Dia) : Bool := decide (informacao ≤ 
 an appointment with minimum notice received on the 11th day, a refusal can still come after that date. -/
 theorem recusa48_antes_do_efeito (p : Pedido48) (com rec data : Dia) (h : com + antecedencia48 p ≤ data)
     (hr : rec ≤ com + 10) : rec + 20 ≤ data := by
-  cases p <;> simp [antecedencia48] at h <;> omega
+  have key : ∀ (com rec data : Nat), com + 30 ≤ data → rec ≤ com + 10 → rec + 20 ≤ data := by intro com rec data h hr; omega
+  have key2 : ∀ (com rec data : Nat), com + 60 ≤ data → rec ≤ com + 10 → rec + 20 ≤ data := by intro com rec data h hr; omega
+  cases p
+  · exact key com rec data h hr
+  · exact key com rec data h hr
+  · exact key2 com rec data h hr
 
 theorem recusa48_tardia : recusaEficaz .nomear 11 ⟨31, true⟩ = true ∧ resultado48 .nomear 0 11 30 none = .aceite := by
   decide
@@ -910,14 +939,10 @@ average pay: `ind ≥ 2 × 12 × total / months`, where `total` is the pay recei
 def respeitaMinimo55 (duracaoMeses : Nat) (total ind : Cents) : Bool :=
   decide (24 * total ≤ ind * (mesesReferencia duracaoMeses : Int))
 
-/-- For a contract of less than two years, every indemnity that respects the minimum exceeds all that the intermediary earned;
-from two years on, an indemnity equal to the pay of the reference period is always enough. -/
-theorem minimo55_excede_ganho (m : Nat) (total : Cents) (hm : 0 < m) (ht : 0 < total) :
-    (m < 24 ↔ ∀ ind, respeitaMinimo55 m total ind = true → total < ind) := by
-  unfold respeitaMinimo55 mesesReferencia
+theorem aux_minimo55 (m : Nat) (total : Int) (hm : 0 < m) (ht : 0 < total) :
+    (m < 24 ↔ ∀ ind : Int, 24 * total ≤ ind * ((min 60 m : Nat) : Int) → total < ind) := by
   constructor
   · intro h ind hi
-    simp only [decide_eq_true_eq] at hi
     have e : ((min 60 m : Nat) : Int) = m := by omega
     rw [e] at hi
     apply Int.lt_of_not_ge
@@ -930,7 +955,16 @@ theorem minimo55_excede_ganho (m : Nat) (total : Cents) (hm : 0 < m) (ht : 0 < t
     intro hge
     have h1 : total * 24 ≤ total * ((min 60 m : Nat) : Int) :=
       Int.mul_le_mul_of_nonneg_left (by omega) (Int.le_of_lt ht)
-    have := h total (by simp only [decide_eq_true_eq]; omega)
+    have := h total (by omega)
     omega
+
+/-- For a contract of less than two years, every indemnity that respects the minimum exceeds all that the intermediary earned;
+from two years on, an indemnity equal to the pay of the reference period is always enough. -/
+theorem minimo55_excede_ganho (m : Nat) (total : Cents) (hm : 0 < m) (ht : 0 < total) :
+    (m < 24 ↔ ∀ ind, respeitaMinimo55 m total ind = true → total < ind) := by
+  have := aux_minimo55 m total hm ht
+  unfold respeitaMinimo55 mesesReferencia
+  simp only [decide_eq_true_eq]
+  exact this
 
 end Law.Acts.Lei_7_2019.P001

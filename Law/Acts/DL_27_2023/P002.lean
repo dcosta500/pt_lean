@@ -1228,7 +1228,9 @@ theorem cc_never_after_cpa (C : Cal) (hA : Adequate C.opn) (s n : Nat) : endDays
     simp only [Cal.biz, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hb
     have : wd (cpaEnd C false s n) ≠ 6 := by omega
     simp [ccOpen, isSun, this, hb.2]
-  exact firstFrom_le_of (ccOpen C) W _ _ (by omega) hcc
+  exact firstFrom_le_of (ccOpen C) W _ _
+    (by have : endDays .cpa C s n = cpaEnd C false s n := rfl
+        omega) hcc
 
 /-- 151.º n.ºs 5 and 6, 162.º n.ºs 8 and 9: a letter or file change announced exactly one month ahead on any day of 2027. The
 15 business days the CMVM has to oppose it end before the change, with the national holidays. -/

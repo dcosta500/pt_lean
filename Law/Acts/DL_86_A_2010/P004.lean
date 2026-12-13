@@ -1050,12 +1050,9 @@ theorem dezBel_inatingivel (d : Distancia) (f : Nat) :
   · have := limite221_maximo d f _ h
     unfold dezB at this; omega
   · cases d <;>
-    · simp only [noLimite, limite221, sobRectaCrescente]
-      split
-      · decide
-      · split
-        · left; decide
-        · decide
+    · unfold noLimite limite221 sobRectaCrescente sobRectaDecrescente
+      dsimp only
+      split <;> (try split) <;> (try split) <;> first | omega | (left; omega)
 
 /-! ## Immunity test of the vehicle -/
 
