@@ -19,6 +19,8 @@ DR 3, 4, 8-C, 12, 13, 17, 18-B, 20, 21, 23, 23-A, 23-B, 24-B, 31-A, 34, 35, 37, 
   The same goes for the 5 days of DR 20 n.º 9 (the day of the grant is used).
 * DR 23 n.ºs 2 to 5 are read as the proof of the exceptional situation (n.º 1) in the cases they cover. In n.º 2 the
   list "a); b); ou c)" is read as a) and one of b) or c); see `estudo23_leituras`.
+  The reason: b) and c) are the two branches of LE 62 n.º 6 c), which b) cites, and there the
+  school's acceptance is cumulative with the hosting or the lodging.
 * DR 21 n.º 1 asks for proof of "alíneas a) e b)" of LE 57, which are alternatives there ("ou"); one is enough here.
 * DR 42-G n.º 2 and 42-H n.º 2 are read literally, as cumulative lists; `recibos42G_leituras` gives the cases where a
   promise of contract without payslips matters.
@@ -35,10 +37,11 @@ DR 3, 4, 8-C, 12, 13, 17, 18-B, 20, 21, 23, 23-A, 23-B, 24-B, 31-A, 34, 35, 37, 
    day the visa is affixed; if it means the margin beyond the stay, there is no gap (`excecao_margem_cobre`).
 2. DR 17 n.ºs 2 and 3 (`curta_acima_da_lei`, `multiplas_com_lei`): they allow validity up to five years "para efeitos"
    of LE 51 n.ºs 2 and 3, but the current LE 51 n.º 2 speaks of "um prazo de validade de um ano" and n.º 3 is revoked.
-   Depends on reading one year as a maximum, on looking at national law only (the EU Visa Code
-   is not in the DB) and on the current text being the one meant: the DR cites the LE
-   "republicada em anexo à Lei n.º 29/2012", which the DB does not hold apart from the current
-   text.
+   Depends on reading one year as a maximum and on looking at national law only (the EU Visa Code
+   is not in the DB). The formula "republicada em anexo à Lei n.º 29/2012" dates the DR's wording
+   and does not fix the LE's version (the reference is dynamic): an implementing regulation does
+   not outlive the rule it implements (CPA 143 n.º 1 and 145 n.º 2). Even read statically, the
+   conflict with LE 51 n.º 2 in force stays.
 3. DR 20 n.º 1 d) (`independente_impossivel`): the IEFP declaration that "a promessa ou contrato de trabalho" refers to an
    available offer is asked for without "quando aplicável" (contrast c)), so a self-employed applicant, who has no
    employment contract, can never complete the file. LE 54 n.º 1 c), the visa concerned, now covers only
