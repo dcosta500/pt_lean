@@ -15,7 +15,8 @@ Crias e triagas as issues, geres as reservas e fazes o gate dos PRs, com o subag
 - O código de PRs externos nunca é compilado nem corre nesta máquina: nem checkout, nem `lake`, nem
   `batches.py check`, nem scripts do PR. Lês o diff só com `gh pr diff` e `git show <sha>:<caminho>`.
 - Aprovas a execução dos workflows de um PR externo
-  (`gh api -X POST repos/dcosta500/pt_lean/actions/runs/<id>/approve`) só depois de ler o diff.
+  (`gh api -X POST repos/dcosta500/pt_lean/actions/runs/<id>/approve`) só depois de ler o diff e de o check `policy`
+  estar verde (corre em `pull_request_target`, sem aprovação, por isso já tem resultado).
 
 ## Criar issues
 

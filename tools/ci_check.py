@@ -5,16 +5,18 @@
     python3 tools/ci_check.py --self-test            # the rules against fixed cases, no network
     python3 tools/ci_check.py --build --base <ref>   # compile the changed Lean modules
     python3 tools/ci_check.py --build-all            # lake build Law and every module under Law/Acts
+    python3 tools/ci_check.py --decls <files>        # hash and first line of each notation/macro declaration (MIXFIX_OK)
 
 The --pr mode never checks out, compiles or runs anything of the PR: files, commits and comments are read through the
 API, and a changed .py file is only compile()d, never executed.
 
 Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope ('### Scope' or '### Âmbito');
-no forbidden construct in changed Lean files; Law/Acts modules have a header; triage lines are valid; the gate (labels
+no forbidden construct in changed Lean files; no binary file, symlink or submodule; Law/Acts modules have a header;
+triage lines are valid; the gate (labels
 gate:qa and gate:revisor, and a '## Gate QA' comment by the maintainer citing the head SHA); the DCO sign-off of every
-commit; and the label decisão-humana for a size above the cap, a change to .claude/settings.json (except more deny or
+commit; and the label decisão-humana for a size above the cap, a notation or macro that main does not have, a change to .claude/settings.json (except more deny or
 ask entries, or fewer allow entries), to .claude/settings.local.json, .mcp.json or the permission keys of an agent or
-skill frontmatter, or to tools/ci_check.py or .github/workflows/. Lean source the scanner cannot read fails closed. Sensitive paths only warn,
+skill frontmatter, or to tools/ci_check.py, the lakefile and toolchain or .github/workflows/. Lean source the scanner cannot read fails closed. Sensitive paths only warn,
 for the reviewer. With --issue the gate, the DCO and decisão-humana are warnings; with --pr they fail. Exit status 1
 when any check fails.
 
@@ -23,7 +25,7 @@ only change .github/workflows/** and .github/dependabot.yml. A sync PR (branch s
 and the DCO, but not from decisão-humana: it still needs the label when it changes tools/ci_check.py or
 .github/workflows/, or changes .claude/settings.json.
 """
-import argparse, json, os, re, subprocess, sys, time, urllib.parse
+import argparse, hashlib, json, os, re, subprocess, sys, time, urllib.parse
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "dcosta500/pt_lean")
 SENSITIVE = ["CLAUDE.md", "CHARTER.md", "CONTRIBUTING.md", ".claude/**", ".github/**", "tools/ci_check.py",
@@ -35,7 +37,10 @@ GATE_LABELS = ("gate:qa", "gate:revisor")
 HUMAN = "decisão-humana"                     # set by the coordinator after the human's yes
 DCO_FROM_PR = 7                              # PRs from #7 on (the PR of issue #5 is #6)
 SETTINGS = ".claude/settings.json"
-HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**", ".claude/settings.local.json", ".mcp.json"]
+HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**", ".claude/settings.local.json", ".mcp.json", "lakefile.toml",
+               "lakefile.lean", "lake-manifest.json", "lean-toolchain", ".lake/**"]
+BINARY_EXT = (".so", ".dylib", ".dll", ".a", ".o", ".olean", ".ilean", ".c", ".h")   # compiled or loadable, never in a PR
+SPECIAL_MODES = {"120000": "a symlink", "160000": "a submodule"}
 AGENT_PATHS = [".claude/agents/**/*.md", ".claude/skills/**/*.md", ".claude/commands/**/*.md"]
 AGENT_KEYS = ("hooks", "allowed-tools", "tools", "permissionMode", "mcpServers")   # frontmatter keys that grant power
 DEPENDABOT_PATHS = [".github/workflows/**", ".github/dependabot.yml"]
@@ -47,12 +52,14 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
 BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
              " dbg_trace throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt".split())
+             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler dbgTrace dbgTraceIfShared dbgSleep"
+             " dbgStackTrace".split())
 FORBIDDEN = re.compile(r"set_option\s+maxHeartbeats\s+0|Macro\.trace")
 OPTIONS = {"maxRecDepth", "maxHeartbeats", "linter.constructorNameAsVariable", "hygiene"}
 HEADS = set("import namespace section end open variable universe include def abbrev theorem structure class inductive"
             " instance example attribute set_option macro notation infix infixl infixr prefix postfix mutual where"
             " deriving".split())
+MIXFIX = set("notation infix infixl infixr prefix postfix macro".split())   # they add tokens, which the scanner cannot know
 HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
 IMPORT = re.compile(r"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_][\w']*)*)+[ \t]*")
 TOKEN = re.compile(r"\d+|[^\W\d][\w'!?]*")
@@ -72,6 +79,38 @@ register_builtin_option register_error_explanation register_label_attr register_
 register_simp_attr register_tactic_tag reset_grind_attrs run_cmd run_elab run_meta section set_option
 set_premise_selector show_panel_widgets simproc simproc_decl simproc_pattern structure syntax
 tactic_extension test_extern theorem unif_hint universe variable
+""".split())
+# sha256 of each notation, infix..., macro declaration of main (the text of mixfix_decls), so a copy passes and anything else
+# needs the label decisão-humana. Regenerate: git ls-files -z '*.lean' | xargs -0 python3 tools/ci_check.py --decls
+MIXFIX_OK = set("""
+0902346d403595f96832781874fd8d08c3633f05eb349a9b811ab521cf3c29e4
+1a9a4954d9d3aa94a2d11c8354efc69893ab3e54f15b1e38adcfd0f18ff5e3b2
+1e1469ec711c8419833795fe09c391ecca63a58e04704b70b025b9e11c253b53
+1fc80822680049849a6ce17b3a82fe40c64f6c37f9092fd0f7327932f0de44f9
+201930f777fdc759690bcc774f9f102bd46c98036cbe1be4fc50d26b91d69e09
+2a73f91b1c98f5417f170d3d1a4da2974e2295a0632e96ca143dc8b93765c9ed
+3c66668ca4fdaa97ed5c6f0106eb9b29f55c4e44ad241ce805fd8e1f82dcd160
+3ca6050bc2752b7a0bd3b9912c9c6ed825b01d04a5a1f5fd932576704e71bee7
+44f20e118024cc038d55d5b686626f4eea0094690a00da13487a01cc3e981978
+49fd6271033c453e027cae20488cfd31090ca66cdeedc556da9c0524ff87f796
+54ac34f5958b795bea7de02e277e821a678f95e546e233543a1ec03834e93c17
+664f03eb41ac91a30526dbe8ce007c2e7b3175522a27800d976221d4e193dda1
+69203ad545101d52ea7801ad9cb2d2990ae2c77e64abd38b5a89dde0acafd0e5
+77ce544a6c37793985d7d1117a235e36d9cb53bec09cfb51e168151d0d7c7624
+7bd2668116fac61d21071de7e8ad37e6aa2f48a42be4a9c0b2b829dc0e51074e
+7fbf8fda262571cd652ccab99a454795ed3aea8a763952d4ed0ace6b4ae6de3b
+81ea1980a0d7db55dd895284dbea2a2c638b17cf68c8862b2bf2a5ea4ce91c5a
+896882093f5841102176daf3004ee679e4c427a2f4873a2a0e112938e59158bc
+8c23ac657f606eedf52436aa00644bf9571ff788c8534c12f6ea598ac291e321
+95cb4e50d6b20f4b53cc82bfd02b8cf9af557f6d28b3e9c8f27737bab876a3e2
+b3d6a35b985e2115c6a947358856a0f13bd58a35efda4a4cb8b374562d87fe83
+ba68cc5700b01478fda2cadcd0ccf605266b2991daa09c7eea0a5a02ffedbb96
+c0712d32e1da58825dad7f783bd14553d2ff1f8a2da9f3c2e7d3ebc9029538e8
+cd0a330c172195f25decffa3468de3249adcb938b7c7f58a3658aff94430811b
+d105362d725de5912cc98ba1ed20a66c9f1d4b440f6591f0184b701c4732e3f0
+d7affc3aea155ea0f930773f1961ebbdffb9a59d8ca610bde4df7f34c613b4bc
+dec6da47950e8946f0e1e2c7097eab4443bdae0a6af5a20fb0345f19fb628077
+fe3b8a051e8d8588a0d26d1a3b7fd316f45bdebc0b28b932bfe640e141d29b6d
 """.split())
 CHAR_LITERAL = re.compile(r"'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\.|[^\\'\n])'")
 RAW_STRING = re.compile(r'r(#*)"')
@@ -141,13 +180,14 @@ def complete(what, items, want):
     return items
 
 
-def gh_api(path, paginate=False, raw=False, repo=None):
-    """Text of GET repos/<repo>/<path> through gh; only reads."""
+def gh_api(path, paginate=False, raw=False, repo=None, binary=False):
+    """Text (bytes with binary) of GET repos/<repo>/<path> through gh; only reads."""
     cmd = ["gh", "api"] + (["-H", "Accept: application/vnd.github.raw"] if raw else []) \
         + (["--paginate"] if paginate else []) + [f"repos/{repo or REPO}/{path}"]
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(cmd, capture_output=True, **({} if binary else {"text": True, "encoding": "utf-8", "errors": "replace"}))
     if r.returncode:
-        raise ApiError(f"{path}: {(r.stderr or r.stdout).strip()}")
+        err = r.stderr or r.stdout
+        raise ApiError(f"{path}: {(err.decode('utf-8', 'replace') if binary else err).strip()}")
     return r.stdout
 
 
@@ -163,17 +203,17 @@ def json_pages(text):
         out += v if isinstance(v, list) else [v]
 
 
-def gh_json(path, paginate=False):
-    pages = json_pages(gh_api(path, paginate))
+def gh_json(path, paginate=False, repo=None):
+    pages = json_pages(gh_api(path, paginate, repo=repo))
     return pages if paginate else pages[0]
 
 
-def gh_file(path, ref, repos):
-    """Text of a file at a commit, read through the API; None when it does not exist there."""
+def gh_file(path, ref, repos, binary=False):
+    """Text (bytes with binary) of a file at a commit, read through the API; None when it does not exist there."""
     last = None
     for repo in repos:
         try:
-            return gh_api(f"contents/{urllib.parse.quote(path)}?ref={ref}", raw=True, repo=repo)
+            return gh_api(f"contents/{urllib.parse.quote(path)}?ref={ref}", raw=True, repo=repo, binary=binary)
         except ApiError as e:
             last = e
     if "HTTP 404" in str(last):
@@ -261,33 +301,48 @@ def strip_comments(src):
         else:
             out.append(c)
         i = j
-    return "".join(out)
+    out = "".join(out)
+    if out.count("\n") != src.count("\n"):
+        raise Unreadable("a line break inside a «...»")      # the line numbers of the two texts must agree
+    return out
 
 
-MACRO_FORM = re.compile(r'macro\s+"[^"\n]*"(?:\s+\w+:(?:term|ident|num|str|tactic))*\s*:\s*tactic\s*=>\s*`\(tactic\|')
-MACRO_PREFIX = re.compile(r"\s*(?:@\[[^\]]*\]\s*)*(?:(?:local|scoped|private|protected)\s+)*")
-MACRO_BAD = re.compile(r"\$\(|\bdo\b|\bLean\.|mkAtom|mkIdent|mkNode|Syntax|TSyntax|Parser|quote|\.raw\b")
-NOTATION = re.compile(r"\b(?:notation|infixl|infixr|infix|prefix|postfix)\b")
+def command_heads(text):
+    """(start of the line, start of the word, word) of each command head: a line at column 0, after attributes and
+    modifiers. Blank lines, closing brackets and termination_by or decreasing_by continue the declaration before."""
+    for m in re.finditer(r"^\S", text, re.M):
+        e = HEAD.match(text, m.start()).end()
+        c, t = text[e:e + 1], TOKEN.match(text, e)
+        w = t.group() if t else c
+        if not (c.isspace() or not c or c in "])}⟩|" or w in ("termination_by", "decreasing_by")):
+            yield m.start(), e, w
 
 
-def macro_findings(text):
-    """R9: only `macro "name" params : tactic => `(tactic| ...)` without do or syntax-building names; a notation may not
-    name Lean. or Syntax. text is already without comments."""
-    found = []
+def mixfix_decls(src):
+    """[(first line, text)] of each notation, infix, infixl, infixr, prefix, postfix and macro declaration of src. The text
+    is the raw lines (no comment or string erased, trailing blanks off) from the head to the line before the next head,
+    without the blank ones at the end: with the strings erased, "q--" and "Dia" would look the same. Raises Unreadable."""
+    text = strip_comments(src)
+    raw, clean = src.split("\n"), text.split("\n")
+    heads = [(text.count("\n", 0, st), w) for st, _, w in command_heads(text)]
+    out = []
+    for k, (s, w) in enumerate(heads):
+        if w in MIXFIX:
+            t = heads[k + 1][0] if k + 1 < len(heads) else len(clean)
+            while t > s + 1 and not clean[t - 1].strip():
+                t -= 1
+            lines = [l.rstrip() for l in raw[s:t]]
+            out.append((lines[0].strip(), "\n".join(lines)))
+    return out
 
-    def decl(pos):
-        m = re.compile(r"\n(?=\S)").search(text, pos)
-        return text[pos:m.start() if m else len(text)]
 
-    for m in re.finditer(r"\bmacro\b", text):
-        d, line = decl(m.start()), text[text.rfind("\n", 0, m.start()) + 1:m.start()]
-        form = MACRO_FORM.match(d)
-        if not (form and MACRO_PREFIX.fullmatch(line)) or MACRO_BAD.search(d[form.end():]):
-            found.append("macro outside the tactic form: " + " ".join(d.split())[:50])
-    for m in NOTATION.finditer(text):
-        if re.search(r"Lean\.|Syntax", decl(m.start())):
-            found.append("notation naming Lean. or Syntax")
-    return found
+def new_decls(src):
+    """The notation and macro declarations of src that main does not have (MIXFIX_OK): they need the label decisão-humana.
+    An occurrence that is not at the head of a command is a finding of forbidden_lean, label or not."""
+    try:
+        return [first for first, body in mixfix_decls(src) if hashlib.sha256(body.encode()).hexdigest() not in MIXFIX_OK]
+    except Unreadable:
+        return []                                       # forbidden_lean reports it
 
 
 def attribute_findings(text):
@@ -309,15 +364,10 @@ def command_findings(text):
     `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
     outside OPTIONS and the words of BANNED are not. text is already without comments and the content of strings."""
     found, heads = set(), set()
-    for m in re.finditer(r"^\S", text, re.M):
-        e = HEAD.match(text, m.start()).end()
-        c, t = text[e:e + 1], TOKEN.match(text, e)
-        w = t.group() if t else c
-        if c.isspace() or not c or c in "])}⟩|":
-            continue
+    for start, e, w in command_heads(text):
         if w not in HEADS:
             found.add(f"command not allowed at line {text.count(chr(10), 0, e) + 1}: {w}")
-        elif w == "import" and not IMPORT.fullmatch(text[m.start():].split("\n", 1)[0].rstrip()):
+        elif w == "import" and not IMPORT.fullmatch(text[start:].split("\n", 1)[0].rstrip()):
             found.add("import outside Law, PtLaw and Gen")
         heads.add(e)
     prev = ""
@@ -341,7 +391,7 @@ def forbidden_lean(src):
         text = strip_comments(src)
     except Unreadable as e:
         return [f"unreadable Lean source ({e})"]
-    return sorted(command_findings(text) | set(macro_findings(text)) | set(attribute_findings(text)))
+    return sorted(command_findings(text) | set(attribute_findings(text)))
 
 
 def triage_failures(path, text):
@@ -380,6 +430,49 @@ def content_failures(path, text):
         except Exception as e:
             fails.append(f"{path}: does not compile: {e}")
     return fails
+
+
+def binary_failures(path, data):
+    """A compiled or loadable file, or one that is not UTF-8 text (a NUL byte, bytes that do not decode); data is bytes."""
+    if path.lower().endswith(BINARY_EXT):
+        return [f"{path}: a compiled or loadable file ({path.rsplit('.', 1)[-1]})"]
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return [f"{path}: not UTF-8 text"]
+    return [f"{path}: a NUL byte, so not text"] if b"\0" in data else []
+
+
+def mode_failures(modes):
+    """{path: git mode} of the files added or modified: a symlink (120000) or a submodule (160000) fails."""
+    return [f"{p}: is {SPECIAL_MODES[m]} (mode {m})" for p, m in sorted(modes.items()) if m in SPECIAL_MODES]
+
+
+def head_modes(paths, head, repos):
+    """{path: git mode} read through the trees API, as the contents API follows symlinks: from the tree of the head
+    commit down the folders of the paths, one call for each folder."""
+    last = None
+    for repo in repos:
+        try:
+            root = gh_json(f"git/commits/{head}", repo=repo)["tree"]["sha"]
+            break
+        except ApiError as e:
+            last = e
+    else:
+        raise last
+    cache = {}
+
+    def folder(parts):                       # {name: (mode, sha)} of the folder at the path `parts`
+        key = "/".join(parts)
+        if key not in cache:
+            sha = root if not parts else folder(parts[:-1]).get(parts[-1], ("", ""))[1]
+            tree = gh_json(f"git/trees/{sha}", repo=repo) if sha else {"tree": []}
+            if tree.get("truncated"):
+                raise ApiError(f"git/trees/{sha}: the folder is too big to read")
+            cache[key] = {e["path"]: (e["mode"], e["sha"]) for e in tree["tree"]}
+        return cache[key]
+
+    return {p: folder(p.split("/")[:-1]).get(p.split("/")[-1], ("", ""))[0] for p in paths}
 
 
 def gate_failures(labels, comments, sha):
@@ -491,9 +584,9 @@ def agent_changes(path, base, head):
     return [f"{path}: frontmatter key {k} changed" for k in AGENT_KEYS if b.get(k) != h.get(k)]
 
 
-def human_reasons(paths, size, settings, agents=()):
-    """R6 and R7: what needs the label decisão-humana."""
-    reasons = [f"{s} in {SETTINGS}" for s in settings] + list(agents)
+def human_reasons(paths, size, settings, agents=(), decls=()):
+    """R6 and R7: what needs the label decisão-humana (decls: the notations and macros that main does not have)."""
+    reasons = [f"{s} in {SETTINGS}" for s in settings] + list(agents) + list(decls)
     changed = [p for p in paths if matches(p, HUMAN_PATHS)]
     if changed:
         reasons.append("changes the verification: " + ", ".join(changed))
@@ -536,6 +629,8 @@ def pr_change(n):
         "pr": pr, "labels": {l["name"] for l in pr["labels"]}, "branch": pr["head"]["ref"], "head": head,
         "added": added, "deleted": deleted, "paths": sorted(paths),
         "read": lambda p: gh_file(p, head, repos),
+        "read_bytes": lambda p: gh_file(p, head, repos, binary=True),
+        "modes": lambda: head_modes(sorted(added), head, repos),
         "read_base": lambda p: gh_file(p, base, [REPO]),
         "commits": lambda: complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"]),
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
@@ -552,6 +647,19 @@ def local_change(base):
         except OSError:
             return None
 
+    def read_bytes(p):
+        try:
+            return open(p, "rb").read()
+        except OSError:
+            return None
+
+    def modes():
+        out = {}
+        for line in sh("git", "-c", "core.quotepath=off", "diff", "--raw", "-M", ref).splitlines():
+            meta, *names = line.split("\t")
+            out[names[-1]] = meta.split()[1]
+        return {**{p: "120000" for p in added if os.path.islink(p)}, **out}
+
     def read_base(p):
         r = subprocess.run(["git", "show", f"{ref}:{p}"], capture_output=True, text=True)
         return r.stdout if r.returncode == 0 else None
@@ -565,7 +673,7 @@ def local_change(base):
         return out
 
     return {"pr": None, "labels": set(), "branch": "", "head": None, "added": added, "deleted": deleted,
-            "paths": sorted(set(added) | set(deleted)), "read": read, "read_base": read_base, "commits": commits,
+            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "read_base": read_base, "commits": commits,
             "comments": lambda: []}
 
 
@@ -632,17 +740,26 @@ def check(args):
         if pr and pr["user"]["login"] not in [a["login"] for a in issue_json.get("assignees") or []]:
             warns.append(f"issue #{issue} is not assigned to {pr['user']['login']} (R1)")
 
+    modes, decls = ch["modes"](), []
+    fails += mode_failures(modes)
     for path in sorted(added):
-        if path.endswith((".lean", ".py", ".jsonl")):
-            text = ch["read"](path)
-            if text is None:
-                (fails if pr else warns).append(f"{path}: cannot be read")
-            else:
-                fails += content_failures(path, text)
+        if modes.get(path) in SPECIAL_MODES:
+            continue
+        data = ch["read_bytes"](path)
+        bad = [] if data is None else binary_failures(path, data)
+        if data is None:
+            (fails if pr else warns).append(f"{path}: cannot be read")
+        elif bad:
+            fails += bad
+        elif path.endswith((".lean", ".py", ".jsonl")):
+            text = data.decode("utf-8")
+            fails += content_failures(path, text)
+            if path.endswith(".lean"):
+                decls += [f"{path}: notation or macro that main does not have: {d[:60]}" for d in new_decls(text)]
 
     size = sum(n for p, n in added.items() if not matches(p, UNCAPPED))
     print(f"{size} added lines counted against the cap of {CAP}")
-    report_human(human_reasons(paths, size, settings_reasons(ch, paths), agent_reasons(ch, paths)), labels, pr, fails, warns)
+    report_human(human_reasons(paths, size, settings_reasons(ch, paths), agent_reasons(ch, paths), decls), labels, pr, fails, warns)
     sensitive = [p for p in paths if matches(p, SENSITIVE)]
     if sensitive:
         warns.append("sensitive paths, for the reviewer: " + ", ".join(sensitive))
@@ -735,6 +852,7 @@ def self_test():
                 "@[reducible, macro x] def f := 1", "@[simp, simp [x], extern \"c\"] def f := 1", "@[] def f := 1",
                 "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1",
                 "/- #eval 1", "def «a := 1", "def s := 'ab'", "def x := 1 ''",
+                "notation \"q\\\"\" => 1\ndef x := q\" #eval 1",
                 "macro \"boom\" : command => do let t ← `((2 + 2 : Nat)); pure ⟨Lean.Syntax.node Lean.SourceInfo.none `Lean.Parser.Command.eval"
                 " #[Lean.mkAtom (\"#ev\" ++ \"al\"), t.raw]⟩\nboom", "macro \"x\" : tactic => do skip", "macro \"x\" : term => `(1)",
                 "macro_rules\n  | `(x) => `(y)", "macro \"x\" : tactic => `(tactic| skip) <|> pure (Lean.mkIdent `x)",
@@ -742,7 +860,7 @@ def self_test():
                 "macro \"x\" v:term : command => `(tactic| skip)", "macro \"x\" v:foo : tactic => `(tactic| skip)",
                 "open Lean in macro \"x\" : tactic => `(tactic| skip)", "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom",
                 "infixl:65 \" +++ \" => Syntax.mk"):
-        case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
+        case(f"lean: {src.splitlines()[-1][:40]!r} fails", (forbidden_lean(src) or new_decls(src)) != [])
     for src in ("/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
                 "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
                 "def f (x' : Nat) := x'", "def MonadIO.x := 1", "def «#eval» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
@@ -751,10 +869,31 @@ def self_test():
                 "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1", "def xs! := 1", "def s := \"a {b} c #eval 1\"",
                 "def s := \"\\{x}\"", "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
                 "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
-                "macro \"foo\" : tactic => `(tactic| omega)", "macro \"thr\" v:term : tactic => `(tactic| (rcases v with a | b <;> omega))",
-                "macro \"splitomega\" : tactic =>\n  `(tactic| (split <;> omega))", "@[simp] private macro \"x\" : tactic => `(tactic| skip)",
-                "notation \"x\" => 1", "def macroprudential := 1"):
+                "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
+                "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
+    # notations and macros: only what main has, the rest needs the label decisão-humana (A of round 4)
+    dia = 'local notation "Dia" => Nat'
+    case("mixfix: a declaration copied from main passes", new_decls(dia) == [] and forbidden_lean(dia) == [])
+    case("mixfix: the same with another atom needs the label", new_decls('local notation "Dix" => Nat') != [])
+    case("mixfix: the same without local needs the label", new_decls('notation "Dia" => Nat') != [])
+    case("mixfix: a trailing blank and a docstring above do not matter", new_decls("/-- doc -/\n" + dia + "  \n\ndef x := 1") == [])
+    case("mixfix: a line added to a declaration of main needs the label", new_decls(dia + "\n  #eval 1") != [])
+    for src in ('notation "q--" => 1\ndef x := q-- #eval (40 + 2 : Nat)', 'notation "q/-" => 1\ndef x := q/- #eval 1\n-/',
+                'notation "q\\"" => 1', 'local notation "q--" => Nat', '@[simp] local notation "a" => 1',
+                '/-- d -/\nscoped infixr:25 " x " => f', 'infixl:65 " + " => f', 'prefix:max "-" => f', 'postfix:max "!" => f',
+                'infix " x " => f', 'private macro "x" : tactic => `(tactic| skip)', 'open Lean in\nnotation "q--" => 1',
+                '@[inherit_doc]\nnotation "x" => 1', 'macro "foo" : tactic => `(tactic| omega)', 'macro "x" : tactic =>\n  `(tactic| skip)'):
+        case(f"mixfix: {src.splitlines()[-1][:40]!r} needs the label", new_decls(src) != [])
+    for src in ('def x := 1 notation "q--" => 1', 'def x := 1 macro "q" : tactic => `(tactic| skip)', 'def x := 1 infixl:65 " + " => f',
+                'def x := 1 prefix:max "-" => f', 'def x := 1 postfix:max "!" => f', 'def x := 1\n  notation "a" => 1',
+                'local notation "Dia" => Nat\n  def x := 1 notation "a" => 1'):
+        case(f"mixfix: {src.splitlines()[-1][:40]!r} fails, label or not", forbidden_lean(src) != [])
+    for src in ("def f (n : Nat) : Bool := dbgTrace \"RAN\" fun _ => n == 1\ntheorem t : f 1 = true := by decide +native",
+                "def g : Bool := f 1\ntheorem t : g = true := Lean.ofReduceBool g true rfl", "def x := Lean.reduceBool f", "def x := Lean.reduceNat f",
+                "def x := Lean.trustCompiler", "def x := dbgTraceIfShared \"a\" 1", "def x := dbgSleep 1 fun _ => 1",
+                "def x := dbgStackTrace fun _ => 1", "theorem t : f 1 = true := by decide +native"):
+        case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
     case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
     case("content: a Law/Acts module needs a header", content_failures("Law/Acts/x.lean", "def f := 1") != [])
     case("content: a .py is compiled, not run", content_failures("tools/x.py", "import os\nos.system('exit 1')\n") == [])
@@ -868,6 +1007,39 @@ def self_test():
     case("dependabot: only workflows and dependabot.yml", outside_scope([".github/workflows/ci.yml", ".github/dependabot.yml"], DEPENDABOT_PATHS) == []
          and outside_scope(["tools/ci_check.py", ".github/CODEOWNERS"], DEPENDABOT_PATHS) != [])
 
+    # a new notation needs the label; the lakefile, the toolchain and what is built; binaries, symlinks, submodules (round 4)
+    r = human_reasons(["Law/Acts/x.lean"], 10, [], decls=["Law/Acts/x.lean: notation or macro that main does not have"])
+    case("human: a new notation needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    for path in ("lakefile.toml", "lakefile.lean", "lake-manifest.json", "lean-toolchain", ".lake/packages/x/y.lean"):
+        case(f"human: {path} needs the label", human_reasons([path], 10, []) != [])
+    r = human_reasons(["lakefile.toml", "p.dylib"], 10, [])
+    case("human: moreLeanArgs with a dylib in the PR needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    for path in ("p.dylib", "p.so", "p.dll", "x.a", "x.o", "x.olean", "x.ilean", "x.c", "x.h", "P.DYLIB"):
+        case(f"binary: {path} fails", binary_failures(path, b"text") != [])
+    case("binary: p.dylib with Mach-O bytes fails", binary_failures("p.dylib", b"\xcf\xfa\xed\xfe\x00") != [])
+    case("binary: bytes that are not UTF-8 fail", binary_failures("a.png", b"\x89PNG\r\n\x1a\n\xff") != [])
+    case("binary: a NUL byte fails", binary_failures("a.txt", b"a\x00b") != [])
+    case("binary: UTF-8 text passes", binary_failures("Law/Acts/x.lean", "def «ç» := 1\n".encode()) == [] and binary_failures("a.md", b"") == [])
+    case("modes: a symlink fails", mode_failures({"a.lean": "120000"}) != [])
+    case("modes: a submodule fails", mode_failures({"a": "160000"}) != [])
+    case("modes: files and executables pass", mode_failures({"a": "100644", "b": "100755", "c": "000000"}) == [])
+    trees = {"c1": {"tree": {"sha": "t0"}},
+             "t0": {"tree": [{"path": "Law", "mode": "040000", "sha": "t1"}, {"path": "l", "mode": "120000", "sha": "x"}]},
+             "t1": {"tree": [{"path": "a.lean", "mode": "100644", "sha": "x"}, {"path": "m", "mode": "160000", "sha": "x"}]}}
+    calls, real = [], gh_json
+
+    def fake(path, paginate=False, repo=None):
+        calls.append(path)
+        return trees[path.split("/")[-1]]
+
+    globals()["gh_json"] = fake
+    try:
+        got = head_modes(["Law/a.lean", "Law/m", "l"], "c1", [REPO])
+    finally:
+        globals()["gh_json"] = real
+    case("modes: the trees API gives the mode of each path", got == {"Law/a.lean": "100644", "Law/m": "160000", "l": "120000"})
+    case("modes: one call per folder", len(calls) == 3)
+
     print(f"{sum(results)} of {len(results)} cases passed")
     return 0 if all(results) else 1
 
@@ -923,7 +1095,13 @@ def main():
     p.add_argument("--build", action="store_true")
     p.add_argument("--build-all", action="store_true")
     p.add_argument("--self-test", action="store_true")
+    p.add_argument("--decls", nargs="+", metavar="FILE")
     args = p.parse_args()
+    if args.decls:
+        for f in args.decls:
+            for first, body in mixfix_decls(open(f, encoding="utf-8").read()):
+                print(hashlib.sha256(body.encode()).hexdigest(), f"{f}: {first}")
+        sys.exit(0)
     if args.self_test:
         sys.exit(self_test())
     if args.build or args.build_all:
