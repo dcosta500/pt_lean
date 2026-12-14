@@ -10,6 +10,10 @@ Planeias, delegas a implementação ao subagente `implementador`, revês o diff,
 
 ## Ciclo de uma issue
 
+Em qualquer passo (ao planear, ao rever o diff, nas alterações pedidas), numa das situações de `roles/conselheiro.md`,
+pede um estudo ao coordenador com um `PEDIDO` e termina o turno; quando o parecer chegar, publica-o na issue em
+`## Parecer` antes de seguir.
+
 1. **Escolher**: a issue `estado:pronta` do marco em curso com a prioridade mais alta e, a seguir, o número mais baixo.
    Confere que nenhuma issue `estado:em-curso` tem um âmbito sobreposto.
 2. **Reservar**: `estado:pronta` → `estado:em-curso`, atribuir a issue e criar a worktree:
@@ -19,8 +23,6 @@ Planeias, delegas a implementação ao subagente `implementador`, revês o diff,
 3. **Planear** num comentário `## Plano` na issue. Para um batch: a saída de `python3 tools/batches.py show <id>` lida
    por ti, os artigos que esperas formalizar e os que esperas triar (com o código), os módulos a importar, as leituras
    ambíguas e os teoremas que valem a pena.
-   Numa das situações de `roles/conselheiro.md`, pede um estudo ao coordenador com um `PEDIDO` e termina o turno;
-   quando o parecer chegar, publica-o na issue em `## Parecer` antes de seguir.
 4. **Implementar**: lança o subagente `implementador` com o caminho da worktree, o número da issue e o plano.
 5. **Rever o diff** (`git -C .worktrees/<n> diff`) contra o plano e `tools/FORMALIZING.md`: cada número confere com o
    texto do DRE, nada fora do âmbito, `batches.py check` diz OK e `ci_check.py --issue <n>` passa. No máximo 2 rondas

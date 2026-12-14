@@ -50,8 +50,8 @@ Se já existirem (ver «Linked sessions»), reaproveita-as com `SendMessage` em 
 > `.claude/roles/conselheiro.md`, e segue-os. Só lês. O coordenador é a sessão que te criou: fala só com ele, no formato
 > do protocolo. Diz num relato que estás pronto e espera por um pedido de estudo.
 
-Logo após criar a sessão do conselheiro, passa-a a Fable 5.2 (`claude-fable-5-2`), effort high: muda o modelo e o
-effort da sessão.
+Logo após criar a sessão do conselheiro, passa-a a Fable 5.2 (`claude-fable-5-2`), effort high, com `set_session_model` e
+`set_session_effort` (ferramentas `ccd_session_mgmt`): muda o modelo e o effort da sessão.
 
 ## 4. Pedir luz verde
 
