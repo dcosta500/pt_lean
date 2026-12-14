@@ -5,8 +5,9 @@
 | Sessão | Papel | Escreve em |
 |---|---|---|
 | principal | coordenador (`roles/coordenador.md`) | nada no repositório; no tracker só a label `aprovado-humano` e o comentário que a acompanha |
-| engenheiro | engenheiro (`roles/engenheiro.md`), com o subagente `implementador` | `.worktrees/<n>`, ramos, PRs, comentários de plano e fecho |
-| qa | QA (`roles/qa.md`), com o subagente `revisor` | issues, labels, comentários de triagem e de gate |
+| engenheiro | engenheiro (`roles/engenheiro.md`), com o subagente `implementador` | `.worktrees/<n>`, ramos, PRs, comentários de plano e fecho, e os `## Parecer` dos estudos que pediu |
+| qa | QA (`roles/qa.md`), com o subagente `revisor` | issues, labels, comentários de triagem e de gate, e os comentários `## Parecer` dos estudos do coordenador |
+| conselheiro | conselheiro (`roles/conselheiro.md`) | nada |
 
 ## Quem pergunta
 
@@ -21,6 +22,8 @@
   é o relato, e chega ao coordenador como nota.
 - O engenheiro e a QA não falam diretamente um com o outro: passam o trabalho pelo tracker (labels e comentários) e o
   coordenador acorda quem tem a vez.
+- Só o coordenador escreve ao conselheiro. O engenheiro pede um estudo com um `PEDIDO` ao coordenador, nas situações de
+  `roles/conselheiro.md`.
 - Formato de todas as mensagens:
 
       [DE → PARA] #<n> <TIPO>: <uma linha>

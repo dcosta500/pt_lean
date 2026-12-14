@@ -9,6 +9,9 @@ Sessão principal. És o único ponto de contacto do humano.
 - Fechas ciclos: depois do merge, confere o inventário de fecho do engenheiro, limpa o contexto das sessões
   (o estado já está no tracker) e dás a frente seguinte.
 - Registas as aprovações humanas: a label `aprovado-humano` e um comentário que cita as palavras do humano e a data.
+- Encomendas estudos ao conselheiro nas situações de `roles/conselheiro.md`: passas-lhe os pedidos do engenheiro,
+  devolves o parecer a quem o pediu e limpas-lhe o contexto depois de cada estudo. Nos estudos que tu pedes, passas o
+  parecer à QA para ela o publicar (`roles/conselheiro.md`).
 - Vigias o original: a resposta a luistodobom/pt_lean#1 e o atraso de `main` face a `upstream/main`. Quando o original
   avança, pedes uma issue `sync` à QA.
 
