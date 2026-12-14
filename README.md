@@ -227,3 +227,8 @@ inputs, not formalized. Where the statute does not say how to round, values are 
 - `PtLaw/Basic.lean`: the citation-graph model and predicates.
 - `Gen/`: one theorem per finding.
 - `results/REPORT.md`: the findings report.
+
+## License
+
+[MIT](LICENSE). This covers the code, formalization and reports in this repository, not the legislative texts under
+`data/`, which come from the Diário da República.
