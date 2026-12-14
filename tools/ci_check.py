@@ -51,9 +51,8 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 # command_findings. The first words are the same rule as tools/batches.py check; the rest runs code when the module
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
 BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
-             " dbg_trace throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler dbgTrace dbgTraceIfShared dbgSleep"
-             " dbgStackTrace".split())
+             " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
+             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler".split())    # and every word that starts with dbg
 FORBIDDEN = re.compile(r"set_option\s+maxHeartbeats\s+0|Macro\.trace")
 OPTIONS = {"maxRecDepth", "maxHeartbeats", "linter.constructorNameAsVariable", "hygiene"}
 HEADS = set("import namespace section end open variable universe include def abbrev theorem structure class inductive"
@@ -112,8 +111,22 @@ d7affc3aea155ea0f930773f1961ebbdffb9a59d8ca610bde4df7f34c613b4bc
 dec6da47950e8946f0e1e2c7097eab4443bdae0a6af5a20fb0345f19fb628077
 fe3b8a051e8d8588a0d26d1a3b7fd316f45bdebc0b28b932bfe640e141d29b6d
 """.split())
-CHAR_LITERAL = re.compile(r"'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\.|[^\\'\n])'")
+CHAR_LITERAL = re.compile(r"""'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\[\\"'rnt]|[^\\'\n])'""")
+STRING_ESCAPE = re.compile(r"""\\(?:[\\"'rnt\n]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})""")      # with the gap: a \ before a line break
 RAW_STRING = re.compile(r'r(#*)"')
+# Where the scanner may open something. A comment, string or character begins only at the start of a Lean token (the longest
+# match in its token table), so the scanner opens them only after the characters measured in main, and anything else is
+# Unreadable. No token of Init, the builtin parsers or the notations of main has "--" or "/-" after them (but <-, \/ and
+# /\ have), a " (no token has one), a ' (but ]' ×' ⊕' have), nor letters after them (but #check, #eval): so only BLANK
+# before -- and /-, OPEN_OK before " r" and a character, and IDENT_AFTER before the first letter of an identifier x'.
+# Lean's isIdFirst and isIdRest (Init/Meta.lean): ASCII, the letter-like ranges and the subscripts; nothing else continues one.
+LETTERLIKE = "\u03b1-\u03ba\u03bc-\u03c9\u0391-\u039f\u03a1\u03a2\u03a4-\u03a9\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f\U0001d49c-\U0001d59f\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
+ID_FIRST = re.compile(f"[A-Za-z_{LETTERLIKE}]")
+ID_REST = re.compile(f"[A-Za-z0-9_'!?{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]")
+RISKY_ATOM = re.compile(r"[-/\"'«»#`$\\]")        # in the string of a notation or macro that main does not have: it fails, label or not
+BLANK = " \r\n"
+OPEN_OK = BLANK + "⟨(,["
+IDENT_AFTER = BLANK + "([⟨.|"
 SIGNED_OFF = re.compile(r"^Signed-off-by:[ \t]*(.+?)[ \t]*<([^<>\s]+)>[ \t\r]*$", re.M | re.I)
 
 
@@ -132,7 +145,7 @@ def glob_re(pattern):
             out, i = out + "[^/]*", i + 1
         else:
             out, i = out + re.escape(pattern[i]), i + 1
-    return re.compile(out + r"\Z")
+    return re.compile(out + r"\Z", re.I)         # APFS and NTFS read Settings.json as settings.json
 
 
 def matches(path, patterns):
@@ -256,8 +269,10 @@ def strip_comments(src):
     while i < n:
         two, c, prev = src[i:i + 2], src[i], src[i - 1] if i else " "
         j = i + 1
+        if two in ("/-", "--") and prev not in BLANK:
+            raise Unreadable(f"{two} after {prev!r}: Lean may read a token that ends in it")
         if two == "/-":
-            depth, j = 1, i + 2
+            depth, j = 1, i + 3                   # Lean skips the character after /- (/-- and /-! are doc tokens): /-/ is not closed
             while depth:
                 if j >= n:
                     raise Unreadable("unclosed /-")
@@ -280,24 +295,38 @@ def strip_comments(src):
                 raise Unreadable("unclosed «")
             out.append(f" {src[i + 1:j - 1]} " if re.fullmatch(r"[A-Za-z_][\w']*", src[i + 1:j - 1]) else "«x»")
         elif c == '"':
+            if prev not in OPEN_OK:
+                raise Unreadable(f"a \" after {prev!r}")
             while j < n and src[j] != '"':
-                j += 2 if src[j] == "\\" else 1
+                m = STRING_ESCAPE.match(src, j) if src[j] == "\\" else None
+                if src[j] == "\\" and not m:           # Lean fails in the middle of the string and reads tokens from there
+                    raise Unreadable("invalid escape in a string")
+                j = m.end() if m else j + 1
             if j >= n:
                 raise Unreadable("unclosed string")
             j += 1
             out.append(erased(i, j))
-        elif c == "r" and RAW_STRING.match(src, i) and not (prev.isalnum() or prev in "_'"):
+        elif c == "r" and RAW_STRING.match(src, i) and prev in OPEN_OK:
             m = RAW_STRING.match(src, i)
             j = src.find('"' + m.group(1), m.end()) + len(m.group(1)) + 1
             if j <= len(m.group(1)):
                 raise Unreadable('unclosed r#"')
             out.append(erased(i, j))
-        elif c == "'" and not (prev.isalnum() or prev in "_'.!?"):
-            m = CHAR_LITERAL.match(src, i)
-            if not m:
-                raise Unreadable("a ' that is neither part of an identifier nor a character literal")
-            j = m.end()
-            out.append("'x' ")
+        elif c == "'":
+            k = i                                   # the identifier characters before the ', less a leading ! or ?
+            while k and ID_REST.match(src[k - 1]):
+                k -= 1
+            before, k = src[k - 1] if k else " ", k + len(re.match(r"[!?]*", src[k:i]).group())
+            if k < i:                               # x' is an identifier, not a number (1') and not after a token (#check')
+                if not (ID_FIRST.match(src[k]) and before in IDENT_AFTER):
+                    raise Unreadable("a ' that continues neither an identifier nor a token start")
+                out.append(c)
+            else:
+                m = CHAR_LITERAL.match(src, i)
+                if not m or prev not in OPEN_OK:
+                    raise Unreadable("a ' that is neither part of an identifier nor a character literal at a token start")
+                j = m.end()
+                out.append("'x' ")
         else:
             out.append(c)
         i = j
@@ -336,11 +365,16 @@ def mixfix_decls(src):
     return out
 
 
+def new_mixfix(src):
+    """[(first line, text)] of the notation and macro declarations of src that main does not have (MIXFIX_OK)."""
+    return [(first, body) for first, body in mixfix_decls(src) if hashlib.sha256(body.encode()).hexdigest() not in MIXFIX_OK]
+
+
 def new_decls(src):
     """The notation and macro declarations of src that main does not have (MIXFIX_OK): they need the label decisão-humana.
-    An occurrence that is not at the head of a command is a finding of forbidden_lean, label or not."""
+    An occurrence that is not at the head of a command, or with a risky string, is a finding of forbidden_lean, label or not."""
     try:
-        return [first for first, body in mixfix_decls(src) if hashlib.sha256(body.encode()).hexdigest() not in MIXFIX_OK]
+        return [first for first, _ in new_mixfix(src)]
     except Unreadable:
         return []                                       # forbidden_lean reports it
 
@@ -373,7 +407,7 @@ def command_findings(text):
     prev = ""
     for t in TOKEN.finditer(text):
         w = t.group()
-        if w in BANNED:
+        if w in BANNED or w.startswith("dbg"):
             found.add(w)
         elif w in COMMAND_WORDS and t.start() not in heads and not (
                 w in ("end", "deriving") or w == "instance" and prev == "deriving"
@@ -388,10 +422,12 @@ def command_findings(text):
 def forbidden_lean(src):
     """The forbidden constructs found in Lean source outside comments (R9); one finding if it cannot be read."""
     try:
-        text = strip_comments(src)
+        text, decls = strip_comments(src), new_mixfix(src)
     except Unreadable as e:
         return [f"unreadable Lean source ({e})"]
-    return sorted(command_findings(text) | set(attribute_findings(text)))
+    risky = {f"notation or macro with a string Lean may read as a comment or part of a token: {first[:40]}" for first, body in decls
+             if any(RISKY_ATOM.search(a) for a in re.findall(r'"((?:[^"\\]|\\.)*)"', body))}
+    return sorted(command_findings(text) | set(attribute_findings(text)) | risky)
 
 
 def triage_failures(path, text):
@@ -415,16 +451,18 @@ def triage_failures(path, text):
 
 def content_failures(path, text):
     """Failures from the content of one added or modified file; text is read, never run."""
-    fails = []
-    if path.endswith(".lean"):
+    fails, low = [], path.lower()
+    if low.endswith(".lean"):
+        if not path.endswith(".lean"):
+            fails.append(f"{path}: the extension must be exactly .lean (Lake compiles Q.LEAN as the module Q on a case-insensitive disk)")
         bad = forbidden_lean(text)
         if bad:
             fails.append(f"{path}: forbidden construct outside comments: " + ", ".join(bad))
-        if path.startswith("Law/Acts/") and "/-!" not in text:
+        if low.startswith("law/acts/") and "/-!" not in text:
             fails.append(f"{path}: no module header /-! ... -/")
-    if path.startswith("results/triage/") and path.endswith(".jsonl"):
+    if low.startswith("results/triage/") and low.endswith(".jsonl"):
         fails += triage_failures(path, text)
-    if path.endswith(".py"):
+    if low.endswith(".py"):
         try:
             compile(text, path, "exec")          # parses only, nothing runs
         except Exception as e:
@@ -448,7 +486,14 @@ def mode_failures(modes):
     return [f"{p}: is {SPECIAL_MODES[m]} (mode {m})" for p, m in sorted(modes.items()) if m in SPECIAL_MODES]
 
 
-def head_modes(paths, head, repos):
+def case_clashes(paths, names):
+    """The paths spelled, in the file or in a folder of it, like another entry of the tree but for the case (the same file on
+    APFS or NTFS); names(parts) are the entries of the folder at the path parts."""
+    return [p for p in paths for ps in [p.split("/")]
+            if any(n != ps[k] and n.lower() == ps[k].lower() for k in range(len(ps)) for n in names(ps[:k]))]
+
+
+def head_modes(paths, head, repos, clashes=None):
     """{path: git mode} read through the trees API, as the contents API follows symlinks: from the tree of the head
     commit down the folders of the paths, one call for each folder."""
     last = None
@@ -472,6 +517,8 @@ def head_modes(paths, head, repos):
             cache[key] = {e["path"]: (e["mode"], e["sha"]) for e in tree["tree"]}
         return cache[key]
 
+    if clashes is not None:
+        clashes += case_clashes(paths, folder)
     return {p: folder(p.split("/")[:-1]).get(p.split("/")[-1], ("", ""))[0] for p in paths}
 
 
@@ -615,7 +662,7 @@ def pr_change(n):
     pr = gh_json(f"pulls/{n}")
     head, base = pr["head"]["sha"], pr["base"]["sha"]
     repos = [r for r in dict.fromkeys([(pr["head"].get("repo") or {}).get("full_name"), REPO]) if r]
-    added, deleted, paths = {}, [], set()
+    added, deleted, paths, clashes = {}, [], set(), []
     for f in complete("files", gh_json(f"pulls/{n}/files", paginate=True), pr["changed_files"]):
         paths.add(f["filename"])
         if f.get("previous_filename"):
@@ -630,7 +677,7 @@ def pr_change(n):
         "added": added, "deleted": deleted, "paths": sorted(paths),
         "read": lambda p: gh_file(p, head, repos),
         "read_bytes": lambda p: gh_file(p, head, repos, binary=True),
-        "modes": lambda: head_modes(sorted(added), head, repos),
+        "modes": lambda: head_modes(sorted(added), head, repos, clashes), "clashes": lambda: clashes,
         "read_base": lambda p: gh_file(p, base, [REPO]),
         "commits": lambda: complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"]),
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
@@ -660,6 +707,13 @@ def local_change(base):
             out[names[-1]] = meta.split()[1]
         return {**{p: "120000" for p in added if os.path.islink(p)}, **out}
 
+    def clashes():
+        tree = {}
+        for q in sh("git", "-c", "core.quotepath=off", "ls-files").splitlines():
+            for k, name in enumerate(q.split("/")):
+                tree.setdefault(tuple(q.split("/")[:k]), set()).add(name)
+        return case_clashes(sorted(added), lambda parts: tree.get(tuple(parts), ()))
+
     def read_base(p):
         r = subprocess.run(["git", "show", f"{ref}:{p}"], capture_output=True, text=True)
         return r.stdout if r.returncode == 0 else None
@@ -673,15 +727,16 @@ def local_change(base):
         return out
 
     return {"pr": None, "labels": set(), "branch": "", "head": None, "added": added, "deleted": deleted,
-            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "read_base": read_base, "commits": commits,
+            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "clashes": clashes, "read_base": read_base, "commits": commits,
             "comments": lambda: []}
 
 
 def settings_reasons(ch, paths):
     """Why .claude/settings.json is weaker in this change, [] when it is not touched."""
+    other = [f"{p} is {SETTINGS} on a case-insensitive disk" for p in paths if p.lower() == SETTINGS and p != SETTINGS]
     if SETTINGS not in paths:
-        return []
-    return settings_weakened(ch["read_base"](SETTINGS), None if SETTINGS in ch["deleted"] else ch["read"](SETTINGS))
+        return other
+    return other + settings_weakened(ch["read_base"](SETTINGS), None if SETTINGS in ch["deleted"] else ch["read"](SETTINGS))
 
 
 def agent_reasons(ch, paths):
@@ -741,7 +796,7 @@ def check(args):
             warns.append(f"issue #{issue} is not assigned to {pr['user']['login']} (R1)")
 
     modes, decls = ch["modes"](), []
-    fails += mode_failures(modes)
+    fails += mode_failures(modes) + [f"{p}: spelled like another path of the tree, but for the case" for p in ch["clashes"]()]
     for path in sorted(added):
         if modes.get(path) in SPECIAL_MODES:
             continue
@@ -751,10 +806,10 @@ def check(args):
             (fails if pr else warns).append(f"{path}: cannot be read")
         elif bad:
             fails += bad
-        elif path.endswith((".lean", ".py", ".jsonl")):
+        elif path.lower().endswith((".lean", ".py", ".jsonl")):
             text = data.decode("utf-8")
             fails += content_failures(path, text)
-            if path.endswith(".lean"):
+            if path.lower().endswith(".lean"):
                 decls += [f"{path}: notation or macro that main does not have: {d[:60]}" for d in new_decls(text)]
 
     size = sum(n for p, n in added.items() if not matches(p, UNCAPPED))
@@ -867,11 +922,19 @@ def self_test():
                 "/- «x -/\ndef f := 1", "attribute [simp] f", "def Lakes := 1", "@[simp] theorem t : True := trivial",
                 "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1", "@[simp ←] theorem t : True := trivial",
                 "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1", "def xs! := 1", "def s := \"a {b} c #eval 1\"",
-                "def s := \"\\{x}\"", "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
+                "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
                 "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
                 "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
                 "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
+    # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
+    for src in ('def t : True \\/-True := Or.inl trivial\n#eval 1\n-- -/', 'def x := a <-- b\n#eval 1', "def x := f 1'\"'\n-- \"", "def x := y.'\"'",
+                "def x := !'\"'", 'def x := y.r"a\\" "#eval 1 --"', "def x := #check'\"'", "def x := y[0]'\"'", 'def x := f"a"', 'def x := a--b\n#eval 1',
+                "def x := f 1'", "def x := '\\q'", '/-/- -/ #eval 1 -- -/', 'def y := 1 /--/ "\n-/ #eval 1\n-- "', 'def s := "\\q #eval 1"', 'def s := "\\xZZ"', "def x := 'a''b'", "def x := \"a\"'b'"):
+        case(f"lexer: {src.splitlines()[0][:30]!r} fails", forbidden_lean(src) != [])
+    for src in ("def x' := 1", "def f := 'a'", "def f := ('a', \"b\")", 'def f := g "a" ["b", "c"]', "def f := x' + y.z'\n  -- c\n/- d -/", "def f := !x' && ⟨h₂', 'b'⟩",
+                'def f := r"a" ++ r#"b"#', "def f := '\\n'", 'def s := "a\\n\\x41\\u00e9\\\\"', 'def s := "a\\\n  b"', "def f := ⟨\"a\", 'b'⟩"):
+        case(f"lexer: {src.splitlines()[0][:30]!r} is read", forbidden_lean(src) == [])
     # notations and macros: only what main has, the rest needs the label decisão-humana (A of round 4)
     dia = 'local notation "Dia" => Nat'
     case("mixfix: a declaration copied from main passes", new_decls(dia) == [] and forbidden_lean(dia) == [])
@@ -879,22 +942,27 @@ def self_test():
     case("mixfix: the same without local needs the label", new_decls('notation "Dia" => Nat') != [])
     case("mixfix: a trailing blank and a docstring above do not matter", new_decls("/-- doc -/\n" + dia + "  \n\ndef x := 1") == [])
     case("mixfix: a line added to a declaration of main needs the label", new_decls(dia + "\n  #eval 1") != [])
-    for src in ('notation "q--" => 1\ndef x := q-- #eval (40 + 2 : Nat)', 'notation "q/-" => 1\ndef x := q/- #eval 1\n-/',
-                'notation "q\\"" => 1', 'local notation "q--" => Nat', '@[simp] local notation "a" => 1',
+    for src in ('notation "q\\"" => 1', 'local notation "q--" => Nat', '@[simp] local notation "a" => 1',
                 '/-- d -/\nscoped infixr:25 " x " => f', 'infixl:65 " + " => f', 'prefix:max "-" => f', 'postfix:max "!" => f',
                 'infix " x " => f', 'private macro "x" : tactic => `(tactic| skip)', 'open Lean in\nnotation "q--" => 1',
                 '@[inherit_doc]\nnotation "x" => 1', 'macro "foo" : tactic => `(tactic| omega)', 'macro "x" : tactic =>\n  `(tactic| skip)'):
         case(f"mixfix: {src.splitlines()[-1][:40]!r} needs the label", new_decls(src) != [])
-    for src in ('def x := 1 notation "q--" => 1', 'def x := 1 macro "q" : tactic => `(tactic| skip)', 'def x := 1 infixl:65 " + " => f',
+    for src in ('notation "q--" => 1\ndef x := q-- #eval (40 + 2 : Nat)', 'notation "q/-" => 1\ndef x := q/- #eval 1\n-/',
+                'notation "q--" => 1', 'macro "x\\y" : tactic => `(tactic| skip)', 'infixl:65 " ' + "'" + ' " => f',
+                'def x := 1 notation "q--" => 1', 'def x := 1 macro "q" : tactic => `(tactic| skip)', 'def x := 1 infixl:65 " + " => f',
                 'def x := 1 prefix:max "-" => f', 'def x := 1 postfix:max "!" => f', 'def x := 1\n  notation "a" => 1',
                 'local notation "Dia" => Nat\n  def x := 1 notation "a" => 1'):
         case(f"mixfix: {src.splitlines()[-1][:40]!r} fails, label or not", forbidden_lean(src) != [])
     for src in ("def f (n : Nat) : Bool := dbgTrace \"RAN\" fun _ => n == 1\ntheorem t : f 1 = true := by decide +native",
                 "def g : Bool := f 1\ntheorem t : g = true := Lean.ofReduceBool g true rfl", "def x := Lean.reduceBool f", "def x := Lean.reduceNat f",
                 "def x := Lean.trustCompiler", "def x := dbgTraceIfShared \"a\" 1", "def x := dbgSleep 1 fun _ => 1",
-                "def x := dbgStackTrace fun _ => 1", "theorem t : f 1 = true := by decide +native"):
+                "def x := dbgStackTrace fun _ => 1", "def x := dbgTraceVal 1", "theorem t : f 1 = true := by decide +native"):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
     case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
+    case("case: patterns and the settings path ignore case", matches("LAKEFILE.toml", HUMAN_PATHS) and matches(".Claude/Settings.json", SENSITIVE)
+         and settings_reasons({"deleted": [], "read": lambda p: None, "read_base": lambda p: None}, [".claude/Settings.json"]) != [])
+    case("case: Q.LEAN and q.Lean fail, a module is checked by its lowercase suffix", content_failures("Law/Acts/X/Q.LEAN", "/-! -/\ndef f := 1") != []
+         and content_failures("law/acts/x/q.lean", "def f := 1") != [] and content_failures("Law/Acts/X/Q.lean", "/-! -/\ndef f := 1") == [])
     case("content: a Law/Acts module needs a header", content_failures("Law/Acts/x.lean", "def f := 1") != [])
     case("content: a .py is compiled, not run", content_failures("tools/x.py", "import os\nos.system('exit 1')\n") == [])
     case("content: a .py syntax error fails", content_failures("tools/x.py", "def (:\n") != [])
@@ -1039,6 +1107,9 @@ def self_test():
         globals()["gh_json"] = real
     case("modes: the trees API gives the mode of each path", got == {"Law/a.lean": "100644", "Law/m": "160000", "l": "120000"})
     case("modes: one call per folder", len(calls) == 3)
+    tree = {(): {"a", "Law"}, ("a",): {"B.lean", "c.lean"}}
+    case("case: a path that differs only in case from the tree clashes, in the file or in a folder",
+         case_clashes(["a/b.lean", "a/c.lean", "law/x"], lambda ps: tree.get(tuple(ps), ())) == ["a/b.lean", "law/x"])
 
     print(f"{sum(results)} of {len(results)} cases passed")
     return 0 if all(results) else 1
@@ -1047,7 +1118,7 @@ def self_test():
 def acts_modules():
     out = []
     for root, _, files in os.walk("Law/Acts"):
-        out += [os.path.join(root, f) for f in files if f.endswith(".lean")]
+        out += [os.path.join(root, f) for f in files if f.lower().endswith(".lean")]
     return sorted(out)
 
 
@@ -1060,11 +1131,11 @@ def build(args):
         targets = ["Law"] + [module(p) for p in acts_modules()]
     else:
         added, _ = changes(args.base, worktree=False)
-        if {"lakefile.toml", "lean-toolchain"} & set(added):
+        if {"lakefile.toml", "lean-toolchain"} & {p.lower() for p in added}:
             targets = ["Law"] + [module(p) for p in acts_modules()]
         else:
-            targets = [module(p) for p in sorted(added) if p.endswith(".lean") and p.startswith(("Law/", "PtLaw/", "Gen/"))
-                       or p in ("Law.lean", "PtLaw.lean")]
+            targets = [module(p) for p in sorted(added) if p.lower().endswith(".lean") and p.lower().startswith(("law/", "ptlaw/", "gen/"))
+                       or p.lower() in ("law.lean", "ptlaw.lean")]
     if not targets:
         print("no Lean module changed")
         return 0
@@ -1075,7 +1146,7 @@ def build(args):
     slow = []
     for t in targets:
         path = t.replace(".", "/") + ".lean"
-        if path.startswith("Law/Acts/") and not args.build_all:
+        if path.lower().startswith("law/acts/") and not args.build_all:
             start = time.time()
             subprocess.run(["lake", "env", "lean", path], capture_output=True)
             took = time.time() - start
