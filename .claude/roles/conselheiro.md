@@ -47,4 +47,7 @@ Até 3 opções. Recomendas, não decides: a decisão é de quem pediu o estudo 
 
 ## Depois do estudo
 
-Quem pediu o estudo publica o parecer na issue, num comentário `## Parecer`, tal como veio.
+O parecer é publicado sempre num comentário `## Parecer`, tal como veio, e nunca pelo coordenador:
+
+- Estudos do coordenador (situações 1 e 2): a QA publica-o na issue ou no PR em causa.
+- Estudos do engenheiro (situações 3 a 6): o engenheiro publica-o na issue.
