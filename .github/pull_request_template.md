@@ -1,21 +1,25 @@
 Closes #
 
-## O que muda
+## What changes
 
-## Verificação local
+## Local checks
 
 ```
 python3 tools/batches.py check <id>
-<últimas linhas>
+<last lines>
 
 python3 tools/ci_check.py --issue <n>
-<últimas linhas>
+<last lines>
 ```
 
-## Achados
+## Findings
 
-<!-- Para cada um: a citação, o teorema e a leitura de que depende. «Nenhum» é um bom resultado. -->
+<!-- For each: the quote, the theorem and the reading it depends on. "None" is a good result. -->
 
-## Notas para o revisor
+## Notes for the reviewer
 
-<!-- Leituras escolhidas, desvios do plano, o que ficou de fora. -->
+<!-- Readings chosen, deviations from the plan, what was left out. -->
+
+## Checklist
+
+- [ ] Every commit is signed off (git commit -s, DCO)

@@ -1,26 +1,47 @@
-"""Mechanical checks for a pull request of the dcosta500/pt_lean team (CONTRIBUTING.md, section 2).
+"""Mechanical checks for a pull request of the dcosta500/pt_lean repository (CONTRIBUTING.md, section "Checks").
 
     python3 tools/ci_check.py --issue <n>            # locally, in a worktree: committed and uncommitted changes vs origin/main
-    python3 tools/ci_check.py --pr <n> --base <ref>  # in CI: PR body, labels and branch come from GitHub
+    python3 tools/ci_check.py --pr <n>               # in CI (policy workflow): everything comes from the GitHub API
+    python3 tools/ci_check.py --self-test            # the rules against fixed cases, no network
     python3 tools/ci_check.py --build --base <ref>   # compile the changed Lean modules
     python3 tools/ci_check.py --build-all            # lake build Law and every module under Law/Acts
 
-Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope; no forbidden construct in
-changed Lean files; Law/Acts modules have a header; triage lines are valid; the size cap; sensitive paths need the
-label aprovado-humano. Exit status 1 when any check fails.
+The --pr mode never checks out, compiles or runs anything of the PR: files, commits and comments are read through the
+API, and a changed .py file is only compile()d, never executed.
+
+Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope ('### Scope' or '### Âmbito');
+no forbidden construct in changed Lean files; Law/Acts modules have a header; triage lines are valid; the gate (labels
+gate:qa and gate:revisor, and a '## Gate QA' comment by the maintainer citing the head SHA); the DCO sign-off of every
+commit; and the label decisão-humana for a size above the cap, a weaker .claude/settings.json, or a change to
+tools/ci_check.py or .github/workflows/. Sensitive paths only warn, for the reviewer. With --issue the gate, the DCO and
+decisão-humana are warnings; with --pr they fail. Exit status 1 when any check fails.
+
+A sync PR (branch sync/... in this repository, by GATE_AUTHOR) is exempt from the scope, the size, the content, the gate
+and the DCO, but not from decisão-humana: it still needs the label when it changes tools/ci_check.py or
+.github/workflows/, or weakens .claude/settings.json.
 """
-import argparse, json, os, re, subprocess, sys, time
+import argparse, json, os, re, subprocess, sys, time, urllib.parse
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "dcosta500/pt_lean")
 SENSITIVE = ["CLAUDE.md", "CHARTER.md", "CONTRIBUTING.md", ".claude/**", ".github/**", "tools/ci_check.py",
              "tools/worktree.sh", "lakefile.toml", "lean-toolchain", "LICENSE"]
-CAP = 1500                                   # added lines, CONTRIBUTING.md section 3
+CAP = 1500                                   # added lines, CONTRIBUTING.md section "Size"
 UNCAPPED = ["results/triage/**"]
-APPROVED = "aprovado-humano"
+GATE_AUTHOR = "dcosta500"                    # the only author whose '## Gate QA' comment counts
+GATE_LABELS = ("gate:qa", "gate:revisor")
+HUMAN = "decisão-humana"                     # set by the coordinator after the human's yes
+DCO_FROM_PR = 0                              # set to this PR's number + 1 before merge (issue #5)
+SETTINGS = ".claude/settings.json"
+HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**"]
 TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded", "data-gap"}  # tools/FORMALIZING.md
-# same rule as tools/batches.py check
-FORBIDDEN = re.compile(r"\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+maxHeartbeats\s+0")
-COMMENTS = re.compile(r"/-.*?-/|--.*", re.S)
+# the first line is the same rule as tools/batches.py check; the rest runs code when the module compiles
+FORBIDDEN = re.compile(
+    r"\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+maxHeartbeats\s+0"
+    r"|\b(run_cmd|run_tac|run_elab|run_meta|initialize|builtin_initialize|elab|elab_rules|syntax)\b"
+    r"|#eval\b|@\[[^\]]*\bextern\b|\bIO\.|\bimport\s+Lean\b")
+CHAR_LITERAL = re.compile(r"'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\.|[^\\'\n])'")
+RAW_STRING = re.compile(r'r(#*)"')
+SIGNED_OFF = re.compile(r"^Signed-off-by:[ \t]*(.+?)[ \t]*<([^<>\s]+)>[ \t\r]*$", re.M | re.I)
 
 
 def sh(*args, check=True):
@@ -75,12 +96,54 @@ def changes(base, worktree):
     return added, deleted
 
 
-def gh_json(path):
-    return json.loads(sh("gh", "api", f"repos/{REPO}/{path}"))
+class ApiError(Exception):
+    pass
 
+
+def gh_api(path, paginate=False, raw=False, repo=None):
+    """Text of GET repos/<repo>/<path> through gh; only reads."""
+    cmd = ["gh", "api"] + (["-H", "Accept: application/vnd.github.raw"] if raw else []) \
+        + (["--paginate"] if paginate else []) + [f"repos/{repo or REPO}/{path}"]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise ApiError(f"{path}: {(r.stderr or r.stdout).strip()}")
+    return r.stdout
+
+
+def json_pages(text):
+    """Concatenated JSON documents (one per page of --paginate) as one list."""
+    dec, i, out = json.JSONDecoder(), 0, []
+    while True:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i >= len(text):
+            return out
+        v, i = dec.raw_decode(text, i)
+        out += v if isinstance(v, list) else [v]
+
+
+def gh_json(path, paginate=False):
+    pages = json_pages(gh_api(path, paginate))
+    return pages if paginate else pages[0]
+
+
+def gh_file(path, ref, repos):
+    """Text of a file at a commit, read through the API; None when it does not exist there."""
+    last = None
+    for repo in repos:
+        try:
+            return gh_api(f"contents/{urllib.parse.quote(path)}?ref={ref}", raw=True, repo=repo)
+        except ApiError as e:
+            last = e
+    if "HTTP 404" in str(last):
+        return None
+    raise last
+
+
+# ---- the rules, as pure functions (exercised by --self-test) ----
 
 def scope_of(body):
-    m = re.search(r"^###\s+Âmbito\s*$(.*?)(?=^###\s|\Z)", body or "", re.M | re.S)
+    m = re.search(r"^###\s+(?:Scope|Âmbito)\s*$(.*?)(?=^###\s|\Z)", body or "", re.M | re.S | re.I)
     if not m:
         return None
     text = m.group(1)
@@ -90,75 +153,306 @@ def scope_of(body):
     return [re.sub(r"^[-*]\s*", "", l).strip() for l in text.splitlines() if l.strip() and l.strip() != "_No response_"]
 
 
+def outside_scope(paths, scope):
+    return [p for p in paths if not matches(p, scope)]
+
+
+def strip_comments(src):
+    """Lean source without comments: nested /- -/, and -- to the end of the line. Strings and char literals are kept
+    whole, so a "--" or "/-" inside one does not hide the code after it."""
+    out, i, n, depth = [], 0, len(src), 0
+    while i < n:
+        two, c = src[i:i + 2], src[i]
+        if depth:
+            depth += 1 if two == "/-" else -1 if two == "-/" else 0
+            i += 2 if two in ("/-", "-/") else 1
+            if not depth:
+                out.append(" ")
+        elif two == "/-":
+            depth, i = 1, i + 2
+        elif two == "--":
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+        elif c == '"' or (c == "r" and RAW_STRING.match(src, i) and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'"))):
+            if c == '"':
+                j = i + 1
+                while j < n and src[j] != '"':
+                    j += 2 if src[j] == "\\" else 1
+            else:                                # raw string r#"..."#
+                hashes = RAW_STRING.match(src, i).group(1)
+                j = src.find('"' + hashes, RAW_STRING.match(src, i).end())
+                j = n if j < 0 else j + len(hashes)
+            out.append(src[i:j + 1])
+            i = j + 1
+        elif c == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")) and CHAR_LITERAL.match(src, i):
+            out.append(CHAR_LITERAL.match(src, i).group(0))
+            i += len(out[-1])
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def forbidden_lean(src):
+    """The forbidden constructs found in Lean source outside comments (R9)."""
+    return sorted({m.group(0) for m in FORBIDDEN.finditer(strip_comments(src))})
+
+
+def triage_failures(path, text):
+    fails = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError as e:
+            fails.append(f"{path}:{n}: not JSON ({e})")
+            continue
+        if not isinstance(r, dict) or set(r) != {"act", "ctx", "label", "code", "why"}:
+            fails.append(f"{path}:{n}: keys must be act, ctx, label, code, why")
+        elif r["code"] not in TRIAGE_CODES:
+            fails.append(f"{path}:{n}: unknown code {r['code']!r}")
+        elif len(str(r["why"]).strip()) < 15:
+            fails.append(f"{path}:{n}: 'why' is not a specific reason")
+    return fails
+
+
+def content_failures(path, text):
+    """Failures from the content of one added or modified file; text is read, never run."""
+    fails = []
+    if path.endswith(".lean"):
+        bad = forbidden_lean(text)
+        if bad:
+            fails.append(f"{path}: forbidden construct outside comments: " + ", ".join(bad))
+        if path.startswith("Law/Acts/") and "/-!" not in text:
+            fails.append(f"{path}: no module header /-! ... -/")
+    if path.startswith("results/triage/") and path.endswith(".jsonl"):
+        fails += triage_failures(path, text)
+    if path.endswith(".py"):
+        try:
+            compile(text, path, "exec")          # parses only, nothing runs
+        except Exception as e:
+            fails.append(f"{path}: does not compile: {e}")
+    return fails
+
+
+def gate_failures(labels, comments, sha):
+    """R4: both gate labels, and the last '## Gate QA' comment by GATE_AUTHOR cites the full head SHA."""
+    fails = [f"missing the label {l}" for l in GATE_LABELS if l not in labels]
+    gates = sorted((c for c in comments if (c.get("user") or {}).get("login", "").lower() == GATE_AUTHOR
+                    and (c.get("body") or "").lstrip().startswith("## Gate QA")),
+                   key=lambda c: (c.get("created_at", ""), c.get("id", 0)))
+    if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
+        fails.append(f"the head SHA {sha!r} is not 40 hex digits")
+    elif not gates:
+        fails.append(f"no '## Gate QA' comment by {GATE_AUTHOR}")
+    elif not re.search(r"(?<![0-9a-f])" + sha + r"(?![0-9a-f])", gates[-1]["body"].lower()):
+        fails.append(f"the last '## Gate QA' comment does not cite the head SHA {sha}")
+    return fails
+
+
+def dco_failures(commits):
+    """R10: every commit with at most one parent has a Signed-off-by line with the author's email."""
+    fails = []
+    for c in commits:
+        if len(c.get("parents", [])) > 1:
+            continue
+        email = (((c.get("commit") or {}).get("author") or {}).get("email") or "").lower()
+        signed = [e.lower() for _, e in SIGNED_OFF.findall((c.get("commit") or {}).get("message") or "")]
+        short = c.get("sha", "")[:9]
+        if not signed:
+            fails.append(f"commit {short} has no Signed-off-by line (git commit -s)")
+        elif not email or email not in signed:
+            fails.append(f"commit {short}: the Signed-off-by email is not the author's ({email or 'none'})")
+    return fails
+
+
+def settings_weakened(base, head):
+    """R6: why .claude/settings.json went from base to head (texts, None when absent) is weaker."""
+    if head is None:
+        return [] if base is None else [f"{SETTINGS} deleted"]
+    if head == base:
+        return []
+    try:
+        h = json.loads(head)
+    except ValueError:
+        h = None
+    if not isinstance(h, dict):
+        return [f"{SETTINGS} is not a valid JSON object"]
+    try:
+        b = json.loads(base) if base is not None else {}
+    except ValueError:
+        b = {}
+    b = b if isinstance(b, dict) else {}
+
+    def perm(cfg, key):
+        p = cfg.get("permissions")
+        return p.get(key) if isinstance(p, dict) else None
+
+    def entries(cfg, key):
+        v = perm(cfg, key)
+        return {json.dumps(x, sort_keys=True) for x in v} if isinstance(v, list) else set()
+
+    reasons = []
+    if entries(h, "allow") - entries(b, "allow"):
+        reasons.append("permissions.allow gains: " + ", ".join(sorted(entries(h, "allow") - entries(b, "allow"))))
+    if entries(b, "deny") - entries(h, "deny"):
+        reasons.append("permissions.deny loses: " + ", ".join(sorted(entries(b, "deny") - entries(h, "deny"))))
+    if h.get("hooks") != b.get("hooks"):
+        reasons.append("hooks changed")
+    if h.get("defaultMode") != b.get("defaultMode") or perm(h, "defaultMode") != perm(b, "defaultMode"):
+        reasons.append("defaultMode changed")
+    return reasons
+
+
+def human_reasons(paths, size, settings):
+    """R6 and R7: what needs the label decisão-humana."""
+    reasons = [f"{s} in {SETTINGS}" for s in settings]
+    changed = [p for p in paths if matches(p, HUMAN_PATHS)]
+    if changed:
+        reasons.append("changes the verification: " + ", ".join(changed))
+    if size > CAP:
+        reasons.append(f"{size} added lines, above the cap of {CAP}")
+    return reasons
+
+
+def sync_reasons(paths, settings):
+    """R6 for a sync PR: the same as human_reasons, without the size (a sync PR has no cap)."""
+    return human_reasons(paths, 0, settings)
+
+
+def human_needed(reasons, labels):
+    return [] if HUMAN in labels else reasons
+
+
+# ---- reading a change: from the API (PR) or from git (local) ----
+
+def pr_change(n):
+    """Everything about PR n, read through the API; nothing of the PR is checked out or run."""
+    pr = gh_json(f"pulls/{n}")
+    head, base = pr["head"]["sha"], pr["base"]["sha"]
+    repos = [r for r in dict.fromkeys([(pr["head"].get("repo") or {}).get("full_name"), REPO]) if r]
+    added, deleted, paths = {}, [], set()
+    for f in gh_json(f"pulls/{n}/files", paginate=True):
+        paths.add(f["filename"])
+        if f.get("previous_filename"):
+            paths.add(f["previous_filename"])
+            deleted.append(f["previous_filename"])
+        if f["status"] == "removed":
+            deleted.append(f["filename"])
+        else:
+            added[f["filename"]] = f["additions"]
+    return {
+        "pr": pr, "labels": {l["name"] for l in pr["labels"]}, "branch": pr["head"]["ref"], "head": head,
+        "added": added, "deleted": deleted, "paths": sorted(paths),
+        "read": lambda p: gh_file(p, head, repos),
+        "read_base": lambda p: gh_file(p, base, [REPO]),
+        "commits": lambda: gh_json(f"pulls/{n}/commits", paginate=True),
+        "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
+    }
+
+
+def local_change(base):
+    ref = sh("git", "merge-base", base, "HEAD").strip()
+    added, deleted = changes(base, worktree=True)
+
+    def read(p):
+        try:
+            return open(p, encoding="utf-8").read()
+        except OSError:
+            return None
+
+    def read_base(p):
+        r = subprocess.run(["git", "show", f"{ref}:{p}"], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+
+    def commits():
+        out = []
+        for rec in sh("git", "log", "--format=%H%x1f%P%x1f%ae%x1f%B%x1e", f"{ref}..HEAD").split("\x1e"):
+            if rec.strip():
+                sha, parents, email, msg = rec.strip("\n").split("\x1f", 3)
+                out.append({"sha": sha, "parents": parents.split(), "commit": {"message": msg, "author": {"email": email}}})
+        return out
+
+    return {"pr": None, "labels": set(), "branch": "", "head": None, "added": added, "deleted": deleted,
+            "paths": sorted(set(added) | set(deleted)), "read": read, "read_base": read_base, "commits": commits,
+            "comments": lambda: []}
+
+
+def settings_reasons(ch, paths):
+    """Why .claude/settings.json is weaker in this change, [] when it is not touched."""
+    if SETTINGS not in paths:
+        return []
+    return settings_weakened(ch["read_base"](SETTINGS), None if SETTINGS in ch["deleted"] else ch["read"](SETTINGS))
+
+
+def report_human(reasons, labels, pr, fails, warns):
+    for reason in reasons:
+        if not human_needed([reason], labels):
+            print(f"decided by the human ({HUMAN}): {reason}")
+        else:
+            (fails if pr else warns).append(f"needs the label {HUMAN}: {reason}" if pr
+                                            else f"the PR will need the label {HUMAN}: {reason}")
+
+
 def check(args):
     fails, warns = [], []
-    labels, branch, issue = set(), "", args.issue
-    if args.pr:
-        pr = gh_json(f"pulls/{args.pr}")
-        labels = {l["name"] for l in pr["labels"]}
-        branch = pr["head"]["ref"]
+    ch = pr_change(args.pr) if args.pr else local_change(args.base)
+    pr, labels, issue = ch["pr"], ch["labels"], args.issue
+    if pr:
         m = re.search(r"(?i)\b(?:closes|fixes|resolves)\s+#(\d+)", pr["body"] or "")
         issue = int(m.group(1)) if m else None
-    if branch.startswith("sync/"):
-        print("sync PR: scope, size and content checks do not apply (CONTRIBUTING.md, section 6)")
-        return 0
-    added, deleted = changes(args.base, worktree=not args.pr)
-    paths = sorted(set(added) | set(deleted))
-    print(f"{len(paths)} files changed against {args.base}")
+        # a fork cannot claim the exemption just by naming its branch sync/...
+        if ch["branch"].startswith("sync/") and (pr["head"].get("repo") or {}).get("full_name") == REPO \
+                and pr["user"]["login"] == GATE_AUTHOR:
+            print("sync PR: scope, size, content, gate and DCO checks do not apply; decisão-humana still does")
+            report_human(sync_reasons(ch["paths"], settings_reasons(ch, ch["paths"])), labels, pr, fails, warns)
+            for w in warns:
+                print("WARN", w)
+            for f in fails:
+                print("FAIL", f)
+            print("OK" if not fails else f"{len(fails)} failed")
+            return 1 if fails else 0
+    added, paths = ch["added"], ch["paths"]
+    print(f"{len(paths)} files changed against {args.base if not pr else 'the base of the PR'}")
 
     if issue is None:
         fails.append("the PR body does not name its issue (Closes #<n>)")
     else:
-        scope = scope_of(gh_json(f"issues/{issue}")["body"])
+        issue_json = gh_json(f"issues/{issue}")
+        scope = scope_of(issue_json["body"])
         if not scope:
-            fails.append(f"issue #{issue} has no '### Âmbito' section with paths")
+            fails.append(f"issue #{issue} has no '### Scope' or '### Âmbito' section with paths")
         else:
-            out = [p for p in paths if not matches(p, scope)]
+            out = outside_scope(paths, scope)
             if out:
                 fails.append(f"outside the scope of #{issue}: " + ", ".join(out))
+        if pr and pr["user"]["login"] not in [a["login"] for a in issue_json.get("assignees") or []]:
+            warns.append(f"issue #{issue} is not assigned to {pr['user']['login']} (R1)")
 
-    for path in added:
-        if path.endswith(".lean") and os.path.exists(path):
-            src = open(path, encoding="utf-8").read()
-            if FORBIDDEN.search(COMMENTS.sub("", src)):
-                fails.append(f"{path}: forbidden construct (sorry/admit/axiom/native_decide/unsafe/maxHeartbeats 0)")
-            if path.startswith("Law/Acts/") and "/-!" not in src:
-                fails.append(f"{path}: no module header /-! ... -/")
-        if path.startswith("results/triage/") and path.endswith(".jsonl") and os.path.exists(path):
-            for n, line in enumerate(open(path, encoding="utf-8"), 1):
-                if not line.strip():
-                    continue
-                try:
-                    r = json.loads(line)
-                except ValueError as e:
-                    fails.append(f"{path}:{n}: not JSON ({e})")
-                    continue
-                if set(r) != {"act", "ctx", "label", "code", "why"}:
-                    fails.append(f"{path}:{n}: keys must be act, ctx, label, code, why")
-                elif r["code"] not in TRIAGE_CODES:
-                    fails.append(f"{path}:{n}: unknown code {r['code']!r}")
-                elif len(str(r["why"]).strip()) < 15:
-                    fails.append(f"{path}:{n}: 'why' is not a specific reason")
-        if path.endswith(".py") and os.path.exists(path):
-            r = subprocess.run([sys.executable, "-m", "py_compile", path], capture_output=True, text=True)
-            if r.returncode:
-                fails.append(f"{path}: {r.stderr.strip()}")
+    for path in sorted(added):
+        if path.endswith((".lean", ".py", ".jsonl")):
+            text = ch["read"](path)
+            if text is None:
+                (fails if pr else warns).append(f"{path}: cannot be read")
+            else:
+                fails += content_failures(path, text)
 
     size = sum(n for p, n in added.items() if not matches(p, UNCAPPED))
     print(f"{size} added lines counted against the cap of {CAP}")
-    need = []
-    if size > CAP:
-        need.append(f"{size} added lines, above the cap of {CAP}")
+    report_human(human_reasons(paths, size, settings_reasons(ch, paths)), labels, pr, fails, warns)
     sensitive = [p for p in paths if matches(p, SENSITIVE)]
     if sensitive:
-        need.append("sensitive paths: " + ", ".join(sensitive))
-    for reason in need:
-        if APPROVED in labels:
-            print(f"approved by the human ({APPROVED}): {reason}")
-        elif args.pr:
-            fails.append(f"needs the label {APPROVED}: {reason}")
-        else:
-            warns.append(f"the PR will need the label {APPROVED}: {reason}")
+        warns.append("sensitive paths, for the reviewer: " + ", ".join(sensitive))
+
+    if pr:
+        gate = gate_failures(labels, ch["comments"](), ch["head"])
+        dco = dco_failures(ch["commits"]()) if pr["number"] >= DCO_FROM_PR else []
+        fails += ["gate: " + g for g in gate] + ["DCO: " + d for d in dco]
+    else:
+        warns += ["the PR will need the gate (R4): labels " + " and ".join(GATE_LABELS)
+                  + f", and a '## Gate QA' comment by {GATE_AUTHOR} citing the head SHA"]
+        warns += ["DCO: " + d for d in dco_failures(ch["commits"]())]
 
     for w in warns:
         print("WARN", w)
@@ -166,6 +460,111 @@ def check(args):
         print("FAIL", f)
     print("OK" if not fails else f"{len(fails)} failed")
     return 1 if fails else 0
+
+
+def self_test():
+    results = []
+
+    def case(name, ok):
+        results.append(ok)
+        print("PASS" if ok else "FAIL", name)
+
+    # scope: both headings are read, a path outside the scope is found
+    case("scope: '### Scope'", scope_of("### Scope\n\n- `Law/Acts/x.lean`\n\n### Other\n") == ["Law/Acts/x.lean"])
+    case("scope: '### Âmbito'", scope_of("### Âmbito\n`Law/Acts/**` `results/*.jsonl`") == ["Law/Acts/**", "results/*.jsonl"])
+    case("scope: no section", scope_of("### Problem\nx") is None)
+    case("scope: path outside is a failure", outside_scope(["Law/Acts/x.lean", "tools/ci_check.py"], ["Law/Acts/**"]) == ["tools/ci_check.py"])
+    case("scope: paths inside pass", outside_scope(["Law/Acts/a/b.lean"], ["Law/Acts/**"]) == [])
+
+    # gate
+    sha, old = "a" * 40, "b" * 40
+    both = {"gate:qa", "gate:revisor"}
+
+    def gate(body, login=GATE_AUTHOR, n=1):
+        return {"id": n, "created_at": f"2026-01-0{n}", "user": {"login": login}, "body": body}
+
+    case("gate: labels and the SHA pass", gate_failures(both, [gate(f"## Gate QA\nhead {sha}")], sha) == [])
+    case("gate: SHA missing fails", gate_failures(both, [gate("## Gate QA\nok")], sha) != [])
+    case("gate: short SHA fails", gate_failures(both, [gate(f"## Gate QA\n{sha[:12]}")], sha) != [])
+    case("gate: old SHA in the last comment fails", gate_failures(both, [gate(f"## Gate QA {sha}", n=1), gate(f"## Gate QA {old}", n=2)], sha) != [])
+    case("gate: the last comment decides", gate_failures(both, [gate(f"## Gate QA {old}", n=1), gate(f"## Gate QA {sha}", n=2)], sha) == [])
+    case("gate: another author does not count", gate_failures(both, [gate(f"## Gate QA {sha}", login="mallory")], sha) != [])
+    case("gate: a later comment by another author is ignored", gate_failures(both, [gate(f"## Gate QA {sha}"), gate(f"## Gate QA {old}", login="mallory", n=2)], sha) == [])
+    case("gate: a comment not starting with the heading fails", gate_failures(both, [gate(f"Gate QA {sha}")], sha) != [])
+    case("gate: missing label fails", gate_failures({"gate:qa"}, [gate(f"## Gate QA {sha}")], sha) != [])
+
+    # DCO
+    def commit(msg, email="a@b.pt", parents=1):
+        return {"sha": "0123456789abcdef", "parents": [{}] * parents, "commit": {"message": msg, "author": {"email": email}}}
+
+    case("dco: signed-off passes", dco_failures([commit("feat: x\n\nSigned-off-by: Ana <a@b.pt>")]) == [])
+    case("dco: email case is ignored", dco_failures([commit("x\n\nSigned-off-by: Ana <A@B.PT>")]) == [])
+    case("dco: no sign-off fails", dco_failures([commit("feat: x")]) != [])
+    case("dco: another email fails", dco_failures([commit("x\n\nSigned-off-by: Ana <c@d.pt>")]) != [])
+    case("dco: a merge commit is skipped", dco_failures([commit("Merge branch", parents=2)]) == [])
+    case("dco: one bad commit among good ones fails", len(dco_failures([commit("x\n\nSigned-off-by: A <a@b.pt>"), commit("y")])) == 1)
+
+    # forbidden constructs
+    for src in ("def f := IO.println \"x\"", "#eval 1 + 1", "syntax \"foo\" : term", "theorem t : True := sorry",
+                "-- note\n#eval 1", "def s := \"--\"; #eval 1", "def s := \"/-\"\n#eval 1\ndef t := \"-/\"",
+                "/- a /- b -/ #eval 1 -/ #eval 2", "import Lean", "import Lean.Elab.Command", "run_cmd foo",
+                "@[extern \"c\"] def f := 1", "@[inline, extern \"c\"] def f := 1", "initialize x : IO.Ref Nat <- IO.mkRef 0",
+                "elab \"foo\" : term => pure x", "axiom a : False", "unsafe def f := 1", "set_option maxHeartbeats 0 in\nexample := rfl",
+                "def c := '\"'\n#eval 1"):
+        case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
+    for src in ("/- #eval 1 -/ def f := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1",
+                "macro \"foo\" : term => `(1)", "def elaborate := 1", "def initialized := 1", "def x := 1 -- sorry",
+                "/- /- #eval 1 -/ sorry -/ def f := 1", "theorem t : True := trivial", "def f (x' : Nat) := x'",
+                "def MonadIO.x := 1"):
+        case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
+    case("content: a Law/Acts module needs a header", content_failures("Law/Acts/x.lean", "def f := 1") != [])
+    case("content: a .py is compiled, not run", content_failures("tools/x.py", "import os\nos.system('exit 1')\n") == [])
+    case("content: a .py syntax error fails", content_failures("tools/x.py", "def (:\n") != [])
+
+    # .claude/settings.json
+    def cfg(allow=("Bash(ls:*)",), deny=("Bash(rm:*)", "Read(.env)"), hooks=None, mode=None):
+        d = {"permissions": {"allow": list(allow), "deny": list(deny)}}
+        if hooks is not None:
+            d["hooks"] = hooks
+        if mode:
+            d["permissions"]["defaultMode"] = mode
+        return json.dumps(d)
+
+    base = cfg()
+    case("settings: unchanged passes", settings_weakened(base, base) == [])
+    case("settings: absent on both sides passes", settings_weakened(None, None) == [])
+    case("settings: one more allow fails", settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))) != [])
+    case("settings: one less deny fails", settings_weakened(base, cfg(deny=("Bash(rm:*)",))) != [])
+    case("settings: one less allow passes", settings_weakened(base, cfg(allow=())) == [])
+    case("settings: one more deny passes", settings_weakened(base, cfg(deny=("Bash(rm:*)", "Read(.env)", "Bash(sudo:*)"))) == [])
+    case("settings: hooks fail", settings_weakened(base, cfg(hooks={"Stop": []})) != [])
+    case("settings: defaultMode fails", settings_weakened(base, cfg(mode="bypassPermissions")) != [])
+    case("settings: deleted fails", settings_weakened(base, None) != [])
+    case("settings: invalid JSON fails", settings_weakened(base, "{") != [])
+    case("settings: rewritten with the same entries passes", settings_weakened(base, json.dumps(json.loads(base), indent=4)) == [])
+
+    # decisão-humana
+    wf = ["tools/ci_check.py", ".github/workflows/policy.yml"]
+    for path in wf:
+        r = human_reasons([path], 10, [])
+        case(f"human: {path} needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    r = human_reasons([SETTINGS], 10, settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
+    case("human: a weaker settings.json needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    r = human_reasons(["Law/Acts/x.lean"], CAP + 1, [])
+    case("human: above the cap needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    case("human: at the cap does not", human_reasons(["Law/Acts/x.lean"], CAP, []) == [])
+    case("human: other tools and sensitive paths do not", human_reasons(["tools/coverage.py", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], 10, []) == [])
+
+    # sync PRs: exempt from size, but not from decisão-humana
+    for path in wf:
+        r = sync_reasons([path], [])
+        case(f"sync: {path} still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    r = sync_reasons([SETTINGS], settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
+    case("sync: a weaker settings.json still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+    case("sync: other paths pass without the label", sync_reasons(["Law/Acts/x.lean", "tools/coverage.py", "CONTRIBUTING.md"], []) == [])
+
+    print(f"{sum(results)} of {len(results)} cases passed")
+    return 0 if all(results) else 1
 
 
 def acts_modules():
@@ -218,12 +617,19 @@ def main():
     p.add_argument("--base", default="origin/main")
     p.add_argument("--build", action="store_true")
     p.add_argument("--build-all", action="store_true")
+    p.add_argument("--self-test", action="store_true")
     args = p.parse_args()
+    if args.self_test:
+        sys.exit(self_test())
     if args.build or args.build_all:
         sys.exit(build(args))
     if not (args.issue or args.pr):
         p.error("give --issue <n> (local) or --pr <n> (CI)")
-    sys.exit(check(args))
+    try:
+        sys.exit(check(args))
+    except ApiError as e:
+        print("FAIL could not read from GitHub:", e)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

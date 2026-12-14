@@ -1,5 +1,9 @@
 # pt_lean: como trabalhar aqui
 
+**External contributors:** follow `CONTRIBUTING.md`. If you use Claude Code, ignore the maintainers' session team
+(`.claude/roles/`, `.claude/protocol.md`, `.claude/processo.md`); `tools/FORMALIZING.md` and `.claude/rules/` still
+apply.
+
 Fork `dcosta500/pt_lean` de `luistodobom/pt_lean`: formalização em Lean 4 da legislação portuguesa consolidada (DRE).
 Trabalha aqui uma equipa de sessões Claude: coordenador, engenheiro, QA e conselheiro.
 O humano fala só com o coordenador.
@@ -9,7 +13,8 @@ O humano fala só com o coordenador.
 | O quê | Onde |
 |---|---|
 | O que o projeto é e não é | `CHARTER.md` |
-| Fluxo, verificação, aprovações, tamanho dos PRs, git | `CONTRIBUTING.md` |
+| Regras para toda a gente: issue, fork, ramo, commits, DCO, gate | `CONTRIBUTING.md` |
+| O processo da equipa (sessões, worktrees, sync, merge) | `.claude/processo.md` |
 | Regras entre sessões (reservas, mensagens, quem pergunta) | `.claude/protocol.md` |
 | O teu papel | `.claude/roles/<papel>.md` |
 | Como formalizar (regras de conteúdo) | `tools/FORMALIZING.md`, com os ajustes de `.claude/rules/lean.md` |
@@ -20,7 +25,7 @@ O humano fala só com o coordenador.
 - O tracker são as issues de `dcosta500/pt_lean`. Todo o comando `gh` leva `--repo dcosta500/pt_lean`: num fork, o `gh`
   abre PRs no repositório original por omissão.
 - Nada vai para o original (`upstream`): nem push, nem issues, nem PRs, nem comentários. Contribuir para lá é decisão
-  só do humano (ver `CONTRIBUTING.md`, «Contribuir para o original»).
+  só do humano (ver `.claude/processo.md`, «Contribuir para o original»).
 
 ## Setup (uma vez por máquina)
 
@@ -48,5 +53,5 @@ Confere: `lean --version` diz 4.23.0 e `python3 tools/batches.py show <id>` impr
 
 ## Checkout principal
 
-`/Users/diogo/Documents/pt_lean` fica sempre em `main`, sem alterações. Ninguém edita ali: o trabalho de cada issue
-faz-se na sua worktree, em `.worktrees/<issue>`.
+O checkout principal (a raiz do repositório) fica sempre em `main`, sem alterações. Ninguém edita ali: o trabalho de
+cada issue faz-se na sua worktree, em `.worktrees/<issue>`.
