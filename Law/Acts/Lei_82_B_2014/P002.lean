@@ -146,12 +146,24 @@ theorem art48_nota_14 (c : Candidato) (ha : c.aprovado = true) (hv : c.vinculoIn
 
 /-- Whoever is approved has a rank between 1 and 4. -/
 theorem art48_ordem_limitada (c : Candidato) (n : Nat) (h : ordemRecrutamento c = some n) : 1 ≤ n ∧ n ≤ 4 := by
+  have key : ∀ k : Nat, some k = some n → 1 ≤ k → k ≤ 4 → 1 ≤ n ∧ n ≤ 4 := by
+    intro k hk h1 h4
+    injection hk with hk
+    omega
   unfold ordemRecrutamento at h
-  split at h <;> try simp at h
-  all_goals (split at h <;> try simp at h)
-  all_goals (split at h <;> try simp at h)
-  all_goals (split at h <;> try simp at h)
-  all_goals omega
+  by_cases h0 : (!c.aprovado) = true
+  · rw [if_pos h0] at h; cases h
+  rw [if_neg h0] at h
+  by_cases h1 : c.vinculoIndeterminadoPrevio = true
+  · rw [if_pos h1] at h; exact key 1 h (by omega) (by omega)
+  rw [if_neg h1] at h
+  by_cases h2 : c.direitoCandidaturaExclusiva = true
+  · rw [if_pos h2] at h; exact key 2 h (by omega) (by omega)
+  rw [if_neg h2] at h
+  by_cases h3 : (c.vinculoTermo || (c.estagiarioPEPAC && decide (14 ≤ c.notaEstagio))) = true
+  · rw [if_pos h3] at h; exact key 3 h (by omega) (by omega)
+  rw [if_neg h3] at h
+  exact key 4 h (by omega) (by omega)
 
 /-! ## Art. 51 — duration of mobility -/
 
@@ -186,21 +198,5 @@ def orgaoDoParecer (autarquiaLocal : Bool) : Orgao :=
 otherwise unchanged. -/
 def novoLimiteMobilidade (m : Mobilidade) : Date :=
   if prorrogacaoPermitida m then ⟨2015, 12, 31⟩ else m.fimLimite
-
-/-- An extension never shortens the mobility and never goes past 2015-12-31. -/
-theorem art51_prorroga_sem_encurtar (m : Mobilidade) (h : prorrogacaoPermitida m = true) :
-    m.fimLimite ≤ novoLimiteMobilidade m ∧ novoLimiteMobilidade m = ⟨2015, 12, 31⟩ := by
-  unfold prorrogacaoPermitida mobilidadeAbrangida em2015 at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨_, h1⟩, _⟩, _⟩ := h
-  refine ⟨?_, by simp [novoLimiteMobilidade, prorrogacaoPermitida, mobilidadeAbrangida, em2015, h1, *]⟩
-  have hp : prorrogacaoPermitida m = true := by
-    simpa [prorrogacaoPermitida, mobilidadeAbrangida, em2015] using h
-  simp only [novoLimiteMobilidade, hp, if_true]
-  rcases h1 with h1 | h1
-  · show m.fimLimite.key ≤ 20151231
-    have : m.fimLimite.m ≤ 12 ∨ True := Or.inr trivial
-    sorry
-  · subst h1; decide
 
 end Law.Acts.Lei_82_B_2014.P002

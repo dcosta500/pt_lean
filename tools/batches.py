@@ -24,9 +24,12 @@ def plan():
     for a in arts:
         by[a["act"]].append(a)
     rank = lambda k: (0, TAX.index(k)) if k in TAX else (1, CORE.index(k)) if k in CORE else (2, -inbound.get(k, 0))
-    out, small = [], []
+    small = []
     used = collections.Counter()
     old = json.load(open(PLAN)) if os.path.exists(PLAN) else []
+    # batches already worked on keep their ids and article lists; the rest are planned again under new numbers
+    out = [b for b in old if os.path.exists(b["module"]) or os.path.exists(f"results/triage/{b['id']}.jsonl")]
+    done = len(out)
     for b in old:
         used[b["slug"]] = max(used[b["slug"]], b["part"])
     def emit(slug, items):
@@ -52,7 +55,7 @@ def plan():
     for ch in chunks([a for s in small for a in s]):
         emit("Varios", ch)
     json.dump(out, open(PLAN, "w"), ensure_ascii=False, indent=0)
-    print(len(out), "batches,", sum(len(b["articles"]) for b in out), "articles")
+    print(f"{len(out) - done} open batches, {sum(len(b['articles']) for b in out[done:])} articles ({done} batches already worked on kept)")
 
 
 def get(i):

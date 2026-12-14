@@ -538,7 +538,10 @@ theorem subsidio_limitado_paga_metade (ias rmc W Z rendaPadrao paga : Int) (hp :
     subsidioLimitado ias rmc W Z rendaPadrao paga ≤ formulaSubsidio ias rmc W Z := by
   unfold subsidioLimitado
   generalize formulaSubsidio ias rmc W Z = f
-  refine ⟨?_, ?_, ?_⟩ <;> omega
+  have key : ∀ f r p : Int,
+      2 * min (min f (r / 2)) (p / 2) ≤ p ∧ 2 * min (min f (r / 2)) (p / 2) ≤ r ∧
+      min (min f (r / 2)) (p / 2) ≤ f := by intros; omega
+  exact key f rendaPadrao paga
 
 /-- Cliff: at exactly 4 IAS a household still gets a positive subsidy of `Z` (before the caps);
 one cent above, nothing. -/
@@ -551,9 +554,11 @@ theorem degrau_aos_4_IAS (ias W Z rendaPadrao paga : Int) (h : 0 < ias) (hZ : 0 
     rw [if_neg (by simp)]
     unfold subsidioLimitado
     rw [formula_em_C ias W Z h]
-    omega
+    have key : ∀ z r p : Int, 2 * z ≤ r → 2 * z ≤ p → min (min z (r / 2)) (p / 2) = z := by intros; omega
+    exact key Z rendaPadrao paga hr hp
   · unfold subsidioRADA semApoioPorRMC
-    rw [if_pos (by simp; omega)]
+    have key : ∀ i : Int, 4 * i + 1 > 4 * i := by intro i; omega
+    rw [if_pos (decide_eq_true (key ias))]
 
 /-- The same function applies to RADE with the instalment in place of the rent. -/
 theorem rade_igual_rada (ias rmc W Z rendaPadrao x : Int) :
@@ -577,7 +582,8 @@ theorem reducao_composta_vs_linear :
 /-- Art. 59 n.º 4: with the opinion, an accepted proposal never exceeds half the renda-padrão. -/
 theorem parecer_aceite_limitado (base : Int) (k : Nat) (proposto rendaPadrao : Int) :
     subsidioNaRenovacao base k true true proposto rendaPadrao ≤ rendaPadrao / 2 := by
-  unfold subsidioNaRenovacao; simp; omega
+  unfold subsidioNaRenovacao; simp
+  exact Int.min_le_right _ _
 
 /-- Without the opinion the amount falls at each renewal. -/
 theorem sem_parecer_reduz (base : Int) (k : Nat) (hb : 0 ≤ base) (proposto rp : Int) :
@@ -585,11 +591,12 @@ theorem sem_parecer_reduz (base : Int) (k : Nat) (hb : 0 ≤ base) (proposto rp 
   unfold subsidioNaRenovacao
   simp only [Bool.false_eq_true, if_false]
   show reducao base k * 90 / 100 ≤ reducao base k
+  have step : ∀ x : Int, 0 ≤ x → 0 ≤ x * 90 / 100 ∧ x * 90 / 100 ≤ x := by intros; omega
   have : 0 ≤ reducao base k := by
     induction k with
     | zero => exact hb
-    | succ n ih => show 0 ≤ reducao base n * 90 / 100; exact Int.ediv_nonneg (by omega) (by omega)
-  omega
+    | succ n ih => exact (step _ ih).1
+  exact (step _ this).2
 
 /-- A tenth renewal is never admissible. -/
 theorem decima_renovacao_inadmissivel (termo pedido : Date) :
@@ -616,16 +623,23 @@ theorem entrega_na_suspensao_reativa (u hoje r : Date) (h1 : r.key ≤ hoje.key)
 /-- A suspended support has not yet reached the end of the maximum suspension. -/
 theorem suspenso_dentro_do_limite (u hoje : Date) (e : Option Date)
     (h : estadoApoio u hoje e = .suspenso) : u.key < hoje.key ∧ hoje.key ≤ (fimSuspensao u).key := by
-  unfold estadoApoio at h
-  by_cases h1 : (match e with
-    | some r => decide (r.key ≤ hoje.key) && decide (r.key ≤ (fimSuspensao u).key)
-    | none => false) = true
-  · simp [h1] at h
-  · by_cases h2 : hoje.key ≤ u.key
-    · simp [h1, h2] at h
-    · by_cases h3 : hoje.key ≤ (fimSuspensao u).key
-      · exact ⟨by omega, h3⟩
-      · simp [h1, h2, h3] at h
+  have key : ∀ (resolvido : Bool),
+      (if resolvido = true then EstadoApoio.ativo
+        else if hoje.key ≤ u.key then EstadoApoio.ativo
+        else if hoje.key ≤ (fimSuspensao u).key then EstadoApoio.suspenso
+        else EstadoApoio.cessado) = .suspenso →
+      u.key < hoje.key ∧ hoje.key ≤ (fimSuspensao u).key := by
+    intro resolvido hr
+    by_cases h1 : resolvido = true
+    · rw [if_pos h1] at hr; cases hr
+    rw [if_neg h1] at hr
+    by_cases h2 : hoje.key ≤ u.key
+    · rw [if_pos h2] at hr; cases hr
+    rw [if_neg h2] at hr
+    by_cases h3 : hoje.key ≤ (fimSuspensao u).key
+    · exact ⟨Nat.lt_of_not_le h2, h3⟩
+    · rw [if_neg h3] at hr; cases hr
+  exact key _ h
 
 /-- Art. 68 n.º 3: one impeded member impedes the household. -/
 theorem membro_impedido_impede_agregado (l : Leitura68n2) (ms : List Membro68) (m : Membro68) (cand : Date)

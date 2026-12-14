@@ -441,16 +441,18 @@ theorem approval_readings_agree (f a : Nat) : statutesApproved f (f + a) = statu
 
 /-- Reading A of art. 14 n.º 4 never exceeds reading B, and they differ: donations of 1000.00 against a cap of 1100.00. -/
 theorem donation_A_le_B (d t : Int) (hd : 0 ≤ d) (ht : 0 ≤ t) : deductibleDonation d t ≤ deductibleDonationB d t := by
-  unfold deductibleDonation deductibleDonationB
-  omega
+  have key : ∀ d c : Int, 0 ≤ d → 0 ≤ c → min (d * 120 / 100) c ≤ min d c * 120 / 100 := by
+    intros; omega
+  have cap : ∀ t : Int, 0 ≤ t → 0 ≤ t * 8 / 1000 := by intros; omega
+  exact key d (t * 8 / 1000) hd (cap t ht)
 
 theorem donation_readings_differ :
     deductibleDonation 100000 13750000 = 110000 ∧ deductibleDonationB 100000 13750000 = 120000 := by decide
 
 /-- The IRS quota is exactly the floor of one two-hundredth (0.5 %) of the tax assessed. -/
 theorem irsQuota_eq (x : Int) : irsQuota x = x / 200 := by
-  unfold irsQuota
-  rw [Int.mul_comm]; omega
+  have key : ∀ y : Int, y * 500 / 100000 = y / 200 := by intro y; omega
+  exact key x
 
 /-- The leaders table is monotone up to 20000 members. -/
 theorem minLeaders_monotone_to_20000 (a b : Nat) (h : a ≤ b) (hb : b ≤ 20000) :

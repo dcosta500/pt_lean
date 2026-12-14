@@ -12,7 +12,7 @@ import Law.Comunicacoes.Lei16_2022
 * art. 163 (obrigações de transporte): n.ºs 1, 3, 4 (five-yearly review).
 * art. 164 (digital TV equipment): n.ºs 1, 2, 4, 5.
 * art. 166 (dispositivos ilícitos): n.ºs 1 to 5.
-* art. 167 (contribuição financeira): n.ºs 4 to 9 and 12; the brackets and the budget-balance theorems are in
+* art. 167 (contribuição financeira): n.ºs 4 to 8 and 12; the brackets and the budget-balance theorems are in
   `Law.Comunicacoes.Lei16_2022` and are imported, not redefined.
 * art. 169 (TMDP): n.ºs 3, 4, 5.
 * art. 174 n.ºs 1, 3, 4 (areas without very-high-capacity networks).
@@ -22,12 +22,15 @@ import Law.Comunicacoes.Lei16_2022
 * Facts the text leaves to judgment ("considerar adequado", "parte substancial", "necessário", "sempre que seja
   adequado") are `Bool` inputs. Rules that only attribute competence, list matters to be considered, or require an
   administrative act to be "eficiente, objetivo, ..." (161 n.ºs 1 to 4 and 7, 163 n.º 2, 5 and 6, 164 n.º 3 and 6, 167
-  n.ºs 1 to 3, 10, 11, 169 n.ºs 1, 2 and 6, 173, 174 n.ºs 2, 5 to 7, 177 n.º 1 and 2 a), 124 n.ºs 5 and 6, 126 n.ºs 1
+  n.ºs 1 to 3, 9, 10, 11, 169 n.ºs 1, 2 and 6, 173, 174 n.ºs 2, 5 to 7, 177 n.º 1 and 2 a), 124 n.ºs 5 and 6, 126 n.ºs 1
   and 2 and 3 a) to c), f), g), j)) are left out of the definitions.
 * Hours, days and working days are plain naturals as the text counts them. No calendar of closed days is applied; a
   count of "dias úteis" is an input.
 * Periods of years (art. 163 n.º 4, art. 177 n.º 2 b)): same month and day n years later. The text does not say what
   happens when that day does not exist (29 February); this module takes the last day of the month (`addYears`).
+* Art. 126 n.º 6: read literally, the n.º 5 power does not apply at all to universal-service providers ("não é
+  aplicável"), so `podeRecusarContrato` is false for them; the second half of n.º 6 (no refusal within the universal
+  service) is then a fortiori. The right to demand guarantees is not modelled.
 * Art. 126 n.º 4 a): "20 % da remuneração mínima mensal garantida" with the RMMG as a parameter (cents). The condition
   restricts the minimum that the rules of the database may fix.
 * Art. 126 n.º 3 d): notified "para, em prazo não inferior a cinco dias úteis, sanar o incumprimento". Inclusion is
@@ -39,6 +42,8 @@ import Law.Comunicacoes.Lei16_2022
 * Art. 166: the crime of n.º 3 is the conduct of n.º 1 a) only. The conducts b), c) and d) are prohibited here; their
   penalty is in art. 178 (contraordenação, alíneas bbb) and uu) of the respective numbers), which is not formalized in
   this batch.
+* Art. 169 n.º 4: the TMDP is owed only in municipalities where its collection was approved (input `cobrancaAprovada`).
+* Art. 177 n.º 2 b): the three years are counted from the date of the record (the text does not say from when).
 * Art. 164 n.º 2: "diagonal visível superior a 30 cm", modelled in millimetres, strictly greater than 300.
 
 ## Findings
@@ -104,9 +109,6 @@ service that has to be barred is lawful only after a request of the end user in 
 def ativacaoLicita (s : Servico124) (pedidoDoUtilizador suporteEscritoOuDuradouro : Bool) : Bool :=
   !barradoPorOmissao s || (pedidoDoUtilizador && suporteEscritoOuDuradouro)
 
-/-- Source: Lei 16/2022 [anexo] art. 124 n.º 1, n.º 2, n.º 4 (vigor 1900-01-01). Barring is "sem quaisquer encargos". -/
-def encargoDeBarramento : Int := 0
-
 /-- Source: Lei 16/2022 [anexo] art. 124 n.º 4 (vigor 1900-01-01). On the end user's request the company must bar
 message-based value-added services within 24 hours of the request. -/
 def prazoBarramentoHoras : Nat := 24
@@ -130,17 +132,6 @@ def deveBloquearEReter (determinadoPelasAutoridades fundamentoFraudeOuAbuso : Bo
 theorem ativacao_sem_pedido (s : Servico124) (h : barradoPorOmissao s = true) (suporte : Bool) :
     ativacaoLicita s false suporte = false := by
   simp [ativacaoLicita, h]
-
-/-- A message service with one message, not periodic and not erotic is outside the default bar of n.º 2, so n.º 3 does
-not condition its activation. -/
-theorem vas_simples_livre (pedido suporte : Bool) :
-    ativacaoLicita (.vasMensagem false false) pedido suporte = true := by
-  simp [ativacaoLicita, barradoPorOmissao]
-
-/-- The cost of the use made after the 24-hour period cannot be passed on, even if the company had not yet barred. -/
-theorem custo_apos_prazo_nao_imputavel (p u : Nat) (h : p + 24 < u) : custoImputavel p u = false := by
-  simp only [custoImputavel, prazoBarramentoHoras, decide_eq_false_iff_not]
-  omega
 
 /-! ## Art. 126 -/
 

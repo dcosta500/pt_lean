@@ -104,9 +104,10 @@ the percentage applies to the payments minus the part tied to the deduction of a
 def refund374 (y : Nat) (payments deductionShare : Cents) : Option Int :=
   (refundPct y).map fun r => scaled (payments - deductionShare) r
 
-/-- Source: RAR 22/1985 [anexo] art. 374 (vigor 1900-01-01). The refund is paid in the month following that in which the amount was made
-available to the Commission. -/
-def refundMonth (madeAvailable : Date) : Date := addMonths ⟨madeAvailable.y, madeAvailable.m, 1⟩ 1
+/-- Source: RAR 22/1985 [anexo] art. 374 (vigor 1900-01-01). The refund is paid "durante o mês seguinte àquele em que foi posto à disposição
+da Comissão": the payment date falls in the calendar month after the month of availability. -/
+def refundPaidInTime (madeAvailable payment : Date) : Prop :=
+  payment.y * 12 + payment.m = madeAvailable.y * 12 + madeAvailable.m + 1
 
 /-- The refund percentage never increases from one year to the next, never exceeds 100 %. -/
 theorem refundPct_none (y : Nat) (h : ¬ (1986 ≤ y ∧ y ≤ 1991)) : refundPct y = none := by
@@ -162,9 +163,10 @@ def safeguardRequestLimit (equivalentTransitionalDerogation : Bool) : Date :=
 def safeguardRequestInTime (equivalentTransitionalDerogation : Bool) (day : Date) : Prop :=
   day ≤ safeguardRequestLimit equivalentTransitionalDerogation
 
-/-- Source: RAR 22/1985 [anexo] art. 379 n.º 4 (vigor 1900-01-01). Luxembourg labour market: request possible until 1995-12-31 (rest of the
+/-- Source: RAR 22/1985 [anexo] art. 379 n.º 4 (vigor 1900-01-01). Luxembourg labour market: the protective measures, once authorized,
+may be applied only temporarily, until 1995-12-31 (the date bounds the application of the measures, not the request; rest of the
 paragraph cut off in the DB text). -/
-def luxembourgRequestInTime (day : Date) : Prop := day ≤ d 1995 12 31
+def luxembourgMeasuresInTime (day : Date) : Prop := day ≤ d 1995 12 31
 
 /-- The Commission's deadlines of art. 379 n.º 2. -/
 inductive CommissionCase
@@ -209,20 +211,23 @@ def assemblyMeetingInTime (accession meeting : Date) : Prop :=
 
 /-! ### Article 394 -/
 
-/-- Source: RAR 22/1985 [anexo] art. 394 n.º 1 (vigor 1900-01-01). The agricultural regulation (and the amendments the Act introduces) apply only
-from 1986-03-01. -/
-def agriRulesApply (day : Date) : Prop := d 1986 3 1 ≤ day
+/-- Source: RAR 22/1985 [anexo] art. 394 n.º 1 e 2 (vigor 1900-01-01). The agricultural regulation (and the amendments the Act introduces) apply
+only from 1986-03-01, except that the deferral does not apply to the adaptations of CAP acts made under art. 396 to fix the qualified
+majority in management committees (n.º 2; `qualifiedMajorityAdaptation`). -/
+def agriRulesApply (qualifiedMajorityAdaptation : Bool) (day : Date) : Prop :=
+  qualifiedMajorityAdaptation = true ∨ d 1986 3 1 ≤ day
 
 /-- Source: RAR 22/1985 [anexo] art. 394 n.º 3 (vigor 1900-01-01). Until 1986-02-28 trade with the new Member States follows the regime applied
 before (the continuation of the sentence is cut off in the DB text). -/
 def preAccessionTradeRegime (day : Date) : Prop := day ≤ d 1986 2 28
 
-/-- The deferral of n.º 1 starts the day after the end of the n.º 3 regime, and the two never overlap. -/
+/-- The deferral of n.º 1 starts the day after the end of the n.º 3 regime, and (outside the n.º 2 adaptations) the two never overlap. -/
 theorem deferral_no_gap :
-    d 1986 3 1 = Date.addDays (d 1986 2 28) 1 ∧ ∀ t, ¬ (agriRulesApply t ∧ preAccessionTradeRegime t) := by
+    d 1986 3 1 = Date.addDays (d 1986 2 28) 1 ∧ ∀ t, ¬ (agriRulesApply false t ∧ preAccessionTradeRegime t) := by
   refine ⟨by decide +kernel, fun t => ?_⟩
   have : ∀ a b : Date, (a ≤ b) ↔ a.key ≤ b.key := fun _ _ => Iff.rfl
   simp only [agriRulesApply, preAccessionTradeRegime, this, d, Date.key]
+  simp
   omega
 
 /-! ### Articles 398 and 399 -/

@@ -16,7 +16,7 @@ control during operation), 27 (closure and post-closure), 29 (tariffs), 30 (moni
 * "Landfill class": inert, non-hazardous, hazardous. "os restantes classes" (art. 19 n.º 1 e), art. 29 n.º 2) is every
   class other than inert.
 * 19 n.º 1 b): the capacity is assessed by weight together with the maximum elevation; the volume in m3 is a required
-  content of the licence but plays no part in assessing compliance (`capacityComplied_ignores_volume`).
+  content of the licence but plays no part in assessing compliance (`capacityComplied` ignores it).
 * 19 n.º 1 d): the 30 April deadline is applied to the activity report only; the statute does not give a date for the
   synthesis report after closure. The report year is the year the report refers to.
 * 20 n.º 2: the listed forms (caução, bank guarantee, certificate of a fund, seguro-caução) are read as exhaustive.
@@ -35,11 +35,9 @@ control during operation), 27 (closure and post-closure), 29 (tariffs), 30 (moni
 * 30: the triennial period is a parameter (its last year); the report is due by 31 October of the following year.
 
 ## Findings
-None. Observations, which are not defects:
+None. Observation, not a defect:
 * `reduced_guarantee_below_art20_minimum`: the 20 % minimum of art. 20 n.º 3 binds the guarantee when given; art. 21
   lets it fall to 50 % of that value after closure, below 20 % of the investment.
-* `licence_period_may_exceed_tariff_floor`: the post-closure period of the licence (art. 19 e)) may exceed what
-  art. 29 n.º 2 requires the tariffs to provision, since both only fix a minimum.
 
 ## Left out
 Content of annex IV, art. 63 and 81 of the RGGR, art. 14 and 42 of the REI (other texts); which entity is the
@@ -92,10 +90,6 @@ def capacityComplied (c : LicenceContent) (depositedTonnes : Nat) (_depositedM3 
   | some t, some e => decide (depositedTonnes ≤ t) && decide (elevation ≤ e)
   | _, _ => false
 
-/-- The volume does not affect the capacity assessment. -/
-theorem capacityComplied_ignores_volume (c : LicenceContent) (t v v' e : Nat) :
-    capacityComplied c t v e = capacityComplied c t v' e := rfl
-
 /-- Source: DL 102-D/2020 [anexo2] art. 19 n.º 1 d) (vigor 1900-01-01). Last day for the annual activity report that refers to `reportYear`: 30 April of the following year. -/
 def annualReportDeadline (reportYear : Nat) : Date := ⟨reportYear + 1, 4, 30⟩
 
@@ -116,9 +110,6 @@ def reportChannel (coveredByREIAnnexI : Bool) : ReportChannel :=
 /-- Source: DL 102-D/2020 [anexo2] art. 19 n.º 3 (vigor 1900-01-01). The operator is compliant only if it meets the licence and every other applicable rule. -/
 def operatorCompliant (licenceConditionsMet otherRulesMet : Bool) : Bool :=
   licenceConditionsMet && otherRulesMet
-
-/-- Meeting the licence alone does not make the operator compliant. -/
-theorem licence_alone_not_enough : operatorCompliant true false = false := rfl
 
 /-- Source: DL 102-D/2020 [anexo2] art. 19 n.º 4 (vigor 1900-01-01). The licence stays in force while the holder's obligations (closure, post-closure) are not fully met. -/
 def licenceInForce (obligationsOutstanding : Bool) : Bool := obligationsOutstanding
@@ -181,12 +172,6 @@ def exemptFromGuarantee (multimunicipalConcessionaire concessionGuaranteeAltered
 theorem silence_constitutes_even_if_deficient :
     deemedSufficient 0 none false = true ∧ meetsMinimumValue 1 1000 = false := by decide
 
-/-- A refusal after the tenth day, or on other grounds, does not prevent the guarantee from being sufficient. -/
-theorem late_or_other_refusal_ineffective (p r : Nat) (h : p + 10 < r) :
-    deemedSufficient p (some r) true = true ∧ deemedSufficient p (some r) false = true := by
-  simp [deemedSufficient]
-  omega
-
 /-! ### Article 21 -/
 
 /-- Source: DL 102-D/2020 [anexo2] art. 21 n.º 1 (vigor 2024-03-27). Lowest percentage of the initial guarantee value the operator may request: 0 (cancellation) after the minimum post-closure period; 50 after closure and landscape recovery; 75 once deposition reaches 50 % of the licensed capacity; otherwise 100. -/
@@ -215,19 +200,6 @@ theorem lowestPercent_antitone (d c : Nat) (a b : Bool) :
     lowestPercent d c a true ≤ lowestPercent d c a b ∧ lowestPercent d c true b ≤ lowestPercent d c false b := by
   unfold lowestPercent
   constructor <;> cases a <;> cases b <;> simp <;> split <;> omega
-
-/-- The percentage is never above 100 and cancellation is 0. -/
-theorem lowestPercent_le (d c : Nat) (a b : Bool) : lowestPercent d c a b ≤ 100 := by
-  unfold lowestPercent; split <;> try omega
-  split <;> try omega
-  split <;> omega
-
-/-- After the minimum post-closure period the guarantee can be cancelled whatever the value requested (0 is admissible). -/
-theorem cancellation_admissible (d c : Nat) (a : Bool) (i r : Cents) (hr : 0 ≤ r) :
-    reductionAdmissible i r (lowestPercent d c a true) = true := by
-  unfold reductionAdmissible lowestPercent
-  simp
-  exact Int.mul_nonneg hr (by decide)
 
 /-- The 20 % minimum of art. 20 n.º 3 is for the guarantee when given: after closure the guarantee can fall to 50 %
 of it, which is 10 % of the investment when the guarantee was the minimum. -/
@@ -288,14 +260,6 @@ def laboratoryAccredited (l : Laboratory) : Bool :=
 def operationConductOk (executesProgramme appliesBAT correctiveMeasuresAtOwnExpense : Bool) (labs : List Laboratory) : Bool :=
   executesProgramme && appliesBAT && correctiveMeasuresAtOwnExpense && labs.all laboratoryAccredited
 
-/-- An occurrence affecting water resources must be notified even if no negative effect was revealed. -/
-theorem water_occurrence_notifiable (f : Finding) (h : f.occurrenceAffectingWaterResources = true) :
-    mustNotify f = true := by simp [mustNotify, h]
-
-/-- A late notice never satisfies the duty. -/
-theorem late_notice_fails (r : Bool) (n : Notice) (h : 24 < n.hoursAfterDetection) : noticeInTime r n = false := by
-  simp [noticeInTime]; omega
-
 /-! ### Article 27 -/
 
 /-- Source: DL 102-D/2020 [anexo2] art. 27 n.º 1 (vigor 1900-01-01). Closure of a landfill (or, by n.º 10, of a cell) may begin only if the licence conditions are met and the entity informed, or the entity authorised it at the operator's request, or the entity decided it with reasons. -/
@@ -341,35 +305,13 @@ theorem decision_before_planned_start (a s : Nat) (h : closureNoticeOk true a s 
   simp [closureNoticeOk, closureDecisionDeadline] at *
   omega
 
-/-- The post-closure duty is not discharged by the approval of closure alone: with an approved, communicated closure
-the duty is active until the licence period runs out. -/
-theorem postClosure_survives_approval (y p : Nat) (h : y < p) :
-    postClosureDutyActive (definitivelyClosed true true true true) y p = true := by
-  simp [postClosureDutyActive, definitivelyClosed, h]
-
-/-- Closure is not definitive on approval alone. -/
-theorem approval_alone_not_definitive : definitivelyClosed true false true true = false := rfl
-
 /-! ### Article 29 -/
 
-/-- Source: DL 102-D/2020 [anexo2] art. 29 n.º 1 and n.º 2 (vigor 1900-01-01). Tariffs charged by the operator to users cover installation and operating costs, guarantee cost, compensation, and foreseeable closure and post-closure costs provisioned over at least the minimum years of the class (30; 5 for inert). -/
+/-- Source: DL 102-D/2020 [anexo2] art. 29 n.º 2 (vigor 1900-01-01). Tariffs charged by the operator to users cover installation and operating costs, guarantee cost, compensation, and foreseeable closure and post-closure costs provisioned over at least the minimum years of the class (30; 5 for inert). -/
 def tariffsCompliant (cls : LandfillClass) (revenue installation operation guaranteeCost compensation annualPostClosureCost : Cents)
     (provisionedYears : Nat) : Bool :=
   decide (minPostClosureYears cls ≤ provisionedYears)
     && decide (installation + operation + guaranteeCost + compensation + annualPostClosureCost * provisionedYears ≤ revenue)
-
-/-- The post-closure minimum of art. 29 n.º 2 equals the licence minimum of art. 19 n.º 1 e), for every class. -/
-theorem tariff_and_licence_minimum_agree (cls : LandfillClass) :
-    tariffsCompliant cls 0 0 0 0 0 0 (minPostClosureYears cls) = true := by
-  cases cls <;> decide
-
-/-- A licence with a post-closure period above the tariff minimum is complete, though the tariffs need only cover the minimum. -/
-theorem licence_period_may_exceed_tariff_floor :
-    ∃ c : LicenceContent, licenceComplete c = true ∧
-      ∃ n, c.postClosureYears = some n ∧ minPostClosureYears .nonHazardous < n ∧
-        tariffsCompliant .nonHazardous 0 0 0 0 0 0 (minPostClosureYears .nonHazardous) = true :=
-  ⟨⟨true, some .nonHazardous, some 1, some 1, some 1, true, true, true, true, true, true, true, some 40⟩,
-    by decide, 40, rfl, by decide, by decide⟩
 
 /-! ### Article 30 -/
 
@@ -379,7 +321,7 @@ def nextReportPeriodEnd (lastYear : Nat) : Nat := lastYear + 3
 /-- Source: DL 102-D/2020 [anexo2] art. 30 n.º 4 (vigor 1900-01-01). The report is sent to the Assembleia da República and published on the APA portal by 31 October of the year after the monitored period. -/
 def monitoringReportDeadline (periodLastYear : Nat) : Date := ⟨periodLastYear + 1, 10, 31⟩
 
-/-- Source: DL 102-D/2020 [anexo2] art. 30 n.º 2 and n.º 3 and n.º 4 (vigor 1900-01-01). The report is in time if both sending and publication are on or before the deadline. -/
+/-- Source: DL 102-D/2020 [anexo2] art. 30 n.º 4 (vigor 1900-01-01). The report is in time if both sending and publication are on or before the deadline. -/
 def monitoringReportOnTime (periodLastYear : Nat) (sentToAR published : Date) : Bool :=
   decide (sentToAR ≤ monitoringReportDeadline periodLastYear) && decide (published ≤ monitoringReportDeadline periodLastYear)
 

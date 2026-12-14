@@ -119,27 +119,71 @@ def load():
         where a.source='dre' and f.kind in ('Artigo','Base') and coalesce(f.revoked,0)=0 and (a.revoked_by is null or a.revoked_by='')
         order by a.id,f.ord""").fetchall()
     arts = []
+    block, top, seg = None, 0, 0
     for key, title, ctx, label, epi, text, o, vigor, path in rows:
+        if (key, ctx) != block:
+            block, top, seg = (key, ctx), 0, 0
+        num = int(m[0]) if (m := re.match(r"\d+", label or "")) else 0
+        if 0 < num <= 3 and top >= 10:  # numbering restarts: another text republished in the same annex
+            top, seg = 0, seg + 1
+        top = max(top, num)
         kinds = [k for k, r in FORMAL.items() if r.search(text or "")]
-        arts.append(dict(act=key, title=title, ctx=ctx, label=label, epigraph=epi, kinds=kinds, n=len(text or ""), ord=o, vigor=vigor, code=code_of(path),
+        arts.append(dict(act=key, title=title, ctx=ctx, label=label, epigraph=epi, kinds=kinds, n=len(text or ""), ord=o, vigor=vigor, code=f"{code_of(path)}#{seg}",
                          amends=amending(text or "")))
     return arts
 
 
+def batch_of(path):
+    """Batch id behind a module or triage file."""
+    m = re.match(r"Law/Acts/([^/]+)/P(\d+)\.lean$", path)
+    return f"{m[1]}_{m[2]}" if m else os.path.basename(path).rsplit(".", 1)[0]
+
+
+def planned():
+    """batch id -> ords it was asked to cover."""
+    if not os.path.exists("results/batches.json"):
+        return {}
+    return {b["id"]: {(x["act"], x["ord"]) for x in b["articles"]} for b in json.load(open("results/batches.json"))}
+
+
 def status(arts):
     c = cited({a["act"] for a in arts})
-    tri = {}
+    tri = collections.defaultdict(set)
     for path in glob.glob("results/triage/*.jsonl"):
         for l in open(path):
             if l.strip():
                 r = json.loads(l)
-                tri[(r["act"], r["ctx"], str(r["label"]))] = r["why"]
-    cop = copies(arts)
+                tri[(r["act"], r["ctx"], str(r["label"]))].add(path)
+    cop, plan = copies(arts), planned()
+    same = collections.defaultdict(list)  # articles that a citation (act, ctx, label) cannot tell apart
     for a in arts:
-        mods = c.get((a["act"], a["ctx"], a["label"]), set()) | c.get((a["act"], None, a["label"]), set())
-        a["modules"] = sorted(mods)
-        a["status"] = "formalized" if mods else "triaged" if (a["act"], a["ctx"], a["label"]) in tri else \
-            "superseded-copy" if (a["act"], a["ctx"], a["code"]) in cop else "amending" if a["amends"] else "open"
+        a["copy"] = (a["act"], a["ctx"], a["code"]) in cop
+        same[a["act"], a["ctx"], a["label"]].append(a)
+
+    def owners(key, path):
+        """Which of the homonymous articles one module or triage file accounts for: exactly one unless its batch
+        was planned over several. Live texts are preferred to superseded republications."""
+        arts_ = same[key]
+        if len(arts_) == 1 or batch_of(path) == "_manual":  # hand-written decisions cover every homonym
+            return arts_
+        ords = plan.get(batch_of(path), set())
+        asked = [a for a in arts_ if (a["act"], a["ord"]) in ords]
+        if asked:
+            return asked
+        return ([a for a in arts_ if not a["copy"]] or arts_)[:1]
+
+    for a in arts:
+        a["modules"], a["triage"] = [], False
+    for key in same:
+        for path in sorted(c.get(key, set()) | c.get((key[0], None, key[2]), set())):
+            for a in owners(key, path):
+                a["modules"].append(path)
+        for path in tri.get(key, ()):
+            for a in owners(key, path):
+                a["triage"] = True
+    for a in arts:
+        a["status"] = "formalized" if a["modules"] else "triaged" if a["triage"] else \
+            "superseded-copy" if a["copy"] else "amending" if a["amends"] else "open"
     return arts
 
 

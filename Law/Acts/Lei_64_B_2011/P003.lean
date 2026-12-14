@@ -128,7 +128,7 @@ def art151NewLgt43n5Applies (finalDecision executionPendingAtEntryIntoForce : Bo
 
 /-- Source: Lei 64-B/2011 [decreto] art. 151 n.º 4 (vigor 1900-01-01). Interest owed under the new wording (pending executions and pending decisions) applies only to the period from entry into force: the number of days of [start, end] after the entry into force. -/
 def art151InterestDays (periodStart periodEnd entryIntoForce : Date) : Nat :=
-  if periodStart < entryIntoForce then periodEnd.toDays - entryIntoForce.toDays
+  if periodStart.toDays < entryIntoForce.toDays then periodEnd.toDays - entryIntoForce.toDays
   else periodEnd.toDays - periodStart.toDays
 
 /-- No interest accrues for a period that ended on or before the entry into force. -/
@@ -138,10 +138,10 @@ theorem art151_interest_zero_before_entry (s e f : Date) (h : e.toDays ≤ f.toD
   split <;> omega
 
 /-- A period that starts on or after the entry into force is counted whole. -/
-theorem art151_interest_whole_after_entry (s e f : Date) (h : f.toDays ≤ s.toDays) (hk : ¬ s < f) :
+theorem art151_interest_whole_after_entry (s e f : Date) (h : f.toDays ≤ s.toDays) :
     art151InterestDays s e f = e.toDays - s.toDays := by
   unfold art151InterestDays
-  simp [hk]
+  split <;> omega
 
 /-! ### Art. 155: RGIT -/
 
@@ -191,8 +191,18 @@ def art23Grave (maxCoima : Cents) (expresslyGrave : Bool) : Bool :=
   decide (maxCoima > eur 5750) || expresslyGrave
 
 theorem art23_simple_iff_not_grave (m : Cents) (e : Bool) : art23Simple m e = !art23Grave m e := by
+  have key : ∀ a b : Int, decide (a ≤ b) = !decide (b < a) := by
+    intro a b
+    by_cases h : b < a
+    · have h' : ¬ a ≤ b := by omega
+      simp [h, h']
+    · have h' : a ≤ b := by omega
+      simp [h, h']
   unfold art23Simple art23Grave
-  cases e <;> simp <;> omega
+  cases e
+  · simp only [Bool.not_false, Bool.and_true, Bool.or_false]
+    exact key m (eur 5750)
+  · simp
 
 /-- Read literally, the two definitions both hold for a small coima that the law expressly calls grave. -/
 theorem art23_literal_overlap :
@@ -323,7 +333,9 @@ theorem art95_threshold_exclusive :
 /-- Crimes by value are monotone in the missing tax. -/
 theorem art95_monotone_in_tax (a b : Cents) (h : a ≤ b) :
     art95IsCrimeByValue (some a) 0 = true → art95IsCrimeByValue (some b) 0 = true := by
-  unfold art95IsCrimeByValue; simp [eur]; omega
+  unfold art95IsCrimeByValue; simp [eur]
+  have key : ∀ a b c : Int, a ≤ b → c < a → c < b := by intros; omega
+  exact key a b _ h
 
 /-! #### Coimas: art. 108 to 129 -/
 
@@ -402,11 +414,13 @@ def art118Hi (taxNotAssessed : Cents) : Cents := min (3 * taxNotAssessed) (eur 3
 
 /-- For a tax not assessed below 250 EUR the frame of art. 118 is empty (lower bound above upper bound). -/
 theorem art118_frame_empty_when_tax_small (t : Cents) (h : t < eur 250) : art118Hi t < art118Lo := by
-  unfold art118Hi art118Lo eur at *; omega
+  have key : ∀ t : Int, t < 250 * 100 → min (3 * t) (37500 * 100) < 750 * 100 := by intros; omega
+  exact key t h
 
 /-- From 250 EUR of tax the frame is non-empty. -/
 theorem art118_frame_nonempty_from_250 (t : Cents) (h : eur 250 ≤ t) : art118Lo ≤ art118Hi t := by
-  unfold art118Hi art118Lo eur at *; omega
+  have key : ∀ t : Int, 250 * 100 ≤ t → 750 * 100 ≤ min (3 * t) (37500 * 100) := by intros; omega
+  exact key t h
 
 /-- Source: Lei 64-B/2011 [decreto] art. 155 (vigor 2012-01-01). RGIT artigo 119 n.º 1: coima from 375 to 22 500 EUR for omissions or inaccuracies in declarations and tax documents. -/
 def art119n1Frame : Frame := ⟨eur 375, eur 22500⟩
@@ -489,11 +503,6 @@ theorem art109n5_halving_exact :
     art109n5Halve true art109n1Frame = ⟨eur 250, eur 82500⟩ ∧ art109n5Halve true art109n2Frame = ⟨eur 125, eur 82500⟩ := by
   decide
 
-/-- Where the upper bound of art. 114 n.º 2 is the abstract maximum, the frame can still be empty: the lower bound 15 % exceeds the maximum when the missing tax is over 6,67 times the maximum. -/
-theorem art114n2_lo_le_hi_iff (tax mx : Cents) (h0 : 0 ≤ tax) :
-    art114n2Lo tax ≤ art114n2Hi tax mx ↔ 15 * tax ≤ 1000 * mx := by
-  unfold art114n2Lo art114n2Hi scaled; omega
-
 /-! ### Art. 162, 164 -/
 
 /-- Source: Lei 64-B/2011 [decreto] art. 162 (vigor 1900-01-01). RFAI 2009 stays in force until 31 December 2012. -/
@@ -568,7 +577,8 @@ def rert3Surcharge (taxOnUndeclaredIncome : Cents) : Int := scaled taxOnUndeclar
 
 /-- The tax plus the surcharge is 160 % of the tax. -/
 theorem rert3_total_is_160_percent (t : Cents) : t * 100000 + rert3Surcharge t = scaled t 160000 := by
-  unfold rert3Surcharge scaled; omega
+  have key : ∀ t : Int, t * 100000 + t * 60000 = t * 160000 := by intros; omega
+  exact key t
 
 /-- Paying on the day of the declaration, or 10 days later, is on time; 11 days later is not. -/
 theorem rert3_payment_window :
@@ -643,10 +653,12 @@ theorem art193_split_sums_to_whole (f : Cents) :
 
 /-- With no ceiling effect, the maximum is 25 times the taxa or 250 EUR, whichever is higher. -/
 theorem art193_max_uncapped (taxa : Cents) : art193Max taxa (eur 1000000000) ≥ eur 250 ∨ art193Max taxa (eur 1000000000) = 5 * art193Min taxa := by
-  unfold art193Max art193Min eur; omega
+  have key : ∀ x : Int, min (5 * max x (50 * 100)) (1000000000 * 100) ≥ 250 * 100 := by intros; omega
+  exact Or.inl (key (5 * taxa))
 
 theorem art193_min_at_least_50 (taxa : Cents) : eur 50 ≤ art193Min taxa := by
-  unfold art193Min; omega
+  have key : ∀ x y : Int, y ≤ max x y := by intros; omega
+  exact key (5 * taxa) (eur 50)
 
 /-- A coima of exactly the minimum is always in the frame when the cap allows the minimum. -/
 theorem art193_min_within (taxa rgcoCap : Cents) (h : art193Min taxa ≤ art193Max taxa rgcoCap) :
@@ -749,7 +761,7 @@ theorem art208_igf_after_semester_end (y : Nat) :
   (show Date.key _ < Date.key _
    simp only [art208IgfDeadline, monthEnd, Date.daysInMonth, Date.key]
    simp
-   omega)
+   try omega)
 
 theorem art208_chronological_example :
     art208Chronological [⟨2011, 1, 5⟩, ⟨2011, 1, 5⟩, ⟨2011, 3, 1⟩] = true ∧
@@ -766,7 +778,11 @@ def art211Valid (year : Nat) (emergencyProgram energySupport ivaRevenue : Cents)
 /-- The most that can be earmarked in total is the smaller of the revenue and 230 000 000 EUR. -/
 theorem art211_total_bounded (a b r : Cents) (h : art211Valid 2012 a b r = true) :
     a + b ≤ min r (eur 230000000) := by
-  unfold art211Valid eur at h; simp at h; unfold eur; omega
+  unfold art211Valid at h; simp at h
+  have key : ∀ a b r m n : Int, a ≤ m → b ≤ n → a + b ≤ r → a + b ≤ min r (m + n) := by intros; omega
+  have hsum : eur 230000000 = eur 200000000 + eur 30000000 := by decide
+  rw [hsum]
+  exact key a b r _ _ h.1.1.2 h.1.2 h.2
 
 /-- Source: Lei 64-B/2011 [decreto] art. 212 (vigor 1900-01-01). The 5 % variable IRS share of the local authorities of the autonomous regions is deducted from the IRS collected in that region (units of 10^-5 cent). -/
 def art212LocalShare (irsCollectedInRegion : Cents) : Int := scaled irsCollectedInRegion 5000

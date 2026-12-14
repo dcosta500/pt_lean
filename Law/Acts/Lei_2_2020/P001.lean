@@ -180,7 +180,7 @@ theorem n7_noncultural_full_iff (s : ShortSplit) (hc : s.cultural = false) (h : 
 theorem n6_month_end_clamp : addOneMonth ⟨2021, 1, 31⟩ = ⟨2021, 2, 28⟩ := by decide
 
 /-- Even when every day is a business day, the deadline of a first-semester use is 10 July. -/
-theorem n9_all_days_business : n9TransferDeadline (fun _ => true) ⟨2020, 3, 15⟩ = ⟨2020, 7, 10⟩ := by decide
+theorem n9_all_days_business : n9TransferDeadline (fun _ => true) ⟨2020, 3, 15⟩ = ⟨2020, 7, 10⟩ := by decide +kernel
 
 end Art5
 
@@ -226,7 +226,8 @@ def n5RequestAdmissible (newCommitmentOrRevenueDrop planSubmitted : Bool) : Bool
 /-- A retention within the cap never exceeds the transfer itself. -/
 theorem n2_ok_le_transfer (r t : Cents) (ht : 0 ≤ t) (h : n2RetentionOk r t = true) : r ≤ t := by
   simp [n2RetentionOk] at h
-  omega
+  have key : ∀ r t : Int, 0 ≤ t → r * 100 ≤ t * 5 → r ≤ t := by intros; omega
+  exact key r t ht h
 
 /-- The cap is exactly 5 euros on 100 euros: 500 cents pass, 501 do not. -/
 theorem n2_boundary : n2RetentionOk 500 10000 = true ∧ n2RetentionOk 501 10000 = false := by decide
@@ -272,7 +273,10 @@ theorem readings_differ :
 theorem strict_implies_literal (e a : Bool) (l n : Date) :
     eligibleStrict e a l n = true → eligibleLiteral e a l n = true := by
   simp only [eligibleStrict, eligibleLiteral]
-  cases e <;> cases a <;> simp <;> intro h <;> simp_all
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
+  rintro ⟨ha, h | h⟩
+  · exact ⟨ha, Or.inl h⟩
+  · exact ⟨ha, Or.inr h.2⟩
 
 end Art18
 
@@ -328,13 +332,15 @@ def n3OutsideLimit (fixedTerm onlyProjectReceipts : Bool) : Bool := fixedTerm &&
 theorem waiver_below_limit (inc p : Cents) (hp : 0 ≤ p) (h : opinionWaived inc p = true) :
     inc * 100 ≤ p * 5 := by
   simp [opinionWaived] at h
-  omega
+  have key : ∀ i p : Int, 0 ≤ p → i * 100 ≤ p * 3 → i * 100 ≤ p * 5 := by intros; omega
+  exact key inc p hp h
 
 /-- The hiring limit grows with the extra charges allowed by n.º 2. -/
 theorem limit_monotone_in_extra (c p e e' : Cents) (hee : e ≤ e')
     (h : hiringWithinLimit c p e = true) : hiringWithinLimit c p e' = true := by
   simp [hiringWithinLimit] at *
-  omega
+  have key : ∀ a b e e' : Int, e ≤ e' → a ≤ b + e * 100 → a ≤ b + e' * 100 := by intros; omega
+  exact key _ _ e e' hee h
 
 end Art40
 
@@ -466,7 +472,8 @@ def growthOk (adjusted2019 adjusted2020 : Cents) : Bool := decide (adjusted2020 
 /-- A company with no adjusted financing in the base year may have none at all in 2020: 3 % of zero is zero. -/
 theorem zero_base_no_growth (x : Cents) (hx : 0 < x) : growthOk 0 x = false := by
   simp [growthOk]
-  omega
+  have key : ∀ x : Int, 0 < x → 0 < x * 100 := by intros; omega
+  exact key x hx
 
 /-- Growth of exactly 3 % passes and one cent more fails (base 100 euros). -/
 theorem boundary : growthOk 10000 10300 = true ∧ growthOk 10000 10301 = false := by decide
@@ -590,12 +597,13 @@ theorem readings_differ_iff (a b : Bool) :
 theorem cliff_at_limit (ias : Cents) :
     aEligible ias (ias * 3 / 2) = true ∧ aEligible ias (ias * 3 / 2 + 1) = false := by
   simp [aEligible]
-  omega
+  have key : ∀ i : Int, i * 3 / 2 * 2 ≤ i * 3 ∧ i * 3 < (i * 3 / 2 + 1) * 2 := by intro i; omega
+  exact key ias
 
 /-- The additional payment never exceeds the gross amount (for non-negative regular update). -/
 theorem additional_le_gross (g u : Cents) (hg : 0 ≤ g) (hu : 0 ≤ u) : additionalPayment g u ≤ g := by
-  unfold additionalPayment
-  omega
+  have key : ∀ g u : Int, 0 ≤ g → 0 ≤ u → max 0 (g - u) ≤ g := by intros; omega
+  exact key g u hg hu
 
 end Art71
 
@@ -649,7 +657,7 @@ theorem guideline_saturates (l : Nat) : guidelineDays l ≤ 30 ∧ (10 ≤ l →
 
 /-- Recalculation never lowers the days already counted. -/
 theorem recalc_never_lower (o r : Nat) : o ≤ recalculatedDays o r := by
-  simp [recalculatedDays]
+  exact Nat.le_max_left _ _
 
 end Art73
 

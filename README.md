@@ -3,6 +3,15 @@
 A Lean 4 formalization of Portuguese legislation, from the official consolidated texts of the Diário da
 República (DRE), snapshot 2026-12-09.
 
+## Progress: about 21 %
+
+`████░░░░░░░░░░░░░░░░` **9 303 of 45 060** in-force articles with formal content (a deadline, rate, amount, penalty,
+majority or threshold) are done, as of 2026-12-13: 8 840 formalized in Lean and 463 reviewed and found to have nothing to
+compute. The 15 core codes and laws listed under [Coverage](#coverage) have no open articles left.
+
+- **[New issues found in the law](ISSUES.md)**, with links to the articles in the Diário da República
+- **[Video](video/pt_lean_21.mp4)** (52 s, in Portuguese) and its [description](video/DESCRIPTION.md)
+
 The repository has two layers:
 
 | Layer | What it is | Lean proves |
@@ -18,10 +27,26 @@ definition cites its source as `Source: <act> [ctx] art. N n.º k (vigor …)`, 
 `data/dre.sqlite3` (`python3 tools/show_article.py "<act>" <ctx>:<art>`). Each module's header lists what it
 formalizes, its findings (with theorem names) and what it leaves out.
 
-    lake build Law        # 97 modules, 6 039 stated theorems; no sorry / axiom / native_decide
+    lake build Law        # 97 modules by subject, 6 039 stated theorems; no sorry / axiom / native_decide
 
-Every module was audited by an independent reviewer: numbers checked against the DB, vacuous or
+Each of these 97 modules was audited by an independent reviewer: numbers checked against the DB, vacuous or
 definitional "findings" removed or relabelled, undisclosed modelling choices documented.
+
+### `Law/Acts/`: article by article
+
+The current round goes through the acts one article at a time, in batches (`tools/FORMALIZING.md`): 391 modules and about
+7 800 more theorems, one folder per act. `Law.lean` does not import them yet, so compile them one by one:
+
+    lake env lean Law/Acts/Lei_7_2009/P001.lean
+    python3 tools/coverage.py                       # progress over the whole corpus
+    python3 tools/coverage.py --act "DL 287/2003"   # open articles of one act
+
+State on 2026-12-13:
+
+- 386 of the 391 modules compile. `Lei_2_2020/P001`, `Lei_23_2006/P001`, `Lei_64_B_2011/P003`, `Lei_82_B_2014/P002` (which
+  also has the only `sorry`) and `Regulamento_1128_2024/P002` still have errors. Without the 65 articles that only
+  they cover, progress is 20,5 %.
+- 75 modules have had the independent review, which made 232 corrections. Findings in the others are unreviewed.
 
 | Module | Law |
 |---|---|
@@ -94,6 +119,8 @@ definitional "findings" removed or relabelled, undisclosed modelling choices doc
 
 ### Selected findings (each a proved theorem)
 
+From the 97 modules by subject. The newest ones, with links to the law, are in [ISSUES.md](ISSUES.md).
+
 - **CIRS 68 n.º 2** still says "superior a 8059 €" while the first bracket ends at 8 342 €: the average-rate
   method is undefined on (8 059, 8 342] (`avgMethodLiteral_none_iff`). Because column B is rounded, the
   statutory method is not monotone: 2 cents more income lowers tax at four thresholds (`avgTax_not_monotone`).
@@ -160,14 +187,27 @@ definitional "findings" removed or relabelled, undisclosed modelling choices doc
 
 ### Coverage
 
-Measured by an independent critic (same method each round): of 3 483 in-force acts with formal content
-(numbers with units, coimas, penalties, majorities) holding 37 963 formal articles, 82 acts are cited in
-`Source:` lines and 2 043 formal articles (5,4 %) are formalized article by article (477 after round 1,
-1 308 after round 2). The Código do Trabalho is now at 160/282, the CPC at 117/231, the Código Civil at 100/201
-and the CPP at 70/164.
-The corpus generators add shallow coverage of every penalty frame, coima frame and numeric deadline. Most of
-the remaining gap is long-tail regulation; the largest gaps inside the core codes (CC, CPC, CPP, CT, CIRS,
-CIRC, CIVA, LGT) are the next rounds' work.
+Measured by `tools/coverage.py` over every article in force in the consolidated diplomas. An article counts as formalized
+when a `Source:` line in `Law/` cites it, and as reviewed when `results/triage/` records why it has nothing to compute.
+
+| Articles with formal content | 45 060 | 100 % |
+|---|---:|---:|
+| Formalized in Lean | 8 840 | 19,6 % |
+| Reviewed, nothing to compute | 463 | 1,0 % |
+| **Done** | **9 303** | **20,6 %** |
+| Only amend another act (counted there) | 1 741 | 3,9 % |
+| Superseded copies of another text | 5 420 | 12,0 % |
+| Open | 28 596 | 63,5 % |
+
+Leaving out amending articles and superseded copies, which need no work of their own, 24,5 % is done. 172 of the 3 603 acts
+with formal content have at least one formalized article.
+
+No open articles remain in: Código Civil, Código de Processo Civil, Código Penal, Código de Processo Penal, Código do
+Trabalho, Código Contributivo, CIRS, CIRC, CIVA, LGT, CPPT, RGIT, Código das Sociedades Comerciais, Código dos Contratos
+Públicos and RGICSF. Most of what is left is long-tail regulation.
+
+These figures are not comparable with the 5,4 % reported earlier, which used another method and a smaller denominator.
+The corpus generators also add shallow coverage of every penalty frame, coima frame and numeric deadline.
 
 ### Limits
 

@@ -6,6 +6,8 @@ import Law.Common
 ## Formalized
 * decreto art. 3: unlicensed driving of a motor vehicle on a public road (crime), with the higher frame of n.º 2 for
   a motorcycle or car.
+* anexo art. 23: visibility is reduced or insufficient when the driver cannot see the whole width of the carriageway
+  over at least 50 m.
 
 ## Modelling choices
 * The penalty is an alternative: prison up to a maximum number of months, or a fine ("pena de multa") up to a maximum
@@ -18,7 +20,7 @@ import Law.Common
 None: the article is a plain rule and any theorem would restate the definition.
 
 ## Left out
-* All articles of the `anexo` in this batch (the 1998 reprint of the Código da Estrada, coimas in escudos): they are
+* All other articles of the `anexo` in this batch (the 1998 reprint of the Código da Estrada, coimas in escudos): they are
   triaged as superseded by the republished text in Lei 72/2013 [anexo].
 -/
 
@@ -44,5 +46,9 @@ def art3 (viaPublicaOuEquiparada habilitado motocicloOuAutomovel : Bool) : Optio
   if viaPublicaOuEquiparada && !habilitado then
     some (if motocicloOuAutomovel then art3_n2 else art3_n1)
   else none
+
+/-- Source: DL 2/1998 [anexo] art. 23 (vigor 1900-01-01). Visibility is reduced or insufficient when the driver cannot
+see the whole width of the carriageway over an extent of at least 50 m; the input is the metres over which it can be seen. -/
+def visibilidadeReduzida (extensaoVisivelMetros : Nat) : Bool := decide (extensaoVisivelMetros < 50)
 
 end Law.Acts.DL_2_1998.P001

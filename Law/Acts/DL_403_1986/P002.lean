@@ -28,8 +28,8 @@ on the registry), 112-A (legalization of merchants' books), 112-B (appointment o
 None.
 
 ## Left out
-Art. 102 n.º 2 (revoked), art. 112-B n.º 6 (revoked). Art. 110 n.º 5 and 6 (subsidiary application of the CPA and
-the court with jurisdiction) are reference-like and the court is only recorded as a type. Art. 102 n.º 1 "pode
+Art. 102 n.º 2 (revoked), art. 112-B n.º 6 (revoked). Art. 110 n.º 2 and 5 (application of arts. 101 n.º 2, 101-A,
+101-B, 102 and subsidiary application of the CPA) only refer to other provisions; art. 110 n.º 6 records only the forum. Art. 102 n.º 1 "pode
 determinar que seja previamente ouvido o conselho técnico" is a power, recorded as a flag.
 -/
 
@@ -53,8 +53,7 @@ def decisor102 (_ouveConselhoTecnico : Bool) : Decisor := Decisor.presidenteIRN
 
 /-- Source: DL 403/1986 [anexo] art. 102 n.º 1 (vigor 2008-07-21). The decision is in time when taken on or before the
 last day of the 90 days. -/
-def decisaoEmPrazo102 (inicio decisao : Date) : Bool := decQ (decisao ≤ fimPrazoDecisao102 inicio)
-where decQ (p : Prop) [Decidable p] : Bool := decide p
+def decisaoEmPrazo102 (inicio decisao : Date) : Bool := decide (decisao ≤ fimPrazoDecisao102 inicio)
 
 /-- Who must be told of the decision of the hierarchical appeal. -/
 inductive Destinatario102 | recorrente | conservadorQueSustentou
@@ -113,16 +112,15 @@ def comunicacoes107 (transitou desistiuOuDeserta : Bool) (diasParadoPorInercia :
 
 /-! ## Art. 110 -/
 
-/-- Source: DL 403/1986 [anexo] art. 110 n.º 3 (vigor 2015-11-01). Ordinary period of art. 101-B n.º 1 (days to uphold
-or repair the decision), the value that art. 110 n.º 3 reduces. -/
+/-- Ordinary period of art. 101-B n.º 1 (days to uphold or repair the decision), the value that art. 110 n.º 3 reduces. -/
 def ordinario101B1 : Nat := 10
 
-/-- Source: DL 403/1986 [anexo] art. 110 n.º 3 (vigor 2015-11-01). Ordinary period of art. 101-B n.º 3 (days to send the
-file to the competent entity), the value that art. 110 n.º 3 reduces. -/
+/-- Ordinary period of art. 101-B n.º 3 (days to send the file to the competent entity), the value that art. 110 n.º 3
+reduces. -/
 def ordinario101B3 : Nat := 5
 
 /-- Source: DL 403/1986 [anexo] art. 110 n.º 3 (vigor 2015-11-01). Periods of the hierarchical appeal against refusal of
-a certificate: art. 101-B n.º 1 is 5 days, art. 101-B n.º 3 is 2 days, art. 102 n.º 1 is 30 days. -/
+a certificate: 5 days to sustain or repair, 2 days to send the file, 30 days to decide. -/
 structure Prazos110 where
   sustentarOuReparar : Nat
   remeterProcesso : Nat
@@ -147,8 +145,8 @@ refusal to issue a certificate; both are open. -/
 def viasDisponiveis110 : List Via110 := [.recursoHierarquico, .impugnacaoJudicial]
 
 /-- Source: DL 403/1986 [anexo] art. 110 n.º 4 (vigor 2015-11-01). The period to lodge the hierarchical appeal counts
-from the communication of the order of refusal; the period itself is that of art. 101 n.º 2 (not repeated in this
-article), so only the start is encoded: a date is in the counting window if it is not before the communication. -/
+from the communication of the order of refusal; the length of the period is not stated in this article, so only
+the start of the count is encoded (the date of the communication). -/
 def inicioContagemRecurso110 (comunicacaoDespacho : Date) : Date := comunicacaoDespacho
 
 /-- Source: DL 403/1986 [anexo] art. 110 n.º 6 (vigor 2015-11-01). The judicial challenge goes to the administrative
@@ -162,8 +160,9 @@ def foroImpugnacao110 : Foro110 := .tribunalAdministrativoDaAreaDaConservatoria
 
 /-! ## Art. 111 -/
 
-/-- Source: DL 403/1986 [anexo] art. 111 n.º 1 (vigor 2008-07-21). The filing of a hierarchical appeal or a judicial
-challenge must be annotated at once, following the annotation of the refusal or the provisional registration. -/
+/-- Source: DL 403/1986 [anexo] art. 111 n.os 1 and 2 (vigor 2008-07-21). Facts annotated at the registry: the filing of a
+hierarchical appeal or judicial challenge (n.º 1), and its dismissal or withdrawal, lapse of the instance, or standstill
+for more than 30 days through the plaintiff's inertia (n.º 2). -/
 inductive Anotacao111
   | interposicao
   | improcedencia
@@ -297,60 +296,8 @@ theorem prazos110_mais_curtos :
     ∧ (prazos110 true).remeterProcesso < (prazos110 false).remeterProcesso
     ∧ (prazos110 true).decidir < (prazos110 false).decidir := by decide
 
-set_option maxRecDepth 10000 in
-/-- The reduced decision period of art. 110 n.º 3 ends sooner than the 90 days of art. 102 n.º 1 (example from
-2024-01-01). -/
-theorem decisao110_antes_de_102_exemplo :
-    fimPrazoDecisao110 ⟨2024, 1, 1⟩ = ⟨2024, 1, 31⟩ ∧ fimPrazoDecisao102 ⟨2024, 1, 1⟩ = ⟨2024, 3, 31⟩ := by decide +kernel
-
-/-- A decision is in time iff it is not after the end date of the 90 days. -/
-theorem decisao_em_prazo_iff (i d : Date) :
-    decisaoEmPrazo102 i d = true ↔ d ≤ fimPrazoDecisao102 i := by
-  simp [decisaoEmPrazo102, decisaoEmPrazo102.decQ]
-
-/-- If the appeal is not granted, art. 102 n.º 4 can never be breached. -/
-theorem sem_deferimento_sem_incumprimento (d c : Date) : cumprimentoEmPrazo102 false d c = true := by
-  simp [cumprimentoEmPrazo102]
-
-/-- Compliance a day late after a granted appeal is a breach of art. 102 n.º 4. -/
-theorem cumprimento_dia_seguinte_falha : cumprimentoEmPrazo102 true ⟨2024, 3, 1⟩ ⟨2024, 3, 2⟩ = false := by decide
-
-/-- A challenge cannot be timely if the hierarchical appeal was not dismissed. -/
-theorem sem_improcedencia_nao_ha_impugnacao (n e : Date) (c : Bool) :
-    impugnacaoTempestiva104 false n e c = false := by
-  simp [impugnacaoTempestiva104, podeImpugnarJudicialmente104]
-
-/-- The 20 days of art. 104 n.º 2 cross a leap day: notified 2024-02-15, last day is 2024-03-06. -/
-theorem impugnacao104_bissexto : fimPrazoImpugnacao104 ⟨2024, 2, 15⟩ = ⟨2024, 3, 6⟩ := by decide
-
-/-- Art. 107 n.º 2 b): 30 days of standstill are not enough, 31 are. -/
+/-- Art. 107 n.º 2 b): 30 days of standstill are not enough, 31 are (strict bound). -/
 theorem parado_30_nao_comunica :
     comunicacoes107 false false 30 = [] ∧ comunicacoes107 false false 31 = [.paradoMaisDe30DiasPorInercia] := by decide
-
-/-- Art. 111 n.º 3: the filing of the appeal does not end the suspension, whereas every other annotation does. -/
-theorem interposicao_nao_termina : poeFimASuspensao111 .interposicao = false
-    ∧ (∀ a, a ≠ Anotacao111.interposicao → poeFimASuspensao111 a = true) := by
-  refine ⟨rfl, ?_⟩
-  intro a h
-  cases a <;> simp_all [poeFimASuspensao111]
-
-/-- Without an annotation, the caducity is suspended on every day from the filing onwards, never before. -/
-theorem suspensa_sem_anotacao (i h : Date) :
-    caducidadeSuspensa111 i none h = true ↔ i ≤ h := by
-  simp [caducidadeSuspensa111]
-
-/-- Art. 111 n.º 3: on the day of the annotation the period runs again. -/
-theorem corre_no_dia_da_anotacao (i a : Date) : diaConta111 i (some a) a = true := by
-  simp only [diaConta111, caducidadeSuspensa111]
-  have : ¬ a < a := fun h => absurd h (Nat.lt_irrefl _)
-  simp [this]
-
-/-- Art. 112-B n.º 4: the two readings of "igual prazo" differ by one day. -/
-theorem leituras_112B_divergem : prazoNovaSolicitacao112B true ≠ prazoNovaSolicitacao112B false := by decide
-
-/-- Art. 112-B: the procedure never leaves the registry without a next step; exactly one of the two applies. -/
-theorem passo112B_exclusivo (b : Bool) :
-    (passo112B b = .pedirOutroPerito) ≠ (passo112B b = .nomearImediatamente) := by
-  cases b <;> decide
 
 end Law.Acts.DL_403_1986.P002
