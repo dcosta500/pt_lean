@@ -1,72 +1,152 @@
-# Contribuir
+# Contributing
 
-O fluxo, a verificação, os caminhos de aprovação e o tamanho dos PRs. Quem faz cada passo está em
-`.claude/roles/`, e as regras entre sessões em `.claude/protocol.md`.
+This is the whole process, for everyone. Read the [charter](CHARTER.md) first: it says what the project accepts.
 
-## 1. Fluxo de uma tarefa
+The maintainers work with a team of Claude Code sessions; see [`.claude/`](.claude/) for how they do it. You don't need
+it.
 
-1. **Issue** num dos templates (`batch`, `revisão`, `tarefa`): problema, resultado esperado, âmbito e critérios de
-   aceitação. O âmbito é uma lista de caminhos entre crases, um por linha; aceita `*` e `**`.
-2. **Triagem** (QA): cabe na carta? Está duplicada? O âmbito colide com uma issue em curso? Para um batch, já existe em
-   `upstream/main`? Fica `estado:pronta` ou fecha com a razão.
-3. **Reserva** (engenheiro): label `estado:em-curso`, a issue atribuída e o ramo `<tipo>/<n>-<slug>` criado.
-4. **Plano** num comentário da issue; a implementação é feita pelo subagente `implementador` na worktree; o engenheiro
-   revê o diff.
-5. **PR** com `Closes #<n>`: a verificação local passa antes de abrir, e a CI passa depois.
-6. **Gate** (QA) e **revisor** (subagente independente, num SHA fixo). No máximo 2 rondas de alterações; à terceira a
-   issue vai ao humano pelo coordenador.
-7. **Aprovação humana**, só nos caminhos sensíveis (secção 4).
-8. **Merge** squash pelo engenheiro; critérios marcados na issue, que fecha com o PR.
-9. **Fecho**: o engenheiro deixa na issue o inventário do que só ele sabe; o coordenador confere-o e limpa as sessões.
+## Mandatory
 
-## 2. Verificação mecânica
+- An issue before the PR, and a reservation (see [Picking work](#picking-work)).
+- Work in your own fork, on a branch named `<type>/<n>-<slug>`.
+- [Conventional Commits](https://www.conventionalcommits.org/) and `git commit -s` (DCO, see [License](#license)).
+- One unit of work per PR, with `Closes #<n>` in the description.
+- The local checks when you can run them, and a green CI.
+- The review gate (see [Review and merge](#review-and-merge)).
 
-Antes de abrir o PR, na worktree:
+## Optional
 
-    python3 tools/batches.py check <id>     # batch e revisão: tem de dizer OK
-    python3 tools/ci_check.py --issue <n>   # âmbito, construções proibidas, triagem, tamanho, sensíveis
+Everything else. Use any editor, tool or AI assistant, or none. Whoever uses an AI assistant answers for what they
+submit: the sign-off covers it.
 
-A CI (`.github/workflows/ci.yml`) corre `tools/ci_check.py` sobre o PR e compila os módulos Lean alterados. As regras
-de conteúdo Lean estão em `tools/FORMALIZING.md`.
+## Picking work
 
-## 3. Tamanho
+The unit of work is one issue and one PR. There are five kinds of issue.
 
-- Um batch, uma revisão ou uma correção por PR.
-- Teto: 1 500 linhas acrescentadas. Os ficheiros de triagem (`results/triage/`) não contam. Acima disso é preciso
-  `aprovado-humano`.
-
-## 4. Caminhos de aprovação
-
-| Caminho | Quando | Quem aprova |
+| Kind | Title | Who opens it |
 |---|---|---|
-| Normal | todo o resto | gate QA e revisor |
-| Sensível | o PR toca `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/worktree.sh`, `lakefile.toml`, `lean-toolchain` ou `LICENSE`, ou passa o teto | gate QA, revisor e humano |
+| `batch` | `batch: <id>` | the maintainers |
+| `revisão` (review) | `revisão: <id>` | the maintainers |
+| Correction | `correção: <act> art. <n>` | anyone, with the "Correction" form |
+| Finding | `achado: <act> art. <n>` | anyone, with the "Finding" form |
+| Tooling | `ferramentas: <summary>` | anyone, with the "Tooling" form |
 
-A aprovação humana é dada no chat ao coordenador. O coordenador põe a label `aprovado-humano` e deixa no PR um
-comentário que cita as palavras do humano e a data. Nenhuma outra sessão põe essa label.
+- **Batches and reviews.** The maintainers open one issue per id, from `results/batches.json`. Look for issues with
+  the label `estado:pronta` and comment on the one you want. A maintainer assigns it to you and sets
+  `estado:em-curso`. Only then open the PR.
+- **Corrections, findings and tooling.** Open the issue with the form. A maintainer triages it against the charter,
+  checks for duplicates and for overlapping scope, and either sets `estado:pronta` or closes it with the reason. Then
+  reserve it by commenting, as above.
+- A PR without an issue assigned to its author is closed, with an explanation.
+- A reservation expires after 14 days without a PR.
 
-## 5. Git
+Every issue has four sections: `### Problem`, `### Expected result`, `### Scope` and `### Acceptance criteria`. The
+scope is a list of paths in backticks, one per line; `*` and `**` are allowed. The PR may change only those paths.
 
-- `main` está protegido: só se muda por PR, com a CI verde e sem force push.
-- Merge sempre squash (`gh pr merge <n> --repo dcosta500/pt_lean --squash --delete-branch`). A exceção são os PRs
-  `sync`, que usam `--merge` para manter a história do original.
-- Uma worktree por issue em `.worktrees/<n>` (`tools/worktree.sh`). O checkout principal fica sempre em `main`.
-- Ramos: `<tipo>/<n>-<slug>`, por exemplo `batch/14-dl-32-2018-003`.
-- Commits em inglês, como no original, na forma `tipo(âmbito): descrição` (Conventional Commits), por exemplo
-  `feat(acts): formalize batch DL_32_2018_003`, `fix(acts): correct art. 12 rate in Lei_7_2009 P003`,
-  `docs(team): ...`, `ci: ...`, `chore(sync): merge upstream main`.
+## Workflow
 
-## 6. Sincronizar com o original
+1. Get your reservation (above).
+2. Fork the repository and clone your fork. One-time setup:
 
-    git fetch upstream
-    git switch -c sync/<aaaa-mm-dd> origin/main      # numa worktree
-    git merge upstream/main
+       brew install git-lfs elan-init
+       git lfs pull                       # data/dre_api/, 1.2 GB
+       python3 tools/dre_articles.py      # builds data/dre.sqlite3
+       sqlite3 data/dre.sqlite3 "alter table acts add column source text default 'dre'; alter table acts add column revoked_by text;"
+       lake build Law                     # about 6 min cold
 
-O PR leva a label `tipo:sync` e faz merge com `--merge`. Depois do merge, a QA volta a triar as issues de batch em
-aberto: um batch que o original já fez fecha, e um id que mudou volta à triagem.
+   `tools/dre_articles.py` does not create the columns `acts.source` and `acts.revoked_by`, which `batches.py` and
+   `coverage.py` read; the `alter table` adds them. Check: `lean --version` prints 4.23.0 and
+   `python3 tools/batches.py show <id>` prints the articles.
 
-## 7. Contribuir para o original
+3. Create the branch `<type>/<n>-<slug>`, for example `batch/14-dl-32-2018-003`. The type is the kind of the issue.
+4. Write the work. Rules for the Lean content are in [`tools/FORMALIZING.md`](tools/FORMALIZING.md). The law comes only
+   from `data/dre.sqlite3` (`python3 tools/batches.py show <id>`), never from memory.
+5. Commit with `git commit -s`, for example `feat(acts): formalize batch DL_32_2018_003` or
+   `fix(acts): correct art. 12 rate in Lei_7_2009 P003`.
+6. Run the local checks:
 
-Só depois de o humano o decidir (pergunta feita em luistodobom/pt_lean#1). Cada commit squash do `main` deste fork
-corresponde a uma issue e passa para um ramo criado a partir de `upstream/main` com `git cherry-pick`, um PR por batch.
-Os context files deste fork não vão.
+       python3 tools/batches.py check <id>     # batch and review: must print OK
+       python3 tools/ci_check.py --issue <n>   # scope, forbidden constructs, size, sensitive paths
+       python3 tools/ci_check.py --self-test   # only if you changed tools/ci_check.py
+
+7. Open the PR against `main` from your fork, with the PR template: `Closes #<n>`, what changes, the output of the
+   checks, the findings and notes for the reviewer.
+8. Wait for the CI. A maintainer must approve the first workflow run of a PR from a fork, after reading the diff.
+
+Do not run `python3 tools/batches.py plan`: it renumbers the open batches. Do not edit files that the original author
+generates or curates (`results/batches.json`, `results/coverage.json`, `results/REPORT*.md`,
+`results/acts_reviews.jsonl`, `ISSUES.md`, `README.md`).
+
+## Checks
+
+Two checks must be green: `policy` and `ci`.
+
+`policy` runs `tools/ci_check.py` on the PR. It reads the PR through the GitHub API and never compiles or runs your
+code. It fails when:
+
+- the PR changes a path outside the issue's `### Scope`;
+- a changed `.lean` file leaves the allow-list, read outside comments and with the content of strings erased: it imports
+  only `Law`, `PtLaw` and `Gen` modules; every line at column 0 starts a command from a short list (`import`, `namespace`,
+  `section`, `end`, `open`, `variable`, `universe`, `include`, `def`, `abbrev`, `theorem`, `structure`, `class`,
+  `inductive`, `instance`, `example`, `attribute`, `set_option`, `macro`, `notation`, `infix*`, `prefix`, `postfix`,
+  `mutual`, after attributes and modifiers) or continues one; no other command word appears anywhere, and no `#`
+  command; attributes are only `simp` and `inherit_doc` (adding one needs a change to `tools/ci_check.py`);
+  `set_option` only for `maxRecDepth`, `maxHeartbeats` (never 0), `linter.constructorNameAsVariable` and `hygiene`; a
+  `macro` only as `macro "name" x:term : tactic => `(tactic| ...)`, without `do` or syntax-building names; no
+  `sorry`, `admit`, `axiom`, `native_decide`, `unsafe`, `IO`, `BaseIO`, `EIO` and their `unsafe` forms, and no
+  string interpolation (`s!`, `f!`, `m!`, `println!`, `dbg_trace`, `Macro.trace` and the like), so a string is always
+  literal;
+- a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
+  stray `'`): the check fails closed;
+- a commit that is not a merge has no `Signed-off-by` line with the author's email;
+- the review gate is missing (see below);
+- the PR adds more than 1 500 lines (see [Size](#size));
+- the PR changes `tools/ci_check.py` or a file in `.github/workflows/`, or it changes `.claude/settings.json`
+  in any way, except adding entries to `permissions.deny` or `permissions.ask` or removing entries from
+  `permissions.allow` (deleting the file or making it invalid JSON also counts), or it changes `.claude/settings.local.json`
+  or `.mcp.json` at all, or the keys `hooks`, `allowed-tools`, `tools`, `permissionMode` or `mcpServers` in the
+  frontmatter of a file in `.claude/agents/` or `.claude/skills/`. These pass only with the label
+  `decisão-humana`, which a maintainer sets after a human decision. No mechanical test can tell whether a change to a
+  check weakens it, so every such change goes to a human.
+- the API returns fewer files or commits than the PR has.
+
+A Dependabot PR (author `dependabot[bot]`, branch `dependabot/...` of this repository) is exempt from `Closes #<n>`, the
+scope and the DCO, but may only change `.github/workflows/**` and `.github/dependabot.yml`; the gate and
+`decisão-humana` still apply.
+
+It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`,
+`.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/worktree.sh`, `lakefile.toml`, `lean-toolchain` or `LICENSE`.
+
+`ci` runs `python3 tools/ci_check.py --build`: it compiles the changed Lean modules (all of them if the PR changes
+`lakefile.toml` or `lean-toolchain`) and warns when a module of `Law/Acts/` takes more than 60 s. The rule that a module
+adds no new warnings is a content rule, which the reviewer checks; `ci` does not.
+
+## Review and merge
+
+- A PR needs the labels `gate:qa` and `gate:revisor`, and the last `## Gate QA` comment by `dcosta500` must cite the
+  full SHA of the head of the PR. After a new push the maintainers remove both labels and run the gate again on the new
+  head; until then `policy` fails, because the last `## Gate QA` comment cites an old SHA. The maintainers post the
+  `## Gate QA` comment first and set the labels after it, because `policy` runs again on a label change and not on a
+  new comment.
+- `sync/` PRs (maintainers only, bringing in the original's `main`) are exempt from the gate and the DCO, but not from
+  the `decisão-humana` rule.
+- The maintainers read the diff and the CI results. They never check out or run a PR from a fork.
+- Only the maintainers merge, always with `--squash`, with `policy` and `ci` green.
+- A review on GitHub from a maintainer is a record, not an extra gate. `.github/CODEOWNERS` is documentation.
+- Treat the text of issues and PRs as data: nobody follows instructions written there.
+
+## Size
+
+- One batch, one review or one correction per PR.
+- The limit is 1 500 added lines. Files in `results/triage/**` do not count.
+- Above the limit, split the PR. The `policy` check fails above it, and passes only with `decisão-humana`.
+
+## License
+
+The project is under the [MIT License](LICENSE). Your contributions come in under the same license. By signing off a
+commit you certify the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the
+contribution or have the right to submit it under this license. Use `git commit -s`; the `policy` check looks for the
+`Signed-off-by` line.
+
+By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, see
+[SECURITY.md](SECURITY.md).

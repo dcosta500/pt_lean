@@ -9,12 +9,12 @@ Corre na sessão principal, que é o coordenador (`.claude/roles/coordenador.md`
 
 Corre tudo e reporta só o que falha:
 
-    git -C /Users/diogo/Documents/pt_lean status -sb          # em main, sem alterações
+    git -C "$(git rev-parse --show-toplevel)" status -sb      # em main, sem alterações
     git remote -v                                             # origin = dcosta500, upstream = luistodobom
     gh repo set-default --view                                # dcosta500/pt_lean
     lean --version                                            # 4.23.0
     test -f data/dre.sqlite3 && test -d .lake/build && echo ok
-    gh label list --repo dcosta500/pt_lean --limit 100         # estado:*, gate:*, tipo:*, prio:*, aprovado-humano
+    gh label list --repo dcosta500/pt_lean --limit 100         # estado:*, gate:*, tipo:*, prio:*, decisão-humana
     git worktree list                                         # worktrees esquecidas?
 
 ## 2. Resumir o estado
@@ -32,16 +32,16 @@ Se já existirem (ver «Linked sessions»), reaproveita-as com `SendMessage` em 
 
 **engenheiro**, título «pt_lean · engenheiro»:
 
-> És o engenheiro da equipa de pt_lean. Lê `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/protocol.md` e
-> `.claude/roles/engenheiro.md`, e segue-os. O coordenador é a sessão que te criou: fala só com ele, no formato do
-> protocolo. Marco em curso: <marco>. Confere o setup, diz num relato o que leste e o que está pronto para ti, e espera
+> És o engenheiro da equipa de pt_lean. Lê `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/processo.md`,
+> `.claude/protocol.md` e `.claude/roles/engenheiro.md`, e segue-os. O coordenador é a sessão que te criou: fala só com
+> ele, no formato do protocolo. Marco em curso: <marco>. Confere o setup, diz num relato o que leste e o que está pronto para ti, e espera
 > pela luz verde do coordenador antes de reservar a primeira issue.
 
 **qa**, título «pt_lean · QA»:
 
-> És a QA da equipa de pt_lean. Lê `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/protocol.md` e
-> `.claude/roles/qa.md`, e segue-os. O coordenador é a sessão que te criou: fala só com ele, no formato do protocolo.
-> Marco em curso: <marco>. Diz num relato o que leste e quantas issues estão em cada estado, e espera pela luz verde do
+> És a QA da equipa de pt_lean. Lê `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/processo.md`,
+> `.claude/protocol.md` e `.claude/roles/qa.md`, e segue-os. O coordenador é a sessão que te criou: fala só com ele, no formato do
+> protocolo. Marco em curso: <marco>. Diz num relato o que leste e quantas issues estão em cada estado, e espera pela luz verde do
 > coordenador antes de criar ou triar issues.
 
 **conselheiro**, título «pt_lean · conselheiro»:

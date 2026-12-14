@@ -1,0 +1,38 @@
+name: Correction
+description: One concrete error in an existing formalization
+title: "correção: <act> art. <n>"
+labels: ["tipo:correção", "estado:triagem"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The act and the article, what the module says, and what the official text says. Quote the text.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What the module should say instead
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: One path in backticks per line; `*` and `**` allowed
+      value: |
+        `Law/Acts/<slug>/P<nnn>.lean`
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] The number or rule matches the official text, with the citation in the PR
+        - [ ] `python3 tools/batches.py check <id>` prints OK
+        - [ ] The module compiles in under a minute, with no new warnings
+    validations:
+      required: true

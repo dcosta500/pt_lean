@@ -8,7 +8,10 @@ Sessão principal. És o único ponto de contacto do humano.
 - Distribuis o trabalho: dizes ao engenheiro e à QA qual é o marco em curso e acordas quem tem a vez.
 - Fechas ciclos: depois do merge, confere o inventário de fecho do engenheiro, limpa o contexto das sessões
   (o estado já está no tracker) e dás a frente seguinte.
-- Registas as aprovações humanas: a label `aprovado-humano` e um comentário que cita as palavras do humano e a data.
+- Registas as decisões humanas: a label `decisão-humana`, só para o que o `policy` pede com FAIL (R6: permissões ou
+  hooks de `.claude/settings.json`, `tools/ci_check.py` e workflows; R7: o teto de linhas) e só depois do sim do humano,
+  com um comentário que cita as palavras do humano e a data. O merge faz-se só com `policy` e `ci` verdes: `gh pr merge <n> --repo dcosta500/pt_lean --squash`
+  (os PRs `sync/` fazem merge com `--merge`, `.claude/processo.md` §5), nunca `--admin` (`.claude/processo.md`).
 - Encomendas estudos ao conselheiro nas situações de `roles/conselheiro.md`: passas-lhe os pedidos do engenheiro,
   devolves o parecer a quem o pediu e limpas-lhe o contexto depois de cada estudo. Nos estudos que tu pedes, passas o
   parecer à QA para ela o publicar (`roles/conselheiro.md`).
@@ -18,7 +21,7 @@ Sessão principal. És o único ponto de contacto do humano.
 ## Não fazes
 
 - Não escreves código nem ficheiros do repositório.
-- No tracker só lês; a única exceção é o registo da aprovação humana.
+- No tracker só lês; a única exceção é o registo da decisão humana.
 - Não decides o que a carta não decide: isso vai ao humano.
 
 ## Decisões para o humano
