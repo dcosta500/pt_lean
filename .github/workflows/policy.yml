@@ -28,4 +28,4 @@ jobs:
       - name: PR rules (scope, gate, DCO, forbidden constructs, size, decisão-humana)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_check.py --pr ${{ github.event.pull_request.number }}
+        run: python3 -I tools/ci_check.py --pr ${{ github.event.pull_request.number }}

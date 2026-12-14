@@ -9,6 +9,7 @@
 
 The --pr mode never checks out, compiles or runs anything of the PR: files, commits and comments are read through the
 API, and a changed .py file is only compile()d, never executed.
+CI runs it as python3 -I: it imports only the standard library, and a new tools/*.py cannot shadow a module of it.
 
 Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope ('### Scope' or '### Âmbito');
 no forbidden construct in changed Lean files; no binary file, symlink or submodule; Law/Acts modules have a header;
@@ -16,7 +17,7 @@ triage lines are valid; the gate (labels
 gate:qa and gate:revisor, and a '## Gate QA' comment by the maintainer citing the head SHA); the DCO sign-off of every
 commit; and the label decisão-humana for a size above the cap, a notation or macro that main does not have, a change to .claude/settings.json (except more deny or
 ask entries, or fewer allow entries), to .claude/settings.local.json, .mcp.json or the permission keys of an agent or
-skill frontmatter, or to tools/ci_check.py, the lakefile and toolchain or .github/workflows/. Lean source the scanner cannot read fails closed. Sensitive paths only warn,
+skill frontmatter, or to a tools/**/*.py script, the lakefile and toolchain or .github/workflows/. Lean source the scanner cannot read fails closed. Sensitive paths only warn,
 for the reviewer. With --issue the gate, the DCO and decisão-humana are warnings; with --pr they fail. Exit status 1
 when any check fails.
 
@@ -37,7 +38,7 @@ GATE_LABELS = ("gate:qa", "gate:revisor")
 HUMAN = "decisão-humana"                     # set by the coordinator after the human's yes
 DCO_FROM_PR = 7                              # PRs from #7 on (the PR of issue #5 is #6)
 SETTINGS = ".claude/settings.json"
-HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**", ".claude/settings.local.json", ".mcp.json", "lakefile.toml",
+HUMAN_PATHS = ["tools/**/*.py", ".github/workflows/**", ".claude/settings.local.json", ".mcp.json", "lakefile.toml",
                "lakefile.lean", "lake-manifest.json", "lean-toolchain", ".lake/**"]
 BINARY_EXT = (".so", ".dylib", ".dll", ".a", ".o", ".olean", ".ilean", ".c", ".h")   # compiled or loadable, never in a PR
 SPECIAL_MODES = {"120000": "a symlink", "160000": "a submodule"}
@@ -52,8 +53,28 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
 BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
              " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler".split())    # and every word that starts with dbg
-FORBIDDEN = re.compile(r"set_option\s+maxHeartbeats\s+0|Macro\.trace")
+             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System".split())
+# and every word that starts with dbg or include_ (include_str reads any file when the module compiles); System is the
+# whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them
+FORBIDDEN = re.compile(r"Macro\.trace|\(\s*config\s*:=")    # (config := t) is a term the interpreter evaluates
+INTEGER = re.compile(r"[1-9][0-9]*")            # the value of maxHeartbeats and maxRecDepth: decimal, so 00, 0x0, 0b0 and 0_0 fail
+# The tactics that take config items in Lean 4.23.0: each `syntax`, `macro` and `declare_simp_like_tactic` of Init/ and Std/ in
+# the toolchain whose syntax has optConfig (also through simpTraceArgsRest and the like): its first literal, less a final ! or ?
+# (scratch script over ~/.elan/toolchains/leanprover--lean4---v4.23.0/src/lean; the deprecated `(config)?` appears nowhere).
+# An item is `+x`, `-x` or `(x := t)`, and one that comes right after the name of one of these, or after another item, is
+# read ((disch := tac) is the discharger, not an item: Lean's configItem excludes it); a name that is not here is a term (`exact f (n := 1)` is a named argument), and `exact -x` is a term too.
+TACTICS = set("""
+apply_assumption apply_rules assumption_mod_cast bv_check bv_decide bv_normalize decide dsimp erw extract_lets grind
+lift_lets mvcgen mvcgen_no_trivial mvcgen_step native_decide norm_cast norm_cast0 omega push_cast rewrite rw rw_mod_cast
+simp simp_all simp_all_arith simp_arith simpa solve_by_elim try?
+""".split())
+# Not in Lean 4.23.0 and not a dependency (a module cannot import Mathlib): written by hand, in case one is added.
+TACTICS |= set("norm_num norm_num1 field_simp ring_nf abel_nf linarith nlinarith positivity aesop".split())
+# The items main uses (measured in code outside comments and strings; scan after a tactic name): the rest fails.
+TACTIC_OPTIONS = {"+kernel", "+revert"}         # decide +kernel, decide +revert
+TACTIC_CONFIG = {"splits"}                      # grind (splits := 200); the value must be a decimal literal
+CONFIG_VALUE = re.compile(r"0|[1-9][0-9]*")
+TACTIC_ITEM = re.compile(r"\s*(?:([+-])[ \t\r\n]*([^\W\d][\w'.]*|«x»)?|\(\s*(?!(?:disch|discharger)\b)([^\W\d][\w'.]*|«x»)\s*:=(?:\s*([0-9]+)\s*\))?)")
 OPTIONS = {"maxRecDepth", "maxHeartbeats", "linter.constructorNameAsVariable", "hygiene"}
 HEADS = set("import namespace section end open variable universe include def abbrev theorem structure class inductive"
             " instance example attribute set_option macro notation infix infixl infixr prefix postfix mutual where"
@@ -392,11 +413,27 @@ def attribute_findings(text):
     return found
 
 
+def tactic_items(text):
+    """(tactic, match of TACTIC_ITEM) for each config item (+x, -x, (x := t)) that follows the name of a tactic of TACTICS or
+    another item. text is without comments and the content of strings."""
+    for t in TOKEN.finditer(text):
+        w = t.group()
+        if (w in TACTICS or w.rstrip("!?") in TACTICS) and text[t.start() - 1:t.start()] != ".":
+            pos = t.end()
+            while True:
+                m = TACTIC_ITEM.match(text, pos)
+                if not m:
+                    break
+                yield w, m
+                pos = m.end()
+
+
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
     continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
     `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
-    outside OPTIONS and the words of BANNED are not. text is already without comments and the content of strings."""
+    outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal, a tactic option outside TACTIC_OPTIONS and the
+    words of BANNED are not. text is already without comments and the content of strings."""
     found, heads = set(), set()
     for start, e, w in command_heads(text):
         if w not in HEADS:
@@ -407,7 +444,7 @@ def command_findings(text):
     prev = ""
     for t in TOKEN.finditer(text):
         w = t.group()
-        if w in BANNED or w.startswith("dbg"):
+        if w in BANNED or w.startswith(("dbg", "include_")):
             found.add(w)
         elif w in COMMAND_WORDS and t.start() not in heads and not (
                 w in ("end", "deriving") or w == "instance" and prev == "deriving"
@@ -416,6 +453,14 @@ def command_findings(text):
         prev = w
     found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
     found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
+    found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)
+              if not INTEGER.fullmatch(m.group(2))}
+    for name, item in tactic_items(text):
+        sign, ident, key, value = item.groups()
+        if key is None and f"{sign}{ident or ''}" not in TACTIC_OPTIONS:
+            found.add(f"tactic option not allowed: {name} {sign}{ident or ''}")
+        elif key is not None and (key not in TACTIC_CONFIG or value is None or not CONFIG_VALUE.fullmatch(value)):
+            found.add(f"tactic config not allowed: {name} ({key} := {value or '...'})")
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
 
 
@@ -914,7 +959,29 @@ def self_test():
                 "macro \"x\" : tactic =>\n  `(tactic| exact $(Lean.quote 1))", "macro \"x\" : tactic => `(tactic| exact t.raw)",
                 "macro \"x\" v:term : command => `(tactic| skip)", "macro \"x\" v:foo : tactic => `(tactic| skip)",
                 "open Lean in macro \"x\" : tactic => `(tactic| skip)", "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom",
-                "infixl:65 \" +++ \" => Syntax.mk"):
+                "infixl:65 \" +++ \" => Syntax.mk",
+                'def s : String := include_str "x"', 'def s := include_bytes "x"', 'def s := «include_str» "x"',
+                'theorem t : True := by decide (config := { kernel := true, x := System.FilePath.mk "a" })',
+                'theorem t : True := by decide\n  (config := { kernel := true })', 'theorem t : True := by simp ( config:= {})',
+                'def x := timeit "a" (pure ())', 'def x := allocprof "a" (pure ())', 'def x := panic! "x"',
+                'def x := Lean.Elab.evalExpr', 'def x := System.FilePath.mk "a"', 'open System in\ndef x := 1',
+                'theorem t : True := by simp +foo', 'theorem t : True := by simp -zeta', 'theorem t : True := by decide +kernel +foo',
+                'theorem t : True := by decide +native', 'theorem t : True := by decide -kernel', 'theorem t : True := by omega +x',
+                'theorem t : True := by\n  simp_all?\n    +arith\n  trivial', 'theorem t : True := by simp +«x y»',
+                'theorem t : True := by decide (kernel := true)', 'theorem t : True := by simp (maxSteps := 10) [h]',
+                'theorem t : True := by omega (splitDisjunctions := false)', 'theorem t : True := by norm_num1 +foo',
+                'theorem t : True := by simp +«foo»', 'theorem t : True := by simp + foo', 'theorem t : True := by simp + «foo»',
+                'theorem t : True := by simp (maxSteps := 10)', 'theorem t : True := by grind (splits := x)',
+                'theorem t : True := by grind (splits := 0x10)', 'theorem t : True := by grind (splits := 1 + 1)',
+                'theorem t : True := by grind (splits := 200) (maxSteps := 5)', 'theorem t : True := by grind (splits := 200) +foo',
+                'theorem t : True := by decide +kernel (zeta := true)', 'theorem t : True := by simp?! (x := 1)',
+                'theorem t : True := by simp_arith! +foo', 'theorem t : True := by decide(kernel := true)',
+                'theorem t : True := by decide+foo', 'theorem t : True := by grind? (ematch := 1)',
+                'theorem t : True := by mvcgen +foo', 'theorem t : True := by try? +foo',
+                'set_option maxHeartbeats 00 in\nexample := rfl', 'set_option maxHeartbeats 0x0 in\nexample := rfl',
+                'set_option maxHeartbeats 0b0 in\nexample := rfl', 'set_option maxHeartbeats 0_0 in\nexample := rfl',
+                'set_option maxRecDepth 0 in\nexample := rfl', 'set_option maxRecDepth 0400 in\nexample := rfl',
+                'set_option maxRecDepth 1e3 in\nexample := rfl', 'set_option maxHeartbeats\nexample := rfl'):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", (forbidden_lean(src) or new_decls(src)) != [])
     for src in ("/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
                 "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
@@ -925,7 +992,19 @@ def self_test():
                 "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
                 "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
                 "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
-                "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel"):
+                "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel",
+                "theorem t : 1 + 1 = 2 := by\n  simp <;> decide +revert", "theorem t : 1 + 1 = 2 := by simp +kernel [x] at h",
+                "theorem t : 1 + 1 = 2 := by decide +kernel +revert", "include Foo", "def x := a +b -c", "def f (x : Int) := (-x) + -x",
+                "theorem t (x : Int) : -x = -x := by omega", "def f := foo.decide -y", "def s := \"include_str System panic! (config := 1) +foo\"",
+                "-- include_str System\ndef f := 1", "def Systems := 1", "def includes := 1", "theorem t : x = -y := by\n  rw [show -a = -a from rfl]",
+                "set_option maxHeartbeats 400000 in\nexample := rfl", "set_option maxRecDepth 2000 in\nexample := rfl",
+                "set_option maxHeartbeats 1 in\nexample := rfl",
+                "theorem t : True := by grind (splits := 200)", "theorem t : True := by grind (splits := 0)",
+                "theorem t : True := by exact f (n := 1)", "def x := f (n := 1) (m := 2)", "theorem t : True := by exact -x",
+                "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch := omega) [f]",
+                "theorem t : True := by simp +kernel (disch := omega) [f]", "def y := x.simp (n := 1)",
+                "theorem t : True := by\n  decide +kernel\n  -- c\n  trivial", "def x := Nat.decide - y", "def x := simpa_x - y",
+                "theorem t : True := by grind (splits := 200) +kernel"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
     # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
     for src in ('def t : True \\/-True := Or.inl trivial\n#eval 1\n-- -/', 'def x := a <-- b\n#eval 1', "def x := f 1'\"'\n-- \"", "def x := y.'\"'",
@@ -1021,7 +1100,7 @@ def self_test():
     case("settings: rewritten with the same entries passes", settings_weakened(base, json.dumps(json.loads(base), indent=4)) == [])
 
     # decisão-humana
-    wf = ["tools/ci_check.py", ".github/workflows/policy.yml"]
+    wf = ["tools/ci_check.py", "tools/x.py", "tools/a/b.PY", ".github/workflows/policy.yml"]
     for path in wf:
         r = human_reasons([path], 10, [])
         case(f"human: {path} needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
@@ -1030,7 +1109,7 @@ def self_test():
     r = human_reasons(["Law/Acts/x.lean"], CAP + 1, [])
     case("human: above the cap needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
     case("human: at the cap does not", human_reasons(["Law/Acts/x.lean"], CAP, []) == [])
-    case("human: other tools and sensitive paths do not", human_reasons(["tools/coverage.py", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], 10, []) == [])
+    case("human: other files of tools/ and sensitive paths do not", human_reasons(["tools/worktree.sh", "tools/FORMALIZING.md", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], 10, []) == [])
 
     # sync PRs: exempt from size, but not from decisão-humana
     for path in wf:
@@ -1038,7 +1117,7 @@ def self_test():
         case(f"sync: {path} still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
     r = sync_reasons([SETTINGS], settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
     case("sync: a weaker settings.json still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    case("sync: other paths pass without the label", sync_reasons(["Law/Acts/x.lean", "tools/coverage.py", "CONTRIBUTING.md"], []) == [])
+    case("sync: other paths pass without the label", sync_reasons(["Law/Acts/x.lean", "tools/FORMALIZING.md", "CONTRIBUTING.md"], []) == [])
 
     # the API cut a list, other files that change permissions, Dependabot
     def cut(items, want):
