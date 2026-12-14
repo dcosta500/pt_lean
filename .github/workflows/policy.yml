@@ -1,0 +1,31 @@
+name: policy
+
+# Rules of CONTRIBUTING.md, "Checks". Runs on pull_request_target so that it reads the PR through the API with the
+# base branch's copy of tools/ci_check.py. It never checks out, builds or runs anything of the PR, and holds no secrets.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base branch (not the PR)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: PR rules (scope, gate, DCO, forbidden constructs, size, decisão-humana)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_check.py --pr ${{ github.event.pull_request.number }}
