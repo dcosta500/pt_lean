@@ -73,3 +73,10 @@ batch em aberto: um batch que o original já fez fecha, e um id que mudou volta 
 Só depois de o humano o decidir (pergunta feita em luistodobom/pt_lean#1). Cada commit squash do `main` deste fork
 corresponde a uma issue e passa para um ramo criado a partir de `upstream/main` com `git cherry-pick`, um PR por batch.
 Os context files deste fork (`.claude/`, `CLAUDE.md`) não vão.
+
+## 8. PRs do Dependabot
+
+O `dependabot.yml` abre PRs semanais às actions de `.github/workflows/`. O `policy` isenta-os de `Closes #n`, do âmbito e
+do DCO, mas só deixa tocar em `.github/workflows/**` e `.github/dependabot.yml`; o gate e `decisão-humana` mantêm-se
+(mudam workflows). A QA faz o gate, lê o changelog da action e confere que o SHA fixado é o da tag nova; o coordenador
+leva ao humano a `decisão-humana`.

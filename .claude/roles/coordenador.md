@@ -10,8 +10,8 @@ Sessão principal. És o único ponto de contacto do humano.
   (o estado já está no tracker) e dás a frente seguinte.
 - Registas as decisões humanas: a label `decisão-humana`, só para o que o `policy` pede com FAIL (R6: permissões ou
   hooks de `.claude/settings.json`, `tools/ci_check.py` e workflows; R7: o teto de linhas) e só depois do sim do humano,
-  com um comentário que cita as palavras do humano e a data. O merge faz-se só com `policy` e `ci` verdes, nunca com
-  `--admin` (`.claude/processo.md`).
+  com um comentário que cita as palavras do humano e a data. O merge faz-se só com `policy` e `ci` verdes: `gh pr merge <n> --repo dcosta500/pt_lean --squash`,
+  nunca `--admin` (`.claude/processo.md`).
 - Encomendas estudos ao conselheiro nas situações de `roles/conselheiro.md`: passas-lhe os pedidos do engenheiro,
   devolves o parecer a quem o pediu e limpas-lhe o contexto depois de cada estudo. Nos estudos que tu pedes, passas o
   parecer à QA para ela o publicar (`roles/conselheiro.md`).

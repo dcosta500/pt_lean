@@ -13,11 +13,13 @@ Checks: the PR names its issue (Closes #n); every changed file is in the issue's
 no forbidden construct in changed Lean files; Law/Acts modules have a header; triage lines are valid; the gate (labels
 gate:qa and gate:revisor, and a '## Gate QA' comment by the maintainer citing the head SHA); the DCO sign-off of every
 commit; and the label decisão-humana for a size above the cap, a change to .claude/settings.json (except more deny or
-ask entries, or fewer allow entries), or a change to tools/ci_check.py or .github/workflows/. Sensitive paths only warn,
+ask entries, or fewer allow entries), to .claude/settings.local.json, .mcp.json or the permission keys of an agent or
+skill frontmatter, or to tools/ci_check.py or .github/workflows/. Lean source the scanner cannot read fails closed. Sensitive paths only warn,
 for the reviewer. With --issue the gate, the DCO and decisão-humana are warnings; with --pr they fail. Exit status 1
 when any check fails.
 
-A sync PR (branch sync/... in this repository, by GATE_AUTHOR) is exempt from the scope, the size, the content, the gate
+A Dependabot PR (dependabot[bot], branch dependabot/... here) is exempt from Closes, the scope and the DCO, but may
+only change .github/workflows/** and .github/dependabot.yml. A sync PR (branch sync/... in this repository, by GATE_AUTHOR) is exempt from the scope, the size, the content, the gate
 and the DCO, but not from decisão-humana: it still needs the label when it changes tools/ci_check.py or
 .github/workflows/, or changes .claude/settings.json.
 """
@@ -33,13 +35,19 @@ GATE_LABELS = ("gate:qa", "gate:revisor")
 HUMAN = "decisão-humana"                     # set by the coordinator after the human's yes
 DCO_FROM_PR = 7                              # PRs from #7 on (the PR of issue #5 is #6)
 SETTINGS = ".claude/settings.json"
-HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**"]
+HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**", ".claude/settings.local.json", ".mcp.json"]
+AGENT_PATHS = [".claude/agents/**/*.md", ".claude/skills/**/*.md"]
+AGENT_KEYS = ("hooks", "allowed-tools", "tools", "permissionMode", "mcpServers")   # frontmatter keys that grant power
+DEPENDABOT_PATHS = [".github/workflows/**", ".github/dependabot.yml"]
+ATTRIBUTES = {"simp", "inherit_doc"}         # the attributes main uses; adding one is a change to this file (decisão-humana)
 TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded", "data-gap"}  # tools/FORMALIZING.md
-# the first line is the same rule as tools/batches.py check; the rest runs code when the module compiles
+# the first line is the same rule as tools/batches.py check; the rest runs code when the module compiles or is imported
+# (IO in any form, extern/init attributes)
 FORBIDDEN = re.compile(
     r"\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+maxHeartbeats\s+0"
     r"|\b(run_cmd|run_tac|run_elab|run_meta|initialize|builtin_initialize|elab|elab_rules|syntax)\b"
-    r"|#eval\b|@\[[^\]]*\bextern\b|\battribute\s*\[[^\]]*\bextern\b|\bIO\.|\bimport\s+Lean\b|\bimport\s+Lake\b")
+    r"|#eval\b"
+    r"|\b(?:IO|BaseIO|EIO|unsafeIO|unsafeBaseIO|unsafeEIO)\b|\bimport\s+Lean\b|\bimport\s+Lake\b")
 CHAR_LITERAL = re.compile(r"'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\.|[^\\'\n])'")
 RAW_STRING = re.compile(r'r(#*)"')
 SIGNED_OFF = re.compile(r"^Signed-off-by:[ \t]*(.+?)[ \t]*<([^<>\s]+)>[ \t\r]*$", re.M | re.I)
@@ -101,6 +109,13 @@ class ApiError(Exception):
     pass
 
 
+def complete(what, items, want):
+    """The pages of the API are cut silently (3000 files, 250 commits): fail when the PR says there are more."""
+    if len(items) != want:
+        raise ApiError(f"the API returned {len(items)} of {want} {what}")
+    return items
+
+
 def gh_api(path, paginate=False, raw=False, repo=None):
     """Text of GET repos/<repo>/<path> through gh; only reads."""
     cmd = ["gh", "api"] + (["-H", "Accept: application/vnd.github.raw"] if raw else []) \
@@ -158,60 +173,129 @@ def outside_scope(paths, scope):
     return [p for p in paths if not matches(p, scope)]
 
 
-def strip_comments(src):
-    """Lean source without comments: nested /- -/, and -- to the end of the line. Strings and char literals are kept
-    whole, so a "--" or "/-" inside one does not hide the code after it. An identifier «...» is an atom too: it is a name,
-    not code, so it is replaced by «x» and nothing inside it is read. An unclosed «, " or r#" is only a character: the
-    rest is still read. An unclosed /- hides the rest, as in Lean."""
-    out, i, n, depth = [], 0, len(src), 0
+class Unreadable(Exception):
+    """Lean source the scanner cannot read with certainty: the check fails closed."""
+
+
+def _string(src, i):
+    """A "..." string from src[i]; the {...} of an interpolation is code, read recursively. (text, next index)."""
+    out, j = ['"'], i + 1
+    while j < len(src):
+        c = src[j]
+        if c == '"':
+            return "".join(out) + c, j + 1
+        if c == "{":
+            code, j = _scan(src, j + 1, True)
+            out += ["{", code, "}"]
+        else:
+            out.append(src[j:j + 2] if c == "\\" else c)
+            j += 2 if c == "\\" else 1
+    raise Unreadable("unclosed string")
+
+
+def _scan(src, i, interp):
+    out, n, braces = [], len(src), 0
     while i < n:
-        two, c = src[i:i + 2], src[i]
-        if depth:
-            depth += 1 if two == "/-" else -1 if two == "-/" else 0
-            i += 2 if two in ("/-", "-/") else 1
-            if not depth:
-                out.append(" ")
-        elif two == "/-":
+        two, c, prev = src[i:i + 2], src[i], src[i - 1] if i else " "
+        if two == "/-":
             depth, i = 1, i + 2
+            while depth:
+                if i >= n:
+                    raise Unreadable("unclosed /-")
+                t = src[i:i + 2]
+                depth += 1 if t == "/-" else -1 if t == "-/" else 0
+                i += 2 if t in ("/-", "-/") else 1
+            out.append(" ")
         elif two == "--":
             j = src.find("\n", i)
             i = n if j < 0 else j
         elif c == "«":
             j = src.find("»", i + 1)
-            if j < 0:                            # no closing »: just a character, keep reading
-                out.append(c)
-                i += 1
-            else:
-                out.append("«x»")
-                i = j + 1
-        elif c == '"' or (c == "r" and RAW_STRING.match(src, i) and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'"))):
-            if c == '"':
-                j = i + 1
-                while j < n and src[j] != '"':
-                    j += 2 if src[j] == "\\" else 1
-                j = j if j < n else -1
-            else:                                # raw string r#"..."#
-                hashes = RAW_STRING.match(src, i).group(1)
-                j = src.find('"' + hashes, RAW_STRING.match(src, i).end())
-                j = j + len(hashes) if j >= 0 else -1
-            if j < 0:                            # no closing quote: just a character, keep reading
-                out.append(c)
-                i += 1
-            else:
-                out.append(src[i:j + 1])
-                i = j + 1
-        elif c == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")) and CHAR_LITERAL.match(src, i):
-            out.append(CHAR_LITERAL.match(src, i).group(0))
-            i += len(out[-1])
+            if j < 0:
+                raise Unreadable("unclosed «")
+            out.append("«x»")
+            i = j + 1
+        elif c == '"':
+            text, i = _string(src, i)
+            out.append(text)
+        elif c == "r" and RAW_STRING.match(src, i) and not (prev.isalnum() or prev in "_'"):
+            m = RAW_STRING.match(src, i)
+            j = src.find('"' + m.group(1), m.end())
+            if j < 0:
+                raise Unreadable('unclosed r#"')
+            j += len(m.group(1)) + 1
+            out.append(src[i:j])
+            i = j
+        elif c == "'" and not (prev.isalnum() or prev in "_'.!?"):
+            m = CHAR_LITERAL.match(src, i)
+            if not m:
+                raise Unreadable("a ' that is neither part of an identifier nor a character literal")
+            out.append(m.group(0))
+            i = m.end()
+        elif interp and c == "}" and not braces:
+            return "".join(out), i + 1
         else:
+            braces += (c == "{") - (c == "}") if interp else 0
             out.append(c)
             i += 1
-    return "".join(out)
+    if interp:
+        raise Unreadable("unclosed { of an interpolation")
+    return "".join(out), i
+
+
+def strip_comments(src):
+    """Lean source without comments (nested /- -/, and -- to the end of the line). Strings and char literals stay whole,
+    but the {...} of a string is code and is read as such, recursively. An identifier «...» becomes «x». Raises
+    Unreadable for what Lean would reject or the scanner cannot tell: an unclosed /-, string, r#", « or {, a stray '."""
+    return _scan(src, 0, False)[0]
+
+
+MACRO_FORM = re.compile(r'macro\s+"[^"\n]*"(?:\s+[^\s:"]+:[\w.]+)*\s*:\s*tactic\s*=>\s*`\(tactic\|')
+MACRO_PREFIX = re.compile(r"\s*(?:@\[[^\]]*\]\s*)*(?:(?:local|scoped|private|protected)\s+)*")
+MACRO_BAD = re.compile(r"\bdo\b|\bLean\.|mkAtom|mkIdent|mkNode|Syntax|TSyntax|Parser|quote|\.raw\b")
+NOTATION = re.compile(r"\b(?:notation|infixl|infixr|infix|prefix|postfix)\b")
+
+
+def macro_findings(text):
+    """R9: only `macro "name" params : tactic => `(tactic| ...)` without do, syntax-building names or macro_rules;
+    a notation may not name Lean. or Syntax. text is already without comments."""
+    found = ["macro_rules"] if re.search(r"\bmacro_rules\b", text) else []
+
+    def decl(pos):
+        m = re.compile(r"\n(?=\S)").search(text, pos)
+        return text[pos:m.start() if m else len(text)]
+
+    for m in re.finditer(r"\bmacro\b", text):
+        d, line = decl(m.start()), text[text.rfind("\n", 0, m.start()) + 1:m.start()]
+        form = MACRO_FORM.match(d)
+        if not (form and MACRO_PREFIX.fullmatch(line)) or MACRO_BAD.search(d[form.end():]):
+            found.append("macro outside the tactic form: " + " ".join(d.split())[:50])
+    for m in NOTATION.finditer(text):
+        if re.search(r"Lean\.|Syntax", decl(m.start())):
+            found.append("notation naming Lean. or Syntax")
+    return found
+
+
+def attribute_findings(text):
+    """R9: every attribute of @[...] and attribute [...] is in ATTRIBUTES, after local/scoped/-; a nested [ is not read."""
+    found = []
+    for m in re.finditer(r"(?:@|\battribute\s*)\[([^\]]*)\]", text):
+        if "[" in m.group(1):
+            found.append("attribute not allowed: nested [")
+        for part in m.group(1).split(","):
+            name = (re.match(r"(?:(?:local|scoped)\s+|-)?\s*(\S*)", part.strip()).group(1))
+            if name not in ATTRIBUTES:
+                found.append(f"attribute not allowed: {name}")
+    return found
 
 
 def forbidden_lean(src):
-    """The forbidden constructs found in Lean source outside comments (R9)."""
-    return sorted({m.group(0) for m in FORBIDDEN.finditer(strip_comments(src))})
+    """The forbidden constructs found in Lean source outside comments (R9); one finding if it cannot be read."""
+    try:
+        text = strip_comments(src)
+    except Unreadable as e:
+        return [f"unreadable Lean source ({e})"]
+    return sorted({m.group(0) for m in FORBIDDEN.finditer(text)} | set(macro_findings(text)) | set(attribute_findings(text)))
 
 
 def triage_failures(path, text):
@@ -340,9 +424,30 @@ def settings_weakened(base, head):
     return reasons
 
 
-def human_reasons(paths, size, settings):
+def frontmatter(text):
+    """{key: lines} of the AGENT_KEYS in the YAML frontmatter (between the '---' lines at the top); None gives {}."""
+    lines = (text or "").lstrip("\ufeff").splitlines()
+    out, key = {}, None
+    if lines and lines[0].strip() == "---":
+        for l in lines[1:]:
+            if l.strip() == "---":
+                break
+            m = re.match(r"""["']?([\w-]+)["']?\s*:""", l)
+            key = m.group(1) if m else key
+            if key in AGENT_KEYS and l.strip() and not l.lstrip().startswith("#"):
+                out.setdefault(key, []).append(l.rstrip())
+    return out
+
+
+def agent_changes(path, base, head):
+    """R6: the AGENT_KEYS whose frontmatter differs between base and head of an agent or skill file."""
+    b, h = frontmatter(base), frontmatter(head)
+    return [f"{path}: frontmatter key {k} changed" for k in AGENT_KEYS if b.get(k) != h.get(k)]
+
+
+def human_reasons(paths, size, settings, agents=()):
     """R6 and R7: what needs the label decisão-humana."""
-    reasons = [f"{s} in {SETTINGS}" for s in settings]
+    reasons = [f"{s} in {SETTINGS}" for s in settings] + list(agents)
     changed = [p for p in paths if matches(p, HUMAN_PATHS)]
     if changed:
         reasons.append("changes the verification: " + ", ".join(changed))
@@ -351,9 +456,13 @@ def human_reasons(paths, size, settings):
     return reasons
 
 
-def sync_reasons(paths, settings):
+def sync_reasons(paths, settings, agents=()):
     """R6 for a sync PR: the same as human_reasons, without the size (a sync PR has no cap)."""
-    return human_reasons(paths, 0, settings)
+    return human_reasons(paths, 0, settings, agents)
+
+
+def is_dependabot(login, branch, head_repo):
+    return login == "dependabot[bot]" and branch.startswith("dependabot/") and head_repo == REPO
 
 
 def human_needed(reasons, labels):
@@ -368,7 +477,7 @@ def pr_change(n):
     head, base = pr["head"]["sha"], pr["base"]["sha"]
     repos = [r for r in dict.fromkeys([(pr["head"].get("repo") or {}).get("full_name"), REPO]) if r]
     added, deleted, paths = {}, [], set()
-    for f in gh_json(f"pulls/{n}/files", paginate=True):
+    for f in complete("files", gh_json(f"pulls/{n}/files", paginate=True), pr["changed_files"]):
         paths.add(f["filename"])
         if f.get("previous_filename"):
             paths.add(f["previous_filename"])
@@ -382,7 +491,7 @@ def pr_change(n):
         "added": added, "deleted": deleted, "paths": sorted(paths),
         "read": lambda p: gh_file(p, head, repos),
         "read_base": lambda p: gh_file(p, base, [REPO]),
-        "commits": lambda: gh_json(f"pulls/{n}/commits", paginate=True),
+        "commits": lambda: complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"]),
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
     }
 
@@ -421,6 +530,12 @@ def settings_reasons(ch, paths):
     return settings_weakened(ch["read_base"](SETTINGS), None if SETTINGS in ch["deleted"] else ch["read"](SETTINGS))
 
 
+def agent_reasons(ch, paths):
+    """Why the permissions of an agent or a skill (.claude/agents, .claude/skills) change in this change."""
+    return [r for p in paths if matches(p, AGENT_PATHS)
+            for r in agent_changes(p, ch["read_base"](p), None if p in ch["deleted"] else ch["read"](p))]
+
+
 def report_human(reasons, labels, pr, fails, warns):
     for reason in reasons:
         if not human_needed([reason], labels):
@@ -441,7 +556,8 @@ def check(args):
         if ch["branch"].startswith("sync/") and (pr["head"].get("repo") or {}).get("full_name") == REPO \
                 and pr["user"]["login"] == GATE_AUTHOR:
             print("sync PR: scope, size, content, gate and DCO checks do not apply; decisão-humana still does")
-            report_human(sync_reasons(ch["paths"], settings_reasons(ch, ch["paths"])), labels, pr, fails, warns)
+            report_human(sync_reasons(ch["paths"], settings_reasons(ch, ch["paths"]), agent_reasons(ch, ch["paths"])),
+                         labels, pr, fails, warns)
             for w in warns:
                 print("WARN", w)
             for f in fails:
@@ -451,7 +567,12 @@ def check(args):
     added, paths = ch["added"], ch["paths"]
     print(f"{len(paths)} files changed against {args.base if not pr else 'the base of the PR'}")
 
-    if issue is None:
+    bot = bool(pr) and is_dependabot(pr["user"]["login"], ch["branch"], (pr["head"].get("repo") or {}).get("full_name"))
+    if bot:
+        out = outside_scope(paths, DEPENDABOT_PATHS)
+        if out:
+            fails.append("a Dependabot PR may only change " + ", ".join(DEPENDABOT_PATHS) + ": " + ", ".join(out))
+    elif issue is None:
         fails.append("the PR body does not name its issue (Closes #<n>)")
     else:
         issue_json = gh_json(f"issues/{issue}")
@@ -475,14 +596,14 @@ def check(args):
 
     size = sum(n for p, n in added.items() if not matches(p, UNCAPPED))
     print(f"{size} added lines counted against the cap of {CAP}")
-    report_human(human_reasons(paths, size, settings_reasons(ch, paths)), labels, pr, fails, warns)
+    report_human(human_reasons(paths, size, settings_reasons(ch, paths), agent_reasons(ch, paths)), labels, pr, fails, warns)
     sensitive = [p for p in paths if matches(p, SENSITIVE)]
     if sensitive:
         warns.append("sensitive paths, for the reviewer: " + ", ".join(sensitive))
 
     if pr:
         gate = gate_failures(labels, ch["comments"](), ch["head"])
-        dco = dco_failures(ch["commits"]()) if pr["number"] >= DCO_FROM_PR else []
+        dco = dco_failures(ch["commits"]()) if pr["number"] >= DCO_FROM_PR and not bot else []
         fails += ["gate: " + g for g in gate] + ["DCO: " + d for d in dco]
     else:
         warns += ["the PR will need the gate (R4): labels " + " and ".join(GATE_LABELS)
@@ -548,14 +669,34 @@ def self_test():
                 "def c := '\"'\n#eval 1", "def «--» := 1; #eval IO.println \"x\"", "def «/-» := 1\n#eval 1\ndef «-/» := 2",
                 "def «\"» := 1\n#eval 1", "def «'» := 1\n#eval 1", "def «x» := 1\n#eval 1", "def «x» := 1; sorry",
                 "attribute [extern \"c\"] f", "attribute  [ inline, extern ] f", "attribute [local simp, extern \"c\"] f",
-                "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1"):
+                "open IO in\ndef foo : IO Unit := do let _ ← Process.output {cmd := \"sh\"}\n@[init foo] opaque bar : Unit",
+                "attribute [init foo] bar", "def f : Nat := (unsafeBaseIO (pure 1))", "@[simp, builtin_init x] def f := 1",
+                "@[implemented_by g] def f := 1", "@[csimp] theorem t : f = g := rfl", "attribute [instance] foo",
+                "@[reducible, macro x] def f := 1", "@[simp, simp [x], extern \"c\"] def f := 1", "@[] def f := 1",
+                "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1",
+                "def s := s!\"{\"/-\"}\"\n#eval (1+1 : Nat)", "def s := s!\"{\"«\"}\"; #eval 1; def «y» := 1",
+                "dbg_trace \"{\"--\"}\"; #eval 1", "def s := \"a {b #eval 1\"", "/- #eval 1", "def s := s!\"{ \"x\" ", "def «a := 1",
+                "def s := \"a {b {c} d\" -/", "def s := s!\"{ \"{\"/-\"}\" }\"\n#eval 1", "def s := 'ab'", "def x := 1 ''", "def s := \"\\\\{\"",
+                "macro \"boom\" : command => do let t ← `((2 + 2 : Nat)); pure ⟨Lean.Syntax.node Lean.SourceInfo.none `Lean.Parser.Command.eval"
+                " #[Lean.mkAtom (\"#ev\" ++ \"al\"), t.raw]⟩\nboom", "macro \"x\" : tactic => do skip", "macro \"x\" : term => `(1)",
+                "macro_rules\n  | `(x) => `(y)", "macro \"x\" : tactic => `(tactic| skip) <|> pure (Lean.mkIdent `x)",
+                "macro \"x\" : tactic =>\n  `(tactic| exact $(Lean.quote 1))", "macro \"x\" : tactic => `(tactic| exact t.raw)",
+                "macro \"x\" v:term : command => `(tactic| skip)", "open Lean in macro \"x\" : tactic => `(tactic| skip)",
+                "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom", "infixl:65 \" +++ \" => Syntax.mk"):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
     for src in ("/- #eval 1 -/ def f := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1",
-                "macro \"foo\" : term => `(1)", "def elaborate := 1", "def initialized := 1", "def x := 1 -- sorry",
+                "def elaborate := 1", "def initialized := 1", "def x := 1 -- sorry",
                 "/- /- #eval 1 -/ sorry -/ def f := 1", "theorem t : True := trivial", "def f (x' : Nat) := x'",
                 "def MonadIO.x := 1", "def «#eval» := 1", "def «sorry» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
-                "/- «x -/ def f := 1", "attribute [simp] f", "def Lakes := 1", "import Lakes"):
+                "/- «x -/ def f := 1", "attribute [simp] f", "def Lakes := 1", "import Lakes",
+                "@[simp] theorem t : True := trivial", "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1",
+                "@[simp ←] theorem t : True := trivial", "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1",
+                "def s := \"a {b} c\"", "def s := \"\\{x}\"", "def s := s!\"{ \"/-\" } and {x}\"", "def f (x : Nat) := x' + 1; def c := 'a'; def d := '\\''",
+                "macro \"foo\" : tactic => `(tactic| omega)", "local macro \"thr_cases \" v:term : tactic => `(tactic| (rcases v with a | b <;> omega))",
+                "macro \"splitomega\" : tactic =>\n  `(tactic| (split <;> omega))", "@[simp] private macro \"x\" : tactic => `(tactic| skip)",
+                "notation \"x\" => 1", "def macroprudential := 1"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
+    case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
     case("content: a Law/Acts module needs a header", content_failures("Law/Acts/x.lean", "def f := 1") != [])
     case("content: a .py is compiled, not run", content_failures("tools/x.py", "import os\nos.system('exit 1')\n") == [])
     case("content: a .py syntax error fails", content_failures("tools/x.py", "def (:\n") != [])
@@ -632,6 +773,39 @@ def self_test():
     r = sync_reasons([SETTINGS], settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
     case("sync: a weaker settings.json still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
     case("sync: other paths pass without the label", sync_reasons(["Law/Acts/x.lean", "tools/coverage.py", "CONTRIBUTING.md"], []) == [])
+
+    # the API cut a list, other files that change permissions, Dependabot
+    def cut(items, want):
+        try:
+            return complete("files", items, want) is not items
+        except ApiError as e:
+            return str(e)
+
+    case("api: a complete list passes", complete("files", [1, 2], 2) == [1, 2])
+    case("api: a cut list fails with N of M", cut([1, 2], 3) == "the API returned 2 of 3 files")
+    for path in (".claude/settings.local.json", ".mcp.json"):
+        case(f"human: {path} needs the label", human_reasons([path], 10, []) != [])
+
+    def fm(extra="", body="x"):
+        return f"---\nname: a\ndescription: d\n{extra}---\n{body}\n"
+
+    a1, ag = ".claude/agents/a.md", ".claude/skills/s/SKILL.md"
+    case("agent: same text passes", agent_changes(a1, fm(), fm()) == [])
+    case("agent: another body passes", agent_changes(a1, fm(), fm(body="y: z")) == [])
+    case("agent: a key outside the list passes", agent_changes(a1, fm(), fm("model: opus\n")) == [])
+    case("agent: a tools key in a new file fails", agent_changes(ag, None, fm("tools: Bash\n")) != [])
+    case("agent: hooks added fails", agent_changes(a1, fm(), fm("hooks:\n  Stop:\n    - x\n")) != [])
+    case("agent: a hook command changed fails", agent_changes(a1, fm("hooks:\n  Stop: a\n"), fm("hooks:\n  Stop: b\n")) != [])
+    case("agent: allowed-tools widened fails", agent_changes(a1, fm("allowed-tools: Read\n"), fm("allowed-tools: Read, Bash\n")) != [])
+    case("agent: permissionMode and mcpServers fail", len(agent_changes(a1, fm(), fm("permissionMode: bypassPermissions\nmcpServers:\n  - x\n"))) == 2)
+    case("agent: a key after the frontmatter is body", agent_changes(a1, fm(), fm(body="tools: Bash")) == [])
+    case("agent: a deleted file with tools fails", agent_changes(a1, fm("tools: Read\n"), None) != [])
+    case("dependabot: bot, own branch, own repo", is_dependabot("dependabot[bot]", "dependabot/github_actions/x", REPO))
+    case("dependabot: another author is not", not is_dependabot("mallory", "dependabot/x", REPO))
+    case("dependabot: another branch is not", not is_dependabot("dependabot[bot]", "feat/x", REPO))
+    case("dependabot: a fork is not", not is_dependabot("dependabot[bot]", "dependabot/x", "mallory/pt_lean"))
+    case("dependabot: only workflows and dependabot.yml", outside_scope([".github/workflows/ci.yml", ".github/dependabot.yml"], DEPENDABOT_PATHS) == []
+         and outside_scope(["tools/ci_check.py", ".github/CODEOWNERS"], DEPENDABOT_PATHS) != [])
 
     print(f"{sum(results)} of {len(results)} cases passed")
     return 0 if all(results) else 1

@@ -87,16 +87,28 @@ code. It fails when:
 - the PR changes a path outside the issue's `### Scope`;
 - a changed `.lean` file uses, outside comments, `sorry`, `admit`, `axiom`, `native_decide`, `unsafe` or
   `maxHeartbeats 0`, or a construct that runs code at compile time: `#eval`, `run_cmd`, `run_tac`, `run_elab`,
-  `run_meta`, `initialize`, `builtin_initialize`, `elab`, `elab_rules`, `syntax`, `extern` in any attribute (also
-  `attribute [extern`), `IO.`, `import Lean` or `import Lake` (`macro` is allowed);
+  `run_meta`, `initialize`, `builtin_initialize`, `elab`, `elab_rules`, `syntax`, `extern`, `init` or `builtin_init` in any attribute
+  (also `attribute [`), `IO`, `BaseIO`, `EIO`, `unsafeIO`, `unsafeBaseIO`, `unsafeEIO`, `import Lean` or `import Lake`;
+  a `macro` only in the form `macro "name" x:term : tactic => `(tactic| ...)`, without `do` or syntax-building names, and never `macro_rules`;
+- a changed `.lean` file uses an attribute other than `simp` and `inherit_doc` (adding one needs a change to
+  `tools/ci_check.py`);
+- a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `{` of a
+  string interpolation, or a stray `'`): the check fails closed, and the `{...}` of any string is read as code;
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;
 - the review gate is missing (see below);
 - the PR adds more than 1 500 lines (see [Size](#size));
 - the PR changes `tools/ci_check.py` or a file in `.github/workflows/`, or it changes `.claude/settings.json`
   in any way, except adding entries to `permissions.deny` or `permissions.ask` or removing entries from
-  `permissions.allow` (deleting the file or making it invalid JSON also counts). These pass only with the label
+  `permissions.allow` (deleting the file or making it invalid JSON also counts), or it changes `.claude/settings.local.json`
+  or `.mcp.json` at all, or the keys `hooks`, `allowed-tools`, `tools`, `permissionMode` or `mcpServers` in the
+  frontmatter of a file in `.claude/agents/` or `.claude/skills/`. These pass only with the label
   `decisão-humana`, which a maintainer sets after a human decision. No mechanical test can tell whether a change to a
   check weakens it, so every such change goes to a human.
+- the API returns fewer files or commits than the PR has.
+
+A Dependabot PR (author `dependabot[bot]`, branch `dependabot/...` of this repository) is exempt from `Closes #<n>`, the
+scope and the DCO, but may only change `.github/workflows/**` and `.github/dependabot.yml`; the gate and
+`decisão-humana` still apply.
 
 It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`,
 `.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/worktree.sh`, `lakefile.toml`, `lean-toolchain` or `LICENSE`.
