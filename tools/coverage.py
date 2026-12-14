@@ -23,7 +23,7 @@ FORMAL = {
     "threshold": re.compile(r"\b(?:igual ou (?:superior|inferior)|superior(?:es)?|inferior(?:es)?|m[áa]ximo|m[íi]nimo|at[ée]|pelo menos|limite)\b[^.;]{0,30}\d", re.I),
 }
 TYPES = r"(?:Lei Constitucional|Lei Orgânica|LC|LO|Lei|DL|DLR|DRR|DRg|DR|Decreto|Portaria|RCM|RAR|DN|Despacho)"
-ACT = re.compile(TYPES + r" \d+(?:-[A-Z]+)?/\d{4}")
+ACT = re.compile(TYPES + r" \d+(?:-[A-Z]+)?/\d{4}(?:/[AM]\b)?")  # the /A or /M suffix is part of a regional act's key
 CTX = re.compile(r"\[(corpo|decreto|anexo\d*)\]")
 LAB = r"\d+(?:\.º)?(?:-[A-Z]{1,2})?"
 ARTS = re.compile(r"\barts?\.?\s+((?:" + LAB + r")(?:\s*(?:,|e|/|–|-|a)\s*(?:" + LAB + r"))*)")
@@ -34,11 +34,14 @@ RAWLAB = re.compile(r"\barts?\.?\s+([^\d\s(\[][^(\[\n,;:]*?)\s*(?:\bn\.|[(\[,;:\
 def cited(keys):
     """{(act, ctx or None, label)} -> set of modules."""
     out = collections.defaultdict(set)
+    # keys ACT cannot read ("Regulamento 1128/2024", "Aviso do Banco de Portugal 4/2017") are matched literally
+    odd = sorted((k for k in keys if not ACT.fullmatch(k)), key=len, reverse=True)
+    act_re = re.compile("|".join([rf"(?<!\w){re.escape(k)}(?![\w/-])" for k in odd] + [ACT.pattern]))
     for path in sorted(glob.glob("Law/**/*.lean", recursive=True)):
         src = open(path).read()
         for m in re.finditer(r"Source:(.*?)(?:-/|\n\s*\n)", src, re.S):
             act = ctx = None
-            toks = sorted([(x.start(), "act", x.group()) for x in ACT.finditer(m[1])] +
+            toks = sorted([(x.start(), "act", x.group()) for x in act_re.finditer(m[1])] +
                           [(x.start(), "ctx", x.group(1)) for x in CTX.finditer(m[1])] +
                           [(x.start(), "arts", x.group(1)) for x in ARTS.finditer(m[1])] +
                           [(x.start(), "raw", x.group(1)) for x in RAWLAB.finditer(m[1])] +
