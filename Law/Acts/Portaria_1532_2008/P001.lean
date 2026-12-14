@@ -39,12 +39,16 @@ at the field.
   text does not say how to round it.
 
 ## Findings
-* 10 n.º 8 (`art10_n8_omite_pequena_altura`), depends on a reading: the alternative for roofs
-  that are not terraces ("nos restantes casos, em edifícios de média altura") names only média
-  altura. Artigo 10 gives no rule for the other heights (n.º 7 is for terraces; over 28 m the roof
-  must be a terrace), so such a roof falls back on artigo 15 (quadro IX, a parameter). That is
-  stricter than the relief only if artigo 15 reaches roof structures and quadro IX asks for more
-  than A1 or timber, which the DB text cannot show (image). The theorem takes the same `exigida`.
+* 10 n.º 8 (`art10_n8_omite_pequena_altura`): the alternative for roofs that are not terraces
+  ("nos restantes casos, em edifícios de média altura") names only média altura. Artigo 10 gives
+  no rule for the other heights (n.º 7 is for terraces; over 28 m the roof must be a terrace), so
+  such a roof falls back on artigo 15: quadro IX (an image, a parameter) or, for one-storey
+  buildings of utilizações-tipo II to XII, 2.ª to 4.ª categoria, R 60 in text (15 n.º 2, in
+  `exigenciaEstrutural`). The lower building then faces a stricter rule than the taller one. Two
+  readings undo this: the silence means no requirement, or the relief extends a fortiori to
+  lower buildings. The theorem takes the same `exigida`. Depends on reading "média altura" a
+  contrario, on artigo 15 reaching roof structures, and (for quadro IX) on it asking more than
+  A1 or timber, which the DB text cannot show.
 * 18 n.º 9 (`art18_n9_remissao_literal`): it refers to "situações previstas no n.º 5 do artigo 15.º", but that paragraph
   only says which standards are used to verify resistance. It describes no situation. Taken literally it covers every
   building and cancels the 60 minutes of 18 n.º 7. The only paragraph of artigo 15 that lists
