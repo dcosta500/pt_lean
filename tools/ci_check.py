@@ -36,18 +36,43 @@ HUMAN = "decisão-humana"                     # set by the coordinator after the
 DCO_FROM_PR = 7                              # PRs from #7 on (the PR of issue #5 is #6)
 SETTINGS = ".claude/settings.json"
 HUMAN_PATHS = ["tools/ci_check.py", ".github/workflows/**", ".claude/settings.local.json", ".mcp.json"]
-AGENT_PATHS = [".claude/agents/**/*.md", ".claude/skills/**/*.md"]
+AGENT_PATHS = [".claude/agents/**/*.md", ".claude/skills/**/*.md", ".claude/commands/**/*.md"]
 AGENT_KEYS = ("hooks", "allowed-tools", "tools", "permissionMode", "mcpServers")   # frontmatter keys that grant power
 DEPENDABOT_PATHS = [".github/workflows/**", ".github/dependabot.yml"]
 ATTRIBUTES = {"simp", "inherit_doc"}         # the attributes main uses; adding one is a change to this file (decisão-humana)
 TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded", "data-gap"}  # tools/FORMALIZING.md
-# the first line is the same rule as tools/batches.py check; the rest runs code when the module compiles or is imported
-# (IO in any form, extern/init attributes)
-FORBIDDEN = re.compile(
-    r"\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+maxHeartbeats\s+0"
-    r"|\b(run_cmd|run_tac|run_elab|run_meta|initialize|builtin_initialize|elab|elab_rules|syntax)\b"
-    r"|#eval\b"
-    r"|\b(?:IO|BaseIO|EIO|unsafeIO|unsafeBaseIO|unsafeEIO)\b|\bimport\s+Lean\b|\bimport\s+Lake\b")
+# Lean is read against allow-lists in a closed universe: no import but Law, PtLaw and Gen (they import nothing else, so
+# only Init is loaded). A word of COMMAND_WORDS may only start an allowed command at column 0; the rest is checked by
+# command_findings. The first words are the same rule as tools/batches.py check; the rest runs code when the module
+# compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
+BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
+             " dbg_trace throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
+             " logNamedWarningAt".split())
+FORBIDDEN = re.compile(r"set_option\s+maxHeartbeats\s+0|Macro\.trace")
+OPTIONS = {"maxRecDepth", "maxHeartbeats", "linter.constructorNameAsVariable", "hygiene"}
+HEADS = set("import namespace section end open variable universe include def abbrev theorem structure class inductive"
+            " instance example attribute set_option macro notation infix infixl infixr prefix postfix mutual where"
+            " deriving".split())
+HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
+IMPORT = re.compile(r"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_][\w']*)*)+[ \t]*")
+TOKEN = re.compile(r"\d+|[^\W\d][\w'!?]*")
+# The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
+# reducibility): first literal of each `syntax|macro|elab ... : command` of Init/ and Lean/, of each @[builtin_command_parser]
+# and of the parsers of Lean/Parser/Command.lean, plus prelude, module and the mixfix words (scratch script over src/lean).
+COMMAND_WORDS = set("""
+abbrev add_decl_doc attribute aux_def axiom binder_predicate builtin_dsimproc builtin_dsimproc_decl
+builtin_grind_propagator builtin_initialize builtin_simproc builtin_simproc_decl builtin_simproc_pattern
+class declare_bitwise_int_theorems declare_bitwise_uint_theorems declare_command_config_elab
+declare_config_elab declare_int_theorems declare_simp_like_tactic declare_sint_simprocs declare_syntax_cat
+declare_uint_simprocs declare_uint_theorems def deriving dsimproc dsimproc_decl elab elab_rules
+elab_stx_quot end example export gen_injective_theorems grind_pattern grind_propagator import include
+inductive infix infixl infixr init_grind_norm init_quot initialize instance macro macro_rules module mutual
+namespace norm_cast_add_elim notation omit opaque open postfix prefix prelude recommended_spelling
+register_builtin_option register_error_explanation register_label_attr register_linter_set register_option
+register_simp_attr register_tactic_tag reset_grind_attrs run_cmd run_elab run_meta section set_option
+set_premise_selector show_panel_widgets simproc simproc_decl simproc_pattern structure syntax
+tactic_extension test_extern theorem unif_hint universe variable
+""".split())
 CHAR_LITERAL = re.compile(r"'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\.|[^\\'\n])'")
 RAW_STRING = re.compile(r'r(#*)"')
 SIGNED_OFF = re.compile(r"^Signed-off-by:[ \t]*(.+?)[ \t]*<([^<>\s]+)>[ \t\r]*$", re.M | re.I)
@@ -177,89 +202,78 @@ class Unreadable(Exception):
     """Lean source the scanner cannot read with certainty: the check fails closed."""
 
 
-def _string(src, i):
-    """A "..." string from src[i]; the {...} of an interpolation is code, read recursively. (text, next index)."""
-    out, j = ['"'], i + 1
-    while j < len(src):
-        c = src[j]
-        if c == '"':
-            return "".join(out) + c, j + 1
-        if c == "{":
-            code, j = _scan(src, j + 1, True)
-            out += ["{", code, "}"]
-        else:
-            out.append(src[j:j + 2] if c == "\\" else c)
-            j += 2 if c == "\\" else 1
-    raise Unreadable("unclosed string")
+def strip_comments(src):
+    """Lean source without comments (nested /- -/, and -- to the end of the line) and with the content of every string
+    erased: "" stays, and so do the line breaks. No string is read as interpolated, because forbidden_lean forbids the
+    parsers that interpolate. A «simple identifier» is its text between spaces, any other «...» the atom «x». Raises
+    Unreadable for what Lean would reject or the scanner cannot tell: an unclosed /-, string, r#" or «, a stray '."""
+    out, i, n = [], 0, len(src)
 
+    def erased(i, j):               # a multiline string ends on a line that does not start at column 0
+        k = src.count("\n", i, j)
+        return '"' + "\n" * k + " " * (k > 0) + '"'
 
-def _scan(src, i, interp):
-    out, n, braces = [], len(src), 0
     while i < n:
         two, c, prev = src[i:i + 2], src[i], src[i - 1] if i else " "
+        j = i + 1
         if two == "/-":
-            depth, i = 1, i + 2
+            depth, j = 1, i + 2
             while depth:
-                if i >= n:
+                if j >= n:
                     raise Unreadable("unclosed /-")
-                t = src[i:i + 2]
+                t = src[j:j + 2]
                 depth += 1 if t == "/-" else -1 if t == "-/" else 0
-                i += 2 if t in ("/-", "-/") else 1
-            out.append(" ")
+                j += 2 if t in ("/-", "-/") else 1
+            nl = "\n" * src.count("\n", i, j)
+            if not out or out[-1].endswith("\n"):      # a comment at column 0: what follows stays at column 0
+                while j < n and src[j] in " \t":
+                    j += 1
+                out += [nl] if nl else []
+            else:
+                out.append(" " + nl)
         elif two == "--":
             j = src.find("\n", i)
-            i = n if j < 0 else j
+            j = n if j < 0 else j
         elif c == "«":
-            j = src.find("»", i + 1)
-            if j < 0:
+            j = src.find("»", i + 1) + 1
+            if not j:
                 raise Unreadable("unclosed «")
-            out.append("«x»")
-            i = j + 1
+            out.append(f" {src[i + 1:j - 1]} " if re.fullmatch(r"[A-Za-z_][\w']*", src[i + 1:j - 1]) else "«x»")
         elif c == '"':
-            text, i = _string(src, i)
-            out.append(text)
+            while j < n and src[j] != '"':
+                j += 2 if src[j] == "\\" else 1
+            if j >= n:
+                raise Unreadable("unclosed string")
+            j += 1
+            out.append(erased(i, j))
         elif c == "r" and RAW_STRING.match(src, i) and not (prev.isalnum() or prev in "_'"):
             m = RAW_STRING.match(src, i)
-            j = src.find('"' + m.group(1), m.end())
-            if j < 0:
+            j = src.find('"' + m.group(1), m.end()) + len(m.group(1)) + 1
+            if j <= len(m.group(1)):
                 raise Unreadable('unclosed r#"')
-            j += len(m.group(1)) + 1
-            out.append(src[i:j])
-            i = j
+            out.append(erased(i, j))
         elif c == "'" and not (prev.isalnum() or prev in "_'.!?"):
             m = CHAR_LITERAL.match(src, i)
             if not m:
                 raise Unreadable("a ' that is neither part of an identifier nor a character literal")
-            out.append(m.group(0))
-            i = m.end()
-        elif interp and c == "}" and not braces:
-            return "".join(out), i + 1
+            j = m.end()
+            out.append("'x' ")
         else:
-            braces += (c == "{") - (c == "}") if interp else 0
             out.append(c)
-            i += 1
-    if interp:
-        raise Unreadable("unclosed { of an interpolation")
-    return "".join(out), i
+        i = j
+    return "".join(out)
 
 
-def strip_comments(src):
-    """Lean source without comments (nested /- -/, and -- to the end of the line). Strings and char literals stay whole,
-    but the {...} of a string is code and is read as such, recursively. An identifier «...» becomes «x». Raises
-    Unreadable for what Lean would reject or the scanner cannot tell: an unclosed /-, string, r#", « or {, a stray '."""
-    return _scan(src, 0, False)[0]
-
-
-MACRO_FORM = re.compile(r'macro\s+"[^"\n]*"(?:\s+[^\s:"]+:[\w.]+)*\s*:\s*tactic\s*=>\s*`\(tactic\|')
+MACRO_FORM = re.compile(r'macro\s+"[^"\n]*"(?:\s+\w+:(?:term|ident|num|str|tactic))*\s*:\s*tactic\s*=>\s*`\(tactic\|')
 MACRO_PREFIX = re.compile(r"\s*(?:@\[[^\]]*\]\s*)*(?:(?:local|scoped|private|protected)\s+)*")
-MACRO_BAD = re.compile(r"\bdo\b|\bLean\.|mkAtom|mkIdent|mkNode|Syntax|TSyntax|Parser|quote|\.raw\b")
+MACRO_BAD = re.compile(r"\$\(|\bdo\b|\bLean\.|mkAtom|mkIdent|mkNode|Syntax|TSyntax|Parser|quote|\.raw\b")
 NOTATION = re.compile(r"\b(?:notation|infixl|infixr|infix|prefix|postfix)\b")
 
 
 def macro_findings(text):
-    """R9: only `macro "name" params : tactic => `(tactic| ...)` without do, syntax-building names or macro_rules;
-    a notation may not name Lean. or Syntax. text is already without comments."""
-    found = ["macro_rules"] if re.search(r"\bmacro_rules\b", text) else []
+    """R9: only `macro "name" params : tactic => `(tactic| ...)` without do or syntax-building names; a notation may not
+    name Lean. or Syntax. text is already without comments."""
+    found = []
 
     def decl(pos):
         m = re.compile(r"\n(?=\S)").search(text, pos)
@@ -289,13 +303,45 @@ def attribute_findings(text):
     return found
 
 
+def command_findings(text):
+    """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
+    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
+    `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
+    outside OPTIONS and the words of BANNED are not. text is already without comments and the content of strings."""
+    found, heads = set(), set()
+    for m in re.finditer(r"^\S", text, re.M):
+        e = HEAD.match(text, m.start()).end()
+        c, t = text[e:e + 1], TOKEN.match(text, e)
+        w = t.group() if t else c
+        if c.isspace() or not c or c in "])}⟩|":
+            continue
+        if w not in HEADS:
+            found.add(f"command not allowed at line {text.count(chr(10), 0, e) + 1}: {w}")
+        elif w == "import" and not IMPORT.fullmatch(text[m.start():].split("\n", 1)[0].rstrip()):
+            found.add("import outside Law, PtLaw and Gen")
+        heads.add(e)
+    prev = ""
+    for t in TOKEN.finditer(text):
+        w = t.group()
+        if w in BANNED:
+            found.add(w)
+        elif w in COMMAND_WORDS and t.start() not in heads and not (
+                w in ("end", "deriving") or w == "instance" and prev == "deriving"
+                or w in ("open", "set_option") and "in" in TOKEN.findall(text[t.end():text.find("\n", t.end()) % (len(text) + 1)])):
+            found.add(f"{w} outside the head of a command")
+        prev = w
+    found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
+    found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
+    return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
+
+
 def forbidden_lean(src):
     """The forbidden constructs found in Lean source outside comments (R9); one finding if it cannot be read."""
     try:
         text = strip_comments(src)
     except Unreadable as e:
         return [f"unreadable Lean source ({e})"]
-    return sorted({m.group(0) for m in FORBIDDEN.finditer(text)} | set(macro_findings(text)) | set(attribute_findings(text)))
+    return sorted(command_findings(text) | set(macro_findings(text)) | set(attribute_findings(text)))
 
 
 def triage_failures(path, text):
@@ -660,39 +706,52 @@ def self_test():
     case("dco: a merge commit is skipped", dco_failures([commit("Merge branch", parents=2)]) == [])
     case("dco: one bad commit among good ones fails", len(dco_failures([commit("x\n\nSigned-off-by: A <a@b.pt>"), commit("y")])) == 1)
 
-    # forbidden constructs
-    for src in ("def f := IO.println \"x\"", "#eval 1 + 1", "syntax \"foo\" : term", "theorem t : True := sorry",
-                "-- note\n#eval 1", "def s := \"--\"; #eval 1", "def s := \"/-\"\n#eval 1\ndef t := \"-/\"",
-                "/- a /- b -/ #eval 1 -/ #eval 2", "import Lean", "import Lean.Elab.Command", "run_cmd foo",
-                "@[extern \"c\"] def f := 1", "@[inline, extern \"c\"] def f := 1", "initialize x : IO.Ref Nat <- IO.mkRef 0",
-                "elab \"foo\" : term => pure x", "axiom a : False", "unsafe def f := 1", "set_option maxHeartbeats 0 in\nexample := rfl",
-                "def c := '\"'\n#eval 1", "def «--» := 1; #eval IO.println \"x\"", "def «/-» := 1\n#eval 1\ndef «-/» := 2",
-                "def «\"» := 1\n#eval 1", "def «'» := 1\n#eval 1", "def «x» := 1\n#eval 1", "def «x» := 1; sorry",
+    # Lean: what runs at compile time or hides what does
+    typical = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Nat in\nstructure S where\n  a : Nat\n"
+               "  deriving Repr\n\ndef xs : List Nat := [\n  1,\n  2\n]\n\ndef doc : String := \"\nArtigo 1\ntext\"\n"
+               "set_option maxRecDepth 2000 in\n@[simp] theorem t : True := trivial\nlocal notation \"ε\" => 0\n"
+               "infixr:25 \" ⊕⊕ \" => Nat.add\nprivate theorem p : True := trivial\nnoncomputable def n : Nat := 0\n"
+               "def «Transferências correntes» := 1\nderiving instance Repr for S\nend Foo\n")
+    case("lean: a typical file of main passes", forbidden_lean(typical) == [])
+    for src in ("import «Lean»\nopen Lean Meta Simp\ndef foo (n : Nat) : Nat := n\nsimproc [simp] boom (foo _) := fun _ => do\n"
+                "  «IO».println \"RAN\"\n  return .continue\nexample : foo 1 = 1 := by simp",
+                "def s : String := \"{ /- \"\n#eval IO.println \"RAN3\"\ndef t : String := \"-/ }\"", "dbg_trace \"x\"",
+                "def s := s!\"a\"", "def s := f!\"a\"", "def c := 'a's!\"x\"", "def s := m! \"a\"", "def s := Macro.trace[x] \"a\"",
+                "def foo := 1 simproc [simp] boom (foo _) := fun _ => 1", "def a := 1 run_cmd foo", "def a := 1initialize x : Nat := 1",
+                "def a := 1 open IO", "#guard true", "/- c -/ #eval 1", "example : True := by_elab pure ()",
+                "def a : Nat := unsafeCast (1 : Nat)", "macro \"t\" : tactic => `(tactic| exact $(dbgTrace \"x\" fun _ => 1))", "export IO (println)", "opaque f : Nat", "import Init", "import Law.«X»",
+                "import Law.Common Lean", "prelude", "module", "set_option trace.Meta true", "foo bar", "def f := 1\n(foo)\n.x",
+                "def f := IO.println \"x\"", "#eval 1 + 1", "syntax \"foo\" : term", "theorem t : True := sorry", "-- note\n#eval 1",
+                "def s := \"--\"; #eval 1", "def s := \"/-\"\n#eval 1\ndef t := \"-/\"", "/- a /- b -/ #eval 1 -/ #eval 2",
+                "import Lean", "import Lean.Elab.Command", "run_cmd foo", "@[extern \"c\"] def f := 1",
+                "@[inline, extern \"c\"] def f := 1", "initialize x : IO.Ref Nat <- IO.mkRef 0", "elab \"foo\" : term => pure x",
+                "axiom a : False", "unsafe def f := 1", "set_option maxHeartbeats 0 in\nexample := rfl", "def c := '\"'\n#eval 1",
+                "def «--» := 1; #eval IO.println \"x\"", "def «/-» := 1\n#eval 1\ndef «-/» := 2", "def «\"» := 1\n#eval 1",
+                "def «'» := 1\n#eval 1", "def «x» := 1\n#eval 1", "def «x» := 1; sorry", "def «a b» := 1\n  initialize x := 1",
                 "attribute [extern \"c\"] f", "attribute  [ inline, extern ] f", "attribute [local simp, extern \"c\"] f",
                 "open IO in\ndef foo : IO Unit := do let _ ← Process.output {cmd := \"sh\"}\n@[init foo] opaque bar : Unit",
                 "attribute [init foo] bar", "def f : Nat := (unsafeBaseIO (pure 1))", "@[simp, builtin_init x] def f := 1",
                 "@[implemented_by g] def f := 1", "@[csimp] theorem t : f = g := rfl", "attribute [instance] foo",
                 "@[reducible, macro x] def f := 1", "@[simp, simp [x], extern \"c\"] def f := 1", "@[] def f := 1",
                 "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1",
-                "def s := s!\"{\"/-\"}\"\n#eval (1+1 : Nat)", "def s := s!\"{\"«\"}\"; #eval 1; def «y» := 1",
-                "dbg_trace \"{\"--\"}\"; #eval 1", "def s := \"a {b #eval 1\"", "/- #eval 1", "def s := s!\"{ \"x\" ", "def «a := 1",
-                "def s := \"a {b {c} d\" -/", "def s := s!\"{ \"{\"/-\"}\" }\"\n#eval 1", "def s := 'ab'", "def x := 1 ''", "def s := \"\\\\{\"",
+                "/- #eval 1", "def «a := 1", "def s := 'ab'", "def x := 1 ''",
                 "macro \"boom\" : command => do let t ← `((2 + 2 : Nat)); pure ⟨Lean.Syntax.node Lean.SourceInfo.none `Lean.Parser.Command.eval"
                 " #[Lean.mkAtom (\"#ev\" ++ \"al\"), t.raw]⟩\nboom", "macro \"x\" : tactic => do skip", "macro \"x\" : term => `(1)",
                 "macro_rules\n  | `(x) => `(y)", "macro \"x\" : tactic => `(tactic| skip) <|> pure (Lean.mkIdent `x)",
                 "macro \"x\" : tactic =>\n  `(tactic| exact $(Lean.quote 1))", "macro \"x\" : tactic => `(tactic| exact t.raw)",
-                "macro \"x\" v:term : command => `(tactic| skip)", "open Lean in macro \"x\" : tactic => `(tactic| skip)",
-                "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom", "infixl:65 \" +++ \" => Syntax.mk"):
+                "macro \"x\" v:term : command => `(tactic| skip)", "macro \"x\" v:foo : tactic => `(tactic| skip)",
+                "open Lean in macro \"x\" : tactic => `(tactic| skip)", "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom",
+                "infixl:65 \" +++ \" => Syntax.mk"):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
-    for src in ("/- #eval 1 -/ def f := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1",
-                "def elaborate := 1", "def initialized := 1", "def x := 1 -- sorry",
-                "/- /- #eval 1 -/ sorry -/ def f := 1", "theorem t : True := trivial", "def f (x' : Nat) := x'",
-                "def MonadIO.x := 1", "def «#eval» := 1", "def «sorry» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
-                "/- «x -/ def f := 1", "attribute [simp] f", "def Lakes := 1", "import Lakes",
-                "@[simp] theorem t : True := trivial", "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1",
-                "@[simp ←] theorem t : True := trivial", "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1",
-                "def s := \"a {b} c\"", "def s := \"\\{x}\"", "def s := s!\"{ \"/-\" } and {x}\"", "def f (x : Nat) := x' + 1; def c := 'a'; def d := '\\''",
-                "macro \"foo\" : tactic => `(tactic| omega)", "local macro \"thr_cases \" v:term : tactic => `(tactic| (rcases v with a | b <;> omega))",
+    for src in ("/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
+                "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
+                "def f (x' : Nat) := x'", "def MonadIO.x := 1", "def «#eval» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
+                "/- «x -/\ndef f := 1", "attribute [simp] f", "def Lakes := 1", "@[simp] theorem t : True := trivial",
+                "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1", "@[simp ←] theorem t : True := trivial",
+                "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1", "def xs! := 1", "def s := \"a {b} c #eval 1\"",
+                "def s := \"\\{x}\"", "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
+                "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
+                "macro \"foo\" : tactic => `(tactic| omega)", "macro \"thr\" v:term : tactic => `(tactic| (rcases v with a | b <;> omega))",
                 "macro \"splitomega\" : tactic =>\n  `(tactic| (split <;> omega))", "@[simp] private macro \"x\" : tactic => `(tactic| skip)",
                 "notation \"x\" => 1", "def macroprudential := 1"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
@@ -798,6 +857,8 @@ def self_test():
     case("agent: a hook command changed fails", agent_changes(a1, fm("hooks:\n  Stop: a\n"), fm("hooks:\n  Stop: b\n")) != [])
     case("agent: allowed-tools widened fails", agent_changes(a1, fm("allowed-tools: Read\n"), fm("allowed-tools: Read, Bash\n")) != [])
     case("agent: permissionMode and mcpServers fail", len(agent_changes(a1, fm(), fm("permissionMode: bypassPermissions\nmcpServers:\n  - x\n"))) == 2)
+    case("agent: .claude/commands is read", matches(".claude/commands/c.md", AGENT_PATHS)
+         and agent_changes(".claude/commands/c.md", fm(), fm("allowed-tools: Bash\n")) != [])
     case("agent: a key after the frontmatter is body", agent_changes(a1, fm(), fm(body="tools: Bash")) == [])
     case("agent: a deleted file with tools fails", agent_changes(a1, fm("tools: Read\n"), None) != [])
     case("dependabot: bot, own branch, own repo", is_dependabot("dependabot[bot]", "dependabot/github_actions/x", REPO))

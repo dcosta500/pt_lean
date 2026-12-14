@@ -85,15 +85,19 @@ Two checks must be green: `policy` and `ci`.
 code. It fails when:
 
 - the PR changes a path outside the issue's `### Scope`;
-- a changed `.lean` file uses, outside comments, `sorry`, `admit`, `axiom`, `native_decide`, `unsafe` or
-  `maxHeartbeats 0`, or a construct that runs code at compile time: `#eval`, `run_cmd`, `run_tac`, `run_elab`,
-  `run_meta`, `initialize`, `builtin_initialize`, `elab`, `elab_rules`, `syntax`, `extern`, `init` or `builtin_init` in any attribute
-  (also `attribute [`), `IO`, `BaseIO`, `EIO`, `unsafeIO`, `unsafeBaseIO`, `unsafeEIO`, `import Lean` or `import Lake`;
-  a `macro` only in the form `macro "name" x:term : tactic => `(tactic| ...)`, without `do` or syntax-building names, and never `macro_rules`;
-- a changed `.lean` file uses an attribute other than `simp` and `inherit_doc` (adding one needs a change to
-  `tools/ci_check.py`);
-- a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `{` of a
-  string interpolation, or a stray `'`): the check fails closed, and the `{...}` of any string is read as code;
+- a changed `.lean` file leaves the allow-list, read outside comments and with the content of strings erased: it imports
+  only `Law`, `PtLaw` and `Gen` modules; every line at column 0 starts a command from a short list (`import`, `namespace`,
+  `section`, `end`, `open`, `variable`, `universe`, `include`, `def`, `abbrev`, `theorem`, `structure`, `class`,
+  `inductive`, `instance`, `example`, `attribute`, `set_option`, `macro`, `notation`, `infix*`, `prefix`, `postfix`,
+  `mutual`, after attributes and modifiers) or continues one; no other command word appears anywhere, and no `#`
+  command; attributes are only `simp` and `inherit_doc` (adding one needs a change to `tools/ci_check.py`);
+  `set_option` only for `maxRecDepth`, `maxHeartbeats` (never 0), `linter.constructorNameAsVariable` and `hygiene`; a
+  `macro` only as `macro "name" x:term : tactic => `(tactic| ...)`, without `do` or syntax-building names; no
+  `sorry`, `admit`, `axiom`, `native_decide`, `unsafe`, `IO`, `BaseIO`, `EIO` and their `unsafe` forms, and no
+  string interpolation (`s!`, `f!`, `m!`, `println!`, `dbg_trace`, `Macro.trace` and the like), so a string is always
+  literal;
+- a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
+  stray `'`): the check fails closed;
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;
 - the review gate is missing (see below);
 - the PR adds more than 1 500 lines (see [Size](#size));

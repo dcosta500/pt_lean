@@ -49,5 +49,7 @@ pede um estudo ao coordenador com um `PEDIDO` e termina o turno; quando o parece
        gh pr merge <pr> --repo dcosta500/pt_lean --squash --delete-branch
        tools/worktree.sh rm <n>
 
+   (Os PRs `sync/` fazem merge com `--merge`, `.claude/processo.md` §5.)
+
 10. **Fecho**: marca os critérios da issue e deixa um comentário `## Fecho` com o que só tu sabes (leituras escolhidas,
     armadilhas, ligações a módulos relacionados, o que ficou de fora e porquê) e as issues novas que daí saem.
