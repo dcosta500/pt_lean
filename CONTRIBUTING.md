@@ -82,7 +82,8 @@ generates or curates (`results/batches.json`, `results/coverage.json`, `results/
 Two checks must be green: `policy` and `ci`.
 
 `policy` runs `tools/ci_check.py` on the PR. It reads the PR through the GitHub API and never compiles or runs your
-code. It fails when:
+code. CI runs the script as `python3 -I`, so a `.py` file of the PR cannot shadow a module of the standard library.
+It fails when:
 
 - the PR changes a path outside the issue's `### Scope`;
 - a changed `.lean` file leaves the allow-list, read outside comments and with the content of strings erased: it imports
@@ -91,21 +92,27 @@ code. It fails when:
   `inductive`, `instance`, `example`, `attribute`, `set_option`, `macro`, `notation`, `infix*`, `prefix`, `postfix`,
   `mutual`, after attributes and modifiers) or continues one; no other command word appears anywhere, and no `#`
   command; attributes are only `simp` and `inherit_doc` (adding one needs a change to `tools/ci_check.py`);
-  `set_option` only for `maxRecDepth`, `maxHeartbeats` (never 0), `linter.constructorNameAsVariable` and `hygiene`; a
-  `macro` only as `macro "name" x:term : tactic => `(tactic| ...)`, without `do` or syntax-building names; no
-  `sorry`, `admit`, `axiom`, `native_decide`, `unsafe`, `IO`, `BaseIO`, `EIO` and their `unsafe` forms, and no
-  string interpolation (`s!`, `f!`, `m!`, `println!`, `dbg_trace`, `Macro.trace` and the like), so a string is always
-  literal;
+  `set_option` only for `maxRecDepth`, `maxHeartbeats` (each only with a decimal that does not start with 0),
+  `linter.constructorNameAsVariable` and `hygiene`; a `notation`, `infix*`, `prefix`, `postfix` or `macro` that `main`
+  does not have needs `decisão-humana`, and its strings may not hold `-`, `/`, `"`, `'`, `«`, `»`, `#`, `$`, `\` or a
+  backtick; no `sorry`, `admit`, `axiom`, `native_decide`, `native`, `unsafe`, `unsafeCast`, `by_elab`, `run_tac`, `IO`,
+  `BaseIO`, `EIO` and their `unsafe` forms, `ofReduceBool`, `reduceBool`, `reduceNat`, `trustCompiler`, `System`,
+  `panic!`, `timeit`, `allocprof`, `evalExpr`, `throwNamedError`, `logNamedError`, `logNamedWarning` (and their `At`
+  forms), any word that starts with `dbg` or `include_` (`include_str` and the family), `Macro.trace` or `(config :=`;
+  no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string is always literal; and the config items of a
+  tactic (`+x`, `-x`, `(x := …)`) that follow a tactic that takes them (`simp`, `decide`, `omega`, `grind`, `rw` and
+  the like) or another item pass only if allowed: today `+kernel`, `+revert` and `(splits := <decimal>)`, and a new one
+  needs a change to `tools/ci_check.py`;
 - a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
   stray `'`): the check fails closed;
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;
 - the review gate is missing (see below);
 - the PR adds more than 1 500 lines (see [Size](#size));
-- the PR changes `tools/ci_check.py` or a file in `.github/workflows/`, or it changes `.claude/settings.json`
-  in any way, except adding entries to `permissions.deny` or `permissions.ask` or removing entries from
-  `permissions.allow` (deleting the file or making it invalid JSON also counts), or it changes `.claude/settings.local.json`
-  or `.mcp.json` at all, or the keys `hooks`, `allowed-tools`, `tools`, `permissionMode` or `mcpServers` in the
-  frontmatter of a file in `.claude/agents/` or `.claude/skills/`. These pass only with the label
+- the PR changes a Python script under `tools/` (`tools/**/*.py`) or a file in `.github/workflows/`, or it changes
+  `.claude/settings.json` in any way, except adding entries to `permissions.deny` or `permissions.ask` or removing
+  entries from `permissions.allow` (deleting the file or making it invalid JSON also counts), or it changes
+  `.claude/settings.local.json` or `.mcp.json` at all, or the keys `hooks`, `allowed-tools`, `tools`, `permissionMode`
+  or `mcpServers` in the frontmatter of a file in `.claude/agents/` or `.claude/skills/`. These pass only with the label
   `decisão-humana`, which a maintainer sets after a human decision. No mechanical test can tell whether a change to a
   check weakens it, so every such change goes to a human.
 - the API returns fewer files or commits than the PR has.
