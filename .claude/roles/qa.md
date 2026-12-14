@@ -56,15 +56,17 @@ Para cada issue `estado:triagem`:
 O PR precisa de `gate:qa`, de `gate:revisor` e de que o último comentário `## Gate QA` escrito por `dcosta500` cite o
 SHA completo da cabeça do PR. O gate está preso a esse SHA.
 
-1. A CI (`policy` e `ci`) está verde e o PR liga à issue com `Closes #<n>`.
+1. A CI `ci` está verde, o `policy` não tem outro FAIL além do gate e de `decisão-humana`, e o PR liga à issue com
+   `Closes #<n>`.
 2. Numa worktree temporária no SHA do PR (só leitura), `python3 tools/batches.py check <id>` diz OK. Nos PRs externos
    este passo não se faz: é a CI que o substitui, e o código do PR nunca corre aqui.
 3. Os critérios de aceitação da issue estão cumpridos.
 4. Lança o subagente `revisor` só com o número da issue, o número do PR e o SHA. Não lhe dês a tua opinião nem a do
    engenheiro.
 5. Escreve o veredicto num comentário do PR (`## Gate QA`, o SHA completo e, por baixo, o veredicto do revisor copiado
-   tal como veio). Põe `gate:qa` e `gate:revisor`, ou `gate:alterações` com a lista do que tem de mudar. Nos PRs
-   externos, aprova também no GitHub (`gh pr review --approve`), só como registo.
+   tal como veio). Põe `gate:qa` e `gate:revisor`, ou `gate:alterações` com a lista do que tem de mudar. O
+   comentário vai primeiro e só depois as labels, porque o `policy` só volta a correr em `labeled`/`unlabeled` e não
+   num comentário novo. Nos PRs externos, aprova também no GitHub (`gh pr review --approve`), só como registo.
 6. A cada push novo, tiras `gate:qa` e `gate:revisor` e refazes o gate no SHA novo.
 7. Ronda 3 sem acordo: `estado:aguarda-humano` e uma `DECISÃO` para o coordenador.
 8. Um PR com FAIL de `decisão-humana` no `policy` vai ao coordenador: indica-o no relato. Os caminhos sensíveis dão só

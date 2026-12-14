@@ -87,16 +87,16 @@ code. It fails when:
 - the PR changes a path outside the issue's `### Scope`;
 - a changed `.lean` file uses, outside comments, `sorry`, `admit`, `axiom`, `native_decide`, `unsafe` or
   `maxHeartbeats 0`, or a construct that runs code at compile time: `#eval`, `run_cmd`, `run_tac`, `run_elab`,
-  `run_meta`, `initialize`, `builtin_initialize`, `elab`, `elab_rules`, `syntax`, `extern` in any attribute, `IO.` or
-  `import Lean` (`macro` is allowed);
+  `run_meta`, `initialize`, `builtin_initialize`, `elab`, `elab_rules`, `syntax`, `extern` in any attribute (also
+  `attribute [extern`), `IO.`, `import Lean` or `import Lake` (`macro` is allowed);
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;
 - the review gate is missing (see below);
 - the PR adds more than 1 500 lines (see [Size](#size));
-- the PR changes `tools/ci_check.py` or a file in `.github/workflows/`, or it weakens `.claude/settings.json` (adds
-  entries to `permissions.allow`, removes entries from `permissions.deny`, changes `hooks` or `defaultMode`, deletes
-  the file, or makes it invalid JSON). These pass only with the label `decisão-humana`, which a maintainer sets after a
-  human decision. No mechanical test can tell whether a change to a check weakens it, so every such change goes to a
-  human.
+- the PR changes `tools/ci_check.py` or a file in `.github/workflows/`, or it changes `.claude/settings.json`
+  in any way, except adding entries to `permissions.deny` or `permissions.ask` or removing entries from
+  `permissions.allow` (deleting the file or making it invalid JSON also counts). These pass only with the label
+  `decisão-humana`, which a maintainer sets after a human decision. No mechanical test can tell whether a change to a
+  check weakens it, so every such change goes to a human.
 
 It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`,
 `.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/worktree.sh`, `lakefile.toml`, `lean-toolchain` or `LICENSE`.
@@ -109,7 +109,9 @@ adds no new warnings is a content rule, which the reviewer checks; `ci` does not
 
 - A PR needs the labels `gate:qa` and `gate:revisor`, and the last `## Gate QA` comment by `dcosta500` must cite the
   full SHA of the head of the PR. After a new push the maintainers remove both labels and run the gate again on the new
-  head; until then `policy` fails, because the last `## Gate QA` comment cites an old SHA.
+  head; until then `policy` fails, because the last `## Gate QA` comment cites an old SHA. The maintainers post the
+  `## Gate QA` comment first and set the labels after it, because `policy` runs again on a label change and not on a
+  new comment.
 - `sync/` PRs (maintainers only, bringing in the original's `main`) are exempt from the gate and the DCO, but not from
   the `decisão-humana` rule.
 - The maintainers read the diff and the CI results. They never check out or run a PR from a fork.

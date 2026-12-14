@@ -42,8 +42,9 @@ Claude. Quem faz cada passo está em `.claude/roles/`, e as regras entre sessõe
 
 ## 4. Aprovação humana: `decisão-humana`
 
-- O humano só aprova o que o `policy` pede com FAIL: uma mudança a `.claude/settings.json` que alarga permissões ou
-  hooks, uma mudança a `tools/ci_check.py` ou a um workflow de `.github/workflows/`, ou um PR acima do teto de linhas.
+- O humano só aprova o que o `policy` pede com FAIL: qualquer mudança a `.claude/settings.json`, exceto acrescentar a
+  `permissions.deny` ou `permissions.ask` ou tirar de `permissions.allow`, uma mudança a `tools/ci_check.py` ou a um
+  workflow de `.github/workflows/`, ou um PR acima do teto de linhas.
   Os caminhos sensíveis (`CLAUDE.md`, `.claude/**`, `.github/**`, `lakefile.toml`, ...) dão só um aviso ao revisor.
 - A aprovação é dada no chat ao coordenador. Só então ele põe a label `decisão-humana` e deixa no PR um comentário que
   cita as palavras do humano e a data. Nenhuma outra sessão põe essa label.
@@ -63,8 +64,8 @@ Claude. Quem faz cada passo está em `.claude/roles/`, e as regras entre sessõe
     git merge upstream/main
 
 O PR leva a label `tipo:sync` e faz merge com `--merge`; está isento do gate e do DCO, mas não de `decisão-humana`
-(R6): se muda `tools/ci_check.py` ou `.github/workflows/**`, ou enfraquece `.claude/settings.json`, o `policy` dá FAIL
-sem a label (secção 4). Depois do merge, a QA volta a triar as issues de
+(R6): se muda `tools/ci_check.py` ou `.github/workflows/**`, ou muda `.claude/settings.json` (salvo o que a secção 4
+isenta), o `policy` dá FAIL sem a label (secção 4). Depois do merge, a QA volta a triar as issues de
 batch em aberto: um batch que o original já fez fecha, e um id que mudou volta à triagem.
 
 ## 7. Contribuir para o original

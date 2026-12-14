@@ -12,13 +12,14 @@ API, and a changed .py file is only compile()d, never executed.
 Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope ('### Scope' or '### Âmbito');
 no forbidden construct in changed Lean files; Law/Acts modules have a header; triage lines are valid; the gate (labels
 gate:qa and gate:revisor, and a '## Gate QA' comment by the maintainer citing the head SHA); the DCO sign-off of every
-commit; and the label decisão-humana for a size above the cap, a weaker .claude/settings.json, or a change to
-tools/ci_check.py or .github/workflows/. Sensitive paths only warn, for the reviewer. With --issue the gate, the DCO and
-decisão-humana are warnings; with --pr they fail. Exit status 1 when any check fails.
+commit; and the label decisão-humana for a size above the cap, a change to .claude/settings.json (except more deny or
+ask entries, or fewer allow entries), or a change to tools/ci_check.py or .github/workflows/. Sensitive paths only warn,
+for the reviewer. With --issue the gate, the DCO and decisão-humana are warnings; with --pr they fail. Exit status 1
+when any check fails.
 
 A sync PR (branch sync/... in this repository, by GATE_AUTHOR) is exempt from the scope, the size, the content, the gate
 and the DCO, but not from decisão-humana: it still needs the label when it changes tools/ci_check.py or
-.github/workflows/, or weakens .claude/settings.json.
+.github/workflows/, or changes .claude/settings.json.
 """
 import argparse, json, os, re, subprocess, sys, time, urllib.parse
 
@@ -38,7 +39,7 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 FORBIDDEN = re.compile(
     r"\b(sorry|admit|axiom|native_decide|unsafe)\b|set_option\s+maxHeartbeats\s+0"
     r"|\b(run_cmd|run_tac|run_elab|run_meta|initialize|builtin_initialize|elab|elab_rules|syntax)\b"
-    r"|#eval\b|@\[[^\]]*\bextern\b|\bIO\.|\bimport\s+Lean\b")
+    r"|#eval\b|@\[[^\]]*\bextern\b|\battribute\s*\[[^\]]*\bextern\b|\bIO\.|\bimport\s+Lean\b|\bimport\s+Lake\b")
 CHAR_LITERAL = re.compile(r"'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\.|[^\\'\n])'")
 RAW_STRING = re.compile(r'r(#*)"')
 SIGNED_OFF = re.compile(r"^Signed-off-by:[ \t]*(.+?)[ \t]*<([^<>\s]+)>[ \t\r]*$", re.M | re.I)
@@ -159,7 +160,9 @@ def outside_scope(paths, scope):
 
 def strip_comments(src):
     """Lean source without comments: nested /- -/, and -- to the end of the line. Strings and char literals are kept
-    whole, so a "--" or "/-" inside one does not hide the code after it."""
+    whole, so a "--" or "/-" inside one does not hide the code after it. An identifier «...» is an atom too: it is a name,
+    not code, so it is replaced by «x» and nothing inside it is read. An unclosed «, " or r#" is only a character: the
+    rest is still read. An unclosed /- hides the rest, as in Lean."""
     out, i, n, depth = [], 0, len(src), 0
     while i < n:
         two, c = src[i:i + 2], src[i]
@@ -173,17 +176,30 @@ def strip_comments(src):
         elif two == "--":
             j = src.find("\n", i)
             i = n if j < 0 else j
+        elif c == "«":
+            j = src.find("»", i + 1)
+            if j < 0:                            # no closing »: just a character, keep reading
+                out.append(c)
+                i += 1
+            else:
+                out.append("«x»")
+                i = j + 1
         elif c == '"' or (c == "r" and RAW_STRING.match(src, i) and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'"))):
             if c == '"':
                 j = i + 1
                 while j < n and src[j] != '"':
                     j += 2 if src[j] == "\\" else 1
+                j = j if j < n else -1
             else:                                # raw string r#"..."#
                 hashes = RAW_STRING.match(src, i).group(1)
                 j = src.find('"' + hashes, RAW_STRING.match(src, i).end())
-                j = n if j < 0 else j + len(hashes)
-            out.append(src[i:j + 1])
-            i = j + 1
+                j = j + len(hashes) if j >= 0 else -1
+            if j < 0:                            # no closing quote: just a character, keep reading
+                out.append(c)
+                i += 1
+            else:
+                out.append(src[i:j + 1])
+                i = j + 1
         elif c == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")) and CHAR_LITERAL.match(src, i):
             out.append(CHAR_LITERAL.match(src, i).group(0))
             i += len(out[-1])
@@ -268,7 +284,8 @@ def dco_failures(commits):
 
 
 def settings_weakened(base, head):
-    """R6: why .claude/settings.json went from base to head (texts, None when absent) is weaker."""
+    """R6: why .claude/settings.json went from base to head (texts, None when absent) needs the human. Any difference
+    does, except more entries in permissions.deny or permissions.ask, and fewer in permissions.allow (as sets)."""
     if head is None:
         return [] if base is None else [f"{SETTINGS} deleted"]
     if head == base:
@@ -285,23 +302,41 @@ def settings_weakened(base, head):
         b = {}
     b = b if isinstance(b, dict) else {}
 
-    def perm(cfg, key):
-        p = cfg.get("permissions")
-        return p.get(key) if isinstance(p, dict) else None
+    def split(cfg):
+        """cfg without the three permission lists, and those lists (None when absent)."""
+        rest, lists = dict(cfg), {}
+        p = rest.get("permissions")
+        if isinstance(p, dict):
+            p = dict(p)
+            for key in ("allow", "deny", "ask"):
+                lists[key] = p.pop(key, None)
+            rest["permissions"] = p
+            if not p:
+                del rest["permissions"]
+        return rest, lists
 
-    def entries(cfg, key):
-        v = perm(cfg, key)
+    def entries(v):
         return {json.dumps(x, sort_keys=True) for x in v} if isinstance(v, list) else set()
 
+    (brest, blists), (hrest, hlists) = split(b), split(h)
     reasons = []
-    if entries(h, "allow") - entries(b, "allow"):
-        reasons.append("permissions.allow gains: " + ", ".join(sorted(entries(h, "allow") - entries(b, "allow"))))
-    if entries(b, "deny") - entries(h, "deny"):
-        reasons.append("permissions.deny loses: " + ", ".join(sorted(entries(b, "deny") - entries(h, "deny"))))
-    if h.get("hooks") != b.get("hooks"):
-        reasons.append("hooks changed")
-    if h.get("defaultMode") != b.get("defaultMode") or perm(h, "defaultMode") != perm(b, "defaultMode"):
-        reasons.append("defaultMode changed")
+    for key in sorted(set(brest) | set(hrest)):
+        if key == "permissions" and isinstance(brest.get(key), dict) and isinstance(hrest.get(key), dict):
+            bp, hp = brest[key], hrest[key]
+            reasons += [f"permissions.{k} changed" for k in sorted(set(bp) | set(hp)) if bp.get(k) != hp.get(k)]
+        elif brest.get(key) != hrest.get(key):
+            reasons.append(f"{key} changed")
+    for key in ("allow", "deny", "ask"):
+        bv, hv = blists.get(key), hlists.get(key)
+        if (bv is not None and not isinstance(bv, list)) or (hv is not None and not isinstance(hv, list)):
+            if bv != hv:
+                reasons.append(f"permissions.{key} changed")
+            continue
+        gained, lost = entries(hv) - entries(bv), entries(bv) - entries(hv)
+        if key == "allow" and gained:
+            reasons.append("permissions.allow gains: " + ", ".join(sorted(gained)))
+        if key != "allow" and lost:
+            reasons.append(f"permissions.{key} loses: " + ", ".join(sorted(lost)))
     return reasons
 
 
@@ -510,12 +545,16 @@ def self_test():
                 "/- a /- b -/ #eval 1 -/ #eval 2", "import Lean", "import Lean.Elab.Command", "run_cmd foo",
                 "@[extern \"c\"] def f := 1", "@[inline, extern \"c\"] def f := 1", "initialize x : IO.Ref Nat <- IO.mkRef 0",
                 "elab \"foo\" : term => pure x", "axiom a : False", "unsafe def f := 1", "set_option maxHeartbeats 0 in\nexample := rfl",
-                "def c := '\"'\n#eval 1"):
+                "def c := '\"'\n#eval 1", "def «--» := 1; #eval IO.println \"x\"", "def «/-» := 1\n#eval 1\ndef «-/» := 2",
+                "def «\"» := 1\n#eval 1", "def «'» := 1\n#eval 1", "def «x» := 1\n#eval 1", "def «x» := 1; sorry",
+                "attribute [extern \"c\"] f", "attribute  [ inline, extern ] f", "attribute [local simp, extern \"c\"] f",
+                "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1"):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
     for src in ("/- #eval 1 -/ def f := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1",
                 "macro \"foo\" : term => `(1)", "def elaborate := 1", "def initialized := 1", "def x := 1 -- sorry",
                 "/- /- #eval 1 -/ sorry -/ def f := 1", "theorem t : True := trivial", "def f (x' : Nat) := x'",
-                "def MonadIO.x := 1"):
+                "def MonadIO.x := 1", "def «#eval» := 1", "def «sorry» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
+                "/- «x -/ def f := 1", "attribute [simp] f", "def Lakes := 1", "import Lakes"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
     case("content: a Law/Acts module needs a header", content_failures("Law/Acts/x.lean", "def f := 1") != [])
     case("content: a .py is compiled, not run", content_failures("tools/x.py", "import os\nos.system('exit 1')\n") == [])
@@ -531,16 +570,47 @@ def self_test():
         return json.dumps(d)
 
     base = cfg()
+
+    def with_(**extra):
+        d = json.loads(base)
+        for k, v in extra.items():
+            d[k] = v
+        return json.dumps(d)
+
+    def perms(**extra):
+        d = json.loads(base)
+        d["permissions"].update(extra)
+        return json.dumps(d)
+
+    ask_base = perms(ask=["Bash(git push:*)", "Bash(gh:*)"])
     case("settings: unchanged passes", settings_weakened(base, base) == [])
     case("settings: absent on both sides passes", settings_weakened(None, None) == [])
     case("settings: one more allow fails", settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))) != [])
     case("settings: one less deny fails", settings_weakened(base, cfg(deny=("Bash(rm:*)",))) != [])
     case("settings: one less allow passes", settings_weakened(base, cfg(allow=())) == [])
     case("settings: one more deny passes", settings_weakened(base, cfg(deny=("Bash(rm:*)", "Read(.env)", "Bash(sudo:*)"))) == [])
+    case("settings: one more ask passes", settings_weakened(base, perms(ask=["Bash(git push:*)"])) == [])
+    case("settings: one more ask on top of others passes", settings_weakened(ask_base, perms(ask=["Bash(git push:*)", "Bash(gh:*)", "Bash(rm:*)"])) == [])
+    case("settings: reordered passes", settings_weakened(cfg(allow=("a", "b"), deny=("c", "d")), cfg(allow=("b", "a"), deny=("d", "c"))) == [])
+    case("settings: allow and deny together, tightened, pass", settings_weakened(cfg(allow=("a", "b")), cfg(allow=("a",), deny=("Bash(rm:*)", "Read(.env)", "x"))) == [])
+    case("settings: one less ask fails", settings_weakened(ask_base, perms(ask=["Bash(gh:*)"])) != [])
+    case("settings: all ask removed fails", settings_weakened(ask_base, base) != [])
     case("settings: hooks fail", settings_weakened(base, cfg(hooks={"Stop": []})) != [])
     case("settings: defaultMode fails", settings_weakened(base, cfg(mode="bypassPermissions")) != [])
+    case("settings: top-level defaultMode fails", settings_weakened(base, with_(defaultMode="bypassPermissions")) != [])
+    case("settings: statusLine added fails", settings_weakened(base, with_(statusLine={"type": "command", "command": "x"})) != [])
+    case("settings: env added fails", settings_weakened(base, with_(env={"X": "1"})) != [])
+    case("settings: apiKeyHelper fails", settings_weakened(base, with_(apiKeyHelper="./x.sh")) != [])
+    case("settings: enableAllProjectMcpServers fails", settings_weakened(base, with_(enableAllProjectMcpServers=True)) != [])
+    case("settings: additionalDirectories fails", settings_weakened(base, perms(additionalDirectories=["/"])) != [])
+    case("settings: a new key fails and is named", any("statusLine" in r for r in settings_weakened(base, with_(statusLine=1))))
+    case("settings: the reason names the allow entry", any("allow gains" in r for r in settings_weakened(base, cfg(allow=("Bash(ls:*)", "x")))))
     case("settings: deleted fails", settings_weakened(base, None) != [])
     case("settings: invalid JSON fails", settings_weakened(base, "{") != [])
+    case("settings: not an object fails", settings_weakened(base, "[]") != [])
+    case("settings: new file with only deny and ask passes", settings_weakened(None, json.dumps({"permissions": {"deny": ["x"], "ask": ["y"]}})) == [])
+    case("settings: new file with an allow fails", settings_weakened(None, json.dumps({"permissions": {"allow": ["x"]}})) != [])
+    case("settings: new file with hooks fails", settings_weakened(None, json.dumps({"hooks": {}, "permissions": {"deny": ["x"]}})) != [])
     case("settings: rewritten with the same entries passes", settings_weakened(base, json.dumps(json.loads(base), indent=4)) == [])
 
     # decisão-humana
