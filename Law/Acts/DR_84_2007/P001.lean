@@ -35,11 +35,16 @@ DR 3, 4, 8-C, 12, 13, 17, 18-B, 20, 21, 23, 23-A, 23-B, 24-B, 31-A, 34, 35, 37, 
    day the visa is affixed; if it means the margin beyond the stay, there is no gap (`excecao_margem_cobre`).
 2. DR 17 n.ºs 2 and 3 (`curta_acima_da_lei`, `multiplas_com_lei`): they allow validity up to five years "para efeitos"
    of LE 51 n.ºs 2 and 3, but the current LE 51 n.º 2 speaks of "um prazo de validade de um ano" and n.º 3 is revoked.
-   Depends on reading one year as a maximum and on looking at national law only (the EU Visa Code is not in the DB).
+   Depends on reading one year as a maximum, on looking at national law only (the EU Visa Code
+   is not in the DB) and on the current text being the one meant: the DR cites the LE
+   "republicada em anexo à Lei n.º 29/2012", which the DB does not hold apart from the current
+   text.
 3. DR 20 n.º 1 d) (`independente_impossivel`): the IEFP declaration that "a promessa ou contrato de trabalho" refers to an
    available offer is asked for without "quando aplicável" (contrast c)), so a self-employed applicant, who has no
    employment contract, can never complete the file. LE 54 n.º 1 c), the visa concerned, now covers only
-   "atividade profissional independente". Reading d) as tied to a) removes the problem (`leituras20`).
+   "atividade profissional independente". Reading d) as tied to a) removes the problem
+   (`leituras20`), but n.º 6 sends the worker the documents "referidos nas alíneas a) ou b) e d)",
+   which fits the literal reading.
 4. DR 31-A n.º 2 (`semVisto_vazia`): a remote worker without the visa is sent to the procedure of "n.º 2 e seguintes" of
    LE 88 and 89 "na sua redação atual", but n.º 2 of both is revoked and what is left there defines no
    application without a visa. Depends on reading the reference as following later amendments.
@@ -55,14 +60,17 @@ DR 3, 4, 8-C, 12, 13, 17, 18-B, 20, 21, 23, 23-A, 23-B, 24-B, 31-A, 34, 35, 37, 
 * DR 4 asks for three months beyond the stay where LE 9 n.º 2 only asks for more than the stay (`margem_vs_lei`).
 * DR 40 n.º 2 says "três dias" and LE 14 n.º 1 "três dias úteis": the same under CPA 87 c), shorter under CC 279
   (`declaracao_cc_le`, `declaracao_exemplo`).
-* DR 23 n.º 2 accepts a programme of exactly one year, DR 23-B does not (`um_ano_exato`), and LE 54 n.º 1 gives the visa for
-  less than a year; an extension is possible (LE 72 n.º 1 e)).
+* DR 23 n.º 2 accepts a programme of exactly one year, DR 23-B does not (`um_ano_exato`):
+  LE 54 n.º 1 gives the visa for a "período inferior a um ano", but its alínea f) says "igual ou
+  inferior a um ano" for study programmes, which DR 23 n.º 2 follows; an extension is possible
+  (LE 72 n.º 1 e)).
 * DR 24-B n.º 2 counts unmarried partners (LE 100 n.º 1) as family, LE 58 n.º 5 refers only to LE 99 n.º 1
   (`familia24B_vs_lei`); LE 100 n.º 2 may justify it.
 
 ## Left out
 Who issues forms and passes on documents (DR 3 n.ºs 3-4, 21 n.º 2, 24-B n.º 3, 35 n.ºs 1-3 and 5-8, 42-A n.ºs 4-8), the checks of
-DR 13 n.º 1 without a measurable condition, and the advertising channels of DR 20 n.ºs 3, 4, 7 and 8.
+DR 13 n.º 1 without a measurable condition, DR 13 n.º 3 (presence of the applicant, at the
+consul's discretion), and the advertising and selection channels of DR 20 n.ºs 3, 4, 6, 7 and 8.
 -/
 
 namespace Law.Acts.DR_84_2007.P001
@@ -440,7 +448,9 @@ def pedido23 : Caso23 → Bool
   | .voluntariado i m a => decide (m ≤ i) && a
   | .servicos c h => c && h
 
-/-- If instead any single one of a), b) and c) were enough in n.º 2, the result would change exactly when enrolment is not proved. -/
+/-- If instead any single one of a), b) and c) were enough in n.º 2, the result would change
+exactly when enrolment is proved without family or housing, or family or housing without
+enrolment. -/
 theorem estudo23_leituras (i t : Date) (m f a : Bool) :
     (ateUmAno i t && (m || f || a)) ≠ pedido23 (.estudo i t m f a) ↔
       ateUmAno i t = true ∧ ((m = false ∧ (f || a) = true) ∨ (m = true ∧ (f || a) = false)) := by
