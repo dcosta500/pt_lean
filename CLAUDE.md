@@ -1,7 +1,8 @@
 # pt_lean: como trabalhar aqui
 
 Fork `dcosta500/pt_lean` de `luistodobom/pt_lean`: formalização em Lean 4 da legislação portuguesa consolidada (DRE).
-Trabalha aqui uma equipa de sessões Claude. O humano fala só com o coordenador.
+Trabalha aqui uma equipa de sessões Claude: coordenador, engenheiro, QA e conselheiro.
+O humano fala só com o coordenador.
 
 ## Ler primeiro
 
