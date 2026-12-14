@@ -7,3 +7,6 @@ __pycache__/
 *.pyc
 .DS_Store
 results/build.log
+
+# worktrees of the dcosta500/pt_lean team (CONTRIBUTING.md)
+/.worktrees/

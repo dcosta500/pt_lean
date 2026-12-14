@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * 1"          # weekly full build
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0           # LFS data are not fetched: the checks do not need them
+
+      - name: PR rules (scope, forbidden constructs, triage, size, sensitive paths)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_check.py --pr ${{ github.event.pull_request.number }} --base origin/${{ github.base_ref }}
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Lean build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan/toolchains
+            .lake
+          key: lake-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('Law/**/*.lean', 'PtLaw/**/*.lean', 'Gen/**/*.lean', '*.lean') }}
+          restore-keys: lake-${{ hashFiles('lean-toolchain') }}-
+
+      - name: Build changed Lean modules
+        if: github.event_name == 'pull_request'
+        run: python3 tools/ci_check.py --build --base origin/${{ github.base_ref }}
+
+      - name: Build changed Lean modules (push)
+        if: github.event_name == 'push'
+        run: python3 tools/ci_check.py --build --base ${{ github.event.before }}
+
+      - name: Full build
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python3 tools/ci_check.py --build-all

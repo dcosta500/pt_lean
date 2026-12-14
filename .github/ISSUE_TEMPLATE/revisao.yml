@@ -1,0 +1,41 @@
+name: Revisão
+description: Revisão independente de um batch já feito e ainda sem revisão (fora de results/acts_reviews.jsonl)
+title: "revisão: <id>"
+labels: ["tipo:revisão", "estado:triagem"]
+body:
+  - type: input
+    id: batch
+    attributes:
+      label: Batch
+      placeholder: DL_10_2010_001
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: O módulo ainda não teve revisão independente; o que se sabe dele (achados declarados, tamanho)
+    validations:
+      required: true
+  - type: textarea
+    id: ambito
+    attributes:
+      label: Âmbito
+      description: Um caminho entre crases por linha
+      value: |
+        `Law/Acts/<slug>/P<nnn>.lean`
+        `results/triage/<id>.jsonl`
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceitação
+      value: |
+        - [ ] Cada número do módulo foi conferido com o texto do DRE
+        - [ ] Cada triagem foi conferida; uma regra computável triada passa a formalizada
+        - [ ] Cada achado foi confirmado, reclassificado como dependente da leitura ou retirado, com a razão no PR
+        - [ ] O PR lista cada correção: artigo, o que estava, o que fica e a citação
+        - [ ] `python3 tools/batches.py check <id>` diz OK
+    validations:
+      required: true

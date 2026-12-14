@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push upstream:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin HEAD:main:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh pr create *luistodobom*)",
+      "Bash(gh issue create *luistodobom*)",
+      "Bash(gh issue comment *luistodobom*)",
+      "Bash(gh pr comment *luistodobom*)",
+      "Bash(python3 tools/batches.py plan:*)",
+      "Bash(lake clean:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.config/gh/**)"
+    ]
+  }
+}
