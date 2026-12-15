@@ -46,13 +46,24 @@ Open-textured facts and facts fixed by other acts are `Bool` inputs.
 ## Findings
 * `heated_substitute_never_equated`, `substitute_literal_eq_intended`: 101 n.º 13 equates tobacco-free
   products to heated tobacco when they meet the criteria "definidos nos n.os 4 a 9", but heated tobacco is
-  defined in n.º 10. Lei 7-A/2016 (157.º) inserted n.º 3 and renumbered without updating the reference.
+  defined in n.º 10. Lei 82-B/2014 (207.º) wrote "n.os 4 a 9" when heated tobacco was n.º 9;
+  Lei 7-A/2016 (157.º) inserted n.º 3 and renumbered without updating the reference. It depends
+  on reading "n.os 4 a 9" literally; the alternative, "n.os 5 a 10", is the intended range
+  (`substitute_literal_eq_intended`).
 * `cited_paragraph_sets_no_limit`: 106 n.º 9 taxes what exceeds "o limite quantitativo referido no n.º 6";
-  n.º 6 sets none (the limit is in n.º 2). The wording is in Lei 24-E/2022 itself.
+  n.º 6 sets none (the limit is in n.º 2). It depends on reading the reference literally: n.º 6
+  only gives the months of the average for new products, so it can be read as pointing at the
+  limit those months feed.
+  Lei 83-C/2013 and Lei 82-B/2014 already say "n.º 4" there; Lei 24-E/2022 is not in the DB.
 * `beer_mix_in_both_taxes`, `beer_mix_double_charge`: a sweetened beer mix of NC 2206 with more than 0,5 % and
   up to 1,2 % vol. is "cerveja" (66 n.º 2 a)) and also a "bebida não alcoólica" (87-A n.º 1 b)).
+  No rule of 87-A to 87-F takes it out of one of them. It depends on reading the two scopes as
+  written; the alternative is that a drink taxed as "bebida alcoólica" (66 n.º 1) is not a
+  "bebida não alcoólica".
 * `highest_price_gives_lowest_tax`: 110 n.º 6 taxes missing cigarette stamps on the operator's highest price;
-  when all its prices are at or below the national average, that is the price with the *lowest* tax.
+  when all its prices are at or below the national average, that is the price with the *lowest* tax
+  (103 n.º 5: minimum tax = reference minimum less the VAT on the package's price, so it falls
+  as the price rises).
 * `strong_pouch_untaxed`: 101 n.º 12 defines the taxed pouch by a cap of 12 mg of (natural) nicotine, so
   a stronger pouch, or one with only synthetic nicotine, is outside the tax. It depends on reading "até 12 mg" as
   part of the definition, per sachet, and matters only if such pouches may be sold; no ban was found in the DB.
@@ -920,7 +931,8 @@ theorem heated_substitute_never_equated (meets medicinal : Bool) :
     substituteEquated 9 .heated meets medicinal = false := by
   simp [substituteEquated, criteriaParagraph]
 
-/-- Heated tobacco is the only kind for which the written range and the corrected one ("n.os 4 a 10") differ. -/
+/-- Heated tobacco is the only kind for which the written range ("n.os 4 a 9") and the corrected
+one ("n.os 5 a 10", after the renumbering by Lei 7-A/2016) differ. -/
 theorem substitute_literal_eq_intended (k : Tobacco) (h : k ≠ .heated) (meets medicinal : Bool) :
     substituteEquated 9 k meets medicinal = substituteEquated 10 k meets medicinal := by
   cases k <;> cases meets <;> cases medicinal <;> first | contradiction | decide
@@ -1019,7 +1031,8 @@ def limitSetBy (paragraph y first released majoration : Nat) : Option (Nat × Na
   if paragraph = 2 then monthlyLimit y first released majoration else none
 
 /-- **Finding.** N.º 9 taxes the quantities above "o limite quantitativo referido no n.º 6", and n.º 6 sets no limit.
-Read literally there is no excess to tax; the rule works only if the reference is corrected to n.º 2. -/
+Read literally there is no excess to tax; the rule works only if the reference is corrected to
+n.º 2. (`limitSetBy` records the reading of the text, so the theorem restates it.) -/
 theorem cited_paragraph_sets_no_limit (y first released majoration : Nat) :
     limitSetBy 6 y first released majoration = none ∧
     limitSetBy 2 y first released majoration = monthlyLimit y first released majoration := by
