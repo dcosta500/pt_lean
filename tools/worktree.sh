@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Worktree of one issue in .worktrees/<issue> (CONTRIBUTING.md, section 5).
+# Worktree of one issue in .worktrees/<issue> (.claude/processo.md, section 2).
 #
 #   tools/worktree.sh add <issue> <branch>   # new branch from origin/main, Lean build cache and DRE database ready
 #   tools/worktree.sh rm <issue>             # only after the issue's PR is merged
