@@ -1,6 +1,7 @@
 # Project charter
 
 The maintainers use this charter to accept or refuse work. What it does not settle goes to a human.
+The rules for contributing to this fork are in Part 1 of `.claude/processo.md`.
 
 ## What it is
 
@@ -26,7 +27,7 @@ Raise coverage and quality so that each contribution follows the conventions of 
 | `achado` (finding) | A reported inconsistency, gap or error in the law itself, with the quoted text and the reading it depends on | the module that should state it |
 | `ferramentas` (tooling) | Scripts, CI and checks | `tools/`, `.github/` |
 | `sync` | Maintainers only: bring the original's `main` into this fork | what the original changed |
-| `equipa` (team) | Maintainers only: the maintainers' context files: charter, contribution, protocol, roles, agents, rules | `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/` |
+| `equipa` (team) | Maintainers only: the maintainers' context files: charter, process, protocol, roles, agents, rules | `CLAUDE.md`, `CHARTER.md`, `.claude/` |
 
 ## What it is not
 

@@ -1,4 +1,4 @@
-"""Mechanical checks for a pull request of the dcosta500/pt_lean repository (CONTRIBUTING.md, section "Checks").
+"""Mechanical checks for a pull request of the dcosta500/pt_lean repository (.claude/processo.md, part 1, section "Checks").
 
     python3 tools/ci_check.py --issue <n>            # locally, in a worktree: committed and uncommitted changes vs origin/main
     python3 tools/ci_check.py --pr <n>               # in CI (policy workflow): everything comes from the GitHub API
@@ -31,7 +31,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, time, urllib.parse
 REPO = os.environ.get("GITHUB_REPOSITORY", "dcosta500/pt_lean")
 SENSITIVE = ["CLAUDE.md", "CHARTER.md", "CONTRIBUTING.md", ".claude/**", ".github/**", "tools/ci_check.py",
              "tools/worktree.sh", "lakefile.toml", "lean-toolchain", "LICENSE"]
-CAP = 1500                                   # added lines, CONTRIBUTING.md section "Size"
+CAP = 1500                                   # added lines, .claude/processo.md part 1, section "Size"
 UNCAPPED = ["results/triage/**"]
 GATE_AUTHOR = "dcosta500"                    # the only author whose '## Gate QA' comment counts
 GATE_LABELS = ("gate:qa", "gate:revisor")

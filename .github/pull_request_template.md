@@ -1,5 +1,7 @@
 Closes #
 
+Rules: https://github.com/dcosta500/pt_lean/blob/main/.claude/processo.md
+
 ## What changes
 
 ## Local checks
