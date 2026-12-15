@@ -30,19 +30,42 @@ apuramento), 116 (acta), 118 (mapa nacional), 121 (recurso para o Tribunal Const
   closure of the assembleia or secção where the images were obtained (`encerradaAquela`).
 * Art. 77-A: the acts of the services (n.os 6, 7), the secrecy of the ballot (n.º 12) and "forma legível" are not decidable
   conditions and only the checklist of formalities is encoded. Cross-references to arts. 41, 42, 45-A, 62, 65, 77, 79,
-  90 are inputs or are only used in the findings.
+  90 are inputs or are only used in the observed remissions.
 * Art. 70 n.º 1: "gratuita" is encoded as zero price charged to candidatures for the three kinds of resource; art. 70 n.º 4
   fixes the only exception, the price of the sala.
 
-## Findings (wrong cross-references; all depend on reading the remission literally)
-* `art70_n2_remissao_62`: art. 70 n.º 2 compensates the "emissões previstas no n.º 2 do artigo 62.º"; art. 62 is the
-  definition of propaganda and has a single unnumbered paragraph. The reserved airtimes are art. 63 n.º 2.
-* `art70_n4_remissao_65`: art. 70 n.º 4 refers to "a declaração prevista no n.º 1 do artigo 65.º"; art. 65 n.º 1 is the
-  communication by newspapers to the CNE. The declaration by owners of salas is art. 66 n.º 1.
-* `art80_n8_remissao_41`: art. 80 n.º 8 sets a deadline "até à hora prevista no artigo 41.º"; art. 41 (assembleia de voto,
-  desdobramentos) fixes no hour. The hour (8 horas) is in art. 42, which art. 77-A n.º 18 cites for the same step.
-* `art114_n2_remissao_90_n3`: art. 114 n.º 2 refers to "n.º 3 do artigo 90.º" (impossibility of voting); art. 90 has only
-  n.os 1 and 2 (order of voting), so the rule on adjournment or nullity has no text to be recognised from.
+## Findings
+None.
+
+## Observed, not counted as findings (wrong cross-references in the DB's consolidated text)
+The consolidated text of DL 267/1980 in the DB has the remissions below. They are not findings: the
+republication annexed to Lei Orgânica n.º 3/2026 (art. 4: "com a redação introduzida pela presente
+lei e as necessárias correções materiais"; in force 2026-09-11, art. 5) already cites the right
+article, so the errors exist only in the consolidated text, which the DRE has not updated. The
+numbers coincide with those of Lei 14/1979 (there 62 n.º 2, 65 n.º 1, 41 and 90 n.º 3 are the right
+targets); this is an inference about where they come from, not something the DB states. The theorems
+prove what the consolidated text says.
+* `art70_n2_remissao_62`: art. 70 n.º 2 has "emissões previstas no n.º 2 do artigo 62.º"; art. 62 is
+  the definition of propaganda, with one unnumbered paragraph. Target: art. 63 n.º 2 (tempos de
+  antena). Republication: "emissões previstas no n.º 2 do artigo 63.º".
+* `art70_n4_remissao_65`: art. 70 n.º 4 has "a declaração prevista no n.º 1 do artigo 65.º"; art. 65
+  n.º 1 is the newspapers' communication to the CNE. Target: art. 66 n.º 1 (declaration by the
+  owners of salas). Republication: "a declaração prevista no n.º 1 do artigo 66.º".
+* `art80_n8_remissao_41`: art. 80 n.º 8 has "até à hora prevista no artigo 41.º"; art. 41
+  (assembleia de voto, desdobramentos) fixes no hour. Target: art. 42 ("às 8 horas da manhã"), which
+  art. 77-A n.º 18 cites. Republication: "até à hora prevista no artigo 42.º".
+* `art114_n2_remissao_90_n3`: art. 114 n.º 2 has "nos termos do n.º 3 do artigo 90.º"; art. 90 has
+  only n.os 1 and 2 (order of voting). Target: art. 92 n.º 3 ("O reconhecimento da impossibilidade
+  definitiva da realização da votação ou o seu adiamento competem ao membro do Governo Regional").
+  Republication: "nos termos do n.º 3 do artigo 92.º".
+* Not formalised: art. 97 n.º 3 has "sorteio efectuado nos termos do artigo 31.º" (31 is
+  "Reclamações"; the draw is art. 32; republication: "artigo 32.º"). Art. 80 n.º 3 has "n.º 3 do
+  artigo 79.º", a repealed article (republication: "n.º 3 do artigo 77.º").
+
+## Republication differs from the consolidated text (art. 110)
+The republication of Lei Orgânica n.º 3/2026 says, in art. 110 n.º 1 a) and e), "círculo judicial de
+Angra do Heroísmo" and "secretário de justiça"; the consolidated text in the DB says "Círculo
+Judicial de Ponta Delgada" and "secretário judicial". This module follows the consolidated text.
 
 ## Left out
 Art. 77-A n.os 6, 7, 9, 12 (services' duties, ballot secrecy), art. 97 n.º 9 ("sempre que possível", coordination with
@@ -87,8 +110,11 @@ inductive TipoPropaganda
   deriving DecidableEq, Repr
 
 /-- Source: DL 267/1980 [decreto] art. 67 n.º 3 (vigor 2000-07-15). Posting posters and sound propaganda need neither
-authorisation nor communication to the administrative authorities. -/
-def propagandaRequerAutorizacao (_ : TipoPropaganda) : Bool := false
+authorisation nor communication to the administrative authorities (`some false`); the text says
+nothing about inscriptions or murals (`none`). -/
+def propagandaRequerAutorizacao : TipoPropaganda → Option Bool
+  | .cartaz | .sonora => some false
+  | .inscricaoOuPinturaMural => none
 
 /-- Place where propaganda is attempted (art. 67 n.º 4). -/
 structure LocalPropaganda where
@@ -105,11 +131,12 @@ structure LocalPropaganda where
 
 /-- Source: DL 267/1980 [decreto] art. 67 n.º 4 (vigor 2000-07-15). Posters and murals (inscriptions or paintings) are
 forbidden in national monuments, religious buildings, seats of sovereign bodies, of the autonomous regions or of local
-government, traffic signs, and inside public buildings or buildings open to the public. -/
-def afixacaoProibida (_ : TipoPropaganda) (l : LocalPropaganda) : Bool :=
-  l.monumentoNacional || l.edificioReligioso || l.sedeOrgaoSoberania || l.sedeRegiaoAutonoma
-    || l.sedePoderLocal || l.sinalTransito || l.interiorRepartiçãoOuEdificioPublico
-    || l.interiorFranqueadoAoPublico
+government, traffic signs, and inside public buildings or buildings open to the public. Sound
+propaganda is not covered by n.º 4. -/
+def afixacaoProibida (t : TipoPropaganda) (l : LocalPropaganda) : Bool :=
+  t != .sonora && (l.monumentoNacional || l.edificioReligioso || l.sedeOrgaoSoberania
+    || l.sedeRegiaoAutonoma || l.sedePoderLocal || l.sinalTransito
+    || l.interiorRepartiçãoOuEdificioPublico || l.interiorFranqueadoAoPublico)
 
 /-! ### Art. 70 -/
 
@@ -374,7 +401,7 @@ junta de freguesia, by the 7th day before the election. -/
 def envioSobrescritoAzulTempestivo (diasAntes : Nat) : Bool := decide (7 ≤ diasAntes)
 
 /-- Source: DL 267/1980 [decreto] art. 80 n.º 8 (vigor 2020-08-22). The junta delivers the votes to the president of the mesa
-by the hour referred to (`limite`; see finding `art80_n8_remissao_41`). -/
+by the hour referred to (`limite`; see `art80_n8_remissao_41`). -/
 def entregaJuntaTempestiva (momentoEntrega limite : Nat) : Bool := decide (momentoEntrega ≤ limite)
 
 /-- The deadlines of art. 80 are in strictly decreasing order of days before the election, so the steps are sequential:
@@ -382,8 +409,8 @@ request (20), dispatch (17), notification (16), delegates (14), visit (13 to 10)
 theorem prazos_art80_ordenados :
     [20, 17, 16, 14, 13, 10, 7].Pairwise (· > ·) := by decide
 
-/-- A request filed on the 20th day before the election and answered on the last day (17th) leaves three days, and
-requests filed later are rejected. -/
+/-- A request filed after the 20th day before the election (here the 19th) is rejected, for both
+motives. -/
 theorem requerimento_20_dias (m : MotivoVotoAntecipado) :
     requerimentoVotoAntecipadoValido m 19 true true true true = false := by
   cases m <;> rfl
@@ -534,7 +561,8 @@ def boletimConforme (simultanea : Bool) (b : BoletimFisico) : Bool :=
   b.rectangular && b.cabemTodasAsListas && b.cor == corDoPapel simultanea && b.reciclado && b.liso
     && b.naoTransparente
 
-/-- Source: DL 267/1980 [decreto] art. 97 n.º 3 (vigor 2026-09-11). The lists are printed in the order of the draw of art. 31. -/
+/-- Source: DL 267/1980 [decreto] art. 97 n.º 3 (vigor 2026-09-11). Lists are printed in draw order.
+The consolidated text cites art. 31; the draw is art. 32 (see the header). -/
 def ordemNoBoletimConforme (impressa sorteada : List Nat) : Bool := impressa == sorteada
 
 /-- Source: DL 267/1980 [decreto] art. 97 n.º 3 (vigor 2026-09-11). Symbols respect composition, configuration and proportions
@@ -861,7 +889,7 @@ theorem divulgacao_ate_96_horas (a b : Nat) (ha : comunicacaoParidadeTempestiva 
   simp only [decide_eq_true_eq] at ha hb
   omega
 
-/-! ### Findings: wrong cross-references
+/-! ### Observed: wrong cross-references in the consolidated text (see the header)
 
 The articles cited in the remissions below are described by what the DB text of each cited article is about. -/
 
@@ -874,6 +902,7 @@ inductive Assunto
   | desdobramentoDeAssembleias
   | diaEHoraDasAssembleias
   | ordemDeVotacao
+  | reconhecimentoDaImpossibilidadeDeVotar
   deriving DecidableEq, Repr
 
 /-- Subject of art. `art` n.º `n` (`n = 0`: article without numbered paragraph), only for the cited ones; `none` if the
@@ -887,26 +916,30 @@ def assuntoDoArtigo : Nat → Nat → Option Assunto
   | 66, 1 => some .declaracaoDeSalasDeEspectaculos
   | 90, 1 => some .ordemDeVotacao
   | 90, 2 => some .ordemDeVotacao
+  | 92, 3 => some .reconhecimentoDaImpossibilidadeDeVotar
   | _, _ => none
 
-/-- Art. 70 n.º 2 cites art. 62 n.º 2 for the radio and television broadcasts; art. 62 has no n.º 2 and the airtime is in art.
-63 n.º 2. -/
+/-- The consolidated art. 70 n.º 2 cites art. 62 n.º 2 for the broadcasts; art. 62 has no n.º 2
+and the airtime is in art. 63 n.º 2 (the republication cites 63). -/
 theorem art70_n2_remissao_62 :
     assuntoDoArtigo 62 2 = none ∧ assuntoDoArtigo 63 2 = some .temposDeAntena := by decide
 
-/-- Art. 70 n.º 4 cites the declaration of art. 65 n.º 1, which is the newspapers' communication; the declaration of the
-owners of salas is art. 66 n.º 1. -/
+/-- The consolidated art. 70 n.º 4 cites the declaration of art. 65 n.º 1, which is the newspapers'
+communication; the owners' declaration is art. 66 n.º 1 (the republication cites 66). -/
 theorem art70_n4_remissao_65 :
     assuntoDoArtigo 65 1 ≠ some .declaracaoDeSalasDeEspectaculos ∧
     assuntoDoArtigo 66 1 = some .declaracaoDeSalasDeEspectaculos := by decide
 
-/-- Art. 80 n.º 8 cites the hour "prevista no artigo 41.º", which is about desdobramentos; the hour is in art. 42, as art. 77-A
-n.º 18 says. -/
+/-- The consolidated art. 80 n.º 8 cites the hour "prevista no artigo 41.º", which is about
+desdobramentos; the hour is in art. 42, as art. 77-A n.º 18 says (the republication cites 42). -/
 theorem art80_n8_remissao_41 :
     assuntoDoArtigo 41 1 ≠ some .diaEHoraDasAssembleias ∧ assuntoDoArtigo 42 0 = some .diaEHoraDasAssembleias := by
   decide
 
-/-- Art. 114 n.º 2 cites art. 90 n.º 3, which does not exist (art. 90 has two numbers, on the order of voting). -/
-theorem art114_n2_remissao_90_n3 : assuntoDoArtigo 90 3 = none := by decide
+/-- The consolidated art. 114 n.º 2 cites art. 90 n.º 3, which does not exist (art. 90 has two
+numbers); the recognition of the impossibility is art. 92 n.º 3 (the republication cites 92). -/
+theorem art114_n2_remissao_90_n3 :
+    assuntoDoArtigo 90 3 = none ∧
+    assuntoDoArtigo 92 3 = some .reconhecimentoDaImpossibilidadeDeVotar := by decide
 
 end Law.Acts.DL_267_1980.P002
