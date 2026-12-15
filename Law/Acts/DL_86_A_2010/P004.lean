@@ -42,6 +42,11 @@ Each one rests on the reading stated.
 * 226 n.º 3 a) covers "um veículo, componente ou UT" but names only the vehicle limits of 220
   and 221 (n.º 2 a) e b)): `ut_homologada_pode_falhar_226`. Reading: "consoante o caso" does not
   reach 223 and 224. If it does, a UT is held to its own limits and there is no gap.
+  226 n.º 3 b) has the same gap, not proved by a theorem: it covers "veículo, componente ou
+  UT" but measures immunity against "80 % dos limites de referência previstos na alínea a) do
+  n.º 2 do artigo 222.º", the limit of the vehicle, not the limits of the UT in 225 n.º 2 a).
+  "Consoante o caso" does not appear in b). Same reading and alternative as a): if the limits
+  are meant to follow the case, a UT is held to those of 225 and there is no gap.
 * 227 n.º 2 exempts "os veículos ou as UT" from 221 n.º 2 and secção III, which govern vehicles
   only. Read literally a UT is exempt from nothing and stays under 224: `isencao_da_UT_sem_objecto`.
   If it is meant to reach 224 and secção VI, the exemption has an object (not modelled).
@@ -187,7 +192,7 @@ def cumpre209n3 (velComFiltro velSemFiltro : Nat) : Prop := velSemFiltro * 100 �
 
 /-- The 10 % of 209 n.º 3 implies the 5 km/h of n.º 1 exactly while the design speed is under
 51 km/h (in tenths: `v < 510`); from 51 km/h the relative test is looser. -/
-theorem filtro_mais_estrito_abaixo_de_50 (v : Nat) :
+theorem filtro_mais_estrito_abaixo_de_51 (v : Nat) :
     (∀ w, cumpre209n3 v w → w ≤ v + 50) ↔ v < 510 := by
   unfold cumpre209n3
   constructor
