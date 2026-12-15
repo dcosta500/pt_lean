@@ -48,7 +48,7 @@ Open-textured facts and facts fixed by other acts are `Bool` inputs.
   products to heated tobacco when they meet the criteria "definidos nos n.os 4 a 9", but heated tobacco is
   defined in n.º 10. Lei 82-B/2014 (207.º) wrote "n.os 4 a 9" when heated tobacco was n.º 9;
   Lei 7-A/2016 (157.º) inserted n.º 3 and renumbered without updating the reference. It depends
-  on reading "n.os 4 a 9" literally; the alternative, "n.os 4 a 10", is the intended range
+  on reading "n.os 4 a 9" literally; the alternative, "n.os 5 a 10", is the intended range
   (`substitute_literal_eq_intended`).
 * `cited_paragraph_sets_no_limit`: 106 n.º 9 taxes what exceeds "o limite quantitativo referido no n.º 6";
   n.º 6 sets none (the limit is in n.º 2). It depends on reading the reference literally: n.º 6
@@ -931,7 +931,8 @@ theorem heated_substitute_never_equated (meets medicinal : Bool) :
     substituteEquated 9 .heated meets medicinal = false := by
   simp [substituteEquated, criteriaParagraph]
 
-/-- Heated tobacco is the only kind for which the written range and the corrected one ("n.os 4 a 10") differ. -/
+/-- Heated tobacco is the only kind for which the written range ("n.os 4 a 9") and the corrected
+one ("n.os 5 a 10", after the renumbering by Lei 7-A/2016) differ. -/
 theorem substitute_literal_eq_intended (k : Tobacco) (h : k ≠ .heated) (meets medicinal : Bool) :
     substituteEquated 9 k meets medicinal = substituteEquated 10 k meets medicinal := by
   cases k <;> cases meets <;> cases medicinal <;> first | contradiction | decide
