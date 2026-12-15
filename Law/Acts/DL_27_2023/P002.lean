@@ -43,8 +43,8 @@ import Law.Civil.GeralObrigacoes
   no OICVM incorporado". Reading: "dessas" is the nearest antecedent, the units of the absorbing
   fund received (if it meant the units given up, there would be no conflict). Then, in a merger
   that keeps the value, cash above 1/11 and up to 1/10 of the old value meets 244.º and breaches
-  235.º; staying under 235.º always satisfies 244.º too, so that band of 244.º n.º 1 c) cannot be
-  used.
+  235.º; staying under 235.º always satisfies 244.º too, so in mergers of types i) and ii) that
+  band of 244.º n.º 1 c) cannot be used. Type iii) has no cash limit in 235.º a): there it can.
 * `private_professional_overlap`: a private contractual AIF aimed only at professionals meets both
   236.º n.º 1 a) (prior communication) and b) (communication up to 15 days afterwards). Neither
   limb has a "sem prejuízo" or "salvo", and c) is the residual of both. Reading: the limbs apply
@@ -54,7 +54,9 @@ import Law.Civil.GeralObrigacoes
   ... nem"), and so does 160.º n.º 1 ("não seja da União Europeia nem gerido por ..."). Reading:
   in 157.º "constituído" means "da União Europeia", as in 160.º; if it means constituted by a
   Union manager, only a master outside the Union managed by a Union manager is left without a
-  route.
+  route. Another reading removes the finding: 157.º and 160.º as the complement of 154.º n.º 3 c),
+  so that the non-harmonised regime covers everything the passport refuses. Read so, the mixed
+  case has a route.
 * `remission_213_idle`: 213.º n.º 5 sends the payment of contributions to 212.º n.ºs 5 and 6,
   which are about the consent of a category of units and say nothing on contributions. Reading:
   the remission is taken as written. It may be a slip for 211.º (the article on payment of
