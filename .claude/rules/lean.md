@@ -16,3 +16,6 @@ teoremas, os achados, o cabeçalho do módulo e as construções proibidas. Aqui
   issue `correção`.
 - Uma revisão corrige o módulo no sítio e lista as correções no PR: o artigo, o que estava, o que fica e a citação
   do texto.
+- O módulo formaliza o texto do batch, que é o consolidado do DRE na base. Os achados conferem-se também contra a
+  última republicação do ato, se a base a tiver: uma diferença que só vem de a consolidação estar atrasada não é
+  achado, mas uma observação no cabeçalho, que cita os dois textos.
