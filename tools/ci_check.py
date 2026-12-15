@@ -53,7 +53,7 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
 BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
              " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System".split())
+             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure".split())
 # and every word that starts with dbg or include_ (include_str reads any file when the module compiles); System is the
 # whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them
 FORBIDDEN = re.compile(r"Macro\.trace|\(\s*config\s*:=")    # (config := t) is a term the interpreter evaluates
@@ -418,7 +418,8 @@ def tactic_items(text):
     another item. text is without comments and the content of strings."""
     for t in TOKEN.finditer(text):
         w = t.group()
-        if (w in TACTICS or w.rstrip("!?") in TACTICS) and text[t.start() - 1:t.start()] != ".":
+        # a dot glued to an identifier or a closer is a projection (x.simp); `.decide` after a space or a line start is a tactic
+        if (w in TACTICS or w.rstrip("!?") in TACTICS) and not re.search(r"[\w'!?)\]}⟩»]\.\Z", text[max(0, t.start() - 2):t.start()]):
             pos = t.end()
             while True:
                 m = TACTIC_ITEM.match(text, pos)
@@ -460,7 +461,8 @@ def command_findings(text):
         if key is None and f"{sign}{ident or ''}" not in TACTIC_OPTIONS:
             found.add(f"tactic option not allowed: {name} {sign}{ident or ''}")
         elif key is not None and (key not in TACTIC_CONFIG or value is None or not CONFIG_VALUE.fullmatch(value)):
-            found.add(f"tactic config not allowed: {name} ({key} := {value or '...'})")
+            hint = "; if this is the term `decide`, write `Decidable.decide (p := …)` or `@decide p _`" if name == "decide" else ""
+            found.add(f"tactic config not allowed: {name} ({key} := {value or '...'}){hint}")
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
 
 
@@ -981,7 +983,9 @@ def self_test():
                 'set_option maxHeartbeats 00 in\nexample := rfl', 'set_option maxHeartbeats 0x0 in\nexample := rfl',
                 'set_option maxHeartbeats 0b0 in\nexample := rfl', 'set_option maxHeartbeats 0_0 in\nexample := rfl',
                 'set_option maxRecDepth 0 in\nexample := rfl', 'set_option maxRecDepth 0400 in\nexample := rfl',
-                'set_option maxRecDepth 1e3 in\nexample := rfl', 'set_option maxHeartbeats\nexample := rfl'):
+                'set_option maxRecDepth 1e3 in\nexample := rfl', 'set_option maxHeartbeats\nexample := rfl',
+                'theorem t : x := by\n  .decide (kernel := (panic "x" : Bool))', 'theorem t : x := by\n  .simp (maxSteps := 1)',
+                'theorem t : x := by · .decide +foo', 'theorem t : x := by grind on_failure x'):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", (forbidden_lean(src) or new_decls(src)) != [])
     for src in ("/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
                 "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
@@ -1004,7 +1008,8 @@ def self_test():
                 "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch := omega) [f]",
                 "theorem t : True := by simp +kernel (disch := omega) [f]", "def y := x.simp (n := 1)",
                 "theorem t : True := by\n  decide +kernel\n  -- c\n  trivial", "def x := Nat.decide - y", "def x := simpa_x - y",
-                "theorem t : True := by grind (splits := 200) +kernel"):
+                "theorem t : True := by grind (splits := 200) +kernel",
+                "def y := (f x).decide (n := 1)", "def y := x.simp (n := 1) [h]"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
     # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
     for src in ('def t : True \\/-True := Or.inl trivial\n#eval 1\n-- -/', 'def x := a <-- b\n#eval 1', "def x := f 1'\"'\n-- \"", "def x := y.'\"'",
