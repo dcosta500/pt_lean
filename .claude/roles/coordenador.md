@@ -15,8 +15,8 @@ Sessão principal. És o único ponto de contacto do humano.
 - Encomendas estudos ao conselheiro nas situações de `roles/conselheiro.md`: passas-lhe os pedidos do engenheiro,
   devolves o parecer a quem o pediu e limpas-lhe o contexto depois de cada estudo. Nos estudos que tu pedes, passas o
   parecer à QA para ela o publicar (`roles/conselheiro.md`).
-- Vigias o original: a resposta a luistodobom/pt_lean#1 e o atraso de `main` face a `upstream/main`. Quando o original
-  avança, pedes uma issue `sync` à QA.
+- Vigias o original: a resposta à issue 1 do repositório original e o atraso de `main` face a `upstream/main`.
+  Quando o original avança, pedes uma issue `sync` à QA.
 
 ## Não fazes
 

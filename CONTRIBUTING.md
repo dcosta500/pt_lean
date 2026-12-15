@@ -92,19 +92,24 @@ It fails when:
   `inductive`, `instance`, `example`, `attribute`, `set_option`, `macro`, `notation`, `infix*`, `prefix`, `postfix`,
   `mutual`, after attributes and modifiers) or continues one; no other command word appears anywhere, and no `#`
   command; attributes are only `simp` and `inherit_doc` (adding one needs a change to `tools/ci_check.py`);
-  `set_option` only for `maxRecDepth`, `maxHeartbeats` (each only with a decimal that does not start with 0),
-  `linter.constructorNameAsVariable` and `hygiene`; a `notation`, `infix*`, `prefix`, `postfix` or `macro` that `main`
-  does not have needs `decisão-humana`, and its strings may not hold `-`, `/`, `"`, `'`, `«`, `»`, `#`, `$`, `\` or a
-  backtick; no `sorry`, `admit`, `axiom`, `native_decide`, `native`, `unsafe`, `unsafeCast`, `by_elab`, `run_tac`, `IO`,
-  `BaseIO`, `EIO` and their `unsafe` forms, `ofReduceBool`, `reduceBool`, `reduceNat`, `trustCompiler`, `System`,
-  `panic!`, `timeit`, `allocprof`, `evalExpr`, `on_failure`, `throwNamedError`, `logNamedError`, `logNamedWarning`
-  (and their `At` forms), any word that starts with `dbg` or `include_` (`include_str` and the family), `Macro.trace`
-  or `(config :=`; no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string is always literal; and the config
-  items of a tactic (`+x`, `-x`, `(x := …)`) that follow a tactic that takes them (`simp`, `decide`, `omega`, `grind`,
-  `rw` and the like) or another item pass only if allowed: today `+kernel`, `+revert` and `(splits := <decimal>)`, and a
-  new one needs a change to `tools/ci_check.py`. `(x := …)` after `decide` fails even when `decide` is the term and not
-  the tactic (write `Decidable.decide (p := …)` or `@decide p _`), and the dotted form (`.decide`, `. simp`) at the
-  start of a tactic counts as a tactic;
+  `set_option` only for `maxRecDepth` and `maxHeartbeats` (each only with a decimal that does not start with 0, at
+  most 200000 and 4000000), `linter.constructorNameAsVariable` and `hygiene`; a `notation`, `infix*`, `prefix`,
+  `postfix` or `macro` that `main` does not have needs `decisão-humana`, and its strings may not hold `-`, `/`, `"`,
+  `'`, `«`, `»`, `#`, `$`, `\` or a backtick; no `sorry`, `admit`, `axiom`, `native_decide`, `native`, `unsafe`,
+  `unsafeCast`, `by_elab`, `run_tac`, `IO`, `BaseIO`, `EIO` and their `unsafe` forms, `ofReduceBool`, `reduceBool`,
+  `reduceNat`, `trustCompiler`, `System`, `panic!`, `timeit`, `allocprof`, `evalExpr`, `on_failure`, `autoParam`,
+  `Lean`, `Syntax`, `throwNamedError`, `logNamedError`, `logNamedWarning` (and their `At` forms), any word that starts
+  with `dbg` or `include_` (`include_str` and the family), `Macro.trace` or `(config :=`, and the tactic `sleep <num>`
+  (`sleep` as the name of a parameter is allowed); no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string
+  is always literal; and the config items. These are no longer read from the name of a tactic: in all the code
+  (outside comments and strings), every `(<ident> :=` and every `+<ident>` glued to its identifier must be in the
+  allow-list, and anything else fails. The allowed `(x :=` are three: the 18 named arguments of functions of the
+  project (`NAMED_ARGS` in `tools/ci_check.py`, none of which is a field of a `*Config*` structure),
+  `(splits := <decimal>)` and exactly `(disch := omega)`. A new named argument of a function of ours needs adding to
+  `NAMED_ARGS`, a sensitive change that needs a human decision (`decisão-humana`); the self-test fails if the name is a
+  config field. The allowed `+x` are only `+kernel` and `+revert` (after an operand, a one-letter identifier that is
+  not a config field, as in `a+b`, is a sum). `-x` has no rule, because it only turns a Bool off. As `p` is in
+  `NAMED_ARGS`, `Decidable.decide (p := …)` passes and the round 8 workaround (`@decide p _`) is no longer needed;
 - a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
   stray `'`): the check fails closed;
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;

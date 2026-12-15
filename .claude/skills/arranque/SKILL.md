@@ -22,7 +22,8 @@ Corre tudo e reporta só o que falha:
 - Progresso: `python3 tools/coverage.py | head -20`.
 - O marco em curso e as issues por estado: `gh issue list --repo dcosta500/pt_lean --milestone <marco> --state all`.
 - PRs abertos e os seus gates.
-- O original: `git fetch upstream && git rev-list --count main..upstream/main` e o estado de luistodobom/pt_lean#1.
+- O original: `git fetch upstream && git rev-list --count main..upstream/main` e o estado da issue 1 do repositório
+  original.
 
 ## 3. Criar as 3 sessões filhas (engenheiro, QA e conselheiro)
 

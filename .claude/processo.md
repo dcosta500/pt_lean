@@ -70,8 +70,9 @@ batch em aberto: um batch que o original já fez fecha, e um id que mudou volta 
 
 ## 7. Contribuir para o original
 
-Só depois de o humano o decidir (pergunta feita em luistodobom/pt_lean#1). Cada commit squash do `main` deste fork
-corresponde a uma issue e passa para um ramo criado a partir de `upstream/main` com `git cherry-pick`, um PR por batch.
+Só depois de o humano o decidir (pergunta feita na issue 1 do repositório original). Cada commit squash do `main`
+deste fork corresponde a uma issue e passa para um ramo criado a partir de `upstream/main` com `git cherry-pick`, um PR
+por batch.
 Os context files deste fork (`.claude/`, `CLAUDE.md`) não vão.
 
 ## 8. PRs do Dependabot
