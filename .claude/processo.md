@@ -59,12 +59,9 @@ scope is a list of paths in backticks, one per line; `*` and `**` are allowed. T
        brew install git-lfs elan-init
        git lfs pull                       # data/dre_api/, 1.2 GB
        python3 tools/dre_articles.py      # builds data/dre.sqlite3
-       sqlite3 data/dre.sqlite3 "alter table acts add column source text default 'dre'; alter table acts add column revoked_by text;"
        lake build Law                     # about 6 min cold
 
-   `tools/dre_articles.py` does not create the columns `acts.source` and `acts.revoked_by`, which `batches.py` and
-   `coverage.py` read; the `alter table` adds them. Check: `lean --version` prints 4.23.0 and
-   `python3 tools/batches.py show <id>` prints the articles.
+   Check: `lean --version` prints 4.23.0 and `python3 tools/batches.py show <id>` prints the articles.
 
 3. Create the branch `<type>/<n>-<slug>`, for example `batch/14-dl-32-2018-003`. The type is the kind of the issue.
 4. Write the work. Rules for the Lean content are in [`tools/FORMALIZING.md`](../tools/FORMALIZING.md). The law comes only
