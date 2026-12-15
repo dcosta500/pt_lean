@@ -55,7 +55,8 @@ def act_key(tipo, title, ano):
 def main():
     db = sqlite3.connect("data/dre.sqlite3")
     db.executescript("""drop table if exists acts; drop table if exists frags;
-      create table acts(id integer primary key, url text unique, tipo text, ano int, frag_id text, key text, title text, eli text, latest_vigor text, n_articles int);
+      create table acts(id integer primary key, url text unique, tipo text, ano int, frag_id text, key text, title text, eli text, latest_vigor text, n_articles int,
+                       source text default 'dre', revoked_by text);  -- tools/coverage.py reads both
       create table frags(act_id int, ord int, kind text, label text, path text, ctx text, epigraph text, text text, subs text,
                          state int, revoked int, vigor text, amended_by text, notes text);""")
     for f in sorted(glob.glob("data/dre_api/diplomas/*.json")):
