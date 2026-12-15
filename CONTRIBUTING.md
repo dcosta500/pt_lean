@@ -97,12 +97,14 @@ It fails when:
   does not have needs `decisão-humana`, and its strings may not hold `-`, `/`, `"`, `'`, `«`, `»`, `#`, `$`, `\` or a
   backtick; no `sorry`, `admit`, `axiom`, `native_decide`, `native`, `unsafe`, `unsafeCast`, `by_elab`, `run_tac`, `IO`,
   `BaseIO`, `EIO` and their `unsafe` forms, `ofReduceBool`, `reduceBool`, `reduceNat`, `trustCompiler`, `System`,
-  `panic!`, `timeit`, `allocprof`, `evalExpr`, `throwNamedError`, `logNamedError`, `logNamedWarning` (and their `At`
-  forms), any word that starts with `dbg` or `include_` (`include_str` and the family), `Macro.trace` or `(config :=`;
-  no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string is always literal; and the config items of a
-  tactic (`+x`, `-x`, `(x := …)`) that follow a tactic that takes them (`simp`, `decide`, `omega`, `grind`, `rw` and
-  the like) or another item pass only if allowed: today `+kernel`, `+revert` and `(splits := <decimal>)`, and a new one
-  needs a change to `tools/ci_check.py`;
+  `panic!`, `timeit`, `allocprof`, `evalExpr`, `on_failure`, `throwNamedError`, `logNamedError`, `logNamedWarning`
+  (and their `At` forms), any word that starts with `dbg` or `include_` (`include_str` and the family), `Macro.trace`
+  or `(config :=`; no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string is always literal; and the config
+  items of a tactic (`+x`, `-x`, `(x := …)`) that follow a tactic that takes them (`simp`, `decide`, `omega`, `grind`,
+  `rw` and the like) or another item pass only if allowed: today `+kernel`, `+revert` and `(splits := <decimal>)`, and a
+  new one needs a change to `tools/ci_check.py`. `(x := …)` after `decide` fails even when `decide` is the term and not
+  the tactic (write `Decidable.decide (p := …)` or `@decide p _`), and the dotted form (`.decide`, `. simp`) at the
+  start of a tactic counts as a tactic;
 - a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
   stray `'`): the check fails closed;
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;
