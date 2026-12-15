@@ -32,6 +32,8 @@ import Law.Processo.Administrativo
 * Art. 54-A n.º 1 c): "de uso corrente" is applied to goods as well as services.
 * Art. 78 n.º 1: "30 dias após a celebração" may be working days (art. 470 n.º 1) or calendar days (if the notice is no
   longer part of the formation of the contract). This is the parameter `Contagem`.
+* Art. 65: the 66 days count in working days, by art. 470 n.º 1 (CPA art. 87). Art. 470 n.º 3 makes
+  continuous only the deadlines to submit bids, applications and solutions.
 * Art. 78 n.º 4: the words "quando o anúncio ... desse sistema tenha sido publicado" qualify only the dynamic
   purchasing system. Framework agreements follow the condition of n.º 1 itself.
 * Art. 55 n.º 1 g): the three years run from the use of the undeclared labour, not from the sanction.
@@ -522,8 +524,11 @@ def conteudoAnuncioRegular (concessao anunciosDiretiva23 publicitadoPorPreInform
   (!concessao || anunciosDiretiva23) &&
     (!(publicitadoPorPreInformacao && semMaisContratos) || indicaSemMaisContratos)
 
-/-- The value ceilings that arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b) set for these grounds. The State gets the threshold of
-474 n.º 3 b) and the others that of c), which is the wider reading of "inferior aos limiares referidos nas alíneas b) e c)". -/
+/-- The value ceilings that arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b) set for these grounds.
+The State gets the threshold of 474 n.º 3 b) and the others that of c), which is the wider reading
+of "inferior aos limiares referidos nas alíneas b) e c)".
+`setor` picks the ceiling of art. 24 n.º 1 b), by its "consoante o caso": in the special sectors,
+the ceiling of art. 474 n.º 4; outside them, that of art. 474 n.º 3. -/
 def valorPermitidoPeloFundamento (f : Fundamento) (t : Tipo) (setor : Bool)
     (estimado : Nat) : Bool :=
   match f, t with
