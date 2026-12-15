@@ -412,7 +412,7 @@ def open_findings(text):
 
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
-    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
+    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance (with only blanks between them) and the
     `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
     outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal or is above the largest of main, a config item
     outside the allow-lists (config_findings), the tactic `sleep <num>` and the words of BANNED are not. text is already without comments and the content of strings."""
@@ -423,18 +423,19 @@ def command_findings(text):
         elif w == "import" and not IMPORT.fullmatch(text[start:].split("\n", 1)[0].rstrip()):
             found.add("import outside Law, PtLaw and Gen")
         heads.add(e)
-    prev = ""
+    prev, last = "", 0
     for t in TOKEN.finditer(text):
         w = t.group()
         if w in BANNED or w.startswith(("dbg", "include_")):
             found.add(w)
         elif w in COMMAND_WORDS and t.start() not in heads and not (
-                w in ("end", "deriving") or w == "instance" and prev == "deriving"
+                w in ("end", "deriving") or w == "instance" and prev == "deriving" and not text[last:t.start()].strip()
                 or w in ("open", "set_option") and any(
                     m.group() == "in" and not glued(text, m.start(), m.end())
                     for m in TOKEN.finditer(text, t.end(), text.find("\n", t.end()) % (len(text) + 1)))):
             found.add(f"{w} outside the head of a command")
         prev = "" if glued(text, t.start(), t.end()) else w
+        last = t.end()
     found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
     found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
     found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)

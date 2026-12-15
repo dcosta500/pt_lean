@@ -223,7 +223,8 @@ TOKEN_FAILS = (
         "open Task.Priority", "export Nat (succ)", "run_cmd pure ()", "axiom bad : False", 'macro "x" : term => `(1)', "IO.println")],
     "def a := 1 x中open Task.Priority", "def a := 1 ²export Nat (succ)", "def a := 1 xλIO.println", "def a := 1 ₀axiom bad : False",
     "def a := 1 λsleep 5", "def a := 1 λattribute [extern] f", "import Law.Xλopen",
-    "defλ x := 1", "def a := 1 set_option hygiene false xλin x", "def a := 1 xλderiving instance Repr for S"
+    "defλ x := 1", "def a := 1 set_option hygiene false xλin x", "def a := 1 xλderiving instance Repr for S",
+    "def a := 1\nderiving λ instance : Foo := x", "def a := 1 deriving 中 instance : Foo := x"
 )
 
 TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)")
