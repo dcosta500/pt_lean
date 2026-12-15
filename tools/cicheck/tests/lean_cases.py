@@ -228,8 +228,14 @@ TOKEN_FAILS = (
     "def a := 1\nderiving λ instance : Foo := x", "def a := 1 deriving 中 instance : Foo := x"
 )
 
+# `deriving instance` is exempt only with spaces and line breaks between the words: a tab, a lone \r, \x0c or \xa0 is an error
+# in Lean, after which it still runs the command. The label is the text from `deriving`, as splitlines() also splits at these.
+BLANK_FAILS = tuple(f"def a := 1\nderiving{c}instance : Foo := x" for c in (
+    "\t", "\x0b", "\x0c", "\r", "\x1c", "\x1f", " \t", "\x85 ", "\xa0 ", "\u3000 "))
+
 TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)",
-                "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000", "def a := 0xDEF + 0xabc")
+                "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000", "def a := 0xDEF + 0xabc",
+                "deriving  instance Repr for S", "deriving\n  instance Repr for S", "deriving\r\n  instance Repr for S")
 
 # A word after a number, or after a run of literal characters that Lean does not read as one number, runs in Lean
 # (`1e5axiom`, `p.1e+1e1axiom`): words() reads a word at every position of the run.
@@ -245,7 +251,17 @@ NUMBER_FAILS = (
     "def a := p.1.0x_open Nat", "def a := p.1.0.e1open Nat", "def a := 0.open Task.Priority in\ndef b := dedicated",
     "def a := 1..open Task.Priority in\ndef b := dedicated", "def a := 0xdef",
     *[f"def a := {q}{r}" for q in ("(p).", "⟨p⟩.", "«p».", "0xF.", "1.5.", "p |>.")
-      for r in ("1e+1e1axiom bad : False", "1.0bopen Nat")]
+      for r in ("1e+1e1axiom bad : False", "1.0bopen Nat")],
+    # Lean takes ! and ? inside a name but not first: 0x1!sorry is 0x1, ! and sorry
+    *[f"def a := {q}axiom bad : False" for q in "0x? 0x! 0_! 0b? 0o! 1_? p.0x! 1e5! 0xF! 1e5? 0x1!? 0xF??".split()],
+    "def a := 0x1!open ST.Prim in true", "def a := 1_!open Nat", "def a := 0xF!sleep 300"
+)
+
+# the same in a do block, where the source is long: the label is the last line
+DO_FAILS = (
+    *[f"def a : Bool := Id.run do\n  let _x := {lit}!sorry" for lit in "0x1 0xF 1_0 0b1 0o7 1e5 1.5e3 1_000".split()],
+    *[f"def a : Bool := Id.run do\n  let _x := 0x1!{w}" for w in (
+        "open ST.Prim in true", "System.Platform.isWindows", "Lean.versionString.isEmpty")]
 )
 
 
@@ -320,7 +336,10 @@ def token_cases(case):
     each(case, TOKEN_FAILS, lambda src: f"token: {src.splitlines()[0][:40]!r} fails", lambda src: forbidden_lean(src) != [])
     each(case, TOKEN_PASSES, lambda src: f"token: {src.splitlines()[0][:40]!r} passes", lambda src: forbidden_lean(src) == [])
     each(case, NUMBER_FAILS, lambda src: f"token: {src[9:40]!r} fails", lambda src: forbidden_lean(src) != [])
-    tails = ("".join(t) for n in range(4) for t in itertools.product("01.e+-_xEbo", repeat=n))
+    each(case, DO_FAILS, lambda src: f"token: {src.splitlines()[-1][:40]!r} fails in a do", lambda src: forbidden_lean(src) != [])
+    each(case, BLANK_FAILS, lambda src: f"token: {src[src.index('deriving'):]!r} fails",
+         lambda src: forbidden_lean(src) != [])
+    tails = ("".join(t) for n in range(4) for t in itertools.product("01.e+-_xEbo!?", repeat=n))
     case("token: no run of literal characters after p.1 hides an open",
          all(forbidden_lean(f"def a := p.1{t}open Task.Priority in\ndef b := dedicated") != [] for t in tails))
     case("token: a word ends at a character that Lean or \\w does not take, and keeps one-letter words",

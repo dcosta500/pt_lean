@@ -84,11 +84,15 @@ HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|part
 IMPORT = re.compile(rf"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_](?:(?![!?]){WORD_REST})*)*)+[ \t]*")
 TOKEN = re.compile(rf"\d+|{WORD_FIRST}{WORD_REST}*")
 # A number as far as Lean may read it: from a digit on, the characters of a numeric literal of any base (0x, 0b, 0o, _, hex
-# digits, . and e+-). Where Lean ends the number depends on what is before it (1e5axiom is 1e5 and axiom; p.1e+1e1axiom is
-# p.1, e, +, 1e1 and axiom), so words() does not decide it: it reads a word at every position of the run. The only literals
-# it refuses are the hex ones that end in def (0xdef; 0xDEF passes).
-NUMBER_RUN = re.compile(r"\d[\da-fA-FxXoO_.+-]*")
+# digits, . and e+-, and ! and ?, which Lean takes inside a name but not first: 0x1!sorry is 0x1, ! and sorry). Where Lean ends
+# the number depends on what is before it (1e5axiom is 1e5 and axiom; p.1e+1e1axiom is p.1, e, +, 1e1 and axiom), so words()
+# does not decide it: it reads a word at every position of the run. The valid Lean it refuses is a number glued, without
+# spaces, to a name that ends in a banned word: 0xdef, 0x1def, p.1.do_open, p.1.foo_def, 1-a_def, 1..a_def (0xDEF passes;
+# main has none).
+NUMBER_RUN = re.compile(r"\d[\da-fA-FxXoO_.+!?-]*")
 WORD = re.compile(f"{WORD_FIRST}{WORD_REST}*")
+# The only blanks of Lean: a tab, a lone \r, \x0c or \xa0 is an error, after which Lean still runs the command.
+LEAN_BLANKS = re.compile(r"(?: |\r?\n)*")
 GLUE = re.compile(r"[\w'!?]")          # a character that continued the old \w word: an exemption must not touch one
 GLUE_RUN = re.compile(r"[\w'!?]*")
 # The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
@@ -433,7 +437,7 @@ def open_findings(text):
 
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
-    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance (with only blanks between them) and the
+    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance (with only spaces and line breaks between them) and the
     `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
     outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal or is above the largest of main, a config item
     outside the allow-lists (config_findings), the tactic `sleep <num>` and the words of BANNED are not. text is already without comments and the content of strings."""
@@ -452,7 +456,7 @@ def command_findings(text):
         elif w == "sleep" and SLEEP_NUM.match(text, t.end()):
             found.add("sleep <num>")
         elif w in COMMAND_WORDS and t.start() not in heads and not (
-                w in ("end", "deriving") or w == "instance" and prev == "deriving" and not text[last:t.start()].strip()
+                w in ("end", "deriving") or w == "instance" and prev == "deriving" and LEAN_BLANKS.fullmatch(text, last, t.start())
                 or w in ("open", "set_option") and any(
                     m.group() == "in" and not glued(text, m.start(), m.end())
                     for m in TOKEN.finditer(text, t.end(), text.find("\n", t.end()) % (len(text) + 1)))):
