@@ -83,14 +83,12 @@ MIXFIX = set("notation infix infixl infixr prefix postfix macro".split())   # th
 HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
 IMPORT = re.compile(rf"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_](?:(?![!?]){WORD_REST})*)*)+[ \t]*")
 TOKEN = re.compile(rf"\d+|{WORD_FIRST}{WORD_REST}*")
-# A numeric literal as Lean reads it (Lean/Parser/Basic.lean, numberFnAux): 0b, 0o or 0x and their digits, or decimal
-# digits, with _, an optional .digits (not ..) and e/E[+-]digits; and as far as Lean reads before it fails (0b, 1_: Lean
-# goes on at the next word, measured; an e without digits is not read, as Lean goes on at the e). LEAN_TOKEN reads the
-# words after such a literal, TOKEN the words of the old reading: words() is both, so a word that either reading sees is
-# a word (1e5axiom: axiom; 0open: open).
-NUMBER = (r"0[bB][_01]*|0[oO][_0-7]*|0[xX][_0-9a-fA-F]*"
-          r"|[0-9][_0-9]*(?:\.(?!\.)(?:[0-9][_0-9]*)?)?(?:[eE][+-]?[0-9][_0-9]*)?")
-LEAN_TOKEN = re.compile(rf"{NUMBER}|{WORD_FIRST}{WORD_REST}*")
+# A number as far as Lean may read it: from a digit on, the characters of a numeric literal of any base (0x, 0b, 0o, _, hex
+# digits, . and e+-). Where Lean ends the number depends on what is before it (1e5axiom is 1e5 and axiom; p.1e+1e1axiom is
+# p.1, e, +, 1e1 and axiom), so words() does not decide it: it reads a word at every position of the run. The only literals
+# it refuses are the hex ones that end in def (0xdef; 0xDEF passes).
+NUMBER_RUN = re.compile(r"\d[\da-fA-FxXoO_.+-]*")
+WORD = re.compile(f"{WORD_FIRST}{WORD_REST}*")
 GLUE = re.compile(r"[\w'!?]")          # a character that continued the old \w word: an exemption must not touch one
 GLUE_RUN = re.compile(r"[\w'!?]*")
 # The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
@@ -288,10 +286,16 @@ def glued(text, s, e):
 
 
 def words(text):
-    """The matches of TOKEN and of LEAN_TOKEN in text, by position, each once: the words of both readings."""
-    seen = {}
-    for m in list(TOKEN.finditer(text)) + list(LEAN_TOKEN.finditer(text)):
-        seen.setdefault((m.start(), m.end()), m)
+    """The words of text, by position, each once: the matches of TOKEN and, in a NUMBER_RUN, the word that starts at each
+    position after the first digit and right after the run. So wherever Lean ends the number, the word it reads next is here."""
+    seen, end = {}, 0
+    for t in TOKEN.finditer(text):
+        seen[t.span()] = t
+        if t.start() >= end and (run := NUMBER_RUN.match(text, t.start())):
+            end = run.end()
+            for m in (WORD.match(text, k) for k in range(t.start() + 1, end + 1)):
+                if m:
+                    seen.setdefault(m.span(), m)
     return [seen[k] for k in sorted(seen)]
 
 

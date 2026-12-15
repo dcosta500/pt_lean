@@ -1,5 +1,6 @@
 """Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
 and the groups that give each verdict to the case function of cicheck.tests.self_test."""
+import itertools
 import re
 
 from . import each, run
@@ -228,9 +229,10 @@ TOKEN_FAILS = (
 )
 
 TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)",
-                "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000")
+                "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000", "def a := 0xDEF + 0xabc")
 
-# A number glued to a word, or a `.` before it, hides the word from the old reading but not from Lean (numberFnAux): `1e5axiom` runs.
+# A word after a number, or after a run of literal characters that Lean does not read as one number, runs in Lean
+# (`1e5axiom`, `p.1e+1e1axiom`): words() reads a word at every position of the run.
 NUMBER_FAILS = (
     "def a := 1e5axiom bad : False", "def a := 0xFopen Nat", "def a := 0b1open Nat", "def a := 0o7export Nat (succ)",
     "def a := 1_000open Nat", "def a := 1.5e3run_cmd pure ()", "def a := 0bopen Nat", "def a := 1_open Nat",
@@ -238,7 +240,12 @@ NUMBER_FAILS = (
     "def a := 1.open Task.Priority in\ndef b := dedicated", "def a := 2.open Task.Priority in\ndef b := dedicated",
     "def a := 1_0.open Task.Priority in\ndef b := dedicated", "def a := 1.open ST.Prim in\ndef b := 1",
     "def a := x|>.open Task.Priority in\ndef b := dedicated", "def a := 1.sleep 5", "def a := 1sleep 5000",
-    "def a := 0xFsleep 300", "def a := 1_0sleep 300"
+    "def a := 0xFsleep 300", "def a := 1_0sleep 300",
+    "def a := p.1e+1e1axiom bad : False", "def a := p.1.0bopen Nat", 'def a := p.1e+1e1macro "zz" : term => `(1)',
+    "def a := p.1.0x_open Nat", "def a := p.1.0.e1open Nat", "def a := 0.open Task.Priority in\ndef b := dedicated",
+    "def a := 1..open Task.Priority in\ndef b := dedicated", "def a := 0xdef",
+    *[f"def a := {q}{r}" for q in ("(p).", "⟨p⟩.", "«p».", "0xF.", "1.5.", "p |>.")
+      for r in ("1e+1e1axiom bad : False", "1.0bopen Nat")]
 )
 
 
@@ -313,6 +320,9 @@ def token_cases(case):
     each(case, TOKEN_FAILS, lambda src: f"token: {src.splitlines()[0][:40]!r} fails", lambda src: forbidden_lean(src) != [])
     each(case, TOKEN_PASSES, lambda src: f"token: {src.splitlines()[0][:40]!r} passes", lambda src: forbidden_lean(src) == [])
     each(case, NUMBER_FAILS, lambda src: f"token: {src[9:40]!r} fails", lambda src: forbidden_lean(src) != [])
+    tails = ("".join(t) for n in range(4) for t in itertools.product("01.e+-_xEbo", repeat=n))
+    case("token: no run of literal characters after p.1 hides an open",
+         all(forbidden_lean(f"def a := p.1{t}open Task.Priority in\ndef b := dedicated") != [] for t in tails))
     case("token: a word ends at a character that Lean or \\w does not take, and keeps one-letter words",
          TOKEN.findall("a λb x₁ α ٣c x℀open") == ["a", "b", "x₁", "α", "٣", "c", "x", "open"])
     # every character that \w takes and Lean's isIdRest does not (137 676 with the Unicode 15.1 of Python 3.13; fewer in older Pythons) ends a word before `open`
