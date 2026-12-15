@@ -26,7 +26,9 @@ pede um estudo ao coordenador com um `PEDIDO` e termina o turno; quando o parece
 
 3. **Planear** num comentário `## Plano` na issue. Para um batch: a saída de `python3 tools/batches.py show <id>` lida
    por ti, os artigos que esperas formalizar e os que esperas triar (com o código), os módulos a importar, as leituras
-   ambíguas e os teoremas que valem a pena.
+   ambíguas e os teoremas que valem a pena. Um plano de ferramentas ou de processo divide-se logo em PRs que deixem o
+   `main` coerente sozinho (a documentação, as verificações e os workflows não vão juntos). Uma issue que precise de
+   mais do que o teto de linhas faz-se em vários PRs, sem exceções (`.claude/processo.md`, «Size»).
 4. **Implementar**: lança o subagente `implementador` com o caminho da worktree, o número da issue e o plano.
 5. **Rever o diff** (`git -C .worktrees/<n> diff`) contra o plano e `tools/FORMALIZING.md`: cada número confere com o
    texto do DRE, nada fora do âmbito, `batches.py check` diz OK e `ci_check.py --issue <n>` passa. No máximo 2 rondas
