@@ -21,9 +21,12 @@ apuramento), 116 (acta), 118 (mapa nacional), 121 (recurso para o Tribunal Const
 * Art. 70 n.º 3 and art. 110 n.º 1: "voto de qualidade" is `votoQualidade`: the president's side wins a tie.
 * Art. 97 n.º 8: "mais 10 %" has no rounding rule; `boletinsMinimos` takes the ceiling and is read as a minimum.
   `boletins_exatos_impossiveis` shows that an exact count is impossible when 10 does not divide the number of voters.
-* Art. 101 n.º 4: absolute majority is of the members present (`2 * votos > presentes`); when neither side has one the
-  president's vote decides (`deliberacaoMesa`). Abstentions are therefore allowed to occur but the president's side wins
-  when neither side reaches an absolute majority.
+* Art. 101 n.º 4: absolute majority is of the members present (`2 * votos > presentes`). The
+  president decides only on a tie ("tendo o presidente voto de desempate"), i.e. when
+  `favor = contra` and neither side has an absolute majority. With no absolute majority and no
+  tie (abstentions) no deliberation is taken: `deliberacaoMesa` is `false`. The text does not
+  say what happens then; CPA (DL 4/2015) art. 32 n.º 2 treats that case separately (new vote,
+  then adjournment), and that is not encoded.
 * Art. 116 n.º 2: "dois exemplares ... à CNE e ao membro do Governo" is read as two copies to each addressee.
 * Art. 118: the base of the percentage is not stated; `percentagemMilli` takes it as a parameter, floored.
 * Art. 95 n.º 4: "só podem ser transmitidas após o encerramento das assembleias ou secções de voto" is read as the
@@ -633,9 +636,11 @@ does not affect the normal course of the voting. -/
 def deliberacaoPodeFicarParaOFinal (afectaAndamentoDaVotacao : Bool) : Bool := !afectaAndamentoDaVotacao
 
 /-- Source: DL 267/1980 [decreto] art. 101 n.º 4 (vigor 2006-09-01). Deliberation of the mesa (`true` = approved): the side with
-an absolute majority of the members present wins; if neither has one, the president's vote decides. -/
+an absolute majority of the members present wins; on a tie the president's vote decides; with
+neither a majority nor a tie nothing is approved (`false`: no deliberation is taken). -/
 def deliberacaoMesa (presentes favor contra : Nat) (presidenteFavor : Bool) : Bool :=
-  if presentes < 2 * favor then true else if presentes < 2 * contra then false else presidenteFavor
+  if presentes < 2 * favor then true else if presentes < 2 * contra then false
+  else if favor == contra then presidenteFavor else false
 
 /-- Source: DL 267/1980 [decreto] art. 101 n.º 4 (vigor 2006-09-01). The deliberation must be reasoned. -/
 def deliberacaoValida (fundamentada : Bool) : Bool := fundamentada
@@ -688,7 +693,9 @@ inductive PresidenteApuramento
 
 /-- Source: DL 267/1980 [decreto] art. 110 n.os 1 a) e 5 (vigor 2006-09-01). The assembly is presided by the presiding judge of
 the Círculo Judicial de Ponta Delgada, or, when the election of the President of the Republic or of the Assembleia da
-República is simultaneous, by the judge of the comarca where the services of the member of the Government sit. -/
+República is simultaneous, by the judge of the comarca where the services of the member of the
+Government sit. The republication of LO 3/2026 reads differently in a); see the header section
+"Republication differs from the consolidated text (art. 110)". -/
 def presidenteApuramento (simultanea : Bool) : PresidenteApuramento :=
   if simultanea then .juizComarcaSedeDosServicos else .juizPresidenteCirculoJudicialPontaDelgada
 
