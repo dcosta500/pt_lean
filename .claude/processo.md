@@ -85,9 +85,10 @@ generates or curates (`results/batches.json`, `results/coverage.json`, `results/
 
 ### Style
 
-The style rules apply to the lines that your PR adds or changes. Lines that you do not change are never a failure, and
-the code of the original project is reformatted only in issues of their own (kind `estilo`), never mixed with
-corrections. The rules are written in [`.claude/rules/lean.md`](rules/lean.md) (Lean) and
+The style rules apply to the lines that your PR adds or changes. Lines that you do not change are never a reason to ask
+for changes, and the code of the original project is reformatted only in issues of their own (kind `estilo`), never
+mixed with corrections. Until PR 9b the reviewer checks these rules: `policy` does not check them yet. From PR 9c the
+compiler also fails on warnings. The rules are written in [`.claude/rules/lean.md`](rules/lean.md) (Lean) and
 [`.claude/rules/python.md`](rules/python.md) (Python), each with good and bad examples. In short:
 
 - **Names.** Types in `UpperCamelCase`, functions and values in `lowerCamelCase`, theorems in `snake_case`, ASCII only.
@@ -97,14 +98,16 @@ corrections. The rules are written in [`.claude/rules/lean.md`](rules/lean.md) (
   does not paraphrase the article. A docstring says what the code does not. No commented-out code, `TODO` or `#eval`.
   The module header `/-! ... -/` has the four sections of `tools/FORMALIZING.md`.
 - **Format.** Lines of at most 100 characters, 2-space indentation, no tabs or trailing spaces, one tactic per line.
-  No new compiler warnings. `set_option maxHeartbeats` and `maxRecDepth` only with a comment that explains them.
+  No new compiler warnings in the modules that you touch, and no linter switched off. `set_option maxHeartbeats` and
+  `maxRecDepth` only with a comment that explains them.
 - **Size.** A proof has at most 30 lines; a `def`, `structure` or `inductive` at most 40; a Lean module at most 1 500;
   a Python function at most 50 and a Python file at most 800. Above that, split it into named lemmas, definitions,
   functions or files.
 - **Modules.** Imports, header, `namespace`, one section per article in the order of the act, `end`. Import a
   definition instead of redefining it, and never import one `Law/Acts/` module from another.
 
-The rules of `.claude/rules/lean.md` say what the CI checks, what the compiler checks and what the reviewer reads.
+The rules of `.claude/rules/lean.md` say which of them the CI checks, which the compiler checks and which the reviewer
+reads. Until the PRs 9b and 9c land, the reviewer reads all of them.
 
 ### Checks
 

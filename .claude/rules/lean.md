@@ -44,7 +44,8 @@ vêm do parecer da issue 9 e das decisões do humano de 2026-12-14.
 
 - **`ci_check`:** a partir do PR 9b, só nas linhas acrescentadas ou mudadas. Uma declaração conta como mudada se
   alguma das suas linhas mudou.
-- **Compilador:** a partir do PR 9c, com `-DwarningAsError=true` (F4).
+- **Compilador:** a partir do PR 9c, falha com os warnings novos (F4). Os que já existem num módulo seguem a regra que
+  o PR 9c propuser e o humano decidir.
 - **Revisor:** o que nenhum dos dois verifica, e tudo o que o `ci_check` ainda não verifica.
 
 ### Tetos
@@ -85,7 +86,7 @@ e de linha só nas linhas acrescentadas ou mudadas.
 
 - **C1.** Cada definição que codifica um artigo leva `Source:` (obrigatória, até 400 caracteres) e uma frase, sem
   parafrasear o artigo.
-  - Bom: `tratadoComoMenor` (`DR_84_2007/P001.lean:84`).
+  - Bom: `tratadoComoMenor` (`DR_84_2007/P001.lean:94`).
   - Mau: a docstring de 907 caracteres numa linha de `DL_61_2013/P002.lean:563`.
   - Verifica: `ci_check` (presença e teto); a presença já é contada por `batches.py check`.
 - **C2.** A docstring diz o que o código não diz (a leitura escolhida, a citação, o sentido de um campo). Se repete o
@@ -109,11 +110,14 @@ e de linha só nas linhas acrescentadas ou mudadas.
 ### Formatação
 
 - **F1.** Linhas até 100 caracteres.
-  - Bom: `Law/Common.lean` (máximo 104).
+  - Bom: um enunciado longo partido antes dos 100 caracteres, com a continuação indentada 4 espaços:
+
+        theorem prazo_dentro_da_margem (fim v : Date) :
+            margemTresMeses fim v → estadiaMaisQueMargem fim v := by
   - Mau: `Lei_15_2001/P002.lean` (160 linhas acima de 100, uma com 190).
   - Verifica: `ci_check`.
 - **F2.** Indentação de 2 espaços (4 na continuação do enunciado), `by` no fim da linha, sem tabs nem espaços finais.
-  - Bom: `margem_vs_lei` (`DR_84_2007/P001.lean:129`).
+  - Bom: `margem_vs_lei` (`DR_84_2007/P001.lean:141`).
   - Mau: uma linha com tab ou com espaços no fim.
   - Verifica: `ci_check` nos tabs e nos espaços finais; o revisor no resto.
 - **F3.** Um tático por linha; `;` e `<;>` só em fechos de uma linha.
@@ -121,10 +125,11 @@ e de linha só nas linhas acrescentadas ou mudadas.
   - Mau: `cases q with | mk a b c' d => cases a <;> cases b <;> cases c' <;> cases d <;> simp […]`
     (`DL_123_2009/P002.lean:198`).
   - Verifica: `ci_check`, só como aviso; o revisor.
-- **F4.** Zero warnings (`unused variable` e outros) nos módulos que tocas, sem desligar linters.
-  - Bom: um módulo que compila sem nenhum warning.
+- **F4.** Sem warnings novos (`unused variable` e outros) nos módulos que tocas, sem desligar linters. A regra para os
+  warnings que já existem num módulo sai do PR 9c, depois de os medir; essa decisão é do humano.
+  - Bom: uma revisão que não acrescenta warnings ao módulo.
   - Mau: `set_option linter.constructorNameAsVariable false`.
-  - Verifica: o compilador, com `-DwarningAsError=true`.
+  - Verifica: o compilador, a partir do PR 9c; até lá, o revisor.
 - **F5.** Sem `set_option maxHeartbeats` nem `maxRecDepth`; se for inevitável, com um comentário que o justifique na
   mesma linha ou na anterior.
   - Bom: a maioria dos módulos, que não os usa.
