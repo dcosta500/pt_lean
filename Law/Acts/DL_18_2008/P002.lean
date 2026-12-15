@@ -48,10 +48,17 @@ import Law.Processo.Administrativo
   arises only if the price exceeds the estimated value. Art. 24 n.º 1 b) ("contratos de valor inferior aos limiares") has the
   same shape and is covered by the theorem. Art. 17 n.º 1 defines the estimated value as an estimate, not as a cap, so the
   duty is not strictly impossible; it needs a price above the estimate.
+  Reading: arts. 25 n.º 1 b) and 26 n.º 1 b) say "valor estimado"; art. 24 n.º 1 b) says
+  only "valor", read as the estimated value (art. 17 n.º 2). If it meant the price, the duty would
+  be impossible for 24 n.º 1 b). The caps are those of art. 474 n.º 3, and for 24 n.º 1 b) those
+  of n.º 4 in the special sectors ("consoante o caso").
 * Art. 91 n.º 4 (`art91_omite_proposta_seguinte`): the duty to award to the next bid covers only "o caso previsto no
   n.º 1" (failure attributable to the awardee). If the award lapses under n.º 3 (not attributable, extra time missed), no
   paragraph says it, while art. 86 n.º 6 covers "os números anteriores". (N.º 3 also speaks of "documentos em falta",
   words of art. 86 n.º 4 that do not fit a caução.)
+  Reading: it depends on taking "o caso previsto no n.º 1" literally. If it means the failure to
+  provide the caução, which n.º 3 also describes ("nos termos do n.º 1"), n.º 4 covers n.º 3 too
+  and arts. 86 and 91 agree.
 * Art. 96 n.º 6 vs art. 102 n.º 4 (`ajustamento_confirmado_cede_a_proposta`): an adjustment that removes a term of the bid
   becomes part of the contract when confirmed against the awardee's refusal, but n.º 6 lets only adjustments
   "aceites pelo adjudicatário" prevail over the bid. Read literally, the removed term wins. Reading art. 102 n.º 4 as a
@@ -60,6 +67,7 @@ import Law.Processo.Administrativo
   authorized to take part, but the awardee must still prove that it is not in the situations of alíneas d) and e), with no
   exception for authorized operators. Arts. 70 n.º 2 c) and 87-A n.º 1 have the same silence. It depends on a
   literal reading: n.º 3 b) ("caso celebre contrato") shows that the contract was meant to be possible.
+  Art. 81 n.º 10 only changes who obtains the documents. Art. 55-A n.º 2 does not cover d) and e).
 
 ## Observed, not counted as findings
 * Art. 55 n.º 1 b): the impediment can never arise if the sentence becomes final three or more years after the crime
@@ -516,10 +524,12 @@ def conteudoAnuncioRegular (concessao anunciosDiretiva23 publicitadoPorPreInform
 
 /-- The value ceilings that arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b) set for these grounds. The State gets the threshold of
 474 n.º 3 b) and the others that of c), which is the wider reading of "inferior aos limiares referidos nas alíneas b) e c)". -/
-def valorPermitidoPeloFundamento (f : Fundamento) (t : Tipo) (estimado : Nat) : Bool :=
+def valorPermitidoPeloFundamento (f : Fundamento) (t : Tipo) (setor : Bool)
+    (estimado : Nat) : Bool :=
   match f, t with
+  -- art. 24 n.º 1 b): "n.ºs 2, 3 ou 4 ... consoante o caso", n.º 4 in the special sectors
   | .art24b, .obras => decide (estimado < euThr .obras)
-  | .art24b, .bens e => decide (estimado < euThr (.bens e))
+  | .art24b, .bens e => decide (estimado < if setor then euThrSectorBens else euThr (.bens e))
   | .art24b, .outros => false
   | .art25b, .obras => decide (estimado < euThr .obras)
   | .art25b, _ => false
@@ -530,7 +540,8 @@ def valorPermitidoPeloFundamento (f : Fundamento) (t : Tipo) (estimado : Nat) : 
 /-- Finding: for the value-capped grounds of arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b), n.º 2 never requires a notice as long as the
 price does not exceed the estimated value, in the general regime and in the special sectors. -/
 theorem anuncio_78_n2_letra_morta (f : Fundamento) (hf : f = .art24b ∨ f = .art25b ∨ f = .art26n1b) (t : Tipo) (setor : Bool)
-    (estimado preco : Nat) (hp : preco ≤ estimado) (hv : valorPermitidoPeloFundamento f t estimado = true) :
+    (estimado preco : Nat) (hp : preco ≤ estimado)
+    (hv : valorPermitidoPeloFundamento f t setor estimado = true) :
     anuncioAdjudicacaoObrigatorio (.ajusteDireto f) t setor preco = false := by
   rcases hf with rfl | rfl | rfl <;> cases t <;> (try rename_i e; cases e) <;> cases setor <;>
     simp_all [valorPermitidoPeloFundamento, anuncioAdjudicacaoObrigatorio, limiar78, limiar78N2, limiar78N3,
