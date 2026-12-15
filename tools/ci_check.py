@@ -53,25 +53,70 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
 BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
              " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure".split())
+             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure autoParam Lean Syntax".split())
 # and every word that starts with dbg or include_ (include_str reads any file when the module compiles); System is the
-# whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them
+# whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them.
+# autoParam T c runs c, a Lean.Syntax, in the interpreter when an argument is elaborated, with no command or tactic; Lean and
+# Syntax are its ingredients (main has none of the three). `sleep` is not here: main has a parameter of that name, so only the
+# tactic `sleep <num>` fails (SLEEP).
 FORBIDDEN = re.compile(r"Macro\.trace|\(\s*config\s*:=")    # (config := t) is a term the interpreter evaluates
 INTEGER = re.compile(r"[1-9][0-9]*")            # the value of maxHeartbeats and maxRecDepth: decimal, so 00, 0x0, 0b0 and 0_0 fail
-# The tactics that take config items in Lean 4.23.0: each `syntax`, `macro` and `declare_simp_like_tactic` of Init/ and Std/ in
-# the toolchain whose syntax has optConfig (also through simpTraceArgsRest and the like): its first literal, less a final ! or ?
-# (scratch script over ~/.elan/toolchains/leanprover--lean4---v4.23.0/src/lean; the deprecated `(config)?` appears nowhere).
-# An item is `+x`, `-x` or `(x := t)`, and one that comes right after the name of one of these, or after another item, is
-# read ((disch := tac) is the discharger, not an item: Lean's configItem excludes it); a name that is not here is a term (`exact f (n := 1)` is a named argument), and `exact -x` is a term too.
-TACTICS = set("""
-apply_assumption apply_rules assumption_mod_cast bv_check bv_decide bv_normalize decide dsimp erw extract_lets grind
-lift_lets mvcgen mvcgen_no_trivial mvcgen_step native_decide norm_cast norm_cast0 omega push_cast rewrite rw rw_mod_cast
-simp simp_all simp_all_arith simp_arith simpa solve_by_elim try?
+# Config items are not read from the name of a tactic (an atom, a ' or a letter-like character between the name and the item
+# cut that reading short, and Lean's identifier has more characters than a regex of words): everywhere in the code, outside
+# comments and strings, each `(x :=` and each `+x` is read and checked. An identifier is Lean's: isIdFirst, isIdRest and
+# isLetterLike of Init/Meta.lean (letters, letter-likes, _, digits, ', !, ? and sub-scripts), with dots, and «...».
+# letter-like characters of Lean's isLetterLike (Init/Meta.lean): Greek but lambda, Pi and Sigma, Coptic, Latin-1 and Extended-A, ...
+LETTERLIKE = "\u03b1-\u03ba\u03bc-\u03c9\u0391-\u039f\u03a1\u03a2\u03a4-\u03a9\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f\U0001d49c-\U0001d59f\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
+IDENT_FIRST = f"[A-Za-z_{LETTERLIKE}]"
+IDENT_REST = f"[A-Za-z0-9_'!?{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]"
+IDENT_PART = f"(?:{IDENT_FIRST}{IDENT_REST}*|«x»)"
+IDENT = f"{IDENT_PART}(?:\\s*\\.\\s*{IDENT_PART})*"       # spaces around the dots: Lean rejects them, so they fail instead of passing
+NAMED_ARG = re.compile(rf"\(\s*({IDENT})\s*:=")
+SIGN_PLUS = re.compile(rf"\+(?:({IDENT})|\s*(«x»))")           # + glued to an identifier (or to a «...» that had blanks before it)
+OPERAND = re.compile(rf"[A-Za-z0-9_'!?)\]}}⟩»{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]")
+# The named arguments of functions of the project itself (measured in main: 22 identifiers of `(x :=`, 18 of them here): names
+# of arguments of functions and lemmas of the project (and of Init's, as in Nat.lt_of_mul_lt_mul_right (a := d)), allowed by name
+# anywhere. None coincides with a field of a *Config* structure of the Init, Std or Lean of 4.23.0 (CONFIG_FIELDS: the
+# self-test fails if one does, because `decide (n := 1)` would then be a config item the interpreter evaluates). Not here:
+# `have` (3 uses in main) is the keyword of a tactic in parentheses, accepted apart in config_findings: the scanner writes
+# «have» as «x», so the escaped identifier cannot pass as the keyword.
+NAMED_ARGS = set("L R a b c d d1 d2 f j k l m n n1 n2 p rs".split())
+CONFIG_VALUE = re.compile(r"0|[1-9][0-9]*")
+SPLITS = re.compile(r"\s*(0|[1-9][0-9]*)\s*\)")          # grind (splits := 200): the only config item of a tactic that main uses
+DISCH = re.compile(r"\s*omega\s*\)")                     # simp (disch := omega): the only discharger of main; any other is a tactic
+# `+x` sets a Bool field to true: +kernel and +revert are what main uses, and the only ones allowed after the name of a tactic
+# or another item; `+native` would run the compiled code. After an operand a `+x` is a sum (`a+b`, `n+1+i`), and passes only
+# for the x of main, SUM_NAMES (b, i): `decide+h` is the tactic with a config item, so it fails. No config field has one letter. `-x` has no rule: it only sets a Bool field to false, evaluates no term, and is
+# a negation `-x` in 35 places of main; a config item with a term, `(x := term)`, is caught by NAMED_ARG wherever it is.
+PLUS_OPTIONS = {"kernel", "revert"}
+SUM_NAMES = {"b", "i"}                         # after an operand, as measured in main: a+b, 1+i
+SLEEP = re.compile(r"(?<![\w'!?])sleep\s+[0-9]")           # the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
+HEARTBEATS_MAX = 4000000                       # the largest maxHeartbeats of main
+RECDEPTH_MAX = 200000                          # the largest maxRecDepth of main
+# The fields of the 29 structures whose name has Config in Init/, Std/ and Lean/ of 4.23.0, with the fields they inherit by
+# `extends`: Simp.Config 27, Grind.Config 29, DecideConfig 4 (kernel, native, revert, zetaReduce), Rewrite.Config 4, OmegaConfig 4,
+# Contradiction.Config 4, ... (160 names). Generated by a script over ~/.elan/toolchains/leanprover--lean4---v4.23.0/src/lean: it
+# strips the comments (so a docstring is not read as a field), tracks namespace/section/end to name each structure, reads the
+# header up to `where` for `extends` (resolved by namespace), and takes the names of the lines at the indentation of the body
+# (`name : T`, `name := v`, `(a b : T)`, several lines per field included), less `mk` and `private`. Checked by hand against
+# the source for the five of the self-test. Used by the +x of one letter and by the self-test (which also checks the fields).
+CONFIG_FIELDS = set("""
+abstractProof acNf allowLeapSeconds allowSynthFailures andFlattening approx arith assignSyntheticOpaque autoUnfold
+backtracking beta binaryProofs bitVecOfNat bool caller canonHeartbeats catchRuntime checkTypes clean commitIndependentGoals
+config configKey congrConsts constApprox constructor contextual ctxApprox cutsat decide descend discharge dsimp elimLets
+ematch embeddedConstraintSubst emptyType enums eq? eta etaPoly etaStruct exfalso exp expr ext extAll extractClosed
+failIfUnchanged filter fixedInt foApprox funext gen genDiseq generalize goal graphviz ground harder hint implementedBy
+implicitDefEqProofs implicits index inlineDefs inlinePartial instances intro iota isDefEqStuckEx jp kernel key leave
+letToHave lift linarith lookahead main matchEqs max maxDepth maxDischargeDepth maxRecInline maxRecInlineIfReduce maxSteps
+maxSuggestions mbtc mctx memoize merge minHeartbeats missing name native newGoals nondep occs offsetCnstrs only
+onlyGivenNames option postponeValue preserveBinderNames proc proj proofIrrelevance proofs qlia quasiPatternApprox ref revert
+ring ringNull ringSteps searchFuel shortCircuit side singlePass smallThreshold splitDisjunctions splitImp splitIndPred
+splitIte splitMatch splitMinMax splitNatAbs splitNatSub splits stderr stdin stdout stepLimit stopAtRfl structures suspend
+symm synthAssignedInstances target targetOnly timeout trace transparency trimProofs trivial types underBinder
+unfoldPartialApp unificationHints univApprox useContext useDecide usedOnly value verbose zeta zetaDelta zetaHave zetaReduce
+zetaUnused
 """.split())
-# Not in Lean 4.23.0 and not a dependency (a module cannot import Mathlib): written by hand, in case one is added.
-TACTICS |= set("norm_num norm_num1 field_simp ring_nf abel_nf linarith nlinarith positivity aesop".split())
-# The items main uses (measured in code outside comments and strings; scan after a tactic name): the rest fails.
-TACTIC_OPTIONS = {"+kernel", "+revert"}         # decide +kernel, decide +revert
+OPTIONS = {"+kernel", "+revert"}         # decide +kernel, decide +revert
 TACTIC_CONFIG = {"splits"}                      # grind (splits := 200); the value must be a decimal literal
 CONFIG_VALUE = re.compile(r"0|[1-9][0-9]*")
 TACTIC_ITEM = re.compile(r"\s*(?:([+-])[ \t\r\n]*([^\W\d][\w'.]*|«x»)?|\(\s*(?!(?:disch|discharger)\b)([^\W\d][\w'.]*|«x»)\s*:=(?:\s*([0-9]+)\s*\))?)")
@@ -141,7 +186,6 @@ RAW_STRING = re.compile(r'r(#*)"')
 # /\ have), a " (no token has one), a ' (but ]' ×' ⊕' have), nor letters after them (but #check, #eval): so only BLANK
 # before -- and /-, OPEN_OK before " r" and a character, and IDENT_AFTER before the first letter of an identifier x'.
 # Lean's isIdFirst and isIdRest (Init/Meta.lean): ASCII, the letter-like ranges and the subscripts; nothing else continues one.
-LETTERLIKE = "\u03b1-\u03ba\u03bc-\u03c9\u0391-\u039f\u03a1\u03a2\u03a4-\u03a9\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f\U0001d49c-\U0001d59f\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
 ID_FIRST = re.compile(f"[A-Za-z_{LETTERLIKE}]")
 ID_REST = re.compile(f"[A-Za-z0-9_'!?{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]")
 RISKY_ATOM = re.compile(r"[-/\"'«»#`$\\]")        # in the string of a notation or macro that main does not have: it fails, label or not
@@ -314,7 +358,10 @@ def strip_comments(src):
             j = src.find("»", i + 1) + 1
             if not j:
                 raise Unreadable("unclosed «")
-            out.append(f" {src[i + 1:j - 1]} " if re.fullmatch(r"[A-Za-z_][\w']*", src[i + 1:j - 1]) else "«x»")
+            # a simple «name» is its text between spaces (so BANNED sees «IO».println; IDENT reads `a. b ` as a.b), except `have`
+            # (it must not pass as the tactic) and after a + (SIGN_PLUS needs the item glued to the sign, a space would hide it)
+            name, last = src[i + 1:j - 1], next((x.strip()[-1] for x in reversed(out) if x.strip()), "")
+            out.append(f" {name} " if re.fullmatch(r"[A-Za-z_][\w']*", name) and name != "have" and last != "+" else "«x»")
         elif c == '"':
             if prev not in OPEN_OK:
                 raise Unreadable(f"a \" after {prev!r}")
@@ -413,28 +460,35 @@ def attribute_findings(text):
     return found
 
 
-def tactic_items(text):
-    """(tactic, match of TACTIC_ITEM) for each config item (+x, -x, (x := t)) that follows the name of a tactic of TACTICS or
-    another item. text is without comments and the content of strings."""
-    for t in TOKEN.finditer(text):
-        w = t.group()
-        # a dot glued to an identifier or a closer is a projection (x.simp); `.decide` after a space or a line start is a tactic
-        if (w in TACTICS or w.rstrip("!?") in TACTICS) and not re.search(r"[\w'!?)\]}⟩»]\.\Z", text[max(0, t.start() - 2):t.start()]):
-            pos = t.end()
-            while True:
-                m = TACTIC_ITEM.match(text, pos)
-                if not m:
-                    break
-                yield w, m
-                pos = m.end()
+def config_findings(text):
+    """The config items of tactics, read wherever they are (not from the name of a tactic): `(x := v)` with x outside NAMED_ARGS,
+    splits (a decimal) and disch (omega), and `+x` with x outside PLUS_OPTIONS (or the b and i of a sum after an operand).
+    text is without comments and the content of strings."""
+    found = set()
+    for m in NAMED_ARG.finditer(text):
+        name, rest = "".join(m.group(1).split()), text[m.end():]
+        if name == "splits":
+            ok = SPLITS.match(rest)
+        elif name == "disch":
+            ok = DISCH.match(rest)
+        else:
+            ok = name in NAMED_ARGS or name == "have"       # `(have := h; t)`: the keyword, a tactic in parentheses (never «have»)
+        if not ok:
+            found.add(f"named argument or tactic config not allowed: ({name} := ...)")
+    for m in SIGN_PLUS.finditer(text):
+        name, before = "".join((m.group(1) or "«x»").split()), text[m.start() - 1:m.start()]
+        if name in PLUS_OPTIONS or before and OPERAND.match(before) and name in SUM_NAMES and name not in CONFIG_FIELDS:
+            continue
+        found.add(f"tactic option not allowed: +{name}")
+    return found
 
 
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
     continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
     `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
-    outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal, a tactic option outside TACTIC_OPTIONS and the
-    words of BANNED are not. text is already without comments and the content of strings."""
+    outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal or is above the largest of main, a config item
+    outside the allow-lists (config_findings), the tactic `sleep <num>` and the words of BANNED are not. text is already without comments and the content of strings."""
     found, heads = set(), set()
     for start, e, w in command_heads(text):
         if w not in HEADS:
@@ -455,14 +509,9 @@ def command_findings(text):
     found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
     found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
     found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)
-              if not INTEGER.fullmatch(m.group(2))}
-    for name, item in tactic_items(text):
-        sign, ident, key, value = item.groups()
-        if key is None and f"{sign}{ident or ''}" not in TACTIC_OPTIONS:
-            found.add(f"tactic option not allowed: {name} {sign}{ident or ''}")
-        elif key is not None and (key not in TACTIC_CONFIG or value is None or not CONFIG_VALUE.fullmatch(value)):
-            hint = "; if this is the term `decide`, write `Decidable.decide (p := …)` or `@decide p _`" if name == "decide" else ""
-            found.add(f"tactic config not allowed: {name} ({key} := {value or '...'}){hint}")
+              if not INTEGER.fullmatch(m.group(2)) or int(m.group(2)) > (HEARTBEATS_MAX if m.group(1) == "maxHeartbeats" else RECDEPTH_MAX)}
+    found |= {"sleep <num>" for _ in SLEEP.finditer(text)}
+    found |= config_findings(text)
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
 
 
@@ -967,12 +1016,12 @@ def self_test():
                 'theorem t : True := by decide\n  (config := { kernel := true })', 'theorem t : True := by simp ( config:= {})',
                 'def x := timeit "a" (pure ())', 'def x := allocprof "a" (pure ())', 'def x := panic! "x"',
                 'def x := Lean.Elab.evalExpr', 'def x := System.FilePath.mk "a"', 'open System in\ndef x := 1',
-                'theorem t : True := by simp +foo', 'theorem t : True := by simp -zeta', 'theorem t : True := by decide +kernel +foo',
-                'theorem t : True := by decide +native', 'theorem t : True := by decide -kernel', 'theorem t : True := by omega +x',
+                'theorem t : True := by simp +foo', 'theorem t : True := by decide +kernel +foo',
+                'theorem t : True := by decide +native', 'theorem t : True := by omega +x',
                 'theorem t : True := by\n  simp_all?\n    +arith\n  trivial', 'theorem t : True := by simp +«x y»',
                 'theorem t : True := by decide (kernel := true)', 'theorem t : True := by simp (maxSteps := 10) [h]',
                 'theorem t : True := by omega (splitDisjunctions := false)', 'theorem t : True := by norm_num1 +foo',
-                'theorem t : True := by simp +«foo»', 'theorem t : True := by simp + foo', 'theorem t : True := by simp + «foo»',
+                'theorem t : True := by simp +«foo»', 'theorem t : True := by simp + «foo»',
                 'theorem t : True := by simp (maxSteps := 10)', 'theorem t : True := by grind (splits := x)',
                 'theorem t : True := by grind (splits := 0x10)', 'theorem t : True := by grind (splits := 1 + 1)',
                 'theorem t : True := by grind (splits := 200) (maxSteps := 5)', 'theorem t : True := by grind (splits := 200) +foo',
@@ -985,7 +1034,27 @@ def self_test():
                 'set_option maxRecDepth 0 in\nexample := rfl', 'set_option maxRecDepth 0400 in\nexample := rfl',
                 'set_option maxRecDepth 1e3 in\nexample := rfl', 'set_option maxHeartbeats\nexample := rfl',
                 'theorem t : x := by\n  .decide (kernel := (panic "x" : Bool))', 'theorem t : x := by\n  .simp (maxSteps := 1)',
-                'theorem t : x := by · .decide +foo', 'theorem t : x := by grind on_failure x'):
+                'theorem t : x := by · .decide +foo', 'theorem t : x := by grind on_failure x',
+                # gate of round 8, 1-4 (text only): an atom, a ' or a letter-like character before the item, autoParam
+                'theorem t : x := by simp? ! (maxSteps := (panic "RAN" : Nat))', 'theorem t : x := by simpa ? (x := (panic "RAN" : Nat))',
+                'theorem t : x := by decide (disch\' := 1) (kernel := (panic "RAN" : Bool))',
+                'theorem t : x := by decide (disch! := 1) (kernel := (panic "RAN" : Bool))',
+                'theorem t : x := by decide +kernel! (kernel := (panic "RAN" : Bool))',
+                'theorem t : x := by decide (№ := 1) (kernel := (panic "RAN" : Bool))',
+                'theorem t : x := by decide (disch.x := 1) (kernel := (panic "RAN" : Bool))',
+                'theorem t : x := by decide (discharger := 1) (kernel := (panic "RAN" : Bool))',
+                'theorem t : x := by decide+native', 'theorem t : x := by decide +kernel+native', 'theorem t : x := by decide + «native»',
+                'theorem t : x := by decide +«native»', 'theorem t : x := by decide +native!', 'theorem t : x := by decide +h', 'theorem t : x := by decide+h', 'theorem t : x := by decide+c', 'def x := a+h', 'def x := a+bb',
+                'theorem t : x := by decide (a.«b» := 1)', 'theorem t : x := by decide («a».b := 1)', 'theorem t : x := by decide (a. b := 1)',
+                'theorem t : x := by decide ( a .b := 1)', 'theorem t : x := by decide («have» := 1)', 'theorem t : x := by decide («x y» := 1)',
+                'theorem t : x := by decide (kernel := true)', 'theorem t : x := by simp (disch := decide) [f]',
+                'theorem t : x := by simp (disch := omega; decide) [f]', 'theorem t : x := by simp (disch := omega)\' [f]',
+                'theorem t : x := by simp (disch := (panic "x" : Nat)) [f]', 'theorem t : x := by simp (discharger := omega) [f]',
+                'theorem t : x := by grind (splits := 200 + x)', 'theorem t : x := by grind (splits := 00)',
+                'def x := autoParam Nat c', 'def x := Syntax.missing', 'def x : Lean.Syntax := c', 'def x := Lean',
+                'theorem t : x := by sleep 1000', 'theorem t : x := by sleep 0x10', 'theorem t : x := by sleep 0b1', 'theorem t : x := by sleep\n  0o7',
+                'theorem t : x := by decide <;> sleep 5', 'set_option maxHeartbeats 4000001 in\nexample := rfl',
+                'set_option maxRecDepth 200001 in\nexample := rfl', 'set_option maxHeartbeats 99999999999 in\nexample := rfl'):
         case(f"lean: {src.splitlines()[-1][:40]!r} fails", (forbidden_lean(src) or new_decls(src)) != [])
     for src in ("/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
                 "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
@@ -998,19 +1067,39 @@ def self_test():
                 "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
                 "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel",
                 "theorem t : 1 + 1 = 2 := by\n  simp <;> decide +revert", "theorem t : 1 + 1 = 2 := by simp +kernel [x] at h",
-                "theorem t : 1 + 1 = 2 := by decide +kernel +revert", "include Foo", "def x := a +b -c", "def f (x : Int) := (-x) + -x",
+                "theorem t : 1 + 1 = 2 := by decide +kernel +revert", "include Foo", "def x := a+b-c", "def y := a + b - c", "def f (x : Int) := (-x) + -x",
                 "theorem t (x : Int) : -x = -x := by omega", "def f := foo.decide -y", "def s := \"include_str System panic! (config := 1) +foo\"",
                 "-- include_str System\ndef f := 1", "def Systems := 1", "def includes := 1", "theorem t : x = -y := by\n  rw [show -a = -a from rfl]",
                 "set_option maxHeartbeats 400000 in\nexample := rfl", "set_option maxRecDepth 2000 in\nexample := rfl",
                 "set_option maxHeartbeats 1 in\nexample := rfl",
                 "theorem t : True := by grind (splits := 200)", "theorem t : True := by grind (splits := 0)",
                 "theorem t : True := by exact f (n := 1)", "def x := f (n := 1) (m := 2)", "theorem t : True := by exact -x",
+                # old verdicts that changed (round 9): `-x` has no rule (it only sets a Bool to false), and `+ x` with a space is not a config item
+                "theorem t : True := by simp -zeta", "theorem t : True := by decide -kernel", "theorem t : True := by simp + foo",
+                "def f (x : Int) := if x < 0 then -x else x", "def g (sleep : Bool) := if sleep then 1 else 0", "def x := a+b",
+                "def x := n-1", "def x := x-y", "def x := 1+i + (n+1+i)", "def x := a+b", "def x := (a)+b+i", "theorem t : True := by decide +kernel", "theorem t : True := by decide +revert",
+                "theorem t : True := by decide+kernel", "theorem t : True := by decide +kernel +revert",
+                "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch :=\n  omega) [f]",
+                "theorem t : x := by grind (splits := 200)", "def x := f (a := 1) (b := 2) (c := 3) (d := 4) (d1 := 1) (d2 := 2) (f := g)",
+                "def x := f (j := 1) (k := 2) (l := 3) (m := 4) (n := 5) (n1 := 1) (n2 := 2) (p := 3) (rs := 1) (L := 1) (R := 2)",
+                "theorem t : True := by (have := h; omega)", "theorem t : True := by exact (a := 1)", "def x := Nat.pow_lt_pow_left h (n := n) (by omega)",
+                "def x := 1 + sleep", "def x := sleep + 1", "def x := f sleep (sleep + 1)", "def «sleep 1» := 1", "-- sleep 1\ndef f := 1",
+                "def s := \"sleep 1000\"", "set_option maxHeartbeats 4000000 in\nexample := rfl", "set_option maxRecDepth 200000 in\nexample := rfl",
                 "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch := omega) [f]",
                 "theorem t : True := by simp +kernel (disch := omega) [f]", "def y := x.simp (n := 1)",
                 "theorem t : True := by\n  decide +kernel\n  -- c\n  trivial", "def x := Nat.decide - y", "def x := simpa_x - y",
                 "theorem t : True := by grind (splits := 200) +kernel",
                 "def y := (f x).decide (n := 1)", "def y := x.simp (n := 1) [h]"):
         case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
+    # the names allowed as named arguments are not config fields of Init, Std or Lean 4.23.0 (CONFIG_FIELDS): if one is, `tac (n := 1)` is
+    # a config item the interpreter evaluates. Whoever adds a name to NAMED_ARGS that is a field of a tactic config fails here.
+    clash = sorted(NAMED_ARGS & CONFIG_FIELDS)
+    case(f"config: no named argument allowed is a field of a *Config* structure {clash}", not clash)
+    case("config: CONFIG_FIELDS has native, kernel, zeta, maxSteps and splits, and the fields of omega, rw and contradiction",
+         {"native", "kernel", "zeta", "maxSteps", "splits", "splitDisjunctions", "newGoals", "useDecide"} <= CONFIG_FIELDS
+         and len(CONFIG_FIELDS) > 100)
+    case("config: no field has one letter (`h` was only in a docstring of Contradiction.Config), and the sums b and i are not fields",
+         not [f for f in CONFIG_FIELDS if len(f) == 1] and not SUM_NAMES & CONFIG_FIELDS)
     # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
     for src in ('def t : True \\/-True := Or.inl trivial\n#eval 1\n-- -/', 'def x := a <-- b\n#eval 1', "def x := f 1'\"'\n-- \"", "def x := y.'\"'",
                 "def x := !'\"'", 'def x := y.r"a\\" "#eval 1 --"', "def x := #check'\"'", "def x := y[0]'\"'", 'def x := f"a"', 'def x := a--b\n#eval 1',
