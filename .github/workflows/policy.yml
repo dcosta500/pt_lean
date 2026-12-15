@@ -1,6 +1,6 @@
 name: policy
 
-# Rules of CONTRIBUTING.md, "Checks". Runs on pull_request_target so that it reads the PR through the API with the
+# Rules of .claude/processo.md, part 1, "Checks". Runs on pull_request_target so that it reads the PR through the API with the
 # base branch's copy of tools/ci_check.py. It never checks out, builds or runs anything of the PR, and holds no secrets.
 on:
   pull_request_target:

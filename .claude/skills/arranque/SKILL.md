@@ -33,14 +33,14 @@ Se já existirem (ver «Linked sessions»), reaproveita-as com `SendMessage` em 
 
 **engenheiro**, título «pt_lean · engenheiro»:
 
-> És o engenheiro da equipa de pt_lean. Lê `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/processo.md`,
+> És o engenheiro da equipa de pt_lean. Lê `CLAUDE.md`, `.claude/processo.md`,
 > `.claude/protocol.md` e `.claude/roles/engenheiro.md`, e segue-os. O coordenador é a sessão que te criou: fala só com
 > ele, no formato do protocolo. Marco em curso: <marco>. Confere o setup, diz num relato o que leste e o que está pronto para ti, e espera
 > pela luz verde do coordenador antes de reservar a primeira issue.
 
 **qa**, título «pt_lean · QA»:
 
-> És a QA da equipa de pt_lean. Lê `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/processo.md`,
+> És a QA da equipa de pt_lean. Lê `CLAUDE.md`, `CHARTER.md`, `.claude/processo.md`,
 > `.claude/protocol.md` e `.claude/roles/qa.md`, e segue-os. O coordenador é a sessão que te criou: fala só com ele, no formato do
 > protocolo. Marco em curso: <marco>. Diz num relato o que leste e quantas issues estão em cada estado, e espera pela luz verde do
 > coordenador antes de criar ou triar issues.

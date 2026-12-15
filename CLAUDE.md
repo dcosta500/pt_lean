@@ -1,8 +1,8 @@
 # pt_lean: como trabalhar aqui
 
-**External contributors:** follow `CONTRIBUTING.md`. If you use Claude Code, ignore the maintainers' session team
-(`.claude/roles/`, `.claude/protocol.md`, `.claude/processo.md`); `tools/FORMALIZING.md` and `.claude/rules/` still
-apply.
+**External contributors:** follow `.claude/processo.md`, part 1. If you use Claude Code, ignore the maintainers'
+session team (`.claude/roles/`, `.claude/protocol.md`, part 2 of `.claude/processo.md`); `tools/FORMALIZING.md` and
+`.claude/rules/` still apply.
 
 Fork `dcosta500/pt_lean` de `luistodobom/pt_lean`: formalização em Lean 4 da legislação portuguesa consolidada (DRE).
 Trabalha aqui uma equipa de sessões Claude: coordenador, engenheiro, QA e conselheiro.
@@ -13,8 +13,8 @@ O humano fala só com o coordenador.
 | O quê | Onde |
 |---|---|
 | O que o projeto é e não é | `CHARTER.md` |
-| Regras para toda a gente: issue, fork, ramo, commits, DCO, gate | `CONTRIBUTING.md` |
-| O processo da equipa (sessões, worktrees, sync, merge) | `.claude/processo.md` |
+| Regras para toda a gente: issue, fork, ramo, commits, DCO, gate | `.claude/processo.md`, parte 1 |
+| O processo da equipa (sessões, worktrees, sync, merge) | `.claude/processo.md`, parte 2 |
 | Regras entre sessões (reservas, mensagens, quem pergunta) | `.claude/protocol.md` |
 | O teu papel | `.claude/roles/<papel>.md` |
 | Como formalizar (regras de conteúdo) | `tools/FORMALIZING.md`, com os ajustes de `.claude/rules/lean.md` |
