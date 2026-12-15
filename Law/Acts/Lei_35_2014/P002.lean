@@ -35,7 +35,8 @@ import Law.Trabalho.LTFP
 * Art. 98 n.º 6: the two years run from the end of the earlier mobility (the article does not say).
 * Art. 103 n.º 3: "igual ou inferior" compares durations.
 * Art. 115 n.º 4 e): "em cada período de quatro semanas" is read as fixed blocks, or as any four weeks in a row.
-* Art. 116: "dias úteis" are Monday to Friday, as in art. 126 n.º 6. Shifts on only some of those days, and none at the
+* Art. 116: "dias úteis" are Monday to Friday, by analogy with art. 126 n.º 6 (which defines them
+  for leave only, and also leaves out holidays). Shifts on only some of those days, and none at the
   weekend, are taken as weekly ("apenas de segunda-feira a sexta-feira").
 * Art. 121: the five years run from the day of the overtime (the article does not say).
 * Art. 129 n.º 2: the leave "nos termos previstos no artigo 127" is taken as the two working days per complete month of
@@ -43,28 +44,50 @@ import Law.Trabalho.LTFP
 * Art. 129 n.º 4: leave pay "correspondente ao tempo de serviço" is the proportional part of the year's leave.
 
 ## Findings
-* `art38_doutor_sem_proposta`, `art38_doutor_sem_proposta_lato`: n.º 6 forbids offering a later candidate more than an
-  earlier one refused; n.º 8 forbids offering a doctor less than the 3rd position of técnico superior. After a refusal
-  at the 1st or 2nd position no offer to a doctor is lawful. N.º 6 reserves "o disposto no número seguinte", but n.º 7 is
-  revoked and the floor is in n.º 8. Reading: n.º 8 is not treated as a special rule that prevails over n.º 6. If the
-  reservation is read as meant for the doctor floor (or n.º 8 as the special rule), the floor prevails and there is no
-  conflict, only a ceiling that does not bind doctors.
-* `art95_98_lacuna`: for categories of complexity 1 or 2 art. 95 n.º 3 lowers the limit for mobility without consent to
-  30 km, but art. 98 starts at "mais de 60 km" for everybody. Between 30 and 60 km consent is always needed; beyond
-  60 km it can be waived. Reading: art. 98 n.º 1 is taken literally.
-* `art116_sem_regime`, `art116_terca_a_domingo`: shifts worked at the weekend but not on all of Monday to Friday (a
-  service closed on Mondays) fit none of the three regimes, so art. 161 n.º 2 sets no percentage for the supplement that
-  art. 161 n.º 1 grants. Reading: "cinco dias úteis" are Monday to Friday.
-* `art129_prazo_indiferente`, `art129_seis_meses_perde`: n.º 3 depends on "o prazo referido no número anterior", but
-  neither n.º 2 nor art. 127 sets any period to wait for (art. 127 has six months only as the threshold of the length
-  of a bond; the model, Lei 59/2008 art. 179, sent to its art. 172 n.º 2). With no waiting period the phrase has no
-  effect; if six months are read in, whoever returns in November or December can never use the leave by 30 April.
-  Depends on the reading of the dangling reference.
+* `art38_doutor_sem_proposta`, `art38_doutor_sem_proposta_lato_iff` (and
+  `art38_doutor_sem_proposta_lato`): n.º 6 forbids offering a later candidate more than an earlier
+  one refused; n.º 8 forbids offering a doctor less than the 3rd position of técnico superior. If
+  the ceiling is the lowest of the maxima refused (`teto38`), a refusal at the 1st or 2nd position
+  by any earlier candidate leaves no lawful offer to a doctor; if it is the highest of them
+  (`teto38Lato`), that happens exactly when there is a refusal and all the refusals were below the
+  3rd position. Both agree when there is one refusal. N.º 6 reserves "o disposto no número
+  seguinte", but n.º 7 is "(Revogado.)" and the floor is in n.º 8. Reading: n.º 8 is not treated
+  as a special rule that prevails over n.º 6. If the reservation is read as meant for the doctor
+  floor (or n.º 8 as the special rule), the floor prevails and there is no conflict, only a
+  ceiling that does not bind doctors.
+* `art95_98_lacuna`: for categories of complexity 1 or 2 art. 95 n.º 3 lowers the limit for mobility
+  without consent to 30 km, but art. 98 starts at "mais de 60 km" for everybody. Between 30 and 60
+  km consent is always needed; beyond 60 km it can be waived. Reading: art. 98 n.º 1 is taken
+  literally. If its "60 km" were read as the limit of art. 95 n.º 3 (30 km for these categories),
+  the gap would close; if the narrower limit is meant to protect them, it is not a gap but an odd
+  result: the worker is better protected at 45 km than at 61 km.
+* `art116_sem_regime`, `art116_terca_a_domingo`: shifts worked at the weekend but not on all of
+  Monday to Friday (a service closed on Mondays) fit none of the three regimes, so art. 161 n.º 2
+  sets no percentage for the supplement that art. 161 n.º 1 grants (n.º 2 has a range for each of
+  the three regimes only, and n.º 3 fixes the percentages "nos termos do número anterior"). Reading:
+  "cinco dias úteis" are Monday to Friday.
+* `art129_seis_meses_perde`: n.º 3 depends on "o prazo referido no número anterior", but neither
+  n.º 2 nor art. 127 sets any period to wait for (art. 127 has six months only as the threshold of
+  the length of a bond). Art. 126 n.º 1, however, grants leave "nos termos previstos no Código do
+  Trabalho e com as especificidades dos artigos seguintes", and the Código do Trabalho (Lei
+  7/2009) art. 239 n.º 1 lets the leave of the year of admission be taken "após seis meses
+  completos de execução do contrato", while n.º 2 says that, if the calendar year ends before that
+  period, it is taken "até 30 de Junho do ano subsequente"; n.º 6 sends the year in which a
+  prolonged impediment ends to those two paragraphs. This supports in the text the reading of six
+  months (the model, Lei 59/2008 art. 179 n.º 2, also sent to art. 172 n.º 2, which has the same
+  six months). With six months, whoever returns in November or December can never use the leave by
+  30 April (`art129_seis_meses_perde`). The Código do Trabalho gives 30 June and art. 129 n.º 3
+  gives 30 April, the same difference as in 2008 (art. 172 n.º 3, 30 June; art. 179 n.º 3, 30
+  April); the article does not say why. Depends on reading the dangling reference as the six
+  months of the Código do Trabalho. `art129_prazo_indiferente` is not part of the finding: it is a
+  property of the definition (the `Nat` subtraction gives 0 when the right was already taken),
+  which shows only that without a waiting period the phrase does not change the days carried over.
 
 ## Left out
 * Art. 38 n.º 9 (public access to the file), art. 40 n.º 5 and art. 121 n.º 2 (models approved by portaria), art. 46
   n.º 6 (reference to the rules on competitions), art. 88 n.º 2 (annex table), art. 95 n.º 4 (compensation fixed by
   despacho), art. 103 n.ºs 5 a 9 (organisation of opening hours).
+* Revoked paragraphs, "(Revogado.)" in the consolidated text: art. 38 n.º 7, art. 99 n.ºs 6 and 11.
 -/
 
 namespace Law.Acts.Lei_35_2014.P002
@@ -324,6 +347,24 @@ theorem art38_doutor_sem_proposta_lato (recusas : List Nat) (hne : recusas ≠ [
     have := hall r hr
     omega
   · exact h
+
+/-- FINDING, looser reading of n.º 6: a doctor is left without any lawful offer exactly when there
+is at least one refusal and every refusal was below the 3rd position. -/
+theorem art38_doutor_sem_proposta_lato_iff (recusas : List Nat) :
+    (∀ p, proposta38Ok teto38Lato recusas true true p = false) ↔
+      recusas ≠ [] ∧ ∀ r ∈ recusas, r < 3 := by
+  constructor
+  · intro h
+    have h3 := h 3
+    by_cases hne : recusas = []
+    · simp [proposta38Ok, teto38Lato, piso38, hne] at h3
+    · refine ⟨hne, fun r hr => ?_⟩
+      by_cases hlt : r < 3
+      · exact hlt
+      · simp [proposta38Ok, teto38Lato, piso38, hne] at h3
+        exact absurd (h3 r hr) hlt
+  · rintro ⟨hne, hall⟩ p
+    exact art38_doutor_sem_proposta_lato recusas hne hall p
 
 /-- The two readings of n.º 6 differ from the second refusal on: after refusals at 3 and then 2, the third candidate can
 be offered the 3rd position only under the looser one. The stricter reading always implies the looser one. -/
@@ -992,13 +1033,16 @@ rounded down (the statute does not say how to round). -/
 def cessacao129 (feriasAnuais diasDeServico diasDoAno porDia subsidioPorDia : Nat) (_h : diasDeServico ≤ diasDoAno) : Nat :=
   feriasAnuais * diasDeServico / diasDoAno * (porDia + subsidioPorDia)
 
-/-- FINDING. Neither n.º 2 nor art. 127 sets a period that must go by. Whatever value is given to that condition, the days
-carried over are the same: the words "antes de decorrido o prazo referido no número anterior" have no effect. -/
+/-- Neither n.º 2 nor art. 127 sets a period that must go by. Whatever value is given to that
+condition, the days carried over are the same, because leave not yet taken carries over anyway: the
+words "antes de decorrido o prazo referido no número anterior" add nothing to the carry-over. Their
+only possible effect is on when the leave may start (see the next theorem). -/
 theorem art129_prazo_indiferente (p q : Bool) (direito gozados : Nat) :
     transitam129 p direito gozados = transitam129 q direito gozados := by
   unfold transitam129; cases p <;> cases q <;> simp <;> omega
 
-/-- FINDING, alternative: if the period were the six months of work of the model (Lei 59/2008 art. 172 n.º 2), a worker
+/-- FINDING, alternative: if the period were the six months of the Código do Trabalho (Lei 7/2009
+art. 239 n.º 1, which art. 126 n.º 1 brings in; as in Lei 59/2008 art. 172 n.º 2), a worker
 returning in November or December could take the leave only after 30 April, the last day allowed. -/
 theorem art129_seis_meses_perde (y m d : Nat) (hm : m = 11 ∨ m = 12) (hd : 1 ≤ d) :
     limite129 y < addMonths ⟨y, m, d⟩ 6 := by
