@@ -143,11 +143,17 @@ It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `
 `lakefile.toml` or `lean-toolchain`) and warns when a module of `Law/Acts/` takes more than 60 s. The rule that a module
 adds no new warnings is a content rule, which the reviewer checks; `ci` does not.
 
-`ci` compiles inside a bubblewrap sandbox, with no network and no secrets: the checkout has no credentials and the
-environment holds only `PATH`, `HOME`, `LANG`, `GIT_OPTIONAL_LOCKS` and `PWD`. Only the checkout is writable, and its
-`.git` is read-only. `/usr`, `/etc/ld.so.cache` and the Lean toolchain are read-only; nothing else of the runner is
-there, not even `/etc`. A self-test runs in every `ci` run: if an attempt to read, write or connect outside the sandbox
-works, the job fails.
+`ci` compiles inside a bubblewrap sandbox. Before that, it checks that `lean-toolchain` names the toolchain that
+`ci.yml` pins, because elan runs that toolchain's `lean --version` outside the sandbox: a new toolchain changes both
+files. Inside the sandbox there is no network, only `lo`, and the namespaces of network, processes, hostname, IPC,
+users, mounts and cgroups are new. A seccomp filter refuses `io_uring` and every socket family other than `AF_UNIX`,
+`AF_INET`, `AF_INET6` and `AF_NETLINK`, so `AF_VSOCK` too. The checkout has no credentials, and the environment holds
+only `PATH`, `HOME`, `LANG`, `GIT_OPTIONAL_LOCKS` and `PWD`. Only the checkout is writable, and its `.git` is
+read-only. `/usr`, the Lean toolchain and, of `/etc`, only `/etc/ld.so.cache` are there, read-only; nothing else of
+the runner is. A self-test runs in every `ci` run and fails the job if any of this does not hold. It tries to connect
+by name and to a literal IP, to read and write outside the checkout, to read a file with `include_str` and to open an
+`AF_VSOCK` socket, each with a control that works outside the sandbox, and it checks the namespaces and the
+environment.
 
 ### Review and merge
 

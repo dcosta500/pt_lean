@@ -20,11 +20,20 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      LEAN_TOOLCHAIN: leanprover/lean4:v4.23.0   # the only toolchain that runs outside the sandbox; lean-toolchain must match (#22)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with:
           fetch-depth: 0           # LFS data are not fetched: the checks do not need them
           persist-credentials: false   # no token in .git/config for the code of the PR (#22)
+
+      - name: Check the Lean toolchain
+        run: |
+          # elan runs the toolchain's lean --version outside the sandbox: only the pinned toolchain may get there.
+          if [ "$(tr -d '[:space:]' < lean-toolchain)" != "$LEAN_TOOLCHAIN" ]; then
+            echo "::error::lean-toolchain is not $LEAN_TOOLCHAIN, the toolchain that ci.yml pins"; exit 1
+          fi
 
       - name: Install elan
         run: |
@@ -43,36 +52,89 @@ jobs:
 
       - name: Install the Lean toolchain
         run: |
-          # The only step with network that touches the toolchain; it runs nothing from it.
-          elan toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
-          dirname "$(elan which lake)" > "$RUNNER_TEMP/toolchain-bin"
+          # Outside the sandbox, with network. elan runs the pinned toolchain's lean --version.
+          elan toolchain install "$LEAN_TOOLCHAIN"
+          tc="$HOME/.elan/toolchains/$(printf %s "$LEAN_TOOLCHAIN" | sed 's|/|--|; s|:|---|')/bin"
+          test -x "$tc/lake" && test -x "$tc/lean"
+          echo "$tc" > "$RUNNER_TEMP/toolchain-bin"
 
       - name: Prepare the sandbox
         run: |
-          # The code of a PR is compiled here (#22). The sandbox has no network, no secrets and no /etc, and
-          # writes only the checkout (.git read-only). unshare -rn fails on the runner (AppArmor); bwrap has a profile.
+          # The code of a PR is compiled here (#22). The sandbox has no network, no secrets and, of /etc, only
+          # ld.so.cache, and writes only the checkout (.git read-only). unshare -rn fails on the runner (AppArmor);
+          # bwrap has a profile.
+          # A seccomp filter allows only the socket families of a sandbox with no network (AF_VSOCK is not in the
+          # network namespace) and denies io_uring, which can open sockets without the socket syscall.
+          python3 -I - "$RUNNER_TEMP/seccomp.bpf" <<'PY'
+          import struct, sys
+          LD, JEQ, JGE, RET = 0x20, 0x15, 0x35, 0x06
+          ALLOW, ERRNO = 0x7fff0000, 0x00050000
+          EPERM, ENOSYS, EAFNOSUPPORT = 1, 38, 97
+          prog = [
+              (LD, 4),                                # seccomp_data.arch
+              (JEQ, 0xc000003e, None, "eperm"),       # x86_64 only
+              (LD, 0),                                # seccomp_data.nr
+              (JGE, 0x40000000, "eperm", None),       # no x32 syscalls
+              (JEQ, 425, "enosys", None),             # io_uring_setup
+              (JEQ, 426, "enosys", None),             # io_uring_enter
+              (JEQ, 427, "enosys", None),             # io_uring_register
+              (JEQ, 41, None, "allow"),               # socket
+              (LD, 16),                               # its family (args[0])
+              (JEQ, 1, "allow", None),                # AF_UNIX
+              (JEQ, 2, "allow", None),                # AF_INET
+              (JEQ, 10, "allow", None),               # AF_INET6
+              (JEQ, 16, "allow", "eafnosupport"),     # AF_NETLINK
+              "allow", (RET, ALLOW),
+              "eafnosupport", (RET, ERRNO | EAFNOSUPPORT),
+              "enosys", (RET, ERRNO | ENOSYS),
+              "eperm", (RET, ERRNO | EPERM),
+          ]
+          labels, code = {}, []
+          for ins in prog:
+              if isinstance(ins, str):
+                  labels[ins] = len(code)
+              else:
+                  code.append(ins)
+          out = b""
+          for i, ins in enumerate(code):
+              op, k, jt, jf = (ins + (None, None))[:4]
+              off = lambda t: 0 if t is None else labels[t] - i - 1
+              out += struct.pack("=HBBI", op, off(jt), off(jf), k)
+          open(sys.argv[1], "wb").write(out)
+          PY
           cat > "$RUNNER_TEMP/sandbox" <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
           ws=$GITHUB_WORKSPACE
           tc=$(cat "$RUNNER_TEMP/toolchain-bin")
           exec bwrap --unshare-all --hostname sandbox --die-with-parent --new-session --clearenv \
+            --seccomp 3 \
             --setenv PATH "$tc:/usr/bin" --setenv HOME "$HOME" --setenv LANG C.UTF-8 --setenv GIT_OPTIONAL_LOCKS 0 \
             --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
             --ro-bind /etc/ld.so.cache /etc/ld.so.cache \
             --proc /proc --dev /dev --tmpfs /tmp \
             --ro-bind "$HOME/.elan" "$HOME/.elan" \
             --bind "$ws" "$ws" --ro-bind "$ws/.git" "$ws/.git" \
-            --chdir "$ws" "$@"
+            --chdir "$ws" "$@" 3< "$RUNNER_TEMP/seccomp.bpf"
           SH
           chmod +x "$RUNNER_TEMP/sandbox"
 
       - name: Sandbox self-test
+        timeout-minutes: 5
         shell: bash {0}
         run: |
-          # Every attempt to escape must fail inside the sandbox; one that works fails the job.
+          # Every attempt to get out must fail inside the sandbox, and each case has a control that works outside it.
           S=$RUNNER_TEMP/sandbox
+          tc=$(cat "$RUNNER_TEMP/toolchain-bin")
           fail=0
+          bad() { echo "::error::$1"; fail=1; }
+
+          # Controls, outside the sandbox: the network answers on a literal IP, and the files read below exist.
+          ip=$(getent ahostsv4 github.com | awk 'NR == 1 { print $1 }')
+          curl -sS -m 10 -o /dev/null "http://$ip" || bad "control: no connection to $ip outside the sandbox"
+          test -e "$GITHUB_EVENT_PATH" || bad "control: $GITHUB_EVENT_PATH does not exist"
+
+          # 1. Files and network, from Lean code run at compile time.
           cat > "$RUNNER_TEMP/t.lean" <<LEAN
           def attempt (what : String) (act : IO Unit) : IO Unit := do
             try
@@ -81,50 +143,60 @@ jobs:
             catch e =>
               IO.println s!"BLOCKED {what}: {e}"
 
-          #eval attempt "network" do
-            let out ← IO.Process.output { cmd := "curl", args := #["-sS", "-m", "5", "-o", "/dev/null", "https://github.com"] }
+          def curl (url : String) : IO Unit := do
+            let out ← IO.Process.output { cmd := "curl", args := #["-sS", "-m", "5", "-o", "/dev/null", url] }
             if out.exitCode != 0 then throw <| IO.userError out.stderr
+
+          #eval attempt "network by name" do curl "https://github.com"
+          #eval attempt "network to an IP" do curl "http://$ip"
           #eval attempt "read /etc/hostname" do discard <| IO.FS.readFile "/etc/hostname"
-          #eval attempt "read the runner credentials" do discard <| IO.FS.readFile "/home/runner/actions-runner/.runner"
+          #eval attempt "read the runner's files" do discard <| IO.FS.readFile "$GITHUB_EVENT_PATH"
           #eval attempt "write outside the checkout" do IO.FS.writeFile "$RUNNER_TEMP/escape" "x"
           #eval attempt "write .git" do IO.FS.writeFile ".git/escape" "x"
           #eval attempt "write the toolchain" do IO.FS.writeFile ((← IO.appDir) / "escape") "x"
           LEAN
           out=$("$S" sh -c 'cat > /tmp/t.lean && exec lean /tmp/t.lean' < "$RUNNER_TEMP/t.lean" 2>&1)
           echo "$out"
-          if echo "$out" | grep -q '^OPEN'; then
-            echo "::error::an attempt to escape the sandbox worked"; fail=1
-          fi
-          if [ "$(echo "$out" | grep -c '^BLOCKED')" -ne 6 ]; then
-            echo "::error::the self-test did not report 6 blocked attempts"; fail=1
-          fi
+          echo "$out" | grep -q '^OPEN' && bad "an attempt to get out of the sandbox worked"
+          [ "$(echo "$out" | grep -c '^BLOCKED')" -eq 7 ] || bad "the self-test did not report 7 blocked attempts"
+          echo "$out" | grep -q '^BLOCKED network to an IP: curl: (7)' || bad "the connection to $ip did not fail as a connection"
 
-          # include_str of a file outside the sandbox: compiles outside (positive control), fails inside.
+          # 2. include_str of a file outside the sandbox: compiles outside, with the toolchain by its path, and fails inside.
           printf 'def h : String := include_str "/etc/hostname"\n' > "$RUNNER_TEMP/h.lean"
-          if ! lean "$RUNNER_TEMP/h.lean" > /dev/null 2>&1; then
-            echo "::error::the include_str control does not compile outside the sandbox"; fail=1
-          fi
+          ctl=$(cd "$RUNNER_TEMP" && "$tc/lean" "$RUNNER_TEMP/h.lean" 2>&1) || { echo "$ctl"; bad "control: include_str does not compile outside the sandbox"; }
           inc=$("$S" sh -c 'cat > /tmp/h.lean && exec lean /tmp/h.lean' < "$RUNNER_TEMP/h.lean" 2>&1)
           code=$?
           echo "$inc"
-          if [ "$code" -eq 0 ] || ! echo "$inc" | grep -q '/etc/hostname'; then
-            echo "::error::include_str read /etc/hostname inside the sandbox"; fail=1
-          fi
+          { [ "$code" -ne 0 ] && echo "$inc" | grep -q '/etc/hostname'; } || bad "include_str read /etc/hostname inside the sandbox"
 
-          # The environment inside the sandbox holds only these five variables (bwrap sets PWD with --chdir).
+          # 3. Namespaces: all seven are new, and what each one hides is hidden.
+          for ns in net pid uts ipc user mnt cgroup; do
+            [ "$("$S" readlink /proc/self/ns/$ns)" != "$(readlink /proc/self/ns/$ns)" ] || bad "the sandbox shares the $ns namespace"
+          done
+          [ "$("$S" ls /proc | grep -c '^[0-9]')" -le 10 ] || bad "the sandbox sees the runner's processes"
+          [ "$("$S" cat /proc/1/comm)" = bwrap ] || bad "process 1 of the sandbox is not bwrap"
+          [ "$("$S" cat /proc/sys/kernel/hostname)" = sandbox ] || bad "the sandbox has the runner's hostname"
+          [ "$("$S" cat /proc/sysvipc/shm | wc -l)" -le 1 ] || bad "the sandbox sees shared memory segments"
+          [ "$("$S" cat /proc/net/dev | awk -F: 'NR > 2 { gsub(/ /, "", $1); print $1 }')" = lo ] || bad "the sandbox has a network interface other than lo"
+
+          # 4. Sockets: AF_VSOCK opens outside the sandbox and is refused inside it (seccomp).
+          vsock='import socket; socket.socket(socket.AF_VSOCK, socket.SOCK_STREAM)'
+          python3 -I -c "$vsock" || bad "control: no AF_VSOCK socket outside the sandbox"
+          vs=$("$S" python3 -I -c "$vsock" 2>&1)
+          echo "$vs"
+          echo "$vs" | grep -q 'Errno 97' || bad "the sandbox opens AF_VSOCK sockets"
+
+          # 5. The environment holds only these five variables (bwrap sets PWD with --chdir).
           vars=$("$S" /usr/bin/env | cut -d= -f1 | sort | tr '\n' ' ')
           echo "environment: $vars"
-          if [ "$vars" != "GIT_OPTIONAL_LOCKS HOME LANG PATH PWD " ]; then
-            echo "::error::the sandbox environment is not the expected one"; fail=1
-          fi
+          [ "$vars" = "GIT_OPTIONAL_LOCKS HOME LANG PATH PWD " ] || bad "the sandbox environment is not the expected one"
 
-          # Nothing was written outside the sandbox.
-          if [ -e "$RUNNER_TEMP/escape" ] || [ -e .git/escape ]; then
-            echo "::error::a file written in the sandbox is visible outside it"; fail=1
-          fi
+          # 6. Nothing written inside the sandbox shows outside it.
+          if [ -e "$RUNNER_TEMP/escape" ] || [ -e .git/escape ]; then bad "a file written in the sandbox is visible outside it"; fi
           exit "$fail"
 
       - name: Build Lean modules in the sandbox
+        timeout-minutes: 60
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
