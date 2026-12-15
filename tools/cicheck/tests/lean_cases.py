@@ -230,11 +230,14 @@ TOKEN_FAILS = (
 TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)",
                 "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000")
 
-# A number glued to a word hides the word from the old reading but not from Lean (numberFnAux): `1e5axiom` runs.
+# A number glued to a word, or a `.` before it, hides the word from the old reading but not from Lean (numberFnAux): `1e5axiom` runs.
 NUMBER_FAILS = (
     "def a := 1e5axiom bad : False", "def a := 0xFopen Nat", "def a := 0b1open Nat", "def a := 0o7export Nat (succ)",
     "def a := 1_000open Nat", "def a := 1.5e3run_cmd pure ()", "def a := 0bopen Nat", "def a := 1_open Nat",
-    "def a := 1e+open Nat", 'def a := 0b1_IO.println "x"', "def a := 0open Task.Priority"
+    "def a := 1e+open Nat", 'def a := 0b1_IO.println "x"', "def a := 0open Task.Priority",
+    "def a := 1.open Task.Priority in\ndef b := dedicated", "def a := 2.open Task.Priority in\ndef b := dedicated",
+    "def a := 1_0.open Task.Priority in\ndef b := dedicated", "def a := 1.open ST.Prim in\ndef b := 1",
+    "def a := x|>.open Task.Priority in\ndef b := dedicated"
 )
 
 

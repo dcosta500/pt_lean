@@ -413,10 +413,11 @@ def open_ok(name, before, declared):
 
 
 def open_findings(text):
-    """The allow-list of the namespaces of `open`; text is without comments and the content of strings."""
+    """The allow-list of the namespaces of `open`: every `open` that words() sees is checked, also after a `.` (Lean reads
+    1.open as 1. and open). text is without comments and the content of strings."""
     found, declared = set(), declared_names(text)
     for t in words(text):
-        if t.group() != "open" or text[t.start() - 1:t.start()] == ".":
+        if t.group() != "open":
             continue
         names = open_names(text, t.end())
         if names is None:
