@@ -22,10 +22,15 @@ import Law.Civil.GeralObrigacoes
 * Facts left to judgment ("adequado", "habitual", "deixar de cumprir", "risco de não cumprir") are `Bool` inputs.
 * A field described as "se aplicável" is satisfied when it does not apply.
 * "Maioria dos votos emitidos": abstentions are not counted (CSC 386.º n.º 1, through 212.º n.º 1).
-* `euLiteral` / `euBroad`: 9.º p) defines a Union fund as one authorised "noutro Estado-Membro", which leaves out
-  Portuguese funds; 48.º n.º 1 a) uses the term for a group that includes them. On the literal definition 163.º does
-  not reach a Portuguese AIF marketed abroad under 162.º (`withdrawal_scope_readings`). Not reported as a finding,
-  since the broader use inside the act is a way out.
+  212.º n.º 3 gives no figure, only "maioria superior" in the fund rules: it is read as the plain
+  majority of 213.º n.º 2 and 214.º n.º 3, not the two thirds of CSC 386.º n.º 3 with 383.º n.º 2
+  (company contract).
+* `euLiteral` / `euBroad`: 9.º p) defines a Union fund as one authorised "noutro Estado-Membro",
+  which leaves out Portuguese funds (and 9.º q) would then call them "OIA de país terceiro"); 48.º
+  n.º 2 a) and b) use "OIA da União Europeia" for a group that includes funds constituted in
+  Portugal. On the literal definition 163.º does not reach a Portuguese AIF marketed abroad under
+  162.º (`withdrawal_scope_readings`). Not reported as a finding, since the broader use inside the
+  act is a way out.
 * 163.º n.º 6: whether the ban on similar strategies is confined to the State left is kept as two readings
   (`cooling_off_readings`).
 * 236.º n.º 4 says "autorizados", but private AIFs are set up by mere communication (22.º n.º 3 b)). The input is
@@ -33,24 +38,44 @@ import Law.Civil.GeralObrigacoes
   of private AIFs.
 
 ## Findings
-* `cash_caps_conflict_iff`: 235.º a) i)-ii) caps the cash part at 10 % of the units *received* in the absorbing fund;
-  244.º n.º 1 c) at 10 % of the units *held* in the absorbed one. Cash between 1/11 and 1/10 of the old value meets one
-  and breaches the other.
-* `domestic_iii_unclassified`, `same_ucits_iii_unclassified`: a merger of type iii) between Portuguese UCITS is neither
-  "fusão nacional" nor "fusão transfronteiriça", so 236.º n.º 2 names no competent authority for it although
-  236.º n.º 1 c) requires the CMVM's authorisation.
-* `private_professional_overlap`: a private contractual AIF aimed only at professionals meets both 236.º n.º 1 a)
-  (prior communication) and b) (communication up to 15 days afterwards).
-* `mixed_feeder_no_route`: a Union feeder AIF whose master fails exactly one of the two tests (Union fund / Union manager)
-  is refused by 154.º n.º 3 c) and is outside 157.º n.º 1, which asks that both fail ("não ... nem").
-* `remission_213_idle`: 213.º n.º 5 sends the payment of contributions to 212.º n.ºs 5 and 6, which are about the consent
-  of a category of units and say nothing on contributions.
+* `cash_caps_conflict_iff`: 235.º a) i)-ii) caps the cash at 10 % of the net asset value of
+  "dessas unidades de participação"; 244.º n.º 1 c) at 10 % of "as suas unidades de participação
+  no OICVM incorporado". Reading: "dessas" is the nearest antecedent, the units of the absorbing
+  fund received (if it meant the units given up, there would be no conflict). Then, in a merger
+  that keeps the value, cash above 1/11 and up to 1/10 of the old value meets 244.º and breaches
+  235.º; staying under 235.º always satisfies 244.º too, so in mergers of types i) and ii) that
+  band of 244.º n.º 1 c) cannot be used. Type iii) has no cash limit in 235.º a): there it can.
+* `private_professional_overlap`: a private contractual AIF aimed only at professionals meets both
+  236.º n.º 1 a) (prior communication) and b) (communication up to 15 days afterwards). Neither
+  limb has a "sem prejuízo" or "salvo", and c) is the residual of both. Reading: the limbs apply
+  independently, as nothing ranks them; a ranking between a) and b) would remove the overlap.
+* `mixed_feeder_no_route`: a Union feeder AIF whose master fails exactly one of the two tests
+  (Union fund / Union manager) is refused by 154.º n.º 3 c); 157.º n.º 1 asks that both fail ("não
+  ... nem"), and so does 160.º n.º 1 ("não seja da União Europeia nem gerido por ..."). Reading:
+  in 157.º "constituído" means "da União Europeia", as in 160.º; if it means constituted by a
+  Union manager, only a master outside the Union managed by a Union manager is left without a
+  route. Another reading removes the finding: 157.º and 160.º as the complement of 154.º n.º 3 c),
+  so that the non-harmonised regime covers everything the passport refuses. Read so, the mixed
+  case has a route.
+* `remission_213_idle`: 213.º n.º 5 sends the payment of contributions to 212.º n.ºs 5 and 6,
+  which are about the consent of a category of units and say nothing on contributions. Reading:
+  the remission is taken as written. It may be a slip for 211.º (the article on payment of
+  entradas and mora, but with four n.ºs, none a 5 or 6), or mean category rights touched by the
+  increase. The remission of 213.º n.º 3 ("n.º 1 do artigo anterior") fits 212.º n.º 1
+  (company-law rules on meetings), so nothing shows a shifted numbering.
 
 ## Not findings
-* 157.º n.º 1 lets national managers market a Union feeder whose master is wholly outside the Union, but the
-  communication of n.º 4 covers only third-country AIFs (`procedure157`); 160.º gives such a feeder a separate route
-  with authorisation.
-* 161.º n.º 10 does not name third-country managers authorised in Portugal (`mustProvideFreeDocs161`).
+* 157.º n.º 1 lets national managers market a Union feeder whose master is wholly outside the
+  Union, but the communication of n.º 4 covers only third-country AIFs (`procedure157`); 160.º n.º
+  1 gives such a feeder a separate route, with the CMVM's authorisation.
+* 161.º n.º 10 does not name third-country managers authorised in Portugal
+  (`mustProvideFreeDocs161`): they may market only to professional investors (48.º n.º 1 b)),
+  and 161.º is for the others.
+* `domestic_iii_unclassified`, `same_ucits_iii_unclassified`: a merger of type iii) between
+  Portuguese UCITS is neither "fusão nacional" (235.º b)) nor "fusão transfronteiriça", so 236.º
+  n.º 2 and 240.º n.º 1 do not name it. But 236.º n.º 1 c) subjects every UCITS merger to the
+  CMVM's authorisation ("nos restantes casos", `ucits_needs_authorisation`), so the competence is
+  not missing.
 
 ## Left out
 The content of the annexes cited (only completeness is used), 130.º-160.º n.ºs not in the batch, and the Union acts
@@ -302,7 +327,7 @@ def euLiteral : Origin → Bool
   | .otherMemberState => true
   | _ => false
 
-/-- The wider sense of 48.º n.º 1 a), which includes funds constituted in Portugal. -/
+/-- The wider sense of 48.º n.º 2 a), which includes funds constituted in Portugal. -/
 def euBroad : Origin → Bool
   | .thirdCountry => false
   | _ => true
@@ -1104,8 +1129,9 @@ theorem all_pt_not_crossborder (m : Merger) (h1 : ∀ s ∈ m.merged, s = PT) (h
     simp [h1 x hx, h2]
   simp [isCrossBorder235, a, b]
 
-/-- FINDING. A merger of kind iii) in which every fund is Portuguese is neither national nor cross-border, so 236.º n.º 2
-gives the CMVM no competence to authorise it. -/
+/-- A merger of kind iii) in which every fund is Portuguese is neither national nor cross-border, so
+236.º n.º 2 does not name it. Not a finding: 236.º n.º 1 c) (`ucits_needs_authorisation`) still
+requires the CMVM's authorisation. -/
 theorem domestic_iii_unclassified (m : Merger) (hk : m.kind = .netAssetTransfer) (h1 : ∀ s ∈ m.merged, s = PT)
     (h2 : m.absorbing = PT) :
     isNational235 m = false ∧ isCrossBorder235 m = false ∧ cmvmCompetent236 m = false := by
