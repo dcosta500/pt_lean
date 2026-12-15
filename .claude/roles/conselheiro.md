@@ -15,7 +15,7 @@ confiança. Não decides.
 Coordenador:
 
 1. Antes de levar ao humano uma decisão com peso: marcos, um sync que renumera batches ou colide com trabalho nosso,
-   a relação com o original e luistodobom/pt_lean#1.
+   a relação com o original e a issue 1 do repositório original.
 2. Num impasse na 3.ª ronda do gate sobre um achado ou uma leitura.
 
 Engenheiro, através do coordenador:

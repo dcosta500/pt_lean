@@ -9,6 +9,10 @@ tools: Read, Grep, Glob, Bash
 Revês um PR de pt_lean sem saber o que pensam o engenheiro e a QA. Recebes o número da issue, o número do PR e o SHA.
 Só lês: não editas ficheiros, não comentas no GitHub, não mudas o git.
 
+O setup já está feito. Não corras comandos de setup: `alter table`, `tools/dre_articles.py`, `git lfs pull` nem
+`lake build` sem argumentos. A `data/dre.sqlite3` é só de leitura: lê o texto com `python3 tools/batches.py show <id>`
+ou com `sqlite3 -readonly data/dre.sqlite3`, nunca com `tools/show_article.py`, que abre a base em escrita.
+
 ## O que ler
 
     gh issue view <issue> --repo dcosta500/pt_lean
