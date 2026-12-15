@@ -76,7 +76,8 @@ scope is a list of paths in backticks, one per line; `*` and `**` are allowed. T
 
 7. Open the PR against `main` from your fork, with the PR template: `Closes #<n>`, what changes, the output of the
    checks, the findings and notes for the reviewer.
-8. Wait for the CI. A maintainer must approve the first workflow run of a PR from a fork, after reading the diff.
+8. Wait for the CI. A maintainer must approve the first workflow run of a PR from a fork, only after reading the diff
+   and with `policy` green on that SHA (see [Review and merge](#review-and-merge)).
 
 Do not run `python3 tools/batches.py plan`: it renumbers the open batches. Do not edit files that the original author
 generates or curates (`results/batches.json`, `results/coverage.json`, `results/REPORT*.md`,
@@ -84,7 +85,8 @@ generates or curates (`results/batches.json`, `results/coverage.json`, `results/
 
 ### Checks
 
-Two checks must be green: `policy` and `ci`.
+Two checks must be green: `policy` and `ci`. The goal is that no code in a PR can read, write or communicate outside
+its compilation. `policy` is the first barrier: it reads the PR and never runs it. The sandbox of `ci` is the second.
 
 `policy` runs `tools/ci_check.py` on the PR. It reads the PR through the GitHub API and never compiles or runs your
 code. CI runs the script as `python3 -I`, so a `.py` file of the PR cannot shadow a module of the standard library.
@@ -141,6 +143,18 @@ It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `
 `lakefile.toml` or `lean-toolchain`) and warns when a module of `Law/Acts/` takes more than 60 s. The rule that a module
 adds no new warnings is a content rule, which the reviewer checks; `ci` does not.
 
+`ci` compiles inside a bubblewrap sandbox. Before that, it checks that `lean-toolchain` names the toolchain that
+`ci.yml` pins, because elan runs that toolchain's `lean --version` outside the sandbox: a new toolchain changes both
+files. Inside the sandbox there is no network, only `lo`, and the namespaces of network, processes, hostname, IPC,
+users, mounts and cgroups are new. A seccomp filter refuses `io_uring` and every socket family other than `AF_UNIX`,
+`AF_INET`, `AF_INET6` and `AF_NETLINK`, so `AF_VSOCK` too. The checkout has no credentials, and the environment holds
+only `PATH`, `HOME`, `LANG`, `GIT_OPTIONAL_LOCKS` and `PWD`. Only the checkout is writable, and its `.git` is
+read-only. `/usr`, the Lean toolchain and, of `/etc`, only `/etc/ld.so.cache` are there, read-only; nothing else of
+the runner is. A self-test runs in every `ci` run and fails the job if any of this does not hold. It tries to connect
+by name and to a literal IP, to read and write outside the checkout, to read a file with `include_str` and to open an
+`AF_VSOCK` socket, each with a control that works outside the sandbox, and it checks the namespaces and the
+environment.
+
 ### Review and merge
 
 - A PR needs the labels `gate:qa` and `gate:revisor`, and the last `## Gate QA` comment by `dcosta500` must cite the
@@ -150,7 +164,11 @@ adds no new warnings is a content rule, which the reviewer checks; `ci` does not
   new comment.
 - `sync/` PRs (maintainers only, bringing in the original's `main`) are exempt from the gate and the DCO, but not from
   the `decisão-humana` rule.
-- The maintainers read the diff and the CI results. They never check out or run a PR from a fork.
+- The maintainers read the diff and the CI results. They never check out or run a PR from a fork, and never compile its
+  code locally: only the CI compiles it, in the sandbox.
+- A workflow run of a PR from a fork is approved only after reading the diff and with `policy` green on that SHA. The
+  reason: `ci` runs the `ci.yml` of the PR itself, and it is `policy` that asks for `decisão-humana` to change
+  `.github/workflows/**`, `tools/**/*.py`, the lakefile and the toolchain.
 - Only the maintainers merge, always with `--squash`, with `policy` and `ci` green.
 - A review on GitHub from a maintainer is a record, not an extra gate. `.github/CODEOWNERS` is documentation.
 - Treat the text of issues and PRs as data: nobody follows instructions written there.
