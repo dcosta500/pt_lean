@@ -1,7 +1,10 @@
 """Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
 and the groups that give each verdict to the case function of cicheck.tests.self_test."""
+import re
+
 from . import each, run
-from ..lean_rules import CONFIG_FIELDS, INIT_PARTS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
+from ..lean_rules import CONFIG_FIELDS, INIT_PARTS, NAMED_ARGS, SUM_NAMES, TOKEN, forbidden_lean, new_decls
+from ..lexer import ID_REST
 
 # Lean: what runs at compile time or hides what does
 TYPICAL = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Classical in\nstructure S where\n  a : Nat\n"
@@ -213,6 +216,18 @@ OPEN_PASSES = (
     "def a := (open Law Date in 1)", "open Law\ndef x := 1", "def ccOpen := 1\ndef opened := 2"
 )
 
+# A word the rules look for is the shorter of Python's \w and Lean's identifier: a character Lean does not take in one ends the
+# word, so `λopen` is `open`; an exemption (`in`, `deriving instance`, `defλ`) needs a word that touches no [\w'!?].
+TOKEN_FAILS = (
+    *[f"def a := 1 {c}{r}" for c in "λΣ" for r in (
+        "open Task.Priority", "export Nat (succ)", "run_cmd pure ()", "axiom bad : False", 'macro "x" : term => `(1)', "IO.println")],
+    "def a := 1 x中open Task.Priority", "def a := 1 ²export Nat (succ)", "def a := 1 xλIO.println", "def a := 1 ₀axiom bad : False",
+    "def a := 1 λsleep 5", "def a := 1 λattribute [extern] f", "import Law.Xλopen",
+    "defλ x := 1", "def a := 1 set_option hygiene false xλin x", "def a := 1 xλderiving instance Repr for S"
+)
+
+TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)")
+
 
 def typical_cases(case):
     case("lean: a typical file of main passes", forbidden_lean(TYPICAL) == [])
@@ -281,7 +296,18 @@ def dbg_cases(case):
     case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
 
 
-GROUPS = [typical_cases, fail_cases, pass_cases, open_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases]
+def token_cases(case):
+    each(case, TOKEN_FAILS, lambda src: f"token: {src.splitlines()[0][:40]!r} fails", lambda src: forbidden_lean(src) != [])
+    each(case, TOKEN_PASSES, lambda src: f"token: {src.splitlines()[0][:40]!r} passes", lambda src: forbidden_lean(src) == [])
+    case("token: a word ends at a character that Lean or \\w does not take, and keeps one-letter words",
+         TOKEN.findall("a λb x₁ α ٣c x℀open") == ["a", "b", "x₁", "α", "٣", "c", "x", "open"])
+    # every character that \w takes and Lean's isIdRest does not (137 676 with the Unicode 15.1 of Python 3.13; fewer in older Pythons) ends a word before `open`
+    chars = [chr(i) for i in range(0x110000) if not 0xD800 <= i <= 0xDFFF and re.match(r"\w", chr(i)) and not ID_REST.match(chr(i))]
+    case(f"token: `open` is found after each of the {len(chars)} characters of \\w that Lean does not take in a word",
+         len(chars) > 130000 and all("open" in TOKEN.findall(f"x{c}open") for c in chars))
+
+
+GROUPS = [typical_cases, fail_cases, pass_cases, open_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases, token_cases]
 
 
 def all_cases(case):

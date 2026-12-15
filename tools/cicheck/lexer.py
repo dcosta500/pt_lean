@@ -18,6 +18,11 @@ ID_REST = re.compile(f"[A-Za-z0-9_'!?{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d6
 BLANK = " \r\n"
 OPEN_OK = BLANK + "⟨(,["
 IDENT_AFTER = BLANK + "([⟨.|"
+# A word of the rules is a run of characters that both Python's \w (with ' ! ?) and Lean's isIdFirst/isIdRest accept: a
+# character that Lean does not take in an identifier (λ, Σ, 中, ², ₀ first...) ends the word, as in Lean; one that \w does not
+# take (℀, ᾽...) ends it too, as before. So a word is never longer than Lean's identifier nor than the old \w word.
+WORD_FIRST = f"(?:(?=[^\\W\\d]){ID_FIRST.pattern})"
+WORD_REST = f"(?:(?=[\\w'!?]){ID_REST.pattern})"
 
 
 class Unreadable(Exception):

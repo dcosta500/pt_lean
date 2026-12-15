@@ -1,7 +1,7 @@
 """The Lean rules of the checker: allow-lists in a closed universe, and the findings of forbidden_lean."""
 import hashlib, re
 
-from .lexer import LETTERLIKE, Unreadable, strip_comments
+from .lexer import LETTERLIKE, WORD_FIRST, WORD_REST, Unreadable, strip_comments
 
 ATTRIBUTES = {"simp", "inherit_doc"}         # the attributes main uses; adding one is a change to this file (decisão-humana)
 # Lean is read against allow-lists in a closed universe: no import but Law, PtLaw and Gen (they import nothing else, so
@@ -49,7 +49,7 @@ DISCH = re.compile(r"\s*omega\s*\)")                     # simp (disch := omega)
 # a negation `-x` in 35 places of main; a config item with a term, `(x := term)`, is caught by NAMED_ARG wherever it is.
 PLUS_OPTIONS = {"kernel", "revert"}
 SUM_NAMES = {"b", "i"}                         # after an operand, as measured in main: a+b, 1+i
-SLEEP = re.compile(r"(?<![\w'!?])sleep\s+[0-9]")           # the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
+SLEEP = re.compile(rf"(?<!{WORD_REST})sleep\s+[0-9]")           # the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
 HEARTBEATS_MAX = 4000000                       # the largest maxHeartbeats of main
 RECDEPTH_MAX = 200000                          # the largest maxRecDepth of main
 # The fields of the 29 structures whose name has Config in Init/, Std/ and Lean/ of 4.23.0, with the fields they inherit by
@@ -81,8 +81,10 @@ HEADS = set("import namespace section end open variable universe include def abb
             " deriving".split())
 MIXFIX = set("notation infix infixl infixr prefix postfix macro".split())   # they add tokens, which the scanner cannot know
 HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
-IMPORT = re.compile(r"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_][\w']*)*)+[ \t]*")
-TOKEN = re.compile(r"\d+|[^\W\d][\w'!?]*")
+IMPORT = re.compile(rf"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_](?:(?![!?]){WORD_REST})*)*)+[ \t]*")
+TOKEN = re.compile(rf"\d+|{WORD_FIRST}{WORD_REST}*")
+GLUE = re.compile(r"[\w'!?]")          # a character that continued the old \w word: an exemption must not touch one
+GLUE_RUN = re.compile(r"[\w'!?]*")
 # The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
 # reducibility): first literal of each `syntax|macro|elab ... : command` of Init/ and Lean/, of each @[builtin_command_parser]
 # and of the parsers of Lean/Parser/Command.lean, plus prelude, module and the mixfix words (scratch script over src/lean).
@@ -272,13 +274,18 @@ OPEN_NAME = re.compile(rf"\s*({IDENT})")
 DECLARED = re.compile(rf"\s+(?:(?:inductive|abbrev)\s+)?({IDENT})")   # after namespace, structure, inductive, class
 
 
+def glued(text, s, e):
+    """Whether the word text[s:e] touches a [\\w'!?]: the old \\w word and Lean's word then disagree on it, so it exempts nothing."""
+    return bool(GLUE.match(text, e) or s and GLUE.match(text, s - 1))
+
+
 def command_heads(text):
     """(start of the line, start of the word, word) of each command head: a line at column 0, after attributes and
     modifiers. Blank lines, closing brackets and termination_by or decreasing_by continue the declaration before."""
     for m in re.finditer(r"^\S", text, re.M):
         e = HEAD.match(text, m.start()).end()
         c, t = text[e:e + 1], TOKEN.match(text, e)
-        w = t.group() if t else c
+        w = t.group() + GLUE_RUN.match(text, t.end()).group() if t else c
         if not (c.isspace() or not c or c in "])}⟩|" or w in ("termination_by", "decreasing_by")):
             yield m.start(), e, w
 
@@ -318,7 +325,7 @@ def new_decls(src):
 def attribute_findings(text):
     """R9: every attribute of @[...] and attribute [...] is in ATTRIBUTES, after local/scoped/-; a nested [ is not read."""
     found = []
-    for m in re.finditer(r"(?:@|\battribute\s*)\[([^\]]*)\]", text):
+    for m in re.finditer(rf"(?:@|(?<!(?=\w){WORD_REST})attribute\s*)\[([^\]]*)\]", text):
         if "[" in m.group(1):
             found.append("attribute not allowed: nested [")
         for part in m.group(1).split(","):
@@ -423,9 +430,11 @@ def command_findings(text):
             found.add(w)
         elif w in COMMAND_WORDS and t.start() not in heads and not (
                 w in ("end", "deriving") or w == "instance" and prev == "deriving"
-                or w in ("open", "set_option") and "in" in TOKEN.findall(text[t.end():text.find("\n", t.end()) % (len(text) + 1)])):
+                or w in ("open", "set_option") and any(
+                    m.group() == "in" and not glued(text, m.start(), m.end())
+                    for m in TOKEN.finditer(text, t.end(), text.find("\n", t.end()) % (len(text) + 1)))):
             found.add(f"{w} outside the head of a command")
-        prev = w
+        prev = "" if glued(text, t.start(), t.end()) else w
     found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
     found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
     found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)
