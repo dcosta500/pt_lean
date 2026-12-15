@@ -144,10 +144,10 @@ It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `
 adds no new warnings is a content rule, which the reviewer checks; `ci` does not.
 
 `ci` compiles inside a bubblewrap sandbox, with no network and no secrets: the checkout has no credentials and the
-environment holds only `PATH`, `HOME`, `LANG` and `GIT_OPTIONAL_LOCKS`. Only the checkout is writable, and its `.git` is
-read-only. `/usr`, `/etc/ld.so.cache` and the Lean toolchain are read-only; nothing else of the runner is there, not
-even `/etc`. A self-test runs in every `ci` run: if an attempt to read, write or connect outside the sandbox works, the
-job fails.
+environment holds only `PATH`, `HOME`, `LANG`, `GIT_OPTIONAL_LOCKS` and `PWD`. Only the checkout is writable, and its
+`.git` is read-only. `/usr`, `/etc/ld.so.cache` and the Lean toolchain are read-only; nothing else of the runner is
+there, not even `/etc`. A self-test runs in every `ci` run: if an attempt to read, write or connect outside the sandbox
+works, the job fails.
 
 ### Review and merge
 

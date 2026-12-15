@@ -111,10 +111,10 @@ jobs:
             echo "::error::include_str read /etc/hostname inside the sandbox"; fail=1
           fi
 
-          # The environment inside the sandbox holds only these four variables.
+          # The environment inside the sandbox holds only these five variables (bwrap sets PWD with --chdir).
           vars=$("$S" /usr/bin/env | cut -d= -f1 | sort | tr '\n' ' ')
           echo "environment: $vars"
-          if [ "$vars" != "GIT_OPTIONAL_LOCKS HOME LANG PATH " ]; then
+          if [ "$vars" != "GIT_OPTIONAL_LOCKS HOME LANG PATH PWD " ]; then
             echo "::error::the sandbox environment is not the expected one"; fail=1
           fi
 
