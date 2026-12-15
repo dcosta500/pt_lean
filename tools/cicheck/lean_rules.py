@@ -133,6 +133,74 @@ dec6da47950e8946f0e1e2c7097eab4443bdae0a6af5a20fb0345f19fb628077
 fe3b8a051e8d8588a0d26d1a3b7fd316f45bdebc0b28b932bfe640e141d29b6d
 """.split())
 RISKY_ATOM = re.compile(r"[-/\"'«»#`$\\]")        # in the string of a notation or macro that main does not have: it fails, label or not
+# The namespaces of `open` are read against an allow-list too, because `open X` brings the names of X into scope and
+# so changes what a word means (`open Nat` would make `succ` and `add` resolve to Nat's). A namespace N passes only if
+# it has no component in ALWAYS_FAIL (the namespaces of code that runs) and (1) its root is a project root, or (2) it
+# is in CORE_OK, or (3) the file declares it (namespace, structure, inductive or class N), or (4) it comes after a
+# project name in the same open (`open Law Date`); in (3) and (4) the root must not be one that Init has (INIT_ROOTS).
+# An open that cannot be read fails (unreadable open), as does every name outside these four: what follows `(`,
+# hiding, renaming or in is not read. Lean also resolves an open relative to the current namespace (that of a
+# `namespace` and the prefix of a dotted declaration name, `def ST.zz`): in a file with `namespace ST` `open Prim` would
+# open Init's ST.Prim, so if any such name has a root of INIT_ROOTS or ALWAYS_FAIL, or a `_root_`, (3) and (4) do not
+# hold (current_ok). A name with `_root_` never passes, and the namespaces Init has under CORE_OK (CORE_OK_INNER) are
+# reached by an open after `open Classical`. Measured in main, none of them fails.
+PROJECT_ROOTS = {"Law", "PtLaw", "Gen"}
+ALWAYS_FAIL = set("IO Lean System Lake EIO BaseIO ST Task".split())
+CORE_OK = {
+    "Classical",    # classical reasoning (Classical.choice, by_cases on any Prop): pure; 5 opens in main
+    "Mod",          # the core namespace holds only the pure class method Mod.mod; main's 14 `open Mod in`
+}                   # (Law/Militar/EMFAR.lean) open its local `inductive Mod`, which Lean also resolves to the root Mod
+# The roots of every namespace that the 403 modules of Init of Lean 4.23.0 register (namespacesExt), less the anonymous
+# one: 280 names. A name declared in the file (condition 3) or that follows Law in an open (condition 4) must not have
+# one of them as root, because Lean's `open X` also opens the root X. Regenerate:
+# lean --stdin <<'EOF' | tr ' ' '\n' | grep -vx '\[anonymous\]' | sort
+# import Lean
+# open Lean in
+# #eval show IO Unit from do
+#   initSearchPath (← findSysroot)
+#   let env ← importModules #[{module := `Init}] {}
+#   let mut roots : NameSet := {}
+#   for i in [:env.header.moduleNames.size] do
+#     for n in namespacesExt.getModuleEntries env i do roots := roots.insert n.getRoot
+#   IO.println (" ".intercalate (roots.toList.map toString))
+# EOF
+# CORE_OK_INNER is from the same script, printing the namespaces whose root is in CORE_OK (`if n.getRoot == `Classical
+# || n.getRoot == `Mod then ns := ns.insert n`): Mod, Classical, Classical.Order, Classical.propDecidable.
+INIT_ROOTS = set("""
+Acc Add Alternative And AndOp AndThen Append Applicative Array BEq BaseIO Bind BitVec Bool ByteArray Char Classical
+Coe CoeDep CoeFun CoeHTC CoeHTCT CoeHead CoeOTC CoeOut CoeSort CoeT CoeTC CoeTail Complement Decidable Div DoResultBC
+DoResultPR DoResultPRBC DoResultSBC Dvd Dynamic EIO EStateM Empty EmptyCollection Eq EquivBEq Equivalence Except
+ExceptCpsT ExceptT Exists False Fin Float Float32 FloatArray FloatSpec ForIn ForIn' ForInStep ForM Function Functor GE
+GT GetElem GetElem? HAdd HAnd HAndThen HAppend HDiv HEq HMod HMul HOr HOrElse HPow HSMul HShiftLeft HShiftRight HSub
+HXor HasEquiv HasSSubset HasSubset Hashable HomogeneousPow IO ISize Id Iff Inhabited Insert Int Int16 Int32 Int64 Int8
+IntCast Inter Inv InvImage LE LT LawfulApplicative LawfulBEq LawfulFunctor LawfulGetElem LawfulHashable LawfulMonad
+LawfulMonadLift LawfulMonadLiftT LawfulSingleton Lean List MProd Max Membership Min Mod Monad MonadControl
+MonadControlT MonadEval MonadEvalT MonadExcept MonadExceptOf MonadFinally MonadFunctor MonadFunctorT MonadLift
+MonadLiftT MonadReader MonadReaderOf MonadShareCommon MonadState MonadStateOf MonadWithReader MonadWithReaderOf Mul
+Nat NatCast NatPow Ne NeZero Neg NonScalar Nonempty NonemptyType Not OfNat OfScientific One Option OptionT Or OrElse
+OrOp Ord Ordering PEmpty PLift PNonScalar PProd PSigma PSum PULift PUnit PartialEquivBEq Pi Pow Prod Pure Quot
+Quotient RandomGen ReaderT ReflBEq Relation Repr ReprAtom ReprTuple Runtime SDiff SMul ST STWorld Sep Seq SeqLeft
+SeqRight Setoid ShareCommon ShareCommonM ShareCommonT ShiftLeft ShiftRight Sigma Singleton SizeOf Squash StateCpsT
+StateRefT' StateT Std StdGen Stream String Sub Subarray Subrelation Subsingleton Substring Subtype Sum System Task
+Thunk ToBool ToStream ToString Trans True TypeName UInt16 UInt32 UInt64 UInt8 ULift USize Union Unit Vector
+WellFounded WellFoundedRelation XorOp Zero bool cond default exists_prop_decidable imp instDecidableAnd
+instDecidableEqChar instDecidableEqFin instDecidableEqOfIff instDecidableEqOfLawfulBEq instDecidableEqPos
+instDecidableEqProd instDecidableOr instHashableBool instHashableInt instHashableOption instHashablePEmpty
+instHashableProd instMonadLiftSTEST instNeZeroNatHAdd instNeZeroNatHAdd_1 instNeZeroNatHMul instNonemptyOfMonad
+instOrdBool instOrdOption instReprEmpty instReprExcept instReprIterator instReprStdGen instStreamList instStreamProd
+instSubsingletonDecidable instSubsingletonPLift instSubsingletonProd instSubsingletonULift instToFormatProd
+instToStringDecidable instToStringExcept instToStringInt instToStringOption instToStringProd instToStringSigma
+instToStringSum npowRec
+""".split())
+# The namespaces that Init has under CORE_OK (Classical.Order, Classical.propDecidable; Mod has none), which an open
+# after `open Classical` also reaches: in conditions 3 and 4 the root must not be in INIT_ROOTS nor in CORE_OK_INNER.
+CORE_OK_INNER = {"Order", "propDecidable"}
+OPEN_STOP = {"in", "hiding", "renaming"}
+OPEN_END = re.compile(r"\n\S")                           # a command goes on only in indented lines
+OPEN_NAME = re.compile(rf"\s*({IDENT})")
+DECLARED = re.compile(rf"\s+(?:inductive\s+)?({IDENT})")      # after namespace, structure, inductive, class (inductive)
+CURRENT = re.compile(rf"(?<![\w'.!?])(namespace|def|abbrev|theorem|structure|inductive|class|instance)\s+"
+                     rf"(?:inductive\s+)?({IDENT})")                # a name that can become the current namespace
 
 
 def command_heads(text):
@@ -215,6 +283,71 @@ def config_findings(text):
     return found
 
 
+def declared_names(text):
+    """The names, as written, of the namespaces, structures, inductives and classes that the file declares."""
+    found = set()
+    for _, e, w in command_heads(text):
+        m = DECLARED.match(text, e + len(w)) if w in ("namespace", "structure", "inductive", "class") else None
+        if m:
+            found.add("".join(m.group(1).split()))
+    return found
+
+
+def open_names(text, start):
+    """The namespaces of the open command whose `open` ends at start: the identifiers up to `(`, in, hiding, renaming or
+    the end of the command, after an optional `scoped`. None if there is none or something else follows them."""
+    end = OPEN_END.search(text, start)
+    seg, pos, names, first, stopped = text[:end.start() if end else len(text)], start, [], True, False
+    while (m := OPEN_NAME.match(seg, pos)):
+        name = "".join(m.group(1).split())
+        if name in OPEN_STOP:
+            stopped = True
+            break
+        if not (first and name == "scoped"):
+            names.append(name)
+        first, pos = False, m.end()
+    return names if names and (stopped or seg[pos:].lstrip()[:1] in ("", "(")) else None
+
+
+def current_ok(text):
+    """False if the file has a name that can become the current namespace with a root of INIT_ROOTS or ALWAYS_FAIL, or a
+    `_root_`: every name after `namespace`, and every dotted name after def, theorem... (read anywhere in the text)."""
+    for m in CURRENT.finditer(text):
+        name = "".join(m.group(2).split())
+        parts = name.split(".")
+        if (m.group(1) == "namespace" or len(parts) > 1) and (
+                parts[0] in INIT_ROOTS or ALWAYS_FAIL & set(parts) or "_root_" in parts):
+            return False
+    return True
+
+
+def open_ok(name, before, declared, current):
+    """Whether the namespace name may be opened after the names `before` in the same open (the four conditions);
+    current is False when current_ok failed, and then (3) and (4) do not hold."""
+    parts = name.split(".")
+    if ALWAYS_FAIL & set(parts) or "_root_" in parts:
+        return False
+    if parts[0] in PROJECT_ROOTS or name in CORE_OK:
+        return True
+    return current and parts[0] not in INIT_ROOTS and parts[0] not in CORE_OK_INNER and (
+        name in declared or any(b.split(".")[0] in PROJECT_ROOTS for b in before))
+
+
+def open_findings(text):
+    """The allow-list of the namespaces of `open`; text is without comments and the content of strings."""
+    found, declared = set(), declared_names(text)
+    current = current_ok(text)
+    for t in TOKEN.finditer(text):
+        if t.group() != "open" or text[t.start() - 1:t.start()] == ".":
+            continue
+        names = open_names(text, t.end())
+        if names is None:
+            found.add(f"unreadable open at line {text.count(chr(10), 0, t.start()) + 1}")
+        found |= {f"open outside the allowed namespaces: {n}" for k, n in enumerate(names or [])
+                  if not open_ok(n, names[:k], declared, current)}
+    return found
+
+
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
     continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
@@ -244,6 +377,7 @@ def command_findings(text):
               if not INTEGER.fullmatch(m.group(2)) or int(m.group(2)) > (HEARTBEATS_MAX if m.group(1) == "maxHeartbeats" else RECDEPTH_MAX)}
     found |= {"sleep <num>" for _ in SLEEP.finditer(text)}
     found |= config_findings(text)
+    found |= open_findings(text)
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
 
 
