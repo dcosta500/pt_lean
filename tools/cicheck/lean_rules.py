@@ -133,6 +133,143 @@ dec6da47950e8946f0e1e2c7097eab4443bdae0a6af5a20fb0345f19fb628077
 fe3b8a051e8d8588a0d26d1a3b7fd316f45bdebc0b28b932bfe640e141d29b6d
 """.split())
 RISKY_ATOM = re.compile(r"[-/\"'«»#`$\\]")        # in the string of a notation or macro that main does not have: it fails, label or not
+# The namespaces of `open` are read against an allow-list too, because `open X` brings the names of X into scope and so
+# changes what a word means (`open Nat` would make `succ` and `add` resolve to Nat's). A namespace N passes only if it
+# has no component in ALWAYS_FAIL (the namespaces of code that runs), nor `_root_`, nor an atom «x», and (1) its root
+# is a project root, or (2) it is in CORE_OK, or (3) the file declares it (namespace, structure, inductive or class N),
+# or (4) it comes after a project name in the same open (`open Law Date`); in (3) and (4) the first component of N must
+# not be in INIT_PARTS. Lean's `open N` also opens P.N for the current namespace, its prefixes and the open namespaces,
+# and P.N is a namespace of Init only if the first component of N is a component of one: so (3) and (4) reject those
+# names, whatever sets the current namespace (a `namespace`, the prefix of a declaration name, `class abbrev`...), and
+# the checker never reads it. Classical and Mod are inner components only under Lean (Lean.Order.Classical,
+# Lean.Grind.ToInt.Mod), a banned word, so (2) cannot reach them. An open that cannot be read fails (unreadable open),
+# as does every name outside these four: what follows `(`, hiding, renaming or in is not read. A simple «name» is its
+# own text after the lexer (as «IO» is IO for BANNED), so it is checked as the bare name; any other «...» is the atom
+# «x», which hides the name, and an open name with it fails. Measured in main, none of them fails.
+PROJECT_ROOTS = {"Law", "PtLaw", "Gen"}
+ALWAYS_FAIL = set("IO Lean System Lake EIO BaseIO ST Task".split())
+CORE_OK = {
+    "Classical",    # classical reasoning (Classical.choice, by_cases on any Prop): pure; 5 opens in main
+    "Mod",          # the core namespace holds only the pure class method Mod.mod; main's 14 `open Mod in`
+}                   # (Law/Militar/EMFAR.lean) open its local `inductive Mod`, which Lean also resolves to the root Mod
+# Every component of every namespace that the 403 modules of Init of Lean 4.23.0 register (namespacesExt): 1027 names
+# (the 280 roots and the inner ones). Regenerate:
+# lean --stdin <<'EOF' | tr ' ' '\n' | sort -u
+# import Lean
+# open Lean in
+# #eval show IO Unit from do
+#   initSearchPath (← findSysroot)
+#   let env ← importModules #[{module := `Init}] {}
+#   let mut parts : NameSet := {}
+#   for i in [:env.header.moduleNames.size] do
+#     for n in namespacesExt.getModuleEntries env i do
+#       for c in n.components do parts := parts.insert c
+#   IO.println (" ".intercalate (parts.toList.map toString))
+# EOF
+INIT_PARTS = set("""
+AC Acc AccessRight Add AddCommGroup AddCommMonoid AddRightCancel Alternative And AndOp AndThen Antisymm Append
+Applicative ApplyConfig ApplyNewGoals Array Associative Asymm Attach Attr BEq Backtrackable BaseIO Bind BitVec Bool
+Bound BoundShape BoundedUpwardEnumerable Buffer ByteArray CCPO CancelToken Category Char CheckGoalType CheckTactic
+Child Classical Closed ClosedOpen ClosedOpenIntersection Coe CoeDep CoeFun CoeHTC CoeHTCT CoeHead CoeOTC CoeOut
+CoeSort CoeT CoeTC CoeTail Coeffs CommRing CommSemiring Command Commutative Compat Complement CompleteLattice Config
+ConfigCtx Constraint Context ContextInformation Conv Cooper DSimp Data Decidable DecideConfig DefaultConsumers
+DirEntry Div DivModArgs DivModState DoResultBC DoResultPR DoResultPRBC DoResultSBC Dvd Dynamic EIO EStateM Elab Empty
+EmptyCollection Eq EquivBEq Equivalence Error EtaStructMode EvalInformation Example Except ExceptCpsT ExceptT
+Exception Exists ExistsAddOfLT Expr ExprCnstr Ext ExtractLetsConfig FS False Field FilePath FileRight FileType
+FilterMap Fin Finite FinitenessRelation FlatOrder FlattenAllowability FlattenBehavior Float Float32 FloatArray
+FloatSpec ForIn ForIn' ForInStep ForM Format Function Functor GE GT GetElem GetElem? Grind HAdd HAnd HAndThen HAppend
+HDiv HEq HMod HMul HOr HOrElse HPow HSMul HShiftLeft HShiftRight HSub HXor Handle HasEquiv HasFiniteRanges HasSSubset
+HasSubset Hashable HomogeneousPow HygieneInfo IO ISize Id IdempotentOp Identity Iff ImplicationOrder
+InfinitelyUpwardEnumerable Inhabited Insert Int Int16 Int32 Int64 Int8 IntCast IntInterval IntList IntModule Inter
+Internal InternalCombinators InternalConsumers Inv InvImage Irrefl IsCharP IsInfix IsLinearOrder IsLinearPreorder
+IsOrdered IsPartialOrder IsPlausibleIndirectOutput IsPlausibleIndirectSuccessorOf IsPlausibleNthOutputStep IsPrefix
+IsPreorder IsSuffix Iter IterM IterStep Iterator IteratorAccess IteratorCollect IteratorCollectPartial IteratorLoop
+IteratorLoopPartial IteratorSize IteratorSizePartial Iterators LE LT Lawful LawfulApplicative LawfulBEq
+LawfulClosedOpenIntersection LawfulClosedUpperBound LawfulCommIdentity LawfulDeterministicIterator LawfulFunctor
+LawfulGetElem LawfulHashable LawfulIdentity LawfulIteratorCollect LawfulIteratorLoop LawfulIteratorSize
+LawfulLeftIdentity LawfulMonad LawfulMonadLift LawfulMonadLiftBindFunction LawfulMonadLiftFunction LawfulMonadLiftT
+LawfulOpenUpperBound LawfulOrderInf LawfulOrderLT LawfulOrderMax LawfulOrderMin LawfulOrderSup LawfulRangeSize
+LawfulRightIdentity LawfulSingleton LawfulUnboundedUpperBound LawfulUpwardEnumerable LawfulUpwardEnumerableLE
+LawfulUpwardEnumerableLT LawfulUpwardEnumerableLeast? LawfulUpwardEnumerableLowerBound
+LawfulUpwardEnumerableUpperBound Lean Least? LeftIdentity Lex LiftLetsConfig LiftRel Linarith Linear LinearCombo
+LinearOrder LinearlyUpwardEnumerable List Loop LowerBound MProd Macro MacroScopesView Map Max MaxEqOr Mem Membership
+MergeSort Meta Metadata Methods Min MinEqOr Mod Mode Module Mon Monad MonadControl MonadControlT MonadEval MonadEvalT
+MonadExcept MonadExceptOf MonadFinally MonadFunctor MonadFunctorT MonadLift MonadLiftT MonadNameGenerator
+MonadPrettyFormat MonadQuotation MonadReader MonadReaderOf MonadRef MonadShareCommon MonadState MonadStateOf
+MonadWithReader MonadWithReaderOf Monadic MonoBind Mul Name NameGenerator Nat NatCast NatModule NatPow Ne NeZero Neg
+NoNatZeroDivisors NodeDef Nodup NonNeg NonScalar Nonempty NonemptyType Nonneg NonnegCoeffs NormCastConfig Not NullCert
+Object Occurrences OfCommSemiring OfNat OfNatModule OfScientific OfSemiring Omega OmegaConfig One Option OptionT Or
+OrElse OrOp Ord Order OrderedAdd OrderedRing Ordering Output PEmpty PLift PNonScalar PProd PRange PSigma PSum PULift
+PUnit Pairwise Parser ParserDescr Partial PartialEquivBEq PartialOrder Perm Pi Platform PlausibleIterStep
+PlausibleStep Poised Poly PolyCnstr Pos PostconditionT Pow Power Preorder Preresolved PrettyPrinter Prim Priority
+Process Prod Productive ProductivenessRelation Promise Pure Q Queue Quot Quote Quotient RArray RProd RandomGen Range
+RangeIterator RangeShape RangeSize ReaderT Ref Refl ReflBEq Rel Relation RepeatIterator Repr ReprAtom ReprTuple Result
+RevLex ReverseImplicationOrder Rewrite RightIdentity Ring Runtime SDiff SMul SOM ST STWorld SearchPath Self Semiring
+Sep SepArray Seq SeqLeft SeqRight Setoid ShareCommon ShareCommonM ShareCommonT ShiftLeft ShiftRight Sigma Simp Simproc
+Singleton SizeOf Slice Sliceable SolveByElim SomeLtNone SourceInfo SpawnArgs Squash State StateCpsT StateFactory
+StateFactoryBuilder StateFactoryImpl StateRefT' StateT Std StdGen Stdio StdioConfig Step Stepwise Stream String Sub
+Subarray SubarrayData Sublist Subrelation Subset Subsingleton Substring Subtype Sum SupportsLowerBound
+SupportsUpperBound Syntax System SystemTime TSepArray TSyntax TSyntaxArray Tactic Task TaskState TerminationMeasures
+Thunk ToBool ToFormat ToInt ToIterator ToStream ToString Total Trans TransGen TransparencyMode True Try TypeName Types
+UInt16 UInt32 UInt64 UInt8 ULift ULiftIterator ULiftT USize Union Unit UpperBound UpwardEnumerable Uri UriEscape Var
+Variable Vector WellFounded WellFoundedRelation WithWF XorOp Zero _impl _unary adaptExcept add addConst add_congr
+align all allOrNone allow alreadyExists and anonymous any anyM append appendCore atEnd atIdx? atIdxSlow? atom
+attachWith attachWith_map attachWith_mem_toArray attach_bind attach_cons attach_push attach_toList below beq binary
+bind bindCont binderPred bool branch break bsize byCases cancelAux caseStrongRecOn casesOn cat chain ci closed co
+coeff combine combine' combineC compareLex concat cond cons cons_lex_cons const continue conv countP curr' dcond decEq
+decNonneg decidableBAll decidableBEx decidableBallLT decidableEq decidableExistsFin decidableExistsLT
+decidableExistsLT' decidableExistsMem decidableForallFin decidableForallMem decidableLex default denote denote'
+denoteAsIntModule denoteS dir disallow div divSubtractShift done dropLast dvd_solve_elim_cert ediv elim elim0 emod
+empty eq eq_gcd_cert eq_or_lt_of_le eraseDupsBy eraseIdx eraseP_eq_eraseIdx eraseP_filterMap eraseRepsBy error eval
+evalList exists_prop_decidable extract false fdiv file fill filter filterM filterMap filterMapM filterMapM_cons
+filterMapTR filterMap_push filterMap_replicate filterTR finally find?_pmap findFinIdx? findIdx findIdx?
+findIdx?_eq_findSome?_zipIdx findSome? findSomeM? finished firstDiffPos flatMapM flatten fmod fold_eq_finRange_foldl
+foldl foldlM foldlMUnsafe foldlM_attachWith foldlM_filterMap foldlM_toList foldlM_unattach foldlRecOn foldl_filterMap
+foldl_filterMap' foldrM foldrM_eq_reverse_foldlM_toList foldrRecOn forIn forIn' forIn'_cons forIn'_eq_foldlM
+forIn'_eq_match forIn'_eq_match_step forIn'_toList forInUnsafe forM forward gcd gcdCoeffs get get! get' get?
+get?Internal getD getElem?_zipWith getElem?_zipWithAll getElem_cons getElem_sdiv getElem_zero_flatten getImpl getLast
+getLast! getLast? getLastD getLeft getM getRight getRight? go go₁ go₂ group gt hardwareFault hasDecEq hasQuote hash
+head head?_dropWhile_not ident ii illegalOperation imp inappropriateType induction inductionOn inherit inl inr insert
+insertC instDecidableAnd instDecidableEq instDecidableEqChar instDecidableEqFin instDecidableEqOfIff
+instDecidableEqOfLawfulBEq instDecidableEqPos instDecidableEqProd instDecidableExistsOfDecidablePred
+instDecidableForallBitVec instDecidableForallBitVecZero instDecidableForallOfDecidablePred
+instDecidableForallVectorZero instDecidableLiftRel instDecidableOr instDecidablePairwise instDecidableRelLt
+instDecidableRelOfDecidableEq instDecidableRelSumLex instForIn'InferInstanceMembership instHashableBool
+instHashableInt instHashableOption instHashablePEmpty instHashableProd instIterator instIteratorAccess
+instIteratorLoop instIteratorLoopPartial instIteratorSizeRangeIteratorIdOfRangeSize instLEQOfOrderedAdd
+instMonadLiftSTEST instMonadStateOf instNeZeroNatHAdd instNeZeroNatHAdd_1 instNeZeroNatHMul instNonemptyOfMonad
+instOrdBool instOrdOption instQuoteBoolMkStr1 instQuoteProdMkStr1 instReprEmpty instReprExcept instReprIterator
+instReprResult instReprStdGen instStreamIterOfProductiveOfIteratorAccessId instStreamList instStreamProd
+instSubsingletonDecidable instSubsingletonPLift instSubsingletonProd instSubsingletonULift instToFormatProd
+instToString instToStringDecidable instToStringExcept instToStringInt instToStringOption instToStringProd
+instToStringResult instToStringSigma instToStringSum instances intCast intMul interrupted intersperseTR
+invalidArgument io isEqSome isEqv isFalse isImpossible isLE isLT isLeft isNum? isPrefixOf isSome isSorted isSublist
+isTrue isUnsatDiseq isUnsatEq isZero iterates iunfoldr le le_of_le_cert leadCoeff leaf length lengthTRAux lex line
+lookup loop loop_eq lt map mapFinIdx mapFinIdxM mapFinIdx_eq_cons_iff' mapFinIdx_eq_zipIdx_map mapIdx mapIdxM
+mapIdx_eq_zipIdx_map mapM mapM' mapTR map_unattach mem merge mergeIdem min missing mk mod modCore modifyGet
+modifyTailIdx modn mul mulC mulConst mulConstC mulL mulMon mulMonC mulR mulRec mul_congr mult natCast natMul neg
+negOfNat negSucc nest nil noConfusionType noFileOrDirectory noSuchThing node nodeWithAntiquot nonDependentFirst
+nonDependentOnly nonReservedSymbol none norm normalize? notClasses npow npowRec null num ofBitVec ofBoolListBE
+ofExcept ofFin ofNat of_findIdx?_eq_some ok op open or orElse original other otherError parser partition pbind pelim
+permissionDenied pfilter piped pmap pmap_or pos pow prev propDecidable protocolError pure pureReturn push r range
+range' range'TR rawStx rcasesPat read readWrite reducible rel remainingBytes removeNeutrals repeat replace replicate
+replicateTR resourceBusy resourceExhausted resourceVanished return reverse reverseAux reverse_attach revlexWF
+rintroPat run_bind running sdiv sdiv_eq sepBy sepBy1 sequence set set! shiftLeft shiftRight sign size sizeOf skip some
+sort span splitAt splitBy step_filterM step_filterMap step_filterMapM step_filterMapWithPostcondition
+step_filterWithPostcondition str sub succ successor swap symbol symlink synthetic tag tail_attach take tdiv text then
+tidy? timeExpired toArrayMapped toArrayMappedPartial toArrayMapped_eq_match_step toArray_eq_match_step toBitVec toBool
+toByteArray toExpr toFin toHandleType toInt toList toListLitAux toListRev toList_eq_match toNat toPoly toPoly' toPolyC
+trailingNode true tryCatch tryFinally uget unary unbounded unexpectedEof unit unsatisfiedConstraints
+unsupportedOperation unsupportedSyntax unzip unzipTR up userError uset utf8ByteSize value var vector₂_induction
+vector₃_induction version waiting write writeNew yield zero zipIdx zipIdx_succ zipWith zipWithAll zipWithM zipWithM'
+""".split())
+# The lexer reads a simple «in», «hiding», «renaming» or «scoped» as the bare word, which the open reader would take for
+# the keyword of open and stop (or skip) there: so these four are forbidden in «» anywhere, even in a comment or string.
+OPEN_KEYWORD = re.compile(r"«(in|hiding|renaming|scoped)»")
+OPEN_STOP = {"in", "hiding", "renaming"}
+OPEN_END = re.compile(r"\n\S")                           # a command goes on only in indented lines
+OPEN_NAME = re.compile(rf"\s*({IDENT})")
+DECLARED = re.compile(rf"\s+(?:(?:inductive|abbrev)\s+)?({IDENT})")   # after namespace, structure, inductive, class
 
 
 def command_heads(text):
@@ -215,6 +352,57 @@ def config_findings(text):
     return found
 
 
+def declared_names(text):
+    """The names, as written, of the namespaces, structures, inductives and classes that the file declares."""
+    found = set()
+    for _, e, w in command_heads(text):
+        m = DECLARED.match(text, e + len(w)) if w in ("namespace", "structure", "inductive", "class") else None
+        if m:
+            found.add("".join(m.group(1).split()))
+    return found
+
+
+def open_names(text, start):
+    """The namespaces of the open command whose `open` ends at start: the identifiers up to `(`, in, hiding, renaming or
+    the end of the command, after an optional `scoped`. None if there is none or something else follows them."""
+    end = OPEN_END.search(text, start)
+    seg, pos, names, first, stopped = text[:end.start() if end else len(text)], start, [], True, False
+    while (m := OPEN_NAME.match(seg, pos)):
+        name = "".join(m.group(1).split())
+        if name in OPEN_STOP:
+            stopped = True
+            break
+        if not (first and name == "scoped"):
+            names.append(name)
+        first, pos = False, m.end()
+    return names if names and (stopped or seg[pos:].lstrip()[:1] in ("", "(")) else None
+
+
+def open_ok(name, before, declared):
+    """Whether the namespace name may be opened after the names `before` in the same open (the four conditions)."""
+    parts = name.split(".")
+    if ALWAYS_FAIL & set(parts) or "_root_" in parts or "«" in name:
+        return False
+    if parts[0] in PROJECT_ROOTS or name in CORE_OK:
+        return True
+    return parts[0] not in INIT_PARTS and (
+        name in declared or any(b.split(".")[0] in PROJECT_ROOTS for b in before))
+
+
+def open_findings(text):
+    """The allow-list of the namespaces of `open`; text is without comments and the content of strings."""
+    found, declared = set(), declared_names(text)
+    for t in TOKEN.finditer(text):
+        if t.group() != "open" or text[t.start() - 1:t.start()] == ".":
+            continue
+        names = open_names(text, t.end())
+        if names is None:
+            found.add(f"unreadable open at line {text.count(chr(10), 0, t.start()) + 1}")
+        found |= {f"open outside the allowed namespaces: {n}" for k, n in enumerate(names or [])
+                  if not open_ok(n, names[:k], declared)}
+    return found
+
+
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
     continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
@@ -244,6 +432,7 @@ def command_findings(text):
               if not INTEGER.fullmatch(m.group(2)) or int(m.group(2)) > (HEARTBEATS_MAX if m.group(1) == "maxHeartbeats" else RECDEPTH_MAX)}
     found |= {"sleep <num>" for _ in SLEEP.finditer(text)}
     found |= config_findings(text)
+    found |= open_findings(text)
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
 
 
@@ -255,4 +444,5 @@ def forbidden_lean(src):
         return [f"unreadable Lean source ({e})"]
     risky = {f"notation or macro with a string Lean may read as a comment or part of a token: {first[:40]}" for first, body in decls
              if any(RISKY_ATOM.search(a) for a in re.findall(r'"((?:[^"\\]|\\.)*)"', body))}
-    return sorted(command_findings(text) | set(attribute_findings(text)) | risky)
+    keywords = {f"keyword of open written as «{m.group(1)}»: not allowed" for m in OPEN_KEYWORD.finditer(src)}
+    return sorted(command_findings(text) | set(attribute_findings(text)) | risky | keywords)

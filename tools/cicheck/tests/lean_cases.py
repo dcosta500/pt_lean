@@ -1,10 +1,10 @@
 """Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
 and the groups that give each verdict to the case function of cicheck.tests.self_test."""
 from . import each, run
-from ..lean_rules import CONFIG_FIELDS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
+from ..lean_rules import CONFIG_FIELDS, INIT_PARTS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
 
 # Lean: what runs at compile time or hides what does
-TYPICAL = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Nat in\nstructure S where\n  a : Nat\n"
+TYPICAL = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Classical in\nstructure S where\n  a : Nat\n"
            "  deriving Repr\n\ndef xs : List Nat := [\n  1,\n  2\n]\n\ndef doc : String := \"\nArtigo 1\ntext\"\n"
            "set_option maxRecDepth 2000 in\n@[simp] theorem t : True := trivial\nlocal notation \"ε\" => 0\n"
            "infixr:25 \" ⊕⊕ \" => Nat.add\nprivate theorem p : True := trivial\nnoncomputable def n : Nat := 0\n"
@@ -99,7 +99,7 @@ PASSES = (
     "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1", "@[simp ←] theorem t : True := trivial",
     "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1", "def xs! := 1", "def s := \"a {b} c #eval 1\"",
     "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
-    "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
+    "def a := 1\nend", "end Foo", "def a := (open Classical in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
     "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
     "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel",
     "theorem t : 1 + 1 = 2 := by\n  simp <;> decide +revert", "theorem t : 1 + 1 = 2 := by simp +kernel [x] at h",
@@ -162,6 +162,57 @@ DBG_FAILS = (
     "def x := dbgStackTrace fun _ => 1", "def x := dbgTraceVal 1", "theorem t : f 1 = true := by decide +native"
 )
 
+BAD_ROOTS = "IO Lean System Lake EIO BaseIO ST Task".split()      # the namespaces of code that runs (ALWAYS_FAIL)
+
+OPEN_FAILS = (
+    "open Nat", "open scoped Nat", "open Nat (succ)", "open Nat hiding succ", "open Nat renaming succ → s",
+    "open Nat in\ndef x := 1", "def x := (open Nat in 1)", "open Law.Lake", "open Law Law.Task.X",
+    "namespace Nat\nend Nat\nopen Nat", "inductive Option where\n  | a\nopen Option", "open Foo", "open Date",
+    "open Classical Date", "open Law Nat", "open «a b»", "open", "def x := (open)", "open Law; def x := 1",
+    "open Law :=",
+    "namespace ST\nnamespace Prim\nend Prim\nopen Prim", "namespace ST\nopen Law Prim",
+    "namespace Task\nnamespace Priority\nend Priority\nopen Priority in\ndef x := 1",
+    "open Law _root_.Std",
+    "namespace _root_.Std\nend _root_.Std\nopen _root_.Std", "namespace Std\nnamespace Format\nend Format\nopen Format",
+    "namespace Prim\nend Prim\ndef ST.zz := (open Prim in 1)",
+    "open Law Order", "namespace Order\nend Order\nopen Order", "namespace Prim\nend Prim\nopen Prim",
+    # the current namespace is never read: whatever sets it, a name like a component of Init fails
+    "namespace Prim\nend Prim\nclass\nabbrev ST.C := Inhabited (let _ := (open Prim in @mkRef); Nat)",
+    "namespace Law\nend Law\nclass\nabbrev ST.C := Inhabited (let _ := (open Law Prim in @mkRef); Nat)",
+    "class\nabbrev Task.C := Inhabited (let _ := (open Priority in @Priority.default); Nat)\n"
+    "namespace Priority\nend Priority",
+    *[f"namespace Prim\nend Prim\n{d}" for d in (
+        "private def ST.zz := (open Prim in 1)", "protected def ST.zz := (open Prim in 1)",
+        "noncomputable def ST.zz := (open Prim in 1)", "@[simp] theorem ST.t : True := (open Prim in trivial)",
+        "def\n  ST.zz := (open Prim in 1)")],
+    # «...» that is not a simple name is the atom «x», which hides an Init component (GetElem?, get!): it fails
+    "namespace Law\nend Law\nopen Law «GetElem?»", "namespace «GetElem?»\nend «GetElem?»\nopen «GetElem?»",
+    "namespace Array\nnamespace «findIdx?»\nend «findIdx?»\nopen «findIdx?»\nend Array", "open «Law.Date»",
+    "open «Prim»", "open «x y»", "open Law.«GetElem?».x", "open «GetElem?» in\ndef x := 1",
+    "def x := (open Law «get!» in 1)",
+    # the lexer reads a simple «in», «hiding», «renaming» or «scoped» as the keyword of open: forbidden in «»
+    "namespace Law\nend Law\nnamespace «in»\nend «in»\ndef ST.zz := (open Law «in» Prim in @mkRef)",
+    "open Law «hiding» Prim", "open Law «renaming» Prim", "open «scoped» Prim", "open Law «in»", "def «in» := 1",
+    "open scoped", "open scoped in\ndef x := 1", "open Law )", "open Classical.Foo",
+    *[f"open {x}" for x in BAD_ROOTS], *[f"open Law {x}" for x in BAD_ROOTS],
+    *[f"def a := (open {x} in 1)" for x in BAD_ROOTS]
+)
+
+OPEN_PASSES = (
+    "open Law", "open Law.Prazos (addMonths)", "open Law.Prazos (addMonths\n  addC)", "open PtLaw PtLaw.Acts",
+    "open Gen.X",
+    "open scoped Law", "open Law hiding x", "open Law renaming a → b", "open Law\n  Law.Date", "open Law Date",
+    "open Law Law.Date Law.Prazos", "open Classical in\ndef x := 1", "open Mod in\ndef x := 1",
+    "inductive Ramo where\n  | a\nopen Ramo in\ndef x := a", "structure Frame where\n  a : Nat\nopen Frame",
+    "namespace Foo\nend Foo\nopen Foo", "class Foo (a : Nat) where\nopen Foo", "open Law Date in\ndef x := 1",
+    "namespace Foo\nnamespace Bar\nend Bar\nopen Bar", "namespace Foo\nend Foo\ndef Foo.x := (open Foo in 1)",
+    "namespace Foo\nend Foo\ndef Nat.x := (open Foo in 1)", "namespace Nat\nnamespace Foo\nend Foo\nopen Foo\nend Nat",
+    "def Date.x := (open Law Date in 1)",
+    # a simple «name» is read by the lexer as the name, which is what Lean opens
+    "open «Law»", "open Law «Date»",
+    "def a := (open Law Date in 1)", "open Law\ndef x := 1", "def ccOpen := 1\ndef opened := 2"
+)
+
 
 def typical_cases(case):
     case("lean: a typical file of main passes", forbidden_lean(TYPICAL) == [])
@@ -190,6 +241,23 @@ def config_cases(case):
          not [f for f in CONFIG_FIELDS if len(f) == 1] and not SUM_NAMES & CONFIG_FIELDS)
 
 
+def open_cases(case):
+    # the namespaces of `open`: a project root, Classical, Mod, a name the file declares or one that follows Law
+    each(case, OPEN_FAILS, lambda src: f"open: {src.splitlines()[0][:40]!r} fails",
+         lambda src: forbidden_lean(src) != [])
+    each(case, OPEN_PASSES, lambda src: f"open: {src.splitlines()[0][:40]!r} passes",
+         lambda src: forbidden_lean(src) == [])
+    case("open: a keyword of open in «» is named",
+         "keyword of open written as «hiding»: not allowed" in forbidden_lean("open Law «hiding» Prim"))
+    case("open: the message names the namespace",
+         "open outside the allowed namespaces: Nat" in forbidden_lean("open Nat"))
+    local = "Alinea Classe CrimeDuplaUtilizacao Frame Item Office Posto Ramo".split()      # the local names of main
+    case("open: INIT_PARTS has the components of code that runs, Nat, Classical, Mod, Prim, Format, Order, Priority",
+         set(BAD_ROOTS) - {"Lake"} | set("Nat Classical Mod Prim Format Order Priority".split()) <= INIT_PARTS)
+    case("open: INIT_PARTS has more than 1000 names, none of the project nor of the local names of main",
+         len(INIT_PARTS) > 1000 and not {"Law", "PtLaw", "Gen", "Lake", "Date", *local} & INIT_PARTS)
+
+
 def lexer_cases(case):
     # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
     each(case, LEXER_FAILS, lambda src: f"lexer: {src.splitlines()[0][:30]!r} fails", lambda src: forbidden_lean(src) != [])
@@ -213,7 +281,7 @@ def dbg_cases(case):
     case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
 
 
-GROUPS = [typical_cases, fail_cases, pass_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases]
+GROUPS = [typical_cases, fail_cases, pass_cases, open_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases]
 
 
 def all_cases(case):
