@@ -237,7 +237,8 @@ NUMBER_FAILS = (
     "def a := 1e+open Nat", 'def a := 0b1_IO.println "x"', "def a := 0open Task.Priority",
     "def a := 1.open Task.Priority in\ndef b := dedicated", "def a := 2.open Task.Priority in\ndef b := dedicated",
     "def a := 1_0.open Task.Priority in\ndef b := dedicated", "def a := 1.open ST.Prim in\ndef b := 1",
-    "def a := x|>.open Task.Priority in\ndef b := dedicated"
+    "def a := x|>.open Task.Priority in\ndef b := dedicated", "def a := 1.sleep 5", "def a := 1sleep 5000",
+    "def a := 0xFsleep 300", "def a := 1_0sleep 300"
 )
 
 

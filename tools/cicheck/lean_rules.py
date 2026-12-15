@@ -15,7 +15,7 @@ BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac 
 # whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them.
 # autoParam T c runs c, a Lean.Syntax, in the interpreter when an argument is elaborated, with no command or tactic; Lean and
 # Syntax are its ingredients (main has none of the three). `sleep` is not here: main has a parameter of that name, so only the
-# tactic `sleep <num>` fails (SLEEP).
+# tactic `sleep <num>` fails (SLEEP_NUM).
 # OfNat: the decimal of (splits := 200) is elaborated as OfNat.ofNat Nat 200 inst (Lean/Elab/BuiltinTerm.lean:192-210, class in
 # Init/Prelude.lean:1219), and a user instance `OfNat Nat 200` is the one found: the interpreter then evaluates the config with
 # it (round 9 gate). Of the classes of literals and coercions, only OfNat enters a value that is allowed (main has no use of
@@ -49,7 +49,7 @@ DISCH = re.compile(r"\s*omega\s*\)")                     # simp (disch := omega)
 # a negation `-x` in 35 places of main; a config item with a term, `(x := term)`, is caught by NAMED_ARG wherever it is.
 PLUS_OPTIONS = {"kernel", "revert"}
 SUM_NAMES = {"b", "i"}                         # after an operand, as measured in main: a+b, 1+i
-SLEEP = re.compile(rf"(?<!{WORD_REST})sleep\s+[0-9]")           # the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
+SLEEP_NUM = re.compile(r"\s+[0-9]")            # after the word sleep: the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
 HEARTBEATS_MAX = 4000000                       # the largest maxHeartbeats of main
 RECDEPTH_MAX = 200000                          # the largest maxRecDepth of main
 # The fields of the 29 structures whose name has Config in Init/, Std/ and Lean/ of 4.23.0, with the fields they inherit by
@@ -445,6 +445,8 @@ def command_findings(text):
         w = t.group()
         if w in BANNED or w.startswith(("dbg", "include_")):
             found.add(w)
+        elif w == "sleep" and SLEEP_NUM.match(text, t.end()):
+            found.add("sleep <num>")
         elif w in COMMAND_WORDS and t.start() not in heads and not (
                 w in ("end", "deriving") or w == "instance" and prev == "deriving" and not text[last:t.start()].strip()
                 or w in ("open", "set_option") and any(
@@ -457,7 +459,6 @@ def command_findings(text):
     found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
     found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)
               if not INTEGER.fullmatch(m.group(2)) or int(m.group(2)) > (HEARTBEATS_MAX if m.group(1) == "maxHeartbeats" else RECDEPTH_MAX)}
-    found |= {"sleep <num>" for _ in SLEEP.finditer(text)}
     found |= config_findings(text)
     found |= open_findings(text)
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
