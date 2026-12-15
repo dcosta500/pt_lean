@@ -1,0 +1,220 @@
+"""Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
+and the groups that give each verdict to the case function of ci_check.self_test."""
+from . import each, run
+from ..lean_rules import CONFIG_FIELDS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
+
+# Lean: what runs at compile time or hides what does
+TYPICAL = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Nat in\nstructure S where\n  a : Nat\n"
+           "  deriving Repr\n\ndef xs : List Nat := [\n  1,\n  2\n]\n\ndef doc : String := \"\nArtigo 1\ntext\"\n"
+           "set_option maxRecDepth 2000 in\n@[simp] theorem t : True := trivial\nlocal notation \"ε\" => 0\n"
+           "infixr:25 \" ⊕⊕ \" => Nat.add\nprivate theorem p : True := trivial\nnoncomputable def n : Nat := 0\n"
+           "def «Transferências correntes» := 1\nderiving instance Repr for S\nend Foo\n")
+
+FAILS = (
+    "import «Lean»\nopen Lean Meta Simp\ndef foo (n : Nat) : Nat := n\nsimproc [simp] boom (foo _) := fun _ => do\n"
+    "  «IO».println \"RAN\"\n  return .continue\nexample : foo 1 = 1 := by simp",
+    "def s : String := \"{ /- \"\n#eval IO.println \"RAN3\"\ndef t : String := \"-/ }\"", "dbg_trace \"x\"",
+    "def s := s!\"a\"", "def s := f!\"a\"", "def c := 'a's!\"x\"", "def s := m! \"a\"", "def s := Macro.trace[x] \"a\"",
+    "def foo := 1 simproc [simp] boom (foo _) := fun _ => 1", "def a := 1 run_cmd foo", "def a := 1initialize x : Nat := 1",
+    "def a := 1 open IO", "#guard true", "/- c -/ #eval 1", "example : True := by_elab pure ()",
+    "def a : Nat := unsafeCast (1 : Nat)", "macro \"t\" : tactic => `(tactic| exact $(dbgTrace \"x\" fun _ => 1))", "export IO (println)", "opaque f : Nat", "import Init", "import Law.«X»",
+    "import Law.Common Lean", "prelude", "module", "set_option trace.Meta true", "foo bar", "def f := 1\n(foo)\n.x",
+    "def f := IO.println \"x\"", "#eval 1 + 1", "syntax \"foo\" : term", "theorem t : True := sorry", "-- note\n#eval 1",
+    "def s := \"--\"; #eval 1", "def s := \"/-\"\n#eval 1\ndef t := \"-/\"", "/- a /- b -/ #eval 1 -/ #eval 2",
+    "import Lean", "import Lean.Elab.Command", "run_cmd foo", "@[extern \"c\"] def f := 1",
+    "@[inline, extern \"c\"] def f := 1", "initialize x : IO.Ref Nat <- IO.mkRef 0", "elab \"foo\" : term => pure x",
+    "axiom a : False", "unsafe def f := 1", "set_option maxHeartbeats 0 in\nexample := rfl", "def c := '\"'\n#eval 1",
+    "def «--» := 1; #eval IO.println \"x\"", "def «/-» := 1\n#eval 1\ndef «-/» := 2", "def «\"» := 1\n#eval 1",
+    "def «'» := 1\n#eval 1", "def «x» := 1\n#eval 1", "def «x» := 1; sorry", "def «a b» := 1\n  initialize x := 1",
+    "attribute [extern \"c\"] f", "attribute  [ inline, extern ] f", "attribute [local simp, extern \"c\"] f",
+    "open IO in\ndef foo : IO Unit := do let _ ← Process.output {cmd := \"sh\"}\n@[init foo] opaque bar : Unit",
+    "attribute [init foo] bar", "def f : Nat := (unsafeBaseIO (pure 1))", "@[simp, builtin_init x] def f := 1",
+    "@[implemented_by g] def f := 1", "@[csimp] theorem t : f = g := rfl", "attribute [instance] foo",
+    "@[reducible, macro x] def f := 1", "@[simp, simp [x], extern \"c\"] def f := 1", "@[] def f := 1",
+    "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1",
+    "/- #eval 1", "def «a := 1", "def s := 'ab'", "def x := 1 ''",
+    "notation \"q\\\"\" => 1\ndef x := q\" #eval 1",
+    "macro \"boom\" : command => do let t ← `((2 + 2 : Nat)); pure ⟨Lean.Syntax.node Lean.SourceInfo.none `Lean.Parser.Command.eval"
+    " #[Lean.mkAtom (\"#ev\" ++ \"al\"), t.raw]⟩\nboom", "macro \"x\" : tactic => do skip", "macro \"x\" : term => `(1)",
+    "macro_rules\n  | `(x) => `(y)", "macro \"x\" : tactic => `(tactic| skip) <|> pure (Lean.mkIdent `x)",
+    "macro \"x\" : tactic =>\n  `(tactic| exact $(Lean.quote 1))", "macro \"x\" : tactic => `(tactic| exact t.raw)",
+    "macro \"x\" v:term : command => `(tactic| skip)", "macro \"x\" v:foo : tactic => `(tactic| skip)",
+    "open Lean in macro \"x\" : tactic => `(tactic| skip)", "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom",
+    "infixl:65 \" +++ \" => Syntax.mk",
+    'def s : String := include_str "x"', 'def s := include_bytes "x"', 'def s := «include_str» "x"',
+    'theorem t : True := by decide (config := { kernel := true, x := System.FilePath.mk "a" })',
+    'theorem t : True := by decide\n  (config := { kernel := true })', 'theorem t : True := by simp ( config:= {})',
+    'def x := timeit "a" (pure ())', 'def x := allocprof "a" (pure ())', 'def x := panic! "x"',
+    'def x := Lean.Elab.evalExpr', 'def x := System.FilePath.mk "a"', 'open System in\ndef x := 1',
+    'theorem t : True := by simp +foo', 'theorem t : True := by decide +kernel +foo',
+    'theorem t : True := by decide +native', 'theorem t : True := by omega +x',
+    'theorem t : True := by\n  simp_all?\n    +arith\n  trivial', 'theorem t : True := by simp +«x y»',
+    'theorem t : True := by decide (kernel := true)', 'theorem t : True := by simp (maxSteps := 10) [h]',
+    'theorem t : True := by omega (splitDisjunctions := false)', 'theorem t : True := by norm_num1 +foo',
+    'theorem t : True := by simp +«foo»', 'theorem t : True := by simp + «foo»',
+    'theorem t : True := by simp (maxSteps := 10)', 'theorem t : True := by grind (splits := x)',
+    'theorem t : True := by grind (splits := 0x10)', 'theorem t : True := by grind (splits := 1 + 1)',
+    'theorem t : True := by grind (splits := 200) (maxSteps := 5)', 'theorem t : True := by grind (splits := 200) +foo',
+    'theorem t : True := by decide +kernel (zeta := true)', 'theorem t : True := by simp?! (x := 1)',
+    'theorem t : True := by simp_arith! +foo', 'theorem t : True := by decide(kernel := true)',
+    'theorem t : True := by decide+foo', 'theorem t : True := by grind? (ematch := 1)',
+    'theorem t : True := by mvcgen +foo', 'theorem t : True := by try? +foo',
+    'set_option maxHeartbeats 00 in\nexample := rfl', 'set_option maxHeartbeats 0x0 in\nexample := rfl',
+    'set_option maxHeartbeats 0b0 in\nexample := rfl', 'set_option maxHeartbeats 0_0 in\nexample := rfl',
+    'set_option maxRecDepth 0 in\nexample := rfl', 'set_option maxRecDepth 0400 in\nexample := rfl',
+    'set_option maxRecDepth 1e3 in\nexample := rfl', 'set_option maxHeartbeats\nexample := rfl',
+    'theorem t : x := by\n  .decide (kernel := (panic "x" : Bool))', 'theorem t : x := by\n  .simp (maxSteps := 1)',
+    'theorem t : x := by · .decide +foo', 'theorem t : x := by grind on_failure x',
+    # gate of round 8, 1-4 (text only): an atom, a ' or a letter-like character before the item, autoParam
+    'theorem t : x := by simp? ! (maxSteps := (panic "RAN" : Nat))', 'theorem t : x := by simpa ? (x := (panic "RAN" : Nat))',
+    'theorem t : x := by decide (disch\' := 1) (kernel := (panic "RAN" : Bool))',
+    'theorem t : x := by decide (disch! := 1) (kernel := (panic "RAN" : Bool))',
+    'theorem t : x := by decide +kernel! (kernel := (panic "RAN" : Bool))',
+    'theorem t : x := by decide (№ := 1) (kernel := (panic "RAN" : Bool))',
+    'theorem t : x := by decide (disch.x := 1) (kernel := (panic "RAN" : Bool))',
+    'theorem t : x := by decide (discharger := 1) (kernel := (panic "RAN" : Bool))',
+    'theorem t : x := by decide+native', 'theorem t : x := by decide +kernel+native', 'theorem t : x := by decide + «native»',
+    'theorem t : x := by decide +«native»', 'theorem t : x := by decide +native!', 'theorem t : x := by decide +h', 'theorem t : x := by decide+h', 'theorem t : x := by decide+c', 'def x := a+h', 'def x := a+bb',
+    'theorem t : x := by decide (a.«b» := 1)', 'theorem t : x := by decide («a».b := 1)', 'theorem t : x := by decide (a. b := 1)',
+    'theorem t : x := by decide ( a .b := 1)', 'theorem t : x := by decide («have» := 1)', 'theorem t : x := by decide («x y» := 1)',
+    'theorem t : x := by decide (kernel := true)', 'theorem t : x := by simp (disch := decide) [f]',
+    'theorem t : x := by simp (disch := omega; decide) [f]', 'theorem t : x := by simp (disch := omega)\' [f]',
+    'theorem t : x := by simp (disch := (panic "x" : Nat)) [f]', 'theorem t : x := by simp (discharger := omega) [f]',
+    'theorem t : x := by grind (splits := 200 + x)', 'theorem t : x := by grind (splits := 00)',
+    # round 9 gate: a user instance of OfNat is what the interpreter finds for the 200 of (splits := 200)
+    'instance : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩\ntheorem t : True := by grind (splits := 200)',
+    '@[instance] def x : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩', 'def x : OfNat Nat 200 := ⟨1⟩', 'instance : «OfNat» Nat 200 := ⟨1⟩',
+    'instance (priority := high) : OfNat Nat n := ⟨1⟩', 'def x := OfNat.ofNat 1', 'class C extends OfNat Nat 200',
+    'def x := autoParam Nat c', 'def x := Syntax.missing', 'def x : Lean.Syntax := c', 'def x := Lean',
+    'theorem t : x := by sleep 1000', 'theorem t : x := by sleep 0x10', 'theorem t : x := by sleep 0b1', 'theorem t : x := by sleep\n  0o7',
+    'theorem t : x := by decide <;> sleep 5', 'set_option maxHeartbeats 4000001 in\nexample := rfl',
+    'set_option maxRecDepth 200001 in\nexample := rfl', 'set_option maxHeartbeats 99999999999 in\nexample := rfl'
+)
+
+PASSES = (
+    "/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
+    "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
+    "def f (x' : Nat) := x'", "def MonadIO.x := 1", "def «#eval» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
+    "/- «x -/\ndef f := 1", "attribute [simp] f", "def Lakes := 1", "@[simp] theorem t : True := trivial",
+    "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1", "@[simp ←] theorem t : True := trivial",
+    "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1", "def xs! := 1", "def s := \"a {b} c #eval 1\"",
+    "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
+    "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
+    "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
+    "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel",
+    "theorem t : 1 + 1 = 2 := by\n  simp <;> decide +revert", "theorem t : 1 + 1 = 2 := by simp +kernel [x] at h",
+    "theorem t : 1 + 1 = 2 := by decide +kernel +revert", "include Foo", "def x := a+b-c", "def y := a + b - c", "def f (x : Int) := (-x) + -x",
+    "theorem t (x : Int) : -x = -x := by omega", "def f := foo.decide -y", "def s := \"include_str System panic! (config := 1) +foo\"",
+    "-- include_str System\ndef f := 1", "def Systems := 1", "def includes := 1", "theorem t : x = -y := by\n  rw [show -a = -a from rfl]",
+    "set_option maxHeartbeats 400000 in\nexample := rfl", "set_option maxRecDepth 2000 in\nexample := rfl",
+    "set_option maxHeartbeats 1 in\nexample := rfl",
+    "theorem t : True := by grind (splits := 200)", "theorem t : True := by grind (splits := 0)",
+    "theorem t : True := by exact f (n := 1)", "def x := f (n := 1) (m := 2)", "theorem t : True := by exact -x",
+    # old verdicts that changed (round 9): `-x` has no rule (it only sets a Bool to false), and `+ x` with a space is not a config item
+    "theorem t : True := by simp -zeta", "theorem t : True := by decide -kernel", "theorem t : True := by simp + foo",
+    "def f (x : Int) := if x < 0 then -x else x", "def g (sleep : Bool) := if sleep then 1 else 0", "def x := a+b",
+    "def x := n-1", "def x := x-y", "def x := 1+i + (n+1+i)", "def x := a+b", "def x := (a)+b+i", "theorem t : True := by decide +kernel", "theorem t : True := by decide +revert",
+    "theorem t : True := by decide+kernel", "theorem t : True := by decide +kernel +revert",
+    "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch :=\n  omega) [f]",
+    "theorem t : x := by grind (splits := 200)", "def x := f (a := 1) (b := 2) (c := 3) (d := 4) (d1 := 1) (d2 := 2) (f := g)",
+    "def x := f (j := 1) (k := 2) (l := 3) (m := 4) (n := 5) (n1 := 1) (n2 := 2) (p := 3) (rs := 1) (L := 1) (R := 2)",
+    "theorem t : True := by (have := h; omega)", "theorem t : True := by exact (a := 1)", "def x := Nat.pow_lt_pow_left h (n := n) (by omega)",
+    "def myOfNat := 1", "-- instance : OfNat Nat 200 := ⟨1⟩\ndef f := 1", 'def s := "OfNat Nat 200"', "def OfNats := 1",
+    "def x := 1 + sleep", "def x := sleep + 1", "def x := f sleep (sleep + 1)", "def «sleep 1» := 1", "-- sleep 1\ndef f := 1",
+    "def s := \"sleep 1000\"", "set_option maxHeartbeats 4000000 in\nexample := rfl", "set_option maxRecDepth 200000 in\nexample := rfl",
+    "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch := omega) [f]",
+    "theorem t : True := by simp +kernel (disch := omega) [f]", "def y := x.simp (n := 1)",
+    "theorem t : True := by\n  decide +kernel\n  -- c\n  trivial", "def x := Nat.decide - y", "def x := simpa_x - y",
+    "theorem t : True := by grind (splits := 200) +kernel",
+    "def y := (f x).decide (n := 1)", "def y := x.simp (n := 1) [h]"
+)
+
+LEXER_FAILS = (
+    'def t : True \\/-True := Or.inl trivial\n#eval 1\n-- -/', 'def x := a <-- b\n#eval 1', "def x := f 1'\"'\n-- \"", "def x := y.'\"'",
+    "def x := !'\"'", 'def x := y.r"a\\" "#eval 1 --"', "def x := #check'\"'", "def x := y[0]'\"'", 'def x := f"a"', 'def x := a--b\n#eval 1',
+    "def x := f 1'", "def x := '\\q'", '/-/- -/ #eval 1 -- -/', 'def y := 1 /--/ "\n-/ #eval 1\n-- "', 'def s := "\\q #eval 1"', 'def s := "\\xZZ"', "def x := 'a''b'", "def x := \"a\"'b'"
+)
+
+LEXER_READ = (
+    "def x' := 1", "def f := 'a'", "def f := ('a', \"b\")", 'def f := g "a" ["b", "c"]', "def f := x' + y.z'\n  -- c\n/- d -/", "def f := !x' && ⟨h₂', 'b'⟩",
+    'def f := r"a" ++ r#"b"#', "def f := '\\n'", 'def s := "a\\n\\x41\\u00e9\\\\"', 'def s := "a\\\n  b"', "def f := ⟨\"a\", 'b'⟩"
+)
+
+MIXFIX_LABEL = (
+    'notation "q\\"" => 1', 'local notation "q--" => Nat', '@[simp] local notation "a" => 1',
+    '/-- d -/\nscoped infixr:25 " x " => f', 'infixl:65 " + " => f', 'prefix:max "-" => f', 'postfix:max "!" => f',
+    'infix " x " => f', 'private macro "x" : tactic => `(tactic| skip)', 'open Lean in\nnotation "q--" => 1',
+    '@[inherit_doc]\nnotation "x" => 1', 'macro "foo" : tactic => `(tactic| omega)', 'macro "x" : tactic =>\n  `(tactic| skip)'
+)
+
+MIXFIX_FAILS = (
+    'notation "q--" => 1\ndef x := q-- #eval (40 + 2 : Nat)', 'notation "q/-" => 1\ndef x := q/- #eval 1\n-/',
+    'notation "q--" => 1', 'macro "x\\y" : tactic => `(tactic| skip)', 'infixl:65 " ' + "'" + ' " => f',
+    'def x := 1 notation "q--" => 1', 'def x := 1 macro "q" : tactic => `(tactic| skip)', 'def x := 1 infixl:65 " + " => f',
+    'def x := 1 prefix:max "-" => f', 'def x := 1 postfix:max "!" => f', 'def x := 1\n  notation "a" => 1',
+    'local notation "Dia" => Nat\n  def x := 1 notation "a" => 1'
+)
+
+DBG_FAILS = (
+    "def f (n : Nat) : Bool := dbgTrace \"RAN\" fun _ => n == 1\ntheorem t : f 1 = true := by decide +native",
+    "def g : Bool := f 1\ntheorem t : g = true := Lean.ofReduceBool g true rfl", "def x := Lean.reduceBool f", "def x := Lean.reduceNat f",
+    "def x := Lean.trustCompiler", "def x := dbgTraceIfShared \"a\" 1", "def x := dbgSleep 1 fun _ => 1",
+    "def x := dbgStackTrace fun _ => 1", "def x := dbgTraceVal 1", "theorem t : f 1 = true := by decide +native"
+)
+
+
+def typical_cases(case):
+    case("lean: a typical file of main passes", forbidden_lean(TYPICAL) == [])
+
+
+def fail_cases(case):
+    each(case, FAILS, lambda src: f"lean: {src.splitlines()[-1][:40]!r} fails", lambda src: (forbidden_lean(src) or new_decls(src)) != [])
+
+
+def pass_cases(case):
+    each(case, PASSES, lambda src: f"lean: {src.splitlines()[0][:40]!r} passes", lambda src: forbidden_lean(src) == [])
+
+
+def config_cases(case):
+    # the names allowed as named arguments are not config fields of Init, Std or Lean 4.23.0 (CONFIG_FIELDS): if one is, `tac (n := 1)` is
+    # a config item the interpreter evaluates. Whoever adds a name to NAMED_ARGS that is a field of a tactic config fails here.
+    clash = sorted(NAMED_ARGS & CONFIG_FIELDS)
+    case(f"config: no named argument allowed is a field of a *Config* structure {clash}", not clash)
+    case("config: the instance of the gate is found as OfNat", "OfNat" in forbidden_lean('instance : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩\ngrind (splits := 200)'))
+    case("config: @[instance] def x : OfNat is found as OfNat", "OfNat" in forbidden_lean('@[instance] def x : OfNat Nat 200 := ⟨1⟩'))
+    case("config: a glued +n says to write the sum with spaces", any("with spaces" in f and "+n" in f for f in forbidden_lean("def x := a+n")))
+    case("config: CONFIG_FIELDS has native, kernel, zeta, maxSteps and splits, and the fields of omega, rw and contradiction",
+         {"native", "kernel", "zeta", "maxSteps", "splits", "splitDisjunctions", "newGoals", "useDecide"} <= CONFIG_FIELDS
+         and len(CONFIG_FIELDS) > 100)
+    case("config: no field has one letter (`h` was only in a docstring of Contradiction.Config), and the sums b and i are not fields",
+         not [f for f in CONFIG_FIELDS if len(f) == 1] and not SUM_NAMES & CONFIG_FIELDS)
+
+
+def lexer_cases(case):
+    # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
+    each(case, LEXER_FAILS, lambda src: f"lexer: {src.splitlines()[0][:30]!r} fails", lambda src: forbidden_lean(src) != [])
+    each(case, LEXER_READ, lambda src: f"lexer: {src.splitlines()[0][:30]!r} is read", lambda src: forbidden_lean(src) == [])
+
+
+def mixfix_cases(case):
+    # notations and macros: only what main has, the rest needs the label decisão-humana (A of round 4)
+    dia = 'local notation "Dia" => Nat'
+    case("mixfix: a declaration copied from main passes", new_decls(dia) == [] and forbidden_lean(dia) == [])
+    case("mixfix: the same with another atom needs the label", new_decls('local notation "Dix" => Nat') != [])
+    case("mixfix: the same without local needs the label", new_decls('notation "Dia" => Nat') != [])
+    case("mixfix: a trailing blank and a docstring above do not matter", new_decls("/-- doc -/\n" + dia + "  \n\ndef x := 1") == [])
+    case("mixfix: a line added to a declaration of main needs the label", new_decls(dia + "\n  #eval 1") != [])
+    each(case, MIXFIX_LABEL, lambda src: f"mixfix: {src.splitlines()[-1][:40]!r} needs the label", lambda src: new_decls(src) != [])
+    each(case, MIXFIX_FAILS, lambda src: f"mixfix: {src.splitlines()[-1][:40]!r} fails, label or not", lambda src: forbidden_lean(src) != [])
+
+
+def dbg_cases(case):
+    each(case, DBG_FAILS, lambda src: f"lean: {src.splitlines()[-1][:40]!r} fails", lambda src: forbidden_lean(src) != [])
+    case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
+
+
+GROUPS = [typical_cases, fail_cases, pass_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases]
+
+
+def all_cases(case):
+    run(case, GROUPS)
