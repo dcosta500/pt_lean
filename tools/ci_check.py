@@ -9,7 +9,8 @@
 
 The --pr mode never checks out, compiles or runs anything of the PR: files, commits and comments are read through the
 API, and a changed .py file is only compile()d, never executed.
-CI runs it as python3 -I: it imports only the standard library, and a new tools/*.py cannot shadow a module of it.
+CI runs it as python3 -I: it imports only the standard library and its own package tools/cicheck, loaded by path, so a new
+tools/*.py cannot shadow a module of the standard library.
 
 Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope ('### Scope' or '### Âmbito');
 no forbidden construct in changed Lean files; no binary file, symlink or submodule; Law/Acts modules have a header;
@@ -26,7 +27,7 @@ only change .github/workflows/** and .github/dependabot.yml. A sync PR (branch s
 and the DCO, but not from decisão-humana: it still needs the label when it changes tools/ci_check.py or
 .github/workflows/, or changes .claude/settings.json.
 """
-import argparse, hashlib, json, os, re, subprocess, sys, time, urllib.parse
+import argparse, hashlib, importlib.util, json, os, re, subprocess, sys, time, urllib.parse
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "dcosta500/pt_lean")
 SENSITIVE = ["CLAUDE.md", "CHARTER.md", "CONTRIBUTING.md", ".claude/**", ".github/**", "tools/ci_check.py",
@@ -45,153 +46,23 @@ SPECIAL_MODES = {"120000": "a symlink", "160000": "a submodule"}
 AGENT_PATHS = [".claude/agents/**/*.md", ".claude/skills/**/*.md", ".claude/commands/**/*.md"]
 AGENT_KEYS = ("hooks", "allowed-tools", "tools", "permissionMode", "mcpServers")   # frontmatter keys that grant power
 DEPENDABOT_PATHS = [".github/workflows/**", ".github/dependabot.yml"]
-ATTRIBUTES = {"simp", "inherit_doc"}         # the attributes main uses; adding one is a change to this file (decisão-humana)
 TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded", "data-gap"}  # tools/FORMALIZING.md
-# Lean is read against allow-lists in a closed universe: no import but Law, PtLaw and Gen (they import nothing else, so
-# only Init is loaded). A word of COMMAND_WORDS may only start an allowed command at column 0; the rest is checked by
-# command_findings. The first words are the same rule as tools/batches.py check; the rest runs code when the module
-# compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
-BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
-             " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure autoParam Lean Syntax OfNat".split())
-# and every word that starts with dbg or include_ (include_str reads any file when the module compiles); System is the
-# whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them.
-# autoParam T c runs c, a Lean.Syntax, in the interpreter when an argument is elaborated, with no command or tactic; Lean and
-# Syntax are its ingredients (main has none of the three). `sleep` is not here: main has a parameter of that name, so only the
-# tactic `sleep <num>` fails (SLEEP).
-# OfNat: the decimal of (splits := 200) is elaborated as OfNat.ofNat Nat 200 inst (Lean/Elab/BuiltinTerm.lean:192-210, class in
-# Init/Prelude.lean:1219), and a user instance `OfNat Nat 200` is the one found: the interpreter then evaluates the config with
-# it (round 9 gate). Of the classes of literals and coercions, only OfNat enters a value that is allowed (main has no use of
-# it): `true` of +x is the constant Bool.true (Lean/Elab/Tactic/Config.lean:36), OfScientific is for 200.0 (not matched by
-# SPLITS), String and Char literals have no class, and NatCast and Coe* need a type mismatch, which `200 : Nat` does not have.
-FORBIDDEN = re.compile(r"Macro\.trace|\(\s*config\s*:=")    # (config := t) is a term the interpreter evaluates
-INTEGER = re.compile(r"[1-9][0-9]*")            # the value of maxHeartbeats and maxRecDepth: decimal, so 00, 0x0, 0b0 and 0_0 fail
-# Config items are not read from the name of a tactic (an atom, a ' or a letter-like character between the name and the item
-# cut that reading short, and Lean's identifier has more characters than a regex of words): everywhere in the code, outside
-# comments and strings, each `(x :=` and each `+x` is read and checked. An identifier is Lean's: isIdFirst, isIdRest and
-# isLetterLike of Init/Meta.lean (letters, letter-likes, _, digits, ', !, ? and sub-scripts), with dots, and «...».
-# letter-like characters of Lean's isLetterLike (Init/Meta.lean): Greek but lambda, Pi and Sigma, Coptic, Latin-1 and Extended-A, ...
-LETTERLIKE = "\u03b1-\u03ba\u03bc-\u03c9\u0391-\u039f\u03a1\u03a2\u03a4-\u03a9\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f\U0001d49c-\U0001d59f\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
-IDENT_FIRST = f"[A-Za-z_{LETTERLIKE}]"
-IDENT_REST = f"[A-Za-z0-9_'!?{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]"
-IDENT_PART = f"(?:{IDENT_FIRST}{IDENT_REST}*|«x»)"
-IDENT = f"{IDENT_PART}(?:\\s*\\.\\s*{IDENT_PART})*"       # spaces around the dots: Lean rejects them, so they fail instead of passing
-NAMED_ARG = re.compile(rf"\(\s*({IDENT})\s*:=")
-SIGN_PLUS = re.compile(rf"\+(?:({IDENT})|\s*(«x»))")           # + glued to an identifier (or to a «...» that had blanks before it)
-OPERAND = re.compile(rf"[A-Za-z0-9_'!?)\]}}⟩»{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]")
-# The named arguments of functions of the project itself (measured in main: 22 identifiers of `(x :=`, 18 of them here): names
-# of arguments of functions and lemmas of the project (and of Init's, as in Nat.lt_of_mul_lt_mul_right (a := d)), allowed by name
-# anywhere. None coincides with a field of a *Config* structure of the Init, Std or Lean of 4.23.0 (CONFIG_FIELDS: the
-# self-test fails if one does, because `decide (n := 1)` would then be a config item the interpreter evaluates). Not here:
-# `have` (3 uses in main) is the keyword of a tactic in parentheses, accepted apart in config_findings: the scanner writes
-# «have» as «x», so the escaped identifier cannot pass as the keyword.
-NAMED_ARGS = set("L R a b c d d1 d2 f j k l m n n1 n2 p rs".split())
-SPLITS = re.compile(r"\s*(0|[1-9][0-9]*)\s*\)")          # grind (splits := 200): the only config item of a tactic that main uses
-DISCH = re.compile(r"\s*omega\s*\)")                     # simp (disch := omega): the only discharger of main; any other is a tactic
-# `+x` sets a Bool field to true: +kernel and +revert are what main uses, and the only ones allowed after the name of a tactic
-# or another item; `+native` would run the compiled code. After an operand a `+x` is a sum (`a+b`, `n+1+i`), and passes only
-# for the x of main, SUM_NAMES (b, i): `decide+h` is the tactic with a config item, so it fails. No config field has one letter. `-x` has no rule: it only sets a Bool field to false, evaluates no term, and is
-# a negation `-x` in 35 places of main; a config item with a term, `(x := term)`, is caught by NAMED_ARG wherever it is.
-PLUS_OPTIONS = {"kernel", "revert"}
-SUM_NAMES = {"b", "i"}                         # after an operand, as measured in main: a+b, 1+i
-SLEEP = re.compile(r"(?<![\w'!?])sleep\s+[0-9]")           # the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
-HEARTBEATS_MAX = 4000000                       # the largest maxHeartbeats of main
-RECDEPTH_MAX = 200000                          # the largest maxRecDepth of main
-# The fields of the 29 structures whose name has Config in Init/, Std/ and Lean/ of 4.23.0, with the fields they inherit by
-# `extends`: Simp.Config 27, Grind.Config 29, DecideConfig 4 (kernel, native, revert, zetaReduce), Rewrite.Config 4, OmegaConfig 4,
-# Contradiction.Config 4, ... (160 names). Generated by a script over ~/.elan/toolchains/leanprover--lean4---v4.23.0/src/lean: it
-# strips the comments (so a docstring is not read as a field), tracks namespace/section/end to name each structure, reads the
-# header up to `where` for `extends` (resolved by namespace), and takes the names of the lines at the indentation of the body
-# (`name : T`, `name := v`, `(a b : T)`, several lines per field included), less `mk` and `private`. Checked by hand against
-# the source for the five of the self-test. Used by the +x of one letter and by the self-test (which also checks the fields).
-CONFIG_FIELDS = set("""
-abstractProof acNf allowLeapSeconds allowSynthFailures andFlattening approx arith assignSyntheticOpaque autoUnfold
-backtracking beta binaryProofs bitVecOfNat bool caller canonHeartbeats catchRuntime checkTypes clean commitIndependentGoals
-config configKey congrConsts constApprox constructor contextual ctxApprox cutsat decide descend discharge dsimp elimLets
-ematch embeddedConstraintSubst emptyType enums eq? eta etaPoly etaStruct exfalso exp expr ext extAll extractClosed
-failIfUnchanged filter fixedInt foApprox funext gen genDiseq generalize goal graphviz ground harder hint implementedBy
-implicitDefEqProofs implicits index inlineDefs inlinePartial instances intro iota isDefEqStuckEx jp kernel key leave
-letToHave lift linarith lookahead main matchEqs max maxDepth maxDischargeDepth maxRecInline maxRecInlineIfReduce maxSteps
-maxSuggestions mbtc mctx memoize merge minHeartbeats missing name native newGoals nondep occs offsetCnstrs only
-onlyGivenNames option postponeValue preserveBinderNames proc proj proofIrrelevance proofs qlia quasiPatternApprox ref revert
-ring ringNull ringSteps searchFuel shortCircuit side singlePass smallThreshold splitDisjunctions splitImp splitIndPred
-splitIte splitMatch splitMinMax splitNatAbs splitNatSub splits stderr stdin stdout stepLimit stopAtRfl structures suspend
-symm synthAssignedInstances target targetOnly timeout trace transparency trimProofs trivial types underBinder
-unfoldPartialApp unificationHints univApprox useContext useDecide usedOnly value verbose zeta zetaDelta zetaHave zetaReduce
-zetaUnused
-""".split())
-OPTIONS = {"maxRecDepth", "maxHeartbeats", "linter.constructorNameAsVariable", "hygiene"}
-HEADS = set("import namespace section end open variable universe include def abbrev theorem structure class inductive"
-            " instance example attribute set_option macro notation infix infixl infixr prefix postfix mutual where"
-            " deriving".split())
-MIXFIX = set("notation infix infixl infixr prefix postfix macro".split())   # they add tokens, which the scanner cannot know
-HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
-IMPORT = re.compile(r"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_][\w']*)*)+[ \t]*")
-TOKEN = re.compile(r"\d+|[^\W\d][\w'!?]*")
-# The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
-# reducibility): first literal of each `syntax|macro|elab ... : command` of Init/ and Lean/, of each @[builtin_command_parser]
-# and of the parsers of Lean/Parser/Command.lean, plus prelude, module and the mixfix words (scratch script over src/lean).
-COMMAND_WORDS = set("""
-abbrev add_decl_doc attribute aux_def axiom binder_predicate builtin_dsimproc builtin_dsimproc_decl
-builtin_grind_propagator builtin_initialize builtin_simproc builtin_simproc_decl builtin_simproc_pattern
-class declare_bitwise_int_theorems declare_bitwise_uint_theorems declare_command_config_elab
-declare_config_elab declare_int_theorems declare_simp_like_tactic declare_sint_simprocs declare_syntax_cat
-declare_uint_simprocs declare_uint_theorems def deriving dsimproc dsimproc_decl elab elab_rules
-elab_stx_quot end example export gen_injective_theorems grind_pattern grind_propagator import include
-inductive infix infixl infixr init_grind_norm init_quot initialize instance macro macro_rules module mutual
-namespace norm_cast_add_elim notation omit opaque open postfix prefix prelude recommended_spelling
-register_builtin_option register_error_explanation register_label_attr register_linter_set register_option
-register_simp_attr register_tactic_tag reset_grind_attrs run_cmd run_elab run_meta section set_option
-set_premise_selector show_panel_widgets simproc simproc_decl simproc_pattern structure syntax
-tactic_extension test_extern theorem unif_hint universe variable
-""".split())
-# sha256 of each notation, infix..., macro declaration of main (the text of mixfix_decls), so a copy passes and anything else
-# needs the label decisão-humana. Regenerate: git ls-files -z '*.lean' | xargs -0 python3 tools/ci_check.py --decls
-MIXFIX_OK = set("""
-0902346d403595f96832781874fd8d08c3633f05eb349a9b811ab521cf3c29e4
-1a9a4954d9d3aa94a2d11c8354efc69893ab3e54f15b1e38adcfd0f18ff5e3b2
-1e1469ec711c8419833795fe09c391ecca63a58e04704b70b025b9e11c253b53
-1fc80822680049849a6ce17b3a82fe40c64f6c37f9092fd0f7327932f0de44f9
-201930f777fdc759690bcc774f9f102bd46c98036cbe1be4fc50d26b91d69e09
-2a73f91b1c98f5417f170d3d1a4da2974e2295a0632e96ca143dc8b93765c9ed
-3c66668ca4fdaa97ed5c6f0106eb9b29f55c4e44ad241ce805fd8e1f82dcd160
-3ca6050bc2752b7a0bd3b9912c9c6ed825b01d04a5a1f5fd932576704e71bee7
-44f20e118024cc038d55d5b686626f4eea0094690a00da13487a01cc3e981978
-49fd6271033c453e027cae20488cfd31090ca66cdeedc556da9c0524ff87f796
-54ac34f5958b795bea7de02e277e821a678f95e546e233543a1ec03834e93c17
-664f03eb41ac91a30526dbe8ce007c2e7b3175522a27800d976221d4e193dda1
-69203ad545101d52ea7801ad9cb2d2990ae2c77e64abd38b5a89dde0acafd0e5
-77ce544a6c37793985d7d1117a235e36d9cb53bec09cfb51e168151d0d7c7624
-7bd2668116fac61d21071de7e8ad37e6aa2f48a42be4a9c0b2b829dc0e51074e
-7fbf8fda262571cd652ccab99a454795ed3aea8a763952d4ed0ace6b4ae6de3b
-81ea1980a0d7db55dd895284dbea2a2c638b17cf68c8862b2bf2a5ea4ce91c5a
-896882093f5841102176daf3004ee679e4c427a2f4873a2a0e112938e59158bc
-8c23ac657f606eedf52436aa00644bf9571ff788c8534c12f6ea598ac291e321
-95cb4e50d6b20f4b53cc82bfd02b8cf9af557f6d28b3e9c8f27737bab876a3e2
-b3d6a35b985e2115c6a947358856a0f13bd58a35efda4a4cb8b374562d87fe83
-ba68cc5700b01478fda2cadcd0ccf605266b2991daa09c7eea0a5a02ffedbb96
-c0712d32e1da58825dad7f783bd14553d2ff1f8a2da9f3c2e7d3ebc9029538e8
-cd0a330c172195f25decffa3468de3249adcb938b7c7f58a3658aff94430811b
-d105362d725de5912cc98ba1ed20a66c9f1d4b440f6591f0184b701c4732e3f0
-d7affc3aea155ea0f930773f1961ebbdffb9a59d8ca610bde4df7f34c613b4bc
-dec6da47950e8946f0e1e2c7097eab4443bdae0a6af5a20fb0345f19fb628077
-fe3b8a051e8d8588a0d26d1a3b7fd316f45bdebc0b28b932bfe640e141d29b6d
-""".split())
-CHAR_LITERAL = re.compile(r"""'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\[\\"'rnt]|[^\\'\n])'""")
-STRING_ESCAPE = re.compile(r"""\\(?:[\\"'rnt\n]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})""")      # with the gap: a \ before a line break
-RAW_STRING = re.compile(r'r(#*)"')
-# Where the scanner may open something. A comment, string or character begins only at the start of a Lean token (the longest
-# match in its token table), so the scanner opens them only after the characters measured in main, and anything else is
-# Unreadable. No token of Init, the builtin parsers or the notations of main has "--" or "/-" after them (but <-, \/ and
-# /\ have), a " (no token has one), a ' (but ]' ×' ⊕' have), nor letters after them (but #check, #eval): so only BLANK
-# before -- and /-, OPEN_OK before " r" and a character, and IDENT_AFTER before the first letter of an identifier x'.
-# Lean's isIdFirst and isIdRest (Init/Meta.lean): ASCII, the letter-like ranges and the subscripts; nothing else continues one.
-ID_FIRST = re.compile(f"[A-Za-z_{LETTERLIKE}]")
-ID_REST = re.compile(f"[A-Za-z0-9_'!?{LETTERLIKE}\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]")
-RISKY_ATOM = re.compile(r"[-/\"'«»#`$\\]")        # in the string of a notation or macro that main does not have: it fails, label or not
-BLANK = " \r\n"
-OPEN_OK = BLANK + "⟨(,["
-IDENT_AFTER = BLANK + "([⟨.|"
+
+
+def load_package():
+    """tools/cicheck, loaded by its path: python3 -I does not put tools/ on sys.path, so `import cicheck` would fail."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cicheck")
+    spec = importlib.util.spec_from_file_location("cicheck", os.path.join(here, "__init__.py"), submodule_search_locations=[here])
+    pkg = importlib.util.module_from_spec(spec)
+    sys.modules["cicheck"] = pkg
+    spec.loader.exec_module(pkg)
+    return pkg
+
+
+load_package()
+from cicheck.lean_rules import forbidden_lean, mixfix_decls, new_decls
+from cicheck.tests import lean_cases
+
 SIGNED_OFF = re.compile(r"^Signed-off-by:[ \t]*(.+?)[ \t]*<([^<>\s]+)>[ \t\r]*$", re.M | re.I)
 
 
@@ -314,217 +185,6 @@ def scope_of(body):
 
 def outside_scope(paths, scope):
     return [p for p in paths if not matches(p, scope)]
-
-
-class Unreadable(Exception):
-    """Lean source the scanner cannot read with certainty: the check fails closed."""
-
-
-def strip_comments(src):
-    """Lean source without comments (nested /- -/, and -- to the end of the line) and with the content of every string
-    erased: "" stays, and so do the line breaks. No string is read as interpolated, because forbidden_lean forbids the
-    parsers that interpolate. A «simple identifier» is its text between spaces, any other «...» the atom «x». Raises
-    Unreadable for what Lean would reject or the scanner cannot tell: an unclosed /-, string, r#" or «, a stray '."""
-    out, i, n = [], 0, len(src)
-
-    def erased(i, j):               # a multiline string ends on a line that does not start at column 0
-        k = src.count("\n", i, j)
-        return '"' + "\n" * k + " " * (k > 0) + '"'
-
-    while i < n:
-        two, c, prev = src[i:i + 2], src[i], src[i - 1] if i else " "
-        j = i + 1
-        if two in ("/-", "--") and prev not in BLANK:
-            raise Unreadable(f"{two} after {prev!r}: Lean may read a token that ends in it")
-        if two == "/-":
-            depth, j = 1, i + 3                   # Lean skips the character after /- (/-- and /-! are doc tokens): /-/ is not closed
-            while depth:
-                if j >= n:
-                    raise Unreadable("unclosed /-")
-                t = src[j:j + 2]
-                depth += 1 if t == "/-" else -1 if t == "-/" else 0
-                j += 2 if t in ("/-", "-/") else 1
-            nl = "\n" * src.count("\n", i, j)
-            if not out or out[-1].endswith("\n"):      # a comment at column 0: what follows stays at column 0
-                while j < n and src[j] in " \t":
-                    j += 1
-                out += [nl] if nl else []
-            else:
-                out.append(" " + nl)
-        elif two == "--":
-            j = src.find("\n", i)
-            j = n if j < 0 else j
-        elif c == "«":
-            j = src.find("»", i + 1) + 1
-            if not j:
-                raise Unreadable("unclosed «")
-            # a simple «name» is its text between spaces (so BANNED sees «IO».println; IDENT reads `a. b ` as a.b), except `have`
-            # (it must not pass as the tactic) and after a + (SIGN_PLUS needs the item glued to the sign, a space would hide it)
-            name, last = src[i + 1:j - 1], next((x.strip()[-1] for x in reversed(out) if x.strip()), "")
-            out.append(f" {name} " if re.fullmatch(r"[A-Za-z_][\w']*", name) and name != "have" and last != "+" else "«x»")
-        elif c == '"':
-            if prev not in OPEN_OK:
-                raise Unreadable(f"a \" after {prev!r}")
-            while j < n and src[j] != '"':
-                m = STRING_ESCAPE.match(src, j) if src[j] == "\\" else None
-                if src[j] == "\\" and not m:           # Lean fails in the middle of the string and reads tokens from there
-                    raise Unreadable("invalid escape in a string")
-                j = m.end() if m else j + 1
-            if j >= n:
-                raise Unreadable("unclosed string")
-            j += 1
-            out.append(erased(i, j))
-        elif c == "r" and RAW_STRING.match(src, i) and prev in OPEN_OK:
-            m = RAW_STRING.match(src, i)
-            j = src.find('"' + m.group(1), m.end()) + len(m.group(1)) + 1
-            if j <= len(m.group(1)):
-                raise Unreadable('unclosed r#"')
-            out.append(erased(i, j))
-        elif c == "'":
-            k = i                                   # the identifier characters before the ', less a leading ! or ?
-            while k and ID_REST.match(src[k - 1]):
-                k -= 1
-            before, k = src[k - 1] if k else " ", k + len(re.match(r"[!?]*", src[k:i]).group())
-            if k < i:                               # x' is an identifier, not a number (1') and not after a token (#check')
-                if not (ID_FIRST.match(src[k]) and before in IDENT_AFTER):
-                    raise Unreadable("a ' that continues neither an identifier nor a token start")
-                out.append(c)
-            else:
-                m = CHAR_LITERAL.match(src, i)
-                if not m or prev not in OPEN_OK:
-                    raise Unreadable("a ' that is neither part of an identifier nor a character literal at a token start")
-                j = m.end()
-                out.append("'x' ")
-        else:
-            out.append(c)
-        i = j
-    out = "".join(out)
-    if out.count("\n") != src.count("\n"):
-        raise Unreadable("a line break inside a «...»")      # the line numbers of the two texts must agree
-    return out
-
-
-def command_heads(text):
-    """(start of the line, start of the word, word) of each command head: a line at column 0, after attributes and
-    modifiers. Blank lines, closing brackets and termination_by or decreasing_by continue the declaration before."""
-    for m in re.finditer(r"^\S", text, re.M):
-        e = HEAD.match(text, m.start()).end()
-        c, t = text[e:e + 1], TOKEN.match(text, e)
-        w = t.group() if t else c
-        if not (c.isspace() or not c or c in "])}⟩|" or w in ("termination_by", "decreasing_by")):
-            yield m.start(), e, w
-
-
-def mixfix_decls(src):
-    """[(first line, text)] of each notation, infix, infixl, infixr, prefix, postfix and macro declaration of src. The text
-    is the raw lines (no comment or string erased, trailing blanks off) from the head to the line before the next head,
-    without the blank ones at the end: with the strings erased, "q--" and "Dia" would look the same. Raises Unreadable."""
-    text = strip_comments(src)
-    raw, clean = src.split("\n"), text.split("\n")
-    heads = [(text.count("\n", 0, st), w) for st, _, w in command_heads(text)]
-    out = []
-    for k, (s, w) in enumerate(heads):
-        if w in MIXFIX:
-            t = heads[k + 1][0] if k + 1 < len(heads) else len(clean)
-            while t > s + 1 and not clean[t - 1].strip():
-                t -= 1
-            lines = [l.rstrip() for l in raw[s:t]]
-            out.append((lines[0].strip(), "\n".join(lines)))
-    return out
-
-
-def new_mixfix(src):
-    """[(first line, text)] of the notation and macro declarations of src that main does not have (MIXFIX_OK)."""
-    return [(first, body) for first, body in mixfix_decls(src) if hashlib.sha256(body.encode()).hexdigest() not in MIXFIX_OK]
-
-
-def new_decls(src):
-    """The notation and macro declarations of src that main does not have (MIXFIX_OK): they need the label decisão-humana.
-    An occurrence that is not at the head of a command, or with a risky string, is a finding of forbidden_lean, label or not."""
-    try:
-        return [first for first, _ in new_mixfix(src)]
-    except Unreadable:
-        return []                                       # forbidden_lean reports it
-
-
-def attribute_findings(text):
-    """R9: every attribute of @[...] and attribute [...] is in ATTRIBUTES, after local/scoped/-; a nested [ is not read."""
-    found = []
-    for m in re.finditer(r"(?:@|\battribute\s*)\[([^\]]*)\]", text):
-        if "[" in m.group(1):
-            found.append("attribute not allowed: nested [")
-        for part in m.group(1).split(","):
-            name = (re.match(r"(?:(?:local|scoped)\s+|-)?\s*(\S*)", part.strip()).group(1))
-            if name not in ATTRIBUTES:
-                found.append(f"attribute not allowed: {name}")
-    return found
-
-
-def config_findings(text):
-    """The config items of tactics, read wherever they are (not from the name of a tactic): `(x := v)` with x outside NAMED_ARGS,
-    splits (a decimal) and disch (omega), and `+x` with x outside PLUS_OPTIONS (or the b and i of a sum after an operand).
-    text is without comments and the content of strings."""
-    found = set()
-    for m in NAMED_ARG.finditer(text):
-        name, rest = "".join(m.group(1).split()), text[m.end():]
-        if name == "splits":
-            ok = SPLITS.match(rest)
-        elif name == "disch":
-            ok = DISCH.match(rest)
-        else:
-            ok = name in NAMED_ARGS or name == "have"       # `(have := h; t)`: the keyword, a tactic in parentheses (never «have»)
-        if not ok:
-            found.add(f"named argument or tactic config not allowed: ({name} := ...)")
-    for m in SIGN_PLUS.finditer(text):
-        name, before = "".join((m.group(1) or "«x»").split()), text[m.start() - 1:m.start()]
-        if name in PLUS_OPTIONS or before and OPERAND.match(before) and name in SUM_NAMES and name not in CONFIG_FIELDS:
-            continue
-        found.add(f"glued +{name} is read as a tactic option and is not allowed (only +kernel, +revert); "
-                  f'for a sum write it with spaces, e.g. "a + {name}"')
-    return found
-
-
-def command_findings(text):
-    """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
-    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
-    `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
-    outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal or is above the largest of main, a config item
-    outside the allow-lists (config_findings), the tactic `sleep <num>` and the words of BANNED are not. text is already without comments and the content of strings."""
-    found, heads = set(), set()
-    for start, e, w in command_heads(text):
-        if w not in HEADS:
-            found.add(f"command not allowed at line {text.count(chr(10), 0, e) + 1}: {w}")
-        elif w == "import" and not IMPORT.fullmatch(text[start:].split("\n", 1)[0].rstrip()):
-            found.add("import outside Law, PtLaw and Gen")
-        heads.add(e)
-    prev = ""
-    for t in TOKEN.finditer(text):
-        w = t.group()
-        if w in BANNED or w.startswith(("dbg", "include_")):
-            found.add(w)
-        elif w in COMMAND_WORDS and t.start() not in heads and not (
-                w in ("end", "deriving") or w == "instance" and prev == "deriving"
-                or w in ("open", "set_option") and "in" in TOKEN.findall(text[t.end():text.find("\n", t.end()) % (len(text) + 1)])):
-            found.add(f"{w} outside the head of a command")
-        prev = w
-    found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
-    found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
-    found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)
-              if not INTEGER.fullmatch(m.group(2)) or int(m.group(2)) > (HEARTBEATS_MAX if m.group(1) == "maxHeartbeats" else RECDEPTH_MAX)}
-    found |= {"sleep <num>" for _ in SLEEP.finditer(text)}
-    found |= config_findings(text)
-    return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())
-
-
-def forbidden_lean(src):
-    """The forbidden constructs found in Lean source outside comments (R9); one finding if it cannot be read."""
-    try:
-        text, decls = strip_comments(src), new_mixfix(src)
-    except Unreadable as e:
-        return [f"unreadable Lean source ({e})"]
-    risky = {f"notation or macro with a string Lean may read as a comment or part of a token: {first[:40]}" for first, body in decls
-             if any(RISKY_ATOM.search(a) for a in re.findall(r'"((?:[^"\\]|\\.)*)"', body))}
-    return sorted(command_findings(text) | set(attribute_findings(text)) | risky)
 
 
 def triage_failures(path, text):
@@ -933,13 +593,7 @@ def check(args):
     return 1 if fails else 0
 
 
-def self_test():
-    results = []
-
-    def case(name, ok):
-        results.append(ok)
-        print("PASS" if ok else "FAIL", name)
-
+def scope_cases(case):
     # scope: both headings are read, a path outside the scope is found
     case("scope: '### Scope'", scope_of("### Scope\n\n- `Law/Acts/x.lean`\n\n### Other\n") == ["Law/Acts/x.lean"])
     case("scope: '### Âmbito'", scope_of("### Âmbito\n`Law/Acts/**` `results/*.jsonl`") == ["Law/Acts/**", "results/*.jsonl"])
@@ -947,6 +601,8 @@ def self_test():
     case("scope: path outside is a failure", outside_scope(["Law/Acts/x.lean", "tools/ci_check.py"], ["Law/Acts/**"]) == ["tools/ci_check.py"])
     case("scope: paths inside pass", outside_scope(["Law/Acts/a/b.lean"], ["Law/Acts/**"]) == [])
 
+
+def gate_cases(case):
     # gate
     sha, old = "a" * 40, "b" * 40
     both = {"gate:qa", "gate:revisor"}
@@ -964,6 +620,8 @@ def self_test():
     case("gate: a comment not starting with the heading fails", gate_failures(both, [gate(f"Gate QA {sha}")], sha) != [])
     case("gate: missing label fails", gate_failures({"gate:qa"}, [gate(f"## Gate QA {sha}")], sha) != [])
 
+
+def dco_cases(case):
     # DCO
     def commit(msg, email="a@b.pt", parents=1):
         return {"sha": "0123456789abcdef", "parents": [{}] * parents, "commit": {"message": msg, "author": {"email": email}}}
@@ -975,172 +633,8 @@ def self_test():
     case("dco: a merge commit is skipped", dco_failures([commit("Merge branch", parents=2)]) == [])
     case("dco: one bad commit among good ones fails", len(dco_failures([commit("x\n\nSigned-off-by: A <a@b.pt>"), commit("y")])) == 1)
 
-    # Lean: what runs at compile time or hides what does
-    typical = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Nat in\nstructure S where\n  a : Nat\n"
-               "  deriving Repr\n\ndef xs : List Nat := [\n  1,\n  2\n]\n\ndef doc : String := \"\nArtigo 1\ntext\"\n"
-               "set_option maxRecDepth 2000 in\n@[simp] theorem t : True := trivial\nlocal notation \"ε\" => 0\n"
-               "infixr:25 \" ⊕⊕ \" => Nat.add\nprivate theorem p : True := trivial\nnoncomputable def n : Nat := 0\n"
-               "def «Transferências correntes» := 1\nderiving instance Repr for S\nend Foo\n")
-    case("lean: a typical file of main passes", forbidden_lean(typical) == [])
-    for src in ("import «Lean»\nopen Lean Meta Simp\ndef foo (n : Nat) : Nat := n\nsimproc [simp] boom (foo _) := fun _ => do\n"
-                "  «IO».println \"RAN\"\n  return .continue\nexample : foo 1 = 1 := by simp",
-                "def s : String := \"{ /- \"\n#eval IO.println \"RAN3\"\ndef t : String := \"-/ }\"", "dbg_trace \"x\"",
-                "def s := s!\"a\"", "def s := f!\"a\"", "def c := 'a's!\"x\"", "def s := m! \"a\"", "def s := Macro.trace[x] \"a\"",
-                "def foo := 1 simproc [simp] boom (foo _) := fun _ => 1", "def a := 1 run_cmd foo", "def a := 1initialize x : Nat := 1",
-                "def a := 1 open IO", "#guard true", "/- c -/ #eval 1", "example : True := by_elab pure ()",
-                "def a : Nat := unsafeCast (1 : Nat)", "macro \"t\" : tactic => `(tactic| exact $(dbgTrace \"x\" fun _ => 1))", "export IO (println)", "opaque f : Nat", "import Init", "import Law.«X»",
-                "import Law.Common Lean", "prelude", "module", "set_option trace.Meta true", "foo bar", "def f := 1\n(foo)\n.x",
-                "def f := IO.println \"x\"", "#eval 1 + 1", "syntax \"foo\" : term", "theorem t : True := sorry", "-- note\n#eval 1",
-                "def s := \"--\"; #eval 1", "def s := \"/-\"\n#eval 1\ndef t := \"-/\"", "/- a /- b -/ #eval 1 -/ #eval 2",
-                "import Lean", "import Lean.Elab.Command", "run_cmd foo", "@[extern \"c\"] def f := 1",
-                "@[inline, extern \"c\"] def f := 1", "initialize x : IO.Ref Nat <- IO.mkRef 0", "elab \"foo\" : term => pure x",
-                "axiom a : False", "unsafe def f := 1", "set_option maxHeartbeats 0 in\nexample := rfl", "def c := '\"'\n#eval 1",
-                "def «--» := 1; #eval IO.println \"x\"", "def «/-» := 1\n#eval 1\ndef «-/» := 2", "def «\"» := 1\n#eval 1",
-                "def «'» := 1\n#eval 1", "def «x» := 1\n#eval 1", "def «x» := 1; sorry", "def «a b» := 1\n  initialize x := 1",
-                "attribute [extern \"c\"] f", "attribute  [ inline, extern ] f", "attribute [local simp, extern \"c\"] f",
-                "open IO in\ndef foo : IO Unit := do let _ ← Process.output {cmd := \"sh\"}\n@[init foo] opaque bar : Unit",
-                "attribute [init foo] bar", "def f : Nat := (unsafeBaseIO (pure 1))", "@[simp, builtin_init x] def f := 1",
-                "@[implemented_by g] def f := 1", "@[csimp] theorem t : f = g := rfl", "attribute [instance] foo",
-                "@[reducible, macro x] def f := 1", "@[simp, simp [x], extern \"c\"] def f := 1", "@[] def f := 1",
-                "import Lake", "import Lake.DSL", "def «x := 1\n#eval 1", "def s := \"abc\n#eval 1", "def s := r#\"abc\n#eval 1",
-                "/- #eval 1", "def «a := 1", "def s := 'ab'", "def x := 1 ''",
-                "notation \"q\\\"\" => 1\ndef x := q\" #eval 1",
-                "macro \"boom\" : command => do let t ← `((2 + 2 : Nat)); pure ⟨Lean.Syntax.node Lean.SourceInfo.none `Lean.Parser.Command.eval"
-                " #[Lean.mkAtom (\"#ev\" ++ \"al\"), t.raw]⟩\nboom", "macro \"x\" : tactic => do skip", "macro \"x\" : term => `(1)",
-                "macro_rules\n  | `(x) => `(y)", "macro \"x\" : tactic => `(tactic| skip) <|> pure (Lean.mkIdent `x)",
-                "macro \"x\" : tactic =>\n  `(tactic| exact $(Lean.quote 1))", "macro \"x\" : tactic => `(tactic| exact t.raw)",
-                "macro \"x\" v:term : command => `(tactic| skip)", "macro \"x\" v:foo : tactic => `(tactic| skip)",
-                "open Lean in macro \"x\" : tactic => `(tactic| skip)", "@[macro foo] def f := 1", "notation \"x\" => Lean.mkAtom",
-                "infixl:65 \" +++ \" => Syntax.mk",
-                'def s : String := include_str "x"', 'def s := include_bytes "x"', 'def s := «include_str» "x"',
-                'theorem t : True := by decide (config := { kernel := true, x := System.FilePath.mk "a" })',
-                'theorem t : True := by decide\n  (config := { kernel := true })', 'theorem t : True := by simp ( config:= {})',
-                'def x := timeit "a" (pure ())', 'def x := allocprof "a" (pure ())', 'def x := panic! "x"',
-                'def x := Lean.Elab.evalExpr', 'def x := System.FilePath.mk "a"', 'open System in\ndef x := 1',
-                'theorem t : True := by simp +foo', 'theorem t : True := by decide +kernel +foo',
-                'theorem t : True := by decide +native', 'theorem t : True := by omega +x',
-                'theorem t : True := by\n  simp_all?\n    +arith\n  trivial', 'theorem t : True := by simp +«x y»',
-                'theorem t : True := by decide (kernel := true)', 'theorem t : True := by simp (maxSteps := 10) [h]',
-                'theorem t : True := by omega (splitDisjunctions := false)', 'theorem t : True := by norm_num1 +foo',
-                'theorem t : True := by simp +«foo»', 'theorem t : True := by simp + «foo»',
-                'theorem t : True := by simp (maxSteps := 10)', 'theorem t : True := by grind (splits := x)',
-                'theorem t : True := by grind (splits := 0x10)', 'theorem t : True := by grind (splits := 1 + 1)',
-                'theorem t : True := by grind (splits := 200) (maxSteps := 5)', 'theorem t : True := by grind (splits := 200) +foo',
-                'theorem t : True := by decide +kernel (zeta := true)', 'theorem t : True := by simp?! (x := 1)',
-                'theorem t : True := by simp_arith! +foo', 'theorem t : True := by decide(kernel := true)',
-                'theorem t : True := by decide+foo', 'theorem t : True := by grind? (ematch := 1)',
-                'theorem t : True := by mvcgen +foo', 'theorem t : True := by try? +foo',
-                'set_option maxHeartbeats 00 in\nexample := rfl', 'set_option maxHeartbeats 0x0 in\nexample := rfl',
-                'set_option maxHeartbeats 0b0 in\nexample := rfl', 'set_option maxHeartbeats 0_0 in\nexample := rfl',
-                'set_option maxRecDepth 0 in\nexample := rfl', 'set_option maxRecDepth 0400 in\nexample := rfl',
-                'set_option maxRecDepth 1e3 in\nexample := rfl', 'set_option maxHeartbeats\nexample := rfl',
-                'theorem t : x := by\n  .decide (kernel := (panic "x" : Bool))', 'theorem t : x := by\n  .simp (maxSteps := 1)',
-                'theorem t : x := by · .decide +foo', 'theorem t : x := by grind on_failure x',
-                # gate of round 8, 1-4 (text only): an atom, a ' or a letter-like character before the item, autoParam
-                'theorem t : x := by simp? ! (maxSteps := (panic "RAN" : Nat))', 'theorem t : x := by simpa ? (x := (panic "RAN" : Nat))',
-                'theorem t : x := by decide (disch\' := 1) (kernel := (panic "RAN" : Bool))',
-                'theorem t : x := by decide (disch! := 1) (kernel := (panic "RAN" : Bool))',
-                'theorem t : x := by decide +kernel! (kernel := (panic "RAN" : Bool))',
-                'theorem t : x := by decide (№ := 1) (kernel := (panic "RAN" : Bool))',
-                'theorem t : x := by decide (disch.x := 1) (kernel := (panic "RAN" : Bool))',
-                'theorem t : x := by decide (discharger := 1) (kernel := (panic "RAN" : Bool))',
-                'theorem t : x := by decide+native', 'theorem t : x := by decide +kernel+native', 'theorem t : x := by decide + «native»',
-                'theorem t : x := by decide +«native»', 'theorem t : x := by decide +native!', 'theorem t : x := by decide +h', 'theorem t : x := by decide+h', 'theorem t : x := by decide+c', 'def x := a+h', 'def x := a+bb',
-                'theorem t : x := by decide (a.«b» := 1)', 'theorem t : x := by decide («a».b := 1)', 'theorem t : x := by decide (a. b := 1)',
-                'theorem t : x := by decide ( a .b := 1)', 'theorem t : x := by decide («have» := 1)', 'theorem t : x := by decide («x y» := 1)',
-                'theorem t : x := by decide (kernel := true)', 'theorem t : x := by simp (disch := decide) [f]',
-                'theorem t : x := by simp (disch := omega; decide) [f]', 'theorem t : x := by simp (disch := omega)\' [f]',
-                'theorem t : x := by simp (disch := (panic "x" : Nat)) [f]', 'theorem t : x := by simp (discharger := omega) [f]',
-                'theorem t : x := by grind (splits := 200 + x)', 'theorem t : x := by grind (splits := 00)',
-                # round 9 gate: a user instance of OfNat is what the interpreter finds for the 200 of (splits := 200)
-                'instance : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩\ntheorem t : True := by grind (splits := 200)',
-                '@[instance] def x : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩', 'def x : OfNat Nat 200 := ⟨1⟩', 'instance : «OfNat» Nat 200 := ⟨1⟩',
-                'instance (priority := high) : OfNat Nat n := ⟨1⟩', 'def x := OfNat.ofNat 1', 'class C extends OfNat Nat 200',
-                'def x := autoParam Nat c', 'def x := Syntax.missing', 'def x : Lean.Syntax := c', 'def x := Lean',
-                'theorem t : x := by sleep 1000', 'theorem t : x := by sleep 0x10', 'theorem t : x := by sleep 0b1', 'theorem t : x := by sleep\n  0o7',
-                'theorem t : x := by decide <;> sleep 5', 'set_option maxHeartbeats 4000001 in\nexample := rfl',
-                'set_option maxRecDepth 200001 in\nexample := rfl', 'set_option maxHeartbeats 99999999999 in\nexample := rfl'):
-        case(f"lean: {src.splitlines()[-1][:40]!r} fails", (forbidden_lean(src) or new_decls(src)) != [])
-    for src in ("/- #eval 1 -/\ndef f := 1", "/-- doc -/ def x := 1", "/- a -/ /- b -/ def x := 1", "def x := 1\n/- c\n-/ theorem t := 1", "-- syntax foo\ndef f := 1", "/-- IO.println sorry -/\ndef f := 1", "def elaborate := 1",
-                "def initialized := 1", "def x := 1 -- sorry", "/- /- #eval 1 -/ sorry -/\ndef f := 1", "theorem t : True := trivial",
-                "def f (x' : Nat) := x'", "def MonadIO.x := 1", "def «#eval» := 1", "def «IO.x» := 1", "def «import Lean» := 1",
-                "/- «x -/\ndef f := 1", "attribute [simp] f", "def Lakes := 1", "@[simp] theorem t : True := trivial",
-                "attribute [local simp] foo", "attribute [-simp] foo", "@[inherit_doc] def f := 1", "@[simp ←] theorem t : True := trivial",
-                "@[simp, scoped inherit_doc] def f := 1", "def IOx := 1", "def myIO := 1", "def xs! := 1", "def s := \"a {b} c #eval 1\"",
-                "def s := \"{ /- \"\ndef t := \"-/ }\"", "def f (x : Nat) := x' + 1\ndef c := 'a'\ndef d := '\\''",
-                "def a := 1\nend", "end Foo", "def a := (open Nat in 1)", "set_option linter.constructorNameAsVariable false in\ndef a := 1",
-                "def macroprudential := 1", "def isPrefixOf := 1", "def f (n : Nat) : Nat := f n\ntermination_by n",
-                "def f (n : Nat) : Nat := f n\ntermination_by n\ndecreasing_by omega", "theorem t : 1 + 1 = 2 := by decide +kernel",
-                "theorem t : 1 + 1 = 2 := by\n  simp <;> decide +revert", "theorem t : 1 + 1 = 2 := by simp +kernel [x] at h",
-                "theorem t : 1 + 1 = 2 := by decide +kernel +revert", "include Foo", "def x := a+b-c", "def y := a + b - c", "def f (x : Int) := (-x) + -x",
-                "theorem t (x : Int) : -x = -x := by omega", "def f := foo.decide -y", "def s := \"include_str System panic! (config := 1) +foo\"",
-                "-- include_str System\ndef f := 1", "def Systems := 1", "def includes := 1", "theorem t : x = -y := by\n  rw [show -a = -a from rfl]",
-                "set_option maxHeartbeats 400000 in\nexample := rfl", "set_option maxRecDepth 2000 in\nexample := rfl",
-                "set_option maxHeartbeats 1 in\nexample := rfl",
-                "theorem t : True := by grind (splits := 200)", "theorem t : True := by grind (splits := 0)",
-                "theorem t : True := by exact f (n := 1)", "def x := f (n := 1) (m := 2)", "theorem t : True := by exact -x",
-                # old verdicts that changed (round 9): `-x` has no rule (it only sets a Bool to false), and `+ x` with a space is not a config item
-                "theorem t : True := by simp -zeta", "theorem t : True := by decide -kernel", "theorem t : True := by simp + foo",
-                "def f (x : Int) := if x < 0 then -x else x", "def g (sleep : Bool) := if sleep then 1 else 0", "def x := a+b",
-                "def x := n-1", "def x := x-y", "def x := 1+i + (n+1+i)", "def x := a+b", "def x := (a)+b+i", "theorem t : True := by decide +kernel", "theorem t : True := by decide +revert",
-                "theorem t : True := by decide+kernel", "theorem t : True := by decide +kernel +revert",
-                "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch :=\n  omega) [f]",
-                "theorem t : x := by grind (splits := 200)", "def x := f (a := 1) (b := 2) (c := 3) (d := 4) (d1 := 1) (d2 := 2) (f := g)",
-                "def x := f (j := 1) (k := 2) (l := 3) (m := 4) (n := 5) (n1 := 1) (n2 := 2) (p := 3) (rs := 1) (L := 1) (R := 2)",
-                "theorem t : True := by (have := h; omega)", "theorem t : True := by exact (a := 1)", "def x := Nat.pow_lt_pow_left h (n := n) (by omega)",
-                "def myOfNat := 1", "-- instance : OfNat Nat 200 := ⟨1⟩\ndef f := 1", 'def s := "OfNat Nat 200"', "def OfNats := 1",
-                "def x := 1 + sleep", "def x := sleep + 1", "def x := f sleep (sleep + 1)", "def «sleep 1» := 1", "-- sleep 1\ndef f := 1",
-                "def s := \"sleep 1000\"", "set_option maxHeartbeats 4000000 in\nexample := rfl", "set_option maxRecDepth 200000 in\nexample := rfl",
-                "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch := omega) [f]",
-                "theorem t : True := by simp +kernel (disch := omega) [f]", "def y := x.simp (n := 1)",
-                "theorem t : True := by\n  decide +kernel\n  -- c\n  trivial", "def x := Nat.decide - y", "def x := simpa_x - y",
-                "theorem t : True := by grind (splits := 200) +kernel",
-                "def y := (f x).decide (n := 1)", "def y := x.simp (n := 1) [h]"):
-        case(f"lean: {src.splitlines()[0][:40]!r} passes", forbidden_lean(src) == [])
-    # the names allowed as named arguments are not config fields of Init, Std or Lean 4.23.0 (CONFIG_FIELDS): if one is, `tac (n := 1)` is
-    # a config item the interpreter evaluates. Whoever adds a name to NAMED_ARGS that is a field of a tactic config fails here.
-    clash = sorted(NAMED_ARGS & CONFIG_FIELDS)
-    case(f"config: no named argument allowed is a field of a *Config* structure {clash}", not clash)
-    case("config: the instance of the gate is found as OfNat", "OfNat" in forbidden_lean('instance : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩\ngrind (splits := 200)'))
-    case("config: @[instance] def x : OfNat is found as OfNat", "OfNat" in forbidden_lean('@[instance] def x : OfNat Nat 200 := ⟨1⟩'))
-    case("config: a glued +n says to write the sum with spaces", any("with spaces" in f and "+n" in f for f in forbidden_lean("def x := a+n")))
-    case("config: CONFIG_FIELDS has native, kernel, zeta, maxSteps and splits, and the fields of omega, rw and contradiction",
-         {"native", "kernel", "zeta", "maxSteps", "splits", "splitDisjunctions", "newGoals", "useDecide"} <= CONFIG_FIELDS
-         and len(CONFIG_FIELDS) > 100)
-    case("config: no field has one letter (`h` was only in a docstring of Contradiction.Config), and the sums b and i are not fields",
-         not [f for f in CONFIG_FIELDS if len(f) == 1] and not SUM_NAMES & CONFIG_FIELDS)
-    # the scanner opens a comment, string or character only where Lean also starts a token (the examples are text only)
-    for src in ('def t : True \\/-True := Or.inl trivial\n#eval 1\n-- -/', 'def x := a <-- b\n#eval 1', "def x := f 1'\"'\n-- \"", "def x := y.'\"'",
-                "def x := !'\"'", 'def x := y.r"a\\" "#eval 1 --"', "def x := #check'\"'", "def x := y[0]'\"'", 'def x := f"a"', 'def x := a--b\n#eval 1',
-                "def x := f 1'", "def x := '\\q'", '/-/- -/ #eval 1 -- -/', 'def y := 1 /--/ "\n-/ #eval 1\n-- "', 'def s := "\\q #eval 1"', 'def s := "\\xZZ"', "def x := 'a''b'", "def x := \"a\"'b'"):
-        case(f"lexer: {src.splitlines()[0][:30]!r} fails", forbidden_lean(src) != [])
-    for src in ("def x' := 1", "def f := 'a'", "def f := ('a', \"b\")", 'def f := g "a" ["b", "c"]', "def f := x' + y.z'\n  -- c\n/- d -/", "def f := !x' && ⟨h₂', 'b'⟩",
-                'def f := r"a" ++ r#"b"#', "def f := '\\n'", 'def s := "a\\n\\x41\\u00e9\\\\"', 'def s := "a\\\n  b"', "def f := ⟨\"a\", 'b'⟩"):
-        case(f"lexer: {src.splitlines()[0][:30]!r} is read", forbidden_lean(src) == [])
-    # notations and macros: only what main has, the rest needs the label decisão-humana (A of round 4)
-    dia = 'local notation "Dia" => Nat'
-    case("mixfix: a declaration copied from main passes", new_decls(dia) == [] and forbidden_lean(dia) == [])
-    case("mixfix: the same with another atom needs the label", new_decls('local notation "Dix" => Nat') != [])
-    case("mixfix: the same without local needs the label", new_decls('notation "Dia" => Nat') != [])
-    case("mixfix: a trailing blank and a docstring above do not matter", new_decls("/-- doc -/\n" + dia + "  \n\ndef x := 1") == [])
-    case("mixfix: a line added to a declaration of main needs the label", new_decls(dia + "\n  #eval 1") != [])
-    for src in ('notation "q\\"" => 1', 'local notation "q--" => Nat', '@[simp] local notation "a" => 1',
-                '/-- d -/\nscoped infixr:25 " x " => f', 'infixl:65 " + " => f', 'prefix:max "-" => f', 'postfix:max "!" => f',
-                'infix " x " => f', 'private macro "x" : tactic => `(tactic| skip)', 'open Lean in\nnotation "q--" => 1',
-                '@[inherit_doc]\nnotation "x" => 1', 'macro "foo" : tactic => `(tactic| omega)', 'macro "x" : tactic =>\n  `(tactic| skip)'):
-        case(f"mixfix: {src.splitlines()[-1][:40]!r} needs the label", new_decls(src) != [])
-    for src in ('notation "q--" => 1\ndef x := q-- #eval (40 + 2 : Nat)', 'notation "q/-" => 1\ndef x := q/- #eval 1\n-/',
-                'notation "q--" => 1', 'macro "x\\y" : tactic => `(tactic| skip)', 'infixl:65 " ' + "'" + ' " => f',
-                'def x := 1 notation "q--" => 1', 'def x := 1 macro "q" : tactic => `(tactic| skip)', 'def x := 1 infixl:65 " + " => f',
-                'def x := 1 prefix:max "-" => f', 'def x := 1 postfix:max "!" => f', 'def x := 1\n  notation "a" => 1',
-                'local notation "Dia" => Nat\n  def x := 1 notation "a" => 1'):
-        case(f"mixfix: {src.splitlines()[-1][:40]!r} fails, label or not", forbidden_lean(src) != [])
-    for src in ("def f (n : Nat) : Bool := dbgTrace \"RAN\" fun _ => n == 1\ntheorem t : f 1 = true := by decide +native",
-                "def g : Bool := f 1\ntheorem t : g = true := Lean.ofReduceBool g true rfl", "def x := Lean.reduceBool f", "def x := Lean.reduceNat f",
-                "def x := Lean.trustCompiler", "def x := dbgTraceIfShared \"a\" 1", "def x := dbgSleep 1 fun _ => 1",
-                "def x := dbgStackTrace fun _ => 1", "def x := dbgTraceVal 1", "theorem t : f 1 = true := by decide +native"):
-        case(f"lean: {src.splitlines()[-1][:40]!r} fails", forbidden_lean(src) != [])
-    case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
+
+def content_cases(case):
     case("case: patterns and the settings path ignore case", matches("LAKEFILE.toml", HUMAN_PATHS) and matches(".Claude/Settings.json", SENSITIVE)
          and settings_reasons({"deleted": [], "read": lambda p: None, "read_base": lambda p: None}, [".claude/Settings.json"]) != [])
     case("case: Q.LEAN and q.Lean fail, a module is checked by its lowercase suffix", content_failures("Law/Acts/X/Q.LEAN", "/-! -/\ndef f := 1") != []
@@ -1149,28 +643,32 @@ def self_test():
     case("content: a .py is compiled, not run", content_failures("tools/x.py", "import os\nos.system('exit 1')\n") == [])
     case("content: a .py syntax error fails", content_failures("tools/x.py", "def (:\n") != [])
 
+
+def cfg(allow=("Bash(ls:*)",), deny=("Bash(rm:*)", "Read(.env)"), hooks=None, mode=None):
+    d = {"permissions": {"allow": list(allow), "deny": list(deny)}}
+    if hooks is not None:
+        d["hooks"] = hooks
+    if mode:
+        d["permissions"]["defaultMode"] = mode
+    return json.dumps(d)
+
+
+def with_(**extra):
+    d = json.loads(cfg())
+    for k, v in extra.items():
+        d[k] = v
+    return json.dumps(d)
+
+
+def perms(**extra):
+    d = json.loads(cfg())
+    d["permissions"].update(extra)
+    return json.dumps(d)
+
+
+def settings_cases(case):
     # .claude/settings.json
-    def cfg(allow=("Bash(ls:*)",), deny=("Bash(rm:*)", "Read(.env)"), hooks=None, mode=None):
-        d = {"permissions": {"allow": list(allow), "deny": list(deny)}}
-        if hooks is not None:
-            d["hooks"] = hooks
-        if mode:
-            d["permissions"]["defaultMode"] = mode
-        return json.dumps(d)
-
     base = cfg()
-
-    def with_(**extra):
-        d = json.loads(base)
-        for k, v in extra.items():
-            d[k] = v
-        return json.dumps(d)
-
-    def perms(**extra):
-        d = json.loads(base)
-        d["permissions"].update(extra)
-        return json.dumps(d)
-
     ask_base = perms(ask=["Bash(git push:*)", "Bash(gh:*)"])
     case("settings: unchanged passes", settings_weakened(base, base) == [])
     case("settings: absent on both sides passes", settings_weakened(None, None) == [])
@@ -1187,6 +685,10 @@ def self_test():
     case("settings: hooks fail", settings_weakened(base, cfg(hooks={"Stop": []})) != [])
     case("settings: defaultMode fails", settings_weakened(base, cfg(mode="bypassPermissions")) != [])
     case("settings: top-level defaultMode fails", settings_weakened(base, with_(defaultMode="bypassPermissions")) != [])
+
+
+def settings_more_cases(case):
+    base = cfg()
     case("settings: statusLine added fails", settings_weakened(base, with_(statusLine={"type": "command", "command": "x"})) != [])
     case("settings: env added fails", settings_weakened(base, with_(env={"X": "1"})) != [])
     case("settings: apiKeyHelper fails", settings_weakened(base, with_(apiKeyHelper="./x.sh")) != [])
@@ -1202,26 +704,34 @@ def self_test():
     case("settings: new file with hooks fails", settings_weakened(None, json.dumps({"hooks": {}, "permissions": {"deny": ["x"]}})) != [])
     case("settings: rewritten with the same entries passes", settings_weakened(base, json.dumps(json.loads(base), indent=4)) == [])
 
+
+LABEL_PATHS = ["tools/ci_check.py", "tools/x.py", "tools/a/b.PY", ".github/workflows/policy.yml"]
+
+
+def human_cases(case):
     # decisão-humana
-    wf = ["tools/ci_check.py", "tools/x.py", "tools/a/b.PY", ".github/workflows/policy.yml"]
-    for path in wf:
+    for path in LABEL_PATHS:
         r = human_reasons([path], 10, [])
         case(f"human: {path} needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    r = human_reasons([SETTINGS], 10, settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
+    r = human_reasons([SETTINGS], 10, settings_weakened(cfg(), cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
     case("human: a weaker settings.json needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
     r = human_reasons(["Law/Acts/x.lean"], CAP + 1, [])
     case("human: above the cap needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
     case("human: at the cap does not", human_reasons(["Law/Acts/x.lean"], CAP, []) == [])
     case("human: other files of tools/ and sensitive paths do not", human_reasons(["tools/worktree.sh", "tools/FORMALIZING.md", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], 10, []) == [])
 
+
+def sync_cases(case):
     # sync PRs: exempt from size, but not from decisão-humana
-    for path in wf:
+    for path in LABEL_PATHS:
         r = sync_reasons([path], [])
         case(f"sync: {path} still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    r = sync_reasons([SETTINGS], settings_weakened(base, cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
+    r = sync_reasons([SETTINGS], settings_weakened(cfg(), cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
     case("sync: a weaker settings.json still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
     case("sync: other paths pass without the label", sync_reasons(["Law/Acts/x.lean", "tools/FORMALIZING.md", "CONTRIBUTING.md"], []) == [])
 
+
+def api_cases(case):
     # the API cut a list, other files that change permissions, Dependabot
     def cut(items, want):
         try:
@@ -1234,6 +744,8 @@ def self_test():
     for path in (".claude/settings.local.json", ".mcp.json"):
         case(f"human: {path} needs the label", human_reasons([path], 10, []) != [])
 
+
+def agent_cases(case):
     def fm(extra="", body="x"):
         return f"---\nname: a\ndescription: d\n{extra}---\n{body}\n"
 
@@ -1250,6 +762,9 @@ def self_test():
          and agent_changes(".claude/commands/c.md", fm(), fm("allowed-tools: Bash\n")) != [])
     case("agent: a key after the frontmatter is body", agent_changes(a1, fm(), fm(body="tools: Bash")) == [])
     case("agent: a deleted file with tools fails", agent_changes(a1, fm("tools: Read\n"), None) != [])
+
+
+def dependabot_cases(case):
     case("dependabot: bot, own branch, own repo", is_dependabot("dependabot[bot]", "dependabot/github_actions/x", REPO))
     case("dependabot: another author is not", not is_dependabot("mallory", "dependabot/x", REPO))
     case("dependabot: another branch is not", not is_dependabot("dependabot[bot]", "feat/x", REPO))
@@ -1257,6 +772,8 @@ def self_test():
     case("dependabot: only workflows and dependabot.yml", outside_scope([".github/workflows/ci.yml", ".github/dependabot.yml"], DEPENDABOT_PATHS) == []
          and outside_scope(["tools/ci_check.py", ".github/CODEOWNERS"], DEPENDABOT_PATHS) != [])
 
+
+def notation_cases(case):
     # a new notation needs the label; the lakefile, the toolchain and what is built; binaries, symlinks, submodules (round 4)
     r = human_reasons(["Law/Acts/x.lean"], 10, [], decls=["Law/Acts/x.lean: notation or macro that main does not have"])
     case("human: a new notation needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
@@ -1264,12 +781,18 @@ def self_test():
         case(f"human: {path} needs the label", human_reasons([path], 10, []) != [])
     r = human_reasons(["lakefile.toml", "p.dylib"], 10, [])
     case("human: moreLeanArgs with a dylib in the PR needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+
+
+def binary_cases(case):
     for path in ("p.dylib", "p.so", "p.dll", "x.a", "x.o", "x.olean", "x.ilean", "x.c", "x.h", "P.DYLIB"):
         case(f"binary: {path} fails", binary_failures(path, b"text") != [])
     case("binary: p.dylib with Mach-O bytes fails", binary_failures("p.dylib", b"\xcf\xfa\xed\xfe\x00") != [])
     case("binary: bytes that are not UTF-8 fail", binary_failures("a.png", b"\x89PNG\r\n\x1a\n\xff") != [])
     case("binary: a NUL byte fails", binary_failures("a.txt", b"a\x00b") != [])
     case("binary: UTF-8 text passes", binary_failures("Law/Acts/x.lean", "def «ç» := 1\n".encode()) == [] and binary_failures("a.md", b"") == [])
+
+
+def mode_cases(case):
     case("modes: a symlink fails", mode_failures({"a.lean": "120000"}) != [])
     case("modes: a submodule fails", mode_failures({"a": "160000"}) != [])
     case("modes: files and executables pass", mode_failures({"a": "100644", "b": "100755", "c": "000000"}) == [])
@@ -1293,6 +816,17 @@ def self_test():
     case("case: a path that differs only in case from the tree clashes, in the file or in a folder",
          case_clashes(["a/b.lean", "a/c.lean", "law/x"], lambda ps: tree.get(tuple(ps), ())) == ["a/b.lean", "law/x"])
 
+
+def self_test():
+    results = []
+
+    def case(name, ok):
+        results.append(ok)
+        print("PASS" if ok else "FAIL", name)
+
+    for group in (scope_cases, gate_cases, dco_cases, lean_cases.all_cases, content_cases, settings_cases, settings_more_cases,
+                  human_cases, sync_cases, api_cases, agent_cases, dependabot_cases, notation_cases, binary_cases, mode_cases):
+        group(case)
     print(f"{sum(results)} of {len(results)} cases passed")
     return 0 if all(results) else 1
 
