@@ -53,12 +53,17 @@ TRIAGE_CODES = {"open-textured", "organisational", "reference-only", "superseded
 # compiles (IO in any form, the parsers with an interpolated string, whose {...} is code).
 BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac IO BaseIO EIO unsafeIO unsafeBaseIO unsafeEIO s! f! m! println!"
              " throwNamedError throwNamedErrorAt logNamedError logNamedErrorAt logNamedWarning"
-             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure autoParam Lean Syntax".split())
+             " logNamedWarningAt native ofReduceBool reduceBool reduceNat trustCompiler panic! timeit allocprof evalExpr System on_failure autoParam Lean Syntax OfNat".split())
 # and every word that starts with dbg or include_ (include_str reads any file when the module compiles); System is the
 # whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them.
 # autoParam T c runs c, a Lean.Syntax, in the interpreter when an argument is elaborated, with no command or tactic; Lean and
 # Syntax are its ingredients (main has none of the three). `sleep` is not here: main has a parameter of that name, so only the
 # tactic `sleep <num>` fails (SLEEP).
+# OfNat: the decimal of (splits := 200) is elaborated as OfNat.ofNat Nat 200 inst (Lean/Elab/BuiltinTerm.lean:192-210, class in
+# Init/Prelude.lean:1219), and a user instance `OfNat Nat 200` is the one found: the interpreter then evaluates the config with
+# it (round 9 gate). Of the classes of literals and coercions, only OfNat enters a value that is allowed (main has no use of
+# it): `true` of +x is the constant Bool.true (Lean/Elab/Tactic/Config.lean:36), OfScientific is for 200.0 (not matched by
+# SPLITS), String and Char literals have no class, and NatCast and Coe* need a type mismatch, which `200 : Nat` does not have.
 FORBIDDEN = re.compile(r"Macro\.trace|\(\s*config\s*:=")    # (config := t) is a term the interpreter evaluates
 INTEGER = re.compile(r"[1-9][0-9]*")            # the value of maxHeartbeats and maxRecDepth: decimal, so 00, 0x0, 0b0 and 0_0 fail
 # Config items are not read from the name of a tactic (an atom, a ' or a letter-like character between the name and the item
@@ -81,7 +86,6 @@ OPERAND = re.compile(rf"[A-Za-z0-9_'!?)\]}}⟩»{LETTERLIKE}\u2080-\u2089\u2090-
 # `have` (3 uses in main) is the keyword of a tactic in parentheses, accepted apart in config_findings: the scanner writes
 # «have» as «x», so the escaped identifier cannot pass as the keyword.
 NAMED_ARGS = set("L R a b c d d1 d2 f j k l m n n1 n2 p rs".split())
-CONFIG_VALUE = re.compile(r"0|[1-9][0-9]*")
 SPLITS = re.compile(r"\s*(0|[1-9][0-9]*)\s*\)")          # grind (splits := 200): the only config item of a tactic that main uses
 DISCH = re.compile(r"\s*omega\s*\)")                     # simp (disch := omega): the only discharger of main; any other is a tactic
 # `+x` sets a Bool field to true: +kernel and +revert are what main uses, and the only ones allowed after the name of a tactic
@@ -116,10 +120,6 @@ symm synthAssignedInstances target targetOnly timeout trace transparency trimPro
 unfoldPartialApp unificationHints univApprox useContext useDecide usedOnly value verbose zeta zetaDelta zetaHave zetaReduce
 zetaUnused
 """.split())
-OPTIONS = {"+kernel", "+revert"}         # decide +kernel, decide +revert
-TACTIC_CONFIG = {"splits"}                      # grind (splits := 200); the value must be a decimal literal
-CONFIG_VALUE = re.compile(r"0|[1-9][0-9]*")
-TACTIC_ITEM = re.compile(r"\s*(?:([+-])[ \t\r\n]*([^\W\d][\w'.]*|«x»)?|\(\s*(?!(?:disch|discharger)\b)([^\W\d][\w'.]*|«x»)\s*:=(?:\s*([0-9]+)\s*\))?)")
 OPTIONS = {"maxRecDepth", "maxHeartbeats", "linter.constructorNameAsVariable", "hygiene"}
 HEADS = set("import namespace section end open variable universe include def abbrev theorem structure class inductive"
             " instance example attribute set_option macro notation infix infixl infixr prefix postfix mutual where"
@@ -1052,6 +1052,10 @@ def self_test():
                 'theorem t : x := by simp (disch := omega; decide) [f]', 'theorem t : x := by simp (disch := omega)\' [f]',
                 'theorem t : x := by simp (disch := (panic "x" : Nat)) [f]', 'theorem t : x := by simp (discharger := omega) [f]',
                 'theorem t : x := by grind (splits := 200 + x)', 'theorem t : x := by grind (splits := 00)',
+                # round 9 gate: a user instance of OfNat is what the interpreter finds for the 200 of (splits := 200)
+                'instance : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩\ntheorem t : True := by grind (splits := 200)',
+                '@[instance] def x : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩', 'def x : OfNat Nat 200 := ⟨1⟩', 'instance : «OfNat» Nat 200 := ⟨1⟩',
+                'instance (priority := high) : OfNat Nat n := ⟨1⟩', 'def x := OfNat.ofNat 1', 'class C extends OfNat Nat 200',
                 'def x := autoParam Nat c', 'def x := Syntax.missing', 'def x : Lean.Syntax := c', 'def x := Lean',
                 'theorem t : x := by sleep 1000', 'theorem t : x := by sleep 0x10', 'theorem t : x := by sleep 0b1', 'theorem t : x := by sleep\n  0o7',
                 'theorem t : x := by decide <;> sleep 5', 'set_option maxHeartbeats 4000001 in\nexample := rfl',
@@ -1084,6 +1088,7 @@ def self_test():
                 "theorem t : x := by grind (splits := 200)", "def x := f (a := 1) (b := 2) (c := 3) (d := 4) (d1 := 1) (d2 := 2) (f := g)",
                 "def x := f (j := 1) (k := 2) (l := 3) (m := 4) (n := 5) (n1 := 1) (n2 := 2) (p := 3) (rs := 1) (L := 1) (R := 2)",
                 "theorem t : True := by (have := h; omega)", "theorem t : True := by exact (a := 1)", "def x := Nat.pow_lt_pow_left h (n := n) (by omega)",
+                "def myOfNat := 1", "-- instance : OfNat Nat 200 := ⟨1⟩\ndef f := 1", 'def s := "OfNat Nat 200"', "def OfNats := 1",
                 "def x := 1 + sleep", "def x := sleep + 1", "def x := f sleep (sleep + 1)", "def «sleep 1» := 1", "-- sleep 1\ndef f := 1",
                 "def s := \"sleep 1000\"", "set_option maxHeartbeats 4000000 in\nexample := rfl", "set_option maxRecDepth 200000 in\nexample := rfl",
                 "theorem t : True := by simp (disch := omega) only [f]", "theorem t : True := by simp (disch := omega) [f]",
@@ -1096,6 +1101,8 @@ def self_test():
     # a config item the interpreter evaluates. Whoever adds a name to NAMED_ARGS that is a field of a tactic config fails here.
     clash = sorted(NAMED_ARGS & CONFIG_FIELDS)
     case(f"config: no named argument allowed is a field of a *Config* structure {clash}", not clash)
+    case("config: the instance of the gate is found as OfNat", "OfNat" in forbidden_lean('instance : OfNat Nat 200 := ⟨(panic "RAN" : Nat)⟩\ngrind (splits := 200)'))
+    case("config: @[instance] def x : OfNat is found as OfNat", "OfNat" in forbidden_lean('@[instance] def x : OfNat Nat 200 := ⟨1⟩'))
     case("config: a glued +n says to write the sum with spaces", any("with spaces" in f and "+n" in f for f in forbidden_lean("def x := a+n")))
     case("config: CONFIG_FIELDS has native, kernel, zeta, maxSteps and splits, and the fields of omega, rw and contradiction",
          {"native", "kernel", "zeta", "maxSteps", "splits", "splitDisjunctions", "newGoals", "useDecide"} <= CONFIG_FIELDS
