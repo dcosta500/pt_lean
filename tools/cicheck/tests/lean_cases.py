@@ -185,6 +185,14 @@ OPEN_FAILS = (
         "private def ST.zz := (open Prim in 1)", "protected def ST.zz := (open Prim in 1)",
         "noncomputable def ST.zz := (open Prim in 1)", "@[simp] theorem ST.t : True := (open Prim in trivial)",
         "def\n  ST.zz := (open Prim in 1)")],
+    # «...» that is not a simple name is the atom «x», which hides an Init component (GetElem?, get!): it fails
+    "namespace Law\nend Law\nopen Law «GetElem?»", "namespace «GetElem?»\nend «GetElem?»\nopen «GetElem?»",
+    "namespace Array\nnamespace «findIdx?»\nend «findIdx?»\nopen «findIdx?»\nend Array", "open «Law.Date»",
+    "open «Prim»", "open «x y»", "open Law.«GetElem?».x", "open «GetElem?» in\ndef x := 1",
+    "def x := (open Law «get!» in 1)",
+    # the lexer reads a simple «in», «hiding», «renaming» or «scoped» as the keyword of open: forbidden in «»
+    "namespace Law\nend Law\nnamespace «in»\nend «in»\ndef ST.zz := (open Law «in» Prim in @mkRef)",
+    "open Law «hiding» Prim", "open Law «renaming» Prim", "open «scoped» Prim", "open Law «in»", "def «in» := 1",
     "open scoped", "open scoped in\ndef x := 1", "open Law )", "open Classical.Foo",
     *[f"open {x}" for x in BAD_ROOTS], *[f"open Law {x}" for x in BAD_ROOTS],
     *[f"def a := (open {x} in 1)" for x in BAD_ROOTS]
@@ -200,6 +208,8 @@ OPEN_PASSES = (
     "namespace Foo\nnamespace Bar\nend Bar\nopen Bar", "namespace Foo\nend Foo\ndef Foo.x := (open Foo in 1)",
     "namespace Foo\nend Foo\ndef Nat.x := (open Foo in 1)", "namespace Nat\nnamespace Foo\nend Foo\nopen Foo\nend Nat",
     "def Date.x := (open Law Date in 1)",
+    # a simple «name» is read by the lexer as the name, which is what Lean opens
+    "open «Law»", "open Law «Date»",
     "def a := (open Law Date in 1)", "open Law\ndef x := 1", "def ccOpen := 1\ndef opened := 2"
 )
 
@@ -237,6 +247,8 @@ def open_cases(case):
          lambda src: forbidden_lean(src) != [])
     each(case, OPEN_PASSES, lambda src: f"open: {src.splitlines()[0][:40]!r} passes",
          lambda src: forbidden_lean(src) == [])
+    case("open: a keyword of open in «» is named",
+         "keyword of open written as «hiding»: not allowed" in forbidden_lean("open Law «hiding» Prim"))
     case("open: the message names the namespace",
          "open outside the allowed namespaces: Nat" in forbidden_lean("open Nat"))
     local = "Alinea Classe CrimeDuplaUtilizacao Frame Item Office Posto Ramo".split()      # the local names of main

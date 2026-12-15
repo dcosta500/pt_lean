@@ -135,16 +135,17 @@ fe3b8a051e8d8588a0d26d1a3b7fd316f45bdebc0b28b932bfe640e141d29b6d
 RISKY_ATOM = re.compile(r"[-/\"'«»#`$\\]")        # in the string of a notation or macro that main does not have: it fails, label or not
 # The namespaces of `open` are read against an allow-list too, because `open X` brings the names of X into scope and so
 # changes what a word means (`open Nat` would make `succ` and `add` resolve to Nat's). A namespace N passes only if it
-# has no component in ALWAYS_FAIL (the namespaces of code that runs) nor `_root_`, and (1) its root is a project root,
-# or (2) it is in CORE_OK, or (3) the file declares it (namespace, structure, inductive or class N), or (4) it comes
-# after a project name in the same open (`open Law Date`); in (3) and (4) the first component of N must not be in
-# INIT_PARTS. Lean's `open N` also opens P.N for the current namespace, its prefixes and the open namespaces, and P.N
-# is a namespace of Init only if the first component of N is a component of one: so (3) and (4) reject those names,
-# whatever sets the current namespace (a `namespace`, the prefix of a declaration name, `class abbrev`...), and the
-# checker never reads it. Classical and Mod are inner components only under Lean (Lean.Order.Classical,
+# has no component in ALWAYS_FAIL (the namespaces of code that runs), nor `_root_`, nor an atom «x», and (1) its root
+# is a project root, or (2) it is in CORE_OK, or (3) the file declares it (namespace, structure, inductive or class N),
+# or (4) it comes after a project name in the same open (`open Law Date`); in (3) and (4) the first component of N must
+# not be in INIT_PARTS. Lean's `open N` also opens P.N for the current namespace, its prefixes and the open namespaces,
+# and P.N is a namespace of Init only if the first component of N is a component of one: so (3) and (4) reject those
+# names, whatever sets the current namespace (a `namespace`, the prefix of a declaration name, `class abbrev`...), and
+# the checker never reads it. Classical and Mod are inner components only under Lean (Lean.Order.Classical,
 # Lean.Grind.ToInt.Mod), a banned word, so (2) cannot reach them. An open that cannot be read fails (unreadable open),
-# as does every name outside these four: what follows `(`, hiding, renaming or in is not read. Measured in main, none
-# of them fails.
+# as does every name outside these four: what follows `(`, hiding, renaming or in is not read. A simple «name» is its
+# own text after the lexer (as «IO» is IO for BANNED), so it is checked as the bare name; any other «...» is the atom
+# «x», which hides the name, and an open name with it fails. Measured in main, none of them fails.
 PROJECT_ROOTS = {"Law", "PtLaw", "Gen"}
 ALWAYS_FAIL = set("IO Lean System Lake EIO BaseIO ST Task".split())
 CORE_OK = {
@@ -262,6 +263,9 @@ trailingNode true tryCatch tryFinally uget unary unbounded unexpectedEof unit un
 unsupportedOperation unsupportedSyntax unzip unzipTR up userError uset utf8ByteSize value var vector₂_induction
 vector₃_induction version waiting write writeNew yield zero zipIdx zipIdx_succ zipWith zipWithAll zipWithM zipWithM'
 """.split())
+# The lexer reads a simple «in», «hiding», «renaming» or «scoped» as the bare word, which the open reader would take for
+# the keyword of open and stop (or skip) there: so these four are forbidden in «» anywhere, even in a comment or string.
+OPEN_KEYWORD = re.compile(r"«(in|hiding|renaming|scoped)»")
 OPEN_STOP = {"in", "hiding", "renaming"}
 OPEN_END = re.compile(r"\n\S")                           # a command goes on only in indented lines
 OPEN_NAME = re.compile(rf"\s*({IDENT})")
@@ -377,7 +381,7 @@ def open_names(text, start):
 def open_ok(name, before, declared):
     """Whether the namespace name may be opened after the names `before` in the same open (the four conditions)."""
     parts = name.split(".")
-    if ALWAYS_FAIL & set(parts) or "_root_" in parts:
+    if ALWAYS_FAIL & set(parts) or "_root_" in parts or "«" in name:
         return False
     if parts[0] in PROJECT_ROOTS or name in CORE_OK:
         return True
@@ -440,4 +444,5 @@ def forbidden_lean(src):
         return [f"unreadable Lean source ({e})"]
     risky = {f"notation or macro with a string Lean may read as a comment or part of a token: {first[:40]}" for first, body in decls
              if any(RISKY_ATOM.search(a) for a in re.findall(r'"((?:[^"\\]|\\.)*)"', body))}
-    return sorted(command_findings(text) | set(attribute_findings(text)) | risky)
+    keywords = {f"keyword of open written as «{m.group(1)}»: not allowed" for m in OPEN_KEYWORD.finditer(src)}
+    return sorted(command_findings(text) | set(attribute_findings(text)) | risky | keywords)
