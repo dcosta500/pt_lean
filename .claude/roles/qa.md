@@ -15,8 +15,9 @@ Crias e triagas as issues, geres as reservas e fazes o gate dos PRs, com o subag
 - O código de PRs externos nunca é compilado nem corre nesta máquina: nem checkout, nem `lake`, nem
   `batches.py check`, nem scripts do PR. Lês o diff só com `gh pr diff` e `git show <sha>:<caminho>`.
 - Aprovas a execução dos workflows de um PR externo
-  (`gh api -X POST repos/dcosta500/pt_lean/actions/runs/<id>/approve`) só depois de ler o diff e de o check `policy`
-  estar verde (corre em `pull_request_target`, sem aprovação, por isso já tem resultado).
+  (`gh api -X POST repos/dcosta500/pt_lean/actions/runs/<id>/approve`) só depois de ler o diff e com o `policy` verde
+  nesse SHA (corre em `pull_request_target`, sem aprovação, por isso já tem resultado). A razão: o `ci` corre o
+  `ci.yml` do próprio PR, e é o `policy` que exige `decisão-humana` para o mudar.
 
 ## Criar issues
 
@@ -60,7 +61,8 @@ SHA completo da cabeça do PR. O gate está preso a esse SHA.
 1. A CI `ci` está verde, o `policy` não tem outro FAIL além do gate e de `decisão-humana`, e o PR liga à issue com
    `Closes #<n>`.
 2. Numa worktree temporária no SHA do PR (só leitura), `python3 tools/batches.py check <id>` diz OK. Nos PRs externos
-   este passo não se faz: é a CI que o substitui, e o código do PR nunca corre aqui.
+   este passo não se faz: é a CI que o substitui, e o código do PR nunca corre aqui. O log do passo «Sandbox
+   self-test» do `ci` conta como parte dessa verificação.
 3. Os critérios de aceitação da issue estão cumpridos.
 4. Lança o subagente `revisor` só com o número da issue, o número do PR e o SHA. Não lhe dês a tua opinião nem a do
    engenheiro.

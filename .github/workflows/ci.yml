@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
         with:
           fetch-depth: 0           # LFS data are not fetched: the checks do not need them
+          persist-credentials: false   # no token in .git/config for the code of the PR (#22)
 
       - name: Install elan
         run: |
@@ -40,14 +41,98 @@ jobs:
           key: lake-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('Law/**/*.lean', 'PtLaw/**/*.lean', 'Gen/**/*.lean', '*.lean') }}
           restore-keys: lake-${{ hashFiles('lean-toolchain') }}-
 
-      - name: Build changed Lean modules
-        if: github.event_name == 'pull_request'
-        run: python3 -I tools/ci_check.py --build --base origin/${{ github.base_ref }}
+      - name: Install the Lean toolchain
+        run: |
+          # The only step with network that touches the toolchain; it runs nothing from it.
+          elan toolchain install "$(tr -d '[:space:]' < lean-toolchain)"
+          dirname "$(elan which lake)" > "$RUNNER_TEMP/toolchain-bin"
 
-      - name: Build changed Lean modules (push)
-        if: github.event_name == 'push'
-        run: python3 -I tools/ci_check.py --build --base ${{ github.event.before }}
+      - name: Prepare the sandbox
+        run: |
+          # The code of a PR is compiled here (#22). The sandbox has no network, no secrets and no /etc, and
+          # writes only the checkout (.git read-only). unshare -rn fails on the runner (AppArmor); bwrap has a profile.
+          cat > "$RUNNER_TEMP/sandbox" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          ws=$GITHUB_WORKSPACE
+          tc=$(cat "$RUNNER_TEMP/toolchain-bin")
+          exec bwrap --unshare-all --hostname sandbox --die-with-parent --new-session --clearenv \
+            --setenv PATH "$tc:/usr/bin" --setenv HOME "$HOME" --setenv LANG C.UTF-8 --setenv GIT_OPTIONAL_LOCKS 0 \
+            --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
+            --ro-bind /etc/ld.so.cache /etc/ld.so.cache \
+            --proc /proc --dev /dev --tmpfs /tmp \
+            --ro-bind "$HOME/.elan" "$HOME/.elan" \
+            --bind "$ws" "$ws" --ro-bind "$ws/.git" "$ws/.git" \
+            --chdir "$ws" "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/sandbox"
 
-      - name: Full build
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: python3 -I tools/ci_check.py --build-all
+      - name: Sandbox self-test
+        shell: bash {0}
+        run: |
+          # Every attempt to escape must fail inside the sandbox; one that works fails the job.
+          S=$RUNNER_TEMP/sandbox
+          fail=0
+          cat > "$RUNNER_TEMP/t.lean" <<LEAN
+          def attempt (what : String) (act : IO Unit) : IO Unit := do
+            try
+              act
+              IO.println s!"OPEN {what}"
+            catch e =>
+              IO.println s!"BLOCKED {what}: {e}"
+
+          #eval attempt "network" do
+            let out ← IO.Process.output { cmd := "curl", args := #["-sS", "-m", "5", "-o", "/dev/null", "https://github.com"] }
+            if out.exitCode != 0 then throw <| IO.userError out.stderr
+          #eval attempt "read /etc/hostname" do discard <| IO.FS.readFile "/etc/hostname"
+          #eval attempt "read the runner credentials" do discard <| IO.FS.readFile "/home/runner/actions-runner/.runner"
+          #eval attempt "write outside the checkout" do IO.FS.writeFile "$RUNNER_TEMP/escape" "x"
+          #eval attempt "write .git" do IO.FS.writeFile ".git/escape" "x"
+          #eval attempt "write the toolchain" do IO.FS.writeFile ((← IO.appDir) / "escape") "x"
+          LEAN
+          out=$("$S" sh -c 'cat > /tmp/t.lean && exec lean /tmp/t.lean' < "$RUNNER_TEMP/t.lean" 2>&1)
+          echo "$out"
+          if echo "$out" | grep -q '^OPEN'; then
+            echo "::error::an attempt to escape the sandbox worked"; fail=1
+          fi
+          if [ "$(echo "$out" | grep -c '^BLOCKED')" -ne 6 ]; then
+            echo "::error::the self-test did not report 6 blocked attempts"; fail=1
+          fi
+
+          # include_str of a file outside the sandbox: compiles outside (positive control), fails inside.
+          printf 'def h : String := include_str "/etc/hostname"\n' > "$RUNNER_TEMP/h.lean"
+          if ! lean "$RUNNER_TEMP/h.lean" > /dev/null 2>&1; then
+            echo "::error::the include_str control does not compile outside the sandbox"; fail=1
+          fi
+          inc=$("$S" sh -c 'cat > /tmp/h.lean && exec lean /tmp/h.lean' < "$RUNNER_TEMP/h.lean" 2>&1)
+          code=$?
+          echo "$inc"
+          if [ "$code" -eq 0 ] || ! echo "$inc" | grep -q '/etc/hostname'; then
+            echo "::error::include_str read /etc/hostname inside the sandbox"; fail=1
+          fi
+
+          # The environment inside the sandbox holds only these four variables.
+          vars=$("$S" /usr/bin/env | cut -d= -f1 | sort | tr '\n' ' ')
+          echo "environment: $vars"
+          if [ "$vars" != "GIT_OPTIONAL_LOCKS HOME LANG PATH " ]; then
+            echo "::error::the sandbox environment is not the expected one"; fail=1
+          fi
+
+          # Nothing was written outside the sandbox.
+          if [ -e "$RUNNER_TEMP/escape" ] || [ -e .git/escape ]; then
+            echo "::error::a file written in the sandbox is visible outside it"; fail=1
+          fi
+          exit "$fail"
+
+      - name: Build Lean modules in the sandbox
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) args=(--build --base "origin/$BASE_REF") ;;
+            push) args=(--build --base "$BEFORE") ;;
+            *) args=(--build-all) ;;
+          esac
+          "$RUNNER_TEMP/sandbox" python3 -I tools/ci_check.py "${args[@]}"
