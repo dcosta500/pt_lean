@@ -98,18 +98,19 @@ It fails when:
   `'`, `«`, `»`, `#`, `$`, `\` or a backtick; no `sorry`, `admit`, `axiom`, `native_decide`, `native`, `unsafe`,
   `unsafeCast`, `by_elab`, `run_tac`, `IO`, `BaseIO`, `EIO` and their `unsafe` forms, `ofReduceBool`, `reduceBool`,
   `reduceNat`, `trustCompiler`, `System`, `panic!`, `timeit`, `allocprof`, `evalExpr`, `on_failure`, `autoParam`,
-  `Lean`, `Syntax`, `throwNamedError`, `logNamedError`, `logNamedWarning` (and their `At` forms), any word that starts
-  with `dbg` or `include_` (`include_str` and the family), `Macro.trace` or `(config :=`, and the tactic `sleep <num>`
-  (`sleep` as the name of a parameter is allowed); no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string
-  is always literal; and the config items. These are no longer read from the name of a tactic: in all the code
-  (outside comments and strings), every `(<ident> :=` and every `+<ident>` glued to its identifier must be in the
-  allow-list, and anything else fails. The allowed `(x :=` are three: the 18 named arguments of functions of the
-  project (`NAMED_ARGS` in `tools/ci_check.py`, none of which is a field of a `*Config*` structure),
-  `(splits := <decimal>)` and exactly `(disch := omega)`. A new named argument of a function of ours needs adding to
-  `NAMED_ARGS`, a sensitive change that needs a human decision (`decisão-humana`); the self-test fails if the name is a
-  config field. The allowed `+x` are only `+kernel` and `+revert` (after an operand, `+b` and `+i` are sums, as in
-  `a+b`; write other sums with spaces, `n + m`). `-x` has no rule, because it only turns a Bool off. As `p` is in
-  `NAMED_ARGS`, `Decidable.decide (p := …)` passes and the round 8 workaround (`@decide p _`) is no longer needed;
+  `Lean`, `Syntax`, `OfNat` (a user instance would elaborate the literal of an allowed config value),
+  `throwNamedError`, `logNamedError`, `logNamedWarning` (and their `At` forms), any word that starts with `dbg` or
+  `include_` (`include_str` and the family), `Macro.trace` or `(config :=`, and the tactic `sleep <num>` (`sleep` as
+  the name of a parameter is allowed); no string interpolation (`s!`, `f!`, `m!`, `println!`), so a string is always
+  literal; and the config items. These are no longer read from the name of a tactic: in all the code (outside comments
+  and strings), every `(<ident> :=` and every `+<ident>` glued to its identifier must be in the allow-list, and
+  anything else fails. The allowed `(x :=` are three: the 18 named arguments of functions of the project (`NAMED_ARGS`
+  in `tools/ci_check.py`, none of which is a field of a `*Config*` structure), `(splits := <decimal>)` and exactly
+  `(disch := omega)`. A new named argument of a function of ours needs adding to `NAMED_ARGS`, a sensitive change that
+  needs a human decision (`decisão-humana`); the self-test fails if the name is a config field. The allowed `+x` are
+  only `+kernel` and `+revert` (after an operand, `+b` and `+i` are sums, as in `a+b`; write other sums with spaces,
+  `n + m`). `-x` has no rule, because it only turns a Bool off. As `p` is in `NAMED_ARGS`, `Decidable.decide (p := …)`
+  passes and the round 8 workaround (`@decide p _`) is no longer needed;
 - a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
   stray `'`): the check fails closed;
 - a commit that is not a merge has no `Signed-off-by` line with the author's email;
