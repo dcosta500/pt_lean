@@ -1,7 +1,7 @@
 """Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
 and the groups that give each verdict to the case function of cicheck.tests.self_test."""
 from . import each, run
-from ..lean_rules import CONFIG_FIELDS, INIT_ROOTS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
+from ..lean_rules import CONFIG_FIELDS, INIT_PARTS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
 
 # Lean: what runs at compile time or hides what does
 TYPICAL = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Classical in\nstructure S where\n  a : Nat\n"
@@ -172,11 +172,19 @@ OPEN_FAILS = (
     "open Law :=",
     "namespace ST\nnamespace Prim\nend Prim\nopen Prim", "namespace ST\nopen Law Prim",
     "namespace Task\nnamespace Priority\nend Priority\nopen Priority in\ndef x := 1",
-    "namespace Law.Lake\nnamespace Foo\nend Foo\nopen Foo", "open Law _root_.Std",
+    "open Law _root_.Std",
     "namespace _root_.Std\nend _root_.Std\nopen _root_.Std", "namespace Std\nnamespace Format\nend Format\nopen Format",
-    "namespace Prim\nend Prim\ndef ST.zz := (open Prim in 1)", "namespace Foo\nend Foo\ndef Nat.x := (open Foo in 1)",
-    "open Law Order", "namespace Order\nend Order\nopen Order",
-    "mutual\n  def Std.a := 1\nend\nnamespace Foo\nend Foo\nopen Foo",
+    "namespace Prim\nend Prim\ndef ST.zz := (open Prim in 1)",
+    "open Law Order", "namespace Order\nend Order\nopen Order", "namespace Prim\nend Prim\nopen Prim",
+    # the current namespace is never read: whatever sets it, a name like a component of Init fails
+    "namespace Prim\nend Prim\nclass\nabbrev ST.C := Inhabited (let _ := (open Prim in @mkRef); Nat)",
+    "namespace Law\nend Law\nclass\nabbrev ST.C := Inhabited (let _ := (open Law Prim in @mkRef); Nat)",
+    "class\nabbrev Task.C := Inhabited (let _ := (open Priority in @Priority.default); Nat)\n"
+    "namespace Priority\nend Priority",
+    *[f"namespace Prim\nend Prim\n{d}" for d in (
+        "private def ST.zz := (open Prim in 1)", "protected def ST.zz := (open Prim in 1)",
+        "noncomputable def ST.zz := (open Prim in 1)", "@[simp] theorem ST.t : True := (open Prim in trivial)",
+        "def\n  ST.zz := (open Prim in 1)")],
     "open scoped", "open scoped in\ndef x := 1", "open Law )", "open Classical.Foo",
     *[f"open {x}" for x in BAD_ROOTS], *[f"open Law {x}" for x in BAD_ROOTS],
     *[f"def a := (open {x} in 1)" for x in BAD_ROOTS]
@@ -190,6 +198,7 @@ OPEN_PASSES = (
     "inductive Ramo where\n  | a\nopen Ramo in\ndef x := a", "structure Frame where\n  a : Nat\nopen Frame",
     "namespace Foo\nend Foo\nopen Foo", "class Foo (a : Nat) where\nopen Foo", "open Law Date in\ndef x := 1",
     "namespace Foo\nnamespace Bar\nend Bar\nopen Bar", "namespace Foo\nend Foo\ndef Foo.x := (open Foo in 1)",
+    "namespace Foo\nend Foo\ndef Nat.x := (open Foo in 1)", "namespace Nat\nnamespace Foo\nend Foo\nopen Foo\nend Nat",
     "def Date.x := (open Law Date in 1)",
     "def a := (open Law Date in 1)", "open Law\ndef x := 1", "def ccOpen := 1\ndef opened := 2"
 )
@@ -230,9 +239,11 @@ def open_cases(case):
          lambda src: forbidden_lean(src) == [])
     case("open: the message names the namespace",
          "open outside the allowed namespaces: Nat" in forbidden_lean("open Nat"))
-    case("open: INIT_ROOTS has the roots of code that runs, Nat, Classical and Mod, and none of the project",
-         set(BAD_ROOTS) - {"Lake"} | {"Nat", "Classical", "Mod"} <= INIT_ROOTS
-         and not {"Law", "PtLaw", "Gen", "Lake", "Date"} & INIT_ROOTS)
+    local = "Alinea Classe CrimeDuplaUtilizacao Frame Item Office Posto Ramo".split()      # the local names of main
+    case("open: INIT_PARTS has the components of code that runs, Nat, Classical, Mod, Prim, Format, Order, Priority",
+         set(BAD_ROOTS) - {"Lake"} | set("Nat Classical Mod Prim Format Order Priority".split()) <= INIT_PARTS)
+    case("open: INIT_PARTS has more than 1000 names, none of the project nor of the local names of main",
+         len(INIT_PARTS) > 1000 and not {"Law", "PtLaw", "Gen", "Lake", "Date", *local} & INIT_PARTS)
 
 
 def lexer_cases(case):
