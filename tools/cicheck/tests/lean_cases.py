@@ -1,5 +1,5 @@
 """Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
-and the groups that give each verdict to the case function of ci_check.self_test."""
+and the groups that give each verdict to the case function of cicheck.tests.self_test."""
 from . import each, run
 from ..lean_rules import CONFIG_FIELDS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
 

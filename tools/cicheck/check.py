@@ -1,0 +1,144 @@
+"""The check of a change (--issue, --pr): reads the change through the sources, runs the rules and prints WARN and FAIL."""
+import re
+
+from . import sources
+from .files import SPECIAL_MODES, binary_failures, content_failures, matches, mode_failures, outside_scope, scope_of
+from .lean_rules import new_decls
+from .pr_rules import (AGENT_PATHS, CAP, DCO_FROM_PR, DEPENDABOT_PATHS, GATE_AUTHOR, GATE_LABELS, HUMAN, REPO, SENSITIVE,
+                       SETTINGS, UNCAPPED, agent_changes, dco_failures, gate_failures, human_needed, human_reasons,
+                       is_dependabot, settings_weakened, sync_reasons)
+
+
+def settings_reasons(ch, paths):
+    """Why .claude/settings.json is weaker in this change, [] when it is not touched."""
+    other = [f"{p} is {SETTINGS} on a case-insensitive disk" for p in paths if p.lower() == SETTINGS and p != SETTINGS]
+    if SETTINGS not in paths:
+        return other
+    return other + settings_weakened(ch["read_base"](SETTINGS), None if SETTINGS in ch["deleted"] else ch["read"](SETTINGS))
+
+
+def agent_reasons(ch, paths):
+    """Why the permissions of an agent or a skill (.claude/agents, .claude/skills) change in this change."""
+    return [r for p in paths if matches(p, AGENT_PATHS)
+            for r in agent_changes(p, ch["read_base"](p), None if p in ch["deleted"] else ch["read"](p))]
+
+
+def report_human(reasons, labels, pr, fails, warns):
+    for reason in reasons:
+        if not human_needed([reason], labels):
+            print(f"decided by the human ({HUMAN}): {reason}")
+        else:
+            (fails if pr else warns).append(f"needs the label {HUMAN}: {reason}" if pr
+                                            else f"the PR will need the label {HUMAN}: {reason}")
+
+
+def finish(fails, warns):
+    """Print the warnings, the failures and the verdict; the exit status."""
+    for w in warns:
+        print("WARN", w)
+    for f in fails:
+        print("FAIL", f)
+    print("OK" if not fails else f"{len(fails)} failed")
+    return 1 if fails else 0
+
+
+def is_sync(ch):
+    """A sync PR: a fork cannot claim the exemption just by naming its branch sync/..."""
+    pr = ch["pr"]
+    return ch["branch"].startswith("sync/") and (pr["head"].get("repo") or {}).get("full_name") == REPO \
+        and pr["user"]["login"] == GATE_AUTHOR
+
+
+def sync_check(ch, fails, warns):
+    print("sync PR: scope, size, content, gate and DCO checks do not apply; decisão-humana still does")
+    report_human(sync_reasons(ch["paths"], settings_reasons(ch, ch["paths"]), agent_reasons(ch, ch["paths"])),
+                 ch["labels"], ch["pr"], fails, warns)
+    return finish(fails, warns)
+
+
+def scope_check(ch, issue, bot, fails, warns):
+    """The issue named by the PR and the scope of its paths; a Dependabot PR may only change DEPENDABOT_PATHS."""
+    pr, paths = ch["pr"], ch["paths"]
+    if bot:
+        out = outside_scope(paths, DEPENDABOT_PATHS)
+        if out:
+            fails.append("a Dependabot PR may only change " + ", ".join(DEPENDABOT_PATHS) + ": " + ", ".join(out))
+    elif issue is None:
+        fails.append("the PR body does not name its issue (Closes #<n>)")
+    else:
+        issue_json = sources.gh_json(f"issues/{issue}")
+        scope = scope_of(issue_json["body"])
+        if not scope:
+            fails.append(f"issue #{issue} has no '### Scope' or '### Âmbito' section with paths")
+        else:
+            out = outside_scope(paths, scope)
+            if out:
+                fails.append(f"outside the scope of #{issue}: " + ", ".join(out))
+        if pr and pr["user"]["login"] not in [a["login"] for a in issue_json.get("assignees") or []]:
+            warns.append(f"issue #{issue} is not assigned to {pr['user']['login']} (R1)")
+
+
+def content_check(ch, fails, warns):
+    """Modes, case clashes, binary files and the content of the Lean, Python and triage files; the new notations."""
+    pr, added = ch["pr"], ch["added"]
+    modes, decls = ch["modes"](), []
+    fails += mode_failures(modes) + [f"{p}: spelled like another path of the tree, but for the case" for p in ch["clashes"]()]
+    for path in sorted(added):
+        if modes.get(path) in SPECIAL_MODES:
+            continue
+        data = ch["read_bytes"](path)
+        bad = [] if data is None else binary_failures(path, data)
+        if data is None:
+            (fails if pr else warns).append(f"{path}: cannot be read")
+        elif bad:
+            fails += bad
+        elif path.lower().endswith((".lean", ".py", ".jsonl")):
+            text = data.decode("utf-8")
+            fails += content_failures(path, text)
+            if path.lower().endswith(".lean"):
+                decls += [f"{path}: notation or macro that main does not have: {d[:60]}" for d in new_decls(text)]
+    return decls
+
+
+def human_check(ch, decls, fails, warns):
+    """The size against the cap, decisão-humana and the sensitive paths."""
+    added, paths = ch["added"], ch["paths"]
+    size = sum(n for p, n in added.items() if not matches(p, UNCAPPED))
+    print(f"{size} added lines counted against the cap of {CAP}")
+    report_human(human_reasons(paths, size, settings_reasons(ch, paths), agent_reasons(ch, paths), decls),
+                 ch["labels"], ch["pr"], fails, warns)
+    sensitive = [p for p in paths if matches(p, SENSITIVE)]
+    if sensitive:
+        warns.append("sensitive paths, for the reviewer: " + ", ".join(sensitive))
+
+
+def gate_check(ch, bot, fails, warns):
+    """The gate and the DCO: failures for a PR, warnings for the local check."""
+    pr = ch["pr"]
+    if pr:
+        gate = gate_failures(ch["labels"], ch["comments"](), ch["head"])
+        dco = dco_failures(ch["commits"]()) if pr["number"] >= DCO_FROM_PR and not bot else []
+        fails += ["gate: " + g for g in gate] + ["DCO: " + d for d in dco]
+    else:
+        warns += ["the PR will need the gate (R4): labels " + " and ".join(GATE_LABELS)
+                  + f", and a '## Gate QA' comment by {GATE_AUTHOR} citing the head SHA"]
+        warns += ["DCO: " + d for d in dco_failures(ch["commits"]())]
+
+
+def check(args):
+    fails, warns = [], []
+    ch = sources.pr_change(args.pr) if args.pr else sources.local_change(args.base)
+    pr, issue = ch["pr"], args.issue
+    if pr:
+        m = re.search(r"(?i)\b(?:closes|fixes|resolves)\s+#(\d+)", pr["body"] or "")
+        issue = int(m.group(1)) if m else None
+        if is_sync(ch):
+            return sync_check(ch, fails, warns)
+    print(f"{len(ch['paths'])} files changed against {args.base if not pr else 'the base of the PR'}")
+
+    bot = bool(pr) and is_dependabot(pr["user"]["login"], ch["branch"], (pr["head"].get("repo") or {}).get("full_name"))
+    scope_check(ch, issue, bot, fails, warns)
+    decls = content_check(ch, fails, warns)
+    human_check(ch, decls, fails, warns)
+    gate_check(ch, bot, fails, warns)
+    return finish(fails, warns)
