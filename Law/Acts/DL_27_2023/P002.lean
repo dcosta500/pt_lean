@@ -69,8 +69,8 @@ import Law.Civil.GeralObrigacoes
   Union, but the communication of n.º 4 covers only third-country AIFs (`procedure157`); 160.º n.º
   1 gives such a feeder a separate route, with the CMVM's authorisation.
 * 161.º n.º 10 does not name third-country managers authorised in Portugal
-  (`mustProvideFreeDocs161`): they may market only to professional investors (157.º n.º 2, 160.º
-  n.º 4), and 161.º is for the others.
+  (`mustProvideFreeDocs161`): they may market only to professional investors (48.º n.º 1 b)),
+  and 161.º is for the others.
 * `domestic_iii_unclassified`, `same_ucits_iii_unclassified`: a merger of type iii) between
   Portuguese UCITS is neither "fusão nacional" (235.º b)) nor "fusão transfronteiriça", so 236.º
   n.º 2 and 240.º n.º 1 do not name it. But 236.º n.º 1 c) subjects every UCITS merger to the
