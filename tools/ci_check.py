@@ -479,7 +479,8 @@ def config_findings(text):
         name, before = "".join((m.group(1) or "«x»").split()), text[m.start() - 1:m.start()]
         if name in PLUS_OPTIONS or before and OPERAND.match(before) and name in SUM_NAMES and name not in CONFIG_FIELDS:
             continue
-        found.add(f"tactic option not allowed: +{name}")
+        found.add(f"glued +{name} is read as a tactic option and is not allowed (only +kernel, +revert); "
+                  f'for a sum write it with spaces, e.g. "a + {name}"')
     return found
 
 
@@ -1095,6 +1096,7 @@ def self_test():
     # a config item the interpreter evaluates. Whoever adds a name to NAMED_ARGS that is a field of a tactic config fails here.
     clash = sorted(NAMED_ARGS & CONFIG_FIELDS)
     case(f"config: no named argument allowed is a field of a *Config* structure {clash}", not clash)
+    case("config: a glued +n says to write the sum with spaces", any("with spaces" in f and "+n" in f for f in forbidden_lean("def x := a+n")))
     case("config: CONFIG_FIELDS has native, kernel, zeta, maxSteps and splits, and the fields of omega, rw and contradiction",
          {"native", "kernel", "zeta", "maxSteps", "splits", "splitDisjunctions", "newGoals", "useDecide"} <= CONFIG_FIELDS
          and len(CONFIG_FIELDS) > 100)
