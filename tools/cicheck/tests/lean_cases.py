@@ -227,7 +227,15 @@ TOKEN_FAILS = (
     "def a := 1\nderiving λ instance : Foo := x", "def a := 1 deriving 中 instance : Foo := x"
 )
 
-TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)")
+TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)",
+                "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000")
+
+# A number glued to a word hides the word from the old reading but not from Lean (numberFnAux): `1e5axiom` runs.
+NUMBER_FAILS = (
+    "def a := 1e5axiom bad : False", "def a := 0xFopen Nat", "def a := 0b1open Nat", "def a := 0o7export Nat (succ)",
+    "def a := 1_000open Nat", "def a := 1.5e3run_cmd pure ()", "def a := 0bopen Nat", "def a := 1_open Nat",
+    "def a := 1e+open Nat", 'def a := 0b1_IO.println "x"', "def a := 0open Task.Priority"
+)
 
 
 def typical_cases(case):
@@ -300,6 +308,7 @@ def dbg_cases(case):
 def token_cases(case):
     each(case, TOKEN_FAILS, lambda src: f"token: {src.splitlines()[0][:40]!r} fails", lambda src: forbidden_lean(src) != [])
     each(case, TOKEN_PASSES, lambda src: f"token: {src.splitlines()[0][:40]!r} passes", lambda src: forbidden_lean(src) == [])
+    each(case, NUMBER_FAILS, lambda src: f"token: {src[9:40]!r} fails", lambda src: forbidden_lean(src) != [])
     case("token: a word ends at a character that Lean or \\w does not take, and keeps one-letter words",
          TOKEN.findall("a λb x₁ α ٣c x℀open") == ["a", "b", "x₁", "α", "٣", "c", "x", "open"])
     # every character that \w takes and Lean's isIdRest does not (137 676 with the Unicode 15.1 of Python 3.13; fewer in older Pythons) ends a word before `open`

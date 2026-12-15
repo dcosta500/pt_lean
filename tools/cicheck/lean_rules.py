@@ -83,6 +83,14 @@ MIXFIX = set("notation infix infixl infixr prefix postfix macro".split())   # th
 HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
 IMPORT = re.compile(rf"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_](?:(?![!?]){WORD_REST})*)*)+[ \t]*")
 TOKEN = re.compile(rf"\d+|{WORD_FIRST}{WORD_REST}*")
+# A numeric literal as Lean reads it (Lean/Parser/Basic.lean, numberFnAux): 0b, 0o or 0x and their digits, or decimal
+# digits, with _, an optional .digits (not ..) and e/E[+-]digits; and as far as Lean reads before it fails (0b, 1_: Lean
+# goes on at the next word, measured; an e without digits is not read, as Lean goes on at the e). LEAN_TOKEN reads the
+# words after such a literal, TOKEN the words of the old reading: words() is both, so a word that either reading sees is
+# a word (1e5axiom: axiom; 0open: open).
+NUMBER = (r"0[bB][_01]*|0[oO][_0-7]*|0[xX][_0-9a-fA-F]*"
+          r"|[0-9][_0-9]*(?:\.(?!\.)(?:[0-9][_0-9]*)?)?(?:[eE][+-]?[0-9][_0-9]*)?")
+LEAN_TOKEN = re.compile(rf"{NUMBER}|{WORD_FIRST}{WORD_REST}*")
 GLUE = re.compile(r"[\w'!?]")          # a character that continued the old \w word: an exemption must not touch one
 GLUE_RUN = re.compile(r"[\w'!?]*")
 # The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
@@ -279,6 +287,14 @@ def glued(text, s, e):
     return bool(GLUE.match(text, e) or s and GLUE.match(text, s - 1))
 
 
+def words(text):
+    """The matches of TOKEN and of LEAN_TOKEN in text, by position, each once: the words of both readings."""
+    seen = {}
+    for m in list(TOKEN.finditer(text)) + list(LEAN_TOKEN.finditer(text)):
+        seen.setdefault((m.start(), m.end()), m)
+    return [seen[k] for k in sorted(seen)]
+
+
 def command_heads(text):
     """(start of the line, start of the word, word) of each command head: a line at column 0, after attributes and
     modifiers. Blank lines, closing brackets and termination_by or decreasing_by continue the declaration before."""
@@ -399,7 +415,7 @@ def open_ok(name, before, declared):
 def open_findings(text):
     """The allow-list of the namespaces of `open`; text is without comments and the content of strings."""
     found, declared = set(), declared_names(text)
-    for t in TOKEN.finditer(text):
+    for t in words(text):
         if t.group() != "open" or text[t.start() - 1:t.start()] == ".":
             continue
         names = open_names(text, t.end())
@@ -424,7 +440,7 @@ def command_findings(text):
             found.add("import outside Law, PtLaw and Gen")
         heads.add(e)
     prev, last = "", 0
-    for t in TOKEN.finditer(text):
+    for t in words(text):
         w = t.group()
         if w in BANNED or w.startswith(("dbg", "include_")):
             found.add(w)
