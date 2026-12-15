@@ -1,0 +1,52 @@
+name: Finding
+description: An inconsistency, gap or error in the law itself
+title: "achado: <act> art. <n>"
+labels: ["tipo:achado", "estado:triagem"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The act and the article, and what looks wrong in them
+    validations:
+      required: true
+  - type: textarea
+    id: citation
+    attributes:
+      label: Quoted text
+      description: The exact words of the DRE text (`python3 tools/show_article.py "<act>" <ctx>:<art>`), with the vigor date
+    validations:
+      required: true
+  - type: textarea
+    id: reading
+    attributes:
+      label: Reading it depends on
+      description: Which reading of the text makes this a finding. Say whether another paragraph or a cited article resolves it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: The theorem that shows it, and where it goes
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: One path in backticks per line; `*` and `**` allowed
+      value: |
+        `Law/Acts/<slug>/P<nnn>.lean`
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] The module states the finding with the quoted text, a named theorem and the reading it depends on
+        - [ ] It is not an artefact of the DB text
+        - [ ] `python3 tools/batches.py check <id>` prints OK
+    validations:
+      required: true

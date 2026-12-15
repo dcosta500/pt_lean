@@ -1,48 +1,49 @@
-# Carta do projeto
+# Project charter
 
-A triagem usa esta carta para aceitar ou recusar trabalho. O que ela não resolve vai ao humano.
+The maintainers use this charter to accept or refuse work. What it does not settle goes to a human.
 
-## O que é
+## What it is
 
-- A formalização em Lean 4 core (sem Mathlib) das regras computáveis da legislação portuguesa consolidada: prazos,
-  taxas, montantes, penas e coimas, maiorias, idades e limiares. A fonte é só o texto oficial do DRE em
-  `data/dre.sqlite3` (snapshot de 2026-12-09).
-- A triagem dos artigos sem nada para computar e os teoremas que dizem algo ao leitor sobre a lei, incluindo os
-  achados (incoerências, lacunas, erros).
-- A revisão independente dos módulos já escritos.
+- A formalization in Lean 4 core (no Mathlib) of the computable rules of consolidated Portuguese legislation:
+  deadlines, rates, amounts, penalties and fines, majorities, ages and thresholds. The only source is the official DRE
+  text in `data/dre.sqlite3` (snapshot of 2026-12-09).
+- The triage of articles with nothing to compute, and theorems that tell the reader something about the law, including
+  findings (inconsistencies, gaps, errors).
+- The independent review of modules already written.
 
-## Objetivo da equipa
+## Aim
 
-Aumentar a cobertura e a qualidade de forma que cada contribuição possa seguir para o original tal como está: as
-convenções do original, um batch ou uma revisão por PR, e nada que só faça sentido neste fork.
+Raise coverage and quality so that each contribution follows the conventions of the original project
+(`luistodobom/pt_lean`), with one batch or one review per PR.
 
-## Trabalho aceite
+## Accepted work
 
-| Tipo | O que é | Âmbito típico |
+| Kind | What it is | Typical scope |
 |---|---|---|
-| `batch` | Formalizar ou triar todos os artigos de um batch em aberto de `results/batches.json` | `Law/Acts/<slug>/P<nnn>.lean`, `results/triage/<id>.jsonl` |
-| `revisão` | Rever um batch feito e ainda sem revisão independente, e corrigir o que estiver errado | o módulo e a triagem desse batch |
-| `correção` | Um erro concreto numa formalização existente | os ficheiros do erro |
-| `ferramentas` | Scripts, CI e verificações da equipa | `tools/`, `.github/` |
-| `sync` | Trazer o `main` do original para este fork | o que o original mudou |
-| `equipa` | Context files: carta, contribuição, protocolo, papéis, agentes, regras | `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/` |
+| `batch` | Formalize or triage every article of an open batch of `results/batches.json` | `Law/Acts/<slug>/P<nnn>.lean`, `results/triage/<id>.jsonl` |
+| `revisão` (review) | Review a finished batch that has no independent review yet, and fix what is wrong | the module and the triage of that batch |
+| `correção` (correction) | One concrete error in an existing formalization | the files with the error |
+| `achado` (finding) | A reported inconsistency, gap or error in the law itself, with the quoted text and the reading it depends on | the module that should state it |
+| `ferramentas` (tooling) | Scripts, CI and checks | `tools/`, `.github/` |
+| `sync` | Maintainers only: bring the original's `main` into this fork | what the original changed |
+| `equipa` (team) | Maintainers only: the maintainers' context files: charter, contribution, protocol, roles, agents, rules | `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`, `.claude/` |
 
-## O que não é
+## What it is not
 
-- Não é aconselhamento jurídico, nem uma base de dados de legislação.
-- Não usa outra fonte para a lei além de `data/dre.sqlite3`, e não preenche números de memória.
-- Não muda os dados, o snapshot nem o pipeline DRE (`data/`, `tools/dre_*.py`, `tools/gen_*.py`, `Gen/`, `PtLaw/`).
-- Não reorganiza o código do original: renomear, reformatar ou refatorar módulos existentes afasta o fork e dificulta
-  contribuir. Uma correção mexe só no que está errado.
-- Não acrescenta Mathlib nem muda o toolchain (`lean-toolchain`, `lakefile.toml`).
-- Não corre `tools/batches.py plan`, que renumera os batches em aberto e afasta este fork do original.
-- Não edita os ficheiros que o autor do original gera ou cura: `results/batches.json`, `results/coverage.json`,
-  `results/REPORT*.md`, `results/acts_reviews.jsonl`, `ISSUES.md`, `README.md`.
+- It is not legal advice, and it is not a database of legislation.
+- It uses no source for the law other than `data/dre.sqlite3`, and it never fills in a number from memory.
+- It does not change the data, the snapshot or the DRE pipeline (`data/`, `tools/dre_*.py`, `tools/gen_*.py`, `Gen/`,
+  `PtLaw/`).
+- It does not reorganize the code of the original: renaming, reformatting or refactoring existing modules makes
+  contributing back harder. A correction touches only what is wrong.
+- It does not add Mathlib or change the toolchain (`lean-toolchain`, `lakefile.toml`).
+- It does not run `tools/batches.py plan`, which renumbers the open batches.
+- It does not edit the files that the author of the original generates or curates: `results/batches.json`,
+  `results/coverage.json`, `results/REPORT*.md`, `results/acts_reviews.jsonl`, `ISSUES.md`, `README.md`.
 
-## Riscos conhecidos
+## Known risks
 
-- O autor do original continua a fazer batches pela ordem de `results/batches.json`. Um batch nosso pode ser feito lá
-  ao mesmo tempo. A triagem confere `upstream/main` antes de aceitar um batch, e a ordem do humano decide de que ponta
-  da fila trabalhamos.
-- Se o original voltar a correr `plan`, os ids dos batches em aberto mudam. O `sync` deteta-o e as issues afetadas
-  voltam à triagem.
+- The author of the original keeps doing batches in the order of `results/batches.json`. A batch here may be done there
+  at the same time. The triage checks the original before accepting a batch, and the maintainers' order decides which
+  end of the queue we work from.
+- If the original runs `plan` again, the ids of the open batches change. The affected issues go back to triage.

@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Batches and reviews
+    url: https://github.com/dcosta500/pt_lean/blob/main/CONTRIBUTING.md#picking-work
+    about: The maintainers open them. To take one, comment on an issue labelled estado:pronta (see "Picking work").

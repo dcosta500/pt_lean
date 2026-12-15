@@ -1,0 +1,34 @@
+name: Tooling
+description: Scripts, CI and checks
+title: "ferramentas: <summary>"
+labels: ["tipo:ferramentas", "estado:triagem"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: One path in backticks per line; `*` and `**` allowed
+      value: |
+        `tools/<script>.py`
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+    validations:
+      required: true
