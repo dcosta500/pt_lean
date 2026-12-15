@@ -38,13 +38,27 @@ milli-percent (`Law.Rate`).
 * Soft wording ("de preferência", "o mais possível", "em geral") is an input or is named in the docstring.
 
 ## Findings
-* 226 n.º 3 a) covers "um veículo, componente ou UT" but measures all of them against the vehicle limits of 220 and 221:
-  `ut_homologada_pode_falhar_226`.
-* 227 n.º 2 exempts UT without an oscillator above 9 kHz from 221 and secção III, which govern vehicles only, and leaves
-  them under 224: `isencao_da_UT_sem_objecto`.
-* 241 n.º 3 says "10 B" where 264 n.º 2 says "10 dB": `dezBel_inatingivel`.
-* 248 n.º 1 c) and 209 n.º 2 cite provisions that do not exist: `remissoes_sem_destino`.
-* 220 n.º 2 b) prints "546 (mi)V/m" as the equivalent of 55 dB, which is 562: `valor546_errado`.
+Each one rests on the reading stated.
+* 226 n.º 3 a) covers "um veículo, componente ou UT" but names only the vehicle limits of 220
+  and 221 (n.º 2 a) e b)): `ut_homologada_pode_falhar_226`. Reading: "consoante o caso" does not
+  reach 223 and 224. If it does, a UT is held to its own limits and there is no gap.
+  226 n.º 3 b) has the same gap, not proved by a theorem: it covers "veículo, componente ou
+  UT" but measures immunity against "80 % dos limites de referência previstos na alínea a) do
+  n.º 2 do artigo 222.º", the limit of the vehicle, not the limits of the UT in 225 n.º 2 a).
+  "Consoante o caso" does not appear in b). Same reading and alternative as a): if the limits
+  are meant to follow the case, a UT is held to those of 225 and there is no gap.
+* 227 n.º 2 exempts "os veículos ou as UT" from 221 n.º 2 and secção III, which govern vehicles
+  only. Read literally a UT is exempt from nothing and stays under 224: `isencao_da_UT_sem_objecto`.
+  If it is meant to reach 224 and secção VI, the exemption has an object (not modelled).
+* 241 n.º 3 prints "10 B" (bel, 100 dB) where 264 n.º 2 prints "10 dB": `dezBel_inatingivel`.
+  "10 B" is also in the raw DRE file, so it is not an artefact of the database, but it may be a
+  slip for "dB" (art. 230 prints "Db"). Read as dB the finding falls away and 241 n.º 3 is the
+  rule of 264 n.º 2 (`respeita241` with `dezdB`).
+* 248 n.º 1 c) cites "alínea c) do n.º 1 do artigo 267.º" and 209 n.º 2 a) iii), b) iv), c) ii) cite
+  "n.º 3 do artigo 207.º"; neither exists in the text: `remissoes_sem_destino`. The targets are
+  clear from context (246 n.º 1 c); 207 c)), so only the numbering is wrong.
+* 220 n.º 2 b) prints "546 (mi)V/m" for 55 dB, which is 562: `valor546_errado`. The dB value is read
+  as the limit, as the text states it first; read as 546 µV/m the limit would be 54,7 dB.
 
 ## Left out
 The figures and graphs of anexos XLVI to LI (not in the DB; where a rule depends on one, meeting it is a `Bool` input);
@@ -176,8 +190,9 @@ def cumpre209n2 (a : Option Manga) (b : Option (List TuboAdmissao)) (c : Option 
 of the moped by more than 10 %. -/
 def cumpre209n3 (velComFiltro velSemFiltro : Nat) : Prop := velSemFiltro * 100 ≤ velComFiltro * 110
 
-/-- For a moped below 50 km/h the relative test of 209 n.º 3 is stricter than the 5 km/h of n.º 1; from 50 km/h it is looser. -/
-theorem filtro_mais_estrito_abaixo_de_50 (v : Nat) :
+/-- The 10 % of 209 n.º 3 implies the 5 km/h of n.º 1 exactly while the design speed is under
+51 km/h (in tenths: `v < 510`); from 51 km/h the relative test is looser. -/
+theorem filtro_mais_estrito_abaixo_de_51 (v : Nat) :
     (∀ w, cumpre209n3 v w → w ≤ v + 50) ↔ v < 510 := by
   unfold cumpre209n3
   constructor
@@ -614,8 +629,8 @@ def acrescimoLiteral220 (f : Nat) (m : Int) : Prop :=
 
 instance (f : Nat) (m : Int) : Decidable (acrescimoLiteral220 f m) := inferInstanceAs (Decidable (_ ∨ _))
 
-/-- Read literally, the increase at 400 MHz is 0,726 dB, not the 11 dB that "de 34 a 45 dB" states; the joining line gives
-exactly 45 dB. -/
+/-- Read literally, the increase at 400 MHz is 0,727 dB (`log10 (400/75)`), not the 11 dB that
+"de 34 a 45 dB" states; the joining line gives exactly 45 dB. -/
 theorem acrescimoLiteral_nao_chega_a_45 :
     acrescimoLiteral220 400000 34726 ∧ ¬ acrescimoLiteral220 400000 34727 ∧
     noLimite (limite220 .dezMetros) 400000 45000 ∧ ¬ noLimite (limite220 .dezMetros) 400000 45001 := by
@@ -625,8 +640,8 @@ theorem acrescimoLiteral_nao_chega_a_45 :
 def equivale (n v dB : Nat) : Bool :=
   decide ((1000 * v) ^ 20 ≤ (1000 + n) ^ 20 * 10 ^ dB) && decide ((1000 - n) ^ 20 * 10 ^ dB ≤ (1000 * v) ^ 20)
 
-/-- The µV/m values printed in 220 and 221 match their dB values to 1,5 %, except the "546" that 220 n.º 2 b) twice gives for
-55 dB: it is more than 2,5 % off, and the nearest whole number is 562 (which DL 124/2002, anexo, 17 n.º 2 prints). -/
+/-- The µV/m values printed in 220 and 221 match their dB values to 1,5 %, except the "546" that
+220 n.º 2 b) twice gives for 55 dB: it is over 2,5 % off, and the nearest whole number is 562. -/
 theorem valor546_errado :
     ([(50, 34), (180, 45), (160, 44), (16, 24), (56, 35)].all fun p => equivale 15 p.1 p.2) = true ∧
     equivale 25 546 55 = false ∧ 1123 ^ 20 < 2 ^ 20 * 10 ^ 55 ∧ 2 ^ 20 * 10 ^ 55 < 1125 ^ 20 := by
@@ -845,8 +860,7 @@ def dispensada (x : Ficha227) : Exigencia → Bool
 
 /-- Finding on 227 n.º 2, "os veículos ou as UT (...) são considerados como respeitando as disposições do n.º 2 do artigo
 221.º e da secção III". Those rules address vehicles; the UT answers to 224 and secção VI. So for a UT the exception waives
-nothing that applies to it, while the narrowband limit of 224 stays. (DL 124/2002, anexo, 29 n.º 1, the parallel rule for
-tractors, names the two sets of provisions.) -/
+nothing that applies to it, while the narrowband limit of 224 stays. -/
 theorem isencao_da_UT_sem_objecto (x : Ficha227) (hu : x.objecto = .ut) :
     (∀ e, destinatario e = .ut → dispensada x e = true → e = .imunidadeUT225) ∧
     destinatario .bandaEstreitaUT224 = .ut ∧ dispensada x .bandaEstreitaUT224 = false ∧
@@ -1156,8 +1170,9 @@ def paragrafos : Nat → List (Nat × Nat)
 /-- Paragraph `n` of article `a` exists and, if `al > 0`, has an `al`-th alínea. -/
 def existe (a n al : Nat) : Bool := (paragrafos a).any fun p => p.1 == n && decide (al ≤ p.2)
 
-/-- Finding on 209 n.º 2 ("tal como definidas no n.º 3 do artigo 207.º") and 248 n.º 1 c) ("definidos na alínea c) do n.º 1 do
-artigo 267.º"): neither provision exists. The categories are in 207 c) and the polarisation modes in 246 n.º 1 c). -/
+/-- Finding on 209 n.º 2 ("tal como definidas no n.º 3 do artigo 207.º") and 248 n.º 1 c)
+("definidos na alínea c) do n.º 1 do artigo 267.º"): neither numbering exists in the text. The
+categories are in 207 c) and the polarisation modes in 246 n.º 1 c). -/
 theorem remissoes_sem_destino : existe 207 3 0 = false ∧ existe 267 1 3 = false ∧ existe 246 1 3 = true := by decide
 
 /-! ## State of the UT under test -/
