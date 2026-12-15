@@ -107,8 +107,8 @@ It fails when:
   project (`NAMED_ARGS` in `tools/ci_check.py`, none of which is a field of a `*Config*` structure),
   `(splits := <decimal>)` and exactly `(disch := omega)`. A new named argument of a function of ours needs adding to
   `NAMED_ARGS`, a sensitive change that needs a human decision (`decisão-humana`); the self-test fails if the name is a
-  config field. The allowed `+x` are only `+kernel` and `+revert` (after an operand, a one-letter identifier that is
-  not a config field, as in `a+b`, is a sum). `-x` has no rule, because it only turns a Bool off. As `p` is in
+  config field. The allowed `+x` are only `+kernel` and `+revert` (after an operand, `+b` and `+i` are sums, as in
+  `a+b`; write other sums with spaces, `n + m`). `-x` has no rule, because it only turns a Bool off. As `p` is in
   `NAMED_ARGS`, `Decidable.decide (p := …)` passes and the round 8 workaround (`@decide p _`) is no longer needed;
 - a changed `.lean` file has source the scanner cannot read with certainty (an unclosed `/-`, string, `«` or `r#"`, or a
   stray `'`): the check fails closed;
