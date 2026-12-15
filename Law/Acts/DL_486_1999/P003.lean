@@ -18,6 +18,18 @@ import Law.Financeiro.CVM
 * Periods for a decision or an opposition of the CMVM (118 n.º 1, 218 n.º 3) are counted under CPA
   art. 87.º (working days). Periods for private parties follow CC art. 279.º (`ccEnd`: continuous,
   "oito dias" is one week, an end on a Sunday or holiday moves on). "Dias úteis" is `C.biz`.
+* Periods in months or years (118 n.º 5 and 6, 153, 182-A n.º 7, 224 n.º 3) follow CC art. 279.º c)
+  and e) (`fimMeses`), also when the CMVM is the subject. Two readings:
+  - Chosen: these periods follow CC art. 279.º, with no suspension on Saturdays, Sundays and
+    holidays; an end on a Saturday is not moved (CC 279.º e) moves only an end on a Sunday or
+    holiday, unlike CPA art. 87.º f)).
+  - Alternative: CPA art. 87.º c) ("O prazo fixado suspende-se nos sábados, domingos e feriados"),
+    which d) lifts only for periods "fixados em mais de seis meses". It would reach the 3 and 6
+    months of art. 118.º n.ºs 5 a) and 6 and the month of art. 224.º n.º 3, when the CMVM is the
+    subject.
+  `limite118` does not suspend the period, unlike `fimDecisao118` (art. 364.º-A n.º 2).
+* Art. 109 n.º 4: the 12 months are the rolling window ending on the day of the offer
+  (`agregado12m`).
 * Periods counted backwards ("até dois dias antes do fim") are plain subtraction, without transfer;
   "até ao final do quinto dia útil anterior ao termo" holds for a day `d` when at least five
   working days fall between `d` (included) and the last day (excluded): `uteisAntes`.
@@ -32,19 +44,34 @@ import Law.Financeiro.CVM
   replace art. 175.º n.º 2 b) as a whole, so also the extension for exchange offers.
 * Art. 182 n.º 2 c): a contrario, acts executing an earlier decision already partly executed are outside
   the limitation.
+* Art. 227 n.º 6: read as a condition: shares are admitted only after definitive registration.
 
 ## Findings
 * `resolucao163_divergencia`: art. 163.º n.º 1 a) gives the right to withdraw when admission was not
   requested by the time the result is determined; n.º 2 ties the communication to no request having been
-  made "nesse prazo". If "nesse prazo" is the 60 days just mentioned, a late request takes away
-  the right that n.º 1 gave; if it is the period of n.º 1 a), it does not.
+  made "nesse prazo". Depends on the reading: if "nesse prazo" is the 60 days just mentioned, a late
+  request takes away the right that n.º 1 gave; if it is the period of n.º 1 a), it does not.
 * `dever187_proibido_por_186`: a bidder who passes one third through a partial offer must
   immediately bid for everything (187.º n.º 1) and may not launch any bid for 12 months (186.º).
-  Art. 186.º has no exception for mandatory bids. Only a CMVM authorization removes the conflict.
+  Art. 186.º has no exception for mandatory bids ("qualquer oferta pública de aquisição"; art. 185-A
+  n.ºs 1 and 4 say "voluntária" where they mean it). Three things remove the conflict: the CMVM
+  authorization of 186.º; proof before the CMVM of no dominant influence (187.º n.º 2); and the
+  suspension of the duty for 120 days (190.º n.º 1; n.º 5 restores it if the sale fails). The
+  theorem fixes `semInfluencia = false`, so the proof of 187.º n.º 2 is not modelled, and it has
+  no 190.º suspension.
+  Depends on the reading: if 187.º prevails as the special rule, 186.º does not reach it.
 * `suspensao133_remissao_morta`: art. 133.º n.º 2 depends on "as circunstâncias referidas no artigo
-  142.º", which is revoked; read literally the bidder's duty to suspend never arises.
+  142.º", which is revoked (Lei 99-A/2021, from 2022-01-01); read literally the bidder's duty to
+  suspend never arises. No later amendment of the CVM in the DB (Lei 1/2025, DL 171/2026) touches
+  133.º. For takeover bids 176.º-B n.º 1 now has the circumstances (128.º is another matter).
 * `registo110A_sem_efeito`: every provision for whose purposes art. 110.º-A grants the status of
-  qualified investor is revoked, as is the one that had the criteria for small companies.
+  qualified investor is revoked, as is the one that had the criteria for small companies. The
+  status serves only the three references in 110.º-A n.º 1 (109.º n.º 3 c), 112.º n.º 3 and
+  134.º n.º 2), all revoked. Art. 321.º-A n.º 1 still speaks of "investidores não qualificados"
+  ("Os contratos de intermediação financeira celebrados com investidores não qualificados devem,
+  pelo menos, conter:"), but that is not a use of the status. Lei 35/2018 art. 28 reads the
+  "investidores qualificados, na aceção do Código dos Valores Mobiliários" of other acts (CSC 341.º,
+  342.º, 349.º) as professional investors.
 
 ## Observations (not claimed as errors)
 * `registo_tardio_obriga_a_prorrogar`, `registo_tardio_excede_dez_semanas`: a competing bid registered less
@@ -54,8 +81,10 @@ import Law.Financeiro.CVM
 
 ## Left out
 * 110-A n.ºs 3–4, 118 n.ºs 8, 11, 12, 201-A n.ºs 3, 5, 9, 209 n.ºs 7–9 (the DB prints two versions
-  of n.º 8), 224 n.ºs 4–5, 227 n.ºs 2 and 7: descriptions, powers and references to EU law.
-* 118 n.º 2, 126 n.º 1 (form), 182-A n.º 6 and 189 n.º 3 (disclosure duties without a period), 200-A
+  of n.º 8; DL 171/2026 art. 2 gives the one with "ou utilizadores"), 224 n.ºs 4–5, 227 n.ºs
+  2 and 7: descriptions, powers and references to EU law.
+* Revoked paragraphs: 109 n.ºs 2–3, 118 n.ºs 2, 9, 10, 185 n.ºs 4–6, 201-A n.º 4, 209 n.ºs 4–5.
+* 126 n.º 1 (form), 182-A n.º 6 and 189 n.º 3 (disclosure duties without a period), 200-A
   n.ºs 2, 3, 7 and 9 c) (references, internal mechanisms, criteria for judging liquidity).
 -/
 
@@ -253,7 +282,8 @@ structure Condicoes118 where
   decidido : Option Nat
 
 /-- Source: DL 486/1999 [anexo] art. 118 n.ºs 5 a) e 6 (vigor 2022-01-01). Day on which the conditional procedure
-lapses by time: three months from the application, six for a preliminary question, or the extended day. -/
+lapses by time: three months from the application, six for a preliminary question, or the extended
+day. No suspension of the period is modelled (see the readings in the header). -/
 def limite118 (C : Cal) (pedido : Date) (c : Condicoes118) : Nat :=
   let base := fimMeses C pedido (if c.questaoPrejudicial then 6 else 3)
   match c.prorrogadoAte with
@@ -502,7 +532,7 @@ def aquisicaoADeclarar (d ref : Date) : Prop := d < ref ∧ toDays ref ≤ toDay
 /-- Source: DL 486/1999 [anexo] art. 176-A n.ºs 1 e 2 (vigor 2022-01-01). The prospectus has the required quality
 (complete, true, current, clear, objective, lawful) and the minimum content. -/
 def prospetoConforme (x : Contexto176A) (qualidade : Bool) (contem : Alinea176A → Bool) : Bool :=
-  qualidade && alineas176A.all fun l => !exigida176A x l || contem l
+  qualidade && alineas176A.all fun al => !exigida176A x al || contem al
 
 /-- A fact that may call for an addendum. -/
 structure Facto176B where
@@ -766,7 +796,7 @@ def podeRevogarNaOpa (concorrentesNaAlineaA : Bool) (fim : Nat) (docs : Option N
 /-- Source: DL 486/1999 [anexo] art. 185-A n.º 2 c) (vigor 2022-01-01). Who accepted a bid that cannot be settled may, in the two working
 days after the result, accept one that can. -/
 def podeMudarDeOferta (C : Cal) (aceiteLiquidavel outraLiquidavel : Bool) (apuramento d : Nat) : Prop :=
-  aceiteLiquidavel = false ∧ outraLiquidavel = true ∧ apuramento ≤ d ∧ d ≤ addC C.biz apuramento 2
+  aceiteLiquidavel = false ∧ outraLiquidavel = true ∧ apuramento < d ∧ d ≤ addC C.biz apuramento 2
 
 /-- Source: DL 486/1999 [anexo] art. 185-A n.º 3 (vigor 2022-01-01). A bidder to be registered under al. b) must tell the market the final terms, the state
 of the facts on which the launch depends and an estimate, until the fifth working day before the end. -/
