@@ -32,25 +32,40 @@ at the field.
 * 25 n.º 1 a): the 30 m test is read as an alternative to the risk category, both for routes in the common circulation.
 * 28 n.º 1 a) is written for a lift whose lowest stop is the floor just below the reference plane. For a lift with no stop
   below that plane, 27 n.º 1 applies by itself, with the same table, so the same class is required here.
+* 15 n.º 6 b): "apenas com um piso ao nível do plano de referência" is read as a building with
+  no floor below it either (`pisosAbaixo = 0`). Under n.ºs 2 and 4 similar wording lets floors
+  below exist, so the other reading would also exempt a 1.ª categoria building with basements.
 * 51: sums are kept per space, each rounded up, as n.ºs 2 to 4 say; the 1,3 factor of n.º 5 is left unrounded, because the
   text does not say how to round it.
 
 ## Findings
-* 10 n.º 8 (`art10_n8_omite_pequena_altura`): the alternative for roofs that are not terraces names only buildings "de média
-  altura". Read a contrario, a lower building faces a stricter rule than a taller one.
+* 10 n.º 8 (`art10_n8_omite_pequena_altura`): the alternative for roofs that are not terraces
+  ("nos restantes casos, em edifícios de média altura") names only média altura. Artigo 10 gives
+  no rule for the other heights (n.º 7 is for terraces; over 28 m the roof must be a terrace), so
+  such a roof falls back on artigo 15: quadro IX (an image, a parameter) or, for one-storey
+  buildings of utilizações-tipo II to XII, 2.ª to 4.ª categoria, R 60 in text (15 n.º 2, in
+  `exigenciaEstrutural`). The lower building then faces a stricter rule than the taller one. Two
+  readings undo this: the silence means no requirement, or the relief extends a fortiori to
+  lower buildings. The theorem takes the same `exigida`. Depends on reading "média altura" a
+  contrario, on artigo 15 reaching roof structures, and (for quadro IX) on it asking more than
+  A1 or timber, which the DB text cannot show.
 * 18 n.º 9 (`art18_n9_remissao_literal`): it refers to "situações previstas no n.º 5 do artigo 15.º", but that paragraph
   only says which standards are used to verify resistance. It describes no situation. Taken literally it covers every
-  building and cancels the 60 minutes of 18 n.º 7.
+  building and cancels the 60 minutes of 18 n.º 7. The only paragraph of artigo 15 that lists
+  situations is n.º 6 (the exemptions); if that is the target, 30 minutes hold for those only.
 * 19 n.º 1 a) i) (`patio_ate_7m_impossivel`): for a height H up to 7 m the courtyard must hold a cylinder of diameter at least
   H, but Anexo I, 1, n.º 49 defines a "pátio interior" as a void whose smaller horizontal side is less than its height.
   Nothing meets both.
 * 19 n.º 2 (`art19_n2_so_com_D_e_E`): it relaxes "a proteção referida na alínea e)" for routes serving rooms E, but e) only
   protects routes serving rooms D. It can only operate for a route serving both, where it removes the protection of D.
+  This reads e) literally: routes serving E are not named there.
 * 25 n.ºs 2 and 5 (`via_com_C_ou_F_sem_classe`): an interior protected route giving direct access to a room C or F, and to
   no D or E, is excluded from n.º 2 and not reached by n.º 5, so neither sets a class, although n.º 5 cites the tables of C
   and F.
 * 32 n.º 4 (`art32_n4_remissao_desatualizada`): it reserves "o n.º 7 do artigo 14.º", which in the DRE text of artigo 14.º (vigor 2020-08-01) is n.º 8.
   The text of n.º 7 is about other materials. If the reservation is lost, the door class can fall below half the wall's.
+  Portaria 135/2020, art. 2, inserted that n.º 7 and renumbered the old n.º 7 as n.º 8
+  ("Anterior n.º 7"), and does not list artigo 32.º among the articles it amends.
 
 ## Left out
 Purely descriptive or procedural sentences: 6 n.º 1, 7 n.º 16 (content of a Nota Técnica), 8 n.º 7 (content of the
@@ -458,7 +473,11 @@ def envidracadoCobertura (distanciaParede : Nat) (fixo : Bool) (c : Resistencia)
 def reacaoCobertura (quadroVI : Reacao) (terraco : Bool) (revestimento : Reacao) (vaosForaDaFaixa : List Reacao) : Prop :=
   revestimento.satisfaz (if terraco then quadroVI else Cs2d0) ∧ ∀ v ∈ vaosForaDaFaixa, v.satisfaz Bs1d0
 
-/-- Finding: two roofs that differ only in the height class, both of wood and neither a terrace. n.º 8 accepts the one of "média altura" and not the one of "pequena altura", when the timber does not reach the class otherwise due. It depends on reading "em edifícios de média altura" a contrario. -/
+/-- Finding: two roofs that differ only in the height class, both of wood and neither a terrace.
+n.º 8 accepts the one of "média altura" and not the one of "pequena altura", when the timber
+does not reach the class otherwise due (`exigida`, from artigo 15, taken equal for both). It
+depends on reading "em edifícios de média altura" a contrario, and on artigo 15 reaching the roof
+structure. -/
 theorem art10_n8_omite_pequena_altura (b : Cobertura) (exigida elemento : Resistencia) (ht : b.terraco = false)
     (hx : b.utxii = false) (hf : ¬ elemento.satisfaz exigida) :
     estruturaNaoTerraco { b with classeAltura := .media } true exigida elemento ∧
@@ -1104,7 +1123,9 @@ theorem dividir_espaco_nao_reduz (i a b : Nat) :
 theorem dividir_espaco_pode_aumentar :
     efetivoEspaco (.porArea 50 200) = 1 ∧ efetivoEdificio [.porArea 50 100, .porArea 50 100] = 2 := by decide
 
-/-- For bedridden patients the two factors add up: a place counts 3,2 persons, and for exits 3,2 x 1,3 = 4,16, so more than four persons each. (For UT V, artigo 232 repeats the factor 1,3; it is taken as the same correction, not a second one.) -/
+/-- For bedridden patients the two factors multiply: a place counts 3,2 persons, and for exits
+3,2 x 1,3 = 4,16, so more than four persons each. (For UT V, artigo 232 repeats the factor 1,3;
+it is taken as the same correction, not a second one.) -/
 theorem acamado_vale_mais_de_quatro (n : Nat) (h : 0 < n) :
     40 * n < efetivoParaEvacuacaoDecimos (efetivoEspaco (.acamados n)) (efetivoEspaco (.acamados n)) := by
   have h1 := teto_spec (32 * n) 10 (by omega)
