@@ -9,6 +9,7 @@ República (DRE), snapshot 2026-12-09.
 majority or threshold) are done, as of 2026-12-13: 10 657 formalized in Lean and 523 reviewed and found to have nothing to
 compute. The 15 core codes and laws listed under [Coverage](#coverage) have no open articles left.
 
+- **[Contributing](CONTRIBUTING.md)**: the remaining work, split into eight independent blocks by subject
 - **[New issues found in the law](ISSUES.md)**, with links to the articles in the Diário da República
 - **[Video](video/pt_lean_21.mp4)** (52 s, in Portuguese) and its [description](video/DESCRIPTION.md)
 
