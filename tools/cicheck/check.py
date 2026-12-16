@@ -6,7 +6,8 @@ from .files import SPECIAL_MODES, binary_failures, content_failures, matches, mo
 from .lean_rules import new_decls
 from .pr_rules import (AGENT_PATHS, CAP, DCO_FROM_PR, DEPENDABOT_PATHS, GATE_AUTHOR, GATE_LABELS, HUMAN, REPO, SENSITIVE,
                        SETTINGS, UNCAPPED, agent_changes, dco_failures, gate_failures, human_needed, human_reasons,
-                       is_dependabot, settings_weakened, sync_reasons)
+                       is_dependabot, settings_weakened, size_failures, sync_reasons)
+from .style import style_findings
 
 
 def settings_reasons(ch, paths):
@@ -79,7 +80,7 @@ def scope_check(ch, issue, bot, fails, warns):
 
 
 def content_check(ch, fails, warns):
-    """Modes, case clashes, binary files and the content of the Lean, Python and triage files; the new notations."""
+    """Modes, case clashes, binary files, the content and the style of the Lean, Python and triage files; the new notations."""
     pr, added = ch["pr"], ch["added"]
     modes, decls = ch["modes"](), []
     fails += mode_failures(modes) + [f"{p}: spelled like another path of the tree, but for the case" for p in ch["clashes"]()]
@@ -96,16 +97,20 @@ def content_check(ch, fails, warns):
             text = data.decode("utf-8")
             fails += content_failures(path, text)
             if path.lower().endswith(".lean"):
+                found, noted = style_findings(path, ch["read_base"](path), text)
+                fails += found
+                warns += noted
                 decls += [f"{path}: notation or macro that main does not have: {d[:60]}" for d in new_decls(text)]
     return decls
 
 
 def human_check(ch, decls, fails, warns):
-    """The size against the cap, decisão-humana and the sensitive paths."""
+    """The size against the cap (the label does not lift it), decisão-humana and the sensitive paths."""
     added, paths = ch["added"], ch["paths"]
     size = sum(n for p, n in added.items() if not matches(p, UNCAPPED))
     print(f"{size} added lines counted against the cap of {CAP}")
-    report_human(human_reasons(paths, size, settings_reasons(ch, paths), agent_reasons(ch, paths), decls),
+    fails += size_failures(size)
+    report_human(human_reasons(paths, settings_reasons(ch, paths), agent_reasons(ch, paths), decls),
                  ch["labels"], ch["pr"], fails, warns)
     sensitive = [p for p in paths if matches(p, SENSITIVE)]
     if sensitive:

@@ -144,20 +144,23 @@ def agent_changes(path, base, head):
     return [f"{path}: frontmatter key {k} changed" for k in AGENT_KEYS if b.get(k) != h.get(k)]
 
 
-def human_reasons(paths, size, settings, agents=(), decls=()):
+def human_reasons(paths, settings, agents=(), decls=()):
     """R6 and R7: what needs the label decisão-humana (decls: the notations and macros that main does not have)."""
     reasons = [f"{s} in {SETTINGS}" for s in settings] + list(agents) + list(decls)
     changed = [p for p in paths if matches(p, HUMAN_PATHS)]
     if changed:
         reasons.append("changes the verification: " + ", ".join(changed))
-    if size > CAP:
-        reasons.append(f"{size} added lines, above the cap of {CAP}")
     return reasons
 
 
+def size_failures(size):
+    """The cap on the added lines: a failure that the label does not lift, the PR is split."""
+    return [] if size <= CAP else [f"{size} added lines, above the cap of {CAP}: split the PR (the label {HUMAN} does not lift it)"]
+
+
 def sync_reasons(paths, settings, agents=()):
-    """R6 for a sync PR: the same as human_reasons, without the size (a sync PR has no cap)."""
-    return human_reasons(paths, 0, settings, agents)
+    """R6 for a sync PR: the same as human_reasons (a sync PR has no cap)."""
+    return human_reasons(paths, settings, agents)
 
 
 def is_dependabot(login, branch, head_repo):

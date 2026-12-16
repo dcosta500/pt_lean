@@ -1,12 +1,14 @@
 """Self-test cases of the rules about a PR as a whole (tools/cicheck/pr_rules.py): gate, DCO, .claude/settings.json,
 decisão-humana, sync PRs, agents and skills, Dependabot, and the groups that give each verdict to the case function of
 cicheck.tests.self_test."""
-import json
+import contextlib, io, json
 
 from . import each
+from .. import check as checker
 from ..files import matches, outside_scope
 from ..pr_rules import (AGENT_PATHS, CAP, DEPENDABOT_PATHS, GATE_AUTHOR, HUMAN, REPO, SETTINGS, agent_changes, dco_failures,
-                        gate_failures, human_needed, human_reasons, is_dependabot, settings_weakened, sync_reasons)
+                        gate_failures, human_needed, human_reasons, is_dependabot, settings_weakened, size_failures,
+                        sync_reasons)
 
 
 
@@ -110,14 +112,11 @@ LABEL_PATHS = ["tools/ci_check.py", "tools/x.py", "tools/a/b.PY", ".github/workf
 def human_cases(case):
     # decisão-humana
     for path in LABEL_PATHS:
-        r = human_reasons([path], 10, [])
+        r = human_reasons([path], [])
         case(f"human: {path} needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    r = human_reasons([SETTINGS], 10, settings_weakened(cfg(), cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
+    r = human_reasons([SETTINGS], settings_weakened(cfg(), cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
     case("human: a weaker settings.json needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    r = human_reasons(["Law/Acts/x.lean"], CAP + 1, [])
-    case("human: above the cap needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    case("human: at the cap does not", human_reasons(["Law/Acts/x.lean"], CAP, []) == [])
-    case("human: other files of tools/ and sensitive paths do not", human_reasons(["tools/worktree.sh", "tools/FORMALIZING.md", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], 10, []) == [])
+    case("human: other files of tools/ and sensitive paths do not", human_reasons(["tools/worktree.sh", "tools/FORMALIZING.md", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], []) == [])
 
 
 def sync_cases(case):
@@ -163,8 +162,51 @@ LAKE_PATHS = ("lakefile.toml", "lakefile.lean", "lake-manifest.json", "lean-tool
 
 def notation_cases(case):
     # a new notation needs the label; the lakefile, the toolchain and what is built; binaries, symlinks, submodules (round 4)
-    r = human_reasons(["Law/Acts/x.lean"], 10, [], decls=["Law/Acts/x.lean: notation or macro that main does not have"])
+    r = human_reasons(["Law/Acts/x.lean"], [], decls=["Law/Acts/x.lean: notation or macro that main does not have"])
     case("human: a new notation needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    each(case, LAKE_PATHS, lambda path: f"human: {path} needs the label", lambda path: human_reasons([path], 10, []) != [])
-    r = human_reasons(["lakefile.toml", "p.dylib"], 10, [])
+    each(case, LAKE_PATHS, lambda path: f"human: {path} needs the label", lambda path: human_reasons([path], []) != [])
+    r = human_reasons(["lakefile.toml", "p.dylib"], [])
     case("human: moreLeanArgs with a dylib in the PR needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
+
+
+def fake_change(size, labels=(), branch="feat/x", login="mallory", path="Law/Acts/x.lean", data=b"", base=None):
+    """The change of a PR, as sources.pr_change gives it, without reading anything."""
+    repo = {"full_name": checker.REPO}
+    return {"pr": {"number": 9, "head": {"repo": repo}, "user": {"login": login}}, "labels": set(labels), "branch": branch,
+            "added": {path: size}, "deleted": [], "paths": [path], "read_base": lambda p: base, "read_bytes": lambda p: data,
+            "modes": lambda: {}, "clashes": lambda: []}
+
+
+def run_quiet(function, *args):
+    """What function(*args) gives, with its output thrown away."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        return function(*args)
+
+
+def cap_cases(case):
+    # the cap on the added lines: the label does not lift it, and a sync PR has none
+    case("cap: above the cap fails", size_failures(CAP + 1) != [] and "split" in size_failures(CAP + 1)[0])
+    case("cap: at the cap passes", size_failures(CAP) == [])
+    for labels in ((), (HUMAN,)):
+        fails = []
+        run_quiet(checker.human_check, fake_change(CAP + 1, labels), [], fails, [])
+        case(f"cap: above the cap fails with the labels {sorted(labels)}", len(fails) == 1 and "above the cap" in fails[0])
+    fails = []
+    run_quiet(checker.human_check, fake_change(CAP), [], fails, [])
+    case("cap: at the cap passes in the check", fails == [])
+    sync = fake_change(CAP + 1, branch="sync/x", login=GATE_AUTHOR)
+    fails = []
+    case("cap: a sync PR is recognized", checker.is_sync(sync))
+    case("cap: a sync PR above the cap passes", run_quiet(checker.sync_check, sync, fails, []) == 0 and fails == [])
+
+
+def style_check_cases(case):
+    # the style findings of content_check: failures go to fails and F3 to warns
+    text = "theorem tiny : True := by \n  skip; skip\n"
+    fails, warns = [], []
+    run_quiet(checker.content_check, fake_change(2, path="Law/x.lean", data=text.encode()), fails, warns)
+    case("style: content_check puts the failures in fails", any(": F2 " in f for f in fails) and not any(": F3 " in f for f in fails))
+    case("style: content_check puts F3 in warns", any(": F3 " in w for w in warns))
+    fails = []
+    run_quiet(checker.content_check, fake_change(2, path="Law/x.lean", data=text.encode(), base=text), fails, [])
+    case("style: content_check reads the base through read_base", fails == [])
