@@ -3,7 +3,7 @@
     python3 tools/ci_check.py --issue <n>            # locally, in a worktree: committed and uncommitted changes vs origin/main
     python3 tools/ci_check.py --pr <n>               # in CI (policy workflow): everything comes from the GitHub API
     python3 tools/ci_check.py --self-test            # the rules against fixed cases, no network
-    python3 tools/ci_check.py --build --base <ref>   # compile the changed Lean modules
+    python3 tools/ci_check.py --build --base <ref>   # compile the changed Lean modules: fails with their new compiler warnings
     python3 tools/ci_check.py --build-all            # lake build Law and every module under Law/Acts
     python3 tools/ci_check.py --decls <files>        # hash and first line of each notation/macro declaration (MIXFIX_OK)
 

@@ -14,7 +14,7 @@ def run(case, groups):
 
 
 def self_test():
-    from . import files_cases, lean_cases, pr_cases, sources_cases
+    from . import files_cases, lean_cases, pr_cases, sources_cases, warnings_cases
     results = []
 
     def case(name, ok):
@@ -24,6 +24,7 @@ def self_test():
     run(case, (files_cases.scope_cases, pr_cases.gate_cases, pr_cases.dco_cases, lean_cases.all_cases, files_cases.content_cases,
                pr_cases.settings_cases, pr_cases.settings_more_cases, pr_cases.human_cases, pr_cases.sync_cases,
                sources_cases.api_cases, pr_cases.agent_cases, pr_cases.dependabot_cases, pr_cases.notation_cases,
-               files_cases.binary_cases, files_cases.mode_cases, sources_cases.head_modes_cases, files_cases.clash_cases))
+               files_cases.binary_cases, files_cases.mode_cases, sources_cases.head_modes_cases, files_cases.clash_cases,
+               warnings_cases.all_cases))
     print(f"{sum(results)} of {len(results)} cases passed")
     return 0 if all(results) else 1
