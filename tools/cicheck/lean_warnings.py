@@ -1,5 +1,6 @@
 """The compiler warnings of a Lean module, and which of them are new: read from lean --json and matched with those of the
-base version of the module by declaration, because the line numbers move and the declarations do not. Pure functions."""
+base version of the module by declaration, because the line numbers move and the declarations do not. Nothing here runs a
+program or writes; only read_source reads from the disk."""
 import difflib, json, re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -10,6 +11,22 @@ from .lexer import Unreadable, strip_comments
 NOTES = ("\n\nHint:", "\n\nNote:")        # lean appends them to a message; they are not what the message says
 NAME = re.compile(r"[^\s:({\[]+")         # the name a head declares: foo in `theorem foo (x : Nat)`
 ERASED = "\0"                             # what stays of a declared name when two declarations are compared without it
+NAMED = ("theorem", "def", "abbrev", "structure", "class", "inductive")      # the heads that always declare a name
+GAP = r"(?:[^\S\n]*\n)*[^\S\n]+"            # blanks to the name: it may be in a later line, if that is indented
+SORRY = re.compile(r"declaration uses\W+sorry\b")
+
+
+def read_source(path):
+    r"""The text of a Lean file as it is. Lean ends a line only at \n (a \r\n counts once; a lone \r, \x0b, \x0c, \x1c,
+    U+0085, U+2028 and U+2029 do not), and open() would turn a lone \r into a line end: so newline="", and everything
+    that cuts this text into lines does it at \n only."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def is_sorry(text):
+    """Whether the message is the one of a declaration that uses sorry (in any quote: 'sorry', ‘sorry’)."""
+    return bool(SORRY.search(text))
 
 
 def message_text(data):
@@ -48,6 +65,17 @@ def head_name(word, rest):
     return found.group() if found else None
 
 
+def declared_name(word, after, rest):
+    """The name a head declares. After theorem, def, abbrev, structure, class and inductive it comes next, in this line or
+    in an indented later one (`class inductive Foo` declares Foo); `after` is the text that follows the word. Any other head
+    (`example`, `instance`, `end`, ...) has the first word of `rest`, the rest of its line."""
+    if word not in NAMED:
+        return head_name(word, rest)
+    skipped = rf"(?:{GAP}(?:inductive|abbrev)\b)?" if word == "class" else ""
+    found = re.match(skipped + GAP + "(" + NAME.pattern + ")", after)
+    return found.group(1) if found else None
+
+
 def scope_after(scopes, word, rest):
     """Opens or closes a scope for the head: namespace pushes its name; section and mutual push nothing (`noncomputable
     section` arrives as the head section, the modifiers are skipped); end pops."""
@@ -60,41 +88,43 @@ def scope_after(scopes, word, rest):
 
 
 def declaration_heads(text):
-    """[(line from 0, key, (column, name) of the declared name in the line or None)] of each command head of text,
-    which is without comments. The key is the namespaces and the word and name of the head (`theorem foo`); a head
-    without a name (`example`, `instance :`) is told apart by the text of its line."""
+    """[(line from 0, key, declared name or None)] of each command head of text, which is without comments. The key is the
+    namespaces and the word and name of the head (`theorem foo`); a head without a name (`example`, `instance :`) is told
+    apart by the text of its line."""
     lines, scopes, heads = text.split("\n"), [], []
     for start, word_at, word in command_heads(text):
         line = text.count("\n", 0, start)
-        tail = text[word_at + len(word):].split("\n", 1)[0]
-        scope_after(scopes, word, tail.strip())
-        name = head_name(word, tail.strip())
+        after = text[word_at + len(word):]
+        rest = after.split("\n", 1)[0].strip()
+        scope_after(scopes, word, rest)
+        name = declared_name(word, after, rest)
         label = f"{word} {name}" if name else lines[line].strip()
-        column = word_at - start + len(word) + len(tail) - len(tail.lstrip())
-        heads.append((line, (tuple(s for s in scopes if s), label), (column, name) if name else None))
+        heads.append((line, (tuple(s for s in scopes if s), label), name))
     return heads
+
+
+def shape_of(line, name):
+    """A line as the diff compares it: spaces normalized, and every whole occurrence of the declared name erased, so that
+    a renamed declaration (also a recursive one) looks the same, and a line that is only reindented does too."""
+    if name:
+        line = re.sub(rf"(?<![\w'!?]){re.escape(name)}(?![\w'!?])", ERASED, line)
+    return " ".join(line.split())
 
 
 def read_lines(src):
     """[(key, shape)] for each line of src. The key is that of the declaration the line belongs to (those before the
-    first head have the empty key); the shape is the line itself, but in a head line the declared name is erased, so
-    that a renamed declaration looks the same. The lines at the end of a declaration that are blank without the comments
-    (blank lines, the docstring of the next one) belong to no declaration: what changes there is not a change of it.
-    Raises Unreadable."""
+    first head have the empty key); the shape is the line as shape_of gives it. The lines at the end of a declaration that
+    are blank without the comments (blank lines, the docstring of the next one) belong to no declaration: what changes
+    there is not a change of it. Raises Unreadable."""
     text = strip_comments(src)
     raw, clean, heads = src.split("\n"), text.split("\n"), declaration_heads(text)
-    lines = [(((), ""), line) for line in raw]
+    lines = [(((), ""), shape_of(line, None)) for line in raw]
     for k, (first, key, name) in enumerate(heads):
         end = heads[k + 1][0] if k + 1 < len(heads) else len(raw)
         while end > first + 1 and not clean[end - 1].strip():
             end -= 1
         for i in range(first, end):
-            lines[i] = (key, raw[i])
-        if name:
-            column, declared = name              # erased only where the raw line still has it: a comment may shift it
-            line = raw[first]
-            if line[column:column + len(declared)] == declared:
-                lines[first] = (key, line[:column] + ERASED + line[column + len(declared):])
+            lines[i] = (key, shape_of(raw[i], name))
     return lines
 
 
@@ -127,7 +157,7 @@ def groups(src, warnings):
 
 def renamed(base_groups, head_groups):
     """{head key: base key} of the declarations that changed their name or namespace: the head key is not in the base,
-    the base key is not in head, and the text is the same once the name is erased. Each base declaration serves once."""
+    the base key is not in head, and their lines are the same as shape_of gives them. Each base declaration serves once."""
     free = {}
     for key, group in base_groups.items():
         if key not in head_groups:
@@ -141,8 +171,9 @@ def renamed(base_groups, head_groups):
 
 
 def places(ops, base_lines, head_lines):
-    """({base line: place}, {head line: place}) where a place is the opcode of the diff and, in an unchanged block, the
-    offset in it: two lines of a replaced block share the place, so editing a line does not make its warning new."""
+    """({base line: place}, {head line: place}), where a place is the number of the block of the diff and, in a block of
+    equal lines, the offset in it. Two lines of a replaced block share the place: editing a line does not make its warning
+    new."""
     base, head = {}, {}
     for n, (op, i1, i2, j1, j2) in enumerate(ops):
         for k in range(i2 - i1):
@@ -153,8 +184,8 @@ def places(ops, base_lines, head_lines):
 
 
 def unpaired(before, after):
-    """The warnings of the declaration `after` that have no pair in `before` (None, or without warnings: all). A pair
-    has the same text and the same place in the diff of the lines of the two; each warning of before serves once."""
+    """The warnings of the declaration `after` that have no pair in `before` (None, or without warnings: all). A pair has
+    the same text and the same place in the diff of the lines of the two declarations; each warning of before serves once."""
     if before is None or not before.warnings:
         return list(after.warnings)
     diff = difflib.SequenceMatcher(None, before.shape(), after.shape(), autojunk=False)
@@ -171,17 +202,21 @@ def unpaired(before, after):
 
 
 def new_warnings(base_src, base, head_src, head):
-    """The warnings of head ([(line from 0, text)]) with no pair in base, those of the same module in the base commit
+    """The warnings of head ([(line from 0, text)]) with no pair among those of base, the same module in the base commit
     (base_src is its source, None if the module is not in the base: then all are new, and so when a source is unreadable).
-    The pair is in the same declaration, with the same text and in the same place of the diff of the declaration."""
+    A pair is in the same declaration, with the same text and in the same place of the diff of the declaration; the
+    declaration may have another name or namespace. A sorry never pairs: it is always returned, because a sorry that is
+    there before can hide another one in the same place."""
     if base_src is None:
         return list(head)
+    sorries = [w for w in head if is_sorry(w[1])]
     try:
-        base_groups, head_groups = groups(base_src, base), groups(head_src, head)
+        base_groups = groups(base_src, [w for w in base if not is_sorry(w[1])])
+        head_groups = groups(head_src, [w for w in head if not is_sorry(w[1])])
     except Unreadable:
         return list(head)
     moved = renamed(base_groups, head_groups)
     fresh = []
     for key, group in head_groups.items():
         fresh += unpaired(base_groups.get(moved.get(key, key)), group) if group.warnings else []
-    return sorted(fresh)
+    return sorted(fresh + sorries)

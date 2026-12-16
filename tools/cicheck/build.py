@@ -1,8 +1,9 @@
 """The Lean build of the changed modules (--build, --build-all): lake build, the compile time of the Law/Acts modules and
 the new compiler warnings of each changed module (those of its base version are old and do not fail)."""
 import contextlib, functools, os, subprocess, sys, tarfile, tempfile, time
+from typing import NamedTuple
 
-from .lean_warnings import new_warnings, read_messages
+from .lean_warnings import is_sorry, new_warnings, read_messages, read_source
 from .sources import sh
 
 say = functools.partial(print, flush=True)       # before a subprocess writes, so the log keeps its order
@@ -46,21 +47,32 @@ def lean_targets(args):
     return [module(p) for p in changed], changed, [p for p in changed if p.lower().startswith("law/acts/")]
 
 
+class Compiled(NamedTuple):
+    status: int          # exit status of lean
+    stdout: str          # its lean --json output
+    seconds: float
+    finished: bool       # lean wrote the .olean: it got to the end of the module (an #eval can exit 0 half way)
+
+
 def compile_module(path, cwd=None):
-    """(exit status, stdout, seconds) of lean --json on a module, with the environment of the lake workspace of cwd."""
+    """lean --json on a module, with the environment of the lake workspace of cwd. The .olean goes to a temporary folder
+    of this checkout (absolute, because cwd may be another tree): lean writes it only at the end of the module."""
     start = time.time()
-    r = subprocess.run(["lake", "env", "lean", "--json", path], cwd=cwd, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
-    return r.returncode, r.stdout, time.time() - start
+    with tempfile.TemporaryDirectory(dir=os.path.abspath(".lake")) as out:
+        olean = os.path.join(out, "module.olean")
+        r = subprocess.run(["lake", "env", "lean", "--json", "-o", olean, path], cwd=cwd, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+        finished = os.path.isfile(olean) and os.path.getsize(olean) > 0
+    return Compiled(r.returncode, r.stdout, time.time() - start, finished)
 
 
 def compile_modules(paths, timed):
-    """{path: (exit status, stdout, seconds)}. The time of a Law/Acts module is printed, and the slow ones are listed."""
+    """{path: Compiled}. The time of a Law/Acts module is printed, and the slow ones are listed."""
     results, slow = {}, []
     for path in paths:
         results[path] = compile_module(path)
         if path in timed:
-            took = results[path][2]
+            took = results[path].seconds
             say(f"{path}: {took:.0f} s")
             if took > SLOW:
                 slow.append(f"{path} took {took:.0f} s (target under {SLOW} s, .claude/rules/lean.md)")
@@ -111,6 +123,14 @@ def readable_warnings(stdout, path):
     return found
 
 
+def base_warnings(path, tree):
+    """The warnings of the module in the tree of the base that can be read, and a line when lean did not get to the end."""
+    compiled = compile_module(path, cwd=tree)
+    if not compiled.finished:
+        say(f"{path}: lean did not get to the end of the module in the base; counting the warnings that were read")
+    return readable_warnings(compiled.stdout, path)
+
+
 def base_versions(ref, paths):
     """{path: (source, warnings)} of the paths that exist in the base commit ref. The tree of the base is made once, and
     only for these. Whatever fails here leaves fewer old warnings, never more: the caller counts the rest as new."""
@@ -124,8 +144,7 @@ def base_versions(ref, paths):
             r = subprocess.run(["lake", "build", "-q", *map(module, wanted)], cwd=tree)
             if r.returncode:
                 say(f"base: lake build exited with status {r.returncode}; counting the warnings that can be read")
-            return {p: (open(os.path.join(tree, p), encoding="utf-8").read(),
-                        readable_warnings(compile_module(p, cwd=tree)[1], p)) for p in wanted}
+            return {p: (read_source(os.path.join(tree, p)), base_warnings(p, tree)) for p in wanted}
     except (OSError, subprocess.SubprocessError, tarfile.TarError, UnicodeDecodeError) as e:
         say(f"base: could not build the tree of the base ({e}); no warning counts as old")
         return {}
@@ -133,12 +152,15 @@ def base_versions(ref, paths):
 
 def read_head(path, results):
     """The warnings of the module, or None after a FAIL line when lean failed or its output cannot be read."""
-    status, stdout, _ = results[path]
-    if status:
-        say(f"FAIL {path}: lean exited with status {status}")
+    compiled = results[path]
+    if compiled.status:
+        say(f"FAIL {path}: lean exited with status {compiled.status}")
+        return None
+    if not compiled.finished:
+        say(f"FAIL {path}: lean exited before the end of the module")
         return None
     try:
-        return read_messages(stdout)
+        return read_messages(compiled.stdout)
     except ValueError as e:
         say(f"FAIL {path}: {e}")
         return None
@@ -155,9 +177,9 @@ def check_warnings(ref, changed, results):
     bases = base_versions(ref, list(warned)) if warned else {}
     for path, warnings in warned.items():
         base_src, base = bases.get(path, (None, []))
-        fresh = new_warnings(base_src, base, open(path, encoding="utf-8").read(), warnings)
+        fresh = new_warnings(base_src, base, read_source(path), warnings)
         for line, text in fresh:
-            say(f"FAIL {path}:{line + 1}: new compiler warning: {' '.join(text.split())}")
+            say(f"FAIL {path}:{line + 1}: {'' if is_sorry(text) else 'new '}compiler warning: {' '.join(text.split())}")
         if len(warnings) > len(fresh):
             say(f"{path}: {len(warnings) - len(fresh)} old compiler warnings, not counted")
         ok &= not fresh
