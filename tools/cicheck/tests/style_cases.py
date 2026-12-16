@@ -1,8 +1,8 @@
 """Self-test cases of the style rules (tools/cicheck/style.py): for each rule a line that fails, a line that passes and an
 old line outside the rule that is not changed, and the edge cases of the diff, the lines and the declarations."""
-import re
+import collections, re
 
-from ..style import changed_lines, comments, signature, style_findings
+from ..style import changed_lines, comments, find, signature, style_findings
 
 PLAIN, ACTS = "Law/x.lean", "Law/Acts/DL_1_2000/P001.lean"
 KEEP = "def keep : Nat := 1\n"
@@ -327,7 +327,7 @@ def move_cases(case):
          messages(gone, gone.replace("  skip\n", "")) == [])
     case("style: a note between two blank lines is the only changed line",
          changed_lines("def taxaA : Nat := 1\n\n\ndef taxaB : Nat := 1\n",
-                       "def taxaA : Nat := 1\n\n-- a note\n\ndef taxaB : Nat := 1\n") == {2})
+                       "def taxaA : Nat := 1\n\n-- a note\n\ndef taxaB : Nat := 1\n") == ({2}, {2}))
     case("style: 5000 blank lines on both sides run", isinstance(found, tuple))
 
 
@@ -342,6 +342,9 @@ def pairing_cases(case):
     c = "example : True := by\n  trivial\n\n"
     case("style: the key is paired only when it is the only one left on each side",
          lines_of(a, c + a.replace("skip", "simp"), "F1") == "")
+    ex = "example : True := by\n" + "".join(f"  exact a{i}\n" for i in range(33)) + "\n"
+    case("style: the key is paired only when it is the only one left on each side (P1)",
+         messages(ex, "example : True := by\n  trivial\n\n" + ex.replace("  exact a5\n", "")) == [])
     o, new = f"theorem oldBad : True := by\n  exact {x}\n", f"theorem novo_x : 2 = 2 := by\n  exact {x}\n"
     case("style: a renamed declaration pairs by its lines without the name",
          lines_of(o + "\n", o.replace("oldBad", "old_x") + "\n" + new + "\n", "F1") == "line 5")
@@ -355,7 +358,114 @@ def pairing_cases(case):
          lines_of(h + cm + "\n", h + edited + "\n" + other + "\n", "F1") == "line 9")
 
 
+LONG = "x" * 110                       # a line with it is above 100 characters
+LINE_RULES = {"F1", "F2", "F3", "F5", "N4", "C4", "C1"}
+
+
+def kept_cases(case):
+    # a line that was in the base is not a finding of the line rules wherever it goes, unless the head has more copies
+    doc = f"/-- {LONG} -/\n"
+    case("style: a blank line added between a long docstring and its declaration gives nothing",
+         messages(doc + "def taxaA : Nat := 1\n", doc + "\ndef taxaA : Nat := 1\n") == [])
+    case("style: a blank line deleted between a long docstring and its declaration gives nothing",
+         messages(doc + "\ndef taxaA : Nat := 1\n", doc + "def taxaA : Nat := 1\n") == [])
+    note = f"-- {LONG}\n"
+    case("style: a new declaration between a long comment and the old declaration gives nothing",
+         messages(note + "def taxaA : Nat := 1\n", note + "def taxaB : Nat := 1\ndef taxaA : Nat := 1\n") == [])
+    split = f"theorem taxa_meio : True := by\n  skip\n  exact {LONG}1\n  exact {LONG}2\n  skip\n"
+    cut = f"theorem taxa_meio : True := by\n  skip\n  exact {LONG}1\ntheorem segunda_metade : True := by\n"
+    case("style: an old proof with long lines split by a new head gives no F1",
+         messages(split, cut + f"  exact {LONG}2\n  skip\n") == [])
+    case("style: an old def with long lines split by a new head gives no F1",
+         messages(split.replace("theorem taxa_meio : True := by", "def taxaMeio : Nat :=").replace("exact ", ""),
+                  cut.replace("theorem taxa_meio : True := by", "def taxaMeio : Nat :=").replace("exact ", "")
+                  .replace("theorem segunda_metade : True := by", "def segundaMetade : Nat :=")
+                  + f"  {LONG}2\n  skip\n") == [])
+
+
+def join_cases(case):
+    one = f"theorem prova_a : True := by\n  exact {LONG}a\n" + "  skip\n" * 19
+    two = one.replace("prova_a", "prova_b").replace(f"{LONG}a", f"{LONG}b")
+    joined = one + two.split("\n", 1)[1]
+    case("style: two old proofs joined into one give P1 and no F1 on the old lines",
+         "P1" in tags(one + "\n" + two, joined) and "F1" not in tags(one + "\n" + two, joined))
+    first = "theorem prova_a : True := by\n  skip\n" + f"  exact {LONG}\n"
+    second = "theorem oldBad : True := by\n  skip\n"
+    moved = (first.replace(f"  exact {LONG}\n", ""), second + f"  exact {LONG}\n")
+    got = tags(first + "\n" + second, moved[0] + "\n" + moved[1])
+    case("style: an old long line moved to another old declaration gives no F1 but the N1 of that one",
+         "F1" not in got and "N1" in got)
+    copy = first + "\n" + first.replace("prova_a", "prova_b")
+    case("style: one long line in the base and two copies in the head give exactly one F1",
+         lines_of(first, copy, "F1") == "line 7")
+
+
+def counting_cases(case):
+    # the second comparison of what is left, and the count of the copies by text
+    head, exact = "theorem base_um : True := by\n", f"  exact {LONG}\n"
+    case("style: what is left is compared again, in order",
+         lines_of(head + "  skip\n" + exact, head + "theorem novo_um : True := by\n" + exact + "  skip\n" + exact, "F1")
+         == "line 3")
+    case("style: a line counts only if the head has more copies of its text",
+         lines_of(head + exact * 3, head + "theorem novo_um : True := by\n" + exact + "theorem novo_dois : True := by\n"
+                  + exact * 2, "F1") == "")
+
+
+def source_cases(case):
+    def two(a, b):
+        return f"/-- Source: {'a' * a}\n  Source: {'b' * b} -/\ndef taxaA : Nat := 1\n"
+
+    case("style: two Source: of 240 characters in a docstring pass", "C1" not in tags(None, two(232, 232)))
+    case("style: the first Source: with 401 characters fails alone", lines_of(None, two(393, 232), "C1") == "line 1")
+    case("style: the second Source: with 401 characters fails alone", lines_of(None, two(232, 393), "C1") == "line 2")
+
+
+OLD_MODULE = (f"/-- Source: {'a' * 200}\n  {'b' * 200} -/\ndef taxaUm : Nat := 1\n\n-- TODO later\n\n"
+              f"set_option maxHeartbeats 400000 in\ntheorem prova_um : True := by\n  skip; skip\n  exact {LONG}\n\n"
+              "def taxa\u03b1 : Nat := 1\ndef taxaDois : Nat := 1 \n\n"
+              f"theorem prova_dois : True := by\n  skip; skip\n  exact {LONG}\n")
+FRAGMENTS = ([""], ["-- a note"], ["def taxaNova : Nat := 1"], ["theorem prova_nova : True := by", f"  exact {LONG}"],
+             ["theorem metade_b : True := by"])
+
+
+def inserted(lines, at, fragment):
+    return "\n".join(lines[:at] + fragment + lines[at:]) + "\n"
+
+
+def line_findings_at(lines, at, fragment):
+    """[(rule, text of the line, line)] of the line rules for the module with the fragment at `at`; None if unreadable."""
+    text = inserted(lines, at, fragment)
+    found = find(PLAIN, OLD_MODULE, text)
+    rows = text.split("\n")
+    return None if found is None else [(rule, rows[n], n) for rule, _, n in found if rule in LINE_RULES and n is not None]
+
+
+def respects(found, at, fragment):
+    """Identical lines are told apart by nobody, so a finding is counted by (rule, text): on an old line only if the
+    fragment has that text, and never more than the copies of the text in the fragment."""
+    copies = collections.Counter(fragment)
+    counted = collections.Counter((rule, line) for rule, line, _ in found)
+    old = [line for _, line, n in found if not at <= n < at + len(fragment)]
+    return all(line in copies for line in old) and all(k <= copies[line] for (_, line), k in counted.items())
+
+
+def property_cases(case):
+    # an old violation stays unseen wherever a fragment goes: a line of the base is no finding of the line rules
+    lines = OLD_MODULE.split("\n")[:-1]
+    inside = {k for r, t in comments(OLD_MODULE) for k in range(r + 1, r + t.count("\n") + 1)}
+    for fragment in FRAGMENTS:
+        found = {at: line_findings_at(lines, at, fragment) for at in range(len(lines) + 1)
+                 if not (at in inside and fragment != [""])}
+        found = {at: f for at, f in found.items() if f is not None}
+        bad = [at for at, f in found.items() if not respects(f, at, fragment)]
+        case(f"style: inserting {fragment!r} anywhere gives no line finding on an old line", bad == [])
+        if LONG in "".join(fragment):
+            ones = [at for at, f in found.items() if sum(rule == "F1" for rule, _, _ in f) != 1]
+            case(f"style: inserting {fragment!r} gives exactly one F1 wherever it goes", ones == [])
+
+
 def all_cases(case):
     for group in (trio_cases, module_cases, acts_cases, order_cases, name_cases, size_cases, line_cases, whole_cases,
-                  helper_cases, own_line_cases, insertion_cases, move_cases, pairing_cases):
+                  helper_cases, own_line_cases, insertion_cases, move_cases, pairing_cases, kept_cases, join_cases,
+                  counting_cases, source_cases, property_cases):
         group(case)

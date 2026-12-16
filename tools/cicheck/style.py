@@ -22,6 +22,7 @@ C4_CODE = re.compile(r"(?:def|theorem|have|simp|rw|exact|intro)\b")
 FINDINGS = re.compile(r"\bfindings?\b", re.I)
 SECTIONS = (("formalized", r"formali[sz]ed"), ("modelling choices or readings", r"model+ing|readings?\b"),
             ("findings", None), ("left out", r"left out"))
+SOURCE_END = re.compile(r"\n\s*\n|Source:")
 BY_WORD = re.compile(r"by(?![\w'!?])")
 
 
@@ -32,7 +33,8 @@ class Module:
     base: object
     head: str
     clean: str
-    changed: set
+    changed: set            # the lines that are not in the base, for the rules of a line
+    inside: set             # the lines that make the declaration around them count as changed
     notes: list
     decls: list
     starts: list            # the offsets of the lines of clean
@@ -117,14 +119,18 @@ def tokens(lines):
     return out
 
 
-def diff_rows(a, b, rows):
-    """The rows (rows[j] for the place j in b) that the diff of a and b replaces or inserts. The token of a blank line
-    carries the line before it, so a blank line counts only if b has more blank lines than a: the lines deleted before
-    it would otherwise make it, and the declaration around it, look changed."""
-    matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+def diff_rows(a, b, rows_a, rows_b):
+    """(changed, kept_a, kept_b) of the diff of the tokens a and b, whose lines are rows_a and rows_b: the rows of b that it
+    replaces or inserts, and the rows of a and of b that it pairs. The token of a blank line carries the line before it, so a
+    blank line counts only if b has more blank lines than a: the lines deleted before it would otherwise make it, and the
+    declaration around it, look changed."""
+    kept_a, kept_b = set(), set()
+    for i, j, size in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        kept_a.update(rows_a[i:i + size])
+        kept_b.update(rows_b[j:j + size])
     more = sum(isinstance(t, tuple) for t in b) > sum(isinstance(t, tuple) for t in a)
-    return {rows[j] for tag, _, _, j1, j2 in matcher.get_opcodes() if tag in ("replace", "insert")
-            for j in range(j1, j2) if more or not isinstance(b[j], tuple)}
+    changed = {r for t, r in zip(b, rows_b) if r not in kept_b and (more or not isinstance(t, tuple))}
+    return changed, kept_a, kept_b
 
 
 def comment_rows(notes):
@@ -192,32 +198,47 @@ def pair_blocks(old, new):
 
 
 def changed_rows(old, new, before, after):
-    """The lines of new that are not in old: the paired blocks leave the comparison (or are compared by themselves), and
-    all that is left, by order, is compared in one sequence."""
-    ta, tb, skip_a, skip_b, changed = tokens(old), tokens(new), set(), set(), set()
-    for o, n, same in pair_blocks(before, after):
-        skip_a.update(range(o.first, o.last + 1))
-        skip_b.update(range(n.first, n.last + 1))
-        if not same:
-            changed |= diff_rows(ta[o.first:o.last + 1], tb[n.first:n.last + 1], range(n.first, n.last + 1))
-    rest_a, rest_b = [i for i in range(len(old)) if i not in skip_a], [j for j in range(len(new)) if j not in skip_b]
-    return changed | diff_rows([ta[i] for i in rest_a], [tb[j] for j in rest_b], rest_b)
+    """(lines, inside) of new. inside, for the rules of a declaration: each pair of blocks is compared by itself, and what
+    is in no pair in one sequence. lines, for the rules of a line: the lines that those comparisons leave on the two sides,
+    blank ones apart, are compared again, and then by their text alone, so a line counts only if new has more copies of it
+    than old, wherever they are."""
+    ta, tb, inside, kept_a, kept_b = tokens(old), tokens(new), set(), set(), set()
+    rest_a, rest_b = set(range(len(old))), set(range(len(new)))
+    couples = [(range(o.first, o.last + 1), range(n.first, n.last + 1), same) for o, n, same in pair_blocks(before, after)]
+    for a, b, _ in couples:
+        rest_a.difference_update(a)
+        rest_b.difference_update(b)
+    for a, b, same in couples + [(sorted(rest_a), sorted(rest_b), False)]:
+        found = (set(), a, b) if same else diff_rows([ta[i] for i in a], [tb[j] for j in b], a, b)
+        inside |= found[0]
+        kept_a.update(found[1])
+        kept_b.update(found[2])
+    a, b = ([r for r, x in enumerate(rows) if x and r not in kept] for rows, kept in ((old, kept_a), (new, kept_b)))
+    left, kept_a, _ = diff_rows([old[i] for i in a], [new[j] for j in b], a, b)
+    spare, lines = collections.Counter(old[i] for i in a if i not in kept_a), set()
+    for j in sorted(left):
+        if spare[new[j]]:
+            spare[new[j]] -= 1
+        else:
+            lines.add(j)
+    return lines, inside
 
 
 def changed_lines(base, head, parsed=None):
-    """The lines of head (from 0, as they are in head) that are not in base. Both are read with the \\r converted; their
-    blocks are paired before the diff, so that a new declaration is not aligned with an old one that is still there. If
-    one of them cannot be read there are no blocks. parsed is head read, when it has no \\r."""
+    """(lines, inside) of head, from 0, as they are in head: the lines that are not in base, and the lines that make the
+    declaration around them count as changed. Both texts are read with the \\r converted; their blocks are paired before the
+    diff, so that a new declaration is not aligned with an old one that is still there. If one of them cannot be read
+    there are no blocks. parsed is head read, when it has no \\r."""
     pieces = head_pieces(head)
     if base is None:
-        return {n for n, _ in pieces}
+        return ({n for n, _ in pieces},) * 2
     old, new = base_pieces(base), [p for _, p in pieces]
     try:
         before = blocks_of(old, parse("\n".join(old)))
         after = blocks_of(new, parsed if parsed and "\r" not in head else parse("\n".join(new)))
     except Unreadable:
         before = after = []
-    return {pieces[j][0] for j in changed_rows(old, new, before, after)}
+    return tuple({pieces[j][0] for j in rows} for rows in changed_rows(old, new, before, after))
 
 
 def comments(src):
@@ -340,8 +361,7 @@ def parse(text):
 def load(path, base, head):
     """The Module of a change; raises Unreadable."""
     parsed = parse(head)
-    return Module(path, base, head, parsed.clean, changed_lines(base, head, parsed), parsed.notes, parsed.decls,
-                  parsed.starts)
+    return Module(path, base, head, parsed.clean, *changed_lines(base, head, parsed), parsed.notes, parsed.decls, parsed.starts)
 
 
 def line_findings(mod):
@@ -362,11 +382,11 @@ def line_findings(mod):
 
 
 def source_findings(mod, row, text):
-    """C1 (cap): every `Source:` of a comment, up to the end of the comment or the first blank line."""
+    """C1 (cap): every `Source:` of a comment, up to the next one, the end of the comment or the first blank line."""
     found, body = [], text[:-2] if text.startswith("/-") and text.endswith("-/") else text
     for m in re.finditer("Source:", body):
         seg = body[m.start():]
-        cut = re.search(r"\n\s*\n", seg)
+        cut = SOURCE_END.search(seg, len("Source:"))
         seg = seg[:cut.start()] if cut else seg
         first = row + body.count("\n", 0, m.start())
         touched = any(k in mod.changed for k in range(first, first + seg.count("\n") + 1))
@@ -456,7 +476,7 @@ def size_findings(d):
 def declaration_findings(mod):
     found = []
     for d in mod.decls:
-        if any(k in mod.changed for k in range(d.top, d.last + 1)):
+        if any(k in mod.inside for k in range(d.top, d.last + 1)):
             found += name_findings(d) + size_findings(d)
     return found
 
