@@ -1325,3 +1325,7 @@ theorem leituras268 (b : BancadaImunidade) :
   · simp [satisfaz268, h]; omega
 
 end Law.Acts.DL_86_A_2010.P004
+
+theorem teste_aviso_novo (h : True) : True := trivial
+
+theorem teste_sorry : False := sorryAx _ true
