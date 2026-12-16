@@ -1,7 +1,7 @@
 """The Lean rules of the checker: allow-lists in a closed universe, and the findings of forbidden_lean."""
 import hashlib, re
 
-from .lexer import LETTERLIKE, Unreadable, strip_comments
+from .lexer import LETTERLIKE, WORD_FIRST, WORD_REST, Unreadable, strip_comments
 
 ATTRIBUTES = {"simp", "inherit_doc"}         # the attributes main uses; adding one is a change to this file (decisão-humana)
 # Lean is read against allow-lists in a closed universe: no import but Law, PtLaw and Gen (they import nothing else, so
@@ -15,7 +15,7 @@ BANNED = set("sorry admit axiom native_decide unsafe unsafeCast by_elab run_tac 
 # whole namespace of System.FilePath and the like. measured in main, in code outside comments and strings: none of them.
 # autoParam T c runs c, a Lean.Syntax, in the interpreter when an argument is elaborated, with no command or tactic; Lean and
 # Syntax are its ingredients (main has none of the three). `sleep` is not here: main has a parameter of that name, so only the
-# tactic `sleep <num>` fails (SLEEP).
+# tactic `sleep <num>` fails (SLEEP_NUM).
 # OfNat: the decimal of (splits := 200) is elaborated as OfNat.ofNat Nat 200 inst (Lean/Elab/BuiltinTerm.lean:192-210, class in
 # Init/Prelude.lean:1219), and a user instance `OfNat Nat 200` is the one found: the interpreter then evaluates the config with
 # it (round 9 gate). Of the classes of literals and coercions, only OfNat enters a value that is allowed (main has no use of
@@ -49,7 +49,7 @@ DISCH = re.compile(r"\s*omega\s*\)")                     # simp (disch := omega)
 # a negation `-x` in 35 places of main; a config item with a term, `(x := term)`, is caught by NAMED_ARG wherever it is.
 PLUS_OPTIONS = {"kernel", "revert"}
 SUM_NAMES = {"b", "i"}                         # after an operand, as measured in main: a+b, 1+i
-SLEEP = re.compile(r"(?<![\w'!?])sleep\s+[0-9]")           # the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
+SLEEP_NUM = re.compile(r"\s+[0-9]")            # after the word sleep: the tactic `sleep <num>` (IO.sleep); num is decimal, 0x, 0b or 0o
 HEARTBEATS_MAX = 4000000                       # the largest maxHeartbeats of main
 RECDEPTH_MAX = 200000                          # the largest maxRecDepth of main
 # The fields of the 29 structures whose name has Config in Init/, Std/ and Lean/ of 4.23.0, with the fields they inherit by
@@ -81,8 +81,20 @@ HEADS = set("import namespace section end open variable universe include def abb
             " deriving".split())
 MIXFIX = set("notation infix infixl infixr prefix postfix macro".split())   # they add tokens, which the scanner cannot know
 HEAD = re.compile(r"(?:@\[[^\]]*\][ \t]*|(?:private|protected|noncomputable|partial|nonrec|local|scoped)\b[ \t]*)*")
-IMPORT = re.compile(r"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_][\w']*)*)+[ \t]*")
-TOKEN = re.compile(r"\d+|[^\W\d][\w'!?]*")
+IMPORT = re.compile(rf"import(?:[ \t]+(?:Law|PtLaw|Gen)(?:\.[A-Za-z_](?:(?![!?]){WORD_REST})*)*)+[ \t]*")
+TOKEN = re.compile(rf"\d+|{WORD_FIRST}{WORD_REST}*")
+# A number as far as Lean may read it: from a digit on, the characters of a numeric literal of any base (0x, 0b, 0o, _, hex
+# digits, . and e+-, and ! and ?, which Lean takes inside a name but not first: 0x1!sorry is 0x1, ! and sorry). Where Lean ends
+# the number depends on what is before it (1e5axiom is 1e5 and axiom; p.1e+1e1axiom is p.1, e, +, 1e1 and axiom), so words()
+# does not decide it: it reads a word at every position of the run. The valid Lean it refuses is a number glued, without
+# spaces, to a name that ends in a banned word: 0xdef, 0x1def, p.1.do_open, p.1.foo_def, 1-a_def, 1..a_def (0xDEF passes;
+# main has none).
+NUMBER_RUN = re.compile(r"\d[\da-fA-FxXoO_.+!?-]*")
+WORD = re.compile(f"{WORD_FIRST}{WORD_REST}*")
+# The only blanks of Lean: a tab, a lone \r, \x0c or \xa0 is an error, after which Lean still runs the command.
+LEAN_BLANKS = re.compile(r"(?: |\r?\n)*")
+GLUE = re.compile(r"[\w'!?]")          # a character that continued the old \w word: an exemption must not touch one
+GLUE_RUN = re.compile(r"[\w'!?]*")
 # The words that start a command in Lean 4.23.0 (not the # ones, nor the modifiers, nor seal and unseal, which only change
 # reducibility): first literal of each `syntax|macro|elab ... : command` of Init/ and Lean/, of each @[builtin_command_parser]
 # and of the parsers of Lean/Parser/Command.lean, plus prelude, module and the mixfix words (scratch script over src/lean).
@@ -272,13 +284,32 @@ OPEN_NAME = re.compile(rf"\s*({IDENT})")
 DECLARED = re.compile(rf"\s+(?:(?:inductive|abbrev)\s+)?({IDENT})")   # after namespace, structure, inductive, class
 
 
+def glued(text, s, e):
+    """Whether the word text[s:e] touches a [\\w'!?]: the old \\w word and Lean's word then disagree on it, so it exempts nothing."""
+    return bool(GLUE.match(text, e) or s and GLUE.match(text, s - 1))
+
+
+def words(text):
+    """The words of text, by position, each once: the matches of TOKEN and, in a NUMBER_RUN, the word that starts at each
+    position after the first digit and right after the run. So wherever Lean ends the number, the word it reads next is here."""
+    seen, end = {}, 0
+    for t in TOKEN.finditer(text):
+        seen[t.span()] = t
+        if t.start() >= end and (run := NUMBER_RUN.match(text, t.start())):
+            end = run.end()
+            for m in (WORD.match(text, k) for k in range(t.start() + 1, end + 1)):
+                if m:
+                    seen.setdefault(m.span(), m)
+    return [seen[k] for k in sorted(seen)]
+
+
 def command_heads(text):
     """(start of the line, start of the word, word) of each command head: a line at column 0, after attributes and
     modifiers. Blank lines, closing brackets and termination_by or decreasing_by continue the declaration before."""
     for m in re.finditer(r"^\S", text, re.M):
         e = HEAD.match(text, m.start()).end()
         c, t = text[e:e + 1], TOKEN.match(text, e)
-        w = t.group() if t else c
+        w = t.group() + GLUE_RUN.match(text, t.end()).group() if t else c
         if not (c.isspace() or not c or c in "])}⟩|" or w in ("termination_by", "decreasing_by")):
             yield m.start(), e, w
 
@@ -318,7 +349,7 @@ def new_decls(src):
 def attribute_findings(text):
     """R9: every attribute of @[...] and attribute [...] is in ATTRIBUTES, after local/scoped/-; a nested [ is not read."""
     found = []
-    for m in re.finditer(r"(?:@|\battribute\s*)\[([^\]]*)\]", text):
+    for m in re.finditer(rf"(?:@|(?<!(?=\w){WORD_REST})attribute\s*)\[([^\]]*)\]", text):
         if "[" in m.group(1):
             found.append("attribute not allowed: nested [")
         for part in m.group(1).split(","):
@@ -390,10 +421,11 @@ def open_ok(name, before, declared):
 
 
 def open_findings(text):
-    """The allow-list of the namespaces of `open`; text is without comments and the content of strings."""
+    """The allow-list of the namespaces of `open`: every `open` that words() sees is checked, also after a `.` (Lean reads
+    1.open as 1. and open). text is without comments and the content of strings."""
     found, declared = set(), declared_names(text)
-    for t in TOKEN.finditer(text):
-        if t.group() != "open" or text[t.start() - 1:t.start()] == ".":
+    for t in words(text):
+        if t.group() != "open":
             continue
         names = open_names(text, t.end())
         if names is None:
@@ -405,7 +437,7 @@ def open_findings(text):
 
 def command_findings(text):
     """R9: the allow-list of commands. A line at column 0 starts an allowed command (after attributes and modifiers) or
-    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance and the
+    continues one; a word of COMMAND_WORDS is accepted only at such a head, except end, deriving instance (with only spaces and line breaks between them) and the
     `open ... in` and `set_option ... in` of a term; imports are Law, PtLaw and Gen; # and a letter, a set_option
     outside OPTIONS, a maxHeartbeats or maxRecDepth that is not a decimal or is above the largest of main, a config item
     outside the allow-lists (config_findings), the tactic `sleep <num>` and the words of BANNED are not. text is already without comments and the content of strings."""
@@ -416,21 +448,25 @@ def command_findings(text):
         elif w == "import" and not IMPORT.fullmatch(text[start:].split("\n", 1)[0].rstrip()):
             found.add("import outside Law, PtLaw and Gen")
         heads.add(e)
-    prev = ""
-    for t in TOKEN.finditer(text):
+    prev, last = "", 0
+    for t in words(text):
         w = t.group()
         if w in BANNED or w.startswith(("dbg", "include_")):
             found.add(w)
+        elif w == "sleep" and SLEEP_NUM.match(text, t.end()):
+            found.add("sleep <num>")
         elif w in COMMAND_WORDS and t.start() not in heads and not (
-                w in ("end", "deriving") or w == "instance" and prev == "deriving"
-                or w in ("open", "set_option") and "in" in TOKEN.findall(text[t.end():text.find("\n", t.end()) % (len(text) + 1)])):
+                w in ("end", "deriving") or w == "instance" and prev == "deriving" and LEAN_BLANKS.fullmatch(text, last, t.start())
+                or w in ("open", "set_option") and any(
+                    m.group() == "in" and not glued(text, m.start(), m.end())
+                    for m in TOKEN.finditer(text, t.end(), text.find("\n", t.end()) % (len(text) + 1)))):
             found.add(f"{w} outside the head of a command")
-        prev = w
+        prev = "" if glued(text, t.start(), t.end()) else w
+        last = t.end()
     found |= {"set_option " + m.group(1) for m in re.finditer(r"set_option\s+(\S+)", text) if m.group(1) not in OPTIONS}
     found |= {m.group(0) for m in FORBIDDEN.finditer(text)}
     found |= {f"set_option {m.group(1)} {m.group(2)}" for m in re.finditer(r"set_option\s+(maxHeartbeats|maxRecDepth)\s+(\S*)", text)
               if not INTEGER.fullmatch(m.group(2)) or int(m.group(2)) > (HEARTBEATS_MAX if m.group(1) == "maxHeartbeats" else RECDEPTH_MAX)}
-    found |= {"sleep <num>" for _ in SLEEP.finditer(text)}
     found |= config_findings(text)
     found |= open_findings(text)
     return found | ({"# command"} if re.search(r"#[A-Za-z_]", text) else set())

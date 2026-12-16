@@ -1,7 +1,11 @@
 """Self-test cases of the Lean rules (tools/cicheck/lean_rules.py, lexer.py): sources with the expected verdict, as data,
 and the groups that give each verdict to the case function of cicheck.tests.self_test."""
+import itertools
+import re
+
 from . import each, run
-from ..lean_rules import CONFIG_FIELDS, INIT_PARTS, NAMED_ARGS, SUM_NAMES, forbidden_lean, new_decls
+from ..lean_rules import CONFIG_FIELDS, INIT_PARTS, NAMED_ARGS, SUM_NAMES, TOKEN, forbidden_lean, new_decls
+from ..lexer import ID_REST
 
 # Lean: what runs at compile time or hides what does
 TYPICAL = ("import Law.Common\nimport Gen.X\n\n/-! module -/\nnamespace Foo\nopen Classical in\nstructure S where\n  a : Nat\n"
@@ -213,6 +217,53 @@ OPEN_PASSES = (
     "def a := (open Law Date in 1)", "open Law\ndef x := 1", "def ccOpen := 1\ndef opened := 2"
 )
 
+# A word the rules look for is the shorter of Python's \w and Lean's identifier: a character Lean does not take in one ends the
+# word, so `λopen` is `open`; an exemption (`in`, `deriving instance`, `defλ`) needs a word that touches no [\w'!?].
+TOKEN_FAILS = (
+    *[f"def a := 1 {c}{r}" for c in "λΣ" for r in (
+        "open Task.Priority", "export Nat (succ)", "run_cmd pure ()", "axiom bad : False", 'macro "x" : term => `(1)', "IO.println")],
+    "def a := 1 x中open Task.Priority", "def a := 1 ²export Nat (succ)", "def a := 1 xλIO.println", "def a := 1 ₀axiom bad : False",
+    "def a := 1 λsleep 5", "def a := 1 λattribute [extern] f", "import Law.Xλopen",
+    "defλ x := 1", "def a := 1 set_option hygiene false xλin x", "def a := 1 xλderiving instance Repr for S",
+    "def a := 1\nderiving λ instance : Foo := x", "def a := 1 deriving 中 instance : Foo := x"
+)
+
+# `deriving instance` is exempt only with spaces and line breaks between the words: a tab, a lone \r, \x0c or \xa0 is an error
+# in Lean, after which it still runs the command. The label is the text from `deriving`, as splitlines() also splits at these.
+BLANK_FAILS = tuple(f"def a := 1\nderiving{c}instance : Foo := x" for c in (
+    "\t", "\x0b", "\x0c", "\r", "\x1c", "\x1f", " \t", "\x85 ", "\xa0 ", "\u3000 "))
+
+TOKEN_PASSES = ("open Classical in\ndef a := 1", "deriving instance Repr for S", "def a := (set_option hygiene false in 1)",
+                "def x := p.2.hi + 1.5 + 2e3 + 0xff + 0b1 + 0o7 + 1_000", "def a := 0xDEF + 0xabc",
+                "deriving  instance Repr for S", "deriving\n  instance Repr for S", "deriving\r\n  instance Repr for S")
+
+# A word after a number, or after a run of literal characters that Lean does not read as one number, runs in Lean
+# (`1e5axiom`, `p.1e+1e1axiom`): words() reads a word at every position of the run.
+NUMBER_FAILS = (
+    "def a := 1e5axiom bad : False", "def a := 0xFopen Nat", "def a := 0b1open Nat", "def a := 0o7export Nat (succ)",
+    "def a := 1_000open Nat", "def a := 1.5e3run_cmd pure ()", "def a := 0bopen Nat", "def a := 1_open Nat",
+    "def a := 1e+open Nat", 'def a := 0b1_IO.println "x"', "def a := 0open Task.Priority",
+    "def a := 1.open Task.Priority in\ndef b := dedicated", "def a := 2.open Task.Priority in\ndef b := dedicated",
+    "def a := 1_0.open Task.Priority in\ndef b := dedicated", "def a := 1.open ST.Prim in\ndef b := 1",
+    "def a := x|>.open Task.Priority in\ndef b := dedicated", "def a := 1.sleep 5", "def a := 1sleep 5000",
+    "def a := 0xFsleep 300", "def a := 1_0sleep 300",
+    "def a := p.1e+1e1axiom bad : False", "def a := p.1.0bopen Nat", 'def a := p.1e+1e1macro "zz" : term => `(1)',
+    "def a := p.1.0x_open Nat", "def a := p.1.0.e1open Nat", "def a := 0.open Task.Priority in\ndef b := dedicated",
+    "def a := 1..open Task.Priority in\ndef b := dedicated", "def a := 0xdef",
+    *[f"def a := {q}{r}" for q in ("(p).", "⟨p⟩.", "«p».", "0xF.", "1.5.", "p |>.")
+      for r in ("1e+1e1axiom bad : False", "1.0bopen Nat")],
+    # Lean takes ! and ? inside a name but not first: 0x1!sorry is 0x1, ! and sorry
+    *[f"def a := {q}axiom bad : False" for q in "0x? 0x! 0_! 0b? 0o! 1_? p.0x! 1e5! 0xF! 1e5? 0x1!? 0xF??".split()],
+    "def a := 0x1!open ST.Prim in true", "def a := 1_!open Nat", "def a := 0xF!sleep 300"
+)
+
+# the same in a do block, where the source is long: the label is the last line
+DO_FAILS = (
+    *[f"def a : Bool := Id.run do\n  let _x := {lit}!sorry" for lit in "0x1 0xF 1_0 0b1 0o7 1e5 1.5e3 1_000".split()],
+    *[f"def a : Bool := Id.run do\n  let _x := 0x1!{w}" for w in (
+        "open ST.Prim in true", "System.Platform.isWindows", "Lean.versionString.isEmpty")]
+)
+
 
 def typical_cases(case):
     case("lean: a typical file of main passes", forbidden_lean(TYPICAL) == [])
@@ -281,7 +332,25 @@ def dbg_cases(case):
     case("lean: the reason of an unreadable source", forbidden_lean("/- x")[0].startswith("unreadable Lean source ("))
 
 
-GROUPS = [typical_cases, fail_cases, pass_cases, open_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases]
+def token_cases(case):
+    each(case, TOKEN_FAILS, lambda src: f"token: {src.splitlines()[0][:40]!r} fails", lambda src: forbidden_lean(src) != [])
+    each(case, TOKEN_PASSES, lambda src: f"token: {src.splitlines()[0][:40]!r} passes", lambda src: forbidden_lean(src) == [])
+    each(case, NUMBER_FAILS, lambda src: f"token: {src[9:40]!r} fails", lambda src: forbidden_lean(src) != [])
+    each(case, DO_FAILS, lambda src: f"token: {src.splitlines()[-1][:40]!r} fails in a do", lambda src: forbidden_lean(src) != [])
+    each(case, BLANK_FAILS, lambda src: f"token: {src[src.index('deriving'):]!r} fails",
+         lambda src: forbidden_lean(src) != [])
+    tails = ("".join(t) for n in range(4) for t in itertools.product("01.e+-_xEbo!?", repeat=n))
+    case("token: no run of literal characters after p.1 hides an open",
+         all(forbidden_lean(f"def a := p.1{t}open Task.Priority in\ndef b := dedicated") != [] for t in tails))
+    case("token: a word ends at a character that Lean or \\w does not take, and keeps one-letter words",
+         TOKEN.findall("a λb x₁ α ٣c x℀open") == ["a", "b", "x₁", "α", "٣", "c", "x", "open"])
+    # every character that \w takes and Lean's isIdRest does not (137 676 with the Unicode 15.1 of Python 3.13; fewer in older Pythons) ends a word before `open`
+    chars = [chr(i) for i in range(0x110000) if not 0xD800 <= i <= 0xDFFF and re.match(r"\w", chr(i)) and not ID_REST.match(chr(i))]
+    case(f"token: `open` is found after each of the {len(chars)} characters of \\w that Lean does not take in a word",
+         len(chars) > 130000 and all("open" in TOKEN.findall(f"x{c}open") for c in chars))
+
+
+GROUPS = [typical_cases, fail_cases, pass_cases, open_cases, config_cases, lexer_cases, mixfix_cases, dbg_cases, token_cases]
 
 
 def all_cases(case):
