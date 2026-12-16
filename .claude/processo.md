@@ -244,11 +244,12 @@ By taking part you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
    curso? Para um batch, já existe em `upstream/main`? Fica `estado:pronta` ou fecha com a razão.
 3. **Reserva** (engenheiro): label `estado:em-curso`, a issue atribuída e o ramo `<tipo>/<n>-<slug>` criado. A reserva
    de um contribuidor externo segue «Picking work» (parte 1); quem lha atribui é a QA.
-4. **Plano** num comentário da issue; a implementação é feita pelo subagente `implementador` na worktree; o engenheiro
-   revê o diff.
+4. **Plano** num comentário da issue; o engenheiro escreve o código na worktree e revê o diff (decisão do humano de
+   2026-12-16). Quando usa o subagente `implementador` está em `roles/engenheiro.md`.
 5. **PR** com `Closes #<n>`: a verificação local passa antes de abrir, e a CI (`policy` e `ci`) passa depois.
-6. **Gate** (QA) e **revisor** (subagente independente, num SHA fixo). O gate segue «Review and merge» (parte 1). No
-   máximo 2 rondas de alterações; à terceira a issue vai ao humano pelo coordenador.
+6. **Gate** (QA) e **revisor** (subagente independente, num SHA fixo). O gate segue «Review and merge» (parte 1) e
+   `roles/qa.md`. No máximo 2 rondas de gate: se não chegarem, o engenheiro simplifica a solução ou reduz o âmbito, em
+   vez de remendar (decisão do humano de 2026-12-16).
 7. **Merge** squash pelo engenheiro, só com `policy` e `ci` verdes (que incluem o gate no SHA da cabeça) e nunca com
    `--admin`. Não há aprovação humana, salvo quando o `policy` dá FAIL e pede `decisão-humana` (secção 4). Os critérios
    ficam marcados na issue, que fecha com o PR.
@@ -258,7 +259,6 @@ By taking part you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 
 - Uma worktree por issue em `.worktrees/<n>` (`tools/worktree.sh add <n> <ramo>`; `rm <n>` depois do merge).
 - O checkout principal (a raiz do repositório) fica sempre em `main`, sem alterações. Ninguém edita lá.
-- O implementador escreve só dentro da worktree que o engenheiro lhe indica.
 
 ### 3. Ramos e commits dos mantenedores
 
@@ -274,6 +274,8 @@ By taking part you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
   acima do teto divide-se («Size», parte 1).
 - A aprovação é dada no chat ao coordenador. Só então ele põe a label `decisão-humana` e deixa no PR um comentário que
   cita as palavras do humano e a data. Nenhuma outra sessão põe essa label.
+- Uma aprovação do humano não caduca por detalhes, nem com um push novo: a label fica. O coordenador só volta a
+  perguntar se mudar uma regra que o humano decidiu ou se o risco subir (decisão do humano de 2026-12-16).
 - Um PR com FAIL de `decisão-humana` vai ao coordenador (a QA indica-o no relato).
 
 ### 5. Git

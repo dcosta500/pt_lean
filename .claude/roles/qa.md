@@ -58,6 +58,16 @@ Para cada issue `estado:triagem`:
 O PR precisa de `gate:qa`, de `gate:revisor` e de que o último comentário `## Gate QA` escrito por `dcosta500` cite o
 SHA completo da cabeça do PR. O gate está preso a esse SHA.
 
+Decisões do humano de 2026-12-16:
+
+- **O que impede o merge:** só um defeito grave ou provável, ou código pior do que antes. Uma forma nova de provar algo
+  falso é sempre grave. Os outros achados não contam para o gate: abres uma issue com eles.
+- **Revisão curta:** documentação e mudanças pequenas. O `revisor` lê o diff e os critérios da issue, sem casos
+  adversariais nem simulações.
+- **Gate completo:** qualquer mudança ao verificador ou à CI, e tudo o que não leva a revisão curta. As simulações
+  grandes correm uma vez por ronda, e só na QA.
+- Os dois seguem os passos abaixo, e nunca pões `gate:revisor` sem um `revisor` ter visto o PR.
+
 1. A CI `ci` está verde, o `policy` não tem outro FAIL além do gate e de `decisão-humana`, e o PR liga à issue com
    `Closes #<n>`.
 2. Numa worktree temporária no SHA do PR (só leitura), `python3 tools/batches.py check <id>` diz OK. Nos PRs externos
@@ -71,7 +81,8 @@ SHA completo da cabeça do PR. O gate está preso a esse SHA.
    comentário vai primeiro e só depois as labels, porque o `policy` só volta a correr em `labeled`/`unlabeled` e não
    num comentário novo. Nos PRs externos, aprova também no GitHub (`gh pr review --approve`), só como registo.
 6. A cada push novo, tiras `gate:qa` e `gate:revisor` e refazes o gate no SHA novo.
-7. Ronda 3 sem acordo: `estado:aguarda-humano` e uma `DECISÃO` para o coordenador.
+7. Não há ronda 3: se a 2.ª não aprovar, di-lo no relato, e o engenheiro simplifica a solução ou reduz o âmbito
+   (`.claude/processo.md`, parte 2, §1).
 8. Um PR com FAIL de `decisão-humana` no `policy` vai ao coordenador: indica-o no relato. Os caminhos sensíveis dão só
    um aviso, que passas ao revisor.
 
