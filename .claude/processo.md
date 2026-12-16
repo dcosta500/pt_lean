@@ -87,7 +87,7 @@ generates or curates (`results/batches.json`, `results/coverage.json`, `results/
 
 The style rules apply to the lines that your PR adds or changes. Lines that you do not change are never a reason to ask
 for changes, and the code of the original project is reformatted only in issues of their own (kind `estilo`), never
-mixed with corrections. Until PR 9b the reviewer checks these rules: `policy` does not check them yet. `ci` fails on
+mixed with corrections. `policy` checks the rules that `.claude/rules/lean.md` marks with `ci_check`, and `ci` fails on
 the compiler warnings that a PR adds (see [Checks](#checks)). The rules are written in
 [`.claude/rules/lean.md`](rules/lean.md) (Lean) and [`.claude/rules/python.md`](rules/python.md) (Python), each with
 good and bad examples. In short:
@@ -100,15 +100,15 @@ good and bad examples. In short:
   The module header `/-! ... -/` has the four sections of `tools/FORMALIZING.md`.
 - **Format.** Lines of at most 100 characters, 2-space indentation, no tabs or trailing spaces, one tactic per line.
   No new compiler warnings in the modules that you touch, and no linter switched off. `set_option maxHeartbeats` and
-  `maxRecDepth` only with a comment that explains them.
-- **Size.** A proof has at most 30 lines; a `def`, `structure` or `inductive` at most 40; a Lean module at most 1 500;
-  a Python function at most 50 and a Python file at most 800. Above that, split it into named lemmas, definitions,
-  functions or files.
+  `maxRecDepth` only with a `--` comment that explains them.
+- **Size.** A proof has at most 30 lines; a `def`, `structure` or `inductive` at most 40; a Lean module that is new, or
+  that the PR makes longer, at most 1 500; a Python function at most 50 and a Python file at most 800. Above that,
+  split it into named lemmas, definitions, functions or files.
 - **Modules.** Imports, header, `namespace`, one section per article in the order of the act, `end`. Import a
   definition instead of redefining it, and never import one `Law/Acts/` module from another.
 
 The rules of `.claude/rules/lean.md` say which of them the CI checks, which the compiler checks and which the reviewer
-reads. Until PR 9b lands, the reviewer reads all of them except the new warnings, which `ci` checks.
+reads: the reviewer reads what neither `policy` nor `ci` checks.
 
 ### Checks
 
@@ -174,11 +174,12 @@ It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `
 `ci` runs `python3 -I tools/ci_check.py --build`: it compiles the changed Lean modules (all of them if the PR changes
 `lakefile.toml` or `lean-toolchain`) and warns when a module of `Law/Acts/` takes more than 60 s.
 
-`ci` also fails on new compiler warnings in the `.lean` files that the PR changes. A warning is old, and does not
-fail, when the base version of the same file has it too: the same text, at the same place of the same declaration. A
-new file, or one whose path changed, may have no warnings at all. `declaration uses 'sorry'` always fails, even when
-the base has it. The check fails closed: a module that `lean` does not compile to the end fails, and a base warning
-that cannot be read does not count as old.
+`ci` also fails on new compiler warnings in the Lean modules that the PR changes (the `.lean` files under `Law/`,
+`PtLaw/` and `Gen/`, and `Law.lean` and `PtLaw.lean`). A warning is old, and does not fail, when the base version of
+the same file has it too: the same text, at the same place of the same declaration. A new file, or one whose path
+changed, may have no warnings at all. `declaration uses 'sorry'` always fails, even when the base has it. The check
+fails closed: a module that `lean` does not compile to the end fails, and a base warning that cannot be read does not
+count as old.
 
 `ci` compiles inside a bubblewrap sandbox. Before that, it checks that `lean-toolchain` names the toolchain that
 `ci.yml` pins, because elan runs that toolchain's `lean --version` outside the sandbox: a new toolchain changes both
@@ -220,8 +221,6 @@ environment.
   approve a size. `sync/` PRs have no limit.
 - A PR of tooling or of process is split in the plan, before it is written: documentation, checks and workflows go in
   different PRs.
-- Until `policy` is changed (issue 9, PR 9b), it still lets a PR above the limit pass with `decisão-humana`. The rule
-  above holds all the same.
 
 ### License
 

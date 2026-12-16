@@ -42,11 +42,11 @@ vêm do parecer da issue 9 e das decisões do humano de 2026-12-14.
 
 ### Quem verifica
 
-- **`ci_check`:** a partir do PR 9b, só nas linhas acrescentadas ou mudadas. Uma declaração conta como mudada se
-  alguma das suas linhas mudou.
-- **Compilador, no `ci`:** falha com os warnings que o PR acrescenta aos `.lean` que muda (F4). Os que já existiam não
-  bloqueiam ninguém, exceto `declaration uses 'sorry'`, que falha sempre nesses ficheiros.
-- **Revisor:** o que nenhum dos dois verifica, e tudo o que o `ci_check` ainda não verifica.
+- **`ci_check`:** só nas linhas acrescentadas ou mudadas; uma linha movida não conta. Uma declaração conta como mudada
+  se mudou por dentro ou nos atributos. Mudar só a docstring, ou só apagar linhas, não conta.
+- **Compilador, no `ci`:** falha com os warnings que o PR acrescenta aos módulos Lean que muda (F4). Os que já existiam
+  não bloqueiam ninguém, exceto `declaration uses 'sorry'`, que falha sempre nesses módulos.
+- **Revisor:** o que nenhum dos dois verifica.
 
 ### Tetos
 
@@ -56,12 +56,13 @@ Só no código novo ou mudado. Acima do teto, parte-se em lemas ou definições 
 |---|---|
 | Prova de um `theorem` | 30 linhas |
 | `def`, `structure`, `inductive` | 40 linhas |
-| Módulo `.lean` | 1 500 linhas (o limite do linter `longFile` do Mathlib); acima disso, ficheiros que se importam |
+| Módulo `.lean` novo, ou que o PR faz crescer | 1 500 linhas (o limite do linter `longFile` do Mathlib); acima disso, ficheiros que se importam |
 | `Source:` | 400 caracteres |
 | Linha | 100 caracteres |
 
 O `ci_check` verifica os tetos de prova e de definição só nas declarações acrescentadas ou mudadas, e os de `Source:`
-e de linha só nas linhas acrescentadas ou mudadas.
+e de linha só nas linhas acrescentadas ou mudadas. Um `example` conta como prova e uma `class` como `structure`; uma
+`instance` não tem teto.
 
 ### Nomes
 
@@ -72,7 +73,7 @@ e de linha só nas linhas acrescentadas ou mudadas.
 - **N2.** O nome diz o que a coisa é; o número do artigo só desambigua.
   - Bom: `tratadoComoMenor`, `margemTresMeses`, `pena88n1`.
   - Mau: `r1425_1` (`Law/Civil/ReaisContratos.lean:740`), `c88`, `negl`, `disp`.
-  - Verifica: `ci_check` nos nomes de 1 a 3 letras ou letra e dígitos; o resto, o revisor.
+  - Verifica: `ci_check` nos nomes de 1 a 3 letras, seguidas ou não de dígitos; o resto, o revisor.
 - **N3.** O teorema tem o nome da afirmação, com os sufixos habituais (`_mono`, `_iff`, `_le`).
   - Bom: `excecao_falha`, `ccEnd_mono`.
   - Mau: `wf`, `months1`, `F_add3`.
@@ -88,7 +89,8 @@ e de linha só nas linhas acrescentadas ou mudadas.
   parafrasear o artigo.
   - Bom: `tratadoComoMenor` (`DR_84_2007/P001.lean:94`).
   - Mau: a docstring de 907 caracteres numa linha de `DL_61_2013/P002.lean:563`.
-  - Verifica: `ci_check` (presença e teto); a presença já é contada por `batches.py check`.
+  - Verifica: `ci_check` (o teto de cada `Source:`, e que o módulo de `Law/Acts/` tem pelo menos uma); a presença já é
+    contada por `batches.py check`; em cada definição, o revisor.
 - **C2.** A docstring diz o que o código não diz (a leitura escolhida, a citação, o sentido de um campo). Se repete o
   nome, apaga-se.
   - Bom: `/-- The other reading of DR 13 n.º 4: … -/`.
@@ -126,14 +128,14 @@ e de linha só nas linhas acrescentadas ou mudadas.
     (`DL_123_2009/P002.lean:198`).
   - Verifica: `ci_check`, só como aviso; o revisor.
 - **F4.** Sem warnings novos (`unused variable` e outros) nos módulos que tocas, sem desligar linters. Contam só os
-  `.lean` que o PR muda, e só os warnings sem par na base (o mesmo texto, no mesmo sítio da mesma declaração). Um
-  módulo novo, ou com o caminho mudado, não pode ter nenhum. `declaration uses 'sorry'` falha sempre, mesmo que já lá
-  estivesse.
+  módulos Lean que o PR muda (os `.lean` de `Law/`, `PtLaw/` e `Gen/`, mais `Law.lean` e `PtLaw.lean`), e só os
+  warnings sem par na base (o mesmo texto, no mesmo sítio da mesma declaração). Um módulo novo, ou com o caminho
+  mudado, não pode ter nenhum. `declaration uses 'sorry'` falha sempre, mesmo que já lá estivesse.
   - Bom: uma revisão que não acrescenta warnings ao módulo.
   - Mau: `set_option linter.constructorNameAsVariable false`.
   - Verifica: o `ci`; o revisor, só nos linters desligados.
-- **F5.** Sem `set_option maxHeartbeats` nem `maxRecDepth`; se for inevitável, com um comentário que o justifique na
-  mesma linha ou na anterior.
+- **F5.** Sem `set_option maxHeartbeats` nem `maxRecDepth`; se for inevitável, com um comentário `--` que o justifique
+  na mesma linha ou na anterior.
   - Bom: a maioria dos módulos, que não os usa.
   - Mau: `set_option maxHeartbeats 4000000` sem comentário.
   - Verifica: `ci_check`.
@@ -146,7 +148,7 @@ e de linha só nas linhas acrescentadas ou mudadas.
   - Mau: `sem_tentativa` (`DL_48_1995/P004.lean:667`, 65 linhas).
   - Verifica: `ci_check`.
 - **P2.** Um batch é um módulo, pela ordem: imports, cabeçalho, `namespace`, secções `/-! ### Art. … -/` pela ordem do
-  diploma, `end`. Um módulo tem até 1 500 linhas.
+  diploma, `end`. Um módulo novo, ou que o PR faz crescer, tem até 1 500 linhas.
   - Bom: `DR_84_2007/P001.lean`.
   - Mau: `Law/Coimas/Frames.lean` (9 321 linhas).
   - Verifica: `ci_check` nos imports, no `namespace` e no teto; o revisor na ordem das secções.
