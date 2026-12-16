@@ -2,7 +2,7 @@
 old line outside the rule that is not changed, and the edge cases of the diff, the lines and the declarations."""
 import re
 
-from ..style import comments, signature, style_findings
+from ..style import changed_lines, comments, signature, style_findings
 
 PLAIN, ACTS = "Law/x.lean", "Law/Acts/DL_1_2000/P001.lean"
 KEEP = "def keep : Nat := 1\n"
@@ -322,6 +322,12 @@ def move_cases(case):
          "  skip\n  skip\n", "  skip\n\n\n  skip\n", 1)))
     blanks = "def taxaA : Nat := 1\n" + "\n" * 5000
     found = style_findings(PLAIN, blanks + "def taxaB : Nat := 1\n", blanks + "def taxaC : Nat := 1\n")
+    gone = "theorem oldBad : True := by\n  simp\n  skip\n\n  trivial\n"
+    case("style: a line deleted before a blank line in an old declaration gives nothing",
+         messages(gone, gone.replace("  skip\n", "")) == [])
+    case("style: a note between two blank lines is the only changed line",
+         changed_lines("def taxaA : Nat := 1\n\n\ndef taxaB : Nat := 1\n",
+                       "def taxaA : Nat := 1\n\n-- a note\n\ndef taxaB : Nat := 1\n") == {2})
     case("style: 5000 blank lines on both sides run", isinstance(found, tuple))
 
 

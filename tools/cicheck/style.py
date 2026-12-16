@@ -118,10 +118,13 @@ def tokens(lines):
 
 
 def diff_rows(a, b, rows):
-    """The rows (rows[j] for the place j in b) that the diff of a and b replaces or inserts."""
+    """The rows (rows[j] for the place j in b) that the diff of a and b replaces or inserts. The token of a blank line
+    carries the line before it, so a blank line counts only if b has more blank lines than a: the lines deleted before
+    it would otherwise make it, and the declaration around it, look changed."""
     matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    more = sum(isinstance(t, tuple) for t in b) > sum(isinstance(t, tuple) for t in a)
     return {rows[j] for tag, _, _, j1, j2 in matcher.get_opcodes() if tag in ("replace", "insert")
-            for j in range(j1, j2)}
+            for j in range(j1, j2) if more or not isinstance(b[j], tuple)}
 
 
 def comment_rows(notes):
