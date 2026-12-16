@@ -184,12 +184,13 @@ def match_by(old, new, free, keyfn, pairs, same):
 
 
 def pair_blocks(old, new):
-    """[(old block, new block, same text)]: the same key and text, then the same text, then the same key when it is the
-    only one left on each side, then (declarations) the same word and the same lines without the name; each block
-    once."""
+    """[(old block, new block, same text)]: the same key and text, then the same text, then (declarations) the same code
+    under other comments, then the same key when it is the only one left on each side, then (declarations) the same word
+    and the same lines without the name; each block once."""
     free, pairs = (set(range(len(old))), set(range(len(new)))), []
     match_by(old, new, free, lambda b: (b.key, b.lines), pairs, True)
     match_by(old, new, free, lambda b: b.lines, pairs, True)
+    match_by(old, new, free, lambda b: b.decl and b.lines[b.decl.top - b.first:], pairs, False)
     left = [collections.Counter(blocks[i].key for i in ids) for blocks, ids in ((old, free[0]), (new, free[1]))]
     match_by(old, new, free, lambda b: b.key if left[0][b.key] == 1 and left[1][b.key] == 1 else None, pairs, False)
     match_by(old, new, free, lambda b: b.decl and (b.decl.word, tuple(shape_of(x, b.decl.raw_name) for x in b.lines)),
@@ -387,7 +388,7 @@ def source_findings(mod, row, text):
     for m in re.finditer("Source:", body):
         seg = body[m.start():]
         cut = SOURCE_END.search(seg, len("Source:"))
-        seg = seg[:cut.start()] if cut else seg
+        seg = (seg[:cut.start()] if cut else seg).rstrip()
         first = row + body.count("\n", 0, m.start())
         touched = any(k in mod.changed for k in range(first, first + seg.count("\n") + 1))
         if touched and len(" ".join(seg.split())) > SOURCE_CAP:

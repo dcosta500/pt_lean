@@ -400,6 +400,15 @@ def join_cases(case):
          lines_of(first, copy, "F1") == "line 7")
 
 
+def namespace_cases(case):
+    fim = "def fim (a b : Nat) : Nat :=\n  match a with\n  | 0 => b\n  | _ => a\n"
+    nova = "\n" + fim.replace("fim", "prazoTotal")
+    resto = "".join(f"\n/-- Taxa. -/\ndef taxa{n} : Nat := 1\n" for n in ("Um", "Dois", "Tres", "Quatro", "Cinco"))
+    base = "namespace Velho\n\n/-- Um. -/\n" + fim + resto + "\nend Velho\n"
+    head = "namespace Novo\n\n/-- Um prazo. -/\n" + fim + nova + resto + "\nend Novo\n"
+    case("style: an old declaration with a new namespace and docstring pairs by its code", "N2" not in tags(base, head))
+
+
 def counting_cases(case):
     # the second comparison of what is left, and the count of the copies by text
     head, exact = "theorem base_um : True := by\n", f"  exact {LONG}\n"
@@ -412,6 +421,10 @@ def counting_cases(case):
 
 
 def source_cases(case):
+    doc = "/-- Frase.\nSource: art. 1: " + ("a" * 80 + "\n") * 6
+    case("style: a Source: added below an old long one does not count for the old",
+         "C1" not in tags(doc + "-/\ndef taxaA : Nat := 1\n", doc + "Source: art. 2.\n-/\ndef taxaA : Nat := 1\n"))
+
     def two(a, b):
         return f"/-- Source: {'a' * a}\n  Source: {'b' * b} -/\ndef taxaA : Nat := 1\n"
 
@@ -467,5 +480,5 @@ def property_cases(case):
 def all_cases(case):
     for group in (trio_cases, module_cases, acts_cases, order_cases, name_cases, size_cases, line_cases, whole_cases,
                   helper_cases, own_line_cases, insertion_cases, move_cases, pairing_cases, kept_cases, join_cases,
-                  counting_cases, source_cases, property_cases):
+                  counting_cases, namespace_cases, source_cases, property_cases):
         group(case)
