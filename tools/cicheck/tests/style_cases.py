@@ -1,0 +1,253 @@
+"""Self-test cases of the style rules (tools/cicheck/style.py): for each rule a line that fails, a line that passes and an
+old line outside the rule that is not changed, and the edge cases of the diff, the lines and the declarations."""
+import re
+
+from ..style import comments, signature, style_findings
+
+PLAIN, ACTS = "Law/x.lean", "Law/Acts/DL_1_2000/P001.lean"
+KEEP = "def keep : Nat := 1\n"
+SECTIONS = "## Formalized\n\nx\n\n## Modeling\n\nx\n\n## Findings\n\nx\n\n## Left out\n\nx\n"
+HEADER = f"/-! # Foo\n\n{SECTIONS}-/\n"
+MODULE = f"import Law.Common\n\n{HEADER}\nnamespace Law.Acts.Foo\n\n/-- Source: art. 1 -/\ndef taxa : Nat := 1\n\nend Law.Acts.Foo\n"
+SKIPS = "  skip\n"
+
+
+def messages(base, head, path=PLAIN):
+    fails, warns = style_findings(path, base, head)
+    return fails + warns
+
+
+def tags(base, head, path=PLAIN):
+    return {m[len(path) + 2:].split(" ", 1)[0] for m in messages(base, head, path)}
+
+
+def lines_of(base, head, rule, path=PLAIN):
+    """The text in parentheses of the finding of the rule, '' if there is none."""
+    found = [re.search(r"\((lines? [^)]*)\)$", m) for m in messages(base, head, path) if m.startswith(f"{path}: {rule} ")]
+    return found[0].group(1) if found and found[0] else ""
+
+
+def theorem(n, name="keepA"):
+    """A theorem whose proof, after the by, has n lines."""
+    return f"theorem {name} : True := by\n" + SKIPS * n
+
+
+# (name, rule, a line that fails, a line that passes)
+TRIOS = (
+    ("N1 def with underscore", "N1", "def keepA_b : Nat := 1\n", "def keepAb : Nat := 1\n"),
+    ("N1 def in capitals", "N1", "def KeepA : Nat := 1\n", "def keepA : Nat := 1\n"),
+    ("N1 structure in lower case", "N1", "structure keepA where\n  a : Nat\n", "structure KeepA where\n  a : Nat\n"),
+    ("N1 inductive with underscore", "N1", "inductive Keep_a where\n  | a\n", "inductive KeepA where\n  | a\n"),
+    ("N1 theorem in camel case", "N1", "theorem keepA : True := trivial\n", "theorem keep_a : True := trivial\n"),
+    ("N2 short name", "N2", "def x1 : Nat := 1\n", "def keepA : Nat := 1\n"),
+    ("N2 instance name", "N2", "instance ab : Inhabited Nat := ⟨1⟩\n", "instance instKeep : Inhabited Nat := ⟨1⟩\n"),
+    ("N4 accent", "N4", "def keepAção : Nat := 1\n", "def keepAcao : Nat := 1\n"),
+    ("N1 theorem after an attribute in two lines", "N1", "@[simp,\n  inherit_doc] theorem fooBar : True := trivial\n",
+     "@[simp,\n  inherit_doc] theorem foo_bar : True := trivial\n"),
+    ("N1 private theorem in the next line", "N1", "private\ntheorem fooBar : True := trivial\n",
+     "private\ntheorem foo_bar : True := trivial\n"),
+    ("N1 def followed by a binder", "N1", "def foo_bar⦃n : Nat⦄ : Nat := n\n", "def fooBar⦃n : Nat⦄ : Nat := n\n"),
+    ("F5 with an empty comment before", "F5", "--\nset_option maxRecDepth 1000 in\ntheorem keepA : True := trivial\n",
+     "-- deep\nset_option maxRecDepth 1000 in\ntheorem keepA : True := trivial\n"),
+    ("C4 comment ending in \\r\\n", "C4", "-- TODO fix\r\ndef keepA : Nat := 1\r\n", "-- a Wednesday\r\ndef keepA : Nat := 1\r\n"),
+    ("N4 greek letter", "N4", "def keepA (α : Type) : Nat := 1\n", "def keepA (a : Type) : Nat := 1\n"),
+    ("N4 subscript", "N4", "def keepA (h₁ : True) : Nat := 1\n", "def keepA (h1 : True) : Nat := 1\n"),
+    ("F1 101 characters", "F1", "-- " + "x" * 98 + "\n", "-- " + "x" * 97 + "\n"),
+    ("F2 trailing space", "F2", "def keepA : Nat := 1 \n", "def keepA : Nat := 1\n"),
+    ("F2 tab", "F2", "def keepA :\tNat := 1\n", "def keepA : Nat := 1\n"),
+    ("F3 semicolon", "F3", "theorem keepA : True := by\n  skip; skip\n", "theorem keepA : True := by\n  skip <;> skip\n"),
+    ("F3 two <;>", "F3", "theorem keepA : True := by\n  skip <;> skip <;> skip\n", "theorem keepA : True := by\n  skip\n"),
+    ("F5 maxHeartbeats", "F5", "set_option maxHeartbeats 400000 in\ntheorem keepA : True := trivial\n",
+     "-- a long decide\nset_option maxHeartbeats 400000 in\ntheorem keepA : True := trivial\n"),
+    ("F5 maxRecDepth in two lines", "F5", "set_option maxRecDepth\n  1000 in\ntheorem keepA : True := trivial\n",
+     "set_option maxRecDepth -- deep\n  1000 in\ntheorem keepA : True := trivial\n"),
+    ("C1 Source above 400", "C1", "/-- Source: " + "x" * 393 + " -/\ndef keepA : Nat := 1\n",
+     "/-- Source: " + "x" * 392 + " -/\ndef keepA : Nat := 1\n"),
+    ("C1 Source in several lines", "C1", "/-- Source: " + "x \n  " * 200 + " -/\ndef keepA : Nat := 1\n",
+     "/-- Source: " + "x \n  " * 190 + " -/\ndef keepA : Nat := 1\n"),
+    ("C4 TODO", "C4", "-- TODO fix\ndef keepA : Nat := 1\n", "-- a Wednesday\ndef keepA : Nat := 1\n"),
+    ("C4 #eval", "C4", "-- #eval f 3\ndef keepA : Nat := 1\n", "-- evaluates f\ndef keepA : Nat := 1\n"),
+    ("C4 commented code", "C4", "-- def keepB : Nat := 2\ndef keepA : Nat := 1\n", "-- the other def\ndef keepA : Nat := 1\n"),
+    ("P1 proof of 31 lines", "P1", theorem(31), theorem(30)),
+    ("P1 def of 41 lines", "P1", "def keepA : Nat :=\n" + "  1\n" * 40, "def keepA : Nat :=\n" + "  1\n" * 39),
+)
+
+
+def trio_cases(case):
+    for name, rule, bad, good in TRIOS:
+        old = bad + KEEP
+        other = bad + KEEP.replace("keep", "other")
+        case(f"style: {name} fails in a new line", rule in tags(KEEP, KEEP + bad))
+        case(f"style: {name} passes when conform", rule not in tags(KEEP, KEEP + good))
+        case(f"style: {name}, an old line, passes next to a changed one", rule not in tags(old, other))
+
+
+def module_cases(case):
+    lines = lambda n: "-- c\n" * n
+    case("style: a module of 1400 lines with 200 lone \\r in comments passes",
+         "P1" not in tags(None, "-- c\rd\n" * 200 + lines(1200)))
+    case("style: the message of the module cap says the lines of the file",
+         "has 1501 lines" in messages(None, "-- c\rd\n" * 10 + lines(1491))[0])
+    case("style: module of 1500 lines passes", "P1" not in tags(None, lines(1500)))
+    case("style: module of 1501 lines fails", "P1" in tags(None, lines(1501)))
+    case("style: a module already above the cap that grows fails", "P1" in tags(lines(1600), lines(1601)))
+    case("style: a module already above the cap that changes without growing passes",
+         "P1" not in tags(lines(1600), lines(1599) + "-- d\n"))
+    case("style: a module that grows to above the cap fails", "P1" in tags(lines(1400), lines(1501)))
+    case("style: a module of 1500 lines with \\r\\n passes", "P1" not in tags(None, "-- c\r\n" * 1500))
+
+
+def acts_cases(case):
+    case("style: a good module of Law/Acts passes", messages(None, MODULE, ACTS) == [])
+    no_source = MODULE.replace("/-- Source: art. 1 -/\n", "")
+    case("style: C1 without Source: fails in a new module", "C1" in tags(None, no_source, ACTS))
+    case("style: C1 without Source: fails in a changed module", "C1" in tags(MODULE, no_source, ACTS))
+    no_findings = MODULE.replace("## Findings\n\nx\n\n", "")
+    case("style: C5 without the Findings section fails", "C5" in tags(None, no_findings, ACTS))
+    case("style: C5 with the section deleted fails", "C5" in tags(MODULE, no_findings, ACTS))
+    case("style: C5 names the section that is missing", "findings" in messages(None, no_findings, ACTS)[0])
+    case("style: C5 says modelling choices or readings",
+         "modelling choices or readings" in messages(None, MODULE.replace("## Modeling", "## Other"), ACTS)[0])
+    case("style: C5 with 'Observations (not counted as findings)' fails",
+         "C5" in tags(None, MODULE.replace("## Findings", "## Observations (not counted as findings)"), ACTS))
+    case("style: C5 with 'Findings (none)' passes", "C5" not in tags(None, MODULE.replace("## Findings", "## Findings (none)"), ACTS))
+    case("style: C5 with 'Finding' passes", "C5" not in tags(None, MODULE.replace("## Findings", "## Finding"), ACTS))
+    case("style: C5 with 'No findings' fails", "C5" in tags(None, MODULE.replace("## Findings", "## No findings"), ACTS))
+    case("style: C5 without a header fails", "C5" in tags(None, MODULE.replace(HEADER, "/- x -/\n"), ACTS))
+    case("style: C5 with an old header passes next to a changed line",
+         "C5" not in tags(no_findings, no_findings.replace("def taxa", "def taxas"), ACTS))
+    case("style: C5 with the headings in the lines that do not start with # or ** fails",
+         "C5" in tags(None, MODULE.replace("## ", ""), ACTS))
+    case("style: outside Law/Acts there is no C5, P2, P3 or presence",
+         not {"C5", "P2", "P3"} & tags(None, "def taxa : Nat := 1\n")
+         and not any("Source:" in m for m in messages(None, "def taxa : Nat := 1\n")))
+
+
+def order_cases(case):
+    no_space = MODULE.replace("namespace Law.Acts.Foo\n", "")
+    case("style: P2 without namespace fails", "P2" in tags(MODULE, no_space, ACTS))
+    case("style: P2 with the old file without namespace passes next to a changed line",
+         "P2" not in tags(no_space, no_space.replace("def taxa", "def taxas"), ACTS))
+    late = MODULE.replace("import Law.Common\n\n", "").replace("end Law", "import Law.Gen\nend Law")
+    case("style: P2 with an import after the header fails", "P2" in tags(MODULE, late, ACTS))
+    case("style: P2 with a declaration before the namespace fails",
+         "P2" in tags(None, MODULE.replace("namespace", "def early : Nat := 1\nnamespace"), ACTS))
+    case("style: P2 is not counted when the import and namespace lines are the same",
+         "P2" not in tags(MODULE, MODULE.replace("namespace", "def early : Nat := 1\nnamespace"), ACTS))
+    case("style: P2 with a header after the namespace fails",
+         "P2" in tags(None, f"import Law.Common\nnamespace Foo\n{HEADER}end Foo\n", ACTS))
+    case("style: P2 without a final end fails", "P2" in tags(None, MODULE.replace("end Law.Acts.Foo\n", ""), ACTS))
+    case("style: P3 with an import of Law.Acts fails", "P3" in tags(MODULE, MODULE.replace("Law.Common", "Law.Acts.Bar"), ACTS))
+    case("style: P3 ignores case", "P3" in tags(None, MODULE.replace("Law.Common", "Law.ACTS.Bar"), ACTS))
+    case("style: P3 passes with Law.Common", "P3" not in tags(None, MODULE, ACTS))
+    old = MODULE.replace("Law.Common", "Law.Acts.Bar")
+    case("style: P3 with an old import passes next to a changed line",
+         "P3" not in tags(old, old.replace("def taxa", "def taxas"), ACTS))
+
+
+def name_cases(case):
+    def n(head):
+        return tags(None, head) & {"N1", "N2"}
+
+    case("style: a name in the next line is read", "N1" in n("def\n  keepA_b : Nat := 1\n"))
+    case("style: «a_b» passes N1", "N1" not in n("def «a_b» : Nat := 1\n"))
+    case("style: «a b» passes N1", "N1" not in n("def «a b» : Nat := 1\n"))
+    case("style: Valido by cases passes N1", "N1" not in n("def Valido : Nat → Prop\n  | 0 => True\n  | _ => False\n"))
+    case("style: A.b_c fails N1", "N1" in n("def A.keep_b : Nat := 1\n"))
+    case("style: the f. of f.{u} is the name", n("def taxa.{u} : Nat := 1\n") == set())
+    case("style: def Dia : Type passes N1", "N1" not in n("def Dia : Type := Nat\n"))
+    case("style: abbrev Dia := Nat passes N1", "N1" not in n("abbrev Dia := Nat\n"))
+    case("style: def Valido : Prop passes N1", "N1" not in n("def Valido (n : Nat) : Prop := n = 1\n"))
+    case("style: def Taxa : Nat fails N1", "N1" in n("def Taxa : Nat := 3\n"))
+    case("style: def LIMITE := 30 fails N1", "N1" in n("def LIMITE := 30\n"))
+    case("style: a notation and a macro have no name findings",
+         n("notation \"a\" => 1\nmacro \"foo\" : tactic => `(tactic| skip)\n") == set())
+
+
+def size_cases(case):
+    def p1(head, base=None):
+        return "P1" in tags(base, head)
+
+    case("style: a proof of 30 lines passes and one of 31 fails", not p1(theorem(30)) and p1(theorem(31)))
+    case("style: a def of 40 lines passes and one of 41 fails",
+         not p1("def keepA : Nat :=\n" + "  1\n" * 39) and p1("def keepA : Nat :=\n" + "  1\n" * 40))
+    old = theorem(31)
+    middle = old.split("\n")
+    middle[15] = "  rfl"
+    case("style: a declaration changed by a line in the middle fails", p1("\n".join(middle), old))
+    blank = "/-- Source: a\n\n" + "x " * 300 + " -/\ndef keepA : Nat := 1\n"
+    case("style: C1 stops at a blank line", "C1" not in tags(None, blank))
+    docs = old + "\n/-- one -/\ndef keepB : Nat := 1\n"
+    case("style: the docstring of the next declaration does not change this one", not p1(docs.replace("one", "two"), docs))
+    case("style: only the long one of two equal examples is reported",
+         lines_of(None, theorem(31, "example").replace("theorem example", "example") + "\n"
+                  + theorem(29, "example").replace("theorem example", "example"), "P1") == "line 1")
+    let = "theorem keepA :\n    let x := 3\n    x = 3 := by\n"
+    case("style: the := of a let is not the start of the proof", not p1(let + SKIPS * 30) and p1(let + SKIPS * 31))
+    case("style: the proof starts after := by", not p1(theorem(30)) and p1(theorem(31)))
+    case("style: the proof after := by skip counts that line", not p1(theorem(29).replace("by\n", "by skip\n", 1))
+         and p1(theorem(30).replace("by\n", "by skip\n", 1)))
+    case("style: the by in the next line is skipped", not p1("theorem keepA : True :=\n  by\n" + SKIPS * 30)
+         and p1("theorem keepA : True :=\n  by\n" + SKIPS * 31))
+    case("style: bypass is not a by", p1("theorem keepA : True :=\n  bypass\n" + SKIPS * 30))
+    matched = "theorem keepA : match 1 with\n  | 0 => True\n  | _ => False := by\n"
+    case("style: a match in the statement does not start the proof", not p1(matched + SKIPS * 30) and p1(matched + SKIPS * 31))
+    long = "theorem keepA :\n" + "    True ∧\n" * 38 + "    True := by\n  skip\n"
+    case("style: a statement of 40 lines with a proof of one passes", not p1(long))
+    case("style: a where at column 0 is part of the declaration",
+         p1("structure Keep\nwhere\n" + "  a : Nat\n" * 39) and not p1("structure Keep\nwhere\n" + "  a : Nat\n" * 38))
+    case("style: a deriving at column 0 is part of the declaration",
+         p1("structure Keep where\n" + "  a : Nat\n" * 39 + "deriving Repr\n"))
+    bars = "theorem keepA : ∀ n : Nat, n = n\n  | 0 => rfl\n"
+    case("style: the proof by | starts at the bar", not p1(bars + "  | n => rfl\n" * 29) and p1(bars + "  | n => rfl\n" * 30))
+
+
+def line_cases(case):
+    case("style: a file all in \\r\\n gives no F2 and no F1",
+         not {"F2", "F1"} & tags(KEEP * 2, KEEP.replace("\n", "\r\n") * 2 + "def other : Nat := 2\r\n"))
+    for ch in ("\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"):
+        old = f"/-- {'x' * 120}{ch}b -/ \ndef keep_x : Nat := 1\n"      # the line of the docstring breaks F1 and F2
+        base = re.sub(r"\r\n?", "\n", old)
+        case(f"style: {ch!r} in an old docstring does not count lines",
+             lines_of(base, old + "def other_x : Nat := 1\n", "N1") == "line 3")
+        case(f"style: {ch!r} in an old docstring gives no F1 or F2 for the old line",
+             not {"F1", "F2"} & tags(base, old + "def other_x : Nat := 1\n"))
+    case("style: -- inside a string and a block is not a comment of C4",
+         "C4" not in tags(None, 'def keepA : String := "-- TODO"\n/- -- TODO -/\n'))
+    many = "".join(f"-- {'x' * 100}\n" for _ in range(25))
+    case("style: more than 20 lines show 20 and the rest", "and 5 more" in lines_of(None, many, "F1"))
+    case("style: N4 says the identifier", "keepAção" in messages(None, "def keepAção : Nat := 1\n")[0])
+    deleted = "def keep_x : Nat :=\n  1\n  + 1\n"
+    case("style: only deleted lines in an old declaration give nothing",
+         messages(deleted, "def keep_x : Nat :=\n  1\n") == [])
+    case("style: lambda glued to a name is not a non-ASCII identifier", "N4" not in tags(None, "def keepA := λx => x\n"))
+    case("style: the lines are grouped and numbered from 1", lines_of(KEEP, KEEP + "-- " + "x" * 98 + "\n" * 2 + "-- " + "x" * 98, "F1")
+         == "lines 2, 4")
+    case("style: F3 is a warning and not a failure", style_findings(PLAIN, None, "def a_ := 1; 2\n")[1] != []
+         and not any("F3" in m for m in style_findings(PLAIN, None, "def a_ := 1; 2\n")[0]))
+
+
+def whole_cases(case):
+    bad = "def x_1 : Nat := 1 \n"
+    case("style: a new file is checked whole", {"N1", "N2", "F2"} <= tags(None, bad))
+    case("style: a path that changed is a new file", {"N1", "N2", "F2"} <= tags(None, KEEP + bad))
+    case("style: unreadable source gives nothing", style_findings(PLAIN, None, "/- never closed\n") == ([], []))
+    old = theorem(31) + "\n/-- a -/\ndef keepB : Nat := 1\n"
+    case("style: option A: a new module above the cap fails", "P1" in tags(None, "-- c\n" * 1501))
+    case("style: a module changed with no growth passes", "P1" not in tags("-- c\n" * 1600, "-- d\n" + "-- c\n" * 1599))
+    case("style: an old long declaration passes when another changes", "P1" not in tags(old, old.replace("keepB", "keepC")))
+
+
+def helper_cases(case):
+    src = "-- a\n/- b\n -/\ndef x := \"-- no\"\n/-- c -/\n"
+    case("style: comments gives the line and the text", comments(src) == [(0, "-- a"), (1, "/- b\n -/"), (4, "/-- c -/")])
+    case("style: signature reads the type and the value", signature(" (n : Nat) : Nat := n + 1") == (" Nat ", " n + 1"))
+    case("style: signature skips the := of a let", signature(" : let x := 1\n  x = 1 := by") == (" let x := 1\n  x = 1 ", " by"))
+    case("style: signature takes | as the start", signature(" : Nat → Nat\n  | 0 => 1") == (" Nat → Nat\n  ", "| 0 => 1"))
+    case("style: signature has none without a value", signature(" : Nat") is None)
+
+
+def all_cases(case):
+    for group in (trio_cases, module_cases, acts_cases, order_cases, name_cases, size_cases, line_cases, whole_cases,
+                  helper_cases):
+        group(case)

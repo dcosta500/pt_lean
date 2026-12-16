@@ -13,10 +13,12 @@ CI runs it as python3 -I: it imports only the standard library and its own packa
 tools/*.py cannot shadow a module of the standard library.
 
 Checks: the PR names its issue (Closes #n); every changed file is in the issue's scope ('### Scope' or '### Âmbito');
-no forbidden construct in changed Lean files; no binary file, symlink or submodule; Law/Acts modules have a header;
-triage lines are valid; the gate (labels
+no forbidden construct in changed Lean files; the style rules of .claude/rules/lean.md (names, lines, comments,
+Source:, the caps of proofs, definitions and modules, the header, imports and namespace), applied only to the lines and
+declarations that the change adds or changes; no binary file, symlink or submodule; Law/Acts modules have a header;
+triage lines are valid; at most 1500 added lines, which the label does not lift; the gate (labels
 gate:qa and gate:revisor, and a '## Gate QA' comment by the maintainer citing the head SHA); the DCO sign-off of every
-commit; and the label decisão-humana for a size above the cap, a notation or macro that main does not have, a change to .claude/settings.json (except more deny or
+commit; and the label decisão-humana for a notation or macro that main does not have, a change to .claude/settings.json (except more deny or
 ask entries, or fewer allow entries), to .claude/settings.local.json, .mcp.json or the permission keys of an agent or
 skill frontmatter, or to a tools/**/*.py script, the lakefile and toolchain or .github/workflows/. Lean source the scanner cannot read fails closed. Sensitive paths only warn,
 for the reviewer. With --issue the gate, the DCO and decisão-humana are warnings; with --pr they fail. Exit status 1

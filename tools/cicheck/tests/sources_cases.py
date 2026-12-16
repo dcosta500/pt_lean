@@ -18,7 +18,7 @@ def api_cases(case):
 
     case("api: a complete list passes", complete("files", [1, 2], 2) == [1, 2])
     case("api: a cut list fails with N of M", cut([1, 2], 3) == "the API returned 2 of 3 files")
-    each(case, SETTINGS_PATHS, lambda path: f"human: {path} needs the label", lambda path: human_reasons([path], 10, []) != [])
+    each(case, SETTINGS_PATHS, lambda path: f"human: {path} needs the label", lambda path: human_reasons([path], []) != [])
 
 
 def head_modes_cases(case):
