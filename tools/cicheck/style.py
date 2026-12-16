@@ -1,11 +1,11 @@
 """The style rules of a Lean module (.claude/rules/lean.md, "Estilo e legibilidade"), applied to the lines and the
 declarations that a change adds or changes. Pure functions: the text of the module in the base (None when the file is
 new) and in the head go in, the failures and the warnings come out, exercised by --self-test."""
-import bisect, difflib, re
+import bisect, collections, difflib, re
 from dataclasses import dataclass
 
-from .lean_rules import command_heads
-from .lean_warnings import declaration_heads
+from .lean_rules import HEAD, command_heads
+from .lean_warnings import declaration_heads, shape_of
 from .lexer import (ID_REST, OPEN_OK, RAW_STRING, Unreadable, block_comment, guillemets, line_comment, quote, raw_string,
                     string, strip_comments)
 
@@ -19,8 +19,9 @@ ID_RUN = re.compile(f"(?:{ID_REST.pattern})+")
 SHORT_NAME = re.compile(r"[^\W\d_]{1,3}[\d_]*'*")
 C4_TEXT = re.compile(r"\b(?:TODO|FIXME)\b|#(?:eval|check)\b")
 C4_CODE = re.compile(r"(?:def|theorem|have|simp|rw|exact|intro)\b")
+FINDINGS = re.compile(r"\bfindings?\b", re.I)
 SECTIONS = (("formalized", r"formali[sz]ed"), ("modelling choices or readings", r"model+ing|readings?\b"),
-            ("findings", r"^(?!.*\b(?:not|no)\b.*findings?\b).*findings?\b"), ("left out", r"left out"))
+            ("findings", None), ("left out", r"left out"))
 BY_WORD = re.compile(r"by(?![\w'!?])")
 
 
@@ -31,7 +32,6 @@ class Module:
     base: object
     head: str
     clean: str
-    decl_text: str
     changed: set
     notes: list
     decls: list
@@ -54,6 +54,40 @@ class Decl:
     last: int               # ... and the last line with code
     word_line: int
     body: str               # the text after the word, up to the end of the last line
+    top: int                # the first line of the attributes, modifiers and `in` heads that belong to it
+    key: tuple              # the key of lean_warnings.declaration_heads
+    raw_name: object        # the name as declaration_heads gives it
+
+
+@dataclass
+class Parsed:
+    """A text read: without comments, its comments, its declarations and the offsets of its lines."""
+    clean: str
+    notes: list
+    decls: list
+    starts: list
+
+
+@dataclass
+class Unit:
+    """A command head or a line of attributes or modifiers, at column 0 (kind: decl, head or attr)."""
+    pos: int
+    line: int
+    kind: str
+    at: int = 0             # the end of the attributes of an attr, the start of the word of the others
+    word: str = ""
+    name: object = None
+    key: tuple = ()
+
+
+@dataclass
+class Block:
+    """A declaration with the comments above it, or a comment alone: the lines that the changed lines pair as one."""
+    key: tuple
+    first: int
+    last: int
+    lines: tuple
+    decl: object = None
 
 
 def head_pieces(head):
@@ -69,14 +103,118 @@ def base_pieces(base):
     return re.sub(r"\r\n?", "\n", base).split("\n")
 
 
-def changed_lines(base, head):
-    """The lines of head (from 0, as they are in head) that are not in base: those of the replace and insert of the diff."""
+def tokens(lines):
+    """What the diff compares: the line, and for an empty line the last line that is not empty before it and how many
+    empty ones follow it, so that thousands of blank lines are not all the same."""
+    out, last, run = [], "", 0
+    for line in lines:
+        if line:
+            out.append(line)
+            last, run = line, 0
+        else:
+            run += 1
+            out.append(("", last, run))
+    return out
+
+
+def diff_rows(a, b, rows):
+    """The rows (rows[j] for the place j in b) that the diff of a and b replaces or inserts."""
+    matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return {rows[j] for tag, _, _, j1, j2 in matcher.get_opcodes() if tag in ("replace", "insert")
+            for j in range(j1, j2)}
+
+
+def comment_rows(notes):
+    """The lines that a comment other than the module header covers."""
+    return {r + k for r, t in notes if not t.startswith("/-!") for k in range(t.count("\n") + 1)}
+
+
+def blocks_of(lines, parsed):
+    """The blocks of a text, by line: each declaration from the comments right above it to its last line, and each
+    comment that is alone in its lines and outside those; the first /-! is the header."""
+    clean, com, found, taken = parsed.clean.split("\n"), comment_rows(parsed.notes), [], bytearray(len(lines))
+    for d in parsed.decls:
+        start = d.top
+        while start > 0 and not clean[start - 1].strip() and start - 1 in com:
+            start -= 1
+        taken[start:d.last + 1] = b"\1" * (d.last + 1 - start)
+        found.append(Block(d.key, start, d.last, tuple(lines[start:d.last + 1]), d))
+    header = False
+    for r, t in parsed.notes:
+        rows = range(r, r + t.count("\n") + 1)
+        if not any(taken[i] or clean[i].strip() for i in rows):
+            block = tuple(lines[r:rows[-1] + 1])
+            key = ("header",) if t.startswith("/-!") and not header else comment_key(block)
+            header = header or t.startswith("/-!")
+            found.append(Block(key, r, rows[-1], block))
+    return sorted(found, key=lambda b: b.first)
+
+
+def comment_key(block):
+    """The key of a comment alone: its first line, and the first line with text after it when that one is only the opener
+    (/-!, /- or /--), so that different comments do not share it."""
+    first = block[0]
+    if first.strip() in ("/-!", "/-", "/--"):
+        first = (first, next((x for x in block[1:] if x.strip()), ""))
+    return ("comment", first)
+
+
+def match_by(old, new, free, keyfn, pairs, same):
+    """Pairs the free blocks of new with the free blocks of old that have the same key, in order, once each."""
+    queues = collections.defaultdict(collections.deque)
+    for i in sorted(free[0]):
+        if (key := keyfn(old[i])) is not None:
+            queues[key].append(i)
+    for j in sorted(free[1]):
+        key = keyfn(new[j])
+        if key is not None and queues[key]:
+            i = queues[key].popleft()
+            pairs.append((old[i], new[j], same))
+            free[0].discard(i)
+            free[1].discard(j)
+
+
+def pair_blocks(old, new):
+    """[(old block, new block, same text)]: the same key and text, then the same text, then the same key when it is the
+    only one left on each side, then (declarations) the same word and the same lines without the name; each block
+    once."""
+    free, pairs = (set(range(len(old))), set(range(len(new)))), []
+    match_by(old, new, free, lambda b: (b.key, b.lines), pairs, True)
+    match_by(old, new, free, lambda b: b.lines, pairs, True)
+    left = [collections.Counter(blocks[i].key for i in ids) for blocks, ids in ((old, free[0]), (new, free[1]))]
+    match_by(old, new, free, lambda b: b.key if left[0][b.key] == 1 and left[1][b.key] == 1 else None, pairs, False)
+    match_by(old, new, free, lambda b: b.decl and (b.decl.word, tuple(shape_of(x, b.decl.raw_name) for x in b.lines)),
+             pairs, False)
+    return pairs
+
+
+def changed_rows(old, new, before, after):
+    """The lines of new that are not in old: the paired blocks leave the comparison (or are compared by themselves), and
+    all that is left, by order, is compared in one sequence."""
+    ta, tb, skip_a, skip_b, changed = tokens(old), tokens(new), set(), set(), set()
+    for o, n, same in pair_blocks(before, after):
+        skip_a.update(range(o.first, o.last + 1))
+        skip_b.update(range(n.first, n.last + 1))
+        if not same:
+            changed |= diff_rows(ta[o.first:o.last + 1], tb[n.first:n.last + 1], range(n.first, n.last + 1))
+    rest_a, rest_b = [i for i in range(len(old)) if i not in skip_a], [j for j in range(len(new)) if j not in skip_b]
+    return changed | diff_rows([ta[i] for i in rest_a], [tb[j] for j in rest_b], rest_b)
+
+
+def changed_lines(base, head, parsed=None):
+    """The lines of head (from 0, as they are in head) that are not in base. Both are read with the \\r converted; their
+    blocks are paired before the diff, so that a new declaration is not aligned with an old one that is still there. If
+    one of them cannot be read there are no blocks. parsed is head read, when it has no \\r."""
     pieces = head_pieces(head)
     if base is None:
         return {n for n, _ in pieces}
-    matcher = difflib.SequenceMatcher(None, base_pieces(base), [p for _, p in pieces], autojunk=False)
-    return {pieces[j][0] for tag, _, _, j1, j2 in matcher.get_opcodes() if tag in ("replace", "insert")
-            for j in range(j1, j2)}
+    old, new = base_pieces(base), [p for _, p in pieces]
+    try:
+        before = blocks_of(old, parse("\n".join(old)))
+        after = blocks_of(new, parsed if parsed and "\r" not in head else parse("\n".join(new)))
+    except Unreadable:
+        before = after = []
+    return {pieces[j][0] for j in changed_rows(old, new, before, after)}
 
 
 def comments(src):
@@ -146,32 +284,61 @@ def row_of(starts, pos):
     return bisect.bisect_right(starts, pos) - 1
 
 
+def unit_list(text, offsets):
+    """The Units of text by position: the command heads (not a `where` or a `deriving` that goes on with the declaration
+    before) and the lines at column 0 that hold only attributes or modifiers, which can take several lines."""
+    units = []
+    for (start, at, word), (line, key, name) in zip(command_heads(text), declaration_heads(text)):
+        if word != "where" and not (word == "deriving" and not re.match(r"\s+instance\b", text[at + len(word):])):
+            units.append(Unit(start, line, "decl" if word in DECL_WORDS else "head", at, word, name, key))
+    for m in re.finditer(r"^\S", text, re.M):
+        end = HEAD.match(text, m.start()).end()
+        eol = text.find("\n", end) % (len(text) + 1)
+        if end > m.start() and not text[end:eol].strip():
+            units.append(Unit(m.start(), row_of(offsets, m.start()), "attr", end))
+    return sorted(units, key=lambda u: u.pos)
+
+
+def belongs_to_next(text, unit, stop):
+    """Whether the unit, up to the offset stop, belongs to the declaration after it: attributes or modifiers alone, or a
+    head (`open X in`, `set_option ... in`) whose text ends in the word `in`."""
+    if unit.kind == "attr":
+        return not text[unit.at:stop].strip()
+    return unit.kind == "head" and bool(re.search(r"(?<![\w'!?.])in$", text[unit.pos:stop].rstrip()))
+
+
 def declarations_of(text):
-    """The declarations of text (without comments): from the head to the last line with code before the next head. A
-    `where`, or a `deriving` that is not `deriving instance`, at column 0 goes on with the declaration before."""
-    lines, offsets, opened = text.split("\n"), line_starts(text), []
-    for (_, at, word), (line, _, name) in zip(command_heads(text), declaration_heads(text)):
-        if word == "where" or word == "deriving" and not re.match(r"\s+instance\b", text[at + len(word):]):
+    """The declarations of text (without comments): from the head (`top`: from the attributes, modifiers and `in` heads
+    above it) to the last line with code before the next unit. A `where`, or a `deriving` that is not `deriving
+    instance`, at column 0 goes on with the declaration before."""
+    lines, offsets, found = text.split("\n"), line_starts(text), []
+    units = unit_list(text, offsets)
+    for k, u in enumerate(units):
+        if u.kind != "decl":
             continue
-        if opened and opened[-1][-1] is None:
-            opened[-1][-1] = line
-        if word in DECL_WORDS:
-            opened.append([word, last_name(name), line, row_of(offsets, at), at + len(word), None])
-    found = []
-    for word, name, first, word_line, after, stop in opened:
-        end = len(lines) if stop is None else stop
-        while end - 1 > first and not lines[end - 1].strip():
+        top, j = u.line, k - 1
+        while j >= 0 and belongs_to_next(text, units[j], units[j + 1].pos):
+            top, j = units[j].line, j - 1
+        end = units[k + 1].line if k + 1 < len(units) else len(lines)
+        while end - 1 > u.line and not lines[end - 1].strip():
             end -= 1
-        found.append(Decl(word, name, first, end - 1, word_line, text[after:offsets[end - 1] + len(lines[end - 1])]))
+        body = text[u.at + len(u.word):offsets[end - 1] + len(lines[end - 1])]
+        found.append(Decl(u.word, last_name(u.name), u.line, end - 1, row_of(offsets, u.at), body, top, u.key, u.name))
     return found
+
+
+def parse(text):
+    """The Parsed text; raises Unreadable. The names in «...» are all «x» for the declarations."""
+    decl_text = strip_comments(SIMPLE_QUOTED.sub("«x x»", text))
+    clean = strip_comments(text)
+    return Parsed(clean, comments(text), declarations_of(decl_text), line_starts(clean))
 
 
 def load(path, base, head):
     """The Module of a change; raises Unreadable."""
-    clean = strip_comments(head)
-    decl_text = strip_comments(SIMPLE_QUOTED.sub("«x x»", head))
-    return Module(path, base, head, clean, decl_text, changed_lines(base, head), comments(head), declarations_of(decl_text),
-                  line_starts(clean))
+    parsed = parse(head)
+    return Module(path, base, head, parsed.clean, changed_lines(base, head, parsed), parsed.notes, parsed.decls,
+                  parsed.starts)
 
 
 def line_findings(mod):
@@ -286,7 +453,7 @@ def size_findings(d):
 def declaration_findings(mod):
     found = []
     for d in mod.decls:
-        if any(k in mod.changed for k in range(d.first, d.last + 1)):
+        if any(k in mod.changed for k in range(d.top, d.last + 1)):
             found += name_findings(d) + size_findings(d)
     return found
 
@@ -310,11 +477,20 @@ def header_of(notes):
     return None
 
 
+def is_section(pattern, title):
+    """Whether the title is of the section: the pattern is in it, and for the findings the word finding(s) is there
+    with no `not` before its first occurrence."""
+    if pattern:
+        return bool(re.search(pattern, title, re.I))
+    found = FINDINGS.search(title)
+    return bool(found) and not re.search(r"\bnot\b", title[:found.start()], re.I)
+
+
 def header_sections(header):
     """The names of the sections that the titles of the header (lines that start with # or **) lack."""
     titles = [line.lstrip() for line in re.sub(r"\r\n?", "\n", header or "").split("\n")]
     titles = [t for t in titles if t.startswith(("#", "**"))]
-    return [name for name, pattern in SECTIONS if not any(re.search(pattern, t, re.I) for t in titles)]
+    return [name for name, pattern in SECTIONS if not any(is_section(pattern, t) for t in titles)]
 
 
 def import_lines(text):

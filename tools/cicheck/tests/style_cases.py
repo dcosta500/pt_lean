@@ -112,7 +112,10 @@ def acts_cases(case):
          "C5" in tags(None, MODULE.replace("## Findings", "## Observations (not counted as findings)"), ACTS))
     case("style: C5 with 'Findings (none)' passes", "C5" not in tags(None, MODULE.replace("## Findings", "## Findings (none)"), ACTS))
     case("style: C5 with 'Finding' passes", "C5" not in tags(None, MODULE.replace("## Findings", "## Finding"), ACTS))
-    case("style: C5 with 'No findings' fails", "C5" in tags(None, MODULE.replace("## Findings", "## No findings"), ACTS))
+    for title, ok in (("No findings", True), ("Findings: there are no findings", True), ("Findings (none)", True),
+                      ("Observations (not findings)", False), ("Remarks that are not findings", False)):
+        case(f"style: C5 with '{title}' {'passes' if ok else 'fails'}",
+             ("C5" not in tags(None, MODULE.replace("## Findings", "## " + title), ACTS)) == ok)
     case("style: C5 without a header fails", "C5" in tags(None, MODULE.replace(HEADER, "/- x -/\n"), ACTS))
     case("style: C5 with an old header passes next to a changed line",
          "C5" not in tags(no_findings, no_findings.replace("def taxa", "def taxas"), ACTS))
@@ -247,7 +250,106 @@ def helper_cases(case):
     case("style: signature has none without a value", signature(" : Nat") is None)
 
 
+LAST = "  exact " + "(id " * 25 + "trivial" + ")" * 25         # a line above 100 characters
+OLD = f"theorem oldBad : True := by\n  skip\n{LAST}\n"
+NEW = f"theorem novo_x : True := by\n  skip\n{LAST}\n"
+WHY = "-- why\nset_option maxRecDepth 1000 in\n"
+PREFIXES = ("@[simp]\n", "private\n", "noncomputable\n", "open Classical in\n", WHY, "@[simp,\n  inherit_doc]\n",
+            "@[simp]\nprivate\nopen Classical in\n" + WHY)
+
+
+def own_line_cases(case):
+    # attributes, modifiers and `in` heads in their own lines belong to the declaration after them
+    for prefix in PREFIXES:
+        name = repr(prefix)
+        bad, good = "def keep_x : Nat := 1\n", "def taxaOk : Nat := 2\n"
+        case(f"style: {name} above a declaration does not change the one before",
+             "N1" not in tags(bad + good, bad + prefix + good))
+        proof = theorem(30)
+        case(f"style: {name} above a declaration does not lengthen the proof before",
+             "P1" not in tags(proof + good, proof + prefix + good))
+        case(f"style: {name} added above an old declaration makes it changed",
+             "N1" in tags("def keepA_b : Nat := 1\n", prefix + "def keepA_b : Nat := 1\n"))
+        case(f"style: {name} with \\r\\n does not change the one before",
+             "N1" not in tags(bad + good, (bad + prefix + good).replace("\n", "\r\n")))
+    alone = "@[simp]\n\ndef taxaOk : Nat := 2\n"
+    before = "def keep_x : Nat := 1\n"
+    case("style: an attribute and a blank line before a declaration belong to it, not to the one before",
+         "N1" not in tags(before + alone, before + alone.replace("simp", "inline")))
+
+
+def insertion_cases(case):
+    # a new declaration is not aligned with an old one that stays
+    base, tail = OLD + "\n", "".join(f"def taxa{k}Z : Nat := 1\n" for k in range(40))
+    for name, head, line in (("after", base + NEW, 7), ("before", NEW + "\n" + OLD, 3),
+                             ("in the middle", base + NEW + "\n" + tail, 7)):
+        case(f"style: a new theorem {name} the old one: only its last line is checked",
+             lines_of(base + (tail if "middle" in name else ""), head, "F1") == f"line {line}"
+             and "N1" not in tags(base, head))
+    doc = "/-- doc -/\n"
+    case("style: a copy with its docstring is a new declaration",
+         lines_of(doc + base, doc + base + doc + NEW, "F1") == "line 9")
+    edited = base.replace("  skip\n", "  skip -- x\n")
+    case("style: the old one edited too: only its edit and the new one count",
+         lines_of(base, edited + NEW, "F1") == "line 7" and "C4" not in tags(base, edited + NEW))
+    renamed = base.replace("oldBad", "oldBad2")
+    case("style: the old one renamed too: the renamed line and the new one count",
+         lines_of(base, renamed + NEW, "F1") == "line 7" and "N1" in tags(base, renamed + NEW))
+
+
+def move_cases(case):
+    # a block that moves has not changed
+    one, two = OLD, OLD.replace("oldBad", "twoBad")
+    case("style: two declarations swapped are not changed", messages(one + two, two + one) == [])
+    spaced = lambda inside, outside: f"namespace A\n{inside}end A\nnamespace B\n{outside}end B\n"
+    case("style: a declaration moved to another namespace is not changed",
+         messages(spaced(OLD, ""), spaced("", OLD)) == [])
+    ex = f"example : True := by\n  skip\n{LAST}\n"
+    case("style: an exact copy of an example counts once, the one after the old", lines_of(ex, ex + "\n" + ex, "F1") == "line 7")
+    heading = f"/-! # H\n\ncommon {'x' * 120} -/\n\ndef taxaA : Nat := 1\n"
+    other = heading.split("def")[0].replace("# H", "# Other")
+    case("style: two /-! blocks with the same last line are told apart",
+         lines_of(heading, other + heading, "F1") == "line 3" and "line" in lines_of(heading, heading + other, "F1"))
+    big = "/- alpha\n  " + "a" * 110 + "\n  mid\n  " + "b" * 110 + "\n  end -/\n"
+    moved = "/- beta\n  other -/\n\ndef taxaD : Nat := 2\n\n" + big.replace("mid", "mid2")
+    case("style: a new comment in the line of an old one does not take its key",
+         "F1" not in tags(big + "\ndef taxaD : Nat := 1\n", moved))
+    opener = "/-\n  one\n  " + "a" * 110 + "\n  tail\n-/\n"
+    case("style: a moved comment whose first line is only the opener keeps its old lines",
+         "F1" not in tags(opener + "\ndef taxaD : Nat := 1\n",
+                          "/-\n  two\n-/\n\ndef taxaD : Nat := 2\n\n" + opener.replace("tail", "tail2")))
+    case("style: blank lines added inside an old proof count", "P1" in tags(theorem(29), theorem(29).replace(
+         "  skip\n  skip\n", "  skip\n\n\n  skip\n", 1)))
+    blanks = "def taxaA : Nat := 1\n" + "\n" * 5000
+    found = style_findings(PLAIN, blanks + "def taxaB : Nat := 1\n", blanks + "def taxaC : Nat := 1\n")
+    case("style: 5000 blank lines on both sides run", isinstance(found, tuple))
+
+
+def pairing_cases(case):
+    # each step of pair_blocks and the lines that blocks_of takes
+    x = "x" * 110
+    d = f"theorem a_b : True := by\n  exact {x}\n"
+    old = "namespace B\n" + d + "end B\n"
+    case("style: the same key and text pairs first, in its namespace",
+         lines_of(old, "namespace A\n" + d + "end A\n" + old, "F1") == "line 3")
+    a = f"example : True := by\n  exact a{x}\n  exact b{x}\n  exact c{x}\n  skip\n\n"
+    c = "example : True := by\n  trivial\n\n"
+    case("style: the key is paired only when it is the only one left on each side",
+         lines_of(a, c + a.replace("skip", "simp"), "F1") == "")
+    o, new = f"theorem oldBad : True := by\n  exact {x}\n", f"theorem novo_x : 2 = 2 := by\n  exact {x}\n"
+    case("style: a renamed declaration pairs by its lines without the name",
+         lines_of(o + "\n", o.replace("oldBad", "old_x") + "\n" + new + "\n", "F1") == "line 5")
+    doc = f"/-- one\n{x} -/\n"
+    block = doc + "def taxaA : Nat := 1\n"
+    case("style: the docstring above a declaration is part of its block",
+         lines_of(block + "\n", doc + "def taxaB : Nat := 2\n\n" + block + "\n", "F1") == "line 2")
+    h, cm = "/-! # Header -/\n\n", f"/-! # A\nz\n{x} -/\n"
+    other, edited = cm.replace("# A", "# B"), cm.replace("\nz", "\ny")
+    case("style: a comment alone in its lines is a block of its own",
+         lines_of(h + cm + "\n", h + edited + "\n" + other + "\n", "F1") == "line 9")
+
+
 def all_cases(case):
     for group in (trio_cases, module_cases, acts_cases, order_cases, name_cases, size_cases, line_cases, whole_cases,
-                  helper_cases):
+                  helper_cases, own_line_cases, insertion_cases, move_cases, pairing_cases):
         group(case)
