@@ -44,8 +44,8 @@ vêm do parecer da issue 9 e das decisões do humano de 2026-12-14.
 
 - **`ci_check`:** a partir do PR 9b, só nas linhas acrescentadas ou mudadas. Uma declaração conta como mudada se
   alguma das suas linhas mudou.
-- **Compilador:** a partir do PR 9c, falha com os warnings novos (F4). Os que já existem num módulo seguem a regra que
-  o PR 9c propuser e o humano decidir.
+- **Compilador, no `ci`:** falha com os warnings que o PR acrescenta aos `.lean` que muda (F4). Os que já existiam não
+  bloqueiam ninguém, exceto `declaration uses 'sorry'`, que falha sempre nesses ficheiros.
 - **Revisor:** o que nenhum dos dois verifica, e tudo o que o `ci_check` ainda não verifica.
 
 ### Tetos
@@ -125,11 +125,13 @@ e de linha só nas linhas acrescentadas ou mudadas.
   - Mau: `cases q with | mk a b c' d => cases a <;> cases b <;> cases c' <;> cases d <;> simp […]`
     (`DL_123_2009/P002.lean:198`).
   - Verifica: `ci_check`, só como aviso; o revisor.
-- **F4.** Sem warnings novos (`unused variable` e outros) nos módulos que tocas, sem desligar linters. A regra para os
-  warnings que já existem num módulo sai do PR 9c, depois de os medir; essa decisão é do humano.
+- **F4.** Sem warnings novos (`unused variable` e outros) nos módulos que tocas, sem desligar linters. Contam só os
+  `.lean` que o PR muda, e só os warnings sem par na base (o mesmo texto, no mesmo sítio da mesma declaração). Um
+  módulo novo, ou com o caminho mudado, não pode ter nenhum. `declaration uses 'sorry'` falha sempre, mesmo que já lá
+  estivesse.
   - Bom: uma revisão que não acrescenta warnings ao módulo.
   - Mau: `set_option linter.constructorNameAsVariable false`.
-  - Verifica: o compilador, a partir do PR 9c; até lá, o revisor.
+  - Verifica: o `ci`; o revisor, só nos linters desligados.
 - **F5.** Sem `set_option maxHeartbeats` nem `maxRecDepth`; se for inevitável, com um comentário que o justifique na
   mesma linha ou na anterior.
   - Bom: a maioria dos módulos, que não os usa.
