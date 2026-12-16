@@ -68,6 +68,8 @@ n.º 2 (references to another Regulamento and to the certificate).
 
 namespace Law.Acts.DL_86_A_2010.P004
 
+
+
 open Law
 
 /-- `|a - b| ≤ t`. -/
