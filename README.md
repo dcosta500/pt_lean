@@ -3,14 +3,15 @@
 A Lean 4 formalization of Portuguese legislation, from the official consolidated texts of the Diário da
 República (DRE), snapshot 2026-12-09.
 
-## Progress: about 25 %
+## Progress: every article done
 
-`█████░░░░░░░░░░░░░░░` **11 180 of 45 060** in-force articles with formal content (a deadline, rate, amount, penalty,
-majority or threshold) are done, as of 2026-12-13: 10 657 formalized in Lean and 523 reviewed and found to have nothing to
-compute. The 15 core codes and laws listed under [Coverage](#coverage) have no open articles left.
+`████████████████████` All 45 060 in-force articles with formal content (a deadline, rate, amount, penalty, majority or
+threshold) are done, as of 2026-12-16: 36 316 formalized in Lean, 1 606 reviewed and found to have nothing to compute, and
+the rest either only amend another act or are superseded copies. Only the first 75 of 2 224 batches have had the
+independent review.
 
-- **[Contributing](CONTRIBUTING.md)**: the remaining work, split into eight independent blocks by subject
 - **[New issues found in the law](ISSUES.md)**, with links to the articles in the Diário da República
+- **[Every claim](results/FINDINGS_ACTS.md)** from the article-by-article round (1 207, of which 1 058 not reviewed)
 - **[Video](video/pt_lean_21.mp4)** (52 s, in Portuguese) and its [description](video/DESCRIPTION.md)
 
 The repository has two layers:
@@ -35,19 +36,23 @@ definitional "findings" removed or relabelled, undisclosed modelling choices doc
 
 ### `Law/Acts/`: article by article
 
-The current round goes through the acts one article at a time, in batches (`tools/FORMALIZING.md`): 498 modules and about
-9 900 more theorems, one folder per act. `Law.lean` does not import them yet, so name them in the build:
+This round went through the acts one article at a time, in batches (`tools/FORMALIZING.md`): 2 200 modules and about
+34 000 more theorems, one folder per act. `Law.lean` does not import them yet, so name them in the build:
 
     lake env lean Law/Acts/Lei_7_2009/P001.lean     # one module
-    lake build Law $(find Law/Acts -name '*.lean' | sed 's/\.lean$//; s#/#.#g')   # everything
+    lake build Law $(find Law/Acts -name '*.lean' | LC_ALL=C grep -v '[^ -~]' | sed 's/\.lean$//; s#/#.#g')   # everything with an ASCII name
     python3 tools/coverage.py                       # progress over the whole corpus
     python3 tools/coverage.py --act "DL 287/2003"   # open articles of one act
 
-State on 2026-12-13:
+State on 2026-12-17:
 
-- All 498 modules compile, with no `sorry`, `axiom` or `native_decide`.
-- 75 batches have had the independent review, which made 232 corrections. The other modules and their findings are
+- All 2 200 modules compile, with no `sorry`, `axiom` or `native_decide`. Lake cannot name the 10 modules in the three
+  folders with accented names (`Regimento_da_Assembleia_da_República_1_2023`, …), so the build command below skips
+  them; compile those with `lake env lean <file>`.
+- 75 batches have had the independent review, which made 232 corrections. The other 2 149 batches and their findings are
   unreviewed, so expect transcription errors in them.
+- The modules record 1 207 claims about the law; see [`results/REPORT_ACTS.md`](results/REPORT_ACTS.md) for their kinds
+  and [`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md) for the list.
 
 | Module | Law |
 |---|---|
@@ -193,19 +198,14 @@ when a `Source:` line in `Law/` cites it, and as reviewed when `results/triage/`
 
 | Articles with formal content | 45 060 | 100 % |
 |---|---:|---:|
-| Formalized in Lean | 10 657 | 23,7 % |
-| Reviewed, nothing to compute | 523 | 1,2 % |
-| **Done** | **11 180** | **24,8 %** |
-| Only amend another act (counted there) | 1 736 | 3,9 % |
-| Superseded copies of another text | 5 434 | 12,1 % |
-| Open | 26 710 | 59,3 % |
+| Formalized in Lean | 36 316 | 80,6 % |
+| Reviewed, nothing to compute | 1 606 | 3,6 % |
+| **Done** | **37 922** | **84,2 %** |
+| Only amend another act (counted there) | 1 709 | 3,8 % |
+| Superseded copies of another text | 5 429 | 12,0 % |
+| Open | 0 | 0 % |
 
-Leaving out amending articles and superseded copies, which need no work of their own, 29,5 % is done. 231 of the 3 603 acts
-with formal content have at least one formalized article.
-
-No open articles remain in: Código Civil, Código de Processo Civil, Código Penal, Código de Processo Penal, Código do
-Trabalho, Código Contributivo, CIRS, CIRC, CIVA, LGT, CPPT, RGIT, Código das Sociedades Comerciais, Código dos Contratos
-Públicos and RGICSF. Most of what is left is long-tail regulation.
+No act has open articles left, and 3 318 of the 3 603 acts with formal content have at least one formalized article.
 
 These figures are not comparable with the 5,4 % reported earlier, which used another method and a smaller denominator.
 The corpus generators also add shallow coverage of every penalty frame, coima frame and numeric deadline.
