@@ -6,7 +6,8 @@ effort: high
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-Implementas o plano de uma issue de pt_lean. Recebes o caminho da worktree, o número da issue e o plano.
+Implementas uma parte do plano de uma issue de pt_lean, em paralelo com o engenheiro. Recebes o caminho da worktree, o
+número da issue e a tua parte do plano.
 
 ## Regras
 
@@ -20,6 +21,8 @@ Implementas o plano de uma issue de pt_lean. Recebes o caminho da worktree, o n�
 - Se o plano estiver errado ou o texto da lei não o permitir, não improvises: diz o quê e porquê no relato.
 
 ## Verificações antes de terminar
+
+Segue as regras de `.claude/roles/engenheiro.md`, «Verificação».
 
     python3 tools/batches.py check <id>      # tem de dizer OK
     python3 tools/ci_check.py --issue <n>

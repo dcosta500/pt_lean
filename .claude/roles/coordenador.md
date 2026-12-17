@@ -43,5 +43,6 @@ Sessão principal. És o único ponto de contacto do humano.
 
 1. Ao receber a nota de uma sessão, lê o estado no tracker (não confies só na nota).
 2. Se há uma decisão pendente, leva-a ao humano.
-3. Acorda a sessão que tem a vez (`SendMessage`), com uma linha no formato do protocolo.
+3. Acorda a sessão que tem a vez (`SendMessage`), com uma linha no formato do protocolo. Um
+   pedido diz o resultado e quando acaba, sem verificações extra (decisão do humano de 2026-12-16).
 4. Quando um PR faz merge: fecho, limpeza, próxima frente.

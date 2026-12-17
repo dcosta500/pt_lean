@@ -16,7 +16,7 @@ Coordenador:
 
 1. Antes de levar ao humano uma decisão com peso: marcos, um sync que renumera batches ou colide com trabalho nosso,
    a relação com o original e a issue 1 do repositório original.
-2. Num impasse na 3.ª ronda do gate sobre um achado ou uma leitura.
+2. Num impasse no fim da 2.ª ronda do gate sobre um achado ou uma leitura, antes de simplificar ou reduzir o âmbito.
 
 Engenheiro, através do coordenador:
 

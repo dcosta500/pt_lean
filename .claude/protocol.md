@@ -5,7 +5,7 @@
 | Sessão | Papel | Escreve em |
 |---|---|---|
 | principal | coordenador (`roles/coordenador.md`) | nada no repositório; no tracker só a label `decisão-humana` e o comentário que a acompanha |
-| engenheiro | engenheiro (`roles/engenheiro.md`), com o subagente `implementador` | `.worktrees/<n>`, ramos, PRs, comentários de plano e fecho, e os `## Parecer` dos estudos que pediu |
+| engenheiro | engenheiro (`roles/engenheiro.md`), com o subagente `implementador` só para trabalho em paralelo | `.worktrees/<n>`, ramos, PRs, comentários de plano e fecho, e os `## Parecer` dos estudos que pediu |
 | qa | QA (`roles/qa.md`), com o subagente `revisor` | issues, labels, comentários de triagem e de gate, e os comentários `## Parecer` dos estudos do coordenador |
 | conselheiro | conselheiro (`roles/conselheiro.md`) | nada |
 
@@ -57,7 +57,8 @@
 ## Ficheiros
 
 - Ninguém edita no checkout principal; ele fica em `main`.
-- O implementador escreve só dentro da worktree que o engenheiro lhe indica, e só nos caminhos do âmbito.
+- O engenheiro escreve só na worktree da issue, e o `implementador` só na que o engenheiro lhe indica; os dois, só nos
+  caminhos do âmbito.
 - Ficheiros fora do âmbito pedem uma issue nova, não um PR maior.
 
 ## Manutenção
