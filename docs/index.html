@@ -184,6 +184,11 @@
 <section id="exemplos">
   <h2><span class="l-pt">Exemplos</span><span class="l-en">Examples</span></h2>
   <p class="sub"><span class="l-pt">Alguns dos casos mais claros. As citações são do texto oficial.</span><span class="l-en">Some of the clearest cases. Quotes are from the official text.</span></p>
+  <dl class="natures">
+    <div><dt><span class="nat error"><span class="l-pt">Erro</span><span class="l-en">Error</span></span></dt><dd><span class="l-pt">O texto não pode ser o que se pretendia: contas que não batem, remissões para o artigo errado, um parêntese fora do sítio.</span><span class="l-en">The text cannot be what was meant: sums that don't add up, references to the wrong article, a misplaced bracket.</span></dd></div>
+    <div><dt><span class="nat inconsistency"><span class="l-pt">Incoerência</span><span class="l-en">Inconsistency</span></span></dt><dd><span class="l-pt">Quase de certeza não intencional, mas alguém pode defendê-lo: regras que se contradizem, penas pela ordem errada.</span><span class="l-en">Almost certainly unintended, but someone could defend it: rules that contradict each other, penalties in the wrong order.</span></dd></div>
+    <div><dt><span class="nat choice"><span class="l-pt">Opção discutível</span><span class="l-en">Questionable choice</span></span></dt><dd><span class="l-pt">Um resultado estranho que pode ter sido deliberado.</span><span class="l-en">An odd result that may have been deliberate.</span></dd></div>
+  </dl>
   <div class="examples" id="examples"></div>
 </section>
 </main>
@@ -197,9 +202,14 @@ let EX = []; var OV = null;   // var: charts.js reads window.OV to re-sort
 function fig(c) {
   return c && CHARTS[c.type] ? `<figure class="fig">${CHARTS[c.type](c)}<figcaption>${both(c.caption)}</figcaption></figure>` : "";
 }
+const NATURE = {
+  error: { pt: "Erro", en: "Error" },
+  inconsistency: { pt: "Incoerência", en: "Inconsistency" },
+  choice: { pt: "Opção discutível", en: "Questionable choice" },
+};
 function render() {
   document.getElementById("examples").innerHTML = EX.map((e, i) => `<article class="ex" id="e${i + 1}">
-    <div class="tag">${both(e.tag)}</div>
+    <div class="meta">${NATURE[e.nature] ? `<span class="nat ${e.nature}">${both(NATURE[e.nature])}</span>` : ""}<span class="tag">${both(e.tag)}</span></div>
     <h4>${both(e.title)}</h4>
     ${e.quote ? `<p class="quote">${esc(e.quote)}</p>` : ""}
     <p>${both(e.text)}</p>

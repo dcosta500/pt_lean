@@ -91,7 +91,8 @@
     "pt": "No RGIT, quem só faz parte arrisca mais do que quem fundou o grupo.",
     "en": "Under the RGIT, a mere member risks more than the founder."
    }
-  }
+  },
+  "nature": "inconsistency"
  },
  {
   "tag": {
@@ -184,7 +185,8 @@
     "pt": "Taxa de reembolso que resulta do art. 266.º em cada regime; por baixo, a taxa global do regime. Com uma taxa global de 26,25 % ou menos, o resultado é zero ou negativo.",
     "en": "Refund rate given by art. 266 in each scheme; below each, the scheme's global rate. At a global rate of 26,25 % or less, the result is zero or negative."
    }
-  }
+  },
+  "nature": "error"
  },
  {
   "tag": {
@@ -271,7 +273,8 @@
     "pt": "Coima máxima, em UC, para uma empresa com volume de negócios entre 500 000 € e 2 500 000 €, com dolo. Ao terceiro trabalhador, desce.",
     "en": "Maximum fine, in UC, for a company with turnover from 500 000 € to 2 500 000 €, with intent. At the third worker, it falls."
    }
-  }
+  },
+  "nature": "inconsistency"
  },
  {
   "tag": {
@@ -303,7 +306,8 @@
      "art281_unica_soma_errada"
     ]
    }
-  ]
+  ],
+  "nature": "error"
  },
  {
   "tag": {
@@ -375,7 +379,8 @@
     "pt": "A nota máxima (20 em ambas as provas) dá 200 numa leitura e 92 na outra.",
     "en": "Top marks (20 in both tests) give 200 on one reading and 92 on the other."
    }
-  }
+  },
+  "nature": "error"
  },
  {
   "tag": {
@@ -459,7 +464,8 @@
     "pt": "O prazo para cumprir a regra acabou antes de a regra existir.",
     "en": "The deadline to comply ended before the rule existed."
    }
-  }
+  },
+  "nature": "error"
  },
  {
   "tag": {
@@ -511,7 +517,8 @@
      "so_176B_fora_das_penas_acessorias"
     ]
    }
-  ]
+  ],
+  "nature": "inconsistency"
  },
  {
   "tag": {
@@ -550,7 +557,8 @@
      "numerario_no_limite_exato"
     ]
    }
-  ]
+  ],
+  "nature": "inconsistency"
  },
  {
   "tag": {
@@ -558,78 +566,94 @@
    "en": "Criminal law"
   },
   "title": {
-   "en": "False testimony: taking an oath lowers the minimum penalty",
-   "pt": "Falso testemunho: prestar juramento baixa a pena mínima"
+   "pt": "Poluição por empresas: a pena deixa de depender da gravidade",
+   "en": "Pollution by companies: the penalty stops depending on how serious it is"
   },
-  "quote": "",
+  "quote": "«são aplicáveis às pessoas colectivas ou entidades equiparadas os mesmos dias de multa»",
   "text": {
-   "en": "Without an oath, the penalty is 6 months to 3 years. After an oath and a warning it is «até 5 anos», with no stated minimum, so the general one-month minimum applies. The maximum rises and the minimum falls.",
-   "pt": "Sem juramento, a pena é de 6 meses a 3 anos. Após juramento e advertência, é «até 5 anos», sem mínimo indicado, pelo que se aplica o mínimo geral de um mês. O máximo sobe e o mínimo desce."
+   "pt": "Para uma pessoa, poluir causando danos substanciais dá prisão até 5 anos; uma conduta apenas suscetível de os causar dá até 3 anos ou multa até 600 dias. Para uma empresa, o art. 90.º-B converte cada mês de prisão em 10 dias de multa, mas manda usar os mesmos dias quando a multa já é alternativa. Resultado: os dois crimes dão exatamente o mesmo, 10 a 600 dias de multa. Por negligência, a diferença mantém-se.",
+   "en": "For a person, polluting and causing substantial damage carries up to 5 years in prison; conduct merely likely to cause it carries up to 3 years or a fine of up to 600 days. For a company, art. 90-B turns each month of prison into 10 days of fine, but keeps the same days when a fine is already an alternative. Result: both crimes carry exactly the same, 10 to 600 days of fine. For negligence, the difference remains."
   },
   "links": [
    {
     "label": {
-     "en": "Código Penal, art. 360 n.ºs 1 and 3",
-     "pt": "Código Penal, art. 360 n.ºs 1 e 3"
+     "pt": "Código Penal, art. 279.º",
+     "en": "Penal Code, art. 279"
     },
-    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-49721475"
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-108044764"
+   },
+   {
+    "label": {
+     "pt": "art. 90.º-B",
+     "en": "art. 90-B"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-176314971"
    }
   ],
   "lean": [
    {
-    "file": "Law/Acts/DL_48_1995/P008.lean",
+    "file": "Law/Acts/DL_48_1995/P005.lean",
     "theorems": [
-     "juramento_baixa_minimos"
+     "poluicao_pessoa_coletiva"
     ]
    }
   ],
   "chart": {
    "type": "ranges",
-   "max": 5,
+   "max": 600,
    "unit": {
-    "pt": "anos de prisão",
-    "en": "years in prison"
+    "pt": "dias de multa (empresa)",
+    "en": "days of fine (company)"
    },
    "rows": [
     {
+     "group": {
+      "pt": "Intencional",
+      "en": "Intentional"
+     },
      "label": {
-      "pt": "Sem juramento",
-      "en": "Without oath"
+      "pt": "Causa danos",
+      "en": "Causes damage"
      },
-     "lo": 0.5,
-     "hi": 3,
-     "lot": {
-      "pt": "6 meses",
-      "en": "6 months"
-     },
-     "hit": {
-      "pt": "3 anos",
-      "en": "3 years"
-     }
+     "lo": 10,
+     "hi": 600
     },
     {
      "label": {
-      "pt": "Depois de jurar",
-      "en": "After an oath"
+      "pt": "Só pode causar",
+      "en": "Only likely to"
      },
-     "lo": 0.08333333333333333,
-     "hi": 5,
-     "hl": true,
-     "lot": {
-      "pt": "1 mês",
-      "en": "1 month"
+     "lo": 10,
+     "hi": 600,
+     "hl": true
+    },
+    {
+     "group": {
+      "pt": "Por negligência",
+      "en": "By negligence"
      },
-     "hit": {
-      "pt": "5 anos",
-      "en": "5 years"
-     }
+     "label": {
+      "pt": "Causa danos",
+      "en": "Causes damage"
+     },
+     "lo": 10,
+     "hi": 360
+    },
+    {
+     "label": {
+      "pt": "Só pode causar",
+      "en": "Only likely to"
+     },
+     "lo": 10,
+     "hi": 240
     }
    ],
    "caption": {
-    "pt": "Com juramento, o máximo sobe mas o mínimo desce.",
-    "en": "With an oath the maximum rises but the minimum falls."
+    "pt": "Para uma empresa, causar danos e apenas poder causá-los dá a mesma pena quando é intencional; por negligência, não.",
+    "en": "For a company, causing damage and merely being likely to cause it carry the same penalty when intentional; for negligence, they do not."
    }
-  }
+  },
+  "nature": "inconsistency"
  },
  {
   "tag": {
@@ -661,7 +685,8 @@
      "art48_n7_excelente_gets_less"
     ]
    }
-  ]
+  ],
+  "nature": "error"
  },
  {
   "tag": {
@@ -719,7 +744,8 @@
     "pt": "A visita tem de cair nas duas faixas ao mesmo tempo, e elas nunca se cruzam.",
     "en": "The visit must fall in both bands at once, and they never overlap."
    }
-  }
+  },
+  "nature": "choice"
  },
  {
   "tag": {
@@ -765,7 +791,8 @@
      "remissao_codigo_cooperativo"
     ]
    }
-  ]
+  ],
+  "nature": "error"
  },
  {
   "tag": {
@@ -882,7 +909,8 @@
     "pt": "Rendimento de cêntimo a cêntimo à volta de 17 838 €: o imposto desce quando devia subir.",
     "en": "Income cent by cent around 17 838 €: the tax goes down when it should go up."
    }
-  }
+  },
+  "nature": "inconsistency"
  },
  {
   "tag": {
@@ -914,6 +942,7 @@
      "revisao_sem_termo_inicial"
     ]
    }
-  ]
+  ],
+  "nature": "error"
  }
 ]

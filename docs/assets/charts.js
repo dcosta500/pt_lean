@@ -38,7 +38,7 @@ const CHARTS = {
   ranges(c) {
     const left = 150, right = W - 20, x = v => left + (right - left) * v / c.max;
     let y = 8, body = "";
-    const ticks = [...Array(c.max + 1).keys()];
+    const ticks = c.ticks || (c.max <= 12 ? [...Array(c.max + 1).keys()] : niceTicks(c.max, 4));
     const rowsH = c.rows.reduce((h, r) => h + (r.group ? 26 : 0) + 34, 0);
     ticks.forEach(v => body += `<line x1="${x(v)}" x2="${x(v)}" y1="4" y2="${rowsH + 8}" stroke="${C.grid}"/>` + t(x(v), rowsH + 24, num(v), { anchor: "middle", size: 12 }));
     c.rows.forEach(r => {

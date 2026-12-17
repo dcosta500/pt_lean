@@ -157,3 +157,13 @@ footer .snap { color: var(--ink-2); }
 .legend.sort button { font: inherit; color: var(--ink-2); background: none; border: 1px solid transparent; border-radius: 999px; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
 .legend.sort button:hover { border-color: #e2ded5; }
 .legend.sort button[aria-pressed="true"] { color: var(--ink); background: #fff; border-color: #d9d4ca; font-weight: 600; }
+.ex .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.nat { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.nat.error { color: #9b1c15; background: #fbeceb; border-color: #f0c9c6; }
+.nat.inconsistency { color: #8a4b0a; background: #fdf2e4; border-color: #f2d6b0; }
+.nat.choice { color: #4d5560; background: #f0f1f3; border-color: #dcdfe3; }
+.natures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 28px; margin: 4px 0 26px; }
+.natures div { margin: 0; }
+.natures dt { margin: 0 0 6px; }
+.natures dd { margin: 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.45; }
+@media (max-width: 820px) { .natures { grid-template-columns: 1fr; } }
