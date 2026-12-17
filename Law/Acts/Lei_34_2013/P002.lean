@@ -7,8 +7,9 @@ import Law.Common
 54 (fees and who receives them), 57 (illegal exercise: criminal frames), 59 (contraordenações: gravity table of the breached
 provisions, coima frames, legal persons and individuals, organ acting for the entity, economic benefit, halving), 60 (accessory
 sanctions and crime/contraordenação concurrence), 60-B (joint liability of the client, caução, retention), 61 (competence,
-distribution of the coimas, caução answers for the coima), 64 (transitional equivalences and validities), 65 and 66 (deadlines
-of the Government), 68 (production of effects, deadlines), 69 (entry into force).
+distribution of the coimas, caução answers for the coima), 61-A (livro de reclamações: competence
+and distribution, by reference to art. 61), 64 (transitional equivalences and validities), 65 and
+66 (deadlines of the Government), 68 (production of effects, deadlines), 69 (entry into force).
 
 ## Modelling choices and readings
 * Money is in cents. Shares of revenue are in milli-percent and applied exactly (`Law.scaled`, units of 10^-5 cent); the statute does not
@@ -20,8 +21,11 @@ of the Government), 68 (production of effects, deadlines), 69 (entry into force)
   (`subsidiariedade_so_n1_n2_n3_n4`). Where the statute gives no minimum (all but n.º 1 prison) the minimum is 0, and where it says only
   "ou com pena de multa" (n.º 6, 7) the cap in days is not stated and is `none`. The n.º 4 knowledge ("sabendo") covers the three facts as one input.
 * 59: the table `tabela` lists the provisions that the paragraphs 1 to 3 declare to be breached by contraordenação of each gravity,
-  one row per provision cited, expanded to alíneas. Items that describe conduct and only refer to an article for context (59 n.º 1 a),
-  d), e), g), h), o), s) and n.º 2 f), h), l), m), p)) are left out; n.º 2 a) is kept as art. 4-A. The residual leve of n.º 3 d)
+  one row per provision cited, expanded to alíneas. Items that describe the conduct and cite the
+  article broken are rows of that article: n.º 1 a) arts. 5 and 5-A, d) art. 18, e) art. 19
+  n.º 1 to 5 (the conditions of a revista; n.º 6 has its own items, n.º 7 is left to the residual),
+  g) art. 19-A; n.º 2 a) art. 4-A, l) art. 33, m) art. 34 n.º 4 (the means it bars). Items citing
+  no article (n.º 1 h), o), s); n.º 2 f), h), p)) are left out. The residual leve of n.º 3 d)
   is the input `residual`. n.º 7: "pode elevar-se" is the input `eleva`; the Regime Geral (DL 433/82 art. 18 n.º 2) caps the raise at
   one third of the legal maximum, and this statute does not; the module follows this statute alone. n.º 9 halves minimum and maximum
   (exact: all frames are even in cents, `reducao_exata`). The order of n.º 7 and n.º 9 when both apply is not given; they are separate
@@ -37,12 +41,14 @@ of the Government), 68 (production of effects, deadlines), 69 (entry into force)
   read as ending on the anniversary date inclusive. The old alvarás/licenças are identified by the alínea of art. 2 n.º 1 of DL 35/2004.
 * 68 n.º 4 and 5: renewal date is "dia e mês da data da sua emissão" in 2013 (n.º 4: the title reaches five years or more in 2013,
   i.e. emitted in 2008 or before) or in the year it completes five years (n.º 5: emitted later).
+* 59 n.º 1 f) and n.º 2 e) both cite art. 19 n.º 6, which binds "a entidade responsável pela gestão
+  do espaço ou do evento"; f) names only "o promotor do evento". Read as special rule against
+  general one (`gravidade19n6`): muito grave for the promoter, grave for the manager of a space.
+  So `gravidade_19_n6` is not a finding.
+* 68 n.º 6: before 1 January 2015 the training is not required; an equivalence that the PSP
+  recognised "até à referida data" (read inclusive) stands in for it afterwards.
 
 ## Findings
-* 59 n.º 1 f) against 59 n.º 2 e): the duty of art. 19 n.º 6 is a muito grave contraordenação in one list and a grave one in the other
-  (`gravidade_19_n6`). Depends on reading "dever do promotor do evento ... nos termos previstos no n.º 6 do artigo 19.º" as the
-  duty in that paragraph, which is how n.º 2 e) cites it. Nothing in the article or in DL 433/82 (art. 19, 20) picks one (they
-  concern several contraordenações or crime plus contraordenação).
 * 59 n.º 3 a) lists "o n.º 2 do artigo 37.º" as leve, but n.º 1 q) already makes alínea b) of that paragraph muito grave and n.º 2 n)
   makes alíneas a), c) to g) grave: every alínea of art. 37 n.º 2 has two gravities (`gravidade_37_n2`), so n.º 3 a) either
   contradicts those lists or has no case of its own. Depends on reading n.º 3 a) as the whole n.º 2, as written.
@@ -94,7 +100,7 @@ def receitaAto1 (_ : Ato1) (taxa : Cents) : Receita := receitaN1 taxa
 def receitaAto2 (_ : Ato2) (taxa : Cents) : Receita := receitaN2 taxa
 
 /-- Total of a split. -/
-def Receita.total (r : Receita) : Int := r.estado + r.forca
+def Receita.total (r : Receita) : Int := r.estado + r.psp + r.forca
 
 /-- The PSP's part is part of the State's revenue in n.º 1 and the whole fee is accounted for: nothing is lost or created. -/
 theorem receitaN1_soma (t : Cents) : (receitaN1 t).estado + (receitaN1 t).psp = Law.scaled t 100000 := by
@@ -102,6 +108,11 @@ theorem receitaN1_soma (t : Cents) : (receitaN1 t).estado + (receitaN1 t).psp = 
 
 theorem receitaN2_soma (t : Cents) : (receitaN2 t).forca = Law.scaled t 100000 := by
   simp [receitaN2]
+
+/-- The total of a n.º 1 split is the whole fee, the PSP's 50 % included. -/
+theorem receitaN1_total (t : Cents) : (receitaN1 t).total = Law.scaled t 100000 := by
+  simp [receitaN1, Receita.total, Law.scaled]
+  omega
 
 /-! ## Art. 57: criminal penalties -/
 
@@ -261,16 +272,22 @@ def p (art : String) (n : Nat := 0) (al : String := "") : Prov := ⟨art, n, al�
 def covers (e p : Prov) : Bool :=
   e.art == p.art && (e.n == 0 || (e.n == p.n && (e.al == "" || e.al == p.al)))
 
-/-- Source: Lei 34/2013 [decreto] art. 59 n.º 1 (vigor 2019-09-06). Provisions whose breach is muito grave (alíneas c, f, i to n, p to r, with j and k on art. 22). -/
+/-- Source: Lei 34/2013 [decreto] art. 59 n.º 1 (vigor 2019-09-06). Provisions whose breach is
+muito grave (alíneas a, c to g, i to n, p to r; e) as the conditions of art. 19 n.º 1 to 5). -/
 def muitoGraves : List Prov :=
-  [p "5" 3, p "19" 6, p "21", p "22", p "22" 1, p "25" 3, p "28" 1, p "28" 2, p "32", p "31" 1, p "31" 2, p "31" 8, p "35",
-   p "36" 2, p "37" 1 "b", p "37" 2 "b", p "37" 4, p "38" 1, p "38" 2, p "38" 3, p "38" 4]
+  [p "5", p "5-A", p "5" 3, p "18", p "19" 1, p "19" 2, p "19" 3, p "19" 4, p "19" 5, p "19" 6,
+   p "19-A", p "21", p "22", p "22" 1, p "25" 3, p "28" 1, p "28" 2, p "32", p "31" 1, p "31" 2,
+   p "31" 8, p "35", p "36" 2, p "37" 1 "b", p "37" 2 "b", p "37" 4, p "38" 1, p "38" 2, p "38" 3,
+   p "38" 4]
 
-/-- Source: Lei 34/2013 [decreto] art. 59 n.º 2 (vigor 2019-09-06). Provisions whose breach is grave (alíneas a to e, g, i to k, n, o). -/
+/-- Source: Lei 34/2013 [decreto] art. 59 n.º 2 (vigor 2019-09-06). Provisions whose breach is
+grave (alíneas a to e, g, i to o; m) as the means barred by art. 34 n.º 4). -/
 def graves : List Prov :=
-  [p "4-A", p "7" 1, p "8" 1 "e", p "8", p "9", p "10", p "11" 3, p "19" 6, p "27" 4, p "29" 1 "b", p "29" 3, p "30",
-   p "31" 4, p "31" 5, p "31" 6, p "31" 9, p "37" 1 "a", p "37" 1 "c", p "37" 1 "d", p "37" 1 "e", p "37" 1 "f", p "37" 1 "g",
-   p "37" 2 "a", p "37" 2 "c", p "37" 2 "d", p "37" 2 "e", p "37" 2 "f", p "37" 2 "g", p "37" 5, p "38" 2, p "38" 3, p "38" 5]
+  [p "4-A", p "7" 1, p "8" 1 "e", p "8", p "9", p "10", p "11" 3, p "19" 6, p "27" 4,
+   p "29" 1 "b", p "29" 3, p "30", p "31" 4, p "31" 5, p "31" 6, p "31" 9, p "33", p "34" 4,
+   p "37" 1 "a", p "37" 1 "c", p "37" 1 "d", p "37" 1 "e", p "37" 1 "f", p "37" 1 "g",
+   p "37" 2 "a", p "37" 2 "c", p "37" 2 "d", p "37" 2 "e", p "37" 2 "f", p "37" 2 "g", p "37" 5,
+   p "38" 2, p "38" 3, p "38" 5]
 
 /-- Source: Lei 34/2013 [decreto] art. 59 n.º 3 (vigor 2019-09-06). Provisions whose breach is leve (alíneas a to c). -/
 def leves : List Prov :=
@@ -288,8 +305,31 @@ def gravidadeFinal (q : Prov) (residual : Bool) : List Gravidade :=
   | [] => if residual then [Gravidade.leve] else []
   | l => l
 
-/-- FINDING: art. 19 n.º 6 is listed as muito grave (n.º 1 f) and as grave (n.º 2 e). -/
+/-- Art. 19 n.º 6 is cited as muito grave (n.º 1 f) and as grave (n.º 2 e); `gravidade19n6`
+splits the two by who breaches it. -/
 theorem gravidade_19_n6 : gravidades (p "19" 6) = [Gravidade.muitoGrave, Gravidade.grave] := by decide
+
+/-- Source: Lei 34/2013 [decreto] art. 59 n.º 1 f) e n.º 2 e) (vigor 2019-09-06). Art. 19 n.º 6
+binds "a entidade responsável pela gestão do espaço ou do evento"; n.º 1 f) names only "o promotor
+do evento" and, as the special rule, prevails for him; n.º 2 e) keeps the manager of a space. -/
+def gravidade19n6 (promotorDoEvento : Bool) : Gravidade :=
+  if promotorDoEvento then .muitoGrave else .grave
+
+/-- The split picks, for each subject, one of the gravities that the lists give. -/
+theorem gravidade19n6_na_tabela (promotorDoEvento : Bool) :
+    gravidade19n6 promotorDoEvento ∈ gravidades (p "19" 6) := by
+  cases promotorDoEvento <;> decide
+
+/-- Breaches that n.º 1 a), d), e), g) and n.º 2 l), m) describe by conduct and the article broken
+are no longer left to the residual leve of n.º 3 d). -/
+theorem gravidade_condutas_citadas :
+    gravidadeFinal (p "33" 4) true = [.grave] ∧ gravidadeFinal (p "34" 4) true = [.grave] ∧
+    gravidadeFinal (p "5-A" 2 "b") true = [.muitoGrave] ∧
+    gravidadeFinal (p "5" 4 "a") true = [.muitoGrave] ∧
+    gravidadeFinal (p "18" 1) true = [.muitoGrave] ∧
+    gravidadeFinal (p "19" 5) true = [.muitoGrave] ∧
+    gravidadeFinal (p "19-A" 1) true = [.muitoGrave] := by
+  decide
 
 /-- FINDING: every alínea of art. 37 n.º 2 is leve (n.º 3 a) and also grave or muito grave. -/
 theorem gravidade_37_n2 :
@@ -442,6 +482,26 @@ theorem distribuicao_soma (x : Cents) :
 /-- Source: Lei 34/2013 [decreto] art. 61 n.º 5 (vigor 2019-09-06). In the enforcement of a coima the caução given answers for it: at most the smaller of the coima and the caução. -/
 def cobravelDaCaucao (coima caucao : Cents) : Cents := min coima caucao
 
+/-! ## Art. 61-A: livro de reclamações -/
+
+/-- Source: Lei 34/2013 [decreto] art. 61-A n.º 2 (vigor 2019-09-06). A coima process raised
+under DL 156/2005 art. 9 n.º 1 is instructed by the GNR or the PSP when it concerns private
+security. -/
+def competenteInstrucaoReclamacao (e : Entidade) (relacionadaSegurancaPrivada : Bool) : Bool :=
+  relacionadaSegurancaPrivada && competenteInstrucao e
+
+/-- Source: Lei 34/2013 [decreto] art. 61-A n.º 3 (vigor 2019-09-06). In those processes the
+secretário-geral do MAI applies the coimas and accessory sanctions, and may delegate. -/
+def competenteAplicacaoReclamacao (e : Entidade)
+    (relacionadaSegurancaPrivada delegadoPeloSecretarioGeral : Bool) : Bool :=
+  relacionadaSegurancaPrivada && competenteAplicacao e delegadoPeloSecretarioGeral
+
+/-- Source: Lei 34/2013 [decreto] art. 61-A n.º 4 (vigor 2019-09-06). The proceeds of those
+coimas follow art. 61 n.º 4; other DL 156/2005 coimas are outside this law (`none`). -/
+def distribuicaoReclamacao (produto : Cents) (relacionadaSegurancaPrivada : Bool) :
+    Option Distribuicao :=
+  if relacionadaSegurancaPrivada then some (distribuicao produto) else none
+
 /-! ## Art. 69, 65, 66, 64, 68: entry into force and transitional rules -/
 
 /-- Date of publication in Diário da República (série I, n.º 94/2013). -/
@@ -477,9 +537,23 @@ def prazoRenovacao2013 (emissao : Date) : Date := ⟨2013, emissao.m, emissao.d�
 def prazoRenovacao (emissao : Date) : Date :=
   if emissao.y + 5 ≤ 2013 then prazoRenovacao2013 emissao else ⟨emissao.y + 5, emissao.m, emissao.d⟩
 
-/-- Source: Lei 34/2013 [decreto] art. 68 n.º 6 (vigor 1900-01-01). The specific training of art. 8 n.º 1 a) and 2 a) is required from 1 January 2015; before, PSP-recognised proven experience (equivalence) is enough. -/
-def formacaoEspecificaSatisfeita (d : Date) (temFormacao equivalenciaReconhecida : Bool) : Bool :=
-  temFormacao || (decide (d < ⟨2015, 1, 1⟩) && equivalenciaReconhecida)
+/-- Source: Lei 34/2013 [decreto] art. 68 n.º 6 (vigor 1900-01-01). The training of art. 8 n.º 1
+a) and 2 a) is not required before 1 January 2015; from then on, an equivalence for experience
+that the PSP recognised "até à referida data" (inclusive) stands in for it. -/
+def formacaoEspecificaSatisfeita (d : Date) (temFormacao : Bool)
+    (equivalenciaReconhecidaEm : Option Date) : Bool :=
+  decide (d < ⟨2015, 1, 1⟩) || temFormacao ||
+    match equivalenciaReconhecidaEm with
+    | some r => decide (r ≤ ⟨2015, 1, 1⟩)
+    | none => false
+
+/-- Before 2015 nothing is required; after, an equivalence recognised in 2014 still counts, and
+one recognised after the date does not. -/
+theorem formacao_especifica_equivalencia :
+    formacaoEspecificaSatisfeita ⟨2014, 6, 1⟩ false none = true ∧
+    formacaoEspecificaSatisfeita ⟨2016, 1, 1⟩ false (some ⟨2014, 6, 1⟩) = true ∧
+    formacaoEspecificaSatisfeita ⟨2016, 1, 1⟩ false (some ⟨2015, 3, 1⟩) = false := by
+  decide
 
 /-- Source: Lei 34/2013 [decreto] art. 68 n.º 7 (vigor 1900-01-01). The obligations of art. 8 n.º 3 and 4 are enforceable from 1 September 2014. -/
 def obrigacoesArt8n3n4Exigiveis (d : Date) : Bool := decide (⟨2014, 9, 1⟩ ≤ d)
