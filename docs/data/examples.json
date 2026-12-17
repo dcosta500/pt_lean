@@ -95,139 +95,94 @@
  },
  {
   "tag": {
-   "pt": "Impostos",
-   "en": "Tax"
+   "pt": "Segurança Social",
+   "en": "Social security"
   },
   "title": {
-   "pt": "IMT: um cêntimo a mais na casa, 13 223 € a mais de imposto",
-   "en": "Property transfer tax: one cent more for the house, 13 223 € more tax"
+   "pt": "Uma taxa de reembolso negativa",
+   "en": "A negative refund rate"
   },
-  "quote": "",
+  "quote": "«essa diferença deve deduzir-se à taxa referida no número anterior»",
   "text": {
-   "pt": "Na compra de habitação, passar um cêntimo acima de 660 982 € aumenta o IMT em 543,67 € (tabela geral) e em 13 223,48 € para jovens compradores. Um cêntimo acima de 1 150 853 € custa mais 17 262,80 €. Por causa dos arredondamentos das taxas médias, em alguns limiares o imposto chega a descer quando o preço sobe.",
-   "en": "When buying a home, going one cent above 660 982 € raises the property transfer tax by 543,67 € (general table) and by 13 223,48 € for young buyers. One cent above 1 150 853 € costs 17 262,80 € more. Because the average rates are rounded, at some thresholds the tax even falls as the price rises."
+   "pt": "Quem chega aos 70 anos sem os 15 anos de descontos necessários para ter pensão pode pedir o reembolso das suas quotizações, calculado à taxa de 8,5 %. Se descontou num regime com taxa global inferior aos 34,75 % do regime geral, o art. 266.º manda tirar aos 8,5 % toda a diferença, sem mínimo. Para os trabalhadores com deficiência, que descontam os mesmos 11 % que qualquer trabalhador (só a parte do empregador é reduzida), a taxa dá −3,35 %.",
+   "en": "Anyone who reaches 70 without the 15 years of contributions needed for a pension can ask for their contributions back, at a rate of 8,5 %. If they contributed under a scheme with a global rate below the general 34,75 %, art. 266 subtracts the whole difference from 8,5 %, with no minimum. For workers with a disability, who pay the same 11 % as any worker (only the employer's share is reduced), the rate comes out at −3,35 %."
   },
   "links": [
    {
     "label": {
-     "pt": "CIMT, art. 17.º",
-     "en": "CIMT, art. 17"
+     "pt": "Código Contributivo, art. 266.º",
+     "en": "Contributory Code, art. 266"
     },
-    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2003-34499575-1124885475"
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34514575-43572275"
+   },
+   {
+    "label": {
+     "pt": "art. 109.º",
+     "en": "art. 109"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34514575-124482760"
    }
   ],
   "lean": [
    {
-    "file": "Law/IMT/Rates.lean",
+    "file": "Law/Acts/Lei_110_2009/P003.lean",
     "theorems": [
-     "cliff_b_6",
-     "cliff_a_75"
+     "reembolso_positivo_iff",
+     "deficiente_paga_11_sem_reembolso"
     ]
    }
   ],
   "chart": {
-   "type": "lines",
-   "xfmt": "keur",
-   "yfmt": "keur",
-   "x": {
-    "pt": "Preço da casa",
-    "en": "House price"
-   },
+   "type": "columns",
+   "ticks": [
+    -5,
+    0,
+    5,
+    10
+   ],
+   "dec": 2,
+   "suffix": " %",
+   "h": 260,
+   "bottom": 56,
    "y": {
-    "pt": "IMT a pagar",
-    "en": "Transfer tax due"
+    "pt": "Taxa de reembolso",
+    "en": "Refund rate"
    },
-   "series": [
+   "rows": [
     {
-     "name": {
-      "pt": "Tabela geral",
-      "en": "General table"
+     "label": {
+      "pt": "Regime geral\n34,75 %",
+      "en": "General scheme\n34,75 %"
      },
-     "pts": [
-      [
-       400000,
-       18236.69
-      ],
-      [
-       660982,
-       39115.25
-      ],
-      [
-       660982.01,
-       39658.92
-      ],
-      [
-       1150853,
-       69051.18
-      ],
-      [
-       1150853.01,
-       86313.98
-      ],
-      [
-       1300000,
-       97500.0
-      ]
-     ],
-     "hl": false
+     "value": 8.5
     },
     {
-     "name": {
-      "pt": "Jovens até 35 anos",
-      "en": "Buyers up to 35"
+     "label": {
+      "pt": "Administradores\n29,6 %",
+      "en": "Company directors\n29,6 %"
      },
-     "pts": [
-      [
-       400000,
-       5556.88
-      ],
-      [
-       660982,
-       26435.44
-      ],
-      [
-       660982.01,
-       39658.92
-      ],
-      [
-       1150853,
-       69051.18
-      ],
-      [
-       1150853.01,
-       86313.98
-      ],
-      [
-       1300000,
-       97500.0
-      ]
-     ],
+     "value": 3.35
+    },
+    {
+     "label": {
+      "pt": "Clero\n23,8 %",
+      "en": "Clergy\n23,8 %"
+     },
+     "value": -2.45,
+     "hl": true
+    },
+    {
+     "label": {
+      "pt": "Com deficiência\n22,9 %",
+      "en": "With a disability\n22,9 %"
+     },
+     "value": -3.35,
      "hl": true
     }
    ],
-   "notes": [
-    {
-     "x": 660982,
-     "y": 33047,
-     "text": {
-      "pt": "+13 223 € num cêntimo",
-      "en": "+13 223 € for one cent"
-     },
-     "s": 1
-    },
-    {
-     "x": 1150853,
-     "y": 77683,
-     "text": {
-      "pt": "+17 263 €",
-      "en": "+17 263 €"
-     },
-     "s": 0
-    }
-   ],
    "caption": {
-    "pt": "O imposto salta de uma vez, em vez de subir aos poucos.",
-    "en": "The tax jumps all at once instead of rising gradually."
+    "pt": "Taxa de reembolso que resulta do art. 266.º em cada regime; por baixo, a taxa global do regime. Com uma taxa global de 26,25 % ou menos, o resultado é zero ou negativo.",
+    "en": "Refund rate given by art. 266 in each scheme; below each, the scheme's global rate. At a global rate of 26,25 % or less, the result is zero or negative."
    }
   }
  },

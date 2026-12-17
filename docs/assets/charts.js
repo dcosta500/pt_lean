@@ -22,11 +22,10 @@ function hbarPath(x0, x1, y, h, r = 4) {
   if (x1 - x0 < r) return `M${x0},${y}h${Math.max(x1 - x0, 1)}v${h}h${-Math.max(x1 - x0, 1)}z`;
   return `M${x0},${y}h${x1 - x0 - r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(x1 - x0 - r)}z`;
 }
-function vbarPath(x, w, y0, y1, r = 4) { // y1 is the top (smaller) when value > 0
-  const h = y0 - y1;
-  if (h < 0) return `M${x},${y0}h${w}v${-h}h${-w}z`;
-  if (h < r) return `M${x},${y0}v${-Math.max(h, 1)}h${w}v${Math.max(h, 1)}z`;
-  return `M${x},${y0}v${-(h - r)}a${r},${r} 0 0 1 ${r},${-r}h${w - 2 * r}a${r},${r} 0 0 1 ${r},${r}v${h - r}z`;
+function vbarPath(x, w, y0, y1, r = 4) { // rounded at the data end, whichever side of the baseline it is
+  const h = Math.abs(y0 - y1), d = y1 < y0 ? -1 : 1;
+  if (h < r) return `M${x},${y0}v${d * Math.max(h, 1)}h${w}v${-d * Math.max(h, 1)}z`;
+  return `M${x},${y0}v${d * (h - r)}a${r},${r} 0 0 ${d < 0 ? 1 : 0} ${r},${d * r}h${w - 2 * r}a${r},${r} 0 0 ${d < 0 ? 1 : 0} ${r},${-d * r}v${-d * (h - r)}z`;
 }
 function niceTicks(max, n = 4) {
   const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
@@ -57,22 +56,26 @@ const CHARTS = {
   },
 
   // vertical columns: rows {label, value, hl}
-  columns(c) {
-    const top = 34, bottom = 40, h = 220, left = 36, right = W - 8;
-    const vals = c.rows.map(r => r.value), max = Math.max(...vals), min = Math.min(0, ...vals);
-    const ticks = c.ticks || niceTicks(max, 4), ymax = ticks[ticks.length - 1];
+  columns(c) {   // rows {label (string or {pt,en}, "\n" for a 2nd line), value, hl}; optional ticks, h, bottom, suffix
+    const top = 34, bottom = c.bottom || 40, h = c.h || 220, left = 36, right = W - 8;
+    const vals = c.rows.map(r => r.value), max = Math.max(...vals);
+    const ticks = c.ticks || niceTicks(max, 4), ymax = ticks[ticks.length - 1], min = Math.min(ticks[0], ...vals, 0);
     const y = v => top + (h - top - bottom) * (1 - (v - min) / (ymax - min));
     const band = (right - left) / c.rows.length, bw = Math.min(28, band * 0.55);
     let body = "";
-    ticks.forEach(v => body += `<line x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}"/>` + t(left - 6, y(v) + 4, num(v, c.dec && v % 1 ? c.dec : 0), { anchor: "end", size: 11.5 }));
+    ticks.forEach(v => body += `<line x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 && min < 0 ? C.ink2 : C.grid}"/>` + t(left - 6, y(v) + 4, num(v, c.dec && v % 1 ? c.dec : 0), { anchor: "end", size: 11.5 }));
     c.rows.forEach((r, i) => {
-      const cx = left + band * i + band / 2, col = r.hl ? C.hl : C.ctx, lab = `${num(r.value, c.dec || 0)}${c.unit ? " " + c.unit : ""}`;
-      body += `<g${tip(`${L(c.x)} ${r.label}: ${lab}`)}><path d="${vbarPath(cx - bw / 2, bw, y(0), y(r.value))}" fill="${col}"/>`
+      const cx = left + band * i + band / 2, col = r.hl ? C.hl : C.ctx;
+      const name = typeof r.label === "object" ? L(r.label) : String(r.label);
+      const dp = c.dec ? (Number.isInteger(Math.round(r.value * 1e6) / 1e5) ? 1 : c.dec) : 0;   // 8,5 not 8,50
+      const val = (r.value === 0 ? "0" : num(r.value, dp)) + (c.suffix || "");
+      const lab = `${num(r.value, c.dec || 0)}${c.unit ? " " + c.unit : c.suffix || ""}`;
+      body += `<g${tip(c.x ? `${L(c.x)} ${name}: ${lab}` : `${name.replace(/\n/g, " · ")}: ${lab}`)}><path d="${vbarPath(cx - bw / 2, bw, y(0), y(r.value))}" fill="${col}"/>`
         + `<rect x="${cx - band / 2}" y="${top}" width="${band}" height="${h - top - bottom}" fill="transparent"/></g>`;
-      body += t(cx, y(r.value) - 6, r.value === 0 ? "0" : num(r.value, c.dec || 0), { anchor: "middle", size: 12.5, fill: r.hl ? C.hl : C.ink2, weight: r.hl ? 700 : 400 });
-      body += t(cx, h - bottom + 18, r.label, { anchor: "middle", size: 12 });
+      body += t(cx, r.value < 0 ? y(r.value) + 16 : y(r.value) - 6, val, { anchor: "middle", size: 12.5, fill: r.hl ? C.hl : C.ink2, weight: r.hl ? 700 : 400 });
+      name.split("\n").forEach((ln, k) => body += t(cx, h - bottom + 18 + k * 15, ln, { anchor: "middle", size: 12, fill: k ? C.ink2 : C.ink }));
     });
-    body += t((left + right) / 2, h - 4, L(c.x), { anchor: "middle", size: 12 });
+    if (c.x) body += t((left + right) / 2, h - 4, L(c.x), { anchor: "middle", size: 12 });
     body += t(0, 12, L(c.y) + (c.unit && c.unit !== "pp" ? ` (${c.unit})` : ""), { size: 12 });
     return svg(h, body, L(c.caption));
   },
