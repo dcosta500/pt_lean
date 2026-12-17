@@ -22,20 +22,42 @@ emissão).
 * Art. 36 n.º 2: one acórdão per círculo that has at least one appeal.
 * Art. 45 n.º 4: "força maior ou justa causa" are `Bool` inputs. The causes of n.º 5 only dispense if invoked in time
   (n.º 6); a cause invoked late does not dispense unless it also counts as justa causa.
-* Art. 38 n.º 1 b): "doença que determine impossibilidade física ou psíquica" is a `Bool` input.
+* Art. 38 n.º 1 b): "que determine impossibilidade física ou psíquica" qualifies only "doença"
+  and is a `Bool` input; death always allows the substitution.
 * Art. 45-A n.º 3 "sensivelmente superior a 500" is a `Bool` input (judgment), not a numeric threshold.
+  So is the limit on each resulting desk ("não ultrapasse sensivelmente esse número").
+* Art. 48 n.os 2 and 5: the text gives no starting point for the two periods of 24 hours. They are
+  counted from the proposal and from the lodging of the complaint.
 * Art. 64: times are shared as exact fractions (numerator, denominator); the statute prescribes no rounding.
 * Cross-references to articles outside the batch (art. 15, 30 n.º 5, 47 n.º 3, DL 406/74) are inputs or left out.
 
 ## Findings
-* `art52_n2_remissao_diverge`: art. 52 n.º 2 grants the delegados "o direito consignado no n.º 5 do artigo 48.º", but
-  art. 48 n.º 5 is the 24-hour decision on a reclamação against the choice of mesa members; the right to be dispensed
-  from work (art. 49 n.º 5) is what is meant. Sister statutes (LO 1/2006 art. 54 n.º 2, LO 3/2026 art. 52 n.º 2) point
-  to the dispensa article. Depends on reading the remission literally.
+None.
+
+## Observed, not counted as findings (wrong cross-references in the DB's consolidated text)
+The republication annexed to Lei Orgânica n.º 3/2026 (art. 4: "com a redação introduzida pela
+presente lei e as necessárias correções materiais"; in force 2026-09-11) is the same electoral law
+and cites the right article in each case. The errors exist only in the consolidated text, which this
+module follows.
+* `art52_n2_remissao_diverge`: art. 52 n.º 2 has "o direito consignado no n.º 5 do artigo 48.º", the
+  24-hour decision on a complaint. Target: art. 49 n.º 5 (dispensa from work). Republication: "n.º 5
+  do artigo 49.º".
+* Art. 33 n.º 2 has "afixação das listas a que se refere o n.º 5 do artigo 30.º"; art. 30 has a
+  single unnumbered paragraph. Target and republication: art. 31 n.º 5.
+* Art. 35 n.º 4 has "nos termos do artigo 30.º" for the challenge to an admission; art. 30 is the
+  posting of the decisions. Target and republication: art. 31 (reclamações).
+* Art. 45 n.º 3 has "salvo nos casos previstos no n.º 3 do artigo 47.º", the credential of the
+  delegados. Target and republication: art. 48 n.º 3 (too few qualified citizens).
+
+## Republication differs from the consolidated text (art. 45 n.º 6)
+The republication adds "sempre que o eleitor o possa fazer" to the rule that a cause is invoked
+"até três dias antes da eleição". This module follows the consolidated text, without those words.
 
 ## Left out
 Art. 1 n.º 2 is encoded as a theorem of independence. Art. 27 n.º 1 (posting copies, no condition), art. 45-A n.º 4
 (reference to art. 48), art. 61 b) (limits left to public order and rest, wholly open-textured).
+Duties with no condition or period to compute: art. 23 n.º 2 (edital), art. 35 n.º 5 (the appeal
+goes up in the case file), art. 48 n.os 1 and 6 (communications to the câmara and to the juntas).
 -/
 
 namespace Law.Acts.DL_267_1980.P001
@@ -70,8 +92,9 @@ def processoPodeSeguir (candidatoPronunciado resultadosProclamados : Bool) : Boo
 day after the coalition is presented: `diasAposApresentacao` must be exactly 1. -/
 def decisaoDenominacaoNoDia (diasAposApresentacao : Nat) : Bool := diasAposApresentacao == 1
 
-/-- Source: DL 267/1980 [decreto] art. 23 n.º 3 (vigor 2000-07-15). Appeal to the plenário: only a mandatário of a list, of a
-coalition or of a party, within 24 hours of the posting of the edital. -/
+/-- Source: DL 267/1980 [decreto] art. 23 n.º 3 (vigor 2000-07-15). Appeal to the
+plenário: only a mandatário of a list, presented in any círculo by any coalition or party, within 24
+hours of the posting of the edital. -/
 def recursoDenominacaoAdmissivel (ehMandatario : Bool) (horasAposAfixacao : Nat) : Bool :=
   ehMandatario && decide (horasAposAfixacao ≤ 24)
 
@@ -121,7 +144,8 @@ theorem listaRejeitada_dia2_dia3 :
 /-! ### Art. 33, 35, 36, 37 -/
 
 /-- Source: DL 267/1980 [decreto] art. 33 n.os 1 e 2 (vigor 2000-07-15). Appeal to the Tribunal Constitucional against the
-judge's final decisions on candidacies, within two days of the posting of art. 30 n.º 5. -/
+judge's final decisions on candidacies, within two days of the posting of the lists
+(cited as "n.º 5 do artigo 30.º"; the posting is in art. 31 n.º 5, see the header). -/
 def recursoCandidaturaTempestivo (decisaoFinalSobreCandidaturas : Bool) (diasAposAfixacao : Nat) : Bool :=
   decisaoFinalSobreCandidaturas && decide (diasAposAfixacao ≤ 2)
 
@@ -134,15 +158,28 @@ decided; by e-mail or fax the evidence may follow later, otherwise it must accom
 def recursoCompleto (m : MeioRecurso) (comFundamentos provasJuntas : Bool) : Bool :=
   comFundamentos && (match m with | .entregaNoTribunal => provasJuntas | _ => true)
 
-/-- Who is notified to answer an appeal. -/
-inductive Notificado | mandatarioCandidatosOuPartidos | impugnante
+/-- Who takes part in the answer to an appeal. -/
+inductive Interveniente | mandatario | candidatos | partidosProponentes | impugnante
   deriving DecidableEq, Repr
 
-/-- Source: DL 267/1980 [decreto] art. 35 n.os 3 e 4 (vigor 2006-09-01). Who is notified to answer within 24 hours: against
-admission, the mandatário/candidates/parties; against non-admission, the party that challenged admission under art. 30, if any. -/
-def notificadosParaResponder (contraAdmissao : Bool) (houveImpugnante : Bool) : List Notificado :=
-  if contraAdmissao then [.mandatarioCandidatosOuPartidos]
+/-- Source: DL 267/1980 [decreto] art. 35 n.os 3 e 4 (vigor 2006-09-01). Who is notified: against
+admission, only the mandatário of the list; against non-admission, the entity that challenged the
+admission, if any. -/
+def notificadosParaResponder (contraAdmissao houveImpugnante : Bool) : List Interveniente :=
+  if contraAdmissao then [.mandatario]
   else if houveImpugnante then [.impugnante] else []
+
+/-- Source: DL 267/1980 [decreto] art. 35 n.os 3 e 4 (vigor 2006-09-01). Who may answer: against
+admission, the mandatário, the candidates or the proposing parties. -/
+def podemResponder (contraAdmissao houveImpugnante : Bool) : List Interveniente :=
+  if contraAdmissao then [.mandatario, .candidatos, .partidosProponentes]
+  else if houveImpugnante then [.impugnante] else []
+
+/-- Against admission, the candidates may answer although the court does not notify them. -/
+theorem candidatos_respondem_sem_notificacao (houveImpugnante : Bool) :
+    .candidatos ∈ podemResponder true houveImpugnante ∧
+      .candidatos ∉ notificadosParaResponder true houveImpugnante := by
+  simp [podemResponder, notificadosParaResponder]
 
 /-- Source: DL 267/1980 [decreto] art. 35 n.os 3 e 4 (vigor 2006-09-01). The answer is due within 24 hours of notification. -/
 def respostaTempestiva (horasAposNotificacao : Nat) : Bool := decide (horasAposNotificacao ≤ 24)
@@ -176,7 +213,8 @@ def locaisPublicacaoDiaEleicao : List LocalEdital := [.portaAssembleia, .interio
 /-- Reasons for substituting a candidate. -/
 inductive MotivoSubstituicao
   | eliminacaoPorRecursoInelegibilidade
-  | morteOuDoencaIncapacitante (doencaImpossibilita : Bool)
+  | morte
+  | doenca (determinaImpossibilidade : Bool)
   | desistencia
   | outro
   deriving DecidableEq, Repr
@@ -187,9 +225,15 @@ def substituicaoAdmissivel (m : MotivoSubstituicao) (diasAntes : Nat) : Bool :=
   decide (15 ≤ diasAntes) &&
   (match m with
    | .eliminacaoPorRecursoInelegibilidade => true
-   | .morteOuDoencaIncapacitante d => d
+   | .morte => true
+   | .doenca determinaImpossibilidade => determinaImpossibilidade
    | .desistencia => true
    | .outro => false)
+
+/-- Death needs no proof of incapacity: only the fifteen days limit the substitution. -/
+theorem substituicao_por_morte_iff (diasAntes : Nat) :
+    substituicaoAdmissivel .morte diasAntes = true ↔ 15 ≤ diasAntes := by
+  simp [substituicaoAdmissivel]
 
 /-- Source: DL 267/1980 [decreto] art. 38 n.º 2 (vigor 2000-07-15). Substitution is optional unless art. 15 requires it
 (`obrigadaPorArt15`), and substitutes go after the last of the suplentes. -/
@@ -243,8 +287,9 @@ structure Mesa where
 and two scrutineers. -/
 def mesaComposta (m : Mesa) : Bool := m = ⟨1, 1, 1, 2⟩
 
-/-- Source: DL 267/1980 [decreto] art. 45 n.º 3 (vigor 2000-07-15). A mesa member must belong to the assembly (unless art. 47
-n.º 3 applies) and must be able to read and write Portuguese. -/
+/-- Source: DL 267/1980 [decreto] art. 45 n.º 3 (vigor 2000-07-15). A mesa member must
+belong to the assembly and must be able to read and write Portuguese. The exception is cited as
+art. 47 n.º 3; the case is in art. 48 n.º 3 (see the header). -/
 def podeSerMembroMesa (pertenceAssembleia excecaoArt47n3 sabeLerEscreverPortugues : Bool) : Bool :=
   (pertenceAssembleia || excecaoArt47n3) && sabeLerEscreverPortugues
 
@@ -273,9 +318,9 @@ elector belonging to the voting assembly. -/
 def substitutoValido (pertenceAssembleia : Bool) : Bool := pertenceAssembleia
 
 /-- A listed cause invoked less than three days before does not dispense by itself. -/
-theorem causa_tardia_nao_dispensa (i : Impedimento) :
-    dispensadoDeServir false false i 2 = false := by
-  simp [dispensadoDeServir]
+theorem causa_tardia_nao_dispensa (i : Impedimento) (dias : Nat) (h : dias < 3) :
+    dispensadoDeServir false false i dias = false := by
+  simp [dispensadoDeServir, Nat.not_le.mpr h]
 
 /-- Source: DL 267/1980 [decreto] art. 45-A n.º 1 (vigor 1900-01-01). Early-voting-in-mobility desks: 18 on the mainland (one per
 district capital), 19 in the Azores (one per concelho), 2 in Madeira. -/
@@ -287,9 +332,11 @@ def mesaPodeSerDispensada (eleitoresRegistados : Nat) (determinadoPeloGoverno : 
   decide (eleitoresRegistados = 0) && determinadoPeloGoverno
 
 /-- Source: DL 267/1980 [decreto] art. 45-A n.º 3 (vigor 1900-01-01). When a desk has noticeably more than 500 voters, the mayor
-may order splits within 24 hours of the communication. -/
-def podeDesdobrarMesa (sensivelmenteMaisDe500 : Bool) (horasAposComunicacao : Nat) : Bool :=
-  sensivelmenteMaisDe500 && decide (horasAposComunicacao ≤ 24)
+may order splits within 24 hours of the communication by the Regional Government member, so that no
+resulting desk noticeably exceeds that number. -/
+def podeDesdobrarMesa (sensivelmenteMaisDe500 : Bool) (horasAposComunicacao : Nat)
+    (nenhumaExcedeSensivelmente500 : Bool) : Bool :=
+  sensivelmenteMaisDe500 && decide (horasAposComunicacao ≤ 24) && nenhumaExcedeSensivelmente500
 
 /-! ### Art. 48 -/
 
@@ -301,21 +348,27 @@ def reuniaoDelegadosTempestiva (diasAntes : Nat) : Bool := decide (24 ≤ diasAn
 was split (`none` = no limit). -/
 def maxDelegadosPorLista (desdobrada : Bool) : Option Nat := if desdobrada then some 1 else none
 
-/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). Without agreement, proposals are due on the 23rd or 22nd day
-before the election, two citizens per vacant place. -/
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). Without agreement,
+the delegado of each list proposes in writing to the mayor on the 23rd or 22nd day before the
+election. -/
 def propostaTempestiva (diasAntes : Nat) : Bool := diasAntes == 23 || diasAntes == 22
 
-/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). Citizens proposed for `lugares` vacant places. -/
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). Citizens that the delegado of
+each list proposes for `lugares` vacant places: two per place. -/
 def cidadaosPropostos (lugares : Nat) : Nat := 2 * lugares
 
 /-- How a vacant place is filled. -/
 inductive Preenchimento | sorteio | nomeacaoPresidenteCamara
   deriving DecidableEq, Repr
 
-/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). Draw among the proposed citizens (decided within 24 hours);
-if the delegados proposed nobody, the mayor appoints. -/
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). Draw among the proposed
+citizens; if the delegados proposed nobody, the mayor appoints. -/
 def preenchimento (propostos : Nat) : Preenchimento :=
   if propostos = 0 then .nomeacaoPresidenteCamara else .sorteio
+
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 2 (vigor 2020-08-22). The draw takes place within 24
+hours of the proposal. -/
+def sorteioTempestivo (horasAposProposta : Nat) : Bool := decide (horasAposProposta ≤ 24)
 
 /-- Source: DL 267/1980 [decreto] art. 48 n.º 3 (vigor 2020-08-22). Where qualified citizens are demonstrably insufficient, the
 mayors appoint from those on the electoral roll of the same freguesia. -/
@@ -329,10 +382,19 @@ def reclamacaoAdmissivel (diasAposEdital : Nat) (fundadaEmPreterioDeRequisitos :
 /-- Source: DL 267/1980 [decreto] art. 48 n.º 4 (vigor 2020-08-22). The edital is posted within 48 hours. -/
 def editalMembrosTempestivo (horas : Nat) : Bool := decide (horas ≤ 48)
 
-/-- Source: DL 267/1980 [decreto] art. 48 n.º 5 (vigor 2020-08-22). The authority decides within 24 hours and, if it upholds the
-complaint, redraws at once. Returns whether a new draw is required. -/
-def novoSorteioAposReclamacao (reclamacaoAtendida : Bool) (horasParaDecidir : Nat) : Bool :=
-  reclamacaoAtendida && decide (horasParaDecidir ≤ 24)
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 5 (vigor 2020-08-22). The authority decides the
+complaint within 24 hours. -/
+def decisaoReclamacaoTempestiva (horasAposReclamacao : Nat) : Bool :=
+  decide (horasAposReclamacao ≤ 24)
+
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 5 (vigor 2020-08-22). A new draw is required whenever
+the complaint is upheld; the text does not make it depend on the 24 hours. -/
+def novoSorteioAposReclamacao (reclamacaoAtendida : Bool) : Bool := reclamacaoAtendida
+
+/-- A complaint upheld after the 24 hours still leads to a new draw. -/
+theorem atendida_fora_do_prazo_exige_sorteio (horas : Nat) (h : 24 < horas) :
+    decisaoReclamacaoTempestiva horas = false ∧ novoSorteioAposReclamacao true = true := by
+  simp [decisaoReclamacaoTempestiva, novoSorteioAposReclamacao, Nat.not_le.mpr h]
 
 /-- Source: DL 267/1980 [decreto] art. 48 n.º 6 (vigor 2020-08-22). The alvará is issued until the 12th day before the election. -/
 def alvaraTempestivo (diasAntes : Nat) : Bool := decide (12 ≤ diasAntes)
@@ -349,17 +411,37 @@ inductive RegimeMesa | normal | votoAntecipadoMobilidade
 inductive AutoridadeReclamacao | presidenteCamara | membroGovernoRegional
   deriving DecidableEq, Repr
 
-/-- Source: DL 267/1980 [decreto] art. 48 n.º 8 (vigor 2020-08-22). For early voting in mobility: the meeting is at the seat of the
-municipality, the edital is posted at the câmara and complaints go to the Regional Government member. -/
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 8 d) (vigor 2020-08-22). For early voting in mobility,
+complaints go to the Regional Government member instead of the mayor. -/
 def autoridadeDaReclamacao : RegimeMesa → AutoridadeReclamacao
   | .normal => .presidenteCamara
   | .votoAntecipadoMobilidade => .membroGovernoRegional
 
-/-- Source: DL 267/1980 [decreto] art. 48 n.º 8 (vigor 2020-08-22). Place of the delegados' meeting: junta de freguesia, or the
-municipality seat for early voting in mobility. -/
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 8 a) (vigor 2020-08-22). Place of the delegados'
+meeting: junta de freguesia, or the municipality seat for early voting in mobility. -/
 def localReuniao : RegimeMesa → String
   | .normal => "sede da junta de freguesia"
   | .votoAntecipadoMobilidade => "sede do município"
+
+/-- Electoral roll from which the mayor appoints the missing members (n.º 3). -/
+inductive RecenseamentoNomeacao | mesmaFreguesia | freguesiasDoConcelho
+  deriving DecidableEq, Repr
+
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 8 b) (vigor 2020-08-22). For early voting in mobility,
+the missing members come from any freguesia of the concelho, not only from the same freguesia. -/
+def recenseamentoParaNomeacao : RegimeMesa → RecenseamentoNomeacao
+  | .normal => .mesmaFreguesia
+  | .votoAntecipadoMobilidade => .freguesiasDoConcelho
+
+/-- Where the edital with the names of the members (n.º 4) is posted. -/
+inductive LocalEditalMembros | portaJuntaFreguesia | camaraMunicipal
+  deriving DecidableEq, Repr
+
+/-- Source: DL 267/1980 [decreto] art. 48 n.º 8 c) (vigor 2020-08-22). For early voting in mobility,
+the edital is posted at the câmara municipal instead of the junta de freguesia. -/
+def localEditalMembros : RegimeMesa → LocalEditalMembros
+  | .normal => .portaJuntaFreguesia
+  | .votoAntecipadoMobilidade => .camaraMunicipal
 
 /-- Source: DL 267/1980 [decreto] art. 48 n.º 9 (vigor 2020-08-22). The mayor may set up more than one early-voting desk when
 the art. 45-A n.º 3 condition holds. -/
@@ -380,10 +462,21 @@ def editalMesaCompleto (nomes numerosId numeroInscritos : Bool) : Bool := nomes 
 (minutes after midnight). -/
 def horaLimitePresencaMesa (horaMarcada : Nat) : Nat := horaMarcada - 60
 
-/-- Source: DL 267/1980 [decreto] art. 49 n.º 4 (vigor 2020-08-22). If one hour after the opening the mesa cannot be formed, the
-junta president names substitutes by unanimous agreement of the delegados present; absent members' designation lapses. -/
+/-- Source: DL 267/1980 [decreto] art. 49 n.º 4 (vigor 2020-08-22). If one hour after the hour
+set for the opening the mesa cannot be formed because members are absent, the junta president names
+substitutes by unanimous agreement of the delegados present. -/
 def podeDesignarSubstitutos (minutosAposAbertura : Nat) (impossivelConstituir acordoUnanimeDelegados : Bool) : Bool :=
   decide (60 ≤ minutosAposAbertura) && impossivelConstituir && acordoUnanimeDelegados
+
+/-- Source: DL 267/1980 [decreto] art. 49 n.º 4 (vigor 2020-08-22). A substitute is an elector of
+recognised standing ("reconhecida idoneidade") registered in that assembly or section. -/
+def substitutoDeAusenteElegivel (reconhecidaIdoneidade inscritoNaAssembleia : Bool) : Bool :=
+  reconhecidaIdoneidade && inscritoNaAssembleia
+
+/-- Source: DL 267/1980 [decreto] art. 49 n.º 4 (vigor 2020-08-22). Once substitutes are named, the
+designation of the members who did not appear has no effect. -/
+def designacaoAnteriorSubsiste (substitutosDesignados compareceu : Bool) : Bool :=
+  !substitutosDesignados || compareceu
 
 /-- Source: DL 267/1980 [decreto] art. 49 n.º 5 (vigor 2020-08-22). Mesa members are excused from work on election day and the
 next day (0 or 1 days after), keeping all rights including pay, on proof of the capacity. -/
@@ -403,10 +496,10 @@ inductive Direito | decisaoReclamacao24h | dispensaDoEmprego
 consignado no n.º 5 do artigo 48.º" (the 24-hour decision on a complaint, art. 48 n.º 5). -/
 def art52_n2_literal : Direito := .decisaoReclamacao24h
 
-/-- Intended right: dispensa of art. 49 n.º 5 (as in sister statutes). -/
+/-- Intended right: dispensa of art. 49 n.º 5, which the republication (LO 3/2026, annex) cites. -/
 def art52_n2_pretendido : Direito := .dispensaDoEmprego
 
-/-- Finding: the literal remission and the evidently intended one differ. -/
+/-- The remission of the consolidated text and that of the republication differ (see the header). -/
 theorem art52_n2_remissao_diverge : art52_n2_literal ≠ art52_n2_pretendido := by decide
 
 /-- Source: DL 267/1980 [decreto] art. 53 n.os 1 e 2 (vigor 1900-01-01). On request the recenseamento commission gives each mesa two
@@ -417,7 +510,8 @@ def foliosFornecidos {α : Type} (desdobrada : Bool) (pertenceASeccao : α → B
 /-- Source: DL 267/1980 [decreto] art. 53 n.º 1 (vigor 1900-01-01). Number of copies to provide. -/
 def copiasPorMesa : Nat := 2
 
-/-- Source: DL 267/1980 [decreto] art. 53 n.º 3 (vigor 1900-01-01). The copies must be obtained at most two days before the election. -/
+/-- Source: DL 267/1980 [decreto] art. 53 n.º 3 (vigor 1900-01-01). The copies must be
+obtained no later than two days before the election. -/
 def copiasTempestivas (diasAntes : Nat) : Bool := decide (2 ≤ diasAntes)
 
 /-- Source: DL 267/1980 [decreto] art. 53 n.º 4 (vigor 1900-01-01). Delegados may consult the copies at any time. -/
