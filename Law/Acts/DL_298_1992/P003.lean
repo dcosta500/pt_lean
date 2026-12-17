@@ -21,13 +21,19 @@ buffer), 138.º-G and 138.º-H (countercyclical buffer rate and when it applies)
   compared as numbers; a higher demand as to types or distribution is a `Bool`. Either is enough.
 * 116.º-D n.º 10 b): "dos fundos próprios de nível 1 a que se refere a alínea anterior" is read in two ways
   (`LeituraT1`): the tier 1 actually used for the requirement, or only the three quarters that a) makes compulsory.
+* 116.º-I n.º 1 a): the yearly review gives way to the longer interval that the BdP sets when it
+  reduces the frequency of review under 116.º-J n.º 1 b). The events of b) and c) still require a
+  review.
 * 116.º-K n.º 8: days on which information is pending or a determination is unmet are skipped, each counted once. From
   which day a determination counts as unmet is left to the input.
 * 116.º-O n.º 8 and 116.º-R n.º 8 ("no prazo de um mês") do not say what starts the month; we count it from the
   submission to the European Banking Authority (EBA). A decision of the EBA after that month does not bind.
 * 116.º-O n.º 5: the individual decision is due "no prazo de quatro meses a contar da data de apresentação do plano",
   the same period n.º 3 gives for the joint decision. Whether the joint decision can be held to be missing before the
-  period ends is an input (`falhaConstatada`).
+  period ends is an input (`falhaConstatada`). If the BdP is still waiting for the EBA when the
+  four months end (n.ºs 7 and 8), the text sets no last day for its decision.
+* 116.º-R n.ºs 6 and 9: only as consolidating supervisor does the BdP decide alone. As supervisor
+  of a subsidiary it takes part in the joint decision and may submit the dispute to the EBA.
 * 116.º-X n.º 7: a decision taken after the five business days does not undo the right to provide the support.
 * 120.º n.º 6: the text gives no start for the five years; the start date is an input. 120.º n.º 3 speaks of "os aspetos
   mencionados no número anterior", but they are listed in n.º 1; it is read as a reference to n.º 1.
@@ -255,21 +261,37 @@ structure FactosRevisao where
   /-- d): request of the BdP. -/
   pedidoBdP : Bool
 
-/-- Source: DL 298/1992 [corpo] art. 116-I n.º 1 a) to d) (vigor 2022-12-10). The institution must review the plan: at the latest
-one year after the last review, or after a fact of b) or c), or on a request of the BdP founded on b) or c). -/
-def revisaoDevida (ultima hoje : Date) (f : FactosRevisao) : Bool :=
-  decide (addMonths ultima 12 ≤ hoje) || f.eventoRelevante || f.alteracaoPressupostos ||
+/-- Source: DL 298/1992 [corpo] art. 116-I n.º 1 a), art. 116-J n.º 1 b) (vigor 2022-12-10).
+Longest interval between reviews, in months: one year, or the longer one that the BdP set when it
+reduced the frequency of review (`reducao`; `none` when it did not). -/
+def intervaloMaximoRevisao (reducao : Option Nat) : Nat := max 12 (reducao.getD 12)
+
+/-- Source: DL 298/1992 [corpo] art. 116-I n.º 1 a) to d) (vigor 2022-12-10). The institution must
+review the plan: when the interval of a) ends, or after a fact of b) or c), or on a request of the
+BdP founded on b) or c). -/
+def revisaoDevida (reducao : Option Nat) (ultima hoje : Date) (f : FactosRevisao) : Bool :=
+  decide (addMonths ultima (intervaloMaximoRevisao reducao) ≤ hoje) ||
+    f.eventoRelevante || f.alteracaoPressupostos ||
     (f.pedidoBdP && (f.eventoRelevante || f.alteracaoPressupostos))
 
 /-- Source: DL 298/1992 [corpo] art. 116-I n.º 1 (vigor 2022-12-10). A review leads to an update only if necessary. -/
-def atualizacaoDevida (ultima hoje : Date) (f : FactosRevisao) (necessaria : Bool) : Bool :=
-  revisaoDevida ultima hoje f && necessaria
+def atualizacaoDevida (reducao : Option Nat) (ultima hoje : Date) (f : FactosRevisao)
+    (necessaria : Bool) : Bool :=
+  revisaoDevida reducao ultima hoje f && necessaria
 
 /-- A request "com fundamento nas alíneas b) ou c)" never creates a duty to review that b) or c) did not already create. -/
-theorem pedido_redundante (ultima hoje : Date) (f : FactosRevisao) :
-    revisaoDevida ultima hoje f = revisaoDevida ultima hoje { f with pedidoBdP := false } := by
+theorem pedido_redundante (reducao : Option Nat) (ultima hoje : Date) (f : FactosRevisao) :
+    revisaoDevida reducao ultima hoje f =
+      revisaoDevida reducao ultima hoje { f with pedidoBdP := false } := by
   cases f with
   | mk a b c => cases a <;> cases b <;> cases c <;> simp [revisaoDevida]
+
+/-- A frequency reduced to two years postpones the yearly review, not the one due to an event. -/
+theorem reducao_adia_so_a_revisao_periodica :
+    revisaoDevida none ⟨2023, 1, 10⟩ ⟨2024, 1, 10⟩ ⟨false, false, false⟩ = true ∧
+    revisaoDevida (some 24) ⟨2023, 1, 10⟩ ⟨2024, 1, 10⟩ ⟨false, false, false⟩ = false ∧
+    revisaoDevida (some 24) ⟨2023, 1, 10⟩ ⟨2024, 1, 10⟩ ⟨true, false, false⟩ = true := by
+  decide
 
 /-! ## 116.º-J — simplified obligations -/
 
@@ -455,10 +477,14 @@ def passo116O (p : Papel) (entrega hoje : Date) (falhaConstatada conjuntaAdotada
   if !conjuntaAdotada && falhaConstatada && decide (p = .consolidada) && q.isNone then .individual
   else passo true (termo116O entrega) hoje conjuntaAdotada q
 
-/-- Source: DL 298/1992 [corpo] art. 116-O n.º 5 (vigor 2022-12-10). The individual decision of the consolidating supervisor is
-regular: in time, it takes account of the opinions and reservations of the other authorities, and is notified to the parent and to them. -/
-def decisaoIndividual116O5 (entrega decisao : Date) (atendeuPareceresEReservas notificadaMaeEAutoridades : Bool) : Prop :=
-  decisao ≤ termo116O entrega ∧ atendeuPareceresEReservas = true ∧ notificadaMaeEAutoridades = true
+/-- Source: DL 298/1992 [corpo] art. 116-O n.ºs 5, 7, 8 (vigor 2022-12-10). The individual decision
+of the consolidating supervisor is regular: in time, with regard to the opinions and reservations of
+the other authorities, and notified to the parent and to them. `esperavaABE`: when the four months
+ended it still had to wait for the EBA, and then no last day is set. -/
+def decisaoIndividual116O5 (entrega decisao : Date)
+    (esperavaABE atendeuPareceresEReservas notificadaMaeEAutoridades : Bool) : Prop :=
+  (decisao ≤ termo116O entrega ∨ esperavaABE = true) ∧
+    atendeuPareceresEReservas = true ∧ notificadaMaeEAutoridades = true
 
 /-- Source: DL 298/1992 [corpo] art. 116-O n.º 9 (vigor 2022-12-10). On the matters of n.º 6, the BdP may adopt a joint decision with those
 of the other authorities that do not disagree: the result keeps only them. -/
@@ -475,11 +501,22 @@ def reconhecidaDefinitiva : Passo → Bool
 reaches its individual decision only on days when the period of n.º 5 has already ended. -/
 theorem individual_consolidada_fora_de_prazo (entrega hoje : Date) (m a n : Bool)
     (h : passo116O .consolidada entrega hoje false false m none = .individual) :
-    ¬ decisaoIndividual116O5 entrega hoje a n := by
+    ¬ decisaoIndividual116O5 entrega hoje false a n := by
   have h' : termo116O entrega < hoje := by
     cases m <;> simp [passo116O, passo] at h <;> exact h
   intro ⟨h1, _⟩
-  exact Nat.not_le_of_lt h' h1
+  exact h1.elim (Nat.not_le_of_lt h') Bool.false_ne_true
+
+/-- A question is submitted in the last month and the EBA stays silent: on the last day of the four
+months the BdP still has to wait, so its later individual decision is regular. -/
+theorem individual_apos_silencio_da_ABE (entrega hoje d : Date) (f : Bool)
+    (h : d ≤ termo116O entrega) (h1 : addMonths d 1 < hoje)
+    (h2 : ¬ addMonths d 1 < termo116O entrega) :
+    passo116O .consolidada entrega hoje f false true (some ⟨d, none⟩) = .individual ∧
+    decisaoIndividual116O5 entrega hoje
+      (decide (passo116O .consolidada entrega (termo116O entrega) f false true (some ⟨d, none⟩) =
+        .aguardarABE)) true true := by
+  simp [passo116O, passo, decisaoIndividual116O5, h, h1, h2]
 
 /-! ## 116.º-R — authorisation of an intragroup financial support agreement -/
 
@@ -493,9 +530,17 @@ def pedidoRegular (instituicaoCreditoMae empresaInvestimentoMae bdpSupervisorCon
 the application. -/
 def termo116R (rececao : Date) : Date := addMonths rececao 4
 
-/-- Source: DL 298/1992 [corpo] art. 116-R n.ºs 3, 6, 7, 8, 9 (vigor 2022-12-10). Course of the procedure: joint decision in four months;
-failing it the BdP decides alone; if the dispute was submitted to the mediation of the EBA, by the BdP or another authority, before
-the period ended, the BdP suspends its decision and follows the EBA; after one month without a decision, it decides. -/
+/-- Source: DL 298/1992 [corpo] art. 116-R n.ºs 6, 9 (vigor 2022-12-10). Whether the BdP decides the
+application alone when there is no joint decision: not as supervisor of a subsidiary, which only
+takes part in the joint decision and may submit the dispute to the EBA. -/
+def decideSozinho116R : Papel → Bool
+  | .consolidada => true
+  | .filial => false
+
+/-- Source: DL 298/1992 [corpo] art. 116-R n.ºs 3, 6, 7, 8 (vigor 2022-12-10). Course of the
+procedure for the BdP as consolidating supervisor (`decideSozinho116R`): joint decision in four
+months; failing it, its own; if an authority took the dispute to the EBA before the period ended, it
+waits and follows the EBA; after one month without a decision, it decides. -/
 def passo116R (rececao hoje : Date) (conjuntaAdotada : Bool) (s : Option Submissao) : Passo :=
   passo true (termo116R rececao) hoje conjuntaAdotada s
 
