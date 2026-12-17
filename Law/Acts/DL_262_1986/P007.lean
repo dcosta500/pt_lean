@@ -25,6 +25,8 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
   is refused, when the 15 days pass without publication, or when the meeting called is outside n.º 4. n.º 7: "nos casos
   previstos no número anterior, se o tribunal julgar procedente o requerimento" governs both the expenses of calling and
   holding and the court costs; the paragraph says nothing of who bears them otherwise.
+* 377 n.º 1: "nos casos especiais previstos na lei" is read of every body listed after it, not
+  only of the court; n.º 7 adds the previous request to the chair.
 * 377 n.º 4: "deve mediar, pelo menos, 21 dias" is read as a meeting on day `d + 21` or later.
 * 378 n.º 1: a request may also be made before the notice, so only the end of the 5 days is checked.
 * 391 n.º 4: a term of `k` calendar years ends on 31 December of the `k`-th year, the first being that of the designation.
@@ -44,6 +46,8 @@ conselho de administração: 390 (composition), 391 (designation), 392 (special 
 * 410 n.º 7: main reading, majority of the votes of all the directors who are present, represented or vote by letter, so an
   abstention counts against; `leituras410` compares it with a majority of the votes cast. Directors barred by n.º 6
   count for the quorum but not for the vote.
+* 412 n.º 2: "os prazos referidos no número anterior não se aplicam" lifts only the periods; the
+  request of one of those listed in n.º 1 is still needed.
 * 412 n.º 3: "desde que esta não verse" is read of the null resolution that is replaced; `leituras412` compares it with the
   reading that also restricts ratification.
 * 413 n.º 2 a): "ultrapassem dois" is at least two limits, in each of two consecutive years, not necessarily the same two.
@@ -371,13 +375,17 @@ def antecedencia377 (f : Forma377) (divulgacao reuniao : Date) : Bool := decide 
 inductive Convocante377 | presidenteDaMesa | comissaoDeAuditoria | conselhoGeralESupervisao | conselhoFiscal | tribunal
   deriving DecidableEq
 
-/-- Source: DL 262/1986 [anexo] art. 377 n.ºs 1, 7 (vigor 2006-06-30). The chair calls the meeting; a supervisory body only after
-asking the chair without result; the court in the cases set by law. -/
+/-- Source: DL 262/1986 [anexo] art. 377 n.ºs 1, 7 (vigor 2006-06-30). The chair calls the meeting;
+a supervisory body or the court only in the special cases set by law, and the body only after asking
+the chair without result. -/
 def podeConvocar377 (c : Convocante377) (requereuAoPresidenteSemResultado casoPrevistoNaLei : Bool) : Bool :=
   match c with
   | .presidenteDaMesa => true
   | .tribunal => casoPrevistoNaLei
-  | _ => requereuAoPresidenteSemResultado
+  | _ => casoPrevistoNaLei && requereuAoPresidenteSemResultado
+
+/-- Asking the chair without result is not enough: n.º 1 also wants a special case set by law. -/
+example : podeConvocar377 .conselhoFiscal true false = false := rfl
 
 /-- What the notice says, and the facts that make some items necessary. -/
 structure Convocatoria377 where
@@ -1217,13 +1225,19 @@ from the date of the resolution. -/
 def emPrazo412 (deliberacao conhecimento hoje : Date) : Bool :=
   ate (addMonths conhecimento 12) hoje && ate (addMonths deliberacao 36) hoje
 
-/-- Source: DL 262/1986 [anexo] art. 412 n.ºs 1, 2 (vigor 2006-06-30). The board or the general meeting can declare the nullity of, or annul,
-a defective resolution on request in time; the periods do not apply when the general meeting appraises acts of directors, even
-if the matter is not in the notice. -/
+/-- Source: DL 262/1986 [anexo] art. 412 n.ºs 1, 2 (vigor 2006-06-30). The board or the general
+meeting can declare the nullity of, or annul, a defective resolution at the request of those in
+n.º 1 and in time. Only the periods fall away when the general meeting appraises acts of directors,
+even if the matter is not in the notice. -/
 def podeInvalidar412 (o : Orgao412) (apreciaActosDeAdministradores : Bool) (r : Requerente412)
     (deliberacao conhecimento hoje : Date) : Bool :=
-  (decide (o = .assembleiaGeral) && apreciaActosDeAdministradores) ||
-    (legitimidade412 r && emPrazo412 deliberacao conhecimento hoje)
+  legitimidade412 r &&
+    ((decide (o = .assembleiaGeral) && apreciaActosDeAdministradores) ||
+      emPrazo412 deliberacao conhecimento hoje)
+
+/-- n.º 2 lifts the periods, not the list of those who may ask. -/
+example (d c h : Date) :
+    podeInvalidar412 .assembleiaGeral true .accionistaSemDireitoDeVoto d c h = false := rfl
 
 inductive Vicio412 | anulavel | nula
   deriving DecidableEq
@@ -1248,12 +1262,13 @@ theorem leituras412 (v : Vicio412) (e : Bool) :
   cases v <;> cases e <;> decide
 
 /-- If the irregularity becomes known after the three years, the board can never invalidate the resolution, but the general
-meeting still can when it appraises acts of directors. -/
+meeting still can, at the request of those in n.º 1, when it appraises acts of directors. -/
 theorem conhecimento_tardio412 (r : Requerente412) (b : Bool) (d c h : Date)
+    (hr : legitimidade412 r = true)
     (h1 : (addMonths d 36).toDays < c.toDays) (h2 : c.toDays ≤ h.toDays) :
     podeInvalidar412 .conselhoDeAdministracao b r d c h = false ∧
       podeInvalidar412 .assembleiaGeral true r d c h = true := by
   have : ¬ h.toDays ≤ (addMonths d 36).toDays := by omega
-  simp [podeInvalidar412, emPrazo412, ate, this]
+  simp [podeInvalidar412, emPrazo412, ate, this, hr]
 
 end Law.Acts.DL_262_1986.P007
