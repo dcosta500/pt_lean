@@ -204,6 +204,13 @@ def main():
     claims.sort(key=lambda c: order[c["status"]])
     for i, c in enumerate(claims):
         c["id"] = f"C{i + 1:04d}"
+    # Portuguese translations (results/claims_pt.json, keyed by sha1[:12] of the English text). A claim whose
+    # English text changed since it was translated has no match and shows in English until translated again.
+    pt = json.load(open("results/claims_pt.json")) if os.path.exists("results/claims_pt.json") else {}
+    for c in claims:
+        tpt = pt.get(hashlib.sha1(c["text"].encode()).hexdigest()[:12])
+        if tpt:
+            c["text_pt"] = tpt
 
     lint = []
     for r in map(json.loads, open("results/findings.jsonl")):

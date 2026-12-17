@@ -22,10 +22,11 @@
 <main>
 <section style="padding-top:48px">
   <h2><span class="l-pt">1 207 possíveis problemas no conteúdo da lei</span><span class="l-en">1 207 possible problems in what the law says</span></h2>
-  <p class="sub"><span class="l-pt">Registados ao transcrever cada artigo para Lean, cada um apoiado num teorema. A descrição está em
-    inglês, tal como foi escrita durante a transcrição; o tipo é uma classificação automática e aproximada.
+  <p class="sub"><span class="l-pt">Registados ao transcrever cada artigo para Lean, cada um apoiado num teorema. A etiqueta de cada
+    caso (lacuna, conflito entre normas…) indica o tipo de problema; foi atribuída automaticamente e pode não ser exata.
     <a href="./#como-funciona">Como ler estes resultados</a>.</span><span class="l-en">Recorded while transcribing each article
-    into Lean, each backed by a theorem. The kind is an automatic, approximate classification.
+    into Lean, each backed by a theorem. The label on each case (gap, conflicting rules…) says what
+    kind of problem it is; it was assigned automatically and may not be exact.
     <a href="./#como-funciona">How to read these results</a>.</span></p>
   <div class="tools">
     <input class="search" id="q" type="search" data-ph-pt="Pesquisar (ex.: CIRS, coima, 3 000)" data-ph-en="Search (e.g. CIRS, coima, 3 000)">
@@ -45,10 +46,10 @@ explorer({
   data: "data/claims.json",
   kindText: k => (KINDS[k] || KINDS.OTHER)[lang() === "pt" ? 0 : 1],
   acts: c => c.acts,
-  text: c => [c.id, c.acts.join(" "), c.article, c.text].join(" "),
+  text: c => [c.id, c.acts.join(" "), c.article, c.text, c.text_pt || ""].join(" "),
   render: c => `<div class="item" id="${c.id}">
     <div class="head"><span class="acts">${esc(c.acts.join(", "))}</span>${c.kind === "OTHER" ? "" : `<span class="tag">${kindName(c.kind)}</span>`}</div>
-    <p class="txt">${rich(c.text)}</p>
+    <p class="txt">${rich(lang() === "pt" && c.text_pt ? c.text_pt : c.text)}</p>
     ${lawLinks(c.links, leanLink(c.module, c.theorems))}
   </div>`,
 });
