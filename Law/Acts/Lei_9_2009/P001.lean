@@ -101,10 +101,11 @@ initial automatic recognition for section III professions when the conditions th
 def thirdCountryCovered (certifiedYearsInRecognisingState : Nat) (automaticRecognitionProfession conditionsMet : Bool) : Bool :=
   decide (3 ≤ certifiedYearsInRecognisingState) || (automaticRecognitionProfession && conditionsMet)
 
-/-- Source: Lei 9/2009 [decreto] art. 1 n.º 9 (vigor 2021-06-01). Exercise in Portugal by an EU national of a
-regulated profession covered by the law is unlawful when the regime of the law is not respected. -/
+/-- Source: Lei 9/2009 [decreto] art. 1 n.ºs 7 and 9 (vigor 2021-06-01). Exercise of a covered
+profession is unlawful when the regime is not respected; by n.º 7 the "nacional de Estado membro
+da União Europeia" of n.º 9 also covers EEA nationals. -/
 def exerciseUnlawful (f : Art1Facts) (respectsRegime : Bool) : Bool :=
-  f.nationality == .memberState && lawApplies f && !respectsRegime
+  lawApplies f && !respectsRegime
 
 /-- Source: Lei 9/2009 [decreto] art. 1 n.º 4 (vigor 2021-06-01). The profession sought is the same as the one the
 applicant is qualified for when the activities covered are comparable. -/
@@ -483,8 +484,10 @@ inductive Level
 /-- Source: Lei 9/2009 [decreto] art. 9 n.º 1 a) (vigor 2021-06-01). A declaration of competence rests on training
 without a diploma or an exam, or three consecutive full-time years (or equivalent part-time) of practice in the last 10
 years (i), or general basic or secondary education (ii). Months of practice. -/
-def levelA (consecutiveFullTimeMonths partTimeEquivalentMonthsInLast10Years : Nat) (generalEducationCertificate : Bool) : Bool :=
-  decide (36 ≤ consecutiveFullTimeMonths) || decide (36 ≤ partTimeEquivalentMonthsInLast10Years) || generalEducationCertificate
+def levelA (consecutiveFullTimeMonths partTimeEquivalentMonthsInLast10Years : Nat)
+    (generalEducationCertificate trainingWithoutDiplomaOrSpecificExam : Bool) : Bool :=
+  trainingWithoutDiplomaOrSpecificExam || decide (36 ≤ consecutiveFullTimeMonths) ||
+    decide (36 ≤ partTimeEquivalentMonthsInLast10Years) || generalEducationCertificate
 
 /-- Source: Lei 9/2009 [decreto] art. 9 n.º 1 c) d) and e) (vigor 2021-06-01). Post-secondary diploma classes by duration in
 months: c-i at least one year (and not of the kinds in d and e), d from three to four years inclusive, e at least four
@@ -679,6 +682,13 @@ def mayPractiseListI (f : Art14Facts) : Bool :=
 theorem notary_never_covered (f : Art1Facts) (h : f.isNotary = true) : lawApplies f = false := by
   simp [lawApplies, h]
 
+/-- Art. 1 n.ºs 7 and 9: an EEA national who does not respect the regime practises unlawfully. -/
+theorem eea_national_exercise_unlawful :
+    exerciseUnlawful { nationality := .eeaNonMemberSignatory, internshipOutsideHomeState := false,
+                       regulatedProfession := true, coveredByOtherSpecificRegime := false,
+                       isNotary := false } false = true := by
+  decide
+
 /-- Nobody outside the EU/EEA nationalities is in scope unless an internship rule applies; the internship rule requires
 EU nationality, so it adds nobody (clause 6 b) is subsumed by 6 a)). -/
 theorem personalScope_b_adds_nothing (f : Art1Facts) :
@@ -733,6 +743,10 @@ theorem art9_levels_d_e_overlap (m : Nat) : (classOfDuration m .d = true ∧ cla
   omega
 
 theorem art9_four_year_diploma_is_d_and_e : levelsOfDuration 48 = [Level.d, Level.e] := by decide
+
+/-- Art. 9 n.º 1 a) i): a specific exam without prior training is enough, with no practice. -/
+theorem levelA_specific_exam_suffices : levelA 0 0 false true = true := by
+  decide
 
 /-- Art. 9: no duration is classified in more than one level other than 48 months. -/
 theorem art9_unique_otherwise (m : Nat) (h : m ≠ 48) : (levelsOfDuration m).length ≤ 1 := by
