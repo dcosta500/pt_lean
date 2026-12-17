@@ -1,0 +1,284 @@
+{
+ "snapshot": "2026-12-09",
+ "claims": 1207,
+ "confirmed": 20,
+ "reading": 129,
+ "unreviewed": 1058,
+ "rejected": 8,
+ "reviewed_batches": 75,
+ "batches": 2224,
+ "modules_acts": 2200,
+ "claim_kinds": [
+  [
+   "CONFLICT",
+   297
+  ],
+  [
+   "GAP",
+   204
+  ],
+  [
+   "WRONG_XREF",
+   177
+  ],
+  [
+   "OTHER",
+   98
+  ],
+  [
+   "BOUNDARY",
+   95
+  ],
+  [
+   "DEAD",
+   83
+  ],
+  [
+   "AMBIGUITY",
+   54
+  ],
+  [
+   "TEXT",
+   45
+  ],
+  [
+   "PENALTY",
+   42
+  ],
+  [
+   "CLIFF",
+   38
+  ],
+  [
+   "ARITH",
+   35
+  ],
+  [
+   "REVOKED_REF",
+   20
+  ],
+  [
+   "NOT_ISSUE",
+   19
+  ]
+ ],
+ "linter": 5241,
+ "linter_kinds": [
+  [
+   "DeadRef",
+   2678
+  ],
+  [
+   "Obsolete",
+   1342
+  ],
+  [
+   "Spent",
+   1019
+  ],
+  [
+   "StaleCodeRef",
+   66
+  ],
+  [
+   "WillBreak",
+   55
+  ],
+  [
+   "MissingRef",
+   51
+  ],
+  [
+   "RepeatedWord",
+   17
+  ],
+  [
+   "EbfSunset",
+   13
+  ]
+ ],
+ "claims_with_article_link": 992,
+ "overview": {
+  "top_acts": [
+   {
+    "act": "DL 86-A/2010",
+    "name": [
+     "Componentes de motociclos",
+     "Motorcycle components"
+    ],
+    "claims": 26,
+    "articles": 426
+   },
+   {
+    "act": "DL 48/1995",
+    "name": [
+     "Código Penal",
+     "Penal Code"
+    ],
+    "claims": 23,
+    "articles": 436
+   },
+   {
+    "act": "DL 262/1986",
+    "name": [
+     "Código das Sociedades",
+     "Companies Code"
+    ],
+    "claims": 21,
+    "articles": 617
+   },
+   {
+    "act": "DL 298/1992",
+    "name": [
+     "Instituições de crédito (RGICSF)",
+     "Credit institutions (RGICSF)"
+    ],
+    "claims": 21,
+    "articles": 504
+   },
+   {
+    "act": "Portaria 1532/2008",
+    "name": [
+     "Segurança contra incêndio",
+     "Fire safety in buildings"
+    ],
+    "claims": 16,
+    "articles": 355
+   },
+   {
+    "act": "Portaria 232-A/2008",
+    "name": [
+     "Apoios agroambientais",
+     "Agri-environmental support"
+    ],
+    "claims": 16,
+    "articles": 119
+   },
+   {
+    "act": "DL 18/2008",
+    "name": [
+     "Código dos Contratos Públicos",
+     "Public Procurement Code"
+    ],
+    "claims": 15,
+    "articles": 543
+   },
+   {
+    "act": "Lei 7/2009",
+    "name": [
+     "Código do Trabalho",
+     "Labour Code"
+    ],
+    "claims": 15,
+    "articles": 613
+   },
+   {
+    "act": "DL 486/1999",
+    "name": [
+     "Código dos Valores Mobiliários",
+     "Securities Code"
+    ],
+    "claims": 13,
+    "articles": 530
+   },
+   {
+    "act": "Lei 2/2014",
+    "name": [
+     "Código do IRC",
+     "Corporate Income Tax Code"
+    ],
+    "claims": 11,
+    "articles": 175
+   },
+   {
+    "act": "DL 73/2010",
+    "name": [
+     "Código dos IEC (impostos especiais)",
+     "Excise Duties Code"
+    ],
+    "claims": 10,
+    "articles": 148
+   },
+   {
+    "act": "DL 47344/1966",
+    "name": [
+     "Código Civil",
+     "Civil Code"
+    ],
+    "claims": 10,
+    "articles": 2281
+   },
+   {
+    "act": "Lei 35/2014",
+    "name": [
+     "Trabalho em Funções Públicas",
+     "Public Sector Employment"
+    ],
+    "claims": 10,
+    "articles": 431
+   },
+   {
+    "act": "DL 237-A/2006",
+    "name": [
+     "Regulamento da Nacionalidade",
+     "Nationality Regulation"
+    ],
+    "claims": 10,
+    "articles": 83
+   },
+   {
+    "act": "Lei 15/2001",
+    "name": [
+     "Infrações Tributárias (RGIT)",
+     "Tax Offences (RGIT)"
+    ],
+    "claims": 9,
+    "articles": 561
+   }
+  ],
+  "decades": [
+   {
+    "decade": 1960,
+    "articles": 3744,
+    "DeadRef": 3,
+    "Obsolete": 187
+   },
+   {
+    "decade": 1970,
+    "articles": 2555,
+    "DeadRef": 48,
+    "Obsolete": 127
+   },
+   {
+    "decade": 1980,
+    "articles": 8337,
+    "DeadRef": 89,
+    "Obsolete": 208
+   },
+   {
+    "decade": 1990,
+    "articles": 16777,
+    "DeadRef": 237,
+    "Obsolete": 385
+   },
+   {
+    "decade": 2000,
+    "articles": 37500,
+    "DeadRef": 651,
+    "Obsolete": 375
+   },
+   {
+    "decade": 2010,
+    "articles": 53844,
+    "DeadRef": 1293,
+    "Obsolete": 58
+   },
+   {
+    "decade": 2020,
+    "articles": 26040,
+    "DeadRef": 357,
+    "Obsolete": 2
+   }
+  ]
+ }
+}

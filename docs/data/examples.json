@@ -1,0 +1,964 @@
+[
+ {
+  "tag": {
+   "pt": "Direito penal fiscal",
+   "en": "Tax crime"
+  },
+  "title": {
+   "en": "A member of a tax-crime group is punished more than its founder",
+   "pt": "Um membro de uma associação criminosa fiscal é punido mais do que o seu fundador"
+  },
+  "quote": "«Quem chefiar, dirigir ou fizer parte […] é punido com pena de prisão de 2 a 8 anos»",
+  "text": {
+   "en": "Founding or promoting the group carries 1 to 5 years; merely belonging to it carries 2 to 8. In the Código Penal, members get the same 1 to 5 years as founders.",
+   "pt": "Fundar ou promover a associação é punido com 1 a 5 anos; simplesmente pertencer-lhe é punido com 2 a 8. No Código Penal, os membros têm os mesmos 1 a 5 anos que os fundadores."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "RGIT, art. 89 n.ºs 1 and 3",
+     "pt": "RGIT, art. 89 n.ºs 1 e 3"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2001-34474475-57997893"
+   },
+   {
+    "label": {
+     "en": "compare Código Penal, art. 299",
+     "pt": "cf. Código Penal, art. 299"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-66422672"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/Lei_15_2001/P002.lean",
+    "theorems": [
+     "membro_acima_do_fundador"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "ranges",
+   "max": 8,
+   "unit": {
+    "pt": "anos de prisão",
+    "en": "years in prison"
+   },
+   "rows": [
+    {
+     "group": {
+      "pt": "Crimes tributários (RGIT)",
+      "en": "Tax crimes (RGIT)"
+     },
+     "label": {
+      "pt": "Fundar ou promover",
+      "en": "Found or promote"
+     },
+     "lo": 1,
+     "hi": 5
+    },
+    {
+     "label": {
+      "pt": "Fazer parte",
+      "en": "Be a member"
+     },
+     "lo": 2,
+     "hi": 8,
+     "hl": true
+    },
+    {
+     "group": {
+      "pt": "Crimes em geral (Código Penal)",
+      "en": "Crimes in general (Penal Code)"
+     },
+     "label": {
+      "pt": "Fundar ou promover",
+      "en": "Found or promote"
+     },
+     "lo": 1,
+     "hi": 5
+    },
+    {
+     "label": {
+      "pt": "Fazer parte",
+      "en": "Be a member"
+     },
+     "lo": 1,
+     "hi": 5
+    }
+   ],
+   "caption": {
+    "pt": "No RGIT, quem só faz parte arrisca mais do que quem fundou o grupo.",
+    "en": "Under the RGIT, a mere member risks more than the founder."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Impostos",
+   "en": "Tax"
+  },
+  "title": {
+   "pt": "IMT: um cêntimo a mais na casa, 13 223 € a mais de imposto",
+   "en": "Property transfer tax: one cent more for the house, 13 223 € more tax"
+  },
+  "quote": "",
+  "text": {
+   "pt": "Na compra de habitação, passar um cêntimo acima de 660 982 € aumenta o IMT em 543,67 € (tabela geral) e em 13 223,48 € para jovens compradores. Um cêntimo acima de 1 150 853 € custa mais 17 262,80 €. Por causa dos arredondamentos das taxas médias, em alguns limiares o imposto chega a descer quando o preço sobe.",
+   "en": "When buying a home, going one cent above 660 982 € raises the property transfer tax by 543,67 € (general table) and by 13 223,48 € for young buyers. One cent above 1 150 853 € costs 17 262,80 € more. Because the average rates are rounded, at some thresholds the tax even falls as the price rises."
+  },
+  "links": [
+   {
+    "label": {
+     "pt": "CIMT, art. 17.º",
+     "en": "CIMT, art. 17"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2003-34499575-1124885475"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/IMT/Rates.lean",
+    "theorems": [
+     "cliff_b_6",
+     "cliff_a_75"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "lines",
+   "xfmt": "keur",
+   "yfmt": "keur",
+   "x": {
+    "pt": "Preço da casa",
+    "en": "House price"
+   },
+   "y": {
+    "pt": "IMT a pagar",
+    "en": "Transfer tax due"
+   },
+   "series": [
+    {
+     "name": {
+      "pt": "Tabela geral",
+      "en": "General table"
+     },
+     "pts": [
+      [
+       400000,
+       18236.69
+      ],
+      [
+       660982,
+       39115.25
+      ],
+      [
+       660982.01,
+       39658.92
+      ],
+      [
+       1150853,
+       69051.18
+      ],
+      [
+       1150853.01,
+       86313.98
+      ],
+      [
+       1300000,
+       97500.0
+      ]
+     ],
+     "hl": false
+    },
+    {
+     "name": {
+      "pt": "Jovens até 35 anos",
+      "en": "Buyers up to 35"
+     },
+     "pts": [
+      [
+       400000,
+       5556.88
+      ],
+      [
+       660982,
+       26435.44
+      ],
+      [
+       660982.01,
+       39658.92
+      ],
+      [
+       1150853,
+       69051.18
+      ],
+      [
+       1150853.01,
+       86313.98
+      ],
+      [
+       1300000,
+       97500.0
+      ]
+     ],
+     "hl": true
+    }
+   ],
+   "notes": [
+    {
+     "x": 660982,
+     "y": 33047,
+     "text": {
+      "pt": "+13 223 € num cêntimo",
+      "en": "+13 223 € for one cent"
+     },
+     "s": 1
+    },
+    {
+     "x": 1150853,
+     "y": 77683,
+     "text": {
+      "pt": "+17 263 €",
+      "en": "+17 263 €"
+     },
+     "s": 0
+    }
+   ],
+   "caption": {
+    "pt": "O imposto salta de uma vez, em vez de subir aos poucos.",
+    "en": "The tax jumps all at once instead of rising gradually."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Trabalho",
+   "en": "Labour"
+  },
+  "title": {
+   "en": "One more affected worker can lower the maximum fine",
+   "pt": "Mais um trabalhador afetado pode baixar a coima máxima"
+  },
+  "quote": "«O disposto no n.º 1 não se aplica se […] o somatório dos valores mínimos seja igual ou superior ao quantitativo mínimo da coima aplicável»",
+  "text": {
+   "en": "The rule compares only minimums. For an employer with turnover from 500 000 € to under 2 500 000 € acting with intent, the maximum is 40 UC with two workers affected and 27 UC with three. This happens in 6 of the 12 turnover and fault combinations.",
+   "pt": "A regra compara apenas os mínimos. Para um empregador com volume de negócios de 500 000 € a menos de 2 500 000 € que atue com dolo, o máximo é de 40 UC com dois trabalhadores afetados e de 27 UC com três. Isto acontece em 6 das 12 combinações de volume de negócios e grau de culpa."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "Código do Trabalho, art. 521 n.º 3",
+     "pt": "Código do Trabalho, art. 521 n.º 3"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475-46783175"
+   },
+   {
+    "label": {
+     "en": "art. 554",
+     "pt": "art. 554"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475-46787675"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/Lei_7_2009/P006.lean",
+    "theorems": [
+     "ceiling_drops_at_threshold_iff"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "columns",
+   "unit": "UC",
+   "x": {
+    "pt": "Trabalhadores afetados",
+    "en": "Workers affected"
+   },
+   "y": {
+    "pt": "Coima máxima",
+    "en": "Maximum fine"
+   },
+   "rows": [
+    {
+     "label": "1",
+     "value": 40,
+     "hl": false
+    },
+    {
+     "label": "2",
+     "value": 40,
+     "hl": false
+    },
+    {
+     "label": "3",
+     "value": 27,
+     "hl": true
+    },
+    {
+     "label": "4",
+     "value": 36,
+     "hl": false
+    },
+    {
+     "label": "5",
+     "value": 45,
+     "hl": false
+    },
+    {
+     "label": "6",
+     "value": 54,
+     "hl": false
+    }
+   ],
+   "caption": {
+    "pt": "Coima máxima, em UC, para uma empresa com volume de negócios entre 500 000 € e 2 500 000 €, com dolo. Ao terceiro trabalhador, desce.",
+    "en": "Maximum fine, in UC, for a company with turnover from 500 000 € to 2 500 000 €, with intent. At the third worker, it falls."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Segurança Social",
+   "en": "Social security"
+  },
+  "title": {
+   "en": "Contribution rates that do not add up",
+   "pt": "Taxas contributivas que não batem certo"
+  },
+  "quote": "«2012 em 19,3 % cabendo respectivamente 11,7 % e 7,7 %»",
+  "text": {
+   "en": "11,7 + 7,7 = 19,4, not 19,3. Every other line of the article adds up; 7,6 would fit the sequence.",
+   "pt": "11,7 + 7,7 = 19,4, e não 19,3. Todas as outras linhas do artigo batem certo; 7,6 encaixaria na sequência."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "Código Contributivo, art. 281 n.º 1 e) iii)",
+     "pt": "Código Contributivo, art. 281 n.º 1 e) iii)"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34514575-48670875"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/Lei_110_2009/P004.lean",
+    "theorems": [
+     "art281_unica_soma_errada"
+    ]
+   }
+  ]
+ },
+ {
+  "tag": {
+   "pt": "Ensino",
+   "en": "Education"
+  },
+  "title": {
+   "pt": "Uma fórmula de classificação com o parêntese no sítio errado, em três portarias",
+   "en": "A grading formula with the bracket in the wrong place, in three portarias"
+  },
+  "quote": "«(0,6 × Sa) + (0,4 × Sb) × 10»",
+  "text": {
+   "pt": "A fórmula devia dar uma nota de 0 a 200. Tal como está escrita, só o segundo termo é multiplicado por 10: com Sa = Sb = 20 dá 92 em vez de 200. O sentido pretendido é evidente, (0,6 × Sa + 0,4 × Sb) × 10, mas o mesmo texto repete-se nas Portarias 180-A/2020, 207/2025 e 210/2025.",
+   "en": "The formula should give a grade from 0 to 200. As written, only the second term is multiplied by 10: with Sa = Sb = 20 it gives 92 instead of 200. The intended meaning is obvious, (0,6 × Sa + 0,4 × Sb) × 10, but the same text is repeated in Portarias 180-A/2020, 207/2025 and 210/2025."
+  },
+  "links": [
+   {
+    "label": {
+     "pt": "Portaria 207/2025, art. 36.º",
+     "en": "Portaria 207/2025, art. 36"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/portaria/2025-916743429-923330749"
+   },
+   {
+    "label": {
+     "pt": "Portaria 210/2025, art. 20.º",
+     "en": "Portaria 210/2025, art. 20"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/portaria/2025-917598462-923477081"
+   },
+   {
+    "label": {
+     "pt": "Portaria 180-A/2020, art. 21.º",
+     "en": "Portaria 180-A/2020, art. 21"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/portaria/2020-147104794-147103971"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/Portaria_207_2025/P013.lean",
+    "theorems": [
+     "art36_readings_differ_iff",
+     "art36_literal_max"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "hbars",
+   "max": 200,
+   "rows": [
+    {
+     "label": {
+      "pt": "Como devia ser: (0,6 × 20 + 0,4 × 20) × 10",
+      "en": "As intended: (0,6 × 20 + 0,4 × 20) × 10"
+     },
+     "value": 200
+    },
+    {
+     "label": {
+      "pt": "Como está escrita: 0,6 × 20 + 0,4 × 20 × 10",
+      "en": "As written: 0,6 × 20 + 0,4 × 20 × 10"
+     },
+     "value": 92,
+     "hl": true
+    }
+   ],
+   "caption": {
+    "pt": "A nota máxima (20 em ambas as provas) dá 200 numa leitura e 92 na outra.",
+    "en": "Top marks (20 in both tests) give 200 on one reading and 92 on the other."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Açores",
+   "en": "Azores"
+  },
+  "title": {
+   "pt": "Um prazo que acabou sete anos antes de a regra existir",
+   "en": "A deadline that ended seven years before the rule existed"
+  },
+  "quote": "«a contar da data da publicação do presente diploma»",
+  "text": {
+   "pt": "O art. 6.º-C, acrescentado em 2023 ao DLR 12/2016/A, dá aos criadores 90 dias contados da publicação do «presente diploma». Lido à letra, é o diploma de 2016: o prazo terminou em outubro de 2016, quase sete anos antes de o artigo entrar em vigor, e todos os criadores por registar ficaram logo em infração, com coima mínima de 3 000 €.",
+   "en": "Art. 6-C, added in 2023 to DLR 12/2016/A, gives breeders 90 days from the publication of «this act». Read literally, that is the 2016 act: the deadline ended in October 2016, almost seven years before the article came into force, and every unregistered breeder was immediately in breach, with a minimum fine of 3 000 €."
+  },
+  "links": [
+   {
+    "label": {
+     "pt": "DLR 12/2016/A, art. 6.º-C",
+     "en": "DLR 12/2016/A, art. 6-C"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-legislativo-regional/2016-160456461-211836111"
+   },
+   {
+    "label": {
+     "pt": "art. 11.º",
+     "en": "art. 11"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-legislativo-regional/2016-160456461-211837893"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/DLR_12_2016_A/P007.lean",
+    "theorems": [
+     "art6C_literal_deadline_before_article",
+     "art6C_readings_differ"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "timeline",
+   "from": "2016-01-01",
+   "to": "2024-01-01",
+   "events": [
+    {
+     "date": "2016-07-08",
+     "label": {
+      "pt": "DLR 12/2016/A publicado",
+      "en": "DLR 12/2016/A published"
+     },
+     "side": "up"
+    },
+    {
+     "date": "2016-10-06",
+     "label": {
+      "pt": "fim do prazo, lido à letra",
+      "en": "deadline, read literally"
+     },
+     "side": "down",
+     "hl": true
+    },
+    {
+     "date": "2023-04-14",
+     "label": {
+      "pt": "art. 6.º-C publicado",
+      "en": "art. 6-C published"
+     },
+     "side": "up"
+    },
+    {
+     "date": "2023-05-15",
+     "label": {
+      "pt": "entra em vigor",
+      "en": "comes into force"
+     },
+     "side": "down"
+    }
+   ],
+   "caption": {
+    "pt": "O prazo para cumprir a regra acabou antes de a regra existir.",
+    "en": "The deadline to comply ended before the rule existed."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Direito penal",
+   "en": "Criminal law"
+  },
+  "title": {
+   "en": "Accessory bans skip one sexual crime against minors",
+   "pt": "As penas acessórias deixam de fora um crime sexual contra menores"
+  },
+  "quote": "«crime previsto nos artigos 163.º a 176.º-A e 176.º-C»",
+  "text": {
+   "en": "The list jumps over art. 176-B (organising travel for sexual tourism with minors), so the bans on working with minors and on having custody of them are not available for that crime.",
+   "pt": "A lista salta o art. 176.º-B (organização de viagens para fins de turismo sexual com menores), pelo que as proibições de exercer funções com menores e de assumir a sua confiança não estão disponíveis para esse crime."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "Código Penal, art. 69-B",
+     "pt": "Código Penal, art. 69-B"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-839650912"
+   },
+   {
+    "label": {
+     "en": "art. 69-C",
+     "pt": "art. 69-C"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-839650913"
+   },
+   {
+    "label": {
+     "en": "art. 176-B",
+     "pt": "art. 176-B"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-836759595"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/DL_48_1995/P001.lean",
+    "theorems": [
+     "art176B_fora"
+    ]
+   },
+   {
+    "file": "Law/Acts/DL_48_1995/P003.lean",
+    "theorems": [
+     "so_176B_fora_das_penas_acessorias"
+    ]
+   }
+  ]
+ },
+ {
+  "tag": {
+   "pt": "Impostos",
+   "en": "Tax"
+  },
+  "title": {
+   "en": "Cash payments of exactly 3 000 €",
+   "pt": "Pagamentos em numerário de exatamente 3 000 €"
+  },
+  "quote": "",
+  "text": {
+   "en": "The LGT forbids cash for amounts «iguais ou superiores» to 3 000 €; the RGIT fines only transactions that «excedam» the limit. Exactly 3 000 € is forbidden but not fined by that paragraph.",
+   "pt": "A LGT proíbe o numerário para montantes «iguais ou superiores» a 3 000 €; o RGIT só pune as transações que «excedam» o limite. Exatamente 3 000 € é proibido, mas não é punido por esse número."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "LGT, art. 63-E n.º 1",
+     "pt": "LGT, art. 63-E n.º 1"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1998-34438775-108042206"
+   },
+   {
+    "label": {
+     "en": "RGIT, art. 129 n.º 3",
+     "pt": "RGIT, art. 129 n.º 3"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2001-34474475-172792240"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/Lei_15_2001/P003.lean",
+    "theorems": [
+     "numerario_no_limite_exato"
+    ]
+   }
+  ]
+ },
+ {
+  "tag": {
+   "pt": "Direito penal",
+   "en": "Criminal law"
+  },
+  "title": {
+   "en": "False testimony: taking an oath lowers the minimum penalty",
+   "pt": "Falso testemunho: prestar juramento baixa a pena mínima"
+  },
+  "quote": "",
+  "text": {
+   "en": "Without an oath, the penalty is 6 months to 3 years. After an oath and a warning it is «até 5 anos», with no stated minimum, so the general one-month minimum applies. The maximum rises and the minimum falls.",
+   "pt": "Sem juramento, a pena é de 6 meses a 3 anos. Após juramento e advertência, é «até 5 anos», sem mínimo indicado, pelo que se aplica o mínimo geral de um mês. O máximo sobe e o mínimo desce."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "Código Penal, art. 360 n.ºs 1 and 3",
+     "pt": "Código Penal, art. 360 n.ºs 1 e 3"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34437675-49721475"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/DL_48_1995/P008.lean",
+    "theorems": [
+     "juramento_baixa_minimos"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "ranges",
+   "max": 5,
+   "unit": {
+    "pt": "anos de prisão",
+    "en": "years in prison"
+   },
+   "rows": [
+    {
+     "label": {
+      "pt": "Sem juramento",
+      "en": "Without oath"
+     },
+     "lo": 0.5,
+     "hi": 3,
+     "lot": {
+      "pt": "6 meses",
+      "en": "6 months"
+     },
+     "hit": {
+      "pt": "3 anos",
+      "en": "3 years"
+     }
+    },
+    {
+     "label": {
+      "pt": "Depois de jurar",
+      "en": "After an oath"
+     },
+     "lo": 0.08333333333333333,
+     "hi": 5,
+     "hl": true,
+     "lot": {
+      "pt": "1 mês",
+      "en": "1 month"
+     },
+     "hit": {
+      "pt": "5 anos",
+      "en": "5 years"
+     }
+    }
+   ],
+   "caption": {
+    "pt": "Com juramento, o máximo sobe mas o mínimo desce.",
+    "en": "With an oath the maximum rises but the minimum falls."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Ensino",
+   "en": "Education"
+  },
+  "title": {
+   "pt": "Professores contratados: «Excelente» vale menos do que «Bom»",
+   "en": "Contract teachers: «Excelente» counts for less than «Bom»"
+  },
+  "quote": "«menção qualitativa de Muito Bom ou Bom»",
+  "text": {
+   "pt": "Na graduação dos professores contratados, a avaliação de Muito Bom ou Bom soma 1 valor. Excelente, a nota mais alta da mesma escala, não está na lista, por isso, lida à letra, um professor Excelente fica atrás de um com Bom.",
+   "en": "In ranking contract teachers, a Muito Bom or Bom evaluation adds 1 point. Excelente, the top grade on the same scale, is not on the list, so, read literally, an Excelente teacher ranks below one rated Bom."
+  },
+  "links": [
+   {
+    "label": {
+     "pt": "DL 41/2012, art. 48.º",
+     "en": "DL 41/2012, art. 48"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2012-117105579-117107047"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/DL_41_2012/P013.lean",
+    "theorems": [
+     "art48_n7_excelente_gets_less"
+    ]
+   }
+  ]
+ },
+ {
+  "tag": {
+   "pt": "Trabalho",
+   "en": "Labour"
+  },
+  "title": {
+   "en": "Night teleworkers have no valid time for a safety visit",
+   "pt": "Os teletrabalhadores noturnos não têm hora válida para uma visita de segurança"
+  },
+  "quote": "",
+  "text": {
+   "en": "The visit must be «entre as 9 e as 19 horas, dentro do horário de trabalho». For someone who works only outside 9:00 to 19:00, no moment satisfies both.",
+   "pt": "A visita tem de ser «entre as 9 e as 19 horas, dentro do horário de trabalho». Para quem trabalha apenas fora do período das 9h00 às 19h00, nenhum momento satisfaz as duas condições."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "Código do Trabalho, art. 170-A n.º 4",
+     "pt": "Código do Trabalho, art. 170-A n.º 4"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475-175393757"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/Lei_7_2009/P002.lean",
+    "theorems": [
+     "semJanelaSST"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "day",
+   "bands": [
+    {
+     "from": 9,
+     "to": 19,
+     "label": {
+      "pt": "visitas permitidas: 9h–19h",
+      "en": "visits allowed: 9:00–19:00"
+     }
+    },
+    {
+     "from": 22,
+     "to": 30,
+     "label": {
+      "pt": "horário de trabalho noturno: 22h–6h",
+      "en": "night working hours: 22:00–6:00"
+     },
+     "hl": true
+    }
+   ],
+   "caption": {
+    "pt": "A visita tem de cair nas duas faixas ao mesmo tempo, e elas nunca se cruzam.",
+    "en": "The visit must fall in both bands at once, and they never overlap."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Impostos",
+   "en": "Tax"
+  },
+  "title": {
+   "en": "The benefit for cooperatives' education reserve cites the auditor",
+   "pt": "O benefício para a reserva de educação das cooperativas remete para o revisor oficial de contas"
+  },
+  "quote": "«reserva para educação e formação cooperativas, prevista no artigo 70.º»",
+  "text": {
+   "en": "Art. 70 of the current Código Cooperativo is about the statutory auditor. The reserve is in art. 97.",
+   "pt": "O art. 70.º do atual Código Cooperativo trata do revisor oficial de contas. A reserva está no art. 97.º."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "EBF, art. 66-A n.º 7",
+     "pt": "EBF, art. 66-A n.º 7"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1989-34554075-185435100"
+   },
+   {
+    "label": {
+     "en": "Código Cooperativo, art. 70",
+     "pt": "Código Cooperativo, art. 70"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2015-70147380-70148955"
+   },
+   {
+    "label": {
+     "en": "art. 97",
+     "pt": "art. 97"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2015-70147380-70149084"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/DL_215_1989/P003.lean",
+    "theorems": [
+     "remissao_codigo_cooperativo"
+    ]
+   }
+  ]
+ },
+ {
+  "tag": {
+   "pt": "Impostos",
+   "en": "Tax"
+  },
+  "title": {
+   "pt": "IRS: ganhar 2 cêntimos a mais pode baixar o imposto",
+   "en": "Income tax: earning 2 cents more can lower the tax"
+  },
+  "quote": "«superior a 8059 €»",
+  "text": {
+   "pt": "O art. 68.º do CIRS ainda fala em 8 059 €, mas o primeiro escalão termina agora nos 8 342 €, e entre esses valores o método de cálculo não está definido. Como as taxas médias da tabela estão arredondadas, em quatro limiares mais 2 cêntimos de rendimento dão menos imposto.",
+   "en": "Article 68 of the income tax code still refers to 8 059 €, but the first bracket now ends at 8 342 €, and between those values the calculation method is undefined. Because the table's average rates are rounded, at four thresholds 2 cents more income gives less tax."
+  },
+  "links": [
+   {
+    "label": {
+     "pt": "CIRS, art. 68.º",
+     "en": "CIRS, art. 68"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2014-70048167-1191281775"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/IRS/Rates.lean",
+    "theorems": [
+     "avgMethodLiteral_none_iff",
+     "avgTax_not_monotone"
+    ]
+   }
+  ],
+  "chart": {
+   "type": "lines",
+   "xfmt": "eur2",
+   "yfmt": "eur2",
+   "dots": true,
+   "x": {
+    "pt": "Rendimento coletável",
+    "en": "Taxable income"
+   },
+   "y": {
+    "pt": "Imposto",
+    "en": "Tax"
+   },
+   "series": [
+    {
+     "name": {
+      "pt": "Imposto pelo método do art. 68.º n.º 2",
+      "en": "Tax under art. 68 n.º 2"
+     },
+     "pts": [
+      [
+       17837.95,
+       2749.94
+      ],
+      [
+       17837.96,
+       2749.94
+      ],
+      [
+       17837.97,
+       2749.95
+      ],
+      [
+       17837.98,
+       2749.95
+      ],
+      [
+       17837.99,
+       2749.95
+      ],
+      [
+       17838.0,
+       2749.91
+      ],
+      [
+       17838.01,
+       2749.91
+      ],
+      [
+       17838.02,
+       2749.91
+      ],
+      [
+       17838.03,
+       2749.91
+      ],
+      [
+       17838.04,
+       2749.92
+      ],
+      [
+       17838.05,
+       2749.92
+      ]
+     ],
+     "hl": true
+    }
+   ],
+   "notes": [
+    {
+     "x": 17838.0,
+     "y": 2749.93,
+     "text": {
+      "pt": "mais rendimento, menos imposto",
+      "en": "more income, less tax"
+     },
+     "s": 1
+    }
+   ],
+   "caption": {
+    "pt": "Rendimento de cêntimo a cêntimo à volta de 17 838 €: o imposto desce quando devia subir.",
+    "en": "Income cent by cent around 17 838 €: the tax goes down when it should go up."
+   }
+  }
+ },
+ {
+  "tag": {
+   "pt": "Processo fiscal",
+   "en": "Tax procedure"
+  },
+  "title": {
+   "en": "Review of tax judgments: 30 days from a fact nobody names",
+   "pt": "Revisão de sentenças tributárias: 30 dias a contar de factos que ninguém indica"
+  },
+  "quote": "«no prazo de 30 dias a contar dos factos referidos no número anterior»",
+  "text": {
+   "en": "The preceding paragraph, n.º 2, is «(Revogado.)», so the text in force no longer says when the 30 days start.",
+   "pt": "O número anterior, o n.º 2, está «(Revogado.)», pelo que o texto em vigor já não diz quando começam a contar os 30 dias."
+  },
+  "links": [
+   {
+    "label": {
+     "en": "CPPT, art. 293 n.ºs 2 and 3",
+     "pt": "CPPT, art. 293 n.ºs 2 e 3"
+    },
+    "url": "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1999-34577575-124780401"
+   }
+  ],
+  "lean": [
+   {
+    "file": "Law/Acts/DL_433_1999/P004.lean",
+    "theorems": [
+     "revisao_sem_termo_inicial"
+    ]
+   }
+  ]
+ }
+]
