@@ -27,6 +27,9 @@ The maintainers work with a team of Claude Code sessions. Part 2 of this file is
 Everything else. Use any editor, tool or AI assistant, or none. Whoever uses an AI assistant answers for what they
 submit: the sign-off covers it.
 
+If you use Claude Code, `.claude/settings.json` has a hook that refuses Bash commands that wait in the foreground
+(`sleep`, or a loop that polls). The same command with `run_in_background` passes.
+
 ### Picking work
 
 The unit of work is one issue and one PR. There are five kinds of issue.
@@ -306,3 +309,14 @@ Os context files deste fork (`.claude/`, `CLAUDE.md`) não vão.
 O `dependabot.yml` abre PRs semanais às actions de `.github/workflows/`. As regras do `policy` para estes PRs estão em
 «Checks» (parte 1). A QA faz o gate, lê o changelog da action e confere que o SHA fixado é o da tag nova; o coordenador
 leva ao humano a `decisão-humana`.
+
+### 9. Bloqueio das esperas
+
+- Um hook `PreToolUse` em `.claude/settings.json` (`tools/hooks/no_wait.py`) recusa, em todas as sessões e subagentes,
+  um comando `Bash` que espere em primeiro plano: um `sleep`, ou um ciclo vazio a ver se algo acabou. A recusa diz o
+  que fazer em vez disso (decisão do humano de 2026-12-16).
+- Passam os comandos com `run_in_background: true`, os que o próprio comando põe em segundo plano com `&` e tudo o que
+  o script não leia com certeza. Se o hook falhar, o comando passa.
+- Os scripts de teste temporários não são bloqueados: um hook `PreToolUse` não recebe nada que distinga com segurança
+  a sessão do engenheiro da sessão da QA. Para o engenheiro vale a regra escrita (`roles/engenheiro.md`, «Verificação»).
+- Testes: `python3 tools/hooks/test_no_wait.py`. Mudar o hook pede `decisão-humana` (secção 4).
