@@ -110,7 +110,8 @@ select { font: 15px var(--sans); padding: 9px 10px; border: 1px solid var(--line
 .more[hidden] { display: none; }
 
 footer { border-top: 1px solid var(--line); padding: 28px 24px 44px; }
-footer .in { max-width: 1080px; margin: 0 auto; font-size: 15px; }
+footer .in { max-width: 1080px; margin: 0 auto; font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 32px; }
+footer .snap { color: var(--ink-2); }
 
 @media (max-width: 820px) {
   .found, .cols, .examples { grid-template-columns: 1fr; }
