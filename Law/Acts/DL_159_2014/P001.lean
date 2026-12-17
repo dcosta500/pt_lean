@@ -31,6 +31,8 @@ import Law.Prazos.Counting
 * Art. 20 n.º 2: "projetos referidos no artigo 18.º" may or may not include operations above
   25 million euros that art. 18 n.º 1 exempts from homologation (`ampla`).
 * Art. 20 n.º 9: the 40 days are added to the 60. See `alargamento_ate_40_seria_vazio`.
+* Art. 26 n.ºs 4 e 5: for cohesion funds the set-offs of n.º 5 come "primeiramente"; the general
+  set-off of n.º 4 still follows before tax enforcement (n.º 5 is not read as exhaustive).
 
 ## Findings
 * `conflito_7_3_7_4`: art. 7 n.º 3 ("exclusivamente em regime de custos simplificados") and n.º 4
@@ -1109,16 +1111,21 @@ inductive ViaRecuperacao
   | nenhuma | compensacaoMesmoPrograma | compensacaoOutroPrograma | compensacao | execucaoFiscal
   deriving DecidableEq, Repr
 
-/-- Source: DL 159/2014 [corpo] art. 26 n.ºs 4, 5 e 9 (vigor 2015-10-07). Without voluntary payment or execution of the guarantee: set-off against amounts already established, in cohesion funds first in the same programme and then in another (payment requests already submitted to the paying entity); failing that, tax enforcement. -/
+/-- Source: DL 159/2014 [corpo] art. 26 n.ºs 4, 5 e 9 (vigor 2015-10-07). Without voluntary
+payment or execution of the guarantee: set-off against amounts already established; in cohesion
+funds "primeiramente" in the same programme, then in another (payment requests already submitted),
+then the general set-off of n.º 4; failing that, tax enforcement. -/
 def viaRecuperacao (f : Fundo) (pagouOuGarantiaExecutada : Bool)
     (apuradoMesmoPrograma pedidosSubmetidosOutroPrograma apuradoQualquer : Bool) : ViaRecuperacao :=
   if pagouOuGarantiaExecutada then .nenhuma
-  else if f.coesao then
-    if apuradoMesmoPrograma then .compensacaoMesmoPrograma
-    else if pedidosSubmetidosOutroPrograma then .compensacaoOutroPrograma
-    else .execucaoFiscal
+  else if f.coesao && apuradoMesmoPrograma then .compensacaoMesmoPrograma
+  else if f.coesao && pedidosSubmetidosOutroPrograma then .compensacaoOutroPrograma
   else if apuradoQualquer then .compensacao
   else .execucaoFiscal
+
+/-- Cohesion funds: with no set-off in a programme, amounts already established from any other
+source are still set off (n.º 4) before tax enforcement. -/
+example : viaRecuperacao .feder false false false true = .compensacao := rfl
 
 /-- Source: DL 159/2014 [corpo] art. 26 n.º 6 (vigor 2015-10-07). Payment in instalments may be authorised: no voluntary payment, reasoned request of the debtor, at most 36 monthly instalments, with interest at the rate of CC art. 559.º n.º 1. -/
 def prestacoesAutorizaveis (pagouVoluntariamente requerimentoFundamentado : Bool) (nPrestacoesMensais : Nat)
