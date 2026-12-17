@@ -380,13 +380,18 @@ structure Condenacao where
   restoALiquidar : Bool
   deriving DecidableEq, Repr
 
-/-- Source: Lei 15/2002 [anexo] art. 95 n.º 2 (vigor 2015-12-01). No more than the claim may be awarded. If the
-amount owed is established (`some x`) it is awarded up to the claim; if not, the court orders payment of what
-is later liquidated, with immediate condemnation in the part already liquid. -/
+/-- Source: Lei 15/2002 [anexo] art. 95 n.º 2 (vigor 2015-12-01). No more than the claim may be
+awarded. If the amount owed is established (`some x`) it is awarded up to the claim; if not, the
+court orders payment of what is later liquidated, with immediate condemnation in the part already
+liquid. Nothing is left to liquidate once the liquid part reaches the claim. -/
 def condenar (pedido : Cents) (apurado : Option Cents) (parteLiquida : Cents) : Condenacao :=
   match apurado with
   | some x => ⟨min pedido x, false⟩
-  | none => ⟨min pedido parteLiquida, true⟩
+  | none => ⟨min pedido parteLiquida, decide (parteLiquida < pedido)⟩
+
+/-- A liquid part equal to the claim leaves no remainder; a smaller one does. -/
+example : condenar 100 none 100 = ⟨100, false⟩ ∧ condenar 100 none 60 = ⟨60, true⟩ := by
+  decide
 
 /-- Source: Lei 15/2002 [anexo] art. 95 n.º 2 (vigor 2015-12-01). Nor may the object differ from the one
 claimed. -/
@@ -592,14 +597,6 @@ for anyone with standing under the general rules. `inicio` is the start given by
 notification). -/
 def fimBase101 (inicio : Date) : Date := addMonths inicio 1
 
-/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 60 n.º 3 applied to the month: a request, within 30
-days, for the items missing from the notification (author, date, reasons) interrupts the period, which runs again from the
-day they are supplied. `pedido60` = (day of the request, date of supply); the 30 days are counted continuously. -/
-def inicio101 (notif : Date) (pedido60 : Option (Nat × Date)) : Date :=
-  match pedido60 with
-  | some (p, satisfeito) => if toDays notif ≤ p ∧ p ≤ toDays notif + 30 then satisfeito else notif
-  | none => notif
-
 /-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 59 n.º 4 applied to the month: `suspensos` = days during
 which an administrative challenge suspended the period. -/
 def fimComSuspensao101 (inicio : Date) (suspensos : Nat) : Nat := rollUtil (toDays (fimBase101 inicio) + suspensos)
@@ -628,6 +625,27 @@ def tempestiva101 (l : Leitura101) (palm : Nat) (inicio : Date) (atraso : Option
   match l with
   | .n3Literal => decide (d ≤ rollUtil (toDays (fimBase101 inicio))) || (atraso.any (·.admite d))
   | .n2Contagem => decide (d ≤ transfer58 palm (fimBase101 inicio))
+
+/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 60 n.º 3 applied to the month: a
+request, within 30 days and while the month still runs, for the items missing from the notification
+(author, date, reasons) interrupts the period, which runs again from the day they are supplied.
+`pedido60` = (day of the request, date of supply); the 30 days are counted continuously. -/
+def inicio101 (l : Leitura101) (palm : Nat) (notif : Date) (pedido60 : Option (Nat × Date)) :
+    Date :=
+  match pedido60 with
+  | some (p, satisfeito) =>
+    if toDays notif ≤ p ∧ p ≤ toDays notif + 30 ∧ tempestiva101 l palm notif none p then satisfeito
+    else notif
+  | none => notif
+
+/-- Notified on 31 January 2027, the month ends on Monday 1 March: a request on that day interrupts
+it; one on 2 March, still within the 30 days, has nothing left to interrupt. -/
+example :
+    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩
+      (some (toDays ⟨2027, 3, 1⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ ∧
+    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩
+      (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 1, 31⟩ := by
+  decide
 
 /-- **Finding (ambiguous cross-reference).** 101 says "sendo aplicável à contagem do prazo o disposto no n.º 3 do artigo
 58.º". Artigo 58 n.º 3 does not count anything: it admits actions "para além do prazo". The counting rule is 58 n.º 2. (In
