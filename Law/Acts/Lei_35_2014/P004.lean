@@ -7,7 +7,8 @@ import Law.Trabalho.LTFP
 # LTFP (Lei 35/2014, anexo): disciplinary appeals and reviews, cedência de interesse público, suspension,
 # unpaid leave, pré-reforma, extinction of the vínculo, absences of workers' representatives
 
-Articles formalized: 226, 230, 231, 237, 238, 241, 243, 278, 280, 281, 282, 284, 286, 289, 291, 292, 294-A,
+## Formalized
+Articles 226, 230, 231, 237, 238, 241, 243, 278, 280, 281, 282, 284, 286, 289, 291, 292, 294-A,
 299, 300, 301, 308, 309, 310, 316. None triaged.
 
 ## Units
@@ -46,18 +47,20 @@ is rounded. Seniority in days; a year of seniority is 365 days.
 * 316: absences inside the credit of hours follow artigo 315.º and are outside this article.
 
 ## Findings
-* `licencas_conflito_posto`, `licencas_conflito_antiguidade`: artigo 282.º n.º 3 says "À licença prevista na
-  presente subsecção", but the subsection (Subsecção III, "Licenças") holds every unpaid leave of artigos
-  280.º to 283.º. Read as written it contradicts artigo 281.º n.os 3 to 5 in the cases the theorems list: an
-  ordinary leave of 18 months would keep the post and count for seniority, and a leave for an international
-  body of two years or more would lose both. The sentence was copied from DL 100/1999 artigo 85.º n.º 3,
-  where the spouse leave had a subsection of its own. The heading of artigo 282.º supports limiting it to the
-  spouse leave; the finding is about the words, not about a result without a remedy.
-* `recusa_sem_sancao_disciplinar`: artigo 230.º n.º 5 punishes a newspaper that refuses to publish the notice
-  with "a sanção disciplinar correspondente ao crime de desobediência qualificada". A crime has no
-  disciplinary sanction, and the sanctions of artigo 180.º apply only to public workers and heads of service,
-  so read literally there is none for the newspaper. The previous text (Lei 58/2008 artigo 67.º n.º 5) said
-  "a pena correspondente".
+* Artigo 282.º n.º 3 says "À licença prevista na presente subsecção", but the subsection (Subsecção
+  III, "Licenças") holds every unpaid leave of artigos 280.º to 283.º. Confirmed only as a drafting
+  error, which is there in either reading. If n.º 3 is only about the spouse leave of artigo 282.º,
+  as its heading suggests, "subsecção" is the wrong word. If it is about every leave, it contradicts
+  artigo 281.º n.os 3 to 5 (`licencas_conflito_posto`, `licencas_conflito_antiguidade`). The
+  sentence was copied from DL 100/1999 artigo 85.º n.º 3, where the spouse leave had a subsection of
+  its own. The effects on the post and on seniority are not claimed as a defect: they depend on the
+  second reading, and `efeitosLicenca` follows the first.
+* `recusa_sem_sancao_disciplinar` (depends on the reading): artigo 230.º n.º 5 punishes a newspaper
+  that refuses to publish the notice with "a sanção disciplinar correspondente ao crime de
+  desobediência qualificada". Read literally, there is none for the newspaper: the sanctions of
+  artigo 180.º apply only to public workers and heads of service. Read as "a pena correspondente",
+  the words of the previous text (Lei 58/2008 artigo 67.º n.º 5), the sentence works
+  (`penaDesobedienciaQualificada`).
 
 ## Left out
 231 n.º 4, last part, and 238 n.º 1, last part (the remaining steps follow other articles); 241 n.º 1
