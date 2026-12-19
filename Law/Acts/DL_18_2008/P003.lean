@@ -47,9 +47,12 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
 * `art192_vazio`: article 192 lets special-sector entities go below the minimum of article 191 n.º 3, but never
   below 10 days. Article 191 n.º 3 is itself 10 days, so no period qualifies, and the agreement procedure of
   article 192 n.ºs 3 to 5 has nothing to apply to.
-* `art155_limiar_exato`: article 155 a) allows the urgent tender when the value "não exceda" the EU threshold, while
-  article 20 n.º 1 b) allows a tender without EU notice only when the value is "inferior" to it. The two disagree at
-  exactly one value, the threshold itself.
+* `art155_limiar_exato` (depends on the reading): article 155 a) allows the urgent tender when the
+  value "não exceda" the EU threshold, while article 20 n.º 1 b) allows a tender without EU notice
+  only when the value is "inferior" to it. If the urgent tender never has an EU notice (article 157
+  n.º 1 names only the Diário da República), the two disagree at exactly one value, the threshold
+  itself. If it has one there, because article 156 n.º 1 brings in the rules of the public tender,
+  nothing conflicts: article 20 n.º 1 a) allows it at any value (`art155_com_anuncio_ue`).
 
 ## Observations (not counted as findings)
 * `art129A_fronteira`: at exactly the amount of article 128 n.º 1, the contract must be published with its object,
@@ -350,12 +353,18 @@ def adjDe : Contratos.Entidade → Adj
   | .estado => .estado
   | .outra => .outra
 
-/-- For goods and services, the urgent tender is open while a tender without EU notice is not (article 20 n.º 1 b)) at
-exactly one value: the EU threshold. -/
+/-- **Finding (depends on the urgent tender having no EU notice).** For goods and services, the
+urgent tender is open while a tender without EU notice is not (article 20 n.º 1 b)) at exactly one
+value: the EU threshold. -/
 theorem art155_limiar_exato (e : Contratos.Entidade) (v : Nat) (q : Bool) :
     (urgente155 .bensServ (adjDe e) v true true (.monofator q) = true ∧ admissible (.bens e) v .concNac = false)
       ↔ v = euThr (.bens e) := by
   cases e <;> cases q <;> simp [urgente155, adjDe, limiar, admissible] <;> omega
+
+/-- The other reading: with an EU notice, article 20 n.º 1 a) allows the tender at any value. -/
+theorem art155_com_anuncio_ue (e : Contratos.Entidade) (v : Nat) :
+    admissible (.bens e) v .concJOUE = true := by
+  cases e <;> rfl
 
 /-- Source: DL 18/2008 [anexo] art. 158 (vigor 2018-01-01). Shortest tender period in hours: 72 for works, 24 for goods and
 services. -/
