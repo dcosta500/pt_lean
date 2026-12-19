@@ -36,11 +36,12 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
 * 157 n.º 4: the text does not say when the five years start; the start is an input.
 
 ## Findings
-* `letra129H_nao_protege_credor`: 129-H n.º 3, under the heading "Proteção dos credores", makes the other companies
-  "solidariamente responsáveis perante a sociedade à qual é atribuído o elemento passivo". Read literally, the beneficiary of the
-  joint liability is the debtor company and not the creditor. Depends on that literal reading of "perante"; art. 122 (joint
-  liability for debts, applicable subsidiarily through 129-B n.º 1) may give the creditor the protection. The same wording is in DL
-  114-D/2023 art. 7, so it is not an error of the consolidated text.
+* `letra129H_nao_protege_credor` (depends on the reading): 129-H n.º 3, under the heading "Proteção
+  dos credores", makes the other companies "solidariamente responsáveis perante a sociedade à qual é
+  atribuído o elemento passivo". Read literally, the creditor has no claim against another
+  beneficiary under n.º 3: the claim belongs to the company that owes the debt. Read with the
+  heading (`Leitura129H.protecaoDosCredores`), the creditor has it. Art. 122 n.ºs 1 and 2 (joint
+  liability for debts, applicable subsidiarily through 129-B n.º 1) may also give it.
 * `letra140K_impede_entrada`: 140-K n.º 11 asks, for a transformation into Portugal, for the "certificado referido na alínea a)" of
   n.º 2, which is the one issued in Portugal as State of departure. Depends on reading the cross-reference as to the certificate issued by
   the Portuguese registry; read as to the kind of certificate (the prior certificate of the State of departure, 140-C n.º 2), as 117-G
@@ -390,9 +391,9 @@ def exigivelPeloCredor129H (l : Leitura129H) (m : Modalidade129A) (devedora s : 
 def exigivelPelaDevedora129H (l : Leitura129H) (m : Modalidade129A) (devedora s : Sociedade129H) (divida activoLiquido : Nat) : Nat :=
   if solidaria129H m devedora s && decide (l = .letra) then min divida activoLiquido else 0
 
-/-- **Finding (depends on reading "perante" literally).** Read as written, n.º 3 gives the creditor nothing against any other company, in any form of division, and gives a claim
-to the company that owes the debt. (Art. 122, through art. 129-B n.º 1, may give the creditor the joint liability of domestic
-divisions.) -/
+/-- **Finding (depends on reading "perante" literally).** Read as written, n.º 3 gives the creditor
+nothing against another beneficiary, and gives a claim to the company that owes the debt. (Art. 122,
+through art. 129-B n.º 1, may give the creditor the joint liability of domestic divisions.) -/
 theorem letra129H_nao_protege_credor (m : Modalidade129A) (devedora : Sociedade129H) (i divida activo : Nat)
     (h : Sociedade129H.beneficiaria i ≠ devedora) :
     exigivelPeloCredor129H .letra m devedora (.beneficiaria i) divida activo = 0 ∧
