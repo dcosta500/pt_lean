@@ -49,16 +49,19 @@ import Law.Common
   suffices) in `isInactiveAny`; the conjunctive reading is `isInactiveAll`.
 
 ## Findings
-* `Annex2.inactive_conflict_with_n6`: under the literal reading of annex II art. 6 n.º 4 ("alguma das seguintes condições"), an
-  account on which the holder made a transaction yesterday but never communicated with the institution in six years is still
-  "inativa" by n.º 4 b), although n.º 6 a) says that an account ceases to be inactive when the holder initiates a transaction.
-  Depends on the reading of "alguma" as a disjunction and of a transaction not counting as a communication under b)
-  (n.º 6 lists them separately). Under the conjunctive reading there is no conflict (`inactiveAll_implies_any` shows it is
-  strictly narrower).
-* None claimed. Condition noted (not a finding): art. 20 n.º 13 (`Art20.first_window_empty_before`): "o mais tardar até seis meses após o decurso do prazo ... mas não antes de
-  1 de dezembro de 2026": for any filing deadline before 1 June 2026 the upper bound is before the lower bound, so no date
-  satisfies both. Which filing deadline applies is art. 46 RIMG, outside this batch, so whether this occurs depends on that
-  article; it is therefore not claimed as a defect.
+* `Annex2.inactive_conflict_with_n6` (depends on the reading): annex II art. 6 n.º 4 makes an
+  account inactive when it meets "alguma das seguintes condições". An account on which the holder
+  made a transaction yesterday, but never communicated with the institution in six years, meets b),
+  although n.º 6 a) says that an account ceases to be inactive when the holder initiates a
+  transaction. The conflict needs n.º 4 b) to apply again at once. It disappears if n.º 6 is the
+  rule on how inactivity ends and prevails (`Annex2.no_conflict_if_n6_prevails`), or if a
+  transaction counts as a communication under b) (n.º 6 lists them separately). The conjunctive
+  reading (`isInactiveAll`) also avoids it, but goes against "alguma".
+* Condition noted (not a finding): art. 20 n.º 13 (`Art20.first_window_empty_before`): "o mais
+  tardar até seis meses após o decurso do prazo ... mas não antes de 1 de dezembro de 2026": for any
+  filing deadline before 1 June 2026 the upper bound is before the lower bound, so no date satisfies
+  both. Which filing deadline applies is art. 46 RIMG, outside this batch, so whether this occurs
+  depends on that article; it is therefore not claimed as a defect.
 
 ## Left out
 Art. 8 n.os 1, 4, 5, 6 (powers and status of officials); art. 9 n.os 1, 2, 4; art. 9-A n.os 1, 3 to 10 (coordination, rights,
@@ -534,12 +537,22 @@ theorem inactiveAll_implies_any (a : AccountActivity) (h : isInactiveAll a = tru
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   simp [h1, h2]
 
-/-- Finding: on the literal reading, an account where the holder transacted yesterday (so n.º 6 a) says it is no longer
-inactive) but never communicated for six years is inactive by n.º 4 b); on the conjunctive reading it is not. -/
+/-- Finding (depends on the reading): on the literal reading, an account where the holder transacted
+yesterday (so n.º 6 a) says it is no longer inactive) but never communicated for six years is
+inactive by n.º 4 b); on the conjunctive reading it is not. -/
 theorem inactive_conflict_with_n6 :
     ∃ a : AccountActivity, isInactiveAny a = true ∧ isInactiveAll a = false ∧
       inactivityEnds true false false = true :=
   ⟨⟨false, false, true, false, false⟩, by decide, by decide, by decide⟩
+
+/-- Source: DL 61/2013 [anexo2] art. 6 n.os 4 e 6 (vigor 2017-08-25). The reading in which n.º 6
+prevails: an account that meets n.º 4 is not inactive once a fact of n.º 6 has happened. -/
+def isInactiveUnlessEnded (a : AccountActivity) (ended : Bool) : Bool := isInactiveAny a && !ended
+
+/-- In that reading the transaction of n.º 6 a) is enough, and there is no conflict. -/
+theorem no_conflict_if_n6_prevails (a : AccountActivity) (communicated ceasesUnderRules : Bool) :
+    isInactiveUnlessEnded a (inactivityEnds true communicated ceasesUnderRules) = false := by
+  simp [isInactiveUnlessEnded, inactivityEnds]
 
 /-- Indicia of n.º 7, for one Member State. -/
 structure Indicia where
