@@ -48,9 +48,10 @@ Articles 6, 12, 14, 16, 18, 21-A, 23, 24, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37
 * 62 n.º 3: the three years are `[access, access + 3 years)`; the exception of artigo 79 n.º 1 is a flag.
 
 ## Findings
-* `gap_on_first_of_january_2017`: artigo 33 n.º 1 covers pensions that start "até 31 de Dezembro de 2016" and n.º 2
-  those that start "após 1 de Janeiro de 2017"; read literally no rule covers a pension starting exactly on
-  2017-01-01 (the usual first day of a pension). Depends on reading "após" as strictly later.
+* `gap_on_first_of_january_2017` (depends on the reading): artigo 33 n.º 1 covers pensions that
+  start "até 31 de Dezembro de 2016" and n.º 2 those that start "após 1 de Janeiro de 2017". If
+  "após" excludes the day itself, no rule covers a pension that starts on 2017-01-01. If it means "a
+  partir de", there is no gap (`no_gap_if_day_included`). No other paragraph of the article decides.
 
 ## Left out
 * 28 n.º 5 (conventional values of another act), 35 n.º 3 (formula not in the text), the annexes, 45's gradual
@@ -478,8 +479,24 @@ theorem regimeFrom2017_iff (d : Date) : regimeFrom2017 d = true ↔ 20170101 < d
   simp only [regimeFrom2017, decide_eq_true_eq]
   exact Iff.rfl
 
-/-- FINDING: no rule of n.º 1 or n.º 2 covers a pension that starts exactly on 2017-01-01 (for real dates), reading
-"após 1 de Janeiro de 2017" as strictly later than that day. -/
+/-- Source: DL 187/2007 [decreto] art. 33 n.º 2 (vigor 2009-01-01). The other reading of "após 1 de
+Janeiro de 2017": from that day on, the day included. -/
+def regimeFrom2017Inclusive (start : Date) : Bool := decide ((⟨2017, 1, 1⟩ : Date) ≤ start)
+
+/-- With the day included, every real date has a rule: the finding below disappears. -/
+theorem no_gap_if_day_included (d : Date) (hm1 : 1 ≤ d.m) (hm2 : d.m ≤ 12) (hd1 : 1 ≤ d.d)
+    (hd2 : d.d ≤ 31) : regimeUntil2016 d = true ∨ regimeFrom2017Inclusive d = true := by
+  by_cases h : d.key ≤ 20161231
+  · exact Or.inl ((regimeUntil2016_iff d).mpr h)
+  · refine Or.inr ?_
+    simp only [regimeFrom2017Inclusive, decide_eq_true_eq]
+    show 20170101 ≤ d.key
+    simp only [Date.key] at h ⊢
+    omega
+
+/-- FINDING (depends on the reading): no rule of n.º 1 or n.º 2 covers a pension that starts exactly
+on 2017-01-01 (for real dates), reading "após 1 de Janeiro de 2017" as strictly later than that day.
+-/
 theorem gap_on_first_of_january_2017 (d : Date) (hm1 : 1 ≤ d.m) (hm2 : d.m ≤ 12) (hd1 : 1 ≤ d.d) (hd2 : d.d ≤ 31) :
     (regimeUntil2016 d = false ∧ regimeFrom2017 d = false) ↔ d = ⟨2017, 1, 1⟩ := by
   constructor
