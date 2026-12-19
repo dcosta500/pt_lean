@@ -19,7 +19,7 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       LEAN_TOOLCHAIN: leanprover/lean4:v4.23.0   # the only toolchain that runs outside the sandbox; lean-toolchain must match (#22)
     steps:
@@ -195,16 +195,32 @@ jobs:
           if [ -e "$RUNNER_TEMP/escape" ] || [ -e .git/escape ]; then bad "a file written in the sandbox is visible outside it"; fi
           exit "$fail"
 
-      - name: Build Lean modules in the sandbox
-        timeout-minutes: 60
+      - name: Fetch the main of the original project
+        if: github.event_name == 'push' || startsWith(github.head_ref, 'sync/')
         env:
           EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Only for a sync PR and the push of its merge: every other PR is squashed, so it brings no merge commit.
+          # The build compares files with this ref; ci_check.py decides if the PR is a sync PR (--pr-head).
+          if [ "$EVENT" = pull_request ] || [ -n "$(git rev-list --merges "$BEFORE..HEAD")" ]; then
+            git fetch --no-tags https://github.com/luistodobom/pt_lean.git +refs/heads/main:refs/upstream/main
+          fi
+
+      - name: Build Lean modules in the sandbox
+        timeout-minutes: 90   # a full build without cache takes about 60 (#89)
+        env:
+          EVENT: ${{ github.event_name }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: |
           case "$EVENT" in
-            pull_request) args=(--build --base "origin/$BASE_REF") ;;
+            pull_request) args=(--build --base "origin/$BASE_REF" --pr-head "$AUTHOR" "$HEAD_REF" "$HEAD_REPO") ;;
             push) args=(--build --base "$BEFORE") ;;
             *) args=(--build-all) ;;
           esac
+          if git rev-parse -q --verify refs/upstream/main; then args+=(--upstream refs/upstream/main); fi
           "$RUNNER_TEMP/sandbox" python3 -I tools/ci_check.py "${args[@]}"

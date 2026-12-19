@@ -4,9 +4,9 @@ import re
 from . import sources
 from .files import SPECIAL_MODES, binary_failures, content_failures, matches, mode_failures, outside_scope, scope_of
 from .lean_rules import new_decls
-from .pr_rules import (AGENT_PATHS, CAP, DCO_FROM_PR, DEPENDABOT_PATHS, GATE_AUTHOR, GATE_LABELS, HUMAN, REPO, SENSITIVE,
+from .pr_rules import (AGENT_PATHS, CAP, DCO_FROM_PR, DEPENDABOT_PATHS, GATE_AUTHOR, GATE_LABELS, HUMAN, SENSITIVE,
                        SETTINGS, UNCAPPED, agent_changes, dco_failures, gate_failures, human_needed, human_reasons,
-                       is_dependabot, settings_weakened, size_failures, sync_reasons)
+                       is_dependabot, settings_weakened, size_failures)
 from .style import style_findings
 
 
@@ -41,20 +41,6 @@ def finish(fails, warns):
         print("FAIL", f)
     print("OK" if not fails else f"{len(fails)} failed")
     return 1 if fails else 0
-
-
-def is_sync(ch):
-    """A sync PR: a fork cannot claim the exemption just by naming its branch sync/..."""
-    pr = ch["pr"]
-    return ch["branch"].startswith("sync/") and (pr["head"].get("repo") or {}).get("full_name") == REPO \
-        and pr["user"]["login"] == GATE_AUTHOR
-
-
-def sync_check(ch, fails, warns):
-    print("sync PR: scope, size, content, gate and DCO checks do not apply; decisão-humana still does")
-    report_human(sync_reasons(ch["paths"], settings_reasons(ch, ch["paths"]), agent_reasons(ch, ch["paths"])),
-                 ch["labels"], ch["pr"], fails, warns)
-    return finish(fails, warns)
 
 
 def scope_check(ch, issue, bot, fails, warns):
@@ -130,6 +116,18 @@ def gate_check(ch, bot, fails, warns):
         warns += ["DCO: " + d for d in dco_failures(ch["commits"]())]
 
 
+def sync_check(ch, issue, fails, warns):
+    """A sync PR: the files that are as in the main of the original need only decisão-humana, the rest follows the rules."""
+    rest, decls = {**ch, "paths": ch["rest"]}, []
+    print(f"sync PR: {len(ch['paths']) - len(ch['rest'])} files are as in the main of the original, {len(ch['rest'])} are not")
+    if ch["rest"]:
+        scope_check(rest, issue, False, fails, warns)
+        decls = content_check(rest, fails, warns)
+        gate_check(rest, False, fails, warns)
+    human_check(ch, decls, fails, warns)
+    return finish(fails, warns)
+
+
 def check(args):
     fails, warns = [], []
     ch = sources.pr_change(args.pr) if args.pr else sources.local_change(args.base)
@@ -137,9 +135,9 @@ def check(args):
     if pr:
         m = re.search(r"(?i)\b(?:closes|fixes|resolves)\s+#(\d+)", pr["body"] or "")
         issue = int(m.group(1)) if m else None
-        if is_sync(ch):
-            return sync_check(ch, fails, warns)
     print(f"{len(ch['paths'])} files changed against {args.base if not pr else 'the base of the PR'}")
+    if ch["sync"]:
+        return sync_check(ch, issue, fails, warns)
 
     bot = bool(pr) and is_dependabot(pr["user"]["login"], ch["branch"], (pr["head"].get("repo") or {}).get("full_name"))
     scope_check(ch, issue, bot, fails, warns)

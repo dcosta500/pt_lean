@@ -165,11 +165,21 @@ It fails when:
   `tools`, `permissionMode` or `mcpServers` in the frontmatter of a file in `.claude/agents/` or `.claude/skills/`.
   These pass only with the label `decisão-humana`, which a maintainer sets after a human decision. No mechanical test
   can tell whether a change to a check weakens it, so every such change goes to a human.
-- the API returns fewer files or commits than the PR has.
+- the API returns fewer files or commits than the PR has (for a `sync/` PR, see below).
 
 A Dependabot PR (author `dependabot[bot]`, branch `dependabot/...` of this repository) is exempt from `Closes #<n>`, the
 scope and the DCO, but may only change `.github/workflows/**` and `.github/dependabot.yml`; the gate and
 `decisão-humana` still apply.
+
+A `sync/` PR brings in the `main` of the original project. It counts as one only when its branch is `sync/...` in this
+repository and its author is `dcosta500`; a fork gets nothing from the name of its branch. In it, a file is exempt when
+it is the same (content and mode) at the tip of the original's `main`, which the checks ask the original for and never
+take from the PR. A deleted file is exempt only when the original had it and deleted it. The exemption covers the scope,
+the content, the style, the size, the gate, the DCO and the compiler warnings, but not `decisão-humana`. If the PR
+changes any other file, that file follows all the rules, and the PR needs `Closes #<n>`, the gate and the DCO (the
+commits of the original do not count for the DCO). The GitHub API lists at most 3 000 files of a PR, so for a `sync/` PR
+`policy` compares the git trees of the commits, also through the API, and fails when a tree comes cut or has fewer
+changes than the PR. If the original changes one of the files while the PR is open, merge its `main` again.
 
 It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`,
 `.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/worktree.sh`, `lakefile.toml`, `lean-toolchain` or `LICENSE`.
@@ -183,6 +193,11 @@ the same file has it too: the same text, at the same place of the same declarati
 changed, may have no warnings at all. `declaration uses 'sorry'` always fails, even when the base has it. The check
 fails closed: a module that `lean` does not compile to the end fails, and a base warning that cannot be read does not
 count as old.
+
+In a `sync/` PR, and in the push of its merge to `main`, the modules that are the same as in the original compile only
+once, in `lake build`, and their warnings do not fail. Compilation errors, `declaration uses 'sorry'` and a module that
+`lean` does not compile to the end still fail: `ci` reads the last two from what Lake records of each module, and a
+record that is missing or cannot be read fails. `ci.yml` fetches the original's `main` before the sandbox starts.
 
 `ci` compiles inside a bubblewrap sandbox. Before that, it checks that `lean-toolchain` names the toolchain that
 `ci.yml` pins, because elan runs that toolchain's `lean --version` outside the sandbox: a new toolchain changes both
@@ -203,8 +218,8 @@ environment.
   head; until then `policy` fails, because the last `## Gate QA` comment cites an old SHA. The maintainers post the
   `## Gate QA` comment first and set the labels after it, because `policy` runs again on a label change and not on a
   new comment.
-- `sync/` PRs (maintainers only, bringing in the original's `main`) are exempt from the gate and the DCO, but not from
-  the `decisão-humana` rule.
+- `sync/` PRs (maintainers only) need the gate and the DCO only when they change a file that is not as in the original's
+  `main` (see [Checks](#checks)). The `decisão-humana` rule always applies.
 - The maintainers read the diff and the CI results. They never check out or run a PR from a fork, and never compile its
   code locally: only the CI compiles it, in the sandbox.
 - A workflow run of a PR from a fork is approved only after reading the diff and with `policy` green on that SHA. The
@@ -221,7 +236,7 @@ environment.
 - The limit is 1 500 added lines. Files in `results/triage/**` do not count.
 - The limit has no exceptions. An issue that needs more than 1 500 added lines is done in several PRs, each of them
   leaving `main` consistent on its own. `decisão-humana` is not a way round the limit, and the maintainers do not
-  approve a size. `sync/` PRs have no limit.
+  approve a size. In a `sync/` PR, the files that are as in the original's `main` do not count.
 - A PR of tooling or of process is split in the plan, before it is written: documentation, checks and workflows go in
   different PRs.
 
