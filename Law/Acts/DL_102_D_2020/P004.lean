@@ -101,8 +101,8 @@ def muitoGraves : List Alinea := [
   ⟨"gg", .ativa, "A gestão como subproduto após reversão da desclassificação pela ANR, nos termos do n.º 7 do artigo 91.º;"⟩,
   ⟨"hh", .ativa, "O abandono e a descarga de RCD em local não licenciado ou autorizado para o efeito."⟩]
 
-/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 2 (vigor 2026-11-01). The lettered acts of n.º 2, in the order of the text. -/
-def graves : List Alinea := [
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 2 (vigor 2026-11-01). Acts a) to ee). -/
+def gravesAteEe : List Alinea := [
   ⟨"a", .ativa, "O incumprimento, pelos operadores, das prioridades da hierarquia de resíduos nos termos do n.º 1 do artigo 7.º;"⟩,
   ⟨"b", .ativa, "O incumprimento do dever de assegurar a gestão de resíduos, a quem, nos termos do previsto no artigo 9.º, caiba essa responsabilidade;"⟩,
   ⟨"c", .ativa, "O incumprimento do dever de entrega dos resíduos recolhidos ou transportados a operadores de tratamento de resíduos, nos termos do n.º 7 do artigo 9.º;"⟩,
@@ -134,6 +134,10 @@ def graves : List Alinea := [
   ⟨"cc", .ativa, "O incumprimento, pelo notificador, das obrigações relativas aos documentos de acompanhamento devidas após a autorização de uma transferência, nos termos dos n.os 1 e 2 do artigo 16.º do Regulamento MTR;"⟩,
   ⟨"dd", .ativa, "O incumprimento, pelo notificador, da obrigação de efetuar nova notificação, nos termos do artigo 17.º do Regulamento MTR;"⟩,
   ⟨"ee", .ativa, "A transferência, pelo produtor dos resíduos e/ou pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR, sem que as informações constantes no documento de acompanhamento do anexo vii exigido no artigo 18.º do Regulamento MTR tenham sido disponibilizadas eletronicamente através do sistema a que se refere o artigo 27.º do Regulamento MTR;"⟩,
+]
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 2 (vigor 2026-11-01). Acts ff) to iii). -/
+def gravesFfAteIii : List Alinea := [
   ⟨"ff", .revogada, ""⟩,
   ⟨"gg", .ativa, "A transferência, pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR, com o documento do anexo vii incompleto ou preenchido de forma incorreta no sistema a que se refere o artigo 27.º do Regulamento MTR, nos termos da alínea g) do n.º 26 do artigo 3.º do mesmo Regulamento;"⟩,
   ⟨"hh", .ativa, "A transferência, pela pessoa que trata da transferência, de resíduos referidos nos n.os 4 e 5 do artigo 4.º do Regulamento MTR sem a existência do contrato elaborado nos termos do n.º 10 do artigo 18.º do Regulamento MTR e respetiva submissão eletronicamente através do sistema a que se refere o artigo 27.º do Regulamento MTR, no caso de transferências com origem em território nacional;"⟩,
@@ -164,6 +168,10 @@ def graves : List Alinea := [
   ⟨"ggg", .ativa, "O incumprimento das normas para a correta remoção dos materiais contendo amianto, para o acondicionamento dos respetivos RCD com amianto gerados, e para o seu transporte e gestão, nos termos do n.º 8 do artigo 49.º;"⟩,
   ⟨"hhh", .ativa, "O incumprimento pelos produtores e operadores de gestão de RCD do previsto no n.º 10 do artigo 49.º;"⟩,
   ⟨"iii", .ativa, "O incumprimento pelos produtores de RCD do previsto no n.º 11 do artigo 49.º;"⟩,
+]
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 2 (vigor 2026-11-01). Acts jjj) to oooo). -/
+def gravesJjjAteOooo : List Alinea := [
   ⟨"jjj", .ativa, "O incumprimento da obrigação de assegurar, na obra ou em local afeto à mesma, a triagem de RCD ou o seu encaminhamento para operador de gestão licenciado, em violação do disposto nos n.os 1 e 2 do artigo 51.º;"⟩,
   ⟨"kkk", .ativa, "A deposição de RCD em aterro em violação do disposto no n.º 3 do artigo 51.º;"⟩,
   ⟨"lll", .ativa, "A realização de operações de triagem e fragmentação de RCD em instalações que não observem os requisitos técnicos a que estão obrigadas nos termos do n.º 4 do artigo 51.º;"⟩,
@@ -197,8 +205,12 @@ def graves : List Alinea := [
   ⟨"nnnn", .ativa, "A utilização dos perfis especiais de produtor/detentor de resíduos, referidos na portaria prevista no n.º 2 do artigo 95.º, para fins diferentes dos previstos."⟩,
   ⟨"oooo", .ativa, "A violação da obrigação de facultar informações nos termos do n.º 2 do artigo 113.º"⟩]
 
-/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 3 (vigor 2026-11-01). The lettered acts of n.º 3, in the order of the text. -/
-def leves : List Alinea := [
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 2 (vigor 2026-11-01). The lettered acts of n.º 2, in the order of the text. -/
+def graves : List Alinea :=
+  gravesAteEe ++ gravesFfAteIii ++ gravesJjjAteOooo
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 3 (vigor 2026-11-01). Acts a) to z). -/
+def levesAteZ : List Alinea := [
   ⟨"a", .ativa, "O incumprimento da obrigação de notificação nos termos do disposto no n.º 2 do artigo 6.º-A;"⟩,
   ⟨"b", .ativa, "O incumprimento pelo produtor do produto ou pelas entidades gestoras de fluxos específicos de resíduos do dever de informação previsto na alínea e) do n.º 2 do artigo 13.º;"⟩,
   ⟨"c", .ativa, "O incumprimento pelo detentor de produtos do dever de armazenar e transportar os produtos de forma a permitir a reutilização dos mesmos e dos seus componentes, nos termos do n.º 1 do artigo 22.º;"⟩,
@@ -225,6 +237,10 @@ def leves : List Alinea := [
   ⟨"x", .ativa, "O incumprimento pelo notificador dos prazos estipulados nos termos dos n.os 4 e 5 do artigo 9.º do Regulamento MTR, na transferência de resíduos identificadas nos n.os 1, 2 e 3 do artigo 4.º do Regulamento MTR;"⟩,
   ⟨"y", .revogada, ""⟩,
   ⟨"z", .ativa, "Não cumprimento, pelo notificador, pela pessoa que trata da transferência, pelo destinatário ou pela instalação que recebe os resíduos, da obrigação de conservação de documentos e informações, nos termos do artigo 20.º do Regulamento MTR;"⟩,
+]
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 3 (vigor 2026-11-01). Acts aa) to yy). -/
+def levesAaAteYy : List Alinea := [
   ⟨"aa", .ativa, "O incumprimento pelo notificador de facto ou de direito da obrigação de preenchimento de novo documento de acompanhamento, nos termos do n.º 9 do artigo 25.º do Regulamento MTR;"⟩,
   ⟨"bb", .ativa, "O incumprimento pelo notificador, pelo destinatário ou pela pessoa que trata da transferência da obrigação de apresentação às autoridades competentes envolvidas de traduções autenticadas nos termos do n.º 2 do artigo 28.º do Regulamento MTR;"⟩,
   ⟨"cc", .ativa, "O incumprimento, pelo transportador, da obrigação de entrega de cópia do documento de acompanhamento, nos termos da alínea c) do artigo 38.º ou da alínea d) do n.º 3 do artigo 51.º do Regulamento MTR;"⟩,
@@ -250,6 +266,10 @@ def leves : List Alinea := [
   ⟨"ww", .ativa, "O incumprimento da introdução de dados sobre atividades de tratamento de resíduos nos termos do artigo 102.º"⟩,
   ⟨"xx", .ativa, "O envio e transporte de resíduos com e-GAR incorretamente preenchida, nos termos do n.º 2 do artigo 38.º"⟩,
   ⟨"yy", .ativa, "O incumprimento da obrigação de verificação prevista no n.º 6 do artigo 54.º"⟩]
+
+/-- Source: DL 102-D/2020 [anexo] art. 117 n.º 3 (vigor 2026-11-01). The lettered acts of n.º 3, in the order of the text. -/
+def leves : List Alinea :=
+  levesAteZ ++ levesAaAteYy
 
 /-- The `k`-th letter label of the statute's lettering: a, b, …, z, aa, bb, …, zz, aaa, … (k from 0). -/
 def letraNum (k : Nat) : String := String.mk (List.replicate (k / 26 + 1) (Char.ofNat (97 + k % 26)))

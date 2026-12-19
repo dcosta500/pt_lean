@@ -920,8 +920,7 @@ def VerbaI.cumpre (e : Date) : VerbaI → Bool
   | .v2_1 p v o x => verbaI_2_1 p v o x
   | .v2_5 f => verbaI_2_5 f
   | .v2_6_calcadoOrtopedico r | .v2_8_proteseCapilarOncologica r => r
-  | .v2_7 r => r
-  | .v2_9 l => l
+  | .v2_7 r | .v2_9 r => r
   | .v2_10 x a => x && a != .outro
   | .v2_11 t l a => (t && l) || a
   | .v2_18 h ph n c => verbaI_2_18 h ph n c

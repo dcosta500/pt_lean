@@ -107,8 +107,6 @@ limit is exact. Values and UC in cents (Nat).
 
 namespace Law.Penal.JusticaMilitar
 
-set_option maxRecDepth 20000
-
 /-! ## Units, frames, general part -/
 
 /-- Months in ticks (1 tick = 1/60 month = ½ day), so ⅓, ¼, ⅕, ½ of every statutory limit is exact. -/
@@ -571,13 +569,9 @@ structure Prov where
   dolo : Bool := true
   deriving Repr
 
-/-- All penalty frames of Livro I, Título II (arts. 25–106) as consolidated.
-Time tags: residual alíneas ("nos demais casos", "em todos os demais casos", "nos casos não previstos
-nas alíneas anteriores") of arts. 71 n.º 1 c), 81 b), 87 n.º 1 g) and 90 n.º 1 c) are tagged `.paz`,
-because the preceding alíneas exhaust "tempo de guerra".
-Source: Lei 100/2003 [anexo] arts. 25–106 (vigor 1900-01-01 / 2004-09-14 per article, see the frame
-definitions above). -/
-def catalogue : List Prov := [
+/-- Source: Lei 100/2003 [anexo] arts. 25–43 (vigor 1900-01-01 / 2004-09-14 per article, see the
+frame definitions above). -/
+def catalogue25to43 : List Prov := [
   ⟨"25", 25, c25, .qualquer, true⟩,
   ⟨"26.1", 26, c26_1, .qualquer, true⟩,
   ⟨"26.2a", 26, c26_2 0, .guerra, true⟩,
@@ -614,6 +608,11 @@ def catalogue : List Prov := [
   ⟨"41.2", 41, c41_2, .guerra, true⟩,
   ⟨"42", 42, c41_1, .guerra, true⟩,
   ⟨"43.1", 43, c41_1, .guerra, true⟩,
+]
+
+/-- Source: Lei 100/2003 [anexo] arts. 44–60 (vigor 1900-01-01 / 2004-09-14 per article, see the
+frame definitions above). -/
+def catalogue44to60 : List Prov := [
   ⟨"44.1", 44, c44_1, .guerra, true⟩,
   ⟨"44.2", 44, c44_2, .guerra, true⟩,
   ⟨"44.3", 44, c44_3, .guerra, true⟩,
@@ -645,6 +644,11 @@ def catalogue : List Prov := [
   ⟨"59b", 59, c59 .guerraFora, .guerra, true⟩,
   ⟨"59c", 59, c59 .paz, .paz, true⟩,
   ⟨"60", 60, c60, .guerra, true⟩,
+]
+
+/-- Source: Lei 100/2003 [anexo] arts. 61–70 (vigor 1900-01-01 / 2004-09-14 per article, see the
+frame definitions above). -/
+def catalogue61to70 : List Prov := [
   ⟨"61a", 61, c61 true true, .guerra, true⟩,
   ⟨"61b", 61, c61 true false, .guerra, true⟩,
   ⟨"61c", 61, c61 false false, .paz, true⟩,
@@ -677,6 +681,11 @@ def catalogue : List Prov := [
   ⟨"70.2", 70, c70_2, .guerra, true⟩,
   ⟨"70.3", 70, c70_3, .qualquer, true⟩,
   ⟨"70.4", 70, c70_4, .qualquer, true⟩,
+]
+
+/-- Source: Lei 100/2003 [anexo] arts. 71–81 (vigor 1900-01-01 / 2004-09-14 per article, see the
+frame definitions above). -/
+def catalogue71to81 : List Prov := [
   ⟨"71.1a", 71, c71_1 .areaOps, .guerra, false⟩,
   ⟨"71.1b", 71, c71_1 .guerraFora, .guerra, false⟩,
   ⟨"71.1c", 71, c71_1 .paz, .paz, false⟩,
@@ -706,6 +715,11 @@ def catalogue : List Prov := [
   ⟨"80.2", 80, c80_2, .qualquer, true⟩,
   ⟨"81a", 81, c81 true, .guerra, false⟩,
   ⟨"81b", 81, c81 false, .paz, false⟩,
+]
+
+/-- Source: Lei 100/2003 [anexo] arts. 83–93 (vigor 1900-01-01 / 2004-09-14 per article, see the
+frame definitions above). -/
+def catalogue83to93 : List Prov := [
   ⟨"83.1a", 83, c83_1a, .qualquer, true⟩,
   ⟨"83.1b", 83, c83_1b, .qualquer, true⟩,
   ⟨"83.2", 83, c83_2, .qualquer, true⟩,
@@ -742,6 +756,11 @@ def catalogue : List Prov := [
   ⟨"93.3a", 93, c93 3, .qualquer, true⟩,
   ⟨"93.3b", 93, c93 4, .qualquer, true⟩,
   ⟨"93.4", 93, c93 5, .qualquer, true⟩,
+]
+
+/-- Source: Lei 100/2003 [anexo] arts. 95–106 (vigor 1900-01-01 / 2004-09-14 per article, see the
+frame definitions above). -/
+def catalogue95to106 : List Prov := [
   ⟨"95", 95, c62, .qualquer, true⟩,
   ⟨"96", 96, c88, .qualquer, true⟩,
   ⟨"98", 98, c88, .qualquer, true⟩,
@@ -759,6 +778,16 @@ def catalogue : List Prov := [
   ⟨"106 guerra", 106, c106 true, .guerra, true⟩,
   ⟨"106 paz", 106, c106 false, .paz, true⟩
 ]
+
+/-- All penalty frames of Livro I, Título II (arts. 25–106) as consolidated.
+Time tags: residual alíneas ("nos demais casos", "em todos os demais casos", "nos casos não previstos
+nas alíneas anteriores") of arts. 71 n.º 1 c), 81 b), 87 n.º 1 g) and 90 n.º 1 c) are tagged `.paz`,
+because the preceding alíneas exhaust "tempo de guerra".
+Source: Lei 100/2003 [anexo] arts. 25–106 (vigor 1900-01-01 / 2004-09-14 per article, see the frame
+definitions above). -/
+def catalogue : List Prov :=
+  catalogue25to43 ++ catalogue44to60 ++ catalogue61to70 ++ catalogue71to81 ++ catalogue83to93 ++
+    catalogue95to106
 
 /-! ## Código Penal comparison frames (re-stated locally) -/
 
@@ -813,7 +842,7 @@ def cp348 : Frame := ⟨mo 1, yr 1, true⟩
 theorem catalogue_wf : catalogue.all (fun p => wf p.f) = true := by decide
 
 theorem catalogue_size : catalogue.length = 180 ∧ (catalogue.map (·.art)).eraseDups.length = 73 := by
-  decide
+  constructor <;> rfl
 
 /-- 13 frames reach 25 years, above the CP's "em regra" 20 years (CP art. 41 n.º 1); the CJM's own
 art. 14 n.º 2 has no "em regra" 20-year ceiling. -/

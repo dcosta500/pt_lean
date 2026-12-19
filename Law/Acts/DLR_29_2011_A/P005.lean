@@ -102,8 +102,8 @@ structure Entry where
   text : String
   deriving Repr
 
-/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 1 (vigor 1900-01-01). Items of n.º 1 by letter, with the statute wording. -/
-def leveItems : List Entry := [
+/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 1 (vigor 1900-01-01). Items a) to z). -/
+def leveItemsAtoZ : List Entry := [
   ⟨1, "a", "A não separação na origem, pelo produtor de resíduos, dos resíduos produzidos, de forma a promover a sua valorização por fluxos e fileiras, em violação do disposto no n.º 5 do artigo 11.º"⟩,
   ⟨1, "b", "O incumprimento do envio do plano interno de prevenção e gestão de resíduos à entidade competente, conforme previsto nos n.os 2 e 3 do artigo 38.º"⟩,
   ⟨1, "c", "O não cumprimento da obrigação de ter o plano interno de prevenção e gestão de resíduos disponível na instalação de produção de resíduos, em violação do disposto no n.º 4 do artigo 38.º"⟩,
@@ -130,6 +130,10 @@ def leveItems : List Entry := [
   ⟨1, "x", "O não cumprimento, pela instalação que efectue uma operação intermédia de valorização ou eliminação de resíduos, da obrigação de envio de cópia dos certificados ao notificador e às autoridades competentes envolvidas, nos termos do disposto no § 2.º da alínea e) do artigo 15.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
   ⟨1, "y", "O não cumprimento, pelo notificador, das obrigações relativas aos documentos de acompanhamento devidas após a autorização de uma transferência, nos termos do disposto nas alíneas a) e b) do artigo 16.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
   ⟨1, "z", "O não cumprimento, pelo transportador, da obrigação de fazer acompanhar cada transporte de resíduos dos documentos referidos na alínea c) do artigo 16.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
+]
+
+/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 1 (vigor 1900-01-01). Items aa) to nn). -/
+def leveItemsAAtoNN : List Entry := [
   ⟨1, "aa", "O não cumprimento, pela instalação de destino de resíduos, da confirmação por escrito da recepção de resíduos, nos termos do disposto na alínea d) do artigo 16.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
   ⟨1, "bb", "A transferência de resíduos referidos nos n.os 2 e 4 do artigo 3.º do Regulamento sem cumprimento dos requisitos de informação referidos no artigo 18.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
   ⟨1, "cc", "O não cumprimento, pelo notificador, pelo destinatário e pela instalação que recebe os resíduos, da obrigação de conservação de documentos e informações, nos termos do disposto no artigo 20.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
@@ -146,8 +150,12 @@ def leveItems : List Entry := [
   ⟨1, "nn", "A deposição de resíduos em espaço público por pessoas singulares ou colectivas"⟩
 ]
 
-/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 2 (vigor 1900-01-01). Items of n.º 2 by letter, with the statute wording. -/
-def graveItems : List Entry := [
+/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 1 (vigor 1900-01-01). Items of n.º 1 by letter, with the statute wording. -/
+def leveItems : List Entry :=
+  leveItemsAtoZ ++ leveItemsAAtoNN
+
+/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 2 (vigor 1900-01-01). Items a) to z). -/
+def graveItemsAtoZ : List Entry := [
   ⟨2, "a", "O abandono ou a descarga de resíduos não perigosos em instalações ou locais não licenciados para a realização de operações de gestão de resíduos"⟩,
   ⟨2, "b", "O incumprimento, pelo operador de gestão de resíduos, das medidas impostas pela entidade licenciadora ou pela concedente, adequadas à eliminação, minimização ou compensação de efeitos negativos para a saúde pública, para a segurança do público em geral ou para o ambiente, resultantes da operação de gestão de resíduos licenciada ou concessionada"⟩,
   ⟨2, "c", "O incumprimento do dever de assegurar a gestão dos resíduos, a quem, nos termos previstos no artigo 12.º, caiba essa responsabilidade, com a excepção da situação prevista na alínea a) do número seguinte"⟩,
@@ -174,6 +182,10 @@ def graveItems : List Entry := [
   ⟨2, "x", "A violação da proibição de importação de resíduos destinados a valorização nos termos do disposto no n.º 1 do artigo 43.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
   ⟨2, "y", "O não cumprimento, pelo produtor ou pelo notificador ou por outras empresas envolvidas numa transferência e ou na valorização ou eliminação de resíduos, das obrigações de protecção do ambiente estabelecidas no artigo 49.º do Regulamento (CE) n.º 1013/2006, do Parlamento Europeu e do Conselho, de 14 de Junho"⟩,
   ⟨2, "z", "A deposição de resíduos de construção e demolição em aterro em violação do disposto no n.º 1 do artigo 69.º"⟩,
+]
+
+/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 2 (vigor 1900-01-01). Items aa) to ss). -/
+def graveItemsAAtoSS : List Entry := [
   ⟨2, "aa", "A admissão de resíduos em aterro em violação do disposto nos n.os 2, 6 e 9 do artigo 69.º"⟩,
   ⟨2, "bb", "O não cumprimento da obrigação de notificação à entidade licenciadora, nos termos do disposto no n.º 7 do artigo 69.º"⟩,
   ⟨2, "cc", "A recusa de recepção de resíduos em violação do disposto no n.º 8 do artigo 69.º"⟩,
@@ -194,6 +206,10 @@ def graveItems : List Entry := [
   ⟨2, "rr", "A violação dos deveres de informação constantes do n.º 1 do artigo 219.º"⟩,
   ⟨2, "ss", "A utilização do logótipo e da designação a que se refere o artigo 224.º, sem que a plataforma tenha sido objecto de autorização nos termos do artigo 221.º"⟩
 ]
+
+/-- Source: DLR 29/2011/A [decreto] art. 229 n.º 2 (vigor 1900-01-01). Items of n.º 2 by letter, with the statute wording. -/
+def graveItems : List Entry :=
+  graveItemsAtoZ ++ graveItemsAAtoSS
 
 /-- Source: DLR 29/2011/A [decreto] art. 229 n.º 3 (vigor 1900-01-01). Items of n.º 3 by letter, with the statute wording. -/
 def muitoGraveItems : List Entry := [
