@@ -44,18 +44,23 @@ cycles: riding, passengers, cargo, lights, light failure), 97 (animals), 99 to 1
   características técnicas" of n.º 6 is not carried over.
 
 ## Findings
-* 107 n.º 1 and n.º 2 a): a two-wheeler with a compression-ignition engine above 50 cm³, at most 45 km/h and at most 4 kW,
-  is both a motociclo ("cilindrada superior a 50 cm3, no caso de motor de combustão interna") and a ciclomotor (where the
-  50 cm³ limit binds only "no caso de motor de ignição comandada"). `duas_rodas_sobreposicao` shows these are the only
-  overlaps and `duas_rodas_sem_lacuna` that there is no gap. For three wheels (n.ºs 2 b) and 3) the split is exact
-  (`tres_rodas_particao`).
-* 105 and 107 n.º 4: the mass limit of the quadriciclo and the minimum tara of the automóvel ("superior a 550 kg") do not meet.
-  Some four-wheelers for passengers are neither, and some are both (`quatro_rodas_sem_classe`,
-  `quatro_rodas_duas_classes`, examples `exemplo_sem_classe`, `exemplo_duas_classes`). Depends on reading 107 n.º 4 as
-  exhaustive and on "massa sem carga" and "tara" being different quantities. The gap is narrow (unladen mass just above
-  450 kg): the tara of DL 132/2017 (anexo, art. 2 n.º 1 e)) adds fluids and, except for ciclomotores, motociclos, triciclos
-  and quadriciclos, a 75 kg driver, so `exemplo_sem_classe` has 455 + 10 + 75 = 540 kg. The overlap holds with or without the
-  driver, because the tara is above 550 kg either way.
+* `duas_rodas_sobreposicao` (107 n.º 1 and n.º 2 a)): a two-wheeler with a compression-ignition
+  engine above 50 cm³, at most 45 km/h and at most 4 kW, is both a motociclo ("cilindrada superior a
+  50 cm3, no caso de motor de combustão interna") and a ciclomotor (where the 50 cm³ limit binds
+  only "no caso de motor de ignição comandada"). These are the only overlaps, and 107 does not say
+  which class prevails.
+* 105 and 107 n.º 4 b) (depends on the reading): some four-wheelers for passengers are neither
+  quadriciclo nor automóvel (`quatro_rodas_sem_classe`, `exemplo_sem_classe`) and some for goods are
+  both (`quatro_rodas_duas_classes`, `exemplo_duas_classes`). The gap needs 107 n.º 4 to be
+  exhaustive. If "veículo dotado de quatro rodas" is the definition, and a) and b) only divide the
+  class, it disappears (`quatro_rodas_sem_lacuna`). The overlap disappears if 107 n.º 4 prevails
+  over 105 as the special rule (`quatro_rodas_sem_sobreposicao`). The Code defines neither "tara"
+  nor "massa sem carga"; both cases remain if they are the same quantity
+  (`exemplos_com_a_mesma_massa`).
+
+## Other properties
+* `duas_rodas_sem_lacuna`: two wheels leave no gap. `tres_rodas_particao`: for three symmetrical
+  wheels the split of 107 n.º 2 b) and n.º 3 is exact.
 
 ## Left out
 Powers to regulate (80 n.º 4, 82 n.º 2, 88 n.º 5, 106 n.º 4), revoked paragraphs (82 n.º 5, 93 n.º 1), the content of art. 62 to which
@@ -864,8 +869,9 @@ theorem tres_rodas_particao (v : Veiculo) (h : v.rodas = 3) (s : v.rodasSimetric
   rw [Bool.eq_iff_iff]
   cases hm : v.motor <;> simp [triciclo, ciclomotor, h, s, hm] <;> omega
 
-/-- FINDING (gap). A four-wheeler for the public road that is not a light quadriciclo is neither quadriciclo nor automóvel exactly
-when it is above the mass limit of 107 n.º 4 b) and yet has tara of at most 550 kg or speed of at most 25 km/h. -/
+/-- FINDING (gap; depends on reading 107 n.º 4 as exhaustive). A four-wheeler for the public road
+that is not a light quadriciclo is neither quadriciclo nor automóvel exactly when it is above the
+mass limit of 107 n.º 4 b) and yet has tara of at most 550 kg or speed of at most 25 km/h. -/
 theorem quatro_rodas_sem_classe (v : Veiculo) (h : v.rodas = 4) (p : v.viaPublicaSemCarris = true)
     (nl : quadricicloLigeiro v = false) :
     (quadriciclo v = none ∧ automovel v = false) ↔
@@ -873,8 +879,9 @@ theorem quatro_rodas_sem_classe (v : Veiculo) (h : v.rodas = 4) (p : v.viaPublic
   simp [quadriciclo, nl, cabeEmPesado, automovel, h, p]
   omega
 
-/-- FINDING (overlap). A four-wheeler for the public road is both heavy-quadriciclo material and automóvel exactly when it is within
-the mass limit and has tara above 550 kg and speed above 25 km/h. -/
+/-- FINDING (overlap; depends on 107 n.º 4 not prevailing over 105). A four-wheeler for the public
+road is both heavy-quadriciclo material and automóvel exactly when it is within the mass limit and
+has tara above 550 kg and speed above 25 km/h. -/
 theorem quatro_rodas_duas_classes (v : Veiculo) (h : v.rodas = 4) (p : v.viaPublicaSemCarris = true) :
     (cabeEmPesado v = true ∧ automovel v = true) ↔
       v.massaSemCarga ≤ limiteMassaPesado v.uso ∧ 550000 < v.tara ∧ 25000 < v.velMax := by
@@ -889,6 +896,34 @@ theorem exemplo_sem_classe :
 theorem exemplo_duas_classes :
     let v : Veiculo := ⟨4, true, .ignicaoComandada, 400000, 15000, 80000, 580000, 590000, .mercadorias, true⟩
     quadriciclo v = some .pesado ∧ automovel v = true := by decide
+
+/-- The gap (passengers, 500 kg) and the overlap (goods, 580 kg) are still there if "tara" and
+"massa sem carga" are the same quantity. -/
+theorem exemplos_com_a_mesma_massa :
+    let p : Veiculo :=
+      ⟨4, true, .ignicaoComandada, 400000, 15000, 80000, 500000, 500000, .passageiros, true⟩
+    let m : Veiculo :=
+      ⟨4, true, .ignicaoComandada, 400000, 15000, 80000, 580000, 580000, .mercadorias, true⟩
+    (quadriciclo p = none ∧ automovel p = false) ∧
+      quadriciclo m = some .pesado ∧ automovel m = true := by decide
+
+/-- Source: Lei 72/2013 [anexo] art. 107 n.º 4 (vigor 2021-01-08). The reading in which four wheels
+are enough for a quadriciclo and a) and b) only divide the class. -/
+def quadricicloSoPelasRodas (v : Veiculo) : Bool := v.rodas == 4
+
+/-- In that reading no four-wheeler is without a class. -/
+theorem quatro_rodas_sem_lacuna (v : Veiculo) (h : v.rodas = 4) :
+    quadricicloSoPelasRodas v = true ∨ automovel v = true := by
+  simp [quadricicloSoPelasRodas, h]
+
+/-- Source: Lei 72/2013 [anexo] art. 105 and art. 107 n.º 4 (vigor 2021-01-08). Automóvel in the
+reading in which 107 n.º 4 prevails as the special rule. -/
+def automovelSalvoQuadriciclo (v : Veiculo) : Bool := automovel v && (quadriciclo v).isNone
+
+/-- In that reading no vehicle is both. -/
+theorem quatro_rodas_sem_sobreposicao (v : Veiculo) (h : (quadriciclo v).isSome = true) :
+    automovelSalvoQuadriciclo v = false := by
+  cases hq : quadriciclo v <;> simp_all [automovelSalvoQuadriciclo]
 
 inductive ClasseAuto | ligeiro | pesado
   deriving DecidableEq, Repr
