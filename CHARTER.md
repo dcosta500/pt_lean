@@ -26,7 +26,7 @@ Raise coverage and quality so that each contribution follows the conventions of 
 | `correção` (correction) | One concrete error in an existing formalization | the files with the error |
 | `achado` (finding) | A reported inconsistency, gap or error in the law itself, with the quoted text and the reading it depends on | the module that should state it |
 | `ferramentas` (tooling) | Scripts, CI and checks | `tools/`, `.github/` |
-| `estilo` (style) | Maintainers only: reformat code of the original to the style rules, and nothing else | the modules named in the issue |
+| `estilo` (style) | Maintainers only: reformat code of the original to the style rules, and split proofs, definitions and modules above the size limits of `.claude/rules/lean.md`. No statement changes, and nothing else does | the modules named in the issue |
 | `sync` | Maintainers only: bring the original's `main` into this fork | what the original changed |
 | `equipa` (team) | Maintainers only: the maintainers' context files: charter, process, protocol, roles, agents, rules | `CLAUDE.md`, `CHARTER.md`, `.claude/` |
 
@@ -37,8 +37,9 @@ Raise coverage and quality so that each contribution follows the conventions of 
 - It does not change the data, the snapshot or the DRE pipeline (`data/`, `tools/dre_*.py`, `tools/gen_*.py`, `Gen/`,
   `PtLaw/`).
 - It does not reorganize the code of the original: renaming, reformatting or refactoring existing modules makes
-  contributing back harder. A correction touches only what is wrong. Reformatting is allowed only in issues of their own
-  for style (kind `estilo`), never mixed with corrections.
+  contributing back harder. A correction touches only what is wrong. Reformatting, and splitting what is above the size
+  limits, are allowed only in issues of their own for style (kind `estilo`), never mixed with corrections. Renaming and
+  any other refactoring stay out.
 - It does not add Mathlib or change the toolchain (`lean-toolchain`, `lakefile.toml`).
 - It does not run `tools/batches.py plan`, which renumbers the open batches.
 - It does not edit the files that the author of the original generates or curates: `results/batches.json`,

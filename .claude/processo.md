@@ -89,11 +89,11 @@ generates or curates (`results/batches.json`, `results/coverage.json`, `results/
 ### Style
 
 The style rules apply to the lines that your PR adds or changes. Lines that you do not change are never a reason to ask
-for changes, and the code of the original project is reformatted only in issues of their own (kind `estilo`), never
-mixed with corrections. `policy` checks the rules that `.claude/rules/lean.md` marks with `ci_check`, and `ci` fails on
-the compiler warnings that a PR adds (see [Checks](#checks)). The rules are written in
-[`.claude/rules/lean.md`](rules/lean.md) (Lean) and [`.claude/rules/python.md`](rules/python.md) (Python), each with
-good and bad examples. In short:
+for changes, and the code of the original project is reformatted, or split where it is above the size limits, only in
+issues of their own (kind `estilo`), never mixed with corrections and without changing any statement. `policy` checks
+the rules that `.claude/rules/lean.md` marks with `ci_check`, and `ci` fails on the compiler warnings that a PR adds
+(see [Checks](#checks)). The rules are written in [`.claude/rules/lean.md`](rules/lean.md) (Lean) and
+[`.claude/rules/python.md`](rules/python.md) (Python), each with good and bad examples. In short:
 
 - **Names.** Types in `UpperCamelCase`, functions and values in `lowerCamelCase`, theorems in `snake_case`, ASCII only.
   A name says what the thing is, not just the article number. The term of the law for a legal concept, written in

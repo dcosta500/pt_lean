@@ -28,7 +28,8 @@ vêm do parecer da issue 9 e das decisões do humano de 2026-12-14.
 
 - **Obrigatórias no código novo:** valem para as linhas que o PR acrescenta ou muda. As linhas que não mudas nunca dão
   FAIL por estilo. Decisão do humano: «É obrigatório para o código novo. O código original reformula-se à parte».
-- **O código original** reformula-se só em issues `tipo:estilo`, nunca misturado com correções (`CHARTER.md`). Numa
+- **O código original** reformula-se só em issues `tipo:estilo`, nunca misturado com correções (`CHARTER.md`). Uma
+  issue dessas também pode dividir provas, definições e módulos acima dos tetos, sem mudar nenhum enunciado. Numa
   revisão, o estilo corrige-se apenas nas declarações que ela já toca por um erro de conteúdo.
 - **`Source:` e cabeçalho:** cabem em «comentários só quando necessários». Decisão do humano: «Sim, com teto».
 - **Blocos de código:** decisão do humano: «eu nao quero blocos de código enormes... Nem é por não caberem no PR, é por
