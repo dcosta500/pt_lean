@@ -1,0 +1,563 @@
+import Law.Common
+import Law.Prazos.Counting
+
+/-!
+# Varios batch 1846: small acts (gas concession, fishing vessels, bluetongue, social security financing,
+# intra-EU veterinary controls, plant-protection training, gaming inspection, electronic notifications)
+
+## Articles formalized
+* DL 232/1990 art. 9 (accident report to the DGE within 15 days), 11 (three coima frames in escudos, negligence
+  punishable), 12 (distribution of coima proceeds 60/20/20).
+* DL 116/1997 art. 1 (scope by length and new/existing status), 2 (definitions of new and existing fishing vessel,
+  including the 50 t / 1 % assembly threshold), 9 (newness for the accommodation annex), 13 (entry into force 90 days
+  after publication: 1997-08-10).
+* DL 146/2002 art. 8 (protection zone radius ≥ 100 km, surveillance zone ≥ 50 km beyond, no live attenuated
+  vaccination in the last 12 months), 15 (coima frame 25 € to 3 740,98 € / 44 891,81 €), 16 (accessory sanctions,
+  interdiction ≤ 2 years), 17 (auto de notícia sent within 10 days), 18 (distribution 10/10/20/60).
+* DL 367/2007 art. 11 n.º 4 (employment-stimulus revenue loss financed 50 % by the State), 16 (FEFSS reserve of at
+  least two years of pensions), 19 (QCA III counterpart split 50/50).
+* DL 37/2009 art. 6 (registration 15 working days before activity, retention periods 6 months / 2 years, registration
+  obligations), 14 (accessory sanctions, b) to f) ≤ 2 years).
+* DL 256/2009 art. 14-A (10-day communication of certification, 5-year records, 30-day communication of trainees,
+  n.º 8: training counts only if certified and communicated in advance).
+* DL 129/2012 art. 13 (casino weights 9 / 4 / 1,8 / 0,6, machine rooms 50 %, payment by the 10th, ASAE transfer
+  ≤ 50 %, early start for Porto Santo and Açores-Faial), 17 (pay percentages of intermediate directors).
+* DL 93/2017 art. 5 (retention 2 / 15 years), 6 (no opt-out, 10-day postal window, 24-hour effect), 21 (entry into
+  force 2017-07-01, system by end of 2017).
+
+## Modelling choices and readings
+* Day-count deadlines ("15 dias", "10 dias", "30 dias") are calendar days counted from the trigger day excluded; none
+  of these articles says how to count. The registration notice of DL 37/2009 art. 6 n.º 7 uses `Law.Prazos.addC` with a
+  working-day predicate supplied by the caller; the request is timely if the 15th working day after it falls no later
+  than the start of activity.
+* Escudo amounts (DL 232/1990) are kept in escudos; no conversion is stated in the article.
+* Years and months are added on the calendar label (`plusYears`, `plusMonths`), compared by `Date.key`; the 29 February
+  edge is not treated.
+* DL 116/1997 art. 2 c): the "50 t ... ou 1 % desse total, quando esta quantidade for inferior à primeira" threshold is
+  `min (50 t, 1 %)`; art. 9 n.º 3 c) iii) uses the same rule ("consoante o valor que for mais baixo"):
+  `assembly_threshold_iff`.
+* DL 116/1997 art. 1 n.º 2 leaves out existing (non-new) vessels between 15 m and 18 m; this follows definition 2 d)
+  (existing means ≥ 18 m) and is a deliberate scope choice, not a finding (`scope_gap_15_18`).
+* DL 146/2002 art. 8 n.º 4 ("poderá ser alterada") is a judgment input; whether an altered delimitation may go below the
+  100 km / 50 km minima is not decided.
+* DL 129/2012 art. 13: weights in tenths (9 = 90). Contributions are exact numerators over the total weight; the statute
+  does not say how to round.
+
+## Notes (not findings)
+* DL 146/2002 art. 18 still names the "DGV" while art. 17 (vigor 2012-10-16) names the DGAV: an unupdated name.
+* DL 129/2012 art. 17 n.º 5 refers to "alíneas g) e h) do número anterior", but n.º 4 has no alíneas; the levels
+  g) Diretor de nível iv and h) Diretor de nível v are in n.º 3. The intent is unambiguous; encoded as n.º 3 g)/h).
+* DL 116/1997 art. 2 c) (reference date: the portaria of art. 9) and art. 9 n.º 3 (reference date: the annex / the
+  diploma) define "novo" for different purposes ("Para efeitos do número anterior"), so they may differ.
+* DL 232/1990 art. 11 n.º 5 and DL 116/1997 art. 9 n.º 1 only point to other instruments.
+
+## Findings
+1. DL 116/1997 art. 2 c) i) and iii): the chapeau and items i) and iii) carry no reference date («relativamente ao
+   qual: i) Seja celebrado um contrato de construção ou de transformação ...»); only ii) mentions the date of the
+   portaria. Read literally, every vessel ≥ 15 m built under a contract, or whose keel was laid, is "novo", so ii) is
+   redundant and the class "navio de pesca existente" (d) contains only vessels that were never contracted nor started,
+   emptying art. 1 n.º 2 c). `literal_existing_only_unstarted`, `art2_readings_differ`. Depends on reading i) and
+   iii) literally (no implied "na data de entrada em vigor da portaria ou após essa data").
+2. DL 116/1997 art. 9 n.º 3: a) uses the entry into force of the annex (2020-12-08), but b) and c) use the entry into
+   force of «o presente diploma» (DL 116/97 itself: 1997-08-10). A vessel contracted between 1997-08-10 and 2020-12-07
+   is never "new" for the annex, whatever its delivery date, while a vessel built without contract whose keel was laid
+   in the same period is "new". `art9_contract_window_never_new`, `art9_literal_asymmetry`. Depends on reading
+   «presente diploma» as DL 116/97 rather than the amending DL 101-F/2020.
+3. DL 93/2017 art. 21 n.º 1: «entra em vigor no dia 1 de julho de 2017», but the act was published on 2017-08-01 (DR
+   n.º 147/2017): the fixed entry-into-force date precedes publication by a month. `entry_into_force_precedes_publication`.
+   Depends on taking the date literally.
+
+## Left out
+Pure competence and procedure (DL 232/1990 art. 12 n.º 1; DL 146/2002 art. 17 n.º 1, 2, 4; DL 37/2009 art. 6 n.º 1-5,
+8, 10), the list of solidarity expenses in DL 367/2007 art. 11 n.º 1-3 (classification, no computation), the content of
+the notifications system guarantees (DL 93/2017 art. 5 n.º 3-6).
+-/
+
+namespace Law.Acts.Varios.P1846
+
+open Law
+
+/-! ## Shared calendar helpers -/
+
+/-- Same calendar label `k` years later (29 February not treated). -/
+def plusYears (d : Date) (k : Nat) : Date := ⟨d.y + k, d.m, d.d⟩
+
+/-- Same calendar label `k` months later (day not clamped). -/
+def plusMonths (d : Date) (k : Nat) : Date :=
+  let t := d.m - 1 + k
+  ⟨d.y + t / 12, t % 12 + 1, d.d⟩
+
+/-! ## DL 232/1990 -/
+
+/-- Source: DL 232/1990 [corpo] art. 9 n.º 4 (vigor 1900-01-01). After any accident the concessionária must send the
+DGE a detailed report "no prazo máximo de 15 dias": timely iff sent within 15 days after the accident (day numbers). -/
+def accidentReportTimely (accidentDay reportDay : Nat) : Bool :=
+  accidentDay ≤ reportDay && reportDay ≤ accidentDay + 15
+
+/-- Infractions sanctioned by DL 232/1990 art. 11. -/
+inductive Inf232
+  | art2n1          -- n.º 1: infraction to art. 2 n.º 1
+  | art9n1or4       -- n.º 2: violation of art. 9 n.º 1 (maintenance) or n.º 4 (accident report)
+  | art7n4orArt8    -- n.º 3: art. 7 n.º 4, or wrong / incomplete / refused data under art. 8
+  deriving DecidableEq, Repr
+
+/-- A coima frame (minimum, maximum). -/
+structure Frame where
+  lo : Int
+  hi : Int
+  deriving DecidableEq, Repr
+
+/-- Source: DL 232/1990 [corpo] art. 11 n.º 1 a 4 (vigor 1900-01-01). Coima frames in escudos: 2 000 000$ to
+6 000 000$; 1 500 000$ to 5 000 000$; 1 000 000$ to 4 000 000$. Negligence is punishable (n.º 4), so the frame does
+not depend on intent. -/
+def frame232 : Inf232 → Frame
+  | .art2n1 => ⟨2000000, 6000000⟩
+  | .art9n1or4 => ⟨1500000, 5000000⟩
+  | .art7n4orArt8 => ⟨1000000, 4000000⟩
+
+/-- Source: DL 232/1990 [corpo] art. 11 n.º 4 (vigor 1900-01-01). "A negligência é punível": a coima is lawful
+within the frame whether the conduct was intentional or negligent. -/
+def coima232Lawful (i : Inf232) (_negligent : Bool) (amount : Int) : Bool :=
+  (frame232 i).lo ≤ amount && amount ≤ (frame232 i).hi
+
+/-- A late accident report (art. 9 n.º 4) falls under the frame of art. 11 n.º 2. -/
+def lateReportFrame (accidentDay reportDay : Nat) : Option Frame :=
+  if accidentReportTimely accidentDay reportDay then none else some (frame232 .art9n1or4)
+
+/-- The three frames are strictly ordered in gravity: both bounds fall from n.º 1 to n.º 3, and the frames overlap. -/
+theorem frames232_ordered :
+    (frame232 .art7n4orArt8).lo < (frame232 .art9n1or4).lo ∧ (frame232 .art9n1or4).lo < (frame232 .art2n1).lo ∧
+    (frame232 .art7n4orArt8).hi < (frame232 .art9n1or4).hi ∧ (frame232 .art9n1or4).hi < (frame232 .art2n1).hi ∧
+    (frame232 .art2n1).lo ≤ (frame232 .art7n4orArt8).hi := by decide
+
+/-- Beneficiaries of coima proceeds under DL 232/1990 art. 12 n.º 2. -/
+inductive Benef232 | estado | dge | delegacoes
+  deriving DecidableEq, Repr
+
+/-- Source: DL 232/1990 [corpo] art. 12 n.º 2 (vigor 1900-01-01). Distribution of the proceeds in percent: 60 % State,
+20 % DGE, 20 % regional delegations of the Ministério da Indústria e Energia. -/
+def pct232 : Benef232 → Nat
+  | .estado => 60 | .dge => 20 | .delegacoes => 20
+
+/-- The distribution exhausts the proceeds. -/
+theorem pct232_total : pct232 .estado + pct232 .dge + pct232 .delegacoes = 100 := by decide
+
+/-! ## DL 116/1997 -/
+
+/-- Source: DL 116/1997 [decreto] art. 13 (vigor 1900-01-01). Publication 1997-05-12 (DR n.º 109/1997). -/
+def pub116 : Date := ⟨1997, 5, 12⟩
+
+/-- Source: DL 116/1997 [decreto] art. 13 (vigor 1900-01-01). "entra em vigor 90 dias após a sua publicação". -/
+def entry116 : Date := Date.addDays pub116 90
+
+theorem entry116_eq : entry116 = ⟨1997, 8, 10⟩ := by decide +kernel
+
+/-- A fishing vessel, for the definitions of art. 2. Lengths in cm. -/
+structure Vessel where
+  lengthCm : Nat
+  /-- construction or transformation contract altering the main dimensions, if any -/
+  contract : Option Date
+  delivery : Option Date
+  /-- date of keel laying / identifiable construction / start of assembly, if no contract -/
+  start : Option Date
+  keelLaid : Bool
+  identifiableConstruction : Bool
+  assembledKg : Nat
+  totalStructureKg : Nat
+  deriving Repr
+
+/-- Source: DL 116/1997 [decreto] art. 2 c) iii) (vigor 2020-12-08). Assembly involving at least 50 t of the planned
+structural material, or 1 % of it when that is less: `assembled ≥ min(50 t, 1 % of total)`. -/
+def assemblyThreshold (assembledKg totalKg : Nat) : Bool :=
+  100 * assembledKg ≥ min 5000000 totalKg
+
+theorem assembly_threshold_iff (a t : Nat) :
+    assemblyThreshold a t = true ↔ (a ≥ 50000 ∨ 100 * a ≥ t) := by
+  unfold assemblyThreshold; simp only [decide_eq_true_eq]; omega
+
+/-- Source: DL 116/1997 [decreto] art. 2 c) iii) (vigor 2020-12-08). Building started without a contract. -/
+def startedNoContract (v : Vessel) : Bool :=
+  v.keelLaid || v.identifiableConstruction || assemblyThreshold v.assembledKg v.totalStructureKg
+
+/-- Reading of art. 2 c) i) and iii): literally (no reference date) or with the portaria date implied. -/
+inductive Art2Reading | literal | dated
+  deriving DecidableEq, Repr
+
+/-- Source: DL 116/1997 [decreto] art. 2 c) (vigor 2020-12-08). "Navio de pesca novo": length ≥ 15 m and i) a
+contract (literal: any date; dated: on/after the portaria date), or ii) a contract before the portaria date with
+delivery at least three years after it, or iii) without contract, building started (dated: on/after that date).
+The portaria date (art. 9) is a parameter. -/
+def isNew116 (r : Art2Reading) (portaria : Date) (v : Vessel) : Bool :=
+  decide (v.lengthCm ≥ 1500) &&
+  match v.contract with
+  | some c =>
+      (match r with | .literal => true | .dated => decide (portaria ≤ c)) ||
+      (decide (c < portaria) &&
+        match v.delivery with
+        | some d => decide (plusYears portaria 3 ≤ d)
+        | none => false)
+  | none =>
+      startedNoContract v &&
+      (match r with
+       | .literal => true
+       | .dated => match v.start with | some s => decide (portaria ≤ s) | none => false)
+
+/-- Source: DL 116/1997 [decreto] art. 2 d) (vigor 2020-12-08). "Navio de pesca existente": length ≥ 18 m and not
+new. -/
+def isExisting116 (r : Art2Reading) (portaria : Date) (v : Vessel) : Bool :=
+  decide (v.lengthCm ≥ 1800) && !isNew116 r portaria v
+
+/-- Source: DL 116/1997 [decreto] art. 1 n.º 2 (vigor 1900-01-01). Scope: a) vessels under 15 m (with adaptations),
+b) new vessels ≥ 15 m, c) existing vessels ≥ 18 m. -/
+def inScope116 (lengthCm : Nat) (isNew isExisting : Bool) : Bool :=
+  decide (lengthCm < 1500) || (isNew && decide (lengthCm ≥ 1500)) || (isExisting && decide (lengthCm ≥ 1800))
+
+/-- A vessel between 15 m and 18 m that is not new is outside the scope (by definition 2 d), it is not "existing"). -/
+theorem scope_gap_15_18 (r : Art2Reading) (p : Date) (v : Vessel)
+    (h1 : 1500 ≤ v.lengthCm) (h2 : v.lengthCm < 1800) (hn : isNew116 r p v = false) :
+    inScope116 v.lengthCm (isNew116 r p v) (isExisting116 r p v) = false := by
+  unfold inScope116 isExisting116
+  rw [hn]
+  have a : decide (v.lengthCm < 1500) = false := by simp; omega
+  have b : decide (v.lengthCm ≥ 1800) = false := by simp; omega
+  simp [a, b]
+
+/-- Finding 1: under the literal reading, a vessel is "existing" only if it had no contract and was never started. -/
+theorem literal_existing_only_unstarted (p : Date) (v : Vessel)
+    (h : isExisting116 .literal p v = true) : v.contract = none ∧ startedNoContract v = false := by
+  unfold isExisting116 isNew116 at h
+  have hl : v.lengthCm ≥ 1500 := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h; omega
+  cases hc : v.contract with
+  | some c => simp [hc, hl] at h
+  | none =>
+    refine ⟨rfl, ?_⟩
+    cases hs : startedNoContract v <;> simp_all
+
+/-- Finding 1: the two readings differ on every 18 m+ vessel contracted before the portaria date and delivered less
+than three years after it: literally new, existing when the date is implied. -/
+theorem art2_readings_differ (p c d : Date) (h1 : c.key < p.key) (h2 : d.key < (plusYears p 3).key)
+    (v : Vessel) (hl : v.lengthCm = 2000) (hc : v.contract = some c) (hd : v.delivery = some d) :
+    isExisting116 .literal p v = false ∧ isExisting116 .dated p v = true := by
+  have n1 : ¬ (p ≤ c) := fun h => by have hh : p.key ≤ c.key := h; omega
+  have n2 : ¬ (plusYears p 3 ≤ d) := fun h => by have hh : (plusYears p 3).key ≤ d.key := h; omega
+  have n3 : (c < p) := (h1 : c.key < p.key)
+  unfold isExisting116 isNew116
+  simp [hl, hc, hd, n1, n2, n3]
+
+/-- Source: DL 116/1997 [decreto] art. 9 n.º 2 e 3 (vigor 2020-12-08). Entry into force of the accommodation annex
+(added by DL 101-F/2020, in force 2020-12-08). -/
+def annexDate : Date := ⟨2020, 12, 8⟩
+
+/-- A decked vessel for art. 9 n.º 3. -/
+structure DeckVessel where
+  hasDeck : Bool
+  /-- construction or major transformation contract, if any -/
+  contract : Option Date
+  delivery : Option Date
+  /-- date of keel laying / identifiable construction / assembly start (absent a contract) -/
+  start : Option Date
+  /-- keel laid, identifiable construction, or assembly ≥ min(50 t, 1 %) (see `assemblyThreshold`) -/
+  startQualifies : Bool
+  deriving Repr
+
+/-- Reading of «o presente diploma» in art. 9 n.º 3 b) and c): DL 116/97 itself, or the annex date throughout. -/
+inductive Art9Reading | literal | uniformAnnexDate
+  deriving DecidableEq, Repr
+
+/-- Reference date of art. 9 n.º 3 b) and c) under each reading. -/
+def refBC : Art9Reading → Date
+  | .literal => entry116
+  | .uniformAnnexDate => annexDate
+
+/-- Source: DL 116/1997 [decreto] art. 9 n.º 2 e 3 (vigor 2020-12-08). New decked vessel for the annex: a) contract on
+or after the annex date; b) contract before the diploma date and delivery three years or more after it; c) without
+contract, building started on or after the diploma date. Applies whatever the length. -/
+def isNewArt9 (r : Art9Reading) (v : DeckVessel) : Bool :=
+  v.hasDeck &&
+  match v.contract with
+  | some c =>
+      decide (annexDate ≤ c) ||
+      (decide (c < refBC r) &&
+        match v.delivery with
+        | some d => decide (plusYears (refBC r) 3 ≤ d)
+        | none => false)
+  | none =>
+      v.startQualifies && match v.start with | some s => decide (refBC r ≤ s) | none => false
+
+/-- Finding 2: literally, a vessel contracted between 1997-08-10 and 2020-12-07 is never new for the annex. -/
+theorem art9_contract_window_never_new (v : DeckVessel) (c : Date) (hc : v.contract = some c)
+    (h1 : (⟨1997, 8, 10⟩ : Date).key ≤ c.key) (h2 : c.key < annexDate.key) :
+    isNewArt9 .literal v = false := by
+  have e : refBC .literal = ⟨1997, 8, 10⟩ := entry116_eq
+  have n1 : ¬ (annexDate ≤ c) := fun h => by have hh : annexDate.key ≤ c.key := h; omega
+  have n2 : ¬ (c < (⟨1997, 8, 10⟩ : Date)) := fun h => by have hh : c.key < (⟨1997, 8, 10⟩ : Date).key := h; omega
+  unfold isNewArt9
+  rw [e]
+  simp [hc, n1, n2]
+
+/-- Finding 2: same decade, opposite outcomes: contracted in 2005 → not new; keel laid in 2005 without contract →
+new. Under the uniform reading neither is new. -/
+theorem art9_literal_asymmetry :
+    let contracted : DeckVessel := ⟨true, some ⟨2005, 1, 1⟩, some ⟨2009, 1, 1⟩, none, false⟩
+    let keelOnly : DeckVessel := ⟨true, none, none, some ⟨2005, 1, 1⟩, true⟩
+    isNewArt9 .literal contracted = false ∧ isNewArt9 .literal keelOnly = true ∧
+    isNewArt9 .uniformAnnexDate contracted = false ∧ isNewArt9 .uniformAnnexDate keelOnly = false := by
+  decide +kernel
+
+/-! ## DL 146/2002 -/
+
+/-- Source: DL 146/2002 [decreto] art. 8 n.º 3 (vigor 2012-10-16). Vaccination with live attenuated vaccine at date
+`v` falls "no decurso dos últimos 12 meses" before date `t`. -/
+def vaccinatedWithin12m (v t : Date) : Bool :=
+  decide ((⟨t.y - 1, t.m, t.d⟩ : Date) < v) && decide (v ≤ t)
+
+/-- Source: DL 146/2002 [decreto] art. 8 n.º 2 e 3 (vigor 2012-10-16). Zone delimitation is lawful when the
+protection zone has a radius of at least 100 km around every infected holding and the surveillance zone extends at
+least 50 km beyond it with no live attenuated vaccination in the last 12 months. -/
+def zonesLawful (protectionRadiusKm surveillanceWidthKm : Nat) (lastLiveVaccination : Option Date) (t : Date) : Bool :=
+  decide (protectionRadiusKm ≥ 100) && decide (surveillanceWidthKm ≥ 50) &&
+  match lastLiveVaccination with
+  | some v => !vaccinatedWithin12m v t
+  | none => true
+
+/-- The restricted area reaches at least 150 km from every infected holding. -/
+theorem zones_reach_150 (r w : Nat) (lv : Option Date) (t : Date) (h : zonesLawful r w lv t = true) :
+    r + w ≥ 150 := by
+  unfold zonesLawful at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  omega
+
+/-- Kind of offender. -/
+inductive Person | singular | colectiva
+  deriving DecidableEq, Repr
+
+/-- Source: DL 146/2002 [decreto] art. 15 n.º 1 e 2 (vigor 1900-01-01). Coima frame in cents for breach of arts. 3,
+4, 5, 6 and 9: 25 € to 3 740,98 € (natural persons) or 44 891,81 € (legal persons); negligence and attempt are
+always punished, with the same frame. -/
+def frame146 : Person → Frame
+  | .singular => ⟨2500, 374098⟩
+  | .colectiva => ⟨2500, 4489181⟩
+
+/-- Source: DL 146/2002 [decreto] art. 15 n.º 2 (vigor 1900-01-01). Punishable whether consummated or attempted,
+intentional or negligent. -/
+def punishable146 (_attempt _negligent : Bool) : Bool := true
+
+/-- Accessory sanctions of DL 146/2002 art. 16. -/
+inductive Acc146 | perdaAnimais | interdicao
+  deriving DecidableEq, Repr
+
+/-- Source: DL 146/2002 [decreto] art. 16 n.º 1 e 2 (vigor 2012-10-16). Accessory sanction applied together with the
+coima (never alone); the interdiction b) lasts at most two years from the final conviction; a) has no duration. -/
+def acc146Lawful (s : Acc146) (withCoima : Bool) (finalDecision endDate : Option Date) : Bool :=
+  withCoima &&
+  match s, finalDecision, endDate with
+  | .perdaAnimais, _, _ => true
+  | .interdicao, some f, some e => decide (e ≤ plusYears f 2)
+  | .interdicao, _, _ => false
+
+/-- Source: DL 146/2002 [decreto] art. 17 n.º 3 (vigor 2012-10-16). The auto de notícia is sent to the DGAV regional
+unit within 10 days. -/
+def autoRemittedOnTime (autoDay sentDay : Nat) : Bool := autoDay ≤ sentDay && sentDay ≤ autoDay + 10
+
+/-- Beneficiaries under DL 146/2002 art. 18. -/
+inductive Benef146 | dgv | autuante | instrutora | estado
+  deriving DecidableEq, Repr
+
+/-- Source: DL 146/2002 [decreto] art. 18 (vigor 1900-01-01). Distribution of coimas of art. 15 in percent:
+10 % DGV, 10 % entity that issued the auto, 20 % entity that instructed, 60 % State. -/
+def pct146 : Benef146 → Nat
+  | .dgv => 10 | .autuante => 10 | .instrutora => 20 | .estado => 60
+
+theorem pct146_total : pct146 .dgv + pct146 .autuante + pct146 .instrutora + pct146 .estado = 100 := by decide
+
+/-! ## DL 367/2007 -/
+
+/-- Source: DL 367/2007 [corpo] art. 11 n.º 4 (vigor 1900-01-01). Revenue loss from employment-stimulus measures:
+financed 50 % by State transfers (exact, units of 10⁻⁵ cent). Other favourable-rate losses (n.º 3) are State
+financed in an amount not fixed by the article. -/
+def stateShareEmployment (loss : Cents) : Int := scaled loss 50000
+
+/-- Source: DL 367/2007 [corpo] art. 16 n.º 2 (vigor 1900-01-01). FEFSS reserves must cover pensions for at least
+two years; `annualPensions` is a parameter. -/
+def reserveSufficient (reserves annualPensions : Cents) : Bool := reserves ≥ 2 * annualPensions
+
+/-- Source: DL 367/2007 [corpo] art. 19 (vigor 1900-01-01). National counterpart of QCA III: 50 % State Budget
+transfers, 50 % previdencial system revenue (exact units of 10⁻⁵ cent). -/
+def qca3Split (expense : Cents) : Int × Int := (scaled expense 50000, scaled expense 50000)
+
+theorem qca3_split_exhaustive (x : Cents) : (qca3Split x).1 + (qca3Split x).2 = scaled x 100000 := by
+  unfold qca3Split scaled; omega
+
+/-! ## DL 37/2009 -/
+
+/-- Source: DL 37/2009 [decreto] art. 6 n.º 7 (vigor 1900-01-01). Registration as operador/receptor must be requested
+15 working days before the start of activity; `isWorkday` is supplied by the caller. -/
+def registrationTimely (isWorkday : Nat → Bool) (requestDay startDay : Nat) : Bool :=
+  Law.Prazos.addC isWorkday requestDay 15 ≤ startDay
+
+/-- With every day a working day, the notice is exactly 15 days. -/
+theorem registration_all_workdays (r s : Nat) :
+    registrationTimely (fun _ => true) r s = true ↔ r + 15 ≤ s := by
+  unfold registrationTimely; rw [Law.Prazos.addC_all]; simp
+
+/-- Source: DL 37/2009 [decreto] art. 6 n.º 6 e 9 (vigor 1900-01-01). Duties of an operator receiving products from
+another Member State: registered, keeps a supply record, informs the authority of arrival, keeps documents; a
+third-party unloading authorization is needed when it has no own unloading place. -/
+def operatorCompliant (registered keepsRecord informsArrival keepsDocs ownUnloading hasAuthorization : Bool) : Bool :=
+  registered && keepsRecord && informsArrival && keepsDocs && (ownUnloading || hasAuthorization)
+
+/-- Retained items of DL 37/2009 art. 6. -/
+inductive Kept37 | certificados | registoFornecimentos | avisosPrevios
+  deriving DecidableEq, Repr
+
+/-- Source: DL 37/2009 [decreto] art. 6 n.º 6 d), 11 e 12 (vigor 1900-01-01). Earliest date the item may be
+discarded: certificates and documents not less than six months; the supply record and (by the authority) the advance
+notices two years. -/
+def mayDiscardFrom (k : Kept37) (d : Date) : Date :=
+  match k with
+  | .certificados => plusMonths d 6
+  | .registoFornecimentos => plusYears d 2
+  | .avisosPrevios => plusYears d 2
+
+/-- Accessory sanctions of DL 37/2009 art. 14 n.º 1. -/
+inductive Acc37 | a | b | c | d | e | f
+  deriving DecidableEq, Repr
+
+/-- Source: DL 37/2009 [decreto] art. 14 n.º 1 e 2 (vigor 1900-01-01). Applied with the coima; b) to f) last at most
+two years from the res judicata of the conviction; a) (seizure) has no duration. -/
+def acc37Lawful (s : Acc37) (withCoima : Bool) (resJudicata endDate : Option Date) : Bool :=
+  withCoima &&
+  match s, resJudicata, endDate with
+  | .a, _, _ => true
+  | _, some f, some e => decide (e ≤ plusYears f 2)
+  | _, _, _ => false
+
+/-! ## DL 256/2009 -/
+
+/-- Source: DL 256/2009 [corpo] art. 14-A n.º 3 (vigor 2013-03-18). Certification (express or tacit) communicated to
+the vocational-training service within 10 days. -/
+def certificationCommunicatedOnTime (certDay commDay : Nat) : Bool := certDay ≤ commDay && commDay ≤ certDay + 10
+
+/-- Source: DL 256/2009 [corpo] art. 14-A n.º 6 b) (vigor 2013-03-18). Trainees who passed communicated within 30
+days. -/
+def traineesCommunicatedOnTime (endDay commDay : Nat) : Bool := endDay ≤ commDay && commDay ≤ endDay + 30
+
+/-- Source: DL 256/2009 [corpo] art. 14-A n.º 6 a) (vigor 2013-03-18). Records of courses kept for five years. -/
+def recordsKeptUntil (courseDate : Date) : Date := plusYears courseDate 5
+
+/-- Source: DL 256/2009 [corpo] art. 14-A n.º 5, 7 e 8 (vigor 2013-03-18). A course counts as regulated training
+only if the entity is certified and the course was communicated in advance (n.º 5); n.º 7 extends n.º 5-6 to EEA
+entities acting occasionally, whose own certification status is not addressed (`certified` input). -/
+def regulatedTraining (certified communicatedBefore : Bool) : Bool := certified && communicatedBefore
+
+/-! ## DL 129/2012 -/
+
+/-- Gaming zones listed in DL 129/2012 art. 13 n.º 4. -/
+inductive Zone
+  | estoril | espinho | povoa | figueira | algarve | funchal | portoSanto | acores | troia | vidago
+  deriving DecidableEq, Repr
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 4 (vigor 1900-01-01). Weight per casino, in tenths: Estoril 9,
+Espinho and Póvoa 4, Figueira da Foz 1,8, the others 0,6. -/
+def casinoWeight : Zone → Nat
+  | .estoril => 90 | .espinho => 40 | .povoa => 40 | .figueira => 18
+  | .algarve => 6 | .funchal => 6 | .portoSanto => 6 | .acores => 6 | .troia => 6 | .vidago => 6
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 5 (vigor 1900-01-01). Weight per machine room: 50 % of the casino
+weight. -/
+def roomWeight (z : Zone) : Nat := casinoWeight z / 2
+
+/-- The halving is exact for every zone. -/
+theorem roomWeight_exact : ∀ z : Zone, 2 * roomWeight z = casinoWeight z := by
+  intro z; cases z <;> decide
+
+/-- A concessionaire's establishments. -/
+structure Holding where
+  zone : Zone
+  casinos : Nat
+  rooms : Nat
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 4 e 5 (vigor 1900-01-01). Weight of a concessionaire. -/
+def holdingWeight (h : Holding) : Nat := h.casinos * casinoWeight h.zone + h.rooms * roomWeight h.zone
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 2 e 4 (vigor 1900-01-01). Concessionaires' total = expense × annual
+factor (despacho, a parameter in milli-percent); each pays in proportion to its weight. Returns the exact pair
+(numerator, denominator) since the statute fixes no rounding. -/
+def contribution (expense : Cents) (factor : Rate) (all : List Holding) (h : Holding) : Int × Nat :=
+  (scaled expense factor * holdingWeight h, 100000 * (all.map holdingWeight).sum)
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 7 (vigor 1900-01-01). Payment to Turismo de Portugal by the 10th of each
+month. -/
+def paidOnTime (dayOfMonth : Nat) : Bool := 1 ≤ dayOfMonth && dayOfMonth ≤ 10
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 8 (vigor 1900-01-01). Annual transfer to ASAE: the amount needed, capped
+at 50 % of the SRIJ running costs: a transfer `t` is lawful iff `t ≤ needed` and `2 t ≤ costs`. -/
+def asaeTransferLawful (t needed srijCosts : Cents) : Bool := decide (0 ≤ t) && decide (t ≤ needed) && decide (2 * t ≤ srijCosts)
+
+/-- Source: DL 129/2012 [corpo] art. 13 n.º 6 (vigor 1900-01-01). Porto Santo, and the Açores concession for the Faial
+machine room, start paying one year before exploitation begins; for the others the article fixes no start
+(`none`). -/
+def obligationStart (z : Zone) (faialRoom : Bool) (exploitationStart : Date) : Option Date :=
+  if z = .portoSanto ∨ (z = .acores ∧ faialRoom) then
+    some ⟨exploitationStart.y - 1, exploitationStart.m, exploitationStart.d⟩
+  else none
+
+/-- Levels of intermediate directors of Turismo de Portugal. -/
+inductive Level | dc1 | dc2 | dc3 | d1 | d2 | d3 | d4 | d5
+  deriving DecidableEq, Repr
+
+/-- Source: DL 129/2012 [corpo] art. 17 n.º 3 e 4 (vigor 1900-01-01). Base pay (and representation expenses) as a
+percentage of the vogal of the conselho diretivo, in milli-percent: 76, 73, 68, 66, 63, 57, 51, 35 %. -/
+def levelPct : Level → Rate
+  | .dc1 => 76000 | .dc2 => 73000 | .dc3 => 68000 | .d1 => 66000
+  | .d2 => 63000 | .d3 => 57000 | .d4 => 51000 | .d5 => 35000
+
+/-- Source: DL 129/2012 [corpo] art. 17 n.º 3 (vigor 1900-01-01). Base pay in units of 10⁻⁵ cent. -/
+def basePay (vogalPay : Cents) (l : Level) : Int := scaled vogalPay (levelPct l)
+
+/-- Source: DL 129/2012 [corpo] art. 17 n.º 5 (vigor 1900-01-01). Directors of hotel and tourism schools are placed at
+Diretor nível iv or v (the "alíneas g) e h)" are those of n.º 3). -/
+def schoolDirectorLevelOk (l : Level) : Bool := l = .d4 || l = .d5
+
+/-- The scale is strictly decreasing from level dc1 to d5; the last step (16 points) is the largest. -/
+theorem levelPct_decreasing :
+    [Level.dc1, .dc2, .dc3, .d1, .d2, .d3, .d4, .d5].map levelPct = [76000, 73000, 68000, 66000, 63000, 57000, 51000, 35000] ∧
+    levelPct .d4 - levelPct .d5 = 16000 := by decide
+
+/-! ## DL 93/2017 -/
+
+/-- Source: DL 93/2017 [corpo] art. 5 n.º 2 a) e c) (vigor 1900-01-01). The signed notification stays available for
+two years; the activity log for 15 years. -/
+def notificationAvailable (sent now : Date) : Bool := decide (sent ≤ now) && decide (now ≤ plusYears sent 2)
+
+/-- Source: DL 93/2017 [corpo] art. 5 n.º 2 c) (vigor 1900-01-01). Activity record kept 15 years. -/
+def logAvailable (sent now : Date) : Bool := decide (sent ≤ now) && decide (now ≤ plusYears sent 15)
+
+/-- Source: DL 93/2017 [corpo] art. 6 n.º 1 (vigor 1900-01-01). An adherent may not exclude reception of any
+notification from an entidade aderente. -/
+def mayExcludeNotification (_adherent : Bool) : Bool := false
+
+/-- Source: DL 93/2017 [corpo] art. 6 n.º 3 (vigor 1900-01-01). For 10 days after adhesion, notifications already
+dispatched (e.g. by post) may still be received. -/
+def postalStillReceivable (adhesionDay day : Nat) : Bool := adhesionDay ≤ day && day ≤ adhesionDay + 10
+
+/-- Source: DL 93/2017 [corpo] art. 6 n.º 4 e 5 (vigor 1900-01-01). Change of e-mail or cancellation, possible at any
+time, takes effect 24 hours later (hours). -/
+def changeEffectiveAt (requestHour : Nat) : Nat := requestHour + 24
+
+/-- Source: DL 93/2017 [corpo] art. 21 n.º 1 (vigor 1900-01-01). Fixed entry into force: 2017-07-01. -/
+def entry93 : Date := ⟨2017, 7, 1⟩
+
+/-- Source: DL 93/2017 [corpo] art. 21 n.º 1 (vigor 1900-01-01). Publication in DR n.º 147/2017 of 2017-08-01. -/
+def pub93 : Date := ⟨2017, 8, 1⟩
+
+/-- Source: DL 93/2017 [corpo] art. 21 n.º 2 (vigor 1900-01-01). The supporting system must be available by the end
+of 2017. -/
+def systemDeadline93 : Date := ⟨2017, 12, 31⟩
+
+/-- Finding 3: the entry-into-force date precedes the publication by 31 days. -/
+theorem entry_into_force_precedes_publication :
+    entry93 < pub93 ∧ Date.toDays pub93 - Date.toDays entry93 = 31 ∧ pub93 < systemDeadline93 := by decide
+
+end Law.Acts.Varios.P1846

@@ -1,0 +1,191 @@
+import Law.Common
+
+/-!
+# Lei 98/2009 (acidentes de trabalho e doenças profissionais), batch 014
+
+All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (original wording).
+
+## Articles formalized
+* Art. 166 (procedure of the employment service's binding opinion on compatible occupation): content of the
+  opinion (n.ºs 1–2, judgment taken as inputs), who may name which representative (n.º 3), binding effect and
+  the 30-day communication period (n.º 4).
+* Art. 169 (destination of fines): 60 % State / 40 % FAT for accident-at-work fines; other fines go to the
+  rule of CT art. 566 (n.º 2), kept as an opaque destination (CT art. 566 was not read).
+* Art. 179 (caducidade and prescrição): one-year right of action from the formally communicated clinical
+  discharge or from death (n.º 1); five-year prescription of fixed benefits from maturity (n.º 2), not running
+  before personal knowledge of the fixing (n.º 3).
+
+## Modelling choices and readings
+* Periods in days are counted by the caller as day numbers (`Nat`); "no prazo máximo de 30 dias após" means on
+  time iff elapsed ≤ 30. Periods in years run to the anniversary (`yearsAfter`), as in batch 013; 29 February
+  maps to an invalid 29 Feb whose key still orders between 28 Feb and 1 Mar.
+* Art. 179 n.º 1: if the event caused death the period runs from death (death takes precedence over a prior
+  discharge); otherwise only a *formally communicated* discharge starts it; with neither, it has not started.
+  The period is the anniversary itself inclusive (action on the anniversary is in time).
+* Art. 179 n.ºs 2–3: the prescription runs from the later of maturity and personal knowledge; without knowledge
+  it never runs. "Pelo serviço com competências …" and "por decisão judicial" are a `Bool` input: benefits fixed
+  otherwise are outside n.º 2.
+* Art. 169: shares are returned exactly in hundredths of a cent (fine × 60, fine × 40), so no rounding rule is
+  invented.
+
+## Findings
+* Art. 166 n.º 4 anchors the 30-day period to «a declaração referida no artigo 147.º». Art. 147 (read from the
+  DB: Capítulo III, Secção VIII, Subsecção II, "Instrução do requerimento de pensão bonificada") concerns the
+  beneficiary's declaration of cessation of the activity, filed to obtain the bonus on an occupational-disease
+  pension. The procedure of art. 166 instead follows the employer's declaration of impossibility of art. 161
+  n.º 1 (Capítulo IV). Read literally, the binding opinion has no deadline whenever no art. 147 declaration
+  exists — every accident-at-work case and every disease case without a bonus request
+  (`literal_no_deadline_without_art147`) — and, when one exists, the deadline may expire before the employer's
+  declaration that opens the procedure (`literal_can_expire_before_procedure`). The two readings differ
+  (`art166_readings_differ`). Depends on reading "artigo 147.º" as the article of this act now numbered 147 (no
+  other declaration is mentioned in art. 147).
+
+## Left out
+Art. 166 n.ºs 1–2 beyond their outputs (who is heard, entities to be indicated): procedure without a decidable
+condition. Art. 169 n.º 2: the content of CT art. 566 (not part of this act).
+-/
+
+namespace Law.Acts.Lei_98_2009.P014
+
+open Law
+
+/-- The anniversary `n` years after `d`. -/
+def yearsAfter (n : Nat) (d : Date) : Date := ⟨d.y + n, d.m, d.d⟩
+
+/-! ## Art. 166 -/
+
+/-- Output of the opinion: n.º 1 (compatible occupation possible) and n.º 2 (employer can secure the
+reintegration process, e.g. training). Both are judgments of the service, taken as inputs. -/
+structure Parecer166 where
+  canOccupy : Bool
+  canReintegrate : Bool
+  deriving Repr, DecidableEq
+
+/-- Parties of the procedure. -/
+inductive Party | employer | worker
+  deriving Repr, DecidableEq
+
+/-- Kind of association a representative comes from. -/
+inductive Assoc | patronal | sindical
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 98/2009 [corpo] art. 166 n.º 3 (vigor 1900-01-01). Each party may name a representative of an
+association of the sector, "consoante os casos": the employer a patronal one, the worker a union one. -/
+def representativeAllowed (p : Party) (a : Assoc) (sameSector : Bool) : Bool :=
+  sameSector && match p, a with
+    | .employer, .patronal => true
+    | .worker, .sindical => true
+    | _, _ => false
+
+/-- Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01). The opinion of n.º 1 is binding: the
+employer's occupation duty follows the opinion, not the employer's own declaration (cf. art. 161 n.ºs 2–3). -/
+def employerMustOccupy (p : Parecer166) : Bool := p.canOccupy
+
+/-- Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01). Literal reading: the opinion must be
+communicated within 30 days after "a declaração referida no artigo 147.º"; `art147Decl` is the day of that
+declaration (`none`: there is none). Returns `none` when no deadline runs. -/
+def deadlineLiteral (art147Decl : Option Nat) : Option Nat := art147Decl.map (· + 30)
+
+/-- Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01). Corrected reading: the 30 days run from the
+employer's declaration of impossibility (art. 161 n.º 1), which opens the procedure. -/
+def deadlineCorrected (art161Decl : Nat) : Nat := art161Decl + 30
+
+/-- On time under a deadline (`none` = no deadline, never late). -/
+def onTime (deadline : Option Nat) (communicated : Nat) : Bool :=
+  match deadline with
+  | none => true
+  | some d => decide (communicated ≤ d)
+
+/-- Literal reading: without an art. 147 declaration the opinion can never be late. -/
+theorem literal_no_deadline_without_art147 (c : Nat) : onTime (deadlineLiteral none) c = true := rfl
+
+/-- Literal reading: an earlier art. 147 declaration can make the opinion late even if it is communicated on
+the very day of the employer's art. 161 declaration that opens the procedure. -/
+theorem literal_can_expire_before_procedure :
+    ∃ d147 d161 : Nat, onTime (deadlineLiteral (some d147)) d161 = false ∧
+      onTime (some (deadlineCorrected d161)) d161 = true :=
+  ⟨0, 31, by decide, by decide⟩
+
+/-- The two readings agree exactly when the art. 147 declaration falls on the art. 161 day. -/
+theorem art166_readings_differ (d147 d161 : Nat) :
+    deadlineLiteral (some d147) = some (deadlineCorrected d161) ↔ d147 = d161 := by
+  simp [deadlineLiteral, deadlineCorrected]
+
+/-! ## Art. 169 -/
+
+/-- Kind of fine. -/
+inductive FineKind | accidentRules | other
+  deriving Repr, DecidableEq
+
+/-- Destination of a fine's proceeds, in hundredths of a cent. -/
+structure FineSplit where
+  state : Int
+  fat : Int
+  /-- Proceeds left to CT art. 566 (art. 169 n.º 2). -/
+  ct566 : Int
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 98/2009 [corpo] art. 169 n.ºs 1–2 (vigor 1900-01-01). Fines for breach of the accident-at-work
+rules: 60 % to the State, 40 % to the Fundo de Acidentes de Trabalho; other fines follow CT art. 566. -/
+def fineSplit (k : FineKind) (fine : Cents) : FineSplit :=
+  match k with
+  | .accidentRules => ⟨fine * 60, fine * 40, 0⟩
+  | .other => ⟨0, 0, fine * 100⟩
+
+/-- The whole fine is always allocated, nothing more. -/
+theorem fineSplit_total (k : FineKind) (f : Cents) :
+    (fineSplit k f).state + (fineSplit k f).fat + (fineSplit k f).ct566 = f * 100 := by
+  cases k <;> simp [fineSplit] <;> omega
+
+/-! ## Art. 179 -/
+
+/-- Start of the one-year period of art. 179 n.º 1, if any. -/
+def caducidadeStart (death : Option Date) (discharge : Option Date) (formallyCommunicated : Bool) :
+    Option Date :=
+  match death with
+  | some d => some d
+  | none => if formallyCommunicated then discharge else none
+
+/-- Source: Lei 98/2009 [corpo] art. 179 n.º 1 (vigor 1900-01-01). The right of action to the benefits lapses one
+year after the clinical discharge formally communicated to the victim or, if the event caused death, after death.
+`true` = the right has lapsed at `actionDate`. -/
+def actionLapsed (death discharge : Option Date) (formallyCommunicated : Bool) (actionDate : Date) : Bool :=
+  match caducidadeStart death discharge formallyCommunicated with
+  | none => false
+  | some s => decide (yearsAfter 1 s < actionDate)
+
+/-- Source: Lei 98/2009 [corpo] art. 179 n.ºs 2–3 (vigor 1900-01-01). Benefits fixed by a court decision or by the
+occupational-risk service prescribe five years after maturity, the period not running before the beneficiary has
+personal knowledge of the fixing. `true` = prescribed at `t`. -/
+def benefitPrescribed (fixedByCourtOrService : Bool) (maturity : Date) (knowledge : Option Date) (t : Date) :
+    Bool :=
+  fixedByCourtOrService &&
+    match knowledge with
+    | none => false
+    | some k =>
+      let start := if maturity ≤ k then k else maturity
+      decide (yearsAfter 5 start < t)
+
+/-- An uncommunicated discharge never starts the period (absent death). -/
+theorem uncommunicated_discharge_no_lapse (dis : Option Date) (t : Date) :
+    actionLapsed none dis false t = false := rfl
+
+/-- Without personal knowledge the benefit never prescribes. -/
+theorem no_knowledge_no_prescription (b : Bool) (m t : Date) : benefitPrescribed b m none t = false := by
+  cases b <;> rfl
+
+/-- Late knowledge postpones prescription: nothing prescribes before five years from the knowledge date. -/
+theorem prescription_not_before_knowledge_plus5 (m k t : Date) (h : t ≤ yearsAfter 5 k) :
+    benefitPrescribed true m (some k) t = false := by
+  simp only [benefitPrescribed, Bool.true_and, decide_eq_false_iff_not]
+  split
+  · intro h'; change (yearsAfter 5 k).key < t.key at h'; change t.key ≤ (yearsAfter 5 k).key at h; omega
+  · rename_i hmk
+    intro h'
+    change (yearsAfter 5 m).key < t.key at h'
+    change t.key ≤ (yearsAfter 5 k).key at h
+    change ¬ m.key ≤ k.key at hmk
+    simp only [yearsAfter, Date.key] at *
+    omega
+
+end Law.Acts.Lei_98_2009.P014

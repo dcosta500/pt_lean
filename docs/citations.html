@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pt_lean · Remissões e textos desatualizados</title>
+<meta name="description" content="5 241 remissões para normas revogadas, valores em escudos, prazos esgotados e outros textos desatualizados na legislação portuguesa consolidada.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="./">pt_lean</a>
+  <nav class="nav">
+    <a href="./#como-funciona"><span class="l-pt">Como funciona</span><span class="l-en">How it works</span></a>
+    <a href="./#exemplos"><span class="l-pt">Exemplos</span><span class="l-en">Examples</span></a>
+    <a href="claims.html"><span class="l-pt">Todos os problemas</span><span class="l-en">All issues</span></a>
+    <a href="citations.html" class="on"><span class="l-pt">Remissões</span><span class="l-en">Citations</span></a>
+  </nav>
+  <div class="lang"><button data-l="pt">PT</button><button data-l="en">EN</button></div>
+</div></header>
+
+<main>
+<section style="padding-top:48px">
+  <h2><span class="l-pt">5 241 remissões e textos desatualizados</span><span class="l-en">5 241 outdated citations and texts</span></h2>
+  <p class="sub"><span class="l-pt">Encontrados ao ler as 135 342 remissões entre os 6 065 diplomas consolidados. Cada caso indica o
+    artigo onde está o problema e, quando é uma remissão, o artigo citado.</span><span class="l-en">Found by reading the
+    135 342 citations between the 6 065 consolidated acts. Each case gives the article with the problem and, for a
+    citation, the article it cites.</span></p>
+  <div class="tools">
+    <input class="search" id="q" type="search" data-ph-pt="Pesquisar (ex.: Código do Trabalho, escudos)" data-ph-en="Search (e.g. Código do Trabalho, escudos)">
+    <select id="kind"></select>
+    <select id="act"></select>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="more" id="more" hidden><span class="l-pt">Mostrar mais</span><span class="l-en">Show more</span></button>
+</section>
+</main>
+<footer><div class="in"><span class="snap"><span class="l-pt">Versão consolidada das leis obtida do <a href="https://diariodarepublica.pt">Diário da República</a> a 9 de dezembro de 2026.</span><span class="l-en">Consolidated text of the laws obtained from the <a href="https://diariodarepublica.pt">Diário da República</a> on 9 December 2026.</span></span><a href="https://github.com/luistodobom/pt_lean"><span class="l-pt">Código e dados no GitHub</span><span class="l-en">Code and data on GitHub</span></a></div></footer>
+<script src="assets/site.js"></script>
+<script src="assets/explorer.js"></script>
+<script>
+const LK = {
+  DeadRef: ["Remete para artigo revogado", "Cites a revoked article"],
+  Obsolete: ["Escudos, impostos ou entidades extintos", "Escudos, abolished taxes or bodies"],
+  Spent: ["Todos os prazos já passaram", "All its deadlines have passed"],
+  StaleCodeRef: ["Numeração de um código já substituído", "Numbering of a replaced code"],
+  WillBreak: ["Remete para artigo a revogar em breve", "Cites an article about to be revoked"],
+  MissingRef: ["Remete para artigo inexistente", "Cites an article that does not exist"],
+  RepeatedWord: ["Palavra repetida", "Repeated word"],
+  EbfSunset: ["Benefício fiscal além do prazo de 5 anos", "Tax benefit past its 5-year limit"],
+};
+function detail(x) {
+  const d = [];
+  if (x.revoked_by) d.push(esc(x.revoked_by));
+  if (x.breaks_on) d.push(T("A revogação produz efeitos em ", "The revocation takes effect on ") + esc(x.breaks_on));
+  if (x.date) d.push(T("Último prazo: ", "Last deadline: ") + esc(x.date));
+  if (x.epigraph) d.push(esc(x.epigraph) + (x.vigor ? ` (${T("em vigor desde", "in force since")} ${esc(x.vigor)})` : ""));
+  return d.length ? `<p class="note">${d.join(" · ")}</p>` : "";
+}
+function snippet(x) {
+  let s = esc(x.snippet);
+  const w = x.term || (x.word ? `${x.word} ${x.word}` : null);
+  if (w) s = s.replace(esc(w), m => `<mark>${m}</mark>`);
+  return `<p class="snip">«…${s}…»</p>`;
+}
+explorer({
+  data: "data/linter.json",
+  kindText: k => (LK[k] || [k, k])[lang() === "pt" ? 0 : 1],
+  acts: x => [x.act],
+  text: x => [x.id, x.act, "art. " + x.label, x.ref || "", x.snippet, x.term || "", x.revoked_by || ""].join(" "),
+  render: x => {
+    const links = [{ label: `${x.act}, art. ${x.label}`, url: x.url }];
+    if (x.ref && x.ref_url) links.push({ label: { pt: `artigo citado: ${x.ref}`, en: `cited article: ${x.ref}` }, url: x.ref_url });
+    return `<div class="item" id="${esc(x.id)}">
+      <div class="head"><span class="acts">${esc(x.act)}, art. ${esc(x.label)}</span><span class="tag">${T(...(LK[x.kind] || [x.kind, x.kind]))}</span></div>
+      ${snippet(x)}${detail(x)}
+      ${lawLinks(links.filter(l => l.url))}
+    </div>`;
+  },
+});
+</script>
+</body>
+</html>

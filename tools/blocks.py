@@ -1,4 +1,4 @@
-"""Eight independent blocks of open batches, one per contributor (see CONTRIBUTING.md).
+"""Eight independent blocks of open batches, one per contributor.
 
     python3 tools/blocks.py status            # progress of every block
     python3 tools/blocks.py list <n>          # the batches of block n, with their state

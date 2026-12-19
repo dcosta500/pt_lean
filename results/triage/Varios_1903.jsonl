@@ -1,0 +1,3 @@
+{"act": "DL 108/2007", "ctx": "corpo", "label": "7", "code": "organisational", "why": "Assigns supervision, instruction of coima proceedings and the power to request assistance to ASAE and DGEG; no decidable condition."}
+{"act": "DL 357/2007", "ctx": "decreto", "label": "16", "code": "data-gap", "why": "The mapping from missing disciplinas/ano to UC/UFCD modules is table II of annex B, which the DB shows only as 'ver documento original'; the rest is choice by the centres and assessment methods."}
+{"act": "DL 53/2008", "ctx": "decreto", "label": "11", "code": "organisational", "why": "Gives ASAE and its inspector-general competence for enforcement and sanctions and refers the split of coima proceeds to the RJCE."}
