@@ -40,12 +40,14 @@ interrogation).
 * CPP 252-A n.º 3 does not repeat the 48 hours of n.º 2; both readings are given (`localizacao_leituras`).
 
 ## Findings
-* CPP 154 n.º 3 gives to the judge "o despacho previsto no número anterior" for an examination of a person who has not
-  consented, but n.º 2 provides for no order (it is about passing information to the experts); the order is in n.º 1.
-  Literally the reservation to the judge does not reach the order (`despacho154_leituras`). Depends on the literal
-  reading: n.º 2 does speak of updating the object and of formulating questions again (applying n.º 1), which could be
-  read as a further order; CPP 156 n.º 6 only confirms that n.º 3 is meant to govern examinations of persons, it does
-  not say which number holds the order. The sensible reading is n.º 1.
+* CPP 154 n.º 3 gives to the judge "o despacho previsto no número anterior" for an examination of a
+  person who has not consented, but n.º 2 provides for no order (it is about passing information to
+  the experts); the order is in n.º 1. Confirmed only as a cross-reference left out of date: Lei
+  20/2013 art. 2 inserted the present n.º 2 and renumbered the next one ("3 - (Anterior n.º 2.)")
+  without changing the words "número anterior". It is not claimed that the reservation to the judge
+  fails to reach the order. That is only the literal reading (`despacho154_leituras`), and during
+  the inquérito CPP 269 n.º 1 a) leaves to the judge "A efetivação de perícias, nos termos do n.º 3
+  do artigo 154.º".
 
 ## Left out
 Form of the texts of the oath, sealing and keeping of the tapes (101 n.º 3), style of writing (101 n.º 1), penalties
