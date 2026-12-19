@@ -50,19 +50,23 @@ import Law.Trabalho.Tempo
 
 ## Findings
 Both depend on how the periods are counted and are not claimed for every case.
-* `art190_191_contribuicoes_sem_janela`: art. 190 n.º 1 b) guarantees social security contributions "em mora por
-  período superior a 30 dias", but art. 191 n.º 4 lets the creditor "dos demais encargos previstos no artigo anterior"
-  ask for payment only "nos 30 dias seguintes à data do seu vencimento". Counted continuously, the guarantee starts
-  when the window has closed. Reading: "seu" refers to the credit and mora runs from the due date. Not a finding if
-  the end of the window moves under CC art. 279 e) when the 30th day is a Sunday or holiday
-  (`art190_191_contribuicoes_279e`: the window then reaches day 31), nor if the 30 days are an administrative period
-  (CPA art. 87 c), `art190_191_contribuicoes_contagem_cpa`). It remains for every due date whose 30th day is open.
-  DL 260/2009 arts. 5 to 10 have no rule that resolves it.
-* `art191_declaracao_tardia`: the declaration the worker must attach can lawfully come as late as day 31 after the due
-  date (arrears over 15 days, five days for the employer, then ten for the inspectorate), one day after the 30-day
-  window. A worst case, not the usual one. Reading: the ten days follow the employer's refusal (the article does not say
-  when they start) and all the periods are counted continuously; counting in working days (CPA art. 87) or moving the
-  end of the 30-day window under CC art. 279 e) can remove it.
+* `art190_191_contribuicoes_sem_janela`: art. 190 n.º 1 b) guarantees social security contributions
+  "em mora por período superior a 30 dias", but art. 191 n.º 4 lets the creditor "dos demais
+  encargos previstos no artigo anterior" ask for payment only "nos 30 dias seguintes à data do seu
+  vencimento". Counted continuously, the guarantee starts when the window has closed. Reading: "seu"
+  refers to the credit and mora runs from the due date. Not a finding if the end of the window moves
+  under CC art. 279 e) (through CC art. 296) when the 30th day is a Sunday or holiday
+  (`art190_191_contribuicoes_279e`: the window then reaches day 31), nor if the 30 days are an
+  administrative period (CPA art. 87 c), `art190_191_contribuicoes_contagem_cpa`). It remains for
+  every due date whose 30th day is open. DL 260/2009 arts. 5 to 10 have no rule that resolves it.
+* `art191_declaracao_tardia` (depends on the reading): the declaration the worker must attach can
+  lawfully come as late as day 31 after the due date (arrears over 15 days, five days for the
+  employer, then ten for the inspectorate), one day after the 30-day window. A worst case, not the
+  usual one. Reading: the ten days follow the employer's refusal (the article does not say when they
+  start) and all the periods are counted continuously. If the ten days run from the worker's
+  request, the declaration comes by day 26 and fits (`art191_declaracao_desde_o_pedido`). Counting
+  the 30-day window in working days (CPA art. 87) or moving its end under CC art. 279 e) can also
+  remove it.
 
 ## Left out
 * Art. 190 n.º 1 and art. 192 n.º 4, "legislação específica" (the amount of the bond is in DL 260/2009 art. 7);
@@ -329,14 +333,24 @@ theorem art190_191_janela_retribuicao (novo : Bool) (vencimento pedido : Dia) :
   simp only [janela191, garantido190, moraMinima190, h, Bool.and_false, Bool.not_false, Bool.and_true,
     Bool.and_eq_true, decide_eq_true_eq]; omega
 
-/-- **Finding** (worst case, continuous count). The worker asks on the first possible day, the employer refuses on its
-last day and the inspectorate issues the declaration on its last day (day 31): no request with that declaration falls
+/-- **Finding** (worst case; depends on the ten days running from the refusal and on a continuous
+count). The worker asks on the first possible day, the employer refuses on its last day and the
+inspectorate issues the declaration on its last day (day 31): no request with that declaration falls
 inside the 30-day window. -/
 theorem art191_declaracao_tardia (vencimento pedido : Dia) :
     pedido191Ok vencimento pedido
       (limiteInspecao191 (limiteEmpregador191 (primeiroDiaPedido191 vencimento))) = false := by
   simp only [pedido191Ok, janela191, limiteInspecao191, limiteEmpregador191, primeiroDiaPedido191,
     Bool.and_eq_false_iff, decide_eq_false_iff_not]; omega
+
+/-- The other reading of art. 191 n.º 2: if the ten days of the inspectorate run from the worker's
+request and not from the employer's refusal, a worker who asks on the first possible day still has
+days 26 to 30. -/
+theorem art191_declaracao_desde_o_pedido (vencimento pedido : Dia) (h1 : vencimento + 26 ≤ pedido)
+    (h2 : pedido ≤ vencimento + 30) :
+    pedido191Ok vencimento pedido (primeiroDiaPedido191 vencimento + 10) = true := by
+  simp only [pedido191Ok, janela191, primeiroDiaPedido191, Bool.and_eq_true, decide_eq_true_eq]
+  omega
 
 /-- If the employer itself issues the declaration in time, a worker who asked by day 25 still has the window open. -/
 theorem art191_declaracao_do_empregador (vencimento p : Dia) (h1 : primeiroDiaPedido191 vencimento ≤ p)
