@@ -36,16 +36,22 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
 * CPA 103 n.º 5 gives diplomatic missions no period to forward a request; the residual 10 days of CPA 86 n.º 1 are applied.
 
 ## Findings
-* `sem_diploma_176_nunca` (depends on there being no such diploma): art. 8 n.º 2 of the decree makes CPA 176 n.º 1 (coercive enforcement only "nos casos e segundo
-  as formas e termos expressamente previstos na lei") depend on a diploma "a aprovar no prazo de 60 dias", and art. 6
-  keeps art. 149 n.º 2 of the 1991 code in force until then. Nothing follows from missing the 60 days: without the
-  diploma the temporary rule lasts for ever, although art. 7 revokes the 1991 code and the DRE data marks its art. 149 as
-  revoked. No such diploma was found in the DRE data (snapshot 2026-12-09; text search, so not a proof of absence).
-* `empate_vale_mais_que_vantagem`: CPA 32 n.º 2 ("e esta não se forme, nem se verifique empate") and 33 n.º 1. With
-  enough abstentions, c + 1 votes for against c is not a decision (new vote, then adjournment), but c against c is:
-  the president's casting vote carries the proposal. One supporter fewer helps the proposal. Depends on reading "empate"
-  as equal votes for and against, whatever the abstentions, and on the body being one that may abstain (CPA 30 only
-  forbids it for consultative functions).
+* `sem_diploma_176_nunca` (depends on a fact that the DB does not show: whether the diploma exists):
+  art. 8 n.º 2 of the decree makes CPA 176 n.º 1 (coercive enforcement only "nos casos e segundo as
+  formas e termos expressamente previstos na lei") depend on a diploma "a aprovar no prazo de 60
+  dias", and art. 6 keeps art. 149 n.º 2 of the 1991 code in force until then. Nothing follows from
+  missing the 60 days: while there is no diploma, the temporary rule goes on. The theorem only
+  restates the definitions; the point is in the text. Once the diploma is in force, there is nothing
+  left of it (`transicao_176_sem_lacuna`). No such diploma was found in the DRE data (snapshot
+  2026-12-09; text search, so not a proof of absence).
+* `empate_vale_mais_que_vantagem` (depends on the reading): CPA 32 n.º 2 ("e esta não se forme, nem
+  se verifique empate") and 33 n.º 1. In an open vote, with the president in favour and enough
+  abstentions, c + 1 votes for against c is not a decision (new vote, then adjournment), but c
+  against c is: the president's casting vote carries the proposal. One supporter fewer helps the
+  proposal. Depends on counting the absolute majority of 32 n.º 1 over all the members present;
+  counted over the votes cast, the effect disappears (`vantagem_aprova_nos_votos_expressos`).
+  Depends also on reading "empate" as equal votes for and against, whatever the abstentions, and on
+  the body being one that may abstain (CPA 30 only forbids it for consultative functions).
 
 ## Readings noted (no defect claimed)
 * CPA 75 n.º 3 applies arts. 71 and 72 only "sendo reconhecida procedência ao pedido", while the suspension of art. 71 n.º 1
@@ -216,8 +222,9 @@ def mantem149n2 (diploma : Option Date) (dia : Date) : Bool :=
   | none => true
   | some d => decide (dia < d)
 
-/-- **Finding.** Without the diploma, CPA 176 n.º 1 never applies and art. 149 n.º 2 of the 1991 code never ends: on any
-day, for any procedure, and however long ago the 60 days ended. -/
+/-- **Finding (depends on there being no diploma).** Without it, CPA 176 n.º 1 never applies and
+art. 149 n.º 2 of the 1991 code never ends: on any day, for any procedure, and however long ago the
+60 days ended. -/
 theorem sem_diploma_176_nunca (entrada inicio dia : Date) (fim : Option Date) :
     aplica176n1 entrada inicio fim none dia = false ∧ mantem149n2 none dia = true := by
   simp [aplica176n1, mantem149n2]
@@ -527,15 +534,28 @@ theorem sem_abstencao_nunca_semMaioria (v : Votacao) (h : v.favor + v.contra = v
   simp only [situacao]
   (repeat' split) <;> first | (intro hk; cases hk; done) | omega
 
-/-- **Finding.** In an open vote, with the president in favour, one supporter fewer can carry the proposal. If
-`c + 1` votes for and `c` against are not an absolute majority of those present, a new vote is needed; with `c` and `c`
-the casting vote approves at once, whatever the number of abstentions. -/
+/-- **Finding (depends on counting the majority over the members present).** In an open vote, with
+the president in favour, one supporter fewer can carry the proposal. If `c + 1` votes for and `c`
+against are not an absolute majority of those present, a new vote is needed; with `c` and `c` the
+casting vote approves at once, whatever the number of abstentions. -/
 theorem empate_vale_mais_que_vantagem (presentes c : Nat) (h : 2 * (c + 1) ≤ presentes) :
     desfecho .absoluta .primeira ⟨presentes, c + 1, c, false, true⟩ = .novaVotacaoImediata ∧
     desfecho .absoluta .primeira ⟨presentes, c, c, false, true⟩ = .aprovada := by
   have h1 : ¬ presentes < 2 * (c + 1) := by omega
   have h2 : ¬ presentes < 2 * c := by omega
   simp [desfecho, situacao, exigenciaNaFase, h1, h2]
+
+/-- Source: DL 4/2015 [anexo] art. 32 n.º 1 (vigor 1900-01-01). The other reading of "maioria
+absoluta de votos dos membros presentes": only the votes cast count, not the abstentions. -/
+def soVotosExpressos (v : Votacao) : Votacao := { v with presentes := v.favor + v.contra }
+
+/-- In that reading `c + 1` votes against `c` carry the proposal at once, and the effect disappears.
+-/
+theorem vantagem_aprova_nos_votos_expressos (presentes c : Nat) :
+    desfecho .absoluta .primeira (soVotosExpressos ⟨presentes, c + 1, c, false, true⟩) =
+      .aprovada := by
+  have h : c + 1 + c < 2 * (c + 1) := by omega
+  simp [desfecho, situacao, exigenciaNaFase, soVotosExpressos, h]
 
 /-- Open votes always end: after an adjournment for lack of absolute majority, the first open vote decides. -/
 theorem aberta_decide_na_seguinte (v : Votacao) (h : v.secreta = false) :
