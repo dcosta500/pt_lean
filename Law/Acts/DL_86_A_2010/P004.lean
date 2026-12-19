@@ -524,6 +524,32 @@ theorem mul_pow_mono {x0 x1 : Nat} (h0 : 0 < x0) (h : x0 ≤ x1) {p q : Nat} {a 
     _ ≤ q * x0 ^ (a + k) := H
     _ = q * x0 ^ a * x0 ^ k := by rw [Nat.pow_add]; ac_rfl
 
+theorem sobRectaDecrescente_mono {x0 x1 x : Nat} {hi lo m m' : Int} (h0 : 0 < x0) (h01 : x0 ≤ x1)
+    (h : m' ≤ m) (H : sobRectaDecrescente x0 x1 hi lo x m) :
+    sobRectaDecrescente x0 x1 hi lo x m' := by
+  unfold sobRectaDecrescente at *
+  by_cases h3 : m' ≤ lo
+  · exact Or.inl h3
+  · rcases H with H | H
+    · omega
+    · refine Or.inr ?_
+      have e : (m - lo).toNat = (m' - lo).toNat + (m - m').toNat := by omega
+      rw [e] at H
+      exact mul_pow_mono h0 h01 H
+
+theorem sobRectaCrescente_mono {x0 x1 x : Nat} {lo hi m m' : Int} (h0 : 0 < x0) (h01 : x0 ≤ x1)
+    (h : m' ≤ m) (H : sobRectaCrescente x0 x1 lo hi x m) :
+    sobRectaCrescente x0 x1 lo hi x m' := by
+  unfold sobRectaCrescente at *
+  by_cases h3 : m' ≤ lo
+  · exact Or.inl h3
+  · rcases H with H | H
+    · omega
+    · refine Or.inr ?_
+      have e : (m - lo).toNat = (m' - lo).toNat + (m - m').toNat := by omega
+      rw [e] at H
+      exact mul_pow_mono h0 h01 H
+
 /-- Being within a limit is inherited by every lower level. -/
 theorem noLimite_mono {c : Curva} {f : Nat} {m m' : Int} (h : m' ≤ m) (H : noLimite c f m) : noLimite c f m' := by
   unfold noLimite at *
@@ -533,15 +559,7 @@ theorem noLimite_mono {c : Curva} {f : Nat} {m m' : Int} (h : m' ≤ m) (H : noL
     split
     · rename_i h2
       rw [if_pos h2] at H
-      unfold sobRectaDecrescente at *
-      by_cases h3 : m' ≤ c.a75
-      · exact Or.inl h3
-      · rcases H with H | H
-        · omega
-        · refine Or.inr ?_
-          have e : (m - c.a75).toNat = (m' - c.a75).toNat + (m - m').toNat := by omega
-          rw [e] at H
-          exact mul_pow_mono (by decide) (by decide) H
+      exact sobRectaDecrescente_mono (by decide) (by decide) h H
     · rename_i h2
       rw [if_neg h2] at H; omega
   · rename_i h1
@@ -549,15 +567,7 @@ theorem noLimite_mono {c : Curva} {f : Nat} {m m' : Int} (h : m' ≤ m) (H : noL
     split
     · rename_i h2
       rw [if_pos h2] at H
-      unfold sobRectaCrescente at *
-      by_cases h3 : m' ≤ c.a75
-      · exact Or.inl h3
-      · rcases H with H | H
-        · omega
-        · refine Or.inr ?_
-          have e : (m - c.a75).toNat = (m' - c.a75).toNat + (m - m').toNat := by omega
-          rw [e] at H
-          exact mul_pow_mono (by decide) (by decide) H
+      exact sobRectaCrescente_mono (by decide) (by decide) h H
     · rename_i h2
       rw [if_neg h2] at H; omega
 
@@ -764,6 +774,20 @@ theorem limiteUT_acima (b : Banda) (f : Nat) (m : Int) (h : noLimite (limiteVeic
       · rename_i h2
         rw [if_neg h2] at h; omega
 
+/-- 11,001 dB above its value at 75 MHz, the 3 m vehicle limit is exceeded at every frequency. -/
+theorem limiteVeiculo_excedido (b : Banda) (f : Nat) :
+    ¬ noLimite (limiteVeiculo b .tresMetros) f
+      ((limiteVeiculo b .tresMetros).a75 + (11001 : Nat)) := by
+  cases b <;>
+  · simp only [noLimite, limiteVeiculo, limite220, limite221]
+    split
+    · simp only [Int.lt_irrefl, if_false]; omega
+    · split
+      · intro H
+        have := sobRectaCrescente_le (by decide) (by decide) (by omega) (by decide) H
+        omega
+      · omega
+
 /-- Finding on 226 n.º 3 a), "um veículo, componente ou UT pertencentes a uma série (...) nas alíneas a) e b) do n.º 2 do
 artigo 220.º e a) e b) do n.º 2 do artigo 221.º". At every frequency and in both bands there is a level that a UT may have
 when it passes the type test (2 dB under its own limit, 223 or 224) and that fails the production test at either distance,
@@ -779,17 +803,8 @@ theorem ut_homologada_pode_falhar_226 (b : Banda) (f : Nat) (hf : naGama f) :
       · split
         · left; simp
         · decide
-  have hn : ¬ noLimite c f (c.a75 + (11001 : Nat)) := by
-    cases b <;>
-    · simp only [c, noLimite, limiteVeiculo, limite220, limite221]
-      split
-      · simp only [Int.lt_irrefl, if_false]; omega
-      · split
-        · intro H
-          have := sobRectaCrescente_le (by decide) (by decide) (by omega) (by decide) H
-          omega
-        · omega
-  obtain ⟨k, hk, hk'⟩ := ultimo_verdadeiro (p := fun k => noLimite c f (c.a75 + (k : Nat))) h0 11001 hn
+  obtain ⟨k, hk, hk'⟩ := ultimo_verdadeiro (p := fun k => noLimite c f (c.a75 + (k : Nat))) h0 11001
+    (limiteVeiculo_excedido b f)
   have e : (c.a75 + ((k + 1 : Nat) : Int)) = c.a75 + k + 1 := by omega
   rw [e] at hk'
   refine ⟨c.a75 + k + 2001, ?_, ?_⟩

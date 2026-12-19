@@ -125,6 +125,12 @@ structure Corpo where
 def alturaAplicavel (todos : List Corpo) (c : Corpo) : Int :=
   if c.independente then c.altura else todos.foldr (fun x m => max x.altura m) c.altura
 
+theorem maxCota_none : ∀ xs : List Int, maxCota xs = none → xs = []
+  | [], _ => rfl
+  | y :: ys, h => by
+    unfold maxCota at h
+    split at h <;> simp at h
+
 theorem maxCota_some : ∀ (l : List Int) (m : Int), maxCota l = some m → m ∈ l ∧ ∀ x ∈ l, x ≤ m
   | [], m, h => by simp [maxCota] at h
   | x :: xs, m, h => by
@@ -132,15 +138,10 @@ theorem maxCota_some : ∀ (l : List Int) (m : Int), maxCota l = some m → m �
     cases hx : maxCota xs with
     | none =>
       rw [hx] at h
-      cases xs with
-      | nil =>
-        have : x = m := by simpa using h
-        subst this
-        simp
-      | cons y ys =>
-        exfalso
-        unfold maxCota at hx
-        split at hx <;> simp at hx
+      obtain rfl := maxCota_none xs hx
+      have : x = m := by simpa using h
+      subst this
+      simp
     | some y =>
       rw [hx] at h
       have hm : max x y = m := by simpa using h

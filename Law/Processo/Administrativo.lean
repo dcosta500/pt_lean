@@ -799,6 +799,40 @@ def transfer58 (palm : Nat) (t : Date) : Nat :=
   else if palm ≤ toDays t ∧ toDays t ≤ palm + 8 then rollUtil (palm + 9)
   else rollUtil (toDays t)
 
+/-- The case of `transfer58_bounds` in the summer férias judiciais. -/
+theorem transfer58_summer_bounds (y m d : Nat) (hy : 1 ≤ y) (hd : 1 ≤ d) (hd' : d ≤ 31)
+    (hs : (m = 7 ∧ 16 ≤ d) ∨ m = 8) :
+    F (12 * y + m - 3) + (d - 1) ≤ rollUtil (toDays ⟨y, 9, 1⟩) ∧
+      rollUtil (toDays ⟨y, 9, 1⟩) ≤ F (12 * y + m - 3) + (d - 1) + 49 := by
+  have r := rollUtil_bounds (toDays ⟨y, 9, 1⟩)
+  generalize rollUtil (toDays ⟨y, 9, 1⟩) = R at r ⊢
+  rw [toDays_F y 9 1 hy (by omega) (by omega)] at r
+  unfold F at *
+  have hq1 : (12 * y + 9 - 3) / 12 = y := by omega
+  have hr1 : (12 * y + 9 - 3) % 12 = 6 := by omega
+  have hq2 : (12 * y + m - 3) / 12 = y := by omega
+  have hr2 : (12 * y + m - 3) % 12 = m - 3 := by omega
+  rw [hq1, hr1] at r
+  rw [hq2, hr2]
+  rcases hs with ⟨h7, _⟩ | h8 <;> omega
+
+/-- The case of `transfer58_bounds` from 22 to 31 December. -/
+theorem transfer58_christmas_bounds (y m d : Nat) (hy : 1 ≤ y) (hd' : d ≤ 31)
+    (hx : m = 12 ∧ 22 ≤ d) :
+    F (12 * y + m - 3) + (d - 1) ≤ rollUtil (toDays ⟨y + 1, 1, 4⟩) ∧
+      rollUtil (toDays ⟨y + 1, 1, 4⟩) ≤ F (12 * y + m - 3) + (d - 1) + 49 := by
+  have r := rollUtil_bounds (toDays ⟨y + 1, 1, 4⟩)
+  generalize rollUtil (toDays ⟨y + 1, 1, 4⟩) = R at r ⊢
+  rw [toDays_F (y + 1) 1 4 (by omega) (by omega) (by omega)] at r
+  unfold F at *
+  have hq1 : (12 * (y + 1) + 1 - 3) / 12 = y := by omega
+  have hr1 : (12 * (y + 1) + 1 - 3) % 12 = 10 := by omega
+  have hq2 : (12 * y + m - 3) / 12 = y := by omega
+  have hr2 : (12 * y + m - 3) % 12 = 9 := by omega
+  rw [hq1, hr1] at r
+  rw [hq2, hr2]
+  omega
+
 /-- **Finding.** The transfer never shortens a deadline and lengthens it by at most 49 days
 (16 July → first dia útil from 1 September), for every valid date and every Easter. -/
 theorem transfer58_bounds (palm : Nat) (t : Date) (h : VDate t) :
@@ -811,28 +845,10 @@ theorem transfer58_bounds (palm : Nat) (t : Date) (h : VDate t) :
   rw [toDays_F y m d hy hm1 hm]
   split
   · rename_i hs
-    have r := rollUtil_bounds (toDays ⟨y, 9, 1⟩)
-    generalize rollUtil (toDays ⟨y, 9, 1⟩) = R at r ⊢
-    rw [toDays_F y 9 1 hy (by omega) (by omega)] at r
-    unfold F at *
-    have hq1 : (12 * y + 9 - 3) / 12 = y := by omega
-    have hr1 : (12 * y + 9 - 3) % 12 = 6 := by omega
-    have hq2 : (12 * y + m - 3) / 12 = y := by omega
-    have hr2 : (12 * y + m - 3) % 12 = m - 3 := by omega
-    rw [hq1, hr1] at r; rw [hq2, hr2]
-    rcases hs with ⟨h7, _⟩ | h8 <;> omega
+    exact transfer58_summer_bounds y m d hy hd (by omega) hs
   · split
     · rename_i _ hx
-      have r := rollUtil_bounds (toDays ⟨y + 1, 1, 4⟩)
-      generalize rollUtil (toDays ⟨y + 1, 1, 4⟩) = R at r ⊢
-      rw [toDays_F (y + 1) 1 4 (by omega) (by omega) (by omega)] at r
-      unfold F at *
-      have hq1 : (12 * (y + 1) + 1 - 3) / 12 = y := by omega
-      have hr1 : (12 * (y + 1) + 1 - 3) % 12 = 10 := by omega
-      have hq2 : (12 * y + m - 3) / 12 = y := by omega
-      have hr2 : (12 * y + m - 3) % 12 = 9 := by omega
-      rw [hq1, hr1] at r; rw [hq2, hr2]
-      omega
+      exact transfer58_christmas_bounds y m d hy (by omega) hx
     · split
       · rename_i _ _ hx
         have r := rollUtil_bounds (toDays ⟨y, 1, 4⟩)

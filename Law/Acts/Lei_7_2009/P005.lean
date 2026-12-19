@@ -848,6 +848,22 @@ theorem renovacaoAnual_eq (v : Date) (k : Nat) (h1 : 1 ≤ v.m) (h2 : v.m ≤ 12
   have e2 : (v.m - 1 + 12 * k) % 12 + 1 = v.m := by omega
   simp only [renovacaoAnual, addMonths, e1, e2]
 
+/-- A date in the period that starts at the `k`-th renewal, and
+before the second year after it, is recent. -/
+theorem renovacao_recente (v outorga hoje : Date) (k : Nat) (m1 : 1 ≤ v.m) (m2 : v.m ≤ 12)
+    (hk : renovacaoAnual v k ≤ hoje) (hlt : hoje.key < (v.y + k + 2) * 10000) :
+    recente485 outorga (some (renovacaoAnual v k)) hoje = true := by
+  simp only [recente485, Option.any_some, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+  refine Or.inr ⟨hk, ?_⟩
+  have h3 := renovacaoAnual_eq (renovacaoAnual v k) 3
+  rw [renovacaoAnual_eq v k m1 m2] at h3 ⊢
+  have h4 := h3 m1 m2
+  simp only [renovacaoAnual] at h4
+  show hoje.key ≤ (addMonths _ 36).key
+  rw [h4]
+  simp only [Date.key] at hlt ⊢
+  omega
+
 /-- **Finding.** An agreement without a term, in force since `v` and renewed every year by law (art. 499.º n.º 2), counts as recent
 on every later date, however old it is and even if never revised. -/
 theorem renovacao_automatica_sempre_recente (v outorga hoje : Date) (hv : v.valid = true) (h : v ≤ hoje) :
@@ -855,20 +871,6 @@ theorem renovacao_automatica_sempre_recente (v outorga hoje : Date) (hv : v.vali
   simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv
   obtain ⟨⟨⟨m1, m2⟩, d1⟩, d2⟩ := hv
   have d31 := daysInMonth_le v.y v.m
-  -- a date in the period that starts at the `k`-th renewal and ends in a later year is recent
-  have key : ∀ k, renovacaoAnual v k ≤ hoje → hoje.key < (v.y + k + 2) * 10000 →
-      recente485 outorga (some (renovacaoAnual v k)) hoje = true := by
-    intro k hk hlt
-    simp only [recente485, Option.any_some, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-    refine Or.inr ⟨hk, ?_⟩
-    have h3 := renovacaoAnual_eq (renovacaoAnual v k) 3
-    rw [renovacaoAnual_eq v k m1 m2] at h3 ⊢
-    have h4 := h3 m1 m2
-    simp only [renovacaoAnual] at h4
-    show hoje.key ≤ (addMonths _ 36).key
-    rw [h4]
-    simp only [Date.key] at hlt ⊢
-    omega
   have hle : v.key ≤ hoje.key := h
   -- last year whose renewal date is not after `hoje`
   have ex : ∀ n, hoje.key < (v.y + n + 2) * 10000 →
@@ -877,7 +879,7 @@ theorem renovacao_automatica_sempre_recente (v outorga hoje : Date) (hv : v.vali
     induction n with
     | zero =>
       intro hn
-      refine ⟨0, key 0 ?_ hn⟩
+      refine ⟨0, renovacao_recente v outorga hoje 0 m1 m2 ?_ hn⟩
       rw [renovacaoAnual_eq v 0 m1 m2]
       show Date.key _ ≤ hoje.key
       simp only [Date.key, Nat.add_zero] at hle ⊢
@@ -885,7 +887,7 @@ theorem renovacao_automatica_sempre_recente (v outorga hoje : Date) (hv : v.vali
     | succ n ih =>
       intro hn
       by_cases hc : renovacaoAnual v (n + 1) ≤ hoje
-      · exact ⟨n + 1, key (n + 1) hc hn⟩
+      · exact ⟨n + 1, renovacao_recente v outorga hoje (n + 1) m1 m2 hc hn⟩
       · apply ih
         have hc' : ¬ (renovacaoAnual v (n + 1)).key ≤ hoje.key := hc
         rw [renovacaoAnual_eq v (n + 1) m1 m2] at hc'
