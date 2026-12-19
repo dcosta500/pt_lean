@@ -4,6 +4,7 @@
     python3 tools/ci_check.py --pr <n>               # in CI (policy workflow): everything comes from the GitHub API
     python3 tools/ci_check.py --self-test            # the rules against fixed cases, no network
     python3 tools/ci_check.py --build --base <ref>   # compile the changed Lean modules: fails with their new compiler warnings
+        --upstream <ref> --pr-head <author> <branch> <repo>   # in CI: the original's main and whose PR it is, for a sync PR
     python3 tools/ci_check.py --build-all            # lake build Law and every module under Law/Acts
     python3 tools/ci_check.py --decls <files>        # hash and first line of each notation/macro declaration (MIXFIX_OK)
 
@@ -25,9 +26,13 @@ for the reviewer. With --issue the gate, the DCO and decisão-humana are warning
 when any check fails.
 
 A Dependabot PR (dependabot[bot], branch dependabot/... here) is exempt from Closes, the scope and the DCO, but may
-only change .github/workflows/** and .github/dependabot.yml. A sync PR (branch sync/... in this repository, by GATE_AUTHOR) is exempt from the scope, the size, the content, the gate
-and the DCO, but not from decisão-humana: it still needs the label when it changes tools/ci_check.py or
-.github/workflows/, or changes .claude/settings.json.
+only change .github/workflows/** and .github/dependabot.yml.
+
+In a sync PR (branch sync/... in this repository, by GATE_AUTHOR) the files that are as in the main of the original
+project are exempt from everything but decisão-humana. Any other file of it follows all the rules, with the gate and the
+DCO. Its files are read from the trees of the commits, because the API lists only 3000. --build compiles the exempt
+modules once, in lake build, and their compiler warnings do not fail; a compilation error, a sorry or a module that lean
+does not compile to the end does.
 """
 import argparse, hashlib, importlib.util, os, sys
 
@@ -56,6 +61,8 @@ def main():
     p.add_argument("--base", default="origin/main")
     p.add_argument("--build", action="store_true")
     p.add_argument("--build-all", action="store_true")
+    p.add_argument("--upstream", metavar="REF")
+    p.add_argument("--pr-head", nargs=3, metavar=("AUTHOR", "BRANCH", "REPO"))
     p.add_argument("--self-test", action="store_true")
     p.add_argument("--decls", nargs="+", metavar="FILE")
     args = p.parse_args()

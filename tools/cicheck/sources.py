@@ -1,8 +1,8 @@
 """Reading a change: through the GitHub API (a PR, never checked out or run) or from git (local, in a worktree)."""
-import json, os, re, subprocess, urllib.parse
+import difflib, json, os, re, subprocess, urllib.parse
 
 from .files import case_clashes
-from .pr_rules import REPO
+from .pr_rules import REPO, UPSTREAM, is_sync
 
 
 def sh(*args, check=True):
@@ -120,13 +120,11 @@ def head_modes(paths, head, repos, clashes=None):
     return {p: folder(p.split("/")[:-1]).get(p.split("/")[-1], ("", ""))[0] for p in paths}
 
 
-def pr_change(n):
-    """Everything about PR n, read through the API; nothing of the PR is checked out or run."""
-    pr = gh_json(f"pulls/{n}")
-    head, base = pr["head"]["sha"], pr["base"]["sha"]
-    repos = [r for r in dict.fromkeys([(pr["head"].get("repo") or {}).get("full_name"), REPO]) if r]
-    added, deleted, paths, clashes = {}, [], set(), []
-    for f in complete("files", gh_json(f"pulls/{n}/files", paginate=True), pr["changed_files"]):
+def listed_files(pr):
+    """The files of a PR as the API lists them: what changed since the base of the PR."""
+    added, deleted, paths = {}, [], set()
+    listed = gh_json(f"pulls/{pr['number']}/files", paginate=True)
+    for f in complete("files", listed, pr["changed_files"]):
         paths.add(f["filename"])
         if f.get("previous_filename"):
             paths.add(f["previous_filename"])
@@ -135,14 +133,69 @@ def pr_change(n):
             deleted.append(f["filename"])
         else:
             added[f["filename"]] = f["additions"]
+    return {"base": pr["base"]["sha"], "added": added, "deleted": deleted, "paths": sorted(paths)}
+
+
+def file_tree(commit, repo=REPO):
+    """{path: (mode, sha)} of all the files of a commit, through the trees API; fails when the API cuts the tree."""
+    tree = gh_json(f"git/trees/{commit}?recursive=1", repo=repo)
+    if tree.get("truncated") is not False:
+        raise ApiError(f"git/trees/{commit}: the API did not return the whole tree")
+    return {e["path"]: (e["mode"], e["sha"]) for e in tree["tree"] if e["type"] != "tree"}
+
+
+def as_upstream(path, head, old, tip):
+    """Whether the path is in the tree head as in tip, the main of the original. A deleted path is only if the original
+    deleted it: it had it in old, the last commit of its main that ours has."""
+    return head.get(path) == tip.get(path) and (path in head or path in old)
+
+
+def added_lines(base, head):
+    """How many lines a diff adds to the text base (None: a new file) to make head."""
+    diff = difflib.SequenceMatcher(None, (base or "").splitlines(), (head or "").splitlines(), autojunk=False)
+    return sum(j2 - j1 for op, _, _, j1, j2 in diff.get_opcodes() if op != "equal")
+
+
+def sync_files(pr):
+    """The files of a sync PR, from the trees of the commits, because the API lists only 3000. rest are the paths that are
+    not as in the main of the original, and only they count in added; theirs are the commits of that main, whose tip is
+    asked to the original and never taken from the PR."""
+    head = pr["head"]["sha"]
+    base = gh_json(f"compare/{pr['base']['sha']}...{head}")["merge_base_commit"]["sha"]
+    tip = gh_json("git/ref/heads/main", repo=UPSTREAM)["object"]["sha"]
+    news = gh_json(f"compare/{base}...{tip}")
+    before, after, upstream = file_tree(base), file_tree(head), file_tree(tip, UPSTREAM)
+    old = file_tree(news["merge_base_commit"]["sha"], UPSTREAM)
+    paths = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
+    if len(paths) < pr["changed_files"]:
+        raise ApiError(f"the trees give {len(paths)} of {pr['changed_files']} files")
+    rest = [p for p in paths if not as_upstream(p, after, old, upstream)]
+    added = {p: added_lines(gh_file(p, base, [REPO]), gh_file(p, head, [REPO])) for p in rest if p in after}
+    return {"base": base, "added": added, "deleted": [p for p in paths if p not in after], "paths": paths, "rest": rest,
+            "theirs": {c["sha"] for c in news["commits"]}}
+
+
+def pr_change(n):
+    """Everything about PR n, read through the API; nothing of the PR is checked out or run."""
+    pr = gh_json(f"pulls/{n}")
+    head, head_repo = pr["head"]["sha"], (pr["head"].get("repo") or {}).get("full_name")
+    repos = [r for r in dict.fromkeys([head_repo, REPO]) if r]
+    sync = is_sync(pr["user"]["login"], pr["head"]["ref"], head_repo)
+    files = sync_files(pr) if sync else listed_files(pr)
+    base, added, clashes, theirs = files["base"], files["added"], [], files.get("theirs", ())
+
+    def commits():
+        listed = complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"])
+        return [c for c in listed if c["sha"] not in theirs]
+
     return {
-        "pr": pr, "labels": {l["name"] for l in pr["labels"]}, "branch": pr["head"]["ref"], "head": head,
-        "added": added, "deleted": deleted, "paths": sorted(paths),
+        "pr": pr, "labels": {l["name"] for l in pr["labels"]}, "branch": pr["head"]["ref"], "head": head, "sync": sync,
+        **files,
         "read": lambda p: gh_file(p, head, repos),
         "read_bytes": lambda p: gh_file(p, head, repos, binary=True),
         "modes": lambda: head_modes(sorted(added), head, repos, clashes), "clashes": lambda: clashes,
         "read_base": lambda p: gh_file(p, base, [REPO]),
-        "commits": lambda: complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"]),
+        "commits": commits,
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
     }
 
@@ -189,6 +242,6 @@ def local_change(base):
                 out.append({"sha": sha, "parents": parents.split(), "commit": {"message": msg, "author": {"email": email}}})
         return out
 
-    return {"pr": None, "labels": set(), "branch": "", "head": None, "added": added, "deleted": deleted,
+    return {"pr": None, "labels": set(), "branch": "", "head": None, "sync": False, "added": added, "deleted": deleted,
             "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "clashes": clashes, "read_base": read_base, "commits": commits,
             "comments": lambda: []}

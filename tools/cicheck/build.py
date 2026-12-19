@@ -1,9 +1,10 @@
 """The Lean build of the changed modules (--build, --build-all): lake build, the compile time of the Law/Acts modules and
 the new compiler warnings of each changed module (those of its base version are old and do not fail)."""
-import contextlib, functools, os, subprocess, sys, tarfile, tempfile, time
+import contextlib, functools, json, os, subprocess, sys, tarfile, tempfile, time
 from typing import NamedTuple
 
 from .lean_warnings import is_sorry, new_warnings, read_messages, read_source
+from .pr_rules import is_sync
 from .sources import sh
 
 say = functools.partial(print, flush=True)       # before a subprocess writes, so the log keeps its order
@@ -45,6 +46,44 @@ def lean_targets(args):
     if {"lakefile.toml", "lean-toolchain"} & {p.lower() for p in paths}:
         return everything, changed, acts_modules()
     return [module(p) for p in changed], changed, [p for p in changed if p.lower().startswith("law/acts/")]
+
+
+def upstream_modules(args, paths):
+    """The paths that are, in HEAD, as in the commit args.upstream (the main of the original project, which ci.yml fetches
+    for a sync PR and for the push of its merge). None in a PR (args.pr_head) that is not a sync PR."""
+    if not args.upstream or args.pr_head and not is_sync(*args.pr_head):
+        return set()
+    other = set(sh("git", "diff-tree", "-r", "-z", "--name-only", "--no-renames", args.upstream, "HEAD").split("\0"))
+    return set(paths) - other
+
+
+def built_failures(path, build=".lake/build"):
+    """Why the module that lake built is not accepted, read from what lake wrote of it, without compiling it again: a sorry
+    in the messages of lean, or an .olean from before this compilation (lean writes it only at the end of the module; lake
+    writes the setup file right before lean starts). A record that is missing or cannot be read fails."""
+    stem = path[:-len(".lean")]
+    try:
+        with open(f"{build}/lib/lean/{stem}.trace", encoding="utf-8") as f:
+            trace = json.load(f)
+        messages = [entry["message"] for entry in trace["log"]]
+        recorded = bool(messages) and trace["synthetic"] is False
+        sorries = sum(map(is_sorry, messages))
+        olean, setup = os.stat(f"{build}/lib/lean/{stem}.olean"), os.stat(f"{build}/ir/{stem}.setup.json")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return [f"{path}: cannot read what lake recorded of its build ({type(e).__name__}: {e})"]
+    if not recorded:
+        return [f"{path}: lake recorded no messages of its build"]
+    finished = olean.st_size > 0 and olean.st_mtime_ns >= setup.st_mtime_ns
+    return [f"{path}: {sorries} declarations use sorry"] * bool(sorries) \
+        + [f"{path}: lean exited before the end of the module"] * (not finished)
+
+
+def check_built(paths):
+    """Prints the failures of the modules that only lake compiled. True if there are none."""
+    fails = [f for p in paths for f in built_failures(p)]
+    for f in fails:
+        say("FAIL", f)
+    return not fails
 
 
 class Compiled(NamedTuple):
@@ -191,15 +230,17 @@ def build(args):
     if not targets:
         say("no Lean module changed")
         return 0
-    say(f"lake build: {len(targets)} targets")
+    theirs = upstream_modules(args, {*changed, *timed})
+    changed, timed = [p for p in changed if p not in theirs], set(timed) - theirs
+    say(f"lake build: {len(targets)} targets, {len(theirs)} modules as in the main of the original")
     r = subprocess.run(["lake", "build", *targets])
     if r.returncode:
         return r.returncode
-    results, slow = compile_modules(sorted(set(changed) | set(timed)), set(timed))
-    ok = True
+    ok = check_built(sorted(theirs))
+    results, slow = compile_modules(sorted(timed.union(changed)), timed)
     if changed:
         ref = sh("git", "merge-base", args.base, "HEAD").strip()
-        ok = check_warnings(ref, changed, results)
+        ok &= check_warnings(ref, changed, results)
     for s in slow:
         say("WARN", s)
     return 0 if ok else 1

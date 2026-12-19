@@ -5,6 +5,7 @@ import json, os, re
 from .files import matches
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "dcosta500/pt_lean")
+UPSTREAM = "luistodobom/pt_lean"             # the original project, whose main a sync PR brings in
 SENSITIVE = ["CLAUDE.md", "CHARTER.md", "CONTRIBUTING.md", ".claude/**", ".github/**", "tools/ci_check.py",
              "tools/worktree.sh", "lakefile.toml", "lean-toolchain", "LICENSE"]
 CAP = 1500                                   # added lines, .claude/processo.md part 1, section "Size"
@@ -158,13 +159,13 @@ def size_failures(size):
     return [] if size <= CAP else [f"{size} added lines, above the cap of {CAP}: split the PR (the label {HUMAN} does not lift it)"]
 
 
-def sync_reasons(paths, settings, agents=()):
-    """R6 for a sync PR: the same as human_reasons (a sync PR has no cap)."""
-    return human_reasons(paths, settings, agents)
-
-
 def is_dependabot(login, branch, head_repo):
     return login == "dependabot[bot]" and branch.startswith("dependabot/") and head_repo == REPO
+
+
+def is_sync(login, branch, head_repo):
+    """A sync PR: a fork cannot claim the exemption just by naming its branch sync/..."""
+    return login == GATE_AUTHOR and branch.startswith("sync/") and head_repo == REPO
 
 
 def human_needed(reasons, labels):

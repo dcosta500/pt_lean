@@ -1,5 +1,5 @@
 """Self-test cases of the rules about a PR as a whole (tools/cicheck/pr_rules.py): gate, DCO, .claude/settings.json,
-decisão-humana, sync PRs, agents and skills, Dependabot, and the groups that give each verdict to the case function of
+decisão-humana, agents and skills, Dependabot, and the groups that give each verdict to the case function of
 cicheck.tests.self_test."""
 import contextlib, io, json
 
@@ -7,8 +7,7 @@ from . import each
 from .. import check as checker
 from ..files import matches, outside_scope
 from ..pr_rules import (AGENT_PATHS, CAP, DEPENDABOT_PATHS, GATE_AUTHOR, HUMAN, REPO, SETTINGS, agent_changes, dco_failures,
-                        gate_failures, human_needed, human_reasons, is_dependabot, settings_weakened, size_failures,
-                        sync_reasons)
+                        gate_failures, human_needed, human_reasons, is_dependabot, settings_weakened, size_failures)
 
 
 
@@ -119,16 +118,6 @@ def human_cases(case):
     case("human: other files of tools/ and sensitive paths do not", human_reasons(["tools/worktree.sh", "tools/FORMALIZING.md", "CONTRIBUTING.md", ".github/CODEOWNERS", ".claude/roles/qa.md"], []) == [])
 
 
-def sync_cases(case):
-    # sync PRs: exempt from size, but not from decisão-humana
-    for path in LABEL_PATHS:
-        r = sync_reasons([path], [])
-        case(f"sync: {path} still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    r = sync_reasons([SETTINGS], settings_weakened(cfg(), cfg(allow=("Bash(ls:*)", "Bash(curl:*)"))))
-    case("sync: a weaker settings.json still needs the label", human_needed(r, set()) != [] and human_needed(r, {HUMAN}) == [])
-    case("sync: other paths pass without the label", sync_reasons(["Law/Acts/x.lean", "tools/FORMALIZING.md", "CONTRIBUTING.md"], []) == [])
-
-
 def agent_cases(case):
     def fm(extra="", body="x"):
         return f"---\nname: a\ndescription: d\n{extra}---\n{body}\n"
@@ -171,7 +160,7 @@ def notation_cases(case):
 
 def fake_change(size, labels=(), branch="feat/x", login="mallory", path="Law/Acts/x.lean", data=b"", base=None):
     """The change of a PR, as sources.pr_change gives it, without reading anything."""
-    repo = {"full_name": checker.REPO}
+    repo = {"full_name": REPO}
     return {"pr": {"number": 9, "head": {"repo": repo}, "user": {"login": login}}, "labels": set(labels), "branch": branch,
             "added": {path: size}, "deleted": [], "paths": [path], "read_base": lambda p: base, "read_bytes": lambda p: data,
             "modes": lambda: {}, "clashes": lambda: []}
@@ -184,7 +173,7 @@ def run_quiet(function, *args):
 
 
 def cap_cases(case):
-    # the cap on the added lines: the label does not lift it, and a sync PR has none
+    # the cap on the added lines: the label does not lift it
     case("cap: above the cap fails", size_failures(CAP + 1) != [] and "split" in size_failures(CAP + 1)[0])
     case("cap: at the cap passes", size_failures(CAP) == [])
     for labels in ((), (HUMAN,)):
@@ -194,10 +183,6 @@ def cap_cases(case):
     fails = []
     run_quiet(checker.human_check, fake_change(CAP), [], fails, [])
     case("cap: at the cap passes in the check", fails == [])
-    sync = fake_change(CAP + 1, branch="sync/x", login=GATE_AUTHOR)
-    fails = []
-    case("cap: a sync PR is recognized", checker.is_sync(sync))
-    case("cap: a sync PR above the cap passes", run_quiet(checker.sync_check, sync, fails, []) == 0 and fails == [])
 
 
 def style_check_cases(case):
