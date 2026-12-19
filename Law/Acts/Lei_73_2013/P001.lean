@@ -41,13 +41,14 @@ framework, budget calendar, late budget), 47.º (regulation deadline), 49.º and
 * 69.º n.º 6: "não podendo exceder 10 % de crescimento" is a cap; the amount in n.º 1 is limited by it.
 
 ## Findings
-* `piso5_5_vs_teto69_6`, `piso_le_teto_iff`: 69.º n.º 6 applies 5.º n.º 5 to the intermunicipal entities (a transfer that
-  grows with the forecast tax revenue) and at the same time forbids growth above 10 % a year. Whenever the forecast
-  variation exceeds 10 % the floor is above the cap, so no amount satisfies both; the floor is at most the cap exactly
-  when the variation is at most 10 %. The text says nothing about which prevails. (It does not depend on whether the
-  5.º n.º 5 guarantee is read as exact or as a minimum.)
+None. `piso5_5_vs_teto69_6` was listed here and is withdrawn: 69.º n.º 6 itself says which rule
+prevails.
 
 ## Other properties
+* `piso5_5_vs_teto69_6`, `piso_le_teto_iff`: the guarantee of 5.º n.º 5 is above the cap of 69.º n.º
+  6 exactly when the forecast variation exceeds 10 %. This is not a conflict: 69.º n.º 6 applies 5.º
+  n.º 5 to the intermunicipal entities "não podendo exceder, em cada ano face ao ano anterior, 10 %
+  de crescimento de transferências", so the cap limits the guarantee.
 * `servico_e_reclassificada_disjuntas`: the classes of 2.º f) and g) never overlap.
 * `fase_acumulada_completa`: the cumulative reading of 5.º n.º 6 reaches 100 % in 2021.
 * `extraordinaria_precisa_de_4`: a third of the ten members of the CCF is four members.
@@ -724,6 +725,7 @@ theorem piso_le_teto_iff (anterior v : Int) (h : 0 < anterior) :
   · intro hv
     exact Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
 
+/-- The guarantee can be above the cap. Not a conflict: 69.º n.º 6 makes the cap prevail. -/
 theorem piso5_5_vs_teto69_6 : ∃ anterior v, 0 < anterior ∧ teto69_6 anterior < garantia5 anterior v :=
   ⟨100, 20000, by decide, by decide⟩
 
