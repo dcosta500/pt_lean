@@ -1,0 +1,285 @@
+import Law.Common
+import Law.Saude.Medicamento
+
+/-!
+# DL 48-A/2010 (regime geral das comparticipações do Estado no preço dos medicamentos), batch 007
+
+All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
+
+## Formalized
+* `anexo` art. 19 (vigor 2010-10-02, wording of DL 106-A/2010): the special co-payment regime for
+  low-income pensioners. n.º 1: income ceiling of 14 × the higher of the previous year's RMMG and the
+  current IAS, and the +5 % (escalão A) / +15 % (escalões B, C, D) increase; n.º 2: 95 % for every
+  escalão when the PVP is at or below the fifth lowest price of the homogeneous group; n.º 3: proof of
+  the status; n.º 4: income = household income / number of members; n.º 5: cancellation when the proof
+  fails; n.º 6: 24-month loss after proven abuse; n.ºs 7–8: homogeneous group and "generic on the
+  market". The DB note on art. 19 says DL 97/2015 art. 40 revoked the general regime of anexo I but
+  that this special regime stays in force until replaced (DL 97/2015 art. 39 n.º 2), so it is
+  formalized as live.
+* `anexo` art. 30 (vigor 2014-08-26, wording of Lei 51/2014): offence, coima frame
+  (min 2 000 €; max = the lower of 15 % of turnover and 180 000 €), attempt and negligence, split of
+  the proceeds 60 % State / 40 % INFARMED.
+* `anexo` art. 30-A (vigor 2014-08-26): which turnover counts (previous exercise, as declared for
+  IRS/IRC; accounts for IRC-exempt legal persons; second previous exercise when the declaration is not
+  yet available by the end of the hearing period; only the fixed limits for short periods and the
+  first exercise).
+
+## Modelling choices
+* Money in cents, rates in milli-percent (`Law.Common`). RMMG and IAS are parameters; the base
+  co-payment rate of each escalão is a parameter (it is not set in art. 19; the article that set it in
+  anexo I is revoked in the DB).
+* n.º 4 per-capita income is compared exactly: `household ≤ ceiling × members` (no rounding).
+* "15 % do volume de negócios" is compared exactly: `100 × coima ≤ 15 × turnover`.
+* n.º 2 is read as *replacing* the n.º 1 rate ("é de 95 % para o conjunto dos escalões") for the cheap
+  medicines it covers.
+* Judgment facts (proof accepted, abuse proven, conduct facts) are `Bool` inputs.
+
+## Finding
+* `art30_frame_inverted`, `art30_frame_empty_iff`: art. 30 n.º 1 sets the coima «entre (euro) 2 000 e
+  15 % do volume de negócios do responsável ou (euro) 180 000, consoante o que for inferior». Whenever
+  15 % of the turnover is below 2 000 € (turnover below 13 333,34 €; in particular zero turnover in the
+  previous exercise), the maximum is below the minimum and no coima satisfies the frame. Art. 30-A
+  n.º 4 falls back to the fixed limits only for a short period or the first exercise, so it does not
+  cover this case. Depends on reading "consoante o que for inferior" as choosing the maximum only (the
+  natural reading; the minimum is stated separately).
+
+## Notes (not findings)
+* Art. 30 n.º 1 defines the offence by reference to «n.º 1 do artigo 13.º» and to «qualquer infração ao
+  disposto nesse artigo»; the DB shows anexo art. 13 revoked by DL 97/2015 art. 40 from 2015-07-01,
+  while arts. 30, 30-A and 30-B are not marked revoked. Since then art. 30 has no live conduct to
+  punish (dead clause; formalized as written, with the conduct facts as inputs).
+* `art30A_first_exercise_wider`: a first-exercise (or short-period) infringer faces the 180 000 € cap,
+  while an established infringer with turnover below 1 200 000 € faces a lower one. Policy choice.
+* Art. 30-A n.º 3 has no fallback if the second previous exercise has no declaration either (e.g. an
+  offence in the second exercise before the first declaration exists); modelled as `unresolved`.
+* `art19_n2_lowers_rate_iff`: n.º 2 lowers the rate below the n.º 1 rate exactly when base + increase
+  exceeds 95 %; whether that happens depends on base rates set outside art. 19.
+* Art. 19 n.º 9 (quarterly update of the fifth lowest price by INFARMED) is procedural; the price is an input.
+* Left out: art. 19 n.º 3 portaria details; art. 30 n.ºs 3 and 5 (competence, autos de notícia).
+-/
+
+namespace Law.Acts.DL_48_A_2010.P007
+
+open Law
+
+/-! ## Art. 19 — special regime for pensioners -/
+
+inductive Escalao | A | B | C | D
+  deriving DecidableEq, Repr
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 1 (vigor 2010-10-02). Income ceiling: 14 × the previous
+year's RMMG, or 14 × the IAS in force when the IAS exceeds that amount. -/
+def incomeCeiling (rmmgPrevYear ias : Cents) : Cents :=
+  14 * (if ias > rmmgPrevYear then ias else rmmgPrevYear)
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 4 (vigor 2010-10-02). Per-capita income (household
+income ÷ members) does not exceed the ceiling; compared exactly. -/
+def incomeWithinCeiling (rmmgPrevYear ias household : Cents) (members : Nat) : Prop :=
+  0 < members ∧ household ≤ incomeCeiling rmmgPrevYear ias * (members : Int)
+
+instance (r i h : Cents) (m : Nat) : Decidable (incomeWithinCeiling r i h m) := by
+  unfold incomeWithinCeiling; exact inferInstance
+
+structure Pensioner where
+  isPensioner : Bool
+  household : Cents
+  members : Nat
+  /-- n.º 3: status proved by a document of the competent official services -/
+  proofAccepted : Bool
+  /-- n.º 6: date on which a proven abuse became known, if any -/
+  abuseKnown : Option Date
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 6 (vigor 2010-10-02). Proven abuse: the benefit is lost for
+24 months after the fact becomes known. -/
+def abuseBanActive (p : Pensioner) (today : Date) : Bool :=
+  match p.abuseKnown with
+  | none => false
+  | some k => decide (k ≤ today) && decide (today < Law.Saude.Medicamento.addMonths k 24)
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 1 (vigor 2010-10-02). Eligibility for the special regime,
+with the proof of n.º 3, the cancellation of n.º 5 (proof fails ⇒ benefit cancelled) and the ban of n.º 6. -/
+def eligible (rmmgPrevYear ias : Cents) (p : Pensioner) (today : Date) : Bool :=
+  p.isPensioner && decide (incomeWithinCeiling rmmgPrevYear ias p.household p.members)
+    && p.proofAccepted && !abuseBanActive p today
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 1 (vigor 2010-10-02). Increase: +5 % for escalão A,
++15 % for escalões B, C and D (milli-percent). -/
+def increase : Escalao → Rate
+  | .A => 5000
+  | _ => 15000
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 7 (vigor 2010-10-02). Homogeneous group: same composition,
+pharmaceutical form, dosage and route, with at least one generic on the market. -/
+structure HomogeneousGroup where
+  sameCompositionFormDosageRoute : Bool
+  genericsOnMarket : Nat
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 8 (vigor 2010-10-02). A generic is "on the market" if it has
+effective sales or, per the holder's notice, its marketing starts by the date INFARMED draws up the lists. -/
+def genericOnMarket (effectiveSales : Bool) (notifiedStart : Option Date) (listDate : Date) : Bool :=
+  effectiveSales || match notifiedStart with
+    | some s => decide (s ≤ listDate)
+    | none => false
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 7 (vigor 2010-10-02). -/
+def HomogeneousGroup.valid (g : HomogeneousGroup) : Bool :=
+  g.sameCompositionFormDosageRoute && decide (0 < g.genericsOnMarket)
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 2 (vigor 2010-10-02). The 95 % rate for all escalões. -/
+def cheapRate : Rate := 95000
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.º 2 (vigor 2010-10-02). Applies when the medicine is in a
+homogeneous group and its PVP is ≤ the fifth lowest price of that group. -/
+def cheapMedicine (g : HomogeneousGroup) (pvp fifthLowest : Cents) : Bool :=
+  g.valid && decide (pvp ≤ fifthLowest)
+
+/-- Source: DL 48-A/2010 [anexo] art. 19 n.ºs 1–2 (vigor 2010-10-02). State co-payment rate for a
+pensioner: base rate of the escalão, plus the n.º 1 increase if eligible, replaced by 95 % under n.º 2. -/
+def stateRate (base : Escalao → Rate) (isEligible : Bool) (e : Escalao) (cheap : Bool) : Rate :=
+  if !isEligible then base e
+  else if cheap then cheapRate
+  else base e + increase e
+
+/-- An eligible pensioner never gets less than the escalão base under n.º 1. -/
+theorem art19_n1_not_below_base (base : Escalao → Rate) (e : Escalao) :
+    base e ≤ stateRate base true e false := by
+  cases e <;> simp [stateRate, increase] <;> ((try simp only [Rate] at *); omega)
+
+/-- n.º 2 lowers the rate below the n.º 1 rate exactly when base + increase exceeds 95 %. -/
+theorem art19_n2_lowers_rate_iff (base : Escalao → Rate) (e : Escalao) :
+    stateRate base true e true < stateRate base true e false ↔ 95000 < base e + increase e := by
+  simp [stateRate, cheapRate]
+
+/-- The ceiling is never below 14 × the previous year's RMMG. -/
+theorem art19_ceiling_ge_rmmg (r i : Cents) : 14 * r ≤ incomeCeiling r i := by
+  unfold incomeCeiling; split <;> ((try simp only [Cents] at *); omega)
+
+/-- A larger household with the same total income is more likely eligible (per-capita reading). -/
+theorem art19_more_members_helps (r i h : Cents) (m m' : Nat) (hm : m ≤ m') (hr : 0 ≤ r) :
+    incomeWithinCeiling r i h m → incomeWithinCeiling r i h m' := by
+  unfold incomeWithinCeiling
+  intro ⟨h0, h1⟩
+  have hc : 0 ≤ incomeCeiling r i := by unfold incomeCeiling; split <;> ((try simp only [Cents] at *); omega)
+  refine ⟨by ((try simp only [Cents] at *); omega), ?_⟩
+  have : incomeCeiling r i * (m : Int) ≤ incomeCeiling r i * (m' : Int) :=
+    Int.mul_le_mul_of_nonneg_left (by ((try simp only [Cents] at *); omega)) hc
+  ((try simp only [Cents] at *); omega)
+
+/-- The abuse ban lasts exactly 24 months: active the day the abuse is known, over on the day 24 months later. -/
+example : abuseBanActive ⟨true, 0, 1, true, some ⟨2024, 3, 15⟩⟩ ⟨2024, 3, 15⟩ = true := by decide
+example : abuseBanActive ⟨true, 0, 1, true, some ⟨2024, 3, 15⟩⟩ ⟨2026, 3, 14⟩ = true := by decide
+example : abuseBanActive ⟨true, 0, 1, true, some ⟨2024, 3, 15⟩⟩ ⟨2026, 3, 15⟩ = false := by decide
+
+/-! ## Art. 30 — offence and coima frame -/
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). Minimum coima, 2 000 €. -/
+def coimaMin : Cents := 200000
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). Absolute cap, 180 000 €. -/
+def coimaCap : Cents := 18000000
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). Turnover share for the maximum, 15 %. -/
+def turnoverShare : Rate := 15000
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.ºs 1–2 (vigor 2014-08-26). The offence: effective marketing of
+some presentation not started on the date notified under art. 13 n.º 1, or any other breach of art. 13;
+attempt and negligence are punishable. -/
+def offence (notStartedOnNotifiedDate otherArt13Breach : Bool) (dolo negligence : Bool) : Bool :=
+  (notStartedOnNotifiedDate || otherArt13Breach) && (dolo || negligence)
+
+/-- Which turnover art. 30-A yields. -/
+inductive Turnover
+  | amount (v : Cents)
+  /-- art. 30-A n.º 4: only the fixed limits of art. 30 n.º 1 -/
+  | limitsOnly
+  /-- no rule in art. 30-A (no declaration for either previous exercise) -/
+  | unresolved
+  deriving DecidableEq, Repr
+
+structure Infringer where
+  /-- legal person exempt from IRC (n.º 2) -/
+  ircExempt : Bool
+  /-- previous exercise, as reflected in the accounts (n.º 2) -/
+  accountsPrev : Cents
+  /-- previous exercise, as declared for IRS/IRC, if the declaration exists by the end of the hearing period -/
+  declaredPrev : Option Cents
+  /-- second previous exercise, as declared (n.º 3) -/
+  declaredPrev2 : Option Cents
+  /-- the turnover to consider covers less than the infringer's economic year (n.º 4) -/
+  shortPeriod : Bool
+  /-- offence committed in the first exercise of activity (n.º 4) -/
+  firstExercise : Bool
+
+/-- Source: DL 48-A/2010 [anexo] art. 30-A n.ºs 1–4 (vigor 2014-08-26). Turnover for the art. 30 maximum. -/
+def turnover (a : Infringer) : Turnover :=
+  if a.firstExercise || a.shortPeriod then .limitsOnly
+  else if a.ircExempt then .amount a.accountsPrev
+  else match a.declaredPrev, a.declaredPrev2 with
+    | some v, _ => .amount v
+    | none, some v => .amount v
+    | none, none => .unresolved
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26), with art. 30-A n.º 4. A coima `c`
+lies in the legal frame: at least 2 000 €, at most 180 000 €, and (when a turnover is known) at most 15 %
+of it. -/
+def inFrame (t : Turnover) (c : Cents) : Prop :=
+  coimaMin ≤ c ∧ c ≤ coimaCap ∧
+    match t with
+    | .amount v => 100000 * c ≤ turnoverShare * v
+    | _ => True
+
+instance (t : Turnover) (c : Cents) : Decidable (inFrame t c) := by
+  unfold inFrame; cases t <;> exact inferInstance
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 4 (vigor 2014-08-26). Split of the proceeds (exact, in
+units of 10⁻⁵ cent): 60 % State, 40 % INFARMED. -/
+def proceedsSplit (c : Cents) : Int × Int := (scaled c 60000, scaled c 40000)
+
+/-- FINDING: with a turnover below 13 333,34 € the frame is empty (maximum below minimum). -/
+theorem art30_frame_empty_iff (v : Cents) :
+    (∃ c, inFrame (.amount v) c) ↔ 20000000 ≤ 15 * v := by
+  simp only [inFrame, coimaMin, coimaCap, turnoverShare]
+  constructor
+  · rintro ⟨c, h1, _, h3⟩; ((try simp only [Cents, Rate] at *); omega)
+  · intro h; exact ⟨200000, by ((try simp only [Cents] at *); omega), by ((try simp only [Cents] at *); omega), by ((try simp only [Cents] at *); omega)⟩
+
+/-- FINDING: zero turnover in the previous exercise (e.g. a holder that never marketed anything) leaves
+no lawful coima. -/
+theorem art30_frame_inverted : ∀ c, ¬ inFrame (.amount 0) c := by
+  intro c ⟨h1, _, h3⟩
+  simp only [coimaMin, turnoverShare] at *
+  ((try simp only [Cents, Rate] at *); omega)
+
+/-- The limits-only frame of art. 30-A n.º 4 is always non-empty. -/
+theorem art30A_limits_only_nonempty : inFrame .limitsOnly coimaMin := by decide
+
+/-- A first-exercise infringer can be fined up to 180 000 €, more than any established infringer with
+turnover below 1 200 000 € (whose 15 % cap is lower). -/
+theorem art30A_first_exercise_wider (v : Cents) (hv : v < 120000000) :
+    inFrame .limitsOnly coimaCap ∧ ¬ inFrame (.amount v) coimaCap := by
+  refine ⟨by decide, ?_⟩
+  intro ⟨_, _, h3⟩
+  simp only [coimaCap, turnoverShare] at h3
+  ((try simp only [Cents, Rate] at *); omega)
+
+/-- Above 1 200 000 € of turnover the fixed 180 000 € cap binds: the frame no longer grows. -/
+theorem art30_cap_binds (v : Cents) (hv : 120000000 ≤ v) (c : Cents) :
+    inFrame (.amount v) c ↔ inFrame .limitsOnly c := by
+  simp only [inFrame, coimaMin, coimaCap, turnoverShare]
+  constructor
+  · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2, trivial⟩
+  · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2, by ((try simp only [Cents, Rate] at *); omega)⟩
+
+/-- The State and INFARMED shares add up to the whole coima. -/
+theorem art30_split_total (c : Cents) :
+    (proceedsSplit c).1 + (proceedsSplit c).2 = scaled c 100000 := by
+  simp only [proceedsSplit, scaled]; ((try simp only [Cents, Rate] at *); omega)
+
+/-- n.º 3 fallback: the second previous exercise is used only when the previous declaration is missing. -/
+theorem art30A_n3_fallback (a : Infringer) (h1 : a.firstExercise = false) (h2 : a.shortPeriod = false)
+    (h3 : a.ircExempt = false) (h4 : a.declaredPrev = none) :
+    turnover a = match a.declaredPrev2 with | some v => .amount v | none => .unresolved := by
+  simp [turnover, h1, h2, h3, h4]
+  cases a.declaredPrev2 <;> rfl
+
+end Law.Acts.DL_48_A_2010.P007

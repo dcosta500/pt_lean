@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pt_lean · Problemas no conteúdo da lei</title>
+<meta name="description" content="1 207 possíveis problemas na legislação portuguesa encontrados pela transcrição para Lean, com ligação a cada artigo no Diário da República.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="./">pt_lean</a>
+  <nav class="nav">
+    <a href="./#como-funciona"><span class="l-pt">Como funciona</span><span class="l-en">How it works</span></a>
+    <a href="./#exemplos"><span class="l-pt">Exemplos</span><span class="l-en">Examples</span></a>
+    <a href="claims.html" class="on"><span class="l-pt">Todos os problemas</span><span class="l-en">All issues</span></a>
+    <a href="citations.html"><span class="l-pt">Remissões</span><span class="l-en">Citations</span></a>
+  </nav>
+  <div class="lang"><button data-l="pt">PT</button><button data-l="en">EN</button></div>
+</div></header>
+
+<main>
+<section style="padding-top:48px">
+  <h2><span class="l-pt">1 207 possíveis problemas no conteúdo da lei</span><span class="l-en">1 207 possible problems in what the law says</span></h2>
+  <p class="sub"><span class="l-pt">Registados ao transcrever cada artigo para Lean, cada um apoiado num teorema. A etiqueta de cada
+    caso (lacuna, conflito entre normas…) indica o tipo de problema; foi atribuída automaticamente e pode não ser exata.
+    <a href="./#como-funciona">Como ler estes resultados</a>.</span><span class="l-en">Recorded while transcribing each article
+    into Lean, each backed by a theorem. The label on each case (gap, conflicting rules…) says what
+    kind of problem it is; it was assigned automatically and may not be exact.
+    <a href="./#como-funciona">How to read these results</a>.</span></p>
+  <div class="tools">
+    <input class="search" id="q" type="search" data-ph-pt="Pesquisar (ex.: CIRS, coima, 3 000)" data-ph-en="Search (e.g. CIRS, coima, 3 000)">
+    <select id="kind"></select>
+    <select id="act"></select>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="more" id="more" hidden><span class="l-pt">Mostrar mais</span><span class="l-en">Show more</span></button>
+</section>
+</main>
+<footer><div class="in"><span class="snap"><span class="l-pt">Versão consolidada das leis obtida do <a href="https://diariodarepublica.pt">Diário da República</a> a 9 de dezembro de 2026.</span><span class="l-en">Consolidated text of the laws obtained from the <a href="https://diariodarepublica.pt">Diário da República</a> on 9 December 2026.</span></span><a href="https://github.com/luistodobom/pt_lean"><span class="l-pt">Código e dados no GitHub</span><span class="l-en">Code and data on GitHub</span></a></div></footer>
+<script src="assets/site.js"></script>
+<script src="assets/explorer.js"></script>
+<script>
+explorer({
+  data: "data/claims.json",
+  kindText: k => (KINDS[k] || KINDS.OTHER)[lang() === "pt" ? 0 : 1],
+  acts: c => c.acts,
+  text: c => [c.id, c.acts.join(" "), c.article, c.text, c.text_pt || ""].join(" "),
+  render: c => `<div class="item" id="${c.id}">
+    <div class="head"><span class="acts">${esc(c.acts.join(", "))}</span>${c.kind === "OTHER" ? "" : `<span class="tag">${kindName(c.kind)}</span>`}</div>
+    <p class="txt">${rich(lang() === "pt" && c.text_pt ? c.text_pt : c.text)}</p>
+    ${lawLinks(c.links, leanLink(c.module, c.theorems))}
+  </div>`,
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+import Law.Common
+
+/-!
+# Lei 21/2014 (Lei da investigação clínica), articles 7, 12, 16, 17, 18, 19, 21, 22, 26, 27, 30, 33, 34, 39, 45,
+47, 55, 56
+
+## Articles formalized
+* 7 (participantes menores): the cumulative conditions of n.º 1 (consent by age, adequate information, respect of
+  refusal), the CEC dispensation of n.º 3 for non-interventional studies, the extra conditions of n.º 2 for
+  interventional studies, and the bar of n.º 4 (with the n.º 5 articulation with the attending doctor).
+* 12 (centro de estudo clínico): the 15-day decision period on the financial contract, approval before the CEC
+  opinion under condition, and the start of effects (n.º 3).
+* 16 + 17 (parecer; suspensão e prorrogação): which committee is the CEC, the 30-day opinion period, the single
+  suspension for complementary information, the +20 and +50 day extensions for gene / somatic cell / GMO medicines
+  and the absence of any period for xenogenic cell therapy; 16 n.º 9 (CNPD 30 days).
+* 18 (alterações ao protocolo): which modifications need a CEC opinion, the 20-day opinion period, and when the
+  sponsor may proceed after objections of INFARMED (n.ºs 5-6).
+* 19 (conclusão): 90 days (15 if early termination of a regulated study), 12 months, 30 days, three years, and
+  INFARMED's 15-day transmission on early termination for safety (n.º 7).
+* 21 (suspensão ou revogação): who may suspend or revoke, on which grounds, and the seven-day written hearing
+  except in urgency.
+* 22 (acontecimentos adversos): 24 hours, five days, seven / two / seven days, eight days after the seven, 15 days.
+* 26 + 27 (autorização de ensaios clínicos): the 30-day period with the two single suspensions, rejection when the
+  sponsor does not modify after objections, express authorisation (always / at INFARMED's discretion), the +20 / +50
+  day extensions, no period for xenogenic cell therapy, and the ban on germ-line modifications.
+* 30 (farmacêutico): 10-year retention of the register and the conditions for no further control (n.º 3).
+* 33 (dispositivos médicos): authorisation vs. CEC opinion + notification by device class, and the 30-day
+  procedure with its suspensions.
+* 34 (cosméticos): start 30 days after notification unless an unfavourable decision is notified within that period.
+* 39 (RNEC): registration no later than the opinion / authorisation request (n.º 6), publications within 30 days
+  (n.º 7), public database within three years (n.º 3 m)).
+* 45 (contraordenações): coima frames for natural and legal persons; attempt and negligence punishable.
+* 47 (destino das coimas): the 60 / 30 / 10 split and the reversion of the IGAS share.
+* 55, 56: entry into force 60 days after publication (2014-04-16, from the DB header) and regulation within 120 days
+  of entry into force.
+
+## Modelling choices and readings
+* Days are day numbers (`Nat`); periods are added continuously. The statute does not say which counting regime
+  applies; 21 n.º 2 says "dias consecutivos". Art. 22 n.º 1 counts in hours. Periods in months / years
+  (19 n.ºs 3 and 5, 39 n.º 3 m), 30 n.º 2) are added on the calendar date (`addYears`); a 29 February start is left
+  as is (the statute gives no rule).
+* A single suspension (17 n.º 1, 26 n.º 3, 33 n.º 6) is modelled as an optional pair (request day, receipt day);
+  "uma única vez" is enforced by the type (at most one pair).
+* 7 n.º 2 b): "sendo essencial para validar dados..." is read as attached to the second branch ("apenas possa ser
+  realizado em menores e comporte benefícios diretos para o grupo"), not to the "relação direta" branch.
+* 7 n.º 3 lets the CEC dispense n.º 1 a)-c) only "nos estudos clínicos sem intervenção"; for interventional studies
+  n.º 2 a) re-imports n.º 1 in full, so the dispensation never reaches them (`dispensation_not_for_interventional`).
+* 17 n.º 3 ("O prazo referido no número anterior") is read as extending only the n.º 2 period, so the +50 days are
+  available only for gene / somatic cell / GMO medicines; same for 27 n.º 4 with 27 n.º 3.
+* 18 n.º 1: the "exceto se" cases (safety impact, change of the scientific interpretation) are the modifications that
+  need a CEC opinion (n.º 2). A modification that alters the conditions assessed under art. 5 n.º 1 is not
+  "permitted" by n.º 1 at all; we treat it as also requiring the opinion (conservative reading, `needsCECOpinion`).
+* Judgment facts ("razões objetivas", "urgência", "potencial prejuízo", adequate information) are `Bool` inputs.
+
+## Findings
+None.
+
+## Notes
+* 19 n.º 5 counts the three years for the public database from "a conclusão da participação do último participante";
+  39 n.º 3 m) from "a conclusão do estudo clínico registado". Both use three years; the start events coincide on the
+  usual reading, so no finding.
+* 19 n.º 7 covers trials and device studies only, while n.º 6 also covers cosmetics; this is a scope choice.
+* 22 n.ºs 5 a) + 6: the follow-up on fatal SUSARs is due 15 days after knowledge (`fatal_followup_equals_other_susar`),
+  the same as other SUSARs under n.º 9.
+* 33 n.º 4 says "Para efeitos do disposto no número anterior" (n.º 3, the other classes) but then regulates the
+  sponsor of class III / implantable / long-term invasive devices and "o pedido de autorização ou a notificação,
+  quando aplicável": the reference evidently covers n.ºs 2 and 3 together; procedural only (annex VIII / XV of
+  DL 145/2009, not read), no effect on who needs authorisation.
+* 47 n.º 2 writes "o IGAS" where n.º 1 c) writes "a IGAS"; drafting slip.
+* 27 n.º 3 refers to "o prazo de 30 dias para a autorização", i.e. art. 26 n.º 2.
+
+## Left out
+The competences listed in 12 n.º 1 a), c), d), the contents of the opinion (16 n.ºs 4-8), the application contents
+(26 n.º 1), the pharmacist's duties 30 n.º 1, RNEC objectives other than m) and its coordination (39 n.ºs 1-5, 8, 9),
+the identification by code number (22 n.º 3), guidance-issuing powers (18 n.º 7, 22 n.º 11), the reference to the
+GMO regimes (27 n.º 7) and to DL 145/2009 conditions (33 n.º 1).
+-/
+
+namespace Law.Acts.Lei_21_2014.P007
+
+open Law
+
+/-- Same calendar day `k` years later (29 February is not adjusted). -/
+def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
+
+/-! ## Article 7 — minors -/
+
+structure MinorCase where
+  age : Nat
+  interventional : Bool
+  minorConsent : Bool          -- consent of the minor
+  repConsent : Bool            -- consent of the legal representative
+  adequatelyInformed : Bool    -- n.º 1 b)
+  refusalRespected : Bool      -- n.º 1 c)
+  cecDispensation : Bool       -- n.º 3: reasoned, exceptional dispensation by the CEC
+  directRelation : Bool        -- n.º 2 b) first branch
+  onlyInMinors : Bool          -- n.º 2 b) second branch
+  groupBenefit : Bool
+  essentialForValidation : Bool
+  preventiveDesign : Bool      -- n.º 2 c)
+  riskThresholdFixed : Bool    -- n.º 2 c) "limiar do risco ... fixados e objeto de permanente verificação"
+  inCareMeasure : Bool         -- n.º 4 acolhimento / medida institucional
+  nonRealisationHarm : Bool    -- n.º 4 exception
+  attendingDoctorInvolved : Bool -- n.º 5
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 7 n.º 1 a) (vigor 1900-01-01). Consent: from 16, minor and representative;
+below 16, the representative alone. -/
+def consentOK (c : MinorCase) : Bool :=
+  if c.age ≥ 16 then c.minorConsent && c.repConsent else c.repConsent
+
+/-- Source: Lei 21/2014 [corpo] art. 7 n.º 1 (vigor 1900-01-01). The cumulative conditions a)-c). -/
+def n1Conditions (c : MinorCase) : Bool :=
+  consentOK c && c.adequatelyInformed && c.refusalRespected
+
+/-- Source: Lei 21/2014 [corpo] art. 7 n.º 2 (vigor 1900-01-01). Extra cumulative conditions for interventional
+studies (b) read with "sendo essencial" on the second branch). -/
+def n2Conditions (c : MinorCase) : Bool :=
+  n1Conditions c
+  && (c.directRelation || (c.onlyInMinors && c.groupBenefit && c.essentialForValidation))
+  && c.preventiveDesign && c.riskThresholdFixed
+
+/-- Source: Lei 21/2014 [corpo] art. 7 n.º 3 (vigor 1900-01-01). Non-interventional study: n.º 1 or a CEC
+dispensation. Source: Lei 21/2014 [corpo] art. 7 n.º 4 (vigor 1900-01-01). Interventional study on a minor under a
+care measure only if non-realisation would harm him. Source: Lei 21/2014 [corpo] art. 7 n.º 5 (vigor 1900-01-01).
+In that case consent is given with the attending doctor. -/
+def minorStudyAllowed (c : MinorCase) : Bool :=
+  if c.interventional then
+    n2Conditions c && (!c.inCareMeasure || (c.nonRealisationHarm && c.attendingDoctorInvolved))
+  else
+    c.cecDispensation || n1Conditions c
+
+/-- Every interventional study on a minor needs the representative's consent: the CEC dispensation never reaches it. -/
+theorem interventional_needs_rep_consent (c : MinorCase) :
+    c.interventional = true → minorStudyAllowed c = true → c.repConsent = true := by
+  intro hi h
+  simp only [minorStudyAllowed, hi, n2Conditions, n1Conditions, consentOK, if_true,
+    Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨hc, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := h
+  split at hc
+  · simp_all
+  · exact hc
+
+/-- From 16, the minor's own consent is required for an interventional study. -/
+theorem interventional_16_needs_minor_consent (c : MinorCase) :
+    c.interventional = true → c.age ≥ 16 → minorStudyAllowed c = true → c.minorConsent = true := by
+  intro hi ha h
+  simp only [minorStudyAllowed, hi, n2Conditions, n1Conditions, consentOK, ha, if_true,
+    Bool.and_eq_true] at h
+  exact h.1.1.1.1.1.1.1
+
+/-- Below 16 the minor's consent is legally irrelevant (only his refusal counts, via n.º 1 c)). -/
+theorem under16_minor_consent_irrelevant (c : MinorCase) (h : c.age < 16) :
+    minorStudyAllowed { c with minorConsent := true } = minorStudyAllowed { c with minorConsent := false } := by
+  have : ¬ c.age ≥ 16 := by omega
+  simp [minorStudyAllowed, n2Conditions, n1Conditions, consentOK, this]
+
+/-- The dispensation of n.º 3 saves a non-interventional study but not the same study made interventional. -/
+theorem dispensation_not_for_interventional :
+    ∃ c : MinorCase, c.cecDispensation = true ∧ minorStudyAllowed c = true ∧
+      minorStudyAllowed { c with interventional := true } = false :=
+  ⟨⟨10, false, false, false, false, false, true, true, false, false, false, true, true, false, false, false⟩,
+    rfl, rfl, rfl⟩
+
+/-! ## Article 12 — financial contract -/
+
+/-- Source: Lei 21/2014 [corpo] art. 12 n.º 1 b) (vigor 1900-01-01). Last day for the centre's decision on the
+financial contract: 15 days from the request of the investigator or sponsor. -/
+def contractDecisionDeadline (requestDay : Nat) : Nat := requestDay + 15
+
+/-- Source: Lei 21/2014 [corpo] art. 12 n.º 3 (vigor 1900-01-01). Day from which the financial contract produces
+effects: the notification of the favourable CEC opinion, provided the protocol in the contract was not changed
+(`none` = no effects). Source: Lei 21/2014 [corpo] art. 12 n.º 2 (vigor 1900-01-01). Approval may precede the
+opinion, so the approval day plays no role in the start of effects. -/
+def contractEffectsFrom (_approvalDay : Nat) (favourableNotified : Option Nat) (protocolChanged : Bool) :
+    Option Nat :=
+  if protocolChanged then none else favourableNotified
+
+theorem contract_effects_independent_of_approval (a b : Nat) (f : Option Nat) (p : Bool) :
+    contractEffectsFrom a f p = contractEffectsFrom b f p := rfl
+
+/-! ## Articles 16 and 17 — CEC opinion -/
+
+inductive StudyKind
+  | clinicalTrial          -- ensaio clínico (medicines)
+  | deviceInterventional   -- estudo com intervenção de dispositivos médicos
+  | cosmeticInterventional -- estudo com intervenção de produtos cosméticos e de higiene corporal
+  | otherInterventional
+  | nonInterventional
+  deriving Repr, DecidableEq
+
+inductive Committee
+  | CEIC
+  | CESdesignatedByCEIC
+  | CESofCentre
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 16 n.º 2 (vigor 1900-01-01). Trials and interventional device studies: the
+CEIC, unless it designates a CES. Source: Lei 21/2014 [corpo] art. 16 n.º 3 (vigor 1900-01-01). Other studies: the
+CES of the centre, or failing one the CEIC or a CES it designates. -/
+def competentCEC (k : StudyKind) (centreHasCES ceicDesignates : Bool) : Committee :=
+  match k with
+  | .clinicalTrial | .deviceInterventional =>
+      if ceicDesignates then .CESdesignatedByCEIC else .CEIC
+  | _ =>
+      if centreHasCES then .CESofCentre
+      else if ceicDesignates then .CESdesignatedByCEIC else .CEIC
+
+/-- A centre's own CES is never the CEC of a trial or interventional device study. -/
+theorem trial_never_centre_CES (k : StudyKind) (hk : k = .clinicalTrial ∨ k = .deviceInterventional)
+    (a b : Bool) : competentCEC k a b ≠ .CESofCentre := by
+  rcases hk with rfl | rfl <;> cases b <;> simp [competentCEC]
+
+inductive MedicineType
+  | ordinary
+  | geneTherapy
+  | somaticCellTherapy
+  | containsGMO
+  | xenogenicCellTherapy
+  deriving Repr, DecidableEq
+
+/-- Gene therapy, somatic cell therapy and GMO medicines (art. 17 n.º 2 a)-c), art. 27 n.º 2 a)-c)). -/
+def extensible : MedicineType → Bool
+  | .geneTherapy | .somaticCellTherapy | .containsGMO => true
+  | _ => false
+
+/-- A single suspension: (request day, receipt day). -/
+abbrev Suspension := Option (Nat × Nat)
+
+def suspendedDays : Suspension → Nat
+  | none => 0
+  | some (a, b) => b - a
+
+/-- Source: Lei 21/2014 [corpo] art. 16 n.º 1 (vigor 1900-01-01). 30 days for the CEC opinion.
+Source: Lei 21/2014 [corpo] art. 17 n.º 1 (vigor 1900-01-01). One suspension until the complementary information is
+received. Source: Lei 21/2014 [corpo] art. 17 n.º 2 (vigor 1900-01-01). +20 days for gene / somatic cell / GMO
+trials. Source: Lei 21/2014 [corpo] art. 17 n.º 3 (vigor 1900-01-01). +50 days more on consultation of experts.
+Source: Lei 21/2014 [corpo] art. 17 n.º 4 (vigor 1900-01-01). Xenogenic cell therapy: no period (`none`). -/
+def cecOpinionDeadline (submitted : Nat) (m : MedicineType) (s : Suspension) (extend20 experts : Bool) :
+    Option Nat :=
+  if m = .xenogenicCellTherapy then none
+  else
+    let ext := if extensible m && extend20 then 20 + (if experts then 50 else 0) else 0
+    some (submitted + 30 + suspendedDays s + ext)
+
+/-- Without suspension, the CEC opinion is due at most 100 days after submission. -/
+theorem cec_opinion_at_most_100 (d : Nat) (m : MedicineType) (e x : Bool) (r : Nat) :
+    cecOpinionDeadline d m none e x = some r → r ≤ d + 100 := by
+  unfold cecOpinionDeadline
+  split
+  · simp
+  · intro h; simp only [Option.some.injEq] at h; subst h
+    simp only [suspendedDays]; split <;> (try split) <;> omega
+
+/-- Ordinary medicines get no extension even if the CEC consults experts. -/
+theorem ordinary_no_extension (d : Nat) (e x : Bool) :
+    cecOpinionDeadline d .ordinary none e x = some (d + 30) := by
+  simp [cecOpinionDeadline, extensible, suspendedDays]
+
+/-- Source: Lei 21/2014 [corpo] art. 16 n.º 9 (vigor 1900-01-01). The CNPD pronounces within 30 days. -/
+def cnpdDeadline (requestDay : Nat) : Nat := requestDay + 30
+
+/-! ## Article 18 — protocol amendments -/
+
+structure Amendment where
+  altersAssessedConditions : Bool  -- conditions assessed under art. 5 n.º 1
+  safetyImpact : Bool              -- n.º 1 a)
+  changesInterpretation : Bool     -- n.º 1 b)
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 18 n.º 1 (vigor 1900-01-01). Modifications free of a CEC opinion: those that do
+not alter the assessed conditions, outside the excepted cases. Source: Lei 21/2014 [corpo] art. 18 n.º 2
+(vigor 1900-01-01). The excepted cases need a CEC opinion through the RNEC. -/
+def needsCECOpinion (a : Amendment) : Bool :=
+  a.altersAssessedConditions || a.safetyImpact || a.changesInterpretation
+
+/-- Source: Lei 21/2014 [corpo] art. 18 n.º 3 (vigor 1900-01-01). 20 days from the request, suspended once under
+art. 17 n.º 1 (which names art. 18 n.º 3). -/
+def amendmentOpinionDeadline (requestDay : Nat) (s : Suspension) : Nat := requestDay + 20 + suspendedDays s
+
+/-- Studies where INFARMED is involved: trials, interventional device and cosmetic studies. -/
+def infarmedRegulated : StudyKind → Bool
+  | .clinicalTrial | .deviceInterventional | .cosmeticInterventional => true
+  | _ => false
+
+inductive AmendmentOutcome
+  | proceedAmended
+  | proceedOriginal   -- modification withdrawn
+  | halted
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 18 n.º 5 (vigor 1900-01-01). Favourable CEC opinion and no reasoned objection:
+proceed with the amended protocol. Source: Lei 21/2014 [corpo] art. 18 n.º 6 (vigor 1900-01-01). With objections:
+only by adapting the protocol to them, or withdrawing the modification. Source: Lei 21/2014 [corpo] art. 18 n.º 4
+(vigor 1900-01-01). INFARMED must have been notified of the proposed changes in regulated studies. -/
+def amendmentOutcome (k : StudyKind) (cecFavourable infarmedNotified objections adapted withdrawn : Bool) :
+    AmendmentOutcome :=
+  if withdrawn then .proceedOriginal
+  else if !cecFavourable then .halted
+  else if !infarmedRegulated k then .proceedAmended
+  else if !infarmedNotified then .halted
+  else if !objections || adapted then .proceedAmended
+  else .halted
+
+/-- In a non-regulated study, INFARMED objections play no role. -/
+theorem nonregulated_ignores_objections (n o a : Bool) :
+    amendmentOutcome .otherInterventional true n o a false = .proceedAmended := by
+  simp [amendmentOutcome, infarmedRegulated]
+
+/-! ## Article 19 — end of study -/
+
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 1 (vigor 2015-08-03). 90 days from the end of the last participant's
+participation. Source: Lei 21/2014 [corpo] art. 19 n.º 6 b) (vigor 2015-08-03). 15 days if a trial, device or
+cosmetic interventional study ended early. -/
+def endNotificationDeadline (k : StudyKind) (lastParticipantEnd : Nat) (early : Bool) : Nat :=
+  lastParticipantEnd + (if infarmedRegulated k && early then 15 else 90)
+
+/-- Early termination shortens the period only in INFARMED-regulated studies. -/
+theorem early_end_other_still_90 (d : Nat) :
+    endNotificationDeadline .nonInterventional d true = d + 90 := rfl
+
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 3 (vigor 2015-08-03). Final report, design, instruments and metadata:
+12 months after the end of the last participant's participation. -/
+def finalReportDeadline (lastParticipantEnd : Date) : Date := addYears lastParticipantEnd 1
+
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 4 (vigor 2015-08-03). Publications and presentations: 30 days after
+divulgation. -/
+def publicationDeadline (divulgation : Nat) : Nat := divulgation + 30
+
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 5 (vigor 2015-08-03). Publicly funded studies: public database version
+within three years after the end of the last participant's participation (`none` = no obligation). -/
+def publicDatabaseDeadline (publiclyFunded : Bool) (lastParticipantEnd : Date) : Option Date :=
+  if publiclyFunded then some (addYears lastParticipantEnd 3) else none
+
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 7 (vigor 2015-08-03). INFARMED transmits an early termination for
+safety reasons within 15 days, for trials and interventional device studies only. -/
+def infarmedSafetyTransmissionDeadline (k : StudyKind) (earlyForSafety : Bool) (notified : Nat) : Option Nat :=
+  match k with
+  | .clinicalTrial | .deviceInterventional => if earlyForSafety then some (notified + 15) else none
+  | _ => none
+
+/-! ## Article 21 — suspension or revocation -/
+
+inductive Authority
+  | INFARMED
+  | CEC
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 21 n.º 1 (vigor 1900-01-01). INFARMED (trials, device and cosmetic studies)
+or the CEC (any interventional study) may suspend or revoke, on objective reasons that the conditions ceased or on
+information raising safety / scientific doubts. -/
+def maySuspend (who : Authority) (k : StudyKind) (conditionsCeased safetyDoubts : Bool) : Bool :=
+  (conditionsCeased || safetyDoubts) &&
+    match who with
+    | .INFARMED => infarmedRegulated k
+    | .CEC => k != .nonInterventional
+
+/-- Source: Lei 21/2014 [corpo] art. 21 n.º 2 (vigor 1900-01-01). Earliest day of the decision: except in urgency,
+after the sponsor's seven consecutive days of written hearing. -/
+def earliestSuspensionDecision (urgent : Bool) (hearingNotified : Nat) : Nat :=
+  if urgent then hearingNotified else hearingNotified + 7
+
+/-! ## Article 22 — adverse events -/
+
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 1 (vigor 2015-08-03). Investigator to sponsor: serious adverse events
+within 24 hours (deadline in hours), unless the protocol or brochure exempts them from immediate notification. -/
+def saeNotificationDeadlineHours (exemptByProtocol : Bool) (knowledgeHour : Nat) : Option Nat :=
+  if exemptByProtocol then none else some (knowledgeHour + 24)
+
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 2 (vigor 2015-08-03). Detailed written report within five days of
+the notification. -/
+def saeReportDeadline (notificationDay : Nat) : Nat := notificationDay + 5
+
+inductive SponsorReport
+  | fatalSUSARMedicine      -- n.º 5 a)
+  | seriousDeviceEvent      -- n.º 5 b)
+  | otherNotifiable         -- n.º 5 c)
+  | otherSUSAR              -- n.º 9
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 5 (vigor 2015-08-03). Sponsor deadlines from knowledge: 7 days
+(medicines, fatal SUSARs), 2 days (serious device events), 7 days (other notifiable events).
+Source: Lei 21/2014 [corpo] art. 22 n.º 9 (vigor 2015-08-03). Other SUSARs: 15 days. -/
+def sponsorDeadline (r : SponsorReport) (knowledge : Nat) : Nat :=
+  knowledge + match r with
+    | .fatalSUSARMedicine => 7
+    | .seriousDeviceEvent => 2
+    | .otherNotifiable => 7
+    | .otherSUSAR => 15
+
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 6 (vigor 2015-08-03). Relevant follow-up information on n.º 5 a)
+reports: eight days counted from the end of the seven-day period. -/
+def fatalFollowupDeadline (knowledge : Nat) : Nat := sponsorDeadline .fatalSUSARMedicine knowledge + 8
+
+theorem fatal_followup_equals_other_susar (k : Nat) :
+    fatalFollowupDeadline k = sponsorDeadline .otherSUSAR k := by
+  simp [fatalFollowupDeadline, sponsorDeadline]
+
+/-- The device deadline is the shortest of the sponsor deadlines. -/
+theorem device_deadline_shortest (r : SponsorReport) (k : Nat) :
+    sponsorDeadline .seriousDeviceEvent k ≤ sponsorDeadline r k := by
+  cases r <;> simp [sponsorDeadline]
+
+/-! ## Articles 26 and 27 — authorisation of clinical trials -/
+
+/-- Source: Lei 21/2014 [corpo] art. 26 n.º 2 (vigor 1900-01-01). INFARMED decides within 30 days.
+Source: Lei 21/2014 [corpo] art. 26 n.º 3 (vigor 1900-01-01). One suspension for complementary information.
+Source: Lei 21/2014 [corpo] art. 26 n.º 4 (vigor 1900-01-01). One suspension from objections to the modification.
+Source: Lei 21/2014 [corpo] art. 27 n.º 3 (vigor 1900-01-01). +20 days for gene / somatic cell / GMO medicines.
+Source: Lei 21/2014 [corpo] art. 27 n.º 4 (vigor 1900-01-01). +50 days more on consultation of experts.
+Source: Lei 21/2014 [corpo] art. 27 n.º 5 (vigor 1900-01-01). Xenogenic cell therapy: no period. -/
+def trialAuthDeadline (submitted : Nat) (m : MedicineType) (info objection : Suspension) (extend20 experts : Bool) :
+    Option Nat :=
+  if m = .xenogenicCellTherapy then none
+  else
+    let ext := if extensible m && extend20 then 20 + (if experts then 50 else 0) else 0
+    some (submitted + 30 + suspendedDays info + suspendedDays objection + ext)
+
+/-- INFARMED's authorisation period and the CEC opinion period run in parallel with identical length when there is
+no objection suspension. -/
+theorem auth_and_opinion_same_length (d : Nat) (m : MedicineType) (s : Suspension) (e x : Bool) :
+    trialAuthDeadline d m s none e x = cecOpinionDeadline d m s e x := by
+  simp [trialAuthDeadline, cecOpinionDeadline, suspendedDays]
+
+inductive AuthDecision
+  | rejected
+  | pending
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 26 n.º 5 (vigor 1900-01-01). After reasoned objections, failure to modify the
+application in the period set means rejection. Source: Lei 21/2014 [corpo] art. 33 n.º 8 (vigor 1900-01-01). Same
+rule for interventional device studies. -/
+def afterObjections (modifiedInTime : Bool) : AuthDecision :=
+  if modifiedInTime then .pending else .rejected
+
+/-- Source: Lei 21/2014 [corpo] art. 27 n.º 2 (vigor 1900-01-01). Express authorisation always required for gene,
+somatic cell, GMO and xenogenic cell therapy. Source: Lei 21/2014 [corpo] art. 27 n.º 1 (vigor 1900-01-01).
+INFARMED may require it for medicines without MA in annex A of Reg. 726/2004 or with special biological
+characteristics. -/
+def expressAuthRequired (m : MedicineType) (infarmedRequires : Bool) : Bool :=
+  m != .ordinary || infarmedRequires
+
+/-- Source: Lei 21/2014 [corpo] art. 27 n.º 6 (vigor 1900-01-01). No trial with gene therapy that may modify the
+participant's germ-line genetic identity. -/
+def germlineBanBlocks (m : MedicineType) (mayModifyGermline : Bool) : Bool :=
+  m = .geneTherapy && mayModifyGermline
+
+/-! ## Article 30 — qualified pharmacist -/
+
+/-- Source: Lei 21/2014 [corpo] art. 30 n.º 2 (vigor 1900-01-01). The register is kept available for 10 years. -/
+def registerRetentionUntil (from_ : Date) : Date := addYears from_ 10
+
+/-- Source: Lei 21/2014 [corpo] art. 30 n.º 3 (vigor 1900-01-01). Investigational medicines from another EU member
+State escape further control when n.º 1 a), b) or c) is met and batch-release certificates signed by the qualified
+pharmacist accompany them. -/
+def euImportFreeOfControl (n1abcMet certificates : Bool) : Bool := n1abcMet && certificates
+
+/-! ## Article 33 — medical devices -/
+
+inductive DeviceClass
+  | I | IIa | IIb | III
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 33 n.º 2 (vigor 1900-01-01). INFARMED authorisation for class III, implantable,
+and long-term invasive IIa/IIb devices. Source: Lei 21/2014 [corpo] art. 33 n.º 3 (vigor 1900-01-01). Otherwise
+only a favourable CEC opinion and notification of INFARMED (`false`). -/
+def deviceNeedsAuthorisation (c : DeviceClass) (implantable invasiveLongTerm : Bool) : Bool :=
+  c = .III || implantable || ((c = .IIa || c = .IIb) && invasiveLongTerm)
+
+/-- A non-implantable class I device never needs authorisation, even if invasive and long-term. -/
+theorem classI_never_authorised (inv : Bool) : deviceNeedsAuthorisation .I false inv = false := by
+  cases inv <;> rfl
+
+/-- Source: Lei 21/2014 [corpo] art. 33 n.º 5 (vigor 1900-01-01). INFARMED decides within 30 days.
+Source: Lei 21/2014 [corpo] art. 33 n.º 6 (vigor 1900-01-01). One suspension for complementary information.
+Source: Lei 21/2014 [corpo] art. 33 n.º 7 (vigor 1900-01-01). One suspension pending the modification after
+objections. -/
+def deviceAuthDeadline (submitted : Nat) (info objection : Suspension) : Nat :=
+  submitted + 30 + suspendedDays info + suspendedDays objection
+
+theorem device_same_as_ordinary_trial (d : Nat) (i o : Suspension) (e x : Bool) :
+    trialAuthDeadline d .ordinary i o e x = some (deviceAuthDeadline d i o) := by
+  simp [trialAuthDeadline, deviceAuthDeadline, extensible]
+
+/-! ## Article 34 — cosmetics -/
+
+/-- Source: Lei 21/2014 [corpo] art. 34 n.º 1 (vigor 1900-01-01). Prior notification to INFARMED by the sponsor.
+Source: Lei 21/2014 [corpo] art. 34 n.º 3 (vigor 1900-01-01). The study may start 30 days after the notification,
+unless INFARMED notifies a reasoned unfavourable decision within that period. -/
+def cosmeticMayStart (notified : Nat) (unfavourableNotified : Option Nat) (day : Nat) : Bool :=
+  day ≥ notified + 30 &&
+    match unfavourableNotified with
+    | some u => !(u ≤ notified + 30)
+    | none => true
+
+/-- A decision notified after the 30 days does not block the start under art. 34 (only art. 21 can then act). -/
+theorem late_unfavourable_does_not_block (n : Nat) :
+    cosmeticMayStart n (some (n + 31)) (n + 30) = true := by
+  simp [cosmeticMayStart]
+
+/-! ## Article 39 — RNEC -/
+
+/-- Source: Lei 21/2014 [corpo] art. 39 n.º 6 (vigor 2015-08-03). Trials and interventional device studies are
+registered in the RNEC before or at the same time as the opinion or authorisation request. -/
+def registrationTimely (k : StudyKind) (registered request : Nat) : Bool :=
+  match k with
+  | .clinicalTrial | .deviceInterventional => registered ≤ request
+  | _ => true
+
+/-- Source: Lei 21/2014 [corpo] art. 39 n.º 7 (vigor 2015-08-03). Publications, presentations and reports placed in
+the RNEC within 30 days after divulgation. -/
+def rnecPublicationDeadline (divulgation : Nat) : Nat := divulgation + 30
+
+theorem rnec_publication_matches_art19 (d : Nat) : rnecPublicationDeadline d = publicationDeadline d := rfl
+
+/-- Source: Lei 21/2014 [corpo] art. 39 n.º 3 m) (vigor 2015-08-03). Publicly funded studies: public database within
+three years after the conclusion of the registered study. -/
+def rnecPublicDatabaseDeadline (publiclyFunded : Bool) (studyConclusion : Date) : Option Date :=
+  if publiclyFunded then some (addYears studyConclusion 3) else none
+
+/-! ## Article 45 — contraordenações -/
+
+inductive Offender
+  | natural
+  | legal
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 45 n.º 1 (vigor 1900-01-01). Coima frame (min, max) in cents for any of the
+offences a)-k): natural persons 500 € to 50 000 €, legal persons 5 000 € to 750 000 €. -/
+def coimaFrame : Offender → Cents × Cents
+  | .natural => (50000, 5000000)
+  | .legal => (500000, 75000000)
+
+/-- Source: Lei 21/2014 [corpo] art. 45 n.º 2 (vigor 1900-01-01). Attempt and negligence are punishable: the
+offence is punishable whatever the mode (no reduction is stated here). -/
+def punishable (_attempt _negligent : Bool) : Bool := true
+
+def coimaWithinFrame (o : Offender) (x : Cents) : Prop := (coimaFrame o).1 ≤ x ∧ x ≤ (coimaFrame o).2
+
+/-- The frames overlap: any amount from 5 000 € to 50 000 € fits both. -/
+theorem frames_overlap (x : Cents) (h1 : 500000 ≤ x) (h2 : x ≤ 5000000) :
+    coimaWithinFrame .natural x ∧ coimaWithinFrame .legal x := by
+  simp only [coimaWithinFrame, coimaFrame]; unfold Cents at *; omega
+
+/-! ## Article 47 — destination of the coimas -/
+
+/-- Shares (milli-percent) of the State, the competent authority and the IGAS. -/
+structure Split where
+  state : Rate
+  authority : Rate
+  igas : Rate
+  deriving Repr, DecidableEq
+
+/-- Source: Lei 21/2014 [corpo] art. 47 n.º 1 (vigor 1900-01-01). 60 % State, 30 % competent authority, 10 % IGAS
+when it intervenes. Source: Lei 21/2014 [corpo] art. 47 n.º 2 (vigor 1900-01-01). Otherwise the 10 % goes to the
+competent authority. -/
+def coimaSplit (igasIntervenes : Bool) : Split :=
+  if igasIntervenes then ⟨60000, 30000, 10000⟩ else ⟨60000, 40000, 0⟩
+
+theorem split_total (b : Bool) : (coimaSplit b).state + (coimaSplit b).authority + (coimaSplit b).igas = 100000 := by
+  cases b <;> decide
+
+/-! ## Articles 55 and 56 — entry into force and regulation -/
+
+/-- Publication date of Lei 21/2014 (DR n.º 75/2014, Série I, as shown in the DB header). -/
+def publication : Date := ⟨2014, 4, 16⟩
+
+/-- Source: Lei 21/2014 [corpo] art. 56 (vigor 1900-01-01). Entry into force 60 days after publication (counted
+continuously from the publication day). -/
+def entryIntoForce : Date := publication.addDays 60
+
+/-- Source: Lei 21/2014 [corpo] art. 55 (vigor 1900-01-01). The regulation is approved within 120 days from entry
+into force. -/
+def regulationDeadline : Date := entryIntoForce.addDays 120
+
+example : entryIntoForce = ⟨2014, 6, 15⟩ := by decide +kernel
+example : regulationDeadline = ⟨2014, 10, 13⟩ := by decide +kernel
+
+end Law.Acts.Lei_21_2014.P007

@@ -1,0 +1,2763 @@
+{
+"Law/Acts/DLR_11_2019_A/P007.lean": {
+"5b39a3ed6be0": "GAP",
+"d0996ca97de2": "GAP"
+},
+"Law/Acts/DLR_12_2010_M/P007.lean": {
+"af674b98d6cf": "AMBIGUITY"
+},
+"Law/Acts/DLR_12_2013_A/P007.lean": {
+"9a6a6d188e48": "GAP",
+"dfdb1b660e1d": "BOUNDARY"
+},
+"Law/Acts/DLR_12_2016_A/P007.lean": {
+"a13cfd0dce5d": "AMBIGUITY"
+},
+"Law/Acts/DLR_13_2024_M/P007.lean": {
+"f4f90824d48b": "CONFLICT"
+},
+"Law/Acts/DLR_14_2020_M/P007.lean": {
+"d718e41d106f": "DEAD"
+},
+"Law/Acts/DLR_16_2012_A/P013.lean": {
+"c6cdaa25aa1f": "AMBIGUITY"
+},
+"Law/Acts/DLR_18_2007_A/P007.lean": {
+"3e33b25fd675": "WRONG_XREF",
+"c8cae8d9b843": "BOUNDARY"
+},
+"Law/Acts/DLR_18_2016_A/P007.lean": {
+"c2bdac03093a": "GAP"
+},
+"Law/Acts/DLR_18_2017_M/P014.lean": {
+"75e972e1e66e": "WRONG_XREF"
+},
+"Law/Acts/DLR_19_2010_A/P007.lean": {
+"ebfa87dec1bc": "CONFLICT",
+"ff0f605dd631": "REVOKED_REF"
+},
+"Law/Acts/DLR_19_2013_A/P007.lean": {
+"ac37c6658191": "CONFLICT"
+},
+"Law/Acts/DLR_21_2013_M/P013.lean": {
+"6ba73500aad4": "CLIFF"
+},
+"Law/Acts/DLR_21_2013_M/P014.lean": {
+"71ae78991e55": "CLIFF"
+},
+"Law/Acts/DLR_22_2010_A/P007.lean": {
+"ee3e26ee3b88": "BOUNDARY"
+},
+"Law/Acts/DLR_22_2012_A/P013.lean": {
+"7fb2ac142e3b": "GAP",
+"d67526582158": "ARITH"
+},
+"Law/Acts/DLR_22_2018_M/P007.lean": {
+"dba561882bee": "BOUNDARY"
+},
+"Law/Acts/DLR_23_2009_A/P007.lean": {
+"aa33e293880e": "PENALTY"
+},
+"Law/Acts/DLR_23_2010_A/P013.lean": {
+"b8c1e7c3ef06": "DEAD"
+},
+"Law/Acts/DLR_23_2010_A/P014.lean": {
+"4c142839a5d3": "CONFLICT"
+},
+"Law/Acts/DLR_23_2023_A/P025.lean": {
+"fcfe3788c0bc": "WRONG_XREF"
+},
+"Law/Acts/DLR_23_2023_A/P028.lean": {
+"429929d4cf59": "GAP"
+},
+"Law/Acts/DLR_25_2016_A/P007.lean": {
+"9085d585eabe": "WRONG_XREF"
+},
+"Law/Acts/DLR_26_2005_A/P013.lean": {
+"6f7db747296d": "CONFLICT"
+},
+"Law/Acts/DLR_27_2004_A/P007.lean": {
+"7407b2848b53": "PENALTY"
+},
+"Law/Acts/DLR_27_2015_A/P013.lean": {
+"704f08beaf9a": "CONFLICT"
+},
+"Law/Acts/DLR_28_2008_A/P007.lean": {
+"f5180565bacd": "DEAD"
+},
+"Law/Acts/DLR_28_2009_M/P013.lean": {
+"79b297a4c88a": "GAP"
+},
+"Law/Acts/DLR_28_2012_M/P007.lean": {
+"eda4c01ced03": "CONFLICT"
+},
+"Law/Acts/DLR_28_2016_M/P007.lean": {
+"ea19e483c43f": "CONFLICT"
+},
+"Law/Acts/DLR_28_A_2021_M/P013.lean": {
+"c6c771200326": "CLIFF"
+},
+"Law/Acts/DLR_29_2010_A/P019.lean": {
+"2c6a379fe531": "CONFLICT",
+"4ea5754a6f3f": "ARITH"
+},
+"Law/Acts/DLR_29_2010_A/P020.lean": {
+"7a70c624e60e": "PENALTY"
+},
+"Law/Acts/DLR_29_2011_A/P002.lean": {
+"754089d6a899": "CONFLICT"
+},
+"Law/Acts/DLR_29_2011_A/P027.lean": {
+"5be8396a74c6": "CONFLICT"
+},
+"Law/Acts/DLR_2_2005_A/P007.lean": {
+"cd1e5589ca17": "WRONG_XREF"
+},
+"Law/Acts/DLR_2_2018_M/P007.lean": {
+"c423745e4494": "CLIFF"
+},
+"Law/Acts/DLR_2_2025_M/P013.lean": {
+"1376d62c812c": "GAP"
+},
+"Law/Acts/DLR_32_2002_A/P007.lean": {
+"14db35218593": "CLIFF"
+},
+"Law/Acts/DLR_32_2012_A/P019.lean": {
+"d2ba6842786e": "BOUNDARY"
+},
+"Law/Acts/DLR_4_2021_M/P007.lean": {
+"c0bf1f8dbd68": "TEXT"
+},
+"Law/Acts/DLR_59_2006_A/P007.lean": {
+"301c1ffa60e3": "TEXT"
+},
+"Law/Acts/DLR_5_2003_A/P007.lean": {
+"e9dc855b201d": "PENALTY"
+},
+"Law/Acts/DLR_5_2010_A/P007.lean": {
+"c75c97420844": "GAP"
+},
+"Law/Acts/DLR_6_2002_A/P007.lean": {
+"d7b912521d10": "AMBIGUITY"
+},
+"Law/Acts/DLR_6_2024_A/P007.lean": {
+"f2080dae5a00": "GAP"
+},
+"Law/Acts/DLR_6_2024_M/P013.lean": {
+"33f53c26b0ba": "CLIFF"
+},
+"Law/Acts/DLR_7_2020_M/P007.lean": {
+"48bb3d225877": "BOUNDARY",
+"d3b7d12ccda4": "CONFLICT"
+},
+"Law/Acts/DLR_9_1999_A/P007.lean": {
+"c9ddac1e4249": "PENALTY"
+},
+"Law/Acts/DLR_9_2019_A/P007.lean": {
+"7b38f6f37ec5": "PENALTY"
+},
+"Law/Acts/DL_102_2008/P001.lean": {
+"907ea89adef8": "GAP"
+},
+"Law/Acts/DL_102_2008/P002.lean": {
+"38098afe8338": "CONFLICT",
+"67e091f31a05": "CONFLICT"
+},
+"Law/Acts/DL_102_D_2020/P005.lean": {
+"f25dd9049456": "CONFLICT"
+},
+"Law/Acts/DL_104_1998/P013.lean": {
+"2eadc716b569": "GAP",
+"c7825d148e6a": "CONFLICT"
+},
+"Law/Acts/DL_104_1998/P014.lean": {
+"0ddb4a4c0fb9": "CONFLICT",
+"88f3d67db556": "DEAD"
+},
+"Law/Acts/DL_105_2021/P013.lean": {
+"ff4960a5f84d": "REVOKED_REF"
+},
+"Law/Acts/DL_107_2009/P007.lean": {
+"73c2cfbf3838": "CONFLICT"
+},
+"Law/Acts/DL_108_2018/P001.lean": {
+"858f17561cf3": "CONFLICT"
+},
+"Law/Acts/DL_108_2018/P002.lean": {
+"3c4371e31855": "WRONG_XREF",
+"e6ddf610f3e6": "CONFLICT"
+},
+"Law/Acts/DL_108_2018/P003.lean": {
+"1aa5bff40139": "WRONG_XREF"
+},
+"Law/Acts/DL_109_E_2021/P007.lean": {
+"f20578ae2872": "WRONG_XREF"
+},
+"Law/Acts/DL_109_H_2021/P019.lean": {
+"0d56c76ae60b": "CONFLICT"
+},
+"Law/Acts/DL_109_H_2021/P020.lean": {
+"c4f8e8005bbf": "WRONG_XREF"
+},
+"Law/Acts/DL_10_2015/P001.lean": {
+"657d05f835fc": "GAP"
+},
+"Law/Acts/DL_10_2015/P002.lean": {
+"0f1a8986c77c": "BOUNDARY"
+},
+"Law/Acts/DL_10_2023/P025.lean": {
+"bee607e3d9bb": "CONFLICT"
+},
+"Law/Acts/DL_10_2023/P026.lean": {
+"d3310b2e43ca": "TEXT"
+},
+"Law/Acts/DL_111_C_2017/P007.lean": {
+"aeab72e84660": "DEAD"
+},
+"Law/Acts/DL_112_2017/P014.lean": {
+"6544569c87d3": "NOT_ISSUE"
+},
+"Law/Acts/DL_113_2026/P007.lean": {
+"28334fbf50e9": "CONFLICT"
+},
+"Law/Acts/DL_115_2018/P007.lean": {
+"4e71ad878061": "WRONG_XREF"
+},
+"Law/Acts/DL_119_2015/P014.lean": {
+"918ec0b614d9": "CONFLICT"
+},
+"Law/Acts/DL_122_2023/P007.lean": {
+"4191bfe32f1f": "AMBIGUITY"
+},
+"Law/Acts/DL_123_2009/P002.lean": {
+"348d818969ef": "REVOKED_REF"
+},
+"Law/Acts/DL_124_2017/P007.lean": {
+"93697147dd73": "REVOKED_REF"
+},
+"Law/Acts/DL_125_2021/P007.lean": {
+"59444611c08f": "WRONG_XREF"
+},
+"Law/Acts/DL_126_A_2017/P007.lean": {
+"c4671eb31e29": "PENALTY"
+},
+"Law/Acts/DL_127_2013/P001.lean": {
+"a8f2480fad2f": "CONFLICT"
+},
+"Law/Acts/DL_128_2014/P007.lean": {
+"7bf5f9a84b24": "WRONG_XREF",
+"bcc17980855e": "BOUNDARY"
+},
+"Law/Acts/DL_129_1998/P007.lean": {
+"872e78859b45": "CONFLICT",
+"d2d27c9a962b": "CONFLICT"
+},
+"Law/Acts/DL_132_2002/P034.lean": {
+"0dd1ab72da2f": "TEXT",
+"fc406ce9f951": "TEXT"
+},
+"Law/Acts/DL_132_2017/P007.lean": {
+"0c75e9f3e7c8": "ARITH"
+},
+"Law/Acts/DL_133_2009/P007.lean": {
+"cb67b1f5ec03": "CONFLICT",
+"d141e7fb5344": "GAP"
+},
+"Law/Acts/DL_133_2013/P001.lean": {
+"92a9c20e44f2": "GAP"
+},
+"Law/Acts/DL_133_2023/P007.lean": {
+"f102c1d56f44": "GAP"
+},
+"Law/Acts/DL_135_2009/P007.lean": {
+"79ce53dbaa5a": "CONFLICT"
+},
+"Law/Acts/DL_135_2015/P007.lean": {
+"806792a74258": "TEXT"
+},
+"Law/Acts/DL_138_1999/P007.lean": {
+"fca4be0efe50": "CONFLICT"
+},
+"Law/Acts/DL_138_2012/P020.lean": {
+"7a1c4a26e625": "BOUNDARY",
+"9983bda72e35": "WRONG_XREF"
+},
+"Law/Acts/DL_139_2002/P007.lean": {
+"b53f3478dc5e": "BOUNDARY"
+},
+"Law/Acts/DL_142_1973/P007.lean": {
+"78e918780fd0": "DEAD",
+"c5d8a7ab4697": "CONFLICT"
+},
+"Law/Acts/DL_142_2004/P007.lean": {
+"5b15a552dcd1": "GAP"
+},
+"Law/Acts/DL_142_2006/P007.lean": {
+"d42943e6aebd": "PENALTY"
+},
+"Law/Acts/DL_145_2006/P007.lean": {
+"6eeee4a899fc": "BOUNDARY"
+},
+"Law/Acts/DL_145_2017/P007.lean": {
+"9acd49a617e0": "DEAD"
+},
+"Law/Acts/DL_146_2006/P007.lean": {
+"660cd687c734": "CONFLICT"
+},
+"Law/Acts/DL_147_2003/P007.lean": {
+"461fc6fb5bed": "AMBIGUITY"
+},
+"Law/Acts/DL_14_2016/P007.lean": {
+"2fde8040917d": "NOT_ISSUE",
+"582ddabfa6fb": "GAP"
+},
+"Law/Acts/DL_150_2015/P013.lean": {
+"655f63342e83": "GAP"
+},
+"Law/Acts/DL_151_2005/P007.lean": {
+"280091088768": "WRONG_XREF"
+},
+"Law/Acts/DL_151_B_2013/P013.lean": {
+"43890d370132": "WRONG_XREF",
+"b6257fe8c8a6": "WRONG_XREF"
+},
+"Law/Acts/DL_151_B_2013/P014.lean": {
+"5efdb33eba5b": "WRONG_XREF",
+"6280aa10efcd": "WRONG_XREF"
+},
+"Law/Acts/DL_152_1997/P007.lean": {
+"b322c901f3cd": "BOUNDARY"
+},
+"Law/Acts/DL_152_D_2017/P004.lean": {
+"f58f46ce75f2": "GAP"
+},
+"Law/Acts/DL_154_2013/P007.lean": {
+"164d24f32ff8": "CONFLICT"
+},
+"Law/Acts/DL_155_2015/P007.lean": {
+"0e03473d2591": "GAP",
+"2a09763e6f6e": "CONFLICT"
+},
+"Law/Acts/DL_157_2006/P007.lean": {
+"88fb700e3fdb": "REVOKED_REF",
+"befba411c22d": "WRONG_XREF"
+},
+"Law/Acts/DL_158_2009/P007.lean": {
+"4167bd7f5d89": "AMBIGUITY",
+"b92961a49d93": "CONFLICT",
+"f8fa79874c7a": "DEAD"
+},
+"Law/Acts/DL_159_2014/P001.lean": {
+"6b7ba7f3fd09": "GAP",
+"8387d7930cd5": "CONFLICT",
+"f453e7590b31": "DEAD"
+},
+"Law/Acts/DL_15_2018/P007.lean": {
+"af88c523abd2": "CONFLICT"
+},
+"Law/Acts/DL_15_2022/P003.lean": {
+"26a69df4191b": "CONFLICT"
+},
+"Law/Acts/DL_161_2019/P007.lean": {
+"351366a9d6cc": "GAP",
+"df5671ff7892": "GAP"
+},
+"Law/Acts/DL_165_2006/P007.lean": {
+"7b2287edf3b3": "CLIFF"
+},
+"Law/Acts/DL_166_2008/P007.lean": {
+"93a892ae030f": "CONFLICT"
+},
+"Law/Acts/DL_166_2014/P007.lean": {
+"4528a7f91318": "ARITH"
+},
+"Law/Acts/DL_166_2019/P014.lean": {
+"530529d7152e": "CONFLICT"
+},
+"Law/Acts/DL_169_2001/P007.lean": {
+"2aaa6285e49f": "BOUNDARY",
+"873623f20836": "CLIFF"
+},
+"Law/Acts/DL_174_1998/P013.lean": {
+"fec4c8924dac": "GAP"
+},
+"Law/Acts/DL_176_1996/P007.lean": {
+"433e2a5261d5": "PENALTY"
+},
+"Law/Acts/DL_176_2003/P006.lean": {
+"f2793400bd6d": "DEAD"
+},
+"Law/Acts/DL_177_1999/P007.lean": {
+"cb4db0e54f9c": "AMBIGUITY"
+},
+"Law/Acts/DL_17_2018/P007.lean": {
+"58d499a3ab4f": "CONFLICT"
+},
+"Law/Acts/DL_17_2024/P020.lean": {
+"0b111b7506aa": "TEXT",
+"2edf3acc6640": "TEXT"
+},
+"Law/Acts/DL_17_2024/P021.lean": {
+"12304fd2d8c5": "TEXT"
+},
+"Law/Acts/DL_17_A_2004/P007.lean": {
+"50d071e63fc1": "CONFLICT"
+},
+"Law/Acts/DL_182_2026/P007.lean": {
+"b6b7bbd3dc5a": "GAP"
+},
+"Law/Acts/DL_185_1981/P007.lean": {
+"8e79f5f5b64f": "CONFLICT"
+},
+"Law/Acts/DL_186_2007/P007.lean": {
+"3c1ee769a968": "WRONG_XREF"
+},
+"Law/Acts/DL_187_2007/P001.lean": {
+"e4e983e84724": "BOUNDARY"
+},
+"Law/Acts/DL_189_1988/P007.lean": {
+"7a65859baa3c": "CONFLICT"
+},
+"Law/Acts/DL_189_2000/P007.lean": {
+"98a2b8a8f2ce": "PENALTY"
+},
+"Law/Acts/DL_18_2006/P007.lean": {
+"5acf9cbcea9a": "CONFLICT"
+},
+"Law/Acts/DL_18_2008/P002.lean": {
+"32cbec4bdc3e": "DEAD",
+"4ab4e9d7c712": "GAP",
+"79cfce4d31d1": "CONFLICT",
+"e7a50d604f29": "GAP"
+},
+"Law/Acts/DL_18_2008/P003.lean": {
+"06771f21299a": "DEAD",
+"7a7af778e9ee": "BOUNDARY"
+},
+"Law/Acts/DL_18_2008/P004.lean": {
+"2273fdc1d0c6": "GAP",
+"710da0b635b5": "REVOKED_REF"
+},
+"Law/Acts/DL_18_2008/P005.lean": {
+"46e6198c8991": "GAP",
+"483e8f4a4b5e": "GAP",
+"69fac5e24c94": "BOUNDARY",
+"f6628289009b": "CONFLICT"
+},
+"Law/Acts/DL_18_2008/P006.lean": {
+"e73b4f3a9565": "AMBIGUITY",
+"ee0d5d3764b6": "GAP"
+},
+"Law/Acts/DL_18_2016/P013.lean": {
+"428b3cd634a4": "WRONG_XREF",
+"9b62d8985549": "WRONG_XREF"
+},
+"Law/Acts/DL_18_2016/P014.lean": {
+"20ccfa1e286a": "WRONG_XREF"
+},
+"Law/Acts/DL_191_1998/P027.lean": {
+"55972ef33673": "TEXT"
+},
+"Law/Acts/DL_191_1998/P028.lean": {
+"af4129bbf222": "ARITH"
+},
+"Law/Acts/DL_194_2006/P007.lean": {
+"d1be1a462983": "REVOKED_REF"
+},
+"Law/Acts/DL_194_2009/P013.lean": {
+"14c4f933af79": "CONFLICT",
+"2db44e04ec70": "CONFLICT",
+"4d74c23153f1": "REVOKED_REF"
+},
+"Law/Acts/DL_201_2003/P007.lean": {
+"ec3f33726ea9": "REVOKED_REF"
+},
+"Law/Acts/DL_202_2004/P002.lean": {
+"d63326ce704f": "NOT_ISSUE",
+"e4f3a7d27db8": "BOUNDARY",
+"ea1dfbf0716c": "PENALTY"
+},
+"Law/Acts/DL_205_2003/P001.lean": {
+"190180d56699": "GAP",
+"bf34c3727c30": "CONFLICT"
+},
+"Law/Acts/DL_207_2009/P007.lean": {
+"d5b18709604e": "BOUNDARY"
+},
+"Law/Acts/DL_20_B_2023/P007.lean": {
+"7014cffb546c": "DEAD"
+},
+"Law/Acts/DL_213_2004/P007.lean": {
+"8c5401d0b173": "CONFLICT",
+"df2ee774e5b1": "PENALTY"
+},
+"Law/Acts/DL_215_1989/P001.lean": {
+"05d3d160a2f2": "AMBIGUITY"
+},
+"Law/Acts/DL_215_1989/P002.lean": {
+"152427571367": "TEXT",
+"c5246f52d83a": "GAP"
+},
+"Law/Acts/DL_215_1989/P003.lean": {
+"160eda06326e": "WRONG_XREF",
+"2d6a3ddbae86": "CONFLICT",
+"75c2b6f426b1": "WRONG_XREF"
+},
+"Law/Acts/DL_215_B_2004/P019.lean": {
+"e55b92057731": "TEXT"
+},
+"Law/Acts/DL_215_B_2004/P021.lean": {
+"6cca00754d6b": "GAP"
+},
+"Law/Acts/DL_21_2019/P007.lean": {
+"7bb1727c75a7": "BOUNDARY",
+"bc438c300bba": "WRONG_XREF"
+},
+"Law/Acts/DL_21_2025/P014.lean": {
+"7ce720fac617": "BOUNDARY"
+},
+"Law/Acts/DL_226_A_2007/P013.lean": {
+"73d0b24cc097": "WRONG_XREF"
+},
+"Law/Acts/DL_226_A_2007/P014.lean": {
+"655616deb3da": "GAP"
+},
+"Law/Acts/DL_227_2012/P007.lean": {
+"94f74f297821": "CONFLICT"
+},
+"Law/Acts/DL_231_2007/P013.lean": {
+"794aacae8fac": "CONFLICT"
+},
+"Law/Acts/DL_236_1998/P013.lean": {
+"35c38602230c": "CONFLICT"
+},
+"Law/Acts/DL_236_1999/P003.lean": {
+"76c50ad4f02b": "DEAD"
+},
+"Law/Acts/DL_237_2009/P007.lean": {
+"4a0b01a73972": "WRONG_XREF"
+},
+"Law/Acts/DL_237_A_2006/P013.lean": {
+"a01d5690bcfc": "ARITH"
+},
+"Law/Acts/DL_237_A_2006/P014.lean": {
+"991f1c14a0c1": "CONFLICT"
+},
+"Law/Acts/DL_238_2004/P007.lean": {
+"ae53ff88cd62": "CONFLICT",
+"e2d0d6050ac7": "DEAD"
+},
+"Law/Acts/DL_239_2003/P007.lean": {
+"c1d9eef8cb73": "CONFLICT"
+},
+"Law/Acts/DL_23_2010/P011.lean": {
+"c136dd7ccaa3": "CONFLICT"
+},
+"Law/Acts/DL_23_2015/P007.lean": {
+"03be16b4353f": "CONFLICT"
+},
+"Law/Acts/DL_23_2019/P007.lean": {
+"a3e92949fe49": "ARITH"
+},
+"Law/Acts/DL_241_2007/P007.lean": {
+"acb52ca60adc": "REVOKED_REF",
+"dce09866c660": "DEAD"
+},
+"Law/Acts/DL_243_2015/P019.lean": {
+"3f807c53317b": "BOUNDARY"
+},
+"Law/Acts/DL_247_2007/P007.lean": {
+"bb5be4882cfd": "CLIFF"
+},
+"Law/Acts/DL_248_A_1999/P020.lean": {
+"2f18948d4118": "CONFLICT"
+},
+"Law/Acts/DL_248_B_2008/P007.lean": {
+"8b4f5fe69ba9": "CONFLICT"
+},
+"Law/Acts/DL_24_2014/P007.lean": {
+"d3c303d60e8c": "ARITH"
+},
+"Law/Acts/DL_252_A_1982/P013.lean": {
+"122e269152be": "BOUNDARY",
+"1f28d4a6c406": "CONFLICT"
+},
+"Law/Acts/DL_25_2017/P019.lean": {
+"64dbcac90a8a": "GAP"
+},
+"Law/Acts/DL_25_2017/P020.lean": {
+"9de399963812": "WRONG_XREF"
+},
+"Law/Acts/DL_25_2017/P021.lean": {
+"1d035fce4d72": "WRONG_XREF"
+},
+"Law/Acts/DL_25_2018/P007.lean": {
+"e309c3ec0d55": "WRONG_XREF"
+},
+"Law/Acts/DL_260_2009/P007.lean": {
+"b9aea7d7043d": "CLIFF"
+},
+"Law/Acts/DL_262_1986/P001.lean": {
+"00fa8665b830": "GAP",
+"1859f9abad2b": "BOUNDARY"
+},
+"Law/Acts/DL_262_1986/P002.lean": {
+"11c138b31c9e": "GAP"
+},
+"Law/Acts/DL_262_1986/P003.lean": {
+"11dd88c19bc3": "TEXT",
+"26d7945f2c07": "WRONG_XREF",
+"462b625c2bfc": "TEXT"
+},
+"Law/Acts/DL_262_1986/P005.lean": {
+"1ccf571c2a5d": "AMBIGUITY",
+"2c8f772c0373": "WRONG_XREF",
+"b901f837f620": "WRONG_XREF"
+},
+"Law/Acts/DL_262_1986/P006.lean": {
+"ad677ea36032": "BOUNDARY",
+"f3c319c842a4": "AMBIGUITY"
+},
+"Law/Acts/DL_262_1986/P007.lean": {
+"11abdde564c2": "WRONG_XREF",
+"7af70299684a": "TEXT",
+"aae2f2a506be": "AMBIGUITY"
+},
+"Law/Acts/DL_262_1986/P008.lean": {
+"3b2d4c2e7776": "DEAD",
+"7796b47f9e55": "WRONG_XREF",
+"a2d35f7e7ce6": "GAP"
+},
+"Law/Acts/DL_262_1986/P009.lean": {
+"9c3c87de69cd": "GAP",
+"fc1e8045897c": "GAP"
+},
+"Law/Acts/DL_262_1986/P010.lean": {
+"145dd0d04733": "GAP",
+"9473a1fea7ae": "REVOKED_REF"
+},
+"Law/Acts/DL_262_2012/P007.lean": {
+"60e387302b4b": "REVOKED_REF"
+},
+"Law/Acts/DL_267_1980/P001.lean": {
+"cd8c0c213f16": "WRONG_XREF"
+},
+"Law/Acts/DL_267_1980/P002.lean": {
+"09f09ed8d379": "WRONG_XREF",
+"7ece1d441542": "WRONG_XREF",
+"9a90202fc6ab": "WRONG_XREF",
+"b852b29cff30": "WRONG_XREF"
+},
+"Law/Acts/DL_269_1982/P007.lean": {
+"4439ddbe0c76": "AMBIGUITY"
+},
+"Law/Acts/DL_26_2015/P007.lean": {
+"2e0d3fcfb39f": "CONFLICT",
+"4ca7675fd3b8": "GAP",
+"85f396288d1c": "CONFLICT"
+},
+"Law/Acts/DL_275_1999/P007.lean": {
+"e5da4e038b9d": "WRONG_XREF",
+"f41280e0a5f6": "CONFLICT"
+},
+"Law/Acts/DL_27_2023/P001.lean": {
+"727d691d5753": "AMBIGUITY",
+"7d74d8a1678e": "WRONG_XREF"
+},
+"Law/Acts/DL_27_2023/P002.lean": {
+"00ddd803c7b9": "GAP",
+"3678a8e137e3": "CONFLICT",
+"4f78906757dc": "CONFLICT",
+"5111023afb71": "CONFLICT",
+"94095bc27eac": "WRONG_XREF"
+},
+"Law/Acts/DL_27_2023/P003.lean": {
+"f85c13916997": "AMBIGUITY"
+},
+"Law/Acts/DL_281_2000/P007.lean": {
+"644f0c56a5fc": "CONFLICT"
+},
+"Law/Acts/DL_287_2003/P001.lean": {
+"03de2b216622": "ARITH",
+"387405f2fa08": "WRONG_XREF",
+"a63436a7ae6c": "GAP",
+"eff9fa281d68": "GAP"
+},
+"Law/Acts/DL_287_2003/P002.lean": {
+"212ee3f45a97": "CONFLICT",
+"22928d710269": "BOUNDARY",
+"51be86819c3c": "GAP",
+"bbcf54fded8f": "CONFLICT"
+},
+"Law/Acts/DL_287_2003/P003.lean": {
+"6a1f04903d86": "CONFLICT"
+},
+"Law/Acts/DL_289_1991/P007.lean": {
+"2fe7b2362f7a": "CONFLICT"
+},
+"Law/Acts/DL_289_1999/P007.lean": {
+"6b5fa32dcabb": "CONFLICT"
+},
+"Law/Acts/DL_289_2003/P001.lean": {
+"86989becd12e": "AMBIGUITY",
+"cb3979516670": "BOUNDARY"
+},
+"Law/Acts/DL_28_2004/P007.lean": {
+"0d9b777ec39f": "AMBIGUITY"
+},
+"Law/Acts/DL_291_2007/P013.lean": {
+"048d1b296dca": "BOUNDARY"
+},
+"Law/Acts/DL_294_1997/P013.lean": {
+"b51c9c45e4b8": "CONFLICT",
+"e182509798c7": "WRONG_XREF"
+},
+"Law/Acts/DL_298_1992/P001.lean": {
+"e2455620362c": "CLIFF",
+"f15e7da89408": "GAP"
+},
+"Law/Acts/DL_298_1992/P002.lean": {
+"c24543222405": "AMBIGUITY",
+"ffb09f7d3a7c": "AMBIGUITY"
+},
+"Law/Acts/DL_298_1992/P003.lean": {
+"06a862a87cc5": "CONFLICT",
+"15df97c74833": "GAP",
+"ea473e1b0502": "GAP",
+"fab31c93abd7": "CLIFF"
+},
+"Law/Acts/DL_298_1992/P004.lean": {
+"3db121bac3ba": "GAP"
+},
+"Law/Acts/DL_298_1992/P005.lean": {
+"16c77bfb2155": "BOUNDARY",
+"62f2b5c12ca1": "DEAD",
+"ec550c71f222": "GAP"
+},
+"Law/Acts/DL_298_1992/P006.lean": {
+"999e8647d429": "ARITH",
+"9b48a3ea8e70": "AMBIGUITY",
+"9d31e63de1d1": "TEXT",
+"ce823d55f41f": "CONFLICT"
+},
+"Law/Acts/DL_298_1992/P007.lean": {
+"8648b7192dcf": "AMBIGUITY"
+},
+"Law/Acts/DL_298_1992/P009.lean": {
+"19463db7c86a": "WRONG_XREF",
+"e3815d942677": "WRONG_XREF"
+},
+"Law/Acts/DL_298_1992/P010.lean": {
+"8459eedab0d5": "CONFLICT",
+"dc10374e9be6": "GAP"
+},
+"Law/Acts/DL_298_1993/P007.lean": {
+"39a66d2f04d7": "CONFLICT",
+"3d11f837a280": "BOUNDARY"
+},
+"Law/Acts/DL_29_A_2011/P013.lean": {
+"d412c3c44e10": "CONFLICT"
+},
+"Law/Acts/DL_2_1998/P004.lean": {
+"1321c3addb45": "GAP",
+"2953a2c89fd9": "CONFLICT"
+},
+"Law/Acts/DL_307_2007/P006.lean": {
+"b05c6ad50c93": "PENALTY"
+},
+"Law/Acts/DL_307_2009/P001.lean": {
+"bec3638b9ccf": "WRONG_XREF"
+},
+"Law/Acts/DL_308_2007/P007.lean": {
+"8d9759e6cb23": "AMBIGUITY"
+},
+"Law/Acts/DL_309_2009/P007.lean": {
+"f966771b56cb": "WRONG_XREF"
+},
+"Law/Acts/DL_30_2021/P019.lean": {
+"04a1a7a7de65": "CONFLICT",
+"97824f0cec97": "WRONG_XREF"
+},
+"Law/Acts/DL_30_2021/P020.lean": {
+"52969bb70069": "TEXT",
+"5bd312b866ec": "CONFLICT"
+},
+"Law/Acts/DL_31095_1940/P005.lean": {
+"7bab1f827b3b": "BOUNDARY"
+},
+"Law/Acts/DL_310_2002/P007.lean": {
+"0a8beb32a9f5": "WRONG_XREF"
+},
+"Law/Acts/DL_319_A_1976/P022.lean": {
+"83c434f87f41": "CONFLICT"
+},
+"Law/Acts/DL_320_2002/P007.lean": {
+"3a235fc20199": "PENALTY"
+},
+"Law/Acts/DL_323_D_2000/P013.lean": {
+"98a3918f1901": "CONFLICT"
+},
+"Law/Acts/DL_32_2012/P014.lean": {
+"181338122597": "WRONG_XREF"
+},
+"Law/Acts/DL_336_1989/P007.lean": {
+"024e9d19d542": "WRONG_XREF"
+},
+"Law/Acts/DL_33_2018/P020.lean": {
+"611d1b7a9283": "AMBIGUITY"
+},
+"Law/Acts/DL_343_1999/P013.lean": {
+"23e638a0e6c3": "DEAD"
+},
+"Law/Acts/DL_343_1999/P014.lean": {
+"cd06fcee4cf9": "GAP"
+},
+"Law/Acts/DL_349_1999/P013.lean": {
+"be8d575d3fa2": "CONFLICT"
+},
+"Law/Acts/DL_349_C_1983/P034.lean": {
+"7c7d82d8dc2a": "ARITH"
+},
+"Law/Acts/DL_34_2008/P013.lean": {
+"e135553a2e1d": "BOUNDARY"
+},
+"Law/Acts/DL_357_C_2007/P007.lean": {
+"7ca5872e5ef6": "CONFLICT"
+},
+"Law/Acts/DL_36_2023/P007.lean": {
+"6a0b6c4be4d1": "CONFLICT"
+},
+"Law/Acts/DL_37_2018/P001.lean": {
+"2ff37db8b1d3": "BOUNDARY",
+"7c9a5a4c4aac": "DEAD"
+},
+"Law/Acts/DL_38382_1951/P013.lean": {
+"22024b708e8e": "BOUNDARY",
+"3f97d4960ffd": "TEXT"
+},
+"Law/Acts/DL_387_C_1987/P007.lean": {
+"d61016180779": "BOUNDARY"
+},
+"Law/Acts/DL_38_2015/P013.lean": {
+"14a1eea98ec4": "GAP"
+},
+"Law/Acts/DL_38_2015/P014.lean": {
+"7ed5b87b96e8": "GAP"
+},
+"Law/Acts/DL_393_A_1998/P014.lean": {
+"1f2c5f0f147f": "CONFLICT"
+},
+"Law/Acts/DL_39_2008/P001.lean": {
+"ea220d89dfdf": "WRONG_XREF"
+},
+"Law/Acts/DL_39_2018/P001.lean": {
+"8fb1027a7eac": "DEAD"
+},
+"Law/Acts/DL_3_2004/P013.lean": {
+"32fec1aba2d2": "CONFLICT"
+},
+"Law/Acts/DL_3_2004/P014.lean": {
+"1a2a96778f8f": "CONFLICT"
+},
+"Law/Acts/DL_40_2017/P013.lean": {
+"391021c363fa": "AMBIGUITY"
+},
+"Law/Acts/DL_41_2012/P013.lean": {
+"087c75dfe308": "CLIFF"
+},
+"Law/Acts/DL_433_1999/P001.lean": {
+"7380b6b0eda0": "DEAD"
+},
+"Law/Acts/DL_433_1999/P002.lean": {
+"669b4639621f": "DEAD",
+"8175ad772a90": "CONFLICT"
+},
+"Law/Acts/DL_433_1999/P003.lean": {
+"bfea6239fb66": "AMBIGUITY",
+"d66add88f14d": "CLIFF"
+},
+"Law/Acts/DL_433_1999/P004.lean": {
+"7ddbbd4b613f": "AMBIGUITY",
+"a02426e0e3c0": "WRONG_XREF",
+"f2535c9aaba1": "REVOKED_REF"
+},
+"Law/Acts/DL_43_2017/P007.lean": {
+"50e747352b0f": "CONFLICT"
+},
+"Law/Acts/DL_448_1979/P013.lean": {
+"ddefcb2d35fd": "CONFLICT"
+},
+"Law/Acts/DL_452_1999/P013.lean": {
+"8fe0026e38a0": "CONFLICT"
+},
+"Law/Acts/DL_452_1999/P014.lean": {
+"1a2c95fb54f3": "GAP"
+},
+"Law/Acts/DL_45_2017/P014.lean": {
+"b2e094553a05": "AMBIGUITY"
+},
+"Law/Acts/DL_465_1976/P013.lean": {
+"44e0013f77fb": "CONFLICT"
+},
+"Law/Acts/DL_47344_1966/P003.lean": {
+"148b0300d60a": "GAP",
+"2b279f177f68": "WRONG_XREF",
+"c28ba1736f6d": "CONFLICT"
+},
+"Law/Acts/DL_47344_1966/P004.lean": {
+"61b58648a71d": "REVOKED_REF",
+"d304aa65d3fa": "CONFLICT"
+},
+"Law/Acts/DL_47344_1966/P005.lean": {
+"0017eba6f784": "REVOKED_REF",
+"ca3dc01e165f": "GAP"
+},
+"Law/Acts/DL_47344_1966/P006.lean": {
+"c45391f2f1bd": "GAP",
+"eb5d62f41daf": "GAP"
+},
+"Law/Acts/DL_486_1999/P001.lean": {
+"15d140715032": "WRONG_XREF",
+"184d46b6edd2": "WRONG_XREF",
+"d4a2dfdcadcc": "WRONG_XREF"
+},
+"Law/Acts/DL_486_1999/P002.lean": {
+"452b1cf8a255": "GAP",
+"eab42c220296": "GAP",
+"f4ea01c693c6": "WRONG_XREF"
+},
+"Law/Acts/DL_486_1999/P003.lean": {
+"5051c60b8293": "REVOKED_REF",
+"706d81cadf36": "CONFLICT",
+"eaac122141e7": "AMBIGUITY",
+"f62801b2fbad": "REVOKED_REF"
+},
+"Law/Acts/DL_486_1999/P005.lean": {
+"5b2d1992dd9e": "WRONG_XREF",
+"82a69e08f234": "CONFLICT",
+"a8865e5a0ecc": "CONFLICT"
+},
+"Law/Acts/DL_48_1995/P001.lean": {
+"12d2d94403be": "GAP",
+"2884d94b0002": "DEAD",
+"56c718a85fcb": "PENALTY",
+"da298a46af63": "AMBIGUITY"
+},
+"Law/Acts/DL_48_1995/P002.lean": {
+"062f2cdb0e20": "PENALTY",
+"2e26d157403e": "GAP",
+"7b0aadd6e9f2": "GAP"
+},
+"Law/Acts/DL_48_1995/P003.lean": {
+"501ea0be8f14": "CONFLICT",
+"ee50b8c400fd": "GAP",
+"fc7a262df4e0": "PENALTY",
+"ff56e3d9e505": "PENALTY"
+},
+"Law/Acts/DL_48_1995/P004.lean": {
+"26416ef95a4d": "AMBIGUITY"
+},
+"Law/Acts/DL_48_1995/P005.lean": {
+"3c52cb4d3e61": "PENALTY",
+"c8ae94ec346d": "PENALTY"
+},
+"Law/Acts/DL_48_1995/P006.lean": {
+"2c525aece6b8": "GAP",
+"4c0ffe262ff7": "WRONG_XREF",
+"c7142c1aa4c9": "DEAD"
+},
+"Law/Acts/DL_48_1995/P007.lean": {
+"20fca7a5c8b6": "PENALTY",
+"609416aa99c2": "GAP",
+"982748bded25": "PENALTY"
+},
+"Law/Acts/DL_48_1995/P008.lean": {
+"07c146ac9507": "PENALTY"
+},
+"Law/Acts/DL_48_1995/P009.lean": {
+"7ef354f5e4f9": "PENALTY"
+},
+"Law/Acts/DL_48_2011/P007.lean": {
+"fd646e2b479f": "BOUNDARY"
+},
+"Law/Acts/DL_498_1972/P001.lean": {
+"55182fb42479": "DEAD"
+},
+"Law/Acts/DL_4_2015/P001.lean": {
+"3993329e57c9": "GAP",
+"eb5d0a692588": "CLIFF"
+},
+"Law/Acts/DL_4_2015/P002.lean": {
+"2e543dd8ba11": "GAP",
+"e513b58f41c6": "DEAD"
+},
+"Law/Acts/DL_503_1999/P007.lean": {
+"9e6cc6e01c48": "CONFLICT"
+},
+"Law/Acts/DL_52_2022/P007.lean": {
+"f64bb31020aa": "TEXT"
+},
+"Law/Acts/DL_53_2004/P002.lean": {
+"c3a1463c9373": "CONFLICT",
+"e9135b36c26f": "AMBIGUITY"
+},
+"Law/Acts/DL_53_2009/P007.lean": {
+"94a537abc43d": "GAP"
+},
+"Law/Acts/DL_53_2022/P019.lean": {
+"110443c0b242": "CONFLICT"
+},
+"Law/Acts/DL_53_2022/P020.lean": {
+"30b82fde24ae": "DEAD"
+},
+"Law/Acts/DL_53_B_2021/P007.lean": {
+"c3e020c8f273": "CONFLICT"
+},
+"Law/Acts/DL_555_1999/P001.lean": {
+"56a08add5250": "DEAD"
+},
+"Law/Acts/DL_56_2018/P002.lean": {
+"22ea2b80863b": "WRONG_XREF",
+"43d747927a7b": "WRONG_XREF"
+},
+"Law/Acts/DL_56_2018/P003.lean": {
+"01995e927018": "CONFLICT",
+"442d2498139b": "GAP"
+},
+"Law/Acts/DL_56_2018/P006.lean": {
+"5dd9968529cc": "DEAD"
+},
+"Law/Acts/DL_58_2008/P007.lean": {
+"293478512b0f": "GAP",
+"f405243839c0": "CONFLICT"
+},
+"Law/Acts/DL_58_2017/P007.lean": {
+"eceb274a5540": "WRONG_XREF"
+},
+"Law/Acts/DL_59_2003/P007.lean": {
+"086b68a27ab2": "CONFLICT"
+},
+"Law/Acts/DL_59_A_2024/P007.lean": {
+"f3ba51652f0d": "CONFLICT"
+},
+"Law/Acts/DL_5_1978/P007.lean": {
+"df67ba8a3e85": "DEAD"
+},
+"Law/Acts/DL_5_2008/P007.lean": {
+"286fa79ee3ea": "GAP",
+"4769202f57a7": "WRONG_XREF"
+},
+"Law/Acts/DL_5_2023/P001.lean": {
+"24d01ef4cece": "CONFLICT"
+},
+"Law/Acts/DL_61_2012/P007.lean": {
+"4308d673c7e8": "GAP"
+},
+"Law/Acts/DL_61_2013/P001.lean": {
+"55206f3b380a": "CONFLICT"
+},
+"Law/Acts/DL_61_2013/P004.lean": {
+"8b41dd4d9335": "CONFLICT"
+},
+"Law/Acts/DL_62_1979/P007.lean": {
+"c04563e67bdd": "CLIFF"
+},
+"Law/Acts/DL_62_2020/P035.lean": {
+"c6ba5579b6b6": "WRONG_XREF",
+"d2a4adb9ab86": "WRONG_XREF",
+"e31880e9a8f9": "CONFLICT"
+},
+"Law/Acts/DL_62_2020/P036.lean": {
+"b04d2e82e11e": "WRONG_XREF"
+},
+"Law/Acts/DL_63_1985/P002.lean": {
+"f38ab92dcb6d": "CONFLICT"
+},
+"Law/Acts/DL_65_1997/P007.lean": {
+"cfa8487cdde3": "CONFLICT"
+},
+"Law/Acts/DL_66_1996/P007.lean": {
+"adf672d3ccc9": "WRONG_XREF"
+},
+"Law/Acts/DL_66_2003/P007.lean": {
+"a1b5a781a0e1": "PENALTY"
+},
+"Law/Acts/DL_66_2015/P013.lean": {
+"449c6abd6f74": "CONFLICT"
+},
+"Law/Acts/DL_68_2019/P001.lean": {
+"8ab0175dbdfe": "BOUNDARY"
+},
+"Law/Acts/DL_68_A_2015/P007.lean": {
+"cedce7f5d71c": "NOT_ISSUE"
+},
+"Law/Acts/DL_69_2011/P001.lean": {
+"2349c79706f9": "CONFLICT"
+},
+"Law/Acts/DL_69_2011/P002.lean": {
+"322050ba6cf9": "NOT_ISSUE",
+"38a7982fa717": "NOT_ISSUE",
+"4bf4eb39dd7f": "REVOKED_REF",
+"d61c62572459": "NOT_ISSUE",
+"e951cb14e720": "NOT_ISSUE",
+"eab80b68c31e": "DEAD"
+},
+"Law/Acts/DL_6_2020/P007.lean": {
+"74be7e42b93b": "CONFLICT"
+},
+"Law/Acts/DL_70_2008/P007.lean": {
+"bae33fa45c2c": "GAP"
+},
+"Law/Acts/DL_71_2007/P007.lean": {
+"7d075dd6ad50": "WRONG_XREF"
+},
+"Law/Acts/DL_72_2003/P007.lean": {
+"fbdac13ba372": "WRONG_XREF"
+},
+"Law/Acts/DL_72_A_2010/P013.lean": {
+"ae55e06e2961": "CONFLICT"
+},
+"Law/Acts/DL_73_2009/P007.lean": {
+"4e3407248d57": "WRONG_XREF"
+},
+"Law/Acts/DL_73_2010/P001.lean": {
+"7ad40a49d484": "GAP",
+"86cf9a429b1d": "DEAD",
+"a7e58c00f198": "GAP",
+"a97a01341fd5": "TEXT",
+"af42c87ec298": "WRONG_XREF"
+},
+"Law/Acts/DL_73_2010/P002.lean": {
+"51591cd77189": "WRONG_XREF",
+"5d0299979882": "GAP",
+"6f4fe1c38358": "CONFLICT",
+"83d5bcd988a2": "WRONG_XREF",
+"f65bb19e1e13": "CLIFF"
+},
+"Law/Acts/DL_74_A_2017/P001.lean": {
+"72caa021887a": "CONFLICT"
+},
+"Law/Acts/DL_76_2019/P026.lean": {
+"d0d96603d8c6": "CONFLICT"
+},
+"Law/Acts/DL_76_2019/P028.lean": {
+"7820bf037870": "WRONG_XREF"
+},
+"Law/Acts/DL_77_2017/P007.lean": {
+"fd91bb69d2bc": "CONFLICT"
+},
+"Law/Acts/DL_78_1987/P002.lean": {
+"b22999530d76": "WRONG_XREF"
+},
+"Law/Acts/DL_78_1987/P003.lean": {
+"68b365ad00f8": "CONFLICT"
+},
+"Law/Acts/DL_78_1987/P004.lean": {
+"3f8f2a319cc9": "AMBIGUITY"
+},
+"Law/Acts/DL_79_2011/P001.lean": {
+"739ee55d7127": "CONFLICT",
+"c1bd4618fb5d": "DEAD"
+},
+"Law/Acts/DL_79_2011/P003.lean": {
+"1f8cb16af66a": "DEAD"
+},
+"Law/Acts/DL_81_2013/P013.lean": {
+"1797be30ff48": "BOUNDARY",
+"3c32e9addaeb": "WRONG_XREF"
+},
+"Law/Acts/DL_81_2013/P014.lean": {
+"904ad4b88054": "WRONG_XREF"
+},
+"Law/Acts/DL_81_C_2017/P013.lean": {
+"41be2ae3ddc2": "WRONG_XREF"
+},
+"Law/Acts/DL_82_2021/P011.lean": {
+"193ab1fd3dd9": "GAP"
+},
+"Law/Acts/DL_82_2022/P007.lean": {
+"e035aa346b74": "WRONG_XREF"
+},
+"Law/Acts/DL_84_2019/P025.lean": {
+"a64e88a7892f": "CONFLICT"
+},
+"Law/Acts/DL_86_1990/P007.lean": {
+"b2c35285c01b": "PENALTY"
+},
+"Law/Acts/DL_86_A_2010/P001.lean": {
+"059f4cb7738e": "TEXT",
+"2ba32913b664": "WRONG_XREF",
+"d5f5eeb93f20": "WRONG_XREF"
+},
+"Law/Acts/DL_86_A_2010/P002.lean": {
+"884fa3a8fa3d": "CONFLICT",
+"bf6d637772cd": "DEAD",
+"c7d0db1c8496": "TEXT",
+"db80ecacc626": "WRONG_XREF"
+},
+"Law/Acts/DL_86_A_2010/P003.lean": {
+"53d9335f638b": "GAP",
+"8b025ccc721a": "CONFLICT",
+"f88e87738a76": "BOUNDARY"
+},
+"Law/Acts/DL_86_A_2010/P004.lean": {
+"2c68f6fde262": "DEAD",
+"831fd96e60bb": "TEXT",
+"a4204ff010ca": "WRONG_XREF",
+"d356c74e3e9a": "ARITH",
+"fd79958189c7": "CONFLICT"
+},
+"Law/Acts/DL_86_A_2010/P005.lean": {
+"2cd02b4f7da9": "TEXT",
+"8b0eaa22c2e4": "WRONG_XREF",
+"f171a8084b54": "CONFLICT"
+},
+"Law/Acts/DL_86_A_2010/P006.lean": {
+"0749a618586d": "GAP",
+"09e7cded902b": "TEXT",
+"7f625268eb11": "AMBIGUITY",
+"8c392e133d19": "BOUNDARY"
+},
+"Law/Acts/DL_86_A_2010/P007.lean": {
+"867a74cb3da9": "TEXT",
+"e09d3c24e15d": "DEAD",
+"ef79b399a43c": "GAP",
+"f54b84f503cd": "WRONG_XREF"
+},
+"Law/Acts/DL_87_1990/P007.lean": {
+"94ed9f24949f": "PENALTY"
+},
+"Law/Acts/DL_89_2008/P007.lean": {
+"5853158f37b7": "GAP"
+},
+"Law/Acts/DL_89_2009/P007.lean": {
+"a2db1de01341": "CONFLICT"
+},
+"Law/Acts/DL_91_2009/P013.lean": {
+"632f4503ef1b": "CONFLICT"
+},
+"Law/Acts/DL_92_2023/P007.lean": {
+"e98bbf392229": "GAP"
+},
+"Law/Acts/DL_93_2025/P007.lean": {
+"055b568118f3": "GAP"
+},
+"Law/Acts/DL_95_2011/P007.lean": {
+"5c69cd9bb11b": "PENALTY"
+},
+"Law/Acts/DL_96_2013/P007.lean": {
+"7d2c5591d467": "CONFLICT",
+"95c9185f0cda": "WRONG_XREF"
+},
+"Law/Acts/DL_96_2014/P007.lean": {
+"30cbcbc15777": "REVOKED_REF"
+},
+"Law/Acts/DL_96_2017/P007.lean": {
+"63174d391256": "GAP"
+},
+"Law/Acts/DL_97_2008/P007.lean": {
+"10bbbb9b4557": "DEAD",
+"7484495798da": "ARITH"
+},
+"Law/Acts/DL_97_2017/P007.lean": {
+"6a7eb631a9fa": "GAP",
+"e5f7ec606bda": "CONFLICT"
+},
+"Law/Acts/DL_97_2026/P007.lean": {
+"9d6f4280af36": "CONFLICT"
+},
+"Law/Acts/DL_98_2007/P007.lean": {
+"0f7c7e735721": "GAP",
+"ca5c42686f97": "CONFLICT"
+},
+"Law/Acts/DL_98_A_2025/P007.lean": {
+"fe37a31daaf9": "WRONG_XREF"
+},
+"Law/Acts/DL_9_2006/P007.lean": {
+"2ad4fe671bbc": "GAP"
+},
+"Law/Acts/DL_9_2007/P007.lean": {
+"c3d8f96b9f60": "ARITH"
+},
+"Law/Acts/DL_9_2015/P007.lean": {
+"3328f16da883": "CLIFF"
+},
+"Law/Acts/DN_3_2026/P013.lean": {
+"09b26d416a18": "DEAD"
+},
+"Law/Acts/DN_56_1999/P007.lean": {
+"720f00d752c7": "DEAD"
+},
+"Law/Acts/DRR_1_B_2021_A/P007.lean": {
+"1f25b7414170": "CLIFF"
+},
+"Law/Acts/DRR_2_2007_A/P007.lean": {
+"667309c9bffa": "WRONG_XREF"
+},
+"Law/Acts/DR_1_2022/P007.lean": {
+"72441ad01f93": "CONFLICT"
+},
+"Law/Acts/DR_3_2006/P007.lean": {
+"5f8af38c7ff4": "CLIFF"
+},
+"Law/Acts/DR_6_2010/P007.lean": {
+"cbf76c9444d9": "GAP"
+},
+"Law/Acts/DR_84_2007/P002.lean": {
+"1f124a7f0691": "GAP",
+"6adf243c3bf9": "CONFLICT",
+"913feec835ef": "CONFLICT",
+"f3092faa34ab": "CONFLICT"
+},
+"Law/Acts/DR_84_2007/P003.lean": {
+"36e054fdb8b0": "GAP",
+"59b911afa93c": "AMBIGUITY",
+"6b05b7f345b9": "CONFLICT",
+"d9d82b599932": "BOUNDARY"
+},
+"Law/Acts/DR_90_1984/P025.lean": {
+"c39ace0f24fb": "WRONG_XREF"
+},
+"Law/Acts/Decreto_11_2002/P007.lean": {
+"3c95ad48a437": "CONFLICT",
+"70575f2f5bed": "WRONG_XREF"
+},
+"Law/Acts/Decreto_50_1980/P007.lean": {
+"af34cb0a99c6": "WRONG_XREF"
+},
+"Law/Acts/Decreto_7_2021/P007.lean": {
+"84c0a0294cd0": "GAP",
+"ff8510ee8777": "GAP"
+},
+"Law/Acts/Decreto_de_aprovação_da_Constituição_Diário_da_República_86_1976/P013.lean": {
+"083f8cac828f": "NOT_ISSUE",
+"36e5f7e66737": "NOT_ISSUE",
+"6966e8f1a2d1": "NOT_ISSUE",
+"fde5b524486b": "NOT_ISSUE"
+},
+"Law/Acts/LO_1_2001/P031.lean": {
+"e212167f50b2": "DEAD"
+},
+"Law/Acts/LO_1_2001/P032.lean": {
+"9980dcf26cfe": "BOUNDARY"
+},
+"Law/Acts/LO_1_2006/P026.lean": {
+"a5887cf52f2c": "GAP"
+},
+"Law/Acts/Lei_105_2009/P007.lean": {
+"ddaa47585be6": "DEAD"
+},
+"Law/Acts/Lei_107_2001/P001.lean": {
+"86e9903a77ee": "CONFLICT"
+},
+"Law/Acts/Lei_108_2017/P007.lean": {
+"3e6f478f58ba": "GAP"
+},
+"Law/Acts/Lei_109_2009/P007.lean": {
+"c0cbfd9609c5": "PENALTY"
+},
+"Law/Acts/Lei_10_2014/P007.lean": {
+"e52228f37bf9": "GAP"
+},
+"Law/Acts/Lei_110_2009/P002.lean": {
+"2f711efd1f81": "CONFLICT",
+"b14569a3462f": "CONFLICT"
+},
+"Law/Acts/Lei_110_2009/P003.lean": {
+"33e2388dfe7d": "ARITH",
+"8f0b93da0b26": "CONFLICT",
+"912f105dd254": "DEAD"
+},
+"Law/Acts/Lei_110_2009/P004.lean": {
+"ded5334272ea": "GAP",
+"f7832d4d5a30": "ARITH"
+},
+"Law/Acts/Lei_112_2009/P007.lean": {
+"e65ebf4340eb": "CONFLICT"
+},
+"Law/Acts/Lei_113_2015/P014.lean": {
+"11363a990ef4": "GAP"
+},
+"Law/Acts/Lei_117_2015/P023.lean": {
+"8a2c42d97f4e": "GAP"
+},
+"Law/Acts/Lei_122_2019/P014.lean": {
+"0d3bc83744a0": "BOUNDARY"
+},
+"Law/Acts/Lei_123_2015/P014.lean": {
+"711c6693ce6b": "CONFLICT"
+},
+"Law/Acts/Lei_124_2015/P015.lean": {
+"0b60b423e6f5": "WRONG_XREF",
+"7e6168ea4180": "CONFLICT",
+"a161dd7071ad": "CONFLICT"
+},
+"Law/Acts/Lei_124_2015/P016.lean": {
+"a537d046e7ad": "CONFLICT"
+},
+"Law/Acts/Lei_125_2015/P013.lean": {
+"258f31b9f5c4": "CONFLICT"
+},
+"Law/Acts/Lei_12_2009/P007.lean": {
+"45da2dabc186": "PENALTY"
+},
+"Law/Acts/Lei_12_2022/P038.lean": {
+"6270c19aa977": "BOUNDARY"
+},
+"Law/Acts/Lei_12_2022/P040.lean": {
+"8639b0fbe58d": "WRONG_XREF"
+},
+"Law/Acts/Lei_139_2015/P020.lean": {
+"70632cea8525": "CONFLICT",
+"96cd7f519004": "CONFLICT"
+},
+"Law/Acts/Lei_13_1999/P011.lean": {
+"a038ee46727a": "CONFLICT"
+},
+"Law/Acts/Lei_13_2006/P007.lean": {
+"414755c8923d": "PENALTY"
+},
+"Law/Acts/Lei_140_2015/P020.lean": {
+"844e594a61b3": "CONFLICT",
+"a6913e1ca13a": "DEAD"
+},
+"Law/Acts/Lei_140_2015/P021.lean": {
+"598dcb536a84": "GAP"
+},
+"Law/Acts/Lei_141_2015/P007.lean": {
+"7011430099d3": "GAP"
+},
+"Law/Acts/Lei_145_2015/P013.lean": {
+"66b4e0652e93": "GAP"
+},
+"Law/Acts/Lei_147_1999/P013.lean": {
+"5c3b374450bf": "BOUNDARY"
+},
+"Law/Acts/Lei_147_2015/P002.lean": {
+"695891808fbd": "CONFLICT"
+},
+"Law/Acts/Lei_147_2015/P003.lean": {
+"1935b063a35c": "CONFLICT",
+"8838c58cb60f": "CONFLICT",
+"ee52dad16862": "CLIFF"
+},
+"Law/Acts/Lei_147_2015/P005.lean": {
+"28a3bada5345": "DEAD"
+},
+"Law/Acts/Lei_148_2015/P007.lean": {
+"09c31a36670e": "BOUNDARY"
+},
+"Law/Acts/Lei_14_1979/P025.lean": {
+"410d9cae06e6": "GAP"
+},
+"Law/Acts/Lei_150_1999/P001.lean": {
+"3f48d4e3ce2f": "CONFLICT",
+"57c1e2021b31": "REVOKED_REF",
+"879a4bfeb536": "GAP"
+},
+"Law/Acts/Lei_151_2015/P007.lean": {
+"1d672812a427": "BOUNDARY"
+},
+"Law/Acts/Lei_154_2015/P016.lean": {
+"0e6ce6855f9a": "CONFLICT",
+"31209fd340b5": "DEAD",
+"ad23414c5782": "AMBIGUITY"
+},
+"Law/Acts/Lei_154_2015/P017.lean": {
+"e98ff8686bd3": "DEAD"
+},
+"Law/Acts/Lei_155_2015/P001.lean": {
+"e0b87450bfae": "CONFLICT"
+},
+"Law/Acts/Lei_159_2015/P015.lean": {
+"24e1039f3833": "PENALTY"
+},
+"Law/Acts/Lei_15_2001/P001.lean": {
+"00b9998088ec": "AMBIGUITY",
+"7038bcbe7dd6": "CONFLICT",
+"b43c0c55a53b": "CONFLICT"
+},
+"Law/Acts/Lei_15_2001/P002.lean": {
+"50633816281c": "DEAD",
+"5bc3c7ff573e": "PENALTY",
+"eaf2ac41194a": "WRONG_XREF",
+"f44011f571da": "BOUNDARY"
+},
+"Law/Acts/Lei_15_2001/P003.lean": {
+"a1b58f8cbe53": "GAP",
+"b8b93e23b525": "BOUNDARY"
+},
+"Law/Acts/Lei_15_2002/P001.lean": {
+"0203db5465c1": "CONFLICT"
+},
+"Law/Acts/Lei_15_2002/P002.lean": {
+"43ff27bacbbc": "GAP",
+"91814a53461f": "WRONG_XREF",
+"a532292882ad": "GAP"
+},
+"Law/Acts/Lei_15_2002/P004.lean": {
+"aa5e48a53971": "CONFLICT",
+"c2ab62c3f3e5": "GAP"
+},
+"Law/Acts/Lei_15_A_1998/P019.lean": {
+"6182c7ed282a": "GAP"
+},
+"Law/Acts/Lei_15_A_1998/P021.lean": {
+"3a511ebf38cb": "CONFLICT"
+},
+"Law/Acts/Lei_166_1999/P025.lean": {
+"78e165b0d095": "CONFLICT"
+},
+"Law/Acts/Lei_16_2001/P007.lean": {
+"236c5afc65da": "BOUNDARY"
+},
+"Law/Acts/Lei_16_2022/P001.lean": {
+"09c0cea1d617": "WRONG_XREF",
+"585be9185d6a": "WRONG_XREF"
+},
+"Law/Acts/Lei_174_1999/P013.lean": {
+"25fb76d94e92": "CONFLICT"
+},
+"Law/Acts/Lei_19_1980/P001.lean": {
+"d9f4e0a63714": "CONFLICT"
+},
+"Law/Acts/Lei_19_2003/P007.lean": {
+"2c74dd9a0c01": "WRONG_XREF"
+},
+"Law/Acts/Lei_22_2013/P007.lean": {
+"bad626788ed1": "GAP"
+},
+"Law/Acts/Lei_22_A_2007/P002.lean": {
+"701971a6ad54": "CONFLICT",
+"878e5151a3bd": "CONFLICT",
+"a36ff9fee542": "AMBIGUITY"
+},
+"Law/Acts/Lei_23_2007/P001.lean": {
+"26f5a270f1fa": "WRONG_XREF",
+"a31de9af2656": "CONFLICT"
+},
+"Law/Acts/Lei_23_2007/P002.lean": {
+"4c9fcb9dffee": "BOUNDARY"
+},
+"Law/Acts/Lei_23_2011/P013.lean": {
+"f22fef936b10": "GAP"
+},
+"Law/Acts/Lei_23_A_2015/P001.lean": {
+"900867aa0a6b": "GAP",
+"db93f59e5e20": "TEXT"
+},
+"Law/Acts/Lei_24_2012/P007.lean": {
+"56e05574cd77": "CONFLICT"
+},
+"Law/Acts/Lei_24_D_2022/P031.lean": {
+"396e2eccae2c": "GAP"
+},
+"Law/Acts/Lei_26_2013/P001.lean": {
+"83f9d2b021fb": "CONFLICT"
+},
+"Law/Acts/Lei_26_2016/P007.lean": {
+"6f567a1fbff7": "GAP"
+},
+"Law/Acts/Lei_27_2007/P001.lean": {
+"b0dde95d68d3": "DEAD"
+},
+"Law/Acts/Lei_27_2007/P002.lean": {
+"27d4efeb3289": "AMBIGUITY",
+"c35f1ad93493": "DEAD",
+"d218886bc613": "DEAD"
+},
+"Law/Acts/Lei_27_A_2020/P007.lean": {
+"2050d2d8d143": "GAP"
+},
+"Law/Acts/Lei_29_1987/P007.lean": {
+"5efe4eddc3ad": "BOUNDARY"
+},
+"Law/Acts/Lei_2_1999/P007.lean": {
+"5f447c47aeb0": "GAP"
+},
+"Law/Acts/Lei_2_2008/P013.lean": {
+"33879bee9bc8": "AMBIGUITY"
+},
+"Law/Acts/Lei_2_2014/P002.lean": {
+"68f88015ee71": "CLIFF",
+"907193aa54be": "CONFLICT",
+"f06a03dc18bb": "DEAD"
+},
+"Law/Acts/Lei_2_2014/P003.lean": {
+"04e23b42274b": "CONFLICT",
+"db667bbe1eb9": "AMBIGUITY",
+"dde5448ac311": "CONFLICT",
+"f006d51e5e75": "GAP"
+},
+"Law/Acts/Lei_2_2014/P004.lean": {
+"0eadf8c941ee": "CONFLICT",
+"b861e702cc40": "GAP",
+"ecfce6f03636": "WRONG_XREF"
+},
+"Law/Acts/Lei_2_2020/P003.lean": {
+"ef9f7e9ccdaf": "CONFLICT"
+},
+"Law/Acts/Lei_2_B_1985/P014.lean": {
+"efad2cd096ae": "WRONG_XREF"
+},
+"Law/Acts/Lei_30_2006/P007.lean": {
+"9af802236fdd": "WRONG_XREF"
+},
+"Law/Acts/Lei_31_2009/P007.lean": {
+"d42f58654dea": "CONFLICT"
+},
+"Law/Acts/Lei_32_B_2002/P013.lean": {
+"699ed7f7bec6": "WRONG_XREF"
+},
+"Law/Acts/Lei_34_2013/P001.lean": {
+"e64f6cde0575": "WRONG_XREF"
+},
+"Law/Acts/Lei_34_2013/P002.lean": {
+"040e2824b3ab": "CONFLICT",
+"325f74af6adc": "CONFLICT",
+"94811f9f23f4": "GAP"
+},
+"Law/Acts/Lei_34_2015/P014.lean": {
+"4916b3c2e7a8": "DEAD"
+},
+"Law/Acts/Lei_35_2014/P002.lean": {
+"0b8150bdbbf3": "WRONG_XREF",
+"60bbc95d4885": "GAP",
+"80f7c24608b3": "CONFLICT",
+"e7487652e699": "GAP"
+},
+"Law/Acts/Lei_35_2014/P003.lean": {
+"25cabf86e6d2": "GAP"
+},
+"Law/Acts/Lei_35_2014/P004.lean": {
+"6f60be1b0e5d": "WRONG_XREF",
+"d53c8bcbf446": "TEXT"
+},
+"Law/Acts/Lei_35_2014/P005.lean": {
+"9f0e933e5943": "GAP",
+"e3b7adcfcf8b": "GAP"
+},
+"Law/Acts/Lei_35_2014/P006.lean": {
+"5cd4ecc0d2bc": "GAP"
+},
+"Law/Acts/Lei_35_2018/P001.lean": {
+"f7ffc480d8eb": "WRONG_XREF"
+},
+"Law/Acts/Lei_36_2013/P007.lean": {
+"62bbf1baf895": "WRONG_XREF"
+},
+"Law/Acts/Lei_37_2006/P007.lean": {
+"c33a11c6726e": "CONFLICT"
+},
+"Law/Acts/Lei_37_2007/P001.lean": {
+"054df5307fe3": "CLIFF",
+"aa3624264667": "CONFLICT"
+},
+"Law/Acts/Lei_39_2009/P002.lean": {
+"1e3195512b59": "CONFLICT",
+"7af55900f935": "WRONG_XREF"
+},
+"Law/Acts/Lei_39_2021/P007.lean": {
+"56f584e8acd0": "CONFLICT"
+},
+"Law/Acts/Lei_3_B_2000/P013.lean": {
+"04777f107410": "BOUNDARY",
+"66a112a3c0c0": "CONFLICT"
+},
+"Law/Acts/Lei_41_2013/P001.lean": {
+"9607a4c47f8f": "WRONG_XREF"
+},
+"Law/Acts/Lei_41_2013/P003.lean": {
+"f8ce40949781": "DEAD"
+},
+"Law/Acts/Lei_41_2013/P004.lean": {
+"b79b06fd5b34": "WRONG_XREF"
+},
+"Law/Acts/Lei_41_2013/P005.lean": {
+"225550e4d203": "WRONG_XREF",
+"d6298177e13b": "WRONG_XREF"
+},
+"Law/Acts/Lei_41_2015/P007.lean": {
+"d82d2afe7566": "WRONG_XREF"
+},
+"Law/Acts/Lei_41_2024/P002.lean": {
+"da51618c2042": "DEAD"
+},
+"Law/Acts/Lei_45_A_2024/P039.lean": {
+"cc2742139751": "CONFLICT"
+},
+"Law/Acts/Lei_45_A_2024/P040.lean": {
+"1275a034778e": "WRONG_XREF"
+},
+"Law/Acts/Lei_49_1986/P014.lean": {
+"b877ab5084c4": "WRONG_XREF"
+},
+"Law/Acts/Lei_4_1984/P007.lean": {
+"56a9e24591a1": "BOUNDARY"
+},
+"Law/Acts/Lei_50_2006/P001.lean": {
+"838c3d1225f4": "CONFLICT"
+},
+"Law/Acts/Lei_51_2012/P001.lean": {
+"259583f824c7": "BOUNDARY"
+},
+"Law/Acts/Lei_52_2015/P007.lean": {
+"1e9b4ee7ac75": "PENALTY",
+"4020422d445e": "WRONG_XREF"
+},
+"Law/Acts/Lei_52_2018/P007.lean": {
+"3dcdd3009e75": "WRONG_XREF"
+},
+"Law/Acts/Lei_53_A_2006/P014.lean": {
+"045e25f1b04b": "GAP"
+},
+"Law/Acts/Lei_53_B_2006/P007.lean": {
+"d7ea7a82de6e": "CLIFF"
+},
+"Law/Acts/Lei_54_2010/P002.lean": {
+"93a54922e720": "WRONG_XREF"
+},
+"Law/Acts/Lei_55_2012/P007.lean": {
+"3972155b2e35": "CONFLICT",
+"3c4676a80f4b": "WRONG_XREF",
+"72471345581a": "REVOKED_REF"
+},
+"Law/Acts/Lei_55_A_2010/P011.lean": {
+"4324e247303e": "CLIFF"
+},
+"Law/Acts/Lei_55_B_2004/P013.lean": {
+"d84897705e10": "TEXT"
+},
+"Law/Acts/Lei_57_2008/P014.lean": {
+"0820de0674f2": "CONFLICT"
+},
+"Law/Acts/Lei_58_2012/P007.lean": {
+"fa1ca10539c2": "GAP"
+},
+"Law/Acts/Lei_5_1998/P007.lean": {
+"7455529194c0": "DEAD"
+},
+"Law/Acts/Lei_5_2006/P001.lean": {
+"9edb63516905": "WRONG_XREF"
+},
+"Law/Acts/Lei_63_A_2008/P001.lean": {
+"a238633a3bec": "WRONG_XREF",
+"a88e87e3411a": "WRONG_XREF",
+"e57b69aa68b7": "WRONG_XREF"
+},
+"Law/Acts/Lei_64_A_2008/P001.lean": {
+"64cf8d24d8b9": "TEXT"
+},
+"Law/Acts/Lei_64_B_2011/P003.lean": {
+"76c7ff7791d4": "PENALTY"
+},
+"Law/Acts/Lei_67_2013/P007.lean": {
+"6cc2b6b71a58": "CONFLICT"
+},
+"Law/Acts/Lei_68_2014/P007.lean": {
+"c282ec189da1": "CONFLICT"
+},
+"Law/Acts/Lei_70_2013/P007.lean": {
+"1700484a52c0": "BOUNDARY",
+"b7085368e933": "GAP"
+},
+"Law/Acts/Lei_71_2018/P035.lean": {
+"b06485b0b206": "WRONG_XREF"
+},
+"Law/Acts/Lei_72_2013/P002.lean": {
+"24eff153205a": "CONFLICT",
+"7a142378ebdb": "DEAD",
+"92fb50d3b859": "CONFLICT"
+},
+"Law/Acts/Lei_72_2013/P004.lean": {
+"5b5fa0eae817": "CONFLICT",
+"eeb6e21d5953": "GAP"
+},
+"Law/Acts/Lei_72_2013/P005.lean": {
+"906b90d07f07": "GAP"
+},
+"Law/Acts/Lei_72_2013/P006.lean": {
+"80800cfba784": "CONFLICT",
+"e11935f3ee5f": "CONFLICT"
+},
+"Law/Acts/Lei_73_2013/P001.lean": {
+"fb0ac40cfa35": "CONFLICT"
+},
+"Law/Acts/Lei_73_2019/P007.lean": {
+"c8304f904415": "GAP"
+},
+"Law/Acts/Lei_73_2020/P007.lean": {
+"7d10a8ed0871": "DEAD"
+},
+"Law/Acts/Lei_75_2013/P019.lean": {
+"0d555ff2a319": "DEAD",
+"fe6e40011286": "BOUNDARY"
+},
+"Law/Acts/Lei_75_2013/P020.lean": {
+"7fd3be0dfe4f": "GAP"
+},
+"Law/Acts/Lei_75_B_2020/P045.lean": {
+"890a1df4754d": "CONFLICT"
+},
+"Law/Acts/Lei_75_B_2020/P048.lean": {
+"2efca8f416b6": "CONFLICT"
+},
+"Law/Acts/Lei_76_2017/P007.lean": {
+"31e657c928d9": "GAP",
+"ce7390907468": "CONFLICT"
+},
+"Law/Acts/Lei_7_2009/P001.lean": {
+"0f9755cb7a07": "CONFLICT",
+"67bdee90a569": "WRONG_XREF"
+},
+"Law/Acts/Lei_7_2009/P002.lean": {
+"0acadfcc05c0": "CONFLICT",
+"2053a90212fa": "AMBIGUITY",
+"3e445a37c564": "GAP",
+"67d5991fab19": "CONFLICT",
+"f4a90e190dda": "CONFLICT"
+},
+"Law/Acts/Lei_7_2009/P003.lean": {
+"03d9efd352f4": "CONFLICT",
+"83eb15ca0938": "CONFLICT"
+},
+"Law/Acts/Lei_7_2009/P004.lean": {
+"9883cf4e75fd": "GAP"
+},
+"Law/Acts/Lei_7_2009/P005.lean": {
+"96d772d574a9": "DEAD",
+"a4f8044fb6c6": "CLIFF",
+"a766f21c6754": "GAP"
+},
+"Law/Acts/Lei_7_2009/P006.lean": {
+"26f3b7f59aab": "PENALTY",
+"52e595f546fe": "PENALTY",
+"deb44250f018": "PENALTY"
+},
+"Law/Acts/Lei_7_2019/P001.lean": {
+"9712572da0fb": "CONFLICT",
+"d80430794d68": "CONFLICT"
+},
+"Law/Acts/Lei_81_2014/P007.lean": {
+"658204bb8e8c": "CLIFF"
+},
+"Law/Acts/Lei_81_2021/P004.lean": {
+"e134f4c50387": "GAP"
+},
+"Law/Acts/Lei_81_2021/P006.lean": {
+"9a88752180af": "CONFLICT"
+},
+"Law/Acts/Lei_82_2023/P032.lean": {
+"5c2da6fe1eb8": "DEAD"
+},
+"Law/Acts/Lei_82_E_2014/P001.lean": {
+"68caca0deec7": "CLIFF",
+"c98c185eab78": "TEXT"
+},
+"Law/Acts/Lei_82_E_2014/P002.lean": {
+"1c1845d20fd1": "GAP",
+"517503cac70a": "GAP",
+"784f76370e5c": "CONFLICT",
+"a24d9280d6c8": "TEXT"
+},
+"Law/Acts/Lei_83_C_2013/P003.lean": {
+"3491a2d37551": "GAP",
+"7227d664e3fa": "ARITH"
+},
+"Law/Acts/Lei_83_C_2013/P005.lean": {
+"b7d7497374d7": "DEAD",
+"f6c409f28d80": "CONFLICT"
+},
+"Law/Acts/Lei_87_B_1998/P013.lean": {
+"531c3119f5b7": "BOUNDARY"
+},
+"Law/Acts/Lei_91_1995/P001.lean": {
+"f5838c76e04e": "WRONG_XREF"
+},
+"Law/Acts/Lei_98_2009/P014.lean": {
+"7b7fa7382163": "WRONG_XREF"
+},
+"Law/Acts/Lei_98_2015/P001.lean": {
+"dcb165d963c2": "CONFLICT"
+},
+"Law/Acts/Lei_98_2021/P007.lean": {
+"59ca515596db": "AMBIGUITY",
+"abfbb5d0f0b5": "BOUNDARY"
+},
+"Law/Acts/Lei_99_2009/P007.lean": {
+"92761f842215": "PENALTY"
+},
+"Law/Acts/Lei_9_1991/P007.lean": {
+"b8a620be1762": "GAP"
+},
+"Law/Acts/Lei_9_2007/P007.lean": {
+"6ceebe5dde0d": "BOUNDARY"
+},
+"Law/Acts/Lei_9_2009/P001.lean": {
+"1588177a4326": "BOUNDARY",
+"9e3581bcf9e4": "WRONG_XREF",
+"b36fa05ab41f": "DEAD"
+},
+"Law/Acts/Lei_9_2009/P002.lean": {
+"1c2add60e1f5": "BOUNDARY",
+"3001ed405816": "WRONG_XREF"
+},
+"Law/Acts/Lei_9_2009/P003.lean": {
+"784f1c9c0328": "WRONG_XREF",
+"b546c8d3b0d2": "CONFLICT",
+"c71e5a2aba4f": "WRONG_XREF"
+},
+"Law/Acts/Lei_9_C_2026/P007.lean": {
+"6b87eccf0b01": "CONFLICT",
+"a9f13149ff84": "WRONG_XREF"
+},
+"Law/Acts/Portaria_101_2023/P007.lean": {
+"2775b5f1bb64": "BOUNDARY",
+"4dca9b89eb1a": "REVOKED_REF",
+"e9dc46260a57": "TEXT"
+},
+"Law/Acts/Portaria_103_A_2023/P020.lean": {
+"43fe9d0e6c18": "GAP",
+"a3e7ea25626c": "CONFLICT"
+},
+"Law/Acts/Portaria_103_A_2023/P021.lean": {
+"70ebe28db0e9": "CONFLICT"
+},
+"Law/Acts/Portaria_1078_2000/P007.lean": {
+"a58f244f8870": "DEAD"
+},
+"Law/Acts/Portaria_109_2023/P007.lean": {
+"515740f95a49": "CONFLICT"
+},
+"Law/Acts/Portaria_112_2022/P007.lean": {
+"ce7d58ad13c8": "CONFLICT"
+},
+"Law/Acts/Portaria_113_2020/P007.lean": {
+"31105b017700": "GAP"
+},
+"Law/Acts/Portaria_114_2019/P007.lean": {
+"840368737e1d": "CONFLICT"
+},
+"Law/Acts/Portaria_120_2026/P007.lean": {
+"75f49ad2c4e7": "GAP"
+},
+"Law/Acts/Portaria_1230_2006/P013.lean": {
+"11e40e3884ec": "WRONG_XREF",
+"dbfc39a17da8": "BOUNDARY",
+"f736a0496ff9": "ARITH"
+},
+"Law/Acts/Portaria_1230_2006/P014.lean": {
+"710e737f8e35": "ARITH",
+"7e7cab321326": "ARITH"
+},
+"Law/Acts/Portaria_1239_2008/P007.lean": {
+"aa0f56ce603b": "CONFLICT"
+},
+"Law/Acts/Portaria_124_2025/P007.lean": {
+"c14610f7195f": "GAP"
+},
+"Law/Acts/Portaria_1252_2003/P007.lean": {
+"2da6465b1fe8": "WRONG_XREF",
+"d8c07d3d7e34": "GAP"
+},
+"Law/Acts/Portaria_125_2024/P013.lean": {
+"5291bebfd4e6": "TEXT"
+},
+"Law/Acts/Portaria_125_2025/P007.lean": {
+"37351b8cda14": "GAP"
+},
+"Law/Acts/Portaria_1325_2008/P007.lean": {
+"cd66286caeb4": "BOUNDARY"
+},
+"Law/Acts/Portaria_134_2015/P007.lean": {
+"8c24ae4ea836": "BOUNDARY"
+},
+"Law/Acts/Portaria_140_2012/P007.lean": {
+"66a25a626071": "CONFLICT"
+},
+"Law/Acts/Portaria_142_2011/P013.lean": {
+"62e97201bf56": "TEXT",
+"6f1eb76afc2a": "GAP"
+},
+"Law/Acts/Portaria_142_2025/P007.lean": {
+"b46707a98098": "CONFLICT"
+},
+"Law/Acts/Portaria_1445_A_1995/P002.lean": {
+"058e090d617c": "CONFLICT"
+},
+"Law/Acts/Portaria_1445_A_1995/P007.lean": {
+"5fcbe9b3e32f": "TEXT",
+"f5016851e3b4": "TEXT"
+},
+"Law/Acts/Portaria_1463_2002/P007.lean": {
+"ec0a1d9f8538": "AMBIGUITY"
+},
+"Law/Acts/Portaria_148_1984/P007.lean": {
+"fb746c5cc53c": "BOUNDARY"
+},
+"Law/Acts/Portaria_148_A_2020/P007.lean": {
+"ef5e76b95260": "CONFLICT"
+},
+"Law/Acts/Portaria_1532_2008/P001.lean": {
+"0fc2f965136a": "WRONG_XREF",
+"53cb60a15e9b": "DEAD",
+"8c6ea1d1fc04": "AMBIGUITY",
+"e045637e99b5": "GAP",
+"f714b2c6b8da": "WRONG_XREF",
+"fd113387cd05": "CONFLICT"
+},
+"Law/Acts/Portaria_1532_2008/P002.lean": {
+"71f3a4137135": "CONFLICT",
+"ac65b62e2832": "GAP",
+"fca2c9bf10c0": "GAP"
+},
+"Law/Acts/Portaria_1532_2008/P003.lean": {
+"d833ca48dca1": "GAP"
+},
+"Law/Acts/Portaria_1532_2008/P005.lean": {
+"13f88c82d1cf": "AMBIGUITY",
+"d045b7b6588c": "DEAD"
+},
+"Law/Acts/Portaria_1532_2008/P006.lean": {
+"b23fc4e08476": "CONFLICT"
+},
+"Law/Acts/Portaria_1532_2008/P009.lean": {
+"0294040faea0": "CONFLICT",
+"d1db29c0b71f": "DEAD",
+"e4c123375b25": "TEXT"
+},
+"Law/Acts/Portaria_172_2013/P007.lean": {
+"49e8e282e369": "WRONG_XREF"
+},
+"Law/Acts/Portaria_180_A_2020/P007.lean": {
+"6c5ce80928dd": "ARITH"
+},
+"Law/Acts/Portaria_186_2023/P019.lean": {
+"32f55b959856": "CONFLICT"
+},
+"Law/Acts/Portaria_186_2023/P020.lean": {
+"f83b5b85bc18": "DEAD"
+},
+"Law/Acts/Portaria_190_B_2015/P013.lean": {
+"139d7882c0f1": "ARITH",
+"385be5bcce25": "WRONG_XREF"
+},
+"Law/Acts/Portaria_195_2012/P007.lean": {
+"46019e9a25ff": "ARITH"
+},
+"Law/Acts/Portaria_195_C_2015/P007.lean": {
+"12043d5c66e2": "CONFLICT"
+},
+"Law/Acts/Portaria_198_1998/P007.lean": {
+"fce623cd329e": "WRONG_XREF"
+},
+"Law/Acts/Portaria_1_2024/P013.lean": {
+"abcf4b86b900": "CONFLICT"
+},
+"Law/Acts/Portaria_205_2013/P007.lean": {
+"ee9936fd6de5": "WRONG_XREF"
+},
+"Law/Acts/Portaria_207_2011/P007.lean": {
+"709a6614c30d": "DEAD"
+},
+"Law/Acts/Portaria_207_2025/P013.lean": {
+"92772f8ab734": "ARITH"
+},
+"Law/Acts/Portaria_207_2025/P014.lean": {
+"068138c71458": "GAP"
+},
+"Law/Acts/Portaria_207_A_2008/P007.lean": {
+"28ed677e605b": "CONFLICT"
+},
+"Law/Acts/Portaria_210_2025/P007.lean": {
+"46b69428205f": "ARITH"
+},
+"Law/Acts/Portaria_213_2024/P007.lean": {
+"eba4c6d785a0": "GAP"
+},
+"Law/Acts/Portaria_214_2019/P007.lean": {
+"2d82de0523f9": "WRONG_XREF",
+"cbd543ab8d36": "GAP"
+},
+"Law/Acts/Portaria_217_2011/P007.lean": {
+"9448f82d9ead": "CONFLICT"
+},
+"Law/Acts/Portaria_223_A_2018/P007.lean": {
+"08c8f73e64a3": "CLIFF"
+},
+"Law/Acts/Portaria_226_A_2018/P007.lean": {
+"8b81f3291bf4": "WRONG_XREF"
+},
+"Law/Acts/Portaria_229_2016/P007.lean": {
+"7723fdfc29c0": "GAP"
+},
+"Law/Acts/Portaria_229_2021/P007.lean": {
+"4c9dbe19532c": "BOUNDARY"
+},
+"Law/Acts/Portaria_229_A_2018/P007.lean": {
+"479f8213da0f": "CONFLICT"
+},
+"Law/Acts/Portaria_232_A_2008/P002.lean": {
+"1eca78e3d3a8": "GAP",
+"8447c17e9a7d": "NOT_ISSUE",
+"eb442798b747": "NOT_ISSUE"
+},
+"Law/Acts/Portaria_232_A_2008/P031.lean": {
+"0a7929c25f8d": "NOT_ISSUE",
+"3fdc2b7da08f": "NOT_ISSUE",
+"6e567aede179": "NOT_ISSUE",
+"8130e3e3f9b0": "NOT_ISSUE",
+"934499d5f40d": "DEAD",
+"beda7df3c05a": "DEAD"
+},
+"Law/Acts/Portaria_232_A_2008/P032.lean": {
+"8ae4e501b1a7": "WRONG_XREF"
+},
+"Law/Acts/Portaria_232_A_2008/P033.lean": {
+"00bcf75f86a2": "BOUNDARY",
+"3296e73aee32": "NOT_ISSUE",
+"34bb84283730": "DEAD",
+"a4af7844ccc4": "DEAD",
+"b998f3a37a86": "TEXT",
+"bc0e3b9443db": "NOT_ISSUE"
+},
+"Law/Acts/Portaria_232_A_2018/P007.lean": {
+"70e9623e53df": "CONFLICT"
+},
+"Law/Acts/Portaria_232_A_2025/P007.lean": {
+"eda9149d82f5": "GAP"
+},
+"Law/Acts/Portaria_235_2020/P007.lean": {
+"9a8655df3ecc": "GAP"
+},
+"Law/Acts/Portaria_235_A_2018/P007.lean": {
+"9de6bb801090": "ARITH"
+},
+"Law/Acts/Portaria_238_2016/P014.lean": {
+"67971055bd4d": "GAP"
+},
+"Law/Acts/Portaria_243_2013/P007.lean": {
+"612506709016": "WRONG_XREF"
+},
+"Law/Acts/Portaria_247_2025/P013.lean": {
+"9e3cd99c93b5": "WRONG_XREF"
+},
+"Law/Acts/Portaria_250_B_2020/P007.lean": {
+"3774999d5a55": "WRONG_XREF"
+},
+"Law/Acts/Portaria_258_2011/P007.lean": {
+"cebc8c736759": "ARITH"
+},
+"Law/Acts/Portaria_259_2014/P007.lean": {
+"c66b5d829a22": "GAP"
+},
+"Law/Acts/Portaria_260_2014/P007.lean": {
+"13383ed772dd": "CLIFF"
+},
+"Law/Acts/Portaria_267_2025/P007.lean": {
+"58c27c4bfa67": "CONFLICT"
+},
+"Law/Acts/Portaria_26_2017/P007.lean": {
+"0849dee398d0": "BOUNDARY"
+},
+"Law/Acts/Portaria_272_2024/P007.lean": {
+"59d78d8b1a10": "AMBIGUITY"
+},
+"Law/Acts/Portaria_273_2013/P013.lean": {
+"d7c684668608": "CONFLICT"
+},
+"Law/Acts/Portaria_273_2013/P014.lean": {
+"f97ebd939d20": "BOUNDARY"
+},
+"Law/Acts/Portaria_274_2024/P007.lean": {
+"e05fa0be0442": "BOUNDARY"
+},
+"Law/Acts/Portaria_276_B_2026/P007.lean": {
+"d9490190b92a": "CONFLICT"
+},
+"Law/Acts/Portaria_277_A_2010/P007.lean": {
+"e0a71176c5ee": "WRONG_XREF"
+},
+"Law/Acts/Portaria_277_A_2024/P007.lean": {
+"4b704a54e2a8": "BOUNDARY"
+},
+"Law/Acts/Portaria_286_A_2016/P007.lean": {
+"3ff534770079": "BOUNDARY",
+"a14e0cbf6e33": "GAP"
+},
+"Law/Acts/Portaria_28_2024/P007.lean": {
+"5ce92ff60f65": "CONFLICT",
+"ce6ce0556ae2": "GAP"
+},
+"Law/Acts/Portaria_301_2016/P007.lean": {
+"d0de412ff076": "WRONG_XREF"
+},
+"Law/Acts/Portaria_303_A_2024/P007.lean": {
+"6321b305ae19": "CONFLICT"
+},
+"Law/Acts/Portaria_309_2021/P007.lean": {
+"4f8876c79e5e": "AMBIGUITY"
+},
+"Law/Acts/Portaria_315_2024/P007.lean": {
+"24786e7b0f75": "WRONG_XREF"
+},
+"Law/Acts/Portaria_318_2011/P007.lean": {
+"1d2d3dce25e7": "GAP",
+"1fbaf390de20": "WRONG_XREF",
+"a3bec9d4dac2": "TEXT"
+},
+"Law/Acts/Portaria_323_2017/P007.lean": {
+"a3ff84ac3177": "ARITH"
+},
+"Law/Acts/Portaria_325_2023/P013.lean": {
+"93d856a8083b": "GAP"
+},
+"Law/Acts/Portaria_325_2023/P014.lean": {
+"d729608bfce0": "CONFLICT"
+},
+"Law/Acts/Portaria_343_2015/P007.lean": {
+"eb9b42cc443b": "WRONG_XREF"
+},
+"Law/Acts/Portaria_357_A_2008/P007.lean": {
+"2a45a8552770": "AMBIGUITY"
+},
+"Law/Acts/Portaria_360_2024/P007.lean": {
+"afb98d4dcf06": "CONFLICT"
+},
+"Law/Acts/Portaria_373_2015/P007.lean": {
+"8b9cf8c18641": "CONFLICT",
+"cc3489b01c34": "CONFLICT"
+},
+"Law/Acts/Portaria_37_2024/P007.lean": {
+"ee9e9bcc2d7a": "DEAD",
+"f3b6aea0f05b": "CLIFF"
+},
+"Law/Acts/Portaria_385_A_2003/P007.lean": {
+"3aaceb49e29f": "CONFLICT",
+"73eaaee3c35f": "CONFLICT"
+},
+"Law/Acts/Portaria_407_2015/P007.lean": {
+"530e30e7f8a5": "CONFLICT"
+},
+"Law/Acts/Portaria_409_1984/P007.lean": {
+"c3361adf46f4": "DEAD"
+},
+"Law/Acts/Portaria_415_2023/P007.lean": {
+"6ba87cbc27c8": "DEAD"
+},
+"Law/Acts/Portaria_424_F_2008/P007.lean": {
+"d0ff415ee42b": "CONFLICT"
+},
+"Law/Acts/Portaria_433_A_2026/P007.lean": {
+"684dda31c226": "CONFLICT",
+"ccc4815ed00d": "CONFLICT"
+},
+"Law/Acts/Portaria_43_2016/P007.lean": {
+"85a5a4cbf019": "CONFLICT"
+},
+"Law/Acts/Portaria_44_A_2014/P007.lean": {
+"e28f167b2880": "CONFLICT"
+},
+"Law/Acts/Portaria_450_2001/P013.lean": {
+"6a0c8fe1718e": "AMBIGUITY"
+},
+"Law/Acts/Portaria_450_2001/P014.lean": {
+"e9dd2d357ae2": "WRONG_XREF"
+},
+"Law/Acts/Portaria_451_2001/P007.lean": {
+"f13a53da0e96": "CONFLICT"
+},
+"Law/Acts/Portaria_501_2010/P007.lean": {
+"a2cce9d6f796": "GAP"
+},
+"Law/Acts/Portaria_50_2015/P013.lean": {
+"33357cf02763": "WRONG_XREF",
+"ec189908f294": "BOUNDARY"
+},
+"Law/Acts/Portaria_50_2016/P007.lean": {
+"f24b3694e5cd": "WRONG_XREF"
+},
+"Law/Acts/Portaria_50_2025/P007.lean": {
+"06b6fb6f7cb4": "DEAD"
+},
+"Law/Acts/Portaria_52_2020/P007.lean": {
+"fd93d304ffba": "AMBIGUITY"
+},
+"Law/Acts/Portaria_533_G_2000/P007.lean": {
+"4b42afb2bfb3": "CONFLICT"
+},
+"Law/Acts/Portaria_54_C_2023/P013.lean": {
+"8bf08df7a9c4": "CONFLICT"
+},
+"Law/Acts/Portaria_54_D_2023/P007.lean": {
+"b3e34a6bd241": "REVOKED_REF",
+"fb042e6ec329": "ARITH"
+},
+"Law/Acts/Portaria_54_G_2023/P013.lean": {
+"cbc46bf172ad": "CONFLICT"
+},
+"Law/Acts/Portaria_54_G_2023/P014.lean": {
+"aa1e72b25ea2": "GAP"
+},
+"Law/Acts/Portaria_57_A_2015/P028.lean": {
+"f4ea4b3566a2": "GAP"
+},
+"Law/Acts/Portaria_57_A_2015/P029.lean": {
+"47f20bc4a9c6": "GAP",
+"77cf3e1669b7": "NOT_ISSUE",
+"ce8178592d43": "NOT_ISSUE",
+"f6539f4f28bd": "NOT_ISSUE"
+},
+"Law/Acts/Portaria_596_B_2008/P007.lean": {
+"cbb79e875e13": "CONFLICT"
+},
+"Law/Acts/Portaria_60_A_2015/P007.lean": {
+"1fc6cfdc8792": "CLIFF",
+"b16ee85d8090": "ARITH"
+},
+"Law/Acts/Portaria_65_2014/P007.lean": {
+"b8f8ed043382": "TEXT",
+"fc8802bcbbb0": "CONFLICT"
+},
+"Law/Acts/Portaria_680_2004/P007.lean": {
+"ed1553860247": "BOUNDARY"
+},
+"Law/Acts/Portaria_72_D_2019/P007.lean": {
+"143f87da73db": "DEAD"
+},
+"Law/Acts/Portaria_73_2024/P007.lean": {
+"d4ac04d18b68": "GAP"
+},
+"Law/Acts/Portaria_79_2022/P013.lean": {
+"083e1862a16e": "BOUNDARY",
+"8e7a6d1098d1": "CONFLICT"
+},
+"Law/Acts/Portaria_809_A_1994/P007.lean": {
+"75626791a01a": "BOUNDARY"
+},
+"Law/Acts/Portaria_814_2010/P002.lean": {
+"00b766afe966": "CONFLICT",
+"c6b279c30c1d": "TEXT",
+"ca788ea6346d": "AMBIGUITY",
+"fd62c90ff9c1": "GAP"
+},
+"Law/Acts/Portaria_844_1984/P007.lean": {
+"a8c54de579ef": "CONFLICT"
+},
+"Law/Acts/Portaria_84_2024/P007.lean": {
+"a618369672de": "WRONG_XREF"
+},
+"Law/Acts/Portaria_854_1994/P007.lean": {
+"7bf1e1668b9f": "TEXT"
+},
+"Law/Acts/Portaria_933_2006/P007.lean": {
+"eb9364bfeae7": "CONFLICT"
+},
+"Law/Acts/Portaria_949_2004/P007.lean": {
+"0ecf7fdc5c31": "BOUNDARY"
+},
+"Law/Acts/Portaria_97_A_2015/P014.lean": {
+"0014f0b17077": "BOUNDARY"
+},
+"Law/Acts/RAR_22_1985/P003.lean": {
+"4476c1a713aa": "AMBIGUITY"
+},
+"Law/Acts/RAR_49_2015/P007.lean": {
+"3b9b5ad79896": "WRONG_XREF",
+"7123fa2816aa": "CONFLICT",
+"a9488966cb78": "GAP"
+},
+"Law/Acts/RCM_103_2005/P013.lean": {
+"9680ef0d8cca": "GAP"
+},
+"Law/Acts/RCM_103_2005/P014.lean": {
+"76c39a7dbcd7": "CONFLICT"
+},
+"Law/Acts/RCM_11_B_2011/P013.lean": {
+"a1c50501d563": "WRONG_XREF"
+},
+"Law/Acts/RCM_173_2008/P007.lean": {
+"6b5097ee2d7e": "CONFLICT"
+},
+"Law/Acts/RCM_71_1993/P007.lean": {
+"4288a5cf37ee": "GAP",
+"9315b79b85e1": "DEAD"
+},
+"Law/Acts/RCM_92_1999/P007.lean": {
+"bb2c44b5c0cf": "GAP"
+},
+"Law/Acts/Regimento_da_Assembleia_da_República_1_2023/P027.lean": {
+"14548415f0c3": "DEAD"
+},
+"Law/Acts/Regulamento_1128_2024/P011.lean": {
+"79aaa559b8fe": "WRONG_XREF",
+"9e4bb9bd6c3f": "AMBIGUITY",
+"ab57a5a1a593": "CONFLICT"
+},
+"Law/Acts/Regulamento_350_2026/P007.lean": {
+"5ab7e7d06e75": "GAP"
+},
+"Law/Acts/Regulamento_47_2025/P013.lean": {
+"57fe017f476a": "GAP",
+"5b4f43a4a8c8": "WRONG_XREF",
+"6e0e637fa8fc": "CONFLICT"
+},
+"Law/Acts/Regulamento_47_2025/P014.lean": {
+"7460275e5549": "CONFLICT"
+},
+"Law/Acts/Regulamento_594_2018/P014.lean": {
+"b980eca9528f": "GAP",
+"ded132f282f3": "CONFLICT"
+},
+"Law/Acts/Regulamento_70_2023/P007.lean": {
+"aca71c0bfca4": "CONFLICT"
+},
+"Law/Acts/Regulamento_742_2026/P007.lean": {
+"cf6e37e22936": "BOUNDARY"
+},
+"Law/Acts/Regulamento_da_CMVM_2_2015/P019.lean": {
+"0a5246c51cab": "GAP"
+},
+"Law/Acts/Regulamento_da_CMVM_2_2015/P021.lean": {
+"1ccfe220ed76": "AMBIGUITY"
+},
+"Law/Acts/Regulamento_da_CMVM_3_2015/P007.lean": {
+"0e41a177017a": "CONFLICT"
+},
+"Law/Acts/Regulamento_da_CMVM_8_2018/P007.lean": {
+"b7649641ce6a": "GAP"
+},
+"Law/Acts/Resolução_da_Assembleia_Legislativa_da_Região_Autónoma_da_Madeira_17_2007_M/P019.lean": {
+"45979ec15e70": "BOUNDARY"
+},
+"Law/Acts/Varios/P1783.lean": {
+"9ef7dd44a277": "CONFLICT"
+},
+"Law/Acts/Varios/P1785.lean": {
+"7994e2085ca3": "CONFLICT"
+},
+"Law/Acts/Varios/P1788.lean": {
+"23d2cddbc46b": "AMBIGUITY"
+},
+"Law/Acts/Varios/P1789.lean": {
+"860f411b2404": "CONFLICT"
+},
+"Law/Acts/Varios/P1790.lean": {
+"e7fbfaa3e56e": "BOUNDARY"
+},
+"Law/Acts/Varios/P1791.lean": {
+"857eaba3c308": "DEAD"
+},
+"Law/Acts/Varios/P1792.lean": {
+"152a616ba638": "CONFLICT"
+},
+"Law/Acts/Varios/P1794.lean": {
+"5a639f5140ce": "PENALTY"
+},
+"Law/Acts/Varios/P1803.lean": {
+"d99d1074d219": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1804.lean": {
+"c0dea3043c03": "PENALTY"
+},
+"Law/Acts/Varios/P1808.lean": {
+"6e1f2d54818d": "CLIFF"
+},
+"Law/Acts/Varios/P1810.lean": {
+"8b52340f19df": "PENALTY"
+},
+"Law/Acts/Varios/P1814.lean": {
+"b42994e5db97": "CONFLICT"
+},
+"Law/Acts/Varios/P1818.lean": {
+"ec8c021a48bb": "GAP"
+},
+"Law/Acts/Varios/P1824.lean": {
+"15827fe8ada8": "CONFLICT"
+},
+"Law/Acts/Varios/P1826.lean": {
+"459d429b7e60": "BOUNDARY"
+},
+"Law/Acts/Varios/P1829.lean": {
+"94207f651744": "GAP"
+},
+"Law/Acts/Varios/P1830.lean": {
+"1baf80a8e41d": "REVOKED_REF",
+"ae1f45df86c0": "BOUNDARY"
+},
+"Law/Acts/Varios/P1834.lean": {
+"3706e9fb9a37": "PENALTY",
+"415f6b2d49f1": "PENALTY"
+},
+"Law/Acts/Varios/P1835.lean": {
+"b8dd66c55c4c": "BOUNDARY"
+},
+"Law/Acts/Varios/P1836.lean": {
+"cbe4aa8c2d47": "CONFLICT"
+},
+"Law/Acts/Varios/P1839.lean": {
+"bbdf8abcc406": "CONFLICT"
+},
+"Law/Acts/Varios/P1841.lean": {
+"a393293caaef": "GAP",
+"a4b0f8131e2a": "CONFLICT",
+"f2fa08941b26": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1842.lean": {
+"662b9751d423": "CLIFF",
+"e2cd0905ad02": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1844.lean": {
+"0c3dc5834283": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1848.lean": {
+"884f688260d4": "CONFLICT"
+},
+"Law/Acts/Varios/P1849.lean": {
+"c32fc989b0da": "GAP",
+"de86d27cf77c": "GAP"
+},
+"Law/Acts/Varios/P1854.lean": {
+"5d2d4f3d8f69": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1861.lean": {
+"f1e3ad6b4013": "CONFLICT"
+},
+"Law/Acts/Varios/P1862.lean": {
+"34cc24eff082": "GAP"
+},
+"Law/Acts/Varios/P1864.lean": {
+"1a3e6f7432dc": "PENALTY",
+"9a5c2329fa7e": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1865.lean": {
+"f234af73b12d": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1867.lean": {
+"607b09fed9b4": "BOUNDARY"
+},
+"Law/Acts/Varios/P1868.lean": {
+"e65b523e225a": "BOUNDARY"
+},
+"Law/Acts/Varios/P1871.lean": {
+"045d963e20da": "CONFLICT"
+},
+"Law/Acts/Varios/P1872.lean": {
+"97225c93ddcf": "GAP"
+},
+"Law/Acts/Varios/P1876.lean": {
+"8405355753bd": "BOUNDARY"
+},
+"Law/Acts/Varios/P1877.lean": {
+"68e0a39cd10d": "GAP"
+},
+"Law/Acts/Varios/P1878.lean": {
+"d2b36c6a86a4": "GAP"
+},
+"Law/Acts/Varios/P1879.lean": {
+"6ae970657932": "ARITH"
+},
+"Law/Acts/Varios/P1880.lean": {
+"bd375798d3ed": "BOUNDARY"
+},
+"Law/Acts/Varios/P1882.lean": {
+"6c9b434d8f9b": "GAP"
+},
+"Law/Acts/Varios/P1890.lean": {
+"96181cf0ff9b": "CONFLICT"
+},
+"Law/Acts/Varios/P1891.lean": {
+"465625be0fd1": "DEAD"
+},
+"Law/Acts/Varios/P1892.lean": {
+"01bcd9737af4": "BOUNDARY"
+},
+"Law/Acts/Varios/P1893.lean": {
+"7fd51653294d": "BOUNDARY"
+},
+"Law/Acts/Varios/P1894.lean": {
+"7f6eb9726cf6": "GAP"
+},
+"Law/Acts/Varios/P1898.lean": {
+"b2c9d7fad169": "ARITH"
+},
+"Law/Acts/Varios/P1901.lean": {
+"0bb294ec1bff": "GAP"
+},
+"Law/Acts/Varios/P1904.lean": {
+"95e8ffed96d5": "GAP"
+},
+"Law/Acts/Varios/P1906.lean": {
+"b572bca9af5b": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1908.lean": {
+"7324e83bdada": "CONFLICT"
+},
+"Law/Acts/Varios/P1911.lean": {
+"b1710dee6a95": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1912.lean": {
+"73abb37c1b1e": "PENALTY"
+},
+"Law/Acts/Varios/P1917.lean": {
+"160eaea54d09": "CONFLICT"
+},
+"Law/Acts/Varios/P1918.lean": {
+"9d940aaa8c00": "AMBIGUITY"
+},
+"Law/Acts/Varios/P1922.lean": {
+"92a30dea82a1": "CONFLICT"
+},
+"Law/Acts/Varios/P1927.lean": {
+"1fb5909f858c": "CONFLICT"
+},
+"Law/Acts/Varios/P1935.lean": {
+"ba4db2f8d24e": "CLIFF"
+},
+"Law/Acts/Varios/P1936.lean": {
+"7fbf5bd3cefe": "ARITH",
+"94066f365f75": "CONFLICT"
+},
+"Law/Acts/Varios/P1948.lean": {
+"dbe6ef55d0bc": "AMBIGUITY"
+},
+"Law/Acts/Varios/P1953.lean": {
+"d9304ea649ef": "GAP"
+},
+"Law/Acts/Varios/P1955.lean": {
+"1597fe0d2b29": "DEAD",
+"80a964a83f7a": "WRONG_XREF",
+"927f1ea8f434": "DEAD"
+},
+"Law/Acts/Varios/P1961.lean": {
+"29254484550c": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1963.lean": {
+"eb874d11646e": "GAP"
+},
+"Law/Acts/Varios/P1965.lean": {
+"29bd3f0b3c9a": "CLIFF"
+},
+"Law/Acts/Varios/P1967.lean": {
+"8405a7afe4c1": "AMBIGUITY"
+},
+"Law/Acts/Varios/P1973.lean": {
+"5f3a9c624db9": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1974.lean": {
+"1aea25d48ee7": "GAP"
+},
+"Law/Acts/Varios/P1977.lean": {
+"3ed3d11f2e4a": "CONFLICT",
+"5a28934aeeb0": "CONFLICT",
+"84a5bcb9bdf6": "CONFLICT"
+},
+"Law/Acts/Varios/P1983.lean": {
+"a9b4aa23fb6c": "BOUNDARY"
+},
+"Law/Acts/Varios/P1984.lean": {
+"2469214325d1": "GAP",
+"846243f7ad0a": "GAP"
+},
+"Law/Acts/Varios/P1986.lean": {
+"ba6377261d06": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1987.lean": {
+"2ccaa8181482": "CLIFF",
+"ab1a802059ef": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1990.lean": {
+"e8bf68f3a2bd": "ARITH"
+},
+"Law/Acts/Varios/P1991.lean": {
+"1cfe81788e2c": "PENALTY"
+},
+"Law/Acts/Varios/P1993.lean": {
+"7f25125d7096": "WRONG_XREF"
+},
+"Law/Acts/Varios/P1996.lean": {
+"6326e59b32e7": "CONFLICT"
+},
+"Law/Acts/Varios/P1998.lean": {
+"18acff586b0b": "CONFLICT"
+},
+"Law/Acts/Varios/P1999.lean": {
+"4b2093e879d8": "GAP",
+"906caa4290a4": "GAP"
+},
+"Law/Acts/Varios/P2001.lean": {
+"e8678410baaa": "BOUNDARY"
+},
+"Law/Acts/Varios/P2002.lean": {
+"5f694f2a639c": "TEXT"
+},
+"Law/Acts/Varios/P2003.lean": {
+"cdc34b880734": "GAP"
+},
+"Law/Acts/Varios/P2004.lean": {
+"e7892a821195": "GAP"
+},
+"Law/Acts/Varios/P2008.lean": {
+"58df72d0c60c": "WRONG_XREF"
+},
+"Law/Acts/Varios/P2020.lean": {
+"3ec076b19ac3": "GAP"
+},
+"Law/Acts/Varios/P2021.lean": {
+"31c90a3e5fe7": "BOUNDARY"
+},
+"Law/Acts/Varios/P2027.lean": {
+"4db1098eea28": "WRONG_XREF",
+"5a51e9faa3fd": "CONFLICT"
+},
+"Law/Acts/Varios/P2028.lean": {
+"0893656f9482": "WRONG_XREF"
+},
+"Law/Acts/Varios/P2029.lean": {
+"9414bcd0cbd1": "CONFLICT"
+},
+"Law/Acts/Varios/P2030.lean": {
+"2d438b998056": "ARITH",
+"bbd571d1e96d": "GAP"
+},
+"Law/Acts/Varios/P2031.lean": {
+"737485dc7353": "GAP"
+},
+"Law/Acts/Varios/P2032.lean": {
+"3b9fafb78073": "CONFLICT"
+},
+"Law/Acts/Varios/P2035.lean": {
+"705a6a5d56fc": "WRONG_XREF"
+},
+"Law/Acts/Varios/P2041.lean": {
+"c1977f2bc386": "BOUNDARY"
+},
+"Law/Acts/Varios/P2045.lean": {
+"faf759ce461a": "BOUNDARY"
+},
+"Law/Acts/Varios/P2051.lean": {
+"e735807c453f": "CONFLICT"
+},
+"Law/Acts/Varios/P2055.lean": {
+"c6fec70300d3": "CONFLICT"
+},
+"Law/Acts/Varios/P2056.lean": {
+"f74a3fa33681": "CLIFF"
+},
+"Law/Acts/Varios/P2062.lean": {
+"5b0e63cf1039": "CONFLICT"
+},
+"Law/Acts/Varios/P2068.lean": {
+"c49ca2c48eeb": "TEXT",
+"dc182ec69996": "BOUNDARY"
+},
+"Law/Acts/Varios/P2069.lean": {
+"6371f0ff018d": "ARITH"
+},
+"Law/Acts/Varios/P2071.lean": {
+"3938a383c80a": "TEXT"
+},
+"Law/Acts/Varios/P2072.lean": {
+"0e8a95cd2c11": "CONFLICT"
+}
+}

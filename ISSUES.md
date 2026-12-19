@@ -6,9 +6,10 @@ text, snapshot 2026-12-09. Earlier findings are in the [README](README.md#select
 [`results/REPORT.md`](results/REPORT.md).
 
 **How sure are these?** Lean proves that the problem follows from the rule *as transcribed*. A second, independent review
-then checked each claim against the official text. It has covered 75 of the 391 new modules so far: **19 distinct issues
-confirmed**, 129 that depend on how the text is read, and 8 rejected. All 19 confirmed issues are listed here, plus
-7 of the reading-dependent ones. Many are drafting slips whose intended meaning is clear. None of this is legal advice.
+then checked each claim against the official text. It has covered only the first 75 of the 2 224 batches: **19 distinct
+issues confirmed**, 129 that depend on how the text is read, and 8 rejected. All 19 confirmed issues are listed here, plus
+7 of the reading-dependent ones. The other 1 058 claims, from batches not yet reviewed, are in
+[`results/FINDINGS_ACTS.md`](results/FINDINGS_ACTS.md). Many of the issues listed here are drafting slips whose intended meaning is clear. None of this is legal advice.
 
 ## Confirmed
 
