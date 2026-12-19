@@ -480,8 +480,35 @@ theorem estrategico_sem_limiar (c : Cents) :
 
 /-! ## Art. 66 -/
 
+/-- Source: Portaria 57-A/2015 [anexo] art. 66 n.º 3 (vigor 2017-04-21). Facts of the
+criteria of n.º 3. -/
+structure CriteriosNucleo66 where
+  -- n.º 3
+  contrataDoutoradoOuQuadro : Bool
+  integradoEstrategiaEPlano : Bool
+  sistemaGestaoIDICertificado : Bool
+  temNaoPME : Bool
+  naoPMECooperaComPME : Bool
+  custosPME : Cents
+  custosTotais : Cents
+  temIncentivoContratacao : Bool
+  postosMantidos3Anos : Bool
+  formacaoCoerente : Bool
+
+/-- Source: Portaria 57-A/2015 [anexo] art. 66 n.º 7 (vigor 2017-04-21). Facts of the
+criteria of n.º 7. -/
+structure CriteriosValeID66 where
+  -- n.º 7
+  dataInicioContratacao : Date
+  naoProjetoEmCurso : Bool
+  problemaClaro : Bool
+  incrementalNaoRecorrente : Bool
+  aquisicaoEntidadeAcreditada : Bool
+  entidadesAcreditadasNoDominio : Nat
+  entidadesConsultadas : Nat
+
 /-- The facts on which the eligibility criteria of art. 66 turn. Judgments are Bool inputs. -/
-structure Criterios66 where
+structure Criterios66 extends CriteriosNucleo66, CriteriosValeID66 where
   -- n.º 1
   dataCandidatura : Date
   dataInicioTrabalhos : Date
@@ -502,17 +529,6 @@ structure Criterios66 where
   demonstracaoEDivulgacao : Bool
   avisoComPreQualificacao : Bool
   selecionadoPreQualificacao : Bool
-  -- n.º 3
-  contrataDoutoradoOuQuadro : Bool
-  integradoEstrategiaEPlano : Bool
-  sistemaGestaoIDICertificado : Bool
-  temNaoPME : Bool
-  naoPMECooperaComPME : Bool
-  custosPME : Cents
-  custosTotais : Cents
-  temIncentivoContratacao : Bool
-  postosMantidos3Anos : Bool
-  formacaoCoerente : Bool
   -- n.º 4
   lider : Bool
   contratoConsorcio : Bool
@@ -524,14 +540,6 @@ structure Criterios66 where
   planoInternacional2Anos : Bool
   temHistoricoEuropeu : Bool
   adicionalidade : Bool
-  -- n.º 7
-  dataInicioContratacao : Date
-  naoProjetoEmCurso : Bool
-  problemaClaro : Bool
-  incrementalNaoRecorrente : Bool
-  aquisicaoEntidadeAcreditada : Bool
-  entidadesAcreditadasNoDominio : Nat
-  entidadesConsultadas : Nat
   -- n.º 8
   novaAtividade : Bool
   expandeAtividade : Bool

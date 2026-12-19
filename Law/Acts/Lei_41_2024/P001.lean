@@ -146,8 +146,19 @@ def transitionRate (y : Nat) : Option Rate :=
   | 2026 => some 17000
   | _ => none
 
+/-- Source: Lei 41/2024 [decreto] art. 4 n.ºs 17 and 19 (vigor 1900-01-01). Facts on hybrid
+arrangements. -/
+structure HybridFacts where
+  /-- expense or loss from a hybrid arrangement (n.º 17 a)) and duplicated tax from one (n.º 17 b)) -/
+  hybridExpense : Cents
+  hybridDuplicatedTax : Cents
+  /-- dates of the events of n.º 19 a) to d) -/
+  hybridEventDates : List Date
+  /-- all entities booking the hybrid expense are in this jurisdiction and use the safe harbour (n.º 17 a) exception) -/
+  hybridSameJurisdictionAndSafeHarbour : Bool
+
 /-- Everything the safe harbour looks at for one jurisdiction and one fiscal year. -/
-structure Jurisdiction where
+structure Jurisdiction extends HybridFacts where
   fyStart : Date
   fyEnd : Date
   /-- total revenue in the jurisdiction as declared in the CbCR (cents) -/
@@ -170,13 +181,6 @@ structure Jurisdiction where
   goodwillImpairment : Cents
   /-- deferred tax liability not reversed / asset not recognised or increased because of that impairment -/
   deferredTaxNotAdjusted : Bool
-  /-- expense or loss from a hybrid arrangement (n.º 17 a)) and duplicated tax from one (n.º 17 b)) -/
-  hybridExpense : Cents
-  hybridDuplicatedTax : Cents
-  /-- dates of the events of n.º 19 a) to d) -/
-  hybridEventDates : List Date
-  /-- all entities booking the hybrid expense are in this jurisdiction and use the safe harbour (n.º 17 a) exception) -/
-  hybridSameJurisdictionAndSafeHarbour : Bool
   /-- substance-based income exclusion computed under art. 24 RIMG for the resident constituent entities -/
   sbie : Cents
   isParentJurisdiction : Bool
