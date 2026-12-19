@@ -44,12 +44,15 @@ import Law.Prazos.Counting
 * Point 40): the amount of a partly refundable credit not paid within four years is the non-qualified part.
 
 ## Findings
-* `parent_entity_exclusions_vacuous` (point 24): "Entidade-mãe" is defined as an ultimate parent entity that is not an
-  excluded entity, an intermediate parent entity or a partially-owned parent entity. Points 20) and 22) define the last
-  two as entities that are not an ultimate parent entity, so those two exclusions can never apply; the definition
-  reduces to "ultimate parent entity that is not an excluded entity". Depends on reading "que não seja A, B ou C" as a
-  conjunction of exclusions. If "entidade-mãe" was meant to cover also intermediate and partially-owned parents, the
-  text says the opposite.
+* `parent_entity_exclusions_vacuous` (point 24, depends on the reading): "Entidade-mãe" is "uma
+  entidade-mãe final que não seja uma entidade excluída, uma entidade-mãe intermédia ou uma
+  entidade-mãe parcialmente detida". If "que não seja" governs the whole list
+  (`isParentEntityExclusionList`), the last two exclusions never apply, because points 20) and 22)
+  already say that those entities are not an ultimate parent entity. If it governs only "uma
+  entidade excluída", the point lists three kinds of parent entity and nothing is empty. Arts. 5 n.º
+  1 and 6 n.º 1 need the second reading: they charge the IIR on intermediate and partially-owned
+  parent entities and compute the tax due "nos termos do artigo anterior por uma entidade-mãe". It
+  is the one in `isParentEntity`.
 
 ## Left out
 Points 8), 16), 45) (cross-references to arts. 23 and 45), n.º 3 points 1), 2), 4) (verbal definitions with no test),
@@ -125,20 +128,35 @@ def isPartiallyOwnedParentEntity (isCE holdsInterestInOtherCE isUPE isPE isInves
     (outsideShare : Rate) : Bool :=
   isCE && !isUPE && !isPE && !isInvestmentEntity && holdsInterestInOtherCE && decide (outsideShare > pct 20)
 
-/-- Source: Lei 41/2024 [anexo] art. 3 n.º 1 24) (vigor 1900-01-01). Parent entity: an ultimate parent entity that is not an excluded entity, an intermediate parent entity or a partially-owned parent entity. -/
+/-- Source: Lei 41/2024 [anexo] art. 3 n.º 1 24) (vigor 1900-01-01). Parent entity, as arts. 5 n.º 1
+and 6 n.º 1 use the term: one of three kinds, where "que não seja uma entidade excluída" qualifies
+only the first. -/
 def isParentEntity (isUPE isExcluded isIntermediate isPOPE : Bool) : Bool :=
+  (isUPE && !isExcluded) || isIntermediate || isPOPE
+
+/-- Source: Lei 41/2024 [anexo] art. 3 n.º 1 24) (vigor 1900-01-01). The other reading of the same
+words: an ultimate parent entity that is none of the three listed. -/
+def isParentEntityExclusionList (isUPE isExcluded isIntermediate isPOPE : Bool) : Bool :=
   isUPE && !isExcluded && !isIntermediate && !isPOPE
 
-/-- Finding (point 24). Given the definitions of points 20) and 22) (neither can be an ultimate parent entity), the
-exclusions of intermediate and partially-owned parent entities in the definition of parent entity never apply: the
-definition equals "ultimate parent entity that is not an excluded entity". -/
+/-- An intermediate parent entity is a parent entity only if the list is one of kinds. -/
+theorem parent_entity_readings_differ :
+    isParentEntity false false true false = true ∧
+      isParentEntityExclusionList false false true false = false := by
+  decide
+
+/-- Finding (point 24, read as a list of exclusions). Given the definitions of points 20) and 22)
+(neither can be an ultimate parent entity), the exclusions of intermediate and partially-owned
+parent entities in the definition of parent entity never apply: the definition equals "ultimate
+parent entity that is not an excluded entity". -/
 theorem parent_entity_exclusions_vacuous
     (isCE holdsInterest isUPE isPE isInv isExcluded : Bool) (outsideShare : Rate) :
-    isParentEntity isUPE isExcluded
+    isParentEntityExclusionList isUPE isExcluded
         (isIntermediateParentEntity isCE holdsInterest isUPE false isPE isInv)
         (isPartiallyOwnedParentEntity isCE holdsInterest isUPE isPE isInv outsideShare)
       = (isUPE && !isExcluded) := by
-  cases isUPE <;> simp [isParentEntity, isIntermediateParentEntity, isPartiallyOwnedParentEntity]
+  cases isUPE <;>
+    simp [isParentEntityExclusionList, isIntermediateParentEntity, isPartiallyOwnedParentEntity]
 
 /-- No group is both an MNE group and a large domestic group, once the ultimate parent entity is one of the entities of the group. -/
 theorem mne_and_large_domestic_exclusive (g : GroupFacts) (h : g.upeLoc ∈ g.locs) :
