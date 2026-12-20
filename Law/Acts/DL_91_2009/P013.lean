@@ -3,6 +3,7 @@ import Law.Common
 /-!
 # DL n.º 91/2009 (proteção na parentalidade, regime geral de segurança social) — batch 013
 
+## Formalized
 Articles formalized (context `corpo`): 7, 10, 12, 13, 14, 15, 16, 17, 19, 20, 21, 21-A, 24, 25, 28, 29, 31, 33,
 35, 36, 37, 37-A, 63, 64. Triaged: none.
 
@@ -39,9 +40,12 @@ Articles formalized (context `corpo`): 7, 10, 12, 13, 14, 15, 16, 17, 19, 20, 21
 * Art. 63: the 5 working days start on the day after the fact; holidays are a parameter.
 
 ## Findings
-* Art. 21 n.os 3 and 4 (literal conjunctive conditions) deny the grandparent subsidy in cases where CT art. 50 n.os 4 c)
-  and 6 b) grant the absence that art. 24 n.º 1 a) requires: `grandchild_literal_stricter_than_CT`,
-  `grandbirth_literal_stricter_than_CT`. Depends on reading the comma lists of art. 21 n.os 3–4 as conjunctive.
+* Art. 21 n.os 3 and 4 (depends on the reading): if their comma lists are conjunctive, the
+  grandparent subsidy is denied in cases where CT art. 50 n.os 4 c) and 6 b) grant the absence:
+  `grandchild_literal_stricter_than_CT`, `grandbirth_literal_stricter_than_CT`. Even then the two
+  rules do not contradict each other: enjoying the absence is a necessary condition of the subsidy
+  (art. 24 n.º 1 a)), not said to be a sufficient one. If the lists are read with the structure of
+  the CT (works, or is unable to assist), there is no divergence.
 
 ## Observations (not findings)
 * Art. 14 n.º 3: the 30-day minimum can exceed what remained of the initial leave (`father_min_exceeds_remaining`);
@@ -350,8 +354,9 @@ parents work and do not claim, or are unable; no other relative of the same degr
 def art21_4_CT (parentsWork parentsUnable parentsClaim otherRelative : Bool) : Bool :=
   ((parentsWork && !parentsClaim) || parentsUnable) && !otherRelative
 
-/-- Finding: working parents who are not «impossibilitados» and do not claim — the CT absence exists, the literal
-subsidy condition fails. The literal condition always implies the CT one. -/
+/-- Finding (depends on the reading): with the list read as conjunctive, working parents who are not
+«impossibilitados» and do not claim have the CT absence but not the subsidy. The literal condition
+always implies the CT one. -/
 theorem grandchild_literal_stricter_than_CT :
     art21_4_CT true false false false = true ∧ art21_4_literal true false false false = false ∧
     ∀ a b c d, art21_4_literal a b c d = true → art21_4_CT a b c d = true := by

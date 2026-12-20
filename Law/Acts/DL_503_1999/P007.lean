@@ -3,6 +3,7 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 503/99 (acidentes em serviço e doenças profissionais na Administração Pública) — batch 007
 
+## Formalized
 Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22, 24, 27, 30, 36, 37, 38, 39, 40,
 41, 46, 48, 50, 52. Nothing triaged (`results/triage/DL_503_1999_007.jsonl` is empty).
 
@@ -30,12 +31,16 @@ Articles formalized (context `decreto`): 6, 7, 8, 9, 14, 16, 17, 19, 20, 21, 22,
 * Art. 52: the five years run from the later of the due date and the notification of the fixing of the benefits.
 
 ## Findings
-* `report_duty_mismatch`: art. 9 n.º 4 has the employer notify the SST services so that a report is drawn up "no caso
-  de acidente com incapacidade superior a três dias", while art. 50 n.º 1 d) obliges those services to draw up
-  reports only on accidents "que tenham ocasionado ausência superior a três dias úteis". An accident causing 10
-  days of temporary partial incapacity (art. 3 i): the worker attends) is in the first set and not the second; so is a
-  4-day absence from Friday to Monday. Depends on reading "incapacidade" in art. 9 n.º 4 as any incapacity
-  (temporary partial included) counted in calendar days.
+* `report_duty_mismatch` (depends on the reading): art. 9 n.º 4 has the employer notify the SST
+  services so that a report is drawn up "no caso de acidente com incapacidade superior a três dias",
+  while art. 50 n.º 1 d) has those services draw up reports on accidents "que tenham ocasionado
+  ausência superior a três dias úteis". If both fix the threshold of the same report, and
+  "incapacidade" is any incapacity (temporary partial included) counted in calendar days, an
+  accident causing 10 days of temporary partial incapacity (art. 3 i): the worker attends) is in the
+  first set and not the second; so is a 4-day absence from Friday to Monday. The duties are not
+  incompatible: the list of art. 50 n.º 1 is open ("devem, nomeadamente"), so art. 9 n.º 4 may add
+  to it, or only state the purpose of the notice. If "incapacidade" is the one that causes absence,
+  only the way of counting the days differs.
 
 ## Other properties proved
 * `elevada_cliff`: art. 37 jumps from 0 to 8,4 × RMMG at 70 %.
@@ -679,7 +684,8 @@ def officialDefender (hasOwnLawyer : Bool) : Bool := !hasOwnLawyer
 service that caused an absence of more than three business days. -/
 def sstReportRequired (absenceBusinessDays : Nat) : Bool := decide (3 < absenceBusinessDays)
 
-/-- Finding: an accident with 10 days of temporary partial incapacity (no absence), or a 4-calendar-day absence over
+/-- Finding (depends on the reading): with "incapacidade" as any incapacity in calendar days, an
+accident with 10 days of temporary partial incapacity (no absence), or a 4-calendar-day absence over
 a weekend (2 business days), falls under art. 9 n.º 4 but not art. 50 n.º 1 d). -/
 theorem report_duty_mismatch :
     (art9ReportContemplated .accident 10 = true ∧ sstReportRequired 0 = false) ∧

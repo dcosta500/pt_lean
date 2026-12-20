@@ -50,9 +50,13 @@ U, determination, liquidation, payment, updating, revenue allocation, port areas
 * Art. 17 n.º 4, 19 n.º 3, 12 n.º 3, 14, 16: deadlines are calendar dates (`Law.Date`).
 
 ## Findings
-* Art. 12 n.os 2 and 4: the taxpayer's option for measurement-based determination is only meaningful
-  for titles valid for less than a year, but n.º 4 sends every such title to the title maximum (or
-  indirect determination), so the option never takes effect — `art12_option_never_effective`.
+* Art. 12 n.os 2 and 4 (depends on the reading): the taxpayer's option for measurement-based
+  determination is only meaningful for titles valid for less than a year, but n.º 4 sends "os casos
+  em que o título de utilização possua validade inferior a um ano" to the title maximum (or indirect
+  determination). If n.º 4 prevails over the option, as modelled, the option has no effect
+  (`art12_option_never_effective`); art. 14 n.º 3, under which the tax on those titles is assessed
+  before they are issued, supports that reading. If n.º 4 covers only the short titles without an
+  option, n.º 2 keeps its effect and there is no defect.
 * Art. 17 n.º 1: read literally, values below 0,01 € are rounded to the third decimal place, which
   wipes out the hydroelectric base values of arts. 7 n.º 2 (0,00002 €) and 11 n.º 2 (0,000004 €)
   at the first update for any CPI change below +2 400 % — `art17_literal_wipes_hydro_A`,
@@ -440,9 +444,10 @@ def determinationBasis (f : DeterminationFacts) : Basis :=
     else .measured
   else fallback
 
-/-- Finding: the option of n.º 2 ("ou nos casos em que o sujeito passivo exerça opção nesse sentido")
-never yields measurement-based determination: without it measurement requires a title valid for a
-year or more, and n.º 4 excludes titles under a year. -/
+/-- Finding (depends on the reading): if n.º 4 prevails over the option of n.º 2 ("ou nos casos em
+que o sujeito passivo exerça opção nesse sentido"), the option never yields measurement-based
+determination: without it measurement requires a title valid for a year or more, and n.º 4 excludes
+titles under a year. -/
 theorem art12_option_never_effective (f : DeterminationFacts) :
     determinationBasis f = .measured ↔ determinationBasis { f with optedForMeasurement := false } = .measured := by
   cases f with

@@ -29,16 +29,16 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   invented.
 
 ## Findings
-* Art. 166 n.º 4 anchors the 30-day period to «a declaração referida no artigo 147.º». Art. 147 (read from the
-  DB: Capítulo III, Secção VIII, Subsecção II, "Instrução do requerimento de pensão bonificada") concerns the
-  beneficiary's declaration of cessation of the activity, filed to obtain the bonus on an occupational-disease
-  pension. The procedure of art. 166 instead follows the employer's declaration of impossibility of art. 161
-  n.º 1 (Capítulo IV). Read literally, the binding opinion has no deadline whenever no art. 147 declaration
-  exists — every accident-at-work case and every disease case without a bonus request
-  (`literal_no_deadline_without_art147`) — and, when one exists, the deadline may expire before the employer's
-  declaration that opens the procedure (`literal_can_expire_before_procedure`). The two readings differ
-  (`art166_readings_differ`). Depends on reading "artigo 147.º" as the article of this act now numbered 147 (no
-  other declaration is mentioned in art. 147).
+* Art. 166 n.º 4 anchors the 30-day period to «a declaração referida no artigo 147.º», which does
+  not deal with the matter. Art. 147 (read from the DB: Capítulo III, Secção VIII, Subsecção II,
+  "Instrução do requerimento de pensão bonificada") concerns the beneficiary's declaration of
+  cessation of the activity, filed to obtain the bonus on an occupational-disease pension. The
+  procedure of art. 166 follows the employer's declaration of impossibility of art. 161 n.º 1
+  (Capítulo IV). The finding is the wrong reference. The theorems show only what the letter would
+  give: no deadline when no art. 147 declaration exists, as in every accident-at-work case
+  (`literal_no_deadline_without_art147`), and, when one exists, a deadline that may expire before
+  the employer's declaration (`literal_can_expire_before_procedure`); counted from art. 161 the
+  deadline is another (`art166_readings_differ`).
 
 ## Left out
 Art. 166 n.ºs 1–2 beyond their outputs (who is heard, entities to be indicated): procedure without a decidable

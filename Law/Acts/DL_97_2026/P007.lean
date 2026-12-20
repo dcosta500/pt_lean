@@ -55,11 +55,13 @@ import Law.Common
 * [anexo2] 4 / art. 18 n.º 8: the transitional window can end later than the general one (`art18_n8_window_later`).
 
 ## Findings
-* [anexo] 7 n.º 1: a) "durante os primeiros 10 anos de vigência" (100 %) and c) "nos últimos cinco anos de vigência"
-  (30 %) overlap whenever the CIA lasts less than 15 years (art. 1 n.º 1 allows any term "até 25 anos", and n.º 6 the
-  PPP term), and b) is then empty; the text does not say which percentage prevails. `cia_repayment_overlap` (12-year
-  CIA, breach in month 100 matches both 100 % and 30 %), `cia_repayment_unique_from_15_years` (no overlap from 180
-  months). Depends on reading the periods as measured on the CIA's actual term.
+* [anexo] 7 n.º 1 (depends on the reading): a) "durante os primeiros 10 anos de vigência" (100 %)
+  and c) "nos últimos cinco anos de vigência" (30 %). If each alínea stands alone, they overlap
+  whenever the CIA lasts less than 15 years (art. 1 n.º 1 allows any term "até 25 anos", and n.º 6
+  the PPP term), b) is then empty, and the text does not say which percentage prevails:
+  `cia_repayment_overlap` (12-year CIA, breach in month 100 matches both 100 % and 30 %),
+  `cia_repayment_unique_from_15_years` (no overlap from 180 months). If the alíneas are successive
+  bands, c) starts only after the 10 years of a) and there is no overlap.
 
 ## Left out
 * [decreto] 2 n.º 1 c) cross-reference to the RGA (DL 27/2023) is taken as a `Bool` input. Organisational parts:
@@ -400,7 +402,8 @@ def ciaRepaymentMatches (term t : Nat) : List Nat :=
   (if 120 ≤ t ∧ t + 60 < term then [50] else []) ++
   (if t + 60 ≥ term ∧ t < term then [30] else [])
 
-/-- Finding: a 12-year CIA breached in month 100 falls under both a) (100 %) and c) (30 %). -/
+/-- Finding (depends on the reading): with each alínea standing alone, a 12-year CIA breached in
+month 100 falls under both a) (100 %) and c) (30 %). -/
 theorem cia_repayment_overlap : ciaRepaymentMatches 144 100 = [100, 30] := by decide
 
 /-- From a 15-year term on, exactly one percentage applies at every moment of the CIA. -/
