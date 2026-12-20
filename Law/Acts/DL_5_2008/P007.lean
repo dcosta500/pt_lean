@@ -53,12 +53,13 @@ import Law.Prazos.Counting
 * Judgment facts (viability, "tecnicamente justificado", "devidamente fundamentada", gravity) are `Bool` inputs.
 
 ## Findings
-* `art29_n7_literal_no_suspension`, `art29_readings_differ_iff`: art. 29 n.º 7 says the request for information
-  "determina a suspensão do prazo previsto no n.º 4", but n.º 4 sets no period (the 20-day opinion period is in
-  n.º 5).  Read literally the suspension has no object: the 20 days keep running while the promoter answers, and
-  the opinion is presumed favourable on day 20 even though the consulted entity is still waiting for the documents
-  it lawfully requested under n.º 6.  The two readings differ exactly when a request was made and the promoter
-  takes at least one day to answer.
+* Art. 29 n.º 7 says that the request for information «determina a suspensão do prazo previsto no
+  n.º 4», but n.º 4 sets no period. The only period for the opinion is that of n.º 5, «no prazo
+  máximo de 20 dias», so n.º 7 cites the wrong number. Only the wrong reference is claimed. The
+  theorems compute the literal text, in which nothing is suspended: it differs from the corrected
+  one exactly when a request was made and the promoter takes at least one day to answer
+  (`art29_readings_differ_iff`), and would presume a favourable opinion while the entity still waits
+  for the documents (`art29_n7_literal_no_suspension`). Nobody would defend that effect.
 * `art48_selfhelp_only_demo`: art. 48 n.º 1 obliges promoters of *every* installation to remove it when the licence
   ends, but the 90-day order of n.º 2 refers only to "instalações e equipamentos referentes à demonstração do
   conceito", and n.ºs 3–5 (self-help removal, costs, recourse to the caução) apply "na situação prevista no número
@@ -293,12 +294,15 @@ def presumedFavourable (suspends infoRequested : Bool) (suspLen : Nat) (issuedDa
   | none => true
   | some d => opinionDeadline suspends infoRequested suspLen < d
 
+/-- Finding: art. 29 n.º 7 cites n.º 4 instead of n.º 5. The literal and the corrected text give
+different deadlines exactly when a request was made and the answer took at least one day. -/
 theorem art29_readings_differ_iff (req : Bool) (s : Nat) :
     opinionDeadline false req s ≠ opinionDeadline true req s ↔ req = true ∧ 0 < s := by
   cases req <;> simp [opinionDeadline] <;> omega
 
-/-- Finding: request on day 5, promoter answers after 30 days, opinion issued on day 40 — tacitly favourable under
-the literal reading, timely under the corrected one. -/
+/-- Request on day 5, answer after 30 days, opinion on day 40: tacitly favourable if art. 29 n.º 7
+is read with the wrong number, timely with the corrected one. Only the wrong reference is a finding;
+that the 20 days keep running is not claimed. -/
 theorem art29_n7_literal_no_suspension :
     infoRequestValid 0 5 0 = true ∧ presumedFavourable false true 30 (some 40) = true ∧
       presumedFavourable true true 30 (some 40) = false := by decide

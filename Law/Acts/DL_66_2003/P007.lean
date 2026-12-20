@@ -41,11 +41,16 @@ Outside the batch, read from the DB: art. 46 (classification of the offences, ne
 * Art. 47 n.º 3 (publicity under DL 10/2004 art. 13) is a permission with no condition beyond conviction: `Bool`.
 
 ## Findings
-* `seizure_outlasts_max_suspension`: art. 48 a) allows the precautionary seizure of the certificate for art. 46 n.º 2
-  d) and e) "por prazo não superior a um ano", while art. 47 n.º 2 b) caps the accessory suspension for the same
-  offences at "até três meses". The provisional measure can last four times the longest definitive sanction.
-  DL 10/2004 art. 27 n.º 3 only deducts a preventive suspension from the accessory sanction; it sets no cap. Depends on
-  reading that a precautionary measure should not exceed the maximum sanction it secures.
+* `seizure_outlasts_max_suspension`: depends on the reading. For the offences of art. 46 n.º 2 d)
+  and e), art. 48 a) allows the precautionary seizure of the certificate «até ao termo do processo
+  contra-ordenacional e por prazo não superior a um ano», and art. 47 n.º 2 b) caps the accessory
+  suspension at «até três meses».
+  - a precautionary measure should not last longer than the sanction that it secures: here it can
+    last four times the maximum sanction;
+  - the two measures are of a different nature, and the seizure protects the safety and the proof
+    while the proceedings last: its limit need not be that of the sanction. No defect.
+  DL 10/2004 is not in the database, so whether it limits a precautionary measure, or deducts it
+  from the sanction, was not checked.
 
 ## Left out
 Art. 2 definitions with no decidable content (c-n, r-bb other than o-q), art. 39 n.º 5 (documents by complementary
@@ -377,8 +382,9 @@ theorem seizable_has_suspension (o : Offence) (h : certSeizable o = true) :
   unfold certSeizable at h
   split at h <;> simp_all [maxSuspensionMonths]
 
-/-- Finding: for art. 46 n.º 2 d) and e), the precautionary seizure (up to 12 months) can exceed four times the
-maximum definitive accessory suspension (3 months). -/
+/-- Finding that depends on the reading: for art. 46 n.º 2 d) and e) the precautionary seizure (up
+to 12 months) can last four times the maximum accessory suspension (3 months). No defect if the two,
+of a different nature, need not have the same limit. -/
 theorem seizure_outlasts_max_suspension :
     ∀ o ∈ [Offence.g 'd', Offence.g 'e'],
       maxSuspensionMonths o = some 3 ∧ certSeizureMonths o 12 = 12 ∧ 4 * 3 ≤ certSeizureMonths o 12 := by

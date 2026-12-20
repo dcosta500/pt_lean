@@ -36,14 +36,15 @@ Triaged: none (every article carries at least one decidable rule).
   general regime and not modelled.
 
 ## Findings
-* `crisis_gpl_no_spec`, `crisis_no_portaria_no_spec`: art. 11 n.º 1 says that, when its conditions hold, "as
-  especificações estabelecidas neste decreto-lei não têm aplicação, aplicando-se o disposto no número seguinte",
-  but n.º 2 only allows (by portaria, "podem") less strict specifications "para as gasolinas ou gasóleos", for at
-  most six months. Read literally, during a qualifying crisis GPL (art. 4) has no applicable specification at all,
-  and petrol/gas oil have none while no portaria is in force (none adopted yet, Commission decision unfavourable, or
-  the six months elapsed). Since the art. 15 n.º 1 a) offence is non-compliance with arts. 4–9, it cannot be
-  committed in those cases (`crisis_no_offence_a`). Depends on reading "não têm aplicação" as a total disapplication
-  for every fuel of the DL, not only for refinery output of petrol and gas oil.
+* `crisis_gpl_no_spec`, `crisis_no_portaria_no_spec`, `crisis_no_offence_a`: depends on the reading.
+  In a supply crisis, art. 11 n.º 1 says that «as especificações estabelecidas neste decreto-lei não
+  têm aplicação, aplicando-se o disposto no número seguinte». N.º 2 only allows a portaria with less
+  strict ones «para as gasolinas ou gasóleos», «por um período que não pode exceder seis meses».
+  - n.º 1 sets aside every specification of the decree-law, for every fuel: GPL (art. 4) has none
+    during the crisis, petrol and gas oil have none while no portaria is in force, and the offence
+    of art. 15 n.º 1 a), which is the breach of arts. 4 to 9, cannot be committed in those cases;
+  - n.º 1 sets them aside only to the extent that the portaria of n.º 2 replaces them: without a
+    portaria, and always for GPL, the specifications of the decree-law remain. No defect.
 
 ## Notes (not findings)
 * Art. 16 n.º 1 preserves "competências atribuídas à DGEG nos n.os 1, 2, 3, 4, 6, 7, 8 e 9 do artigo 13.º", but
@@ -54,6 +55,9 @@ Triaged: none (every article carries at least one decidable rule).
   carry the same frame, so the overlap changes nothing.
 * Art. 11 n.º 1 b) requires demonstration to the energy member only, while n.º 2 needs a joint portaria of the
   environment and energy members.
+
+## Left out
+None: no article was triaged.
 -/
 
 namespace Law.Acts.DL_89_2008.P007
@@ -196,12 +200,15 @@ def applicableRegime (s : CrisisState) (f : Fuel) : Regime :=
   else if s.portariaInForce && (f == .petrol || f == .gasOil) then .portaria
   else .none
 
-/-- Finding: in a qualifying crisis GPL has no specification at all, portaria or not. -/
+/-- Finding that depends on the reading: if art. 11 n.º 1 sets aside every specification, in a
+qualifying crisis GPL has none at all, portaria or not. No defect if it does so only to the extent
+that the portaria of n.º 2 replaces them. -/
 theorem crisis_gpl_no_spec (s : CrisisState) (h : dlSpecsDisapplied s = true) (f : Fuel)
     (hf : f = .gpl ∨ f = .gplCarburante) : applicableRegime s f = .none := by
   rcases hf with rfl | rfl <;> simp [applicableRegime, h]
 
-/-- Finding: petrol and gas oil have no specification while no portaria is in force. -/
+/-- Under that same reading petrol and gas oil have no specification while no portaria is in force.
+-/
 theorem crisis_no_portaria_no_spec (s : CrisisState) (h : dlSpecsDisapplied s = true)
     (hp : s.portariaInForce = false) (f : Fuel) : applicableRegime s f = .none := by
   simp [applicableRegime, h, hp]
@@ -281,7 +288,8 @@ def punishable : Culpability → Bool
 /-- Art. 15 n.º 1 a) applies only when some specification regime governs the fuel. -/
 def offenceA_possible (s : CrisisState) (f : Fuel) : Bool := applicableRegime s f != .none
 
-/-- Finding: in a qualifying crisis, off-spec GPL cannot be the art. 15 a) offence. -/
+/-- Under that same reading, in a qualifying crisis off-spec GPL cannot be the offence of art. 15
+n.º 1 a). -/
 theorem crisis_no_offence_a (s : CrisisState) (h : dlSpecsDisapplied s = true) :
     offenceA_possible s .gpl = false := by
   simp [offenceA_possible, crisis_gpl_no_spec s h .gpl (Or.inl rfl)]

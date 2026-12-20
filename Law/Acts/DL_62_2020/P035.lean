@@ -54,13 +54,14 @@ Triaged: none.
   investments and lost profits). Anexo I Base XL n.º 7 cites "base xlvi" and anexo III Base XXXVII n.º 7 cites
   "base xliii", both the concessionaire's rescission. Read literally, a concessionaire that leaves because the
   grantor keeps an unjustified sequestro loses everything (`sequestro_exit_readings_differ`).
-* Base XXXVII n.º 2: "o não cumprimento do disposto nas bases xx e xxx" gets the special fine (≤ 2 500 000 €) or
-  daily penalty "a contar da data fixada na decisão do concedente que determinou a prestação das informações". In
-  anexo II Base XX is operating conditions and Base XXX the caução; information is Base XXI and supervision
-  Base XXXI (anexo I cites "bases xix e xxxiii", its information and supervision bases; anexo III cites "xx e xxx",
-  which are its information and supervision bases). Read literally, an information breach (Base XXI) has no daily
-  penalty and falls under the general ≤ 5 000 000 € fine, while the daily penalty attaches to breaches with no
-  information decision to count from (`special_regime_readings_differ`).
+* `special_regime_readings_differ`: Base XXXVII n.º 2 of anexo II sets a special fine (≤ 2 500 000
+  €) or a daily penalty for «o não cumprimento do disposto nas bases xx e xxx». In anexo II Base XX
+  is operating conditions and Base XXX the caução; information is Base XXI and supervision Base
+  XXXI. The alíneas of the same n.º 2 speak of «documentos ou informações», and anexo I («bases xix
+  e xxxiii») and anexo III («bases xx e xxx») cite their own bases of information and supervision.
+  So the numbers are wrong in anexo II, and only that is claimed. That an information breach is left
+  with no daily penalty, under the general ≤ 5 000 000 € fine, is the literal result of the wrong
+  numbers, which nobody would defend.
 * Base XXXVIII n.os 5 and 6 both order the resumption; n.º 5 only "e o concedente o julgue oportuno", n.º 6
   unconditionally. Anexo I Base XL and anexo III Base XXXVII have, in that place, n.º 5 = the concessionaire bears
   the costs of the sequestro and n.º 6 = the conditional resumption. So anexo II has no rule charging the costs of
@@ -76,8 +77,10 @@ Triaged: none.
 * Caução and the general fine ceiling are both 5 000 000 €, but the caução is updated every three years and the
   fine ceilings every January, so the caução can fall behind (`caucao_covers_base_fine`).
 * The daily penalty reaches its global ceiling after 20 days at the maximum rate (`spc_cap_in_20_days`).
-* Left out: Civil Code art. 509 itself (Base XXVIII n.º 2 only deems exclusive interest), the contractual terms of
-  Base XL n.º 2, ERSE information duties (Base XXI n.os 4–6) beyond a flag.
+
+## Left out
+* Civil Code art. 509 itself (Base XXVIII n.º 2 only deems exclusive interest), the contractual
+  terms of Base XL n.º 2, ERSE information duties (Base XXI n.os 4–6) beyond a flag.
 -/
 
 namespace Law.Acts.DL_62_2020.P035
@@ -456,7 +459,9 @@ def specialRegimeIntended : Obligation → Bool
   | .information | .supervision => true
   | _ => false
 
-/-- Finding: the two readings never agree on any of the four named obligations. -/
+/-- Finding: Base XXXVII n.º 2 of anexo II cites bases XX and XXX where it means XXI and XXXI. On
+each of these four obligations the numbers as printed and the corrected ones give opposite answers.
+The effect of the printed numbers is not claimed. -/
 theorem special_regime_readings_differ :
     ∀ o, o ≠ .other → specialRegimeLiteral o ≠ specialRegimeIntended o := by
   intro o h; cases o <;> simp_all [specialRegimeLiteral, specialRegimeIntended]

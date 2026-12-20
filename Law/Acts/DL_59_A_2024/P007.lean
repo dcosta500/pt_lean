@@ -44,12 +44,16 @@ import Law.Common
 * 6 b): the employer rate due is kept exactly as twice the rate (`art6bRateTimes2`) to avoid halving odd rates.
 
 ## Findings
-* 16 n.º 5 b) + n.º 6: the authentic-document route needs a 90-day period from the start of the procedure (during
-  which any interested party may oppose in court with suspensive effect), and the procedure runs "simultaneamente à
-  execução da empreitada, devendo concluir-se até ao fim daquela, sob pena da habitação reverter a favor do município".
-  If the works last less than 90 days, or a third party's suspensive opposition outlasts them, the dwelling reverts
-  whatever the beneficiary does: `art16_short_works_revert`, `art16_opposition_reverts`. Depends on reading
-  "simultaneamente" as the procedure not starting before the works, and "concluir-se" as including the 90 days.
+* `art16_short_works_revert`, `art16_opposition_reverts`: depends on the reading. The
+  authentic-document route needs «um prazo de 90 dias a contar da data em que se inicie o
+  procedimento» (16 n.º 5 b)), during which anyone interested may oppose in court «com efeito
+  suspensivo». The procedure «decorre simultaneamente à execução da empreitada, devendo concluir-se
+  até ao fim daquela, sob pena da habitação reverter a favor do município» (n.º 6).
+  - the procedure cannot start before the works and must finish, the 90 days and the opposition
+    included, before they end: if the works last less than 90 days, or an opposition outlasts them,
+    the dwelling reverts whatever the beneficiary does;
+  - the procedure may start before the works, or the suspensive effect of the opposition also
+    suspends the period of n.º 6: it can be finished in time. No defect.
 
 ## Notes (not findings)
 * 16 n.º 22: "pelo menos 50 %, até um máximo de 100 000 €" cannot both hold for a cost above 200 000 €
@@ -58,7 +62,7 @@ import Law.Common
 * 37 b) and d) both assign art. 19 (to labour/social security and to agriculture); a joint competence, no rule changes.
 * 37 sets a 5-day deadline counted from publication (2024-09-27) in a text in force since 2025-02-21.
 
-## Triaged
+## Left out (triaged)
 * 21-B (report to Parliament, deadline without a stated trigger), 23-B (programmatic local development contracts).
 -/
 
@@ -189,8 +193,9 @@ def art16RegistrationAllowed (edital : Bool) (procStart today : Nat) (opposition
 concluded by their end, otherwise the dwelling reverts to the municipality. -/
 def art16Reverts (procConcluded worksEnd : Nat) : Bool := decide (worksEnd < procConcluded)
 
-/-- Finding: if the works last less than 90 days and the procedure does not start before the works, every day on
-which registration becomes possible (n.º 5 b)) is after the end of the works: the dwelling reverts (n.º 6). -/
+/-- Finding that depends on the reading: if the procedure cannot start before the works and these
+last less than 90 days, every day on which registration becomes possible (16 n.º 5 b)) is after
+their end: the dwelling reverts (n.º 6). No defect if the procedure may start earlier. -/
 theorem art16_short_works_revert (e : Bool) (worksStart worksEnd procStart t : Nat)
     (hSim : worksStart ≤ procStart) (hShort : worksEnd < worksStart + 90)
     (hReg : art16RegistrationAllowed e procStart t false = true) : art16Reverts t worksEnd = true := by
@@ -198,8 +203,10 @@ theorem art16_short_works_revert (e : Bool) (worksStart worksEnd procStart t : N
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hReg
   unfold art16Reverts; simp; omega
 
-/-- Finding: a third party's judicial opposition (suspensive) pending until day `oppEnd` after the end of the works
-makes every admissible registration day fall after the works, so the dwelling reverts, however long the works were. -/
+/-- Finding that depends on the reading: if the opposition does not suspend the period of 16 n.º 6,
+one pending until day `oppEnd`, after the end of the works, puts every admissible registration day
+after them, so the dwelling reverts, however long the works were. No defect if it suspends that
+period. -/
 theorem art16_opposition_reverts (e : Bool) (procStart worksEnd oppEnd t : Nat) (hLate : worksEnd < oppEnd)
     (hReg : art16RegistrationAllowed e procStart t (decide (t < oppEnd)) = true) :
     art16Reverts t worksEnd = true := by
