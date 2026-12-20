@@ -37,11 +37,14 @@ bids).
 * Withholding funding: "parte ou todo" is read as an amount strictly positive and at most the funding available.
 
 ## Findings
-* `hiring_ban_window_mismatch`: 20.1.8, 20.2.8 and 20.3.5 bar hiring a person who took part in such conduct "nos
-  últimos seis anos"; 20.4.9, 20.5.11, 20.6.6 and 20.7.13, which are otherwise word for word the same rule, say "nos
-  últimos seis meses". Same conduct, same hiring date, opposite result (`hiringBarredMonths_subset_years` shows the
-  six-month rule is always the weaker). It depends on reading the seven clauses as meant to express one rule; if
-  they are meant to differ, the text gives no reason, and art. 22.4 for governments uses six years.
+* `hiring_ban_window_mismatch`, `hiringBarredMonths_subset_years`: depends on the reading. 20.1.8,
+  20.2.8 and 20.3.5 bar hiring a person who took part in such conduct «nos últimos seis anos»;
+  20.4.9, 20.5.11, 20.6.6 and 20.7.13, otherwise the same rule, say «nos últimos seis meses».
+  - the seven clauses express one rule and «meses» is a slip for «anos», which is likely but not
+    certain (22.4, for governments, uses six years): the same conduct and hiring date have opposite
+    results, and the six-month rule is always the weaker;
+  - the clauses bind different organisations and the periods differ on purpose. No defect, though
+    the text gives no reason for the difference.
 
 ## Left out
 Preamble of 20 beyond the delegation condition; the "adotar e implementar", "cooperar", "promover", "planear" duties
@@ -142,9 +145,11 @@ theorem hiringBarredMonths_subset_years (c : HireCase) :
   · exact ⟨⟨⟨⟨a, b⟩, d⟩, e⟩, Or.inl f⟩
   · exact ⟨⟨⟨⟨a, b⟩, d⟩, e⟩, Or.inr ⟨g, recentConduct_mono (by omega) c i⟩⟩
 
-/-- FINDING. A person not subject to the Code whose conduct was on 2018-03-01, hired on 2024-01-01 for a doping control role
-(law permits, intentional, not education/rehabilitation): barred by 20.1.8, 20.2.8 and 20.3.5 ("seis anos") but not by
-20.4.9, 20.5.11, 20.6.6 and 20.7.13 ("seis meses"). -/
+/-- Finding that depends on the reading. A person not subject to the Code whose conduct was on
+2018-03-01, hired on 2024-01-01 for a doping control role (law permits, intentional, not
+education/rehabilitation): barred by 20.1.8, 20.2.8 and 20.3.5 («seis anos») but not by 20.4.9,
+20.5.11, 20.6.6 and 20.7.13 («seis meses»). No defect if the periods differ on purpose, as the
+clauses bind different organisations. -/
 theorem hiring_ban_window_mismatch :
     ∃ c : HireCase, hiringBarredYears c = true ∧ hiringBarredSixMonths c = false :=
   ⟨⟨true, true, true, false, false, false, some ⟨2018, 3, 1⟩, ⟨2024, 1, 1⟩⟩, by decide, by decide⟩

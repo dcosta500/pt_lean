@@ -75,9 +75,14 @@ import Law.Common
   longer has effects.
   - the total is exact: the components exceed it by 13 cents, an immaterial difference;
   - the total is rounded to the euro, and 259 250 535,13 € rounds to it. No defect.
-* `limite_diminuicao_lacuna` (art. 84 n.º 2): the 5,5 % limit needs "superior" to 1,25 times the average in three
-  consecutive years, the 3,01 % limit needs "inferior" to 1,25 times; a municipality exactly at 1,25, or above in the
-  last year but not in all three, is in neither class. Depends on reading the two classes literally.
+* `limite_diminuicao_lacuna` (art. 84 n.º 2): depends on the reading. The 5,5 % limit is for the
+  municipalities with a capitação «superior 1,25 vezes à média nacional em três anos consecutivos»
+  and the 3,01 % one for those «inferior 1,25 vezes àquela média durante aquele ano». Lei 73/2013
+  art. 35 n.º 1 a) has the same two classes. The rule is of the 2014 budget and no longer has
+  effects.
+  - literal: a municipality exactly at 1,25, or above it in the last year but not in all three, is
+    in neither class and has no limit;
+  - the second class is residual and takes every municipality outside the first. No defect.
 
 ## Left out
 Art. 73 n.º 10 (application of other provisions), n.º 12 (Assembleia da República); art. 75 n.º 7, art. 76 n.º 12, art. 82
@@ -890,8 +895,9 @@ theorem componentes_n6_excedem_total :
       = subvencaoGeralFreguesias + 13 := by
   decide
 
-/-- A municipality exactly at 1,25 times the average has no limit from n.º 2, nor has one above in the last year but not
-in all three. -/
+/-- Finding that depends on the reading: literally, a municipality exactly at 1,25 times the average
+has no limit from n.º 2, nor has one above in the last year but not in all three. No defect if the
+second class is residual. -/
 theorem limite_diminuicao_lacuna :
     limiteDiminuicao 1250 1250 1250 = none ∧ limiteDiminuicao 1300 1000 1300 = none := by
   decide

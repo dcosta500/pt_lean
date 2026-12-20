@@ -37,11 +37,14 @@ workplace, information-society service), 4 (places where smoking is forbidden), 
   150 cm^2 (see the finding). The alternative reading, 45 cm^2 as a minimum, is `area45Minimo`.
 
 ## Findings
-* `art11C_n9_degrau`, `art11C_n9_leitura_minimo_inutil`: art. 11-C n.º 9 ("no caso de as advertências de saúde ... figurarem numa
-  superfície superior a 150 cm2, as advertências devem cobrir uma área de 45 cm2"). If 45 cm^2 replaces the percentages, a text
-  warning (40 %) covers 60 cm^2 on a 150 cm^2 surface and only 45 cm^2 on a 151 cm^2 one: a bigger surface needs a smaller warning.
-  If 45 cm^2 is a minimum the paragraph never has any effect, because 30 % of 150 cm^2 is already 45 cm^2. Depends on the choice
-  between those two readings.
+* `art11C_n9_degrau`, `art11C_n9_leitura_minimo_inutil`: depends on the reading. Art. 11-C n.º 9:
+  when the warnings are on «uma superfície superior a 150 cm2, as advertências devem cobrir uma área
+  de 45 cm2». N.ºs 7 and 8 require 30 % and 40 % and do not say how they combine with n.º 9.
+  - 45 cm^2 is a minimum: n.º 9 never has any effect, because 30 % of 150 cm^2 is already 45 cm^2;
+  - 45 cm^2 replaces the percentages, as a fixed area for large surfaces: n.º 9 has effect and the
+    rule can be applied. Its oddity is a step: a text warning covers 60 cm^2 on a 150 cm^2 surface
+    and only 45 cm^2 on a 151 cm^2 one. That may be a choice of the legislator, and then it is no
+    defect.
 
 * `art11D_n2_n3_conflito`, `art11C_n7_n10_conflito`: art. 11-D n.º 2 and art. 11-C n.º 10 say the warnings "respeitar/cumprem os
   requisitos previstos no n.º 3 do artigo 11.º-A", and that n.º 3 includes alínea c) "Cobrir 50 % das superfícies em que são
@@ -701,15 +704,15 @@ theorem charuto_isento (p : Produto) (h : p.categoria = .charuto) :
   simp [exigeAdvertenciaTexto, isentoDeMensagemECombinada, exigeAdvertenciaCombinada, paraFumar, semCombustao,
     categoriaEfetiva, h]
 
-/-- Finding (reading: 45 cm^2 replaces the percentage): on a 150 cm^2 surface the text warning covers 60 cm^2, on a 151 cm^2 one
-only 45 cm^2. -/
+/-- Finding that depends on the reading. If 45 cm^2 replaces the percentage, a text warning covers
+60 cm^2 on a 150 cm^2 surface and only 45 cm^2 on a 151 cm^2 one: a step, but a rule with effect. -/
 theorem art11C_n9_degrau : texto11C 15000 > texto11C 15100 := by decide
 
 /-- A general warning on a surface just above 150 cm^2 (45 cm^2) covers less than 30 % of 15100 mm^2 (45,3 cm^2). -/
 theorem art11C_n9_geral_menos_de_30 : geral11C 15100 < 30 * 15100 := by decide
 
-/-- Finding (reading: 45 cm^2 is a minimum): the paragraph never changes the area, since 30 % of anything above 150 cm^2 is
-already above 45 cm^2. -/
+/-- Finding that depends on the reading. If 45 cm^2 is a minimum, n.º 9 never changes the area,
+since 30 % of anything above 150 cm^2 is already above 45 cm^2. Not so if it is a fixed area. -/
 theorem art11C_n9_leitura_minimo_inutil (s : Nat) :
     area45Minimo 30 s = 30 * s ∧ area45Minimo 40 s = 40 * s := by
   unfold area45Minimo

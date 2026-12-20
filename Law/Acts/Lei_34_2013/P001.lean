@@ -44,11 +44,13 @@ record and contracts), 41 (company requirements, minimum share capital), 43 (app
 * Art. 52 n.º 1: the request may be made on any day from 90 days before expiry up to and including the day of expiry.
 
 ## Findings
-* `art47_n5_ref`: art. 47 n.º 5 lets the "prazo para entrega dos elementos referidos no número anterior" be extended,
-  but the number before is n.º 4 (insurance conditions fixed by portaria), which contains no elements to be delivered
-  and no deadline; the 90 days and the elements are in n.º 3 (compare arts. 48 n.º 3, 49 n.º 3 and 50 n.º 3, where
-  "número anterior" is the right number). Read literally the alvará deadline cannot be extended (90 days); read
-  with the evident meaning it can (up to 180 days). The theorem shows the two readings give different outcomes.
+* `art47_n5_ref`: art. 47 n.º 5 has the wrong reference. It lets «O prazo para entrega dos elementos
+  referidos no número anterior» be extended, but the number before is n.º 4 (insurance conditions
+  fixed by portaria), with no elements to deliver and no deadline; the elements and the «prazo de 90
+  dias seguidos» are in n.º 3. Arts. 48 n.º 3, 49 n.º 3 and 50 n.º 3 have the same clause with the
+  right number. Only the reference is wrong: n.º 5 is read as n.º 3 and the deadline can be
+  extended, up to 180 days. The theorem compares that with the printed reference, whose result is
+  not claimed as an effect.
 
 ## Left out
 Art. 7 n.ºs 2 (as a rule: only the 180-day limit is encoded), art. 8 n.ºs 7 (portaria), art. 11 n.ºs 2 and 5 (content of
@@ -737,10 +739,11 @@ def decisaoFormadoraCaduca (diasDesdeNotificacao : Nat) (prorrogado causaImputav
 requirements of the trainers have been communicated and verified. -/
 def acaoFormacaoPermitida (requisitosFormadoresComunicadosEVerificados : Bool) : Bool := requisitosFormadoresComunicadosEVerificados
 
-/-- Finding: art. 47 n.º 5 read literally, the deadline of the alvará cannot be extended (90 days), while arts. 48 n.º 3,
-49 n.º 3 and 50 n.º 3 allow 180 days, and the meaning of n.º 5 is the same. The two readings give different outcomes: an
-applicant 100 days after notification, who asked for the extension, keeps the authorisation under reading A and loses it
-under reading B. -/
+/-- Finding: the reference of art. 47 n.º 5 to «número anterior» is wrong, and n.º 3 is meant. The
+theorem shows that the reference matters: with n.º 3 the deadline goes up to 180 days, as in arts.
+48 n.º 3, 49 n.º 3 and 50 n.º 3, and an applicant 100 days after notification, who asked for the
+extension, keeps the authorisation; with the printed number there would be no extension (90 days).
+It is not claimed that the deadline cannot be extended. -/
 theorem art47_n5_ref :
     prazoMaximoAlvaraSentido = 180 ∧ prazoMaximoAlvaraLiteral = 90 ∧
     autorizacaoAlvaraCaduca 100 true true = false ∧ autorizacaoAlvaraCaduca 100 false true = true := by decide
