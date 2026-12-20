@@ -41,10 +41,15 @@ import Law.Common
 * Judgments ("julgar conveniente", "pertinente", "imputável") are `Bool` inputs.
 
 ## Findings
-* Art. 18 n.ºs 5/8: unlike n.º 6, n.º 5 attaches no consequence to a raise below the 10 000 000$00 minimum, yet n.ºs 8 and
-  10 refer to "casos previstos nos n.os 5, 6 e 7" as if n.º 5 defined a defective revision. Read literally, a short raise
-  stands (`shortRaise_stands_literally`) and n.º 8 bars from further revision any bidder who raises the maximum, even
-  validly (`literal_bars_valid_raiser`), so each bidder can lead at most once.
+* Art. 18 n.º 5 (`shortRaise_stands_literally`): depends on the reading. N.º 5 asks for «um
+  acréscimo mínimo de 10000000$00» and, unlike n.º 6 («considerando-se como inexistentes se tal
+  acontecer»), does not say what happens to a shorter raise:
+  - it stands as the new offer;
+  - it does not change the top bid, and the bidder cannot revise again, because n.º 8 covers the
+    «casos previstos nos n.os 5, 6 e 7». The later RCM 73/1996 art. 29 n.º 5 says so for the same
+    rule: «considerando-se como inexistente se tal não acontecer».
+  `literal_bars_valid_raiser` is not a finding: n.º 8 cannot bar a bidder who raises validly,
+  because n.os 1, 3 and 10 a) provide for successive rounds. The act is of 1993 and is spent.
 * Art. 10 n.ºs 2-4: n.ºs 2-3 subject the successor under art. 25 n.º 3 to forfeiture of its provisional caução, but
   n.º 4 releases the cauções of all losing bidders within 5 working days of the art. 21 n.º 2 notification, while the
   art. 25 n.º 3 succession (failure to sign the contract) can only arise later (`successor_caucao_released_first`).
@@ -382,7 +387,8 @@ def barredIntended : Revision → Bool
   | .noOffer | .belowOrChanged | .shortRaise => true
   | _ => false
 
-/-- Finding: read literally, a raise of 1$00 over the maximum stands as the new offer. -/
+/-- Finding that depends on the reading: n.º 5 does not say what happens to a raise of 1$00 over the
+maximum. It may stand as the new offer, or leave the previous one valid. -/
 theorem shortRaise_stands_literally (m prev : Int) :
     classify m true (some (m + 1)) = .shortRaise ∧
     effectiveLiteral prev (some (m + 1)) .shortRaise = m + 1 ∧
@@ -395,7 +401,8 @@ theorem shortRaise_stands_literally (m prev : Int) :
   have h3 : ¬ (m + 1 ≥ m + 10000000) := by omega
   simp [h1, h2, h3]
 
-/-- Finding: read literally, n.º 8 bars a bidder who validly raised the maximum from any further revision. -/
+/-- Not a finding: by the letter alone, n.º 8 would bar a bidder who validly raised the maximum, but
+that contradicts the successive rounds of n.os 1, 3 and 10 a). -/
 theorem literal_bars_valid_raiser (m : Int) :
     classify m true (some (m + minIncrement)) = .raises ∧
     barredLiteral .raises = true ∧ barredIntended .raises = false := by

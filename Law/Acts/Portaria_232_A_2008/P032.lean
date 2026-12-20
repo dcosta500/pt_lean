@@ -53,12 +53,12 @@ import Law.Common
 * 68-D: n.º 4 (boundary parcels up to 3 ha) is revoked, so for baldio forest supports a parcel must be inside the area.
 
 ## Findings
-* `art59n3_readings_differ`: art. 59 n.º 3 says «Para efeitos das alíneas b) e d) do n.º 1 é obrigatória a candidatura
-  de pelo menos 50 % das superfícies de bosquetes». N.º 1 has only al. a) and b); al. b) is the PIP, required of every
-  applicant. Read literally, the 50 % bosquetes duty applies to all four supports (scrub and riparian included) through
-  n.º 1 b); the evident intent (parallel art. 46 n.º 3, which cites "alíneas c) e e) do n.º 2") is n.º 2 b) and d)
-  ("maciços" and "corredores"). The theorem gives a scrub applicant eligible under the intended reading and not under the
-  literal one. Depends on reading the cross-reference literally.
+* `art59n3_readings_differ`: art. 59 n.º 3 says «Para efeitos das alíneas b) e d) do n.º 1 é
+  obrigatória a candidatura de pelo menos 50 %» of the bosquetes. N.º 1 has no alínea d), and its
+  alínea b) is the PIP, required of every applicant. Only the reference is wrong: the target is
+  n.º 2 b) and d) («maciços, bosquetes ou núcleos» and «corredores ecológicos»), as in the parallel
+  art. 46 n.º 3 («Para efeitos das alíneas c) e e) do n.º 2»). The duty does not extend to the four
+  supports. The theorem compares this with the letter alone, for a scrub applicant.
 
 ## Notes (not findings)
 * `formula63_implies_2CN`: when the formula applies (SF > 10 ha) it is stricter than 2 CN/ha, so n.º 1 b) adds nothing
@@ -478,7 +478,8 @@ def art59n6 (cs : List PlanChange) : Bool := plansKept cs
 def eligible59 (n3 : ForestAid → ForestApplicant → Bool) (aid : ForestAid) (ap : ForestApplicant) (s : Surface) : Bool :=
   art59n1 ap && occupation59 aid s && n3 aid ap && art59n5 ap.parcels && art59n6 ap.pipChanges
 
-/-- Finding: the two readings of art. 59 n.º 3 differ for a scrub applicant who applies for none of its bosquetes. -/
+/-- Finding: art. 59 n.º 3 cites n.º 1 instead of n.º 2. By the letter alone, a scrub applicant who
+applies for none of its bosquetes would not be eligible; with the right reference it is. -/
 theorem art59n3_readings_differ :
     ∃ ap s, eligible59 art59n3 .scrub ap s = true ∧ eligible59 art59n3Literal .scrub ap s = false :=
   ⟨⟨[⟨100, true, false, true, true, true, false⟩], true, ⟨true, true, false, false⟩, [], 0, 100⟩,

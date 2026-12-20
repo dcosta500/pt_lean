@@ -36,12 +36,17 @@ and of anchor projects).
   limites") are `Bool` inputs. "Tenham tido início depois de 1 de Julho de 1999" is strict.
 
 ## Findings
-* `art47_sem_caducidade_ab`: art. 47 n.º 3 makes the decision lapse when the contract is not signed «no prazo de
-  20 dias úteis contados da data da notificação a que se refere o n.º 6 do artigo anterior». Art. 46 applies only to
-  projects of art. 17 c) and d); for projects of a) and b) the draft contract is sent under art. 40 n.º 8, which
-  art. 47 n.º 1 cites but n.º 3 does not. Read literally, a/b projects (including the joint projects of n.º 2) have no
-  deadline to sign and their decision never lapses. Depends on reading the cross-reference literally (no analogy to
-  art. 40 n.º 8).
+* `art47_sem_caducidade_ab`: depends on the reading. Art. 47 n.º 3 makes the decision lapse when the
+  contract is not signed «no prazo de 20 dias úteis contados da data da notificação a que se refere
+  o n.º 6 do artigo anterior». Art. 46 applies only to projects of art. 17 c) and d); for projects
+  of a) and b) the draft contract is sent under art. 40 n.º 8, which art. 47 n.º 1 cites but n.º 3
+  does not.
+  - literal: projects of a) and b) (with the joint projects of n.º 2) have no deadline to sign and
+    their decision never lapses;
+  - the 20 days run from the sending of the draft in both cases, because n.º 3 speaks of the
+    contract of n.º 1, for every project, and art. 40 n.º 8 has the same words as art. 46 n.º 6. No
+    defect.
+  The incentive scheme is of 2000-2006.
 
 ## Notes (not findings)
 * Art. 47 n.º 3 calls art. 46 n.º 6 a "notificação"; the notification is n.º 5, n.º 6 is the sending of the draft.
@@ -298,8 +303,9 @@ def caducaDecisao (k : Alinea) (dia46n6 : Nat) (prorrogado imputavel : Bool) (as
       | none => true
       | some d => prazoContrato s prorrogado < d
 
-/-- Finding: read literally, a decision on an art. 17 a) or b) project never lapses, however late (or never) the
-contract is signed and whoever is to blame. -/
+/-- Finding that depends on the reading: if art. 47 n.º 3 is read literally, a decision on an
+art. 17 a) or b) project never lapses. If the 20 days also run from the sending of the draft of
+art. 40 n.º 8, it does. -/
 theorem art47_sem_caducidade_ab (k : Alinea) (hk : k = .a ∨ k = .b) (n : Nat) (pr imp : Bool)
     (ass : Option Nat) : caducaDecisao k n pr imp ass = false := by
   rcases hk with rfl | rfl <;> rfl

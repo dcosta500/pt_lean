@@ -38,11 +38,12 @@ guarantee, availability cap, total payments ≤ aid), 18 (start within 90 days, 
   within modernisation operations), so this is a note; the predicate takes the cited typology as is.
 
 ## Findings
-* Art. 8 n.os 2 and 3 cap "a despesa elegível prevista na subalínea xv) [resp. xvi), xvii) e xviii)] da alínea c) do
-  [número anterior / n.º 1]". Alínea c) of n.º 1 has no subalíneas; the listed items are in alínea d) (n.º 4 b) ii) of
-  the same article cites "subalínea xv) da alínea d) do n.º 1" correctly). Read literally the caps bind nothing, so
-  refrigerated vehicles and audits / supervision / guarantees of productive operations are uncapped
-  (`capsN2N3_literal_vazio`, `capsN2N3_leituras_diferem`). Depends on reading the cross-reference literally.
+* Art. 8 n.os 2 and 3 cap the eligible expense of subalínea xv) and of subalíneas xvi), xvii) and
+  xviii) «da alínea c)» of n.º 1. Alínea c) has no subalíneas; the listed items are in alínea d), as
+  n.º 4 b) ii) («subalínea xv) da alínea d) do n.º 1») and the base of the same two caps
+  («subalíneas i) a xiv) da alínea d)») say. Only the reference is wrong: the caps of 20 %
+  (refrigerated vehicles) and 8 % (audits, supervision, guarantees) do apply.
+  `capsN2N3_literal_vazio` and `capsN2N3_leituras_diferem` compare them with the letter alone.
 
 ## Left out
 Anexos I, II and III (financial-capacity test and score scales), the typologies of art. 4 and art. 6 (only used as
@@ -260,7 +261,7 @@ subalíneas of alínea c) of n.º 1, which has none, so nothing is capped. -/
 def capsN2N3Literal (d : DespesasProdutivas) : Cents × Cents :=
   (max 0 d.veiculosXV, max 0 d.estudosXVIaXVIII)
 
-/-- Under the literal reading the caps never reduce anything. -/
+/-- By the letter alone, with its wrong alínea, the caps would never reduce anything. -/
 theorem capsN2N3_literal_vazio (d : DespesasProdutivas) (h1 : 0 ≤ d.veiculosXV) (h2 : 0 ≤ d.estudosXVIaXVIII) :
     capsN2N3Literal d = (d.veiculosXV, d.estudosXVIaXVIII) := by
   unfold capsN2N3Literal
@@ -268,8 +269,9 @@ theorem capsN2N3_literal_vazio (d : DespesasProdutivas) (h1 : 0 ≤ d.veiculosXV
   unfold Cents at *
   omega
 
-/-- The readings differ: 100 000 € of base items with 50 000 € of vehicles and 30 000 € of studies gives 20 000 € and
-8 000 € eligible under the intended reading, the full amounts under the literal one. -/
+/-- Finding: n.os 2 and 3 cite alínea c) instead of d). 100 000 € of base items with 50 000 € of
+vehicles and 30 000 € of studies gives 20 000 € and 8 000 € eligible; the letter alone would give
+the full amounts. -/
 theorem capsN2N3_leituras_diferem :
     capsN2N3 ⟨10000000, 5000000, 3000000⟩ = (2000000, 800000) ∧
     capsN2N3Literal ⟨10000000, 5000000, 3000000⟩ = (5000000, 3000000) := by decide

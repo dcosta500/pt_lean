@@ -38,10 +38,13 @@ poles, partnerships, ≥ 150 final recipients, storage temperatures). Nothing is
   "o somatório do adiantamento com os pagamentos intermédios"; with the 15 % advance of 73 n.º 2 the pre-balance
   payments may reach 100 % and the "saldo, de 15 %" overruns the approved amount: `cap73_overrun` vs `cap59_leaves_saldo`
   (reading: the advance is not netted against interim payments — art. 73 says nothing about netting).
-* Art. 34 n.º 14 anchors the 5-b.d. payment request on "as datas de tomada de decisão previstas nos n.os 3, 4 e 7":
-  n.º 4 contains no decision, and the final-balance decision is in n.º 9, so read literally the final-balance payment
-  request has no deadline although n.º 14 names it (`finalBalance_unanchored`). Same renumbering slip in n.º 6 ("prazo
-  fixado no número anterior": n.º 5 fixes none; the decision deadline is in n.º 3) — modelled on the n.º 3 deadline.
+* Art. 34 n.º 14 counts the 5 b.d. of the payment request from «as datas de tomada de decisão
+  previstas nos n.os 3, 4 e 7», but n.º 4 contains no decision, and the final-balance decision is in
+  n.º 9. Only the numbering is wrong, the period is not lost: n.º 14 itself says that it covers the
+  requests «de reembolso e de saldo final», and DL 159/2014 art. 25 n.º 9 sets a general limit of 45
+  b.d. for the payment. `finalBalance_unanchored` shows what the letter alone would leave out. Same
+  slip in n.º 6 («prazo fixado no número anterior»: n.º 5 fixes none; the decision deadline is in
+  n.º 3), modelled on the n.º 3 deadline. The republication in Portaria 42/2022 has both slips.
 
 ## Notes (not findings)
 * Art. 48 n.º 2 gives 45 b.d. for the final-balance decision, art. 34 n.º 9 gives 60 b.d. (once-only suspension vs
@@ -203,7 +206,8 @@ def anchoredN14 (literal : Bool) : DecisionKind → Bool
 def paymentRequestDeadline (literal : Bool) (C : Cal) (k : DecisionKind) (decisionDay : Nat) : Option Nat :=
   if anchoredN14 literal k then some (bizAfter C decisionDay 5) else none
 
-/-- Finding: read literally, n.º 14 leaves the final-balance payment request without deadline. -/
+/-- Finding: the list of n.º 14 misses the final-balance decision, which is in n.º 9. The error is
+in the numbering only; the 5 business days apply to it (`literal = false`). -/
 theorem finalBalance_unanchored (C : Cal) (d : Nat) :
     paymentRequestDeadline true C .finalBalance d = none ∧
     paymentRequestDeadline false C .finalBalance d = some (bizAfter C d 5) := by

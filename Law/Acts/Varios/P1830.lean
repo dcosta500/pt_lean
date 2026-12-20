@@ -46,11 +46,13 @@ DLR 9/2012/A art. 24 (reference-only: procedure and coima measure under DL 433/8
   and of Portaria 162/2020 (its art. 7: 2020-07-01) were read from the DB.
 
 ## Findings
-* Portaria 403-B/2015 art. 18 n.º 3: «não pode ser inferior ao montante da taxa mínima por lote fixada no artigo
-  17.º», but art. 17 was revoked by Portaria 173/2020 art. 2 (in force 2020-07-18), which left art. 18 n.º 3 unchanged.
-  Read literally the floor now points to no amount: either it is dead (no floor) or the revoked 7,50 € survives by
-  static reference. The two readings give different fees for every small lot
-  (`floor_readings_differ`, `floor_dead_under_dynamic_reading`).
+* Portaria 403-B/2015 art. 18 n.º 3: «não pode ser inferior ao montante da taxa mínima por lote
+  fixada no artigo 17.º». Art. 17 set 7,50 € until Portaria 173/2020 art. 2 revoked it (in force
+  2020-07-18); art. 18 did not change, so only since that date does the reference point to a revoked
+  article. The act does not say what follows: no floor, or the 7,50 € by static reference. The two
+  give different fees for every small lot (`floor_readings_differ`,
+  `floor_dead_under_dynamic_reading`). Portaria 173/2020 is not in the DB, so it was not possible to
+  see if it has a transitional rule.
 * DL 163/2006 art. 9 n.ºs 1-2: «anterior a 22 de Agosto de 1997» / «posterior a 22 de Agosto de 1997». A building whose
   construction started on 22 August 1997 itself falls under neither number, so it has no adaptation deadline and
   art. 9 n.º 4 never sanctions it (`adaptation_gap_on_1997_08_22`). Depends on reading "anterior"/"posterior" as
@@ -164,14 +166,15 @@ the case share of the base fee, never below the floor. -/
 def returnFee (rd : FloorReading) (c : ReturnCase) (base : Cents) : Int :=
   max (scaled base (returnRate c)) (returnFloor rd)
 
-/-- Finding: for every lot whose base fee is below 15 €, the two readings of art. 18 n.º 3 give different fees. -/
+/-- Finding: for every lot whose base fee is below 12,50 €, the two readings of art. 18 n.º 3 in the
+text in force since 2020-07-18 give different fees. -/
 theorem floor_readings_differ (c : ReturnCase) (base : Cents) (h0 : 0 ≤ base) (h : base < 1250) :
     returnFee .dynamic c base < returnFee .static c base := by
   unfold Cents at *
   cases c <;> simp only [returnFee, returnFloor, returnRate, scaled, revokedMinimumPerLot, Int.max_def] <;>
     split <;> omega
 
-/-- Under the dynamic reading n.º 3 never changes the fee (dead clause). -/
+/-- Under the dynamic reading, n.º 3 no longer changes the fee since the revocation of art. 17. -/
 theorem floor_dead_under_dynamic_reading (c : ReturnCase) (base : Cents) (h0 : 0 ≤ base) :
     returnFee .dynamic c base = scaled base (returnRate c) := by
   unfold Cents at *

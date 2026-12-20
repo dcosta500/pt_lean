@@ -51,12 +51,13 @@ import Law.Common
   but a conviction of 6 months or more is not among the listed facts (III covers only property crimes), so the
   heavier offender clears the list (`dl19_heavier_conviction_not_listed`). The idoneidade test of art. 4 a) (open
   textured) may still exclude him; the finding depends on reading the list as the facts to be proved absent.
-* DL 195/99 arts. 6-B n.º 2 and 6-C n.º 1: the supplier may deposit unclaimed sums «nos dois meses posteriores ao
-  prazo previsto no n.º 8 do artigo 6.º» (read as art. 6-A n.º 8: 2016-06-30, so up to 2016-08-30), while the
-  consumer may claim at the DGC only once that is done («Cumprido o estabelecido no artigo anterior») and only «até
-  ao dia 31 de julho de 2016». A lawful deposit in August 2016 leaves the consumer no day to claim
-  (`dl195_lawful_deposit_blocks_claim`). Read literally, art. 6 n.º 8 is revoked (DB), so the deposit window has no
-  anchor at all.
+* DL 195/99 art. 6-B n.º 2: the suppliers deposit the unclaimed sums «nos dois meses posteriores ao
+  prazo previsto no n.º 8 do artigo 6.º», and art. 6 n.º 8 is «(Revogado)» in the text in force.
+  Only the reference is stale, and it had a target: Portaria 1340/2008 (preamble) describes the
+  180-day period to claim of the wording of DL 100/2007, and its art. 3 shows that by 2008 the
+  unclaimed sums already formed the capital of the fund. `dl195_lawful_deposit_blocks_claim` is not
+  a finding: the conflict with the «31 de julho de 2016» of art. 6-C n.º 1 comes from the choice of
+  this module to read the reference as art. 6-A n.º 8.
 * Lei 113/2009 art. 2 n.º 6: foreign decisions «equivalentes às previstas nas alíneas do n.º 3»; n.º 3 has no
   alíneas (the list is in n.º 4). Read literally, no foreign decision qualifies and the rule is empty
   (`lei113_foreign_literal_empty`); reading n.º 4 gives the evident rule.
@@ -469,7 +470,9 @@ def dl195_claimAdmissible (deposit c : Date) (hasDeclaration : Bool) : Bool :=
 
 theorem dl195_deposit_deadline_date : dl195_depositDeadline = ⟨2016, 8, 30⟩ := by decide
 
-/-- A lawful deposit on 2016-08-15 leaves no admissible claim date (finding). -/
+/-- Not a finding: the conflict comes from reading the stale reference of art. 6-B n.º 2 as art. 6-A
+n.º 8, a choice of this module (see the header). With it, a deposit on 2016-08-15 leaves no
+admissible claim date. -/
 theorem dl195_lawful_deposit_blocks_claim :
     dl195_depositLawful ⟨2016, 8, 15⟩ = true ∧
     ∀ c : Date, dl195_claimAdmissible ⟨2016, 8, 15⟩ c true = false := by
