@@ -36,14 +36,19 @@ import Law.Common
   later (clamped to the month's last day). Money is in cents (`Law.Cents`).
 
 ## Findings
-* `art17_n3_inherent_seats`: art. 17 n.º 3 makes breach of art. 17 n.º 2 b)/c) a ground for "imediata exoneração dos
-  membros da comissão diretiva ou do gestor", unless the "entidade responsável pela respetiva designação" keeps them by
-  reasoned decision. But art. 14 n.º 5 and 6 make the presidents of the regional-programme commissions (and the
-  president and non-executive member of the assistência técnica commission) members by inherence, and art. 14 n.º 7
-  excludes exactly them from dismissal; they have no designating entity. Read literally, art. 17 n.º 3 covers
-  four seats that nothing in the decree-law allows to be dismissed (`inherent_seats_not_dismissible`). Depends on the
-  reading that "membros da comissão diretiva" in art. 17 n.º 3 includes the inherent seats (the text does not exclude
-  them).
+* `art17_n3_inherent_seats`, `inherent_seats_not_dismissible`: depends on the reading. Art. 17 n.º 3
+  makes the breach of art. 17 n.º 2 b) or c) a ground for the «imediata exoneração dos membros da
+  comissão diretiva ou do gestor», unless they are kept by the «entidade responsável pela respetiva
+  designação». Four seats are held by inherence (art. 14 n.º 5 and 6: the presidents of the
+  regional-programme commissions, and the president and the non-executive member of the assistência
+  técnica commission). Art. 14 n.º 7 leaves them out of those who «são livremente exonerados», and
+  nobody designates them.
+  - «membros da comissão diretiva» includes these four seats, and they can be dismissed only under
+    art. 14 n.º 7: art. 17 n.º 3 then orders a dismissal that nothing else provides for;
+  - n.º 3 is only about designated members, since it speaks of the entity that designates them. No
+    defect;
+  - n.º 3 is itself the ground to dismiss also those who hold a seat by inherence: art. 14 n.º 7
+    excludes only their free dismissal. No defect.
 
 ## Left out
 Art. 9 (all but n.º 3 f)), art. 11 (all but n.º 1 e), n.º 2) are competence lists without decidable condition; art. 14
@@ -173,8 +178,10 @@ def art17GapSeats : List (Programa × Role) :=
   Programa.all.flatMap fun p => (seats p).filterMap fun r =>
     if coveredByArt17n3 r && !freelyDismissible p r then some (p, r) else none
 
-/-- FINDING. Art. 17 n.º 3 demands "imediata exoneração" for commission members, but four seats are covered by it
-and cannot be dismissed under art. 14 n.º 7, and have no designating entity either. -/
+/-- Finding that depends on the reading. Art. 17 n.º 3 orders the «imediata exoneração» of
+commission members, but four of the seats are held by inherence: art. 14 n.º 7 excludes them from
+free dismissal, and they have no designating entity. No defect if n.º 3 covers only designated
+members, or if it is itself the ground for dismissal. -/
 theorem art17_n3_inherent_seats :
     art17GapSeats = [(.regionalNCA, .presidente), (.regionalLA, .presidente),
                      (.assistenciaTecnica, .presidente), (.assistenciaTecnica, .vogalNaoExecutivo)] := by decide

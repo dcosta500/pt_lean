@@ -31,8 +31,13 @@ import Law.Common
   have decision rules.
 
 ## Findings
-* `Law.Acts.DL_79_2011.P001.notIndemne_has_no_infected_part` / `notIndemne_cannot_expedite`: anexo10 art. 9 n.º 1 calls
-  "não indemne" a territory with no evidence/vaccination, which makes the "infected part" of n.º 3 empty and n.º 2 vacuous.
+* `Law.Acts.DL_79_2011.P001.notIndemne_has_no_infected_part` / `notIndemne_cannot_expedite`: the
+  definition of anexo10 art. 9 n.º 1 is inverted. It calls «estado não indemne de peste equina» the
+  state where, «por ausência de qualquer evidência clínica, serológica ou epidemiológica», the
+  disease was not found in two years and nobody was vaccinated in 12 months, which describes a state
+  that is free of it; n.º 3 defines the infected part by the opposite facts. It is not claimed that
+  n.os 2 and 3 are without effect: the theorems only show what the definition gives to the letter,
+  and with the «não» taken out of n.º 1 both numbers have an object.
 * `Law.Acts.DL_79_2011.P001.literal_i_excludes_young_uncastrated`: depends on the reading. Anexo
   art. 10 n.º 1 i) asks for animals to «Ser provenientes de um efectivo bovino indemne de brucelose
   e ter mais de 12 meses de idade, no caso dos animais não castrados».
@@ -603,8 +608,9 @@ def importEquidOk (art15Ok adoptedSanitaryConditionsMet : Bool) (monthsFreeVesic
 
 /-! ## Theorems -/
 
-/-- Finding: under the literal art. 9 n.º 1, a "não indemne" territory has no infected part (n.º 3), so n.º 2 allows
-no dispatch from it. -/
+/-- Finding: the definition of art. 9 n.º 1 is inverted. Taken to the letter, a "não indemne"
+territory has no infected part (n.º 3), which shows that n.º 1 describes the state that is free of
+the disease. -/
 theorem notIndemne_has_no_infected_part (parts : List Part) (h : notIndemne parts = true) :
     ∀ p ∈ parts, partInfected p = false := by
   intro p hp

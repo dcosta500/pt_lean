@@ -601,9 +601,11 @@ theorem art44_art11_uncited :
 theorem art45_art13_uncited :
     art13Letters.filter (fun d => !(art45Offences.any fun p => d ∈ art45Art13Links p.1 p.2)) = ['c'] := by decide
 
-/-- FINDING: the duties a mandate may not cover (art. 12 n.º 2) and the duties whose delegation is an
-offence (art. 44 n.º 2 o)) differ: delegating e) is sanctioned though permitted; delegating b) is forbidden
-but not sanctioned. -/
+/-- FINDING: the duties a mandate may not cover (art. 12 n.º 2) and the duties whose delegation is
+an offence (art. 44 n.º 2 o)) differ: delegating e) is listed as an offence though permitted;
+delegating b) is forbidden but not listed. Art. 44 n.º 2 o) also asks for a breach of art. 12 n.º 2
+(«em violação do disposto»), which `art44_2o_applies` does not encode: with it, the mention of e)
+has no effect. -/
 theorem mandate_sanction_mismatch :
     art44MandateDuties.filter (fun d => d ∉ nonDelegableDuties) = ['e'] ∧
     nonDelegableDuties.filter (fun d => d ∉ art44MandateDuties) = ['b'] := by decide

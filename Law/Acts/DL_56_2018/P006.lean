@@ -34,7 +34,7 @@ not in the text). "Immediately" ("imediatamente") is read as the same day.
   `renovacoes_leituras` shows the totals each allows.
 * 255 n.º 2: the maximum is raised to the greater of the two values only if that exceeds the legal maximum
   (a "elevação"); `withinMax` encodes it without division. 259 n.º 2 (not in this batch) halves the limits for
-  negligence; it is used only in the finding below.
+  negligence; it is used only in the theorems of the notes below.
 * 261 n.º 3: "infração dessa natureza" is read as a previous conviction for a very serious contraordenação.
 * 263 n.º 4: the costs are divided in equal parts among all arguidos; each convicted arguido owes one part
   (integer division, cents lost in rounding are not charged). n.º 6 is computed in tenths of UC and then in cents,
@@ -47,14 +47,18 @@ not in the text). "Immediately" ("imediatamente") is read as the same day.
 * 275: "coima até" is read as the abstract maximum of the frame that applies to the offence.
 
 ## Findings
-* 275 n.º 5, natural persons: "coima até (euro) 500 000,00, tratando-se de pessoas singulares". The frames of artigo 255
-  n.º 1 are the same for natural and legal persons, and the lowest maximum anywhere in the Regime, a grave offence
-  committed with negligence (259 n.º 2: halved), is €1 250 000. Under the reading that "puníveis com coima até" is the
-  abstract maximum, the 30-month cap of n.º 5 can never apply to a natural person, only the 5-year cap of n.º 6:
-  `n5_pessoa_singular_inalcancavel`. (For legal persons n.º 5 is reachable only for graves with negligence:
-  `n5_pessoa_coletiva_so_graves_negligentes`.) Depends on reading "coima até" as the abstract maximum and on ignoring
-  the special attenuation of an attempt (259 n.º 3), whose reduction is not given in the text.
+None. Anexo II republishes the RGOIC, which DL 27/2023 art. 9.º a) revoked («São revogados: a) O
+RGOIC»), in force since 2023-05-29; the DB prints it here without that mark.
 
+## Notes (not findings)
+* `n5_pessoa_singular_inalcancavel`: 275 n.º 5 sets a 30-month cap for a «coima até (euro) 500
+  000,00, tratando-se de pessoas singulares». If "coima até" is the abstract maximum, no natural
+  person is within it, because the lowest maximum of the Regime, a grave offence committed with
+  negligence (259 n.º 2: halved), is €1 250 000; only the 5-year cap of n.º 6 applies. (The special
+  attenuation of an attempt, 259 n.º 3, is ignored: the text does not give its reduction.) Withdrawn
+  as a finding: it concerns the text of the revoked RGOIC.
+* `n5_pessoa_coletiva_so_graves_negligentes`: for legal persons n.º 5 is reachable only for graves
+  with negligence. The same revoked text.
 ## Left out
 Pure duties of information and organisation (the content of the notifications to ESMA and other authorities, 250
 n.os 1, 3 to 5, 252 n.os 1 and 2, the transmission of the process), the substantive content of the documents (237-A
@@ -638,9 +642,10 @@ def maxCapHalvedThenRaised (s : Severity) (neg : Bool) (benefit : Int) (turnover
   let base := if neg then frameMax s / 2 else frameMax s
   max (max base (3 * benefit)) (if s = .muitoGrave then turnover / 10 else 0)
 
-/-- FINDING (275 n.º 5, pessoas singulares). Whatever the offence, negligence, benefit or turnover, and in either
-order of applying 255 n.º 2 and 259 n.º 2, the abstract maximum exceeds €500 000, so the 30-month limit for natural
-persons never applies: only the 60 months (120 with an appeal to the Constitutional Court). -/
+/-- 275 n.º 5, pessoas singulares (not a finding: the RGOIC was revoked by DL 27/2023). Whatever the
+offence, negligence, benefit or turnover, and in either order of applying 255 n.º 2 and 259 n.º 2,
+the abstract maximum exceeds €500 000, so the 30-month limit for natural persons never applies: only
+the 60 months (120 with an appeal to the Constitutional Court). -/
 theorem n5_pessoa_singular_inalcancavel (s : Severity) (neg : Bool) (benefit turnover : Int) :
     50000000 < maxCapRaisedThenHalved s neg benefit turnover ∧
     50000000 < maxCapHalvedThenRaised s neg benefit turnover ∧

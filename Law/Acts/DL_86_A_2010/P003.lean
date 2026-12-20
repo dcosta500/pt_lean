@@ -32,8 +32,15 @@
   the low-performance ones.
 
 ## Findings
-* `art207_B_e_C_sobrepostas`, `art207_B_quase_sempre_C`: the categories are presented as a subdivision, but every
-  category B motorcycle of at least 68,75 kg also meets the definition of category C.
+* `art207_B_e_C_sobrepostas`, `art207_B_quase_sempre_C` (art. 207 c)): depends on the reading. The
+  vehicles «subdividem-se numa das seguintes categorias», but every category B motorcycle of at
+  least 68,75 kg also meets the definition of category C, and only category D excludes the others
+  («que não pertençam às categorias B nem C»).
+  - the definitions are taken one by one: the same motorcycle is in two categories of a subdivision;
+  - B is the special class (up to 125 cm3 and 11 kW) and «numa» asks for a single category, so a
+    motorcycle in B is not in C. No defect;
+  - the overlap is accepted: art. 209 n.º 2 speaks of the «categoria ou categorias do veículo», and
+    arts. 208 to 210 give rules only for A and B. No defect.
 * `art202_marca_exacta_sem_resultado`: a sample burnt exactly to the 100 mm mark gets neither a length (n.º 10) nor a
   speed (n.º 11), although 202.º n.º 12 and 203.º n.º 1 count it as burnt to the mark. Depends on the literal reading
   of "para além dos 100 mm"; `art202_leitura_corrigida_total` shows that "até ou para além" closes the gap.
@@ -1065,12 +1072,15 @@ theorem art207_cobertura (v : Veiculo) :
     simp only [catA, catB, catC, catD]
     by_cases hb : (c ≤ 125 ∧ p ≤ 11000) <;> by_cases hc : (p ≤ 25000 ∧ 1000 * p ≤ 160 * m) <;> simp [hb, hc]
 
-/-- FINDING. The categories are not a subdivision: a 125 cm3, 11 kW motorcycle of 100 kg is in both B and C. -/
+/-- FINDING that depends on the reading: with the definitions taken one by one, a 125 cm3, 11 kW
+motorcycle of 100 kg is in both B and C. No defect if B, the special class, excludes C, or if a
+vehicle may have more than one category (art. 209 n.º 2). -/
 theorem art207_B_e_C_sobrepostas : catB (.motociclo 125 11000 100000) ∧ catC (.motociclo 125 11000 100000) := by
   simp [catB, catC]
 
-/-- FINDING, extent: a category B motorcycle is also in C whenever it weighs at least 68,75 kg in running order, and no
-smaller mass gives this for every power allowed in B. -/
+/-- Extent of the same overlap: a category B motorcycle also meets the definition of C whenever it
+weighs at least 68,75 kg in running order, and no smaller mass gives this for every power allowed in
+B. -/
 theorem art207_B_quase_sempre_C (m : Nat) :
     (∀ c p, catB (.motociclo c p m) → catC (.motociclo c p m)) ↔ 68750 ≤ m := by
   simp only [catB, catC]
