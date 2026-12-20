@@ -37,8 +37,11 @@ import Law.Societario.CSC
   that the bonds may lead to still needs its own resolution.
 
 ## Findings
-* CSC 366 n.º 5, "se não conduzir, imediata ou mediatamente, ao aumento do capital social e ou se o contrato de sociedade
-  não estabelecer quórum mais exigente": `leituras366_diferem` and `leituraOu366_aumento_sem_maioria_qualificada`.
+* CSC 366 n.º 5, "se não conduzir, imediata ou mediatamente, ao aumento do capital social e ou se o
+  contrato de sociedade não estabelecer quórum mais exigente": an ambiguity of drafting, "e ou"
+  (`leituras366_diferem`). Read as "e", the simple majority needs both conditions and no increase
+  passes without the qualified majority, in line with n.º 1. Only read as "ou" does an increase pass
+  with a simple majority (`leituraOu366_aumento_sem_maioria_qualificada`).
 * CSC 355 n.º 7, "por metade dos votos correspondentes a todos os obrigacionistas": `empate355`. It depends on reading
   "por metade" as "at least half" and the sentence as replacing the ordinary majority; if the ordinary majority is also
   required, or "metade" means more than half, there is no tie problem. `primeira_implica_segunda` shows that the two
@@ -1165,14 +1168,16 @@ def podeDeliberarAdministracao366 (autorizadaAEmitir : Bool) (limite : Option Ce
   autorizadaAEmitir && (limite.any fun l => decide (aumentoMaximoDaConversao ≤ l)) &&
   submetidoAFiscalizacao && (parecerFavoravel || aprovadoPelaAssembleia)
 
-/-- FINDING (n.º 5). The two readings of "e ou" differ exactly when one, and only one, of the two facts holds. -/
+/-- FINDING (n.º 5, an ambiguity of drafting). The two readings of "e ou" differ exactly when one,
+and only one, of the two facts holds. -/
 theorem leituras366_diferem (aumento exigente : Bool) :
     maioriaSimplesBasta366E aumento exigente ≠ maioriaSimplesBasta366Ou aumento exigente ↔ aumento ≠ exigente := by
   cases aumento <;> cases exigente <;> decide
 
-/-- FINDING (n.º 5). In the "ou" reading, if the articles are silent, bonds that lead to a capital increase through other
-securities pass with 51 votes against 49, which are not enough for the increase itself nor for bonds convertible
-directly into shares. -/
+/-- FINDING (n.º 5, only if "e ou" is read as "ou"; read as "e" it does not happen). If the articles
+are silent, bonds that lead to a capital increase through other securities pass with 51 votes
+against 49, which are not enough for the increase itself nor for bonds convertible directly into
+shares. -/
 theorem leituraOu366_aumento_sem_maioria_qualificada :
     ∃ v : Votacao366, aprovadaOutros366 maioriaSimplesBasta366Ou true false v ∧ ¬ aprovada366 v ∧
       ¬ aprovadaOutros366 maioriaSimplesBasta366E true false v :=

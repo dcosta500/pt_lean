@@ -56,13 +56,12 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
   runs from the later of that publication and the publication of the judgment.
 
 ## Findings
-* 117-G n.º 8 is an incomplete sentence: it opens with "se [...] os serviços do registo comercial detetarem indícios de
-  que a fusão prossegue fins abusivos" and ends without a main clause, so it does not say what the registry must or may
-  do. The same words are in the amending act (DL 114-D/2023 art. 2). What follows depends on the reading: n.º 7 b) (abuse
-  verified, "avaliação caso a caso") and n.º 9 (longer period) are the only effects the text states; if n.º 8 is read as
-  only describing how the assessment of n.º 7 b) is made, signs feed that assessment, and if it is read as a power of its
-  own, the text does not say which. The model gives signs no effect on the decision, only on the period
-  (`indicios_sem_estatuicao117G`); that is a modelling choice, not something the text settles.
+* 117-G n.º 8 is an incomplete sentence: it opens with "se [...] os serviços do registo comercial
+  detetarem indícios de que a fusão prossegue fins abusivos" and ends without a main clause, so it
+  does not say what the registry must or may do. The defect is one of drafting, seen in the text in
+  any reading; no theorem proves it. The effects the text does state are in n.º 7 b) (abuse
+  verified, "avaliação caso a caso") and n.º 9 (longer period). `indicios_sem_estatuicao117G` only
+  records a modelling choice: the signs have no effect on the decision, only on the period.
 
 ## Left out
 89 n.º 1 and 5, 98 n.º 4, 100 n.º 5, 100 n.º 6 as to other forms of notice, 115 n.º 5, 117 n.º 4, 117-C n.º 12,
@@ -920,8 +919,9 @@ def decisao117G (s : Situacao117G) (concedePrazo : Bool) : Decisao117G :=
   else if s.atosEFormalidadesCumpridos then .emite
   else if concedePrazo then .recusaComPrazoParaSuprir else .recusa
 
-/-- Finding (incomplete sentence in n.º 8): in the model, signs of abuse do not change the decision, because the text
-states no outcome for them; their only effect is on the period (n.º 9), where an extension needs them. -/
+/-- Modelling choice for the incomplete sentence of n.º 8 (it does not prove the gap, which is in
+the text): signs of abuse do not change the decision; their only effect is on the period (n.º 9),
+where an extension needs them. -/
 theorem indicios_sem_estatuicao117G :
     (∀ atos fins i j c, decisao117G ⟨atos, fins, i⟩ c = decisao117G ⟨atos, fins, j⟩ c) ∧
     fimControlo117G ⟨2026, 1, 15⟩ true true 3 ≠ fimControlo117G ⟨2026, 1, 15⟩ false true 3 := by

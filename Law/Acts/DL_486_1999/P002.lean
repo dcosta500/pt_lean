@@ -40,20 +40,26 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
 * 44 n.º 2, 48 n.º 1, 77 n.º 3: the text does not say when the period starts. It is counted from the change, from
   the decision and from the provisional registration.
 * 51 n.º 3: the 45 days run from the later of the publication and the last communication to a holder.
-* 64-A n.º 2 c): the declaration of insolvency is accepted as a trigger for any issuer ("nos demais casos" is not modelled); n.º 4 takes the earliest event.
-* 29-I n.º 1: read as a deadline of six months (see Findings).
+* 64-A n.º 2 c): the declaration of insolvency is accepted as a trigger for any issuer ("nos demais
+  casos" is not modelled); n.º 4 takes the earliest event.
+* 64-A n.º 1: "liquidação" is read in the sense of n.º 2 b). No event of n.º 2 is a solvent
+  voluntary dissolution, so for one the six months of n.º 4 have no start, but n.º 1 applies at
+  once, without a period.
+* 29-I n.º 1: "decorridos seis meses a contar do termo de cada exercício" is read as a deadline of
+  six months. To the letter it would be a first day with no last one, but the duty is "anualmente",
+  so this is loose drafting and not a conflict.
 * 79 n.º 3: the 90 days are a period for an act in court, so judicial holidays move its end; the three years are not.
 
 ## Findings
-None claimed. The three candidates of the author were examined and not kept as findings:
-* 29-I n.º 1 "decorridos seis meses": taken as the six-month deadline of the Transparency Directive scheme; the
-  duty is "anualmente", so the literal reading ("after six months", no last day) is a drafting looseness, not a
-  conflict in the law.
-* 44 n.º 3 sends to "alíneas a), b) e c) do número anterior", but n.º 2 has no alíneas. Plain cross-reference slip;
-  read as n.º 1 (`reproducedItems` is applied to the items of n.º 1).
-* 64-A n.º 1 covers issuers "em liquidação", but no event of n.º 2 is a solvent voluntary dissolution. n.º 1 itself
-  applies at once without a period, and "liquidação" is read in the bank-resolution sense of n.º 2 b); only the
-  six months of n.º 4 have no start for a voluntary liquidation.
+None. The three candidates of the author (29-I n.º 1, 44 n.º 3, 64-A n.º 1) are withdrawn: see the
+readings above and the observation below.
+
+## Observation on the consolidated text (not a finding)
+* 44 n.º 3: the consolidated text reproduces the register "quanto aos elementos referidos nas
+  alíneas a), b) e c) do número anterior e suas alterações", and n.º 2 has no alíneas. The
+  republication annexed to Lei 35/2018 (Anexo IV) says "quanto aos elementos referidos nas alíneas
+  a), b) e c) do n.º 1 e suas alterações". The difference is in the consolidation, not in the law;
+  `reproducedItems` is applied to the items of n.º 1.
 
 ## Noted, not claimed as findings
 * `mixed_debt_issuer_not_exempt`: 29-M n.º 1 b) and c) each say "apenas"; an issuer with one security of each kind
