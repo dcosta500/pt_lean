@@ -16,14 +16,18 @@ import Law.Common
   (`daysBefore`). "Até três dias antes" is read the same way. Periods in hours are plain hour counts.
 * Facts of judgment (art. 67 n.º 2 "sensivelmente superior", art. 59 n.º 1 expressions, gravity of fault) are Bool inputs
   or are left to the authority; only the bounds the text fixes are decided.
-* Art. 62 n.º 2: "entre 250 e 1000" is read inclusively at both ends, so that the bands overlap at the boundary; d) is
-  the number of fractions (incomplete ones count) of 2500 above 2500, and is not added to c) by the text.
+* Art. 62 n.º 2: "entre 250 e 1000" is read inclusively at both ends, so that the bands overlap at
+  250 and 1000 (`art62_overlap_at_250`, `art62_overlap_at_1000`; not a finding: with the lower end
+  excluded they do not); d) is the number of fractions (incomplete ones count) of 2500 above 2500,
+  and is not added to c) by the text.
 * Art. 85: "maioria dos membros da mesa" is strictly more than half of the members.
 * Art. 91 n.º 4: the 260 mm2 coalition symbol applies only with more than four parties.
 
 ## Findings
-* `art62_overlap_at_250`, `art62_gap_2200`: the bands a) to c) overlap at 250 and 1000 and leave 2001 to 2500 voters
-  without any stated minimum (reading: "entre ... e ..." inclusive; 2001 to 2500 is covered by no letter, d) starting only above 2500).
+* `art62_gap_2200`, `art62_gap_all`: art. 62 n.º 2 states no minimum for 2001 to 2500 voters: c) is
+  "Entre 1000 e 2000 eleitores" and d) "Acima de 2500 eleitores". For the same sites in local
+  elections LO 4/2000 art. 50 n.º 2 c) has "Entre 1000 e 2500 eleitores", which suggests a slip, but
+  it does not apply here.
 
 ## Left out
 * Purely organisational content (who convokes, who is notified) beyond the deadlines, the content of edital (art. 72, 82 n.º 2,

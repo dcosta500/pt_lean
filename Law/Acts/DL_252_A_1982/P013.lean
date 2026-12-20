@@ -52,9 +52,12 @@ import Law.Common
 * Art. 132 n.º 1 b)-d): the transition map for fiéis de tesoureiro uses "mais de 5 anos" and "menos de 5 anos" only:
   a fiel (segundo- or terceiro-oficial) with exactly 5 years of exercise, or a fiel of another rank with 5 years or
   more, falls in none of the alíneas (`tesoureiro_gap_exactly_five`, `tesoureiro_gap_other_rank`).
-* Art. 98 n.º 1 a): the subsidy is fixed only for transfers "dentro do continente" (60 days) and "entre o continente
-  e as regiões autónomas" (90 days); a transfer between the Alfândegas of Funchal and Ponta Delgada qualifies under
-  the opening words ("de uma alfândega para outra") but has no subsidy amount (`transferSubsidy_gap_between_islands`).
+* Art. 98 n.º 1 a) (depends on the reading): the subsidy is fixed only for transfers "dentro do
+  continente" (60 days) and "entre o continente e as regiões autónomas" (90 days). If the opening
+  words ("de uma alfândega para outra") give the right to it, a transfer between the Alfândegas of
+  Funchal and Ponta Delgada has no subsidy amount (`transferSubsidy_gap_between_islands`). If a)
+  limits the subsidy to its two cases, nothing is missing: between the islands only b) applies
+  (transport and insurance), as it does to every transfer.
 
 ## Notes (not findings)
 * Art. 84 n.º 1 refers to "n.º 6 do artigo 51.º" and art. 88 n.º 1 to "alínea d) do n.º 2 do artigo 51.º"; both
@@ -66,7 +69,9 @@ import Law.Common
 * Art. 89 n.º 2: with a single vacancy the internal quota is 0 (`internalQuota_single_vacancy`).
 * Art. 99 n.º 1: a 181-day placement of non-management staff gives no border subsidy at all
   (`borderSubsidy_cliff`), though art. 92 n.º 5/9 allows placements up to 1 year.
-* Left out: art. 88 n.º 4 (factors b) and c) named, combination not stated); art. 100 n.º 5 and art. 92 n.º 10
+
+## Left out
+* art. 88 n.º 4 (factors b) and c) named, combination not stated); art. 100 n.º 5 and art. 92 n.º 10
   (regulation by despacho); art. 103 n.º 1 (pay table in the annex); art. 137 n.º 4.
 -/
 
@@ -375,7 +380,8 @@ def transferSubsidyDays : Route → Option Nat
 def transferSubsidy (dailyAjuda : Cents) (r : Route) : Option Cents :=
   (transferSubsidyDays r).map (fun n => n * dailyAjuda)
 
-/-- Finding: a Funchal ↔ Ponta Delgada transfer is eligible but has no subsidy amount. -/
+/-- Finding (depends on the reading): a Funchal ↔ Ponta Delgada transfer is eligible under the
+opening words of art. 98 n.º 1 but a) gives no subsidy amount for it. -/
 theorem transferSubsidy_gap_between_islands (a : Cents) :
     transferAllowanceEligible false false .alfToAlf = true ∧ transferSubsidy a .betweenIslands = none := by
   simp [transferAllowanceEligible, transferSubsidy, transferSubsidyDays]

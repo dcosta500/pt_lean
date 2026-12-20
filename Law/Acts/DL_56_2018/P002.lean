@@ -34,7 +34,8 @@ import Law.Prazos.Counting
 * 60 n.º 1 b) i): "respetivamente" is read as measuring an increase from the last increase and a reduction from the last
   reduction (reductions of the first part of n.º 3 are not counted), or from the constitution if there is none.
 * 62 n.º 12 cites "alínea a) do n.º 10" and "alínea c) do n.º 10", and 62 n.º 5 puts the redemption "ao abrigo do n.º 2":
-  the definitions follow the evident targets (n.º 9 a) and c); n.º 3), see findings.
+  the definitions follow the evident targets (n.º 9 a) and c); n.º 3), see findings and
+  observations.
 * 71 n.º 9: "as atividades referidas na alínea a) do n.º 2 do artigo 68.º e na alínea b) do artigo 69.º" is read as
   either activity sufficing.
 * 77 n.º 1 and n.º 2: a request by the manager needs the documents to provide for it and the interests unaffected; a
@@ -49,11 +50,13 @@ import Law.Prazos.Counting
 * `art62_n12_refs_missing`: art. 62 n.º 12 a) cites "a deliberação dos participantes referida na alínea a) do n.º 10" and
   b) "o pedido referido na alínea c) do n.º 10"; n.º 10 has no alíneas, while n.º 9 has a) (the resolution) and c) (the
   request for admission), which is what n.º 12 describes. Depends on reading n.º 12 as meant for n.º 9.
-* `art62_n5_cites_n2`: art. 62 n.º 5 values units "cujo resgate seja pedido ao abrigo do disposto no n.º 2"; n.º 2 is the
-  communication to the CMVM, the redemption right of the participants who voted against is n.º 3. Depends on the reading
-  that n.º 5 is about the redemption of n.º 3 (the only redemption right on extension in the article).
 
 ## Observations (not findings)
+* Art. 62 n.º 5 (`art62_n5_cites_n2`): this annex, which republishes the regime approved by Lei
+  16/2015, has "cujo resgate seja pedido ao abrigo do disposto no n.º 2" (the communication to the
+  CMVM), but the republished law itself, Lei 16/2015 [anexo] art. 62 n.º 5, has "ao abrigo do
+  disposto no n.º 3", the redemption right of those who voted against. The slip is only in the
+  republication; the article is shown as revoked since 2023-05-29.
 * `window_may_close_before_effect`: the one month of 62 n.º 10 can end before the conversion takes effect (n.º 11).
 * `required_ge_floor`, `required_cap_binds`: in art. 71 the cap of n.º 3 limits initial capital plus supplement; the CRR
   floor of n.º 4 applies above it.
@@ -764,8 +767,9 @@ def art62Alineas : Nat → Nat
 while n.º 9 has a) (the resolution) and c) (the request for admission), which is what n.º 12 describes. -/
 theorem art62_n12_refs_missing : art62Alineas 10 = 0 ∧ 1 ≤ art62Alineas 9 ∧ 3 ≤ art62Alineas 9 := by decide
 
-/-- Finding. 62 n.º 5 puts the redemption "ao abrigo do disposto no n.º 2"; n.º 2 contains no redemption right (it is the
-communication to the CMVM), the right of redemption is in n.º 3. Recorded as the paragraph that holds it. -/
+/-- The paragraph of art. 62 that holds the right of redemption: n.º 3. 62 n.º 5 puts the redemption
+"ao abrigo do disposto no n.º 2" (the communication to the CMVM), a slip of this republication: see
+the observations in the header. -/
 def art62RedemptionRightParagraph : Nat := 3
 
 theorem art62_n5_cites_n2 : art62RedemptionRightParagraph ≠ 2 := by decide
