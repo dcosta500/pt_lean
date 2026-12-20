@@ -29,9 +29,10 @@ dentists), 35 (veterinary), 36 (acquired rights of veterinarians), 37 (midwife),
 ## Findings
 * `Art38.n2_literal_not_the_practice_year` : art. 38 n.º 2 says the certificate of satisfactory practice is the one
   "referido nas alíneas b) e d) do número anterior", but the year of practice is in alínea c), alínea d) is revoked and
-  alínea b) has no practice period. Read literally, a 3000-hour title under alínea c) needs no n.º 2 certificate and a
-  title under alínea b) needs a certificate of a period that does not exist. Alínea c) itself says the practice is
-  "certificada nos termos do número seguinte", which shows the intended reading (the certificate is for alínea c)).
+  alínea b) has no practice period. The reference is out of date: alínea c) itself says the practice
+  is "certificada nos termos do número seguinte", so the certificate is the one of alínea c), and a
+  title under c) does require it. The `.literal` reading of the module applies the two letters as
+  written and leaves out those words of alínea c); it is there for comparison only.
 * `Art25.gap_on_2006_01_01` : alínea a) is "antes de 1 de Janeiro de 2006" and alínea b) "após a data referida na alínea
   anterior", so a title issued exactly on 1 January 2006 has no minimum duration in n.º 2. Depends on reading "após" as
   strictly after.
@@ -613,8 +614,9 @@ def alinea38 (r : CertReading) (t : MidwifeTitle) : Char → Prop
 def recognised38 (r : CertReading) (t : MidwifeTitle) : Prop :=
   alinea38 r t 'a' ∨ alinea38 r t 'b' ∨ alinea38 r t 'c'
 
-/-- Under the literal reading a title under alínea c) with a year of practice but no certificate is recognised, whereas
-under the intended reading it is not. -/
+/-- N.º 2 does not cite the alínea of the year of practice: with the letters as written, a title
+under alínea c) with the practice but no certificate would be recognised. Alínea c) itself requires
+the certificate (`.intended`), so the law does not recognise it. -/
 theorem n2_literal_not_the_practice_year :
     ∃ t : MidwifeTitle, recognised38 .literal t ∧ ¬ recognised38 .intended t := by
   refine ⟨⟨18, 3000, 0, true, 12, false⟩, ?_, ?_⟩ <;> simp [recognised38, alinea38, certRequired]

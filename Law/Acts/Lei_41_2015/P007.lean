@@ -44,9 +44,11 @@ Articles 7, 9, 10, 11, 12, 14, 15, 18, 25, 26, 28, 30, 33, 36, 37, 38, 44, 50, 5
 ## Findings
 * `art18_access_duty_unsanctioned`, `art37_sanctions_impic_duty`: art. 37 n.º 3 b) makes "a violação ... do n.º 2 do
   artigo 18.º" a serious infraction, but art. 18 n.º 2 is a duty of the IMPIC (to conclude protocols), which no
-  construction company can breach; the company duty of art. 18 n.º 5 (giving the IMPIC access to premises, sites and
-  documents) appears nowhere in art. 37 n.ºs 2-4, so on a literal reading it carries no coima. Depends on reading
-  the cross-reference literally (n.º 5 was presumably meant; art. 28 n.º 9 repeats "n.º 2 do artigo 18.º").
+  construction company can breach: the reference is wrong. Art. 22 n.º 8, art. 27 and art. 28 n.º 9
+  repeat "n.º 2 do artigo 18.º". The company duty of art. 18 n.º 5 (giving the IMPIC access to
+  premises, sites and documents) is not cited in art. 37 n.ºs 2-4. Whether breaching it carries a
+  coima depends on the reading: it does if n.º 3 b) is read as n.º 5, presumably the number meant,
+  and not if b) is limited to the number written.
 
 ## Notes (not findings)
 * `advertencia_only_natural_persons`: no frame for a legal person has a maximum ≤ 5 000 €, even halved for
@@ -326,11 +328,13 @@ def art18Gravity : Art18 → Option Gravidade
   | .n1b | .n1c | .n1d | .n1g => some .leve
   | .n5 => none
 
-/-- Finding: the companies' duty of art. 18 n.º 5 (access for inspection) has no coima. -/
+/-- The companies' duty of art. 18 n.º 5 (access for inspection) is not among the numbers that
+art. 37 n.ºs 2-4 cite. It has no coima only if n.º 3 b) is limited to the number written. -/
 theorem art18_access_duty_unsanctioned :
     art18Addressee .n5 = .company ∧ art18Gravity .n5 = none := by decide
 
-/-- Finding: the only sanctioned art. 18 item that no company can breach is n.º 2 (a duty of the IMPIC). -/
+/-- Finding: the only art. 18 item cited in art. 37 that no company can breach is n.º 2, a duty of
+the IMPIC. -/
 theorem art37_sanctions_impic_duty :
     ∀ p : Art18, art18Gravity p ≠ none → art18Addressee p = .impic → p = .n2 := by
   intro p; cases p <;> decide

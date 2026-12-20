@@ -49,9 +49,11 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   is read as the only floor, the two are consistent.
 * `common_framework_exceptions_literal`, `common_framework_readings_differ`: 46.º-A n.º 4 makes the exceptions (no
   institutions, negative effect, substantial differences with grave risk) a limit on "o número anterior", which is n.º 3
-  (who may propose frameworks to the Commission). The circumstances are about a national authority's duty in n.º 2 to give the
-  same effect to titles. Read literally, they never limit n.º 2. Depends on the literal cross-reference; the evident
-  intention (n.º 2) is defined too.
+  (who may propose frameworks to the Commission). Depends on the reading. If the reference is a slip
+  for n.º 2, the circumstances limit the authority's duty to give the same effect to titles, which
+  is what they are about ("no território nacional"). If it is kept as written, they limit the
+  proposals of n.º 3 and not that duty, and the reference is not wrong. Both readings are defined;
+  nothing in the article corrects the reference.
 * Not formalized as findings: 46.º-B n.º 3 ("condições previstas no número anterior", where the conditions are in n.º 1)
   and 46.º-B n.º 4 a) ("quadro de formação comum", in an article on tests) look like copy slips; the rules are
   encoded as the evident reading.
@@ -488,11 +490,13 @@ def frameworkInformationOnTime (entryIntoForce informed : Date) : Bool := within
 clarification within three months of receiving it. -/
 def frameworkClarificationOnTime (received answered : Date) : Bool := withinMonths received answered 3
 
-/-- FINDING. Read literally, the circumstances of n.º 4 never change the duty of n.º 2. -/
+/-- With n.º 4 kept as written (a limit on n.º 3), its circumstances do not change the duty of
+n.º 2. -/
 theorem common_framework_exceptions_literal (n : Nat) (c : CommonFrameworkConditions) (e e' : CommonFrameworkExceptions) :
     sameEffectOwedLiteral n c e = sameEffectOwedLiteral n c e' := rfl
 
-/-- FINDING. The two readings differ exactly when the conditions hold and one of the circumstances of n.º 4 also holds. -/
+/-- FINDING, if «número anterior» is a slip for n.º 2: the two readings differ exactly when the
+conditions hold and one of the circumstances of n.º 4 also holds. -/
 theorem common_framework_readings_differ (n : Nat) (c : CommonFrameworkConditions) (e : CommonFrameworkExceptions) :
     (sameEffectOwedLiteral n c e = true ∧ sameEffectOwedIntended n c e = false) ↔
       (commonFrameworkConditionsMet n c = true ∧ e.any = true) := by
