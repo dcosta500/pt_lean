@@ -45,12 +45,18 @@ import Law.Common
 * 25 and 28 are spent transitional deadlines; they are formalized as deadlines anyway.
 
 ## Findings
-* 9 n.º 6 vs 15 n.º 1-2: 9 n.º 6 places in the quadro de honra those aged 40+ who served "durante 15 ou mais
-  anos ... nos quadros de comando ou ativo" with no disciplinary punishment in the last three years; 15 admits
-  only those with "mais de 15 anos" (ativo) or with more than 15 years of comando functions / more than 20 years
-  with at least 10 in comando (comando), and does not mention punishment. Theorems
-  `honra_exactly_fifteen_years`, `honra_mixed_career_comando`, `honra_punished_admitted`.
-  Depends on reading 9 n.º 6 as a statement of who qualifies, not a loose description.
+* `honra_exactly_fifteen_years`, `honra_mixed_career_comando`, `honra_punished_admitted`: depends on
+  the reading. Art. 9 n.º 6 says that the quadro de honra «é constituído pelos elementos com 40 ou
+  mais anos de idade» who served «durante 15 ou mais anos, sem qualquer punição disciplinar nos
+  últimos três anos, nos quadros de comando ou ativo». Art. 15 admits whoever served «durante mais
+  de 15 anos» (n.º 2 a), ativo; n.º 1 a), functions of comando) or «durante mais de 20 anos, com
+  pelo menos 10 anos de funções no quadro de comando» (n.º 1 b)), and does not mention punishment.
+  Both are in the wording of DL 248/2012, which is not in the database as an act.
+  - art. 9 n.º 6 states who qualifies: the two articles give different answers for exactly 15 years
+    of service, for a career split between ativo and comando, and for a punishment in the last three
+    years;
+  - art. 9 n.º 6 only describes the quadro, and art. 15 alone fixes the conditions of admission. No
+    defect.
 
 ## Left out
 9 n.º 1 and 10 n.º 1 (remissions to other diplomas), 9 n.º 3-4 (descriptive definitions), 11 n.º 6 (annual
@@ -269,20 +275,23 @@ def honraMayReturnToAtivo : Bool := false
 
 /-! ### Finding: art. 9 n.º 6 against art. 15 -/
 
-/-- Exactly 15 years: in the quadro de honra by 9 n.º 6, not admissible by 15 n.º 2 a). -/
+/-- Finding that depends on the reading: if 9 n.º 6 states who qualifies, with exactly 15 years one
+is in the quadro de honra by 9 n.º 6 and not admissible by 15 n.º 2 a). No defect if only art. 15
+fixes the conditions. -/
 theorem honra_exactly_fifteen_years (a : Nat) (ha : 40 ≤ a) :
     inHonra9 ⟨a, 15, true, false, false, false⟩ = true ∧
     eligibleHonra15 ⟨.ativo, a, 0, 15, true, false, false, false⟩ = false := by
   simp [inHonra9, eligibleHonra15]; omega
 
-/-- A commander with 5 years of comando and 12 in the quadro ativo (17 years): 9 n.º 6 includes him,
-15 n.º 1 a)-b) do not. -/
+/-- On the same reading, a commander with 5 years of comando and 12 in the quadro ativo (17 years):
+9 n.º 6 includes the commander, 15 n.º 1 a)-b) do not. -/
 theorem honra_mixed_career_comando :
     inHonra9 ⟨45, 17, true, false, false, false⟩ = true ∧
     eligibleHonra15 ⟨.comando, 45, 5, 17, true, false, false, false⟩ = false := by
   decide
 
-/-- Punished in the last three years with 20 years of service: admissible by 15 n.º 2 a), outside 9 n.º 6. -/
+/-- On the same reading, punished in the last three years with 20 years of service: admissible by 15
+n.º 2 a), outside 9 n.º 6. -/
 theorem honra_punished_admitted :
     inHonra9 ⟨45, 20, true, true, false, false⟩ = false ∧
     eligibleHonra15 ⟨.ativo, 45, 0, 20, true, false, false, false⟩ = true := by

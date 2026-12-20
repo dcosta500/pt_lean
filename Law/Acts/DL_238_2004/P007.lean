@@ -45,15 +45,22 @@ import Law.Prazos.Counting
 * Amounts in cents, shares in milli-percent (`Rate`), exact (no rounding stated).
 
 ## Findings
-* `exhibit_window_unsanctioned`, `exhibit_gap_every_calendar`: art. 41 n.º 3 obliges free-flight / paramotor pilots
-  to exhibit the policy «no prazo máximo de cinco dias», but art. 46 n.º 3 i) only punishes failing to exhibit «no
-  prazo de cinco dias úteis». For any inspection on a weekday and any calendar, exhibition on the 6th or 7th day
-  breaches art. 41 n.º 3 but is not the leve offence of 46 n.º 3 i). Depends on reading "cinco dias" in 41 n.º 3
-  as calendar days.
-* `owner_sanctioned_without_duty`: art. 41 n.º 1 places the insurance duty for free-flight aircraft and paramotors
-  on «os pilotos», but art. 46 n.º 1 ab) punishes as muito grave «a não celebração, por parte do proprietário de
-  … aeronaves de voo livre e paramotores, de contrato de seguro». An owner who lends his glider to an insured pilot
-  has no duty yet falls within ab). Depends on reading ab) literally (the owner as the offender).
+* `exhibit_window_unsanctioned`, `exhibit_gap_every_calendar`: depends on the reading. Art. 41 n.º 3
+  obliges the pilots of free-flight aircraft and paramotors to exhibit the policy «no prazo máximo
+  de cinco dias»; art. 46 n.º 3 i) punishes the breach of the duty to exhibit it «no prazo de cinco
+  dias úteis».
+  - the days of art. 41 n.º 3 are calendar days: for an inspection on a weekday, exhibition on the
+    6th or 7th day breaches art. 41 n.º 3 but is not the offence of art. 46 n.º 3 i);
+  - both articles mean the same five working days: the duty and the offence coincide. No defect.
+* `owner_sanctioned_without_duty`: depends on the reading. Art. 41 n.º 1 puts the insurance duty for
+  these aircraft on «os pilotos das aeronaves de voo livre e dos paramotores»; art. 46 n.º 1 ab)
+  punishes as muito grave «A não celebração, por parte do proprietário de aeronaves ultraleves,
+  aeronaves de voo livre e paramotores, de contrato de seguro». Alínea ac) already punishes the
+  pilot who flies «sem seguro válido».
+  - ab) punishes the owner as such: an owner who lends a glider to an insured pilot has no duty
+    under art. 41 and yet falls within ab);
+  - ab) reaches only the owner who also has the duty of art. 41 (the owner who pilots), or itself
+    creates the duty of the owner. No defect.
 
 ## Notes
 * 36 n.º 2 restricts flight to class G although 2 f) defines uncontrolled space as classes F and G; class F (outside
@@ -481,7 +488,9 @@ example : gravity .licenceNotPresented5y = .muitoGrave ∧ gravity .reissueLate 
 def abApplies (_k : AircraftKind) (r : Role) (contracted : Bool) : Bool :=
   (r == .owner || r == .ownerPilot) && !contracted
 
-/-- Finding: the owner (not pilot) of a free-flight aircraft has no art. 41 duty yet commits ab). -/
+/-- Finding that depends on the reading: if ab) punishes the owner as such, the owner (not pilot) of
+a free-flight aircraft has no art. 41 duty yet commits ab). No defect if ab) reaches only the owner
+with that duty, or itself creates it. -/
 theorem owner_sanctioned_without_duty :
     art41Duty .freeFlight .owner = false ∧ abApplies .freeFlight .owner false = true ∧
     gravity .ownerNoInsurance = .muitoGrave := by decide
@@ -489,7 +498,9 @@ theorem owner_sanctioned_without_duty :
 /-- Source: DL 238/2004 [decreto] art. 46 n.º 3 i) (vigor 2007-08-14). Leve offence: free-flight policy not exhibited within five business days of the request. -/
 def ffExhibitOffence (C : Cal) (request exhibit : Nat) : Bool := decide (addC C.biz request 5 < exhibit)
 
-/-- Finding: for every calendar and every weekday request, exhibition on day 6 or 7 breaches 41 n.º 3 but not 46 n.º 3 i). -/
+/-- Finding that depends on the reading: if the five days of 41 n.º 3 are calendar days, for every
+calendar and every weekday request, exhibition on day 6 or 7 breaches 41 n.º 3 but not 46 n.º 3 i).
+No defect if both are working days. -/
 theorem exhibit_gap_every_calendar (C : Cal) (s : Nat) (hs : bizW s = true) (e : Nat)
     (h1 : s + 5 < e) (h2 : e ≤ s + 7) :
     art41ExhibitOk s e = false ∧ ffExhibitOffence C s e = false := by
@@ -497,7 +508,8 @@ theorem exhibit_gap_every_calendar (C : Cal) (s : Nat) (hs : bizW s = true) (e :
   rw [bizW_five s hs] at h
   simp [art41ExhibitOk, ffExhibitOffence]; omega
 
-/-- Concrete case: request on Friday 2026-12-11, exhibition on Thursday 2026-12-17. -/
+/-- Concrete case, on the same reading: request on Friday 2026-12-11, exhibition on Thursday
+2026-12-17. -/
 theorem exhibit_window_unsanctioned :
     let s := Date.toDays ⟨2026, 12, 11⟩
     art41ExhibitOk s (s + 6) = false ∧ ffExhibitOffence pt s (s + 6) = false := by

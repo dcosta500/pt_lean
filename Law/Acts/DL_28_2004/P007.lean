@@ -58,11 +58,15 @@ import Law.Common
 * 43: the five years end on the same calendar day; for 29 February the comparison falls through to 1 March.
 
 ## Findings
-* 17 n.º 1 a) and n.º 2 compare the «remuneração de referência» with 500 €, while art. 18 n.º 1 (same 2012 version)
-  defines it as R/180, a daily value. Read literally, the majoração reaches anyone whose daily reference pay is at most
-  500 € (monthly earnings up to 15 000 €), and the n.º 2 floor becomes 60-65 % of 500 € per day; read as a monthly
-  amount (30 × R/180 ≤ 500 €) it reaches only low earners. `art17_literal_reading_wider`,
-  `art17_threshold_readings_differ`.
+* `art17_literal_reading_wider`, `art17_threshold_readings_differ`: depends on the reading. Art. 17
+  n.º 1 a) gives the majoração when «A remuneração de referência seja igual ou inferior a (euro)
+  500», and n.º 2 uses the same amount; art. 18 n.º 1 says that the remuneração de referência «é
+  definida por R/180», a daily value. Both are in the wording of DL 133/2012, in force since
+  2012-07-01.
+  - the 500 € are compared with the daily value: the majoração reaches monthly earnings up to
+    15 000 €, and the floor of n.º 2 becomes 60-65 % of 500 € a day;
+  - the 500 € are a monthly amount (30 × R/180 ≤ 500 €): the majoração reaches only low earners. No
+    defect.
 
 ## Notes (not findings)
 * 19 n.º 2 (subsidy equal to the reference pay) is always cut back by n.º 3 when the deductions of n.º 4 are positive,
@@ -286,7 +290,7 @@ theorem art16_rate_monotone_in_day (d1 d2 : Nat) (maj : Bool) (h : d1 ≤ d2) :
     unfold baseRate <;> repeat' split
   all_goals omega
 
-/-- Finding: the literal (daily) reading of the 500 € threshold is never narrower than the monthly one. -/
+/-- The reading of the 500 € threshold as a daily value is never narrower than the monthly one. -/
 theorem art17_literal_reading_wider (thr rr : Cents) (h : 0 ≤ thr) :
     payQualifies .monthly thr rr = true → payQualifies .literalDaily thr rr = true := by
   unfold Cents at *
@@ -294,8 +298,9 @@ theorem art17_literal_reading_wider (thr rr : Cents) (h : 0 ≤ thr) :
   simp only [payQualifies, thrDaily, decide_eq_true_eq] at hm ⊢
   exact Int.le_trans hm (Int.ediv_le_self _ h)
 
-/-- Finding: with the threshold at 500 € (50 000 cents), a daily reference pay of 500 € (15 000 € a month) gets the
-majoração on the literal reading and not on the monthly one. -/
+/-- Finding that depends on the reading: if the 500 € of art. 17 n.º 1 a) (50 000 cents) are
+compared with the daily value of art. 18 n.º 1, a daily reference pay of 500 € (15 000 € a month)
+gets the majoração. No defect if they are a monthly amount: it does not get it. -/
 theorem art17_threshold_readings_differ :
     payQualifies .literalDaily 50000 50000 = true ∧ payQualifies .monthly 50000 50000 = false := by decide
 

@@ -35,14 +35,17 @@ import Law.Prazos.Counting
   Amounts in cents.
 
 ## Findings
-* `exemption89_unbounded`, `exemption89_after_deadline`: art. 89 n.º 6 exempts a user who applied in time
-  "de aplicação de coima pela utilização não titulada até à emissão do respectivo título", and n.º 3 says the
-  title is issued "só … após a sua realização" (of the imposed alterations). Nothing in art. 89 ends the
-  exemption when the alterations are not made in the period fixed by the authority: a user who never makes
-  them is never issued a title and so stays exempt from the muito grave coima of art. 81 n.º 3 a)
-  (utilização sem título) at every date, exposed only to the grave offence of art. 81 n.º 2 j)
-  ("incumprimento dos prazos referidos nos n.os 1 e 3 do artigo 89.º"). Depends on reading n.º 6 literally
-  (the exemption ends only with issuance), and on no other provision of the decree ending it.
+* `exemption89_unbounded`, `exemption89_after_deadline`: depends on the reading. Under art. 89 n.º 6
+  the users who applied in time «ficam isentos de aplicação de coima pela utilização não titulada
+  até à emissão do respectivo título» (same text in the republication in DL 11/2023, anexo XI).
+  Under n.º 3 the alterations imposed «são efectuadas no prazo fixado pela autoridade competente,
+  […] só sendo o título emitido após a sua realização». Art. 81 n.º 2 j) punishes «O incumprimento
+  dos prazos referidos nos n.os 1 e 3 do artigo 89.º», but does not end the exemption.
+  - the exemption ends only with the title: a user who never makes the alterations never gets one,
+    and stays exempt from the muito grave coima of art. 81 n.º 3 a) at every date, exposed only to
+    the grave offence of n.º 2 j);
+  - the exemption presupposes a live procedure and protects only whoever meets the period of n.º 3:
+    it ends when that period is missed. No defect.
 
 ## Notes (not findings)
 * Art. 85 n.º 1 attaches the daily sanction to "cada dia de atraso no pagamento da coima" while its cases
@@ -341,8 +344,10 @@ def breach89 (u : User89) (hoje : Date) : Bool :=
     | none => true
     | some a => decide (u.prazoAlteracoes < a))
 
-/-- FINDING. A user who applied in time, had alterations imposed and never makes them is never issued a coherent
-title, so is exempt (n.º 6) from the coima for unlicensed use at every date. -/
+/-- Finding that depends on the reading: if the exemption of art. 89 n.º 6 ends only with the title,
+a user who applied in time, had alterations imposed and never makes them is never issued a coherent
+title, and so is exempt from the coima for unlicensed use at every date. No defect if it protects
+only whoever meets the period of n.º 3. -/
 theorem exemption89_unbounded (u : User89) (hc : tituloCoerente u) (hp : emPrazo89 u = true)
     (hi : u.alteracoesImpostas = true) (hn : u.alteracoesFeitas = none) (hoje : Date) :
     isento89 u hoje = true := by
@@ -353,8 +358,9 @@ theorem exemption89_unbounded (u : User89) (hc : tituloCoerente u) (hp : emPrazo
     obtain ⟨a, ha, _⟩ := hc t ht hi
     rw [hn] at ha; cases ha
 
-/-- FINDING (cont.). After the n.º 3 deadline the same user commits the grave offence of art. 81 n.º 2 j), while the
-muito grave offence of art. 81 n.º 3 a) (use without title) remains unsanctionable by coima. -/
+/-- On the same reading, after the n.º 3 deadline the same user commits the grave offence of art. 81
+n.º 2 j), while the muito grave offence of art. 81 n.º 3 a) (use without title) cannot be punished
+with a coima. -/
 theorem exemption89_after_deadline (u : User89) (hc : tituloCoerente u) (hp : emPrazo89 u = true)
     (hi : u.alteracoesImpostas = true) (hn : u.alteracoesFeitas = none) (hoje : Date)
     (hl : u.prazoAlteracoes < hoje) :

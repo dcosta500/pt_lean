@@ -45,11 +45,13 @@ import Law.Common
   one-year period is taken to end on 2013-12-18 (corresponding day).
 
 ## Findings
-* Art. 8.º n.º 5 fixes six months for "a decisão de certificação prevista no n.º 1 do artigo 38.º". Art. 38.º (also in
-  its original 2012 wording) is the single-paragraph "Regime subsidiário" and provides for no certification; the
-  certification decision is the one of art. 40.º n.º 1, which sets no deadline of its own. Read literally, the six-month
-  deadline attaches to nothing and the regulator has no deadline for the art. 40.º certification
-  (`certification_deadline_literal_none`, `certification_deadline_readings_differ`).
+* `certification_deadline_literal_none`, `certification_deadline_readings_differ`: art. 8 n.º 5 has
+  the wrong reference. It gives the regulator «um prazo de seis meses para emitir a decisão de
+  certificação prevista no n.º 1 do artigo 38.º», but art. 38 (unchanged since 2012) is the «Regime
+  subsidiário» of the contraordenações, has a single paragraph and provides for no certification.
+  The certification is the one of art. 40 n.º 1, «devendo esta emitir correspondente certificação».
+  Only the reference is wrong: the six months can only be meant for art. 40 n.º 1, so it is not
+  claimed that the regulator has no deadline.
 
 ## Left out
 * The qualitative content of arts. 15.º n.ºs 3-5, 24.º n.ºs 1, 3-4, 25.º n.º 1 a)-g), 2, 4, 31.º n.º 1 (contents of the
@@ -142,12 +144,13 @@ provided for in the article cited: six months if the cited provision really prov
 def certificationDeadlineVia (citedProvides : Bool) : Option Nat :=
   if citedProvides then some certificationDecisionMonths else none
 
-/-- Literal reading: the cited art. 38.º n.º 1 provides no certification, so no certification deadline results. -/
+/-- Finding: the reference of art. 8 n.º 5 to art. 38 n.º 1 is wrong. The theorem proves that the
+printed reference gives no certification deadline; it is not claimed that the regulator has none. -/
 theorem certification_deadline_literal_none :
     certificationDeadlineVia art38ProvidesCertification = none := rfl
 
-/-- The literal reading (art. 38.º) and the corrected reading (art. 40.º n.º 1) differ: only the latter subjects the
-art. 40.º certification to the six-month deadline. -/
+/-- Why the wrong reference matters: only with art. 40 n.º 1 in the place of art. 38 does the
+certification have the six-month deadline. -/
 theorem certification_deadline_readings_differ :
     certificationDeadlineVia art38ProvidesCertification ≠
       certificationDeadlineVia art40ProvidesCertification := by decide

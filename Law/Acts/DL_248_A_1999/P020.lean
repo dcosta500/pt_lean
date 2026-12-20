@@ -73,11 +73,14 @@ import Law.Common
 * Base LXV-BC n.º 1: updating "a dezembro de 2012, à taxa de 6,08 %" is done outside (input `updatedCosts`).
 
 ## Findings
-* Base LXVIII n.º 11 «A caução poderá ser levantada pela Concessionária dentro do prazo de um ano a contar da data do
-  Termo da Concessão» against n.º 1 a) (and Base LXVII a) «manter-se-á em vigor até um ano após a data do Termo»: read
-  literally, on every day of the year after the term the caução is both required to remain in force and withdrawable,
-  so the post-term guarantee can be removed at once (`caucao_withdrawable_while_required`). Depends on reading
-  "dentro do prazo de um ano" as "at any time during that year" (not "once the year has elapsed").
+* `caucao_withdrawable_while_required`: depends on the reading. Base LXVIII n.º 11 says that «A
+  caução poderá ser levantada pela Concessionária dentro do prazo de um ano a contar da data do
+  Termo da Concessão»; n.º 1 a) says that it «manter-se-á em vigor até um ano após a data do Termo
+  da Concessão», and Base LXVII a) has the same term.
+  - n.º 11 allows the withdrawal on any day of that year: on each of them the caução must remain in
+    force and can be withdrawn, so the guarantee after the term can be removed at once;
+  - n.º 11 only deals with the procedure of the withdrawal, which takes effect once the year of
+    n.º 1 a) has run. No defect.
 
 ## Left out
 The descriptive lists (Base XXXVII n.º 3 indispensable works, Base XL n.º 3 and 5, Base XLIV n.º 1 to 3, 7, Base LV
@@ -620,8 +623,10 @@ def caucaoRestoredTimely (notified restored : Date) : Bool := onOrBefore restore
 year of the term. -/
 def caucaoWithdrawable (term d : Date) : Bool := onOrBefore term d && onOrBefore d (addMonths term 12)
 
-/-- Finding: on the term date itself (and on every day of the following year) the caução is both required to be in
-force (n.º 1 a, Base LXVII a) and withdrawable by the concessionaire (n.º 11). -/
+/-- Finding that depends on the reading: if Base LXVIII n.º 11 allows the withdrawal on any day of
+the year, on the term date itself and on the other dates tested up to the end of that year the
+caução is both required to be in force (n.º 1 a), Base LXVII a)) and withdrawable by the
+concessionaire. No defect if the withdrawal takes effect only after the year. -/
 theorem caucao_withdrawable_while_required :
     ∀ d ∈ [(⟨2030, 7, 6⟩ : Date), ⟨2030, 12, 31⟩, ⟨2031, 7, 6⟩],
       caucaoRequired ⟨2030, 7, 6⟩ d = true ∧ caucaoWithdrawable ⟨2030, 7, 6⟩ d = true := by

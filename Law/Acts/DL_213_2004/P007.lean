@@ -38,10 +38,13 @@ IVV / IVDP / IVM; destination of the coimas), 31 (retention of personal data), 3
   30 calendar days later.
 
 ## Findings
-* `art17_moldura_vazia`: art. 17 sets a floor of "o valor que deixou de ser tempestivamente cobrado" and a
-  ceiling of 100 000 €. When the unpaid amount exceeds 100 000 € no coima satisfies both: read literally,
-  the infraction cannot be sanctioned at all. Depends on reading the floor and the ceiling as both binding;
-  with the ceiling prevailing (`art17AdmissivelCap`) the only coima is 100 000 € (`art17_cap_unico`).
+* `art17_moldura_vazia`, `art17_cap_unico`: depends on the reading. Art. 17 punishes with a «coima
+  de montante não inferior ao valor que deixou de ser tempestivamente cobrado, num mínimo de (euro)
+  200 e num máximo de (euro) 100000». It does not say which limit yields when the unpaid amount
+  exceeds 100 000 €.
+  - the floor and the ceiling both bind: above 100 000 € no coima satisfies the two, and the
+    infraction cannot be punished;
+  - the ceiling prevails (`art17AdmissivelCap`): the only coima is then 100 000 €. No defect.
 * `art20_douro_dupla_competencia`, `art20_doig_nunca_ivv`: art. 20 n.º 3 gives the IVM competence whenever
   the infractions "respeitem aos vinhos ou produtos vitivinícolas com DO ou IG", without "dessa Região"
   (present in n.º 2). Read literally, every DO/IG case anywhere in the country goes to the IVM (the IVV
@@ -207,7 +210,8 @@ def art17PisoCap (valorEmFalta : Cents) : Cents :=
 def art17AdmissivelCap (valorEmFalta coima : Cents) : Prop :=
   art17PisoCap valorEmFalta ≤ coima ∧ coima ≤ art17Max
 
-/-- Finding: above 100 000 € unpaid, the literal frame of art. 17 is empty. -/
+/-- Finding that depends on the reading: if the floor and the ceiling of art. 17 both bind, above
+100 000 € unpaid the frame is empty. No defect if the ceiling prevails (`art17_cap_unico`). -/
 theorem art17_moldura_vazia (v : Int) (hv : art17Max < v) : ∀ c, ¬ art17Admissivel v c := by
   intro c ⟨h1, _, h3⟩
   unfold art17Max at *
@@ -220,7 +224,7 @@ theorem art17_moldura_nao_vazia (v : Int) (hv : v ≤ art17Max) : art17Admissive
   simp only [Cents] at *
   omega
 
-/-- Under the capped reading, above the ceiling the only coima is 100 000 €. -/
+/-- On the other reading, in which the ceiling prevails, above it the only coima is 100 000 €. -/
 theorem art17_cap_unico (v c : Int) (hv : art17Max < v) :
     art17AdmissivelCap v c ↔ c = art17Max := by
   unfold art17AdmissivelCap art17PisoCap art17Min art17Max at *

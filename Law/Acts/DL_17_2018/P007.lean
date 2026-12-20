@@ -62,12 +62,19 @@ Triaged: art. 53 (spent one-year reassessment duty; art. 55 entry into force 201
 * Art. 9 n.º 2 b): the start of the five-day period is not stated; elapsed days from the duty to deliver are an input.
 
 ## Findings
-* Non-reposition of FGVT amounts has three inconsistent consequences. Art. 9 n.º 2 d): «cancela, de imediato, a
-  inscrição» once the 15-day reposition period of art. 39 n.º 3 lapses; art. 45 n.º 1 d) lets ASAE impose a
-  temporary suspension for the same fact; art. 45 n.º 4: «O não cumprimento do disposto nas alíneas d) e f) do n.º 1,
-  no prazo de 30 dias, implica o cancelamento imediato». Reading art. 45 n.º 4 as a 30-day cure period, there are
-  states where art. 9 already requires cancellation and art. 45 still allows cure (`fgvt_reposition_cancellation_conflict`).
-  Read literally as merely sufficient, art. 45 n.º 4 adds nothing for d) (`art45_n4_d_idle_given_art9`).
+* `fgvt_reposition_cancellation_conflict`, `art45_n4_d_idle_given_art9`: depends on the reading. For
+  the agency that does not repay the FGVT within the 15 days of art. 39 n.º 3, art. 9 n.º 2 d) says
+  that Turismo de Portugal «cancela, de imediato, a inscrição no RNAVT»; art. 45 n.º 1 d) lets ASAE
+  suspend the activity for the same fact, and n.º 4 says that «O não cumprimento do disposto nas
+  alíneas d) e f) do n.º 1, no prazo de 30 dias, implica o cancelamento imediato da inscrição».
+  - the 30 days are a period to cure the fault: art. 9 already requires the cancellation while
+    art. 45 still allows the repayment;
+  - the 30 days only add a ground for cancellation, after ASAE's measure, and leave art. 9 n.º 2 d)
+    untouched: for d) the added ground has no effect of its own (`art45_n4_d_idle_given_art9`), but
+    it has one for f). No defect.
+
+## Left out
+* Art. 53 (one-off reassessment of the FGVT regime, period expired on 2019-07-01): triaged.
 -/
 
 namespace Law.Acts.DL_17_2018.P007
@@ -276,14 +283,17 @@ def art45InformForCancellation (s : AgencyState) : Bool := s.noValidInsurance
 theorem art45_n3_consistent (s : AgencyState) : art45InformForCancellation s = true → art9Cancel s = true := by
   intro h; simp [art45InformForCancellation] at h; simp [art9Cancel, h]
 
-/-- Finding: on the cure-period reading of art. 45 n.º 4, an agency 20 days past the FGVT payment without repaying,
-  4 days into ASAE's measure, must already be cancelled under art. 9 n.º 2 d) while art. 45 still gives time to cure. -/
+/-- Finding that depends on the reading: if the 30 days of art. 45 n.º 4 are a period to cure, an
+agency 20 days past the FGVT payment without repaying, 4 days into ASAE's measure, must already be
+cancelled under art. 9 n.º 2 d) while art. 45 still gives time to cure. No defect if n.º 4 only adds
+a ground for cancellation. -/
 theorem fgvt_reposition_cancellation_conflict :
     ∃ s : AgencyState, ∃ d : Nat, art9Cancel s = true ∧ art45n4CurePeriodRunning s d = true ∧
       art45n4Cancel s d = false := by
   refine ⟨⟨false, 0, false, false, 0, true, false, 20, false, false, false, false, false⟩, 4, ?_, ?_, ?_⟩ <;> decide
 
-/-- On the merely-sufficient reading, art. 45 n.º 4 adds no cancellation for ground d) beyond art. 9 n.º 2 d). -/
+/-- On the other reading, in which art. 45 n.º 4 only adds a ground, it brings no cancellation for
+d) beyond art. 9 n.º 2 d). -/
 theorem art45_n4_d_idle_given_art9 (s : AgencyState) (d : Nat) (hf : s.additionalContributionUnpaid = false) :
     art45n4Cancel s d = true → art9Cancel s = true := by
   intro h
