@@ -44,13 +44,16 @@ import Law.Common
   alone (`CapitalHolding`, in percent).
 
 ## Findings
-* `art79_n8_literal_never_triggers`, `art79_n6_literal_narrower`: art. 79 n.º 8 says that zones not decided "nos termos
-  e prazo previstos no n.º 5" cease to follow the regime, but the five-year deadline is in n.º 6 (n.º 5 states
-  specificities and has no deadline and no "decisão"); n.º 6 sends to "as zonas de intervenção referidas no n.º 3",
-  but the zones are those of n.º 4 (n.º 3 is the exemption from Lei 50/2012). Read literally, the loss of regime in
-  n.º 8 never triggers and the duty of n.º 6 covers only the SRUs of n.º 3. Depends on reading the cross-references
-  literally as they stand in the consolidated text (they look like stale references after the insertion of a new
-  n.º 3).
+* `art79_n8_literal_never_triggers`, `art79_n6_literal_narrower`: two cross-references of art. 79 do
+  not match the numbering of the consolidated text. N.º 8 says that zones not decided "nos termos e
+  prazo previstos no n.º 5" cease to follow the regime, but the five-year deadline is in n.º 6 (n.º
+  5 states specificities and has no deadline and no "decisão"); n.º 6 sends to "as zonas de
+  intervenção referidas no n.º 3", but the zones are those of n.º 4 (n.º 3 is the exemption from Lei
+  50/2012). In the republication annexed to Lei 32/2012, which has one paragraph fewer, the same
+  sentences cite n.º 3 (the zones) and n.º 5 (the deadline), and match. The two theorems only
+  compare the literal reading of the citations with the one that follows the paragraphs holding the
+  deadline and the zones; the effect they show holds only on the literal reading, not as a
+  conclusion about the law.
 
 ## Left out
 Art. 17 n.ºs 2, 6 (entrusting a body, simultaneity of procedures); art. 40 (triaged); art. 49 n.º 3 (compliance with
@@ -829,7 +832,8 @@ def zoneUnderApprovalDuty (r : Reading) (zoneOfAnySru keepsObjectAndJoinedLocalS
   | .literal => zoneOfAnySru && lei50ArticlesDisapplied keepsObjectAndJoinedLocalSector true
   | .intended => zoneOfAnySru
 
-/-- Read literally, n.º 8 never makes any zone lose the regime, however late: n.º 5 has no deadline. -/
+/-- Read literally, the deadline of n.º 5 does not exist, so n.º 8 makes no zone lose the regime in
+this model, however late. This is the effect of the citation as printed, not a reading proposed. -/
 theorem art79_n8_literal_never_triggers (m : Nat) (decided : Bool) :
     zoneLosesRegime .literal m decided = false := by
   simp [zoneLosesRegime, art79DeadlineOfParagraph]

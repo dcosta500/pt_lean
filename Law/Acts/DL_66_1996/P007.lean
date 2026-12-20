@@ -45,10 +45,11 @@ import Law.Common
 ## Findings
 * 9 n.º 7: «a soma dos emolumentos liquidados em cada um dos processos deve respeitar os limites fixados no
   n.º 3». The limits (5 VR / 50 VR) are in n.º 5; n.º 3 only fixes the base (profits) for factories and
-  companies and sets no limits. Read literally the aggregate rule refers to nothing and each gerência keeps its
-  own 5-50 VR frame, so two gerências in one exercise can cost 100 VR instead of 50 VR, or 10 VR instead of 5 VR
-  (`multiGerencia_literal_exceeds_cap`, `multiGerencia_literal_exceeds_floor`). Depends on reading the reference
-  literally rather than as a slip for n.º 5.
+  companies and sets no limits: the reference does not match the paragraph that holds the limits.
+  The theorems `multiGerencia_literal_exceeds_cap` and `multiGerencia_literal_exceeds_floor` only
+  compare a model where each gerência is bounded on its own with one where the limits of n.º 5 apply
+  to the sum; the difference arises only on the reading in which the aggregate rule does not apply,
+  and is not offered as a result about the law.
 
 ## Left out
 * Collection procedures and payment mechanics (art. 4), who the passive subject is beyond what arts. 7, 14, 16,
@@ -208,7 +209,8 @@ def multiGerenciaLiteral (vr : Cents) (raws : List Int) : Int :=
 def lastProcessFee (vr : Cents) (earlierRaws : List Int) (lastRaw : Int) : Int :=
   multiGerenciaIntended vr (earlierRaws ++ [lastRaw]) - (earlierRaws.map (accountsBounded vr)).sum
 
-/-- Finding (9 n.º 7): read literally, two large gerências in one exercise cost 100 VR, twice the cap. -/
+/-- Read literally (each gerência bounded on its own, as n.º 3 sets no limits), two large gerências
+in one exercise cost 100 VR against the 50 VR cap of n.º 5; this holds only on that reading. -/
 theorem multiGerencia_literal_exceeds_cap (vr a b : Int) (hv : 0 < vr)
     (ha : timesVR vr 50 ≤ a) (hb : timesVR vr 50 ≤ b) :
     multiGerenciaLiteral vr [a, b] = timesVR vr 100 ∧
@@ -217,7 +219,9 @@ theorem multiGerencia_literal_exceeds_cap (vr a b : Int) (hv : 0 < vr)
     List.map, List.sum_cons, List.sum_nil] at *
   constructor <;> omega
 
-/-- Finding (9 n.º 7): read literally, two small gerências cost 10 VR, twice the minimum of a whole exercise. -/
+/-- Read literally, two small gerências in one exercise cost 10 VR against 5 VR in the other model;
+10 VR is within the 5-50 VR limits of n.º 5, so this shows a difference between the models, not a
+defect. -/
 theorem multiGerencia_literal_exceeds_floor (vr : Int) (hv : 0 < vr) :
     multiGerenciaLiteral vr [0, 0] = timesVR vr 10 ∧
     multiGerenciaIntended vr [0, 0] = timesVR vr 5 := by

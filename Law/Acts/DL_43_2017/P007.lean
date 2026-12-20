@@ -48,9 +48,13 @@ import Law.Civil.GeralObrigacoes
   cumpriu os requisitos previstos nas alíneas f), g) e h) do n.º 1 e nos n.os 2 e 3 do artigo 7.º". But art. 7 n.º 1
   and n.º 3 only bind manufacturers of instruments that ARE intended for those uses, and art. 7 n.º 1 g) refers to the
   full inscriptions of anexo III n.º 1 (accuracy class, Min, e = ..., type-examination certificate number), while the
-  manufacturer of a non-regulated instrument only owes the anexo III n.º 2 inscriptions (art. 7 n.º 2). Either the
-  reference to n.º 1 f)-h) and n.º 3 is dead (reading A), or the importer must ensure inscriptions the manufacturer
-  is not obliged to apply, so a manufacturer-compliant non-regulated instrument can be unimportable (reading B).
+  manufacturer of a non-regulated instrument only owes the anexo III n.º 2 inscriptions (art. 7 n.º
+  2). Whether this is a defect depends on the reading. Reading A: the importer ensures only the
+  listed requirements that bind the manufacturer of that instrument; no defect, but the part of the
+  reference to n.º 1 f)-h) and n.º 3 has no application to a non-regulated instrument. Reading B:
+  the importer must ensure every listed requirement, including inscriptions the manufacturer is not
+  obliged to apply, so a manufacturer-compliant non-regulated instrument can be unimportable. The
+  text does not choose between them.
   `art9n3_readings_differ`, `art9n3_readingB_exceeds_manufacturer`.
 
 ## Left out

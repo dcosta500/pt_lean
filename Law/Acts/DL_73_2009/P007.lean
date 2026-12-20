@@ -36,8 +36,12 @@ import Law.Prazos.Counting
   consoante se trate de pessoa singular ou de pessoa coletiva». But 29 n.º 5 is a duty of the «câmara municipal»
   (to register the burden on the title and tell the DRAP in 15 days), so the natural-person frame can never apply,
   while the private party's duty in 29 n.º 6 (registering the burden in 30 days) carries no coima at all. Both were
-  introduced by the same amendment (DL 199/2015 art. 2, read in the DB). Depends on reading that the offender of d) is
-  the addressee of the duty in 29 n.º 5 (a reference to n.º 6 would make both branches reachable).
+  introduced by the same amendment (DL 199/2015 art. 2, read in the DB). Depends on the reading.
+  Read literally, the offender of d) is the addressee of 29 n.º 5, the municipality: the
+  natural-person frame is then an unused part of a generic formula, and the missing coima for n.º 6
+  can be a choice, so there is no defect. If d) was meant to cite n.º 6, the private party is the
+  offender, both frames apply, and n.º 5 is the one left without coima. The text does not choose
+  between them.
 
 ## Notes (not findings)
 * 14 n.º 5 speaks of the proposal «da câmara municipal», while n.º 1 gives it to the entity responsible for an
@@ -342,13 +346,15 @@ def offenceForDuty : Nat → Option Offence39
   | 5 => some .art29n5Breach
   | _ => none
 
-/-- FINDING: the only offender of 39 n.º 1 d) is the addressee of 29 n.º 5, a legal person, so the natural-person frame
-of 39 n.º 3 is never applied. -/
+/-- FINDING (on the literal reading): the only offender of 39 n.º 1 d) is the addressee of 29 n.º 5,
+a legal person, so the natural-person frame of 39 n.º 3 is never applied. -/
 theorem art39d_natural_frame_unreachable (neg : Bool) :
     frame .art29n5Breach (personOf obligor29n5) neg = (if neg then (250, 8750) else (500, 17500)) := by
   cases neg <;> rfl
 
-/-- FINDING: the interested party's registration duty (29 n.º 6) carries no coima. -/
+/-- FINDING (on the literal reading): the interested party's registration duty (29 n.º 6) carries no
+coima; whether that is a choice or a slip for the reference in 39 n.º 1 d) depends on the reading.
+-/
 theorem art29n6_unsanctioned : offenceForDuty 6 = none := rfl
 
 /-- In every frame the minimum is the same for both persons and the legal-person maximum is ten times the

@@ -64,17 +64,24 @@ Anexo I art. 44 (competence) is in the triage file.
   N.º 2: attempt and negligence halve both limits.
 
 ## Findings
-None. Remarks that are not findings:
+None. Anexo II republishes the DL 211/2004 (DL 69/2011 art. 12 n.º 2: «É republicado, no anexo ii do
+presente decreto-lei […] o Decreto-Lei n.º 211/2004, de 20 de Agosto»), which Lei 15/2013 art. 43.º
+a) revoked («O Decreto-Lei n.º 211/2004, de 20 de agosto, alterado pelo Decreto-Lei n.º 69/2011, de
+15 de junho»); the base prints it without that mark. The remarks below are about the text of 2011.
+Remarks that are not findings:
 * `n1_nao_exige_idoneidade`: see above; artigo 11.º n.º 1 b) and 12.º f) show that idoneidade is treated as a requirement of
   artigo 6.º, so the omission in n.º 1 reads as a drafting leftover of the revoked alínea g).
-* `art4n2_e_art20_sem_coima`: artigo 6.º n.º 4 c)/e) and 25.º n.º 2 b)/d) name the artigo 4.º n.º 2 (revoked) and the artigo 20.º
-  n.º 1 to 5, which have no frame in artigo 44.º n.º 1 (the artigo 20.º infractions are punished under the legislation of the
-  livro de reclamações, per artigo 20.º n.º 7); those limbs of the indications can hardly be met.
+* `art4n2_e_art20_sem_coima`: artigo 6.º n.º 4 c)/e) and 25.º n.º 2 b)/d) name the artigo 4.º n.º 2
+  (revoked) and the artigo 20.º n.º 1 to 5, which have no frame in artigo 44.º n.º 1 (the artigo
+  20.º infractions are punished under the legislation of the livro de reclamações, per artigo 20.º
+  n.º 7). Withdrawn as a finding: it concerns the text of the DL 211/2004, revoked by Lei 15/2013.
 * `partilha_21_35`: every alínea of artigos 21.º and 35.º n.º 1 and of 32.º n.º 1 has exactly one frame in artigo 44.º n.º 1.
 * `classes_sem_duplicados`, `quadros_consecutivos_sobrepoem`: no provision is in two classes; the frames overlap.
 * `leituras_diferem` (43), `advertencia_alcance` (40), `teto_15000` (43): see above.
-* `copia_dgc_em_falta_anula`: artigo 19.º n.º 8 makes the contract null also for not sending the cláusulas contratuais gerais to
-  the Direcção-Geral do Consumidor (n.º 7), though only the company can fail to do it and cannot invoke the nullity.
+* `copia_dgc_em_falta_anula`: artigo 19.º n.º 8 makes the contract null also for not sending the
+  cláusulas contratuais gerais to the Direcção-Geral do Consumidor (n.º 7), «não podendo esta,
+  contudo, ser invocada pela empresa de mediação»: a nullity in the client's favour, a property of
+  the rule and not a defect. The text is that of the DL 211/2004, revoked by Lei 15/2013.
 
 ## Left out
 Anexo I 44 (competence, triaged); anexo II 5 n.º 2 (issue of the cards, only the validity is modelled); 6 n.º 2 (the capital is
