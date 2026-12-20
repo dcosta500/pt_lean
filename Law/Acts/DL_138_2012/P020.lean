@@ -58,9 +58,13 @@ import Law.Prazos.Counting
   rejected reading, which shows the mismatch). The reference in 33 n.º 2 f) is off in the same way:
   it cites «as alíneas e) e f) do n.º 1 do artigo 20.º», whereas D and DE are in alínea g); the
   first branch (public-transport company) does not depend on it.
-* 53 n.ºs 2-3: «distar menos de 20 km» (4 motorway routes) and «diste mais de 20 km» (2): a centre at exactly 20 km
-  is in neither case and has no minimum of motorway routes: `motorway_routes_gap_at_20km`. Depends on reading
-  "menos de" / "mais de" as strict.
+* `motorway_routes_gap_at_20km`: depends on the reading. Art. 53 n.º 2 asks for 4 motorway routes
+  «Quando o centro de exames distar menos de 20 km» and n.º 3 for 2 «Caso o centro de exames diste
+  mais de 20 km».
+  - «menos de» and «mais de» are strict: neither n.º 2 nor n.º 3 covers a centre at exactly 20 km,
+    which has no minimum of motorway routes;
+  - the two numbers are meant to cover every centre, and the limit belongs to one of them, so that a
+    centre at 20 km has a minimum. No defect.
 
 ## Notes
 * 18 n.º 3 a) requires "pelo menos dois anos" of A1 (net of bans) for the A2 dispensation through an
@@ -577,7 +581,9 @@ def independentDrivingOk (minutes : Nat) : Bool := decide (minutes ≤ 15)
 def renewalRequestInWindow (approved req : Date) : Bool :=
   decide (addMonths approved 21 ≤ req ∧ req ≤ addMonths approved 24)
 
-/-- Finding: at exactly 20 km neither n.º 2 nor n.º 3 applies; a centre with no motorway route passes. -/
+/-- Finding that depends on the reading: if «menos de» and «mais de» are strict, at exactly 20 km
+neither n.º 2 nor n.º 3 applies, and a centre with no motorway route passes. No defect if one of
+them includes the limit. -/
 theorem motorway_routes_gap_at_20km :
     minMotorwayRoutes 20000 = none ∧ routesOk 20000 10 0 = true ∧ routesOk 19999 10 0 = false ∧
     routesOk 20001 10 0 = false := by decide

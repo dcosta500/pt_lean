@@ -45,12 +45,19 @@ within 30 days), 33 (transitional rule: old PIN / PIN+ lapse after 90 days witho
   Not claimed as a finding: the outcome depends on the order of events and a) also covers "elementos adicionais".
 
 ## Findings
-* 28 n.º 2 «o prazo de decisão é de 30 dias» against 29 n.º 3 «O prazo estabelecido na alínea c) do n.º 1 do artigo
-  23.º do Decreto-Lei n.º 555/99 ... é de 15 dias»: RJUE art. 23 n.º 1 c) (read from the DB) is the period for
-  "obras de urbanização e trabalhos de remodelação de terrenos", which are exactly operations covered by 28 n.ºs 1-2.
-  The same licensing request of a PIN project gets two different decision periods (`urbanizacao_prazo_conflito`).
-  Depends on reading 28 n.º 1 as covering a request for urbanization works or land remodelling alone (its text: "de
-  operação de loteamento, de obras de urbanização ou de trabalhos de remodelação de terrenos").
+* `urbanizacao_prazo_conflito`: depends on the reading. For requests for loteamento, urbanization
+  works or land remodelling, art. 28 n.º 2 says «o prazo de decisão é de 30 dias»; art. 29 n.º 3
+  says «O prazo estabelecido na alínea c) do n.º 1 do artigo 23.º do Decreto-Lei n.º 555/99, de 16
+  de dezembro, é de 15 dias».
+  - the reference is to the alínea c) now in force, as ordered by DL 108/2026: «30 dias, no caso de
+    obras de urbanização e trabalhos de remodelação de terrenos». The same request of a PIN project
+    gets 30 days from art. 28 and 15 from art. 29;
+  - the reference is to the alínea c) that art. 29 had in view, the one of building works: «No prazo
+    de 45 dias, no caso de obras previstas nas alíneas c) e d) do n.º 2 do artigo 4.º» (DL 177/2001
+    [anexo] art. 23 n.º 1 c)). In DL 136/2014 [anexo] the same alínea is wider, «nas alíneas c) a f)
+    do n.º 2 do artigo 4.º», and still has no urbanization works, which are in b). Art. 29 n.º 1 is
+    about alíneas c) and d) of art. 4 n.º 2. Art. 28 then governs urbanization works and art. 29
+    building works. No defect.
 
 ## Notes (not findings)
 * 13 f) cites "alíneas h) e i) do n.º 2 do artigo 3.º"; the lists are in art. 3 n.º 3 h) and i). 16 n.º 5 cites
@@ -413,8 +420,10 @@ def art28Rjue22Applies (hadAIA igtDone igtRunning igtDiscussionOverAtRequest : B
 /-- Source: DL 154/2013 [decreto] art. 29 n.º 3 (vigor 1900-01-01). The period of RJUE art. 23 n.º 1 c) becomes 15 days. -/
 def art29_3Days (k : OpKind) : Option Nat := (rjueArt23_1c k).map (fun _ => 15)
 
-/-- Finding: for a PIN licensing request for urbanization works or land remodelling, art. 28 n.º 2 gives 30 days
-and art. 29 n.º 3 gives 15. -/
+/-- Finding that depends on the reading: if art. 29 n.º 3 refers to RJUE art. 23 n.º 1 c) as ordered
+by DL 108/2026, a PIN licensing request for urbanization works or land remodelling gets 30 days from
+art. 28 n.º 2 and 15 from art. 29 n.º 3. No defect if it refers to the earlier alínea c), on
+building works. -/
 theorem urbanizacao_prazo_conflito :
     ∀ k, art29_3Days k ≠ none → art28LicensingDays k ≠ art29_3Days k := by
   intro k; cases k <;> simp [art29_3Days, rjueArt23_1c, art28LicensingDays]

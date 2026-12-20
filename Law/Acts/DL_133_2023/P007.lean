@@ -44,10 +44,17 @@ import Law.Common
   where the holders themselves have no destination (see the finding).
 
 ## Findings
-* `ti_career_has_no_transition`: art. 23 a) ii) and b) ii) extinguish the "Carreira de técnico de informações" (levels 1
-  to 4) in SIS/SIED and in the Estruturas Comuns, but neither art. 25 nor art. 26 (nor art. 24, 27, 28) gives those workers
-  a destination career; every other extinct non-trainee category has one (`uncovered_extinct_categories`). Depends on the
-  reading that the career had holders at entry into force (if it was empty, the omission is harmless).
+* `ti_career_has_no_transition`, `uncovered_extinct_categories`: depends on the reading. Art. 23 a)
+  ii) and b) ii) extinguish the «Carreira de técnico de informações e categorias de técnico de
+  informações estagiário e de técnico de informações, de nível 1, 2, 3 e 4», in SIS/SIED and in the
+  Estruturas Comuns. Arts. 24 to 28, with the transitions of arts. 25 and 26, do not name it; every
+  other extinct non-trainee category has a destination.
+  - the career still had holders when the decree-law entered into force: they have no destination
+    career;
+  - the career had no holders by then, and there was nobody to move. No defect. Lei 9/2007 points
+    this way: its art. 72 revoked DL 254/95, except art. 34, and its art. 61, on recruitment, names
+    only the técnica superior and the técnico-profissional careers of informações (n.os 3 and 4).
+    The text does not settle it.
 
 ## Left out
 Art. 5 n.º 2 (terminological equivalence stage = experimental period); art. 12 n.º 1 (purpose) and the other effects of
@@ -297,7 +304,9 @@ theorem uncovered_extinct_categories :
        (.estruturasComuns, .ti 2), (.estruturasComuns, .ti 3), (.estruturasComuns, .ti 4),
        (.estruturasComuns, .taiEstagiario)] := by decide
 
-/-- Finding: the técnico de informações career is extinguished in both services but has no destination. -/
+/-- Finding that depends on the reading: if the técnico de informações career still had holders at
+entry into force, it is extinguished in both services and they have no destination. No defect if it
+had none. -/
 theorem ti_career_has_no_transition (s : Service) (n : Nat) (h : 1 ≤ n ∧ n ≤ 4) :
     (s, OldCat.ti n) ∈ extinctList ∧ transition s (.ti n) = none := by
   obtain ⟨h1, h4⟩ := h

@@ -45,13 +45,18 @@ Triaged: none.
   identificáveis") are `Bool` inputs. "cerca de 72 horas" is modelled as an expected duration of at most 72 h.
 
 ## Findings
-* `n7_readings_differ`, `n7_n5_threshold_idle_under_n3`: art. 7 n.º 3 says the datasets «devem consistir sempre em
-  pelo menos 16 amostras ou, nas circunstâncias especiais referidas no n.º 2 do anexo ii, em 12 amostras», while
-  n.º 5 allows an assessment on fewer seasons «quando o conjunto de dados ... contenha, pelo menos, oito amostras»
-  for seasons of at most eight weeks — exactly a special circumstance of anexo II n.º 2 a), where n.º 3 demands 12.
-  Unlike n.º 4, n.º 5 has no «desde que a obrigação estabelecida no número anterior seja respeitada». Either n.º 5
-  overrides the «sempre» of n.º 3, or its 8-sample threshold is never operative; the two readings differ exactly for
-  short-season waters assessed on fewer than three seasons with 8 to 11 samples.
+* `n7_readings_differ`, `n7_n5_threshold_idle_under_n3`: depends on the reading. Art. 7 n.º 3 says
+  the datasets «devem consistir sempre em pelo menos 16 amostras ou, nas circunstâncias especiais
+  referidas no n.º 2 do anexo ii, em 12 amostras», while n.º 5 («Pode também ser efetuada uma
+  avaliação») accepts a dataset with «pelo menos, oito amostras, no caso de águas balneares com
+  épocas balneares que não ultrapassem as oito semanas», which is a special circumstance of anexo II
+  n.º 2 a). The readings differ exactly for short-season waters assessed on fewer than three seasons
+  with 8 to 11 samples.
+  - the «sempre» of n.º 3 also governs n.º 5: 12 samples are always needed and the threshold of
+    eight is never operative;
+  - n.º 5 is a special rule, with its own minimum of eight samples for short seasons. No defect.
+    Unlike n.º 4, n.º 5 does not repeat «desde que a obrigação estabelecida no número anterior seja
+    respeitada».
 
 ## Notes (not findings)
 * Art. 4 n.º 2 calls the 30 November act the "identificação anual", but n.ºs 4–6 show it is a proposal later put to
@@ -62,6 +67,11 @@ Triaged: none.
 * Art. 20 n.º 1 "relativamente à época balnear anterior" is ambiguous between the season that just ended and the one
   before; the season is an input.
 * Art. 8 n.º 2's 2015 target is spent as a deadline but still states the minimum class; kept as a predicate.
+
+## Left out
+Duties of conduct, competence and information with no decidable condition beyond what is encoded:
+art. 4 n.ºs 1, 5; art. 5 n.ºs 1, 3; art. 6 n.ºs 1, 4–6, 11; art. 7 n.ºs 1, 2 a), b), d); art. 11
+n.ºs 3–5; art. 15 n.ºs 2, 9; art. 17 n.ºs 2 a), c)–e), 5.
 -/
 
 namespace Law.Acts.DL_135_2009.P007
@@ -256,13 +266,15 @@ def n5OkA (x : Dataset) : Bool := n5OkB x && x.n3
 def admissibleA (x : Dataset) : Bool := standardOk x || n4Ok x || n5OkA x
 def admissibleB (x : Dataset) : Bool := standardOk x || n4Ok x || n5OkB x
 
-/-- Under reading A the 8-sample threshold of n.º 5 is never the binding one. -/
+/-- Under reading A (n.º 3 also governs n.º 5) the 8-sample threshold of n.º 5 is never the binding
+one. -/
 theorem n7_n5_threshold_idle_under_n3 (x : Dataset) (h : x.n3 = true) : 8 ≤ x.samples := by
   simp only [Dataset.n3, minSamples, decide_eq_true_eq] at h
   split at h <;> omega
 
-/-- **Finding.** The two readings of art. 7 n.ºs 3/5 differ exactly for short-season waters assessed on fewer than
-three seasons with 8 to 11 samples. -/
+/-- **Finding that depends on the reading.** The two readings of art. 7 n.ºs 3/5 differ exactly for
+short-season waters assessed on fewer than three seasons with 8 to 11 samples. No defect if n.º 5 is
+a special rule with its own minimum. -/
 theorem n7_readings_differ (x : Dataset) :
     admissibleA x ≠ admissibleB x ↔ (x.seasons < 3 ∧ x.seasonWeeks ≤ 8 ∧ 8 ≤ x.samples ∧ x.samples < 12) := by
   obtain ⟨s, n, w, g, a, b, c⟩ := x

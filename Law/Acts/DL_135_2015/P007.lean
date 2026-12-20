@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 135/2015 (pyrotechnic articles) — batch 007
 
-Articles formalized (context `decreto`): 7, 8, 9 (n.º 4, 7, 8, 10, 11), 10, 13 (n.º 1, 2, 3, 5, 11), 21 (n.º 4, 7),
+## Articles formalized
+Context `decreto`: 7, 8, 9 (n.º 4, 7, 8, 10, 11), 10, 13 (n.º 1, 2, 3, 5, 11), 21 (n.º 4, 7),
 27 (n.º 4, 5, 8, 9, 10), 30 (n.º 3, 6, 8), 40. Triaged: art. 38 (reference-only).
 
 ## Modelling choices and readings
@@ -32,10 +33,14 @@ Articles formalized (context `decreto`): 7, 8, 9 (n.º 4, 7, 8, 10, 11), 10, 13 
 * Art. 40 n.º 1 is spent since 2017-07-04 (theorem `transitional_authorization_spent`); it is kept because n.º 2 is not.
 
 ## Findings
-* Art. 13 n.º 5 b): the importer must indicate «O seu nome …» but «o endereço postal … que deve indicar um único ponto
-  de contacto do fabricante». Read literally, the importer never has to give an address at which the importer itself
-  can be contacted (compare art. 9 n.º 8 b), where the same words fit the manufacturer). Theorem
-  `importer_label_needs_no_importer_address`. Depends on reading "do fabricante" literally rather than as "do importador".
+* `importer_label_needs_no_importer_address`: depends on the reading. Art. 13 n.º 5 has importers
+  indicate «a) O seu nome, o nome comercial registado ou a marca registada» and «b) O endereço
+  postal em língua portuguesa, que deve indicar um único ponto de contacto do fabricante». Art. 9
+  n.º 8 b) has the same words for the manufacturer, where they fit.
+  - the address of b) is the manufacturer's: the importer never has to give an address at which the
+    importer itself can be contacted;
+  - the address of b) is the importer's, as the name of a) is, and a contact point of the
+    manufacturer is added to it. No defect.
 
 ## Left out
 Art. 9 n.º 1–3, 5, 6, 9, 12; art. 13 n.º 4, 6–10, 12; art. 21 n.º 1–3, 5, 6; art. 27 n.º 1–3, 6, 7; art. 30 n.º 1, 2,
@@ -192,8 +197,9 @@ name, and a postal address "que deve indicar um único ponto de contacto do fabr
 def importerMarkingOk (m : ContactMarking) : Bool :=
   m.ownName && m.manufacturerContactAddress
 
-/-- Finding: under art. 13 n.º 5 b) read literally, an importer's marking complies without any address at which the
-importer can be contacted. -/
+/-- Finding that depends on the reading: if the address of art. 13 n.º 5 b) is the manufacturer's,
+an importer's marking complies without any address at which the importer can be contacted. No defect
+if the address is the importer's. -/
 theorem importer_label_needs_no_importer_address :
     ∃ m : ContactMarking, importerMarkingOk m = true ∧ m.importerContactAddress = false :=
   ⟨⟨true, true, false⟩, rfl, rfl⟩

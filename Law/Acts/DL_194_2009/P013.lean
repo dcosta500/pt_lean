@@ -55,10 +55,15 @@ import Law.Prazos.Counting
     and breaks the other;
   - art. 11-A n.º 3, later and more complete, replaces the deadline of art. 13 n.º 2 for the
     tariffs. No defect.
-* `accounts_submission_conflict`: art. 13 n.º 3 gives "até ao termo do 1.º semestre" (30 June) for the accounts;
-  art. 11-B n.º 6 gives "até 30 de abril" for the same accounts. A submission in May satisfies 13 and breaches 11-B.
-  Both depend on reading the documents as the same (identical wording) and art. 13 as still in force; lex posterior
-  would resolve both in favour of arts. 11-A/11-B.
+* `accounts_submission_conflict`: depends on the reading. Art. 13 n.º 3 has the accounts sent «até
+  ao termo do 1.º semestre do ano seguinte»; art. 11-B n.º 6 (added later, vigor 2014-03-11) has the
+  «relatórios e contas ou documento equivalente de prestação de contas» sent «até 30 de abril do ano
+  seguinte». Sending them by 30 April meets both; the question is which prevails. Lei 12/2014, which
+  added art. 11-B, is not in the DB (a limit of the DB).
+  - the two are separate duties, each with its own deadline: accounts sent in May meet art. 13 and
+    break art. 11-B;
+  - art. 11-B n.º 6, later and special, replaces the deadline of art. 13 n.º 3 for the accounts. No
+    defect.
 * `art61_n5_no_addressees`: art. 61 n.º 5 binds "As entidades referidas no número anterior", but n.º 4 reads
   "(Revogado.)" in the DB text. Read literally the annual disclosure of efficiency and losses binds nobody; the
   intended addressees are presumably the water suppliers of n.º 3 (`Art61N5Reading.previousNonRevoked`).
@@ -215,8 +220,9 @@ theorem tariff_submission_conflict (approval k : Nat) (h1 : 10 < k) (h2 : k ≤ 
     ¬ approval + k ≤ art13_tariffSubmissionDeadline approval := by
   unfold art11A_tariffSubmissionDeadline art13_tariffSubmissionDeadline; omega
 
-/-- FINDING: accounts of year `y` sent on 15 May of `y+1` are timely under art. 13 n.º 3 and late under art. 11-B
-n.º 6. -/
+/-- Finding that depends on the reading: if arts. 13 n.º 3 and 11-B n.º 6 are separate duties,
+accounts of year `y` sent on 15 May of `y+1` are timely under the first and late under the second.
+No defect if art. 11-B n.º 6 replaced the earlier deadline. -/
 theorem accounts_submission_conflict (y : Nat) :
     (⟨y + 1, 5, 15⟩ : Date) ≤ art13_accountsDeadline y ∧ ¬ (⟨y + 1, 5, 15⟩ : Date) ≤ art11B_accountsDeadline y := by
   unfold art13_accountsDeadline art11B_accountsDeadline
