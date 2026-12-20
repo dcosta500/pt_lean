@@ -41,11 +41,8 @@ import Law.Common
   State's share), which then goes to the municipality.
 
 ## Findings
-* 39 n.º 1 gives the ICNF power to impose accessory sanctions "cumulativamente com as coimas previstas nas alíneas
-  l) e p)", while 40 n.º 4 a) gives the application of coimas "bem como das sanções acessórias" to the
-  secretário-geral do MAI for the cases of 40 n.º 3 a), which include alínea p). For p) offences two different
-  authorities are competent for the same accessory sanction. `accessory_competence_conflict_p`. Depends on reading
-  40 n.º 4 "sanções acessórias" as including those of art. 39.
+None. The competence for the accessory sanctions of alínea p) is in the notes, with the act that
+revoked the text.
 
 ## Notes
 * 3 n.º 1 s)-u) and 26-B (`incendio_classes_disjoint`, `incendio_gap`, `incendio_gap_example`,
@@ -56,6 +53,14 @@ import Law.Common
   0,8 ha + 0,5 ha), or with equal areas up to 1 ha, is neither agrícola (s)) nor florestal (t)).
   That it also escapes the 26-B mapping duty depends on reading u) literally, as florestal or
   agrícola only.
+* `accessory_competence_conflict_p`: not a finding, because the rules are no longer in force. Art.
+  39 n.º 1 gives the ICNF the accessory sanctions «cumulativamente com as coimas previstas nas
+  alíneas l) e p)», and art. 40 n.º 4 a) gives «das sanções acessórias» in the cases of n.º 3 a),
+  which include p), to the secretário-geral do MAI. DL 82/2021 art. 80 c) revoked DL 124/2006, which
+  the annex republishes, and its art. 79 n.º 4 keeps only the provisions «relativas aos deveres de
+  gestão de combustível na rede secundária de faixas de gestão de combustível e às contraordenações
+  respetivas»; alínea p) is about arts. 28 and 29. The theorem remains: the two articles name
+  different authorities.
 * 3 j) «Floresta» and dd) «Povoamento florestal» have identical criteria.
 * 15 n.º 6 says notice is given "nos termos previstos no artigo 21.º", but art. 21 has no notice rule.
 * 21 n.º 2 lists art. 15 n.º 8 (which grants a faculty, no duty) and omits n.º 10 (whose duty sits in n.º 11).
@@ -456,7 +461,8 @@ def applier (al : Alinea) : Entity :=
 def accessoryAuthority39 (al : Alinea) : Option Entity :=
   if accessoryAllowed al then some .icnf else none
 
-/-- Finding: for p) offences, art. 39 names the ICNF and art. 40 n.º 4 a) the SG MAI. -/
+/-- For p) offences, art. 39 names the ICNF and art. 40 n.º 4 a) the SG MAI. Not a finding: DL
+82/2021 art. 80 c) revoked DL 124/2006, and art. 79 n.º 4 does not keep alínea p). -/
 theorem accessory_competence_conflict_p :
     accessoryAuthority39 .p = some .icnf ∧ applier .p = .sgMAI := by decide
 

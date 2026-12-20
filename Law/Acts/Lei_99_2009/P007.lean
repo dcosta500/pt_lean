@@ -42,15 +42,20 @@ witnesses), 29 (interim measures), 31 (suspension of the sanction), 32 (judicial
 * Art. 37 depends on a classifying act outside the batch; its date is a parameter.
 
 ## Findings
-* `recidivist_floor_above_ceiling` (and `..._raised` for the other reading of the exception): art. 9 n.º 2 says the
-  coima "não pode ser inferior ao valor da coima aplicada pela infracção anterior, excepto se os limites mínimo e máximo
-  ... da infracção anterior forem superiores aos daquela". The exception needs both limits to be higher. With the
-  frames of art. 7 and the halving of art. 4, a negligent light offence by a large company (frame € 500 – € 50 000)
-  followed by an intentional light offence of the same type when the company is medium-sized (frame € 500 – € 20 000,
-  raised to € 666,67 – € 26 666,67) leaves no lawful coima if the first coima exceeded € 26 666,67: the minima are equal,
-  so the exception does not apply, and the floor exceeds the raised maximum. Without negligence/attempt the frames of
-  art. 7 are monotone and this cannot happen (`floor_le_ceiling_same_culpability`). Depends on reading the floor as
-  binding even above the maximum and on the company size changing (art. 7 n.ºs 8–9 measure it per accusation).
+* `recidivist_floor_above_ceiling` (and `..._raised` for the other reading of the exception),
+  `floor_le_ceiling_same_culpability`: depends on the reading. By art. 9 n.º 2 the coima of a repeat
+  offender cannot be «inferior ao valor da coima aplicada pela infracção anterior, excepto se os
+  limites mínimo e máximo da coima aplicável pela prática da infracção anterior forem superiores aos
+  daquela». The exception needs both limits to be higher.
+  - the floor binds even above the maximum: after a negligent light offence by a large company
+    (frame € 500 – € 50 000), an intentional one of the same type, when the company is medium-sized
+    (frame € 500 – € 20 000, raised to € 666,67 – € 26 666,67), has no lawful coima if the first
+    exceeded € 26 666,67: the minima are equal, so the exception does not apply, and the floor is
+    above the raised maximum. With the same culpability the frames of art. 7 are monotone and this
+    cannot happen;
+  - the floor applies within the raised frame, whose maximum always limits the coima: the maximum is
+    lawful. No defect.
+  Both take the size of the company at each accusation (art. 7 n.ºs 8–9).
 
 ## Left out
 The criteria of art. 8 n.º 4 and art. 31 n.º 1 (judgment inputs only); the content of the costs encargos of
@@ -188,8 +193,10 @@ one third, and is not below the previous coima unless the previous frame's limit
 def admissibleRecidivist (exc : Frame → Frame → Bool) (cur prev : Frame) (prevFine fine : Cents) : Bool :=
   decide (4 * cur.lo ≤ 3 * fine ∧ 3 * fine ≤ 4 * cur.hi) && (exc prev cur || decide (prevFine ≤ fine))
 
-/-- Finding: no admissible coima (see header). First: negligent light offence by a large company, coima € 40 000;
-now: intentional light offence by a medium company. -/
+/-- Finding that depends on the reading: if the floor of art. 9 n.º 2 binds even above the maximum,
+there is no admissible coima. First: negligent light offence by a large company, coima € 40 000;
+now: intentional light offence by a medium company. No defect if the raised maximum always limits
+the coima. -/
 theorem recidivist_floor_above_ceiling (fine : Cents) :
     let prev := frame .leve .grande true
     let cur := frame .leve .media false

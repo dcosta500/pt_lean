@@ -55,14 +55,18 @@ import Law.Majorias.Votes
   the object, fundamentação) are `Bool` inputs.
 
 ## FINDINGS
-* `opposition_safeguard_bypassed_when_large_group_absent`, `sole_small_opposition_group_blocks_start`,
-  `government_groups_alone_cannot_start_with_majority`: art. 6 n.º 7 a) lets work start with a majority
-  indicated only if a group of a party «sem representação no Governo» is among them, while b) lets it start,
-  with no such requirement, when a majority is NOT indicated and only one group is missing. So when the only
-  opposition group does not indicate its members, government groups alone may start the work if that group
-  holds at least half the seats, but never if it holds less: a small sole opposition group can block the start
-  indefinitely (the article has no fallback or deadline), a large one cannot. Depends on reading «não estar
-  indicada a maioria» literally (at most half indicated) and the opposition requirement as confined to a).
+* `opposition_safeguard_bypassed_when_large_group_absent`,
+  `sole_small_opposition_group_blocks_start`, `government_groups_alone_cannot_start_with_majority`:
+  depends on the reading. By art. 6 n.º 7 a) the work starts with «mais de metade dos membros»
+  indicated, if one of the groups is «de partido sem representação no Governo»; by b) it starts «Não
+  estar indicada a maioria do número de deputados da comissão, desde que apenas falte a indicação
+  dos deputados pertencentes a um grupo parlamentar». The article has no deadline nor a default rule
+  for the group that does not indicate its members.
+  - b) only applies when a majority is not indicated: if the only opposition group is missing, the
+    work starts without it when it holds at least half of the seats, and never when it holds fewer,
+    so a small group can block the start and a large one cannot;
+  - b) applies even if a majority is not indicated, and prevents one group alone from blocking the
+    start: it also covers the small group, a fortiori. The work starts in both cases. No defect.
 
 ## Notes (not findings)
 * Art. 6 n.º 1 gives the President power to «fixar o número de membros da comissão», n.º 2 says the number and
@@ -72,9 +76,11 @@ import Law.Majorias.Votes
   DB artefact, same rule; encoded once.
 * Art. 12 n.º 4 says the member «perde a qualidade» directly; n.ºs 5–6 add the commission's deliberation and
   the President's declaration for secrecy breaches. Encoded as: loss on recognised breach or > 4 absences.
-* Left out (organisational / reference only): art. 6 n.ºs 11–12, art. 12 n.ºs 2–3 (communication and
-  announcement of absences), art. 13 n.ºs 1–2 and 7, art. 16 n.ºs 5–6 (content and form of convocations),
-  art. 21 n.ºs 2–4, 6–7. The crime of art. 19 and CRP art. 178 n.º 6 are only referenced, not encoded.
+
+## Left out
+Organisational / reference only: art. 6 n.ºs 11–12, art. 12 n.ºs 2–3 (communication and announcement
+of absences), art. 13 n.ºs 1–2 and 7, art. 16 n.ºs 5–6 (content and form of convocations), art. 21
+n.ºs 2–4, 6–7. The crime of art. 19 and CRP art. 178 n.º 6 are only referenced, not encoded.
 -/
 
 namespace Law.Acts.Lei_5_1993.P007
@@ -262,7 +268,9 @@ holds. -/
 def mayStartWork (posseGiven : Bool) (gs : List GroupSeats) : Bool :=
   posseGiven && (startCondA gs || startCondB gs)
 
-/-- FINDING: with a majority indicated only by government groups, work can never start. -/
+/-- Finding that depends on the reading: if art. 6 n.º 7 b) only applies when a majority is not
+indicated, with a majority indicated only by government groups work can never start. No defect if b)
+also covers that case when a single group is missing. -/
 theorem government_groups_alone_cannot_start_with_majority (posse : Bool) (gs : List GroupSeats)
     (hgov : ∀ g ∈ gs, g.indicated > 0 → g.inGovernment = true)
     (hmaj : 2 * totalIndicated gs > totalAllocated gs) : mayStartWork posse gs = false := by
@@ -277,13 +285,14 @@ theorem government_groups_alone_cannot_start_with_majority (posse : Bool) (gs : 
   have hB : startCondB gs = false := by simp [startCondB, hmaj]
   simp [mayStartWork, hA, hB]
 
-/-- FINDING: the sole opposition group (4 of 10 seats) withholds its members; the government group has
-indicated all 6: work cannot start. -/
+/-- Under that same reading: the sole opposition group (4 of 10 seats) withholds its members; the
+government group has indicated all 6: work cannot start. -/
 theorem sole_small_opposition_group_blocks_start :
     mayStartWork true [⟨6, 6, true⟩, ⟨4, 0, false⟩] = false := by decide
 
-/-- FINDING: the sole opposition group (5 of 10 seats) withholds its members; two government groups indicate
-all 5 of theirs: work starts under b), with no opposition member at all. -/
+/-- Under the same reading, the opposite case: the sole opposition group (5 of 10 seats) withholds
+its members; two government groups indicate all 5 of theirs: work starts under b), with no
+opposition member at all. -/
 theorem opposition_safeguard_bypassed_when_large_group_absent :
     mayStartWork true [⟨3, 3, true⟩, ⟨2, 2, true⟩, ⟨5, 0, false⟩] = true := by decide
 

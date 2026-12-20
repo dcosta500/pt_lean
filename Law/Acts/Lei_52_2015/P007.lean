@@ -72,10 +72,12 @@ RJSPTP (`[anexo]`):
   persons; up to 44 891,81 €, with no minimum stated, for legal persons).
   `h_coletiva_frame_wider_than_a` only compares h) with a), which is another offence (operating
   without «contrato ou autorização», arts. 15 and 16).
-* Anexo art. 48 n.º 3: the duty to transmit «os factos subsumíveis aos tipos contraordenacionais previstos no
-  artigo anterior» points to art. 47 (accessory sanctions), which only mentions offences a) and d); read literally
-  the authorities need not transmit facts of b), c), e)–h), although art. 49 a) rewards transmission of all art. 46
-  types. Theorem `transmit_readings_differ`.
+* Anexo art. 48 n.º 3 has the authorities transmit to the AMT «os factos subsumíveis aos tipos
+  contraordenacionais previstos no artigo anterior». The previous article, 47, is about accessory
+  sanctions; the types are in art. 46, and art. 49 a) uses the same words with the right number
+  («previstos no artigo 46.º»). Only the wrong reference is claimed. That the authorities need not
+  transmit the facts of b), c) and e) to h), which art. 47 does not mention, is the literal result
+  of it (`transmit_readings_differ`), which nobody would defend.
 
 ## Left out
 Decreto art. 3 n.ºs 1–7 and anexo art. 48 n.ºs 1–2 are organisational (succession, transfer of
@@ -576,7 +578,9 @@ def mustTransmitLiteral (o : Offence) : Bool := o == .a || o == .d
 /-- Source: Lei 52/2015 [anexo] art. 48 n.º 3 (vigor 1900-01-01). Intended reading: all art. 46 types (as in art. 49 a)). -/
 def mustTransmitIntended (_o : Offence) : Bool := true
 
-/-- Finding: the two readings of art. 48 n.º 3 differ exactly on b), c), e), f), g), h). -/
+/-- Finding: art. 48 n.º 3 says «artigo anterior» (47) where it means art. 46. The reference as
+printed and the corrected one differ exactly on b), c), e), f), g), h). Only the wrong reference is
+claimed, not that those facts need not be transmitted. -/
 theorem transmit_readings_differ (o : Offence) :
     mustTransmitLiteral o ≠ mustTransmitIntended o ↔ (o ≠ .a ∧ o ≠ .d) := by
   cases o <;> decide

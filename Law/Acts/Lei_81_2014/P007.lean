@@ -47,11 +47,14 @@ Also used, outside the batch (own `Source:` lines): art. 40 (entry into force, f
   evaluation under art. 6 n.º 3) are Bool inputs.
 
 ## Findings
-* `negative_rmc_pays_more`, `negative_rmc_rate_nonpos`: art. 3 g) deducts fixed IAS percentages
-  (and the capitação amount) from RML without any floor, so RMC can be negative; art. 21 then gives
-  T ≤ 0 and the rent T × RMC is ≥ 0 and *grows* as RMC falls further. With IAS = 500 € (illustrative),
-  RMC = −2 IAS gives a rent of 134 € (0,268 IAS) while RMC = +1 IAS gives 33,50 €. Depends on reading
-  RMC literally (not floored at zero before art. 21).
+* `negative_rmc_pays_more`, `negative_rmc_rate_nonpos`: depends on the reading. Art. 3 g) defines
+  the RMC as «o rendimento mensal líquido deduzido das quantias indicadas de seguida» (fixed IAS
+  percentages and the capitação amount) and sets no minimum, and by art. 21 «T = 0,067 x (RMC/IAS)».
+  - the RMC can be negative in the formula: T ≤ 0 and the rent T × RMC is ≥ 0 and grows as the RMC
+    falls further. With IAS = 500 € (illustrative), RMC = −2 IAS gives a rent of 134 € (0,268 IAS)
+    and RMC = +1 IAS gives 33,50 €;
+  - an income does not go below zero: the household pays the minimum rent of art. 22 n.º 1, «1 % do
+    indexante dos apoios sociais (IAS)». No defect.
 
 ## Notes (not findings)
 * `rent_mono`: for RMC ≥ 0 the rent is monotone in RMC (rounding of T never inverts the order).
@@ -172,7 +175,7 @@ theorem rent_mono (ias maxCond : Int) (hi : 0 < ias) (r s : Int) (hr : 0 ≤ r) 
   have hm : rate ias r * r ≤ rate ias s * s := Int.mul_le_mul ht hrs hr (by omega)
   unfold rent; omega
 
-/-- For negative RMC the effort rate is not positive (so T × RMC ≥ 0). -/
+/-- If the RMC can be negative, the effort rate is then not positive (so T × RMC ≥ 0). -/
 theorem negative_rmc_rate_nonpos (ias : Int) (hi : 0 < ias) (r : Int) (hr : r < 0) :
     rate ias r ≤ 0 := by
   have hd : 0 < 2 * ias * 100000 := by omega
@@ -182,8 +185,9 @@ theorem negative_rmc_rate_nonpos (ias : Int) (hi : 0 < ias) (r : Int) (hr : r < 
     omega
   unfold rate; omega
 
-/-- FINDING: with IAS = 500 € (illustrative) and any ceiling ≥ 1000 €, a household with RMC = −2 IAS
-pays 134 € while one with RMC = +1 IAS pays 33,50 €. -/
+/-- Finding that depends on the reading: if the RMC can be negative in the formula, with IAS = 500 €
+(illustrative) and any ceiling ≥ 1000 €, a household with RMC = −2 IAS pays 134 € while one with RMC
+= +1 IAS pays 33,50 €. No defect if the RMC stops at zero: the first pays the minimum rent. -/
 theorem negative_rmc_pays_more (maxCond : Int) (hc : 100000 ≤ maxCond) :
     rent 50000 maxCond (-2 * 50000 * 100000) = 13400 * 100000000 ∧
     rent 50000 maxCond (50000 * 100000) = 3350 * 100000000 := by

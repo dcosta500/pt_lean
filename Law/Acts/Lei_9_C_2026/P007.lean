@@ -42,12 +42,16 @@ import Law.Prazos.Counting
 * Art. 17 n.º 4: the five-year claim period has no stated start; the start is a parameter.
 
 ## Findings
-* Art. 7 n.º 3: «O disposto no número anterior não se aplica ao domínio público militar e às zonas especiais de
-  proteção de estabelecimentos prisionais». The exclusion attaches to n.º 2 (comunicação prévia for the hydric
-  domain), not to n.º 1 (no title needed). Read literally, military State domain and prison protection zones fall
-  under n.º 1 (no title at all), and where they overlap the hydric domain the exclusion strips even the comunicação
-  prévia: the specially protected zones get *less* control than ordinary hydric domain
-  (`excluded_zone_less_control`, `military_dry_land_no_title`).
+* `excluded_zone_less_control`, `military_dry_land_no_title`: depends on the reading. By art. 7 n.º
+  1 the temporary occupation «não depende de obtenção de qualquer título de utilização privativa»,
+  by n.º 2 the private use of the hydric domain «fica sujeita a comunicação prévia com prazo», and
+  by n.º 3 «O disposto no número anterior não se aplica ao domínio público militar e às zonas
+  especiais de proteção de estabelecimentos prisionais».
+  - n.º 3 only sets n.º 2 aside: those zones stay under n.º 1, with no title, and where they overlap
+    the hydric domain there is not even the prior communication, so they have less control than the
+    ordinary hydric domain;
+  - n.º 3 takes those zones out of the simplified regime, and the general one, which requires a
+    title, applies: they have more control. No defect.
 * Art. 16 n.º 1 vs n.º 3: an owner's opposition empowers ICNF/OIGP to carry out the operations (n.º 1, and art. 15
   n.º 5), yet «as oposições apresentadas pelos proprietários determinam a exclusão da respetiva parcela do concurso»
   (n.º 3). An owner who opposes again in the concurso period removes his parcel from the concurso, so the
@@ -249,10 +253,14 @@ def ocupacaoLicita (o : Ocupacao) (apenasPeriodoMinimo : Bool) : Bool :=
 submission. -/
 def usoHidricoPodeIniciar (submissao inicio : Date) : Bool := elapsed submissao inicio 10
 
+/-- Finding that depends on the reading: if art. 7 n.º 3 only sets n.º 2 aside, a military zone in
+the hydric domain has no control, while the ordinary hydric domain needs a prior communication. No
+defect if those zones go back to the general regime, with a title. -/
 theorem excluded_zone_less_control :
     controloOcupacao ⟨true, true, true⟩ = .nenhum ∧
     controloOcupacao ⟨true, true, false⟩ = .comunicacaoPrevia 10 := by decide
 
+/-- Under that same reading, the military domain outside the hydric one needs no title either. -/
 theorem military_dry_land_no_title : controloOcupacao ⟨true, false, true⟩ = .nenhum := by decide
 
 /-! ## Article 9 — molduras contraordenacionais -/

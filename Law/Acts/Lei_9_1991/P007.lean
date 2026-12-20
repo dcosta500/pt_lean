@@ -34,12 +34,17 @@ import Law.Majorias.Votes
 * 29 n.º 3 limits (segredo de justiça, justified State interest) are `Bool` inputs that remove the breach.
 
 ## Findings
-* `n3_gap_readings_differ`, `n3_readings_agree_elsewhere` (art. 8 n.º 3): «a Assembleia da República
-  deliberará se o provedor de Justiça deve ou não ser suspenso ..., salvo no caso de crime punível com a pena
-  referida no número anterior». For a crime punishable with more than three years, after definitive accusation
-  and without imprisonment (so n.º 4 does not apply), the article removes the AR's deliberation but does not
-  say what follows: automatic suspension (as CRP art. 157 n.º 4 provides for Deputies, "sendo obrigatória a
-  decisão de suspensão") or no suspension at all. The two readings differ exactly in that case.
+* `n3_gap_readings_differ`, `n3_readings_agree_elsewhere`: depends on the reading. By art. 8 n.º 3
+  «a Assembleia da República deliberará se o provedor de Justiça deve ou não ser suspenso para
+  efeito de seguimento do processo, salvo no caso de crime punível com a pena referida no número
+  anterior» (more than three years). N.º 4 only covers imprisonment. For such a crime, after
+  definitive accusation and without imprisonment, the article does not say what follows the
+  exception:
+  - automatic suspension, as CRP art. 157 n.º 4 provides for Deputies («sendo obrigatória a decisão
+    de suspensão»);
+  - no suspension other than that of n.º 4.
+  Each reading gives a rule, and they differ exactly in that case. The defect is that the text does
+  not choose: if one of them is taken as what n.º 3 says, there is none.
 
 ## Notes (not findings)
 * `holdover_unbounded` (art. 6 n.º 2): the 4 + 4 year limit is not a cap on time in office: absent a
@@ -171,8 +176,9 @@ def suspended (r : SuspensionReading) (definitivelyAccused : Bool) (maxPrisonMon
   (arDeliberatesSuspension definitivelyAccused maxPrisonMonths && arVotesSuspension) ||
   (definitivelyAccused && seriousCrime maxPrisonMonths && r == .automatic)
 
-/-- **Finding.** The readings differ for a definitively accused Provedor, serious crime, not imprisoned:
-the text gives no rule for that case. -/
+/-- **Finding that depends on the reading.** For a definitively accused Provedor, serious crime, not
+imprisoned, the exception of art. 8 n.º 3 means automatic suspension or no suspension: each reading
+gives a rule, and the text does not say which. -/
 theorem n3_gap_readings_differ (v : Bool) :
     suspended .automatic true 48 false v = true ∧ suspended .noSuspension true 48 false v = false := by
   cases v <;> decide
