@@ -53,15 +53,20 @@ defines a zona vigiada for the lens; so for the lens the zona vigiada criterion 
 the classes are exclusive, so it is not reported as an error.
 
 ## Findings
-* `art75_n6_cites_81_not_91` (art. 75): n.º 3 b) lists the exposures to be reported as those of "artigos 82.º, 91.º e
-  129.º" while n.º 6 lists "82.º, 81.º, 129.º, 147.º e 149.º". Art. 81 is the radiological control of the workplace and
-  describes no exposure; art. 91 (special-licence exposures) does. Depends on reading 81 as a slip for 91; read
-  literally, n.º 6 requires separate recording of nothing under art. 81 and leaves the art. 91 exposures only in n.º 3 b).
-* `apprentice_16_18_gap` (art. 63, 66, 68): art. 63 n.º 2 gives "aprendizes e estudantes com idade entre 16 e 18 anos"
-  protection equivalent to category B, but art. 66 allows an under-18 to be exposed only through art. 68 n.º 2, and
-  art. 68 n.º 2 (and art. 73 n.º 3) speak only of "estudantes". An apprentice aged 16 to 17 may therefore not be assigned
-  to exposure, has the public limits (art. 68 n.º 4) and yet is given category B protection by art. 63 n.º 2. Depends on
-  reading "aprendizes" in art. 63 n.º 2 as describing apprentices who can be exposed (otherwise it is surplus wording).
+* `art75_n6_cites_81_not_91` (art. 75): a wrong cross-reference. N.º 3 b) lists the exposures of
+  «artigos 82.º, 91.º e 129.º», while n.º 6 lists «82.º, 81.º, 129.º, 147.º e 149.º». Art. 81 is the
+  radiological control of the workplace and describes no exposure; art. 91 (special-licence
+  exposures) does. The slip has no effect on those exposures: art. 91 n.º 2 f) itself orders that
+  their doses «são registadas separadamente na ficha médica referida no artigo 88.º e no registo
+  individual referido no artigo 75.º».
+* `apprentice_16_18_gap` (art. 63, 66, 68): depends on the reading. Art. 63 n.º 2 makes the
+  «condições de exposição e a proteção operacional dos aprendizes e estudantes com idade entre 16 e
+  18 anos» equivalent to those of category B, but art. 66 lets an under-18 be exposed only through
+  art. 68 n.º 2, and art. 68 n.º 2 (and art. 73 n.º 3) speak only of «estudantes».
+  - art. 63 n.º 2 describes apprentices who can be exposed: no other article lets them be, so an
+    apprentice aged 16 or 17 has the conditions of category B and may not be assigned to exposure;
+  - the rules add up: the young apprentice is not an exposed worker, has the limits of the public
+    (art. 68 n.º 4) and, when present, the operational protection of category B. No defect.
 
 ## Left out
 Art. 37 n.os 1, 2, 3, 5, 6, 8 (technical assessment, auto content), art. 38 n.º 2 i), art. 45 and 49 duties that turn on
@@ -373,8 +378,10 @@ def art63n2Category (p : Person) : Option Category :=
 def art66MayBeAssignedExposed (p : Person) (requiredToUseSources : Bool) : Bool :=
   decide (18 ≤ p.age) || (p.isStudent && requiredToUseSources && decide (16 ≤ p.age))
 
-/-- An apprentice aged 17 is given category B protection by art. 63 n.º 2 but may not be assigned to exposure by art. 66
-(and has no worker dose limit under art. 68: n.º 2 speaks only of students). -/
+/-- Finding that depends on the reading: an apprentice aged 17 is given category B protection by
+art. 63 n.º 2 but may not be assigned to exposure by art. 66 (art. 68 n.º 2 speaks only of students,
+so the limits are those of the public, n.º 4). A defect only if art. 63 n.º 2 is about apprentices
+who can be exposed. -/
 theorem apprentice_16_18_gap :
     let p : Person := { age := 17, isApprentice := true }
     art63n2Category p = some .B ∧ art66MayBeAssignedExposed p true = false := by
@@ -617,8 +624,9 @@ def art75n3bArticles : List Nat := [82, 91, 129]
 /-- Source: DL 108/2018 [decreto] art. 75 n.º 6 (vigor 1900-01-01). Articles whose exposures are to be recorded separately, as written in the text (82, 81, 129, 147, 149). -/
 def art75n6Articles : List Nat := [82, 81, 129, 147, 149]
 
-/-- n.º 3 b) lists art. 91 and not 81; n.º 6 lists art. 81 and not 91; art. 81 (workplace radiological control) contains no
-exposure while art. 91 (special-licence exposures) does. -/
+/-- Finding: n.º 3 b) lists art. 91 and not 81; n.º 6 lists art. 81 and not 91. Art. 81 (workplace
+radiological control) contains no exposure, while art. 91 (special-licence exposures) does. Only the
+cross-reference is wrong: art. 91 n.º 2 f) orders the separate record by itself. -/
 theorem art75_n6_cites_81_not_91 :
     (91 ∈ art75n3bArticles ∧ 81 ∉ art75n3bArticles) ∧ (81 ∈ art75n6Articles ∧ 91 ∉ art75n6Articles) := by
   decide

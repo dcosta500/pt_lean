@@ -29,9 +29,13 @@ import Law.Common
 * Calendar: 60 days after publication is `Date.addDays 60`; the 180 days run from the entry into force.
 
 ## Findings
-* `art29_gap_zero_equity`, `art29_semRegra_iff`: a non-excluded company with exactly zero equity ("capital próprio" neither
-  "negativo" n.º 4 nor "positivo" n.º 5) falls under no rule, although n.º 5 says "Apenas" positive-equity companies may
-  negotiate directly. Depends on reading n.º 5 as exclusive and on equity being exactly 0.
+* `art29_gap_zero_equity`, `art29_semRegra_iff`: depends on the reading. Art. 29 n.º 4 is about
+  companies with «capital próprio negativo» and n.º 5 about those with «capital próprio positivo».
+  No number names a company outside n.º 1 with equity of exactly zero.
+  - n.ºs 4 and 5 each cover only the companies they name: zero equity falls under no rule;
+  - the «Apenas» of n.º 5 is itself the rule: only a company with positive equity may negotiate «de
+    forma direta e autónoma», so one with zero equity may not, and needs the authorization, like
+    those of n.º 4. No defect.
 
 ## Theorems
 * `art9_votes_monotone`, `art33_n4_readings_differ`, `art29_semRegra_iff`, `art29_gap_zero_equity`.
@@ -177,7 +181,8 @@ theorem art29_semRegra_iff (e : Empresa29) (op : Operacao) :
     · rintro ⟨-, h⟩
       simp [h]
 
-/-- Finding: a company outside n.º 1 with zero equity has no applicable rule in art. 29 n.os 4 and 5. -/
+/-- Finding that depends on the reading: a company outside n.º 1 with zero equity is named neither
+in art. 29 n.º 4 nor in n.º 5. No gap if the «Apenas» of n.º 5 already excludes it. -/
 theorem art29_gap_zero_equity :
     ∃ e op, regime e op = .semRegra :=
   ⟨⟨false, false, 0, false, false⟩, ⟨false, 0, false⟩, by decide⟩

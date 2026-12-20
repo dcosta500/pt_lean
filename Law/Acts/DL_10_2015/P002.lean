@@ -48,11 +48,11 @@ Art. 48 (n.ºs 1 to 3), 51 (n.ºs 1, 2), 70 (n.ºs 1 to 4), 79 (n.ºs 1 to 4), 8
 * Art. 147 n.º 2: the 90 % share is rounded down to the cent for the município, the rest goes to the entity.
 
 ## Findings
-* `art51_gap_at_500001` (art. 51 n.º 1 d) and e)): d) covers "entre 200 001 m2 a 500 000 m2" and e) "superior a
-  500 001 m2". A market of exactly 500 001 m2 is in neither limb, so on the literal text no minimum applies to it,
-  while a market of 500 000 m2 needs 20 000 m2 and one of 500 002 m2 needs 40 000 m2. Depends on reading "superior
-  a" as strictly greater and on whole-m2 sizes; the intended text is presumably "superior a 500 000 m2". The same
-  kind of gap exists between a) and b), c) and d) for non-integer sizes (e.g. 25 000,5 m2), not modelled.
+* `art51_gap_at_500001` (art. 51 n.º 1 d) and e)): a wrong limit in e). D) covers «entre 200 001 m2
+  a 500 000 m2» and e) «superior a 500 001 m2», so the two limbs leave out 500 001 m2, while every
+  other limb starts at the metre after the end of the one before. The limit of e) should be 500 000
+  m2. It is not claimed that a market of 500 001 m2 has no minimum: the slip is plain, and e) is
+  meant to follow d). The limbs are written in whole m2; areas in between are not modelled.
 
 ## Left out
 Art. 48 n.º 1 c), d) (pure references to other regimes); art. 89 n.º 3 and art. 107 n.º 3 (portaria on minimum
@@ -127,7 +127,8 @@ def art51Compliant (size foodArea : Nat) : Bool :=
   | some m => decide (m ≤ foodArea)
   | none => true
 
-/-- Finding: a market of exactly 500 001 m2 falls in no limb of art. 51 n.º 1. -/
+/-- Finding: the limit of art. 51 n.º 1 e) is wrong by one metre. As written, 500 001 m2 is the only
+whole size that falls in no limb. -/
 theorem art51_gap_at_500001 :
     art51MinFoodArea 500001 = none ∧ art51MinFoodArea 500000 = some 20000 ∧
     art51MinFoodArea 500002 = some 40000 ∧
