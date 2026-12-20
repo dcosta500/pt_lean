@@ -268,7 +268,8 @@ theorem leve_fine_exceeds_grave_fine :
     ∃ x y : Cents, fineLawful .leve x ∧ fineLawful .grave y ∧ x > y :=
   ⟨100000, 50000, by decide, by decide, by decide⟩
 
-/-- Not showing the dístico (d), leve) and operating without alvará (a), muito grave) share the fine 1000 €. -/
+/-- Under that same reading: not showing the dístico (d), leve) and operating without alvará (a),
+muito grave) share the fine 1000 €. -/
 theorem dístico_vs_alvara_same_fine :
     gravity .d = .leve ∧ gravity .a = .muitoGrave ∧
       fineLawful (gravity .d) 100000 ∧ fineLawful (gravity .a) 100000 := by decide
