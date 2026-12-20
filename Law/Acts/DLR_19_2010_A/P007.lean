@@ -36,15 +36,21 @@ infrastructure cooperation, lifted for joint contracts), 23 (rejection of suppor
   than half the members present can adopt nothing except by consensus (`art48_second_call_cannot_vote`,
   `art48_second_call_quorum_reachable_without_majority`); under reading B it can (`art48_readings_differ`).
 * Art. 47 n.º 5 fixes the deadline for agenda proposals by reference to "os prazos estabelecidos no número anterior", but
-  n.º 4 reads "(Revogado.)". Read literally the deadline has no anchor (no deadline); read as n.º 3 (agenda notice) it is
-  10/6 days before the meeting; read as n.º 2 (convocation notice) 17/10 days (`art47_proposal_readings_differ`).
+  n.º 4 reads "(Revogado.)": in the text in force the reference points to a revoked number. Only the
+  reference is wrong, the deadline is not lost: the nearest number with text is n.º 3, which sets
+  the two notice periods of the agenda, and gives 10/6 days before the meeting. DRR 14/2014/A art. 8
+  n.º 4 has the same words right after the agenda rule. `art47_proposal_readings_differ` compares
+  this with the two weaker readings: n.º 2 (convocation notice, 17/10 days) and no deadline. DLR
+  12/2019/A, which gave art. 47 its wording, is not in the DB.
 
 ## Notes (not findings)
 * Art. 48 n.º 1 counts "membros com direito a voto" while n.os 2 and 4 count "membros em efetividade de funções"; for
   CRADS members both coincide (the non-voting participants of art. 41 n.os 2-4 are not members).
 * Art. 18 n.º 4 lifts the 50 % cap entirely for joint contracts (`art18_joint_uncapped`): a design choice stated in the text.
-* Left out: art. 3 n.º 1 and art. 8 n.os 1, 5 (competence/publicity), art. 14 n.os 4-5 (composition of the audit commission),
-  art. 44 n.º 1 (list of powers), art. 25 n.º 2 (inter-departmental articulation).
+
+## Left out
+Art. 3 n.º 1 and art. 8 n.os 1, 5 (competence/publicity), art. 14 n.os 4-5 (composition of the audit
+commission), art. 44 n.º 1 (list of powers), art. 25 n.º 2 (inter-departmental articulation).
 -/
 
 namespace Law.Acts.DLR_19_2010_A.P007
@@ -374,6 +380,8 @@ def agendaProposalAdmissible (r : ProposalReading) (ordinary : Bool) (proposers 
      | none => true
      | some k => decide (k ≤ daysBeforeMeeting))
 
+/-- Finding: n.º 5 refers to the revoked n.º 4. The natural reading is n.º 3 (10/6 days); n.º 2 and
+"no deadline" are here only for comparison. -/
 theorem art47_proposal_readings_differ :
     proposalDeadlineDays .literalRevoked true = none ∧
     proposalDeadlineDays .agendaNotice true = some 10 ∧ proposalDeadlineDays .agendaNotice false = some 6 ∧

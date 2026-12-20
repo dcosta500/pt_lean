@@ -41,9 +41,12 @@ Triaged: none.
 ## Findings
 * Art. 78 n.º 4 vs art. 84 n.º 1: the same fine must be paid «no prazo de 30 dias, a contar da notificação do
   acórdão» and «no prazo de 30 dias, a contar do início de produção de efeitos da sanção respetiva», which by art. 83
-  n.º 1 is the day after the decision becomes definitive. The two deadlines never coincide: the art. 84 one is always
-  later, and when the decision is challenged the art. 78 deadline expires before the decision is even final
-  (`fine_deadlines_never_agree`, `fine_due_before_final`).
+  n.º 1 is the day after the decision becomes definitive. The same fine has two 30-day deadlines
+  with different starts, and the act does not say which prevails. They differ whenever the decision
+  becomes definitive on the day of the notification or later (`fine_deadlines_never_agree`). The
+  art. 78 one does not always end before the decision is final: it does when that takes 30 days or
+  more from the notification, as may happen with the appeal of art. 93 n.º 1
+  (`fine_due_before_final`).
 * Art. 98 n.º 2 d) vs n.º 3: the exception «os cargos dirigentes em instituições de ensino superior» covers every
   case of n.º 2 d) («funções dirigentes superiores em estabelecimentos de ensino superior ... de enfermagem»), so that
   incompatibility can never apply (`n98_2d_never_applies`). And n.º 7 re-imposes, for any «funções dirigentes na
@@ -320,7 +323,8 @@ def inscriptionSuspended (definitive : Date) (paidDay : Option Nat) (deliberated
      | none => true
      | some p => decide (fineDeadline84 definitive < p ∧ today < p))
 
-/-- The two deadlines for the same fine never coincide: art. 84 is always later than art. 78 n.º 4. -/
+/-- Finding: if the decision becomes definitive on the day of the notification or later (`h`), the
+two deadlines for the same fine differ, and the one of art. 84 ends later. -/
 theorem fine_deadlines_never_agree (notification definitive : Date)
     (h : notification.toDays ≤ definitive.toDays) :
     fineDeadline78 notification < fineDeadline84 definitive := by

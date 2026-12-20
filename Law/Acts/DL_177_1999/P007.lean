@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 177/99 (audiotexto e serviços de valor acrescentado baseados no envio de mensagem) — batch 007
 
-Articles formalized (context `corpo`): 4 (registo), 5 (início da prestação, comunicação de alterações), 8 (indicativos
+## Articles formalized
+Context `corpo`: 4 (registo), 5 (início da prestação, comunicação de alterações), 8 (indicativos
 de acesso), 10 (barramento), 13 (suspensão e revogação), 14 (contraordenações e coimas), 15 n.º 3 (destino das
 coimas), 16 (direito transitório). Nothing triaged.
 
@@ -41,14 +42,18 @@ coimas), 16 (direito transitório). Nothing triaged.
 * Art. 15 n.º 3: shares 60 % / 40 % add up to the whole coima.
 
 ## Findings
-* Art. 5 n.º 4 "qualquer alteração aos elementos previamente fornecidos e mencionados no n.º 2": read as one
-  conjunctive description, the duty (and the grave contraordenação of art. 14 n.º 2 for breaching it) covers only the
-  n.º 2 elements (service description, technical project, support provider), not the name, address and contacts given
-  under n.º 1 and art. 4 n.º 3 b). Yet n.º 5 sanctions "a ausência da comunicação referida no número anterior" with the
-  example of being unable to notify the provider "na morada ou através dos demais contactos por estes indicados".
-  `addressChange_readings_differ`, `address_change_not_offence_narrow`: under the narrow reading an unreported change
-  of address is neither a breach of n.º 4 nor an offence, though it is the paradigm case of n.º 5; under the wider
-  reading ("elementos previamente fornecidos" and "[elementos] mencionados no n.º 2") it is both.
+* Art. 5 n.º 4 "qualquer alteração aos elementos previamente fornecidos e mencionados no n.º 2" has
+  two readings, and the act does not choose (`addressChange_readings_differ`,
+  `address_change_not_offence_narrow`):
+  - narrow, one description: the duty covers only the n.º 2 elements (service description, technical
+    project, support provider). An unreported change of the name, address or contacts given under
+    n.º 1 and art. 4 n.º 3 b) is neither a breach of n.º 4 nor the grave contraordenação of art. 14
+    n.º 2;
+  - wide, the elements "previamente fornecidos" and those "mencionados no n.º 2": it is both, and
+    the gap disappears.
+  N.º 5 does not decide between them. It has two conditions, and its example of not reaching the
+  provider "na morada ou através dos demais contactos" illustrates the second one ("impossibilidade
+  de regularizar a situação"), not the missing communication.
 
 ## Left out
 Art. 4 n.º 3 is encoded only as completeness of the application; art. 5 n.º 6 (website list) and art. 15 n.ºs 1, 2, 4
@@ -246,8 +251,8 @@ impossible to regularise for more than 90 days, ICP-ANACOM may recover the acces
 def mayRecoverCodes (communicationMissing : Bool) (daysUnregularisable : Nat) : Bool :=
   communicationMissing && decide (90 < daysUnregularisable)
 
-/-- **Finding.** The two readings of art. 5 n.º 4 differ exactly on elements given but not listed in n.º 2 (name,
-address, contacts, general conditions). -/
+/-- Finding that depends on the reading. The two readings of art. 5 n.º 4 differ exactly on elements
+given but not listed in n.º 2 (name, address, contacts, general conditions). -/
 theorem addressChange_readings_differ (e : Element) :
     changeMustBeCommunicated .narrow e true ≠ changeMustBeCommunicated .wide e true ↔ inN2 e = false := by
   cases e <;> decide
@@ -439,8 +444,9 @@ theorem frames_overlap : ∀ a, (frame .grave a).lo ≤ (frame .leve a).hi ∧
 /-- Providing services without an ANACOM code under the art. 8 n.º 5 exception is not an offence. -/
 theorem art8n5_not_offence (a : Agent) (c : Cents) : coimaAdmissible (.noAccessCode true) a c = false := rfl
 
-/-- **Finding (with art. 5 n.º 4).** Under the narrow reading, an unreported change of address is not a breach of
-art. 5 n.º 4, so not the grave offence of art. 14 n.º 2; under the wide reading it is. -/
+/-- Finding that depends on the reading of art. 5 n.º 4. Under the narrow reading, an unreported
+change of address is not a breach of art. 5 n.º 4, so not the grave offence of art. 14 n.º 2; under
+the wide reading it is. -/
 theorem address_change_not_offence_narrow :
     changeMustBeCommunicated .narrow .nameAddressContacts true = false ∧
     changeMustBeCommunicated .wide .nameAddressContacts true = true ∧

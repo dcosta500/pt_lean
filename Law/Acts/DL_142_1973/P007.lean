@@ -40,11 +40,13 @@ inscription time).
 * Facts left to judgment or proof (enrolment, proof of the union, impossibility to receive) are `Bool` inputs.
 
 ## Findings
-* `art30_n4_dead_under_n1` (art. 30 n.ºs 1 and 4): n.º 1 (2019 text) makes the pension "devida desde o dia 1 do mês
-  seguinte àquele em que se verificar o óbito", while n.º 4 still regulates "a parte que for devida relativamente
-  aos dias decorridos desde a data do óbito até ao fim do mês em que este tiver ocorrido". Under n.º 1 nothing is
-  due for those days, so n.º 4 never applies to a positive amount, although its own wording presupposes one for
-  every death not on the last day of a month.
+* `art30_n4_dead_under_n1` (art. 30 n.ºs 1 and 4): n.º 1 makes the pension "devida desde o dia 1 do
+  mês seguinte àquele em que se verificar o óbito", while n.º 4 still regulates "a parte que for
+  devida relativamente aos dias decorridos desde a data do óbito até ao fim do mês em que este tiver
+  ocorrido". Under n.º 1 nothing is due for those days, so n.º 4 never applies to a positive amount.
+  Its wording ("na parte que for devida") is conditional and does not presuppose such an amount at
+  each death. The two numbers already stood together in the wording of DL 191-B/1979.
+  `deathMonthAccrualN4` (pro rata) is an assumption of this module: n.º 4 gives no formula.
 * `art41_vs_art30_readings_differ` (art. 41 n.º 3 vs art. 30 n.º 1): for the surviving unmarried partner the pension
   runs from the month after death "quando requerida ... nos seis meses posteriores", whereas the general rule gives
   12 months. If art. 41 n.º 3 is a special rule, a partner who applies 9 months after death loses the arrears that
@@ -403,8 +405,9 @@ theorem art30_12_month_cliff :
     pensionStart ⟨2025, 1, 10⟩ ⟨2026, 1, 10⟩ = ⟨2025, 2, 1⟩ ∧
     pensionStart ⟨2025, 1, 10⟩ ⟨2026, 1, 11⟩ = ⟨2026, 2, 1⟩ := by decide
 
-/-- Finding: n.º 4 presupposes a positive amount for the days after death in the death month; n.º 1 owes
-nothing for them. Any death not on the last day of a month exhibits the gap. -/
+/-- Finding: n.º 1 owes nothing for the days after death in the death month, so n.º 4 has no amount
+to apply to. The positive amount is the pro rata assumed by `deathMonthAccrualN4`; the text of n.º 4
+is conditional ("na parte que for devida"). -/
 theorem art30_n4_dead_under_n1 (p : Centavos) (d : Date) (hp : 31 ≤ p) (hd : d.d < Date.daysInMonth d.y d.m)
     (hm : Date.daysInMonth d.y d.m ≤ 31) :
     deathMonthAccrualN1 p d = 0 ∧ 0 < deathMonthAccrualN4 p d := by
