@@ -48,8 +48,12 @@ None (see `results/triage/DL_133_2009_007.jsonl`, empty).
 ## Findings
 * `overdraft1M_usury_rule_not_applicable`: art. 2 n.º 3 says that to one-month overdrafts «apenas é aplicável» arts.
   1-4, ..., 24, 26 and «29.º e seguintes», leaving out art. 28, while art. 28 n.º 4 defines usury precisely for
-  «facilidade de descoberto, que estabeleça a obrigação de reembolso do crédito no prazo de um mês». Under n.º 2
-  (three months, which also covers one month) art. 28 does apply (`overdraft_regimes_overlap`).
+  «facilidade de descoberto, que estabeleça a obrigação de reembolso do crédito no prazo de um mês».
+  Only the list is incomplete: the usury limit does apply to these overdrafts, because art. 28 n.º 4
+  is written for them. The theorem is about the list, not about that effect. For overruns, the list
+  of art. 2 n.º 4 has «artigos 26.º e seguintes», and that of n.º 2 «artigos 24.º e seguintes»; both
+  include art. 28. Reading n.º 2 (three months) as also describing a one-month overdraft
+  (`overdraft_regimes_overlap`) is a choice of this module.
 * `guarantee_release_deadlines_differ`: art. 14 n.º 6 gives 14 «dias úteis» for the document releasing a real
   guarantee, art. 23-A b) a «prazo máximo de quatorze (14) dias» for the same document; with calendar days in 23-A,
   the business-day deadline is always at least 4 days later, so a document sent on day 15-18 complies with one and
@@ -176,8 +180,9 @@ def coverage : Regime → Nat → Nat → Coverage
 /-- A one-month overdraft also meets the description of n.º 2. -/
 theorem overdraft_regimes_overlap : n2Describes true false 1 = true ∧ n3Describes true 1 = true := by decide
 
-/-- Finding: art. 28 n.º 4 (usury of one-month overdrafts) is not among the provisions art. 2 n.º 3 makes applicable
-to one-month overdrafts, while art. 2 n.º 2 (which also describes them) would apply it. -/
+/-- Finding: the list of art. 2 n.º 3 leaves out art. 28, whose n.º 4 is written for one-month
+overdrafts; the list of n.º 2 includes it. This is an omission in the list: art. 28 n.º 4 applies by
+its own words. -/
 theorem overdraft1M_usury_rule_not_applicable :
     coverage (regime true false false 1) 28 4 = .none ∧ coverage .overdraft3M 28 4 = .full := by decide
 

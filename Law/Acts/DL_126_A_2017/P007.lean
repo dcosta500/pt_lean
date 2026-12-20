@@ -51,10 +51,15 @@ Triaged: none.
   (`n14_irmaos_excluidos`).
 
 ## Findings
-* Art. 47: the same false declaration (e.g. about residence: art. 27 n.º 1 b) and art. 32 n.º 1 d)) falls in both
-  frames. If n.º 1 (which needs "concessão indevida") governs as the special rule, a declaration that obtained an
-  undue grant is punished at most 250 €, while the same declaration with no undue grant (n.º 2 only) is punished at
-  least 250 € — `n47_sobreposicao`, `n47_inversao`.
+* Art. 47: the same false declaration (e.g. about residence: art. 27 n.º 1 b) and art. 32 n.º 1 d))
+  falls in the letter of both numbers (`n47_sobreposicao`), and the article does not say how they
+  combine. The result depends on the reading:
+  - n.º 1 (which needs "concessão indevida") as the special rule: a declaration that obtained an
+    undue grant is punished at most 250 €, and the same declaration with no undue grant (n.º 2 only)
+    at least 250 € (`n47_inversao`);
+  - both numbers in concurso: the coima "não pode ser inferior à mais elevada das coimas
+    concretamente aplicadas" (DL 433/82 art. 19 n.º 3), so the undue grant is never punished below
+    n.º 2 and the inversion disappears.
 
 ## Left out
 Art. 36 n.os 1–3 (choice of payee: options, not a deterministic rule); 15 n.º 8 (competence of a certifying entity);
@@ -531,6 +536,8 @@ def falsaResidencia (indevida : Bool) : Infracao := ⟨[.art27, .art32], false, 
 theorem n47_sobreposicao : n1Aplica (falsaResidencia true) = true ∧ n2Aplica (falsaResidencia true) = true := by
   decide
 
+/-- Finding that depends on the reading: with n.º 1 as the special rule (`moldura`), the declaration
+that obtained an undue grant has the lighter frame. With both numbers in concurso it does not. -/
 theorem n47_inversao :
     moldura (falsaResidencia true) = some coimaN1 ∧ moldura (falsaResidencia false) = some coimaN2 ∧
     coimaN1.2 ≤ coimaN2.1 ∧ coimaN1.2 < coimaN2.2 := by decide

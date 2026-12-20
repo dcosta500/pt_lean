@@ -57,11 +57,16 @@ import Law.Common
 ## Findings
 * 31 n.º 3 a): receptor measures are allowed only if exterior noise does not exceed "em mais de 5 dB(A) os valores
   limite fixados na alínea b) do n.º 1 do artigo 22.º" (55/45 → 60/50), yet al. a) grants them in mixed zones and
-  in sensitive zones of 22 n.º 1 c), d), e), whose own limits are already 65/55 or 60/50. Whenever such a zone is in
-  breach of its own limits (the premise of n.º 3, measures being needed to meet n.º 1), the 60/50 ceiling is
-  exceeded, so al. a) can never apply (`art31_a_unreachable`); only al. b) zones can benefit
-  (`art31_b_reachable`). Art. 24 n.º 7, with the same isolation table, refers to the zone's own limits and is
-  reachable in mixed zones (`art24_mixed_reachable`). Depends on reading n.º 3 as applying to zones in breach.
+  in sensitive zones of 22 n.º 1 c), d), e), whose own limits are already 65/55 or 60/50. Depends on
+  the reading:
+  - n.º 3 as an exception for zones in breach of their own limits (it follows the "medidas
+    necessárias" of n.º 2, due to meet n.º 1): the breach already exceeds the 60/50 ceiling, so al.
+    a) never applies (`art31_a_unreachable`) and only al. b) zones can benefit
+    (`art31_b_reachable`);
+  - n.º 3 as covering also zones within their limits, for the "conforto acústico acrescido" it
+    names: al. a) has cases, such as a mixed zone with L_den 58, and the defect disappears.
+  Art. 24 n.º 7, with the same isolation table, refers to the zone's own limits and is reachable in
+  mixed zones (`art24_mixed_reachable`).
 
 ## Left out
 Organisational content inside the articles: who approves, consults, archives or informs (10 n.º 2 and 4, 12 n.º 2,
@@ -479,7 +484,8 @@ def receptorMeasuresAllowed (z : Zone) (exhausted : Bool) (lden ln : Int) (d2m a
   exhausted && decide (lden ≤ (limits .sensitive).1 + 50) && decide (ln ≤ (limits .sensitive).2 + 50) &&
     isolationOK z d2m adaptation translucentShare
 
-/-- Finding: in every zone of al. a), a breach of the zone's own limits rules out receptor measures. -/
+/-- Finding that depends on the reading: in every zone of al. a), a breach of the zone's own limits
+rules out receptor measures. No defect if n.º 3 also covers zones within their limits. -/
 theorem art31_a_unreachable (z : Zone) (hz : isolationThreshold z = some 360) (e : Bool) (lden ln d2m a : Int)
     (t : Rate) (hb : exceeds z lden ln = true) : receptorMeasuresAllowed z e lden ln d2m a t = false := by
   cases z <;> simp [isolationThreshold] at hz <;>

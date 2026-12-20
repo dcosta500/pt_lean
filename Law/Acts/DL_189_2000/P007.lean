@@ -34,10 +34,12 @@ import Law.Common
 * Art. 19 n.º 1 a)-f): the maximum is "15 % do volume de negócios do responsável ou (euro) 180 000, consoante o que
   for inferior", the minimum 3 000 € (2 000 € in b), c)). For a legal person whose relevant turnover is below
   20 000 € (13 333,34 € for b), c)), including zero, the maximum is below the minimum and no coima satisfies the
-  frame (`art19_frame_empty_iff`, `art19_low_turnover_no_coima`). Art. 19.º-A n.º 4 removes the 15 % limit only for
-  a short period or a first exercise, so it does not cure the ordinary low-turnover case (`art19A_n4_only_cure`).
-  For singular persons the same gap exists under reading A of n.º 2, not under reading B (`singular_gap_readingA`,
-  `singular_no_gap_readingB`).
+  frame (`art19_frame_empty_iff`, `art19_low_turnover_no_coima`). Only the written frame is empty:
+  the conduct is still an offence, and the act does not say which limit yields. Art. 19.º-A n.º 4
+  removes the 15 % limit only for a short period or a first exercise, so it does not cure the
+  ordinary low-turnover case (`art19A_n4_only_cure`).
+  For singular persons it depends on the reading of n.º 2: the same gap exists under reading A, not
+  under reading B (`singular_gap_readingA`, `singular_no_gap_readingB`).
 
 ## Notes (not findings)
 * Art. 8 n.º 1 a) ("não abrangidos no anexo II") literally also covers the self-test devices of b); b) is read as the
@@ -251,7 +253,8 @@ theorem art19_frame_empty_iff (rd : Reading) (o : Offence) (vn : Cents) :
   · intro h a ⟨h1, h2, _⟩
     unfold Cents at *; omega
 
-/-- A legal person with turnover below 20 000 € (3 000 € minimum offences) cannot be fined at all. -/
+/-- For a legal person with turnover below 20 000 € (3 000 € minimum offences) the written frame is
+empty. This says nothing about impunity: the act does not say which of the two limits yields. -/
 theorem art19_low_turnover_no_coima (rd : Reading) (vn : Cents) (h : vn < 2000000) :
     frameEmpty rd .collective .unsafeDevice (.turnover vn) := by
   rw [art19_frame_empty_iff]; simp only [minCoima]; unfold Cents at *; omega

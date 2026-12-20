@@ -48,11 +48,16 @@ teachers), 60 (teachers' caducity compensation).
   the calendar year in which that school year starts; payment from the next 1 January (n.º 2).
 
 ## Findings
-* Art. 52 (mobility extension): n.º 2 reaches «situações de mobilidade ou cedência, cujo termo tenha ocorrido até 31
-  de dezembro de 2024» with no lower bound (any past termination is revived to 31-12-2025, `art52_revives_old`),
-  while a situation whose maximum duration ended between 1 January and 2 July 2025 no longer exists on entry into
-  force (3 July 2025) and is outside n.º 2: neither number covers it (`art52_gap_early_2025`). Depends on reading
-  "existentes à data de entrada em vigor" as the 3 July 2025 date of art. 128, not the 1 January effects date.
+Both points of art. 52 (mobility extension) depend on the reading.
+* Situations whose maximum duration ended between 1 January and 2 July 2025. If «existentes à data
+  de entrada em vigor» (n.º 1) means 3 July 2025, they no longer exist on that date and are outside
+  n.º 2: neither number covers them (`art52_gap_early_2025`). If existence is tested on 1 January
+  2025, because the act «produz efeitos a 1 de janeiro de 2025» (art. 128), n.º 1 covers them and
+  there is no gap.
+* N.º 2 reaches «situações de mobilidade ou cedência, cujo termo tenha ocorrido até 31 de dezembro
+  de 2024». By the letter alone there is no lower bound, and a situation that ended in 2015 is
+  revived (`art52_revives_old`). If «prorrogação» presupposes a situation that still continues, it
+  is not.
 
 ## Left out
 Organisational parts: art. 3 n.os 1 and 3, art. 5 n.º 1 (authorisation turning on "casos excecionais"), art. 11
@@ -467,11 +472,14 @@ def art52_extended (terminatedEarly : Bool) (maxEnd : Date)
     (bodiesOppose workerAgreementNeeded workerOpposes : Bool) : Bool :=
   art52_inScope terminatedEarly maxEnd && !bodiesOppose && !(workerAgreementNeeded && workerOpposes)
 
-/-- FINDING (part 1): a situation whose term occurred in 2015 is revived to 31-12-2025 under n.º 2. -/
+/-- Finding that depends on the reading: by the letter of n.º 2, with no lower bound, a situation
+whose term occurred in 2015 is revived. Not so if «prorrogação» presupposes one that still
+continues. -/
 theorem art52_revives_old : art52_extended false ⟨2015, 6, 30⟩ false false false = true := by decide
 
-/-- FINDING (part 2): a situation whose maximum duration ended between 1 January and 2 July 2025 (so not existing on
-entry into force, 3 July 2025) is covered by neither number. -/
+/-- Finding that depends on the reading: with existence tested on 3 July 2025, a situation whose
+maximum duration ended between 1 January and 2 July 2025 is covered by neither number. Tested on 1
+January 2025, the date of effects of art. 128, n.º 1 covers it. -/
 theorem art52_gap_early_2025 (d : Date) (h1 : (⟨2025, 1, 1⟩ : Date) ≤ d) (h2 : d < entryIntoForce)
     (t b w o : Bool) : art52_extended t d b w o = false := by
   have h1' : (⟨2025, 1, 1⟩ : Date).key ≤ d.key := h1

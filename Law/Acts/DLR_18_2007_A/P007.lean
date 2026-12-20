@@ -45,10 +45,12 @@ family share for non-compulsory pupils, exclusions).
   of the RMMG (e.g. 255 EUR with an RMMG of 1000 EUR) falls in no bracket. Depends on reading RC as unrounded (the act
   gives no rounding rule).
 * `crossref_94_4b_literal_vs_intended`: art. 94 n.º 4 b) sends to bracket V the pupil who, "na ausência de nota de
-  liquidação fiscal, não seja apresentada a declaração prevista no número anterior"; n.º 3's declaration is the social
-  security statement for institutionalised / RSI pupils. Literally, every other household without a tax note goes to
-  bracket V even when it presents the certificate that art. 92 n.º 4 requires in exactly that case, which deprives
-  art. 92 n.º 4 of effect. Depends on reading "número anterior" literally (n.º 3) rather than as art. 92 n.º 4.
+  liquidação fiscal, não seja apresentada a declaração prevista no número anterior"; n.º 3 has a
+  "declaração comprovativa" of the social security services, for institutionalised / RSI pupils.
+  Depends on the reading, and the act does not say which holds. If alínea b) covers every pupil, a
+  household without a tax note goes to bracket V even with the "certidão" that art. 92 n.º 4
+  requires in that case. The defect disappears if alínea b) covers only the pupils who invoke n.º 3
+  (the others follow art. 92 n.º 4), or if "número anterior" is a slip for art. 92 n.º 4.
 
 ## Notes (not findings)
 * Art. 132 n.º 6 excepts "os casos previstos no artigo 10.º"; the DB marks art. 10 (secondary/professional options
@@ -60,9 +62,11 @@ family share for non-compulsory pupils, exclusions).
   distance rule is implied for all; noted.
 * Art. 114 n.º 5 points to "n.º 4 do artigo anterior" (art. 113 n.º 4, material for pupils with disability);
   harmless. Art. 115 n.º 4 says "Região Autónoma dos Açores" where the rest says "Região"; same RMMG.
-* Left out: art. 92 n.os 1, 3 (composition of the household: judgment), art. 117 n.os 2, 5-7, 9 and art. 118 n.º 1
-  (procedure / competence), art. 123 n.os 1, 4-6, 8 (competence), art. 130 n.º 2 and art. 131 n.º 4 b) (referrals to
-  DLR 23/2006/A, kept as a Bool), art. 115 n.º 3 (ownership of equipment).
+
+## Left out
+Art. 92 n.os 1, 3 (composition of the household: judgment), art. 117 n.os 2, 5-7, 9 and art. 118
+n.º 1 (procedure / competence), art. 123 n.os 1, 4-6, 8 (competence), art. 130 n.º 2 and art. 131
+n.º 4 b) (referrals to DLR 23/2006/A, kept as a Bool), art. 115 n.º 3 (ownership of equipment).
 -/
 
 namespace Law.Acts.DLR_18_2007_A.P007
@@ -225,9 +229,10 @@ def noTaxNotePupil : PupilFacts :=
     incomeIndeterminable := false, compulsory := true, attendance := 1, ageAtStart := 10,
     extensionGranted := false }
 
-/-- Finding: under the literal reading of art. 94 n.º 4 b), a household without a tax note that presents the art. 92
-n.º 4 certificate (and is not RSI/institutionalised) is forced into bracket V; under the intended reading it is
-classified by income (here bracket I). -/
+/-- Finding that depends on the reading of art. 94 n.º 4 b). For a household without a tax note that
+presents the art. 92 n.º 4 certificate (and is not RSI/institutionalised): if alínea b) covers every
+pupil, bracket V; if it asks for that certificate, or covers only the pupils of n.º 3, the bracket
+of its income (here I). -/
 theorem crossref_94_4b_literal_vs_intended :
     finalBracket true noTaxNotePupil 0 12 100000 = some .V ∧
     finalBracket false noTaxNotePupil 0 12 100000 = some .I := by

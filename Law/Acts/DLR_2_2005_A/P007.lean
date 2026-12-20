@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto Legislativo Regional n.º 2/2005/A (pessoal dirigente, Açores) — batch 007
 
-Articles formalized (context `corpo`): 2, 3, 3-B, 4, 5, 5-A, 6, 7, 11. Nothing triaged
+## Articles formalized
+Context `corpo`: 2, 3, 3-B, 4, 5, 5-A, 6, 7, 11. Nothing triaged
 (`results/triage/DLR_2_2005_A_007.jsonl` is empty).
 
 ## Modelling choices and readings
@@ -35,10 +36,11 @@ Articles formalized (context `corpo`): 2, 3, 3-B, 4, 5, 5-A, 6, 7, 11. Nothing t
 
 ## Findings
 * Art. 5 n.º 10: the 20-day deadline to appoint runs "a contar da data do recebimento das propostas de designação
-  referidas no n.º 5 ou no n.º 7". In the current text n.º 5 is the rule on substitution experience and contains no
-  proposal; the jury's proposal is in n.º 6. Read literally, the ordinary proposal (n.º 6) has no appointment deadline
-  (theorem `appointment_deadline_literal_misses_n6`). Depends on reading the cross-reference literally rather than as
-  a renumbering slip for "n.º 6".
+  referidas no n.º 5 ou no n.º 7". In this wording (DLR 20/2026/A) n.º 5 is the rule on substitution
+  experience and contains no proposal; the jury's "proposta de designação" is in n.º 6. Only the
+  reference is wrong: the 20 days do apply to the proposal of n.º 6, the ordinary one, as in the
+  parallel rule of Lei 2/2004 art. 19 n.º 12, which names the number of the jury's proposal (n.º 8).
+  `appointment_deadline_literal_misses_n6` shows what the letter alone would leave out.
 
 ## Left out
 Art. 3 n.º 9, art. 5 n.º 2, 4, 12–17, art. 6 n.º 4–6, art. 7 n.º 3, 5, art. 11 n.º 1:
@@ -250,7 +252,8 @@ def appointmentDeadlineLiteral (p : ProposalSource) : Option Nat :=
 20-day deadline applies to every proposal. -/
 def appointmentDeadlineCorrected (_p : ProposalSource) : Option Nat := some 20
 
-/-- Finding: read literally, the ordinary jury proposal of n.º 6 has no appointment deadline. -/
+/-- Finding: the reference to n.º 5 misses the jury proposal, which is in n.º 6. The error is in the
+reference only; the 20-day deadline applies to that proposal (`appointmentDeadlineCorrected`). -/
 theorem appointment_deadline_literal_misses_n6 :
     appointmentDeadlineLiteral .juryProposal_n6 = none ∧
     appointmentDeadlineCorrected .juryProposal_n6 = some 20 ∧

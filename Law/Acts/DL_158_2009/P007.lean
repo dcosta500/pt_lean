@@ -53,10 +53,12 @@ import Law.Common
   `rebuttal_in_b_i_is_ineffective`. Depends on reading "por si só ou por força de um acordo" as two alternatives.
 * 7 n.º 3 vs n.º 5: n.º 3 extends the intermediate-parent exemption to a parent that is "uma entidade de interesse
   público", but n.º 5 removes every exemption of n.ºs 1-4 "caso uma das entidades a consolidar seja ... uma entidade de
-  interesse público". If the parent itself is one of the entities to consolidate (art. 2 n.º 1 b), art. 6 n.º 1: the
-  group consists of the parent and its subsidiaries), an EIP parent can never use n.º 3:
-  `eip_intermediate_parent_never_exempt`; under the narrower reading (only subsidiaries count) it can:
-  `eip_readings_differ`.
+  interesse público". Whether the two collide depends on the reading of "entidades a consolidar":
+  - with the parent included (art. 2 n.º 1 b), art. 6 n.º 1: the group consists of the parent and
+    its subsidiaries), an EIP parent can never use n.º 3, and its "incluindo" has no effect
+    (`eip_intermediate_parent_never_exempt`);
+  - with only the subsidiaries, an EIP parent can use n.º 3 and there is no defect
+    (`eip_readings_differ`).
 * 12 n.º 7: the regain rule applies when the requirements for the exemption "deixem de se verificar, durante dois
   períodos consecutivos", i.e. literally when the entity fails the test twice. Combined with n.º 6, an entity that
   exceeds the limits in every period keeps its exemption forever (`literal_regain_keeps_persistent_exceeder_exempt`),
@@ -282,8 +284,9 @@ def exemptFromConsolidation (rd : N5Reading) (smallGroup : Bool) (p : Intermedia
   ((smallGroup || intermediateExempt p) && !n5Bars rd parentListedOrEIP subsidiaryListedOrEIP) ||
   allSubsImmaterial || allSubsExcludable
 
-/-- Finding: on the reading where the parent is itself an entity to consolidate, an EIP parent never obtains the
-n.º 3 exemption (nor n.º 1), despite n.º 3 "incluindo uma entidade de interesse público". -/
+/-- Finding that depends on the reading: if the parent is itself an entity to consolidate, an EIP
+parent never obtains the n.º 3 exemption (nor n.º 1), despite n.º 3 "incluindo uma entidade de
+interesse público". If only the subsidiaries count, it can (`eip_readings_differ`). -/
 theorem eip_intermediate_parent_never_exempt (s : Bool) (p : IntermediateParent) (sub : Bool) :
     exemptFromConsolidation .parentIncluded s p true sub false false = false := by
   cases s <;> cases sub <;> simp [exemptFromConsolidation, n5Bars]
