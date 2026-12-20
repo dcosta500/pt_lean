@@ -481,9 +481,10 @@ inductive Level
   | a | b | c | d | e
   deriving DecidableEq, Repr
 
-/-- Source: Lei 9/2009 [decreto] art. 9 n.º 1 a) (vigor 2021-06-01). A declaration of competence rests on training
-without a diploma or an exam, or three consecutive full-time years (or equivalent part-time) of practice in the last 10
-years (i), or general basic or secondary education (ii). Months of practice. -/
+/-- Source: Lei 9/2009 [decreto] art. 9 n.º 1 a) (vigor 2021-06-01). A declaration of competence
+rests on training without a diploma, or a specific exam without prior training, or three consecutive
+full-time years (or equivalent part-time) of practice in the last 10 years (i), or general basic or
+secondary education (ii). Months of practice. -/
 def levelA (consecutiveFullTimeMonths partTimeEquivalentMonthsInLast10Years : Nat)
     (generalEducationCertificate trainingWithoutDiplomaOrSpecificExam : Bool) : Bool :=
   trainingWithoutDiplomaOrSpecificExam || decide (36 ≤ consecutiveFullTimeMonths) ||
