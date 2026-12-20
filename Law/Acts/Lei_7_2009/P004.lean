@@ -870,24 +870,15 @@ theorem seis_meses_entre_fins (t : Date) (k : Nat) (hd : 1 ≤ t.d) (hd' : t.d �
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ n = 12 * q + r := ⟨n / 12, n % 12, by omega, by omega⟩
   have e1 : (12 * q + r) / 12 = q := by omega
   have e2 : (12 * q + r) % 12 = r := by omega
-  rw [e1, e2]
+  have e3 : (12 * q + r + 6) / 12 = q + (r + 6) / 12 := by omega
+  have e4 : (12 * q + r + 6) % 12 = (r + 6) % 12 := by omega
+  rw [e1, e2, e3, e4]
   generalize hY : y + q = Y
-  have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 ∨ r = 8 ∨ r = 9 ∨ r = 10 ∨ r = 11 := by
+  have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 ∨ r = 8 ∨ r = 9 ∨ r = 10 ∨
+      r = 11 := by
     omega
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  all_goals first
-    | rw [show (12 * q + 0 + 6) / 12 = q by omega, show (12 * q + 0 + 6) % 12 = 6 by omega]
-    | rw [show (12 * q + 1 + 6) / 12 = q by omega, show (12 * q + 1 + 6) % 12 = 7 by omega]
-    | rw [show (12 * q + 2 + 6) / 12 = q by omega, show (12 * q + 2 + 6) % 12 = 8 by omega]
-    | rw [show (12 * q + 3 + 6) / 12 = q by omega, show (12 * q + 3 + 6) % 12 = 9 by omega]
-    | rw [show (12 * q + 4 + 6) / 12 = q by omega, show (12 * q + 4 + 6) % 12 = 10 by omega]
-    | rw [show (12 * q + 5 + 6) / 12 = q by omega, show (12 * q + 5 + 6) % 12 = 11 by omega]
-    | rw [show (12 * q + 6 + 6) / 12 = q + 1 by omega, show (12 * q + 6 + 6) % 12 = 0 by omega]
-    | rw [show (12 * q + 7 + 6) / 12 = q + 1 by omega, show (12 * q + 7 + 6) % 12 = 1 by omega]
-    | rw [show (12 * q + 8 + 6) / 12 = q + 1 by omega, show (12 * q + 8 + 6) % 12 = 2 by omega]
-    | rw [show (12 * q + 9 + 6) / 12 = q + 1 by omega, show (12 * q + 9 + 6) % 12 = 3 by omega]
-    | rw [show (12 * q + 10 + 6) / 12 = q + 1 by omega, show (12 * q + 10 + 6) % 12 = 4 by omega]
-    | rw [show (12 * q + 11 + 6) / 12 = q + 1 by omega, show (12 * q + 11 + 6) % 12 = 5 by omega]
+  all_goals simp only [Nat.reduceAdd, Nat.reduceDiv, Nat.reduceMod, Nat.add_zero]
   all_goals
     try rw [show y + (q + 1) = Y + 1 by omega]
     try rw [hY]

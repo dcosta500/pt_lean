@@ -686,45 +686,53 @@ def tabela : Nat → Nat × Bool × Bool × Nat × Bool × Bool × Nat × Bool �
   | 4 => (10, false, false, 12, false, false, 2, false, true, true)
   | _ => (10, false, false, 12, false, false, 2, true, true, true)
 
+/-- The case of `regimes_eq_tabela` above 30 000 €. -/
+theorem regimes_eq_tabela_high (v : Nat) (a1 : 3000000 < v) : regimes v = tabela (banda v) := by
+  simp only [regimes, banda, limiteTestemunhas, regime597, execSumaria, mesesProtecaoHabitacao,
+    oficialJustica, patrocinioExecucao, juizoCentral, admValor, alcada1, alcadaR, alcada]
+  have h0 : ¬ v ≤ 500000 := by omega
+  have h1 : ¬ v ≤ 1000000 := by omega
+  have h2 : ¬ v ≤ 1500000 := by omega
+  have h3 : ¬ v ≤ 3000000 := by omega
+  have a4 : ¬ 2 * v ≤ 3000000 := by omega
+  by_cases h4 : v ≤ 5000000
+  · have a3 : ¬ 5000000 < v := by omega
+    simp [h0, h1, h2, h3, h4, a1, a3, a4, tabela]
+    omega
+  · have a3 : 5000000 < v := by omega
+    simp [h0, h1, h2, h3, h4, a1, a3, a4, tabela]
+    omega
+
 /-- **No hidden breakpoints**: the whole regime vector is the band's row of `tabela`. -/
 theorem regimes_eq_tabela (v : Nat) : regimes v = tabela (banda v) := by
+  by_cases hv : 3000000 < v
+  · exact regimes_eq_tabela_high v hv
   simp only [regimes, banda, limiteTestemunhas, regime597, execSumaria, mesesProtecaoHabitacao,
     oficialJustica, patrocinioExecucao, juizoCentral, admValor, alcada1, alcadaR, alcada]
   by_cases h0 : v ≤ 500000
-  · have a1 : ¬ 3000000 < v := by omega
-    have a2 : ¬ 500000 < v := by omega
+  · have a2 : ¬ 500000 < v := by omega
     have a3 : ¬ 5000000 < v := by omega
     have a4 : 2 * v ≤ 3000000 := by omega
     have a5 : v ≤ 1000000 := by omega
     have a6 : v ≤ 3000000 := by omega
-    simp [h0, a1, a2, a3, a4, a5, a6, tabela]
+    simp [h0, hv, a2, a3, a4, a5, a6, tabela]
   by_cases h1 : v ≤ 1000000
-  · have a1 : ¬ 3000000 < v := by omega
-    have a2 : 500000 < v := by omega
+  · have a2 : 500000 < v := by omega
     have a3 : ¬ 5000000 < v := by omega
     have a4 : 2 * v ≤ 3000000 := by omega
     have a6 : v ≤ 3000000 := by omega
-    simp [h0, h1, a1, a2, a3, a4, a6, tabela]
+    simp [h0, h1, hv, a2, a3, a4, a6, tabela]
   by_cases h2 : v ≤ 1500000
-  · have a1 : ¬ 3000000 < v := by omega
-    have a2 : 500000 < v := by omega
+  · have a2 : 500000 < v := by omega
     have a3 : ¬ 5000000 < v := by omega
     have a4 : 2 * v ≤ 3000000 := by omega
     have a6 : v ≤ 3000000 := by omega
-    simp [h0, h1, h2, a1, a2, a3, a4, a6, tabela]
-  by_cases h3 : v ≤ 3000000
-  · have a1 : ¬ 3000000 < v := by omega
-    have a2 : 500000 < v := by omega
-    have a3 : ¬ 5000000 < v := by omega
-    have a4 : ¬ 2 * v ≤ 3000000 := by omega
-    simp [h0, h1, h2, h3, a1, a2, a3, a4, tabela]
-  have a1 : 3000000 < v := by omega
+    simp [h0, h1, h2, hv, a2, a3, a4, a6, tabela]
+  have h3 : v ≤ 3000000 := by omega
+  have a2 : 500000 < v := by omega
+  have a3 : ¬ 5000000 < v := by omega
   have a4 : ¬ 2 * v ≤ 3000000 := by omega
-  by_cases h4 : v ≤ 5000000
-  · have a3 : ¬ 5000000 < v := by omega
-    simp [h0, h1, h2, h3, h4, a1, a3, a4, tabela]; omega
-  · have a3 : 5000000 < v := by omega
-    simp [h0, h1, h2, h3, h4, a1, a3, a4, tabela]; omega
+  simp [h0, h1, h2, h3, hv, a2, a3, a4, tabela]
 
 theorem regimes_by_banda (v w : Nat) (h : banda v = banda w) : regimes v = regimes w := by
   rw [regimes_eq_tabela, regimes_eq_tabela, h]

@@ -538,6 +538,15 @@ theorem dispFull_mono_plain (ias D x1 x2 : Int) (h : x1 ≤ x2)
   have l := T_lip_48 (taxableFull ias x1) (taxableFull ias x2) (by omega)
   unfold dispFull netTaxFull; omega
 
+/-- F8: for IAS ∈ [519,43 €, 1 000 €] no abatement is left at the cutoff. -/
+theorem abat_cutoff_eq_zero (ias : Int) (h0 : 51943 ≤ ias) (h1 : ias ≤ 100000) :
+    abat coherent (pOf ias) (cutoff ias) = 0 := by
+  have hn : ¬ 0 < abat coherent (pOf ias) (cutoff ias) := fun hp => by
+    have := (cliff_iff ias (by omega) h1).1 hp
+    omega
+  have := abat_nonneg coherent (pOf ias) (cutoff ias)
+  omega
+
 /-- F8: for IAS ∈ [519,43 €, 1 000 €] the complete art. 70 (n.º 2–4 a)) never makes disposable
 income fall when gross income rises (for any deductions à coleta `D`). -/
 theorem dispFull_mono (ias D x1 x2 : Int) (h0 : 51943 ≤ ias) (h1 : ias ≤ 100000)
@@ -551,10 +560,7 @@ theorem dispFull_mono (ias D x1 x2 : Int) (h0 : 51943 ≤ ias) (h1 : ias ≤ 100
     intro x hx
     unfold dispFull netTaxFull taxableFull abatFull disp netTax taxable
     rw [if_neg (by omega)]
-  have noCliff : abat coherent (pOf ias) (cutoff ias) = 0 := by
-    have hn : ¬ 0 < abat coherent (pOf ias) (cutoff ias) := fun hp => by
-      have := (cliff_iff ias (by omega) h1).1 hp; omega
-    have := abat_nonneg coherent (pOf ias) (cutoff ias); omega
+  have noCliff := abat_cutoff_eq_zero ias h0 h1
   have plainE : ∀ x, cutoff ias ≤ x →
       taxableFull ias x = max 0 (100 * (x - 3750768 * ias)) := by
     intro x hx

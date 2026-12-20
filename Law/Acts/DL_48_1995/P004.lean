@@ -662,6 +662,93 @@ def pena252 (a : Ato252) : Option Frame :=
 
 /-! ## Attempt -/
 
+theorem pena199_sem_tentativa (a : Ato199) (c v k l d : Bool) (f : Frame)
+    (h : pena199 a c v k l d = some f) : f.hi ≤ attemptThreshold := by
+  simp only [pena199] at h
+  split at h
+  · cases h
+    cases k <;> cases l <;> cases d <;> decide
+  · cases h
+
+theorem pena200_sem_tentativa (o : Omissao) (f : Frame) (h : pena200 o = some f) :
+    f.hi ≤ attemptThreshold := by
+  simp only [pena200] at h
+  split at h
+  · cases h
+    split <;> decide
+  · cases h
+
+theorem pena230_sem_tentativa (p : Procedimento230) (m : Meio230) (i n l : Bool)
+    (os : List Frame) (f : Frame) (h : pena230 p m i n l os = some f) :
+    f.hi ≤ attemptThreshold := by
+  simp only [pena230, subsidiaria] at h
+  split at h
+  · split at h
+    · cases h
+    · cases h
+      decide
+  · cases h
+
+theorem pena245_sem_tentativa (C : Cal) (t s x : Bool) (k : Nat) (d : Option Nat) (h : Nat)
+    (f : Frame) (e : pena245 C t s x k d h = some f) : f.hi ≤ attemptThreshold := by
+  simp only [pena245] at e
+  split at e
+  · cases e
+    decide
+  · cases e
+
+theorem pena247_sem_tentativa (x y z : Bool) (f : Frame) (h : pena247 x y z = some f) :
+    f.hi ≤ attemptThreshold := by
+  simp only [pena247] at h
+  split at h
+  · cases h
+    decide
+  · cases h
+
+theorem pena248_sem_tentativa (a : Ato248) (f : Frame) (h : pena248 a = some f) :
+    f.hi ≤ attemptThreshold := by
+  cases a with
+  | registarNascimentoInexistente =>
+    cases h
+    decide
+  | falsear o p =>
+    simp only [pena248] at h
+    split at h
+    · cases h
+      decide
+    · cases h
+
+theorem pena249_sem_tentativa (r : Bool) (a : Ato249) (i : Idade) (v : Bool) (f : Frame)
+    (h : pena249 r a i v = some f) : f.hi ≤ attemptThreshold := by
+  simp only [pena249] at h
+  split at h
+  · cases h
+    split <;> decide
+  · cases h
+
+theorem pena250_sem_tentativa (C : Cal) (t : Bool) (a : Alimentos) (h : Date) (f : Frame)
+    (e : pena250 C t a h = some (.prisao f)) : f.hi ≤ attemptThreshold := by
+  simp only [pena250] at e
+  split at e
+  · cases e
+    decide
+  · split at e
+    · split at e
+      · cases e
+        decide
+      · cases e
+    · cases e
+
+theorem pena251_sem_tentativa (a : Ato251) (f : Frame) (h : pena251 a = some f) :
+    f.hi ≤ attemptThreshold := by
+  cases a <;> simp only [pena251] at h <;> split at h <;>
+    first | (cases h; done) | (cases h; decide)
+
+theorem pena252_sem_tentativa (a : Ato252) (f : Frame) (h : pena252 a = some f) :
+    f.hi ≤ attemptThreshold := by
+  cases a <;> simp only [pena252] at h <;> split at h <;>
+    first | (cases h; done) | (cases h; decide)
+
 /-- None of these articles has an attempt clause, so the attempt is punishable only above 3 years:
 no frame returned by them gets there, not even 199 with both aggravations cumulated. -/
 theorem sem_tentativa :
@@ -675,59 +762,8 @@ theorem sem_tentativa :
     (∀ C t a h f, pena250 C t a h = some (.prisao f) → f.hi ≤ attemptThreshold) ∧
     (∀ a f, pena251 a = some f → f.hi ≤ attemptThreshold) ∧
     (∀ a f, pena252 a = some f → f.hi ≤ attemptThreshold) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro a c v k l d f h
-    simp only [pena199] at h
-    split at h
-    · cases h; cases k <;> cases l <;> cases d <;> decide
-    · cases h
-  · intro o f h
-    simp only [pena200] at h
-    split at h
-    · cases h; split <;> decide
-    · cases h
-  · intro p m i n l os f h
-    simp only [pena230, subsidiaria] at h
-    split at h
-    · split at h
-      · cases h
-      · cases h; decide
-    · cases h
-  · intro C t s x k d h f e
-    simp only [pena245] at e
-    split at e
-    · cases e; decide
-    · cases e
-  · intro x y z f h
-    simp only [pena247] at h
-    split at h
-    · cases h; decide
-    · cases h
-  · intro a f h
-    cases a with
-    | registarNascimentoInexistente => cases h; decide
-    | falsear o p =>
-      simp only [pena248] at h
-      split at h
-      · cases h; decide
-      · cases h
-  · intro r a i v f h
-    simp only [pena249] at h
-    split at h
-    · cases h; split <;> decide
-    · cases h
-  · intro C t a h f e
-    simp only [pena250] at e
-    split at e
-    · cases e; decide
-    · split at e
-      · split at e
-        · cases e; decide
-        · cases e
-      · cases e
-  · intro a f h
-    cases a <;> simp only [pena251] at h <;> split at h <;> first | (cases h; done) | (cases h; decide)
-  · intro a f h
-    cases a <;> simp only [pena252] at h <;> split at h <;> first | (cases h; done) | (cases h; decide)
+  exact ⟨pena199_sem_tentativa, pena200_sem_tentativa, pena230_sem_tentativa,
+    pena245_sem_tentativa, pena247_sem_tentativa, pena248_sem_tentativa, pena249_sem_tentativa,
+    pena250_sem_tentativa, pena251_sem_tentativa, pena252_sem_tentativa⟩
 
 end Law.Acts.DL_48_1995.P004

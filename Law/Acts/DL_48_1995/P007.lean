@@ -420,49 +420,52 @@ def penaEleitoral (referendoConta : Bool) (c : CrimeEleitoral) (a : Agente343) :
   (c.pena referendoConta).map fun p =>
     if a != .outro && !c.ressalvado then { p with f := agg3 p.f } else p
 
+/-- Before the aggravation of art. 343: either the crime is art. 342, with its fixed penalty, or the
+attempt is punishable, by the express clause or because the maximum is 5 years. -/
+theorem tentativa_sem_agravacao (rc : Bool) (c : CrimeEleitoral) (q : Pena)
+    (hq : c.pena rc = some q) :
+    ((∃ e s v k, c = .art342 e s v k) ∧ q = { f := upToF (yr 1) 120 }) ∨
+    ((¬ ∃ e s v k, c = .art342 e s v k) ∧
+      (q.tentativaExpressa = true ∨ q = { f := upTo (yr 5), subsidiaria := true })) := by
+  cases c with
+  | art336 x =>
+    right; refine ⟨by simp, Or.inl ?_⟩
+    cases x <;> simp only [CrimeEleitoral.pena, falsificacaoDoRecenseamento] at hq <;>
+      (try split at hq) <;> simp_all <;> subst hq <;> rfl
+  | art337 m r =>
+    right; refine ⟨by simp, Or.inl ?_⟩
+    simp only [CrimeEleitoral.pena, obstrucaoAInscricao] at hq
+    split at hq <;> simp at hq; subst hq; rfl
+  | art338 x =>
+    right; refine ⟨by simp, Or.inl ?_⟩
+    cases x <;> simp only [CrimeEleitoral.pena, perturbacaoDeAssembleia] at hq <;>
+      split at hq <;> simp at hq <;> subst hq <;> rfl
+  | art339 e x =>
+    right; refine ⟨by simp, Or.inl ?_⟩
+    simp only [CrimeEleitoral.pena, fraudeEmEleicao] at hq
+    split at hq <;> simp at hq; subst hq; rfl
+  | art340 e m r =>
+    right; refine ⟨by simp, Or.inr ?_⟩
+    simp only [CrimeEleitoral.pena, coaccaoDeEleitor] at hq
+    split at hq <;> simp at hq; exact hq.symm
+  | art341 e x =>
+    right; refine ⟨by simp, Or.inl ?_⟩
+    simp only [CrimeEleitoral.pena, fraudeECorrupcaoDeEleitor] at hq
+    split at hq <;> simp at hq <;> first | (obtain ⟨_, rfl⟩ := hq; rfl) | (subst hq; rfl)
+  | art342 e s v k =>
+    left; refine ⟨⟨e, s, v, k, rfl⟩, ?_⟩
+    simp only [CrimeEleitoral.pena, violacaoDoSegredo] at hq
+    split at hq <;> simp at hq; exact hq.symm
+
 /-- In the electoral section, the attempt is always punishable (with or without the aggravation of art. 343) except for
 breach of ballot secrecy, art. 342, whose attempt never is: the only article with neither the express clause nor a
 maximum above 3 years. -/
 theorem tentativa_eleitoral (rc : Bool) (c : CrimeEleitoral) (a : Agente343) (p : Pena)
     (h : penaEleitoral rc c a = some p) :
     p.tentativa = none ↔ ∃ e s v k, c = .art342 e s v k := by
-  have key : ∀ q : Pena, c.pena rc = some q →
-      ((∃ e s v k, c = .art342 e s v k) ∧ q = { f := upToF (yr 1) 120 }) ∨
-      ((¬ ∃ e s v k, c = .art342 e s v k) ∧
-        (q.tentativaExpressa = true ∨ q = { f := upTo (yr 5), subsidiaria := true })) := by
-    intro q hq
-    cases c with
-    | art336 x =>
-      right; refine ⟨by simp, Or.inl ?_⟩
-      cases x <;> simp only [CrimeEleitoral.pena, falsificacaoDoRecenseamento] at hq <;>
-        (try split at hq) <;> simp_all <;> subst hq <;> rfl
-    | art337 m r =>
-      right; refine ⟨by simp, Or.inl ?_⟩
-      simp only [CrimeEleitoral.pena, obstrucaoAInscricao] at hq
-      split at hq <;> simp at hq; subst hq; rfl
-    | art338 x =>
-      right; refine ⟨by simp, Or.inl ?_⟩
-      cases x <;> simp only [CrimeEleitoral.pena, perturbacaoDeAssembleia] at hq <;>
-        split at hq <;> simp at hq <;> subst hq <;> rfl
-    | art339 e x =>
-      right; refine ⟨by simp, Or.inl ?_⟩
-      simp only [CrimeEleitoral.pena, fraudeEmEleicao] at hq
-      split at hq <;> simp at hq; subst hq; rfl
-    | art340 e m r =>
-      right; refine ⟨by simp, Or.inr ?_⟩
-      simp only [CrimeEleitoral.pena, coaccaoDeEleitor] at hq
-      split at hq <;> simp at hq; exact hq.symm
-    | art341 e x =>
-      right; refine ⟨by simp, Or.inl ?_⟩
-      simp only [CrimeEleitoral.pena, fraudeECorrupcaoDeEleitor] at hq
-      split at hq <;> simp at hq <;> first | (obtain ⟨_, rfl⟩ := hq; rfl) | (subst hq; rfl)
-    | art342 e s v k =>
-      left; refine ⟨⟨e, s, v, k, rfl⟩, ?_⟩
-      simp only [CrimeEleitoral.pena, violacaoDoSegredo] at hq
-      split at hq <;> simp at hq; exact hq.symm
   simp only [penaEleitoral, Option.map_eq_some_iff] at h
   obtain ⟨q, hq, rfl⟩ := h
-  rcases key q hq with ⟨h1, rfl⟩ | ⟨h1, h2⟩
+  rcases tentativa_sem_agravacao rc c q hq with ⟨h1, rfl⟩ | ⟨h1, h2⟩
   · refine ⟨fun _ => h1, fun _ => ?_⟩
     split <;> decide
   · refine ⟨fun ht => ?_, fun h => absurd h h1⟩
