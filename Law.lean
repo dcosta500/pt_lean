@@ -43,6 +43,7 @@ import Law.Fiscal.RGIT
 import Law.Fiscal.Selo
 import Law.IMT.Rates
 import Law.IRC.Base
+import Law.IRC.Prazos
 import Law.IRC.Rates
 import Law.IRC.Regimes
 import Law.IRS.Deducoes
@@ -52,13 +53,16 @@ import Law.IRS.Rates
 import Law.IVA.Rates
 import Law.IVA.Regimes
 import Law.Idades.Ages
+import Law.Insolvencia.Apresentacao
 import Law.Insolvencia.CIRE
+import Law.Insolvencia.Votos
 import Law.Justica.Magistrados
 import Law.LGT.Deadlines
 import Law.Majorias.Votes
 import Law.Militar.EMFAR
 import Law.Penal.Antieconomicas
 import Law.Penal.Especial
+import Law.Penal.EspecialRegras
 import Law.Penal.ExecucaoPenas
 import Law.Penal.Frames
 import Law.Penal.JusticaMilitar
