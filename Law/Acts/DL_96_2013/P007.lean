@@ -58,8 +58,10 @@ import Law.Prazos.Counting
   widen the gap, art. 4 n.º 5 not mentioning them).
 * `comm_unsanctioned_iff`, `g_cites_no_duty`: art. 15 n.º 1 g) punishes failure to communicate «no n.º 6 do
   artigo 13.º», but art. 13 n.º 6 is the execução fiscal rule; the communication duty is in art. 13 n.º 7.
-  Read literally, the art. 13 n.º 7 communication is the only start/conclusion communication duty of the act
-  without an offence (12-A n.º 4 falls under m)). Depends on the literal reading of the cross-reference.
+  In Lei 77/2017 [anexo] the duty was art. 13 n.º 6; in DL 12/2019 [anexo] it is n.º 7, and g) still
+  cites n.º 6. The wrong number does not show that the duty has no offence: g) itself describes the
+  conduct («A falta de comunicação do início e da conclusão da execução das ações»). Counting only
+  the numbers cited, art. 13 n.º 7 is the one duty left out (12-A n.º 4 falls under m)).
 
 ## Notes (not findings)
 * Art. 15 n.º 1 b) «executadas fora do prazo referido no n.º 3 do artigo 5.º»: n.º 3 is the 45-day antecedence,
@@ -418,10 +420,13 @@ do artigo 4.º, … n.º 5 do artigo 5.º, … n.º 6 do artigo 13.º e … n.º
 def commSanctioned (d : CommDuty) : Bool :=
   [(Art.a3A, 8), (.a4, 4), (.a5, 5), (.a13, 6), (.a14, 7)].contains d.loc || d.loc.1 == .a12A
 
-/-- FINDING: read literally, the only unsanctioned communication duty is art. 13 n.º 7. -/
+/-- Counting only the numbers that g) and m) cite, the one communication duty left out is art. 13
+n.º 7. The words of g) describe that conduct too, so this alone does not show a duty without
+offence. -/
 theorem comm_unsanctioned_iff (d : CommDuty) : commSanctioned d = false ↔ d = .a13_7 := by
   cases d <;> decide
 
+/-- FINDING: no communication duty is in art. 13 n.º 6, the number that g) cites. -/
 theorem g_cites_no_duty (d : CommDuty) : d.loc ≠ (.a13, 6) := by
   cases d <;> decide
 

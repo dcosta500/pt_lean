@@ -46,8 +46,10 @@ missions), 31 (minors), 31-A (exit bans), 33 and 33-A (alerts), 38 (refusal of e
   redundant under f).
 * `imobiliario_so_pela_sociedade`, `imobiliario_exemplo`: the ban on real-estate investment of art. 3 n.º 5 covers the
   "subalíneas referidas no número anterior", that is ii) and v) to viii). Ix) (500 000 € in a company, with jobs) is left
-  out, so capital put into a real-estate company with five permanent jobs is not caught. Depends on the literal
-  cross-reference; the text does not show whether the omission was intended.
+  out, so capital put into a real-estate company with five permanent jobs is not caught. Whether
+  this is a defect depends on the reading: it is if leaving out ix) is a slip, since jobs created in
+  real estate are barred under ii); it is not if it is a choice, since ix) already requires a
+  company with jobs and n.º 4 leaves it out too. The text does not show which.
 
 ## Other results
 * `art43_janela_vazia_iff`: under art. 43 n.º 3 the authority erases the data after the passengers enter but within 24 hours
@@ -214,20 +216,21 @@ theorem baixaDensidade_efeito (r : Bool) (s : Situacao) :
   · cases s <;> simp [situacaoCumprida, minimo, eur] <;> (try intro h) <;> (try simp_all) <;> omega
   · rintro (⟨c, a, b, m, t, p, rfl | rfl⟩ | ⟨c, a, f, m, rfl⟩) <;> rfl
 
-/-- **Finding.** An investment intended for real estate can qualify only through ix), the company route. -/
+/-- **Finding, if the omission of ix) is a slip.** An investment intended for real estate can
+qualify only through ix), the company route. -/
 theorem imobiliario_so_pela_sociedade (r bd : Bool) (meses : Nat) (s : Situacao)
     (h : atividadeInvestimento r bd true meses s = true) : ∃ c a f m, s = .sociedade c a f m := by
   cases s <;> simp_all [atividadeInvestimento, proibidoImobiliario, avaliacaoBienal]
 
-/-- **Finding.** And it does qualify there on the same terms as any other investment: whether a company investment is
-accepted does not depend on its being intended for real estate. -/
+/-- **Same finding.** And it does qualify there on the same terms as any other investment: whether a
+company investment is accepted does not depend on its being intended for real estate. -/
 theorem imobiliario_indiferente_na_sociedade (r bd i : Bool) (meses : Nat) (c : Cents) (a : Bool) (f : Sociedade)
     (m : Nat) : atividadeInvestimento r bd i meses (.sociedade c a f m) =
       atividadeInvestimento r bd false meses (.sociedade c a f m) := by
   simp [atividadeInvestimento, proibidoImobiliario, avaliacaoBienal]
 
-/-- **Finding.** Example: 500 000 € in a new real-estate company with ten permanent jobs qualifies under ix), while the
-creation of the same ten jobs in real estate is barred under ii). -/
+/-- **Same finding.** Example: 500 000 € in a new real-estate company with ten permanent jobs
+qualifies under ix), while the creation of the same ten jobs in real estate is barred under ii). -/
 theorem imobiliario_exemplo :
     atividadeInvestimento true false true 60 (.sociedade (eur 500000) true (.nova 10) 60) = true ∧
     atividadeInvestimento true false true 60 (.emprego 10) = false := by decide

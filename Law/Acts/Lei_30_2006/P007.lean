@@ -31,10 +31,12 @@ competences, 10/10/20/60 split), 35 (residual conversion of contravenções and 
 ## Findings
 * Art. 2 n.º 1 j): «A participação nos jogos ou sorteios estrangeiros cuja exploração seja punível nos termos da
   alínea c)». Alínea c) punishes only soliciting bets on the numbers of the SCML's own exclusive lotteries; foreign games
-  are the subject of alíneas f) to h). Read literally, no foreign game's exploitation is punishable under c), so j) is
-  empty and the art. 3 n.º 3 frame for j) can never apply (`art2_j_empty`, `art3_j_frame_unreachable`). With the evident
-  intended reference to f) the alínea does bite (`art2_j_fixed_nonempty`). Depends on reading c) as limited to the SCML
-  lotteries' numbers (its text: "concedidos em regime de exclusivo à Santa Casa").
+  are the subject of alíneas f) to h). Depends on the reading. If c) never covers a foreign game, j)
+  has no object and the art. 3 n.º 3 frame for j) does not apply (`art2_j_empty`,
+  `art3_j_frame_unreachable`); a reference to f) would give it one (`art2_j_fixed_nonempty`). If a
+  foreign game that takes bets on the numbers of the SCML's lotteries is within c) («apostas sobre
+  os números das lotarias»), j) is narrow but not empty, and there is no defect. The model has no
+  such game, so the theorems show only the first reading.
 
 ## Notes (not findings)
 * Art. 3: negligence excludes reincidence, since n.º 6 requires dolo in both infractions, so n.os 4 and 5 never combine
@@ -122,12 +124,14 @@ def underAlinea : Alinea → Conduct → Bool
 def contraOrdenacao (euromilhoes : Bool) (al : Alinea) (c : Conduct) (_culpa : Culpa) (_attempt : Bool) : Bool :=
   !euromilhoes && underAlinea al c
 
-/-- Finding: read literally, alínea j) catches no conduct at all. -/
+/-- Finding, if c) never covers a foreign game: alínea j) catches no conduct of this model, which
+has no foreign game on the numbers of the SCML's lotteries. -/
 theorem art2_j_empty (c : Conduct) : underAlinea .j c = false := by
   cases c <;> simp [underAlinea]
   case participate g => cases g <;> decide
 
-/-- The intended reading (reference to f)) does catch participation in a foreign game. -/
+/-- Alínea j) with a reference to f) in the place of c): it catches participation in a foreign
+game. -/
 def underJFixed : Conduct → Bool
   | .participate g => g == .foreign && exploitationPunishable .f g
   | _ => false
@@ -203,7 +207,8 @@ theorem art3_base_within_rgco17 :
     ∀ al ∈ allAlineas, ∀ w ∈ [Who.singular, .colectiva],
       (baseFrame al w).hi ≤ (rgco17 0 w .dolo).hi ∧ (rgco17 0 .singular .dolo).lo ≤ (baseFrame al w).lo := by decide
 
-/-- Finding (consequence): the art. 3 n.º 3 frame for alínea j) never applies to any conduct. -/
+/-- Consequence of `art2_j_empty`, in the same reading: the art. 3 n.º 3 frame for alínea j) applies
+to no conduct of this model. -/
 theorem art3_j_frame_unreachable (e : Bool) (c : Conduct) (cu : Culpa) (t : Bool) :
     contraOrdenacao e .j c cu t = false := by
   simp [contraOrdenacao, art2_j_empty]

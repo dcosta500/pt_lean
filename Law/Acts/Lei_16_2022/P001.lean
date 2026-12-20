@@ -31,11 +31,12 @@ import Law.Prazos.Counting
   two readings are modelled side by side (see findings).
 
 ## Findings
-* `condicaoC_leituras_divergem` (∀ co-investments): art. 96 n.º 2 c) lets a firm with "as caraterísticas enumeradas no
-  n.º 1 do artigo 100.º" publish "atempadamente" instead of six months ahead. Art. 100 n.º 1 lists three kinds of
-  commitment (a, b, c), not characteristics of a firm; the characteristics of a wholesale-only firm are in art. 101 n.º 1.
-  Read literally the exception is empty (`condicaoC_literal_ignora_art101`); read as a reference to art. 101 it applies
-  to wholesale-only firms (`condicaoC_art101_dispensa`). Depends on reading the reference as an error for art. 101.
+* Art. 96 n.º 2 c) lets a firm with "as caraterísticas enumeradas no n.º 1 do artigo 100.º" publish
+  "atempadamente" instead of six months ahead. The reference is wrong: art. 100 n.º 1 lists three
+  kinds of commitment (a, b, c), not characteristics of a firm; those are in art. 101 n.º 1, which
+  gives the exception its content, wholesale-only firms (`condicaoC_art101_dispensa`). The theorems
+  `condicaoC_leituras_divergem` (∀ co-investments) and `condicaoC_literal_ignora_art101` compare
+  this with the article as cited.
 * `minAnosLiteral_nunca_aplica`, `minAnosCorrigido_96n4` (∀ routes): art. 100 n.º 11 sets a seven-year minimum for co-investment
   commitments "tornados vinculativos nos termos do n.º 4 do artigo 95.º" (similarly n.º 9, "sem prejuízo do n.º 4 do artigo
   95.º"). Art. 95 n.º 4 gives the ARN the task of supervising Union termination rates and makes nothing binding; the provision
@@ -472,7 +473,9 @@ theorem condicaoC_leituras_divergem (c : Coinvestimento) :
   by_cases h1 : 6 + c.prolongamentoPorCircunstanciasNacionais ≤ c.mesesDePublicidadeAntesDaImplantacao <;>
     cases h2 : c.empresaExclusivamenteGrossista <;> cases h3 : c.publicadaAtempadamente <;> simp [h1] <;> omega
 
-/-- Read literally, the "caraterísticas" exception never helps: `condicaoC .literal` is exactly the six-month test. -/
+/-- For comparison only: with art. 100 n.º 1 taken as cited, `condicaoC .literal` is exactly the
+six-month test. The "caraterísticas" are in art. 101 n.º 1, so this is not the effect of the
+exception. -/
 theorem condicaoC_literal_ignora_art101 (c : Coinvestimento) :
     condicaoC .literal c = decide (6 + c.prolongamentoPorCircunstanciasNacionais ≤ c.mesesDePublicidadeAntesDaImplantacao) := by
   simp [condicaoC]

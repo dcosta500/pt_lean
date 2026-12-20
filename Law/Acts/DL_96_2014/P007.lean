@@ -42,11 +42,12 @@ retention), LIV (release of caução and retention).
   note): Base XXVI makes authorization of the projeto base depend on investments "incluídas no plano de investimentos
   aprovado pela entidade reguladora do setor", but since 2021 Base XXII n.º 1 c) gives the approval of the investment
   plan to the concedente ("Aprovar o plano de investimentos das concessionárias, ouvidas a autoridade nacional de
-  resíduos e a entidade reguladora do setor"). Read literally, no plan is any longer approved by the regulator, so new
-  infrastructure investments above 1 000 000 € no longer need authorization of the projeto base, while requalification
-  still does; Base XXII n.º 2 h) still lists the projeto base "nos termos da base XXVI". Theorem
-  `novas_infraestruturas_sem_autorizacao`. Depends on reading the plan-approver words of Base XXVI as a condition and
-  not as a stale label.
+  resíduos e a entidade reguladora do setor"). The effect depends on how the plan-approver words of
+  Base XXVI are read. As a condition: no plan is approved by the regulator any longer, so new
+  infrastructure above 1 000 000 € needs no authorization of the projeto base, while requalification
+  still does (`novas_infraestruturas_sem_autorizacao`). As a label of the plan, whoever approves it:
+  the authorization stays, and only the name of the approver is out of date. Base XXII n.º 2 h),
+  which still lists the projeto base "nos termos da base XXVI", supports the second reading.
 
 ## Notes (not findings)
 * Art. 5 n.º 10 lifts only "a necessidade de articulação prevista no n.º 1"; read literally the delivery duty of n.º 2
@@ -311,6 +312,9 @@ def projectNeedsAuthPurposive : Investment → Cents → Bool
   | .requalification, a => a > investThreshold
   | .other, _ => false
 
+/-- Finding, if the words on the approver are a condition: new infrastructure in a plan approved by
+the concedente needs no authorization. If they are a label (`projectNeedsAuthPurposive`), it
+does. -/
 theorem novas_infraestruturas_sem_autorizacao (a : Cents) :
     projectNeedsAuth (.newInPlan planApproverInForce) a = false ∧
     (a > investThreshold → projectNeedsAuth .requalification a = true ∧

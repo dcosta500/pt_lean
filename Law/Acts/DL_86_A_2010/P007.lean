@@ -38,8 +38,9 @@ minute, volume in millilitres.
   available to the vehicles of the section (`art418_isencoes_vazias`). They are available if the elements are counted
   one by one (`art418_isencao_possivel`), or, for the moped only, if the roof clause limits only the second exemption
   (`art418_ciclomotor_segunda`).
-* Art. 420 n.º 4 c) limits the driver's force to the one "prevista na alínea a) do n.º 1", but letter a) gives no force;
-  letter b) does. Read literally there is no limit (`art420_remissao_sem_limite`); the evident reading is letter b).
+* Art. 420 n.º 4 c) limits the driver's force to the one "prevista na alínea a) do n.º 1", but
+  letter a) gives no force. The reference is wrong: the force, and so the limit, is in letter b) ("a
+  força prescrita é a indicada no quadro"). `art420_remissao_sem_limite` compares the two letters.
 * Art. 420 n.º 3: the "ensaio de exposição a altas temperaturas" uses water at "60ºC (mais ou menos) 30ºC", so water at
   30 °C to 40 °C passes as high temperature while it is also an ordinary ambient temperature of art. 419 n.º 1 a)
   (`art420_altas_temperaturas`). The repealed DL 267-B/2000 prints the same tolerance in the DB, so it is not a slip of
@@ -634,8 +635,9 @@ def condicoesEnsaio4 (ref : LetraN1) (tab : Int) (e : EnsaioEficiencia) : Prop :
   (e.bombaElectrica → condicoesElectricas e.electricas) ∧ superficieTratada e.superficie ∧
   e.comoIndicaFabricante ∧ e.ciclosAutomaticos = 10 ∧ e.aFrequenciaMaisAlta
 
-/-- The reference to letter a) sets no limit: if a test made by hand satisfies the conditions with some force, it
-satisfies them with any other force. With letter b) the force is bounded by the table. -/
+/-- The two letters compared. Letter a), the one cited, gives no force: under it, conditions that
+hold with some force hold with any other. Under letter b), which gives the force, the table is the
+limit. -/
 theorem art420_remissao_sem_limite (tab : Int) (e : EnsaioEficiencia) :
     (condicoesEnsaio4 .a tab e → ∀ f, condicoesEnsaio4 .a tab { e with forcaMuscular := some f }) ∧
     (∀ f, condicoesEnsaio4 .b tab { e with forcaMuscular := some f } → f ≤ tab) := by

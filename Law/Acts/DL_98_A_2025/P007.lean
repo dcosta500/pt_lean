@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # DL 98-A/2025 (support for victims of large rural fires), batch 007
 
-Articles formalized (all `[corpo]`): 4, 6, 10, 11, 15-A, 16, 17, 19, 20, 22, 26, 26-B, 28, 29-A, 32, 37, 38, 39, 43.
+## Articles formalized
+All `[corpo]`: 4, 6, 10, 11, 15-A, 16, 17, 19, 20, 22, 26, 26-B, 28, 29-A, 32, 37, 38, 39, 43.
 Triaged: 29-B (organisational).
 
 ## Modelling choices
@@ -26,12 +27,14 @@ Triaged: 29-B (organisational).
   difference between that capped rent and the rent paid in the month before the fires (never negative).
 
 ## Findings
-* Art. 17 n.os 14 and 16 cite "alíneas a) e b) do n.º 8" and "alínea c) do n.º 8" where the content (amounts of
-  the co-financing; the *monthly* rent co-financing) is in n.º 7 a), b), c); n.º 8 a)-c) are the 50/40/10 % payment
-  tranches. Read literally, (i) the relocation support of n.º 14 equals tranches a)+b) = 90 % of the co-financing,
-  not 100 % (`relocation_literal_lt_intended`), and (ii) the five-year cap of n.º 16 attaches to the final 10 %
-  tranche, which is not monthly, leaving the rent co-financing of n.º 7 c) with no maximum duration
-  (`rentMaxMonths`, `rent_cap_only_under_corrected_reading`). Depends on reading the cross-references literally.
+* Art. 17 n.º 16 caps at five years "A comparticipação mensal referida na alínea c) do n.º 8", but
+  n.º 8 c) is the final 10 % payment tranche, which is not monthly; the monthly rent co-financing is
+  in n.º 7 c). The reference is wrong, and the words "comparticipação mensal" show that the cap is
+  the one of n.º 7 c) (`rentMaxMonths`, `rent_cap_only_under_corrected_reading`).
+* Art. 17 n.º 14 gives for relocation an amount "igual aos referidos nas alíneas a) e b) do n.º 8".
+  It depends on the reading: taken to the letter, these are the 50 % and 40 % tranches, 90 % of the
+  co-financing (`relocation_literal_lt_intended`); taken as n.º 7 a) and b), where the amounts of
+  the co-financing are, the support is the whole of it and no difference arises.
 
 ## Notes (not findings)
 * Art. 17 n.º 3 sends non-legalizable dwellings to "n.º 15" (demolition); the support itself is in n.º 14, which
@@ -44,8 +47,10 @@ Triaged: 29-B (organisational).
   over-compensated (`insured_never_worse`, `art19_no_overcompensation`); the n.º 3 switch is continuous.
 * Art. 37 n.º 2 says "nos números anteriores" with only one preceding number: harmless.
 * Art. 6, 11, 15-A, 16, 19, 26-B, 29-A, 32, 37-39, 43 carry vigor 1900-01-01 in the DB (DB artefact).
-* Left out: purely programmatic parts (art. 4 n.os 1-3, art. 17 n.os 1, 4-5, 10-11, 17, art. 26 n.os 1-3, 5-6, 9-10,
-  art. 39 n.º 1 a) beyond the competence rule).
+
+## Left out
+Purely programmatic parts (art. 4 n.os 1-3, art. 17 n.os 1, 4-5, 10-11, 17, art. 26 n.os 1-3, 5-6,
+9-10, art. 39 n.º 1 a) beyond the competence rule).
 -/
 
 namespace Law.Acts.DL_98_A_2025.P007
@@ -278,7 +283,8 @@ def relocationLiteral (cofinancing : Int) : Int :=
 /-- The same support under the corrected reference (n.º 7 a) and b)): the whole co-financing, same units. -/
 def relocationIntended (cofinancing : Int) : Int := cofinancing * 100000
 
-/-- Finding: read literally, n.º 14 grants only 90 % of the co-financing of the rebuilding route. -/
+/-- Finding, if n.º 14 is taken to the letter: it then gives only 90 % of the co-financing of the
+rebuilding route. Under n.º 7 a) and b) it gives all of it. -/
 theorem relocation_literal_lt_intended (c : Int) (h : 0 < c) :
     relocationLiteral c < relocationIntended c ∧ relocationLiteral c = c * 90000 := by
   simp only [relocationLiteral, relocationIntended, trancheRate]; constructor <;> omega
@@ -288,8 +294,8 @@ inductive Reading | literal | corrected
   deriving DecidableEq, Repr
 
 /-- Source: DL 98-A/2025 [corpo] art. 17 n.º 16 (vigor 2026-01-07). Maximum duration (months) of the monthly rent
-co-financing of n.º 7 c). Literally the five-year cap is attached to "alínea c) do n.º 8" (the final 10 % tranche),
-so the rent support has none; corrected to n.º 7 c), it is 60 months. -/
+co-financing of n.º 7 c). The five-year cap cites "alínea c) do n.º 8" (the final 10 % tranche,
+`none` here); "comparticipação mensal" identifies n.º 7 c), and the cap is 60 months. -/
 def rentMaxMonths : Reading → Option Nat
   | .literal => none
   | .corrected => some 60
