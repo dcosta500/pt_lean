@@ -39,10 +39,14 @@ speeds in r.p.m., sound levels in tenths of dB(A), pressures in mbar, frequencie
   290 is left for mopeds: the theorems show what the printed unit gives to the letter
   (`moped_sieve_rejects_ordinary_fibre`, and `same_fibre_motorcycle_yes_moped_no` for the same
   material under both articles), and that is why it cannot be the right one.
-* 272 n.º 2 puts the stripline "a 2 mm de distância das respectivas paredes" of the chamber, while n.º 6 puts the
-  accessory equipment, "nomeadamente no solo da câmara isoladora", 1 m from the stripline longitudinally. Both cannot
-  hold inside one chamber (`stripline_chamber_cannot_hold_accessory`). Depends on reading 2 mm as the actual distance,
-  not a minimum, and on the accessory standing in the chamber, which the text gives as its example.
+* 272 n.ºs 2 and 6 (`stripline_chamber_cannot_hold_accessory`): depends on the reading. N.º 2 puts
+  the stripline «a 2 mm de distância das respectivas paredes» of the chamber, and n.º 6 the
+  accessory equipment outside the field, «nomeadamente no solo da câmara isoladora, e a uma
+  distância longitudinal de 1 m do stripline».
+  - 2 mm is the actual distance and the accessory stands in the chamber, the example of the text:
+    the two cannot hold inside one chamber;
+  - 2 mm is a minimum (or a slip in the unit), or the accessory stands elsewhere, as «nomeadamente»
+    allows. No conflict.
 * 283 n.º 3 f) sends mopeds with automatic transmission to "às velocidades referidas na alínea anterior", but the
   preceding alínea e) deals only with manual gearboxes and sets no speed; the speeds are in d)
   (`automatic_moped_literal_reference_empty`). d) applies to every moped, so only the reference is wrong.
@@ -224,7 +228,9 @@ longitudinal distance of 1 m from the stripline. -/
 def accessoryInChamber (a : ChamberAxis) : Prop :=
   (a.accessory = a.strip1 - 1000 ∨ a.accessory = a.strip2 + 1000) ∧ a.wall1 ≤ a.accessory ∧ a.accessory ≤ a.wall2
 
-/-- **Finding.** A stripline 2 mm from the walls leaves no place in the chamber for equipment 1 m away from it. -/
+/-- **Finding that depends on the reading.** A stripline at exactly 2 mm from the walls leaves no
+place in the chamber for equipment 1 m away from it. No conflict if the 2 mm are a minimum or a slip
+in the unit, or if the accessory stands outside the chamber («nomeadamente»). -/
 theorem stripline_chamber_cannot_hold_accessory (a : ChamberAxis) : ¬ (nearWalls a ∧ accessoryInChamber a) := by
   unfold nearWalls accessoryInChamber; omega
 

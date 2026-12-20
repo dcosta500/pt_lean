@@ -43,8 +43,9 @@ import Law.Civil.GeralObrigacoes
 * 97.º: spreads and rates are integers in one unit chosen by the caller (the 85 bp threshold of 98.º n.º 8 fixes basis
   points there). Percentages of a spread are kept exact by cross-multiplication. The matching adjustment is the difference
   of n.º 2 less the fundamental spread (n.º 3).
-* 97.º n.º 6: the fundamental spread "é igual à soma" of two credit spreads (a) and "não pode ser inferior" to a fraction
-  of the long-term average spread (b, c). Both readings are defined: `fsLiteral` (a and b/c at once) and `fsMax`.
+* 97.º n.º 6: the fundamental spread "é igual à soma" of two credit spreads (a) and "não pode ser
+  inferior" to a fraction of the long-term average spread (b, c). Both readings are defined:
+  `fsLiteral` (a and b/c at once) and `fsMax100`.
 * 98.º: spreads in basis points, and the adjustment is returned multiplied by 100 so that 65 % is exact.
 * 109.º n.º 2: an element is ancillary own funds if it can be called to absorb losses, is not a basic own-fund element and has
   not already been paid in or called (n.º 4).
@@ -53,11 +54,13 @@ import Law.Civil.GeralObrigacoes
 * 117.º, 120.º: the confidence level is in milli-percent (99,5 % is 99500).
 
 ## Findings
-* `fsLiteral_none_iff`, `fsLiteral_sem_valor`: 97.º n.º 6 a) makes the fundamental spread equal to the sum of the two credit
-  spreads, and b) and c) forbid it to be lower than 30 % (35 %) of the long-term average spread. Read literally, when the
-  sum is below that floor no value satisfies the text; the text only gives a way out (n.º 8) when no reliable default
-  statistics exist. The usual reading (`fsMax`, the larger of the two) needs words that are not there. It depends on
-  reading "é igual" as a rule that the floors can override.
+* `fsLiteral_none_iff`, `fsLiteral_sem_valor`: depends on the reading. 97.º n.º 6 a) says that the
+  fundamental spread «É igual à soma» of the two credit spreads, and b) and c) that it «não pode ser
+  inferior a» 30 % (35 %) of the long-term average spread.
+  - a) is an identity: when the sum is below that floor no value satisfies the text, and n.º 8 only
+    gives a way out when no reliable default statistics exist;
+  - b) and c) are a floor that corrects the sum of a), so the larger of the two applies
+    (`fsMax100`). No defect, though the text does not say that the floor overrides a).
 
 ## Other properties
 * `acrescimo_salto_85`: 98.º n.º 8 only adds the country difference when the country spread is above 85 bp, so with a zero
@@ -611,13 +614,15 @@ def fsSemEstatisticas100 (mediaLongoPrazo : Int) (soberano : Bool) : Int := pctP
 spread for the currency, duration, credit quality and class, the undertaking uses it. -/
 def fsAplicavel (atoDeExecucao : Option Int) (calculado : Int) : Int := atoDeExecucao.getD calculado
 
+/-- The reading of a) as an identity gives no value exactly when the sum is below the floor. -/
 theorem fsLiteral_none_iff (pd pr m : Int) (s : Bool) :
     fsLiteral pd pr m s = none ↔ respeitaPiso s m (pd + pr) = false := by
   unfold fsLiteral
   by_cases h : respeitaPiso s m (pd + pr) = true <;> simp [h]
 
-/-- When the sum of the two credit spreads is below the floor, no fundamental spread is both equal to the sum (a) and at least
-the floor (b, c): the literal text has no solution (it depends on reading a) as an identity). -/
+/-- Finding that depends on the reading: when the sum of the two credit spreads is below the floor,
+no fundamental spread is both equal to the sum (a) and at least the floor (b, c). No defect if the
+floor corrects the sum (`fsMax100`). -/
 theorem fsLiteral_sem_valor (pd pr m : Int) (s : Bool) (h : fsLiteral pd pr m s = none) :
     ∀ fs : Int, ¬ (fs = pd + pr ∧ respeitaPiso s m fs = true) := by
   rw [fsLiteral_none_iff] at h

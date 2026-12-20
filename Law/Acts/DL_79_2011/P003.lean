@@ -43,10 +43,13 @@ import Law.Common
   menos N" are `N ≤ x`.
 
 ## Findings
-* `suids_e_redundant_literal`: anexo17 art. 6 n.º 3 c) requires every suídeo to come from a herd free of brucelose, and
-  e) then adds a test duty for suídeos that do NOT come from such a herd. Read literally (both cumulative) e) never
-  bites. It only has content if c) and e) are alternatives (`suids_readings_differ`). Depends on the cumulative reading
-  of the list "devem cumprir as seguintes condições".
+* `suids_e_redundant_literal`: depends on the reading. Anexo17 art. 6 n.º 3 c) requires every suídeo
+  to come from «um efectivo indemne de brucelose», and e) then adds a test duty «Se não forem
+  provenientes de um efectivo que satisfaça as condições previstas na alínea c)».
+  - the list («devem cumprir as seguintes condições») is cumulative: a suídeo outside c) is already
+    excluded, so e) never bites;
+  - e) is the alternative to c) for herds that are not free of brucelose: both letters have content
+    (`suids_readings_differ`). No defect.
 
 ## Left out
 Which measures the DGV orders in art. 6 n.º 1 of anexo18 (the list is a menu of powers); the content of the referenced
@@ -372,7 +375,8 @@ def ungulateTradeOk (rd : SuidReading) (u : Ungulate) (k : UngulateKind) : Bool 
   | .suid s => suidOk rd s
   | .other => true
 
-/-- FINDING: read cumulatively, n.º 3 e) adds nothing: the suid test is the same as without e). -/
+/-- Finding that depends on the reading: if the list of n.º 3 is cumulative, e) adds nothing, and
+the suid test is the same as without e). No defect if e) is the alternative to c). -/
 theorem suids_e_redundant_literal (s : Suid) :
     suidOk .cumulative s =
       (s.notFromAfricanSwineFeverZone && s.notRestrictedClassicalSwineFever && s.meetsPolicingRulesSwine &&

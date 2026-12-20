@@ -43,9 +43,12 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
   retention is counted from the broadcast.
 
 ## Findings
-* `cumulative_c_idle` / `cumulative_differs_below_1500`: art. 19 n.º 2 c) is redundant if d) ("com menos de 4500 eleitores")
-  is read literally as including the municipalities with fewer than 1500 electors. Depends on that literal reading; with
-  the tier reading there is no defect.
+* `cumulative_c_idle` / `cumulative_differs_below_1500`: depends on the reading. Art. 19 n.º 2 c)
+  sets a floor of 50 for a «município com menos de 1500 eleitores», and d) one of 150 for a
+  «município com menos de 4500 eleitores».
+  - d) to the letter also includes the municipalities with fewer than 1500 electors: c) is
+    redundant;
+  - the letters are tiers, and d) starts where c) ends (`requiredProponents`). No defect.
 
 ## Left out
 Art. 2 n.º 2, 5 n.º 2, 12 n.º 3 (only ordering), 17 n.º 3, 18 n.º 1 and 4 (content of the review), 19 n.º 3, 4, 6, 8, 9, 19-A n.º 1,
@@ -232,7 +235,9 @@ theorem cliffs :
     requiredProponents .municipio 4499 = 150 ∧ requiredProponents .municipio 4500 = 250 := by
   decide
 
-/-- Finding: under the literal cumulative reading, bracket c) of art. 19 n.º 2 is idle: dropping it changes nothing. -/
+/-- Finding that depends on the reading: if d) of art. 19 n.º 2 also covers the municipalities with
+fewer than 1500 electors, bracket c) is idle and dropping it changes nothing. No defect if the
+letters are tiers, as in `requiredProponents`. -/
 theorem cumulative_c_idle (e : Nat) :
     requiredMunicipioCumulative e =
       (if e < 4500 then max 150 (threePercent e) else min 4000 (max 250 (threePercent e))) := by

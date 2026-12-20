@@ -58,9 +58,13 @@ takes three quarters or one half, the result is in quarters of the unit, so that
 * Art. 386 z) raises point C to 500 mm when S is "não superior a 280 mm" and the manufacturer uses BR = 260 mm + 0,8 S,
   but art. 391 n.º 4 allows that formula only when S is equal to or greater than 280 mm. The two meet only at
   S = 280 mm (`art386z_so_em_280`).
-* Art. 386 o): the three pairs of limits of the "espaço de protecção" are joined by "ou". Read literally the space has no
-  limit to the front, to the side or upwards (`art386o_literal_ilimitado`); read cumulatively it is a bounded box
-  (`art386o_cumulativo_limitado`).
+* Art. 386 o): depends on the reading. The three limits of the «Espaço de protecção» are joined by
+  «ou» («ou entre dois planos verticais longitudinais», «ou ainda atrás de um plano vertical
+  transversal»).
+  - «ou» gives alternatives: the space has no limit to the front, to the side or upwards
+    (`art386o_literal_ilimitado`);
+  - the limits are taken together and delimit one space, a bounded box
+    (`art386o_cumulativo_limitado`). No defect beyond the conjunction.
 
 ## Left out
 The drawings and tables of the annexes; recommendations ("é conveniente", "recomenda-se", "é aconselhável"); the duty of
@@ -908,7 +912,9 @@ def espacoLiteral (p : Ponto) : Prop :=
 def espacoCumulativo (p : Ponto) : Prop :=
   0 ≤ p.x ∧ (0 ≤ p.z ∧ p.z ≤ mm 400) ∧ ate p.y (mm 200) ∧ p.x ≤ mm 1300
 
-/-- Finding: as printed, the space has no limit forwards, sideways or upwards. -/
+/-- Finding that depends on the reading: with the printed «ou» as alternatives, the space has no
+limit forwards, sideways or upwards. Taken together, the limits do bound it
+(`art386o_cumulativo_limitado`). -/
 theorem art386o_literal_ilimitado (d : Int) (h : 0 ≤ d) :
     espacoLiteral ⟨d, 0, 0⟩ ∧ espacoLiteral ⟨0, d, 0⟩ ∧ espacoLiteral ⟨0, 0, d⟩ := by
   refine ⟨⟨h, .inl ⟨by simp, by simp⟩⟩, ⟨by simp, .inl ⟨by simp, by simp⟩⟩, ⟨by simp, .inr (.inr (by simp))⟩⟩

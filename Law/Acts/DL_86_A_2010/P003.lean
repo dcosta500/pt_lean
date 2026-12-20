@@ -41,11 +41,22 @@
     motorcycle in B is not in C. No defect;
   - the overlap is accepted: art. 209 n.º 2 speaks of the «categoria ou categorias do veículo», and
     arts. 208 to 210 give rules only for A and B. No defect.
-* `art202_marca_exacta_sem_resultado`: a sample burnt exactly to the 100 mm mark gets neither a length (n.º 10) nor a
-  speed (n.º 11), although 202.º n.º 12 and 203.º n.º 1 count it as burnt to the mark. Depends on the literal reading
-  of "para além dos 100 mm"; `art202_leitura_corrigida_total` shows that "até ou para além" closes the gap.
-* `art135_n4_impossivel_sem_vidros`: n.º 4 asks that exterior mirrors be visible through a side window or the
-  windscreen, without limiting this to vehicles that have them. Depends on the literal reading of n.º 4.
+* `art202_marca_exacta_sem_resultado`: depends on the reading. N.º 10 gives a length when the
+  burning «não atinja a marca dos 100 mm», and n.º 11 a speed when the sample burnt «para além dos
+  100 mm».
+  - literal: a sample burnt exactly to the mark gets neither, although 202.º n.º 12 («até ou para
+    além dos 100 mm») and 203.º n.º 1 («ardido até à marca dos 100 mm») count it as burnt to the
+    mark;
+  - n.º 11 is read with n.º 12 and includes the mark (`resultadoAmostraCorrigido`, which gives every
+    sample a result). No defect. `art202_leitura_corrigida_total` proves only that the two readings
+    coincide away from the mark.
+* `art135_n4_impossivel_sem_vidros`: depends on the reading. N.º 4 asks that exterior mirrors be
+  «visíveis através da janela lateral ou da parte do pára-brisas que é varrida pelo
+  limpa-pára-brisas».
+  - it applies to every vehicle, as it has no exception and n.º 2 of the same article covers
+    «veículos sem carroçaria»: a vehicle with neither glass cannot have a conforming exterior
+    mirror;
+  - it only addresses vehicles that have such a window or windscreen. No defect.
 
 ## Left out
 The content of the annexes, figures, ISO and ASTM standards, UNECE RTG n.º 2 and the approval regulation; 193.º n.º 1
@@ -299,9 +310,11 @@ def processoCampoVisao (chassisCabina largurasIndicadas simulacaoNecessaria simu
     Prop :=
   (chassisCabina → largurasIndicadas ∧ (simulacaoNecessaria → simulada)) ∧ configuracoesNoCertificado
 
-/-- FINDING (literal reading of 135.º n.º 4). A vehicle with neither side window nor windscreen, such as an ordinary
-motorcycle, cannot have a conforming exterior mirror, whatever its position. N.º 2 of the same article shows that vehicles
-without bodywork are covered by it. -/
+/-- Finding that depends on the reading. If 135.º n.º 4 applies to every vehicle, one with neither
+side window nor windscreen, such as an ordinary motorcycle, cannot have a conforming exterior
+mirror, whatever its position; n.º 2 of the same article shows that vehicles without bodywork are
+covered by the article. No defect if n.º 4 only addresses vehicles that have such a window or
+windscreen. -/
 theorem art135_n4_impossivel_sem_vidros (i : Instalacao) (hL : i.classe = .L) (hj : i.temJanelaLateral = false)
     (hp : i.temParaBrisasComLimpaVidros = false) : ¬ localizacaoConforme i := by
   rintro ⟨_, _, _, h, _⟩
@@ -933,8 +946,9 @@ def ardeuAteMarca (frente : Nat) : Bool := decide (10000 ≤ frente)
 def resultadoAmostraCorrigido (frente v : Nat) : ResultadoAmostra :=
   if ardeuAteMarca frente then .velocidade v else .comprimento (comprimentoQueimadoMm (10000 - frente))
 
-/-- FINDING (literal reading of 202.º n.º 11). Exactly one case has no result, the sample burnt just to the 100 mm mark, and
-it is one that n.º 12 counts as burnt and whose speed 203.º n.º 1 averages. -/
+/-- Finding that depends on the reading. If 202.º n.º 11 is taken to the letter, exactly one case
+has no result, the sample burnt just to the 100 mm mark, and it is one that n.º 12 counts as burnt
+and whose speed 203.º n.º 1 averages. No defect if n.º 11, read with n.º 12, includes the mark. -/
 theorem art202_marca_exacta_sem_resultado (frente v : Nat) :
     (resultadoAmostra frente v = none ↔ frente = 10000) ∧ ardeuAteMarca 10000 = true := by
   refine ⟨?_, by decide⟩
@@ -945,7 +959,9 @@ theorem art202_marca_exacta_sem_resultado (frente v : Nat) :
     · simp; omega
     · simp; omega
 
-/-- With "até ou para além" also in n.º 11 every sample has a result, the same as the literal one wherever that exists. -/
+/-- Away from the 100 mm mark the corrected reading gives the same result as the literal one. At the
+mark the theorem says nothing; there `resultadoAmostraCorrigido` gives a speed, by its definition.
+-/
 theorem art202_leitura_corrigida_total (frente v : Nat) (h : frente ≠ 10000) :
     resultadoAmostra frente v = some (resultadoAmostraCorrigido frente v) := by
   unfold resultadoAmostra resultadoAmostraCorrigido ardeuAteMarca

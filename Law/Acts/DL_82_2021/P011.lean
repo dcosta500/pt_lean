@@ -37,10 +37,12 @@ import Law.Common
 * Art. 66 n.º 2 a): the season 1 June to 31 October is inclusive on both ends.
 
 ## Findings
-* `Law.Acts.DL_82_2021.P011.pile_neither_amontoados_nor_queimada`: a pile of cut residues above 4 m² (or 1.3 m)
-  is neither "queima de amontoados" (art. 3 n.º 1 m), "num espaço limitado que não ultrapasse 4 m2 e uma altura de 1,3 m")
-  nor "queimada" (n), "cortados, mas não amontoados"), so on the literal reading arts. 65 and 66 do not govern burning it.
-  Depends on reading "amontoados" in (n) as any pile; if (n) is read as every cut-residue burn not meeting (m), no gap.
+* `Law.Acts.DL_82_2021.P011.pile_neither_amontoados_nor_queimada`: depends on the reading. Art. 3
+  n.º 1 m) defines «Queima de amontoados» by residues piled «num espaço limitado que não ultrapasse
+  4 m2 e uma altura de 1,3 m», and n) defines «Queimada» by residues «cortados, mas não amontoados».
+  - «amontoados» in n) is any pile: a pile above 4 m² or 1.3 m is in neither definition, so arts. 65
+    and 66 do not govern burning it;
+  - «amontoados» in n) refers to the piles of m): a larger pile is a «queimada». No defect.
 
 ## Left out
 Art. 3 n.º 1 a), d), f) to l), o) to r) and n.º 2 (no numeric or decidable content beyond what is encoded), art. 30 n.º 1 to 3, 5, 6,
@@ -98,7 +100,9 @@ def isQueimada (cutResidues piled : Bool) : Bool :=
 def isRuralTerritory (forest agricultural : Bool) : Bool :=
   forest || agricultural
 
-/-- Art. 3 n.º 1 m), n): cut residues piled beyond 4 m² or 1.3 m are neither "queima de amontoados" nor a "queimada" (which requires them not piled). -/
+/-- Finding that depends on the reading (art. 3 n.º 1 m), n)): if «amontoados» in n) is any pile, as
+`isQueimada` encodes, cut residues piled beyond 4 m² or 1.3 m are neither "queima de amontoados" nor
+a "queimada". No defect if n) refers to the piles of m): the larger pile is then a "queimada". -/
 theorem pile_neither_amontoados_nor_queimada (areaM2 heightCm : Nat) (h : 4 < areaM2 ∨ 130 < heightCm) :
     isPileBurning true areaM2 heightCm = false ∧ isQueimada true true = false := by
   unfold isPileBurning isQueimada
