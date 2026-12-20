@@ -46,10 +46,16 @@ sistemas de liquidação / centralizados): selected articles of Títulos II-IV
 * Judgment facts (influência significativa, motivos objetivos, faltas graves, idoneidade ...) are `Bool` inputs.
 
 ## Findings
-* `silence_conflict_50pct`: an acquisition reaching 50 % of the votes of an SGMR falls under art. 9 n.º 6 / 10
-  (prior notice, tacit approval after 60 days, 10 n.º 6) and, by art. 25 n.º 1 ("é ainda aplicável"), under the
-  authorisation regime of chapter III (tacit refusal, 21 n.º 3). If the CMVM stays silent, the two regimes give
-  opposite answers; read cumulatively, the tacit approval of art. 10 n.º 6 is never sufficient for such holdings.
+* `silence_conflict_50pct`: depends on the reading. An acquisition that reaches 50 % of the votes of
+  an SGMR needs the prior notice of art. 9 n.º 6, under art. 10, where «O pedido considera-se
+  aprovado se a CMVM não se opuser por escrito» in 60 days (n.º 6). By art. 25 n.º 1 the chapter on
+  authorisation «é ainda aplicável, com as devidas adaptações», and there «A pretensão considera-se
+  recusada se a decisão de autorização não for notificada» in time (art. 21 n.º 3).
+  - both rules decide on the same acquisition: if the CMVM stays silent, one approves it and the
+    other refuses it;
+  - they are two decisions, and the acquisition needs both: the silence of art. 10 n.º 6 means no
+    opposition to the holding, and the authorisation of art. 25 is still missing. No defect. Art. 25
+    n.º 3 links them: failing art. 10 is an additional ground to refuse the authorisation.
 
 ## Other theorems
 * `marketMaker_cliff`: because the 9 n.º 4 c) exclusion only bites from 5 %, a holder who is qualified with a
@@ -331,8 +337,9 @@ within 6 months, or execution within 12 months, of the authorisation. -/
 def art25Lapsed (auth now : Date) (acts execution : Option Date) : Bool :=
   missed (addMonths auth 6) now acts || missed (addMonths auth 12) now execution
 
-/-- Finding: same 50 % acquisition, CMVM silent throughout. Under art. 10 n.º 6 it is approved; under the
-chapter III regime applied by art. 25 n.º 1, art. 21 n.º 3 treats it as refused. -/
+/-- Finding that depends on the reading: same 50 % acquisition, CMVM silent throughout. If both
+rules decide on it, art. 10 n.º 6 approves it and art. 21 n.º 3, applied by art. 25 n.º 1, refuses
+it. No defect if they are two decisions and the acquisition needs both. -/
 theorem silence_conflict_50pct :
     let before : Position := ⟨40, 100, 40, 100, false, false⟩
     let after : Position := ⟨50, 100, 50, 100, false, false⟩

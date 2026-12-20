@@ -58,9 +58,15 @@ Triaged: none.
   procedure continues and is decided); that version is what is cited.
 
 ## Findings
-* Art. 41 n.º 2: alínea a) gives a minimum of one write-off for the vehicles of n.º 1 c) (fire-fighting vehicles),
-  while alínea e) says the minimum write-off rule does not apply to the same n.º 1 c) vehicles
-  (`n2_conflito_alinea_c`): 1 vs 0 for the same vehicle.
+* `n2_conflito_alinea_c`: depends on the reading. It is about the fire-fighting vehicles of art. 41
+  n.º 1 c), in an act that executes the budget of 2019. N.º 2 a) covers «Aos veículos a que se
+  referem as alíneas b), c), d) e e) do número anterior», for which «é abatido no mínimo um
+  veículo»; n.º 2 e) covers «Aos veículos a que se refere a alínea c) do número anterior e aos
+  adquiridos pela ANEPC» for certain ends, to which «não se aplica a regra do abate mínimo».
+  - both alíneas apply to all the vehicles of alínea c), and nothing in the article chooses: a
+    minimum of one and no minimum for the same vehicle;
+  - alínea e) is a special rule for vehicles of alínea c), or for part of them, and sets alínea a)
+    aside for these: no minimum applies. No defect.
 
 ## Notes (not findings)
 * Art. 19 n.º 9 sets 2019-06-30 (a Sunday, two days after publication on 2019-06-28) to integrate the balances that
@@ -570,7 +576,9 @@ vehicles (no minimum write-off). -/
 def abateMinimo41B (c : Categoria41) (eletrico : Bool) : Nat :=
   if c = .incendios then 0 else abateMinimo41A c eletrico
 
-/-- Finding: alíneas a) and e) of n.º 2 give different minimums for the same fire-fighting vehicle. -/
+/-- Finding that depends on the reading: if alíneas a) and e) of n.º 2 both apply to all the
+fire-fighting vehicles of n.º 1 c), the same vehicle has two different minimums. No defect if e) is
+a special rule. -/
 theorem n2_conflito_alinea_c (e : Bool) : abateMinimo41A .incendios e = 1 ∧ abateMinimo41B .incendios e = 0 := by
   cases e <;> decide
 

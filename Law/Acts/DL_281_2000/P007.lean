@@ -34,11 +34,18 @@ Text: DB consolidated version (vigor shown per definition).
 * Art. 7 n.º 2 c): the 30 June deadline is for the reports on the previous calendar year (n.º 2 b).
 
 ## Findings
-* Art. 5 n.º 1 vs n.º 2: n.º 1 lets the limits of arts. 3-A, 4-A and 4-B (marine fuels) be disapplied in a supply
-  crisis, but n.º 2 (portaria fixing the substitute limit and the ≤ 6-month duration) and n.º 3 (Commission
-  approval) cover only "fuelóleos pesados e gasóleos". Read with n.º 2 as the only mechanism, the marine-fuel part
-  of n.º 1 never operates (`crisis_strict_marine_never`); read as self-standing, a marine-fuel derogation has no
-  ceiling, no duration cap and no approval (`crisis_literal_marine_unbounded`); `crisis_readings_differ`.
+* `crisis_strict_marine_never`, `crisis_literal_marine_unbounded`, `crisis_readings_differ`: depends
+  on the reading. Art. 5 n.º 1 says that the limits of arts. 3, 3-A, 4, 4-A and 4-B «podem não ter
+  aplicação em situações de crise de abastecimento»; arts. 3-A, 4-A and 4-B are on marine fuels.
+  N.º 2 has a portaria fix the limit «para os fuelóleos pesados e gasóleos» and a duration of at
+  most six months, and n.º 3 asks for the approval of the Commission.
+  - n.º 2 is the only mechanism and leaves marine fuels out: the marine-fuel part of n.º 1 never
+    operates (`crisis_strict_marine_never`);
+  - n.º 1 stands alone for marine fuels: the derogation has no ceiling, no maximum duration and no
+    approval (`crisis_literal_marine_unbounded`);
+  - n.os 2 and 3 also apply to marine fuels, for the same reasons: n.º 2 is for the case «previsto
+    no número anterior», and n.º 3 speaks of «o combustível em causa». No defect. No theorem encodes
+    this reading.
 
 ## Notes (not findings)
 * Art. 4-A has paragraphs 6, 7 and 8 twice: the second run (passenger ships ≤ 1,5 % without time limit, IPTM,
@@ -59,7 +66,8 @@ Text: DB consolidated version (vigor shown per definition).
   Art. 10 n.º 1 c) cites art. 4-C n.º 5 (not in batch) as an input only. Art. 4-B n.º 2 still names the IPTM.
 * Art. 11 n.ºs 2 and 3 each sum to 100 % (`proceeds_sum_100`); regional Estado + região = mainland Estado share.
 * Art. 7: DGEG receives the data 91 days before its own deadline (`data_report_gap`).
-* Left out: art. 13 (transitional, triaged superseded); art. 4-A n.ºs 5–9, 12–16 and 4-B n.º 2 (competence,
+## Left out
+* Art. 13 (transitional, triaged superseded); art. 4-A n.ºs 5–9, 12–16 and 4-B n.º 2 (competence,
   procedure); art. 2 h–n, s, t beyond the encoded definitions.
 -/
 
@@ -295,12 +303,18 @@ fuels (arts. 3-A, 4-A, 4-B), n.ºs 2–3 only for heavy fuel oil and gasoil. -/
 def crisisLiteral (crisis : Bool) (f : Fuel) (months : Nat) (approval envOpinion : Bool) : Bool :=
   if f == .marine then crisis else crisisStrict crisis f months approval envOpinion
 
+/-- Finding that depends on the reading: if the portaria of n.º 2 is the only mechanism and leaves
+marine fuels out, no derogation exists for them, although n.º 1 covers their limits. No defect if
+n.os 2 and 3 also apply to marine fuels. -/
 theorem crisis_strict_marine_never (c : Bool) (m : Nat) (a e : Bool) : crisisStrict c .marine m a e = false := by
   simp [crisisStrict]
 
+/-- Finding that depends on the reading: if n.º 1 stands alone for marine fuels, a crisis suffices
+for a derogation of any duration without approval. No defect if n.os 2 and 3 also apply to them. -/
 theorem crisis_literal_marine_unbounded (m : Nat) : crisisLiteral true .marine m false false = true := by
   simp [crisisLiteral]
 
+/-- The two encoded readings differ exactly for marine fuels in a crisis. -/
 theorem crisis_readings_differ (c : Bool) (f : Fuel) (m : Nat) (a e : Bool) :
     crisisStrict c f m a e ≠ crisisLiteral c f m a e ↔ (f = .marine ∧ c = true) := by
   cases f <;> cases c <;> simp [crisisStrict, crisisLiteral]
