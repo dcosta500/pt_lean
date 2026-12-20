@@ -43,12 +43,12 @@ Text from `data/dre.sqlite3`, act key `DL 125/2021`, ctx `corpo`.
 * Art. 9 is shown with vigor 2026-08-05; its amendment note says "com efeitos a partir de 2027-01-01".
 
 ## Findings
-* Art. 6 n.º 4: when the guarantee is not presented in time the authorisation lapses, "aplicando-se o disposto no
-  n.º 3 do artigo seguinte". Art. 7 n.º 3 (current text, rewritten by DL 49/2025 art. 13) only says the approved plan
-  "pode ser consultado pelo devedor" on the Portal; the notification and extraction of the certidão de dívida is in
-  art. 7 n.º 4. Read literally, the cross-reference attaches no consequence to the lapse
-  (`art6n4_reference_yields_no_certidao`). Depends on reading the reference as importing the consequence of the
-  cited paragraph; the DB does not show the pre-2025 text of art. 7, so the cause (renumbering) is not verified.
+* Art. 6 n.º 4: when the guarantee is not presented in time the authorisation "fica sem efeito",
+  "aplicando-se o disposto no n.º 3 do artigo seguinte". Art. 7 n.º 3 (current text, rewritten by DL
+  49/2025 art. 13) does not deal with the matter: it says the approved plan "pode ser consultado
+  pelo devedor" on the Portal. The notification and extraction of the certidão de dívida are in art.
+  7 n.º 4 (`art6n4_reference_yields_no_certidao`). The reference points to the wrong number; the DB
+  does not show the pre-2025 text of art. 7, so the cause (renumbering) is not verified.
 
 ## Left out
 * Art. 6 n.º 6, art. 8 n.º 1, art. 10 n.º 2 (competence, where the payment documents are obtained).
@@ -164,7 +164,8 @@ def art7Effect : Nat → Art7Effect
 on lapse: "n.º 3 do artigo seguinte". -/
 def art6n4Reference : Nat := 3
 
-/-- Finding: literally, the lapse imports the plan-consultation clause, not the certidão de dívida of art. 7 n.º 4. -/
+/-- Finding: the number cited by art. 6 n.º 4 is the plan-consultation clause; the certidão de
+dívida is in art. 7 n.º 4. -/
 theorem art6n4_reference_yields_no_certidao :
     art7Effect art6n4Reference = .planConsultable ∧ art7Effect art6n4Reference ≠ .notifyAndCertidao ∧
     art7Effect 4 = .notifyAndCertidao := by decide
