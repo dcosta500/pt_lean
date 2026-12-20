@@ -51,14 +51,18 @@ Triaged: none.
 * The programme durations are fixed by portaria (art. 10 n.º 1) and are parameters.
 
 ## Findings
-* Art. 29 n.º 6 (added in the version in force since 2025-03-28) lets the contract «manter-se para além da
-  conclusão ... com o limite máximo de 18 meses, contados a partir do dia 1 do mês seguinte ao da homologação».
-  Art. 30 n.º 1 d) (not amended) makes the contract cease once more than the programme duration plus 50 % has
-  elapsed since the start, and art. 29 n.º 3 subjects the contract to that alínea. Whenever the homologation month
-  plus 18 months exceeds 150 % of the duration (every programme under 36 months finished on time and homologated
-  in the completion month, or any programme with a late enough homologation) the 18 months promised by n.º 6 are
-  cut short: `extension_cut_short`, `extension_cut_short_general`. Depends on reading art. 30 n.º 1 d) as
-  applying to the contract kept under art. 29 n.º 6 (literal reading; art. 29 n.º 6 contains no derogation).
+* `extension_cut_short`, `extension_cut_short_general`: depends on the reading. Art. 29 n.º 6 (in
+  the version in force since 2025-03-28) lets the contract go on after the programme «com o limite
+  máximo de 18 meses, contados a partir do dia 1 do mês seguinte ao da homologação da lista de
+  classificação final». Art. 30 n.º 1 d), not amended, ends the contract once the time since the
+  start exceeds the duration of the programme «acrescido de mais 50 %», and art. 29 n.º 3 refers to
+  that alínea.
+  - art. 30 n.º 1 d) also ends the contract kept under art. 29 n.º 6, which has no derogation:
+    whenever the homologation month plus 18 months exceeds 150 % of the duration (every programme
+    under 36 months homologated in the completion month, or any one with a late enough homologation)
+    the 18 months are cut short;
+  - art. 29 n.º 6, later and special for whoever has finished the programme, prevails, and art. 30
+    n.º 1 d) applies only until the programme ends: the 18 months are kept. No defect.
 
 ## Notes (not findings)
 * Art. 30 n.º 1 b) refers to «a suspensão prevista no n.º 4 do artigo 33.º»; n.º 4 is the duty to return, the
@@ -379,14 +383,15 @@ def inExtensionWindow (D H t : Nat) : Prop := D ≤ t ∧ t < H + 1 + 18
 /-- Source: DL 6/2020 [decreto] art. 30 n.º 1 d) (vigor 1900-01-01). The cap in months, nothing excluded. -/
 def capTriggered (D t : Nat) : Prop := 3 * D < 2 * t
 
-/-- Programme under 36 months, homologated in the completion month: month `D + 18` is promised by art. 29 n.º 6 but
-the contract has already ceased under art. 30 n.º 1 d). -/
+/-- Finding that depends on the reading: if art. 30 n.º 1 d) also applies to the contract kept under
+art. 29 n.º 6, in a programme under 36 months homologated in the completion month the contract ends
+before month `D + 18`, which n.º 6 promises. No defect if art. 29 n.º 6 prevails. -/
 theorem extension_cut_short (D : Nat) (hD : D < 36) :
     inExtensionWindow D D (D + 18) ∧ capTriggered D (D + 18) := by
   unfold inExtensionWindow capTriggered; omega
 
-/-- In general: the last month of the window is cut off exactly when `2 (H + 18) > 3 D`; so for any duration a late
-enough homologation triggers it. -/
+/-- In general, under the same reading: the last month of the window is cut off when `2 (H + 18) > 3
+D`, so for any duration a late enough homologation triggers it. -/
 theorem extension_cut_short_general (D H : Nat) (hH : D ≤ H) (h : 3 * D < 2 * (H + 18)) :
     inExtensionWindow D H (H + 18) ∧ capTriggered D (H + 18) := by
   unfold inExtensionWindow capTriggered; omega

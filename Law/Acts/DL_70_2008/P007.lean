@@ -43,13 +43,16 @@ import Law.Eleicoes.Hondt
 * Judgment facts ("facto não imputável", "comprovada insuficiência económica", "devidamente atestada") are `Bool`s.
 
 ## Findings
-* `timely_renewal_may_lapse` / `renewal_gap_example`: 8 n.º 2 makes the renewal request due "no mês anterior ao termo
-  de validade", while 14 n.º 1 gives the CCPJ 60 days to send the title. A journalist who files on time (even the
-  last admissible day) can lawfully be left with an expired carteira for up to 59 days, although art. 5 n.º 2 makes
-  holding the carteira "condição indispensável ao exercício da profissão". No article of DL 70/2008 extends validity
-  pending renewal or provides a provisional document for this case (15 covers only deterioration/loss). Depends on
-  reading that an expired carteira is not valid while the renewal is pending (the Estatuto do Jornalista was not
-  checked for a rule to the contrary).
+* `timely_renewal_may_lapse` / `renewal_gap_example`: depends on the reading. Art. 8 n.º 2 has the
+  renewal requested «no mês anterior ao termo de validade do título», and art. 14 n.º 1 gives the
+  CCPJ 60 days to send it. By art. 5 n.º 2 the carteira is «condição indispensável ao exercício da
+  profissão».
+  - the title lapses on its date even if the request is pending: a journalist who files on time can
+    be without a valid title for up to 59 days;
+  - a request filed on time keeps the title until the decision: there is no gap and no defect. DL
+    70/2008 does not say so. Lei 1/1999 (Estatuto do Jornalista) art. 4 n.º 2 points that way, but
+    only for a company, which may keep at its service whoever «tiver requerido o título de
+    habilitação e se encontrar a aguardar decisão».
 
 ## Notes
 * 14 n.º 3 with 8 n.º 6: an unemployed journalist's renewal is never tacitly refused (`unemployed_never_tacit`).
@@ -186,8 +189,9 @@ def tacitRefusal (req today : Nat) (sent : Option Nat) (unemployedRenewal : Bool
 theorem unemployed_never_tacit (req today : Nat) (sent : Option Nat) :
     tacitRefusal req today sent true = false := rfl
 
-/-- Finding (8 n.º 2 vs 14 n.º 1): any request made in the 31 days before expiry, in particular every request on the
-last admissible day of the window, leaves the CCPJ a lawful sending deadline after the expiry. -/
+/-- Finding that depends on the reading (8 n.º 2 and 14 n.º 1): if a pending request does not keep
+the title, any request made in the 31 days before expiry, in particular on the last admissible day,
+leaves the CCPJ a lawful sending deadline after the expiry. No defect if it keeps the title. -/
 theorem timely_renewal_may_lapse (req exp : Nat) (h1 : req < exp) (h2 : exp ≤ req + 31) :
     exp < sendDeadline req ∧ sendDeadline req - exp ≤ 59 := by
   unfold sendDeadline; omega

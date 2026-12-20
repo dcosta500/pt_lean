@@ -34,12 +34,15 @@ of art. 6 n.º 2), art. 34 (entry into force the day after publication, the star
 * Art. 30 n.º 3 "no mesmo prazo": two readings (30 days of n.º 2 or six months of n.º 1), both encoded.
 
 ## Findings
-* `fee_gap_not_sanctioned`: art. 3 n.º 4 bars starting the activity until 30 days after payment of the fee,
-  but art. 19 n.º 1 b) only sanctions starting «sem terem decorridos os 30 dias contados da data da
-  comunicação». A firm that pays the fee late and starts after day 30 from delivery but before day 30 from
-  payment breaches art. 3 n.º 4 without falling under b) (it did communicate, so not a) either). Depends on
-  reading "data da comunicação" as delivery (art. 3 n.º 2 "data da entrega da comunicação") and a) as
-  covering only the absence of a communication.
+* `fee_gap_not_sanctioned`: depends on the reading. Art. 3 n.º 4 gives the IMT 30 days «a contar da
+  data do pagamento da taxa respetiva», and the activity may only start after them. Art. 19 n.º 1 b)
+  punishes whoever starts «sem terem decorridos os 30 dias contados da data da comunicação», and a)
+  whoever does so «sem a devida comunicação».
+  - the date of the communication is that of its delivery (art. 3 n.º 2), and a) covers only its
+    absence: a firm that pays late and starts after day 30 from the delivery, but before day 30 from
+    the payment, breaches art. 3 n.º 4 with no offence;
+  - the communication is complete only when the fee is paid: that firm falls under b), or under a).
+    No defect.
 
 ## Notes (not findings)
 * Art. 19 n.º 1 b) cites "n.º 1 do artigo 3.º" for the 30 days, which are in n.ºs 2 and 4; art. 30 n.º 1
@@ -247,7 +250,9 @@ def offenceB (delivery t : Date) : Bool := decide (t.toDays ≤ delivery.toDays 
 def parkingOffence (hired onPublicRoad designatedPlace : Bool) : Bool :=
   !parkingLawful hired onPublicRoad designatedPlace
 
-/-- FINDING. A late fee payment opens a window where starting breaches art. 3 n.º 4 but not offence b). -/
+/-- Finding that depends on the reading: if the communication counts from its delivery, a late fee
+payment opens a window where starting breaches art. 3 n.º 4 but is not offence b). No defect if it
+is complete only with the payment. -/
 theorem fee_gap_not_sanctioned :
     ∃ d p t : Date, mayStart d p t false = false ∧ offenceB d t = false := by
   refine ⟨⟨2024, 2, 1⟩, ⟨2024, 2, 20⟩, ⟨2024, 3, 5⟩, ?_⟩; decide

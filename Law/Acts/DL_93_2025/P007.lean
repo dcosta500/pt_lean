@@ -62,11 +62,14 @@ import Law.Common
   earliest installation date of n.º 2 (`absentee_notice_can_follow_installation`).
 
 ## Findings
-* Art. 27 n.º 9: the insurer must inform "a DGEG", but the resolution is "apenas oponível a terceiros após receção
-  dessa informação pela entidade gestora de informação da rede de pontos de carregamento", an entity that this DL
-  does not define and that no provision obliges anyone to inform. An insurer that fully complies (notice to DGEG within
-  10 days) never makes the resolution opposable to third parties: `insurer_compliant_but_resolution_not_opposable`.
-  Depends on reading that entity as distinct from DGEG.
+* `insurer_compliant_but_resolution_not_opposable`: depends on the reading. By art. 27 n.º 9 the
+  insurer «deve informar a DGEG, no prazo máximo de 10 dias», but the resolution is «apenas oponível
+  a terceiros após receção dessa informação pela entidade gestora de informação da rede de pontos de
+  carregamento», an entity that this act does not define.
+  - that entity is not the DGEG: nobody is obliged to inform it, and an insurer that fully complies
+    never makes the resolution opposable to third parties;
+  - it is the DGEG: «dessa informação» is the one just given to it, and n.º 10 speaks of «a
+    comunicação referida no número anterior» as a single one. No defect.
 
 ## Left out
 * Art. 2 definitions without a decidable element (a-k, m-q); art. 10 n.º 2, 6 (contents of the request / licence);
@@ -383,7 +386,9 @@ the «entidade gestora de informação da rede de pontos de carregamento». -/
 def resolutionOpposable (notices : List (Recipient × Date)) (today : Date) : Bool :=
   notices.any fun (r, d) => r == .entidadeGestoraInformacao && decide (d.toDays ≤ today.toDays)
 
-/-- Finding: notifying DGEG on time, as n.º 9 requires, never makes the resolution opposable. -/
+/-- Finding that depends on the reading: if the entity that art. 27 n.º 9 names last is not the
+DGEG, notifying the DGEG on time never makes the resolution opposable. No defect if the two are the
+same. -/
 theorem insurer_compliant_but_resolution_not_opposable (effect today : Date) :
     insurerCompliant effect [(.dgeg, effect)] = true ∧
       resolutionOpposable [(.dgeg, effect)] today = false := by

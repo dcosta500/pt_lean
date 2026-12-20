@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 61/2012 (inspecção de navios pelo Estado do porto) — batch 007
 
-Articles formalized (context `decreto`): 3 (x, z, t, dd, ee), 7, 10, 11, 12, 14, 17, 18, 22, 23, 30, 35, 38, 39, 41.
+## Articles formalized
+Context `decreto`: 3 (x, z, t, dd, ee), 7, 10, 11, 12, 14, 17, 18, 22, 23, 30, 35, 38, 39, 41.
 Triaged: none.
 
 ## Modelling choices and readings
@@ -45,11 +46,14 @@ Triaged: none.
   the mismatch is of wording only and is recorded here as a note. The articles 33 and 36 cited there are not read.
 
 ## Findings
-* Art. 22 n.º 3: «A alínea a) do n.º 1 não se aplica nas situações descritas no artigo 32.º» — the force-majeure
-  carve-out covers only black-listed flags. A grey-listed ship (lower-risk list, shorter 24-month window) with three
-  detentions is refused even in a force-majeure case, while a black-listed ship in the same case is not
-  (`art22_forceMajeure_black_not_grey`). Depends on reading art. 32 as not overriding by itself a refusal under
-  art. 22 (otherwise n.º 3 would be redundant).
+* `art22_forceMajeure_black_not_grey`: depends on the reading. Art. 22 n.º 3 says «A alínea a) do
+  n.º 1 não se aplica nas situações descritas no artigo 32.º», the cases of force majeure. Alínea a)
+  is about the black list and b) about the grey one, of lower risk.
+  - the exception is exhaustive: a grey-listed ship with three detentions is refused even in a case
+    of force majeure, and a black-listed one in the same case is not;
+  - art. 32, by which access «pode ser autorizado pelo capitão do porto em caso de força maior»,
+    applies by itself to any ship refused under art. 22: the grey-listed one can be admitted too. No
+    defect.
 
 ## Left out
 Art. 3 definitions other than x, z, t, dd, ee (pure terminology); 10 n.º 2; 17 n.º 2 to 4 (duties without numbers);
@@ -327,8 +331,9 @@ theorem art22_black_covers_grey (now : Nat) (dets : List Nat) (h : refused22 .gr
   simp [refused22] at h ⊢
   have := detentionsWithin_mono 24 36 now dets (by omega); omega
 
-/-- Finding: in a force-majeure situation (art. 32) the same detention record leads to refusal under the grey list but
-not under the (worse) black list, since n.º 3 exempts only alínea a). -/
+/-- Finding that depends on the reading: if the exception of art. 22 n.º 3 is exhaustive, in a case
+of force majeure (art. 32) the same detention record leads to refusal under the grey list and not
+under the black one, the worse of the two. No defect if art. 32 applies by itself to both. -/
 theorem art22_forceMajeure_black_not_grey :
     refused22 .grey 30 [10, 20, 30] true = true ∧ refused22 .black 30 [10, 20, 30] true = false := by
   decide

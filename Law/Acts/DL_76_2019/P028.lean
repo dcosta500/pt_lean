@@ -43,13 +43,16 @@ the caução after 30 days), extinction (causes, quitação presumed after 1 yea
   uncontested, with no waiting period; the fines bases (n.º 3) require 30 days after notification but also
   cover contested fines whose reclamação failed (`levy_paths_differ`). Both are permissive; together they make
   the 30-day wait inoperative for uncontested fines (`uncontested_wait_bypassed`).
+* `contested_fine_only_by_fines_base`: Anexo IV Base XXX n.º 3 and Anexo V Base XXXII n.º 3 send the
+  fines to «a caução a que se refere a base XVIII», but in both annexes the caução is in another
+  base, XXVIII (IV) and XXX (V). It is not a finding because these bases are no longer in force:
+  they are part of DL 172/2006, which anexo III republishes, and DL 15/2022 art. 305 d) revoked «O
+  Decreto-Lei n.º 172/2006, de 23 de agosto, na sua redação atual». DL 15/2022 art. 306 only keeps
+  «A regulamentação vigente e relativa aos decretos-leis revogados». The theorem remains: in the
+  encoding, only the fines base allows a contested and rejected fine to be taken from the caução.
 
 ## Findings
-* Anexo IV Base XXX n.º 3 and Anexo V Base XXXII n.º 3 send fines to «a caução a que se refere a base XVIII»;
-  in both annexes Base XVIII is not about a caução (Anexo IV: crossing of land; Anexo V: development plans —
-  read from the DB). The caução is Base XXVIII (IV) / Base XXX (V). Read literally, the only provision
-  allowing a *contested and rejected* fine to be taken from the caução has no object, and the caução base
-  itself (n.º 2) only covers uncontested fines: `contested_fine_only_by_fines_base`.
+None. The wrong reference to «base XVIII» is in the notes, with the act that revoked the text.
 
 ## Left out
 Anexo III Base XXXIX n.º 3 and Anexo IV Base XXXIII n.º 4 / Base VII n.º 3 are encoded only as Bool
@@ -332,7 +335,8 @@ theorem fine_ceiling_below_caucao :
     fineMax .rnd = some 1000000000 ∧ caucaoMax .rnd = some 2500000000 ∧
     fineMax .bt = some 5000000 ∧ caucaoMax .bt = some 25000000 := by decide
 
-/-- A fine contested and rejected: only the fines base allows a levy (the finding on «base XVIII»). -/
+/-- A fine contested and rejected: only the fines base allows a levy. Not a finding: DL 15/2022 art.
+305 d) revoked DL 172/2006, to which these bases belong. -/
 theorem contested_fine_only_by_fines_base :
     caucaoRecourse true true true = false ∧ fineLevy true true 30 true = true := by decide
 

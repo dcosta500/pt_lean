@@ -49,13 +49,14 @@ import Law.Prazos.Counting
 * Art. 23: "90 dias após a sua publicação" read as the 90th day after 2013-07-19.
 
 ## Findings
-* `decision_due_before_tacit`: art. 4 n.º 5 «são decididos no prazo de 45 dias contados a partir da respetiva
-  apresentação» vs art. 11 n.º 1 «não forem decididos no prazo de 60 dias contados da data de apresentação». For
-  every calendar and every suspension, the decision period of art. 4 ends strictly before tacit approval
-  arises: for 15 counting days the decision is overdue and yet the applicant has no tacit act (and the art. 4
-  n.º 3 validity, which can start from the tacit act, cannot start). Depends on reading both provisions as
-  governing the same "pedido de autorização" and counted the same way (the art. 11 n.º 2 suspensions only
-  widen the gap, art. 4 n.º 5 not mentioning them).
+* `decision_due_before_tacit`: depends on the reading. By art. 4 n.º 5 the requests «são decididos
+  no prazo de 45 dias contados a partir da respetiva apresentação»; by art. 11 n.º 1 those «que não
+  forem decididos no prazo de 60 dias contados da data de apresentação do respetivo pedido» are
+  tacitly approved. For every calendar and every suspension the first period ends before the second.
+  - the two are the same period for the decision, since art. 11 n.º 2 calls the 60 days «prazo de
+    decisão»: they do not agree, and for 15 counting days the decision is overdue with no tacit act;
+  - the 45 days are the period to decide and the 60 the one that gives the silence an effect, with a
+    deliberate margin between them: both can be met. No defect.
 * `comm_unsanctioned_iff`, `g_cites_no_duty`: art. 15 n.º 1 g) punishes failure to communicate «no n.º 6 do
   artigo 13.º», but art. 13 n.º 6 is the execução fiscal rule; the communication duty is in art. 13 n.º 7.
   In Lei 77/2017 [anexo] the duty was art. 13 n.º 6; in DL 12/2019 [anexo] it is n.º 7, and g) still
@@ -279,8 +280,9 @@ def tacitApproved (c susp : Nat → Bool) (s : Site) (sub : Nat) (decidedOn : Op
   !tacitExcluded s && decide (tacitDay c susp sub < today) &&
     (match decidedOn with | none => true | some d => decide (tacitDay c susp sub < d))
 
-/-- FINDING: the art. 4 n.º 5 decision period (45 days) always ends strictly before the art. 11 tacit approval
-period (60 days, plus suspensions), for every calendar. -/
+/-- Finding that depends on the reading: the 45 days of art. 4 n.º 5 always end strictly before the
+tacit approval of art. 11 (60 days, plus suspensions), for every calendar. It is a defect only if
+both are the same period for the decision, and none if the difference is a deliberate margin. -/
 theorem decision_due_before_tacit (c susp : Nat → Bool) (sub : Nat) :
     authDecisionDue c sub < tacitDay c susp sub := by
   have h1 : addC c sub 45 < addC c sub 60 := addC_strict c sub (by decide)

@@ -45,14 +45,16 @@ import Law.Common
   as votes cast but not toward the quorum, which the article does not settle.
 
 ## FINDINGS
-* `preference_open_forever_without_communication`, `tacit_consent_still_blocked`: anexo art. 9 n.º 7
-  makes the transfer «livre» when the company stays silent for 60 days, but n.º 11 starts the
-  shareholders' 30-day preference period only on receipt of the company's communication, for which no
-  deadline is set. A company that stays silent and never communicates keeps the preference period from
-  ever starting, so the seller can never complete a transfer free of the preference right: the
-  tacit-consent rule of n.º 7 can be neutralised by the same inaction it is meant to sanction. Depends
-  on reading n.º 11 as the only period for exercising the preference right (the alienante's own notice
-  under n.º 4 sets no period) and on not supplying a deadline from general law.
+* `preference_open_forever_without_communication`, `tacit_consent_still_blocked`: depends on the
+  reading. When the company stays silent, anexo art. 9 n.º 7 says that «é livre a transmissão das
+  ações», «sempre sem prejuízo do direito de preferência dos outros acionistas». N.º 11 has the
+  company inform those shareholders, «tendo estes um prazo de 30 dias a contar da sua receção», and
+  sets no deadline for the company to do so.
+  - only the communication of n.º 11 starts the 30 days: a company that never makes it keeps the
+    preference period from starting, and the seller can never complete a transfer free of that
+    right;
+  - the written information that the seller must give to each shareholder under n.º 4 also starts a
+    period, or the general law supplies one: the inaction of the company blocks nothing. No defect.
 
 ## Notes (not findings)
 * `caucao_base_year_choice`: if the company ceases to be majority public late in a year, the 90-day
@@ -168,11 +170,13 @@ def preferenceOpen (commReceipt : Option Nat) (t : Nat) : Bool :=
   | none => true
   | some c => decide (t ≤ c + 30)
 
-/-- FINDING: without the company's communication the preference period never closes. -/
+/-- Finding that depends on the reading: if only the communication of art. 9 n.º 11 starts the 30
+days, without it the preference period never closes. No defect if the seller's information (n.º 4)
+starts a period too. -/
 theorem preference_open_forever_without_communication (t : Nat) : preferenceOpen none t = true := rfl
 
-/-- FINDING: a request met with silence yields a "free" transfer, yet on every later day the preference
-period may still be open. -/
+/-- Under that same reading: a request met with silence yields a "free" transfer, yet on every later
+day the preference period may still be open. -/
 theorem tacit_consent_still_blocked (receipt t : Nat) :
     consentOutcome receipt none = .freeSubjectToPreference ∧ preferenceOpen none t = true := ⟨rfl, rfl⟩
 
