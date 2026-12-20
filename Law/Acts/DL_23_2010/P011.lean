@@ -42,10 +42,17 @@ content and network information deadline), 15 (procedure deadlines), 16 (decisio
   percentuais" is strict on the absolute change.
 
 ## Findings
-* `art14_n4_stricter_than_art10_n5`: two deadlines (art. 14 n.º 4: 40 calendar days, or 90; art. 10 n.º 5: 44 working
-  days, or 88) for what appears to be the same network-operator information/opinion, with art. 14 n.º 4 referring to a
-  "alínea b) do n.º 3" that does not exist in art. 14. Depends on reading art. 14 n.º 2 b) and art. 10 n.º 2 a) as the
-  same document.
+* Art. 14 n.º 4 has a wrong cross-reference: it speaks of «A informação referida na primeira parte
+  da alínea b) do número anterior», but the number before is n.º 3, which has no alíneas. The
+  information is the one of n.º 2 b).
+
+## Notes (not findings)
+* `art14_n4_stricter_than_art10_n5`: the network operator has «40 dias, ou de 90 dias» for the
+  information of art. 14 n.º 4 and «44 dias úteis, ou de 88 dias úteis» for the opinion of art. 10
+  n.º 5. The two deadlines would conflict only if the information of art. 14 n.º 2 b) («Informação
+  sobre a existência de capacidade de receção e as condições de ligação à rede») and the «parecer
+  favorável» of art. 10 n.º 2 a) were the same document. Read as different documents, each has its
+  own deadline, so this part is not a finding.
 
 ## Left out
 2-A: definitions without a decidable condition (b, c, g to i, k, l, n to q, s); 4 n.º 2-3 (portaria), 4-B n.º 3-4, 6
@@ -347,7 +354,9 @@ def applicationComplete (a : Application) (thermalKW : Nat) (renewableApplies en
 /-- Source: DL 23/2010 [decreto] art. 14 n.º 3 (vigor 2015-05-05). When an urban operation is involved the building permit cannot issue before the production license. -/
 def permitMayIssue (urbanOperation licenseIssued : Bool) : Prop := urbanOperation = true → licenseIssued = true
 
-/-- Finding: the same network-operator information, if it is the same, is late under art. 14 n.º 4 yet on time under art. 10 n.º 5. -/
+/-- Not a finding: the deadlines of art. 14 n.º 4 and art. 10 n.º 5 differ, so the same document
+would be late under one and on time under the other. They are read as two documents, each with its
+own deadline. -/
 theorem art14_n4_stricter_than_art10_n5 :
     ∃ calendar working : Nat, working ≤ calendar ∧
       ¬ infoOnTime14 calendar false ∧ opinionOnTime10 working false := by
