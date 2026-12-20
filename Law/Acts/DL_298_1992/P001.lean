@@ -36,9 +36,13 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   and the qualified holdings form one set or two is left as two readings.
 
 ## Findings
-* 13-A n.º 6 d) (`criadorMercado_mais_votos_menos_participacao`): only a market-making stake that reaches 5 % is left out
-  of the count, so a smaller one counts in full. With 6 % of other votes, 4 % held as market maker makes a qualified
-  holding of 10 %, while 5 % does not. Depends on the literal reading of "que atinjam ou ultrapassem 5 %".
+* 13-A n.º 6 d) (`criadorMercado_mais_votos_menos_participacao`): depends on the reading. The count
+  leaves out the market-making stakes «que atinjam ou ultrapassem 5 % dos direitos de voto
+  correspondentes ao capital social».
+  - only those stakes are left out, so a smaller one counts in full: with 6 % of other votes, 4 %
+    held as market maker makes a qualified holding of 10 %, while 5 % does not;
+  - a rule that leaves out the larger stake leaves out, a fortiori, the smaller one held on the same
+    terms (no part in the management). No defect.
 * 21-A n.º 1 (`art21A_alinea_c_sem_evento`, `art21A_alinea_c_exemplo`): a firm that is a credit institution only by the
   decision of 1-A n.º 2 c) never meets event a) or b), so no date is set for its application. Depends on the two events
   being exhaustive, as "o primeiro dos seguintes eventos" suggests, and on the supervisor's decision not itself fixing a
@@ -448,9 +452,11 @@ def comMercado (o m totalVotos : Nat) : Nat :=
 theorem comMercado_valor (o m T : Nat) : comMercado o m T = if T ≤ 20 * m then o else o + m := by
   by_cases h : T ≤ 20 * m <;> simp [comMercado, votosComputados, excluido, imputadoDireto, imputadoPorTerceiro, h]
 
-/-- **Finding (13-A n.º 6 d)).** Holding more votes as market maker can undo a qualified holding. For every total of votes
-and every `o` below 10 %: with a market-making stake `m` under 5 % that brings the sum to 10 % the holding is qualified, and
-with any stake `m'` of 5 % or more it is not. The second part gives 6 % + 4 % against 6 % + 5 %. -/
+/-- **Finding that depends on the reading (13-A n.º 6 d)).** If only stakes of 5 % or more are left
+out, holding more votes as market maker can undo a qualified holding. For every total of votes and
+every `o` below 10 %: with a market-making stake `m` under 5 % that brings the sum to 10 % the
+holding is qualified, and with any stake `m'` of 5 % or more it is not. The second part gives 6 % +
+4 % against 6 % + 5 %. No defect if the smaller stake is left out a fortiori. -/
 theorem criadorMercado_mais_votos_menos_participacao :
     (∀ o m m' T : Nat, 10 * o < T → 20 * m < T → T ≤ 10 * (o + m) → T ≤ 20 * m' →
       atinge10 (comMercado o m T) T = true ∧ atinge10 (comMercado o m' T) T = false) ∧

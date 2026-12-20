@@ -34,9 +34,10 @@ sargento or officer), 301 (RC/RV soldiers in treatment when passing to the reser
   requirement on top of the rank minima of n.º 1. Sargento-mor has no further rank, so it has no minimum time.
 * 265, 289: the listed conditions are introduced by "designadamente", so they are necessary but not sufficient: the
   input `outrasCondicoes` carries any others. "Não superior a" is read as `≤`.
-* 274 n.º 1, 2 and 3 refer to "alínea a) do artigo 264.º", "alínea b) do artigo 264.º" and "artigo 264.º" for the
-  minimum time in rank. Art. 264 (curso de promoção a sargento-chefe) has no alíneas and no time; the times are in art.
-  263 n.º 1 a) and b). The encoding reads these references as art. 263 (see finding).
+* 274 n.º 1, 2 and 3 refer to "alínea a) do artigo 264.º", "alínea b) do artigo 264.º" and "artigo
+  264.º" for the minimum time in rank. Art. 264 (curso de promoção a sargento-chefe) has no alíneas
+  and no time; the times are in art. 263 n.º 1 a) and b). The encoding reads these references as
+  art. 263 (see the notes).
 * 279 "para além das mencionadas no artigo 264.º": the course of 264 is the course of n.º 4 b), which is encoded
   here; the rank times of art. 263 are not repeated in 279 (see `promocao274_usa_tempos263` for 274).
 * 287 n.º 2 (applying arts. 229 to 231 to praças) only points to other provisions and is not encoded.
@@ -50,11 +51,17 @@ sargento or officer), 301 (RC/RV soldiers in treatment when passing to the reser
   for the engagement.
 
 ## Findings
-* `ref274_a_b_correspondem_a_263`: art. 274 n.º 1 and n.º 2 cite "alínea a)" and "alínea b) do artigo 264.º", but
-  art. 264 consists of two numbers without alíneas and states no time. The words fit art. 263 n.º 1 a) (3 years as
-  segundo-sargento, promotion to primeiro) and b) (5 years as primeiro-sargento, promotion to ajudante) exactly; the
-  theorem checks that correspondence. This depends on reading the reference as an error for 263.
+None.
 
+## Notes (not findings)
+* `ref274_a_b_correspondem_a_263`: art. 274 n.º 1 and n.º 2 cite «alínea a)» and «alínea b) do
+  artigo 264.º», but art. 264 consists of two numbers without alíneas and states no time. The words
+  fit art. 263 n.º 1 a) (3 years as segundo-sargento, promotion to primeiro) and b) (5 years as
+  primeiro-sargento, promotion to ajudante) exactly; the theorem checks that correspondence.
+  Withdrawn as a finding: this Estatuto is no longer in force. DL 90/2015 art. 23 a) revoked «O
+  Decreto-Lei n.º 236/99, de 25 de junho, com exceção dos n.os 1 a 3 e 5 do seu artigo 9.º-A e dos
+  seus artigos 11.º a 14.º, 16.º e 18.º a 28.º», which are articles of the decree and not of the
+  Estatuto annexed to it. The DRE base still shows it as in force.
 ## Other theorems
 `global_chefe_binds`, `global_mor_binds` (263 n.º 2 is a real constraint), `idade_limite_*` (265, 289),
 `anosAntecipacao_secundario_*` (260), `assistencia_sem_limite_mas_posto_limitado` (301: the assistance of n.º 1 has no
@@ -349,9 +356,10 @@ def promocao274 (alvo : PostoSargento) (f : Sargento274) : Bool :=
       acessoPostoImediato .chefe f.anosNoPosto f.anosServico
         && decide (12 ≤ f.mesesSeguidosFuncoesAdjuntoOuChefia)
 
-/-- Source: DL 236/1999 [anexo] art. 274 n.º 1 and 2 (vigor 1900-01-01). The "alínea a)" and "alínea b)" cited as of
-art. 264 correspond to art. 263 n.º 1 a) (3 years as segundo-sargento, for primeiro-sargento) and b) (5 years as
-primeiro-sargento, for sargento-ajudante) and to nothing in art. 264, which has no alíneas. -/
+/-- Source: DL 236/1999 [anexo] art. 274 n.º 1 and 2 (vigor 1900-01-01). Not a finding (the Estatuto
+was revoked by DL 90/2015): the "alínea a)" and "alínea b)" cited as of art. 264 correspond to art.
+263 n.º 1 a) (3 years as segundo-sargento, for primeiro-sargento) and b) (5 years as
+primeiro-sargento, for sargento-ajudante). -/
 theorem ref274_a_b_correspondem_a_263 :
     tempoMinimoPosto .segundo = some 3 ∧ PostoSargento.segundo.proximo = some .primeiro ∧
     tempoMinimoPosto .primeiro = some 5 ∧ PostoSargento.primeiro.proximo = some .ajudante := by

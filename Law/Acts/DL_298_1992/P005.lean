@@ -46,14 +46,18 @@ nine months run from the institution's own notice, so `deveExercer` is false wit
 the discretionary power of n.º 1 does not depend on it.)
 
 ## Findings
-* `n3b_literal_vazia`, `n3_literal_teto_inutil` (138-AR n.º 3): the cap subtracts "o montante dos fundos próprios
-  emitidos nos termos da alínea b) do número anterior". Alínea b) of n.º 2 covers only credits that satisfy n.º 1 a),
-  and n.º 1 a) iii) requires that they "não são, nem tenham sido, elegíveis para os fundos próprios". No own funds can
-  be issued under it, so the term is always zero. Alínea a) has a second slip: "emitidos **pela** entidade que cumpre
-  o requisito … e **por ela** subscritos" makes the same entity issuer and subscriber, whereas the parallel rule of
-  138-AQ n.º 6 b) says "emitidos ou celebrados **a favor** daquela entidade … e por ela subscritos". Read literally,
-  nothing issued by the subsidiary is subtracted and the cap is its whole requirement. Depends on the literal reading;
-  the coherent reading (`tetoN3`) follows 138-AQ n.º 6.
+* `n3b_literal_vazia`, `n3_literal_teto_inutil` (138-AR n.º 3): depends on the reading. The cap
+  subtracts two amounts: a) «Os créditos emitidos pela entidade que cumpre o requisito […] e por ela
+  subscritos» and b) «O montante dos fundos próprios emitidos nos termos da alínea b) do número
+  anterior».
+  - to the letter, both are empty for what the subsidiary issues. N.º 2 b) covers only credits that
+    satisfy n.º 1 a), and n.º 1 a) iii) requires that they «não são, nem tenham sido, elegíveis para
+    os fundos próprios», so no own funds are issued under it; and a) makes the same entity issuer
+    and subscriber. Nothing is subtracted and the cap is the whole requirement of the subsidiary;
+  - «nos termos da alínea b)» may identify only the subscribers named there, the «acionistas da
+    entidade em causa não pertencentes ao mesmo grupo de resolução», so b) is the own funds issued
+    to them; and a) may be read like the parallel rule of 138-AQ n.º 6 b), «emitidos ou celebrados a
+    favor daquela entidade», as in `termoA_coerente`. Both amounts then exist. No defect.
 * `mrel_sem_proposta_sem_prazo`, against `geral_silencio_tem_prazo` (138-AL n.º 12): when the parent stays silent, n.º 12
   a) ii) gives the authorities one month; n.º 12 b) counts its 15 days only "a contar da apresentação dos elementos
   referidos no n.º 9", with no rule for a parent that presents nothing. The period never starts, so neither n.º 14 nor the
@@ -722,15 +726,19 @@ theorem soma_filter_falso (p : Emissao → Bool) (es : List Emissao) (h : ∀ e 
     rw [List.filter_eq_nil_iff]; intro e he; simp [h e he]
   simp [total, this, soma]
 
-/-- **Finding.** The own funds that n.º 3 b) tells us to subtract do not exist: n.º 2 b) admits only credits meeting n.º 1 a),
-which excludes everything that is or was eligible as own funds. The term is zero for every set of instruments. -/
+/-- **Finding that depends on the reading.** If n.º 3 b) means own funds that are also credits of
+n.º 2 b), they do not exist: n.º 2 b) admits only credits meeting n.º 1 a), which excludes
+everything that is or was eligible as own funds. The term is not empty if n.º 3 b) takes from n.º 2
+b) only who the subscribers are. -/
 theorem n3b_literal_vazia (es : List Emissao) : termoB_literal es = 0 := by
   apply soma_filter_falso
   intro e _
   cases h : e.credito.elegivelOuFoiFundosProprios <;> simp [Emissao.n2b, CreditoAR.cumpreA, h]
 
-/-- **Finding.** With both alíneas read literally, nothing issued by the subsidiary is ever subtracted: the cap equals the
-subsidiary's whole requirement, even if own funds and intragroup credits already cover it. -/
+/-- **Finding that depends on the reading.** With both alíneas read literally, nothing issued by the
+subsidiary is ever subtracted: the cap equals the subsidiary's whole requirement, even if own funds
+and intragroup credits already cover it. Not so in the reading of `n3b_literal_vazia` without
+defect. -/
 theorem n3_literal_teto_inutil (req : Cents) (hreq : 0 ≤ req) (es : List Emissao) (h : ∀ e ∈ es, e.emitente = .filial) :
     tetoN3 req (termoA_literal es) (termoB_literal es) = req := by
   have hA : termoA_literal es = 0 := by

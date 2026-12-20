@@ -17,8 +17,9 @@ import Law.Common
   art. 82 (crew requirements), art. 83 (cabin chief), art. 88 (helicopter-specific operations).
 
 ## Modelling choices and readings
-* Technical standards ("nos termos das normas JAR-OPS ...") are not in the text; they appear only as a Boolean fact
-  "the equipment required by that standard is on board" (`... : Bool`), never decided here.
+* Technical standards ("nos termos das normas JAR-OPS ...") are not in the articles of this batch
+  (the decree reproduces them in its annex); they appear only as a Boolean fact "the equipment
+  required by that standard is on board" (`... : Bool`), never decided here.
 * "Versão de tipo máxima aprovada" is `passageirosTipo`; "versão aprovada" (art. 52) is a separate input.
 * Art. 31: "propulsão por hélice" is read as turboprop or piston engine (not turbojet). "Turbina" is turboprop or turbojet.
 * Art. 7: "válido por um ano a partir da data" — the anniversary date is taken as the last day of validity. The window
@@ -36,17 +37,25 @@ import Law.Common
   either limit suffices.
 
 ## Findings
-* `anticolisao_buraco_15000`, `anticolisao_sem_exigencia_sse` (art. 59 n.º 3 and 4): a turbine aeroplane of exactly
-  15000 kg (and 19 seats or fewer) or of exactly 30 seats (and 5700 kg or less) is caught by neither paragraph, while
-  14999 kg and 15001 kg are. Depends on reading "superior a 15000 kg" (n.º 3) and "inferior a 15000 kg" (n.º 4)
-  literally; no other paragraph of the article covers the equality.
-* `prazo7_leituras_divergem` (art. 7 n.º 2): "prazo mínimo de 30 dias ... imediatamente anteriores": a minimum notice
-  (at least 30 days before) and a window (the last 30 days) are opposite conditions that coincide only at exactly 30
-  days.
+* `anticolisao_buraco_15000`, `anticolisao_sem_exigencia_sse` (art. 59 n.º 3 and 4): the limits of
+  the two numbers are wrong. N.º 3 is about a mass «superior a 15000 kg» or «superior a 30
+  passageiros» and n.º 4 about one «inferior a 15000 kg» or «inferior a 30 passageiros», so neither
+  covers exactly 15000 kg (with 19 seats or fewer) or exactly 30 seats (with 5700 kg or less). It is
+  not claimed that these aeroplanes are free from the duty: both numbers refer to JAR-OPS 1.668,
+  which the annex of the decree reproduces, and its a) 2) covers the equality («não ultrapasse os
+  15000 kg», «não exceda os 30»).
+* `prazo7_leituras_divergem` (art. 7 n.º 2): depends on the reading. The revalidation is requested
+  «no prazo mínimo de 30 dias imediatamente anteriores à data da respectiva caducidade». Two
+  readings, with opposite answers except at exactly 30 days:
+  - a window, the last 30 days before the end («imediatamente anteriores»): then «mínimo» has no
+    meaning, and a request made earlier is refused;
+  - a minimum notice, at least 30 days before the end («prazo mínimo»). No defect.
 
-Observations that are not findings: art. 31 assigns no performance class to a single-engine turbojet or to a large
-single-engine turboprop (`classe_sem_atribuicao`); art. 81 n.º 1 never binds under the literal reading of n.º 2
-(`leitura_adicional_n1_nunca_vinculativo`).
+## Notes (not findings)
+* `classe_sem_atribuicao`: art. 31 assigns no performance class to a single-engine turbojet or to a
+  large single-engine turboprop.
+* `leitura_adicional_n1_nunca_vinculativo`: art. 81 n.º 1 never binds under the literal reading of
+  n.º 2.
 
 ## Left out
 The technical standards cited by number (JAR-OPS), the regulations "complementar", and organisational sentences
@@ -290,7 +299,9 @@ theorem leituras_prazo7_coincidem_sse (d : Nat) :
     by_cases h1 : 30 ≤ d <;> by_cases h2 : d ≤ 30 <;> simp [h1, h2] at h <;> omega
   · intro h; subst h; decide
 
-/-- Finding (art. 7 n.º 2): for every other day the readings give opposite answers. -/
+/-- Finding that depends on the reading (art. 7 n.º 2): for every day other than the 30th, the
+window and the minimum notice give opposite answers. No defect if «prazo mínimo» is a minimum
+notice. -/
 theorem prazo7_leituras_divergem (d : Nat) (h : d ≠ 30) :
     pedidoRevalidacaoTempestivo .antecedenciaMinima d ≠ pedidoRevalidacaoTempestivo .ultimosTrintaDias d := by
   intro e
@@ -606,15 +617,17 @@ theorem aviso_altitude_vs_solo (a : Aviao) (h : exigeAvisoAltitude a = true) :
   cases p <;> simp_all [exigeAvisoAltitude, exigeAvisoProximidadeSolo, Aviao.grande, Aviao.pequeno, Propulsao.turbina]
   omega
 
-/-- Finding (art. 59 n.º 3 e 4): with 10 passengers a turbine aeroplane of 14999 kg and one of 15001 kg need a collision-
-avoidance system but one of exactly 15000 kg does not. -/
+/-- Finding (art. 59 n.º 3 e 4), wrong limits: with 10 passengers, the two numbers cover a turbine
+aeroplane of 14999 kg and one of 15001 kg but not one of exactly 15000 kg. JAR-OPS 1.668 a) 2), in
+the annex, covers it. -/
 theorem anticolisao_buraco_15000 :
     exigeAnticolisao ⟨.turboReactor, true, 10, 14999⟩ = true ∧ exigeAnticolisao ⟨.turboReactor, true, 10, 15000⟩ = false ∧
       exigeAnticolisao ⟨.turboReactor, true, 10, 15001⟩ = true := by
   decide
 
-/-- Finding (art. 59 n.º 3 e 4), complete description: a turbine aeroplane escapes both paragraphs exactly when its mass is
-at most 5700 kg or exactly 15000 kg, and its passenger version is at most 19 or exactly 30. -/
+/-- Finding (art. 59 n.º 3 e 4), complete description of the wrong limits: a turbine aeroplane is
+outside both numbers exactly when its mass is at most 5700 kg or exactly 15000 kg, and its passenger
+version is at most 19 or exactly 30. -/
 theorem anticolisao_sem_exigencia_sse (a : Aviao) (h : a.propulsao.turbina = true) :
     exigeAnticolisao a = false ↔
       ((a.massaMaxDescolagem ≤ 5700 ∨ a.massaMaxDescolagem = 15000) ∧ (a.passageirosTipo ≤ 19 ∨ a.passageirosTipo = 30)) := by
