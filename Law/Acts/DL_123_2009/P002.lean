@@ -41,9 +41,11 @@ professional associations); 103 (updating of ITED technicians).
 * 103 n.º 4: the consequence "sob pena de revogação" is encoded as being liable to revocation.
 
 ## Findings
-* 90 n.º 1 c) lists "alíneas f), g), h), o) e r) do n.º 1" of artigo 89, but 89 n.º 1 r) is "(Revogada.)": the sanction is
-  attached to a provision that no longer exists (`privacao_refere_alinea_revogada`). It depends on reading the reference
-  as to the current alíneas of artigo 89, as the text says "do artigo anterior".
+* 90 n.º 1 c) lists «alíneas f), g), h), o) e r) do n.º 1 e f) e i) do n.º 2, ambos do artigo
+  anterior», but 89 n.º 1 r) is «(Revogada.)»: the sanction cites a provision that no longer has
+  content (`privacao_refere_alinea_revogada`). The other cited alíneas still exist, so the sanction
+  stays attached to them. The republication in DL 92/2017 (anexo 2) has the same text in both
+  articles.
 
 ## Left out
 64 n.º 3 as to the Código Civil rules of convocation; 67 n.os 4, 5, 69, 76 n.os 3 (approval of the model), 78 n.os 1, 4,

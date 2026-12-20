@@ -55,15 +55,20 @@ Unqualified article numbers are those of DL 157/2006 (ctx `corpo`).
   (`art6_piso_vpt_vincula_iff`).
 
 ## Findings
-* Art. 45 n.º 1 punishes "falsas declarações dos técnicos autores de projetos no termo de responsabilidade previsto na
-  alínea a) do n.º 2 do artigo 8.º"; in the text in force art. 8 n.º 2 a) is the proof that the urban-planning procedure
-  was started, and the technician's termo de responsabilidade is alínea b). Read literally the offence has no object
-  (`art45_remissao_literal_sem_termo`).
-* Art. 7-A n.º 4 and art. 25 n.º 3 measure the rent "de acordo com ... as alíneas a) e b) do n.º 2 do artigo 35.º" of
-  the NRAU, and art. 25 n.º 4 cites "o n.º 7, a alínea a) do n.º 9 e o n.º 10 do artigo 36.º". In the NRAU text in
-  force (vigor 2023-10-07) art. 35 n.º 2 has no alíneas and art. 36 n.ºs 7 and 9 are revoked
-  (`art25_art7A_remissoes_sem_objeto`). Read as dynamic references, the ten-year indemnity and the new rent have
-  no measure; only a static reading (the NRAU text when the references were written) restores them.
+* Art. 45 n.º 1 punishes «falsas declarações dos técnicos autores de projetos no termo de
+  responsabilidade previsto na alínea a) do n.º 2 do artigo 8.º»; in the text in force art. 8 n.º 2
+  a) is «De comprovativo de que foi iniciado [...] procedimento de controlo prévio» and the
+  technician's «termo de responsabilidade» is alínea b). The cross-reference names an alínea that
+  holds no termo. Read literally, the offence matches no termo (`art45_remissao_literal_sem_termo`);
+  this is the rejected reading, since the conduct is described in the text.
+* Art. 7-A n.º 4 and art. 25 n.º 3 measure the rent by «alíneas a) e b) do n.º 2 do artigo 35.º» of
+  the NRAU, and art. 25 n.º 4 cites «o disposto no n.º 7, na alínea a) do n.º 9 e no n.º 10 do
+  artigo 36.º do NRAU». In the NRAU text in force (vigor 2023-10-07) art. 35 n.º 2 is «A renda pode
+  ser atualizada nos termos do artigo 24.º» (no alíneas) and art. 36 n.os 7 and 9 are «(Revogado.)»:
+  the targets of the references do not exist in that text. The effect depends on the kind of
+  reference (`art25_art7A_remissoes_sem_objeto`). Read as dynamic references, the ten-year indemnity
+  and the new rent have no measure; read as static (the NRAU text when the references were written),
+  the measure is kept.
 
 ## Left out
 Art. 1 n.º 1 lists the subject matters only; art. 4 n.º 4, 6 n.º 6 and 8, 7-A n.º 2 and 45 n.ºs 6–8 assign
@@ -528,8 +533,8 @@ technician in the termo de responsabilidade "previsto na alínea a) do n.º 2 do
 def infracaoArt45Literal (declaracaoFalsa : Bool) : Bool :=
   declaracaoFalsa && ((documentoAlinea 'a').map eTermoDeResponsabilidade == some true)
 
-/-- Finding: the cited alínea a) is not a termo de responsabilidade (that is alínea b)), so the literal offence never
-occurs. -/
+/-- Read literally, the cited alínea a) is not a termo de responsabilidade (that is alínea b)), so
+the offence never occurs: the rejected reading, which shows that the reference does not match. -/
 theorem art45_remissao_literal_sem_termo :
     (documentoAlinea 'a').map eTermoDeResponsabilidade = some false ∧
     (documentoAlinea 'b').map eTermoDeResponsabilidade = some true ∧

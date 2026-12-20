@@ -50,12 +50,14 @@ import Law.Prazos.Counting
   required only when the route includes a motorway.
 
 ## Findings
-* 33 n.º 2 e): «C e CE propostos por entidade reconhecida ... o curso de formação a que se refere a alínea d) do
-  n.º 1 do artigo 20.º». Art. 20 n.º 1 d) (vigor 2021-01-08) is the minimum age for category A and mentions no
-  training course (the CAM rule for C / CE is in alínea e)). Read literally, the exemption from school propositura
-  for C / CE can never be met: `c_ce_exemption_void`. Depends on reading the cross-reference literally. The
-  parallel reference in 33 n.º 2 f) (to 20 n.º 1 e) and f), whereas D / DE are in g)) is stale too but leaves the
-  first branch (public-transport company) working.
+* 33 n.º 2 e): «C e CE propostos por entidade reconhecida ... o curso de formação a que se refere a
+  alínea d) do n.º 1 do artigo 20.º». Art. 20 n.º 1 d) (vigor 2021-01-08) is the minimum age for
+  category A and mentions no training course; C / CE are in alínea e) («possua a carta de
+  qualificação de motorista»). The reference to alínea d) does not match; read literally the
+  exemption from school propositura for C / CE has no course to point to: `c_ce_exemption_void` (the
+  rejected reading, which shows the mismatch). The reference in 33 n.º 2 f) is off in the same way:
+  it cites «as alíneas e) e f) do n.º 1 do artigo 20.º», whereas D and DE are in alínea g); the
+  first branch (public-transport company) does not depend on it.
 * 53 n.ºs 2-3: «distar menos de 20 km» (4 motorway routes) and «diste mais de 20 km» (2): a centre at exactly 20 km
   is in neither case and has no minimum of motorway routes: `motorway_routes_gap_at_20km`. Depends on reading
   "menos de" / "mais de" as strict.
@@ -361,7 +363,8 @@ inductive Sit33 | foreignNotExchangeable | expiredOver2y | lapsedMedical | milit
   deriving DecidableEq, Repr
 
 /-- Facts for art. 33 n.º 2. `courseOfArt20d` is attendance of "o curso de formação a que se refere a alínea d)
-do n.º 1 do artigo 20.º": art. 20 n.º 1 d) defines no course, so no candidate can have it (`course20d_exists`). -/
+do n.º 1 do artigo 20.º": art. 20 n.º 1 d) defines no course, so read literally no candidate can
+have it (`course20d_exists`). -/
 structure Prop33 where
   holdsB : Bool := false
   a1HeldDays : Nat := 0
@@ -391,7 +394,8 @@ def schoolNeeded (c : Cat) (p : Prop33) (s : Sit33) : Bool :=
   | .TI | .TII | .TIII => !p.tCourse
   | _ => true
 
-/-- Finding: read literally, the C / CE exemption of 33 n.º 2 e) can never apply. -/
+/-- Read literally, the C / CE exemption of 33 n.º 2 e) never applies: the reference to art. 20 n.º
+1 d) finds no course. This is the rejected reading, which shows the reference does not match. -/
 theorem c_ce_exemption_void (p : Prop33) (c : Cat) (hc : c = .C ∨ c = .CE) :
     schoolNeeded c p .none = true := by
   rcases hc with rfl | rfl <;> simp [schoolNeeded, course20d_exists]

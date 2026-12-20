@@ -28,13 +28,16 @@ art. 5 n.º 2 (application windows), art. 11 n.º 1 (extension to the end of the
   communities, fit with art. 1) are Bool inputs.
 
 ## Findings
-* Art. 4 n.º 8 "Não podem candidatar-se as entidades que estejam nas condições previstas no artigo 11.º":
-  art. 11 (in force 2025-03-23) now has only n.º 1, which describes a project *not* executed in time "por motivos
-  não imputáveis à entidade" and lets it be executed until the end of the following semester; n.º 2 is revoked.
-  Read literally, the bar therefore hits entities that are blameless and whose late execution was authorised,
-  while it says nothing of entities in breach (those are barred only by art. 13 n.º 1).
-  `bar_hits_blameless_entity` exhibits an entity with no breach that art. 4 n.º 8 bars. Depends on reading
-  "condições previstas no artigo 11.º" as the situation art. 11 n.º 1 describes.
+* Art. 4 n.º 8 «Não podem candidatar-se as entidades que estejam nas condições previstas no artigo
+  11.º»: art. 11 (in force 2025-03-23) now has only n.º 1, which describes a project not executed in
+  time «por motivos não imputáveis à entidade» and lets it be executed until the end of the
+  following semester; n.º 2 is «(Revogado.)». Depends on the reading of the reference. (A) It points
+  to what is left of art. 11, and the bar hits entities that are blameless and whose late execution
+  was authorised, while it says nothing of entities in breach (those are barred only by art. 13 n.º
+  1): `bar_hits_blameless_entity` exhibits an entity with no breach that art. 4 n.º 8 bars. (B) It
+  is a deliberate rule: an entity that still has a supported project to execute does not apply for a
+  new support, with or without fault; then the bar on the blameless entity is the effect wanted, not
+  a defect.
 
 ## Notes (not findings)
 * Art. 3 n.º 2 vs art. 13 n.º 1: the publicity breach is also a breach of "obrigações" under art. 13 n.º 1, whose
@@ -49,6 +52,8 @@ art. 5 n.º 2 (application windows), art. 11 n.º 1 (extension to the end of the
   31 Jul > 1 Jul): `list_after_semester_start`. Deadlines are "até", so this is a design choice.
 * Art. 11-A n.º 1 "reembolso até 40 % de despesas": the cap is on the expenses incurred, not on the grant;
   `reimb_cap_may_exceed_grant` shows it is not bounded by the grant amount by itself.
+
+## Left out
 * Art. 3 n.º 3, 4 n.º 5, 9 n.º 3 and n.º 5, 10 n.º 2, 12 n.º 1, 3–5, 13 n.º 4: publication, contents, competence
   and cross-references with nothing to compute; covered in prose only.
 -/

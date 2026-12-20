@@ -39,8 +39,12 @@ Triaged: none.
   plans to APA "conforme estabelecido nos artigos 8.º-A e 8.º-B", whose n.º 2 has APA approve after payment of the
   appraisal fee. Art. 4 n.º 1 a) and n.º 2 give approval and alteration of aglomeração maps and plans to the
   municipality (assembleia municipal). Read literally, an altered aglomeração map is approved by APA (and pays the
-  fee); under art. 4 by the assembleia municipal. Depends on reading the reference to arts. 8-A / 8-B as importing
-  the whole procedure (approval included), not just the act of submission.
+  fee); under art. 4 by the assembleia municipal. Depends on reading the reference to arts. 8-A /
+  8-B as importing the whole procedure (approval included), not just the act of submission. Read as
+  importing only the act of submission, with arts. 8-A / 8-B applying to the entities of «alínea b)
+  do n.º 1 do artigo 4.º» («submetem à APA»), there is no conflict: the approval of aglomeração maps
+  stays with the assembleia municipal (art. 4 n.º 2: «as respectivas aprovação e alteração competem
+  à assembleia municipal»).
 
 ## Notes (not findings)
 * Art. 11 n.º 1 cites art. 9 n.º 8, which is revoked (`art11_cites_revoked`), and does not cite art. 9 n.º 10; the
