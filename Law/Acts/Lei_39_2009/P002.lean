@@ -40,10 +40,13 @@ sanctions (46), transitional deadlines (50) and entry into force (53).
   - it qualifies only n.º 4, which is the one that refers to «alíneas h), i), j) e k)» (j) is in n.º
     6): n.º 3 is whole in n.º 5, and the owner has the 3 000–100 000 € frame. No defect. This
     reading is not encoded in `escalaoDe`.
-* `sumarissimo_leituras`, `pagar_depois_do_quinto_dia`: art. 43-A n.º 6 makes the silence of the arguido
-  "no prazo referido" (5 days) end the decision, yet n.º 6 and n.º 7 give 10 days to pay and make
-  payment plus compliance definitive. Read literally, a silent arguido who pays on days 6–10 has
-  already lost the decision. Depends on reading "silêncio" as any failure to refuse by day 5.
+* `pagar_depois_do_quinto_dia`: depends on the reading. Art. 43-A n.º 6 ends the decision on «A
+  recusa ou o silêncio do arguido no prazo referido no número anterior» (five days) and also on «o
+  não pagamento da coima no prazo de 10 dias após a notificação»; n.º 7 makes it final with the
+  compliance and the payment.
+  - «silêncio» is any failure to answer by day 5: whoever says nothing and pays on days 6 to 10,
+    within the period to pay, has already lost the decision;
+  - the payment within the 10 days is an acceptance, so there is no silence. No defect.
 
 ## Observations (not claimed as errors)
 * `leituras18_diferem`: art. 18 n.º 1 read as "all professional spectacles, and the non-professional
@@ -60,6 +63,8 @@ sanctions (46), transitional deadlines (50) and entry into force (53).
   to 12 spectacles, for overlapping promoter offences.
 * `proibicao_36_continua`: art. 36 n.º 1 b) bars every recinto in the 30 days before any spectacle.
 * `sumarissimo_abaixo_do_minimo`: a coima of art. 43-A is below the minimum of the frame.
+* `sumarissimo_leituras`: the cap of art. 43-A n.º 1, two thirds of the minimum «da moldura
+  abstratamente prevista», by the frame of the tier or by the frame with the circumstances.
 * `n7_n8_leituras`: stacking of n.ºs 7 and 8 of art. 40 as factors (×3) or as additions (×2,5).
 
 ## Left out
@@ -1052,8 +1057,9 @@ def decisaoDefinitiva43A (literal : Bool) (recusouNoDia pagouNoDia : Option Nat)
 /-- Source: Lei 39/2009 [corpo] art. 43-A n.º 8 (vigor 2023-09-09). A decision so given cannot be appealed. -/
 def podeRecorrer43A (decisaoDefinitiva : Bool) : Bool := !decisaoDefinitiva
 
-/-- Paying on any of days 6 to 10, without refusing, makes the decision final only if silence has no effect of
-its own; read literally the decision lapsed on day 5. -/
+/-- Finding that depends on the reading: if silence by day 5 ends the decision by itself, paying on
+any of days 6 to 10, without refusing, comes too late. No defect if the payment within the 10 days
+counts as acceptance: the decision is then final. -/
 theorem pagar_depois_do_quinto_dia (d : Nat) (h1 : 6 ≤ d) (h2 : d ≤ 10) :
     decisaoDefinitiva43A true none (some d) false true = false ∧
     decisaoDefinitiva43A false none (some d) false true = true := by

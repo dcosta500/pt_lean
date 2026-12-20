@@ -36,16 +36,25 @@ contract with the insurer), 60 (communication of changes).
   the notification.
 
 ## Findings
-* Decree 7 n.º 4 gives 30 days "a partir da data da produção de efeitos da presente lei" to change pending applications.
-  Decree 16 n.º 1 sets that date at 1 October 2018, and the law was published on 16 January 2019, so the period had ended
-  before anyone could know of it, even counted in business days (`prazo30_findo_antes_da_publicacao`). Depends on the
-  literal starting point; counting from the entry into force would avoid it. The 120 days of decree 8 n.ºs 3 and 4 have
-  the same start and end on 29 January 2019, 13 days after publication (`prazo120_apos_publicacao`).
-* Annex 34 n.º 1 c) gives 30 days to inform the ASF of changes relevant to the access conditions; annex 60 n.º 1 gives at
-  most 15 days for the same changes. From the day after the shorter period to the 30th day, a report is in time under one
-  article and late under the other (`conflito_34_60`). Alínea b) of 34 yields to a "prazo especial distinto",
-  but alínea c) does not. Depends on "circunstâncias relevantes para o preenchimento das condições de acesso" and
-  "elementos relevantes para aferição das condições de acesso" meaning the same; 60 prevails in practice, as a maximum.
+* `prazo30_findo_antes_da_publicacao`, `prazo120_apos_publicacao`: depends on the reading. Decree 7
+  n.º 4 gives 30 days «a partir da data da produção de efeitos da presente lei» to change pending
+  applications, and decree 8 n.ºs 3 and 4 give 120 days after the same date. Decree 16 n.º 1 sets it
+  at 1 October 2018, and the law was published on 16 January 2019. These transitional rules are
+  exhausted.
+  - literal starting point: the 30 days had ended before anyone could know of them, even counted in
+    business days, and the 120 days end on 29 January 2019, 13 days after publication;
+  - the law is binding only «depois de publicada no jornal oficial» (Código Civil, DL 47344/1966
+    [anexo] art. 5 n.º 1), so the periods run only after the publication or the entry into force. No
+    defect, but the text does not say from which day.
+* `conflito_34_60`: depends on the reading. Annex 34 n.º 1 c) gives 30 days to inform the ASF of
+  changes to «circunstâncias relevantes para o preenchimento das condições de acesso», and annex 60
+  n.º 1 «nunca superior a 15 dias» for changes to the «elementos relevantes para aferição das
+  condições de acesso» of sections ii and iii of chapter ii. Alínea b) of 34 yields to a «prazo
+  especial distinto»; alínea c) does not.
+  - the two expressions mean the same and neither rule yields: from the day after the shorter period
+    to the 30th day, a report is in time under one article and late under the other;
+  - annex 60 is the special rule for the conditions of those sections and prevails, and 34 n.º 1 c)
+    is left for the other changes. No defect.
 
 ## Remarks that are not findings
 * `presuncao_fechada_em_2019`: decree 9 n.º 3 counts only experience after the entry into force, so in 2019 the presumption
@@ -97,8 +106,10 @@ def regimePedido (candidatoLigado : Bool) (alteracao : Option Dia) : RegimePedid
   if alteracao.any (· ≤ limiteAlteracaoPedido) then .novo
   else if candidatoLigado then .deviaAlterar else .anterior
 
-/-- The 30 days of decree 7 n.º 4 ended on 31 October 2018 and, counted in business days under the CPA, still in
-November 2018: in both cases before the law was published. -/
+/-- Finding that depends on the reading: from 1 October 2018, the 30 days of decree 7 n.º 4 ended on
+31 October 2018 and, counted in business days under the CPA, still in November 2018: in both cases
+before the law was published. No defect if the period runs only after the publication (Código Civil
+art. 5 n.º 1). -/
 theorem prazo30_findo_antes_da_publicacao :
     limiteAlteracaoPedido = Date.toDays ⟨2018, 10, 31⟩ ∧ limiteAlteracaoPedido < publicacao ∧
     Law.Prazos.cpaEnd Law.Prazos.pt false producaoEfeitos 30 < publicacao := by
@@ -131,7 +142,7 @@ in time; each argument is the day on which the condition was met. -/
 def ligadoCumpre (organizacao seguroRC : Option Dia) : Bool :=
   organizacao.any (· ≤ limiteLigados) && seguroRC.any (· ≤ limiteLigados)
 
-/-- The 120 days end on 29 January 2019, 13 days after publication. -/
+/-- In the same literal reading, the 120 days end on 29 January 2019, 13 days after publication. -/
 theorem prazo120_apos_publicacao :
     limiteLigados = Date.toDays ⟨2019, 1, 29⟩ ∧ limiteLigados = publicacao + 13 := by
   decide +kernel
@@ -719,8 +730,9 @@ theorem aux_conflito (a c : Nat) :
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
     simpa using (by omega : c ≤ a + 30)
 
-/-- Between the end of the period of annex 60 and the 30th day, the report of the same change is in time under annex 34
-n.º 1 c) and late under annex 60; whatever is in time under 60 is in time under 34. -/
+/-- Finding that depends on the reading: between the end of the period of annex 60 and the 30th day,
+the report of the same change is in time under annex 34 n.º 1 c) and late under annex 60; whatever
+is in time under 60 is in time under 34. No defect if annex 60 prevails as the special rule. -/
 theorem conflito_34_60 (a c : Dia) :
     ((emTempo34c a c = true ∧ ∀ s, emTempo60 s a c = false) ↔ (a + 14 < c ∧ c ≤ a + 30)) ∧
     (∀ s, emTempo60 s a c = true → emTempo34c a c = true) := by

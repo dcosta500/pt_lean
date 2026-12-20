@@ -51,9 +51,12 @@ import Law.Common
   sum is capped at the 3.º ciclo escalão B maximum (n.º 4). Both are parameters (Cents).
 
 ## Findings
-* Art. 38 n.º 2 / n.º 3: the age ranges "maior de 12 anos e menor de 16" and "menos de 12 anos" leave out a pupil who
-  is exactly 12 (completed years): `age12_uncovered`, `age12_uncovered_any`. It depends on reading ages as completed
-  years; with exact (fractional) ages the gap is a single instant.
+* `age12_uncovered`, `age12_uncovered_any`: depends on the reading. Art. 38 n.º 2 is about the pupil
+  «maior de 12 anos e menor de 16 anos» and n.º 3 about the one with «menos de 12 anos de idade».
+  - ages in completed years and «maior de 12» as 13 or more: a pupil aged 12 is in neither number,
+    and no duty to communicate is stated;
+  - «maior de 12 anos» is whoever has already turned 12, so a pupil aged 12 is in n.º 2. No defect,
+    or at most an instant, the birthday itself.
 
 ## Observations that are not defects
 * Art. 20 n.º 10 applies from 16 and n.º 11 only to "maiores de 16": a pupil of exactly 16 whose regulation is
@@ -752,8 +755,9 @@ def reportCrimeRecipient (age : Nat) (mayBeCrime cpcjExists : Bool) : Option Rec
   else if age < 12 then (if cpcjExists then some .cpcj else some .ministerioPublico)
   else none
 
-/-- FINDING. A student aged exactly 12 (completed years) is neither "maior de 12 anos e menor de 16" nor "menos de 12
-anos": no duty to communicate is stated. -/
+/-- Finding that depends on the reading: in completed years, a student aged 12 is neither «maior de
+12 anos e menor de 16 anos» nor has «menos de 12 anos», so no duty to communicate is stated. No
+defect if «maior de 12 anos» is whoever has already turned 12. -/
 theorem age12_uncovered : reportCrimeRecipient 12 true true = none ∧ reportCrimeRecipient 12 true false = none := by
   decide
 

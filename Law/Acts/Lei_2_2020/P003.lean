@@ -49,11 +49,14 @@ import Law.Common
   (n.º 10) and the base fine frames of the external decree-law are parameters.
 
 ## Findings
-* `Art203.no_timely_substitution_for_late_works`: under the reading that the municipal guarantee of n.º 3 ("todos os trabalhos
-  de gestão de combustível" by 31 May 2020) covers the works of n.º 1 b) (deadline 31 May for the owners), no substitution can
-  be made in time, since the owner is in default only from 1 June. It depends on that reading of "todos os trabalhos" and on
-  "em incumprimento" meaning after the owner's deadline; for the works of n.º 1 a) (15 March) substitution is possible
-  (`Art203.substitution_possible_for_early_works`).
+* `Art203.no_timely_substitution_for_late_works`, `Art203.substitution_possible_for_early_works`:
+  depends on the reading. Art. 203 n.º 3 has the municipalities guarantee «Até 31 de maio de 2020
+  […] a realização de todos os trabalhos de gestão de combustível», replacing the owners «em
+  incumprimento». The rule was for 2020 only and no longer has effects.
+  - «todos os trabalhos» includes those of n.º 1 b), which the owners may do «até 31 de maio»: they
+    are in default only from 1 June, so no substitution can be made in time;
+  - it means the works already in default before that date, those of n.º 1 a) («até 15 de março»),
+    for which the substitution is possible. No defect.
 
 ## Left out
 Reporting duties (arts. 159 n.º 8 and 9, 161 n.º 6), competence rules, "o Governo adotará" style authorisations without
@@ -779,8 +782,10 @@ def extensionOf2018Regime (year : Nat) : Bool := decide (year = 2018 ∨ year = 
 theorem deadlines_order :
     deadline 2020 .secondaryNetwork = some ⟨2020, 3, 15⟩ ∧ deadline 2020 .ownerWorks = some municipalDeadline := by decide
 
-/-- FINDING (depends on reading "todos os trabalhos" of n.º 3 as including the works of n.º 1 and "incumprimento" as default after
-the owner's deadline): no substitution for a default in the n.º 1 works can occur by the municipal deadline. -/
+/-- Finding that depends on the reading: if «todos os trabalhos» of n.º 3 includes the works of n.º
+1 b), and «em incumprimento» means after the owner's deadline, no substitution for a default in
+those works can occur by the municipal deadline. No defect if n.º 3 means only the works already in
+default, those of n.º 1 a) (`substitution_possible_for_early_works`). -/
 theorem no_timely_substitution_for_late_works (communication day : Date) (r : Bool) :
     substitutionInTime .ownerWorks communication day r = false := by
   have e1 : ((⟨2020, 5, 31⟩ : Date).addDays 1).key = 20200601 := by decide

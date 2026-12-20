@@ -51,10 +51,12 @@ presence/use/possession (2.1, 2.2, 2.6) incl. the recreational-substance rule, 1
   choice on counting it for ranking is not encoded.
 
 ## Findings
-* `no_floor_for_lifetime`: for a lifetime period, 10.7.2 ("não ... inferior a metade") and 10.7.3 ("não ... inferior a
-  um quarto") give no number, while 10.6.2 and 10.7.1.1 state 8 years. Depends on the
-  reading that half of, or one year off, "vitalício" is not a length; on the reading that it is infinite, these rules
-  cannot reduce a lifetime ban at all.
+* `no_floor_for_lifetime`: depends on the reading. 10.7.2 allows a reduction «mas não por um período
+  inferior a metade do período de suspensão que seria aplicável» and 10.7.3 not below «um quarto»,
+  while 10.6.2 and 10.7.1.1 state 8 years for a lifetime period. 10.9.1.3 admits reducing by art.
+  10.7 the periods of multiple violations, lifetime ones included, and gives no minimum.
+  - half, or a quarter, of a lifetime is not a length: the reduction is allowed and has no floor;
+  - the 8 years apply by analogy, or a lifetime period is not reducible by these two rules. No gap.
 
 ## Left out
 10.1 second paragraph (factors for disqualifying other results: judgment), 10.7.1.1 second and third paragraphs
@@ -591,7 +593,9 @@ theorem assistance_floor_le (w : Bool) (n : Nat) : minServedAfterAssistance w (.
 /-- 10.7.1.1: a lifetime period keeps at least 8 years unless WADA agrees otherwise. -/
 theorem assistance_lifetime_floor : minServedAfterAssistance false .lifetime = 96 := rfl
 
-/-- Finding: for lifetime, the floors of 10.7.2 and 10.7.3 are undefined, unlike 10.6.2 and 10.7.1.1 which state 96 months. -/
+/-- Finding that depends on the reading: for a lifetime period, the floors of 10.7.2 and 10.7.3 are
+undefined if a fraction of a lifetime is not a length, unlike 10.6.2 and 10.7.1.1, which state 8
+years (96 months). No gap if the 8 years apply by analogy, or if these rules do not reduce it. -/
 theorem no_floor_for_lifetime :
     confessionFloor .lifetime = none ∧ floorAfter10_7 .lifetime = none ∧
     (range10_6_2 true .lifetime).lo = .months 96 ∧ minServedAfterAssistance false .lifetime = 96 := by

@@ -45,10 +45,11 @@ import Law.Prazos.Counting
   condition) are descriptive or open-textured and not modelled beyond what is said above.
 
 ## Findings
-* `citacao_lei_das_financas_locais_incoerente` (art. 42): n.º 2 and n.º 3 cite the Local Finance Law as "Lei n.º 2/2007,
-  de 15 de Janeiro" and n.º 4 as "Lei n.º 2/2007, de 15 de Fevereiro"; the Lei 2/2007 is dated 2007-01-15 in the DB. Only
-  one of the two dates can be right: the n.º 4 date is a typing error for the one in the other paragraphs (the reference is
-  unambiguous through the number of the act). Depends on reading the number as decisive.
+* `citacao_lei_das_financas_locais_incoerente` (art. 42): n.ºs 2, 3, 5, 7 and 11 cite the Local
+  Finance Law as «Lei n.º 2/2007, de 15 de Janeiro» and n.º 4 as «Lei n.º 2/2007, de 15 de
+  Fevereiro»; the Lei 2/2007 is dated 2007-01-15 in the DB, so the date of n.º 4 is wrong in any
+  reading. The number identifies the act, so the reference does not change, and no effect is
+  claimed. The rule is of the 2009 budget and no longer has effects.
 
 ## Left out
 * art. 4 n.º 9 and art. 12 n.º 3 salvaguardas (references), art. 16 n.º 3, art. 42 n.ºs 7-8 (what the FFF includes),
