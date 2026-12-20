@@ -76,24 +76,32 @@ import Law.Idades.Ages
   is not a finding. A delay of the Government would not be a defect of the text, and the DB, which
   has no amendment of the Regulamento after 2023-10-29, does not prove that there is none.
 
-## Findings
-* The text of the anexo in the DB has no amendment after 2023-10-29, so it does not take LO 1/2026
-  into account. For procedures started after 2026-05-19 (LO 1/2026 art. 7 n.º 2 keeps the old law
-  only for pending ones) the regulation contradicts the Lei it implements:
-  - art. 10 n.º 1 attributes nationality, without any declaration, on one year of residence of a parent regardless of
-    title, while Lei art. 1 n.º 1 f) requires a declaration and five years of legal residence (`art10_vs_lei_1f`);
-  - art. 19 n.º 1 b) requires five years of legal residence, the Lei 7 or 10 (`art19_vs_lei_6_1b`);
-  - art. 20 n.º 1 grants on any one of three alternatives, the Lei requires five years of legal residence of a parent
-    and school attendance cumulatively (`art20_vs_lei_6_2`);
-  - art. 20-A and art. 21 say "concede", Lei art. 6 n.ºs 4 and 6 "pode conceder" (`grant_mode_conflicts`);
-  - the conviction bar (≥ 3 years, any crime) differs from Lei art. 6 n.º 1 f) (> 3 years effective, listed crimes,
-    rebuttable) (`conviction_bar_vs_lei`);
-  - art. 25 n.º 9 presumes language for "naturais e nacionais" of a CPLP country, Lei art. 6 n.º 10 for "nacionais"
+* The Regulamento has no amendment in the DB after 2023-10-29 and is yet to be adapted to the
+  Lei 37/81 that LO 1/2026 amended (vigor 2026-05-19). The differences below were findings and were
+  withdrawn, for the reasons given for art. 30-B n.º 2: the Lei deals with each case, prevails over
+  the Regulamento that implements it, and LO 1/2026 art. 4 orders the adaptation. The theorems only
+  record what the Regulamento is yet to follow in the new procedures:
+  - art. 10 n.º 1 asks that a parent reside legally «ou aqui resida, independentemente de título, há
+    pelo menos um ano»; Lei art. 1 n.º 1 f) asks for a declaration and that a parent «resida
+    legalmente no território português há pelo menos cinco anos» (`art10_vs_lei_1f`);
+  - art. 19 n.º 1 b) asks for legal residence «há pelo menos cinco anos»; Lei art. 6 n.º 1 b) «há
+    pelo menos sete anos […] ou 10 anos», by nationality (`art19_vs_lei_6_1b`);
+  - art. 20 n.º 1 asks for «uma das seguintes condições»; Lei art. 6 n.º 2 for requirements
+    «cumulativamente preenchidos», among them five years of legal residence of a parent
+    (`art20_vs_lei_6_2`);
+  - arts. 20-A n.º 1 and 21 n.º 1 say «concede»; Lei art. 6 n.os 4 and 6 «pode conceder»
+    (`grant_mode_conflicts`);
+  - art. 19 n.º 1 d) bars on «pena de prisão igual ou superior a três anos», for any crime;
+    Lei art. 6 n.º 1 f) on «pena de prisão efetiva superior a 3 anos», for listed crimes, and n.º 14
+    makes it a «presunção ilidível» (`conviction_bar_vs_lei`);
+  - art. 25 n.º 9 presumes the language for «naturais e nacionais de países de língua oficial
+    portuguesa»; Lei art. 6 n.º 10 for «os nacionais» of those countries
     (`language_presumption_vs_lei`);
-  - arts. 23 and 24-A regulate Lei art. 6 n.ºs 5 and 7, revoked by LO 1/2026 art. 5 (text only, no theorem).
-  Depends on reading the DB as complete (no later amendment of DL 237-A/2006 is in the DB; max vigor 2023-10-29) and on
-  the hierarchy rule that the Lei prevails, so the regulation's rules are inapplicable to new procedures where they
-  contradict it.
+  - arts. 23 and 24-A regulate Lei art. 6 n.os 5 and 7, revoked by LO 1/2026 art. 5 (text only, no
+    theorem).
+
+## Findings
+None.
 
 ## Left out
 Art. 8 n.º 2 and the document lists (inputs only); art. 25 n.º 3 (fee set by portaria), n.º 10 (EU residence proof
@@ -277,8 +285,9 @@ at least five years at the birth. -/
 def leiArt1f (c : Art10Case) (declaredWant : Bool) : Bool :=
   c.bornInPT && !c.parentsInStateService && declaredWant && c.legalSince.any (fun s => atLeastYears s c.birth 5)
 
-/-- Finding: a child born in 2027 to a parent resident (without title) for one year, nobody declaring anything, is
-Portuguese under art. 10 n.º 1 (either reading) and not under the Lei. -/
+/-- Not a finding: a child born in 2027 to a parent resident (without title) for one year, nobody
+declaring anything, is Portuguese under art. 10 n.º 1 (either reading) and not under the Lei. The
+Lei prevails and LO 1/2026 art. 4 orders the adaptation of the Regulamento. -/
 theorem art10_vs_lei_1f :
     let c : Art10Case := ⟨true, false, false, ⟨2027, 6, 1⟩, none, some ⟨2026, 6, 1⟩⟩
     art10Attributed c true = true ∧ art10Attributed c false = true ∧ leiArt1f c false = false ∧
@@ -453,7 +462,8 @@ def leiGrant : Route → Option Grant
   | .r20A | .r21 => some .discretionary
   | _ => none
 
-/-- Finding: the regulation makes mandatory what the Lei makes discretionary. -/
+/-- Not a finding: the Regulamento still makes mandatory what the Lei makes discretionary. The
+Lei prevails and LO 1/2026 art. 4 orders the adaptation of the Regulamento. -/
 theorem grant_mode_conflicts :
     routeGrant .r20A = .mandatory ∧ leiGrant .r20A = some .discretionary ∧
       routeGrant .r21 = .mandatory ∧ leiGrant .r21 = some .discretionary := by decide
@@ -461,7 +471,8 @@ theorem grant_mode_conflicts :
 /-- Comparator: Lei 37/1981 [corpo] art. 6 n.º 1 b) (vigor 2026-05-19): 7 years for CPLP / EU nationals, 10 others. -/
 def leiResidenceYears (cplpOrEu : Bool) : Nat := if cplpOrEu then 7 else 10
 
-/-- Finding: five years of legal residence satisfy art. 19 n.º 1 b) and never the Lei. -/
+/-- Not a finding: five years of legal residence satisfy art. 19 n.º 1 b) and never the Lei. The
+Lei prevails and LO 1/2026 art. 4 orders the adaptation of the Regulamento. -/
 theorem art19_vs_lei_6_1b (g : Bool) (c : Conduct) (h : clean c = true) :
     art19Eligible 30 false 5 true true c = true ∧ ¬ (leiResidenceYears g ≤ 5) := by
   refine ⟨by simp [art19Eligible, adultOrEmancipated, h], ?_⟩
@@ -472,8 +483,9 @@ and the minor enrolled in and attending compulsory schooling (when applicable), 
 def leiArt6n2 (parentLegalSince : Option Date) (request : Date) (schoolingOk : Bool) : Bool :=
   parentLegalSince.any (fun s => atLeastYears s request 5) && schoolingOk
 
-/-- Finding: a 10-year-old born in Portugal whose parent became a legal resident a month before the request qualifies
-under art. 20 n.º 1 b) and not under the Lei, school attendance notwithstanding. -/
+/-- Not a finding: a 10-year-old born in Portugal whose parent became a legal resident a month
+before the request qualifies under art. 20 n.º 1 b) and not under the Lei, school attendance
+notwithstanding. The Lei prevails and LO 1/2026 art. 4 orders the adaptation of the Regulamento. -/
 theorem art20_vs_lei_6_2 :
     art20Eligible 10 true true none true 0 ⟨2027, 2, 1⟩ true ⟨0, false⟩ = true ∧
       leiArt6n2 (some ⟨2027, 1, 1⟩) ⟨2027, 2, 1⟩ true = false := by decide
@@ -482,7 +494,8 @@ theorem art20_vs_lei_6_2 :
 listed crimes only (terrorism, violent, organised, against State security, aiding illegal immigration). -/
 def leiConvictionBar (effectiveMonths : Nat) (listedCrime : Bool) : Bool := listedCrime && decide (36 < effectiveMonths)
 
-/-- Finding: an exact three-year sentence, or a long one for an unlisted crime, bars under the regulation only. -/
+/-- Not a finding: an exact three-year sentence, or a long one for an unlisted crime, bars under the
+Regulamento only. The Lei prevails and LO 1/2026 art. 4 orders the adaptation of the Regulamento. -/
 theorem conviction_bar_vs_lei :
     noBarringConviction ⟨36, false⟩ = false ∧ leiConvictionBar 36 true = false ∧
       noBarringConviction ⟨120, false⟩ = false ∧ leiConvictionBar 120 false = false := by decide
@@ -557,7 +570,9 @@ def art25LanguageKnown (naturalCplp nationalCplp : Bool) (x : LangCtx) (p : Opti
 the language, unless the lack of command is manifest. -/
 def leiLanguagePresumption (nationalCplp manifestLack : Bool) : Bool := nationalCplp && !manifestLack
 
-/-- Finding: a CPLP national born elsewhere is presumed to know Portuguese under the Lei, not under the regulation. -/
+/-- Not a finding: a CPLP national born elsewhere is presumed to know Portuguese under the Lei, not
+under the Regulamento. The Lei prevails and LO 1/2026 art. 4 orders the adaptation of the
+Regulamento. -/
 theorem language_presumption_vs_lei (x : LangCtx) :
     art25LanguageKnown false true x none false = false ∧ leiLanguagePresumption true false = true := by
   simp [art25LanguageKnown, leiLanguagePresumption]

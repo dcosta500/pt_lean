@@ -4,7 +4,8 @@ import Law.Prazos.Counting
 /-!
 # Decreto-Lei n.º 150/2015 (prevenção de acidentes graves com substâncias perigosas, "Seveso III") — batch 013
 
-Articles formalized (context `decreto`): 3, 7, 9, 11, 12, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 30,
+## Articles formalized
+Context `decreto`: 3, 7, 9, 11, 12, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 30,
 33, 37, 38. Nothing triaged.
 
 ## Modelling choices and readings
@@ -47,13 +48,17 @@ Articles formalized (context `decreto`): 3, 7, 9, 11, 12, 14, 15, 16, 18, 19, 20
 * Art. 38 n.º 3 ("prazo razoável") is a judgment left as an input.
 
 ## Findings
-* `status_gap_at_entry`: art. 3 f), k) and m) leave without any status an establishment that comes into scope, or
-  changes tier, on the very day the decree-law enters into force through the decree-law itself (e.g. Annex I
-  categories that differ from DL 254/2007) — f) requires coverage by DL 254/2007 "sem ter alterado o seu
-  enquadramento", while k) ii) and m) require it to happen "após" / "em data posterior à entrada em vigor". Such an
-  establishment then has no deadline under arts. 12 n.º 2 d), 14 n.º 1 b), 18 n.º 1 b), 22 n.º 1 b), 23 n.º 1 b),
-  24 n.º 2 b). Depends on reading "após a entrada em vigor" as strictly after (Directive-style "on or after" would
-  close it; `status_gap_closed_inclusive`).
+* `status_gap_at_entry`: depends on the reading. It is about an establishment that comes into scope,
+  or changes tier, on the very day the decree-law enters into force and through the decree-law
+  itself (e.g. Annex I categories that differ from DL 254/2007). Art. 3 f) requires coverage by
+  DL 254/2007 «sem ter alterado o seu enquadramento como nível inferior ou nível superior»; k) ii)
+  requires the change to come «após a entrada em vigor do presente decreto-lei» and m) «em data
+  posterior à entrada em vigor do presente decreto-lei».
+  - «após» and «em data posterior» are strict: that establishment is neither existing, new nor
+    other, and has no deadline under arts. 12 n.º 2 d), 14 n.º 1 b), 18 n.º 1 b), 22 n.º 1 b), 23
+    n.º 1 b), 24 n.º 2 b);
+  - the day of entry into force counts, since the establishment only comes into scope with it: it is
+    an «Outro estabelecimento» of m) (`status_gap_closed_inclusive`). No defect.
 
 ## Left out
 Art. 3 definitions without a decidable condition (a, b, c, g, h, i, j, l, n, p, r, s); art. 7 n.º 1 ("adequadas");
@@ -158,8 +163,10 @@ theorem newByChange_other_exclusive (h : History) : ¬ (isNewByChange h = true �
   cases h.scopeOrTierChange <;> simp
   intro _ h1 _; simp [h1]
 
-/-- FINDING: a site built in 2000, outside DL 254/2007, brought into scope by this DL on its entry-into-force day
-(or a DL 254/2007 site whose tier changes that day) is neither existing, new nor other. -/
+/-- Finding that depends on the reading: if «em data posterior à entrada em vigor» is strict, a site
+built in 2000, outside DL 254/2007, brought into scope by this DL on its entry-into-force day (or a
+DL 254/2007 site whose tier changes that day) is neither existing, new nor other. No defect if the
+day counts. -/
 theorem status_gap_at_entry :
     let h1 : History := ⟨false, true, ⟨2000, 1, 1⟩, some entryIntoForce, false⟩
     let h2 : History := ⟨true, false, ⟨2000, 1, 1⟩, some entryIntoForce, false⟩
@@ -172,6 +179,8 @@ def isOtherInclusive (h : History) : Bool :=
   | some d => decide (entryIntoForce ≤ d) && !h.dueToInventoryModification
   | none => false
 
+/-- The reading without the defect: if the day of entry into force counts, the site is an «Outro
+estabelecimento». -/
 theorem status_gap_closed_inclusive :
     isOtherInclusive ⟨false, true, ⟨2000, 1, 1⟩, some entryIntoForce, false⟩ = true := by decide
 

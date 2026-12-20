@@ -35,11 +35,16 @@ renewal), 26 (revocation grounds), 27 (suspension/prohibition, 90-day cure perio
   `addDays publication 30` = 2009-10-15. Arts. 40 n.º 2 and 41 n.º 6 count from that date.
 * Art. 26 i): "período superior a três anos" in whole months, > 36.
 
+## Notes (not findings)
+* `art15_remainder_negative_from_seven`, `art15_six_experts_ok`: with 7 or more experts the shares
+  of art. 15 n.º 6 («repartida em 15 % para cada perito interveniente, revertendo o remanescente da
+  taxa para a autoridade competente») exceed the fee. This was a finding and was withdrawn: it is an
+  arithmetic property of the percentage. The rule presupposes a remainder, and n.º 2 («Sempre que
+  considere necessário […] pode solicitar pareceres») leaves the number of experts to the authority,
+  which can keep it at six or fewer.
+
 ## Findings
-* Art. 15 n.º 6: «a taxa cobrada pelo procedimento em causa é repartida em 15 % para cada perito interveniente,
-  revertendo o remanescente da taxa para a autoridade competente». N.º 2 sets no limit to the number of experts;
-  with 7 or more experts the shares exceed the fee and the "remanescente" is negative
-  (`art15_remainder_negative_from_seven`, `art15_six_experts_ok`).
+None.
 
 ## Left out
 Art. 5 n.º 1 good-practice rules (portaria), art. 6 n.º 1 b)/d) (open-textured duties), art. 15 n.os 1-5
@@ -264,7 +269,9 @@ def art15_expertsTotal (fee : Cents) (n : Nat) : Int := scaled fee art15_expertS
 10⁻⁵ cent. -/
 def art15_authorityRemainder (fee : Cents) (n : Nat) : Int := scaled fee 100000 - art15_expertsTotal fee n
 
-/-- Finding: with seven or more experts the remainder is negative for any positive fee. -/
+/-- Not a finding: with seven or more experts the remainder is negative for any positive fee. It is
+an arithmetic property of the 15 %; the authority chooses how many experts it consults (art. 15
+n.º 2). -/
 theorem art15_remainder_negative_from_seven (fee : Cents) (n : Nat) (hf : 0 < fee) (hn : 7 ≤ n) :
     art15_authorityRemainder fee n < 0 := by
   unfold art15_authorityRemainder art15_expertsTotal art15_expertShare scaled

@@ -57,8 +57,12 @@ import Law.Common
 * 103: "60 dias após a sua publicação" is publication date + 60 days = 2025-05-17.
 
 ## Findings
-* 85 n.º 2 d) «Mais de 10 001 km»: band d) starts after 10 001 km while band c) ends at 10 000 km; a distance of
-  exactly 10 001 km (integer-km reading) falls in no band (`leave_km_gap_iff`).
+* `leave_gap_10001km`, `leave_km_gap_iff`: art. 85 n.º 2 c) is «Entre 5001 km e 10 000 km: quatro
+  dias úteis» and d) «Mais de 10 001 km: cinco dias úteis». The limit of d) is wrong: after a band
+  that ends at 10 000 km it should be «Mais de 10 000 km», and as written the exact distance of
+  10 001 km is in no band. Only the drafting error is claimed. That a post at 10 001 km gives no day
+  is the literal result, which nobody would defend: the bands grow with the distance, and d) is the
+  open one.
 
 ## Left out
 53 n.º 1 and 76 n.º 1, 2, 4-6 (judgment criteria for fixing amounts), 54 n.º 6, 58 n.º 1-3 (competence),
@@ -418,10 +422,11 @@ def leaveComplement (metres : Nat) : Option Nat :=
 /-- Integer-kilometre reading of art. 85 n.º 2. -/
 def leaveComplementKm (km : Nat) : Option Nat := leaveComplement (km * 1000)
 
-/-- Finding: 10 001 km is in no band. -/
+/-- Finding: read literally, 10 001 km is in no band. Only the error in the limit of d) is claimed,
+not that a post at that distance gives no day. -/
 theorem leave_gap_10001km : leaveComplementKm 10001 = none := by decide
 
-/-- In whole kilometres 10 001 km is the only uncovered distance. -/
+/-- In whole kilometres 10 001 km is the only distance that the literal bands leave out. -/
 theorem leave_km_gap_iff (km : Nat) : leaveComplementKm km = none ↔ km = 10001 := by
   unfold leaveComplementKm leaveComplement
   constructor

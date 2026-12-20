@@ -47,10 +47,13 @@ Triaged: none.
   are a parameter (`inTable`) and only the n.º 4 fallback standard is encoded.
 
 ## Findings
-* LXXXVIII n.º 4 a) (DB label Base LXXXVII): hand/fax communications are deemed made the same day "se entregues
-  ou recebidas entre as 9 e as 17 horas, ou no dia útil imediatamente seguinte, no caso de serem efectuadas após
-  as 17 horas". A delivery or fax received before 09:00 falls under neither branch: the contract fixes no
-  effective day for it (`before_nine_no_rule`), while one sent at 17:01 is pushed to the next business day.
+* `before_nine_no_rule`: Base LXXXVIII n.º 4 a) (which the DB joins to the previous one, under the
+  label Base LXXXVII) deems hand and fax communications made the same day «se entregues ou recebidas
+  entre as 9 e as 17 horas, ou no dia útil imediatamente seguinte, no caso de serem efectuadas após
+  as 17 horas». A delivery or fax received before 9:00 is in neither branch: n.º 4 a) does not
+  provide for it. Only this omission is claimed. That such a communication has no day of effect is
+  not: under the general rule of the Código Civil, art. 224 n.º 1, a declaration «torna-se eficaz
+  logo que chega ao seu poder ou é dele conhecida».
 
 ## Notes (not findings)
 * LXXVIII n.º 6 makes the concessionaire bear only the *cost* shortfall; unpaid debt service during sequestro is
@@ -61,6 +64,11 @@ Triaged: none.
   (`four_values`); choosing two criteria fixes two or three values (`choice_values`).
 * XCV n.º 3: no period is fixed after which the TCA President appoints a party's missing arbitrator.
 * XCIII n.º 2 calls a payment by the concessionaire to the grantor a "compensação directa"; drafting only.
+
+## Left out
+Rules of conduct, procedure and form with nothing to compute: LXXVIII n.os 3, 7; LXXXI n.os 1, 2, 8,
+and the table of n.º 3 (not in the DB); LXXXIV n.º 9; LXXXVIII n.os 2, 3, 5; XCV n.os 5, 6, 7, 9,
+10.
 -/
 
 namespace Law.Acts.DL_215_B_2004.P021
@@ -341,7 +349,9 @@ def deemedDay (biz : Nat → Bool) (c : Comm) : Option Nat :=
     else if 1020 < c.minute then some (addC biz c.day 1)
     else none
 
-/-- Finding: a hand delivery or fax before 09:00 has no deemed-effective day. -/
+/-- Finding: Base LXXXVIII n.º 4 a) has no branch for a hand delivery or fax before 9:00. Only the
+omission is claimed, not that the communication has no day of effect: the Código Civil, art. 224
+n.º 1, supplies it. -/
 theorem before_nine_no_rule (biz : Nat → Bool) (c : Comm) (hm : c.means ≠ .registeredMail)
     (h : c.minute < 540) : deemedDay biz c = none := by
   obtain ⟨means, proof, written, day, minute⟩ := c
