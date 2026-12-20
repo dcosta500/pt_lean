@@ -51,13 +51,15 @@ cancellation), art. 47 (appraisers, tolerances), art. 62 (exposure for sale), ar
   part of this act. Articles outside this batch (art. 11, 14, 25, 26, 35, 45, 63, 66, 67, 68) are parameters.
 
 ## Findings
-* `art3_deadline_precedes_entry_into_force`: art. 3 (decreto) gives the former exempt entities "o prazo de 60 dias a
-  contar da publicação da presente lei" to obtain the licence "exigida no regime jurídico ... aprovado em anexo", but
-  art. 9 (decreto) makes the law (and so that regime and its offence) enter into force only 90 days after publication.
-  The deadline ends 30 days before the licence requirement exists. Compare art. 5 (180 days from publication, which
-  ends after entry into force) and art. 7 n.º 1 (60 days from entry into force). Depends on the reading that "a
-  presente lei" in art. 9 covers art. 3 itself and that no earlier effect is given to art. 3; a reader may rescue it
-  by treating the deadline as running from entry into force.
+* `art3_deadline_precedes_entry_into_force`: depends on the reading. Art. 3 (decreto) gives the
+  former exempt entities «60 dias a contar da publicação da presente lei» to obtain the licence
+  «exigida no regime jurídico da ourivesaria e das contrastarias», and art. 9 (decreto) makes the
+  law enter into force «no prazo de 90 dias a contar da data da sua publicação». Art. 7 n.º 1 counts
+  its own 60 days from the entry into force. The transitional rule is exhausted.
+  - the licence is required only from the entry into force, art. 3 included: the deadline to obtain
+    it ends 30 days before the requirement and its offence exist;
+  - art. 3 gives on purpose a period to prepare, before the regime applies, or its 60 days are
+    counted from the entry into force as in art. 7. No defect.
 
 ## Left out
 Art. 4 n.º 1 (automatic transition of the official appraisers, with INCM making the annotation); art. 5 (annex,
@@ -777,11 +779,13 @@ def art65Offences (breachedGrave breachedN3 : Bool) : List Gravity :=
 
 /-! ## Theorems -/
 
-/-- The art. 3 deadline (60 days from publication) ends before the law enters into force (90 days). -/
+/-- Finding that depends on the reading: the art. 3 deadline (60 days from publication) ends before
+the law enters into force (90 days). No defect if art. 3 is a period to prepare, or if it runs from
+the entry into force. -/
 theorem art3_deadline_precedes_entry_into_force : art3Deadline < entryIntoForce := by decide
 
-/-- The licence deadline of art. 3 is 30 days before entry into force; the offence of art. 3 can be established on
-days when the law is not yet in force. -/
+/-- In the same literal reading, the licence deadline of art. 3 is 30 days before entry into force,
+and the offence of art. 3 can be established on days when the law is not yet in force. -/
 theorem art3_offence_before_entry_into_force :
     ∃ d : Date, art3VeryGraveOffence ⟨true, true, none⟩ d = true ∧ inForce d = false :=
   ⟨publication.addDays 70, by decide, by decide⟩

@@ -44,9 +44,16 @@ lists every article that carries the rule:
   read as one cap for both together (`tetoConjunto`); the reading per subacção (`tetoPorSubaccao`) is also given.
 
 ## Findings
-None. Observations (not findings):
-* `teto_conjunto_mais_estrito`, `leituras_do_teto_diferem`: the two readings of the 2.3.3 ceiling differ (for example
-  600 000 EUR under each subacção), whereas the 2.3.2 and 2.3.1 annexes say "por subacção e por beneficiário".
+* `teto_conjunto_mais_estrito`, `leituras_do_teto_diferem`: depends on the reading. Annex IV n.º 2
+  (art. 20) sets «O limite máximo de apoio por beneficiário, no que respeita às subacções n.os
+  2.3.3.2 e 2.3.3.3» at 1 000 000 EUR, whereas the 2.3.2 and 2.3.1 annexes say «por subacção e por
+  beneficiário».
+  - the ceiling is for each subacção, as in those annexes: the words «por subacção» are missing
+    here, and the letter allows the stricter joint ceiling (600 000 EUR under each subacção passes
+    one and not the other);
+  - it is one ceiling for the two subacções together, as the different wording suggests. No defect.
+
+## Observations (not findings)
 * `iva_regras_sobrepoem`: the VAT rules "totalmente elegível" (exemption under article 9 of the CIVA) and "não elegível"
   (articles 2 and 53 of the CIVA) are contradictory if one entity can be under both; they are consistent only if those
   regimes exclude each other, which the DB text does not say. A public entity is never eligible (`iva_publica_nunca`).
@@ -686,7 +693,9 @@ theorem teto_conjunto_mais_estrito (a b : Int) (ha : 0 ≤ a) (hb : 0 ≤ b) (h 
   · show b ≤ 100000000
     omega
 
-/-- The two readings of the annex IV ceiling differ: 600 000 EUR under each subacção. -/
+/-- Finding that depends on the reading: the two readings of the annex IV ceiling differ, for
+example with 600 000 EUR under each subacção. No defect if the ceiling is one for the two subacções
+together. -/
 theorem leituras_do_teto_diferem :
     tetoPorSubaccao 60000000 60000000 = true ∧ tetoConjunto 60000000 60000000 = false := by
   decide

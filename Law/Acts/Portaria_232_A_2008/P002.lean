@@ -59,8 +59,10 @@ Observations, not claimed as findings:
   The text of n.º 3-5 is specific, so it is modelled as written; n.º 1 alone would require b) too.
 * `ecoAccess_without_special_areas`: the "Ajuda à conservação da estrutura ecológica de base" needs, besides a) and
   b), only c)-e) which are vacuous for a holding without rotation, high-value pasture or old chestnut areas.
-* `relic_stands_capped` vs `riparian_not_capped`: art. 31 al. b) has no bracket above 50 ha while al. a) keeps a
-  10 €/ha bracket there, so a relic-stand area above 50 ha earns nothing for the excess.
+* `relic_stands_capped`, `riparian_not_capped`: art. 31 n.º 1 b) has no bracket above 50 ha, while
+  a) keeps one of 10 €/ha there, so a relic-stand area above 50 ha earns nothing for the excess. It
+  is an express choice and not a defect: by n.º 2 the area is «sujeita aos limites máximos previstos
+  no número anterior», and that is the only such limit in n.º 1.
 
 ## Left out
 Judgment-only obligations listed above (they are `Bool` inputs); revoked paragraphs; art. 27 n.º 1 and art. 30 n.º 1
