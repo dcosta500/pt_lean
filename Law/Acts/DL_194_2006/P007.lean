@@ -46,12 +46,15 @@ Triaged: art. 39 (competence only, `organisational`).
   ones must be inscribed a month before (`certified_after_planting_ok`). Different regimes by design.
 
 ## Findings
-* Art. 20 n.º 5 «As inspecções previstas no n.º 2 do artigo seguinte, quando realizadas pelos técnicos autorizados,
-  são submetidas a supervisão oficial pelo menos nas seguintes proporções»: art. 21 n.º 2 was revoked by
-  DL 78/2020 (in force 2020-09-30) while art. 20 was left unamended; read literally, the set of inspections subject to
-  the 15 % / 5 % minimum is empty, so any supervision level (including none) satisfies n.º 5 —
-  `supervision_minimum_void_after_2020`. Depends on reading the reference literally rather than re-mapping it to the
-  inspections now in anexo II n.º 7.
+* Art. 20 n.º 5 «As inspecções previstas no n.º 2 do artigo seguinte, quando realizadas pelos
+  técnicos autorizados, são submetidas a supervisão oficial pelo menos nas seguintes proporções»:
+  art. 21 n.º 2 was revoked by DL 78/2020 (in force 2020-09-30) while art. 20 was left unamended, so
+  n.º 5 refers to a number that is now «(Revogado.)». Read literally, the set of inspections subject
+  to the 15 % / 5 % minimum is empty and the minimum is met with any supervision
+  (`supervision_minimum_void_after_2020`); the module models that literal effect but does not take
+  it as the law's consequence, because art. 20 n.º 4 c) («São sujeitos a supervisão oficial») keeps
+  the general duty and art. 21 n.º 1 now sets the periodicity of inspections by anexo II. What
+  stands is the reference to a revoked number.
 
 ## Left out
 Art. 3 a), c), g)–j), o)–p), r)–v), x) (pure vocabulary), art. 12 / 29 n.º 6 and art. 28 n.º 5–7 (procedure), the
@@ -296,7 +299,9 @@ def coveredInspections (d : Date) (inspections : Nat) : Nat :=
 def supervisionOk (d : Date) (c : Category) (inspections supervised : Nat) : Bool :=
   decide (supervisionPct c * coveredInspections d inspections ≤ 100 * supervised)
 
-/-- Finding: after 2020-09-30 no supervision at all satisfies art. 20 n.º 5. -/
+/-- Read literally, after 2020-09-30 the minimum of art. 20 n.º 5 covers no inspection, so it is met
+even with no supervision. This is the effect of the reference to a revoked number, not a rule the
+law is taken to state. -/
 theorem supervision_minimum_void_after_2020 (d : Date) (h : art21n2RevokedFrom ≤ d) (c : Category) (n : Nat) :
     supervisionOk d c n 0 = true := by
   have : ¬ d < art21n2RevokedFrom := by

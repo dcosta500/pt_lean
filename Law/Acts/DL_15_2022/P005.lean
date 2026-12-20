@@ -25,19 +25,24 @@ Statutory text: `data/dre.sqlite3`, act `DL 15/2022 [decreto]`.
 * "Data de entrada em vigor do presente decreto-lei" is a parameter (`inForce`): it is not in the
   articles of this batch. Likewise the publication date is read from the DB header (2022-01-14).
 * Facts left to judgment (indications "fortes", "suscetíveis", "adequados") are `Bool` inputs.
+* Properties recorded as theorems, which are not defects of the law: `bt_complementary` (arts. 233.º
+  n.º 9 and 234.º n.º 1 are exactly complementary on LV operators of integrated companies),
+  `compliance_reading_strict` (the two readings of "igual período" in art. 234.º n.º 6),
+  `conversion_can_exceed_1MW` (art. 277.º n.º 5 caps each unit, not the converted total).
 * Art. 289.º n.º 1 lists "MT, BTE e BTN" but gives dates only for BTE and BTN; the MT end date is a
   parameter (`mtEnd`), not invented.
 
 ## FINDINGS
-* `commission_deadline_can_precede_draft` (art. 229.º n.ºs 4, 6, 7): if the "pedido" of n.º 6 is the
-  request notified to the Commission under n.º 2 (reading A), the Commission's two-month period can end
-  before ERSE has even had to produce the draft (four months), so n.º 7 would deem "no objections" to a
-  draft that did not yet exist. Under reading B (period counted from receipt of the draft, n.º 5) there
-  is no conflict (`commission_after_draft_B`). The text itself does not choose.
-* Non-findings recorded as theorems: `bt_complementary` (arts. 233.º n.º 9 and 234.º n.º 1 are exactly
-  complementary on LV operators of integrated companies), `compliance_reading_strict` (the two readings
-  of "igual período" in art. 234.º n.º 6), `conversion_can_exceed_1MW` (art. 277.º n.º 5 caps each unit,
-  not the converted total).
+* `commission_deadline_can_precede_draft` (art. 229.º n.ºs 4, 6, 7): depends on the reading of the
+  "pedido" of n.º 6. Reading A: it is the request for certification notified to the Commission under
+  n.º 2 (the only request the article names: «pedido de certificação» in n.os 2, 4 and 8), so the
+  Commission's two-month period can end before ERSE has even had to produce the draft (four months),
+  and n.º 7 would deem "no objections" to a draft that did not yet exist. Reading B: it is the
+  request for an opinion that the sending of the draft under n.º 5 constitutes, so the period counts
+  from receipt of the draft and there is no conflict (`commission_after_draft_B`). The text of n.º 6
+  favours B: the opinion is «sobre o projeto de decisão remetido nos termos do número anterior» and
+  the extension serves consultations «sobre o referido projeto de decisão», which cannot start
+  before the draft exists.
 
 ## Left out
 Art. 229.º n.ºs 8, 10, 11 and art. 233.º n.º 6 a) modalities (publication, content of notices,

@@ -32,9 +32,11 @@ net book value), 80 (application in time).
 * Judgment inputs (força maior, "manifesto" evasion, "casos excepcionais", "motivo imputável") are `Bool`s.
 
 ## FINDINGS
-* `n12_literal_empty`: art. 67 n.º 12 fixes the 50 % share "relativamente a cada um dos serviços referidos
-  no n.º 9", but n.º 9 was revoked by DL 69/2023 art. 54 b) (which left n.º 12 untouched). Read literally,
-  the set of services the share applies to is empty, so the transfer chain of n.ºs 13–20 has no base.
+* `n12_literal_empty`: art. 67 n.º 12 fixes the 50 % share "relativamente a cada um dos serviços
+  referidos no n.º 9", but n.º 9 was revoked by DL 69/2023 art. 54 b) (which left n.º 12 untouched).
+  Read literally, the set of services the share applies to is empty. The module models that literal
+  reading but does not take it as the law's consequence: n.ºs 13–20 keep presupposing the value
+  «apurado nos termos do número anterior». What stands is the reference to a revoked number.
 * `art80n3_literal_wrong_info`: art. 80 n.º 3 orders the gestoras to send users without a written contract
   "a informação referida no n.º 4 daquele artigo" (art. 63). Art. 63 n.º 4 is the monthly listing of new users
   sent to the other gestoras; the information for users (contract conditions) is n.º 3. Read literally the

@@ -38,10 +38,13 @@ regime: 4 years, 30 days, 1 year).
   anos», but art. 16 n.º 2 c) cancels the licence «quando se verifique uma suspensão das mesmas por prazo superior a
   três meses». Every suspension sanction between 3 months (exclusive) and 2 years becomes a cancellation, so the
   2-year ceiling only ever produces a cancellation above 3 months (`suspensao_longa_cancela`).
-* 23 n.º 5 refers to the cargo thresholds «nos n.os 1 e 6 do artigo 22.º»; n.º 6 has no threshold (it is the
-  postponement power), the 2001 cargo threshold being in n.º 7. Read literally, an aerodrome covered only by
-  22 n.º 7 through cargo (e.g. 60 000 t, 1 000 000 passengers) gets no carve-out for passenger-only services from
-  the art. 22 rules (`carveout_literal_omite_n7`).
+* 23 n.º 5 refers to the cargo thresholds «nos n.os 1 e 6 do artigo 22.º»; n.º 6 («pode adiar a
+  vigência do disposto no n.º 5») has no threshold, the 2001 cargo threshold being in n.º 7 (art. 23
+  n.º 2 itself cites «os limiares do n.º 7 do artigo 22.º»). The finding is that wrong reference.
+  Read literally, an aerodrome covered only by 22 n.º 7 through cargo (e.g. 60 000 t, 1 000 000
+  passengers) would get no carve-out for passenger-only services from the art. 22 rules
+  (`carveout_literal_omite_n7`); the module models that literal reading but does not take it as the
+  law's consequence, since whoever applies the article reads n.º 7.
 
 ## Notes (not findings)
 * 22 n.º 1 a) (3 000 000 / 75 000 t) is subsumed by n.º 7 from 2001 (`n1a_implica_n7`).
@@ -124,7 +127,8 @@ def minProviders (today : Date) (t : Traffic) (s : Service) (derogation : Bool) 
 def art22CoversPassengerOnlyLiteral (today : Date) (t : Traffic) : Bool :=
   thirdPartyOpen today t && !art22CarveOutLiteral t
 
-/-- 60 000 t, 1 000 000 passengers, in 2005: covered by 22 n.º 7 only through cargo, yet no carve-out. -/
+/-- Read literally, 60 000 t and 1 000 000 passengers in 2005: covered by 22 n.º 7 only through
+cargo, yet no carve-out. -/
 theorem carveout_literal_omite_n7 :
     let t : Traffic := ⟨1000000, 60000, 500000, 30000⟩
     thirdParty_n1a t = false ∧ thirdParty_n1b t = false ∧

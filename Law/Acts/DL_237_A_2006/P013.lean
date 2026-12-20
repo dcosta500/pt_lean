@@ -64,6 +64,16 @@ import Law.Idades.Ages
 * Comparators from Lei 37/1981 as republished by LO 1/2026 (vigor 2026-05-19) are marked "Comparator" and are not
   citations of this batch.
 
+## Notes (not findings)
+* Art. 30-B n.º 2 keeps 18 months for minors with birth in the Portuguese civil registry, while Lei
+  37/81 art. 12-B has only the 10-year term (its n.º 4 was revoked by LO 1/2026 art. 5)
+  (`art30B_vs_lei_12B`). This is an observation, not a finding: LO 1/2026 art. 4 («O Governo procede
+  às necessárias alterações ao Regulamento da Nacionalidade Portuguesa […] no prazo de 90 dias a
+  contar da publicação da presente lei») provides for the interval until the Regulamento is adapted,
+  art. 7 n.º 2 keeps the earlier Lei only for the pending procedures, and for the new ones the Lei
+  prevails. What remains is that the Regulamento has not yet been adapted
+  (`lo1_2026_deadline_lapsed`).
+
 ## Findings
 * The regulation was not adapted to LO 1/2026. LO 1/2026 art. 4 required the Government to amend the Regulamento
   "no prazo de 90 dias a contar da publicação" (published 2026-05-18, deadline 2026-08-16, `lo1_2026_deadline_lapsed`);
@@ -77,8 +87,6 @@ import Law.Idades.Ages
   - art. 20-A and art. 21 say "concede", Lei art. 6 n.ºs 4 and 6 "pode conceder" (`grant_mode_conflicts`);
   - the conviction bar (≥ 3 years, any crime) differs from Lei art. 6 n.º 1 f) (> 3 years effective, listed crimes,
     rebuttable) (`conviction_bar_vs_lei`);
-  - art. 30-B n.º 2 keeps 18 months for minors, Lei art. 12-B has only the 10-year term (its n.º 4 was revoked)
-    (`art30B_vs_lei_12B`);
   - art. 25 n.º 9 presumes language for "naturais e nacionais" of a CPLP country, Lei art. 6 n.º 10 for "nacionais"
     (`language_presumption_vs_lei`);
   - arts. 23 and 24-A regulate Lei art. 6 n.ºs 5 and 7, revoked by LO 1/2026 art. 5 (text only, no theorem).
@@ -647,7 +655,8 @@ not when obtained by fraud. -/
 def leiArt12B (goodFaith fraudulent : Bool) (start asOf : Date) : Bool :=
   goodFaith && !fraudulent && atLeastYears start asOf 10
 
-/-- Finding: a minor registered in Portugal consolidates after 18 months under the regulation, not under the Lei. -/
+/-- Observation, not a finding: a minor registered in Portugal consolidates after 18 months under
+the regulation, not under the Lei, until the regulation is adapted to LO 1/2026. -/
 theorem art30B_vs_lei_12B :
     art30BConsolidated true false true ⟨2025, 1, 1⟩ ⟨2026, 7, 1⟩ = true ∧
       leiArt12B true false ⟨2025, 1, 1⟩ ⟨2026, 7, 1⟩ = false := by decide

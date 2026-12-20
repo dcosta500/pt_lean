@@ -31,9 +31,12 @@ Autónomas, revenue), art. 56 (entry into force).
 * Art. 49 n.º 1: "esgotarem as existências" is the `stockRemains` input.
 
 ## Findings
-* `art42_n2_no_frame_for_ff_gg`: art. 42 n.º 1 ff) and gg) are contra-ordenações, but none of the four groups of
-  n.º 2 a)-d) lists them, so n.º 2 gives no coima for them. Resolvable only by the supplementary general regime
-  (n.º 5, DL 433/82), which we do not model, and the DB text has no other frame.
+* `art42_n2_no_frame_for_ff_gg`: art. 42 n.º 1 ff) and gg) are contra-ordenações, but none of the
+  four groups of n.º 2 a)-d) lists them, so n.º 2 itself gives no frame for them. The gap is filled
+  by n.º 5, which applies DL 433/82 subsidiarily: art. 17 gives the default frame, «o montante
+  mínimo da coima aplicável às pessoas singulares é de (euro) 3,74 e o máximo de (euro) 3740,98»
+  (n.º 1) and «o montante máximo da coima aplicável às pessoas colectivas é de (euro) 44891,81» (n.º
+  2). We do not model that regime, so the omission from n.º 2 is what the theorem shows.
 * `art42_n2_overlap_i_j`: alínea i) is in n.º 2 b) and d), alínea j) in n.º 2 a) and c): two different frames each
   (`overlap_frames_differ_only_in_minimum` shows the maxima coincide and the minima differ). Depends on no reading:
   the letters are literally listed twice. Also, "a) ... quanto à infração prevista na alínea j)" is listed alone, so
@@ -329,7 +332,8 @@ def duty30Infraction (d : Duty30) : Infraction := d.sanction
 /-- Infractions with an unambiguous frame in n.º 2. -/
 def hasUniqueFrame (x : Infraction) : Bool := (frames x).length == 1
 
-/-- Findings: ff) and gg) are listed in n.º 1 but in no group of n.º 2. -/
+/-- Findings: ff) and gg) are listed in n.º 1 but in no group of n.º 2; the default frame is that of
+DL 433/82, art. 17 (n.º 5), which is not modelled. -/
 theorem art42_n2_no_frame_for_ff_gg :
     frames .ff = [] ∧ frames .gg = [] ∧
     ∀ x ∈ Infraction.all, frames x = [] → x = .ff ∨ x = .gg := by
