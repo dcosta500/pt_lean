@@ -52,11 +52,14 @@ communication or 2 months), 24 (services without establishment: 1 month), 31 (in
 * Annex 10 n.º 2 (2 months) literally refers only to the consultations of n.º 1; n.º 4 extends "os números anteriores".
 
 ## Findings
-* Annex 14 n.º 1 b) «A CMVM revoga a autorização … se … não tiver prestado quaisquer serviços … nos 6 meses
-  precedentes» against annex 13 n.º 1 «caduca se esta não iniciar a sua atividade no prazo de 12 meses»: a firm that
-  has not yet started 6 to 12 months after authorisation is still within its start period under art. 13 but must be
-  revoked under art. 14 b) (`art13_art14_conflict`). Depends on reading 14 b) as covering firms that never started;
-  read as "ceased activity" only (art. 13 as lex specialis), the conflict disappears.
+* `art13_art14_conflict`: depends on the reading. By annex 13 n.º 1 the authorisation «caduca se
+  esta não iniciar a sua atividade no prazo de 12 meses»; by annex 14 n.º 1 b) the CMVM revokes it
+  if the firm «não tiver prestado quaisquer serviços de investimento ou exercido quaisquer
+  atividades de investimento nos 6 meses precedentes».
+  - 14 n.º 1 b) also covers the firm that never started: 6 to 12 months after the authorisation it
+    is still within its start period under art. 13, but the authorisation must be revoked;
+  - it covers only the firm that had started and stopped, art. 13 being the special rule for the one
+    that has not started. No defect.
 
 ## Left out
 Purely descriptive content (definitions of annex 7 other than the numeric tests, document lists of 37 n.º 2 and n.º 5,
@@ -505,8 +508,10 @@ def revocationNeedsResolutionConsult (dealerOrUnderwriter : Bool) : Bool := deal
 def onlyIdle (m : Nat) : RevocationFacts :=
   ⟨false, false, m, false, false, false, false, false, false, false⟩
 
-/-- FINDING: a firm that has not started `m` months after authorisation, 6 ≤ m ≤ 12, is inside its art. 13 start period
-(even without extension) but art. 14 b) obliges the CMVM to revoke. -/
+/-- Finding that depends on the reading: if annex 14 n.º 1 b) covers the firm that never started,
+one that has not started `m` months after authorisation, 6 ≤ m ≤ 12, is inside its art. 13 period
+(even without extension) but the CMVM must revoke. No defect if it covers only the firm that started
+and stopped. -/
 theorem art13_art14_conflict (m : Nat) (h1 : 6 ≤ m) (h2 : m ≤ 12) :
     lapsesAt m 0 false = false ∧ mustRevoke (onlyIdle m) = true := by
   simp [lapsesAt, mustRevoke, onlyIdle]; omega

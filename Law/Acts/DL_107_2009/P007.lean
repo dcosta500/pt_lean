@@ -46,16 +46,16 @@ lapse of ARH authorisations/opinions; nullity), 41 (entry into force 15 days aft
 * Art. 35 n.º 3: "decorrido um ano" is one calendar year (29 February → 28 February).
 
 ## Findings
-* `art31_organic_fertiliser_two_gravities`: applying organic fertiliser (e.g. effluents, lamas) in
-  the zona reservada — prohibited by art. 21 n.º 1 l) — or in the rest of the zona terrestre de
-  protecção falls under art. 31 n.º 2 ab) («A aplicação, na zona reservada ou na zona terrestre de
-  protecção, de fertilizantes orgânicos no solo», contra-ordenação grave) and under n.º 3 x) («O
-  emprego … na zona terrestre de protecção, de … adubos ou fertilizantes orgânicos ou químicos»,
-  muito grave). The two frames differ (e.g. singular, negligence: 2 000–20 000 € vs
-  10 000–100 000 €). Depends on reading the zona reservada as part of the zona terrestre de protecção
-  (art. 3 v), x), art. 21 heading) and "aplicação" / "emprego" as the same conduct; n.º 7 resolves only
-  concurrence with special regimes, and specialty does not clearly apply since n.º 2 ab) names the
-  zona terrestre de protecção expressly.
+* `art31_organic_fertiliser_two_gravities`: depends on the reading. Art. 31 n.º 2 ab) makes a grave
+  offence of «A aplicação, na zona reservada ou na zona terrestre de protecção, de fertilizantes
+  orgânicos no solo», and n.º 3 x) a muito grave one of «O emprego ou armazenamento, na zona
+  terrestre de protecção, […] de adubos ou fertilizantes orgânicos ou químicos». N.º 7 resolves only
+  the concurrence with special regimes.
+  - both cover the same conduct, the zona reservada being part of the zona terrestre de protecção
+    (arts. 3 v), x), 21): it has two gravities, with different frames (e.g. singular, negligence:
+    2 000–20 000 € and 10 000–100 000 €);
+  - n.º 2 ab) is the special rule for organic fertilisers applied to the soil, and n.º 3 x) is left
+    with the storage and the other products: only the grave frame applies. No defect.
 
 ## Notes (not findings)
 * Art. 31 n.º 3 prints two alíneas q) and no r) (DB text). Both q) are muito grave and both fall in
@@ -415,8 +415,10 @@ def n3x (fertiliser : Bool) (z : Zone) : Bool := fertiliser && z.inZTP
 def fertiliserClasses (organic : Bool) (z : Zone) : List Grav :=
   (if n2ab organic z then [Grav.grave] else []) ++ (if n3x true z then [Grav.mg] else [])
 
-/-- **Finding.** Applying organic fertiliser anywhere in the ZTP (including the zona reservada, where art. 21 n.º 1 l)
-prohibits it) is both grave (n.º 2 ab)) and muito grave (n.º 3 x)), with different frames. -/
+/-- Finding that depends on the reading: if art. 31 n.ºs 2 ab) and 3 x) cover the same conduct,
+applying organic fertiliser anywhere in the ZTP (including the zona reservada, where art. 21 n.º 1
+l) prohibits it) is both grave and muito grave, with different frames. No defect if n.º 2 ab) is the
+special rule. -/
 theorem art31_organic_fertiliser_two_gravities (z : Zone) (hz : z.inZTP = true) (w : Who) (c : Cul) :
     fertiliserClasses true z = [.grave, .mg] ∧ t15 .grave w c ≠ t15 .mg w c := by
   cases z <;> simp_all [Zone.inZTP, fertiliserClasses, n2ab, n3x] <;> cases w <;> cases c <;> decide

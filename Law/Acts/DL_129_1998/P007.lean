@@ -38,10 +38,15 @@ import Law.Prazos.Counting
   from the DB) halves the maximum for negligence; the minimum is kept.
 
 ## Findings
-* `art55_expired_cert_worse_than_none`: art. 55 n.º 2 makes curable only the nullity of n.º 1 b) (no certificate at
-  all). An act performed with a certificate that had already expired (n.º 1 a), inobservância of art. 53 n.º 1) stays
-  null even if a valid certificate is presented the next day, whereas the same act with no certificate ever issued is
-  cured by that presentation. Depends on reading an expired certificate as "emitido" (so n.º 1 b) does not apply).
+* `art55_expired_cert_worse_than_none`: depends on the reading. Art. 55 n.º 2 makes curable only «A
+  nulidade prevista na alínea b) do número anterior», that of the act «Sem a emissão do certificado
+  de admissibilidade de firma ou denominação». N.º 1 a) is about the act «Com inobservância do
+  disposto nos n.os 1 e 3 do artigo 53.º», whose n.º 1 fixes the three months of validity.
+  - an expired certificate was issued, so only n.º 1 a) applies: the act stays null even if a valid
+    certificate is presented the next day, whereas the same act with no certificate ever issued is
+    cured by that presentation;
+  - an expired certificate is the same as none, so n.º 1 b) applies and the nullity can be cured. No
+    defect.
 * `art70_art71_notification_conflict`: art. 70 n.º 6 and art. 71 n.º 1 both regulate the step "Após a distribuição,
   se não houver motivo para rejeição liminar". Art. 70 n.º 6 notifies only third parties "caso ainda não se tenham
   pronunciado"; art. 71 n.º 1 notifies all "terceiros interessados" and also the "director-geral dos Registos e do
@@ -60,7 +65,9 @@ import Law.Prazos.Counting
 * Decreto arts. 4, 5, 13 are spent transitional rules (1998) but are kept as rules.
 * Art. 28 n.os 1-2 and art. 11 n.os 3-4 are encoded as plain Bool conditions; art. 73-B n.º 4 (portaria) is
   organisational and only mentioned.
-* Art. 77 (competence and destination of coimas) is triaged.
+
+## Left out
+* Anexo art. 77 (competence to apply the coimas and their destination): organisational, triaged.
 -/
 
 namespace Law.Acts.DL_129_1998.P007
@@ -210,8 +217,10 @@ def curedBy (s : CertStatus) (actDate : Date) (presented : Option Date) : Bool :
 def nullFinal (s : CertStatus) (actDate : Date) (presented : Option Date) : Bool :=
   nullOnAct s && !curedBy s actDate presented
 
-/-- FINDING. An act with an expired certificate stays null although a valid certificate is presented the next day;
-the same act with no certificate at all is cured by that presentation. -/
+/-- Finding that depends on the reading: if an expired certificate counts as issued, the act stays
+null although a valid certificate is presented the next day, while the same act with no certificate
+at all is cured by that presentation. No defect if an expired certificate is the same as none
+(art. 55 n.º 1 b)). -/
 theorem art55_expired_cert_worse_than_none :
     let act : Date := ⟨2026, 6, 1⟩
     let expired : CertUse := ⟨⟨2026, 1, 1⟩, act, true, false, true⟩

@@ -53,14 +53,22 @@ named inputs (they appear in the `Source:` lines of the definitions that carry t
   "vigor 1900-01-01" of every article is a DB artefact.
 
 ## Findings
-* **Art. 9 n.º 2 lowers the CE coima edges but not the CE classification** (`sac_band_class_mismatch`).
-  For an SAC test driver/operator who is not in a CE art. 81 n.º 3/7 category: at 0,2–0,5 g/l he is fined
-  under 81 n.º 6 a) (250–1250 €) but the infraction is neither grave (CE 145 n.º 1 l): 0,5–0,8 g/l for
-  ordinary drivers) nor muito grave (146 j)), hence leve by CE 136 n.º 2 (no inibição de conduzir, no
-  points); at 0,5–0,8 g/l he gets the 81 n.º 6 b) coima (500–2500 €) but only a *grave* classification,
-  whereas for every CE-listed driver band b) ↔ muito grave (`Codigo.alc_coima_matches_class`).
-  Depends on reading art. 9 n.º 2 as amending only the 81 n.º 6 edges ("Os limites … estabelecidos no
-  n.º 6 do artigo 81.º"), not 145 l)/146 j).
+* `sac_band_class_mismatch`: depends on the reading. Art. 9 n.º 2 lowers to 0,2 g/l and 0,5 g/l, for
+  the SAC test driver and the operator, «Os limites de 0,5 g/l e 0,8 g/l de taxa de álcool no sangue
+  estabelecidos no n.º 6 do artigo 81.º do Código da Estrada […], sendo a violação destes limites
+  punida nos termos do Código da Estrada e legislação complementar». CE arts. 145 n.º 1 l) and 146
+  j), which classify the offence, do not name them.
+  - only the edges of the coima change: whoever is in no CE art. 81 n.º 3 category is fined at
+    0,2–0,5 g/l under 81 n.º 6 a) (250–1250 €), but the offence is neither grave nor muito grave,
+    hence leve by CE 136 n.º 2 (no inibição de conduzir, no points); at 0,5–0,8 g/l the coima is
+    that of 81 n.º 6 b) (500–2500 €) but the classification only grave, while for every driver that
+    the CE lists band b) is muito grave (`Codigo.alc_coima_matches_class`);
+  - «punida nos termos do Código da Estrada» brings the classification too, which follows the
+    reduced limits as it does for the drivers that the CE lists. No defect.
+
+## Left out
+None. The procedural paragraphs covered only as named inputs are listed under the articles
+formalized.
 -/
 
 namespace Law.Acts.DL_113_2026.P007
@@ -138,9 +146,11 @@ theorem sacBand_eq_especial (t : Nat) : sacBand t = Codigo.alcCoimaBand .especia
   unfold sacBand Codigo.alcCoimaBand
   simp only [ceHi, sacLowA, sacLowB, Codigo.crimeT, Codigo.coimaLowA, Codigo.coimaLowB]
 
-/-- FINDING. For an SAC driver not otherwise in a CE-listed category (`Codigo.Driver.comum` in
-CE 145 l) / 146 j)), the coima band and the classification come apart: 0,2–0,5 g/l is fined but
-unclassified (leve), 0,5–0,8 g/l gets the band-b) coima but only a grave classification. -/
+/-- Finding that depends on the reading: if art. 9 n.º 2 changes only the edges of the coima, then
+for an SAC driver not otherwise in a CE-listed category (`Codigo.Driver.comum` in CE 145 l) / 146
+j)) the coima and the classification come apart: 0,2–0,5 g/l is fined but unclassified (leve), and
+0,5–0,8 g/l gets the band-b) coima but only a grave classification. No defect if the referral to the
+CE brings the classification with the reduced limits. -/
 theorem sac_band_class_mismatch :
     (∀ t, 200 ≤ t → t < 500 → sacBand t = 1 ∧ Codigo.alcClass .comum t = 0) ∧
     (∀ t, 500 ≤ t → t < 800 → sacBand t = 2 ∧ Codigo.alcClass .comum t = 2) := by

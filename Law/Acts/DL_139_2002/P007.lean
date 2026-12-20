@@ -40,10 +40,15 @@ Explosivos), batch 007
 * Art. 45 n.º 5: excess = occupancy - permitted; "excedida em 10% ou menos" is `10*excess <= permitted`, etc.
 
 ## Findings
-* Art. 45 n.º 5 b)/c): b) applies «se a lotação for excedida em mais de 10% e até 20%», c) «se a lotação for
-  excedida em 20% ou mais». An excess of exactly 20 % falls under both, with different frames
-  (250-2 500 / 1 000-25 000 EUR vs 500-3 700 / 2 000-40 000 EUR): `excess20_both_tiers`,
-  `excess20_frames_differ`. Depends on reading "até 20%" as inclusive (the ordinary meaning).
+* `excess20_both_tiers`, `excess20_frames_differ`: depends on the reading. Art. 45 n.º 5 b) applies
+  «se a lotação for excedida em mais de 10% e até 20% do valor permitido» and c) «se a lotação for
+  excedida em 20% ou mais do valor permitido». No rule was found in the act that says which one
+  prevails.
+  - «até 20%» includes the 20 %, the ordinary meaning: an excess of exactly 20 %, and only that one,
+    falls under both, with different frames (250-2 500 / 1 000-25 000 EUR and 500-3 700 /
+    2 000-40 000 EUR);
+  - c), which names the 20 % directly, fixes the limit, and «até 20%» stops short of it: a single
+    tier applies. No defect.
 
 ## Notes (not findings)
 * Art. 45 n.ºs 3 and 9 both punish art. 22 n.ºs 1-2, with identical frames (`n3_n9_same_frame`): redundant.
@@ -416,13 +421,15 @@ theorem tiers_cover (p o : Nat) (h : p < o) : tierA p o ∨ tierB p o ∨ tierC 
 /-- Tiers a) and b) are disjoint. -/
 theorem tierA_B_disjoint (p o : Nat) : ¬ (tierA p o ∧ tierB p o) := by unfold tierA tierB; omega
 
-/-- Finding: B and C overlap exactly at an excess of 20 %. -/
+/-- Finding that depends on the reading: if «até 20%» includes the 20 %, tiers b) and c) overlap,
+and only at an excess of exactly 20 %. No defect if c) alone covers that point. -/
 theorem excess20_both_tiers (p o : Nat) : (tierB p o ∧ tierC p o) ↔ (0 < p ∧ (o - p) * 5 = p) := by
   unfold tierB tierC; omega
 
 /-- E.g. 120 kg in a 100 kg unit: both b) and c). -/
 example : tierB 100 120 ∧ tierC 100 120 := by unfold tierB tierC; omega
 
+/-- The frames of tiers b) and c) differ, so the overlap at 20 % matters. -/
 theorem excess20_frames_differ (w : Who) : frame .n5b w ≠ frame .n5c w := by cases w <;> decide
 
 /-! ## [anexo] art. 46 — accessory sanctions -/

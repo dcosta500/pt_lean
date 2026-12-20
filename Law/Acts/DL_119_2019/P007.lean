@@ -51,12 +51,15 @@ import Law.Coimas.Ambiente
 * Art. 13-B: a pronouncement after the 20 days does not extinguish the procedure (`late_unfavourable_no_effect`).
 
 ## FINDINGS
-* Art. 24 n.º 2 a) («A cedência de ApR a utilizadores sem licença») — a licensed centralised producer who supplies a
-  user operating lawfully under the CPP of art. 13-A n.º 1 (e.g. golf course irrigation) supplies a "utilizador sem
-  licença": art. 3 j)/k)/g) distinguish licences from the CPP, and n.º 1 a) of the same article was widened to "sem
-  licença ou sem a prestação de comunicação prévia com prazo" while n.º 2 a) was not. Read literally, a lawful
-  supply is a grave offence (`cedencia_literal_punishes_lawful_cpp_supply`,
-  `cedencia_readings_differ_iff`). Depends on reading "licença" in its defined sense (art. 3 k)).
+* `cedencia_literal_punishes_lawful_cpp_supply`, `cedencia_readings_differ_iff`: depends on the
+  reading. Art. 24 n.º 2 a) makes a grave offence of «A cedência de ApR a utilizadores sem licença»,
+  while n.º 1 a) says «sem licença ou sem a prestação de comunicação prévia com prazo, nos casos
+  previstos no artigo 13.º-A».
+  - «licença» has its defined sense (art. 3 k)), which is not the CPP (art. 3 g)): a licensed
+    centralised producer who supplies a user operating lawfully under the CPP of art. 13-A n.º 1
+    (e.g. golf course irrigation) commits a grave offence by a lawful supply;
+  - «sem licença» means without the title that the use requires, and whoever made the CPP has it:
+    that supply is not an offence. No defect.
 
 ## Notes (not findings)
 * Art. 21 n.º 3 keeps "os documentos de transporte referidos no número anterior", but transport documents are in
@@ -426,12 +429,15 @@ def cedenciaLiteral (t : UserTitle) : Bool := t != .useLicence
 /-- Purposive reading: only users with no title at all (neither licence nor CPP). -/
 def cedenciaPurposive (t : UserTitle) : Bool := t == .none
 
+/-- The two readings of «sem licença» differ only for the user with a CPP. -/
 theorem cedencia_readings_differ_iff (t : UserTitle) :
     cedenciaLiteral t ≠ cedenciaPurposive t ↔ t = .cpp := by
   cases t <;> decide
 
-/-- FINDING: a CPP use lawful under art. 13-A n.º 1 (licensed centralised producer, listed use) is a "cedência a
-utilizador sem licença" under the literal reading of art. 24 n.º 2 a). -/
+/-- Finding that depends on the reading: if «licença» in art. 24 n.º 2 a) has the defined sense of
+art. 3 k), supplying a CPP use that is lawful under art. 13-A n.º 1 (licensed centralised producer,
+listed use) is a grave offence. No defect if it means the title that the use requires
+(`cedenciaPurposive`). -/
 theorem cedencia_literal_punishes_lawful_cpp_supply :
     cppUseRegime true true = true ∧ cedenciaLiteral .cpp = true ∧ classOf .cedenciaUnlicensed = .grave := by
   decide

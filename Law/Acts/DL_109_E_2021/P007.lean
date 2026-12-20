@@ -36,12 +36,16 @@ signs of contraordenação).
   revision, gravity of the fact) are Bool inputs.
 
 ## Findings
-* Anexo art. 6 n.os 6, 7 and 8 impose publicity and communication of "o PPR e os relatórios previstos no n.º 3", but
-  n.º 3 (group PPR) provides for no report; the control reports are in n.º 4. Read literally, the duty to publish and
-  communicate the control reports is empty, while anexo art. 20 n.º 3 c) and d) punish the failure to publish /
-  communicate "os respetivos relatórios de controlo, nos termos do n.º 6 / dos n.os 7 e 8". Theorems
-  `art6_n3_has_no_reports`, `art6_literal_publicity_misses_control_reports`, `art20_n3c_needs_control_reports`.
-  Compare art. 7 n.º 6, where "relatório previsto no n.º 3" does point to a report (`art7_reference_resolves`).
+* `art6_n3_has_no_reports`, `art6_literal_publicity_misses_control_reports`,
+  `art20_n3c_needs_control_reports`: anexo art. 6 n.os 6, 7 and 8 have the wrong reference. They are
+  about the PPR and the «relatórios previstos no n.º 3», but n.º 3 (group PPR) provides for no
+  report; the control reports are in n.º 4. Only the reference is wrong, and the duty is not empty:
+  anexo art. 20 n.º 3 c) punishes not publishing the «respetivos relatórios de controlo aos
+  trabalhadores, nos termos do n.º 6 do artigo 6.º», and d) not communicating them under n.os 7 and
+  8, so n.º 4 is meant. In art. 7 n.º 6 the «relatório previsto no n.º 3» does exist
+  (`art7_reference_resolves`). The database gives anexo art. 6 in its original wording; DL 70/2025,
+  which amended the decree, is not in it, so it was not checked whether that act corrects the
+  reference.
 
 ## Notes (not findings)
 * Decreto art. 9-B n.º 5 reads "mandado" for "mandato" (slip). N.º 6 caps interim functions at 90 days ("não deverá
@@ -378,7 +382,9 @@ def pprRecipients : EntityKind → List Recipient
 
 theorem art6_n3_has_no_reports : reportsOfN3 = [] := rfl
 
-/-- Finding: read literally, n.º 6 covers no control report at all. -/
+/-- Finding: anexo art. 6 n.º 6 refers to n.º 3 where n.º 4 is meant. With the printed number it
+would reach no control report; with n.º 4 it reaches both. It is not claimed that the duty is
+empty. -/
 theorem art6_literal_publicity_misses_control_reports :
     PPRDoc.interimReport ∉ art6PublicityLiteral ∧ PPRDoc.annualReport ∉ art6PublicityLiteral ∧
     PPRDoc.interimReport ∈ art6PublicityCorrected ∧ PPRDoc.annualReport ∈ art6PublicityCorrected := by decide
@@ -429,8 +435,9 @@ def art20SanctionedDocs : N3Offence → List PPRDoc
   | .noPublicityPlanReports | .noCommunicationPlanReports => [.plan, .interimReport, .annualReport]
   | _ => []
 
-/-- Finding: art. 20 n.º 3 c) punishes not publishing control reports "nos termos do n.º 6", but the literal n.º 6
-duty covers none. -/
+/-- Why n.º 4 is meant: anexo art. 20 n.º 3 c) punishes not publishing the control reports «nos
+termos do n.º 6 do artigo 6.º», and the printed number would leave the annual report out of that
+n.º 6. -/
 theorem art20_n3c_needs_control_reports :
     ∃ d ∈ art20SanctionedDocs .noPublicityPlanReports, d ∉ art6PublicityLiteral :=
   ⟨.annualReport, by decide, by decide⟩
