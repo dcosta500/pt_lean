@@ -64,8 +64,8 @@ import Law.Common
   a concessão da dispensa», where it can only mean that the requirements are met again. Under n.º 6
   whoever exceeds the limits loses the dispensation, and n.º 7 is about those who «podem voltar a
   beneficiar» from it. Only the wording is claimed. The theorems compute the literal text, which
-  nobody would defend: it never agrees with the intended one (`regain_readings_disjoint`), and would
-  keep the dispensation of an entity that exceeds the limits in every period
+  nobody would defend: the two never both apply (`regain_readings_disjoint`), and the literal one
+  would keep the dispensation of an entity that exceeds the limits in every period
   (`literal_regain_keeps_persistent_exceeder_exempt`).
 
 ## Left out
