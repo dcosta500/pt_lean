@@ -616,8 +616,10 @@ information on the start of works, and (when due) cessions and fees paid before 
 def preStartDutiesDone (termo publicity startInfo cessionsDueAndDone feesDueAndPaid : Bool) : Bool :=
   termo && publicity && startInfo && cessionsDueAndDone && feesDueAndPaid
 
-/-- A loteamento or urbanização of a local authority or its association outside the area of a plan is not exempt under any
-alínea of n.º 1, although n.º 3 regulates it and n.º 8 treats it as "prevista no presente artigo". -/
+/-- Finding that depends on the reading. A loteamento or urbanização of a local authority or its
+association outside the area of a plan is not exempt under any alínea of n.º 1, although n.º 3
+regulates it and n.º 8 speaks of the operations «previstas no presente artigo». No defect if n.º 3
+is not an exemption but a duty that adds to licensing. -/
 theorem n3_operations_not_exempt_by_n1 (o : Op7) (m : Bool) (h1 : o.promoter = .local m false)
     (h2 : o.coveredByTerritorialPlan = false) (h3 : o.kind = .lot ∨ o.kind = .urbanisation) :
     o.exempt = false ∧ authorisationRequired o = true := by

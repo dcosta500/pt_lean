@@ -58,12 +58,16 @@ the discretionary power of n.º 1 does not depend on it.)
     entidade em causa não pertencentes ao mesmo grupo de resolução», so b) is the own funds issued
     to them; and a) may be read like the parallel rule of 138-AQ n.º 6 b), «emitidos ou celebrados a
     favor daquela entidade», as in `termoA_coerente`. Both amounts then exist. No defect.
-* `mrel_sem_proposta_sem_prazo`, against `geral_silencio_tem_prazo` (138-AL n.º 12): when the parent stays silent, n.º 12
-  a) ii) gives the authorities one month; n.º 12 b) counts its 15 days only "a contar da apresentação dos elementos
-  referidos no n.º 9", with no rule for a parent that presents nothing. The period never starts, so neither n.º 14 nor the
-  individual decision of n.º 15 ("na falta de uma decisão conjunta nos prazos referidos no n.º 12") is ever
-  triggered, in the more urgent of the two procedures. Depends on reading n.ºs 12, 14 and 15 literally; a joint
-  decision remains possible at any time.
+* `mrel_sem_proposta_sem_prazo`, against `geral_silencio_tem_prazo` (138-AL n.º 12): depends on the
+  reading. When the parent stays silent, n.º 12 a) ii) gives the authorities one month «a contar do
+  termo do prazo estabelecido no n.º 6»; n.º 12 b) counts its 15 days «a contar da apresentação dos
+  elementos referidos no n.º 9» and says nothing about a parent that presents none, although n.º 9
+  obliges it to do so within 15 days.
+  - to the letter, the period of b) does not start without that presentation, so neither n.º 14 nor
+    the individual decision of n.º 15 («Na falta de uma decisão conjunta nos prazos referidos no
+    n.º 12») is triggered by the silence. A joint decision remains possible at any time;
+  - the 15 days of b) count from the end of the 15 days of n.º 9, as a) ii) does for the general
+    procedure: n.ºs 14 and 15 then apply as usual. No defect beyond the missing words in b).
 * `periodo_um_ano_divergencia` (138-AV n.º 8 b)): the increase looks at "um período **inferior** a
   um ano", while the amount it adjusts (n.º 6) and the same rule for subsidiaries (138-BD n.º 8 b))
   say "não superior a um ano". Depends on the reading. If the period of n.º 8 b) is the same one as
@@ -364,8 +368,10 @@ the individual one reasoned and taken with regard to the other authorities' opin
 def decisaoDefinitivaRegular (conjunta fundamentada notificadaEmpresaMae atendePareceres : Bool) : Bool :=
   fundamentada && (if conjunta then notificadaEmpresaMae else atendePareceres)
 
-/-- **Finding.** In the MREL procedure, if the parent presents nothing, no day ever comes on which BdP is called to decide
-individually: with no joint decision it stays in conciliation for ever, even if a question is put to the EBA. -/
+/-- **Finding that depends on the reading.** In the MREL procedure, if the parent presents nothing
+and the period of n.º 12 b) starts only with that presentation (`prazoDecisaoConjunta` encodes this
+reading), no day comes on which BdP is called to decide individually, even if a question is put to
+the EBA. No defect if the period then counts from the end of the 15 days of n.º 9. -/
 theorem mrel_sem_proposta_sem_prazo (c : Contagem) (rececao hoje : Date) (abe : Option QuestaoABE) :
     passo c (prazoDecisaoConjunta c .mrel rececao none) none abe hoje = .prossegueConciliacao := by
   cases abe <;> simp [passo, prazoDecisaoConjunta, questaoTempestiva]

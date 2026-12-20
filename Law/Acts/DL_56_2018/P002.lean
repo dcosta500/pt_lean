@@ -34,8 +34,7 @@ import Law.Prazos.Counting
 * 60 n.º 1 b) i): "respetivamente" is read as measuring an increase from the last increase and a reduction from the last
   reduction (reductions of the first part of n.º 3 are not counted), or from the constitution if there is none.
 * 62 n.º 12 cites "alínea a) do n.º 10" and "alínea c) do n.º 10", and 62 n.º 5 puts the redemption "ao abrigo do n.º 2":
-  the definitions follow the evident targets (n.º 9 a) and c); n.º 3), see findings and
-  observations.
+  the definitions follow the evident targets (n.º 9 a) and c); n.º 3), see the observations.
 * 71 n.º 9: "as atividades referidas na alínea a) do n.º 2 do artigo 68.º e na alínea b) do artigo 69.º" is read as
   either activity sufficing.
 * 77 n.º 1 and n.º 2: a request by the manager needs the documents to provide for it and the interests unaffected; a
@@ -47,11 +46,16 @@ import Law.Prazos.Counting
   articles of this Regime are not followed: 51 n.º 2 and n.º 5 are encoded on their own.
 
 ## Findings
-* `art62_n12_refs_missing`: art. 62 n.º 12 a) cites "a deliberação dos participantes referida na alínea a) do n.º 10" and
-  b) "o pedido referido na alínea c) do n.º 10"; n.º 10 has no alíneas, while n.º 9 has a) (the resolution) and c) (the
-  request for admission), which is what n.º 12 describes. Depends on reading n.º 12 as meant for n.º 9.
+None. Anexo II republishes the RGOIC, which DL 27/2023 art. 9.º a) revoked («São revogados: a) O
+RGOIC»), in force since 2023-05-29; the DB prints it here without that mark.
 
 ## Observations (not findings)
+* `art62_n12_refs_missing`: in this annex, art. 62 n.º 12 a) cites the resolution «referida na
+  alínea a) do n.º 10» and b) the request «referido na alínea c) do n.º 10»; n.º 10 has no alíneas,
+  while n.º 9 has a) (the resolution) and c) (the request for admission). Withdrawn as a finding:
+  the slip is only in the republication of 2018. The republished law, Lei 16/2015 [anexo] art. 62
+  n.º 12, has «alínea a) do n.º 9» and «alínea c) do n.º 9», and the regime is revoked since
+  2023-05-29.
 * Art. 62 n.º 5 (`art62_n5_cites_n2`): this annex, which republishes the regime approved by Lei
   16/2015, has "cujo resgate seja pedido ao abrigo do disposto no n.º 2" (the communication to the
   CMVM), but the republished law itself, Lei 16/2015 [anexo] art. 62 n.º 5, has "ao abrigo do
@@ -763,8 +767,9 @@ theorem window_may_close_before_effect :
 def art62Alineas : Nat → Nat
   | 4 => 3 | 9 => 3 | 12 => 2 | _ => 0
 
-/-- Finding. 62 n.º 12 a) cites "alínea a) do n.º 10" and n.º 12 b) cites "alínea c) do n.º 10"; n.º 10 has no alíneas,
-while n.º 9 has a) (the resolution) and c) (the request for admission), which is what n.º 12 describes. -/
+/-- 62 n.º 12 a) cites "alínea a) do n.º 10" and n.º 12 b) cites "alínea c) do n.º 10"; n.º 10 has
+no alíneas, while n.º 9 has a) (the resolution) and c) (the request for admission). Not a finding:
+Lei 16/2015 [anexo] art. 62 n.º 12 cites n.º 9, and DL 27/2023 revoked the regime. -/
 theorem art62_n12_refs_missing : art62Alineas 10 = 0 ∧ 1 ≤ art62Alineas 9 ∧ 3 ≤ art62Alineas 9 := by decide
 
 /-- The paragraph of art. 62 that holds the right of redemption: n.º 3. 62 n.º 5 puts the redemption
