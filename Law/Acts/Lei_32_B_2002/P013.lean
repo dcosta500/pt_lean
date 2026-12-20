@@ -55,11 +55,12 @@ import Law.Common
   "até 60 dias após o final de cada trimestre".
 
 ## Findings
-* 53 n.º 5: «Os limites referidos no n.º 2 incluem as antecipações já efectuadas em anos anteriores». The limits
-  are in n.º 3; n.º 2 only describes the FEOGA-Garantia operations. Read literally (the n.º 3 b) limit, the only
-  one that mentions "as antecipações referidas no n.º 2"), prior-year advances count only against the 300 M€
-  FEOGA ceiling, so prior-year FEDER / Cohesion advances fall outside the 900 M€ ceiling.
-  `readings53_differ` exhibits a case lawful under the literal reading and unlawful under the n.º 3 reading.
+* 53 n.º 5 says «Os limites referidos no n.º 2 incluem as antecipações já efectuadas em anos
+  anteriores», but n.º 2 has no limits: it only has the FEOGA - Garantia operations regularized. The
+  limits are in n.º 3 («não podem […] exceder em cada momento»). Only the wrong reference is claimed
+  (n.º 2 for n.º 3). That the FEDER and Cohesion advances of earlier years stay outside the 900 M€
+  ceiling is the literal result of the wrong number, which nobody would defend; `readings53_differ`
+  gives a case where the two numbers lead to different answers.
 
 ## Left out
 2 n.º 4-6 beyond the minister's despacho (redistribution and degree of release are discretionary), 4 n.º 2-4
@@ -515,8 +516,10 @@ def advancesOk (rd : Reading53) (a b pa pb : Cents) (compensationAuthorized : Bo
     (if compensationAuthorized then decide (a' + b' ≤ capFeder + capFeoga)
      else decide (a' ≤ capFeder ∧ b' ≤ capFeoga))
 
-/-- Finding: the two readings of n.º 5 differ — 800 M€ of FEDER advances this year with 200 M€ from prior years
-are lawful under the literal reading but exceed the 900 M€ ceiling under the intended one. -/
+/-- Finding: 53 n.º 5 cites n.º 2 where the limits are in n.º 3. 800 M€ of FEDER advances this year
+with 200 M€ from earlier years pass with the number as printed and exceed the 900 M€ ceiling with
+the corrected one. Only the wrong reference is claimed, not that the advances stay outside the
+ceiling. -/
 theorem readings53_differ :
     advancesOk .literal 80000000000 0 20000000000 0 false = true ∧
     advancesOk .intended 80000000000 0 20000000000 0 false = false := by decide

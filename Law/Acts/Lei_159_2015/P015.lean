@@ -42,12 +42,15 @@ import Law.Prazos.Counting
   where execution is deferred (art. 86 n.º 2: registration suspended), a case the statute does not address.
 
 ## Findings
-* `cadastro_lighter_sanction_kept_longer`: art. 89 n.º 1 records the repreensão registada ("salvo a de
-  advertência") and no provision of these articles ever removes it, while n.º 4 erases any suspension up to two
-  years five years after it was served. A member punished with the lighter repreensão keeps the entry forever; one
-  punished with up to two years of suspension has a clean record after five years. Depends on reading n.º 4 as the
-  only elimination rule (none other in arts. 76–106 of the annex, checked by epigraph; art. 78 sends only procedure
-  to the LTFP).
+* `cadastro_lighter_sanction_kept_longer`: depends on the reading. By art. 89 n.º 1 the record has
+  «as sanções disciplinares, salvo a de advertência», so also the repreensão registada. N.º 4 only
+  erases «As sanções de suspensão do exercício profissional até dois anos», five years after they
+  are served.
+  - n.º 4 is the only elimination rule (no other in arts. 76–106 of the annex, checked by epigraph;
+    art. 78 sends only procedure to the LTFP): the repreensão stays for good, and the heavier
+    suspension does not;
+  - if the heavier sanction is erased after five years, so is the lighter one, a fortiori. No
+    defect.
 
 ## Left out
 Art. 89 n.ºs 2–3 (who manages the record, communication of convictions) are organisational; 106 n.º 1 (subjection
@@ -144,8 +147,10 @@ theorem elimination_scope (s : Sanction) (hw : s.wellFormed = true) :
     simp [Sanction.wellFormed] at hw
     simp [inRecord, recorded, eliminated, Sanction.isSuspension, Sanction.length]; omega
 
-/-- FINDING. The repreensão registada stays in the record forever, while any suspension of up to two years
-(strictly heavier, art. 79 n.º 1 c)/d)) is erased five years after it is served. -/
+/-- Finding that depends on the reading: if art. 89 n.º 4 is the only elimination rule, the
+repreensão registada stays in the record for good, while any suspension of up to two years (strictly
+heavier, art. 79 n.º 1 c)/d)) is erased five years after it is served. No defect if n.º 4 also
+covers, a fortiori, the lighter sanction. -/
 theorem cadastro_lighter_sanction_kept_longer :
     (∀ k, inRecord .repreensao k = true) ∧
     (∀ s : Sanction, s.isSuspension = true → s.length ≤ 24 → ∀ k, 60 ≤ k → inRecord s k = false) := by

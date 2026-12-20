@@ -43,12 +43,17 @@ import Law.Profissoes.Ordens
   n.º 4 always a technical assessment), whose 5 years are imported from `Law.Profissoes.Ordens`.
 
 ## Findings
-* `compulsory_a_never_assessed`: 170.º n.º 5 requires a technical assessment only for «cancelamento voluntário de
-  inscrição por período superior a cinco anos». A ROC cancelled compulsorily under 168.º a) can only return after
-  at least five years (n.º 2), yet is never assessed, while a ROC who left voluntarily for more than five years is,
-  as is one returning after expulsion (111.º n.º 4) or after a suspension over five years (169.º n.º 4).
-  Depends on reading n.º 5 literally (only voluntary cancellations) and on the inquiry of n.º 3 not covering
-  technical knowledge.
+* `compulsory_a_never_assessed`: depends on the reading. Art. 170 n.º 5 requires «uma avaliação dos
+  conhecimentos técnicos indispensáveis ao exercício da profissão» only «Nos casos de cancelamento
+  voluntário de inscrição por período superior a cinco anos». A ROC cancelled compulsorily under
+  art. 168 a) can only return after five years, and must meet «os requisitos gerais estabelecidos no
+  artigo 148.º» (n.º 2), which include the admission exam and the training period (art. 148 n.º 1
+  d), e)).
+  - the exam and the training done before the first registration are enough: that ROC returns with
+    no new assessment, unlike the one who left voluntarily for more than five years, the one who
+    returns after expulsion (111.º n.º 4) or after a suspension over five years (169.º n.º 4);
+  - n.º 1 waives d) and e) only after a voluntary cancellation, so here they have to be done again,
+    and the inquiry of n.º 3 checks it: the knowledge is assessed. No defect.
 
 ## Left out
 Representation of the company in liquidation (145 n.ºs 1-3), the CMVM regulatory power (148 n.º 4), the
@@ -294,8 +299,11 @@ def reportInTime (daysAfterReferral extension : Nat) (justified : Bool) : Bool :
 filed three years after notification of the refusal (no limit on the number of renewals, unlike 111.º n.º 5). -/
 def newRequestAllowed (monthsSinceRefusalNotice : Nat) : Bool := monthsSinceRefusalNotice ≥ 36
 
-/-- FINDING. Every admissible re-inscription after a 168.º a) cancellation comes after at least five years, yet
-is never preceded by a technical assessment, while a voluntary leaver absent for any longer time, a returning expelled ROC, and a ROC lifting a suspension of the same length all are assessed. -/
+/-- Finding that depends on the reading: a re-inscription after a 168.º a) cancellation comes after
+at least five years and 170.º n.º 5 does not ask for a technical assessment, while a voluntary
+leaver absent for any longer time, a returning expelled ROC, and a ROC lifting a suspension of the
+same length are assessed. No defect if n.º 2 requires the exam and the training of art. 148 again.
+-/
 theorem compulsory_a_never_assessed (m : Nat) (a : Applicant) (d g : Bool)
     (h : reinscriptionAdmissible .compulsoryA m a d g = true) :
     60 ≤ m ∧ reinscriptionAssessment .compulsoryA m = false ∧

@@ -3,8 +3,8 @@ import Law.Common
 /-!
 # Lei n.º 13/2006 (transporte colectivo de crianças) — batch 007
 
-Articles formalized (context `corpo`): 1, 3, 4, 5, 5-A, 6, 7, 8, 10, 12, 20, 22, 24, 25, 28, 29.
-Nothing triaged.
+## Articles formalized
+Context `corpo`: 1, 3, 4, 5, 5-A, 6, 7, 8, 10, 12, 20, 22, 24, 25, 28, 29. Nothing triaged.
 
 ## Modelling choices and readings
 * Art. 1 "crianças e jovens até aos 16 anos": two readings are encoded, inclusive (age ≤ 16) and exclusive
@@ -56,11 +56,15 @@ Nothing triaged.
   (`revocable_yet_idoneous`). "É aplicável" is read as permitting, not mandating, cassação, so no conflict.
 
 ## Findings
-* Art. 20 n.º 4: «As contra-ordenações leves são punidas com coima entre (euro) 150 e (euro) 1000» — the light frame
-  reaches the minimum of the very serious frame (n.º 2, 1000 €) and exceeds the minimum of the serious frame (n.º 3,
-  500 €): failing to show the dístico (art. 19 n.º 3 d), leve) can cost as much as running the business without an
-  alvará (art. 19 n.º 3 a), muito grave). Theorems `leve_max_eq_muitoGrave_min`, `leve_fine_exceeds_grave_fine`,
-  `dístico_vs_alvara_same_fine`. Depends on reading the three tiers as meant to be graduated.
+* `leve_max_eq_muitoGrave_min`, `leve_fine_exceeds_grave_fine`, `dístico_vs_alvara_same_fine`:
+  depends on the reading. By art. 20 n.º 4 the light infractions have a coima «entre (euro) 150 e
+  (euro) 1000», by n.º 3 the serious ones «entre (euro) 500 e (euro) 1500» and by n.º 2 the very
+  serious ones «entre (euro) 1000 e (euro) 3000».
+  - the three frames should be graduated with no overlap: failing to show the dístico (art. 19 n.º 3
+    d), leve) can cost as much as running the business without an alvará (a), muito grave), and more
+    than a serious infraction;
+  - frames may overlap, and within each one the coima is set by the gravity of the case: this is an
+    ordinary overlap. No defect.
 
 ## Left out
 Art. 6 n.º 2 (training duty of the Government), art. 6 n.º 1 portaria conditions, art. 5 n.º 4-6 (models of
@@ -255,14 +259,17 @@ def fineLawful (g : Gravity) (fine : Cents) : Prop := (frame g).1 ≤ fine ∧ f
 
 instance (g : Gravity) (x : Cents) : Decidable (fineLawful g x) := by unfold fineLawful; infer_instance
 
+/-- Finding that depends on the reading: the maximum for a light infraction is the minimum for a
+very serious one. It is a defect only if the frames of art. 20 should not overlap. -/
 theorem leve_max_eq_muitoGrave_min : (frame .leve).2 = (frame .muitoGrave).1 := by decide
 
-/-- A light offence can lawfully be fined more than a serious one. -/
+/-- Under that same reading: a light offence can lawfully be fined more than a serious one. -/
 theorem leve_fine_exceeds_grave_fine :
     ∃ x y : Cents, fineLawful .leve x ∧ fineLawful .grave y ∧ x > y :=
   ⟨100000, 50000, by decide, by decide, by decide⟩
 
-/-- Not showing the dístico (d), leve) and operating without alvará (a), muito grave) share the fine 1000 €. -/
+/-- Under that same reading: not showing the dístico (d), leve) and operating without alvará (a),
+muito grave) share the fine 1000 €. -/
 theorem dístico_vs_alvara_same_fine :
     gravity .d = .leve ∧ gravity .a = .muitoGrave ∧
       fineLawful (gravity .d) 100000 ∧ fineLawful (gravity .a) 100000 := by decide

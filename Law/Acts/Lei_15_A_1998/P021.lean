@@ -39,13 +39,15 @@ import Law.Common
   artefact, no effect).
 
 ## Findings
-* `postponed_count_conflict`: after a postponed vote (art. 122 n.º 1 a): new vote on `R + 7`), art. 156 n.º 2 has
-  the *intermediate* assembly meet "no 2.º dia seguinte ao da votação" (`R + 9`) to complete the count, while
-  art. 171 n.ºs 1 – 2 (applicable also to nullity, n.º 4) says the intermediate count ignores the missing station and
-  that the outstanding intermediate operations belong to the *general* assembly, meeting "no dia seguinte ao da
-  votação" (`R + 8`). The same operation is assigned to two bodies on two different days. Depends on reading
-  neither provision as displacing the other (if art. 171 prevails as "Regras especiais", art. 156 n.º 2 never
-  applies).
+* `postponed_count_conflict`: depends on the reading. After a postponed vote (art. 122 n.º 1 a): new
+  vote on `R + 7`), by art. 156 n.º 2 the intermediate assembly «reúne no 2.º dia seguinte ao da
+  votação para completar as operações de apuramento» (`R + 9`). By art. 171 n.º 2 the intermediate
+  operations «ainda não efectuadas» «competem à assembleia de apuramento geral, que se reúne para o
+  efeito no dia seguinte ao da votação» (`R + 8`); n.º 4 extends it to nullity.
+  - neither rule displaces the other: the same operation belongs to two bodies on two different
+    days;
+  - art. 171, «Regras especiais de apuramento», prevails: the general assembly completes the count
+    and art. 156 n.º 2 is not applied. No defect.
 
 ## Other theorems
 * `intermediate_acta_slack`: if the intermediate count ends within art. 157 n.º 2's 48 h after its start, its acta is
@@ -300,6 +302,9 @@ def byArt156 (V : Nat) : Body × Nat := (.intermediateAssembly, intermediateReco
 /-- Art. 171 n.º 2: who completes the outstanding intermediate count, and when. -/
 def byArt171 (V : Nat) : Body × Nat := (.generalAssembly, generalCompletesDay V)
 
+/-- Finding that depends on the reading: if neither art. 156 n.º 2 nor art. 171 displaces the other,
+the count after a postponed vote belongs to two bodies on two days. No defect if art. 171 prevails.
+-/
 theorem postponed_count_conflict (R : Nat) :
     let V := postponedVoteDay R
     byArt156 V = (.intermediateAssembly, R + 9) ∧ byArt171 V = (.generalAssembly, R + 8) ∧

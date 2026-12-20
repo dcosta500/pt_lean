@@ -43,10 +43,14 @@ import Law.Profissoes.Ordens
 ## Findings
 * `art72_dominated_by_art91n4`, `art72_gap_months`: for non-EIP audits art. 72 n.º 1 b) bars membership of the
   administration for one year, but art. 91 n.º 4 bars it for two years; the one-year period has no effect.
-* `art142_vs_art118`: art. 142 n.º 2 a) says dissolution "produz-se" when the art. 118 requirements cease, while
-  art. 118 n.ºs 3-4 give a preventive suspension and 60 days to regularize before cancellation (and 142 n.º 3 gives a
-  sole remaining ROC partner 180 days). Under the literal reading of 142 n.º 2 a) the firm is dissolved on a day on
-  which 118 still lets it regularize.
+* `art142_vs_art118`: depends on the reading. By art. 142 n.º 2 a) the dissolution «produz-se» «Se
+  deixarem de estar cumpridos os requisitos previstos no artigo 118.º». By art. 118 n.ºs 3 and 4 the
+  registration of that firm is suspended, and is cancelled only if the situation is not regularized
+  «no prazo de 60 dias a contar da notificação da suspensão».
+  - art. 142 n.º 2 a) takes effect as soon as a requirement fails: the firm is dissolved on a day on
+    which art. 118 still lets it regularize;
+  - art. 118 n.ºs 3 and 4 are the special rule that says when the failure becomes final: the firm is
+    dissolved only after the 60 days. No defect.
 
 ## Left out
 Record-keeping contents (75 n.ºs 1-2, 4-10, 12; 77 n.ºs 12-14), the CMVM's supervisory powers, the procedural
@@ -472,8 +476,9 @@ def dissolved142 (meets118 cancelled allDead : Bool) : Bool := !meets118 || canc
 failing notification the Ordem requests it in the next 30 days. -/
 def soleROCDeadlines (d : Nat) : Nat × Nat × Nat := (d + 180, d + 210, d + 240)
 
-/-- Finding: under the literal reading of art. 142 n.º 2 a), a firm that stops meeting art. 118 is dissolved, while
-art. 118 n.ºs 3-4 keep it merely suspended (not cancelled) up to 60 days after notification. -/
+/-- Finding that depends on the reading: if art. 142 n.º 2 a) takes effect at once, a firm that
+stops meeting art. 118 is dissolved, while art. 118 n.ºs 3-4 keep it merely suspended up to 60 days
+after notification. No defect if the dissolution waits for the end of those 60 days. -/
 theorem art142_vs_art118 (notified t : Nat) (h : t ≤ notified + 60) :
     dissolved142 false false false = true ∧ status118 false notified t none = .suspended := by
   simp [dissolved142, status118, h]
