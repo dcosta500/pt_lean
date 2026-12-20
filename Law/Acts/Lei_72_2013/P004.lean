@@ -53,7 +53,8 @@ cycles: riding, passengers, cargo, lights, light failure), 97 (animals), 99 to 1
   quadriciclo nor automóvel (`quatro_rodas_sem_classe`, `exemplo_sem_classe`) and some for goods are
   both (`quatro_rodas_duas_classes`, `exemplo_duas_classes`). The gap needs 107 n.º 4 to be
   exhaustive. If "veículo dotado de quatro rodas" is the definition, and a) and b) only divide the
-  class, it disappears (`quatro_rodas_sem_lacuna`). The overlap disappears if 107 n.º 4 prevails
+  class, it disappears (`quatro_rodas_sem_lacuna`), but then every automóvel with exactly four
+  wheels is also a quadriciclo. The overlap disappears if 107 n.º 4 prevails
   over 105 as the special rule (`quatro_rodas_sem_sobreposicao`). The Code defines neither "tara"
   nor "massa sem carga"; both cases remain if they are the same quantity
   (`exemplos_com_a_mesma_massa`).
@@ -887,7 +888,8 @@ theorem quatro_rodas_duas_classes (v : Veiculo) (h : v.rodas = 4) (p : v.viaPubl
       v.massaSemCarga ≤ limiteMassaPesado v.uso ∧ 550000 < v.tara ∧ 25000 < v.velMax := by
   simp [cabeEmPesado, automovel, h, p]
 
-/-- A passenger four-wheeler of 455 kg unladen, whose tara is 540 kg with 10 kg of fluids and a 75 kg driver, is in no class. -/
+/-- A passenger four-wheeler of 455 kg unladen and tara of 540 kg is in no class. The gap does not
+need the two masses to differ: see `exemplos_com_a_mesma_massa`. -/
 theorem exemplo_sem_classe :
     let v : Veiculo := ⟨4, true, .ignicaoComandada, 400000, 15000, 80000, 455000, 540000, .passageiros, true⟩
     quadriciclo v = none ∧ automovel v = false := by decide
@@ -911,7 +913,8 @@ theorem exemplos_com_a_mesma_massa :
 are enough for a quadriciclo and a) and b) only divide the class. -/
 def quadricicloSoPelasRodas (v : Veiculo) : Bool := v.rodas == 4
 
-/-- In that reading no four-wheeler is without a class. -/
+/-- In that reading no four-wheeler is without a class. This holds by construction: the definition
+asks only for the four wheels. -/
 theorem quatro_rodas_sem_lacuna (v : Veiculo) (h : v.rodas = 4) :
     quadricicloSoPelasRodas v = true ∨ automovel v = true := by
   simp [quadricicloSoPelasRodas, h]
@@ -920,7 +923,8 @@ theorem quatro_rodas_sem_lacuna (v : Veiculo) (h : v.rodas = 4) :
 reading in which 107 n.º 4 prevails as the special rule. -/
 def automovelSalvoQuadriciclo (v : Veiculo) : Bool := automovel v && (quadriciclo v).isNone
 
-/-- In that reading no vehicle is both. -/
+/-- In that reading no vehicle is both. This holds by construction: the definition leaves out every
+quadriciclo. -/
 theorem quatro_rodas_sem_sobreposicao (v : Veiculo) (h : (quadriciclo v).isSome = true) :
     automovelSalvoQuadriciclo v = false := by
   cases hq : quadriciclo v <;> simp_all [automovelSalvoQuadriciclo]

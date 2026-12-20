@@ -361,7 +361,9 @@ theorem art155_limiar_exato (e : Contratos.Entidade) (v : Nat) (q : Bool) :
       ↔ v = euThr (.bens e) := by
   cases e <;> cases q <;> simp [urgente155, adjDe, limiar, admissible] <;> omega
 
-/-- The other reading: with an EU notice, article 20 n.º 1 a) allows the tender at any value. -/
+/-- The other reading: with an EU notice, article 20 n.º 1 a) allows the tender at any value. This
+is a clause of the definition of `admissible`. It does not mention `urgente155`, but as it holds for
+every value, it holds for all those that article 155 a) accepts, the threshold included. -/
 theorem art155_com_anuncio_ue (e : Contratos.Entidade) (v : Nat) :
     admissible (.bens e) v .concJOUE = true := by
   cases e <;> rfl

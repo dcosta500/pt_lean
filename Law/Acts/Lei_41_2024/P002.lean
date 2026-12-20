@@ -30,6 +30,9 @@ import Law.Prazos.Counting
 ## Readings
 * Point 22): "mais de 20 % dos interesses de propriedade sobre os seus lucros" is read as the profits of the
   entity-parent itself held outside the group; the strict `>` is used.
+* Point 24): "que não seja" is read as governing only "uma entidade excluída", so the point lists
+  three kinds of parent entity (`isParentEntity`). The reading in which it governs the whole list is
+  `isParentEntityExclusionList`; `parent_entity_readings_differ` gives a case where they differ.
 * Point 27): "variação agregada superior a 75 000 000 EUR" is read as the absolute value of the aggregate variation, so
   that a variation in either direction counts. If only increases were meant, `significantDistortion` is too wide.
 * Point 38): the list a) to d) ends in "; ou", so it is read as alternatives (`qualifiedImputationTax`). The cumulative
@@ -139,7 +142,8 @@ words: an ultimate parent entity that is none of the three listed. -/
 def isParentEntityExclusionList (isUPE isExcluded isIntermediate isPOPE : Bool) : Bool :=
   isUPE && !isExcluded && !isIntermediate && !isPOPE
 
-/-- An intermediate parent entity is a parent entity only if the list is one of kinds. -/
+/-- For an intermediate parent entity the two readings of point 24) differ: it is a parent entity if
+the point lists three kinds, and it is not if "que não seja" governs the whole list. -/
 theorem parent_entity_readings_differ :
     isParentEntity false false true false = true ∧
       isParentEntityExclusionList false false true false = false := by

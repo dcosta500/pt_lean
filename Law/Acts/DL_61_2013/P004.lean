@@ -546,10 +546,12 @@ theorem inactive_conflict_with_n6 :
   ⟨⟨false, false, true, false, false⟩, by decide, by decide, by decide⟩
 
 /-- Source: DL 61/2013 [anexo2] art. 6 n.os 4 e 6 (vigor 2017-08-25). The reading in which n.º 6
-prevails: an account that meets n.º 4 is not inactive once a fact of n.º 6 has happened. -/
+prevails: an account that meets n.º 4 is not inactive once a fact of n.º 6 has happened. `ended` has
+no date: it stands for a fact that still counts, not for one that bars inactivity for ever. -/
 def isInactiveUnlessEnded (a : AccountActivity) (ended : Bool) : Bool := isInactiveAny a && !ended
 
-/-- In that reading the transaction of n.º 6 a) is enough, and there is no conflict. -/
+/-- In that reading the transaction of n.º 6 a) is enough, and there is no conflict. This holds by
+construction of `isInactiveUnlessEnded`: it shows the reading and does not support it. -/
 theorem no_conflict_if_n6_prevails (a : AccountActivity) (communicated ceasesUnderRules : Bool) :
     isInactiveUnlessEnded a (inactivityEnds true communicated ceasesUnderRules) = false := by
   simp [isInactiveUnlessEnded, inactivityEnds]
