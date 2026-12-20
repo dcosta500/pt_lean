@@ -626,25 +626,42 @@ def tempestiva101 (l : Leitura101) (palm : Nat) (inicio : Date) (atraso : Option
   | .n3Literal => decide (d ≤ rollUtil (toDays (fimBase101 inicio))) || (atraso.any (·.admite d))
   | .n2Contagem => decide (d ≤ transfer58 palm (fimBase101 inicio))
 
+/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Last day of the month once the
+`suspensos` days of artigo 59 n.º 4 are added, the end being moved as each reading of 58 says. -/
+def fimMes101 (l : Leitura101) (palm : Nat) (inicio : Date) (suspensos : Nat) : Nat :=
+  match l with
+  | .n3Literal => fimComSuspensao101 inicio suspensos
+  | .n2Contagem => transfer58 palm ((fimBase101 inicio).addDays suspensos)
+
 /-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Artigo 60 n.º 3 applied to the month: a
-request, within 30 days and while the month still runs, for the items missing from the notification
-(author, date, reasons) interrupts the period, which runs again from the day they are supplied.
-`pedido60` = (day of the request, date of supply); the 30 days are counted continuously. -/
-def inicio101 (l : Leitura101) (palm : Nat) (notif : Date) (pedido60 : Option (Nat × Date)) :
-    Date :=
+request for the missing items, within 30 continuous days and while the month still runs, interrupts
+the period, which runs again from the day they are supplied. `suspensos` = days of suspension
+(59 n.º 4) up to the request; `pedido60` = (day of the request, date of supply). -/
+def inicio101 (l : Leitura101) (palm : Nat) (notif : Date) (suspensos : Nat)
+    (pedido60 : Option (Nat × Date)) : Date :=
   match pedido60 with
   | some (p, satisfeito) =>
-    if toDays notif ≤ p ∧ p ≤ toDays notif + 30 ∧ tempestiva101 l palm notif none p then satisfeito
+    if toDays notif ≤ p ∧ p ≤ toDays notif + 30 ∧ p ≤ fimMes101 l palm notif suspensos then
+      satisfeito
     else notif
   | none => notif
 
 /-- Notified on 31 January 2027, the month ends on Monday 1 March: a request on that day interrupts
 it; one on 2 March, still within the 30 days, has nothing left to interrupt. -/
 example :
-    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩
+    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 0
       (some (toDays ⟨2027, 3, 1⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ ∧
-    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩
+    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 0
       (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 1, 31⟩ := by
+  decide
+
+/-- With 10 days of suspension the month still runs on 2 March, so in both readings the same request
+interrupts it and the period runs again from 10 March. -/
+example :
+    inicio101 .n3Literal (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 10
+      (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ ∧
+    inicio101 .n2Contagem (toDays ⟨2027, 3, 21⟩) ⟨2027, 1, 31⟩ 10
+      (some (toDays ⟨2027, 3, 2⟩, ⟨2027, 3, 10⟩)) = ⟨2027, 3, 10⟩ := by
   decide
 
 /-- **Finding (ambiguous cross-reference).** 101 says "sendo aplicável à contagem do prazo o disposto no n.º 3 do artigo
@@ -665,7 +682,8 @@ theorem remissao101_diverge (palm : Nat) (h1 : palm = toDays ⟨2027, 3, 21⟩) 
 
 /-- The 30-day request of artigo 60 n.º 3 was designed for a three-month period. Applied to the one month of 101: counted
 in dias úteis it always outlasts the month; counted continuously it does so when the month has fewer than 30 days.
-A request made in that excess comes when the month is already over and there is nothing left to interrupt. -/
+Without a suspension (59 n.º 4), a request made in that excess comes when the month is already over
+and there is nothing left to interrupt (`inicio101`). -/
 theorem janela60_excede_mes (t : Date) (h : VDate t) :
     toDays (fimBase101 t) < addUtil (toDays t) 30 ∧
     toDays (fimBase101 ⟨2027, 1, 31⟩) < toDays ⟨2027, 1, 31⟩ + 30 := by
