@@ -71,10 +71,11 @@ import Law.Prazos.Counting
   of a transaction.
 
 ## Notes (not findings)
-* 393 n.º 4 g) punishes the failure to send the "documento de consolidação da informação anual".
-  `Tipo393.n4g` is kept because the consolidated text prints it. Whether the paragraph was revoked
-  cannot be checked here: the acts that would say so (DL 18/2013 and Lei 99-A/2021) are not in the
-  database.
+* 393 n.º 4 g) is revoked, but the consolidated text still prints it: "g) A violação do dever de
+  envio à CMVM do documento de consolidação da informação anual." The republication annexed to Lei
+  35/2018 (Anexo IV) has "g) (Revogada.)" there, and "(Revogado.)" in 248-C, the article of that
+  document, which the consolidated text also marks as revoked. The difference is in the
+  consolidation, not a defect of the law; `Tipo393.n4g` is kept only because the text prints it.
 
 ## Left out
 * 357-A n.º 6, 363 n.º 6 and 368-B n.º 11 (power to regulate), 368-B n.º 2 and 7 (internal organisation), 369 n.º 1–2
@@ -946,9 +947,9 @@ theorem silencio_385 (g t : Nat) (h1 : g ≤ t) (seg : Bool) :
 
 /-! ## Art. 393 — offences in public offers -/
 
-/-- The offences in force in art. 393, one per sub-paragraph (`nXy` = n.º X, alínea y)).
-`n4g` is the duty to send the CMVM the annual consolidated information document, kept because the
-consolidated text prints it (see the header). -/
+/-- The offences printed in art. 393, one per sub-paragraph (`nXy` = n.º X, alínea y)). `n4g` (duty
+to send the CMVM the annual consolidated information document) is revoked: it is kept only because
+the consolidated text still prints it (see the header). -/
 inductive Tipo393 where
   /-- Public offer without approval of the prospectus or without registration with the CMVM. -/
   | n1a
