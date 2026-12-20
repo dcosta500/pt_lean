@@ -47,11 +47,18 @@ import Law.Prazos.Counting
 * Art. 29 / art. 30 n.º 6 allocations: the first share is rounded down, the remainder goes to the other beneficiary.
 
 ## Findings
-* `art10_art17_conflict`: art. 10 n.º 5 (applies to "O cidadão da União ou o seu familiar") makes an absence of
-  more than two consecutive years the cause of losing permanent residence; art. 17 n.º 4 says interruptions "que não
-  excedam 30 meses consecutivos não afectam o direito de residência permanente". For a third-country family member
-  absent between 24 and 30 months the two rules give opposite answers (reading L1 of art. 10 n.º 5). Under L2 there
-  is no clash, but then the law has no rule that ever ends the right by absence.
+* `art10_art17_conflict`: depends on the reading. By art. 10 n.º 5, «O cidadão da União ou o seu
+  familiar» loses permanent residence only by an absence «por um período que exceda dois anos
+  consecutivos»; by art. 17 n.º 4, «As interrupções de residência que não excedam 30 meses
+  consecutivos não afectam o direito de residência permanente». The case is a third-country family
+  member absent for more than 24 and at most 30 months.
+  - art. 10 n.º 5 ends the right after two years (L1) and also applies to that family member: the
+    two rules give opposite answers;
+  - art. 17, which deals with the card of the «familiares de cidadão da União nacionais de Estado
+    terceiro» (n.º 1), is the special rule: the 30 months prevail for them. No defect. No theorem
+    encodes this reading;
+  - art. 10 n.º 5 only states a necessary condition (L2): it does not end the right by itself and
+    the two rules do not clash. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 15 n.º 7 repeats art. 10 n.º 4 with "motivos importantes" for "motivos justificados"; both are the same
@@ -196,7 +203,9 @@ def art10Lost (a : Absence) : Bool := a.exceeds 24
 not affect the permanent residence (third-country family members holding the card). -/
 def art17Unaffected (a : Absence) : Bool := !a.exceeds 30
 
-/-- FINDING: an absence of 27 months is a loss under art. 10 n.º 5 (L1) and harmless under art. 17 n.º 4. -/
+/-- Finding that depends on the reading: an absence of 27 months is a loss under art. 10 n.º 5 (L1)
+and harmless under art. 17 n.º 4. No defect if art. 17 n.º 4 is the special rule for third-country
+family members, or under L2. -/
 theorem art10_art17_conflict :
     let a : Absence := ⟨⟨2020, 1, 1⟩, ⟨2022, 4, 1⟩, false, false⟩
     art10Lost a = true ∧ art17Unaffected a = true := by decide
