@@ -62,10 +62,15 @@ import Law.Common
 * 152 is limited to 2007 by its own text but carries a computable rate, so it is formalized.
 
 ## Findings
-* `undeclared_escapes_readingA`, `withholding_readings_differ` (RGIT art. 105 n.º 4 b) in the art. 95 wording):
-  under the literal cumulative reading A, a taxpayer who withholds and neither pays nor declares is never
-  punishable under art. 105, while one who declares and does not pay after notification is. Depends on reading
-  b) as a condition on every case (reading B removes it).
+* `undeclared_escapes_readingA`, `withholding_readings_differ`: depends on the reading. In the art.
+  95 wording, RGIT art. 105 n.º 4 b) is about «A prestação comunicada à administração tributária
+  através da correspondente declaração» that is not paid «no prazo de 30 dias após notificação para
+  o efeito».
+  - reading A, b) is a condition for every case, together with a): whoever withholds and neither
+    pays nor declares is never punishable under art. 105, while whoever declares and does not pay
+    after the notification is;
+  - reading B, b) is a condition only for the declared amounts: whoever does not declare is
+    punishable under a) alone, once the 90 days have passed. No defect.
 
 ## Left out
 95: RGIT 41 n.º 3, 47 n.º 1, 73 n.ºs 1, 4, 5 (procedure, no decidable quantity), 109 n.º 2 p), q) and 110 n.º 2
@@ -220,11 +225,15 @@ declared amount. -/
 def punishable105B (w : Withholding) (today : Date) : Bool :=
   cond105a w today && (!w.declared || cond105b w today)
 
-/-- Finding: under reading A an undeclared withholding is never punishable. -/
+/-- Finding that depends on the reading: if b) is a condition for every case (reading A), an
+undeclared withholding is never punishable. No defect if it is a condition only for declared amounts
+(B). -/
 theorem undeclared_escapes_readingA (w : Withholding) (today : Date) (h : w.declared = false) :
     punishable105A w today = false := by
   simp [punishable105A, cond105b, h]
 
+/-- The two readings on one case: the undeclared withholding is punishable only under reading B, and
+the declared and notified one already under reading A. -/
 theorem withholding_readings_differ :
     let undeclared : Withholding := ⟨⟨2007, 2, 15⟩, false, none, false⟩
     let declared : Withholding := ⟨⟨2007, 2, 15⟩, true, some ⟨2007, 6, 1⟩, false⟩

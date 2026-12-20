@@ -60,12 +60,13 @@ import Law.Common
 * 36: "aumentadas em média" is any (weighted) average over the brackets; bounds inclusive.
 
 ## Findings
-* `alinea_h_impossivel`: 36 h) authorizes ICa rates for vehicles ≥ 12 t with other suspension "aumentadas, em
-  média, 2,12%, não podendo a variação em cada escalão ser superior a 10,47% nem inferior a 4,44%". Every
-  other segment with a lower bound below its average writes "inferior a menos X"; here, read literally, every
-  bracket must rise at least 4,44 %, so no (weighted) average can be 2,12 %: the authorization for this segment
-  cannot be complied with. Depends on reading the DB text literally (a lost "menos" would make it −4,44 %,
-  `alinea_h_com_menos_satisfazivel`).
+* 36 h) has the ICa rates for vehicles of 12 t or more with other suspension «aumentadas, em média,
+  2,12%, não podendo a variação em cada escalão ser superior a 10,47% nem inferior a 4,44%». A
+  minimum above the average makes no sense, and every other segment with a lower limit below its
+  average says «inferior a menos» (for example j)): the word «menos» is missing before 4,44 %. Only
+  that slip is claimed. That the authorization for this segment cannot be complied with is the
+  literal result of it (`alinea_h_impossivel`), which nobody would defend; with «menos» it can
+  (`alinea_h_com_menos_satisfazivel`).
 
 ## Notes
 * 36: the environmental factor is for vehicles "superior a 12 t", the segments b)-e), g)-j) for "igual ou
@@ -641,7 +642,9 @@ theorem soma_ponderada_ge (m : Int) (l : List (Int × Int)) (h : ∀ p ∈ l, 0 
       rw [Int.mul_comm]; exact Int.mul_le_mul_of_nonneg_left hq.2 hq.1
     rw [Int.mul_add]; omega
 
-/-- Finding: segment h) cannot be complied with by any bracket table with positive total weight. -/
+/-- Finding: 36 h) lacks «menos» before 4,44 %. With the limit as printed no bracket table with
+positive total weight complies, which shows the slip. Only the slip is claimed, not that the
+authorization cannot be complied with. -/
 theorem alinea_h_impossivel (l : List (Int × Rate)) (hw : 0 < (l.map (·.1)).sum) :
     conforme (segmento 'h') l = false := by
   cases hc : conforme (segmento 'h') l with

@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Lei n.º 5/98 (Lei Orgânica do Banco de Portugal, annex) — batch 007
 
-Articles formalized (context `anexo2`): 5 (legal reserve), 10 (coima frames), 19 (exceptions to the ban on State
+## Articles formalized
+Context `anexo2`: 5 (legal reserve), 10 (coima frames), 19 (exceptions to the ban on State
 financing), 27 (designation of the board: blackout periods, gender balance, cooling-off, incompatibilities, mid-term
 designation as governor), 30 (governor's emergency competence), 33 (board composition, term, removal, cessation),
 36 (board meetings, quorum, majority), 42 (audit council term), 44 (audit council meetings, quorum, pay),
@@ -31,11 +32,14 @@ Triaged: art. 65 (superseded, spent on 2002-02-28). See `results/triage/Lei_5_19
 * Art. 54 n.º 2: tacit approval on the 30th day after receipt, unless a ministerial decision came earlier.
 
 ## Findings
-* Art. 27 n.º 10: a member designated governor "pelo período remanescente do mandato inicial, não podendo ... este
-  período ser inferior a cinco anos". The initial mandate is five years (art. 33 n.º 2), so the remaining period is under
-  five years as soon as any time has elapsed: read literally, the mid-term designation as governor is never possible
-  "no decurso dos respetivos mandatos" (`governor_midterm_impossible`). The rule only works if "este período" is read as
-  a fresh mandate of at least five years, which contradicts "período remanescente".
+* `governor_midterm_impossible`: depends on the reading. By art. 27 n.º 10 a member of the board may
+  be designated governor «pelo período remanescente do mandato inicial, não podendo, no caso da
+  designação para as funções de governador, este período ser inferior a cinco anos». The mandate is
+  of five years (art. 33 n.º 2).
+  - «este período» is the remaining one: as soon as any time of the mandate has elapsed it is under
+    five years, and the designation «No decurso dos respetivos mandatos» is never possible;
+  - the final part is the special rule for the governor, whose period is extended to at least five
+    years: the designation is possible. No defect.
 
 ## Left out
 Art. 5 n.º 2, 33 n.º 4 and 5, 44 n.º 4, 47 n.º 3 and 4, 54 n.º 4 to 7 (competence, procedure, non-subjection to other
@@ -262,8 +266,10 @@ def governorMidtermAllowed (elapsed : Nat) : Bool :=
 mandate serves the remaining period; no minimum applies. -/
 def viceGovernorMidtermAllowed (elapsed : Nat) : Bool := decide (elapsed < boardMandateMonths)
 
-/-- Finding: once any time of the five-year mandate has elapsed, the remaining period is under five years, so the
-governor branch of art. 27 n.º 10 can never be used during a mandate (read literally). -/
+/-- Finding that depends on the reading: if «este período» in art. 27 n.º 10 is the remaining one,
+once any time of the five-year mandate has elapsed it is under five years, so nobody can be
+designated governor during a mandate. No defect if the governor's period is extended to at least
+five years. -/
 theorem governor_midterm_impossible (elapsed : Nat) (h : 0 < elapsed) :
     governorMidtermAllowed elapsed = false := by
   simp only [governorMidtermAllowed, boardMandateMonths]

@@ -44,10 +44,14 @@ bands, caps, eligibility, payment date, annual envelope), 27 n.º 4 (public-serv
   of episodes (n.º 5 b)), films 6 M€.
 
 ## Findings
-* `lowAudience_vs_exemption`: art. 2 u) defines "Baixa audiência" as < 0,5 %, while art. 14-A n.º 4 exempts operators
-  "com baixas audiências ... nos seguintes termos: b) ... inferior a 1 %". An operator at 0,5 %–1 % is not of low
-  audience under the definition yet exempt under 14-A. Depends on reading 14-A n.º 4 b) market share as the audience
-  measure of the chapeau.
+* `lowAudience_vs_exemption`: depends on the reading. Art. 2 u) defines «Baixa audiência» as
+  audiences «inferiores a 0,5 %», and art. 14-A n.º 4 exempts the operators «com um baixo volume de
+  negócios ou com baixas audiências no mercado nacional, nos seguintes termos: […] b) Cuja parte no
+  respetivo segmento de mercado seja inferior a 1 %».
+  - the share of b) measures the audience of art. 2 u): the two limits do not agree, and an operator
+    between 0,5 % and 1 % has no low audience but is exempt for having one;
+  - art. 14-A n.º 4 sets its own terms («nos seguintes termos»), and the share of the market segment
+    is not the audience: each limit applies to its own measure. No defect.
 * `art27_readings_differ`: art. 27 n.º 4 sets "a percentagem prevista no n.º 3 do artigo 14.º" at 5 % after a channel
   sale, but art. 14 is revoked; the public-service obligation now sits in 14-A n.º 10 (10 %). Either the reduction is
   lost (10 %) or it carries over (5 %).
@@ -311,8 +315,9 @@ def investmentObliged (k : Obliged) (nationalRevenue : Cents) (segmentShare : Ra
       | _ => true
     !exempt && genreOk
 
-/-- Finding: an operator with 0,7 % audience is not of "baixa audiência" (art. 2 u)) yet is exempt under 14-A n.º 4 b)
-as having "baixas audiências". -/
+/-- Finding that depends on the reading: if the market share of 14-A n.º 4 b) is the audience of
+art. 2 u), an operator with 0,7 % is not of «baixa audiência» and yet is exempt for having «baixas
+audiências». No defect if they are two different measures. -/
 theorem lowAudience_vs_exemption :
     lowAudience 700 = false ∧ investmentObliged .tvOperator 100000000 700 true false = false := by decide
 

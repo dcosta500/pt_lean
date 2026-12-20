@@ -53,14 +53,17 @@ Text read from `data/dre.sqlite3` (Lei n.º 39/2021, DR n.º 121/2021, Série I 
 * Art. 11 has no silence rule for the junta's opinion, art. 12 n.º 5 has one for the câmara.
 
 ## Findings
-* `commission_expires_before_election`: art. 17 n.º 1 limits the installing commission to six
-  months, and it must administer "enquanto não estiverem constituídos os órgãos"; art. 15 n.º 4
-  places the first election at the next national local elections, and art. 15 n.º 1 forbids creation
-  in the six months before any national election. So a parish may only be created more than six
-  months before its first election, and the commission's maximum term always ends before election
-  day: the new parish has no lawful administering body for the interval. Depends on reading that
-  the commission's term runs from the creation (art. 18 n.º 1: from the entry into force of the
-  creation law) and that "criação" in art. 15 n.º 1 is the same date.
+* `commission_expires_before_election`: depends on the reading. Until the organs are constituted,
+  art. 17 n.º 1 gives the administration to an installing commission, «definida nos termos da lei
+  que cria a freguesia, cujas funções não podem exceder o prazo de seis meses». The first election
+  is on the date of the «eleições autárquicas seguintes» (art. 15 n.º 4), and art. 15 n.º 1 forbids
+  the creation in the six months before any national election.
+  - the six months run from the creation (art. 18 n.º 1: from the entry into force of the law that
+    creates the parish, taken as the date of art. 15 n.º 1): the parish is created more than six
+    months before its first election, the commission always ends before it, and in between nobody
+    lawfully administers the parish;
+  - the six months run from the installation, whose date the law that creates the parish can set,
+    since it defines the commission: the commission can last until the election. No defect.
 
 ## Left out
 * Arts. 4, 5, 8, 9, 13, 14, 16, 18–24 are outside this batch. The judgment parts (viability report,
@@ -258,9 +261,11 @@ def primeiraEleicaoValida (c e : Nat) : Bool := decide (c < e)
 commission may function: its term cannot exceed `s` ("seis meses") from its start `c`. -/
 def fimMaximoComissao (s c : Nat) : Nat := c + s
 
-/-- **Finding.** If creation at `c` is lawful under art. 15 n.º 1 with respect to the next national
-local election `e` (art. 15 n.º 4), the commission's maximum term (art. 17 n.º 1) ends strictly
-before election day, hence before the elected organs can be constituted at any `t ≥ e`. -/
+/-- **Finding that depends on the reading.** If the six months of art. 17 n.º 1 run from the
+creation at `c`, lawful under art. 15 n.º 1 with respect to the next national local election `e`
+(art. 15 n.º 4), the commission ends strictly before election day, hence before the organs can be
+constituted at any `t ≥ e`. No defect if they run from an installation date that the creation law
+sets. -/
 theorem commission_expires_before_election (s c e t : Nat)
     (hFirst : primeiraEleicaoValida c e = true)
     (hLawful : criacaoVedada s c ⟨e, true, 0, true⟩ = false)
