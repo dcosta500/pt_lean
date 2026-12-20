@@ -46,9 +46,15 @@ Triaged: art. 38 (`data-gap`: the table of timber roof sections is "ver document
 * Art. 56 § único / art. 10 / art. 60 § único / art. 62 § 3 leave the decisive call to the câmara.
 
 ## Findings
-* Art. 50 n.º 1 / n.º 3: lifts are mandatory when the height "exceder 11,5 m"; space for a future lift is
-  required when it "for inferior a 11,5 m". A building of more than three floors with the last floor at exactly
-  11,5 m falls in neither (`lift_gap_at_threshold`).
+* `lift_gap_at_threshold`: no number of art. 50 covers a last floor at exactly 11,5 m. Lifts are
+  mandatory when its height «exceder 11,5 m» (n.º 1), and space for a future lift is required when
+  it «for inferior a 11,5 m» (n.º 3). Only this error in the limits is claimed. That such a building
+  has no duty to install a lift or to provide for one is not claimed, because the anexo of
+  DL 163/2006 also governs residential buildings. With fewer than five floors and a difference of
+  levels «não superior a 11,5 m», it may be built without lifts (3.2.1), but then «deve ser prevista
+  no projecto a possibilidade de todos os pisos serem servidos por meios mecânicos de comunicação
+  vertical instalados a posteriori» (3.2.2). With five floors or more the permission of 3.2.1 does
+  not apply. The two acts do not measure the height in the same way.
 * Art. 69 n.º 1 d) (depends on the reading): "um círculo de diâmetro não inferior a 2,70 cm",
   against metres in a) to c) ("2,70 m" in c)). Read in metres, like the rest of the article, there
   is no problem: this is a slip of unit in the consolidated text. It was not checked against the
@@ -253,7 +259,9 @@ def liftsOk (c : LiftCase) : Bool :=
   (!liftsMandatory c || (decide (2 ≤ c.lifts) && decide (4 ≤ c.minCapacityPersons) && c.serveAllFloors))
   && (!futureSpaceRequired c || c.futureLiftSpace || decide (1 ≤ c.lifts))
 
-/-- Finding: at exactly 11,5 m neither n.º 1 nor n.º 3 applies, whatever the number of floors. -/
+/-- Finding: at exactly 11,5 m neither n.º 1 nor n.º 3 of art. 50 applies, whatever the number of
+floors. Only this error in the limits is claimed: the building is not without a rule on lifts,
+because of the anexo of DL 163/2006 (3.2.1 and 3.2.2). -/
 theorem lift_gap_at_threshold (c : LiftCase) (h : c.lastFloorHeightCm = 1150) :
     liftsMandatory c = false ∧ futureSpaceRequired c = false := by
   simp [liftsMandatory, futureSpaceRequired, h]

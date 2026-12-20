@@ -7,7 +7,7 @@ The DB row for [decreto] art. 44 holds the entry-into-force clause followed by t
 anexo I (essential requirements) and the first part of anexo II (specific requirements,
 IM-001 to IM-006). Everything below is cited as art. 44 because that is the DB row.
 
-## Formalized
+## Articles formalized
 * art. 44: entry into force the day after publication (DR 2017-04-27 → 2017-04-28).
 * anexo I: the three-pronged definition of «venda direta» and the 10.4 duty to show the result to
   both parties; 8.5 no reset-to-zero for public-service meters; 9.5 scale divisions 1/2/5 × 10ⁿ;
@@ -39,11 +39,15 @@ IM-001 to IM-006). Everything below is cited as art. 44 because that is the DB r
 * IM-005: the Quadro 2 values A and B are missing from the DB, so they are parameters.
 
 ## Findings
-* IM-005 n.º 5.3: the two classes «líquidos não potáveis e de líquidos com viscosidade não maior que
-  1 mPa·s» (0,5 %) and «líquidos potáveis e de líquidos com viscosidade maior que 1 mPa·s» (1 %)
-  overlap when each «e de» is read as a list of classes (a non-potable liquid with viscosity
-  > 1 mPa·s, e.g. a heavier fuel, gets both 0,5 % and 1 %: `airLimit_overlap`), and leave a gap when
-  read as conjunctions (the same liquid gets no limit: `airLimit_conj_gap`).
+* `airLimit_overlap`, `airLimit_conj_gap`: depends on the reading. IM-005 n.º 5.3 sets a limit of
+  «0,5 %, no caso de líquidos não potáveis e de líquidos com viscosidade não maior que 1 mPa·s» and
+  of «1 %, no caso de líquidos potáveis e de líquidos com viscosidade maior que 1 mPa·s». The doubt
+  is on non-potable liquids above 1 mPa·s (e.g. a heavier fuel) and potable ones at or below it.
+  - each «e de» lists two classes: those liquids have both limits (`airLimit_overlap`);
+  - each «e de» joins two conditions: those liquids have no limit (`airLimit_conj_gap`);
+  - the 0,5 % is for the liquids that are both non-potable and of viscosity not above 1 mPa·s, and
+    the 1 % for all the others: each liquid has one limit. No defect. No theorem encodes this
+    reading.
 
 ## Notes (not findings)
 * Annex I 9.5 «n um número inteiro ou zero»: zero is an integer, redundant.
@@ -378,12 +382,14 @@ def airLimitsConj (potable : Bool) (viscosityAbove1 : Bool) : List Rate :=
   (if !potable && !viscosityAbove1 then [500] else []) ++
   (if potable && viscosityAbove1 then [1000] else [])
 
-/-- Finding: on the list reading, a non-potable liquid with viscosity above 1 mPa·s (and a potable one
-at or below it) falls in both classes, with different limits. -/
+/-- Finding that depends on the reading: if each «e de» lists two classes, a non-potable liquid with
+viscosity above 1 mPa·s (and a potable one at or below it) falls in both, with different limits. No
+defect if the 1 % is for every liquid outside the 0,5 % class read as two joint conditions. -/
 theorem airLimit_overlap :
     airLimitsDisj false true = [500, 1000] ∧ airLimitsDisj true false = [500, 1000] := by decide
 
-/-- Finding: on the conjunctive reading, the same liquids fall in neither class. -/
+/-- Finding that depends on the reading: if each «e de» joins two conditions, the same liquids fall
+in neither class. No defect under the third reading of the header. -/
 theorem airLimit_conj_gap : airLimitsConj false true = [] ∧ airLimitsConj true false = [] := by decide
 
 /-- Source: DL 45/2017 [decreto] art. 44 (vigor 1900-01-01). Anexo II IM-005 n.º 5.3 last paragraph: the admissible

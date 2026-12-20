@@ -49,9 +49,17 @@ import Law.Common
   read as the degree list and the 3-year window of n.º 2.
 
 ## Findings
-* Art. 132 n.º 1 b)-d): the transition map for fiéis de tesoureiro uses "mais de 5 anos" and "menos de 5 anos" only:
-  a fiel (segundo- or terceiro-oficial) with exactly 5 years of exercise, or a fiel of another rank with 5 years or
-  more, falls in none of the alíneas (`tesoureiro_gap_exactly_five`, `tesoureiro_gap_other_rank`).
+* `tesoureiro_gap_exactly_five`, `tesoureiro_gap_other_rank`: depends on the reading. Art. 132 n.º 1
+  is a transitional rule of 1982 for the first holders of the posts of tesoureiro. Alínea b) asks
+  the fiéis de tesoureiro who are segundos-oficiais to «tenham mais de 5 anos de exercício
+  efectivo», c) uses «menos de 5 anos» and «mais de 5 anos», and d) covers the «restantes fiéis de
+  tesoureiro que tenham menos de 5 anos».
+  - the limits are strict and the alíneas are meant to place every fiel: a segundo- or
+    terceiro-oficial with exactly 5 years, or a fiel of another rank with 5 years or more, falls in
+    none of them;
+  - «mais de 5 anos» is met by five complete years, and n.º 1 only says that the first appointment
+    «poderá ser feito» under these rules, so that a fiel of another rank outside them is simply not
+    appointed this way. No defect.
 * Art. 98 n.º 1 a) (depends on the reading): the subsidy is fixed only for transfers "dentro do
   continente" (60 days) and "entre o continente e as regiões autónomas" (90 days). If the opening
   words ("de uma alfândega para outra") give the right to it, a transfer between the Alfândegas of
@@ -544,12 +552,16 @@ def tesoureiroTransition (filed : Date) (currentTesoureiro : Bool) (rank : Offic
   else if exercise.lessThan 5 then some .segunda
   else none
 
-/-- Finding: a segundo- or terceiro-oficial with exactly 5 years of exercise has no category. -/
+/-- Finding that depends on the reading: if «mais de» and «menos de» are strict, a segundo- or
+terceiro-oficial with exactly 5 years of exercise has no category. No defect if five complete years
+meet «mais de 5 anos». -/
 theorem tesoureiro_gap_exactly_five (r : OfficerRank) (hr : r = .segundo ∨ r = .terceiro) :
     tesoureiroTransition publication false r ⟨5, 0⟩ = none := by
   rcases hr with rfl | rfl <;> decide
 
-/-- Finding: a fiel of another rank with 5 or more years of exercise has no category. -/
+/-- Finding that depends on the reading: if art. 132 n.º 1 is meant to place every fiel, one of
+another rank with 5 or more years of exercise has no category. No defect if the rule only allows
+(«poderá ser feito») the appointments it lists. -/
 theorem tesoureiro_gap_other_rank (r : OfficerRank) (hr : r = .primeiro ∨ r = .other) (e : Dur) (he : 5 ≤ e.years) :
     tesoureiroTransition publication false r e = none := by
   have hpub : requestInTime publication = true := by decide

@@ -62,15 +62,25 @@ Triaged: none.
   a), so the 400 000 € limit is unavailable to it (`n45_2_mais36_excluido`), consistent with n.º 1's 36-month frame.
 * Art. 40 n.º 2: a 100 % electric LPM vehicle gets "é abatido um" (b)) and no scrapping rule (c)); c) is the more
   specific rule, so this is a drafting overlap (`n40_sobreposicao_eletrico_lpm`).
-* Arts. 19, 24 and 45 n.os 3 to 5 and 12 are tied to the 2022 execution; the whole of each article is not, so none is
-  triaged as superseded.
+* Art. 40 n.º 2 a) and n.º 14: there is no conflict for the cooperation vehicles of n.º 1 e) to be
+  used in partner countries (`n40_conflito_cooperacao_n14`). N.º 2 a) names them, but n.º 14 says
+  that «as viaturas a afetar a projetos de cooperação para o desenvolvimento e ajuda humanitária em
+  países parceiros […] ficam dispensadas do disposto nos n.os 1 e 2». This was a finding and was
+  withdrawn.
+* Arts. 19, 24 and 45 n.os 3 to 5 and 12 are tied to the 2022 execution; the whole of each article
+  is not, so none is triaged as superseded.
 * Art. 5 n.º 4 says the descativação "deve ser concedida", n.º 5 still requires a despacho of the finance member.
 
 ## Findings
-* Art. 40 n.º 2: vehicles of n.º 1 c) (fire-fighting) fall under n.º 2 a) ("é abatido no mínimo um veículo") and
-  n.º 2 e) ("não se aplica a regra do abate mínimo"): `n40_conflito_alinea_c`. Vehicles of n.º 1 e) (cooperation in
-  partner countries) fall under n.º 2 a) and under n.º 14, which dispenses vehicles for cooperation projects in
-  partner countries from n.º 2: `n40_conflito_cooperacao_n14`.
+* `n40_conflito_alinea_c`: depends on the reading. It is about the fire-fighting vehicles of art. 40
+  n.º 1 c), in an act that executes the budget of 2022. N.º 2 a) covers «Aos veículos a que se
+  referem as alíneas b), c), d) e e) do número anterior», for which «é abatido no mínimo um
+  veículo»; n.º 2 e) covers «Aos veículos a que se refere a alínea c) do número anterior e aos
+  adquiridos pela ANEPC» for certain ends, to which «não se aplica a regra do abate mínimo».
+  - both alíneas apply to all the vehicles of alínea c), and nothing in the article chooses: a
+    minimum of one and no minimum for the same vehicle;
+  - alínea e) is a special rule for vehicles of alínea c), or for part of them, and sets alínea a)
+    aside for these: no minimum applies. No defect.
 
 ## Left out
 Art. 3 n.º 1 a) (referral to Lei 98/97); art. 7 n.os 1, 2, 7 (fixing by the finance member, compatibilization by
@@ -661,12 +671,15 @@ def abateMinimo40 (v : Veiculo40) (despachoExcecionalN7 : Bool) : Nat :=
 of the new vehicle. -/
 def prazoAbate40 (entrega : Date) : Date := entrega.addDays 30
 
-/-- Finding: fire-fighting vehicles of n.º 1 c) get "no mínimo um" (n.º 2 a)) and "não se aplica" (n.º 2 e)). -/
+/-- Finding that depends on the reading: if n.º 2 a) and n.º 2 e) both apply to all the
+fire-fighting vehicles of n.º 1 c), the minimum is «no mínimo um» and «não se aplica». No defect if
+e) is a special rule. -/
 theorem n40_conflito_alinea_c :
     minimosAbate40 { n1c := true } = [1, 0] := by decide
 
-/-- Finding: cooperation vehicles of n.º 1 e) also covered by n.º 14 get a minimum of one under n.º 2 a), but n.º 14
-dispenses them from n.º 2 altogether. -/
+/-- Not a finding: cooperation vehicles of n.º 1 e) also covered by n.º 14 are named in n.º 2 a),
+with a minimum of one, but n.º 14 dispenses them from n.os 1 and 2, so there is no conflict and no
+minimum applies. -/
 theorem n40_conflito_cooperacao_n14 :
     minimosAbate40 { n1e := true, n14 := true } = [1] ∧
     abateMinimo40 { n1e := true, n14 := true } false = 0 := by decide

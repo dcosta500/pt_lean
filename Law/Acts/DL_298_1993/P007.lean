@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 298/93 (regime da operação portuária) — batch 007
 
-Articles formalized (context `corpo`): 11 (share capital by port, multi-port sum and ceiling), 12 (derogation from
+## Articles formalized
+Context `corpo`: 11 (share capital by port, multi-port sum and ceiling), 12 (derogation from
 the equipment requirement), 13 n.º 2 to 4 (application, 20-day opinion request, 3-month deadline), 14 (caução: exemption,
 imputation, amount, fixed caução for companies to be constituted), 16 (provisional licence, 3 months + one 30-day
 extension), 18 n.º 2 (mandatory revocation grounds), 23 (insurance policy deadline), 29 (75-year concession ceiling,
@@ -28,9 +29,15 @@ Triaged: art. 36 (superseded, expired 1995-06-30). See `results/triage/DL_298_19
 * Art. 14 n.º 1–2: n.º 1 exempts only an existing caução "de montante superior" and n.º 2 imputes only one "de montante
   inferior"; an existing caução exactly equal to the required amount falls in neither, so read literally the full
   caução is due again. Theorems `caucaoDue_equal_gap`, `caucaoDue_not_monotone`.
-* Art. 13 n.º 4 vs art. 16 n.º 2: the same missing requirements must be fulfilled "nos três meses posteriores ao
-  licenciamento" (13/4) but "nos três meses posteriores à data da notificação ... do licenciamento", plus one 30-day
-  extension (16/2). Theorem `art13_art16_deadlines_differ`.
+* `art13_art16_deadlines_differ`: depends on the reading. The requirements left for after the
+  licensing (art. 13 n.º 2) must be met «nos três meses posteriores ao licenciamento» (art. 13
+  n.º 4) and «nos três meses posteriores à data da notificação registada ou oficializada do
+  licenciamento ao requerente, salvo uma única prorrogação de 30 dias» (art. 16 n.º 2).
+  - the two periods are separate, one from the licensing and the other from its notification: the
+    same requirements have two deadlines;
+  - art. 16, which governs the cases «a que se refere o n.º 2 do artigo 13.º» (n.º 1), says from
+    when the period of art. 13 n.º 4 runs and when it may be extended: there is one deadline, that
+    of art. 16 n.º 2. No defect.
 
 ## Notes (not findings)
 * Art. 11 n.º 2: the ceiling is consistent with n.º 1 (no single port exceeds it, `requiredCapital_eq_min`); it binds
@@ -161,9 +168,11 @@ provisional licensee only if the missing requirements were fulfilled by the art.
 def definitiveLicenceIssuable (notification fulfilment : Date) (request : Option (Date × Bool)) : Prop :=
   fulfilment ≤ art16Deadline notification request
 
-/-- Finding: art. 13 n.º 4 and art. 16 n.º 2 give different deadlines for the same requirements. Licensed 2024-01-10,
-notified 2024-01-20, requirements fulfilled 2024-04-15: late under art. 13 n.º 4, in time under art. 16 n.º 2 even
-without the extension; with a reasoned extension, 2024-05-15 is also in time under art. 16. -/
+/-- Finding that depends on the reading: if the periods of art. 13 n.º 4 and art. 16 n.º 2 are
+separate, the same requirements have different deadlines. Licensed 2024-01-10, notified 2024-01-20,
+requirements fulfilled 2024-04-15: late under art. 13 n.º 4, in time under art. 16 n.º 2 even
+without the extension; with a reasoned extension, 2024-05-15 is also in time under art. 16. No
+defect if art. 16 n.º 2 specifies the period of art. 13 n.º 4. -/
 theorem art13_art16_deadlines_differ :
     art13Deadline ⟨2024, 1, 10⟩ < ⟨2024, 4, 15⟩ ∧
     definitiveLicenceIssuable ⟨2024, 1, 20⟩ ⟨2024, 4, 15⟩ none ∧

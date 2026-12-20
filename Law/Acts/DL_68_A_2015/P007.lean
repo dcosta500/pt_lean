@@ -6,7 +6,7 @@ import Law.Coimas.Frames
 
 Ctx `decreto`, text as consolidated in the DRE snapshot. Unqualified "art." is of DL 68-A/2015.
 
-## Formalized
+## Articles formalized
 * art. 4 (cumulative energy-savings target 2014–2020, eligible actions, the 25 % cap of n.º 3, the phasing of n.º 4,
   the 0,8 % target 2021–2030, the 2020 cut-off, exclusion of EU direct-application savings, no double counting);
 * art. 9 (minimum energy class of buildings bought or leased by the central administration, exceptions);
@@ -44,7 +44,15 @@ Ctx `decreto`, text as consolidated in the DRE snapshot. Unqualified "art." is o
 * Art. 26: n.º 4 compares benefits with costs; n.º 5 with costs plus administrative costs of the analysis.
 
 ## Findings
-* Art. 32 n.º 2 vs n.º 1 b): `art32_coincidence_zero_fee` — see the theorem's docstring.
+* `art32_coincidence_zero_fee`: depends on the reading. Non-SME firms pay a fee to register their
+  consumption (art. 32 n.º 1 a)) and one to register the audits, the latter only when the
+  installation is not subject to audits under the SGCIE, the SCE or the RGCE Transportes (b)). When
+  both registrations coincide, «é devida apenas a taxa relativa ao registo das auditorias» (n.º 2).
+  The case is a firm subject to one of those three regimes.
+  - n.º 2 removes the consumption fee even when no audit fee is due: the firm pays the fee if it
+    registers the consumption alone, and nothing if it registers it with the audits;
+  - n.º 2 presupposes that the audit fee is due: when it is not, the consumption fee of n.º 1 a)
+    remains. No defect.
 
 ## Notes (not findings)
 * Art. 42 n.º 2 cites "alínea g) do n.º 4 do artigo 4.º" for the 9 % target, but art. 4 n.º 4 ends at f), which
@@ -436,12 +444,11 @@ def art32FeesDue (registersConsumption registersAudit underSectoralRegime : Bool
     (if registersConsumption then [.consumptionRegistration] else []) ++
       (if auditFee then [.auditRegistration] else [])
 
-/-- **Finding.** Art. 32 n.º 2: "Quando o registo de consumos ... coincida com o cumprimento da obrigação de
-registo das auditorias energéticas ... é devida apenas a taxa relativa ao registo das auditorias", while n.º 1 b)
-charges the audit fee only "sempre que a respetiva instalação ... não esteja sujeito ... SGCIE, SCE ou RGCE
-Transportes". A non-SME firm under a sectoral regime (which still registers audits, art. 13 n.os 2-3) pays the
-consumption fee when it registers consumption alone, but nothing when it registers consumption together with its
-audits. Depends on reading n.º 2 as displacing the consumption fee even where no audit fee is due. -/
+/-- **Finding that depends on the reading.** A non-SME firm under a sectoral regime (which still
+registers audits, art. 13 n.os 2-3) owes no audit fee (art. 32 n.º 1 b)). If n.º 2 removes the
+consumption fee even then, the firm pays it when it registers consumption alone, but nothing when it
+registers consumption together with its audits. No defect if n.º 2 presupposes that the audit fee is
+due. -/
 theorem art32_coincidence_zero_fee :
     art32FeesDue true false true = [.consumptionRegistration] ∧ art32FeesDue true true true = [] := by decide
 

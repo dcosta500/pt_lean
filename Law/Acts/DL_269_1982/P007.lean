@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL n.º 269/82 (hydro-agricultural works) — batch 007
 
-## Formalized
+## Articles formalized
 * Art. 12: mandatory content of the estudos prévios (n.º 2 a–n), the 1:25 000 minimum map scale (a), the
   meteorological data only "quando existentes" (j), the INAG opinion after conclusion (n.º 3) and the EIA when the
   project is subject to AIA (n.º 4).
@@ -57,8 +57,15 @@ import Law.Common
 * Art. 70 n.º 2 (reference to art. 18) is a pure reference and is not modelled.
 
 ## Findings
-* Art. 37 n.º 3 «a média aritmética dos laudos que mais se aproximarem»: with three distinct, equally spaced laudos
-  there are two "closest" pairs and two different results (`art37_equidistant_undetermined`).
+* `art37_equidistant_undetermined`: depends on the reading. Without unanimity or majority, art. 37
+  n.º 3 takes «a média aritmética dos laudos que mais se aproximarem». The case is three distinct,
+  equally spaced laudos.
+  - the mean is always of two laudos: there are two closest pairs, with two different means, and the
+    text does not choose;
+  - the three laudos are then equally close and the mean is of the three, which is the middle one.
+    No defect. Lei 168/1999 art. 49 n.º 2 fixes the same result for expropriations: «ou o laudo
+    intermédio, se as diferenças entre ele e cada um dos restantes forem iguais». Art. 37 n.º 4
+    refers to the law on expropriation only for the appeal.
 
 ## Left out
 * Art. 12 n.º 1 (purposes), art. 37 n.º 4 and art. 65/69 n.º 3 (appeal "nos termos gerais"), art. 65 n.ºs 7–9 and
@@ -222,7 +229,9 @@ theorem majority_is_closest_pair (a c : Int) (h : a ≠ c) :
   have hne : ¬ (dist a c = 0) := by omega
   simp only [closestPairCandidates, e0, hm, hne, if_true, if_false]; rfl
 
-/-- Finding: equally spaced distinct laudos give two "closest" pairs with different means (a + d/2 and a + 3d/2). -/
+/-- Finding that depends on the reading: if the mean is always of two laudos, equally spaced
+distinct laudos give two closest pairs with different means (a + d/2 and a + 3d/2). No defect if the
+mean is then of the three laudos, which is the middle one (a + d). -/
 theorem art37_equidistant_undetermined (a d : Int) (hd : 0 < d) :
     closestPairCandidates a (a + d) (a + 2 * d) = [a + (a + d), (a + d) + (a + 2 * d)] ∧
     arbitralDecision2 a (a + d) (a + 2 * d) = none := by

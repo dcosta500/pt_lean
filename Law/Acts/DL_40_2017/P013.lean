@@ -48,10 +48,15 @@ Source: `DL 40/2017 [decreto]` in `data/dre.sqlite3`.
 * Art. 36 n.º 4 (attempt «especialmente atenuada») reuses `Law.Coimas.attenAllows` (RGCO art. 18 n.º 3).
 
 ## Findings
-* `art13_n11_readings_differ`: art. 13 n.º 11 says «No prazo de 10 dias contados do termo dos prazos …
-  a entidade coordenadora profere decisão no prazo de dois dias». The decision deadline is therefore
-  either 10 days, 2 days or 12 days after the end of the opinion phase; the three readings give three
-  different last days for every trigger. (Compare art. 12 n.º 4, blue licensing: plainly 10 days.)
+* `art13_n11_readings_differ`: depends on the reading. Art. 13 n.º 11 says «No prazo de 10 dias
+  contados do termo dos prazos referidos no n.º 3 do artigo 6.º ou no n.º 9, consoante o caso, a
+  entidade coordenadora profere decisão no prazo de dois dias». The three deadlines that it may give
+  have different last days for every trigger. Art. 12 n.º 4, on blue licensing, only says «no prazo
+  de 10 dias».
+  - the two periods are for the same decision: it is due in 10 days or in 2, and the text does not
+    choose;
+  - the two periods follow each other, 10 days to prepare the decision and two to give it: it is due
+    in 12 days. No defect.
 
 ## Notes (not findings)
 * art. 8 n.º 5 habilitates «estabelecimento de culturas em águas marinhas e em águas interiores», omitting
@@ -276,7 +281,9 @@ def generalLicenceOk (years : Nat) (reasonedShorter wasteWater : Bool) : Bool :=
   let cap := if wasteWater then 10 else 25
   decide (years ≤ cap) && (years == cap || reasonedShorter)
 
-/-- Finding: the three readings of art. 13 n.º 11 give pairwise different deadlines, for every trigger. -/
+/-- Finding that depends on the reading: the three deadlines that art. 13 n.º 11 may give are
+pairwise different, for every trigger. If both periods are for the same decision, the text does not
+choose between 10 and 2 days. No defect if they follow each other (12 days). -/
 theorem art13_n11_readings_differ (t : Nat) :
     generalDecisionDeadline .twoDays t < generalDecisionDeadline .tenDays t ∧
     generalDecisionDeadline .tenDays t < generalDecisionDeadline .tenPlusTwo t := by
