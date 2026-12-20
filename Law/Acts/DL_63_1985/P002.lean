@@ -3,6 +3,7 @@ import Law.Common
 /-!
 # DL 63/1985 (Código do Direito de Autor e dos Direitos Conexos), anexo — batch 002
 
+## Formalized
 Articles formalized (all in context `anexo`): 96, 99, 100, 101, 102, 104, 115, 128, 136, 138, 152, 172, 174, 175-D,
 183, 183-A, 186, 188, 197, 206-A, 207, 210-C, 210-G, 218.
 The triage file is empty: every article of the batch has at least one decidable condition, deadline or frame.
@@ -38,13 +39,15 @@ The triage file is empty: every article of the batch has at least one decidable 
 * Art. 207: the threshold is kept in escudos (80000$00); it is not converted to euro.
 
 ## Findings
-* `producer_term_ends_before_cure_period_ends`: on the literal text of art. 186 (producer's protection lasts 50 years from
-  1 January of the year after the fixation) the producer's right is already extinguished by the time the performer can first
-  exercise the termination right of art. 183-A n.º 2, whenever the phonogram was published in a year not earlier than the
-  year of fixation (which is always the case). Art. 183 does not list phonogram producers, so nothing in the batch extends
-  art. 186. Depends on reading art. 186 as the term for phonogram producers (art. 185 and art. 184 speak of "produtores de
-  fonogramas e videogramas"), and on art. 183-A presupposing a producer still holding the right more than 50 years after
-  publication.
+None. `producer_term_ends_before_cure_period_ends` was listed here and is withdrawn: it rests on
+art. 186, which is revoked (see the observation).
+
+## Observation on the consolidated text (not a finding)
+* Arts. 186 and 188: the consolidated text still prints both as in force ("A protecção do produtor
+  subsiste pelo período de 50 anos contados a partir do 1.º dia do ano subsequente àquele em que
+  ocorreu a fixação", and the same period for the broadcast in 188), but DL 334/1997 art. 4 says:
+  "São revogados os artigos 186.º e 188.º do Código do Direito de Autor e dos Direitos Conexos".
+  They are encoded only as printed; the duration of the related rights is in art. 183.
 
 ## Left out
 Art. 100 n.º 2 indemnity amount, arts. 183-A n.º 3 (cross reference to art. 17), n.º 6 (duty to give information) and n.º 7
@@ -718,11 +721,13 @@ example : supplementaryRemunerationYears true ⟨1960, 3, 1⟩ ⟨2013, 3, 1⟩ 
 /-! ## Arts. 186 and 188 — duration of the producer's and of the broadcast's protection -/
 
 /-- Source: DL 63/1985 [anexo] art. 186 (vigor 1900-01-01). The producer's protection lasts 50 years counted from 1 January of the year after
-the fixation: its last day is 31 December of the 50th year after the year of fixation. -/
+the fixation: its last day is 31 December of the 50th year after the year of fixation. As printed;
+revoked by DL 334/1997 art. 4. -/
 def producerProtectionLastDay (fixationOn : Date) : Date := ⟨fixationOn.y + 50, 12, 31⟩
 
 /-- Source: DL 63/1985 [anexo] art. 188 (vigor 1900-01-01). The protection of the broadcast lasts 50 years counted from 1 January of the year
-after the event that gives rise to protection: its last day is 31 December of the 50th year after the year of that event. -/
+after the event that gives rise to protection: its last day is 31 December of the 50th year after
+the year of that event. As printed; revoked by DL 334/1997 art. 4. -/
 def broadcastProtectionLastDay (triggeringEventOn : Date) : Date := ⟨triggeringEventOn.y + 50, 12, 31⟩
 
 /-- The producer's term of art. 186 coincides with the term of art. 183 n.º 1 b) for a film or videogram that is not published or
@@ -736,9 +741,11 @@ theorem broadcast_term_matches_183 (e : Date) : broadcastProtectionLastDay e = b
 /-- Protection of a fixation on 31 December 2000 lasts until 31 December 2050, as for one on 1 January 2000. -/
 example : producerProtectionLastDay ⟨2000, 12, 31⟩ = producerProtectionLastDay ⟨2000, 1, 1⟩ := by decide
 
-/-- FINDING. Take the producer of a phonogram whose protection is the term of art. 186. Whenever the phonogram was published in a year
-not before the year of fixation, and the performer notifies his wish to terminate after the 50 years of art. 183-A n.º 1, the
-termination right of n.º 2 becomes exercisable only after the last day of the producer's protection. -/
+/-- Not a finding: art. 186 is revoked (see the header). On its printed text, take the producer of a
+phonogram whose protection is that term. Whenever the phonogram was published in a year not before
+the year of fixation, and the performer notifies his wish to terminate after the 50 years of art.
+183-A n.º 1, the termination right of n.º 2 becomes exercisable only after the last day of that
+term. -/
 theorem producer_term_ends_before_cure_period_ends
     (fix pub notified today : Date) (r : CureReading) (c o : Bool)
     (hy : fix.y ≤ pub.y) (hm : 1 ≤ pub.m ∧ pub.m ≤ 12) (hm' : 1 ≤ notified.m ∧ notified.m ≤ 12)

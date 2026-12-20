@@ -37,23 +37,32 @@ import Law.Fiscal.CPPT
 * Art. 378 n.º 2, final part: errors induced by the owner's elements leave n.º 2 but may still fall under n.ºs 3 to 5.
 
 ## Findings
-* `conflito_299_299A`: art. 299 n.º 4 says the contractual payment period may not exceed 60 days "em qualquer caso";
-  art. 299-A n.º 1 voids periods over 60 days only "sem motivo atendível e justificado". A justified period over 60 days
-  for a debt of the public party is forbidden by the first and spared by the second. Depends on reading art. 299-A as
-  covering debts of the public party, as its n.º 2 (referral to art. 299, which only deals with those) indicates.
-* `caucao_sobrevive_garantia`: with a defects period over three and under five years, art. 295 n.º 5 still releases the last
-  instalments at the end of the fourth and fifth years, after the guaranteed obligation has ended; with exactly three
-  years everything is released within 30 days of the end. Depends on reading the years of n.º 5 as fixed, which is its
-  letter, and counted from the start of that period.
-* `fundamento_e_inalcancavel`, `atingir_nao_basta`: art. 333 n.º 1 e) allows termination if the accumulated penalties
-  "exceder" the limit of art. 329 n.º 2, but that rule says they "não pode[m] exceder" it, and art. 329 n.º 3 treats
-  termination as available once the limit is "atingido". Depends on reading "valor acumulado das sanções" as the value of
-  the penalties validly applied (not of those that would have accrued without the cap). The intent is clear from the end
-  of art. 329 n.º 2 ("sem prejuízo do poder de resolução") and n.º 3, so this is a drafting slip; the sharpest point is
-  exactly 20 %: "atingido" in art. 329 n.º 3 and n.º 5, "exceder" in art. 333 n.º 1 e).
-* `sem_base_de_pagamento`: art. 373 n.º 7 has the works executed and paid, pending agreement, on the owner's
-  counter-proposal, but n.º 5 makes the counter-proposal optional ("podendo"). After a bare refusal no price applies.
-  Depends on reading "podendo" as a faculty.
+* `conflito_299_299A` (depends on the reading): art. 299 n.º 4 says the contractual payment period
+  may not exceed 60 days "em qualquer caso"; art. 299-A n.º 1 voids periods over 60 days only "sem
+  motivo atendível e justificado". If both govern the same period, a justified one over 60 days for
+  a debt of the public party is forbidden by the first and spared by the second; art. 299-A n.º 2,
+  which refers to art. 299, points that way. There is no conflict if art. 299-A limits the time
+  until the obligation falls due and art. 299 n.ºs 3 and 4 the payment after the invoice, which is
+  issued only "após o vencimento"; nor if the two add up (299 forbids, 299-A only says when the
+  clause is void) or art. 299 n.º 4 is the special rule for the public party.
+* `caucao_sobrevive_garantia` (depends on the reading): with a defects period over three and under
+  five years, art. 295 n.º 5 still releases the last instalments at the end of the fourth and fifth
+  years, after the defects period has ended; with exactly three years everything is released within
+  30 days of the end. That is the letter, with the years of n.º 5 fixed and counted from the start
+  of that period. If the security is released when the obligation to correct defects ends, as in n.º
+  4, alíneas d) and e) apply only when the period reaches them, and nothing is left over.
+* `fundamento_e_inalcancavel`, `atingir_nao_basta` (depends on the reading): art. 333 n.º 1 e)
+  allows termination if the accumulated penalties "exceder" the limit of art. 329 n.º 2, but that
+  rule says they "não pode[m] exceder" it, and art. 329 n.º 3 treats termination as available once
+  the limit is "atingido". If the "valor acumulado das sanções" is that of the penalties validly
+  applied, the ground cannot be met before the limit is raised. If it is that of the penalties
+  incurred under the contract, before the cap, the ground can be met, and what is left is the
+  difference of words at exactly 20 %: "atingido" in art. 329 n.º 3, "exceder" in art. 333 n.º 1 e).
+* `sem_base_de_pagamento` (depends on the reading): art. 373 n.º 7 has the works executed and paid,
+  pending agreement, on the owner's counter-proposal, but n.º 5 says "podendo [...] apresentar uma
+  contraproposta". If that is a faculty, after a bare refusal no interim price applies (the final
+  one comes from the "acordo ou determinação judicial ou arbitral"). If it is a burden on the owner
+  who refuses, a refusal needs a counter-proposal and there is no gap.
 
 ## Properties (not defects)
 * `fundamentos_exclusivos`, `salvaguarda_completa`: the two annulment grounds of art. 283-A n.º 1 never coexist, because the
@@ -310,8 +319,9 @@ theorem pctDevida_le (g : Garantia) (d : Nat) : pctDevida g d ≤ 100 := by
 /-- Percentage whose release falls after the end of the defects period itself (n.º 4's 30 days are not counted as later). -/
 def pctAposTermo (p : Nat) : Nat := ((calendario p).map fun x => if p < x.meses then x.pct else 0).sum
 
-/-- A defects period between three and five years: 25 % (under four years) or 10 % (under five) of the security stays with
-the public party after the obligation it guarantees has ended. For every other period nothing does. -/
+/-- With the years of n.º 5 taken as fixed, and a defects period between three and five years, 25 %
+(under four years) or 10 % (under five) of the security stays with the public party after that
+period has ended. For every other period nothing does. -/
 theorem caucao_sobrevive_garantia (p : Nat) :
     pctAposTermo p = if 36 < p ∧ p < 48 then 25 else if 48 ≤ p ∧ p < 60 then 10 else 0 := by
   unfold pctAposTermo calendario
@@ -389,8 +399,9 @@ theorem nulidade_inverte (dias : Nat) (h : 60 < dias) : prazoEfetivo dias false 
 /-- Auxiliary (art. 299 n.º 4): the contract may set another period, "não devendo este exceder, em qualquer caso, 60 dias". -/
 def permitido299n4 (dias : Nat) : Bool := decide (dias ≤ 60)
 
-/-- The two articles disagree exactly on justified periods of more than 60 days: valid for art. 299-A, forbidden by
-art. 299 n.º 4. -/
+/-- If both articles govern the same period, they disagree exactly on justified periods of more than
+60 days: valid for art. 299-A, forbidden by art. 299 n.º 4. The header gives the readings without a
+conflict. -/
 theorem conflito_299_299A (dias : Nat) (motivo : Bool) :
     (clausulaNula dias motivo = false ∧ permitido299n4 dias = false) ↔ (60 < dias ∧ motivo = true) := by
   cases motivo <;> simp [clausulaNula, permitido299n4]
@@ -1039,7 +1050,8 @@ def precoAplicavel (proposta : Nat) (r : RespostaDono) (fixado : Option Nat) : O
 /-- Source: DL 18/2008 [anexo] art. 373 n.º 7 (vigor 2026-10-01). Correction once the price is agreed or fixed: the difference to what was paid at the counter-proposal, plus default interest. -/
 def correcao373 (precoFinal pagoPelaContraproposta juros : Int) : Int := precoFinal - pagoPelaContraproposta + juros
 
-/-- A refusal without counter-proposal is the only answer that leaves the works without a price while there is no agreement. -/
+/-- If the counter-proposal is optional, a refusal without one is the only answer that leaves the
+works without an interim price while there is no agreement. -/
 theorem sem_base_de_pagamento (proposta : Nat) (r : RespostaDono) (fixado : Option Nat) :
     precoAplicavel proposta r fixado = none ↔ r = .recusaSimples ∧ fixado = none := by
   cases fixado <;> cases r <;> simp [precoAplicavel]

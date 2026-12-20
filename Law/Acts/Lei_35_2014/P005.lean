@@ -52,10 +52,16 @@ bargaining and collective agreements). Nothing is triaged.
    repealed Lei 59/2008 [anexo] artigo 347 n.º 4 said "ii) ou iii)" for the same two criteria.
 
 Noted, not claimed as findings:
-* Art. 371 n.º 1 covers those affiliated "no momento do início do processo negocial" and those who join "durante o período
-  de vigência"; someone who joins in between is in neither group (`art371_janela_sem_cobertura`). Art. 370 n.º 2 (affiliates
-  in general) and n.º 3 (other workers) reduce the effect.
-* Art. 370 n.º 6 gives no tie-break (`art370_supletivo_empate`).
+* Art. 371 n.º 1 covers those affiliated "no momento do início do processo negocial" and those who
+  join "durante o período de vigência"; someone who joins in between is in neither group
+  (`art371_janela_sem_cobertura`). Depends on the reading: if art. 370 n.º 2, which covers the
+  affiliates with no condition of date, applies by itself, there is no gap. If art. 371 n.º 1 says
+  which affiliation counts for it, the interval stays outside that rule, but art. 370 n.º 3
+  ("restantes trabalhadores") still covers the worker.
+* Art. 370 n.º 6 gives no tie-break of its own (`art370_supletivo_empate`). Depends on the reading:
+  the Código do Trabalho applies by art. 4 n.º 1 ("nomeadamente", a)), and its art. 482 n.º 3
+  prefers the most recent publication; if that does not extend to this case, a tie is left open. The
+  worker can avoid it by choosing the agreement (n.º 5).
 
 ## Left out
 * Art. 336 n.ºs 1 and 4: the communication and cancellation, with no period; only their effect in time is here.

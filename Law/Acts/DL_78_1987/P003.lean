@@ -37,11 +37,17 @@ import Law.Prazos.Counting
 * Judgements such as "indispensável", "necessário", "razões para crer", "autonomizáveis" are `Bool` inputs.
 
 ## Findings
-* `complex_contest_outlasts_hearing`: in a case of exceptional complexity, the affected person's period to answer an alteration
-  of the request for forfeiture made on the last day allowed (398-C n.º 4) ends at least 10 days after the date set for the
-  hearing, because art. 107 n.º 6 doubles the 20 days of 398-E n.º 1 to 40 and leaves the 30 days of 398-C n.º 4 unchanged. It depends on the date
-  set not being moved, and on art. 107 n.º 6 doubling also the answer to an alteration (it cites 398-E n.º 1 without distinction). Neither 398-A to 398-Q nor 311-B to 313 says what happens to the hearing then (art. 312 n.º 1 has the president assess the evidence requests of the affected person only for the original request, before the date is set). The harm is limited: failing to answer
-  admits nothing (398-E n.º 2) and the court weighs all the evidence (398-E n.º 1).
+* `complex_contest_outlasts_hearing` (depends on the reading): in a case of exceptional complexity,
+  the affected person's period to answer an alteration of the request for forfeiture made on the
+  last day allowed (398-C n.º 4) ends at least 10 days after the date set for the hearing, because
+  art. 107 n.º 6 doubles the 20 days of 398-E n.º 1 to 40 and leaves the 30 days of 398-C n.º 4
+  unchanged. This needs the date to stay as set, and art. 107 n.º 6 to double also the answer to an
+  alteration (it cites 398-E n.º 1 without distinction). If the court moves the date, or the
+  doubling is only for the answer to the original request, the answer fits. Neither 398-A to 398-Q
+  nor 311-B to 313 says what happens to the hearing (art. 312 n.º 1 has the president assess the
+  evidence requests of the affected person only for the original request, before the date is set).
+  The harm is limited: failing to answer admits nothing (398-E n.º 2) and the court weighs all the
+  evidence (398-E n.º 1).
 
 ## Left out
 Nothing is triaged. Rules of other articles that are only cited (280 to 282, 283 n.ºs 5 and 6, 143, 101, 371) are inputs or are named in
@@ -1030,8 +1036,10 @@ theorem answerDue_ge (C : Cal) (runs complex : Bool) (s : Nat) (o : List Nat) :
     s + (if complex then 40 else 20) ≤ answerDue C runs complex s o :=
   Nat.le_trans (cpc_ge C runs s _) (foldl_max_ge _ _)
 
-/-- **Finding.** With exceptional complexity, an alteration made on the last day allowed by 398-C n.º 4 (the 30th before the hearing) can be answered until at least 10
-days after the date set for the hearing, whatever the calendar and however quickly it is notified. -/
+/-- **Finding** (depends on the reading). With exceptional complexity, if the date of the hearing is
+not moved and art. 107 n.º 6 also doubles the answer to an alteration, one made on the last day
+allowed by 398-C n.º 4 (the 30th before the hearing) can be answered until at least 10 days after
+that date, whatever the calendar and however quickly it is notified. -/
 theorem complex_contest_outlasts_hearing (C : Cal) (runs : Bool) (altered hearing notified : Nat) (others : List Nat)
     (hLast : altered + 30 = hearing) (hNotified : altered ≤ notified) :
     alterationOk true altered hearing = true ∧ hearing + 10 ≤ answerDue C runs true notified others := by

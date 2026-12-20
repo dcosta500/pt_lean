@@ -45,6 +45,9 @@ account (UC) and present values (the discounting of art. 91 n.º 2, which is not
 * 146 n.º 1: citation is deemed made on the fifth day after publication.
 * 146 n.º 4: "durante 30 dias" is 30 days of inaction.
 * 155 n.º 3, 161 n.º 4: periods stated in days before an event are counted like forward periods.
+* 155 n.º 3: "oito dias" is one week by Código Civil 279.º d), which 296.º applies to periods fixed
+  by law. Counted as eight calendar days, filing would be a day earlier (`report_week_vs_eight`);
+  this is a rule of counting, not a defect.
 * 158 n.º 3: two business days before the sale means that the sale is on or after the second business day after the notice.
 
 ## Findings
@@ -53,7 +56,6 @@ None. Noted, not claimed:
   letter at the third business day after dispatch, which can be earlier than the general end of the 15-day list period of
   129 n.º 1 plus 10 days; the creditor then has less time than strangers to the claim. The text may mean that a notice cannot
   shorten the general period; the module encodes the literal text.
-* `report_week_vs_eight`: with 155 n.º 3 read as eight calendar days, filing is a day earlier than with Código Civil 279 d).
 
 ## Left out
 * 83 n.º 3 beyond the Bool; 128 n.º 4 beyond the allowed forms; the contents of 129 n.º 2 and 155 n.º 1 are checklists.
