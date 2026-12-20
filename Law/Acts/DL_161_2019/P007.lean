@@ -46,12 +46,14 @@ Nothing triaged.
     all, while a leveraged one is capped at 100 000 000 €;
   - the aggregate must fit one of the two alíneas: that company is not eligible, whatever the
     amount. No defect.
-* DL 161/2019 [anexo] art. 18 n.º 7: «média simples dos dois valores de avaliação que sejam mais próximos entre si
-  ou pelo valor da terceira avaliação caso corresponda à média das anteriores». The tie-break covers only the third
-  value equal to the mean; when the third value is the reflection of one appraisal over the other (c = 2a − b or
-  c = 2b − a) two pairs are equally close with different means and the value is undetermined
-  (`art18_third_appraisal_undetermined` for c = 2a − b whenever n.º 6 triggers;
-  `art18_third_appraisal_undetermined_high` for c = 2b − a, for every a < b).
+* `art18_third_appraisal_undetermined`, `art18_third_appraisal_undetermined_high`: [anexo] art. 18
+  n.º 7 values the property «pela média simples dos dois valores de avaliação que sejam mais
+  próximos entre si ou pelo valor da terceira avaliação caso corresponda à média das anteriores». It
+  settles the tie in which the third value is the mean of the others, and has no criterion for any
+  other tie between two pairs. Where the ties fall depends on how closeness is measured, which n.º 7
+  does not say. The theorems take the absolute difference, so they find the ties at c = 2a − b
+  (whenever n.º 6 triggers) and c = 2b − a (for every a < b); with a percentage of the lower value,
+  as in n.º 6, they would be elsewhere.
 
 ## Notes (not findings)
 * Anexo art. 3 n.º 2: "qualquer detentor" of ≥ 15 % includes the founding subscribers already represented under
@@ -362,8 +364,9 @@ def thirdValueTwice (a b c : Int) : Option Int :=
     else if dbc < dab ∧ dbc < dac then some (b + c)
     else none
 
-/-- Finding: for every pair a < b that triggers a third appraisal, the third value c = 2a − b leaves n.º 7 without
-an answer (pairs (a,b) and (a,c) equally close, means differ). -/
+/-- Finding: art. 18 n.º 7 has no criterion for a tie. With closeness as the absolute difference,
+for every pair a < b that triggers a third appraisal the third value c = 2a − b makes (a,b) and
+(a,c) equally close, with different means. -/
 theorem art18_third_appraisal_undetermined (a b : Int) (hab : a < b) (_h : needsThird a b = true) :
     thirdValueTwice a b (2 * a - b) = none := by
   unfold thirdValueTwice
@@ -376,7 +379,8 @@ theorem art18_third_appraisal_undetermined (a b : Int) (hab : a < b) (_h : needs
   · rename_i h; omega
   · rfl
 
-/-- Finding (other side, always a positive value): c = 2b − a ties pairs (a,b) and (b,c). -/
+/-- Finding, other side: again with the absolute difference, c = 2b − a ties (a,b) and (b,c). The
+value c is always positive. -/
 theorem art18_third_appraisal_undetermined_high (a b : Int) (hab : a < b) :
     thirdValueTwice a b (2 * b - a) = none := by
   unfold thirdValueTwice

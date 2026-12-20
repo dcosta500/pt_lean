@@ -46,9 +46,15 @@ import Law.Prazos.Counting
   supplier serving few people is exempt (`art61_n9_or`).
 
 ## Findings
-* `tariff_submission_conflict`: art. 13 n.º 2 requires the tariffs and approving deliberation within 10 days of
-  approval; art. 11-A n.º 3 (added later, vigor 2014-03-11) requires the same documents within 15 days. Art. 13 is
-  not revoked in the DB (vigor 1900-01-01). A submission on day 11–15 complies with one and breaches the other.
+* `tariff_submission_conflict`: depends on the reading. Art. 13 n.º 2 has the tariffs and the
+  approving deliberation sent «no prazo de 10 dias após a respectiva aprovação»; art. 11-A n.º 3
+  (added later, vigor 2014-03-11) has them sent, with the economic grounds, «no prazo de 15 dias
+  após a sua aprovação». Sending everything within 10 days meets both; the question is which
+  prevails.
+  - the two are separate duties, each with its own deadline: a submission on day 11 to 15 meets one
+    and breaks the other;
+  - art. 11-A n.º 3, later and more complete, replaces the deadline of art. 13 n.º 2 for the
+    tariffs. No defect.
 * `accounts_submission_conflict`: art. 13 n.º 3 gives "até ao termo do 1.º semestre" (30 June) for the accounts;
   art. 11-B n.º 6 gives "até 30 de abril" for the same accounts. A submission in May satisfies 13 and breaches 11-B.
   Both depend on reading the documents as the same (identical wording) and art. 13 as still in force; lex posterior
@@ -201,8 +207,9 @@ def art13_accountsDeadline (y : Nat) : Date := ⟨y + 1, 6, 30⟩
 must be certified by an independent external auditor. -/
 def art13_certificationRequired (empresarial : Bool) : Bool := empresarial
 
-/-- FINDING: a submission `k` days after approval, `10 < k ≤ 15`, is timely under art. 11-A n.º 3 and late under
-art. 13 n.º 2. -/
+/-- Finding that depends on the reading: if arts. 11-A n.º 3 and 13 n.º 2 are separate duties, a
+submission `k` days after approval, `10 < k ≤ 15`, is timely under the first and late under the
+second. No defect if art. 11-A n.º 3 replaces the older deadline. -/
 theorem tariff_submission_conflict (approval k : Nat) (h1 : 10 < k) (h2 : k ≤ 15) :
     approval + k ≤ art11A_tariffSubmissionDeadline approval ∧
     ¬ approval + k ≤ art13_tariffSubmissionDeadline approval := by

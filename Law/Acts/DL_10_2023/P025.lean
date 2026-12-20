@@ -58,13 +58,19 @@ positive base (`cativo2023_le_2022`, `cativo2023_lt_2022`).
 * Art. 24 n.os 1 to 3 speak of "ano em curso", while n.os 4 and 8 fix 2024-01-15 and the end of 2023.
 * Art. 5 n.º 4 says the descativação "deve ser concedida", n.º 5 still requires a despacho of the finance member.
 * Art. 3 n.º 1 c) matches DL 53/2022 art. 3 n.º 1 c) except for the added "nos termos a definir pela DGO".
+* Art. 41 n.º 2 puts two other vehicles under two rules, and in both one of them is the special
+  rule. Vehicles of n.º 1 e) (cooperation projects) fall under n.º 2 a), but n.º 14 says that those
+  of partner countries «ficam dispensadas do disposto nos n.os 1 e 2»
+  (`n41_conflito_cooperacao_n14`). A 100 % electric vehicle of the Lei de Programação Militar falls
+  under n.º 2 b) and c), and c), written for the vehicles of n.º 1 f), prevails
+  (`n41_conflito_eletrico_lpm`).
 
 ## Findings
-* Art. 41 n.º 2: vehicles of n.º 1 c) (fire-fighting) fall under n.º 2 a) ("abatido no mínimo um veículo") and
-  n.º 2 e) ("não se aplica a regra do abate mínimo"): `n41_conflito_alinea_c`. Vehicles of n.º 1 e) (cooperation
-  projects in partner countries) fall under n.º 2 a) and also under n.º 14, which dispenses them from n.º 2:
-  `n41_conflito_cooperacao_n14`. A 100 % electric LPM vehicle gets "é abatido um" (b) and no rule (c):
-  `n41_conflito_eletrico_lpm`. The same overlaps are in DL 53/2022 art. 40 n.º 2.
+* `n41_conflito_alinea_c`: art. 41 n.º 2 a) covers the vehicles of «alíneas b), c), d) e e) do
+  número anterior», for which «é abatido no mínimo um veículo», and n.º 2 e) those of «a alínea c)
+  do número anterior», for which «não se aplica a regra do abate mínimo». The vehicles of n.º 1 c)
+  (fire-fighting) are in both, and neither alínea is special in relation to the other. DL 53/2022
+  art. 40 n.º 2 has the same two alíneas.
 
 ## Left out
 Art. 3 n.º 1 a) (referral to Lei 98/97); art. 7 n.os 1, 2, 7 (fixing by the finance member, compatibilization by
@@ -718,13 +724,14 @@ def prazoAbate41 (entrega : Date) : Date := entrega.addDays 30
 theorem n41_conflito_alinea_c :
     minimosAbate41 { n1c := true } = [1, 0] := by decide
 
-/-- Finding: cooperation vehicles of n.º 1 e) also covered by n.º 14 get a minimum of one under n.º 2 a), but n.º 14
-dispenses them from n.º 2 altogether. -/
+/-- Cooperation vehicles of n.º 1 e) have a minimum of one in n.º 2 a), and n.º 14, the special
+rule, dispenses them from n.º 2 altogether. Not a finding. -/
 theorem n41_conflito_cooperacao_n14 :
     minimosAbate41 { n1e := true, n14 := true } = [1] ∧
     abateMinimo41 { n1e := true, n14 := true } false = 0 := by decide
 
-/-- Finding: a 100 % electric LPM vehicle gets "é abatido um" (n.º 2 b)) and no scrapping rule (n.º 2 c)). -/
+/-- A 100 % electric vehicle of the Lei de Programação Militar is in n.º 2 b) («é abatido um
+veículo») and in n.º 2 c), the special rule, which requires no scrapping. Not a finding. -/
 theorem n41_conflito_eletrico_lpm :
     minimosAbate41 { n1f := true, eletrico100 := true } = [1, 0] := by decide
 

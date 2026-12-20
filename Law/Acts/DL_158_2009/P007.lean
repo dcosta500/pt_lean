@@ -59,11 +59,14 @@ import Law.Common
     (`eip_intermediate_parent_never_exempt`);
   - with only the subsidiaries, an EIP parent can use n.º 3 and there is no defect
     (`eip_readings_differ`).
-* 12 n.º 7: the regain rule applies when the requirements for the exemption "deixem de se verificar, durante dois
-  períodos consecutivos", i.e. literally when the entity fails the test twice. Combined with n.º 6, an entity that
-  exceeds the limits in every period keeps its exemption forever (`literal_regain_keeps_persistent_exceeder_exempt`),
-  while one that exceeds once and then complies loses it. The intended reading (limits no longer exceeded) gives the
-  opposite results: `regain_readings_disjoint`.
+* 12 n.º 7 is written the wrong way round: the dispensation comes back for those «em relação às
+  quais deixem de se verificar, durante dois períodos consecutivos, os requisitos estabelecidos para
+  a concessão da dispensa», where it can only mean that the requirements are met again. Under n.º 6
+  whoever exceeds the limits loses the dispensation, and n.º 7 is about those who «podem voltar a
+  beneficiar» from it. Only the wording is claimed. The theorems compute the literal text, which
+  nobody would defend: the two never both apply (`regain_readings_disjoint`), and the literal one
+  would keep the dispensation of an entity that exceeds the limits in every period
+  (`literal_regain_keeps_persistent_exceeder_exempt`).
 
 ## Left out
 * The definitions of art. 2 n.º 1 a)-d), f)-m) without a numeric criterion are used only as Boolean inputs.
@@ -491,12 +494,14 @@ periods t and t+1. -/
 def exemptInTPlus2 (rd : N7Regain) (metT metT1 : Bool) : Bool :=
   metT || regains rd metT metT1
 
+/-- Finding: art. 12 n.º 7 as written and as intended never apply to the same two periods. -/
 theorem regain_readings_disjoint (a b : Bool) :
     !(regains .literal a b && regains .intended a b) = true := by
   cases a <;> cases b <;> rfl
 
-/-- Finding: under the literal reading an entity exceeding in every period keeps the exemption, whereas one that
-exceeds once and then complies loses it; the intended reading gives the opposite. -/
+/-- What the inverted wording of art. 12 n.º 7 would give: an entity exceeding the limits in every
+period keeps the dispensation and one that exceeds once and then complies loses it. The intended
+reading gives the opposite. Only the wording is a finding; this effect is not claimed. -/
 theorem literal_regain_keeps_persistent_exceeder_exempt :
     exemptInTPlus2 .literal false false = true ∧ exemptInTPlus2 .literal false true = false ∧
     exemptInTPlus2 .intended false false = false := by decide

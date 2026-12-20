@@ -60,9 +60,11 @@ reflector).
   read literally it overlaps n.º 2 and n.º 3 (≤ 0,8 m only −1,5 % remains; 0,8–1,0 m narrowed to
   [−2,0 %, −1,5 %]) and leaves lamps above 1,0 m with no initial-aim rule. `aim_literal_low_forced`,
   `aim_literal_high_unconstrained`, `aim_readings_differ`. The evident intent is "no mínimo".
-* Art. 367-A n.º 5 «inclinação inicial entre -1,0 % e 1,5 %» and n.os 5-6 «entre -1,5 % e 2,0 %»: with the signs
-  as printed, an initial aim of −1,7 % (allowed by n.os 3-4) falls in neither band, so no load-variation rule
-  applies to it (`loadBands_literal_gap`); with minus signs restored it gets the −1,0 / −3,0 % band.
+* `loadBands_literal_gap`: minus signs are missing in art. 367-A n.º 5, «uma inclinação inicial
+  entre -1,0 % e 1,5 %», and in n.os 5 and 6, «fixada entre -1,5 % e 2,0 %». N.os 2 to 4 only admit
+  negative initial aims, and n.º 6 prints the first band with both signs, «entre -1,0 % e -1,5 %».
+  Only the misprint is claimed. The theorem computes the bands for an aim of −1,7 %: none with the
+  signs as printed, −1,0 / −3,0 % with the signs restored; nobody would defend the first result.
 
 ## Left out
 Anexo XIX / XX zones and angles, UNECE Regulations 48 and 53 contents (Bool inputs), arts. 301.º and 10.º.
@@ -378,7 +380,9 @@ theorem aim_readings_differ :
     a367A_initialAimOk_literal 700 (-10) = false ∧ a367A_initialAimOk_intended 700 (-10) = true ∧
     a367A_initialAimOk_literal 1200 0 = true ∧ a367A_initialAimOk_intended 1200 0 = false := by decide
 
-/-- 367-A n.º 5-6 with the printed signs: an initial aim of −1,7 % has no load band; restored signs give one. -/
+/-- Finding: minus signs are missing in art. 367-A n.os 5 and 6. With the signs as printed an
+initial aim of −1,7 % has no load band, with the signs restored it has one; that such an aim has no
+rule is not claimed. -/
 theorem loadBands_literal_gap :
     a367A_loadBands_literal (-17) false = [] ∧ a367A_loadBands_literal (-17) true = [] ∧
     a367A_loadBands_intended (-17) = [(-30, -10)] := by decide
