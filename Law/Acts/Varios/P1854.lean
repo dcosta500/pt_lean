@@ -43,11 +43,13 @@ international trade and in the private sector) and Lei 22/2012.
   the article (`none`; the general Código Penal ceiling is not read here).
 
 ## Findings
-* DL 56/2012 art. 13 n.º 3 refers to "a suspensão, cessação ou encerramento a que se refere a alínea b) do
-  n.º 1", but n.º 1 b) is "execução coerciva das decisões de autoridade"; the preventive suspension / closure
-  power is in n.º 2 b). Read literally, the 15-day confirmation requirement and its caducidade sanction have
-  no object, so a preventive closure never lapses (`literal_crossref_measure_never_lapses`). Read as n.º 2 b),
-  an unconfirmed measure lapses after 15 days (`intended_unconfirmed_lapses`).
+* DL 56/2012 art. 13 n.º 3 refers to «a suspensão, cessação ou encerramento a que se refere a alínea
+  b) do n.º 1», but n.º 1 b) is «execução coerciva das decisões de autoridade»; the preventive
+  suspension / closure power is in n.º 2 b). Only the reference is wrong: n.º 3 itself describes the
+  measure («medida preventiva determinada»), so an unconfirmed closure does lapse after 15 days
+  (`intended_unconfirmed_lapses`). The parallel rules of DL 45/2019 art. 9 n.º 3 and DL 73/2013
+  art. 6 n.º 3 cite the alínea that has the measure. `literal_crossref_measure_never_lapses` shows
+  what the letter alone would give.
 
 ## Left out
 DL 56/2012 art. 13 n.os 1, 2, 4 (list of powers, organisational); DL 34/2021 anexo art. 4 n.º 2 list of
@@ -155,12 +157,13 @@ def lapsed (caught : Measure → Bool) (m : Measure) (confirmedOn : Option Nat) 
      | some c => !(decide (c ≤ confirmationDays))
      | none => true)
 
-/-- Finding: under the literal cross-reference no measure ever lapses. -/
+/-- Finding: n.º 3 cites n.º 1 b) instead of n.º 2 b). The error is in the reference only; by the
+letter alone no measure would ever lapse. -/
 theorem literal_crossref_measure_never_lapses (m : Measure) (c : Option Nat) (t : Nat) :
     lapsed caughtLiteral m c t = false := by
   cases m <;> rfl
 
-/-- Under the intended reading an unconfirmed preventive closure lapses after day 15. -/
+/-- The rule, with the right reference: an unconfirmed preventive closure lapses after day 15. -/
 theorem intended_unconfirmed_lapses (t : Nat) (h : t > 15) :
     lapsed caughtIntended .n2b_preventiveSuspension none t = true := by
   simp [lapsed, caughtIntended, confirmationDays]; omega

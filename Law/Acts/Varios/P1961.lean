@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Varios — batch 1961
 
-Articles formalized:
+## Articles formalized
 * DL 135-B/2017 [decreto] arts. 10, 11, 12, 13 (support for companies hit by the October 2017 fires:
   financing rates, beneficiary obligations, application window and decision deadlines, payments).
 * DL 4/2017 [corpo] arts. 1, 2, 3 (pensions of police, SEF, PJ, prison guards, SIRP and forest guards:
@@ -58,12 +58,13 @@ Triaged: DR 10/2012 art. 7 (`organisational`).
 
 ## Findings
 * DL 135-B/2017 art. 12 n.º 5: «Os projetos de pequena dimensão, previstos na alínea a) do n.º 3 do
-  artigo 10.º, são decididos no prazo de 20 dias úteis». Art. 10 n.º 3 in force (redaction of DL 31/2018,
-  vigor 2018-05-08) has no alíneas and defines no "pequena dimensão" category, while applications stayed
-  open until 2018-10-01. Read literally, the 20-day deadline has no addressee and every application falls
-  in the 40-day branch; the natural purposive reading (≤ 235 000 €, the threshold of arts. 10 n.º 3 and
-  12 n.º 3) gives 20 days. `leituras_prazo_decisao_diferem_iff`: the readings differ exactly for eligible
-  investment ≤ 235 000 €. Depends on reading the cross-reference literally against the amended art. 10.
+  artigo 10.º, são decididos no prazo de 20 dias úteis». Art. 10 n.º 3 in force (redaction of DL
+  31/2018, vigor 2018-05-08) has no alíneas and does not define «pequena dimensão», so the reference
+  has no target in the text in force. The act does not say which projects keep the 20 days. The
+  threshold of 235 000 € (arts. 10 n.º 3 and 12 n.º 3) is a hypothesis of this module:
+  `leituras_prazo_decisao_diferem_iff` shows that it differs from 40 days for all exactly for
+  eligible investment up to 235 000 €. DL 31/2018 and the 2017 wording of art. 10 are not in the DB.
+  The regime is spent (applications closed on 2018-10-01).
 
 ## Notes (not findings)
 * DL 4/2017 art. 2 n.º 4 has no "se inferior" condition (unlike n.º 3): read literally the complement
@@ -76,8 +77,10 @@ Triaged: DR 10/2012 art. 7 (`organisational`).
 * DL 160/2019 art. 6 n.º 1: the permilage table of annex II is "(ver documento original)"; the shares are
   a parameter, while n.ºs 2–5 carry rules formalized here.
 * DL 4/2017 art. 3 n.º 4: the entry-into-force date of DL 243/2015 was not read here and is a parameter.
-* Left out as organisational: DL 68/2018 art. 8 n.º 1 composition, art. 10 n.º 1 tasks without a
-  deadline, art. 12 n.ºs 3–4; DL 54/2023 art. 10 n.ºs 1–2; DR 10/2012 arts. 3 n.ºs 1–2, 4 n.ºs 1–2.
+
+## Left out
+Organisational: DL 68/2018 art. 8 n.º 1 composition, art. 10 n.º 1 tasks without a deadline, art. 12
+n.ºs 3–4; DL 54/2023 art. 10 n.ºs 1–2; DR 10/2012 arts. 3 n.ºs 1–2, 4 n.ºs 1–2.
 -/
 
 namespace Law.Acts.Varios.P1961
@@ -191,11 +194,11 @@ def parecerTecnico (investimentoElegivel : Cents) (setorTurismo : Bool) : Option
 after receipt: 20 for small projects, 40 for the others. -/
 def prazoDecisao (pequenaDimensao : Bool) : Nat := if pequenaDimensao then 20 else 40
 
-/-- Literal reading of art. 12 n.º 5: art. 10 n.º 3 has no alínea a), so no project is "de pequena
-dimensão". -/
+/-- Art. 12 n.º 5 by the letter alone: art. 10 n.º 3 in force has no alínea a), so no project is "de
+pequena dimensão". -/
 def prazoDecisaoLiteral (_investimentoElegivel : Cents) : Nat := prazoDecisao false
 
-/-- Purposive reading: small means eligible investment up to 235 000 €. -/
+/-- Hypothesis of this module: small means eligible investment up to 235 000 €. -/
 def prazoDecisaoProposital (investimentoElegivel : Cents) : Nat :=
   prazoDecisao (decide (investimentoElegivel ≤ limiar235k))
 

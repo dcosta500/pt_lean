@@ -72,10 +72,11 @@ None.
   readings of n.º 5 b): `rao_cliff_1321_threshold`, `rao_cliff_1321_sameN`, `rao_cliff_1561_threshold`,
   `aoSecondary_cliff_1321`. Depends on reading "conjunto de X alunos" exactly (n/X), without rounding a started
   set up; with ceiling per started set the iv) drop vanishes under reading (B).
-* Portaria 348/2017 art. 7 n.º 3 requires reporting answers not given "no prazo previsto no n.º 4 do artigo 3.º";
-  art. 3 n.º 4 (current text) sets no deadline, the 10 business days are in n.º 5. Read literally the reporting
-  duty points at no deadline. No theorem (pure cross-reference); `responseLate` encodes the n.º 5 deadline it
-  must mean.
+* Portaria 348/2017 art. 7 n.º 3 requires reporting answers not given «no prazo previsto no n.º 4 do
+  artigo 3.º», but art. 3 n.º 4 sets no deadline. Only the reference is wrong: the deadline is the
+  10 business days of n.º 5, which art. 3 n.º 7 calls «prazo fixado no n.º 5». No theorem (pure
+  cross-reference); `responseLate` encodes the n.º 5 deadline. The wording of art. 3 before Portaria
+  6/2021 is not in the DB.
 
 ## Notes (not findings)
 * Portaria 293/2017 art. 6 n.º 3 is printed "3 - 3 -" in the DB (artefact). Portaria 231/2019 art. 11 shows two
@@ -91,10 +92,12 @@ None.
   which explains n.º 13 (tourist zones without Sunday as supplementary day).
 * Portaria 298/2018 art. 6 n.º 6: the two sequential roundings equal one direct round-half-up to 5 cents
   (`two_step_rounding_eq_direct`); rounding can push a tariff above 1,5 × TAT, hence the exception in n.º 4.
-* Left out: Portaria 233/2018 art. 8 n.º 4 and art. 15 n.º 3 (protocol content); Portaria 298/2018 art. 4 n.º 3-4
-  (optional products), art. 7 n.º 4 (harmonisation); Portaria 142-B/2021 art. 5 n.º 5-6 (publicity), art. 7 n.º 2
-  (documents); Portaria 151-B/2022 art. 4 n.º 3-4, art. 7 n.º 1 (procedure); Portaria 4/2019 art. 3 n.º 3
-  (consultation).
+
+## Left out
+Portaria 233/2018 art. 8 n.º 4 and art. 15 n.º 3 (protocol content); Portaria 298/2018 art. 4
+n.º 3-4 (optional products), art. 7 n.º 4 (harmonisation); Portaria 142-B/2021 art. 5 n.º 5-6
+(publicity), art. 7 n.º 2 (documents); Portaria 151-B/2022 art. 4 n.º 3-4, art. 7 n.º 1 (procedure);
+Portaria 4/2019 art. 3 n.º 3 (consultation).
 -/
 
 namespace Law.Acts.Varios.P1987

@@ -43,13 +43,16 @@ import Law.Common
   Art. 3 n.º 4: the price window opens on the first day of the previous calendar quarter.
 
 ## Findings
-* Portaria 10/2014 art. 3 n.º 3: «Em caso algum o montante total auferido em função do disposto nos artigos 2.º a 4.º
-  pode exceder o do correspondente suplemento de piquete». Art. 4 is the shift supplement (22-25 % of base pay), a
-  regime unrelated to the piquete. Read literally, the shift supplement counts towards a cap equal to one piquete
-  supplement (a % of TRU level 19), so whenever the shift supplement alone exceeds that value the literal cap cuts it,
-  while the reading limited to arts. 2-3 (prevention + hours) leaves it untouched (`shift_cap_readings_differ`,
-  `literal_cap_cuts_shift`). Depends on reading «artigos 2.º a 4.º» literally (the act shows signs of renumbering: art. 2
-  speaks of «números anteriores» meaning art. 1).
+* Portaria 10/2014 art. 3 n.º 3: depends on the reading. «Em caso algum o montante total auferido em
+  função do disposto nos artigos 2.º a 4.º pode exceder o do correspondente suplemento de piquete»,
+  and art. 4 is the shift supplement (15-25 % of base pay).
+  - literal, with art. 4: the shift supplement counts towards a cap of one piquete supplement and is
+    cut when it exceeds it (`literal_cap_cuts_shift`);
+  - limited to arts. 2 and 3 (prevention and hours): both are measured by the piquete supplement,
+    while a shift has no «correspondente suplemento de piquete», and DL 138/2019 art. 75 n.º 1 names
+    «suplementos de piquete, de prevenção ou de turnos» as separate. The shift supplement is not
+    cut, and there is no defect.
+  `shift_cap_readings_differ` compares them. Portaria 98/97, the earlier act, is not in the DB.
 
 ## Notes (not findings)
 * Portaria 10/2014 art. 1 n.º 2 says «números anteriores» with only one number before it; art. 2 «nos termos dos
@@ -303,16 +306,17 @@ theorem eight_hours_hit_cap (p : Cents) (hp : 0 < p) :
   simp only [capOkRestricted, prevention60, hoursPay60, Cents] at *
   constructor <;> simp <;> omega
 
-/-- Finding: the two readings of «artigos 2.º a 4.º» differ for every shift worker whose shift supplement
-is positive and the prevention/hours are at the restricted cap. -/
+/-- Finding that depends on the reading: the two readings of «artigos 2.º a 4.º» differ for every
+worker with a positive shift supplement whose prevention and hours are at the restricted cap. -/
 theorem shift_cap_readings_differ (p : Cents) (prev hours sh : Int) (hsh : 0 < sh)
     (hcap : prev + hours = 60 * p) :
     capOkRestricted p prev hours = true ∧ capOkLiteral p prev hours sh = false := by
   simp only [capOkRestricted, capOkLiteral, Cents] at *
   constructor <;> simp <;> omega
 
-/-- Finding: read literally, a permanent total-shift worker whose 25 % of base pay exceeds the piquete value
-breaches the cap with no prevention or overtime at all. -/
+/-- Finding that depends on the reading: if the cap includes art. 4, a permanent total-shift worker
+whose 25 % of base pay exceeds the piquete value breaches it with no prevention or overtime at all.
+If it covers only arts. 2 and 3, it does not apply to the shift supplement. -/
 theorem literal_cap_cuts_shift (base p : Cents) (h : 60 * p < shift60 base .permanent true) :
     capOkLiteral p 0 0 (shift60 base .permanent true) = false := by
   simp only [capOkLiteral, Cents] at *

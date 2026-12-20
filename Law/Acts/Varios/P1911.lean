@@ -51,18 +51,18 @@ Triaged: DL 73/99 art. 10 (euro/escudo transition, spent on 2001-12-31).
   `Bool` inputs.
 
 ## Findings
-* DL 73/99 [corpo] art. 3 n.º 7: «A faculdade prevista no n.º 5 é extensiva ... às situações em que o devedor ... não
-  tenha acesso a procedimento conducente à celebração de contrato de consolidação financeira ... ou a processo especial
-  de recuperação de empresas». N.º 5 grants no faculty (it only says how the amount covered by real guarantees is
-  determined); the ministerial reduction for debtors in those procedures is in n.º 6. Read literally, n.º 7 extends
-  nothing and a debtor without access to those procedures can never get the reduction; read as «n.º 6» it can
-  (`art3_n7_readings_differ`). Art. 9 n.º 4 (original text) cites «n.os 5 e 6 do artigo 3.º» for the reduction and
-  its extension, which suggests a number was inserted in art. 3 without updating n.º 7. Depends on reading n.º 7
-  literally rather than correcting the cross-reference.
+* DL 73/99 [corpo] art. 3 n.º 7: «A faculdade prevista no n.º 5 é extensiva [...] às situações em
+  que o devedor [...] não tenha acesso a procedimento conducente à celebração de contrato de
+  consolidação financeira [...] ou a processo especial de recuperação de empresas». N.º 5 grants no
+  faculty (it only says how the amount covered by real guarantees is determined); the ministerial
+  reduction is in n.º 6. Only the reference is wrong: Lei 3-B/2010 art. 165 renumbered the article
+  («6 - (Anterior n.º 5.)», «7 - (Anterior n.º 6.)») and did not update it. The rule is the one with
+  n.º 6: those debtors can get the reduction. `art3_n7_readings_differ` compares it with the letter
+  alone.
 
 ## Notes (not findings)
-* DL 73/99 art. 9 n.º 4 (same stale numbering): literally it now points to art. 3 n.º 5 (no rate rule) and n.º 6 (the
-  reduction), losing the n.º 7 extension for plan debtors; transitional and spent, so a note.
+* DL 73/99 art. 9 n.º 4 cites «n.os 5 e 6 do artigo 3.º» for the reduction and its extension, now
+  n.os 6 and 7: the same renumbering by Lei 3-B/2010 art. 165. Transitional and spent, so a note.
 * DL 73/99 art. 9 n.º 1 gives the reduction «com efeitos reportados ao seu início» while n.º 3 readjusts instalments
   only from the 25th; both are encoded as written.
 * DL 173/97 art. 10 n.º 2 punishes failure to present «da declaração referida na alínea a) do artigo 4.º»; art. 4
@@ -70,8 +70,10 @@ Triaged: DL 73/99 art. 10 (euro/escudo transition, spent on 2001-12-31).
   n.º 2 declaration (`declarationLate` input), since the provision still names a declaration tied to alínea a).
 * DL 73/99 arts. 5-7 use the same 5 € threshold on both sides: an error under 5 € is neither annulled for the debtor
   nor demanded from him (`art5_art7_symmetric`).
-* DLR 12/2021/M arts. 21 n.os 1 and 4 and 23 n.os 2-3 (contents, confidentiality) are organisational and are recorded
-  only as inputs where they matter.
+
+## Left out
+DLR 12/2021/M arts. 21 n.os 1 and 4 and 23 n.os 2-3 (contents, confidentiality): organisational,
+recorded only as inputs where they matter.
 -/
 
 namespace Law.Acts.Varios.P1911
@@ -344,8 +346,9 @@ def art3ReductionWithExtension (ref : Nat) (hasAccess inProcedure planViable sta
   (hasAccess && art3ReductionAllowed inProcedure planViable stateNotWorse insidersNotBetter betterFortune) ||
   (!hasAccess && art3GrantsReductionFaculty ref && conds)
 
-/-- Finding: with the literal «n.º 5», a debtor without access to the procedures never gets the reduction; with
-«n.º 6» he does when a)-d) hold. -/
+/-- Finding: the «n.º 5» of art. 3 n.º 7 is the old number of the current n.º 6. With «n.º 6», the
+rule, a debtor without access to the procedures gets the reduction when a)-d) hold; with the letter
+alone, never. -/
 theorem art3_n7_readings_differ :
     (∀ ip a b c d, art3ReductionWithExtension 5 false ip a b c d = false) ∧
     art3ReductionWithExtension 6 false false true true true true = true := by

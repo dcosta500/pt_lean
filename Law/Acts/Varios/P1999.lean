@@ -49,12 +49,16 @@ fisheries-control operation types (Portaria 112/2016)
   an unfavourable ULS opinion blocks an annual roster but not a revision of it
   (`unfavourable_opinion_blocks_roster_not_revision`). Depends on reading c) literally (no implicit
   «favorável»).
-* Portaria 314/2015 art. 2: n.º 5 sends to the IPDJ only modalities under «federações não detentoras do
-  estatuto de utilidade pública desportiva»; a modality with no federation at all falls under n.º 1,
-  whose b) gives 15 % to «a correspondente federação desportiva titular do estatuto de utilidade pública
-  desportiva», which does not exist. 15 % of the amount has no recipient (`p314_no_federation_gap`).
-  Portaria 315/2015 art. 2 n.º 5 closes this case («incluindo quando não exista federação»)
-  (`p315_no_gap`). Depends on reading n.º 5 «federações não detentoras» as requiring a federation.
+* Portaria 314/2015 art. 2: depends on the reading. N.º 5 sends to the IPDJ the modalities under
+  «federações não detentoras do estatuto de utilidade pública desportiva» and does not mention a
+  modality with no federation at all. Portaria 315/2015 art. 2 n.º 5 does («incluindo quando não
+  exista federação», `p315_no_gap`).
+  - a contrario: n.º 5 requires a federation, so n.º 1 applies, and its 15 % for «a correspondente
+    federação desportiva» has no recipient (`p314_no_federation_gap`);
+  - by the same reason: where there is no federation with that estatuto, the whole amount goes to
+    the IPDJ, as in Portaria 315/2015. Portaria 209/2022 art. 4 (DB note) sent to the IPDJ the
+    amounts that were waiting for distribution in the modalities of n.º 5. No gap.
+  `p314Split` encodes the first reading.
 
 ## Notes (not findings)
 * 277/2012 art. 4 n.º 4: the municipalities have 15 days from the ULS request inside a 20-day ULS
@@ -354,7 +358,9 @@ theorem splits_are_complete (sc : BetScope) (f : FedStatus) :
     total (p315Split sc f) = 100000 ∧ total (p314Split sc f) = 100000 := by
   cases sc <;> cases f <;> decide
 
-/-- Finding: under 314/2015 a modality with no federation leaves 15 % to a non-existent UPD federation. -/
+/-- Finding that depends on the reading: if n.º 5 of 314/2015 requires a federation, a modality with
+none leaves 15 % to a federation that does not exist. If n.º 5 extends to it, the IPDJ gets the
+whole amount. -/
 theorem p314_no_federation_gap : missingShare .none (p314Split .other .none) = 15000 := by decide
 
 theorem p315_no_gap (f : FedStatus) : missingShare f (p315Split .other f) = 0 := by

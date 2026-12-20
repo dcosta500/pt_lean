@@ -49,13 +49,18 @@ Nothing triaged.
   (`twoThirds_suffices_from_173`, `floor_binds_at_172`).
 
 ## Findings
-* Lei 38/2018 art. 9 n.º 1: «verificados os requisitos de legitimidade previstos nos n.os 1 e 2 do artigo 7.º, o
-  conservador realiza o respetivo averbamento» within eight working days. Art. 7 n.º 3 gives a third, independent
-  ground of legitimacy (intersex persons, from the moment the identity manifests itself, with no age or nationality
-  condition). Read literally, an intersex person under 16 has standing (`intersex_under16_has_standing`) but art. 9
-  n.º 1 imposes neither the averbamento nor the eight-day limit for that request
-  (`art9_deadline_omits_intersex_route`), so n.º 3's appeal "do não cumprimento dos prazos" has nothing to bite on.
-  Depends on reading the cross-reference as exhaustive (no analogical extension to n.º 3).
+* Lei 38/2018 art. 9 n.º 1: depends on the reading. The conservador has eight working days «a contar
+  da data de apresentação do requerimento, verificados os requisitos de legitimidade previstos nos
+  n.os 1 e 2 do artigo 7.º»; art. 7 n.º 3, on intersex persons («a partir do momento que se
+  manifeste a respetiva identidade de género»), is not cited.
+  - n.º 3 as an autonomous ground and the reference as exhaustive: an intersex person under 16 has
+    standing (`intersex_under16_has_standing`), but no deadline applies to the request
+    (`art9_deadline_omits_intersex_route`);
+  - n.º 3 only fixes the moment of the request, within the requirements of n.os 1 and 2: the
+    reference is complete;
+  - n.º 3 as an autonomous ground, with the eight working days for every request, because they count
+    from its presentation. No defect in the last two.
+  `legitimacyN3` as an autonomous ground is a choice of this module.
 * LO 3/2014 art. 5 n.º 1 and 3: the challenge of a refusal on State-secret grounds «está condicionada ao prévio pedido
   pelo interessado e emissão de parecer pela EFSE», and the challenge periods «só começam a contar a partir da data da
   emissão do parecer». The 30-day duty (art. 5 n.º 2, art. 6 n.º 1 b)) carries no consequence for silence: if no
@@ -305,12 +310,14 @@ theorem interdicted_adult_no_route_unless_intersex (a : Applicant) (h18 : 18 ≤
     simp [this]
   simp [routes, legitimacyN1, hint, h2, legitimacyN3, hi]
 
-/-- Finding: an intersex child of 10 has standing under art. 7 n.º 3. -/
+/-- With art. 7 n.º 3 read as an autonomous ground (a choice of this module), an intersex child of
+10 has standing. -/
 theorem intersex_under16_has_standing :
     routes ⟨true, 10, false, true, true, true⟩ = [.intersex] := by decide +kernel
 
-/-- Finding: art. 9 n.º 1, citing only art. 7 n.os 1 and 2, imposes no registration duty or deadline on any
-request whose only ground is n.º 3. -/
+/-- Finding that depends on the reading: if art. 9 n.º 1 covers only the requests of art. 7 n.os 1
+and 2, it sets no registration duty or deadline for an applicant under 16. Only an intersex
+applicant can have standing at that age, and only if art. 7 n.º 3 is an autonomous ground. -/
 theorem art9_deadline_omits_intersex_route (a : Applicant) (m : Bool) (h : a.age < 16) :
     art9DutyApplies a m = false := by
   have h1 : legitimacyN1 a = false := by
