@@ -41,10 +41,12 @@ profissionais, conselhos regionais and delegações distritais), 48 (assembleias
   fixes the 30 days for the other cases).
 
 ## Findings
-* `readingA_quorum_redundant` / `readings_differ`: art. 24 n.º 4 requires "a presença, ou representação de um mínimo de
-  10 % dos associados inscritos e votação favorável de dois terços destes". If "destes" means the associados inscritos
-  (the nearest antecedent), the 10 % presence requirement can never bind (two thirds of all must vote in favour);
-  if it means those present, the two requirements are independent. Depends on the reading of "destes".
+* `readingA_quorum_redundant` / `readings_differ`: depends on the reading. Art. 24 n.º 4 requires «a
+  presença, ou representação de um mínimo de 10 % dos associados inscritos e votação favorável de
+  dois terços destes».
+  - «destes» means the associados inscritos, the nearest antecedent: the 10 % presence requirement
+    can never bind, as two thirds of all must vote in favour;
+  - «destes» means those present or represented: the two requirements are independent. No defect.
 * `n21_covers_n11` / `n21_not_covered_by_n11`: depends on the reading. Art. 3 n.º 11 and n.º 21 both
   let candidates who finished a stage begun under DL 88/2003 enrol within five (solicitadores) or
   three (agentes de execução) years, but n.º 11 also requires that «ao abrigo daquela legislação já
@@ -53,10 +55,16 @@ profissionais, conselhos regionais and delegações distritais), 48 (assembleias
   - both numbers rule the same candidates: n.º 21 makes the extra condition of n.º 11 empty;
   - n.º 11 is for those who already met the conditions of the old law, and n.º 21 only opens the
     period to those who finished the stage and still have to meet the other conditions. No defect.
-* `art55f_vs_art53`: art. 55 f) has the delegações distritais submit their plan and budget "à aprovação da assembleia
-  regional", whereas art. 53 n.º 1 has the assembleias distritais approve "a proposta de plano de atividades e de
-  orçamento" (and art. 52 b), read from the DB, gives the assembleia distrital that competence). Depends on reading
-  art. 55 f) literally; it looks like a drafting leftover.
+* `art55f_vs_art53`: depends on the reading. Art. 55 f) has the delegações distritais submit their
+  plan and budget «à aprovação da assembleia regional», whereas arts. 52 b) and 53 n.º 1 have the
+  assembleias distritais approve that proposal. The theorem only shows that the two rules name
+  different bodies.
+  - one approval: the two rules give it to different bodies. Art. 55 f) then looks like a leftover
+    of art. 50 f), which has the same words for the conselhos regionais;
+  - two steps: the assembleia distrital approves the proposal, and the assembleia regional approves
+    afterwards, as art. 47 c) gives it the plan and budget to be considered in those of the Ordem,
+    and art. 53 n.º 3 says that the district deliberations «não vinculam os órgãos nacionais ou
+    regionais da Ordem». No defect.
 
 ## Left out
 Art. 3 n.º 3, 4, 5 (which organs stay in office, cooptation), n.º 18 (a regulation may define periods); art. 10 n.º 6 seats
@@ -471,10 +479,14 @@ def amendmentApprovedRegistered (registered present favourable : Nat) : Prop :=
 def amendmentApprovedPresent (registered present favourable : Nat) : Prop :=
   atLeast 1 10 present registered ∧ atLeast 2 3 favourable present
 
+/-- Finding that depends on the reading: if «destes» (art. 24 n.º 4) means the inscribed, the 10 %
+presence requirement follows from the two thirds and never binds. No defect in reading B. -/
 theorem readingA_quorum_redundant (registered present favourable : Nat) (h : favourable ≤ present)
     (hf : atLeast 2 3 favourable registered) : atLeast 1 10 present registered := by
   unfold atLeast at *; omega
 
+/-- The two readings of «destes» give different results: 1000 inscribed, 200 present, 140 in favour.
+-/
 theorem readings_differ :
     ∃ registered present favourable : Nat,
       amendmentApprovedPresent registered present favourable ∧ ¬ amendmentApprovedRegistered registered present favourable :=
@@ -705,6 +717,8 @@ def art53PlanApprover : PlanApprover := .assembleiaDistrital
 literally from art. 55 f). -/
 def art55fPlanApprover : PlanApprover := .assembleiaRegional
 
+/-- Finding that depends on the reading: arts. 55 f) and 53 n.º 1 name different approving bodies.
+No defect if they are two steps, the district approval and then the regional one (art. 47 c)). -/
 theorem art55f_vs_art53 : art55fPlanApprover ≠ art53PlanApprover := by decide
 
 /-- Source: Lei 154/2015 [anexo] art. 53 n.º 2 (vigor 1900-01-01). An extraordinary meeting when the delegação so decides by a

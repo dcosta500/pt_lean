@@ -45,10 +45,15 @@ Triaged: 121.º (the annex formula is missing from the DB), 126.º (no formula).
 * 219.º n.º 1: the 12 months count from the initial filing, taken as the date of receipt of the application.
 
 ## Findings
-* `oponivel_antes_da_publicacao`, `oponibilidade_intermitente`: 182.º n.º 1 makes the transfer opposable "a partir da
-  respetiva autorização"; n.º 2 suspends this only during the month "contado a partir da publicação". Read literally, the
-  transfer is opposable to the policyholders between the authorisation and the publication, stops being so for a month,
-  and is so again afterwards. No provision of the section sets a time limit for the publication (181.º).
+* `oponivel_antes_da_publicacao`, `oponibilidade_intermitente`: depends on the reading. 182.º n.º 1
+  makes the transfer opposable «a partir da respetiva autorização»; n.º 2 gives one month «contado a
+  partir da publicação» to terminate, «prazo durante o qual a transferência não lhes é oponível».
+  181.º sets no time limit for the publication.
+  - literal (`oponivel182`): only that month is suspended, so the transfer is opposable to the
+    policyholders between the authorisation and the publication, stops being so for a month, and is
+    so again afterwards;
+  - purposive (`oponivel182Finalista`): for the contracts of n.º 2 the transfer is opposable only
+    when the month after the publication is over. No defect.
 * `inicio_com_prazo_do_acolhimento_em_curso`: depends on the reading. In 186.º c) the branch may
   start «decorrido o prazo de dois meses a partir da comunicação referida no n.º 1 do artigo 184.º»;
   in 184.º n.º 3 the host authority has two months «a contar da data da receção da comunicação».
@@ -56,10 +61,14 @@ Triaged: 121.º (the annex formula is missing from the DB), 126.º (no formula).
     the host authority's period to send the conditions ends;
   - «a partir da comunicação» is its receipt, so that the two months are those of 184.º n.º 3, as
     for branches in Portugal, where both run from receipt (`inicio201_respeita_prazo`). No defect.
-* `criador_mercado_contado_iff`, `criador_mercado_inversao`: 166.º n.º 6 d) leaves out the holdings of market makers "que
-  atinjam ou ultrapassem 5 %". Read literally, a holding below 5 % counts and a larger one does not, so that buying
-  more shares can end a qualifying holding. This depends on the literal reading (the intended rule may be the opposite);
-  the same words are in other texts of the DB (e.g. DL 298/1992 13.º-A d)), so they are not an artefact of this entry.
+* `criador_mercado_contado_iff`, `criador_mercado_inversao`: depends on the reading. 166.º n.º 6 d)
+  leaves out the holdings of market makers «que atinjam ou ultrapassem 5 % dos direitos de voto».
+  - literal: a holding below 5 % counts and a larger one does not, so that buying more shares can
+    end a qualifying holding;
+  - by its purpose, the exclusion is for the market maker's holdings up to that limit, and the
+    larger ones count. No such inversion, but the words say the opposite.
+  The same words are in other texts of the DB (e.g. DL 298/1992 13.º-A d)), so they are not an
+  artefact of this entry.
 
 ## Other properties
 * `silencio192`: the ASF has one month to communicate the reinsurer's branch, but three to notify a refusal.
@@ -310,14 +319,16 @@ def qualificadaPorVotos (r : LeituraI) (ativos suspensos : Nat) (t : Date) (lote
   decide (Law.Financeiro.SegurosFundos.atinge (computo166 r (total166 ativos suspensos) t lotes)
     (total166 ativos suspensos) 6)
 
-/-- FINDING (166.º n.º 6 d), literal reading). The votes of a market maker that does not interfere count exactly when they
-are *below* 5 % of the total. -/
+/-- Finding that depends on the reading of 166.º n.º 6 d). To the letter, the votes of a market
+maker that does not interfere count exactly when they are *below* 5 % of the total. No defect if the
+exclusion is read, by its purpose, as covering the holdings up to that limit. -/
 theorem criador_mercado_contado_iff (total p : Nat) (t : Date) :
     excluido166 total t (.criadorMercado p false false) = false ↔ 20 * p < total := by
   simp [excluido166]
 
-/-- FINDING. An intermediary with 7 % outside its market making has a qualifying holding with 4 % more as market maker
-(11 % count), and no longer has one with 5 % (only 7 % count). -/
+/-- Example of the same literal reading. An intermediary with 7 % outside its market making has a
+qualifying holding with 4 % more as market maker (11 % count), and no longer has one with 5 % (only
+7 % count). -/
 theorem criador_mercado_inversao (r : LeituraI) (t : Date) :
     let carteira (mm : Nat) : List Lote :=
       [{ direitos := 7, titularOuUsufrutuario := true },
@@ -542,8 +553,9 @@ Portugal, the transfer becomes opposable only when the month of n.º 2 is over. 
 def oponivel182Finalista (a : Autorizada) (t : Date) : Bool :=
   decide (a.autorizacao ≤ t) && (!a.contratosPortugal || a.publicacao.any (fun p => decorridos p 1 t))
 
-/-- FINDING (182.º, literal reading). The readings differ exactly from the authorisation until the publication: in that
-time the literal text makes the transfer opposable to persons who cannot yet terminate. -/
+/-- Finding that depends on the reading of 182.º. The readings differ exactly from the authorisation
+until the publication: in that time the literal text makes the transfer opposable to persons who
+cannot yet terminate. No defect in the purposive one. -/
 theorem oponivel_antes_da_publicacao (a : Autorizada) (t : Date) :
     (oponivel182 a t = true ∧ oponivel182Finalista a t = false) ↔
       (a.contratosPortugal = true ∧ a.autorizacao ≤ t ∧ ocorreu a.publicacao t = false ∧
@@ -556,8 +568,8 @@ theorem oponivel_antes_da_publicacao (a : Autorizada) (t : Date) :
     cases c <;> simp [oponivel182, oponivel182Finalista, podeResolver182, ocorreu, e]
     by_cases h1 : s ≤ t <;> by_cases h2 : p ≤ t <;> cases h3 : emMeses p 1 t <;> simp [h1, h2]
 
-/-- FINDING, example. Authorised on 1 March, published on 1 June 2026: opposable on 15 April, not on 15 June, and again on
-15 July. -/
+/-- Example of the literal reading. Authorised on 1 March, published on 1 June 2026: opposable on
+15 April, not on 15 June, and again on 15 July. -/
 theorem oponibilidade_intermitente :
     let a : Autorizada := ⟨true, ⟨2026, 3, 1⟩, some ⟨2026, 6, 1⟩⟩
     oponivel182 a ⟨2026, 4, 15⟩ = true ∧ oponivel182 a ⟨2026, 6, 15⟩ = false ∧ oponivel182 a ⟨2026, 7, 15⟩ = true := by

@@ -41,9 +41,14 @@ statute: arts. 5, 10, 11, 12, 14, 15, 16, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28
   30-day period for submitting the curricula, for every jury "mencionado nos artigos 87.º, 88.º e 89.º".
 
 ## Findings
-* `jury_deadline_can_precede_request`: on the literal reading of the amended arts. 87 n.º 2 and 90 n.º 4 and 5, the jury
-  requested by an interested party after a negative opinion of the scientific council can be requested only after the
-  30 days within which the Rector must already have appointed it. See the docstring of the theorem.
+None.
+
+## Observations (not findings)
+* `jury_deadline_can_precede_request` (arts. 87 n.º 2 and 90 n.ºs 4 and 5) is not a finding for the
+  law in force. The annex of Lei 19/1980 reproduces DL 448/1979, whose arts. 87 to 90 the base marks
+  «Revogado pelo/a Artigo 20.º do/a Decreto-Lei n.º 205/2009», from 2009-09-01; the entry of
+  Lei 19/1980 does not say so. They were also transitional rules, for the teachers in post at the
+  time. The theorem stays as a property of the revoked text; see its docstring.
 
 ## Left out
 Organisational and procedural clauses without a decidable condition (who designates whom, publication in the
@@ -750,15 +755,16 @@ theorem complementary_below_salary (v : Cents) (h : 0 ≤ v) : complementaryRemu
   unfold complementaryRemuneration scaled
   exact Int.mul_le_mul_of_nonneg_left (by decide) h
 
-/-- Two readings of the transitional time limits of the curriculum assessment cannot be reconciled. On the literal reading
-of the amended art. 90 n.º 4 and 5, the council has up to 60 days after the end of the submission period to give a
-negative opinion (art. 90 n.º 4), after which the interested party may ask the Rector for a jury (art. 87 n.º 2, 30 days),
-but the same Rector must appoint "os júris mencionados nos artigos 87.º, 88.º e 89.º" within 30 days of the end of the
-submission period (art. 90 n.º 5). Times are offsets in days from the end of the submission period. A request for a jury
-can be made at the earliest on the day the opinion is notified, and the opinion may legitimately be given on any day up
-to 60; so there are lawful sequences in which the request comes after the day (30) by which the jury must already have
-been appointed. The finding depends on the literal reading of art. 90 n.º 5; reading it, for the juries of art. 87 n.º 2,
-as running from the request removes the conflict. -/
+/-- Not a finding for the law in force: arts. 87 to 90 of DL 448/1979, which the annex of Lei
+19/1980 reproduces, were revoked by art. 20 of DL 205/2009 from 2009-09-01. In the revoked text, on
+the literal reading of art. 90 n.ºs 4 and 5, the council has up to 60 days after the end of the
+submission period to give a negative opinion (art. 90 n.º 4), after which the interested party may
+ask the Rector for a jury (art. 87 n.º 2, 30 days), but the same Rector must appoint "os júris
+mencionados nos artigos 87.º, 88.º e 89.º" within 30 days of the end of the submission period (art.
+90 n.º 5). Times are offsets in days from the end of the submission period: there are lawful
+sequences in which the request comes after the day (30) by which the jury must already have been
+appointed. Reading art. 90 n.º 5, for the juries of art. 87 n.º 2, as running from the request
+removes the conflict. -/
 theorem jury_deadline_can_precede_request :
     ∃ opinion request : Nat, opinion ≤ 60 ∧ opinion ≤ request ∧ request ≤ opinion + 30 ∧ 30 < request := by
   exact ⟨60, 60, by omega, by omega, by omega, by omega⟩

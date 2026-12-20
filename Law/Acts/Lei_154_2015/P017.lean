@@ -36,12 +36,16 @@ import Law.Common
   regulation-defined values (minimum credits) are parameters.
 
 ## Findings
-* Art. 115 n.º 3 versus n.º 1 and 2 (`Art115.stage_conflict`): n.º 3 says the stage is "não [...] exigível" when the
-  person has been inactive for more than five (solicitador) or three (agente de execução) years, whereas n.º 1
-  (via art. 105 n.º 2) imposes the stage on everybody whose cancellation is at least 10 years old. Read literally, every
-  such person has been uninterruptedly inactive for more than ten years, hence is exempt: the stage requirement of n.º 1
-  has no application at all. It depends on reading "não sendo exigível" literally (as an exemption), and on cancellation
-  implying inactivity; the likely intention is the opposite ("sendo exigível").
+* Art. 115 n.º 3 versus n.ºs 1 and 2 (`Art115.stage_conflict`): depends on the reading. N.º 1 (via
+  art. 105 n.º 2) imposes the stage on those whose cancellation is at least 10 years old, and n.º 3
+  has it «não sendo exigível» after an uninterrupted inactivity of more than five (solicitador) or
+  three (agente de execução) years.
+  - «não sendo exigível» is an exemption and the cancellation implies inactivity: every such person
+    has been inactive for more than the threshold, so the stage requirement of n.º 1 has no
+    application at all;
+  - the cancellation does not by itself imply that the activity was not exercised, or the «não» is a
+    slip and the stage is required after that inactivity, the likely intention: n.º 1 then keeps its
+    content. No conflict.
 
 ## Left out
 Art. 78 n.º 2, art. 84 n.º 1, 3, 4, art. 87 n.º 1, 3, art. 94 n.º 1 c), n.º 2, 3, art. 101 n.º 2 to 4, art. 103 n.º 1, 6,
@@ -392,8 +396,10 @@ def stageNotRequired (p : Profession) (inactiveMonths : Nat) : Prop := inactiveM
 /-- Source: Lei 154/2015 [anexo] art. 115 n.º 3 (vigor 2024-04-01). The reinscription exam is always required. -/
 def examRequired (_p : Profession) : Prop := True
 
-/-- Finding: whoever is subject to n.º 1 (cancellation at least 10 years old) has been inactive for more than the
-thresholds of n.º 3, hence on the literal reading is exempt from the stage that n.º 1 (through art. 105 n.º 2) demands. -/
+/-- Finding that depends on the reading: whoever is subject to n.º 1 (cancellation at least 10 years
+old) and has been inactive since then (`hi`) is over the thresholds of n.º 3, hence exempt, if «não
+sendo exigível» is an exemption, from the stage that n.º 1 (through art. 105 n.º 2) demands. No
+conflict if the «não» is a slip, or if the cancellation does not imply inactivity. -/
 theorem stage_conflict (p : Profession) (cancelled inactive : Nat) (hc : mustMeetCurrentRequirements cancelled)
     (hi : inactive ≥ cancelled) : stageNotRequired p inactive := by
   unfold mustMeetCurrentRequirements at hc

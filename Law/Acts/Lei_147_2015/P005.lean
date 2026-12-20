@@ -44,11 +44,16 @@ Nothing is triaged.
   after the ninetieth day, with the period running from the latest of the filings.
 
 ## Findings
-* `criterios_bloqueiam_verificacao`, `n4_inalcancavel`: 299.º n.º 2 gives the verification only if the Commission "não tenha
-  adotado um ato delegado de equivalência nos termos dos n.os 2, 3 ou 5", but n.º 4 requires that the decision follow the
-  criteria of the "ato delegado adotado nos termos do n.º 2". Read literally (an act under n.º 2 counts), the criteria act
-  that n.º 4 presupposes excludes the verification, so n.º 4 can never apply. It depends on reading the act under n.º 2 as
-  one of those that exclude the verification; if only acts under n.os 3 and 5 exclude it, there is no conflict.
+None.
+
+## Not a finding
+* 299.º n.º 2 gives the verification only if the Commission has not adopted «um ato delegado de
+  equivalência nos termos dos n.os 2, 3 ou 5 do artigo 260.º» of the directive, and n.º 4 has the
+  decision follow the criteria of the «ato delegado adotado nos termos do n.º 2» of the same
+  article. No theorem of the module shows a conflict between the two, so it is not claimed. On the
+  merits it would depend on the reading: n.º 4 would never apply if the criteria act of n.º 2
+  excluded the verification; there is no conflict if only the equivalence acts of n.ºs 3 and 5
+  exclude it, the only ones that n.º 7 names.
 
 ## Other properties
 * `validacao_ate_96h`: the data request of annex II 3.º n.º 1 d) is validated at most 96 hours after the request: 48 hours for

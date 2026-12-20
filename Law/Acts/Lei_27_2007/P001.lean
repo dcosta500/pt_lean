@@ -43,13 +43,17 @@ import Law.Prazos.Counting
   "entre as 24 horas e as 6 horas" is minute < 360.
 
 ## Findings
-* `Lei_27_2007.P001.window5_subset_window4`, `permitted_cond_access_iff`, `n4_never_binds`: art. 27 n.º 4 ("crianças
-  e adolescentes", 22h30 to 6h, visual identifier) and n.º 5 ("crianças e jovens", 24h to 6h, visual identifier) govern the
-  same programmes ("quaisquer outros programas susceptíveis de influírem de modo negativo na formação da personalidade").
-  If "adolescentes" and "jovens" are the same group, the window of n.º 5 lies inside that of n.º 4, so n.º 4 never adds a
-  restriction, and n.º 8, which exempts conditioned-access services from n.º 4 but not from n.º 5, changes nothing for
-  those programmes. The finding depends on that reading; if the two words denote different age groups, no inconsistency
-  arises.
+* `Lei_27_2007.P001.window5_subset_window4`, `permitted_cond_access_iff`, `n4_never_binds`: depends
+  on the reading. Art. 27 n.º 4 («crianças e adolescentes», 22h30 to 6h) and n.º 5 («crianças e
+  jovens», 24h to 6h) both govern «quaisquer outros programas» that may influence the formation of
+  the personality «de modo negativo», with the same visual identifier; n.º 8 exempts
+  conditioned-access services from n.º 4 and not from n.º 5. The law defines neither «adolescentes»
+  nor «jovens».
+  - the two words are the same group and the programmes are the same: the window of n.º 5 lies
+    inside that of n.º 4, so n.º 4 never adds a restriction, and the exemption of n.º 8 changes
+    nothing;
+  - the two words are different age groups, so n.ºs 4 and 5 are about different contents, and n.º 8
+    exempts only the first on purpose. No defect.
 
 ## Left out
 Art. 2: the remaining paragraphs of n.º 1 (pure taxonomy: a, b, c, d, e, f, h, j, l, m, n, o, q, r, s, t, v, x, z, aa, bb,
@@ -545,8 +549,9 @@ theorem window5_subset_window4 (m : Nat) (h : janela5 m = true) : janela4 m = tr
   simp [janela5, janela4] at *
   omega
 
-/-- Whenever n.º 5 is met, n.º 4 is met: n.º 4 never adds a restriction (finding: under the reading that "adolescentes" and
-"jovens" are the same group). -/
+/-- Finding that depends on the reading: whenever n.º 5 is met, n.º 4 is met, so n.º 4 never adds a
+restriction if "adolescentes" and "jovens" are the same group. No defect if they are different
+groups and the two numbers are about different contents. -/
 theorem n4_never_binds (e : Emissao) (h : cumpreN5 e = true) : cumpreN4 e = true := by
   unfold cumpreN5 at h
   unfold cumpreN4
@@ -554,8 +559,8 @@ theorem n4_never_binds (e : Emissao) (h : cumpreN5 e = true) : cumpreN4 e = true
   have := window5_subset_window4 e.minuto (by simp_all)
   simp_all
 
-/-- For a conditioned-access service, the exemption of n.º 8 from n.º 4 changes nothing: the broadcast is allowed exactly
-when n.º 3 and n.º 5 are met. -/
+/-- In the same reading, for a conditioned-access service the exemption of n.º 8 from n.º 4 changes
+nothing: the broadcast is allowed exactly when n.º 3 and n.º 5 are met. -/
 theorem permitted_cond_access_iff (e : Emissao) (h : e.acessoCondicionado = true) :
     emissaoPermitida e = (cumpreN3 e && cumpreN5 e) := by
   have h4 : cumpreN4 e = true := by simp [cumpreN4, h]
