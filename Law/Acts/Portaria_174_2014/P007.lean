@@ -125,7 +125,9 @@ def regulamentoInterno (enviadoAntesFuncionamento : Bool) (diasUteisAteAprovacao
 
 /-! ## Art. 19 — referral criteria -/
 
-structure Utente where
+/-- Source: Portaria 174/2014 [decreto] art. 19 n.º 1 e 2 (vigor 2018-09-07). Facts of the general
+profile and of the general admission conditions. -/
+structure CondicoesGerais where
   -- n.º 1 profile
   limitacaoFuncional : Bool
   doencaCronicaOuAgudaAvancada : Bool
@@ -137,6 +139,8 @@ structure Utente where
   terapeuticaParenterica : Bool
   suporteRespiratorio : Bool
   ajusteTerapeuticoSupervisionado : Bool
+
+structure Utente extends CondicoesGerais where
   -- shared facts for n.º 3-6
   sequenciaDoencaAguda : Bool
   reagudizacaoCronica : Bool

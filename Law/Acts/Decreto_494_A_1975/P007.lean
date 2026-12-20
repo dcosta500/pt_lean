@@ -270,40 +270,52 @@ structure Candidate where
   professionalQualif : Bool := false    -- (r)
   enteredTerceiroWithoutLiceu : Bool := false -- n.º 2
 
-open Category in
-/-- Source: Decreto 494-A/1975 [decreto] art. 27 n.º 1 (vigor 1980-09-24). Eligibility for appointment to a post
-(alíneas a)–s)); for n.º 2 see `eligible`. -/
-def eligibleN1 (target : Category) (c : Candidate) : Bool :=
-  let from_ (cats : List Category) (yrs : Nat) : Bool :=
-    match c.current with
-    | some k => cats.contains k && decide (c.yearsInCategory ≥ yrs)
-    | none => false
+/-- In one of `cats` now, with at least `yrs` years of good and effective service there. -/
+def Candidate.servedIn (c : Candidate) (cats : List Category) (yrs : Nat) : Bool :=
+  match c.current with
+  | some k => cats.contains k && decide (c.yearsInCategory ≥ yrs)
+  | none => false
+
+open Law.Acts.Decreto_494_A_1975.P007.Category in
+/-- Source: Decreto 494-A/1975 [decreto] art. 27 n.º 1 a)–e) (vigor 1980-09-24). Eligibility for
+the posts of these alíneas; `false` for the others, which `eligibleN1` decides. -/
+def eligibleN1AtoE (target : Category) (c : Candidate) : Bool :=
   match target with
   -- a)
   | tec1 => c.superiorDegree ||
-      (from_ [tec2, chefeSecretaria, chefeContabilidade, tesoureiro1] 5 && c.recognizedConditions)
+      (c.servedIn [tec2, chefeSecretaria, chefeContabilidade, tesoureiro1] 5 &&
+        c.recognizedConditions)
   -- b)
   | tec2 => c.superiorDegree ||
-      (from_ [tecAuxPrincipal, adjuntoChefeSecretaria] 5 && c.recognizedConditions)
+      (c.servedIn [tecAuxPrincipal, adjuntoChefeSecretaria] 5 && c.recognizedConditions)
   -- c)
-  | chefeSecretaria => c.superiorDegree || from_ [primeiroOficial] 3
+  | chefeSecretaria => c.superiorDegree || c.servedIn [primeiroOficial] 3
   -- d)
   | chefeContabilidade | tesoureiro1 =>
-      c.superiorDegree || c.commercialInstitute || from_ [contabilista1, tesoureiro2] 3
+      c.superiorDegree || c.commercialInstitute || c.servedIn [contabilista1, tesoureiro2] 3
   -- e) "respectivamente"
   | tecAuxPrincipal | tecAux1 | tecAux2 =>
       let lower := match target with
         | tecAuxPrincipal => tecAux1 | tecAux1 => tecAux2 | _ => tecAux3
       c.superiorDegree || c.commercialInstitute || c.industrialInstitute || c.internship ||
-        (from_ [lower] 3 && c.diplomaQualifications)
+        (c.servedIn [lower] 3 && c.diplomaQualifications)
+  | _ => false
+
+open Law.Acts.Decreto_494_A_1975.P007.Category in
+/-- Source: Decreto 494-A/1975 [decreto] art. 27 n.º 1 (vigor 1980-09-24). Eligibility for appointment to a post
+(alíneas a)–s)); for n.º 2 see `eligible`. -/
+def eligibleN1 (target : Category) (c : Candidate) : Bool :=
+  match target with
+  | tec1 | tec2 | chefeSecretaria | chefeContabilidade | tesoureiro1 | tecAuxPrincipal | tecAux1
+  | tecAux2 => eligibleN1AtoE target c
   -- f)
-  | primeiroOficial => from_ [segundoOficial] 3
-  | segundoOficial => from_ [terceiroOficial] 3
+  | primeiroOficial => c.servedIn [segundoOficial] 3
+  | segundoOficial => c.servedIn [terceiroOficial] 3
   -- g)
-  | contabilista1 | tesoureiro2 => from_ [contabilista2] 3
+  | contabilista1 | tesoureiro2 => c.servedIn [contabilista2] 3
   -- h)
-  | montador1 => from_ [montador2] 3
-  | montador2 => from_ [montador3] 3
+  | montador1 => c.servedIn [montador2] 3
+  | montador2 => c.servedIn [montador3] 3
   -- i)
   | desenhador2 => c.technicalSchool
   -- j)
@@ -311,13 +323,13 @@ def eligibleN1 (target : Category) (c : Candidate) : Bool :=
   -- k)
   | contabilista2 => c.comercioOrLiceu
   -- l)
-  | montador3 => c.radioCourse || from_ [mecElectricista1] 3
+  | montador3 => c.radioCourse || c.servedIn [mecElectricista1] 3
   -- m)
-  | terceiroOficial => c.liceuGeral || from_ [escriturarioDactilografo] 3
+  | terceiroOficial => c.liceuGeral || c.servedIn [escriturarioDactilografo] 3
   -- n)
-  | mecElectricista1 => from_ [mecElectricista2] 3
+  | mecElectricista1 => c.servedIn [mecElectricista2] 3
   -- o)
-  | mecanicoAuto => c.professionalCategory || (from_ [motorista] 3 && c.mechanicsKnowledge)
+  | mecanicoAuto => c.professionalCategory || (c.servedIn [motorista] 3 && c.mechanicsKnowledge)
   -- p)
   | escriturarioDactilografo | telefonista => c.cicloPreparatorio
   -- q) "há mais de cinco anos"
@@ -329,7 +341,7 @@ def eligibleN1 (target : Category) (c : Candidate) : Bool :=
   -- the adjunto do chefe de secretaria is not listed in n.º 1
   | adjuntoChefeSecretaria => false
 
-open Category in
+open Law.Acts.Decreto_494_A_1975.P007.Category in
 /-- Source: Decreto 494-A/1975 [decreto] art. 27 n.º 2 (vigor 1980-09-24). Those who entered terceiro-oficial from
 escriturário-dactilógrafo/telefonista without the liceu course cannot rise above segundo-oficial until they have it. -/
 def blockedByN2 (target : Category) (c : Candidate) : Bool :=

@@ -281,6 +281,17 @@ private theorem daysInMonth_ge (y m : Nat) : 28 ≤ Date.daysInMonth y m := by
   · omega
   · omega
 
+private theorem lastBusinessDayFrom_weekday (y m d : Nat)
+    (h : Date.weekday ⟨y, m, d + 1⟩ < 5) :
+    lastBusinessDayFrom (fun _ => false) y m (d + 1) = some (d + 1) := by
+  simp [lastBusinessDayFrom, h]
+
+private theorem lastBusinessDayFrom_weekend (y m d : Nat)
+    (h : ¬ Date.weekday ⟨y, m, d + 1⟩ < 5) :
+    lastBusinessDayFrom (fun _ => false) y m (d + 1) =
+      lastBusinessDayFrom (fun _ => false) y m d := by
+  simp [lastBusinessDayFrom, h]
+
 /-- With no holidays (weekends only), the payment deadline of 26 n.º 2 always exists and falls on day 26 or later,
 so at least six days after the invoice deadline of day 20. -/
 theorem payment_deadline_no_holidays (y m : Nat) :
@@ -292,29 +303,17 @@ theorem payment_deadline_no_holidays (y m : Nat) :
   have e1 := toDays_succ y m (k + 1) (by omega)
   have e2 := toDays_succ y m (k + 2) (by omega)
   have w := weekday_in_three (Date.toDays ⟨y, m, k + 1⟩)
-  -- day k+3
   by_cases h3 : Date.weekday ⟨y, m, k + 3⟩ < 5
-  · refine ⟨k + 3, ?_, by omega⟩
-    unfold lastBusinessDayFrom
-    simp [h3]
-  · -- day k+2
+  · exact ⟨k + 3, lastBusinessDayFrom_weekday y m (k + 2) h3, by omega⟩
+  · have from3 := lastBusinessDayFrom_weekend y m (k + 2) h3
     by_cases h2 : Date.weekday ⟨y, m, k + 2⟩ < 5
-    · refine ⟨k + 2, ?_, by omega⟩
-      unfold lastBusinessDayFrom
-      simp only [h3, Bool.not_false, Bool.and_true, decide_false, Bool.false_eq_true, ↓reduceIte]
-      unfold lastBusinessDayFrom
-      simp [h2]
-    · have h1 : Date.weekday ⟨y, m, k + 1⟩ < 5 := by
+    · exact ⟨k + 2, from3.trans (lastBusinessDayFrom_weekday y m (k + 1) h2), by omega⟩
+    · have from2 := lastBusinessDayFrom_weekend y m (k + 1) h2
+      have h1 : Date.weekday ⟨y, m, k + 1⟩ < 5 := by
         unfold Date.weekday at *
         rw [e2, e1] at h3
         rw [e1] at h2
         omega
-      refine ⟨k + 1, ?_, by omega⟩
-      unfold lastBusinessDayFrom
-      simp only [h3, Bool.not_false, Bool.and_true, decide_false, Bool.false_eq_true, ↓reduceIte]
-      unfold lastBusinessDayFrom
-      simp only [h2, Bool.not_false, Bool.and_true, decide_false, Bool.false_eq_true, ↓reduceIte]
-      unfold lastBusinessDayFrom
-      simp [h1]
+      exact ⟨k + 1, from3.trans (from2.trans (lastBusinessDayFrom_weekday y m k h1)), by omega⟩
 
 end Law.Acts.DL_339_D_2001.P007
