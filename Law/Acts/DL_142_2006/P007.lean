@@ -59,14 +59,17 @@ Annex V (poultry): art. 5. Annex VI (leporids): art. 3.
   six). Art. 7 n.º 10 "no prazo a que se refere o número anterior" points at n.º 9, which itself points at n.º 8.
 
 ## Findings
-* Art. 24 n.ºs 2 and 4, `n2_frame_empty`, `n4_frame_empty`, `n2_coherent_iff`: "montante mínimo é de (euro) 50 por
-  animal, até ao montante máximo de (euro) 1870, no caso de pessoas singulares, e de (euro) 22 440, no caso de pessoas
-  coletivas" (n.º 4: 25 € per animal, same maxima). The minimum grows with the number of animals and the maximum does
-  not, so the frame is empty for a natural person from 38 animals (n.º 2) or 75 animals (n.º 4), and for a legal person
-  from 449 (n.º 2) or 898 (n.º 4) animals; halving under n.º 8 does not help (`n2_negligence_empty`). N.ºs 1 and 3
-  avoid this by fixing the minimum above five animals and stating the maximum "por lote". Depends on reading one late
-  communication covering several animals as one offence whose minimum is multiplied by the animals, as "por animal"
-  attached to the minimum alone suggests; if each animal is a separate offence the frames are coherent.
+* `n2_frame_empty`, `n4_frame_empty`, `n2_coherent_iff`, `n2_negligence_empty`: depends on the
+  reading. Art. 24 n.º 2 (wording in force since 2017-03-24) has a «coima cujo montante mínimo é de
+  (euro) 50 por animal, até ao montante máximo de (euro) 1870, no caso de pessoas singulares, e de
+  (euro) 22 440, no caso de pessoas coletivas»; n.º 4 has the same with 25 € per animal. N.ºs 1 and
+  3 treat the batch («lote») apart and fix the minimum above five animals; n.ºs 2 and 4 do not.
+  - one late communication covering several animals is one offence, the minimum is multiplied by the
+    animals and both limits bind: the minimum exceeds the maximum for a natural person from 38
+    animals (n.º 2) or 75 (n.º 4), and for a legal person from 449 or 898; halving under n.º 8 does
+    not help;
+  - each animal is a separate offence, or «até ao montante máximo» also caps the minimum: the frame
+    is never empty. No defect.
 
 ## Left out
 Definitions that only name things (art. 2 b), e), g), h), m), q)–hh)); the content of the records (lists of fields in
@@ -378,19 +381,23 @@ theorem n1_coherent (s : Bool) (n : Nat) : coerente (molduraN1 s n) = true := by
 theorem n3_coherent (s : Bool) (n : Nat) : coerente (molduraN3 s n) = true := by
   unfold coerente molduraN3 maxBase; cases s <;> by_cases h : n ≤ 5 <;> simp [h] <;> omega
 
-/-- Finding: the n.º 2 frame is empty from 38 animals (natural person) and from 449 (legal person). -/
+/-- Finding that depends on the reading: if the minimum is multiplied by the animals and both limits
+bind, the n.º 2 frame is empty from 38 animals (natural person) and from 449 (legal person). No
+defect if each animal is a separate offence or the maximum caps the minimum. -/
 theorem n2_coherent_iff (s : Bool) (n : Nat) :
     coerente (molduraN2 s n) = true ↔ n ≤ (if s then 37 else 448) := by
   unfold coerente molduraN2 maxBase; cases s <;> simp <;> omega
 
+/-- The first empty n.º 2 frames, on the same reading as `n2_coherent_iff`. -/
 theorem n2_frame_empty : coerente (molduraN2 true 38) = false ∧ coerente (molduraN2 false 449) = false := by decide
 
-/-- Finding: the n.º 4 frame is empty from 75 animals (natural person) and from 898 (legal person). -/
+/-- Finding that depends on the same reading: the n.º 4 frame is empty from 75 animals (natural
+person) and from 898 (legal person). -/
 theorem n4_frame_empty (s : Bool) (n : Nat) (h : (if s then 75 else 898) ≤ n) :
     coerente (molduraN4 s n) = false := by
   unfold coerente molduraN4 maxBase; cases s <;> simp at * <;> omega
 
-/-- Halving under n.º 8 keeps the n.º 2 inversion. -/
+/-- On the same reading, halving under n.º 8 keeps the n.º 2 inversion. -/
 theorem n2_negligence_empty (s : Bool) (n : Nat) (h : (if s then 38 else 449) ≤ n) :
     coerente (reduzida (molduraN2 s n) true) = false := by
   unfold coerente reduzida molduraN2 maxBase; cases s <;> simp at * <;> omega

@@ -50,12 +50,14 @@ import Law.Prazos.Counting
   guilt for accessory sanctions, "indícios de exercício da atividade") are `Bool` inputs.
 
 ## Findings
-* 6 n.º 4 / n.º 2 c): n.º 4 makes only «as condenações a que se refere a alínea b) do n.º 2» cease to count on
-  cancellation of the criminal record; a), b) and d) are time-bounded or by nature temporary, but a final
-  conviction «pela prática de concorrência ilícita ou desleal» (c)) never ceases to count. A person whose
-  conviction for one of the serious crimes of b) has been cancelled is idóneo, while one convicted only of
-  unfair competition stays inidóneo for life: `unfair_competition_never_lapses`. Depends on reading n.º 4 as
-  exhaustive (no extension by analogy to c)).
+* `unfair_competition_never_lapses`: depends on the reading. Art. 6 n.º 4 says that «As condenações
+  a que se refere a alínea b) do n.º 2 deixam de ser relevantes» from the final cancellation in the
+  criminal record. It does not mention alínea c), the final conviction «pela prática de concorrência
+  ilícita ou desleal»; a) and d) are time-bounded or by nature temporary.
+  - n.º 4 is exhaustive: whoever had a conviction for a serious crime of b) cancelled is idóneo,
+    while whoever was convicted only of unfair competition stays inidóneo for life;
+  - n.º 4 extends to c), which is less serious than b), once the conviction is cancelled: it ceases
+    to count too. No defect.
 * 16 n.º 2 a) / n.º 3: n.º 2 a) bars the firm when the interested party is a «cônjuge, ascendente ou descendente
   no 1.º grau», but n.º 3 extends the same prohibitions to «os ascendentes ou descendentes de qualquer destes»
   with no degree limit (and to relatives of the spouses). A grandchild of a sócio is outside n.º 2 a) but barred
@@ -219,7 +221,9 @@ def idoneo (self : Circs) (managers : List Circs) (now : Date) : Bool :=
 /-- A clean person. -/
 def clean : Circs := ⟨none, false, false, false, [], false, false⟩
 
-/-- Finding: a cancelled b) conviction no longer counts, a c) conviction for unfair competition always does. -/
+/-- Finding that depends on the reading: if art. 6 n.º 4 is exhaustive, a cancelled b) conviction no
+longer counts, and a c) conviction for unfair competition always does. No defect if n.º 4 extends to
+c). -/
 theorem unfair_competition_never_lapses (now : Date) (cat : CrimeCat) (months : Nat) :
     idoneo { clean with convictions := [⟨cat, months, true, true⟩] } [] now = true ∧
     idoneo { clean with unfairCompetitionFinal := true } [] now = false := by

@@ -40,18 +40,23 @@ Triaged: none.
 * Coima amounts of art. 21 are kept in escudos as written in the DB text; no euro conversion is applied.
 
 ## Findings
-* Art. 1 q): the density bands are "entre 30 cm e 79 cm", "entre 80 cm e 129 cm" and "superior a 130 cm". A mean
-  perimeter of exactly 130 cm falls in no band (`minDensity_none_iff`), so no minimum density is defined. The status
-  of such a stand as a povoamento then depends on the reading of the missing minimum: with 1 000 trees/ha it is not a
-  povoamento if an undefined minimum is unmet, and with 1 tree/ha it is one if the condition is vacuous
-  (`q_readings_differ`). Under the first reading a dense stand of 130 cm trees falls outside the art. 2 conversion ban
-  and needs only a DRA authorization (art. 3 n.º 6, `n6_dense_130cm_stand`). With sub-cm measurements, means in
-  (79, 80) and (129, 130) cm are also uncovered.
+* `minDensity_none_iff`: the density bands of art. 1 q) leave out a mean perimeter of exactly
+  130 cm. Band iii) is «entre 80 cm e 129 cm» and band iv) «superior a 130 cm», so no minimum
+  density is defined at 130 cm. DL 254/2009 (anexo, lll) iv)), since revoked, had «igual ou superior
+  a 130 cm». Only the gap is claimed: whether such a stand is a povoamento, and which authorization
+  its cutting needs, depends on how the gap is filled (see the notes).
 * Art. 16: b) bans only *mechanical* mobilizations above 25 % slope, and c) bans non-contour mobilizations only
   "em declives compreendidos entre 10% e 25%". A non-mechanical mobilization across the contour lines is forbidden at
   25 % and allowed at 26 % (`art16_steeper_more_permissive`): the protection is not monotone in the slope.
 
 ## Notes (not findings)
+* The consequences of the gap of art. 1 q) at 130 cm depend on the reading of the missing minimum,
+  so they are not claimed. With 1 000 trees/ha the stand is not a povoamento if an undefined minimum
+  is unmet, and with 1 tree/ha it is one if the condition is vacuous (`q_readings_differ`). Under
+  the first reading a dense stand falls outside the art. 2 conversion ban and needs only a DRA
+  authorization (art. 3 n.º 6, `n6_dense_130cm_stand`). If band iv) is read as starting at 130 cm,
+  none of this happens. With sub-cm measurements, means in (79, 80) and (129, 130) cm are also
+  uncovered.
 * Art. 21: cutting without asking for authorization fits both a) ("infracções ao disposto no n.º 1 do artigo 3.º",
   up to 30 000 000$00 for sobreiro) and f) ("falta do pedido de autorização ... no artigo 3.º", up to 300 000$00), a
   hundredfold difference (`art21_a_f_overlap`); the same holds for art. 10 (b vs f) and art. 13 n.ºs 1/2 (c vs f). This
@@ -147,7 +152,8 @@ theorem minDensity_none_iff (n : Nat) : minDensity n = none ↔ n = 130 := by
 /-- A dense stand of 130 cm trees (1 ha, non-linear). -/
 def stand130 (density : Nat) : Formation := ⟨10000, false, 0, density, 130, true⟩
 
-/-- **Finding.** The two readings of the missing band disagree in both directions. -/
+/-- Not a finding: what the gap at 130 cm means for the status of the stand depends on the reading,
+and these two readings of the missing minimum disagree in both directions. -/
 theorem q_readings_differ :
     isPovoamento false (stand130 1000) = false ∧ isPovoamento true (stand130 1) = true := by decide
 
@@ -213,8 +219,9 @@ theorem n6_always_authorizable (c : CutCase) (h : c.inPovoamento = false) :
     regime c ≠ .notAuthorizable := by
   unfold regime; rw [h]; repeat (first | split | simp_all)
 
-/-- Under the strict reading of art. 1 q), a dense 130 cm stand (not of high ecological value) is no povoamento, so a
-plain cut needs only a DRA authorization (n.º 6). -/
+/-- Not a finding, since it depends on the reading: if an undefined minimum is unmet, a dense 130 cm
+stand (not of high ecological value) is no povoamento, so a plain cut needs only a DRA authorization
+(n.º 6). -/
 theorem n6_dense_130cm_stand (c : CutCase) (h : c.inPovoamento = protectedAsPovoamento false false (stand130 1000))
     (h1 : c.eiaCovered = false) (h2 : c.infraSafety = false) (h3 : c.desbaste = false) :
     regime c = .authorization .dra := by

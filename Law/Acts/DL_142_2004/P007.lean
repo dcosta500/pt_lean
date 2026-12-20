@@ -45,12 +45,16 @@ import Law.Common
   the caller.
 
 ## Findings
-* 9 n.º 4, 6, 7 with n.º 1: when the impediment is known to exceed one year only once that year has run, the
-  substitution has expired (n.º 4: "não podendo ultrapassar o período de um ano") while the replacement deadline
-  (n.º 7: 90 days "contados do conhecimento") still runs, so for the whole n.º 7 period the establishment has neither its
-  director nor a lawful substitute although n.º 1 forbids operating without clinical direction
-  (`art9_gap_after_substitution_cap`). Depends on reading the knowledge in n.º 7 as arising when the over-one-year
-  impediment is established.
+* `art9_gap_after_substitution_cap`: depends on the reading. Art. 9 n.º 4 says that the substitution
+  of the clinical director «é improrrogável, não podendo ultrapassar o período de um ano»; n.º 7
+  gives, for an impediment «superior ao prazo de um ano» (n.º 6), a «prazo máximo de 90 dias
+  contados do conhecimento dos factos». No rule was found in the article that extends the
+  substitution during those 90 days.
+  - the impediment is known to exceed one year only once that year has run: the substitution has
+    expired while the 90 days still run, so the establishment has neither its director nor a lawful
+    substitute, although n.º 1 forbids operating without clinical direction;
+  - it is known as soon as the impediment is expected to exceed one year: the 90 days can run while
+    the substitute is still in place. No defect.
 
 ## Notes (not findings)
 * 31: the singular frame tops at 3 700 EUR and the collective one starts at 4 000 EUR, so the frames do not
@@ -167,9 +171,10 @@ def art9ReplacementDeadline (knowledgeDay : Nat) : Nat := knowledgeDay + 90
 when the year has elapsed (the day after the last day of the year). -/
 def art9LiteralKnowledge (yearDays : Nat) : Nat := yearDays + 1
 
-/-- Finding: under the literal reading, on every day after the one-year cap and up to the n.º 7 deadline, no
-substitute may lawfully act, yet replacing the director is not yet overdue, and n.º 1 forbids operation without
-a director. -/
+/-- Finding that depends on the reading: if the knowledge of n.º 7 arises only once the year has
+run, on every day after the one-year cap and up to the n.º 7 deadline no substitute may lawfully
+act, yet replacing the director is not yet overdue, and n.º 1 forbids operation without a director.
+No defect if it arises earlier, when the impediment is expected to exceed the year. -/
 theorem art9_gap_after_substitution_cap (yearDays t : Nat) (s : Bool)
     (h1 : yearDays < t) (h2 : t ≤ art9ReplacementDeadline (art9LiteralKnowledge yearDays)) :
     art9SubstituteLawful yearDays t s = false ∧ art9ReplacementRequired yearDays .otherImpediment t = true ∧
