@@ -508,7 +508,9 @@ def pontosDoNumero (quadro figura : List (Limite × Nat)) (n : Nat) : List (Limi
 
 /-- FINDING (91 c)): the points are said to be "especificados n.º 7 do artigo 87.º", and n.º 7 is
 about realignment. It specifies no measuring point, so in this model (`pontosDoNumero` gives none
-for n.º 7) only the position of HV is left in the condition. -/
+for n.º 7) the reference read literally leaves only the position of HV in the condition. This is
+the effect of the reference as printed, not the rule: art. 88 n.º 2 is another provision it may
+mean, as the header says. -/
 theorem remissao_91c_vazia (quadro figura : List (Limite × Nat)) (ehv emax : Nat) :
     condicaoC ⟨ehv, emax, pontosDoNumero quadro figura 7⟩ ↔ 3 * emax ≤ 4 * ehv := by
   simp [condicaoC, pontosDoNumero]

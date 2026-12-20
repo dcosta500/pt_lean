@@ -338,14 +338,15 @@ theorem publicity_bars_differ (v t r : Date) (x : Cents) (hx : 0 < x) (hr : r �
 theorem breach_bar_within_publicity_bar (v t : Date) (r : Option Date) (x : Cents) :
     breachBar v t r x → publicityBar v t := fun h => ⟨h.1, h.2.1⟩
 
-/-! ## Finding — art. 4 n.º 8 points at art. 11 -/
+/-! ## Finding — art. 4 n.º 8 points at art. 11 (reading (A) of the header) -/
 
 /-- The situation described by art. 11 n.º 1: action not executed in time for reasons not attributable to the
 entity (and possibly authorised to finish late). -/
 def inArt11Situation (lateForNonAttributableReasons : Bool) : Bool := lateForNonAttributableReasons
 
 /-- An entity with no breach at all (no art. 13 ground, no bar), whose previous action was late for reasons not
-attributable to it and got an art. 11 extension, is barred by art. 4 n.º 8 read literally. -/
+attributable to it and got an art. 11 extension, is barred by art. 4 n.º 8 read literally. This is
+reading (A) of the header; under reading (B) the bar is the effect wanted and there is no defect. -/
 theorem bar_hits_blameless_entity :
     let a : Applicant :=
       { kind := .communityAssociation, constituted := ⟨2010, 1, 1⟩, nonProfitNonPartisan := true,

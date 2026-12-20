@@ -320,7 +320,9 @@ submits the reassessment / alteration to APA "conforme estabelecido nos artigos 
 APA approve. -/
 def approverArt11Literal : Entity → Approver := fun _ => .apa
 
-/-- The two readings give a different approver for an altered aglomeração map or plan. -/
+/-- The literal reading of art. 11 n.º 3 (APA) and the reading of art. 4 n.º 2 (assembleia
+municipal) give a different approver for an altered aglomeração map or plan. The difference exists
+only if the reference to arts. 8.º-A and 8.º-B brings the whole procedure, approval included. -/
 theorem revision_approver_readings_differ :
     approverArt11Literal .municipality ≠ approverArt4 .municipality := by decide
 
@@ -380,6 +382,9 @@ theorem linear_mono (i : Instr) (s : Src) (hs : s ≠ .air) {m m' : Nat} (h : m 
 def revisionFee (literal : Bool) (e : Entity) : Nat :=
   if literal || e = .infraManager then flatFee .map else 0
 
+/-- The literal reading of art. 11 n.º 3 charges a municipality the appraisal fee for an altered
+aglomeração map; the reading of art. 4 does not. The difference exists only if the reference to
+arts. 8.º-A and 8.º-B brings the whole procedure, fee included. -/
 theorem revision_fee_readings_differ : revisionFee true .municipality ≠ revisionFee false .municipality := by decide
 
 /-! ## Art. 14 — public consultation -/

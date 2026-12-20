@@ -45,8 +45,9 @@ Art. 21 (revision clause) is triaged, see `results/triage/Lei_63_A_2008_001.json
   de colaboração nos termos do disposto no n.º 7 do artigo 16.º-D"; that duty is n.º 6; n.º 7 limits liability.
 * `art16D_n6_cites_no_assembly_rule`: art. 16-D n.º 6 binds those who "tenham cessado funções nos termos do disposto nos n.os 2
   e 5"; cessation is in n.º 3 (and n.º 5 for top management); n.º 2 says no shareholders' resolution is needed.
-In each case the offence/duty still exists under the evident reading; the point is that the written reference does not
-reach it, which matters for a coima (strict construction of contraordenações).
+In f) and in art. 16-D n.º 6 the offence/duty still exists under the evident reading; the point is
+that the written reference does not reach it, which matters for a coima (strict construction of
+contraordenações). In e) the alínea itself describes the conduct, so only the reference is wrong.
 
 ## Left out
 Art. 4 n.º 12 intermediary and the commission of n.º 11 (set by the Minister); art. 8-B n.º 4 (burden sharing is a

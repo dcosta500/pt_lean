@@ -203,9 +203,10 @@ theorem importer_check_regulated_sound (s : MfrSituation) (h : s.use.regulated =
     importerChecksRegulated.all (mfrOwes s) = true := by
   simp [importerChecksRegulated, List.all, mfrOwes, h]
 
-/-- Finding: for a non-regulated instrument, reading A collapses art. 9 n.º 3 to the anexo III n.º 2 inscriptions,
-while reading B also requires the anexo III n.º 1 inscriptions, contact details, identification and the
-restrictive symbol. -/
+/-- For a non-regulated instrument, reading A collapses art. 9 n.º 3 to the anexo III n.º 2
+inscriptions, while reading B also requires the anexo III n.º 1 inscriptions, contact details,
+identification and the restrictive symbol. The finding depends on the reading: it exists only under
+reading B, as the header says. -/
 theorem art9n3_readings_differ (s : MfrSituation) (h : s.use = .other) (d : MfrDuty) :
     (importerMustEnsureA s d = true ↔ d = .annex3n2Inscriptions) ∧
     importerMustEnsureB .annex3n1Inscriptions = true := by
@@ -216,8 +217,9 @@ theorem art9n3_readings_differ (s : MfrSituation) (h : s.use = .other) (d : MfrD
   · exact fun ⟨_, e⟩ => e
   · intro e; subst e; exact ⟨by decide, rfl⟩
 
-/-- Finding: under reading B the importer must ensure four requirements that the manufacturer of a non-regulated
-instrument does not owe under art. 7. -/
+/-- Under reading B the importer must ensure four requirements that the manufacturer of a
+non-regulated instrument does not owe under art. 7. The finding exists only under reading B; under
+reading A there is no defect, as the header says. -/
 theorem art9n3_readingB_exceeds_manufacturer (s : MfrSituation) (h : s.use = .other) :
     (importerChecksNonRegulated.filter (fun d => importerMustEnsureB d && !mfrOwes s d)) =
       [.identification, .annex3n1Inscriptions, .contactDetails, .restrictiveSymbol] := by
