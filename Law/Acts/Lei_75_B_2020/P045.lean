@@ -60,9 +60,15 @@ Triaged: art. 188 (`superseded`, legislative authorisation limited to the 2021 e
 * Arts. 174 and 175 differ by one day in both deadlines (15/22 vs 14/21 February 2022) (`saldos_174_175_diferem`).
 
 ## Findings
-* Art. 156 n.º 9 vs n.º 4: the floor "limite mínimo de 50 (euro)" contradicts "não podendo, em nenhum dos casos, o valor
-  do apoio ser superior ao rendimento relevante médio mensal de 2019" for any self-employed worker whose 2019 average
-  relevant income is below 50 € (and whose loss is under 0,5 IAS): `piso_excede_teto_n4`.
+* Art. 156 n.º 9 vs n.º 4: depends on the reading. N.º 9 gives the support a «limite mínimo de
+  50 (euro)»; n.º 4 says «não podendo, em nenhum dos casos, o valor do apoio ser superior ao
+  rendimento relevante médio mensal de 2019». For a self-employed worker whose 2019 average relevant
+  income is below 50 € (and whose loss is under 0,5 IAS) the floor is above that income
+  (`piso_excede_teto_n4`), and the act does not say which number yields:
+  - the cap of n.º 4 is absolute: the two numbers contradict each other;
+  - n.º 9 is a floor applied after n.os 3 to 8 (the choice of `apoioComPiso156`): the worker gets
+    50 € and there is no contradiction.
+  The support ended by February 2022 (n.º 12; DL 104/2021 art. 12).
 
 ## Left out
 Art. 148 n.os 1, 3 (transfers to FEFSS, public-procurement principles); art. 151 n.os 1, 4 to 7 (lists, information
@@ -295,9 +301,10 @@ def acumulavel156 (recebeOutraPrestacaoDesemprego recebeCompensacaoSuspensao : B
 an extraordinary complement equal to the difference to the support they would be entitled to. -/
 def complemento156 (subsidioSocial apoioDevido : Cents) : Cents := max 0 (apoioDevido - subsidioSocial)
 
-/-- Finding: for a self-employed worker with 2019 average income under 50 € and a loss under 0,5 IAS, the 50 € floor of
-n.º 9 exceeds the n.º 4 cap ("em nenhum dos casos ... superior ao rendimento relevante médio mensal de 2019"), so the
-two rules cannot both hold; with the floor applied the support exceeds the 2019 income. -/
+/-- Finding that depends on the reading. For a self-employed worker with 2019 average income under
+50 € and a loss under 0,5 IAS, the amount of n.º 4 respects its cap, but with the 50 € floor of
+n.º 9 applied on top the support exceeds the 2019 income. The two numbers contradict each other only
+if the cap is absolute. -/
 theorem piso_excede_teto_n4 (ias r2019 rUlt : Int) (dois : Bool)
     (hi : 0 ≤ ias) (hr : r2019 < 50 * euro) (hp : 2 * (r2019 - rUlt) < ias) (hu : 0 ≤ rUlt) :
     apoio156n4 dois r2019 rUlt ≤ r2019 ∧

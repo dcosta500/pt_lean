@@ -32,11 +32,13 @@ equivalent mechanisms). FCT closure: 31-A (access to the global accounts), 31-B 
 * Facts of judgment (grounds of an opposition, the council's deliberation, being a ROC) are `Bool` inputs.
 
 ## Findings
-* `trabalhador_cO_sem_quadro`: art. 17 n.º 6 makes a violation of n.º 3 (the **worker's** duty to return the FGCT
-  advance within 30 days) a "contraordenação muito grave", but the only coima frame of the act (art. 55, the
-  Código do Trabalho regime) applies "relativamente às infrações praticadas pelo empregador", and the ACT is competent
-  only for contra-ordenações "relativas à conduta do empregador" (art. 53 n.º 1). The worker's infraction has a
-  severity but no frame and no competent authority.
+* `trabalhador_cO_sem_quadro`: art. 17 n.º 6 makes a violation of n.º 3 (the **worker's** duty to
+  return the FGCT advance within 30 days) a "contraordenação muito grave", but the act itself sets
+  no coima frame and names no authority for it: art. 55 sends to the Código do Trabalho regime only
+  for the "infrações praticadas pelo empregador", and art. 53 n.º 1 gives the ACT only the cases
+  "relativas à conduta do empregador". The general law fills both gaps: DL 433/82 art. 17 n.º 1
+  (limits) and art. 34 n.º 2 (authority when the law is silent); if the infraction is a laboral one
+  (CT art. 548), CT art. 555 has the frame of an agent without workers.
 * `saldo_400k_sem_limite`: art. 31-A n.º 2 limits balances "inferiores a 400 000,00" to two mobilisations, n.º 3
   balances "superiores a 400 000,00" to four; a balance of exactly 400 000,00 € falls in neither, so no limit is stated.
 
@@ -203,8 +205,9 @@ def competenciaACT : Sujeito → Bool
   | .empregador => true
   | .trabalhador => false
 
-/-- Finding: the worker's breach of art. 17 n.º 3 is a muito grave contra-ordenação with no coima frame and no
-competent authority in the act. -/
+/-- Finding: for the worker's breach of art. 17 n.º 3, a muito grave contra-ordenação, the act
+itself sets no coima frame and names no authority; the general regime supplies both (see the
+header). -/
 theorem trabalhador_cO_sem_quadro :
     gravidade17 3 = some .muitoGrave ∧ sujeito17 3 = .trabalhador ∧
     temQuadroCoima (sujeito17 3) = false ∧ competenciaACT (sujeito17 3) = false := by decide

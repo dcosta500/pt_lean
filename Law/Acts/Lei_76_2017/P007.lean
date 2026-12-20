@@ -41,12 +41,6 @@ import Law.Common
   State's share), which then goes to the municipality.
 
 ## Findings
-* 3 n.º 1 s)-u): «área ardida florestal é superior à área agrícola e a área ardida total é inferior a 1 hectare
-  ou sempre que a área ardida florestal seja superior a 1 hectare». A fire with forest area > agricultural area,
-  forest area ≤ 1 ha and total ≥ 1 ha (e.g. 0,8 ha + 0,5 ha), or with equal areas, or with forest exactly 1 ha, is
-  neither agrícola nor florestal, hence not an «incêndio rural» (u) defines it only as florestal or agrícola). Such a
-  1,3 ha fire then falls outside the 26-B mapping duty, which applies to burnt areas of rural fires of 1 ha or more.
-  `incendio_classes_disjoint`, `incendio_gap`, `incendio_gap_example`, `gap_fire_not_mapped`.
 * 39 n.º 1 gives the ICNF power to impose accessory sanctions "cumulativamente com as coimas previstas nas alíneas
   l) e p)", while 40 n.º 4 a) gives the application of coimas "bem como das sanções acessórias" to the
   secretário-geral do MAI for the cases of 40 n.º 3 a), which include alínea p). For p) offences two different
@@ -54,6 +48,14 @@ import Law.Common
   40 n.º 4 "sanções acessórias" as including those of art. 39.
 
 ## Notes
+* 3 n.º 1 s)-u) and 26-B (`incendio_classes_disjoint`, `incendio_gap`, `incendio_gap_example`,
+  `gap_fire_not_mapped`): not a finding, because the rules are no longer in force. The annex
+  republishes DL 124/2006, which DL 82/2021 art. 80 c) revoked from 2022-01-01; its art. 79 n.º 4
+  keeps only the fuel-management duties and their contraordenações, not art. 3 nor art. 26-B. In the
+  text, a fire with more forest than agricultural area, forest area ≤ 1 ha and total ≥ 1 ha (e.g.
+  0,8 ha + 0,5 ha), or with equal areas up to 1 ha, is neither agrícola (s)) nor florestal (t)).
+  That it also escapes the 26-B mapping duty depends on reading u) literally, as florestal or
+  agrícola only.
 * 3 j) «Floresta» and dd) «Povoamento florestal» have identical criteria.
 * 15 n.º 6 says notice is given "nos termos previstos no artigo 21.º", but art. 21 has no notice rule.
 * 21 n.º 2 lists art. 15 n.º 8 (which grants a faculty, no duty) and omits n.º 10 (whose duty sits in n.º 11).
@@ -113,8 +115,9 @@ theorem incendio_classes_disjoint (f a : Nat) :
   simp [isAgricola, isFlorestal]
   omega
 
-/-- Finding: every fire with forest area above agricultural area, forest area at most 1 ha and total at least
-1 ha is neither florestal nor agrícola, so not rural; equal areas are never classified either. -/
+/-- Not a finding (DL 124/2006 is revoked; see the notes of the header). Every fire with forest area
+above agricultural area, forest area at most 1 ha and total at least 1 ha is neither florestal nor
+agrícola, so not rural; equal areas up to 1 ha are never classified either. -/
 theorem incendio_gap (f a : Nat) :
     ((a < f ∧ f ≤ 10000 ∧ 10000 ≤ f + a) ∨ (f = a ∧ f ≤ 10000)) → isRural f a = false := by
   intro h
@@ -306,8 +309,8 @@ def mustBeMapped (forestM2 agriM2 : Nat) : Bool :=
 /-- Source: Lei 76/2017 [anexo] art. 26-B n.º 4 (vigor 1900-01-01). Upload of the mapping for reference year `y` (31 December) to the SGIF by 31 January of `y + 1`. -/
 def uploadTimely (y : Nat) (uploaded : Date) : Bool := decide (uploaded ≤ ⟨y + 1, 1, 31⟩)
 
-/-- Finding: a 1,3 ha fire (0,8 ha forest, 0,5 ha agricultural) is not mapped, while a 1,3 ha fire with the
-areas swapped is. -/
+/-- Not a finding (DL 124/2006 is revoked; see the notes of the header). With u) read literally, a
+1,3 ha fire (0,8 ha forest, 0,5 ha agricultural) is not mapped, but with the areas swapped it is. -/
 theorem gap_fire_not_mapped : mustBeMapped 8000 5000 = false ∧ mustBeMapped 5000 8000 = true := by decide
 
 /-! ## Article 29 -/

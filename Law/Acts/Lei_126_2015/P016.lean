@@ -45,12 +45,16 @@ import Law.Profissoes.Ordens
 * Judgment facts (motivos atendíveis, boa conduta, proportionality, gravity of the infraction) are `Bool` inputs.
 
 ## FINDINGS
-* `referendum_single_check_conflict`: art. 52 n.º 3 (vigor 2024-03-01) makes every referendum depend on prior
-  verification "pelo conselho jurisdicional, sob pena de nulidade" (also art. 28 e)), while Lei 2/2013 art. 21
-  n.º 4 (vigor 2023-04-27) requires that verification "pelo órgão de supervisão previsto na alínea c) do n.º 2 do
-  artigo 15.º", which in this Estatuto is the conselho de supervisão (art. 29-A n.º 1). A referendum checked only
-  by the organ the framework names is null under the Estatuto, and one checked only by the CJ breaches the
-  framework; only a double check satisfies both.
+* `referendum_single_check_conflict`: depends on the reading. Art. 52 n.º 3 (vigor 2024-03-01) gives
+  the prior check of every referendum to the «conselho jurisdicional, sob pena de nulidade» (also
+  art. 28 e)); Lei 2/2013 art. 21 n.º 4 (vigor 2023-04-27) gives it to the «órgão de supervisão
+  previsto na alínea c) do n.º 2 do artigo 15.º», in this Estatuto the conselho de supervisão
+  (art. 29-A n.º 1). The two acts name different organs. What follows depends on how they combine:
+  - the framework prevails: Lei 2/2013 art. 52 n.º 1 says that its norms «prevalecem sobre as normas
+    legais ou estatutárias que as contrariem», so the check by the supervisory organ is enough;
+  - the two norms add up, because neither excludes the other check: the referendum needs both
+    (`referendum_double_check_ok`).
+  The theorem shows only that no single check meets both texts.
 
 ## Notes (not findings)
 * `rehabilitation_implies_reinscription`, `reinscription_on_anniversary`: art. 62 n.º 5 lists the only grounds to
@@ -198,7 +202,9 @@ def frameworkVerifier : Verifier := .conselhoSupervisao
 def validUnderEstatuto (checks : List Verifier) : Bool := checks.contains estatutoVerifier
 def lawfulUnderFramework (checks : List Verifier) : Bool := checks.contains frameworkVerifier
 
-/-- FINDING: no single conformity check satisfies both art. 52 n.º 3 and Lei 2/2013 art. 21 n.º 4. -/
+/-- Finding that depends on the reading: no single conformity check meets the letter of both art. 52
+n.º 3 and Lei 2/2013 art. 21 n.º 4. If Lei 2/2013 prevails (its art. 52 n.º 1), its own check is
+enough. -/
 theorem referendum_single_check_conflict (v : Verifier) :
     ¬ (validUnderEstatuto [v] = true ∧ lawfulUnderFramework [v] = true) := by
   cases v <;> decide
