@@ -54,18 +54,20 @@ import Law.Prazos.Counting
   art. 68 and is a parameter.
 
 ## FINDINGS
-* `dolo_without_grave_capped_at_censura`, `negligence_without_grave_allows_suspension`: art. 61 n.º 2
-  allows "Suspensão até 6 meses" only for «violação negligente» without grave consequences, and n.ºs 3–4
-  allow the longer suspensions only where «resultem consequências graves». An intentional (dolosa)
-  violation of arts. 15, 16 or 18 without grave consequences can therefore be punished at most with
-  censura, while the same violation committed by negligence can be punished with up to 6 months'
-  suspension: the scale punishes the less culpable conduct more, against art. 62 («em função da culpa
-  do arguido»). Depends on reading "só pode ser aplicada" in n.ºs 2–4 as exhaustive conditions and
-  "negligente" literally (not as "at least negligent").
+None.
 
 ## Notes (not findings)
 * The DB marks decreto arts. 2–4 as revoked by Lei 159/2015 (vigor 2015-10-18), while every article
   of the anexo is shown in force with vigor 1900-01-01; the anexo is formalized as shown.
+* Withdrawn as a finding: art. 61 n.ºs 2–4 allow the suspension up to 6 months only for «violação
+  negligente» without grave consequences, and the longer ones only where «resultem consequências
+  graves», so an intentional breach without grave consequences was punished less than a negligent
+  one. Lei 159/2015 replaced the whole statute: by its art. 2 it «passa a ter a redação constante do
+  anexo i à presente lei», and art. 5 republished the act. The new art. 79 has another scale, and
+  its n.º 4 reserves the suspension up to six months for «negligência grave ou de acentuado
+  desinteresse pelo cumprimento dos deveres profissionais». The database still prints the 1998 anexo
+  as in force. `dolo_without_grave_capped_at_censura` and
+  `negligence_without_grave_allows_suspension` stay as properties of the 1998 text.
 * `non_deontological_max_censura`: a breach of the duties to the Order (art. 17, e.g. unpaid quotas)
   can only lead to advertência or censura — consistent with the text, recorded as a consequence.
 * Art. 26 n.º 2 (vote "pessoalmente ou por correspondência") vs art. 38 n.º 1 (proxy vote in the
@@ -180,12 +182,14 @@ def applicable : Penalty → Infraction → Bool
   | .susp6mTo2y, i => i.deontological && i.grave
   | .susp2yTo10y, i => i.deontological && i.fault == .dolo && i.grave
 
-/-- FINDING: an intentional deontological violation without grave consequences is capped at censura. -/
+/-- Not a finding: art. 61 was replaced by Lei 159/2015 (art. 2; new art. 79). In the 1998 text, an
+intentional deontological violation without grave consequences is capped at censura. -/
 theorem dolo_without_grave_capped_at_censura (p : Penalty) :
     applicable p ⟨true, .dolo, false⟩ = true → p.rank ≤ Penalty.censura.rank := by
   cases p <;> decide
 
-/-- …while the same violation by negligence may be punished with up to 6 months' suspension. -/
+/-- Not a finding, for the same reason. In the 1998 text, the same violation by negligence may be
+punished with up to 6 months' suspension. -/
 theorem negligence_without_grave_allows_suspension :
     applicable .suspUpTo6m ⟨true, .negligence, false⟩ = true ∧
     applicable .suspUpTo6m ⟨true, .dolo, false⟩ = false := by decide

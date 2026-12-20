@@ -73,10 +73,12 @@ import Law.Common
 * 159: the same cap (1 481 896,74 €) recurs in DL 105/2026 art. 171 (`art159_same_cap_2026`).
 
 ## Findings
-* 160 n.º 2: «até ao montante global de 4 211 632 milhões de euros» — read literally the cap is 4,2 trillion euros,
-  which makes it non-binding; the same provision in DL 105/2026 art. 172 reads «4 211 632,00 €». Theorems
-  `art160_literal_cap_non_binding`, `art160_readings_differ`. Depends on reading "milhões" literally (as written in
-  the DB text of DL 17/2024).
+* `art160_literal_cap_non_binding`, `art160_readings_differ`: art. 160 n.º 2 has a writing error in
+  the amount. It authorizes transfers «até ao montante global de 4 211 632 milhões de euros», that
+  is, 4,2 trillion euros; the word «milhões» is one too many. Only the writing error is claimed, not
+  that the cap binds nobody, which holds only to the letter. DL 105/2026, used in the module for
+  comparison, is not in the database, so the comparison is not confirmed. The act implements the
+  2024 budget: the provision has no new effects today.
 
 ## Left out
 * Pure organisational content: 106 n.º 8-10, 108 n.º 3-4, 114 n.º 4, 6-7 (contents of the analysis, ESTAMO opinion),
@@ -635,11 +637,15 @@ PRR Climate Transition project follow-up, within the global cap. -/
 def art160TransferAllowed (cap : Cents) (forPRRClimateFollowUp : Bool) (total : Cents) : Bool :=
   forPRRClimateFollowUp && decide (total ≤ cap)
 
-/-- Read literally, the cap allows transfers of a trillion euros: it is a million times the 2026 figure. -/
+/-- Finding: the amount of art. 160 n.º 2 has a writing error. The theorem proves that the printed
+cap admits a transfer of a trillion euros and is a million times `art160Cap2026`; it is not claimed
+that the cap has no effect, and the 2026 amount is not confirmed, because DL 105/2026 is not in the
+database. -/
 theorem art160_literal_cap_non_binding :
     art160TransferAllowed art160CapLiteral true (1000000000000 * 100) = true ∧
     art160CapLiteral = 1000000 * art160Cap2026 ∧ art160CapAmountOnly = art160Cap2026 := by decide
 
+/-- With and without the word «milhões», a transfer of 5 000 000 € has a different result. -/
 theorem art160_readings_differ :
     art160TransferAllowed art160CapLiteral true 500000000 = true ∧
     art160TransferAllowed art160CapAmountOnly true 500000000 = false := by decide

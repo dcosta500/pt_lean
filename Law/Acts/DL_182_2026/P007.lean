@@ -42,16 +42,21 @@ carry-over; IGCP fee from the 1 % share), 13 (who may hold and transfer allowanc
   low-emitter condition is met, whether the Commission published a declaration) are `Bool` inputs.
 
 ## Findings
-* `first_report_deadline_precedes_act`, `first_report_overdue_at_entry`, `estimate_triggered_for_all_2026`:
-  art. 15 n.º 3 «A partir de 2026, as entidades regulamentadas devem enviar à ApC, I. P., até 30 de abril de
-  cada ano, o relatório de emissões anual … ano civil anterior, sob pena de aplicação das sanções» makes the
-  first report (2025 emissions) due on 30 April 2026, more than four months before the act was published
-  (10 September 2026) and before the permit applications that art. 30 n.º 1 allows until 30 days after entry
-  into force. Read literally, every regulated entity is in breach of the first deadline at the moment the act
-  enters into force, and art. 17 n.º 1 («Se até 30 de abril não ocorrer a entrega …») triggers the ApC estimate
-  for every entity in 2026. Art. 30 n.º 2 confirms that the 2025 period is meant to be reported under art. 15
-  n.º 3. Depends on reading «a partir de 2026» as including the 30 April 2026 deadline (the natural reading of
-  «até 30 de abril de cada ano»); no transitional rule in arts. 15, 17 or 30 moves that deadline.
+* `first_report_deadline_precedes_act`, `first_report_overdue_at_entry`,
+  `estimate_triggered_for_all_2026`: depends on the reading. Art. 15 n.º 3 says that «A partir de
+  2026, as entidades regulamentadas devem enviar à ApC, I. P., até 30 de abril de cada ano, o
+  relatório de emissões anual», on the previous calendar year, «sob pena de aplicação das sanções
+  previstas no presente decreto-lei»; under art. 17 n.º 1 the ApC estimates the emissions «Se até 30
+  de abril não ocorrer a entrega». The act was published on 10 September 2026. Art. 30 n.º 2 allows
+  a simplified methodology «No período compreendido entre 1 de janeiro de 2025 e a data de entrada
+  em vigor», for art. 15 n.ºs 1 and 3, but does not expressly postpone the delivery. The database
+  has no provision on the entry into force.
+  - the first deadline is 30 April 2026, for the 2025 emissions: it was over before the act existed,
+    every regulated entity is late when the act enters into force, and the estimate is triggered for
+    all of them;
+  - the first deadline is the first one after the entry into force, 30 April 2027, because the
+    sanctions do not apply retroactively and «A partir de 2026» can refer to the emissions of 2026.
+    No defect.
 
 ## Notes (not findings)
 * Art. 24 is idle: without postponement, art. 13 n.º 4 and art. 19 n.º 1 already start in 2029, so the first
@@ -282,11 +287,14 @@ def costReportRequired (y : Nat) : Bool := 2028 ≤ y && y ≤ 2030
 75.º-N n.º 1 of Reg. 2018/2066 are low emitters and may use simplified monitoring. -/
 def lowEmitter (meetsArt75N : Bool) : Bool := meetsArt75N
 
-/-- FINDING: the first report (2025 emissions) is due before the act was published. -/
+/-- Finding that depends on the reading: if «A partir de 2026» (art. 15 n.º 3) includes the deadline
+of 30 April 2026, the first report (2025 emissions) is due before the act was published. No defect
+if the first deadline is 30 April 2027. -/
 theorem first_report_deadline_precedes_act :
     reportRequired 2026 = true ∧ reportDeadline 2026 < publication := by decide
 
-/-- FINDING: at any entry-into-force date (not before publication) the first deadline is already past. -/
+/-- On the same reading, at any entry-into-force date (not before publication) the first deadline is
+already past. -/
 theorem first_report_overdue_at_entry (e : Date) (h : publication ≤ e) : reportDeadline 2026 < e := by
   have h' : publication.key ≤ e.key := h
   show (reportDeadline 2026).key < e.key
@@ -316,8 +324,8 @@ the estimate the entity may submit a new estimate based on a verified report. -/
 def newEstimateTimely (add : Date → Nat → Date) (notified submitted : Date) : Bool :=
   decide (submitted ≤ add notified 30)
 
-/-- FINDING (with art. 15 n.º 3): any report delivered once the act exists (on or after publication) is late,
-so in 2026 the estimate is triggered for every regulated entity. -/
+/-- On the same reading (with art. 17 n.º 1), any report delivered once the act exists (on or after
+publication) is late, so in 2026 the estimate is triggered for every regulated entity. -/
 theorem estimate_triggered_for_all_2026 (o : Option Date) (s : Bool)
     (h : ∀ d, o = some d → publication ≤ d) : estimateTriggered 2026 o s = true := by
   cases o with

@@ -3,6 +3,7 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 17-A/2004 (licensing of civil aviation personnel and training organisations) — batch 007
 
+## Articles formalized
 Articles formalized (context `decreto`): 3 (licensed activities, maintenance categories and subcategories,
 presentation within 5 years, validity tied to integral qualifications), 11 (PPL privileges and requirements), 12 (CPL),
 13 (ATPL), 14 (flight engineer, supervised first 100 hours), 15 (maintenance certifying staff A/B1/B2/C privileges and
@@ -63,12 +64,15 @@ diploma header).
   (`student_solo_before_ppl_age`). Intended, noted only.
 
 ## Findings
-* Art. 30 lets INAC seize a licence as a precaution "até ao termo do processo contra-ordenacional e por prazo não
-  superior a um ano" for every offence in art. 28 n.ºs 1 and 2, while art. 29 n.º 2 b) caps the accessory suspension
-  for the offence of art. 28 n.º 2 b) at "seis meses". The precautionary seizure can thus last twice as long as the
-  heaviest sanction that can follow (`seizure_exceeds_max_sanction`). The discount rule of DL 10/2004 art. 27 n.º 3
-  (read in this session) covers only "suspensão preventiva" against interdição/inibição, not seizure against a
-  suspension; the finding depends on reading art. 30 seizure as not discounted under it.
+* `seizure_exceeds_max_sanction`: depends on the reading. Art. 30 lets INAC seize a licence, for
+  every offence of art. 28 n.ºs 1 and 2, «até ao termo do processo contra-ordenacional e por prazo
+  não superior a um ano»; art. 29 n.º 2 b) limits the accessory suspension for the offence of
+  art. 28 n.º 2 b) to «até seis meses». DL 10/2004 is not in the database: whether its art. 27 n.º 3
+  discounts the seizure from the sanction is not confirmed here.
+  - the one-year limit is the same for every offence: the precautionary seizure can last twice as
+    long as the heaviest suspension that can follow it;
+  - the seizure has another purpose, and proportionality limits it to the sanction that can follow:
+    it does not go beyond six months in this case. No defect.
 
 ## Left out
 Art. 11 n.º 4, 12 n.º 3, 13 n.º 3, 14 n.º 4, 15 n.º 7, 18 n.º 3, 24 n.º 2 (refer to annexes 1–2 / JAR-FCL detail);
@@ -636,7 +640,9 @@ def seizureLawful (o : Offence) (months : Nat) (proceedingsOpen : Bool) : Bool :
   | .leve _ => false
   | _ => proceedingsOpen && decide (months ≤ 12)
 
-/-- Finding: for art. 28 n.º 2 b) the seizure may last 12 months, twice the 6-month maximum suspension. -/
+/-- Finding that depends on the reading: if the one-year limit of art. 30 is the same for every
+offence, for art. 28 n.º 2 b) the seizure may last 12 months, twice the 6-month maximum suspension.
+No defect if proportionality limits the seizure to the sanction that can follow. -/
 theorem seizure_exceeds_max_sanction :
     seizureLawful (.grave 'b') 12 true = true ∧ accessory (.grave 'b') = some (.suspension, 6) := by decide
 
