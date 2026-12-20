@@ -47,12 +47,15 @@ remediation plan: 90 and 40 days), 147 and 148 (radon at workplaces), 150 n.º 3
 * The amounts of CT art. 554 (184-B) and Lei 50/2006 art. 22 are outside this batch: only the classification is encoded.
 
 ## Findings
-* `literal_publicity_vacuous` and `art184_n8_points_to_apreensao` (art. 184 n.os 6 and 8): n.º 6 speaks of "infrações
-  muito graves previstas no n.º 1, bem como de infrações graves previstas no n.º 2", but the very serious offences
-  are listed in n.º 2 and the serious ones in n.º 3 (n.º 1 lists none); read literally the publicity power covers
-  no offence at all. n.º 8 speaks of "infrações muito graves e graves previstas no artigo anterior" but the
-  previous article (art. 183) is about seizure and lists no offence. Both are stale cross-references (numbers shifted
-  when n.º 1 was added); the intended reading is the table of n.os 2 and 3 of the same article.
+* `literal_publicity_vacuous` and `art184_n8_points_to_apreensao` (art. 184 n.os 6 and 8): n.º 6
+  speaks of «infrações muito graves previstas no n.º 1, bem como de infrações graves previstas no
+  n.º 2», but the very serious offences are listed in n.º 2 and the serious ones in n.º 3 (n.º 1
+  only classifies: «estas classificam-se em leves, graves e muito graves»). n.º 8 speaks of
+  «infrações muito graves e graves previstas no artigo anterior», but the previous article (art.
+  183) is «Apreensão cautelar» and lists no offence. Both cross-references point to provisions that
+  do not contain what they name; the table of n.os 2 and 3 of the same article is the one the words
+  describe. The literal effect (no offence could be published) is not taken as the rule: it is the
+  rejected reading.
 
 ## Left out
 Art. 93 n.º 3-6 duties without a decidable condition beyond the flags used; art. 105 "nos termos a fixar"; art. 107
@@ -595,8 +598,9 @@ theorem publicity_half_boundary : publicityEligible .grave 500 1000 = false ∧ 
 def literalPublicityTarget (i : Item) : Bool :=
   (i.cls == .muitoGrave && i.para == 1) || (i.cls == .grave && i.para == 2)
 
-/-- FINDING: read literally, n.º 6 of art. 184 reaches no offence of the table, because the very serious ones are listed
-in n.º 2 and the serious in n.º 3 and n.º 1 lists none. -/
+/-- Read literally, n.º 6 of art. 184 matches no offence of the table: the very serious ones are
+listed in n.º 2 and the serious in n.º 3, and n.º 1 lists none. This is the rejected reading, which
+shows the cross-reference is off. -/
 theorem literal_publicity_vacuous : envTable.all (fun i => !literalPublicityTarget i) = true := by decide
 
 /-- Intended reading: the same classes, taken from n.os 2 and 3. -/
@@ -605,8 +609,10 @@ theorem intended_publicity_nonvacuous : veryGrave.length = 10 ∧ serious.length
 /-- Source: DL 108/2018 [decreto] art. 184 n.º 8 (vigor 2024-01-01). The IGAMAOT may add accessory sanctions to very serious and serious offences only. -/
 def accessorySanctionsPossible (g : Gravity) : Bool := g != .leve
 
-/-- FINDING (second part): n.º 8 refers to the offences "previstas no artigo anterior", but art. 183 (the previous article)
-is "Apreensão cautelar" and contains no offence; the classes are in the same article. -/
+/-- n.º 8 refers to the offences «previstas no artigo anterior», but art. 183 (the previous article)
+is «Apreensão cautelar» and contains no offence; the classes are in the same article. The theorem
+records only the effect read with the classes of art. 184 (leve excluded, grave included), not the
+cross-reference itself. -/
 theorem art184_n8_points_to_apreensao : accessorySanctionsPossible .leve = false ∧ accessorySanctionsPossible .grave = true := by decide
 
 theorem env_table_counts :

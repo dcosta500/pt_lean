@@ -40,10 +40,15 @@ art. 24 (accessory sanctions up to two years), art. 33 (transitional deadlines, 
   (computed dates below). n.º 5 (art. 11 does not apply to establishments registered before entry into force) remains.
 
 ## Findings
-* `art11_n6_crossref_readings_differ`: art. 11 n.º 6 «Para o cálculo de exploração referido no n.º 2» points to the
-  capacity rule; read literally, registrations of spouse, descendants, ascendants and companies with common partners
-  are not added to the n.º 4 count, so an owner with 9 apartments in a 10-fraction building plus one in the spouse's
-  name escapes the n.º 4 bar. Depends on reading the cross-reference literally rather than as a slip for n.º 4.
+* `art11_n6_crossref_readings_differ`: art. 11 n.º 6 «Para o cálculo de exploração referido no n.º
+  2» cites n.º 2, which is the capacity rule («multiplicação do número de quartos por dois») and has
+  no exploitation count; the only exploitation count of the article is in n.º 4 («É vedada a
+  exploração, pelo mesmo proprietário ou titular de exploração, de mais de nove estabelecimentos»).
+  The republication in DL 76/2024 (anexo) has the same sentence in n.º 6. The literal effect, that
+  registrations of spouse, descendants, ascendants and companies with common partners are not added
+  to the n.º 4 count, is the rejected reading: n.º 6 would then have no object.
+  `art11_n6_crossref_readings_differ` shows the difference in the case of 9 apartments plus one in
+  the spouse's name in a building of 10 fractions.
 * `art4_n6_threshold_gap`: art. 4 n.º 6 imposes the duty on municipalities «com mais de 1000» registrations but counts
   the 12 months «da data em que o município atinja os 1000 registos». A municipality at exactly 1000 has a running
   period but no duty; if the 1001st registration comes more than 12 months after the 1000th, the duty arises after its

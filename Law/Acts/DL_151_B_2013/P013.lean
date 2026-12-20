@@ -48,13 +48,15 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
   still being consulted (`art3_hydrocarbon_deadline_before_consultation_end`,
   `art3_hydrocarbon_silence_subjects_during_consultation`). Depends on reading «n.º 5» literally rather than as
   «n.º 4».
-* 3 n.º 1 assigns to the licensing entity the decision on projects «submetidos a uma análise caso a caso, nos
-  termos previstos ... no n.º 5 do artigo 1.º», but 1 n.º 5 says those alterations are «não ... sujeitas a AIA nem a
-  análise caso a caso»; the case-by-case analysis that 1 n.º 7 does require (annex I research projects) is not
-  in the list, so outside sensitive areas (3 n.º 6) no entity is given that decision by 3 n.º 1
-  (`art3_n1_lists_excluded_route`, `art3_n1_omits_rd_route`). Art. 8 n.º 3 b) (read from the DB, not in this batch)
-  repeats «no n.º 5». Depends on reading the reference literally rather than as the renumbered n.º 7; 7 d)
-  («n.os 3 a 5 do artigo 1.º») does not cover n.º 7 either.
+* 3 n.º 1 assigns to the licensing entity the decision on projects «submetidos a uma análise caso a
+  caso, nos termos previstos [...] no n.º 5 do artigo 1.º», but 1 n.º 5 says of those alterations
+  «Não estão sujeitas a AIA nem a análise caso a caso»; the case-by-case analysis is the one of 1
+  n.º 7 («com base em análise caso a caso nos termos do artigo 3.º»), which 3 n.º 1 does not list
+  (`art3_n1_lists_excluded_route`, `art3_n1_omits_rd_route`). The reference to 1 n.º 5 is the same
+  in the republication of DL 11/2023 (anexo XII), and art. 8 n.º 3 b) (read from the DB, not in this
+  batch) repeats «no n.º 5»; 7 d) («n.os 3 a 5 do artigo 1.º») does not cover n.º 7 either. The
+  reading that no entity decides on the n.º 7 projects is not taken: 1 n.º 7 itself sends them to
+  art. 3.
 
 ## Notes (not findings)
 * 1 n.º 3 a) «sem prejuízo do disposto no n.º 5»: n.º 5 is about alterations of annex II projects, so it never
@@ -70,7 +72,9 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
 * 24 n.º 8 makes «os respetivos pedidos» tacitly granted after 60 / 50 days without excluding a second request,
   which n.º 7 forbids (`art24_second_request_tacit`). General administrative law on tacit acts against the law is not
   in the batch; left as a note.
-* Left out: duties to remit, publish or communicate without a period (7 a)-c), 9 n.º 1, 18 n.º 3, 20 n.º 5,
+
+## Left out
+* Duties to remit, publish or communicate without a period (7 a)-c), 9 n.º 1, 18 n.º 3, 20 n.º 5,
   21 n.ºs 1, 4-6), the content of portarias, and the art. 17 hearing referred to in 21 n.º 3.
 -/
 

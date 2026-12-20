@@ -36,14 +36,16 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   (n.º 10) and while it still has 20 or 35 days to notify (`art31C_tacit_inside_notification_window`,
   `art31C_tacit_when_pronouncements_due`). Same text in the DL 11/2023 republication (`anexo12` art. 31-C).
   Depends on reading "n.º 9" literally rather than as n.º 11.
-* 39 n.º 3 e) «medidas adicionais impostas ... nos termos do n.º 6 do artigo 26.º» and n.º 4 b) «dados do projeto
-  solicitados nos termos do n.º 5 do artigo 26.º»: DL 11/2023 inserted n.ºs 5–7 into art. 26 (compare
-  `DL 152-B/2017 [anexo2]` art. 26, where n.º 5 was the data/access duty and n.º 6 the additional measures) but
-  left art. 39 unchanged (same text in `DL 11/2023 [anexo12]` art. 39). In force, n.º 5 is the authority's own
-  30-day pronouncement and n.º 6 the entities' 10-day period: neither imposes measures or requests data from the
-  proponent. Read literally, the grave offence for additional measures (now n.º 9) and the leve offence for
-  withholding data (now n.º 8) designate nothing (`art39_3e_literal_empty`, `art39_4b_literal_empty`); 4 c)
-  (access) still covers the other half of n.º 8. Depends on the strict typicity reading of the cross-reference.
+* 39 n.º 3 e) «medidas adicionais impostas pela autoridade de AIA nos termos do n.º 6 do artigo
+  26.º» and n.º 4 b) «dados do projeto solicitados nos termos do n.º 5 do artigo 26.º»: in art. 26
+  in force, n.º 5 is the authority's own pronouncement («deve emitir pronúncia sobre os mesmos no
+  prazo de 30 dias») and n.º 6 the entities' 10-day period; the data duty is in n.º 8 and the
+  additional measures («medidas adicionais») in n.º 9. Both references name numbers that do not
+  contain what the alínea describes. Art. 39 has the same text in `DL 11/2023 [anexo12]`, whose art.
+  26 has the same n.os 5-9. `art26In2017` records the numbering of an earlier text (`DL 152-B/2017
+  [anexo2]`), in which n.º 5 was the data/access duty and n.º 6 the additional measures. The literal
+  effect that these offences designate nothing (`art39_3e_literal_empty`, `art39_4b_literal_empty`)
+  is not taken: the alíneas describe the conduct.
 
 ## Notes (not findings)
 * DB artefact: the consolidated art. 39 (vigor 2018-01-01) has n.º 2 d) «não cumprimento das medidas ... n.º 5 do
@@ -348,14 +350,15 @@ def art39Cites : Offence → Option Nat
   | .noReports => some 3
   | _ => none
 
-/-- Finding: in the 2017 text n.º 6 of art. 26 imposed the additional measures; in force it is the entities'
-10-day period, so 39 n.º 3 e) read literally designates no measure. -/
+/-- In the 2017 text n.º 6 of art. 26 imposed the additional measures; in force it is the entities'
+10-day period and the measures are in n.º 9, so the number cited by 39 n.º 3 e) no longer holds
+them. -/
 theorem art39_3e_literal_empty :
     art26In2017 6 = .additionalMeasures ∧ art26Now 6 = .entityPeriod ∧ art26Now 9 = .additionalMeasures := by
   decide
 
-/-- Finding: in the 2017 text n.º 5 of art. 26 was the data duty; in force it is the authority's own
-pronouncement, so 39 n.º 4 b) read literally designates no data request (the duty is now in n.º 8). -/
+/-- In the 2017 text n.º 5 of art. 26 was the data duty; in force it is the authority's own
+pronouncement and the duty is in n.º 8, so the number cited by 39 n.º 4 b) no longer holds it. -/
 theorem art39_4b_literal_empty :
     art26In2017 5 = .dataAndAccess ∧ art26Now 5 = .authorityPronouncement ∧ art26Now 8 = .dataAndAccess := by
   decide

@@ -51,12 +51,15 @@ import Law.Civil.GeralObrigacoes
   2015-06-29, from the DB header) = 2015-07-01.
 
 ## Findings
-* Art. 103 n.os 3-4: the floor «tem como limite mínimo o valor da pensão de reforma apurado nos termos dos artigos 41.º
-  e 42.º» is a value that already carries the sustainability factor (art. 41 n.º 5, art. 42), and n.º 4 then applies
-  the factor again «ao valor da pensão de reforma apurado nos termos dos números anteriores». When the floor binds and
-  the factor is below 1, the final pension is strictly below the floor n.º 3 guarantees:
-  `art103_floor_defeated_by_factor`. Depends on reading the floor as the full art. 41/42 pension (factor included),
-  which the citation of art. 42 (a rule only about the factor) supports.
+* Art. 103 n.os 3-4, depends on the reading of the floor of n.º 3, «tem como limite mínimo o valor
+  da pensão de reforma apurado nos termos dos artigos 41.º e 42.º». (A) The floor is the full
+  pension of art. 41/42, factor included (art. 41 n.º 5: «é aplicável ao montante da pensão o fator
+  de sustentabilidade»; art. 42 is a rule only about the factor). Then n.º 4 applies the factor
+  again, «ao valor da pensão de reforma apurado nos termos dos números anteriores», and when the
+  floor binds and the factor is below 1 the final pension is strictly below the floor n.º 3
+  guarantees: `art103_floor_defeated_by_factor`. (B) The floor is the art. 41 amount before the
+  factor, which n.º 4 then applies once to the value of n.os 1-3 (as `combinedPension` does): no
+  defect.
 
 ## Notes (not findings)
 * Art. 103 n.º 4 cites «n.os 3 a 7 do artigo 41.º» for the factor, which art. 41 defines in n.os 5-7 (n.os 3-4 are the
@@ -75,6 +78,11 @@ import Law.Civil.GeralObrigacoes
   different rules for late retirement; art. 103 is the special rule for the combined pension.
 * Art. 80 n.º 2 and art. 95 n.º 4 still say «Câmara dos Solicitadores» alongside «Ordem dos Solicitadores e Agentes de
   Execução»: naming slip.
+
+## Left out
+The tables and formula the DB replaces by «(ver documento original)» (art. 80 n.º 1, art. 103
+n.º 1), and the provisions with nothing to compute: art. 62 n.º 3 (new calculation when a holder
+leaves or appears), art. 75 n.º 6, art. 81-A n.os 8, 9 and 12-14, art. 95 n.os 2-3.
 -/
 
 namespace Law.Acts.DL_119_2015.P014
@@ -527,8 +535,9 @@ in the DB text, a parameter) floored at the art. 41/42 pension, then multiplied 
 def combinedPension (formula art41Pension : Cents) (fs : Rate) : Int :=
   scaled (max formula art41Pension) fs
 
-/-- Finding: when the floor binds and the factor is below 1, the final pension is below the floor guaranteed by
-n.º 3 (the art. 41 pension, compared in the same units). -/
+/-- Reading (A) of the floor, which already carries the factor: when the floor binds and the factor
+is below 1, the final pension is below the floor guaranteed by n.º 3 (compared in the same units).
+Under reading (B) the floor is taken before the factor and there is no such gap. -/
 theorem art103_floor_defeated_by_factor (formula floor : Int) (fs : Int) (hb : formula ≤ floor)
     (hpos : 0 < floor) (hfs : fs < 100000) :
     combinedPension formula floor fs < floor * 100000 := by
