@@ -49,16 +49,21 @@ Context `decreto`, arts. 207, 225, 228, 230, 234, 236, 238, 239, 241, 244, 251, 
   factor of 12 (`leituras_253_divergem`). The first is the literal reading and the one `orcamentacaoPermitida` uses.
 
 ## Findings
-* `refinaria_declaracao_antes_do_periodo`: regime 7.º n.º 2 requires the refineries' declaration by 2014-12-20, but
-  regime 6.º n.º 5 measures the operability index (which fixes the rate) over 1 January to 15 December 2015. At the
-  deadline the rate cannot be known. Depends on reading 7.º n.º 2 ("n.os 2 e 4 do artigo anterior") as still
-  applying to refineries; no other paragraph (7.º n.º 1, 8.º n.º 1) resolves it. For combined-cycle plants the
-  periods are consistent (`cicloCombinado_declaracao_depois_do_periodo`).
-* `alinea_p_subsumida`, `n2_nao_altera_isencao`: the exemption of regime 4.º n.º 1 p) (renewable electricity below
-  20 MW) is already given by a) (all renewable electricity, except hydro of 20 MW or more and renewable cogeneration)
-  or by b) (any cogeneration below 20 MW). So the 60 MW limit of 4.º n.º 2, which only restricts p), can never take
-  an exemption away. Depends on reading the "fontes de energia renováveis" of p) (DL 172/2006 art. 2 f)) and of a)
-  (art. 2 ff)) as the same notion.
+None.
+
+## Observations (not findings)
+* `refinaria_declaracao_antes_do_periodo`, `cicloCombinado_declaracao_depois_do_periodo`: not a
+  finding, because the DB text mixes two wordings. Regime 7.º n.º 2 is printed with the date of 2014
+  («até 20 de dezembro de 2014») and 6.º n.º 5 already with the period of 2015 («entre 1 de janeiro
+  e 15 de dezembro de 2015»). Lei 82-B/2014 art. 238 changed both articles, and its 7.º n.º 2 says
+  «até 20 de dezembro de 2015», after the period. Lei 33/2015, which also changed the regime, is not
+  in the DB.
+* `alinea_p_subsumida`, `n2_nao_altera_isencao`: not a finding, because alínea a) of regime 4.º n.º
+  1 is printed in an old wording. Lei 71/2018 art. 313 n.º 2 excepts from a) the electricity «que se
+  encontre abrangida por regimes de remuneração garantida», and Lei 2/2020 art. 376, which added p)
+  and n.º 2, kept that alínea a) («Anterior alínea a) do corpo do artigo»). With it, p) exempts
+  plants that a) does not, and the 60 MW limit of n.º 2 has effect. The theorems are about the
+  printed wording.
 
 ## Left out
 Annex I and II formulas (missing from the DB text); the barrel/tonne conversion of annex II n.º 6 and the monthly
@@ -676,19 +681,23 @@ theorem pagamentos_contratos_ordenados :
     (⟨2015, 5, 30⟩ : Date) < ⟨2016, 5, 30⟩ ∧ (⟨2016, 5, 30⟩ : Date) < ⟨2017, 5, 30⟩ ∧
     (⟨2017, 5, 30⟩ : Date) = prazoDeclaracao .excedente := by decide
 
-/-- For combined-cycle plants the declaration deadline (2014-12-20) falls after the end of the measurement period
-(2014-12-15), so the rate is known when the declaration is due. -/
+/-- For combined-cycle plants, with the dates as printed, the declaration deadline (2014-12-20)
+falls after the end of the measurement period (2014-12-15), so the rate is known when the
+declaration is due. -/
 theorem cicloCombinado_declaracao_depois_do_periodo :
     (⟨2014, 12, 15⟩ : Date) < prazoDeclaracao .cicloCombinado := by decide
 
-/-- FINDING. For refineries the declaration is due on 2014-12-20 (regime 7.º n.º 2), but the operability index that
-decides the rate (regime 6.º n.º 4 and 5) is measured until 2015-12-15: the deadline is a year before the end of the
-period that the rate depends on. -/
+/-- Not a finding: the dates are of two wordings. As printed, the refineries' declaration is due on
+2014-12-20 (regime 7.º n.º 2) and the operability index (6.º n.ºs 4 and 5) is measured until
+2015-12-15. In the wording of Lei 82-B/2014 art. 238 the declaration is due on 2015-12-20, after
+that period. -/
 theorem refinaria_declaracao_antes_do_periodo :
     prazoDeclaracao .refinaria < (⟨2015, 12, 15⟩ : Date) := by decide
 
-/-- Alínea p) is already covered by a) or b): any plant that p) exempts (ignoring the n.º 2 condition) is exempt under
-a) (all renewable electricity except large hydro and renewable cogeneration) or b) (cogeneration below 20 MW). -/
+/-- With alínea a) as printed, p) is already covered by a) or b): any plant that p) exempts
+(ignoring the n.º 2 condition) is exempt under a) (all renewable electricity except large hydro and
+renewable cogeneration) or b) (cogeneration below 20 MW). Not so with the a) of Lei 71/2018 art.
+313. -/
 theorem alinea_p_subsumida (x : Atividade) (h : x.isencaoPBruta = true) :
     x.isencaoA = true ∨ x.isencaoB = true := by
   unfold Atividade.isencaoPBruta at h
@@ -703,8 +712,10 @@ theorem alinea_p_subsumida (x : Atividade) (h : x.isencaoPBruta = true) :
     simp [hc']
     exact ⟨h.1, Or.inr h.2⟩
 
-/-- FINDING (consequence). The 60 MW limit of regime 4.º n.º 2 never changes whether an activity is exempt: the
-result is the same whatever the subject's guaranteed-remuneration renewable power. -/
+/-- Not a finding: it holds only for the printed wording of alínea a). There the 60 MW limit of
+regime 4.º n.º 2 never changes whether an activity is exempt, whatever the subject's
+guaranteed-remuneration renewable power. With the a) of Lei 71/2018 art. 313, which leaves those
+plants out, it does. -/
 theorem n2_nao_altera_isencao (x : Atividade) (p q : Nat) : x.isenta p = x.isenta q := by
   have key : ∀ p : Nat, x.isenta p = (x.isenta 0) := by
     intro p

@@ -43,10 +43,13 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   For n.º 3 (false qualifications) the text gives no time limit; the same three days are not assumed.
 
 ## Findings
-* `architect_traineeship_readings_differ`, `architect_traineeship_gap`: 43.º n.º 1 b) ("estágio profissional de dois anos,
-  nos termos do n.º 4") against 43.º n.º 4 c) ("duração de pelo menos um ano"). A traineeship of 12 to 23 months meets
-  one text and not the other. Depends on reading n.º 1 b)'s "dois anos" as the length required (24 months); if n.º 4 c)
-  is read as the only floor, the two are consistent.
+* `architect_traineeship_readings_differ`, `architect_traineeship_gap`: depends on the reading. 43.º
+  n.º 1 b) asks for «um estágio profissional de dois anos, nos termos do n.º 4», and n.º 4 c) says
+  that the same traineeship must «Ter a duração de pelo menos um ano».
+  - «dois anos» is the length required (24 months) and n.º 4 c) sets another for the same
+    traineeship: one of 12 to 23 months meets one text and not the other;
+  - the two rules fit together: one year is the only floor, or the two years are the rule and the
+    year of n.º 4 c) is the minimum for the part done under n.º 4. No defect.
 * `common_framework_exceptions_literal`, `common_framework_readings_differ`: 46.º-A n.º 4 makes the exceptions (no
   institutions, negative effect, substantial differences with grave risk) a limit on "o número anterior", which is n.º 3
   (who may propose frameworks to the Commission). Depends on the reading. If the reference is a slip
@@ -321,8 +324,10 @@ theorem architect_traineeship_readings_nested (t : ArchitectTraining) :
     have : 12 ≤ s.months := by omega
     simp_all
 
-/-- FINDING. Exactly the traineeships of 12 to 23 months separate the two readings: whenever route b) holds on the one-year
-reading but not on the two-year reading, the traineeship lasted between 12 and 23 months. -/
+/-- Finding that depends on the reading: exactly the traineeships of 12 to 23 months separate the
+one-year and the two-year readings. Whenever route b) holds on the first but not on the second, the
+traineeship lasted between 12 and 23 months. No defect if art. 43 n.ºs 1 b) and 4 c) are read
+together. -/
 theorem architect_traineeship_gap (t : ArchitectTraining) (s : Traineeship) (hs : t.traineeship = some s)
     (h12 : architectRouteB 12 t = true) (h24 : architectRouteB 24 t = false) :
     12 ≤ s.months ∧ s.months < 24 := by
@@ -332,8 +337,8 @@ theorem architect_traineeship_gap (t : ArchitectTraining) (s : Traineeship) (hs 
   refine ⟨h9, Nat.lt_of_not_le fun h => ?_⟩
   simp_all
 
-/-- FINDING (example). A training of four years with a valid 18-month traineeship is architect training on the one-year
-reading but not on the two-year reading. -/
+/-- Example of the same finding. A training of four years with a valid 18-month traineeship is
+architect training on the one-year reading but not on the two-year reading. -/
 theorem architect_traineeship_readings_differ :
     ∃ t : ArchitectTraining, architectTrainingConforms 12 t = true ∧ architectTrainingConforms 24 t = false := by
   refine ⟨⟨4, true, true, fun _ => true, some ⟨18, true, true, true, true, true⟩⟩, ?_, ?_⟩ <;> decide

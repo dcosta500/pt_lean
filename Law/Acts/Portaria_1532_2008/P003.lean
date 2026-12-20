@@ -35,10 +35,14 @@ Paragraphs of articles 72, 74, 80, 112 and 126 to 129 outside the batch are enco
   floor; the reading by depth of the floor is `Leitura135.porProfundidade`.
 
 ## Findings
-* `estacionamento_sem_configuracao`: in a mixed building with common interior communications and no dwellings (for
-  example offices over a car park), no rule fixes the alarm configuration of the car park (utilização-tipo II).
-  Article 130 n.º 2 excepts it, n.º 3 needs utilização-tipo I, article 127 n.º 1 applies only "quando exclusiva" and
-  n.º 2 only if the building is exempt. `lacuna_so_estacionamento`: it is the only utilização-tipo left out.
+* `estacionamento_sem_configuracao`, `lacuna_so_estacionamento`: depends on the reading. The case is
+  the car park (utilização-tipo II) of a mixed building with common interior communications, without
+  dwellings and not exempt (for example offices over a car park). Article 130 n.º 2 has the «exceção
+  das utilizações-tipo i e ii», and n.º 3 needs utilização-tipo I.
+  - article 127 applies only to its own cases, n.º 1 «quando exclusiva» and n.º 2 in an exempt
+    building: no rule fixes the alarm configuration, and it is the only utilização-tipo left out;
+  - the exception of 130 n.º 2 sends the car park to article 127, whose n.º 2 («pode garantir
+    somente a configuração 2» in an exempt building) supposes configuration 3 in the others. No gap.
 
 ## Observations (not counted as findings)
 * `art88_n2_sem_objecto`: if article 88 n.º 6 covers every small kitchen, the exemption of n.º 2 for movable appliances
@@ -903,13 +907,16 @@ def difusoresEscada (m : Misto) (enclausurada : Bool) (patamaresFogos : Nat) : N
 def config131 (r : Risco) (doEdificio : Option Nat) : Option Nat :=
   if r = .C || r = .F then maisExigente doEdificio (some 2) else doEdificio
 
-/-- FINDING. A car park (UT II) in a mixed building with common communications, without UT I and not exempt, has no
-configuration fixed by any of articles 126 to 130, whatever its category and whether or not it is covered. -/
+/-- Finding that depends on the reading: a car park (UT II) in a mixed building with common
+communications, without UT I and not exempt, has no configuration fixed by the letter of any of
+articles 126 to 130, whatever its category and whether or not it is covered. No gap if article 127
+n.º 2 supposes configuration 3 in the buildings that are not exempt. -/
 theorem estacionamento_sem_configuracao (m : Misto) (u : Uso) (hu : u.ut = .II) (hc : m.comunicacoesComuns = true)
     (hi : m.incluiI = false) (hs : m.isento = false) : config130 m u = none := by
   simp [config130, configPropria, config127, maisExigente, hu, hc, hi, hs]
 
-/-- With common communications, that is the only case left without a configuration. -/
+/-- In the same reading, with common communications, that is the only case left without a
+configuration. -/
 theorem lacuna_so_estacionamento (m : Misto) (u : Uso) (hc : m.comunicacoesComuns = true) :
     config130 m u = none ↔ (u.ut = .II ∧ m.incluiI = false ∧ m.isento = false) := by
   obtain ⟨c, i, s⟩ := m

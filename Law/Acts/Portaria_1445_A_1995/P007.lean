@@ -28,8 +28,11 @@ Subsecção III: 110, 112, 113 (calças 2-F, 3-F, 3-F-G), 117 (camisa 2-F-G).
 ## Findings
 * Art. 41 n.º 2 (`passadeira41_length_band_empty`): "de comprimento 0,070 m a 0,0142 m": the upper bound (14,2 mm) is below the
   lower (70 mm), so no length conforms. Depends on reading the number as printed; most likely 0,142 m is meant.
-* Art. 103 n.º 3 g) (`carcela103_band_empty`): "com a altura de 0,400 m a 0,0500 m": 400 mm to 50 mm, empty. Likely 0,400 to
-  0,500 m meant.
+* Art. 103 n.º 3 g) has a misprint: «Abertura, com carcela atrás com a altura de 0,400 m a 0,0500
+  m». The second number is below the first, and the other ranges of n.º 3 go from the smaller to the
+  larger; 0,500 m is probably meant, but nothing in the DB confirms it. Only the misprint is
+  claimed: `carcela103_band_empty` shows what the printed number would give, not an effect of the
+  rule.
 
 ## Left out
 Figures, shapes, buttons' appearance beyond pattern numbers; the articles referred to (20, 31, 35) are not in this batch; arts.
@@ -687,7 +690,8 @@ def conforms103 (s : Sobretudo103) : Prop :=
 
 instance (s : Sobretudo103) : Decidable (conforms103 s) := by unfold conforms103; infer_instance
 
-/-- As printed ("0,400 m a 0,0500 m") the band for the back opening of art. 103 n.º 3 g) is empty, so no sobretudo conforms. -/
+/-- Why «0,400 m a 0,0500 m» (art. 103 n.º 3 g)) is a misprint: with the printed number no sobretudo
+would conform. It is not claimed that none does; 0,500 m is probably meant. -/
 theorem carcela103_band_empty (s : Sobretudo103) : ¬ conforms103 s := by
   simp only [conforms103, inBand]; omega
 

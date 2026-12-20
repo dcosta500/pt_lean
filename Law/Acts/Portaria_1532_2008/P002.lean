@@ -43,12 +43,27 @@ articles that are cited (XIV, XV, XXV) appear only by name.
 * Judgments ("facilmente", "convenientemente", "sempre que possível", "solidamente") are named `Bool` inputs.
 
 ## Findings
-* `habitacao_1a_categoria_limite_invertido` (57 n.º 2): inside a dwelling, only the lowest risk category has a limit, and only
-  if the point has access to distinct exits. With a single exit there is no limit.
-* `sem_maximo_de_cadeiras` (53 n.º 6 against n.º 8): if a) caps the spacing at 0,60 m, n.º 6 has no maximum number
-  of chairs, and the maximum of 40 in n.º 8 can be avoided.
-* `bateria_central_contra_123` (72 n.º 5 against 123 n.º 3): a central battery must feed both the detection and alarm
-  system and the automatic extinction controls, while 123 n.º 3 forbids the source of the first to serve any other.
+* `habitacao_1a_categoria_limite_invertido` (57 n.º 2): depends on the reading. Alínea a) (15 m at a
+  dead end) has the exception «dos edifícios da utilização-tipo i, da 1.ª categoria de risco», b)
+  (30 m with distinct exits) does not repeat it, and c) confines both to the common circulations
+  only «Nas 2.ª, 3.ª ou 4.ª categorias de risco da utilização-tipo i».
+  - each alínea is taken alone: inside a dwelling only the lowest risk category has a limit, and
+    only at the points with access to distinct exits, not at a dead end;
+  - the exception of a) takes the 1st category out of the whole rule, and b) does not bring it back.
+    No defect.
+* `sem_maximo_de_cadeiras` (53 n.º 6 against n.º 8): depends on the reading. N.º 6 a) lets a row
+  have more chairs if the spacing is increased «até ao máximo de 0,60 m, na proporção de n x 0,02
+  m».
+  - 0,60 m caps only the spacing: n.º 6 has no maximum number of chairs, and the «máximo de 40
+    lugares» of n.º 8 can be avoided;
+  - it also caps n, at the 10 extra chairs that take the spacing from 0,40 m to 0,60 m. No defect.
+* `bateria_central_contra_123` (72 n.º 5 against 123 n.º 3): depends on the reading. Central
+  batteries «devem alimentar» the detection and alarm systems and the automatic extinction controls
+  (72 n.º 4 i) and l)), while the sources that support detection, alarm and alert «não podem servir
+  quaisquer outras instalações».
+  - both rules are about the same battery: no central battery can obey both;
+  - 123 n.º 3 is about the sources of the detection system itself, which 123 n.º 2 has «incorporadas
+    na central»: they are other batteries. No conflict.
 
 ## Left out
 The protection and smoke-control references of 61 n.º 14 and 64 n.º 8, and the general aims in 57 n.º 1: they only point to
@@ -243,9 +258,10 @@ theorem leituras6_coincidem (n : Nat) :
   · simp; omega
   · simp; omega
 
-/-- Finding. If 0,60 m caps the spacing, n.º 6 has no maximum: a row of any length is lawful with 0,60 m between rows,
-aisles of 2 UP and one more exit. The exits along the aisles and the maximum of 40 that n.º 8 asks for the same spacing
-are then avoided. -/
+/-- Finding that depends on the reading: if 0,60 m caps only the spacing, n.º 6 has no maximum, and
+a row of any length is lawful with 0,60 m between rows, aisles of 2 UP and one more exit. The exits
+along the aisles and the maximum of 40 that n.º 8 asks for the same spacing are then avoided. No
+defect if the 0,60 m also caps the number of extra chairs. -/
 theorem sem_maximo_de_cadeiras (a : Ambiente) (f : Flanco) (s n : Nat) (v : Filas40) :
     filaConforme .tectoDoAfastamento a f s ⟨n, 600, true, false, false, 1400, s + 1⟩ v = true := by
   have h : min (400 + 20 * (n - maxPorFila .cadeira a f)) 600 ≤ 600 := Nat.min_le_right _ _
@@ -465,9 +481,10 @@ def distanciaMaxima (l : Local57) (u : UT) (c : Cat) (impasse circulacaoComum : 
       if amplo = true ∧ 800 * 10000 < area ∧ impasse = false then d.map (fun x => x * 3 / 2) else d
   | .arLivrePermanente => d.map (fun x => 2 * x)
 
-/-- Finding. Inside a dwelling (not in common circulations) the 2nd to 4th categories have no maximum distance at all. The 1st
-category, the lowest risk, has none at a dead end but has the 30 m of b) at points with access to distinct exits: the exception
-for the 1st category was written only in a), and c) leaves it out. -/
+/-- Finding that depends on the reading. Taking each alínea alone, inside a dwelling (not in common
+circulations) the 2nd to 4th categories have no maximum distance at all, and the 1st, the lowest
+risk, has none at a dead end but has the 30 m of b) at points with access to distinct exits. No
+defect if the exception of a) takes the 1st category out of the whole rule. -/
 theorem habitacao_1a_categoria_limite_invertido :
     (∀ c impasse, c ≠ .c1 → distancia2 .I c impasse false = .semLimite) ∧
     distancia2 .I .c1 true false = .semLimite ∧
@@ -1092,8 +1109,10 @@ quaisquer outras instalações". -/
 def regra123 (alimenta : Instalacao → Bool) : Prop :=
   alimenta .deteccaoEAlarme = true → ∀ i, i ≠ .deteccaoEAlarme → alimenta i = false
 
-/-- Finding. No central battery can obey both rules: 72 n.º 5 obliges it to feed the detection and alarm system and the automatic extinction controls, and 123 n.º 3
-forbids the source of the first to serve the second. -/
+/-- Finding that depends on the reading: no central battery can obey both rules, since 72 n.º 5
+obliges it to feed the detection and alarm system and the automatic extinction controls, and 123 n.º
+3 forbids the source of the first to serve the second. No conflict if 123 n.º 3 is only about the
+sources built into the alarm panel (123 n.º 2), which are other batteries. -/
 theorem bateria_central_contra_123 (alimenta : Instalacao → Bool)
     (h72 : ∀ i, bateriaDeve i = true → alimenta i = true) : ¬ regra123 alimenta := by
   intro h

@@ -46,9 +46,13 @@ provisional enclosures).
   presented as conditions of that definition (`altura_edificio_leituras`, `altura_edificio_28m`). The original 2008 text
   (reprinted in the DB at the end of anexo 309) said "não entra no cômputo da altura do edifício", so this is a drafting
   slip of the 2020 wording. It disappears if such floors are held not to be "suscetíveis de ocupação".
-* anexo2 1 n.º 49 with RT-SCIE 19 n.º 1 a) i): a pátio interior is by definition narrower than its height, while up to 7 m
-  of height the inscribed cylinder must have a diameter of at least the height. No pátio interior can meet that branch
-  (`patio_ate_7m_impossivel`). Depends on "respectiva altura" being the "altura do pátio" defined in the same n.º 49.
+* `patio_ate_7m_impossivel` (anexo2 1 n.º 49 with RT-SCIE 19 n.º 1 a) i)): depends on the reading.
+  The «menor dimensão horizontal» of a pátio interior is «inferior à respectiva altura», while up to
+  7 m of height the inscribed cylinder must have a diameter of at least H, the «altura do pátio».
+  - «respectiva altura» is that same «altura do pátio», measured up to the floor of the last storey
+    that gives onto the void: no pátio interior can meet that branch;
+  - it is the physical height of the void, which is greater than H: a void can be narrower than its
+    own height and still take a cylinder of diameter H. No defect.
 * anexo3 3 n.º 2 requires the rescue corridor only in covered or seated enclosures, while RT-SCIE 4 n.º 6 requires it in
   the situations of its n.º 5, which names "espaços itinerantes ou provisórios" without distinction. They disagree exactly
   for open-air enclosures without seats (`corredor_conflito`). Resolved if Anexo II is applied as the special rule, or if
@@ -388,8 +392,10 @@ of at least 4 m. Branch ii) is missing from the DB. -/
 def CilindroAte7m (p : Patio) (diametro : Nat) : Prop :=
   p.altura ≤ 7000 ∧ p.altura ≤ diametro ∧ 4000 ≤ diametro
 
-/-- Finding: a void that is a pátio interior by n.º 49 never meets RT-SCIE 19 n.º 1 a) i), because an inscribed cylinder is
-no wider than the smallest horizontal dimension. -/
+/-- Finding that depends on the reading: if the two heights are the same, a void that is a pátio
+interior by n.º 49 never meets RT-SCIE 19 n.º 1 a) i), because an inscribed cylinder is no wider
+than the smallest horizontal dimension. No defect if «respectiva altura» is the physical height of
+the void. -/
 theorem patio_ate_7m_impossivel (p : Patio) (d : Nat) (hp : EPatioInterior p) (inscrito : d ≤ p.menorDimensao) :
     ¬ CilindroAte7m p d := by
   unfold EPatioInterior at hp

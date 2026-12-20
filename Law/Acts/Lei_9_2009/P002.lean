@@ -33,9 +33,11 @@ dentists), 35 (veterinary), 36 (acquired rights of veterinarians), 37 (midwife),
   is "certificada nos termos do número seguinte", so the certificate is the one of alínea c), and a
   title under c) does require it. The `.literal` reading of the module applies the two letters as
   written and leaves out those words of alínea c); it is there for comparison only.
-* `Art25.gap_on_2006_01_01` : alínea a) is "antes de 1 de Janeiro de 2006" and alínea b) "após a data referida na alínea
-  anterior", so a title issued exactly on 1 January 2006 has no minimum duration in n.º 2. Depends on reading "após" as
-  strictly after.
+* `Art25.gap_on_2006_01_01`: depends on the reading. Art. 25 n.º 2 a) is for the titles issued
+  «antes de 1 de Janeiro de 2006» (two years) and b) for those «emitidos após a data referida na
+  alínea anterior» (three years).
+  - «após» is strictly after: a title issued exactly on 1 January 2006 has no minimum duration;
+  - the two alíneas divide all the titles, and that day is the first one of b). No gap.
 
 ## Left out
 Lists of competences (art. 21 n.º 4, 28 n.º 5 and 8 to 9, 31 n.º 4 and 5, 35 n.º 4, 37 n.º 5), the programmes of
@@ -378,7 +380,8 @@ def mayGrantEquivalent25 (equivalentLevelProven : Bool) (gpExperienceMonths : Na
 /-- Source: Lei 9/2009 [decreto] art. 25 n.º 8 (vigor 1900-01-01). In the cases of n.º 7 the authority decides to what extent the complementary training and experience replace the training; this extent is a judgment and is the input `replacedMonths`, bounded by the full requirement. -/
 def replacedWithinBounds25 (replacedMonths required : Nat) : Prop := replacedMonths ≤ required
 
-/-- A title issued on 1 January 2006 has no minimum duration under n.º 2: a gap between alíneas a) and b). -/
+/-- Finding that depends on the reading: if «após» is strictly after, a title issued on 1 January
+2006 has no minimum duration under n.º 2. No gap if that day is the first one of alínea b). -/
 theorem gap_on_2006_01_01 : minMonths25 ⟨2006, 1, 1⟩ = none := by decide
 
 /-- Before 2006 the minimum is two years, after it three. -/
