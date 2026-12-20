@@ -54,9 +54,10 @@ within 30 days), 33 (transitional rule: old PIN / PIN+ lapse after 90 days witho
     gets 30 days from art. 28 and 15 from art. 29;
   - the reference is to the alínea c) that art. 29 had in view, the one of building works: «No prazo
     de 45 dias, no caso de obras previstas nas alíneas c) e d) do n.º 2 do artigo 4.º» (DL 177/2001
-    [anexo] art. 23 n.º 1 c); likewise DL 136/2014 [anexo]). Art. 29 n.º 1 is about those same
-    alíneas c) and d). Art. 28 then governs urbanization works and art. 29 building works. No
-    defect.
+    [anexo] art. 23 n.º 1 c)). In DL 136/2014 [anexo] the same alínea is wider, «nas alíneas c) a f)
+    do n.º 2 do artigo 4.º», and still has no urbanization works, which are in b). Art. 29 n.º 1 is
+    about alíneas c) and d) of art. 4 n.º 2. Art. 28 then governs urbanization works and art. 29
+    building works. No defect.
 
 ## Notes (not findings)
 * 13 f) cites "alíneas h) e i) do n.º 2 do artigo 3.º"; the lists are in art. 3 n.º 3 h) and i). 16 n.º 5 cites
