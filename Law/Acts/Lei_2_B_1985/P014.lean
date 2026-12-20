@@ -43,13 +43,13 @@ import Law.Common
   reformas" is a further excepted item. `art65Excepted` takes the reading as a flag (note, not a finding).
 
 ## Findings
-* 57 n.º 2 deducts "a verba referida no artigo 54.º" before the 60/40 split, but art. 54 of this law (tax offences
-  authorization) names no amount; the amount carved out of the FEF is in art. 58 (3 milhões de contos for school
-  transport and social action, also referred to by n.º 3 as "o artigo seguinte"). Read literally, nothing is deducted
-  and the split covers the whole FEF; on the corrected reading 1 800 000 contos less go to current transfers and
-  1 200 000 contos less to capital transfers (`art57_readings_differ`). Art. 60 (300 000 contos of financial aid to
-  local authorities) is a less likely target, since it is not said to come out of the FEF; under any reading other
-  than the literal one, some amount is deducted that the literal text does not identify.
+* 57 n.º 2 splits the FEF «depois de deduzida a verba referida no artigo 54.º», but art. 54 is an
+  authorization on tax offences and names no amount. The amount is in art. 58 («uma verba no
+  montante de 3 milhões de contos»), which n.º 3 already calls «artigo seguinte». Only the wrong
+  reference is claimed (art. 54 for art. 58). That nothing is deducted and the split covers the
+  whole FEF is the literal result of the wrong number, which nobody would defend:
+  `art57_readings_differ` only measures the difference, 1 800 000 contos of current and 1 200 000
+  contos of capital transfers.
 
 ## Notes (not findings)
 * 61 n.º 2: a 1985 rule whose December obligation falls due on 1986-01-10 (`art61_december_due_1986`).
@@ -222,8 +222,10 @@ theorem art57_split_sums (fef d : Escudos) :
     (art57Split fef d).1 + (art57Split fef d).2 = (fef - d) * 100 := by
   unfold art57Split Escudos at *; simp only; omega
 
-/-- Finding: the two readings of the art. 54 reference differ, for every FEF, by 1 800 000 contos of current and
-1 200 000 contos of capital transfers. -/
+/-- Finding: art. 57 n.º 2 cites art. 54, which has no amount, instead of art. 58. The number as
+printed (nothing deducted) and the corrected one differ, for every FEF, by 1 800 000 contos of
+current and 1 200 000 contos of capital transfers. Only the wrong reference is claimed, not that
+nothing is deducted. -/
 theorem art57_readings_differ (fef : Escudos) :
     (art57Split fef (art57Deduction true)).1 - (art57Split fef (art57Deduction false)).1 = contos 1800000 * 100 ∧
     (art57Split fef (art57Deduction true)).2 - (art57Split fef (art57Deduction false)).2 = contos 1200000 * 100 := by

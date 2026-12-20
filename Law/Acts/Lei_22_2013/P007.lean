@@ -58,10 +58,14 @@ import Law.Common
 * 30 n.º 3, 5: the Ministry pays the part of the amount due that exceeds the massa's assets; liquidity is ignored.
 
 ## Findings
-* `suspension_literal_loophole`, `suspension_literal_allows_back_to_back`: art. 15 n.º 2 measures the 3-year gap
-  "após o termo da primeira suspensão". Read literally, once a second suspension has been granted the gap is
-  always met for any later one, so a third suspension can start the day after the second ends: 4 consecutive
-  years of suspension despite the 2-year maximum of n.º 1 (the "previous suspension" reading forbids this).
+* `suspension_literal_loophole`, `suspension_literal_allows_back_to_back`: depends on the reading.
+  By art. 15 n.º 1 a suspension lasts at most two years, and by n.º 2 a new one can only be granted
+  «depois de decorridos pelo menos três anos após o termo da primeira suspensão».
+  - «primeira» is the oldest one: once a second suspension has been granted, the interval is always
+    met, and a third can start the day after the second ends, with 4 consecutive years of
+    suspension;
+  - «primeira» is the one before the new one: each suspension needs a new interval of three years.
+    No defect.
 
 ## Notes (not findings)
 * 9 n.º 2: since the exam is at the end of the 6-month estágio (n.º 1, art. 8 n.º 1), the 30-days-before-the-
@@ -326,14 +330,15 @@ def scheduleOkPrevious : List Suspension → Bool
   | first :: rest => suspensionLengthOk first
       && (rest.zip (first :: rest)).all (fun (s, prev) => suspensionLengthOk s && addYears prev.stop 3 ≤ s.start)
 
-/-- Finding: under the literal reading, a third suspension may follow the second without any gap. -/
+/-- Finding that depends on the reading: if «primeira suspensão» is the oldest one, a third
+suspension may follow the second without any gap. No defect if it is the previous one. -/
 theorem suspension_literal_allows_back_to_back :
     let h := [⟨⟨2020, 1, 1⟩, ⟨2022, 1, 1⟩⟩, ⟨⟨2025, 1, 2⟩, ⟨2027, 1, 2⟩⟩, ⟨⟨2027, 1, 3⟩, ⟨2029, 1, 3⟩⟩]
     scheduleOkLiteral h = true ∧ scheduleOkPrevious h = false := by
   decide
 
-/-- Finding, general form: once the second suspension met the gap from the first, the literal gap condition holds
-for every suspension starting after the second ends. -/
+/-- General form, under that same reading: once the second suspension met the gap from the first,
+the gap condition holds for every suspension starting after the second ends. -/
 theorem suspension_literal_loophole (s1 s2 s3 : Suspension)
     (h12 : addYears s1.stop 3 ≤ s2.start) (h2 : s2.start ≤ s2.stop) (h23 : s2.stop < s3.start) :
     addYears s1.stop 3 ≤ s3.start := by

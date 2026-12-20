@@ -51,13 +51,20 @@ import Law.Prazos.Counting
   are `Bool` inputs.
 
 ## Findings
-* `art29n3_misses_art7_donors`: art. 29 n.º 3 punishes «As pessoas singulares que violem o disposto nos artigos
-  4.º e 5.º». Arts. 4 (list of public financing) and 5 (State subsidy to parties) impose no duty on natural
-  persons, so read literally n.º 3 punishes nobody, and an individual who exceeds the 25 IAS donation cap of
-  art. 7 n.º 1 (or donates in cash) has no coima in art. 29. A donor breaching the campaign cap of art. 16 does
-  (art. 30 n.º 2). Depends on the literal reading of the reference (a corrective reading to art. 7 removes it).
-  Art. 28 n.º 2 (prison) covers individuals only for "financiamento proibidos" (art. 8), which does not list
-  over-cap donations.
+* `art29n3_misses_art7_donors`: depends on the reading. Art. 29 n.º 3 punishes «As pessoas
+  singulares que violem o disposto nos artigos 4.º e 5.º», on public financing and the State
+  subsidy. The cap on donations, «limite anual de 25 vezes o valor do IAS por doador», is in art. 7
+  n.º 1.
+  - the reference is only to arts. 4 and 5: an individual who exceeds the cap of art. 7, or donates
+    in cash, has no coima in art. 29, while a donor who breaches the campaign cap of art. 16 has one
+    (art. 30 n.º 2);
+  - the reference means art. 7, on the donations of individuals, as art. 28 n.º 1 makes those who
+    breach the rules of chapter II liable to the sanctions of the articles that follow: the donor
+    has the coima of n.º 3. No defect.
+  It is not claimed that n.º 3, as printed, punishes nobody: art. 5 n.º 4 gives a subsidy to the
+  «Deputado único representante de um partido» and to the «Deputado não inscrito em grupo
+  parlamentar», who are natural persons. Art. 28 n.º 2 (prison) covers individuals only for
+  «financiamento proibidos» (art. 8), which does not list over-cap donations.
 
 ## Notes (not findings)
 * `edge_50000_votes`: with exactly 50 000 votes and no seat a party gets no art. 5 subsidy (n.º 7 "superior a
@@ -72,7 +79,7 @@ import Law.Prazos.Counting
   candidacy that receives none, this article starts no period (other acts, e.g. LO 2/2005, were not checked).
 * Art. 29 n.º 7 and art. 32 n.º 3 both suspend the subsidy until the accounts are presented (overlap, harmless).
 
-## Triaged
+## Left out (triaged)
 arts. 12 (accounting requirements), 23 (Constitutional Court competence), 33 (competence to apply coimas).
 -/
 
@@ -546,9 +553,10 @@ def art32Agent (ias : Cents) : Frame := ⟨5 * ias, 80 * ias⟩
 def art32Party (ias : Cents) : Frame := ⟨15 * ias, 200 * ias⟩
 def art32SubsidySuspended (accountsPresented : Bool) : Bool := !accountsPresented
 
-/-- Finding: art. 29 n.º 3 reaches only breaches of arts. 4 and 5, so an individual breaching art. 7 (over-cap
-or cash donation to a party) has no coima in art. 29, while an individual breaching the campaign rules of
-art. 16 has a non-empty 10–50 IAS frame (art. 30 n.º 2). -/
+/-- Finding that depends on the reading: if art. 29 n.º 3 reaches only breaches of arts. 4 and 5, an
+individual breaching art. 7 (over-cap or cash donation to a party) has no coima in art. 29, while
+one breaching the campaign rules of art. 16 has a non-empty 10–50 IAS frame (art. 30 n.º 2). No
+defect if the reference means art. 7. -/
 theorem art29n3_misses_art7_donors (ias : Cents) (h : 0 < ias) :
     art29Individual ias 7 = none ∧ (art30Individual ias).lo ≤ (art30Individual ias).hi ∧
     0 < (art30Individual ias).lo := by

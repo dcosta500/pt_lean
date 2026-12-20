@@ -59,8 +59,12 @@ import Law.Common
   the DB text of this version.
 
 ## Findings
-* 25 n.º 1: the reply window is undefined, on the literal reading, for periodicals more frequent than weekly but not
-  daily: `literal_reply_window_gap`.
+* `literal_reply_window_gap`: depends on the reading. Art. 25 n.º 1 gives «30 dias, se se tratar de
+  diário ou semanário, e de 60 dias, no caso de publicação com menor frequência».
+  - the list is literal: a periodical that comes out more than once a week, but not daily, is
+    neither «diário» nor «semanário» nor of lower frequency, so it has no period;
+  - «menor frequência» is lower than weekly, and whatever comes out at least once a week follows the
+    rule of the semanário: it has 30 days. No defect.
 
 ## Left out
 * 30 n.º 1 and 31 n.º 1 remissions to the general penal law; 35 n.º 3 (apreensão under DL 433/82 art. 48.º-A);
@@ -213,6 +217,9 @@ no disproportionately offensive or criminal expressions. -/
 def replyContentOk (directUsefulRelation : Bool) (words provokingWords : Nat) (offensive : Bool) : Bool :=
   directUsefulRelation && words ≤ wordLimit provokingWords && !offensive
 
+/-- Finding that depends on the reading: taken literally, art. 25 n.º 1 gives no period for
+periodicals more frequent than weekly but not daily, and only for them. No defect if they follow the
+rule of the semanário. -/
 theorem literal_reply_window_gap :
     replyWindow .moreThanWeeklyNotDaily = none ∧
     ∀ p, p ≠ .moreThanWeeklyNotDaily → replyWindow p = some (replyWindowPurposive p) := by

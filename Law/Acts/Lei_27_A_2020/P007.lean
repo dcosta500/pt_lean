@@ -50,12 +50,16 @@ import Law.IRC.Base
   such period (its end date is an input).
 
 ## Findings
-* `[decreto]` art. 20 n.º 5: «Os prazos para requerer os subsídios referidos nos números anteriores contam-se a
-  partir da entrada em vigor da presente lei.» Read literally, the application period starts on 2020-07-25 for every
-  beneficiary, although n.ºs 1, 3 and 4 cover any cessation during the state of emergency / calamity and n.º 2 keeps
-  n.º 1 running until December 2020. A worker whose job ends more than `p` days after entry into force
-  (`p` = the application period) is already out of time on the day the right arises
-  (`art20_literal_expires_before_cessation`); the protective reading avoids this (`art20_readings_differ`).
+* `art20_literal_expires_before_cessation`, `art20_readings_differ`: depends on the reading. By
+  decreto art. 20 n.º 5 «Os prazos para requerer os subsídios referidos nos números anteriores
+  contam-se a partir da entrada em vigor da presente lei» (2020-07-25), but n.ºs 1, 3 and 4 cover
+  any cessation during the state of emergency or calamity, and n.º 2 keeps n.º 1 running «até
+  dezembro de 2020».
+  - n.º 5 applies to every beneficiary: a worker whose job ends more than `p` days after the entry
+    into force (`p` = the application period) is out of time on the day on which the right arises;
+  - n.º 5 only protects those who had lost the job before the law: for the others the general period
+    applies, 90 days «a contar da data do desemprego» (DL 220/2006 art. 72 n.º 1, for unemployment
+    benefit). No defect.
 
 ## Left out
 * Art. 21: the rate and incidence of the surcharge are in Annex VI (not in this batch); the rate is a parameter.
@@ -289,13 +293,16 @@ later of entry into force and the cessation. -/
 def timelyProtective (p : Nat) (cessation request : Date) : Bool :=
   decide (request.toDays ≤ max entryIntoForce.toDays cessation.toDays + p)
 
-/-- Finding: under the literal reading, a cessation more than `p` days after entry into force leaves no timely date
-on or after the cessation, whatever the period `p`. -/
+/-- Finding that depends on the reading: if art. 20 n.º 5 applies to every beneficiary, a cessation
+more than `p` days after entry into force leaves no timely date on or after the cessation, whatever
+the period `p`. No defect if n.º 5 only covers the cessations before the law. -/
 theorem art20_literal_expires_before_cessation (p : Nat) (cessation request : Date)
     (hc : entryIntoForce.toDays + p < cessation.toDays) (hr : cessation.toDays ≤ request.toDays) :
     timelyLiteral p request = false := by
   simp [timelyLiteral]; omega
 
+/-- The two readings of art. 20 n.º 5 differ for every cessation more than `p` days after the entry
+into force: a request on the same day is timely only under the second one. -/
 theorem art20_readings_differ (p : Nat) (cessation : Date)
     (hc : entryIntoForce.toDays + p < cessation.toDays) :
     timelyProtective p cessation cessation = true ∧ timelyLiteral p cessation = false := by

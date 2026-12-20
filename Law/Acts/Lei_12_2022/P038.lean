@@ -62,10 +62,15 @@ Triaged: none.
 * Art. 85 n.º 7 speaks of "municípios e freguesias" while n.os 5/6 say "autarquias locais": same set.
 
 ## Findings
-* Art. 89 n.º 4 c): «Escolas com menos de 10 anos ...», «com mais de 10 anos e menos de 20 anos», «com 20 anos ou
-  mais». A school of exactly 10 (completed) years falls in no band, so no €/m² rate applies to it
-  (`escola_dez_anos_sem_escalao`). Depends on reading age in completed years (with continuous age the gap is the single
-  day of the tenth anniversary). The 20 000 € floor of d) still applies to the municipal total.
+* `escola_dez_anos_sem_escalao`: depends on the reading. The rates of art. 89 n.º 4 c) are for
+  «Escolas com menos de 10 anos», «com mais de 10 anos e menos de 20 anos» and «com 20 anos ou
+  mais».
+  - age counted in completed years: a school that has 10 is in no band for a whole year, and no €/m²
+    rate applies to it;
+  - age counted to the day: from the day after its tenth anniversary the school has «mais de 10
+    anos» and falls in ii). Only the anniversary itself is left without a rate, with no practical
+    effect. No defect.
+  The 20 000 € minimum of d) applies in both.
 
 ## Left out
 Art. 60 n.os 3 (LTFP art. 32 authorisation), 5 e) last clause; 62 n.º 3 (competence by value, DL 197/99 art. 18 not
@@ -502,7 +507,8 @@ def valorManutencao (escolas : List (Nat × Nat)) : Cents :=
   let v := (escolas.map (fun e => ((taxaManutencao e.1).getD 0) * (e.2 : Int))).foldl (· + ·) 0
   max v (20000 * euro)
 
-/-- Finding: a school of exactly 10 years falls in no band. -/
+/-- Finding that depends on the reading: in completed years, a school of exactly 10 falls in no
+band. If age is counted to the day, the gap is only the tenth anniversary: no defect. -/
 theorem escola_dez_anos_sem_escalao : taxaManutencao 10 = none ∧
     ∀ n, n ≠ 10 → (taxaManutencao n).isSome := by
   refine ⟨by decide, fun n h => ?_⟩

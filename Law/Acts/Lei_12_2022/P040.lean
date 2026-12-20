@@ -52,9 +52,12 @@ Triaged: art. 204 (debate and pilot study on new work models, limited by its tex
   repayable.
 
 ## Findings
-* Art. 232 n.º 3: «o apoio referido no artigo anterior» points to art. 231 (Fundo Ambiental), which grants no support for
-  buildings; n.º 2 of art. 232 is plainly meant. Read literally the 100 % / 200 000 € ceilings bind no 3C support at all
-  (`art232_leitura_literal_sem_teto`). Depends on reading "artigo anterior" literally rather than as "número anterior".
+* Art. 232 n.º 3 sets the ceilings of «o apoio referido no artigo anterior», but the previous
+  article, 231, is about the Fundo Ambiental and has no support for buildings. The support is in n.º
+  2 of art. 232 itself («o apoio a projetos de melhoria do conforto térmico e da eficiência
+  energética»), so the text should say «número anterior». Only the wrong reference is claimed. That
+  the ceilings bind no support is the literal result of it (`art232_leitura_literal_sem_teto`),
+  which nobody would defend.
 
 ## Notes (not findings)
 * Art. 218 and art. 219 apply the same capitation formula (31,22 %) to the mainland and to the autonomous regions
@@ -504,7 +507,9 @@ def apoio3CConforme (r : ReferenteN3) (habitacional baixoRendimento : Bool) (cus
     | none => true
     | some t => decide (apoio ≤ t)
 
-/-- Finding: read literally, a service-building support of 1 000 000 € (five times the 200 000 € ceiling) passes. -/
+/-- Finding: art. 232 n.º 3 says «artigo anterior» where it means the previous paragraph. With the
+reference as printed a support of 1 000 000 € for a service building passes; corrected, it exceeds
+the 200 000 € ceiling. Only the wrong reference is claimed, not that the support has no ceiling. -/
 theorem art232_leitura_literal_sem_teto :
     apoio3CConforme .artigoAnterior false false 0 100000000 = true ∧
     apoio3CConforme .numeroAnterior false false 0 100000000 = false := by decide
