@@ -48,13 +48,15 @@ import Law.Profissoes.Ordens
   of those members to be "não inscritos na associação profissional" and n.º 2 has them elected. Read literally
   ("membros" = members of the Ordem), no person can validly stand for the academic seats; even on the weakest
   reading (past inscription years count) they are restricted to former accountants with five years' practice.
-* `arrears_conflict`, `arrears_overlap_exists`: art. 89 n.º 3 (non-payment of the charges of art. 75 c) for more
-  than 180 days, not cured after notification, "dá lugar à aplicação de sanção não superior a multa") and n.º 4 f)
-  (culpable non-payment of quotas for more than 12 months: suspensão) both apply to culpable quota arrears over
-  12 months that were notified and not cured, and prescribe disjoint sanctions. Depends on reading the cap of
-  n.º 3 as mandatory and not displaced by f) as lex specialis.
 
 ## Notes (not findings)
+* `arrears_conflict`, `arrears_overlap_exists`: art. 89 n.º 3 (non-payment of the charges of art. 75
+  c) for more than 180 days, not cured after notification: "sanção não superior a multa") and n.º 4
+  f) (culpable non-payment of quotas for more than 12 months: suspensão) can both cover the same
+  arrears, with different sanctions. This is not a conflict: n.º 4 f) is the exception to the rule
+  of n.º 3. Lei 2/2013 art. 18 n.º 3 bars suspension for non-payment of quotas and n.º 4 excepts it
+  "quando se apure que aquele incumprimento é culposo e se prolongue por um período superior a 12
+  meses".
 * 89 n.º 4 b) excepts the cases "admitidos pela alínea c) do n.º 1 do artigo 72.º"; the dispensation of secrecy is
   in alínea d). A disclosure dispensed under d) is not a breach anyway, so the rule is unchanged.
 * 89 n.º 4 f) says "em prejuízo do disposto no n.º 5 do artigo 18.º da Lei n.º 2/2013" — evidently "sem
@@ -402,7 +404,8 @@ more than 12 months. -/
 def n4fApplies (a : Arrears) : Prop :=
   a.quotasUnpaid = true ∧ a.culpable = true ∧ (⟨a.start.y + 1, a.start.m, a.start.d⟩ : Date) < a.now
 
-/-- FINDING: whenever n.º 3 and n.º 4 f) both apply, no sanction satisfies both. -/
+/-- Not a conflict (see the notes in the header): taken without the exception of n.º 4 f), n.º 3 and
+n.º 4 f) prescribe different sanctions whenever both apply. -/
 theorem arrears_conflict (a : Arrears) (_h3 : n3Applies a) (_h4 : n4fApplies a) :
     ∀ k, ¬ (allowed .arrears k = true ∧ allowed .quotas k = true) := by
   intro k; cases k <;> decide

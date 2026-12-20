@@ -4,6 +4,7 @@ import Law.Armas.Lei5_2006
 /-!
 # Lei n.º 5/2006 (Regime Jurídico das Armas e Munições) — batch 001
 
+## Formalized
 Articles formalized (all in context `decreto`): 1, 11-B, 13, 16, 21, 26, 28, 30, 31, 37, 38, 39, 46, 48, 50, 51, 56, 60,
 60-A, 60-B, 60-C, 60-D, 61, 62. The classes (`WClass`) and licences (`Lic`) are imported from `Law.Armas.Lei5_2006`.
 
@@ -23,10 +24,12 @@ Articles formalized (all in context `decreto`): 1, 11-B, 13, 16, 21, 26, 28, 30,
 * Art. 62 n.º 5: the 24 months run from the issue date and bound the re-export / re-import date.
 
 ## Findings
-* `art62_8_cites_no_ground`: art. 62 n.º 8 allows a 10-day suspension "por suspeita de irregularidade face ao disposto nos n.os 7 e 8
-  do artigo 60.º-B", but those paragraphs state no ground of suspicion (n.º 7 is the extension of the period, n.º 8 what the PSP may
-  do during it); the grounds are in n.º 6 a) and b). Under the literal reading the condition of art. 62 n.º 8 cannot be met by any
-  of the cited provisions. The likely intended reference is n.os 6 e 7; this is a drafting error, not a different rule.
+* `art62_8_cites_no_ground`: art. 62 n.º 8 allows a 10-day suspension "por suspeita de
+  irregularidade face ao disposto nos n.os 7 e 8 do artigo 60.º-B", but the grounds of suspicion are
+  in n.º 6 a) and b), which it does not cite: n.º 7 is the extension of the period and n.º 8 what
+  the PSP may do during it (n.º 8 refers on to n.º 4, the conditions of the grant). The reference
+  misses n.º 6; the likely intended one is n.os 6 e 7. This is a drafting error, not a different
+  rule.
 
 ## Observations (not findings)
 * `licenceB_exports_only_classB`: art. 60 n.º 3 b) and art. 61 n.º 2 b) give the licence B holder only class B weapons, although
@@ -930,9 +933,9 @@ def temporarySuspensionAllowed (issue day : Date) (exceptionalJustified suspicio
 account; b: substantial change of circumstances). -/
 def art60B_statesSuspicionGround (n : Nat) : Bool := n == 6
 
-/-- FINDING (reading: literal cross-reference). Art. 62 n.º 8 refers to "n.os 7 e 8 do artigo 60.º-B" for the suspicion that justifies
-the 10-day suspension, but neither paragraph states a ground (n.º 7 extends the period, n.º 8 says what the PSP may do during it);
-the ground is in n.º 6. So no suspicion can be "under" the cited paragraphs, and the power in art. 62 n.º 8 is empty as written. -/
+/-- FINDING. Art. 62 n.º 8 refers to "n.os 7 e 8 do artigo 60.º-B" for the suspicion that justifies
+the 10-day suspension, but neither paragraph states a ground itself (n.º 7 extends the period, n.º 8
+says what the PSP may do during it); the grounds are in n.º 6. -/
 theorem art62_8_cites_no_ground :
     art60B_statesSuspicionGround 7 = false ∧ art60B_statesSuspicionGround 8 = false ∧ art60B_statesSuspicionGround 6 = true := by
   decide

@@ -43,12 +43,14 @@ import Law.Societario.CSC
   (`duration_extension_readings_differ`).
 
 ## Findings
-* Art. 4 n.º 2 vs art. 5 n.º 6 (real estate acquired by enforcing a guarantee or by dação em cumprimento): art. 4
-  n.º 2 says that, besides the n.º 1 assets, the SIMFE «só pode adquirir» the fixed assets «necessários à prossecução
-  da sua atividade», which does not cover foreclosed property; art. 5 n.º 6 expressly allows it («salvo ... os
-  adquiridos em resultado da execução de garantias ... ou quando sejam objeto de dação em cumprimento»).
-  `real_estate_articles_conflict`, `real_estate_readings_differ`: read cumulatively, the two art. 5 n.º 6
-  exceptions are dead; read as lex specialis, art. 4 n.º 2 is not the closed list it claims to be.
+* Art. 4 n.º 2 vs art. 5 n.º 6 (real estate acquired by enforcing a guarantee or by dação em
+  cumprimento; depends on the reading): art. 4 n.º 2 says that, besides the n.º 1 assets, the SIMFE
+  «só pode adquirir» the fixed assets «necessários à prossecução da sua atividade», which does not
+  cover foreclosed property; art. 5 n.º 6 expressly allows it («salvo ... os adquiridos em resultado
+  da execução de garantias ... ou quando sejam objeto de dação em cumprimento»).
+  `real_estate_articles_conflict`, `real_estate_readings_differ`: read cumulatively, the two art. 5
+  n.º 6 exceptions have no effect; with art. 5 n.º 6 as the special rule for real estate, the more
+  natural reading, there is no conflict, and what is left is that art. 4 n.º 2 does not except it.
 
 ## Notes (not findings)
 * Art. 3 n.º 2: an SME whose only admitted securities are bonds is eligible under neither a) (it is an issuer of
@@ -217,7 +219,8 @@ def acquisitionOkB : Asset → Bool
   | .realEstate p => art5RealEstateAllowed p
   | a => art4Permitted a
 
-/-- Finding: art. 5 n.º 6 allows foreclosed real estate, art. 4 n.º 2 does not. -/
+/-- Finding (depends on the reading): art. 5 n.º 6 allows foreclosed real estate, art. 4 n.º 2,
+taken alone, does not. With art. 5 n.º 6 as the special rule there is no conflict. -/
 theorem real_estate_articles_conflict (p : RealEstatePurpose)
     (hp : p = .guaranteeEnforcement ∨ p = .dationInPayment) :
     art5RealEstateAllowed p = true ∧ art4Permitted (.realEstate p) = false := by

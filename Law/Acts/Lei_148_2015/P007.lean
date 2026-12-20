@@ -3,6 +3,7 @@ import Law.Common
 /-!
 # Lei n.º 148/2015 (Regime Jurídico da Supervisão de Auditoria) — batch 007
 
+## Formalized
 Articles formalized:
 * `decreto` arts. 3 (supervisory body of public-interest entities), 8 (evaluation after three years),
   9 (transitional rules), 10 (OROC information deadline), 13 (entry into force).
@@ -36,10 +37,12 @@ Triaged: none.
 * Anexo art. 51: shares kept exact as `Law.scaled` (units of 10⁻⁵ cent); the statute does not round.
 
 ## Findings
-* `exemption_gap_on_cutoff_day` (anexo art. 16 n.º 7): «antes de 31 de dezembro de 2010» (a)) and
-  «depois de 31 de dezembro de 2010» (b)) leave debt securities admitted to trading on 31 December 2010
-  itself outside both exemptions, whatever their nominal value. Depends on reading "antes"/"depois"
-  as strict (the ordinary meaning).
+* `exemption_gap_on_cutoff_day` (anexo art. 16 n.º 7; depends on the reading): with «antes de 31 de
+  dezembro de 2010» (a)) and «depois de 31 de dezembro de 2010» (b)) both strict, debt securities
+  admitted to trading on 31 December 2010 itself are outside both exemptions, and the general rule
+  of registration (n.º 1) applies. If b) is read as covering all that a) does not ("from" that day),
+  there is no gap; Lei 140/2015 [anexo] art. 174 n.º 1 b), on the registration of the same auditors
+  with the CMVM, exempts securities of 100 000 € or more with no limit of date.
 
 ## Notes (not findings)
 * `periodic_omission_two_frames` (anexo art. 45): a pure omission of a periodic report is literally both
@@ -386,7 +389,8 @@ def tcRegistrationRequired (reportsOnNonEUListed onlyDebtIssuer : Bool) (admissi
     (nominal : Cents) (reciprocityWaiver : Bool) : Bool :=
   reportsOnNonEUListed && !debtExempt onlyDebtIssuer admission nominal && !reciprocityWaiver
 
-/-- Finding: securities admitted on 31 December 2010 itself fall in neither exemption of n.º 7. -/
+/-- Finding (depends on the reading): with both dates strict, securities admitted on 31 December
+2010 itself fall in neither exemption of n.º 7. -/
 theorem exemption_gap_on_cutoff_day (nominal : Cents) :
     debtExempt true debtCutoff nominal = false := by
   have h : decide (debtCutoff < debtCutoff) = false := by decide

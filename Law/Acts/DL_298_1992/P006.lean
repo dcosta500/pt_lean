@@ -42,10 +42,15 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
   "equivalente [...] a 150 %" of the requirement. Read literally (equality) an institution at 151 % must report and one at
   exactly 150 % need not; the readings "equivalente" and "pelo menos" differ exactly above 150 %. It depends on taking
   "equivalente" as equality; the purpose points to "at least".
-* `individual_antes_do_fim_da_conjunta`, `conjunta_sem_inicio`: 145.º-B n.º 6 counts the five days for a joint decision from the
-  notification of n.º 4 (the decision), n.º 9 counts the five days after which the BdP may decide alone from the
-  notification of n.ºs 1 and 3 (the opening of the consultation). When the former is later, the BdP may decide alone
-  while the joint period still runs; and for a parent undertaking (n.ºs 1-2) n.º 4 never applies, so n.º 6 has no start.
+* `individual_antes_do_fim_da_conjunta`, `conjunta_sem_inicio` (depends on the reading): 145.º-B n.º
+  6 counts the five days for a joint decision from "a notificação prevista no n.º 4", n.º 9 counts
+  the five days after which the BdP may decide alone from "a notificação prevista nos n.os 1 e 3"
+  (the opening of the consultation). If the first is the notification of the decision, the BdP may
+  decide alone while the joint period still runs, and for a parent undertaking (n.ºs 1-2) n.º 4
+  never applies, so n.º 6 has no start. If there is a single period, as n.ºs 10 b) and 11 suggest by
+  citing only that of n.º 6, and "a notificação prevista no n.º 4" is the one n.º 4 itself mentions
+  ("Na sequência da notificação e da consulta prevista no número anterior"), both start on the same
+  day for a subsidiary; for a parent undertaking n.º 2 has the equivalent words.
 * `alvo145B_4_errado`: 145.º-B n.º 4 provides for temporary administrators "para a empresa-mãe" in the case of n.º 3, where the
   conditions are met by the *subsidiary* and the BdP supervises only that subsidiary; n.º 9 speaks of "a instituição
   sujeita à sua supervisão".
@@ -729,8 +734,10 @@ days have passed since the notification of n.ºs 1 and 3. -/
 def podeDecidirSo145B (n : Notificacoes) (haConjunta : Bool) (t : Nat) : Bool :=
   !haConjunta && decide (n.abertura + 5 < t)
 
-/-- FINDING. For a subsidiary, there is a day on which the BdP may already decide alone while the period for the joint decision
-still runs if and only if the decision was notified after the opening of the consultation. -/
+/-- FINDING (depends on the reading). With the notification of n.º 4 read as that of the decision:
+for a subsidiary, there is a day on which the BdP may already decide alone while the period for the
+joint decision still runs if and only if the decision was notified after the opening of the
+consultation. -/
 theorem individual_antes_do_fim_da_conjunta (a d : Nat) :
     (∃ t fim, fimConjunta145B ⟨.filial, a, d⟩ = some fim ∧ t ≤ fim ∧ podeDecidirSo145B ⟨.filial, a, d⟩ false t = true)
       ↔ a < d := by
@@ -739,8 +746,10 @@ theorem individual_antes_do_fim_da_conjunta (a d : Nat) :
   · rintro ⟨t, fim, h1, h2, h3⟩; omega
   · intro h; exact ⟨d + 5, d + 5, rfl, Nat.le_refl _, by omega⟩
 
-/-- FINDING. In the procedure for a parent undertaking the five days of n.º 6 have no starting event, though n.º 6 expressly
-covers the BdP as consolidating supervisor; n.º 9 lets it decide alone all the same. -/
+/-- FINDING (depends on the reading). With n.º 4 read as not covering a parent undertaking, not even
+by the equivalent notification of n.º 2, the five days of n.º 6 have no starting event in its
+procedure, though n.º 6 expressly covers the BdP as consolidating supervisor; n.º 9 lets it decide
+alone all the same. -/
 theorem conjunta_sem_inicio (a d : Nat) :
     fimConjunta145B ⟨.empresaMae, a, d⟩ = none ∧ podeDecidirSo145B ⟨.empresaMae, a, d⟩ false (a + 6) = true := by
   simp [fimConjunta145B, podeDecidirSo145B]

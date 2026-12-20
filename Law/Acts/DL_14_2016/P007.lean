@@ -21,18 +21,18 @@ import Law.Common
 * Art. 20-A: a registration is valid for its year of grant and for each later year whose renewal conditions (n.º 2 a)
   and b), supplied per year) were verified; one failed year ends the registration (no automatic revival). The
   obligations of art. 20 n.º 2 and the fees of art. 36 are supplied flags (not read here).
+* Art. 20-A n.º 3 (certification after cancellation) deals only with cancellation under n.º 2 a),
+  and n.º 4 (new application) only with cancellation under n.º 2 b). Each is a special rule for its
+  own ground; where they are silent no bar is modelled (`mayReapply` returns `true` for ground a)).
 * Art. 30: the annex IV tolerances and the conditions of arts. 12, 26, 27, 35 are supplied flags; the 25 % ceiling of
   n.º 8 is checked exactly in integer weight (4 · affected ≤ total).
 * Art. 34: experiment duration in months (seven years = 84 months).
 
 ## Findings
-None. Notes:
+None. Note:
 * `art5_gap_day16_to_30`: a fully mature lot first placed on the market between day 16 and day 30 after harvest is not
   "batata nova" (b) and cannot yet use the d) route to "batata de conservação"; it can only be sold as conservação if
   it meets the substantive description of c). Not a finding: c) is a description, not tied to a day count.
-* Art. 20-A n.º 3 (certification after cancellation) covers only cancellation under n.º 2 a), and n.º 4 (new
-  application) only cancellation under n.º 2 b); the text is silent on the other combinations (`mayReapply` returns
-  `true` for ground a)).
 
 ## Left out
 Art. 9 n.º 1–2 homogeneity (judgment, encoded only as flags), art. 30 n.º 4, 9, 12 (documentary requirements and annex

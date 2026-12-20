@@ -29,9 +29,12 @@ international organisations), 54 (leave for exceptional merit), 55 (installation
 * Art. 59 n.º 5: the reservation "sem prejuízo do disposto no artigo 150.º" is not modelled (art. 150.º not read).
 
 ## Findings
-* `ingresso_1_janeiro_24_dias`, `ingresso_1_janeiro_excede_ate_20_anos`, `ingresso_noutro_dia_max_22`: art. 33 n.º 1
-  (2 days per complete month, no cap) gives a police officer who enters on 1 January 24 working days, more than the
-  22 (+1 per 10 years) of art. 32 for anyone with under 20 years of service. Every other entry date gives at most 22.
+* `ingresso_1_janeiro_24_dias`, `ingresso_1_janeiro_excede_ate_20_anos`,
+  `ingresso_noutro_dia_max_22` (depends on the reading): art. 33 n.º 1 gives 2 days per complete
+  month and states no cap. If it is a special rule without one, a police officer who enters on 1
+  January has 24 working days, more than the 22 (+1 per 10 years) of art. 32 for anyone with under
+  20 years of service. If the 22 days of art. 32 n.º 2 are the limit of the year, which art. 33 only
+  reduces in proportion, he has 22. Every other entry date gives at most 22.
 
 ## Observations (not findings)
 * `ingresso_1_julho_sem_janela`: with "antes de decorrido o prazo" read strictly, an entry on 1 July completes six
