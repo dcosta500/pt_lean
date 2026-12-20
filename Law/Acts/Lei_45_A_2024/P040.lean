@@ -64,10 +64,12 @@ decidable condition).
 * Art. 130 n.º 6: «Ao empréstimo previsto no n.º 1 aplica-se o disposto no n.º 3 do artigo 51.º da Lei n.º 73/2013 ...
   podendo o respetivo prazo de vencimento ... ir até 35 anos». In the DB text of art. 51 (vigor 2024-01-01) n.º 3 is not a
   maturity rule: it allows loans "para exclusiva aplicação na liquidação antecipada de outros empréstimos" (and only
-  below 2,25 × revenue); maturities are in n.º 7 (20 / 50 / 30 years). Read literally, no loan can meet both the
-  exclusive purpose of art. 130 n.º 1 and that of art. 51 n.º 3 (`n6_literal_impossivel`), and the 35-year extension has
-  no base term to extend. Under the evident reading (n.º 7 a), 20 years) the exceptional term is 35 > 20 years
-  (`n6_leitura_n7`). The same cross-reference is in Lei 82/2023 art. 60 n.º 6.
+  below 2,25 × revenue); maturities are in n.º 7 (20 / 50 / 30 years). The reference is wrong: the
+  words on the "prazo de vencimento" point to n.º 7, whose general term (a), 20 years) is the one
+  extended to 35 (`n6_leitura_n7`). `n6_literal_impossivel` confirms that n.º 3 is not the rule
+  meant: its exclusive purpose excludes that of art. 130 n.º 1. The same cross-reference is in
+  Lei 7-A/2016 art. 48 n.º 4 and Lei 82/2023 art. 60 n.º 6. This is a rule of the 2025 budget, which
+  no longer has effect.
 
 ## Left out
 Art. 131 n.os 3, 5, 7, 8 (reporting, reallocation, PO transfers, meetings); art. 133 n.º 3; art. 137 n.os 2 to 8
@@ -253,8 +255,8 @@ a)): 20 years, up to 35 years in exceptional, reasoned cases. -/
 def prazoValido130 (e : Emprestimo130) : Bool :=
   decide (e.prazoAnos ≤ prazoMaximoGeral51) || (e.excecionalFundamentado && decide (e.prazoAnos ≤ 35))
 
-/-- Finding: read literally, n.º 6 makes art. 51 n.º 3 apply to the n.º 1 loan, whose exclusive purpose excludes the
-exclusive purpose of art. 51 n.º 3; no loan satisfies both. -/
+/-- Finding: n.º 6 cites art. 51 n.º 3, which is not the rule meant: its exclusive purpose and the
+one of the n.º 1 loan exclude each other. The maturities are in art. 51 n.º 7 (`n6_leitura_n7`). -/
 theorem n6_literal_impossivel (e : Emprestimo130) : ¬ (finalidadeN1 e = true ∧ finalidadeArt51n3 e = true) := by
   cases e with
   | mk f ex p o v pg m mi pr exc =>

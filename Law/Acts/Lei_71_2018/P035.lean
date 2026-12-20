@@ -64,10 +64,12 @@ Triaged: none.
 ## Findings
 * Art. 283 n.º 5 and n.º 8: wrong cross-references left over from Lei 114/2017 art. 251, where the percentages were in
   n.º 1 and the revenue split in n.º 3. Here n.º 1 is the LEO clause (no percentages) and the split is in n.º 6.
-  Read literally, n.º 5 ("as percentagens previstas no n.º 1") alters nothing, so after 2019 (n.º 2 is "Durante o ano
-  de 2019") the article sets no rate: `leituras283_diferem`. N.º 8 ("receitas previstas na alínea b) do n.º 5") points
-  at "75 % em 2021", which is no revenue, so the earmark of the Fundo Ambiental share to decarbonisation has no object
-  (`n8_referencia_literal_nao_e_receita`).
+  N.º 5 cites "as percentagens previstas no n.º 1", but they are in n.º 2; `leituras283_diferem`
+  compares the reading adopted (n.º 2) with the number as written, a reading that is set aside.
+  N.º 8 cites the "receitas previstas na alínea b) do n.º 5", which is "75 % em 2021" and no revenue
+  (`n8_referencia_literal_nao_e_receita`); the revenue of the Fundo Ambiental is in n.º 6 b). The
+  words "percentagens" and "receitas" identify n.º 2 and n.º 6, so neither rule is left without
+  effect. This is a rule of the 2019 budget, with rates up to 2022, which no longer has effect.
 
 ## Left out
 Art. 253 n.º 2 (which budget rules apply); 255 n.º 3 link to CCP art. 24 beyond the fire definition; 264 n.º 4
@@ -323,7 +325,8 @@ percentagens previstas no n.º 1", and n.º 1 has none, so only the 2019 rule of
 def percentagem283Literal (ano : Nat) : Option Rate :=
   if ano = 2019 then some 25000 else none
 
-/-- Finding: the two readings differ in every year from 2020. -/
+/-- Finding: n.º 5 cites n.º 1, which has no percentages. From 2020 on, the number as written gives
+a different result from n.º 2, the reading adopted. -/
 theorem leituras283_diferem (ano : Nat) (h : 2020 ≤ ano) :
     percentagem283 ano ≠ percentagem283Literal ano := by
   unfold percentagem283 percentagem283Literal

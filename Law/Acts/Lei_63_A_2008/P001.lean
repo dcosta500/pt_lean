@@ -39,7 +39,8 @@ Art. 21 (revision clause) is triaged, see `results/triage/Lei_63_A_2008_001.json
 ## Findings (dangling cross-references; they depend on reading the target as the evidently meant provision)
 * `art25B_e_cites_power_not_duty`: art. 25-B n.º 1 e) punishes "a violação do dever de praticar todos os atos necessários
   [...] determinadas nos termos [...] do n.º 5 do artigo 16.º-C"; the duty is in n.º 6 of art. 16-C (n.º 5 is the Minister's
-  powers, addressed to the Minister). Literally the second limb of e) punishes no one.
+  powers, addressed to the Minister). Only the reference is wrong: e) itself describes the conduct,
+  in the words of n.º 6, which are also those of art. 8-E n.º 4, the other paragraph that it cites.
 * `art25B_f_cites_liability_not_cooperation`: art. 25-B n.º 1 f) punishes the breach of "dever de prestação de informações ou
   de colaboração nos termos do disposto no n.º 7 do artigo 16.º-D"; that duty is n.º 6; n.º 7 limits liability.
 * `art16D_n6_cites_no_assembly_rule`: art. 16-D n.º 6 binds those who "tenham cessado funções nos termos do disposto nos n.os 2

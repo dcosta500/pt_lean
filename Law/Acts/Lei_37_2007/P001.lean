@@ -45,9 +45,12 @@ workplace, information-society service), 4 (places where smoking is forbidden), 
 
 * `art11D_n2_n3_conflito`, `art11C_n7_n10_conflito`: art. 11-D n.º 2 and art. 11-C n.º 10 say the warnings "respeitar/cumprem os
   requisitos previstos no n.º 3 do artigo 11.º-A", and that n.º 3 includes alínea c) "Cobrir 50 % das superfícies em que são
-  impressas"; but 11-D n.º 3 requires 30 % and 11-C n.º 7 and 8 require 30 % and 40 %. Both cannot hold. Depends on reading the
-  cross-reference as including alínea c); the sensible resolution (the specific percentage prevails) is the one modelled, but the
-  text does not say so.
+  impressas"; but 11-D n.º 3 requires 30 % and 11-C n.º 7 and 8 require 30 % and 40 %. Depends on
+  the reading. If the reference includes alínea c), both percentages are required of the same
+  surface and cannot both hold (the theorems prove it for 30 %, not for the 40 % of 11-C n.º 8). If
+  it brings only the requirements on the form of the text, the percentage of each article prevails
+  as the special rule and there is no conflict. The module models the second reading; the text does
+  not say which.
 
 ## Remarks that are not findings
 * `art4n3_incluido_em_fumar`, `cigarroSemNicotina_nao_e_fumar`, `quarto9_dispensa_pressao_negativa`, `espaco5_so_adultos`,
@@ -718,15 +721,17 @@ theorem art11C_n9_nao_monotona : ¬ (∀ a b : Nat, a ≤ b → texto11C a ≤ t
   have := h 15000 15100 (by omega)
   revert this; decide
 
-/-- Finding: art. 11-D n.º 2 makes the warning respect "os requisitos previstos no n.º 3 do artigo 11.º-A", whose alínea c) says "Cobrir 50 %
-das superfícies"; n.º 3 of 11-D says it covers 30 %. No area satisfies both on a surface that is not empty. -/
+/-- Finding, if the reference of art. 11-D n.º 2 to "os requisitos previstos no n.º 3 do artigo
+11.º-A" includes alínea c) ("Cobrir 50 % das superfícies"): n.º 3 of 11-D says 30 %, and no area
+satisfies both on a surface that is not empty. If the 30 % is the special rule, there is no
+conflict. -/
 theorem art11D_n2_n3_conflito (adv sup : Nat) (h : 0 < sup) : ¬ (cobre50 adv sup = true ∧ cobre30 adv sup = true) := by
   intro ⟨h1, h2⟩
   simp [cobre50, cobre30] at h1 h2
   omega
 
-/-- Finding: same with art. 11-C n.º 10 ("cumprem os requisitos previstos no n.º 3 do artigo 11.º-A", including alínea c) 50 %) against
-n.º 7 (general warning 30 %): no area satisfies both. -/
+/-- Finding, in the same reading: art. 11-C n.º 10 ("cumprem os requisitos previstos no n.º 3 do
+artigo 11.º-A"), with alínea c), against n.º 7 (general warning, 30 %): no area satisfies both. -/
 theorem art11C_n7_n10_conflito (adv sup : Nat) (h : 0 < sup) : ¬ (cobre50 adv sup = true ∧ cobre30 adv sup = true) :=
   art11D_n2_n3_conflito adv sup h
 

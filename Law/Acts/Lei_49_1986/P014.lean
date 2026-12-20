@@ -40,11 +40,11 @@ import Law.Common
 
 ## Findings
 * 85 n.º 2: «50% das receitas a que se refere a alínea b) do n.º 1 deste artigo serão entregues directamente a esses
-  órgãos». N.º 1 of art. 85 has no alíneas. Read literally the reference designates nothing and the tourism bodies
-  get no fixed share; read as a reference to n.º 1 (as n.º 4, which speaks of the 37,5 % going to municipalities and
-  tourism bodies, suggests), they receive half of the 37,5 %. The two readings differ by 18,75 % of the tourism IVA
-  whenever a tourism body exists (`art85_readings_differ`), and the n.º 3 floor for the tourism bodies has no base on
-  the literal reading.
+  órgãos». N.º 1 of art. 85 has no alíneas, so the reference is to an alínea that does not exist.
+  N.º 4, which speaks of the 37,5 % going to municipalities and tourism bodies, shows that the
+  receipts meant are those of n.º 1, and the tourism bodies receive half of them.
+  `art85_readings_differ` compares this with the reference taken as designating nothing, a reading
+  that is set aside. This is a rule of the 1987 budget («Em 1987»), which no longer has effect.
 
 ## Notes (not findings)
 * 61 c): if the 150 000$00 limit of CIC art. 30 b) is a single limit per return, the couple sub-limit of 200 000$00
@@ -384,8 +384,8 @@ def art85Floor (received1986 : Escudos) : Int := scaled received1986 114000
 
 def art85WithFloor (computed : Int) (received1986 : Escudos) : Int := max computed (art85Floor received1986)
 
-/-- Finding: the two readings of n.º 2 give the tourism body 0 or half of the 37,5 %; for any positive tourism IVA
-they differ. -/
+/-- Finding: n.º 2 cites an alínea that n.º 1 does not have. Taken as designating nothing, the
+reference would give the tourism body 0; taken as n.º 1, the reading adopted, half of the 37,5 %. -/
 theorem art85_readings_differ (iva : Escudos) (h : 0 < iva) :
     (art85Split .literal true iva).2 = 0 ∧ 0 < (art85Split .toNumber1 true iva).2 := by
   unfold art85Split scaled art85LocalShare Escudos at *

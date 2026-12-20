@@ -48,9 +48,10 @@ Triaged: art. 17 (competence to instruct and decide; DGS technical collaboration
 * `leve_c_cites_platform_not_registration`: art. 19 n.º 2 c) punishes «o incumprimento dos prazos para o registo
   de equipamentos, nos termos dos n.os 2 e 3 do artigo 5.º e do n.º 2 do artigo 26.º». Art. 26 n.º 2 sets no
   registration deadline: it is the six-month deadline for the platform to enter into operation (an obligation of
-  the administration). The registration deadline for existing equipment is art. 26 n.º 3, which is not cited, so
-  read literally the late registration of existing equipment is not the leve offence. Depends on reading the
-  citation literally (rather than as a slip for n.º 3).
+  the administration). The registration deadline for existing equipment is art. 26 n.º 3, which is
+  not cited: the reference is wrong. It does not follow that the late registration of existing
+  equipment is outside the leve offence, since c) itself describes the conduct («prazos para o
+  registo de equipamentos»).
 
 ## Notes (not findings)
 * Art. 3 (outside the batch, read in this session) cites "auditorias nos termos do artigo 7.º" and "situação de risco
