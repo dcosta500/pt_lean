@@ -4,7 +4,7 @@ import Law.Profissoes.Ordens
 /-!
 # Lei n.º 124/2015 (Estatuto da Ordem dos Médicos Dentistas, OMD) — batch 015
 
-Articles formalized:
+## Articles formalized
 * `decreto` art. 3 (transitional deadlines 60 / 120 / 180 days) and art. 6 (entry into force).
 * `anexo2` (Estatuto da OMD): arts. 10, 10-A, 11, 17, 23, 25-A, 26, 27, 28, 33, 34, 36, 40, 41, 42,
   46, 49, 50, 51, 52, 57.
@@ -53,13 +53,15 @@ Triaged: `anexo2` art. 48 (composition of the mesa of the conselho geral, organi
   "não podem ser superiores a quatro anos"; with the one re-election of art. 27 n.º 3 a holder can
   serve 102 consecutive months against the 96 the framework allows. Depends on the base of n.º 6
   being the 4-year mandate of art. 27 n.º 2 (not the remainder of the interrupted mandate).
-* `past_suspension_bars_election`: art. 26 n.º 1 bars from every organ a member ever sanctioned with
-  more than a warning ("que não tenha sido objeto de sanção disciplinar final mais grave que a
-  advertência", no time limit), while Lei 2/2013 art. 16 n.º 1 says any member with inscription in
-  force and in full exercise of rights "pode ... ser eleito", and art. 16 n.º 2 only authorises
-  seniority conditions. A member whose suspension ended years ago is eligible under the framework law
-  and permanently ineligible under the OMD statute. Depends on reading Lei 2/2013 art. 16 as an
-  exhaustive list of eligibility conditions.
+* `past_suspension_bars_election`: depends on the reading. Art. 26 n.º 1 only allows the election of
+  a member «que não tenha sido objeto de sanção disciplinar final mais grave que a advertência»,
+  with no time limit. By Lei 2/2013 art. 16 n.º 1 any member with the inscription in force and «no
+  pleno exercício dos seus direitos pode votar e ser eleito», and n.º 2 lets the statutes require a
+  minimum time of practice.
+  - art. 16 is the complete list of the conditions: a member whose suspension ended years ago is
+    eligible under the framework law and ineligible for good under the statute;
+  - art. 16 does not say that it is complete, and the statute, a later and special law of the same
+    rank, can add another condition. No defect.
 
 ## Notes (not findings)
 * Art. 26 n.ºs 2–4 respect the caps of Lei 2/2013 art. 16 n.º 2 (`omd_seniority_within_lapp`).
@@ -336,8 +338,9 @@ def lappEligible (o : Office) (inForce fullRights : Bool) (years : Nat) (seniori
 theorem omd_seniority_within_lapp (o : Office) : minYears o ≤ lappSeniorityCap o := by
   cases o <;> decide
 
-/-- Finding: a member once suspended (sanction served, full rights restored) is eligible under Lei
-2/2013 art. 16 and permanently ineligible under OMD art. 26 n.º 1. -/
+/-- Finding that depends on the reading: a member once suspended (sanction served, full rights
+restored) is eligible under Lei 2/2013 art. 16 and ineligible for good under OMD art. 26 n.º 1. It
+is a defect only if art. 16 is a complete list of the conditions. -/
 theorem past_suspension_bars_election :
     lappEligible .otherMember true true 20 (minYears .otherMember) ∧
       ¬ eligible .otherMember true true true 20 := by

@@ -4,7 +4,8 @@ import Law.Eleicoes.PresidenteRegioes
 /-!
 # LO 1/2006 (Lei eleitoral da Assembleia Legislativa da Madeira) — batch 028
 
-Formalized (text read from `data/dre.sqlite3`, `[decreto]`, vigor 1900-01-01):
+## Articles formalized
+Text read from `data/dre.sqlite3`, `[decreto]`, vigor 1900-01-01:
 * art. 157.º n.ºs 1–2: fraud by a polling-board member or a member of the assembleia de apuramento geral
   (prison 6 months – 2 years *and* fine 2 000 € – 10 000 €) → `art157`.
 * art. 158.º n.ºs 1–2: obstruction of list delegates (prison 6 months – 2 years; if the offender is the
@@ -22,22 +23,22 @@ Formalized (text read from `data/dre.sqlite3`, `[decreto]`, vigor 1900-01-01):
 * art. 167.º n.ºs 1–2: deadlines involving public services end at the end of normal office hours; for
   art. 25.º the court registries are open 9:30–12:30 and 14:00–18:00 → `termInstant`, `art25Timely`.
 
-Modelling: penalty frames reuse `Pen` of `Law.Eleicoes.PresidenteRegioes` (prison in months, fines in
+## Modelling choices and readings
+Penalty frames reuse `Pen` of `Law.Eleicoes.PresidenteRegioes` (prison in months, fines in
 euros; `hi = 0` means no prison). "até 1 ano" takes the general minimum of 1 month (CP art. 41.º n.º 1,
 `cpPrison`). Judgment elements ("dolosamente", "injustificadamente", "sem motivo aparente de força maior
 ou justa causa", "má fé", "manifestamente infundado") are `Bool` inputs. Days are `Nat` day numbers,
 instants are minutes (`day * 1440 + minute`).
 
 ## FINDINGS
-* `madeira_requisition_no_prison` / `acores_requisition_prison`: art. 160.º punishes the commander's
-  unjustified non-appearance only "nos casos previstos no n.º 3 do artigo 101.º". In LO 1/2006 art. 101.º
-  n.º 3 is the commander's own-initiative intervention; the president's *requisition* of the force is
-  n.º 2. Read literally, a commander who ignores a requisition is not caught by art. 160.º and falls at most
-  under the residual fine of art. 164.º (≤ 1 000 €, no prison), whereas the Açores law (DL 267/1980
-  art. 155.º, citing art. 96.º n.º 2, whose text is the requisition) and Lei 14/1979 art. 163.º (citing
-  art. 94.º n.º 2) punish exactly that case with prison up to 1 year. The reference was carried over from
-  DL 319-A/1976 art. 151.º, whose art. 85.º n.º 3 *is* the requisition. Depends on reading the cross-
-  reference literally rather than correcting it to n.º 2.
+* Art. 160.º punishes the commander who does not appear «nos casos previstos no n.º 3 do artigo
+  101.º», but n.º 3 is the commander's intervention «por iniciativa própria». The president's power
+  to «requisitar a presença de força armada» is n.º 2, so the reference has the wrong number. The
+  Açores law (DL 267/1980 art. 155.º) cites the paragraph of the requisition, «n.º 2 do artigo
+  96.º», and so does Lei 14/1979 art. 163.º (art. 94.º n.º 2); the number comes from DL 319-A/1976
+  art. 151.º, whose art. 85.º n.º 3 is the requisition. Only the wrong reference is claimed. That a
+  commander who ignores a requisition goes without prison is the literal result of the wrong number
+  (`madeira_requisition_no_prison`, against `acores_requisition_prison`), which nobody would defend.
 
 ## Notes (not findings)
 * Art. 158.º n.º 2 only raises the minimum (12 months); the maximum stays at 24 months
@@ -46,7 +47,9 @@ instants are minutes (`day * 1440 + minute`).
   adds prison, so it is not milder overall.
 * Art. 167.º n.º 2 removes 6 hours from the last day of art. 25.º (`art25_timely_iff`); a certificate for a
   candidacy (art. 165.º a)) is guaranteed in time only if requested by day E − 43 (`cert_safe_iff`).
-* Left out: the general part (arts. 128.º–133.º) and art. 162.º, which are outside this batch.
+
+## Left out
+The general part (arts. 128.º–133.º) and art. 162.º, which are outside this batch.
 -/
 
 namespace Law.Acts.LO_1_2006.P028
@@ -172,8 +175,9 @@ def commanderLiteral (c : ForceCase) (needed absent dutyBreach : Bool) : Option 
   | some p => some p
   | none => (art164 dutyBreach false).map fineOnly
 
-/-- FINDING. Literal art. 160: a commander who unjustifiably ignores a requisition (art. 101 n.º 2) gets
-no prison in any case — at most the residual fine of art. 164 (≤ 1 000 €). -/
+/-- With the number as printed in art. 160, a commander who unjustifiably ignores a requisition
+(art. 101 n.º 2) gets at most the residual fine of art. 164 (≤ 1 000 €). Only the wrong reference
+(n.º 3 for n.º 2) is a finding; that he goes without prison is not claimed. -/
 theorem madeira_requisition_no_prison (d : Bool) :
     art160Literal .requisition true true = none ∧
     ∀ p, commanderLiteral .requisition true true d = some p → p.hi = 0 ∧ p.fHi ≤ 1000 := by
@@ -182,8 +186,9 @@ theorem madeira_requisition_no_prison (d : Bool) :
   cases d <;> simp [commanderLiteral, art160Literal, art101Number, art164, fineOnly] at hp <;>
     subst hp <;> decide
 
-/-- ... whereas the Açores law (and the corrected reading) punish the same case with prison up to 1
-year, and the literal reading only covers the commander's own-initiative case. -/
+/-- Finding: the Açores law, which cites the paragraph of the requisition, and the corrected reading
+punish that case with prison up to 1 year; the number as printed in art. 160 only covers the
+commander's own initiative, where there is no requisition to answer. -/
 theorem acores_requisition_prison :
     acores155 .requisition true true = some upToOneYear ∧ upToOneYear.hi = 12 ∧
     art160Literal .ownInitiative true true = some upToOneYear ∧

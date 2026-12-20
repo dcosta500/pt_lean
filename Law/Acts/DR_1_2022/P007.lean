@@ -54,12 +54,15 @@ import Law.Prazos.Counting
   `Law.scaled` at 50 % (units of 10⁻⁵ cent).
 
 ## Findings
-* `noncumulable_benefit_both_suspends_and_ceases`: 28 n.º 3 suspends the subsidy whenever an art. 17 n.º 1 condition
-  fails, and art. 17 n.º 1 c) (read in this session) is "Não seja beneficiário de prestações, nos termos do artigo
-  30.º"; 29 n.º 1 g) makes the same event (starting to receive a benefit not cumulable under 30 n.º 1) a ground of
-  cessation. Same fact, two different consequences (suspension with resumption under 28 n.º 4 vs cessation with
-  automatic loss of the status under 29 n.º 2). Depends on reading 28 n.º 3 and 29 n.º 1 g) as both applicable
-  (no lex specialis).
+* `noncumulable_benefit_both_suspends_and_ceases`: depends on the reading. Art. 28 n.º 3 suspends
+  the subsidy «sempre que deixe de se verificar uma das condições previstas no n.º 1 do artigo
+  17.º», and one of them, c), is «Não seja beneficiário de prestações, nos termos do artigo 30.º».
+  Art. 29 n.º 1 g) ends the right when the carer starts «a receber uma prestação não acumulável com
+  o subsídio».
+  - both rules apply to the same fact: the subsidy is suspended, and resumed when the fact ends (28
+    n.º 4), and at the same time it ceases, and with it the recognition of the carer (29 n.º 2);
+  - art. 29 n.º 1 g) is the special rule for that fact and prevails, and the suspension is for the
+    other conditions of art. 17 n.º 1: there is one effect. No defect.
 
 ## Notes (not findings)
 * 8 n.º 3 cites "n.º 4 do artigo anterior"; in the DB version of art. 7 (vigor 2026-01-03) n.º 4 is the rule that the
@@ -451,8 +454,10 @@ reassessment finds the recognition conditions still met. -/
 def statusKeptAfterCessation (cause : CessCause) (reassessmentConfirms : Bool) : Bool :=
   (cause == .resourceCondition || cause == .oldAgePension) && reassessmentConfirms
 
-/-- Finding: starting a non-cumulable benefit makes art. 17 n.º 1 c) fail, which suspends the subsidy (28 n.º 3), and
-is at the same time a cessation ground (29 n.º 1 g)). -/
+/-- Finding that depends on the reading: if 28 n.º 3 and 29 n.º 1 g) both apply, starting a
+non-cumulable benefit suspends the subsidy and is also a ground of cessation. No defect if g), as
+the special rule, prevails. That art. 17 n.º 1 c) then fails is a hypothesis (`h17`), not derived.
+-/
 theorem noncumulable_benefit_both_suspends_and_ceases (s : SuspFacts) (f : CessFacts) (today : Date)
     (b : Benefit) (hb : f.newBenefit = some b)
     (hn : nonCumulable b f.qualifyingHouseholdWithin12m f.pensionReduction = true)

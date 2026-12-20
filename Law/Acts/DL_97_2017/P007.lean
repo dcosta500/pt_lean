@@ -49,12 +49,15 @@ import Law.Coimas.Frames
   in use until the platform exists: not modelled. Arts. 25 n.ºs 3–6 and 31 n.ºs 1–2 are organisational.
 
 ## Findings
-* `art13_vs_art16_code_delivery`: art. 13 n.º 4 (vigor 2018-01-01) gives the EIG "no prazo máximo de sete dias" to
-  deliver the access code to the declaration to the art. 17 entities, while art. 16 n.º 4 requires the same code to be
-  made available "de imediato" to the same entities. Any delivery 1–7 days late complies with art. 13 and breaches
-  art. 16, and only art. 16 is sanctioned (art. 29 n.º 1 c); `art29_covers_16_not_13`). Depends on reading
-  "a declaração" of art. 13 n.º 4 as the declaração de inspeção mentioned in n.º 3, and "de imediato" as stricter than
-  seven days.
+* `art13_vs_art16_code_delivery`: depends on the reading. Art. 13 n.º 4 (vigor 2018-01-01) has the
+  EIG deliver the access code to the declaration to the art. 17 entities «no prazo máximo de sete
+  dias»; art. 16 n.º 4 has the access code to the inspection declaration «disponibilizado, de
+  imediato» to the same entities.
+  - both rules set the time of the same act: a delivery 1 to 7 days late complies with art. 13 and
+    breaches art. 16, and only art. 16 is sanctioned (art. 29 n.º 1 c); `art29_covers_16_not_13`);
+  - art. 13 n.º 4 is the special rule for the inspection that starts the supply, or its seven days
+    are the outer limit of «de imediato» and count from the inspection: one time limit applies to
+    each case. No defect.
 * `art21_remodelled_never_due`: art. 21 n.º 1 says "Todas as instalações de gás abastecidas ... devem ser submetidas a
   inspeção periódica", but b) only covers installations "que não tenham sido objeto de remodelação"; an installation
   outside a) that was ever remodelled has no periodicity, however old. Depends on the literal reading (remodelling does
@@ -64,6 +67,9 @@ import Law.Coimas.Frames
 * Art. 29 n.º 1 c) sanctions the EIG for art. 20 n.º 2, whose duty (maintenance by an EI, following the norms) is not
   addressed to the EIG; breaches of art. 20 n.º 2 by owners or EIs are not on the list. Kept as a note.
 * All four art. 29 limits lie within the RGCO art. 17 defaults (`art29_within_rgco_defaults`).
+
+## Left out
+No whole article; the paragraphs that are not modelled are listed in the readings above.
 -/
 
 namespace Law.Acts.DL_97_2017.P007
@@ -183,7 +189,9 @@ theorem ng1_validity_matches_repair (ds : List Defect) (d : Nat) (h : Defect.NG1
     art16ValidUntil ds d = (repairDays .NG1).map (d + ·) := by
   simp [art16ValidUntil, repairDays, h]
 
-/-- FINDING: every delivery 1–7 days after issue meets art. 13 n.º 4 and breaches art. 16 n.º 4. -/
+/-- Finding that depends on the reading: if both rules set the time of the same act, every delivery
+1–7 days after issue meets art. 13 n.º 4 and breaches art. 16 n.º 4. No defect if art. 13 n.º 4 is
+special for the start of the supply, or is the outer limit of «de imediato». -/
 theorem art13_vs_art16_code_delivery (i k : Nat) (h1 : 1 ≤ k) (h2 : k ≤ 7) :
     art13CodeOnTime i (i + k) = true ∧ art16CodeOnTime i (i + k) = false := by
   simp [art13CodeOnTime, art16CodeOnTime]; omega

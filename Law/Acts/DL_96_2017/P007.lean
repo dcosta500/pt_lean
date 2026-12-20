@@ -47,11 +47,17 @@ Triaged: none.
 * A type C hospital of 5.ª categoria is under periodic inspection whatever its power (`art19_hospital5`).
 
 ## Findings
-* Art. 13 n.os 2 and 3 tie refusal and the 60-day caducity only to "o relatório da vistoria", while art. 12 n.º 8 lets
-  an EIIEL inspection declaration (with no requirement that it approve) replace the vistoria and art. 13 n.º 1
-  expressly contemplates deciding on it. Read literally, a declaration reporting a grave or NG-1 deficiency leads to
-  an unconditional grant (`art13_declaration_path_gap`). Depends on reading n.os 2-3 as exhaustive grounds and
-  n.º 8 as not requiring an approving declaration.
+* `art13_declaration_path_gap`: depends on the reading. Art. 13 n.º 2 refuses the request «se o
+  relatório da vistoria reprovar a instalação», and n.º 3 gives the 60-day term «Se o relatório da
+  vistoria mencionar deficiências não graves do tipo NG-1». Neither speaks of the inspection
+  declaration, which replaces the vistoria (art. 12 n.º 8) and on which n.º 1 also has the DGEG
+  decide.
+  - art. 13 n.os 2 and 3 are the only grounds: a declaration that reports a grave or NG-1 deficiency
+    leads to a certificate with no condition;
+  - art. 13 is read with art. 11: with an NG-1 deficiency the declaration's «validade é de apenas 60
+    dias» (n.º 3), and grave and NG-1 deficiencies «implicam a emissão de nova declaração que não
+    mencione tais deficiências» (n.º 5), so the first one does not support the certificate. No
+    defect.
 
 ## Left out
 Art. 2 definitions other than g) (no decidable content); art. 4 n.º 2 (operator check "devidamente fundamentado"
@@ -277,8 +283,10 @@ def decision : Basis → Decision
 inspection declaration. -/
 def decisionInTime (basisDate decided : Date) : Bool := decide (decided.toDays ≤ basisDate.toDays + 5)
 
-/-- Finding: the same grave / NG-1 deficiency gives refusal / 60-day caducity on the vistoria path, but an
-unconditional grant on the inspection-declaration path. -/
+/-- Finding that depends on the reading: if art. 13 n.os 2 and 3 are the only grounds, the same
+grave / NG-1 deficiency gives refusal / 60-day caducity after a vistoria, but an unconditional grant
+on an inspection declaration. No defect if art. 11 n.os 3 and 5 (validity of 60 days, new
+declaration) also bind that decision. -/
 theorem art13_declaration_path_gap :
     decision (.vistoriaReport [.G]) = .refused ∧ decision (.inspectionDeclaration [.G]) = .granted none ∧
     decision (.vistoriaReport [.NG1]) = .granted (some 60) ∧

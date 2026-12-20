@@ -36,12 +36,15 @@ Nothing triaged.
   equivalentes", "meios adequados") are `Bool` inputs.
 
 ## Findings
-* DL 9/2015 [corpo] art. 14 n.º 1: «a) ... não podendo em caso algum exceder o montante de 1500 euros; b) Se o
-  quantitativo da perda não for provado, uma importância calculada por estimativa, à razão de 7,50 euros por
-  quilograma». Only the proven-loss branch is capped. Above 200 kg of missing gross weight the unproven estimate
-  exceeds the cap, so a passenger whose real (provable) loss is high obtains more by not proving it
-  (`art14_unproven_beats_proven_cap`); read literally "em caso algum" binds only alínea a). Practical reach is
-  limited to very heavy consignments.
+* `art14_unproven_beats_proven_cap`: depends on the reading. By art. 14 n.º 1 a) a proven loss gives
+  its value, «não podendo em caso algum exceder o montante de 1500 euros»; by b) an unproven one
+  gives «uma importância calculada por estimativa, à razão de 7,50 euros por quilograma de peso
+  bruto que faltar».
+  - the cap is only that of a): above 200 kg of missing gross weight the estimate exceeds it, and
+    whoever has a high loss obtains more by not proving it;
+  - «em caso algum» caps every compensation of n.º 1, the estimate included: both stop at 1500
+    euros. No defect.
+  In practice it only matters for very heavy baggage.
 
 ## Notes (not findings)
 * Art. 20 n.º 2 (as amended by DL 173/2026: 10 working days) and art. 21 (unamended in the DB, not revoked by
@@ -206,8 +209,10 @@ theorem art14_proven_capped (q : Cents) (g : Nat) :
   have := Int.min_le_right q 150000
   omega
 
-/-- Source: DL 9/2015 [corpo] art. 14 n.º 1 (vigor 1900-01-01). Finding: with more than 200 kg missing, not proving
-the loss yields more than the cap that binds a proven loss, whatever the proven amount. -/
+/-- Source: DL 9/2015 [corpo] art. 14 n.º 1 (vigor 1900-01-01). Finding that depends on the reading:
+if the 1500 € cap is only that of alínea a), with more than 200 kg missing, not proving the loss
+yields more than the cap, whatever the proven amount. No defect if «em caso algum» also covers b).
+-/
 theorem art14_unproven_beats_proven_cap (q : Cents) (g : Nat) (hg : 200000 < g) :
     art14_lossCompensation art14_baseCap art14_basePerKg (some q) g
       < art14_lossCompensation art14_baseCap art14_basePerKg none g := by

@@ -41,11 +41,15 @@ import Law.Common
 * Negligence (13-15 n.º 2): both bounds halved; cents exact.
 
 ## Findings
-* `ads_limit_penalises_staff_path` — art. 15 n.º 1 d) punishes as muito grave the use of the benefit when the
-  publication exceeds "os limites ... na alínea e) do n.º 1 do artigo 4.º" (25 %), with no qualifier, whereas
-  15 n.º 1 e) punishes staffing shortfalls only "caso tenha concorrido para a determinação do regime aplicável".
-  Read literally, a publication that qualified under 4 n.º 1 a)-d) (so needing only the 50 % ceiling of 2 f)) and
-  carries 30 % advertising is eligible and yet commits a muito grave offence by using the benefit.
+* `ads_limit_penalises_staff_path`: depends on the reading. Art. 15 n.º 1 d) punishes as muito grave
+  the use of the benefit when the publication exceeds the advertising limits «referidos na alínea f)
+  do artigo 2.º, na alínea e) do n.º 1 do artigo 4.º» (25 %) and others. Alínea e) punishes the
+  staff shortfall only «caso tenha concorrido para a determinação do regime aplicável».
+  - the difference between d) and e) is deliberate: a publication that qualified by its staff (4 n.º
+    1 a) to d)), bound only by the 50 % of 2 f), and that carries 30 % of advertising is eligible
+    and yet commits a muito grave offence by using the benefit;
+  - the 25 % is only a condition of those who qualify by 4 n.º 1 e), and only they can exceed it:
+    that publication commits no offence. No defect.
 * `communities_no_min_run` — art. 3 c) ii) sets the minimum run for non-daily publications only for "informação
   geral de âmbito regional" (5 years) and "informação especializada" (2 years); publications "especialmente
   dirigidas às comunidades portuguesas no estrangeiro" (admitted by 3 a)) get no minimum run, read literally
@@ -62,8 +66,10 @@ import Law.Common
 * 15 n.º 1 c) refers to a minimum print run "fixada para o enquadramento"; no such minimum appears in the articles
   of this batch; c) is modelled as a `Bool` input.
 * 13 n.º 1 a) (via art. 11 n.º 3) and d) overlap on the 60-day substitution; same frame, harmless.
-* Left out / triaged: 17 n.º 1-2, 18-A n.º 1-2, 20 n.º 1 (competence, organisational); 22 (spent transitional
-  regime, see triage).
+
+## Left out
+Triaged: 17 n.º 1-2, 18-A n.º 1-2, 20 n.º 1 (competence, organisational); 22 (spent transitional
+regime, see triage).
 -/
 
 namespace Law.Acts.DL_98_2007.P007
@@ -352,8 +358,10 @@ def adsOffence (specialised : Bool) (adsPermille : Nat) : Bool :=
 tier, only if the staff criterion determined the regime. -/
 def staffOffence (staffDeterminedRegime staffNowShort : Bool) : Bool := staffDeterminedRegime && staffNowShort
 
-/-- Finding: a weekly publication with 5 staff (3 journalists) and 30 % advertising qualifies for 80 % through
-4 n.º 1 a)/b), is not excluded by 2 f), yet its use of the benefit is a muito grave offence under 15 n.º 1 d). -/
+/-- Finding that depends on the reading: if 15 n.º 1 d) applies the 25 % of 4 n.º 1 e) to every
+publication, a weekly one with 5 staff (3 journalists) and 30 % advertising qualifies for 80 % by 4
+n.º 1 a)/b), is not excluded by 2 f), and yet commits a muito grave offence. No defect if the 25 %
+binds only those who qualify by e). -/
 theorem ads_limit_penalises_staff_path :
     let p : GeneralPub := ⟨hWeekly, false, 5, 3, true, 300⟩
     qualifies80 true p = true ∧ adsPath p = false ∧
