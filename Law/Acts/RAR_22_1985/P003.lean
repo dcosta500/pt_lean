@@ -34,11 +34,16 @@ of the 2nd phase) are parameters.
 * 153: the table gives the remaining share of the initial gap per year; 1996 is full alignment (share 0).
 
 ## Findings
-* `corrective_continues_above_community` (152 n.º 2 b), d), e)): b) deducts the corrective amount already in force
-  from the Spanish price, and d) sets the new amount from that deducted price, so on the letter an existing amount can
-  only disappear when the Spanish price exceeds the Community price by the whole amount (`correctiveNext_zero_iff`),
-  and it keeps being charged although the Spanish price (before the amount) is already above the Community price.
-  Depends on reading the "montante corrector eventualmente instaurado" of b) as the amount currently in force.
+None.
+
+## Notes (not findings)
+* Withdrawn as a finding: `corrective_continues_above_community` and `correctiveNext_zero_iff` show
+  the mechanism of 152 n.º 2 b), d), e) at work. The prices on the Community market already include
+  the corrective amount in force, so b) deducts it to find the price of the product («previamente
+  diminuídas […] do montante corrector eventualmente instaurado»), and the charge goes on until that
+  price, and not the one on the market, «é igual ou superior ao preço comunitário». Without the
+  deduction the amount would disappear only because it was charged. The mechanism was for the «2.ª
+  fase» of the transition, which is over.
 
 ## Left out
 Tables marked "(ver documento original)" (137 n.os 2 and 4, 160, 161 n.os 1, 3, 4, 165 n.º 2, 168 n.º 1); art. 118 n.º 7
@@ -328,14 +333,17 @@ def spanishOfferPrice (quotation : Cents) (dutyRate : Rate) (correctiveInForce :
 def correctiveNext (quotation : Cents) (dutyRate : Rate) (correctiveInForce communityPrice : Cents) : Int :=
   max 0 (communityPrice - spanishOfferPrice quotation dutyRate correctiveInForce)
 
-/-- On the letter the amount disappears only if `q - duty - previous ≥ C`. -/
+/-- The amount ends exactly when the price without the duty and the amount in force, `q - duty -
+previous`, reaches `C`. -/
 theorem correctiveNext_zero_iff (q r prev C : Int) :
     correctiveNext q r prev C = 0 ↔ C ≤ q - pctOf q r - prev := by
   unfold correctiveNext spanishOfferPrice
   simp only [Int.max_def]
   split <;> constructor <;> intro h <;> omega
 
-/-- Finding (152 n.º 2 b), d), e)): a Spanish price (net of duty) of 105 against a Community price of 100 still gives a corrective amount of 5 when 10 is in force. -/
+/-- Not a finding: 152 n.º 2 b), d), e) at work. A Spanish price (net of duty) of 105 with a
+corrective amount of 10 in force is a price of 95 without it, still 5 below a Community price of
+100, so an amount of 5 is charged. -/
 theorem corrective_continues_above_community :
     ∃ q prev C : Cents, C ≤ q ∧ 0 < prev ∧ 0 < correctiveNext q 0 prev C := by
   refine ⟨105, 10, 100, by decide, by decide, by decide⟩

@@ -3,6 +3,7 @@ import Law.Common
 /-!
 # Regulamento n.º 1128/2024 (BragaHabit, arrendamento apoiado e RADA) — batch 011
 
+## Articles formalized
 Articles formalized (context `decreto`): 3, 5, 6, 10, 18, 19, 23, 24, 25, 26, 27, 28, 29, 32, 33, 35, 36, 39, 41, 42,
 44, 45, 47, 51.
 
@@ -44,8 +45,22 @@ Articles formalized (context `decreto`): 3, 5, 6, 10, 18, 19, 23, 24, 25, 26, 27
   temporary character.
 
 ## Findings
-* `impedimentF_literal_blocks_current_tenant`: art. 6 n.º 1 f) read literally.
-* `art27_art28_conflict`, `no_lawful_rent_concrete`: art. 27 cap versus art. 28 n.º 1 floor.
+* `impedimentF_literal_blocks_current_tenant`: depends on the reading. Art. 6 n.º 1 bars from «tomar
+  ou manter o arrendamento» whoever is in f): «Tendo beneficiado de qualquer apoio à habitação
+  concedido pela BragaHabit nos últimos cinco anos, ou o seu contrato tenha sido resolvido com
+  fundamento na violação de qualquer uma das obrigações do arrendatário». No provision leaves out
+  the support in progress.
+  - the support alone is enough, and the lease itself is one: a tenant with no breach is barred from
+    keeping the home, and art. 41 n.º 1 b) makes it a ground for resolution;
+  - the support is an earlier and different one, or the breach is required in both cases: a tenant
+    with no breach is not barred. No defect.
+* `art27_art28_conflict`, `no_lawful_rent_concrete`: depends on the reading. By art. 27 the effort
+  rate «não pode ser superior a 23 % do rendimento mensal corrigido»; by art. 28 n.º 1 the rent «não
+  pode ser de valor inferior a 1 % do indexante dos apoios sociais (IAS)». No provision says which
+  prevails when 23 % of the income is below 1 % of the IAS.
+  - the two limits always bind: for such a low income no rent is lawful;
+  - the minimum rent is the special rule for very low incomes and prevails over the cap: the rent is
+    the minimum one. No defect.
 * `art25_dangling_ten_days`: art. 25 n.º 4 refers to a ten-day period that n.º 1 does not contain.
 
 ## Left out
@@ -293,9 +308,11 @@ def impedimentReportDeadline (occurrence : Date) : Date := deadlineDays occurren
 /-- Source: Regulamento 1128/2024 [decreto] art. 6 n.º 3 (vigor 1900-01-01). The report was made in time. -/
 def impedimentReportedInTime (occurrence reported : Date) : Bool := inTimeDays occurrence reported 30
 
-/-- Finding (art. 6 n.º 1 f), literal reading): a current tenant who has benefited from BragaHabit support within the
-five years before the date of the candidatura, with no breach and no resolution, is impeded; art. 6 impedes
-"tomar ou manter" the lease, and art. 41 n.º 1 b) makes knowledge of an art. 6 impediment a ground for resolution. -/
+/-- Finding that depends on the reading: if under art. 6 n.º 1 f) the support of the last five years
+is enough, and the lease itself is one, a current tenant with no breach and no resolution is barred
+from «tomar ou manter» the lease, and art. 41 n.º 1 b) makes it a ground for resolution. No defect
+if the breach is required in both cases (`impedimentF_conj`), or if the support is an earlier
+one. -/
 theorem impedimentF_literal_blocks_current_tenant (f : ImpedimentFacts)
     (h : inYearsBeforeOpt f.supportDate f.candidatura 5 = true) (hres : f.contractResolvedForBreach = false) :
     impedimentF f = true ∧ impedimentF_conj f = false := by
@@ -403,7 +420,9 @@ def minRent (ias : Cents) : Cents := ((ias / 100 + 50) / 100) * 100
 def rentLawful (rent rmcValue ias maxCondicionada : Cents) : Bool :=
   decide (minRent ias ≤ rent) && decide (rent ≤ rmcValue * 23 / 100) && decide (rent ≤ maxCondicionada)
 
-/-- Finding: if 23 % of the RMC is below the minimum rent of art. 28 n.º 1, no rent satisfies both art. 27 and art. 28. -/
+/-- Finding that depends on the reading: if both limits always bind and 23 % of the RMC is below the
+minimum rent of art. 28 n.º 1, no rent satisfies arts. 27 and 28. No defect if the minimum rent
+prevails. -/
 theorem art27_art28_conflict (ias rmcValue maxCond : Int) (h : rmcValue * 23 / 100 < minRent ias) :
     ∀ rent : Int, rentLawful rent rmcValue ias maxCond = false := by
   intro rent
@@ -416,7 +435,8 @@ theorem art27_art28_conflict (ias rmcValue maxCond : Int) (h : rmcValue * 23 / 1
     simp [this]
   · simp [hm]
 
-/-- Concrete case (test IAS of 500,00 €, RMC of 10,00 €): the cap is 2,30 €, the minimum rent 5,00 €. -/
+/-- Concrete case, on the same reading (test IAS of 500,00 €, RMC of 10,00 €): the cap is 2,30 €,
+the minimum rent 5,00 €. -/
 theorem no_lawful_rent_concrete :
     1000 * 23 / 100 < minRent 50000 := by decide
 

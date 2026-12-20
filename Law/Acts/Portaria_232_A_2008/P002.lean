@@ -51,14 +51,20 @@ import Law.Common
 * Commitments bind "a partir de 1 de Outubro do ano do pedido de apoio" (`commitmentStart`).
 
 ## Findings
-None claimed.
+* `rotation_access_ignores_stocking`: depends on the reading. Art. 26 n.º 1 opens with «Podem
+  beneficiar dos apoios previstos nesta subsecção os candidatos que reúnam as seguintes condições»,
+  and b) is the limit of 2 CN/ha; n.º 3 says that «A verificação das condições previstas nas alíneas
+  a) e c) do n.º 1 permite o acesso» to the support «Manutenção da rotação de sequeiro cereal -
+  pousio», without b). The wording is the one of Portaria 1234/2010, which is not in the database.
+  - n.º 1 requires its conditions for every support of the subsection, and n.º 3 only chooses the
+    support: a candidate above 2 CN/ha has access by n.º 3 and is excluded by n.º 1;
+  - n.º 3 is the special rule for this support and waives b), as modelled here. No defect.
 
-Observations, not claimed as findings:
-* `rotation_access_ignores_stocking`: art. 26 n.º 3 gives access to the rotation support on conditions a) and c)
-  only, although n.º 1 b) (stocking at most 2 CN/ha) is listed among the conditions to benefit from "os apoios".
-  The text of n.º 3-5 is specific, so it is modelled as written; n.º 1 alone would require b) too.
-* `ecoAccess_without_special_areas`: the "Ajuda à conservação da estrutura ecológica de base" needs, besides a) and
-  b), only c)-e) which are vacuous for a holding without rotation, high-value pasture or old chestnut areas.
+## Observations (not findings)
+* `ecoAccess_without_special_areas`: the «Ajuda à conservação da estrutura ecológica de base» needs,
+  besides a) and b), only c) to e) of art. 26 n.º 1, which are vacuous for a holding without
+  rotation, high-value pasture or old chestnut areas. It is an express condition and not a defect:
+  each of the three says «Candidatem, caso exista».
 * `relic_stands_capped`, `riparian_not_capped`: art. 31 n.º 1 b) has no bracket above 50 ha, while
   a) keeps one of 10 €/ha there, so a relic-stand area above 50 ha earns nothing for the excess. It
   is an express choice and not a defect: by n.º 2 the area is «sujeita aos limites máximos previstos
@@ -350,14 +356,17 @@ theorem art26n2_eq_art36n2_without_chestnuts (ap : Applicant26) (h : ap.chestnut
   simp [art26n2, art36n2, art36n1, cond26a, cond26b, cond26c, cond26d, cond26e, art26n6, art36n5, appliesIfExists,
     appliesToAll, h, Bool.and_assoc]
 
-/-- A holding with no rotation, pasture or chestnut area reaches the ecological-structure support on a) and b)
-alone: conditions c)-e) are vacuous. -/
+/-- Not a finding: a holding with no rotation, pasture or chestnut area reaches the
+ecological-structure support on a) and b) alone, because c) to e) apply only «caso exista» the
+area. -/
 theorem ecoAccess_without_special_areas (ap : Applicant26)
     (h1 : ap.rotation = []) (h2 : ap.pastures = []) (h3 : ap.chestnuts = []) :
     art26n2 ap = (cond26a ap && cond26b ap) := by
   simp [art26n2, cond26c, cond26d, cond26e, appliesIfExists, appliesToAll, h1, h2, h3]
 
-/-- Access to the rotation support (n.º 3) does not look at the stocking limit of n.º 1 b). -/
+/-- Finding that depends on the reading: access to the rotation support (n.º 3) does not look at the
+stocking limit of n.º 1 b), which n.º 1, read alone, requires for every support. No defect if n.º 3
+is the special rule. -/
 theorem rotation_access_ignores_stocking :
     ∃ ap : Applicant26, art26n3 ap = true ∧ cond26b ap = false ∧ art26n2 ap = false :=
   ⟨⟨[⟨⟨100, true, false, true, true, true⟩, false⟩], 5000, [], [], []⟩, by decide⟩

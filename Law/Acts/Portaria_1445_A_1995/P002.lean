@@ -32,10 +32,15 @@ Capítulo V and VI: 282 (miniatures bar), 284 (sashes), 300 (revision of the Reg
   cintado") are not modelled; only numbers, counts, materials and wearers are.
 
 ## Findings
-* 181 n.º 1 vs n.º 2 (`casaco_azul_estrelas_conflito`): n.º 1 puts the stars of the year of study on the sleeve of the
-  "casaco azul", n.º 2 says the cadets' badges on the "jaquetão e casaco azul" are only those of alínea a) (anchors, no
-  stars). Depends on "casaco azul" meaning the same garment in both (arts. 126, 128 and 180 n.º 1 also name it among the
-  garments that carry stars).
+* `casaco_azul_estrelas_conflito`: depends on the reading. Art. 181 n.º 1 lists the badges to use
+  «no dólman azul, casaco azul e na jaqueta azul e jaqueta azul do padrão F»: anchors (a)) and the
+  stars of the year of study (b)); art. 180 n.º 1 also gives stars to the casaco azul. Art. 181
+  n.º 2 says that the badges «a usar no jaquetão e casaco azul resumem-se aos descritos na alínea a)
+  do número anterior», without stars. No provision says which number prevails.
+  - «casaco azul» is the same garment in the two numbers (arts. 126 and 128 also name it among those
+    that carry stars): n.º 1 gives it stars and n.º 2 withholds them;
+  - the casaco azul of n.º 2 is a different one, worn like the jaquetão, or n.º 2 is the special
+    rule. No defect.
 
 ## Left out
 Figures, shapes and colours of buttons and fabrics other than as flags; the width of the miniatures (Regulamento da
@@ -322,8 +327,9 @@ def garmentsN2 : List Garment181 := [.jaquetao, .casacoAzul]
 def starsByN1 (g : Garment181) : Bool := g ∈ garmentsN1
 def starsByN2 (g : Garment181) : Bool := !(g ∈ garmentsN2)
 
-/-- Finding: the casaco azul is in both lists, so n.º 1 gives it stars and n.º 2 withholds them; relies on "casaco azul"
-being the same garment in both paragraphs. -/
+/-- Finding that depends on the reading: if «casaco azul» is the same garment in both numbers, n.º 1
+gives it stars and n.º 2 withholds them. No defect if they are different garments, or if n.º 2 is
+the special rule. -/
 theorem casaco_azul_estrelas_conflito :
     garmentsN1.contains .casacoAzul = true ∧ garmentsN2.contains .casacoAzul = true ∧
     starsByN1 .casacoAzul = true ∧ starsByN2 .casacoAzul = false := by decide

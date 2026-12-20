@@ -26,8 +26,11 @@ Subsecção III: 110, 112, 113 (calças 2-F, 3-F, 3-F-G), 117 (camisa 2-F-G).
 * Art. 49 (towel 0,120 by 0,060 m), 42, 43, 45, 46 and 50 (materials and colours only) are not encoded; 47 and 48 are encoded.
 
 ## Findings
-* Art. 41 n.º 2 (`passadeira41_length_band_empty`): "de comprimento 0,070 m a 0,0142 m": the upper bound (14,2 mm) is below the
-  lower (70 mm), so no length conforms. Depends on reading the number as printed; most likely 0,142 m is meant.
+* Art. 41 n.º 2 (printed in the DB inside art. 37) has a misprint: «de comprimento 0,070 m a 0,0142
+  m». The second number is below the first; 0,142 m is probably meant, the upper limit that art. 185
+  n.º 2 gives for the passadeiras of the sargentos («com 0,115 m a 0,142 m de comprimento»). Only
+  the misprint is claimed: `passadeira41_length_band_empty` shows what the printed number would
+  give, not an effect of the rule.
 * Art. 103 n.º 3 g) has a misprint: «Abertura, com carcela atrás com a altura de 0,400 m a 0,0500
   m». The second number is below the first, and the other ranges of n.º 3 go from the smaller to the
   larger; 0,500 m is probably meant, but nothing in the DB confirms it. Only the misprint is
@@ -307,7 +310,8 @@ def passadeira41Dims (width : Mm) (lenTenths : Nat) : Prop :=
 
 instance (w : Mm) (l : Nat) : Decidable (passadeira41Dims w l) := by unfold passadeira41Dims; infer_instance
 
-/-- As printed, the length band of art. 41 n.º 2 is empty: no passadeira can satisfy it. -/
+/-- Why «0,070 m a 0,0142 m» (art. 41 n.º 2) is a misprint: with the printed number no passadeira
+would conform. It is not claimed that none does; 0,142 m is probably meant. -/
 theorem passadeira41_length_band_empty (w : Mm) (l : Nat) : ¬ passadeira41Dims w l := by
   simp only [passadeira41Dims, inBand]; omega
 
