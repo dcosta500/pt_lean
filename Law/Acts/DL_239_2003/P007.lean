@@ -39,13 +39,18 @@ Nothing triaged.
   factors and is not otherwise decidable.
 
 ## Findings
-* Arts. 19 n.º 2 and 24 n.º 2: with an agreed delivery term, total loss is deemed only 7 days after that term,
-  but the one-year limitation for total loss always runs from the 30th day after acceptance. For any agreed
-  term over 23 days the limitation starts before the loss is deemed (`prescription_starts_before_loss_deemed`),
-  and for an agreed term of 390 days or more the claim is time-barred before the goods are deemed lost
-  (`prescription_expires_before_loss_deemed`).
+* Arts. 19 n.º 2 and 24 n.º 2: with an agreed delivery term, total loss is deemed only when the
+  goods are not delivered «nos sete dias seguintes ao termo do prazo convencionado», but the
+  one-year limitation for total loss always runs from the «30.º dia posterior à aceitação da
+  mercadoria». For any agreed term over 23 days the limitation starts before the loss is deemed
+  (`prescription_starts_before_loss_deemed`). DL 57/2021, which amended art. 24 according to the DB
+  note, is not in the DB.
 
 ## Notes (not findings)
+* `prescription_expires_before_loss_deemed` is not a finding: by the letter of art. 24 n.º 2 alone,
+  with an agreed term of 390 days or more the year would end before the loss is deemed. The general
+  rule of the Código Civil, art. 306 n.º 1, «O prazo da prescrição começa a correr quando o direito
+  puder ser exercido», supports the reading in which the claim is not barred before it exists.
 * Art. 4-A n.º 7 reads "salvo se prazo superior não resultar de disposição contratual": taken literally the
   30-day term would apply only when the contract sets a longer one. The evident meaning (30 days unless the
   contract sets a longer term) is encoded as `paymentDue`; the literal text is `paymentDueLiteral`, and the
@@ -57,9 +62,11 @@ Nothing triaged.
   destinatário", n.º 5 beyond 10 hours for any cause "não imputável ao transportador"; under reading (B) a
   cause attributable to no one gives compensation only after the 10th hour (`no_one_at_fault_first_hours_unpaid`).
   Reading (A) has a cliff at 10 hours (`readingA_cliff`).
-* Art. 23-G n.os 2 to 4 refer to the gravity scale of the Código do Trabalho (n.º 6); the amounts are not in the
-  batch and are not encoded. N.º 4 (arts. 23-D and 23-E) is outside the batch.
 * Art. 4-A n.os 8 and 9 are revoked.
+
+## Left out
+Art. 23-G n.os 2 to 4 refer to the gravity scale of the Código do Trabalho (n.º 6); the amounts are
+not in the batch and are not encoded. N.º 4 (arts. 23-D and 23-E) is outside the batch.
 -/
 
 namespace Law.Acts.DL_239_2003.P007
@@ -311,8 +318,9 @@ theorem prescription_starts_before_loss_deemed (a t : Nat) (h : t > a + 23) :
     prescriptionStart a .totalLoss < lossDeemedDay a (some t) := by
   simp [prescriptionStart, lossDeemedDay]; omega
 
-/-- Finding: for an agreed term of 390 days or more after acceptance, the claim is time-barred before the
-goods are even deemed lost (for either year length). -/
+/-- Not a finding: by the letter of art. 24 n.º 2 alone, for either year length, with an agreed term
+of 390 days or more the year ends before the loss is deemed. Código Civil art. 306 n.º 1 supports
+the opposite result (see the header). -/
 theorem prescription_expires_before_loss_deemed (a t yl : Nat) (h : t ≥ a + 390) (hy : yl ≤ 366) :
     timeBarred a .totalLoss yl (lossDeemedDay a (some t)) = true := by
   simp [timeBarred, prescriptionStart, lossDeemedDay]; omega

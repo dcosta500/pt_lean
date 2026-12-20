@@ -30,11 +30,15 @@ import Law.Financeiro.GestaoAtivos
   CMVM can still decide on the last day.
 
 ## Findings
-* `host_may_have_no_time`, `host_always_has_two_months` (35 n.º 7 a): "no prazo de dois meses a contar da comunicação das
-  informações previstas no n.º 1". If that is the manager's own communication to the CMVM (the one n.º 1 describes), the
-  tacit start runs in parallel with the CMVM's two months for transmitting the file (n.º 2), and the branch may open the
-  day after the host authority gets it. If it is the CMVM's communication to the host authority (n.º 2, "comunica-as"),
-  the host authority always has at least 59 days, as the CMVM has in the mirror case of art. 42.
+* `host_may_have_no_time`, `host_always_has_two_months`: depends on the reading. 35 n.º 7 a) allows
+  the branch to start, without an answer, «no prazo de dois meses a contar da comunicação das
+  informações previstas no n.º 1», and does not say whose communication it is.
+  - the manager's own communication to the CMVM, the one that n.º 1 describes: the tacit start runs
+    in parallel with the CMVM's two months for transmitting the file (n.º 2), and the branch may
+    open the day after the host authority gets it;
+  - the CMVM's communication to the host authority (n.º 2, «a CMVM comunica-as»): the host authority
+    always has at least 59 days, as the CMVM has in the mirror case of art. 42 n.ºs 3 and 4 a). No
+    defect.
 * `wrong_cross_references`: 37 n.º 4 cites "n.º 6 do artigo 34.º" (34 has two paragraphs; the certificate is in 35 n.º 6);
   44 n.º 3 cites "alínea b) do n.º 1 do artigo 40.º" (40 has no numbered paragraphs; it is 41 n.º 1 b); 50 n.º 6 cites
   "alínea d) do n.º 1" (50 n.º 1 has no alíneas; the cooperation mechanisms are in n.º 3 d). The definitions below use the
@@ -411,8 +415,9 @@ def branchMayStartB (told : Option Nat) (t : Nat) : Bool :=
   | some d => decide (d ≤ t)
   | none => false
 
-/-- FINDING (35 n.º 7 a). Counted from the manager's file, the tacit start is open on the very day after the CMVM's last
-day for transmitting it, whatever the calendar: the host authority may have no time at all to prepare its supervision. -/
+/-- Finding that depends on the reading of 35 n.º 7 a): if the two months are counted from the
+manager's file, the tacit start is open on the very day after the CMVM's last day for transmitting
+it, and the host authority may have no time at all to prepare its supervision. -/
 theorem host_may_have_no_time (C : Cal) (filed transmitted : Date) :
     branchMayStartA .fromManagerFile filed transmitted false none (branchTransmissionDeadline C filed + 1) = true := by
   have := roll_ge C.opn (addMonths filed 2).toDays

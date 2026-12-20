@@ -51,8 +51,14 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
   brackets "a), b), c), d) e e)" of n.º 2. Bracket f) (500 to 3 700 EUR, the most serious for individuals) is not raised,
   so a legal person who hunts without a licence (n.º 1 a)) faces at most 3 700 EUR while one who commits a bracket-e)
   offence (e.g. n.º 1 u)) faces up to 22 400 EUR. Depends on reading "do número anterior" literally.
-* `limite_100m_diverge`: art. 79 n.º 6 exempts movements between waiting posts "distanciados de menos de 100 m" (firearms);
-  art. 80 n.º 3 exempts those at a distance that "não exceda 100 m" (bow). At exactly 100 m they differ.
+* `limite_100m_diverge`: depends on the reading. Art. 79 n.º 6 exempts movements between waiting
+  posts «distanciados de menos de 100 m» (firearms); art. 80 n.º 3 exempts those where the distance
+  «não exceda 100 m» (bow and crossbow). At exactly 100 m they differ, and only there
+  (`limite_100m_so_diverge_em_100`).
+  - two parallel rules with the same purpose: the limit should be the same, and the difference is a
+    drafting slip;
+  - two separate regimes: no weapon falls under both, and the one for firearms is stricter in other
+    points too (unloaded and in a case, art. 79 n.º 5; only in a case, art. 80 n.º 2). No defect.
 * Observation (no claim of error): `transporte_recolha_mais_grave`: not collecting empty cartridges (art. 79 n.º 4, n.º 1 o))
   has a higher frame than using forbidden ammunition (art. 79 n.º 3, n.º 1 u)).
 

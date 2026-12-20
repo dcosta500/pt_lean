@@ -33,8 +33,15 @@ import Law.Common
 ## Findings
 * `Law.Acts.DL_79_2011.P001.notIndemne_has_no_infected_part` / `notIndemne_cannot_expedite`: anexo10 art. 9 n.º 1 calls
   "não indemne" a territory with no evidence/vaccination, which makes the "infected part" of n.º 3 empty and n.º 2 vacuous.
-* `Law.Acts.DL_79_2011.P001.literal_i_excludes_young_uncastrated`: anexo art. 10 n.º 1 i) literally requires every
-  uncastrated animal to be over 12 months, contradicting the age-conditional structure of f).
+* `Law.Acts.DL_79_2011.P001.literal_i_excludes_young_uncastrated`: depends on the reading. Anexo
+  art. 10 n.º 1 i) asks for animals to «Ser provenientes de um efectivo bovino indemne de brucelose
+  e ter mais de 12 meses de idade, no caso dos animais não castrados».
+  - literal: the age is a requirement, so no uncastrated animal up to 12 months can be traded,
+    although a) and e) have rules for younger ones («caso tenham menos de 30 dias», «se tiverem mais
+    de seis semanas»);
+  - aligned with f) and g), where the 12 months say to which animals the rule applies: i) asks only
+    for the origin in a brucellosis-free herd. No defect.
+  `brucReadings_differ` compares them.
 
 ## Left out
 Cross-referenced arts. not in the batch; content of Community lists; the tests of Annex B; the competence rules (n.º 4 of arts. 25, 16).
@@ -611,7 +618,8 @@ theorem notIndemne_cannot_expedite (parts : List Part) (h : notIndemne parts = t
   intro p hp
   simp [mayDispatchFromNonIndemne, notIndemne_has_no_infected_part parts h p hp]
 
-/-- Finding: literally, art. 10 n.º 1 i) rejects every uncastrated bovine not over 12 months, whatever its herd. -/
+/-- Finding that depends on the reading: if the age in art. 10 n.º 1 i) is a requirement, every
+uncastrated bovine not over 12 months is rejected, whatever its herd. -/
 theorem literal_i_excludes_young_uncastrated (b : Breeding) (hs : b.species = Species.bovine) (hu : b.uncastrated = true)
     (hy : b.olderThan12Months = false) : brucellosisHerdOk BrucReading.literal b = false := by
   simp [brucellosisHerdOk, hs, hu, hy]
