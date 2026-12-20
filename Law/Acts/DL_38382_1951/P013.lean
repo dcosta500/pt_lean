@@ -49,10 +49,12 @@ Triaged: art. 38 (`data-gap`: the table of timber roof sections is "ver document
 * Art. 50 n.º 1 / n.º 3: lifts are mandatory when the height "exceder 11,5 m"; space for a future lift is
   required when it "for inferior a 11,5 m". A building of more than three floors with the last floor at exactly
   11,5 m falls in neither (`lift_gap_at_threshold`).
-* Art. 69 n.º 1 d): "um círculo de diâmetro não inferior a 2,70 cm" (centimetres, against metres in b) and c)).
-  Read literally, a room of ≥ 15 m² with openings on both far walls (so exempt from the length ≤ 2 × width
-  limit) only needs a 2,7 cm circle, and may be narrower than a 9 m² room is allowed to be
-  (`room_literal_nonmonotone`).
+* Art. 69 n.º 1 d) (depends on the reading): "um círculo de diâmetro não inferior a 2,70 cm",
+  against metres in a) to c) ("2,70 m" in c)). Read in metres, like the rest of the article, there
+  is no problem: this is a slip of unit in the consolidated text. It was not checked against the
+  publication of 1986, which is not in the DB, so it may come from the transcription. Only to the
+  letter would a room of ≥ 15 m² with openings on both far walls be allowed to be narrower than a 9
+  m² room (`room_literal_nonmonotone`).
 
 ## Left out
 Art. 19 n.º 2 (admissible soil pressure: engineering data, inputs only), art. 44 last paragraph and art. 76
@@ -396,8 +398,9 @@ def roomOk (dCircleMm : Nat) (r : Room) : Bool :=
 def roomOkLiteral := roomOk 27
 def roomOkIntended := roomOk 2700
 
-/-- Finding: literally, a 15 m² room 1,5 m wide with openings on both far walls passes, while a 9 m² room of the same
-width fails. -/
+/-- Effect of the slip of unit in art. 69 n.º 1 d) ("cm" for "m"), only to the letter: a 15 m² room
+1,5 m wide with openings on both far walls passes, while a 9 m² room of the same width fails. In
+metres the first fails too. -/
 theorem room_literal_nonmonotone :
     roomOkLiteral ⟨150000, 1500, 1500, 10000, 1500, true⟩ = true ∧
     roomOkIntended ⟨150000, 1500, 1500, 10000, 1500, true⟩ = false ∧
