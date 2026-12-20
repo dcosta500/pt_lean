@@ -43,10 +43,14 @@ Triaged: art. 25, 57 (organisational), 63, 69 (spent transitional rules).
 * Art. 40: "um ano" is a parameter `yearDays` (365 or 366 days, depending on the year after the application).
 
 ## Findings
-* Art. 11 n.º 2 «a partir dos 16 anos de idade» vs art. 24 n.º 3 «sendo maiores de 16 anos»: under readings R2/R3
-  of "maiores de 16", a 16-year-old who may by art. 11 make his own religious choices cannot by art. 24 enrol himself
-  in religious education (a whole year of gap under R3, `age16_gap_R3`; the birthday itself under R2,
-  `age16_gap_R2`). Under R1 the two coincide (`age16_consistent_R1`).
+* `age16_gap_R3`, `age16_gap_R2`, `age16_consistent_R1`: depends on the reading. Art. 11 n.º 2 lets
+  minors make their own religious choices «a partir dos 16 anos de idade»; art. 24 n.º 3 lets
+  students ask for religious classes by themselves «sendo maiores de 16 anos».
+  - «maiores de 16 anos» starts after the 16th birthday (R2) or at 17 (R3): a 16-year-old has the
+    right of art. 11 but cannot enrol alone, for that one day under R2 and for a year under R3;
+  - «maiores de 16 anos» means 16 completed years (R1): the two articles coincide. No defect.
+    Código Civil art. 1886.º favours this reading: it gives the parents the decision on the
+    religious education of «filhos menores de dezasseis anos».
 
 ## Left out
 Art. 11 n.º 1 (respect for the child's integrity: judgment), art. 19 n.º 2 (procedure of the declaration), art. 24
@@ -69,17 +73,20 @@ by the guardian, or by the student himself if "maior de 16 anos" (reading of "ma
 def validWish (older : Nat → Age → Prop) (a : Age) (byGuardian byStudent : Bool) : Prop :=
   byGuardian = true ∨ (byStudent = true ∧ older 16 a)
 
-/-- Under R1 the student who may choose his religion (art. 11) may also enrol himself (art. 24). -/
+/-- The reading without the defect: under R1 the student who may choose his religion (art. 11) may
+also enrol himself (art. 24). -/
 theorem age16_consistent_R1 (a : Age) :
     choosesOwnReligion a ↔ validWish completed a false true := by
   simp [choosesOwnReligion, validWish]
 
-/-- Finding: under R3, every 16-year-old has the art. 11 right but cannot enrol himself. -/
+/-- Finding that depends on the reading: under R3, every 16-year-old has the art. 11 right but
+cannot enrol himself. No defect under R1 (`age16_consistent_R1`). -/
 theorem age16_gap_R3 (d : Nat) :
     choosesOwnReligion ⟨16, d⟩ ∧ ¬ validWish olderR3 ⟨16, d⟩ false true := by
   simp [choosesOwnReligion, validWish, completed, olderR3]
 
-/-- Under R2 the gap is the 16th birthday itself. -/
+/-- Finding that depends on the reading: under R2 the gap is the 16th birthday itself. No defect
+under R1 (`age16_consistent_R1`). -/
 theorem age16_gap_R2 :
     choosesOwnReligion ⟨16, 0⟩ ∧ ¬ validWish olderR2 ⟨16, 0⟩ false true := by
   simp [choosesOwnReligion, validWish, completed, olderR2]

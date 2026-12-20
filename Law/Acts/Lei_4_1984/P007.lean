@@ -50,11 +50,16 @@ children under 10; hospitalisation), 14 (parental leave options, special leave o
 * Art. 19 n.º 3 says "os direitos referidos no número anterior" (n.º 2); n.º 2 itself only extends n.º 1, so
   the result is the same.
 * Art. 4: free care ends at day 60 after birth, while puérpera status (art. 1-A) runs to day 98.
+* `child_aged_ten_uncovered`: art. 13 n.º 1 covers children «menores de 10 anos» and art. 23 n.º 1
+  descendants «com mais de 10 anos de idade»; with the age in completed years, a child aged 10 is
+  under neither. It is not a finding because both articles are revoked. Lei 99/2003 (approving law)
+  art. 21.º n.º 2 d) revokes «Lei n.º 4/84, de 5 de Abril», «Com a entrada em vigor das normas
+  regulamentares», and Lei 35/2004 art. 10.º n.º 2 keeps only «os artigos 3.º a 8.º e 31.º da Lei
+  n.º 4/84». The DB prints arts. 13 and 23 without marking the revocation. The numbers kept are
+  those of DL 70/2000, which is not in the present DB.
 
 ## Findings
-* Art. 13 n.º 1 covers children "menores de 10 anos", art. 23 n.º 1 descendants "com mais de 10 anos de idade".
-  With age in completed years, a child aged 10 falls under neither (`child_aged_ten_uncovered`); even with exact
-  age, the 10th birthday itself is in neither.
+None.
 
 ## Left out
 Art. 4 n.º 3 beyond the input "exam deemed indispensable"; art. 11 n.º 5 and 10-A n.º 3 "necessárias
@@ -260,8 +265,9 @@ def familyAssistanceAbsenceOk (r : Relative) (age daysUsedThisYear : Nat) (urgen
     | .descendant => decide (10 < age)
     | _ => true
 
-/-- Finding: a child aged 10 (completed years) is covered neither by art. 13 ("menores de 10") nor by
-art. 23 ("com mais de 10 anos"). -/
+/-- Not a finding: a child aged 10 (completed years) is covered neither by art. 13 («menores de 10
+anos») nor by art. 23 («com mais de 10 anos de idade»), but both articles were revoked by Lei
+99/2003 art. 21.º n.º 2 d). -/
 theorem child_aged_ten_uncovered (h : Bool) (o : Bool) :
     childAssistanceAbsenceOk true true 10 0 h o = false ∧
     familyAssistanceAbsenceOk .descendant 10 0 true = false := by

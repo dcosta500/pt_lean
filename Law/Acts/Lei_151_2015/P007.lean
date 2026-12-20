@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Lei n.º 151/2015 (Lei de Enquadramento Orçamental) — batch 007
 
-Articles formalized:
+## Articles formalized
 * context `decreto` (approving law): art. 4 (n.º 6, 7), 5 (n.º 1, 3, 6, 7, 8), 6.
 * context `anexo` (the LEO itself): art. 2, 8, 17 (n.º 3, 4), 20, 22, 23, 25, 29, 32, 33, 34, 35, 36, 38, 39, 48 (n.º 4),
   65, 66, 71, 75, 75-A.
@@ -35,8 +35,12 @@ Triaged: none.
   between b) «Até um quinto» and c) «Um quinto ou mais» are encoded (`analysesA`, `analysesB`).
 
 ## Findings
-* Art. 75-A n.º 3 b) and c) overlap for a group of exactly one fifth of the deputies (2 or 3 analyses):
-  `analyses_readings_differ_iff`.
+* `analyses_readings_differ_iff`: depends on the reading. Art. 75-A n.º 3 gives two analyses in b),
+  «Até um quinto do número de deputados», and three in c), «Um quinto ou mais dos deputados».
+  - b) includes exactly one fifth: a group of that size falls under both b) and c), and the text
+    does not say which number applies;
+  - b) is read as less than one fifth, because c) says «Um quinto ou mais»: such a group has three
+    analyses (`analysesB`). No defect.
 
 ## Observations (not findings)
 * Art. 23 n.º 2: the 0,5 % floor exceeds the deviation itself whenever the deviation is below 0,5 % of GDP, which art. 22
@@ -507,7 +511,8 @@ def analysesA (g n : Nat) : Nat :=
 def analysesB (g n : Nat) : Nat :=
   if g ≤ 10 then 1 else if 5 * g < n then 2 else 2 + 5 * g / n
 
-/-- Finding: b) and c) overlap at exactly one fifth; the readings differ there and only there. -/
+/-- Finding that depends on the reading: if «Até um quinto» includes exactly one fifth, b) and c)
+overlap there, and only there do the two readings differ. No defect if b) is less than one fifth. -/
 theorem analyses_readings_differ_iff (g n : Nat) :
     analysesA g n ≠ analysesB g n ↔ (10 < g ∧ 5 * g = n) := by
   unfold analysesA analysesB

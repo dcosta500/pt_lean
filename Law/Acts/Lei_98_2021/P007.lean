@@ -36,13 +36,20 @@ Triaged: art. 15 (open-textured foreign-policy objectives).
   environmental parameters reach or are forecast to reach values endangering health (art. 17 n.º 4).
 
 ## Findings
-* Art. 19 n.º 2 b) "Até 2040, uma redução de, pelo menos, 65 a 75 %": a minimum stated as a range; the
-  binding floor is either 65 % or 75 %. `target2040_readings_differ`: a 70 % reduction meets one reading and
-  fails the other (all reductions in [65 %, 75 %) are in that gap).
-* Art. 20 n.º 8 "os orçamentos de carbono para o período 2023-2025 e para o quinquénio 2025-2030": read with
-  inclusive ends, year 2025 belongs to both budgets (`budgets_overlap_2025`), and 2025-2030 inclusive is six
-  years, not a "quinquénio" (`quinquenio_2025_2030_is_six_years`). Either 2025 is subject to two limits or one
-  of the two periods must be read non-literally (e.g. 2026-2030).
+* `target2040_readings_differ`: depends on the reading. Art. 19 n.º 2 b) sets for 2040 «uma redução
+  de, pelo menos, 65 a 75 %».
+  - «pelo menos» governs the whole range: the minimum is not one number, and the text does not say
+    whether a reduction of 70 % meets the target (nor any other from 65 % to below 75 %);
+  - «pelo menos» goes with the 65 %, and the 75 % states the ambition: 70 % meets the target
+    (`.pisoInferior`). No defect;
+  - the 75 % is required: 70 % fails the target (`.pisoSuperior`). No defect.
+* `budgets_overlap_2025`, `quinquenio_2025_2030_is_six_years`: depends on the reading. Art. 20 n.º 8
+  provides carbon budgets «para o período 2023-2025 e para o quinquénio 2025-2030».
+  - both ends of each period count: 2025 is in both budgets, and 2025-2030 has six years, against
+    the word «quinquénio» and the «limite total de cinco anos» of n.º 7;
+  - 2025 is the final mark of the first period and the initial mark of the second, which runs from
+    the end of 2025 to the end of 2030: five years and no overlap, as «quinquénio» and n.º 7 say. No
+    defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 78: n.º 1 counts one year from *publication* (2022-12-31), n.º 2 from *entry into force* (2023-02-01)
@@ -247,8 +254,9 @@ def metaCumprida (leitura : Leitura2040) (ano e2005 e : Nat) : Option Bool :=
   else if ano = 2050 then some (reducaoPeloMenos meta2050 e2005 e)
   else none
 
-/-- Finding: a 70 % reduction (100 → 30) meets the 2040 target on the lower-floor reading and fails it on the
-upper-floor reading. -/
+/-- Finding that depends on the reading: if the minimum is the whole range, the text does not decide
+a 70 % reduction (100 → 30), which meets a floor of 65 % and fails one of 75 %. No defect if the
+floor is one of the two. -/
 theorem target2040_readings_differ :
     metaCumprida .pisoInferior 2040 100 30 = some true ∧
     metaCumprida .pisoSuperior 2040 100 30 = some false := by decide
@@ -312,12 +320,15 @@ def prazoOrcamentosExcecionais : Date := monthsAfterEIF 12
 /-- Year `y` lies in the inclusive range `p`. -/
 def emPeriodo (p : Nat × Nat) (y : Nat) : Bool := decide (p.1 ≤ y ∧ y ≤ p.2)
 
-/-- Finding: read as printed, 2025 is covered by both exceptional budgets, and no other year is. -/
+/-- Finding that depends on the reading: if both ends of each period count, 2025 is covered by both
+exceptional budgets, and no other year is. No defect if 2025 only marks where one period ends and
+the other begins. -/
 theorem budgets_overlap_2025 (y : Nat) :
     (emPeriodo (2023, 2025) y && emPeriodo (2025, 2030) y) = true ↔ y = 2025 := by
   simp only [emPeriodo, Bool.and_eq_true, decide_eq_true_eq]; omega
 
-/-- Finding: 2025-2030 inclusive spans six years, not a "quinquénio" (art. 20 n.º 7: five-year budgets). -/
+/-- Finding that depends on the reading: if both ends count, 2025-2030 has six years, not a
+«quinquénio» (art. 20 n.º 7: five-year budgets). No defect if it runs from the end of 2025. -/
 theorem quinquenio_2025_2030_is_six_years :
     2030 - 2025 + 1 = horizonte .orcamentosCarbono + 1 := by decide
 

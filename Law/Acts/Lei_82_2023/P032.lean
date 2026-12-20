@@ -82,13 +82,20 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
 * 61: the four domain caps add up exactly to the 1 362 206 804 € total (`ffd_domains_sum_total`).
 
 ## Findings
-* 57 n.º 2: «A condição a que se refere a alínea b) do número anterior pode, excecionalmente, não se verificar, caso a
-  redução do valor atualizado dos encargos totais com o novo empréstimo seja superior à variação do serviço da
-  dívida». Condition b) *is* the present-value reduction, so when it fails there is no reduction: under the strict
-  reading (a positive reduction) the exception can never apply (`n2_strict_dead`); under the signed reading it applies
-  only when debt service falls by more than the present value rises (`n2_signed_needs_service_fall`). The wording is
-  taken from Lei 73/2013 art. 51 n.º 4, where it waives the debt-service condition c), which art. 57 n.º 1 does not
-  contain (`art51n4_exception_reachable` shows that one works with rising debt service).
+* `n2_strict_dead`, `n2_signed_needs_service_fall`, `art51n4_exception_reachable`: depends on the
+  reading. Art. 57 n.º 2 lets condition b) of n.º 1 fail «caso a redução do valor atualizado dos
+  encargos totais com o novo empréstimo seja superior à variação do serviço da dívida do município»,
+  and condition b) is itself that the present value goes down.
+  - «redução» is a positive reduction: when b) fails there is none, and the exception never applies
+    (`n2_strict_dead`);
+  - «redução» and «variação» are amounts with a sign: the exception applies when debt service falls
+    by more than the present value rises (`n2_signed_needs_service_fall` proves that it has to
+    fall). No defect.
+
+  Lei 73/2013 art. 51 n.º 4 uses similar words to waive another condition, «Diminua o serviço da
+  dívida do município» (n.º 3 c)), which art. 57 n.º 1 does not contain; there the exception applies
+  even with rising debt service (`art51n4_exception_reachable`). This is the Budget for 2024, and
+  the finding is about its text, not about a rule in effect today.
 
 ## Left out
 34 n.º 2-3 (annual contingent by despacho: organisational); 38 n.º 2 (autonomy statement); 42 n.º 10-13
@@ -540,21 +547,24 @@ def decentralLoanOk (strict : Bool) (l : DecentralLoan) : Bool :=
   decide (l.termYears ≤ 20) && !l.increasesTotalDebt &&
   (condB l || (if strict then n2ExceptionStrict l else n2ExceptionSigned l))
 
-/-- Source: Lei 73/2013 [corpo] art. 51 n.º 3 e 4 (vigor 2024-01-01). Model of the refinancing rule art. 57 copies:
+/-- Source: Lei 73/2013 [corpo] art. 51 n.º 3 e 4 (vigor 2024-01-01). Refinancing rule with words
+similar to art. 57:
 lower present value (a), no total-debt increase (b), lower debt service (c), and n.º 4 waives c) when the a) reduction
 exceeds the debt-service variation. -/
 def art51Refinancing (pvNew pvOld : Cents) (debtUp : Bool) (serviceVariation : Int) : Bool :=
   decide (pvNew < pvOld) && !debtUp &&
   (decide (serviceVariation < 0) || decide (pvOld - pvNew > serviceVariation))
 
-/-- Strict reading: the n.º 2 exception never applies when b) fails. -/
+/-- Finding that depends on the reading: if «redução» is a positive reduction, the n.º 2 exception
+never applies when b) fails. No defect under the signed reading (`n2_signed_needs_service_fall`). -/
 theorem n2_strict_dead (l : DecentralLoan) (h : condB l = false) : n2ExceptionStrict l = false := by
   simp only [condB, n2ExceptionStrict, Bool.or_eq_false_iff, Bool.not_eq_false', decide_eq_false_iff_not] at *
   simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
   unfold Cents at *
   left; omega
 
-/-- Signed reading: when b) fails the exception needs debt service to fall. -/
+/-- The reading without the defect: with signed amounts the exception has cases, and when b) fails
+it needs debt service to fall. -/
 theorem n2_signed_needs_service_fall (l : DecentralLoan) (h : condB l = false)
     (he : n2ExceptionSigned l = true) : l.debtServiceVariation < 0 := by
   simp only [condB, n2ExceptionSigned, Bool.or_eq_false_iff, Bool.not_eq_false', decide_eq_false_iff_not,
@@ -562,7 +572,8 @@ theorem n2_signed_needs_service_fall (l : DecentralLoan) (h : condB l = false)
   unfold Cents at *
   omega
 
-/-- In Lei 73/2013 art. 51 n.º 4 the same wording is reachable with rising debt service. -/
+/-- In Lei 73/2013 art. 51 n.º 4, with similar words, the exception applies even with rising debt
+service. -/
 theorem art51n4_exception_reachable : art51Refinancing 90 100 false 5 = true := by decide
 
 /-! ## Article 58 — available funds, exclusion from Lei 8/2012 -/

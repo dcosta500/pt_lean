@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Lei n.º 9/2007 (orgânica do SG-SIRP, SIED e SIS) — batch 007
 
-Articles formalized (context `corpo`): 29, 37, 41 (n.º 2, 4, 5), 45 (n.º 1, 2, 3, 6), 49 (n.º 1, 3, 5), 50 (n.º 1 to 6),
+## Articles formalized
+Context `corpo`: 29, 37, 41 (n.º 2, 4, 5), 45 (n.º 1, 2, 3, 6), 49 (n.º 1, 3, 5), 50 (n.º 1 to 6),
 52 (n.º 1, 2, 4), 53 (n.º 1, 2, 5), 60 (n.º 1 to 7), 61 (n.º 1 to 7), 62 (n.º 1, 2), 63 (n.º 1, 3), 69, 71 n.º 4.
 Nothing triaged.
 
@@ -46,8 +47,14 @@ Nothing triaged.
   time without notice; the notice window matters only for the person.
 
 ## Findings
-* Art. 49 n.º 5: a comissão ending exactly on its fifth anniversary falls in neither a) ("antes de decorridos cinco
-  anos") nor b) ("período superior a cinco anos"): theorem `art49_exactly_five_years_gap`.
+* `art49_exactly_five_years_gap`: depends on the reading. Art. 49 n.º 5 integrates the official by
+  a) if the comissão ends «antes de decorridos cinco anos» and by b) if it lasts «por período
+  superior a cinco anos».
+  - both limits are strict and the period is complete on the fifth anniversary: a comissão that ends
+    on that day is under neither a) nor b), and the text does not say in which category the official
+    is integrated;
+  - the answer depends on how the last day is counted, and b) covers the five complete years: the
+    official has the option of b). No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 41 n.º 1, 3, 6; 45 n.º 4, 5; 49 n.º 2, 4, 6, 7; 50 n.º 7, 8; 52 n.º 2 c), 3; 53 n.º 3, 4, 6; 60 n.º 8; 61 n.º 8, 9
@@ -224,12 +231,14 @@ def art49_integration (start cessation : Date) (dirigente : Bool) : Integration 
     (if dirigente then .originCategory else .choiceOriginOrEquivalent)
   else .notDetermined
 
-/-- FINDING: a comissão ending exactly on its fifth anniversary is covered by neither alínea. -/
+/-- Finding that depends on the reading: if both limits are strict, a comissão ending exactly on its
+fifth anniversary is covered by neither alínea. No defect if b) covers the five complete years. -/
 theorem art49_exactly_five_years_gap (start : Date) (dirigente : Bool) :
     art49_integration start (addYears start 5) dirigente = .notDetermined := by
   simp [art49_integration, before]
 
-/-- The gap is only that day: any other cessation date gets a determined outcome. -/
+/-- With both limits strict, the gap is only that day: any other cessation date gets a determined
+outcome. -/
 theorem art49_gap_only_on_anniversary (start c : Date) (d : Bool)
     (h : c.toDays ≠ (addYears start 5).toDays) : art49_integration start c d ≠ .notDetermined := by
   unfold art49_integration before
