@@ -11,9 +11,8 @@ permissions:
   pull-requests: read
   issues: read
 
-concurrency:
-  group: policy-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No concurrency group: a cancelled run can count as the latest check of the PR and block the merge. Two labels set together
+# start two runs, and each one reads the current state of the PR through the API.
 
 jobs:
   policy:
