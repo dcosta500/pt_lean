@@ -794,6 +794,7 @@ theorem checkFrom_spec (n f : Nat) (h : checkFrom n f = true) : ∀ i, i < f →
 /-- Day number of 2025-01-01. -/
 def d2025 : Nat := Date.toDays ⟨2025, 1, 1⟩
 
+-- `decide` goes through 1461 days; without the option: maximum recursion depth reached.
 set_option maxRecDepth 100000 in
 theorem spans_2025_2028 : checkFrom d2025 1461 = true := by decide
 

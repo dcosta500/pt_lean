@@ -518,6 +518,8 @@ theorem cpa_general_two_weeks (C : Cal) (hh : ∀ z, C.hol z = false) (ht : ∀ 
     omega
   · rw [he]; omega
   · rw [he]; omega
+-- `omega` runs on every month and leap-year case; without the option: timeout at the default
+-- 200000 heartbeats.
 set_option maxHeartbeats 2000000 in
 theorem six_months_span (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
     181 ≤ (addMonths t 6).toDays - t.toDays ∧ (addMonths t 6).toDays - t.toDays ≤ 184 := by
@@ -530,6 +532,8 @@ theorem six_months_span (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
     simp [daysInMonth, addMonths, toDays, h1, h2, Nat.min_def] at hv ⊢ <;> (repeat' split) <;> omega
 
+-- `omega` runs on every month and leap-year case; without the option: timeout at the default
+-- 200000 heartbeats.
 set_option maxHeartbeats 2000000 in
 /-- One year (CC 279 c) never spans more than 366 days. -/
 theorem one_year_le (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
@@ -640,12 +644,13 @@ def yearDays (y : Nat) : List Nat := (List.range (D (y+1) 1 1 - D y 1 1)).map (D
 theorem easter_range : (List.range 200).all (fun i => let t := ofDays (easter (2000 + i));
     weekday t == 6 && ((t.m == 3 && 22 ≤ t.d) || (t.m == 4 && t.d ≤ 25))) := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
 /-- 2025–2074: every year has exactly 69 days of judicial holidays (10 + 3 + 9 + 47): the Easter
 period never overlaps the Christmas or summer periods. -/
 theorem ferias_69 : (List.range 50).all (fun i =>
     ((yearDays (2025 + i)).filter ferias).length == 69) := by decide +kernel
 
+-- The kernel computes 50 years of holidays: on its own, the theorem passes 6000 MB of memory here,
+-- so it was not possible to measure it without the option.
 set_option maxHeartbeats 4000000 in
 /-- 2025–2074: the 13 compulsory holidays fall on 13 distinct days, except when Corpo de Deus
 (E+60) coincides with 10 de Junho (Easter on 11 April: 2066) or Easter Sunday
@@ -663,7 +668,6 @@ theorem collision_years : (List.range 50).filter (fun i =>
     let e := ofDays (easter (2025 + i)); e.m == 4 && (e.d == 11 || e.d == 25)) =
     [13, 41] := by decide +kernel
 
-set_option maxHeartbeats 4000000 in
 /-- 2025–2029: a business day is never more than 5 days away (5 is reached when Corpo de Deus
 falls on 9 June — Easter on 10 April: 2039, 2050, 2061, 2072 — so Thu–Sun are all closed), and a non-judicial-holiday day is never more than 48
 days away: the fuel `W = 64` of every day search is never exhausted. -/

@@ -348,7 +348,7 @@ theorem requerimento_sem_prova :
 
 /-- Eight business days after Monday 2025-01-06 (no holidays) is Wednesday 2025-01-16. -/
 theorem oito_dias_uteis : prazoPagamentoDivida weekdayOnly ⟨2025, 1, 6⟩ = ⟨2025, 1, 16⟩ := by
-  set_option maxRecDepth 100000 in decide +kernel
+  decide +kernel
 
 /-- Paying in full on the last day avoids the certidão; one cent short or one day late does not. -/
 theorem certidao_fronteira :

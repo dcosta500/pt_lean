@@ -654,7 +654,6 @@ theorem prazo_68n4_antes_da_vigencia :
     ∃ e : Date, e.y = 2008 ∧ prazoRenovacao e < entradaEmVigor := by
   exact ⟨⟨2008, 3, 10⟩, rfl, by decide⟩
 
-set_option maxRecDepth 20000 in
 /-- The deadline is before the law's entry into force for every title of five years or more whose month is before June. -/
 theorem prazo_68n4_antes_geral (e : Date) (h5 : e.y + 5 ≤ 2013) (hm : e.m < 6) (hd : e.d ≤ 31) :
     prazoRenovacao e < entradaEmVigor := by

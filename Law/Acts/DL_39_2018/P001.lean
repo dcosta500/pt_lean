@@ -316,7 +316,6 @@ theorem mic_category_partition (kw : Nat) (h1 : 1000 ≤ kw) (h2 : kw < 50000) :
 date of art. 42 n.ºs 1 to 4 (art. 42 gives `tearValidBy`). -/
 def latestTearRequest (c : TearCategory) : Date := subDays (tearValidBy c) 60
 
-set_option maxRecDepth 20000 in
 theorem latest_request_dates :
     latestTearRequest .micAbove5MW = ⟨2023, 11, 2⟩ ∧ latestTearRequest .mic1To5MW = ⟨2028, 11, 2⟩ := by
   constructor <;> (unfold latestTearRequest tearValidBy subDays; decide)

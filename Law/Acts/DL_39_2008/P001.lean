@@ -679,7 +679,6 @@ def entryIntoForce (published : Date) : Date := published.addDays 30
 /-- Publication of DL 39/2008 (DR 48/2008, 2008-03-07). -/
 def publication : Date := ⟨2008, 3, 7⟩
 
-set_option maxRecDepth 20000 in
 example : entryIntoForce publication = ⟨2008, 4, 6⟩ := by decide +kernel
 
 /-- An absolute majority of the total value is enough for any ordinary resolution. -/

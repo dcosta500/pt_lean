@@ -737,7 +737,6 @@ def annualWhole (ds : List Nat) : Nat :=
   let tot := ds.foldr (· + ·) 0
   ds.foldr (fun m acc => (if tot > annualThr then suppW annualThr 0 m else suppW 0 0 m) + acc) 0
 
-set_option maxRecDepth 100000 in
 /-- Under the whole reading, one more minute after 100 one-hour overtime days raises the year's
 premium by 25 hours' worth of hourly pay (from 100 × 25 % to 100 × 50 % + 50 % of a minute). -/
 theorem whole_reading_cliff :

@@ -572,7 +572,6 @@ def art124_prazoCredito (du : Date → Bool) (rececao : Date) (papel : Bool) : D
 /-- Monday to Friday calendar (`Date.weekday`: 0 = Monday). -/
 def segASex (d : Date) : Bool := decide (d.weekday < 5)
 
-set_option maxRecDepth 20000 in
 /-- Friday 2026-12-11 after cut-off: received Monday 2026-12-14, credited by Tuesday 2026-12-15. -/
 theorem art124_exemplo_sexta_apos_limite :
     art119_dataRececao segASex ⟨2026, 12, 11⟩ true = ⟨2026, 12, 14⟩ ∧

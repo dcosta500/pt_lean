@@ -700,7 +700,6 @@ theorem suplentesAR_feasible_iff (M : Nat) : (∃ x, suplentesOkAR M x) ↔ 2 �
 
 theorem suplentesAut_feasible (M : Nat) : ∃ x, suplentesOkAut M x := ⟨(M + 2) / 3, Nat.le_refl _⟩
 
-set_option maxRecDepth 100000 in
 /-- Nothing in art. 13.º n.º 2 prevents a 1-deputy circle (toy map with 2 circles and electors in
 ratio 300 : 2 — then 226 is split 225 / 1), where art. 15.º n.º 1 is unsatisfiable. -/
 theorem mapa_one_seat_possible :

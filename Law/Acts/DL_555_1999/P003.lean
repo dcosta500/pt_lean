@@ -40,8 +40,6 @@ None.
   available.
 -/
 
-set_option maxRecDepth 4000
-
 namespace Law.Acts.DL_555_1999.P003
 
 open Law Law.Date
