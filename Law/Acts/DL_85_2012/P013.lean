@@ -54,6 +54,9 @@ import Law.Prazos.Counting
   present DB, so its republication of this article could not be checked again.
 
 ## Notes (not findings)
+* `a5_missed_vs_a4_missed`: only if the code of art. 25 n.º 1 prevails over the name does an A5 herd
+  that misses its screening become A4, while an A4 herd with the same four-month interval goes to A3
+  (art. 23 n.º 1). The text does not give the code that priority.
 * Art. 12 n.º 2 says the classes are listed "por ordem crescente", but the list ends with g) A4S/A5S and h)
   "suspeito" after f) A5. Read literally as a ranking and combined with art. 37 n.º 2 ("origem mais
   baixa"), a recria farm stocked from an A5 herd and a suspect herd would take A5
@@ -77,9 +80,6 @@ import Law.Prazos.Counting
 * Art. 23 sets no screening frequency for quarentenas (art. 3 c)); `a4Interval` returns `none` for them.
 * Art. 39 n.º 1 (vaccination "obrigatória em todos os efetivos") is qualified by art. 41 n.º 1 a)–b)
   (authorised A4, and A5 herds are exempt), so A5 suspension of vaccination is not a conflict.
-* `a5_missed_vs_a4_missed`: only if the code of art. 25 n.º 1 prevails over the name does an A5 herd
-  that misses its screening become A4, while an A4 herd with the same four-month interval goes to A3
-  (art. 23 n.º 1). The text does not give the code that priority.
 
 ## Left out
 Pure competences and duties with nothing decidable: art. 9 a)–c), f)–h); the definitions in art. 4 n.º 1
