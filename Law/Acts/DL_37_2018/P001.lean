@@ -53,13 +53,22 @@ import Law.Common
 * Art. 22 n.º 14: business days need a calendar, given as a function; the count is bounded by a fuel.
 
 ## Findings
-* `Art7.n3_vacuous_literal`: art. 7 n.º 1 a) only excludes a title to an "habitação adequada"; n.º 3 deals with a
-  property that is inadequate under art. 5 c) or d) and makes the non-exclusion depend on a contract. On the literal
-  reading such a house is never an exclusion, so the contract requirement of n.º 3 can never matter
-  (`Art7.n3_vacuous_literal`); it only makes sense if n.º 1 a) is read as covering titles to houses that are
-  inadequate for these reasons (`Art7.readings_differ`).
-* `Art7.gap_at_exactly_100km`: n.º 2 speaks of "superior a 100 km" and n.º 3 of "inferior a 100 km"; at exactly 100 km
-  neither exception applies (depends on measuring the distance to the metre).
+* `Art7.n3_vacuous_literal`, `Art7.readings_differ`: depends on the reading. Art. 7 n.º 1 a)
+  excludes who has a title to «uma habitação adequada»; n.º 3 is about another house «que não seja
+  adequada» under art. 5 c) or d), and makes the non-exclusion depend on a contract.
+  - to the letter of n.º 1 a), the title to such a house never excludes, so the contract required by
+    n.º 3 never matters (`Art7.n3_vacuous_literal`);
+  - n.º 3 assumes that n.º 1 a) also covers titles to houses that are inadequate for those reasons:
+    the title excludes unless the contract is made, and n.º 3 has content
+    (`titleExcludesReading2`; the two readings differ by `Art7.readings_differ`). No defect.
+* `Art7.gap_at_exactly_100km`: depends on the reading of the previous point. N.º 2 speaks of a
+  distance «superior a 100 km» and n.º 3 of one «inferior a 100 km». At exactly 100 km, if the house
+  is not occupied by third parties and there is no domestic violence, neither exception applies.
+  - if n.º 1 a) also covers inadequate houses, the owner of one at exactly 100 km is excluded, and
+    cannot avoid it by the contract, as one at 99 km can, nor by the distance, as one at 101 km can;
+  - if n.º 1 a) covers only adequate houses, an inadequate one never excludes and n.º 3 is not
+    needed; for an adequate one the general rule of n.º 1 applies at 100 km. No case is without an
+    answer.
 
 ## Left out
 Art. 4 a), g) to i), k) to n), q) to v) (names, competences, open-textured notions), art. 5 b) and d) (judgment, kept
@@ -259,6 +268,8 @@ def titleExcludesLiteral (h : OtherHousing) : Bool := h.adequate && !n2Exempt h 
 def titleExcludesReading2 (h : OtherHousing) : Bool :=
   (h.adequate || h.inadequateByArt5cd) && !n2Exempt h && !n3Exempt h
 
+/-- Finding that depends on the reading: if n.º 1 a) covers only titles to adequate houses, the
+contract of n.º 3 changes nothing. Under `titleExcludesReading2` n.º 3 has content. -/
 theorem n3_vacuous_literal (h : OtherHousing) (hc : h.adequate = true → h.inadequateByArt5cd = false) :
     titleExcludesLiteral h = (h.adequate && !n2Exempt h) := by
   unfold titleExcludesLiteral n3Exempt
@@ -267,6 +278,9 @@ theorem n3_vacuous_literal (h : OtherHousing) (hc : h.adequate = true → h.inad
 theorem readings_differ : ∃ h : OtherHousing, titleExcludesLiteral h = false ∧ titleExcludesReading2 h = true :=
   ⟨⟨.propriedade, false, true, 50000, false, false, false, false⟩, by decide⟩
 
+/-- Finding that depends on the reading: at exactly 100 km neither n.º 2 nor n.º 3 applies (house
+not occupied by third parties, no domestic violence), so the rule of n.º 1 does. It matters only if
+n.º 1 a) also covers inadequate houses (`titleExcludesReading2`). -/
 theorem gap_at_exactly_100km (h : OtherHousing) (hd : h.distanceMetres = 100000)
     (ho : h.occupiedByThirdParties = false) (hv : h.domesticViolence = false) :
     n2Exempt h = false ∧ n3Exempt h = false := by

@@ -46,15 +46,22 @@ Art. 81 (alcohol and drugs), 82 (belts and helmets), 84 (earphones, speed-trap d
 * Art. 114 n.º 3: the vehicles subject to approval are listed in the text; the rules of approval are in regulations.
 
 ## Findings
-* Art. 106 n.º 1: ligeiros are "veículos com peso bruto até 3500 kg e com lotação não superior a nove lugares" and pesados
-  include "veículos tractores", with no weight limit. A tractor vehicle of 3000 kg and 2 seats satisfies both
-  (`tractor_ligeiro_e_pesado`); for all other vehicles the two classes partition exactly (`classes_partem_sem_tractor`).
-  Depends on reading "veículos tractores" in b) as not already limited by a); the natural reading is that b) prevails.
-* Art. 107 n.ºs 1 and 2: a motociclo needs a motor "com cilindrada superior a 50 cm3" or speed above 45 km/h, a ciclomotor
-  needs "motor de combustão interna de cilindrada não superior a 50 cm3". A two- or three-wheeler with an electric motor
-  (no cilindrada, no internal combustion) that does not exceed 45 km/h is neither (`electrico_lento_sem_categoria`);
-  combustion vehicles are always exactly one (`combustao_motociclo_xor_ciclomotor`). Depends on an electric motor having no
-  "cilindrada"; n.º 3 only covers four wheels.
+None. Arts. 106 and 107 are formalized here in the wording of 1998. Later wordings replaced it on
+both points: DL 44/2005, and the republication of the Código da Estrada by Lei 72/2013.
+
+## Notes (not findings)
+* `tractor_ligeiro_e_pesado`, `classes_partem_sem_tractor` (art. 106 n.º 1): in the wording of 1998
+  the pesados include «veículos tractores», with no weight limit, so a tractor vehicle of 3000 kg
+  and 2 seats is in both classes; for all other vehicles the two classes partition exactly.
+  Withdrawn as a finding: art. 106 n.º 1 b) of DL 44/2005 and of Lei 72/2013 [anexo] no longer has
+  those words («Pesados - veículos com peso bruto superior a 3500 kg ou com lotação superior a nove
+  lugares, incluindo o do condutor»).
+* `electrico_lento_sem_categoria`, `combustao_motociclo_xor_ciclomotor` (art. 107 n.ºs 1 and 2): in
+  the wording of 1998 a ciclomotor needs a «motor de combustão interna», so a two- or three-wheeler
+  with an electric motor (read as having no "cilindrada") that does not exceed 45 km/h is neither a
+  motociclo nor a ciclomotor; combustion vehicles are always exactly one. Withdrawn as a finding:
+  art. 107 n.º 2 a) of DL 44/2005 covers the engine «cuja potência máxima não exceda 4 kW,
+  tratando-se de motor eléctrico», and Lei 72/2013 [anexo] art. 107 n.º 2 keeps the 4 kW.
 
 ## Other results (not findings)
 * `quatro_rodas_400kg_complementar`: art. 105 (tara above 400 kg) and art. 107 n.º 3 (up to 400 kg) split four-wheelers
@@ -639,6 +646,7 @@ theorem classes_partem_sem_tractor (pb seats : Nat) :
   simp only [Bool.or_false, Bool.and_eq_true, Bool.or_eq_false_iff, decide_eq_true_eq, decide_eq_false_iff_not]
   omega
 
+/-- Not a finding: the overlap is only in the wording of 1998 (DL 44/2005 no longer has it). -/
 theorem tractor_ligeiro_e_pesado : ∃ pb seats, isLigeiro pb seats = true ∧ isPesado pb seats true = true :=
   ⟨3000, 2, by decide, by decide⟩
 
@@ -675,6 +683,8 @@ theorem combustao_motociclo_xor_ciclomotor (w cc s : Nat) (hw : w = 2 ∨ w = 3)
     (isMotociclo ⟨.combustion cc, w, 0, s, d, r⟩ = true) ≠ (isCiclomotor ⟨.combustion cc, w, 0, s, d, r⟩ = true) := by
   rcases hw with rfl | rfl <;> simp [isMotociclo, isCiclomotor] <;> omega
 
+/-- Not a finding: the gap is only in the wording of 1998. Art. 107 n.º 2 of DL 44/2005 covers
+electric motors up to 4 kW. -/
 theorem electrico_lento_sem_categoria (s : Nat) (hs : s ≤ 45) (d r : Bool) (w : Nat) :
     isMotociclo ⟨.other, w, 0, s, d, r⟩ = false ∧ isCiclomotor ⟨.other, w, 0, s, d, r⟩ = false := by
   have : ¬ (45 < s) := by omega

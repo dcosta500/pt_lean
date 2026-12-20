@@ -492,7 +492,8 @@ def dever138BN (entidadeLiquidacao mrelDeterminadoAO4 isento : Bool) (definida :
   else if isento && decide (el = .d) then .nenhum
   else .cadaMeses (periodicidade138BN el definida)
 
-/-- FINDING. Literally, every institution above 150 % must report element d), while one at exactly 150 % need not. -/
+/-- FINDING (depends on the reading). With «equivalente» as equality, every institution above 150 %
+must report element d), while one at exactly 150 % need not. No defect if it means "at least". -/
 theorem equivalente_exclui_acima (fpce mrel : Nat) (h : 150 * mrel < 100 * fpce) :
     dever138BN false false (isentoLiteral fpce mrel) none .d = .cadaMeses 12 ∧
     dever138BN false false (isentoLiteral (3 * mrel) (2 * mrel)) none .d = .nenhum := by

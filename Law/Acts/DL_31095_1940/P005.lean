@@ -44,9 +44,15 @@ Corvo), 118 (municipal treasurer).
   Tacit annual renewal is stopped only by a denúncia (the notice period is not stated).
 
 ## Findings
-* art. 118: `treasurer_at_threshold_unassigned`: the caput covers receipts "inferiores a 100.000$00" and the § único
-  receipts that "excederem 100.000$00"; receipts of exactly 100.000$00 are in neither. Depends on the reading that the
-  comparison is with the annual ordinary receipts to the escudo.
+* art. 118: `treasurer_at_threshold_unassigned`: an error in the limits. The caput covers receipts
+  «inferiores a 100.000$00» and the § único applies «Se as receitas excederem 100.000$00», so art.
+  118 does not provide for receipts of exactly 100.000$00.
+  The concelho is not left without a treasurer: in the concelhos rurais de 3.ª ordem art. 103 § 2.º
+  puts the treasury «a cargo dos tesoureiros da Fazenda Pública», and art. 126 applies the Código
+  Administrativo «Em tudo o que não esteja especialmente previsto», whose art. 140 § 1.º gives the
+  post to the same officials where the receipts do not exceed 1000 contos.
+  The text is the one of 1940. DLR 27/2005/A says that DL 36453, of 1947, amended and republished
+  the Estatuto; that act is not in the DB, so its wording was not checked.
 
 ## Left out
 Art. 93 n.os 1 to 3 and 5; art. 94 § 3 and § 8 (registration, return of copies), the content of art. 265 of the Código
@@ -514,7 +520,9 @@ theorem treasurer_assigned_except_threshold (r : Int) (h : r ≠ treasurerThresh
     · simp [h1, h2]
     · exact absurd (Int.le_antisymm (Int.not_lt.mp h2) (Int.not_lt.mp h1)) h
 
-/-- FINDING: "inferiores a 100.000$00" (caput) and "excederem 100.000$00" (§ único) leave receipts of exactly 100.000$00 without a rule. -/
+/-- FINDING (an error in the limits): «inferiores a 100.000$00» (caput) and «excederem 100.000$00»
+(§ único) do not provide for receipts of exactly 100.000$00. `none` means only that art. 118 is
+silent: arts. 103 § 2.º and 126 (Código Administrativo, art. 140 § 1.º) give the treasurer. -/
 theorem treasurer_at_threshold_unassigned : municipalTreasurer treasurerThreshold = none := by
   decide
 

@@ -739,8 +739,10 @@ theorem leituras_n18 (c : Contrato) :
   simp only [relevaLetra, relevaLimitada]
   cases c.temClausula <;> cases c.afastadoN4 <;> cases c.abrangido <;> decide
 
-/-- To the letter, a claim that is not governed by the law of a third country never counts without the clause, although
-n.º 3 never requires the clause in it and the exception of n.º 4 can never apply. -/
+/-- Finding that depends on the reading. To the letter, a claim that is not governed by the law of a
+third country never counts without the clause, although n.º 3 never requires the clause in it and
+the exception of n.º 4 can never apply. It counts if n.º 18 is limited to the instruments of n.º 3
+(`relevaLimitada`). -/
 theorem letra_exclui_lei_portuguesa (c : Contrato) (h : c.leiPaisTerceiro = false) (hc : c.temClausula = false) :
     c.abrangido = false ∧ relevaLetra c = false ∧ relevaLimitada c = true := by
   simp [relevaLetra, relevaLimitada, Contrato.abrangido, Contrato.afastadoN4, h, hc]

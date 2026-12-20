@@ -36,11 +36,18 @@ applicant requirements), 87 (conformity of the application), 88 (technical evalu
   complements; `nonConformityAction` returns `none` there.
 
 ## Findings
-* `simplified_subdeadlines_exceed_total` (art. 96 n.º 1, 5, 7, 8): the whole procedure is to be "analisado e decidido
-  no prazo de 25 dias", but the intermediate deadlines (10 days to decide conformity, 20 days for opinions, 5 days
-  for the final decision) can add up to 35 days without any suspension (the only suspension is the 30 days of n.º 3).
-  Depends on reading n.º 1 as a hard bound on the whole procedure from the request and on the consulted entities
-  using their full 20 days; without consultation the path is 15 days (`simplified_without_consultation_fits`).
+* `simplified_subdeadlines_exceed_total` (art. 96 n.º 1, 5, 7, 8): depends on the reading. N.º 1 has
+  the licence «analisado e decidido no prazo de 25 dias pela entidade licenciadora», and the
+  intermediate maximum periods are 10 days for the conformity, 20 days for the opinions and 5 days
+  for the final decision.
+  - the 25 days are the whole procedure: when entities are consulted and every period is used to the
+    end, they add up to 35 days, and the only suspension is the 30 days of n.º 3, which is for
+    missing elements and not for the consultation;
+  - the 25 days are only the time «pela entidade licenciadora», so the 20 days of the consulted
+    entities are outside them. What is left is 10 + 5 = 15 days, as without consultation
+    (`simplified_without_consultation_fits`). No defect.
+  In both readings there is no excess if the intermediate periods, which are maxima, are not used
+  up.
 
 ## Observation, not claimed as a finding
 `renewal_after_lapse_can_be_late` (arts. 99 n.º 2 c), 3 and 100 n.º 1): for a licence of one year or little more the
@@ -1040,13 +1047,16 @@ def latestFinalDecisionDay (r : Nat) (consultation : Bool) : Nat :=
   let deferral := conformityDecisionDeadline r
   finalDecisionDeadline (if consultation then consultationDeadline deferral else deferral)
 
-/-- Without consultation the sub-deadlines (10 + 5) fit inside the 25-day total. -/
+/-- Without consultation the sub-deadlines (10 + 5) fit inside the 25-day total. They are also what
+is left to the licensing entity when the 25 days do not include the time of the consulted ones. -/
 theorem simplified_without_consultation_fits (r : Nat) :
     latestFinalDecisionDay r false ≤ simplifiedDeadline r false := by
   simp [latestFinalDecisionDay, conformityDecisionDeadline, finalDecisionDeadline, simplifiedDeadline]
 
-/-- FINDING: with consultation, the sub-deadlines (10 + 20 + 5 = 35 days) exceed the 25-day total of n.º 1, which is
-only extended by the 30-day suspension of n.º 3. -/
+/-- Finding that depends on the reading: with consultation and every period used to the end, the
+sub-deadlines (10 + 20 + 5 = 35 days) exceed the 25 days of n.º 1, which only the 30-day suspension
+of n.º 3 extends. No defect if the 25 days are only the time «pela entidade licenciadora», without
+the 20 days of the consulted entities. -/
 theorem simplified_subdeadlines_exceed_total (r : Nat) :
     simplifiedDeadline r false < latestFinalDecisionDay r true := by
   simp [latestFinalDecisionDay, conformityDecisionDeadline, consultationDeadline, finalDecisionDeadline,

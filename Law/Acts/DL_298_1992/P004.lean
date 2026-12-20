@@ -34,12 +34,17 @@ import Law.Prazos.Counting
   when the 30 days of n.º 10 start, so that date is an input.
 
 ## Findings
-* `so_alavancagem_aprova_plano_inerte` (138-AD): n.º 1 also requires a plan from an institution that fails only the
-  "requisito de reserva para rácio de alavancagem", but the approval test of n.º 4 asks only whether the plan allows it
-  to "satisfazer o requisito combinado de reservas". Read literally, a plan that leaves the leverage breach untouched
-  passes, and the measures of n.º 5 are not available. This depends on reading n.º 4 as the only approval test and on not
-  reading the leverage buffer into the "requisito combinado" (138-AA n.º 8 and 10 treat the two requirements separately). Articles 138-AA n.º 8, 138-AB n.º 5 and 138-AC n.º 3 do extend their
-  rules to the leverage buffer; nothing does so for 138-AD n.ºs 3 c) and 4. (General powers of 116-C remain.)
+* `so_alavancagem_aprova_plano_inerte` (138-AD): depends on the reading. N.º 1 also requires a plan
+  from an institution that fails only «o requisito de reserva para rácio de alavancagem», but n.º 4
+  approves the plan if it allows the institution to «satisfazer o requisito combinado de reservas
+  num prazo adequado».
+  - n.º 4 is the only approval test, and the combined requirement does not include the leverage
+    buffer (138-AA n.ºs 8 and 10 treat the two separately): a plan that leaves the leverage breach
+    untouched passes, and the measures of n.º 5 are not available. 138-AA n.º 8, 138-AB n.º 5 and
+    138-AC n.º 3 extend their rules to the leverage buffer; nothing does so for 138-AD n.ºs 3 c)
+    and 4. The general powers of 116-C remain;
+  - n.º 4 is read with n.º 1, where the plan answers «o incumprimento desses requisitos»: the plan
+    is then assessed also for the leverage buffer that was failed. No defect.
 
 ## Observations (not claimed as errors)
 * `soma_apanha_o_que_os_outros_nao`: an O-SII buffer and a systemic buffer that need no authorisation separately may need
@@ -676,8 +681,10 @@ this paragraph gives no basis for them. -/
 def medidasConformesAD (aprovado aumentoFundos restricoesMaisEstritas : Bool) : Bool :=
   if aprovado then !aumentoFundos && !restricoesMaisEstritas else aumentoFundos || restricoesMaisEstritas
 
-/-- Finding. An institution that fails only the leverage ratio buffer must submit a plan, but a plan that changes nothing (the forecast
-situation is the present one, with the leverage breach) meets the approval test, and n.º 5 then allows no measure. -/
+/-- Finding that depends on the reading. An institution that fails only the leverage ratio buffer
+must submit a plan. If n.º 4 is the only approval test, a plan that changes nothing (the forecast
+situation is the present one, with the leverage breach) meets it, and n.º 5 then allows no measure.
+No defect if n.º 4, read with n.º 1, also asks for the requirement that was failed. -/
 theorem so_alavancagem_aprova_plano_inerte (s : SituacaoAD) (h : devePlanoAD s = true)
     (hc : s.cumpreCombinado = true) :
     s.cumpreAlavancagem = false ∧ aprovaPlanoAD s = true ∧
