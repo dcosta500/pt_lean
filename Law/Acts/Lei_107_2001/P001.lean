@@ -67,16 +67,17 @@ Context: `corpo` (the act itself).
   "deslocamento ou a demolição ilícita" and is read as the same breach.
 
 ## Findings
-* Arts. 104 a), b) and 105 d) (`sobreposicao_104_105d`): for an immovable classified as of public interest, the
-  removal or demolition outside arts. 48 and 49, and works carried out after an embargo, fall at the same time under
-  art. 104 a), b) (coima of 500 000$00 to 5 000 000$00 for natural persons, 5 000 000$00 to 100 000 000$00 for legal
-  persons) and under art. 105 d) ("quando, em qualquer dos casos, a violação respeite a bens classificados como de
-  interesse público", 350 000$00 to 3 500 000$00 and 3 500 000$00 to 20 000 000$00). Art. 104 a) covers every
-  classified immovable, so for those two limbs art. 105 d) applies to a case that art. 104 already catches with a
-  heavier frame. Depends on reading "deslocamento ou demolição ilícita" and "obras previamente embargadas" of art.
-  105 d) as the conduct of art. 104 a), b); art. 105 d) cannot be read as aimed at a smaller category, because it
-  names none that art. 104 leaves out. A reading by which the graver frame prevails makes those limbs of art. 105 d)
-  inoperative; only its export limb (art. 66 n.ºs 1 and 5) and arts. 45 n.º 3 and 51 (already in art. 105 a)) are left.
+* Arts. 104 a), b) and 105 d) (`sobreposicao_104_105d`): depends on the reading. For an immovable
+  classified as of public interest, the removal or demolition outside arts. 48 and 49, and works
+  carried out after an embargo, are in art. 104 a), b) (coima of 500 000$00 to 5 000 000$00 for
+  natural persons, 5 000 000$00 to 100 000 000$00 for legal persons) and also in art. 105 d)
+  («quando, em qualquer dos casos, a violação respeite a bens classificados como de interesse
+  público», 350 000$00 to 3 500 000$00 and 3 500 000$00 to 20 000 000$00).
+  - art. 104 a) covers every classified immovable: the same conduct falls under two frames, and if
+    the graver one prevails those two limbs of art. 105 d) have no use; only its export limb (art.
+    66 n.ºs 1 and 5) and arts. 45 n.º 3 and 51 (already in art. 105 a)) are left;
+  - art. 105 d) is the special rule for the goods of public interest, one category of the classified
+    ones, and art. 104 a), b) is left for the others. No defect.
 
 ## Observations
 * `integra55_em_territorio`: every good that conforms to art. 14 n.º 1 and is in national territory is a movable
@@ -936,7 +937,9 @@ theorem art64n1_particao (c : Contexto) :
     (especialmenteGrave104 .art64n1 c = true) ↔ (grave105 .art64n1 c = false) := by
   simp [grave105]
 
-/-- Removal or demolition of an immovable classified as of public interest: both arts. 104 a) and 105 d) apply, with different frames. -/
+/-- Finding that depends on the reading. Removal or demolition of an immovable classified as of
+public interest: both arts. 104 a) and 105 d) describe it, with different frames. No defect if art.
+105 d) is the special rule for the goods of public interest. -/
 theorem sobreposicao_104_105d (c : Contexto) (h1 : c.imovel = true) (h2 : c.classificadoOuEmVias = true)
     (h3 : c.interessePublico = true) (a : Agente) :
     enquadramentos .deslocamentoOuDemolicao c a = [coima104 a, coima105 a] ∧ coima104 a ≠ coima105 a := by

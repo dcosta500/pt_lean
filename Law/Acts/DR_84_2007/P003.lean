@@ -39,17 +39,28 @@ refusal), 88 (eligible expenses), 91 (transitional rules), 92-D (communications 
 * 91 n.º 14: offers "não preenchidas no prazo de 30 dias" are those still open after 30 days.
 
 ## Findings
-None. Observations (not counted as findings):
-* `n2c_leituras_diferem`: 63 n.º 2 c) is either universal (a student would have to show an employment link) or a
-  duplicate of n.º 5 (`n2c_leituras_coincidem`); the second reading is harmless.
-* `temporal_nao_cumprido_no_pedido`: 65-B counts the five years from the grant, but 65-D n.º 15 asks for a declaration at
-  the time of the request that the "requisito ... temporal mínimo" is met (n.º 16); only the "compromisso de honra" makes
-  that coherent (a commitment, not a statement of fact).
-* `quatro_anos_exatos`: 86 covers executions less than four years after the decision and 87 n.º 4 a) allows refusal
-  when it took place more than four years after it; at exactly four years neither applies.
-* 63 n.º 16: the window of 90 to 30 days does not cover a request made later, while n.º 14 keeps the right alive six
-  months after expiry; the regulation does not say what happens to a request in that gap.
+* `n2c_leituras_diferem`, `n2c_leituras_coincidem`: depends on the reading. 63 n.º 2 c) asks for
+  proof «da manutenção de vínculo laboral ou do exercício de atividade profissional independente»,
+  without naming a purpose of the permit.
+  - it applies to every renewal: a student would have to show an employment link;
+  - it applies to the permits «para o exercício de uma atividade profissional» of n.º 5, whose
+    requirement it repeats. The repetition is harmless. No defect.
+* `temporal_nao_cumprido_no_pedido`: depends on the reading. 65-D n.º 15 asks for a declaration «sob
+  compromisso de honra, atestando o cumprimento do requisito quantitativo e temporal mínimos»,
+  handed in with the request (n.º 16), while 65-B counts the five years «a partir da data da
+  concessão da autorização de residência».
+  - the declaration states a fact: at the time of the request the minimum time cannot have been met;
+  - the declaration is a commitment to keep the investment for that time. No defect.
 
+## Observations (not counted as findings)
+* `quatro_anos_exatos`: 86 covers executions less than four years after the decision and 87 n.º 4 a)
+  allows refusal when it took place more than four years after it; at exactly four years neither
+  applies. Not a gap: 86 is about the requests that AIMA sends and 87 about those it receives, and
+  each answers that case. At exactly four years AIMA does not ask for reimbursement, and a request
+  it receives is not refused under a).
+* 63 n.º 16: the window of 90 to 30 days does not cover a request made later, while n.º 14 keeps the
+  right alive six months after expiry. Not a gap: Lei 23/2007 article 201 answers the late request,
+  which is an offence «punível com uma coima de (euro) 75 a (euro) 300», not a ground to refuse it.
 ## Left out
 65-H (triaged: organisational). 65-D n.º 17 (competence of the conselho diretivo), n.º 18 (optional opinion), 63 n.º 13
 beyond the proof it requires, 67 n.º 4 (complementary proof "em caso de dúvida"), 74 n.º 3 (consultation of databases),
@@ -534,7 +545,9 @@ def respostaAtempada87 (rececao resposta : Date) : Bool :=
 def pagamentoAtempado87 (resposta pagamento : Date) : Bool :=
   decide (resposta ≤ pagamento ∧ pagamento ≤ addMonths resposta 3)
 
-/-- At exactly four years neither article 86 (less than four years) nor ground a) of 87 n.º 4 (more than four years) applies. -/
+/-- At exactly four years neither article 86 (less than four years) nor ground a) of 87 n.º 4 (more
+than four years) applies. Not a gap: they rule requests in opposite directions, those that AIMA
+sends and those it receives. -/
 theorem quatro_anos_exatos :
     let decisao : Date := ⟨2020, 3, 1⟩
     let execucao : Date := ⟨2024, 3, 1⟩

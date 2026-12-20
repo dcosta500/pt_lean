@@ -44,8 +44,12 @@ Articles 32, 33, 34-A (n.º 6), 36, 39, 40, 43, 44, 45, 46, 47, 52, 57, 59, 60, 
   reading `reducoesSobrePenasDoN1` applies the reductions to the limits of n.º 1, `soCoimas` takes the words literally.
 
 ## Findings
-* `n2_implicado_por_n1_46`: art. 46 n.º 2 is implied by n.º 1 when both name the same category of
-  works.
+* `n2_implicado_por_n1_46`: depends on the reading. Art. 46 n.º 1 asks for 10 % and n.º 2 for half
+  of that percentage, of the same category of works.
+  - both are measured on the same programme service: n.º 2 is implied by n.º 1 and adds nothing;
+  - n.º 1 binds «Os operadores de televisão» for their programming as a whole, and n.º 2 each of «Os
+    serviços de programas […] classificados como generalistas»: an operator may reach the 10 % with
+    another service, and n.º 2 then still asks for 5 % in the generalist one. No defect.
 * `literal_sem_efeito_util_74`: art. 74 n.os 2 and 3 have nothing to reduce under the literal reading.
 * `leitura_sobreEmissao_nao_exige_portugal` and `leitura_sobreQuota_exige_portugal`: art. 44 n.º 5
   has two readings that decide whether the 20 % quota of n.º 3 may be met without any Portuguese programme.
@@ -345,7 +349,9 @@ def cumpre46n2 (coberturaNacional generalista : Bool) (baseMin obrasMin : Nat) :
 /-- Source: Lei 27/2007 [corpo] art. 46 n.º 3 (vigor 2021-02-17). Only the first five exhibitions of each work count (same rule as art. 44 n.º 4). -/
 def exibicoesContabilizaveis46 (duracoes : List Nat) : Nat := (duracoes.take 5).sum
 
-/-- When n.º 2 names the same category of works as n.º 1 (as the text of 2021 does), a service that meets n.º 1 meets n.º 2: n.º 2 adds nothing. -/
+/-- Finding that depends on the reading. When n.º 2 names the same category of works as n.º 1 (as
+the text of 2021 does) and both are measured on the same service, a service that meets n.º 1 meets
+n.º 2: n.º 2 adds nothing. No defect if n.º 1 is measured on all the services of the operator. -/
 theorem n2_implicado_por_n1_46 (c g : Bool) (b x : Nat) (h : cumpre46n1 c b x = true) :
     cumpre46n2 c g b x = true := by
   cases c <;> cases g <;> simp_all [cumpre46n1, cumpre46n2] <;> omega
