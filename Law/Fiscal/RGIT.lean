@@ -636,12 +636,9 @@ structure Frame where
   grave : Bool
   deriving Repr, DecidableEq
 
-/-- Sources: Lei 15/2001 [anexo] arts. 113 (vigor 2012-01-01), 114 n.º 6 (2012-01-01), 115
-(2012-01-01), 116 (2019-10-01), 117 (2026-06-08), 118 n.º 3 (2012-01-01), 119 (2019-10-01), 119-A
-(2012-01-01), 119-B (2026-06-08), 120 (2017-01-01), 121 (1900-01-01), 122, 123 (1900-01-01), 124
-(2017-07-01), 125, 125-A, 125-B, 126, 127 (1900-01-01), 128 (2021-02-27), 129 (2020-09-01): every
-"coima de (euro) X a (euro) Y" with fixed amounts; 119 n.º 2 / 119-A n.º 2 quartered, 118 n.º 3 halved. -/
-def coimaTable : List Frame := [
+/-- Source: Lei 15/2001 [anexo] arts. 113, 114 n.º 6, 115 (vigor 2012-01-01), 116 (2019-10-01), 117
+(2026-06-08), 118 n.º 3 (2012-01-01). First rows of `coimaTable`. -/
+def coimaTable113to118 : List Frame := [
   ⟨"113", "1", 37500, 7500000, false⟩,
   ⟨"114", "6", 7500, 200000, false⟩,
   ⟨"115", "", 7500, 150000, false⟩,
@@ -659,6 +656,12 @@ def coimaTable : List Frame := [
   ⟨"117", "10b", 100000, 2250000, false⟩,
   ⟨"117", "12", 50000, 2250000, false⟩,
   ⟨"118", "3", 37500, 1875000, false⟩,
+]
+
+/-- Source: Lei 15/2001 [anexo] arts. 119 (vigor 2019-10-01), 119-A (2012-01-01), 119-B
+(2026-06-08), 120 (2017-01-01), 121 to 123 (1900-01-01), 124 (2017-07-01), 125 to 127
+(1900-01-01), 128 (2021-02-27), 129 (2020-09-01). Last rows of `coimaTable`. -/
+def coimaTable119to129 : List Frame := [
   ⟨"119", "1", 37500, 2250000, false⟩,
   ⟨"119", "2", 9375, 562500, false⟩,
   ⟨"119", "4", 3500, 75000, false⟩,
@@ -688,6 +691,14 @@ def coimaTable : List Frame := [
   ⟨"129", "1", 27000, 2700000, false⟩,
   ⟨"129", "2", 18000, 450000, false⟩,
   ⟨"129", "3", 18000, 450000, false⟩ ]
+
+/-- Sources: Lei 15/2001 [anexo] arts. 113 (vigor 2012-01-01), 114 n.º 6 (2012-01-01), 115
+(2012-01-01), 116 (2019-10-01), 117 (2026-06-08), 118 n.º 3 (2012-01-01), 119 (2019-10-01), 119-A
+(2012-01-01), 119-B (2026-06-08), 120 (2017-01-01), 121 (1900-01-01), 122, 123 (1900-01-01), 124
+(2017-07-01), 125, 125-A, 125-B, 126, 127 (1900-01-01), 128 (2021-02-27), 129 (2020-09-01): every
+"coima de (euro) X a (euro) Y" with fixed amounts; 119 n.º 2 / 119-A n.º 2 quartered, 118 n.º 3 halved. -/
+def coimaTable : List Frame :=
+  coimaTable113to118 ++ coimaTable119to129
 
 /-- Art. 23 n.ºs 2–4: grave iff abstract maximum > 15 000 € or expressly qualified. -/
 def Frame.isGrave (f : Frame) : Bool := decide (1500000 < f.hi) || f.grave
