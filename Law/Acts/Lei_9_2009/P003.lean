@@ -56,7 +56,9 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   for n.º 2, the circumstances limit the authority's duty to give the same effect to titles, which
   is what they are about ("no território nacional"). If it is kept as written, they limit the
   proposals of n.º 3 and not that duty, and the reference is not wrong. Both readings are defined;
-  nothing in the article corrects the reference.
+  nothing in the article corrects the reference. N.º 6 b) repeats the offset: «as situações
+  abrangidas pelo número anterior» points to n.º 5 (specialisations), while the situations to be
+  justified look like the circumstances of n.º 4. It is not formalized.
 
 ## Notes (not findings)
 * 46.º-B n.º 3 («condições previstas no número anterior», where the conditions are in n.º 1) and

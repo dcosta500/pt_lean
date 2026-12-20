@@ -280,7 +280,8 @@ nas alíneas a) e b) do n.º 8", read literally: tranches a) + b) of the co-fina
 def relocationLiteral (cofinancing : Int) : Int :=
   cofinancing * trancheRate .onContract + cofinancing * trancheRate .onReceipts
 
-/-- The same support under the corrected reference (n.º 7 a) and b)): the whole co-financing, same units. -/
+/-- The same support under the other reading of n.º 14 (n.º 7 a) and b)): the whole co-financing,
+same units. -/
 def relocationIntended (cofinancing : Int) : Int := cofinancing * 100000
 
 /-- Finding, if n.º 14 is taken to the letter: it then gives only 90 % of the co-financing of the
@@ -289,7 +290,8 @@ theorem relocation_literal_lt_intended (c : Int) (h : 0 < c) :
     relocationLiteral c < relocationIntended c ∧ relocationLiteral c = c * 90000 := by
   simp only [relocationLiteral, relocationIntended, trancheRate]; constructor <;> omega
 
-/-- Readings of the n.º 16 cross-reference. -/
+/-- Readings of the n.º 16 cross-reference: `.literal` follows the citation as printed and is kept
+only for comparison; `.corrected` is the cap that «comparticipação mensal» identifies. -/
 inductive Reading | literal | corrected
   deriving DecidableEq, Repr
 
@@ -300,6 +302,7 @@ def rentMaxMonths : Reading → Option Nat
   | .literal => none
   | .corrected => some 60
 
+/-- The five-year cap exists only under `.corrected`; `.literal` is there only for comparison. -/
 theorem rent_cap_only_under_corrected_reading :
     rentMaxMonths .literal = none ∧ rentMaxMonths .corrected = some 60 := ⟨rfl, rfl⟩
 

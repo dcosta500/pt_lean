@@ -29,10 +29,11 @@ dentists), 35 (veterinary), 36 (acquired rights of veterinarians), 37 (midwife),
 ## Findings
 * `Art38.n2_literal_not_the_practice_year` : art. 38 n.º 2 says the certificate of satisfactory practice is the one
   "referido nas alíneas b) e d) do número anterior", but the year of practice is in alínea c), alínea d) is revoked and
-  alínea b) has no practice period. The reference is out of date: alínea c) itself says the practice
-  is "certificada nos termos do número seguinte", so the certificate is the one of alínea c), and a
-  title under c) does require it. The `.literal` reading of the module applies the two letters as
-  written and leaves out those words of alínea c); it is there for comparison only.
+  alínea b) has no practice period. The reference does not correspond to alínea c), and the text of
+  art. 38 does not say why. Alínea c) itself says the practice is "certificada nos termos do número
+  seguinte", so the certificate is the one of alínea c), and a title under c) does require it. The
+  `.literal` reading of the module applies the two letters as written and leaves out those words of
+  alínea c); it is there for comparison only.
 * `Art25.gap_on_2006_01_01`: depends on the reading. Art. 25 n.º 2 a) is for the titles issued
   «antes de 1 de Janeiro de 2006» (two years) and b) for those «emitidos após a data referida na
   alínea anterior» (three years).

@@ -843,8 +843,9 @@ theorem art79_n8_intended :
     zoneLosesRegime .intended 61 false = true ∧ zoneLosesRegime .intended 60 false = false ∧
     zoneLosesRegime .intended 61 true = false := by decide
 
-/-- Read literally, n.º 6 leaves out the zone of an SRU that does not meet the conditions of n.º 3, which the intended
-reading covers. -/
+/-- Read literally, n.º 6 leaves out the zone of an SRU that does not meet the conditions of
+n.º 3, which the intended reading covers. This is the effect of the citation as printed, not a
+reading proposed. -/
 theorem art79_n6_literal_narrower :
     zoneUnderApprovalDuty .literal true false = false ∧ zoneUnderApprovalDuty .intended true false = true := by decide
 
