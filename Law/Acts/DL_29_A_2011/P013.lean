@@ -60,12 +60,17 @@ Janeiro de 2011"; art. 91 (read): "entra em vigor no dia seguinte ao da sua publ
 * 3 n.º 4 limits the release of February 2011 funds, a month that ended before publication; with the finding below.
 
 ## Findings
-* 3 n.os 1 and 5: «são registadas nos sistemas informáticos da [DGO] até 17 de Janeiro de 2011» and «O não
-  cumprimento ... tem como consequência a não autorização da transição dos saldos de gerência de 2010». The deadline
-  expired before the decree was approved (2011-01-20), published (2011-03-01) or in force (2011-03-02)
-  (`prazo3_anterior_aprovacao_e_vigor`), so the sanction of n.º 5 attaches to conduct completed before the rule
-  existed and compliance was impossible for anyone relying on the decree. Depends on reading n.º 1 as a duty created
-  by this decree (if a prior instrument imposed the same date, only the n.º 5 sanction is retroactive).
+* `prazo3_anterior_aprovacao_e_vigor`: depends on the reading. Art. 3 n.º 1 says that the cativações
+  «são registadas nos sistemas informáticos da Direcção-Geral do Orçamento (DGO) até 17 de Janeiro
+  de 2011», and n.º 5 punishes the breach by some services with «a não autorização da transição dos
+  saldos de gerência de 2010». That date is before the approval (2011-01-20), the publication
+  (2011-03-01) and the entry into force (2011-03-02). Art. 90 says that the decree «produz efeitos a
+  1 de Janeiro de 2011», which covers the date. The act implements the 2011 budget: it has no
+  effects today.
+  - n.º 1 creates the duty: its deadline was over before the rule existed, and the sanction of n.º 5
+    falls on past conduct;
+  - n.º 1 confirms a duty that the services already had by an earlier instruction, with the
+    retroactive effect of art. 90. No defect.
 
 ## Left out
 2 n.º 1 content of DL 155/92 art. 57 n.º 1 (not read); 4 n.º 4 and 5 n.º 1 content of the plan; 9 n.º 3 priority
@@ -165,8 +170,9 @@ not comply with the article is refused the transition of its 2010 balances. -/
 def transicaoSaldos2010Autorizavel3 (apenasReceitasProprias cumpriu : Bool) : Bool :=
   !apenasReceitasProprias || cumpriu
 
-/-- Finding: the n.º 1 deadline (to which n.º 5 attaches the sanction) lies before approval, publication and entry
-into force of the decree. -/
+/-- Finding that depends on the reading: if art. 3 n.º 1 creates the duty, its deadline (to which
+n.º 5 attaches the sanction) lies before the approval, publication and entry into force of the
+decree. No defect if it confirms an earlier duty, with the effects of art. 90. -/
 theorem prazo3_anterior_aprovacao_e_vigor :
     registoCativos3 < aprovacao ∧ registoCativos3 < publicacao ∧ registoCativos3 < entradaEmVigor := by
   decide +kernel

@@ -33,11 +33,12 @@ import Law.Common
 * Coima frames are `(min, max)` in cents; "por cada máquina" frames are multiplied by the number of machines.
 
 ## Findings
-* 45 n.º 2 triples "o montante da coima estabelecida nos termos da alínea a) do n.º 1 do artigo 47.º", but 47 n.º 1
-  a) punishes breaches of the duties in art. 8 (guarda-nocturno, an article revoked in the DB); the coima for
-  breaches of chapter XI is 47 n.º 1 n). Read literally, the tripling for failing to execute the cover within the
-  deadline lands on a frame (30-170 €) that does not apply to the offender, so the escalation rule has no operative
-  base for chapter XI. `tripledFrame_not_chapterXI`, `chapterXI_offence_frame`.
+* `tripledFrame_not_chapterXI`, `chapterXI_offence_frame`: art. 45 n.º 2 has the wrong reference. It
+  triples «O montante da coima estabelecida nos termos da alínea a) do n.º 1 do artigo 47.º» when
+  the cover is not executed in time, but that alínea punishes the duties of art. 8 (revoked by Lei
+  105/2015). Art. 45 belongs to chapter XI, whose coima is in alínea n): «O não cumprimento dos
+  deveres resultantes do capítulo XI». Only the reference is wrong, a) for n): it is not claimed
+  that the increase has no basis.
 
 ## Notes
 * 47 n.º 1 a)-c) refer to art. 8 and art. 5, both revoked in the DB (guarda-nocturno). 47 n.º 1 b)-c) cite
@@ -236,11 +237,13 @@ def tripledFrameLiteral : Frame :=
 /-- Source: DL 310/2002 [corpo] art. 47 n.º 1 n) (vigor 2012-08-30). Offence punishing breaches of the duties of chapter XI (covers of excavations, art. 44-45). -/
 def chapterXIOffence : Offence47 := .n_chapterXI
 
-/-- Breaches of chapter XI are punished under al. n), not al. a). -/
+/-- The alínea that should be named: breaches of chapter XI are punished under n), not under a). -/
 theorem chapterXI_offence_frame : frame47 chapterXIOffence = ⟨eur 80, eur 250⟩ ∧ chapterXIOffence ≠ .a_art8 := by
   decide
 
-/-- Finding: the literally tripled frame (90-510 €) is not three times the chapter XI frame (240-750 €). -/
+/-- Finding: the reference of art. 45 n.º 2 to alínea a) is wrong. The theorem proves that the
+triple of the printed alínea (90-510 €) is not the triple of the chapter XI frame (240-750 €); it is
+not claimed that the increase has no basis. -/
 theorem tripledFrame_not_chapterXI :
     tripledFrameLiteral = ⟨eur 90, eur 510⟩ ∧
     tripledFrameLiteral ≠ ⟨3 * (frame47 .n_chapterXI).lo, 3 * (frame47 .n_chapterXI).hi⟩ := by

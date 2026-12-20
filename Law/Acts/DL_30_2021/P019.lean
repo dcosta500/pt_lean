@@ -65,11 +65,15 @@ import Law.Common
   (`participation_floors`).
 
 ## Findings
-* art. 11 n.º 5 vs art. 27 n.º 3: the preference of a prior-evaluation holder lapses one year after the
-  contract term if no request is made, while art. 27 n.º 1/3 (which expressly covers prior-evaluation holders)
-  keeps the right to request the concession for two years and keeps the area unavailable until then
-  (`prior_eval_window_conflict`). Depends on reading the art. 11 "preferência" as the same right as the
-  art. 27 right of the discoverer to request the concession.
+* `prior_eval_window_conflict`: depends on the reading. Art. 11 n.º 5 says that «A preferência
+  decorrente dos direitos de avaliação prévia caduca» if the rights are not requested «no prazo de
+  um ano após o termo da vigência do contrato»; art. 27 n.º 3 (wording of Lei 10/2022) says that «O
+  direito a requerer a concessão caduca no prazo de dois anos após o termo dos contratos», and n.º 1
+  includes the holders of a prior evaluation. No provision says whether the two are the same right.
+  - they are the same right, with two periods: between one and two years after the term it has
+    lapsed under art. 11 and still exists under art. 27, which keeps the area unavailable;
+  - they are two rights, the preference over others and the right to request the concession, each
+    with its own period. No defect.
 * art. 17 n.º 4: "A desconformidade com instrumentos de gestão territorial não impede a prossecução do
   procedimento nos termos previstos no n.º 12 do artigo 14.º" — after Lei 10/2022 the IGT rule is art. 14
   n.º 13; n.º 12 is the forced exclusion of area on municipal unfavourable opinion. Read literally, the
@@ -558,9 +562,10 @@ def concessionRightLapsed (monthsAfterTerm : Nat) : Bool := decide (24 ≤ month
 /-- Source: DL 30/2021 [decreto] art. 27 n.º 5 (vigor 2022-01-13). AIA authority always consulted on the need for AIA. -/
 def concessionAiaConsultRequired : Bool := true
 
-/-- Finding: for a prior-evaluation holder who gave timely notice and has not yet filed, between month 12 and
-month 24 after the term art. 11 n.º 5 says the preference has lapsed while art. 27 n.º 3 keeps the right to
-request the concession alive. Without timely notice the gap spans the whole two years. -/
+/-- Finding that depends on the reading: if the preference of art. 11 n.º 5 and the right of art. 27
+n.º 3 are the same right, for a prior-evaluation holder who gave timely notice and has not yet filed
+it has lapsed and still exists between month 12 and month 24 after the term; without timely notice,
+for the whole two years. No defect if they are two rights. -/
 theorem prior_eval_window_conflict :
     (∀ m, 12 ≤ m → m < 24 →
       priorEvalPreferenceLapsed true false m = true ∧ concessionRightLapsed m = false) ∧

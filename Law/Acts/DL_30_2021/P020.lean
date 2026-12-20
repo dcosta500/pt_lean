@@ -46,14 +46,19 @@ Triaged: none.
   art. 18 n.º 3 (halving, `Law.Coimas.attenAllows`). A negligent attempt is not modelled as a double halving.
 
 ## Findings
-* Art. 62 n.º 10: «um valor de matéria coletável inferior em 150 % do valor do encargo». Read literally (lower *by*
-  150 % of the charge, i.e. below −50 % of it), no non-negative IRC taxable amount qualifies, so the exemption can
-  never apply (`isento62_literal_vazio`); the reading "inferior a 150 %" gives it effect (`isento62_leituras_diferem`).
-  Depends on reading "em" literally and on the matéria coletável being non-negative.
-* Art. 69 n.º 1 d) punishes as muito grave the breach of art. 32 n.º 3 b) («Manter a exploração em estado de
-  laboração, salvo se a suspensão da mesma tiver sido previamente autorizada»), while n.º 2 e) punishes as grave «A
-  suspensão não autorizada da exploração». The same conduct falls in two classes with different frames
-  (`suspensao_dupla_qualificacao`). Depends on reading a breach of 32 n.º 3 b) as an unauthorised suspension.
+* `isento62_literal_vazio`, `isento62_leituras_diferem`: art. 62 n.º 10 has a writing error. It
+  exempts from the charge the holder with «um valor de matéria coletável inferior em 150 % do valor
+  do encargo de exploração»; nothing can be lower by 150 %, and only a limit of 150 % of the charge
+  makes sense, so the preposition «em» is wrong. Only the writing error is claimed, not that the
+  exemption never applies.
+* `suspensao_dupla_qualificacao`: depends on the reading. Art. 69 n.º 1 d) punishes as muito grave
+  the breach of art. 32 n.º 3 b), «Manter a exploração em estado de laboração, salvo se a suspensão
+  da mesma tiver sido previamente autorizada»; art. 69 n.º 2 e) punishes as grave «A suspensão não
+  autorizada da exploração, nos termos previstos nos artigos 43.º e 44.º».
+  - an unauthorized suspension is the same conduct in both alíneas: it falls in two classes, with
+    different frames, and the act does not say which prevails;
+  - n.º 2 e) is the special rule for the suspension of arts. 43 and 44, and only it applies. No
+    defect.
 
 ## Notes (not findings)
 * Art. 28 n.º 5 counts the consultations "No prazo referido no n.º 2", but n.º 2 is revoked in the DB text: the
@@ -514,11 +519,14 @@ def isento62Literal (materiaColetavel encargo : Int) : Prop := 2 * materiaColeta
 below 150 % of the charge. -/
 def isento62Corretiva (materiaColetavel encargo : Int) : Prop := 2 * materiaColetavel < 3 * encargo
 
-/-- FINDING: literally, no non-negative taxable amount ever qualifies. -/
+/-- Finding: art. 62 n.º 10 has a writing error, the preposition «em». The theorem proves that the
+printed words admit no non-negative taxable amount; it is not claimed that the exemption never
+applies. -/
 theorem isento62_literal_vazio (mc enc : Int) (hmc : 0 ≤ mc) (henc : 0 ≤ enc) : ¬ isento62Literal mc enc := by
   unfold isento62Literal; omega
 
-/-- The readings differ: under the corrective one, a zero taxable amount and a positive charge exempt. -/
+/-- Why the error matters: with a limit of 150 % of the charge, a zero taxable amount and a positive
+charge exempt; with the printed words they do not. -/
 theorem isento62_leituras_diferem : isento62Corretiva 0 1 ∧ ¬ isento62Literal 0 1 := by
   unfold isento62Corretiva isento62Literal; omega
 
@@ -585,8 +593,9 @@ suspension by a concessionaire fulfils. -/
 def alineasSuspensao69 (suspensaoNaoAutorizada : Bool) : List Alinea69 :=
   if suspensaoNaoAutorizada then [.n1d_art32n3b, .n2e_suspensaoNaoAutorizada] else []
 
-/-- FINDING: an unauthorised suspension fulfils both alíneas, whose frames disagree: for a legal person 12 000 € is
-admissible only as grave, 40 000 € only as muito grave. -/
+/-- Finding that depends on the reading: if an unauthorized suspension fulfils both alíneas, their
+frames disagree: for a legal person 12 000 € is admissible only as grave, 40 000 € only as muito
+grave. No defect if art. 69 n.º 2 e) is the special rule. -/
 theorem suspensao_dupla_qualificacao :
     alineasSuspensao69 true = [.n1d_art32n3b, .n2e_suspensaoNaoAutorizada] ∧
     coimaAdmissivel69 (classe69 .n2e_suspensaoNaoAutorizada) .coletiva false false 1200000 ∧

@@ -30,11 +30,13 @@ under 16, 60/40 split), 28 (entry into force).
   not say how to round).
 
 ## Findings
-* Art. 21 n.º 1 d) ("utilização de uma estação sem a necessária supervisão, nos casos previstos no n.º 2 do
-  artigo 8.º") is declared a contraordenação but is in none of the class lists of n.ºs 2-4, so no coima frame of
-  n.ºs 5-7 applies to it (`alineaD_unclassified`, `only_d_unclassified`, `alineaD_no_frame`). Lei 99/2009 art. 6
-  (cited by art. 24 n.º 3) only names the three classes and gives no default; its art. 1 n.º 2 even requires a
-  "coima" to be "cominada". Depends on reading n.ºs 2-4 as the exhaustive classification.
+* `alineaD_unclassified`, `only_d_unclassified`, `alineaD_no_frame`: art. 21 n.º 1 d) has no class.
+  «A utilização de uma estação sem a necessária supervisão, nos casos previstos no n.º 2 do artigo
+  8.º» is a contraordenação, but it is the only alínea in force that n.ºs 2 to 4 do not classify, so
+  the frames of n.ºs 5 to 7 do not reach it. Only the missing class is claimed, not that no coima
+  applies: art. 24 n.º 3 refers, «subsidiariamente», to DL 433/82, whose art. 17 has limits that
+  apply «Se o contrário não resultar de lei». The wording is the one of Lei 22/2026, which is not in
+  the database: the omission may come only from the consolidated text.
 
 ## Notes (not findings)
 * Art. 19 n.º 1 b) charges a fee for CAN issued "de acordo com os procedimentos a que se refere o n.º 12 do artigo
@@ -416,11 +418,15 @@ def applicableFrame (off : Offence) (who : Offender) (attemptOrNegligence : Bool
     let (lo, hi) := frame s who
     if attemptOrNegligence then (lo / 2, hi / 2) else (lo, hi)
 
-/-- Finding: alínea d) (unsupervised use by an under-16, art. 8 n.º 2) has no class. -/
+/-- Finding: alínea d) (unsupervised use by an under-16, art. 8 n.º 2) has no class in n.ºs 2 to
+4. -/
 theorem alineaD_unclassified : classOf .d = none := rfl
 
+/-- It is the only alínea without a class. -/
 theorem only_d_unclassified : allOffences.filter (fun off => (classOf off).isNone) = [.d] := by decide
 
+/-- Without a class, the frames of n.ºs 5 to 7 do not reach alínea d). It is not claimed that no
+coima applies: art. 24 n.º 3 refers to DL 433/82, whose art. 17 has supplementary limits. -/
 theorem alineaD_no_frame (w : Offender) (n : Bool) : applicableFrame .d w n = none := rfl
 
 /-- Every frame has max = 10 × min, and halving is exact. -/

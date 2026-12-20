@@ -3,8 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 309/2009 (procedure for classifying immovable cultural property, ZEP, PPS) — batch 007
 
+## Articles formalized
 Articles formalized (context `corpo`): 7, 8, 9, 17, 22, 25, 26, 28, 34, 42, 45, 51, 52, 68, 69, 72, 78.
-Triaged: none (empty triage file `results/triage/DL_309_2009_007.jsonl`).
 
 ## Modelling choices and readings
 * Periods in days ("no prazo de N dias") are abstract day counts measured from the trigger the article names
@@ -37,14 +37,16 @@ Triaged: none (empty triage file `results/triage/DL_309_2009_007.jsonl`).
 * Art. 9 n.º 3 "ou o seu o número" is a typo in the text.
 
 ## Findings
-* Art. 34 n.º 3 «Após o prazo de 120 dias ou após a prorrogação previstos no n.º 1, considera-se que o procedimento
-  caducou»: n.º 1 creates no 120-day period, only a 120-day cap on the extension. Read literally, a procedure with no
-  extension lapses only 120 days after the denunciation of the mora, which contradicts the 60 days of Lei 107/2001
-  art. 24 n.º 5 (`literal_no_extension_differs_from_lei107`), and any extension can then only shorten the time to
-  decide (`literal_extension_never_adds_time`), making the reasoned dispatch of n.º 1 and the ministerial approval of
-  n.º 5 pointless. Under the coordinated reading (60 days, or the extension end) an extension does add time
-  (`coordinated_extension_can_add_time`). Depends on reading "prazo de 120 dias" as a period that runs without any
-  extension.
+* `literal_no_extension_differs_from_lei107`, `literal_extension_never_adds_time`,
+  `coordinated_extension_can_add_time`: depends on the reading. Art. 34 n.º 3 says that «Após o
+  prazo de 120 dias ou após a prorrogação previstos no n.º 1, considera-se que o procedimento
+  caducou»; n.º 1 only has the 120 days as the «limite máximo» of an extension. Lei 107/2001 art. 24
+  n.º 5 requires a decision within 60 days of the denunciation of the mora, «em idêntico prazo, sob
+  pena de caducidade do procedimento», and does not mention an extension.
+  - literal: the 120 days also run without an extension, so the procedure lapses at day 120 and not
+    at day 60, against the law, and an extension can never add time;
+  - coordinated with the law: 60 days without an extension, and up to 120 only with one, which then
+    adds time. No defect.
 
 ## Left out
 Art. 9 n.º 2 and art. 45 n.º 5 (publication in the 2.ª série, encoded only as the publication branch), art. 22 n.º 2,
@@ -258,18 +260,20 @@ def lapseDayLiteral (extensionEnd : Option Nat) : Nat :=
 def mayReopen (g : Grade) (expressGrounds ministerApproved : Bool) : Bool :=
   expressGrounds && (!needsMinisterialApproval g || ministerApproved)
 
-/-- Finding (literal reading): with no extension the procedure lapses at day 120, not at day 60 as Lei 107/2001
-    art. 24 n.º 5 requires. -/
+/-- Finding that depends on the reading: on the literal reading of art. 34 n.º 3, with no extension
+the procedure lapses at day 120, not at day 60 as Lei 107/2001 art. 24 n.º 5 requires. No defect on
+the coordinated reading, which gives 60 days. -/
 theorem literal_no_extension_differs_from_lei107 :
     lapseDayLiteral none = 120 ∧ lapseDayCoordinated none = 60 := ⟨rfl, rfl⟩
 
-/-- Finding (literal reading): a valid extension never gives more time than having no extension at all. -/
+/-- On the same literal reading, a valid extension never gives more time than having no extension at
+all. -/
 theorem literal_extension_never_adds_time (g : Grade) (r a : Bool) (e : Nat)
     (h : validExtension g r a e = true) : lapseDayLiteral (some e) ≤ lapseDayLiteral none := by
   simp [validExtension, Bool.and_eq_true, decide_eq_true_eq] at h
   simp [lapseDayLiteral]; omega
 
-/-- Under the coordinated reading an extension can add up to 60 days. -/
+/-- On the coordinated reading, which has no defect, an extension can add up to 60 days. -/
 theorem coordinated_extension_can_add_time :
     validExtension .municipalInterest true false 120 = true ∧
     lapseDayCoordinated none < lapseDayCoordinated (some 120) := by decide
