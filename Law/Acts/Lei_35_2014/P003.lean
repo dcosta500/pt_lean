@@ -46,8 +46,9 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
   same n.º 4 does say that every decision is made "no prazo máximo de 30 dias", so the gap is in the starting date, not
   in the existence of a period. Taking the three listed dates as the only ones, no day can be shown to be late and the
   forfeiture of n.º 6 cannot be established for such a decision (`discordancia_nunca_caduca`). It depends on taking the
-  three cases as exhaustive; counting from receipt by analogy closes the gap (`prazo_por_analogia`), and the 18 months
-  of 178 n.º 5 still apply.
+  three cases as exhaustive; counting from receipt by analogy closes the gap
+  (`prazo_por_analogia_sem_data`) and leaves the other cases as they are (`prazo_por_analogia`), and
+  the 18 months of 178 n.º 5 still apply.
 
 ## Other results worth knowing (not defects)
 * `desconto13_exige_sete_meses`, `desconto13_deixa_nove`: the 13 days a year of 135 n.º 1 need seven months, and taken
@@ -946,6 +947,11 @@ def limiteDecisaoPorAnalogia (p : Percurso) : Nat := (limiteDecisao p).getD (p.r
 /-- That reading changes only the case without a starting date. -/
 theorem prazo_por_analogia (p : Percurso) (l : Nat) (h : limiteDecisao p = some l) :
     limiteDecisaoPorAnalogia p = l := by simp [limiteDecisaoPorAnalogia, h]
+
+/-- Where n.º 4 gives no starting date, that reading ends the period 30 days after receipt. -/
+theorem prazo_por_analogia_sem_data (p : Percurso) (h : limiteDecisao p = none) :
+    limiteDecisaoPorAnalogia p = p.rececao + 30 := by
+  simp [limiteDecisaoPorAnalogia, h]
 
 /-- Without new inquiries, a decision that has not lapsed comes at most 70 days after receipt if there is a starting date. -/
 theorem decisao_maximo_70 (p : Percurso) (d : Nat) (hn : p.novasDiligencias = none) (hs : limiteDecisao p ≠ none)
