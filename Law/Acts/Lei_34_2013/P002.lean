@@ -42,9 +42,10 @@ and distribution, by reference to art. 61), 64 (transitional equivalences and va
 * 68 n.º 4 and 5: renewal date is "dia e mês da data da sua emissão" in 2013 (n.º 4: the title reaches five years or more in 2013,
   i.e. emitted in 2008 or before) or in the year it completes five years (n.º 5: emitted later).
 * 59 n.º 1 f) and n.º 2 e) both cite art. 19 n.º 6, which binds "a entidade responsável pela gestão
-  do espaço ou do evento"; f) names only "o promotor do evento". Read as special rule against
-  general one (`gravidade19n6`): muito grave for the promoter, grave for the manager of a space.
-  So `gravidade_19_n6` is not a finding.
+  do espaço ou do evento"; f) names only "o promotor do evento". For the promoter both apply, and
+  the text does not say which prevails. `gravidade19n6` is a reading, not a rule of the article: f)
+  is the special rule, so muito grave for the promoter and grave for the manager of a space. The
+  overlap (`gravidade_19_n6`) is reading-dependent, resolved by specialty, and not listed below.
 * 68 n.º 6: before 1 January 2015 the training is not required; an equivalence that the PSP
   recognised "até à referida data" (read inclusive) stands in for it afterwards.
 
@@ -56,7 +57,9 @@ and distribution, by reference to art. 61), 64 (transitional equivalences and va
   2013 is a date before the law entered into force (`prazo_68n4_antes_da_vigencia`). Depends on reading the deadline as a hard date.
 
 ## Left out
-54 n.º 3 amounts, competence details of the entities of art. 55 (input), 61 n.º 6 (register), 59 n.º 8, the content of art. 5,
+54 n.º 3 amounts, competence details of the entities of art. 55 (input), 61 n.º 6 (register),
+61-A n.º 1 (the Direção Nacional da PSP as the market-control entity that receives and handles the
+complaints about private security), 59 n.º 8, the content of art. 5,
 the articles cited by 59 as breached (their duties), 64 n.º 1 and 2 effects on the type of title beyond the letter, and revoked paragraphs.
 -/
 
@@ -486,12 +489,15 @@ def cobravelDaCaucao (coima caucao : Cents) : Cents := min coima caucao
 
 /-- Source: Lei 34/2013 [decreto] art. 61-A n.º 2 (vigor 2019-09-06). A coima process raised
 under DL 156/2005 art. 9 n.º 1 is instructed by the GNR or the PSP when it concerns private
-security. -/
+security. For any other process `false` means that this law does not assign the competence, not that
+the entity lacks it under DL 156/2005. -/
 def competenteInstrucaoReclamacao (e : Entidade) (relacionadaSegurancaPrivada : Bool) : Bool :=
   relacionadaSegurancaPrivada && competenteInstrucao e
 
 /-- Source: Lei 34/2013 [decreto] art. 61-A n.º 3 (vigor 2019-09-06). In those processes the
-secretário-geral do MAI applies the coimas and accessory sanctions, and may delegate. -/
+secretário-geral do MAI applies the coimas and accessory sanctions, and may delegate. For any other
+process `false` means that this law does not assign the competence, not that the entity lacks it
+under DL 156/2005. -/
 def competenteAplicacaoReclamacao (e : Entidade)
     (relacionadaSegurancaPrivada delegadoPeloSecretarioGeral : Bool) : Bool :=
   relacionadaSegurancaPrivada && competenteAplicacao e delegadoPeloSecretarioGeral
