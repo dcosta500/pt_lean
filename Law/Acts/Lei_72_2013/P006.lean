@@ -42,10 +42,13 @@ defence), 178 (postponement of a hearing of witnesses), 181 (contents of the dec
   corresponding day.
 
 ## Findings
-* 167 n.ºs 4 and 5 (`pagamento_vence_antes_do_requerimento`, `exemplo_pagamento_antes`): the creditor may ask for the vehicle
-  until 20 days after his own notification, but must pay within eight days of the end of the holder's period. If he is notified
-  late, the time to pay ends while he may still file the request. It depends on reading "prazos a que se refere o artigo
-  anterior" as the holder's; no rule found in 165 to 168 says when the creditor must be notified.
+* 167 n.ºs 4 and 5 (`pagamento_vence_antes_do_requerimento`, `exemplo_pagamento_antes`; depends on
+  the reading): the creditor may ask for the vehicle until 20 days after his own notification, but
+  must pay within eight days of the "termo do último dos prazos a que se refere o artigo anterior".
+  If those are the holder's periods, as modelled, and he is notified late, the time to pay ends
+  while he may still file the request; no rule found in 165 to 168 says when the creditor must be
+  notified. If the "último dos prazos" is the latest of those of n.º 4 (the holder's and the
+  creditor's), the time to pay always ends after the time to ask.
 * 181 n.º 3 b) and 183 n.º 2 (`aviso181_mais_curto_que_183`): the decision must tell the arguido that he may ask for instalments
   within the 15 business days to pay, but 183 n.º 2 lets him ask until the file is sent to court for enforcement. It depends on
   reading the notice of 181 n.º 3 b) as the exact period and not as a minimum; on the other reading there is no conflict.
@@ -132,7 +135,8 @@ def entregaAoCredor167 (C : Cal) (notifCredor limiteTitular : Nat)
 removal and deposit and those he bears as fiel depositário. -/
 def regresso167 (remocaoEDeposito comoFielDepositario : Cents) : Cents := remocaoEDeposito + comoFielDepositario
 
-/-- The time to pay ends before the time to ask exactly when the creditor's 20 days end after the payment period. -/
+/-- With the period of n.º 5 read as the holder's, the time to pay ends before the time to ask
+exactly when the creditor's 20 days end after the payment period. -/
 theorem pagamento_vence_antes_do_requerimento (C : Cal) (c h : Nat) :
     limitePagamento167 C h < limiteRequerimento167 C c h ↔ limitePagamento167 C h < limiteDias C c 20 := by
   have h1 : h ≤ limitePagamento167 C h := by

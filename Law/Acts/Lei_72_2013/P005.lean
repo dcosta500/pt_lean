@@ -375,8 +375,10 @@ def coima123n3 (l : Leitura123) (titulares : List Cat) (conduzCategoriaNaoCobert
 
 
 
-/-- A holder of categories mixing a group of the article with another category (here AM and B, or T and B) who drives a category
-he does not hold is in none of the three frames, whichever reading of c) is used. -/
+/-- A holder of categories mixing a group of the article with another category (here AM and B, or T
+and B) who drives a category he does not hold is in none of the three frames, in both exclusive
+readings of c). The residual reading of c) (see the header) is not modelled; in it there is no gap.
+-/
 theorem lacuna123 (l : Leitura123) :
     coima123n3 l [.AM, .B] true = none ∧ coima123n3 l [.T, .B] true = none ∧ coima123n3 l [.A1, .C] true = none := by
   cases l <;> decide
