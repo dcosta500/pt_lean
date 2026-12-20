@@ -22,8 +22,8 @@
   é o relato, e chega ao coordenador como nota.
 - O engenheiro e a QA não falam diretamente um com o outro: passam o trabalho pelo tracker (labels e comentários) e o
   coordenador acorda quem tem a vez.
-- Só o coordenador escreve ao conselheiro. O engenheiro pede um estudo com um `PEDIDO` ao coordenador, nas situações de
-  `roles/conselheiro.md`.
+- Só o coordenador escreve ao conselheiro, e só nos casos de `roles/conselheiro.md`. O engenheiro propõe um estudo com um
+  `PEDIDO` ao coordenador, só no caso 4.
 - Formato de todas as mensagens:
 
       [DE → PARA] #<n> <TIPO>: <uma linha>
