@@ -39,13 +39,15 @@ import Law.Common
   justifiquem") are `Bool` inputs.
 
 ## Findings
-* Art. 16 n.º 2 / art. 18 n.º 2: the definitive caução lasts "por um período máximo de 42 meses", while the final
-  coverage is due "42 meses após a emissão dos respectivos títulos habilitantes", and titles are issued only after
-  the caução is reinforced (art. 17 n.º 1, up to 25 working days later). `caucao_ends_no_later_than_coverage_due`:
-  the caução always lapses at or before the final coverage date, and `caucao_lapses_before_coverage_example` shows it
-  lapses strictly before it when the titles are issued after the reinforcement date; so the guarantee cannot secure
-  the final coverage milestone. Depends on reading the 42 months of art. 16 n.º 2 as running from the reinforcement
-  (the act states no start).
+* Art. 16 n.º 2 / art. 18 n.º 2 (depends on the reading): the definitive caução lasts "por um
+  período máximo de 42 meses", with no stated start, while the final coverage is due "42 meses após
+  a emissão dos respectivos títulos habilitantes", and titles are issued only after the caução is
+  reinforced (art. 17 n.º 1, up to 25 working days later). If the 42 months of art. 16 n.º 2 run
+  from the reinforcement, the caução lapses at or before the final coverage date
+  (`caucao_ends_no_later_than_coverage_due`), strictly before it when the titles are issued later
+  (`caucao_lapses_before_coverage_example`), and does not secure that milestone. If they run from
+  the issue of the titles, like those of the coverage it guarantees, both end on the same day and
+  there is no gap.
 
 ## Notes (not findings)
 * Art. 5 n.º 3 lets a candidate whose proposal "não tenha sido admitida" withdraw the caução, n.º 4 forfeits it on
@@ -56,7 +58,9 @@ import Law.Common
   After the three tie-breakers of n.º 5 a tie may remain; the act has no further rule (`tie_may_survive`).
 * Art. 11 n.º 3 b), c) refer to "n.º 10" and "n.os 8 e 9 do artigo anterior" (art. 10, not in this batch);
   not checked here.
-* Left out: means of delivery and form of documents (art. 8 n.º 1, art. 9 n.ºs 6 to 8), the content of the
+
+## Left out
+* means of delivery and form of documents (art. 8 n.º 1, art. 9 n.ºs 6 to 8), the content of the
   caderno de encargos and the annex area of Multiplexers D to F.
 -/
 
@@ -497,14 +501,16 @@ during the interdiction of art. 3 n.º 3 needs prior authorisation of ICP-ANACOM
 def capitalChangeLawful (interdictionInForce anacomAuth ercAuth : Bool) : Bool :=
   !interdictionInForce || (anacomAuth && ercAuth)
 
-/-- Finding: the definitive caução lapses at or before the final coverage date (titles follow the reinforcement). -/
+/-- Finding (depends on the reading): with the 42 months of the definitive caução counted from the
+reinforcement, it lapses at or before the final coverage date (titles follow the reinforcement). -/
 theorem caucao_ends_no_later_than_coverage_due (r t : Date)
     (hr1 : 1 ≤ r.m) (hr2 : r.m ≤ 12) (ht1 : 1 ≤ t.m) (ht2 : t.m ≤ 12)
     (hrd : r.d ≤ 31) (htd : t.d ≤ 31) (h : r ≤ t) : cautionMaxEnd r ≤ coverageDue t :=
   addMonths_mono r t 42 hr1 hr2 ht1 ht2 hrd htd h
 
-/-- Finding, concrete case: reinforcement on 2008-10-01, titles on 2008-11-05 (within 25 working days): the caução ends
-2012-04-01, before the coverage date 2012-05-05, and nothing is held on the day coverage is due. -/
+/-- Concrete case, in the same reading: reinforcement on 2008-10-01, titles on 2008-11-05 (within 25
+working days): the caução ends 2012-04-01, before the coverage date 2012-05-05, and nothing is held
+on the day coverage is due. -/
 theorem caucao_lapses_before_coverage_example :
     cautionMaxEnd ⟨2008, 10, 1⟩ < coverageDue ⟨2008, 11, 5⟩ ∧
     cautionHeld ⟨2008, 10, 1⟩ (coverageDue ⟨2008, 11, 5⟩) 0 = 0 := by
