@@ -56,10 +56,11 @@ bags, Azores) and DL 47947/1967 (foreign fishing vessels)
   is empty (`frame_e_inverted`). Bands «até 20» / «de 21» leave fractional tonnage 20-21 unassigned (whole tAB here).
 
 ## Findings
-* Portaria 262/2011 art. 7 n.º 7: «No caso previsto na alínea c) do n.º 2» — n.º 2 has no alíneas. Read literally the
-  1 m² reduction never applies and n.º 9's reference to «n.os 6 e 7» collapses to n.º 6; the evident target (n.º 3 c),
-  groups of 24-36 months, the only cap above 16) would lower the minimum area of a full 18-child room from 36 to 34 m²
-  (20-child room after the ISS increase: 40 vs 36 m²): `area_readings_differ`.
+* Portaria 262/2011 art. 7 n.º 7: «No caso previsto na alínea c) do n.º 2», but n.º 2 has no
+  alíneas. Only the reference is wrong: the target is n.º 3 c), groups of 24-36 months, the only cap
+  above 16, and n.os 5 and 9 already cite n.º 3. The 1 m² reduction does apply: the minimum area of
+  a full 18-child room is 34 m² and not 36 m² (20-child room after the ISS increase: 36 and not
+  40 m²), as `area_readings_differ` shows. The wording before Portaria 426/2023 is not in the DB.
 * DL 47947/1967 art. 4 n.º 3 vs n.º 2 d)-e): a vessel with no licence at all has a floor of 3 500 000$00, below the
   floor for a licensed vessel above 500 tAB that breaches its licence (5 600 000$00 / 11 200 000$00):
   `unlicensed_floor_below_licensed`. Depends on comparing the coima floors alone (forfeitures differ: the licensed
@@ -232,7 +233,8 @@ def groupLawful (b : Band) (issExtra children roomArea : Nat) (intended : Bool) 
   decide (children ≤ maxGroup b issExtra) &&
     decide ((if intended then minAreaIntended b children else minAreaLiteral b children) ≤ roomArea)
 
-/-- Finding: the two readings of n.º 7 differ for full 24-36 month rooms. -/
+/-- Finding: n.º 7 cites n.º 2 c) instead of n.º 3 c). With the right reference the minimum area of
+full 24-36 month rooms is lower than by the letter alone. -/
 theorem area_readings_differ :
     minAreaLiteral .m24to36 18 = 36 ∧ minAreaIntended .m24to36 18 = 34 ∧
       minAreaLiteral .m24to36 20 = 40 ∧ minAreaIntended .m24to36 20 = 36 ∧
