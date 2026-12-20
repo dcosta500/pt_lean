@@ -69,8 +69,12 @@ import Law.Common
   the minimum value.
 
 ## Findings
-* `componentes_n6_excedem_total` (art. 84 n.º 6): the four components "que inclui" add up to 259 250 535,13 €, 13 cents
-  above the stated total of 259 250 535 €. Depends on reading the total as exact (it is a whole number of euros).
+* `componentes_n6_excedem_total` (art. 84 n.º 6): depends on the reading. The total is «(euro) 259
+  250 535 que inclui os seguintes montantes», and the four components add up to 259 250 535,13 €.
+  Only c), «(euro) 68 031 025,13», has cents. The amounts are those of the 2014 budget, which no
+  longer has effects.
+  - the total is exact: the components exceed it by 13 cents, an immaterial difference;
+  - the total is rounded to the euro, and 259 250 535,13 € rounds to it. No defect.
 * `limite_diminuicao_lacuna` (art. 84 n.º 2): the 5,5 % limit needs "superior" to 1,25 times the average in three
   consecutive years, the 3,01 % limit needs "inferior" to 1,25 times; a municipality exactly at 1,25, or above in the
   last year but not in all three, is in neither class. Depends on reading the two classes literally.
@@ -879,7 +883,8 @@ def subvencaoGeralFreguesias : Cents := 25925053500
 n.º 1. -/
 def totalParticipacoesMunicipios : Cents := subvencaoGeralFEF + subvencaoEspecificaFSM + participacaoIRSMunicipios
 
-/-- The four components of n.º 6 add up to 13 cents more than the total they are said to be included in. -/
+/-- Finding that depends on the reading. The four components of n.º 6 add up to 13 cents more than
+the total they are said to be included in. No defect if the total is rounded to the euro. -/
 theorem componentes_n6_excedem_total :
     fundoFinanciamentoFreguesias + majoracaoFreguesias + transferenciasFreguesiasLisboa + presidentesJuntasPermanencia
       = subvencaoGeralFreguesias + 13 := by

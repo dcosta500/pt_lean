@@ -53,12 +53,15 @@ import Law.Common
   útil", "desprimorosas") are `Bool` inputs.
 
 ## Findings
-* `art70_n3_art30_limb_unreachable`: art. 70 n.º 3 makes the suspension of the right of antena available for
-  "n.os 2 e 3 do artigo 30.º, quando cometida no exercício do direito de antena ... punida nos termos da alínea c)
-  do n.º 1 do artigo anterior"; but art. 69 n.º 1 d) puts art. 30 n.os 2 and 3 in class d), not c). Read literally
-  (the sanction requires the infraction to be punished under alínea c)), the art. 30 limb can never apply
-  (`art70_n3_art30_limb_unreachable`); only art. 54 n.º 2 can trigger it. It depends on that literal reading: if
-  "alínea c)" is a slip for "alínea d)", there is no conflict.
+* `art70_n3_art30_limb_unreachable`: depends on the reading. Art. 70 n.º 3 makes the suspension of
+  the right of antena available for the breach of «nos n.os 2 e 3 do artigo 30.º, quando cometida no
+  exercício do direito de antena, e no n.º 2 do artigo 54.º, punida nos termos da alínea c) do n.º 1
+  do artigo anterior»; but art. 69 n.º 1 d) puts art. 30 n.ºs 2 and 3 in class d), not c).
+  - «punida nos termos da alínea c)» qualifies both breaches: the art. 30 limb can never apply, and
+    only art. 54 n.º 2 can trigger the sanction;
+  - it qualifies only the last one, art. 54 n.º 2, which is in fact in class c): the art. 30 limb
+    applies without that condition. Art. 70 n.º 2 says of the same breaches of art. 30 «punida nos
+    termos da alínea d)». No defect. Nor is there one if "alínea c)" is a slip for "alínea d)".
 
 ## Left out
 * Art. 60 n.º 1 payment of the cost of the support (no formula); art. 68 n.º 2 (civil liability is not prejudiced).
@@ -559,9 +562,11 @@ def revocationMandatory (cls : CoimaClass) (applied : List Date) (act : Date) : 
 /-- Source: Lei 54/2010 [corpo] art. 70 n.º 6 (vigor 1900-01-01). The contentious appeal of an accessory sanction suspends it until the decision becomes final: it is enforceable only if not appealed or already final. -/
 def accessorySanctionEnforceable (appealed finalDecision : Bool) : Bool := !appealed || finalDecision
 
-/-- The art. 30 limb of art. 70 n.º 3 is dead letter: art. 30 n.os 2 and 3 are punished under alínea d) of art. 69
-n.º 1, never under alínea c), so the suspension of the right of antena cannot be applied for them; only art. 54
-n.º 2 can trigger it. -/
+/-- Finding that depends on the reading. If «punida nos termos da alínea c)» qualifies both
+breaches, the art. 30 limb of art. 70 n.º 3 is dead letter: art. 30 n.ºs 2 and 3 are punished under
+alínea d) of art. 69 n.º 1, never under alínea c), so the suspension of the right of antena cannot
+be applied for them; only art. 54 n.º 2 can trigger it. No defect if those words qualify only art.
+54 n.º 2. -/
 theorem art70_n3_art30_limb_unreachable :
     (∀ part inAntena j r m, antenaSuspensionPermitted (.prov 30 2 part) inAntena j r m = false) ∧
     (∀ part inAntena j r m, antenaSuspensionPermitted (.prov 30 3 part) inAntena j r m = false) ∧

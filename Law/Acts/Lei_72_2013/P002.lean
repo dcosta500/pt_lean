@@ -41,18 +41,30 @@ parking), 50-A (motorhomes), 52 (stops of public transport).
   The 48 hours are read as time elapsed or as the sum of the hours of "pernoita" (`noites_leituras`): 2 or 5 nights.
 
 ## Findings
-* **41 n.º 3 exempts paragraph e) without effect** (`curva_sempre_proibida`). With two or more lanes in the same
-  direction e) ("curvas de visibilidade reduzida") is lifted, but f) ("todos os locais de visibilidade insuficiente")
-  is not, and artigo 19.º gives both expressions the same meaning, so the bend stays prohibited by f). Depends on
-  reading f) literally; if f) covers only places not named in a) to e), the exemption works (`curva_residual_livre`).
-* **31 n.º 2 and 32 n.º 1 oblige both drivers to give way** (`coluna_e_passagem_nivel`). A military column or police
-  escort meets a vehicle leaving a level crossing: 31 n.º 2 binds "todo o condutor", 32 n.º 1 binds "os condutores" and
-  reserves only n.º 1 of 31. Artigo 65.º n.º 1, on emergency vehicles, does reserve 31 n.º 2. Depends on there being no
-  unwritten precedence between the two rules.
-* **33 n.º 2 a) and c) can oblige both drivers to reverse** (`recuo_mutuo_iff`). Equal distances, a light vehicle with
-  a trailer against a heavy vehicle without one: a) sends back the light vehicle, c) the heavy one; likewise b) and c)
-  for a goods lorry with a trailer against a bus. Depends on a "conjunto" keeping the class of its tractor and on a)
-  to d) not being an order of precedence (the text gives none).
+* **41 n.º 3 and paragraphs e) and f)** (`curva_sempre_proibida`, `curva_residual_livre`): depends
+  on the reading. With two or more lanes in the same direction n.º 3 lifts e) («Nas curvas de
+  visibilidade reduzida»), but not f) («Em todos os locais de visibilidade insuficiente»), and
+  artigo 19.º gives both expressions the same meaning.
+  - f) covers every such place, bends included: the bend stays prohibited by f), and the exemption
+    of e) has no effect (`curva_sempre_proibida`);
+  - f) is residual and covers only the places not named in a) to e): the exemption works
+    (`curva_residual_livre`). No defect.
+* **31 n.º 2 and 32 n.º 1, who gives way** (`coluna_e_passagem_nivel`): depends on the reading. A
+  military column or police escort meets a vehicle leaving a level crossing: 31 n.º 2 binds «Todo o
+  condutor», 32 n.º 1 binds «os condutores».
+  - there is no precedence between the two rules: both drivers must give way;
+  - 32 n.º 1 reserves only «o disposto no n.º 1 do artigo anterior», so, a contrario, it prevails
+    over n.º 2 as the special rule for columns and escorts, and only the other driver gives way. No
+    defect. (Artigo 65.º n.º 1, on emergency vehicles, does reserve 31 n.º 2.)
+* **33 n.º 2 a), b) and c), who reverses** (`recuo_mutuo_iff`): depends on the reading. Equal
+  distances, a light vehicle with a trailer against a heavy vehicle without one; or a goods lorry
+  with a trailer against a bus.
+  - the paragraphs apply together and a "conjunto" keeps the class of its tractor (111 n.º 3: «o
+    conjunto de veículos é equiparado a veículo único»): a) or b) sends back the first vehicle and
+    c) the second, so both must reverse;
+  - c), «De qualquer veículo, perante um conjunto de veículos», is the special rule when one of the
+    two is a "conjunto" and excludes a) and b): only the single vehicle reverses. No defect. Nor is
+    there one if a) to d) are an order of precedence, which the text does not say.
 
 ## Remarks that are not claimed as defects
 * 30: with a vehicle on each of the four arms everyone must give way and nobody may go first (`quatro_ramos`).
@@ -258,8 +270,10 @@ theorem regra_geral_nunca_mutua (i : Bool) (d : Direita) (a b : Veiculo)
     ¬ (deveCeder i d a b = true ∧ deveCeder i d.troca b a = true) := by
   cases d <;> simp [deveCeder, ha, hb, dever30, Direita.troca]
 
-/-- **Finding.** A column or escort (not itself in a case of 31 n.º 1) and a vehicle leaving a level crossing: each
-must give way to the other, wherever they meet. -/
+/-- **Finding** that depends on the reading. With no precedence between 31 n.º 2 and 32 n.º 1, a
+column or escort (not itself in a case of 31 n.º 1) and a vehicle leaving a level crossing must each
+give way to the other, wherever they meet. No defect if 32 n.º 1, which reserves only 31 n.º 1,
+prevails over 31 n.º 2. -/
 theorem coluna_e_passagem_nivel (i : Bool) (d d' : Direita) (coluna v : Veiculo)
     (hc : coluna.colunaOuEscolta = true) (h31 : coluna.situacao31 = none) (hv : v.saiPassagemNivel = true) :
     deveCeder i d coluna v = true ∧ deveCeder i d' v coluna = true := by
@@ -325,8 +339,10 @@ def conjuntoInferior (x y : Veiculo33) : Bool :=
   x.conjunto && !y.conjunto &&
     ((x.cat == .ligeiro && y.cat.pesado) || (x.cat == .pesadoMercadorias && y.cat == .pesadoPassageiros))
 
-/-- **Finding.** Both drivers must reverse exactly when the distances are equal and one is a light vehicle with a
-trailer facing a heavy vehicle without one, or a goods lorry with a trailer facing a bus without one. -/
+/-- **Finding** that depends on the reading. With a) to c) applied together, both drivers must
+reverse exactly when the distances are equal and one is a light vehicle with a trailer facing a
+heavy vehicle without one, or a goods lorry with a trailer facing a bus without one. No defect if c)
+is the special rule for a "conjunto". -/
 theorem recuo_mutuo_iff (da db : Nat) (a b : Veiculo33) (aSobe bSobe facil : Bool)
     (h : (aSobe && bSobe) = false) :
     (recua33 da db a b aSobe bSobe facil = true ∧ recua33 db da b a bSobe aSobe facil = true) ↔
@@ -549,8 +565,9 @@ def proibida41 (residual : Bool) (u : Ultrapassagem41) : Bool :=
 /-- Source: Lei 72/2013 [anexo] art. 41 n.º 5 (vigor 1900-01-01). 120 to 600 euros for prohibited overtaking. -/
 def coima41 (residual : Bool) (u : Ultrapassagem41) : Option Coima := se (proibida41 residual u) c120
 
-/-- **Finding.** With f) read literally, overtaking in a bend of reduced visibility is prohibited even when n.º 3 lifts
-e): the mention of e) in n.º 3 has no effect. -/
+/-- **Finding** that depends on the reading. With f) read literally, overtaking in a bend of reduced
+visibility is prohibited even when n.º 3 lifts e): the mention of e) in n.º 3 has no effect. No
+defect if f) is residual: see `curva_residual_livre`. -/
 theorem curva_sempre_proibida (u : Ultrapassagem41) (h : alineaE u = true) : proibida41 false u = true := by
   simp only [alineaE, Bool.and_eq_true] at h
   simp [proibida41, alineaF, h.2]

@@ -31,10 +31,15 @@ sanctions (46), transitional deadlines (50) and entry into force (53).
   cites i) and s). That is a defect of the DB text, not of the law, and is not reported.
 
 ## Findings (theorems)
-* `n5_remete_n3_vazio`, `proprietario_leituras`: art. 40 n.º 5 puts "os n.os 3 e 4 ... por referência às
-  alíneas h), i) e k) do n.º 1" of art. 39-A in the 3 000–100 000 € tier, but art. 39-A n.º 3 refers only
-  to alínea d). The h)/i)/k) entries for n.º 3 match no act, and the owner's act has no frame unless
-  it is read as "the act of alínea d)" (6 000–200 000 €). Depends on that reading.
+* `n5_remete_n3_vazio`, `proprietario_leituras`: depends on the reading. Art. 40 n.º 5 puts in the 3
+  000–100 000 € tier the acts «nos n.os 3 e 4 por referência às alíneas h), i) e k) do n.º 1» of
+  art. 39-A, but art. 39-A n.º 3, on the owner of the recinto, refers only to alínea d).
+  - «por referência às alíneas h), i) e k)» qualifies n.ºs 3 and 4: the entries for n.º 3 match no
+    act, and the owner's act has no frame unless it is read as "the act of alínea d)" (6 000–200 000
+    €);
+  - it qualifies only n.º 4, which is the one that refers to «alíneas h), i), j) e k)» (j) is in n.º
+    6): n.º 3 is whole in n.º 5, and the owner has the 3 000–100 000 € frame. No defect. This
+    reading is not encoded in `escalaoDe`.
 * `sumarissimo_leituras`, `pagar_depois_do_quinto_dia`: art. 43-A n.º 6 makes the silence of the arguido
   "no prazo referido" (5 days) end the decision, yet n.º 6 and n.º 7 give 10 days to pay and make
   payment plus compliance definitive. Read literally, a silent arguido who pays on days 6–10 has
@@ -810,14 +815,17 @@ theorem art39A_39B_graduados :
 /-- Art. 39-A n.º 3 punishes the owner for "o previsto na alínea d) do n.º 1": it refers to alínea d) only. -/
 def a39A_n3_remete : Char := 'd'
 
-/-- Art. 40 n.º 5 grades "os n.os 3 e 4 por referência às alíneas h), i) e k)", yet n.º 3 refers only to d):
-the h), i), k) entries for n.º 3 match no act, and the act of n.º 3 itself has no entry. -/
+/-- Finding that depends on the reading. Art. 40 n.º 5 grades «os n.os 3 e 4 por referência às
+alíneas h), i) e k)», yet n.º 3 refers only to d): if the reference qualifies both numbers, the h),
+i), k) entries for n.º 3 match no act, and the act of n.º 3 itself has no entry. No defect if it
+qualifies only n.º 4. -/
 theorem n5_remete_n3_vazio :
     (∀ c ∈ ['h', 'i', 'k'], escalaoDe ⟨.a39A, 3, c⟩ = some 5 ∧ c ≠ a39A_n3_remete) ∧
     escalaoDe ⟨.a39A, 3, a39A_n3_remete⟩ = none := by decide +kernel
 
-/-- Two readings for the owner of the recinto: literally no frame; or the frame of the act of alínea d)
-(n.º 6, 6 000–200 000 €). -/
+/-- With the reference applied to both numbers, two readings for the owner of the recinto: literally
+no frame; or the frame of the act of alínea d) (n.º 6, 6 000–200 000 €). If the reference qualifies
+only n.º 4, the frame is that of n.º 5 (3 000–100 000 €). -/
 theorem proprietario_leituras :
     escalaoDe ⟨.a39A, 3, a39A_n3_remete⟩ = none ∧ escalaoDe ⟨.a39A, 1, a39A_n3_remete⟩ = some 6 := by
   decide +kernel

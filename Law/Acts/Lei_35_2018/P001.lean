@@ -46,12 +46,17 @@ Contexts: `decreto` (the act itself), `anexo` (annex I), `anexo2` (annex II), `a
   in working days by CPA 87. Both are given (`Contagem`).
 
 ## Findings
-* Anexo art. 21 n.º 2 d) punishes the breach of "deveres que decorrem da nomeação de agentes vinculados constantes do n.º 2
-  do artigo 13.º", but that paragraph only says that some entities "podem nomear agentes vinculados". The duties are in
-  n.ºs 3 to 6; n.º 3 is already in alínea a), and no alínea lists the prohibition of n.º 4 (agents may not market
-  structured deposits nor hold client funds) or the duties of n.ºs 5 and 6 (`alinea_d_remete_para_permissao`).
-  Depends on reading n.º 2 as a permission; at most it implies that other entities may not appoint. The general
-  clause of art. 210 m) of the RGICSF may still reach those breaches, with a lower coima.
+* `alinea_d_remete_para_permissao`: depends on the reading. Anexo art. 21 n.º 2 d) punishes the
+  breach of the «deveres que decorrem da nomeação de agentes vinculados constantes do n.º 2 do
+  artigo 13.º», but that paragraph only says that some entities «podem nomear agentes vinculados».
+  - «constantes do n.º 2» qualifies the duties: n.º 2 has none, so d) points to nothing (at most it
+    implies that other entities may not appoint), and no alínea lists the prohibition of n.º 4
+    (agents may not market structured deposits nor hold client funds). N.º 3 is already in alínea
+    a); n.º 5 refers to the articles of the regime, whose breach has its own alíneas, and n.º 6 to
+    the CVM. The general clause of art. 210 m) of the RGICSF may still reach the breach of n.º 4,
+    with a lower coima;
+  - «constantes do n.º 2» qualifies the agents, those appointed under n.º 2: the duties that come
+    from the appointment are then those of n.ºs 3 to 6. No defect.
 
 ## Observations
 * Anexo3 art. 6 n.º 2 c) leaves out of the count the holdings of a market maker "que atinjam ou ultrapassem 5 %". Read
@@ -423,8 +428,10 @@ def conteudo13 : Nat → Option Conteudo13
   | 7 => some .informacaoEntreAutoridades
   | _ => none
 
-/-- Art. 21 n.º 2 d) points to n.º 2 of art. 13, which is a permission; no paragraph with duties of the agents is
-listed. The only paragraph of art. 13 that is listed and contains duties is n.º 3, already in alínea a). -/
+/-- Finding that depends on the reading. Art. 21 n.º 2 d) points to n.º 2 of art. 13, which is a
+permission; no paragraph with duties of the agents is listed. The only paragraph of art. 13 that is
+listed and contains duties is n.º 3, already in alínea a). No defect if «constantes do n.º 2»
+qualifies the agents and not the duties. -/
 theorem alinea_d_remete_para_permissao :
     conteudo13 2 = some .permissaoDeNomear ∧ infracao21 13 2 = some .especialmenteGrave ∧
     (∀ p, conteudo13 p = some .deverDoAgente → infracao21 13 p = none) ∧
