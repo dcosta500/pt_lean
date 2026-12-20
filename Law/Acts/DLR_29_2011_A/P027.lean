@@ -38,9 +38,15 @@ import Law.Common
 * 100 n.º 4: the 30 days run from the later of the request and the vistoria when one is held.
 
 ## Findings
-* `simplified_consultation_path_exceeds_25` (art. 96 n.º 1 against n.º 5, 7 and 8): if the 25 days of n.º 1 are the
-  deadline for the whole procedure ("analisado e decidido") the sub-deadlines 10 + 20 + 5 = 35 days of the path with
-  consultation cannot all be used. Depends on reading n.º 1 as covering the final decision and alvara.
+* `simplified_consultation_path_exceeds_25`: depends on the reading. Art. 96 n.º 1 has the
+  simplified procedure «analisado e decidido no prazo de 25 dias pela entidade licenciadora», while
+  n.ºs 5, 7 and 8 give 10 days for the conformity, 20 for the opinions and five for the final
+  decision and the alvará. The only suspension of the 25 days in the article is that of n.º 3, for
+  missing elements.
+  - the 25 days cover the whole procedure, with the consultation and the alvará: the 10 + 20 + 5 =
+    35 days cannot all be used;
+  - they cover the procedure without consultation (10 + 5 = 15 days), and the partial periods govern
+    when there is one. No defect.
 
 ## Left out
 Organisational content (what the plans of 63 n.º 2 must contain beyond their existence), the electronic form of 78 n.º 4
@@ -665,8 +671,10 @@ def simplifiedOverallDays (completionRequested : Bool) : Nat := if completionReq
 /-- Source: DLR 29/2011/A [decreto] art. 96 n.º 5, 7, 8 (vigor 1900-01-01). Longest sequential path: 10 days to decide conformity, 20 for consulted bodies (if any), 5 for the final decision and alvara. -/
 def simplifiedSubDeadlinesTotal (consultation : Bool) : Nat := 10 + (if consultation then 20 else 0) + 5
 
-/-- FINDING (art. 96 n.º 1 vs n.º 5, 7, 8): read as the overall limit ("analisado e decidido no prazo de 25 dias"), 25 days is respected without consultation (15 days) but the
-path with consultation can take 35 days when each sub-deadline is used in full. -/
+/-- Finding that depends on the reading: if the 25 days of art. 96 n.º 1 cover the whole procedure,
+the path with consultation does not fit in them when each partial period (n.ºs 5, 7 and 8) is used
+in full: 35 days; without consultation it does, 15 days. No defect if the partial periods govern the
+path with consultation. -/
 theorem simplified_consultation_path_exceeds_25 :
     simplifiedSubDeadlinesTotal false ≤ simplifiedOverallDays false ∧
     simplifiedOverallDays false < simplifiedSubDeadlinesTotal true := by decide

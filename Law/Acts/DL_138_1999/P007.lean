@@ -34,12 +34,16 @@ bid period ≥ 1 month from JOCE publication, decision target 120 days), 18 (rei
 * Art. 24 refers to art. 23 n.º 1, defined locally (`OffenceClass`) with its own Source line.
 
 ## Findings
-* Art. 11 n.º 1 a) vs f): a Portuguese (or EU) national must have resided at least six months in a covered
-  region (a); art. 12 n.º 2 demands proof of six months for EU nationals), while a third-country national who
-  holds a valid residence permit and permanent fiscal domicile there qualifies under f) with no minimum period
-  (and art. 12 n.º 3 asks only for the tax card and the permit). Despite "independentemente da sua
-  nacionalidade", a newly arrived third-country resident is eligible where an otherwise identical national is
-  not: `third_country_newcomer_eligible_national_not`. Depends on reading f) as not importing a)'s six months.
+* `third_country_newcomer_eligible_national_not`: depends on the reading. Art. 11 n.º 1 lists the
+  beneficiaries «independentemente da sua nacionalidade»: a) «Os residentes há pelo menos seis meses
+  nas zonas e regiões mencionadas no artigo 1.º» and f) «Os cidadãos que sejam titulares de
+  autorização de residência válida e domicílio fiscal permanente nas regiões abrangidas». Art. 12
+  n.º 2 asks EU nationals for proof of the six months, and n.º 3 asks the nationals of other States
+  only for the tax card and the permit.
+  - each alínea is enough by itself: a newly arrived third-country resident qualifies under f), and
+    an otherwise identical Portuguese or EU national does not;
+  - the six months of a) are required of every resident, or are implied in the «domicílio fiscal
+    permanente» of f): the newcomer does not qualify either. No defect.
 
 ## Notes (not findings)
 * Art. 11 n.º 1 b) ii) (Açores school, Madeira residence) and iii) (Madeira school, Açores residence) are
@@ -177,8 +181,10 @@ def newcomer (n : Nationality) (permit : Bool) : Passenger :=
     school := none, regionalGov := false, postedCivilServant := false, postedRegionCovered := false,
     workContractRA := false, residencePermit := permit, fiscalDomicileCovered := true }
 
-/-- Finding: a third-country newcomer with a residence permit qualifies at once under f);
-a Portuguese or EU national in the same position (no permit exists for them) does not, lacking six months under a). -/
+/-- Finding that depends on the reading: if art. 11 n.º 1 f) is enough by itself, a third-country
+newcomer with a residence permit qualifies at once; a Portuguese or EU national in the same position
+(no permit exists for them) does not, lacking the six months of a). No defect if f) also supposes
+the six months. -/
 theorem third_country_newcomer_eligible_national_not (eu : Bool) :
     eligible eu (newcomer .thirdCountry true) = true ∧
     eligible eu (newcomer .portuguese false) = false ∧

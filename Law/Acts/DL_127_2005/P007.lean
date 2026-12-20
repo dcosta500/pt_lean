@@ -47,15 +47,18 @@ All text read from `data/dre.sqlite3`, `DL 127/2005 [corpo]`.
 * Art. 17 "maioria relativa" = more votes for than against (`Votes.plurality`), with no quorum.
 
 ## FINDINGS
-* `split30_vs_split73`: art. 30 ("10% para a entidade que dá notícia … 30 % para a AFN … 60% para o
-  Estado") and Lei 50/2006 art. 73 n.º 1 (45 / 30 / 15 / 10 %, applicable to "processos de
-  contra-ordenação tramitados ao abrigo do presente regime") cannot both govern the coimas of art. 28,
-  which in the wording in force (vigor 2026-05-06) are environmental contraordenações "punível nos termos da Lei-Quadro":
-  the State's share is 60 % under one and 10 % under the other for every coima of at least 2 cents,
-  and art. 30 gives nothing to the Fundo de Intervenção Ambiental. Depends on reading art. 28's
-  referral as subjecting the processes to Lei 50/2006 (so art. 73 n.º 1 applies) and on art. 30 not
-  being displaced as lex specialis; art. 30 also still names the "AFN", while the rest of the batch
-  text names the ICNF, I.P. as the forestry authority.
+* `split30_vs_split73`: depends on the reading. Art. 30 (wording in force since 2009-01-15) gives
+  «10% para a entidade que dá notícia da infracção», «30 % para a AFN» and «60% para o Estado». Art.
+  28 n.º 1 (since 2026-05-06) makes each offence a «contraordenação ambiental leve, punível nos
+  termos da Lei-Quadro das Contraordenações Ambientais», whose art. 73 n.º 1 splits 45 / 30 / 15 /
+  10 % the coimas of the «processos de contra-ordenação tramitados ao abrigo do presente regime»
+  (Lei 50/2006).
+  - art. 28 subjects the proceedings to Lei 50/2006, and so to its art. 73: the two splits cannot
+    both govern. The State's share is 60 % under one and 10 % under the other for every coima of at
+    least 2 cents, and art. 30 gives nothing to the Fundo de Intervenção Ambiental;
+  - art. 30 remains as the special rule on the destination of these coimas, and art. 73 does not
+    apply. No defect. It still names the «AFN», while the rest of the batch text names the ICNF,
+    I. P.
 
 ## Other theorems (not findings)
 * `nucleo_min_area`: with the 500 ha minimum, a núcleo fundador holds at least 25 ha.
@@ -352,8 +355,9 @@ def split30 (p : Nat) : List Nat := [p * 10 / 100, p * 30 / 100, p * 60 / 100]
 theorem split30_complete (p : Nat) : (split30 p).sum ≤ p ∧ p ≤ (split30 p).sum + 2 := by
   simp only [split30, List.sum_cons, List.sum_nil]; omega
 
-/-- **Finding.** Art. 30 and Lei 50/2006 art. 73 n.º 1 (`Ambiente.split73`) give the State different
-shares (60 % vs 10 %) of every coima of at least 2 cents. -/
+/-- Finding that depends on the reading: if the referral of art. 28 to Lei 50/2006 brings its
+art. 73 n.º 1 (`Ambiente.split73`), that split and art. 30 give the State different shares (10 % and
+60 %) of every coima of at least 2 cents. No defect if art. 30 remains as the special rule. -/
 theorem split30_vs_split73 (p : Nat) (hp : 2 ≤ p) :
     (split30 p)[2]! ≠ (Coimas.Ambiente.split73 p)[3]! := by
   simp only [split30, Coimas.Ambiente.split73]

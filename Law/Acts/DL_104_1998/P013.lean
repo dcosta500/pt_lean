@@ -5,7 +5,8 @@ import Law.Profissoes.Ordens
 /-!
 # Decreto-Lei n.º 104/98 — Estatuto da Ordem dos Enfermeiros (anexo) — batch 013
 
-Articles formalized (context `anexo`): 10, 12, 15, 17-A, 19, 20, 22, 23, 28, 30-A, 32, 33, 38, 45, 46,
+## Articles formalized
+Context `anexo`: 10, 12, 15, 17-A, 19, 20, 22, 23, 28, 30-A, 32, 33, 38, 45, 46,
 51, 52, 53, 56, 60, 61, 62, 64, 66. Triaged: none.
 
 ## Modelling choices and readings
@@ -80,13 +81,18 @@ Articles formalized (context `anexo`): 10, 12, 15, 17-A, 19, 20, 22, 23, 28, 30-
   (V + 1)/2 votes — an absolute majority that does not elect and forces a second ballot (e.g. 2 of 3,
   501 of 1001). Depends on reading "metade … mais um" arithmetically (V/2 + 1) rather than as
   "absolute majority".
-* `cdr_president_bypasses_seniority`, `cenf_regional_president_bypasses_seniority`: art. 51 n.º 4 requires
-  five years of practice only from "vogais" of the conselho diretivo regional and of the conselho de
-  enfermagem regional; their presidents (arts. 46 n.º 1, 49 n.º 1) are subject to neither n.º 3 nor
-  n.º 4, yet sit by inerência as vogais of the national conselho diretivo (art. 26 n.º 1) and conselho de
-  enfermagem (art. 36 n.º 3), seats for which an elected vogal needs five years and a clean record.
-  A nurse with no practice time (or with a past sanction) can thus hold a national seat that n.º 4
-  denies to elected candidates. Depends on reading "vogais" as not including the president.
+* `cdr_president_bypasses_seniority`, `cenf_regional_president_bypasses_seniority`: depends on the
+  reading. Art. 51 n.º 4 (wording in force since 2024-04-01) asks five years of practice and a clean
+  disciplinary record of whoever is elected «para vogais do conselho diretivo, do conselho de
+  enfermagem, do conselho diretivo regional e do conselho de enfermagem regional». The presidents of
+  the two regional councils (arts. 46 n.º 1, 49 n.º 1) are named neither there nor in n.º 3, and sit
+  «por inerência» as vogais of the national conselho diretivo (art. 26 n.º 1) and conselho de
+  enfermagem (art. 36 n.º 3).
+  - «vogais» does not include the president: a nurse with no practice time, or with a past sanction,
+    can be elected president of the regional council and so hold a national seat that n.º 4 denies
+    to an elected vogal;
+  - «vogais» means every elected member of those councils, the president included, or n.º 4 also
+    binds whoever holds the seat «por inerência»: the five years are required. No defect.
 
 ## Left out
 Art. 10 n.º 1 c) / n.º 5 minimum insurance conditions (portaria); art. 12 n.º 1 (reference to Lei 9/2009);
@@ -483,16 +489,17 @@ def exOfficio : Seat → Option Seat
   | .cenfRegPresident => some .cenfVogal
   | _ => none
 
-/-- FINDING: a nurse with no years of practice and a past sanction can be elected president of a
-regional conselho diretivo, and so sits as vogal of the national conselho diretivo — a seat to which
-he could not be elected. -/
+/-- Finding that depends on the reading: if «vogais» in art. 51 n.º 4 does not include the
+president, a nurse with no years of practice and a past sanction can be elected president of a
+regional conselho diretivo, and so sits as vogal of the national one, a seat to which that nurse
+could not be elected. No defect if n.º 4 covers the president too. -/
 theorem cdr_president_bypasses_seniority :
     eligible .cdrPresident true true true true 0 = true ∧ exOfficio .cdrPresident = some .cdVogal ∧
     eligible .cdVogal true true true true 0 = false ∧ eligible .cdVogal true true true false 4 = false := by
   decide
 
-/-- FINDING: same for the president of a regional conselho de enfermagem (national conselho de
-enfermagem vogal by inerência). -/
+/-- Finding that depends on the same reading of «vogais»: the president of a regional conselho de
+enfermagem, who is vogal of the national conselho de enfermagem «por inerência». -/
 theorem cenf_regional_president_bypasses_seniority :
     eligible .cenfRegPresident true true true true 0 = true ∧
     exOfficio .cenfRegPresident = some .cenfVogal ∧

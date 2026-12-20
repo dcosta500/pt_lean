@@ -47,11 +47,16 @@ inscription time).
   Its wording ("na parte que for devida") is conditional and does not presuppose such an amount at
   each death. The two numbers already stood together in the wording of DL 191-B/1979.
   `deathMonthAccrualN4` (pro rata) is an assumption of this module: n.º 4 gives no formula.
-* `art41_vs_art30_readings_differ` (art. 41 n.º 3 vs art. 30 n.º 1): for the surviving unmarried partner the pension
-  runs from the month after death "quando requerida ... nos seis meses posteriores", whereas the general rule gives
-  12 months. If art. 41 n.º 3 is a special rule, a partner who applies 9 months after death loses the arrears that
-  any other heir would get; if art. 30 governs, n.º 3 of art. 41 has no effect. Depends on reading art. 41 n.º 3 as
-  lex specialis.
+* `art41_vs_art30_readings_differ`: depends on the reading. Art. 41 n.º 3 (wording in force since
+  2010-09-04) makes the pension of the partner in união de facto due from the month after the death
+  «quando requerida pelo membro sobrevivo nos seis meses posteriores»; art. 30 n.º 1 (since
+  2019-08-18) gives the same start «quando pedida no prazo de 12 meses contados a partir da mesma
+  data».
+  - art. 41 n.º 3 remains as a special rule: a partner who applies 9 months after the death loses
+    the arrears that any other heir would get. It is a difference of regime, which the legislator
+    may have wanted, and not a contradiction;
+  - art. 30 n.º 1, the later rule, governs everyone: the partner also has 12 months, and art. 41
+    n.º 3 has no effect of its own. No difference.
 
 ## Left out
 Art. 16 n.º 2 (user code and password), art. 17 n.º 1 b) and n.º 2 (payment channels), art. 19 n.º 4 means of
@@ -421,8 +426,9 @@ theorem art30_n4_dead_under_n1 (p : Centavos) (d : Date) (hp : 31 ≤ p) (hd : d
       _ ≤ p * (Date.daysInMonth d.y d.m - d.d) := Nat.mul_le_mul_left _ h1
   · omega
 
-/-- Finding: a partner who applies 9 months after death starts in October under art. 41 n.º 3 read as special,
-in February under art. 30 n.º 1. -/
+/-- Finding that depends on the reading: for a death on 10 January and a partner who applies on 10
+October, the pension starts on 1 November if art. 41 n.º 3 is a special rule, and on 1 February,
+like any other heir, if art. 30 n.º 1 governs. -/
 theorem art41_vs_art30_readings_differ :
     partnerPensionStart true ⟨2025, 1, 10⟩ ⟨2025, 10, 10⟩ = some ⟨2025, 11, 1⟩ ∧
     pensionStart ⟨2025, 1, 10⟩ ⟨2025, 10, 10⟩ = ⟨2025, 2, 1⟩ := by decide
