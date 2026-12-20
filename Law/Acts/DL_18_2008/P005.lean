@@ -49,8 +49,10 @@ import Law.Fiscal.CPPT
   five years, art. 295 n.º 5 still releases the last instalments at the end of the fourth and fifth
   years, after the defects period has ended; with exactly three years everything is released within
   30 days of the end. That is the letter, with the years of n.º 5 fixed and counted from the start
-  of that period. If the security is released when the obligation to correct defects ends, as in n.º
-  4, alíneas d) and e) apply only when the period reaches them, and nothing is left over.
+  of that period. Two readings leave no defect: the calendar of n.º 5 presupposes periods of five
+  years; or the security guarantees «o exato e pontual cumprimento das obrigações contratuais» in
+  general (n.º 5), not only the correction of defects, and then no security is left without an
+  object.
 * `fundamento_e_inalcancavel`, `atingir_nao_basta` (depends on the reading): art. 333 n.º 1 e)
   allows termination if the accumulated penalties "exceder" the limit of art. 329 n.º 2, but that
   rule says they "não pode[m] exceder" it, and art. 329 n.º 3 treats termination as available once
