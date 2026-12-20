@@ -46,17 +46,26 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
 * 459 n.º 2: the substitution by registered letter requires only that all shares be nominative, not a clause.
 
 ## Findings
-* `literal_nullity_ignores_414A`: 414-A n.º 3 declares null a designation against the "incompatibilidades estabelecidas no
-  n.º 1 do artigo anterior". The list is in n.º 1 of 414-A itself; the previous article, 414, has in its n.º 1 only the bar on
-  shareholders. Read literally, the special nullity misses the whole list. (The general rules of 56 and 58 still apply
-  to the resolution, and n.º 2 to supervening causes.)
-* `board_reaches_substitution`: 418 n.º 4 lets the board ask for the substitution of a judicially appointed member only "se
-  esta não tiver conselho fiscal", but 419 n.º 3 lets the "administração" always ask, on the same ground of just cause, for
-  dismissal followed by a new judicial appointment. The restriction has no effect.
-* `late_dismissal_no_ban`: in 450 n.º 4 the five-year ban runs from the facts, not from the dismissal, while the period to
-  ask for the inquiry runs from disclosure (n.º 3), and the judicial dismissal of 449 n.º 4 has no deadline of its own. If the
-  dismissal comes more than five years after the facts there is no ban. The second half of the theorem only records the
-  reading of n.º 3 under which the inquiry is still open while the transaction is undisclosed.
+* `literal_nullity_ignores_414A` (depends on the reading): 414-A n.º 3 declares null a designation
+  against the "incompatibilidades estabelecidas no n.º 1 do artigo anterior". If that is a slip for
+  n.º 1 of 414-A itself, where the list is, the reference is wrong and the nullity covers the list.
+  If it is taken to the letter it still has an object, because 414 n.º 1 bars shareholders and 414
+  n.º 3 sets the capacity that the paragraph also cites; a ground of the list then leads only to the
+  general rules on resolutions (56 and 58) and, if it is supervening, to n.º 2.
+* `board_reaches_substitution` (depends on the reading): 418 n.º 4 lets the board ask for the
+  substitution of a judicially appointed member only "se esta não tiver conselho fiscal", while 419
+  n.º 3 lets the "administração" ask, on the same ground of just cause, for the dismissal of those
+  "judicialmente nomeados", followed by a new judicial appointment. If 419 n.º 3 also covers the
+  members appointed under 418, the board reaches by it what 418 n.º 4 denies. If 418 n.º 4 is the
+  special rule for those members, 419 n.º 3 keeps the appointments of 417 and there is no conflict;
+  nor is there one if dismissal and substitution are taken as different remedies.
+* `late_dismissal_no_ban` (depends on the reading): in 450 n.º 4 the five-year ban runs from the
+  facts, not from the dismissal, while the period to ask for the inquiry runs from disclosure (n.º
+  3), and the judicial dismissal of 449 n.º 4 has no deadline of its own. If the dismissal comes
+  more than five years after the facts there is no ban. That is a gap if the ban is meant to follow
+  every dismissal; if the count from the facts is a deliberate limit, as in a period of
+  prescription, there is none. The second half of the theorem only records the reading of n.º 3
+  under which the inquiry is still open while the transaction is undisclosed.
 
 ## Left out
 The contents of the functions listed in 420 n.º 1 and 441; the rules of 88 beyond the date of internal effect; the
@@ -272,8 +281,9 @@ def nullAsWritten (isSoleAuditorOrAlternate statutesIncompatible : Bool) (m : Me
 def nullIfCorrected (isSoleAuditorOrAlternate statutesIncompatible : Bool) (m : Member) (c : Candidate) : Bool :=
   nullAsWritten isSoleAuditorOrAlternate statutesIncompatible m c || incompatible c
 
-/-- FINDING. A council member with full capacity and no bar in the statutes is never struck by the nullity of n.º 3 as
-written, whatever ground of 414-A n.º 1 applies; under the corrected reference every such ground makes it null. -/
+/-- FINDING (depends on the reading). With the reference taken to the letter, a council member with
+full capacity and no bar in the statutes is not struck by the nullity of n.º 3, whatever ground of
+414-A n.º 1 applies; with the reference corrected to 414-A n.º 1 every such ground makes it null. -/
 theorem literal_nullity_ignores_414A (m : Member) (c : Candidate) (hm : m.fullCapacity = true)
     (hc : incompatible c = true) :
     nullAsWritten false false m c = false ∧ nullIfCorrected false false m c = true := by
@@ -458,8 +468,9 @@ def courtMayDismiss419 (appointedByCourt justCause : Bool) : Applicant → Bool
 appointment. -/
 def newCourtAppointment419 (dismissalOrdered : Bool) : Bool := dismissalOrdered
 
-/-- FINDING. In a company with a fiscal council the board may not ask for the substitution of the court-appointed member
-(418 n.º 4), but on the same just cause it may ask for the dismissal, which brings a new appointment (419 n.º 3). -/
+/-- FINDING (depends on the reading). If 419 n.º 3 also covers the members appointed under 418, the
+board of a company with a fiscal council may not ask for their substitution (418 n.º 4), but on the
+same just cause it may ask for their dismissal, which brings a new appointment. -/
 theorem board_reaches_substitution :
     maySeekSubstitution418 true true .board = false ∧
     newCourtAppointment419 (courtMayDismiss419 true true .board) = true := by decide
@@ -1036,8 +1047,10 @@ person dismissed may not hold posts in the company or in one in a relation of co
 def banned450 (facts dismissed today : Date) (sameOrRelatedCompany : Bool) : Bool :=
   sameOrRelatedCompany && decide (dismissed ≤ today) && decide (today ≤ addMonths facts 60)
 
-/-- FINDING. If the dismissal comes after five years from the facts, the ban never applies on any day; and while the
-transaction has not been disclosed in a report, an inquiry that leads to such a dismissal can still be requested. -/
+/-- FINDING (depends on the reading). If the dismissal comes after five years from the facts, the
+ban never applies on any day: a gap only if the ban is meant to follow every dismissal. While the
+transaction has not been disclosed in a report, an inquiry that leads to such a dismissal can still
+be requested. -/
 theorem late_dismissal_no_ban (facts dismissed : Date) (h : addMonths facts 60 < dismissed) :
     (∀ today related, banned450 facts dismissed today related = false) ∧
     (∀ today, inquiryOpen450 true none today = true) := by

@@ -48,26 +48,33 @@ import Law.Prazos.Counting
 * 312-H n.º 1: the "antecedência suficiente" is not modelled.
 
 ## Findings
-* `divulgacao_mais_curta`: art. 422 n.º 6 keeps decisions online for five years, "salvo se tiver sido aplicada uma sanção
-  acessória com duração superior, caso em que a informação se mantém disponível até ao termo do cumprimento da sanção".
-  As art. 412 n.º 4 deducts a total preventive suspension "por inteiro no cumprimento", a sanction longer than five
-  years can be fully served in less than five, and the decision then goes offline before that of somebody with a
-  shorter sanction. Depends on reading "duração" as the duration imposed; `leitura_corrigida` is the reading (the later
-  of the two dates) that avoids it.
-* `remissao_317B_literal_impossivel`: 317-B n.º 5 b) refers to "a avaliação prevista no artigo anterior", but art.
-  317-A provides for no evaluation; the evaluation is that of n.º 2 of the same article. Read literally the step can
-  never be taken. The intended meaning is clear, so it is a drafting error.
-* `pendencia_dupla_qualificacao`: the breaches of art. 180 n.º 1 a) and b) while a takeover bid is pending are "grave"
-  by art. 393 n.º 4 h) and i), and also fall in the words of n.º 2 j), "muito grave" ("deveres [...] relativos à
-  realização de transacções na pendência de oferta pública de aquisição"). The Code has no rule choosing between them;
-  treating n.º 4 as the special rule resolves it, and leaves n.º 2 j) for other duties. For h) (a "proibição") the overlap
-  also needs "deveres" in n.º 2 j) to include a duty to abstain; for i) (a reporting duty) it does not.
+* `divulgacao_mais_curta` (depends on the reading): art. 422 n.º 6 keeps decisions online for five
+  years, "salvo se tiver sido aplicada uma sanção acessória com duração superior, caso em que a
+  informação se mantém disponível até ao termo do cumprimento da sanção". By art. 412 n.º 4 the time
+  of a total preventive suspension "será descontado por inteiro no cumprimento da sanção acessória";
+  a sanction above five years needs the doubling of art. 404 n.º 3. If "duração" is the duration
+  imposed, such a sanction can be fully served in less than five years, and the decision then goes
+  offline before that of somebody with a shorter sanction. If it is the duration left to serve after
+  the deduction, the exception applies only above five years and there is no such result.
+  `leitura_corrigida` is a third reading that also avoids it (the later of the two dates).
+* `remissao_317B_literal_impossivel`: 317-B n.º 5 b) refers to "a avaliação prevista no artigo
+  anterior", but art. 317-A provides for no evaluation; the evaluation is that of n.º 2 of the same
+  article. The reference is wrong, a drafting error with a clear meaning, so the step is not
+  blocked; the theorem only shows the effect of the letter.
+* `pendencia_dupla_qualificacao` (depends on the reading): the breaches of art. 180 n.º 1 a) and b)
+  while a takeover bid is pending are "grave" by art. 393 n.º 4 h) and i), and can also fall in the
+  words of n.º 2 j), "muito grave" (duties "Relativos à realização de transacções na pendência de
+  oferta pública de aquisição"). If n.º 4 h) and i) are the special rules for those two breaches,
+  there is one classification only, and n.º 2 j) is left for other duties. If both paragraphs apply,
+  the same fact has two. The overlap also depends on the words: for h) (a "proibição") on "deveres"
+  including a duty to abstain, for i) (a duty to report) on reporting being part of the "realização"
+  of a transaction.
 
-Claim examined and rejected: that 393 n.º 4 g) lost its duty from 2022-01-01 because art. 248-C (the annual-information
-consolidation document) was revoked by Lei 99-A/2021 art. 21. That article does not list 248-C or n.º 4 g) of art. 393 (it
-revokes n.º 4 a) and f)). It was DL 18/2013 art. 15 (in force the day after publication, 2013-02-06) that revoked "o artigo
-248.º-C, e a alínea g) do n.º 4 do artigo 393.º". The consolidated text used here still prints n.º 4 g), so the oddity is
-in that text, not a defect of the law; `Tipo393.n4g` is kept only because the text prints it.
+## Notes (not findings)
+* 393 n.º 4 g) punishes the failure to send the "documento de consolidação da informação anual".
+  `Tipo393.n4g` is kept because the consolidated text prints it. Whether the paragraph was revoked
+  cannot be checked here: the acts that would say so (DL 18/2013 and Lei 99-A/2021) are not in the
+  database.
 
 ## Left out
 * 357-A n.º 6, 363 n.º 6 and 368-B n.º 11 (power to regulate), 368-B n.º 2 and 7 (internal organisation), 369 n.º 1–2
@@ -357,8 +364,10 @@ services specified in the request. -/
 def tratadoComoProfissional {S : Type} (r : Remissao) (c : Candidato) (p : Procedimento S) (s : S) : Bool :=
   avaliacaoFavoravel c && procedimentoCumprido r p && p.ambito s
 
-/-- FINDING (wrong reference): with "artigo anterior" taken literally no request could ever succeed, for any client and
-any procedure; with the reference read as n.º 2 of the same article, requests can succeed. -/
+/-- FINDING (wrong reference). "Artigo anterior" leads to an article with no evaluation, so in the
+model of the letter no request succeeds, for any client and any procedure. This is an effect of the
+letter, not of the rule: with the reference read as n.º 2 of the same article, requests can succeed.
+-/
 theorem remissao_317B_literal_impossivel :
     (∀ (S : Type) (c : Candidato) (p : Procedimento S) (s : S),
       tratadoComoProfissional .artigo317A c p s = false) ∧
@@ -937,7 +946,9 @@ theorem silencio_385 (g t : Nat) (h1 : g ≤ t) (seg : Bool) :
 
 /-! ## Art. 393 — offences in public offers -/
 
-/-- The offences in force in art. 393, one per sub-paragraph (`nXy` = n.º X, alínea y)). -/
+/-- The offences in force in art. 393, one per sub-paragraph (`nXy` = n.º X, alínea y)).
+`n4g` is the duty to send the CMVM the annual consolidated information document, kept because the
+consolidated text prints it (see the header). -/
 inductive Tipo393 where
   /-- Public offer without approval of the prospectus or without registration with the CMVM. -/
   | n1a
@@ -986,8 +997,6 @@ inductive Tipo393 where
   | n4d
   /-- Duty of prior communication of the registration document to the CMVM. -/
   | n4e
-  /-- Duty to send the CMVM the annual consolidated information document. Printed in the consolidated text, but revoked
-  by DL 18/2013 art. 15 (see the header). -/
   | n4g
   /-- Offeror or persons of art. 20: ban on trading outside a regulated market without CMVM authorization. -/
   | n4h
@@ -1035,8 +1044,9 @@ def tiposLiterais (t : Transacao) : List Tipo393 :=
   (if viola180a t || viola180b t then [.n2j] else [])
     ++ (if viola180a t then [.n4h] else []) ++ (if viola180b t then [.n4i] else [])
 
-/-- FINDING (double classification): every transaction punished as "grave" by n.º 4 h) or i) also falls, literally, in
-n.º 2 j), "muito grave", with both limits of the fine doubled. -/
+/-- FINDING (double classification; depends on the reading). Unless n.º 4 h) and i) are special
+rules, every transaction punished as "grave" by them also falls, by the words, in n.º 2 j), "muito
+grave", with both limits of the fine doubled. -/
 theorem pendencia_dupla_qualificacao (t : Transacao)
     (h : .n4h ∈ tiposLiterais t ∨ .n4i ∈ tiposLiterais t) :
     .n2j ∈ tiposLiterais t ∧ gravidade .n4h = .grave ∧ gravidade .n4i = .grave ∧ gravidade .n2j = .muitoGrave ∧
@@ -1254,9 +1264,10 @@ preventive suspension of `susp` months (art. 412 n.º 4). -/
 def termoBan (definitiva : Date) (sancao susp : Nat) : Date :=
   addMonths definitiva (porCumprir (.suspensao true) true sancao susp)
 
-/-- FINDING (longer sanction, shorter publication): take any final date, a ban longer than five years and a total
-suspension long enough to leave less than five years to serve. The decision then stays online for less time than that of
-a person with no accessory sanction, or with one of at most five years. -/
+/-- FINDING (longer sanction, shorter publication; depends on reading "duração" as the duration
+imposed). Take any final date, a ban longer than five years and a total suspension long enough to
+leave less than five years to serve. The decision then stays online for less time than that of a
+person with no accessory sanction, or with one of at most five years. -/
 theorem divulgacao_mais_curta (d : Date) (m susp m' : Nat) (t' : Date) (hm : 60 < m) (hs : m < susp + 60)
     (hm' : m' ≤ 60) :
     disponivelAte d (some m) (termoBan d m susp) < disponivelAte d none t' ∧

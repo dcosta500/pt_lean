@@ -51,18 +51,21 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
 * 540 n.º 2: for two holdings of equal nominal value the rule designates neither (`impedida540` gives `regraNaoDesigna`).
 
 ## Findings
-* `coima528n5_geral_sem_destinatario`: art. 528 n.º 5 still punishes breach of "artigos 447.º e 448.º" with a general
-  coima of 25 € to 1000 €, and 50 € to 1500 € for members of the boards. Article 448 (holders of bearer shares) was revoked
-  on 2017-05-04 by Lei 15/2017, and 447 n.º 1 binds only members of the boards, so the general frame has no addressee left.
-  Reading: membership is judged when the duty to communicate arises; a person who has since left the board (or who was
-  elected but had not taken office, 447 n.º 4 a)) could arguably still get the general frame.
-* `finding533_sociedade_antiga`: art. 533 n.º 6 keeps dissolution for companies that did not reach the minimum of art.
-  201 "na redacção dada pelo Decreto-Lei n.º 343/98" (5000 €), but art. 201 has set no minimum since DL 33/2011. A
-  sociedade por quotas formed before 1999 whose capital never reached 5000 € is still to be dissolved, while a new one may
-  be formed with 1 €. DL 76-A/2006 [anexo3] 5 d) (vigor 2012) still lists the cause. Reading: the reference to the 1998
-  wording is fixed and was not tacitly repealed by DL 33/2011, which does not mention art. 533. (The alternative reading,
-  that with no minimum in 201 the paragraph is empty, removes the finding.) Art. 276 still sets a minimum for sociedades
-  anónimas, so only quotas are affected. Art. 533 n.º 6 gives no period; the module applies it from the date the amounts apply.
+* `coima528n5_geral_sem_destinatario`: art. 528 n.º 5 still punishes breach of the communications
+  "previstas nos artigos 447.º e 448.º", but art. 448 (holders of bearer shares) was revoked on
+  2017-05-04 by Lei 15/2017. The finding is this reference to a revoked article. What is left of the
+  general coima of 25 € to 1000 € depends on the reading: 447 n.º 1 binds only members of the
+  boards, so if membership is judged when the duty to communicate arises every breach has the frame
+  of 50 € to 1500 €; a person who has since left the board (or who was elected but had not taken
+  office, 447 n.º 4 a)) could still get the general one.
+* `finding533_sociedade_antiga` (depends on the reading): art. 533 n.º 6 keeps dissolution for
+  companies that did not reach the minimum of art. 201 "na redacção dada pelo Decreto-Lei n.º
+  343/98" (5000 €), but art. 201 has set no minimum since DL 33/2011. If the reference to the 1998
+  wording is fixed, a sociedade por quotas formed before 1999 whose capital never reached 5000 € is
+  still to be dissolved, while a new one may be formed with 1 €; DL 76-A/2006 [anexo3] 5 d) (vigor
+  2012) still lists the cause. If with no minimum in 201 the paragraph is empty, there is no
+  finding. Art. 276 still sets a minimum for sociedades anónimas, so only quotas are affected. Art.
+  533 n.º 6 gives no period; the module applies it from the date the amounts apply.
 
 ## Left out
 528 n.º 7 (factors for setting the coima: judgment only); 516 n.º 4 is encoded only as separate punishment of the means;
@@ -629,9 +632,10 @@ def deverExiste (t : TituloDoDever) (d : Date) : Bool :=
   | .art447 => true
   | .art448 => decide (d < ⟨2017, 5, 4⟩)
 
-/-- FINDING. Since 2017-05-04 whoever is obliged (447: a board member at the time of the duty, `h447`) and fails gets the frame
-of 50 € to 1500 €; the general frame of 25 € to 1000 € in 528 n.º 5 has no addressee. Depends on the reading that
-membership is judged when the duty arises. -/
+/-- Consequence of the reference to the revoked art. 448, if membership is judged when the duty
+arises. Since 2017-05-04 whoever is obliged (447: a board member at that time, `h447`) and fails
+gets the frame of 50 € to 1500 €, never the general one of 25 € to 1000 €. The finding is the
+reference itself (see the header). -/
 theorem coima528n5_geral_sem_destinatario (t : TituloDoDever) (membro comunicou : Bool) (d : Date)
     (h447 : t = .art447 → membro = true) (hd : (⟨2017, 5, 4⟩ : Date) ≤ d) :
     coima528n5 (deverExiste t d) comunicou membro ≠ some ⟨2500, 100000⟩ := by
@@ -756,9 +760,10 @@ def aDissolver533n6 (t : TipoSociedade) (constituicao : Date) (opcaoEuro : Optio
     (hoje : Date) : Bool :=
   decide (constituicao < ⟨1999, 1, 1⟩) && minimosDL343Aplicaveis opcaoEuro hoje && decide (maiorCapital < minimoDL343 t)
 
-/-- FINDING. On the date of the snapshot, every sociedade por quotas formed before 1999 whose capital `c` never reached 5000 € is to
-be dissolved (533 n.º 6), although a new company may be formed with that same capital, down to 1 € (201 and 219 n.º 3 in force
-since 2011). -/
+/-- FINDING (depends on the reading). If 533 n.º 6 fixes the 1998 wording of 201, on the date of the
+snapshot every sociedade por quotas formed before 1999 whose capital `c` never reached 5000 € is to
+be dissolved, although a new company may be formed with that same capital, down to 1 € (201 and 219
+n.º 3 in force since 2011). -/
 theorem finding533_sociedade_antiga (constituicao : Date) (opcao : Option Date) (c : Cents)
     (hc : constituicao < (⟨1999, 1, 1⟩ : Date)) (h1 : 100 ≤ c) (h2 : c < 500000) :
     aDissolver533n6 .porQuotas constituicao opcao c snapshot = true ∧ Societario.CSC.ldaValid [c] := by

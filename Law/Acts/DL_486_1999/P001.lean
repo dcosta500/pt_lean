@@ -25,13 +25,17 @@ Nothing in the batch is triaged.
   other shares are added together is left to the EU law to which n.º 2 refers.
 
 ## Findings
-* `exit_unreachable_literal`: 13-A n.º 2 requires the new choice to be communicated "nos termos do
-  n.º 7"; the communication duty is in n.º 6 and n.º 7 only says what follows when it is missing. Probably a
-  mis-citation of n.º 6 (or of the n.º 7 time limit); depends on reading the citation literally.
-* `proxy_deadline_literal_after_declaration`, `proxy_deadline_literal_before_declaration`:
-  23 n.º 2 takes the shareholder's deadline to deliver a proxy from 23-B n.º 3, which is the deadline
-  for disclosing proposals to the shareholders. The result falls before or after the deadline to
-  declare participation depending on how the meeting was convened.
+* `exit_unreachable_literal` (depends on the reading): 13-A n.º 2 requires the new choice to be
+  communicated "nos termos do n.º 7"; the duty to communicate is in n.º 6, and n.º 7 says what
+  follows when that is not done "no prazo de três meses". If n.º 7 must itself provide for the
+  communication, there is none and the choice of Portugal never ends. If the words mean within the
+  time and with the effects of n.º 7, the rule works and there is no defect.
+* `proxy_deadline_literal_after_declaration`, `proxy_deadline_literal_before_declaration` (depends
+  on the reading): 23 n.º 2 takes the shareholder's deadline to deliver a proxy from 23-B n.º 3,
+  which is the deadline for disclosing proposals to the shareholders. The rule can be applied as
+  written; the result then falls before or after the deadline to declare participation depending on
+  how the meeting was convened. That 23-C n.º 3 was meant is only a hypothesis, and under it there
+  is no such variation.
 * `company_liability_citation`: 24 n.º 3 sets aside the exclusion of liability "pelo disposto no n.º 4 do
   artigo 72.º" CSC. In the text in force that exclusion is in n.º 5; n.º 4 concerns failure to oppose.
 
@@ -286,8 +290,9 @@ it chose another State under n.º 5 and communicated it under paragraph `n`. The
 def thirdCountryChoiceValid (n : Nat) (choseAnother : Bool) (c : Communication) : Bool :=
   !(choseAnother && communicatedUnder n c)
 
-/-- FINDING (depends on a literal reading of the citation). Read with the paragraph cited (n.º 7) the choice of Portugal never ends, whatever the issuer does;
-read with n.º 6 it ends exactly when the issuer chose another State and told the CMVM. -/
+/-- FINDING (depends on the reading). If the paragraph cited (n.º 7) must itself provide for the
+communication, the choice of Portugal never ends, whatever the issuer does; if the communication is
+that of n.º 6, it ends exactly when the issuer chose another State and told the CMVM. -/
 theorem exit_unreachable_literal (another : Bool) (c : Communication) :
     thirdCountryChoiceValid 7 another c = true ∧
     (thirdCountryChoiceValid 6 another c = false ↔ another = true ∧ c.toCMVM = true) := by
@@ -882,8 +887,9 @@ the proxy within that period. -/
 def statutesMayRefuseProxy (delivered mtg : Nat) (byPublication shorter : Bool) : Bool :=
   decide (proxyDeadline mtg byPublication shorter < delivered)
 
-/-- FINDING (first half; probable wrong reference, rule applicable as written). When the meeting is convened by registered letter, or with the shorter notice, the proxy
-deadline taken from 23-B n.º 3 always falls after the last day `p` to declare participation (23-C n.º 3), in every
+/-- FINDING (first half; depends on the reading, the rule being applicable as written). When the
+meeting is convened by registered letter, or with the shorter notice, the proxy deadline taken from
+23-B n.º 3 always falls after the last day `p` to declare participation (23-C n.º 3), in every
 calendar. -/
 theorem proxy_deadline_literal_after_declaration {T : Nat → Bool} {mtg r p : Nat} (h : IsRecordDay T mtg r)
     (hp : p + 1 = r) (byPub shorter : Bool) (hc : byPub = false ∨ shorter = true) :
@@ -1074,9 +1080,11 @@ def managersLiableToCompany (setAside : Nat) (voidOrAnnulled executed validWarni
   managersLiable voidOrAnnulled executed validWarning tookWarningIntoAccount &&
   [4, 5].all fun n => n == setAside || !excludesLiabilityToCompany n actBasedOnResolution
 
-/-- FINDING (depends on reading the citation of n.º 4 literally; read as n.º 5 the rule works). Carrying out a resolution is always an act based on it. With n.º 4 set aside, as the text says, the
-exclusion of n.º 5 survives and the managers are never liable to the company; with n.º 5 set aside they are liable
-whenever n.º 3 says so. -/
+/-- FINDING (wrong reference: the exclusion is in n.º 5). Carrying out a resolution is always an act
+based on it. With n.º 4 set aside, as the text says, the exclusion of n.º 5 ("ainda que anulável")
+survives and in the model the managers are not liable to the company; with n.º 5 set aside they are
+liable whenever n.º 3 says so. The model does not separate the resolutions that are void, which n.º
+5 does not name. -/
 theorem company_liability_citation (v e w t : Bool) :
     managersLiableToCompany 4 v e w t true = false ∧
     managersLiableToCompany 5 v e w t true = managersLiable v e w t := by
