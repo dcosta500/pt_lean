@@ -65,14 +65,16 @@ import Law.Common
   portaria/aviso, references to annexes, or duties with no decidable content beyond "does it").
 
 ## Findings
-* `prazo28A_implica_prazo22` and `prazos_distrate_divergem`: art. 22 n.º 5 gives the creditor 14 dias úteis after the
-  end of the contract to issue and send the distrate, free of charge; art. 28-A n.º 1 b) forbids any commission for the
-  distrate "sendo este fornecido ou disponibilizado automática e gratuitamente ao consumidor no prazo máximo de
-  quatorze (14) dias". Two deadlines for the same act. Read as calendar days for 28-A (the default for a period
-  counted in days; it says "dias", not "dias úteis"), a distrate issued on working day 14 (up to 18 calendar days,
-  `exemplo_distrate`) complies with art. 22 and not with art. 28-A; the 28-A deadline is always at least as strict.
-  Depends on reading 28-A b) as a delivery deadline (and not only as the condition of the commission ban) and "dias" as
-  calendar days. If "dias" in 28-A means working days the two coincide.
+* `prazo28A_implica_prazo22` and `prazos_distrate_divergem`: depends on the reading. Art. 22 n.º 5
+  gives the creditor «14 dias úteis após o termo do contrato» to issue and send the distrate, free
+  of charge; art. 28-A n.º 1 b) forbids any commission for the distrate, «sendo este fornecido ou
+  disponibilizado automática e gratuitamente ao consumidor no prazo máximo de quatorze (14) dias».
+  - 28-A b) is a delivery deadline in calendar days (it says «dias», not «dias úteis»): there are
+    two deadlines for the same act. A distrate issued on working day 14 (up to 18 calendar days,
+    `exemplo_distrate`) complies with art. 22 and not with art. 28-A, which is always at least as
+    strict;
+  - 28-A b) only states the condition of the commission ban, and the delivery deadline is the one of
+    art. 22. No defect. Nor is there one if «dias» in 28-A means working days: the two coincide.
 
 ## Left out
 See "Modelling choices". No triage file: every article of the batch has a rule.
@@ -525,7 +527,9 @@ theorem exemplo_distrate :
     let entrega : Date := ⟨2024, 1, 19⟩
     workingDaysBetween termo entrega = 14 ∧ elapsed termo entrega = 18 := by decide
 
-/-- Finding: the two deadlines for the distrate are not equivalent (see module header for the readings). -/
+/-- Finding that depends on the reading: the two deadlines for the distrate are not equivalent if
+art. 28-A n.º 1 b) is a delivery deadline in calendar days. No defect if it is only the condition of
+the commission ban, or if its 14 days are working days. -/
 theorem prazos_distrate_divergem :
     ∃ termo entrega : Date, prazoDistrate22 (workingDaysBetween termo entrega) = true ∧
       prazoDistrate28A (elapsed termo entrega) = false :=

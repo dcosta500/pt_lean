@@ -41,14 +41,20 @@ minute, volume in millilitres.
 * Art. 420 n.º 4 c) limits the driver's force to the one "prevista na alínea a) do n.º 1", but
   letter a) gives no force. The reference is wrong: the force, and so the limit, is in letter b) ("a
   força prescrita é a indicada no quadro"). `art420_remissao_sem_limite` compares the two letters.
-* Art. 420 n.º 3: the "ensaio de exposição a altas temperaturas" uses water at "60ºC (mais ou menos) 30ºC", so water at
-  30 °C to 40 °C passes as high temperature while it is also an ordinary ambient temperature of art. 419 n.º 1 a)
-  (`art420_altas_temperaturas`). The repealed DL 267-B/2000 prints the same tolerance in the DB, so it is not a slip of
-  one transcription. It depends on taking the tolerance as printed.
-* Art. 396 n.º 6 takes the batteries out of the "massa de carga", although the threshold is the "massa sem carga", and
-  speaks only of vehicles up to 400 kg. Electric goods vehicles that keep to 550 kg only without batteries fall out of
-  art. 396 (`art396_bateria_mercadorias`), although the classification rule of DL 30/2002 [anexo] art. 2 n.º 2 b)
-  excludes batteries for both limits. Depends on not extending that rule to art. 396.
+* Art. 420 n.º 3 (`art420_altas_temperaturas`): depends on the reading. The «ensaio de exposição a
+  altas temperaturas» uses water at «60ºC (mais ou menos) 30ºC».
+  - the tolerance is as printed: water at 30 °C to 40 °C passes as high temperature while it is also
+    an ordinary ambient temperature of art. 419 n.º 1 a);
+  - the tolerance is a slip for 3 °C, the one that n.º 2 a) has for the cold test: the water is at
+    57 °C to 63 °C and there is no overlap. No defect beyond the misprint.
+* Art. 396 n.º 6 (`art396_bateria_mercadorias`): depends on the reading. It takes the batteries out
+  of the «massa de carga», although the threshold is the «massa sem carga», and speaks only of
+  vehicles up to 400 kg.
+  - n.º 6 is the only rule on batteries for art. 396: electric goods vehicles that keep to 550 kg
+    only without batteries fall out of the article;
+  - the classification rule of DL 30/2002 [anexo] art. 2 n.º 2 b), «excluindo a massa das baterias
+    no caso dos veículos eléctricos», which covers both limits, also holds for art. 396: those
+    vehicles are in it. No defect.
 
 ## Not a finding
 Art. 395 gives no test for a front outer seat without an upper anchorage (`art395_sem_ensaio_iff`); art. 388 n.º 1
@@ -273,8 +279,11 @@ def aplica396 (b : Baterias) (v : Massas) : Prop :=
   | .ambos => v.massaSemCarga - v.bateriasPropulsao ≤ 400000 ∨
       (v.mercadorias = true ∧ v.massaSemCarga - v.bateriasPropulsao ≤ 550000)
 
-/-- Exact cases in which the exclusion of batteries, limited to 400 kg as n.º 6 writes it, leaves out a vehicle that
-keeps to the limits without batteries: goods vehicles between 400 and 550 kg without, and over 550 kg with them. -/
+/-- Finding that depends on the reading: the exact cases in which the exclusion of batteries,
+limited to 400 kg as n.º 6 writes it, leaves out a vehicle that keeps to the limits without
+batteries, namely goods vehicles between 400 and 550 kg without, and over 550 kg with them. No
+defect if the rule of DL 30/2002 [anexo] art. 2 n.º 2 b), which excludes them for both limits,
+extends to art. 396. -/
 theorem art396_bateria_mercadorias (v : Massas) :
     (aplica396 .ambos v ∧ ¬ aplica396 .soLimite400 v) ↔
       v.mercadorias = true ∧ 400000 < v.massaSemCarga - v.bateriasPropulsao ∧
@@ -647,8 +656,9 @@ theorem art420_remissao_sem_limite (tab : Int) (e : EnsaioEficiencia) :
   · rintro f ⟨_, _, _, _, h, _⟩
     exact h f rfl tab rfl
 
-/-- The printed tolerance makes the high-temperature test overlap the ordinary ambient temperatures: the water
-temperatures in both ranges are exactly those from 30 °C to 40 °C. -/
+/-- Finding that depends on the reading: the printed tolerance (30 °C) makes the high-temperature
+test overlap the ordinary ambient temperatures, and the water temperatures in both ranges are
+exactly those from 30 °C to 40 °C. No overlap if the tolerance is a slip for 3 °C. -/
 theorem art420_altas_temperaturas (t : Int) :
     (aguaEnsaio3 t ∧ ambienteEnsaio t) ↔ 300 ≤ t ∧ t ≤ 400 := by
   unfold aguaEnsaio3 ambienteEnsaio dentro

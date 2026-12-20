@@ -47,12 +47,20 @@ import Law.Common
 * Art. 28: the publication date 2019-05-22 is taken from the DB header of the act.
 
 ## Findings
-* `Finding.income_boundary_gap`: art. 12 n.º 1 requires RA "inferior" to the limit, so RA equal to the limit is not eligible, but
-  art. 22 n.º 2 a) lets discrepant information (with valid documents) have effect only when RA is "superior ao limite de
-  elegibilidade". At RA equal to the limit the candidate is ineligible yet the discrepancy is without effect. It depends on reading
-  "superior" strictly and "limite de elegibilidade" as the figure of art. 12 n.º 1.
+None. The act of the one former finding was revoked; see the first note below.
 
-## Observations not proved (cross references)
+## Observations (not findings)
+* `Finding.income_boundary_gap` (art. 12 n.º 1 against art. 22 n.º 2 a)) is not a finding for the
+  law in force: DL 97/2026 [decreto] art. 17 revoked «os Decretos-Leis n.os 68/2019, de 22 de maio,
+  e 69/2019, de 22 de maio», with effects from 1 September 2026 (art. 18 n.º 1 a)). The base still
+  gives the articles of this module as in force. The theorem stays as a property of the revoked
+  text: at RA equal to the limit the candidate is ineligible («inferior aos limites»), yet the
+  discrepancy is without effect (RA «superior ao limite de elegibilidade»). Even there it depends on
+  reading art. 12 n.º 1 without the portaria: table I of Portaria 175/2019, also revoked, sets the
+  maximum «Até ao limite do 6.º escalão do IRS», and with the limit itself eligible the two articles
+  agree.
+
+Cross references, not proved:
 Art. 22 n.º 4 a) points to the "cessação do enquadramento prevista no n.º 5 do artigo 19.º", but art. 19 n.º 5 is about framing ex officio;
 cessation is art. 19 n.º 7 a) (which itself points back to art. 22 n.º 4). Art. 23 n.º 6 starts the 30 days from "a comunicação prevista no
 n.º 3", but the municipal communication is in n.º 4. Both are read here as pointing to the evident provision.
@@ -461,8 +469,10 @@ theorem repayment_about_20_percent (ref : Int) :
 
 namespace Finding
 
-/-- A household with RA equal to the limit is not eligible (art. 12 n.º 1, `<`), yet discrepant information of a candidate with valid
-documents is not a breach (art. 22 n.º 2 a), `>`). -/
+/-- Not a finding for the law in force: DL 97/2026 revoked the act from 1 September 2026. In the
+revoked text, a household with RA equal to the limit is not eligible (art. 12 n.º 1, `<`), yet
+discrepant information of a candidate with valid documents is not a breach (art. 22 n.º 2 a), `>`).
+-/
 theorem income_boundary_gap (f : BreachFacts) (limit : Int) (hwho : f.who = .candidate)
     (hdoc : f.documentsValid = true) (_hf : f.falseInfo = true)
     (hno1 : f.noCollaboration = false) (hno2 : f.depositDemanded = false)
