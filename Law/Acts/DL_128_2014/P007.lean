@@ -49,10 +49,14 @@ art. 24 (accessory sanctions up to two years), art. 33 (transitional deadlines, 
   to the n.º 4 count, is the rejected reading: n.º 6 would then have no object.
   `art11_n6_crossref_readings_differ` shows the difference in the case of 9 apartments plus one in
   the spouse's name in a building of 10 fractions.
-* `art4_n6_threshold_gap`: art. 4 n.º 6 imposes the duty on municipalities «com mais de 1000» registrations but counts
-  the 12 months «da data em que o município atinja os 1000 registos». A municipality at exactly 1000 has a running
-  period but no duty; if the 1001st registration comes more than 12 months after the 1000th, the duty arises after its
-  deadline has passed. Depends on reading «mais de» strictly and «atinja os 1000» as reaching exactly 1000.
+* `art4_n6_threshold_gap`: depends on the reading. Art. 4 n.º 6 puts the duty on the «municípios com
+  mais de 1000 estabelecimentos de alojamento local registados» and counts the 12 months «da data em
+  que o município atinja os 1000 registos».
+  - «mais de 1000» is strict and «atinja os 1000» is the 1000th registration: at exactly 1000 the
+    period runs and there is no duty, and if the 1001st registration comes more than 12 months after
+    the 1000th, the duty arises after its deadline;
+  - «atinja os 1000 registos» is the moment when the municipality passes the threshold of the same
+    number: the period starts with the duty. No defect.
 
 ## Left out
 Art. 4 n.os 1, 5, 7 (definition, power, ombudsman tasks); art. 6 n.os 6-8 (criminal reference, automatic forwarding);
@@ -135,8 +139,9 @@ def deliberationDeadline (reached1000 : Date) : Date := addMonths reached1000 12
 def deliberatedInTime (reached1000 deliberation : Date) : Bool :=
   decide (deliberation ≤ deliberationDeadline reached1000)
 
-/-- Finding: at exactly 1000 the 12-month period is running but there is no duty; and a duty arising when the
-1001st registration comes after the deadline is already late. -/
+/-- Finding that depends on the reading: if «atinja os 1000» is the 1000th registration, at exactly
+1000 the period runs without a duty, and a duty that arises with a 1001st registration after the
+deadline is already late. No defect if the period starts when the threshold is passed. -/
 theorem art4_n6_threshold_gap :
     mustDeliberateOnRegulation 1000 = false ∧
     (let reached := (⟨2020, 1, 15⟩ : Date); let crossed := (⟨2021, 6, 1⟩ : Date)

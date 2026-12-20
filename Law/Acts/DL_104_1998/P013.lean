@@ -74,13 +74,15 @@ Context `anexo`: 10, 12, 15, 17-A, 19, 20, 22, 23, 28, 30-A, 32, 33, 38, 45, 46,
   Notes: the classes turn on judgment.
 
 ## Findings
-* `bastonario_half_plus_one_stricter`, `half_plus_one_gap_iff`: art. 52 n.º 1 «metade dos votos mais
-  um, validamente expressos» is stricter than the regime of the CRP art. 126 n.º 1 («mais de metade dos
-  votos validamente expressos») that Lei 2/2013 art. 15 n.º 9 imposes for direct election of the
-  bastonário: the two differ exactly when the number of valid votes V is odd and the leader has
-  (V + 1)/2 votes — an absolute majority that does not elect and forces a second ballot (e.g. 2 of 3,
-  501 of 1001). Depends on reading "metade … mais um" arithmetically (V/2 + 1) rather than as
-  "absolute majority".
+* `bastonario_half_plus_one_stricter`, `half_plus_one_gap_iff`: depends on the reading. Art. 52
+  n.º 1 elects whoever gets «metade dos votos mais um, validamente expressos». Lei 2/2013 art. 15
+  n.º 9, which prevails over the statutes (art. 52 n.º 1 of that law), asks for «o regime previsto
+  na Constituição para a eleição do Presidente da República, com as necessárias adaptações», and CRP
+  art. 126 n.º 1 says «mais de metade dos votos validamente expressos».
+  - «metade dos votos mais um» is arithmetic (V/2 + 1): it is stricter than the CRP rule. The two
+    differ exactly when the number of valid votes V is odd and the leader has (V + 1)/2 votes, an
+    absolute majority that does not elect and forces a second ballot (2 of 3, 501 of 1001);
+  - it is the usual way to say absolute majority: the rule is the one of the CRP. No defect.
 * `cdr_president_bypasses_seniority`, `cenf_regional_president_bypasses_seniority`: depends on the
   reading. Art. 51 n.º 4 (wording in force since 2024-04-01) asks five years of practice and a clean
   disciplinary record of whoever is elected «para vogais do conselho diretivo, do conselho de
@@ -528,11 +530,13 @@ the first, between the two most-voted candidates still running. -/
 def runoffDateOk (firstBallot secondBallot : Nat) : Bool :=
   firstBallot < secondBallot && secondBallot ≤ firstBallot + 21
 
-/-- Elected under art. 52 implies elected under the CRP rule. -/
+/-- Elected under art. 52, read arithmetically, implies elected under the CRP rule. -/
 theorem bastonario_half_plus_one_stricter (w V : Nat) : bastonarioElected w V → crpMajority w V := by
   unfold bastonarioElected crpMajority; omega
 
-/-- FINDING: the two rules differ exactly when V is odd and the leader has (V + 1)/2 votes. -/
+/-- Finding that depends on the reading: if «metade dos votos mais um» is V/2 + 1, the two rules
+differ exactly when V is odd and the leader has (V + 1)/2 votes. No defect if it means absolute
+majority. -/
 theorem half_plus_one_gap_iff (w V : Nat) :
     (crpMajority w V ∧ ¬ bastonarioElected w V) ↔ (V % 2 = 1 ∧ 2 * w = V + 1) := by
   unfold bastonarioElected crpMajority; omega

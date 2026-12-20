@@ -32,10 +32,16 @@ Triaged: none.
   repayment (total or partial) of the support. See Findings.
 
 ## Findings
-* Art. 19 n.º 1 «nos três anos seguintes à verificação do incumprimento ou até à reposição total ou parcial da verba
-  atribuída»: read as alternative end points, any partial repayment, however small, ends the bar at once
-  (`art19_token_repayment_lifts_bar`), while the three-year bar of art. 16 n.º 2 for the publicity breach cannot be
-  lifted by repayment (`art16_bar_not_lifted_by_repayment`). Depends on reading "ou até" as "whichever comes first".
+* `art19_token_repayment_lifts_bar`, `art16_bar_not_lifted_by_repayment`: depends on the reading.
+  Art. 19 n.º 1 bars new applications «nos três anos seguintes à verificação do incumprimento ou até
+  à reposição total ou parcial da verba atribuída».
+  - «ou até» gives an alternative end, whichever comes first, and any amount is a partial repayment:
+    one cent ends the bar at once, while the bar of art. 16 n.º 2 for the publicity breach («nos
+    três anos seguintes à sua verificação») runs its three years;
+  - the repayment is the one demanded in the case, total or partial (n.os 2 to 4: the «montantes
+    indevidamente recebidos», within 90 working days), or «ou até» prolongs the bar until it is
+    made: a token payment does not lift it. No defect; that only the bar of art. 19 ends with a
+    repayment then follows from the two breaches being different.
 
 ## Notes (not findings)
 * Art. 8 n.º 8 bars entities "nas condições previstas no artigo 18.º". Art. 18 (read in this session) now has only
@@ -249,13 +255,16 @@ def art19_repaymentOnTime (wd : Nat) : Bool := decide (wd ≤ art19_repaymentWor
 /-- Source: DL 122/2023 [decreto] art. 19 n.os 2 and 3 (vigor 2025-03-23). Debt of the beneficiaries jointly and severally liable: each may be asked for the whole amount unduly received. -/
 def art19_claimableFromEach (unduly : Cents) : Cents := unduly
 
-/-- Finding: once one cent has been repaid, the art. 19 bar no longer applies at any date. -/
+/-- Finding that depends on the reading: if any amount is a «reposição […] parcial» and the first
+end counts, one cent repaid lifts the art. 19 bar at any date. No defect if the repayment is the one
+demanded in the case. -/
 theorem art19_token_repayment_lifts_bar (v t : Date) :
     art19_barred v t 1 = false := by
   simp [art19_barred]
 
-/-- The art. 16 bar runs the full three years whatever is repaid: one year after verification it still applies,
-while the art. 19 bar is already gone after a one-cent repayment. -/
+/-- The art. 16 bar runs the full three years whatever is repaid: one year after the verification it
+still applies, while the art. 19 bar, under the reading of `art19_barred`, is already gone after one
+cent. -/
 theorem art16_bar_not_lifted_by_repayment (y m d : Nat) :
     art16_barred ⟨y, m, d⟩ ⟨y + 1, m, d⟩ = true ∧ art19_barred ⟨y, m, d⟩ ⟨y + 1, m, d⟩ 1 = false := by
   constructor

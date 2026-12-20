@@ -50,10 +50,12 @@ Triaged: none.
   allowed (`n27_small_category_none`).
 
 ## Findings
-* Art. 14 n.º 10: the placement results are publicized "nos locais previstos no n.º 6", but n.º 6 (training pay)
-  names no place; the places (IRN seat and website) are in n.º 7. Read literally the place requirement is empty and a
-  publicity made nowhere satisfies it (`n14_10_literal_any_place`), while the n.º 7 reading needs both places
-  (`n14_10_readings_differ`).
+* Art. 14 n.º 10 has the placement results publicized «nos locais previstos no n.º 6», but n.º 6
+  (training pay) names no place. The only places of the article are in n.º 7: «na sede do IRN,
+  I. P., e, bem assim, publicadas no respetivo sítio institucional na Internet». Only the wrong
+  reference is claimed. That a publicity made nowhere meets the rule is the literal result of it
+  (`n14_10_literal_any_place`, `n14_10_readings_differ`), which nobody would defend: the duty to
+  publicize stays, in the places of n.º 7.
 
 ## Left out
 Art. 14 n.º 13 (subsidiary application of the regime and the LTFP), art. 15 n.º 3 and 28 n.º 3 content of the
@@ -180,10 +182,12 @@ n.º 6": a publicity in `used` satisfies the place requirement when it covers ev
 def placementPlacesOk (refNumber : Nat) (used : List Place) : Bool :=
   (placesInNumber refNumber).all (fun p => used.contains p)
 
-/-- Finding: literally (reference to n.º 6) any publicity, even in no place, satisfies the place requirement. -/
+/-- With the reference as printed (n.º 6, which names no place), the place requirement is empty.
+Only the wrong reference is a finding, not that a publicity made nowhere meets the rule. -/
 theorem n14_10_literal_any_place (used : List Place) : placementPlacesOk 6 used = true := rfl
 
-/-- With the reference read as n.º 7, publicity nowhere fails. -/
+/-- Finding: n.º 10 says n.º 6 where the places are in n.º 7. With the reference corrected, a
+publicity made nowhere fails. -/
 theorem n14_10_readings_differ : placementPlacesOk 6 [] = true ∧ placementPlacesOk 7 [] = false := by decide
 
 /-- Source: DL 115/2018 [corpo] art. 14 n.º 11 (vigor 2026-10-28). Effective occupation for at least two years

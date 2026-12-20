@@ -45,11 +45,7 @@ import Law.Common
   "parecer prévio favorável") are `Bool` inputs.
 
 ## Findings
-* anexo 11 n.º 1, 3, 4 and 13 n.º 1-2 grant 60 t to motor-vehicle-trailer combinations "com cinco ou mais eixos",
-  but the axle ceilings that 11 n.º 5 / 13 n.º 3 / 14 n.º 5 impose on those same vehicles (12 t per axle, 10 t on
-  the front axle of the motor vehicle) sum to 58 t on five axles: the 60 t ceiling is unreachable with exactly five
-  axles (`art14_five_axles_cannot_reach_60t`; six axles suffice: `art14_six_axles_can_reach_60t`). Depends on reading
-  14 n.º 5 as a per-axle ceiling applying to every axle of the combination.
+None.
 
 ## Notes (not findings)
 * anexo 16 shows two numberings: n.º 1-3 (annual authorisation, absolute dangerous-goods ban) followed by
@@ -65,6 +61,12 @@ import Law.Common
 * 21 n.º 3 with art. 10 n.º 2 c): a 4-axle motor vehicle reaches the 32 t ceiling only if its extreme axles are at
   least 6,4 m apart (`art21_fourAxle_32t_needs_6400mm`).
 * decreto 6 n.º 1: the measurement window closed on 2021-05-27 (`decreto6_window_closed`).
+* anexo 11 n.º 1, 3, 4 and 13 n.º 1-2 allow «um peso bruto máximo de 60 t» (13 n.º 1: «o peso bruto
+  máximo de 60 t») to combinations «com cinco ou mais eixos», and 14 n.º 5 a maximum per axle of
+  12 t, or 10 t on the front axle of the motor vehicle. This was a finding and was withdrawn: they
+  are two maxima that apply together. With five axles the limit per axle decides, at 58 t
+  (`art14_five_axles_cannot_reach_60t`), and 60 t can be reached with six
+  (`art14_six_axles_can_reach_60t`).
 
 ## Left out
 decreto 6 n.º 2 (permitted equipment), 2 a), c), d), h)-j), n), 2 n.º 2 (pure definitions or references to the
@@ -342,12 +344,14 @@ def tripleAxleMax (dMm : Nat) : Nat := if dMm < 2600 then 21000 else 24000
 10 t on the motor vehicle's front axle. -/
 def specialAxleMax (frontOfMotor : Bool) : Nat := if frontOfMotor then 10000 else 12000
 
-/-- Finding: on five axles the special axle ceilings sum to 58 t, below the 60 t of art. 11/13. -/
+/-- Not a finding: on five axles the limits per axle sum to 58 t, below the 60 t of art. 11/13. Both
+are maxima and apply together. -/
 theorem art14_five_axles_cannot_reach_60t (a b c d e : Nat)
     (ha : a ≤ specialAxleMax true) (hb : b ≤ specialAxleMax false) (hc : c ≤ specialAxleMax false)
     (hd : d ≤ specialAxleMax false) (he : e ≤ specialAxleMax false) : a + b + c + d + e < 60000 := by
   simp [specialAxleMax] at ha hb hc hd he; omega
 
+/-- On six axles the limits per axle allow the 60 t. -/
 theorem art14_six_axles_can_reach_60t :
     60000 ≤ specialAxleMax true + 5 * specialAxleMax false := by decide
 

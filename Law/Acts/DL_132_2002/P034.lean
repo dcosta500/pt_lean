@@ -56,10 +56,13 @@ reflector).
 * Art. 371 n.º 1 (horizontal angles) only refers to anexo XX: not formalized.
 
 ## Findings
-* Art. 367-A n.º 4 "cujo ponto mais baixo se encontra a, no máximo, 1,0 m do solo ... entre -1,5 % e -2,0 %":
-  read literally it overlaps n.º 2 and n.º 3 (≤ 0,8 m only −1,5 % remains; 0,8–1,0 m narrowed to
-  [−2,0 %, −1,5 %]) and leaves lamps above 1,0 m with no initial-aim rule. `aim_literal_low_forced`,
-  `aim_literal_high_unconstrained`, `aim_readings_differ`. The evident intent is "no mínimo".
+* Art. 367-A n.º 4: misprint in «cujo ponto mais baixo se encontra a, no máximo, 1,0 m do solo».
+  N.º 2 covers the heights up to 0,8 m and n.º 3 those between 0,8 m and 1,0 m, so n.º 4 can only be
+  the next band, with 1,0 m as its minimum. Art. 109-A n.º 4 (outside this batch) has the same
+  misprint. Only the misprint is claimed. The theorems compute its literal result, which nobody
+  would defend: up to 0,8 m only −1,5 % is left (`aim_literal_low_forced`), above 1,0 m there is no
+  rule (`aim_literal_high_unconstrained`), and the corrected text gives other values
+  (`aim_readings_differ`).
 * `loadBands_literal_gap`: minus signs are missing in art. 367-A n.º 5, «uma inclinação inicial
   entre -1,0 % e 1,5 %», and in n.os 5 and 6, «fixada entre -1,5 % e 2,0 %». N.os 2 to 4 only admit
   negative initial aims, and n.º 6 prints the first band with both signs, «entre -1,0 % e -1,5 %».
@@ -365,17 +368,20 @@ theorem drl_hysteresis (prev : Bool) (lux : Nat) (h1 : 1000 ≤ lux) (h2 : lux <
   unfold a349F_autoDippedNext
   rw [if_neg (by omega), if_neg (by omega)]
 
-/-- 367-A literal: at ≤ 0,8 m only −1,5 % is admissible (n.º 2 and n.º 4 overlap). -/
+/-- 367-A n.º 4 as printed: up to 0,8 m it overlaps n.º 2 and only −1,5 % is left. Only the misprint
+is a finding, not this effect. -/
 theorem aim_literal_low_forced (h : Nat) (aim : Int) (hh : h ≤ 800) :
     a367A_initialAimOk_literal h aim = true ↔ aim = -15 := by
   simp [a367A_initialAimOk_literal, withinI, hh]; omega
 
-/-- 367-A literal: above 1,0 m there is no initial-aim constraint at all. -/
+/-- 367-A n.º 4 as printed: above 1,0 m there is no rule for the initial aim. Only the misprint is a
+finding, not this effect. -/
 theorem aim_literal_high_unconstrained (h : Nat) (aim : Int) (hh : 1000 < h) :
     a367A_initialAimOk_literal h aim = true := by
   simp [a367A_initialAimOk_literal]; omega
 
-/-- 367-A: the two readings part both below 0,8 m and above 1,0 m. -/
+/-- Finding: 367-A n.º 4 says «no máximo» where the sequence of n.os 2 to 4 asks for a minimum. The
+printed and the corrected text differ both below 0,8 m and above 1,0 m. -/
 theorem aim_readings_differ :
     a367A_initialAimOk_literal 700 (-10) = false ∧ a367A_initialAimOk_intended 700 (-10) = true ∧
     a367A_initialAimOk_literal 1200 0 = true ∧ a367A_initialAimOk_intended 1200 0 = false := by decide

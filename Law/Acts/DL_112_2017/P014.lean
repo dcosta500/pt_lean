@@ -51,9 +51,8 @@ Triaged: 68 (reference-only).
   `frames_within_rgco`: every frame (and every halved negligence frame) lies within RGCO art. 17
   (`Law.Coimas.rgcoMinNat` … `rgcoNegMaxLeg`). n.º 8 "especialmente atenuada" uses RGCO art. 18 n.º 3
   (`Law.Coimas.attenAllows`). n.º 9 halves both limits. Attempt and negligence are not combined.
-* Art. 70: `remit_impossible`: the 5-day remittance period of n.º 6 counts from "a ocorrência do facto
-  ilícito"; for an auto raised under n.º 4 (knowledge "por denúncia") more than 5 days after the facts,
-  no remittance date can satisfy it.
+* Art. 70 n.º 6: the five days for the remittance count from the facts; see Findings for the autos
+  of n.º 4.
 * Art. 72: percentages only; the act does not say how cents are rounded.
 * Art. 73: "até à percentagem máxima anual de 20 % e até ao máximo de 400 000 €": both caps apply;
   the euro cap binds iff the yearly revenue exceeds 2 000 000 € (`ffp_euro_cap_binds_iff`).
@@ -61,8 +60,16 @@ Triaged: 68 (reference-only).
   reading, whatever their own term). All these transitional periods: `transitional_status_at_snapshot`.
 
 ## Findings
-* `remit_impossible` (art. 70 n.ºs 4, 6): see above — depends on n.º 6 applying to autos raised under
-  n.º 4 (it says "O auto de notícia", without distinction).
+* `remit_impossible`: depends on the reading. By art. 70 n.º 6, «O auto de notícia é remetido ao
+  ICNF, I. P., pela entidade fiscalizadora, no prazo de cinco dias após a ocorrência do facto
+  ilícito».
+  - n.º 6 applies to every auto, since it makes no distinction: for one raised under n.º 4
+    (knowledge «por denúncia ou constatação própria») more than five days after the facts, no
+    remittance date can meet the deadline;
+  - n.º 6 applies only to the autos of n.º 1, raised when the agents of the «entidade fiscalizadora»
+    see the infraction. N.º 4 speaks of «A autoridade ou agente de autoridade» and applies to its
+    autos only «o disposto no n.º 2, com as necessárias adaptações»: the deadline can be met. No
+    defect.
 
 ## Left out
 * Art. 61 n.ºs 8–9, 70 n.ºs 1, 3, 5, 74 n.º 1 a)–d), 84 n.ºs 1, 3, 4: organisational or evidential.
@@ -319,8 +326,9 @@ def autoValid (a : AutoContents) (signedByAgent : Bool) : Bool :=
 the occurrence of the facts (day numbers). -/
 def remitTimely (occurrence sent : Nat) : Bool := decide (sent ≤ occurrence + 5)
 
-/-- An auto raised (n.º 4, e.g. on a denúncia) more than five days after the facts can never be remitted
-in time: it cannot be sent before it exists. -/
+/-- Finding that depends on the reading: if n.º 6 also applies to the autos of n.º 4, one raised
+more than five days after the facts can never be remitted in time, since it cannot be sent before it
+exists. No defect if n.º 6 applies only to the autos of n.º 1. -/
 theorem remit_impossible (occurrence raised : Nat) (h : occurrence + 5 < raised) :
     ∀ sent, raised ≤ sent → remitTimely occurrence sent = false := by
   intro sent hs; simp [remitTimely]; omega

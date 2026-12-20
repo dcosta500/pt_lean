@@ -31,13 +31,16 @@ import Law.Civil.GeralObrigacoes
   `art7Applies` returns `true` for them.
 
 ## Findings
-* Art. 42 n.º 1 lets products «abrangidos pela Diretiva n.º 94/9/CE ... que estejam conformes com o
-  disposto no presente decreto-lei» be made available if placed by 2016-04-20. Read literally, the
-  condition is conformity with this DL, so the transitional rule grants nothing a conforming product
-  does not already have (`art42_1_literal_vacuous`), and a product conforming only to the 94/9/CE
-  rules (the DL 112/96 regime that art. 43 revokes «sem prejuízo do disposto no artigo anterior») has
-  no transitional cover (`art42_1_readings_differ`). The reading "conformes com a Diretiva 94/9/CE" is
-  `art42_1_old`. Depends on reading «presente decreto-lei» literally.
+* `art42_1_literal_vacuous`, `art42_1_readings_differ`: depends on the reading. Art. 42 n.º 1 lets
+  products covered by Directive 94/9/CE and placed by 2016-04-20 be made available if they are
+  «conformes com o disposto no presente decreto-lei».
+  - the conformity is with the new rules of this DL: the transitional rule grants nothing that a
+    conforming product does not already have, and a product that conforms only to the old rules
+    (DL 112/96, which art. 43 revokes «Sem prejuízo do disposto no artigo anterior») has no
+    transitional cover;
+  - the conformity can be the one that the old certificates show, since n.º 2 makes those issued
+    under Directive 94/9/CE «válidos e eficazes para os efeitos do presente decreto-lei»: that
+    product is covered (`art42_1_old`) and the rule has an effect. No defect.
 
 ## Notes (not findings)
 * Art. 9 n.º 2 c) cites «artigos 16.º e 17.º» for the CE marking *and* the declaration; the declaration
@@ -247,8 +250,8 @@ def generalMayMakeAvailable (conformsDL : Bool) : Bool := conformsDL
 def art42_1_literal (covered94_9 conformsDL : Bool) (placed : Date) : Bool :=
   covered94_9 && conformsDL && decide (placed ≤ art42Cutoff)
 
-/-- Source: DL 111-C/2017 [decreto] art. 42 n.º 1 (vigor 1900-01-01). Alternative reading: conforming with
-Directive 94/9/CE (the old regime), placed by 2016-04-20. -/
+/-- Source: DL 111-C/2017 [decreto] art. 42 n.º 1 (vigor 1900-01-01). Other reading, supported by
+n.º 2: conforming with Directive 94/9/CE (the old regime), placed by 2016-04-20. -/
 def art42_1_old (covered94_9 conforms94_9 : Bool) (placed : Date) : Bool :=
   covered94_9 && conforms94_9 && decide (placed ≤ art42Cutoff)
 
@@ -257,12 +260,15 @@ def art42_1_old (covered94_9 conforms94_9 : Bool) (placed : Date) : Bool :=
 def art42_2CertificateValid (under94_9 under2014_34 : Bool) (issued : Date) : Bool :=
   under94_9 || (under2014_34 && decide (art42Cutoff < issued))
 
-/-- Finding: on the literal reading, n.º 1 permits nothing that the general rule does not already permit. -/
+/-- Finding that depends on the reading: if the conformity of n.º 1 is with the new rules of this
+DL, n.º 1 permits nothing that the general rule does not already permit. No defect under
+`art42_1_old`. -/
 theorem art42_1_literal_vacuous (c k : Bool) (p : Date) :
     art42_1_literal c k p = true → generalMayMakeAvailable k = true := by
   cases c <;> cases k <;> simp [art42_1_literal, generalMayMakeAvailable]
 
-/-- Finding: a product conforming only to 94/9/CE, placed in 2015, is covered on one reading only. -/
+/-- The two readings on one case: a product conforming only to 94/9/CE and placed in 2015 is covered
+by `art42_1_old` and not by `art42_1_literal`. -/
 theorem art42_1_readings_differ :
     art42_1_old true true ⟨2015, 6, 1⟩ = true ∧
     art42_1_literal true false ⟨2015, 6, 1⟩ = false ∧
