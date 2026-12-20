@@ -45,12 +45,17 @@ Not formalized (triage file): 58 (follow-up committee, organisational), 61 (spen
   false declaration led to an undue grant, n.º 2 does not.
 
 ## Findings
-* `bracket5_never_eligible`, `bracket4_at_cap_excluded`: art. 11 n.º 1 grants the right only below "o valor limite
-  fixado na determinação do escalão de rendimentos mais elevado", but art. 14 n.º 2 has a 5th bracket "rendimentos
-  superiores a 2,5". Read as the 2,5 IAS limit, no household of the 5th bracket can have the right (so the 5th bracket
-  amounts are unreachable) and a household exactly at 2,5 IAS, which art. 14 puts in the 4th bracket ("iguais ou
-  inferiores"), is excluded by the strict "inferiores". Depends on that reading; if there is no cap at all, art. 11 n.º 1
-  says nothing about income, which is not what its words suggest either.
+* `bracket5_never_eligible`, `bracket4_at_cap_excluded`: depends on the reading. Art. 11 n.º 1
+  grants the right to households with income «inferiores ao valor limite fixado na determinação do
+  escalão de rendimentos mais elevado», and the highest bracket of art. 14 n.º 2 has no upper limit
+  («5.º escalão - rendimentos superiores a 2,5»).
+  - the limit is 2,5 IAS and every bracket is meant to have an amount: no household of the 5th
+    bracket can have the right, and one at exactly 2,5 IAS, which is in the 4th bracket («iguais ou
+    inferiores a 2,5»), is excluded by «inferiores»;
+  - the last bracket is the one of those without the right, as in the republication of DL 245/2008,
+    which has the same art. 11 n.º 1 and an open 6th bracket («superiores a 5»): the 5th bracket is
+    no contradiction, and only the household at exactly 2,5 IAS is left;
+  - the highest bracket has no limit, so art. 11 n.º 1 excludes nobody by income. No defect.
 
 ## Left out
 Art. 7 n.º 1 "sem prejuízo" clauses, the amounts of art. 17 portaria, art. 12 (levels of vocational courses), organs and
@@ -491,7 +496,9 @@ theorem bolsa_income_cap (ias income : Int) (hias : 0 ≤ ias) :
   unfold escalao; repeat' split
   all_goals omega
 
-/-- FINDING (art. 11 n.º 1 against art. 14 n.º 2): no household below the top limit is in the 5th bracket. -/
+/-- Finding that depends on the reading (art. 11 n.º 1 against art. 14 n.º 2): if the limit is 2,5
+IAS, no household below it is in the 5th bracket. No defect if that bracket is the one of those
+without the right, or if it has no limit. -/
 theorem bracket5_never_eligible (ias income : Int) (h : incomeBelowTopLimit ias income = true) :
     escalao ias income ≠ 5 := by
   unfold incomeBelowTopLimit at h
@@ -499,7 +506,8 @@ theorem bracket5_never_eligible (ias income : Int) (h : incomeBelowTopLimit ias 
   unfold escalao; repeat' split
   all_goals (first | omega | (exfalso; omega))
 
-/-- FINDING (same): a household at exactly 2,5 IAS is in the 4th bracket but fails the strict limit. -/
+/-- Finding that depends on the same reading: a household at exactly 2,5 IAS is in the 4th bracket
+but fails the strict limit. -/
 theorem bracket4_at_cap_excluded (ias : Int) (h : 0 < ias) :
     escalao ias (35 * ias) = 4 ∧ incomeBelowTopLimit ias (35 * ias) = false := by
   unfold escalao incomeBelowTopLimit

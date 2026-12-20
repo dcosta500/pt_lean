@@ -47,10 +47,15 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
 * Art. 139: integer percentages on cents with floor division; the remainder stays with the State (not stated).
 
 ## Findings
-* `pc_inversao`, `pc_teto_nao_cobre_f`: art. 137 n.º 3 raises the maximum for legal persons to 22 400 EUR only for the
-  brackets "a), b), c), d) e e)" of n.º 2. Bracket f) (500 to 3 700 EUR, the most serious for individuals) is not raised,
-  so a legal person who hunts without a licence (n.º 1 a)) faces at most 3 700 EUR while one who commits a bracket-e)
-  offence (e.g. n.º 1 u)) faces up to 22 400 EUR. Depends on reading "do número anterior" literally.
+* `pc_inversao`, `pc_teto_nao_cobre_f`: depends on the reading. Art. 137 n.º 3 sets the maximum for
+  legal persons at 22 400 EUR only for the «coimas definidas nas alíneas a), b), c), d) e e) do
+  número anterior». Bracket f) (500 to 3 700 EUR, the highest minimum) is left out.
+  - f) keeps the maximum of n.º 2 for legal persons too: the order of gravity is inverted, since an
+    offence of bracket f) (e.g. n.º 1 a)) has a maximum of 3 700 EUR and one of bracket e) (e.g. n.º
+    1 u)) 22 400 EUR. The same holds between two offences of the holders of hunting zones, n.º 1 i)
+    (bracket f)) and j) (bracket a));
+  - n.º 2 f) is the frame of individuals, and the general maximum for legal persons of DL 433/82
+    art. 17 n.º 2 applies («Se o contrário não resultar de lei», 44 891,81 EUR): no inversion.
 * `limite_100m_diverge`: depends on the reading. Art. 79 n.º 6 exempts movements between waiting
   posts «distanciados de menos de 100 m» (firearms); art. 80 n.º 3 exempts those where the distance
   «não exceda 100 m» (bow and crossbow). At exactly 100 m they differ, and only there
@@ -59,8 +64,11 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
     drafting slip;
   - two separate regimes: no weapon falls under both, and the one for firearms is stricter in other
     points too (unloaded and in a case, art. 79 n.º 5; only in a case, art. 80 n.º 2). No defect.
-* Observation (no claim of error): `transporte_recolha_mais_grave`: not collecting empty cartridges (art. 79 n.º 4, n.º 1 o))
-  has a higher frame than using forbidden ammunition (art. 79 n.º 3, n.º 1 u)).
+
+## Notes (not findings)
+* `transporte_recolha_mais_grave`: not collecting empty cartridges (art. 79 n.º 4, n.º 1 o)) has a
+  higher frame than using forbidden ammunition (art. 79 n.º 3, n.º 1 u)). Withdrawn as a finding:
+  the order of gravity is a choice of the legislator, and no rule asks for another one.
 
 ## Left out
 Art. 69 n.º 8 (portaria), art. 76 n.º 2 (portaria conditions), art. 84 n.º 5 beyond the registration flag, art. 90 n.º 1
@@ -741,8 +749,9 @@ theorem molduras_validas : ∀ f ∈ [Faixa.A, .B, .C, .D, .E, .F], (moldura f).
 /-- The legal-person ceiling never lowers the maximum. -/
 theorem teto_pc_nunca_reduz : ∀ x ∈ todas, (coima x false).2 ≤ (coima x true).2 := by decide
 
-/-- FINDING. Bracket f) is not raised for legal persons: for them, the offence of n.º 1 a) (hunting without a valid
-licence, bracket f)) has a lower maximum than offences of n.º 1 u) (bracket e)). -/
+/-- Finding that depends on the reading: if bracket f) keeps its maximum for legal persons, the
+offence of n.º 1 a) (hunting without a valid licence, bracket f)) has for them a lower maximum than
+that of n.º 1 u) (bracket e)). No inversion if DL 433/82 art. 17 n.º 2 applies to bracket f). -/
 theorem pc_inversao : (coima Alinea.a true).2 < (coima Alinea.u true).2
     ∧ (coima Alinea.u false).2 < (coima Alinea.a false).2 := by decide
 

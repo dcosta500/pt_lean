@@ -45,13 +45,14 @@ import Law.Common
 * Facts left to judgment (e.g. "progressos significativos", "motivo atendível") are `Bool` inputs.
 
 ## Findings
-* `art41_gap_conditional_without_progress` (art. 41 n.ºs 2 to 4, and identically art. 44 n.ºs 2 to 4): "Caso a
-  vistoria seja favorável condicionada mas tiverem sido verificados progressos significativos, o município pode
-  prorrogar o prazo ..." Closure follows only a "desfavorável" first inspection (n.º 2); extension needs
-  "progressos significativos" (n.º 3). A first re-inspection that is "favorável condicionada" without significant
-  progress has no stated consequence: no closure, no extension. The finding depends on the reading that a
-  conditional authorization has no other expiry (no other article of the RJACSR text in the DB provides one);
-  the intended outcome is presumably closure, as in n.º 4 for the last visit.
+* `art41_gap_conditional_without_progress` (art. 41 n.ºs 2 to 4, and identically art. 44 n.ºs 2 to
+  4): depends on the reading. Closure follows only a «desfavorável» first inspection (n.º 2), and
+  the extension needs «progressos significativos» (n.º 3). No number says what follows a first
+  re-inspection that is «favorável condicionada» without significant progress.
+  - the list of consequences is complete: the case has none, no closure and no extension;
+  - n.º 3 lets the município «prorrogar o prazo de autorização condicionada», so that authorization
+    has a term: without progress there is no extension, it runs out and the establishment cannot go
+    on. No defect.
 
 ## Left out
 Art. 10 (decree) n.ºs 1, 3, 5 and art. 11 n.º 3 only as a regime selector (the content is in other acts); art. 1
@@ -683,8 +684,9 @@ def operatingWhileClosedOffence44 (mustBeClosed operating : Bool) : Option Gravi
 warehouse is communicated to the municipality within 60 days; breach is a "leve" offence. -/
 def closureOffence45 (daysAfterClosure : Nat) : Option Gravity := if within60 daysAfterClosure then none else some .leve
 
-/-- Gap in art. 41 (and identically art. 44): a first re-inspection that is conditional without significant progress
-has no stated consequence: no closure and no extension. -/
+/-- Finding that depends on the reading: in art. 41 (and identically art. 44), a first re-inspection
+that is conditional without significant progress has no stated consequence, no closure and no
+extension. No gap if the conditional authorization runs out when it is not extended (n.º 3). -/
 theorem art41_gap_conditional_without_progress :
     firstReinspection41 .conditional false = none ∧ firstReinspection44 .conditional false = none := by
   decide

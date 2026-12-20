@@ -44,10 +44,14 @@ import Law.Prazos.Counting
   and components (equality, a nil net value, is not covered by the words "for superior").
 
 ## Findings
-* `lacuna_30O_n4`: art. 30-O n.º 4 gives unclaimed deposits a destination only when "as metas fixadas nas licenças sejam
-  cumpridas" (alínea a) or when the deviation exceeds 30/25/10 percentage points (alínea b). If a target is missed by less than
-  the threshold, neither applies and the article says nothing about those deposits. Depends on reading "metas cumpridas" as
-  all-or-nothing and on the text's "têm a seguinte repartição" being exhaustive.
+* `lacuna_30O_n4`: depends on the reading. Art. 30-O n.º 4 gives unclaimed deposits a destination
+  when «as metas fixadas nas licenças sejam cumpridas» (alínea a)) or when the deviation is
+  «superior a» 30, 25 or 10 percentage points (alínea b)). N.º 2 says that the deposits do not
+  belong to the managing entities, but gives them no other destination.
+  - a target missed by any amount is not met: for a deviation up to the threshold neither alínea
+    applies, and the article does not say where those deposits go;
+  - the two alíneas are complementary and b) sets the tolerance: a deviation within it counts as a
+    target met and follows a). No defect.
 
 ## Left out
 30-O n.ºs 1, 5, 7-9, 11 (list of revenue sources, purposes of fund money, procedural duties, references to art. 14 and 15);
@@ -122,8 +126,9 @@ theorem limiarDesvio_antitono (a b : Nat) (h : a ≤ b) : limiarDesvio b ≤ lim
 /-- A deviation of 30 points reverts nothing in year 1 but reverts in year 2 and later: the threshold is a cliff. -/
 theorem desvio_trinta_pontos : revertePara 30 1 = false ∧ revertePara 30 2 = true ∧ revertePara 30 3 = true := by decide
 
-/-- Finding: when the licence targets are not met but the deviation does not exceed the threshold, neither alínea a) nor
-alínea b) of n.º 4 allocates the unclaimed deposits. -/
+/-- Finding that depends on the reading: when the licence targets are not met but the deviation does
+not exceed the threshold, neither alínea a) nor alínea b) of n.º 4 allocates the unclaimed deposits.
+No gap if a deviation within the threshold counts as a target met. -/
 theorem lacuna_30O_n4 (desvio ano : Nat) (h : desvio ≤ limiarDesvio ano) :
     reinvestidoNaAtividade false = false ∧ revertePara desvio ano = false := by
   refine ⟨rfl, ?_⟩
