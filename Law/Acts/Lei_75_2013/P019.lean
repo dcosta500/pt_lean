@@ -156,8 +156,8 @@ immovable worth more than the junta limit of art. 16 c); `none` where that alín
 def freguesiaAuthNeeded (rmmg voters value : Nat) : Option Bool :=
   (juntaLimit rmmg voters).map (fun lim => decide (value > lim))
 
-/-- Consequence of `junta_limit_gap_at_20000` in the encoding only: the law does have a limit for such
-a freguesia, by the criterion of Lei 169/1999 art. 5 n.º 1. -/
+/-- Consequence of `junta_limit_gap_at_20000` in the encoding only: the law does have a limit for
+such a freguesia, by the criterion of Lei 169/1999 art. 5 n.º 1. -/
 theorem freguesia_auth_undefined_at_20000 (rmmg value : Nat) :
     freguesiaAuthNeeded rmmg 20000 value = none := by
   simp [freguesiaAuthNeeded, juntaLimit, juntaLimitFactor]

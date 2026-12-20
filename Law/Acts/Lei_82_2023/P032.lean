@@ -547,7 +547,8 @@ def decentralLoanOk (strict : Bool) (l : DecentralLoan) : Bool :=
   decide (l.termYears ≤ 20) && !l.increasesTotalDebt &&
   (condB l || (if strict then n2ExceptionStrict l else n2ExceptionSigned l))
 
-/-- Source: Lei 73/2013 [corpo] art. 51 n.º 3 e 4 (vigor 2024-01-01). Refinancing rule with words similar to art. 57:
+/-- Source: Lei 73/2013 [corpo] art. 51 n.º 3 e 4 (vigor 2024-01-01). Refinancing rule with words
+similar to art. 57:
 lower present value (a), no total-debt increase (b), lower debt service (c), and n.º 4 waives c) when the a) reduction
 exceeds the debt-service variation. -/
 def art51Refinancing (pvNew pvOld : Cents) (debtUp : Bool) (serviceVariation : Int) : Bool :=
