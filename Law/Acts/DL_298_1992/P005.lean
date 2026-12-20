@@ -39,6 +39,12 @@ import Law.Financeiro.RGICSF
 * AV n.º 10: a) and b) are cumulative, so the two amounts are added (the excluded credits absorb no loss).
 * In the DB text of AO, "liquidação8", "Depósitos9", "n.º 111" are footnote marks glued to the text ("n.º 1").
 
+## Notes (not findings)
+Properties that are not defects of the law: `excecao_exige_perturbacao` (138-AM n.º 6),
+`situacaoAM_implica_15_dias`, `percentagem_teto_dobro`, `teto_BA_redundante`. (138-AM n.º 6: the
+nine months run from the institution's own notice, so `deveExercer` is false without one, although
+the discretionary power of n.º 1 does not depend on it.)
+
 ## Findings
 * `n3b_literal_vazia`, `n3_literal_teto_inutil` (138-AR n.º 3): the cap subtracts "o montante dos fundos próprios
   emitidos nos termos da alínea b) do número anterior". Alínea b) of n.º 2 covers only credits that satisfy n.º 1 a),
@@ -54,13 +60,13 @@ import Law.Financeiro.RGICSF
   individual decision of n.º 15 ("na falta de uma decisão conjunta nos prazos referidos no n.º 12") is ever
   triggered, in the more urgent of the two procedures. Depends on reading n.ºs 12, 14 and 15 literally; a joint
   decision remains possible at any time.
-* `periodo_um_ano_divergencia` (138-AV n.º 8 b)): the increase looks at "um período **inferior** a um ano", while the
-  amount it adjusts (n.º 6) and the same rule for subsidiaries (138-BD n.º 8 b)) say "não superior a um ano". The texts
-  disagree exactly for a period of one year. A drafting mismatch of small effect.
-
-Properties that are not defects of the law: `excecao_exige_perturbacao` (138-AM n.º 6), `situacaoAM_implica_15_dias`,
-`percentagem_teto_dobro`, `teto_BA_redundante`. (138-AM n.º 6: the nine months run from the institution's own notice, so
-`deveExercer` is false without one, although the discretionary power of n.º 1 does not depend on it.)
+* `periodo_um_ano_divergencia` (138-AV n.º 8 b)): the increase looks at "um período **inferior** a
+  um ano", while the amount it adjusts (n.º 6) and the same rule for subsidiaries (138-BD n.º 8 b))
+  say "não superior a um ano". Depends on the reading. If the period of n.º 8 b) is the same one as
+  in n.º 6 and in 138-BD n.º 8 b), the texts disagree exactly for a period of one year, a drafting
+  mismatch of small effect. If each period qualifies another object (n.º 6 the access to financing,
+  n.º 8 b) the continuity of the critical functions), each applies as written and the difference is
+  one of wording only.
 
 ## Left out
 * AK n.º 7: the wording of each measure is kept only as a constructor, its stated purpose being one `Bool`.
@@ -885,9 +891,10 @@ def suficienteN10 (probabilidadeRazoavel : Bool) (excluidosOuTransferidos perdas
     Prop :=
   probabilidadeRazoavel = true → excluidosOuTransferidos + (perdasPrevistas + reforco) ≤ elementos
 
-/-- **Finding.** n.º 6 (and 138.º-BD n.º 8 b), for subsidiaries) accept a period "não superior a um ano", n.º 8 b) only one
-"inferior a um ano": an increased amount is refused, and the ordinary one accepted, for the same period exactly when that
-period is one full year. -/
+/-- **Finding** (depends on the reading: it holds if the period of n.º 8 b) is the one of n.º 6).
+n.º 6 (and 138.º-BD n.º 8 b), for subsidiaries) accept a period "não superior a um ano", n.º 8 b)
+only one "inferior a um ano": an increased amount is refused, and the ordinary one accepted, for the
+same period exactly when that period is one full year. -/
 theorem periodo_um_ano_divergencia (cm x : Cents) (hx : cm < x) (periodo ano : Nat) :
     (AjusteN6.valido cm true true periodo ano .adequado ∧ ¬ AjusteN6.valido cm true true periodo ano (.aumentado x)) ↔
       periodo = ano := by

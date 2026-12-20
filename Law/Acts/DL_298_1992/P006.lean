@@ -34,10 +34,16 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
 * 145.º-A n.º 6 and 145.º-G n.º 7: "prorrogável por igual período" is read as one extension as long as the first term.
 
 ## Findings
-* `limiar_filial_fracao`, `cumpre_montante_iff`, `exemplo138BD`: 138.º-BD n.ºs 2 and 4 divide the amount computed for the
-  *subsidiary* by the exposure "da entidade de resolução" (the words of 138.º-AV n.ºs 2 and 4, where they fit), while
-  138.º-AO n.º 2 makes the result a percentage of the exposure of the institution that must comply. If the resolution
-  entity's exposure is k times the subsidiary's, the subsidiary complies with 1/k of the amount of n.º 1 or n.º 3.
+* `limiar_filial_fracao`, `cumpre_montante_iff`, `exemplo138BD`: 138.º-BD n.ºs 2 and 4 divide the
+  amount computed for the *subsidiary* by the exposure "da entidade de resolução" (the words of
+  138.º-AV n.ºs 2 and 4, where they fit), while 138.º-AO n.º 2 makes the result a percentage of the
+  exposure of the institution that must comply. This mismatch of denominators exists in both
+  readings. Depends on the reading for its effect. (A) The percentage of 138.º-BD is then applied to
+  the subsidiary's own exposure (138.º-AO n.º 2): if the resolution entity's exposure is k times the
+  subsidiary's, the subsidiary complies with 1/k of the amount of n.º 1 or n.º 3. (B) 138.º-BD fixes
+  the base as well, the exposure of the resolution entity, as a special rule: the same denominator
+  is used to compute and to comply, and the requirement is again the amount of n.º 1 or n.º 3, with
+  no shortfall. The three theorems model A.
 * `equivalente_exclui_acima`, `leituras138BN`: 138.º-BN n.º 4 exempts institutions whose own funds and eligible credits are
   "equivalente [...] a 150 %" of the requirement. Read literally (equality) an institution at 151 % must report and one at
   exactly 150 % need not; the readings "equivalente" and "pelo menos" differ exactly above 150 %. It depends on taking
@@ -178,8 +184,9 @@ divided by the total risk exposure (or total exposure measure) of the *resolutio
 def percentagem138BD (montante exposicaoEntidadeResolucao : Nat) : Percentagem :=
   ⟨montante, exposicaoEntidadeResolucao⟩
 
-/-- An institution holding `detido` in own funds and eligible credits meets the percentage `p` of its own exposure
-`exposicao` (138.º-AO n.º 2: "em percentagem [...] da instituição de crédito"): detido / exposicao ≥ p. -/
+/-- Reading A: an institution holding `detido` in own funds and eligible credits meets the
+percentage `p` of its own exposure `exposicao` (138.º-AO n.º 2: "em percentagem [...] da instituição
+de crédito"): detido / exposicao ≥ p. -/
 def cumprePercentagem (p : Percentagem) (exposicao detido : Nat) : Prop :=
   p.montante * exposicao ≤ detido * p.denominador
 
@@ -194,22 +201,26 @@ theorem adequado_sem_contraciclica (r : Reservas) :
     montanteAdequado138BD r = r.conservacao + r.gsii + r.osii + r.riscoSistemico := by
   simp only [montanteAdequado138BD, Reservas.combinado]; omega
 
-/-- FINDING. If the exposure of the resolution entity is `k` times that of the subsidiary, the percentage of n.ºs 2 and 4,
-applied to the subsidiary's own exposure (138.º-AO n.º 2), is met with one `k`-th of the amount of n.º 1 or 3. -/
+/-- FINDING (reading A, the percentage applied to the subsidiary's own exposure). If the exposure of
+the resolution entity is `k` times that of the subsidiary, the percentage of n.ºs 2 and 4, applied
+to the subsidiary's own exposure (138.º-AO n.º 2), is met with one `k`-th of the amount of n.º 1
+or n.º 3. -/
 theorem limiar_filial_fracao (montante expFilial detido k : Nat) (h : 0 < expFilial) :
     cumprePercentagem (percentagem138BD montante (k * expFilial)) expFilial detido ↔ montante ≤ detido * k := by
   simp only [cumprePercentagem, percentagem138BD, ← Nat.mul_assoc]
   exact Nat.mul_le_mul_right_iff h
 
-/-- Holding exactly the amount of n.º 1 (or 3) is enough if and only if the resolution entity's exposure is at least the
-subsidiary's; the percentage reproduces the amount only when the two exposures are equal. -/
+/-- Reading A: holding exactly the amount of n.º 1 (or 3) is enough if and only if the resolution
+entity's exposure is at least the subsidiary's; the percentage reproduces the amount only when the
+two exposures are equal. -/
 theorem cumpre_montante_iff (montante expFilial expResolucao : Nat) (h : 0 < montante) :
     cumprePercentagem (percentagem138BD montante expResolucao) expFilial montante ↔ expFilial ≤ expResolucao := by
   simp only [cumprePercentagem, percentagem138BD]
   exact Nat.mul_le_mul_left_iff h
 
-/-- Amount 1 600, subsidiary's exposure 10 000, resolution entity's exposure 100 000 (any unit): holding 160 complies.
-With the subsidiary's own exposure as denominator 1 600 would be needed. -/
+/-- Reading A: amount 1 600, subsidiary's exposure 10 000, resolution entity's exposure 100 000 (any
+unit): holding 160 complies. With the subsidiary's own exposure as denominator 1 600 would be
+needed. -/
 theorem exemplo138BD :
     cumprePercentagem (percentagem138BD 1600 100000) 10000 160 ∧
     ¬ cumprePercentagem (percentagem138BD 1600 10000) 10000 1599 := by

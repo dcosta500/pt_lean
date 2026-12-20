@@ -45,15 +45,24 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   10 % concerns the companies named at the start of the paragraph.
 
 ## Findings
-* 161 n.º 5 (`art161_nivel_do_outro_fundo`): the contribution rate of the FGD must allow reaching "o nível mínimo
-  estabelecido no n.º 2 do artigo 153.º-F", which is the level of the Resolution Fund (1 %). The FGD has its own level in
-  159.º n.º 2 (0,8 %), and 161 n.º 7 does refer to that one. On the literal reading the rate has to aim at 1 % although
-  the fund already meets its own minimum at 0,8 %.
-* 153-F n.º 6 c) (`art153F_n6c_remissao`): borrowing from the mechanisms of other Member States requires that "os meios de
-  financiamento previstos no n.º 5" be out of reach, but n.º 5 provides no means of funding, it only forbids loans from
-  the Banco de Portugal. The means are those of n.º 4. If c) is read as having no content, the fund may borrow abroad
-  even when reasonable funding under n.º 4 is available. Reading n.º 5 as pointing to the loans it mentions (n.º 1 d))
-  leads to the same result as n.º 4.
+* 161 n.º 5 (`art161_nivel_do_outro_fundo`): the contribution rate of the FGD must allow reaching «o
+  nível mínimo estabelecido no n.º 2 do artigo 153.º-F», which is the level of the Resolution Fund
+  (1 %), the other fund. The FGD has its own level in 159.º n.º 2 (0,8 %), and 161 n.º 7 refers to
+  that one. Depends on the reading. (A) 153.º-F is a slip for 159.º, since art. 161 is the FGD's and
+  n.º 7 cites 159.º: the rate aims at 0,8 % and the reference is to the wrong fund. (B) Literal, and
+  coherent: the rate has to allow reaching 1 %, above the 0,8 % that 159.º n.º 2 fixes as a «nível
+  mínimo», which aiming higher does not violate, and no text contradicts it. The effect that a rate
+  short of 1 % fails n.º 5 exists only in B.
+* 153-F n.º 6 c) (`art153F_n6c_remissao`): borrowing from the mechanisms of other Member States
+  requires that «Os meios de financiamento previstos no n.º 5» be out of reach, but n.º 5 («Os
+  empréstimos previstos na alínea d) do n.º 1 não podem ser concedidos pelo Banco de Portugal»)
+  provides no means of funding of its own, it only forbids loans from the Banco de Portugal. Depends
+  on the reading. (A) The reference is one number off: the means are those of n.º 4 («empréstimos ou
+  outras formas de apoio»); only if c) were read as having no content could the fund borrow abroad
+  even when reasonable funding under n.º 4 is available. (B) n.º 5 points, through n.º 1 d), to the
+  loans it mentions, which are means of funding: c) has content, gives the same result as n.º 4, and
+  there is no defect. The empty reading of the theorem is a construct for comparison, which the text
+  does not impose.
 
 ## Left out
 153-F n.º 8 (terms to be agreed), 155 n.ºs 1 and 8 (object; website), 156 n.ºs 6 and 9, 157 n.ºs 9, 10 and 11, 158 n.ºs 1 and 5
@@ -179,8 +188,9 @@ def usoPermitido : Recurso → Uso → Bool
     | _ => false
   | _, _ => true
 
-/-- **Finding.** The two readings of 153-F n.º 6 c) differ exactly when a) and b) hold and reasonable funding under n.º 4 is
-available: without a reference that has content, the fund may then borrow abroad. -/
+/-- **Finding** (depends on the reading). The two readings of 153-F n.º 6 c) differ exactly when a)
+and b) hold and reasonable funding under n.º 4 is available: only with c) read as having no content
+may the fund then borrow abroad. -/
 theorem art153F_n6c_remissao (s : Necessidade) :
     (podeContrairN6 .literalSemConteudo s = true ∧ podeContrairN6 .meiosDoN4 s = false) ↔
       (s.contribuicoesInsuficientes = true ∧ s.especiaisAcessiveis = false ∧ s.apoioN4Razoavel = true) := by
@@ -556,8 +566,9 @@ of the periodic contribution, and all commitments within 30 % of the resources a
 def compromissoAdmissivelFGD (contribuicao : Nat) (c : Compromisso) (totalCompromissos recursos : Nat) : Prop :=
   c.valido = true ∧ 100 * c.valor ≤ 30 * contribuicao ∧ 100 * totalCompromissos ≤ 30 * recursos
 
-/-- **Finding.** With the same covered deposits `dep` on both bases, a rate that leads the FGD to its own minimum level
-(0,8 %) fails 161 n.º 5 as written exactly when it stops short of 1 %. -/
+/-- **Finding** (depends on the reading: it holds on the literal reading). With the same covered
+deposits `dep` on both bases, a rate that leads the FGD to its own minimum level (0,8 %) fails 161
+n.º 5 as written exactly when it stops short of 1 %. -/
 theorem art161_nivel_do_outro_fundo (r dep ad : Nat) :
     (taxaAdequadaFGD .nivelProprio159 r dep dep ad ∧ ¬ taxaAdequadaFGD .literal153F r dep dep ad) ↔
       (dep ≤ 125 * r ∧ 100 * r < dep ∧ ad ≤ r) := by

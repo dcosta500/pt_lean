@@ -48,11 +48,14 @@ renunciation, five-year bar), 138 (scope of the supplier of last resort), 139 (C
   until the absence ends.
 
 ## Findings
-* `concession_term_conflict_RND`: art. 107 n.º 2 caps the term of the concession for the technical management of the
-  distribution networks (RND in AT and MT included) at 30 years, while art. 111 n.º 3 caps the RND concession at 35 years.
-  Art. 108 n.º 1 entrusts the technical management of AT/MT distribution to the RND operator "nos termos do contrato de
-  concessão".  If the two refer to the same contract, a 31-35 year RND concession is both allowed and forbidden.  Depends on
-  reading art. 107 as concerning the same concession as art. 111 (art. 107 n.º 1 allows "separada ou conjuntamente").
+* `concession_term_conflict_RND`: art. 107 n.º 2 caps the term of the concession for the technical
+  management of the distribution networks (RND in AT and MT included) at 30 years, while art. 111
+  n.º 3 caps the RND concession at 35 years. Art. 108 n.º 1 entrusts the technical management of
+  AT/MT distribution to the RND operator "nos termos do contrato de concessão". Depends on the
+  reading. (A) Same concession: art. 107 n.º 2 cuts the term at 30 years, so the 35-year cap of art.
+  111 n.º 3 is never usable for the RND, and a term of 31-35 years is accepted by one and rejected
+  by the other. (B) Distinct concessions (art. 107 n.º 1 allows «separada ou conjuntamente»): 30
+  years for the technical management, 35 for the RND concession, and there is no conflict.
 
 ## Left out
 Art. 95 n.º 2 detail of Portaria 231/2013 (Bool input); art. 98 n.º 9, n.º 5 (revision by portaria); art. 99 n.os 5;

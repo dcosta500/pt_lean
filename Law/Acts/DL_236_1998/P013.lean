@@ -44,13 +44,18 @@ Triaged: 3 (definitions).
   (`otherRegime`).
 
 ## Findings
-* `art28n3_literal_empty`: 28 n.º 3 says that larger private supplies («servindo mais de 50 pessoas ou com consumos
-  superiores a 10 m3/dia», or within a commercial/industrial/service activity) «deverão cumprir o disposto no artigo
-  anterior». The previous article (27, read in the DB) only governs systems «sob a responsabilidade de duas ou mais
-  entidades gestoras»; a private supply («sob responsabilidade particular», art. 3 1)) has no entidade gestora, so
-  read literally the binding duty of n.º 3 has no content and large private supplies are left with the soft
-  «procurarão cumprir» of n.º 2, exactly like small ones. Depends on reading the reference literally (art. 27); a
-  reference to the section's conformity rules (e.g. art. 22) would give n.º 3 its evident purpose.
+* `art28n3_literal_empty`: 28 n.º 3 says that larger private supplies («servindo mais de 50 pessoas
+  ou com consumos superiores a 10 m3/dia», or within a commercial/industrial/service activity)
+  «deverão cumprir o disposto no artigo anterior». Depends on the reading of that reference. (A)
+  Art. 27 n.º 1 commands «cada uma delas cumprirá, para as componentes do sistema pelas quais é
+  responsável, todas as disposições da presente secção»; read with n.º 2 («procurarão cumprir as
+  disposições constantes na presente secção»), the reference gives n.º 3 its content: larger private
+  supplies comply with the whole section, with the adaptations a private supply needs, and the
+  others only «procurarão». (B) Literal, as modelled: art. 27 only governs systems «sob a
+  responsabilidade de duas ou mais entidades gestoras» and a private supply («sob responsabilidade
+  particular», art. 3 1)) has no entidade gestora, so the binding duty of n.º 3 has no content and
+  large private supplies are left with the soft «procurarão cumprir» of n.º 2, exactly like small
+  ones. The defect exists only in B.
 
 ## Notes (not findings)
 * For the strict parameters of 8/16 c1) the 5 %/10 % tolerance is illusory: conformity needs every sample to comply
@@ -403,7 +408,8 @@ gestoras; a private supply has none (art. 3 1): «sob responsabilidade particula
 def art28n3LiteralDuty (persons litresPerDay : Nat) (businessActivity : Bool) : Bool :=
   art28Bound persons litresPerDay businessActivity && art27Applies 0
 
-/-- Finding: read literally, n.º 3 never imposes anything, even on the largest private supply. -/
+/-- Reading B (art. 27 binds only systems with two or more entidades gestoras): n.º 3 never imposes
+anything, even on the largest private supply. Under reading A, art. 27 n.º 1 gives it content. -/
 theorem art28n3_literal_empty (persons litresPerDay : Nat) (b : Bool) :
     art28n3LiteralDuty persons litresPerDay b = false := by
   simp [art28n3LiteralDuty, art27Applies]
