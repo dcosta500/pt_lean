@@ -61,9 +61,15 @@ import Law.Common
 * 76 n.º 8 lets the notification of the accusation interrupt the n.º 1 period, which no longer runs after institution.
 
 ## Findings
-* 111 n.º 3 vs 59 n.º 1 s): the regulation on the collection of and exemption from quotas is "aprovado pelo conselho
-  diretivo" (111 n.º 3, original text) but drafted by the CD "para aprovação do conselho geral" (59 n.º 1 s), as
-  amended, vigor 2024-03-01; also art. 50 n.º 3 f)). `quota_regulation_approver_conflict`.
+* `quota_regulation_approver_conflict`: depends on the reading. By art. 111 n.º 3 (original text)
+  the collection of and exemption from quotas «são definidos por regulamento aprovado pelo conselho
+  diretivo». By art. 59 n.º 1 s) (vigor 2024-03-01) the conselho diretivo drafts that regulation
+  «para aprovação do conselho geral»; art. 50 n.º 3 f) says the same of its regulations.
+  - both rules are on the same regulation and stand side by side: each names a different organ;
+  - one of them prevails. Art. 59 n.º 1 s) is the later text, and Lei 2/2013 gives the «aprovação de
+    regulamentos, de quotas e de taxas» to the representative assembly (art. 15 n.º 2 a)) and
+    prevails over the statutes (art. 52 n.º 1); or the reservation in s), «cuja definição não seja
+    da competência exclusiva de outro órgão da OMD», tells the two apart. No defect.
 
 ## Left out
 The list of CD competences in 59 n.º 1 other than k) and s) (pure attribution of powers), 63 n.º 3 and 5
@@ -488,8 +494,9 @@ def quotaAmountsApproved (cdProposal : Bool) (favor contra : Nat) : Bool := cdPr
 defined by a regulation approved by the conselho diretivo: approving organ. -/
 def quotaRegulationApprover111 : Organ := .conselhoDiretivo
 
-/-- Finding: art. 111 n.º 3 and art. 59 n.º 1 s) name different organs to approve the regulation on collection of
-and exemption from quotas. -/
+/-- Finding that depends on the reading: if both rules stand side by side, art. 111 n.º 3 and art.
+59 n.º 1 s) name different organs to approve the regulation on collection of and exemption from
+quotas. No defect if one prevails, as the later text or by the reservation in s). -/
 theorem quota_regulation_approver_conflict : quotaRegulationApprover111 ≠ quotaRegulationApprover59 := by decide
 
 /-! ## Appeals and report (art. 119) -/

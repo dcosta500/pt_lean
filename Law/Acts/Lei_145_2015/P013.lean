@@ -47,12 +47,14 @@ import Law.Prazos.Counting
 * Judgment facts (motivo justificado, distinção, jurista eminente, manifesta urgência) are `Bool` inputs.
 
 ## Findings
-* `cf_member_no_cs_judge`, `former_cf_member_cs_judged`: art. 44 n.º 4 c) gives the sections of the conselho
-  superior the instruction of processes against the current members of the conselho fiscal, but neither n.º 1 c)
-  (plenary: only the president of the conselho fiscal) nor n.º 4 d) (sections: only *former* members of the
-  conselho fiscal) gives anyone in the conselho superior the judgment of a sitting vogal of the conselho fiscal; the
-  residual rule (art. 58 a)) leaves it to the regional conselho de deontologia. Instruction and judgment thus fall to
-  different organs, and a sitting member gets a lower forum than a former one.
+* `cf_member_no_cs_judge`, `former_cf_member_cs_judged`: art. 44 n.º 4 c) has the sections of the
+  conselho superior «Instruir os processos em que sejam arguidos» the current members of the
+  conselho fiscal, among others, but no rule of art. 44 on judging includes its current vogais. Of
+  the conselho fiscal, n.º 1 c) (plenary) names only «o presidente do conselho fiscal, antigos
+  presidentes do conselho fiscal», and n.º 4 d) (sections) only «os antigos membros». Who judges the
+  current vogais is not claimed: art. 58 a) gives the conselhos de deontologia what is not given to
+  the conselho superior, but n.º 4 c) also allows the reading that the conselho superior, which
+  instructs, judges as well.
 
 ## Notes (not findings)
 * `former_cf_president_overlap`: a former president of the conselho fiscal (a member of it, art. 48) is both in
@@ -305,13 +307,15 @@ def sectionJudges (d : Defendant) : Bool :=
   | .conselhoRegional | .deontologia => true
   | .bastonario => false
 
-/-- Finding: a sitting vogal of the conselho fiscal is instructed by the sections of the conselho superior, but no
-part of the conselho superior judges him. -/
+/-- Finding: art. 44 includes a current vogal of the conselho fiscal in the instruction by the
+sections (n.º 4 c)), but in none of its rules on judging (n.os 1 c) and 4 d)). Who judges is not
+claimed. -/
 theorem cf_member_no_cs_judge :
     let d : Defendant := ⟨.conselhoFiscal, true, false⟩
     sectionInstructs d = true ∧ plenaryJudges d = false ∧ sectionJudges d = false := by decide
 
-/-- ... while a former vogal of the conselho fiscal is judged by the sections. -/
+/-- The former vogais of the conselho fiscal, unlike the current ones, are in a rule on judging: the
+one of the sections (art. 44 n.º 4 d)). -/
 theorem former_cf_member_cs_judged : sectionJudges ⟨.conselhoFiscal, false, false⟩ = true := by decide
 
 /-- Every other defendant instructed under n.º 4 c) is judged by the plenary. -/

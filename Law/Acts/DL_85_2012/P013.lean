@@ -46,15 +46,17 @@ import Law.Prazos.Counting
 * Art. 39 n.ºs 3–4: "com 28 dias de intervalo" / "intervalo de quatro semanas" read as exactly 28 days.
 
 ## FINDINGS
-* Art. 25 n.º 1: an A5 herd that misses its four-monthly screening acquires "o estatuto em saneamento
-  (A4)". In art. 12 n.º 2 "em saneamento" is A3 and A4 is "indemne". The two readings give different
-  classes for every herd that misses the screening (`a5_missed_readings_differ`): A3 by name, A4 by code.
-  Under the code reading a missed screening leaves an A5 herd indemne (A4), while the same omission
-  (at the same four-month interval) costs an A4 semen centre or selection farm its A4 status under art. 23
-  n.º 1 (`a5_missed_vs_a4_missed`). The DL 222/2012 republication has the same words, so this is not a DB
-  artefact.
+* `a5_missed_readings_differ`: art. 25 n.º 1 gives an A5 herd that misses its four-monthly screening
+  «o estatuto em saneamento (A4)». In art. 12 n.º 2 «Efetivo em saneamento» is A3 (d)) and A4 is
+  «Efetivo indemne» (e)), and art. 23 n.º 1 writes «efetivo em saneamento (A3)». The name and the
+  code of art. 25 n.º 1 are therefore two different classes, and one of them is wrong. The text does
+  not say which of the two prevails, and no effect on the herd is claimed. DL 222/2012 is not in the
+  present DB, so its republication of this article could not be checked again.
 
 ## Notes (not findings)
+* `a5_missed_vs_a4_missed`: only if the code of art. 25 n.º 1 prevails over the name does an A5 herd
+  that misses its screening become A4, while an A4 herd with the same four-month interval goes to A3
+  (art. 23 n.º 1). The text does not give the code that priority.
 * Art. 12 n.º 2 says the classes are listed "por ordem crescente", but the list ends with g) A4S/A5S and h)
   "suspeito" after f) A5. Read literally as a ranking and combined with art. 37 n.º 2 ("origem mais
   baixa"), a recria farm stocked from an A5 herd and a suspect herd would take A5
@@ -437,12 +439,17 @@ def a5Maintain (r : Reading) (lastScreen today : Date) : Status :=
     | .byName => .A3
     | .byCode => .A4
 
+/-- Finding: for an A5 herd that misses its screening, the name («em saneamento») and the code
+(«A4») of art. 25 n.º 1 are different classes of art. 12 n.º 2. The text does not say which
+prevails. -/
 theorem a5_missed_readings_differ (l t : Date) (h : (addMonths l 4).toDays < t.toDays) :
     a5Maintain .byName l t = .A3 ∧ a5Maintain .byCode l t = .A4 := by
   unfold a5Maintain
   have : ¬ t.toDays ≤ (addMonths l 4).toDays := by omega
   simp [this]
 
+/-- Not a finding: if the code of art. 25 n.º 1 prevailed over the name, an A5 herd that misses its
+screening would be A4, while an A4 herd with the same four-month interval goes to A3. -/
 theorem a5_missed_vs_a4_missed (k : FarmKind) (ec : Bool) (l t : Date)
     (h4 : (addMonths l 4).toDays < t.toDays) (hk : a4Interval k ec = some 4) :
     a4Maintain k ec true l t = .A3 ∧ a5Maintain .byCode l t = .A4 := by

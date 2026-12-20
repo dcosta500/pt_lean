@@ -41,8 +41,16 @@ import Law.Common
 * 5 n.º 1: the art. 4 n.º 2 hypothesis (outside this batch) is only a `Bool` input; nothing is stated about it.
 
 ## Findings
-* 45 n.º 1 with n.º 6: the n.º 1 frame for natural persons is empty (minimum 1000000$00 above the 500000$00 cap):
-  `individual_frame_n1_empty`. All other frames stay non-empty (`individual_frames_other_nonempty`).
+* `individual_frame_n1_empty`, `individual_frames_other_nonempty`: depends on the reading. Art. 45
+  n.º 1 sets a «coima mínima de 1000000$00 e máxima de 6000000$00», and n.º 6 says that «O limite
+  máximo das coimas a aplicar a pessoas singulares, nos termos do presente artigo, é de 500000$00».
+  - n.º 6 lowers only the maximum, and the minimum of n.º 1 also binds natural persons: their frame
+    is empty, because the minimum is above the maximum. The other frames stay non-empty;
+  - the minimum of n.º 1 is only for legal persons, and natural persons have the general minimum of
+    DL 433/1982 art. 17 n.º 1 («Se o contrário não resultar de lei»), up to 500000$00. No defect. No
+    theorem encodes this reading.
+
+  Lei 54/2015 is not in the DB, so whether it affected this regime was not checked.
 
 ## Notes
 * 36 makes silence by a public-law entity (33) a gratuitous authorization, so silence is never worse for the holder
@@ -379,10 +387,13 @@ def coimaLawful (c : Coima45) (naturalPerson _negligent : Bool) (x : Nat) : Bool
   let (lo, hi) := frameFor c naturalPerson
   decide (lo ≤ x ∧ x ≤ hi)
 
-/-- Finding: no coima is lawful for a natural person under n.º 1. -/
+/-- Finding that depends on the reading: if the minimum of n.º 1 also binds natural persons, no
+coima is lawful for them under n.º 1, because of the maximum of n.º 6. No defect if that minimum is
+only for legal persons and the general one of DL 433/1982 art. 17 n.º 1 applies. -/
 theorem individual_frame_n1_empty (neg : Bool) (x : Nat) : coimaLawful .n1 true neg x = false := by
   simp [coimaLawful, frameFor, frame45, individualCap]; omega
 
+/-- The same reading leaves values in every other frame of art. 45 for natural persons. -/
 theorem individual_frames_other_nonempty :
     ∀ c, c ≠ Coima45.n1 → (frameFor c true).1 ≤ (frameFor c true).2 := by
   intro c; cases c <;> decide
