@@ -62,8 +62,8 @@ import Law.Common
 ## Findings
 * 36 h) has the ICa rates for vehicles of 12 t or more with other suspension «aumentadas, em média,
   2,12%, não podendo a variação em cada escalão ser superior a 10,47% nem inferior a 4,44%». A
-  minimum above the average makes no sense, and every other segment with a lower limit below its
-  average says «inferior a menos» (for example j)): the word «menos» is missing before 4,44 %. Only
+  minimum above the average makes no sense, and every other segment for vehicles of 12 t or more
+  says «inferior a menos» (b) to e), g), i) and j)): the word «menos» is missing before 4,44 %. Only
   that slip is claimed. That the authorization for this segment cannot be complied with is the
   literal result of it (`alinea_h_impossivel`), which nobody would defend; with «menos» it can
   (`alinea_h_com_menos_satisfazivel`).
