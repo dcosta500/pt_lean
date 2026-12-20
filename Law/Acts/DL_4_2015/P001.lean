@@ -41,10 +41,11 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
   formas e termos expressamente previstos na lei") depend on a diploma "a aprovar no prazo de 60
   dias", and art. 6 keeps art. 149 n.º 2 of the 1991 code in force until then. Nothing follows from
   missing the 60 days: while there is no diploma, the temporary rule goes on. The theorem only
-  restates the definitions; the point is in the text. Once the diploma is in force, each day has
-  only one of the two rules, art. 149 n.º 2 before and CPA 176 n.º 1 from then on
-  (`transicao_176_sem_lacuna`). No such diploma was found in the DRE data (snapshot 2026-12-09; text
-  search, so not a proof of absence).
+  restates the definitions; the point is in the text. Once the diploma is in force, each day of a
+  procedure to which the Code applies (hypothesis `h`) has only one of the two rules, art. 149
+  n.º 2 before and CPA 176 n.º 1 from then on (`transicao_176_sem_lacuna`).
+  No such diploma was found in the DRE data (snapshot 2026-12-09; text search, so not a proof of
+  absence).
 * `empate_vale_mais_que_vantagem` (depends on the reading): CPA 32 n.º 2 ("e esta não se forme, nem
   se verifique empate") and 33 n.º 1. In an open vote, with the president in favour and enough
   abstentions, c + 1 votes for against c is not a decision (new vote, then adjournment), but c
