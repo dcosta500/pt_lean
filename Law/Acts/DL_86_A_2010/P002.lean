@@ -44,8 +44,10 @@ millilux, angles minutes of arc, hardness whole shore A degrees. Everything is m
   regulate the driving beam) and n.º 8 says that they do not apply (`n5_contra_n8`).
 * 87 n.º 4 c): for left-hand traffic the points are "75L e 50R", on different sides of vv; the twin rule 79 n.º 4 d)
   has "75L e 50L" (`espelho_79`, `espelho_87_falha`).
-* 91 c) refers to the measuring points "especificados n.º 7 do artigo 87.º", which is about realignment and has none; the
-  points are in n.º 10 (`remissao_91c_vazia`).
+* 91 c) refers to the measuring points "especificados n.º 7 do artigo 87.º", which is about
+  realignment and has none (`remissao_91c_vazia`). The text does not say which provision is meant:
+  c) is about the driving beam ("feixe de estrada"), whose photometric values are in artigo 88.º n.º
+  2 (anexo LXXVII n.º 9), while n.os 10 to 12 of artigo 87.º concern the passing beam.
 * 82 c) / f) and 91 c) / f): c) sets conditions for disregarding the reference mark and f) disregards it always
   (`alinea_c_inutil`).
 
@@ -491,8 +493,9 @@ those of figure C (`figura`), the other paragraphs none. -/
 def pontosDoNumero (quadro figura : List (Limite × Nat)) (n : Nat) : List (Limite × Nat) :=
   if n = 10 then quadro else if n = 12 then figura else []
 
-/-- FINDING (91 c)): the points are said to be "especificados n.º 7 do artigo 87.º", and n.º 7 is about realignment. Read
-literally, the ±20 % test looks at no point at all and only the position of HV is left, whatever was measured. -/
+/-- FINDING (91 c)): the points are said to be "especificados n.º 7 do artigo 87.º", and n.º 7 is
+about realignment. It specifies no measuring point, so in this model (`pontosDoNumero` gives none
+for n.º 7) only the position of HV is left in the condition. -/
 theorem remissao_91c_vazia (quadro figura : List (Limite × Nat)) (ehv emax : Nat) :
     condicaoC ⟨ehv, emax, pontosDoNumero quadro figura 7⟩ ↔ 3 * emax ≤ 4 * ehv := by
   simp [condicaoC, pontosDoNumero]

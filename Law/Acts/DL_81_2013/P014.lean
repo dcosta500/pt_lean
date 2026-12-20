@@ -46,8 +46,10 @@ Triaged: 48 (competence).
   atividade pecuária prevista no artigo 35.º», but art. 35 (start of class-1 activity) contains no such
   communication duty; its only communication duty is the start date (n.º 4). No article of the act imposes a
   duty to communicate a change of holder (art. 33 only registers a cession "a requerimento do interessado"
-  during the procedures). Read literally (typicity of contraordenações), the leve offence has no object.
-  Depends on reading the cross-reference literally rather than as a reference to art. 33.
+  during the procedures). The finding is the cross-reference to an article that has no such duty.
+  Whether the offence then has no object depends on the reading: if c) is read as creating the duty
+  itself, the reference is only a wrong address and the offence stands; art. 33 may also give it a
+  partial object.
 
 ## Left out
 Art. 43 n.º 5, art. 44 n.ºs 1 and 5, art. 47 n.º 1 criteria, art. 53 n.ºs 2–3 (organisational).
@@ -195,7 +197,8 @@ def commits46_2c (breached : Art35Duty → Bool) : Bool :=
   (breached .startDateWithin5Days && art46_2c_target .startDateWithin5Days)
 
 /-- **Finding.** Read literally, art. 46 n.º 2 c) can never be committed: art. 35 has no change-of-holder
-communication duty. -/
+communication duty. Only the reference is shown; c) read as creating the duty itself is not
+modelled. -/
 theorem art46_2c_unreachable (b : Art35Duty → Bool) : commits46_2c b = false := by
   simp [commits46_2c, art46_2c_target]
 
