@@ -57,7 +57,9 @@ Noted, not claimed as findings:
   (`art371_janela_sem_cobertura`). Depends on the reading: if art. 370 n.º 2, which covers the
   affiliates with no condition of date, applies by itself, there is no gap. If art. 371 n.º 1 says
   which affiliation counts for it, the interval stays outside that rule, but art. 370 n.º 3
-  ("restantes trabalhadores") still covers the worker.
+  ("restantes trabalhadores") still covers the worker, «salvo oposição expressa do trabalhador não
+  sindicalizado ou de associação sindical interessada […], relativamente aos seus filiados»: with
+  such an opposition the worker may be left uncovered.
 * Art. 370 n.º 6 gives no tie-break of its own (`art370_supletivo_empate`). Depends on the reading:
   the Código do Trabalho applies by art. 4 n.º 1 ("nomeadamente", a)), and its art. 482 n.º 3
   prefers the most recent publication; if that does not extend to this case, a tie is left open. The

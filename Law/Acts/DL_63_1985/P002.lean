@@ -47,7 +47,9 @@ art. 186, which is revoked (see the observation).
   subsiste pelo período de 50 anos contados a partir do 1.º dia do ano subsequente àquele em que
   ocorreu a fixação", and the same period for the broadcast in 188), but DL 334/1997 art. 4 says:
   "São revogados os artigos 186.º e 188.º do Código do Direito de Autor e dos Direitos Conexos".
-  They are encoded only as printed; the duration of the related rights is in art. 183.
+  They are encoded only as printed. The consolidated art. 183 gives the duration of the rights of
+  the performer, of the producer «do videograma ou filme», of the broadcasting organisation and of
+  the press publishers; it does not give that of the right of the producer of phonograms.
 
 ## Left out
 Art. 100 n.º 2 indemnity amount, arts. 183-A n.º 3 (cross reference to art. 17), n.º 6 (duty to give information) and n.º 7
