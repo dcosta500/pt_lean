@@ -48,13 +48,17 @@ import Law.Common
   under art. 1 p) ("venda à distância") and bound by art. 4 until 24 months.
 
 ## Findings
-* 18-C n.º 3 vs n.º 4 b): for a natural person the daily range 200 €–12 500 € and the 30-day period cannot be
-  reconciled with the cumulative cap of 3 750 €. Any daily amount above 3 750 € exceeds the cap on day one
-  (`singular_daily_ceiling_exceeds_cap`), and even at the minimum daily amount the cap is exhausted by day 19,
-  so the 30-day period is unreachable (`singular_cap_binds_by_day19`); after that, continued non-compliance costs
-  nothing. Under the other literal reading of n.º 4 (caps only for amounts "variáveis ... no sentido crescente"),
-  a fixed daily amount has no cap and no period limit, so the milder fixed amount can cost more than any
-  increasing schedule (`readings_differ_fixed_vs_increasing`).
+* `singular_daily_ceiling_exceeds_cap`, `singular_cap_binds_by_day19`,
+  `readings_differ_fixed_vs_increasing`: depends on the reading. Art. 18-C n.º 3 lets the daily
+  amount go from «200 (euro) e 12 500 (euro)», for natural and legal persons alike. N.º 4 says that
+  the amounts «podem ser variáveis para cada dia de incumprimento no sentido crescente, não podendo
+  ultrapassar, cumulativamente», 30 days and «3 750 (euro), para as pessoas singulares».
+  - n.º 4 limits only the increasing amounts: a fixed daily amount has no cap and no maximum period,
+    so the milder fixed amount can cost more than any increasing schedule (60 days at 200 € are
+    12 000 €);
+  - n.º 4 limits every sanction, and the cap only cuts the total: a natural person reaches it on the
+    first day with any daily amount above 3 750 €, and by day 19 even at the minimum. N.ºs 3 and 4
+    can both be applied. No defect.
 
 ## Left out
 * Art. 14 n.º 7 (IGAC keeps a list) and 18 n.º 5–6 (accessory sanctions, publicity: judgment) have no computable
@@ -304,7 +308,9 @@ def dueCapped (naturalPerson : Bool) (daily : List Cents) : Cents :=
 def dueVariableOnly (naturalPerson : Bool) (daily : List Cents) (increasing : Bool) : Cents :=
   if increasing then dueCapped naturalPerson daily else sumList daily
 
-/-- Finding: a single day at any daily amount above 3 750 € already exceeds the natural-person cumulative cap. -/
+/-- Effect of the cap if n.º 4 limits every sanction: a single day at any daily amount above 3 750 €
+already exceeds the cumulative cap of a natural person, which cuts the total. The two numbers are
+not irreconcilable. -/
 theorem singular_daily_ceiling_exceeds_cap :
     dailyOk 1250000 = true ∧ 1250000 > cumulativeCap true ∧
       ∀ d, dailyOk d = true → d > cumulativeCap true → dueCapped true [d] < d := by
@@ -325,9 +331,9 @@ theorem sumList_lower (n : Nat) (l : List Cents) (hl : l.length = n)
     have : ((n - 1 : Nat) : Int) = (n : Int) - 1 := by omega
     unfold Cents at *; omega
 
-/-- Finding: for a natural person, 19 days at lawful daily amounts already exceed the cap, so any schedule of
-19 to 30 lawful days yields exactly the cap: the 30-day period of n.º 4 a) is unreachable and days 19–30 of
-non-compliance add nothing. -/
+/-- Effect of the cap if n.º 4 limits every sanction: for a natural person, 19 days at lawful daily
+amounts already exceed it, so any schedule of 19 to 30 lawful days yields exactly the cap and the
+last days add nothing. -/
 theorem singular_cap_binds_by_day19 (daily : List Cents) (hlen : 19 ≤ daily.length) (hlen' : daily.length ≤ 30)
     (hok : ∀ d ∈ daily, dailyOk d = true) :
     sumList daily > cumulativeCap true ∧ dueCapped true daily = cumulativeCap true := by
@@ -346,8 +352,9 @@ theorem collective_cap_at_ceiling :
       dueCapped false [1250000, 1250000, 1250000, 1250000] = cumulativeCap false := by
   decide
 
-/-- Finding (reading): if only increasing schedules are capped, 60 days at the fixed minimum of 200 € cost a
-natural person 12 000 €, more than three times what any increasing schedule can reach. -/
+/-- Finding that depends on the reading: if n.º 4 limits only increasing schedules, 60 days at the
+fixed minimum of 200 € cost a natural person 12 000 €, more than three times what any increasing
+schedule can reach. No defect if n.º 4 limits every sanction. -/
 theorem readings_differ_fixed_vs_increasing :
     dueVariableOnly true (List.replicate 60 20000) false = 1200000 ∧
       ∀ l : List Cents, dueVariableOnly true l true ≤ cumulativeCap true := by

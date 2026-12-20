@@ -37,13 +37,20 @@ import Law.Prazos.Counting
   on the full-frame reading an attempt can never be published.
 
 ## Findings
-* `dfci_started_yet_rejectable`, `dfci_start_precedes_rejection_window`: art. 22 n.º 7 lets DFCI actions start
-  «no prazo de 10 dias a contar da data da apresentação da comunicação prévia», while n.º 6 gives the CCDR
-  «20 dias a contar da data da apresentação … ou do termo do prazo previsto no n.º 4» to reject. Between day 10
-  and the end of the rejection window an action may already have lawfully started and still be rejected (or,
-  if n.º 7's «não rejeição» means the window must have closed, the 10-day rule never has effect). Holds with
-  and without corrections and on both readings of the n.º 4 suspension. Depends on reading n.º 7 as allowing
-  the start once the 10 days elapse without rejection so far.
+* `dfci_started_yet_rejectable`, `dfci_start_precedes_rejection_window`: depends on the reading.
+  Art. 22 n.º 7 says that «A não rejeição nos termos do número anterior determina» that the actions
+  may start, those of defence of the forest against fire (DFCI) «no prazo de 10 dias a contar da
+  data da apresentação da comunicação prévia»; n.º 6 gives the CCDR «20 dias» to reject, from the
+  same date or from the end of the n.º 4 period. The text of n.º 7 is the same in the republication
+  of DL 124/2019. No rule was found in the article on the action that has started and is then
+  rejected.
+  - the DFCI action may start once 10 days pass without a rejection, and the 20 days still run: from
+    day 10 to the end of the window an action may have lawfully started and still be rejected, with
+    or without corrections;
+  - n.º 7 is a special rule that also shortens to 10 days the period to reject these actions: no
+    action starts before that period ends. No defect;
+  - «não rejeição» requires the 20 days to have ended: no action that has started is rejected, but
+    the 10 days have no effect of their own.
 
 ## Notes (not findings)
 * Art. 11 n.º 7 has no tie-break rule (`decisoria_tie_undecided`); general rules on collegial bodies were not read.
@@ -271,13 +278,15 @@ extends this period. -/
 def startDay (dfci suspends : Bool) (r : Option Nat) : Nat :=
   (if dfci then 10 else 25) + (if suspends && r.isSome then supplyPeriod else 0)
 
-/-- **Finding.** For DFCI actions, on every reading and with or without corrections, the start day comes before the
-end of the rejection window. -/
+/-- Finding that depends on the reading: if the 20 days of n.º 6 also run for DFCI actions, with or
+without corrections the start day of n.º 7 comes before the end of the rejection window. No defect
+if n.º 7 also shortens that window to 10 days. -/
 theorem dfci_start_precedes_rejection_window (s : Bool) (r : Option Nat) :
     startDay true s r < rejectionDeadline r := by
   cases r <;> cases s <;> simp [startDay, rejectionDeadline, supplyPeriod] <;> omega
 
-/-- **Finding.** Concretely: a DFCI action presented on day 0 may start on day 10 and still be rejected on day 15. -/
+/-- On the same reading: a DFCI action presented on day 0 may start on day 10 and still be rejected
+on day 15. -/
 theorem dfci_started_yet_rejectable :
     startDay true false none ≤ 15 ∧ rejectionTimely none 15 = true := by decide
 

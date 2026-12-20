@@ -5,7 +5,8 @@ import Law.Common
 
 ## Articles formalized
 Decree: art. 5 (initial 30-year term, extendable), 10 (eligibility of the managing company: 100 000 000 € /
-500 000 000 € ceilings, leverage, 30-day cure period; n.os 4 and 5 kept as notes), 14-B (exclusion of properties:
+500 000 000 € ceilings, leverage, 30-day cure period; n.os 4 and 5 left out),
+14-B (exclusion of properties:
 ground, return to the owner, 10-day notification, certificate suffices for registry).
 Annex I (Regulamento do Fundo): art. 3 (composition of the conselho geral, 15 % holders), 6 (three-year renewable
 unpaid mandates), 8 (10 working days' notice, quorum, absolute majority of votes cast, casting vote, written
@@ -35,14 +36,16 @@ Nothing triaged.
   not stated.
 
 ## Findings
-* DL 161/2019 [decreto] art. 10 n.º 1: «a) (euro) 100 000 000, quando as carteiras incluam ativos adquiridos através
-  do recurso ao efeito de alavancagem; b) (euro) 500 000 000, quando as carteiras não incluam [...] e em relação às
-  quais não existam direitos de reembolso [...] durante um período de cinco anos». A non-leveraged aggregate with
-  redemption rights exercisable within five years falls under neither alínea. Read literally ("não excedam os
-  seguintes limiares", no applicable threshold) such a manager is eligible with no ceiling at all, while a leveraged
-  one is capped at 100 000 000 € (`art10_unleveraged_redeemable_uncapped`); on the other reading (must fit an
-  alínea) it is excluded even with 1 € under management (`art10_readings_differ`). Either way the case is not
-  regulated as the two-tier structure implies.
+* `art10_unleveraged_redeemable_uncapped`, `art10_readings_differ`: depends on the reading. Decree
+  art. 10 n.º 1 admits the companies whose portfolios «não excedam, no total, os seguintes limiares:
+  a) (euro) 100 000 000, quando as carteiras incluam ativos adquiridos através do recurso ao efeito
+  de alavancagem; b) (euro) 500 000 000, quando as carteiras não incluam […] e em relação às quais
+  não existam direitos de reembolso que possam ser exercidos durante um período de cinco anos». A
+  non-leveraged aggregate with redemption rights within five years falls under neither alínea.
+  - with no applicable threshold nothing is exceeded: that company is eligible with no ceiling at
+    all, while a leveraged one is capped at 100 000 000 €;
+  - the aggregate must fit one of the two alíneas: that company is not eligible, whatever the
+    amount. No defect.
 * DL 161/2019 [anexo] art. 18 n.º 7: «média simples dos dois valores de avaliação que sejam mais próximos entre si
   ou pelo valor da terceira avaliação caso corresponda à média das anteriores». The tie-break covers only the third
   value equal to the mean; when the third value is the reflection of one appraisal over the other (c = 2a − b or
@@ -63,6 +66,8 @@ Nothing triaged.
   16-day window; ministerial presentation within 30 days of approval ends by 30 April at the latest.
 * Anexo art. 12: the ROC can serve at most 6 years (`roc_max_six_years`); council mandates (art. 6) have no
   renewal limit.
+
+## Left out
 * Decree art. 10 n.os 4 and 5 (matters left to the regulation; designation of the manager by portaria) and anexo
   art. 11 n.os 1, 2 a)–m), p), 3 are competences and standards of diligence with nothing to compute.
 -/
@@ -125,8 +130,10 @@ def compliantAfterExcess (nonTemporary : Bool) (exceededOn : Date) (reducedOn : 
     | some r => decide (r ≤ cureDeadline exceededOn)
     | none => false
 
-/-- Finding: a non-leveraged aggregate with early redemption rights has no ceiling under the literal reading,
-while a leveraged one is capped at 100 000 000 €. -/
+/-- Finding that depends on the reading: if the lack of a threshold means that nothing is exceeded,
+a non-leveraged aggregate with early redemption rights has no ceiling, while a leveraged one is
+capped at 100 000 000 €. No defect if the aggregate must fit one of the two alíneas
+(`eligibleStrict`). -/
 theorem art10_unleveraged_redeemable_uncapped (x : Cents) :
     eligibleLiteral ⟨x, false, true⟩ = true ∧
     (x > 10000000000 → eligibleLiteral ⟨x, true, false⟩ = false ∧
@@ -134,7 +141,8 @@ theorem art10_unleveraged_redeemable_uncapped (x : Cents) :
   refine ⟨rfl, fun h => ?_⟩
   simp [eligibleLiteral, ceiling]; omega
 
-/-- Finding: the two readings differ exactly on the uncovered case, even with 1 € under management. -/
+/-- The two readings differ exactly on the case that neither alínea covers, even with 1 € under
+management. -/
 theorem art10_readings_differ (g : Aggregate) :
     eligibleLiteral g ≠ eligibleStrict g ↔ (g.anyLeverage = false ∧ g.anyRedemptionWithin5y = true) := by
   cases g with

@@ -42,9 +42,12 @@ import Law.Common
 * Judgment facts ("motivo", proof of certified installation, competence of the autuante entity) are `Bool` inputs.
 
 ## Findings
-* 23 n.º 2 k) punishes training "sem observância do disposto no n.º 10 do artigo 9.º", but art. 9 n.º 10 only
-  obliges APA to keep and publish lists; no provision of this batch (nor arts. 12-14, read in this session) imposes a
-  duty on training bodies. Read literally the offence can never be committed: `art23_k_unreachable`.
+* `art23_k_unreachable`: art. 23 n.º 2 k) has the wrong reference. It punishes the training given
+  «sem observância do disposto no n.º 10 do artigo 9.º», but art. 9 n.º 10 («A APA, I. P., mantém
+  atualizadas e divulga […] as listas dos organismos de certificação») binds only the APA and says
+  nothing about training. Only the reference is wrong: it is not claimed that the offence can never
+  be committed, which would follow only from the literal reading. The act does not say which
+  provision is meant, and no later act that corrects the reference was found in the database.
 
 ## Notes (not findings)
 * 23 n.º 1 b) and n.º 2 o) partition activity without a valid certificate exactly: `noValidCert_partition`;
@@ -333,8 +336,9 @@ a duty that n.º 10 addresses to it. -/
 def art23kCommitted (x : Actor) (providesTraining breachesOwnN10Duty : Bool) : Bool :=
   x == .trainingBody && providesTraining && art9n10Addressee x && breachesOwnN10Duty
 
-/-- Finding: read literally, 23 n.º 2 k) can never be committed by a training body, since art. 9 n.º 10 imposes no
-duty on it. -/
+/-- Finding: the reference of 23 n.º 2 k) is wrong, since art. 9 n.º 10 imposes no duty on a
+training body. The theorem proves that, with the printed reference, no actor meets the alínea; it is
+not claimed that the offence can never be committed. -/
 theorem art23_k_unreachable (x : Actor) (p b : Bool) : art23kCommitted x p b = false := by
   cases x <;> simp [art23kCommitted, art9n10Addressee]
 

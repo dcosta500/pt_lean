@@ -40,14 +40,6 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
   shows the two readings differ by 20 days.
 
 ## Findings
-* 3 n.º 10 «o prazo referido no n.º 5 inicia-se uma vez concluído o período de consulta pública»: n.º 5 sets no
-  period (it requires an opinion of the AIA authority); the screening period is the 25 days of n.º 4. Read
-  literally, the deferral attaches to nothing, the 25 days of n.º 4 keep running from the receipt of the request,
-  and they always expire before the mandatory consultation of n.º 9 (at least 30 days, starting up to 10 days after
-  receipt) ends; in a sensitive area n.º 7 then makes the project subject to AIA by silence while the public is
-  still being consulted (`art3_hydrocarbon_deadline_before_consultation_end`,
-  `art3_hydrocarbon_silence_subjects_during_consultation`). Depends on reading «n.º 5» literally rather than as
-  «n.º 4».
 * 3 n.º 1 assigns to the licensing entity the decision on projects «submetidos a uma análise caso a
   caso, nos termos previstos [...] no n.º 5 do artigo 1.º», but 1 n.º 5 says of those alterations
   «Não estão sujeitas a AIA nem a análise caso a caso»; the case-by-case analysis is the one of 1
@@ -59,6 +51,14 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
   art. 3.
 
 ## Notes (not findings)
+* Withdrawn as a finding: 3 n.º 10 reads in the database «o prazo referido no n.º 5 inicia-se uma
+  vez concluído o período de consulta pública», and n.º 5 sets no period. Declaração de Retificação
+  7-A/2023, n.º 1, corrected it to «o prazo referido no n.º 4», the 25 days of the screening
+  decision, and the database text of DL 11/2023 (art. 3 and the republication, anexo XII) already
+  has «n.º 4». So the 25 days start when the consultation ends, and no silence counts before that.
+  `art3_hydrocarbon_deadline_before_consultation_end` and
+  `art3_hydrocarbon_silence_subjects_during_consultation` stay as properties of the uncorrected
+  text.
 * 1 n.º 3 a) «sem prejuízo do disposto no n.º 5»: n.º 5 is about alterations of annex II projects, so it never
   limits a new annex I project; harmless.
 * 3 n.º 9 «documentação referida no n.º 1» (the elements are in n.º 3) and 3 n.º 11 «decisões a que se referem os
@@ -232,14 +232,17 @@ structure HydrocarbonConsultation where
 def hydrocarbonConsultationRequired (hydrocarbon academicOrNonProfit : Bool) : Bool :=
   hydrocarbon && !academicOrNonProfit
 
-/-- Finding: read literally (3 n.º 10 defers only «o prazo referido no n.º 5», which has none), the 25-day
-screening term of n.º 4 always ends before the mandatory consultation of n.º 9 ends. -/
+/-- Not a finding: Declaração de Retificação 7-A/2023, n.º 1, corrected «n.º 5» to «n.º 4» in 3
+n.º 10, so the 25 days start when the consultation ends. In the uncorrected text, which defers no
+period, the 25-day screening term of n.º 4 counted from the receipt always ends before the mandatory
+consultation of n.º 9 does. -/
 theorem art3_hydrocarbon_deadline_before_consultation_end (c : HydrocarbonConsultation) :
     screeningDeadline c.receipt < c.finish := by
   have := c.start_ok; have := c.length_ok; unfold screeningDeadline; omega
 
-/-- Finding (consequence): in a sensitive area, if the AIA authority waits for the consultation to end before
-deciding, n.º 7 has already made the project subject to AIA. -/
+/-- Not a finding, for the same reason. In the uncorrected text, in a sensitive area, if the AIA
+authority waits for the consultation to end before deciding, n.º 7 has already made the project
+subject to AIA. -/
 theorem art3_hydrocarbon_silence_subjects_during_consultation (c : HydrocarbonConsultation) (d : Bool) :
     screeningOutcome true (some d) c.finish c.receipt = some true := by
   have := art3_hydrocarbon_deadline_before_consultation_end c

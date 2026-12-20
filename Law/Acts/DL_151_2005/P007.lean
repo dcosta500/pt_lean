@@ -41,12 +41,13 @@ Nothing triaged.
   listed species not raised on a farm (`farm_readings_differ`).
 
 ## Findings
-* Art. 14 n.º 7 applies to "alterações, renovações e revogações" of distribution authorizations "as mesmas
-  exigências impostas à autorização de fabrico ... constantes dos artigos 5.º e 6.º". The validity period,
-  the renewal deadline with caducidade and the revocation ground for the manufacturing authorization are all in
-  art. 7, not in arts. 5–6 (art. 6 n.º 8 covers only alterations). Read literally, a distribution authorization
-  has no term, never lapses and has no stated revocation ground (`dist_literal_never_lapses`,
-  `dist_readings_differ`). Depends on reading the referral literally rather than as "artigos 6.º e 7.º".
+* `dist_literal_never_lapses`, `dist_readings_differ`: the reference in art. 14 n.º 7 is incomplete.
+  It applies to the «alterações, renovações e revogações» of the distribution authorizations «as
+  mesmas exigências impostas à autorização de fabrico, […] constantes dos artigos 5.º e 6.º». The
+  five-year validity, the renewal and the revocation of the manufacturing authorization are in
+  art. 7, which is not named; art. 6 n.º 8 covers only the alterations. Only the reference is wrong:
+  the mention of «renovações e revogações» makes sense only with art. 7, so it is not claimed that a
+  distribution authorization has no term, never lapses or cannot be revoked.
 
 ## Notes (not findings)
 * Art. 21 g) is conjunctive: "sem prescrição médico-veterinária e em desrespeito pelas condições estabelecidas
@@ -61,6 +62,9 @@ Nothing triaged.
   o fabrico de alimentos compostos"); the derogation is encoded as replacing the n.º 2 condition, as intended.
 * Art. 7 n.º 2 sets only a latest date for renewal (90 days before expiry), no earliest one.
 * Art. 11 n.º 4 and art. 27 n.º 4 impose the same 5-day loss report on the vet.
+
+## Left out
+None.
 -/
 
 namespace Law.Acts.DL_151_2005.P007
@@ -317,10 +321,13 @@ def distLapsed (r : Ref14) (registration : Date) (timelyRenewal : Bool) (d : Nat
   | none => false
   | some e => !timelyRenewal && decide (e.toDays ≤ d)
 
-/-- FINDING: read literally, a distribution authorization never lapses. -/
+/-- Finding: the reference of art. 14 n.º 7 leaves out art. 7. The theorem proves that the printed
+articles (5 and 6) give no term; it is not claimed that a distribution authorization never
+lapses. -/
 theorem dist_literal_never_lapses (reg : Date) (t : Bool) (d : Nat) : distLapsed .literal reg t d = false := rfl
 
-/-- FINDING: the two readings differ for every authorization not renewed in time, from its fifth anniversary. -/
+/-- Why the missing reference matters: with and without art. 7 the result differs for every
+authorization not renewed in time, from its fifth anniversary. -/
 theorem dist_readings_differ (reg : Date) (d : Nat) (h : (addMonths reg 60).toDays ≤ d) :
     distLapsed .literal reg false d ≠ distLapsed .arts6and7 reg false d := by
   simp [distLapsed, distExpiry, h]

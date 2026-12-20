@@ -42,12 +42,16 @@ import Law.Common
 * Art. 20 n.º 3 speaks of "avaliação positiva" without a threshold; not needed for any computed rule (noted).
 
 ## Findings
-* Art. 10: the suspensions permitted by n.º 1 add up to 2 + 6 = 8 months (`maxLawfulSuspension`), but n.º 5 says
-  the suspension "não altera a sua duração" and the end may not "ultrapasse 18 meses após o seu início", leaving
-  only 18 − 12 = 6 months of slack (art. 13). `suspension_exceeds_slack`: a lawful 7- or 8-month suspension makes
-  the 12-month duration impossible to complete (`monthsCompletable` < 12), contradicting "não altera a sua
-  duração", and the text does not say what then happens (caducidade under art. 11 n.º 2 b) needs an "absoluta e
-  definitiva" impossibility). Depends on reading n.º 1 a) and b) as cumulable within one traineeship.
+* `maxLawfulSuspension`, `suspension_exceeds_slack`, `monthsCompletable`: depends on the reading.
+  Art. 10 n.º 1 (wording in force since 2019-04-11) suspends the contract for up to «dois meses» for
+  a fact of the entity (a)) and up to «seis meses» for a fact of the trainee (b)). By n.º 5 the
+  suspension «não altera a sua duração, mas pode adiar a data do seu termo, desde que não ultrapasse
+  18 meses após o seu início», and art. 13 fixes 12 months, so 6 months are left.
+  - a) and b) add up within one traineeship, 2 + 6 = 8 months: a suspension of 7 or 8 months makes
+    the 12 months impossible to complete (`monthsCompletable` < 12), although n.º 5 says that the
+    duration does not change, and the article does not say what happens to the missing months;
+  - the 18 months of n.º 5 also limit the suspensions, to 6 months in all: no month is lost. No
+    defect.
 
 ## Left out
 * Art. 5 n.ºs 1-5 (number of trainees fixed by portaria / despacho, distribution), art. 8 n.ºs 1, 5 (competence,
@@ -190,11 +194,13 @@ def monthsCompletable (suspended : Nat) : Nat := endMonth suspended - suspended
 suspended. -/
 def bolsaDue (suspendedThisMonth : Bool) : Bool := !suspendedThisMonth
 
-/-- Largest suspension n.º 1 allows. -/
+/-- Largest suspension that n.º 1 allows if a) and b) add up. -/
 def maxLawfulSuspension : Nat := maxEntitySuspension + maxTraineeSuspension
 
-/-- Finding: lawful suspensions (up to 8 months) exceed the 6 months of slack the 18-month ceiling leaves, so the
-12-month duration cannot be completed although n.º 5 says the suspension does not alter it. -/
+/-- Finding that depends on the reading: if the suspensions of n.º 1 a) and b) add up (8 months),
+they exceed the 6 months that the 18-month ceiling leaves, and the 12 months cannot be completed
+although n.º 5 says that the suspension does not alter the duration. No defect if n.º 5 also limits
+the suspensions. -/
 theorem suspension_exceeds_slack :
     suspensionLawful 2 6 = true ∧ maxLawfulSuspension = 8 ∧ monthsCompletable 8 = 10 ∧
     ∀ s, monthsCompletable s = durationMonths ↔ s ≤ endCeilingMonths - durationMonths := by
