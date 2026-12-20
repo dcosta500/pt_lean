@@ -649,6 +649,9 @@ period never overlaps the Christmas or summer periods. -/
 theorem ferias_69 : (List.range 50).all (fun i =>
     ((yearDays (2025 + i)).filter ferias).length == 69) := by decide +kernel
 
+-- Without the option, the theorem does not compile: `isDefEq` reaches the default limit of 200000
+-- heartbeats (deterministic timeout).
+set_option maxHeartbeats 4000000 in
 /-- 2025–2074: the 13 compulsory holidays fall on 13 distinct days, except when Corpo de Deus
 (E+60) coincides with 10 de Junho (Easter on 11 April: 2066) or Easter Sunday
 with 25 de Abril (2038); exactly 5 of them are in judicial holidays (1 Jan, Good
