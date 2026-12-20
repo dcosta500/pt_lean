@@ -438,11 +438,10 @@ def listTenths (ages : List Nat) : Nat := ages.foldl (fun acc a => acc + weightT
 units, not applicable to USF model C. -/
 def listSizeOk (modelC : Bool) (ages : List Nat) : Bool := modelC || listTenths ages ≥ 19170
 
-set_option maxRecDepth 20000 in
 /-- With all users aged 75+, 767 users meet the minimum and 766 do not. -/
 theorem min_list_all_over_75 :
     listSizeOk false (List.replicate 767 80) = true ∧ listSizeOk false (List.replicate 766 80) = false := by
-  decide
+  decide +kernel
 
 /-! ## [anexo] art. 10: opening hours -/
 

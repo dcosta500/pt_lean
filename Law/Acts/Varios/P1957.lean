@@ -191,6 +191,18 @@ def total (s : Shares) : Nat := (s.map (·.2)).foldr (· + ·) 0
 
 theorem total_cons (x : String × Nat) (s : Shares) : total (x :: s) = x.2 + total s := rfl
 
+theorem share_le_total (s : Shares) (k : Nat) (hk : k < s.length) : s[k].2 ≤ total s := by
+  induction s generalizing k with
+  | nil => simp at hk
+  | cons y ys ih =>
+    rw [total_cons]
+    cases k with
+    | zero => simp
+    | succ k =>
+      have := ih k (by simp at hk; omega)
+      simp
+      omega
+
 /-- Two distinct entries of a list sum to at most the list total. -/
 theorem two_le_total : ∀ (s : Shares) (i j : Nat) (hi : i < s.length) (hj : j < s.length), i ≠ j →
     s[i].2 + s[j].2 ≤ total s := by
@@ -200,29 +212,17 @@ theorem two_le_total : ∀ (s : Shares) (i j : Nat) (hi : i < s.length) (hj : j 
   | cons x xs ih =>
     intro i j hi hj hij
     rw [total_cons]
-    have elem_le : ∀ (l : Shares) (k : Nat) (hk : k < l.length), l[k].2 ≤ total l := by
-      intro l
-      induction l with
-      | nil => intro k hk; simp at hk
-      | cons y ys ih2 =>
-        intro k hk
-        rw [total_cons]
-        cases k with
-        | zero => simp
-        | succ k =>
-          have := ih2 k (by simp at hk; omega)
-          simp; omega
     cases i with
     | zero =>
       cases j with
       | zero => exact absurd rfl hij
       | succ j =>
-        have := elem_le xs j (by simp at hj; omega)
+        have := share_le_total xs j (by simp at hj; omega)
         simp; omega
     | succ i =>
       cases j with
       | zero =>
-        have := elem_le xs i (by simp at hi; omega)
+        have := share_le_total xs i (by simp at hi; omega)
         simp; omega
       | succ j =>
         have := ih i j (by simp at hi; omega) (by simp at hj; omega) (by omega)
