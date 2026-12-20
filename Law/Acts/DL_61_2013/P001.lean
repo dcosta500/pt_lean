@@ -125,8 +125,24 @@ def passiveIncome (i : PassiveIncomeItems) : Cents :=
     + max 0 i.netForeignExchangeGains + i.netSwapIncome + i.monetizableInsurancePayments
   max 0 (total - (if i.actsRegularlyAsDealer then i.dealerOrdinaryCourseIncome else 0))
 
+/-- Source: DL 61/2013 [decreto] art. 4-G n.º 10 h) (vigor 2026-06-08). Facts of the
+non-profit criterion. -/
+structure NonProfitFacts where
+  /-- h) i) Established and operates exclusively for religious, charitable, artistic, cultural, sporting or educational
+  purposes, or as a professional / business / civic / social-welfare organisation. -/
+  nonProfitPurposeOnly : Bool
+  /-- h) ii) Exempt from income tax in its State of residence. -/
+  incomeTaxExempt : Bool
+  /-- h) iii) No shareholders or members with a proprietary or beneficial interest in income or assets. -/
+  noOwnersWithInterest : Bool
+  /-- h) iv) Law or constitutive documents do not permit distribution or use for the benefit of non-charities, except for
+  charitable activity, reasonable remuneration or fair market value payments. -/
+  noPrivateDistribution : Bool
+  /-- h) v) On liquidation all assets go to a public entity or non-profit organisation or revert to the State. -/
+  assetsOnDissolutionGoToPublicOrNonProfit : Bool
+
 /-- The facts relevant to the criteria of art. 4.º-G n.º 10. -/
-structure ActiveNFEFacts where
+structure ActiveNFEFacts extends NonProfitFacts where
   /-- Gross income of the previous calendar year. -/
   grossIncomePrevYear : Cents
   /-- Passive income (n.º 11) of the previous calendar year. -/
@@ -160,18 +176,6 @@ structure ActiveNFEFacts where
   servesNonRelatedEntities : Bool
   /-- g) The main activity of the group is not that of a financial institution. -/
   groupMainActivityNotFinancial : Bool
-  /-- h) i) Established and operates exclusively for religious, charitable, artistic, cultural, sporting or educational
-  purposes, or as a professional / business / civic / social-welfare organisation. -/
-  nonProfitPurposeOnly : Bool
-  /-- h) ii) Exempt from income tax in its State of residence. -/
-  incomeTaxExempt : Bool
-  /-- h) iii) No shareholders or members with a proprietary or beneficial interest in income or assets. -/
-  noOwnersWithInterest : Bool
-  /-- h) iv) Law or constitutive documents do not permit distribution or use for the benefit of non-charities, except for
-  charitable activity, reasonable remuneration or fair market value payments. -/
-  noPrivateDistribution : Bool
-  /-- h) v) On liquidation all assets go to a public entity or non-profit organisation or revert to the State. -/
-  assetsOnDissolutionGoToPublicOrNonProfit : Bool
 
 /-- Source: DL 61/2013 [decreto] art. 4-G n.º 10 a) (vigor 2026-06-08). Active ENF by income and asset test: less than 50 % of the previous
 year's gross income is passive income AND less than 50 % of the assets held are passive assets. -/
@@ -944,12 +948,11 @@ theorem widePensionFund_5pct_cliff :
     ∧ Art4B.isWideParticipationPensionFund { base with largestBeneficiaryShareMilliPercent := 5001 } = false := by
   decide
 
-set_option maxRecDepth 100000 in
 /-- Art. 4.º-E n.º 1 f): a constant end-of-day balance of USD 10 000 qualifies for a whole year, USD 10 001 does not (any 90-day window). -/
 theorem eMoneyAccount_10000_cliff :
     Art4E.isEMoneyDepositAccount (fun _ => 10000) 100 464 = true
     ∧ Art4E.isEMoneyDepositAccount (fun _ => 10001) 100 464 = false := by
-  decide
+  decide +kernel
 
 /-- Art. 4.º-E n.º 1 a) v): a lifetime cap above USD 1 000 000 does not rescue an annual limit above USD 50 000. -/
 theorem retirement_limits_cliff :

@@ -383,7 +383,19 @@ def publicacaoConforme (C : Cal) (leiImpoePublicacao leiRegulaTermos : Bool) (at
 
 /-! ## Artigo 161.º: null acts -/
 
-structure VicioAto where
+/-- Source: DL 4/2015 [anexo] art. 161 n.º 2 h) (vigor 1900-01-01). Facts of the ground on
+collegial organs. -/
+structure VicioDeliberacao where
+  /-- h) The act is a resolution of a collegial organ. -/
+  deliberacaoColegial : Bool
+  /-- h) -/
+  tumultuosa : Bool
+  /-- h) -/
+  semQuorum : Bool
+  /-- h) -/
+  semMaioriaExigida : Bool
+
+structure VicioAto extends VicioDeliberacao where
   /-- n.º 1: a law expressly makes the act null. -/
   nulidadeCominadaPorLei : Bool
   /-- a) -/
@@ -408,14 +420,6 @@ structure VicioAto where
   coacaoMoral : Bool
   /-- g) -/
   carenciaAbsolutaDeFormaLegal : Bool
-  /-- h) The act is a resolution of a collegial organ. -/
-  deliberacaoColegial : Bool
-  /-- h) -/
-  tumultuosa : Bool
-  /-- h) -/
-  semQuorum : Bool
-  /-- h) -/
-  semMaioriaExigida : Bool
   /-- i) -/
   ofendeCasoJulgado : Bool
   /-- j) The act certifies facts. -/
