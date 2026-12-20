@@ -4,7 +4,7 @@ import Law.Common
 # DL 58/2008 (rail passenger transport: contract, information, refunds, compensation, liability caps,
 # complaints, coimas), batch 007
 
-## Formalized (ctx `corpo`)
+## Articles formalized (ctx `corpo`)
 3 (general conditions: prior IMT approval, notice to the AMT 30 working days ahead, no limitation of legal rights);
 3-B (biennial quality report); 4 (5-day and 30-day information notices, sale means at stations without ticket office,
 priority seats); 7-A (single ticket, vendor liability: refund + 75 %, 30 days); 11 (checked baggage: free dispatch,
@@ -57,12 +57,17 @@ Triaged: 18 (open-textured pricing principles), 39 (spent five-year transitional
   regional/long-distance requests made between 30 and 180 minutes before departure. Also, the chapeau names
   international services but neither alínea covers an international service without reservation, so such a
   passenger can never meet a condition.
-* `art28_atraso_longo_curso_sem_teto`: art. 28 (epigraph «Limitação da responsabilidade ... devido a atrasos ou
-  supressão») caps regional > 50 km and long-distance services only «Em caso de supressão» (n.º 2), while n.º 3
-  caps urban, suburban and regional ≤ 50 km services for every damage of n.º 1 (delays included). A delay on a
-  long-distance service is therefore uncapped while the same delay on a short service is capped at 25 × the fare.
-  Depends on reading n.º 2's «supressão» as not covering delays. Related note: `art28_teto_curto_excede_longo`
-  (a regional ≤ 50 km fare above 10 € gives a cap above the 250 € long-distance cap).
+* `art28_atraso_longo_curso_sem_teto`: depends on the reading. Art. 28 n.º 1 gives compensation for
+  other damages that result from «atrasos ou supressões», «nos termos dos números seguintes». N.º 2
+  caps it for regional services above 50 km and long-distance ones «Em caso de supressão»; n.º 3
+  caps «a indemnização referida no n.º 1», delays included, for urban, suburban and regional
+  services up to 50 km.
+  - «supressão» does not include delays: a delay on a long-distance service has no cap, while the
+    same delay on a short one is capped at 25 times the fare;
+  - the cap of n.º 2 covers delays too, because the epigraph limits the liability «devido a atrasos
+    ou supressão de serviços» and n.º 1 refers both to the numbers that follow. No defect.
+  Not a finding: `art28_teto_curto_excede_longo` only compares the two caps. With 25 times the fare,
+  a regional service up to 50 km with a fare above 10 € has a cap above the 250 € of n.º 2.
 
 ## Left out
 Art. 3 n.os 1-3, art. 3-B n.º 1, art. 4 n.os 2 b), e), g), h), 3 a), c), d), 4, 5, 8, 9, 11, 12, art. 7-A n.os 1-3, 6,
@@ -426,14 +431,17 @@ def indemnizacaoDanos (s : Servico) (km : Nat) (supressao : Bool) (preco prejuiz
 /-- Source: DL 58/2008 [corpo] art. 28 n.os 4 e 7 (vigor 2015-04-01). Late delivery of baggage, cars or motorcycles: proven damage up to 100 € (indexed). -/
 def indemnizacaoAtrasoBagagem (prejuizo : Cents) (limite : Cents := limiteN4Base) : Cents := min prejuizo limite
 
-/-- Finding: a delay on a long-distance service is not capped, the same delay on an urban service is. -/
+/-- Finding that depends on the reading: if «supressão» in art. 28 n.º 2 does not include delays, a
+delay on a long-distance service is not capped and the same delay on an urban one is. No defect if
+the cap of n.º 2 covers delays too. -/
 theorem art28_atraso_longo_curso_sem_teto (km : Nat) (preco prejuizo : Cents) :
     indemnizacaoDanos .longoCurso km false preco prejuizo = prejuizo ∧
     indemnizacaoDanos .urbano km false preco prejuizo ≤ 25 * preco := by
   refine ⟨by simp [indemnizacaoDanos], ?_⟩
   simp [indemnizacaoDanos]; exact Int.min_le_right _ _
 
-/-- A regional ≤ 50 km fare of 11 € gives a cap (275 €) above the long-distance suppression cap (250 €). -/
+/-- Not a finding, only arithmetic: a regional service up to 50 km with a fare of 11 € has a cap
+(275 €) above that of a long-distance suppression (250 €). -/
 theorem art28_teto_curto_excede_longo :
     indemnizacaoDanos .regional 40 true 1100 100000 = 27500 ∧
     indemnizacaoDanos .regional 60 true 1100 100000 = 25000 := by decide

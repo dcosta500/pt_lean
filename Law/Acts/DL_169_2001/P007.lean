@@ -45,9 +45,14 @@ Triaged: none.
   density is defined at 130 cm. DL 254/2009 (anexo, lll) iv)), since revoked, had «igual ou superior
   a 130 cm». Only the gap is claimed: whether such a stand is a povoamento, and which authorization
   its cutting needs, depends on how the gap is filled (see the notes).
-* Art. 16: b) bans only *mechanical* mobilizations above 25 % slope, and c) bans non-contour mobilizations only
-  "em declives compreendidos entre 10% e 25%". A non-mechanical mobilization across the contour lines is forbidden at
-  25 % and allowed at 26 % (`art16_steeper_more_permissive`): the protection is not monotone in the slope.
+* `art16_steeper_more_permissive`: depends on the reading. Art. 16 b) bans «Mobilizações mecânicas
+  em declives superiores a 25%», and c) «Mobilizações não efectuadas segundo as curvas de nível, em
+  declives compreendidos entre 10% e 25%». Alíneas a) and d) apply at any slope, but only to what
+  they describe, d) to «Intervenções que desloquem ou removam a camada superficial do solo».
+  - only b) and c) deal with the slope, and a non-mechanical mobilization across the contour lines
+    is outside a) and d): it is forbidden at 25 % and allowed above;
+  - d) covers it, or c) presupposes that above 25 % the soil is not worked at all: it is forbidden
+    there too. No defect.
 
 ## Notes (not findings)
 * The consequences of the gap of art. 1 q) at 130 cm depend on the reading of the missing minimum,
@@ -507,8 +512,9 @@ def art16_allowed (m : Mobilization) : Bool :=
 /-- A shallow, non-mechanical mobilization across the contour lines. -/
 def manualAcross (slope : Rate) : Mobilization := ⟨false, false, false, false, slope, false⟩
 
-/-- **Finding.** The same non-mechanical, non-contour mobilization is forbidden at 25 % and allowed at any steeper
-slope. -/
+/-- Finding that depends on the reading: if a) and d) of art. 16 do not cover it, the same
+non-mechanical mobilization across the contour lines is forbidden at 25 % and allowed at any steeper
+slope. No defect if d) covers it. -/
 theorem art16_steeper_more_permissive (s : Rate) (h : 25000 < s) :
     art16_allowed (manualAcross 25000) = false ∧ art16_allowed (manualAcross s) = true := by
   unfold Rate at *

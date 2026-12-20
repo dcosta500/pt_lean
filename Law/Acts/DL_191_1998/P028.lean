@@ -33,12 +33,17 @@ grablines, ≤ 60 kg).
 * Art. 153 n.º 3: required iron weight in g is ⌈22,5 · L(mm)⌉ with a 29 kg floor.
 
 ## Findings
-* Art. 142 n.º 5, twin buoyancy tubes: «em que o volume total de uma não deve ser superior a 60% do volume da outra».
-  Read symmetrically (neither tube exceeds 60 % of the other) the twin-tube option is impossible for any positive
-  volumes (`twin_symmetric_unsatisfiable`). The only satisfiable reading (smaller ≤ 60 % of larger) forbids equal
-  tubes (`twin_smaller_reading_excludes_equal`) and forces the larger tube to hold ≥ 62,5 % of the total volume
-  (`twin_smaller_reading_larger_dominates`), i.e. it requires markedly unequal tubes, against the paragraph's own
-  aim that either tube alone carries everybody. The compliance check uses the satisfiable reading.
+* `twin_symmetric_unsatisfiable`, `twin_smaller_reading_excludes_equal`,
+  `twin_smaller_reading_larger_dominates`: depends on the reading. Art. 142 n.º 5 admits two tubes
+  «em que o volume total de uma não deve ser superior a 60% do volume da outra».
+  - the limit binds each tube in relation to the other: no pair of positive volumes meets it, and
+    the option of two tubes cannot be used;
+  - it binds only the smaller tube: the option can be used, and no defect of that kind exists. Equal
+    tubes are excluded and the larger one holds at least 62,5 % of the total volume, an unusual rule
+    but not an impossible one. The compliance check uses this reading.
+  DL 155/2003 (anexo2, Parte C) has the same limit, «não seja superior a 60% do volume da outra».
+  The international rule from which the article comes is not in the database, so whether the
+  sentence is a translation error is not settled here.
 
 ## Notes (not findings)
 * Art. 141 n.os 4–5 list extras for "rígidas" and "insufláveis" boats; art. 140 n.º 2 also allows combined
@@ -301,15 +306,18 @@ def inflatedRescueBoatOk (b : InflatedRescueBoat) : Bool :=
   && transomOk b.lengthMm b.transomFromSternMm
   && b.reinforcementsAndLifelines && b.keptInflated
 
-/-- Finding: under the literal symmetric reading no pair of positive volumes qualifies. -/
+/-- Finding that depends on the reading: if the 60 % limit of art. 142 n.º 5 binds each tube in
+relation to the other, no pair of positive volumes meets it. No such defect if it binds only the
+smaller tube. -/
 theorem twin_symmetric_unsatisfiable (a b : Nat) (h : twinOkSymmetric a b = true) : a = 0 ∧ b = 0 := by
   simp [twinOkSymmetric] at h; omega
 
-/-- Finding: the satisfiable reading rejects two equal tubes. -/
+/-- The other reading of art. 142 n.º 5, in which the limit binds only the smaller tube: two equal
+tubes are excluded. -/
 theorem twin_smaller_reading_excludes_equal (a : Nat) (h : 0 < a) : twinOkSmallerVsLarger a a = false := by
   simp [twinOkSmallerVsLarger]; omega
 
-/-- Finding: under the satisfiable reading the larger tube holds at least 62,5 % of the total volume. -/
+/-- Under that same reading the larger tube holds at least 62,5 % of the total volume. -/
 theorem twin_smaller_reading_larger_dominates (a b : Nat) (h : twinOkSmallerVsLarger a b = true) :
     5 * (a + b) ≤ 8 * max a b := by
   simp only [twinOkSmallerVsLarger, decide_eq_true_eq] at h

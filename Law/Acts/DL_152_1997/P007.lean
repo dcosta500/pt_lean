@@ -31,14 +31,16 @@ import Law.Coimas.Frames
   is applied through `Law.Coimas.n4Allows` (imported, not restated).
 
 ## Findings
-* `transition_gap_iff`, `transition_gap_fresh_2000`, `transition_gap_coastal_10000`: the transition
-  deadlines of art. 5 n.º 2 c) ("superior a 2000 e inferior a 10000, inclusive", fresh water and
-  estuaries) and of art. 8 n.º 2 (art. 8 n.º 1: "inferior a 2000" fresh/estuaries, "inferior a
-  10000" coastal) leave out exactly two points: an existing discharge of exactly 2000 e.p. into fresh
-  water or an estuary and one of exactly 10000 e.p. into coastal water (art. 5 n.º 2 b) needs
-  "superior a 10000"). For those, art. 5 n.º 1 still requires secondary treatment for licensing
-  (`gap_points_need_secondary`), but no date is set by which the existing discharge must comply.
-  Art. 4 n.º 1 b) on drainage, by contrast, says "entre 2000 e 15000, inclusive".
+* `transition_gap_iff`, `transition_gap_fresh_2000`, `transition_gap_coastal_10000`,
+  `gap_points_need_secondary`: depends on the reading. Art. 5 n.º 2 c) sets a deadline for loads
+  «superior a 2000 e inferior a 10000, inclusive» in fresh water and estuaries, b) for «superior a
+  10000 e inferior a 15000, inclusive», and art. 8 n.ºs 1 and 2 for «inferior a 2000» there and
+  «inferior a 10000» in coastal water.
+  - «inclusive» covers only the upper limit: an existing discharge of exactly 2000 e.p. into fresh
+    water or an estuary, or of exactly 10000 e.p. into coastal water, has no deadline, though art. 5
+    n.º 1 requires secondary treatment for its licence;
+  - «inclusive» covers both limits, as in art. 4 n.º 1 b), «situado entre 2000 e 15000, inclusive»:
+    the two points fall under art. 5 n.º 2 c) and b). No defect.
 
 ## Notes (not findings)
 * The same strict/strict pattern leaves exactly 10000 e.p. in a sensitive zone outside both art. 6
@@ -311,8 +313,9 @@ def appropriateDeadline (load : Nat) (w : Water) : Option Date :=
 def hasTransitionDeadline (load : Nat) (w : Water) : Bool :=
   (secondaryDeadline load w).isSome || (appropriateDeadline load w).isSome
 
-/-- **Finding.** The art. 5 n.º 2 / art. 8 n.º 2 deadlines cover every load except exactly 2000 e.p.
-(fresh water, estuaries) and exactly 10000 e.p. (coastal water). -/
+/-- Finding that depends on the reading: if «inclusive» in art. 5 n.º 2 covers only the upper limit,
+the deadlines of arts. 5 n.º 2 and 8 n.º 2 cover every load except exactly 2000 e.p. (fresh water,
+estuaries) and exactly 10000 e.p. (coastal water). No defect if it covers both limits. -/
 theorem transition_gap_iff (load : Nat) (w : Water) :
     hasTransitionDeadline load w = false ↔
       ((w = .fresh ∨ w = .estuary) ∧ load = 60 * 2000) ∨ (w = .coastal ∧ load = 60 * 10000) := by
@@ -324,8 +327,9 @@ theorem transition_gap_iff (load : Nat) (w : Water) :
 theorem transition_gap_fresh_2000 : hasTransitionDeadline 120000 .fresh = false := by decide
 theorem transition_gap_coastal_10000 : hasTransitionDeadline 600000 .coastal = false := by decide
 
-/-- At the gap points the licensing rule (art. 5 n.º 1) still requires secondary treatment
-(outside sensitive zones, no derogation, below 1500 m): the requirement has no deadline. -/
+/-- At those two points art. 5 n.º 1 requires secondary treatment for the licence (outside sensitive
+zones, no derogation, below 1500 m). If «inclusive» covers only the upper limit, no deadline goes
+with it. -/
 theorem gap_points_need_secondary :
     requiredTreatment { load := 120000, water := .fresh, zone := .normal } = .secondary ∧
     requiredTreatment { load := 600000, water := .coastal, zone := .normal } = .secondary := by

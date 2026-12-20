@@ -30,12 +30,14 @@ import Law.Common
 * [decreto] art. 3: "60 dias após a data da sua publicação" read as publication date + 60 calendar days.
 
 ## Findings
-* `art15_literal_grace_period_dead` — [anexo] art. 15 n.º 3: «Se a prova exigida no n.º 1 não for feita de
-  imediato ou não for efectuada dentro de cinco dias úteis». A provisional seizure only exists (n.º 1) when the
-  proof was not made immediately, so with "ou" read as inclusive disjunction every provisional seizure becomes
-  definitive at once and the 5-working-day window never helps; `art15_readings_differ` gives the case where the
-  reading "não feita de imediato e não efectuada em 5 dias" (`definitiveConjunctive`) keeps the goods
-  provisional.
+* `art15_literal_grace_period_dead`, `art15_readings_differ`: depends on the reading. [anexo] art.
+  15 n.º 3 makes the seizure definitive «Se a prova exigida no n.º 1 não for feita de imediato ou
+  não for efectuada dentro de cinco dias úteis». A provisional seizure only exists (n.º 1) when the
+  proof was not made immediately.
+  - with «ou» as an inclusive disjunction (`definitiveLiteral`) one failure is enough: every
+    provisional seizure is definitive at once and the five working days never help;
+  - the seizure is definitive only if the proof was made neither immediately nor within the five
+    working days (`definitiveConjunctive`), the reading that gives the period an effect. No defect.
 
 ## Notes (not findings)
 * [anexo] art. 6 n.º 10 says «Se for ultrapassado o prazo estabelecido no n.º 6»: n.º 6 is the archive period
@@ -52,6 +54,9 @@ import Law.Common
   document does not state them — circular wording; it mirrors art. 2 n.º 1 h)–i). Nothing to compute.
 * [anexo] art. 16 n.º 2 (perishables: CPC / CPPT) and art. 17 n.º 11 (appeal court) are references /
   competence only and are not encoded.
+
+## Left out
+None. The references and rules of competence that are not encoded are in the notes.
 -/
 
 namespace Law.Acts.DL_147_2003.P007
@@ -318,13 +323,15 @@ was neither immediate nor made within 5 working days. -/
 def definitiveConjunctive (proofImmediate : Bool) (proofDay : Option Nat) : Bool :=
   !proofImmediate && (match proofDay with | some d => decide (5 < d) | none => true)
 
-/-- Finding: under the literal reading every provisional seizure is definitive at once, whatever is proved on
-working days 1–5. -/
+/-- Finding that depends on the reading: with «ou» as an inclusive disjunction every provisional
+seizure is definitive at once, whatever is proved on working days 1–5. No defect under
+`definitiveConjunctive`. -/
 theorem art15_literal_grace_period_dead (ci pd pi : Bool) (proofDay : Option Nat)
     (h : provisionalSeizure ci pd pi = true) : definitiveLiteral pi proofDay = true := by
   cases pi <;> simp_all [provisionalSeizure, definitiveLiteral]
 
-/-- The readings differ exactly on proof made late but within 5 working days. -/
+/-- The two readings of art. 15 n.º 3 part when the proof is late but within the five working days:
+definitive under the first, still provisional under the second. -/
 theorem art15_readings_differ :
     definitiveLiteral false (some 3) = true ∧ definitiveConjunctive false (some 3) = false := by decide
 

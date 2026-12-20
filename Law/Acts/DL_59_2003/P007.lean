@@ -53,12 +53,16 @@ import Law.Coimas.Frames
 * 26 n.º 2: shares are exact thirds; the statute gives no rounding.
 
 ## Findings
-* `art21_maneio_two_frames`, `art21_maneio_frames_disagree`: a breach of an anexo chapter I rule on maneio (e.g.
-  [anexo] art. 1) is punishable under art. 21 n.º 1 b) ("infracção ao disposto nos capítulos I e II do anexo … cuidados
-  com os animais, infra-estruturas, alojamentos") with 100–3740 € / 500–44 800 €, and under n.º 2 d) ("alojamento e
-  maneio de animais em desconformidade com as regras constantes do anexo") with 500–3740 € / 2500–44 800 €. A coima of
-  100 € for a natural person is lawful under one and unlawful under the other. Depends on reading n.º 2 d) as covering
-  every breach of an anexo rule on alojamento/maneio (its literal text), with no specialty rule in art. 21 choosing one.
+* `art21_maneio_two_frames`, `art21_maneio_frames_disagree`: depends on the reading. Art. 21 n.º 1
+  b) punishes the breach of «capítulos I e II do anexo» on «cuidados com os animais,
+  infra-estruturas, alojamentos e transportes» with 100–3740 € / 500–44 800 €; n.º 2 d) punishes «O
+  alojamento e maneio de animais em desconformidade com as regras constantes do anexo» with 500–3740
+  € / 2500–44 800 €. A breach of an anexo chapter I rule on maneio (e.g. [anexo] art. 1) fits the
+  words of both.
+  - neither alínea is special in relation to the other: the breach has two frames, and a coima of
+    100 € for a natural person is lawful under one and unlawful under the other;
+  - n.º 2 d) is the special rule for alojamento and maneio, and n.º 1 b) is left with the other
+    care, the infrastructures and the transport: only the frame of n.º 2 applies. No defect.
 
 ## Left out
 * Art. 27 (spent transitional period, triaged). Definitions in art. 3 other than a) and l) carry no computable rule.
@@ -423,12 +427,13 @@ theorem art21_negligence_exact (p : Person) :
 def maneioBreach : Conduct :=
   { annexChapter := some 1, annexCareRule := true, housingOrHandling := true }
 
-/-- FINDING: the maneio breach falls under both n.º 1 b) and n.º 2 d). -/
+/-- Finding that depends on the reading: if neither alínea is special, the maneio breach falls under
+both n.º 1 b) and n.º 2 d) of art. 21. No defect if n.º 2 d) is the special rule. -/
 theorem art21_maneio_two_frames (p : Person) : applicableFrames maneioBreach p = [frameN1 p, frameN2 p] := by
   cases p <;> decide
 
-/-- FINDING: the two frames disagree: 100 € for a natural person is lawful under n.º 1 and unlawful under n.º 2;
-for a legal person the gap is 500 € vs 2500 €. -/
+/-- Under that same reading the two frames disagree: 100 € for a natural person is lawful under n.º
+1 and unlawful under n.º 2; for a legal person the minimum is 500 € or 2500 €. -/
 theorem art21_maneio_frames_disagree :
     coimaAdmissible (frameN1 .singular) false false 10000 ∧ ¬ coimaAdmissible (frameN2 .singular) false false 10000 ∧
     coimaAdmissible (frameN1 .colectiva) false false 50000 ∧ ¬ coimaAdmissible (frameN2 .colectiva) false false 50000 := by

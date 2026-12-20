@@ -54,10 +54,15 @@ None (see `results/triage/DL_133_2009_007.jsonl`, empty).
   of art. 2 n.º 4 has «artigos 26.º e seguintes», and that of n.º 2 «artigos 24.º e seguintes»; both
   include art. 28. Reading n.º 2 (three months) as also describing a one-month overdraft
   (`overdraft_regimes_overlap`) is a choice of this module.
-* `guarantee_release_deadlines_differ`: art. 14 n.º 6 gives 14 «dias úteis» for the document releasing a real
-  guarantee, art. 23-A b) a «prazo máximo de quatorze (14) dias» for the same document; with calendar days in 23-A,
-  the business-day deadline is always at least 4 days later, so a document sent on day 15-18 complies with one and
-  breaks the other.
+* `guarantee_release_deadlines_differ`: depends on the reading. For the document that releases a
+  real guarantee, art. 14 n.º 6 gives the creditor «um prazo de 14 dias úteis após o termo do
+  contrato», and art. 23-A b) a «prazo máximo de quatorze (14) dias». A document sent within the
+  shorter period meets both; the question is which one prevails.
+  - the 14 days of art. 23-A b) are calendar days and still bind: the business-day period ends at
+    least 4 days later, so a document sent on day 15 to 18 meets art. 14 n.º 6 and breaks art. 23-A
+    b);
+  - art. 14 n.º 6, in the later wording (in force since 2025-12-10), sets the deadline, or the 14
+    days of art. 23-A b) are the same business days. No defect.
 
 ## Left out
 Art. 8 n.º 1, 3 (format), 9-10 (copy of the draft, distance contracts: encoded only as the timing rule of n.º 10);
@@ -296,8 +301,9 @@ def commissionProhibited : CommissionKind → Bool
   | .debtDeclarationForSocialSupport k => decide (k ≤ 6)
   | .other => false
 
-/-- Finding: the 14 business days of art. 14 n.º 6 are, with no holidays and from any weekday, at least 18 calendar
-days, so strictly later than the 14 days of art. 23-A b) for the same document. -/
+/-- Finding that depends on the reading: the 14 business days of art. 14 n.º 6 are, with no holidays
+and from any weekday, at least 18 calendar days, later than the 14 days of art. 23-A b) if these are
+calendar days that still bind. No defect if art. 14 n.º 6 alone sets the deadline. -/
 theorem guarantee_release_deadlines_differ : ∀ wd, wd < 7 → 18 ≤ spanWeekdays wd 14 := by decide
 
 /-- Concrete case: contract ending Tuesday 2026-12-15; the document sent on 2026-12-31 meets art. 14 n.º 6 (no

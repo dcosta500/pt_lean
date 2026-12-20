@@ -47,11 +47,14 @@ import Law.Prazos.Counting
     cured by that presentation;
   - an expired certificate is the same as none, so n.º 1 b) applies and the nullity can be cured. No
     defect.
-* `art70_art71_notification_conflict`: art. 70 n.º 6 and art. 71 n.º 1 both regulate the step "Após a distribuição,
-  se não houver motivo para rejeição liminar". Art. 70 n.º 6 notifies only third parties "caso ainda não se tenham
-  pronunciado"; art. 71 n.º 1 notifies all "terceiros interessados" and also the "director-geral dos Registos e do
-  Notariado" (whereas art. 70 n.º 1 names the IRN, I. P.). A third party who already pronounced is notified under
-  art. 71 n.º 1 and not under art. 70 n.º 6.
+* `art70_art71_notification_conflict`: depends on the reading. Art. 70 n.º 6 and art. 71 n.º 1 both
+  regulate the step «Após a distribuição, se não houver motivo para rejeição liminar». The first
+  notifies the third parties «caso ainda não se tenham pronunciado»; the second notifies «o
+  director-geral dos Registos e do Notariado e os terceiros interessados», with no such condition.
+  - each article says by itself who is notified: a third party who already pronounced is notified
+    under art. 71 n.º 1 and not under art. 70 n.º 6;
+  - the two apply together: art. 70 n.º 6 limits the notification of the third parties and art. 71
+    n.º 1 adds the director-geral. No defect.
 
 ## Notes (not findings)
 * Art. 71 n.º 3 applies "os n.os 3 e 4 do artigo anterior" to the contra-alegações; art. 70 n.os 3-4 now regulate the
@@ -419,8 +422,9 @@ director-geral dos Registos e do Notariado and the third parties are notified to
 def notifiedArt71 (liminarRejection isThirdParty _alreadyPronounced isDirectorGeral : Bool) : Bool :=
   !liminarRejection && (isThirdParty || isDirectorGeral)
 
-/-- FINDING. Same procedural step, different addressees: a third party that already pronounced, and the
-director-geral, are notified under art. 71 n.º 1 but not under art. 70 n.º 6. -/
+/-- Finding that depends on the reading: if each article says by itself who is notified, a third
+party that already pronounced, and the director-geral, are notified under art. 71 n.º 1 but not
+under art. 70 n.º 6. No defect if the two apply together. -/
 theorem art70_art71_notification_conflict :
     notifiedArt70 false true true false = false ∧ notifiedArt71 false true true false = true ∧
     notifiedArt70 false false false true = false ∧ notifiedArt71 false false false true = true := by decide
