@@ -58,13 +58,15 @@ import Law.Common
   means the office is not in deficit); art. 52, which defines the requirements, is outside this batch.
 
 ## Findings
-* Art. 11 n.º 2 says that for the post of "membro do conselho supervisor" "só podem ser
-  eleitos associados da Ordem com, pelo menos, cinco anos de exercício da profissão", and n.º 5 lifts only n.º 1 for
-  non-members. Art. 33 n.º 2 b) (and art. 17 n.ºs 1 and 2, 3) require two non-inscribed members elected by universal
-  suffrage. On the literal reading of art. 11 n.º 2 no non-member is eligible
-  (`literal_naoMembro_inelegivel_supervisor`), so those seats cannot be filled by election. The conflict disappears if
-  n.º 2 is read as applying only to the members who are associates (`restrita_naoMembro_elegivel_supervisor`).
-  It depends on reading "associados da Ordem" as restricting the class of eligible persons for every seat.
+* Art. 11 n.º 2 against arts. 17 n.º 2 and 33 n.º 2 b): depends on the reading. For the posts of
+  «membro do conselho supervisor», among others, «só podem ser eleitos associados da Ordem com, pelo
+  menos, cinco anos de exercício da profissão», and n.º 5 lifts only n.º 1 for non-members; but
+  art. 17 n.º 2 has the election guarantee «membros inscritos e membros não inscritos», and art. 33
+  n.º 2 b) gives two seats to non-inscribed members.
+  - «associados da Ordem» restricts who is eligible for every seat: no non-member is eligible
+    (`literal_naoMembro_inelegivel_supervisor`), so those seats cannot be filled by election;
+  - n.º 2 only sets the years of practice for the seats of the associates, which arts. 17 n.º 2 and
+    33 n.º 2 support (`restrita_naoMembro_elegivel_supervisor`). No defect.
 
 ## Left out
 Art. 28 (composition and internal tasks of the mesa), the list of competences of art. 33 n.º 4 other than e), i), l),
@@ -342,7 +344,9 @@ def incompativelComCargoNaOrdem (orgaoSindical orgaoAssociacaoInteresses conselh
     dirigenteEnsinoSuperior : Bool) : Bool :=
   orgaoSindical || (orgaoAssociacaoInteresses && conselhoConsideraConflito) || dirigenteEnsinoSuperior
 
-/-- On the literal reading no non-member is eligible for the supervisory council, whatever the other facts. -/
+/-- Finding that depends on the reading: if art. 11 n.º 2 covers every seat, no non-member is
+eligible for the supervisory council, whatever the other facts. No defect if it only covers the
+seats of the associates (`restrita_naoMembro_elegivel_supervisor`). -/
 theorem literal_naoMembro_inelegivel_supervisor (c : Candidato) (limite : Date) (h : c.membroDaOrdem = false) :
     elegivelLiteral c limite .conselhoSupervisor = false := by
   simp [elegivelLiteral, cumpreN2Literal, exigeCincoAnos, h]

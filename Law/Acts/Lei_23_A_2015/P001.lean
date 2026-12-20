@@ -50,10 +50,14 @@ committee), 7 (financial resources, minimum level), 8 (initial contributions), 9
   claims among themselves, so they share grade 0. The same for the covered deposits and the Fund's own claims (grade 1).
 
 ## Findings
-* Decreto art. 14 n.º 11 and n.º 18: the schedule is a) até 31 de dezembro de 2018, b) "de 1 de janeiro de 2019 a 31 de
-  janeiro de 2020", c) "de 1 de janeiro de 2021 a 31 de dezembro de 2023". Nothing covers 1 February to 31 December
-  2020, and n.º 10 / n.º 17 apply the 7-day deadline only from 1 January 2024 (`prazoTransitorio_lacuna_2020`,
-  `prazoTransitorio_so_falha_em_2020`). Depends on reading n.º 10 as the only other source of a deadline before 2024.
+* Decreto art. 14 n.º 11 (`prazoTransitorio_lacuna_2020`, `prazoTransitorio_so_falha_em_2020`): the
+  schedule is a) «até 31 de dezembro de 2018», b) «de 1 de janeiro de 2019 a 31 de janeiro de 2020»,
+  c) «de 1 de janeiro de 2021 a 31 de dezembro de 2023». Nothing covers 1 February to 31 December
+  2020, and n.º 10 applies the seven days of art. 167 n.º 1 of the Regime Geral only from 1 January
+  2024. «31 de janeiro de 2020» is probably a slip for «31 de dezembro de 2020». The transition
+  period is over. N.º 18 has the same dates for the Crédito Agrícola fund, but it is not part of the
+  finding: the article it applies to, DL 345/1998 art. 14, was revoked by DL 106/2019 from 1 January
+  2020.
 * Decreto art. 14 n.º 19 names the wrong fund. In the block on the Fundo de Garantia do Crédito
   Agrícola Mútuo (n.ºs 14 to 20), it puts the advance of EUR 10 000 within seven working days,
   during the period of n.º 18, on «o Fundo de Garantia de Depósitos»: the words of n.º 12, which
@@ -763,7 +767,7 @@ section Teoremas
 
 theorem dle (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 
-/-- The schedule of n.º 11 leaves 1 February to 31 December 2020 without a deadline. -/
+/-- Finding: the schedule of n.º 11 leaves 1 February to 31 December 2020 without a deadline. -/
 theorem prazoTransitorio_lacuna_2020 (d : Date) (h1 : dt 2020 2 1 ≤ d) (h2 : d ≤ dt 2020 12 31) :
     prazoTransitorioFGD d = none := by
   unfold prazoTransitorioFGD

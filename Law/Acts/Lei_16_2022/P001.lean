@@ -37,11 +37,15 @@ import Law.Prazos.Counting
   gives the exception its content, wholesale-only firms (`condicaoC_art101_dispensa`). The theorems
   `condicaoC_leituras_divergem` (∀ co-investments) and `condicaoC_literal_ignora_art101` compare
   this with the article as cited.
-* `minAnosLiteral_nunca_aplica`, `minAnosCorrigido_96n4` (∀ routes): art. 100 n.º 11 sets a seven-year minimum for co-investment
-  commitments "tornados vinculativos nos termos do n.º 4 do artigo 95.º" (similarly n.º 9, "sem prejuízo do n.º 4 do artigo
-  95.º"). Art. 95 n.º 4 gives the ARN the task of supervising Union termination rates and makes nothing binding; the provision
-  that makes co-investment commitments binding is art. 96 n.º 4 (and art. 72 n.º 4 b) names "n.º 4 do artigo 96.º" for the same
-  situation). Read literally the seven-year minimum never applies; the reading that avoids this is that art. 96 n.º 4 was meant.
+* Art. 100 n.ºs 9 and 11 cite the wrong article. N.º 11 sets a seven-year minimum for co-investment
+  commitments «tornados vinculativos nos termos do n.º 4 do artigo 95.º», and n.º 9 applies «Sem
+  prejuízo do disposto no n.º 4 do artigo 95.º». Art. 95 n.º 4 has the ARN supervise the Union voice
+  termination rates and makes nothing binding; the rule that makes a co-investment commitment
+  binding is art. 96 n.º 4 («torna esse compromisso vinculativo»), which art. 72 n.º 4 b) cites
+  correctly. Only the reference is wrong: n.º 11 describes the commitments in its own words, so the
+  minimum is read with art. 96 n.º 4 and applies (`minAnosCorrigido_96n4`).
+  `minAnosLiteral_nunca_aplica` shows what the printed reference would give, and it is not claimed
+  as an effect.
 
 ## Left out
 Pure organisational or declaratory provisions: Decreto art. 10 n.º 1, LCE art. 10 n.ºs 3-5 (publication duties), art. 12 n.ºs 5-7,
@@ -519,10 +523,13 @@ def minAnosCorrigido : ViaVinculativa → Nat
   | .art96n4 => 7
   | _ => 0
 
-/-- Literally, the seven-year minimum is attached to a route that does not exist: no actual route gets any minimum. -/
+/-- Why the reference of art. 100 n.º 11 is wrong: art. 95 n.º 4 makes no commitment binding, so
+with the printed reference no actual route gets the minimum. It is not claimed that the minimum
+never applies: the reference is read as art. 96 n.º 4 (`minAnosCorrigido_96n4`). -/
 theorem minAnosLiteral_nunca_aplica (v : ViaVinculativa) (h : viaExiste v = true) : minAnosLiteral v = 0 := by
   cases v <;> simp_all [viaExiste, minAnosLiteral]
 
+/-- With the right reference, commitments made binding under art. 96 n.º 4 get the seven years. -/
 theorem minAnosCorrigido_96n4 : minAnosCorrigido .art96n4 = 7 := rfl
 
 /-! ## LCE art. 121 -/

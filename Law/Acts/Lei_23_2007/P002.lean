@@ -61,12 +61,12 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
 * Art. 111 n.º 2: three events can start the period; the earliest that has occurred is used.
 
 ## Findings
-* `um_ano_exato_divergem`, `leituras_54_so_divergem_em_um_ano`: art. 54 n.º 1 opens with a stay "por período inferior a
-  um ano" but alínea f) admits stays "de duração igual ou inferior a um ano". A stay of exactly one year for study is
-  within f) and outside the head. Depends on reading: it holds only if f) is not an exception to the head. It is
-  resolved if f) prevails as the specific rule, and it may not arise at all if the "duração" of f) is that of the
-  programme of study (which can be one year) while the stay itself must still be shorter than a year. Nothing else in
-  the article settles it.
+* `um_ano_exato_divergem`, `leituras_54_so_divergem_em_um_ano`: depends on the reading. Art. 54 n.º
+  1 opens with a stay «por período inferior a um ano», but alínea f) admits programmes of study and
+  other activities «de duração igual ou inferior a um ano». Nothing else in the article settles it.
+  - f) is bound by the head: a stay of exactly one year for study is within f) and outside the head;
+  - f) prevails as the specific rule, or its «duração» is that of the programme of study, which can
+    be one year while the stay itself is shorter. No defect.
 
 ## Other results
 * `n5_suspensa_redundante`: if the first limb of art. 53 n.º 5 (and art. 81 n.º 3 b)) already includes suspended
@@ -367,7 +367,9 @@ def estudoUmAno : Estada54 :=
   { finalidade := .excecionalMaisDeTresMeses, inicio := ⟨2025, 1, 1⟩, fim := ⟨2026, 1, 1⟩,
     condicaoDaFinalidade := true, excecionalFundamentado := true, vinculoDemonstrado := false }
 
-/-- Finding: a one-year stay for study is admissible under f) and not under the head. -/
+/-- Finding that depends on the reading: a one-year stay for study is admissible under f) and not
+under the head. No defect if f) prevails as the specific rule, or if its «duração» is that of the
+programme and not that of the stay. -/
 theorem um_ano_exato_divergem :
     admissivel54 true estudoUmAno = true ∧ admissivel54 false estudoUmAno = false := by decide
 
