@@ -23,9 +23,9 @@ Decisão do humano de 2026-12-16. Vale também para o trabalho que delegas.
 
 ## Ciclo de uma issue
 
-Em qualquer passo (ao planear, ao rever o diff, nas alterações pedidas), numa das situações de `roles/conselheiro.md`,
-pede um estudo ao coordenador com um `PEDIDO` e termina o turno; quando o parecer chegar, publica-o na issue em
-`## Parecer` antes de seguir.
+Uma leitura ambígua dentro de um batch resolves tu, escrevendo as duas leituras. Só no caso 4 de `roles/conselheiro.md`
+mandas um `PEDIDO` de estudo ao coordenador, com tudo o que o conselheiro precisa de ler, e terminas o turno; é o
+coordenador que decide se o chama. Quando o parecer chegar, publica-o na issue em `## Parecer` antes de seguir.
 
 1. **Escolher**: a issue `estado:pronta` do marco em curso com a prioridade mais alta e, a seguir, o número mais baixo.
    Confere que nenhuma issue `estado:em-curso` tem um âmbito sobreposto.

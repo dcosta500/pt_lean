@@ -88,8 +88,8 @@ Decisões do humano de 2026-12-16:
 
 ## Pareceres
 
-Publicas na issue ou no PR em causa os comentários `## Parecer` dos estudos do coordenador (situações 1 e 2 de
-`roles/conselheiro.md`), tal como o conselheiro os escreveu.
+Publicas na issue ou no PR em causa os comentários `## Parecer` dos estudos que não partiram de um `PEDIDO` do
+engenheiro (`roles/conselheiro.md`, «Depois do estudo»), tal como o conselheiro os escreveu.
 
 ## Depois do merge de #5
 
