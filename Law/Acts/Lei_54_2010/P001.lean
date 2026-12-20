@@ -612,7 +612,6 @@ def reservaAntenaNoPrazo (horasAntesPedidoReserva horasAntesEntregaGravacao : Na
 
 /-! ## Reading comparison for art. 4 n.º 6 -/
 
-set_option maxRecDepth 8000 in
 /-- The cumulative and latest-event readings of art. 4 n.º 6 differ: a modification in January 2015 (two years: January
 2017) followed by a renewal in June 2015 (one year: June 2016) gives 2017-01-01 cumulatively but 2016-06-01 if only the
 latest event counts. -/

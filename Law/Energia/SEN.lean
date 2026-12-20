@@ -649,6 +649,8 @@ theorem pdir_every_year (y : Nat) :
     anoAtualizacaoPDIRT y = true ∨ anoAtualizacaoPDIRT (y + 1) = true := by
   simp [anoAtualizacaoPDIRT]; omega
 
+-- `decide` counts the business days one by one; without the option: maximum recursion
+-- depth reached.
 set_option maxRecDepth 20000 in
 /-- FINDING: under both readings of the 22-day/5-day clause, a PDIRT update proposed on 15 October of an
 odd year reaches the minister within ≤ 262 calendar days + holidays — before the PDIRD proposal of
@@ -1116,6 +1118,7 @@ theorem registo_caucao_libertada_antes (hidro : Bool) :
     libertacaoCaucaoRegisto < 273 ∧ 9 ≤ caducidadeRegistoMesesMin hidro := by
   cases hidro <;> decide
 
+-- `decide` goes through 1461 days; without the option: maximum recursion depth reached.
 set_option maxRecDepth 200000 in
 theorem nove_meses_ge_273 :
     ∀ n, n < 1461 →
@@ -1219,6 +1222,7 @@ theorem atribuicao59_bound (cedo : Bool) (pedido : Nat) (h : pedido ≤ 30) (r :
 Source: DL 15/2022 [decreto] art. 54 n.ºs 8, 9 a)–b) (vigor 1900-01-01). -/
 def infoLigacaoMax (reforco : Bool) : Nat := 60 + (if reforco then 120 else 90)
 
+-- `decide` goes through 1461 days; without the option: maximum recursion depth reached.
 set_option maxRecDepth 200000 in
 /-- FINDING: in calendar days the connection information always arrives before the 6-month deadline to
 request the production licence (art. 14.º n.º 1, no AIA): 6 calendar months are ≥ 181 days for every title
@@ -1237,6 +1241,8 @@ theorem margem_um_dia :
     (addMonths ⟨2025, 8, 31⟩ 6).toDays - (Date.toDays ⟨2025, 8, 31⟩) = infoLigacaoMax true + 1 := by
   simp [addMonths, Date.toDays, Date.daysInMonth, Date.isLeap, infoLigacaoMax]
 
+-- `decide` counts 180 business days one by one; without the option: maximum recursion
+-- depth reached.
 set_option maxRecDepth 20000 in
 theorem infoLigacao_business_exceeds : ∀ w, w < 7 → 184 < span w (infoLigacaoMax true) := by decide
 

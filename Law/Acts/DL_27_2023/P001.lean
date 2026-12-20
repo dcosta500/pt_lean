@@ -81,7 +81,6 @@ def monthsEnd (C : Cal) (t : Date) (k : Nat) : Nat := roll C.opn (addMonths t k)
 /-- A communication on `sent` gives at least one month's notice of a change that takes effect on `effect`. -/
 def oneMonthNotice (sent effect : Date) : Bool := decide ((addMonths sent 1).toDays ≤ effect.toDays)
 
-set_option maxHeartbeats 2000000 in
 /-- Two months always span between 59 and 62 days. -/
 theorem two_months_span (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
     t.toDays + 59 ≤ (addMonths t 2).toDays ∧ (addMonths t 2).toDays ≤ t.toDays + 62 := by
@@ -933,7 +932,6 @@ theorem open_oia_asymmetry :
     managerReplacementNeedsAuthorisation true = true ∧ depositaryReplacementNeedsAuthorisation false = false := by
   decide
 
-set_option maxHeartbeats 2000000 in
 /-- Without an agreed date, the replacement takes effect between 28 and 61 days after it is authorised. -/
 theorem effect_delay (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
     t.toDays + 28 ≤ (endOfNextMonth t).toDays ∧ (endOfNextMonth t).toDays ≤ t.toDays + 61 := by

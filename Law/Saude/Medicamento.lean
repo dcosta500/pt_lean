@@ -141,6 +141,8 @@ namespace Law.Saude.Medicamento
 
 open Law
 
+-- `escoamento_span` and `biz80_from_biz` count 90 and 80 business days with `decide`; without the
+-- option: maximum recursion depth reached.
 set_option maxRecDepth 8000
 
 /-! ## Calendar helpers (CC art. 279 c), applied through art. 196 n.º 1) -/

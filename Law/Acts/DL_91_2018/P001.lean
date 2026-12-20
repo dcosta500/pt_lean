@@ -503,6 +503,7 @@ theorem suspension_restart_differ :
     inTimeSuspension (fun _ => true) 0 [⟨50, 60⟩] 71 = false ∧
     inTimeRestart (fun _ => true) 0 [⟨50, 60⟩] 71 = true := by decide
 
+-- `decide` counts 130 days one by one; without the option: maximum recursion depth reached.
 set_option maxRecDepth 100000 in
 /-- The 120-working-day cap binds even under suspension: a 90-day suspension keeps the counted days at 40 on day 130, but
 the cap is passed. -/

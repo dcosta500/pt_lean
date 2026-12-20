@@ -97,7 +97,6 @@ theorem le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 theorem daysInMonth_bounds (y m : Nat) : 28 ≤ Date.daysInMonth y m ∧ Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth; split <;> (try split) <;> omega
 
-set_option maxHeartbeats 2000000 in
 /-- A period of one month has 28 to 31 days. -/
 theorem um_mes (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
     t.toDays + 28 ≤ (addMonths t 1).toDays ∧ (addMonths t 1).toDays ≤ t.toDays + 31 := by
@@ -110,7 +109,6 @@ theorem um_mes (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
   rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
     simp [Date.daysInMonth, addMonths, Date.toDays, h1, Nat.min_def] at hv ⊢ <;> (repeat' split) <;> omega
 
-set_option maxHeartbeats 2000000 in
 /-- A period of three months has at least 89 days. -/
 theorem tres_meses (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
     t.toDays + 89 ≤ (addMonths t 3).toDays := by

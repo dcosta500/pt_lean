@@ -483,7 +483,6 @@ first): the last day of the third year after entry into force, then every five y
 def reportDue (entryIntoForce : Date) (k : Nat) : Date :=
   dayBefore (addYears entryIntoForce (3 + 5 * k))
 
-set_option maxRecDepth 10000 in
 /-- Example: with entry into force on 20 July 2011 the first two reports fall due on 19 July 2014 and 19 July 2019. -/
 theorem report_spacing_example :
     reportDue ⟨2011, 7, 20⟩ 0 = ⟨2014, 7, 19⟩ ∧ reportDue ⟨2011, 7, 20⟩ 1 = ⟨2019, 7, 19⟩ := by

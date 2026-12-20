@@ -531,7 +531,6 @@ def vencimentoEncargo (comunicacao : Date) : Date :=
   let p := addMonths ⟨comunicacao.y, comunicacao.m, 1⟩ 1
   ⟨p.y, p.m, Date.daysInMonth p.y p.m⟩
 
-set_option maxHeartbeats 1000000 in
 /-- Depending on the day of the communication, the tenant has between 28 and 61 days until the debt falls due. -/
 theorem vencimentoEncargo_dias (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :
     t.toDays + 28 ≤ (vencimentoEncargo t).toDays ∧ (vencimentoEncargo t).toDays ≤ t.toDays + 61 := by

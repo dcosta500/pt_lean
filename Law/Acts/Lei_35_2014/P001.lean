@@ -559,6 +559,8 @@ def periodoConcedido (diasRestantes : Nat) : Nat := min 30 diasRestantes
 def podeDenunciarNoTermo (contratoTerminaNesteDia leiPermiteDenuncia : Bool) (_dentroDoLimiteDeFaltas : Bool) : Bool :=
   contratoTerminaNesteDia && leiPermiteDenuncia
 
+-- `omega` runs on every month and leap-year case; without the option: timeout at the default
+-- 200000 heartbeats.
 set_option maxHeartbeats 4000000 in
 /-- Eighteen months counted on the calendar are 546 to 550 days, whatever the start. Reading them as 18 periods of 30 days (540)
 would always cut the limit short. -/

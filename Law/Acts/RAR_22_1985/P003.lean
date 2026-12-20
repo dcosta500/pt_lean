@@ -360,6 +360,7 @@ theorem remainingGap_zero_from_1996 (y : Nat) (hy : 1996 ≤ y) : remainingGapPe
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
     if_neg (by omega), if_neg (by omega)]
 
+-- `decide` goes through 1996 years; without the option: maximum recursion depth reached.
 set_option maxRecDepth 100000 in
 theorem remainingGap_antitone_lt : ∀ y : Nat, y < 1996 → remainingGapPermille (y + 1) ≤ remainingGapPermille y := by
   decide

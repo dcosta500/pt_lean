@@ -466,6 +466,8 @@ theorem vinte_dias_leituras (C : Cal) (a h : Nat) :
     have := addC_ge (conta C false) a 20
     omega
 
+-- `decide` goes back over the judicial holidays day by day; without the option: maximum recursion
+-- depth reached.
 set_option maxRecDepth 20000 in
 /-- For a hearing on 1 September 2026 the last day is 12 August on calendar days, 26 June if judicial holidays are
 skipped. -/
