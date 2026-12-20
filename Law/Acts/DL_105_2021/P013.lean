@@ -47,12 +47,14 @@ import Law.Trabalho.Contraordenacoes
   it is a parameter `minC`, with the DB value as `crcMinContribution`.
 
 ## Findings
-* Art. 50 n.º 5 charges organised-accounting independents "a contribuição correspondente a 3,8 pontos percentuais
-  a que se refere a alínea c) do n.º 3 do artigo 35.º", "exclusivamente para efeitos da proteção garantida pelo
-  Fundo", but art. 35 n.º 3 c) reads "[Revogada]" in the current text, so the Fund no longer lists this revenue.
-  `orgAccountingFundRate` carries both readings; `art50n5_readings_differ` shows they differ on every positive
-  receipt (3,8 points due vs nothing). Depends on reading the reference as identifying (not merely describing) the
-  contribution.
+* Art. 50 n.º 5 charges independents with organised accounting the «contribuição correspondente a
+  3,8 pontos percentuais a que se refere a alínea c) do n.º 3 do artigo 35.º», but that alínea reads
+  «[Revogada]» in the text in force (since 2024-04-02). Only the reference to a revoked alínea is
+  claimed. That the contribution may no longer be due is not: n.º 5 itself fixes the rate and the
+  purpose («exclusivamente para efeitos da proteção garantida pelo Fundo»), and art. 35 n.º 3 e)
+  gives the Fund «Quaisquer receitas que legalmente lhe venham a ser atribuídas».
+  `orgAccountingFundRate` and `art50n5_readings_differ` compute the rejected reading too (3,8 points
+  against nothing).
 
 ## Left out
 * Art. 2 n.ºs 2, 5, 6 and art. 8 n.º 2 (consultative role, attendance, reports): organisational, kept as comments.
@@ -410,9 +412,9 @@ def monthlyContribScaled (receipts : List (Cents × Kind)) (r : Rate) : Int :=
 /-- Source: DL 105/2021 [anexo] art. 35 n.º 3 c) (vigor 2024-04-02). The DB text of this alínea is "[Revogada]". -/
 def art35n3cRevoked : Bool := true
 
-/-- Source: DL 105/2021 [anexo] art. 50 n.º 5 (vigor 2022-09-28). Fund-only rate for organised-accounting
-independents: 3,8 points if the reference is read as self-standing (`selfStanding`), nothing if it falls with the
-revoked art. 35 n.º 3 c). -/
+/-- Source: DL 105/2021 [anexo] art. 50 n.º 5 (vigor 2022-09-28). Fund-only rate for independents
+with organised accounting: the 3,8 points that n.º 5 itself fixes (`selfStanding`). The other value,
+nothing because art. 35 n.º 3 c) was revoked, is the rejected reading. -/
 def orgAccountingFundRate (selfStanding : Bool) : Rate :=
   if selfStanding || !art35n3cRevoked then 3800 else 0
 
@@ -424,7 +426,9 @@ def crcMinContribution : Cents := 2000
 def workerMonthlyScaled (receipts : List (Cents × Kind)) (minC : Cents) : Int :=
   max (minC * 10000000000) (monthlyContribScaled receipts independentRate)
 
-/-- Finding: the two readings of art. 50 n.º 5 differ on every positive service receipt. -/
+/-- The rejected reading, in which nothing is due because art. 35 n.º 3 c) was revoked, differs from
+the rate that art. 50 n.º 5 fixes on every positive service receipt. Only the reference to the
+revoked alínea is a finding, not this effect. -/
 theorem art50n5_readings_differ (v : Cents) (h : 0 < v) :
     monthlyContribScaled [(v, .services)] (orgAccountingFundRate true) ≠
       monthlyContribScaled [(v, .services)] (orgAccountingFundRate false) := by

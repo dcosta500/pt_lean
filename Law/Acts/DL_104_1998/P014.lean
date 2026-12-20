@@ -47,12 +47,21 @@ Triaged: none.
   art. 78 one does not always end before the decision is final: it does when that takes 30 days or
   more from the notification, as may happen with the appeal of art. 93 n.º 1
   (`fine_due_before_final`).
-* Art. 98 n.º 2 d) vs n.º 3: the exception «os cargos dirigentes em instituições de ensino superior» covers every
-  case of n.º 2 d) («funções dirigentes superiores em estabelecimentos de ensino superior ... de enfermagem»), so that
-  incompatibility can never apply (`n98_2d_never_applies`). And n.º 7 re-imposes, for any «funções dirigentes na
-  função pública», what n.º 3 exempts from n.º 2 a): the n.º 3 exception is void for public-sector nursing directors
-  and public higher-education dirigentes (`n98_3_exception_void_for_public_dirigentes`); depends on reading those posts
-  as «funções dirigentes na função pública».
+* `n98_2d_never_applies`: depends on the reading. Art. 98 n.º 2 d) makes membership of the organs
+  incompatible with «quaisquer funções dirigentes superiores em estabelecimentos de ensino superior
+  público e privado de enfermagem ou área equiparada», and n.º 3 excepts from n.º 2 «os cargos
+  dirigentes em instituições de ensino superior».
+  - n.º 3 covers every post of dirigente, the «superiores» included: d) can never apply;
+  - d) is the special rule for the «superiores», and n.º 3 serves the other dirigentes of higher
+    education that n.º 2 a) («funções dirigentes na Administração Pública») would catch: both have
+    an effect. No defect.
+* `n98_3_exception_void_for_public_dirigentes`: depends on the reading. Art. 98 n.º 7 makes office
+  in the Ordem incompatible with «quaisquer funções dirigentes na função pública».
+  - the public posts that n.º 3 excepts (nursing direction, dirigentes of higher education) are such
+    functions: n.º 7 imposes again what n.º 3 had exempted from n.º 2 a), and for them the exception
+    is void;
+  - those posts are not «funções dirigentes na função pública»: the exception keeps its effect. No
+    defect.
 
 ## Notes (not findings)
 * Art. 76 n.º 11 and art. 78 n.º 2 say the same thing in two words (destituição / demissão) for the same set of
@@ -463,14 +472,18 @@ def n98_7 (f : Function98) : Bool :=
 /-- Incompatible with an organ office under n.os 2, 3 and 7 together. -/
 def organIncompatible (f : Function98) : Bool := (n98_2 f && !n98_3 f) || n98_7 f
 
-/-- n.º 2 d) never makes a difference once n.º 3 is applied. -/
+/-- Finding that depends on the reading: if the exception of n.º 3 covers every dirigente of higher
+education, as `n98_3` encodes it, n.º 2 d) never makes a difference. No defect if d) is the special
+rule for the «funções dirigentes superiores». -/
 theorem n98_2d_never_applies (f : Function98) :
     (n98_2 f && !n98_3 f) = (n98_2_without_d f && !n98_3 f) := by
   rcases f with ⟨a, b, c, d, e, g, h, i, j, k⟩
   cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases g <;> cases h <;> cases i <;>
     cases k <;> rfl
 
-/-- For a public-sector dirigente the n.º 3 exception changes nothing: n.º 7 makes the post incompatible. -/
+/-- Finding that depends on the reading: if a public-sector dirigente excepted by n.º 3 holds
+«funções dirigentes na função pública», n.º 7 makes the post incompatible all the same. No defect if
+those posts are not such functions. -/
 theorem n98_3_exception_void_for_public_dirigentes (f : Function98)
     (hd : f.dirigente = true) (hp : f.publicSector = true) :
     n98_3 f = true → organIncompatible f = true := by

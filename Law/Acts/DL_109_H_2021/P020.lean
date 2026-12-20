@@ -54,11 +54,18 @@ import Law.Prazos.Counting
   lapse of the opposition period suffices (`mayExercise_lapse_suffices`); recorded as a note.
 
 ## Findings
-* 96 n.º 2: the EBA referral that makes the CMVM wait concerns "alguma das matérias previstas nas alíneas a) a c)
-  do n.º 2 do artigo 90.º". Art. 90 n.º 2 a)-c) (read in the DB) are corrective measures (risk profile, own
-  funds, funding strategy), not the matters of the joint decision of art. 95 n.º 3 a)-c) to which arts. 95-96
-  relate. Read literally, a referral on 95 n.º 3 a) or b) (assessment of the group plan, need for individual
-  plans) does not stay the CMVM's decision: `literal_vs_intended_96`.
+None.
+
+## Notes (not findings)
+* 96 n.º 2: the CMVM waits for the EBA only when the question is about «alguma das matérias
+  previstas nas alíneas a) a c) do n.º 2 do artigo 90.º». This was a finding and was withdrawn.
+  Those measures (risk profile, own funds, funding strategy) are a matter of the joint decision:
+  art. 95 n.º 3 c) names «A aplicação das medidas em caso de deficiência e impedimentos à execução
+  do plano de recuperação ou de desadequação do plano de recuperação», and art. 90 is about the
+  «Desadequação do plano de recuperação». RGICSF (DL 298/92) art. 116-O n.º 7 limits the wait in the
+  same way, to «alguma das matérias previstas nas alíneas a) a c) do n.º 2 do artigo 116.º-L», which
+  lists the same three measures. `literal_vs_intended_96` compares this scope with a wider one, the
+  three matters of art. 95 n.º 3, which the text does not ask for.
 
 ## Left out
 Purely descriptive duties with nothing to decide: 50 n.º 2, 55 n.º 4, 60 n.º 1, 61 n.º 3-4 (beyond a flag),
@@ -577,13 +584,14 @@ inductive Measure90 | riskProfile | ownFunds | fundingStrategy | other
 inductive Referral | matter (m : Matter95) | measure (m : Measure90)
   deriving DecidableEq, Repr
 
-/-- Source: DL 109-H/2021 [anexo] art. 96 n.º 2 (vigor 1900-01-01). Literal scope of the referral that stays the
-CMVM's decision: "alíneas a) a c) do n.º 2 do artigo 90.º". -/
+/-- Source: DL 109-H/2021 [anexo] art. 96 n.º 2 (vigor 1900-01-01). Scope of the referral that stays
+the CMVM's decision: «alíneas a) a c) do n.º 2 do artigo 90.º». -/
 def staysLiteral : Referral → Bool
   | .measure .riskProfile | .measure .ownFunds | .measure .fundingStrategy => true
   | _ => false
 
-/-- Intended scope: the matters a)-c) of art. 95 n.º 3 on which the joint decision is sought. -/
+/-- A wider scope, only for comparison: the matters a) to c) of art. 95 n.º 3. The text does not ask
+for it (see the notes of the header). -/
 def staysIntended : Referral → Bool
   | .matter _ => true
   | _ => false
@@ -598,8 +606,8 @@ def decider96 (scope : Referral → Bool) (jointReached : Bool) (referral : Opti
     | some r => if scope r && ebaDecidedWithinMonth then .followEBA else .cmvmIndividual
     | none => .cmvmIndividual
 
-/-- Finding: a referral on the need for individual plans (95 n.º 3 b)) stays the CMVM under the intended
-reading but not under the literal one. -/
+/-- Not a finding: a referral on the need for individual plans (95 n.º 3 b)) does not stay the CMVM
+under art. 96 n.º 2, and would do so only under the wider scope `staysIntended`. -/
 theorem literal_vs_intended_96 :
     decider96 staysLiteral false (some (.matter .individualPlans)) true = .cmvmIndividual ∧
     decider96 staysIntended false (some (.matter .individualPlans)) true = .followEBA := by

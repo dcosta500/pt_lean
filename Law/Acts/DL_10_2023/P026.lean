@@ -63,10 +63,13 @@ import Law.Common
 * 50 n.º 4: the 10 days are counted from the contracting (the text gives no trigger).
 
 ## Findings
-* 48 n.º 1 c): «a despesa anualizada em cada um dos anos não ultrapasse 20 % da despesa média anualizada». Read
-  literally, every year must be at most a fifth of the average, which forces the total to be zero
-  (`art48c_literal_forces_zero`), so art. 48 could never apply to a real charge. The purposive reading (deviation of
-  at most 20 % from the average) is satisfiable (`art48c_purposive_satisfiable`).
+* 48 n.º 1 c): «um perfil interanual homogéneo em que a despesa anualizada em cada um dos anos não
+  ultrapasse 20 % da despesa média anualizada». Only the drafting error is claimed: as written, no
+  year may exceed a fifth of the average, which only a null expenditure meets
+  (`art48c_literal_forces_zero`). That art. 48 could never apply to a real charge is not claimed:
+  the «perfil interanual homogéneo» shows that the limit is a deviation of 20 % from the average,
+  which a real charge can meet (`art48c_purposive_satisfiable`). DL 53/2022 art. 47 n.º 1 c) and
+  DL 17/2024 art. 47 n.º 1 c) have the same words.
 
 ## Notes (not findings)
 * 48 n.º 2 adds the health rubric "à alínea a)"; the rubric list is in alínea e). Read as e) (`art48Rubric`).
@@ -77,7 +80,9 @@ import Law.Common
   (`art85_every_op_after_cumulative_threshold`).
 * 97: the quarterly report (day 30) is never due after the quarterly trial balance (end of month)
   (`art97_report_not_after_balancete`).
-* Left out as pure competence/procedure: art. 45 n.º 5, 10, 12; art. 47 n.º 5-7; art. 50 n.º 1-2, 7; art. 54
+
+## Left out
+* Pure competence/procedure: art. 45 n.º 5, 10, 12; art. 47 n.º 5-7; art. 50 n.º 1-2, 7; art. 54
   n.º 2, 7-9; art. 77 n.º 1-3; art. 86 a); art. 88 n.º 1 a), 2; art. 90 n.º 1, 4-7, 9; art. 91 n.º 6, 9-12; art. 92
   n.º 2-4, 6-7; art. 96 n.º 3; art. 97 n.º 1, 5, 7. Art. 49 n.º 4, 10 are permissions without a decidable condition.
 -/
@@ -300,7 +305,8 @@ private theorem sum_mul_le (xs : List Nat) (k c : Nat) (h : ∀ x ∈ xs, x * k 
     simp only [List.sum_cons, List.length_cons, Nat.add_mul, Nat.succ_mul]
     omega
 
-/-- Finding: the literal 20 %-of-average test can be met only by an all-zero charge. -/
+/-- Finding: as written, only an all-zero charge passes the limit of 20 % of the average. Only the
+drafting error is claimed, not that art. 48 never applies. -/
 theorem art48c_literal_forces_zero (years : List Nat) (h : art48cLiteral years = true) : years.sum = 0 := by
   unfold art48cLiteral at h
   simp only [List.all_eq_true, decide_eq_true_eq] at h
@@ -315,6 +321,7 @@ theorem art48c_literal_forces_zero (years : List Nat) (h : art48cLiteral years =
   · exact h0
   · simp [List.length_eq_zero_iff.mp h0]
 
+/-- Read as a deviation of 20 % from the average, the limit can be met by a real charge. -/
 theorem art48c_purposive_satisfiable :
     art48cPurposive [100000, 110000, 95000] = true ∧ art48cLiteral [100000, 110000, 95000] = false := by
   decide
