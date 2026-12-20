@@ -53,11 +53,22 @@ import Law.Civil.GeralObrigacoes
   satisfy article 16 without a grade.
 
 ## Findings
-* `fossa_area_inerte`: article 188 n.º 3 (0,5 m³ per 1 000 m² of the largest fire compartment) never adds anything to
-  n.º 2 for compartments up to 60 000 m², because one hour of the fixed 500 l/min is already 30 m³.
-* `classe_nao_superior_exclui_A1`, `classe_nao_superior_n8_impossivel`: article 217 n.º 4 asks for a reaction class "não
-  superior a A2". If "superior" means better, as in the rest of the regulation, steel pipes (A1) are forbidden, class F is
-  allowed, and n.º 8, which adds the class A1 of n.º 5, cannot be met.
+* `fossa_area_inerte`: depends on the reading. Art. 188 n.º 2 sizes the pits for the flows of
+  art. 186 n.º 2 «durante o período de uma hora», and the fixed «valor mínimo de 500 l/min» alone
+  gives 30 m³. N.º 3 asks, «Sem prejuízo do mencionado no número anterior», for «0,5 m3 por cada
+  1 000 m2 ou fracção do maior compartimento corta-fogo». No provision says whether the two
+  capacities add up.
+  - n.º 3 is a separate minimum and the larger one counts: up to 60 000 m² it never asks for more
+    than n.º 2. The two minimums are compatible, and n.º 3 has effect above that area;
+  - the capacity of n.º 3 is added to that of n.º 2: it always has effect. No defect.
+* `classe_nao_superior_exclui_A1`, `classe_nao_superior_n8_impossivel`: depends on the reading. Art.
+  217 n.º 4 asks, for the water pipes, for a «classe de reação ao fogo não superior a A2(índice
+  L)-s1, d0», and no provision says what «superior» means for these classes.
+  - «superior» means better, as in the rest of the regulation (art. 43 n.º 1: «não inferior ao da
+    classe C-s2, d0»): steel pipes (A1) are forbidden and class F is allowed, and n.º 8, which adds
+    the class A1 of n.º 5, cannot be met;
+  - «não superior» means not more combustible, so not worse than A2: A1 is allowed, class F is not,
+    and n.º 8 can be met. No defect.
 
 ## Observations (not counted as findings)
 * `formacao_depois_de_sair`: someone who works in the building for 31 to 59 consecutive days must be trained, but the
@@ -404,9 +415,10 @@ def conforme188 (p : PisoEnterrado) (maiorCompartimentoDm2 : Nat) (f : Fossas) :
   fossaCaudal p.redesAutomaticasLMin p.cortinasLMin ≤ f.capacidadeL ∧
   (p.ut = .II → fossaArea maiorCompartimentoDm2 ≤ f.capacidadeL)
 
-/-- Finding. "0,5 m3 por cada 1 000 m2 ou fracção do maior compartimento corta-fogo" is never more than the capacity of n.º 2 while the
-compartment has at most 60 000 m², whatever the other flows; with no automatic network or curtain it is more as soon as
-that area is passed. -/
+/-- Finding that depends on the reading: if art. 188 n.º 3 is a separate minimum, it never asks for
+more than n.º 2 while the compartment has at most 60 000 m², whatever the other flows; with no
+automatic network or curtain it asks for more as soon as that area is passed. No defect if the two
+capacities add up. -/
 theorem fossa_area_inerte (a : Nat) :
     (a ≤ 6000000 → ∀ r c, fossaArea a ≤ fossaCaudal r c) ∧ (6000000 < a ↔ fossaCaudal 0 0 < fossaArea a) := by
   constructor
@@ -843,15 +855,16 @@ def conforme217Conduta (l : Leitura217) (areaDm2 : Nat) (c : Conduta) : Prop :=
       areaDm2 ≤ 600000 ∧ (∃ d, c.ducto = some d ∧ d.atinge (EI 120)) ∧ c.classeDucto.euro = .A1 ∧ c.ductoVentilado
   | .vapor p => 500 < p → classe217n4 l c.classe ∧ regime217n5 c
 
-/-- Finding. If "não superior a A2" means "not better than A2", class A1 (steel) is forbidden and class F is allowed; the reading "not worse"
-does the opposite. -/
+/-- Finding that depends on the reading: if «não superior a A2» means not better than A2, class A1
+(steel) is forbidden and class F is allowed. No defect if it means not worse: then it is the
+opposite. -/
 theorem classe_nao_superior_exclui_A1 :
     (¬ classe217n4 .naoMelhor ⟨.A1, 1, 0⟩ ∧ classe217n4 .naoMelhor ⟨.F, 3, 2⟩) ∧
     (classe217n4 .naoPior ⟨.A1, 1, 0⟩ ∧ ¬ classe217n4 .naoPior ⟨.F, 3, 2⟩) := by
   simp [classe217n4, Reacao.naoPior, Euro.ordem]
 
-/-- Finding. Under the same reading n.º 8 cannot be met: n.º 4 would exclude class A1 and n.º 5 requires it, so no pipe with water above 110 °C
-or steam above 500 kPa complies. -/
+/-- On the same reading (not better than A2), n.º 8 cannot be met: n.º 4 would exclude class A1 and
+n.º 5 requires it, so no pipe with water above 110 °C or steam above 500 kPa complies. -/
 theorem classe_nao_superior_n8_impossivel (area : Nat) (c : Conduta)
     (h : (∃ b t, c.fluido = .agua b t ∧ 1100 < t) ∨ ∃ p, c.fluido = .vapor p ∧ 500 < p) :
     ¬ conforme217Conduta .naoMelhor area c := by

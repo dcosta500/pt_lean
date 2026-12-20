@@ -52,15 +52,23 @@ lists every article that carries the rule:
     here, and the letter allows the stricter joint ceiling (600 000 EUR under each subacção passes
     one and not the other);
   - it is one ceiling for the two subacções together, as the different wording suggests. No defect.
+* `iva_regras_sobrepoem`: depends on the reading. Arts. 18, 19 and 20 make the VAT «totalmente
+  elegível, quando resulte da aplicação do artigo 9.º do CIVA», and not eligible «Ao abrigo dos
+  artigos 2.º e 53.º do CIVA». The portaria does not say whether the two can meet in one entity, and
+  the CIVA is not in the database.
+  - one entity can be under both regimes: its VAT is fully eligible and not eligible;
+  - the regimes of the CIVA exclude each other: the two rules never meet. No defect.
 
 ## Observations (not findings)
-* `iva_regras_sobrepoem`: the VAT rules "totalmente elegível" (exemption under article 9 of the CIVA) and "não elegível"
-  (articles 2 and 53 of the CIVA) are contradictory if one entity can be under both; they are consistent only if those
-  regimes exclude each other, which the DB text does not say. A public entity is never eligible (`iva_publica_nunca`).
-* `reforco_caucao_exata`: a guarantee of exactly 110 % exists in whole cents only for advances that are a multiple of
-  10 cents; the text gives no rounding.
-* Art. 24, regulation article 25 n.º 1 ends in mid-sentence in the DB text ("critérios de elegibilidade"); only the part
-  present is encoded.
+* `iva_publica_nunca`: the VAT of a public entity is never eligible. It is a clear rule, not a
+  defect: «entidades públicas independentemente do regime do IVA».
+* `reforco_caucao_exata`: withdrawn as a finding. A guarantee of exactly 110 % exists in whole cents
+  only for advances that are a multiple of 10 cents, but that is the arithmetic of any percentage:
+  the guarantee «correspondente a 110 % do montante do adiantamento» is rounded, and one rounded up
+  to the cent covers it.
+* Art. 24, regulation article 25 n.º 1: withdrawn as a finding. The DB text ends in mid-sentence
+  («critérios de elegibilidade»); it is a cut of the database and says nothing about the law. Only
+  the part present is encoded.
 
 ## Left out
 Tables and annexes "(ver documento original)" (annex VI, X of 2.3.2; II, IV of 2.3.1; III, V of 2.3.3; I, II of
@@ -647,7 +655,8 @@ theorem caucao_excede_adiantamento (c a : Int) (h : adiantamentoValido true a c 
   have h' : c * 100 = a * 110 := h
   omega
 
-/-- The guarantee of exactly 110 % exists in whole cents only for advances that are multiples of 10 cents. -/
+/-- Not a finding: the guarantee of exactly 110 % exists in whole cents only for advances that are
+multiples of 10 cents, as with any percentage; in the others it is rounded. -/
 theorem reforco_caucao_exata (a : Int) (h : ∃ c : Int, adiantamentoValido true a c = true) : a % 10 = 0 := by
   obtain ⟨c, hc⟩ := h
   simp only [adiantamentoValido, Bool.true_and, decide_eq_true_eq] at hc
@@ -667,13 +676,15 @@ theorem via_nao_isolada (naRede : Bool) (v : Int) (hv : 0 < v) :
 theorem via_teto_40 : viaFlorestalElegivel true 40 100 = true ∧ viaFlorestalElegivel true 41 100 = false := by
   decide
 
-/-- Public entities never get VAT as eligible under the full-eligibility rule, and always fall in the non-eligible rule. -/
+/-- Not a finding but a clear rule: public entities never get VAT as eligible under the
+full-eligibility rule, and always fall in the non-eligible rule. -/
 theorem iva_publica_nunca (s : SituacaoIVA) (h : s.entidadePublica = true) :
     ivaTotalmenteElegivel s = false ∧ ivaNaoElegivel s = true := by
   simp [ivaTotalmenteElegivel, ivaNaoElegivel, h]
 
-/-- The two VAT rules contradict each other for a private entity exempt under article 9 of the CIVA that is also
-under article 53, with a certificate. They are consistent only if those regimes exclude each other. -/
+/-- Finding that depends on the reading: if one private entity can be under article 9 and article 53
+of the CIVA, with a certificate, its VAT is fully eligible and not eligible. No defect if those
+regimes exclude each other. -/
 theorem iva_regras_sobrepoem :
     ∃ s : SituacaoIVA, ivaTotalmenteElegivel s = true ∧ ivaNaoElegivel s = true :=
   ⟨⟨false, true, false, true, true⟩, by decide, by decide⟩

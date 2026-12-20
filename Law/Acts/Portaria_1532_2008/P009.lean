@@ -41,11 +41,16 @@ provisional enclosures).
 * anexo3 32 n.º 2: "até oito dias antes" requires at least eight days between the communication and the opening.
 
 ## Findings
-* anexo2 1 n.º 1 a) and b): in the definition of the height of a *building*, the floors left out are said not to count for
-  the "altura da utilização-tipo". Read literally they still count for the height of the building, although they are
-  presented as conditions of that definition (`altura_edificio_leituras`, `altura_edificio_28m`). The original 2008 text
-  (reprinted in the DB at the end of anexo 309) said "não entra no cômputo da altura do edifício", so this is a drafting
-  slip of the 2020 wording. It disappears if such floors are held not to be "suscetíveis de ocupação".
+* `altura_edificio_leituras`, `altura_edificio_28m` (anexo2 1 n.º 1 a) and b)): depends on the
+  reading. The height of a building is the «diferença de cota entre o piso mais desfavorável
+  suscetível de ocupação e o plano de referência»; in that definition, a) and b) say of the
+  technical and storage floors that «tal piso não entra no cômputo da altura da utilização-tipo»,
+  another defined height (n.º 2).
+  - a) and b) leave those floors out only of the height of the utilização-tipo: they still count for
+    the height of the building, which can pass a limit such as the 28 m of RT-SCIE 64 n.º 2;
+  - they leave them out of the height of the building, the term being defined, as in the 2008 text
+    (printed in the DB at the end of anexo 309: «não entra no cômputo da altura do edifício»), or
+    such a floor is not «suscetível de ocupação». No defect.
 * `patio_ate_7m_impossivel` (anexo2 1 n.º 49 with RT-SCIE 19 n.º 1 a) i)): depends on the reading.
   The «menor dimensão horizontal» of a pátio interior is «inferior à respectiva altura», while up to
   7 m of height the inscribed cylinder must have a diameter of at least H, the «altura do pátio».
@@ -53,10 +58,14 @@ provisional enclosures).
     that gives onto the void: no pátio interior can meet that branch;
   - it is the physical height of the void, which is greater than H: a void can be narrower than its
     own height and still take a cylinder of diameter H. No defect.
-* anexo3 3 n.º 2 requires the rescue corridor only in covered or seated enclosures, while RT-SCIE 4 n.º 6 requires it in
-  the situations of its n.º 5, which names "espaços itinerantes ou provisórios" without distinction. They disagree exactly
-  for open-air enclosures without seats (`corredor_conflito`). Resolved if Anexo II is applied as the special rule, or if
-  n.º 5 is read by the heading of the article and the title of quadro I, which mention only permanent enclosures.
+* `corredor_conflito`: depends on the reading. Anexo3 3 n.º 2 requires the rescue corridor «Nos
+  recintos itinerantes ou provisórios cobertos ou com lugares sentados para o público»; RT-SCIE 4
+  n.º 6 requires it in the situations of its n.º 5, «espaços itinerantes ou provisórios e recintos
+  ao ar livre». No provision chooses between them.
+  - both apply to itinerant or provisional enclosures: they disagree exactly for open-air enclosures
+    without seats;
+  - Anexo II is the special rule, or n.º 5 is read by the heading of the article and the title of
+    quadro I, which mention only permanent enclosures. No defect.
 
 ## Left out
 anexo2 1 n.ºs 3, 8, 12, 13, 16, 18, 21, 23, 25 to 27, 30 to 32, 36 to 42, 44 (as a definition of its own), 48, 50 to 60 and
@@ -164,8 +173,9 @@ theorem maxCota_some : ∀ (l : List Int) (m : Int), maxCota l = some m → m �
         · have := hall z hz
           omega
 
-/-- Finding: the literal reading of n.º 1 a) and b) never gives a lower building height than the reading in which those
-floors are left out. -/
+/-- Finding that depends on the reading: if n.º 1 a) and b) leave those floors out only of the
+height of the utilização-tipo (the literal reading), the height of the building is never lower than
+on the other reading, in which they are left out of it too and there is no defect. -/
 theorem altura_edificio_leituras (ps : List Piso) (plano a b : Int)
     (ha : alturaEdificio .literal ps plano none = some a)
     (hb : alturaEdificio .condicaoDoEdificio ps plano none = some b) : b ≤ a := by
@@ -189,9 +199,10 @@ def pisoOcupado (cota : Int) : Piso := ⟨cota, true, true, true, false, false�
 /-- A covered floor at `cota` with plant only. -/
 def pisoTecnico (cota : Int) : Piso := ⟨cota, true, true, true, true, false⟩
 
-/-- Finding, with figures: occupied floors at 0 and 27 m and a plant floor at 30 m. Literally the building is 30 m high;
-with the floor left out, 27 m, which is also the height of the utilização-tipo. The two lie on either side of the 28 m
-above which RT-SCIE 64 n.º 2 requires two vertical evacuation ways. -/
+/-- The same, with figures: occupied floors at 0 and 27 m and a plant floor at 30 m. On the literal
+reading the building is 30 m high; with the floor left out, 27 m, which is also the height of the
+utilização-tipo. The two lie on either side of the 28 m above which RT-SCIE 64 n.º 2 requires two
+vertical evacuation ways. -/
 theorem altura_edificio_28m :
     let ps := [pisoOcupado 0, pisoOcupado 27000, pisoTecnico 30000]
     alturaEdificio .literal ps 0 none = some 30000 ∧
@@ -639,7 +650,9 @@ def corredorExigidoAnexoII (r : Recinto) : Bool := r.cobertoOuSentado
 itinerantes ou provisórios e recintos ao ar livre": every itinerant or provisional enclosure. -/
 def corredorExigidoRT (_ : Recinto) : Bool := true
 
-/-- Finding: the two rules on the corridor disagree exactly for open-air enclosures without seats. -/
+/-- Finding that depends on the reading: if RT-SCIE 4 n.º 6 also applies to itinerant or provisional
+enclosures, the two rules on the corridor disagree exactly for open-air enclosures without seats. No
+defect if Anexo II is the special rule, or if n.º 5 covers only permanent enclosures. -/
 theorem corredor_conflito (r : Recinto) :
     corredorExigidoRT r ≠ corredorExigidoAnexoII r ↔ r.coberto = false ∧ r.lugaresSentados = false := by
   rcases r with ⟨c, l, k⟩
