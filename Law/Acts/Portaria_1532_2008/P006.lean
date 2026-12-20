@@ -36,11 +36,16 @@ fire-resistance times in minutes.
 * 272 n.º 4: "da ordem de 400 ºC" is a `Bool` input.
 
 ## Findings
-* 267 n.º 2 with 57 n.º 2 b) (`distancia_sem_limite_lojas`): for points with access to distinct exits, 57 excludes the whole
-  use-type VIII from the 30 m limit and refers to "o disposto nas condições específicas do título VIII". The chapter on that
-  use-type (258 to 278) has only 267 n.º 2, which lifts the limit for railway stations. Read literally, shops, bus stations
-  and air terminals have no maximum distance at all and 267 n.º 2 does nothing. An a contrario reading of 267 n.º 2 keeps the
-  30 m for them, against the words of 57.
+* 267 n.º 2 with 57 n.º 2 b) (`distancia_sem_limite_lojas`): depends on the reading. For points with
+  access to distinct exits, 57 n.º 2 b) sets 30 m, «com exceção das utilizações-tipo ii, viii, x e
+  xii, relativamente aos quais se deve atender ao disposto nas condições específicas do título
+  viii». In that title, the chapter on use-type VIII (258 to 278) has only 267 n.º 2, which lifts
+  the limit for railway stations.
+  - literal: 57 takes the whole use-type VIII out of the 30 m, so shops, bus stations and air
+    terminals have no maximum distance and 267 n.º 2 lifts nothing;
+  - systematic: the 30 m apply, with the changes that title VIII makes. 267 n.º 2 then has an
+    effect, and 293, for use-type X, which 57 excepts in the same words, also starts from the
+    distance «definida na alínea b) do n.º 2 do artigo 57.º». No defect.
 
 ## Left out
 Tables XLIII to XLVI (265) and XLVIII (290) are missing from the DB text ("ver documento original"): the class they require
@@ -716,8 +721,9 @@ def distanciaMaximaSaidasDistintas (l : LeituraDistancia) (t : TipoVIII) : Optio
     | .literal => none
     | .aContrario => some 3000
 
-/-- Literally, no space of use-type VIII has a maximum distance, so 267 n.º 2 exempts railway stations from nothing. The two readings
-differ for every other kind of space. -/
+/-- Finding that depends on the reading of 57 n.º 2 b). Literal: no space of use-type VIII has a
+maximum distance, so 267 n.º 2 exempts railway stations from nothing. Systematic: the 30 m apply to
+every kind of space but railway stations, and there is no defect. -/
 theorem distancia_sem_limite_lojas (t : TipoVIII) :
     distanciaMaximaSaidasDistintas .literal t = none ∧
     (distanciaMaximaSaidasDistintas .aContrario t ≠ distanciaMaximaSaidasDistintas .literal t ↔ t ≠ .gareFerroviaria) := by

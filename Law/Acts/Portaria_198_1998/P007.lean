@@ -41,11 +41,13 @@ three-year bar), 12 (obligations of beneficiaries: non-alienation, IRC filings, 
   `PayReading.suspend`: the count pauses), see `pay_interrupt_vs_suspend`.
 
 ## Findings
-* 11 n.º 4 (`bar_literal_never`, `bar_n1_applies`): «A não celebração do contrato no prazo previsto no número
-  anterior» refers to n.º 3, which sets no time limit (the 90-day / 31-12-1999 limit is in n.º 1). Read literally, the
-  three-year bar on new applications never applies. Depends on reading "número anterior" literally rather than as n.º 1
-  (n.º 3 is a text inserted by the amendment in force from 2000-01-04, per the DB note, which likely shifted the
-  reference).
+* 11 n.º 4 (`bar_literal_never`, `bar_n1_applies`): «A não celebração do contrato no prazo previsto
+  no número anterior» refers to n.º 3, which sets no time limit; the 90-day / 31-12-1999 limit is in
+  n.º 1. Only the reference is wrong: the three-year bar applies to the period of n.º 1, the only
+  one in the article, and 15 c) speaks of «a não celebração do contrato previsto no n.º 1 do artigo
+  11.º por causa imputável ao promotor». `bar_literal_never` shows what the letter alone would give.
+  The DB does not show how the slip arose: Portaria 1127/99, which amended art. 11, is not there.
+  The rule is spent, since no contract could be made after 31-12-1999.
 
 ## Notes (not findings)
 * `min_env_plus_hygiene_cliff`: a 4 000-contos purely environmental project meets 3 n.º 2 c), but adding 1 000 contos

@@ -33,10 +33,12 @@ evaluation within two years).
   business creation (7 IAS) and fixed-term contracts of 12 months or more (5 IAS). An eligible bolsa holder gets no
   amount, and no complementary support either (5 n.º 4: "Ao apoio financeiro previsto no n.º 1 podem acrescer").
   Theorem `bolsa_elegivel_sem_apoio`. Depends on reading the list of 5 n.º 1 as exhaustive.
-* 11 n.º 4: «No caso previsto na alínea d) do número anterior»: n.º 3 has no alíneas; the closure of activity is
-  alínea d) of n.º 2. Read literally, the replacement exemption for closure has no object and closure before the
-  end of the maintenance period always entails restitution; read as "n.º 2", a new activity within 30 working days
-  avoids it. Theorem `art11_4_leituras_diferem`. Depends on the literal reading of the cross-reference.
+* 11 n.º 4: «No caso previsto na alínea d) do número anterior», but n.º 3 has no alíneas; the
+  closure of activity is alínea d) of n.º 2. Only the reference is wrong: the exemption does apply
+  to closure, because n.º 4 itself counts the 30 working days from the «cessação da atividade», and
+  Portaria 23/2021 art. 3 (DB note to art. 11) extends the period of n.os 3 and 4 for «os casos
+  previstos nas alíneas a), b) e d) do n.º 2 do artigo 11.º». `art11_4_leituras_diferem` compares
+  this with the letter alone.
 
 ## Notes (not findings)
 * 11 n.º 9 cites "n.º 5 ou n.º 6 do artigo 9.º"; art. 9 has no n.º 6. The n.º 5 obligation is still covered.
@@ -373,7 +375,9 @@ def restitution (literal : Bool) (c : Case) : Restitution :=
     | .dismissalForCause => if c.lawsuitAgainstEmployer then .suspended else .mainSupport
     | .other => .none
 
-/-- Finding (11 n.º 4): the two readings of the cross-reference differ for a closure followed in time by a valid new activity. A closure before the end of maintenance, followed within 30 working days by a new self-employment start. -/
+/-- Case for the finding on 11 n.º 4: a closure before the end of maintenance, followed within 30
+working days by a new self-employment start. The exemption applies; by the letter alone, with its
+wrong reference, it would not. -/
 def closureReplaced : Case :=
   { simulation := false, interiorBreach := false, termination := Termination.closure,
     beforeMaintenanceEnd := true, replacement := Replacement.selfEmploymentStart,

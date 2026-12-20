@@ -50,12 +50,13 @@ forfeiture of the caução), art. 33 (revocation grounds, 6-month interruption, 
 * Art. 28 n.º 3 d) ends with a stray «~» in the DB text.
 
 ## Findings
-* `art10_n14_crossref_readings_differ`: art. 10 n.º 14 «O disposto no n.º 9 não se aplica aos requerentes que, no
-  âmbito de procedimento concursal, prestem caução que contemple a situação de incumprimento do prazo para
-  apresentação do pedido de licença de produção». N.º 9 is the DGEG internal evaluation form for missing information;
-  the caução is n.º 11. Read literally, a tender bidder whose tender caução already covers the same failure must still
-  post the 5 000 EUR/MW caução of n.º 11 to make the reservation effective, and the exemption has no object. Depends on
-  reading the cross-reference literally rather than as a slip for n.º 11.
+* `art10_n14_crossref_readings_differ`: art. 10 n.º 14 «O disposto no n.º 9 não se aplica aos
+  requerentes que, no âmbito de procedimento concursal, prestem caução que contemple a situação de
+  incumprimento do prazo para apresentação do pedido de licença de produção». N.º 9 is the DGEG
+  internal evaluation form for missing information; the caução is in n.º 11. Only the reference is
+  wrong: n.º 13 («A caução prestada nos termos do n.º 11») and art. 32 n.º 3 («caução prevista no
+  n.º 11 do artigo 10.º») have the right number, and the exemption is from that caução. The theorem
+  compares this with the letter alone. The wording before Portaria 133/2015 is not in the DB.
 
 ## Left out
 Art. 3 n.º 1 b)-d), n.º 3 (pure competences, folded into `Authority`); art. 10 n.os 1, 4-5 (content, references to
@@ -173,8 +174,8 @@ def art10ReservationEffectiveCorrected (favourable : Bool) (caucaoPostedDay : Op
     | some d => decide (d ≤ 30)
     | none => false)
 
-/-- Finding: the two readings of art. 10 n.º 14 differ for a tender bidder with a covering caução who does not post
-the n.º 11 caução. -/
+/-- Finding: art. 10 n.º 14 cites n.º 9 instead of n.º 11. With the right reference, a tender bidder
+with a covering caução need not post the n.º 11 caução; by the letter alone it would have to. -/
 theorem art10_n14_crossref_readings_differ :
     art10ReservationEffectiveLiteral true none true = false ∧
     art10ReservationEffectiveCorrected true none true = true := by decide
