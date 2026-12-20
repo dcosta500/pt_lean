@@ -599,8 +599,9 @@ def contributionRate : Region → Rate
 /-- Source: Portaria 318/2011 [anexo] art. 34 (vigor 1900-01-01). Contribution (10⁻⁵ cent) on a premium base. -/
 def insurerContribution (r : Region) (premiumBase : Cents) : Int := scaled premiumBase (contributionRate r)
 
-/-- Source: Portaria 318/2011 [anexo] art. 34 b) (vigor 1900-01-01). Literal reading: 32 b) ii) says nothing about
-premiums, so the base is the gross processed premiums. -/
+/-- Source: Portaria 318/2011 [anexo] art. 34 b) (vigor 1900-01-01). Letter of art. 34 b): 32 b)
+ii) says nothing about premiums. The gross processed premiums are the module's choice of base, for
+comparison only; the text does not give them. -/
 def contributionLiteral (r : Region) (total _refunds _cancellations _taxes : Cents) : Int :=
   insurerContribution r total
 

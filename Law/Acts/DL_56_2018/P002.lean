@@ -60,7 +60,8 @@ RGOIC»), in force since 2023-05-29; the DB prints it here without that mark.
   16/2015, has "cujo resgate seja pedido ao abrigo do disposto no n.º 2" (the communication to the
   CMVM), but the republished law itself, Lei 16/2015 [anexo] art. 62 n.º 5, has "ao abrigo do
   disposto no n.º 3", the redemption right of those who voted against. The slip is only in the
-  republication; the article is shown as revoked since 2023-05-29.
+  republication. The DB shows Lei 16/2015 [anexo] art. 62 as revoked since 2023-05-29; art. 62 of
+  this annex has no such mark.
 * `window_may_close_before_effect`: the one month of 62 n.º 10 can end before the conversion takes effect (n.º 11).
 * `required_ge_floor`, `required_cap_binds`: in art. 71 the cap of n.º 3 limits initial capital plus supplement; the CRR
   floor of n.º 4 applies above it.
