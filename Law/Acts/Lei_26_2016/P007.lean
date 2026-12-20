@@ -54,8 +54,11 @@ Triaged: art. 30 (competences of CADA, organisational).
   false declaration made to obtain nominative documents from a body covered by art. 4 n.º 2 (organismos de direito
   público), or from a former entity under art. 4 n.º 3, is the very basis of access under art. 6 n.º 5 b), yet falls
   outside the crime. Depends on reading art. 38's reference to art. 4 n.º 1 as exhaustive (strict legality in criminal
-  law), and on art. 6 n.º 5 applying to n.º 2 bodies through art. 4 n.º 2 ("as disposições da presente lei são ainda
-  aplicáveis aos documentos detidos …").
+  law), on art. 6 n.º 5 applying to n.º 2 bodies through art. 4 n.º 2 ("as disposições da presente
+  lei são ainda aplicáveis aos documentos detidos …"), and on n.º 1 and n.º 2 being separate sets.
+  In the other reading a body of n.º 2 that decides a request for access is itself within n.º 1 i)
+  ("Outras entidades no exercício de funções materialmente administrativas ou de poderes públicos"),
+  and there is no gap for it. The limit to n.º 1 may also be a choice of the legislator.
 
 ## Notes (not findings)
 * Art. 39: the frames of n.º 3 (alínea b) of n.º 1) are exactly half of those of n.º 2 (`frames_half`); the natural- and
@@ -598,8 +601,9 @@ def penaltyLawful : Penalty38 → Bool
   | .prison m => decide (1 ≤ m ∧ m ≤ 12)
   | .fine => true
 
-/-- Finding: art. 6 n.º 5 governs nominative documents held by art. 4 n.º 2 bodies and former entities, but the false
-declaration of interest made to them is outside art. 38. -/
+/-- Finding, if art. 4 n.ºs 1 and 2 are separate sets: art. 6 n.º 5 governs nominative documents
+held by art. 4 n.º 2 bodies and former entities, but the false declaration of interest made to them
+is outside art. 38. -/
 theorem art38_gap_n2 :
     (generalRulesApply .n2 = true ∧ art38Crime true true .n2 = false) ∧
     (generalRulesApply .former = true ∧ art38Crime true true .former = false) := by decide

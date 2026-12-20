@@ -55,9 +55,11 @@ import Law.Common
 ## FINDINGS
 * `art95_gap_at_500`: art. 95 treats the resistant element as a bare telecom conductor «se a sua força
   de rotura for inferior a 500 daN» and sends to art. 94 n.º 2 «Se a força de rotura for superior a
-  500 daN»; an element rated exactly 500 daN falls under neither sentence, so the article gives no rule
-  for it (art. 88 n.º 3, in the same regulation, uses «não … inferior a 500 daN», so 500 daN is a
-  realistic rating). Depends on reading «inferior»/«superior» strictly.
+  500 daN». Depends on the reading. With «inferior» and «superior» both strict, an element rated
+  exactly 500 daN falls under neither sentence (art. 88 n.º 3, in the same regulation, uses «não …
+  inferior a 500 daN», so 500 daN is a realistic rating). With the first sentence read a contrario,
+  an element that is not «inferior a 500 daN» is not a bare conductor and follows art. 94, so there
+  is no gap.
 
 ## Notes (not findings)
 * `htCrossing_ge_htNeighbour`, `htCrossing_floor_binds_iff`: the art. 92 crossing distance is never
@@ -440,7 +442,8 @@ def art95Regime (breakingForceDaN : Nat) : Option Art95Regime :=
   else if breakingForceDaN > 500 then some .art94n2
   else none
 
-/-- FINDING: art. 95 classifies every breaking force except exactly 500 daN. -/
+/-- FINDING, with both limits read strictly: art. 95 classifies every breaking force except exactly
+500 daN. Read a contrario, its first sentence also covers 500 daN. -/
 theorem art95_gap_at_500 :
     art95Regime 500 = none ∧ ∀ f, f ≠ 500 → (art95Regime f).isSome := by
   refine ⟨by decide, fun f hf => ?_⟩

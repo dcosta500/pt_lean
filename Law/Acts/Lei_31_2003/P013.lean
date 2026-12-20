@@ -44,16 +44,21 @@ import Law.Prazos.Counting
   "interesse do menor", "em tempo útil") are `Bool` inputs.
 
 ## FINDINGS
-* Stale cross-references to CC 1978 (its n.ºs 2 and 3 are new; the old relatives rule is now n.º 4):
-  - 1978 n.º 4: «situações previstas nas alíneas a), c), d) e e) do número anterior» — the "número anterior" is
-    n.º 3, which has no alíneas. Read literally the n.º 4 bar (child living with a grandparent, uncle, sibling or
-    tutor) never applies: `art1978_n4_literal_void`, `art1978_n4_readings_differ`.
-  - 1981 n.º 2: «No caso previsto no n.º 2 do artigo 1978.º … o do parente aí referido ou do tutor» — 1978 n.º 2
-    states no case and names no relative (they are in 1978 n.º 4). Read literally the substitute consent of the
-    relative / tutor has no referent: `art1981_n2_readings_differ`. 1981 n.º 3 b) repeats «do n.º 2 do artigo
-    1978.º». Intended reading: n.º 1 (for 1978 n.º 4) and n.º 4 (for 1981).
+* 1978 n.º 4: «situações previstas nas alíneas a), c), d) e e) do número anterior» — the "número
+  anterior" is n.º 3, which has no alíneas. Read literally the n.º 4 bar (child living with a
+  grandparent, uncle, sibling or tutor) never applies: `art1978_n4_literal_void`,
+  `art1978_n4_readings_differ`.
+* 1981 n.º 2: «No caso previsto no n.º 2 do artigo 1978.º … o do parente aí referido ou do tutor» —
+  1978 n.º 2 states no case and names no relative (they are in 1978 n.º 4). Read literally the
+  substitute consent of the relative / tutor has no referent: `art1981_n2_readings_differ`. 1981
+  n.º 3 b) repeats «do n.º 2 do artigo 1978.º». Intended reading: n.º 1 (for 1978 n.º 4) and n.º 4
+  (for 1981).
 
 ## Notes (not findings)
+* The cross-references to CC 1978 in the two findings are stale only in this 2003 text (its n.ºs 2
+  and 3 are new; the old relatives rule is now n.º 4). Lei 143/2015 [decreto] art. 2 corrected both,
+  and the Código Civil in force (DL 47344/1966 [anexo]) reads «nas alíneas a), c), d) e e) do n.º 1»
+  in 1978 n.º 4 and «nas alíneas c), d) e e) do n.º 1 do artigo 1978.º» in 1981 n.º 2.
 * `diff_cap_automatic_below_50`: below 50 the age-gap cap of 1979 n.º 3 can never bind, so "a partir dos 50"
   changes nothing. `restricted_has_no_gap_cap`: CC 1992 has the 60-year ceiling but no age-gap cap, so a
   55-year-old may adopt a newborn restritamente but not plenamente.
