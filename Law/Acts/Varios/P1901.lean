@@ -38,12 +38,15 @@ import Law.Common
   37/2018 entity type, art. 33 IVA Code conditions, "indícios seguros") are `Bool` inputs.
 
 ## Findings
-* DLR 23/2023/M art. 2 n.º 3: the pharmacy careers were added to n.º 2 by DLR 2/2025/M art. 103 (in force
-  2025-07-03, effects from the entry into force of DLR 23/2023/M), but the option to refuse the 4 points (keep the
-  last evaluation or ask for curricular weighting) must be exercised «no prazo de 15 dias úteis após a entrada em
-  vigor do presente diploma», i.e. by 2023-07-20 — two years before the pharmacy careers were covered
-  (`pharmacy_option_window_closed_before_inclusion`). Depends on reading "presente diploma" as DLR 23/2023/M and on
-  the pharmacy careers not already being within n.º 1.
+* DLR 23/2023/M art. 2 n.º 3 (depends on the reading): the pharmacy careers were added to n.º 2 by
+  DLR 2/2025/M art. 103 (in force 2025-07-03; its n.º 2 gives it effects from the entry into force
+  of DLR 23/2023/M and opens no new period), but the option to refuse the 4 points (keep the last
+  evaluation or ask for curricular weighting) must be exercised «no prazo de 15 dias úteis após a
+  entrada em vigor do presente diploma». If that is DLR 23/2023/M, the period ended by 2023-07-20,
+  two years before the pharmacy careers were covered
+  (`pharmacy_option_window_closed_before_inclusion`). If for the added careers it runs from the
+  entry into force of the amendment, since before it there was no option to exercise, or if n.º 1
+  already covered them, nothing is lost.
 
 ## Notes (not findings)
 * DLR 23/2023/M art. 1 n.º 2 and art. 15 n.º 2 still list the careers without «farmácia»; art. 15 n.º 7 already
@@ -413,7 +416,8 @@ def pharmacyInclusionInForce : Date := ⟨2025, 7, 3⟩
 
 theorem entry_into_force_date : entryIntoForce = ⟨2023, 6, 29⟩ := by decide
 
-/-- Finding: with no holidays the n.º 3 window closes on 2023-07-20, about two years before the pharmacy careers were
+/-- Finding (depends on the reading): with the n.º 3 window counted from the entry into force of DLR
+23/2023/M and no holidays, it closes on 2023-07-20, about two years before the pharmacy careers were
 added (in force 2025-07-03): a pharmacist choosing on that date is held to the 4 points. -/
 theorem pharmacy_option_window_closed_before_inclusion :
     optionDeadline noHolidays = ⟨2023, 7, 20⟩ ∧

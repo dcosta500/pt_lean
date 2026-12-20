@@ -45,12 +45,14 @@ import Law.Common
 * DL 3/2002 art. 1: «compreendida entre 6 km/h e 40 km/h» is read inclusively.
 
 ## Findings
-* DL 297/1999 art. 6 n.º 1 subjects every «dispositivos de alarme que possuam sirene» to communication to the
-  police, but art. 12 n.º 1 c) makes a contra-ordenação only of «sirene exterior sem comunicação». Installing an
-  alarm with an interior siren without communicating it breaches art. 6 n.º 1 and is not punishable under any
-  alínea of art. 12 n.º 1 (`interior_siren_breach_unsanctioned`). Depends on reading «sirene» in art. 6 n.º 1 as
-  covering interior sirens (the text has no qualifier) and on art. 12 n.º 1 being the exhaustive list of offences
-  of the diploma (art. 12 n.º 1 «constituem contra-ordenações»; art. 14 n.º 7 refers only to the general regime).
+* DL 297/1999 art. 6 n.º 1 (depends on the reading) subjects «dispositivos de alarme que possuam
+  sirene» to communication to the police, and art. 12 n.º 1 c) makes a contra-ordenação only of
+  «sirene exterior sem comunicação». If «sirene» in art. 6 n.º 1 covers interior sirens (the text
+  has no qualifier), installing one without communicating it breaches the duty and falls under no
+  alínea of art. 12 n.º 1 (`interior_siren_breach_unsanctioned`), which is taken as the exhaustive
+  list of offences of the diploma (art. 14 n.º 7 refers only to the general regime); a duty without
+  a coima may still be a choice of the legislator. If «sirene» is the exterior one, as in art. 12
+  n.º 1 c), duty and sanction coincide.
 
 ## Notes (not findings)
 * DL 3/2002: chapter I (track ≥ 1250 mm) and chapter II (track < 1150 mm of the larger-tyre axle) cannot both
@@ -283,11 +285,12 @@ theorem frame297_half_exact (o : Offence297) :
     2 * (frame297 false o).1 = (frame297 true o).1 ∧ 2 * (frame297 false o).2 = (frame297 true o).2 := by
   cases o <;> decide
 
-/-- FINDING: an alarm with an interior siren installed without communication breaches art. 6 n.º 1 but triggers
-no offence of art. 12 n.º 1 (all other facts clean). -/
+/-- FINDING (depends on the reading): if art. 6 n.º 1 covers interior sirens, an alarm with one
+installed without communication breaches it but triggers no offence of art. 12 n.º 1 (no exterior
+siren, all other facts clean). -/
 theorem interior_siren_breach_unsanctioned :
-    commOk297 (hasSiren := true) (communicated := false) (feePaid := false) (hasContacts := false) = false ∧
-    offences297 false false (exteriorSiren := false) (communicated := false) false false false false = [] := by
+    commOk297 true false false false = false ∧
+    offences297 false false false false false false false false = [] := by
   decide
 
 /-! ## DL 9/1999 -/

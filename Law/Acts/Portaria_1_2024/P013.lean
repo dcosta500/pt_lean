@@ -39,14 +39,15 @@ expiry, elements), 29 (EU instructors: compensation measures and request), 30 (d
   in the CNQ.
 
 ## Findings
-* Art. 27 n.º 5 «Os instrutores com mais de 70 anos apenas frequentam o curso de formação de atualização de quatro em
-  quatro anos» against art. 28 c) (revalidation request must carry the update-course certificate) and Lei 14/2014 art. 47
-  n.º 3 (revalidation «mediante a frequência com aproveitamento de curso de atualização»). After 70 the instructor title
-  follows the driving-licence periods (Lei 14/2014 art. 47 n.º 2), and a category B licence is then valid for 2 years
-  (DL 138/2012 [anexo] art. 16 n.º 2 c)). So an instructor revalidates every 2 years but, under art. 27 n.º 5, attends the
-  course only every 4: at every second revalidation the portaria exempts from the course that the Lei and art. 28 c)
-  require (`finding_over70_exempt_but_blocked`). Depends on reading art. 28 c) / Lei art. 47 n.º 3 as requiring a course
-  attended for the current revalidation (not a certificate from an earlier cycle).
+* Art. 27 n.º 5 (depends on the reading) «Os instrutores com mais de 70 anos apenas frequentam o
+  curso de formação de atualização de quatro em quatro anos», against art. 28 c) (revalidation
+  request must carry the update-course certificate) and Lei 14/2014 art. 47 n.º 3 (revalidation
+  «mediante a frequência com aproveitamento de curso de atualização»). After 70 the instructor title
+  follows the driving-licence periods (Lei 14/2014 art. 47 n.º 2), and a category B licence is then
+  valid for 2 years (DL 138/2012 [anexo] art. 16 n.º 2 c)). If each revalidation needs a course
+  attended for it, at every second one art. 27 n.º 5 exempts from the course that art. 28 c) and the
+  Lei require (`finding_over70_exempt_but_blocked`). If the certificate of the last course, attended
+  within the four years, serves (art. 28 c) sets no date for it), the rules fit together.
 
 ## Notes (not findings)
 * Art. 11 n.º 2 g) speaks of distance teaching "em modo assíncrono", while art. 10 n.º 3 and art. 15 n.º 1 only allow
@@ -565,8 +566,9 @@ theorem art9_suspension_capped (m : Nat) (h : art9_admissible (.suspension m) = 
 /-- Working-day example: 10 working days from Friday 2024-03-01 (no holidays) end on Friday 2024-03-15. -/
 theorem workingDays_example : addWorkingDays noHolidays ⟨2024, 3, 1⟩ 10 = ⟨2024, 3, 15⟩ := by decide +kernel
 
-/-- Finding: an instructor over 70, with a two-year title, revalidates two years after the last course. Art. 27 n.º 5
-does not require the course, but without it there is no certificate for art. 28 c), so the request fails. -/
+/-- Finding (depends on the reading): an instructor over 70, with a two-year title, revalidates two
+years after the last course. Art. 27 n.º 5 does not require the course; if the certificate of that
+last course does not serve for art. 28 c), the request fails. -/
 theorem finding_over70_exempt_but_blocked :
     art27_mustAttend 74 bLicenceYearsAfter70 = false ∧
     art28_ok ⟨2026, 6, 1⟩ ⟨2026, 3, 1⟩ true true false = false ∧

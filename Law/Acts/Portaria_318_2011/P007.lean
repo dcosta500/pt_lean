@@ -60,12 +60,13 @@ Regulamento". The rules are formalized as written (they govern the contracts con
   excluded from the region-E computation and their compensation "é calculado separadamente", but no percentage or
   method is given (A-C: 85 % above 85 %; D: 85 % above 65 %). Nothing else in the act (searched for
   "fendilhamento") supplies it, so these contracts have no computable compensation.
-* `contribution_base_readings_differ` (art. 34 b)): the premiums for the contribution must be "em conformidade
-  com o referido na subalínea ii), da alínea b) do artigo 32.º", but 32 b) ii) concerns the 80 % limit on
-  indemnities of OCM contracts; the premium definition (incl. subsidies, net of refunds, cancellations, taxes) is
-  in b) iii). Read literally the reference supplies no premium base, so the contribution falls on gross processed
-  premiums; on the intended b) iii) reading it falls on net premiums. Art. 32 was amended (vigor 2012-03-21) while
-  art. 34 keeps its original text (vigor 1900-01-01 in the DB), which suggests a stale reference.
+* Art. 34 b): the premiums for the contribution must be "em conformidade com o referido na subalínea
+  ii), da alínea b) do artigo 32.º", but 32 b) ii) concerns the 80 % limit on indemnities of OCM
+  contracts and says nothing of premiums; which premiums count (incl. subsidies, net of refunds,
+  cancellations, taxes) is in b) iii). The finding is the reference to the wrong subalínea.
+  `contribution_base_readings_differ` only shows that the number matters: it compares net premiums
+  (b) iii)) with gross processed premiums, the module's choice for a reference that supplies no
+  base.
 
 ## Notes (not findings)
 * 1 g): the "enxerto pronto" exception ("decorridos que sejam 2 anos") coincides with the general "a partir do
@@ -607,7 +608,8 @@ def contributionLiteral (r : Region) (total _refunds _cancellations _taxes : Cen
 def contributionIntended (r : Region) (total refunds cancellations taxes : Cents) : Int :=
   insurerContribution r (netPremiums total refunds cancellations taxes)
 
-/-- Finding: the two readings of art. 34 b) differ whenever refunds, cancellations or taxes are positive. -/
+/-- The base of 32 b) iii) and gross premiums (the module's choice for the letter of art. 34 b),
+which cites 32 b) ii)) differ whenever refunds, cancellations or taxes are positive. -/
 theorem contribution_base_readings_differ (r : Region) (t f c x : Cents) (h : 0 < f + c + x) :
     contributionIntended r t f c x < contributionLiteral r t f c x := by
   unfold contributionIntended contributionLiteral insurerContribution netPremiums scaled

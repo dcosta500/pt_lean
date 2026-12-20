@@ -65,12 +65,16 @@ Triaged: none.
   amount is twice the validated one (`reduction_zero_at_double`).
 
 ## Findings
-* 9 n.º 2 says the prize «assume a forma de montante fixo» (25 000 € + 25 000 € + 5 000 €), while 9 n.º 5 caps
-  «A soma do montante do prémio à instalação e do valor do apoio … C.2.2.2» at «120 % do montante de investimento
-  elegível aprovado». The minimum investment the portaria accepts (8 n.º 2 d), 9 n.º 3, 12 n.º 1: 25 000 €) gives a
-  cap of 30 000 €, below the 55 000 € full prize even with no C.2.2.2 support (`fixed_prize_exceeds_cap`); the full
-  prize needs ≥ 45 833,34 € of approved eligible investment (`full_prize_needs`). The text does not say which amount
-  gives way. Depends on reading the plan's investment as the "investimento elegível aprovado".
+* 9 n.ºs 2 and 5 (depends on the reading): the prize «assume a forma de montante fixo» (25 000 € +
+  25 000 € + 5 000 €), and 9 n.º 5 caps «A soma do montante do prémio à instalação e do valor do
+  apoio … C.2.2.2» at «120 % do montante de investimento elegível aprovado». If the plan's
+  investment is the "investimento elegível aprovado", the minimum this chapter accepts (8 n.º 2 d),
+  9 n.º 3: 25 000 €) gives a cap of 30 000 €, below the 55 000 € full prize even with no C.2.2.2
+  support (`fixed_prize_exceeds_cap`); the full prize needs ≥ 45 833,34 € (`full_prize_needs`). If
+  «montante fixo» is only the form of the support (not a percentage of the expense), n.º 5 is a
+  limit that always applies and there is no conflict; what stays open is which of the two amounts
+  gives way when there is also C.2.2.2 support. If the amount is guaranteed, it clashes with the
+  limit.
 
 ## Left out
 Annex i (eligible expenses) and annex iii (reductions and exclusions) are not in this batch; the documentary proofs
@@ -317,8 +321,10 @@ theorem company_prize_le (q a : Bool) (gs : List Gerente) (excls : List Bool) (v
     apply Int.mul_le_mul_of_nonneg_left _ (by decide); omega
   omega
 
-/-- FINDING: the minimum investment accepted (25 000 €, art. 8 n.º 2 d), 9 n.º 3, 12 n.º 1) caps prize + support at
-30 000 €, below the "montante fixo" of 55 000 €, even with no C.2.2.2 support. -/
+/-- FINDING (depends on the reading): the minimum investment accepted (25 000 €, art. 8 n.º 2 d), 9
+n.º 3) caps prize + support at 30 000 €, below the "montante fixo" of 55 000 €, even with no C.2.2.2
+support. It is a conflict only if that amount is guaranteed, and not just the form of the support.
+-/
 theorem fixed_prize_exceeds_cap :
     planOk 5 1 1148000 2500000 = true ∧ capOk (prizeOne true true) 0 2500000 = false ∧
     capOk (prizeOne false false) 0 2500000 = true := by decide

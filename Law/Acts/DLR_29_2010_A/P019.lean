@@ -42,11 +42,13 @@ import Law.Common
   "susceptíveis de prejudicar o meio marinho") are `Bool` inputs.
 
 ## Findings
-* 45 n.º 1 vs n.º 2 (`art45_conflict`, `art45_ontime_consistent`): n.º 1 makes renewal tacit unless refused by
-  30 November; n.º 2 gives the department 90 days to notify for requests under 44 n.º 4 and 7, which are the
-  renewal requests themselves. For any request filed in the n.º 7 grace window after 1 September the 90 days end
-  after 30 November, so the department may refuse after the date on which n.º 1 deems the licence renewed and
-  after the 30 November emission date of 46 n.º 2 b).
+* 45 n.º 1 vs n.º 2 (`art45_conflict`, `art45_ontime_consistent`; depends on the reading): n.º 1
+  makes renewal tacit unless refused by 30 November; n.º 2 gives the department 90 days to notify
+  for requests under 44 n.º 4 and 7, which are the renewal requests themselves. For any request
+  filed in the n.º 7 grace window after 1 September the 90 days end after 30 November. If both
+  periods apply to it, the department may refuse after the date on which n.º 1 deems the licence
+  renewed. If n.º 2 is the special rule for those requests, it displaces 30 November and there is no
+  conflict between the two; what is left is the 30 November emission date of 46 n.º 2 b).
 * 57 a) b) / 58 n.º 1 b) (`local_power_readings_differ`, `coastal_power_readings_differ`): "100 cv ou 75 kW" and
   "60 cv ou 45 kW" are different limits (100 cv ≈ 73.55 kW, 60 cv ≈ 44.13 kW). An engine of 74 kW is within the
   local closed-deck limit in kW but not in cv; an engine of 44.5 kW meets the coastal minimum in cv but not in kW.
@@ -343,8 +345,9 @@ def nov30Offset : Int := 91
 example : Date.addDays ⟨2026, 8, 31⟩ 91 = ⟨2026, 11, 30⟩ := by decide
 example : Date.addDays ⟨2028, 8, 31⟩ 91 = ⟨2028, 11, 30⟩ := by decide
 
-/-- Finding: every request filed in the n.º 7 grace window from 2 September on gets a 90-day deadline after
-30 November, the date n.º 1 fixes for refusing renewal. -/
+/-- Finding (depends on the reading): every request filed in the n.º 7 grace window from 2 September
+on gets a 90-day deadline after 30 November, the date n.º 1 fixes for refusing renewal. With n.º 2
+as the special rule for those requests there is no conflict. -/
 theorem art45_conflict (k : Int) (h1 : 2 ≤ k) (h2 : k ≤ 30) : notifyDeadline90 k > nov30Offset := by
   unfold notifyDeadline90 nov30Offset; omega
 
