@@ -49,12 +49,15 @@ import Law.Prazos.Counting
 * 93 n.º 4: "especialmente atenuada" is read through RGCO art. 18 n.º 3 (`Law.Coimas.attenAllows`).
 
 ## Findings
-* `controlShareTransfer_unsanctioned`: art. 68 n.º 2 obliges communication of a transfer of controlling
-  shareholdings «A transmissão de participações sociais que assegurem o domínio ... deve ser comunicada»,
-  but art. 93 n.º 1 b) only punishes «A não comunicação ... da transmissão do título de utilização». Read
-  literally (a change of control is not a transmission of the title, as n.º 2 itself distinguishes), the
-  n.º 2 duty carries no coima, while the n.º 1 and n.º 3 duties do. Art. 68 n.º 2 also names no person
-  bound to communicate.
+* `controlShareTransfer_unsanctioned`: depends on the reading. Art. 68 n.º 2 says that «A
+  transmissão de participações sociais que assegurem o domínio de sociedade detentora do título deve
+  ser comunicada», and names no person bound to do it. Art. 93 n.º 1 b) punishes the failure to
+  communicate «da transmissão do título de utilização do espaço marítimo nacional, em violação do
+  disposto no artigo 68.º», without distinguishing its numbers.
+  - only the transmission of the title is punished, and a change of control is not one: the duty of
+    n.º 2 has no coima, while those of n.ºs 1 and 3 do;
+  - the reference to the whole of art. 68 covers every communication that it requires, n.º 2
+    included. No defect.
 
 ## Notes (not findings)
 * 64 n.º 3 disapplies n.º 2 c) (jury report) but not d) (homologation "do relatório do júri"); in the
@@ -67,9 +70,11 @@ import Law.Prazos.Counting
   n.º 2 (regional plans) apply to the adjacent zones, n.º 2 read as special.
 * 108 n.º 1's 60-day deadline for the regulations falls on the very day the act enters into force
   (art. 109): `regulations_due_on_entry_into_force`.
-* Left out: 64 n.º 4–5 (subsidiary CCP, award to the selected bidder), 70 n.ºs 2–3, 5, 74 n.º 2 (contents
-  of the request), 84 n.º 4, 86 n.º 2 a)–c) (the purposes), 88 n.º 2, 91 n.º 4, 100 n.ºs 1, 5, 104 n.ºs 3–4,
-  108 n.º 2: procedural or organisational.
+
+## Left out
+* 64 n.º 4–5 (subsidiary CCP, award to the selected bidder), 70 n.ºs 2–3, 5, 74 n.º 2 (contents of
+  the request), 84 n.º 4, 86 n.º 2 a)–c) (the purposes), 88 n.º 2, 91 n.º 4, 100 n.ºs 1, 5, 104 n.ºs
+  3–4, 108 n.º 2: procedural or organisational.
 -/
 
 namespace Law.Acts.DL_38_2015.P014
@@ -413,6 +418,9 @@ def art93_1b_covers : TransferKind → Bool
   | .death => true
   | .controlShares => false
 
+/-- Finding that depends on the reading: if art. 93 n.º 1 b) punishes only the transmission of the
+title, the duty to communicate a change of control (art. 68 n.º 2) has no coima. No defect if its
+reference to art. 68 covers n.º 2. -/
 theorem controlShareTransfer_unsanctioned :
     communicationDue .controlShares 0 = 30 ∧ art93_1b_covers .controlShares = false ∧
     communicant .controlShares = .unspecified := ⟨rfl, rfl, rfl⟩

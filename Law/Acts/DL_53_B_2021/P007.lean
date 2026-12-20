@@ -38,11 +38,14 @@ import Law.Prazos.Counting
 * Art. 16 n.º 4 "sem prejuízo dos prazos de conservação ... para efeitos fiscais": the longer of the two periods.
 
 ## Findings
-* `late_communication_voids_literal`, `communication_readings_differ`: art. 15 n.º 5 says the communication within
-  30 days «não prejudica o início da respetiva vigência», but n.º 6 makes «a violação do disposto no presente artigo»
-  ground for nullity without excepting n.º 5. Read literally, a contract that meets every substantive requirement
-  becomes null if it is communicated late (or not at all); on the narrower reading (n.º 6 only for n.ºs 1–3) it stays
-  valid. The text does not say which.
+* `late_communication_voids_literal`, `communication_readings_differ`: depends on the reading. Art.
+  15 n.º 5 says that the contracts are communicated «no prazo de 30 dias, o que não prejudica o
+  início da respetiva vigência»; n.º 6 says that «A violação do disposto no presente artigo
+  determina a nulidade do contrato celebrado». No provision says whether n.º 6 includes n.º 5.
+  - n.º 6 covers the whole article: a contract that meets every substantive requirement is null if
+    it is communicated late, or not at all;
+  - n.º 6 covers only the requirements of n.ºs 1 to 3, since n.º 5 safeguards the contract: it stays
+    valid. No defect.
 
 ## Notes (not findings)
 * Art. 5 a) gives directors-general, services with administrative autonomy and AAF bodies alike the ceiling that
@@ -267,7 +270,8 @@ artigo". `literal = true`: every paragraph counts, n.º 5 included; `false`: onl
 def hiringNull (literal : Bool) (h : Hiring) : Bool :=
   !hiringSubstantiveOk h || (literal && !communicatedInTime h)
 
-/-- Finding: on the literal reading a substantively valid contract is null if communicated late. -/
+/-- Finding that depends on the reading: if art. 15 n.º 6 covers the whole article, a substantively
+valid contract is null if communicated late. No defect if it covers only n.ºs 1 to 3. -/
 theorem late_communication_voids_literal (h : Hiring) (_hs : hiringSubstantiveOk h = true)
     (hl : communicatedInTime h = false) : hiringNull true h = true := by
   simp [hiringNull, hl]

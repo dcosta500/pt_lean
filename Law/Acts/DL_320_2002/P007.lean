@@ -44,11 +44,16 @@ exceptions, notice; load control: 3 years), 19 (transitional municipal contracts
   with the minimum content regardless of the actual contract (`liability_ignores_contract_gaps`).
 
 ## Findings
-* Art. 13 n.º 1 g) «De (euro) 7500 a (euro) 37500, o exercício de actividade de uma EMA sem possuir a inscrição»
-  vs n.º 4 «No caso de pessoa singular, o montante máximo da coima a aplicar é de (euro) 3750»: for a natural
-  person the frame is empty (minimum above maximum), so no lawful coima exists (`frame_g_natural_empty`; also f),
-  `frame_f_natural_empty`). Depends on reading that a natural person can commit g) (an unregistered individual
-  doing maintenance) and that n.º 4 does not lower the minimum.
+* `frame_g_natural_empty`, `frame_f_natural_empty`: depends on the reading. Art. 13 n.º 1 f) and g)
+  have coimas «De (euro) 7500 a (euro) 37500»; n.º 4 says that «No caso de pessoa singular, o
+  montante máximo da coima a aplicar é de (euro) 3750», and does not say what happens to the
+  minimum. The duties that the two alíneas punish are in art. 6 and in anexo I, which the database
+  marks as revoked by Lei 65/2013 (art. 40) since 2013-09-26. That law is not in the database, so
+  its own coimas were not checked.
+  - n.º 4 lowers only the maximum, and a natural person can commit the offence: the minimum exceeds
+    the maximum and no coima is lawful;
+  - the maximum of n.º 4 prevails over the minimum and the coima is 3 750 €, or only a company can
+    commit the offence. No defect.
 
 ## Left out
 Art. 1 n.º 2 list of DL 295/98 art. 2 n.º 2 exclusions (an input), art. 13 n.º 3 / 5 (references to RGEU
@@ -216,10 +221,14 @@ def applicableFrame (o : Offence) (naturalPerson : Bool) : Cents × Cents :=
 def lawfulCoima (o : Offence) (naturalPerson : Bool) (x : Cents) : Prop :=
   (applicableFrame o naturalPerson).1 ≤ x ∧ x ≤ (applicableFrame o naturalPerson).2
 
+/-- Finding that depends on the reading: if art. 13 n.º 4 lowers only the maximum and a natural
+person can commit g), the frame is empty. No defect if n.º 4 prevails over the minimum, or if only a
+company can commit g). -/
 theorem frame_g_natural_empty (x : Cents) : ¬ lawfulCoima .g true x := by
   unfold lawfulCoima applicableFrame frame naturalPersonCap; simp only [if_true]
   intro ⟨h1, h2⟩; unfold Cents at *; omega
 
+/-- The same for f), on the same reading. -/
 theorem frame_f_natural_empty (x : Cents) : ¬ lawfulCoima .f true x := by
   unfold lawfulCoima applicableFrame frame naturalPersonCap; simp only [if_true]
   intro ⟨h1, h2⟩; unfold Cents at *; omega

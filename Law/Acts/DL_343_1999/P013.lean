@@ -47,11 +47,14 @@ art. 96 (preventive suspension).
   art. 91 c) is not carried over).
 
 ## Findings
-* `art91_bar_spent_before_decision`: art. 91 c) bars promotion «durante um ano, contado do termo da prática da
-  infracção» (two years under art. 92). Because the bar runs from the end of the infraction, not from the decision or
-  the execution of the penalty, a decision taken one year (two years) or more after the infraction imposes a bar that
-  has already expired: from the decision on, the officer is never barred. Depends on reading «contado do termo da
-  prática da infracção» literally as the start of the bar.
+* `art91_bar_spent_before_decision`: depends on the reading. Art. 91 c) bars the promotion «durante
+  um ano, contado do termo da prática da infracção» (two years under art. 92). Under art. 93, while
+  the proceedings are pending the officer is promoted only on an interim basis, «até decisão final»,
+  and returns to the former post if the penalty bars the promotion.
+  - the bar must have effect after the decision: one taken a year (two years) or more after the
+    infraction imposes a bar that has already expired;
+  - the bar is about the promotions of the year that follows the infraction, which art. 93 keeps on
+    an interim basis until the decision: it has effect there. No defect.
 
 ## Left out
 Art. 19 n.º 1 (electronic form: procedural), art. 59 n.os 4-5, art. 59-A n.os 1-2, 4 (organisation of the map),
@@ -621,8 +624,9 @@ def art91Barred (c : DisciplinaryCase) (t : Date) : Bool :=
 /-- Cliff: 120 days of suspension carry no bar, 121 days a year's bar. -/
 theorem art91_cliff_120 : barYears (.suspension 120) = none ∧ barYears (.suspension 121) = some 1 := by decide
 
-/-- Finding: when the decision comes once the bar (counted from the infraction) has run, the officer is never barred
-from the decision on. -/
+/-- Finding that depends on the reading: if the bar of art. 91 c) must have effect after the
+decision, when the decision comes once the bar (counted from the infraction) has run, the officer is
+never barred from then on. No defect if it is about the promotions pending under art. 93. -/
 theorem art91_bar_spent_before_decision (c : DisciplinaryCase) (decision : Date) (k : Nat)
     (hk : barYears c.penalty = some k) (hd : (addYears c.infractionEnd k).toDays ≤ decision.toDays) :
     ∀ t : Date, decision.toDays ≤ t.toDays → art91Barred c t = false := by

@@ -41,14 +41,15 @@ import Law.Common
   still orders correctly between 28-02 and 01-03).
 
 ## Findings
-* `expulsion_easier_than_long_suspension`: 79.º n.º 2 requires «dois terços dos votos de todos os membros do conselho
-  disciplinar» for a suspension over two years, but names no qualified majority for expulsion, the gravest penalty
-  (63.º n.º 1 d), 64.º n.º 4 «impedimento definitivo»). Read literally, expulsion falls under the plain «maioria» of
-  art. 24.º n.º 2, so a 4-3 vote of a 7-member council can expel a TOC but cannot suspend him for 25 months.
-  Depends on reading 79.º n.º 2 literally (no a fortiori extension to expulsion) and on 24.º n.º 2 as a majority of
-  votes cast.
+None.
 
 ## Notes (not findings)
+* Withdrawn as a finding: 79.º n.º 2 requires «dois terços dos votos de todos os membros do conselho
+  disciplinar» for a suspension over two years and does not mention expulsion. Lei 139/2015 replaced
+  the statute: by its art. 3 n.º 1 it has now «a redação constante do anexo I à presente lei», and
+  art. 6 republished the act. The new art. 105 n.º 2 requires two thirds for «As sanções de
+  suspensão superiores a dois anos e a sanção de expulsão». The database still prints the old anexo
+  as in force. `expulsion_easier_than_long_suspension` stays as a property of the old text.
 * 70: a new infraction committed after the earlier one was punished but before the earlier suspension started to run
   (art. 83.º n.º 2, read in the DB, defers the start when the inscription is already suspended or cancelled) is neither
   accumulation, nor «durante o cumprimento», nor reincidence (`aggravation_gap`).
@@ -349,7 +350,9 @@ def decisionCarries (members votes fav : Nat) (p : Penalty) : Prop :=
   | .suspensao m => if m > 24 then 3 * fav ≥ 2 * members else ordinaryMajority fav votes
   | _ => ordinaryMajority fav votes
 
-/-- Finding: on a 7-member council voting 4-3, expulsion carries but a 25-month suspension does not. -/
+/-- Not a finding: Lei 139/2015 replaced 79.º, and the new art. 105 n.º 2 requires two thirds for
+expulsion too. In the old text, on a 7-member council voting 4-3, expulsion carries but a 25-month
+suspension does not. -/
 theorem expulsion_easier_than_long_suspension :
     decisionCarries 7 7 4 .expulsao ∧ ¬ decisionCarries 7 7 4 (.suspensao 25) := by
   simp [decisionCarries, ordinaryMajority]

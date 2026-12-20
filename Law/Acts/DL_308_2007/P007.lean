@@ -59,13 +59,16 @@ import Law.Common
 * 25: months counted from the start of execution of the programme (an input).
 
 ## Findings
-* 16-E n.º 4: «Sem prejuízo do previsto nos números anteriores, o montante do apoio mensal não pode ser inferior a
-  (euro) 50,00». Read as an unconditional floor, every Porta 65 + household whose rent is at or below its effort
-  share (35 / 40 / 45 % of income) still receives 50 € a month, although n.º 3 says the support "suporta a
-  diferença" and there is none; art. 16-D sets no requirement that the rent exceed the effort share, and single-
-  parent households qualify without any income drop (art. 16-A n.º 1 b)). `art16E_floor_without_gap` shows that
-  for every income and every rent ≤ 35 % of it the floor reading pays 50 € and the gap reading pays 0.
-  Depends on reading "sem prejuízo" as not subordinating the floor to the existence of a positive difference.
+* `art16E_floor_without_gap`: depends on the reading. Art. 16-E n.º 3 says that the monthly support
+  «suporta a diferença» between the rent and the effort share of the income (35 / 40 / 45 %); n.º 4
+  says that, «Sem prejuízo do previsto nos números anteriores, o montante do apoio mensal não pode
+  ser inferior a (euro) 50,00 nem superior a (euro) 200,00» (same text in the republication in DL
+  38/2023).
+  - the minimum has no condition: a household whose rent does not exceed its effort share still
+    receives 50 € a month, although there is no difference to support; art. 16-D does not require
+    that the rent exceed that share;
+  - the proviso subjects n.º 4 to n.º 3, and the minimum holds only where there is a difference:
+    without one there is no support. No defect.
 
 ## Left out
 Articles 1 a) (description of the Jovem modality, encoded through art. 4) and the purely descriptive parts:
@@ -401,8 +404,9 @@ theorem art16E_nonincreasing (r i : Int) (hi : 0 ≤ i) (m₁ m₂ : Nat) (h : m
     split <;> split <;> (try split) <;> (try split) <;> omega
   unfold art16E_support; omega
 
-/-- Finding: for every income and every rent at or below 35 % of it, the floor reading pays 50 € and the
-gap reading pays nothing. -/
+/-- Finding that depends on the reading: if the minimum of 16-E n.º 4 has no condition, for every
+income and every rent at or below 35 % of it the support is 50 €. No defect on the other reading, in
+which the minimum presupposes the difference of n.º 3 and the support is zero. -/
 theorem art16E_floor_without_gap (r i : Int) (hr : 100 * r ≤ 35 * i) :
     art16E_support r i 1 = 5000 * 100000 ∧ art16E_supportGapReading r i 1 = 0 := by
   have hg : art16E_gap r i 1 ≤ 0 := by
