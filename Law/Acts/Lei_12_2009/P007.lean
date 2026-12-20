@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Lei n.º 12/2009 (tissues and cells of human origin) — batch 007
 
-Articles formalized (context `decreto`): 6 (inspection interval, triggers, competent authority), 8 (traceability:
+## Articles formalized
+Context `decreto`: 6 (inspection interval, triggers, competent authority), 8 (traceability:
 register and 30-year retention), 8-D (10 working-day updates of the EU Compendium), 10 (30-year retention of records,
 annual report), 14 (qualifications of the responsible person, delegation), 26 (reports to the Commission),
 27 (classification of contra-ordenações, reincidence, negligence/attempt), 28 (coima frames), 31 (split of coima
@@ -30,11 +31,14 @@ Triaged: none (empty `results/triage/Lei_12_2009_007.jsonl`).
   go to the CNPMA (with IGAS) and to a separate diploma; everything else to the ASST.
 
 ## Findings
-* Art. 28 b): grave contra-ordenações cost a natural person «desde (euro) 500 a (euro) 1500» but a legal person only
-  «até (euro) 15 000», with no minimum. Read literally, the floor for a legal person is the general RGCO minimum, so a
-  legal person can be fined less for a grave infraction than the minimum for a natural person, and the same amount as
-  for a leve one: `graveCollectiveFloor_below_singular`, `grave_collective_can_equal_leve`.
-  Depends on reading "até" as setting no special minimum (the muito grave line, c), does give one for legal persons).
+* `graveCollectiveFloor_below_singular`, `grave_collective_can_equal_leve`: depends on the reading.
+  Art. 28 b) punishes the grave infractions with coimas «desde (euro) 500 a (euro) 1500, para
+  pessoas singulares, e até (euro) 15 000 para pessoas colectivas».
+  - «até» gives legal persons no special minimum (c) does: «desde (euro) 15 000 até (euro) 44 000»)
+    and only the general one of DL 433/82 applies: a legal person can be fined less for a grave
+    infraction than the minimum for a natural person, and as much as for a leve one;
+  - «desde (euro) 500» governs both parts of the sentence: the minimum is the same for both. No
+    defect.
 
 ## Notes (not findings)
 * Art. 27 n.º 5 says the amounts «referidos no número seguinte» are halved, but there is no n.º 6: the frames are in
@@ -272,13 +276,15 @@ def applicableFrame (generalMin : Cents) (g : Gravity) (p : Person) (negligentOr
 
 def withinFrame (f : Frame) (amount : Cents) : Prop := f.min ≤ amount ∧ amount ≤ f.max
 
-/-- Finding: whenever the general minimum is below 500 €, the grave floor for a legal person is below the grave
-floor for a natural person. -/
+/-- Finding that depends on the reading: if «desde (euro) 500» is only for natural persons, whenever
+the general minimum is below 500 € the grave floor for a legal person is below that of a natural
+person. No defect if the 500 € are the minimum for both. -/
 theorem graveCollectiveFloor_below_singular (generalMin : Cents) (h : generalMin < 50000) :
     (frame generalMin .grave .collective).min < (frame generalMin .grave .singular).min := by
   exact h
 
-/-- Finding: any amount allowed for a leve infraction is also allowed for a grave one by a legal person. -/
+/-- Under that same reading, any amount allowed for a leve infraction is also allowed for a grave
+one by a legal person. -/
 theorem grave_collective_can_equal_leve (generalMin amount : Cents)
     (h : withinFrame (frame generalMin .leve .collective) amount) :
     withinFrame (frame generalMin .grave .collective) amount := by

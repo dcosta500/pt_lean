@@ -35,12 +35,15 @@ import Law.Common
   for the original text. The 180 days of art. 37-A n.º 9 run from a date not in the text and are left out.
 
 ## Findings
-* `subsidy_without_leaving_home_asymmetry`: art. 43-B n.º 1 a) pays employees only "durante o período da licença
-  prevista no artigo anterior", and that licence (art. 43-A n.º 1) requires that the victim "se veja obrigado a
-  sair da sua residência"; for b) – d) (self-employed, statutory-body members, unprotected/no bond) n.º 1 grants up
-  to 10 days with no such condition. A self-employed victim who stays at home gets 10 days of subsidy, an employee
-  in the same situation gets none. Depends on reading b) – d) literally (the only general condition in n.º 1 and
-  n.º 3 is the victim status and the application).
+* `subsidy_without_leaving_home_asymmetry`: depends on the reading. Art. 43-B n.º 1 a) pays
+  employees «durante o período da licença prevista no artigo anterior», and that licence is for the
+  victim «que se veja obrigado a sair da sua residência» (art. 43-A n.º 1). Alíneas b) to d)
+  (self-employed, members of statutory bodies, no bond) only set «um limite máximo equivalente a 10
+  dias».
+  - the condition is only that of a): a self-employed victim who stays at home gets 10 days of
+    subsidy, and an employee in the same situation gets none;
+  - the «reestruturação familiar» that the subsidy pays for supposes, for everyone, that the victim
+    has to leave home: neither gets it. No defect.
 
 ## Other theorems
 * `consent_cliff_at_12`: an 11-year-old can be supported over its objection (guardian consent suffices), a
@@ -391,8 +394,9 @@ theorem subsidy_floor_dominates_d (ias : Cents) (c : SubsidyCase) (h : c.kind = 
     dailyTimes30 ias c = ias := by
   simp [dailyTimes30, referenceAmount, h]
 
-/-- Finding: an employee victim who is not forced to leave home gets no subsidy (no leave under art. 43-A), while a
-self-employed victim in the same situation gets 10 days. -/
+/-- Finding that depends on the reading: if only art. 43-B n.º 1 a) requires leaving home, an
+employee victim who stays gets no subsidy (no leave under art. 43-A), while a self-employed one gets
+10 days. No defect if the condition applies to every alínea. -/
 theorem subsidy_without_leaving_home_asymmetry (ias : Cents) (hi : 0 < ias) (base : Cents) :
     let emp : SubsidyCase := ⟨.employee, true, false, true, false, base, base, 10⟩
     let self : SubsidyCase := { emp with kind := .selfEmployed }

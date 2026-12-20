@@ -39,10 +39,14 @@ import Law.Prazos.Counting
   floored at zero.
 
 ## Findings
-* `fines_never_prescribe`: art. 79 n.º 1 gives prescription terms only for advertência / repreensão registada
-  (one year) and suspensão (three years); the fines of art. 70 n.º 1 c) and d) have none. Depends on reading
-  art. 79 n.º 1 as exhaustive and on art. 69 (subsidiary application of the *procedural* rules of the LTFP) not
-  supplying a term for the prescription of a sanction (the LTFP itself was not read in this session).
+* `fines_never_prescribe`: depends on the reading. Art. 79 n.º 1 gives prescription periods to «a)
+  De um ano, as de advertência e repreensão registada; b) De três anos, as de suspensão», and none
+  to the fines of art. 70 n.º 1 c) and d). By art. 69 «as normas procedimentais previstas na Lei
+  Geral do Trabalho em Funções Públicas» apply on a subsidiary basis.
+  - the prescription of a sanction is not a matter of procedure: the fines have no period and never
+    prescribe;
+  - art. 69 covers it, and Lei 35/2014 art. 193 b) gives «Três meses, nos casos de sanção
+    disciplinar de multa»: the fines prescribe. No defect.
 
 ## Notes (not findings)
 * `caution_exceeds_fines`: the caution of art. 82 n.º 7 a) for a provisional suspension, available only for
@@ -266,7 +270,9 @@ def sanctionPrescribed (s : Sanction) (definitive now : Nat) : Bool :=
   | some k => decide (definitive + k < now)
   | none => false
 
-/-- Finding: exactly the two fines have no prescription term, so they never prescribe under art. 79. -/
+/-- Finding that depends on the reading: exactly the two fines have no prescription period in art.
+79, so under this statute alone they never prescribe. No defect if art. 69 brings in the three
+months of Lei 35/2014 art. 193 b). -/
 theorem fines_never_prescribe (s : Sanction) :
     (∀ d n, sanctionPrescribed s d n = false) ↔ s.isFine = true := by
   constructor

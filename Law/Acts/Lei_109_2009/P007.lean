@@ -47,10 +47,14 @@ import Law.Penal.Frames
 * 12, 22: periods in calendar months.
 
 ## Findings
-* `attempt6_n5_needs_complaint`: art. 6 n.º 7 makes the cases of n.º 6 (the punishable attempts,
-  which include the attempt at the n.º 5 crime, 1–5 years) depend on complaint, while the
-  consummated n.º 5 crime does not: the attempt is semi-public and the completed crime public.
-  Depends on reading "casos previstos no n.º 6" as every attempt that n.º 6 makes punishable.
+* `attempt6_n5_needs_complaint`: depends on the reading. Art. 6 n.º 6 says that «A tentativa é
+  punível, salvo nos casos previstos nos n.os 2 e 3», which includes the attempt at the n.º 5 crime
+  (1–5 years), and n.º 7 that «Nos casos previstos nos n.os 1, 4 e 6 o procedimento penal depende de
+  queixa».
+  - the cases of n.º 6 are all the attempts that it punishes: the attempt at the n.º 5 crime depends
+    on a complaint and the completed crime does not;
+  - n.º 7 only covers the attempt at the crimes that already depend on a complaint (n.ºs 1 and 4):
+    the attempt at n.º 5 follows the completed crime. No defect.
   (Art. 4 n.ºs 2 and 6 give the same result for the n.º 5 crime under the `wide` reading of n.º 2.)
 
 ## Notes (not findings)
@@ -292,7 +296,9 @@ and 6 (the punishable attempts). -/
 def queixa6 (f : Facto6) (tentativa : Bool) : Bool :=
   if tentativa then attempt6 f else caso6 f == 1 || caso6 f == 4
 
-/-- FINDING: the attempt at the n.º 5 crime depends on complaint, the consummated crime does not. -/
+/-- Finding that depends on the reading: if the cases of art. 6 n.º 6 are all the punishable
+attempts, the attempt at the n.º 5 crime depends on a complaint and the completed crime does not. No
+defect if n.º 7 only covers the attempt at the crimes that already depend on one. -/
 theorem attempt6_n5_needs_complaint (f : Facto6) (h : caso6 f = 5) :
     attempt6 f = true ∧ queixa6 f true = true ∧ queixa6 f false = false := by
   simp [attempt6, queixa6, h]
