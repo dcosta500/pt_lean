@@ -41,13 +41,14 @@ Annex (`[anexo]`): 4 (alvará), 5 (validity of the alvará), 6 (título de regis
 * Art. 25: the 22 days run from the event (from the knowledge for n.º 1 d)); for n.º 2 b) from the request.
 
 ## Findings
-* `prazo_17_vs_25`: the cessation of a technician of the company is a change in a condition of art. 9 that may change
-  the classification, which art. 25 n.º 1 a) requires to be communicated in 22 days; art. 17 n.º 2 requires the same
-  event to be communicated in 15 days. Only the 22-day duty is an offence (art. 37 n.º 3 h)); art. 17 n.º 2 is not in the
-  lists of art. 37. Depends on reading "alterações nas condições de ingresso e permanência previstas nos artigos 8.º,
-  9.º e 10.º" as covering the loss of a technician. Taking art. 17 as the special rule gives 15 days, but then its
-  breach has no sanction.
+None. The annex republishes DL 12/2004, which Lei 41/2015 art. 54.º a) revoked («São revogados: a) O
+Decreto-Lei n.º 12/2004, de 9 de janeiro»); the DB prints it here without that mark.
 
+## Notes (not findings)
+* `prazo_17_vs_25`: the cessation of a technician of the company is a change in a condition of art.
+  9 that may change the classification, which art. 25 n.º 1 a) requires to be communicated in 22
+  days; art. 17 n.º 2 requires the same event to be communicated in 15 days. Withdrawn as a finding:
+  it concerns the revoked regime.
 ## Observations (not claimed as errors)
 * `portarias_sem_lacuna`, `portarias_disjuntas`: the annual class tables (31 October, 1 February to 31 January)
   cover every date once; art. 5's 31 January is the last day of a table.
@@ -575,8 +576,9 @@ def communicationInTime25 (d : Duty25) (trigger submitted : Nat) : Prop :=
   | some p => submitted ≤ trigger + p
   | none => True
 
-/-- The finding of art. 17 against art. 25: between day 16 and day 22 after the cessation of a technician, a communication
-is in time for art. 25 n.º 1 a) and late for art. 17 n.º 2. -/
+/-- Art. 17 against art. 25 (not a finding: the regime was revoked by Lei 41/2015): between day 16
+and day 22 after the cessation of a technician, a communication is in time for art. 25 n.º 1 a) and
+late for art. 17 n.º 2. -/
 theorem prazo_17_vs_25 (occ sub : Nat) (h1 : occ + 15 < sub) (h2 : sub ≤ occ + 22) :
     communicationInTime25 Duty25.n1a occ sub ∧ ¬ communicationOk17 occ sub true := by
   refine ⟨?_, ?_⟩

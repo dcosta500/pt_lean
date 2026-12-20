@@ -51,9 +51,10 @@ takes three quarters or one half, the result is in quarters of the unit, so that
   (`art336_duas_relacoes`, `art336_cinco_ou_mais`, `art336_so_tres_ou_quatro`). The words "em vez da segunda ou terceira
   velocidades" refer to a second-gear case that the text does not contain. Art. 309 n.º 5 b) has the second gear for
   motorcycles with up to four ratios.
-* Art. 342 n.º 3 b): "dimensão nominal das malhas de 250 mm". With that mesh, material whose pieces all pass through a 25 cm
-  opening always fails (`art342_peneira_250mm_impossivel`). Art. 315 n.º 3 b), the same test for motorcycles, has
-  250 micrometres. Art. 289 n.º 3 b) repeats the "mm".
+* Art. 342 n.º 3 b) has a wrong unit: «uma dimensão nominal das malhas de 250 mm», while art. 315
+  n.º 3 b), the same test for motorcycles, has «250 (mi)m». Art. 289 n.º 3 b) repeats the «mm». It
+  is not claimed that the material always fails: `art342_peneira_250mm_impossivel` shows what the
+  printed unit gives to the letter, for pieces that all pass through a 25 cm opening.
 * Art. 386 z) raises point C to 500 mm when S is "não superior a 280 mm" and the manufacturer uses BR = 260 mm + 0,8 S,
   but art. 391 n.º 4 allows that formula only when S is equal to or greater than 280 mm. The two meet only at
   S = 280 mm (`art386z_so_em_280`).
@@ -547,7 +548,8 @@ def materiaisFibrososPermitidos (amianto mantidosNoLugar : Bool) (ruidoSemFibras
   amianto = false ∧ mantidosNoLugar = true ∧
   ((respeitaLimite ruidoSemFibras limite279 ∧ fibrasOk malhaImpressa e) ∨ art343)
 
-/-- Finding: if every piece passes through a 250 mm opening, the printed requirement cannot be met. -/
+/-- Finding, a wrong unit: with the printed 250 mm, the requirement cannot be met when every piece
+passes through a 250 mm opening. With the micrometres of art. 315 the test is an ordinary one. -/
 theorem art342_peneira_250mm_impossivel (l : List Fragmento) (h : ∀ f ∈ l, f.abertura ≤ mm 250)
     (hm : 0 < massaTotal l) : ¬ retencao98 malhaImpressa l := by
   have : l.filter (fun f => malhaImpressa < f.abertura) = [] := by

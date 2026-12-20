@@ -40,16 +40,26 @@ millilux, angles minutes of arc, hardness whole shore A degrees. Everything is m
 * 119 n.º 1 "quer ... quer" is read as a limit with respect to both projections.
 
 ## Findings
-* 87 n.º 5 / n.º 8: for a headlamp approved only for the passing beam, n.º 5 requires n.os 1 and 2 of artigo 88 (which
-  regulate the driving beam) and n.º 8 says that they do not apply (`n5_contra_n8`).
+* 87 n.º 5 / n.º 8 (`n5_contra_n8`): depends on the reading. For a headlamp approved only for the
+  passing beam, n.º 5 asks for «as prescrições dos n.os 10 a 12 do presente artigo e dos n.os 1 e 2
+  do artigo 88.º», and n.º 8 says that the latter «não é aplicável» to it.
+  - the two numbers rule the same lamp: one requires the values of the driving beam and the other
+    does not;
+  - n.º 8 is the special rule for these lamps and prevails; and art. 88 n.º 1 only addresses lamps
+    «concebidos para emitir um feixe de estrada e um feixe de cruzamento» and those «que apenas
+    emitam um feixe de estrada», so the reference in n.º 5 asks nothing of a lamp with the passing
+    beam only. No defect.
 * 87 n.º 4 c): for left-hand traffic the points are "75L e 50R", on different sides of vv; the twin rule 79 n.º 4 d)
   has "75L e 50L" (`espelho_79`, `espelho_87_falha`).
 * 91 c) refers to the measuring points "especificados n.º 7 do artigo 87.º", which is about
   realignment and has none (`remissao_91c_vazia`). The text does not say which provision is meant:
   c) is about the driving beam ("feixe de estrada"), whose photometric values are in artigo 88.º n.º
   2 (anexo LXXVII n.º 9), while n.os 10 to 12 of artigo 87.º concern the passing beam.
-* 82 c) / f) and 91 c) / f): c) sets conditions for disregarding the reference mark and f) disregards it always
-  (`alinea_c_inutil`).
+* 82 c) / f) and 91 c) / f) (`alinea_c_inutil`): depends on the reading. C) sets conditions, «para o
+  feixe de estrada», for which «não se toma em consideração a marca de referência»; f) says «A marca
+  de referência não é tomada em consideração».
+  - f) is general: the mark is always disregarded, and c) has no use;
+  - c) rules the driving beam and f) what is left, the passing beam. No defect.
 
 ## Left out
 The table of 85 and the annexes; how artigos 127 and 128 test the mirrors; the content of artigo 88 beyond its use here.
@@ -250,8 +260,9 @@ in c) the points are said to be those of artigo 87 n.º 7 (see `pontosDoNumero`)
 def inspeccao91 (t : Escalao) (amostra : List Inspeccao) : Prop :=
   ∀ i ∈ amostra, i.defeitoEvidente = false → satisfazInspeccao i t
 
-/-- FINDING (82 and 91, c) and f)): with "A marca de referência não é tomada em consideração" (f), the mark is
-disregarded whether or not the conditions of c) are met; without f), it would depend on them. -/
+/-- FINDING that depends on the reading (82 and 91, c) and f)): if f) («A marca de referência não é
+tomada em consideração») is general, the mark is disregarded whether or not the conditions of c) are
+met; without f), it would depend on them. No defect if c) rules the driving beam and f) the rest. -/
 theorem alinea_c_inutil (e : EstradaC) :
     marcaDesconsiderada true e ∧ (marcaDesconsiderada false e ↔ condicaoC e) := by
   simp [marcaDesconsiderada]
@@ -470,12 +481,14 @@ theorem aprovado_iff (req : Farol87 → Alinhamento → Prop) (f : Farol87) :
     · exact h
   · exact Or.inr
 
-/-- FINDING (87 n.º 5 / n.º 8). n.º 5: "se a homologação tiver sido pedida apenas para o feixe de cruzamento, o farol só tem
-de satisfazer as prescrições dos n.os 10 a 12 ... e dos n.os 1 e 2 do artigo 88.º"; n.º 8: the latter "não é
-aplicável aos faróis destinados a satisfazer os requisitos ... apenas no que se refere ao feixe de cruzamento".
-For every lamp with both beams the two agree; for a lamp with the passing beam only they differ exactly when the
-passing beam is right and the driving-beam requirements are not met. Such a lamp, if it never meets them,
-passes under n.º 8 and fails under n.º 5. -/
+/-- FINDING that depends on the reading (87 n.º 5 / n.º 8). n.º 5: "se a homologação tiver sido
+pedida apenas para o feixe de cruzamento, o farol só tem de satisfazer as prescrições dos n.os 10 a
+12 ... e dos n.os 1 e 2 do artigo 88.º"; n.º 8: the latter "não é aplicável aos faróis destinados a
+satisfazer os requisitos ... apenas no que se refere ao feixe de cruzamento". For every lamp with
+both beams the two agree; for a lamp with the passing beam only they differ exactly when the passing
+beam is right and the driving-beam requirements are not met. Such a lamp, if it never meets them,
+passes under n.º 8 and fails under n.º 5. No defect if n.º 8 prevails as the special rule, or if
+art. 88 asks nothing of such a lamp. -/
 theorem n5_contra_n8 (f : Farol87) :
     (f.soCruzamento = false → ∀ a, (exigido f a ↔ exigidoLetraN5 f a)) ∧
     (f.soCruzamento = true → ∀ a, ((exigido f a ∧ ¬ exigidoLetraN5 f a) ↔

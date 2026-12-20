@@ -33,10 +33,12 @@ speeds in r.p.m., sound levels in tenths of dB(A), pressures in mbar, frequencie
   layout of three outlets is then covered by neither (`outlets_mixed_layout`); with two outlets this cannot happen.
 
 ## Findings
-* 289 n.º 3 b) asks that 98 % of the fibre be retained by a sieve with a mesh of "250 mm"; art. 315, the same rule for
-  motorcycles, says "250 (mi)m". Literally, no material whose fibres are 250 mm or less can pass
-  (`moped_sieve_rejects_ordinary_fibre`), and the same material can be lawful for a motorcycle and fail for a moped
-  (`same_fibre_motorcycle_yes_moped_no`). Only the alternative of art. 290 is left.
+* 289 n.º 3 b) has a wrong unit: 98 % of the fibre must be retained by a sieve with «uma dimensão
+  nominal das malhas de 250 mm», while art. 315 n.º 3 b), the same test for motorcycles, says «250
+  (mi)m»; art. 342 n.º 3 b) repeats the «mm». It is not claimed that only the alternative of art.
+  290 is left for mopeds: the theorems show what the printed unit gives to the letter
+  (`moped_sieve_rejects_ordinary_fibre`, and `same_fibre_motorcycle_yes_moped_no` for the same
+  material under both articles), and that is why it cannot be the right one.
 * 272 n.º 2 puts the stripline "a 2 mm de distância das respectivas paredes" of the chamber, while n.º 6 puts the
   accessory equipment, "nomeadamente no solo da câmara isoladora", 1 m from the stripline longitudinally. Both cannot
   hold inside one chamber (`stripline_chamber_cannot_hold_accessory`). Depends on reading 2 mm as the actual distance,
@@ -771,8 +773,9 @@ def motorcycleFibrousOk (x : FibrousSilencer) (limit279 : Int) (conditionedUnder
   x.containsAsbestos = false ∧ x.heldInPlace = true ∧
   ((x.levelWithoutFibre ≤ limit279 ∧ fibreOk motorcycleMesh x.tests) ∨ conditionedUnder316)
 
-/-- **Finding.** With the mesh written in art. 289, material whose fibres are all 250 mm or smaller always fails the test, so the
-silencer is lawful only through the conditioning of art. 290. -/
+/-- **Finding**, a wrong unit: with the mesh printed in art. 289 («250 mm»), material whose fibres
+are all 250 mm or smaller would fail the test, and the silencer would be lawful only through the
+conditioning of art. 290. With the micrometres of art. 315 the test is an ordinary one. -/
 theorem moped_sieve_rejects_ordinary_fibre (x : FibrousSilencer) (limit : Int) (p : Prop)
     (hs : ∀ d ∈ x.tests.sizes, d ≤ 250000) (h : mopedFibrousOk x limit p) : p := by
   obtain ⟨_, _, h | h⟩ := h
@@ -806,7 +809,8 @@ def sampleFibre : FibreTests where
   lossPermille := 50
   washedAndDried105For1h := true
 
-/-- **Finding.** The same material can comply with art. 315 for motorcycles and fail art. 289 for mopeds, because of the mesh alone. -/
+/-- The same wrong unit: to the letter, one material complies with art. 315 for motorcycles and
+fails art. 289 for mopeds, because of the mesh alone. -/
 theorem same_fibre_motorcycle_yes_moped_no : fibreOk motorcycleMesh sampleFibre ∧ ¬ fibreOk mopedMesh sampleFibre := by
   constructor <;> simp [fibreOk, sampleFibre, within, retained, motorcycleMesh, mopedMesh]
 
