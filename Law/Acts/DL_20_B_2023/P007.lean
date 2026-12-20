@@ -54,11 +54,17 @@ import Law.Prazos.Counting
 * Art. 25 dates are on article numbers (14-A counted as 14, 21-A as 21).
 
 ## Findings
-* `quebra_branch_dead`: art. 14 n.º 1 c) admits borrowers whose income is above the sixth-bracket ceiling if a drop
-  of more than 20 % brings it under the ceiling, but the chapeau of n.º 1 requires them to be beneficiaries "nos termos
-  do artigo 4.º", and art. 4 n.º 1 c) requires annual income (last available tax period, art. 5 n.º 1 or art. 14 n.º 2)
-  <= the same ceiling. For any IRS filer (art. 4 n.º 1 route) the drop branch can never be used. It stays reachable
-  only for non-filers (art. 4 n.º 2-3) who still have an older assessment above the ceiling.
+* `quebra_branch_dead`: depends on the reading. Art. 14 n.º 1 c) admits borrowers whose income is
+  above the sixth-bracket ceiling if a drop of more than 20 % brings it under the ceiling, but the
+  chapeau of n.º 1 asks for «beneficiários, nos termos do artigo 4.º», and art. 4 n.º 1 c) requires
+  an annual income up to the same ceiling.
+  - cumulative: the income test of art. 4 also applies, so for an IRS filer, with the same income in
+    both tests, the drop branch can never be used. It stays reachable for non-filers (art. 4
+    n.º 2-3) with an older assessment above the ceiling (`quebra_branch_live_nonfiler`);
+  - art. 14 as a special rule: n.º 1 c) sets the income test of this support, with its own
+    definition of income in n.º 2 («Para efeitos do presente apoio»), and replaces that of art. 4.
+    The drop branch then works, and there is no defect.
+  The theorem encodes the first. Art. 14 lapsed on 31 December 2024 (art. 25 n.º 3).
 
 ## Notes (not findings)
 * `threshold_cliff`, `cliff_example`: the eligibility threshold (35 % of annual income, 12 rents) and the support
@@ -446,8 +452,9 @@ def borrowerEligible (c6 ias : Cents) (h : Household) (r : Route) (regular : Boo
     (prev current wealth : Cents) : Bool :=
   beneficiary c6 h r && regular && incomeTest14 c6 prev current && wealthOk ias wealth
 
-/-- FINDING: for an IRS filer whose art. 4 income is the same last-assessment figure, the drop branch of art. 14 n.º 1
-c) changes nothing: eligibility equals the plain ceiling test. -/
+/-- Finding that depends on the reading: if the income test of art. 4 also applies, then for an IRS
+filer with the same income in both tests the drop branch of art. 14 n.º 1 c) changes nothing. If
+art. 14 n.º 1 c) replaces that test, the branch works. -/
 theorem quebra_branch_dead (c6 ias : Cents) (h : Household) (y : Cents) (regular : Bool) (cur w : Cents) :
     borrowerEligible c6 ias h (.irs y) regular y cur w =
       (beneficiary c6 h (.irs y) && regular && decide (y ≤ c6) && wealthOk ias w) := by

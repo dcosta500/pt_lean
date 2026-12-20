@@ -34,10 +34,16 @@ regime: 4 years, 30 days, 1 year).
   tenha duração superior" is the minimum of the remaining term and 48 months.
 
 ## Findings
-* 35 n.º 2 against 16 n.º 2 c): art. 35 n.º 2 allows a «suspensão das licenças ... por um período máximo de dois
-  anos», but art. 16 n.º 2 c) cancels the licence «quando se verifique uma suspensão das mesmas por prazo superior a
-  três meses». Every suspension sanction between 3 months (exclusive) and 2 years becomes a cancellation, so the
-  2-year ceiling only ever produces a cancellation above 3 months (`suspensao_longa_cancela`).
+* 35 n.º 2 against 16 n.º 2 c) (`suspensao_longa_cancela`): depends on the reading. Art. 35 n.º 2
+  allows a «suspensão das licenças de assistência em escala, por um período máximo de dois anos»,
+  and art. 16 n.º 2 c) cancels the licence «quando se verifique uma suspensão das mesmas por prazo
+  superior a três meses».
+  - 16 n.º 2 c) as automatic and about the length of the suspension imposed, as modelled here: every
+    suspension of more than three months, a temporary sanction, ends the licence, and the two years
+    never work as a suspension;
+  - the two rules as steps of one regime: up to three months the licence survives, above that it is
+    lost and has to be requested again, and the two years are only the general ceiling of these
+    sanctions (DL 433/82 art. 21 n.º 2). No defect.
 * 23 n.º 5 refers to the cargo thresholds «nos n.os 1 e 6 do artigo 22.º»; n.º 6 («pode adiar a
   vigência do disposto no n.º 5») has no threshold, the 2001 cargo threshold being in n.º 7 (art. 23
   n.º 2 itself cites «os limiares do n.º 7 do artigo 22.º»). The finding is that wrong reference.
@@ -305,7 +311,9 @@ def equipmentForfeited (al : Char) (ceasedWithinHours : Option Nat) : Bool :=
     | some h => h > 48
     | none => true
 
-/-- Finding: any suspension sanction allowed by 35 n.º 2 that exceeds three months cancels the licence (16 n.º 2 c)). -/
+/-- Finding that depends on the reading: if 16 n.º 2 c) is automatic and about the length of the
+suspension imposed, any suspension allowed by 35 n.º 2 that exceeds three months cancels the
+licence. -/
 theorem suspensao_longa_cancela (n : Nat) (al : Char) (m : Nat)
     (_ : suspensionAllowed n al m = true) (h3 : m > 3) (rl lb hr : Bool) :
     cancelled rl lb m hr = true := by

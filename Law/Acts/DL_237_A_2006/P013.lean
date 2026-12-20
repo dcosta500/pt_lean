@@ -71,14 +71,15 @@ import Law.Idades.Ages
   às necessárias alterações ao Regulamento da Nacionalidade Portuguesa […] no prazo de 90 dias a
   contar da publicação da presente lei») provides for the interval until the Regulamento is adapted,
   art. 7 n.º 2 keeps the earlier Lei only for the pending procedures, and for the new ones the Lei
-  prevails. What remains is that the Regulamento has not yet been adapted
-  (`lo1_2026_deadline_lapsed`).
+  prevails.
+* `lo1_2026_deadline_lapsed` is only a date: the 90 days of LO 1/2026 art. 4 ended on 2026-08-16. It
+  is not a finding. A delay of the Government would not be a defect of the text, and the DB, which
+  has no amendment of the Regulamento after 2023-10-29, does not prove that there is none.
 
 ## Findings
-* The regulation was not adapted to LO 1/2026. LO 1/2026 art. 4 required the Government to amend the Regulamento
-  "no prazo de 90 dias a contar da publicação" (published 2026-05-18, deadline 2026-08-16, `lo1_2026_deadline_lapsed`);
-  the DB text of the anexo is still the 2022/2023 version. For procedures started after 2026-05-19 (LO 1/2026 art. 7
-  n.º 2 keeps the old law only for pending ones) the regulation contradicts the Lei it implements:
+* The text of the anexo in the DB has no amendment after 2023-10-29, so it does not take LO 1/2026
+  into account. For procedures started after 2026-05-19 (LO 1/2026 art. 7 n.º 2 keeps the old law
+  only for pending ones) the regulation contradicts the Lei it implements:
   - art. 10 n.º 1 attributes nationality, without any declaration, on one year of residence of a parent regardless of
     title, while Lei art. 1 n.º 1 f) requires a declaration and five years of legal residence (`art10_vs_lei_1f`);
   - art. 19 n.º 1 b) requires five years of legal residence, the Lei 7 or 10 (`art19_vs_lei_6_1b`);

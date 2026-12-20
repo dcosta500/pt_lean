@@ -33,10 +33,12 @@ import Law.Common
 * Judgment facts ("sempre que necessário", "gravidade da infracção e da culpa", "de imediato") are `Bool` inputs.
 
 ## FINDINGS
-* `art26_double_class`, `only_art26_ambiguous`: art. 29 classifies "O incumprimento do disposto no artigo 26.º"
-  both as grave (n.º 3 j)) and as muito grave (n.º 4 c)), in identical words. Every other listed breach falls in
-  exactly one class. The two frames are disjoint except at their shared boundary (`art26_frames_disjoint`), so a
-  breach of art. 26 (data protection, confidentiality) has no determinate coima frame.
+* `art26_double_class`: art. 29 classifies «O incumprimento do disposto no artigo 26.º» both as
+  grave (n.º 3 j)) and as muito grave (n.º 4 c)), in identical words. The two frames are disjoint
+  except at their shared boundary (`art26_frames_disjoint`), so the text gives no single coima frame
+  for a breach of art. 26 (data protection, confidentiality), and whoever applies it has to choose.
+  DL 185/2015, which amended art. 29, is not in the DB, so the origin of the repetition is not
+  confirmed.
 
 ## Notes (not findings)
 * Art. 8 n.º 4 requires a delegate to hold the n.º 2 qualifications even when the responsible person was chosen
@@ -44,8 +46,10 @@ import Law.Common
   (`fallback_blocks_delegation`), and a delegate may need to be more qualified than the delegator.
 * Art. 29 n.º 3 p) penalizes not sending the art. 28 n.º 1 activity report, but art. 28 n.º 1 sets no deadline.
 * Art. 29 n.º 4 b) makes breach of "artigo 11.º" muito grave although its n.º 2 is a duty of the DGS itself.
-* Art. 29 lists art. 17 in three classes, but each time with different paragraphs of anexo VI parte A; those
-  paragraphs are modelled as numbers (n.º 1, 10, 11 leve; 2–6, 8, 9 grave; 7 muito grave); n.º 12+ unclassified.
+* Art. 29 lists art. 17 in three classes, but each time with different paragraphs of anexo VI parte
+  A; those paragraphs are modelled as numbers (n.º 1, 10, 11 leve; 2–6, 8, 9 grave; 7 muito grave);
+  n.º 12+ unclassified. `only_art26_ambiguous` (art. 26 is the only breach with two classes) holds
+  only with this reading of art. 17, so it is not part of the finding.
 * Class boundaries touch: leve max = grave natural min (500 €), grave natural max = muito grave natural min (1 500 €),
   grave legal max = muito grave legal min (15 000 €).
 * Arts. 6 n.ºs 3–5, 11 n.ºs 1 and 3, 14 n.ºs 1–6 are qualitative duties without a decidable parameter; they are
@@ -227,7 +231,8 @@ def classes : Breach → List Gravity
 /-- **Finding.** Breach of art. 26 is classified both grave (n.º 3 j)) and muito grave (n.º 4 c)). -/
 theorem art26_double_class : Gravity.grave ∈ classes .art26 ∧ Gravity.muitoGrave ∈ classes .art26 := by decide
 
-/-- Art. 26 is the only listed breach with more than one class. -/
+/-- With art. 17 read by the paragraph numbers of anexo VI, as modelled in `classes`, art. 26 is the
+only listed breach with more than one class. -/
 theorem only_art26_ambiguous (b : Breach) (h : 1 < (classes b).length) : b = .art26 := by
   cases b with
   | art26 => rfl

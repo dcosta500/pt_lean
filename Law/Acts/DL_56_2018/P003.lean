@@ -45,10 +45,18 @@ All have vigor 1900-01-01 in the DB.
   Art. 147 n.º 9: two readings when both alíneas apply (`art147_9Cumulative`, `art147_9Alternative`).
 
 ## Findings
-* `art144_third_value_tie_abs`, `art144_third_value_tie_rel`: art. 144 n.º 6 does not say what happens when two different pairs of
-  valuations are equally close and the third valuation is not the average of the first two.
-* `art147_9_overlap`: art. 147 n.º 9 a) and b) both apply to a private-subscription AIF directed exclusively to professionals
-  that is not closed-end; the text does not say whether the agreement of all participants and the 75 % assembly approval are cumulative.
+None. Anexo II republishes the RGOIC, which DL 27/2023 art. 9.º a) revoked («São revogados: a) O
+RGOIC»), in force since 2023-05-29; the DB prints it here without that mark.
+
+## Notes (not findings)
+* `art144_third_value_tie_abs`, `art144_third_value_tie_rel`: art. 144 n.º 6 does not say what
+  happens when two different pairs of valuations are equally close and the third valuation is not
+  the average of the first two. Withdrawn as a finding: it concerns the text of the revoked RGOIC.
+  DL 161/2019 art. 18 n.º 7 has the same sentence.
+* `art147_9_overlap`: if «que sejam de tipo fechado» in art. 147 n.º 9 b) qualifies only its second
+  term, a) and b) both apply to a private-subscription AIF directed exclusively to professionals
+  that is not closed-end. Withdrawn as a finding: it concerns the same revoked text, and the «ou»
+  between a) and b) can be read as making either one enough.
 
 ## Left out
 Art. 98 n.º 7, 99 n.ºs 2 to 5, 108 n.º 5 (referral to ESMA: powers, no decidable condition); art. 111 n.ºs 6 and 8 and art. 113 n.º 3
@@ -671,12 +679,15 @@ theorem art144_third_equals_average : art144ThirdCandidates absLess 100 200 150 
 
 theorem art144_third_picks_closest_pair : art144ThirdCandidates absLess 100 200 110 = [210] := by decide
 
-/-- Finding (absolute closeness): valuations 100, 200 and 300 are in arithmetic progression, so the pairs (100, 200) and (200, 300) are equally close; the third value is not the average of the first two, and the text gives two values (150 and 250). -/
+/-- Absolute closeness: valuations 100, 200 and 300 are in arithmetic progression, so the pairs
+(100, 200) and (200, 300) are equally close; the third value is not the average of the first two,
+and the text gives two values (150 and 250). -/
 theorem art144_third_value_tie_abs :
     art144ThirdValuerRequired 100 200 = true ∧ art144ThirdCandidates absLess 100 200 300 = [300, 500] ∧
     art144Determinate absLess 100 200 300 = false := by decide
 
-/-- Finding (relative closeness, as in n.º 5): valuations 100, 200 and 400 have a relative gap of 100 % between 100 and 200 and between 200 and 400, so again two admissible values (150 and 300). -/
+/-- Relative closeness, as in n.º 5: valuations 100, 200 and 400 have a relative gap of 100 %
+between 100 and 200 and between 200 and 400, so again two admissible values (150 and 300). -/
 theorem art144_third_value_tie_rel :
     art144ThirdValuerRequired 100 200 = true ∧ art144ThirdCandidates relLess 100 200 400 = [300, 600] ∧
     art144Determinate relLess 100 200 400 = false := by decide
@@ -852,7 +863,9 @@ def art147_9Cumulative (p : AifProfile) (agreementOfAll : Bool) (assemblyOk : Bo
 def art147_9Alternative (p : AifProfile) (agreementOfAll : Bool) (assemblyOk : Bool) : Option Bool :=
   if p.alineaA || p.alineaB then some ((p.alineaA && agreementOfAll) || (p.alineaB && assemblyOk)) else none
 
-/-- Finding: a private-subscription AIF directed exclusively to professionals and not closed-end falls under both alíneas of n.º 9, and the two readings of how they combine differ (agreement of all participants alone). -/
+/-- As modelled, a private-subscription AIF directed exclusively to professionals and not closed-end
+falls under both alíneas of n.º 9, and the two readings of how they combine differ (agreement of all
+participants alone). -/
 theorem art147_9_overlap :
     (⟨true, true, false⟩ : AifProfile).alineaA = true ∧ (⟨true, true, false⟩ : AifProfile).alineaB = true ∧
     art147_9Cumulative ⟨true, true, false⟩ true false = some false ∧ art147_9Alternative ⟨true, true, false⟩ true false = some true := by

@@ -35,14 +35,16 @@ by end of Q1, certified accounts by end of 1st semester), 88 (grounds for cassa�
 * Judgment matters (gravity, force majeure, reiterated breach, "adequado") are Bool inputs.
 
 ## Findings
-* Art. 88 n.º 1 j) «A suspensão da actividade por um período superior a um mês» collides with another
-  alínea whichever way "suspensão da actividade" is read:
-  - read as the manager stopping the activity (cf. art. 80 n.º 3), it covers every interruption of f), which
-    carries the exception «salvo por motivo de força maior»: `j_overrides_force_majeure` (f ⇒ j, and j holds
-    under force majeure where f does not) — the exception never prevents the ground arising;
-  - read as an administrative suspension of the licence (art. 87), j) fires after one month while b)
-    requires the grounds of the suspension to persist «por um período superior a dois meses»:
-    `j_preempts_b` (b ⇒ j; j already holds at any date in (start+1 month, start+2 months]).
+* Art. 88 n.º 1 j), «A suspensão da actividade por um período superior a um mês»: depends on what
+  «suspensão da actividade» means.
+  - the same stoppage as the «interrupção da actividade» of f): j) has no exception, so it makes the
+    «salvo por motivo de força maior» of f) useless (`j_overrides_force_majeure`);
+  - the administrative suspension of the licence (art. 87): j) applies after one month, while b)
+    asks for the grounds of the suspension to last «por um período superior a dois meses», so b)
+    adds nothing (`j_preempts_b`). Against this reading, art. 73 n.º 3 counts on the period of b),
+    and the act calls that measure «suspensão da licença»;
+  - a stoppage decided by the manager (art. 80 n.º 3), while f) covers any stoppage in fact, or the
+    «suspensão da laboração» of art. 94 n.º 1: j) is different from both b) and f). No defect.
 
 ## Notes (not findings)
 * Art. 78 n.º 5 lets the coordinator opt for more licences when the expansion project is unacceptable, i.e. also
@@ -294,9 +296,8 @@ theorem exceedsMonths_mono {s : Option Date} {j k : Nat} {now : Date} (h : j < k
     show (addMonths d j).key < now.key
     exact Nat.lt_trans this hk
 
-/-- FINDING (reading M: j) covers the manager's own stoppage, i.e. the same period as f)). Any f) ground is a
-j) ground, and with force majeure j) still fires where f) does not: the exception of f) never prevents the
-ground. -/
+/-- Finding that depends on the reading: if j) and f) are about the same stoppage (`hM`), any f)
+ground is a j) ground, and with force majeure j) still applies where f) does not. -/
 theorem j_overrides_force_majeure (f : CassacaoFacts) (now : Date)
     (hM : f.activitySuspendedSince = f.interruptedSince) :
     (groundF f now = true → groundJ f now = true) ∧
@@ -307,8 +308,9 @@ theorem j_overrides_force_majeure (f : CassacaoFacts) (now : Date)
     simp [groundJ, hM, h.2]
   · simp [groundF, groundJ, hM, hfm, he]
 
-/-- FINDING (reading A: j) is the administrative suspension of art. 87, ongoing while its grounds persist).
-Every b) ground is already a j) ground, and j) fires one month earlier: b)'s two-month period never matters. -/
+/-- Finding that depends on the reading: if j) is the administrative suspension of art. 87, ongoing
+while its grounds persist (`hA`), every b) ground is already a j) ground. Art. 73 n.º 3 speaks
+against this reading. -/
 theorem j_preempts_b (f : CassacaoFacts) (now : Date)
     (hA : f.activitySuspendedSince = f.suspendedSince) :
     groundB f now = true → groundJ f now = true := by
