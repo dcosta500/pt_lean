@@ -49,10 +49,13 @@ Triaged: 121.º (the annex formula is missing from the DB), 126.º (no formula).
   respetiva autorização"; n.º 2 suspends this only during the month "contado a partir da publicação". Read literally, the
   transfer is opposable to the policyholders between the authorisation and the publication, stops being so for a month,
   and is so again afterwards. No provision of the section sets a time limit for the publication (181.º).
-* `inicio_com_prazo_do_acolhimento_em_curso`: in 186.º c) the two months run from the communication by the ASF; in 184.º
-  n.º 3 the host authority has two months from its *receipt*. If receipt is later, the branch may start before
-  the host authority's period to send the conditions ends. For branches in Portugal both run from receipt
-  (`inicio201_respeita_prazo`).
+* `inicio_com_prazo_do_acolhimento_em_curso`: depends on the reading. In 186.º c) the branch may
+  start «decorrido o prazo de dois meses a partir da comunicação referida no n.º 1 do artigo 184.º»;
+  in 184.º n.º 3 the host authority has two months «a contar da data da receção da comunicação».
+  - «a partir da comunicação» is its sending: if it is received later, the branch may start before
+    the host authority's period to send the conditions ends;
+  - «a partir da comunicação» is its receipt, so that the two months are those of 184.º n.º 3, as
+    for branches in Portugal, where both run from receipt (`inicio201_respeita_prazo`). No defect.
 * `criador_mercado_contado_iff`, `criador_mercado_inversao`: 166.º n.º 6 d) leaves out the holdings of market makers "que
   atinjam ou ultrapassem 5 %". Read literally, a holding below 5 % counts and a larger one does not, so that buying
   more shares can end a qualifying holding. This depends on the literal reading (the intended rule may be the opposite);
@@ -606,9 +609,11 @@ def podeIniciar186 (comunicacao condicoesRecebidasASF semCondicoesRecebidaEmpres
   comunicacao.any fun c =>
     ocorreu condicoesRecebidasASF t || ocorreu semCondicoesRecebidaEmpresa t || decorridos c 2 t
 
-/-- FINDING (184.º n.º 3 against 186.º c)). Whenever the communication is received late enough for the two periods to end on
-different days, the branch may already have started on the last day of the host authority's period, on which the
-authority may still validly send the conditions. -/
+/-- Finding that depends on the reading (184.º n.º 3 against 186.º c)). With the period of 186.º c)
+counted from the sending, whenever the communication is received late enough for the two periods to
+end on different days, the branch may already have started on the last day of the host authority's
+period, on which the authority may still validly send the conditions. No defect if both periods run
+from the receipt. -/
 theorem inicio_com_prazo_do_acolhimento_em_curso (com rec : Date) (h : addMonths com 2 < addMonths rec 2) :
     podeIniciar186 (some com) none none (addMonths rec 2) = true ∧
     condicoesTempestivas184 rec (addMonths rec 2) = true := by

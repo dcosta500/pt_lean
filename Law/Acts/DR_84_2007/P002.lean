@@ -31,23 +31,36 @@ period), 61 (permit without a residence visa, one file per alínea of Lei 23/200
 * The exemption of children under 16 (53 n.º 5) is applied where it is written, to article 53 (and 44 n.º 4 to article 44).
 
 ## Findings
-* `medical_extension_conflict`: 49 n.º 10 caps visa plus extension at one year expressly "Para efeitos da alínea e) do
-  n.º 1 e do n.º 2 do artigo 72.º", but n.º 2 of that article exists to allow extensions "para além dos limites
-  previstos no número anterior", naming temporary-stay visa holders in medical treatment. Every extension that n.º 2
-  adds is forbidden by the regulation, which ranks below the Act.
-* `researcher_silence_window`: 58-B n.º 2 turns 30 days of silence into a declaration confirming the researcher's
-  residence permit, with opposition grounds taken from the student article (91-A n.º 5); Lei 23/2007 article 91-C n.º 6
-  gives AIMA 90 days to decide that same request. Refusals on days 31 to 90 are timely under the Act and too late here.
-* `reflection_period_start`: 59 n.º 2 starts the reflection period with the communication to AIMA; Lei 23/2007 article
-  111 n.º 2 counts it from the request for cooperation or the victim's statement of will (or from being flagged as a
-  victim, a trigger the regulation omits). The two periods differ whenever the communication is not made the same day.
-* `first_cycle_graduate_gap`: Lei 23/2007 article 122 n.º 1 p) gives anyone who held a higher-education study permit and
-  finished a year to look for work; 61 n.º 18 only accepts proof of a 2nd or 3rd cycle or of a research project. A
-  licenciatura graduate without a job offer cannot complete the file under p), nor under o), which needs a work link.
-
+* `researcher_silence_window`: depends on the reading. 58-B n.º 2 turns 30 days without opposition
+  («Se no prazo de 30 dias a contar da data de apresentação do pedido») into a declaration
+  confirming the researcher's residence permit, with opposition grounds taken from the student
+  article (91-A n.º 5); Lei 23/2007 article 91-C n.º 6 lets AIMA communicate the decision on that
+  request «no prazo máximo de 90 dias».
+  - the declaration settles the request: a refusal on days 31 to 90 is timely under the Act and too
+    late under the regulation;
+  - the declaration is a provisional document for the time of waiting, and 30 days fit within a
+    maximum of 90: the request can still be refused under 91-C n.º 8 until day 90. No defect.
+* `first_cycle_graduate_gap`: depends on the reading. Lei 23/2007 article 122 n.º 1 p) gives a year
+  to look for work to whoever held a permit «para estudo em instituição de ensino superior»; 61 n.º
+  18 only accepts proof of a plan of studies «ao nível dos 2.º e 3.º ciclos do ensino superior» or
+  of a research project.
+  - p) covers every cycle: a licenciatura graduate without a job offer cannot complete the file
+    under p), nor under o), which needs a work link;
+  - o), which names the «1.º ciclo do ensino superior», is the rule for that cycle, and p) is for
+    the others, as the regulation says. No defect.
 ## Observations (not counted as findings)
-* `foreign_record_tension`: 53 n.º 4 asks every applicant without a visa for a foreign criminal record, while 61 n.ºs 1 e),
-  2 and 8 excuse alíneas a), b), c), d), f) and j). Article 61 is the special rule and resolves it.
+* `medical_extension_conflict`: 49 n.º 10 caps visa plus extension at one year, expressly also for
+  article 72 n.º 2 of Lei 23/2007, which allows extensions «para além dos limites previstos no
+  número anterior» and names the holders of a temporary stay for medical treatment. Not a finding:
+  the Act rules the exact case and prevails over the regulation, so the extension beyond one year is
+  possible.
+* `reflection_period_start`: 59 n.º 2 starts the reflection period with the communication to AIMA.
+  Not a finding: Lei 23/2007 article 111 n.º 2 fixes the start of the same period in the three cases
+  (the request for cooperation, the victim's statement of will, the flagging as a victim) and
+  prevails over the regulation.
+* `foreign_record_tension`: 53 n.º 4 asks every applicant without a visa for a foreign criminal
+  record, while 61 n.ºs 1 e), 2 and 8 excuse alíneas a), b), c), d), f) and j). Article 61 is the
+  special rule and resolves it.
 * `n27_vs_art77`: the one-year bar of 61 n.º 27 looks at the sentences imposed, cumulated; Lei 23/2007 article 77 n.º 1 g)
   looks at the penalty frame of each crime. Neither implies the other, so both have to be checked. n.º 27 also speaks of
   crimes "previsto no presente diploma", but the regulation defines none: the wording is that of Lei 23/2007 article 78.
@@ -441,8 +454,9 @@ def respeita49n10 (visto prorrogacao : Nat) : Prop := visto + prorrogacao ≤ 12
 residence permit is pending or in duly justified cases, namely medical treatment and those who accompany the patient. -/
 def lei72 (casoDoN2 : Bool) (prorrogacao : Nat) : Prop := prorrogacao ≤ 12 ∨ casoDoN2 = true
 
-/-- FINDING. Every extension that only n.º 2 of article 72 allows (over a year) breaks the cap of 49 n.º 10, whatever the
-length of the visa; and in an n.º 2 case the Act allows all the extensions the cap forbids. -/
+/-- Not a finding, since the Act prevails over the regulation. Every extension that only n.º 2 of
+article 72 allows (over a year) breaks the cap of 49 n.º 10, whatever the length of the visa; and in
+an n.º 2 case the Act allows all the extensions the cap forbids. -/
 theorem medical_extension_conflict (v p : Nat) :
     (lei72 true p ∧ ¬ lei72 false p → ¬ respeita49n10 v p) ∧
     ((lei72 true p ∧ ¬ respeita49n10 v p) ↔ 12 < v + p) := by
@@ -690,8 +704,9 @@ def declaracaoInvestigadorDevida (pedido : Nat) (oposicao : Option Nat) (hoje : 
 /-- Lei 23/2007 article 91-C n.º 6: the decision on the researcher's request is communicated within 90 days of filing. -/
 def decisaoTempestivaLei91C (pedido decisao : Nat) : Prop := pedido ≤ decisao ∧ decisao ≤ pedido + 90
 
-/-- FINDING. A refusal communicated on day `o` is timely under the Act, yet comes when the confirming declaration was
-already due under 58-B n.º 2, exactly for days 31 to 90 after filing. -/
+/-- Finding that depends on the reading. A refusal communicated on day `o` is timely under the Act,
+yet comes when the confirming declaration was already due under 58-B n.º 2, exactly for days 31 to
+90 after filing. No defect if the declaration is provisional and does not prevent the refusal. -/
 theorem researcher_silence_window (p o : Nat) :
     (decisaoTempestivaLei91C p o ∧ declaracaoInvestigadorDevida p (some o) o) ↔ p + 31 ≤ o ∧ o ≤ p + 90 := by
   simp [decisaoTempestivaLei91C, declaracaoInvestigadorDevida, oposicaoEmTempo]; omega
@@ -749,9 +764,10 @@ def passo59 (inicio : Nat) (vontadeInequivoca cooperacaoGenuina queixaGenuina : 
 period, which Lei 23/2007 sets at 30 days. -/
 def parecerEmTempo (inicio parecer : Nat) : Prop := inicio ≤ parecer ∧ parecer ≤ inicio + 30
 
-/-- FINDING. With signs of victimhood, regulation and Act give the same start exactly when the person cooperates (is not
-merely flagged) and AIMA is told on the day of the event. With a delay of `k` days the 60-day maximum counted by the
-regulation ends `k` days after the one of the Act. -/
+/-- Not a finding, since the Act prevails over the regulation. With signs of victimhood, regulation
+and Act give the same start exactly when the person cooperates (is not merely flagged) and AIMA is
+told on the day of the event. With a delay of `k` days the 60-day maximum counted by the regulation
+ends `k` days after the one of the Act. -/
 theorem reflection_period_start (g : Gatilho) (evento k : Nat) :
     (inicioReflexao g (evento + k) true = inicioReflexaoLei g evento ↔ g ≠ .sinalizadoComoVitima ∧ k = 0) ∧
     passo59 (evento + k) false false false false false false = .prorrogarReflexaoAte (evento + 60 + k) := by
@@ -866,8 +882,10 @@ def lei122p : Conclusao → Bool
   | .secundario => false
   | _ => true
 
-/-- FINDING. Among those whom article 122 n.º 1 p) covers, exactly the first-cycle graduates can never complete the file
-of 61 n.º 18; and without a work or service link they cannot complete that of alínea o) either. -/
+/-- Finding that depends on the reading. If article 122 n.º 1 p) covers every cycle, exactly the
+first-cycle graduates among those it covers can never complete the file of 61 n.º 18; and without a
+work or service link they cannot complete that of alínea o) either. No defect if o) is the rule for
+the first cycle and p) covers the others. -/
 theorem first_cycle_graduate_gap (c : Conclusao) (x : Factos61) (hx : x.conclusao = some c) :
     ((lei122p c = true ∧ ∀ g d, completo61 (.al .p) x g d = false) ↔ c = .primeiroCiclo) ∧
     (∀ g d, d .vinculoLaboralOuServicos = false → completo61 (.al .o) x g d = false) := by

@@ -54,11 +54,13 @@ committee), 7 (financial resources, minimum level), 8 (initial contributions), 9
   janeiro de 2020", c) "de 1 de janeiro de 2021 a 31 de dezembro de 2023". Nothing covers 1 February to 31 December
   2020, and n.º 10 / n.º 17 apply the 7-day deadline only from 1 January 2024 (`prazoTransitorio_lacuna_2020`,
   `prazoTransitorio_so_falha_em_2020`). Depends on reading n.º 10 as the only other source of a deadline before 2024.
-* Decreto art. 14 n.º 19: in the block on the Fundo de Garantia do Crédito Agrícola Mútuo (n.ºs 14 to 20), the advance
-  of EUR 10 000 within seven working days during the n.º 18 period is put on "o Fundo de Garantia de Depósitos", the
-  same body and the same period as n.º 12. Literally n.º 19 adds nothing and the Crédito Agrícola fund owes no advance
-  (`n19_literal_nada_acrescenta`, `n19_leituras_diferem`). Depends on reading "Fundo de Garantia de Depósitos"
-  literally; it may be a slip for the Crédito Agrícola fund.
+* Decreto art. 14 n.º 19 names the wrong fund. In the block on the Fundo de Garantia do Crédito
+  Agrícola Mútuo (n.ºs 14 to 20), it puts the advance of EUR 10 000 within seven working days,
+  during the period of n.º 18, on «o Fundo de Garantia de Depósitos»: the words of n.º 12, which
+  already gives that fund this duty (`n19_literal_nada_acrescenta`, `n19_leituras_diferem`). It is
+  not claimed that the Crédito Agrícola fund owes no advance: the place of the rule and its
+  reference to n.º 18, which is only about that fund, show that it is the one meant. The transition
+  period ended on 2023-12-31.
 
 ## Left out
 Revoked paragraphs (annex 13 n.º 1 e) to m), n.º 3), powers to regulate by aviso or portaria (5 n.º 11, 10 n.ºs 3 and 13),
@@ -813,7 +815,9 @@ theorem prazo_aplicavel_valores (d : Date) (n : Nat) (h : prazoDiasUteisAplicave
 example : prazoDiasUteisAplicavel (dt 2018 12 31) = some 20 ∧ prazoDiasUteisAplicavel (dt 2019 1 1) = some 15 ∧
     prazoDiasUteisAplicavel (dt 2021 1 1) = some 10 ∧ prazoDiasUteisAplicavel (dt 2024 1 1) = some 7 := by decide
 
-/-- Read literally, n.º 19 gives the Crédito Agrícola fund no advance duty. -/
+/-- Finding, the wrong fund: as written, n.º 19 puts the advance on the Fundo de Garantia de
+Depósitos, which already owes it under n.º 12. The place of the rule shows that the Crédito Agrícola
+fund is meant. -/
 theorem n19_literal_nada_acrescenta (d : Date) (s : Cents) (x : Fundo × Cents × Nat)
     (h : parcelaN19 .literal d s = some x) : x.1 = Fundo.garantiaDepositos := by
   unfold parcelaN19 at h

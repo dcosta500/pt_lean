@@ -45,10 +45,14 @@ profissionais, conselhos regionais and delegações distritais), 48 (assembleias
   10 % dos associados inscritos e votação favorável de dois terços destes". If "destes" means the associados inscritos
   (the nearest antecedent), the 10 % presence requirement can never bind (two thirds of all must vote in favour);
   if it means those present, the two requirements are independent. Depends on the reading of "destes".
-* `n21_covers_n11` / `n21_not_covered_by_n11`: art. 3 n.º 11 and n.º 21 both let candidates who finished a stage begun
-  under DL 88/2003 enrol within five (solicitadores) or three (agentes de execução) years, but n.º 11 also requires that
-  they "já reunissem as condições necessárias para a inscrição ou reinscrição" and n.º 21 does not. If both apply
-  cumulatively as in force, n.º 21 makes the extra condition of n.º 11 empty.
+* `n21_covers_n11` / `n21_not_covered_by_n11`: depends on the reading. Art. 3 n.º 11 and n.º 21 both
+  let candidates who finished a stage begun under DL 88/2003 enrol within five (solicitadores) or
+  three (agentes de execução) years, but n.º 11 also requires that «ao abrigo daquela legislação já
+  reunissem as condições necessárias para a inscrição ou reinscrição» and n.º 21 does not. Both
+  periods, counted from the entry into force of the Estatuto, are over.
+  - both numbers rule the same candidates: n.º 21 makes the extra condition of n.º 11 empty;
+  - n.º 11 is for those who already met the conditions of the old law, and n.º 21 only opens the
+    period to those who finished the stage and still have to meet the other conditions. No defect.
 * `art55f_vs_art53`: art. 55 f) has the delegações distritais submit their plan and budget "à aprovação da assembleia
   regional", whereas art. 53 n.º 1 has the assembleias distritais approve "a proposta de plano de atividades e de
   orçamento" (and art. 52 b), read from the DB, gives the assembleia distrital that competence). Depends on reading
@@ -190,6 +194,8 @@ requirements: finished the old stage and enrol within 5 or 3 years. -/
 def mayEnrolN21 (c : Candidate) (enrolOn : Date) : Prop :=
   c.completedStage = true ∧ enrolOn ≤ addYears entryIntoForce (enrolmentYears c.profession)
 
+/-- Finding that depends on the reading: if both numbers rule the same candidates, whoever may enrol
+under n.º 11 may enrol under n.º 21, and the extra condition of n.º 11 is empty. -/
 theorem n21_covers_n11 (c : Candidate) (d : Date) : mayEnrolN11 c d → mayEnrolN21 c d :=
   fun ⟨h1, _, h3⟩ => ⟨h1, h3⟩
 
