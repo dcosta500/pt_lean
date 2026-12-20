@@ -55,10 +55,18 @@ EUR 22 479 000 000); art. 85 (IHRU EUR 20 M). No article is triaged.
 * Art. 85 n.º 2: the IHRU loans count towards the art. 84 ceiling.
 
 ## Findings
-* `art19n1_net_drops_at_4165`: read literally, the formula of art. 19 n.º 1 b) at the upper bound EUR 4165 gives a reduction
-  of EUR 416,40 (not the 10 % of c), EUR 416,50), so one cent more of gross pay above EUR 4165 reduces the net pay by about
-  9 cents. This depends on the literal reading of "3,5 % sobre o valor de (euro) 2000 acrescido de 16 % sobre o valor da
-  remuneração total que exceda os (euro) 2000"; read as "global rate 10 % at EUR 4165" there is no cliff.
+* `art19n1_net_drops_at_4165`: depends on the reading. Art. 19 n.º 1 b) gives «3,5 % sobre o valor
+  de (euro) 2000 acrescido de 16 % sobre o valor da remuneração total que exceda os (euro) 2000,
+  perfazendo uma taxa global que varia entre 3,5 % e 10 %», up to EUR 4165, and c) gives 10 % above
+  it. The norm no longer has effects.
+  - the formula is applied to the letter: at EUR 4165 the reduction is EUR 416,40 and not the 10 %
+    of c), EUR 416,50, so one cent more of gross pay reduces the net pay by about 9 cents;
+  - the «taxa global» rules the whole interval and reaches 10 % at EUR 4165, as «perfazendo uma taxa
+    global que varia entre 3,5 % e 10 %» says, although the law writes «16 %»: the coefficient would
+    have to be 16,0046 % ((416,50 - 70) / 2165). The rate then reaches 10 % without a jump and the
+    net pay does not drop. No defect. To take 10 % only at EUR 4165,00 exactly is not enough: the
+    drop moves to the cent before (at EUR 4164,99 the net pay is EUR 3748,59, and at EUR 4165,01 it
+    is EUR 3748,51).
 
 ## Left out
 Art. 8 n.º 4 and 5 (budget-change authorisations); art. 12 n.º 3 (refers to
@@ -367,8 +375,10 @@ theorem art19n1b_below_10pct (r : Int) (h1 : 200000 ≤ r) (h2 : r ≤ 416500) :
   repeat' split
   all_goals omega
 
-/-- FINDING (literal reading of n.º 1 b)): at EUR 4165,00 the net pay is 374 860 cents; at EUR 4165,01 it is lower
-(374 850,9 cents, in 10^-5 cent units: 37 485 090 000 < 37 486 000 000). One more cent of gross pay costs about 9 cents. -/
+/-- Finding that depends on the reading (the formula of n.º 1 b) applied to the letter): at EUR
+4165,00 the net pay is 374 860 cents; at EUR 4165,01 it is lower (374 850,9 cents, in 10^-5 cent
+units: 37 485 090 000 < 37 486 000 000). One more cent of gross pay costs about 9 cents. No defect
+if the «taxa global» rules the whole interval and reaches 10 % at EUR 4165. -/
 theorem art19n1_net_drops_at_4165 : art19Net 416501 < art19Net 416500 := by
   decide
 

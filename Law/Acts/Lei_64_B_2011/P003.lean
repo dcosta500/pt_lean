@@ -55,13 +55,19 @@ No article of the batch is triaged.
   caps and the total not to exceed the revenue.
 
 ## Findings
-* `art29_late_payment_beats_prompt_payment_after_denuncia`: RGIT art. 29 n.º 1 a) lists "auto de notícia, recebida
-  participação ou denúncia" but b) lists only "auto de notícia, recebida participação". Reading "participação" and "denúncia"
-  as different things (as a) does), a taxpayer who asks to pay within 30 days after a denúncia gets no reduction, while one
-  who waits beyond 30 days with the same denúncia gets the 25 % reduction. The other paragraphs of the article are
-  not spelled out in the amending text.
+None. The RGIT text of the one finding this module had was replaced: see the first observation.
 
 ## Observations that are not findings
+* `art29_late_payment_beats_prompt_payment_after_denuncia`: in the text of this law, RGIT art. 29
+  n.º 1 a) lists "auto de notícia, recebida participação ou denúncia" but b) lists only "auto de
+  notícia, recebida participação". Reading "participação" and "denúncia" as different things (as a)
+  does), a taxpayer who asks to pay within 30 days after a denúncia gets no reduction, while one who
+  waits beyond 30 days with the same denúncia gets the 25 % reduction. The other paragraphs of the
+  article are not spelled out in the amending text. Withdrawn as a finding, historical note: Lei
+  7/2021 art. 6 replaced RGIT arts. 29 and 30. The reduction is now in art. 30 n.º 1, whose only
+  condition of this kind is a), «Sem que tenha sido levantado auto de notícia, recebida participação
+  ou denúncia ou iniciado procedimento de inspeção tributária», with no period of 30 days after the
+  denúncia and no reduction to 25 %.
 * `rgit_minimum_below_general_floor`: three frames (RGIT art. 117 n.º 3, 119 n.º 4, 125 n.º 1) have a minimum of 35 EUR
   while art. 26 n.º 3 sets the minimum coima to pay at 50 EUR (25 EUR if reduced). Which one prevails is a matter of
   interpretation.
@@ -255,7 +261,9 @@ theorem art29_rate_b_is_double_a (m : Cents) (fa fb : Art29Facts)
 theorem art29_prompt_payment_after_denuncia_no_reduction :
     art29Rate ⟨10, false, false, true, false⟩ = none := by decide
 
-/-- ... but the same taxpayer waiting more than 30 days (same denúncia) gets the 25 % reduction (reading: "participação" does not include "denúncia", as a) lists both). -/
+/-- ... but the same taxpayer waiting more than 30 days (same denúncia) gets the 25 % reduction
+(reading: "participação" does not include "denúncia", as a) lists both). Not a finding: Lei 7/2021
+replaced this text of the RGIT. -/
 theorem art29_late_payment_beats_prompt_payment_after_denuncia :
     art29Rate ⟨10, false, false, true, false⟩ = none ∧ art29Rate ⟨31, false, false, true, false⟩ = some 25000 := by
   decide

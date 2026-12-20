@@ -54,9 +54,11 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   is what they are about ("no território nacional"). If it is kept as written, they limit the
   proposals of n.º 3 and not that duty, and the reference is not wrong. Both readings are defined;
   nothing in the article corrects the reference.
-* Not formalized as findings: 46.º-B n.º 3 ("condições previstas no número anterior", where the conditions are in n.º 1)
-  and 46.º-B n.º 4 a) ("quadro de formação comum", in an article on tests) look like copy slips; the rules are
-  encoded as the evident reading.
+
+## Notes (not findings)
+* 46.º-B n.º 3 («condições previstas no número anterior», where the conditions are in n.º 1) and
+  46.º-B n.º 4 a) («quadro de formação comum», in an article on tests) look like copy slips. They
+  are not formalized as findings and have no theorem; the rules are encoded as the evident reading.
 
 ## Left out
 Lists of national legal acts in 40.º n.º 4 (Poland), the contents of annexes, ECTS, the substance of the knowledge
