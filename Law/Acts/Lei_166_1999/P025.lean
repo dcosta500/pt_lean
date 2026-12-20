@@ -36,12 +36,15 @@ import Law.Idades.Ages
 * Judgement facts (compatibility, sufficiency of economic means, "mais favorável", urgency) are `Bool` inputs.
 
 ## Findings
-* 17 n.º 3–4: a single fact that is not against persons, punished with more than five years, satisfies the
-  fechado regime (n.º 4 a)) but not the semiaberto (n.º 3), so the milder regime is unavailable exactly where the
-  harsher one is (`fechado_without_semiaberto`); with art. 6 n.º 2 (least intrusive regime) the court is forced to
-  choose between aberto and fechado. For a minor under 14 the same fact permits guarda em centro educativo
-  semiaberto as a precautionary measure (58 n.º 2–3) although the final measure can only be internamento aberto
-  (`precautionary_harsher_than_final`).
+* 17 n.º 3–4: depends on the reading. A single fact that is not against persons, punished with more
+  than five years, meets the letter of the fechado regime (n.º 4 a)) but not of the semiaberto
+  (n.º 3) (`fechado_without_semiaberto`). Two readings:
+  - restrictive, the prerequisites of n.º 3 are closed: the court can only choose between aberto and
+    fechado, and for a minor under 14 the precautionary guarda can run in semiaberto (58 n.º 2–3)
+    while the final internamento can only be aberto (`precautionary_harsher_than_final`);
+  - a fortiori, a fact that allows fechado also allows the milder semiaberto: 58 n.º 2–3 sends to
+    the prerequisites of 17 n.º 4 a) for a guarda in semiaberto, and 6 n.º 2 prefers the least
+    intrusive regime. Both effects disappear.
 
 ## Notes (not findings)
 * 11 n.º 4: with at most two days a week, the weekly rest day is always kept (`rest_day_automatic`).
@@ -312,7 +315,8 @@ theorem three_years_implies_fechado_facts (fs : List Fact) (h : internamentoMax 
       exact ⟨hf.1, by omega⟩
   · rw [if_neg hc] at h; simp at h
 
-/-- **Finding.** A single non-person crime with maximum 8 years: fechado available (age 14), semiaberto not. -/
+/-- **Finding that depends on the reading** (art. 17 n.º 3 read as closed). A single non-person
+crime with maximum 8 years: fechado available (age 14), semiaberto not. -/
 theorem fechado_without_semiaberto :
     regimeOK [⟨96, false, false⟩] 14 .fechado = true ∧ regimeOK [⟨96, false, false⟩] 14 .semiaberto = false := by
   decide
@@ -328,8 +332,9 @@ needs the facts of art. 17 n.º 4 a); under 14 it runs in semiaberto, from 14 in
 def guardaCERegimes (fs : List Fact) (age : Nat) : List Regime :=
   if !fechadoFacts fs then [] else if age < 14 then [.semiaberto] else [.semiaberto, .fechado]
 
-/-- **Finding.** Under 14, a single non-person crime with maximum 8 years: precautionary guarda in a semiaberto
-centre is allowed, but the only internamento regime available as final measure is aberto. -/
+/-- **Finding that depends on the reading** (art. 17 n.º 3 read as closed). Under 14, a single
+non-person crime with maximum 8 years: precautionary guarda in a semiaberto centre is allowed, but
+the only internamento regime available as final measure is aberto. -/
 theorem precautionary_harsher_than_final :
     guardaCERegimes [⟨96, false, false⟩] 13 = [.semiaberto] ∧
     regimeOK [⟨96, false, false⟩] 13 .semiaberto = false ∧

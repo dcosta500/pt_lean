@@ -62,13 +62,16 @@ import Law.Profissoes.Ordens
 * 110: a suspension stays on the record indefinitely (n.º 4 removes only b)).
 
 ## Findings
-* 67 n.º 3 vs 74 and 69 n.ºs 2–3: the bastonário vacancy in the first half is filled "por eleição do órgão
-  bastonário e vice-presidentes, nos três meses seguintes". That election is not an extraordinary election as
-  defined by 69 n.º 3 (only loss of quorum under 67 n.º 5, and 67 n.º 5 excludes exactly this organ), so the general
-  90-day minimum notice of art. 74 applies. Three months can be shorter than 90 days (vacancy on 1 Feb 2027,
-  deadline 1 May 2027 = 89 days): `bastonario_election_infeasible_ordinary_notice`. Under the reading that any
-  non-ordinary election is "extraordinária" (60 days; cf. the loose use in art. 62 n.º 2) it fits
-  (`bastonario_election_feasible_extraordinary_notice`).
+* 67 n.º 3 vs 74 and 69 n.ºs 2–3: depends on the reading. The bastonário vacancy in the first half
+  of the mandate is filled «por eleição do órgão bastonário e vice-presidentes, nos três meses
+  seguintes». Art. 69 n.º 1 knows only ordinary and extraordinary elections, and this one fits
+  neither definition: it is not for a complete mandate (n.º 2), nor for the loss of quorum of 67
+  n.º 5 (n.º 3). The notice of art. 74 depends on the kind:
+  - not extraordinary, so the general 90 days: the three months can be too short (vacancy on 1 Feb
+    2027, deadline 1 May 2027 = 89 days) (`bastonario_election_infeasible_ordinary_notice`);
+  - extraordinary, so 60 days, and it fits (`bastonario_election_feasible_extraordinary_notice`).
+  Art. 69 n.º 1 (no third kind), art. 62 n.º 2 (an extraordinary election can be for any organ) and
+  the special deadline of 67 n.º 3 point to the second reading.
 
 ## Left out
 67 n.º 4 b)–g) and n.º 6 (which organ appoints; encoded only as an enumeration), 69 n.º 5 and 72 n.ºs 2, 5, 7–10
@@ -283,8 +286,9 @@ held within three months of the vacancy and marked under art. 74 with notice of 
 def bastonarioElectionOk (k : ElectionKind) (vacancy : Date) (marked election : Nat) : Prop :=
   vacancy.toDays ≤ marked ∧ markingOk k marked election ∧ election ≤ (addMonths vacancy 3).toDays
 
-/-- Finding: with the ordinary 90-day notice, a vacancy on 1 February 2027 cannot be filled by election within
-three months (1 May 2027 is 89 days later). -/
+/-- Finding that depends on the reading of art. 69 n.ºs 2–3. If the general 90-day notice applies, a
+vacancy on 1 February 2027 cannot be filled by election within three months (1 May 2027 is 89 days
+later). -/
 theorem bastonario_election_infeasible_ordinary_notice (marked election : Nat) :
     ¬ bastonarioElectionOk .ordinaria ⟨2027, 2, 1⟩ marked election := by
   intro ⟨h1, h2, h3⟩
@@ -292,7 +296,8 @@ theorem bastonario_election_infeasible_ordinary_notice (marked election : Nat) :
   simp only [markingOk, markingMinDays] at h2
   omega
 
-/-- With the 60-day notice of extraordinary elections the same vacancy can be filled. -/
+/-- The other reading: with the 60-day notice of extraordinary elections the same vacancy can be
+filled. -/
 theorem bastonario_election_feasible_extraordinary_notice :
     bastonarioElectionOk .extraordinaria ⟨2027, 2, 1⟩ (Date.toDays ⟨2027, 2, 1⟩) (Date.toDays ⟨2027, 2, 1⟩ + 60) := by
   refine ⟨Nat.le_refl _, ?_, ?_⟩

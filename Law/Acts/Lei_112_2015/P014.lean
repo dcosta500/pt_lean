@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Lei n.º 112/2015, Anexo II (Estatuto da Ordem dos Despachantes Oficiais) — batch 014
 
-Articles formalized (all `anexo2`): 62 (final exam), 64 n.º 1 g), h), i) and n.º 2 (communication deadlines,
+## Articles formalized
+All `anexo2`: 62 (final exam), 64 n.º 1 g), h), i) and n.º 2 (communication deadlines,
 collection of contributions), 65 (full exercise of rights; impediment for unpaid contributions), 69
 (ineligibility), 74 n.º 3 (majority to open proceedings against the bastonário / council members), 76
 (prescription of disciplinary proceedings), 79 (sanctions, fine frames, suspension bands, reincidence,
@@ -47,13 +48,17 @@ Triaged: none.
   although n.º 1 d) allows any suspension "até 10 anos". Every other whole-month duration 1–120 has
   exactly one band (`suspension_band_unique`, `suspension_band_total_except_24`). Depends on reading
   "superior"/"inferior" strictly (the ordinary meaning, the same words "até" being used for inclusive limits).
-* `cumulative_payer_ineligible`, `alternative_suspended_exempt_eligible` (art. 65 n.º 1 with art. 69 a)):
-  n.º 1 lists only «a) Beneficiem do regime de isenção de quotas; b) Não se encontrem em situação de
-  suspensão.» Read cumulatively (the normal reading of such a list), a member who pays the quotas and is
-  not suspended is not in full exercise of rights and is therefore ineligible for every organ under art. 69
-  a); read alternatively, a suspended member who is quota-exempt is in full exercise and eligible. Either
-  reading gives an absurd result; the payer case is not covered. Only one version of the article is in the
-  DB (Lei 67/2023 amendment, vigor 2024-03-01), so the text could not be compared with an earlier one.
+* `cumulative_payer_ineligible`, `alternative_suspended_exempt_eligible` (art. 65 n.º 1 with art. 69
+  a)): depends on the reading. N.º 1 gives full exercise of rights to the members who «a) Beneficiem
+  do regime de isenção de quotas; b) Não se encontrem em situação de suspensão», and does not say
+  how the two combine:
+  - cumulative: a member who pays the quotas is not in full exercise and is ineligible for every
+    organ (art. 69 a));
+  - alternative: a suspended member who is exempt from quotas is in full exercise and eligible, and
+    suspension is itself a ground of exemption (art. 63 g));
+  - corrective: b) is the condition and a) only makes clear that exempt members keep their rights;
+    neither effect arises.
+  The 2015 text (annex I of the same act) already had the same n.º 1.
 
 ## Other theorems (no findings)
 * `exam_written_below_ten_needs_compensation`, `exam_minimum_written` (art. 62).

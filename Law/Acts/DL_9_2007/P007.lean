@@ -54,14 +54,19 @@ import Law.Prazos.Counting
 * Art. 28 classes refer to the frames of Lei 50/2006 art. 22 (`Law.Coimas.Ambiente.t15`, not redefined).
 
 ## Findings
-* `art28_n3_readingDolo_iff_sing`, `art28_n3_readingNeg_never`: DL 9/2007 [anexo] art. 28 n.º 3
-  («A negligência e a tentativa são puníveis, sendo nesse caso reduzido para metade os limites mínimos e
-  máximos das coimas») halves the frame for negligence, but the Regulamento fixes no amounts and Lei 50/2006
-  art. 22 already gives a separate, lower negligence frame. Halving the dolo frame (reading D) reproduces the
-  Lei 50/2006 negligence frame only for natural persons; for legal persons it gives 3 000–18 000 € (leve) and
-  18 000–108 000 € (grave) instead of 2 000–18 000 € and 12 000–72 000 €. Halving the Lei 50/2006
-  negligence frame (reading N) differs from it in every cell (double reduction). No reading agrees with
-  Lei 50/2006 art. 22 for negligent legal persons.
+* `art28_n3_readingDolo_iff_sing`, `art28_n3_readingNeg_never`: depends on the reading. DL 9/2007
+  [anexo] art. 28 n.º 3: «A negligência e a tentativa são puníveis, sendo nesse caso reduzido para
+  metade os limites mínimos e máximos das coimas referidos no presente Regulamento». The Regulamento
+  fixes no amounts: the frames are in Lei 50/2006 art. 22, which already has a separate, lower one
+  for negligence. The act does not say what is halved. Four readings:
+  - D, the dolo frame: it equals the art. 22 negligence frame for natural persons; for legal persons
+    it gives 3 000–18 000 € (leve) and 18 000–108 000 € (grave) instead of 2 000–18 000 € and
+    12 000–72 000 €;
+  - N, the negligence frame: a double reduction, different from art. 22 in every cell;
+  - «nesse caso» covers only the tentativa, as in Lei 50/2006 art. 10: negligence keeps the art. 22
+    frame;
+  - the reduction has no object, because the Regulamento sets no limits: art. 22 alone applies.
+  The theorems compare D and N. In the last two readings negligence has the art. 22 frame.
 
 ## Notes (not findings)
 * `art28_tentativa_leve_extends`: art. 28 n.º 3 makes tentativa punishable also for the leves of n.º 1, which
@@ -553,13 +558,15 @@ def tentativaFrame (g : Grav) (w : Who) : Option Frame :=
 classificadas de graves e muito graves" (halved). Local restatement for the comparison. -/
 def tentativaPunivelLei50 : Grav → Bool | .leve => false | _ => true
 
-/-- **Finding.** Halving the dolo frame matches the Lei 50/2006 negligence frame exactly for natural persons
-and never for legal persons, in both classes used by the Regulamento. -/
+/-- **Finding that depends on the reading** (art. 28 n.º 3, reading D). Halving the dolo frame
+matches the Lei 50/2006 negligence frame exactly for natural persons and never for legal persons, in
+both classes used by the Regulamento. -/
 theorem art28_n3_readingDolo_iff_sing (g : Grav) (hg : g ≠ .mg) (w : Who) :
     negReadingD g w = t15 g w .neg ↔ w = .sing := by
   cases g <;> cases w <;> simp_all <;> decide
 
-/-- **Finding.** Halving the Lei 50/2006 negligence frame never yields that frame (double reduction). -/
+/-- **Finding that depends on the reading** (art. 28 n.º 3, reading N). Halving the Lei 50/2006
+negligence frame never yields that frame (double reduction). -/
 theorem art28_n3_readingNeg_never (g : Grav) (w : Who) : negReadingN g w ≠ t15 g w .neg := by
   cases g <;> cases w <;> decide
 

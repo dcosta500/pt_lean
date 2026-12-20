@@ -50,9 +50,11 @@ Triaged: none.
   stays (the matrix minimum) below 90 % of the estimate falls in neither, so the estimated support is kept untouched:
   an event estimated at 7 200 stays keeps € 50 000 with 50 registered, but drops to € 5 000 with 51
   (`revisao_lacuna_no_minimo`).
-* 11 n.º 7: «Ao apoio financeiro apurado nos termos do número anterior acrescem as seguintes majorações» — the
-  preceding number (n.º 6) is revoked, so read literally the uplifts attach to no amount
-  (`majoracaoN7_literal_nula`); the evident target is the n.º 4 matrix.
+* 11 n.º 7: «Ao apoio financeiro apurado nos termos do número anterior acrescem as seguintes
+  majorações», but n.ºs 5 and 6 are revoked, so the reference points to no text. Only the reference
+  is wrong: the uplifts apply to the amount of the n.º 4 matrix, the natural target.
+  `majoracaoN7_literal_nula` shows what the letter alone would give. The wording before Portaria
+  458/2026/1 is not in the DB.
 
 ## Left out
 The content of the Termo de Aceitação model, the RGIC "empresa em dificuldade" test (an input), art. 19 verification

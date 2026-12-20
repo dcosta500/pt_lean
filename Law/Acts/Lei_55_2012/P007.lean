@@ -35,8 +35,8 @@ bands, caps, eligibility, payment date, annual envelope), 27 n.º 4 (public-serv
 * Art. 14-B n.º 6 is subsumed by n.º 5 (a first work with ≥ 50 % of cost already meets n.º 5): `n6_implies_n5`.
   Coefficients are not stacked.
 * Art. 16 n.º 6 says unspent amounts are delivered "nos termos do n.º 1" (revoked) and "por cada operador de
-  televisão" in the VOD article; modelled as a duty of the VOD operator (evident intent). See also the finding on
-  art. 12 n.º 4 a).
+  televisão" in the VOD article; modelled as a duty of the VOD operator (evident intent). See also
+  the note on art. 12 n.º 4 a).
 * Art. 17 n.º 6: unspent 2,5 % amounts not used "no ano civil da retenção ou ano seguinte" are delivered in January of
   the year after that, i.e. retention year + 2.
 * Art. 17-A n.º 3 / 4: expenses under n.º 4 (low-density / autonomous regions / disabled staff) always get 30 %; they
@@ -44,11 +44,6 @@ bands, caps, eligibility, payment date, annual envelope), 27 n.º 4 (public-serv
   of episodes (n.º 5 b)), films 6 M€.
 
 ## Findings
-* `art12_delivery_refs_wrong`: art. 12 n.º 4 a) punishes non-delivery "dos montantes previstos no n.º 7 do artigo
-  14.º-B, no n.º 4 do artigo 15.º, no n.º 3 do artigo 16.º e no n.º 6 do artigo 17.º". Only 17 n.º 6 sets a delivery
-  duty; 14-B n.º 7 is quarterly reporting (the duty is in n.º 8), 15 n.º 4 excludes rental (duty in n.º 6), 16 n.º 3 is
-  the 30 % floor (duty in n.º 6). Read strictly (legality of contraordenações), non-delivery under 14-B, 15 and 16 has
-  no coima under al. a).
 * `lowAudience_vs_exemption`: art. 2 u) defines "Baixa audiência" as < 0,5 %, while art. 14-A n.º 4 exempts operators
   "com baixas audiências ... nos seguintes termos: b) ... inferior a 1 %". An operator at 0,5 %–1 % is not of low
   audience under the definition yet exempt under 14-A. Depends on reading 14-A n.º 4 b) market share as the audience
@@ -56,6 +51,14 @@ bands, caps, eligibility, payment date, annual envelope), 27 n.º 4 (public-serv
 * `art27_readings_differ`: art. 27 n.º 4 sets "a percentagem prevista no n.º 3 do artigo 14.º" at 5 % after a channel
   sale, but art. 14 is revoked; the public-service obligation now sits in 14-A n.º 10 (10 %). Either the reduction is
   lost (10 %) or it carries over (5 %).
+
+## Notes (not findings)
+* `art12_delivery_refs_wrong`: the consolidated text is out of date. In the DB, art. 12 n.º 4 a)
+  punishes the non-delivery of the amounts «previstos no n.º 7 do artigo 14.º-B, no n.º 4 do artigo
+  15.º, no n.º 3 do artigo 16.º e no n.º 6 do artigo 17.º», and only the last of these numbers sets
+  a delivery duty. Lei 74/2020 art. 5.º, which gave art. 12 this wording, reads, as rectified by the
+  Declaração de Retificação n.º 2-A/2021, «no n.º 8 do artigo 14.º-B, no n.º 6 do artigo 15.º, no
+  n.º 6 do artigo 16.º e no n.º 6 do artigo 17.º», which are the four numbers with the duty.
 
 ## Left out
 Art. 2 a)–h), n)–s) (pure definitions without thresholds), art. 7 n.os 1–2 (principles for regulation), 10-A n.os 2–4,
@@ -247,8 +250,9 @@ from 14-B n.º 8, 15 n.º 6 (read in the DB: art. 15 n.º 4 excludes video renta
 def art12Citations : List CitedPara :=
   [⟨"14-B", 7, false, 8⟩, ⟨"15", 4, false, 6⟩, ⟨"16", 3, false, 6⟩, ⟨"17", 6, true, 6⟩]
 
-/-- Finding: three of the four paragraphs cited for the delivery infraction impose no delivery duty; the actual duty
-sits in another paragraph. -/
+/-- Not a finding: the consolidated text is out of date (see the notes of the header). Three of the
+four paragraphs it cites impose no delivery duty; the duty sits in the paragraphs that Lei 74/2020
+art. 5.º, as rectified, cites. -/
 theorem art12_delivery_refs_wrong :
     (art12Citations.filter (fun c => !c.setsDeliveryDuty)).length = 3 ∧
     art12Citations.all (fun c => c.setsDeliveryDuty == (c.para == c.deliveryParaActual)) := by decide

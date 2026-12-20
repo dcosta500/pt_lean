@@ -63,19 +63,23 @@ RJSPTP (`[anexo]`):
   (3 740 €): a legislative choice, shown by `cfg_singular_min_above_ade_max`.
 * Anexo art. 49: if the AMT itself detects the facts there is no "entidade que transmite"; the 25 % share then has no
   recipient. Harmless gap in the text, not modelled.
-* Decreto art. 3 n.ºs 1–7 and anexo art. 48 n.ºs 1–2 are organisational (succession, transfer of staff/assets,
-  AMT competence); only the decidable parts are encoded.
 
 ## Findings
-* Anexo art. 46 n.º 1 b), h) without a frame: n.º 1 makes b) (breach of PSOs) and h) (operating without the
-  provisional authorisation) offences «punível com coima», but n.ºs 2 and 3 set frames only for a), d), e) and c),
-  f), g). Through n.º 4 the RGCO default applies, so h) — operating without title, the same conduct as a) — has
-  for a legal person no minimum and a maximum of 44 891,81 €, while a) costs 10 000 € to 30 000 €.
-  Theorems `bh_no_special_frame`, `h_coletiva_frame_wider_than_a`.
+* Anexo art. 46 sets no frame for n.º 1 b) and h): n.º 1 makes b) (breach of PSOs) and h) (operating
+  without the provisional authorisation) offences «punível com coima», but n.ºs 2 and 3 set frames
+  only for a), d), e) and c), f), g) (`bh_no_special_frame`). The two offences still have a coima:
+  n.º 4 sends to the RGCO, whose art. 17 gives the general limits (3,74 € to 3 740,98 € for natural
+  persons; up to 44 891,81 €, with no minimum stated, for legal persons).
+  `h_coletiva_frame_wider_than_a` only compares h) with a), which is another offence (operating
+  without «contrato ou autorização», arts. 15 and 16).
 * Anexo art. 48 n.º 3: the duty to transmit «os factos subsumíveis aos tipos contraordenacionais previstos no
   artigo anterior» points to art. 47 (accessory sanctions), which only mentions offences a) and d); read literally
   the authorities need not transmit facts of b), c), e)–h), although art. 49 a) rewards transmission of all art. 46
   types. Theorem `transmit_readings_differ`.
+
+## Left out
+Decreto art. 3 n.ºs 1–7 and anexo art. 48 n.ºs 1–2 are organisational (succession, transfer of
+staff/assets, AMT competence); only the decidable parts are encoded.
 -/
 
 namespace Law.Acts.Lei_52_2015.P007
@@ -526,12 +530,13 @@ def fineAdmissible (o : Offence) (ag : Agent) (negligent : Bool) (fine : Cents) 
       let (lo, hi) := rgcoDefault ag
       decide (lo ≤ fine) && decide (fine ≤ hi)
 
-/-- Finding: offences b) and h) have no frame in art. 46. -/
+/-- Finding: art. 46 sets no frame for offences b) and h); the RGCO supplies it through n.º 4. -/
 theorem bh_no_special_frame (ag : Agent) : specialFrame .b ag = none ∧ specialFrame .h ag = none := by
   cases ag <;> decide
 
-/-- Finding: for a legal person, operating without the provisional authorisation (h) can be fined 1 € (below a)'s
-10 000 € minimum) and up to 44 891,81 € (above a)'s 30 000 € maximum). -/
+/-- A comparison, not a finding. For a legal person the RGCO frame of h) has no stated minimum
+(modelled as 0) and goes up to 44 891,81 €; the frame of a), another offence, goes from 10 000 € to
+30 000 €. -/
 theorem h_coletiva_frame_wider_than_a :
     fineAdmissible .h .coletiva false 100 = true ∧ fineAdmissible .a .coletiva false 100 = false ∧
     fineAdmissible .h .coletiva false 4489181 = true ∧ fineAdmissible .a .coletiva false 4489181 = false := by
