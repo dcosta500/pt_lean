@@ -4,7 +4,7 @@ import Law.Profissoes.Ordens
 /-!
 # Lei n.º 139/2015 (Estatuto da Ordem dos Contabilistas Certificados) — batch 020
 
-Articles formalized:
+## Articles formalized
 * `decreto` art. 5 (transitional rules, n.ºs 2, 4, 5, 7, 8) and art. 7 (entry into force).
 * `anexo` (Estatuto da OCC): arts. 12-A, 12-B (short and prolonged *justo impedimento*), 18, 20, 24,
   25, 26, 27, 28, 29, 30, 36, 37, 39, 43, 44, 45, 46, 47, 49, 52, 53.
@@ -40,11 +40,16 @@ Triaged: none.
   representativa (its size is an input; it depends on art. 39).
 
 ## Findings
-* `ar_third_mandate_conflict`: art. 49 n.º 2 exempts the members of the assembleia representativa from
-  the one-renewal limit, while art. 37 n.º 1 limits *all* organs of the Order (the assembleia
-  representativa is one, art. 35 a)) and Lei 2/2013 art. 15 n.º 5 limits all organs of every
-  professional association to one renewal. A third consecutive AR mandate is lawful under art. 49 n.º 2
-  and unlawful under both other rules.
+* `ar_third_mandate_conflict`: depends on the reading. Art. 37 n.º 1 lets the mandates of the organs
+  of the Order be renewed «por uma só vez, para as mesmas funções». Art. 49 n.º 2 repeats the limit
+  «com exceção dos mandatos dos membros da assembleia representativa»: inside the Statute it is the
+  express exception to art. 37. Lei 2/2013 art. 15 n.º 5 limits the organs of every public
+  professional association to one renewal («sendo renováveis apenas por uma vez»).
+  - Lei 2/2013 prevails «sobre as normas legais ou estatutárias que as contrariem» (art. 52 n.º 1):
+    a third consecutive mandate in the assembleia representativa is allowed by art. 49 n.º 2 and
+    forbidden by that law;
+  - art. 49 n.º 2, special and later, prevails over Lei 2/2013 as well: the third mandate is lawful.
+    No defect.
 * `new_electoral_assembly_impossible`: art. 47 n.º 6 orders a new assembleia geral eleitoral, "marcada"
   on the results date, to take place within 30 days, while art. 44 n.º 3 requires its convocation
   "com 90 dias de antecedência" and art. 49 n.º 6 a minimum of 90 days' notice for elections. No date
@@ -470,8 +475,10 @@ office while holding a public-service leading post or a manifest conflict of int
 def officeHolderOk (officesElected : Nat) (publicLeadingPost conflict : Bool) : Prop :=
   officesElected ≤ 1 ∧ publicLeadingPost = false ∧ conflict = false
 
-/-- Finding: third consecutive mandate of an AR member — allowed by art. 49 n.º 2, forbidden by art. 37
-n.º 1 and by Lei 2/2013 art. 15 n.º 5. -/
+/-- Finding that depends on the reading: a third consecutive mandate of an AR member is allowed by
+art. 49 n.º 2 and forbidden by Lei 2/2013 art. 15 n.º 5, if that law prevails over the Statute. No
+defect if art. 49 n.º 2 prevails as the special and later rule. Art. 37 n.º 1 also forbids it, but
+art. 49 n.º 2 is the express exception to that article. -/
 theorem ar_third_mandate_conflict :
     art49MandateOk true [48, 48, 48] ∧ ¬ art37MandateOk [48, 48, 48] ∧
       ¬ Law.Profissoes.Ordens.lappMandateOk [48, 48, 48] := by

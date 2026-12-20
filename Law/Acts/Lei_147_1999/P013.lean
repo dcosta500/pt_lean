@@ -52,10 +52,13 @@ Triaged: art. 14, 29 (organisational).
   been notified under 68 d) (`judicial_g_implies_comm_d`).
 
 ## Findings
-* Art. 45: n.º 1 covers the young person "com idade superior a 15 anos", n.º 2 extends the measure to "mães com
-  idade inferior a 15 anos". A mother aged exactly 15 falls under neither number, though a 14-year-old mother
-  and a 16-year-old are eligible (`autonomy_mother_15_gap`). In completed years the gap is the whole year
-  between the 15th and 16th birthdays; with exact age it shrinks to the 15th birthday itself, but does not close.
+* `autonomy_mother_15_gap`: depends on the reading. Art. 45 n.º 1 covers the young person «com idade
+  superior a 15 anos», and n.º 2 extends the measure to «mães com idade inferior a 15 anos».
+  - the age is counted in completed years, as encoded: a mother aged 15 is under neither number for
+    the whole year until her 16th birthday, although mothers aged 14 and 16 are eligible;
+  - «superior a 15 anos» holds from the day on which the 15 years are completed: n.º 1 covers her
+    and there is no defect. If it holds only from the day after, the gap is the 15th birthday alone.
+    No theorem encodes this reading.
 
 ## Left out
 Art. 2 n.º 1–2, 4–7 of the decreto (immediate application, transfer of pending cases: no decidable rule beyond
@@ -266,12 +269,14 @@ over 15; it may also go to mothers under 15 when the situation advises it. -/
 def autonomyEligible (age : Nat) (isMother situationAdvises : Bool) : Bool :=
   15 < age || (isMother && age < 15 && situationAdvises)
 
-/-- Finding: a mother aged exactly 15 is excluded, while mothers aged 14 and 16 are eligible. -/
+/-- Finding that depends on the reading: with the age in completed years, a mother aged 15 is
+excluded, while mothers aged 14 and 16 are eligible. No defect if «superior a 15 anos» holds from
+the day on which the 15 years are completed. -/
 theorem autonomy_mother_15_gap :
     autonomyEligible 15 true true = false ∧ autonomyEligible 14 true true = true ∧
     autonomyEligible 16 true true = true := by decide
 
-/-- The gap is exactly age 15, for every input. -/
+/-- In completed years, the gap is exactly age 15. -/
 theorem autonomy_gap_only_15 (age : Nat) :
     (autonomyEligible age true true = false) ↔ age = 15 := by
   simp [autonomyEligible]; omega

@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # DL 95/2011 (pine wood nematode, NMP) — batch 007
 
-Articles formalized (all from `[decreto]`): 4, 5, 6, 7-A, 7-B, 14, 18, 19-A, 24, 25, 34.
+## Articles formalized
+All from `[decreto]`: 4, 5, 6, 7-A, 7-B, 14, 18, 19-A, 24, 25, 34.
 
 ## Modelling choices and readings
 * Volumes are in dm³ (1 m³ = 1000 dm³), thicknesses in micrometres, temperatures in whole °C, periods in days
@@ -37,9 +38,15 @@ Articles formalized (all from `[decreto]`): 4, 5, 6, 7-A, 7-B, 14, 18, 19-A, 24,
   Art. 5 is mostly organisational; its five-year maximum periodicity and revision trigger are encoded.
 
 ## Findings
-* `inverted_zone_gradation`: art. 24 n.º 1 k) (failure to fell symptomatic trees in the ZR *outside* ZT and LI) is
-  "muito grave" (n.º 5), while l) (the same failure *in* the ZT and LI) is only "grave" (n.º 4), although art. 7 n.º 2
-  makes ZT/LI holders "especialmente sujeitos" and the felling there "de interesse público e de caráter urgente".
+* `inverted_zone_gradation`: depends on the reading. Art. 24 n.º 1 k) (failure to fell symptomatic
+  trees in the ZR, «exceto ZT e LI») is «muito grave» (n.º 5), and l) (the same failure in the ZT
+  and the LI) is only «grave» (n.º 4).
+  - the gradation follows the zone: it is inverted, because by art. 7 n.º 2 the holders in the ZT
+    and the LI «Ficam especialmente sujeitos à obrigação» and the felling there is «de interesse
+    público e de caráter urgente»;
+  - the gradation follows the notification: alínea o) makes it «muito grave» not to fell in the ZT
+    «após notificação para o efeito do ICNF, I. P.» (art. 7-B), and l) is left for the failure
+    without it. No defect. Alínea o) does not name the LI. No theorem encodes this reading.
 
 ## Left out
 * RJCE coima amounts; art. 4 n.º 3/5 channel rules (electronic preferred, fallback any lawful means); art. 4 n.º 11
@@ -385,8 +392,10 @@ inductive Culpability | intent | negligence | attempt deriving DecidableEq, Repr
 /-- Source: DL 95/2011 [decreto] art. 24 n.º 6 (vigor 2021-07-28). Attempt and negligence are punishable (under the RJCE), alongside intent. -/
 def culpabilityPunishable : Culpability → Bool := fun _ => true
 
-/-- Finding: failing to fell symptomatic trees outside ZT/LI (k) is ranked above the same failure inside ZT/LI (l),
-the zones art. 7 n.º 2 singles out as "especialmente sujeitos" and urgent. -/
+/-- Finding that depends on the reading: if the gradation follows the zone, failing to fell
+symptomatic trees outside the ZT and the LI (k) ranks above the same failure inside them (l), the
+zones of art. 7 n.º 2. No defect if it follows the notification, which makes the failure in the ZT
+«muito grave» (o). -/
 theorem inverted_zone_gradation :
     classify .k = some .muitoGrave ∧ classify .l = some .grave ∧
     Grav.rank .grave < Grav.rank .muitoGrave := by decide

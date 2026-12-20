@@ -18,8 +18,7 @@ import Law.Coimas.Ambiente
   qualified observers), art. 17 (report deadlines), art. 20 (audio-visual authorization, optional
   conditions of n.º 3).
 * [anexo] art. 25 n.º 2 (publicity of graves / muito graves convictions when the fine exceeds half
-  the abstract maximum). N.ºs 1 and 3 (accessory sanctions, provisional seizure) only point to Lei
-  50/2006 and are left out.
+  the abstract maximum).
 
 Triaged: [anexo] art. 27 (reference-only, destination of coimas = Lei 50/2006 art. 73, already in
 `Law.Coimas.Ambiente`).
@@ -53,10 +52,14 @@ Triaged: [anexo] art. 27 (reference-only, destination of coimas = Lei 50/2006 ar
   discretion "podem ser concedidas") are Bool inputs.
 
 ## Findings
-* Art. 17: «b) No prazo máximo de dois meses a contar do final do projecto, quando este tenha duração
-  inferior a um ano» / «a) … no caso de programas ou projectos plurianuais» — a one-year project
-  inside a single calendar year (e.g. 2025-01-01 to 2025-12-31) is neither plurianual (under either
-  reading) nor shorter than one year, so no report deadline applies (`annual_project_no_deadline`).
+* `annual_project_no_deadline`: depends on the reading. Art. 17 a) sets the report deadline «no caso
+  de programas ou projectos plurianuais», and b) sets two months from the end of the project «quando
+  este tenha duração inferior a um ano». The case is a project of exactly one year, inside one
+  calendar year (2025-01-01 to 2025-12-31).
+  - «inferior a um ano» is strict: the project is neither plurianual, in either encoded sense, nor
+    shorter than one year, and no deadline applies to its report;
+  - b) is the counterpart of «plurianuais» and covers every project that does not exceed one year:
+    the deadline is two months. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * [decreto] art. 2 sanctions late requests with «a sanção prevista na alínea a) do n.º 1 do artigo
@@ -69,6 +72,10 @@ Triaged: [anexo] art. 27 (reference-only, destination of coimas = Lei 50/2006 ar
 * Art. 25 n.º 2: under the 2015 table a fine at the minimum is never publishable
   (`publicity_never_at_minimum_t15`); under the 2009 table every muito grave fine of a singular
   person is (`publicity_always_mg_sing_t09`).
+
+## Left out
+* Art. 16 n.º 3 (the ICN may ask for more information or opinions: no condition) and art. 25 n.os 1
+  and 3 (accessory sanctions, provisional seizure), which only point to Lei 50/2006.
 -/
 
 namespace Law.Acts.DL_9_2006.P007
@@ -346,8 +353,9 @@ def reportDeadlines (multi : Date → Date → Bool) (s e : Date) : List Nat :=
    else []) ++
   (if shortProject s e then [Date.toDays (addMonths e 2)] else [])
 
-/-- FINDING: a one-year project within one calendar year has no report deadline under either
-reading of "plurianuais". -/
+/-- Finding that depends on the reading: if «inferior a um ano» is strict, a project of exactly one
+year within one calendar year has no report deadline, in either encoded sense of «plurianuais». No
+defect if art. 17 b) covers every project that does not exceed one year. -/
 theorem annual_project_no_deadline :
     reportDeadlines multiannualCalendar ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ = [] ∧
     reportDeadlines multiannualDuration ⟨2025, 1, 1⟩ ⟨2025, 12, 31⟩ = [] := by decide

@@ -34,8 +34,9 @@ Decreto Regulamentar n.º 3/2006 regulates the CSI created by DL 232/2005. Text:
 * Art. 5 "há mais de dois anos": strictly after the second anniversary of the start of the union. Relations other
   than spouse/partner are not addressed by this article (`false` here, not a decision about them).
 * Art. 22 n.º 2: value minus loans, floored at 0 (the text does not say what happens if loans exceed the value).
-  N.º 3 "integralmente convertido": reinvested ≥ value. N.º 4 applies to any positive partial reinvestment and,
-  as written, deducts no loans.
+  N.º 3 "integralmente convertido": reinvested ≥ value. N.º 4 applies to any positive partial
+  reinvestment and is encoded without deducting loans; it can also be read on the value that n.º 2
+  has already reduced by the loans.
 * Art. 28: working days are Monday–Friday and not a holiday (holidays a parameter); the count starts the day after
   notification. Day numbers are `Date.toDays`. The consequence of CPA art. 91 is not encoded (reference only).
 * Art. 31 n.º 3: "considera-se este como o valor mensal" read as: the 1 € is taken as the monthly amount (floor).
@@ -46,10 +47,11 @@ Decreto Regulamentar n.º 3/2006 regulates the CSI created by DL 232/2005. Text:
   before the first anniversary of the recognition.
 
 ## Findings
-* Art. 22 n.º 2 vs n.º 4: reinvesting even 1 cent of the sale proceeds switches the counted income from the whole
-  value (minus loans) to 5 % of the non-reinvested part (`partial_reinvestment_cliff`,
-  `one_cent_cliff_example`); and because n.º 4 deducts no loans, a fully loan-financed sale counts as 0 when
-  nothing is reinvested but as income when a small part is reinvested (`loans_nonmonotone`).
+* `partial_reinvestment_cliff`, `one_cent_cliff_example`: by art. 22 n.º 2 the whole value of the
+  sale, less loans, counts as income when nothing is reinvested. By n.º 4, when it is «parcialmente
+  convertido em património», the value that counts «é 5% do valor de realização não convertido em
+  património». No minimum reinvestment is set, so reinvesting one cent makes the counted value drop
+  from the whole to less than 5 %.
 
 ## Notes (not findings)
 * Art. 4 n.º 1 cites "alínea c) do n.º 1 do artigo 4.º" of DL 232/2005. In the DB text of that article (amended by
@@ -60,7 +62,14 @@ Decreto Regulamentar n.º 3/2006 regulates the CSI created by DL 232/2005. Text:
   (`suspends_iff_late_residence`).
 * Art. 31: with the 1 € floor every beneficiary is paid at least every 5 months, and each payment is between 5 € and
   10 € when the monthly amount is under 5 € (`payment_at_most_every_5_months`, `small_payment_bounds`).
-* Art. 32 n.º 3 is procedural (renewal proved with this regulation's documents): no separate definition.
+* `loans_nonmonotone`: holds only for n.º 4 of art. 22 as encoded, without deducting loans. By n.º 2
+  the value is «deduzido de eventuais empréstimos, sem prejuízo do disposto nos números seguintes»,
+  and n.º 4 can be read on that reduced value. It is then not claimed that the loans stop counting
+  when there is reinvestment.
+
+## Left out
+* Art. 22 n.º 5 (documents that may be asked for) and art. 32 n.º 3 (renewal proved with the
+  documents of this regulation): procedural, no separate definition.
 -/
 
 namespace Law.Acts.DR_3_2006.P007
@@ -188,7 +197,8 @@ def countedRealisation (s : Sale) : Int :=
   else if s.value ≤ s.reinvested then 0
   else scaled (s.value - s.reinvested) assetIncomeRate
 
-/-- Reinvesting any positive amount below the value cuts the counted income (no loans) by more than 95 %. -/
+/-- Finding: without loans, reinvesting any positive amount below the value cuts the counted income
+by more than 95 % (art. 22 n.º 2 against n.º 4). -/
 theorem partial_reinvestment_cliff (v r : Int) (hr : 0 < r) (hrv : r < v) :
     20 * countedRealisation ⟨v, 0, r⟩ < countedRealisation ⟨v, 0, 0⟩ := by
   have e1 : countedRealisation ⟨v, 0, r⟩ = (v - r) * 5000 := by
@@ -202,12 +212,15 @@ theorem partial_reinvestment_cliff (v r : Int) (hr : 0 < r) (hrv : r < v) :
   rw [e1, e0]
   omega
 
-/-- A 100 000 € sale: nothing reinvested → 100 000 € counted; 1 cent reinvested → 4 999,9995 €. -/
+/-- Finding, with numbers. A 100 000 € sale: nothing reinvested → 100 000 € counted; 1 cent
+reinvested → 4 999,9995 €. -/
 theorem one_cent_cliff_example :
     countedRealisation ⟨10000000, 0, 0⟩ = 10000000 * 100000 ∧
     countedRealisation ⟨10000000, 0, 1⟩ = 9999999 * 5000 := by decide
 
-/-- Fully loan-financed sale: 0 counted with no reinvestment, but positive with a small reinvestment. -/
+/-- Not a finding: with n.º 4 encoded without deducting loans, a sale fully financed by loans counts
+0 with no reinvestment and a positive amount with a small one. N.º 4 can also be read on the value
+that n.º 2 has already reduced by the loans. -/
 theorem loans_nonmonotone :
     countedRealisation ⟨10000000, 10000000, 0⟩ = 0 ∧
     0 < countedRealisation ⟨10000000, 10000000, 100⟩ := by decide

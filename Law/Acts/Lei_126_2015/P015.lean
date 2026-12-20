@@ -37,12 +37,17 @@ import Law.Profissoes.Ordens
   "com a antecedência mínima de 60 dias em relação à data marcada para as eleições", with no exception for
   interim elections. Together, every candidacy for an interim election must be filed on or before the very
   day of the vacancy that triggers it (art. 38 n.ºs 2 and 4): after the fact no candidacy can be timely.
-* `supervision_no_common_electorate`: art. 29-A n.º 2 has the a) and b) members of the conselho de
-  supervisão "eleitos por sufrágio universal, direto, secreto e periódico", but art. 16 c) gives the
-  conselho geral competence to "Eleger … os membros eleitos que compõem o conselho de supervisão" (and art.
-  17 n.º 1 a) convenes it for that). Both are in the 2024-03-01 text; no electorate satisfies both.
-  Lei 2/2013 art. 15-A n.º 4 (read in this session) has these members "eleitos pelos inscritos", which
-  sides with art. 29-A.
+* `supervision_no_common_electorate`: depends on the reading. By art. 29-A n.º 2 the a) and b)
+  members of the conselho de supervisão «são eleitos por sufrágio universal, direto, secreto e
+  periódico». By art. 16 c) it is for the conselho geral to «Eleger o conselho fiscal e os membros
+  eleitos que compõem o conselho de supervisão», and art. 17 n.º 1 a) convenes it for that. Both are
+  in the 2024-03-01 text.
+  - the two rules of the Statute are applied together: no electorate satisfies both. Lei 2/2013 art.
+    15-A n.º 4 leaves the terms of the election to the statutes («nos termos a definir nos
+    respetivos estatutos»);
+  - Lei 2/2013 decides: by art. 15-A n.º 4 these members «são eleitos pelos inscritos na associação
+    pública profissional», and by art. 52 n.º 1 its rules «prevalecem sobre as normas legais ou
+    estatutárias que as contrariem». The direct election of art. 29-A n.º 2 stands. No defect.
 
 ## Notes (not findings)
 * `transitional_four_consecutive`: art. 4 n.º 5 counts only organs elected after entry into force, so a
@@ -336,7 +341,9 @@ def electorate29A : Electorate := .universalSuffrage
 (vigor 2024-03-01). The conselho geral elects "os membros eleitos que compõem o conselho de supervisão". -/
 def electorate16c : Electorate := .conselhoGeral
 
-/-- FINDING: no electorate satisfies both art. 29-A n.º 2 and art. 16 c). -/
+/-- Finding that depends on the reading: if art. 29-A n.º 2 and art. 16 c) are applied together, no
+electorate satisfies both. No defect if Lei 2/2013 arts. 15-A n.º 4 and 52 n.º 1 decide for the
+direct election. -/
 theorem supervision_no_common_electorate : ¬ ∃ e : Electorate, e = electorate29A ∧ e = electorate16c := by
   intro ⟨e, h1, h2⟩; rw [h1] at h2; cases h2
 
