@@ -50,11 +50,16 @@ import Law.Common
     and yet commits a muito grave offence by using the benefit;
   - the 25 % is only a condition of those who qualify by 4 n.º 1 e), and only they are bound by it:
     that publication commits no offence. No defect.
-* `communities_no_min_run` — art. 3 c) ii) sets the minimum run for non-daily publications only for "informação
-  geral de âmbito regional" (5 years) and "informação especializada" (2 years); publications "especialmente
-  dirigidas às comunidades portuguesas no estrangeiro" (admitted by 3 a)) get no minimum run, read literally
-  (depends on reading these as a category distinct from regional general-information publications, as 3 a) and
-  4 n.º 1 do).
+* `communities_no_min_run`: depends on the reading. Art. 3 a) admits publications of «informação
+  geral de âmbito regional ou especialmente dirigidas às comunidades portuguesas no estrangeiro ou
+  de informação especializada». For a non-daily periodicity, c) ii) sets the minimum run only for
+  «publicações de informação geral de âmbito regional» (5 years) and «de informação especializada»
+  (2 years).
+  - the publications for the communities are a category of their own, as in 3 a): they get no
+    minimum run, and one with no past editions passes c);
+  - c) ii) only abbreviates the categories of a), and those publications follow the 5 years of
+    general information, the regime where art. 4 n.º 1 also puts them. No defect. No theorem encodes
+    this reading.
 
 ## Notes (not findings)
 * `staff_path_irrelevant_below_25` — under 4 n.º 1 the conditions are alternatives ("numa das seguintes"), and e)
@@ -152,7 +157,9 @@ def generalAccess (a : Applicant) : Bool :=
         | none => true)
     && decide (a.intervalHours ≤ maxInterval a.category)
 
-/-- Finding: a weekly communities publication with no edition history passes 3 c). -/
+/-- Finding that depends on the reading: if 3 c) ii) covers only the two categories that it names, a
+weekly communities publication with no edition history passes 3 c). If it follows the 5 years of
+general information, there is no defect. -/
 theorem communities_no_min_run :
     generalAccess ⟨.communities, true, 1, 0, hWeekly⟩ = true ∧
     generalAccess ⟨.regional, true, 1, 4, hWeekly⟩ = false := by decide

@@ -44,12 +44,16 @@ period, or no final decision within the art. 14 period, counts as deferral of th
 * "Gravidade que o justifique", "situações excepcionais" are `Bool` inputs. Money in cents.
 
 ## Findings
-* 13 n.º 5 / 14 n.º 2 (with art. 15): «Quando o auto de vistoria conclua em sentido desfavorável não pode ser
-  emitida a licença», yet «O decurso do prazo ... sem que a licença ... seja emitida confere o direito a presumir
-  que o pedido ... se encontra deferido» and art. 15 makes the lack of final decision count as deferral, with no
-  carve-out for an unfavourable vistoria. If the IPDJ stays silent after an unfavourable auto, the operator is
-  presumed licensed: `unfavourable_vistoria_silence_presumed_licensed`. Depends on reading the tacit-deferral
-  rules as triggered by silence whatever the auto concluded.
+* 13 n.º 5 / 14 n.º 2 (with art. 15): depends on the reading. «Quando o auto de vistoria conclua em
+  sentido desfavorável não pode ser emitida a licença de funcionamento» (13 n.º 5). The end of the
+  15 days without a licence «confere o direito a presumir que o pedido de licença se encontra
+  deferido» (14 n.º 2), and art. 15 makes the lack of a final decision count as deferral. No article
+  says whether this also holds after an unfavourable auto.
+  - Silence gives the deferral whatever the auto concluded: if the IPDJ stays silent after an
+    unfavourable auto, the operator is presumed licensed
+    (`unfavourable_vistoria_silence_presumed_licensed`).
+  - 13 n.º 5 is the special rule: an unfavourable auto bars the presumed licence as it bars the
+    express one. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * `no_vistoria_still_deferred`: had art. 14 stood alone, a missing vistoria would leave no period running; art. 15
@@ -166,8 +170,9 @@ def deferredByArt15 (c : LicenceCase) (today : Nat) : Bool :=
       decide (vistoriaDeadline c.requestDay < v) ||
         (decide (licenceDeadline v < today) && !c.licenceIssued && !c.expressRefusal)
 
-/-- Finding: after an unfavourable vistoria, which bars an express licence, silence still yields a presumed
-(art. 14 n.º 2) and deemed (art. 15) deferral. -/
+/-- Finding that depends on the reading: if silence counts whatever the auto concluded, after an
+unfavourable vistoria, which bars an express licence, it still yields a presumed (art. 14 n.º 2) and
+deemed (art. 15) deferral. If art. 13 n.º 5 also bars the presumed licence, there is no defect. -/
 theorem unfavourable_vistoria_silence_presumed_licensed (r v today : Nat) (shown : Bool)
     (ht : v + 15 < today) :
     let c : LicenceCase := ⟨r, some v, .unfavourable, false, false⟩

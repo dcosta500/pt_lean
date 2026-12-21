@@ -48,12 +48,14 @@ Triaged: none.
   the start; reading B — the notice itself is sent after 15 years. They differ (`resgate_readings_differ`).
 
 ## Findings (anexo II only; the same bases in anexo I/III cite correctly, so these look like renumbering slips)
-* Base XXXVIII n.º 7: "A concessionária pode optar pela rescisão ... sendo então aplicável o disposto na base
-  xliii." In anexo II Base XLIII is rescission *by the grantor*, whose n.º 8 means free transfer of all assets
-  without compensation and loss of the caução; rescission *by the concessionaire* is Base XLIV (compensation for
-  investments and lost profits). Anexo I Base XL n.º 7 cites "base xlvi" and anexo III Base XXXVII n.º 7 cites
-  "base xliii", both the concessionaire's rescission. Read literally, a concessionaire that leaves because the
-  grantor keeps an unjustified sequestro loses everything (`sequestro_exit_readings_differ`).
+* Base XXXVIII n.º 7: «A concessionária pode optar pela rescisão da concessão [...] sendo então
+  aplicável o disposto na base xliii». In anexo II Base XLIII is the rescission *by the grantor*;
+  the rescission *by the concessionaire* is Base XLIV. Anexo I Base XL n.º 7 cites «base xlvi» and
+  anexo III Base XXXVII n.º 7 cites «base xliii», both the concessionaire's rescission. Only the
+  wrong reference is claimed. That a concessionaire that leaves a prolonged sequestro loses the
+  assets without compensation and the caução (Base XLIII n.º 8) is not claimed: it is the literal
+  result of the wrong number (`sequestro_exit_readings_differ`), and Base XLIV n.º 2 gives the
+  compensation.
 * `special_regime_readings_differ`: Base XXXVII n.º 2 of anexo II sets a special fine (≤ 2 500 000
   €) or a daily penalty for «o não cumprimento do disposto nas bases xx e xxx». In anexo II Base XX
   is operating conditions and Base XXX the caução; information is Base XXI and supervision Base
@@ -62,11 +64,14 @@ Triaged: none.
   So the numbers are wrong in anexo II, and only that is claimed. That an information breach is left
   with no daily penalty, under the general ≤ 5 000 000 € fine, is the literal result of the wrong
   numbers, which nobody would defend.
-* Base XXXVIII n.os 5 and 6 both order the resumption; n.º 5 only "e o concedente o julgue oportuno", n.º 6
-  unconditionally. Anexo I Base XL and anexo III Base XXXVII have, in that place, n.º 5 = the concessionaire bears
-  the costs of the sequestro and n.º 6 = the conditional resumption. So anexo II has no rule charging the costs of
-  the sequestro to the concessionaire, and two conflicting resumption rules (`resumption_rules_conflict`). Depends
-  on the DB text matching the official one.
+* Base XXXVIII n.os 5 and 6 both order the resumption: n.º 5 when the reasons cease, the normal
+  functioning is restored «e o concedente o julgue oportuno», n.º 6 with no such condition. Anexos I
+  (Base XL), III and IV (Base XXXVII) have, as n.º 5, the rule that the concessionaire bears the
+  costs of the sequestro, and a single rule on the resumption, n.º 6. So anexo II states the end of
+  the sequestro twice, once with the condition and once without it, and lacks the rule on the costs
+  (`resumption_rules_conflict`). That the two numbers always contradict each other is not claimed:
+  they differ only when the grantor does not deem the resumption opportune, and n.º 6 can also be
+  read as a repetition of n.º 5. DL 140/2006, anexo II, Base XXXVII, already had the repetition.
 
 ## Notes (not findings)
 * Anexo I XLV n.º 6 and anexo II XLIII n.º 6 cite "alínea g) do n.º 1"; n.º 1 has no alíneas (it is n.º 2 g)).
@@ -196,7 +201,9 @@ def resumptionDueN5 (ceased restored opportune : Bool) : Bool := ceased && resto
 /-- Source: DL 62/2020 [anexo2] art. Base XXXVIII n.º 6 (vigor 1900-01-01). Resumption notice due: reasons ceased and normal functioning restored. -/
 def resumptionDueN6 (ceased restored : Bool) : Bool := ceased && restored
 
-/-- Finding: the two resumption rules conflict exactly when the grantor does not deem it opportune. -/
+/-- Finding: anexo II states the rule on the end of the sequestro twice. The two numbers differ
+exactly when the grantor does not deem the resumption opportune; n.º 6 can also be read as a
+repetition of n.º 5, so no contradiction in every case is claimed. -/
 theorem resumption_rules_conflict :
     resumptionDueN6 true true = true ∧ resumptionDueN5 true true false = false ∧
     ∀ c r o, resumptionDueN5 c r o ≠ resumptionDueN6 c r ↔ (c && r && !o) = true := by
@@ -210,8 +217,9 @@ def concessionaireMayExit (stillSequestered : Bool) (monthsSinceRestored : Nat) 
 /-- Source: DL 62/2020 [anexo2] art. Base XXXVIII n.º 7 (vigor 1900-01-01). Effect of that exit read literally ("aplicável o disposto na base xliii" = rescission by the grantor). -/
 def exitEffectLiteral : RescEffect := effectII
 
-/-- Finding: the literal cross-reference gives the exiting concessionaire the grantor-rescission effects (no
-compensation, caução lost); the concessionaire-rescission base gives compensation and keeps the caução. -/
+/-- Finding: Base XXXVIII n.º 7 of anexo II cites Base XLIII, the rescission by the grantor, where
+it means Base XLIV, the rescission by the concessionaire. Only the wrong reference is claimed: the
+loss of the compensation and of the caução is the literal result of the wrong number. -/
 theorem sequestro_exit_readings_differ :
     concessionaireMayExit true 6 = true ∧
     exitEffectLiteral.compensationToConcessionaire = false ∧ exitEffectLiteral.caucaoLost = true ∧

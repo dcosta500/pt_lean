@@ -42,12 +42,14 @@ over 90 days), 36 (retention up to 25 %, proportional split), 40 (extension of f
   Capítulo II and has no retention attached in this batch.
 
 ## Findings
-* `prazo59_antes_da_vigencia`, `prazo56n6_antes_da_vigencia`, `retencao60_aplica_a_prazos_vencidos`: art. 59 fixes
-  15 June 2010 and art. 56 n.º 6 fixes 15 May 2010 as deadlines, but the decree-law was published on 18 June 2010
-  and entered into force on 19 June 2010; art. 60 n.º 1 attaches a 10 % retention to any failure of the Secção III
-  duties, so an entity that had not filed before the act existed is already in default on its first day.
-  Depends on reading art. 60 as reaching these duties and art. 93 (effects from 1 Jan 2010) as not curing it;
-  mitigated by art. 60 n.º 2 (amounts restored the month after filing).
+* Arts. 59 and 56 n.º 6: they set the deadlines «até 15 de Junho de 2010» and «Até 15 de Maio de
+  2010», but the decree-law was published on 18 June 2010 and entered into force on 19 June 2010, so
+  both had already passed (`prazo59_antes_da_vigencia`, `prazo56n6_antes_da_vigencia`). Art. 93
+  (effects from 1 January 2010) does not reopen them. Only that is claimed. That an entity is in
+  default, with the 10 % retention of art. 60 n.º 1, on the first day in force is not claimed:
+  nobody would apply the retention for a deadline that ended before the rule existed.
+  `retencao60_aplica_a_prazos_vencidos` only computes the words as written. The act executes the
+  2010 budget, so these rules no longer have effects.
 
 ## Notes (not findings)
 * Art. 56 n.os 5 to 7 have no verb ("Até 15 de Fevereiro ..., a receita arrecadada ..."); they read as further items
@@ -630,8 +632,10 @@ theorem prazo59_antes_da_vigencia : prazo59 < publicacao ∧ prazo59 < entradaEm
 /-- Finding: the art. 56 n.º 6 deadline (15 May 2010) passed before publication. -/
 theorem prazo56n6_antes_da_vigencia : prazo56n6 < publicacao ∧ prazo56n6 < entradaEmVigor := by decide +kernel
 
-/-- Finding: an entity that had not filed under art. 59 or 56 n.º 6 by the date the act entered into force is in
-default on that day, and art. 60 retains 10 % of any allotment beyond fixed pay. -/
+/-- Not claimed as a finding: with the words of arts. 56 n.º 6, 59 and 60 as written, an entity that
+had not filed by the date the act entered into force would be in default on that day, with 10 % of
+any allotment beyond fixed pay retained. Nobody would apply the retention for a deadline that ended
+before the rule existed. -/
 theorem retencao60_aplica_a_prazos_vencidos (dotacao remun : Cents) (h : remun < dotacao) :
     (∀ entrega : Date, entradaEmVigor ≤ entrega → prazo59 < entrega ∧ prazo56n6 < entrega) ∧
     retencao60 true false dotacao remun > 0 := by

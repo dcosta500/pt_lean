@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 72/2003 (deliberate release and placing on the market of GMOs) — batch 007
 
-Articles formalized (context `decreto`): 6, 7, 11, 14 (chapter II procedure for release notifications);
+## Articles formalized (context `decreto`)
+6, 7, 11, 14 (chapter II procedure for release notifications);
 15, 15-A, 16, 17, 18, 20, 21, 23, 24, 25, 26 (chapter III, placing on the market); 29, 30, 34, 35, 36, 38, 38-A
 (chapter IV). Nothing triaged (`results/triage/DL_72_2003_007.jsonl` is empty).
 
@@ -38,11 +39,12 @@ Articles formalized (context `decreto`): 6, 7, 11, 14 (chapter II procedure for 
 * Money in cents; shares in milli-percent (`Law.Rate`); trace proportions in milli-percent (0,9 % = 900).
 
 ## Findings
-* Art. 18 n.º 3 and art. 21 n.º 6: «Quando as objecções a que se refere o artigo anterior forem resolvidas». The
-  objections are those of n.º 2 (art. 18) / n.º 5 (art. 21); the "artigo anterior" (art. 17 / art. 20) mentions no
-  objections. Read literally, the case "objection raised and resolved within 105 (75) days" has no outcome: n.º 1/4
-  needs no objection, n.º 2/5 needs non-resolution. Theorems `art18_readings_differ`, `art21_readings_differ`.
-  Depends on reading "artigo anterior" literally rather than as "número anterior".
+* Art. 18 n.º 3 and art. 21 n.º 6: «Quando as objecções a que se refere o artigo anterior forem
+  resolvidas no prazo de» 105 (75) days. The objections are those of n.º 2 (art. 18) / n.º 5 (art.
+  21); arts. 17 and 20 mention none. So both should say «número anterior», and only the two wrong
+  references are claimed. That an objection resolved in time has no outcome is not claimed: it is
+  the literal result of the wrong words (`art18_readings_differ`, `art21_readings_differ`), and only
+  «número anterior» gives the two numbers a meaning.
 
 ## Left out
 Art. 15 n.º 2 is encoded only as the DGPC hearing condition; art. 16 n.º 2, art. 25 n.º 1 a), c) to h), j) and
@@ -278,7 +280,9 @@ def art18Outcome (rd : Reading) (objectionOffset : Option Nat) (resolvedOffset :
 the Commission are informed within 30 days (offset from the decision). -/
 def art18InformOnTime (decisionOffset informOffset : Nat) : Bool := decide (informOffset ≤ decisionOffset + 30)
 
-/-- The two readings differ exactly on a timely objection resolved within 105 days. -/
+/-- Finding: art. 18 n.º 3 says «artigo anterior» where it means «número anterior». The two readings
+differ exactly on a timely objection resolved within 105 days. Only the wrong reference is claimed,
+not that such an objection has no outcome. -/
 theorem art18_readings_differ (o : Option Nat) (r : Option Nat) :
     art18Outcome .literal o r ≠ art18Outcome .purposive o r ↔
       ∃ ov rv, o = some ov ∧ ov ≤ 60 ∧ r = some rv ∧ rv ≤ 105 := by
@@ -322,7 +326,8 @@ def mayContinueDuringRenewal (renewalPending withinConditions : Bool) : Bool := 
 unless specific reasons justify a longer (or shorter) period. Refusal must be reasoned (n.º 7). -/
 def renewalDurationOk (years : Nat) (specificReasons : Bool) : Bool := decide (years ≤ 10) || specificReasons
 
-/-- The renewal readings differ exactly on a timely objection resolved within 75 days. -/
+/-- Finding: art. 21 n.º 6 has the same wrong reference. The renewal readings differ exactly on a
+timely objection resolved within 75 days. That such an objection has no outcome is not claimed. -/
 theorem art21_readings_differ (o r : Option Nat) :
     art21Outcome .literal true o r ≠ art21Outcome .purposive true o r ↔
       ∃ ov rv, o = some ov ∧ ov ≤ 60 ∧ r = some rv ∧ rv ≤ 75 := by

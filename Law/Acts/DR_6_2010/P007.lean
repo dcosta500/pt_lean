@@ -59,11 +59,15 @@ import Law.Common
   outdoor precision subsection; noted.
 
 ## Findings
-* Art. 18 n.ºs 1-3 fix firing-point minima only for ranges "de 25 m", "de 50 m" and "igual ou superior a 100 m". Read
-  literally (nominal length classes), an outdoor precision sport range of, e.g., 75 m has no minimum at all, and art. 9
-  n.º 1 (Secção II, "Carreiras de tiro genéricas") does not apply to sport ranges (Secção III). So the minima are
-  not monotone in range length: 50 m needs 1,25 m x 2,5 m, 75 m needs nothing, 100 m needs 1,6 m x 2,5 m
-  (`art18_gap_between_50_and_100`, `art18_not_monotone`). The same gap affects the n.º 8 corridor (25 m and 50 m only).
+* Art. 18 n.ºs 1-3: depends on the reading. They fix firing-point minima only for ranges «de 25 m»,
+  «de 50 m» and «com dimensão igual ou superior a 100 m». Art. 9 n.º 1 (Secção II, "Carreiras de
+  tiro genéricas") does not apply to sport ranges (Secção III).
+  - An outdoor precision sport range can have another length: one of, e.g., 75 m has no minimum at
+    all, and the minima are not monotone in range length. 50 m needs 1,25 m x 2,5 m, 75 m needs
+    nothing, 100 m needs 1,6 m x 2,5 m (`art18_gap_between_50_and_100`, `art18_not_monotone`). The
+    n.º 8 corridor (25 m and 50 m only) has the same gap.
+  - 25 m and 50 m are the classes of these ranges below 100 m, so there is no 75 m range; or they
+    are steps, and the rule for 50 m holds up to 100 m. No defect. No theorem encodes this reading.
 
 ## Left out
 * Art. 38 n.º 2 (allocation of verification / enforcement) is recorded in a docstring only (no decidable condition).
@@ -305,13 +309,15 @@ theorem art18_ge_generic (n w d : Nat) (h : art18PostMin n = some (w, d)) :
       · cases h; decide
       · cases h
 
-/-- Finding: every length strictly between 50 m and 100 m has no firing-point minimum. -/
+/-- Finding that depends on the reading: if a range can have any length, every length strictly
+between 50 m and 100 m has no firing-point minimum. If 25 m and 50 m are closed classes, or steps,
+there is no defect. -/
 theorem art18_gap_between_50_and_100 (n : Nat) (h1 : 50 < n) (h2 : n < 100) : art18PostMin n = none := by
   unfold art18PostMin
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
-/-- Finding: a 50 m range needs 1,25 m x 2,5 m and a 100 m range 1,6 m x 2,5 m, but a 75 m range has no minimum:
-the minima are not monotone in range length. -/
+/-- The same finding, with the same reading: a 50 m range needs 1,25 m x 2,5 m and a 100 m range
+1,6 m x 2,5 m, but a 75 m range has no minimum, so the minima are not monotone in range length. -/
 theorem art18_not_monotone :
     art18PostMin 50 = some (125, 250) ∧ art18PostMin 75 = none ∧ art18PostMin 100 = some (160, 250) := by
   decide

@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # DL n.º 89/2009 (proteção na parentalidade, regime de proteção social convergente) — batch 007
 
-Articles formalized (context `corpo`): 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 23, 24, 30, 38.
+## Articles formalized (context `corpo`)
+6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 23, 24, 30, 38.
 Triaged: none.
 
 ## Modelling choices and readings
@@ -35,11 +36,15 @@ Triaged: none.
   2009-04-09) is spent.
 
 ## Findings
-* Art. 7 n.º 4 restarts the guarantee count after «não prestação de trabalho efetivo durante seis meses consecutivos»,
-  while n.º 5 makes periods «de não prestação de trabalho efectivo decorrente das demais eventualidades» (and paid
-  periods without work) count as equivalent for n.º 1. Literally, six consecutive months of an equivalent period (e.g.
-  sickness) erase not only themselves but every earlier month: `garantia_equivalent_months_erased`. Depends on reading
-  «trabalho efetivo» in n.º 4 literally (excluding the n.º 5 equivalents), as n.º 3 and n.º 5 a) use the same words.
+* Art. 7 n.os 4 and 5: depends on the reading. n.º 4 restarts the guarantee count «nos casos de não
+  prestação de trabalho efetivo durante seis meses consecutivos». n.º 5 makes periods «De não
+  prestação de trabalho efectivo decorrente das demais eventualidades» (and paid periods without
+  work) equivalent to work «Para efeitos do n.º 1».
+  - «trabalho efetivo» in n.º 4 leaves out the equivalent periods of n.º 5, as the same words do in
+    n.os 3 and 5 a): six consecutive months of an equivalent period (e.g. sickness) erase not only
+    themselves but every earlier month (`garantia_equivalent_months_erased`, first part).
+  - n.º 4 completes the condition of n.º 1, so the equivalence of n.º 5 also holds for it: those
+    months do not restart the count (`art7_generalEquivReading`, second part). No defect.
 
 ## Observations (not findings)
 * Art. 23 n.º 2: 180 days at 83 % pay less in total than 150 shared days at 100 % (`longer_shared_leave_pays_less`);
@@ -126,8 +131,10 @@ before the event, or effective work in the event month. -/
 def art7_special (ms : List Month) (eventWork : Bool) : Bool :=
   (ms.take 6).any (· != .none) || eventWork
 
-/-- Finding: 12 months of work, then 6 months of sick leave (an equivalent period, n.º 5 a)), then the event in a
-month of work. Literally the count restarts and only the event month counts; with equivalents spared, 13 months. -/
+/-- Finding that depends on the reading: 12 months of work, then 6 months of sick leave (an
+equivalent period, n.º 5 a)), then the event in a month of work. If «trabalho efetivo» in n.º 4
+leaves out the equivalent periods, the count restarts and only the event month counts. If they also
+hold for n.º 4, 13 months count and there is no defect. -/
 theorem garantia_equivalent_months_erased :
     art7_general (List.replicate 6 .equiv ++ List.replicate 12 .work) true = false ∧
     art7_generalEquivReading (List.replicate 6 .equiv ++ List.replicate 12 .work) true = true := by decide

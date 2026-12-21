@@ -25,10 +25,9 @@ deliberations, declaration of interests), 26 (free dismissal and its indemnity, 
 * Art. 43: 60 days counted from publication (2007-03-27) as nominal days, giving 2007-05-26; art. 37 enters into force
   on 2007-03-28. Art. 41 n.º 1: six months after that date (month arithmetic, day clamped). Art. 39 n.º 4: the
   one-year deadline is read as running from the entry into force (the text gives no other start).
-* Art. 15 n.º 3: "o número de mandatos previsto no número anterior", but n.º 2 states a number of renewals (at most
-  three), not of mandates. Both readings are encoded (`defaultMaxMandatesRenewals`, `defaultMaxMandatesLiteral`);
-  `art15_readings_differ` shows they give 4 vs 3 consecutive mandates (12 vs 9 years at the normal three-year term).
-  Reported as a finding.
+* Art. 15 n.º 3: "o número de mandatos previsto no número anterior", but n.º 2 states a number of
+  renewals (at most three), not of mandates. Both readings are encoded
+  (`defaultMaxMandatesRenewals`, `defaultMaxMandatesLiteral`); see Findings.
 * Art. 33 n.º 3 caps fuel and tolls at a quarter of the representation allowance. Non-executive directors get no
   allowance (art. 29 n.º 5), nor do managers who opted under art. 28 n.º 9 above the PM cap (n.º 10); literally their
   cap is 0 (`fuelCap_nonExecutive_zero`). Noted, not a finding: it may well be intended (no car-cost reimbursement
@@ -42,8 +41,18 @@ deliberations, declaration of interests), 26 (free dismissal and its indemnity, 
   retirement) are encoded as functions of inputs.
 
 ## Findings
-* `art15_readings_differ`: art. 15 n.º 3 points to a "número de mandatos" in n.º 2, which only fixes a number of
-  renewals; the default ceiling is 4 mandates or 3 mandates depending on the reading.
+* Art. 15 n.º 3: depends on the reading. Without a rule in the law or the statutes, «é aplicável o
+  número de mandatos previsto no número anterior». But n.º 2 gives no number of mandates: it sets
+  «até ao limite máximo de três, o número de renovações consecutivas dos mandatos». The two readings
+  give different ceilings (`art15_readings_differ`). The text republished by DL 8/2012 is the same.
+  - The three of n.º 2 counts as mandates: the ceiling is 3 mandates, 9 years at the normal term.
+    n.º 3 then points to a number that n.º 2 does not give.
+  - n.º 3 refers to the limit of n.º 2 as it stands there, in renewals: 3 renewals, so 4 mandates,
+    12 years at the normal term. No defect.
+
+## Left out
+* The rest of the regime of art. 22 n.os 8 and 9, the content of the contract of art. 18, and art.
+  28 n.os 3-7 (see Notes).
 -/
 
 namespace Law.Acts.DL_71_2007.P007
@@ -101,7 +110,9 @@ def maxConsecutiveMandates (fixed : Option Nat) : Nat :=
   | some n => 1 + min n maxRenewalsCeiling
   | none => defaultMaxMandatesRenewals
 
-/-- The two readings of art. 15 n.º 3 give different ceilings: 12 vs 9 consecutive years at the normal term. -/
+/-- Finding that depends on the reading: if art. 15 n.º 3 counts mandates, the default ceiling is 9
+consecutive years at the normal term, by a number that n.º 2 does not give. If it takes the limit of
+n.º 2 in renewals, the ceiling is 12 years and there is no defect. -/
 theorem art15_readings_differ :
     defaultMaxMandatesRenewals = 4 ∧ defaultMaxMandatesLiteral = 3 ∧
     defaultMaxMandatesRenewals * normalMandateYears = 12 ∧
