@@ -48,14 +48,15 @@ import Law.Prazos.Counting
 * "Medidas de diligência adequadas", "preço excessivo", "motivo atendível"-type facts are `Bool` inputs.
 
 ## Findings
-* 12 n.º 4 / n.º 6: n.º 4 allows the supplier to retain the refund «enquanto os bens não forem recebidos ou
-  enquanto o consumidor não apresentar prova da devolução», while art. 13 n.º 1 gives the consumer 14 days from
-  his communication to return the goods; n.º 6 attaches the double refund to any «incumprimento da obrigação de
-  reembolso dentro do prazo previsto no n.º 1» (14 days). Read literally, a supplier who lawfully retains the
-  refund until the goods arrive after day 14 owes double: `lawful_retention_still_doubles`. Depends on reading
-  n.º 6 without an implied carve-out for the n.º 4 retention.
+None.
 
 ## Notes (not findings)
+* `lawful_retention_still_doubles`: `amountOwed` gives the double of n.º 6 for every refund after
+  day 14, also when the supplier retains it under n.º 4. It was listed as a finding and is
+  withdrawn, because the double is due only for «O incumprimento da obrigação de reembolso dentro do
+  prazo previsto no n.º 1», and what the article allows is no breach: n.º 4 permits «a retenção do
+  reembolso enquanto os bens não forem recebidos ou enquanto o consumidor não apresentar prova da
+  devolução do bem».
 * `extra_window_beyond_twelve_months`: information received on the last day of the 12-month extension restarts a
   full 14/30-day period, so the right may last beyond the 12 months.
 * `double_refund_asymmetry`: failure to pay the double refund is grave under art. 12 n.º 6 but muito grave under
@@ -240,8 +241,9 @@ at home on conclusion of an off-premises contract that cannot be returned by pos
 def supplierMustCollect (offPremises deliveredHomeAtConclusion notPostable : Bool) : Bool :=
   offPremises && deliveredHomeAtConclusion && notPostable
 
-/-- Source: DL 24/2014 [decreto] art. 12 n.º 6 (vigor 2023-04-03). If the refund is not made within the n.º 1
-period, the supplier returns double, within 15 working days. -/
+/-- Source: DL 24/2014 [decreto] art. 12 n.º 6 (vigor 2023-04-03). If the refund is not made within
+the n.º 1 period, the supplier returns double, within 15 working days. The retention of n.º 4 is not
+deducted here: a lawful one is no breach. -/
 def amountOwed (paid : Cents) (informed refundDay : Nat) : Cents :=
   if refundDay ≤ refundDeadline informed then paid else 2 * paid
 
@@ -253,9 +255,10 @@ communication of the withdrawal, unless the supplier offered to collect. -/
 def returnDeadline (communicated : Nat) (supplierCollects : Bool) : Option Nat :=
   if supplierCollects then none else some (communicated + 14)
 
-/-- FINDING. The consumer returns on the last day allowed by art. 13 n.º 1 and the goods reach the supplier
-three days later; the supplier lawfully retains the refund (12 n.º 4) until receipt and refunds on receipt,
-yet n.º 6 read literally makes it owe double. -/
+/-- Not a finding, because n.º 6 needs a breach and n.º 4 allows the retention. The theorem only
+shows that `amountOwed` does not deduct it: the consumer returns on the last day of art. 13 n.º 1,
+the goods arrive three days later, the supplier refunds on receipt, and the function gives the
+double. -/
 theorem lawful_retention_still_doubles (paid : Cents) (hp : 0 < paid) (day : Nat) :
     returnDeadline day false = some (day + 14) ∧
     retentionAllowed false false false = true ∧

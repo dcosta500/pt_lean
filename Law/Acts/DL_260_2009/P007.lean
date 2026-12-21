@@ -51,11 +51,14 @@ their coima classes), art. 28-A (non-repatriation crime frames), art. 29-A (2-10
   (`Law.Trabalho.Contraordenacoes`), whereas agency coimas have fixed euro frames in this decree.
 
 ## Findings
-* `art7_tier_gap` / `art7_readings_differ`: art. 7 n.º 3 sets tiers «Até 100», «De 101 a 200», ..., «De 1001 a 2000»
-  over the average of n.º 13 («somatório ... dividido por 12 meses»), which need not be an integer. An average in
-  (100, 101), (200, 201), (300, 301), (1000, 1001) matches no tier (e.g. monthly sum 1206, average 100.5), and rounding
-  up or down moves the caução between 150 and 200 months of RMMG (and similarly at the other gaps). Depends on reading
-  the tier bounds as stated on the unrounded n.º 13 average.
+* Art. 7 n.º 3: depends on the reading. The tiers are «Até 100 trabalhadores», «De 101 a 200
+  trabalhadores», and so on, over the average of n.º 13 (the sum of the months «dividido por 12
+  meses»), which need not be a whole number.
+  - The bounds apply to the exact average: one between 100 and 101 (or 200 and 201, 300 and 301,
+    1000 and 1001) is in no tier (`art7_tier_gap`).
+  - The average is a number of workers, so a whole one, and the tiers are complete
+    (`art7_integer_average_complete`). No gap. The act does not say how to round, and up or down can
+    change the caução from 150 to 200 months (`art7_readings_differ`).
 
 ## Left out
 Art. 5 n.º 1 e) content of the beneficial-owner regime; art. 6 n.os 1-2, 4 (documents, competence); art. 7 n.os 11-12
@@ -247,7 +250,9 @@ theorem art7_initial_is_lowest_tier (rmmg : Cents) (tcg : Rate) :
     initialCaucao rmmg tcg = caucaoScaled (tierMonthsCeil 0) rmmg tcg := by
   simp [initialCaucao, tierMonthsCeil, tierByAvg]
 
-/-- FINDING: a non-integer average between 100 and 101 falls in no tier (sum 1206 = average 100.5). -/
+/-- Finding that depends on the reading: if the bounds apply to the exact average, one between 100
+and 101 is in no tier (sum 1206 = average 100.5). With the average as a whole number of workers
+there is no gap. -/
 theorem art7_tier_gap : tierMonthsLiteral 1206 = none ∧ tierMonthsLiteral 2406 = none ∧
     tierMonthsLiteral 3606 = none ∧ tierMonthsLiteral 12006 = none := by decide
 
@@ -258,7 +263,8 @@ theorem art7_integer_average_complete (k : Nat) :
   repeat (first | (split <;> try omega) | rfl)
   all_goals (first | rfl | omega)
 
-/-- FINDING: the two roundings of the gap give different cauções (150 vs 200 months of RMMG). -/
+/-- With a whole average, the act does not say how to round: down or up gives 150 or 200 months of
+RMMG for the same sum. -/
 theorem art7_readings_differ : tierMonthsFloor 1206 = 150 ∧ tierMonthsCeil 1206 = 200 := by decide
 
 /-- Under either rounding the tier is monotone in the headcount sum. -/

@@ -39,14 +39,22 @@ work), 27 (licences), 32 (command structure), 33 (arbitration commissions), 34 (
 * Art. 6 n.º 4 and n.º 9 are "[Revogado.]".
 
 ## Findings
-* Art. 6 n.º 10: «O montante máximo a conceder, para pagamento dos benefícios referidos no n.º 7, é o equivalente a 50 %
-  do valor referido no número anterior.» The "número anterior" is n.º 9, which is "[Revogado.]" in the DB text, and
-  n.º 8 states only percentages of expenses, no value. Read literally, the ceiling on the n.º 7 refund has no base, so
-  the refund is uncapped (`n7_uncapped_literal`); with any value for the missing base the refund would be capped at
-  half of it (`n7_capped_if_base`). Depends on reading "número anterior" as n.º 9 as now printed (not as n.º 8).
-* Art. 35-B n.º 4: a) covers «mais de três anos de ausência» and b) «menos de três anos de ausência»; an absence of
-  exactly three years is in neither, so neither the knowledge test nor the three-month stage is required
-  (`readmission_gap_three_years`). Depends on reading the two alíneas as the whole list of extra requirements.
+* Art. 6 n.º 10: «O montante máximo a conceder, para pagamento dos benefícios referidos no n.º 7, é
+  o equivalente a 50 % do valor referido no número anterior.» Only the reference to a revoked number
+  is claimed: n.º 9 is «[Revogado.]», and n.º 8 has only percentages, so the maximum has no written
+  base. That the n.º 7 refund has no limit is not claimed: n.º 10 still sets a «montante máximo»,
+  and the reference can be read to the value that n.º 9 had before it was revoked; with any base,
+  the refund is at most half of it (`n7_capped_if_base`). `n7_uncapped_literal` only shows that the
+  base is missing. The DB says that Lei 39/2026 amended the article, in force with the budget law
+  for 2027; it does not have that act.
+* Art. 35-B n.º 4: depends on the reading. a) is for «mais de três anos de ausência», b) for «menos
+  de três anos de ausência».
+  - The two alíneas are the whole list and exactly three years is a case of its own: it is in
+    neither, and needs neither the knowledge test nor the three-month stage
+    (`readmission_gap_three_years`).
+  - The two alíneas cover every absence, and the exact case goes with one of them: the three years
+    end only at the end of the day (Código Civil art. 279 c)), so on that day the absence is not yet
+    above three years, and b) applies. No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 6 n.º 1 a)–b), n.º 6 a) and e) (excused absences, rescheduled tests, priority in admission and recovery
@@ -107,8 +115,9 @@ and enrolment fee, if they passed the previous year, unless starting the course.
 def n7Eligible (q : Quadro) (yearsService : Nat) (firstDegree passedPrev startOfCourse : Bool) : Bool :=
   (q == .comando || q == .ativo) && 7 ≤ yearsService && firstDegree && (passedPrev || startOfCourse)
 
-/-- Source: DL 241/2007 [corpo] art. 6 n.º 10 (vigor 1900-01-01). Ceiling of the n.º 7 refund: 50 % of "o valor
-referido no número anterior". n.º 9 is "[Revogado.]", so the base is `none` in the text as printed. -/
+/-- Source: DL 241/2007 [corpo] art. 6 n.º 10 (vigor 1900-01-01). Ceiling of the n.º 7 refund: 50 %
+of "o valor referido no número anterior". n.º 9 is "[Revogado.]", so the base is `none`: it is
+missing in the text, not zero nor unlimited. -/
 def n9Base : Option Cents := none
 
 /-- Source: DL 241/2007 [corpo] art. 6 n.ºs 7 e 10 (vigor 1900-01-01). Refund under n.º 7, capped at 50 % of the base
@@ -119,9 +128,11 @@ def n7Refund (base : Option Cents) (eligible : Bool) (paid : Cents) : Int :=
   | none => paid * 100000
   | some b => min (paid * 100000) (b * 50000)
 
-/-- Finding: with n.º 9 revoked, the n.º 7 refund has no ceiling. -/
+/-- Finding (reference to a revoked number only): with n.º 9 revoked, the ceiling of n.º 10 has no
+written base, and this function applies none. That the refund has no limit is not claimed. -/
 theorem n7_uncapped_literal (paid : Cents) : n7Refund n9Base true paid = paid * 100000 := rfl
 
+/-- With any base for n.º 10, the refund is at most half of it. -/
 theorem n7_capped_if_base (b paid : Cents) : n7Refund (some b) true paid ≤ b * 50000 := by
   simp [n7Refund]; omega
 
@@ -413,7 +424,8 @@ def readmissionReqs (absenceMonths : Nat) : ReadmissionReqs :=
   else if absenceMonths < 36 then ⟨false, 3⟩
   else ⟨false, 0⟩
 
-/-- Finding: an absence of exactly three years falls in neither alínea of n.º 4. -/
+/-- Finding that depends on the reading: if the two alíneas are the whole list, an absence of
+exactly three years is in neither. If it goes with one of them, there is no defect. -/
 theorem readmission_gap_three_years :
     readmissionReqs 36 = ⟨false, 0⟩ ∧ readmissionReqs 35 = ⟨false, 3⟩ ∧ readmissionReqs 37 = ⟨true, 3⟩ := by
   decide

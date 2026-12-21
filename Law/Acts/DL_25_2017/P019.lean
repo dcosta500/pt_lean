@@ -59,14 +59,17 @@ publicação" (`entradaEmVigor` = 2017-03-04).
   (`excecao10000_local_mais_ampla`). A deliberate difference, not a finding.
 
 ## Findings
-* 37 n.º 11: "isentas do cumprimento da regra de abate estabelecida no n.º 2 do artigo 9.º do Decreto-Lei
-  n.º 170/2008 ... até ao limite de 35 viaturas". The 2017 scrapping rule is n.º 2 of art. 37 itself (two for one,
-  "nos termos do artigo 16.º"), which DL 170/2008 art. 9 n.º 2 (read, DB version vigor 2024-01-30: "pelo menos, um
-  veículo em final de vida") does not contain. Read literally, the court exemption removes only the weaker
-  one-for-one rule and leaves the two-for-one rule of n.º 2 in force, so it changes nothing
-  (`isencao37n11_literal_inocua`); the intended reading (exempt from scrapping altogether) differs
-  (`isencao37n11_leituras_diferem`). Depends on reading n.º 2 as an independent rule rather than as the 2017
-  version of DL 170/2008 art. 9 n.º 2, and on the 2017 text of art. 9 n.º 2 (only the 2024 version is in the DB).
+* 37 n.º 11: depends on the reading. The purchases for the first-instance courts «estão isentas do
+  cumprimento da regra de abate estabelecida no n.º 2 do artigo 9.º do Decreto-Lei n.º 170/2008»,
+  «até ao limite de 35 viaturas».
+  - Art. 37 n.º 2 («são abatidos no mínimo dois veículos em fim de vida ou de contrato») is a rule
+    of its own, as n.º 4 suggests, which refers to DL 170/2008 art. 9 n.º 2 for the electric
+    vehicles: the exemption removes only the one-for-one rule of that act, two for one still
+    applies, and nothing changes (`isencao37n11_literal_inocua`).
+  - Art. 37 n.º 2 is the 2017 version of the rule of DL 170/2008 art. 9 n.º 2: the exemption removes
+    the scrapping altogether. No defect (`abateTribunal37Alt`, `isencao37n11_leituras_diferem`).
+  The DB has only the 2024 version of DL 170/2008 art. 9 n.º 2 («pelo menos, um veículo em final de
+  vida»).
 
 ## Left out
 13 n.º 1 a)/b) budget-alteration mechanics; 16 n.os 5-7, 11 (integration of named balances, no condition);
@@ -435,23 +438,27 @@ def substituicaoUsado37 (idadeVelho : Nat) (custosElevados inoperacionalInviavel
 ser abatido, pelo menos, um veículo em final de vida" (as read in the DB; only this version is stored). -/
 def abate170art9n2 : Nat := 1
 
-/-- Source: DL 25/2017 [decreto] art. 37 n.º 11 (vigor 1900-01-01). Literal reading: in 2017 court-fleet purchases,
-up to 35 vehicles, are exempt from the DL 170/2008 art. 9 n.º 2 rule; the art. 37 n.º 2 rule still applies. Required
-scrapping is the stricter of the applicable rules. -/
+/-- Source: DL 25/2017 [decreto] art. 37 n.º 11 (vigor 1900-01-01). First reading: in 2017
+court-fleet purchases, up to 35 vehicles, are exempt from the DL 170/2008 art. 9 n.º 2 rule; the
+art. 37 n.º 2 rule, one of its own, still applies. Required scrapping is the stricter of the
+applicable rules. -/
 def abateTribunal37 (ordem : Nat) : Nat :=
   let regra9 := if ordem ≤ 35 then 0 else abate170art9n2
   max (abateMinimo37 none) regra9
 
-/-- Source: DL 25/2017 [decreto] art. 37 n.º 11 (vigor 1900-01-01). Intended reading: up to 35 court vehicles are
-exempt from scrapping altogether. -/
+/-- Source: DL 25/2017 [decreto] art. 37 n.º 11 (vigor 1900-01-01). Second reading: art. 37 n.º 2 is
+the 2017 version of that rule, so up to 35 court vehicles are exempt from scrapping altogether. -/
 def abateTribunal37Alt (ordem : Nat) : Nat :=
   if ordem ≤ 35 then 0 else max (abateMinimo37 none) abate170art9n2
 
-/-- Finding: read literally, the 35-vehicle exemption changes nothing; courts still scrap two per new vehicle. -/
+/-- Finding that depends on the reading: if art. 37 n.º 2 is a rule of its own, the exemption
+changes nothing and courts still scrap two per new vehicle. If it is the 2017 version of the
+exempted rule, there is no defect (`abateTribunal37Alt`). -/
 theorem isencao37n11_literal_inocua (ordem : Nat) :
     abateTribunal37 ordem = max (abateMinimo37 none) abate170art9n2 := by
   unfold abateTribunal37; split <;> decide
 
+/-- The two readings differ within the 35 vehicles. -/
 theorem isencao37n11_leituras_diferem : abateTribunal37 1 = 2 ∧ abateTribunal37Alt 1 = 0 := by decide
 
 /-- Source: DL 25/2017 [decreto] art. 37 n.º 7 (vigor 1900-01-01). SEE companies need a prior ESPAP opinion to buy or

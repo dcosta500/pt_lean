@@ -38,12 +38,16 @@ funding of service contracts and of later public-employment contracts, staffing 
 * Art. 28 n.º 2: competences deemed transferred on 31 March 2022 at the latest, or earlier on acceptance.
 
 ## Findings
-* Art. 15 n.º 1: e) «Encargos com meios de deslocação utilizados para a prestação de cuidados de saúde, exceto
-  transporte de doentes» and f) «Encargos com meios de deslocação, utilizados para a prestação de cuidados de saúde».
-  DL 84-E/2022 art. 3 (read from the DB) rewrote only e) to add the exception and left f) as «[...]», so this is not a
-  DB artefact. Read literally, f) covers every expense e) covers, without the exception, so the patient-transport
-  exclusion is void: `patient_transport_transferred_via_f`. Depends on reading patient transport as a "meio de
-  deslocação utilizado para a prestação de cuidados de saúde" (the exception in e) itself presupposes so).
+* Art. 15 n.º 1: depends on the reading. e) has «Encargos com meios de deslocação utilizados para a
+  prestação de cuidados de saúde, exceto transporte de doentes», and f) «Encargos com meios de
+  deslocação, utilizados para a prestação de cuidados de saúde».
+  - Each alínea stands alone: f) covers every expense that e) covers, without the exception, so
+    patient transport is transferred after all (`patient_transport_transferred_via_f`).
+  - The exception in e) is a special rule that prevails over f): patient transport stays out, and f)
+    only repeats the rest. No defect. No theorem encodes this reading.
+  Both take patient transport as one of the «meios de deslocação», as the exception in e) does. The
+  DB says that DL 84-E/2022 art. 3 amended the article, but does not have that act: whether f) is a
+  leftover of the consolidation could not be checked.
 
 ## Notes (not findings)
 * Art. 25: if the project of map reaches a câmara on the 15th day, its 30-day pronouncement period ends on the 45th
@@ -51,10 +55,12 @@ funding of service contracts and of later public-employment contracts, staffing 
   deadline (`pronouncement_ends_after_despacho_iff_late`). The rule is spent (2019 only) and n.º 4 allows revision.
 * Art. 16 n.º 4 says the "restantes 50 %" are financed by the municipalities; when the 1 % pot is short the
   non-state share exceeds 50 % (`municipal_share_at_least_half`). Read as a cap, not a fixed split.
+* Art. 24, 25 and 28 n.º 3 are spent; they are encoded for completeness.
+
+## Left out
 * Art. 10 n.º 1 b) refers to "artigo 5.º" (strategic objectives): reference only, not formalized.
 * Art. 13 n.º 2 priorities, 9 n.º 3 and 10 n.º 1 competences, 9 n.º 4 and 10 n.º 6 (rules of procedure) are
   organisational and not encoded beyond the Bool inputs above.
-* Art. 24, 25 and 28 n.º 3 are spent; they are encoded for completeness.
 -/
 
 namespace Law.Acts.DL_23_2019.P007
@@ -158,16 +164,17 @@ def travelCovered : LogisticItem → (isPatientTransport : Bool) → Bool
   | .travel, _ => true
   | _, _ => false
 
-/-- Source: DL 23/2019 [decreto] art. 15 n.º 1 (vigor 2022-12-15). A travel expense is transferred if some alínea
-covers it. -/
+/-- Source: DL 23/2019 [decreto] art. 15 n.º 1 (vigor 2022-12-15). A travel expense is transferred
+if some alínea covers it (each one stands alone, see Findings). -/
 def travelExpenseTransferred (isPatientTransport : Bool) : Bool :=
   travelCovered .travelExceptPatients isPatientTransport || travelCovered .travel isPatientTransport
 
-/-- Finding: the exclusion of patient transport in e) is void, because f) covers the same expense without it. -/
+/-- Finding that depends on the reading: if each alínea stands alone, f) covers the patient
+transport that e) excludes. If the exception in e) prevails over f), there is no defect. -/
 theorem patient_transport_transferred_via_f :
     travelCovered .travelExceptPatients true = false ∧ travelExpenseTransferred true = true := by decide
 
-/-- f) alone already decides every case: e) is redundant. -/
+/-- Under the same reading, f) alone decides every case and e) adds nothing. -/
 theorem e_adds_nothing (p : Bool) : travelExpenseTransferred p = travelCovered .travel p := by
   cases p <;> rfl
 

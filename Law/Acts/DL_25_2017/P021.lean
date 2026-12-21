@@ -50,11 +50,13 @@ ao da sua publicação" (read from the DB), hence 2017-03-04 (`entradaEmVigor`).
   with the year as a condition; none of these articles is limited to 2017 as a whole.
 
 ## Findings
-* Art. 120 n.º 4: "a contar da data da emissão da autorização prevista no número anterior" and "membros do Governo a
-  que se refere a mesma disposição legal": the preceding number (n.º 3) provides no authorization; it describes the
-  opinion of n.º 1 e), given by the single sector member. The authorization is in n.º 1. Read literally, the six-month
-  clock either has no trigger or starts at the opinion date, which precedes the authorization. `prazo120_leituras_diferem`
-  shows the two readings give different outcomes. Depends on reading "número anterior" literally.
+* Art. 120 n.º 4: «a contar da data da emissão da autorização prevista no número anterior». Only the
+  wrong reference is claimed: n.º 3 has no authorization, only the content of the parecer of n.º 1
+  e). That the six months have no start, or run from the parecer, is not claimed: the only
+  authorization that the article has before is that of n.º 1, by the «membros do Governo
+  responsáveis pelas áreas das finanças e da Administração Pública», and it is also they who receive
+  the new request. `prazo120_leituras_diferem` only shows what counting from the parecer would
+  change.
 
 ## Notes (not findings)
 * Art. 120 n.º 7 waives the finance/AP opinion but still requires n.º 1 a)-e), which includes e), the opinion of the
@@ -353,14 +355,16 @@ may open such competitions only with the n.º 1 authorization and requirements; 
 def contratacaoNula120 (subsetorLocal autorizado requisitos : Bool) : Bool :=
   !subsetorLocal && !(autorizado && requisitos)
 
-/-- Source: DL 25/2017 [decreto] art. 120 n.º 4 (vigor 1900-01-01). Six months after the triggering date without a
-homologated final list, the service must, after the selection-methods phase, ask leave to continue (n.º 9: also for
-competitions under way at entry into force). The trigger date is an argument: see the finding. -/
+/-- Source: DL 25/2017 [decreto] art. 120 n.º 4 (vigor 1900-01-01). Six months after the triggering
+date without a homologated final list, the service must, after the selection-methods phase, ask
+leave to continue (n.º 9: also for competitions under way at entry into force). The trigger date is
+an argument; it is that of the n.º 1 authorization (see Findings). -/
 def precisaNovaAutorizacao120 (gatilho hoje : Date) (listaHomologada : Bool) : Bool :=
   !listaHomologada && decide (onOrBefore (addMonths gatilho 6) hoje)
 
-/-- Finding: the two readings of "autorização prevista no número anterior" (the n.º 1 authorization, or the n.º 3 /
-n.º 1 e) opinion, which comes first) give different outcomes on the same facts. -/
+/-- Finding (wrong reference only): on the same facts, the parecer that n.º 3 describes, which comes
+first, and the n.º 1 authorization give different outcomes. That the six months run from the parecer
+is not claimed. -/
 theorem prazo120_leituras_diferem :
     let parecer : Date := ⟨2017, 4, 3⟩
     let autorizacao : Date := ⟨2017, 6, 1⟩

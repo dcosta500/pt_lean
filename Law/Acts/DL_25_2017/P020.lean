@@ -58,10 +58,12 @@ None.
   literal text.
 
 ## Findings
-* Art. 97 n.º 3: «até ao dia 15 do mês a que se refere o número anterior» — n.º 2 (ACSS circular on content and format)
-  mentions no month, so read literally the day-15 deadline for ACSS to send SNS national-accounts execution to DGO has
-  no anchor month. The intended month is the following month of n.º 1 (as art. 95 n.º 3 does with «do mês referido no
-  n.º 1»). `prazo97n3Literal` (no deadline) vs `prazo97n3` (day 15 of the following month): `prazo97n3_leituras`.
+* Art. 97 n.º 3: «até ao dia 15 do mês a que se refere o número anterior». Only the wrong reference
+  is claimed: n.º 2 (the ACSS circular on content and format) has no month. That ACSS has no
+  deadline to send the information to DGO is not claimed: the only month of the article is that of
+  n.º 1, «do mês seguinte ao qual a informação se reporta», and art. 95 n.º 3 says it for the
+  parallel case, «até ao dia 15 do mês referido no n.º 1» (`prazo97n3`). `prazo97n3_leituras` only
+  shows what the reference to the letter would change.
 
 ## Left out
 48 n.º 2 internal FRI accounting beyond the destination; 55 n.os 5-6 (monitoring and monthly reporting, no condition);
@@ -417,15 +419,16 @@ theorem prazo96Relatorio_valido : ∀ q ∈ [1, 2, 3, 4], (prazo96Relatorio 2017
 day 10 of the following month. -/
 def prazo97 (ano mes : Nat) : Date := dayOfNextMonth ano mes 10
 
-/-- Source: DL 25/2017 [decreto] art. 97 n.º 3 (vigor 1900-01-01). ACSS → DGO deadline, intended reading: day 15 of
-the month following the reference month (the month of n.º 1). -/
+/-- Source: DL 25/2017 [decreto] art. 97 n.º 3 (vigor 1900-01-01). ACSS → DGO deadline: day 15 of
+the month of n.º 1, the one after the reference month. -/
 def prazo97n3 (ano mes : Nat) : Option Date := some (dayOfNextMonth ano mes 15)
 
-/-- Source: DL 25/2017 [decreto] art. 97 n.º 3 (vigor 1900-01-01). Literal reading: "do mês a que se refere o número
-anterior" — n.º 2 names no month, so no deadline can be computed. -/
+/-- Source: DL 25/2017 [decreto] art. 97 n.º 3 (vigor 1900-01-01). The reference to the letter:
+n.º 2 has no month, so it gives no date. Not claimed as the law: see `prazo97n3`. -/
 def prazo97n3Literal (_ano _mes : Nat) : Option Date := none
 
-/-- Finding: the literal text leaves the n.º 3 deadline without an anchor month for every month of the year. -/
+/-- Finding (wrong reference only): the reference to n.º 2 gives no date in any month, and the one
+to n.º 1 does. That the deadline does not exist is not claimed. -/
 theorem prazo97n3_leituras : ∀ m, 1 ≤ m → m ≤ 12 → prazo97n3Literal 2017 m = none ∧ prazo97n3 2017 m ≠ none := by
   intro m _ _; simp [prazo97n3Literal, prazo97n3]
 
