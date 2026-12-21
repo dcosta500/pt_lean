@@ -44,14 +44,19 @@ import Law.Prazos.Counting
   competence), art. 87 n.º 4 (8-day convocation of the general council), all cited on the definitions using them.
 
 ## Findings
-* `cg_cfc_request_no_deadline` (art. 39 n.º 4): «Nos casos previstos nas alíneas b) e d) do n.º 2 do presente
-  artigo, o presidente deve convocar o conselho geral no prazo máximo de 15 dias». A request by the conselho
-  fiscalizador de contas (n.º 2 c)) is a requested meeting with no convening deadline, whereas every requested
-  meeting of the general assembly (art. 25 n.º 4: b), c), d)) and of the council of the profession (art. 44 n.º 4:
-  b), c)) has one. The bastonário can therefore defer indefinitely a meeting the audit body requested. Depends on
-  reading n.º 4 as an exhaustive list of the deadline cases (nothing else in arts. 39/40 sets one).
+None.
 
 ## Notes (not findings)
+* Art. 39 n.º 4, in the 1998 wording that the DB prints: «Nos casos previstos nas alíneas b) e d) do
+  n.º 2 do presente artigo, o presidente deve convocar o conselho geral no prazo máximo de 15 dias».
+  It leaves out the request of the conselho fiscalizador de contas (n.º 2 c)), while every requested
+  meeting of the general assembly (art. 25 n.º 4) and of the council of the profession (art. 44
+  n.º 4) has a deadline (`cg_cfc_request_no_deadline` covers the first two organs). It was listed as
+  a finding and is withdrawn, because this wording was replaced: by Lei 101/2015 [decreto] art. 2
+  the Estatuto «passa a ter a redação constante do anexo I à presente lei», where art. 39 is about
+  the conselho fiscal. In the new Estatuto, art. 32 b) i) and c), a meeting asked for by any
+  national organ takes place «no prazo máximo de 15 dias». The same law replaced the wording of the
+  other articles of this batch.
 * Art. 27 n.º 1 measures the first-call quorum on all "membros efectivos no pleno gozo dos seus direitos", while
   art. 21 limits the assembly to efectivos with more than six months; the base is larger than the assembly, but
   n.º 2 (any number after one hour) makes this harmless except for meetings under n.º 3.
@@ -281,8 +286,9 @@ def isRequestAG : AGTrigger → Bool
   | .presidenteMesa => false
   | _ => true
 
-/-- Finding: of the requests to the general council, only the one by the conselho fiscalizador de contas has no
-convening deadline, while every requested general assembly has one (art. 25 n.º 4). -/
+/-- Not a finding, because Lei 101/2015 art. 2 replaced this wording. Of the requests to the general
+council, only the one by the conselho fiscalizador de contas has no convening deadline, while every
+requested general assembly has one (art. 25 n.º 4). -/
 theorem cg_cfc_request_no_deadline :
     cgConveneDeadline .cfc = none ∧ cgTriggerValid 30 .cfc = true ∧
     cgConveneDeadline .direccao = some 15 ∧ (∀ k, cgConveneDeadline (.members k) = some 15) ∧

@@ -61,9 +61,12 @@ Triaged: art. 33 (competence and referral to DL 10/2004).
 * Art. 12 n.º 4: a provisional certificate with no date indicated lapses only on transfer or refusal.
 
 ## Findings
-* Art. 22 / art. 32 n.º 3 f): the leve offence is "A violação do prazo constante do n.º 2 do artigo 22.º", but
-  art. 22 n.º 2 (INAC forwards the plan to the meteorological authority) states no period; the 75-day period is in
-  n.º 3. Read literally, late submission of the works plan is not that offence: `art22_late_plan_not_n32_3f`.
+* Art. 22 / art. 32 n.º 3 f): the leve offence is «A violação do prazo constante do n.º 2 do artigo
+  22.º», and only the wrong reference is claimed: art. 22 n.º 2 (INAC forwards the plan to the
+  meteorological authority) states no period (`art22_late_plan_not_n32_3f`). That a plan handed in
+  late is no offence is not claimed: n.º 3 («com a antecedência mínima de 75 dias») has the only
+  period for the operator to hand in the plan, and the 15 days of n.º 1 run «da data da entrega do
+  plano».
 
 ## Left out
 Art. 5 n.os 6–8 (content of the decision, referral to Portaria 701-H/2008, recurso tutelar); art. 6 n.º 2 (conformity
@@ -390,8 +393,9 @@ def art22PeriodIn : Nat → Option Nat
 n.º 2 do artigo 22.º", read literally: some period stated in art. 22 n.º 2 is exceeded. -/
 def offence32_3f (exceeded : Nat → Prop) : Prop := ∃ p, art22PeriodIn 2 = some p ∧ exceeded p
 
-/-- Finding: read literally, art. 32 n.º 3 f) never applies, so a plan submitted late under art. 22 n.º 3 is not that
-offence. -/
+/-- Finding (wrong reference only): art. 32 n.º 3 f), with its reference to n.º 2 to the letter,
+does not reach the plan handed in after the period of art. 22 n.º 3. That such a delay is no offence
+is not claimed, because n.º 3 has the only period for handing in the plan. -/
 theorem art22_late_plan_not_n32_3f (s st : Date) (_hlate : ¬ atLeastBefore s st worksPlanAdvance) :
     ¬ offence32_3f (fun p => ¬ atLeastBefore s st p) := by
   rintro ⟨p, hp, _⟩; simp [art22PeriodIn] at hp

@@ -50,17 +50,22 @@ import Law.Common
 * 92 "mantém o valor nominal" read as "not below" the 31 December 2023 value.
 
 ## Findings
-* 47 n.º 1 c): «a despesa anualizada em cada um dos anos não ultrapasse 20 % da despesa média anualizada». Read
-  literally (each year ≤ 20 % of the average), no profile with positive expenditure satisfies it, so the whole
-  exemption of n.º 1 is unreachable (`art47_c_literal_unsatisfiable`, `art47_exemption_literal_unreachable`); under the
-  evident intended reading (deviation from the average ≤ 20 %) a flat profile qualifies
-  (`art47_c_deviation_flat_ok`). Depends on reading "não ultrapasse 20 %" as a share, not a deviation. The same words
-  were in DL 10/2023 art. 48 n.º 1 c).
-* 91 n.º 11: «pode autorizar a dispensa da entrega de rendimentos em 2023 prevista no número anterior, bem como a
-  entrega de rendimentos obtidos em anos anteriores». In the 2024 execution decree, literally only 2023 and earlier
-  income can be dispensed, so income obtained in 2024 can never be dispensed (`art91_n11_literal_excludes_2024`).
-  DL 10/2023 art. 91 n.º 9 has the same words, so it looks like an un-updated year. Depends on reading "2023"
-  literally rather than as "the current year".
+* 47 n.º 1 c): «um perfil interanual homogéneo em que a despesa anualizada em cada um dos anos não
+  ultrapasse 20 % da despesa média anualizada». Only the drafting error is claimed: as written, no
+  year may exceed a fifth of the average, which only a null expenditure meets
+  (`art47_c_literal_unsatisfiable`, `art47_exemption_literal_unreachable`). That the exemption of
+  n.º 1 could never apply to a real charge is not claimed: the «perfil interanual homogéneo» shows
+  that the limit is a deviation of 20 % from the average, which a flat profile meets
+  (`art47_c_deviation_flat_ok`). DL 10/2023 art. 48 n.º 1 c) has the same words.
+* 91 n.º 11: «pode autorizar a dispensa da entrega de rendimentos em 2023 prevista no número
+  anterior, bem como a entrega de rendimentos obtidos em anos anteriores». Depends on the reading.
+  To the letter, this 2024 decree allows a dispensation only for income of 2023 and earlier years,
+  never for that of 2024 (`art91_n11_literal_excludes_2024`).
+  - «2023» is a year left without an update, and the year of execution was meant: the letter leaves
+    out the income of 2024. The earlier execution decrees name their own year in the same rule: «em
+    2018» (DL 33/2018 art. 104 n.º 9), «em 2019» (DL 84/2019 art. 115 n.º 10), «em 2022» (DL 53/2022
+    art. 102 n.º 9) and «em 2023» (DL 10/2023 art. 91 n.º 9).
+  - «2023» is meant: the dispensation is only for the income of years already closed. No defect.
 
 ## Notes (not findings)
 * 47 n.º 2 adds the clinical-consumables rubric "à alínea a) do número anterior"; the rubric list is in alínea e)
@@ -175,7 +180,8 @@ private theorem sum_bound (c k b : Int) :
     rw [Int.mul_add, Int.mul_add, Int.add_mul, Int.one_mul]
     omega
 
-/-- Finding: read literally, n.º 1 c) forces the total (hence, with non-negative years, every year) to be zero. -/
+/-- Finding (drafting error only): read literally, n.º 1 c) forces the total (hence, with
+non-negative years, every year) to be zero. -/
 theorem art47_c_literal_unsatisfiable (years : List Cents) (hne : years ≠ [])
     (h : art47cLiteral years = true) : years.sum ≤ 0 := by
   have hall : ∀ x ∈ years, 5 * ((years.length : Int) * x) ≤ years.sum := by
@@ -192,8 +198,9 @@ theorem art47_c_literal_unsatisfiable (years : List Cents) (hne : years ≠ [])
   have := Int.mul_pos hn hs
   omega
 
-/-- Finding: hence no recurrent-expenditure commitment with positive charges ever gets the waiver under the literal
-reading. -/
+/-- The same drafting error: under the literal reading no commitment with positive charges gets the
+waiver. That the exemption never applies is not claimed: «perfil interanual homogéneo» shows that
+the limit is a deviation from the average. -/
 theorem art47_exemption_literal_unreachable (years : List Cents) (hne : years ≠ []) (hpos : 0 < years.sum)
     (a d : Bool) (r : Rubric) (hp b : Bool) :
     art47LimitWaived a b (art47cLiteral years) d r hp = false := by
@@ -444,7 +451,9 @@ execution (2024), plus earlier years. -/
 def art91n11DispensableCurrentYear (eligibleCase : Bool) (incomeYear : Nat) : Bool :=
   eligibleCase && decide (incomeYear ≤ 2024)
 
-/-- Finding: literally, no 2024 income can ever be dispensed. -/
+/-- Finding that depends on the reading: to the letter no 2024 income can be dispensed, and it can
+if «2023» stands for the year of execution. It is no defect if only the income of closed years was
+meant. -/
 theorem art91_n11_literal_excludes_2024 (c : Bool) :
     art91n11DispensableLiteral c 2024 = false ∧ art91n11DispensableCurrentYear true 2024 = true := by
   cases c <;> decide

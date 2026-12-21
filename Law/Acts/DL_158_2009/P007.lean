@@ -47,10 +47,14 @@ import Law.Common
   which is left to the authority inside the frame.
 
 ## Findings
-* 6 n.º 1 b) v) vs b) i): i) lets the parent rebut control ("excepto se for demonstrado que esses direitos não conferem
-  o controlo"), but v) treats a majority held "por si só" as sufficient with no rebuttal, and n.ºs 2 and 4 apply the same
-  vote arithmetic to both. Read literally, the rebuttal in i) never changes the outcome:
-  `rebuttal_in_b_i_is_ineffective`. Depends on reading "por si só ou por força de um acordo" as two alternatives.
+* 6 n.º 1 b) v) vs b) i): depends on the reading. Subalínea i) lets the parent rebut control
+  («excepto se for demonstrado que esses direitos não conferem o controlo»); v) covers whoever has
+  the majority «por si só ou por força de um acordo com outros titulares do capital desta entidade»,
+  with no rebuttal, and n.ºs 2 and 4 apply the same vote arithmetic to both.
+  - «por si só» in v) covers the parent's own majority: the rebuttal in i) never changes the outcome
+    (`rebuttal_in_b_i_is_ineffective`);
+  - i) is the special rule for the parent's own majority, and v) is left for the one obtained by
+    agreement: the rebuttal has effect. No defect. No theorem encodes this reading.
 * 7 n.º 3 vs n.º 5: n.º 3 extends the intermediate-parent exemption to a parent that is "uma entidade de interesse
   público", but n.º 5 removes every exemption of n.ºs 1-4 "caso uma das entidades a consolidar seja ... uma entidade de
   interesse público". Whether the two collide depends on the reading of "entidades a consolidar":
@@ -165,7 +169,9 @@ def mustConsolidate (v : Votes) (f : ControlFacts) : Bool :=
   (f.holdsCapital && (testBi v f || f.rightToAppointBoardMajority || f.contractualDominance ||
     testBiv v f || testBv v))
 
-/-- Finding: the rebuttal in b) i) never changes the outcome, because b) v) catches the same majority. -/
+/-- Finding that depends on the reading: if b) v) also covers the majority held «por si só», as
+`testBv` encodes it, the rebuttal in b) i) never changes the outcome. If b) i) is the special rule
+for that majority, the rebuttal has effect; no theorem encodes that reading. -/
 theorem rebuttal_in_b_i_is_ineffective (v : Votes) (f : ControlFacts) :
     mustConsolidate v { f with controlRebutted := true } = mustConsolidate v { f with controlRebutted := false } := by
   unfold mustConsolidate testBi testBiv testBv

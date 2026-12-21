@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 166/2019 (qualificação e certificação dos marítimos) — batch 014
 
-Articles formalized (context `decreto`): 84 (classification of contraordenações and joint liability), 85 (coima
+## Articles formalized
+Context `decreto`: 84 (classification of contraordenações and joint liability), 85 (coima
 frames, negligence, attempt), 87 (allocation of the proceeds of coimas), 89 n.º 2 to 6 (certificate register and
 format), 94 n.º 4 and 5 (five-yearly independent evaluation and report), 96 (yearly information to the Commission),
 99 (transition of extinct categories).
@@ -30,12 +31,17 @@ Triaged: art. 86 (organisational). See `results/triage/DL_166_2019_014.jsonl`.
 * Art. 99 n.º 4 f) also lists categories that n.º 3 g) already makes automatic; redundant, harmless (note).
 
 ## Findings
-* Art. 99 n.º 3 h) puts "marinheiro do tráfego local" among the categories that transit to marinheiro only "desde
-  que cumpram os requisitos de acesso estabelecidos no número seguinte", but n.º 4 sets no requirement for it: 4 f)
-  lists it with the automatic categories, and 4 g) (12 months + exam) names only "marinheiro de 2.ª classe do
-  tráfego local". Read literally, a marinheiro do tráfego local transits with no embarkation and no exam, while the
-  marinheiro de 2.ª classe do tráfego local in the same n.º 3 h) group needs 12 months and an exam:
-  `marinheiroTrafegoLocal_unconditional`, `trafegoLocal_split`.
+* Art. 99 n.º 3 h) / n.º 4 f): depends on the reading. N.º 3 h) puts the «marinheiro do tráfego
+  local» among the categories that transit to marinheiro «desde que cumpram os requisitos de acesso
+  estabelecidos no número seguinte», but n.º 4 sets no requirement for it: 4 f) lists it with the
+  automatic categories, and 4 g) (12 months + exam) names only the «marinheiro de 2.ª classe do
+  tráfego local». So it transits with no embarkation and no exam
+  (`marinheiroTrafegoLocal_unconditional`), and it is the only one of the n.º 3 h) group that does
+  (`trafegoLocal_split`).
+  - n.º 3 h) makes the transition of every category that it lists conditional: n.º 4 f) contradicts
+    it, or n.º 4 lacks the requirement;
+  - n.º 3 h) only refers to the requirements that n.º 4 sets, and n.º 4 f) sets none for this
+    category: the transition is unconditional. No defect.
 
 ## Left out
 Art. 89 n.º 1 (duty to keep a register), art. 94 n.º 1 to 3 and 6 (quality system, portaria), art. 96 n.º 3
@@ -331,16 +337,18 @@ def transits (c : Legacy) (r : Record) : Bool := !r.inscriptionSuspended && requ
 theorem suspended_never_transits (c : Legacy) (r : Record) (h : r.inscriptionSuspended = true) :
     transits c r = false := by simp [transits, h]
 
-/-- The n.º 3 h) group, which n.º 3 makes conditional on the n.º 4 requirements. -/
+/-- The n.º 3 h) group, for which n.º 3 refers to the n.º 4 requirements. -/
 def groupH : List Legacy := [.marinheiro2, .marinheiroTrafegoLocal, .marinheiro2TrafegoLocal, .pescador]
 
-/-- Finding: a marinheiro do tráfego local transits with no embarkation and no exam, although n.º 3 h) makes it
-conditional on the requirements of n.º 4. -/
+/-- Finding that depends on the reading: a marinheiro do tráfego local transits with no embarkation
+and no exam. It is a defect if n.º 3 h) requires a condition for each category that it lists; it is
+not if n.º 3 h) only refers to the requirements that n.º 4 sets, because n.º 4 f) sets none. -/
 theorem marinheiroTrafegoLocal_unconditional (r : Record) (h : r.inscriptionSuspended = false) :
     transits .marinheiroTrafegoLocal r = true := by simp [transits, requirementsMet, h]
 
-/-- Finding: within the n.º 3 h) group, the same record (no embarkation, no exam) lets the marinheiro do tráfego local
-transit but not the marinheiro de 2.ª classe do tráfego local; it is the only member of the group with no requirement. -/
+/-- The same finding, which depends on the reading: within the n.º 3 h) group, the same record (no
+embarkation, no exam) lets the marinheiro do tráfego local transit but not the marinheiro de 2.ª
+classe do tráfego local; it is the only member of the group with no requirement. -/
 theorem trafegoLocal_split :
     let r : Record := ⟨0, 0, false, false⟩
     transits .marinheiroTrafegoLocal r = true ∧ transits .marinheiro2TrafegoLocal r = false ∧
