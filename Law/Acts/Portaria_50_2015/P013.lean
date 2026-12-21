@@ -47,8 +47,8 @@ commitments), 68 and 70 (bees), 74 (changes to the application).
   whose alínea b) is the 10 % woody-vegetation limit. The only minimum stocking in art. 62 is in
   n.º 3 b) («com um encabeçamento mínimo de 0,2 CN por hectare de superfície forrageira»), and
   arts. 43 n.º 2, 48 n.º 2 and 55 n.º 3 have the same rule with the right reference. The target is
-  clear, so in drought the minimum is 0,1 CN/ha (`minStock62Intended`).
-  `minStock62_literal_no_relief` and `drought_relief_inconsistent` only illustrate what the
+  clear, so in drought the minimum is 0,1 CN/ha (`minStock62Intended`, used by `pasture62Ok`).
+  `minStock62_literal_no_relief` and `minStock62_literal_drought_example` only illustrate what the
   reference would do if it were followed to n.º 4.
 * 11 n.º 1 c): the stocking ceilings i) and ii) apply only to holdings «com dimensão superior a 3
   hectares de superfície agrícola», but art. 9 a) admits those with 3 ha exactly («Candidatem uma
@@ -513,11 +513,11 @@ def minStock62Literal (_drought : Bool) : Nat := 20
 /-- The rule meant by art. 62 n.º 5 (same as arts. 43, 48, 55): 0,1 CN per ha in drought. -/
 def minStock62Intended (drought : Bool) : Nat := minStock drought
 
-/-- Source: Portaria 50/2015 [decreto] art. 62 n.º 3 (vigor 2022-01-01). Shrub-dominated permanent
-pasture: no tillage and own grazing stock at least the floor of `minStock62Literal`; in drought the
-rule meant is the lower floor of `minStock62Intended`. -/
+/-- Source: Portaria 50/2015 [decreto] art. 62 n.ºs 3 e 5 (vigor 2022-01-01). Shrub-dominated
+permanent pasture: no tillage and own grazing stock at least 0,2 CN per ha of forage surface, or
+0,1 CN in drought (n.º 5 read as pointing to n.º 3 b), `minStock62Intended`). -/
 def pasture62Ok (drought tilled : Bool) (forage ownCn : Nat) : Bool :=
-  !tilled && atLeastPerHa ownCn forage (minStock62Literal drought)
+  !tilled && atLeastPerHa ownCn forage (minStock62Intended drought)
 
 /-- Illustration of the wrong reference of art. 62 n.º 5: followed to n.º 4, drought would give no
 relief; the rule meant does give it. -/
@@ -526,10 +526,10 @@ theorem minStock62_literal_no_relief :
   decide
 
 /-- Illustration of the wrong reference of art. 62 n.º 5: on 10 ha of forage surface in drought, 1,5
-CN of own stock is enough in arts. 43, 48 and 55, and would be too little in art. 62 if the
-reference were followed to n.º 4. -/
-theorem drought_relief_inconsistent :
-    atLeastPerHa 150 1000 (minStock true) = true ∧ pasture62Ok true false 1000 150 = false := by
+CN of own stock is enough, and would be too little if the reference were followed to n.º 4. -/
+theorem minStock62_literal_drought_example :
+    pasture62Ok true false 1000 150 = true ∧
+      atLeastPerHa 150 1000 (minStock62Literal true) = false := by
   decide
 
 /-! ## Arts. 68, 70 — bees -/
