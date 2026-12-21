@@ -56,11 +56,17 @@ supplementary steel), 139 (local pressure: cap 3,3 f_cd, early-age substitution)
   rectangular section (`surface_force_pos_iff`).
 
 ## Findings
-* Art. 126.1 «0,001 b a, no caso de armaduras de A235, e a 0,005 b a, no caso de armaduras de aço A400 ou A500»:
-  read literally, the higher-strength steels need five times *more* horizontal wall reinforcement than A235,
-  the opposite of every other minimum in the batch (121.1, 125.1, 133.1, 137.1, 143.6, 146.2), where A400/A500
-  need less (`horizontal_min_inverted`). Depends on the DB text being the official one; the coefficient for
-  A400/A500 is probably a transcription error for 0,0005.
+* Art. 126.1: depends on which text is the official one. The DB has «0,001 b a, no caso de armaduras
+  de A235, e a 0,005 b a, no caso de armaduras de aço A400 ou A500».
+  - The official coefficient is 0,005: the higher-strength steels need five times *more* horizontal
+    wall reinforcement than A235, the opposite of every other minimum in the batch (121.1, 125.1,
+    133.1, 137.1, 143.6, 146.2), where they need less (`horizontal_min_inverted`).
+  - The official coefficient is 0,0005, and the DB has a transcription error: A400 and A500 need
+    half of what A235 needs, the same proportion as in 133.1 («inferiores a 0,1, no caso de
+    armaduras de aço A235, e a 0,05, no caso de armaduras de aço A400 ou A500»). No defect. No
+    theorem encodes this text.
+  The original in the Diário da República was not checked. DL 95/2019 art. 18 n.º 2 b) revoked the
+  regulation «no que diz respeito à aplicação a estruturas de betão para edifícios».
 
 ## Left out
 Commentary paragraphs without a rule (node detailing advice in 122, stability advice in 130, lintel advice in
@@ -164,14 +170,16 @@ def wallNeedsTies (Aw As : Nat) : Prop := 10000 * As > 200 * Aw
 /-- Source: DL 349-C/1983 [decreto] art. 127 (vigor 1900-01-01). Tie spacing in such walls: least of 16 × smallest vertical Ø, 2 × thickness, 300 mm. -/
 def wallTieSpacingMax (minVertDiam t : Nat) : Nat := min (16 * minVertDiam) (min (2 * t) 300)
 
-/-- FINDING (art. 126.1): the horizontal minimum is *higher* for A400/A500 than for A235, while the vertical
-wall minimum (125.1) and the column minimum (121.1) are lower for A400/A500. -/
+/-- Finding that depends on the text of art. 126.1: with 0,005, as the DB prints it, the horizontal
+minimum is *higher* for A400/A500 than for A235, while the vertical wall minimum (125.1) and the
+column minimum (121.1) are lower. If the official text has 0,0005, there is no defect. -/
 theorem horizontal_min_inverted (s : Steel) (hs : s ≠ .A235) :
     wallHorizMinBp s > wallHorizMinBp .A235 ∧ wallVertMinBp s < wallVertMinBp .A235 ∧
       colMinBp s < colMinBp .A235 := by
   cases s <;> simp_all [wallHorizMinBp, wallVertMinBp, colMinBp]
 
-/-- Literal effect: an A400 wall needs, per face, more horizontal steel (0,5 %) than its whole vertical minimum (0,3 %). -/
+/-- The same finding, with the same text: an A400 wall needs, per face, more horizontal steel
+(0,5 %) than its whole vertical minimum (0,3 %). -/
 theorem horizontal_exceeds_vertical_A400 : wallHorizMinBp .A400 > wallVertMinBp .A400 := by decide
 
 /-! ## Art. 129–134 — deep beams -/

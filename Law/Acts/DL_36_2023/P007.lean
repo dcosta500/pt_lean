@@ -32,12 +32,15 @@ import Law.Prazos.Counting
 * Judgment facts (grounds of art. 18 n.º 3, "impossibilidade fundamentada", "necessidade de reformular") are `Bool`s.
 
 ## Findings
-* `alinea_f_contorna_alinea_e`: anexo art. 18 n.º 2 e) lets the Government end a mandate only on one of the grounds of
-  n.º 3, after hearing the holder and the conselho regional; n.º 2 f) lets a Council of Ministers resolution, on the
-  proposal of the minister for territorial cohesion, end the mandate of the president and vice-presidents with no
-  ground and no hearing. Read literally, f) applies to the elected president, so the guarantees of e) and n.º 3 can be
-  bypassed. Depends on reading f) as not limited to the five designated vice-presidents (its first branch, "sob
-  proposta do membro do Governo responsável pela coesão territorial", covers the other members).
+* Anexo art. 18 n.º 2 e) and f): depends on the reading. By e) the Government ends a mandate only on
+  one of the grounds of n.º 3, «após audiência prévia do respetivo titular» and after hearing the
+  conselho regional. By f) the mandate ends «Por resolução do Conselho de Ministros, sob proposta do
+  membro do Governo responsável pela coesão territorial ou, no caso dos vice-presidentes a que se
+  refere o n.º 5 do artigo 13.º», of other members of the Government.
+  - f) is a second cause, for every member: the elected president can be removed with no ground and
+    no hearing, and the guarantees of e) and n.º 3 can be bypassed (`alinea_f_contorna_alinea_e`).
+  - f) only says who proposes the resolution that e) already asks for: the grounds and the hearing
+    are still needed. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Anexo art. 18 n.º 2 g) refers to caducity "nos termos do n.º 5 do artigo 12.º"; n.º 5 of art. 12 is about
@@ -49,9 +52,11 @@ import Law.Prazos.Counting
 * `prr_excluido_apesar_fundos_europeus`: art. 5 n.º 3 removes PRR projects although they are EU-funded (n.º 1 b)).
 * `reestruturacao_ate_120_se_portaria_a_tempo`: decreto art. 4 n.º 3 is bounded only if the portaria of anexo art. 1
   n.º 2 is on time; a late portaria postpones the restructuring without limit (`reestruturacao_sem_limite`).
-* Left out: lists of integrated services and attributions (decreto arts. 3 n.º 1, 4 n.ºs 1-2 are encoded only as the
-  entity kinds that drive the deadlines), anexo art. 1 n.º 1 (legal nature), art. 16 n.ºs 3-8 (regulation, places,
-  litigation), art. 28 n.º 4 (oral opinions).
+
+## Left out
+* Lists of integrated services and attributions (decreto arts. 3 n.º 1, 4 n.ºs 1-2 are encoded only
+  as the entity kinds that drive the deadlines), anexo art. 1 n.º 1 (legal nature), art. 16 n.ºs 3-8
+  (regulation, places, litigation), art. 28 n.º 4 (oral opinions).
 -/
 
 namespace Law.Acts.DL_36_2023.P007
@@ -240,7 +245,7 @@ inductive Membro
 
 /-- Source: DL 36/2023 [anexo] art. 18 n.º 2 f) (vigor 1900-01-01). RCM ending the mandate: on the proposal of the
 minister for territorial cohesion, or, for the designated vice-presidents, of the sectoral ministers after hearing the
-president. No ground is required. -/
+president. No ground is required (f) read as a cause of its own, see Findings). -/
 def cessacaoAlineaF : Membro → (rcm propostaCoesao propostaSectorial presidenteOuvido : Bool) → Bool
   | .vpDesignado, rcm, _, ps, po => rcm && ps && po
   | _, rcm, pc, _, _ => rcm && pc
@@ -252,8 +257,9 @@ def mandatoCessa (m : Membro) (termo renuncia incompatibilidade extincao caducid
   termo || renuncia || incompatibilidade || extincao || cessacaoAlineaE g aud cr rcm ||
     cessacaoAlineaF m rcm pc ps po || caducidade
 
-/-- Finding: the elected president, with no ground of n.º 3 and no hearing, cannot be removed under e) but can be
-removed under f). -/
+/-- Finding that depends on the reading: if f) is a cause of its own, the elected president, with no
+ground of n.º 3 and no hearing, cannot be removed under e) but can be removed under f). If f) only
+says who proposes the resolution of e), there is no defect. -/
 theorem alinea_f_contorna_alinea_e :
     let g : Fundamentos := ⟨false, false, false, false, false⟩
     (∀ aud cr rcm, cessacaoAlineaE g aud cr rcm = false) ∧
