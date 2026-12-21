@@ -32,13 +32,17 @@ insurance three months after the art. 24 portaria).
   "disposição legal em contrário") are `Bool` parameters. The portaria of art. 24 is a date parameter.
 
 ## Findings
-* `portaria_deadline_after_entry`, `portaria_in_time_but_retroactive`: art. 27 n.º 7 lets the fallback
-  portaria be approved "nos dois meses subsequentes" to the n.º 6 deadline (2009-09-03), i.e. up to
-  2009-11-03, while n.º 9 makes it enter into force "na data da entrada em vigor da presente lei"
-  (2009-11-01, art. 29 n.º 1). A portaria approved within its deadline on 2009-11-02 or 2009-11-03 would,
-  read literally, be in force before it existed, and between 2009-11-01 and its approval no
-  qualification definition existed. Depends on reading "subsequentes" as following the n.º 6 deadline
-  and on CC 279 c) counting. Spent rule (2009).
+* `portaria_deadline_after_entry`, `portaria_in_time_but_retroactive`: depends on the reading.
+  Art. 27 n.º 7 has the fallback portaria approved «nos dois meses subsequentes» to the n.º 6
+  deadline (2009-09-03), i.e. up to 2009-11-03 with CC art. 279 c) counting, while n.º 9 says that
+  «os protocolos ou portaria previstos no presente artigo entram em vigor na data da entrada em
+  vigor da presente lei» (2009-11-01, art. 29 n.º 1). Spent rule (2009).
+  - n.º 9 covers the portaria whenever it is approved (`instrumentInForce`): one approved within its
+    deadline on 2009-11-02 or 2009-11-03 would be in force before it existed, and between 2009-11-01
+    and its approval there was no portaria to define the qualifications.
+  - n.º 9 only keeps the instruments approved before the law from being in force earlier than the
+    law, or it gives a later portaria retroactive effect on purpose. No defect. No theorem encodes
+    this reading.
 
 ## Notes (not findings)
 * `entity_notice_differs`: the coordinator (art. 9 j)) must notify the entity of an "autorização
@@ -53,9 +57,11 @@ insurance three months after the art. 24 portaria).
 * `n7_window_is_n1_plus_n4`: the art. 25 n.º 7 window (2009-11-01 – 2017-11-01) is exactly the 5-year
   transitional period plus the 3-year extension of n.º 4. `n1_n4_spent`: n.ºs 1, 3, 4 are spent at the
   DB snapshot; `art26_shorter`: art. 26's window ends three years before art. 25's.
-* Left out: art. 9 n.º 1 a)–i), k), art. 12 n.º 1 and n.º 2 a)–e), h), art. 14 n.º 1 a)–c), e), g), h),
-  art. 16 n.º 1 a)–c), e)–g), i), j) (qualitative duties, sanctioned through `sanctioned`); art. 26 n.º 2
-  and art. 27 n.º 4 (references to arts. 10, 21); art. 27 n.ºs 1, 2, 5, 8 (competence, procedure).
+
+## Left out
+Art. 9 n.º 1 a)–i), k), art. 12 n.º 1 and n.º 2 a)–e), h), art. 14 n.º 1 a)–c), e), g), h), art. 16
+n.º 1 a)–c), e)–g), i), j) (qualitative duties, sanctioned through `sanctioned`); art. 26 n.º 2 and
+art. 27 n.º 4 (references to arts. 10, 21); art. 27 n.ºs 1, 2, 5, 8 (competence, procedure).
 -/
 
 namespace Law.Acts.Lei_31_2009.P007
@@ -423,10 +429,13 @@ def instrumentInForce (_adopted : Date) : Date := entryIntoForce
 
 theorem deadlines27 : protocolDeadline = ⟨2009, 9, 3⟩ ∧ portariaDeadline = ⟨2009, 11, 3⟩ := by decide
 
-/-- FINDING: the portaria's own deadline runs past the date n.º 9 makes it enter into force. -/
+/-- Finding that depends on the reading: the deadline of the portaria (art. 27 n.º 7) runs past the
+date on which n.º 9 makes it enter into force. If n.º 9 covers only instruments approved before that
+date, or gives later ones retroactive effect on purpose, there is no defect. -/
 theorem portaria_deadline_after_entry : entryIntoForce < portariaDeadline := by decide
 
-/-- FINDING: a portaria adopted on time on 2009-11-02 would be "in force" from 2009-11-01. -/
+/-- Same dependence on the reading as `portaria_deadline_after_entry`: if art. 27 n.º 9 covers a
+portaria adopted on time on 2009-11-02, it would be "in force" from 2009-11-01. -/
 theorem portaria_in_time_but_retroactive :
     let a : Date := ⟨2009, 11, 2⟩
     a ≤ portariaDeadline ∧ instrumentInForce a < a := by decide

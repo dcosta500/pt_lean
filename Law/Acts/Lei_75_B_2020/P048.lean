@@ -62,11 +62,17 @@ import Law.Common
 * Art. 354 n.º 3: "ano seguinte" is the year after the budget year 2021.
 
 ## Findings
-* Art. 418: the regime is open "no ano de 2021" (n.º 1), but the first instalment starts on the first business day of
-  the month after the deferral (n.º 5) and the last must be paid by 31 December 2021 (n.º 6). For any deferral in
-  December 2021 (hence any request made in December 2021) the first instalment falls in 2022, after the final date:
-  `Art418.december_request_impossible`, `Art418.no_plan_after_november`. Depends on reading "mês seguinte" as the month
-  after the deferral (the reading "after the request" gives the same result for December requests).
+* Art. 418 (`Art418.december_request_impossible`, `Art418.no_plan_after_november`): depends on the
+  reading. The regime is open «no ano de 2021» (n.º 1), but the first instalment starts «no primeiro
+  dia útil do mês seguinte» (n.º 5) and «A última prestação deve ser paga até 31 de dezembro de
+  2021» (n.º 6). For any deferral in December 2021 (hence any request made in December 2021) the
+  first instalment falls in 2022, after the final date. This holds whether "mês seguinte" is the
+  month after the deferral or after the request. Rule of the 2021 budget, which no longer has
+  effects.
+  - n.º 1 opens the regime to requests during the whole of 2021: those of December have no possible
+    plan.
+  - n.º 6 is a limit of the benefit itself, which in practice closes the requests before December.
+    No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 354 n.º 1, 2, 4 (programmatic duties), 361 n.º 4-6 (plan "adequado", Portaria 149/2020), 362 n.º 3, 4, 6,
@@ -713,15 +719,17 @@ def lastDate : Date := ⟨2021, 12, 31⟩
 instalment is not after the final date. -/
 def feasible (biz : Date → Bool) (deferral : Date) : Bool := decide (firstInstalment biz deferral ≤ lastDate)
 
-/-- Finding: any deferral in December 2021 puts the first instalment in 2022, after the final date of n.º 6. -/
+/-- Finding that depends on the reading: any deferral in December 2021 puts the first instalment in
+2022, after the final date of n.º 6. If n.º 6 is a limit of the benefit itself, which closes the
+requests before December, there is no defect. -/
 theorem december_request_impossible (biz : Date → Bool) (d : Date) (hy : d.y = 2021) (hm : d.m = 12) :
     feasible biz d = false := by
   simp only [feasible, firstInstalment, nextMonth, hm, if_true, firstBizDay, hy, decide_eq_false_iff_not,
     le_iff_key, lastDate, Date.key]
   omega
 
-/-- Finding: from 1 December 2021 on (deferral dates with a day ≤ 31), no plan is feasible, although n.º 1 opens the
-regime for the whole of 2021. -/
+/-- Same dependence on the reading as `december_request_impossible`: from 1 December 2021 on
+(deferral dates with a day ≤ 31), no plan is feasible, although n.º 1 speaks of the year 2021. -/
 theorem no_plan_after_november (biz : Date → Bool) (d : Date) (hd : d.d ≤ 31)
     (h : (⟨2021, 12, 1⟩ : Date) ≤ d) : feasible biz d = false := by
   rw [le_iff_key] at h

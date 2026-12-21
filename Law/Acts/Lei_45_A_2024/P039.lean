@@ -67,10 +67,17 @@ Triaged (`results/triage/Lei_45_A_2024_039.jsonl`): arts. 115 and 118 (supersede
 * Art. 116 n.º 5: once the base reaches the EBF limit the 50 % uplift gives nothing (`majoracao_inutil_no_limite`).
 
 ## Findings
-* Art. 98 n.os 3 and 4 overlap on NC 2711 12 11 (inside NC 2711): an electricity producer (main activity, mainland)
-  whose installation is under an ARCE gets a 50 % CO2 fraction under n.º 3 and 100 % under n.º 4 in 2025, and the
-  article gives no priority (`conflito_n3_n4`). Depends on reading that an ARCE can cover such an installation
-  (DL 71/2008 art. 2 n.º 1, read from the DB, excludes only cogeneration legally autonomous from its consumers).
+* Art. 98 n.os 3 and 4 (`conflito_n3_n4`): depends on the reading. They overlap on NC 2711 12 11
+  (inside NC 2711): in 2025, n.º 3 taxes the products used by an electricity producer (main
+  activity, mainland) «com uma taxa correspondente a 50 % da taxa do adicionamento», and n.º 4 those
+  used in installations under an ARCE «com uma taxa correspondente a 100 %». An ARCE can cover such
+  an installation (DL 71/2008 art. 2 n.º 1, read from the DB, excludes only cogeneration legally
+  autonomous from its consumers).
+  - Both paragraphs apply to that installation: it gets two CO2 fractions, and the article gives no
+    priority.
+  - One of them is the special rule and displaces the other: n.º 4 by the installation, or n.º 3 by
+    the activity and the year. Only one fraction applies. No defect. No theorem encodes this
+    reading.
 
 ## Left out
 Art. 79 n.os 6 to 8; art. 80 n.os 5, 7 (procedure and reporting); art. 82 n.os 2, 3 (definition of the aggregate,
@@ -397,8 +404,10 @@ theorem n1_n4_concordam (u : Uso98) (h1 : aplicaN1 u = true) (h4 : aplicaN4 u = 
     co2Fracoes u = [cem, cem] := by
   simp [co2Fracoes, regras98, h1, h2, h3, h4, hr, co2Cele, hc]
 
-/-- Finding: NC 2711 12 11 used in 2025 by a mainland main-activity electricity producer whose installation is under
-an ARCE (and outside CELE) receives two different CO2 fractions, 50 % (n.º 3) and 100 % (n.º 4). -/
+/-- Finding that depends on the reading: if art. 98 n.os 3 and 4 both apply, NC 2711 12 11 used in
+2025 by a mainland main-activity electricity producer whose installation is under an ARCE (and
+outside CELE) receives two different CO2 fractions, 50 % (n.º 3) and 100 % (n.º 4). If one of them
+is the special rule, there is no defect. -/
 def usoConflito : Uso98 where
   ncN1 := false
   ncN2 := false

@@ -40,10 +40,14 @@ import Law.Majorias.Votes
 * Money is `Cents`; ratios are compared multiplicatively (no rounding).
 
 ## Findings
-* `qualified_majority_undetermined`: art. 18 n.º 4 requires a "maioria qualificada dos membros em exercício" for loans
-  (art. 17 e)) and the sale of real estate (art. 17 f)) without fixing any fraction; with 53 members in office and 34
-  votes in favour a loan is approved under a 3/5 reading and refused under a 2/3 reading. Depends on reading that no
-  other provision of the act (or the regimento, which art. 17 a) leaves to the council itself) fixes the fraction.
+* `qualified_majority_undetermined`: depends on the reading. Art. 18 n.º 4 requires a «maioria
+  qualificada dos membros em exercício» for loans (art. 17 e)) and the sale of real estate (art. 17
+  f)), and no provision of the act fixes the fraction.
+  - The law had to fix it: with 53 members in office and 34 votes in favour, a loan is approved with
+    3/5 and refused with 2/3, and the law does not say which applies.
+  - The fraction is left to the regimento, which the council itself draws up and approves («Elaborar
+    e aprovar o seu regimento», art. 17 a)), or is the usual two thirds. No defect. No theorem
+    encodes this reading.
 
 ## Notes (not findings)
 * `notice_conflict`: art. 27 n.º 1's second meeting (5th–8th day, convened "imediatamente") can never respect the
@@ -53,9 +57,11 @@ import Law.Majorias.Votes
   a proposal could be neither rejected (n.º 2) nor approved; the natural reading is that n.º 2 makes non-rejection count
   as approval, which we adopt in `secondMeetingApproved`.
 * Art. 14 n.º 2 guarantees an odd council (`council_odd`); the total is computed before the extra seat.
-* Left out (organisational): art. 4 n.º 1, art. 17 other than al. b)'s majority, art. 18 n.ºs 3, 5, art. 20 n.º 4,
-  art. 22 other than b), c), art. 23 n.º 2, art. 33 n.ºs 1–3, art. 34 n.º 2. The second-round mechanics of art. 20 n.º 1
-  (who runs in it) are not specified and are not modelled.
+
+## Left out
+Organisational rules: art. 4 n.º 1, art. 17 other than al. b)'s majority, art. 18 n.ºs 3, 5, art. 20
+n.º 4, art. 22 other than b), c), art. 23 n.º 2, art. 33 n.ºs 1–3, art. 34 n.º 2. The second-round
+mechanics of art. 20 n.º 1 (who runs in it) are not specified and are not modelled.
 -/
 
 namespace Law.Acts.Lei_73_2019.P007
@@ -162,7 +168,9 @@ theorem absEff_stricter (q : QualifiedRule) {E p f : Nat} (hp : p ≤ E)
     (h : councilApproves q .g_staffMap E p f) : absPresent p f := by
   simp only [councilApproves, absEff] at h; unfold absPresent; omega
 
-/-- FINDING: the undefined "maioria qualificada" decides real cases: 34 of 53 pass at 3/5 but fail at 2/3. -/
+/-- Finding that depends on the reading: the undefined "maioria qualificada" decides real cases: 34
+of 53 pass at 3/5 but fail at 2/3. If the fraction is left to the regimento (art. 17 a)), or is the
+usual two thirds, there is no defect. -/
 theorem qualified_majority_undetermined :
     councilApproves ⟨3, 5⟩ .e_loans 53 53 34 ∧ ¬ councilApproves ⟨2, 3⟩ .e_loans 53 53 34 := by
   simp only [councilApproves]; omega

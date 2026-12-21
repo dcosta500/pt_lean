@@ -4,8 +4,9 @@ import Law.Common
 # Lei 3-B/2000 (State Budget for 2000): real estate, cativações, reserve clause, local finance
 # transitional rules, tax incentives, health-product fee, litigation incentives, Treasury operations
 
-Articles formalized (ctx `decreto`): 4, 5, 6, 9, 12, 14, 16, 17, 19, 21, 27, 34, 39, 50, 64, 66, 67, 72,
-73, 74, 76, 78. Triaged: 7 (`superseded`, limited to the execution of the 2000 Budget), 77 (`organisational`).
+## Articles formalized
+[decreto] arts. 4, 5, 6, 9, 12, 14, 16, 17, 19, 21, 27, 34, 39, 50, 64, 66, 67, 72, 73, 74, 76, 78.
+Triaged: 7 (`superseded`, limited to the execution of the 2000 Budget), 77 (`organisational`).
 
 ## Modelling choices
 * Amounts are in whole **escudos** (`Escudos := Int`, 1 conto = 1 000 escudos), as in the text; no euro
@@ -34,15 +35,25 @@ Articles formalized (ctx `decreto`): 4, 5, 6, 9, 12, 14, 16, 17, 19, 21, 27, 34,
   assured by deduction; the remainder comes from the 817 000 contos. Funding mechanics, not modelled.
 
 ## Findings
-* `escalao16_lacuna_fronteiras`: art. 16 n.º 1 b) "mais de 10000 e menos de 20000", c) "mais de 20000
-  habitantes e menos de 40000", d) "mais de 40000 e menos de 100000". A municipality with exactly 20 000 or
-  exactly 40 000 inhabitants is in no band and gets no guaranteed minimum growth, while its neighbours at
-  19 999 / 20 001 and 39 999 / 40 001 do. Depends on reading the bands literally (strict inequalities).
-* `minimo16_e_tecto_incompativeis` vs `fff19_sempre_exequivel`: art. 16 n.º 2 caps growth at 1,5 × the
-  national average without the "sem prejuízo do disposto no número anterior" that art. 19 n.º 2 has. If the
-  national average growth is below 7,4 %, no growth satisfies both the 11,1 % minimum of n.º 1 a) and the
-  cap (likewise below about 6,33 % for b), 4,67 % for c), 3,33 % for d)); the text gives no priority. Depends on the
-  actual national average being that low (not given in the text).
+Both concern transitional rules («No ano 2000»), of the State Budget for 2000, which no longer have
+effects.
+* `escalao16_lacuna_fronteiras`: art. 16 n.º 1 b) «mais de 10000 e menos de 20000 habitantes», c)
+  «mais de 20000 habitantes e menos de 40000 habitantes», d) «mais de 40000 e menos de 100000
+  habitantes». A municipality with exactly 20 000 or exactly 40 000 inhabitants is in no band and
+  gets no guaranteed minimum growth, while its neighbours at 19 999 / 20 001 and 39 999 / 40 001 do.
+  Both "mais de" and "menos de" exclude the number itself; where the law includes it, it says so
+  («10000 ou menos», a)).
+* `minimo16_e_tecto_incompativeis` vs `fff19_sempre_exequivel`: depends on the reading, and on a
+  national average that the text does not give. Art. 16 n.º 1 says that «é garantido um crescimento
+  mínimo»; n.º 2 says that the growth «não poderá exceder, em cada município, o equivalente a 1,5
+  vezes o acréscimo médio nacional».
+  - The cap of n.º 2 binds the minimum too, because it lacks the «sem prejuízo do disposto no número
+    anterior» of art. 19 n.º 2: if the national average growth is below 7,4 %, no growth satisfies
+    both the 11,1 % minimum of n.º 1 a) and the cap (likewise below about 6,33 % for b), 4,67 % for
+    c), 3,33 % for d)).
+  - The guarantee of n.º 1 prevails over the cap, as art. 19 n.º 2 says for the parishes and as
+    art. 16 n.ºs 3 and 4 suggest, which say how the minimums are assured. No defect. No theorem
+    encodes this reading.
 
 ## Notes (not findings)
 * 67 n.º 2 excludes "os contribuintes de IRS titulares de rendimentos da categoria B com volume de negócios
@@ -235,15 +246,17 @@ most the average itself above 100 000 inhabitants (n.º 3). -/
 def crescimento16Admissivel (pop : Nat) (media g : Rate) : Prop :=
   minimo16 pop ≤ g ∧ 2 * g ≤ 3 * media ∧ (100000 < pop → g ≤ media)
 
-/-- Finding: municipalities of exactly 20 000 or 40 000 inhabitants fall in no band. -/
+/-- Finding: municipalities of exactly 20 000 or 40 000 inhabitants fall in no band. Rule of the
+2000 budget, which no longer has effects. -/
 theorem escalao16_lacuna_fronteiras :
     escalao16 20000 = none ∧ escalao16 40000 = none ∧
     escalao16 19999 = some .de10a20mil ∧ escalao16 20001 = some .de20a40mil ∧
     escalao16 39999 = some .de20a40mil ∧ escalao16 40001 = some .de40a100mil := by
   decide
 
-/-- Finding: with a national average growth below 7,4 %, the minimum of n.º 1 a) and the cap of
-n.º 2 cannot both hold for a municipality of 10 000 or fewer inhabitants. -/
+/-- Finding that depends on the reading: if the cap of n.º 2 also binds the guaranteed minimum, with
+a national average growth below 7,4 % the minimum of n.º 1 a) and the cap cannot both hold for a
+municipality of 10 000 or fewer inhabitants. If the guarantee prevails, there is no defect. -/
 theorem minimo16_e_tecto_incompativeis (pop : Nat) (media g : Rate) (hp : pop ≤ 10000)
     (hm : media < 7400) : ¬ crescimento16Admissivel pop media g := by
   intro ⟨h1, h2, _⟩
@@ -303,7 +316,8 @@ def fff19Admissivel (pop : Nat) (p00 : Escudos) (media g : Rate) : Prop :=
   5000 ≤ g ∧ pisoFFF pop ≤ p00 ∧
   (2 * g ≤ 3 * media ∨ g = 5000) ∧ (10000 < pop → g ≤ media ∨ g = 5000)
 
-/-- Art. 19 is always satisfiable (contrast with art. 16): 5 % growth to at least the floor. -/
+/-- Art. 19 is always satisfiable, because its n.º 2 leaves the minimum untouched (art. 16 n.º 2
+does not say so): 5 % growth to at least the floor. -/
 theorem fff19_sempre_exequivel (pop : Nat) (media : Rate) :
     fff19Admissivel pop (pisoFFF pop) media 5000 := by
   simp [fff19Admissivel]

@@ -30,19 +30,27 @@ import Law.Common
 * 74: shares computed exactly (cents × milli-percent); the article gives no rounding rule.
 
 ## Findings
-* 70 n.º 4: «este limite pode elevar-se até ao montante do benefício, mas sem nunca poder exceder um terço do limite
-  máximo legalmente estabelecido». The elevation is only available when the benefit exceeds the maximum, and the
-  raised limit may never exceed one third of that maximum; so the "raised" limit is always below the ordinary one and
-  the power to raise is void (`elevation_never_raises`, `elevation_literal_is_noop`). The reading under which the
-  *increase* is capped at one third (limit ≤ max + max/3) gives a real elevation (`readings_differ`). Depends on
-  reading "este limite" as the subject of "exceder" and "limite máximo legalmente estabelecido" as the maximum of the
-  applicable frame of this article.
+* 70 n.º 4: depends on the reading: «este limite pode elevar-se até ao montante do benefício, mas
+  sem nunca poder exceder um terço do limite máximo legalmente estabelecido», where the maximum is
+  that of the applicable frame of this article.
+  - "Este limite" is the subject of "exceder": the elevation is only available when the benefit
+    exceeds the maximum, and the raised limit may never exceed one third of that maximum. It is then
+    always below the ordinary one, and the power to raise is void (`elevation_never_raises`,
+    `elevation_literal_is_noop`).
+  - It is the *increase* that is capped at one third (limit ≤ max + max/3, `raisedMaxIncrease`), as
+    in the general regime: «não devendo todavia a elevação exceder um terço do limite máximo
+    legalmente estabelecido» (DL 433/1982 art. 18 n.º 2). The elevation is real (`readings_differ`).
+    No defect.
 
 ## Notes (not findings)
 * 70 n.º 6 repeats the opening words of n.º 1 ("Sem prejuízo da responsabilidade civil, criminal ou disciplinar") and
   names only n.º 1 and 3, not n.º 2; harmless since n.º 1 already states it.
-* The frames escalate consistently: each class's limits are not below the lower class's, for both kinds of person
-  (`frames_monotone`), and every frame has min ≤ max, also after halving.
+* The frames escalate consistently: each class's limits are not below the lower class's, for both
+  kinds of person (`frames_monotone`), and every frame has min ≤ max, also after halving.
+
+## Left out
+The content of the alíneas of 70 n.ºs 1 and 2 (lists of infractions; the class is an input); 70
+n.º 6.
 -/
 
 namespace Law.Acts.Lei_34_2015.P014
@@ -126,8 +134,10 @@ theorem reincidencia_not_lighter : ∀ g p,
     (frame g p).min ≤ (frame (gravity g true) p).min ∧ (frame g p).max ≤ (frame (gravity g true) p).max := by
   intro g p; cases g <;> cases p <;> decide
 
-/-- Finding (n.º 4, literal reading): whenever the elevation is triggered, the "raised" limit is strictly below the
-ordinary maximum (for any positive maximum). -/
+/-- Finding that depends on the reading (n.º 4): if the cap of one third applies to the raised
+limit, whenever the elevation is triggered the "raised" limit is strictly below the ordinary maximum
+(for any positive maximum). If it applies to the increase, as in DL 433/1982 art. 18 n.º 2, there is
+no defect: see `readings_differ`. -/
 theorem elevation_never_raises (max benefit : Cents) (hmax : 0 < max) (hb : benefit > max) :
     raisedMaxLiteral max benefit false < max := by
   unfold raisedMaxLiteral
@@ -137,7 +147,8 @@ theorem elevation_never_raises (max benefit : Cents) (hmax : 0 < max) (hb : bene
   have h3 : max / 3 < max := Int.ediv_lt_of_lt_mul (by omega) (by omega)
   omega
 
-/-- Finding (n.º 4, literal reading): the elevation never changes the effective upper bound of a lawful coima. -/
+/-- Same dependence on the reading as `elevation_never_raises`: if the cap applies to the raised
+limit, the elevation never changes the effective upper bound of a lawful coima. -/
 theorem elevation_literal_is_noop (max benefit : Cents) (o : Bool) (hmax : 0 ≤ max) :
     Max.max max (raisedMaxLiteral max benefit o) = max := by
   unfold raisedMaxLiteral

@@ -54,10 +54,14 @@ import Law.Prazos.Counting
   are `Bool` inputs. The top TRU level (Portaria 1553-C/2008) and the general annual pay change are parameters.
 
 ## Findings
-* `vp_one_vogal_blocked`: art. 17 n.º 1 allows a three-member board of president, vice-president and one vogal
-  (`vp_one_vogal_valid`), but n.º 8 requires the provimento of the vogais to ensure at least 33 % of each gender,
-  which no single vogal can satisfy (`one_vogal_gender_impossible`). Depends on the vice-president not counting as a
-  vogal and on n.º 8 applying to the vogais in office.
+* `vp_one_vogal_blocked`: depends on the reading. Art. 17 n.º 1 allows a three-member board of
+  president, vice-president and one vogal (`vp_one_vogal_valid`), and n.º 8 says that «o provimento
+  dos vogais deve assegurar a representação mínima de 33 % de cada género».
+  - The vice-president is not a vogal, and n.º 8 applies to the vogais in office whatever their
+    number: no single vogal can satisfy it (`one_vogal_gender_impossible`), so that board is allowed
+    by n.º 1 and barred by n.º 8.
+  - The minimum only applies where there is more than one vogal, or the vice-president counts for
+    it: the board can be appointed. No defect. No theorem encodes this reading.
 
 ## Notes
 * decreto 3 n.os 1–2 and 5 n.os 4 and 6 are transitional rules of 2013 (the PAEF ended); they are encoded as written.
@@ -218,7 +222,9 @@ theorem one_vogal_gender_impossible (men women : Nat) (h : men + women = 1) :
     vogaisGenderOk men women = false := by
   simp [vogaisGenderOk]; omega
 
-/-- FINDING: the composition president + vice-president + one vogal is allowed by n.º 1 but can never meet n.º 8. -/
+/-- Finding that depends on the reading: the composition president + vice-president + one vogal is
+allowed by n.º 1. If n.º 8 applies to a single vogal and the vice-president does not count, it can
+never meet n.º 8. Otherwise there is no defect. -/
 theorem vp_one_vogal_blocked :
     (Board.mk 1 true).valid = true ∧ ∀ men women, men + women = 1 → vogaisGenderOk men women = false :=
   ⟨vp_one_vogal_valid, one_vogal_gender_impossible⟩

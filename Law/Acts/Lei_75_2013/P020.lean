@@ -43,9 +43,15 @@ import Law.Prazos.Counting
   `Bool` inputs. Values outside the text (RMMG, vereador pay, PR pay) are parameters.
 
 ## Findings
-* `ddd_delegable_but_o_p_not`: art. 34 n.º 1 excepts from delegation in the president the support decisions of
-  art. 33 n.º 1 o) and p), but not alínea ddd) (support, with the State, to higher-education institutions, the
-  science system and the SNS), which is of the same nature; read literally, ddd) is delegable.
+* `ddd_delegable_but_o_p_not`: depends on the reading. The list of exceptions of art. 34 n.º 1 to
+  the delegation in the president has the support decisions of art. 33 n.º 1 o) and p), but not
+  alínea ddd) (support, «em complementaridade com o Estado», to higher-education institutions, the
+  science system and the SNS), added by Lei 82/2023 art. 303.
+  - ddd) is of the same nature as o) and p) and was forgotten when it was added: to the letter it is
+    delegable, while they are not.
+  - It was left out on purpose, because its support is given «nas condições a definir em
+    contrato-programa»; or that support also falls under o), which is not delegable. No defect. No
+    theorem encodes this reading.
 
 ## Other theorems and notes
 * `real_estate_cases_disjoint`: g) and h) of art. 33 n.º 1 never apply to the same value.
@@ -127,8 +133,9 @@ def delegatedAppealAdmissible (illegality inconvenience : Bool) : Bool := illega
 30 dias". -/
 def delegatedAppealInTime (filed decided : Nat) : Bool := decide (decided ≤ filed + 30)
 
-/-- Finding: alíneas o) (15) and p) (16), support to entities, are not delegable; ddd) (56), support to higher
-education, science and the SNS, is. -/
+/-- Finding that depends on the reading: alíneas o) (15) and p) (16), support to entities, are not
+delegable; ddd) (56), support to higher education, science and the SNS, is. If ddd) was left out of
+the exceptions on purpose, or its support also falls under o), there is no defect. -/
 theorem ddd_delegable_but_o_p_not :
     delegableInPresident 56 = true ∧ delegableInPresident 15 = false ∧ delegableInPresident 16 = false := by
   decide
