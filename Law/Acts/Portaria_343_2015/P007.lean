@@ -33,11 +33,15 @@ the maximum period; priority on readmission), 25 (ECR opinion on accession in 10
 * Art. 22 n.ºs 2–3: the reservation covers 8 days (12 when extended) of hospital stay, i.e. `24 · days` hours.
 
 ## Findings
-* Art. 23 n.º 7 (`art23_7_lacuna`, `art23_7_sem_lacuna_leitura_reserva`): priority on readmission is given when the
-  hospital stay exceeds "o determinado no n.os 3 do artigo anterior". Art. 22 n.º 3 fixes the extended maximum of 12
-  days; the ordinary reservation is the 8 days of n.º 2. Read literally (more than 12 days), a child whose place was
-  reserved only for the ordinary 8 days and who stays in hospital more than 8 and at most 12 days loses the place and
-  gets no priority. The gap disappears if the reference is read as the reservation actually granted (8, or up to 12).
+* Art. 23 n.º 7 (depends on the reading): there is priority on readmission when the hospital stay is
+  «superior ao determinado no n.os 3 do artigo anterior». Art. 22 n.º 3 fixes the extended maximum
+  («até ao máximo de doze dias»); the ordinary reservation is the «oito dias» of n.º 2.
+  - If the reference is to the 12 days alone (`prioridadeReadmissaoLiteral`), a child whose place
+    was reserved only for the ordinary 8 days and who stays in hospital more than 8 and at most 12
+    days loses the place and gets no priority (`art23_7_lacuna`).
+  - If it is to the reservation actually granted, 8 days or up to 12
+    (`prioridadeReadmissaoReserva`), every lost place carries priority and the defect disappears
+    (`art23_7_sem_lacuna_leitura_reserva`).
 
 ## Notes (not findings)
 * Art. 19 n.º 2 a) (`sem_tipologia`): a child who cannot be cared for at home or as an outpatient but whose
@@ -323,8 +327,9 @@ than the reservation actually available (8 days, or 12 if extended). -/
 def prioridadeReadmissaoReserva (hospitalH : Nat) (excecional autorizacaoECL : Bool) : Bool :=
   lugarPerdido hospitalH excecional autorizacaoECL
 
-/-- Finding: under the literal reading, a stay of more than 8 and at most 12 days without an extended reservation
-loses the place and gives no priority on readmission. -/
+/-- Finding (depends on the reading): if the reference is to the 12 days alone, a stay of more than
+8 and at most 12 days without an extended reservation loses the place and gives no priority on
+readmission. Under `prioridadeReadmissaoReserva` it does (`art23_7_sem_lacuna_leitura_reserva`). -/
 theorem art23_7_lacuna (h : Nat) (h1 : 24 * 8 < h) (h2 : h ≤ 24 * 12) (exc aut : Bool)
     (hx : (exc && aut) = false) :
     lugarPerdido h exc aut = true ∧ prioridadeReadmissaoLiteral h = false := by

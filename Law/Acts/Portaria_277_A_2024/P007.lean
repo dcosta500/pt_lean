@@ -45,12 +45,15 @@ Triaged: none.
   is an input.
 
 ## Findings
-* Anexo I art. 5 n.º 3 vs art. 9 n.º 2 a): art. 5 uses the 31 August balancete only «para empresas que tenham
-  constituído atividade após 1 de julho de 2024», art. 9 asks for it when the firm started «após ... 30 de junho de
-  2024». A firm starting on 1 July 2024 (eligible under art. 6 n.º 1 a)) is told by art. 5 to annualise the balancete
-  at 30 June 2024, a date before it existed, so its turnover base, and with it its loan cap, is zero
-  (`balancete_disagree_1july`, `art5_balancete_before_start`, `cap_zero_1july`). Depends on reading "após" as strict
-  in both articles (as in art. 6 n.º 1 d)).
+* Anexo I art. 5 n.º 3 vs art. 9 n.º 2 a): the two articles are one day apart. Art. 5 uses the
+  31 August balancete «para empresas que tenham constituído atividade após 1 de julho de 2024»;
+  art. 9 asks for it when the firm started «após 31 de dezembro de 2023 ou 30 de junho de 2024,
+  respetivamente». For a firm starting on 1 July 2024 (eligible under art. 6 n.º 1 a)), art. 5
+  points to the balancete at 30 June, a date before it existed, and art. 9 to the one at 31 August
+  (`balancete_disagree_1july`, `art5_balancete_before_start`). They agree on every other start date
+  (`balancete_agree_otherwise`). The loan cap of that firm is not zero for this reason: art. 9 has
+  it hand in the balancete at 31 August, and a balancete of a date before the firm existed has
+  nothing to annualise. `cap_zero_1july` only illustrates the result of using it.
 
 ## Notes (not findings)
 * [decreto] art. 2: non-SMEs never get more than SMEs (`nonPme_le_pme`); the two coincide up to 300 000 € of net
@@ -64,9 +67,14 @@ Triaged: none.
 * Anexo II art. 2 (budget "reforçada") can only rise; Anexo I art. 2 and the decreto ("ajustada") can also fall
   (`dotacaoII_never_below_base`, `dotacaoI_can_fall`).
 * Anexo I art. 8: 84 − 24 = 60 months of repayment, i.e. 20 quarterly instalments (`instalments_eq_20`).
-* Left out: the choice of monthly vs single payment (art. 6 n.º 5 b), no effect on the amount); the content of
-  Listas I/II and of DL 4/2023 art. 11 (inputs); competence-only paragraphs ([decreto] art. 2 n.os 2, 4, 10;
-  Anexo I art. 11 n.º 1; Anexo II art. 11 n.º 1), which are carried by the rules of their articles.
+
+## Left out
+* Anexo I art. 6 n.º 5 b) (monthly or single payment): no effect on the amount.
+* The content of Listas I/II and of DL 4/2023 art. 11 ([decreto] art. 2 n.º 9): inputs.
+* Competence, procedure and legal basis: [decreto] art. 2 n.os 2, 4 and 10; Anexo I art. 9 n.º 1,
+  art. 10 n.º 2 and art. 11 n.º 1; Anexo II art. 11 n.º 1.
+* How conditions are proved and requests filed: Anexo I art. 6 n.º 2; Anexo II art. 10 n.º 2 and
+  art. 13 n.os 4 and 6.
 -/
 
 namespace Law.Acts.Portaria_277_A_2024.P007
@@ -181,6 +189,8 @@ def balanceteDate9 (start : Date) : Option Date :=
   else if (⟨2023, 12, 31⟩ : Date) < start then some jun30
   else none
 
+/-- Finding: for a start on 1 July 2024 art. 5 points to the balancete at 30 June and art. 9 to the
+one at 31 August. -/
 theorem balancete_disagree_1july :
     balanceteDate5 ⟨2024, 7, 1⟩ = jun30 ∧ balanceteDate9 ⟨2024, 7, 1⟩ = some aug31 := by decide
 
@@ -191,7 +201,8 @@ theorem balancete_agree_otherwise : ∀ m, m < 13 → ∀ d, d < 32 → (m, d) �
 
 theorem art5_balancete_before_start : balanceteDate5 ⟨2024, 7, 1⟩ < ⟨2024, 7, 1⟩ := by decide
 
-/-- A firm with no activity at the balancete date has zero turnover there, hence a zero cap. -/
+/-- Illustration, not an effect of the finding: a balancete with no turnover would give a zero cap.
+The firm that started on 1 July hands in the one at 31 August (art. 9 n.º 2 a)). -/
 theorem cap_zero_1july (vn2023 : Cents) : loanCap5 ⟨2024, 7, 1⟩ vn2023 0 = 0 := rfl
 
 theorem loanCap_le_300k (s : Date) (a b : Cents) : loanCap5 s a b ≤ toScaled 30000000 := by

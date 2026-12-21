@@ -37,12 +37,18 @@ Nothing triaged.
 * Anexo I minimum areas (0,30 / 0,50 / 2,0 ha) and Anexo III n.º 2.1 iv) / n.º 2.2 are defined locally from the DB.
 
 ## Findings
-* Art. 20 n.º 5 with n.º 4: an agrupada member in breach must «devolver, por campanha em incumprimento, um terço do
-  valor acrescido», while the delivery duty lasts five campaigns. Three campaigns of breach already return the whole
-  uplift; four or five demand 4/3 or 5/3 of what was received (`art20_refund_exceeds_uplift`). Either «devolver»
-  is capped at the uplift — then breaches in campaigns 4–5 cost nothing (`art20_capped_no_marginal_cost`) — or the
-  member returns more than he received. Depends on reading «valor acrescido» as the joint-application uplift of
-  Anexo III/IV n.º 2.2 actually received by that member.
+* Art. 20 n.º 5 with n.º 4 (depends on the reading): an agrupada member in breach must «devolver,
+  por campanha em incumprimento, um terço do valor acrescido» (read as the joint-application uplift
+  of Anexo III/IV n.º 2.2 that he received), while the delivery duty lasts «pelo prazo mínimo de
+  cinco anos». No number sets a maximum.
+  - If the refund only gives back what was received, but has no limit, three campaigns of breach
+    already return the whole uplift, and four or five demand 4/3 or 5/3 of it
+    (`agrupadaRefundThirds`, `art20_refund_exceeds_uplift`).
+  - If the amount received is its implicit limit, because one only gives back what one got, nobody
+    returns more and the defect disappears; breaches in a fourth and fifth campaign then cost
+    nothing more (`art20_capped_no_marginal_cost`).
+  - If it is a penalty, going over the amount received is not a defect either. No definition encodes
+    this last reading apart from the first.
 
 ## Notes (not findings)
 * Art. 16 n.º 6 b): «superfície determinada … diminuída do dobro da diferença» reaches 0 once the difference is a
@@ -545,7 +551,9 @@ thirds of a cent: one third of the uplift received per campaign of non-delivery 
 def agrupadaRefundThirds (uplift : Cents) (campaignsInBreach : Nat) : Int :=
   uplift * (min campaignsInBreach agrupadaDeliveryCampaigns : Nat)
 
-/-- Art. 20 n.os 4–5: three campaigns of breach return the whole uplift; five demand 5/3 of it. -/
+/-- Finding (depends on the reading): with no limit to the refund of art. 20 n.º 5, three campaigns
+of breach return the whole uplift and five demand 5/3 of it. If the amount received is the implicit
+limit, or the refund is a penalty, the defect disappears. -/
 theorem art20_refund_exceeds_uplift (u : Cents) (hu : 0 < u) :
     agrupadaRefundThirds u 3 = 3 * u ∧ agrupadaRefundThirds u 5 > 3 * u := by
   unfold agrupadaRefundThirds agrupadaDeliveryCampaigns Cents at *

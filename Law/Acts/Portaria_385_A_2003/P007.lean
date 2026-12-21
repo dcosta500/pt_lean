@@ -49,14 +49,22 @@ archiving), 60 (15-day return of the termo de aceitação), 61 (alteration reque
 * Art. 2 c)–i) only refer to Reg. (CE) 68/2001 or are descriptive; only a)/b) carry a decidable rule.
 
 ## Findings
-* Art. 36 n.º 2 c): read literally (technicians ÷ actions ≥ 15), with at most 7 technicians the entity must average
-  under half an action per year (`literal_ratio_forces_inactivity`), which contradicts the volume route of a) ii)
-  (> 20 actions per year): no entity qualifying by volume can ever satisfy it (`literal_ratio_excludes_volume_route`).
-  Depends on reading "relação número de técnicos-número médio de acções" as technicians/actions; the reversed reading
-  (≥ 15 actions per technician) is coherent.
-* Art. 61 n.º 2 d) / n.º 4: a per-action increase of trainees above 10 % only needs prior communication, while a
-  smaller increase (≤ 10 %, not covered by n.º 2 or 3) falls in n.º 4 and needs a prior decision of the gestor
-  (`small_increase_stricter_than_larger`). Depends on reading a ≤ 10 % deviation as an "alteração" under n.º 4.
+* Art. 36 n.º 2 c) (depends on the reading): «a relação número de técnicos a apoiar-número médio de
+  acções realizadas por ano não poderá ser inferior a 15».
+  - If the ratio is technicians ÷ actions (`ratioLiteral`), with at most 7 technicians the entity
+    must average under half an action per year (`literal_ratio_forces_inactivity`), against the
+    volume route of a) ii) (> 20 actions per year): no entity qualifying by volume can ever satisfy
+    it (`literal_ratio_excludes_volume_route`).
+  - If it is at least 15 actions per technician (`ratioReversed`), it is coherent with a) ii) and
+    the defect disappears.
+* Art. 61 n.º 2 d) / n.º 4 (depends on the reading): an increase of trainees above 10 % in an action
+  only needs prior communication («sempre que numa acção aquele seja superior a 10%»). No number
+  says what happens with a smaller one.
+  - If an increase of up to 10 % is one of the «Outras alterações, não enquadráveis nos n.os 2 e 3»
+    of n.º 4 (`traineeDuties`), it needs a prior decision of the gestor, more than the larger
+    increase does (`small_increase_stricter_than_larger`).
+  - If it is a tolerated variation, within the margin of n.º 2, it needs neither communication nor
+    decision and the defect disappears. No definition encodes that second reading.
 
 ## Left out
 Art. 12 n.º 1–2 and 5 (electronic submission, routing to technical units, public invitations: organisational);
@@ -366,15 +374,17 @@ def structureAccess (ratio : Nat → Nat → Nat → Prop) (listedEntity meetsDR
 reasons attributable to the holder may ground suspension, reduction or revocation (a power, not a duty). -/
 def ratioBreachMaySanction (ratioMet attributable : Bool) : Bool := !ratioMet && attributable
 
-/-- Finding: under the literal reading, with ≤ 7 technicians the entity averages under half an action a year. -/
+/-- Finding (depends on the reading): if the ratio is technicians ÷ actions, with ≤ 7 technicians
+the entity averages under half an action a year. Under `ratioReversed` the defect disappears. -/
 theorem literal_ratio_forces_inactivity (t a y : Nat) (ht : t ≤ 7) (hr : ratioLiteral t a y) :
     2 * a < y ∨ (y = 0 ∧ a = 0) := by
   unfold ratioLiteral at hr
   have : t * y ≤ 7 * y := Nat.mul_le_mul_right y ht
   omega
 
-/-- Finding: an entity relying on the a) ii) volume (> 20 actions a year over five years) can never meet the literal
-ratio with at most 7 technicians; under the reversed reading the same activity admits one technician. -/
+/-- Finding (depends on the reading): an entity relying on the a) ii) volume (> 20 actions a year
+over five years) can never meet the technicians ÷ actions ratio with at most 7 technicians; under
+the reversed reading the same activity admits one technician. -/
 theorem literal_ratio_excludes_volume_route (t a : Nat) (ht : t ≤ 7) (hv : a > 20 * 5) :
     ¬ ratioLiteral t a 5 := by
   unfold ratioLiteral
@@ -543,8 +553,9 @@ def needsDecision : OtherAlteration → Bool
   | .planoFinanceiro | .datasComTermo | .substituicao => true
   | _ => false
 
-/-- Finding: a 5 % increase in a single-action request needs a prior gestor decision (n.º 4), a 15 % increase only
-a communication. -/
+/-- Finding (depends on the reading): if an increase of up to 10 % falls in n.º 4, a 5 % increase in
+a single-action request needs a prior gestor decision and a 15 % increase only a communication. If
+it is a tolerated variation, it needs neither and the defect disappears. -/
 theorem small_increase_stricter_than_larger :
     traineeDuties 100 105 100 105 = ⟨false, false, true⟩ ∧
     traineeDuties 100 115 100 115 = ⟨true, false, false⟩ := by decide

@@ -42,10 +42,14 @@ Triaged: none.
   (`rice_admitted_fully_paid`).
 
 ## Findings
-* 28 n.º 2 a) and c) overlap: a difference ≤ 0,1 ha that is above 3 % of the determined area but ≤ 20 % of the
-  candidate area falls under both. a) pays determined − 1,5 × difference, c) pays the full candidate area. With
-  1,0 ha candidate and 0,9 ha determined, a) gives 0,75 ha and c) 1,0 ha (`n28_a_c_overlap`). No order between the
-  alíneas is stated; depends on not reading c) as a prior tolerance.
+* 28 n.º 2 a) and c) (depends on the reading) overlap: a difference ≤ 0,1 ha that is above 3 % of
+  the determined area but ≤ 20 % of the candidate area falls under both. n.º 2 states no order
+  between them.
+  - If both apply on the same footing, a) pays determined − 1,5 × difference and c) («considera-se a
+    superfície determinada igual à candidata») pays the full candidate area. With 1,0 ha candidate
+    and 0,9 ha determined, a) gives 0,75 ha and c) 1,0 ha (`n28_a_c_overlap`).
+  - If c) is a prior tolerance for small differences, applied first (`n28_areaX2`), no difference is
+    left for a) and the defect disappears.
 
 ## Left out
 Content of the OT, the TRACES certificate, the registry formats, the anexo V densities, the IFAP communication
@@ -272,7 +276,9 @@ on breach of any eligibility criterion or no payment claim in two consecutive ye
 def totalRefund (eligibilityBreached noClaimTwoConsecutiveYears : Bool) : Bool :=
   eligibilityBreached || noClaimTwoConsecutiveYears
 
-/-- Finding: a) and c) overlap. 1,0 ha candidate, 0,9 ha determined: a) gives 0,75 ha, c) gives 1,0 ha. -/
+/-- Finding (depends on the reading): a) and c) overlap. 1,0 ha candidate, 0,9 ha determined: a)
+gives 0,75 ha, c) gives 1,0 ha. If c) is a prior tolerance, applied first, only its result
+counts. -/
 theorem n28_a_c_overlap :
     n28_a_applies 10000 9000 = true ∧ n28_c_applies 10000 9000 = true ∧
     n28_a_areaX2 10000 9000 = 2 * 7500 ∧ n28_areaX2 10000 9000 = 2 * 10000 := by decide

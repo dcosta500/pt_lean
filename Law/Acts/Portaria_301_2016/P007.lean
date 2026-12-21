@@ -56,10 +56,11 @@ import Law.Common
 * Judgment facts (oportunidade, divergence, inviabilidade, CEM despachos) are `Bool` inputs.
 
 ## Findings
-* 15 n.º 4 e): «com exceção das situações previstas na alínea a) do número seguinte» — art. 15 has no n.º 5 (in the
-  consolidated text and in the amending text of Portaria 275/2022, art. 2, both read in this session). Read literally,
-  the exception has no content and the e) exemption applies without exception, whatever the drafter meant to except;
-  `phantom_exception_changes_outcome`.
+* 15 n.º 4 e) (wrong reference): «com exceção das situações previstas na alínea a) do número
+  seguinte», but art. 15 ends at n.º 4 and no other number of it says which situations are excepted.
+  The word «exceção» shows that some situation was meant to be excepted; the text does not say
+  which, so the exception is an input (`exemptExtra`). `phantom_exception_changes_outcome` shows
+  that it matters whether there is one.
 
 ## Left out
 * 14 n.º 5 (dates table), 32 n.º 1 (weights table) and 35 n.º 4 (points table): "ver documento original"; replaced by
@@ -217,8 +218,9 @@ def trigger3 (f : ExtraFacts) : Bool :=
   (f.forPromotion || f.forRenewal || f.requestsOtherServiceForm || f.serviceEnds)
 
 /-- Source: Portaria 301/2016 [anexo] art. 15 n.º 4 (vigor 2022-11-15). Exemption from extraordinary evaluation: the
-situations a)-e), where e) carries an exception for "as situações previstas na alínea a) do número seguinte". Art. 15
-has no following number, so the exception is an input: `false` is the literal reading. -/
+situations a)-e), where e) carries an exception for "as situações previstas na alínea a) do número
+seguinte". Art. 15 has no following number, so the exception is an input: `true` if the militar is
+in an excepted situation. -/
 def exemptExtra (s : Situations) (n5aException : Bool) : Bool :=
   s.licencaEstudos || s.inatividadeTemporaria || s.cursoPromocao || s.cursoIngressoQPouRC ||
   (s.cursoLongoCEM && !n5aException)
@@ -227,12 +229,14 @@ def exemptExtra (s : Situations) (n5aException : Bool) : Bool :=
 def extraordinaryDue (inScope : Bool) (s : Situations) (n5aException : Bool) (f : ExtraFacts) : Bool :=
   inScope && (trigger1 f || trigger2 f || trigger3 f) && !exemptExtra s n5aException
 
-/-- Under the literal reading the art. 15 n.º 4 exemption coincides with the art. 14 n.º 3 list. -/
+/-- Where no exception applies, the art. 15 n.º 4 exemption coincides with the art. 14 n.º 3
+list. -/
 theorem literal_exemption_eq_periodic_list (s : Situations) : exemptExtra s false = s.any := by
   cases s; simp [exemptExtra, Situations.any]
 
-/-- Finding: the phantom cross-reference decides the outcome. A militar on a long CEM course whom the evaluator wants
-to evaluate gets an extraordinary evaluation only if the (non-existent) n.º 5 a) exception is read in. -/
+/-- Finding: the exception that the wrong reference leaves unidentified decides the outcome. A
+militar on a long CEM course whom the evaluator wants to evaluate gets an extraordinary evaluation
+only if his situation is an excepted one. -/
 theorem phantom_exception_changes_outcome :
     ∃ s f, extraordinaryDue true s false f = false ∧ extraordinaryDue true s true f = true :=
   ⟨⟨false, false, false, false, true⟩,
