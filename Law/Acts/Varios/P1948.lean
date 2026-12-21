@@ -44,13 +44,16 @@ import Law.Common
 * DL 149/1994 art. 2: a trust with no fixed end is treated as lasting more than one year.
 
 ## Findings
-* DL 268/1994 art. 6 n.º 5: «deve ser instaurada no prazo de 90 dias ..., salvo deliberação em contrário da
-  assembleia de condóminos e desde que o valor em dívida seja igual ou superior ao valor do indexante dos apoios
-  sociais». The IAS condition can attach to the duty (reading A: the 90-day duty exists only for debts ≥ IAS, and
-  the assembly may waive it) or to the exception (reading B: the assembly may waive only for debts ≥ IAS, so every
-  debt below IAS must be sued within 90 days, with no waiver possible). The two readings give opposite results for
-  every debt below the IAS (`duty_readings_differ_below_ias`), and reading B makes the protection of small debts
-  stronger than that of large ones (`readingB_small_debt_unwaivable`). Depends on which clause «e desde que» qualifies.
+* `duty_readings_differ_below_ias`, `readingB_small_debt_unwaivable` (depend on the reading): by DL
+  268/1994 art. 6 n.º 5 the action «deve ser instaurada no prazo de 90 dias», «salvo deliberação em
+  contrário da assembleia de condóminos e desde que o valor em dívida seja igual ou superior ao
+  valor do indexante dos apoios sociais do respetivo ano civil». If «e desde que» is a condition of
+  the exception (reading B), the assembly can waive only debts of at least the IAS, every smaller
+  debt must be sued within 90 days with no waiver, and small debts are treated more strictly than
+  large ones. If it is a condition of the duty (reading A), the 90-day duty exists only for debts of
+  at least the IAS, the assembly can waive it, and the defect disappears. The two readings give
+  opposite results for every debt below the IAS. No paragraph says which. The text is that of Lei
+  8/2022.
 
 ## Notes (not findings)
 * DL 111/1998 art. 14 n.º 2-4: for staff with ≥ 6 years in the last escalão who move at once (n.º 2), n.º 3 read
@@ -125,11 +128,15 @@ def dutyToSueA (debt ias : Cents) (assemblyWaived : Bool) : Bool :=
 def dutyToSueB (debt ias : Cents) (assemblyWaived : Bool) : Bool :=
   !(assemblyWaived && decide (ias ≤ debt))
 
+/-- Finding (depends on the reading): below the IAS there is no duty to sue in reading A and there
+is always one in reading B. -/
 theorem duty_readings_differ_below_ias (debt ias : Int) (h : debt < ias) (w : Bool) :
     dutyToSueA debt ias w = false ∧ dutyToSueB debt ias w = true := by
   have : ¬ ias ≤ debt := by omega
   simp [dutyToSueA, dutyToSueB, this]
 
+/-- Finding (depends on the reading): in reading B the assembly can waive the action for a large
+debt and not for a small one. There is no defect in reading A. -/
 theorem readingB_small_debt_unwaivable (ias small large : Int) (hs : small < ias) (hl : ias ≤ large) :
     dutyToSueB small ias true = true ∧ dutyToSueB large ias true = false := by
   have : ¬ ias ≤ small := by omega

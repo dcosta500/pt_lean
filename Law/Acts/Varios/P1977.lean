@@ -47,15 +47,20 @@ import Law.Common
   escalão; time in months.
 
 ## Findings
-* DLR 11/1983/M art. 2 n.º 2: «No decurso do 2.º mês a seguir àquele em que se efectuaram as cobranças ... o
-  quantitativo cobrado no mês anterior». If the deposit month is two months after the collection month, the month
-  before the deposit is the month after the collection month, never the collection month itself
-  (`dlr11_1983_deposit_clauses_disagree`); the two readings (month M+1 or M+2) shift the deposit and the n.º 3
-  reporting deadline by one month (`dlr11_1983_readings_differ`). Depends on reading «2.º mês a seguir» as M+2.
-* Portaria 330/2026 art. 4 n.º 1 k): «Cada embarcação apenas pode ter a bordo e utilizar uma rede» and, in the same
-  paragraph, «número máximo de redes por caçada (por embarcação): 15». Counting nets literally, a vessel with 2 to 15
-  nets meets the second limit and breaks the first (`p330_drift_trammel_limits_conflict`). Depends on reading «uma
-  rede» as one net (not one caçada/fleet of nets).
+* `dlr11_1983_deposit_clauses_disagree`, `dlr11_1983_readings_differ` (depend on the reading): by
+  DLR 11/1983/M art. 2 n.º 2 insurers deposit «No decurso do 2.º mês a seguir àquele em que se
+  efectuaram as cobranças» «o quantitativo cobrado no mês anterior». If «mês anterior» is the month
+  before the deposit, it is never the month of the collections: one of the two expressions fails,
+  and following one or the other moves the deposit and the deadline of n.º 3 by a month. If it is
+  the month of the collections, already mentioned in the same number, the two expressions agree, the
+  deposit is in the second month and the defect disappears. No paragraph says which.
+* `p330_drift_trammel_limits_conflict` (depends on the reading): by Portaria 330/2026 art. 4 n.º 1
+  k) «Cada embarcação apenas pode ter a bordo e utilizar uma rede que tem as seguintes
+  características», and one of them is «número máximo de redes por caçada (por embarcação): 15». If
+  each net counts, a vessel with 2 to 15 nets meets the second limit and breaks the first. If «uma
+  rede» is the gear as a whole, that is, one caçada of up to 15 nets, both limits hold together and
+  the defect disappears. Al. l) also tells the caçada from its nets («4 caçadas, cada uma com até 10
+  redes»), for another gear. No paragraph says which.
 
 ## Notes (not findings)
 * Portaria 295/2026 art. 13: contracting (b) and the evaluation proposal (d) both fall on 31 January (of different
@@ -364,8 +369,9 @@ def gearOk : Gear → GearUse → Bool
 /-- Source: Portaria 330/2026 [corpo] art. 4 n.º 1 j) (vigor 1900-01-01). At most 10 licences for the winch dredge. -/
 def maxWinchDredgeLicences : Nat := 10
 
-/-- Finding: art. 4 n.º 1 k) says one net per vessel and up to 15 nets per caçada per vessel. A vessel using a
-caçada of 2 to 15 nets meets the second limit and breaks the first. -/
+/-- Finding (depends on the reading): if each net counts, a vessel using a caçada of 2 to 15 nets
+meets the limit of 15 nets of art. 4 n.º 1 k) and breaks the limit of one. There is no defect if
+«uma rede» is the whole caçada. -/
 theorem p330_drift_trammel_limits_conflict (n : Nat) (h : 2 ≤ n ∧ n ≤ 15) :
     n ≤ 15 ∧ gearOk .tresmalhoDeriva
       { netsAboard := n, netsPerFleet := n, lengthMm := 40000, heightMm := 3000, meshMm := 80 } = false := by
@@ -539,8 +545,9 @@ def lastDayOfMonth (i : Nat) : Date :=
 month after the collection month. -/
 def depositMonth (collection : Nat) : Nat := collection + 2
 
-/-- Source: DLR 11/1983/M [corpo] art. 2 n.º 2 (vigor 1900-01-01). Second clause: the deposit covers the amount
-collected in the month before the deposit month. -/
+/-- Source: DLR 11/1983/M [corpo] art. 2 n.º 2 (vigor 1900-01-01). Second clause, with «mês
+anterior» read as the month before the deposit: the deposit covers the amount collected in that
+month. -/
 def coveredMonth (deposit : Nat) : Nat := deposit - 1
 
 /-- Alternative reading of n.º 2 consistent with «mês anterior»: deposit in the month after collection. -/
@@ -550,9 +557,13 @@ def depositMonthAlt (collection : Nat) : Nat := collection + 1
 insurer sends the deposit slip and the list of collections by line. -/
 def reportDeadline (depositMonthIdx : Nat) : Date := (lastDayOfMonth depositMonthIdx).addDays 10
 
+/-- Finding (depends on the reading): if «mês anterior» is the month before the deposit, it is never
+the month of the collections. There is no defect if it is the month of the collections itself. -/
 theorem dlr11_1983_deposit_clauses_disagree (m : Nat) : coveredMonth (depositMonth m) ≠ m := by
   simp [coveredMonth, depositMonth]
 
+/-- Finding (depends on the reading): for collections of January 2026 the report is due on 10 April
+with a deposit in the second month, and on 10 March with a deposit in the next month. -/
 theorem dlr11_1983_readings_differ :
     reportDeadline (depositMonth (monthIdx 2026 1)) = ⟨2026, 4, 10⟩ ∧
     reportDeadline (depositMonthAlt (monthIdx 2026 1)) = ⟨2026, 3, 10⟩ := by decide +kernel

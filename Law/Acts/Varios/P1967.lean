@@ -38,12 +38,14 @@ import Law.Common
 * RCM 95-A/2015 art. 22 n.º 3: «seis meses» counted as the same day six months earlier (clamped to month length).
 
 ## Findings
-* Reg. 944/2023 art. 6 n.º 2 a) ii): an additional 30 business days «para regularização» may be granted, «havendo
-  neste caso lugar ao pagamento de juros ... contados a partir do termo do prazo para regularização». Read
-  literally (the "prazo para regularização" is the additional period itself), interest starts only when that
-  extension ends, so a beneficiary who regularises within it pays nothing, although the text says interest is due
-  "neste caso". Under the other reading (interest from the end of the 120-day period) interest is due for the
-  whole extension. `literal_interest_zero_within_extension`, `interest_readings_differ`.
+* `literal_interest_zero_within_extension`, `interest_readings_differ` (depend on the reading): by
+  Regulamento 944/2023 art. 6 n.º 2 a) ii) «pode ser concedido um prazo adicional de 30 dias úteis
+  para regularização da situação, havendo neste caso lugar ao pagamento de juros», «contados a
+  partir do termo do prazo para regularização». If the «prazo para regularização» is the additional
+  period, a beneficiary who regularises within it pays no interest, although the text says that
+  interest is due «neste caso». If it is the first period, the 120 days of i), interest is due for
+  the whole extension, as «havendo neste caso lugar ao pagamento de juros» suggests, and the defect
+  disappears. No paragraph says which. The text is that of Regulamento 1125/2026.
 
 ## Notes (not findings)
 * Reg. 944/2023 art. 5 n.º 2 says «em caso algum» may advances and reimbursements exceed 95 %, while n.º 6 makes
@@ -225,12 +227,15 @@ def interestDaysLiteral (hol : List Date) (paid proof : Date) : Nat :=
 def interestDaysAlt (paid proof : Date) : Nat :=
   proof.toDays - (uncoveredProofDeadline paid).toDays
 
+/-- Finding (depends on the reading): if interest runs from the end of the additional period, none
+is due within it. -/
 theorem literal_interest_zero_within_extension (hol : List Date) (paid proof : Date)
     (h : proof.toDays ≤ (extensionEnd hol paid).toDays) : interestDaysLiteral hol paid proof = 0 := by
   unfold interestDaysLiteral; omega
 
-/-- Payment 2025-03-03, proof on 2025-07-31 (inside the extension ending 2025-08-12): no interest on the literal
-reading, 30 days of interest on the other. -/
+/-- Finding (depends on the reading): payment on 2025-03-03, proof on 2025-07-31, inside the
+extension that ends on 2025-08-12. No interest if it runs from the end of the additional period; 30
+days of interest, and no defect, if it runs from the end of the 120 days. -/
 theorem interest_readings_differ :
     extensionEnd [] ⟨2025, 3, 3⟩ = ⟨2025, 8, 12⟩ ∧
     interestDaysLiteral [] ⟨2025, 3, 3⟩ ⟨2025, 7, 31⟩ = 0 ∧
