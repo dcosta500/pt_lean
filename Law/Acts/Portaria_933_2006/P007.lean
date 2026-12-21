@@ -159,8 +159,8 @@ def closedStorageOk (item : Item) (p : Place) (cofreAvailable : Bool) : Bool :=
     | _ => true
 
 /-- Finding that depends on the reading: if art. 5 n.º 5 is general, a weapon not produced or
-repaired under a type-1 alvará has no lawful place when the installation is closed, unless the n.º 4 cofre
-substitute is available. If n.º 5 covers only the type-1 armazém, there is no conflict. -/
+repaired under a type-1 alvará has no lawful place when the installation is closed, unless the n.º 4
+cofre substitute is available. If n.º 5 covers only the type-1 armazém, there is no conflict. -/
 theorem armazem_conflict (p : Place) :
     closedStorageOk (.weapon false) p false = false := by
   cases p <;> rfl
