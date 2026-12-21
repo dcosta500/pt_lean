@@ -36,12 +36,14 @@ the 15th day after the assembly election). Nothing triaged (the triage file is e
   `Bool` inputs.
 
 ## Findings
-* `art18_no_loss_with_only_ordinary_meetings`: art. 18 n.º 3 b) removes a member who misses «no período de um ano e
-  sem motivo justificado, a mais de duas reuniões consecutivas», but art. 17 n.º 1 provides only «duas reuniões
-  ordinárias anuais». In any year in which no extraordinary meeting is held, the ground can never be met: a member
-  can miss every meeting without justification indefinitely. Depends on reading "período de um ano" as a window
-  that contains at most the two ordinary meetings of that year (calendar or school year; under a rolling 12-month
-  window, three ordinary meetings fit only if they are spaced so that three fall within 12 months).
+* `art18_no_loss_with_only_ordinary_meetings` (depends on the reading): art. 18 n.º 3 b) removes a
+  member who misses «no período de um ano e sem motivo justificado, a mais de duas reuniões
+  consecutivas», but art. 17 n.º 1 provides only «duas reuniões ordinárias anuais». If the «período
+  de um ano» is the calendar or school year, in a year with no extraordinary meeting the ground can
+  never be met, and a member can miss every meeting without justification. If it is any period of 12
+  months, which may cross two school years, three ordinary meetings can fall within it when they are
+  so spaced, and the ground can be met. The defect also disappears in the years with extraordinary
+  meetings, which art. 17 n.º 2 allows and which count too.
 
 ## Notes (not findings)
 * Art. 16 n.º 1 a) and art. 17 n.º 3-4: the mesa's president is the president of the conselho directivo by right,
@@ -56,6 +58,13 @@ the 15th day after the assembly election). Nothing triaged (the triage file is e
 * Art. 27: students hold exactly half of the conselho pedagógico seats, so a regulation needs at least one
   non-student and one student vote (`art27_students_block`, `art27_students_alone_insufficient`).
 * Vigor date 1900-01-01 is a DB artefact. Art. 46 is a spent transitional rule (1999), formalized as written.
+
+## Left out
+Art. 16 n.º 1, n.º 2 b) and c) and n.º 3 (competences of the assembly), art. 23 n.º 3 (minutes),
+art. 25 n.os 5 and 6 (vice-president, secretary and commissions of the conselho científico), art. 27
+n.os 2 and 5 (form of the election, vice-president and secretary of the conselho pedagógico), art.
+41 n.º 1 (list of the instruments) and art. 46 n.º 1 (the former bodies stay until the new ones take
+office).
 -/
 
 namespace Law.Acts.DN_56_1999.P007
@@ -165,8 +174,10 @@ def assemblyLosesMandate (changedCapacity : Bool) (consecutiveUnjustifiedInYear 
 /-- Source: DN 56/1999 [decreto] art. 18 n.º 4 (vigor 1900-01-01). Members elected to fill vacancies only complete the outgoing member's mandate. -/
 def replacementMandateEnd (outgoingMandateEnd _electionDay : Nat) : Nat := outgoingMandateEnd
 
-/-- Finding: if the year's meetings are only the ordinary ones (at most two), absences within the year are at most
-two and ground b) of art. 18 n.º 3 can never apply. -/
+/-- Finding (depends on the reading): if the «período de um ano» of art. 18 n.º 3 b) is the calendar
+or school year and its meetings are only the ordinary ones (at most two), absences within the year
+are at most two and the ground can never apply. If it is any 12 months, or there are extraordinary
+meetings, it can. -/
 theorem art18_no_loss_with_only_ordinary_meetings (meetingsInYear absences : Nat)
     (hm : meetingsInYear ≤ ordinaryMeetingsPerYear) (ha : absences ≤ meetingsInYear) :
     assemblyLosesMandate false absences = false := by

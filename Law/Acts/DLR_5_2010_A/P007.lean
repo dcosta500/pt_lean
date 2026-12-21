@@ -40,11 +40,16 @@ import Law.Common
 * Art. 13-A ban: read literally as the window [conclusion, conclusion + 3 years).
 
 ## Findings
-* Art. 13-A n.º 1 «fica impedido de apresentar novas candidaturas pelo período de três anos após a conclusão do
-  projeto» against art. 13 n.º 1 d) (operation for at least six years from conclusion): a breach in years 4–6 of the
-  maintenance obligation (or one discovered then) carries no ban at all, since the ban window has already closed
-  (`art13A_late_breach_no_ban`, `art13A_maintenance_breach_without_ban`). Depends on reading the three years as
-  running from the conclusion of the project (the literal text), not from the breach or the decision.
+* Art. 13-A n.º 1 (depends on the reading): «fica impedido de apresentar novas candidaturas pelo
+  período de três anos após a conclusão do projeto» against art. 13 n.º 1 d) (operation for at least
+  six years from conclusion). If the three years run from the conclusion of the project (the literal
+  text) and the ban was meant for every breach, a breach in years 4–6 of the maintenance obligation
+  (or one discovered then) carries no ban at all, since the ban window has already closed
+  (`art13A_late_breach_no_ban`, `art13A_maintenance_breach_without_ban`). If the law chose to limit
+  the ban to the first three years, or if «conclusão» covers the end of the obligations, or the
+  three years run from the breach, the defect disappears. In every reading the breach still obliges
+  the promoter to return the incentive (same n.º 1). `applicationBarred` encodes the window of the
+  first reading; no definition encodes another.
 
 ## Notes (not findings)
 * Art. 8 n.º 9: the 50 % off-grid rate is above every bonus rate (max 35 + 12 = 47 %), so whether it replaces or
@@ -363,7 +368,9 @@ the notification. -/
 def refundInTime (holiday : Date → Bool) (notified refunded : Date) : Bool :=
   decide (workingDaysAfter holiday notified refunded ≤ 30)
 
-/-- Finding: a breach at or after three years from conclusion triggers no ban at any later date. -/
+/-- Finding (depends on the reading): if the three years of art. 13-A n.º 1 run from the conclusion
+of the project, a breach at or after three years from it triggers no ban at any later date. It is
+not a defect if the law chose that limit, or if the period runs from the breach. -/
 theorem art13A_late_breach_no_ban (c breach t : Date) (hb : plusYears c 3 ≤ breach) (ht : breach ≤ t) :
     applicationBarred true c t = false := by
   simp only [applicationBarred, Bool.true_and, Bool.and_eq_false_iff, decide_eq_false_iff_not]
@@ -373,7 +380,8 @@ theorem art13A_late_breach_no_ban (c breach t : Date) (hb : plusYears c 3 ≤ br
   have h2 : breach.key ≤ t.key := ht
   omega
 
-/-- Finding: stopping the equipment in year 4–6 is a breach of art. 13 n.º 1 d) and yet bars nothing. -/
+/-- Finding (depends on the reading, as above): stopping the equipment in year 4–6 is a breach of
+art. 13 n.º 1 d) and yet bars nothing. -/
 theorem art13A_maintenance_breach_without_ban :
     let c : Date := ⟨2020, 6, 1⟩
     let stop : Date := ⟨2024, 6, 1⟩

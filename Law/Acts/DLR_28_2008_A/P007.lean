@@ -40,12 +40,15 @@ import Law.Coimas.Frames
   public interest) are `Bool` inputs.
 
 ## Findings
-* Art. 13 n.º 3 subjects "A transmissão dos direitos de arrendamento conferidos no presente artigo" to a request
-  "durante os três meses seguintes ao falecimento do rendeiro". Read literally ("presente artigo" = all of art. 13),
-  the inter vivos transmissions of n.º 1 (cession by a retiring tenant, young farmers, land restructuring), which
-  n.º 1 declares to operate "sem dependência de qualquer formalidade", can never be exercised while the tenant is
-  alive (`art13_literal_blocks_inter_vivos`, `art13_readings_differ`). Only the narrow reading (n.º 3 applies to the
-  death case of n.º 2) gives n.º 1 any effect.
+* Art. 13 n.º 3 (depends on the reading) subjects «A transmissão dos direitos de arrendamento
+  conferidos no presente artigo» to a request «durante os três meses seguintes ao falecimento do
+  rendeiro». If «presente artigo» is all of art. 13 (`transferOkLiteral`), the inter vivos
+  transmissions of n.º 1 (cession by a retiring tenant, young farmers, land restructuring), which
+  n.º 1 declares to operate «sem dependência de qualquer formalidade», can never be exercised while
+  the tenant is alive (`art13_literal_blocks_inter_vivos`). If n.º 3 governs only the death case of
+  n.º 2, as its period counted from the death suggests (`transferOkNarrow`), n.º 1 keeps its effect
+  and the defect disappears. The two readings differ in every n.º 1 case within the area cap while
+  the tenant is alive (`art13_readings_differ`).
 
 ## Notes (not findings)
 * Art. 6: the 10 working days of tacit approval (n.º 3) can end after the end-of-December deadline of n.º 2 when the
@@ -239,12 +242,15 @@ def transferOkNarrow (r : TransferRequest) : Bool :=
   | .morte => deathSuccessorOk r && n3Conditions r
   | _ => decide (r.area ≤ maxPastureArea)
 
-/-- Finding: under the literal reading, no n.º 1 transmission can happen while the tenant is alive. -/
+/-- Finding (depends on the reading): if art. 13 n.º 3 covers the whole article, no n.º 1
+transmission can happen while the tenant is alive. -/
 theorem art13_literal_blocks_inter_vivos (r : TransferRequest) (h : r.deathDate = none) :
     transferOkLiteral r = false := by
   unfold transferOkLiteral n3Conditions
   rw [h]; cases r.case <;> simp
 
+/-- If art. 13 n.º 3 governs only the death case of n.º 2, the same n.º 1 transmission is allowed
+and the defect disappears. -/
 theorem art13_readings_differ (r : TransferRequest) (hc : r.case ≠ .morte) (h : r.deathDate = none)
     (ha : r.area ≤ maxPastureArea) : transferOkNarrow r = true ∧ transferOkLiteral r = false := by
   refine ⟨?_, art13_literal_blocks_inter_vivos r h⟩

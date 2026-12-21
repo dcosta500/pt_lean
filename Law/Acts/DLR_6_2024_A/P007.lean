@@ -56,12 +56,13 @@ deadlines), 51 n.os 2 and 3 (2024 transitional rules).
   extension can go beyond it is not said; readings differ (`execution_2024_readings_differ`). Note only.
 
 ## Findings
-* Art. 28 n.º 1 "Até ao dia 31 de março de cada ano" is not adapted by the 2024 transitional rule (art. 51 n.º 2
-  shifts only the application deadline). Read as the 31 March of the application year, the 2024 approval deadline
-  (2024-03-31) precedes the act's publication (`approval_2024_deadline_before_publication`), so it cannot be met.
-  Depends on that reading: read as "the next 31 March" (2025-03-31) the rule is workable, and even then the
-  worst-case communication + draft-agreement path (15 + 30 days) ends 2025-05-15, leaving about six weeks before
-  the art. 51 n.º 3 execution limit (`path_2024_worst_case`).
+* Art. 28 n.º 1 (depends on the reading): «Até ao dia 31 de março de cada ano» is not adapted by the
+  2024 transitional rule (art. 51 n.º 2 shifts only the application deadline). If it is the 31 March
+  of the application year, the 2024 approval deadline (2024-03-31) precedes the act's publication
+  (`approval_2024_deadline_before_publication`), so it cannot be met. If it is the 31 March that
+  follows the application (2025-03-31), the deadline can be met and the defect disappears: even the
+  worst-case communication + draft-agreement path (15 + 30 days) ends 2025-05-15, about six weeks
+  before the art. 51 n.º 3 execution limit (`path_2024_worst_case`).
 
 ## Left out
 Art. 15 n.º 1, art. 19 n.os 1, 3, 4, art. 24 n.os 1, 3 to 6 (criteria weights left to each department), art. 28
@@ -238,7 +239,9 @@ theorem entryIntoForce_eq : entryIntoForce = ⟨2024, 8, 9⟩ := by decide +kern
 
 theorem ordinary_2024_deadline_before_publication : (⟨2024, 2, 15⟩ : Date) < publication := by decide +kernel
 
-/-- Finding: read as the 31 March of the application year, the 2024 approval deadline precedes publication. -/
+/-- Finding (depends on the reading): if art. 28 n.º 1 means the 31 March of the application year,
+the 2024 approval deadline precedes publication. If it means the following 31 March, it does not
+(`path_2024_worst_case`). -/
 theorem approval_2024_deadline_before_publication : approvalDeadline 2024 < publication := by decide +kernel
 
 /-- Ordinary years: 44 calendar days (45 in a leap year) between the application and approval deadlines, within
