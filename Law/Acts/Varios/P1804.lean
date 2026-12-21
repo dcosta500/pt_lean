@@ -44,12 +44,16 @@ import Law.Common
 * DL 83/2023 art. 5: the entry-into-force date of DL 83/2023 is a parameter (not in the article).
 
 ## Findings
-* DL 145/2009 art. 61 n.º 1: «coima entre (euro) 2 000 e 15 % do volume de negócios do responsável ou (euro) 180 000,
-  consoante o que for inferior»: when the turnover is below 13 333,34 € (15 % below 2 000 €; including zero turnover)
-  the maximum is below the minimum and no coima fits the frame (`dl145_frame_empty_iff`). Art. 61-A n.º 4 (read in
-  this session) only covers a turnover for a period shorter than the economic year or the first exercise, so it does
-  not resolve a full-year low turnover. Depends on reading "consoante o que for inferior" as applying to the maximum
-  only (the literal reading). Same pattern as Law/Saude/Medicamento and DL 48-A/2010.
+* `dl145_frame_empty_iff` (depends on the reading): DL 145/2009 art. 61 n.º 1, «coima entre (euro)
+  2 000 e 15 % do volume de negócios do responsável ou (euro) 180 000, consoante o que for
+  inferior». If "consoante o que for inferior" only sets the maximum (the literal reading), when the
+  turnover is below 13 333,34 € (15 % below 2 000 €; including zero turnover) the maximum is below
+  the minimum and no coima fits the frame. If the minimum of 2 000 € holds even then, the coima is
+  2 000 € and the defect disappears; no definition encodes this second reading. Art. 61-A n.º 4 only
+  covered a turnover for a period shorter than the economic year or the first exercise, so it did
+  not resolve a full-year low turnover, and DL 29/2024 revoked it: its art. 53 revokes DL 145/2009
+  and its art. 52 n.º 5 keeps, of art. 61, only «as alíneas mm) e nn) do n.º 1», to which the
+  finding is now limited. Same pattern as Law/Saude/Medicamento and DL 48-A/2010.
 
 ## Notes
 * DL 495/1988 art. 13 n.º 1 sanctions art. 9 n.º 4 (late inventory after notification) but not art. 9 n.º 2: the first
@@ -358,7 +362,9 @@ def dl145MaxScaled (turnover : Cents) : Int :=
 def dl145CoimaLawful (turnover x : Cents) : Bool :=
   decide (dl145Min ≤ x ∧ x * 100000 ≤ dl145MaxScaled turnover)
 
-/-- FINDING: the frame is empty exactly when the turnover is below 13 333,34 €. -/
+/-- FINDING (depends on the reading): if 15 % of the turnover only limits the maximum, the frame is
+empty exactly when the turnover is below 13 333,34 €. If the minimum of 2 000 € holds even then,
+there is no defect. -/
 theorem dl145_frame_empty_iff (vn : Cents) :
     dl145MaxScaled vn < dl145Min * 100000 ↔ vn < 1333334 := by
   simp only [dl145MaxScaled, scaled, dl145Min]
@@ -372,6 +378,7 @@ theorem dl145_frame_empty_iff (vn : Cents) :
     have : vn * 15000 ≤ 18000000 * 100000 := by omega
     rw [Int.min_eq_left this]; omega
 
+/-- The same finding, for each amount: in the first reading, no coima is within the frame. -/
 theorem dl145_no_lawful_coima_small_turnover (vn x : Cents) (h : vn < 1333334) :
     dl145CoimaLawful vn x = false := by
   have h2 := (dl145_frame_empty_iff vn).2 h

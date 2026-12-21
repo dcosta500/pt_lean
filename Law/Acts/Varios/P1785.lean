@@ -52,15 +52,17 @@ Triaged: DL 74/2006 art. 83 (spent transitional rule, superseded).
   complexity proven to ANACOM) are `Bool` inputs.
 
 ## Findings
-* DL 10-A/2020 [corpo] art. 16 n.os 1 and 3: n.º 1 makes public authorities accept renewable documents «cujo prazo
-  de validade expire a partir da data de entrada em vigor do presente decreto-lei ou nos 15 dias imediatamente
-  anteriores» with no end date for the acceptance and no upper bound on the expiry date, while n.º 3 says that the
-  documents «referidos nos números anteriores» (n.os 1 and 2) «continuam a ser aceites ... após 31 de dezembro de
-  2021, desde que» renewal has been scheduled, which presupposes that the n.º 1 documents stop being accepted at
-  2021-12-31. Read literally, a renewable document outside n.os 2, 4, 6, 7, 8 that expired in 2025 must still be
-  accepted in 2030 without any scheduling (`art16_generic_literal_unbounded`), and the two readings give opposite
-  answers (`art16_readings_differ`). Depends on reading n.º 1 on its own words rather than importing the 2021-12-31
-  limit of n.º 2 through n.º 3.
+* DL 10-A/2020 [corpo] art. 16 n.os 1 and 3 (depends on the reading): n.º 1 makes public authorities
+  accept renewable documents «cujo prazo de validade expire a partir da data de entrada em vigor do
+  presente decreto-lei ou nos 15 dias imediatamente anteriores» with no end date for the acceptance
+  and no upper bound on the expiry date, while n.º 3 says that the documents «referidos nos números
+  anteriores» (n.os 1 and 2) «continuam a ser aceites nos mesmos termos após 31 de dezembro de 2021,
+  desde que» renewal has been scheduled, which presupposes that the n.º 1 documents stop being
+  accepted at 2021-12-31. If n.º 1 is read on its own words (`Reading.literal`), a renewable
+  document outside n.os 2, 4, 6, 7, 8 that expired in 2025 must still be accepted in 2030 without
+  any scheduling (`art16_generic_literal_unbounded`). If n.º 3 brings the 2021-12-31 limit of n.º 2
+  into n.º 1 (`Reading.limitFromN3`), the document needs a scheduled renewal after that date and the
+  defect disappears. The two readings give opposite answers (`art16_readings_differ`).
 
 ## Notes (not findings)
 * DL 24/2024 art. 14 n.º 1 covers procedures started «após» entry into force and those started «antes dessa data»;
@@ -367,11 +369,14 @@ def art16Accepted (rd : Reading) (k : DocKind) (expiry today : Date) (scheduled 
   | .residence => some (art16Covered expiry && (decide (today ≤ ⟨2025, 6, 30⟩) || scheduled))
   | .residenceUkraine => none
 
-/-- Finding: literally, a generic renewable document that expired in 2025 must still be accepted in 2030, unscheduled. -/
+/-- Finding (depends on the reading): if n.º 1 has no end date, a generic renewable document that
+expired in 2025 must still be accepted in 2030, unscheduled. Under the limit of n.º 3 it need
+not. -/
 theorem art16_generic_literal_unbounded :
     art16Accepted .literal .genericRenewable ⟨2025, 1, 1⟩ ⟨2030, 1, 1⟩ false false 0 = some true := by decide
 
-/-- Finding: the two readings of n.os 1 and 3 disagree on exactly such a document. -/
+/-- The two readings of n.os 1 and 3 give opposite answers for a generic renewable document after
+2021-12-31, unscheduled: the defect exists only in the literal one. -/
 theorem art16_readings_differ :
     art16Accepted .literal .genericRenewable ⟨2021, 6, 1⟩ ⟨2022, 1, 1⟩ false false 0 ≠
     art16Accepted .limitFromN3 .genericRenewable ⟨2021, 6, 1⟩ ⟨2022, 1, 1⟩ false false 0 := by decide

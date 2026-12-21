@@ -39,15 +39,18 @@ import Law.Common
 * Facts from Lei 81/2014 (arts. 24, 26, 35) were read from the DB in this session and are defined locally.
 
 ## Findings
-* Art. 63 n.º 1 b) / n.º 3 vs art. 33 n.º 1 b): art. 33 lets the household be absent up to two years for
-  the four listed reasons (e.g. «Detenção em estabelecimento prisional»), and art. 64 b) keeps that exception
-  for resolution («sem prejuízo disposto na alínea b) do n.º 1 do artigo 33.º»). Art. 63 n.º 3 copies Lei 81/2014
-  art. 26 n.º 2 but drops its opening «Sem prejuízo do disposto na alínea b) do artigo 24.º», so read literally
-  a lawful 10-month prison absence still meets every non-use condition and ends the contract by renúncia:
-  `renuncia_despite_permitted_absence`, `art64b_excuses_same_absence`. Depends on reading art. 63 on its own
-  terms; Lei 81/2014 art. 26 n.º 2 (higher rank) carries the exception, which would restore it.
+None.
 
 ## Notes (not findings)
+* `renuncia_despite_permitted_absence`, `art64b_excuses_same_absence`: art. 33 n.º 1 b) lets the
+  household be absent up to two years for the four listed reasons (e.g. «Detenção em estabelecimento
+  prisional»), and art. 64 b) keeps that exception for resolution («sem prejuízo disposto na alínea
+  b) do n.º 1 do artigo 33.º»). Art. 63 n.º 3 copies Lei 81/2014 art. 26 n.º 2 but drops its opening
+  «Sem prejuízo do disposto na alínea b) do artigo 24.º», so on its own words a lawful 10-month
+  prison absence meets every non-use condition of the renúncia. This is not a finding: Lei 81/2014,
+  of higher rank, excepts the permitted absences (arts. 24 n.º 2 and 26 n.º 2), and art. 63 n.º 1 b)
+  refers to that regime («nos termos previstos no n.º 1 do artigo 26.º da Lei n.º 81/2014»). Only
+  the exception is missing from the text of the regulation.
 * At exactly three months of arrears worth exactly three rents, art. 64 a) gives a resolution ground but art. 46
   n.º 2 does not yet free the Município from repairs (`three_months_resolution_but_repairs_due`). Different
   consequences, not a contradiction.
@@ -416,13 +419,15 @@ def resolutionGround (f : ResolutionFacts) (now : Date) : Bool :=
     | some s => exceedsMonths s now 1 && !f.nonMemberAuthorised | none => false
   a || f.repeatedPlanBreach || b || i || f.otherGround
 
-/-! ## The art. 63 / art. 33 / art. 64 interaction (finding) -/
+/-! ## The art. 63 / art. 33 / art. 64 interaction (note, not a finding) -/
 
 /-- A prison absence from 2025-03-01 to 2026-01-01 (10 months) is permitted by art. 33 n.º 1 b) iii). -/
 theorem prison_absence_permitted : absencePermitted ⟨2025, 3, 1⟩ ⟨2026, 1, 1⟩ .prison 0 = true := by decide
 
-/-- Yet the same absence satisfies every art. 63 non-use condition (attempts on 10 March, 24 March and 7 April
-2025, 30-business-day notice, no utilities), so the contract ceases by renúncia on 2025-09-10. -/
+/-- The same absence satisfies every non-use condition of art. 63 taken alone (attempts on 10 March,
+24 March and 7 April 2025, 30-business-day notice, no utilities), which would end the contract by
+renúncia on 2025-09-10. Not a finding, because Lei 81/2014 arts. 24 n.º 2 and 26 n.º 2 except the
+permitted absences. -/
 theorem renuncia_despite_permitted_absence :
     absencePermitted ⟨2025, 3, 1⟩ ⟨2026, 1, 1⟩ .prison 0 = true ∧
     nonUseRenuncia [⟨2025, 3, 10⟩, ⟨2025, 3, 24⟩, ⟨2025, 4, 7⟩] 30 true ⟨2025, 3, 1⟩ ⟨2026, 1, 1⟩ = true ∧

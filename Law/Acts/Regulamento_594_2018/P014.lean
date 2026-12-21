@@ -51,10 +51,14 @@ pro-rata of the availability tariff and tier limits), 98 n.º 5 (only the final 
   of issue always leaves ≥ 10 dias úteis (`issue20_covers_10_business_days`).
 
 ## Findings
-* `availability_readings_differ`: art. 81 n.º 3 says the availability tariff "é expressa em euros por dia",
-  while art. 97 n.º 8 obtains its daily value "dividindo o valor da tarifa pelos 30 dias para os quais foi
-  definida" (n.º 7 cites art. 81 n.º 3 for those 30 days). Read literally together, the charge for `d` days is
-  `d × T` or `d × T / 30`; they differ by a factor of 30 for every non-zero tariff and period.
+* `availability_readings_differ` (depends on the reading): art. 81 n.º 3 says the availability
+  tariff "é expressa em euros por dia", while art. 97 n.º 8 obtains its daily value "dividindo o
+  valor da tarifa pelos 30 dias para os quais foi definida" (n.º 7 cites art. 81 n.º 3 for those 30
+  days). If the tariff `T` is already set per day, the charge for `d` days is `d × T` by art. 81
+  (`availA30`) and `d × T / 30` by art. 97 (`availB30`); they differ by a factor of 30 for every
+  non-zero tariff and period. If it is set for 30 days and only stated in euros per day after that
+  division, both articles give `d × T / 30` and the defect disappears. Both articles refer to the
+  RT, which is not in the DB.
 * `uniform_error_no_correction`: art. 88 n.º 10 says a detected anomaly "dá lugar à correção da faturação",
   but n.º 11 limits it to months whose consumption deviates > 25 % from the average of the previous six
   months, both measured by the same meter. A meter that errs uniformly (any percentage) on a steady
@@ -120,8 +124,10 @@ def availA30 (days T : Nat) : Nat := 30 * (days * T)
 times the number of days billed; in units of 10⁻⁴ € / 30. -/
 def availB30 (days T : Nat) : Nat := days * T
 
-/-- FINDING: art. 81 n.º 3 vs art. 97 n.º 8 — the two readings of the availability charge differ by a factor
-of 30 for every non-zero tariff and period. -/
+/-- FINDING (depends on the reading): art. 81 n.º 3 vs art. 97 n.º 8 — the two readings of the
+availability charge differ by a factor of 30 for every non-zero tariff and period. The articles
+conflict if the tariff is set per day; if it is set for 30 days and only stated per day, both give
+reading B. -/
 theorem availability_readings_differ (days T : Nat) (hd : 0 < days) (hT : 0 < T) :
     availA30 days T = 30 * availB30 days T ∧ availA30 days T ≠ availB30 days T := by
   have : 0 < days * T := Nat.mul_pos hd hT

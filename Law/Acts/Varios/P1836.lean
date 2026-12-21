@@ -43,15 +43,18 @@ import Law.Common
   IVV/IHRU decisions) are `Bool` inputs.
 
 ## Findings
-* Portaria 348/2015 art. 9 n.os 6–7: replanting before uprooting is secured by a guarantee «com prazo de 5 anos após
-  a apresentação do pedido», but the uprooting is due «até ao fim do quarto ano a contar da data em que tenha sido
-  plantada a nova vinha». Once the new vineyard is planted more than about one year after the application, the
-  guarantee expires before the uprooting deadline (general: planting in a calendar year ≥ 2 after the application's,
-  `art9_guarantee_lapses_before_uproot`; concrete case
-  `art9_gap_example`: application 2025-03-01, planting 2026-06-01, guarantee ends 2030-03-01, uprooting due
-  2030-06-01). The article itself does not bound the planting date beyond the authorisation's validity (n.º 3,
-  EU period, not in the DB; grant within 3 months, n.º 2). Depends on reading «fim do quarto ano» as 4 years after
-  planting.
+* Portaria 348/2015 art. 9 n.os 6–7 (depends on the reading): replanting before uprooting is secured
+  by a guarantee «com prazo de 5 anos após a apresentação do pedido», but the uprooting is due «até
+  ao fim do quarto ano a contar da data em que tenha sido plantada a nova vinha». Once the new
+  vineyard is planted more than about one year after the application, the guarantee expires before
+  the uprooting deadline (general: planting in a calendar year ≥ 2 after the application's,
+  `art9_guarantee_lapses_before_uproot`; concrete case `art9_gap_example`: application 2025-03-01,
+  planting 2026-06-01, guarantee ends 2030-03-01, uprooting due 2030-06-01; «fim do quarto ano» read
+  as 4 years after planting). The article itself does not bound the planting date beyond the
+  authorisation's validity (n.º 3, EU period, not in the DB; grant within 3 months, n.º 2). It is a
+  defect if the guarantee is meant to secure the uprooting up to its deadline. If the 5 years are a
+  fixed period that the portaria chose, without covering a planting that takes longer, the
+  difference is that choice and the defect disappears.
 
 ## Notes (not findings)
 * DL 357/1984 art. 8: the four quotas (80 + 20 + 10 + 80) add up exactly to the overall 190, so the global cap is
@@ -262,8 +265,9 @@ def art9InBreach (planting : Date) (uprooted : Option Date) (today : Date) : Pro
   | some u => art9UprootDeadline planting < u
   | none => art9UprootDeadline planting < today
 
-/-- Finding: planting in a calendar year at least two years after the application's year puts the uprooting
-deadline after the guarantee's end. -/
+/-- Finding (depends on the reading): planting in a calendar year at least two years after the
+application's year puts the uprooting deadline after the guarantee's end. It is a defect if the
+guarantee has to last until that deadline, and not if its 5 years are a fixed period by choice. -/
 theorem art9_guarantee_lapses_before_uproot (a p : Date) (ha : a.m ≤ 12) (hd : a.d ≤ 31)
     (hp : a.y + 2 ≤ p.y) : art9GuaranteeEnd a < art9UprootDeadline p := by
   show (addMonths a (12 * 5)).key < (addMonths p (12 * 4)).key
@@ -281,7 +285,8 @@ theorem art9_guarantee_lapses_before_uproot (a p : Date) (ha : a.m ≤ 12) (hd :
   generalize min a.d _ = x at hmin
   omega
 
-/-- Concrete case: planting 15 months after the application. -/
+/-- Finding (depends on the reading, as `art9_guarantee_lapses_before_uproot`), concrete case:
+planting 15 months after the application. -/
 theorem art9_gap_example :
     art9GuaranteeEnd ⟨2025, 3, 1⟩ = ⟨2030, 3, 1⟩ ∧ art9UprootDeadline ⟨2026, 6, 1⟩ = ⟨2030, 6, 1⟩ ∧
     art9GuaranteeEnd ⟨2025, 3, 1⟩ < art9UprootDeadline ⟨2026, 6, 1⟩ := by decide
