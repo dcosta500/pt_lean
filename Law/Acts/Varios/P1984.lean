@@ -61,11 +61,16 @@ Nothing triaged.
   - n.º 3 as an autonomous ground, with the eight working days for every request, because they count
     from its presentation. No defect in the last two.
   `legitimacyN3` as an autonomous ground is a choice of this module.
-* LO 3/2014 art. 5 n.º 1 and 3: the challenge of a refusal on State-secret grounds «está condicionada ao prévio pedido
-  pelo interessado e emissão de parecer pela EFSE», and the challenge periods «só começam a contar a partir da data da
-  emissão do parecer». The 30-day duty (art. 5 n.º 2, art. 6 n.º 1 b)) carries no consequence for silence: if no
-  opinion is issued the challenge is never admissible (`no_opinion_blocks_challenge`, `late_opinion_still_required`).
-  Depends on there being no deemed-opinion rule outside this act (none in the articles read).
+* `no_opinion_blocks_challenge`, `late_opinion_still_required` (depend on the reading): by LO 3/2014
+  art. 5 n.º 1 the challenge of a refusal on State-secret grounds «está condicionada ao prévio
+  pedido pelo interessado e emissão de parecer pela EFSE», and by n.º 3 its periods «só começam a
+  contar a partir da data da emissão do parecer da EFSE». N.º 2 and art. 6 n.º 1 b) give the EFSE 30
+  days, but no paragraph says what follows if it stays silent. If only an issued opinion opens the
+  challenge, the silence of the EFSE blocks it with no limit of time. If the lack of the opinion
+  stops nothing after the 30 days, the challenge goes on and the defect disappears. The general rule
+  of the Código do Procedimento Administrativo (DL 4/2015, anexo) goes that way: by art. 92 n.º 5,
+  without a mandatory opinion in time, «deve o procedimento prosseguir e ser decidido». It is not
+  certain that it applies to a condition of access to the court.
 
 ## Notes (not findings)
 * Lei 38/2018 art. 7 n.º 2 does not repeat n.º 1's conditions of identity mismatch and non-interdiction; n.º 2 is
@@ -471,11 +476,14 @@ theorem opinion_deadlines_agree (r i : Date) : opinionDutyMet r i = decide (i �
 theorem report_before_hearing (y : Nat) : annualReportDeadline y < hearingDeadline y := by
   show Date.key _ < Date.key _; simp [Date.key, annualReportDeadline, hearingDeadline]
 
-/-- Finding: without an issued opinion the challenge is never admissible and its period never starts, whatever
-the delay of the EFSE. -/
+/-- Finding (depends on the reading): if only an issued opinion opens the challenge, without one it
+is never admissible and its period never starts, whatever the delay of the EFSE. There is no defect
+if the lack of the opinion stops nothing after the 30 days. -/
 theorem no_opinion_blocks_challenge (d : Nat) :
     challengeAdmissible true none = false ∧ challengePeriodEnd none d = none := ⟨rfl, rfl⟩
 
+/-- Finding (depends on the reading, as the previous one): after the 30 days of the EFSE the opinion
+is still required. -/
 theorem late_opinion_still_required (r : Date) :
     opinionDutyMet r ⟨r.y + 1, r.m, r.d⟩ = false → challengeAdmissible true none = false := fun _ => rfl
 

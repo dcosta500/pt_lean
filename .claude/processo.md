@@ -182,7 +182,8 @@ commits of the original do not count for the DCO). The GitHub API lists at most 
 changes than the PR. If the original changes one of the files while the PR is open, merge its `main` again.
 
 It warns, for the reviewer, when the PR touches a sensitive path: `CLAUDE.md`, `CHARTER.md`, `CONTRIBUTING.md`,
-`.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/worktree.sh`, `lakefile.toml`, `lean-toolchain` or `LICENSE`.
+`.claude/**`, `.github/**`, `tools/ci_check.py`, `tools/cicheck/**`, `tools/worktree.sh`, `lakefile.toml`,
+`lean-toolchain` or `LICENSE`.
 
 `ci` runs `python3 -I tools/ci_check.py --build`: it compiles the changed Lean modules (all of them if the PR changes
 `lakefile.toml` or `lean-toolchain`) and warns when a module of `Law/Acts/` takes more than 60 s.

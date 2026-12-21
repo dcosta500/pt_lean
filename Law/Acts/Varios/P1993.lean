@@ -48,13 +48,15 @@ Triaged: DL 90/2013 art. 6 (organisational).
 * DL 64/2012 art. 2: increased amount kept exact in 10⁻⁵ cent (`scaled`); n.º 2 gives 10 % to each spouse.
 
 ## Findings
-* DL 262/2009 [corpo] art. 10 n.os 1 and 3: n.º 1 keeps RNC data «de forma acessível durante o prazo de cinco anos»
-  after the event, but n.º 3 lets the IMTT «expurgar para histórico os dados registados no RNC» once «os prazos
-  referidos no número anterior» have run, and the previous number (n.º 2) only sets the two-year paper period. Read
-  literally, between years 2 and 5 the IMTT may expunge RNC data it must keep accessible
-  (`art10_expurgation_overlaps_retention`). Depends on reading «expurgar para histórico» as taking the data out of
-  accessible conservation, and «número anterior» literally (not as «números anteriores», each period for its own
-  medium).
+* `art10_expurgation_overlaps_retention` (depends on the reading): by DL 262/2009 [corpo] art. 10
+  n.º 1 the RNC data are kept «de forma acessível durante o prazo de cinco anos» after the event,
+  and by n.º 3, «Findos os prazos referidos no número anterior», the IMTT can delete the paper files
+  and «expurgar para histórico os dados registados no RNC». If «número anterior» is only n.º 2,
+  whose single period is the two years of the paper files, between years 2 and 5 the IMTT can
+  expunge data that n.º 1 orders it to keep accessible. If the plural «os prazos» covers the periods
+  of n.os 1 and 2, each for its own medium, the data stay for the five years and the defect
+  disappears. It also disappears if data moved to «histórico» are still accessible. No paragraph
+  says which.
 
 ## Notes (not findings)
 * DL 21/2007 [decreto] art. 4 speaks of «o prazo de dois anos» of art. 10 n.º 1 b); the current text of art. 10
@@ -317,10 +319,14 @@ def art10MustKeepAccessible (event today : Date) : Bool := decide (today ≤ add
 /-- Source: DL 262/2009 [corpo] art. 10 n.º 2 (vigor 1900-01-01). Paper files are kept for two years after the same events. -/
 def art10MustKeepPaper (event today : Date) : Bool := decide (today ≤ addMonths event 24)
 
-/-- Source: DL 262/2009 [corpo] art. 10 n.º 3 (vigor 1900-01-01). Once the periods «referidos no número anterior» (n.º 2: two years) end, IMTT may delete the paper files and expunge RNC data to history. -/
+/-- Source: DL 262/2009 [corpo] art. 10 n.º 3 (vigor 1900-01-01). Once the periods «referidos no
+número anterior» end (read as the two years of n.º 2 only), IMTT may delete the paper files and
+expunge RNC data to history. -/
 def art10MayExpunge (event today : Date) : Bool := !art10MustKeepPaper event today
 
-/-- Finding: read literally, n.º 3 allows expunging RNC data in years 3-5, when n.º 1 still requires it to be kept accessible. -/
+/-- Finding (depends on the reading): if n.º 3 refers only to the two years of n.º 2, RNC data can
+be expunged in years 3-5, when n.º 1 still orders them to be kept accessible. There is no defect if
+«os prazos» also covers the five years of n.º 1. -/
 theorem art10_expurgation_overlaps_retention :
     art10MayExpunge ⟨2020, 1, 1⟩ ⟨2023, 1, 1⟩ = true ∧
     art10MustKeepAccessible ⟨2020, 1, 1⟩ ⟨2023, 1, 1⟩ = true := by decide

@@ -44,11 +44,14 @@ fisheries-control operation types (Portaria 112/2016)
   the modality's federation (UPD, non-UPD, none).
 
 ## Findings
-* Portaria 277/2012 art. 4 n.º 4 c): «após a receção do parecer da ULS ... a proposta de revisão ...
-  considera-se válida». Unlike art. 3 n.º 3 («parecer favorável»), any opinion validates a revision, so
-  an unfavourable ULS opinion blocks an annual roster but not a revision of it
-  (`unfavourable_opinion_blocks_roster_not_revision`). Depends on reading c) literally (no implicit
-  «favorável»).
+* `unfavourable_opinion_blocks_roster_not_revision` (depends on the reading): by Portaria 277/2012
+  art. 4 n.º 4 c) a proposal to revise the rosters is valid «após a receção do parecer da ULS
+  territorialmente competente», while art. 3 n.º 3 asks for the «parecer favorável» for the annual
+  roster. If any opinion is enough in c), an unfavourable one blocks the annual roster but not a
+  revision of it. If the opinion of c) is the favourable one of art. 3 n.º 3, it blocks both and the
+  defect disappears. DL 53/2007 art. 14 n.º 1 supports this: rosters follow the «critérios mínimos
+  previstos no artigo 11.º, e pareceres emitidos pelas ULS territorialmente competentes». No
+  paragraph says which. The text is that of Portaria 209/2026/1, which is not in the DB.
 * Portaria 314/2015 art. 2: depends on the reading. N.º 5 sends to the IPDJ the modalities under
   «federações não detentoras do estatuto de utilidade pública desportiva» and does not mention a
   modality with no federation at all. Portaria 315/2015 art. 2 n.º 5 does («incluindo quando não
@@ -131,7 +134,9 @@ def p277RevisionOpinionDeadline (request : Date) : Date := request.addDays 20
 /-- Source: Portaria 277/2012 [corpo] art. 4 n.º 4 b) (vigor 2026-06-06). Municipalities answer within 15 days of the ULS request. -/
 def p277RevisionMunicipalDeadline (ulsRequest : Date) : Date := ulsRequest.addDays 15
 
-/-- Source: Portaria 277/2012 [corpo] art. 4 n.º 4 c) (vigor 2026-06-06). The revision is valid on day `d` after receipt of the ULS opinion (whatever its content), or after the 20 days without one. -/
+/-- Source: Portaria 277/2012 [corpo] art. 4 n.º 4 c) (vigor 2026-06-06). The revision is valid on
+day `d` after receipt of the ULS opinion (read as any opinion, whatever its content), or after the
+20 days without one. -/
 def p277RevisionValid (request : Date) (op : Option OpinionReceipt) (d : Date) : Bool :=
   match op with
   | some o =>
@@ -160,8 +165,9 @@ def p277SurchargeAllowed (onDuty : Bool) (dispense : Date) (prescription : Optio
     | none => false
   onDuty && !recent && decide (0 ≤ amount) && decide (amount ≤ p277MaxSurcharge)
 
-/-- Finding: an unfavourable opinion received in time blocks the annual roster forever, but the same
-opinion on a revision makes it valid on receipt. -/
+/-- Finding (depends on the reading): if art. 4 n.º 4 c) accepts any opinion, an unfavourable one
+received in time blocks the annual roster forever, but makes a revision valid on receipt. There is
+no defect if c) means the «parecer favorável» of art. 3 n.º 3. -/
 theorem unfavourable_opinion_blocks_roster_not_revision :
     let o : OpinionReceipt := ⟨⟨2025, 10, 20⟩, .unfavourable⟩
     (∀ d : Date, p277RosterValid 2025 (some o) d = false) ∧

@@ -46,14 +46,17 @@ import Law.Common
   n.º 3 pharmacies (n.º 1 excepts n.os 3 and 4 only from the 44 h floor); "diurnos" is a `Bool` input.
 
 ## Findings
-* Portaria 200/2011 art. 1 n.º 2: «notificadas nos termos do número anterior como tendo intentado entre 200 e 300
-  acções». The notice of n.º 1 b) only states «entre 200 e 500 ou mais de 500»; no company is ever notified as
-  having 200–300 actions (`notice_never_states_complaint_band`), so read literally the complaint right is unreachable.
-  Read purposively (actual count ≤ 300), two companies receiving the identical «200–500» notice are treated
-  differently (`same_notice_different_complaint_right`). The transitional art. 5 c) used «entre 200 e 500». Depends
-  on reading «notificadas ... como» as the content of the notice.
+* `notice_never_states_complaint_band`: Portaria 200/2011 art. 1 uses two bands that do not match.
+  The notice of n.º 1 b) says «entre 200 e 500 ou mais de 500», but n.º 2 gives the complaint to
+  companies «notificadas nos termos do número anterior como tendo intentado entre 200 e 300 acções,
+  procedimentos ou execuções», a band that no notice states. The transitional art. 5 c) used «entre
+  200 e 500». The right to complain can still be exercised: it can be measured by the actual number
+  of actions, which the company knows (`mayComplainPurposive`).
 
 ## Notes (not findings)
+* `complaint_unreachable_literal` only shows that no notice has the band of 200/2011 art. 1 n.º 2,
+  and `same_notice_different_complaint_right` that companies with 250 and 400 actions get the same
+  notice and only the first can complain. Neither is a defect: the numbers of actions are different.
 * RCP (DL 34/2008 anexo3) art. 13 n.º 3 applies tabela I-C from «200 ou mais» actions, while its own n.º 5 and this
   portaria list only companies with «mais de 200»; a company with exactly 200 is under I-C by n.º 3 but never listed
   nor obliged to self-liquidate by art. 2 (`exactly_200_unlisted`). The gap is in the RCP itself, outside this batch.
@@ -180,18 +183,25 @@ def noticeBand (count : Nat) : Band := if count ≤ 500 then ⟨200, some 500⟩
 /-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). The band that opens the complaint: notified as «entre 200 e 300». -/
 def complaintBand : Band := ⟨200, some 300⟩
 
-/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). Literal reading: may complain if the notice stated 200–300. -/
+/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). Only to compare: may complain
+if the notice itself stated 200–300. -/
 def mayComplainLiteral (count : Nat) : Bool := listed count && decide (noticeBand count = complaintBand)
 
-/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). Purposive reading: may complain if the actual count is at most 300. -/
+/-- Source: Portaria 200/2011 [corpo] art. 1 n.º 2 (vigor 2018-09-30). The rule applied: may
+complain if the actual count is at most 300. -/
 def mayComplainPurposive (count : Nat) : Bool := listed count && decide (count ≤ 300)
 
+/-- Finding (bands that do not match): no notice states the band of 200 to 300 actions that n.º 2
+uses. -/
 theorem notice_never_states_complaint_band (count : Nat) : noticeBand count ≠ complaintBand := by
   unfold noticeBand complaintBand; split <;> simp
 
+/-- Not a finding (see the header notes): the right to complain follows the actual count. -/
 theorem complaint_unreachable_literal (count : Nat) : mayComplainLiteral count = false := by
   simp [mayComplainLiteral, notice_never_states_complaint_band]
 
+/-- Not a finding (see the header notes): the same notice serves companies above and below 300
+actions. -/
 theorem same_notice_different_complaint_right :
     noticeBand 250 = noticeBand 400 ∧ mayComplainPurposive 250 = true ∧ mayComplainPurposive 400 = false := by
   decide
