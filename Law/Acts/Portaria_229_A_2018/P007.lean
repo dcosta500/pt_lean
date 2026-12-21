@@ -53,13 +53,18 @@ Triaged: none.
   authorisations) are `Bool` inputs.
 
 ## Findings
-* Art. 37: n.º 2 lets the student of an annual discipline with too few classes «repetir a frequência da disciplina»
-  and n.º 5 lets a plurianual student do so in any year, but n.º 6, covering «os casos referidos nos números
-  anteriores», allows repetition «exceto quando se tratar de ano terminal da mesma». The year of an annual discipline
-  is its terminal year (n.º 1 gives "aprovado", the terminal outcome of n.º 3), so for annual disciplines and the
-  terminal year of plurianual ones n.º 2 / n.º 5 grant and n.º 6 denies repetition
-  (`n37_repeticao_conflito`, `n37_repeticao_conflito_anual`). Depends on reading n.º 6's "exceto" as a prohibition
-  and on n.º 6 covering n.º 2 and n.º 5.
+* Art. 37 n.os 2, 5 and 6 (depends on the reading): n.º 2 lets the student of an annual discipline
+  with too few classes «repetir a frequência da disciplina» and n.º 5 lets a plurianual student do
+  so in any year; n.º 6, on the «casos referidos nos números anteriores», allows it «exceto quando
+  se tratar de ano terminal da mesma». The year of an annual discipline is its terminal year (n.º 1
+  gives "aprovado", the terminal outcome of n.º 3).
+  - If n.º 6 also covers the cases of n.os 2 and 5, its "exceto" prohibits, and no number prevails,
+    then in the terminal year n.os 2 and 5 grant the repetition and n.º 6 denies it
+    (`n37_repeticao_conflito`, `n37_repeticao_conflito_anual`).
+  - If n.º 6 is the special rule that limits n.os 2 and 5, the repetition is denied in the terminal
+    year; if it only governs the «classificação anual de frequência» of the other years and takes
+    nothing from n.os 2 and 5, it is granted. Either way there is one answer and the defect
+    disappears. No definition encodes these readings.
 
 ## Notes (not findings)
 * 7 n.º 4 says "num intervalo entre 0 e 25 %"; the binding effect of n.º 6 inside that interval is shown by
@@ -374,11 +379,14 @@ theorem n37_caf_entre (cf pea : Nat) :
     2 * min cf pea ≤ cafVezes2 cf pea ∧ cafVezes2 cf pea ≤ 2 * max cf pea := by
   unfold cafVezes2; omega
 
-/-- Finding: n.º 2 / n.º 5 and n.º 6 give opposite answers exactly for the terminal year. -/
+/-- Finding (depends on the reading): if n.º 6 covers n.os 2 and 5 and none of them prevails, they
+give opposite answers exactly for the terminal year. If n.º 6 limits them, or leaves them untouched,
+there is one answer. -/
 theorem n37_repeticao_conflito (t : Bool) : podeRepetirN2N5 t ≠ podeRepetirN6 t ↔ t = true := by
   cases t <;> decide
 
-/-- Finding, annual case: the single year of an annual discipline is terminal, so n.º 2 grants and n.º 6 denies. -/
+/-- Finding, annual case (depends on the same reading): the single year of an annual discipline is
+terminal, so n.º 2 grants and n.º 6 denies. -/
 theorem n37_repeticao_conflito_anual : podeRepetirN2N5 true = true ∧ podeRepetirN6 true = false := by decide
 
 /-- The rounded mean of one year is that year's grade. -/

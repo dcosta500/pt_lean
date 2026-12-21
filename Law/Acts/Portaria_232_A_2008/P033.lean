@@ -45,8 +45,9 @@ deadline), 94 (transitional deadlines).
   candidate area (increase at most the candidate area) and the increase at most 20 ha. `increase86_readings_differ`.
 * Art. 86 n.º 4, 6, 7, read literally: n.º 6 removes n.º 4 (proportional repayment) in cessions where Reg. (CE)
   1974/2006 art. 44 n.º 1 imposes total reimbursement; n.º 7 removes n.º 6 when the reduction is ≤ 10 %, the cessionary
-  takes over, or art. 44 n.º 2 b) applies, so n.º 4 applies again (`repayment86`). The content of Reg. 1974/2006 is not
-  in the DB; the "full reimbursement" outcome is taken from the words of n.º 6 itself.
+  takes over, or art. 44 n.º 2 b) applies, so n.º 4 applies again (`repayment86`; the other reading
+  is under Findings). The content of Reg. 1974/2006 is not in the DB; the "full reimbursement"
+  outcome is taken from the words of n.º 6 itself.
 * "10 dias úteis" (arts. 86 n.º 3, 87 n.º 4, 94 n.º 2) are counted with `Law.Prazos.addC` over business days of a
   calendar `C` (start day excluded). Art. 93 n.º 2 "cinco dias" is counted as continuous days (no regime is stated).
 * Art. 87 n.º 3 b), c): "superior a três meses" compares the end of incapacity with start + 3 months
@@ -56,6 +57,14 @@ deadline), 94 (transitional deadlines).
   supports of this Regulation on a forest parcel at 200 €/ha.
 
 ## Findings
+* Art. 86 n.os 4, 6 and 7 (depends on the reading): n.º 6 says that «O disposto no número 4 não é
+  aplicável nos casos de cedência da exploração», and n.º 7 that the «número anterior» does not
+  apply «quando o compromisso seja retomado pelo cessionário». The article does not say what then
+  follows.
+  - If n.º 7 only removes n.º 6, n.º 4 applies again, and a cession taken over by the cessionary
+    still carries the proportional repayment (`repayment86`, `cession_takenOver_proportional`).
+  - If n.º 7 exempts from any repayment when the cessionary takes the commitment over, nothing is
+    returned and the defect disappears. No definition encodes that second reading.
 * Two writing errors with no effect in the rules for the lince support: art. 82-O n.º 3 prints
   «comuláveis» for «cumuláveis», and art. 82-M n.º 2 b) refers to «alíneas b) do n.º 1 do artigo
   82.º-M», its own article, as if it were another.
@@ -74,8 +83,7 @@ Observations (not findings):
 * `lince_cap_binds`: the 82-N n.º 7 maxima (25 % herbaceous + 15 % refuge = 40 %) exceed the 35 %
   cap of 82-O n.º 2. This is not a finding: that number sets the cap expressly («no limite de 35% da
   área candidata»), and a cap below the sum of the maxima is arithmetic.
-* `cession_takenOver_proportional`: under the literal reading of art. 86 n.º 6-7, a cession taken over by the
-  cessionary falls back to the proportional repayment of n.º 4 (not to "no repayment").
+
 * `shrubZone82N8_sub_1f`: 82-N n.º 8 b) (> 60 trees/ha) is contained in n.º 1 f) (> 30 trees/ha) for
   woodland and thicket parcels. This is not a finding: the two duties are compatible, and whoever
   meets n.º 1 f) in those parcels meets n.º 8 b).
@@ -694,8 +702,9 @@ theorem repay86_unchanged (annuities : List (Nat × CentiHa)) (a : CentiHa)
       · rw [hp]; exact Nat.mul_div_cancel _ (by omega)
     omega
 
-/-- Literal reading of n.º 6-7: a cession taken over by the cessionary with a large reduction falls back to the
-proportional repayment of n.º 4, not to "no repayment". -/
+/-- Finding (depends on the reading): if n.º 7 only removes n.º 6, a cession taken over by the
+cessionary with a large reduction falls back to the proportional repayment of n.º 4. If n.º 7
+exempts from any repayment, the defect disappears. -/
 theorem cession_takenOver_proportional : repayment86 1000 500 true true false = .proportional ∧
     repayment86 1000 500 true false false = .full := by decide
 

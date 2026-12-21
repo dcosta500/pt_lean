@@ -73,11 +73,15 @@ import Law.Common
   notice of n.º 1 given for checking incompatibilities.
 
 ## Findings
-* 20 n.º 1 e) vs n.º 3 e): for armoured vehicles on GPL or petrol, n.º 1 e) offers, "em alternativa", an insulating
-  lining of the tank instead of bullet-resistant protection, but n.º 3 e) ("As viaturas devem ainda dispor")
-  requires bullet-resistant protection without alternative. A vehicle using the alternative meets n.º 1 e) and
-  still fails the regime (`fuel_alternative_illusory`). Depends on reading n.º 3 as applying to the armoured
-  vehicles of n.º 1.
+* 20 n.º 1 e) vs n.º 3 e) (depends on the reading): for armoured vehicles on GPL or petrol, n.º 1 e)
+  offers, «em alternativa», an insulating lining of the tank instead of bullet-resistant protection,
+  but n.º 3 e) («As viaturas devem ainda dispor») requires that the tank «deve estar protegido por
+  material resistente à perfuração de balas disparadas por armas convencionais», with no
+  alternative.
+  - If n.º 3 e) adds its requirement to n.º 1 e), a vehicle using the alternative meets n.º 1 e) and
+    still fails the regime (`armouredOk`, `fuel_alternative_illusory`).
+  - If n.º 3 e) only repeats n.º 1 e), which is the more complete rule for these vehicles, the
+    alternative stays and the defect disappears. No definition encodes that second reading.
 
 ## Left out
 Lists of contents without a decidable condition (54 n.º 1 functions, 73 n.os 1–2, 76 n.º 1, 79 n.º 1 a)–d), 80
@@ -337,8 +341,9 @@ theorem armoured_implies_reduced (v : Vehicle) (h : armouredOk v = true) : reduc
   simp only [armouredOk, Bool.and_eq_true] at h
   simp [reducedOk, h]
 
-/-- FINDING: the "em alternativa" insulating lining of 20 n.º 1 e) never makes a GPL/petrol armoured vehicle
-compliant, because n.º 3 e) still demands bullet-resistant protection. -/
+/-- Finding (depends on the reading): if n.º 3 e) adds its requirement to n.º 1 e), the insulating
+lining offered «em alternativa» by 20 n.º 1 e) never makes a GPL/petrol armoured vehicle compliant.
+If n.º 3 e) only repeats n.º 1 e), the alternative stays and the defect disappears. -/
 theorem fuel_alternative_illusory (v : Vehicle) (hf : v.gplOrPetrol = true) (hb : v.tankBulletResistant = false)
     (hl : v.tankInsulatingLining = true) : para1e v = true ∧ armouredOk v = false := by
   simp [para1e, armouredOk, para3e, hf, hb, hl]

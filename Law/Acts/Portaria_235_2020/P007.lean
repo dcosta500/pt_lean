@@ -33,18 +33,23 @@ Engine section: 11 (maquinista-chefe), 12 (maquinista de 1.ª classe), 13 (maqui
 * Courses, exams, certificates and "desde que certificado" are Bool inputs.
 
 ## Findings
-* Art. 6–9 leave fishing vessels of exactly 12 m (not registered in the local area) and of exactly 24 m in
-  restricted waters with no mestrança category entitled to be their **mestre**: art. 8 n.º 1 a) covers
-  «comprimento superior a 12 metros e inferior a 24 metros», art. 7 n.º 1 a) «superior a 24 metros e inferior a
-  45 metros que operem em águas restritas», art. 6 n.º 1 a) only «águas não restritas», art. 9 n.º 2 only
-  local-area vessels. Only the piloto de 1.ª classe (art. 4 n.º 1 c)) and capitão (art. 3) may command them.
-  Yet art. 7 n.º 2 a) i) counts as qualifying service «Mestre em embarcações de pesca com comprimento igual ou
-  superior a 12 metros», which shows the 12 m vessel was meant to be in the mestre local's range.
-  Theorems `no_mestre_for_12m_fishing`, `no_mestre_for_24m_restricted`, `art7_counts_service_no_category_may_do`.
-  Depends on reading «superior a» / «inferior a» as strict, and on DL 166/2019 art. 17 n.º 3 (lower-category
-  functions) not helping, which it cannot since no category's own functions cover these vessels.
+* Art. 6–9 leave fishing vessels of exactly 12 m (not registered in the local area) with no
+  mestrança category entitled to be their **mestre**: art. 8 n.º 1 a) covers «comprimento superior a
+  12 metros e inferior a 24 metros», art. 7 n.º 1 a) starts above 24 m, art. 6 n.º 1 a) at 24 m, and
+  art. 9 n.º 2 has only local-area vessels. Only the piloto de 1.ª classe (art. 4 n.º 1 c)) and
+  capitão (art. 3) may command them. Yet art. 7 n.º 2 a) i) counts as qualifying service «Mestre em
+  embarcações de pesca com comprimento igual ou superior a 12 metros», which shows the 12 m vessel
+  was meant to be in the mestre local's range, and that the act writes «igual ou superior» when it
+  wants the limit included. DL 166/2019 art. 17 n.º 3 (lower-category functions) does not help,
+  since no mestrança category's own functions cover these vessels. Theorems
+  `no_mestre_for_12m_fishing`, `art7_counts_service_no_category_may_do`.
 
 ## Notes (not findings)
+* `no_mestre_for_24m_restricted`: a fishing vessel of exactly 24 m in restricted waters is outside
+  the words of art. 7 n.º 1 a) («superior a 24 metros») and of art. 8 n.º 1 a) («inferior a 24
+  metros»), and art. 6 n.º 1 a) names only «águas não restritas». This is not a finding: the mestre
+  do alto mar already commands that length in unrestricted waters («entre 24 e 45 metros, em águas
+  não restritas»), and all the more so in restricted ones.
 * Threshold drift on the same quantity: art. 4 n.º 2 b) i) «arqueação bruta superior a 500» vs art. 3 n.º 2 and
   art. 5 n.º 2 a) «igual ou superior a 500»; art. 11 n.º 2 «superior a 750 kW» vs art. 12 n.º 2 b), 13, 14
   «igual ou superior a 750 kW»; art. 17 n.º 2 a)/b) «superior a 350 kW» vs art. 16 n.º 2 a), 18 n.º 2 b)/c), 20
@@ -401,8 +406,10 @@ theorem no_mestre_for_12m_fishing (v : Vessel) (hf : v.fishing = true) (hl : v.l
   simp [someMestranca, mestreAltoMarMay, mestreCosteiroMay, mestreLocalMay, marinheiroMay, piloto1May, m,
     hf, hl, hlen]
 
-/-- Finding: a non-local fishing vessel of exactly 24 m in restricted waters has no mestrança category entitled to
-be its mestre (art. 7 needs > 24 m, art. 8 < 24 m, art. 6 unrestricted waters), even inside every area. -/
+/-- By the words of arts. 6 to 8 alone, no mestrança category is mestre of a non-local fishing
+vessel of exactly 24 m in restricted waters (art. 7 needs > 24 m, art. 8 < 24 m, art. 6 unrestricted
+waters). Not a finding: the mestre do alto mar already commands that length in unrestricted
+waters. -/
 theorem no_mestre_for_24m_restricted (v : Vessel) (hf : v.fishing = true) (hl : v.localArea = false)
     (hr : v.restricted = true) (hlen : v.lengthCm = 2400) :
     someMestranca v = false := by

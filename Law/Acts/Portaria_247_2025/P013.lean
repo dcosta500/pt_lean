@@ -50,12 +50,14 @@ Triaged: none.
   € 500–€ 300 000, mercados locais € 10 000–€ 300 000), see `art31_bandas_diferem`.
 
 ## Findings
-* 16 n.º 8: «O cumprimento do disposto no artigo anterior relativamente ao capital próprio deve ser comprovado no
-  momento da apresentação do primeiro pedido de pagamento em, no mínimo, 12,5 %». The preceding article (art. 15,
-  read from the DB) only names the beneficiaries and says nothing about own equity; the parallel rules (23 n.º 10,
-  30 n.º 9, 38 n.º 8) cite their own number on the 25 % equity alternative. Read literally, the 12,5 % interim check
-  attaches to nothing in chapter III, so a candidate without activity can show no equity at the first payment request
-  (`art16_n8_leituras_diferem`).
+* 16 n.º 8 (wrong reference): «O cumprimento do disposto no artigo anterior relativamente ao capital
+  próprio deve ser comprovado no momento da apresentação do primeiro pedido de pagamento em, no
+  mínimo, 12,5 %». The preceding article (art. 15, read from the DB) only names the beneficiaries;
+  the own-equity rule is n.º 7 of art. 16 itself («o mínimo de 25 % do custo total do investimento
+  elegível»), and the parallel rules (23 n.º 10, 30 n.º 9, 38 n.º 8) cite the number of their own
+  article. The target is clear, so the 12,5 % interim check applies to a candidate without activity
+  (`Leitura16.corrigida`). `art16_n8_leituras_diferem` only illustrates what the reference would do
+  if it were followed to art. 15.
 
 ## Left out
 The content of the annexes (eligible expense lists, CAE codes of anexos iii, vi, ix), the objectives of arts. 2, 21,
@@ -325,7 +327,7 @@ structure Cand16 where
 
 /-- Readings of the cross-reference in 16 n.º 8 ("artigo anterior"). -/
 inductive Leitura16 where
-  | literal     -- art. 15, which has no equity rule: no interim 12,5 % check
+  | literal     -- art. 15, which has no equity rule: no interim 12,5 % check (illustration only)
   | corrigida   -- n.º 7 of art. 16, as in 23 n.º 10, 30 n.º 9, 38 n.º 8
   deriving DecidableEq, Repr
 
@@ -361,8 +363,9 @@ def cand16Exemplo : Cand16 :=
     rcbe := none, bioOuCircular := false, naoDificuldade := none, semAtividade := true, capProprio1PP := 0,
     capProprioUltPP := euros 25000, custoElegivel := euros 100000 }
 
-/-- Finding: under the literal reading of 16 n.º 8 a candidate without activity that shows no equity at the first
-payment request is eligible; under the corrected reading it is not. -/
+/-- Illustration of the wrong reference of 16 n.º 8: followed to art. 15, it would let a candidate
+without activity show no equity at the first payment request. The rule meant is n.º 7 of art. 16,
+and under it that candidate is not eligible. -/
 theorem art16_n8_leituras_diferem :
     elegivel16 .literal cand16Exemplo datasExemplo = true ∧
     elegivel16 .corrigida cand16Exemplo datasExemplo = false := by

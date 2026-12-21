@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Portaria n.º 259/2014 (PEPAC-MNE, estágios no MNE) — batch 007
 
-Articles formalized (context `decreto`): 7 (avaliação curricular, weights and tie-break), 8 (entrevista: weight,
+## Articles formalized
+Context `decreto`: 7 (avaliação curricular, weights and tie-break), 8 (entrevista: weight,
 duration, in person), 9 (eliminatory thresholds, successive lowering, final weighted mean, tie-break), 11 (deadlines,
 response to the proposal, exclusion, vacancy filling), 12 (5 % quota), 14 n.º 2, 4, 5 (signature deadline,
 rescheduling costs), 17 (duration and phases), 19 n.º 1, 2, 4 a), 5 (bolsa, health insurance, when payments are not
@@ -45,11 +46,16 @@ Triaged: none (empty triage file).
   start) (`art11_13_leaves_room_for_art14_2`).
 
 ## Findings
-* Art. 9 n.º 2 sets no floor and no stop when the pool is too small: if there are fewer candidates than twice the
-  vacancies, every lowering step triggers another (`art9_2_never_stops`), and after 28 steps the threshold is 0, so a
-  candidate with 0 valores in the curricular evaluation passes this "eliminatory" method
-  (`art9_2_small_pool_admits_zero`). Depends on reading "alterada sucessivamente" as repeated while the condition of
-  n.º 2 holds, with no implicit minimum.
+* Art. 9 n.º 2 (depends on the reading) sets no floor: the exclusion grade «é alterada
+  sucessivamente para um valor de 0,5 pontos imediatamente inferior» when the approved are fewer
+  than twice the vacancies.
+  - If the lowering is repeated for as long as that condition holds, with no implicit minimum, and
+    there are fewer candidates than twice the vacancies, every step triggers another
+    (`art9_2_never_stops`), and after 28 steps the threshold is 0, so a candidate with 0 valores in
+    the curricular evaluation passes (`art9_2_small_pool_admits_zero`).
+  - If the lowering stops once it can add no more candidates, it always ends; and if the methods
+    stay «eliminatórios» (n.º 1), that works as an implicit floor and 0 valores do not pass. The
+    defect then disappears. No definition encodes that second reading.
 
 ## Left out
 Art. 7 n.º 3-5, art. 8 n.º 2 and 4, art. 11 n.º 2, 3, 6-8, 14-16, art. 14 n.º 1 and 3, art. 17 n.º 2 c) content,
@@ -145,7 +151,9 @@ def lowerings (scores : List Nat) (vagas : Nat) : Nat → Nat → Nat
   | 0, k => k
   | fuel + 1, k => if loweringDue scores vagas k then lowerings scores vagas fuel (k + 1) else k
 
-/-- Finding: with fewer candidates than twice the vacancies, every step triggers another lowering. -/
+/-- Finding (depends on the reading): if the lowering is repeated for as long as the condition of
+n.º 2 holds, with fewer candidates than twice the vacancies every step triggers another. If it stops
+once it can add no more candidates, the defect disappears. -/
 theorem art9_2_never_stops (scores : List Nat) (vagas : Nat) (h : scores.length < 2 * vagas) :
     ∀ k, loweringDue scores vagas k = true := by
   intro k
@@ -153,7 +161,9 @@ theorem art9_2_never_stops (scores : List Nat) (vagas : Nat) (h : scores.length 
   simp only [loweringDue, approvedCount, decide_eq_true_eq]
   omega
 
-/-- Finding: in that case, after 28 lowerings the threshold is 0 and a candidate with 0 valores passes. -/
+/-- Finding (depends on the reading): in that case, and with no implicit minimum, after 28 lowerings
+the threshold is 0 and a candidate with 0 valores passes. If the method stays eliminatory, that
+candidate does not pass. -/
 theorem art9_2_small_pool_admits_zero (scores : List Nat) (vagas : Nat) (h : scores.length < 2 * vagas) :
     (∀ k < 28, loweringDue scores vagas k = true) ∧ loweredThreshold 28 = 0 ∧
       ∀ c : Candidate, c.curricular = 0 → decide ((c.curricular : Int) < loweredThreshold 28) = false := by

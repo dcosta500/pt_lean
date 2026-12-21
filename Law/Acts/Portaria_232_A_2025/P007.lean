@@ -47,10 +47,16 @@ Triaged: none (art. 3 is cited for its only computable definition, f); a)-e), g)
   `teto_plano_II_6`).
 
 ## Findings
-* 27 n.º 9: «O disposto nos n.os 2 e 3 não é aplicável à forma de apoio prevista no artigo 9.º, no n.º 4 do artigo
-  14.º e no n.º 4 do artigo 19.º» — the identical flat rate of 19-E n.º 4 (section IV, added later) is not listed, so,
-  read literally, section IV flat-rate amounts must be "despesas efetivamente realizadas e pagas" proved by bank
-  statement, whereas the same flat rate in sections II and III is exempt (`taxaFixa_IV_exige_prova`).
+* 27 n.º 9 (depends on the reading): «O disposto nos n.os 2 e 3 não é aplicável à forma de apoio
+  prevista no artigo 9.º, no n.º 4 do artigo 14.º e no n.º 4 do artigo 19.º». The identical flat
+  rate of 19-E n.º 4 («é de 40 % dos custos diretos com pessoal»; section IV, added later) is not
+  listed.
+  - If the list is closed, section IV flat-rate amounts must be «despesas efetivamente realizadas e
+    pagas» proved by bank statement, whereas the same flat rate in sections II and III is exempt
+    (`exigeProvaPagamento`, `taxaFixa_IV_exige_prova`).
+  - If the list is not closed, because a flat rate is by nature not proved by invoices and the
+    reason is the same in section IV, that section is exempt too and the defect disappears. No
+    definition encodes that second reading.
 
 ## Left out
 Unit-cost values (annexed to each aviso), selection criteria and their weights (aviso), the annex of reductions of
@@ -343,7 +349,9 @@ def exigeProvaPagamento (s : Section) (c : Componente) : Bool :=
   | .II, .taxaFixa | .III, .taxaFixa => false
   | _, _ => true
 
-/-- FINDING: the identical 40 % flat rate needs proof of payment in section IV only. -/
+/-- Finding (depends on the reading): if the list of art. 27 n.º 9 is closed, the identical 40 %
+flat rate needs proof of payment in section IV only. If n.º 9 also covers art. 19-E n.º 4, for the
+same reason, the defect disappears. -/
 theorem taxaFixa_IV_exige_prova :
     exigeProvaPagamento .IV .taxaFixa = true ∧
     exigeProvaPagamento .II .taxaFixa = false ∧ exigeProvaPagamento .III .taxaFixa = false := by decide

@@ -39,10 +39,16 @@ justified absences), 44 (school year interruptions: 6 / 6 / 22 working days).
 * Art. 34: a discipline with an empty module list is vacuously approved (n.º 7 covers non-modular disciplines).
 
 ## Findings
-* Art. 40 n.º 2, under the literal reading B (the *same* result p·H/100 is rounded down for attendance and up
-  for the absence limit, limit = H − ⌈p·H/100⌉): whenever p·H is not a multiple of 100, a student attending exactly
-  the minimum ⌊p·H/100⌋ meets n.º 1 yet exceeds the absence limit by one hour (`readingB_conflict`,
-  `readingB_example_25h`). Under reading A the two roundings agree exactly (`readingA_coherent`).
+* Art. 40 n.º 2 (depends on the reading): the result of the percentages «é arredondado por defeito à
+  unidade imediatamente anterior, para o cálculo da assiduidade, e é arredondado por excesso à
+  unidade imediatamente seguinte, para determinar o limite de faltas».
+  - Reading B, literal: the *same* result p·H/100 is rounded down for attendance and up for the
+    absence limit (limit = H − ⌈p·H/100⌉, `absenceLimitB`). Whenever p·H is not a multiple of 100, a
+    student attending exactly the minimum ⌊p·H/100⌋ meets n.º 1 yet exceeds the absence limit by one
+    hour (`readingB_conflict`, `readingB_example_25h`).
+  - Reading A: each rounding applies to its own result, the limit being the complementary percentage
+    rounded up (`absenceLimitA`). The two add up to the whole load and the defect disappears
+    (`readingA_coherent`).
 
 ## Left out
 Art. 6 n.º 1 and 4 (references to DL 55/2018 annex VIII, DL 396/2007, Portaria 256/2005), art. 7 n.º 1, 6, 8–12
@@ -299,8 +305,9 @@ theorem readingA_coherent (pct load : Nat) (hp : pct ≤ 100) :
   rw [h1]; generalize pct * load = a at *
   omega
 
-/-- Finding (reading B): when p·H is not a multiple of 100, attending exactly the minimum satisfies n.º 1 but
-leaves one absence hour above the limit. -/
+/-- Finding (depends on the reading): under reading B, when p·H is not a multiple of 100, attending
+exactly the minimum satisfies n.º 1 but leaves one absence hour above the limit. Under reading A it
+does not (`readingA_coherent`). -/
 theorem readingB_conflict (pct load : Nat) (hp : pct ≤ 100) (hfrac : pct * load % 100 ≠ 0) :
     load - minAttendance pct load = absenceLimitB pct load + 1 := by
   unfold minAttendance absenceLimitB

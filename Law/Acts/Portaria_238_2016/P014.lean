@@ -41,10 +41,16 @@ Triaged: none.
   input here (not read).
 
 ## Findings
-* 82 n.º 2.1 a) iv) and 2.2 a) iii): operational buildings are eligible only «em zonas de muito alta e de média
-  perigosidade a incêndios florestais». Read literally, zones of 'alta' hazard (a class between the two, cf. DL
-  64/2017 art. 3 n.º 2 a)) are excluded while lower-hazard 'média' zones are covered
-  (`edificio_alta_excluido_media_incluida`).
+* 82 n.º 2.1 a) iv) and 2.2 a) iii) (depends on the reading): operational buildings are eligible
+  only «em zonas de muito alta e de média perigosidade a incêndios florestais».
+  - If the two classes are the only ones covered, zones of 'alta' hazard (a class between the two,
+    cf. DL 64/2017 art. 3 n.º 2 a)) are excluded while lower-hazard 'média' zones are covered
+    (`tipologia82`, `edificio_alta_excluido_media_incluida`).
+  - If the words mean the range from média to muito alta, 'alta' is inside it and the defect
+    disappears. No definition encodes that second reading. For 2.1, art. 84 n.º 11 refers to an
+    official list of parishes («lista de freguesias oficial correspondente a esta classificação»),
+    which is not in the DB; if that list had no 'alta' class, there would be nothing left out
+    either.
 
 ## Left out
 The general criteria of art. 5 and art. 7 of the regulation and art. 13 / 19 of DL 159/2014 (inputs); the content of
@@ -200,7 +206,9 @@ def tipologia82 : Op82 → Bool
   | .reservaEmergencia k => minDesalojados ≤ k
   | .generica r d i => 1 ≤ i && i ≤ itemCount r d
 
-/-- FINDING: the literal hazard condition excludes 'alta' zones while admitting 'média' ones, in both regions. -/
+/-- Finding (depends on the reading): if only the two named classes are covered, 'alta' zones are
+excluded while 'média' ones are admitted, in both regions. If the words mean the range from média to
+muito alta, the defect disappears. -/
 theorem edificio_alta_excluido_media_incluida (r : Regiao) :
     tipologia82 (.edificio r .alta false false) = false ∧
     tipologia82 (.edificio r .media false false) = true ∧
