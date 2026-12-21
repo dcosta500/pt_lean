@@ -44,12 +44,16 @@ import Law.Prazos.Counting
 * "fundamento suscetível de determinar a revogação" is a ground (Bool), not an automatic outcome.
 
 ## Findings
-* art. 3 p) + q): an agricultural SIP surface (not one of the listed permanent crops) whose agricultural
-  activity stopped 1 to 4 years ago is neither "terra agrícola" (needs "com atividade agrícola") nor
-  "terra não agrícola" (needs no activity "nos últimos cinco anos"), so its afforestation is neither
-  of the two investment types of art. 6 a) (read from the DB: "Florestação de terras agrícolas e não
-  agrícolas") — `recently_abandoned_land_gap`. Depends on reading "com atividade agrícola" as current
-  activity.
+* art. 3 p) + q) (`recently_abandoned_land_gap`; depends on the reading): «Terras agrícolas» need
+  «atividade agrícola, em conformidade com o estabelecido no artigo 4.º do Regulamento (UE)
+  2021/2115»; «Terras não agrícolas» had none «nos últimos cinco anos».
+  - If that activity is current cultivation, an agricultural SIP surface (not one of the listed
+    permanent crops) that stopped being cultivated 1 to 4 years ago is neither, so its afforestation
+    is neither of the two investment types of art. 6 a) (read from the DB: "Florestação de terras
+    agrícolas e não agrícolas").
+  - If, by the EU regulation, the activity includes keeping the surface fit for cultivation, land
+    left fallow and kept in that state is still «terra agrícola» and the defect disappears for it.
+    The regulation is not in the DB, and no definition encodes that reading.
 
 ## Notes (not findings)
 * art. 9 n.º 5 says "áreas contínuas superiores a 50 hectares", while art. 3 a) defines only
@@ -416,8 +420,10 @@ def afterAllReductions (support : Cents) (reductions : List Cents) : Cents :=
 
 /-! ## Theorems -/
 
-/-- FINDING (art. 3 p)–q)): an active-SIP agricultural surface abandoned 1–4 years ago is neither
-agricultural nor non-agricultural land, so no afforestation type applies. -/
+/-- Finding (art. 3 p)–q); depends on the reading): if «atividade agrícola» is current cultivation,
+an active-SIP agricultural surface that stopped 1–4 years ago is neither agricultural nor
+non-agricultural land, so no afforestation type applies. If it includes keeping the surface fit for
+cultivation, land kept in that state is still agricultural land. -/
 theorem recently_abandoned_land_gap (y ys : Nat) (uw : Bool) (h1 : 1 ≤ y) (h2 : y < 5)
     (hf : uw = false ∨ ys < 10) :
     let l : Land := ⟨true, false, y, uw, ys⟩

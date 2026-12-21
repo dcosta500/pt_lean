@@ -57,10 +57,13 @@ Triaged: none.
 * Art. 3 b)–p), r), t)–v) only point to other acts; they are not encoded.
 
 ## Findings
-* 19 n.º 6 («Cada pedido de pagamento deve representar no mínimo 10 % do montante da despesa pública aprovada») has no
-  exception for the last claim: once claims add up to more than 90 % of the approved public expenditure, the remaining
-  approved amount can never be claimed in a compliant request (`residual_unclaimable`). Depends on reading n.º 6 as
-  applying to every claim, including the final one, as its wording («Cada») says.
+* 19 n.º 6 (`residual_unclaimable`; depends on the reading): «Cada pedido de pagamento deve
+  representar no mínimo 10 % do montante da despesa pública aprovada». If the minimum applies to
+  every claim, the last one included, as «Cada» says to the letter, then once claims add up to more
+  than 90 % of the approved public expenditure the rest can never be claimed in a compliant request.
+  N.os 7 and 8 set the «pedidos de pagamento intercalares» apart from «O último pedido de
+  pagamento»; if the minimum applies only to the intercalary claims, the last one can claim the rest
+  and the defect disappears. No definition encodes that second reading.
 
 ## Left out
 Anexos I–III (expense lists, limits, levels, reductions), the content of the avisos and OT, the art. 2 and 6 objectives
@@ -419,8 +422,9 @@ expenditure, against a guarantee of 100 % of the advance in favour of IFAP. -/
 def advanceOK (approvedPublic advance guarantee : Cents) : Bool :=
   decide (2 * advance ≤ approvedPublic) && decide (guarantee ≥ advance)
 
-/-- Source: Portaria 120/2026 [decreto] art. 19 n.º 6 (vigor 1900-01-01). Each claim represents at least 10 % of the
-approved public expenditure. -/
+/-- Source: Portaria 120/2026 [decreto] art. 19 n.º 6 (vigor 1900-01-01). Each claim represents at
+least 10 % of the approved public expenditure. Whether the last claim is included depends on the
+reading. -/
 def claimMinOK (approvedPublic claim : Cents) : Bool := decide (10 * claim ≥ approvedPublic)
 
 /-- Source: Portaria 120/2026 [decreto] art. 19 n.º 7 (vigor 1900-01-01). Intercalary claims within 90 consecutive days
@@ -436,8 +440,9 @@ def lastClaimInTime (conclusion claim : Date) (extensionDays : Nat) (closure : O
      | some c => decide (claim ≤ subMonths c 6)
      | none => true)
 
-/-- Finding: once claims add up to more than 90 % of the approved public expenditure, the rest can never be claimed in
-a claim respecting n.º 6. -/
+/-- Finding (depends on the reading): once claims add up to more than 90 % of the approved public
+expenditure, the rest can never be claimed in a claim respecting n.º 6, if its minimum also applies
+to the last claim. If it applies only to the intercalary claims, the last one can claim the rest. -/
 theorem residual_unclaimable (P claimed : Cents) (h : 10 * claimed > 9 * P) (c : Cents)
     (hc : c ≤ P - claimed) : claimMinOK P c = false := by
   unfold claimMinOK Cents at *; simp; omega

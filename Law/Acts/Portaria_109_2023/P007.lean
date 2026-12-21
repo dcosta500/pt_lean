@@ -37,14 +37,18 @@ first month), 19 (deadlines for the notice and for the evaluation).
 * 14 n.ºs 7-8 and 16 n.º 1 "pode determinar": the IEFP's choice is not decided; we encode when it may act.
 
 ## Findings
-* 9 n.º 2 against 8 and 9 n.º 1: net creation (art. 8) requires a headcount «superior à média dos trabalhadores
-  registados nos 12 meses», and n.º 1 obliges the employer to keep «o nível de emprego alcançado por via do
-  apoio». But n.º 2 deems the level maintained when headcount is «igual ou superior à média ...». When the
-  12-month average is a whole number A, net creation needs A + 1 workers, while maintenance is met with A: the
-  employer can shed one worker (the job the support created) right after hiring and still be compliant for
-  the whole 24 months. Theorems `maintenance_weaker_than_creation`, `readings_differ`. Depends on reading n.º 2
-  as the operative definition of n.º 1, with "incluindo o trabalhador apoiado" meaning only that the supported
-  worker is counted (the alternative reading, average plus the supported worker, closes the gap).
+* 9 n.º 2 against 8 and 9 n.º 1 (`maintenance_weaker_than_creation`, `readings_differ`; depends on
+  the reading): net creation (art. 8) requires a headcount «superior à média dos trabalhadores
+  registados nos 12 meses», and 9 n.º 1 obliges the employer to keep «o nível de emprego alcançado
+  por via do apoio financeiro». But n.º 2 deems the level maintained when the headcount is «igual ou
+  superior à média dos trabalhadores registados nos 12 meses que precedem o mês de registo da
+  oferta, incluindo o trabalhador apoiado».
+  - If the last words only say that the supported worker counts in the headcount
+    (`levelMaintained`), then with a 12-month average that is a whole number A net creation needs
+    A + 1 workers and maintenance is met with A: the employer can shed one worker right after hiring
+    and still comply for the 24 months.
+  - If they add the supported worker to the average (`levelMaintainedAlt`), the level to keep is the
+    one reached and the defect disappears.
 
 ## Notes (not findings)
 * 9 n.º 3 also excuses expiry of fixed-term contracts under CT art. 140.º n.º 2 a)-d); supported contracts are
@@ -256,11 +260,14 @@ def countedHeadcount (actual excusedLeavers : Nat) : Nat := actual + excusedLeav
 def levelMaintained (sum12 actual excusedLeavers : Nat) : Bool :=
   decide (sum12 ≤ 12 * countedHeadcount actual excusedLeavers)
 
-/-- Alternative reading of 9 n.º 1-2: the level to keep is the one reached (average plus the supported worker). -/
+/-- Second reading of 9 n.º 1-2: the level to keep is the one reached (average plus the supported
+worker). -/
 def levelMaintainedAlt (sum12 actual excusedLeavers : Nat) : Bool :=
   netCreation sum12 (countedHeadcount actual excusedLeavers)
 
-/-- Finding: with an integer average `A`, creation needs `A + 1` but maintenance accepts `A`. -/
+/-- Finding (depends on the reading): with an integer average `A`, creation needs `A + 1` but
+maintenance accepts `A`, if «incluindo o trabalhador apoiado» only says who is counted. If it adds
+the supported worker to the average, maintenance needs `A + 1` too (`readings_differ`). -/
 theorem maintenance_weaker_than_creation (A : Nat) :
     levelMaintained (12 * A) A 0 = true ∧ netCreation (12 * A) A = false ∧
     netCreation (12 * A) (A + 1) = true := by

@@ -44,9 +44,11 @@ Art. 1 n.º 1 (read in this session) is used only for the list of measures a) to
   excepcionais justificadas) are `Bool` inputs.
 
 ## Findings
-* Art. 41 n.º 3 caps "o apoio financeiro referido no n.º 4" for individual exhibitors at national / regional
-  fairs; n.º 4 governs local fairs only, so read literally n.º 3 caps nothing (`n41_n3_literal_caps_nothing`,
-  `n41_n3_readings_differ`). The intended reference is n.º 1.
+* Art. 41 n.º 3 caps, «Em feira ou exposição de âmbito nacional ou regional, o apoio financeiro
+  referido no n.º 4» for individual exhibitors, but n.º 4 is about the fairs «de âmbito local»; the
+  support is that of n.º 1. The defect is only the wrong reference: n.º 3 itself says to which fairs
+  its caps apply. `n41_n3_literal_caps_nothing` and `n41_n3_readings_differ` show only where the
+  number 4 would lead if taken to the letter.
 * Art. 41 n.º 4 (`n41_local_heads_uncapped`; depends on the reading): for individual exhibitors at
   local fairs it lists only travel/stay and space rental, though n.º 1 makes product transport,
   insurance and publicity eligible; at national / regional fairs these are capped at 30 % / 40 %
@@ -522,7 +524,7 @@ theorem n41_outsider_gets_more (s : FairScope) (e : Cents) (h : 0 ≤ e) :
     n41_capLegal s true e ≤ n41_capLegal s false e := by
   unfold Cents at *; cases s <;> simp [n41_capLegal, scaled] <;> omega
 
-/-- Readings of the cross-reference in art. 41 n.º 3. -/
+/-- The cross-reference in art. 41 n.º 3, as printed and corrected. -/
 inductive Reading41
   | literal    -- "o apoio financeiro referido no n.º 4" (local fairs only)
   | intended   -- the support of n.º 1
@@ -536,9 +538,10 @@ structure IndivCaps where
   publicity : Option Int
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 1252/2003 [decreto] art. 41 n.º 3 (vigor 1900-01-01). Caps for an individual exhibitor at a
-national / regional fair: € 25 or € 18 per day (other / same region, ≤ 10 days), 30 % space, 30 % product
-transport and insurance, 40 % publicity; under the literal reading of "referido no n.º 4" nothing is capped. -/
+/-- Source: Portaria 1252/2003 [decreto] art. 41 n.º 3 (vigor 1900-01-01). Caps for an individual
+exhibitor at a national / regional fair: € 25 or € 18 per day (other / same region, ≤ 10 days), 30 %
+space, 30 % product transport and insurance, 40 % publicity. `.literal` keeps the wrong number of
+«referido no n.º 4», which the model writes as no cap. -/
 def n41_capIndivNatReg (r : Reading41) (sameRegion : Bool) (days : Nat) (space transport publicity : Cents) :
     IndivCaps :=
   match r with
@@ -560,19 +563,22 @@ def n41_capIndiv (r : Reading41) (scope : FairScope) (sameArea : Bool) (days : N
   | .local => n41_capIndivLocal sameArea days space
   | _ => n41_capIndivNatReg r sameArea days space transport publicity
 
-/-- Finding: read literally, n.º 3 caps nothing at national / regional fairs. -/
+/-- Finding (wrong reference): with the number 4 taken to the letter, n.º 3 would leave national /
+regional fairs without caps. An illustration: the caps of n.º 3 apply to those fairs. -/
 theorem n41_n3_literal_caps_nothing (s : FairScope) (hs : s ≠ .local) (a : Bool) (d : Nat) (x y z : Cents) :
     n41_capIndiv .literal s a d x y z = ⟨none, none, none, none⟩ := by
   cases s <;> simp_all [n41_capIndiv, n41_capIndivNatReg]
 
+/-- The wrong number matters: as printed there would be no cap, with the reference corrected to
+n.º 1 there is. -/
 theorem n41_n3_readings_differ :
     n41_capIndiv .literal .nacional false 10 0 0 0 ≠ n41_capIndiv .intended .nacional false 10 0 0 0 := by
   decide
 
 /-- Finding (depends on the reading): if n.º 4 only caps the heads it lists, at local fairs product
 transport / insurance and publicity of individuals are uncapped, while at national / regional fairs
-(intended reading of n.º 3) they are capped. If the list of n.º 4 is closed, those heads are not
-supported at local fairs. -/
+(n.º 3, with its reference corrected) they are capped. If the list of n.º 4 is closed, those heads
+are not supported at local fairs. -/
 theorem n41_local_heads_uncapped (a : Bool) (d : Nat) (x y z : Cents) (r : Reading41) :
     (n41_capIndiv r .local a d x y z).transportInsurance = none ∧
     (n41_capIndiv r .local a d x y z).publicity = none ∧

@@ -41,12 +41,17 @@ Triaged: none.
   Algarve") is read as limiting all FEDER "restantes operações", as in art. 55.
 
 ## Findings
-* Art. 11 n.º 4 (water for human consumption) joins its two tests with "e se": the built system must show
-  ≤ 0,5 kWh or a loss index ≤ 1,5 «e se a atividade de renovação reduzir o consumo médio de energia em mais de 20 %».
-  Read literally, a newly built system (no renovation, so no reduction) can never count at 40 %, while the parallel
-  n.º 5 (waste water) uses «ou se a renovação», so a new net-zero plant counts there
-  (`coef11_n4_obra_nova_nunca`, `coef11_n4_leituras_diferem`, `coef11_n5_obra_nova`). Depends on reading "e se" as
-  cumulative.
+* Art. 11 n.º 4 (water for human consumption; `coef11_n4_obra_nova_nunca`,
+  `coef11_n4_leituras_diferem`, `coef11_n5_obra_nova`; depends on the reading) joins its two tests
+  with «e se»: the built system must show ≤ 0,5 kWh or a loss index ≤ 1,5, «e se a atividade de
+  renovação reduzir o consumo médio de energia em mais de 20 % ou diminuir as perdas em mais de
+  20 %». The parallel n.º 5 (waste water) uses «ou se a renovação», so a new net-zero plant counts
+  there.
+  - If every work must pass both tests (`agua11Literal`, used in `coeficiente11`), a newly built
+    system (no renovation, so no reduction) can never count at 40 %.
+  - If the second test is only for renovation works, a new system has to pass only the first and the
+    defect disappears. For a new system `agua11Alternativa` gives that result; it joins the two
+    tests with «ou», as n.º 5 does.
 
 ## Notes (not findings)
 * Art. 13: n.º 3 never takes a rate above 95 % (`taxa13_n3_max95`) and n.º 2 dominates it.
@@ -252,13 +257,14 @@ structure Medida11 where
   valorizacaoPeso : Rate         -- share of separately collected non-hazardous waste turned into secondary raw material
   sumidouroCarbono : Bool
 
-/-- Art. 11 n.º 4 test, literal reading: (built system ≤ 0,5 kWh or loss index ≤ 1,5) AND (renovation reduces energy or
-losses by more than 20 %). -/
+/-- Art. 11 n.º 4 test, cumulative reading: (built system ≤ 0,5 kWh or loss index ≤ 1,5) AND
+(renovation reduces energy or losses by more than 20 %). -/
 def agua11Literal (m : Medida11) : Bool :=
   (decide (m.consumoMedioWh ≤ 500) || decide (m.indicePerdasDecimos ≤ 15)) &&
   (decide (m.reducaoConsumo > 20000) || decide (m.reducaoPerdas > 20000))
 
-/-- Art. 11 n.º 4 test, alternative reading parallel to n.º 5: built-system test OR renovation test. -/
+/-- Art. 11 n.º 4 test, alternative reading parallel to n.º 5: built-system test OR renovation test.
+For a new system it is the same as asking only for the first test. -/
 def agua11Alternativa (m : Medida11) : Bool :=
   (decide (m.consumoMedioWh ≤ 500) || decide (m.indicePerdasDecimos ≤ 15)) ||
   (decide (m.reducaoConsumo > 20000) || decide (m.reducaoPerdas > 20000))
@@ -279,13 +285,15 @@ def coeficiente11 : Dominio11 → Medida11 → Option Rate
   | .residuosUrbanos, m => if decide (50000 ≤ m.valorizacaoPeso) then some 100000 else none
   | .terrenosContaminados, m => if m.sumidouroCarbono then some 40000 else none
 
-/-- Literal n.º 4: without any renovation reduction a water system never counts at 40 %, however efficient. -/
+/-- Finding (depends on the reading): if both tests of n.º 4 are cumulative for every work, a water
+system without any renovation reduction never counts at 40 %, however efficient. If the second test
+is only for renovation works, a new system can count. -/
 theorem coef11_n4_obra_nova_nunca (m : Medida11) (h1 : m.reducaoConsumo = 0) (h2 : m.reducaoPerdas = 0) :
     coeficiente11 .aguaConsumoHumano m = none := by
   simp [coeficiente11, agua11Literal, h1, h2]
 
-/-- A new water system at 0,4 kWh and loss index 1,0, with no renovation: excluded literally, counted under the
-alternative reading. -/
+/-- A new water system at 0,4 kWh and loss index 1,0, with no renovation: excluded if the two tests
+are cumulative, counted under the alternative reading. -/
 theorem coef11_n4_leituras_diferem :
     let m : Medida11 := ⟨0, 0, 400, 10, 0, 0, false, 0, false, 0, false⟩
     agua11Literal m = false ∧ agua11Alternativa m = true := by

@@ -40,11 +40,16 @@ Art. 38-D (formula, VE / QLP / QTP criteria and bands), 38-F (n.ºs 1 to 6), 38-
   in hours.
 
 ## Findings
-* `eq1_national_average_takes_whole_DN`, `two_average_applicants_overdraw` (38-D): Equação 1 multiplies the whole
-  national allocation DN by two ratios that are 1 for a region at the national average, and has no divisor per
-  applicant. Read literally, one applicant in such a region receives the whole DN under Eq. 1, two receive 2·DN and
-  the remainder RDN is negative (Eq. 2 then gives negative amounts). Depends on reading Eq. 1 as the amount per
-  association (the text: "O apoio às associações ... efetua-se de acordo com a seguinte fórmula", "Valor Base").
+* `eq1_national_average_takes_whole_DN`, `two_average_applicants_overdraw` (38-D; depends on the
+  reading): Equação 1 multiplies the whole national allocation DN by two ratios that are 1 for a
+  region at the national average, and has no divisor per applicant.
+  - If it gives the amount of each association («O apoio às associações de caráter juvenil e
+    respetivas federações, efetua-se de acordo com a seguinte fórmula»), one applicant in such a
+    region receives the whole DN under Eq. 1, two receive 2·DN and the remainder RDN is negative
+    (Eq. 2 then gives negative amounts).
+  - If it gives only the value of the region, still to be shared among its associations so that the
+    total stays within DN, RDN is not negative and the defect disappears. The article does not state
+    that division, and no definition encodes it.
 * `literal_valor_base_double_counts_eq2` (38-D): the definition of Equação 1 ends in a «+ Equação 2»
   too many. Only that formula is wrong: the base value is «Valor Base = Equação 1 + Equação 2» and
   RDN, which Equação 2 distributes, is the «valor remanescente da aplicação da equação 1», so
@@ -97,7 +102,9 @@ def eq1Literal (e1core e2 : Int) : Int := e1core + e2
 1 kept. -/
 def valorBaseLiteral (e1core e2 : Int) : Int := eq1Literal e1core e2 + e2
 
-/-- Finding: an applicant in a region at the national average receives the whole DN under Eq. 1. -/
+/-- Finding (depends on the reading): if Eq. 1 is the amount of each association, an applicant in a
+region at the national average receives the whole DN. If it is a value still to be shared among the
+associations of the region, no applicant receives it whole by this formula. -/
 theorem eq1_national_average_takes_whole_DN (dn : Cents) (u p : Rate) (hu : 0 < u) (hp : 0 < p) :
     eq1Core dn u u p p = dn := by
   unfold eq1Core
@@ -106,7 +113,9 @@ theorem eq1_national_average_takes_whole_DN (dn : Cents) (u p : Rate) (hu : 0 < 
   rw [Int.mul_assoc, Int.mul_comm u p, ← Int.mul_assoc, Int.mul_assoc dn p u, Int.mul_comm p u]
   exact Int.mul_ediv_cancel dn h
 
-/-- Finding: two such applicants overdraw the allocation; the remainder RDN is −DN. -/
+/-- Finding (depends on the reading): if Eq. 1 is the amount of each association, two such
+applicants overdraw the allocation and the remainder RDN is −DN. If the value is shared among the
+associations within DN, there is no overdraft. -/
 theorem two_average_applicants_overdraw (dn : Cents) (u p : Rate) (hu : 0 < u) (hp : 0 < p) (hdn : 0 < dn) :
     rdn dn [eq1Core dn u u p p, eq1Core dn u u p p] = -dn ∧ rdn dn [eq1Core dn u u p p, eq1Core dn u u p p] < 0 := by
   simp only [rdn, List.foldr, eq1_national_average_takes_whole_DN dn u p hu hp]

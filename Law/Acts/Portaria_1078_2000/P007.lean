@@ -34,6 +34,9 @@ obligations with deadlines). Triaged: none.
   reading is also given and compared (`interruption_ge_suspension`).
 * 15 n.º 1: «diminuídos, na proporção do tempo decorrido» is read as deducting the not-yet-elapsed share of the earlier
   aid (10 years for construction aid, 5 years for modernisation aid), measured at deregistration.
+* Art. 9 and 15 n.º 4: «apoiadas» in art. 9 is read as having received construction or modernisation
+  aid, measured at the same date as 15 n.º 1. The only total loss modelled is the one by force
+  majeure (`totalLossFM`).
 * Judgement calls (CFP conformity, "equipamentos dispensáveis", force majeure, "motivos graves de segurança", the
   gestor's authorisations, DGPA acceptance) are `Bool` inputs.
 
@@ -45,21 +48,23 @@ obligations with deadlines). Triaged: none.
 * 8 b) caps gear at 15 % of «custos previstos na alínea a) do n.º 1 do artigo 7.º», but 7 n.º 1 a) costs are net of
   the art. 8 exclusions, gear excess included: the base is circular. The base is taken as an input (`costBase`).
 * 7 n.º 2 cites the amounts of «quadros n.os 1 e 2 do anexo II»; those amounts are a parameter (`annexIIAmount`).
+* 15 n.º 4 applies the n.º 1 correction only to vessels that suffered total loss «e não caibam na
+  previsão do artigo 9.º». This leaves the correction with cases of its own: art. 9 covers only the
+  total loss «por motivo de força maior», so the correction applies to the other total losses.
+  `correction15n1_always_zero` says only that the correction is zero when the loss is by force
+  majeure or there is no total loss. That a vessel replaced voluntarily suffers no deduction
+  (`voluntary_replacement_no_correction`) is an express choice of n.º 4.
 * Art. 13 n.os 1-3 and 5 and art. 12 n.os 1-2 (competences, filing in triplicate) are organisational and are not
   encoded beyond the art. 12 n.º 3-4 and 13 n.º 4 deadlines; DGPA, IFADAP and IFAP names are kept as in the text.
 
 ## Findings
-* 15 n.º 4 limits the n.º 1 correction to vessels that suffered total loss «e não caibam na previsão do artigo 9.º».
-  Art. 9 covers total-loss counterpart vessels «apoiadas há menos de 10 anos». The n.º 1 correction only exists for
-  aid granted less than 10 (construction) or 5 (modernisation) years before, so every vessel n.º 1 could reach is an
-  art. 9 vessel and is excluded: the correction is always zero (`correction15n1_always_zero`), and earlier aid on a
-  vessel replaced voluntarily is never deducted (`voluntary_replacement_no_correction`). Depends on reading
-  «apoiadas» in art. 9 as having received construction or modernisation aid, measured at the same date as n.º 1.
+None.
 
 ## Left out
 Annex II amounts, annex III scoring grids, annex IV PME definition (inputs); the n.º 6 of art. 10 quarterly budget
 (an input); the IFAP revision criteria of art. 11 n.º 6; art. 16's non-quantified duties b), d), e), f), h), n) are
-`Bool` inputs.
+`Bool` inputs. The amount of the 15 n.º 1 correction after a total loss that is not by force
+majeure: `correction15n1` has no input for that loss.
 -/
 
 namespace Law.Acts.Portaria_1078_2000.P007
@@ -383,15 +388,19 @@ def art9Case (constr modern : Option PriorAid) (totalLossFM : Bool) : Bool :=
 def unelapsed (a : PriorAid) (period : Nat) : Cents :=
   if a.monthsAgo < period then a.amount * ((period - a.monthsAgo : Nat) : Int) / (period : Int) else 0
 
-/-- Source: Portaria 1078/2000 [decreto] art. 15 n.º 1 (vigor 1900-01-01). Support reduced pro rata by earlier
-construction (10 years) and modernisation (5 years) aid; n.º 4: only for total-loss counterparts outside art. 9. -/
+/-- Source: Portaria 1078/2000 [decreto] art. 15 n.º 1 (vigor 1900-01-01). Support reduced pro rata
+by earlier construction (10 years) and modernisation (5 years) aid; n.º 4: only for total-loss
+counterparts outside art. 9. The input is only the loss by force majeure: a total loss with another
+cause, to which the correction applies, is not modelled. -/
 def correction15n1 (constr modern : Option PriorAid) (totalLossFM : Bool) : Cents :=
   if totalLossFM && !art9Case constr modern totalLossFM then
     (match constr with | some a => unelapsed a 120 | none => 0) +
     (match modern with | some a => unelapsed a 60 | none => 0)
   else 0
 
-/-- Finding: under 15 n.º 4 the n.º 1 correction never applies. -/
+/-- With a total loss by force majeure, or with none, the n.º 1 correction is zero. Not a finding:
+it applies to the total losses with another cause, which art. 9 does not cover and this model leaves
+out. -/
 theorem correction15n1_always_zero (c m : Option PriorAid) (t : Bool) : correction15n1 c m t = 0 := by
   unfold correction15n1 art9Case
   cases t with
@@ -414,7 +423,8 @@ theorem correction15n1_always_zero (c m : Option PriorAid) (t : Bool) : correcti
           · simp [hb]
           · simp [ha, hb, unelapsed]; intro h; omega
 
-/-- Finding: a vessel replaced voluntarily one year after receiving modernisation aid suffers no deduction. -/
+/-- A vessel replaced voluntarily one year after receiving modernisation aid suffers no deduction.
+Not a finding: n.º 4 limits the correction to total losses in express terms. -/
 theorem voluntary_replacement_no_correction :
     correction15n1 none (some ⟨10000000, 12⟩) false = 0 ∧ unelapsed ⟨10000000, 12⟩ 60 = 8000000 := by
   decide

@@ -8,8 +8,9 @@ Decreto: 2 (partial revocation of Portaria 390/94 for service pressures above 20
 Anexo: 1 (scope: diameter ≥ 100 mm and operating pressure > 20 bar, plus RNTGN PRPs), 6 (location categories,
 building-density indices, 220 m extension, ban on category 4), 10 (warning tape and line markers), 11 (MOP ≤ design
 pressure, 2,5 % regulator tolerance), 12 (PMA ≤ 115 % MOP), 19 (25 m / 75 m safety distances, quadro II reduction,
-P + 25 % thickening), 20 (burial depth 0,8 m / 1 m), 23 (PRP types, 20 % hand-over limit, fence distances, wall
-thicknesses, ventilation, relief devices, vent height, heaters), 25 (mitred bends), 26 (block-valve intervals),
+P + 25 % thickening), 20 (burial depth 0,8 m / 1 m), 23 (PRP types, the 20 % of the hand-over
+pressure, fence distances, wall thicknesses, ventilation, relief devices, vent height, heaters), 25
+(mitred bends), 26 (block-valve intervals),
 27 (cathodic protection potentials, coating dielectric strength), 30 (pipe factory tests), 33 (insulating joints),
 36 (barriers under overhead lines), 39 (crossings and parallels), 41 (field cold bends), 42 (weld inspection),
 49 (horizontal boring), 50 (directional drilling), 52 (strength and tightness tests).
@@ -25,6 +26,8 @@ Triaged: none.
 * Art. 6 n.º 6 a): a higher category within 220 m of a point governs that point (`governingCategory`).
 * Art. 19 c): quadro II is missing from the DB ("ver documento original"), so the reduced distances are a parameter.
   c) i) "P aumentado de 25 %" is read as a design pressure of at least 1,25 P.
+* Art. 23 n.º 4 b): the text lacks words (see Findings). `handoverOkLiteral` keeps it as printed;
+  `handoverOkIntended` fills it in one possible way, a margin of 20 % above the maximum.
 * Art. 23 n.º 5 b) and n.º 10 d) say "referida no número anterior" but mean the preceding alínea (a) and c)).
 * Art. 23 n.º 10 c): "a mais de 15 m" is strict; halved means strictly more than 7,5 m.
 * Art. 27 n.º 3 c): "inferior a (mais negativo que) - 0,85 V" is read strictly (off-potential < −850 mV).
@@ -59,11 +62,13 @@ Triaged: none.
   two it falls (`classificacao_lacuna_geral`, `classificacao_lacunas`). The category decides the
   block-valve interval (art. 26: 30 km vs 20 km) and the test pressures (art. 52), so the gap is
   operative (`lacuna_afeta_intervalo_valvulas`).
-* Art. 23 n.º 4 b): the RNTGN operator ensures «que a pressão de operação não ultrapasse 20 % da pressão máxima
-  admissível de operação prevista para esse ponto». Read literally the point must run at ≤ 20 % of its maximum
-  admissible pressure, which forbids operating at that maximum, while art. 11 n.º 2-3 allow operation at MOP (plus
-  2,5 %); the evident intent ("em mais de 20 %") allows up to 120 %
-  (`ligacao_leituras_diferem`, `ligacao_literal_conflita_art11`).
+* Art. 23 n.º 4 b): the RNTGN operator ensures «que a pressão de operação não ultrapasse 20 % da
+  pressão máxima admissível de operação prevista para esse ponto». The defect is only one of
+  drafting: words are missing in «não ultrapasse 20 %», and the text does not say which margin it
+  meant to set. It does not mean that the point can only run at up to 20 % of its maximum pressure,
+  so there is no conflict with art. 11 n.os 2-3, which allow operation at the PMO (plus 2,5 %).
+  `ligacao_leituras_diferem` and `ligacao_literal_conflita_art11` show only that the words as
+  printed cannot be what was meant.
 
 ## Left out
 The documentation lists of art. 50 n.º 1, 2 and 6, the inspection/report duties of art. 52 n.º 12-14, the EN
@@ -355,20 +360,25 @@ inductive PrpType where
   | B
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 142/2011 [anexo] art. 23 n.º 4 b) (vigor 1900-01-01). Literal reading: the operating pressure
-does not exceed 20 % of the maximum admissible operating pressure at the hand-over point. -/
+/-- Source: Portaria 142/2011 [anexo] art. 23 n.º 4 b) (vigor 1900-01-01). The words as printed,
+with the slip: the operating pressure does not exceed 20 % of the maximum admissible operating
+pressure at the hand-over point. -/
 def handoverOkLiteral (p maop : Nat) : Bool := 100 * p ≤ 20 * maop
 
-/-- Source: Portaria 142/2011 [anexo] art. 23 n.º 4 b) (vigor 1900-01-01). Intended reading: not more than 20 %
-above the maximum admissible operating pressure. -/
+/-- Source: Portaria 142/2011 [anexo] art. 23 n.º 4 b) (vigor 1900-01-01). One way to supply the
+missing words: not more than 20 % above the maximum admissible operating pressure. The text does not
+say that this is the margin. -/
 def handoverOkIntended (p maop : Nat) : Bool := 100 * p ≤ 120 * maop
 
-/-- Finding: the two readings differ for every pressure between 20 % and 120 % of the maximum. -/
+/-- Finding (missing words): the words as printed and the text with a margin of 20 % above the
+maximum differ for every pressure between 20 % and 120 % of the maximum. -/
 theorem ligacao_leituras_diferem (p maop : Nat) (h1 : 20 * maop < 100 * p) (h2 : 100 * p ≤ 120 * maop) :
     handoverOkLiteral p maop = false ∧ handoverOkIntended p maop = true := by
   simp [handoverOkLiteral, handoverOkIntended]; omega
 
-/-- Finding: read literally, operating at the maximum admissible pressure (allowed by art. 11 n.º 2-3) is forbidden. -/
+/-- Finding (missing words): the words as printed would forbid operating at the maximum admissible
+pressure, which art. 11 n.os 2-3 allow. An illustration of the slip, not a conflict between the two
+articles. -/
 theorem ligacao_literal_conflita_art11 (maop : Nat) (h : 0 < maop) :
     operatingPressureOk maop maop true = true ∧ handoverOkLiteral maop maop = false := by
   simp [operatingPressureOk, handoverOkLiteral]; omega
