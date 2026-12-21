@@ -38,7 +38,8 @@ fees)
 * Lei 56/2012 art. 14 n.º 4: «em regra ... coincidente com a duração do mandato» is encoded as: coincide with the
   end of the mandate, or a named justification for departing from the rule; «em caso algum ... inferior a dois anos»
   is absolute.
-* Lei 21/2019 art. 2 d), e): a flight is classified as a whole (origin, destination, stops), not leg by leg.
+* Lei 21/2019 art. 2 d), e): a flight is classified as a whole (origin, destination, stops), not leg
+  by leg. The other reading is in Findings.
 * Lei 46/2020 art. 16-A n.º 3: the base to which the 90 % applies is an input (price or reference price).
 * Lei 3/2015 art. 11 n.º 3: the «especial atenuação» of an attempt follows the general regime (not read); only
   the consummated frame it starts from is encoded.
@@ -56,10 +57,15 @@ fees)
 * Lei 21/2019 art. 19 n.º 3: negligence is punishable with no reduction of the frame stated in the article.
 
 ## Findings
-* Lei 21/2019 art. 2 d), e) with art. 4 n.º 1: a flight from another Member State to Portugal with a stop in a third
-  country is neither intra-EU (that needs «sem escala no território de um país terceiro») nor extra-UE (that needs
-  departure from or landing in a third country), so its PNR data fall outside the transfer duty
-  (`voo_fora_de_ambas`, `voo_sem_obrigacao`). Depends on classifying the flight as a whole rather than per leg.
+* `voo_fora_de_ambas`, `voo_sem_obrigacao` (depend on the reading): Lei 21/2019 art. 4 n.º 1 has the
+  carriers transfer «os dados PNR dos voos extra-UE e intra-UE». Take a flight from another Member
+  State to Portugal with a stop in a third country. If a flight is classified as a whole, it is not
+  intra-UE (art. 2 e): «sem escala no território de um país terceiro») nor extra-UE (art. 2 d): «a
+  partir de um país terceiro e programado para aterrar no território nacional», or from Portugal and
+  «programado para aterrar num país terceiro»), and its data fall outside the duty. If it is
+  classified leg by leg, the leg that reaches Portugal starts in a third country and is extra-UE,
+  its data are transferred and the defect disappears. No paragraph says which: art. 4 n.º 3 deals
+  only with stops «em aeroportos de diferentes Estados-Membros».
 
 ## Left out
 Competences with no decidable condition (Lei 36/2003 art. 8 n.º 2, 3, 6, 7; Lei 21/2019 art. 3 n.º 1-4, 6-9,
@@ -321,11 +327,15 @@ intra-UE flights (to the extent collected). -/
 def obrigacaoTransferencia (v : Voo) (dadosRecolhidos : Bool) : Bool :=
   (vooExtraUE v || vooIntraUE v) && dadosRecolhidos
 
-/-- Finding: another Member State → third-country stop → Portugal is neither intra- nor extra-UE. -/
+/-- Finding (depends on the reading): classified as a whole, a flight from another Member State to
+Portugal with a stop in a third country is neither intra-UE nor extra-UE. There is no defect if it
+is classified leg by leg, since the last leg starts in a third country. -/
 theorem voo_fora_de_ambas :
     let v : Voo := ⟨.outroEM, .nacional, [.terceiro]⟩
     vooExtraUE v = false ∧ vooIntraUE v = false := by decide
 
+/-- Finding (depends on the reading): classified as a whole, that flight is outside the transfer
+duty of art. 4 n.º 1. Classified leg by leg, its last leg is inside it. -/
 theorem voo_sem_obrigacao :
     obrigacaoTransferencia ⟨.outroEM, .nacional, [.terceiro]⟩ true = false := by decide
 

@@ -19,7 +19,8 @@ import Law.Common
   communication to AGSE), art. 10 (pre-school priority order, 5 % military contingent), art. 16 (15-working-day class
   constitution, administrative placement), art. 17 (five preferences, course-change and transfer deadlines).
 * Lei 60/2005 (CGA convergence) art. 3 with annexes I and II (age and service schedules, retirement at 65 with the
-  garantia period), art. 4 (early retirement; 6-month age reduction per full year of excess service until 2014),
+  garantia period), art. 4 (early retirement; 6-month age reduction per full year of excess service
+  until 2014; revoked by Lei 11/2008, see Notes),
   art. 5 (pension P = fs x (P1 + P2), P1 = R x T1/40 with the 12 IAS cap, P2 = RR x T2 x N, no fs for age limit or
   incapacity, post-1993 subscribers), art. 6 (survivor pension = 50 % P1 + general-regime value of P2), art. 7
   (safeguard of 2005 rights, more favourable alternative until 2014, full-pension age floor).
@@ -49,15 +50,19 @@ import Law.Common
 * Lei 63/2007 art. 19: ranks are listed in the article's order; seniority 0 = highest.
 
 ## Findings
-* Lei 60/2005 art. 4 n.º 1: «O tempo de serviço estabelecido nos n.os 1 e 4 do artigo 37.º-A ... é progressivamente
-  aumentado até atingir 40 anos em 2013, nos termos do anexo II». Annex II, as it stands in the DB (header «referido
-  no n.º 2 do artigo 3.º»), is the decreasing ordinary-retirement schedule 33 → 17 years: it never reaches 36, let
-  alone 40 (`anexoII_below_36`, `anexoII_antitone`). Art. 4 n.º 2 and art. 7 n.º 4 b) measure the excess of service
-  "sobre o estabelecido no anexo II": read literally, a subscriber with 40 years retiring early in 2013 gets a
-  10.5-year age reduction (`literal_reduction_2013_40y`). Depends on reading the consolidated annex II as the only
-  annex II (no separate early-retirement schedule survives in the DB text); the rule is spent after 2014-12-31.
+None.
 
 ## Notes (not findings)
+* `anexoII_below_36`, `anexoII_antitone`, `literal_reduction_2013_40y`: withdrawn as a finding.
+  Lei 60/2005 art. 4 n.º 1 raises the service for early retirement «até atingir 40 anos em 2013, nos
+  termos do anexo II», and the annex II of the DB falls from 33 to 17 years. The two were never in
+  force together. Lei 11/2008 revoked art. 4 (art. 11 a): «O artigo 4.º da Lei n.º 60/2005, de 29 de
+  Dezembro»), added the present annex II for art. 3 n.º 2 (art. 7), and turned the old one into
+  annex III (art. 6 n.º 1: «O anexo ii da Lei n.º 60/2005, de 29 de Dezembro, passa a anexo iii.»).
+  The republication in its annex has art. 4 as «(Revogado.)» and an annex III that does reach «40
+  anos (40)» in 2013.
+* The DB text of Lei 60/2005 lags behind that republication: it still prints art. 4 as in force, and
+  art. 7 n.º 4 b) with «anexos I e II» where the republication has «anexos i e iii».
 * DR 26/2012 art. 25 n.º 6 fixes no deadline for the two arbiters to agree on the third; n.º 7 counts from "o
   decurso de qualquer um dos prazos referidos nos n.os 5 e 6", so the chain is bounded only on the agreement path
   (`recurso_agreement_path_total`). n.º 5 counts from the presentation of the counter-allegations, which n.º 4 does
@@ -540,8 +545,8 @@ theorem anexoI_monotone (y z : Nat) (h1 : 2006 ≤ y) (h : y ≤ z) :
   simp only [show ¬ y < 2006 by omega, show ¬ z < 2006 by omega, if_false]
   split <;> split <;> simp <;> omega
 
-/-- Finding: annex II never reaches 36 years, so it cannot be the schedule "aumentado até atingir 40 anos em 2013"
-that art. 4 n.º 1 refers to. -/
+/-- The present annex II never reaches 36 years. Not a finding: the "anexo II" of art. 4 n.º 1 was
+the earlier one, now annex III (see the header notes). -/
 theorem anexoII_below_36 (y s : Nat) (h : anexoIIServiceYears y = some s) : s < 36 := by
   unfold anexoIIServiceYears at h
   split at h
@@ -554,12 +559,14 @@ theorem anexoII_antitone : ∀ y, 2008 ≤ y → y < 2014 →
   have : y = 2008 ∨ y = 2009 ∨ y = 2010 ∨ y = 2011 ∨ y = 2012 ∨ y = 2013 := by omega
   rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨_, _, rfl, rfl, by decide⟩
 
-/-- Source: Lei 60/2005 [decreto] art. 4 n.º 1 (vigor 1900-01-01). Service required for early retirement under EA
-art. 37-A n.ºs 1 and 4, "nos termos do anexo II" (read literally: the annex II value). -/
+/-- Source: Lei 60/2005 [decreto] art. 4 n.º 1 (vigor 1900-01-01; revoked by Lei 11/2008). Service
+for early retirement under EA art. 37-A n.ºs 1 and 4, "nos termos do anexo II", with the present
+annex II. That annex was never in force together with art. 4 (see the header notes). -/
 def earlyRetirementServiceLiteral (y : Nat) : Option Nat := anexoIIServiceYears y
 
-/-- Source: Lei 60/2005 [decreto] art. 4 n.º 2 (vigor 1900-01-01). For early retirement up to 2014-12-31, the
-penalty may be computed on the annex I age reduced by 6 months per full year of service above annex II.
+/-- Source: Lei 60/2005 [decreto] art. 4 n.º 2 (vigor 1900-01-01; revoked by Lei 11/2008). For early
+retirement up to 2014-12-31, the penalty may be computed on the annex I age reduced by 6 months per
+full year of service above annex II (here the present one, see `earlyRetirementServiceLiteral`).
 Returns the reduced reference age in months. -/
 def art4ReducedAgeMonths (retirementYear serviceYears : Nat) : Option Nat :=
   if retirementYear > 2014 then none
@@ -567,8 +574,9 @@ def art4ReducedAgeMonths (retirementYear serviceYears : Nat) : Option Nat :=
     | some age, some req => some (age - 6 * (serviceYears - req))
     | _, _ => none
 
-/-- Finding (literal reading): 40 years of service in 2013 exceed annex II (19 years) by 21 full years, giving a
-126-month reduction: the reference age drops from 64 to 53.5 years. -/
+/-- With the present annex II (19 years in 2013), 40 years of service would give a 126-month
+reduction, from 64 to 53.5 years. Not a finding: art. 4 was revoked when that annex was added (see
+the header notes). -/
 theorem literal_reduction_2013_40y : art4ReducedAgeMonths 2013 40 = some 642 := by decide
 
 /-- Source: Lei 60/2005 [decreto] art. 5 n.º 1 a) (vigor 2019-08-18). R under the main reading: 80 % of the relevant

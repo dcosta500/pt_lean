@@ -60,9 +60,11 @@ import Law.Common
   unclaimed sums already formed the capital of the fund. `dl195_lawful_deposit_blocks_claim` is not
   a finding: the conflict with the «31 de julho de 2016» of art. 6-C n.º 1 comes from the choice of
   this module to read the reference as art. 6-A n.º 8.
-* Lei 113/2009 art. 2 n.º 6: foreign decisions «equivalentes às previstas nas alíneas do n.º 3»; n.º 3 has no
-  alíneas (the list is in n.º 4). Read literally, no foreign decision qualifies and the rule is empty
-  (`lei113_foreign_literal_empty`); reading n.º 4 gives the evident rule.
+* Lei 113/2009 art. 2 n.º 6 has a wrong reference: the certificate also shows the decisions of
+  foreign courts «equivalentes às previstas nas alíneas do n.º 3», but n.º 3 has no alíneas. The
+  decisions are listed in those of n.º 4, which n.º 6 should cite (`lei113_foreign_literal_empty`).
+  The rule is not empty: n.º 6 says that those decisions «constam também» in the certificate, and
+  only n.º 4 lists the decisions to which they can be equivalent (`lei113_foreignIncludedN4`).
 
 ## Notes (not findings)
 * Lei 113/2009 art. 4: the DB text has two n.º 3; the first (referring to Lei 57/98) is the pre-2015 text left in
@@ -177,14 +179,17 @@ def lei113_inCertificate : Lei113Decision → Bool
   | .other => false
   | _ => true
 
-/-- Source: Lei 113/2009 [corpo] art. 2 n.º 6 (vigor 2015-09-23). Literal reading: foreign decisions equivalent to
-those "nas alíneas do n.º 3"; n.º 3 has no alíneas, so the set is empty. -/
+/-- Source: Lei 113/2009 [corpo] art. 2 n.º 6 (vigor 2015-09-23). The reference as written, "nas
+alíneas do n.º 3", which has none; kept to compare. It is not the rule. -/
 def lei113_foreignIncludedLiteral (_equivalentTo : Lei113Decision) : Bool := false
 
-/-- Source: Lei 113/2009 [corpo] art. 2 n.º 6 (vigor 2015-09-23). Corrected reading (alíneas of n.º 4): a foreign
-decision is included in the n.º 1 certificate when equivalent to a listed one. -/
+/-- Source: Lei 113/2009 [corpo] art. 2 n.º 6 (vigor 2015-09-23). The rule, with the reference to
+the alíneas of n.º 4: a foreign decision is in the n.º 1 certificate when equivalent to a listed
+one. -/
 def lei113_foreignIncludedN4 (equivalentTo : Lei113Decision) : Bool := lei113_inCertificate equivalentTo
 
+/-- Finding: the alíneas of n.º 3 that art. 2 n.º 6 cites do not exist; the reference should be to
+those of n.º 4. The foreign decisions equivalent to these are in the certificate all the same. -/
 theorem lei113_foreign_literal_empty :
     (∀ d, lei113_foreignIncludedLiteral d = false) ∧
     lei113_foreignIncludedN4 .convictionArt152or152AorChV = true := by

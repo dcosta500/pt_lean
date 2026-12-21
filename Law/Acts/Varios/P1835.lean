@@ -42,9 +42,13 @@ import Law.Common
   Art. 7: the list is "nomeadamente" (illustrative); the operative condition is the doctor's justification.
 
 ## Findings
-* Portaria 142-B/2012 art. 5 n.º 4 requires the multi-use certificate only for incapacity "superior a 60%", while art. 3 n.º 1 a)
-  and art. 4 n.º 2 d) grant coverage at "igual ou superior a 60 %". Read literally, a patient with exactly 60 % qualifies but falls outside the
-  certificate requirement (`art5_exactly60_no_certificate`). Depends on reading "superior" strictly.
+* `art5_exactly60_no_certificate` (depends on the reading): Portaria 142-B/2012 art. 3 n.º 1 a)
+  covers «Incapacidade igual ou superior a 60 %» and art. 4 n.º 2 d) a «grau de incapacidade igual
+  ou superior a 60 %», but by art. 5 n.º 4 it is «A comprovação da incapacidade superior a 60%» that
+  «depende ainda da apresentação de atestado médico de incapacidades multiusos». If «superior» is
+  strict, a patient with exactly 60 % qualifies and needs no certificate. If n.º 4 refers to the
+  incapacity that gives the right to the transport, which includes exactly 60 %, that patient needs
+  it too and the defect disappears. No paragraph says so.
 
 ## Notes (not findings)
 * Art. 3 n.º 3 of the Portaria covers VDTD transport for anyone economically insufficient whose clinical situation justifies it, so the
@@ -404,8 +408,9 @@ theorem art3_art4_disjoint (p : Patient) (n : Bool) (c : ProlongedCondition) :
     ¬ (art3n1 p = true ∧ art4Covered p n c = true) := by
   intro ⟨h1, h2⟩; simp [art4Covered, h1] at h2
 
-/-- Source: Portaria 142-B/2012 [corpo] art. 5 n.º 4 (vigor 1900-01-01). Proof of incapacity "superior a 60%" also needs the multi-use
-medical certificate. -/
+/-- Source: Portaria 142-B/2012 [corpo] art. 5 n.º 4 (vigor 1900-01-01). Proof of incapacity
+"superior a 60%" also needs the multi-use medical certificate; «superior» is read as strict (the
+other reading is in Findings). -/
 def certificateRequired (pct : Nat) : Bool := decide (60 < pct)
 
 /-- Source: Portaria 142-B/2012 [corpo] art. 5 n.ºs 1-3 (vigor 1900-01-01). Proof: economic insufficiency per DL 113/2011 art. 6 (input),
@@ -413,7 +418,9 @@ the clinical situation certified by an SNS doctor at prescription and recorded i
 def art5Proven (econUnderDL113 snsDoctorCertified recordedInFile hasCertificate : Bool) (pct : Nat) : Bool :=
   econUnderDL113 && snsDoctorCertified && recordedInFile && (!certificateRequired pct || hasCertificate)
 
-/-- Finding: at exactly 60 % a patient qualifies under art. 3 n.º 1 a) but art. 5 n.º 4 does not require the certificate. -/
+/-- Finding (depends on the reading): if «superior» in art. 5 n.º 4 is strict, a patient with
+exactly 60 % qualifies under art. 3 n.º 1 a) without the certificate. There is no defect if n.º 4
+refers to the incapacity that gives the right to the transport. -/
 theorem art5_exactly60_no_certificate :
     ∃ p : Patient, p.incapacityPct = 60 ∧ art3n1 p = true ∧ certificateRequired p.incapacityPct = false ∧
       art5Proven true true true false p.incapacityPct = true :=

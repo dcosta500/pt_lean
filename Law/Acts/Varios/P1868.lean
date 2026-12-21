@@ -55,10 +55,13 @@ training), Portaria 157/2016 (Rede Rural Nacional support)
 * Portaria 148/2014 art. 22 n.º 4 j) lacks its final semicolon; immaterial.
 
 ## Findings
-* Lei 11/1996 art. 9: a) «freguesias com 20000 ou mais eleitores» and b) «mais de 5000 e até 20000 eleitores»
-  overlap at exactly 20 000 electors, where the two non-president members get 27 h under a) and 18 h under b)
-  (`art9_overlap_exactly_20000`, `art9_readings_differ_at_20000`). Art. 7 of the same law puts 20 000 only in the
-  top bracket («menos de 20000» in b)), `art7_20000_top_only`. Depends on reading the brackets literally.
+* `art9_overlap_exactly_20000`, `art9_readings_differ_at_20000` (depend on the reading): Lei 11/1996
+  art. 9 a) covers the «freguesias com 20000 ou mais eleitores» and b) those «com mais de 5000 e até
+  20000 eleitores», so exactly 20 000 electors is in both. If both apply, the two members other than
+  the president have 27 h under a) and 18 h under b). If a), which names that number as its lower
+  bound, prevails over b), they have 27 h and the defect disappears; art. 7 n.º 1, on the monthly
+  compensation, does put 20 000 only in the top bracket («mais de 5000 e menos de 20000 eleitores»
+  in b)), `art7_20000_top_only`. No paragraph of art. 9 says which prevails.
 
 ## Left out
 * Lei 64/2011 [decreto] art. 6 (transitional regime, spent on 2013-12-31): triaged `superseded`.
@@ -112,6 +115,8 @@ theorem presidentRate_monotone (a b : Nat) (h : a ≤ b) : presidentRate a ≤ p
   unfold presidentRate Rate at *
   split <;> split <;> (try split) <;> (try split) <;> omega
 
+/-- For the compensation of art. 7 n.º 1, exactly 20 000 electors is only in the top bracket, unlike
+in art. 9. -/
 theorem art7_20000_top_only : presidentRate 20000 = 12000 ∧ presidentRate 19999 = 10000 ∧
     presidentRate 5000 = 9000 ∧ presidentRate 5001 = 10000 := by decide
 
@@ -142,9 +147,13 @@ on a common clock; entitlement only outside the permanent regime. -/
 def timeOffAllowed (permanent : Bool) (noticeHour absenceHour : Nat) : Bool :=
   !permanent && decide (noticeHour + 24 ≤ absenceHour)
 
+/-- Finding (depends on the reading): the brackets a) and b) of art. 9 share exactly 20 000
+electors. There is no defect if a) prevails there. -/
 theorem art9_overlap_exactly_20000 (e : Nat) : (art9A e ∧ art9B e) ↔ e = 20000 := by
   unfold art9A art9B; omega
 
+/-- Finding (depends on the reading): at 20 000 electors the two other members have 27 h if a)
+prevails and 18 h if b) does. For any other number the choice changes nothing. -/
 theorem art9_readings_differ_at_20000 :
     (timeOff true 20000).otherHours = 27 ∧ (timeOff false 20000).otherHours = 18 ∧
     ∀ e, e ≠ 20000 → timeOff true e = timeOff false e := by
