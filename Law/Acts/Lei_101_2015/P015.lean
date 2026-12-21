@@ -46,23 +46,31 @@ import Law.Profissoes.Ordens
   "carência económica comprovada") are `Bool` inputs. RMMG is a parameter.
 
 ## FINDINGS
-* `electoral_regulation_due_before_entry_into_force`, `ar_elections_due_on_entry_day`: decreto art. 4 n.º 4
-  requires the electoral regulation of Estatuto art. 63 «No prazo de 30 dias a contar da publicação» and
-  n.º 5 requires the assembleia representativa elections, «de acordo com as novas normas estatutárias»,
-  concluded «No prazo de 90 dias a contar da publicação», but art. 8 puts the whole law (art. 4 and the new
-  Estatuto included) in force «90 dias após a sua publicação». The regulation deadline (2015-09-19) expires
-  60 days before the law is in force (2015-11-18), and the elections must be concluded at the latest on the
-  very day the statutory rules they must follow enter into force. Depends on reading art. 8 as covering art. 4
-  (the law has no early-entry clause for the transitional articles).
-* `cs_no_eligible_external_candidates`, `cdj_no_eligible_external_candidates`: Estatuto art. 56 n.º 2
-  «Só podem ser candidatos a bastonário, a membro do conselho de supervisão e do conselho de disciplina e
-  jurisdição, os membros efetivos …», while art. 40 n.º 2 b) and n.ºs 3–4 require two members of the conselho
-  de supervisão «não inscritos na Ordem» to be elected by universal suffrage, and art. 42 n.ºs 2–4 require at
-  least two elected members of the conselho de disciplina e jurisdição «que não sejam membros da Ordem».
-  A non-member is never a membro efetivo, so no candidate for those seats is eligible. All three articles are
-  in the 2024-03-01 text. Depends on reading «candidatos» in art. 56 n.º 2 as every candidate for the organ
-  (the article draws no distinction by seat). Lei 2/2013 art. 15-A n.º 3 b) (read) itself requires the
-  academic members to be «não inscritos», siding with art. 40.
+* `electoral_regulation_due_before_entry_into_force`, `ar_elections_due_on_entry_day`: depends on
+  the reading. Decreto art. 4 n.º 4 wants the electoral regulation approved «No prazo de 30 dias a
+  contar da publicação da presente lei», and n.º 5 the elections for the assembleia representativa
+  concluded «No prazo de 90 dias a contar da publicação da presente lei», «de acordo com as novas
+  normas estatutárias». By art. 8 the law «entra em vigor 90 dias após a sua publicação».
+  - art. 8 also covers art. 4 (no clause brings the transitional articles into force earlier): the
+    period for the regulation ends (2015-09-19) 60 days before the law is in force (2015-11-18),
+    and the elections must be concluded at the latest on the day on which the rules that they
+    follow enter into force;
+  - the periods counted from publication show that art. 4 was meant to prepare the entry into force
+    and applies from publication: the acts can be done in time. No defect.
+* `cs_no_eligible_external_candidates`, `cdj_no_eligible_external_candidates`: depends on the
+  reading. By Estatuto art. 56 n.º 2 «Só podem ser candidatos a bastonário, a membro do conselho de
+  supervisão e do conselho de disciplina e jurisdição, os membros efetivos que exerçam atividade
+  profissional há mais de 10 anos», while art. 40 n.º 2 b) and n.º 3 require two elected members of
+  the conselho de supervisão «não inscritos na Ordem», and art. 42 n.ºs 2–3 at least two elected
+  members of the conselho de disciplina e jurisdição «que não sejam membros da Ordem». All three
+  articles are in the 2024-03-01 text.
+  - art. 56 n.º 2 covers every candidate for those organs (it draws no distinction by seat): a
+    non-member is never a membro efetivo, so no candidate for those seats is eligible;
+  - art. 56 n.º 2 only covers the candidates for the seats of members, because by arts. 40 n.º 4 and
+    42 n.º 4 the election «deve garantir a eleição de membros inscritos e membros não inscritos».
+    No defect. For the conselho de supervisão, Lei 2/2013 (read) supports this reading: art. 15-A
+    n.º 3 b) wants the academic members «não inscritos na associação profissional», and by art. 52
+    n.º 1 its rules «prevalecem sobre as normas legais ou estatutárias que as contrariem».
 
 ## Notes (not findings)
 * `cs_method_art61_vs_art40`: art. 61 a) lists the organs elected by Hondt and omits the conselho de
@@ -85,8 +93,12 @@ import Law.Profissoes.Ordens
 
 ## Left out
 Pure competences of art. 28 other than the decidable rules, art. 4 n.ºs 2–3 beyond the organ mapping,
-art. 13 n.º 3 (revoked), art. 15 n.ºs 5–7 and 10 (organisational / reference / proportionality),
-art. 56 n.ºs 5 and 7 beyond `Bool` inputs, art. 59 n.ºs 1–2, 4 and 6 (procedure).
+art. 8 n.ºs 2, 3 and 5 (inscription as the criterion of the category), art. 13 n.º 3 (revoked),
+art. 15 n.ºs 3, 5–7, 10 and 12 (reference / organisational / proportionality / deferral on request),
+art. 18 n.º 3 (loss of the honorary membership), art. 29 n.º 2 (powers of the mesa), art. 40 n.ºs 1
+and 4 and art. 42 n.ºs 1, 3 and 4 (independence, electoral method and guarantee; n.º 4 of both is
+only used in the findings), art. 56 n.ºs 5 and 7 beyond `Bool` inputs, art. 59 n.ºs 1–2, 4 and 6
+and art. 60 n.º 2 (procedure).
 -/
 
 namespace Law.Acts.Lei_101_2015.P015
@@ -131,14 +143,16 @@ def arElectionDeadline : Date := publication.addDays 90
 regulation. -/
 def electoralRegulationTimely (approvedOn : Date) : Prop := approvedOn ≤ electoralRegulationDeadline
 
-/-- FINDING: the 30-day deadline for the electoral regulation expires 60 days before the law (art. 4 and the
-Estatuto it implements) is in force. -/
+/-- Finding that depends on the reading: if art. 8 also covers art. 4, the 30-day deadline for the
+electoral regulation expires 60 days before the law is in force. No defect if art. 4, which counts
+from publication, applies from then. -/
 theorem electoral_regulation_due_before_entry_into_force :
     electoralRegulationDeadline = ⟨2015, 9, 19⟩ ∧ electoralRegulationDeadline < entryIntoForce ∧
     entryIntoForce.toDays = electoralRegulationDeadline.toDays + 60 := by decide +kernel
 
-/-- FINDING: the elections that must follow the new statutory rules must be concluded at the latest on the day
-those rules enter into force; any approval of the regulation while the law is in force is late. -/
+/-- Under that same reading, the elections must be concluded at the latest on the day on which the
+rules that they follow enter into force, and any approval of the regulation while the law is in
+force is late. -/
 theorem ar_elections_due_on_entry_day :
     arElectionDeadline = entryIntoForce ∧
     ∀ d : Date, entryIntoForce ≤ d → ¬ electoralRegulationTimely d := by
@@ -580,8 +594,9 @@ def mayStand (o : Organ) (p : Person) : Prop :=
   | .conselhoGeral | .direcao | .direcaoRegional => p.status = .efetivo ∧ p.yearsActivity > 5
   | _ => True
 
-/-- FINDING: the two academic seats of the conselho de supervisão (art. 40 n.º 2 b)) can only be filled by
-non-inscribed persons, none of whom may stand under art. 56 n.º 2. -/
+/-- Finding that depends on the reading: if art. 56 n.º 2 covers every candidate for the organ, the
+two academic seats of the conselho de supervisão (art. 40 n.º 2 b)) can only be filled by
+non-inscribed persons, none of whom may stand. No defect if it only covers the seats of members. -/
 theorem cs_no_eligible_external_candidates (ins acad : List Person) (c : Person)
     (h : csComposition ins acad c) : ¬ ∀ x ∈ acad, mayStand .conselhoSupervisao x := by
   obtain ⟨_, hl, _, hn, _⟩ := h
@@ -594,7 +609,8 @@ theorem cs_no_eligible_external_candidates (ins acad : List Person) (c : Person)
     rw [this] at hx
     exact absurd hx.1 (by decide)
 
-/-- FINDING: likewise every CDJ composition has at least two members who could not have stood. -/
+/-- Under that same reading, every CDJ composition has at least two members who could not have
+stood. -/
 theorem cdj_no_eligible_external_candidates (ms : List Person) (h : cdjComposition ms) :
     ¬ ∀ x ∈ ms, mayStand .conselhoDisciplina x := by
   intro hall
@@ -688,11 +704,11 @@ theorem bastonario_list_gender_infeasible (w m e : Nat) (h : 5 * m ≥ e) : ¬ g
   unfold genderRule; omega
 
 /-- Source: Lei 101/2015 [anexo2] art. 61 (vigor 2024-03-01). Counting systems. -/
-inductive System | hondt | simpleMajority | presidential
+inductive VotingSystem | hondt | simpleMajority | presidential
   deriving DecidableEq, Repr
 
 /-- Source: Lei 101/2015 [anexo2] art. 61 a)–b) (vigor 2024-03-01). Counting system per elected organ. -/
-def art61System : Organ → System
+def art61System : Organ → VotingSystem
   | .assembleiaRepresentativa | .conselhoGeral | .conselhoDisciplina | .colegios => .hondt
   | .bastonario => .presidential
   | _ => .simpleMajority
