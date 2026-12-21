@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # RCM 173/2008 (Regulamento do POAVG, albufeira) — batch 007
 
-Articles formalized (context `anexo`): 10, 12, 13, 17, 18, 19, 21, 32. Nothing triaged.
+## Articles formalized
+Context `anexo`: 10, 12, 13, 17, 18, 19, 21, 32. Nothing triaged.
 
 ## Modelling choices and readings
 * Areas in m², heights in cm, distances in m, water levels in cm. Indices (índice de utilização) in thousandths:
@@ -39,12 +40,17 @@ Articles formalized (context `anexo`): 10, 12, 13, 17, 18, 19, 21, 32. Nothing t
   of the POAVG (an input; the date is not in this article).
 
 ## Findings
-* Art. 17 n.º 2 a) and n.º 4 a) require that pastoral and silvo-pastoral systems (pastagens permanentes, montados)
-  be "privilegiado" in the forest spaces, which lie in the zona de protecção (art. 6 n.º 1 b) iii)); art. 21 n.º 1 n)
-  bans "A permanência de gado" in the whole zona de protecção, and art. 6 n.º 4 makes the more restrictive rule
-  prevail. So every privileged grazing system is barred (`privileged_grazing_is_prohibited`). Depends on reading
-  "permanência de gado" as any keeping of livestock on the land (not only at the water, as art. 14 n.º 1 c) and
-  art. 22 n.º 3 suggest).
+* Art. 21 n.º 1 n) (depends on the reading) bans «A permanência de gado» in the zona de protecção,
+  where the forest spaces lie (art. 6 n.º 1 b) iii)), while art. 17 n.º 2 a) and n.º 4 a) require
+  that pastoral and silvo-pastoral systems (pastures and montados) be «privilegiado» in those
+  spaces.
+  - If «permanência de gado» is any keeping of livestock on the land, every privileged grazing
+    system is barred, because art. 6 n.º 4 makes the more restrictive rule prevail
+    (`privileged_grazing_is_prohibited`).
+  - If it is only the livestock that stays at the water, grazing remains possible in the forest
+    spaces and the conflict disappears. Art. 14 n.º 1 c), which bans «O acesso e a permanência de
+    gado» in the plano de água, and art. 22 n.º 3, which admits «vedações que impeçam o acesso de
+    gado à albufeira», suggest it. No definition encodes this reading.
 
 ## Notes (not findings)
 * Art. 21 n.º 3 allows new buildings only if tied to empreendimentos turísticos, while art. 19 n.º 6 a) / 10 allow a
@@ -483,8 +489,10 @@ theorem fertilizer_strip_edge :
     prohibitedArt21 { act := .r_organicFertilizer, distanceFromNPAm := 100 } = true ∧
     prohibitedArt21 { act := .r_organicFertilizer, distanceFromNPAm := 101 } = false := by decide
 
-/-- Finding: every grazing system art. 17 tells planners to privilege (in either forest category) involves the
-"permanência de gado" banned by art. 21 n.º 1 n); under art. 6 n.º 4 the ban prevails. -/
+/-- Finding that depends on the reading: if «permanência de gado» (art. 21 n.º 1 n)) is any keeping
+of livestock on the land, the ban reaches every grazing system that art. 17 tells planners to
+privilege, in either forest category, and prevails under art. 6 n.º 4. If it is only the livestock
+that stays at the water, grazing remains possible. -/
 theorem privileged_grazing_is_prohibited :
     ∀ s : LandSpace, ∀ f : ForestSystem, keepsLivestock f = true →
       mostRestrictive [privilegedArt17 s f, !prohibitedArt21 { act := .n_livestockPresence }] = false := by

@@ -3,8 +3,9 @@ import Law.Common
 /-!
 # RCM 92/1999 (Regulamento do Plano de Urbanização da Cidade de Viana do Castelo, PUC) — batch 007
 
-Articles formalized (context `decreto`): 15, 16, 19, 23, 27, 28, 31, 35, 46, 53, 58, 91, 94, 97, 98, 119, 122,
-204, 214. Triaged: none.
+## Articles formalized
+Context `decreto`: 15, 16, 19, 23, 27, 28, 31, 35, 46, 53, 58, 91, 94, 97, 98, 119, 122, 204, 214.
+Triaged: none.
 
 ## Modelling choices and readings
 * Units: lengths and heights in cm, areas in m², volumes in m³, pipe diameters in mm (all `Nat`).
@@ -30,10 +31,16 @@ Articles formalized (context `decreto`): 15, 16, 19, 23, 27, 28, 31, 35, 46, 53,
 * Art. 91: the protection area is "nunca inferior a 50 m": the actual radius is a parameter, constrained ≥ 50 m.
 
 ## Findings
-* Art. 122 n.º 4 a) protects only "colectores e condutas elevatórias com diâmetro igual ou inferior a 200 mm";
-  interceptors appear only in b) (> 200 mm). An interceptor (n.º 2) of 200 mm or less has, literally, no
-  non aedificandi zone (`art122_small_interceptor_unprotected`), while art. 119 protects every water main of any
-  diameter. Depends on reading the list of pipe types in each alínea as exhaustive.
+* Art. 122 n.º 4 (depends on the reading): a) protects the «colectores e condutas elevatórias com
+  diâmetro igual ou inferior a 200 mm», and only b) names the interceptors: «colectores, condutas
+  elevatórias e interceptores com diâmetro superior a 200 mm».
+  - If the list of pipe types in each alínea is exhaustive (`art122HalfWidthCm`), an interceptor of
+    200 mm or less has no non aedificandi zone (`art122_small_interceptor_unprotected`), while
+    art. 119 protects every water main of any diameter. N.º 2 defines the interceptors apart, and b)
+    names them beside the collectors.
+  - If «colectores» in a) is used in a broad sense that takes in the interceptor, which collects the
+    effluents of the «redes de colectores» (n.º 2), the small interceptor has the 2 m per side of a)
+    and the gap disappears. No definition encodes this reading.
 
 ## Notes (not findings)
 * Art. 119 and art. 122 use the same widths (2 m / 3 m per side, threshold 200 mm) for every protected pipe
@@ -380,6 +387,9 @@ def art122HalfWidthCm (p : SewerPipe) (diamMm : Nat) : Option Nat :=
     | .interceptor => none
     | _ => some 200
 
+/-- Finding that depends on the reading: if the lists of pipe types of art. 122 n.º 4 are
+exhaustive, an interceptor of 200 mm or less has no non aedificandi zone. If «colectores» in a)
+takes in the interceptor, it has the 2 m per side of a). -/
 theorem art122_small_interceptor_unprotected (d : Nat) (h : d ≤ 200) :
     art122HalfWidthCm .interceptor d = none := by
   simp [art122HalfWidthCm]; omega

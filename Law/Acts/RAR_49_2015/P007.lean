@@ -55,15 +55,21 @@ Triaged: none.
     them.
   - If each menção requires its minimum (4,6, 6 or 9), the hundredths in between stay in the lower
     menção. No defect. No theorem encodes this reading.
-* Art. 15 n.º 1 b) makes "os casos previstos no n.º 5 do artigo 10.º" a ground for extraordinary evaluation, but
-  art. 10 n.º 5 is the tie-break that settles a disagreement between the n.º 3 / n.º 4 evaluators inside the
-  ordinary evaluation. Read literally, the same disagreement both is resolved by the prevailing evaluator and triggers
-  an extraordinary evaluation by CCA-designated evaluators on curricular weighting
-  (`art10n5_vs_art15n1b`).
-* Art. 18 n.º 1 requires the dirigente's evaluation to "ter lugar até 90 dias antes do termo", but art. 20 n.º 1 lets
-  the dirigente send the report up to that same day and n.º 4 then opens a 10 business-day hearing, so on a compliant
-  timeline the evaluation cannot be completed by the art. 18 deadline (`art18_deadline_unmeetable`). Depends on
-  reading "ter lugar" as completion; read as "be started", the two articles agree.
+* Art. 15 n.º 1 b) has a wrong reference: it opens the extraordinary evaluation «nos casos previstos
+  no n.º 5 do artigo 10.º», where n.º 6 is meant. Art. 10 n.º 5 is the tie-break that settles a
+  disagreement between evaluators («prevalece a decisão do avaliador»); n.º 6 is the «falta,
+  ausência ou impedimento do avaliador», and n.º 7 joins the same two cases as art. 15 n.º 1 b),
+  with the right number: «Quando não estejam reunidas as condições previstas nos n.os 2 a 4 e nos casos
+  previstos no n.º 6, a designação do avaliador compete ao CCA». The finding is only the wrong
+  number: `art10n5_vs_art15n1b` illustrates what the reference would give to the letter.
+* Art. 18 n.º 1 (depends on the reading) says that the evaluation of the dirigentes must «ter lugar
+  até 90 dias antes do termo da respetiva comissão de serviço».
+  - If «ter lugar» means to be completed, the deadline does not fit art. 20: n.º 1 lets the
+    dirigente send the report up to that same day, and the discussion (n.º 2, up to 60 days before
+    the term) and the hearing of 10 business days (n.º 4) come after it. With a report sent on the
+    last day, the evaluation cannot end by the art. 18 deadline (`art18_deadline_unmeetable`).
+  - If «ter lugar» means to begin, with the sending of the report, the two articles agree and
+    art. 20 sets the deadlines of the steps that follow. No definition encodes this reading.
 
 ## Notes (not findings)
 * Art. 10 n.º 5 n.º 3 limb: two superiors with equal contact time leave no prevailing evaluator
@@ -342,8 +348,9 @@ def prevailing (c : EvalCase) : Option Superior :=
 /-- Source: RAR 49/2015 [decreto] art. 10 n.º 8 (vigor 2026-01-01). Dirigentes are evaluated by the Secretário-Geral. -/
 def dirigenteEvaluatedBySG : Bool := true
 
-/-- Source: RAR 49/2015 [decreto] art. 15 n.º 1 (vigor 2019-04-06). Grounds for extraordinary evaluation, b) read
-literally (including "os casos previstos no n.º 5 do artigo 10.º", i.e. disagreement under n.os 3/4). -/
+/-- Source: RAR 49/2015 [decreto] art. 15 n.º 1 (vigor 2019-04-06). Grounds for extraordinary
+evaluation, with the reference of b) to «n.º 5 do artigo 10.º» (disagreement under n.os 3/4) taken
+to the letter. It is a wrong reference to n.º 6, whose cases a) already covers. -/
 def extraordinaryDue (c : EvalCase) (disagreement functionsPreventKnowledge outsideARNotEvaluable : Bool) : Bool :=
   let multi := match evaluators c with
     | .allSuperiors _ | .two _ _ => true
@@ -370,8 +377,9 @@ theorem cca_designation_is_extraordinary (c : EvalCase) (d f e : Bool) (h : eval
     extraordinaryDue c d f e = true := by
   simp [extraordinaryDue, h]
 
-/-- Finding: in an n.º 4 case with disagreement, art. 10 n.º 5 names the prevailing evaluator while art. 15 n.º 1 b)
-(literal) requires an extraordinary evaluation. -/
+/-- Illustration of the wrong reference in art. 15 n.º 1 b) (n.º 5 of art. 10 instead of n.º 6):
+taken to the letter, it would add an extraordinary evaluation to a disagreement in an n.º 4 case,
+which art. 10 n.º 5 already settles. The finding is the wrong number, not this outcome. -/
 theorem art10n5_vs_art15n1b :
     let a : Superior := ⟨6, true⟩
     let b : Superior := ⟨6, false⟩
@@ -483,8 +491,9 @@ def DirTimeline.compliant (term : Date) (t : DirTimeline) : Prop :=
   t.report ≤ reportDeadline term ∧ t.report ≤ t.notification ∧ t.notification ≤ discussionDeadline term ∧
   t.notification + hearingBusinessDays ≤ t.hearingEnd
 
-/-- Finding: if the report is sent on the last day allowed by art. 20 n.º 1, the procedure cannot end by the art. 18
-n.º 1 deadline (reading "ter lugar" as completion). -/
+/-- Finding that depends on the reading: if «ter lugar» (art. 18 n.º 1) means to be completed and
+the report is sent on the last day allowed by art. 20 n.º 1, the procedure cannot end by the art. 18
+deadline. If it means to begin, with the report, the two articles agree. -/
 theorem art18_deadline_unmeetable (term : Date) (t : DirTimeline)
     (hc : t.compliant term) (hlast : t.report = reportDeadline term) :
     art18Deadline term < t.hearingEnd := by
