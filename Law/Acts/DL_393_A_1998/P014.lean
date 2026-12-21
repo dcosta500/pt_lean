@@ -46,12 +46,15 @@ import Law.Common
   "0,01 pontos percentuais" is 10.
 
 ## Findings
-* Base LXVIII n.º 1 a) keeps the caução «em vigor até um ano após a data do Termo da Concessão», while n.º 6 lets
-  the concessionária lift it «dentro do prazo de um ano a contar da data do Termo». Read literally, on any month of
-  that year the caução is both required to stay in force and withdrawable (`caucao_withdrawal_conflict`); this also
-  defeats Base LXXXII n.ºs 2 and 5 (works paid from the caução; claims within 11 months of the Termo):
-  `caucao_withdrawable_before_claim_deadline`. Depends on reading "dentro do prazo de um ano" as "at any time within
-  that year" (the natural reading); it disappears only if n.º 6 is read as "after one year".
+* Base LXVIII n.ºs 1 a) and 6: depends on the reading. The caução «manter-se-á em vigor até um ano
+  após a data do Termo da Concessão», and it «poderá ser levantada pela Concessionária dentro do
+  prazo de um ano a contar da data do Termo da Concessão».
+  - n.º 6 allows the withdrawal at any time within that year: in each of its months the caução must
+    stay in force and can be withdrawn (`caucao_withdrawal_conflict`), even while the Concedente can
+    still claim (Base LXXXII n.º 5, 11 months) and have the works paid from it (n.º 2)
+    (`caucao_withdrawable_before_claim_deadline`).
+  - n.º 6 allows the withdrawal only once the year of n.º 1 a) has passed, as the use of the caução
+    in Base LXXXII n.ºs 2 and 5 suggests. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Base LXVIII n.º 3 refers to fines unpaid «nos termos do n.º 3 da base LXXV»; the non-payment rule is n.º 4 of that
@@ -64,8 +67,11 @@ import Law.Common
   day 104 at the maximum per-day rates (`delay_ceiling_reached_day_104`).
 * Base LXXVII n.º 4 cites «o número da base IX» with the number missing (drafting slip); the concession end date is
   a parameter.
-* Left out: Base LXII n.º 4 and Base LXXVIII n.ºs 1–4, 7 (responsibility, cure procedure of Base LXXIX), Base LXXXV
-  n.ºs 3, 5–6, 9, 11 (negotiation in good faith, contract values, menu of modalities), Base LXXXIX n.ºs 5, 6, 8, 9.
+
+## Left out
+* Base LXII n.º 4 and Base LXXVIII n.ºs 1–4, 7 (responsibility, cure procedure of Base LXXIX), Base
+  LXXXV n.ºs 3, 5–6, 9, 11 (negotiation in good faith, contract values, menu of modalities), Base
+  LXXXIX n.ºs 5, 6, 8, 9.
 -/
 
 namespace Law.Acts.DL_393_A_1998.P014
@@ -244,8 +250,9 @@ theorem caucao_ge_floor (ls : List Lanco) : caucaoFloor * unit ≤ caucao ls := 
 /-- Note: n.º 7 is not floored; with 40 000 000 000$00 of assets and no CPI change the caução is 400 000 000$00. -/
 theorem n7_can_fall_below_floor : (caucaoN7 40000000000 1 1).1 < caucaoFloor * unit := by decide
 
-/-- FINDING: in every month of the year after the Termo, the caução is both required to stay in force (n.º 1 a)) and
-withdrawable by the concessionária (n.º 6). -/
+/-- Finding that depends on the reading: if n.º 6 allows the withdrawal at any time within the year
+after the Termo, in each of its months the caução must stay in force (n.º 1 a)) and can be
+withdrawn. If n.º 6 allows it only once that year has passed, there is no defect. -/
 theorem caucao_withdrawal_conflict (termo m : Nat) (h1 : termo ≤ m) (h2 : m ≤ termo + 12) :
     mustRemainInForce termo m = true ∧ mayWithdraw termo m = true := by
   simp [mustRemainInForce, mayWithdraw]; omega
@@ -383,8 +390,9 @@ theorem seizure_le_gap (u : Bool) (c w r : Esc) (hr : 0 ≤ r) :
     revenueSeizable u c w r ≤ max 0 (w - c) := by
   unfold revenueSeizable; simp only [Esc] at *; split <;> omega
 
-/-- FINDING (with Base LXVIII n.º 6): the concessionária may lift the caução in the very month of the Termo, while the
-Concedente still has 11 months to claim on the state of the assets, the works being paid from the caução. -/
+/-- The same finding, under the same reading of Base LXVIII n.º 6: the concessionária may lift the
+caução in the very month of the Termo, while the Concedente still has 11 months to claim on the
+state of the assets, the works being paid from the caução. -/
 theorem caucao_withdrawable_before_claim_deadline (termo : Nat) :
     mayWithdraw termo termo = true ∧ reversionClaimInTime termo (termo + 11) = true := by
   simp [mayWithdraw, reversionClaimInTime]

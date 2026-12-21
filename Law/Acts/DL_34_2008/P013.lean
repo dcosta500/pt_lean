@@ -48,12 +48,14 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
   cap of n.º 5 does not apply; the "nota referida na alínea d)" is read as the nota justificativa itself.
 
 ## Findings
-* `art13_exactly200_heavy_but_unlisted` (Anexo III art. 13 n.ºs 3 and 5): n.º 3 applies the aggravated table to a
-  company with «200 ou mais» filings in the previous year, but the annual list of n.º 5 names only those with «mais
-  de 200». A company with exactly 200 filings owes the aggravated fee yet is not on the list. n.ºs 4-5 also count
-  only «acções, procedimentos ou execuções», leaving out the «providências cautelares» counted in n.º 3
-  (`art13_injunctions_change_status`). Depends on reading the list as the means of identifying the companies (n.º 6
-  has the clerk check "mediante pesquisa no sistema informático", which may or may not rely on the list).
+* `art13_exactly200_heavy_but_unlisted` (Anexo III art. 13 n.ºs 3 and 5): n.º 3 applies the
+  aggravated table to a company with «200 ou mais» filings in the previous year, but the annual list
+  of n.º 5, made «Para efeitos do disposto no n.º 3», names only those with «mais de 200». A company
+  with exactly 200 filings owes the aggravated fee and is not on the list. The fee does not change:
+  by n.º 6 the clerk checks «mediante pesquisa no sistema informático» whether n.º 3 applies. That
+  n.ºs 4 and 5 leave out the «providências cautelares» of n.º 3 is not claimed: the word
+  «procedimentos» can cover them (`art13_injunctions_change_status` only shows what changes if it
+  does not).
 
 ## Left out
 Art. 4 n.º 1 / n.º 2 grounds other than h), j), n) are enumerated as tags (their conditions are qualitative).
@@ -310,8 +312,9 @@ precautionary measures, actions, procedures or enforcements in the previous year
 def heavyLitigant (commercialCompany : Bool) (filedPrevYear : Nat) : Bool :=
   commercialCompany && decide (200 ≤ filedPrevYear)
 
-/-- Source: DL 34/2008 [anexo3] art. 13 n.º 5 (vigor 2011-05-13). The annual Ministry of Justice list: commercial
-companies that filed more than 200 actions, procedures or enforcements (precautionary measures not counted). -/
+/-- Source: DL 34/2008 [anexo3] art. 13 n.º 5 (vigor 2011-05-13). The annual Ministry of Justice
+list: commercial companies that filed more than 200 actions, procedures or enforcements. Whether
+«procedimentos» covers the precautionary measures is left to the caller. -/
 def onAnnualList (commercialCompany : Bool) (actionsProcsEnforcements : Nat) : Bool :=
   commercialCompany && decide (200 < actionsProcsEnforcements)
 
@@ -335,8 +338,9 @@ the annual list (n.º 5). -/
 theorem art13_exactly200_heavy_but_unlisted :
     heavyLitigant true 200 = true ∧ onAnnualList true 200 = false := by decide
 
-/-- Finding (same articles): precautionary measures count for n.º 3 but not for the n.º 5 list, so a company with
-150 actions and 60 precautionary measures is a heavy litigant and still off the list. -/
+/-- Not claimed as a finding: only if «procedimentos» in n.º 5 does not cover the precautionary
+measures, a company with 150 actions and 60 of those measures is a heavy litigant and still off the
+list. -/
 theorem art13_injunctions_change_status :
     heavyLitigant true (150 + 60) = true ∧ onAnnualList true 150 = false := by decide
 

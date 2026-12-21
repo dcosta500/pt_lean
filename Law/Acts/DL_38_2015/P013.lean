@@ -40,11 +40,14 @@ import Law.Common
 * Judgment facts ("devidamente instruída", "preponderantes", "circunstâncias excecionais", ...) are `Bool` inputs.
 
 ## Findings
-* 61 n.º 4 vs n.º 5 (and n.º 1 a)): the automatic grant of n.º 4 needs that no other request "com o mesmo objeto ou
-  finalidade" was received, while the competition of n.º 5 opens only for "um idêntico pedido" (n.º 1 a): "mesmo
-  objeto e finalidade"). A competing request that shares the object but not the purpose (or vice versa) blocks the
-  grant but triggers no competition, and no other paragraph decides the case: `art61_gap`. Depends on reading
-  "ou" in n.º 4 as disjunctive (if it is a slip for "e", the gap disappears: `art61_no_gap_if_conjunctive`).
+* 61 n.ºs 4 and 5: depends on the reading. The grant of n.º 4 needs that «não for recebido outro
+  pedido com o mesmo objeto ou finalidade»; the competition of n.º 5 opens for «um idêntico pedido
+  de atribuição de título».
+  - «ou» is disjunctive: a request that shares the object but not the purpose (or the reverse)
+    blocks the grant and opens no competition, and no other number decides the case (`art61_gap`).
+  - «ou» stands for «e», as in n.º 1 a), which calls for requests «com o mesmo objeto e finalidade»:
+    only an identical request blocks the grant. No defect (`art61_no_gap_if_conjunctive`).
+  The two readings agree whenever the first one gives an answer (`art61_readings_agree`).
 
 ## Notes (not findings)
 * 17 n.º 1 opens with "Findos os procedimentos referidos no número anterior", but it is n.º 1; it means art. 16. And
@@ -56,9 +59,11 @@ import Law.Common
   n.º 1 (authorisation) (`research_meets_both`); art. 57 is read as the special rule.
 * 31 n.º 1: a proposal that is neither well-founded, nor for a public plan, nor manifestly unlawful has no branch
   (`Art31Outcome.noRule`); the improvement procedure is presumably the general one. Left open.
-* Left out: the contents of despachos (12 n.º 1, 22 n.º 1, 31 n.º 2), the material contents of the final parecer
-  (14 n.º 6), the composition of the comissão consultiva (14 n.º 2), and the references to DL 232/2007, which are not
-  read here.
+
+## Left out
+* The contents of despachos (12 n.º 1, 22 n.º 1, 31 n.º 2), the material contents of the final
+  parecer (14 n.º 6), the composition of the comissão consultiva (14 n.º 2), and the references to
+  DL 232/2007, which are not read here.
 -/
 
 namespace Law.Acts.DL_38_2015.P013
@@ -531,10 +536,12 @@ def art61FinalConj (objectionsUpheld : Bool) (others : List OtherRequest) : Art6
   else if others.any (fun r => r.sameObject && r.samePurpose) then .competition
   else .granted
 
-/-- Finding: a request with the same object but a different purpose blocks the grant (n.º 4) and opens no
-competition (n.º 5). -/
+/-- Finding that depends on the reading: if «ou» in n.º 4 is disjunctive, a request with the same
+object but a different purpose blocks the grant and opens no competition (n.º 5). If it stands for
+«e», there is no defect (`art61_no_gap_if_conjunctive`). -/
 theorem art61_gap : art61Final false [⟨true, false⟩] = none := rfl
 
+/-- Under the second reading, the same request does not block the grant. -/
 theorem art61_no_gap_if_conjunctive : art61FinalConj false [⟨true, false⟩] = .granted := rfl
 
 /-- The two readings agree whenever the literal one gives an answer. -/

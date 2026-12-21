@@ -38,6 +38,13 @@ import Law.Profissoes.Ordens
   office holders (n.º 2). That the criminal period runs from the practice is a reading.
 
 ## Notes (not findings)
+* `roll_complaints_due_before_lawful_mesa` and `roll_complaint_due_before_lists_close` were listed
+  as a finding, which is withdrawn, because the Estatuto has another wording: by Lei 157/2015 art. 2
+  it «passa a ter a redação constante do anexo I à presente lei». The DB still prints arts. 33 and
+  37 in the wording of 2011, where the «mesa eleitoral» decides the complaints on the rolls «no
+  prazo de 4 dias» and can be constituted «até cinco dias antes da data das eleições ou do
+  referendo». In the annex I of Lei 157/2015, art. 53 n.º 2 (vigor 2024-03-01), the complaint goes
+  to the «comissão eleitoral».
 * `[decreto]` art. 2 has two paragraphs numbered "3" (DB text as published); the second is encoded as the mandate
   rule. The article is a 1999 transitional rule whose commission has long been spent; formalized as written.
 * The DB gives art. 25 a vigor date of 2027-07-27, after the snapshot; cited as shown.
@@ -47,13 +54,7 @@ import Law.Profissoes.Ordens
   the general assembly's plan-and-budget deadline (15 December) every year (`ar_before_ag_plan`).
 
 ## Findings
-* `roll_complaints_due_before_lawful_mesa` (art. 33 n.º 2 with art. 37 n.º 2): complaints on the electoral rolls go to
-  "a mesa eleitoral", which "deve decidir da reclamação no prazo de 4 dias", i.e. at the latest 26 days before the
-  election; but art. 37 n.º 2 lets the mesas be constituted "até cinco dias antes da data das eleições", with "um
-  elemento de cada lista concorrente", and the lists close only 30 days before (art. 44 n.º 2). For every compliant
-  posting of the rolls, a timely complaint can fall due before the candidacies close
-  (`roll_complaint_due_before_lists_close`) and every decision falls due before a mesa constituted on the last lawful
-  day exists. Depends on reading "mesa eleitoral" in art. 33 as the body composed under art. 37.
+None.
 
 ## Left out
 Art. 12 n.ºs 4-5; art. 13 n.º 5-7 content other than the dates; art. 15 n.º 4 and art. 21 n.º 2, art. 22 n.º 2
@@ -371,18 +372,21 @@ def candidacyStands (holiday : Date → Bool) (r : Regularisation) : Bool :=
 
 def rejectionOnTime (r : Regularisation) : Bool := decide (r.rejectionHours ≤ 24)
 
-/-! ### Finding: roll complaints vs the composition of the mesa -/
+/-! ### Roll complaints vs the composition of the mesa (not a finding, see Notes) -/
 
-/-- Even a complaint filed the day after a rolls posting made 45 days before is due for decision 40 days before
-the election, ten days before the candidacies (and so the competing lists that must sit in the mesa) close. -/
+/-- Not a finding, because Lei 157/2015 art. 2 replaced the wording of the Estatuto: even a
+complaint filed the day after a rolls posting made 45 days before is due for decision 40 days before
+the election, ten days before the candidacies (and so the competing lists that must sit in the mesa)
+close. -/
 theorem roll_complaint_due_before_lists_close (posting complaint election : Date)
     (hp : posting.toDays + 45 = election.toDays) (hc : complaint.toDays = posting.toDays + 1) :
     rollsPostedOk posting election = true ∧ rollComplaintTimely posting complaint = true ∧
     rollComplaintDecisionDue complaint + 30 < election.toDays := by
   simp [rollsPostedOk, rollComplaintTimely, rollComplaintDecisionDue, atLeastDaysBefore]; omega
 
-/-- Every decision on a timely roll complaint is due at least 26 days before the election, i.e. before a mesa
-constituted on the last day art. 37 n.º 2 allows (5 days before) exists. -/
+/-- Not a finding, for the same reason: every decision on a timely roll complaint is due at least 26
+days before the election, i.e. before a mesa constituted on the last day art. 37 n.º 2 allows (5
+days before) exists. -/
 theorem roll_complaints_due_before_lawful_mesa (posting complaint constituted election : Date)
     (hp : rollsPostedOk posting election = true) (hc : rollComplaintTimely posting complaint = true)
     (hm : constituted.toDays + 5 = election.toDays) :

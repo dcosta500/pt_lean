@@ -54,11 +54,14 @@ caução 10 %), 61 (exploration caução 3 %, use and refund), 63 (caducidade, 1
   30 days of art. 75 n.º 2 is read as not blocking the 45-day effect.
 
 ## Findings
-* Art. 37 n.º 6 b) lets the caução be withdrawn when "Não tenha sido atribuída licença ao candidato", while
-  n.º 7 a)/b) forfeit it on "A não admissão da candidatura" / "A exclusão do candidato": a non-admitted or
-  excluded candidate also has no licence, so both rules apply (`caucao37_conflict`). Depends on reading n.º 6 b)
-  literally (any candidate without a licence); restricting it to candidates who reached the end of the
-  procedure (lex specialis, `caucao37Resolved`) removes the conflict.
+* Art. 37 n.ºs 6 b) and 7: depends on the reading. The caução can be withdrawn when «Não tenha sido
+  atribuída licença ao candidato», and n.º 7 «Implica a perda da caução» in the cases of a) to d),
+  among them the candidacy that is not admitted, the exclusion of the candidate and the withdrawal
+  of the candidacy.
+  - n.º 6 b) covers every candidate without a licence: those three cases are in both numbers
+    (`caucao37_conflict`).
+  - n.º 7 is the special rule for its cases, and n.º 6 b) is for whoever reached the end of the
+    procedure without a licence. No defect (`caucao37Resolved`, `caucao37_resolved_disjoint`).
 
 ## Left out
 Art. 3 other definitions (classificatory, no decidable threshold), the content of art. 36 / 49 documents,
@@ -331,7 +334,9 @@ def caucao37Withdrawable (f : Fate) : Bool :=
 def caucao37Forfeited (f : Fate) : Bool :=
   f == .candidacyNotAdmitted || f == .candidateExcluded || f == .projectNotPresented || f == .withdrew
 
-/-- Finding: non-admitted and excluded candidates fall under both n.º 6 b) and n.º 7. -/
+/-- Finding that depends on the reading: if n.º 6 b) covers every candidate without a licence, those
+not admitted, excluded or withdrawn fall under both n.º 6 b) and n.º 7. If n.º 7 is the special
+rule, there is no defect (`caucao37Resolved`). -/
 theorem caucao37_conflict :
     (caucao37Withdrawable .candidacyNotAdmitted && caucao37Forfeited .candidacyNotAdmitted) = true ∧
     (caucao37Withdrawable .candidateExcluded && caucao37Forfeited .candidateExcluded) = true ∧

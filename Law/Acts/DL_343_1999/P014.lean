@@ -12,8 +12,6 @@ import Law.Common
 * art. 118 n.ºs 1 to 4 — appeal routes, 20 working days to appeal, standing, two months to decide;
 * art. 122 n.º 3 — inspection service commissions (3 years, renewals).
 
-Triaged: art. 133 (spent: extension that ran until 2003-09-30).
-
 ## Modelling choices and readings
 * Day counts are plain naturals counted by the caller from the stated trigger; dates are reduced to day numbers with
   `Date.toDays`. "Dias úteis" (art. 118) are counted by the caller (no calendar is applied here).
@@ -45,11 +43,18 @@ Triaged: art. 133 (spent: extension that ran until 2003-09-30).
   encoded beyond the substitution order.
 
 ## Findings
-* `art109_byelection_window_unsatisfiable`: art. 109 n.º 2 orders, on a declared vacancy, «nova eleição, nos termos
-  dos artigos anteriores»; the only timing rule there (art. 103 n.º 3) requires the election «dentro dos 30 dias
-  anteriores à vacatura». An election held after the vacancy can never satisfy it, so a by-election has no lawful
-  date and no deadline. Depends on reading «vacatura» in art. 103 n.º 3 as including the vacancy declared under
-  art. 109 n.º 2 (otherwise the by-election simply has no deadline at all).
+* Art. 109 n.º 2: depends on the reading. On a declared vacancy it orders «nova eleição, nos termos
+  dos artigos anteriores», and the only timing rule there is art. 103 n.º 3: «A eleição tem lugar
+  dentro dos 30 dias anteriores à vacatura dos cargos».
+  - That window also applies to the vacancy declared under art. 109 n.º 2: an election held after
+    the vacancy never meets it, so the by-election has no lawful date
+    (`art109_byelection_window_unsatisfiable`).
+  - «nos termos dos artigos anteriores» brings only the rules that fit the case, and the window is
+    that of the normal end of the term: the by-election can be held. The text then gives no deadline
+    for it. No theorem encodes this reading.
+
+## Left out
+* Art. 133 (spent: extension that ran until 2003-09-30).
 -/
 
 namespace Law.Acts.DL_343_1999.P014
@@ -209,8 +214,10 @@ def inOffice (today : Nat) (successorTakesOffice : Option Nat) : Bool :=
   | none => true
   | some t => decide (today < t)
 
-/-- **Finding.** A by-election after a vacancy declared under art. 109 n.º 2 (election day `e ≥ vac`) can never meet
-the art. 103 n.º 3 window, whatever the announcement date. -/
+/-- Finding that depends on the reading: if the window of art. 103 n.º 3 also applies to a vacancy
+declared under art. 109 n.º 2, a by-election held after it (`vac ≤ e`) never meets the window,
+whatever the announcement date. If the window is only that of the normal end of the term, the
+by-election can be held. -/
 theorem art109_byelection_window_unsatisfiable (ann e vac : Nat) (h : vac ≤ e) :
     ¬ electionTimely ann e vac := by
   unfold electionTimely; omega
