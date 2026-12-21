@@ -36,17 +36,21 @@ Triaged: none.
 * Time limits in days (arts. 11, 13, 24, 32, 34) are counted as calendar days; the article does not say otherwise.
 
 ## Findings
-* Arts. 14 n.º 4 and 36 n.º 4: the penalty is "a subtrair ao valor da terceira prestação", but the annual
-  modality is paid in two tranches (art. 13 n.º 1 a): 60 % + 40 %; art. 34 n.º 1 a): 70 % + 30 %), and art. 44 n.º 4
-  (read in this session) also knows only a "segunda prestação". Read literally, the penalty has nothing to be
-  subtracted from and is inoperative: `art14_penalty_inoperative`, `art36_penalty_inoperative`. Art. 24 n.º 6 (PAI)
-  correctly subtracts from the second tranche (`art24_penalty_bites`).
+* `art14_penalty_inoperative`, `art36_penalty_inoperative` (arts. 14 n.º 4 and 36 n.º 4): the
+  penalty is «a subtrair ao valor da terceira prestação», but the annual modality has no third
+  instalment: it is paid in two (art. 13 n.º 1 a): 60 % + 40 %; art. 34 n.º 1 a): 70 % + 30 %), and
+  art. 44 n.º 4 also speaks of the «segunda prestação». Only the reference is wrong: the articles
+  order the penalty, so it is not without effect. Art. 24 n.º 6 (PAI), which subtracts it from the
+  second tranche, has no such slip (`art24_penalty_bites`).
 * Art. 30: bands "até 1000", "mais de 1000 e menos de 5000", "mais de 5000" leave an establishment with exactly
   5000 students without a formula: `art30_gap_iff`.
-* Arts. 9 n.º 1 b), c), n.º 2 a), b) and 10 n.º 1 b), c), n.º 2 a), b): Equação 1 is defined as
-  "RDN x (...) + Equação 2" and then VB = Equação 1 + Equação 2, so read literally Equação 2 is counted twice
-  (`literal_counts_eq2_twice`); art. 9 n.º 1 a) has no such addend. In art. 10 n.º 1 a) Equação 1 even contains
-  "+ Equação 1 + Equação 2", an equation with no solution unless the other terms cancel (`art10_1a_circular`).
+* `literal_counts_eq2_twice`, `art10_1a_circular`: the definition of Equação 1 has an addend too
+  many. In arts. 9 n.º 1 b), c), n.º 2 a), b) and 10 n.º 1 b), c), n.º 2 a), b) it ends in «+
+  Equação 2», and in art. 10 n.º 1 a) in «+ Equação 1 + Equação 2». Only the formula of Equação 1 is
+  wrong: the base value is «VB (valor base) = Equação 1 + Equação 2», RDN2 is the «remanescente da
+  aplicação da equação 1», and that remainder «é distribuído através da aplicação da equação 2». So
+  Equação 2 counts once in the support, and the formula of art. 10 n.º 1 a) has a solution without
+  the extra addends. Art. 9 n.º 1 a) has none.
 
 ## Notes (not findings)
 * Eq. 1 is not normalized: the regional ratios can exceed 1, so the sum of Eq. 1 amounts can exceed RDN and RDN2
@@ -191,7 +195,9 @@ def baseComponent (id : Cents) (a : Applicant) : Cents :=
 def vb (id : Cents) (r : Round) (a : Applicant) : Cents :=
   baseComponent id a + eq1 r a + eq2 r a
 
-/-- Source: Portaria 1230/2006 [anexo] art. 10 n.os 1 e 2 (vigor 2020-12-15). Annual VB, literal text: in b), c) and n.º 2 Equação 1 itself ends in "+ Equação 2", then VB adds Equação 2 again. -/
+/-- Source: Portaria 1230/2006 [anexo] art. 10 n.os 1 e 2 (vigor 2020-12-15). Annual VB with the
+slip of the text kept: in b), c) and n.º 2 Equação 1 itself ends in "+ Equação 2", then VB adds
+Equação 2 again. `vb` is the amount without the slip. -/
 def vbLiteral (id : Cents) (r : Round) (a : Applicant) : Cents :=
   let e1 := match a.cat with
     | .prevSupported => eq1 r a
@@ -204,6 +210,8 @@ def rdnOf (dotacao : Cents) (bases : List Cents) : Cents := dotacao - bases.fold
 /-- Source: Portaria 1230/2006 [anexo] art. 9 n.º 1 a) ii) (vigor 2020-12-15). Phase ii/iii: RDN2 is what is left after Equação 1. -/
 def rdn2Of (rdn : Cents) (eq1s : List Cents) : Cents := rdn - eq1s.foldl (· + ·) 0
 
+/-- Finding: the «+ Equação 2» at the end of Equação 1 is an addend too many; keeping it would add
+Equação 2 twice. The phases of arts. 9 and 10 show that it counts once (`vb`). -/
 theorem literal_counts_eq2_twice (id : Cents) (r : Round) (a : Applicant)
     (h : a.cat ≠ .prevSupported) : vbLiteral id r a = vb id r a + eq2 r a := by
   cases hc : a.cat <;> simp_all [vbLiteral, vb] <;> omega
@@ -212,7 +220,9 @@ theorem literal_agrees_9_1_a (id : Cents) (r : Round) (a : Applicant)
     (h : a.cat = .prevSupported) : vbLiteral id r a = vb id r a := by
   simp [vbLiteral, vb, h]
 
-/-- Art. 10 n.º 1 a): "Equação 1 = RDN x (...) + Equação 1 + Equação 2" can only hold if the other terms cancel. -/
+/-- Finding: in art. 10 n.º 1 a) the «+ Equação 1 + Equação 2» at the end of Equação 1 is an addend
+too many; kept as written, it would hold only if the other terms cancel. Without it the formula is
+the one of art. 9 n.º 1 a). -/
 theorem art10_1a_circular (x e1 e2 : Int) (h : e1 = x + e1 + e2) : x + e2 = 0 := by omega
 
 /-- A sole applicant whose region has youth unemployment 1.5 × the national rate gets Eq. 1 above RDN. -/
@@ -380,11 +390,14 @@ def art14Penalty (paid12 executed : Cents) : Cents :=
     (if paid12 * 5 / 100 < 10000 then 0 else paid12 * 5 / 100)
   else 0
 
-/-- Source: Portaria 1230/2006 [anexo] art. 14 n.º 4 (vigor 2013-01-12). The penalty is subtracted from the third payment (index 2). -/
+/-- Source: Portaria 1230/2006 [anexo] art. 14 n.º 4 (vigor 2013-01-12). The penalty is subtracted
+from the third payment (index 2), as the text says; the annual modality has only two. -/
 def art14Apply (tranches : List Cents) (paid12 executed : Cents) : List Cents :=
   subAt tranches 2 (art14Penalty paid12 executed)
 
-/-- Source: Portaria 1230/2006 [anexo] art. 36 n.os 4 e 5 (vigor 2013-01-12). PAE: same 5 % penalty on the first two payments, subtracted from the third, 100 € floor. -/
+/-- Source: Portaria 1230/2006 [anexo] art. 36 n.os 4 e 5 (vigor 2013-01-12). PAE: same 5 % penalty
+on the first two payments, subtracted from the third, as the text says (the annual modality has only
+two); 100 € floor. -/
 def art36Apply (tranches : List Cents) (paid12 executed : Cents) : List Cents :=
   subAt tranches 2 (art14Penalty paid12 executed)
 
@@ -397,17 +410,19 @@ def art24Apply (tranches : List Cents) (firstPaid executed : Cents) (acquisition
     else 0
   subAt tranches 1 pen
 
-/-- Finding: with the two tranches of art. 13 n.º 1 a), the art. 14 penalty, although positive, changes nothing. -/
+/-- Finding: art. 14 n.º 4 subtracts the penalty from a third instalment, and art. 13 n.º 1 a) has
+only two. Only the reference is wrong: the theorem shows what its letter would give, not that the
+penalty has no effect. -/
 theorem art14_penalty_inoperative (t1 t2 paid12 executed : Cents) :
     art14Apply [t1, t2] paid12 executed = [t1, t2] := rfl
 
 theorem art14_penalty_positive : art14Penalty 1000000 0 = 50000 := by decide
 
-/-- Finding: same for PAE (art. 34 n.º 1 a) has two tranches). -/
+/-- Finding: same wrong reference in art. 36 n.º 4 (PAE); art. 34 n.º 1 a) has two instalments. -/
 theorem art36_penalty_inoperative (t1 t2 paid12 executed : Cents) :
     art36Apply [t1, t2] paid12 executed = [t1, t2] := rfl
 
-/-- Contrast: the PAI rule does reduce the second tranche. -/
+/-- Contrast: art. 24 n.º 6 (PAI) refers to the second tranche, which exists. -/
 theorem art24_penalty_bites : art24Apply [600000, 400000] 600000 0 false = [600000, 370000] := by decide
 
 /-- The interim report (due 15 Oct) precedes the second-tranche deadline (31 Dec), so at interim time the

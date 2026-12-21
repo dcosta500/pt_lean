@@ -55,11 +55,16 @@ import Law.Prazos.Counting
 * Judgement facts (DGEG heard, "maior adequação", compliance with DL 23/2010 art. 3.º) are `Bool` inputs.
 
 ## Findings
-* Art. 17 n.º 1-2: n.º 1 runs 30 days "a contar da data de atribuição da respetiva licença de exploração"; n.º 2
-  (counted from the start of the platform) covers only installations licensed "à data da entrada em vigor da
-  presente portaria". An installation licensed after entry into force but more than 30 days before the platform
-  starts has a registration deadline that expires before the platform exists: `art17_deadline_before_platform`.
-  Depends on reading n.º 1 literally (no implied "or from the start of the platform, if later").
+* `art17_deadline_before_platform`: depends on the reading. Art. 17 n.º 1 gives 30 days «a contar da
+  data de atribuição da respetiva licença de exploração»; n.º 2 gives 30 days «após a entrada em
+  funcionamento da plataforma» to installations already licensed «à data da entrada em vigor da
+  presente portaria».
+  - If n.º 1 also applies before the platform exists, an installation licensed after the entry into
+    force but more than 30 days before the platform starts has a deadline that ends before it can
+    register.
+  - If the deadline of n.º 1 supposes a working platform, and n.º 2 is the rule for the period
+    before it, that installation has 30 days from the start of the platform. No defect. No theorem
+    encodes this reading.
 
 ## Notes (not findings)
 * `art10_small_above_large`: during the at most 120 months of prorogation (240 - 120, arts. 10 n.º 2 and 13 n.º 3)
@@ -458,8 +463,9 @@ def regDeadline (c : RegCase) (licenceDay platformDay : Nat) : Nat :=
   | .licensedAtEntry => platformDay + 30
   | .ceasedBeforePlatform => platformDay + 15
 
-/-- Finding: a plant licensed after entry into force but more than 30 days before the platform starts must
-register before the platform exists. -/
+/-- Finding that depends on the reading: if art. 17 n.º 1 also applies before the platform exists, a
+plant licensed after entry into force but more than 30 days before the platform starts must register
+before it exists. If n.º 2 is the rule for that period, there is no defect. -/
 theorem art17_deadline_before_platform (entry licence platform : Nat) (c : Bool)
     (h1 : entry < licence) (h2 : licence + 30 < platform) :
     regDeadline (regCase licence entry c) licence platform < platform := by

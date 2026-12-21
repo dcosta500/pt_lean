@@ -47,13 +47,14 @@ import Law.Prazos.Counting
   they differ only there (`tolerance_readings_differ`).
 
 ## Findings
-* art. 20 n.º 6: the pro rata of tier 2 is triggered only when its requests "exceda a dotação
-  orçamental prevista para a medida". Read literally (the 6 M€ of art. 16 n.º 1), it ignores the up
-  to 1 M€ already given to tier 1, so tier 1 + tier 2 can commit 7 M€ against a 6 M€ dotação
-  (`literal_total_le_7M`, `literal_overcommits`), whereas art. 16 n.º 2 allows payments only "até ao
-  limite máximo da dotação orçamental". Under the reading "dotação still available" the total never
-  exceeds 6 M€ (`intended_within_dotacao`). Depends on reading "prevista para a medida" as the
-  art. 16 n.º 1 amount.
+* `literal_total_le_7M`, `literal_overcommits`, `intended_within_dotacao`: depends on the reading.
+  By art. 20 n.º 6 the pro rata of tier 2 applies when the requests exceed «a dotação orçamental
+  prevista para a medida». Art. 16 n.º 1 gives the measure 6 M€, and n.º 2 allows a revision of the
+  support only «até ao limite máximo da dotação orçamental».
+  - If that dotação is the full 6 M€ of art. 16 n.º 1, it ignores the up to 1 M€ already given to
+    tier 1, and tiers 1 and 2 can commit 7 M€ against 6 M€ (`literal_overcommits`).
+  - If it is the dotação still available after tier 1, the total never exceeds 6 M€
+    (`intended_within_dotacao`). No defect.
 
 ## Notes (not findings)
 * Storage support threshold: the 15 000 € cap binds exactly when litres × days ≥ 9 375 000
@@ -310,8 +311,9 @@ theorem literal_total_le_7M (cs : List Cand) :
 def overcommitExample : List Cand :=
   List.replicate 100 ⟨true, 0, 1000000⟩ ++ List.replicate 400 ⟨false, 0, 1500000⟩
 
-/-- FINDING (art. 20 n.º 6): read literally, 7 M€ are committed against the 6 M€ dotação; the
-intended reading pays tier 2 only the 5 M€ left. -/
+/-- Finding that depends on the reading: if the dotação of art. 20 n.º 6 is the full 6 M€, 7 M€ are
+committed against 6 M€. If it is what is left after tier 1, tier 2 gets only the 5 M€ left and there
+is no defect. -/
 theorem literal_overcommits :
     allocateLiteral overcommitExample = (100000000, 600000000, 0) ∧
     allocate overcommitExample = (100000000, 500000000, 0) := by

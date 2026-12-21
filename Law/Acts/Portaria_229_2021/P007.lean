@@ -44,10 +44,13 @@ Triaged: none.
 * 15 n.º 6 (automatic adjustment to legislated values) is not modelled: the values are the current DB text.
 
 ## Findings
-* 15 n.º 1 / n.º 3: the reduced fee covers children «a partir dos 6 anos e com menos de 12 anos», while the Council
-  measure fee applies «desde que o requerente tenha idade superior a 12 anos». A 12-year-old is in neither group, so
-  under a Council measure they pay the ordinary € 90 while a 13-year-old pays € 135/€ 180 and an 11-year-old € 45
-  (`doze_anos_lacuna`). Depends on reading age as completed years.
+* `doze_anos_lacuna`: depends on the reading. By 15 n.º 1 the reduced fee is for children «a partir
+  dos 6 anos e com menos de 12 anos»; by n.º 3 the fee of a Council measure applies «desde que o
+  requerente tenha idade superior a 12 anos».
+  - If age is counted in whole years, a 12-year-old is in neither group: under a Council measure
+    they pay the ordinary € 90, while a 13-year-old pays € 135/€ 180 and an 11-year-old € 45.
+  - If age is counted in days, whoever has passed the 12th birthday is over 12 and pays the fee of
+    n.º 3; only the birthday itself is left out. No theorem encodes this reading.
 
 ## Left out
 The amounts of the Regulamento Emolumentar dos Registos e Notariado (6 n.º 3, 10 n.º 3: input `irnFee`), the INCM
@@ -224,7 +227,9 @@ def visaFee (k : VisaKind) (age : Nat) (m : CouncilMeasure) : Cents :=
 def visaAppealFee (familyReunification : Bool) : Option Cents :=
   if familyReunification then none else some 7500
 
-/-- Finding: a 12-year-old escapes the Council-measure fee that applies from 13 and is outside the reduced bracket. -/
+/-- Finding that depends on the reading: if age is counted in whole years, a 12-year-old escapes the
+Council-measure fee that applies from 13 and is outside the reduced bracket. If it is counted in
+days, only the day of the 12th birthday is left out. -/
 theorem doze_anos_lacuna :
     visaFee .uniform 12 .lower = 9000 ∧ visaFee .uniform 12 .higher = 9000 ∧
     visaFee .uniform 13 .lower = 13500 ∧ visaFee .uniform 11 .higher = 4500 := by decide

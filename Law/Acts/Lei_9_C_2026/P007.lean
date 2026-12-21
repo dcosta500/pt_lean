@@ -52,12 +52,16 @@ import Law.Prazos.Counting
     ordinary hydric domain;
   - n.º 3 takes those zones out of the simplified regime, and the general one, which requires a
     title, applies: they have more control. No defect.
-* Art. 16 n.º 1 vs n.º 3: an owner's opposition empowers ICNF/OIGP to carry out the operations (n.º 1, and art. 15
-  n.º 5), yet «as oposições apresentadas pelos proprietários determinam a exclusão da respetiva parcela do concurso»
-  (n.º 3). An owner who opposes again in the concurso period removes his parcel from the concurso, so the
-  intervention n.º 1 authorises for opposing owners can only proceed outside the concurso (own means or the n.º 5
-  ajuste direto) (`opposing_owner_excluded_from_concurso`). Depends on reading n.º 3's opposition as open to every
-  owner, including those already in n.º 1.
+* `opposing_owner_excluded_from_concurso`: depends on the reading. By art. 16 n.º 1, «Caso o
+  proprietário se oponha ou não comunique a intenção de executar» the operations, ICNF or the OIGP
+  may carry them out; by n.º 3, «As oposições apresentadas pelos proprietários determinam a exclusão
+  da respetiva parcela do concurso».
+  - If the opposition of n.º 3 is open to every owner, including those already in n.º 1, an owner
+    who opposes again takes the parcel out of the concurso, and the intervention that n.º 1 allows
+    can only go ahead outside it.
+  - If n.º 1 is about opposing the execution and n.º 3 about opposing the concurso, or if the
+    exclusion only takes the parcel out of the concurso and leaves the power of n.º 1 as it is, the
+    two numbers deal with different things. No defect. No theorem encodes this reading.
 
 ## Notes
 * Art. 9 has no temporal condition, while art. 13 requires facts during the vigência of this law; with art. 20 n.º 1
@@ -410,6 +414,9 @@ def procedimentoAdmissivel (urgenciaAbsolutamenteInadiavel : Bool) : Procediment
   | .concursoArts155a161 => true
   | .ajusteDiretoArts112a127 => urgenciaAbsolutamenteInadiavel
 
+/-- Finding that depends on the reading: if art. 16 n.º 3 is open to the owners of n.º 1, an owner's
+opposition both empowers ICNF and takes the parcel out of the concurso. If the two oppositions are
+different things, there is no defect. -/
 theorem opposing_owner_excluded_from_concurso :
     icnfHabilitado (posicao (some ⟨⟨2026, 3, 20⟩, false, true⟩)) = true ∧ parcelaNoConcurso true = false := by
   decide

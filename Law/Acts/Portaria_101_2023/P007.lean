@@ -43,13 +43,21 @@ Triaged: none.
 * 17 n.º 5 b) i): registered stays between 90 % and 100 % of the estimate cause no adjustment (a tolerance band).
 
 ## Findings
-* 17 n.º 4 defines "receita líquida positiva" as «a diferença entre o custo total do evento e a soma das receitas»,
-  i.e. cost − revenue. Read literally, the n.º 3 reduction hits only loss-making events and never a profitable one
-  (`reducao_literal_nula_se_lucro`, `reducao_literal_positiva_se_prejuizo`, `reducao_leituras_opostas`).
-* 17 n.º 5 b): i) needs registered stays «superior ao limite mínimo», ii) «inferior ao limite mínimo». Exactly 50
-  stays (the matrix minimum) below 90 % of the estimate falls in neither, so the estimated support is kept untouched:
-  an event estimated at 7 200 stays keeps € 50 000 with 50 registered, but drops to € 5 000 with 51
-  (`revisao_lacuna_no_minimo`).
+* `reducao_literal_nula_se_lucro`, `reducao_literal_positiva_se_prejuizo`,
+  `reducao_leituras_opostas`: depends on the reading. By 17 n.º 3 the support is reduced by «10 % da
+  receita líquida positiva gerada», and by n.º 4 «entende-se por receita líquida positiva a
+  diferença entre o custo total do evento e a soma das receitas obtidas».
+  - If the difference is taken in the order of the words (cost − revenue, `receitaLiquidaLiteral`),
+    the reduction hits only loss-making events and never a profitable one.
+  - If «diferença entre» does not fix the order of the subtraction, «receita líquida positiva»
+    indicates that the cost is taken from the revenue (`receitaLiquidaEconomica`), and the reduction
+    applies to profitable events. No defect.
+* `revisao_lacuna_no_minimo` (17 n.º 5 b)): i) covers registered stays «superior ao limite mínimo de
+  dormidas» and ii) «Inferior ao limite mínimo de dormidas», so neither includes the exact minimum
+  of
+  50. Only the two sub-items leave the value out: the body of n.º 5 orders that «será revisto o
+  valor do apoio financeiro», and the matrix of 11 n.º 4 («De 50 a 299») gives a value for 50 stays.
+  The result `.mantido` for 50 stays is the output of the model, not an effect of the text.
 * 11 n.º 7: «Ao apoio financeiro apurado nos termos do número anterior acrescem as seguintes
   majorações», but n.ºs 5 and 6 are revoked, so the reference points to no text. Only the reference
   is wrong: the uplifts apply to the amount of the n.º 4 matrix, the natural target.
@@ -410,11 +418,13 @@ def libertacaoAdicionalPlano (transferidoAnterior libertadoBeneficiarios : Cents
 due by 30 April of the following year. -/
 def prazoRelatorioPlano (ano : Nat) : Date := ⟨ano + 1, 4, 30⟩
 
-/-- Source: Portaria 101/2023 [anexo] art. 17 n.º 4 (vigor 2026-10-17). Literal "receita líquida positiva": total
-cost minus the sum of revenues (ticketing, broadcasting rights, sponsorship, other financial support). -/
+/-- Source: Portaria 101/2023 [anexo] art. 17 n.º 4 (vigor 2026-10-17). "Receita líquida positiva"
+in the order of the words: total cost minus the sum of revenues (ticketing, broadcasting rights,
+sponsorship, other financial support). -/
 def receitaLiquidaLiteral (custoTotal receitas : Cents) : Cents := custoTotal - receitas
 
-/-- Intended reading (revenue minus cost). -/
+/-- The other reading of art. 17 n.º 4: revenue minus cost, as «receita líquida positiva» indicates.
+-/
 def receitaLiquidaEconomica (custoTotal receitas : Cents) : Cents := receitas - custoTotal
 
 /-- Source: Portaria 101/2023 [anexo] art. 17 n.º 3 (vigor 2026-10-17). Types a) and c): at closure, reduce by 10 % of
@@ -422,12 +432,13 @@ positive net revenue, at most 50 % of the amount awarded. Parametrised by the ne
 def reducao (liq : Cents) (atribuido : Cents) : Cents :=
   if liq > 0 then min (pctOf liq 10) (pctOf atribuido 50) else 0
 
-/-- Finding: on the literal definition a profitable event (revenue ≥ cost) is never reduced. -/
+/-- Finding that depends on the reading: if art. 17 n.º 4 is cost − revenue, a profitable event
+(revenue ≥ cost) is never reduced. If it is revenue − cost, there is no defect. -/
 theorem reducao_literal_nula_se_lucro (c r a : Int) (h : r ≥ c) :
     reducao (receitaLiquidaLiteral c r) a = 0 := by
   unfold reducao receitaLiquidaLiteral; simp only [Cents] at *; rw [if_neg (by omega)]
 
-/-- …while a loss-making event is reduced. -/
+/-- …while, on the same cost − revenue reading, a loss-making event is reduced. -/
 theorem reducao_literal_positiva_se_prejuizo (c r a : Int) (h : c ≥ r + 10) (ha : a ≥ 2) :
     reducao (receitaLiquidaLiteral c r) a > 0 := by
   unfold reducao receitaLiquidaLiteral pctOf
@@ -453,9 +464,10 @@ inductive Revisao where
   | resolucao               -- resolution of the Termo (art. 16)
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 101/2023 [anexo] art. 17 n.º 5 (vigor 2026-10-17). a) more stays than estimated → matrix on
-registered stays (subject to budget); b) i) below 90 % of the estimate and above the minimum → matrix on registered
-stays; ii) below the minimum → resolution; otherwise unchanged. Amounts are the matrix (n.º 4) values. -/
+/-- Source: Portaria 101/2023 [anexo] art. 17 n.º 5 (vigor 2026-10-17). a) more stays than estimated
+→ matrix on registered stays (subject to budget); b) i) below 90 % of the estimate and above the
+minimum → matrix on registered stays; ii) below the minimum → resolution. Every other case, the
+exact minimum included, gives `.mantido`: that is the default of the model. -/
 def revisaoDormidas (estimadas registadas : Nat) (disponibilidadeOrcamental : Bool) : Revisao :=
   if registadas > estimadas then
     (if disponibilidadeOrcamental then .novoApoio (matrizDormidas registadas) else .mantido)
@@ -463,8 +475,9 @@ def revisaoDormidas (estimadas registadas : Nat) (disponibilidadeOrcamental : Bo
   else if registadas < dormidasMinimas then .resolucao
   else .mantido
 
-/-- Finding: exactly the minimum (50) registered stays falls through both b) i) and b) ii), keeping the estimated
-bracket, while 51 stays drops to the lowest bracket and 49 terminates. -/
+/-- Finding: neither b) i) nor b) ii) of art. 17 n.º 5 includes exactly the minimum of 50 registered
+stays; 51 fall in i) and 49 in ii). The support does not stay intact at 50: the body of n.º 5 orders
+the revision and the matrix has a value for 50; `.mantido` is only the default of the model. -/
 theorem revisao_lacuna_no_minimo :
     revisaoDormidas 7200 50 true = .mantido ∧ matrizDormidas 7200 = 5000000 ∧
     revisaoDormidas 7200 51 true = .novoApoio 500000 ∧

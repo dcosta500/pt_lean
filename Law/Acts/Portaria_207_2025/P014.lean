@@ -36,11 +36,15 @@ proof document for favourable decisions, reclamação within 15 working days).
   comparable to each other.
 
 ## Findings
-* Art. 7 n.º 2 with n.º 4: an impediment arising more than two working days after receipt of the convocation (any
-  convocation sent with more than two working days' notice, the minimum of n.º 3, whose impediment arises on the
-  interview day) can never be proved in time, so non-attendance leads to liminary rejection even for force majeure
-  (`late_impediment_never_excusable`). Depends on reading the 2-day period as running from receipt of the
-  convocation (literal text), and on no general rule of justo impedimento being applied on top.
+* `late_impediment_never_excusable`: depends on the reading. By anexo I art. 7 n.º 2 the force
+  majeure or justo impedimento must be «devidamente comprovados no prazo máximo de dois dias úteis
+  após a receção da convocação»; n.º 3 asks for a notice of at least two working days, and by n.º 4
+  the breach of n.º 2 «determina o indeferimento liminar do pedido».
+  - If that deadline also covers impediments that arise later, one that arises more than two working
+    days after the reception can never be proved in time, and the absence leads to rejection even
+    with force majeure.
+  - If the deadline is only for impediments already known, or if a general rule on justo impedimento
+    applies to the later ones, they can still be proved. No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 3 n.º 2 (submission window fixed by despacho: parameter only), art. 4 n.º 2-3, art. 8 n.º 1-3 and 5
@@ -214,8 +218,10 @@ def liminaryRejection (elementsPresented attended forceMajeure : Bool) (receiptD
     (proofDay : Option Nat) : Bool :=
   !elementsPresented || (!attended && !absenceExcused forceMajeure receiptDay proofDay)
 
-/-- Finding: if the impediment arises on the session day and the convocation came with more than the two-working-day
-    minimum notice, no proof given after the impediment arises can be timely, so absence leads to rejection. -/
+/-- Finding that depends on the reading: if the two working days of art. 7 n.º 2 also cover
+    impediments that arise later, one that arises on the session day, with a longer notice than the
+    minimum, can never be proved in time. If they cover only impediments already known, there is no
+    defect. -/
 theorem late_impediment_never_excusable (receipt session proof : Nat)
     (hnotice : receipt + 2 < session) (hafter : session ≤ proof) :
     noticeSufficient receipt session = true ∧
