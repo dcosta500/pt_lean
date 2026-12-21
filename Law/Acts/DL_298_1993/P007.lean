@@ -26,9 +26,13 @@ Triaged: art. 36 (superseded, expired 1995-06-30). See `results/triage/DL_298_19
 * Art. 29 n.º 2: years of a concession are numbered 1..term; year k is in "os últimos cinco anos" iff term − 5 < k.
 
 ## Findings
-* Art. 14 n.º 1–2: n.º 1 exempts only an existing caução "de montante superior" and n.º 2 imputes only one "de montante
-  inferior"; an existing caução exactly equal to the required amount falls in neither, so read literally the full
-  caução is due again. Theorems `caucaoDue_equal_gap`, `caucaoDue_not_monotone`.
+* Art. 14 n.ºs 1 and 2: depends on the reading. n.º 1 exempts whoever has already lodged a caução
+  «de montante superior ao exigido»; n.º 2 imputes one «de montante inferior ao exigido» to the
+  amount due.
+  - Each number covers only the case it names: a caução equal to the required amount is in neither,
+    and the full amount is due again (`caucaoDue_equal_gap`, `caucaoDue_not_monotone`).
+  - Whoever has lodged the required amount already meets n.º 1, or has it imputed under n.º 2 as a
+    lower one would be: nothing is left to lodge. No defect. No theorem encodes this reading.
 * `art13_art16_deadlines_differ`: depends on the reading. The requirements left for after the
   licensing (art. 13 n.º 2) must be met «nos três meses posteriores ao licenciamento» (art. 13
   n.º 4) and «nos três meses posteriores à data da notificação registada ou oficializada do
@@ -188,7 +192,7 @@ def requiredCaucao (firstYear : Bool) (prevYearPortFees shareCapital : Escudos) 
 
 /-- Source: DL 298/1993 [corpo] art. 14 n.º 1 e 2 (vigor 1900-01-01). Caução still to be lodged with the application,
 given an existing caução (if any) lodged for a private-use concession or licence: none if the existing one is higher,
-the difference if it is lower; an equal one is covered by neither number. -/
+the difference if it is lower; an equal one is in neither number (first reading, see Findings). -/
 def caucaoDue (required : Escudos) (existing : Option Escudos) : Escudos :=
   match existing with
   | none => required
@@ -198,12 +202,15 @@ def caucaoDue (required : Escudos) (existing : Option Escudos) : Escudos :=
 deferred): 10 000 contos, returned whether the licence is granted or refused. -/
 def deferredRequirementsCaucao : Escudos := 10000000
 
-/-- Finding: an existing caução exactly equal to the required amount gives no relief, read literally. -/
+/-- Finding that depends on the reading: if each number covers only the case it names, an existing
+caução equal to the required amount gives no relief. If it is imputed as a lower one would be, there
+is no defect. -/
 theorem caucaoDue_equal_gap (r : Escudos) : caucaoDue r (some r) = r := by
   simp [caucaoDue]
 
-/-- Finding: the amount due is not monotone in the existing caução: a slightly smaller existing caução leaves only
-1$00 to lodge, an equal one the whole amount, a slightly larger one nothing. -/
+/-- The same finding, under the same reading: the amount due is not monotone in the existing caução:
+a slightly smaller existing caução leaves only 1$00 to lodge, an equal one the whole amount, a
+slightly larger one nothing. -/
 theorem caucaoDue_not_monotone (r : Escudos) (h : 2 ≤ r) :
     caucaoDue r (some (r - 1)) = 1 ∧ caucaoDue r (some r) = r ∧ caucaoDue r (some (r + 1)) = 0 ∧
     caucaoDue r (some (r - 1)) < caucaoDue r (some r) := by

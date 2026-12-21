@@ -49,12 +49,16 @@ Triaged: none.
   later one) is subject to review.
 
 ## Findings
-* Art. 47 n.º 4: "O disposto nos números anteriores não se aplica nas situações em que as empresas públicas fundamentem
-  perante a PARPÚBLICA a inconveniência de recorrer à aquisição de serviços por intermédio desta". Read literally,
-  "números anteriores" includes n.º 1, so a company that only justifies the inconvenience of PARPÚBLICA intermediation is
-  freed from the n.º 1 requirements (exceptional, justified situation and proof that own or group resources cannot meet
-  the need). The final words ("casos em que a mesma é efetuada pelos respetivos órgãos de administração") suggest only
-  the PARPÚBLICA routing (n.os 2 and 3) was meant to be lifted. `leituras47_diferem` gives the case.
+* Art. 47 n.º 4: depends on the reading. «O disposto nos números anteriores não se aplica nas
+  situações em que as empresas públicas fundamentem perante a PARPÚBLICA a inconveniência de
+  recorrer à aquisição de serviços por intermédio desta».
+  - «números anteriores» are n.os 1 to 3: a company that only justifies that inconvenience is also
+    free from n.º 1, the exceptional situation and the proof that own or group resources are not
+    enough (`podeContratar47`).
+  - «números anteriores» are only those on PARPÚBLICA, n.os 2 and 3, as the end of n.º 4 suggests
+    («casos em que a mesma é efetuada pelos respetivos órgãos de administração»): n.º 1 still
+    applies. No defect (`podeContratar47Alt`).
+  `leituras47_diferem` gives a case in which the two differ.
 
 ## Left out
 Art. 44 n.os 10, 12, 13 (registration, portaria form, no prejudice clause); art. 45 n.os 6, 8, 14, 16, 17 (global
@@ -396,7 +400,9 @@ def viaParpublica47 (c : Contratacao47) : Bool :=
 communicated to the JurisAPP within 10 days (calendar-day reading). -/
 def prazoJurisAPP47 (contratacao : Date) : Date := contratacao.addDays 10
 
-/-- Finding: a company that only justifies the inconvenience of PARPÚBLICA escapes n.º 1 under the literal reading. -/
+/-- Finding that depends on the reading: if n.º 4 lifts n.os 1 to 3, a company that only justifies
+the inconvenience of PARPÚBLICA escapes n.º 1. If it lifts only n.os 2 and 3, there is no defect
+(`podeContratar47Alt`). -/
 theorem leituras47_diferem :
     let c : Contratacao47 := ⟨false, false, true, false, true, false, false⟩
     podeContratar47 c = true ∧ podeContratar47Alt c = false := by

@@ -40,18 +40,21 @@ import Law.Majorias.Votes
   as `ceil(electors / 100000)` (each started block of 100 000 counts).
 * art. 102 "até ao 6.º dia posterior ao da votação", art. 105 "oitavo dia posterior ao da eleição",
   art. 109 (read, not in this batch) "décimo dia posterior ao da votação": "votação" / "eleição" read as the
-  scheduled election day `e`.
+  scheduled election day `e` (first reading of the finding below).
 
 ## Findings
-* `repeat_after_district_edital`, `repeat_district_chain_after_general_start`: art. 81 n.º 3 orders the
-  repeated vote "no sétimo dia posterior" (calamity in the first round, or any impeding cause in the second
-  round), while art. 102 fixes the district results edital "até ao 6.º dia posterior ao da votação" and art. 105
-  opens the general count at 9 h of the 8th day. Read with "votação" = the scheduled election day, the
-  district edital is due the day before the repeated vote takes place, and the earliest arrival of the
-  repeated vote's district minutes (art. 96: 24 h; art. 103 n.º 2: 24 h) can be later than the general
-  count's opening. No article adjusts these deadlines for a repeated vote (art. 99 n.º 2 only allows a
-  reconvening within 24 h; art. 81 n.º 7 only covers the case where repetition proved impossible).
-  Depends on reading "votação" in art. 102 as the scheduled election day, not the day of the repeated vote.
+* Arts. 81 n.º 3, 102 and 105: depends on the reading. A vote prevented by a calamity (or, in the
+  second round, by any cause) is held «no sétimo dia posterior». The district edital is due «até ao
+  6.º dia posterior ao da votação», and the general count opens «às 9 horas do oitavo dia posterior
+  ao da eleição».
+  - «votação» and «eleição» are those of the scheduled day: the edital is due the day before the
+    repeated vote (`repeat_after_district_edital`), and its minutes (arts. 96 and 103 n.º 2, 24 h
+    each) can arrive after the general count opens (`repeat_district_chain_after_general_start`).
+    Art. 99 n.º 2 only allows a new meeting within 24 hours, and art. 81 n.º 7 is only for a
+    repetition that proved impossible.
+  - «votação» and «eleição» are those of the repeated vote, which art. 81 n.º 3 itself calls
+    «eleição», and n.º 4 leaves without effect the earlier acts in that assembly: the periods run
+    from the seventh day. No defect. No theorem encodes this reading.
 
 ## Notes
 * art. 103 n.º 1 refers to reclamações "apresentados de harmonia com o disposto no n.º 3 do artigo 98.º", but
@@ -391,18 +394,20 @@ theorem ordinary_timeline (e last : Nat) (h : last ≤ e) :
     districtStart e < generalStart e := by
   simp [intermediateResultsBy, districtEditalBy, generalStart, districtStart]; omega
 
-/-! ### Finding: repeated vote on the 7th day -/
+/-! ### Repeated vote on the 7th day (depends on the reading, see Findings) -/
 
-/-- A repeated vote under art. 81 n.º 3 (calamity in the first round, or any cause in the second) takes place
-after the art. 102 deadline for the district edital. -/
+/-- Finding that depends on the reading: if «votação» in art. 102 is that of the scheduled day, a
+repeated vote under art. 81 n.º 3 (calamity in the first round, or any cause in the second) takes
+place after the deadline for the district edital. If it is the repeated one, there is no defect. -/
 theorem repeat_after_district_edital (e : Nat) (c : Cause) (second : Bool)
     (h : second = true ∨ c = .calamity) : districtEditalBy e < repeatDay e second c := by
   unfold repeatDay districtEditalBy
   cases c <;> cases second <;> simp_all
 
-/-- A repeated vote on day +7 whose local count ends at 21 h: the art. 96 delivery deadline (21 h on day +8)
-and a fortiori the art. 103 n.º 2 deadline for the district minutes both fall after the general count opens
-at 9 h on day +8 (art. 105). -/
+/-- The same finding, under the same reading of «eleição» in art. 105: a repeated vote on day +7
+whose local count ends at 21 h: the art. 96 delivery deadline (21 h on day +8) and a fortiori the
+art. 103 n.º 2 deadline for the district minutes both fall after the general count opens at 9 h on
+day +8 (art. 105). -/
 theorem repeat_district_chain_after_general_start (e : Nat) :
     generalStart e < pollingDocsDeadline (repeatDay e true .calamity * 24 + 21) ∧
     generalStart e < districtMinutesDeadline (pollingDocsDeadline (repeatDay e true .calamity * 24 + 21)) := by

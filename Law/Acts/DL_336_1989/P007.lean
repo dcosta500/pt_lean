@@ -36,11 +36,12 @@ admission of up to one third of non-qualified sócios).
   stated in this article and none is modelled.
 
 ## Findings
-* `apa_partial_literal_vs_intended`: art. 12 n.º 1 c) excludes for APA "a modalidade de integração parcial
-  prevista no n.º 3 do artigo 2.º", but art. 2 is a single unnumbered paragraph (objectives); the partial
-  integration modality is art. 1 n.º 3 (as art. 3 n.º 2 correctly cites). Read literally the exclusion has no
-  object, so an APA of the partial modality enjoys the art. 3 n.º 2 relaxations; under the intended reference
-  it cannot exist.
+* Art. 12 n.º 1 c): «Não se aplica aos APA a modalidade de integração parcial prevista no n.º 3 do
+  artigo 2.º». Only the reference to a number that does not exist is claimed: art. 2 has a single
+  paragraph, with no numbers. That an APA can use the partial integration is not claimed: c) names
+  that modality and excludes it, and art. 3 n.º 2 says where it is, «Na modalidade de integração
+  parcial prevista no n.º 3 do artigo 1.º». `apa_partial_literal_vs_intended` only shows what the
+  reference to the letter would change.
 
 ## Notes (not findings)
 * `max10_implied`: for an SAG with positive capital, the ≥ 10 % minimum share (n.º 1 e)) already implies at
@@ -51,7 +52,9 @@ admission of up to one third of non-qualified sócios).
 * `art5_lawful_but_caducated`: when the general registration deadline ends after the 3 months of art. 5 n.º 4,
   n.º 5 does not shorten it (read as "prorrogado" = never earlier), so a lawful registration can still come too
   late for the recognition.
-* Left out (organisational): art. 5 n.ºs 1, 6; art. 10 n.ºs 1, 2, 6, 7; art. 11 n.ºs 3–4 (contents of the
+
+## Left out
+* Organisational: art. 5 n.ºs 1, 6; art. 10 n.ºs 1, 2, 6, 7; art. 11 n.ºs 3–4 (contents of the
   debt certificate, título executivo); art. 12 n.ºs 2–3 and art. 12-A n.ºs 7–8 (protected expression and
   cadastre, encoded only as the expression's name).
 -/
@@ -266,9 +269,9 @@ def apaShareOK : APARead → Soc → Bool
   | .each, g => (atpSocios g).all (fun s => decide (capital g.socios ≤ 5 * s.quota))
 
 /-- Source: DL 336/1989 [corpo] art. 12 n.º 1 a)–c) (vigor 1900-01-01). APA: SAG regime without the
-individual ATP demand, gerentes and the 20 % rule instead; partial integration excluded (c)) when
-`intended` (reference to art. 1 n.º 3) and not excluded on the literal text ("n.º 3 do artigo 2.º", which
-does not exist). Art. 8 benefits (b)) carry no condition here. -/
+individual ATP demand, gerentes and the 20 % rule instead; partial integration excluded (c)), which
+is `intended = true`; `false` is the reference to the letter, to a number that does not exist, and
+is not claimed as the law. Art. 8 benefits (b)) carry no condition here. -/
 def apaOK (rd : APARead) (intended : Bool) (a : APA) : Bool :=
   (!intended || !a.g.partialInt) && regimeOK (fun _ => false) a.g && a.gerentesOK && apaShareOK rd a.g
 
@@ -276,8 +279,9 @@ def apaOK (rd : APARead) (intended : Bool) (a : APA) : Bool :=
 def sagSocio : Socio := ⟨true, false, false, false, true, true, true, 1, 1⟩
 def apaPartial : APA := ⟨⟨[sagSocio, sagSocio], 0, true, true⟩, true⟩
 
-/-- FINDING: read literally, art. 12 n.º 1 c) excludes nothing, and an APA of the partial modality (with the
-art. 3 n.º 2 relaxations) is valid; under the intended reference it is not. -/
+/-- Finding (reference to a number that does not exist only): an APA of the partial modality is not
+valid, and the reference of art. 12 n.º 1 c) to the letter would let it pass. That such an APA is
+valid is not claimed. -/
 theorem apa_partial_literal_vs_intended :
     apaOK .collective false apaPartial = true ∧ apaOK .collective true apaPartial = false := by decide
 

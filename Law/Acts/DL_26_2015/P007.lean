@@ -43,20 +43,22 @@ import Law.Insolvencia.CIRE
   The entry-into-force date of DL 26/2015 is a parameter.
 
 ## Findings
-* anexo art. 17 «não cumpram as obrigações decorrentes de acordo celebrado … ficam impedidas, pelo prazo de dois
-  anos a contar da data do despacho de aceitação»: the bar runs from acceptance, not from the breach, so a breach of
-  the agreement occurring two years or more after acceptance carries no bar at all (`breach_after_two_years_no_bar`).
-  Depends on reading the period literally from acceptance.
-* anexo art. 11 n.º 3 «instauradas ou a instaurar contra a empresa»: the stay of n.º 2 covers the company and its
-  guarantors, but its cessation for a creditor who opts out (or for FP/SS declaring unavailability) only covers
-  actions against the company; actions against the guarantors stay barred until extinction, so the guarantor is
-  better protected than the debtor (`guarantor_stay_survives_optout`). Depends on the literal scope of n.º 3.
-* anexo art. 12 n.º 2 a) «mais de metade dos votos emitidos corresponda a créditos não subordinados»: read
-  literally, the plan can be approved although most non-subordinated votes cast are against it (subordinated
-  votes carry it), which b) («destes votos») does not allow (`a_literal_overrides_ns_majority`). Depends on the
-  literal reading; under `aFavourable` it cannot happen (`aFavourable_ns_majority`).
+None.
 
 ## Notes (not findings)
+* The regime is no longer in force. DL 26/2015 republishes DL 178/2012 (SIREVE), which was revoked
+  by art. 36 of Lei 8/2018, with effect from 2018-03-03. The DB does not have Lei 8/2018: the
+  revocation is read in the note to the articles of DL 178/2012. Three points that were listed as
+  findings are withdrawn for that reason; the theorems stay:
+  - anexo art. 17: the bar of two years runs from the acceptance, so a breach two years or more
+    after it carries no bar (`breach_after_two_years_no_bar`);
+  - anexo art. 11 n.º 3 «instauradas ou a instaurar contra a empresa»: the stay ends for the actions
+    against the company, and not for those against its guarantors
+    (`guarantor_stay_survives_optout`);
+  - anexo art. 12 n.º 2 a) «mais de metade dos votos emitidos corresponda a créditos não
+    subordinados»: if the votes against count, the plan can pass with most non-subordinated votes
+    against it (`a_literal_overrides_ns_majority`); if only the favourable ones count, it cannot
+    (`aFavourable_ns_majority`).
 * Art. 2: with two exercises n.º 3 a) implies n.º 3 b) (`two_years_b_redundant`); with three they are independent
   (`three_years_independent`). A debt-free company (no interest in any exercise) never meets indicator 2 under the
   zero-denominator reading and is excluded by n.º 3 a) (`no_interest_ineligible`); with no financial debt and a
@@ -365,8 +367,8 @@ def stayed (acceptance extinction : Nat) (optOut : Option Nat) (dfd : Defendant)
       | none => true
       | some o => decide (d < o)
 
-/-- FINDING: after a creditor opts out, it may sue the company but its actions against the guarantor remain barred
-until extinction. -/
+/-- Not a finding, because the regime was revoked (see Notes): after a creditor opts out, it may sue
+the company, but its actions against the guarantor remain barred until extinction. -/
 theorem guarantor_stay_survives_optout (acc ext o d : Nat) (h1 : acc ≤ d) (h2 : d < ext) (h3 : o ≤ d) :
     stayed acc ext (some o) .empresa true d = false ∧ stayed acc ext (some o) .garante true d = true := by
   simp [stayed]; omega
@@ -409,9 +411,10 @@ reading of a)). -/
 def approved (literal : Bool) (t : Tally) : Prop :=
   (if literal then aLiteral t else aFavourable t) ∨ bApproved t
 
-/-- FINDING: under the literal a), 33 of 51 non-subordinated votes cast are against, yet the plan passes (votes:
-18 NS for, 33 NS against, 49 subordinated for; debts 110, of which 60 non-subordinated). Neither b) nor the
-alternative reading of a) approves it. -/
+/-- Not a finding, because the regime was revoked (see Notes): under the literal a), 33 of 51
+non-subordinated votes cast are against, yet the plan passes (votes: 18 NS for, 33 NS against, 49
+subordinated for; debts 110, of which 60 non-subordinated). Neither b) nor the alternative reading
+of a) approves it. -/
 theorem a_literal_overrides_ns_majority :
     let t : Tally := ⟨110, 60, 100, 18, 33, 49, 0⟩
     t.WF ∧ aLiteral t ∧ t.noNS > t.yesNS ∧ ¬ aFavourable t ∧ ¬ bApproved t := by
@@ -481,7 +484,8 @@ or asked for the extinction may not file a new request for two years from the da
 def newRequestBarred (trigger : Bool) (acceptance request : Date) : Bool :=
   trigger && decide (request.key < (Law.Prazos.addMonths acceptance 24).key)
 
-/-- FINDING: a breach occurring two years or more after acceptance leads to no bar at all. -/
+/-- Not a finding, because the regime was revoked (see Notes): a breach two years or more after
+acceptance leads to no bar. -/
 theorem breach_after_two_years_no_bar (acc breach req : Date)
     (h1 : (Law.Prazos.addMonths acc 24).key ≤ breach.key) (h2 : breach.key ≤ req.key) :
     newRequestBarred true acc req = false := by
