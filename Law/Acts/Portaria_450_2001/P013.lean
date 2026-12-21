@@ -73,12 +73,15 @@ group II of expenses), each with its own `Source:` line.
   «zona de Lisboa e Vale do Tejo»: two different areas, kept as separate inputs.
 
 ## Findings
-* 32 n.º 1 a) «não pode exceder ... (euro) 1500000 ou 15% do montante das respectivas despesas elegíveis» (and b):
-  3 750 000 € ou 30 %): under the usual lesser-of reading of a ceiling, every type c) project is cut to at most 15 %
-  of its eligible expenses, below the 25 % base rate of art. 29 n.º 1 a), so that rate and the art. 30 majorations
-  never apply to type c) (`art32_lesser_reading_voids_rate_c`); type d) never exceeds 30 %, voiding the 40 % base and
-  the majorations (`art32_lesser_reading_caps_anchor_at_30`). Under the greater-of reading the rules are coherent (type c) projects up to 3 333 333,33 € are not cut,
-  `art32_greater_reading_small_c_uncut`). Depends on reading «ou» as "whichever is lower".
+* 32 n.º 1 (depends on the reading): the incentive «não pode exceder», for type c) projects, «(euro)
+  1500000 ou 15% do montante das respectivas despesas elegíveis» (a)) and, for type d), 3 750 000 €
+  or 30 % (b)). The text does not say which of the two limits holds. If it is the lower one, the
+  usual reading of a ceiling, every type c) project is cut to at most 15 % of its eligible expenses,
+  below the 25 % base rate of art. 29 n.º 1 a), so that rate and the art. 30 majorations never apply
+  to type c) (`art32_lesser_reading_voids_rate_c`); type d) never exceeds 30 %, voiding the 40 %
+  base and the majorations (`art32_lesser_reading_caps_anchor_at_30`). If it is the higher one, the
+  rules are coherent and the defect disappears: type c) projects up to 3 333 333,33 € are not cut
+  (`art32_greater_reading_small_c_uncut`). `art32Incentive` encodes both readings.
 
 ## Left out
 Anexo A (financial balance, own funds, scoring method, compliance degree), anexo B (training caps), anexo C (zones):
@@ -498,6 +501,8 @@ def art32Incentive (lesser : Bool) (p : GroupIProject) (e : Cents) : Int :=
   let b := e * art32PctCap p.type
   min (e * art30Rate p) (if lesser then min a b else max a b)
 
+/-- Finding (depends on the reading): if the lower limit of art. 32 n.º 1 a) holds, a type c)
+project never gets the base rate of art. 29 n.º 1 a). -/
 theorem art32_lesser_reading_voids_rate_c (p : GroupIProject) (e : Cents) (ht : p.type = .privateOther)
     (he : 0 < e) : art32Incentive true p e < e * art29BaseRate p := by
   obtain ⟨t, pme, gl, z, r⟩ := p
@@ -506,6 +511,8 @@ theorem art32_lesser_reading_voids_rate_c (p : GroupIProject) (e : Cents) (ht : 
   simp only [art32Incentive, art32AbsCap, art32PctCap, art29BaseRate, if_true]
   omega
 
+/-- Finding (depends on the reading): if the lower limit of art. 32 n.º 1 b) holds, a type d)
+project never gets more than 30 %. -/
 theorem art32_lesser_reading_caps_anchor_at_30 (p : GroupIProject) (e : Cents) (ht : p.type = .anchor) :
     art32Incentive true p e ≤ e * 30000 := by
   obtain ⟨t, pme, gl, z, r⟩ := p
@@ -514,6 +521,8 @@ theorem art32_lesser_reading_caps_anchor_at_30 (p : GroupIProject) (e : Cents) (
   simp only [art32Incentive, art32AbsCap, art32PctCap, if_true]
   omega
 
+/-- The other reading: if the higher limit holds, art. 32 n.º 1 a) does not cut a type c) project up
+to 3 333 333,33 €, and the defect disappears. -/
 theorem art32_greater_reading_small_c_uncut (p : GroupIProject) (e : Cents) (ht : p.type = .privateOther)
     (he : 0 ≤ e) (hs : e ≤ 333333333) : art32Incentive false p e = e * art30Rate p := by
   obtain ⟨t, pme, gl, z, r⟩ := p

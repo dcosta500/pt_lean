@@ -48,12 +48,16 @@ import Law.Prazos.Counting
   `Bool` saying whether the extraordinary draw of the lapse month (June/December) takes place after the lapse.
 
 ## Findings
-* `late_communication_no_complaint`, `late_communication_witness`: 3 n.º 2-4 make an invoice eligible if it is
-  communicated up to one year after issue, but the complaint for a missing coupon (12 n.º 2 a)) must be filed
-  within 150 days of the invoice's issue and presupposes a valid communication (12 n.º 1 a)). For every invoice
-  communicated more than 150 days after issue — which is still eligible — the remedy has lapsed before the
-  communication, let alone before the coupon information is published (4 n.º 6). Depends on reading the 150 days
-  as counted from issue irrespective of the communication date (literal).
+* `late_communication_no_complaint`, `late_communication_witness` (depends on the reading): 3
+  n.º 2-4 make an invoice eligible if it is communicated «no prazo de um ano após a sua emissão»,
+  but the complaint for a missing coupon must be filed within «150 dias a contar da data de emissão
+  da fatura associada à reclamação» (12 n.º 2 a)) and presupposes a valid communication (12 n.º 1
+  a)). If the 150 days bind every complaint, whatever the date of the communication, then for every
+  invoice communicated more than 150 days after issue — which is still eligible — the remedy has
+  lapsed before the communication, let alone before the coupon information is published (4 n.º 6).
+  If they presuppose an invoice communicated in time and do not bind the complaint about a late one,
+  that complaint is not barred and the defect disappears. `complaintTimely` encodes the first
+  reading, which is the literal one; no definition encodes the second.
 
 ## Notes (not findings)
 * [decreto] 5 n.º 2-3 refer to "n.os 1 e 3" and "n.os 2 e 3" of art. 9 of the regulamento; in the current art. 9
@@ -442,8 +446,10 @@ def complaintAdmissible (g : Ground) (interest premiseHolds viaPortal : Bool) (c
     (issueDay drawDay filedDay : Nat) : Bool :=
   interest && premiseHolds && viaPortal && contentsComplete g c && complaintTimely g issueDay drawDay filedDay
 
-/-- FINDING: an invoice communicated more than 150 days after issue can never ground a timely complaint for a missing
-coupon (the complaint presupposes the communication). -/
+/-- FINDING (depends on the reading): if the 150 days of art. 12 n.º 2 a) bind every complaint, an
+invoice communicated more than 150 days after issue can never ground a timely complaint for a
+missing coupon (the complaint presupposes the communication). If they presuppose an invoice
+communicated in time, there is no such defect. -/
 theorem late_communication_no_complaint (issue comm filed draw : Nat) (hlate : issue + 150 < comm)
     (hafter : comm ≤ filed) : complaintTimely .noCoupon issue draw filed = false := by
   simp [complaintTimely]; omega

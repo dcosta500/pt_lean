@@ -53,10 +53,11 @@ DLR 9/2012/A art. 24 (reference-only: procedure and coima measure under DL 433/8
   give different fees for every small lot (`floor_readings_differ`,
   `floor_dead_under_dynamic_reading`). Portaria 173/2020 is not in the DB, so it was not possible to
   see if it has a transitional rule.
-* DL 163/2006 art. 9 n.ºs 1-2: «anterior a 22 de Agosto de 1997» / «posterior a 22 de Agosto de 1997». A building whose
-  construction started on 22 August 1997 itself falls under neither number, so it has no adaptation deadline and
-  art. 9 n.º 4 never sanctions it (`adaptation_gap_on_1997_08_22`). Depends on reading "anterior"/"posterior" as
-  strict; n.º 3 only closes the gap if the building conforms to DL 123/97 (not in the DB).
+* DL 163/2006 art. 9 n.ºs 1-2: «anterior a 22 de Agosto de 1997» / «posterior a 22 de Agosto de
+  1997». A building whose construction started on 22 August 1997 itself falls under neither number,
+  so it has no adaptation deadline and art. 9 n.º 4 never sanctions it
+  (`adaptation_gap_on_1997_08_22`). Both "anterior" and "posterior" exclude the day itself; n.º 3
+  only closes the gap if the building conforms to DL 123/97 (not in the DB).
 
 ## Notes (not findings)
 * Portaria 403-B/2015 art. 19 n.º 5 still lists art. 17 in "artigos ... 10.º a 17.º"; the revoked article simply

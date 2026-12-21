@@ -41,12 +41,16 @@ redemption right until 5 working days before effect).
 * Art. 16 b), d), e) are revoked.
 
 ## Findings
-* Art. 9 n.º 2 makes the 1 250 000 € minimum apply only "a partir dos primeiros 12 meses de atividade", but n.º 3
-  ("valor inferior a dois terços do limite previsto no número anterior") carries no such time condition. Read
-  literally, an OIAE with NAV below 833 333,33 € during its first 12 months (e.g. a company with only 5 % paid
-  up under n.º 1) must already convene a liquidation assembly, though n.º 2 does not yet require the minimum.
-  Theorem `liquidation_trigger_before_minimum_applies`. Depends on reading "limite previsto no número anterior"
-  as the amount only, not the amount together with its 12-month start.
+* `liquidation_trigger_before_minimum_applies` (depends on the reading): art. 9 n.º 2 makes the
+  1 250 000 € minimum apply only "a partir dos primeiros 12 meses de atividade", but n.º 3 ("valor
+  inferior a dois terços do limite previsto no número anterior") carries no such time condition of
+  its own. If the "limite previsto no número anterior" is only the amount, an OIAE with NAV below
+  833 333,33 € during its first 12 months (e.g. a company with only 5 % paid up under n.º 1) must
+  already convene a liquidation assembly, though n.º 2 does not yet require the minimum. If that
+  limit includes its start after 12 months, n.º 3 only operates from then on and the defect
+  disappears. `liquidationTrigger` encodes the first reading; no definition encodes the second. The
+  regulation develops the regime approved by Lei 18/2015 (art. 1), which DL 27/2023, art. 9 b),
+  revoked («O RJCRESIE»); no act in the DB revokes the regulation itself.
 
 ## Left out
 The content of Annexes V–VII (art. 16, 17), the documentary list of art. 18 n.º 3 beyond the assembly approval
@@ -250,7 +254,9 @@ def assemblyTimely (verified assembly : Date) : Prop :=
 /-- Source: Regulamento da CMVM 3/2015 [decreto] art. 9 n.º 4 (vigor 1900-01-01). Liquidation approved by (at least) one quarter of the participants present. -/
 def liquidationApproved (present inFavour : Nat) : Prop := inFavour * 4 ≥ present ∧ inFavour ≤ present
 
-/-- Finding: the trigger can bite during the first 12 months, while the minimum NAV does not yet apply. -/
+/-- Finding (depends on the reading): if the limit art. 9 n.º 3 refers to is only the amount, the
+trigger can bite during the first 12 months, while the minimum NAV does not yet apply. If it
+includes the start after 12 months, it cannot. -/
 theorem liquidation_trigger_before_minimum_applies :
     navOk ⟨2024, 1, 1⟩ ⟨2024, 6, 1⟩ 10000000 ∧ liquidationTrigger 10000000 := by
   refine ⟨?_, by decide⟩

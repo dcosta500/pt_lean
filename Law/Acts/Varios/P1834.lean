@@ -51,10 +51,13 @@ import Law.Prazos.Counting
     (`g3_negl_empty`).
   - If the 250 € also limit double the bet, the coima for a bet above 125 € is 250 €, or a third of
     that for negligence. No defect. No theorem encodes this reading.
-* `g2_empty_iff`: art. 12 n.º 2 (offences c), d)) sets a fixed minimum (1 000 € / 2 500 €) and a maximum «até ao
-  triplo do presumível valor total das operações», without the proviso «quando mais elevado» used in n.º 1. Read
-  literally, when the value of the operations is below one third of the minimum the frame is empty. Depends on
-  reading the triple as the maximum in every case (the contrast with n.º 1 supports it).
+* `g2_empty_iff`: depends on the reading. Art. 12 n.º 2 (offences c), d)) sets a fixed minimum
+  (1 000 € / 2 500 €) and a maximum «até ao triplo do presumível valor total das operações
+  referidas», without the proviso «quando mais elevado que aquele limite» used in n.º 1.
+  - If the triple is the maximum in every case (the contrast with n.º 1 supports it), when the value
+    of the operations is below one third of the minimum the frame is empty.
+  - If the fixed minimum always holds, the coima in that case is the minimum. No defect. No theorem
+    encodes this reading.
 
 ## Observations (not claimed as errors)
 * `n5_idle_small`: DL 269/98 art. 3 n.º 5 (at most 3 witnesses per fact) never binds in actions up to the alçada,
@@ -365,7 +368,9 @@ theorem g1_nonempty (i : Infracao) (hi : i = .a ∨ i = .b) (col : Bool) (v ap :
   unfold Cents at *
   rcases hi with rfl | rfl <;> cases col <;> simp [frame12, Frame.vazio] <;> omega
 
-/-- Finding: offences c), d) — empty frame whenever three times the value is below the minimum. -/
+/-- Finding that depends on the reading: offences c), d). If the triple of art. 12 n.º 2 is the
+maximum in every case, the frame is empty exactly when three times the value is below the minimum.
+If the minimum always holds, there is no defect. -/
 theorem g2_empty_iff (i : Infracao) (hi : i = .c ∨ i = .d) (col : Bool) (v ap : Cents) :
     (frame12 i col v ap).vazio ↔ 3 * v < (if col then 250000 else 100000) := by
   unfold Cents at *

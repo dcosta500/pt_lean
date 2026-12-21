@@ -44,11 +44,16 @@ import Law.Common
   técnico-policiais», «se os vários tipos de abastecimentos o justificarem») are `Bool` inputs.
 
 ## Findings
-* DL 411/98 art. 25 n.º 1 e) punishes «colocação em câmara frigorífica de cadáver antes de decorridas vinte e
-  quatro horas sobre o óbito», while art. 8 n.º 2 sets only a six-hour minimum for the cold room (and n.º 1, the 24 h
-  rule, lists burial, cremation and zinc coffin but not the cold room). Conduct lawful under art. 8 (cold room between
-  6 h after signs of death and 24 h after death) is a coima of 500-7000 / 1000-15000 EUR:
-  `cold_room_lawful_but_fined`. Depends on reading e) as a self-standing offence (it cites no article).
+* `cold_room_lawful_but_fined` (depends on the reading): DL 411/98 art. 25 n.º 1 e) punishes
+  «colocação em câmara frigorífica de cadáver antes de decorridas vinte e quatro horas sobre o
+  óbito», while art. 8 n.º 2 only forbids the cold room «antes de decorridas seis horas após a
+  constatação de sinais de certeza de morte» (and n.º 1, the 24 h rule, lists burial, cremation and
+  zinc coffin but not the cold room). If e) is a self-standing offence (it cites no article) and
+  art. 8 n.º 2 permits what it does not forbid, conduct lawful under art. 8 (cold room between 6 h
+  after signs of death and 24 h after death) is a coima of 500-7000 / 1000-15000 EUR. The defect
+  disappears if e) only punishes a breach of the periods of art. 8, or if the two minima add up, so
+  that the six hours only matter when the death is ascertained late. `offenceN1e` encodes the first
+  reading; no definition encodes the others.
 
 ## Notes (not findings)
 * DL 411/98 art. 25 n.º 1 f) punishes burial or cremation «fora dos prazos previstos no n.º 2 do artigo 8.º», but
@@ -342,14 +347,17 @@ def regulationFrame (a : Agent) (graverApplies : Bool) : Option Frame :=
 /-- Source: DL 411/1998 [decreto] art. 25 n.º 4 (vigor 2010-12-13). Negligence and attempt are punishable. -/
 def punishable (intent negligence attempt : Bool) : Bool := intent || negligence || attempt
 
-/-- **Finding.** A body placed in a cold room 10 h after death and 8 h after signs of certain death is lawful under
-art. 8 n.º 2 (and art. 8 n.º 1 does not cover the cold room), yet it is an art. 25 n.º 1 e) offence. -/
+/-- **Finding (depends on the reading).** If art. 25 n.º 1 e) is a self-standing offence, a body
+placed in a cold room 10 h after death and 8 h after signs of certain death is lawful under art. 8
+n.º 2 (and art. 8 n.º 1 does not cover the cold room), yet it is an offence. If e) only punishes a
+breach of art. 8, or if the two minima add up, there is no such conflict. -/
 theorem cold_room_lawful_but_fined :
     let b : Body := ⟨10, 8, false, false, false, false⟩
     art8Allows b .camaraFrigorifica = true ∧ offenceN1e b .camaraFrigorifica = true ∧
       frameN1 .singular = ⟨50000, 700000⟩ := by decide
 
-/-- The gap is the whole interval: any non-fetal body between 6 h after signs and 24 h after death. -/
+/-- In that reading, the gap is the whole interval: any non-fetal body between 6 h after signs and
+24 h after death. -/
 theorem cold_room_gap (b : Body) (h6 : 6 ≤ b.hoursSinceCertainSigns) (h24 : b.hoursSinceDeath < 24) :
     art8Allows b .camaraFrigorifica = true ∧ offenceN1e b .camaraFrigorifica = true := by
   simp [art8Allows, offenceN1e, h6, h24]
