@@ -60,10 +60,14 @@ Triaged: none.
   20 n.º 1 a) to g), so only the closed rules (h), l), j) vi), n.º 3) are encoded.
 
 ## Findings
-* Art. 23 n.º 2 a) i) (40 % for engine replacement) and d) ii) (100 % for operations "que se relacionem com a pequena
-  pesca costeira") both cover an engine replacement on a small-scale coastal vessel, a case art. 17 n.º 2 d) expressly
-  provides for; n.º 3 resolves only overlaps among b), c) and d), so the text does not say whether the maximum is 40 %
-  or 100 % (`taxa23_leituras_diferem`). The same gap exists between a) and b) (collective beneficiaries, 60 %).
+* `taxa23_leituras_diferem` (depends on the reading): art. 23 n.º 2 a) i) (40 % for engine
+  replacement) and d) ii) (100 % for operations "que se relacionem com a pequena pesca costeira")
+  both cover an engine replacement on a small-scale coastal vessel, a case art. 17 n.º 2 d)
+  expressly provides for, and n.º 3 resolves only overlaps among «mais do que uma das alíneas b), c)
+  e d)». If neither rate is special, the text does not say whether the maximum is 40 % or 100 %, and
+  the same gap exists between a) and b) (collective beneficiaries, 60 %). If a) is the special rule
+  for engines (`taxa23LeituraA`, 40 %), or the rate for small-scale coastal fishing prevails
+  (`taxa23LeituraB`, 100 %), the maximum is settled and the defect disappears.
 
 ## Left out
 Art. 9 n.º 1 c), d), e), g), i), j), k) and n.º 4 (obligations without a decidable condition, or set elsewhere);
@@ -423,8 +427,9 @@ of every applicable rate, a) included. -/
 def taxa23LeituraB (k : Categorias23) : Rate :=
   (maxBCD k).getD (if k.motorOuAumentoGT then 40000 else 50000)
 
-/-- Finding: an engine replacement in small-scale coastal fishing (a) i) and d) ii)) is capped at 40 % on one reading
-and 100 % on the other; n.º 3 does not cover a). -/
+/-- Finding (depends on the reading): an engine replacement in small-scale coastal fishing (a) i)
+and d) ii)) is capped at 40 % if a) prevails and at 100 % if d) does; n.º 3 does not cover a). The
+defect is that the text does not choose, and it disappears if either rate is read as special. -/
 theorem taxa23_leituras_diferem :
     let k : Categorias23 := ⟨true, false, false, true⟩
     taxa23LeituraA k = 40000 ∧ taxa23LeituraB k = 100000 := by decide

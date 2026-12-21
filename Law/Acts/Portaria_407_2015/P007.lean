@@ -14,7 +14,6 @@ completion), 25 (keep documentation 5 years from programme closure unless a long
 most 30 days, then revocation), 32 (restitution: compensation first, 30-day voluntary period, interest start),
 34 (lapse of the approval decision), 36 (default deadline fixed by the Authority, at least 5 working days; counting
 rules; 18:00 / registered-post rule).
-Triaged: none.
 
 ## Modelling choices and readings
 * Money is cents (`Cents`), rates milli-percent (`Rate`, 1 % = 1000). Ratio tests are kept exact by
@@ -37,11 +36,12 @@ Triaged: none.
   grave") are `Bool` inputs.
 
 ## Findings
-* `art34a_lapse_despite_extension`: 15 n.º 3 allows an extension of the 15-day return deadline of the grant
-  agreement, but 34 a) makes non-return "no prazo de 15 dias corridos" a cause of lapse without reserving the
-  extension. Read literally, a beneficiary who returns the agreement within a duly granted extension still triggers
-  the lapse of 34 a). Depends on reading "no prazo de 15 dias corridos" as the fixed period, not "the period of
-  art. 15 as extended".
+* `art34a_lapse_despite_extension` (depends on the reading): 15 n.º 3 allows an extension of the
+  15-day return deadline of the grant agreement, but 34 a) makes non-return "no prazo de 15 dias
+  corridos" a cause of lapse without mentioning the extension. If 34 a) counts only the initial 15
+  days, a beneficiary who returns the agreement within a duly granted extension still triggers the
+  lapse. If it counts the period of art. 15 as extended, there is no lapse and the defect
+  disappears. `approvalLapses` encodes the first reading.
 
 ## Notes (not findings)
 * 18 b)/c): b) excludes all unbuilt land, so the 10 % limit applies only to built land, unlike the usual EU rule; this
@@ -51,6 +51,10 @@ Triaged: none.
 * 29 n.º 2 (≤ 30 calendar days) and 36 n.º 1 (≥ 5 working days) both bind a period the Authority fixes; they are
   compatible as long as the calendar has 5 working days within 30 days.
 * 34 a) says "exemplar da subvenção de convenção" (inverted words for "convenção de subvenção"); harmless slip.
+
+## Left out
+Nothing is triaged. Not encoded: 3 n.º 3 and 15 n.º 1 (nature of the funding and of the agreement),
+21 n.º 4 (later review of the expenses), 22 n.º 1 (form of the claim).
 -/
 
 namespace Law.Acts.Portaria_407_2015.P007
@@ -134,8 +138,9 @@ def approvalLapses (notified : Date) (returned : Option Date) (plannedStart actu
   let b := decide (plannedStart.addDays 30 < actualStart) && !delayJustifiedAndCommunicatedInTime
   a || b
 
-/-- Finding: an agreement returned within a duly granted 10-day extension (art. 15 n.º 3) still triggers the
-lapse of art. 34 a) when read literally. -/
+/-- Finding (depends on the reading): an agreement returned within a duly granted 10-day extension
+(art. 15 n.º 3) still triggers the lapse of art. 34 a) if that rule counts only the initial 15 days.
+If it counts the extended period, there is no lapse. -/
 theorem art34a_lapse_despite_extension :
     agreementReturnedInTime ⟨2016, 1, 4⟩ ⟨2016, 1, 25⟩ true 10 true = true ∧
     approvalLapses ⟨2016, 1, 4⟩ (some ⟨2016, 1, 25⟩) ⟨2016, 2, 1⟩ ⟨2016, 2, 1⟩ false = true := by

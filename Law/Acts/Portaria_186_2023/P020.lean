@@ -43,13 +43,17 @@ Triaged: 112 (list of operation types for data collection and control; no decida
   devidamente fundamentadas") are `Bool` inputs.
 
 ## Findings
-* 53 n.º 1 a) requires every beneficiary of Secção IV to hold PME status ("apenas são elegíveis os beneficiários que:
-  a) Sejam detentores do estatuto de PME"), but 52 n.º 2 admits as co-promoters higher-education institutions, State
-  laboratories and other public or private non-profit institutions, and 55 n.º 2 b), 51 n.º 3 and 56 n.º 2 b) give
-  them specific rules (unit costs, budget-based financing, 100 % rate for public bodies). If such entities cannot
-  hold PME status, they are never eligible and those rules are dead: `copromotor_52n2_inelegivel`,
-  `taxa56_organismo_publico_inalcancavel`. Art. 42 (Secção III, same co-promoter list in 41 n.º 2) has no PME
-  requirement, which suggests the condition was meant for the leading company only.
+* `copromotor_52n2_inelegivel`, `taxa56_organismo_publico_inalcancavel` (depends on the reading): 53
+  n.º 1 a) asks the beneficiaries of Secção IV for PME status ("apenas são elegíveis os
+  beneficiários que: a) Sejam detentores do estatuto de PME"), but 52 n.º 2 says that
+  higher-education institutions, State laboratories and other public or private non-profit
+  institutions «podem ainda beneficiar» as co-promoters, and 55 n.º 2 b), 51 n.º 3 and 56 n.º 2 b)
+  give them specific rules (unit costs, budget-based financing, 100 % rate for public bodies). If
+  the condition binds every beneficiary (`elegivel53`), the co-promoters that cannot hold PME status
+  are never eligible and those rules are dead for them. If it binds only the companies of 52 n.º 1,
+  those co-promoters are eligible and the defect disappears; no definition encodes this second
+  reading. Art. 42 (Secção III, same co-promoter list in 41 n.º 2) has no PME requirement, which
+  supports the second reading.
 
 ## Left out
 The open lists of eligible items in 43 n.º 1, 54 n.º 1 and 85 n.º 1 (any item of the list is eligible; only the
@@ -430,13 +434,17 @@ def Entidade52.copromotor : Entidade52 → Bool
   | .pmeCAE => false
   | _ => true
 
-/-- Finding: whatever else holds, a co-promoter of 52 n.º 2 without PME status is never eligible under 53 n.º 1. -/
+/-- Finding (depends on the reading): if 53 n.º 1 a) binds every beneficiary, a co-promoter of 52
+n.º 2 without PME status is never eligible, whatever else holds. If it binds only the companies of
+52 n.º 1, there is no such defect. -/
 theorem copromotor_52n2_inelegivel (e : Entidade52) (b : Benef53) (_he : e.copromotor = true)
     (hpme : b.estatutoPME = false) : elegivel53 b = false := by
   simp [elegivel53, hpme]
 
-/-- Finding: if public bodies never hold PME status, an eligible Secção IV beneficiary is never a public body, so the
-100 % rate of 56 n.º 2 b) is unreachable and the ceiling is at most 75 %. -/
+/-- Finding (depends on the reading): if 53 n.º 1 a) binds every beneficiary and public bodies never
+hold PME status, an eligible Secção IV beneficiary is never a public body, so the 100 % rate of 56
+n.º 2 b) is unreachable and the ceiling is at most 75 %. If 53 n.º 1 a) binds only the companies of
+52 n.º 1, a public co-promoter can reach that rate. -/
 theorem taxa56_organismo_publico_inalcancavel (b : Benef53) (o : OpEmpresa)
     (hel : elegivel53 b = true) (hpub : o.organismoPublico = true → b.estatutoPME = false) :
     taxaMax56 o ≤ 75000 := by

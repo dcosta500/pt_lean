@@ -64,10 +64,13 @@ IFAP 10 + 10 days), 16 (payments: first instalment after 5 %, proportional payme
   formalized rather than triaged.
 
 ## Findings
-* Art. 12 n.os 3 and 4 overlap for projects "que visem exclusivamente a melhoria da segurança a bordo" (and for any
-  investment under 25 000 €): n.º 3 says PF = 0,5 AT + 0,5 AE, n.º 4 says PF = AT. Read literally the two give different
-  scores and, through the 50-point floor of n.º 5, different admission results (`art12_overlap_conflict`). The cumulative
-  reading (both waived, PF = AT) is coherent (`n4_implies_n3`), but the text does not say which formula prevails.
+* Art. 12 n.os 3 and 4 (`art12_overlap_conflict`, `n4_implies_n3`; depends on the reading) overlap
+  for projects "que visem exclusivamente a melhoria da segurança a bordo" (and for any investment
+  under 25 000 €): n.º 3 says «PF = 0,5 AT + 0,5 AE», n.º 4 says «PF = AT». If each formula applies
+  whenever its own case does, the two give different scores and, through the 50-point floor of n.º
+  5, different admission results, and the text does not say which formula prevails. If the
+  exemptions add up, n.º 4 («A apreciação estratégica não é exigível») also waives AE in those
+  cases, only PF = AT is left (`pfCumulative`) and the defect disappears.
 
 ## Left out
 Art. 12 n.º 2 and anexo III scoring; art. 12 n.º 6 dotations (only the split into two groups is encoded); art. 14 n.º 4
@@ -239,6 +242,8 @@ def veWaived (investment : Cents) (safetyOnly : Bool) : Bool := decide (investme
 safety-only projects. -/
 def aeWaived (investment : Cents) (safetyOnly : Bool) : Bool := decide (investment < 2500000) || safetyOnly
 
+/-- Every case of n.º 4 is also a case of n.º 3, so the two formulas always meet there. It is a
+defect only if the exemptions do not add up (see the finding). -/
 theorem n4_implies_n3 (i : Cents) (s : Bool) : aeWaived i s = true → veWaived i s = true := by
   unfold aeWaived veWaived; unfold Cents at *; cases s <;> simp <;> omega
 
@@ -255,8 +260,9 @@ def pfCumulative (investment : Cents) (safetyOnly : Bool) (aT ve ae : Nat) : Opt
 def pfLiteralN3 (aT ae : Nat) : Option Nat :=
   if 50 ≤ aT ∧ 50 ≤ ae then some (pfN3 aT ae) else none
 
-/-- FINDING: for a safety-only project n.º 3 and n.º 4 prescribe different formulas; with AT = 60, AE = 40 one excludes
-the candidacy and the other admits it with PF = 60. -/
+/-- FINDING (depends on the reading): for a safety-only project n.º 3 and n.º 4 prescribe different
+formulas; with AT = 60, AE = 40 one excludes the candidacy and the other admits it with PF = 60. If
+the exemptions add up, only the formula of n.º 4 applies and there is no conflict. -/
 theorem art12_overlap_conflict :
     pfLiteralN3 60 40 = none ∧ pfCumulative 20000000 true 60 0 40 = some 600 := by decide
 
