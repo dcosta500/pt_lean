@@ -40,18 +40,21 @@ import Law.Common
 * Portaria 54-Q/2023 art. 3 n.º 3: the 25 m length thresholds are read on the metres summed at holding level.
 
 ## Findings
-* Portaria 237/2022 art. 9 n.º 2 and n.º 4 apply "sempre que a pesca de espadarte tenha sido aberta ao abrigo do
-  disposto no n.º 4 do artigo 6.º", but the opening is in art. 6 n.º 3; art. 6 n.º 4 is the deduction of excess.
-  Literally, the 20 December closure and the imputation rule never apply (`closure_literal_never_applies`,
-  `imputation_literal_never_applies`); under the n.º 3 reading they do (`closure_intended_applies`).
-* Portaria 237/2022 art. 3 n.º 4 makes vessels "licenciadas ao abrigo das alíneas b) e c) do n.º 2" lose "a quota
-  total inicial que lhes foi atribuída" and the authorisation for directed fishing; but by n.º 3 those vessels hold
-  no quota and may only take by-catch. Literally, the rule reaches no vessel, and Anexo II quota holders face no
-  forfeiture in the South, unlike art. 2 n.º 3 in the North (`south_forfeiture_literal_void`,
-  `north_south_forfeiture_asymmetry`).
-* Portaria 318-A/2023 art. 6 n.º 3: the fallback "na ausência de tal confirmação, antes de decorrido o prazo de 48
-  horas após a confirmação da receção" counts from the very confirmation whose absence triggers it; literally, without
-  confirmation the DR publication can never occur (`joue_fallback_literal_void`).
+* Portaria 237/2022 art. 9 n.º 2 and n.º 4 apply "sempre que a pesca de espadarte tenha sido aberta
+  ao abrigo do disposto no n.º 4 do artigo 6.º", but the opening is in art. 6 n.º 3; art. 6 n.º 4 is
+  the deduction of excess. The defect is only the wrong reference: the 20 December closure and the
+  imputation apply to the openings of n.º 3 (`closure_intended_applies`).
+  `closure_literal_never_applies` and `imputation_literal_never_applies` show only where the number
+  4 would lead if taken to the letter.
+* Portaria 237/2022 art. 3 n.º 4 takes from vessels "licenciadas ao abrigo das alíneas b) e c) do
+  n.º 2" "a quota total inicial que lhes foi atribuída" and the authorisation for directed fishing;
+  but by n.º 3 those vessels hold no quota and may only take by-catch. The defect is the reference
+  to vessels without a quota (`south_forfeiture_literal_void`).
+* Portaria 318-A/2023 art. 6 n.º 3: the fallback "na ausência de tal confirmação, antes de decorrido
+  o prazo de 48 horas após a confirmação da receção" counts the 48 hours from the very confirmation
+  whose absence makes them run. The defect is only the start of the period, which the text states
+  wrongly; the DR publication is not barred for ever. `joue_fallback_literal_void` shows only that
+  the period, as written, has no start.
 
 ## Notes
 * Portaria 36/2021 art. 4: for 'Escudo de São Tomé' and 'Vhils' the proof-coin ceiling exhausts the issue limit
@@ -59,6 +62,9 @@ import Law.Common
   and e) omit "dentro deste limite": read as within the limit anyway.
 * Portaria 324/2021 art. 11 sets no overall cap on stay: justified successive extensions are unbounded
   (`no_overall_stay_cap`). Art. 16 n.º 4 readings differ at 11-12 users (`team_readings_differ_at_11`).
+* Portaria 237/2022 has no forfeiture for the Anexo II quota holders in the South, unlike art. 2 n.º
+  3 for those of Anexo I in the North (`north_south_forfeiture_asymmetry`). This is not a finding:
+  the difference may be a choice.
 * Portaria 237/2022 art. 6 n.º 2 b) requires "mais de 70 %" and n.º 3 "inferior a 70 %": exactly 70 % is on neither
   side (not a rule conflict, they are different measures). Art. 9 n.º 1 a) lets a general stock closure stop only
   vessels outside joint management; other letters do not mention it (EU closures apply anyway: not modelled).
@@ -371,12 +377,13 @@ directed-fishing authorisation. Losing a quota presupposes holding one. -/
 def forfeitsSouthLiteral (c : SouthCat) (recs : Nat → YearRecord) (y : Nat) : Bool :=
   (c == .n2b || c == .n2c) && holdsSouthQuota c && threeMisses recs y
 
-/-- The literal South forfeiture applies to no vessel. -/
+/-- Finding (wrong reference): the vessels that n.º 4 names hold no quota to lose, by n.º 3. -/
 theorem south_forfeiture_literal_void (c : SouthCat) (recs : Nat → YearRecord) (y : Nat) :
     forfeitsSouthLiteral c recs y = false := by
   cases c <;> simp [forfeitsSouthLiteral, holdsSouthQuota]
 
-/-- An Anexo II (South) quota holder never forfeits, while an Anexo I (North) holder with the same record does. -/
+/-- An Anexo II (South) quota holder never forfeits, while an Anexo I (North) holder with the same
+record does. Not a finding: the difference may be a choice. -/
 theorem north_south_forfeiture_asymmetry :
     let recs : Nat → YearRecord := fun y => ⟨y, false, false⟩
     forfeitsNorth true recs 2025 = true ∧ forfeitsSouthLiteral .anexoII recs 2025 = false := by decide
@@ -468,7 +475,9 @@ def imputedNextYear (cited : Nat) (openedUnder : Option Nat) (joint : Bool)
         decide (gQuota < groupCaught) then undischarged else 0
   | none => 0
 
-/-- Literal reading (cited = 4): the 20 December closure never applies, whatever the opening. -/
+/-- Finding (wrong reference): with the number 4 taken to the letter (cited = 4), no opening would
+lead to the 20 December closure. An illustration: the closure applies to the openings of art. 6 n.º
+3. -/
 theorem closure_literal_never_applies (o : Option Nat) (y : Nat) (d : Date) :
     closedFrom20Dec 4 o y d = false := by
   cases o with
@@ -477,6 +486,8 @@ theorem closure_literal_never_applies (o : Option Nat) (y : Nat) (d : Date) :
     simp only [closedFrom20Dec, art6ParagraphOpens]
     by_cases h : p = 3 <;> simp [h]
 
+/-- The same wrong reference in art. 9 n.º 4: with cited = 4 nothing would be charged to the next
+year. An illustration: the imputation applies to the openings of art. 6 n.º 3. -/
 theorem imputation_literal_never_applies (o : Option Nat) (j : Bool) (a b c d e : Nat) :
     imputedNextYear 4 o j a b c d e = 0 := by
   cases o with
@@ -485,7 +496,7 @@ theorem imputation_literal_never_applies (o : Option Nat) (j : Bool) (a b c d e 
     simp only [imputedNextYear, art6ParagraphOpens]
     by_cases h : p = 3 <;> simp [h]
 
-/-- Reading the citation as n.º 3: the closure applies from 20 December. -/
+/-- With the reference corrected to n.º 3, the closure applies from 20 December. -/
 theorem closure_intended_applies : closedFrom20Dec 3 (some 3) 2024 ⟨2024, 12, 20⟩ = true := by decide
 
 /-- Source: Portaria 237/2022 [decreto] art. 9 n.º 3 (vigor 1900-01-01). Swordfish caught after the limit or date
@@ -627,10 +638,10 @@ is the payment date. Source: Portaria 318-A/2023 [decreto] art. 6 n.º 1 (vigor 
 validation of payment. -/
 def sendingDate (paidOn : Date) : Date := paidOn
 
-/-- Source: Portaria 318-A/2023 [decreto] art. 6 n.º 3 (vigor 1900-01-01). When the notice also goes to the JOUE,
-DR publication (time in hours) may not occur before the Publications Office confirms receipt, or, without such
-confirmation, before 48 hours after "a confirmação da receção". Literal reading: the fallback counts from the
-(absent) confirmation, so it is never satisfied. -/
+/-- Source: Portaria 318-A/2023 [decreto] art. 6 n.º 3 (vigor 1900-01-01). When the notice also goes
+to the JOUE, DR publication (time in hours) waits for the confirmation of receipt or, without it,
+for 48 hours after "a confirmação da receção". To the letter, that period has no start, which the
+model writes as `false`. -/
 def drMayPublishLiteral (joue : Bool) (confirmation : Option Nat) (t : Nat) : Bool :=
   if !joue then true else
   match confirmation with
@@ -644,6 +655,8 @@ def drMayPublishAnchored (joue : Bool) (confirmation : Option Nat) (anchor t : N
   | some c => decide (c ≤ t)
   | none => decide (anchor + 48 ≤ t)
 
+/-- Finding (start of the period): without confirmation, the 48 hours as written have no start. It
+does not mean that the DR publication can never occur. -/
 theorem joue_fallback_literal_void (t : Nat) : drMayPublishLiteral true none t = false := rfl
 
 theorem joue_readings_differ : drMayPublishLiteral true none 100 = false ∧

@@ -47,9 +47,11 @@ None.
 * Portaria 74/2014: quantities in grams and millilitres.
 
 ## Findings
-* Portaria 122/2014 art. 4 n.º 1 d): the category of environmental-education activities is listed among the
-  reductions «nos seguintes termos e percentagens» but carries no percentage, so the reduction cannot be applied
-  (`envEducation_reduction_unspecified`).
+* Portaria 122/2014 art. 4 n.º 1 d): the fees «são reduzidas nos seguintes termos e percentagens»,
+  but d), «Atividades recreativas que configurem atividades de educação ambiental», carries no
+  percentage, unlike a) to c) (`envEducation_reduction_unspecified`). The reduction can still be
+  applied: the deliberação of art. 2 n.º 2, which sets «em concreto» the amounts of the fees, can
+  fix its value.
 
 ## Notes (not findings)
 * Portaria 122/2014 art. 4 n.º 1 a): a school seated in the area that has an ICNF agreement falls both under i)
@@ -68,6 +70,20 @@ None.
   establishments under corrective measures; it may have meant the reduction itself (n.º 1). Read literally only
   the deadline is lifted; modelled literally. The annex tables (quadros 1–3) are not part of this batch.
   Art. 4 n.º 1 c): 30 kg/day over 7 days exceeds the 150 kg/week cap, which therefore binds (`fish_weekly_binds`).
+
+## Left out
+* Portaria 311-C/2005 anexo art. 10 n.º 1 (procedures fixed by despacho).
+* Portaria 265/2012 art. 4 n.os 1–4 and 8 (aims, domains and proposals of autonomy; publicity of the
+  decisions on the curriculum), art. 5 n.os 1–2 (what the contract is; negotiation), art. 9 n.º 2
+  (tasks of the committee).
+* Portaria 96/2014 art. 3 n.º 1 (who checks the documents), art. 4 n.º 1 (duty to inform of the
+  conclusion), art. 7 n.º 3 (form of the renewal).
+* Portaria 102/2014 art. 1 n.º 1 (object), art. 3 n.os 3–4 (plan with the authorisation of the IGAC;
+  speciality of the guards in other shows), art. 4 n.º 2 a)–g) (contents of the plan), art. 6 b)–d)
+  (supervision and compliance duties), art. 7 n.º 2 (the numbers are minimums).
+* Portaria 74/2014 art. 4 n.os 2–3 (first-sale rules and registration document), art. 8 n.os 1–2
+  (reduction by the tables of anexo I, on request), art. 9 n.º 3 (corrective measures), art. 12 n.º
+  2 (Regulation 178/2002).
 -/
 
 namespace Law.Acts.Varios.P1953
@@ -297,6 +313,8 @@ def schoolWithAgreement : Payer :=
 theorem school_with_agreement_two_rates :
     reductions schoolWithAgreement .rooms = [.pct 80, .pct 60] := by decide
 
+/-- Finding: n.º 1 d) gives a reduction with no percentage. The deliberação of art. 2 n.º 2 can fix
+the value. -/
 theorem envEducation_reduction_unspecified (p : Payer) (f : FeeKind) (h : p.envEducationActivity = true) :
     Reduction.unspecified ∈ reductions p f := by
   simp [reductions, h]

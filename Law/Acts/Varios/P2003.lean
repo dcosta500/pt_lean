@@ -59,7 +59,7 @@ import Law.Common
   (art. 9 n.º 1, which speaks of "produz efeitos"). `decRegDeadline_readings`.
 
 ## Theorems
-* `n2b_gap` (finding below), `n2b_twenty_inclusive`.
+* `n2b_gap` (finding below, depends on the reading), `n2b_twenty_inclusive`.
 * `treasury_quarter_not_reportable`: exactly 25 % is not reported (strict "excedam").
 * `annual_deadline_2024`, `semester_deadline_2024`.
 * `refund_only_if_not_proven`: the creditor-processed refund cannot arise for an authorization whose
@@ -76,16 +76,35 @@ import Law.Common
 * CMVM 4/2007 art. 4 n.º 3 is revoked; art. 9 n.º 7 refers back to n.º 5 b) and runs in parallel
   with the managing entity's own immediate duty (n.º 6 a)), the sanctioned person being excused
   if the entity already communicated.
-* DL 274/1977 art. 17 only refers to DL 433/82 (triaged `reference-only`).
-* DL 138/1986 art. 3 n.º 2 (adds the quota to the CIMSISD art. 12 n.º 2 base value) is not
-  encoded: that value was not read.
+
+## Left out
+* CMVM 4/2007 art. 4-A n.os 1 and 4–6 (which annexes accompany the communication), art. 9 n.º 3
+  (common compliance officer in a group), art. 9 n.º 4 f) (accounts of the guarantee funds, due on
+  the date set by law for the annual accounts).
+* Aviso 1/2002 art. 2 n.os 1, 3 and 6 and art. 4 n.º 1 (information and delivery duties), art. 3
+  n.os 1, 3 and 5 (freedom to accept and cancel, agreed notice), art. 4 n.os 2, 5 and 6 (what the
+  banks may refuse or ask for; regulation by the BdP).
+* Decreto do Governo 45/1984 anexo art. 7 a)–b) (request for evidence; information to the parties).
+* DLR 40/2023/M art. 2 n.os 2 and 4–6 (uninterrupted count of the contracts, points in the service
+  of origin, whom the article covers, more favourable national regime), art. 3 n.º 3 (which
+  evaluation system applies), art. 6 n.os 3–4 (cumulation with other supplements; revocation).
+* DL 274/1977 art. 4 n.º 2 a), c) and d) and n.º 3 (other purposes of the flights; change of the
+  classification by portaria), art. 17 (triaged `reference-only`: only refers to DL 433/82).
+* DL 263/1984 art. 6 n.os 1–3 (parallel staff list and transition to it).
+* DL 138/1986 art. 3 n.º 2 (adds the quota to the CIMSISD art. 12 n.º 2 base value, which was not
+  read), art. 7 n.º 1 (banks publish the conditions of the account).
 
 ## Findings
-* CMVM 4/2007 art. 4-A n.º 2: a) covers acquisitions that originate control; b) covers those with no
-  change of control, but b) i) and ii) only specify content for holdings "inferiores ao limiar de
-  20 %" and "entre os limiares de 20 % e 50 %". An increase of a holding already above 50 % (e.g.
-  60 % → 70 %, control unchanged) falls under b) but under neither i) nor ii); Anexo V (read: Secção I,
-  Secção II, II-A, II-B) has no section for it. `n2b_gap`.
+* CMVM 4/2007 art. 4-A n.º 2 (depends on the reading): a) covers acquisitions that originate
+  control; b) covers those with no change of control, but b) i) and ii) only specify content for
+  holdings «inferiores ao limiar de 20 %» and «entre os limiares de 20 % e 50 %». A communicated
+  increase that leaves the holding above 50 % with control unchanged falls under b) but under
+  neither i) nor ii), and Anexo V (read: Secção I, Secção II, II-A, II-B) has no section for it
+  (`n2b_gap`, `n2b_gap_all`). The gap exists only if such an increase has to be communicated. One
+  from 60 % to 70 % may not have to be: it reaches none of the thresholds of DL 357-C/2007 art. 9
+  n.º 6 («10 %, 20 %, um terço ou 50 %»), and then the defect disappears. If whoever already
+  controls with less than 50 % passes 50 % (e.g. 45 % to 55 %), the increase would be communicated
+  and the gap would exist.
 -/
 
 namespace Law.Acts.Varios.P2003
@@ -155,12 +174,15 @@ def annexPart (originatesControl controlChanges : Bool) (share : Rate) : Option 
   else if share ≤ 50000 then some .secIIB
   else none
 
-/-- Finding: a holding raised above 50 % with control unchanged gets no Anexo V part. -/
+/-- Finding (depends on the reading): a communicated increase that leaves the holding above 50 %
+(here 70 %) with control unchanged gets no Anexo V part. If the increase does not have to be
+communicated, there is no gap. -/
 theorem n2b_gap : annexPart false false 70000 = none := by decide
 
 /-- Exactly 20 % falls in ii), so the i)/ii) boundary leaves no gap. -/
 theorem n2b_twenty_inclusive : annexPart false false 20000 = some .secIIB := by decide
 
+/-- The same for every holding above 50 %, if the increase has to be communicated. -/
 theorem n2b_gap_all (s : Rate) (h : 50000 < s) : annexPart false false s = none := by
   unfold Rate at s h
   have h1 : ¬ s < 20000 := by omega

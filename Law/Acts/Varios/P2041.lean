@@ -55,15 +55,17 @@ scrapping (Portaria 1398/2009), INOV-Export (Portaria 238/2010)
 * `transport_R1_iff_quarter_others`, `transport_readings_differ`: the 20 % cap "das despesas
   elegíveis" (which include the transport itself) equals 25 % of the other expenses.
 * `promoter_share_ge_quarter`, `middle_instalments_le_55`.
-* `overlap_H_I`, `classes_disjoint_except_H_I` (FINDING), `classes_cover_down_to_minus401`.
+* `overlap_H_I`, `classes_disjoint_except_H_I` (finding: writing error),
+  `classes_cover_down_to_minus401`.
 * `renounce_cliff`, `effectDate_after`.
 * `inov_readings_differ` (note on art. 6 n.º 3).
 
 ## Findings
 * Portaria 413/2001 [anexo] art. 5: «H - parcelas com pontuação compreendida entre -201 e 000
   pontos; I - parcelas com pontuação compreendida entre -401 e -200 pontos» — the ranges of H and I
-  overlap at -201 and -200, so a parcel scoring -200 or -201 belongs to two classes; every other
-  band is disjoint (`overlap_H_I`, `classes_disjoint_except_H_I`).
+  overlap, so -200 and -201 fit both; every other band is disjoint (`overlap_H_I`,
+  `classes_disjoint_except_H_I`). It is a writing error with no effect on the benefit: below 201
+  points there is none (anexo art. 1 n.º 2), so H and I are treated alike.
 
 ## Notes (not findings)
 * Lei 73/2025 art. 11 n.º 1 c) is residual only to a) ("não o seja no âmbito das atividades
@@ -84,6 +86,17 @@ scrapping (Portaria 1398/2009), INOV-Export (Portaria 238/2010)
   portaria: parameter.
 * Portaria 476/2001 art. 13 h) cites "o despacho previsto no n.º 2 do artigo 11.º", which is the
   decision despacho — consistent.
+
+## Left out
+* Portaria 476/2001 anexo art. 10 n.os 1–2 (where and in what form to apply), art. 11 n.os 1–2
+  (competence), art. 13 a), c)–e) and h)–j) (publicity, use of the grant, information, yearly
+  reports, accounting, equality).
+* Portaria 413/2001 anexo art. 4 n.º 4, last part (which body decides the reclamation).
+* Portaria 91/2006 art. 2 n.º 1 (where and how to hand in the declaration).
+* Portarias 1402/2007 and 1393/2007 art. 2 n.º 1 (the option is a request for registration).
+* Portaria 1398/2009 anexo art. 8 n.º 2 (competence).
+* Portaria 238/2010 anexo art. 7 n.º 1 and n.º 2 a) and c) (application period set each year; form
+  and validation), art. 8 n.º 3 (no liability of AICEP for delays).
 -/
 
 namespace Law.Acts.Varios.P2041
@@ -314,7 +327,8 @@ def inClass : VClass → Int → Prop
   | .H, s => -201 ≤ s ∧ s ≤ 0
   | .I, s => -401 ≤ s ∧ s ≤ -200
 
-/-- FINDING: H and I overlap exactly at -201 and -200. -/
+/-- Finding (writing error): H and I overlap exactly at -201 and -200. No effect on the benefit,
+which starts at 201 points (anexo art. 1 n.º 2). -/
 theorem overlap_H_I (s : Int) : inClass .H s ∧ inClass .I s ↔ s = -201 ∨ s = -200 := by
   simp only [inClass]; omega
 
