@@ -51,13 +51,13 @@ import Law.Common
 * `DL 113/2011 art. 8-A n.º 6/7` (`frame_empty_iff_doloso`, `frame_empty_iff_negligent`; depends on
   the reading): the minimum coima is «cinco vezes o valor das taxas moderadoras em dívida, mas nunca
   inferior a (euro) 30», the maximum is five times the minimum «com respeito pelos limites máximos
-  previstos no artigo 17.º» of the RGCO. If those ceilings only limit the maximum, then for a
-  natural person, once the debt exceeds 748,19 €, the minimum is above the RGCO ceiling of
-  3 740,98 €, and with negligence (n.º 7 halves the maximum) already once the debt reaches 374,10 €:
-  the frame is empty. If they limit the whole frame, minimum included, the minimum never passes the
-  maximum and the defect disappears. `coimaMin` and `coimaMax` encode the first reading; no
-  definition encodes the second. In both, n.º 16 (RGIT subsidiary) does not apply since the limits
-  are expressly regulated.
+  previstos no artigo 17.º» of the RGCO. If those ceilings only limit the maximum, as the text says,
+  then for a natural person, once the debt exceeds 748,19 €, the minimum is above the RGCO ceiling
+  of 3 740,98 €, and with negligence (n.º 7 halves the maximum) already once the debt reaches
+  374,10 €: the frame is empty. If they limit the whole frame, minimum included, the minimum never
+  passes the maximum and the defect disappears. `coimaMin` and `coimaMax` encode the first reading;
+  no definition encodes the second. In both, n.º 16 (RGIT subsidiary) does not apply since the
+  limits are expressly regulated.
 
 ## Notes (not findings)
 * DL 113/2011 art. 3: the automatic inflation update of n.º 1 can push a taxa above the n.º 2 cap of one third of the

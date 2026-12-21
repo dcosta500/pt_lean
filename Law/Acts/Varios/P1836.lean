@@ -49,11 +49,12 @@ import Law.Common
   vineyard is planted more than about one year after the application, the guarantee expires before
   the uprooting deadline (general: planting in a calendar year ≥ 2 after the application's,
   `art9_guarantee_lapses_before_uproot`; concrete case `art9_gap_example`: application 2025-03-01,
-  planting 2026-06-01, guarantee ends 2030-03-01, uprooting due 2030-06-01). The article itself does
-  not bound the planting date beyond the authorisation's validity (n.º 3, EU period, not in the DB;
-  grant within 3 months, n.º 2). It is a defect if the guarantee is meant to secure the uprooting up
-  to its deadline. If the 5 years are a fixed period that the portaria chose, without covering a
-  planting that takes longer, the difference is that choice and the defect disappears.
+  planting 2026-06-01, guarantee ends 2030-03-01, uprooting due 2030-06-01; «fim do quarto ano» read
+  as 4 years after planting). The article itself does not bound the planting date beyond the
+  authorisation's validity (n.º 3, EU period, not in the DB; grant within 3 months, n.º 2). It is a
+  defect if the guarantee is meant to secure the uprooting up to its deadline. If the 5 years are a
+  fixed period that the portaria chose, without covering a planting that takes longer, the
+  difference is that choice and the defect disappears.
 
 ## Notes (not findings)
 * DL 357/1984 art. 8: the four quotas (80 + 20 + 10 + 80) add up exactly to the overall 190, so the global cap is
