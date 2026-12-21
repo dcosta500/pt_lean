@@ -781,7 +781,8 @@ def motorcycleFibrousOk (x : FibrousSilencer) (limit279 : Int) (conditionedUnder
 
 /-- **Finding**, a wrong unit: with the mesh printed in art. 289 («250 mm»), material whose fibres
 are all 250 mm or smaller would fail the test, and the silencer would be lawful only through the
-conditioning of art. 290. With the micrometres of art. 315 the test is an ordinary one. -/
+conditioning of art. 290. That is only what the printed unit gives to the letter, as the header
+says. With the micrometres of art. 315 the test is an ordinary one. -/
 theorem moped_sieve_rejects_ordinary_fibre (x : FibrousSilencer) (limit : Int) (p : Prop)
     (hs : ∀ d ∈ x.tests.sizes, d ≤ 250000) (h : mopedFibrousOk x limit p) : p := by
   obtain ⟨_, _, h | h⟩ := h

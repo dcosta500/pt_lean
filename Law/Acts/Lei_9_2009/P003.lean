@@ -63,7 +63,10 @@ Nothing is triaged: every article of the batch contains at least one decidable r
 ## Notes (not findings)
 * 46.º-B n.º 3 («condições previstas no número anterior», where the conditions are in n.º 1) and
   46.º-B n.º 4 a) («quadro de formação comum», in an article on tests) look like copy slips. They
-  are not formalized as findings and have no theorem; the rules are encoded as the evident reading.
+  are not findings because each reference has only one possible target: n.º 2 states
+  circumstances, not conditions, and the conditions are in n.º 1 («desde que o teste de formação
+  comum cumpra as seguintes condições»); the only common instrument of 46.º-B is the test. They
+  have no theorem; the rules are encoded as the evident reading.
 
 ## Left out
 Lists of national legal acts in 40.º n.º 4 (Poland), the contents of annexes, ECTS, the substance of the knowledge

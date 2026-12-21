@@ -48,7 +48,7 @@ Art. 48 (n.ºs 1 to 3), 51 (n.ºs 1, 2), 70 (n.ºs 1 to 4), 79 (n.ºs 1 to 4), 8
 * Art. 147 n.º 2: the 90 % share is rounded down to the cent for the município, the rest goes to the entity.
 
 ## Findings
-* `art51_gap_at_500001` (art. 51 n.º 1 d) and e)): a wrong limit in e). D) covers «entre 200 001 m2
+* `art51_gap_at_500001` (art. 51 n.º 1 d) and e)): a wrong limit in e). d) covers «entre 200 001 m2
   a 500 000 m2» and e) «superior a 500 001 m2», so the two limbs leave out 500 001 m2, while every
   other limb starts at the metre after the end of the one before. The limit of e) should be 500 000
   m2. It is not claimed that a market of 500 001 m2 has no minimum: the slip is plain, and e) is

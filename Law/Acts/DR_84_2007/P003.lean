@@ -61,6 +61,7 @@ refusal), 88 (eligible expenses), 91 (transitional rules), 92-D (communications 
 * 63 n.º 16: the window of 90 to 30 days does not cover a request made later, while n.º 14 keeps the
   right alive six months after expiry. Not a gap: Lei 23/2007 article 201 answers the late request,
   which is an offence «punível com uma coima de (euro) 75 a (euro) 300», not a ground to refuse it.
+
 ## Left out
 65-H (triaged: organisational). 65-D n.º 17 (competence of the conselho diretivo), n.º 18 (optional opinion), 63 n.º 13
 beyond the proof it requires, 67 n.º 4 (complementary proof "em caso de dúvida"), 74 n.º 3 (consultation of databases),
@@ -316,7 +317,9 @@ after the grant. -/
 def requisitoTemporalCumprido (concessao mantidaAte : Date) : Bool :=
   decide (addMonths concessao 60 ≤ mantidaAte)
 
-/-- The temporal requirement cannot be met on or before the grant, so cannot be attested at the request (65-D n.º 15). -/
+/-- The temporal requirement cannot be met on or before the grant. If the declaration of 65-D
+n.º 15 states a fact, it cannot be attested at the request; if it is a commitment, there is no
+defect, as the header says. -/
 theorem temporal_nao_cumprido_no_pedido (concessao pedido : Date) (hm : concessao.m ≤ 12) (hd : concessao.d ≤ 31)
     (h : pedido ≤ concessao) : requisitoTemporalCumprido concessao pedido = false := by
   have h' : pedido.key ≤ concessao.key := h

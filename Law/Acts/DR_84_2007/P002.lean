@@ -48,6 +48,7 @@ period), 61 (permit without a residence visa, one file per alínea of Lei 23/200
     under p), nor under o), which needs a work link;
   - o), which names the «1.º ciclo do ensino superior», is the rule for that cycle, and p) is for
     the others, as the regulation says. No defect.
+
 ## Observations (not counted as findings)
 * `medical_extension_conflict`: 49 n.º 10 caps visa plus extension at one year, expressly also for
   article 72 n.º 2 of Lei 23/2007, which allows extensions «para além dos limites previstos no
