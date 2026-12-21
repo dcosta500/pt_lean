@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Regulamento n.º 742/2026 (INA, I. P. internship rules) — batch 007
 
-Articles formalized (context `anexo`): 4, 5, 6, 9, 10, 16, 19, 20, 21. Nothing triaged.
+## Articles formalized (context `anexo`)
+4, 5, 6, 9, 10, 16, 19, 20, 21. Nothing triaged.
 
 ## Modelling choices and readings
 * Durations are a `Span` of whole months plus extra days (the caller keeps `days` below one month). The statute's
