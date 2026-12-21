@@ -56,9 +56,13 @@ limited to the actual loss, counter-guarantee ≤ 80 %, 10 M€ cap), 18 (annual
 * Art. 3 n.º 5 (minuta within 60 days of 2022-03-15, art. 19 n.º 1) is spent but encoded.
 
 ## Findings
-* Art. 6 n.º 3: repayment "até 1 de julho do ano da verificação das causas de incumprimento": for any cause verified
-  after 1 July the deadline precedes the cause itself (`repayment_deadline_precedes_cause`). Depends on reading "ano da
-  verificação" as the calendar year of the event (ERSE regulation may cure it in practice).
+* Art. 6 n.º 3 (`repayment_deadline_precedes_cause`; depends on the reading): repayment is due «até
+  1 de julho do ano da verificação das causas de incumprimento», «nos termos a regulamentar pela
+  ERSE». If the «verificação» is the moment when the cause occurs, for any cause after 1 July the
+  deadline precedes the cause itself. If it is the moment when the DGEG establishes the cause, and
+  the calendar that the ERSE sets always puts that moment before 1 July, the deadline never precedes
+  it and the defect disappears. No definition encodes that second reading, and the regulation of the
+  ERSE is not in the DB.
 
 ## Left out
 Art. 3 n.º 1 and art. 4 n.º 3 (contents of the annex), art. 6 n.º 2 (criminal referral), art. 9 n.º 1 operationalisation
@@ -292,7 +296,9 @@ def repaymentDeadline (verified : Date) : Date := ⟨verified.y, 7, 1⟩
 theorem no_repayment_ineligibility : repaymentDue .inelegibilidade = false ∧
     changeOutcome false = .cessation := ⟨rfl, rfl⟩
 
-/-- FINDING: for any cause verified after 1 July, the repayment deadline precedes the cause. -/
+/-- Finding (depends on the reading): if the «verificação» is the moment when the cause occurs, for
+any cause after 1 July the repayment deadline precedes the cause. If it is the moment when the DGEG
+establishes it, and that is always before 1 July, there is no defect. -/
 theorem repayment_deadline_precedes_cause (v : Date) (h : 7 < v.m ∨ (v.m = 7 ∧ 1 < v.d)) :
     repaymentDeadline v < v := by
   show (repaymentDeadline v).key < v.key

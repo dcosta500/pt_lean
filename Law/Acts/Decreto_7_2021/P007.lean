@@ -37,14 +37,19 @@ import Law.Common
   literally = not weekend. `restaurantClose` resolves a weekday holiday by the special rule for "feriados".
 
 ## Findings
-* `art35_infant_refused`: art. 35 n.º 3 exempts children under 24 months only from "os números anteriores"
-  (n.ºs 1-2); n.º 4 then orders refusal of entry to every third-country national without legal residence "que
-  embarquem sem o teste a que se refere o n.º 1". Read literally, an infant of that group, lawfully boarded without a
-  test, must be refused entry. Depends on reading n.º 4 as not implicitly limited to persons bound by n.º 1.
-* `art36_exceptions_only_n2`: art. 36 n.º 3 exempts essential short trips etc. "do disposto no número anterior", i.e.
-  only from the South Africa / Brazil extension of n.º 2. A passenger caught by n.º 1 (list country) on a 48-hour
-  essential trip still owes 14 days of isolation, while the same trip from a country caught only by n.º 2 does not.
-  Depends on reading "número anterior" literally (not as "números anteriores").
+* `art35_infant_refused` (depends on the reading): art. 35 n.º 3 exempts children under 24 months
+  from «os números anteriores» (n.ºs 1-2), and n.º 4 orders refusal of entry to third-country
+  nationals without legal residence «que embarquem sem o teste a que se refere o n.º 1». If n.º 4
+  covers everyone who boards without that test (`entryRefusedLiteral`), an infant of that group,
+  lawfully boarded without it, must be refused entry. If n.º 4 covers only those whom n.º 1 obliges
+  to take the test (`entryRefusedRestrictive`), the infant may enter and the defect disappears.
+* `art36_exceptions_only_n2` (depends on the reading): art. 36 n.º 3 excepts essential short trips
+  etc. «do disposto no número anterior». If that is only n.º 2, the South Africa / Brazil extension
+  (`isolationOwedSimple`), a passenger caught by n.º 1 (list country) on a 48-hour essential trip
+  still owes 14 days of isolation, while the same trip by a passenger caught only by n.º 2 does not.
+  N.º 2 only extends the duty of n.º 1 («O disposto no número anterior é ainda aplicável»); if n.º 3
+  therefore excepts from the whole duty of isolation, both passengers are excepted and the defect
+  disappears. No definition encodes that second reading.
 
 ## Notes (not findings)
 * Art. 17 n.ºs 4 and 6 use "dias de semana" while n.ºs 2-3 use "dias úteis": on a weekday holiday both 22:30 and
@@ -331,17 +336,19 @@ diplomats without a valid test are tested on arrival at their own expense (not c
 def testOnArrival (s : Status) (ageMonths : Nat) (hasValidTest : Bool) : Bool :=
   testRequired ageMonths && !hasValidTest && s != .thirdNoResidence
 
-/-- Source: Decreto 7/2021 [decreto] art. 35 n.º 4 (vigor 1900-01-01). Literal reading: entry is refused to a
-third-country national without legal residence who boarded without the test of n.º 1 (n.º 3 covers only n.ºs 1-2). -/
+/-- Source: Decreto 7/2021 [decreto] art. 35 n.º 4 (vigor 1900-01-01). First reading: entry is
+refused to every third-country national without legal residence who boarded without the test of
+n.º 1, infants included (n.º 3 covers only n.ºs 1-2). -/
 def entryRefusedLiteral (s : Status) (_ageMonths : Nat) (hasValidTest : Bool) : Bool :=
   s == .thirdNoResidence && !hasValidTest
 
-/-- Restrictive reading: only those bound by n.º 1 (24 months or older). -/
+/-- Restrictive reading of n.º 4: only those bound by n.º 1 (24 months or older). -/
 def entryRefusedRestrictive (s : Status) (ageMonths : Nat) (hasValidTest : Bool) : Bool :=
   entryRefusedLiteral s ageMonths hasValidTest && testRequired ageMonths
 
-/-- Finding: an infant (under 24 months) of the n.º 4 group may board without a test, but is refused entry under
-the literal reading; the readings differ exactly for those infants. -/
+/-- Finding (depends on the reading): an infant (under 24 months) of the n.º 4 group may board
+without a test, but is refused entry if n.º 4 covers everyone who boards without it. If n.º 4 covers
+only those bound by n.º 1, the infant may enter. -/
 theorem art35_infant_refused (age : Nat) (h : age < 24) :
     testRequired age = false ∧ entryRefusedLiteral .thirdNoResidence age false = true ∧
     entryRefusedRestrictive .thirdNoResidence age false = false := by
@@ -369,16 +376,17 @@ def isolationException (essential returnTicket : Bool) (stayHours : Nat) (presid
 
 /-- Source: Decreto 7/2021 [decreto] art. 36 n.ºs 1, 2, 3 (vigor 1900-01-01). 14-day isolation is owed by a
 passenger caught by n.º 1 (`n1`: flight from a list country) or by n.º 2 (`n2`: origin/transit in South Africa or
-Brazil, or passport exit from them in the last 14 days) unless excepted under n.º 3; read literally, n.º 3 ("do
-disposto no número anterior") excepts only n.º 2. -/
+Brazil, or passport exit from them in the last 14 days) unless excepted under n.º 3. Reading used:
+n.º 3 («do disposto no número anterior») excepts only from n.º 2. -/
 def isolationOwedSimple (n1 n2 excepted : Bool) : Bool := n1 || (n2 && !excepted)
 
 /-- Source: Decreto 7/2021 [decreto] art. 36 n.º 2 (vigor 1900-01-01). Passport exit from South Africa or Brazil in
 the 14 days before arrival. -/
 def passportExitCatches (daysSinceExit : Nat) : Bool := decide (daysSinceExit ≤ isolationDays)
 
-/-- Finding: the 48-hour essential-trip exception helps a passenger caught only by n.º 2 but not one caught by
-n.º 1. -/
+/-- Finding (depends on the reading): if n.º 3 excepts only from n.º 2, the 48-hour essential-trip
+exception helps a passenger caught only by n.º 2 but not one caught by n.º 1. If it excepts from the
+whole duty of isolation, it helps both. -/
 theorem art36_exceptions_only_n2 :
     let exc := isolationException true true 48 false false false
     exc = true ∧ isolationOwedSimple false true exc = false ∧ isolationOwedSimple true false exc = true :=

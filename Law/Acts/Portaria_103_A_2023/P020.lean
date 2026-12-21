@@ -47,10 +47,14 @@ Triaged: 69 and 79 (statements of aims).
   - If the two articles deal with different situations (85 with the completion of the investment, 87
     with the grant of the aid, as a special rule for buildings or for other norms), the rates of 87
     keep their scope. No defect. No theorem encodes this reading.
-* 49 n.ºs 5-7 (`enesii49_gap`): the 85 % ENESII rate needs one of the conditions of n.º 5 *and* the demonstration of
-  n.º 6; the weighted-average fallback of n.º 7 applies only «Quando não for preenchida nenhuma das condições». An
-  ENESII meeting a condition of n.º 5 but not n.º 6 falls in neither, and the text gives no rate. Depends on the literal
-  reading of "nenhuma"; the purposive reading (fallback whenever 85 % is not available) closes the gap (`rate49ENESII'`).
+* 49 n.ºs 5-7 (`enesii49_gap`): depends on the reading. The 85 % ENESII rate needs one of the
+  conditions of n.º 5 *and* the demonstration of n.º 6; the weighted average of n.º 7 applies
+  «Quando não for preenchida nenhuma das condições enunciadas nos números 5 e 6».
+  - If «nenhuma» requires that not a single one of those conditions is met (`rate49ENESII`), an
+    ENESII that meets a condition of n.º 5 but not n.º 6 falls in neither rule, and the text gives
+    no rate.
+  - If n.º 7 is the rule for whoever does not gather what gives the 85 % (`rate49ENESII'`), that
+    ENESII gets the weighted average. No defect.
 
 ## Notes (not findings)
 * 49: the 80 % cap never binds for experimental development (`rate49_de_cap_never_binds`) and always binds for the full
@@ -240,7 +244,9 @@ theorem rate49_noncumulative (a : Atividade49) (s : Size) (p : Bool) :
     max49 a ⟨s, true, true, false, p⟩ = max49 a ⟨s, true, false, false, p⟩ := by
   cases a <;> cases s <;> cases p <;> decide
 
-/-- Finding: an ENESII meeting a condition of n.º 5 but not n.º 6 has no rate under the literal reading. -/
+/-- Finding that depends on the reading: an ENESII meeting a condition of n.º 5 but not n.º 6 has no
+rate if «nenhuma» in n.º 7 requires that none of the conditions is met. If n.º 7 covers whoever has
+no right to the 85 %, it gets the weighted average (`rate49ENESII'`). -/
 theorem enesii49_gap :
     rate49ENESII ⟨true, true, true, false, false, false, pct 40⟩ = none := by decide
 

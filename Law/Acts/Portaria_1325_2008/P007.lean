@@ -32,12 +32,17 @@ options for programmes under Reg. 2200/96, 50 % ceiling in 2008).
 * 18 n.º 2: "três meses a contar da recepção" is modelled as the same day three months later (clamped).
 
 ## Findings
-* 11 n.º 2 a) «de 20 % até ao limite máximo de 40 %» (prior authorisation) against n.º 5 «quando não ultrapassem o
-  limite de 20 %» (mere communication): a content change of exactly 20 % falls in both regimes
-  (`art11_twenty_percent_overlap`), and n.º 4 says the two are not cumulable. Depends on reading "de 20 %" as
-  inclusive, as the parallel "até ... 40 %" is.
+None.
 
 ## Notes (not findings)
+* The act is revoked: Portaria 295-A/2018, art. 45, «É revogada a Portaria n.º 1325/2008, de 18 de
+  novembro». Its art. 44 n.º 1 a) let the programmes already approved run to their end under the old
+  act, and was itself revoked by art. 6 of Portaria 166/2023 (note of the DB on art. 44). So the
+  overlap below is a fact of the old text, not a defect of the law in force.
+* 11 n.º 2 a) «de 20 % até ao limite máximo de 40 %» (prior authorisation) against n.º 5 «quando não
+  ultrapassem o limite de 20 %» (mere communication): if «de 20 %» is inclusive, as the parallel
+  «até ao limite máximo de 40 %» is, a content change of exactly 20 % fell in both regimes
+  (`art11_twenty_percent_overlap`), and n.º 4 said the two are not cumulable.
 * 22 n.º 1 extends the 2008 deadlines of 2 n.º 2, 10 n.º 2 and 19 n.º 1, but not those of 11 n.ºs 5-6 (also 30
   September), which had already passed when the Portaria was published; 22 n.º 4 b) covers the programmes under
   Reg. 2200/96. Spent 2008 rule, recorded only.
@@ -191,7 +196,8 @@ def art11ContentRegime (year : Nat) (share : Rate) (objectivesUnchanged : Bool) 
   else if share < 20000 then .communicate
   else .notAdmissible
 
-/-- Finding: at exactly 20 % both n.º 2 a) and n.º 5 apply. -/
+/-- At exactly 20 % both n.º 2 a) and n.º 5 applied. Not a finding: Portaria 295-A/2018, art. 45,
+revoked the act. -/
 theorem art11_twenty_percent_overlap (y : Nat) :
     art11NeedsAuthorisation y 20000 true = true ∧ art11CommunicationOnly 20000 = true := by
   unfold art11NeedsAuthorisation art11CommunicationOnly art11ContentCeiling
