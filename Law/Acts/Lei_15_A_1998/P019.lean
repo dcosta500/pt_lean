@@ -45,13 +45,17 @@ import Law.Majorias.Votes
 * Art. 12 n.º 3 reuses `Law.Majorias.Votes.plurality` (votes for > votes against).
 
 ## Findings
-* `locais_gap`: art. 52 n.º 2 c) reads "Entre 1000 e 2000 eleitores - três" and d) "Acima de 2500
-  eleitores": for 2 001 – 2 500 electors no minimum is fixed at all (LO 4/2000 art. 50 n.º 2 c), the
-  local-referendum twin, reads "Entre 1000 e 2500"). `locaisR2_not_mono`: d) has no "a mais" (unlike
-  LO 4/2000), so literally it gives the *total* (one per fraction of 2 500): 2 for 2 501 electors,
-  fewer than the 3 of c) for 2 000. Depends on the DB text matching the Diário da República.
+* `locais_gap`: art. 52 n.º 2 c) reads «Entre 1000 e 2000 eleitores - três» and d) «Acima de 2500
+  eleitores, por cada fracção de 2500 eleitores - um»: for 2 001 – 2 500 electors no minimum is
+  fixed at all, on either reading of d). LO 4/2000 art. 50 n.º 2 c), the local-referendum twin,
+  reads «Entre 1000 e 2500 eleitores - três», but does not govern this referendum; the supletive law
+  (art. 254) is the Lei Eleitoral para a Assembleia da República, whose art. 66 fixes no number. The
+  wording is that of the DB; the Diário da República was not checked.
 
 ## Other theorems and notes
+* `locaisR2_not_mono` is not a finding: that 2 501 electors get 2 locations, fewer than the 3 of
+  art. 52 n.º 2 c) for 2 000, only holds if d) gives the *total* (reading R2; d) has no «a mais»,
+  unlike LO 4/2000). If d) adds to the three of c) (reading R1), the number does not fall.
 * `tcInternalA_iff`, `tcInternalA_full_infeasible`: if the 8 days of art. 31 n.º 1 run from the TC's
   receipt of the request, the plenary session can respect art. 31 n.º 2 only if admission +
   distribution + memorandum take ≤ 6 days (full use: 1 + 1 + 5 = 7); the decision may also be taken
@@ -286,7 +290,8 @@ theorem locais_gap (n : Nat) :
     (repeat' split at h) <;> (try simp_all) <;> (try omega) <;>
     (repeat' split) <;> simp_all <;> omega
 
-/-- Finding: on the literal reading R2, 2 501 electors get fewer locations than 2 000. -/
+/-- Not a finding, because it depends on reading R2 of d): 2 501 electors get fewer locations than
+2 000 only if d) gives the total, not if it adds to the three of c) (R1). -/
 theorem locaisR2_not_mono : locaisR2 2501 = some 2 ∧ locaisR2 2000 = some 3 := by decide
 
 /-- Source: Lei 15-A/1998 [decreto] art. 52 n.º 3 (vigor 1900-01-01). Each location has as many spaces

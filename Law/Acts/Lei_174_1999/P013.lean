@@ -36,13 +36,16 @@ recrutamento), 39 (dispensation, reserva de disponibilidade), 41 (amparos), 42 (
   serviço") are `Bool` inputs.
 
 ## Findings
-* `reserve_convocable_outside_subjection` (art. 4 with art. 34 n.º 1 and art. 1 n.º 6): art. 1 n.º 6 ends the
-  period of subjection to recruitment and convocation obligations on «o último dia do ano em que completam 35 anos
-  de idade», but art. 4 puts in the reserva de recrutamento, convocable under art. 34 n.º 1, «os cidadãos
-  portugueses dos 18 aos 35 anos de idade». A citizen born late in the year is still 35 for most of the
-  following year, outside the art. 1 n.º 6 period, yet in the reserve and convocable. Depends on reading "aos 35"
-  inclusively (completed age 35); on the exclusive reading the reserve stays inside the period
-  (`reserve_excl_within_subjection`).
+* `reserve_convocable_outside_subjection` (art. 4 with art. 34 n.º 1 and art. 1 n.º 6): depends on
+  the reading. Art. 1 n.º 6 ends the period of subjection to military obligations on «o último dia
+  do ano em que completam 35 anos de idade», while art. 4 puts in the reserva de recrutamento,
+  convocable under art. 34 n.º 1, «os cidadãos portugueses dos 18 aos 35 anos de idade».
+  - "Aos 35" is inclusive (completed age 35, `inReservaRecrutamento`) and art. 4 is not limited by
+    art. 1 n.º 6: a citizen born late in the year is still 35 for most of the following year,
+    outside the period of art. 1 n.º 6, yet in the reserve and convocable.
+  - The reserve ends when the citizen completes 35 (`inReservaRecrutamentoExcl`): it stays inside
+    the period (`reserve_excl_within_subjection`). The same holds if art. 1 n.º 6, the general rule
+    on the period, limits art. 4; no theorem encodes that variant. No defect.
 
 ## Notes (not findings)
 * `ddn_window_within_subjection`: the art. 11 n.º 4 window always lies inside the art. 1 n.º 6 period (art. 57
@@ -62,8 +65,10 @@ recrutamento), 39 (dispensation, reserva de disponibilidade), 41 (amparos), 42 (
 * Art. 38 n.º 3 e) measures police service by the period «previsto para o serviço efectivo a que alude o presente
   artigo», while f) says «artigo 34.º»; art. 38 sets no period, so e) is read as art. 34 too (drafting slip).
 * Art. 34 n.º 5: an 18-year-old non-defaulter is in the reserve but in no preference class (b) starts at 19).
-* Left out: arts. 1 n.ºs 1–3, 3 n.ºs 1, 3, 4, 7, 11 n.ºs 1–2, 54 a)–d), g)–i), 55 a)–d) (descriptive or
-  non-exhaustive lists with no decidable condition); 34 n.º 3 (financial equivalence).
+
+## Left out
+Arts. 1 n.ºs 1–3, 3 n.ºs 1, 3, 4, 7, 11 n.ºs 1–2, 54 a)–d), g)–i), 55 a)–d) (descriptive or
+non-exhaustive lists with no decidable condition); 34 n.º 3 (financial equivalence).
 -/
 
 namespace Law.Acts.Lei_174_1999.P013
@@ -146,9 +151,11 @@ theorem reserve_year_bound (b t : Date) (s : Bool) (h : inReservaRecrutamento b 
   unfold inReservaRecrutamento ageOn at h
   split at h <;> omega
 
-/-- FINDING: a citizen in the reserva de recrutamento (art. 4, R1) who is outside the subjection period of
-art. 1 n.º 6: born 31 December 1990, on 1 June 2026 he is 35 (in the reserve) but the period ended on
-31 December 2025. -/
+/-- Finding that depends on the reading: if "aos 35" is inclusive (R1), a citizen in the reserva de
+recrutamento (art. 4) can be outside the subjection period of art. 1 n.º 6. Born on 31 December
+1990, on 1 June 2026 the citizen is 35 (in the reserve) but the period ended on 31 December 2025. If
+the reserve ends when 35 is completed (R2), there is no defect: see
+`reserve_excl_within_subjection`. -/
 theorem reserve_convocable_outside_subjection :
     inReservaRecrutamento ⟨1990, 12, 31⟩ ⟨2026, 6, 1⟩ false ∧
       ¬ subjectToObligations ⟨1990, 12, 31⟩ ⟨2026, 6, 1⟩ := by

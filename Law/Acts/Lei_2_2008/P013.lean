@@ -41,11 +41,16 @@ import Law.Common
   before 15 July (`literal_end_before_start`); the intended reading is plain, so this is a note, not a finding.
 
 ## Findings
-* `nonlaw_degree_eligible_via_experience` — art. 5 c) iii): unlike i) ("Licenciatura em Direito"), route iii)
-  requires only a "Licenciatura obtida ao abrigo do Decreto-Lei n.º 74/2006 ... ou grau académico equivalente"
-  plus five years of relevant experience "na área forense, ou em outras áreas conexas", with no requirement that
-  the degree (or any other qualification) be in law. On the literal reading a graduate in any field with five
-  years of experience in an "área conexa" meets c). Depends on not implying "em Direito" into iii).
+* `nonlaw_degree_eligible_via_experience` — art. 5 c) iii): depends on the reading. Unlike i)
+  («Licenciatura em Direito») and ii) (master or doctorate «em área do Direito»), route iii) asks
+  for a «Licenciatura obtida ao abrigo do Decreto-Lei n.º 74/2006» or equivalent degree plus five
+  years of professional experience «na área forense, ou em outras áreas conexas, relevante para o
+  exercício das funções de magistrado», and does not name the field of the degree.
+  - Any field is enough: a graduate in any field with five years of relevant experience in an "área
+    conexa" meets c), with no qualification in law.
+  - "Em Direito" is implied in iii), from i) and ii) and from the experience that is relevant for a
+    magistrate: a degree in another field does not count. No defect. No theorem encodes this
+    reading.
 
 ## Other theorems and notes
 * `august_outside_activity_year`: art. 4 n.º 1 leaves every day of August outside any CEJ activity year.
@@ -143,8 +148,9 @@ def degreeOk (a : Applicant) : Bool :=
 def eligible (a : Applicant) : Bool :=
   citizenshipOk a && degreeOk a && !a.attendingInitialTraining && a.generalPublicServiceReqs
 
-/-- FINDING (art. 5 c) iii)): a Portuguese applicant with a non-law Bologna degree, no law qualification at all,
-and five years of experience in an "área conexa" is eligible. -/
+/-- Finding that depends on the reading (art. 5 c) iii)): if any field is enough, a Portuguese
+applicant with a non-law Bologna degree, no law qualification at all, and five years of experience
+in an "área conexa" is eligible. If iii) implies a degree in law, there is no defect. -/
 theorem nonlaw_degree_eligible_via_experience :
     ∃ a : Applicant, eligible a = true ∧ a.lawDegree5y = false ∧ a.lawMasterOrPhdCurricular = false :=
   ⟨{ portuguese := true, cplpCitizen := false, permanentResidencePT := true, reciprocityRightRecognised := false,

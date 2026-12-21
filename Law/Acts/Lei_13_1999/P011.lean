@@ -38,12 +38,17 @@ Arts. 3, 5, 22, 23, 25, 26, 27, 29, 35, 51, 57, 58, 59, 60, 62, 64, 65, 68, 80, 
   Years are added as same day/month (29 February edge not treated).
 
 ## Findings
-* `freeze_overtakes_tc_appeal`: using every maximum period of arts. 57 n.º 3, 60 n.º 3, 62 and 65 n.º 1 (applied to
-  both appeal levels of art. 61), a reclamation lodged on the last day of exposition (day 34) can reach the Tribunal
-  Constitucional on day 18 and be decided on day 14, inside the 15-day freeze of art. 59. With only the comarca level
-  the chain ends on day 22 (`comarca_chain_fits`), outside the freeze. Depends on reading art. 65 n.º 1 as also
-  governing the TC appeal; under any reading the TC appeal can be filed on day 18, leaving at most 3 days before the
-  freeze (`tc_filing_leaves_three_days`).
+* `freeze_overtakes_tc_appeal`: depends on the reading. Using every maximum period of arts. 57
+  n.º 3, 60 n.º 3, 62 and 65 n.º 1, a reclamation lodged on the last day of exposition (day 34) can
+  reach the Tribunal Constitucional on day 18. Art. 59 says that the books «não podem ser alterados
+  nos 15 dias anteriores a qualquer acto eleitoral ou referendo». With only the comarca level the
+  chain ends on day 22 (`comarca_chain_fits`), outside the freeze.
+  - Art. 65 n.º 1 («no prazo de quatro dias») also governs the appeal to the TC, and art. 59 bars
+    every alteration: the TC can decide on day 14, when the books can no longer be altered. If
+    art. 65 n.º 1 does not govern that appeal, the TC has no period here, and only the filing day
+    and the two days after it are outside the freeze (`tc_filing_leaves_three_days`).
+  - Art. 59 bars only new alterations, not the execution of a court decision on a reclamation lodged
+    in time: the day of the decision does not matter. No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 3 n.º 1 and art. 29 n.º 1 (rights stated without decidable conditions beyond the inputs); the channels of art. 3
@@ -488,13 +493,16 @@ theorem comarca_chain_fits :
     art65CommunicationDay chainComarcaDecision = 22 ∧ art59Frozen (art65CommunicationDay chainComarcaDecision) = false := by
   decide
 
-/-- Finding: with both appeal levels and art. 65 n.º 1 applied to each, the TC can be seized on day 18 and decide on
-day 14, inside the 15-day freeze of art. 59, so a decision in the appellant's favour cannot alter the books. -/
+/-- Finding that depends on the reading: with both appeal levels and art. 65 n.º 1 applied to each,
+the TC can be seized on day 18 and decide on day 14, inside the 15-day freeze of art. 59. If art. 59
+also bars the execution of a court decision, a decision in the appellant's favour cannot alter the
+books. If it does not, there is no defect. -/
 theorem freeze_overtakes_tc_appeal :
     chainTcFiling = 18 ∧ chainTcDecision = 14 ∧ art59Frozen chainTcDecision = true := by
   decide
 
-/-- Whatever deadline governs the TC, only the filing day and the three days after it are outside the freeze. -/
+/-- Whatever deadline governs the TC, only the filing day (18) and the two days after it are outside
+the freeze. -/
 theorem tc_filing_leaves_three_days (k : Nat) :
     art59Frozen (chainTcFiling - k) = false ↔ k < 3 := by
   simp [art59Frozen, chainTcFiling, chainComarcaDecision, chainDgaiDecision, art62LastFilingDay,

@@ -31,10 +31,14 @@ import Law.Common
 * Art. 20 n.º 3: the closing hour in national territory, expressed in local time abroad, is a parameter.
 
 ## Findings
-* `abroad_mesa_day_before_not_on_leave`: abroad, the mesa conducts in-person voting on the day before the election
-  (arts. 20 n.º 2 – 3, 41 n.º 2), but the leave of art. 48 n.º 5 – 6 ("idêntico direito") covers only "o dia das
-  eleições e o dia seguinte"; on the literal reading the first voting day abroad is not covered. Same for list
-  delegates via art. 50-A n.º 2.
+* `abroad_mesa_day_before_not_on_leave`: depends on the reading. Abroad, the mesa conducts in-person
+  voting on the day before the election (arts. 20 n.ºs 2 – 3, 41 n.º 2). Art. 48 n.º 5 gives the
+  leave «no dia das eleições e no dia seguinte», and n.º 6 gives «idêntico direito» abroad to the
+  members of the mesa who work in «entidades ou serviços oficiais nacionais».
+  - "Idêntico direito" is leave on the same two days: the first voting day abroad is not covered.
+    Same for list delegates via art. 50-A n.º 2, which refers to art. 48 n.º 5.
+  - The right follows the voting, which abroad lasts «os dois dias de votação» (art. 20 n.º 3): the
+    leave also covers the day before. No defect. No theorem encodes this reading.
 
 ## Other theorems
 * `candidacy_timeline_worst_case`: on the worst-case path the final lists are published on day `24 - transit`, so
@@ -368,8 +372,10 @@ def registerCopies : Nat := 2
 
 /-! ## Theorems -/
 
-/-- Finding: abroad, the mesa runs in-person voting on the day before the election, but that day is not a leave day
-under art. 48 n.º 5 – 6 (nor for delegates under art. 50-A n.º 2). -/
+/-- Finding that depends on the reading: abroad, the mesa runs in-person voting on the day before
+the election. If «idêntico direito» (art. 48 n.º 6) is leave on the two days of n.º 5, that day is
+not a leave day (nor for delegates under art. 50-A n.º 2). If the right follows the two voting days
+abroad, there is no defect. -/
 theorem abroad_mesa_day_before_not_on_leave (off : Bool) :
     votingDay true 1 = true ∧ assemblyMeets true 1 = true ∧
     mesaMemberOnLeave true off 1 false = false ∧ delegateOnLeave true off 1 false = false := by

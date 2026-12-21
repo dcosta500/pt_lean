@@ -43,14 +43,16 @@ import Law.Profissoes.Ordens
   `splitOk` (art. 15-A n.º 3), `binding` (art. 21 n.º 5).
 
 ## FINDINGS
-* `convocation_candidacy_window_zero`, `min_notice_forces_same_day`: art. 52 requires the convocation of
-  elections «com a antecedência mínima de 60 dias» and art. 64 n.º 2 requires candidacies (each with 100
-  subscribers, n.º 3, and acceptance statements and programmes, n.º 1) «com a antecedência de 60 dias». A
-  convocation at the legal minimum notice therefore leaves no day at all between the convocation and the
-  candidacy deadline: a list can only be lodged on the very day the convocation is published (or before it). The
-  window equals (notice − 60) days. Depends on reading both "60 dias" as counted back from the same election
-  date, and the candidacy period as opening with the convocation. Art. 65 n.º 1 (last quarter) mitigates this
-  for ordinary elections but not for the early elections of art. 65 n.º 2.
+* `convocation_candidacy_window_zero`, `min_notice_forces_same_day`: depends on the reading. Art. 52
+  requires the convocation of elections «com a antecedência mínima de 60 dias», and art. 64 n.º 2
+  requires candidacies (each with 100 subscribers, n.º 3, and acceptance statements and programmes,
+  n.º 1) «com a antecedência de 60 dias em relação à data designada para as eleições». The time
+  between the two equals (notice − 60) days.
+  - A convocation at the legal minimum is enough, and candidacies open with it: a list can then only
+    be lodged on the very day the convocation is published.
+  - The 60 days of art. 52 are only a minimum: whoever convenes has to leave time for the
+    candidacies, which the three months of art. 65 n.º 2 allow for early elections too, and no rule
+    bars a list lodged before the convocation. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * `mesa_lists_need_exception`: the mesas of the AGN (art. 32 n.º 2), of the AR (art. 34 n.º 2) and of the
@@ -66,8 +68,11 @@ import Law.Profissoes.Ordens
   `art29_quota_matches_lapp18`) but not the n.º 5 extinction on voluntary payment, which applies directly.
 * `regs_deadline_after_eif`: the 180-day regulation deadline of decreto art. 5 n.º 1 falls 60 days after entry
   into force.
-* Not modelled: competences lists (arts. 32 n.ºs 4–6, 34 n.º 3, 36-A n.º 7, 43 n.º 2 a)–d), g)–h), 44 n.º 2
-  a)–d), f)–m)), the content of the accompaniment (27-A n.ºs 2–5), art. 7 n.º 1 (pure reference to Lei 9/2009).
+
+## Left out
+Competences lists (arts. 32 n.ºs 4–6, 34 n.º 3, 36-A n.º 7, 43 n.º 2 a)–d), g)–h), 44 n.º 2 a)–d),
+f)–m)), the content of the accompaniment (27-A n.ºs 2–5), art. 7 n.º 1 (pure reference to
+Lei 9/2009).
 -/
 
 namespace Law.Acts.Lei_157_2015.P015
@@ -321,13 +326,17 @@ def candidacyOnTime (s E : Nat) : Prop := s + 60 ≤ E
 /-- Days available between the convocation and the candidacy deadline. -/
 def candidacyWindow (conv E : Nat) : Nat := E - 60 - conv
 
-/-- FINDING. The window is exactly the notice in excess of 60 days; at the legal minimum it is zero. -/
+/-- The window is exactly the notice in excess of 60 days; at the legal minimum it is zero. Finding
+that depends on the reading: if whoever convenes must give more than the minimum notice, so as to
+leave time for the candidacies, there is no defect. -/
 theorem convocation_candidacy_window_zero (conv E : Nat) (h : convocationOk conv E) :
     candidacyWindow conv E = (E - conv) - 60 ∧ (E = conv + 60 → candidacyWindow conv E = 0) := by
   unfold candidacyWindow convocationOk at *; omega
 
-/-- FINDING. With minimum notice, the only day after the convocation on which a list can be lodged is the
-convocation day itself. -/
+/-- With minimum notice, the only day from the convocation on (`hs`) on which a list can be lodged
+is the convocation day itself. Same dependence on the reading as
+`convocation_candidacy_window_zero`; lists lodged before the convocation are outside the statement.
+-/
 theorem min_notice_forces_same_day (conv s : Nat) (hs : conv ≤ s)
     (h : candidacyOnTime s (conv + 60)) : s = conv ∧ convocationOk conv (conv + 60) := by
   unfold candidacyOnTime convocationOk at *; omega

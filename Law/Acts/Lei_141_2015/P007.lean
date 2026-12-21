@@ -3,8 +3,9 @@ import Law.Common
 /-!
 # Lei n.º 141/2015 (Regime Geral do Processo Tutelar Cível, RGPTC) — batch 007
 
-Articles formalized: [decreto] art. 7; [anexo] arts. 14, 17, 21, 31, 32, 34, 35, 38, 39, 41, 42, 44-A, 46,
-48, 49, 50, 55, 63. Nothing triaged.
+## Articles formalized
+[decreto] art. 7; [anexo] arts. 14, 17, 21, 31, 32, 34, 35, 38, 39, 41, 42, 44-A, 46, 48, 49, 50,
+55, 63. Nothing triaged.
 
 ## Modelling choices and readings
 * Periods are numbers of days (or months / hours where the text says so); `elapsed` is the number of
@@ -25,12 +26,18 @@ Articles formalized: [decreto] art. 7; [anexo] arts. 14, 17, 21, 31, 32, 34, 35,
 * "Salvo disposição expressa" (arts. 17, 32) is an optional override `Option Bool`.
 
 ## Findings
-* Art. 50 n.ºs 3–4 (`art50_mixed_case_unregulated`): n.º 3 applies "Se não apresentar alegações e não
-  oferecer provas", n.º 4 "No caso de o requerente apresentar alegações e oferecer provas". Read
-  literally (both "e" conjunctive), a requerente who files allegations without evidence, or evidence
-  without allegations, falls under neither paragraph. Contrast art. 39 n.ºs 6–7 ("não haja alegações nem
-  sejam indicadas provas" / "alegações ou ... provas"), which are complementary
-  (`art39_branches_complete`).
+* Art. 50 n.ºs 3–4 (`art50_mixed_case_unregulated`): depends on the reading. n.º 3 applies «Se não
+  apresentar alegações e não oferecer provas», n.º 4 «No caso de o requerente apresentar alegações e
+  oferecer provas».
+  - Both "e" are conjunctive: a requerente who files allegations without evidence, or evidence
+    without allegations, falls under neither paragraph. Contrast art. 39 n.ºs 6–7 («não haja
+    alegações nem sejam indicadas provas» / «alegações ou apresentadas provas»), which are
+    complementary (`art39_branches_complete`). Only this omission is claimed, not that the case has
+    no rule of decision: these proceedings are of jurisdição voluntária (art. 12), the rules of
+    civil procedure are subsidiary (art. 33 n.º 1), and the court adopts «a solução que julgue mais
+    conveniente e oportuna» (CPC, Lei 41/2013, art. 987).
+  - The "e" of n.º 4 means "ou", as in art. 39 n.º 7: n.º 3 is the case of no answer at all and
+    n.º 4 covers every other. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 21 n.º 1 e) asks for the report "nos termos previstos no n.º 4", but the report rules are in
@@ -437,7 +444,9 @@ def outcome50 (allegations evidence : Bool) : Option Outcome50 :=
   else if allegations && evidence then some .decideAfterEvidence
   else none
 
-/-- FINDING: allegations without evidence, or evidence without allegations, fall under neither n.º 3 nor n.º 4. -/
+/-- Finding that depends on the reading: if both "e" are conjunctive, allegations without evidence,
+or evidence without allegations, fall under neither n.º 3 nor n.º 4. If the "e" of n.º 4 means "ou",
+as in art. 39 n.º 7, there is no defect. -/
 theorem art50_mixed_case_unregulated :
     outcome50 true false = none ∧ outcome50 false true = none := by decide
 

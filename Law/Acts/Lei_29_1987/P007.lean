@@ -31,9 +31,12 @@ import Law.Common
 * «Interesse», «justiça e imparcialidade», «quando o exija a sua participação» are `Bool` inputs.
 
 ## Findings
-* 2 n.º 4 b) «freguesias de 20000 ou mais eleitores» and c) «com mais de 5000 e até 20000 eleitores» both
-  cover a freguesia with exactly 20 000 voters and give its two members 24 h vs 16 h:
-  `dispensa_overlap_at_20000`. Depends on reading «até 20000» as inclusive (the usual reading).
+* `dispensa_overlap_at_20000`: depends on the reading. Art. 2 n.º 4 b) covers the «freguesias de
+  20000 ou mais eleitores» and c) those «com mais de 5000 e até 20000 eleitores».
+  - "Até 20000" is inclusive (the usual reading): a freguesia with exactly 20 000 voters is in both,
+    which give its two members 24 h and 16 h, and no rule of the act says which prevails.
+  - As b) expressly includes the 20 000, c) runs up to that number, exclusive: only b) applies. No
+    defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * 2 n.º 6 gives employer compensation for dispensations under n.os 2, 3 and 4 but not n.º 5 (deliberative
@@ -43,6 +46,10 @@ import Law.Common
   other provisions outside this batch may fill it (not read).
 * 16 n.º 1 (model to be approved within 60 days of publication in 1987) is a spent instruction, not modelled.
 * 6 n.º 2 b) leaves no gap or overlap: `presidentIndex` is total and monotone in voters.
+
+## Left out
+Art. 7 n.º 1 b), the subsidies and representation expenses (the text does not say); art. 16 n.º 1
+(spent instruction).
 -/
 
 namespace Law.Acts.Lei_29_1987.P007
@@ -141,7 +148,9 @@ def employerCompensated : DispensaGround → Bool
   | .n2 | .n3 | .n4 => true
   | .n5 => false
 
-/-- FINDING: at exactly 20 000 voters both n.º 4 b) and c) apply and give different hours. -/
+/-- Finding that depends on the reading: if «até 20000» is inclusive, at exactly 20 000 voters both
+n.º 4 b) and c) apply and give different hours. If c) stops before the number that b) expressly
+includes, there is no defect. -/
 theorem dispensa_overlap_at_20000 :
     fregDispensaApplicable 20000 = [dispensaB, dispensaC] ∧ dispensaB.memberHours ≠ dispensaC.memberHours := by
   decide

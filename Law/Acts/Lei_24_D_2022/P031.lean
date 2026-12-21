@@ -80,11 +80,17 @@ Triaged: none.
   scope, not a conflict.
 
 ## Findings
-* Art. 39 n.º 1 a): «Nos n.os 2 e 14, onde se lê «2020» deve ler-se «2023»». Art. 64 n.º 14 of Lei 2/2020 exempts
-  "novas entidades da administração central criadas em 2019 ou a criar em 2020"; with only «2020» adapted, entities
-  created in 2019 stay exempt in 2023 while those created in 2020 to 2022 are subject, unlike the 2021 version, which
-  adapted both years (`n14_lacuna`, `n14_2021_vs_2023`). Depends on reading the list of adaptations ("com as seguintes
-  adaptações") as exhaustive.
+* Art. 39 n.º 1 a) (`n14_lacuna`, `n14_2021_vs_2023`): depends on the reading. «Nos n.os 2 e 14,
+  onde se lê «2020» deve ler-se «2023»», while art. 64 n.º 14 of Lei 2/2020 exempts the «novas
+  entidades da administração central criadas em 2019 ou a criar em 2020». This is a rule of the 2023
+  budget.
+  - The list of adaptations («com as seguintes adaptações») is exhaustive and is the only rule:
+    entities created in 2019 stay exempt in 2023 while those created in 2020 to 2022 are subject,
+    unlike the 2021 version, which adapted both years.
+  - The entities created in 2020 to 2022 are left in on purpose, because their 2022 charges serve as
+    the reference of n.ºs 1 to 3 as adapted; and DL 10/2023 art. 49 n.º 8 takes out of art. 64 the
+    «novas entidades» and those for which «não exista referencial anual para efeitos de comparação».
+    No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 5 n.os 2, 4 (only "não prejudica", modelled as an `regimeEspecial` flag), 9, 10, 12; art. 8 n.os 1 to 4, 8 to 13,
@@ -830,12 +836,15 @@ def novaEntidadeIsenta (anoCriacao : Nat) : Bool := anoCriacao == 2019 || anoCri
 «2020» → «2021»): entities created in the previous year or to be created in the current year. -/
 def novaEntidadeIsenta2021 (anoCriacao : Nat) : Bool := anoCriacao == 2020 || anoCriacao == 2021
 
-/-- Finding: in 2023 an entity created in 2019 is exempt, while one created in 2020, 2021 or 2022 is not. -/
+/-- Finding that depends on the reading: if the adaptations of art. 39 n.º 1 are the only rule, in
+2023 an entity created in 2019 is exempt, while one created in 2020, 2021 or 2022 is not. If these
+were left in on purpose, or DL 10/2023 art. 49 n.º 8 covers them, there is no defect. -/
 theorem n14_lacuna :
     novaEntidadeIsenta 2019 = true ∧ novaEntidadeIsenta 2020 = false ∧ novaEntidadeIsenta 2021 = false ∧
     novaEntidadeIsenta 2022 = false := by decide
 
-/-- The 2021 version exempted the previous year's entities; the 2023 version does not. -/
+/-- The 2021 version exempted the previous year's entities; the 2023 version, as adapted by art. 39
+n.º 1 a) alone, does not. -/
 theorem n14_2021_vs_2023 :
     novaEntidadeIsenta2021 (2021 - 1) = true ∧ novaEntidadeIsenta (2023 - 1) = false := by decide
 
