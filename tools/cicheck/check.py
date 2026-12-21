@@ -83,7 +83,7 @@ def content_check(ch, fails, warns):
             text = data.decode("utf-8")
             fails += content_failures(path, text)
             if path.lower().endswith(".lean"):
-                found, noted = style_findings(path, ch["read_base"](path), text)
+                found, noted = style_findings(path, ch["read_style_base"](path), text)
                 fails += found
                 warns += noted
                 decls += [f"{path}: notation or macro that main does not have: {d[:60]}" for d in new_decls(text)]

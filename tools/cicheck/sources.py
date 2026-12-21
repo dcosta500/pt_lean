@@ -1,5 +1,5 @@
 """Reading a change: through the GitHub API (a PR, never checked out or run) or from git (local, in a worktree)."""
-import difflib, json, os, subprocess, urllib.parse
+import difflib, json, os, re, subprocess, urllib.parse
 
 from .files import case_clashes
 from .pr_rules import REPO, UPSTREAM, is_sync
@@ -154,6 +154,18 @@ def listed_files(pr):
     return {"base": pr["base"]["sha"], "added": added, "deleted": deleted, "paths": sorted(paths)}
 
 
+def merge_base(pr):
+    """The commit where the branch of a PR left main, as GitHub gives it; fails when it cannot be read."""
+    path = f"compare/{pr['base']['sha']}...{pr['head']['sha']}"
+    try:
+        sha = gh_json(path)["merge_base_commit"]["sha"]
+    except (ValueError, LookupError, TypeError) as e:
+        raise ApiError(f"{path}: no merge-base in the answer ({type(e).__name__})") from None
+    if not re.fullmatch(r"[0-9a-f]{40}", str(sha)):
+        raise ApiError(f"{path}: the merge-base {sha!r} is not a commit")
+    return sha
+
+
 def file_tree(commit, repo=REPO):
     """{path: (mode, sha)} of all the files of a commit, through the trees API; fails when the API cuts the tree."""
     tree = gh_json(f"git/trees/{commit}?recursive=1", repo=repo)
@@ -201,6 +213,10 @@ def pr_change(n):
     sync = is_sync(pr["user"]["login"], pr["head"]["ref"], head_repo)
     files = sync_files(pr) if sync else listed_files(pr)
     base, added, clashes, theirs = files["base"], files["added"], [], files.get("theirs", ())
+    # The style reads the merge-base, so that a line that only main changed does not count as changed by the PR. The
+    # permissions must not: the author chooses where the branch leaves main, and a branch from before main took out an
+    # allow entry can move that entry and bring it back in the merge, with nothing changed against the merge-base.
+    style_base = base if sync else merge_base(pr)
 
     def commits():
         listed = complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"])
@@ -212,7 +228,7 @@ def pr_change(n):
         "read": lambda p: gh_file(p, head, repos),
         "read_bytes": lambda p: gh_file(p, head, repos, binary=True),
         "modes": lambda: head_modes(sorted(added), head, repos, clashes), "clashes": lambda: clashes,
-        "read_base": lambda p: gh_file(p, base, [REPO]),
+        "read_base": lambda p: gh_file(p, base, [REPO]), "read_style_base": lambda p: gh_file(p, style_base, [REPO]),
         "commits": commits,
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
     }
@@ -258,5 +274,6 @@ def local_change(base):
         return out
 
     return {"pr": None, "labels": set(), "branch": "", "head": None, "sync": False, "added": added, "deleted": deleted,
-            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "clashes": clashes, "read_base": read_base, "commits": commits,
+            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "clashes": clashes, "read_base": read_base,
+            "read_style_base": read_base, "commits": commits,
             "comments": lambda: []}
