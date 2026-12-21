@@ -5,8 +5,9 @@ import Law.Common
 # finance transitional rules, tobacco and car tax, microenterprise and interior incentives, IVA coima,
 # Treasury operations
 
-Articles formalized (ctx `decreto`): 3, 4, 5, 7, 8, 10, 11, 12, 14, 19, 20, 27, 36, 38, 45, 46, 49, 50,
-52, 57, 60, 62, 63. Triaged: 6 (`superseded`, limited to the execution of the 1999 Budget).
+## Articles formalized (ctx `decreto`)
+3, 4, 5, 7, 8, 10, 11, 12, 14, 19, 20, 27, 36, 38, 45, 46, 49, 50, 52, 57, 60, 62, 63.
+Triaged: 6 (`superseded`, limited to the execution of the 1999 Budget).
 
 ## Modelling choices
 * Amounts are in whole **escudos** (`Escudos := Int`, 1 conto = 1 000 escudos), as in the text; no euro
@@ -39,9 +40,12 @@ Articles formalized (ctx `decreto`): 3, 4, 5, 7, 8, 10, 11, 12, 14, 19, 20, 27, 
   fall below them.
 
 ## Findings
-* `escalao10_lacuna_40000`: art. 10 n.º 1 b) "mais de 20000 e menos de 40000", c) "mais de 40000 e menos
-  de 100000". A municipality with exactly 40 000 inhabitants is in no band and gets no guaranteed growth,
-  while those at 39 999 and 40 001 do. Depends on reading the bands literally (strict inequalities).
+* `escalao10_lacuna_40000`: gap in the population bands of art. 10 n.º 1: b) «mais de 20000 e menos
+  de 40000», c) «mais de 40000 e menos de 100000». A municipality with exactly 40 000 inhabitants is
+  in no band and gets no additional amount under art. 10, while those at 39 999 and 40 001 do. It
+  still has the general guarantee of art. 9 n.º 3 (read from the DB): «é assegurado a todos os
+  municípios um crescimento mínimo equivalente à taxa de inflação esperada». Both rules are for one
+  year only («No ano de 1999»).
 
 ## Notes (not findings)
 * 46 n.º 3 a) refers to "zonas referidas no número anterior", but n.º 2 names no zones; the zones are those
@@ -221,7 +225,8 @@ def montanteAdicional10 (pop : Nat) (base98 calculado : Escudos) : Int :=
 additional allocation of 2,348 million contos. -/
 def verbaAdicional10 : Escudos := contos 2348000
 
-/-- Finding: a municipality of exactly 40 000 inhabitants falls in no band. -/
+/-- Finding: a municipality of exactly 40 000 inhabitants falls in no band of art. 10 n.º 1. It
+keeps the general minimum growth of art. 9 n.º 3. -/
 theorem escalao10_lacuna_40000 :
     escalao10 40000 = none ∧ escalao10 39999 = some .de20a40mil ∧
     escalao10 40001 = some .de40a100mil := by

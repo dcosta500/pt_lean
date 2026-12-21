@@ -6,7 +6,7 @@ import Law.Common
 
 ## Articles formalized (text read from `data/dre.sqlite3`)
 * `art. 3`: household membership (b), person with disability (≥ 60 %, c), monthly gross income
-  `Rmb` = previous-year income / 12 (d), the income categories of f) (two readings, see Findings).
+  `Rmb` = previous-year income / 12 (d), the income categories of f) (two readings, see Notes).
 * `art. 5`: eligibility by title: owners (n.º 1); co-owners, usufructuaries, users and holders of a
   right of habitation (n.º 2) with income class I of anexo II (n.º 4) and the consent document
   (n.º 5); co-owners whose consorts are all in the household count as owners (n.º 6).
@@ -43,6 +43,9 @@ import Law.Common
 * The household's affines (art. 3 b)) carry no degree limit in the text; encoded literally.
 
 ## Findings
+None.
+
+## Notes (not findings)
 * Art. 3 f): «… com excepção do subsídio familiar, aplicações financeiras e respectivos dividendos».
   Read as a list of exceptions, income from financial investments and their dividends is excluded
   from `Rmb`; read as a further included item after the single exception of the family allowance,
@@ -50,8 +53,11 @@ import Law.Common
   n.º 1 d) and art. 5 n.º 4 (`art3f_readings_differ`). Under the exclusion reading, dividends on
   company shares are at once "rendimentos provenientes de participações em sociedades comerciais"
   (included) and "dividendos" (excepted) (`art3f_share_dividend_conflict`).
-
-## Notes (not findings)
+  This is not a finding: DLR 11/2019/A art. 30 n.º 1 a) revokes this act, and n.º 2 keeps, for the
+  contracts concluded under it, only «as normas referentes ao ónus da inalienabilidade, às
+  obrigações e sanções», which do not include art. 3 f). Under its art. 31, DLR 11/2019/A
+  «produz efeitos a partir da data da entrada em vigor do diploma regulamentar previsto no artigo
+  29.º»; that regulation is not in the DB, so the date of the revocation is not known here.
 * Art. 5 n.º 2 a) asks for residence "há mais de cinco anos" (strict) while b) asks for a title
   "há, pelo menos, cinco anos": on the 5th anniversary a usufructuary qualifies and a co-owner
   does not (`five_year_asymmetry`). A drafting difference, harmless in practice.

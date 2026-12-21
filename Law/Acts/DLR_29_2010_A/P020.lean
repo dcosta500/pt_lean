@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto Legislativo Regional n.º 29/2010/A (regime jurídico da pesca e da marinha regional de pesca, Açores) — batch 020
 
-Articles formalized (context `decreto`): 114 (rol de tripulação), 115 (deadlines for copies of the rol), 118 (rol
+## Articles formalized (context `decreto`)
+114 (rol de tripulação), 115 (deadlines for copies of the rol), 118 (rol
 colectivo), 131 (5-year caducity of the authentication), 135 (120-day decision deadline, silence), 136 (provisional
 exercise ≤ 1 year), 143 and 148 (radio certificates: validity and revalidation), 153–156 (engine-power certificates),
 183-A (who is liable), 184 (destination of coima revenue), 185-A (four coima frames, legal persons, open-deck halving,
@@ -41,12 +42,17 @@ Triaged: none (`results/triage/DLR_29_2010_A_020.jsonl` is empty).
 * Art. 190-D n.ºs 1–2 (outside the batch, read from the DB) is encoded only to state which offences may be graves.
 
 ## Findings
-* `art188_literal_empty`, `art188_grave_without_benefit`: art. 188 n.º 5, read literally, caps the coima for a grave
-  infraction at five times the benefit. Art. 190-D n.º 2 a), b), d) allow qualifying an offence as grave with no
-  economic benefit at all (area classificada, repetition, fraud); then the literal cap is 0 € (or any amount below
-  the frame minimum, e.g. 750 € in art. 185-A n.º 1) and the frame is empty: the aggravated offence could not be fined.
-  Under the elevation reading (`art188_elev_bounds`) the maximum stays between M and 3·M. Depends on reading
-  "no máximo" as an upper bound that replaces the frame maximum.
+* `art188_literal_empty`, `art188_grave_without_benefit`, `art188_elev_bounds`: depends on the
+  reading. Art. 188 n.º 5 punishes grave infractions with a coima «correspondente, no máximo, ao
+  quíntuplo do benefício obtido com a infração em causa, tendo como limite o triplo da moldura
+  máxima abstratamente possível».
+  - Read as an upper bound that replaces the frame maximum, it caps the coima at five times the
+    benefit. Art. 190-D n.º 2 a), b), d) allow qualifying an offence as grave with no economic
+    benefit at all (area classificada, repetition, fraud); then the cap is 0 € (or any amount below
+    the frame minimum, e.g. 750 € in art. 185-A n.º 1) and the frame is empty: the aggravated
+    offence could not be fined.
+  - Read as only raising the maximum when there is an economic benefit, it does not lower the frame:
+    the maximum stays between M and 3·M (`art188_elev_bounds`). No defect.
 
 ## Left out
 Art. 114 n.ºs 1, 2, 4 (definitions/content, encoded only as `Bool` inputs); art. 115 n.ºs 5–6 and 118 n.º 1 model
@@ -376,8 +382,10 @@ theorem art188_literal_empty (r : Bool) (b m M : Nat) (hm : m ≤ 3 * M) :
     max188Literal r b M < m ↔ (if r then 8 else 5) * b < m := by
   unfold max188Literal; cases r <;> simp <;> omega
 
-/-- FINDING: an art. 185-A n.º 1 offence qualified grave for being committed in a classified area (no benefit) has,
-read literally, a maximum of 0 €, below the 750 € minimum. -/
+/-- Finding that depends on the reading: if art. 188 n.º 5 replaces the frame maximum, an art. 185-A
+n.º 1 offence qualified grave for being committed in a classified area (no benefit) has a maximum of
+0 €, below the 750 € minimum. If n.º 5 only raises the maximum, there is no defect
+(`art188_elev_bounds`). -/
 theorem art188_grave_without_benefit :
     mayBeGrave true true false false 0 (base185A .t1 false).hi = true ∧
     max188Literal false 0 (base185A .t1 false).hi = 0 ∧

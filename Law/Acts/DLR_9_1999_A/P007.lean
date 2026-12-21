@@ -35,11 +35,15 @@ import Law.Common
 * Art. 32: the act entered into force on the day after publication (art. 33; DR of 1999-03-22), i.e. 1999-03-23.
 
 ## Findings
-* Art. 26 n.º 1 with n.º 5, natural persons: frame 2 500 €–3 740 €; «A negligência e a tentativa são puníveis»,
-  without a separate maximum for negligence. Under RGCO (DL 433/82) art. 17 n.º 4 the negligent maximum is half
-  the maximum, 1 870 €, which is below the 2 500 € minimum: no coima satisfies both bounds
-  (`negligent_n1_natural_frame_empty`). Every other frame of art. 26 stays non-empty when halved
-  (`other_frames_nonempty_when_halved`). Depends on reading RGCO art. 17 n.º 4 as applying to this regional frame.
+* `negligent_n1_natural_frame_empty`, `other_frames_nonempty_when_halved`: depends on the reading.
+  Art. 26 n.º 1 has the frame 2 500 €–3 740 € for natural persons, and n.º 5 says «A negligência e a
+  tentativa são puníveis», without a separate maximum for negligence. Under RGCO (DL 433/82) art. 17
+  n.º 4, negligence «só pode ser sancionado até metade daquele montante».
+  - If art. 17 n.º 4 applies to this regional frame and halves only the maximum, the negligent
+    maximum is 1 870 €, below the 2 500 € minimum: no coima satisfies both bounds. Every other frame
+    of art. 26 stays non-empty when halved.
+  - If the reduction also lowered the minimum, or if the special minimum of art. 26 n.º 1 prevailed,
+    the frame would not be empty. No defect. No theorem encodes this reading.
 
 ## Notes
 * Art. 32 n.º 2 refers to «o disposto no n.º 2 do artigo 5.º, salvo a respectiva alínea f)»; n.º 2 of art. 5 is
@@ -54,8 +58,11 @@ import Law.Common
   what is presumably one level; both are delegated, so the minimum is an input here.
 * Art. 7 n.º 3: non-payment of the fee both makes the licence lapse (requirement 5 n.º 3 e) ceases) and is a
   ground for cassation (c)); the overlap changes nothing in outcome.
-* Not modelled: the content of portarias (minimum activity, caução of art. 13 n.º 5, signalling of art. 21 n.º 3),
-  art. 11 n.º 2 (confidentiality) and the information content of art. 13 n.º 1 a)–h) beyond a completeness flag.
+
+## Left out
+* Not modelled: the content of portarias (minimum activity, caução of art. 13 n.º 5, signalling of
+  art. 21 n.º 3), art. 11 n.º 2 (confidentiality) and the information content of art. 13 n.º 1 a)–h)
+  beyond a completeness flag.
 -/
 
 namespace Law.Acts.DLR_9_1999_A.P007
@@ -262,7 +269,9 @@ def admissible (p : Para) (who : Person) (negligent : Bool) (c : Cents) : Bool :
   let (lo, hi) := frame p who
   decide (lo ≤ c) && decide (c ≤ hi) && (!negligent || negligentMaxAllows hi c)
 
-/-- Finding: a negligent natural person under n.º 1 cannot receive any coima (half of 3 740 € < 2 500 €). -/
+/-- Finding that depends on the reading: if RGCO art. 17 n.º 4 halves only the maximum, a negligent
+natural person under n.º 1 cannot receive any coima (half of 3 740 € < 2 500 €). If the minimum is
+lowered too, or prevails, there is no defect. -/
 theorem negligent_n1_natural_frame_empty (c : Int) : admissible .n1 .natural true c = false := by
   simp only [admissible, frame, negligentMaxAllows, Bool.not_true, Bool.false_or]
   cases h : decide ((250000 : Int) ≤ c) && decide (c ≤ (374000 : Int)) && decide (2 * c ≤ (374000 : Int)) with
