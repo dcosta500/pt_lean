@@ -42,8 +42,10 @@ bid period ≥ 1 month from JOCE publication, decision target 120 days), 18 (rei
   only for the tax card and the permit.
   - each alínea is enough by itself: a newly arrived third-country resident qualifies under f), and
     an otherwise identical Portuguese or EU national does not;
-  - the six months of a) are required of every resident, or are implied in the «domicílio fiscal
-    permanente» of f): the newcomer does not qualify either. No defect.
+  - the six months of a) are required of every resident, except those of c), d) and e), which
+    waive them expressly («ainda que residam há menos de seis meses», «com menos de seis meses de
+    residência»), or are implied in the «domicílio fiscal permanente» of f): the newcomer does not
+    qualify either. No defect.
 
 ## Notes (not findings)
 * Art. 11 n.º 1 b) ii) (Açores school, Madeira residence) and iii) (Madeira school, Açores residence) are
