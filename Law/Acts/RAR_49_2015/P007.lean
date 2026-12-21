@@ -59,8 +59,8 @@ Triaged: none.
   no n.º 5 do artigo 10.º», where n.º 6 is meant. Art. 10 n.º 5 is the tie-break that settles a
   disagreement between evaluators («prevalece a decisão do avaliador»); n.º 6 is the «falta,
   ausência ou impedimento do avaliador», and n.º 7 joins the same two cases as art. 15 n.º 1 b),
-  with the right number: «Quando não estejam reunidas as condições previstas nos n.os 2 a 4 e nos casos
-  previstos no n.º 6, a designação do avaliador compete ao CCA». The finding is only the wrong
+  with the right number: «Quando não estejam reunidas as condições previstas nos n.os 2 a 4 e nos
+  casos previstos no n.º 6, a designação do avaliador compete ao CCA». The finding is only the wrong
   number: `art10n5_vs_art15n1b` illustrates what the reference would give to the letter.
 * Art. 18 n.º 1 (depends on the reading) says that the evaluation of the dirigentes must «ter lugar
   até 90 dias antes do termo da respetiva comissão de serviço».
