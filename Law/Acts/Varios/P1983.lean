@@ -66,8 +66,8 @@ Text of every article read from `data/dre.sqlite3` (`tools/batches.py show Vario
 * `inspect_bar_longer_than_post_ban`: the pre-inspection bar (3 years) is longer than the
   post-inspection ban (2 years) — an asymmetry, noted, not a finding.
 * `retest_after_arrival`: the 6th-day retest contact always falls at least 3 days after departure.
-* `aircraft_readings_differ`: FINDING — the two readings of the overlapping aircraft brackets differ
-  exactly at 1800, 2500 and 4200 kg.
+* `aircraft_readings_differ`: the two readings of the aircraft brackets differ exactly at 1800, 2500
+  and 4200 kg (see Notes).
 * `boat_cliff_5t`: whole-tonnage bracket rates give a jump at 5 t.
 * `annualTax_cliff`: acquisition on 30 Sep owes the whole year's tax, on 1 Oct nothing.
 * `prazo40_floor`: every admissible deadline under Lei 40/1996 art. 6 is ≥ 5 days.
@@ -75,13 +75,14 @@ Text of every article read from `data/dre.sqlite3` (`tools/batches.py show Vario
 * `subst_wait_60`: no substitution under n.º 1 before 60 minutes.
 
 ## Findings
-* Lei 34/1983 art. 5 d): «De 1400 até 1800 - 100000$00; De 1800 até 2500 - 150000$00; ...» — the
-  aircraft brackets share their end points (1800, 2500, 4200 kg), each with a different amount, so an
-  aircraft of exactly those weights falls in two brackets (`aircraft_readings_differ`). Depends on
-  reading both "de X" and "até Y" as inclusive (the boat brackets of the same article use "de mais de",
-  which avoids the overlap).
+None.
 
 ## Notes (not findings)
+* `aircraft_readings_differ`: withdrawn as a finding. The aircraft brackets of Lei 34/1983 art. 5 d)
+  share their end points («De 1400 até 1800 - 100000$00», «De 1800 até 2500 - 150000$00»), so an
+  aircraft of exactly 1800, 2500 or 4200 kg can be read into two of them. The tax no longer exists:
+  by the DB note to the act, on DL 214/1991, «É eliminado o imposto especial criado pela presente
+  Lei». The DB still prints the act as in force. DL 214/1991 is not in the DB and was not read.
 * Lei 34/1983 art. 5 d) starts "De 1400" while art. 1 c) taxes only aircraft "de peso superior a
   1400 kg": the 1400 kg point is simply not taxed (harmless).
 * DRR 13/1993/M art. 28 also carries the annexes; Anexo II is "(ver documento original)"; Anexo I is a
@@ -401,6 +402,8 @@ def aircraftRateLower (kg : Nat) : Nat :=
   if kg < 1800 then 100000 else if kg < 2500 then 150000 else if kg < 4200 then 200000
   else if kg ≤ 5700 then 300000 else 500000
 
+/-- Not a finding (see the header notes): the tax was abolished. The two readings of the brackets
+differ only at the shared end points. -/
 theorem aircraft_readings_differ (kg : Nat) :
     aircraftRateUpper kg ≠ aircraftRateLower kg ↔ (kg = 1800 ∨ kg = 2500 ∨ kg = 4200) := by
   unfold aircraftRateUpper aircraftRateLower

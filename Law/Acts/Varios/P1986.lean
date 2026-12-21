@@ -37,7 +37,8 @@ import Law.Common
   aproximadas" (art. 29) are kept as exact reference values with a Bool for compliance by judgment where needed.
 * Portaria 1308/2010 art. 1 n.º 5: the anticipated date replaces 30 November in every paragraph (dispensation end
   and installation deadline); the text says only "a data de 30 de Novembro pode ser antecipada".
-* Portaria 275-B/2011 art. 4 n.º 5: see finding below; both readings are modelled.
+* Portaria 275-B/2011 art. 4 n.º 5: the period runs from the information of n.º 3, or of n.º 4 where
+  that applies; the reference to n.º 4 alone is also modelled, only to compare (see Findings).
 * Portaria 340/2012 art. 4 n.º 5 "renováveis por igual período" is read as one renewal (max 6 years); the
   alternative (repeatable) is the input `repeatable`.
 * Portaria 309/2015 art. 4-A n.º 2: "devendo 20 % da pontuação ... resultar" is read as at least 20 %.
@@ -54,12 +55,15 @@ import Law.Common
   (`ogive_point_below_square`): geometry, not an error.
 
 ## Findings
-* Portaria 275-B/2011 art. 4 n.º 5: the 10-business-day period runs "após a recepção da informação prevista no
-  número anterior", i.e. n.º 4, which is only the abono declaration for benefits processed outside the social
-  security system. Read literally, clients whose information arrives through n.º 3 (the general path) have no
-  deadline for the communication to the network operator (`literal_no_deadline_general_path`), and n.º 6's
-  10-day cessation period hangs on that communication. Depends on reading "número anterior" literally (n.º 4)
-  rather than as the n.º 2–3 information.
+* Portaria 275-B/2011 art. 4 n.º 5 has a wrong reference: the 10 business days run «após a recepção
+  da informação prevista no número anterior», but n.º 4 has only the declaration for an abono de
+  família processed «fora do sistema de informação da segurança social». The information that
+  suppliers ask for and receive is that of n.º 3 («a informação solicitada nos termos do número
+  anterior»). The clients of the general path are not left without a deadline: n.º 5 orders one
+  communication for all of them. `literal_no_deadline_general_path` only shows what the reference
+  leaves out. The text is that of Portaria 278-B/2014, which is not in the DB. DL 102/2011, which
+  the DB shows as revoked by Lei 7-A/2016 art. 215 n.º 1 l), created the support, so the article no
+  longer has effects.
 
 ## Left out
 * Art. 1194/2009 art. 42 c)–e) (stylisation, simplicity: judgment), art. 23 n.º 1 b) "cerca de" tolerance.
@@ -244,9 +248,10 @@ def declarationOnTime (businessDaysTaken : Nat) : Bool := businessDaysTaken ≤ 
 inductive InfoSource | n3SocialSecurityAT | n4AbonoDeclaration
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 275-B/2011 [corpo] art. 4 n.º 5 (vigor 2014-12-30). Deadline (business days after receipt
-of the information) for communicating non-eligible clients to the network operator. Literal reading: only the
-n.º 4 information ("número anterior") starts it; intended reading: any information under n.º 3 or n.º 4. -/
+/-- Source: Portaria 275-B/2011 [corpo] art. 4 n.º 5 (vigor 2014-12-30). Deadline (business days
+after receipt of the information) for communicating non-eligible clients to the network operator.
+The information of n.º 3 or n.º 4 starts it; `literal = true` takes the reference to the "número
+anterior" as it is written (n.º 4 only), to compare. -/
 def communicationDeadline (literal : Bool) : InfoSource → Option Nat
   | .n4AbonoDeclaration => some 10
   | .n3SocialSecurityAT => if literal then none else some 10
@@ -255,8 +260,8 @@ def communicationDeadline (literal : Bool) : InfoSource → Option Nat
 10 business days of receiving the n.º 5 communication. -/
 def cessationOnTime (businessDaysAfterCommunication : Nat) : Bool := businessDaysAfterCommunication ≤ 10
 
-/-- Finding: under the literal reading the general (n.º 3) path has no deadline; the readings differ exactly
-there. -/
+/-- Finding (wrong reference): the "número anterior" of n.º 5 leaves out the information of n.º 3,
+the general path. The deadline of 10 business days applies to it all the same. -/
 theorem literal_no_deadline_general_path :
     communicationDeadline true .n3SocialSecurityAT = none ∧
     communicationDeadline false .n3SocialSecurityAT = some 10 ∧

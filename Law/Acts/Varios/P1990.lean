@@ -55,11 +55,10 @@ pedestrian routes, ambulance crews, health auxiliaries)
   the literal scope of art. 4 (note, below).
 * `seniorGraduated_needs_ten_years`: assistente graduado sénior needs ≥ 10 years from the
   specialist grade (5 as specialist before consultor + 5 as assistente graduado).
-* `urgency_cap_below_overtime_threshold` (finding): under DLR 11/2021/M art. 20 the normal urgency
-  work in an 8-week period is at most 96 h, so the 144-hour payment threshold is never reached by
-  normal urgency work; `unpaid_band`: hours 97–144 are beyond the normal cap but not paid as
-  extraordinary under n.º 2. `national_threshold_matches`: 144 = 18 × 8, the DL 177/2009 art. 20
-  n.º 2 cap.
+* `urgency_cap_below_overtime_threshold` (see Findings): under DLR 11/2021/M art. 20 the normal
+  urgency work in an 8-week period is at most 96 h, below the 144 hours of the payment clause.
+  `unpaid_band`: that clause alone pays nothing between 97 and 144 hours (see Notes).
+  `national_threshold_matches`: 144 = 18 × 8, the DL 177/2009 art. 20 n.º 2 cap.
 * `pedestrian_frames_touch`: the n.º 2 maximum equals the n.º 1 minimum for both kinds of person.
 * `schooling_same`: DLR 37/2023/M art. 3 and DLR 38/2023/M art. 2 impose the same requirement;
   `schooling_monotone`.
@@ -76,15 +75,35 @@ pedestrian routes, ambulance crews, health auxiliaries)
   stated in the article; it is a parameter.
 * DLR 8/2019/M art. 5 n.º 1: whether the unpaid 25 % of May–November 2019 is later due is not said;
   n.º 2 covers only arrears "vencidos e não pagos" since 2018-01-01.
+* `unpaid_band` is only arithmetic on the 144-hour clause. The hours between 96 and 144 do not stay
+  unpaid: DLR 11/2021/M art. 20 n.º 4 keeps the «obrigação de prestar trabalho suplementar nos
+  termos gerais». Art. 2 covers dentists «vinculados por contrato de trabalho, nos termos do Código
+  do Trabalho», and by art. 268 n.º 1 of that Código (Lei 7/2009, annex) «O trabalho suplementar até
+  100 horas anuais é pago pelo valor da retribuição horária» with increases; n.º 2 does the same
+  above 100 hours.
 
 ## Findings
-* `DLR 11/2021/M [decreto] art. 20 n.º 2`: «até 12 horas de trabalho semanal normal nos serviços
-  de urgência ... sendo pago o trabalho extraordinário que exceda as 144 horas do período normal
-  de trabalho, relativamente ao referido período de aferição» (8 weeks). 12 × 8 = 96 < 144; the
-  144 figure is the DL 177/2009 art. 20 n.º 2 value (18 × 8). Theorems
-  `urgency_cap_below_overtime_threshold`, `unpaid_band`. Depends on reading the 144-hour clause as
-  the trigger for paying urgency hours as extraordinary; if general supplementary-work rules
-  (n.º 4 "nos termos gerais") pay those hours anyway, the clause is only dead.
+* `urgency_cap_below_overtime_threshold`: DLR 11/2021/M [decreto] art. 20 n.º 2 has two numbers that
+  do not match. The normal work in urgency services is «até 12 horas de trabalho semanal normal»,
+  which gives 96 hours in the «período de referência de 8 semanas», but the clause on extraordinary
+  work is for what «exceda as 144 horas do período normal de trabalho». The 144 hours are 18 × 8,
+  the value of DL 177/2009 art. 20 n.º 2 («até 18 horas de trabalho semanal normal»), which has the
+  same clause.
+
+## Left out
+* DLR 8/2019/M art. 3 n.º 3 (no curricular weighting in place of the points); art. 3-B n.º 1
+  (applies the regime of DL 25/2019) and n.º 4 (revoked).
+* DLR 28/2020/A art. 5 n.ºs 1-2 (inspection and competence).
+* DLR 11/2021/M art. 5 n.º 3 (regulation by portaria); art. 20 n.º 5 and the weekdays of n.º 1 (when
+  the working week runs); art. 21 n.º 3 (care work kept while in a management post).
+* DLR 24/2022/M art. 2 n.ºs 1 and 3 (numbering, requirements set by portaria); art. 13 n.º 3 (which
+  accessory sanctions), the 48 hours of n.º 4, the return of the deposit in n.º 5 and n.ºs 7-11
+  (service of notices); art. 14 n.º 1 (content of the order) and who does the works of n.º 3;
+  art. 16 n.º 1 (competence).
+* DLR 37/2023/M art. 2 n.º 3 (changes by despacho); art. 11 n.ºs 2-3 (complexity grade, functions);
+  art. 17 n.ºs 2-4 (week of five and a half days, start of the week, records).
+* DLR 38/2023/M art. 9 n.ºs 2-3 (complexity grade, functions); art. 14 n.ºs 2-5 (services from
+  Monday to Sunday, week of five and a half days, start of the week, records).
 -/
 
 namespace Law.Acts.Varios.P1990
@@ -267,7 +286,8 @@ def dentistExtraordinaryPaid (urgencyHours8w : Nat) : Nat := urgencyHours8w - 14
 /-- Source: DLR 11/2021/M [decreto] art. 20 n.º 4 (vigor 1900-01-01). When needed, one weekly urgency period of up to 6 h of supplementary work. -/
 def dentistUrgencySupplementOk (h : Nat) : Bool := h ≤ 6
 
-/-- Normal urgency work over the 8-week period is at most 8 × 12 = 96 h. -/
+/-- Finding (numbers that do not match): normal urgency work over the 8-week period is at most 8 ×
+12 = 96 h, below the 144 hours of the payment clause. -/
 theorem urgency_cap_below_overtime_threshold (ws : List DentistWeek) (h8 : ws.length = 8)
     (hok : ∀ w ∈ ws, dentistWeekOk w = true) :
     (ws.map (·.urgencyNormal)).foldl (· + ·) 0 ≤ 96 ∧ 96 < 144 := by
@@ -287,7 +307,8 @@ theorem urgency_cap_below_overtime_threshold (ws : List DentistWeek) (h8 : ws.le
   have := key ws 0 hok
   omega
 
-/-- Urgency hours in (96, 144] exceed the normal cap but trigger no extraordinary payment. -/
+/-- Arithmetic only, not a finding (see the header notes): the 144-hour clause alone pays nothing
+for urgency hours in (96, 144]. The general rules on supplementary work (n.º 4) apply to them. -/
 theorem unpaid_band (h : Nat) (h1 : 96 < h) (h2 : h ≤ 144) : dentistExtraordinaryPaid h = 0 := by
   unfold dentistExtraordinaryPaid; omega
 

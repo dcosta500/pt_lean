@@ -42,13 +42,15 @@ None.
   Business-day counts ("dias úteis") are inputs.
 * Month periods (SVAT 24 months) add months keeping the day, clipped to the last day of the month; the seal is
   valid through the corresponding day (a reading of "contados a partir da data de atribuição").
-* Portaria 272-A/2017 art. 7: quantities in the n.º 3 formula are kept in milli-assistants with no rounding (the
-  text gives none). The 1.º ciclo increment "conjunto adicional de 1 a 44" is a started set (ceiling). The n.º 4
-  c) "conjunto de X alunos" is read exactly (n/X). Artistic-school articulated/supletivo pupils count at 50 %
-  (floor of the half). n.º 5 b) has two readings: (A) compare ii)/iii) with the previous subalínea at the same
-  number of pupils (`raoSameN`), (B) compare with the value the previous subalínea gives at its upper threshold
-  (`raoThreshold`). Under (A) the clause always fires, so ii) is never applied (`sameN_ii_never_applies`);
-  (B) is therefore the sensible reading, and the module uses it in `aoSecondary`.
+* Portaria 272-A/2017 art. 7: quantities in the n.º 3 formula are kept in milli-assistants, before
+  the rounding of art. 9 n.º 1 («são arredondados por excesso»), which no definition applies. The
+  1.º ciclo increment "conjunto adicional de 1 a 44" is a started set (ceiling). The n.º 4 c)
+  "conjunto de X alunos" is read exactly (n/X). Artistic-school articulated/supletivo pupils count
+  at 50 % (floor of the half). n.º 5 b) has two readings: (A) compare ii)/iii) with the previous
+  subalínea at the same number of pupils (`raoSameN`), (B) compare with the value the previous
+  subalínea gives at its upper threshold (`raoThreshold`). Under (A) the clause always fires, so ii)
+  is never applied (`sameN_ii_never_applies`); (B) is therefore the sensible reading, and the module
+  uses it in `aoSecondary`.
 * Portaria 348/2017 art. 3 n.º 7: an oral negative answer is not a "resposta na forma escrita" and is not a missing
   answer either; read literally it does not open the charge-free switch (modelled, noted below).
 * Portaria 233/2018 art. 8 n.º 5 "exclusivamente através do código de acesso" is read as governing only the access
@@ -67,11 +69,19 @@ None.
   milli-CN.
 
 ## Findings
-* Portaria 272-A/2017 art. 7 n.º 4 c) / n.º 5 b): the anti-depreciation rule covers only subalíneas ii) and iii);
-  at the iv) and v) thresholds the ratio falls when pupils increase (1320 → 1321 and 1560 → 1561), under both
-  readings of n.º 5 b): `rao_cliff_1321_threshold`, `rao_cliff_1321_sameN`, `rao_cliff_1561_threshold`,
-  `aoSecondary_cliff_1321`. Depends on reading "conjunto de X alunos" exactly (n/X), without rounding a started
-  set up; with ceiling per started set the iv) drop vanishes under reading (B).
+* Portaria 272-A/2017 art. 7 n.º 5 b): the safeguard against an «efeito depreciativo no número de
+  assistentes operacionais» covers only «subalíneas ii) e iii) da alínea c)» of n.º 4, not iv) and
+  v), although the ratio also falls where these begin, from 1320 to 1321 pupils and from 1560 to
+  1561 (`rao_cliff_1321_threshold`, `rao_cliff_1321_sameN`, `rao_cliff_1561_threshold`,
+  `aoSecondary_cliff_1321`). The theorems compare values before the rounding of art. 9 n.º 1: «Os
+  cálculos resultantes da aplicação das fórmulas dos artigos anteriores são arredondados por
+  excesso». After it the number of assistants does not always fall. In a school with no other
+  factor, 1560 and 1561 pupils both give 19, and in reading (B) 1320 and 1321 both give 18. In
+  reading (A) it falls from 20 to 18 at 1321 pupils, and with some factors it also falls in reading
+  (B): with one of 25 %, from 23 to 22 at 1321 and from 24 to 23 at 1561. No theorem encodes the
+  rounding. All these values depend on reading "conjunto de X alunos" as n/X, rounded up only in the
+  result: if each started set counts, the fall disappears at 1561 pupils and, in reading (B), at
+  1321, and stays only at 1321 in reading (A).
 * Portaria 348/2017 art. 7 n.º 3 requires reporting answers not given «no prazo previsto no n.º 4 do
   artigo 3.º», but art. 3 n.º 4 sets no deadline. Only the reference is wrong: the deadline is the
   10 business days of n.º 5, which art. 3 n.º 7 calls «prazo fixado no n.º 5». No theorem (pure
@@ -192,13 +202,16 @@ theorem sameN_ii_never_applies (n : Nat) (h1 : 630 < n) (h2 : n ≤ 1000) :
   rw [if_neg (by omega), if_pos h2]
   omega
 
-/-- Finding: from 1320 to 1321 pupils the ratio falls (reading B). -/
+/-- Finding (no safeguard for subalínea iv)): from 1320 to 1321 pupils the ratio, before rounding,
+falls (reading B). -/
 theorem rao_cliff_1321_threshold : raoThreshold 1321 < raoThreshold 1320 := by decide
 
-/-- Finding: from 1320 to 1321 pupils the ratio falls (reading A). -/
+/-- Finding (no safeguard for subalínea iv)): from 1320 to 1321 pupils the ratio, before rounding,
+falls (reading A). -/
 theorem rao_cliff_1321_sameN : raoSameN 1321 < raoSameN 1320 := by decide
 
-/-- Finding: from 1560 to 1561 pupils the ratio falls (subalínea v) unprotected; both readings agree there). -/
+/-- Finding (no safeguard for subalínea v)): from 1560 to 1561 pupils the ratio, before rounding,
+falls; both readings agree there. -/
 theorem rao_cliff_1561_threshold :
     raoThreshold 1561 < raoThreshold 1560 ∧ raoSameN 1561 < raoSameN 1560 := by decide
 
@@ -244,7 +257,8 @@ def weightFactor (s : SecondarySchool) : Nat :=
 
 /-- Source: Portaria 272-A/2017 [corpo] art. 7 n.º 3, 4, 5 d) e) f) e 8 (vigor 2021-03-31).
 N = (AG + Pav + RAO) × factor + UEE + UAE, plus the n.º 5 and n.º 8 additions, in milli-assistants
-(RAO under reading B). Kitchen and farm staff are not counted (n.º 5 a), c)): they are not inputs. -/
+(RAO under reading B), before the rounding up of art. 9 n.º 1. Kitchen and farm staff are not
+counted (n.º 5 a), c)): they are not inputs. -/
 def aoSecondary (s : SecondarySchool) : Nat :=
   let pupils := s.pupilsIntegrated + s.pupilsArticulated / 2
   let core := 6000 + 2000 * s.pavilions + raoThreshold pupils
@@ -256,7 +270,8 @@ def aoSecondary (s : SecondarySchool) : Nat :=
 def plainSchool (n : Nat) : SecondarySchool :=
   ⟨n, 0, 0, false, false, false, false, false, 0, 0, false, 0, false, false⟩
 
-/-- Finding: the whole formula gives fewer assistants for 1321 pupils than for 1320. -/
+/-- Finding (no safeguard for subalínea iv)): before rounding, the whole formula gives less for 1321
+pupils than for 1320. Rounded up by art. 9 n.º 1, both give 18 assistants in this school. -/
 theorem aoSecondary_cliff_1321 : aoSecondary (plainSchool 1321) < aoSecondary (plainSchool 1320) := by decide
 
 /-- Source: Portaria 272-A/2017 [corpo] art. 7 n.º 6 (vigor 2021-03-31). An encarregado operacional may coordinate
