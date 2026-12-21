@@ -62,8 +62,9 @@ import Law.Civil.GeralObrigacoes
     than n.º 2. The two minimums are compatible, and n.º 3 has effect above that area;
   - the capacity of n.º 3 is added to that of n.º 2: it always has effect. No defect.
 * `classe_nao_superior_exclui_A1`, `classe_nao_superior_n8_impossivel`: depends on the reading. Art.
-  217 n.º 4 asks, for the water pipes, for a «classe de reação ao fogo não superior a A2(índice
-  L)-s1, d0», and no provision says what «superior» means for these classes.
+  217 n.º 4 asks, only for the «condutas de água não permanentemente cheias», for a «classe de
+  reação ao fogo não superior a A2(índice L)-s1, d0», and no provision says what «superior» means
+  for these classes.
   - «superior» means better, as in the rest of the regulation (art. 43 n.º 1: «não inferior ao da
     classe C-s2, d0»): steel pipes (A1) are forbidden and class F is allowed, and n.º 8, which adds
     the class A1 of n.º 5, cannot be met;

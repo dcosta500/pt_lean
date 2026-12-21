@@ -37,8 +37,9 @@ Capítulo V and VI: 282 (miniatures bar), 284 (sashes), 300 (revision of the Reg
   stars of the year of study (b)); art. 180 n.º 1 also gives stars to the casaco azul. Art. 181
   n.º 2 says that the badges «a usar no jaquetão e casaco azul resumem-se aos descritos na alínea a)
   do número anterior», without stars. No provision says which number prevails.
-  - «casaco azul» is the same garment in the two numbers (arts. 126 and 128 also name it among those
-    that carry stars): n.º 1 gives it stars and n.º 2 withholds them;
+  - «casaco azul» is the same garment in the two numbers (art. 181 n.º 5 also puts the stars «nas
+    mangas dos casacos azuis e jaqueta azul» of female cadets, and art. 126 n.º 4 gives the casaco
+    azul to «cadetes do sexo feminino»): n.º 1 gives it stars and n.º 2 withholds them;
   - the casaco azul of n.º 2 is a different one, worn like the jaquetão, or n.º 2 is the special
     rule. No defect.
 

@@ -65,8 +65,7 @@ Janeiro de 2011"; art. 91 (read): "entra em vigor no dia seguinte ao da sua publ
   de 2011», and n.º 5 punishes the breach by some services with «a não autorização da transição dos
   saldos de gerência de 2010». That date is before the approval (2011-01-20), the publication
   (2011-03-01) and the entry into force (2011-03-02). Art. 90 says that the decree «produz efeitos a
-  1 de Janeiro de 2011», which covers the date. The act implements the 2011 budget: it has no
-  effects today.
+  1 de Janeiro de 2011», which covers the date. The act implements the 2011 budget.
   - n.º 1 creates the duty: its deadline was over before the rule existed, and the sanction of n.º 5
     falls on past conduct;
   - n.º 1 confirms a duty that the services already had by an earlier instruction, with the
