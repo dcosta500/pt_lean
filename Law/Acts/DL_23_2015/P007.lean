@@ -41,13 +41,18 @@ consecutive financial years, majorações included).
   financial year are an input.
 
 ## Findings
-* 13 + 26 (+ 28 n.º 1): the percentage rates can add up to more than 100 % of the project costs. Art. 26 grants 80 %
-  of the costs; art. 13 adds up to 5+5+5+10 %. Read as percentage points this gives 105 % (`acess_pp_exceeds_costs`);
-  read as a relative increase it gives exactly 100 % (`acess_rel_exactly_full`), and the art. 28 n.º 1 majoração of
-  10 % of the total project value for a partnership (art. 27 n.º 2 a) covers projects under any incentive) takes it
-  to 110 % (`acess_rel_with_partnership_exceeds`). Nothing in the act caps the rate at 100 %; only the absolute caps
-  of the regulamento and of art. 42 limit the amount. Depends on art. 13 and 28 n.º 1 cumulating with art. 26 (which
-  the text allows: "isolada ou cumulativamente", "majoração do apoio concedido").
+* 13 + 26 (+ 28 n.º 1): depends on the reading. Art. 26 grants «80 % dos custos necessários à
+  execução do projeto apresentado, com o limite máximo fixado no regulamento»; art. 13 adds 5 + 5 +
+  5 + 10 %, «isolada ou cumulativamente», and art. 28 n.º 1 «10 % do valor total do projeto
+  aprovado» for a partnership.
+  - The majorações add to the 80 % with no other limit: the grant is 105 % of the costs in
+    percentage points (`acess_pp_exceeds_costs`), exactly 100 % as a relative increase
+    (`acess_rel_exactly_full`), and 110 % with the partnership
+    (`acess_rel_with_partnership_exceeds`).
+  - The grant is a share of the «custos necessários» and does not go above them, whatever the
+    majorações, or the regulamento sets that limit. No defect. No theorem encodes this reading, and
+    the regulamento was not read.
+  Art. 42 only has an absolute limit, 200 000 € in three financial years.
 
 ## Left out
 Art. 9 n.º 2 (ERC competence), art. 19 n.ºs 1-3 (the IEFP measures are not quantified), art. 21 n.ºs 1-2 and 24 n.º 1
@@ -212,19 +217,22 @@ def preferentialPartnership (involvesOutletWithoutRecentSupport : Bool) : Bool :
 /-- Source: DL 23/2015 [corpo] art. 28 n.º 2 (vigor 1900-01-01). Partnerships of art. 27 n.º 2 b), c): single non-refundable grant up to the regulatory cap. -/
 def partnershipGrantOk (grant regCap : Cents) : Bool := decide (grant ≤ regCap)
 
-/-! ## Finding: rates above 100 % of costs -/
+/-! ## Rates above 100 % of costs (depends on the reading, see Findings) -/
 
 /-- All four art. 13 conditions on a CCDR incentive. -/
 def allMaj : MajFacts := ⟨true, true, true, true, true⟩
 
-/-- Percentage-point reading: 80 % + 25 % = 105 % of the costs. -/
+/-- Finding that depends on the reading: if nothing limits the grant to the costs, 80 % + 25
+percentage points give 105 % of them. If it is a share of the «custos necessários», it does not go
+above them. -/
 theorem acess_pp_exceeds_costs : rateWithMajPP accessibilityRate allMaj = 105000 ∧
     rateWithMajPP accessibilityRate allMaj > full := by decide
 
-/-- Relative reading: 80 % × 1.25 = exactly 100 % of the costs. -/
+/-- With the majorações as a relative increase: 80 % × 1.25 = exactly 100 % of the costs. -/
 theorem acess_rel_exactly_full : rateWithMajRel accessibilityRate allMaj = full * full := by decide
 
-/-- Relative reading plus the art. 28 n.º 1 partnership bonus: 110 % of the costs. -/
+/-- The same finding, under the same reading: the relative increase and the art. 28 n.º 1
+partnership bonus give 110 % of the costs. -/
 theorem acess_rel_with_partnership_exceeds :
     rateWithMajRel accessibilityRate allMaj + partnershipBonusRate * full = 110000 * full ∧
     rateWithMajRel accessibilityRate allMaj + partnershipBonusRate * full > full * full := by decide

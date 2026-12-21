@@ -5,7 +5,8 @@ import Law.Idades.Ages
 /-!
 # Decreto-Lei n.º 248-B/2008 (Regime jurídico das federações desportivas) — batch 007
 
-Articles formalized (context `corpo`): 8 (publication of activity: 15-day deadline, three-year windows, data
+## Articles formalized
+Context `corpo`: 8 (publication of activity: 15-day deadline, three-year windows, data
 protection), 15 (utilidade pública desportiva: four-year term tied to the Olympic cycle, late grants end with the
 cycle, one entity per modality), 16 (15-day publicity deadline), 17 (mandatory consultations, 30-day opinion
 deadline), 19 (relevante interesse desportivo nacional), 21 (suspension grounds, effects, one-year limit,
@@ -38,13 +39,17 @@ Triaged: none (empty triage file).
   completed or was serving at least the third consecutive mandate serve one more beyond that count.
 
 ## Findings
-* `rounding_overshoots_at_minimum`, `rounding_undershoots`, `professional_rounding_overshoots`,
-  `rounding_mismatch_common`: art. 36 n.º 7 rounds each category's share of the assembly separately; for the
-  legal minimum of 30 delegates (art. 35 n.º 1) the shares of n.ºs 1 and 3 round to 11+11+5+2+2 = 31 delegates,
-  and for 32 delegates to 31. The rounded quotas then do not add up to the assembly, so the rule cannot be
-  applied as written for many sizes between 30 and 120 (both too many and too few seats). Depends on reading n.º 7
-  as rounding each percentage independently (the text gives no residual/largest-remainder rule; art. 37 n.º 3
-  only deducts ex officio delegates from the quotas).
+* Art. 36 n.º 7: depends on the reading. Each share is «arredondado para a unidade imediatamente
+  superior ou inferior consoante atingir ou não as cinco décimas, sem prejuízo do disposto no n.º 1
+  do artigo anterior».
+  - Each share is rounded on its own, for any assembly from 30 to 120 delegates: the rounded quotas
+    often do not add up to the assembly. For 30 delegates they are 11+11+5+2+2 = 31
+    (`rounding_overshoots_at_minimum`; with professional competitions,
+    `professional_rounding_overshoots`), for 32 they are 31 (`rounding_undershoots`), and 48 of the
+    91 sizes fail (`rounding_mismatch_common`). The text has no rule for the difference.
+  - The statutes fix the number of delegates (art. 35 n.º 1, «nos termos estabelecidos nos
+    estatutos», which n.º 7 keeps), and can choose one for which the quotas add up, as they do for
+    the other 43 sizes. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 36 n.º 5 says the remaining 30 % are distributed "nos termos do número anterior" (n.º 4, the redistribution
@@ -54,8 +59,11 @@ Triaged: none (empty triage file).
   (`singleMember_never_complies`). Whether the Presidente (art. 32 n.º 1 b)) is an "órgão de administração" is not
   stated here, so this is recorded only as a note. The sanction regime (art. 6 of Lei 62/2017) is not modelled.
 * Art. 50 n.º 2 counts mandates "num mesmo órgão", so moving between organs restarts the count (design choice).
-* Left out: the substantive content of the documents to publish (art. 8 a)-h)) beyond their list, the content of
-  the portaria of art. 16 n.º 1, the internal competences of the assembleia geral (art. 34 n.º 1).
+
+## Left out
+* The substantive content of the documents to publish (art. 8 a)-h)) beyond their list, the content
+  of the portaria of art. 16 n.º 1, the internal competences of the assembleia geral
+  (art. 34 n.º 1).
 -/
 
 namespace Law.Acts.DL_248_B_2008.P007
@@ -355,16 +363,20 @@ theorem agentShares_sum (a b : Bool) :
     (agentShares a b).1 + (agentShares a b).2.1 + (agentShares a b).2.2 = 30000 := by
   cases a <;> cases b <;> decide
 
-/-- FINDING: at the legal minimum of 30 delegates the rounded quotas need 31 delegates. -/
+/-- Finding that depends on the reading: if each share is rounded on its own for any size, the
+quotas of the legal minimum of 30 delegates need 31. There is no defect if the statutes have to
+choose a size for which they add up. -/
 theorem rounding_overshoots_at_minimum :
     assemblySizeOk 30 = true ∧ totalRounded collectiveShares 30 = 31 := by decide
 
-/-- FINDING: with 32 delegates the rounded quotas fill only 31 seats. -/
+/-- The same finding, under the same reading: with 32 delegates the quotas fill only 31 seats. -/
 theorem rounding_undershoots : assemblySizeOk 32 = true ∧ totalRounded collectiveShares 32 = 31 := by decide
 
+/-- The same finding, under the same reading, with professional competitions. -/
 theorem professional_rounding_overshoots : totalRounded professionalShares 30 = 31 := by decide
 
-/-- FINDING: the mismatch is the rule, not the exception: of the 91 legal sizes, 48 give a wrong total. -/
+/-- The same finding, under the same reading: of the 91 legal sizes, 48 give another total. The
+statutes can choose one of the other 43. -/
 theorem rounding_mismatch_common :
     ((List.range 91).map (· + 30)).countP (fun n => totalRounded collectiveShares n != n) = 48 := by decide
 

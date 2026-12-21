@@ -64,10 +64,14 @@ Outside the batch, art. 7 n.º 1-3 (vigor 2022-01-01) is transcribed locally (`p
   left out.
 
 ## Findings
-* 22 n.º 2 (`newTalent_not_monotone_A`, `newTalent_not_monotone_B`, `readingC_coherent`): read literally
-  (readings A and B, "qualquer obra" = any work), a director who has made one short film is NOT eligible for the
-  new-talent quota in the fiction-feature category, while a director who has already made one fiction feature is.
-  Only reading C restores monotonicity. Depends on reading "qualquer obra" as any work, not only fiction features.
+* 22 n.º 2: depends on the reading. Eligible are the directors «que não tenham realizado qualquer
+  obra, ou que tenham realizado apenas uma obra cinematográfica de longa-metragem de ficção, no caso
+  de candidatura a essa categoria».
+  - «qualquer obra» is a work of any category (readings A and B): a director with one short film is
+    not eligible in the fiction-feature category, and one with a fiction feature is
+    (`newTalent_not_monotone_A`, `newTalent_not_monotone_B`).
+  - «qualquer obra» is a work of the category applied for (reading C): at most one fiction feature,
+    whatever the other works. No defect: fewer works never lose eligibility (`readingC_coherent`).
 
 ## Left out
 Art. 3 (organisational, triaged). Contract content (16 n.º 2), reporting duties (17 n.º 1 b)-c), e)-g), n.º 2-3),
@@ -446,11 +450,13 @@ def eligibleB (f : Filmography) : Bool :=
 feature, so at most one fiction feature. -/
 def eligibleC (f : Filmography) : Bool := decide (f.fictionFeatures ≤ 1)
 
-/-- Reading A: one short film excludes, one fiction feature does not. -/
+/-- Finding that depends on the reading: if «qualquer obra» is a work of any category (reading A),
+one short film excludes and one fiction feature does not. Reading C has no such effect. -/
 theorem newTalent_not_monotone_A :
     eligibleA ⟨0, 1⟩ = false ∧ eligibleA ⟨1, 0⟩ = true := by decide
 
-/-- Reading B: one short film excludes, while a fiction feature plus any number of other works does not. -/
+/-- The same finding under reading B: one short film excludes, while a fiction feature plus any
+number of other works does not. -/
 theorem newTalent_not_monotone_B (k : Nat) :
     eligibleB ⟨0, 1⟩ = false ∧ eligibleB ⟨1, k⟩ = true := by simp [eligibleB]
 

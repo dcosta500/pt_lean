@@ -58,8 +58,16 @@ Unqualified article numbers are those of the Regulamento (ctx `anexo`).
 * `leituras_residencia_divergem`: the two readings of art. 70 n.º 6 differ for a parent legally resident < 1 year.
 
 ## Findings
-* `presuncaoCarta_clausula_morta` / `presuncaoEletronica_clausula_morta` (redundant clause; depends on reading A of
-  "terceiro/5.º dia útil"; the same wording is in CPA art. 113 n.ºs 1 and 6).
+* Arts. 41 n.º 7 and 43-A n.º 6: depends on the reading. The notification is presumed made «no
+  terceiro dia útil posterior ao do registo ou no primeiro dia útil seguinte a esse, quando esse dia
+  não seja útil» (the electronic one, «no 5.º dia útil»).
+  - Reading A: only business days are counted. The day found is always one, so the second clause
+    never changes the date (`presuncaoCarta_clausula_morta`, `presuncaoEletronica_clausula_morta`).
+    It is redundant and harmless: the date is the same without it.
+  - Reading B: calendar days are counted, and the end moves to a business day. The clause has an
+    effect, and there is no redundancy (`presuncaoCartaB`, for the letter only; no theorem encodes
+    it for the electronic notification).
+  CPA art. 113 n.ºs 1 and 6 has the same clause and does not settle it.
 
 ## Left out
 Art. 41 n.º 6 (free informative copy) and n.º 9 (subsidiary application of the CRC/CPA, used only for the counting);
@@ -138,7 +146,8 @@ theorem carta_devolvida_produz_efeito (C : Cal) (r : Nat) (d : Bool) :
     notificacaoCarta C r true d = some (presuncaoCarta C r) := by
   simp [notificacaoCarta]
 
-/-- Under reading A the fallback clause of art. 41 n.º 7 is unreachable. -/
+/-- Finding that depends on the reading: under reading A the second clause of art. 41 n.º 7 never
+changes the date. Under reading B (`presuncaoCartaB`) it does. -/
 theorem presuncaoCarta_clausula_morta (C : Cal) (hA : Adequate C.biz) (r : Nat) :
     presuncaoCarta C r = addC C.biz r 3 :=
   roll_self _ _ (addC_hit C.biz hA r 2)
@@ -216,6 +225,7 @@ def presuncaoEletronica (C : Cal) (envio : Nat) (acesso : Option Nat) : Nat :=
   | some a => if a < p then a else p
   | none => p
 
+/-- The same finding, under reading A, for the electronic notification of art. 43-A n.º 6. -/
 theorem presuncaoEletronica_clausula_morta (C : Cal) (hA : Adequate C.biz) (s : Nat) :
     presuncaoEletronica C s none = addC C.biz s 5 :=
   roll_self _ _ (addC_hit C.biz hA s 4)
