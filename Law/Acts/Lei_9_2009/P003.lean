@@ -317,7 +317,8 @@ holds, with the reading of b) chosen by `minTraineeMonths`. -/
 def architectTrainingConforms (minTraineeMonths : Nat) (t : ArchitectTraining) : Bool :=
   architectRouteA t || architectRouteB minTraineeMonths t
 
-/-- FINDING. The two readings of the traineeship length are nested; the stricter reading implies the looser. -/
+/-- Auxiliary to the finding that depends on the reading (`architect_traineeship_readings_differ`):
+the two readings of the traineeship length are nested; the stricter one implies the looser. -/
 theorem architect_traineeship_readings_nested (t : ArchitectTraining) :
     architectRouteB 24 t = true → architectRouteB 12 t = true := by
   unfold architectRouteB

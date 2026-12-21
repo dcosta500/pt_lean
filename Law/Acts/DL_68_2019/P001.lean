@@ -57,8 +57,8 @@ None. The act of the one former finding was revoked; see the first note below.
   text: at RA equal to the limit the candidate is ineligible («inferior aos limites»), yet the
   discrepancy is without effect (RA «superior ao limite de elegibilidade»). Even there it depends on
   reading art. 12 n.º 1 without the portaria: table I of Portaria 175/2019, also revoked, sets the
-  maximum «Até ao limite do 6.º escalão do IRS», and with the limit itself eligible the two articles
-  agree.
+  maximum «Até ao limite do 6.º escalão do IRS ou, se inferior, até 38 632,00 (euro)», and with
+  the limit itself eligible the two articles agree.
 
 Cross references, not proved:
 Art. 22 n.º 4 a) points to the "cessação do enquadramento prevista no n.º 5 do artigo 19.º", but art. 19 n.º 5 is about framing ex officio;

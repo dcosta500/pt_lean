@@ -54,7 +54,7 @@ committee), 7 (financial resources, minimum level), 8 (initial contributions), 9
   schedule is a) «até 31 de dezembro de 2018», b) «de 1 de janeiro de 2019 a 31 de janeiro de 2020»,
   c) «de 1 de janeiro de 2021 a 31 de dezembro de 2023». Nothing covers 1 February to 31 December
   2020, and n.º 10 applies the seven days of art. 167 n.º 1 of the Regime Geral only from 1 January
-  2024. «31 de janeiro de 2020» is probably a slip for «31 de dezembro de 2020». The transition
+  2024. «31 de janeiro de 2020» is probably a slip for 31 de dezembro de 2020. The transition
   period is over. N.º 18 has the same dates for the Crédito Agrícola fund, but it is not part of the
   finding: the article it applies to, DL 345/1998 art. 14, was revoked by DL 106/2019 from 1 January
   2020.

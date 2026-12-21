@@ -740,10 +740,10 @@ requirements of the trainers have been communicated and verified. -/
 def acaoFormacaoPermitida (requisitosFormadoresComunicadosEVerificados : Bool) : Bool := requisitosFormadoresComunicadosEVerificados
 
 /-- Finding: the reference of art. 47 n.º 5 to «número anterior» is wrong, and n.º 3 is meant. The
-theorem shows that the reference matters: with n.º 3 the deadline goes up to 180 days, as in arts.
-48 n.º 3, 49 n.º 3 and 50 n.º 3, and an applicant 100 days after notification, who asked for the
-extension, keeps the authorisation; with the printed number there would be no extension (90 days).
-It is not claimed that the deadline cannot be extended. -/
+theorem compares the result with n.º 3 and with the printed number: with n.º 3 the deadline goes
+up to 180 days, as in arts. 48 n.º 3, 49 n.º 3 and 50 n.º 3, and an applicant 100 days after
+notification, who asked for the extension, keeps the authorisation; `prazoMaximoAlvaraLiteral`,
+with the printed number, is 90 days. It is not claimed that the deadline cannot be extended. -/
 theorem art47_n5_ref :
     prazoMaximoAlvaraSentido = 180 ∧ prazoMaximoAlvaraLiteral = 90 ∧
     autorizacaoAlvaraCaduca 100 true true = false ∧ autorizacaoAlvaraCaduca 100 false true = true := by decide
