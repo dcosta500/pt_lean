@@ -8,13 +8,14 @@ import Law.Common
 ## Articles formalized
 * DLR 22/2008/M (IASAÚDE, IP-RAM) art. 5 (board of 4, substitution order of the president),
   art. 13 (180-day term for internal regulations).
-* DLR 11/2016/M (ACES of Madeira) art. 5 n.º 3 (default opening hours), art. 16 (Coordenador Geral: eligibility,
-  3-year term, +20 %), art. 18 (Conselho Clínico e de Saúde: 1 + 10 members), art. 22 n.ºs 3, 4 (head of the
-  management-support unit: 3-year term, +10 %), art. 24 n.ºs 1, 2, 3 (Diretor de centro de saúde: eligibility,
-  3-year term, +10 %), art. 36 (60-day regulation term).
-* DLR 11/2020/M (inclusive education, Madeira) art. 7 n.º 1 (permanent members of the multidisciplinary team),
-  art. 11 n.ºs 3, 5 (CREE coordinators' term and cessation, at most 7 CREE), art. 23 n.ºs 2, 4, 6 (transition of
-  CEI students), art. 24 n.º 2 (30-day term for the manual), art. 25 n.º 4 (six-year monitoring, interim every 2).
+* DLR 11/2016/M (ACES of Madeira) art. 5 n.º 3 (default opening hours), art. 16 (Coordenador Geral:
+  eligibility, 3-year term, +20 %), art. 18 (Conselho Clínico e de Saúde: 1 + 10 members), art. 22
+  n.ºs 3, 4 (head of the management-support unit: 3-year term, +10 %), art. 24 n.ºs 1, 2 (Diretor de
+  centro de saúde: eligibility, +10 %), art. 36 (60-day regulation term).
+* DLR 11/2020/M (inclusive education, Madeira) art. 7 n.º 1 (permanent members of the
+  multidisciplinary team), art. 11 n.ºs 3, 5 (cessation of the CREE coordinators, at most 7 CREE),
+  art. 23 n.ºs 2, 4, 6 (transition of CEI students), art. 24 n.º 2 (30-day term for the manual),
+  art. 25 n.º 4 (six-year monitoring, interim every 2).
 * DL 303/1981 (craft cooperatives) art. 3 (minors aged 14 or more), art. 4 (minimum entry of 3 capital titles),
   art. 6 (grounds to refuse admission and the protected employees).
 * DL 287/1984 (Lisbon container terminal concession) Base X (homologation, tacit approval after 30 days),
@@ -40,11 +41,15 @@ import Law.Common
 * DL 303/1981 art. 6: "há mais de 2 anos" / "há mais de 1 ano" are strict, counted in months of employment.
 
 ## Findings
-* DL 303/1981 art. 6 n.ºs 2 and 3: n.º 2 protects any employee of more than 2 years, n.º 3 protects «pessoas que,
-  embora não sendo artesãos» after more than 1 year. An artisan employed for 13 to 24 months can still be refused on
-  the n.º 1 grounds while a non-artisan with the same service cannot (`artisan_less_protected_than_non_artisan`):
-  the cooperative's own trade gets weaker protection than outsiders. Depends on reading n.º 3 literally (non-artisans
-  only) and n.º 2 as the only protection for artisans.
+* `artisan_less_protected_than_non_artisan` (depends on the reading): DL 303/1981 art. 6 n.º 2
+  protects from refusal those who work «há mais de 2 anos ao serviço da cooperativa»; by n.º 3, «A
+  admissão também não poderá ser recusada às pessoas que, embora não sendo artesãos, em regime de
+  contrato de trabalho, desenvolvam há mais de 1 ano a sua actividade ao serviço da cooperativa». If
+  n.º 3 is only for those who are not artisans, an artisan employed for 13 to 24 months can still be
+  refused on the n.º 1 grounds while a non-artisan with the same service cannot: the cooperative's
+  own trade gets the weaker protection. If «embora» is concessive and extends the protection of
+  n.º 3 to those who are not artisans, without taking it from those who are, nobody is worse off and
+  the defect disappears. No paragraph says which. `refusalAllowed` encodes the first reading.
 
 ## Notes (not findings)
 * DLR 11/2016/M art. 18: the vogais listed in n.º 2 (2 + 1, 3, 4) add up to the ten of n.º 1 (`council_vogais_ten`).
@@ -58,10 +63,23 @@ import Law.Common
 * DL 287/1984 Base XI n.º 6 a): fees paid «no mês anterior àquele a que disser respeito, no prazo de 30 dias a contar
   da data da respetiva fatura» — only the 30-day term from the invoice is encoded. Base XIV n.º 2 (400 000 TEU)
   advances redemption only if the threshold was first passed in 2024 or earlier (`teu_route_only_matters_before_2025`).
-* DL 164/1992 art. 1 n.º 2 (cumulation with DL 328-B/86 art. 23 n.º 5, not read) is not modelled.
-* Left out as organisational: competences in DLR 22/2008/M art. 5 n.ºs 2, 3, 5; DLR 11/2016/M arts. 22 n.ºs 1, 2,
-  24 n.ºs 4–6; DLR 11/2020/M arts. 7 n.ºs 2–5, 11 n.ºs 1, 2, 4, 6, 23 n.ºs 1, 3, 5, 25 n.ºs 1–3; Base XIV n.ºs 3,
-  5–7; Base XIX n.ºs 3, 4, 6.
+
+## Left out
+* DLR 22/2008/M art. 5 n.ºs 2, 3, 5 (competences).
+* DLR 11/2016/M art. 5 n.ºs 1, 2 (access, publicity of the opening hours) and 4 (portaria that
+  adjusts them, an input); art. 16 n.ºs 1, 4 (competence, deputies); art. 22 n.ºs 1, 2 (functions);
+  art. 24 n.º 1 the three-year term, n.º 3 (substitute) and n.ºs 4–6 (plan of activities, duties,
+  deputy).
+* DLR 11/2020/M art. 7 n.ºs 2–5 (designation, coordinator, working time); art. 11 n.ºs 1, 2, 4, 6
+  (nature, coordinator, supplement set by portaria, regulation) and n.º 3 the term of one school
+  year; art. 23 n.ºs 1, 3, 5 (reassessment, certification, context of the measures); art. 24 n.º 1
+  (who makes the manual); art. 25 n.ºs 1–3 (regional team, model, self-assessment reports).
+* DL 303/1981 art. 3 n.º 2 (incapacity supplied under the Código Civil); art. 6 n.º 3 the option of
+  the statutes to bar these members from the governing bodies.
+* DL 287/1984 Base X n.º 1 (list of deliberations subject to homologation); Base XI n.ºs 7, 8
+  (interest, annual revision); Base XIV n.ºs 3, 5–7 (contracts assumed, indemnity, transfer of the
+  assets); Base XIX n.ºs 3, 4, 6 (update of the bounds, competence, other sanctions).
+* DL 164/1992 art. 1 n.º 2 (cumulation with DL 328-B/86 art. 23 n.º 5, not read).
 -/
 
 namespace Law.Acts.Varios.P2062
@@ -240,6 +258,9 @@ def refusalAllowed (a : Applicant) : Bool :=
   !(a.employee && 24 < a.monthsEmployed) &&
   !(a.employee && !a.artisan && 12 < a.monthsEmployed)
 
+/-- Finding (depends on the reading): between 13 and 24 months of service an artisan can be refused
+and a non-artisan cannot. There is no defect if «embora não sendo artesãos» extends the protection
+of n.º 3 without taking it from the artisans. -/
 theorem artisan_less_protected_than_non_artisan (m : Nat) (h₁ : 12 < m) (h₂ : m ≤ 24) :
     refusalAllowed ⟨true, false, true, m, true⟩ = true ∧
     refusalAllowed ⟨true, false, true, m, false⟩ = false := by

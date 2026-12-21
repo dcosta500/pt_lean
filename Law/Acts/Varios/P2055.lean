@@ -53,12 +53,16 @@ import Law.Prazos.Counting
   parameter (not given in the article).
 
 ## Findings
-* `literal_never_defers`, `n4_needs_deferral`: Portaria 1093/2000 art. 13 n.º 3 refuses outright the candidaturas
-  «que não tenham cobertura orçamental assegurada», while n.º 4 refuses only those «que não sejam aprovadas por
-  insuficiência orçamental em três períodos de decisão consecutivos», i.e. it presupposes candidaturas that survive
-  one or two periods without budget cover. On the literal reading of n.º 3 no candidature is ever carried over, so
-  the three-period rule of n.º 4 can never apply. Depends on reading "cobertura orçamental" in n.º 3 as the same
-  budget shortfall as "insuficiência orçamental" in n.º 4.
+* `literal_never_defers`, `n4_needs_deferral` (depends on the reading): by Portaria 1093/2000
+  art. 13 n.º 3, «São recusadas as candidaturas que não reúnam as condições estabelecidas neste
+  Regulamento e as que não tenham cobertura orçamental assegurada»; by n.º 4, those «que não sejam
+  aprovadas por insuficiência orçamental em três períodos de decisão consecutivos». If «cobertura
+  orçamental» and «insuficiência orçamental» are the same shortfall, n.º 3 refuses at once every
+  candidature without funds, none is carried over, and n.º 4 can never apply. If n.º 4 is the
+  special rule, so that a lack of funds defers the candidature and only the third period refuses it,
+  and n.º 3 is for those definitively without cover, the defect disappears (`outcomeHarmonized`). No
+  paragraph says which. This is an old aid regime, read in the wording of Portaria 866/2001, whose
+  own text is not in the DB.
 
 ## Notes (not findings)
 * Portaria 1143/2008 art. 6 n.º 1 transitional window (45 days after entry into force) displaces the general one and
@@ -181,11 +185,13 @@ def outcomeHarmonized (c : Cand1093) : Outcome :=
   else if c.priorBudgetFailures + 1 ≥ 3 then .refused
   else .deferred
 
+/-- Finding (depends on the reading): if n.º 3 covers every budget shortfall, no candidature is ever
+deferred. There is no defect if n.º 4 is the special rule for the lack of funds. -/
 theorem literal_never_defers (c : Cand1093) : outcomeLiteral c ≠ .deferred := by
   unfold outcomeLiteral; split <;> simp
 
-/-- n.º 4 has effect only through deferrals: a first-period shortfall is refused literally but deferred under
-n.º 4. -/
+/-- Finding (depends on the reading, as the previous one): n.º 4 has effect only through deferrals.
+A first-period shortfall is refused under n.º 3 alone and deferred if n.º 4 is the special rule. -/
 theorem n4_needs_deferral :
     outcomeLiteral ⟨true, false, 0⟩ = .refused ∧ outcomeHarmonized ⟨true, false, 0⟩ = .deferred := by decide
 

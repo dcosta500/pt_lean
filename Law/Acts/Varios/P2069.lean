@@ -5,37 +5,43 @@ import Law.Majorias.Votes
 /-!
 # Varios — batch 2069
 
-Articles formalized:
-* Lei 74/2014 [corpo] art. 2 (Casa do Douro authorisation: voluntary contribution to the production
-  organisations, default equal split, equivalent reduction of the certification fee in the first mandate,
-  majority in the first mandate, key dates) and art. 3 (90-day duration of the authorisation).
+## Articles formalized
+* Lei 74/2014 [corpo] art. 2 a), f), h), i), m), r), w) (Casa do Douro authorisation: voluntary
+  contribution to the production organisations, default equal split, equivalent reduction of the
+  certification fee in the first mandate, majority in the first mandate, key dates) and art. 3
+  (90-day duration of the authorisation).
 * Lei 73/2017 [corpo] art. 6 (regulation within one month of publication).
-* Lei 46/2021 [corpo] art. 2 (contest opened within 30 days; automatic permanent bond after more than three
-  successive annual complete contracts) and art. 4 (regulation within 30 days, union negotiation mandatory).
+* Lei 46/2021 [corpo] art. 2 n.ºs 1–4 (contest opened within 30 days; automatic permanent bond after
+  more than three successive annual complete contracts) and art. 4 (regulation within 30 days, union
+  negotiation mandatory).
 * Lei 63/2023 [corpo] art. 3 (amendment of Portaria 166/2019 within 120 days) and art. 4 (entry into force
   30 days after publication).
-* Portaria 694/1979 [corpo] art. 3 (CPO composition and term of office: two years, extendable by years).
-* Portaria 334/1984 [corpo] arts. 4 (special promotion conditions, all six groups), 7 (counting of effective
-  service), 14 (deadline for taking office), 15 (substitute examination), 16 (exemption from the
-  complementary course for those promoted until 1979-01-16).
-* Portaria 683/1993 [corpo] arts. 3 (CRAF meetings and one-third requests), 4 (notice, quorum, majority,
-  casting vote, voting rights by category), 7 (training programme and report deadlines).
-* Portaria 310/1995 [corpo] art. 8 (categories of protector of the ISN: amounts).
-* Portaria 1456-A/1995 [corpo] arts. 5 (safety-sign shapes, colours, minimum coverage), 7 (labelling of
-  containers and pipes, two-day exception), 15 (entry into force 90 days after publication).
-* Portaria 356/1995 [corpo] art. 3 and Portaria 1142/1995 [decreto] art. 3 (contingents of vacancies).
-* Portaria 261/1995 [corpo] arts. 17, 18 (meeting frequency of the conselho técnico and comissão médica).
-
-Triaged: none (empty triage file).
+* Portaria 694/1979 [corpo] art. 3 n.ºs 1–3, 5 (CPO composition and term of office: two years,
+  extendable by years).
+* Portaria 334/1984 [corpo] arts. 4 (special promotion conditions, all six groups), 7 (counting of
+  effective service), 14 (deadline for taking office), 15 a) 1), c)–e) (substitute examination), 16
+  (exemption from the complementary course for those promoted until 1979-01-16).
+* Portaria 683/1993 [corpo] arts. 3 n.ºs 3–4 (CRAF meetings and one-third requests), 4 n.ºs 1–4
+  (notice, quorum, majority, casting vote, voting rights by category), 7 n.ºs 4–5 (training
+  programme and report deadlines).
+* Portaria 310/1995 [corpo] art. 8 n.º 2 (categories of protector of the ISN: amounts).
+* Portaria 1456-A/1995 [corpo] arts. 5 n.ºs 5–9 (safety-sign shapes, colours, minimum coverage), 7
+  n.ºs 1–2, 7 (labelling of containers and pipes, two-day exception, storage areas), 15 n.º 1 (entry
+  into force 90 days after publication).
+* Portaria 356/1995 [corpo] art. 3 n.º 1 and Portaria 1142/1995 [decreto] art. 3 n.º 1 (contingents
+  of vacancies).
+* Portaria 261/1995 [corpo] arts. 17 n.º 3, 18 n.º 2 (meeting frequency of the conselho técnico and
+  comissão médica).
 
 ## Modelling choices and readings
 * Publication dates come from the DB header of each act: Lei 74/2014 2014-09-02, Lei 73/2017 2017-08-16,
   Lei 46/2021 2021-07-13, Lei 63/2023 2023-11-16, Portaria 1456-A/1995 1995-12-11. Periods "de N dias" are
   `Date.addDays pub N` (start day excluded); "um mês" uses `Law.Prazos.Counting.addMonths`.
-* Lei 74/2014 has no entry-into-force article in the DB, so the start of the 90-day authorisation (art. 3)
-  is a parameter. Art. 2 is an authorisation ("Estabelecer que…"); we formalize the computable content of
-  alíneas f), h), i), a), m), r). The equal split of h) is exact only when divisible; the statute gives no
-  rounding, so `defaultShare` uses integer division and `defaultShare_exact` states when it is exact.
+* Lei 74/2014 has no entry-into-force article in the DB, so the start of the 90-day authorisation
+  (art. 3) is a parameter. Art. 2 is an authorisation ("Estabelecer que…"); we formalize the
+  computable content of alíneas a), f), h), i), m), r), w). The equal split of h) is exact only when
+  divisible; the statute gives no rounding, so `defaultShare` uses integer division and
+  `defaultShare_exact` states when it is exact.
 * Lei 73/2017 art. 7 (entry into force on the first day of the second month after publication) is read from
   the DB and defined locally (`lei73EntryIntoForce`) only to compare with art. 6.
 * Portaria 334/1984 art. 4: years of effective service are whole years in the source category; "ter 4 anos"
@@ -69,20 +75,20 @@ Triaged: none (empty triage file).
   `report_deadline_leap` (Portaria 683/1993).
 * `benfeitor_gap` (Portaria 310/1995 art. 8: 25 000–30 000 € qualifies at once but not in instalments).
 * `prohibition_red_floor_lower` (Portaria 1456-A/1995 art. 5); `entry_into_force_1456A`.
-* `contingents_356_sum`, `contingents_1142_sum`, `unallocated_1142` (FINDING).
+* `contingents_356_sum`, `contingents_1142_sum`, `unallocated_1142` (finding, below).
 
 ## Findings
-* Portaria 1142/1995 [decreto] art. 3 n.º 1: the five contingents (10 %, 60 %, 10 %, 10 %, 5 %) add up to
-  95 %, so 5 % of the vacancies fixed under Portaria 239/94 belong to no contingent; n.º 2 only reallocates
-  places "não utilizadas num dos contingentes", which does not cover them. `contingents_1142_sum`,
-  `unallocated_1142`. The parallel Portaria 356/1995 art. 3 adds up to 100 % (`contingents_356_sum`).
-  Depends on the DB transcription being faithful to the DR text.
+* `contingents_1142_sum`, `unallocated_1142`: by Portaria 1142/1995 [decreto] art. 3 n.º 1 the
+  vacancies «distribuem-se pelos seguintes contingentes», but the five contingents (10 %, 60 %,
+  10 %, 10 %, 5 %) add up to 95 %, so 5 % of the vacancies fixed under Portaria 239/94 belong to no
+  contingent. N.º 2 only reallocates the vacancies «eventualmente não utilizadas num dos
+  contingentes», which does not cover them. The parallel Portaria 356/1995 art. 3 adds up to 100 %
+  (`contingents_356_sum`). The DB text already has the Declaração de Rectificação 133/95 and still
+  adds up to 95 %. The act is historical: it was for a course of 1995.
 
 ## Notes (not findings)
 * Lei 74/2014: the authorisation (90 days) is long spent; the dates of alíneas a), m), r), w), z) are all
   2014-12-31 / 2015-01-01.
-* Lei 46/2021 art. 2 n.º 6 sets a deadline "até ao final do ano letivo de 2020/2021" in a law published on
-  2021-07-13; the end date of the school year is not in the text, so it is left out.
 * Portaria 334/1984 art. 4 group 6 f) requires "1 ano de serviço" (without "efectivo") as faroleiro-subchefe,
   unlike every other item; we treat it like the others. Art. 14 a) refers to "alínea d) do n.º 2.º"
   (aptidão física), a `Bool` input.
@@ -91,7 +97,27 @@ Triaged: none (empty triage file).
 * Portaria 1456-A/1995 art. 7 n.ºs 5 and 7 refer to "n.º 5.º" points 2 and 4 (art. 5), consistent with
   art. 5's content; the quadros of the annex are "ver documento original" but not decisive for the
   percentages formalized.
-* Portaria 261/1995 arts. 17–18: composition and competence are by reference to Decreto Regulamentar 3/88.
+
+## Left out
+* Lei 74/2014 art. 2 b)–e), g), j)–l), n)–q), s)–v), x)–z) (constitution and statutes of the
+  successor association, who sets the voluntary amount, assets, debts, supervision and staff of the
+  Casa do Douro, repeals), and f) the minimum representation in the second mandate, which has no
+  figure.
+* Lei 46/2021 art. 2 n.º 5 (application of DL 15/2018 art. 9) and n.º 6 (negotiation "até ao final
+  do ano letivo de 2020/2021", in a law published on 2021-07-13; the end date of the school year is
+  not in the text).
+* Portaria 694/1979 art. 3 n.ºs 4, 6 (vice-president, substitutes).
+* Portaria 334/1984 art. 15 a) 2) (yearly exam) and b) (who holds the exams).
+* Portaria 683/1993 art. 3 n.ºs 1, 2, 5 (organs, chair, secretary) and the composition in n.ºs 3–4;
+  art. 4 n.º 5 (minutes); art. 7 n.ºs 1–3 (aims and structure of the training).
+* Portaria 310/1995 art. 8 n.ºs 1, 3–6 (who can be a protector, update of the amounts, legal
+  persons, naming, transition).
+* Portaria 1456-A/1995 art. 5 n.ºs 1–4 (pictograms of the annex, materials, visibility); art. 7
+  n.ºs 3–6, 8, 9 (form and place of the labels and signs); art. 15 n.º 2 (repeal).
+* Portaria 356/1995 art. 3 n.º 2 and Portaria 1142/1995 art. 3 n.º 2 (reallocation of unused
+  vacancies).
+* Portaria 261/1995 art. 17 n.ºs 1, 2 and art. 18 n.ºs 1, 3 (composition and competence, by
+  reference to Decreto Regulamentar 3/88; specialised commissions).
 -/
 
 namespace Law.Acts.Varios.P2069
@@ -521,11 +547,11 @@ def places (V : Int) (cs : List Rate) : List Int := cs.map (fun p => V * p / 100
 
 theorem contingents_356_sum : contingents356.foldl (· + ·) 0 = 100000 := by decide
 
-/-- FINDING: the contingents of Portaria 1142/1995 add up to 95 %. -/
+/-- Finding: the contingents of Portaria 1142/1995 add up to 95 %. -/
 theorem contingents_1142_sum : contingents1142.foldl (· + ·) 0 = 95000 := by decide
 
-/-- With 100 vacancies, 5 places belong to no contingent (n.º 2 only reallocates unused places of a
-contingent). -/
+/-- Finding: with 100 vacancies, 5 places belong to no contingent (n.º 2 only reallocates unused
+places of a contingent). -/
 theorem unallocated_1142 : 100 - (places 100 contingents1142).foldl (· + ·) 0 = 5 := by decide
 
 /-! ## Portaria 261/1995 — Hospital de Sobral Cid -/
