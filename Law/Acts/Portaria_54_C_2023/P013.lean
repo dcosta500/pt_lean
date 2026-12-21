@@ -61,20 +61,27 @@ Triaged: none.
   art. 38 n.º 3 (five species × 0,200 = 1,000), so the finding below is limited to the montado subsection.
 
 ## Findings
-* Art. 34 n.º 3: «A superfície elegível é paga, caso se verifique durante o período de retenção, para cada espécie, um
-  encabeçamento mínimo de 0,200 CN/ha de superfície forrageira da exploração», while art. 32 n.º 1 b) caps the whole
-  stocking (own or others') at 0,600 CN/ha of the same superfície forrageira (0,750 with montanheira pigs, c)). If the
-  minimum is per species present, a farm grazing four or more of the five species can never both keep its commitment
-  and be paid (4 × 0,200 = 0,800 > 0,750 >= 0,600): `conflict34_32_four_species`; with all five read as required
-  (`paid34_allFive`), no farm can ever be paid (`conflict34_32_allFive`). Under the aggregate reading there is no
-  conflict (`aggregate34_32_compatible`). In epizootia/drought (n.º 4, 0,100) the conflict disappears
-  (`drought34_32_compatible`). Depends on reading "para cada espécie" as a per-species minimum.
+* `conflict34_32_four_species`, `conflict34_32_allFive`: depends on the reading. By art. 34 n.º 3
+  «A superfície elegível é paga, caso se verifique durante o período de retenção, para cada
+  espécie, um encabeçamento mínimo de 0,200 CN/ha de superfície forrageira da exploração», while
+  art. 32 n.º 1 b) caps the whole stocking (own or others') at 0,600 CN/ha of the same superfície
+  forrageira (0,750 with montanheira pigs, c)).
+  - «para cada espécie» goes with the minimum: a farm that grazes four or more of the five species
+    can never both keep its commitment and be paid (4 × 0,200 = 0,800 > 0,750); if all five are
+    required (`paid34_allFive`), no farm can ever be paid;
+  - «para cada espécie» goes with «período de retenção», which art. 3 z) fixes species by species,
+    and the minimum is that of the whole herd: the two articles are compatible
+    (`aggregate34_32_compatible`). No defect.
+  In epizootia or drought (n.º 4, 0,100) there is no conflict in any reading
+  (`drought34_32_compatible`). No paragraph says whether the minimum is per species or summed.
 
 ## Left out
 Art. 3 definitions without a decidable number (b, c, d, f, g, h, k, l, m, n, o, p, q, r, t, u, w, dd, ee, ff, hh-ll
 are used as vocabulary only); art. 6 n.º 3 prorrogation is an input; the data-sharing duty (13 n.º 1 g), 18 g), 22 n.º 1 c), 27 n.º 1 f)); art. 23 n.ºs 1-3, 28 n.ºs
 1-2, 34 n.ºs 1-2, 38 n.ºs 1-2, 43 n.ºs 1-2, 57 n.º 1 (annex tables, inputs here); art. 27 n.º 2 (regantes regime);
-art. 47 n.º 3 (anexo XII formula); art. 57 n.ºs 8-10 (annex XV, Portaria 54-L/2023 art. 16, despacho: inputs).
+art. 47 n.º 3 (anexo XII formula); art. 22 n.º 1 a)-b) and art. 51 n.º 1 (keep the eligibility and
+the records); art. 57 n.º 5 (only for the PU 2023); art. 57 n.ºs 8-10 (annex XV, Portaria 54-L/2023
+art. 16, despacho: inputs).
 -/
 
 namespace Law.Acts.Portaria_54_C_2023.P013
@@ -373,8 +380,10 @@ def amount34 (total : Cents) (montanheira registerUpdated : Bool) : Cents :=
 /-- Source: Portaria 54-C/2023 [decreto] art. 34 n.º 5 (vigor 2026-01-01). Optional-commitment support is cumulative with the base support. -/
 def total34 (base optionalAmount : Cents) : Cents := base + optionalAmount
 
-/-- Finding (per species present): four species each at the 0,200 minimum already exceed the art. 32 cap, with or
-without montanheira, since the cap counts own and others' animals together. -/
+/-- Finding that depends on the reading: if the minimum of art. 34 n.º 3 is per species present,
+four species at 0,200 already exceed the art. 32 cap, with or without montanheira, since the cap
+counts own and others' animals together. No defect if the minimum is of the whole herd
+(`aggregate34_32_compatible`). -/
 theorem conflict34_32_four_species (own : Sp5 → Nat) (total forageM2 : Nat) (mont : Bool)
     (hT : sumSp5 own ≤ total) (hA : 0 < forageM2)
     (hb : stockGe (own .bovino) forageM2 200 = true) (ho : stockGe (own .ovino) forageM2 200 = true)
@@ -384,7 +393,9 @@ theorem conflict34_32_four_species (own : Sp5 → Nat) (total forageM2 : Nat) (m
   unfold stock32Ok stockLe maxStock32 sumSp5 at *
   cases mont <;> simp <;> omega
 
-/-- Finding (all five species): no farm can be paid under art. 34 n.º 3 while keeping art. 32 n.º 1 b). -/
+/-- Finding that depends on the reading: if all five species must reach the minimum, no farm can be
+paid under art. 34 n.º 3 while keeping art. 32 n.º 1 b). No defect if the minimum is of the whole
+herd (`aggregate34_32_compatible`). -/
 theorem conflict34_32_allFive (own : Sp5 → Nat) (total forageM2 : Nat) (mont : Bool)
     (hT : sumSp5 own ≤ total) (hA : 0 < forageM2) (h : paid34_allFive own forageM2 false = true) :
     stock32Ok total forageM2 mont = false := by
@@ -452,7 +463,8 @@ def perHa47 (wallMetres areaM2 : Nat) : Cents :=
 theorem cap47_binds (m a : Nat) (ha : 0 < a) :
     perHa47 m a = cap47 ↔ m * 10000 ≥ 960 * a := by
   unfold perHa47 cap47
-  have key := Nat.le_div_iff_mul_le (x := 120000) (y := m * 125 * 10000) ha
+  have key : 120000 ≤ m * 125 * 10000 / a ↔ 120000 * a ≤ m * 125 * 10000 :=
+    Nat.le_div_iff_mul_le ha
   generalize m * 125 * 10000 / a = q at key ⊢
   split <;> rename_i hs <;> simp only [Cents] at *
   · have := key.mp (by omega)
