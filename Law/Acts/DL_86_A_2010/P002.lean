@@ -55,7 +55,7 @@ millilux, angles minutes of arc, hardness whole shore A degrees. Everything is m
   realignment and has none (`remissao_91c_vazia`). The text does not say which provision is meant:
   c) is about the driving beam ("feixe de estrada"), whose photometric values are in artigo 88.º n.º
   2 (anexo LXXVII n.º 9), while n.os 10 to 12 of artigo 87.º concern the passing beam.
-* 82 c) / f) and 91 c) / f) (`alinea_c_inutil`): depends on the reading. C) sets conditions, «para o
+* 82 c) / f) and 91 c) / f) (`alinea_c_inutil`): depends on the reading. c) sets conditions, «para o
   feixe de estrada», for which «não se toma em consideração a marca de referência»; f) says «A marca
   de referência não é tomada em consideração».
   - f) is general: the mark is always disregarded, and c) has no use;

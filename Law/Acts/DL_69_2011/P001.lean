@@ -49,6 +49,7 @@ Decreto-Lei n.º 12/2004, de 9 de janeiro»); the DB prints it here without that
   9 that may change the classification, which art. 25 n.º 1 a) requires to be communicated in 22
   days; art. 17 n.º 2 requires the same event to be communicated in 15 days. Withdrawn as a finding:
   it concerns the revoked regime.
+
 ## Observations (not claimed as errors)
 * `portarias_sem_lacuna`, `portarias_disjuntas`: the annual class tables (31 October, 1 February to 31 January)
   cover every date once; art. 5's 31 January is the last day of a table.

@@ -43,8 +43,9 @@ import Law.Common
   regional-programme commissions, and the president and the non-executive member of the assistência
   técnica commission). Art. 14 n.º 7 leaves them out of those who «são livremente exonerados», and
   nobody designates them.
-  - «membros da comissão diretiva» includes these four seats, and they can be dismissed only under
-    art. 14 n.º 7: art. 17 n.º 3 then orders a dismissal that nothing else provides for;
+  - «membros da comissão diretiva» includes these four seats, and nothing else provides for their
+    dismissal: art. 14 n.º 7 leaves them out of the free dismissal. Art. 17 n.º 3 then orders a
+    dismissal with no other basis;
   - n.º 3 is only about designated members, since it speaks of the entity that designates them. No
     defect;
   - n.º 3 is itself the ground to dismiss also those who hold a seat by inherence: art. 14 n.º 7

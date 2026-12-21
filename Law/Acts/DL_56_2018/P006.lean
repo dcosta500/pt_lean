@@ -59,6 +59,7 @@ RGOIC»), in force since 2023-05-29; the DB prints it here without that mark.
   as a finding: it concerns the text of the revoked RGOIC.
 * `n5_pessoa_coletiva_so_graves_negligentes`: for legal persons n.º 5 is reachable only for graves
   with negligence. The same revoked text.
+
 ## Left out
 Pure duties of information and organisation (the content of the notifications to ESMA and other authorities, 250
 n.os 1, 3 to 5, 252 n.os 1 and 2, the transmission of the process), the substantive content of the documents (237-A

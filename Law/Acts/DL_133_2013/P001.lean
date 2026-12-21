@@ -129,10 +129,14 @@ inductive Regime where
   | semRegra
   deriving DecidableEq, Repr
 
-/-- Source: DL 133/2013 [corpo] art. 29 n.os 1, 3, 4 e 5 (vigor 2014-10-01). Regime of a financing operation with credit
-institutions: banned (n.º 1) except multilateral lenders; n.º 3 companies go to prior DGTF authorization (n.º 4), as do
-negative-equity companies; positive-equity companies negotiate directly, with prior IGCP opinion if the term exceeds one
-year or the operation is an interest or exchange derivative (n.º 5); zero equity is covered by no rule. -/
+/-- Source: DL 133/2013 [corpo] art. 29 n.os 1, 3, 4 e 5 (vigor 2014-10-01). Regime of a financing
+operation with credit institutions.
+
+Banned (n.º 1) except multilateral lenders; n.º 3 companies go to prior DGTF authorization (n.º 4),
+as do negative-equity companies; positive-equity companies negotiate directly, with prior IGCP
+opinion if the term exceeds one year or the operation is an interest or exchange derivative
+(n.º 5). Zero equity is covered by no rule in the literal reading, the one modelled; the header
+gives both readings. -/
 def regime (e : Empresa29) (op : Operacao) : Regime :=
   if regimeN1 e then
     if op.multilateral then .multilateralLivre
