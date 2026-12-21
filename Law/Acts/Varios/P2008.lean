@@ -52,10 +52,14 @@ DL 174-B/2019 (CP / EMEF merger)
   as one outcome with a flag.
 
 ## Findings
-* DL 113/2019 art. 7 n.º 1 i) punishes «O não cumprimento das normas transitórias previstas no artigo 14.º», but
-  art. 14 (read: «Norma revogatória») contains no transitional rule; the transitional rules are in art. 13, which
-  no coima ground cites (`no_ground_cites_transitional_article`, `ground_i_cites_revocation_article`). Read
-  literally, the duty of art. 13 to keep complying with annexes B and D of DL 28/96 has no coima ground in art. 7.
+* DL 113/2019 art. 7 n.º 1 i) punishes «O não cumprimento das normas transitórias previstas no
+  artigo 14.º», but art. 14 is the «Norma revogatória»; the transitional rules are in art. 13
+  («Disposições transitórias»), whose number no coima ground cites
+  (`no_ground_cites_transitional_article`, `ground_i_cites_revocation_article`). Only the number is
+  wrong: ground i) names the rules it punishes, and art. 14 itself speaks of the «disposições
+  transitórias estabelecidas no artigo anterior», so breaching the duty of art. 13 (to keep
+  complying with annexes B and D of DL 28/96 and to adapt the slaughterhouse) is punished under i).
+  The Declaração de Retificação 42/2019 corrected art. 14 and left ground i) as it was.
 
 ## Left out
 Purely organisational content: DL 83/2015 art. 3 n.º 1-2, 4-5, 7 (transfer of assets, title for registration),
@@ -400,9 +404,13 @@ def transitionalArticle : Nat := 13
 «sem prejuízo das disposições transitórias estabelecidas no artigo anterior»); it holds no transitional rule. -/
 def revocationArticle : Nat := 14
 
+/-- Finding: no ground cites art. 13, which holds the transitional rules, by its number. This is
+about the number alone: ground i) punishes «normas transitórias», and those are the ones of
+art. 13. -/
 theorem no_ground_cites_transitional_article :
     ∀ gr ∈ allGrounds, citesOwnArticle gr ≠ some transitionalArticle := by decide
 
+/-- Finding: ground i) cites art. 14, the revocation article, where it means art. 13. -/
 theorem ground_i_cites_revocation_article : citesOwnArticle .i = some revocationArticle := rfl
 
 /-- Accessory sanctions of art. 8 n.º 1. -/

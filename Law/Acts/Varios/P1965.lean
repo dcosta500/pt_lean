@@ -38,23 +38,32 @@ import Law.Common
   recognition request. Art. 6 n.º 3 ("reconhecimento como organização de produtores") is read as applying to OPs only.
   Art. 15 n.º 4 "se esta for superior": the later of the two deadlines. Art. 15 n.º 6 (closure year) is read as an
   additional, non-extendable limit (n.º 5 extends only "o prazo estabelecido no número anterior").
-* Portaria 298/2016 art. 4: durations in minutes. A started fraction is charged in full (the 15-minute tolerance of
-  n.º 5 only makes sense on that reading). The tolerance applies to the first fraction after the initial 4 hours
-  (n.º 5 "do final das 4 horas"); for services over 8 hours (n.º 3 c)) the fractions after the last whole 4-hour
-  period are counted without tolerance. Animal preparation time (n.º 8) is added to the duration before billing.
-  Prices of Tables A and B are taken from Anexo II (read from the DB) to evaluate the finding.
+* Portaria 298/2016 art. 4: durations in minutes. A started fraction is charged in full (the
+  15-minute tolerance of n.º 5 supports that reading). The tolerance applies to the first fraction
+  after the initial 4 hours (n.º 5 "do final das 4 horas"); for services over 8 hours (n.º 3 c)) the
+  fractions after the last whole 4-hour period are counted without tolerance. Animal preparation
+  time (n.º 8) is added to the duration before billing. Prices of Tables A and B are taken from
+  Anexo II (read from the DB) to evaluate the finding.
 * Portaria 75-B/2021 art. 13: the 45 % and 5 % tranches are read as percentages of the incentive computed on the
   actually incurred expenses ("incentivo apurado"), the 50 % advance as a percentage of the approved incentive.
 * Portaria 164-A/2022 art. 2: the pre-reduction rate (rate + reduction) is derived arithmetically only; it is not
   checked against Portaria 301-A/2018 (not read).
 
 ## Findings
-* Portaria 298/2016 art. 4 n.º 3 b) / c): between 6 and 8 hours the service is billed as two 4-hour periods (the
-  fractions roll into a period), but above 8 hours the text bills "períodos de 4 horas, acrescidos do custo das frações
-  que vão além desses períodos", with no rolling of fractions into a further period. Since in Anexo II four hourly
-  fractions cost more than one 4-hour period (e.g. Table A, Oficial, weekday: 4 × 15,84 € > 60,51 €), a service of
-  11 h 30 costs more than a service of 12 h (`longer_service_cheaper_tableA_oficial`, general form
-  `eleven_and_half_hours_dearer_than_twelve`; every cell of both tables: `longer_service_dearer_everywhere`). Depends on reading a started fraction as charged in full.
+* Portaria 298/2016 art. 4 n.º 3 b) / c) (depends on the reading): between 6 and 8 hours the service
+  is billed as two 4-hour periods (the fractions roll into a period), but above 8 hours the text
+  bills «períodos de 4 horas, acrescidos do custo das frações que vão além desses períodos», with no
+  rolling of fractions into a further period.
+  - If a started fraction is charged in full, a service of 11 h 30 costs more than a service of 12
+    h, because in Anexo II four hourly fractions cost more than one 4-hour period (e.g. Table A,
+    Oficial, weekday: 4 × 15,84 € > 60,51 €): `longer_service_cheaper_tableA_oficial`, general form
+    `eleven_and_half_hours_dearer_than_twelve`; every cell of both tables:
+    `longer_service_dearer_everywhere`.
+  - If only complete fractions of 60 minutes (n.º 4) are charged, there are at most three beyond the
+    last period, which cost less than a period in every cell, and the defect disappears. It also
+    disappears if this step of the table is a choice of the portaria: no two rules contradict each
+    other.
+  - `billed` and `cost` encode the first reading; no definition encodes the second.
 
 ## Notes
 * Portaria 298/2016 art. 4 n.º 4 (fractions start "imediatamente após a duração mínima") and n.º 5 (the first starts
@@ -327,8 +336,10 @@ def scheduleFor (dayMin nightMin : Nat) : Sched := if nightMin < dayMin then .da
 theorem six_hour_cliff (P F : Cents) : cost P F 360 = P + 2 * F ∧ cost P F 361 = 2 * P := by
   simp [cost, billed, fracsWithTolerance]
 
-/-- Finding: whenever four hourly fractions cost more than one period, an 11 h 30 service costs more than a 12 h one
-(n.º 3 c) does not roll fractions into a period, unlike n.º 3 b)). -/
+/-- Finding (depends on the reading): if a started fraction is charged in full, whenever four hourly
+fractions cost more than one period an 11 h 30 service costs more than a 12 h one (n.º 3 c) does not
+roll fractions into a period, unlike n.º 3 b)). If only complete fractions are charged, or the step
+is a choice of the portaria, there is no defect. -/
 theorem eleven_and_half_hours_dearer_than_twelve (P F : Cents) (h : P < 4 * F) :
     cost P F 720 < cost P F 690 := by
   have h1 : billed 720 = (3, 0) := by decide
@@ -352,17 +363,19 @@ def prices : Table → Cat → Sched → Cents × Cents
   | .B, .sargentoChefe, .day => (4127, 1311) | .B, .sargentoChefe, .night => (6121, 1722)
   | .B, .agente, .day => (3646, 1036)        | .B, .agente, .night => (5434, 1448)
 
-/-- Concrete instance of the finding: Table A, Oficial, weekday 8h-20h: 11 h 30 costs 184,38 €, 12 h costs 181,53 €. -/
+/-- Concrete instance of the finding, in the same reading: Table A, Oficial, weekday 8h-20h: 11 h 30
+costs 184,38 €, 12 h costs 181,53 €. -/
 theorem longer_service_cheaper_tableA_oficial :
     cost (prices .A .oficial .day).1 (prices .A .oficial .day).2 690 = 18438 ∧
     cost (prices .A .oficial .day).1 (prices .A .oficial .day).2 720 = 18153 := by decide
 
-/-- In every cell of Tables A and B four hourly fractions cost more than one 4-hour period, so the finding applies
-to every category, schedule and table. -/
+/-- In every cell of Tables A and B four hourly fractions cost more than one 4-hour period, so the
+finding, in the same reading, applies to every category, schedule and table. -/
 theorem four_fractions_exceed_period :
     ∀ t c s, (prices t c s).1 < 4 * (prices t c s).2 := by
   intro t c s; cases t <;> cases c <;> cases s <;> decide
 
+/-- The finding, in the same reading, for every cell of Tables A and B. -/
 theorem longer_service_dearer_everywhere (t : Table) (c : Cat) (s : Sched) :
     cost (prices t c s).1 (prices t c s).2 720 < cost (prices t c s).1 (prices t c s).2 690 :=
   eleven_and_half_hours_dearer_than_twelve _ _ (four_fractions_exceed_period t c s)

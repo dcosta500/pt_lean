@@ -52,10 +52,6 @@ import Law.Common
   before the deposit is the month after the collection month, never the collection month itself
   (`dlr11_1983_deposit_clauses_disagree`); the two readings (month M+1 or M+2) shift the deposit and the n.º 3
   reporting deadline by one month (`dlr11_1983_readings_differ`). Depends on reading «2.º mês a seguir» as M+2.
-* DLR 15/2005/M art. 12: a) ii) defines lancetes as «curvas de raio inferior a 15 m (lancetes)», yet b) i) says «Nos
-  lancetes, o raio mínimo é de 15 m, podendo baixar a 12 m em casos muito especiais». Every lancete is below the
-  15 m minimum, so every lancete needs the "muito especial" justification and the ordinary rule is unreachable
-  (`dlr15_2005_lancete_never_meets_ordinary_minimum`). Depends on reading the parenthesis as a definition.
 * Portaria 330/2026 art. 4 n.º 1 k): «Cada embarcação apenas pode ter a bordo e utilizar uma rede» and, in the same
   paragraph, «número máximo de redes por caçada (por embarcação): 15». Counting nets literally, a vessel with 2 to 15
   nets meets the second limit and breaks the first (`p330_drift_trammel_limits_conflict`). Depends on reading «uma
@@ -74,6 +70,15 @@ import Law.Common
   6.º" (the zones are in art. 2): a self-reference that changes no rule (the despacho power is clear).
 * Decreto 2-A/2020 art. 4 n.º 3 lets only the n.º 1 b) group (chronic illness) circulate for work; a healthy person
   over 70 may not (`d2a2020_over70_no_work_purpose`).
+* DLR 15/2005/M is no longer in force, except arts. 4 to 7 and the annexes: DLR 32/2017/M art. 35
+  revoked it («É revogado o Decreto Legislativo Regional n.º 15/2005/M»), and art. 34 kept only «Os
+  artigos 4.º a 7.º, assim como os anexos» until new rules replace them. Arts. 3 and 12, formalized
+  here, are not among them.
+* DLR 15/2005/M art. 12: a) ii) speaks of «curvas de raio inferior a 15 m (lancetes)», yet b) i)
+  says «Nos lancetes, o raio mínimo é de 15 m, podendo baixar a 12 m em casos muito especiais».
+  Every lancete is below the 15 m minimum, so it always needs the "muito especial" case
+  (`dlr15_2005_lancete_never_meets_ordinary_minimum`). Not a finding: art. 12 was revoked by DLR
+  32/2017/M art. 35 and is not among the articles that its art. 34 kept.
 * DLR 15/2005/M art. 3 n.º 4: stretches of exactly 3 km fall in neither branch (`< 3 km`, `> 3 km`), and the branch
   for longer stretches refers to «a designação referida no n.º 3», which names none (numbering from 201 is in n.º 2).
   Both are resolved by the annex II list «conforme consta da relação anexa», so they are notes.
@@ -590,6 +595,8 @@ def isLancete (radiusCm : Nat) : Bool := radiusCm < 1500
 def lanceteRadiusOk (radiusCm : Nat) (veryspecial : Bool) : Bool :=
   decide (1500 ≤ radiusCm) || (veryspecial && decide (1200 ≤ radiusCm))
 
+/-- Note, not a finding: no lancete meets the ordinary minimum radius. Art. 12 was revoked by DLR
+32/2017/M art. 35, and art. 34 did not keep it. -/
 theorem dlr15_2005_lancete_never_meets_ordinary_minimum (r : Nat) (h : isLancete r = true) :
     lanceteRadiusOk r false = false := by
   simp [isLancete, lanceteRadiusOk] at *; omega

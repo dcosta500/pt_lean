@@ -54,11 +54,16 @@ import Law.Common
   (`ratioFloor`); «tem em conta» makes it an orientation, so both are given.
 
 ## Findings
-* DL 368-A/83 art. 8 a): the frame runs «entre o mínimo de 50000$00 e o máximo correspondente ao dobro do valor da
-  mata». For a mata worth less than 25 000$00 the maximum is below the minimum, for every arguido (b) and c) scale both
-  ends by the same factor), so there is no admissible coima (`frame_empty_for_cheap_mata`); art. 9 removes the general
-  limits of DL 433/82 art. 17, so no general rule repairs the frame. Depends on reading «valor da mata» as the value of
-  the woodland (or wood) concerned, which can be that low.
+* DL 368-A/83 art. 8 a) (depends on the reading): the frame runs «entre o mínimo de 50000$00 e o
+  máximo correspondente ao dobro do valor da mata».
+  - If the maximum is twice the value of the woodland in every case, for a mata worth less than
+    25 000$00 it is below the minimum, for every arguido (b) and c) scale both ends by the same
+    factor), so there is no admissible coima (`frame_empty_for_cheap_mata`). This supposes that the
+    «valor da mata» is that of the woodland (or wood) concerned, which can be that low. Art. 9
+    removes the general limits of DL 433/82 art. 17, so no general rule repairs the frame. `frame`
+    encodes this reading.
+  - If the minimum of 50 000$00 is due even when twice the value falls below it, there is always a
+    coima to apply and the defect disappears. No definition encodes this reading.
 
 ## Notes (not findings)
 * DLR 38/2023/M art. 17 n.ºs 5–6 only keep other regimes (DLR 12/2020/M art. 12, DL 84-F/2022 art. 11): references,
@@ -207,7 +212,9 @@ def frame (p : Party) (valorMata : Escudos) (selfSupplyOrSoleTrader : Bool) : Fr
 /-- Source: DL 368-A/1983 [corpo] art. 10 (vigor 1986-01-07). Seizure and loss of the wood is always added to an art. 8 coima. -/
 def seizureApplies (art8Offence : Bool) : Bool := art8Offence
 
-/-- FINDING: for a mata worth under 25 000$00 the maximum is below the minimum, for every arguido. -/
+/-- Finding (depends on the reading): if the maximum is twice the value in every case, for a mata
+worth under 25 000$00 it is below the minimum, for every arguido. If the minimum is due even then,
+the frame is not empty. -/
 theorem frame_empty_for_cheap_mata (p : Party) (s : Bool) (v : Escudos) (h0 : 0 ≤ v) (h : v < 25000) :
     (frame p v s).max < (frame p v s).min := by
   unfold frame; unfold Escudos at *

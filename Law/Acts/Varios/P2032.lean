@@ -55,12 +55,17 @@ Regulamento 717/2026 (AMT taxi tariff regulation), RAR 89/2020 (asset-sharing ag
   invoked. The 40 000 € floor is tested on the value of the assets, before n.º 5 additions and deductions.
 
 ## Findings
-* Regulamento 717/2026 [decreto] art. 16 n.º 1 vs art. 6 n.ºs 4–5 and Anexos I–II: art. 16 caps the first year
-  (2026) at «um preço final de 0,58 EUR/km e 0,28 EUR/min», but the tariff to which taximeters must be adapted
-  (art. 6 n.º 5 "nos termos dos Anexos I e II", art. 20 n.º 2, within 2026) is 0,73 €/km and 0,34 €/min, and the
-  Anexo II fractions (0,10 € per 136,79 m) give more than 0,73 €/km (`anexo_tariff_exceeds_2026_cap`,
-  `taximeter_adaptation_in_2026`). No 2026 table is given. Depends on reading Anexos I–II as the tariff applicable
-  from entry into force, not as a deferred long-run "tarifa de referência" (art. 6 n.º 2).
+* Regulamento 717/2026 [decreto] art. 16 n.º 1 vs art. 6 n.ºs 4–5 and Anexos I–II (depends on the
+  reading): art. 16 caps the first year (2026) at «um preço final de 0,58 EUR/km e 0,28 EUR/min»,
+  while Anexo I has 0,73 €/km and 0,34 €/min, and the Anexo II fractions (0,10 € per 136,79 m) give
+  more than 0,73 €/km (`anexo_tariff_exceeds_2026_cap`).
+  - If the Anexos apply from the entry into force, they exceed the cap of art. 16 in 2026. Art. 6
+    n.º 5 («nos termos dos Anexos I e II») and art. 20 n.º 2, by which taximeters are adapted to the
+    «novo tarifário» still within 2026 (`taximeter_adaptation_in_2026`), can be read this way.
+  - If the Anexos are only the «tarifa de referência» of art. 6 n.º 2, and art. 16, as the
+    transitional rule, sets the prices of 2026, the defect disappears. Art. 20 n.º 2 does not say
+    which tariff is the new one, and the regulation gives no table for 2026.
+  - The theorems only compare the values; no definition says which tariff applies in 2026.
 
 ## Notes (not findings)
 * Portaria 104/2024 art. 3 n.º 4: the three percentages add up to 100 % exactly (`p104_shares_sum`), and the shares
@@ -415,12 +420,15 @@ def taximeterAdaptationBy : Date := r717EntryIntoForce.addDays 70
 
 theorem r717_entry_into_force : r717EntryIntoForce = ⟨2026, 8, 18⟩ := by decide
 
-/-- The adaptation deadline falls in the first year of application (2026). -/
+/-- The adaptation deadline falls in the first year of application (2026). It is part of the finding
+only if the «novo tarifário» is the one of the Anexos. -/
 theorem taximeter_adaptation_in_2026 : taximeterAdaptationBy = ⟨2026, 10, 27⟩ ∧ taximeterAdaptationBy.y = 2026 := by
   decide +kernel
 
-/-- Finding: the Anexo I prices (0,73 €/km, 0,34 €/min) and the Anexo II fraction (0,10 € per 136,79 m, here
-13679 cm) exceed the 2026 final prices of art. 16 n.º 1 (0,58 €/km, 0,28 €/min). -/
+/-- Finding (depends on the reading): the Anexo I prices (0,73 €/km, 0,34 €/min) and the Anexo II
+fraction (0,10 € per 136,79 m, here 13679 cm) exceed the 2026 final prices of art. 16 n.º 1
+(0,58 €/km, 0,28 €/min). It is a defect if the Anexos apply already in 2026, and not if art. 16
+displaces them in that year. -/
 theorem anexo_tariff_exceeds_2026_cap :
     cap2026PerKm < pricePerKm .upTo4 ∧ cap2026PerMin < pricePerMin ∧
     -- 0,10 € every 136,79 m is more than 0,73 € per km: 10 × 100000 cm > 73 × 13679 cm

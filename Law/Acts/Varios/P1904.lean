@@ -41,12 +41,16 @@ None.
 * DL 140/2013 art. 15 n.º 7: "renovável por igual período" is modelled under both readings (one renewal / any number).
 
 ## Findings
-* DL 65/2012 art. 10-A: the partner's situations that give the 10 % majoration are holder of subsídio de
-  desemprego / SCA / SCAP (n.º 1), unsubsidised registered unemployment (n.º 2), or subsídio social de desemprego
-  *subsequente* (n.º 5). A partner receiving an *initial* subsídio social de desemprego fits none of them, so the
-  household gets nothing while the same household with a partner on no benefit at all, or on the subsequent social
-  subsidy, does: `initial_social_subsidy_gap`. Depends on reading "desemprego não subsidiado" (n.º 2) as excluding
-  any unemployment benefit, including the social one.
+* DL 65/2012 art. 10-A (depends on the reading): the partner's situations that give the 10 %
+  majoration are holder of subsídio de desemprego / SCA / SCAP (n.º 1), «situação de desemprego não
+  subsidiado» (n.º 2), or «subsídio social de desemprego subsequente» (n.º 5). If «não subsidiado»
+  means without any unemployment benefit, a partner receiving an *initial* subsídio social de
+  desemprego fits none of them, so the household gets nothing while the same household with a
+  partner on no benefit at all, or on the subsequent social subsidy, does
+  (`initial_social_subsidy_gap`). If «não subsidiado» means only without the subsídio de desemprego,
+  the initial social subsidy falls under n.º 2 and the defect disappears; so it does if the law
+  chose to leave that subsidy out. `majorationDue` encodes the first reading; no definition encodes
+  the second.
 
 ## Notes (not findings)
 * DL 140/2013 art. 8 n.º 6 gives the 3-year term to members of "alínea d) do n.º 2"; n.º 2 has no alíneas, the
@@ -58,8 +62,10 @@ None.
 * DL 127/2011 art. 6 n.º 2 a): the provisional value reported to 31-12-2011 must be communicated by 15-12-2011,
   i.e. before its reference date (an estimate; no effect on the rules encoded).
 * DL 54/2013 art. 9 n.º 2-3 and art. 11 n.º 1 send the measure of the coima to the RJCE (not encoded here).
-* Left out: competence and procedure clauses without a decidable condition (DL 54/2013 art. 5 n.º 2, 5-8, art. 6
-  n.º 4-6; DL 140/2013 art. 8 n.º 1-2, 4-5; DL 65/2012 art. 11 n.º 2, art. 12 n.º 3).
+
+## Left out
+Competence and procedure clauses without a decidable condition: DL 54/2013 art. 5 n.º 2, 5-8, art. 6
+n.º 4-6; DL 140/2013 art. 8 n.º 1-2, 4-5; DL 65/2012 art. 11 n.º 2, art. 12 n.º 3.
 -/
 
 namespace Law.Acts.Varios.P1904
@@ -283,8 +289,10 @@ def majorationDue (childrenInCharge requestedAndProven singleParent : Bool) (p :
 for each spouse when both are beneficiaries). -/
 def majoredDaily (daily : Cents) (due : Bool) : Cents := if due then daily + daily / 10 else daily
 
-/-- Finding: a partner on the *initial* social unemployment subsidy blocks the majoration, while no benefit at all
-or the *subsequent* social subsidy gives it. -/
+/-- Finding (depends on the reading): if «não subsidiado» (n.º 2) means without any unemployment
+benefit, a partner on the *initial* social subsidy blocks the majoration, while no benefit at all or
+the *subsequent* social subsidy gives it. If it means only without the subsídio de desemprego, there
+is no gap. -/
 theorem initial_social_subsidy_gap :
     majorationDue true true false .socialSubsidyInitial = false ∧
     majorationDue true true false .registeredUnsubsidised = true ∧
