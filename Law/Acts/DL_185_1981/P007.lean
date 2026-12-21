@@ -50,10 +50,15 @@ arts. 8, 9-A, 10, 10-B, 12, 12-A, 19, 23, 24-A, 29-B, 30, 34-A, 35, 35-A, 35-B, 
 * Art. 36-A: "por período continuado igual ou superior a três anos" is read as qualifying both kinds of functions.
 
 ## Findings
-* Art. 35-C n.º 4 makes the change of remuneratory position mandatory after six consecutive years of the top mention,
-  while n.º 2 caps the yearly spend on changes of remuneratory position at a percentage of payroll fixed by despacho, and
-  n.º 3 tells institutions to budget "no limite fixado"; the text gives no rule for when mandatory changes cost more than
-  the cap: `art35C_mandatory_vs_cap` (depends on reading the n.º 2 cap as covering mandatory changes).
+* Art. 35-C n.os 2 and 4: depends on the reading. N.º 4 requires «a obrigatoriedade de alteração do
+  posicionamento remuneratório» after six consecutive years of the top mention, n.º 2 caps the
+  yearly spend on changes of position at a percentage of the payroll fixed by despacho, and n.º 3
+  tells the institutions to budget «no limite fixado».
+  - The cap covers the mandatory changes and may be fixed below their cost: honouring n.º 4 then
+    breaches n.º 2 (`art35C_mandatory_vs_cap`, which takes the higher cost as a hypothesis), and the
+    text gives no rule for that case.
+  - The despacho, which is yearly, has to count on the mandatory changes, or the cap is only for the
+    optional ones: both numbers are met. No defect. No theorem encodes this reading.
 
 ## Left out
 Art. 8 n.º 1 (competence/need: judgment inputs), n.º 4 (report accompanies proposal), art. 9-A n.º 1, art. 23 n.º 3–7
@@ -439,7 +444,9 @@ a percentage (milli-percent) of the teaching payroll, compared exactly. -/
 def art35CWithinCap (spend payroll : Cents) (capPct : Rate) : Bool :=
   decide (spend * 100000 ≤ scaled payroll capPct)
 
-/-- Finding: when the mandatory changes cost more than the cap, honouring n.º 4 breaches n.º 2. -/
+/-- Finding that depends on the reading: if the cap covers the mandatory changes and they cost more
+than it (`hcost`), honouring n.º 4 breaches n.º 2. There is no conflict if the despacho has to count
+on them, or if the cap is only for the optional changes. -/
 theorem art35C_mandatory_vs_cap (payroll : Cents) (capPct : Rate) (mandatoryCost spend : Cents)
     (hcost : scaled payroll capPct < mandatoryCost * 100000) (hspend : mandatoryCost ≤ spend) :
     art35CWithinCap spend payroll capPct = false := by

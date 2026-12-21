@@ -58,11 +58,14 @@ import Law.Prazos.Counting
     while whoever was convicted only of unfair competition stays inidóneo for life;
   - n.º 4 extends to c), which is less serious than b), once the conviction is cancelled: it ceases
     to count too. No defect.
-* 16 n.º 2 a) / n.º 3: n.º 2 a) bars the firm when the interested party is a «cônjuge, ascendente ou descendente
-  no 1.º grau», but n.º 3 extends the same prohibitions to «os ascendentes ou descendentes de qualquer destes»
-  with no degree limit (and to relatives of the spouses). A grandchild of a sócio is outside n.º 2 a) but barred
-  by n.º 3: `grandchild_degree_conflict`; under a reading of n.º 3 limited to the 1st degree he is free
-  (`degree_readings_differ`). Depends on reading n.º 3 literally, without importing the 1st-degree limit.
+* 16 n.º 2 a) / n.º 3: depends on the reading. N.º 2 a) bars the deal when the interested party is a
+  «cônjuge, ascendente ou descendente no 1.º grau»; n.º 3 extends the same prohibitions to the
+  sócios, the representatives, their spouses and «aos ascendentes ou descendentes de qualquer
+  destes», and names no degree.
+  - n.º 3 to the letter, any degree: a grandchild of a sócio is outside n.º 2 a) but barred by n.º 3
+    (`grandchild_degree_conflict`), so the 1st-degree limit of n.º 2 a) has no effect;
+  - n.º 3 with the 1st-degree limit of the prohibitions that it extends: the grandchild is free
+    under both (`degree_readings_differ`). No defect.
 
 ## Notes (not findings)
 * 5 n.º 2 sets a 30-day period to prove the insurance but states no consequence of missing it other than that the
@@ -395,10 +398,13 @@ def barredN3First : Party → Bool
 
 def barred (p : Party) : Bool := barredN2a p || barredN3 p
 
-/-- Finding: a grandchild of a sócio is outside n.º 2 a) and inside n.º 3. -/
+/-- Finding that depends on the reading: with n.º 3 to the letter (any degree), a grandchild of a
+sócio is outside n.º 2 a) and inside n.º 3. With the 1st-degree limit (`barredN3First`) he is
+outside both. -/
 theorem grandchild_degree_conflict : barredN2a (.linealOfPR 2) = false ∧ barredN3 (.linealOfPR 2) = true := by
   decide
 
+/-- From the 2nd degree on, the two readings of n.º 3 give different answers. -/
 theorem degree_readings_differ (d : Nat) (h : 2 ≤ d) :
     barredN3 (.linealOfPR d) = true ∧ barredN3First (.linealOfPR d) = false := by
   simp [barredN3, barredN3First]; omega

@@ -50,10 +50,14 @@ import Law.Common
 * Anexo art. 16 n.º 11 b): neither alternative implies the other (180+180 = 360 < 365, `art16_11_alts_independent`).
 
 ## Findings
-* Anexo art. 16 n.º 1: «tem a duração mínima de 30 dias e máxima até ao final do ano escolar». When the contract
-  starts fewer than 30 days before the end of the school year no end date meets both bounds
-  (`art16_1_bounds_conflict`). Depends on reading the 30-day minimum as binding on every contract (the article does
-  not bar placements in the last month of the school year; n.º 8 substitution contracts are a separate rule).
+* Anexo art. 16 n.º 1: «tem a duração mínima de 30 dias e máxima até ao final do ano escolar».
+  Depends on the reading. If the contract starts fewer than 30 days before the end of the school
+  year, no end date meets both bounds (`art16_1_bounds_conflict`).
+  - The 30 days only fix the duration of a contract that may start at any time (the article does not
+    bar placements in the last month of the school year): that contract has no valid duration.
+  - The 30 days are also a condition to hire: no contract is made when they no longer fit before the
+    end of the school year, and both bounds hold for every contract. No defect.
+  N.º 8 has its own rule for substitution contracts.
 
 ## Left out
 Decreto art. 10 n.º 5 (approval of conditions by despacho); anexo art. 3 n.º 2 (reciprocity with the Regions),
@@ -373,6 +377,9 @@ inclusive) and at most to the end of the school year. -/
 def art16_1_durationOk (start finish yearEnd : Date) : Prop :=
   finish.toDays + 1 ≥ start.toDays + 30 ∧ finish.toDays ≤ yearEnd.toDays
 
+/-- Finding that depends on the reading: a contract that starts fewer than 30 days before the end of
+the school year has no valid duration. If the 30 days are also a condition to hire, no such contract
+is made and there is no defect. -/
 theorem art16_1_bounds_conflict (start yearEnd : Date) (h : yearEnd.toDays < start.toDays + 29) :
     ∀ finish, ¬ art16_1_durationOk start finish yearEnd := by
   intro finish ⟨h1, h2⟩; omega

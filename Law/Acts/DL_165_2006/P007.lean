@@ -44,10 +44,16 @@ school years, one or two periods, 8 working days minimum), 27-B (what counts as 
 * Art. 15 n.º 6, 23 n.º 1/13/15, 18-B n.º 1/4, 36 n.º 1/6/8 only point to other acts or internal rules.
 
 ## Findings
-* Art. 30 n.º 2: indemnity of 3 days per month while the commission "não exceda seis meses", 2 days per month
-  above. A commission ended after 7 or 8 months yields less (14 / 16 days) than one ended at 6 months (18 days):
-  `indemnity_drops_after_six_months`. Depends on reading both tiers as applied to the total months served (not
-  marginally).
+* Art. 30 n.º 2: depends on the reading. The indemnity is «Três dias de remuneração base por cada
+  mês de duração do vínculo» while the commission «não exceda seis meses» (a)) and «Dois dias» when
+  it exceeds them (b)). With each rate applied to all the months served, a commission ended after 7
+  or 8 months yields less (14 / 16 days) than one ended at 6 months (18 days):
+  `indemnity_drops_after_six_months`.
+  - The indemnity is meant to grow with the service: the fall is a defect.
+  - The two alíneas are tiers chosen by the law, with a lower rate for the longer commissions: the
+    amount falls, but no provision contradicts another. No defect.
+  If b) paid the 2 days only for the months after the sixth there would be no fall, but its text
+  says «por cada mês de duração do vínculo».
 
 ## Left out
 Art. 25 n.º 2 (completion activities), 26 n.º 1-3 (content of the non-lective component, except i)),
@@ -395,7 +401,9 @@ def indemnityDue : Ground → Bool
 base pay: 3 per month if the commission served does not exceed six months, 2 per month otherwise. -/
 def indemnityDays (months : Nat) : Nat := if months ≤ 6 then 3 * months else 2 * months
 
-/-- Finding: the indemnity falls when service extends past six months; 7 and 8 months pay less than 6. -/
+/-- Finding that depends on the reading: with each rate applied to all the months, 7 and 8 months
+pay less than 6. It is no defect if the lower rate for longer commissions is a choice of the law, by
+tiers. -/
 theorem indemnity_drops_after_six_months :
     indemnityDays 7 < indemnityDays 6 ∧ indemnityDays 8 < indemnityDays 6 ∧
     ∀ m, 6 < m → m < 9 → indemnityDays m < indemnityDays 6 := by

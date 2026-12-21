@@ -74,14 +74,19 @@ None.
 * 65 n.º 3 «até ao dia 15 do mês a que se refere o número anterior»: same wording as DL 25/2017 art. 97 n.º 3.
 
 ## Findings
-* Art. 65 n.º 3: «até ao dia 15 do mês a que se refere o número anterior» — n.º 2 (ACSS circular on content and
-  format) names no month, so read literally the day-15 deadline for ACSS to send SNS execution to DGO has no anchor;
-  the intended month is the following month of n.º 1 (as art. 63 n.º 3 says «do mês referido no n.º 1»).
-  `prazo65n3Literal` (none) vs `prazo65n3` (day 15 of the next month): `prazo65n3_leituras`.
-* Art. 65 n.º 4 b): the 25 % retention is triggered only by failure of «obrigação de prestação de informação
-  definida na circular normativa referida no n.º 2», and n.º 2 issues that circular only «no caso das entidades do
-  setor empresarial do Estado». Read literally, a SPA institution is never bound by the circular, so the DGO
-  retention of n.º 4 b) for SPA institutions can never be triggered (`retencao65_spa_dead`).
+* Art. 65 n.º 3: «até ao dia 15 do mês a que se refere o número anterior». Only the wrong reference
+  is claimed: the «número anterior», n.º 2 (the ACSS circular on content and format), names no month
+  (`prazo65n3_leituras`). That the ACSS has no deadline to report to the DGO is not claimed: the
+  only month of the article is that of n.º 1, as art. 63 n.º 3 says for the parallel case («até ao
+  dia 15 do mês referido no n.º 1»), and `prazo65n3` gives day 15 of that month.
+* Art. 65 n.º 4 b): depends on the reading. The 25 % retention follows a failure of the «obrigação
+  de prestação de informação definida na circular normativa referida no n.º 2», and n.º 2 issues
+  that circular only «no caso das entidades do setor empresarial do Estado».
+  - The obligation is only the one that the circular defines: it never binds an institution of the
+    setor público administrativo, so the DGO retention of n.º 4 b) can never be triggered
+    (`retencao65_spa_dead`).
+  - The obligation is that of n.º 1, which binds both sectors, and the circular only sets the
+    content and the format: n.º 4 b) applies. No defect. No theorem encodes this reading.
 
 ## Left out
 3 n.º 1 a) content of financial liability (Lei 98/97); 5 n.º 4 (applies LOE art. 26); 9 n.os 7, 10, 11 (allocation
@@ -687,14 +692,16 @@ theorem prazo64Execucao2015_eq : prazo64Execucao2015 = ⟨2016, 4, 19⟩ := by d
 day 10 of the following month. -/
 def prazo65n1 (y m : Nat) : Date := dayOfNextMonth y m 10
 
-/-- Source: DL 18/2016 [decreto] art. 65 n.º 3 (vigor 1900-01-01). Intended reading: ACSS sends SNS execution to DGO
-by day 15 of the month after the reference month (the month of n.º 1). -/
+/-- Source: DL 18/2016 [decreto] art. 65 n.º 3 (vigor 1900-01-01). ACSS sends SNS execution to DGO
+by day 15 of the month after the reference month, the month of n.º 1 (as in art. 63 n.º 3). -/
 def prazo65n3 (y m : Nat) : Option Date := some (dayOfNextMonth y m 15)
 
-/-- Source: DL 18/2016 [decreto] art. 65 n.º 3 (vigor 1900-01-01). Literal reading: «do mês a que se refere o número
-anterior» — n.º 2 names no month, so there is no deadline. -/
+/-- Source: DL 18/2016 [decreto] art. 65 n.º 3 (vigor 1900-01-01). The reference to the letter: «do
+mês a que se refere o número anterior», and n.º 2 names no month. The `none` only encodes the wrong
+reference; the deadline is `prazo65n3`. -/
 def prazo65n3Literal (_y _m : Nat) : Option Date := none
 
+/-- Finding (wrong reference only): n.º 2 gives no month for the day 15 of n.º 3, and n.º 1 does. -/
 theorem prazo65n3_leituras (y m : Nat) : prazo65n3Literal y m = none ∧ (prazo65n3 y m).isSome := by
   simp [prazo65n3Literal, prazo65n3]
 
@@ -708,9 +715,10 @@ def vinculadoCircular65 : Setor65 → Bool
   | .see => true
   | .spa => false
 
-/-- Source: DL 18/2016 [decreto] art. 65 n.º 4 (vigor 1900-01-01). Retention (in units of 1/4 cent) of 25 % of the
-monthly transfer, in the month after the information was due, by ACSS (SEE) or DGO (SPA), when the entity
-(totally or partly) fails the obligation defined in the n.º 2 circular. -/
+/-- Source: DL 18/2016 [decreto] art. 65 n.º 4 (vigor 1900-01-01). Retention (in units of 1/4 cent)
+of 25 % of the monthly transfer, in the month after the information was due, by ACSS (SEE) or DGO
+(SPA), when the entity (totally or partly) fails the obligation defined in the n.º 2 circular, read
+as binding only the SEE. -/
 def retencao65x4 (s : Setor65) (incumpreCircular : Bool) (transferenciaMensal : Cents) : Int :=
   if vinculadoCircular65 s && incumpreCircular then transferenciaMensal else 0
 
@@ -723,7 +731,9 @@ def quemRetem65 : Setor65 → String
 information is given: all, or 90 % if reiterated. -/
 def reposicao65x10 (retido : Int) (reiterado : Bool) : Int := if reiterado then 9 * retido else 10 * retido
 
-/-- Finding: read literally, the DGO retention for SPA institutions (n.º 4 b)) can never be triggered. -/
+/-- Finding that depends on the reading: if the obligation is only the one that the circular
+defines, the DGO retention for SPA institutions (n.º 4 b)) can never be triggered. If it is that of
+n.º 1, which binds both sectors, n.º 4 b) applies; no theorem encodes that reading. -/
 theorem retencao65_spa_dead (inc : Bool) (t : Cents) : retencao65x4 .spa inc t = 0 := by
   simp [retencao65x4, vinculadoCircular65]
 
