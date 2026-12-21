@@ -26,6 +26,6 @@ def self_test():
                sources_cases.api_cases, pr_cases.agent_cases, pr_cases.dependabot_cases, pr_cases.notation_cases,
                files_cases.binary_cases, files_cases.mode_cases, sources_cases.head_modes_cases, files_cases.clash_cases,
                warnings_cases.all_cases, style_cases.all_cases, pr_cases.style_check_cases,
-               paths_cases.all_cases))
+               paths_cases.all_cases, pr_cases.sensitive_cases))
     print(f"{sum(results)} of {len(results)} cases passed")
     return 0 if all(results) else 1

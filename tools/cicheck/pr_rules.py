@@ -7,7 +7,7 @@ from .files import matches
 REPO = os.environ.get("GITHUB_REPOSITORY", "dcosta500/pt_lean")
 UPSTREAM = "luistodobom/pt_lean"             # the original project, whose main a sync PR brings in
 SENSITIVE = ["CLAUDE.md", "CHARTER.md", "CONTRIBUTING.md", ".claude/**", ".github/**", "tools/ci_check.py",
-             "tools/worktree.sh", "lakefile.toml", "lean-toolchain", "LICENSE"]
+             "tools/cicheck/**", "tools/worktree.sh", "lakefile.toml", "lean-toolchain", "LICENSE"]
 CAP = 1500                                   # added lines, .claude/processo.md part 1, section "Size"
 UNCAPPED = ["results/triage/**"]
 GATE_AUTHOR = "dcosta500"                    # the only author whose '## Gate QA' comment counts

@@ -185,6 +185,14 @@ def cap_cases(case):
     case("cap: at the cap passes in the check", fails == [])
 
 
+def sensitive_cases(case):
+    # a change only in the package of the checker warns the reviewer and still needs the label
+    path, fails, warns = "tools/cicheck/files.py", [], []
+    run_quiet(checker.human_check, fake_change(1, path=path), [], fails, warns)
+    case("sensitive: a change only in tools/cicheck/ warns and needs the label",
+         warns == [f"sensitive paths, for the reviewer: {path}"] and len(fails) == 1 and f"needs the label {HUMAN}" in fails[0])
+
+
 def style_check_cases(case):
     # the style findings of content_check: failures go to fails and F3 to warns
     text = "theorem tiny : True := by \n  skip; skip\n"
