@@ -40,12 +40,13 @@ sanctions (46), transitional deadlines (50) and entry into force (53).
   - it qualifies only n.º 4, which is the one that refers to «alíneas h), i), j) e k)» (j) is in n.º
     6): n.º 3 is whole in n.º 5, and the owner has the 3 000–100 000 € frame. No defect. This
     reading is not encoded in `escalaoDe`.
-* `pagar_depois_do_quinto_dia`: depends on the reading. Art. 43-A n.º 6 ends the decision on «A
-  recusa ou o silêncio do arguido no prazo referido no número anterior» (five days) and also on «o
-  não pagamento da coima no prazo de 10 dias após a notificação»; n.º 7 makes it final with the
-  compliance and the payment.
+* `pagar_depois_do_quinto_dia`, `sumarissimo_leituras_dias`: depends on the reading. Art. 43-A n.º 6
+  ends the decision on «A recusa ou o silêncio do arguido no prazo referido no número anterior»
+  (five days) and also on «o não pagamento da coima no prazo de 10 dias após a notificação»; n.º 7
+  makes it final with the compliance and the payment.
   - «silêncio» is any failure to answer by day 5: whoever says nothing and pays on days 6 to 10,
-    within the period to pay, has already lost the decision;
+    within the period to pay, has already lost the decision (`sumarissimo_leituras_dias`: days 0
+    to 5 against days 0 to 10);
   - the payment within the 10 days is an acceptance, so there is no silence. No defect.
 
 ## Observations (not claimed as errors)

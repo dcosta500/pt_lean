@@ -78,7 +78,8 @@ import Law.Common
 * `limite_diminuicao_lacuna` (art. 84 n.º 2): depends on the reading. The 5,5 % limit is for the
   municipalities with a capitação «superior 1,25 vezes à média nacional em três anos consecutivos»
   and the 3,01 % one for those «inferior 1,25 vezes àquela média durante aquele ano». Lei 73/2013
-  art. 35 n.º 1 a) has the same two classes. The rule is of the 2014 budget and no longer has
+  art. 35 n.º 1 a) has similar classes: there the second is measured «durante aquele período», here
+  «durante aquele ano». The rule is of the 2014 budget and no longer has
   effects.
   - literal: a municipality exactly at 1,25, or above it in the last year but not in all three, is
     in neither class and has no limit;

@@ -41,7 +41,8 @@ Commission), art. 42 (transitional deadlines).
 * `d_redundant_literal` / `override_strictly_weaker`: art. 21 n.º 2 b) caps the daily average of an MIC at 110 % of the
   VLE and requires all of a) to d) "cumulativamente"; alínea d) allows 150 % for MIC with only coal boilers. Read
   cumulatively d) is implied by b) and can never bind, while on the override reading it widens the limit. The text does
-  not say which. Depends on reading "cumulativamente" literally.
+  not say which. Depends on reading "cumulativamente" literally: if d) replaces b) for these
+  MIC, there is no defect.
 
 ## Observations that are not findings
 * `flow_class_partition`: the thresholds of art. 14 n.º 2 and art. 15 n.ºs 1, 4, 5 partition mass flows

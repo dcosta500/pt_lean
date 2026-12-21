@@ -65,7 +65,9 @@ import Law.Common
   distance «superior a 100 km» and n.º 3 of one «inferior a 100 km». At exactly 100 km, if the house
   is not occupied by third parties and there is no domestic violence, neither exception applies.
   - if n.º 1 a) also covers inadequate houses, the owner of one at exactly 100 km is excluded, and
-    cannot avoid it by the contract, as one at 99 km can, nor by the distance, as one at 101 km can;
+    cannot avoid it by the contract, as one at 99 km can, nor by the distance, as one at 101 km
+    can; above 100 km, by n.º 2, the municipality decides: «cabendo, em qualquer dos casos, ao
+    município competente avaliar a situação e decidir sobre a mesma»;
   - if n.º 1 a) covers only adequate houses, an inadequate one never excludes and n.º 3 is not
     needed; for an adequate one the general rule of n.º 1 applies at 100 km. No case is without an
     answer.
