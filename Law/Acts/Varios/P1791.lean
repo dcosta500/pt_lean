@@ -46,8 +46,9 @@ import Law.Common
 * DLR 28/2006/M [anexo] art. 50 n.º 1 b): «Tenham obtido: i) A menção máxima ou a imediatamente inferior a ela [...];
   ii) No ano a que respeita o acréscimo de produtividade e nos dois anos sucessivamente anteriores, menções
   imediatamente inferiores às referidas na subalínea anterior». No «ou» joins i) and ii), and n.º 1 requires the
-  conditions «cumulativamente». Read cumulatively, i) asks for rank ≤ 1 in the reference year and ii) for rank 2 in
-  that same year, so b) can never be met and no worker can receive the supplement under n.º 1
+  conditions «cumulativamente». Read cumulatively, i) asks for rank ≤ 1 in the reference year
+  and ii), read narrowly as the mention just below the two of i), for rank 2 in that same year,
+  so b) can never be met and no worker can receive the supplement under n.º 1
   (`fet_cumulative_reading_unsatisfiable`); read alternatively, top-rated workers qualify
   (`fet_readings_differ`). Even with ii) read as «rank 1 or 2», the cumulative reading excludes the worker with the
   maximum mention (`fet_cumulative_wide_excludes_top`). Depends on reading i) and ii) as cumulative; the evident
@@ -384,7 +385,8 @@ def fetPaid (alternativeReading servingAtPayment : Bool) (r0 r1 r2 : Nat)
     (if alternativeReading then fetMentionAlternative r0 r1 r2 else fetMentionCumulative r0 r1 r2) &&
     !penaltyAboveReprimand)
 
-/-- Finding: read cumulatively, b) is unsatisfiable, so n.º 1 never pays anyone. -/
+/-- Finding: read cumulatively, and with ii) read narrowly (the mention just below the two of i)),
+b) is unsatisfiable, so n.º 1 never pays anyone. -/
 theorem fet_cumulative_reading_unsatisfiable (r0 r1 r2 : Nat) : fetMentionCumulative r0 r1 r2 = false := by
   simp only [fetMentionCumulative, fetMentionI, fetMentionII]
   by_cases h : r0 ≤ 1

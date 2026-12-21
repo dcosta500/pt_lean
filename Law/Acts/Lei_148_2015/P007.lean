@@ -41,7 +41,8 @@ Triaged: none.
   dezembro de 2010» (a)) and «depois de 31 de dezembro de 2010» (b)) both strict, debt securities
   admitted to trading on 31 December 2010 itself are outside both exemptions, and the general rule
   of registration (n.º 1) applies. If b) is read as covering all that a) does not ("from" that day),
-  there is no gap; Lei 140/2015 [anexo] art. 174 n.º 1 b), on the registration of the same auditors
+  31 December 2010 falls under b), with its limit: only a unit nominal value of 100 000 € or more is
+  exempt; Lei 140/2015 [anexo] art. 174 n.º 1 b), on the registration of the same auditors
   with the CMVM, exempts securities of 100 000 € or more with no limit of date.
 
 ## Notes (not findings)

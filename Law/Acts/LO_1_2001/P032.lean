@@ -26,8 +26,8 @@ import Law.Common
 ## Findings
 * `art62_gap_2200`, `art62_gap_all`: art. 62 n.º 2 states no minimum for 2001 to 2500 voters: c) is
   "Entre 1000 e 2000 eleitores" and d) "Acima de 2500 eleitores". For the same sites in local
-  elections LO 4/2000 art. 50 n.º 2 c) has "Entre 1000 e 2500 eleitores", which suggests a slip, but
-  it does not apply here.
+  referendums LO 4/2000 art. 50 n.º 2 c) has "Entre 1000 e 2500 eleitores", which suggests a
+  slip, but it does not apply here.
 
 ## Left out
 * Purely organisational content (who convokes, who is notified) beyond the deadlines, the content of edital (art. 72, 82 n.º 2,
