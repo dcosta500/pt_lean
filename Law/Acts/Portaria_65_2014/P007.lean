@@ -55,10 +55,15 @@ Triaged: 8 (ASF uniform policy; the 60-day publication deadline is spent).
   a) (70 % EAF) followed by b) (60 %) and c) (57 %). We formalize the current a)/b)/c).
 
 ## Findings
-* Art. 10 n.º 1: the alíneas overlap with no priority rule. A contract by an EAF holder matches a) (70 %) and,
-  if collective / prior-year / young farmer, b) (60 %); otherwise c) "nas situações não enquadradas na alínea
-  anterior" (only b) is excluded) also matches (57 %). `eaf_matches_a_and_c`, `eaf_matches_a_and_b`.
-  Main reading: a) prevails (`supportRate`).
+* Art. 10 n.º 1 (depends on the reading): a) gives 70 % to contracts «celebrados por entidades que
+  detenham título de reconhecimento do Estatuto da Agricultura Familiar» (EAF), b) gives 60 % to
+  collective, prior-year and young-farmer contracts, and c) gives 57 % «nas situações não
+  enquadradas na alínea anterior». No paragraph of the article orders them.
+  - If each alínea applies by its own words, and the «alínea anterior» of c) is only b), the
+    contract of an EAF holder has two rates: 70 % and 60 % if it is also in b)
+    (`eaf_matches_a_and_b`), 70 % and 57 % if it is not (`eaf_matches_a_and_c`).
+  - If a) prevails as the special rule for EAF holders, and c) is what is left after a) and b), the
+    rate is always 70 % and the defect disappears. This is the main reading (`supportRate`).
 * Art. 20 n.º 2 a) xiv (depends on the reading): spring beet coverage starts «a partir do
   aparecimento das 8 primeiras folhas, quando pelo menos 50 % das plantas apresentem 10 ou mais
   folhas» (8 vs 10; xiii uses 10 / 10). If each part sets the start, they disagree for plants with
@@ -136,12 +141,14 @@ def eligiblePremium (premium taxes policyCost referencePremium : Cents) : Cents 
 def supportAmount (c : SupportCase) (premium taxes policyCost referencePremium : Cents) : Int :=
   scaled (eligiblePremium premium taxes policyCost referencePremium) (supportRate c)
 
-/-- Finding: an EAF holder outside b) matches both a) (70 %) and c) (57 %). -/
+/-- Finding (depends on the reading): by the words of each alínea, an EAF holder outside b) matches
+both a) (70 %) and c) (57 %). If a) prevails as the special rule, only the 70 % applies. -/
 theorem eaf_matches_a_and_c :
     let c : SupportCase := ⟨false, false, true, false⟩
     matchesA c = true ∧ matchesC c = true := by decide
 
-/-- Finding: an EAF holder in a collective contract matches both a) (70 %) and b) (60 %). -/
+/-- Finding (depends on the reading): by the words of each alínea, an EAF holder in a collective
+contract matches both a) (70 %) and b) (60 %). If a) prevails, only the 70 % applies. -/
 theorem eaf_matches_a_and_b :
     let c : SupportCase := ⟨true, false, true, false⟩
     matchesA c = true ∧ matchesB c = true := by decide

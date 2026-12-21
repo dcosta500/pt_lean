@@ -49,10 +49,11 @@ Triaged: none.
   art. 4 makes eligible anyway (b) infrastructures are only "complementares"), so it rarely bites.
 
 ## Findings
-* 23 n.º 1 covers applications «formalizadas após 12 de Dezembro de 2002», n.º 2 those «apresentadas antes de
-  12 de Dezembro de 2002»; an application submitted on 12 Dec 2002 itself is in neither: it is neither placed under
-  the new Regulation with deadlines from its entry into force nor required to be reformulated
-  (`transitional_gap_12_dec_2002`). Depends on reading "após"/"antes" as strict.
+* 23 n.º 1 covers applications «formalizadas após 12 de Dezembro de 2002», n.º 2 those «apresentadas
+  antes de 12 de Dezembro de 2002»; an application submitted on 12 Dec 2002 itself is in neither: it
+  is neither placed under the new Regulation with deadlines from its entry into force nor required
+  to be reformulated (`transitional_gap_12_dec_2002`). «Após» and «antes de» both exclude the day
+  itself, and n.os 3 to 5 deal with other matters.
 
 ## Left out
 Arts. 3 c)-i) and f) (qualitative definitions), anexo II species list, the content of the despachos and annex

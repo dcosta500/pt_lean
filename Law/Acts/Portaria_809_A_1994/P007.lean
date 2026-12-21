@@ -43,9 +43,10 @@ contracts), 46 (land consolidation: 100 %), 49 (deliberation within 90 days of r
   "inscrições"); art. 34 "concebidas" for "concedidas". Drafting slips, no effect.
 
 ## Findings
-* Art. 5 n.º 1: «áreas superiores a 1000 ha» (a) / «áreas inferiores a 1000 ha» (b) — a project of exactly
-  1000 ha is eligible under neither paragraph (`exactly_1000ha_gap`). Depends on reading "superiores" /
-  "inferiores" as strict, which is their ordinary meaning.
+* Art. 5 n.º 1: «áreas superiores a 1000 ha» (a) / «áreas inferiores a 1000 ha» (b): a project of
+  exactly 1000 ha is eligible under neither paragraph (`exactly_1000ha_gap`). Both words exclude the
+  exact value, and no other rule assigns it: n.º 2 only sets the form of the aid, and art. 8 is
+  another support (traditional and small irrigation).
 
 ## Left out
 Art. 5 n.º 2 (form of subsidy by reference to DL 269/82); the content of the contracts beyond the

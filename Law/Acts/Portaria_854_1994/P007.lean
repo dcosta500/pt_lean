@@ -49,17 +49,20 @@ Triaged: none (21 n.º 1–2, 23 n.º 1 and 24 n.º 1 are procedural paragraphs 
 * 13 n.º 1 says «A ajuda referida no número anterior», but it is n.º 1; the aid is that of art. 12 (agencies).
   Likewise 24 n.º 1 «contrato referido no número anterior» means the contract of art. 23 n.º 2.
 * 7 n.º 2 DB text contains a garbled sequence after «85/377/CEE» (DB artefact).
+* 9 n.º 3 gives no reference age from which the years of the weighting are counted.
+* `ponderacao_leituras_diferem` compares pairs of whole rates, (2, 5), (5, 3) and (2, 3). None is
+  the pair of 9 n.º 3 (2,5 and 3), which `ponderacao` cannot take: its rates are whole points.
 * 9 n.º 4: the 2 052,8 ECU cap binds from 49 997 m² (≈ 5 ha) on (`premioEmparcelamento_cap_iff`).
 * 9 n.º 5: the 15-year schedule pays the equivalent of 13,5 years (`fatorAno_total`); the monthly caps are never
   reached without per-hectare premiums (`cap_nao_atingido_sem_hectares`).
 * 13: the maximum splits exactly into 5 × 8 694,06 ECU (`art13_prestacao_max_exata`).
 
 ## Findings
-* 9 n.º 3: «a idade do beneficiário à data da cessação bem como a idade em que o mesmo reúne as condições para se
-  reformar ... constituem factores de ponderação ..., a qual decresce respectivamente 2, 5 e 3 pontos percentuais por
-  ano» — two factors, three rates, joined by "respectivamente": the weighting cannot be applied as written, and the
-  possible pairings give different aid (`ponderacao_leituras_diferem`). The text also gives no reference age from
-  which the years are counted. Depends on the DB text being complete (no third factor lost).
+* 9 n.º 3 has a drafting error: «2, 5» is written for «2,5». The aid «decresce respectivamente 2, 5
+  e 3 pontos percentuais por ano» with two factors, «a idade do beneficiário à data da cessação» and
+  «a idade em que o mesmo reúne as condições para se reformar». «Respectivamente» with two factors
+  admits only two rates: 2,5 points for the first and 3 for the second, so the rates do not stop the
+  weighting from being applied. No theorem shows the error.
 
 ## Left out
 Art. 25 (outside the batch); the content of the forms and documents (21 n.º 1–2); the ATP status and professional
@@ -302,8 +305,9 @@ def prestacaoMensal (conjunta : Bool) (regadioM2 sequeiroM2 : Nat) (ponderacao :
 def ponderacao (rCess rRef yCess yRef : Nat) : Rate :=
   max 0 (100000 - 1000 * ((rCess * yCess + rRef * yRef : Nat) : Int))
 
-/-- FINDING (9 n.º 3): three rates for two factors. Pairing (2, 5) and pairing (5, 3) give different monthly aid
-for the same farmer (one year counted under each factor, no hectare premiums). -/
+/-- The rates matter: the pair (2, 5) gives a monthly aid different from (5, 3) and from (2, 3), for
+the same farmer (one year counted under each factor, no hectare premiums). None of these pairs is
+the one of 9 n.º 3 (2,5 and 3 points; see the header). -/
 theorem ponderacao_leituras_diferem :
     prestacaoMensal false 0 0 (ponderacao 2 5 1 1) ≠ prestacaoMensal false 0 0 (ponderacao 5 3 1 1) ∧
     prestacaoMensal false 0 0 (ponderacao 2 3 1 1) ≠ prestacaoMensal false 0 0 (ponderacao 2 5 1 1) := by

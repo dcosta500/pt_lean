@@ -33,13 +33,17 @@ import Law.Common
   destined to collection.
 
 ## Findings
-* `armazem_conflict`: art. 5 n.º 1 requires finished weapons to be kept in armazém whenever the installation is
-  closed, while n.º 5 says «Só podem ser guardadas em armazém as armas produzidas ou reparadas ao abrigo do alvará
-  de armeiro do tipo 1». Read literally (n.º 5 sits in the general Secção I and arts. 16 and 19 extend arts. 2 to
-  6 to types 4 and 5), a dealer's finished weapon that was not produced or repaired under a type-1 alvará has no
-  lawful place when the shop is closed, unless the cofre substitute of n.º 4 is open to it (sale installation where
-  a casa-forte armazém cannot be built). Art. 14 n.º 1 (read from the DB) also presupposes that type-2 holders store
-  imported weapons. Depends on reading n.º 5 as general rather than limited to the type-1 armazém of n.º 6.
+* `armazem_conflict`: depends on the reading. Art. 5 n.º 1 requires finished weapons to be kept in
+  armazém whenever the installation is closed, while n.º 5 says «Só podem ser guardadas em armazém
+  as armas produzidas ou reparadas ao abrigo do alvará de armeiro do tipo 1».
+  - If n.º 5 is general (it sits in the general Secção I, and arts. 16 and 19 extend arts. 2 to 6 to
+    types 4 and 5), a dealer's finished weapon that was not produced or repaired under a type-1
+    alvará has no lawful place when the shop is closed, unless the cofre substitute of n.º 4 is open
+    to it (sale installation where a casa-forte armazém cannot be built).
+  - If n.º 5 covers only the type-1 armazém, that of n.º 6, the other types keep their weapons in
+    their own armazém and the defect disappears. Art. 14 n.º 1 (read from the DB) points this way:
+    «Podem ser armazenadas as armas e munições ou outros equipamentos importados pelos titulares de
+    alvará de armeiro do tipo 2», if also certified by the Ministério da Defesa Nacional.
 
 ## Notes (not findings)
 * 13 n.º 1 extends only arts. 2 and 6 to type 2, while 16 and 19 extend arts. 2 to 6; arts. 3 to 5 apply anyway
@@ -154,8 +158,9 @@ def closedStorageOk (item : Item) (p : Place) (cofreAvailable : Bool) : Bool :=
     | .armazem => mayBeInArmazem item
     | _ => true
 
-/-- Finding: a weapon not produced or repaired under a type-1 alvará has no lawful place when the installation is
-closed, unless the n.º 4 cofre substitute is available. -/
+/-- Finding that depends on the reading: if art. 5 n.º 5 is general, a weapon not produced or
+repaired under a type-1 alvará has no lawful place when the installation is closed, unless the n.º 4
+cofre substitute is available. If n.º 5 covers only the type-1 armazém, there is no conflict. -/
 theorem armazem_conflict (p : Place) :
     closedStorageOk (.weapon false) p false = false := by
   cases p <;> rfl
