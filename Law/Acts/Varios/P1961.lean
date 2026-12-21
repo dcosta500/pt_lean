@@ -64,7 +64,7 @@ Triaged: DR 10/2012 art. 7 (`organisational`).
   threshold of 235 000 € (arts. 10 n.º 3 and 12 n.º 3) is a hypothesis of this module:
   `leituras_prazo_decisao_diferem_iff` shows that it differs from 40 days for all exactly for
   eligible investment up to 235 000 €. DL 31/2018 and the 2017 wording of art. 10 are not in the DB.
-  The regime is spent (applications closed on 2018-10-01).
+  Applications closed on 2018-10-01.
 
 ## Notes (not findings)
 * DL 4/2017 art. 2 n.º 4 has no "se inferior" condition (unlike n.º 3): read literally the complement

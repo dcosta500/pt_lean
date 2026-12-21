@@ -42,8 +42,9 @@ Triaged: art. 1 (object), art. 7 (the coefficients are in the annex, which the D
     receives only 6 × IAS × n.º 3 rate, which is smaller when the n.º 2 rate exceeds three times the
     n.º 3 rate (e.g. GDP < 2 % and IPC below 0,75 %). `art6_n5_rank_reversal` (IPC 0,6 %, GDP 1 %,
     IAS 1000 €: a 6000 € pension ends at 6012 €, a 6001 € pension at 6007 €);
-  - reading B, it does: no reversal in the same case (`art6_n5_readingB_no_reversal`). The purpose
-    of n.º 5, to keep the increases in order at the brackets, supports this reading.
+  - reading B, it does: no reversal in the same case (`art6_n5_readingB_no_reversal`). An argument
+    for it, not in the text: if the purpose of n.º 5 is to keep the increases in order at the
+    brackets, this reading serves it.
 
 ## Notes
 * Art. 12 n.º 1 says the pension update methodology is "prevista no artigo 5.º"; the pension rules are in art. 6 (which

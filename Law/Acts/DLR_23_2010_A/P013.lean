@@ -64,7 +64,8 @@ import Law.Common
     a) never applies (`art31_a_unreachable`) and only al. b) zones can benefit
     (`art31_b_reachable`);
   - n.º 3 as covering also zones within their limits, for the "conforto acústico acrescido" it
-    names: al. a) has cases, such as a mixed zone with L_den 58, and the defect disappears.
+    names: al. a) has cases, such as a mixed zone with L_den 58 and L_n at most 50, and the defect
+    disappears.
   Art. 24 n.º 7, with the same isolation table, refers to the zone's own limits and is reachable in
   mixed zones (`art24_mixed_reachable`).
 

@@ -44,10 +44,11 @@ import Law.Common
 * Art. 18 n.º 5 (`shortRaise_stands_literally`): depends on the reading. N.º 5 asks for «um
   acréscimo mínimo de 10000000$00» and, unlike n.º 6 («considerando-se como inexistentes se tal
   acontecer»), does not say what happens to a shorter raise:
-  - it stands as the new offer;
+  - it stands as the new offer: then the rule has a defect, as n.º 5 asks for a minimum that has
+    no effect;
   - it does not change the top bid, and the bidder cannot revise again, because n.º 8 covers the
     «casos previstos nos n.os 5, 6 e 7». The later RCM 73/1996 art. 29 n.º 5 says so for the same
-    rule: «considerando-se como inexistente se tal não acontecer».
+    rule: «considerando-se como inexistente se tal não acontecer». No defect.
   `literal_bars_valid_raiser` is not a finding: n.º 8 cannot bar a bidder who raises validly,
   because n.os 1, 3 and 10 a) provide for successive rounds. The act is of 1993 and is spent.
 * Art. 10 n.ºs 2-4: n.ºs 2-3 subject the successor under art. 25 n.º 3 to forfeiture of its provisional caução, but
@@ -388,7 +389,8 @@ def barredIntended : Revision → Bool
   | _ => false
 
 /-- Finding that depends on the reading: n.º 5 does not say what happens to a raise of 1$00 over the
-maximum. It may stand as the new offer, or leave the previous one valid. -/
+maximum. It may stand as the new offer, which is the reading with the defect, or leave the previous
+one valid, with no defect. -/
 theorem shortRaise_stands_literally (m prev : Int) :
     classify m true (some (m + 1)) = .shortRaise ∧
     effectiveLiteral prev (some (m + 1)) .shortRaise = m + 1 ∧

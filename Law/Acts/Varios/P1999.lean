@@ -56,8 +56,10 @@ fisheries-control operation types (Portaria 112/2016)
   - a contrario: n.º 5 requires a federation, so n.º 1 applies, and its 15 % for «a correspondente
     federação desportiva» has no recipient (`p314_no_federation_gap`);
   - by the same reason: where there is no federation with that estatuto, the whole amount goes to
-    the IPDJ, as in Portaria 315/2015. Portaria 209/2022 art. 4 (DB note) sent to the IPDJ the
-    amounts that were waiting for distribution in the modalities of n.º 5. No gap.
+    the IPDJ, as in Portaria 315/2015. No gap. Portaria 209/2022 art. 4 (DB note) does not decide
+    the point: it sent to the IPDJ the amounts waiting for distribution in modalities under
+    «federações não detentoras do estatuto de utilidade pública desportiva», not those of a
+    modality with no federation.
   `p314Split` encodes the first reading.
 
 ## Notes (not findings)
