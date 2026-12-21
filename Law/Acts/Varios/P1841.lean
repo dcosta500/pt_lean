@@ -46,11 +46,13 @@ import Law.Common
   aconselhem", reiterated and unjustified default) are `Bool` inputs.
 
 ## Findings
-* DL 19/82 art. 5 n.º 1 b) IV: «Condenação ... em pena inferior a 6 meses de prisão por crime contra a saúde pública
-  ou a economia nacional». Read literally, a conviction of less than 6 months for these crimes must be shown absent,
-  but a conviction of 6 months or more is not among the listed facts (III covers only property crimes), so the
-  heavier offender clears the list (`dl19_heavier_conviction_not_listed`). The idoneidade test of art. 4 a) (open
-  textured) may still exclude him; the finding depends on reading the list as the facts to be proved absent.
+* DL 19/82 art. 5 n.º 1 b) IV: «Condenação por trânsito em julgado, em pena inferior a 6 meses de
+  prisão por crime contra a saúde pública ou a economia nacional». A conviction of less than 6
+  months for these crimes must be shown absent, but one of 6 months or more is not among the listed
+  facts (III covers only property crimes): `dl19_heavier_conviction_not_listed`. Only the wording of
+  the list is wrong. The heavier conviction can still be an obstacle: the documents are listed by
+  way of example («designadamente», n.º 1), and art. 4 a) requires «Idoneidade e eficácia
+  comerciais».
 * DL 195/99 art. 6-B n.º 2: the suppliers deposit the unclaimed sums «nos dois meses posteriores ao
   prazo previsto no n.º 8 do artigo 6.º», and art. 6 n.º 8 is «(Revogado)» in the text in force.
   Only the reference is stale, and it had a target: Portaria 1340/2008 (preamble) describes the
@@ -347,8 +349,9 @@ def dl19_listedFactPresent (r : Dl19Record) : Bool :=
 def dl19_applicationComplete (deed manuals viabilityStudy : Bool) (r : Dl19Record) : Bool :=
   deed && manuals && viabilityStudy && !dl19_listedFactPresent r
 
-/-- A 5-month conviction for a crime against public health bars the applicant; a 3-year one does not appear in the
-list (finding). -/
+/-- Finding: IV lists a 5-month conviction for a crime against public health, but not a 3-year one.
+This says nothing about the licence itself: art. 4 a) still requires commercial suitability, and the
+list is not exhaustive. -/
 theorem dl19_heavier_conviction_not_listed :
     let base : Dl19Record := ⟨false, false, none, none, false, false⟩
     dl19_listedFactPresent { base with healthEconomyCrimeMonths := some 5 } = true ∧

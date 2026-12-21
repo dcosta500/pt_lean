@@ -48,15 +48,18 @@ import Law.Common
   "Atingido os 18" / "completado os 20" are age ≥ 18 / ≥ 20 at the start of the school year.
 
 ## Findings
-* DL 298/2009 art. 25 n.º 7 vs n.ºs 10 and 11: n.º 7 gives militaries without a housing right the residence subsidy
-  «sempre que colocados, por escolha ou por imposição, a mais de 50 km ... e mudem efectivamente de residência»,
-  with no time limit; n.º 10 gives the same militaries the subsidy «por um período até 24 meses» when the placement
-  results from the extinction of their subunit, and n.º 11 denies it if they had asked for that destination.
-  Read with n.º 10 as a special rule, a militar moved by extinction of his subunit is the only one capped at 24
-  months, while one who chose his post keeps the subsidy indefinitely (`extinction_cap_worse_than_choice`); read
-  with n.º 7 governing all placements, the cap of n.º 10 and the exclusion of n.º 11 never change the outcome
-  (`general_reading_makes_n10_n11_dead`). Depends on reading a placement due to extinction as a placement «por
-  imposição» under n.º 7.
+* DL 298/2009 art. 25 n.º 7 vs n.ºs 10 and 11 (depends on the reading): n.º 7 gives militaries
+  without a housing right the residence subsidy «sempre que colocados, por escolha ou por imposição,
+  a mais de 50 km ... e mudem efectivamente de residência», with no time limit; n.º 10 gives the
+  same militaries the subsidy «por um período até 24 meses» when the placement results from the
+  extinction of their subunit, and n.º 11 denies it if they had asked for that destination.
+  - If n.º 10 is a special rule for that placement, a militar moved by extinction of his subunit is
+    capped at 24 months, while one who chose his post keeps the subsidy indefinitely
+    (`extinction_cap_worse_than_choice`). In this reading n.ºs 10 and 11 do have an effect.
+  - If n.º 7 governs all placements, extinction being a placement «por imposição», that difference
+    disappears, but the cap of n.º 10 and the exclusion of n.º 11 never change the outcome
+    (`general_reading_makes_n10_n11_dead`).
+  - `residenceEntitled` encodes both readings; no rule of the act says which one holds.
 
 ## Notes (not findings)
 * DL 298/2009 art. 27 n.º 1: read literally (the number of *months* capped at 36) a militar with 36 years of
@@ -348,14 +351,15 @@ def sampleCase (p : Placement) (months : Nat) : ResidenceCase :=
     perDiemEntitled := false, spouseReceivesSame := false, proofPresented := true, placement := p,
     requestedThisDestination := false, monthsPaid := months }
 
-/-- Finding (special reading): in month 25 the militar moved by extinction of his subunit loses the subsidy, while
-one who chose the same post keeps it. -/
+/-- Finding (depends on the reading): if n.º 10 is a special rule, in month 25 the militar moved by
+extinction of his subunit loses the subsidy, while one who chose the same post keeps it. If n.º 7
+governs, both keep it. -/
 theorem extinction_cap_worse_than_choice :
     residenceEntitled true (sampleCase .subunitExtinction 24) = false ∧
     residenceEntitled true (sampleCase .choice 24) = true := by decide
 
-/-- Finding (general reading): with n.º 7 governing every placement, the 24-month cap and the exclusion of n.º 11 never
-change the outcome. -/
+/-- Finding (depends on the reading): if n.º 7 governs every placement, the 24-month cap and the
+exclusion of n.º 11 never change the outcome. If n.º 10 is a special rule, they do. -/
 theorem general_reading_makes_n10_n11_dead (c : ResidenceCase) (m : Nat) (r : Bool) :
     residenceEntitled false c =
     residenceEntitled false { c with monthsPaid := m, requestedThisDestination := r } := by

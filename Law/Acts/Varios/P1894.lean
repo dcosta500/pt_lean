@@ -61,10 +61,13 @@ rapid antigen tests), Portaria 111-A/2022 (ISP unit rates) and Portaria 352/2024
 * Portaria 58/2020 art. 5 n.º 1 b) (9,5 valores) and art. 13 n.º 1 a) (95 points) coincide (`exam_thresholds_agree`).
 
 ## Findings
-* Portaria 103/2014 art. 7: n.º 1 grants a prize to referees participating "em Jogos Europeus", but n.º 3
-  defines no base value for Jogos Europeus, so the formula of n.º 2 cannot be applied
-  (`european_games_eligible_without_base`). Depends on reading n.º 3 as exhaustive (it lists values only for
-  Olympic/Paralympic games and World/European championship finals).
+* Portaria 103/2014 art. 7: n.º 1 grants a prize to referees participating «em Jogos Europeus», but
+  the formula of n.º 2 takes its base value only from n.º 3 («definido nos termos do número
+  seguinte», n.º 2 b)), and n.º 3 has no value for Jogos Europeus, so the formula cannot be applied
+  (`european_games_eligible_without_base`). N.º 3 lists values only for Olympic/Paralympic games and
+  World/European championship finals. The Jogos Europeus are not a European championship: art. 3
+  n.º 4 gives each its own value (b) for the Jogos Europeus, a) iii) for the championships), and
+  those are for athletes; art. 7 does not refer to them.
 
 ## Left out
 Procedure and competence: Portaria 103/2014 art. 6 n.º 3, art. 9 n.os 1-3; Portaria 324/2015 art. 5 n.os 1, 4, 7,
@@ -140,7 +143,8 @@ theorem referee_prize_ge_quarter (pbase narb : Nat) (h : 1 ≤ narb) :
     _ ≤ pbase * narb := Nat.mul_le_mul_right _ (Nat.div_mul_le_self pbase 4)
     _ ≤ 3 * pbase + pbase * narb := by omega
 
-/-- Finding: an event eligible under n.º 1 has no base value under n.º 3. -/
+/-- Finding: an event eligible under n.º 1 has no base value under n.º 3, the only place where n.º 2
+b) looks for it. -/
 theorem european_games_eligible_without_base :
     refEligible .europeanGames = true ∧ refBase .europeanGames = none := ⟨rfl, rfl⟩
 

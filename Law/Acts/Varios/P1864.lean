@@ -61,10 +61,15 @@ bags, Azores) and DL 47947/1967 (foreign fishing vessels)
   above 16, and n.os 5 and 9 already cite n.º 3. The 1 m² reduction does apply: the minimum area of
   a full 18-child room is 34 m² and not 36 m² (20-child room after the ISS increase: 36 and not
   40 m²), as `area_readings_differ` shows. The wording before Portaria 426/2023 is not in the DB.
-* DL 47947/1967 art. 4 n.º 3 vs n.º 2 d)-e): a vessel with no licence at all has a floor of 3 500 000$00, below the
-  floor for a licensed vessel above 500 tAB that breaches its licence (5 600 000$00 / 11 200 000$00):
-  `unlicensed_floor_below_licensed`. Depends on comparing the coima floors alone (forfeitures differ: the licensed
-  vessel also loses its licence, the unlicensed one all its gear).
+* DL 47947/1967 art. 4 n.º 3 vs n.º 2 d)-e) (depends on the reading): a vessel with no licence at
+  all has a floor of 3 500 000$00, below the floor for a licensed vessel above 500 tAB that breaches
+  its licence (5 600 000$00 / 11 200 000$00): `unlicensed_floor_below_licensed`. If the floors are
+  meant to follow the gravity of the breach, this is a slip. If the lower floor is a choice of the
+  law, the defect disappears: n.º 3 has a single floor for any tonnage, and its maximum is the
+  calculated value of the vessel, its instruments and gear (the same as in n.º 2 e), but not as in
+  n.º 2 d), which is 16 000 000$00), so the coima can be graduated. Only the floors are compared:
+  forfeitures differ too (the licensed vessel also loses its licence, the unlicensed one all its
+  gear).
 
 ## Left out
 Portaria 1535/2008 art. 12-A n.º 2 and art. 12-C n.º 5 (emoluments set elsewhere), art. 12-C n.º 2 (channels),
@@ -452,7 +457,9 @@ def aggravated (f : Frame) (territorialSea explosives cumulative : Bool) : Frame
 fishing licence for up to 2 years. -/
 def barLawful (barYears : Nat) : Bool := decide (barYears ≤ 2)
 
-/-- Finding: a vessel with no licence has a lower floor than a licensed vessel above 500 tAB breaching its licence. -/
+/-- Finding (depends on the reading): a vessel with no licence has a lower floor than a licensed
+vessel above 500 tAB breaching its licence. It is a defect if the floors are meant to follow the
+gravity of the breach, and not if the single floor of n.º 3 is a choice of the law. -/
 theorem unlicensed_floor_below_licensed (tab v : Nat) (h : tab > 500) :
     (frameUnlicensed v).min < (frameLicensed tab v).min := by
   unfold frameUnlicensed frameLicensed

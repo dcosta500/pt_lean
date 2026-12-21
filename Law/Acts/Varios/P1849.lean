@@ -41,8 +41,9 @@ Triaged (organisational): DL 132/2013 art. 5.
   holiday calendar is outside the text.
 * Lei 28/2006 publication date 2006-07-04 is the DB header date; art. 16 (entry into force, read from the DB) is
   encoded locally to relate it to art. 13.
-* Lei 28/2006 art. 7 n.º 3: "percursos urbanos e regionais até 50 km" read with the 50 km limit applying to both
-  urban and regional rail routes; the finding below holds under either reading because it uses a regional route.
+* Lei 28/2006 art. 7 n.º 3: "percursos urbanos e regionais até 50 km" read with the 50 km limit
+  applying to both urban and regional rail routes; whether it also binds urban routes does not
+  change the finding below, which uses a regional route.
 * Lei 28/2006 art. 7 n.º 2 a): simple iff the title is a pass (monthly, 30-day, subscription), or an occasional
   title not validated from the second boarding of the same trip; other unvalidated titles fall under n.º 1 d).
 * Lei 28/2006 art. 9-A n.º 2: "o mínimo" is the minimum of the applicable frame after any art. 7 n.º 5 reduction.
@@ -53,18 +54,22 @@ Triaged (organisational): DL 132/2013 art. 5.
 * Judgement facts ("modificações significativas", "reconhecido mérito", requirements met) are `Bool` inputs.
 
 ## Findings
-* Lei 28/2006 [corpo] art. 7 n.os 3 e 4: n.º 3 covers rail only «em percursos urbanos e regionais até 50 km» and
-  n.º 4 only «comboios inter-regionais e de longo curso». An offence committed on a regional (not inter-regional)
-  train on a route longer than 50 km has no coima frame at all (`art7_regional_over_50km_no_frame`), although it
-  is still an offence under n.º 1 (`art7_regional_over_50km_is_offence`). Depends on reading "comboios
-  inter-regionais" as the inter-regional service category (distinct from regional trains) and the 50 km limit as
-  applying to regional routes.
-* DL 213/2012 [corpo] art. 2-A n.º 2: n.º 1 allows agreements for two sources of debt (a) contracting entity,
-  b) excessive-turnover additional contribution), but the deadline runs only «a contar da data da notificação do
-  apuramento da entidade contratante», and n.º 3 defines coverage only by the entity-qualification process. Read
-  literally, a b) agreement has no application deadline (`art2A_turnover_no_deadline`), while an a) agreement
-  filed one day late is refused (`art2A_contracting_late_refused`). Depends on reading n.º 2 literally (no
-  extension by analogy to case b)).
+* Lei 28/2006 [corpo] art. 7 n.os 3 e 4 (depends on the reading): n.º 3 covers rail only «em
+  percursos urbanos e regionais até 50 km» and n.º 4 only «comboios inter-regionais e de longo
+  curso». If n.º 4 covers only the trains it names, an offence committed on a regional (not
+  inter-regional) train on a route longer than 50 km has no coima frame at all
+  (`art7_regional_over_50km_no_frame`), although it is still an offence under n.º 1
+  (`art7_regional_over_50km_is_offence`). If the two numbers divide all rail transport between them,
+  so that n.º 4 takes whatever exceeds 50 km, the frame is that of n.º 4 and the defect disappears.
+  `art7BaseFrame` encodes the first reading; no definition encodes the second.
+* DL 213/2012 [corpo] art. 2-A n.º 2 (depends on the reading): n.º 1 allows agreements for two
+  sources of debt (a) contracting entity, b) excessive-turnover additional contribution), but the
+  deadline runs only «a contar da data da notificação do apuramento da entidade contratante», and
+  n.º 3 defines coverage only by the entity-qualification process. If n.º 2 binds only case a), a b)
+  agreement has no application deadline (`art2A_turnover_no_deadline`), while an a) agreement filed
+  one day late is refused (`art2A_contracting_late_refused`). If the three months apply to both
+  debts, by analogy, or if the law chose to set no deadline for b), the defect disappears.
+  `art2ARequestTimely` encodes the first reading; no definition encodes the extension to b).
 
 ## Notes (not findings)
 * DL 213/2012 art. 4 n.º 1 b) says the number of instalments must «não exceda seis meses» (instalments counted in
@@ -124,9 +129,13 @@ def art2ARequestTimely (src : DebtSource2A) (notification request : Date) : Bool
 def art2ACovers (contributionsLastProcess interestToDate interestUntilPayment covered : Cents) : Bool :=
   decide (covered = contributionsLastProcess + interestToDate + interestUntilPayment)
 
-/-- Finding witness: a turnover-contribution agreement requested ten years after notification is still timely. -/
+/-- Finding (depends on the reading): if art. 2-A n.º 2 binds only case a), a turnover-contribution
+agreement is timely however late it is requested. If the three months apply to both cases, it is
+not. -/
 theorem art2A_turnover_no_deadline (n r : Date) : art2ARequestTimely .excessiveTurnover n r = true := rfl
 
+/-- The other side of the finding: in case a), a request filed one day after the three months is
+refused. -/
 theorem art2A_contracting_late_refused :
     art2ARequestTimely .contractingEntity ⟨2024, 1, 15⟩ ⟨2024, 4, 16⟩ = false ∧
     art2ARequestTimely .contractingEntity ⟨2024, 1, 15⟩ ⟨2024, 4, 15⟩ = true := by decide
@@ -426,7 +435,9 @@ theorem art7_frames_table :
     art7Frame .damagedNominative .longDistanceTrain 0 .first = some (6250, 17500) ∧
     art7Frame .damagedNominative .longDistanceTrain 0 .reincident = some (15000, 42000) := by decide
 
-/-- Finding: a regional train on a route over 50 km has no coima frame. -/
+/-- Finding (depends on the reading): if n.º 4 covers only the trains it names, a regional train on
+a route over 50 km has no coima frame. If n.º 4 takes whatever exceeds 50 km, it has the frame of
+n.º 4. -/
 theorem art7_regional_over_50km_no_frame (o : Offence) (h : History) (km : Nat) (hk : 50 < km) :
     art7Frame o .regionalRail km h = none := by
   have : ¬ km ≤ 50 := by omega

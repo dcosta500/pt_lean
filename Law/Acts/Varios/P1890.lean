@@ -45,13 +45,19 @@ import Law.Common
   regime florestal, condições do deferimento) are inputs.
 
 ## Findings
-* DL 31/2020 art. 2 n.º 3 b) «Estão dispensados de MCA ... [quando] o número de árvores seja inferior ou igual a 10»
-  vs art. 4-A n.º 1 «Encontra-se sujeito a autorização prévia por parte do ICNF, IP, o corte ... em: a) Áreas
-  classificadas». Art. 1 defines the MCA as the declaration *or authorisation* of cutting and art. 4-A n.º 3 calls the
-  authorisation "o MCA"; art. 4-A (inserted later, vigor 2026-05-06) does not except art. 2 n.º 3 nor does art. 2
-  n.º 3 except art. 4-A. Cutting ≤ 10 trees for sale in a classified area is both dispensed and subject to
-  authorisation; the two readings differ exactly there (`small_cut_in_classified_area_readings_differ`). Depends on
-  reading the authorisation of art. 4-A as a form of the MCA (as arts. 1 and 4-A n.º 3 say).
+* DL 31/2020 art. 2 n.º 3 b) (depends on the reading) «Estão dispensados de MCA ... [quando] o
+  número de árvores seja inferior ou igual a 10» vs art. 4-A n.º 1 «Encontra-se sujeito a
+  autorização prévia por parte do ICNF, IP, o corte ... em: a) Áreas classificadas». Art. 1 defines
+  the MCA as the declaration *or authorisation* of cutting and art. 4-A n.º 3 calls the
+  authorisation "o MCA"; art. 4-A (inserted later, vigor 2026-05-06) does not except art. 2 n.º 3
+  nor does art. 2 n.º 3 except art. 4-A.
+  - If the authorisation of art. 4-A is a form of the MCA, as arts. 1 and 4-A n.º 3 say, cutting ≤
+    10 trees for sale in a classified area is both dispensed and subject to authorisation, and the
+    act does not say which rule prevails.
+  - If the exemption covers only the declaration, and the authorisation does not depend on it, the
+    authorisation is always needed there and the defect disappears.
+  - `mcaRequiredExemptionFirst` and `mcaRequiredAuthorisationFirst` encode the two outcomes; they
+    differ exactly there (`small_cut_in_classified_area_readings_differ`).
 
 ## Notes (not findings)
 * DL 35-B/2016 art. 2 n.º 1 applies to negative as well as positive variations, but n.º 4 floors the result at the
@@ -437,12 +443,15 @@ inductive ApprovalCondition where
 def mcaRequiredExemptionFirst (u : WoodUse) (trees : Nat) (_classified _regime : Bool) : Bool :=
   cutterInScope u && !mcaExempt u trees
 
-/-- Reading B: art. 4-A authorisation applies regardless of the art. 2 n.º 3 exemption. -/
+/-- Reading B: art. 4-A authorisation applies regardless of the art. 2 n.º 3 exemption, which then
+covers only the declaration. -/
 def mcaRequiredAuthorisationFirst (u : WoodUse) (trees : Nat) (classified regime : Bool) : Bool :=
   cutterInScope u && (needsPriorAuthorisation classified regime || !mcaExempt u trees)
 
-/-- Finding: a cut of ≤ 10 trees for the market in a classified area is dispensed under one reading and
-needs authorisation under the other; the readings differ exactly on small in-scope cuts in such areas. -/
+/-- Finding (depends on the reading): a cut of ≤ 10 trees for the market in a classified area is
+dispensed if the exemption of art. 2 n.º 3 covers every form of the MCA, and needs authorisation if
+it covers only the declaration. The two rules conflict only if the authorisation is a form of the
+MCA. -/
 theorem small_cut_in_classified_area_readings_differ :
     mcaRequiredExemptionFirst .market 10 true false = false ∧
     mcaRequiredAuthorisationFirst .market 10 true false = true := by decide
