@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # RCM 103/2005 (Regulamento do POOC Vilamoura–Vila Real de Santo António, Ria Formosa) — batch 013
 
-Articles formalized (context `decreto`): 4, 11, 26, 34, 35, 36, 37, 38, 40, 43, 48.
+## Articles formalized
+Context `decreto`: 4, 11, 26, 34, 35, 36, 37, 38, 40, 43, 48.
 Triaged: none.
 
 ## Modelling choices and readings
@@ -32,13 +33,17 @@ Triaged: none.
 * Art. 40 n.º 1: "batimétrica dos 30 m" read as 30 m below ZH (chart datum, art. 4 ddddd)).
 
 ## Findings
-* Art. 34 n.º 5 permits "obras de reconstrução, conservação e ampliação" of buildings for "turismo em espaço rural",
-  but the only quantitative cap on extensions (n.º 6) covers just "edificações destinadas a habitação e a
-  equipamentos de interesse público". Tourism buildings in protection forest can thus be extended without any POOC
-  limit (`art34_tourism_extension_uncapped`), whereas the same extension of a dwelling is refused; in art. 35 n.º 8
-  the drafter instead excluded tourism from extensions altogether (`art35_tourism_never_extends`). Depends on
-  reading n.º 6 as a cap on the n.º 5 permission (not as an implicit ban on tourism extensions, which would
-  instead contradict n.º 5).
+* Art. 34 n.ºs 5 and 6 (depends on the reading): n.º 5 permits «obras de reconstrução, conservação e
+  ampliação de edificações destinadas a habitação e a turismo em espaço rural», with the approval of
+  the competent entities, but n.º 6, the only limit in figures, names just the «edificações
+  destinadas a habitação e a equipamentos de interesse público».
+  - If n.º 6 only limits the extensions that it names (`art34ExtensionOk`), a rural-tourism building
+    in protection forest can be extended with no limit in figures, whereas the same extension of a
+    dwelling is refused (`art34_tourism_extension_uncapped`).
+  - If n.º 6 were the full list of the extensions admitted, rural tourism would have none and the
+    missing limit would disappear, as in art. 35 n.º 8, which leaves tourism out of the extensions
+    («com excepção da alínea b)», `art35_tourism_never_extends`). Against it, n.º 5 names the
+    extension of rural-tourism buildings. No definition encodes this reading.
 
 ## Notes (not findings)
 * Art. 4 hhhh) refers to "LMBMAVE", which is not defined; nnn) defines "LMBMAV". Art. 4 lists two items "bbbb)"
@@ -334,8 +339,10 @@ def art34ExtensionOk (e : Extension) : Bool :=
   | .ruralTourism => true
   | _ => false
 
-/-- Finding: in protection forest a rural-tourism building can be extended without limit, while the very same
-extension of a dwelling is refused. -/
+/-- Finding that depends on the reading: if art. 34 n.º 6 only limits the extensions that it names,
+a rural-tourism building in protection forest can be extended with no limit in figures, while the
+very same extension of a dwelling is refused. If n.º 6 were the full list of the extensions
+admitted, rural tourism would have none. -/
 theorem art34_tourism_extension_uncapped :
     let e : Extension := ⟨.ruralTourism, 100, 10000, 10100, true, true, true⟩
     art34ExtensionOk e = true ∧ art34ExtensionOk { e with use := .housing } = false := by decide
@@ -439,7 +446,8 @@ def art35ExtensionOk (e : Extension) : Bool :=
   (e.use == .housing || e.use == .agriSupport || e.use == .agriCultural) &&
   100 * e.impermIncrease ≤ 15 * e.imperm && e.abcAfter ≤ 150 && !e.floorsIncrease
 
-/-- In agricultural spaces a rural-tourism building can never be extended (contrast art. 34). -/
+/-- In agricultural spaces a rural-tourism building can never be extended (contrast art. 34 n.º 5,
+which names the extension of rural-tourism buildings). -/
 theorem art35_tourism_never_extends (e : Extension) (h : e.use = .ruralTourism) :
     art35ExtensionOk e = false := by
   simp [art35ExtensionOk, h]

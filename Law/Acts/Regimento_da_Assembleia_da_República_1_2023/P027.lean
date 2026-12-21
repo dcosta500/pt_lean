@@ -44,8 +44,9 @@ import Law.Majorias.Votes
   reach 1 March under art. 59 n.º 1. Note, not a finding: the article itself defers to art. 59.
 * Art. 189 n.º 1: suspension periods are a `Nat → Bool` predicate; the 30 days count only non-suspended days
   after publication. Filing on the publication day is accepted (`p ≤ d`).
-* Art. 185 n.º 2 "tem direito a intervir um Deputado de cada grupo parlamentar" is read as the speaking
-  entitlement of Deputies in that debate (one per group); see the finding below.
+* Art. 185 n.º 2 "tem direito a intervir um Deputado de cada grupo parlamentar" is read as the whole
+  speaking entitlement of Deputies in that debate (one per group, none for a party without a group,
+  art. 10 n.º 1 a) aside); see the finding below.
 * Art. 206 n.º 6 "no prazo previsto nos n.ºs 1 e 3": the joint meeting must fall within both periods for the
   OE, i.e. by delivery + 8 (n.º 1 b) is the shorter one).
 * Art. 210 n.º 1 "Terminado o prazo de apreciação pelas comissões parlamentares permanentes": the end of that
@@ -72,12 +73,21 @@ import Law.Majorias.Votes
   (`minister_exclusions_subset`). Note, not a finding.
 
 ## Findings
-* `art185_closure_unreachable_with_single_deputy_party`: art. 185 n.º 3 allows early closure "logo que um
-  Deputado de cada partido tenha intervindo", but n.º 2 gives the right to speak only to "um Deputado de cada
-  grupo parlamentar". A party represented by a single Deputy (no group) then never has a speaker, so the
-  closure power of n.º 3 can never be exercised while such a party sits. Art. 175 (copied wording of n.º 3)
-  avoids this because its n.º 2 grid assures "a intervenção de todos os partidos"; art. 185 has no such
-  clause. Depends on reading n.º 2 as exhaustive of the Deputies' interventions. Carried over to art. 188.
+* `art185_closure_unreachable_with_single_deputy_party` (depends on the reading): art. 185 n.º 3
+  allows early closure «logo que um Deputado de cada partido tenha intervindo», but n.º 2 gives the
+  right to speak to «um Deputado de cada grupo parlamentar». Art. 175, whose n.º 3 has the same
+  wording, avoids the question because its n.º 2 grid assures «a intervenção de todos os partidos»;
+  art. 185 has no such clause. Art. 188 applies art. 185 to the confirmation debate.
+  - If «cada partido» is every party that sits and n.º 2 is the full list of the Deputies who may
+    speak, a party with a single Deputy (no group) never has a speaker, and the condition of n.º 3
+    cannot be met while such a party sits.
+  - If «cada partido» is only the parties that may speak under n.º 2, the condition is met once each
+    group has spoken (`art185_closure_reachable_groups_only` shows it when only groups count).
+  - If n.º 2 is not the full list, art. 10 n.º 1 a) gives the single Deputy of a party the right to
+    speak «Nos debates das matérias de prioridade absoluta referidas no n.º 2 do artigo 60.º», and
+    a) of that n.º 2 is the «Autorização ao Presidente da República para declarar a guerra e fazer a
+    paz». The condition can then be met too. That a) names the authorization, not the confirmation
+    of art. 188. No definition encodes this reading.
 
 ## Left out
 Purely procedural parts with no decidable condition: art. 170 n.º 3 (PAR informs the regional assembly),
@@ -214,8 +224,10 @@ def warDebateOk (d : WarDebate) (parties : List Party) : Bool :=
 def warEarlyClosure (requested : Bool) (d : WarDebate) (parties : List Party) : Bool :=
   earlyClosureAllowed requested parties (fun p => decide (1 ≤ d.speakers p))
 
-/-- FINDING: whenever a party without a parliamentary group sits, no debate conforming to art. 185 n.º 2 can
-ever satisfy the early-closure condition of n.º 3. -/
+/-- Finding that depends on the reading: if «cada partido» (art. 185 n.º 3) is every party that sits
+and n.º 2 is the full list of the Deputies who may speak, no debate can meet the early-closure
+condition while a party without a group sits. If «cada partido» is only who may speak, or if art. 10
+n.º 1 a) lets the single Deputy of a party speak, the condition can be met. -/
 theorem art185_closure_unreachable_with_single_deputy_party (d : WarDebate) (parties : List Party)
     (p : Party) (hp : p ∈ parties) (hng : p.isGroup = false) (requested : Bool)
     (hok : warDebateOk d parties = true) : warEarlyClosure requested d parties = false := by

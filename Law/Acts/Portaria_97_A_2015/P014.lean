@@ -46,9 +46,14 @@ social innovation (chapter VIII), social infrastructure (chapter IX), deprived c
   test of art. 261 a).
 
 ## Findings
-* Art. 261 a): a building aged exactly 30 years is neither "superior a 30 anos" nor "idade inferior", so on a literal
-  reading it cannot qualify even with conservation level 1, while a 29-year-old building at level 2 does
-  (`housing_gap_at_30`, `readings_differ_only_at_30`).
+* Art. 261 a) (depends on the reading) asks for buildings «que tenham idade superior a 30 anos, ou,
+  no caso de idade inferior, que demonstrem um nível de conservação igual ou inferior a dois».
+  - If «idade inferior» means below 30 (`housingTypeLiteral`), a building aged exactly 30 years is
+    in neither branch: it cannot qualify even at conservation level 1, while a 29-year-old building
+    at level 2 does (`housing_gap_at_30`).
+  - If «no caso de idade inferior» is every age that is not above 30 (`housingTypeClosed`), the
+    30-year-old building enters by the second branch and the gap disappears.
+  The two readings differ only at 30 years with level 2 or below (`readings_differ_only_at_30`).
 
 ## Notes (not findings)
 * Art. 256 n.º 4 d) caps land or real-estate contributions in kind by "o limite estabelecido no n.º 2", but n.º 2 is the
@@ -373,8 +378,9 @@ def housingTypeClosed (socialOrVacantForSocial mostlyHousing : Bool) (age level 
   socialOrVacantForSocial && mostlyHousing &&
   (decide (30 < age) || decide (level ≤ 2))
 
-/-- Finding: on the literal reading a 30-year-old building never qualifies, even at the worst conservation level,
-while a 29-year-old one at level 2 does. -/
+/-- Finding that depends on the reading: if «idade inferior» means below 30, a 30-year-old building
+never qualifies, even at the worst conservation level, while a 29-year-old one at level 2 does. If
+it means every age not above 30 (`housingTypeClosed`), there is no gap. -/
 theorem housing_gap_at_30 :
     (∀ level, housingTypeLiteral true true 30 level = false) ∧
     housingTypeLiteral true true 29 2 = true ∧ housingTypeLiteral true true 31 5 = true := by

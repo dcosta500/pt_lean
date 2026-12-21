@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # RCM 103/2005 (Regulamento do POOC Vilamoura–Vila Real de Santo António) — batch 014
 
-Articles formalized (context `decreto`): 58, 70, 71, 72, 73, 75, 76, 84, 91, 92, 98.
+## Articles formalized
+Context `decreto`: 58, 70, 71, 72, 73, 75, 76, 84, 91, 92, 98.
 Triaged: none.
 
 ## Modelling choices and readings
@@ -32,11 +33,15 @@ Triaged: none.
   gives no term for it, so none is modelled).
 
 ## Findings
-* Art. 58 f) bans "Estacionamento de veículos fora dos limites dos parques de estacionamento e das áreas
-  expressamente demarcadas" with no exception, while art. 11 s) excepts "veículos de emergência e segurança" from
-  the general parking ban and art. 58 m) itself excepts emergency craft. Read literally (art. 58 applies "para além"
-  of art. 11), an emergency vehicle parking outside demarcated areas in this subcategory is banned
-  (`art58_emergency_parking_banned`, contrast `art58_emergency_craft_exempt`).
+* Art. 58 f) (depends on the reading) bans «Estacionamento de veículos fora dos limites dos parques
+  de estacionamento e das áreas expressamente demarcadas para esse fim» and writes no exception,
+  while art. 11 s) bans the same parking «com excepção de veículos de emergência e segurança».
+  Art. 58 applies «Para além do disposto nos artigos 11.º e 22.º».
+  - If f) is a further ban that stands alone, an emergency vehicle that parks outside the demarcated
+    areas in this subcategory is banned (`art58_emergency_parking_banned`), although m) excepts the
+    emergency craft on the water (`art58_emergency_craft_exempt`).
+  - If the exception of art. 11 s) goes on applying to the parking of f), the emergency vehicle may
+    park there and the defect disappears. No definition encodes this reading.
 
 ## Notes (not findings)
 * Art. 84 n.º 4 b) covers only descendants of fishermen, not a resident fisherman himself
@@ -99,7 +104,9 @@ def art58Banned : Activity → Bool
   | mechanisedCleaning ty prf => prf && (ty == 4 || ty == 5)
   | maritimeEdict l => l
 
-/-- Finding: art. 58 f) has no emergency exception (unlike art. 11 s) and art. 58 m)). -/
+/-- Finding that depends on the reading: if art. 58 f) stands alone, it also bans the parking of an
+emergency vehicle, because it writes no exception (unlike art. 11 s) and art. 58 m)). If the
+exception of art. 11 s) goes on applying, that parking is not banned. -/
 theorem art58_emergency_parking_banned :
     art58Banned (.vehicleParking false true) = true := rfl
 
