@@ -49,7 +49,7 @@ Lei 5/2011 art. 30 and art. 39 (heraldic description of insignia: organisational
 * Portaria 1267/2004 art. 19 n.º 5: the 12-day period applies to prizes ≥ 5 000 € and to small prizes accumulated
   with a prize > 5 000 € (strict, as written).
 * Portaria 178/2007 art. 17 n.º 3: a) "até 15 de Fevereiro" and b) "entre o dia 15 de Fevereiro e o último dia de
-  Fevereiro" both cover 15 February; the two readings are defined (finding below).
+  Fevereiro" can both cover 15 February; the two results are defined (see Findings).
 * Portaria 103/2014 art. 3 n.º 7 "Campeonatos do Mundo e da Europa com periodicidade, respetivamente, bienal ou
   anual ... 90 % ou 80 %" is read as: biennial → 90 %, annual → 80 %, for either championship. The n.º 7 reduction
   (with floor) is applied before the n.º 5 halving; on the whole table the order does not matter
@@ -59,9 +59,14 @@ Lei 5/2011 art. 30 and art. 39 (heraldic description of insignia: organisational
   immediately preceding alíneas); the YOG scholarship of n.º 1-2 is kept outside the four-tuition cap.
 
 ## Findings
-* Portaria 178/2007 art. 17 n.º 3 a)/b): a last payment request sent on 15 February of the following year falls under
-  both a) (reduction 50 %) and b) (reduction 75 %) (`art17_feb15_overlap`). Depends on reading "entre o dia 15 de
-  Fevereiro" as including that day.
+* `art17_feb15_overlap` (depends on the reading): by Portaria 178/2007 art. 17 n.º 3 the final
+  settlement is cut by 50 % if the last request is sent «até 15 de Fevereiro» (a) and by 75 % if
+  sent «entre o dia 15 de Fevereiro e o último dia de Fevereiro» (b). If «entre o dia 15» includes
+  that day, a request sent on 15 February falls under both, with different cuts. If each step starts
+  where the one before ends, a) keeps the 15th, b) starts on the 16th and the defect disappears. No
+  paragraph says which. The text is that of Portaria 96/2011, which is not in the DB; by the DB
+  note, Portaria 239/2022 art. 14 (also not in the DB) keeps the article only until the end of the
+  protocols for the 2022 programme.
 
 ## Notes (not findings)
 * Portaria 1267/2004 art. 10 as stored in the DB repeats n.º 4 and n.º 5 (old text): one n.º 5 caps the roll-over
@@ -463,8 +468,9 @@ def opp_lateReduction (y : Nat) (deadline sent : Date) (feb15ToA : Bool := true)
   else if sent ≤ (⟨y + 1, 2, Date.daysInMonth (y + 1) 2⟩ : Date) then 75000
   else 100000
 
-/-- Finding: a request sent on 15 February satisfies the wording of both a) ("até 15 de Fevereiro") and b) ("entre
-o dia 15 de Fevereiro e o último dia de Fevereiro"), which give different reductions. -/
+/-- Finding (depends on the reading): if «entre o dia 15 de Fevereiro» includes that day, a request
+sent on it falls under both a) (50 %) and b) (75 %). There is no defect if b) starts where a)
+ends. -/
 theorem art17_feb15_overlap (y : Nat) (deadline : Date) (h : deadline < (⟨y + 1, 2, 15⟩ : Date)) :
     let s : Date := ⟨y + 1, 2, 15⟩
     (s ≤ ⟨y + 1, 2, 15⟩) ∧ (⟨y + 1, 2, 15⟩ ≤ s ∧ s ≤ (⟨y + 1, 2, Date.daysInMonth (y + 1) 2⟩ : Date)) ∧

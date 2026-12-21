@@ -3,15 +3,17 @@ import Law.Common
 /-!
 # Varios — batch 1891
 
-Articles formalized:
-* DL 4/2024 [decreto] arts. 14, 21, 22, 24 (voluntary carbon market: future carbon credits, reversal of
-  sequestered emissions, guarantee pool, penalties).
-* DL 147/2026 [corpo] arts. 8, 9, 15, 17 (mobile slaughter units: hygiene derogations and off-site cooling,
-  official controls, competence for coimas, entry into force).
-* DRR 13/2015/A [corpo] art. 10 (Azores: 90-day deadline to deliver assistive products, extensions).
-* DRR 1/2022/A [corpo] arts. 1, 4, 5, 5-A (Azores: settlement incentives for doctors).
-
-Triaged: DL 66-A/2022 [corpo] art. 2 (`reference-only`: list of revoked COVID-19 provisions).
+## Articles formalized
+* DL 4/2024 [decreto] art. 14, art. 21 n.ºs 5-10, art. 22 n.ºs 2-8 and 10, art. 24 n.ºs 1, 2 and 5
+  (voluntary carbon market: future carbon credits, reversal of sequestered emissions, guarantee
+  pool, penalties).
+* DL 147/2026 [corpo] art. 8 n.ºs 2-7, art. 9 n.ºs 2-3, arts. 15, 17 (mobile slaughter units:
+  hygiene derogations and off-site cooling, official controls, competence for coimas, entry into
+  force).
+* DRR 13/2015/A [corpo] art. 10 n.ºs 5-6 (Azores: 90-day deadline to deliver assistive products,
+  extensions).
+* DRR 1/2022/A [corpo] art. 1 n.ºs 2, 3, 5 and 6, art. 4 n.º 1 b)-e), art. 5 n.ºs 3-8, art. 5-A
+  n.º 1 (Azores: settlement incentives for doctors).
 
 ## Modelling choices and readings
 * Carbon credits are counted as `Nat`. Percentage caps are compared exactly (`x * 100 ≤ p * total`); where
@@ -24,6 +26,7 @@ Triaged: DL 66-A/2022 [corpo] art. 2 (`reference-only`: list of revoked COVID-19
 * DL 4/2024 art. 22 n.º 5 ("limitado à contribuição que o mesmo tenha feito") is read as a cap in credits
   equal to the credits the promoter put in the pool up to the reversal. `poolDraw` is the literal reading
   (cap applies to every promoter); `poolDrawAlt` the reading where the cap applies only to contributors.
+  What n.º 4 b) is for depends on a further reading (Findings).
 * DL 4/2024 art. 24 n.º 1 ("pode dar origem"): the choice of penalty is discretionary; only its trigger is
   encoded. Art. 24 n.º 2 average price of the previous calendar year is a parameter (cents per credit).
 * DL 147/2026 art. 17: "90 dias após a sua publicação" (DR n.º 138/2026 of 2026-07-20) is
@@ -47,12 +50,16 @@ Triaged: DL 66-A/2022 [corpo] art. 2 (`reference-only`: list of revoked COVID-19
   `consolidation_truncated` (art. 5 n.ºs 5/7).
 
 ## Findings
-* DL 4/2024 art. 22 n.º 4 b) vs n.º 5: n.º 4 b) lets a promoter who has an insurance and used it first
-  draw on the pool; n.º 5 caps every draw at the promoter's own contribution. A promoter who chose only
-  insurance (n.º 2) contributed nothing, so under the literal reading the draw is 0
-  (`insuranceOnly_draw_zero`) and n.º 4 b) gives nothing beyond n.º 4 a) (`alinea_b_adds_nothing`). If
-  instead the cap is read as applying only to contributors, an insurance-only promoter draws on credits
-  others contributed with no cap, more than a contributor in the same position (`alt_reading_freeride`).
+* `insuranceOnly_draw_zero`, `alinea_b_adds_nothing`, `alt_reading_freeride` (depend on the
+  reading): DL 4/2024 art. 22 n.º 4 b) opens the pool to a promoter who «tenha constituído o seguro»
+  and «tenha recorrido previamente a esse seguro», and n.º 5 limits the use of the pool «à
+  contribuição que o mesmo tenha feito». If b) is for the promoter who chose only an insurance
+  (n.º 2: «apenas recorrer a um seguro próprio»), it has no effect: that promoter contributed
+  nothing and the limit is 0. If, to give it effect, n.º 5 binds only contributors, that promoter
+  draws with no limit on the credits of others. If b) is for the promoter who chose «ambas as
+  opções» (n.º 2), it has an effect of its own, the insurance first and the pool only for «créditos
+  que não tiverem sido compensados», within the contribution made, and the defect disappears. No
+  theorem encodes this last reading: `mayUsePool` gives that promoter the pool by a) alone.
 
 ## Notes (not findings)
 * DL 4/2024 art. 24 n.º 5 says "O operador dispõe de 90 dias", while n.º 4 sends the note to the
@@ -69,10 +76,16 @@ Triaged: DL 66-A/2022 [corpo] art. 2 (`reference-only`: list of revoked COVID-19
   (`consolidation_truncated`).
 
 ## Left out
-* DL 4/2024 art. 21 n.ºs 1–4 (duty to minimise risk, risk assessment content, optional insurance whose
-  minimum capital is left to a portaria) and art. 22 n.º 9 (phased return "nos termos a definir pela
-  respetiva metodologia"); DL 147/2026 art. 8 n.º 1 and art. 9 n.ºs 1, 4 (references to EU regulations,
-  ASAE access).
+* DL 4/2024 art. 21 n.ºs 1–4 (duty to minimise risk, risk assessment content, optional insurance
+  whose minimum capital is left to a portaria), art. 22 n.º 1 (purpose of the pool) and n.º 9
+  (phased return "nos termos a definir pela respetiva metodologia"), art. 24 n.ºs 3-4 (destination
+  of the amount, who issues the note).
+* DL 147/2026 art. 8 n.º 1 and art. 9 n.ºs 1, 4 (references to EU regulations, ASAE access).
+* DRR 13/2015/A art. 10 n.ºs 1-4 (internal procedure and registration).
+* DRR 1/2022/A art. 1 n.ºs 1, 4 and 7 (object, joint despacho, order of the commitments), art. 4
+  n.º 1 a) (air transport at cost) and n.º 2 (who pays), art. 5 n.ºs 1-2 and art. 5-A n.º 2 (areas
+  in need and regulation, by despacho).
+* Triaged: DL 66-A/2022 [corpo] art. 2 (`reference-only`: list of revoked COVID-19 provisions).
 -/
 
 namespace Law.Acts.Varios.P1891
@@ -181,19 +194,25 @@ def poolDrawOnlyA (c : GuaranteeChoice) (contribution shortfall poolBalance : Na
 /-- Source: DL 4/2024 [decreto] art. 22 n.º 7 (vigor 1900-01-01). Credits the promoter must still replace (within one year) after the pool. -/
 def afterPoolShortfall (shortfall draw : Nat) : Nat := shortfall - draw
 
+/-- Finding (depends on the reading): if n.º 4 b) is for the promoter who chose only an insurance,
+the limit of n.º 5 leaves that promoter with nothing to draw. -/
 theorem insuranceOnly_draw_zero (p : Bool) (issued s b : Nat) (u : Bool) :
     poolDraw .insuranceOnly u (poolContribution .insuranceOnly p issued) s b = 0 := by
   cases u <;> simp [poolDraw, poolContribution, mayUsePool, GuaranteeChoice.contributes,
     GuaranteeChoice.insured]
 
+/-- Finding (depends on the reading): with the limit of n.º 5 for every promoter, n.º 4 b) gives
+nothing beyond a). There is no defect if b) is for the promoter who chose both options and orders
+the use of the insurance first, a case that `poolDraw` does not tell apart. -/
 theorem alinea_b_adds_nothing (c : GuaranteeChoice) (u p : Bool) (issued s b : Nat) :
     poolDraw c u (poolContribution c p issued) s b
       = poolDrawOnlyA c (poolContribution c p issued) s b := by
   cases c <;> cases u <;> simp [poolDraw, poolDrawOnlyA, poolContribution, mayUsePool,
     GuaranteeChoice.contributes, GuaranteeChoice.insured]
 
-/-- Under the alternative reading, an insurance-only promoter who issued 1 000 credits draws 500 from the
-pool for a 500-credit shortfall, while a pool contributor in the same position is capped at 200. -/
+/-- Finding (depends on the reading): if the limit of n.º 5 binds only contributors, an
+insurance-only promoter who issued 1 000 credits draws 500 from the pool for a 500-credit shortfall,
+while a pool contributor in the same position is capped at 200. -/
 theorem alt_reading_freeride :
     poolDrawAlt .insuranceOnly true (poolContribution .insuranceOnly false 1000) 500 10000 = 500 ∧
     poolDrawAlt .pool false (poolContribution .pool false 1000) 500 10000 = 200 := by decide

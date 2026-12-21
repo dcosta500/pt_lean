@@ -48,14 +48,16 @@ import Law.Common
   0 = Monday … 6 = Sunday (as `Date.weekday`). Holiday / eve / road membership are inputs.
 
 ## Findings
-* Portaria 281/2019 arts. 2 n.º 2 and 3 n.º 2: «As restrições referidas no número anterior não se aplicam a
-  feriados nacionais que ocorram a um sábado ou a uma segunda-feira» and «aplica-se igualmente aos veículos
-  referidos no n.º 1 do artigo 1.º, entre as 18 e as 21h de sextas-feiras e de vésperas de feriados nacionais».
-  On a national holiday falling on a Saturday or Monday, 18–21 h, on the art. 3 roads, the lighter class
-  (art. 1 n.º 2) is banned while tankers (art. 1 n.º 1, the class the regime restricts most) may circulate
-  (`tanker_freer_on_saturday_holiday`, `tanker_freer_on_monday_holiday`). Art. 3 n.º 2 omits holidays for
-  tankers on the premise that art. 2 already bans them all day, but art. 2 n.º 2 removes that ban for these
-  holidays. Depends on reading art. 2 n.º 2 literally (whole holiday ban lifted) and art. 3 n.º 2 as exhaustive.
+* `tanker_freer_on_saturday_holiday`, `tanker_freer_on_monday_holiday`: on a national holiday that
+  falls on a Saturday or a Monday, from 18 to 21 h, on the roads of Portaria 281/2019 art. 3, the
+  lighter class (art. 1 n.º 2) is banned while tankers (art. 1 n.º 1, the class the regime restricts
+  most) may circulate. Art. 3 n.º 1 bans the first «de sextas-feiras, de domingos, de feriados
+  nacionais e de vésperas de feriados nacionais»; art. 3 n.º 2 bans tankers only «de sextas-feiras e
+  de vésperas de feriados nacionais». Leaving out holidays fits the all-day ban of art. 2 n.º 1, but
+  art. 2 n.º 2 lifts it: «As restrições referidas no número anterior não se aplicam a feriados
+  nacionais que ocorram a um sábado ou a uma segunda-feira». No other article bans tankers in those
+  hours. The text of art. 2 is that of Portaria 163/2021, which is not in the DB; art. 3 is the
+  original one.
 
 ## Notes (not findings)
 * Lei 88/2019: art. 11 (sanctions) enters into force on 2020-09-03, one day before the art. 14 n.º 1 transition
@@ -559,7 +561,8 @@ def forbidden (v : VClass) (c : Cargo) (emergency : Bool) (p : Place) (s : Slot)
 
 def onArt3Road : Place := ⟨true, false, false⟩
 
-/-- Finding: a Saturday holiday, 19 h, art. 3 road: the lighter class is banned, tankers are not. -/
+/-- Finding: on a Saturday holiday, at 19 h, on an art. 3 road, the lighter class is banned and
+tankers are not. -/
 theorem tanker_freer_on_saturday_holiday :
     let s : Slot := ⟨5, true, false, 6, 19⟩
     forbidden .otherSignalled .other false onArt3Road s = true ∧
@@ -571,7 +574,8 @@ theorem tanker_freer_on_monday_holiday :
     forbidden .otherSignalled .other false onArt3Road s = true ∧
     forbidden .tanker .other false onArt3Road s = false := by decide
 
-/-- On any other holiday (Tuesday to Sunday), tankers are banned whenever the lighter class is. -/
+/-- On any other holiday (not on a Saturday or a Monday), tankers are banned whenever the lighter
+class is. -/
 theorem tanker_at_least_as_restricted_other_holidays (wd h : Nat) (eve : Bool) (m : Nat)
     (hw : wd ≠ 0 ∧ wd ≠ 5) (p : Place) :
     art3Ban .otherSignalled p ⟨wd, true, eve, m, h⟩ = true →
