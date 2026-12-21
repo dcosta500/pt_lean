@@ -50,11 +50,16 @@ import Law.Prazos.Counting
   determined no later than one month before the maximum term.
 
 ## Findings
-* `prior_communication_unsanctioned`: Portaria 293/2018 art. 10 n.º 1 says that «O incumprimento do disposto na
-  presente portaria determina a aplicação ... de alguma ou algumas das seguintes sanções», but alíneas a)–c) each
-  list the provisions they sanction, and neither art. 6 (prior communication to IMT, 5 working days ahead) nor
-  art. 7 n.º 2 (training entities may not be TVDE operators) is listed. Read with the alíneas as exhaustive, breach
-  of these duties has no administrative sanction (Lei 45/2018 art. 25, read from the DB, does not list them either).
+* `prior_communication_unsanctioned`: depends on the reading. Portaria 293/2018 art. 10 n.º 1 says
+  that «O incumprimento do disposto na presente portaria determina a aplicação, pelo conselho
+  diretivo do IMT, I. P., às entidades formadoras certificadas, de alguma ou algumas das seguintes
+  sanções administrativas», and alíneas a)–c) each list the provisions they sanction. None lists
+  art. 6 (prior communication to IMT, «com a antecedência mínima de 5 dias úteis») or art. 7 n.º 2
+  (training entities may not be TVDE operators). Lei 45/2018 art. 25, read from the DB, does not
+  list these duties either.
+  - If the alíneas are exhaustive, breach of these two duties has no administrative sanction.
+  - If the opening words of n.º 1 cover any breach of the portaria, IMT can apply one of the
+    sanctions listed. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Portaria 38-A/2023 art. 6 n.º 3 (text from Portaria 20/2026, in force 2026-01-21) gives three months «a contar da
@@ -163,8 +168,10 @@ def suspensaoPorAcumulacao (anteriores : List Sancao) : Bool :=
 
 def suspensaoValida (meses : Nat) : Bool := decide (meses ≤ 12)
 
-/-- Finding: the prior-communication duty (art. 6) and the ban on acting as TVDE operator (art. 7 n.º 2) carry no
-sanction under art. 10, while the art. 5 distance-learning duties (same addressee) do. -/
+/-- Finding that depends on the reading: if the alíneas of art. 10 n.º 1 are exhaustive, the
+prior-communication duty (art. 6) and the ban on acting as TVDE operator (art. 7 n.º 2) carry no
+sanction, while the art. 5 distance-learning duties (same addressee) do. If the opening words of n.º
+1 cover any breach, there is no defect. -/
 theorem prior_communication_unsanctioned :
     sancaoPara 6 0 = none ∧ sancaoPara 7 2 = none ∧ sancaoPara 5 0 = some .advertencia := by decide
 

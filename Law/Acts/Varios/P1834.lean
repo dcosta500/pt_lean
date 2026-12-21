@@ -43,10 +43,14 @@ import Law.Prazos.Counting
   in the previous month; reading B = first received at all, or received in the previous month.
 
 ## Findings
-* `g3_empty_iff`: DL 210/2004 art. 12 n.º 3 fixes the minimum at «não inferior a (euro) 75 ou ao dobro do valor da
-  aposta, quando mais elevado» and the maximum at «até ao limite máximo de (euro) 250». For a bet above 125 € the
-  minimum exceeds the maximum: there is no lawful coima for participation offences (art. 11 e), f)) with a bet
-  over 125 €. Negligence (n.º 5) divides both ends by three and keeps the frame empty (`g3_negl_empty`).
+* `g3_empty_iff`, `g3_negl_empty`: depends on the reading. DL 210/2004 art. 12 n.º 3 punishes the
+  participation offences (art. 11 n.º 1 e), f)) with a «coima não inferior a (euro) 75 ou ao dobro
+  do valor da aposta, quando mais elevado do que aquele valor, até ao limite máximo de (euro) 250».
+  - If the 250 € limit only the maximum, for a bet above 125 € the minimum exceeds the maximum and
+    no coima fits. Negligence (n.º 5) divides both ends by three and keeps the frame empty
+    (`g3_negl_empty`).
+  - If the 250 € also limit double the bet, the coima for a bet above 125 € is 250 €, or a third of
+    that for negligence. No defect. No theorem encodes this reading.
 * `g2_empty_iff`: art. 12 n.º 2 (offences c), d)) sets a fixed minimum (1 000 € / 2 500 €) and a maximum «até ao
   triplo do presumível valor total das operações», without the proviso «quando mais elevado» used in n.º 1. Read
   literally, when the value of the operations is below one third of the minimum the frame is empty. Depends on
@@ -367,7 +371,9 @@ theorem g2_empty_iff (i : Infracao) (hi : i = .c ∨ i = .d) (col : Bool) (v ap 
   unfold Cents at *
   rcases hi with rfl | rfl <;> cases col <;> simp [frame12, Frame.vazio] <;> omega
 
-/-- Finding: offences e), f) — empty frame exactly for bets above 125 €. -/
+/-- Finding that depends on the reading: offences e), f). If the 250 € of art. 12 n.º 3 limit only
+the maximum, the frame is empty exactly for bets above 125 €. If they also limit double the bet,
+there is no defect. -/
 theorem g3_empty_iff (i : Infracao) (hi : i = .e ∨ i = .f) (col : Bool) (v ap : Cents) :
     (frame12 i col v ap).vazio ↔ 12500 < ap := by
   unfold Cents at *
