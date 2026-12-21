@@ -48,9 +48,13 @@ provisions), Lei 88/2017 (European Investigation Order, DEI) and Portaria 246/20
 * DRR 26/2012/M art. 34 n.º 2 (2011-2012 regime) is spent; n.º 3 (review in the fourth year) is encoded as a date.
 
 ## Findings
-* DRR 26/2012/M art. 21 n.º 2 c): a fixed-term teacher who does no training gets 6,5 in the training dimension,
-  so one who trains and is scored below 6,5 ends with a strictly lower final grade than if they had not trained
-  (`noTraining_beats_weak_training`), and can lose the mention Bom (`noTraining_can_save_bom`).
+* DRR 26/2012/M art. 21 n.º 2 c) (depends on the reading): a fixed-term teacher who does no training
+  «é atribuída a classificação mínima de 6,5 valores nesta dimensão». If the 6,5 is only for those
+  who did no training (`trainingScore`), one who trains and is scored below 6,5 ends with a strictly
+  lower final grade than if they had not trained (`noTraining_beats_weak_training`), and can lose
+  the mention Bom (`noTraining_can_save_bom`). If «classificação mínima» is a floor of the dimension
+  that also protects those who trained, nobody is below 6,5 and the inversion disappears; no
+  definition encodes that reading, and the article does not say which one holds.
 
 ## Left out
 Competences and procedures with no decidable condition (art. 6 n.º 2-3, 6-11, art. 14 n.º 2, 4-9, art. 26 n.º 2-4
@@ -170,14 +174,16 @@ def finalGrade (observed : Bool) (sciInternal sciExternal participation training
 theorem finalGrade_uniform (obs : Bool) (s : Nat) : finalGrade obs s s s s = 100 * s := by
   unfold finalGrade; split <;> omega
 
-/-- Finding: for a fixed-term teacher, training with an assessed score below 6,5 gives a strictly lower final
-grade than not training at all. -/
+/-- Finding (depends on the reading): if the 6,5 is only for those who did no training, for a
+fixed-term teacher training with an assessed score below 6,5 gives a strictly lower final grade than
+not training at all. If it is a floor for every fixed-term teacher, it does not. -/
 theorem noTraining_beats_weak_training (obs : Bool) (si se p t : Nat) (ht : t < 650) :
     finalGrade obs si se p (trainingScore true true t) <
       finalGrade obs si se p (trainingScore true false t) := by
   unfold finalGrade trainingScore; simp; split <;> omega
 
-/-- Finding (concrete case): 6,5 in every other dimension; training scored 6,0 yields Regular, no training Bom. -/
+/-- Finding (depends on the reading, as above; concrete case): 6,5 in every other dimension;
+training scored 6,0 yields Regular, no training Bom. -/
 theorem noTraining_can_save_bom :
     mention (finalGrade false 650 0 650 (trainingScore true true 600)) 0 false true = .regular ∧
     mention (finalGrade false 650 0 650 (trainingScore true false 600)) 0 false true = .bom := by

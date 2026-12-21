@@ -52,14 +52,6 @@ Regulamento". The rules are formalized as written (they govern the contracts con
 * 19 d) "pode ... ser aumentado até 62 % / 67 %": the raised cap is an input, clamped to [50 %, 62 % / 67 %].
 
 ## Findings
-* `spring_beet_readings_differ` (art. 8 b) i) XIV): "Beterraba de Primavera - a partir do aparecimento das 8
-  primeiras folhas, quando pelo menos 50 % das plantas apresentem 10 ou mais folhas". The stage name (8 leaves)
-  and its defining test (10 leaves) disagree; frost cover starts at different moments when 50 % of the plants have
-  8 or 9 leaves. Under the "10 leaves" reading XIV is identical to XIII (autumn beet), `spring_beet_B_eq_autumn`.
-* `regionE_cherry_no_threshold` (art. 32 a) iii)): cherry contracts with fruit-cracking cover in region E are
-  excluded from the region-E computation and their compensation "é calculado separadamente", but no percentage or
-  method is given (A-C: 85 % above 85 %; D: 85 % above 65 %). Nothing else in the act (searched for
-  "fendilhamento") supplies it, so these contracts have no computable compensation.
 * Art. 34 b): the premiums for the contribution must be "em conformidade com o referido na subalínea
   ii), da alínea b) do artigo 32.º", but 32 b) ii) concerns the 80 % limit on indemnities of OCM
   contracts and says nothing of premiums; which premiums count (incl. subsidies, net of refunds,
@@ -79,6 +71,18 @@ Regulamento". The rules are formalized as written (they govern the contracts con
   never binds (`art22_floor_implied`).
 * 32 / 34: compensation thresholds fall and contribution rates rise from A-C to D to E (`region_monotone`).
 * 13 n.º 2 deadline: 60 days after 2011-12-30 is 2012-02-28 (`policy_deadline_value`).
+* 8 b) i) XIV: "Beterraba de Primavera - a partir do aparecimento das 8 primeiras folhas, quando
+  pelo menos 50 % das plantas apresentem 10 ou mais folhas". The stage name (8 leaves) and its test
+  (10 leaves) disagree when 50 % of the plants have 8 or 9 leaves (`spring_beet_readings_differ`);
+  under the "10 leaves" reading XIV is identical to XIII (autumn beet, `spring_beet_B_eq_autumn`).
+  This is not a finding: Portaria 65/2014, art. 3, revoked this act, and its art. 4 applies the new
+  rules to the contracts concluded from 1 January 2014. The new act has the same wording (anexo art.
+  20 n.º 2 a) xiv)), and `Law/Acts/Portaria_65_2014/P007.lean` treats it there.
+* 32 a) iii): cherry contracts with fruit-cracking cover in region E are left out of the region-E
+  computation and their compensation "é calculado separadamente", but the act (searched for
+  "fendilhamento") gives no percentage or method (A-C: 85 % above 85 %; D: 85 % above 65 %),
+  `regionE_cherry_no_threshold`. This is not a finding: Portaria 65/2014, art. 3, revoked this act,
+  and the expression did not pass to the new one.
 
 ## Left out
 * 16 n.º 1 (expected yields, market prices) and 18 n.º 1 are definitional; 18 n.º 6 (despacho may change the
@@ -308,7 +312,8 @@ def springBeetStageA (leaves50 : Nat) : Bool := decide (8 ≤ leaves50)
 test: "pelo menos 50 % das plantas apresentem 10 ou mais folhas"). -/
 def springBeetStageB (leaves50 : Nat) : Bool := decide (10 ≤ leaves50)
 
-/-- Finding: the two readings of XIV differ exactly when half the plants have 8 or 9 leaves. -/
+/-- The two readings of XIV differ exactly when half the plants have 8 or 9 leaves. Not a finding:
+Portaria 65/2014, art. 3, revoked this act (see the notes). -/
 theorem spring_beet_readings_differ (n : Nat) :
     springBeetStageA n ≠ springBeetStageB n ↔ n = 8 ∨ n = 9 := by
   simp only [springBeetStageA, springBeetStageB]
@@ -572,7 +577,8 @@ def regionCompensation (r : Region) (cherryCracking : Bool) (indemn : Int) (prem
   if cherryCracking then (thresholdCherry r).map (compensation indemn premiums)
   else some (compensation indemn premiums (thresholdStd r))
 
-/-- Finding: region E cherry fruit-cracking contracts have no computable compensation, unlike A-D. -/
+/-- The act gives no rule to compute the compensation of the region E cherry fruit-cracking
+contracts, unlike A-D. Not a finding: Portaria 65/2014, art. 3, revoked this act (see the notes). -/
 theorem regionE_cherry_no_threshold (i : Int) (p : Cents) :
     regionCompensation .E true i p = none ∧
     ∀ r, r ≠ .E → (regionCompensation r true i p).isSome := by

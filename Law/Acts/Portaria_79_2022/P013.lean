@@ -45,10 +45,15 @@ import Law.Common
   annual need.
 
 ## Findings
-* art. 9 n.º 2 e) vs n.º 3: n.º 2 e) makes the e-GTEP duty apply to «qualquer transporte» under a DGAV sanitary or
-  contaminant constraint, but n.º 3 opens the system that issues the e-GTEP only to the entities of a) to d). A
-  producer of at most 200 t/m3 sending non-waste effluent within 30 km is bound to issue an e-GTEP but has no
-  access to the system - `egtep_duty_without_access`.
+* art. 9 n.º 2 e) vs n.º 3 (depends on the reading): n.º 2 e) makes the e-GTEP duty apply to
+  «qualquer transporte» under a DGAV sanitary or contaminant constraint, but n.º 3 opens the system
+  that issues the e-GTEP only to the entities of a) to d). If c) identifies only the producers that
+  meet its subalíneas (`egtepAccess`), a producer of at most 200 t/m3 that sends non-waste effluent
+  within 30 km, and is not one of the units of d), is bound to issue an e-GTEP but has no access to
+  the system (`egtep_duty_without_access`). If c) identifies every producer of up to 200 t/m3, and
+  e) is only a rule about the transports made by the entities of a) to d), the producer has access
+  and the defect disappears; no definition encodes that reading. Alínea d) already covers the
+  «explorações agropecuárias».
 * art. 11 n.º 1 / n.º 11 / n.º 12: the registration and caderno-de-campo duties start «superior a 200», the IFAP
   identification duty applies «inferior a 200»: a valorizador of exactly 200 t or m3 a year has neither -
   `exactly_200_falls_between`.
@@ -275,8 +280,10 @@ def reportToInspection (notified regularisedOn : Option Nat) : Bool :=
   | some _, none => true
   | none, _ => false
 
-/-- Finding: under a DGAV constraint a small, nearby, non-waste producer is bound by the e-GTEP regime but has no
-access to the system that issues the e-GTEP. -/
+/-- Finding (depends on the reading): if n.º 2 c) identifies only the producers that meet its
+subalíneas, under a DGAV constraint a small, nearby, non-waste producer is bound by the e-GTEP
+regime but has no access to the system that issues the e-GTEP. If it identifies every producer of up
+to 200 t/m3, there is access. -/
 theorem egtep_duty_without_access :
     ∃ t : Transporter, egtepRequired t = true ∧ egtepAccess t = false := by
   refine ⟨⟨100, true, false, true, false, 10, false, false, true⟩, ?_, ?_⟩ <;> decide

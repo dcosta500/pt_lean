@@ -55,12 +55,16 @@ Triaged: 92 (scope and objectives, organisational).
 * Art. 230-WW: the DB epigraph path says "Artigo 230.º-WWW"; the label used is the DB label 230-WW.
 
 ## Findings
-* 273 n.º 2 vs n.º 4: n.º 2 applies the 2021-01-01 retroactive eligibility to applications under avisos «já abertos
-  ou a publicar até 31 de dezembro de 2025», while n.º 4 lifts the art. 22 n.º 1 start limit (60 working days) only
-  for «candidaturas submetidas até ao limite dos prazos estabelecidos nos n.os 2 e 3». An application submitted in
-  2026 under an aviso opened in 2025 is inside n.º 2 but outside n.º 4: if n.º 1 does not by itself displace art. 22
-  n.º 1 (the reading that gives n.º 4 a purpose), a 2025 expense outside the 60-working-day window is ineligible
-  despite n.º 1-2 (`retroacao_leituras_diferem`).
+* 273 n.º 2 vs n.º 4 (depends on the reading): n.º 2 applies the 2021-01-01 retroactive eligibility
+  to applications under avisos «já abertos ou a publicar até 31 de dezembro de 2025», while n.º 4
+  lifts the art. 22 n.º 1 start limit (60 working days) only for «candidaturas submetidas até ao
+  limite dos prazos estabelecidos nos n.os 2 e 3». An application submitted in 2026 under an aviso
+  opened in 2025 is inside n.º 2 but outside n.º 4. If n.º 1 does not by itself displace art. 22 n.º
+  1 (`despesaPreviaElegivelA`, the reading that gives n.º 4 a purpose), a 2025 expense outside the
+  60-working-day window is ineligible despite n.os 1 and 2. If n.º 1 displaces it by itself
+  (`despesaPreviaElegivelB`), or if n.º 4 covers every application under the avisos of n.º 2
+  whatever the date of submission (not encoded), the expense is eligible and the defect disappears.
+  `retroacao_leituras_diferem` shows only that A and B differ.
 
 ## Left out
 The content of the cited instruments (CNQ, DL 74/2006, DL 27/2021, Despacho Conjunto 453/2004, DL 88/2006 art. 7,
@@ -419,8 +423,9 @@ def despesaPreviaElegivelB (c : Candidatura273) (despesa : Date) (pagaEfetiva : 
   pagaEfetiva && decide (despesa < c.submissao) &&
   (inicioOk22 c despesa || (regime273 c && decide (inicioRetroativo ≤ despesa)))
 
-/-- Aviso opened 2025-12-01, application submitted 2026-01-15 (so outside n.º 4), expense on 2025-03-01 (before the
-art. 22 window starting 2025-10-15): eligible under reading B, not under reading A. -/
+/-- Finding (depends on the reading). Aviso opened 2025-12-01, application submitted 2026-01-15 (so
+outside n.º 4), expense on 2025-03-01 (before the art. 22 window starting 2025-10-15): eligible
+under reading B, not under reading A. -/
 theorem retroacao_leituras_diferem :
     let c : Candidatura273 :=
       { tipologia := .outra, aviso := ⟨2025, 12, 1⟩, submissao := ⟨2026, 1, 15⟩, avisoFixaPeriodo := true,

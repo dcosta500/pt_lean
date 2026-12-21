@@ -48,10 +48,14 @@ Triaged: none.
 * Judgment calls ("devidamente justificadas", "adequado", "viáveis") are `Bool` inputs.
 
 ## Findings
-* Art. 3 n.º 2 a) requires IPSS and equivalent non-profit entities to be operating "há mais de três anos", but
-  n.º 1 already admits every "entidade privada sem fins lucrativos" (the "nomeadamente" clause is illustrative), so
-  an IPSS younger than three years is eligible anyway and the three-year condition never excludes anyone
-  (`young_ipss_eligible`, `n2a_never_needed`).
+* Art. 3 n.º 1 vs n.º 2 a) (depends on the reading): n.º 2 a) requires IPSS and equivalent
+  non-profit entities to be operating «há mais de três anos», while n.º 1 admits «entidades privadas
+  sem fins lucrativos, nomeadamente aquelas que tenham por missão o desenvolvimento dos territórios
+  e das comunidades locais». If n.º 1 covers every private non-profit entity (`eligibleN1`), an IPSS
+  younger than three years is eligible anyway and the three-year condition never excludes anyone
+  (`young_ipss_eligible`, `n2a_never_needed`). If n.º 2 a) is the special rule for the institutions
+  it names and displaces n.º 1, the younger IPSS is out, the condition has effect and the defect
+  disappears; no definition encodes that reading.
 
 ## Notes (not findings)
 * Art. 9 c) "observando-se o disposto no número seguinte": art. 9 has no numbered paragraphs; the exclusion of
@@ -121,13 +125,15 @@ def eligibleN2b (a : Applicant) : Bool :=
 /-- Source: Portaria 50/2025 [anexo] art. 3 n.º 1 (vigor 1900-01-01). Beneficiary under any branch of art. 3. -/
 def isBeneficiary (a : Applicant) : Bool := eligibleN1 a || eligibleN2a a || eligibleN2b a
 
-/-- Finding: an IPSS (a private non-profit entity) proposing a project is a beneficiary under n.º 1 whatever its
-age, so the three-year requirement of n.º 2 a) does not bite. -/
+/-- Finding (depends on the reading): if n.º 1 covers every private non-profit entity, an IPSS
+proposing a project is a beneficiary whatever its age, and the three-year requirement of n.º 2 a)
+does not bite. If n.º 2 a) is a special rule that displaces n.º 1, it does. -/
 theorem young_ipss_eligible (a : Applicant) (h : a.privateNonProfit = true) (hp : a.proposesProject = true) :
     isBeneficiary a = true := by
   simp [isBeneficiary, eligibleN1, h, hp]
 
-/-- Finding: whenever n.º 2 a) applies to a project proponent, n.º 1 already applies (IPSS are private non-profit). -/
+/-- Finding (depends on the reading, as above): whenever n.º 2 a) applies to a project proponent,
+n.º 1 already applies (IPSS are private non-profit). -/
 theorem n2a_never_needed (a : Applicant) (h : a.ipssOrEquivalent = true → a.privateNonProfit = true)
     (hp : a.proposesProject = true) (h2 : eligibleN2a a = true) : eligibleN1 a = true := by
   simp [eligibleN2a] at h2
