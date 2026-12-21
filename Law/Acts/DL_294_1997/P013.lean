@@ -57,7 +57,8 @@ import Law.Common
   has deductions for 2006 and 2007. It was listed as a finding and is withdrawn, because DL
   247-C/2008 art. 5 revoked base XIII. Its art. 4 n.º 2 only keeps «os efeitos contabilísticos e
   fiscais futuros que decorrem do que nela se encontrava estabelecido». The DB still prints the base
-  in its 1999 wording.
+  in its 1999 wording. The same art. 5 also revoked bases XI and XII («as bases xi, xii e xiii»), so
+  what this module says of them is about a revoked text too.
 * Base XI n.º 16: if the balance is presented on time (n.º 14, ≤ 60 days), presentation+60 ≤ ref+120, so under
   reading A the window is empty unless presentation is exactly on day 60 (`xi16_windowA_empty`); under reading B the
   due date is always ref+120 and the 60-day clause is dead (`xi16_dueB_is_ref120`). Reading B is coherent.

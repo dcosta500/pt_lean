@@ -34,9 +34,8 @@ deliberations, declaration of interests), 26 (free dismissal and its indemnity, 
   without an allowance), and the text is consistent.
 
 ## Notes
-* Art. 22 n.º 8 and n.º 9 refer to Lei 64/93 for the rest of the regime; only the declaration to the IGF before taking
-  office (n.º 9) is encoded. Art. 18 n.º 1 a)-d), n.º 3 (revoked) and the content of the contract are recorded as a
-  checklist; art. 28 n.os 3-7 (criteria, CRESAP, remuneration committee) are organisational and not encoded.
+* Art. 22 n.º 9: the declaration to the IGF before taking office is encoded.
+* Art. 18 n.os 1, 4 and 5: the content of the contract is recorded as a checklist.
 * Art. 39 n.º 2 (pension time counted only until entry into force) and n.º 3 (benefits only after cessation and
   retirement) are encoded as functions of inputs.
 
@@ -51,8 +50,9 @@ deliberations, declaration of interests), 26 (free dismissal and its indemnity, 
     12 years at the normal term. No defect.
 
 ## Left out
-* The rest of the regime of art. 22 n.os 8 and 9, the content of the contract of art. 18, and art.
-  28 n.os 3-7 (see Notes).
+* Art. 18 n.º 1 c) («Outros objectivos específicos», with no condition) and n.º 3 (revoked).
+* The regime of Lei 64/93 to which art. 22 n.os 8 and 9 refer.
+* Art. 28 n.os 3-7 (criteria, CRESAP, remuneration committee): organisational.
 -/
 
 namespace Law.Acts.DL_71_2007.P007

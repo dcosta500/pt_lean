@@ -61,8 +61,9 @@ Triaged: 18 (open-textured pricing principles), 39 (spent five-year transitional
   gives them a deadline only with a reserved seat.
   - An international service is never «de longo curso»: without a reservation neither alínea covers
     it, and the passenger can never meet a condition (`art16_n2_internacional_sem_reserva`).
-  - It can also be «de longo curso», when it serves the «necessidades de âmbito nacional» of art. 2
-    p): b) covers it, with 30 minutes. No defect. No theorem encodes this reading.
+  - If an international service can also be «de longo curso», b) covers it, with 30 minutes, and
+    there is no defect. Art. 2 does not say so: p) speaks of «necessidades de âmbito nacional» and
+    q) of a train that «atravessa, pelo menos, uma fronteira». No theorem encodes this reading.
 * `art28_atraso_longo_curso_sem_teto`: depends on the reading. Art. 28 n.º 1 gives compensation for
   other damages that result from «atrasos ou supressões», «nos termos dos números seguintes». N.º 2
   caps it for regional services above 50 km and long-distance ones «Em caso de supressão»; n.º 3

@@ -49,7 +49,7 @@ over 90 days), 36 (retention up to 25 %, proportional split), 40 (extension of f
   default, with the 10 % retention of art. 60 n.º 1, on the first day in force is not claimed:
   nobody would apply the retention for a deadline that ended before the rule existed.
   `retencao60_aplica_a_prazos_vencidos` only computes the words as written. The act executes the
-  2010 budget, so these rules no longer have effects.
+  2010 budget (art. 1).
 
 ## Notes (not findings)
 * Art. 56 n.os 5 to 7 have no verb ("Até 15 de Fevereiro ..., a receita arrecadada ..."); they read as further items

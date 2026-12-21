@@ -36,7 +36,8 @@ import Law.Prazos.Counting
   one of the grounds of n.º 3, «após audiência prévia do respetivo titular» and after hearing the
   conselho regional. By f) the mandate ends «Por resolução do Conselho de Ministros, sob proposta do
   membro do Governo responsável pela coesão territorial ou, no caso dos vice-presidentes a que se
-  refere o n.º 5 do artigo 13.º», of other members of the Government.
+  refere o n.º 5 do artigo 13.º, ouvido o presidente do conselho diretivo da CCDR, I. P., sob
+  proposta dos membros do Governo de cuja superintendência e tutela dependem».
   - f) is a second cause, for every member: the elected president can be removed with no ground and
     no hearing, and the guarantees of e) and n.º 3 can be bypassed (`alinea_f_contorna_alinea_e`).
   - f) only says who proposes the resolution that e) already asks for: the grounds and the hearing

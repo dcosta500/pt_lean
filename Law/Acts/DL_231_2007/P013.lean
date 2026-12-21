@@ -469,7 +469,8 @@ theorem ordinary_agreement_beyond_specialised_cap :
     frameworkDurationLawful 20 ⟨true, true, true, false⟩ = false := by
   decide
 
-/-- Ordinary agreements have no upper bound at all under the literal text. -/
+/-- In the text of art. 49, now revoked (see the notes in the header), ordinary agreements have no
+upper bound at all. -/
 theorem ordinary_agreement_unbounded (y : Nat) :
     frameworkDurationLawful y ⟨true, true, false, false⟩ = true := by
   simp [frameworkDurationLawful]
