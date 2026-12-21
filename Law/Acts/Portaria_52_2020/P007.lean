@@ -40,12 +40,17 @@ Triaged: none.
   (`interior_majorado_eq_social`).
 
 ## Findings
-* Art. 18 f): "considera-se existir manutenção do nível de emprego quando a empresa tiver ao seu serviço um número de
-  trabalhadores em número igual ou superior ao que resulta da aplicação do critério disposto na alínea b) do artigo
-  2.º". The art. 2 b) criterion yields a *difference* (net job creation), not a headcount. Read literally, the firm
-  need only keep as many workers as the net jobs created, so the pre-existing workforce may be cut
-  (`nivel_literal_mais_fraco`, `nivel_literal_permite_reducao`). Read purposively (baseline average + net creation =
-  headcount at completion) the gap closes. Depends on reading "o que resulta da aplicação do critério" literally.
+* Art. 18 f) (depends on the reading): the employment level is kept when the firm has «um número de
+  trabalhadores em número igual ou superior ao que resulta da aplicação do critério disposto na
+  alínea b) do artigo 2.º». The art. 2 b) criterion yields a *difference* (net job creation), not a
+  headcount: «calculado pela diferença entre o número total de trabalhadores» at completion and the
+  prior average.
+  - If what results is that difference (`nivelMantidoLiteral`), the firm need only keep as many
+    workers as the net jobs created, so the pre-existing workforce may be cut
+    (`nivel_literal_mais_fraco`, `nivel_literal_permite_reducao`).
+  - If it is the headcount that gives that net creation (baseline average + net creation = headcount
+    at completion; `nivelMantidoProposito`), as d) suggests («o nível de emprego alcançado por via
+    do apoio»), the defect disappears.
 
 ## Left out
 Descriptive definitions of art. 2 (a, c-g, i-o other than as inputs); the selection criteria of the avisos (15 n.º 2);
@@ -308,8 +313,9 @@ theorem nivel_literal_mais_fraco (t fim s : Nat) :
     nivelMantidoProposito t fim = true → nivelMantidoLiteral t fim s = true := by
   simp [nivelMantidoProposito, nivelMantidoLiteral, criacaoLiquida12]; omega
 
-/-- Literal reading: a firm averaging 10 workers that reaches 12 may fall to 2 workers and still "maintain the
-employment level". -/
+/-- Finding (depends on the reading): under the literal reading a firm averaging 10 workers that
+reaches 12 may fall to 2 workers and still "maintain the employment level". Under
+`nivelMantidoProposito` it may not, and the defect disappears. -/
 theorem nivel_literal_permite_reducao :
     nivelMantidoLiteral 2 12 120 = true ∧ nivelMantidoProposito 2 12 = false := by decide
 

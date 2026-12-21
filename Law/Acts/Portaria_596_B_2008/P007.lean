@@ -46,11 +46,16 @@ Art. 4 (definitions) is triaged.
   after receipt of the decision (`contrato_em_30_uteis`).
 
 ## Findings
-* `prorrogacao_inutil_apos_10_janeiro`: art. 13 n.º 2 lets the gestor extend the execution period of n.º 1
-  without limit, but art. 14 n.º 6 fixes the last payment request at 10 January of the following year with no
-  extension, and art. 14 n.º 2 only admits expenses already "efectivamente realizadas e pagas". Any expense
-  made after 10 January under an extension can never be claimed. Depends on reading art. 13 n.º 2 as
-  extending only art. 13 n.º 1 ("prazos estabelecidos no número anterior"), not art. 14 n.º 6.
+* `prorrogacao_inutil_apos_10_janeiro` (depends on the reading): art. 13 n.º 2 lets the gestor
+  «autorizar a prorrogação dos prazos estabelecidos no número anterior» (the execution period of
+  n.º 1) without limit, but art. 14 n.º 6 says «O último pedido de pagamento terá de ser apresentado
+  até ao dia 10 de Janeiro do ano seguinte», with no extension, and art. 14 n.º 2 only admits
+  expenses already «efectivamente realizadas e pagas».
+  - If the extension moves only the period of art. 13 n.º 1, an expense made after 10 January under
+    it can never be claimed.
+  - If it carries the deadline of the last payment request with it, or if the gestor may only extend
+    to a date when the expense can still be claimed, the defect disappears. No definition encodes
+    these readings.
 
 ## Left out
 Art. 15 n.ºs 4 (visits per Reg. (UE) 65/2011) and 5 (communication to IFAP); art. 17 n.º 1 content of the
@@ -256,9 +261,11 @@ theorem execucao_antes_limite (y : Nat) (e : Date) (h : execucaoOk y false none 
     e.key < (limiteUltimoPedido y).key := by
   simp [execucaoOk, fimExecucao, Date.key, limiteUltimoPedido] at *; omega
 
-/-- FINDING. An expense made under an art. 13 n.º 2 extension after 10 January of the following year can
-never be included in a timely last payment request (art. 14 n.ºs 2 and 6), although the execution is lawful.
-Such an extension exists for every year (e.g. to 31 March). -/
+/-- FINDING (depends on the reading). If an art. 13 n.º 2 extension does not move the deadline of
+art. 14 n.º 6, an expense made under it after 10 January of the following year can never be included
+in a timely last payment request (art. 14 n.ºs 2 and 6), although the execution is lawful. Such an
+extension exists for every year (e.g. to 31 March). If the extension carries that deadline with it,
+the defect disappears. -/
 theorem prorrogacao_inutil_apos_10_janeiro (y : Nat) (e pedido : Date)
     (_hexec : execucaoOk y true (some ⟨y + 1, 3, 31⟩) e = true)
     (hdepois : (limiteUltimoPedido y).key < e.key) (hinc : despesaIncluivel e pedido = true) :

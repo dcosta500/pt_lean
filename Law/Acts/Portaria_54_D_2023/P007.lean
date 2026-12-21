@@ -42,10 +42,16 @@ non-reversion), 20 (small-farmer lump sums 500 / 850 / 1050 €), 23 (redistribu
   When no rule of n.º 2 applies, the aid is computed on the determined area.
 
 ## Findings
-* Art. 15 n.º 3 c): for categories c)–f) the number of rights is "o número de hectares elegíveis
-  declarados", without deducting rights already held (unlike a), b) and n.º 6). Categories c) and e) are by
-  definition holders of rights, so read literally they end with more rights than eligible hectares
-  (`cat_c_overallocates` vs `cat_young_no_overallocation`).
+* Art. 15 n.º 3 c) (depends on the reading): for categories c)–f) of art. 13 n.º 1 the number of
+  rights is equal «Ao número de hectares elegíveis declarados pelo agricultor no PU», without the
+  deduction that n.º 3 a) and b) make («deduzidos os direitos ao pagamento já detidos») and n.º 6
+  makes for the order of the requests. Categories c) and e) are farmers who held rights in
+  2018 to 2020.
+  - If nothing is deducted, those who still hold rights when they apply end with more rights than
+    eligible hectares (`cat_c_overallocates` vs `cat_young_no_overallocation`).
+  - If the limit of n.º 8 a) («Ao número de hectares elegíveis detidos pelo agricultor») is on the
+    total, counting the rights already held, these are deducted here too and the defect disappears.
+    No definition encodes that second reading.
 * `redist_sanction_nonmonotone`, `basic_vs_redist_gap`: depends on the reading. In art. 29 n.º 2 b),
   ii) reduces the redistributive aid when the difference is «igual ou inferior a 50 % da superfície
   determinada», and iii) is revoked (Portaria 482-A/2025/1). For the basic income aid, a) iii) gives
@@ -399,7 +405,9 @@ def serviceKey (cat : Category) (eligibleHa held : Ares) : Nat × Nat :=
 /-- Source: Portaria 54-D/2023 [decreto] art. 15 n.º 4 (vigor 2024-12-31). Linear reduction of all rights when priority demand exceeds the reserve. -/
 def linearCutNeeded (priorityDemand available : Cents) : Bool := decide (available < priorityDemand)
 
-/-- Finding: for c)–f) held rights are not deducted; a c)/e) holder ends with more rights than eligible ha. -/
+/-- Finding (depends on the reading): if held rights are not deducted for c)–f), a c)/e) holder ends
+with more rights than eligible ha. If the limit of n.º 8 a) counts the rights already held, the
+defect disappears. -/
 theorem cat_c_overallocates (H h : Ares) (hh : 0 < h) :
     H < h + rightsAllocated .c H h 0 H false 0 ∧ H < h + rightsAllocated .e H h 0 H false 0 := by
   simp [rightsAllocated]; omega

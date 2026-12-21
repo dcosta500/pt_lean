@@ -41,11 +41,15 @@ Triaged: none.
   no decidable condition beyond what is encoded.
 
 ## Findings
-* 15 n.º 2: IFAP must send the contract «no prazo de 10 dias úteis a contar da data de receção da decisão do gestor».
-  Under 14 n.º 5, when the beneficiary is the managing authority of the PRRN the decision is taken by the member of
-  Government, not by the gestor. Read literally, IFAP's 10-day deadline then has no starting event, so it does not
-  apply (`ifap_sem_prazo_se_beneficiario_AG`). Depends on reading «decisão do gestor» as naming the decision-maker
-  rather than meaning "the approval decision" generally.
+* 15 n.º 2 (depends on the reading): IFAP must send the contract «no prazo de 10 dias úteis a contar
+  da data de receção da decisão do gestor». Under 14 n.º 5, when the beneficiary is the managing
+  authority of the PRRN, the applications «são objeto de decisão pelo membro do Governo responsável
+  pelo PRRN».
+  - If «decisão do gestor» names who decides (`envioContratoPrazo`), IFAP's 10-day deadline has no
+    starting event in that case and does not apply (`ifap_sem_prazo_se_beneficiario_AG`).
+  - If it means the decision on the application, whoever takes it (14 n.º 7 has it communicated to
+    IFAP in every case), the deadline always runs and the defect disappears. No definition encodes
+    that second reading.
 
 ## Left out
 The obligations of DL 37-A/2008 (only referred to), the content of the OTE (9 n.º 2), the eligibility and selection
@@ -159,14 +163,17 @@ def notificacaoPrazo (C : Cal) (rececaoDecisao : Nat) : Nat := addC C.biz receca
 
 /-! ## Art. 15 — financing contract -/
 
-/-- Source: Portaria 501/2010 [anexo] art. 15 n.º 2 (vigor 2012-07-03). IFAP sends the contract within 10 working
-days of receiving the decision *of the gestor*; literally, no period is triggered by a decision of another body. -/
+/-- Source: Portaria 501/2010 [anexo] art. 15 n.º 2 (vigor 2012-07-03). IFAP sends the contract
+within 10 working days of receiving the decision *of the gestor*; on the reading that these words
+name who decides, no period is triggered by a decision of another body. -/
 def envioContratoPrazo (C : Cal) (d : Decisor) (rececaoDecisao : Nat) : Option Nat :=
   match d with
   | .gestor => some (addC C.biz rececaoDecisao 10)
   | .membroGoverno => none
 
-/-- Finding: when the beneficiary is the managing authority, IFAP's deadline to send the contract has no trigger. -/
+/-- Finding (depends on the reading): when the beneficiary is the managing authority, IFAP's
+deadline to send the contract has no trigger. If «decisão do gestor» means the decision on the
+application, whoever takes it, the defect disappears. -/
 theorem ifap_sem_prazo_se_beneficiario_AG (C : Cal) (r : Nat) :
     envioContratoPrazo C (decisor true) r = none ∧ notificacaoPrazo C r = addC C.biz r 15 := ⟨rfl, rfl⟩
 
