@@ -61,9 +61,12 @@ import Law.Common
 * Art. 9 n.º 3 (legal representative's authorisation) always applies: every participant is 12–17 years old.
 * A long project lasts at least 44 and at most 132 days of occupation (`long_project_days_bounds`); a youth can do
   at most two maximum-length short projects (`short_projects_per_youth`).
-* Left out: the content list of art. 12 n.º 2 (elements of the form), the appraisal factors of art. 13 n.º 1
-  (defined yearly by the IPDJ), art. 13 n.º 2 a) (experience of monitors, a weighting factor), art. 16 duties other
-  than deadlines are Bool inputs.
+* The duties of art. 16 other than deadlines are `Bool` inputs.
+
+## Left out
+* Art. 9 n.º 5 and art. 14 n.º 2 (communication of the placement, publication of the projects).
+* Art. 12 n.º 2 (elements of the form), art. 13 n.º 1 (appraisal factors, defined yearly by the
+  IPDJ) and art. 13 n.º 2 a) (experience of monitors, a weighting factor).
 -/
 
 namespace Law.Acts.Portaria_205_2013.P007

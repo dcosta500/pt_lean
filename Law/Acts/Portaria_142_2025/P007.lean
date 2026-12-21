@@ -62,8 +62,13 @@ import Law.Prazos.Counting
   passes although it is within six months of closure, while one on 2 Jan fails.
 * `last_balance_trap`: under 16 n.º 8, a remaining balance below 10 % of the approved public
   expense cannot be claimed in a separate request.
-* Left out: Anexo I (eligible expenses list), the obligations of DL 12/2023 art. 13 n.º 1 (an input),
-  the unit-cost tables (published with each aviso), the rate of default interest (21 n.º 2).
+
+## Left out
+* 8 n.º 1 (Anexo I, the list of eligible expenses), 9 n.º 5 (approval of the reports), 10 n.os 2 and
+  4 (form of support and unit-cost tables, set by each aviso), 13 n.º 1, 14 n.º 1, 16 n.º 1 and 17
+  n.os 3-5: competences and procedure, with nothing to compute.
+* The obligations of DL 12/2023 art. 13 n.º 1 (an input) and the rate of default interest (21
+  n.º 2).
 -/
 
 namespace Law.Acts.Portaria_142_2025.P007

@@ -78,9 +78,13 @@ import Law.Common
   (`partial_grant_waits_longer_than_refusal`); and the 2-year shield of n.º 4 ends a year before a new REP is
   possible (`rep_unshielded_year`). Design choices, stated by the text ("ainda que ... parcial").
 * Art. 9 n.º 5: adjustment jumps from "até 3 %" to exactly 5 % past ratio 3 (`size_adjustment_gap`).
-* Art. 21 n.º 4 (reassessment "para 2025") and art. 19 n.ºs 4, 7, 8 (opinion, hearing, publication) are
-  procedural and carry nothing to compute; mentioned only.
 * Art. 12 n.º 2 and art. 20 n.ºs 4, 6 are revoked in the DB text.
+
+## Left out
+* Art. 19 n.ºs 1, 4, 7, 8, 9 (filing, opinion, hearing, publication, requests by INFARMED) and
+  art. 21 n.º 4 (reassessment "para 2025"): procedural, with nothing to compute.
+* Art. 7 n.ºs 4, 5 and 6 (which medicine is the reference; the art. 6 rules, not in this batch) and
+  art. 9 n.ºs 2 and 4 (same packaging first; proportion between the substances of an association).
 
 ## Triaged
 None.

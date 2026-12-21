@@ -69,9 +69,16 @@ import Law.Common
   (`reefer_hour_cash_sale`, `minimum_supplies_invoiced`).
 * 11: cabotage (7,5 %) equals regular line + short distance (5 % + 2,5 %) (`art11_cabotage_ties`); in 14 the
   cabotage reduction never beats regular line alone (10 %) (`art14_cabotage_dominated`).
-* Left out: 5 n.os 1-4, 8 n.os 8-11, 10 n.º 7, 15 n.º 1, 16 n.º 3, 23 n.os 2, 4, 24 n.º 3, 25 n.º 8, 28 n.os 5-6,
-  31 n.os 1, 3, 32 n.º 1 (procedure / referrals with no decidable content); 11 n.º 5 retroactivity to the first
-  civil year of a line (needs the line's call history, left as the `regularLine` input).
+
+## Left out
+* 5 n.os 1-4, 7 n.º 1, 8 n.os 8-11, 10 n.º 7, 11 n.º 1, 15 n.º 1, 16 n.º 3, 22 n.º 2, 23 n.os 2, 4,
+  24 n.º 3, 25 n.os 1, 8, 28 n.os 5-6, 31 n.os 1, 3, 32 n.º 1 (procedure / referrals with no
+  decidable content).
+* 8 n.º 12, 10 n.os 3-4, 22 n.º 1, 23 n.º 1, 24 n.º 1 and 25 n.º 3: their formula or table is
+  missing.
+* 11 n.º 10 and 14 n.º 2 (tankers with segregated ballast: the reduced GT is the `gt` given).
+* 11 n.º 5 retroactivity to the first civil year of a line (needs the line's call history, left as
+  the `regularLine` input).
 -/
 
 namespace Law.Acts.Portaria_1463_2002.P007
