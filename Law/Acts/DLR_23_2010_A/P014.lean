@@ -44,13 +44,16 @@ import Law.Coimas.Ambiente
   aggravating risk) are `Bool` inputs.
 
 ## Findings
-* `licence_gap_calendar`, `licence_gap_iff`: art. 27 n.º 3 (read for this purpose) conditions a licença especial de
-  ruído "emitida por um período superior a 30 dias" on the 60/55 dB(A) limits, but art. 61 n.º 1 c) makes
-  their violation an offence only "quando a licença especial de ruído é emitida por período superior a um mês".
-  Under the calendar reading of "um mês", a 31-day licence starting in a 31-day month (e.g. 2025-01-01, 31
-  days) is bound by the n.º 3 limits, yet breaching them is not the c) offence (and not b), which covers only
-  the conditions fixed under art. 27 n.º 1).  Under a "mês = 30 dias" reading there is no gap
-  (`licence_no_gap_thirty`).
+* `licence_gap_calendar`, `licence_gap_iff`: depends on the reading. Art. 27 n.º 3 (read for this
+  purpose) ties a licença especial de ruído «emitida por um período superior a 30 dias» to the 60/55
+  dB(A) limits, but by art. 61 n.º 1 c) their violation is an offence «quando a licença especial de
+  ruído é emitida por período superior a um mês».
+  - «um mês» is a calendar month: a licence of 31 days from 2025-01-01 is bound by the limits of
+    n.º 3, yet breaching them is not the c) offence (and not b), which covers only the conditions
+    fixed under art. 27 n.º 1);
+  - «um mês» is 30 days: the two rules cover the same licences. No defect
+    (`licence_no_gap_thirty`).
+  No rule of the act says how the month is counted.
 
 ## Notes (not findings)
 * Art. 61 n.º 1 i)–j) cite "n.º 1" and "n.º 2" of art. 37, which in the DB is a single paragraph; i) already covers
@@ -92,13 +95,13 @@ def lex8h : Level → Nat
 def peak : Level → Nat × Nat
   | .limit => (1400, 200) | .upperAction => (1370, 140) | .lowerAction => (1350, 112)
 
-set_option exponentiation.threshold 400 in
 /-- The Pa equivalents round to the stated whole dB(C) (20·log10(p / 20 µPa) within ±0,5 dB), checked as
 10^(2L−1) ≤ (p/p₀)^40 < 10^(2L+1) with p/p₀ = 50 000·p. -/
 theorem pa_equivalents_round : ∀ l : Level,
     let L := (peak l).1 / 10; let x := (peak l).2 * 50000
     10 ^ (2 * L - 1) ≤ x ^ 40 ∧ x ^ 40 < 10 ^ (2 * L + 1) := by
-  intro l; cases l <;> decide
+  intro l
+  cases l <;> decide +kernel
 
 /-- A worker's exposure: measured daily personal exposure and peak (tenths of dB), and the attenuation of the
 hearing protectors worn (tenths of dB). -/
@@ -300,13 +303,14 @@ def offenceC (r : MonthReading) (start : Date) (days : Nat) (limitsBreached : Bo
     | .calendar => days > monthSpan start
     | .thirtyDays => days > 30
 
-/-- **Finding.** A 31-day licence from 2025-01-01 is bound by art. 27 n.º 3, but breaching its limits is not the
-offence of art. 61 n.º 1 c) under the calendar reading of "um mês". -/
+/-- Finding that depends on the reading: if «um mês» is a calendar month, a 31-day licence from
+2025-01-01 is bound by art. 27 n.º 3, but breaching its limits is not the offence of art. 61 n.º 1
+c). No defect if «um mês» is 30 days (`licence_no_gap_thirty`). -/
 theorem licence_gap_calendar :
     n3Binds 31 = true ∧ offenceC .calendar ⟨2025, 1, 1⟩ 31 true = false := by decide
 
-/-- **Finding (exact set).** Under the calendar reading, binding-but-unsanctioned licences are exactly those
-longer than 30 days and no longer than the month counted from their start. -/
+/-- The exact set of that finding: under the calendar reading, the licences bound but not sanctioned
+are those longer than 30 days and no longer than the month counted from their start. -/
 theorem licence_gap_iff (s : Date) (d : Nat) :
     (n3Binds d = true ∧ offenceC .calendar s d true = false) ↔ (30 < d ∧ d ≤ monthSpan s) := by
   simp [n3Binds, offenceC]

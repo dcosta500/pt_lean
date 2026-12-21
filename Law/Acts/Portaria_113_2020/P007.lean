@@ -55,16 +55,23 @@ Triaged: none.
   (`art7A_esgotado`).
 
 ## Findings
-* Art. 6 n.º 3 reduces the minimum "com referência ao período de dois anos" for fishers who started "há menos de
-  dois anos", but n.º 2 a) still counts only days worked «nos dois anos civis anteriores à data da apresentação do
-  pedido». A fisher who started in the year of the application has no days in that window, and the pro-rata minimum
-  is still positive, so he can never qualify (`pescador_novo_no_ano_excluido`); n.º 3 only helps those who started in
-  the two prior civil years. Depends on reading the days of a) as confined to the two prior civil years also under
-  n.º 3 (the alternative, counting days up to the application, gives `pescadorEligivelAlt`).
+* `pescador_novo_no_ano_excluido`: depends on the reading. For a fisher who started «há menos de
+  dois anos», art. 6 n.º 3 reduces the minimum activity of n.º 2 a), «com referência ao período de
+  dois anos», «proporcionalmente ao tempo decorrido entre o ingresso na atividade e a data do pedido
+  de apoio». N.º 2 a) counts the days worked «nos dois anos civis anteriores à data da apresentação
+  do pedido de apoio».
+  - the days of a) are still only those of the two prior civil years: a fisher who started in the
+    year of the application has none, the reduced minimum is still positive, and he can never
+    qualify; n.º 3 only helps those who started in the two prior civil years;
+  - under n.º 3 the days count up to the application (`pescadorEligivelAlt`): that fisher can reach
+    the reduced minimum. No defect.
 
 ## Left out
-Art. 9 (applications), 13-17 and the content of the DL 159/2014 provisions cited by arts. 10-11 (not read);
-the CPA hearing of art. 10 n.º 6; electronic submission formalities of art. 12 n.º 2-3.
+Art. 7 n.º 5 and 7-A n.º 5 (forwarding of the notice); 7-A n.º 7 (budget cover); 8 n.º 2 (payment
+to the owner; see the notes); 10 n.ºs 4, 5 and 8 and 11 n.º 1 (internal procedure, form of
+acceptance); art. 9 (applications), 13-17 and the content of the DL 159/2014 provisions cited by
+arts. 10-11 (not read); the CPA hearing of art. 10 n.º 6; electronic submission formalities of
+art. 12 n.º 2-3.
 -/
 
 namespace Law.Acts.Portaria_113_2020.P007
@@ -160,8 +167,10 @@ def pescadorElegivel (diasNosDoisAnos : Nat) (inicio app : Date)
 def pescadorEligivelAlt (diasAtePedido : Nat) (inicio app : Date) : Bool :=
   atividadeMinimaOk diasAtePedido inicio app
 
-/-- Finding: a fisher who started in the application year (so with no day in the two prior civil years) after the
-first day of that year can never meet 6 n.º 2 a) even with the n.º 3 reduction. -/
+/-- Finding that depends on the reading: if the days of 6 n.º 2 a) are only those of the two prior
+civil years, a fisher who started in the year of the application, before it, has none and can never
+qualify, even with the n.º 3 reduction. No defect if the days count up to the application
+(`pescadorEligivelAlt`). -/
 theorem pescador_novo_no_ano_excluido (inicio app : Date) (b c d e : Bool)
     (hy : inicio.y = app.y) (hy2 : 2 ≤ app.y) (hm : app.m ≤ 12) (hd : app.d ≤ 31)
     (hlt : inicio.toDays < app.toDays) :
@@ -368,8 +377,9 @@ theorem compSalarial_art7_max (ss : List Stop) (t : Nat) (h : art7Conforme ss = 
   simp only [art7Conforme, Bool.and_eq_true, decide_eq_true_eq] at h
   have heq : diasCompensaveis7 ss = diasLimite7 ss := by
     unfold diasCompensaveis7 diasLimite7
-    rw [List.filter_congr (p := contada7) (q := fun s => contada7 s && !s.saude)
-      (fun x hx => by show contada7 x = (contada7 x && !x.saude); rw [hs x hx]; simp)]
+    have hfilter : ss.filter contada7 = ss.filter (fun s => contada7 s && !s.saude) :=
+      List.filter_congr (fun x hx => by simp [hs x hx])
+    rw [hfilter]
   have hle : (2150 : Int) * (diasCompensaveis7 ss : Int) ≤ 129000 := by rw [heq]; omega
   exact Int.mul_le_mul_of_nonneg_right hle (by omega)
 
