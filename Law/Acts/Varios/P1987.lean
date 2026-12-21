@@ -79,7 +79,9 @@ None.
   factor, 1560 and 1561 pupils both give 19, and in reading (B) 1320 and 1321 both give 18. In
   reading (A) it falls from 20 to 18 at 1321 pupils, and with some factors it also falls in reading
   (B): with one of 25 %, from 23 to 22 at 1321 and from 24 to 23 at 1561. No theorem encodes the
-  rounding.
+  rounding. All these values depend on reading "conjunto de X alunos" as n/X, rounded up only in the
+  result: if each started set counts, the fall disappears at 1561 pupils and, in reading (B), at
+  1321, and stays only at 1321 in reading (A).
 * Portaria 348/2017 art. 7 n.º 3 requires reporting answers not given «no prazo previsto no n.º 4 do
   artigo 3.º», but art. 3 n.º 4 sets no deadline. Only the reference is wrong: the deadline is the
   10 business days of n.º 5, which art. 3 n.º 7 calls «prazo fixado no n.º 5». No theorem (pure

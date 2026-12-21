@@ -77,7 +77,10 @@ pedestrian routes, ambulance crews, health auxiliaries)
   n.º 2 covers only arrears "vencidos e não pagos" since 2018-01-01.
 * `unpaid_band` is only arithmetic on the 144-hour clause. The hours between 96 and 144 do not stay
   unpaid: DLR 11/2021/M art. 20 n.º 4 keeps the «obrigação de prestar trabalho suplementar nos
-  termos gerais», and those terms include its payment.
+  termos gerais». Art. 2 covers dentists «vinculados por contrato de trabalho, nos termos do Código
+  do Trabalho», and by art. 268 n.º 1 of that Código (Lei 7/2009, annex) «O trabalho suplementar até
+  100 horas anuais é pago pelo valor da retribuição horária» with increases; n.º 2 does the same
+  above 100 hours.
 
 ## Findings
 * `urgency_cap_below_overtime_threshold`: DLR 11/2021/M [decreto] art. 20 n.º 2 has two numbers that
