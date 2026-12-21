@@ -59,9 +59,12 @@ Notes (not findings):
 * `socalcos13_access_vacuous`: art. 13 n.º 3 gives access to «Manutenção de socalcos» on a) and e)
   only, and e) asks for nothing without terraces. This is not a finding: e) only applies «caso
   exista» such an area, and art. 15 n.º 1 pays «por hectare», so without terraces nothing is paid.
-* `irrigated_dominates_dry`: art. 15 d) pays at least c) for every area.
-* Art. 16 n.º 2 a), c) require ELA confirmation of the surface; the same supports in art. 22 n.º 2 a), c) do not
-  (`baldio_needs_less_confirmation`). Harmless: the PGP is approved by the ELA anyway.
+* `irrigated_dominates_dry`: art. 15 n.º 1 d) pays at least c) for every area. This is not a
+  finding: c) and d) set an amount per hectare for each situation, dry and irrigated.
+* `baldio_needs_less_confirmation`: art. 16 n.º 2 a), c) require ELA confirmation of the surface,
+  and the same supports in art. 22 n.º 2 a), c) do not. This is not a finding: art. 22 n.º 1 c)
+  already requires a management plan of the baldio «aprovado pela assembleia de compartes e pela
+  ELA», so the difference in wording has no effect.
 * `relic18_capped`, `eco15_capped`: the maciços support stops at 50 ha (4 250 €), the
   ecological-structure support at 10 ha (1 040 €). This is not a finding: they are express limits of
   a support, because arts. 15 n.º 2 and 18 n.º 2 grant it for the eligible area «sujeita aos limites
@@ -484,7 +487,8 @@ theorem eco15_capped (a : Nat) (h : 1000 ≤ a) : support15 .ecoStructure a = 10
   simp [support15, tierTotal, tierGo, tiers15, topOf, nextPrev]
   omega
 
-/-- Irrigated pasture always pays at least dry pasture of the same area. -/
+/-- Irrigated pasture always pays at least dry pasture of the same area. Not a finding, because art.
+15 n.º 1 c) and d) set an amount for each. -/
 theorem irrigated_dominates_dry (a : Nat) : support15 .pastureDry a ≤ support15 .pastureIrrigated a := by
   simp only [support15, tierTotal, tierGo, tiers15, topOf, nextPrev]
   omega
@@ -528,7 +532,8 @@ def occupation22 (aid : ForestAid) (s : Surface) : Bool :=
   | .corridors => s.inCorridorNetwork && s.confirmedByELA && 50 ≤ s.area
   | .renaturalization => s.confirmedByELA && 50 ≤ s.area
 
-/-- Art. 22 n.º 2 is never stricter than art. 16 n.º 2, and is strictly weaker for a) and c). -/
+/-- Art. 22 n.º 2 is never stricter than art. 16 n.º 2, and is strictly weaker for a) and c). Not a
+finding, because art. 22 n.º 1 c) already requires the ELA to approve the plan. -/
 theorem baldio_needs_less_confirmation :
     (∀ a s, occupation16 a s = true → occupation22 a s = true) ∧
     occupation16 .diversity ⟨50, true, false, 0, 0, 0, false⟩ = false ∧

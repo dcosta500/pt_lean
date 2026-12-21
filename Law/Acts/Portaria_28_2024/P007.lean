@@ -29,8 +29,10 @@ anexos II, III, IV, V, VI; DL 103/2023 anexo II (the Regime) art. 27.º n.º 4 a
 * Anexo III "função linear, na proporção direta ou indireta": read as the linear interpolation between the edge of
   the acceptable variation (0 %) and the edge of the expected interval (100 %), on whichever side the result falls.
   Bounds are assumed ordered `vMin < eMin ≤ eMax < vMax`.
-* Art. 6 n.º 3: redistributing weight "na direta proporção" is the same as scoring the dimension by the weighted
-  average of its available indicators times the dimension's total weight (`dimensionScore`).
+* Art. 6 n.º 3: redistributing weight "na direta proporção" is the same as scoring the dimension by
+  the weighted average of its available indicators times the dimension's total weight
+  (`dimensionScore`). A dimension with no available indicator scores 0: a choice of the model,
+  because the text has no rule for it (see Findings).
 * Art. 6 n.º 4: "arredondado às décimas" read as round half up.
 * Art. 10 n.º 3: the proportion is CRI-SU hours over the worker's normal weekly hours (input); amount floored to the
   cent (not stated). n.º 4: the monthly average is the sum of the weeks' hours over the number of weeks.
@@ -45,10 +47,13 @@ anexos II, III, IV, V, VI; DL 103/2023 anexo II (the Regime) art. 27.º n.º 4 a
   `audit_after_apuramento`). Tight but not contradictory: noted.
 
 ## Findings
-* `ide_gap_single_indicator_dimension` / `efficiency_missing_caps_ide`: art. 6 n.º 3 redistributes a missing
-  indicator's weight «pelos restantes indicadores da mesma dimensão»; in anexo II the «Eficiência» dimension has a
-  single indicator (9 %). If it cannot be collected for reasons not attributable to the CRI-SU there are no
-  remaining indicators, the rule cannot operate, and a perfect team reaches at most 91,0.
+* Art. 6 n.º 3 shares a missing indicator's weight «pelos restantes indicadores da mesma dimensão»,
+  but in anexo II the «Eficiência» dimension has a single indicator (9 %). If it cannot be collected
+  for reasons not attributable to the CRI-SU there are no remaining indicators, and the rule has
+  nobody to give the weight to. The portaria does not say what happens then: neither that the weight
+  is lost nor that the scale is redone without it. The model gives the dimension 0
+  (`ide_gap_single_indicator_dimension`), and `efficiency_missing_caps_ide` shows only what that
+  choice does.
 
 ## Notes (not findings)
 * `doctor_full_ide_exceeds_cap`, `pilot_doctor_full_ide_exceeds_cap`: the care-integration
@@ -146,7 +151,10 @@ def weightedSum : List Indicator → Q
     | some a => Q.add (Q.scale i.weight a) (weightedSum is)
     | none => weightedSum is
 
-/-- Source: Portaria 28/2024 [decreto] art. 6 n.º 3 (vigor 1900-01-01). Score of one dimension (in points): the weight of a missing indicator is split over the remaining indicators of the same dimension in proportion to their weights, i.e. total weight × weighted average of the available ones. With no available indicator there is nobody to receive the weight and the dimension scores 0. -/
+/-- Source: Portaria 28/2024 [decreto] art. 6 n.º 3 (vigor 1900-01-01). Score of one dimension (in
+points): the weight of a missing indicator is split over the others in proportion to their weights,
+i.e. total weight × weighted average of the available ones. With none available the text has no
+rule, and the 0 is a choice of the model. -/
 def dimensionScore (d : List Indicator) : Q :=
   let s := weightedSum d
   if availWeight d = 0 then Q.zero
@@ -180,13 +188,13 @@ def annexIIDims (missing : List (Nat × Nat)) (a : Q) : List (List Indicator) :=
 scores 100,0. -/
 theorem access_missing_redistributed : ideTenths (annexIIDims [(0, 1)] Q.one) = 1000 := by decide
 
-/-- **Finding.** If the only «Eficiência» indicator cannot be collected (not the team's fault), art. 6 n.º 3 has
-no remaining indicator of that dimension to receive its 9 %, and a team that attains everything else reaches only
-91,0. -/
+/-- What the 0 chosen by the model does when the only «Eficiência» indicator is missing: a team that
+attains everything else gets 91,0. Not a finding, because the portaria does not say that the weight
+is lost. -/
 theorem efficiency_missing_caps_ide : ideTenths (annexIIDims [(2, 0)] Q.one) = 910 := by decide
 
-/-- **Finding (general form).** In any dimension whose indicators are all missing, the dimension's weight is
-lost from the IDE. -/
+/-- **Finding.** In a dimension whose only indicator is missing, art. 6 n.º 3 has no remaining
+indicator to receive the weight. The 0 is the model's choice; the text gives no rule. -/
 theorem ide_gap_single_indicator_dimension (w : Nat) :
     dimensionScore [⟨w, none⟩] = Q.zero := by
   simp [dimensionScore, availWeight]

@@ -21,7 +21,7 @@ import Law.Civil.GeralObrigacoes
 * [anexo] 118 (conselheiro de orientação profissional career access; stage grade ≥ 14).
 * [anexo] 121 (técnico contabilista: 1.ª classe access).
 
-Nothing triaged.
+No article is left out whole.
 
 ## Data taken from outside the batch (read from the DB in this session)
 * Art. 105 [anexo] (IRT careers: inspector superior; transitional inspector técnico / inspector-adjunto) and
@@ -44,19 +44,25 @@ Nothing triaged.
 * Art. 115 n.º 2: rest on day `r` is timely iff `work < r ≤ work + 8`.
 
 ## Findings
-* Art. 115 n.º 2 [anexo]: «Quando ocorra o circunstancialismo previsto no artigo anterior» — the preceding
-  article (114, training) describes no circumstance; the circumstance (work at night, on rest days or holidays)
-  is in n.º 1 of art. 115 itself. Read literally, the compensation and the equal-rest-within-8-days rule never
-  trigger (`art115_literal_never_triggers`, versus `art115_intended_triggers`). Depends on reading "artigo
-  anterior" literally rather than as "número anterior".
+* Art. 115 n.º 2 [anexo]: wrong reference. «Quando ocorra o circunstancialismo previsto no artigo
+  anterior» says «artigo anterior» for «número anterior»: the preceding article (114, training)
+  describes no circumstance, and the one meant (work at night, on rest days or holidays) is in n.º 1
+  of art. 115 itself. It is a writing error with no effect: the compensation and the equal rest
+  within 8 days apply in the case of n.º 1 (`art115_intended_triggers`).
+  `art115_literal_never_triggers` only illustrates the letter of the reference.
 
 ## Notes (not findings)
-* Art. 2 n.º 1–9, 15 (individual transfers) and n.º 16 (reference to DL 353-A/89 art. 18 n.º 2–3), 17
-  (organisational) carry no further decidable rule beyond what is encoded.
 * Art. 2 n.º 18 gives effect from 2005-10-01, before the diploma's own publication (`art2_18_retroactive`).
 * Art. 31 n.º 4 limits expenses to members outside the regional administration, but n.º 5 grants the attendance
   fee to all members.
-* Art. 111 n.º 2 ("em função do número de vagas") and art. 113 n.º 1, 7 (stage regulation) are left out.
+
+## Left out
+[decreto] Art. 2 n.os 1 to 9 and 15 (individual transfers), 16 (reference to DL 353-A/89 art. 18
+n.os 2 and 3) and 17 (organisational). [anexo] Art. 31 n.º 1 (role of the CCCT), art. 95 n.os 2 and
+3 (status of the president, appointment of the vogais), art. 96 n.os 1 and 3 (competences), art. 107
+n.os 1 and 3 and art. 110 n.º 1 (entry under the general law, optional paper), art. 111 n.os 1 and 2
+(stage required, number of vacancies), art. 113 n.os 1, 3 and 5 to 7 (stage regulation, appointment
+and pay) and art. 121 n.º 3 (pay scale of DLR 6/2001/A).
 -/
 
 namespace Law.Acts.DRR_2_2007_A.P007
@@ -205,10 +211,12 @@ def art115Entitled (trigger : Bool → Bool → Bool) (serviceNeed nightOrRestOr
 def art115RestTimely (workDay restDay : Date) : Bool :=
   decide (workDay < restDay) && decide (restDay ≤ workDay.addDays 8)
 
-/-- Literal reading ("artigo anterior" = art. 114): n.º 2 never applies. -/
+/-- The letter of the reference («artigo anterior» = art. 114, which describes no circumstance).
+Only an illustration of the wrong reference: n.º 2 does apply, in the case of n.º 1. -/
 theorem art115_literal_never_triggers (a b : Bool) : art115Entitled art114Circumstance a b = false := rfl
 
-/-- Intended reading (n.º 1): it applies to night or rest-day work required by the service. -/
+/-- With the reference corrected to n.º 1, n.º 2 applies to night or rest-day work required by the
+service. -/
 theorem art115_intended_triggers : art115Entitled art115Circumstance true true = true := rfl
 
 /-! ## Art. 118 — conselheiro de orientação profissional -/

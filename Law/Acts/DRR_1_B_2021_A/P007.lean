@@ -55,12 +55,15 @@ Text: DB consolidated version (vigor 1900-01-01 for arts. 4–13, 2021-01-16 for
   island (`two_concelho_island_extends`).
 
 ## Findings
-* Art. 10 n.º 2 does not incorporate the art. 9 n.º 2 measures (contrast art. 11 n.º 2 «Para além das medidas
-  previstas nos artigos 9.º e 10.º»), so on the literal reading a medium-risk concelho is less restricted than a
-  low-risk one: take-away and delivery may run after 22:00 (`medium_takeaway_after_22_finding`), the public may
-  attend sports events (`medium_sports_audience_finding`), dance venues may open until 20:00
-  (`medium_dance_venue_finding`). Depends on reading art. 10 n.º 2 as exhaustive (`Cumulation.literal`); under the
-  implied reading the anomaly disappears (`implied_reading_monotone`).
+* Art. 10 n.º 2 (depends on the reading) does not say whether its measures add to those of art. 9
+  n.º 2, unlike art. 11 n.º 2 («Para além das medidas previstas nos artigos 9.º e 10.º»). If the
+  list of art. 10 n.º 2 is exhaustive (`Cumulation.literal`), a medium-risk concelho is less
+  restricted than a low-risk one: take-away and delivery may run after 22:00
+  (`medium_takeaway_after_22_finding`), the public may attend sports events
+  (`medium_sports_audience_finding`), dance venues may open until 20:00
+  (`medium_dance_venue_finding`). If art. 10 presupposes the measures of the lower level
+  (`Cumulation.implied`), as the growing risk levels suggest, the defect disappears
+  (`implied_reading_monotone`).
 
 ## Left out
 * Art. 4 n.º 4 (secrecy, «punível nos termos da lei»): no frame in the text.
@@ -412,28 +415,32 @@ theorem commercial_closing_matches_curfew (w : Bool) (h : Nat) (hh : 5 ≤ h) :
 
 /-! ### Finding: medium risk is laxer than low risk on the literal reading -/
 
-/-- Take-away/delivery: closed at 22:00 in low and high risk, unrestricted in medium risk. -/
+/-- Finding (depends on the reading): if the list of art. 10 n.º 2 is exhaustive, take-away and
+delivery close at 22:00 in low and high risk and are unrestricted in medium risk. -/
 theorem medium_takeaway_after_22_finding :
     restaurantMayServe .literal .low .takeAway 23 = false ∧
     restaurantMayServe .literal .medium .takeAway 23 = true ∧
     restaurantMayServe .literal .high .takeAway 23 = false := by
   decide
 
-/-- Sports audiences: forbidden in low and high risk, allowed in medium risk. -/
+/-- Finding (depends on the reading, as above): sports audiences are forbidden in low and high risk
+and allowed in medium risk. -/
 theorem medium_sports_audience_finding :
     sportsAudienceAllowed .literal .low 100 = false ∧
     sportsAudienceAllowed .literal .medium 100 = true ∧
     sportsAudienceAllowed .literal .high 100 = false := by
   decide
 
-/-- Dance venues: closed in low and high risk, open until 20:00 in medium risk. -/
+/-- Finding (depends on the reading, as above): dance venues are closed in low and high risk and
+open until 20:00 in medium risk. -/
 theorem medium_dance_venue_finding :
     danceVenueMayOpen .literal .low 18 = false ∧
     danceVenueMayOpen .literal .medium 18 = true ∧
     danceVenueMayOpen .literal .high 18 = false := by
   decide
 
-/-- Under the implied reading every restaurant/dance/sports permission is monotone in the risk class. -/
+/-- If medium risk also carries the art. 9 measures, every restaurant/dance/sports permission is
+monotone in the risk class and the defect disappears. -/
 theorem implied_reading_monotone (r s : Risk) (hr : r.rank ≤ s.rank) (sv : Service) (h a : Nat) :
     (restaurantMayServe .implied s sv h = true → restaurantMayServe .implied r sv h = true) ∧
     (danceVenueMayOpen .implied s h = true → danceVenueMayOpen .implied r h = true) ∧
