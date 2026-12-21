@@ -36,13 +36,15 @@ import Law.Common
   n.º 2 is encoded exactly (25 %, in units of 10⁻⁵ cent via `Law.scaled`).
 
 ## Findings
-* Art. 16 n.º 2: «satisfaçam uma das seguintes condições» with b) («caso a entidade disponha de ambulâncias do Tipo A»)
-  and c) («ser Médico ou Enfermeiro, caso a entidade disponha de ambulâncias do Tipo C»). Read literally, an entity with
-  both type A and type C ambulances may appoint a fleet manager who satisfies only b) (crew member, not a doctor or
-  nurse), while an entity with only type C must appoint a doctor or nurse: adding a type A ambulance relaxes the
-  requirement for the type C fleet (`art16_adding_typeA_relaxes`). Depends on reading "uma das" as "any one alínea whose
-  fleet premise holds"; under the cumulative reading (`eligibleCumulative`) the anomaly disappears
-  (`art16_cumulative_monotone_example`).
+* Art. 16 n.º 2 (depends on the reading): «satisfaçam uma das seguintes condições» with b) («caso a
+  entidade disponha de ambulâncias do Tipo A») and c) («ser Médico ou Enfermeiro, caso a entidade
+  disponha de ambulâncias do Tipo C»).
+  - If any one alínea whose fleet premise holds is enough (`eligibleLiteral`), an entity with both
+    type A and type C ambulances may appoint a fleet manager who satisfies only b) (crew member, not
+    a doctor or nurse), while an entity with only type C must appoint a doctor or nurse: adding a
+    type A ambulance relaxes the requirement for the type C fleet (`art16_adding_typeA_relaxes`).
+  - If every alínea whose premise holds must be met (`eligibleCumulative`), the defect disappears
+    (`art16_cumulative_monotone_example`).
 
 ## Notes (not findings)
 * Art. 16 n.º 2 lists no condition for a fleet that has neither VDTD-only nor type A nor type C ambulances (e.g. type B
@@ -291,8 +293,9 @@ def eligibleCumulative (lei12_97 : Bool) (f : Fleet) (c : Candidate) : Bool :=
     (f.onlyVDTD || f.typeA || f.typeC) &&
     (!f.typeA || c.socorroCrew) && (!f.typeC || c.doctorOrNurse))
 
-/-- Finding: a type C fleet must appoint a doctor or nurse, but the same fleet plus a type A ambulance may appoint a
-crew member who is neither. -/
+/-- Finding (depends on the reading): if one alínea is enough, a type C fleet must appoint a doctor
+or nurse, but the same fleet plus a type A ambulance may appoint a crew member who is neither. Under
+`eligibleCumulative` it may not. -/
 theorem art16_adding_typeA_relaxes :
     let c : Candidate := ⟨true, 3, true, false⟩
     eligibleLiteral false ⟨false, false, false, true⟩ c = false ∧

@@ -54,13 +54,17 @@ Triaged: none.
 * 35 n.º 2 adds nothing for annual disciplines whose final grade is the CAF (`n2_redundante_anual`).
 
 ## Findings
-* 36 n.º 5 vs n.º 6. n.º 5: «o aluno pode repetir a frequência da disciplina ... ou, ainda, requerer prova de
-  equivalência à frequência, nos casos em que a situação ocorra no ano terminal»; n.º 6, for «os casos referidos nos
-  números anteriores»: «pode repetir a frequência ... exceto quando se tratar de ano terminal». Whether the terminal-
-  year clause of n.º 5 qualifies only the prova or both options, n.º 5 and n.º 6 give opposite answers on repetition
-  in some case (`art36_n5_n6_conflito_qualquer_leitura`); under the second reading they disagree on every case
-  (`art36_n5_n6_opostos_leitura_ambas`). n.º 2 (annual disciplines, whose only year is terminal) allows repetition
-  that n.º 6 excludes (`art36_n2_n6_conflito`). Depends on n.º 6 «números anteriores» covering n.º 2 and n.º 3/5.
+* 36 n.os 2, 5 and 6 (depends on the reading). n.º 5: «o aluno pode repetir a frequência da
+  disciplina ... ou, ainda, requerer prova de equivalência à frequência, nos casos em que a situação
+  ocorra no ano terminal»; n.º 6, on the «casos referidos nos números anteriores»: «pode repetir a
+  frequência ... exceto quando se tratar de ano terminal».
+  - If n.º 6 also covers the cases of n.os 2 and 5 and no number prevails, n.º 5 and n.º 6 give
+    opposite answers on repetition in some case, whether the terminal-year clause of n.º 5 qualifies
+    only the prova or both options (`art36_n5_n6_conflito_qualquer_leitura`); if it qualifies both,
+    they disagree on every case (`art36_n5_n6_opostos_leitura_ambas`). n.º 2 (annual disciplines,
+    whose only year is terminal) allows the repetition that n.º 6 excludes (`art36_n2_n6_conflito`).
+  - If n.º 6 is the special rule that gives n.os 2 and 5 their final shape, it has the last word on
+    the terminal year and the defect disappears. No definition encodes that second reading.
 
 ## Left out
 The anexo VI substitution table, anexo VII list of provas and components, anexo VIII PEA procedures (not in the
@@ -404,7 +408,10 @@ def notaSeBeneficia (anterior : Option Nat) (nova : Nat) : Option Nat :=
   | none => some nova
   | some a => some (if a < nova then nova else a)
 
-/-! ### Finding: repetition permission, 36 n.º 2 / n.º 5 vs n.º 6 -/
+/-! ### Finding (depends on the reading): repetition permission, 36 n.º 2 / n.º 5 vs n.º 6
+
+The theorems compare the numbers as rules of equal rank. If n.º 6 is the special rule, it decides
+the terminal year and there is no conflict. -/
 
 /-- Readings of the terminal-year clause in 36 n.º 5. -/
 inductive LeituraN5 where
@@ -435,7 +442,8 @@ theorem art36_n5_n6_conflito_qualquer_leitura (l : LeituraN5) :
 theorem art36_n5_n6_opostos_leitura_ambas (t : Bool) : n5PermiteRepetir .ambas t ≠ n6PermiteRepetir t := by
   cases t <;> decide
 
-/-- An annual discipline's only year is its terminal year: n.º 2 permits, n.º 6 forbids. -/
+/-- An annual discipline's only year is its terminal year: n.º 2 permits and n.º 6, if it covers
+that case and does not prevail, forbids. -/
 theorem art36_n2_n6_conflito : n2PermiteRepetir = true ∧ n6PermiteRepetir true = false := by decide
 
 /-! ## Art. 39 — class council -/

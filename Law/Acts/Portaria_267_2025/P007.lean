@@ -53,11 +53,15 @@ n.º 4). Triaged: none.
   (`reducao_cliff`).
 
 ## Findings
-* 22 n.º 2 m) and n) restate the 14 n.º 4 / n.º 1 f) conditions as obligations of every beneficiary, without the
-  exemptions of 14 n.º 5 (e.g. reservoir creation), n.º 9 (regadios coletivos tradicionais need no drought plan) and
-  n.º 1 f) «quando aplicável». An operation eligible under art. 14 is then in breach of 22 n.º 2 from the outset
-  (`tradicional_elegivel_mas_viola_22n`, `reservatorio_elegivel_mas_viola_22m`). Depends on reading 22 n.º 2 as
-  applying to all beneficiaries literally (it says «os beneficiários dos apoios constantes na presente portaria»).
+* 22 n.º 2 m) and n) (depends on the reading) restate the 14 n.º 4 / n.º 1 f) conditions as
+  obligations, without the exemptions of 14 n.º 5 (e.g. reservoir creation), n.º 9 (regadios
+  coletivos tradicionais need no drought plan) and n.º 1 f) «quando aplicável».
+  - If they bind every beneficiary («os beneficiários dos apoios constantes na presente portaria»),
+    an operation eligible under art. 14 thanks to an exemption is in breach of 22 n.º 2 if it stays
+    as it was approved (`cumpre22_2lmnOp`, `tradicional_elegivel_mas_viola_22n`,
+    `reservatorio_elegivel_mas_viola_22m`).
+  - If they only keep up the conditions of art. 14 as they applied to the operation, the exemptions
+    still hold and the defect disappears. No definition encodes that second reading.
 
 ## Left out
 Anexo I (eligible expenses list) and anexo II (reduction grid), cited by 9/16 n.º 1 and 29 n.º 2; the purely
@@ -354,7 +358,9 @@ def opTradicional : Op14 :=
     reutilizacaoARTratadas := false, semRelacaoConsumo := false, criaOuExpandeReservatorio := false,
     impactoSignificativo := false }
 
-/-- FINDING: eligible under 14 n.º 9, yet in breach of 22 n.º 2 n) from the outset. -/
+/-- Finding (depends on the reading): eligible under 14 n.º 9, yet in breach of 22 n.º 2 n) if that
+obligation binds every beneficiary. If it only keeps up the conditions that art. 14 applied, the
+defect disappears. -/
 theorem tradicional_elegivel_mas_viola_22n :
     elegivel14 none opTradicional = true ∧ cumpre22_2lmnOp opTradicional = false := by decide
 
@@ -365,7 +371,9 @@ def opReservatorio : Op14 :=
     melhoriaRegaExistente := false, massaAguaInferiorBom := true, reducaoEfetiva := 0,
     criaReservatorio := true, criaOuExpandeReservatorio := true }
 
-/-- FINDING: exempt from 14 n.º 4 by n.º 5 b), yet in breach of 22 n.º 2 m). -/
+/-- Finding (depends on the reading): exempt from 14 n.º 4 by n.º 5 b), yet in breach of 22 n.º 2 m)
+if that obligation binds every beneficiary. If it only keeps up the conditions that art. 14 applied,
+the defect disappears. -/
 theorem reservatorio_elegivel_mas_viola_22m :
     elegivel14 none opReservatorio = true ∧ cumpre22_2lmnOp opReservatorio = false := by decide
 
