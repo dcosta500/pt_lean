@@ -48,11 +48,17 @@ import Law.Common
   decorridos" and n.º 3 "cada ano ou fracção" are inputs (n.º 3 counts a started year as a whole one).
 
 ## Findings
-* DL 21-A/1998 art. 5 n.º 4: «será este apurado pela média aritmética dos dois montantes que mais se aproximarem».
-  When the three amounts are distinct and the middle one is equidistant from the other two (e.g. 0, 10, 20), two
-  pairs are equally close and their means differ (5 vs 15): the rule does not determine the value
-  (`arbitral_undetermined_equidistant`, `arbitral_undetermined_example`). Depends on reading "os dois montantes que
-  mais se aproximarem" as the pair at the smallest mutual distance, with no tie-break in the text.
+* `arbitral_undetermined_equidistant`, `arbitral_undetermined_example` (depend on the reading): DL
+  21-A/1998 art. 5 n.º 4 has the value «apurado pela média aritmética dos dois montantes que mais se
+  aproximarem», and does not provide for a middle amount at the same distance from the other two (0,
+  10 and 20: two pairs are equally close, with means 5 and 15). By art. 15 n.º 2, «Em tudo quanto o
+  presente diploma for omisso aplica-se, subsidiariamente e com as devidas adaptações», the Código
+  das Expropriações. If the rule of the present one is applied (Lei 168/1999, anexo, art. 49 n.º 2),
+  «o laudo intermédio» counts, «se as diferenças entre ele e cada um dos restantes forem iguais»,
+  and the defect disappears. But art. 15 n.º 3 keeps for this act the precepts of the Code of 1991
+  (DL 438/91, the one of n.º 1), «salvo os que se referem ao cálculo da indemnização». If that Code
+  had no such rule, the value stays undetermined. Its text is not in the DB, and it is not known
+  whether it had the same rule.
 
 ## Notes (not findings)
 * DL 21-A/1998 art. 5: the two branches of n.º 4 agree when two amounts coincide (that pair is the closest one), so
@@ -221,10 +227,11 @@ def closestPairSums (a b c : Int) : List Int :=
 inductive ArbitralOutcome | value (twice : Int) | undetermined
   deriving DecidableEq, Repr
 
-/-- Source: DL 21-A/1998 [corpo] art. 5 n.º 4 (vigor 1900-01-01). Decision of the three-expert commission on a
-concrete value: the majority value if two experts agree; otherwise the arithmetic mean of the two closest amounts
-(undetermined if two different pairs are equally close). n.º 1: three experts, one per party, the third (chair)
-named by the president of the Relação de Évora failing agreement. -/
+/-- Source: DL 21-A/1998 [corpo] art. 5 n.º 4 (vigor 1900-01-01). Decision of the three-expert
+commission on a concrete value: the majority value if two experts agree; otherwise the mean of the
+two closest amounts (`undetermined` by n.º 4 alone if two different pairs are equally close). n.º 1:
+one expert per party, the third (chair) named by the president of the Relação de Évora failing
+agreement. -/
 def arbitralOutcome (a b c : Int) : ArbitralOutcome :=
   if a = b ∨ a = c then .value (2 * a)
   else if b = c then .value (2 * b)
@@ -232,7 +239,9 @@ def arbitralOutcome (a b c : Int) : ArbitralOutcome :=
     | s :: rest => if rest.all (· == s) then .value s else .undetermined
     | [] => .undetermined
 
-/-- Finding: three distinct amounts with the middle one equidistant leave the value undetermined. -/
+/-- Finding (depends on the reading): art. 5 n.º 4 alone gives no value when the middle one of three
+distinct amounts is equidistant from the others. There is no defect if art. 15 n.º 2 brings the rule
+of the «laudo intermédio» (Lei 168/1999, anexo, art. 49 n.º 2). -/
 theorem arbitral_undetermined_equidistant (a : Int) (d : Nat) (hd : 0 < d) :
     arbitralOutcome a (a + d) (a + 2 * d) = .undetermined := by
   have h1 : dist a (a + d) = d := by simp [dist]; omega
@@ -246,6 +255,7 @@ theorem arbitral_undetermined_equidistant (a : Int) (d : Nat) (hd : 0 < d) :
   simp [hne1, hne2, hm, h2d]
   omega
 
+/-- Finding (depends on the reading, as the previous one): the amounts 0, 10 and 20. -/
 theorem arbitral_undetermined_example : arbitralOutcome 0 10 20 = .undetermined := by decide +kernel
 
 /-- The majority branch agrees with the closest-pair rule: two equal amounts are the closest pair, and their mean
