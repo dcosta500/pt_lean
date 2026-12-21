@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 81/2013 (novo regime do exercício da atividade pecuária, NREAP) — batch 013
 
-Articles formalized (context `decreto`): 1, 2, 3, 5, 9, 14, 20, 21, 22, 23, 24, 25, 27, 29, 30, 32, 35, 36, 38.
+## Articles formalized (context `decreto`)
+1, 2, 3, 5, 9, 14, 20, 21, 22, 23, 24, 25, 27, 29, 30, 32, 35, 36, 38.
 Nothing triaged.
 
 ## Modelling choices and readings
@@ -49,19 +50,21 @@ Nothing triaged.
   textually tied to classes 1–2).
 
 ## Findings
-* `composting_500_unclassified`, `biogas_100_unclassified`: art. 3 n.º 4 sends composting units "com capacidade
-  instalada superior a 500 m3" and biogas units "com capacidade superior a 100 m3" to the class 1 procedure, and
-  "as unidades com capacidade inferior aos valores referidos" to class 2; a unit of exactly 500 m³ (composting) or
-  100 m³ (biogas) falls in neither, so n.º 4 assigns it no procedure. Depends on reading "superior"/"inferior"
-  strictly (their ordinary meaning); "igual ou inferior" in b) would close it.
-* `tacit_literal_preempts_n2`, `no_tacit_without_coord_opinion`: art. 20 n.º 7 deems a consulted entity to have
-  pronounced favourably when no express opinion reaches the coordinator "no prazo previsto no n.º 3". The n.º 3
-  period (20 days from submission) is the coordinator's own period for its preparatory opinion, not the entity's
-  40-day period of n.º 2 (from receipt of the file). Read literally: (i) an opinion delivered within n.º 2's 40
-  days but after day 20 from submission is overridden by a deemed favourable one (and under art. 9 n.º 2 an
-  unfavourable opinion is binding only if delivered "no prazo legalmente previsto"); (ii) where n.º 3 does not
-  apply (no preparatory coordinator opinion) there is no period at all, so no tacit favourable opinion ever arises.
-  Depends on reading "n.º 3" as written in the DB text (intended reference very likely n.º 2).
+* `composting_500_unclassified`, `biogas_100_unclassified`: art. 3 n.º 4 sends composting units «com
+  capacidade instalada superior a 500 m3» and biogas units «com capacidade superior a 100 m3» to the
+  class 1 procedure, and «As unidades com capacidade inferior aos valores referidos na alínea
+  anterior» to class 2. A unit of exactly 500 m³ (composting) or 100 m³ (biogas) falls in neither,
+  so n.º 4 assigns it no procedure. Both words leave out the exact value, and no other number of
+  art. 3 assigns it; "igual ou inferior" in b) would close the gap. The DB does not transcribe
+  Annex I.
+* Art. 20 n.º 7: a consulted entity is deemed to have pronounced favourably when no express opinion
+  reaches the coordinator «no prazo previsto no n.º 3». The n.º 3 period (20 days from submission)
+  is the coordinator's own, for its preparatory opinion; the entity's period is that of n.º 2 (40
+  days from receipt of the file). Only the wrong reference, to n.º 3 instead of n.º 2, is claimed.
+  Two effects of the words as written are not claimed, because only the period of n.º 2 belongs to
+  the entity: that an opinion given within the 40 days is replaced by a deemed favourable one
+  (`tacit_literal_preempts_n2`), and that no tacit favourable opinion ever arises where n.º 3 does
+  not apply (`no_tacit_without_coord_opinion`).
 
 ## Left out
 Art. 1 n.º 1, 2, 5–8 (object, delegations to portarias); art. 2 definitions other than b), y), z); art. 3 n.º 2,
@@ -279,9 +282,10 @@ def tacitFavourableN2 (receipt suspended : Nat) (delivered : Option Nat) : Bool 
   | none => true
   | some d => receipt + 40 + suspended < d
 
-/-- Finding: whenever the file reaches the entity no earlier than submission, the n.º 3 period ends strictly
-before the n.º 2 period, so an opinion delivered on day `submission + 21` is timely under n.º 2 but is replaced
-by a deemed favourable one under n.º 7 as written. -/
+/-- Finding: art. 20 n.º 7 cites the period of n.º 3, the coordinator's own, where it means that of
+n.º 2. With the number as written, an opinion delivered on day `submission + 21` would be timely
+under n.º 2 and yet replaced by a deemed favourable one. Only the wrong reference is claimed, not
+that effect. -/
 theorem tacit_literal_preempts_n2 (s r susp : Nat) (h : s ≤ r) :
     entityDeadline false r susp = some (r + 40 + susp) ∧ s + 21 ≤ r + 40 + susp ∧
     tacitFavourableLiteral true .autorizacao false s (some (s + 21)) = true ∧
@@ -290,8 +294,9 @@ theorem tacit_literal_preempts_n2 (s r susp : Nat) (h : s ≤ r) :
   · simp [tacitFavourableLiteral, coordOpinionDeadline, halved]
   · simp [tacitFavourableN2]; omega
 
-/-- Finding: where the entity's opinion does not depend on a coordinator opinion, n.º 7 as written never yields a
-tacit favourable opinion, even if the entity never answers. -/
+/-- Not claimed as a finding: with the wrong number of n.º 7 as written, no tacit favourable opinion
+would arise where the entity's opinion does not depend on a coordinator opinion, even if the entity
+never answers. The period meant is that of n.º 2. -/
 theorem no_tacit_without_coord_opinion (p : Proc) (ccdr : Bool) (s : Nat) (d : Option Nat) :
     tacitFavourableLiteral false p ccdr s d = false := rfl
 

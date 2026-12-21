@@ -47,6 +47,12 @@ All articles are in [anexo3] (the republished DL 172/2006 regime), all `vigor 19
   eficiente") are `Bool` inputs.
 
 ## Notes (not findings)
+* Withdrawn as a finding: art. 20 n.º 3 releases the caução when the exploration starts and forfeits
+  it when it does not start in time, while art. 20-B n.º 7 releases it already «Com a emissão da
+  licença de exploração», which comes before the start (20-B n.º 1). DL 15/2022 art. 305 d) repealed
+  «O Decreto-Lei n.º 172/2006, de 23 de agosto, na sua redação atual», which this anexo republishes.
+  The database still prints the republication as in force. `caucao_release_vs_forfeit` stays as a
+  property of the old text.
 * Art. 27-B n.º 4 says "Decorrido o prazo previsto no artigo anterior", but the 30-day refusal period is in
   n.º 3 of the same article (art. 27-A has no such period); read as n.º 3.
 * Art. 27-B n.º 6 cites "alíneas b), c) e d) do número anterior", but n.º 5 has only a)–c); and art. 27-B
@@ -57,12 +63,7 @@ All articles are in [anexo3] (the republished DL 172/2006 regime), all `vigor 19
 * Art. 34 n.º 1 allows another award procedure for the RNT; art. 38 n.º 1 requires a public tender for the RND.
 
 ## Findings
-* Art. 20 n.º 3 releases the caução "na data de início da exploração" and forfeits it when exploration does not
-  start in time; art. 20-B n.º 7 releases it already "com a emissão da licença de exploração", which precedes
-  the start (20-B n.º 1). A holder who obtains the exploitation licence but never starts operating within the
-  deadline has its caução released under 20-B n.º 7, yet art. 20 n.º 3 and art. 24 n.º 1 b)/n.º 2 order it to
-  be forfeited (`caucao_release_vs_forfeit`). Depends on reading «início da exploração» as an event after (and
-  distinct from) the issue of the exploitation licence.
+None.
 
 ## Left out
 Pure duties without a decidable test (art. 20 n.º 1 b), c), f)–h), k)–n), p)), art. 27-A n.os 1–5 and 7
@@ -158,8 +159,10 @@ theorem art20_release_forfeit_exclusive (h : LicenceHistory) (t : Nat) :
     ¬ (releasedArt20 h t = true ∧ forfeitArt20 h t = true) := by
   cases hs : h.explStartDay <;> simp_all [releasedArt20, forfeitArt20, startedInTime]
 
-/-- Finding: an exploitation licence issued before the start deadline, with no start of exploration, leaves the
-caução released under art. 20-B n.º 7 while art. 20 n.º 3 orders its forfeiture after the deadline. -/
+/-- Not a finding, because DL 15/2022 art. 305 d) repealed the republished DL 172/2006. In the old
+text, an exploitation licence issued before the start deadline, with no start of exploration, leaves
+the caução released under art. 20-B n.º 7 while art. 20 n.º 3 orders its forfeiture after the
+deadline. -/
 theorem caucao_release_vs_forfeit (h : LicenceHistory) (l t : Nat)
     (hl : h.explLicenceDay = some l) (hle : l ≤ h.startDeadline)
     (hns : h.explStartDay = none) (ht : t > h.startDeadline) :

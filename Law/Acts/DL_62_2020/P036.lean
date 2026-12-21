@@ -36,12 +36,14 @@ Triaged: none.
   released (`caucao_never_released_after_grantor_rescission`).
 
 ## Findings
-* Base XXXVII n.º 4: "observar-se-á ... o processo de sanação do incumprimento previsto nos n.os 4 e 5 da base xiii".
-  Base XIII (read in this session) is about the concessionaire's shares and has only four numbers; its n.º 4 is
-  the communication of share encumbrances, and there is no n.º 5. Read literally, the cure procedure before a
-  sequestro points at nothing, so no cure notice is required; the cure procedure of Base XLII n.os 4 and 5 (to which
-  Base XLIII n.º 4 correctly refers as "n.os 4 e 5 da base anterior") was probably meant. Theorems
-  `baseXIII_has_no_n5`, `sequestro_cure_readings_differ`.
+* Base XXXVII n.º 4: «observar-se-á, com as devidas adaptações, o processo de sanação do
+  incumprimento previsto nos n.os 4 e 5 da base xiii». Base XIII (read in this session) is about the
+  concessionaire's shares and has only four numbers; its n.º 4 is the communication of share
+  encumbrances, and there is no n.º 5 (`baseXIII_has_no_n5`). The cure procedure is in Base XLII
+  n.os 4 and 5, to which Base XLIII n.º 4 correctly refers as "n.os 4 e 5 da base anterior", and
+  anexo III Base XXXVII n.º 4 cites «base xlii». Only the wrong reference is claimed. That a
+  sequestro needs no notice to cure is not claimed: it is the literal result of the wrong number
+  (`sequestro_cure_readings_differ`), and only Base XLII gives n.º 4 a meaning.
 
 ## Notes (not findings)
 * Base XLII n.º 6 cites "alínea g) do n.º 1", but n.º 1 has no alíneas; dissolution/insolvency is n.º 2 g). Because
@@ -52,8 +54,10 @@ Triaged: none.
   (`resume_failure_routes_differ`).
 * Base XLI n.º 1 says "pelo menos um ano de antecedência" but n.º 2 fixes the takeover at one year after the
   notice; the model uses the n.º 2 date.
-* Left out: the content of Civil Code art. 509 (Base XXVII n.º 2 only deems the use to be in the concessionaire's
-  exclusive interest) and the contractual terms of Base XL n.º 2.
+
+## Left out
+* The content of Civil Code art. 509 (Base XXVII n.º 2 only deems the use to be in the
+  concessionaire's exclusive interest) and the contractual terms of Base XL n.º 2.
 -/
 
 namespace Law.Acts.DL_62_2020.P036
@@ -234,7 +238,8 @@ theorem multa_restoration_chain (n useDay : Nat) (h : mayDrawCaucaoForMulta n us
 /-- Source: DL 62/2020 [anexo4] art. Base XIII (vigor 1900-01-01). Number of numbered paragraphs of Base XIII (shares of the concessionaire): four. -/
 def baseXIIINumbers : Nat := 4
 
-/-- The cross-reference of Base XXXVII n.º 4 to "n.os 4 e 5 da base xiii" names a paragraph that does not exist. -/
+/-- Finding: the cross-reference of Base XXXVII n.º 4 to "n.os 4 e 5 da base xiii" names a paragraph
+that does not exist. Base XLII is meant. -/
 theorem baseXIII_has_no_n5 : ¬ (5 ≤ baseXIIINumbers) := by decide
 
 structure SequestroCase where
@@ -267,8 +272,9 @@ def sequestroGround (c : SequestroCase) : Bool :=
 /-- Source: DL 62/2020 [anexo4] art. Base XXXVII n.os 1-4 (vigor 1900-01-01). Sequestro may be ordered. -/
 def maySequestrate (r : CureReading) (c : SequestroCase) : Bool := sequestroGround c && sequestroCureSatisfied r c
 
-/-- Finding: the two readings of Base XXXVII n.º 4 differ exactly on a sanable breach that was never notified,
-or was cured in time. -/
+/-- The number as written and the one that is meant (Base XLII) differ on a sanable breach that was
+never notified, or was cured in time. Only the wrong reference is claimed as a finding, not that a
+sequestro needs no notice to cure. -/
 theorem sequestro_cure_readings_differ :
     ∃ c : SequestroCase, maySequestrate .literalBaseXIII c = true ∧ maySequestrate .baseXLII c = false :=
   ⟨{ seriousBreach := true, imputable := true, listedSituation := true, despacho := true,

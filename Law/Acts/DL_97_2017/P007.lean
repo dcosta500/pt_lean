@@ -58,10 +58,14 @@ import Law.Coimas.Frames
   - art. 13 n.º 4 is the special rule for the inspection that starts the supply, or its seven days
     are the outer limit of «de imediato» and count from the inspection: one time limit applies to
     each case. No defect.
-* `art21_remodelled_never_due`: art. 21 n.º 1 says "Todas as instalações de gás abastecidas ... devem ser submetidas a
-  inspeção periódica", but b) only covers installations "que não tenham sido objeto de remodelação"; an installation
-  outside a) that was ever remodelled has no periodicity, however old. Depends on the literal reading (remodelling does
-  not restart the 10-year count; no such rule in the article).
+* `art21_remodelled_never_due`: depends on the reading. Art. 21 n.º 1 says «Todas as instalações de
+  gás abastecidas [...] devem ser submetidas a inspeção periódica, de acordo com a seguinte
+  periodicidade», but b) only covers those «executadas há mais de 10 anos e que não tenham sido
+  objeto de remodelação». No number of the article says when the count restarts.
+  - b) leaves out for good an installation that was ever remodelled: outside a) it has no
+    periodicity, however old, against the «Todas» of n.º 1;
+  - the remodelling restarts the 10 years, and the inspection is due again after them; or «Todas»
+    only introduces the cases of a) and b). No defect. No theorem encodes this reading.
 
 ## Notes
 * Art. 29 n.º 1 c) sanctions the EIG for art. 20 n.º 2, whose duty (maintenance by an EI, following the norms) is not
@@ -269,7 +273,9 @@ theorem art21_overlap (a : Nat) (h : 10 < a) :
     art21Period ⟨true, a, false⟩ = some 3 ∧ (10 < a && !false) = true := by
   simp [art21Period]; omega
 
-/-- FINDING: outside a), a remodelled installation is never due, whatever its age. -/
+/-- Finding that depends on the reading: if b) leaves out for good an installation that was ever
+remodelled, outside a) it is never due, whatever its age. No defect if the remodelling restarts the
+10 years, or if «Todas» only introduces the cases of a) and b). -/
 theorem art21_remodelled_never_due (a : Nat) : art21Period ⟨false, a, true⟩ = none := by
   simp [art21Period]
 
