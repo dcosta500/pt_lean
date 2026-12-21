@@ -47,14 +47,22 @@ Triaged: 80 (objectives), 86 (scope, regulated by Portaria 203/2013).
 * 26 n.º 5 ends without a full stop in the DB text («os valores constantes do n.º 2»); nothing is missing.
 
 ## Findings
-* 7 n.º 2: the debarment hits only applicants «condenadas … nos dois anos anteriores à apresentação da candidatura»,
-  but lasts «três anos, a contar do trânsito em julgado». For any application the trigger already implies the ban is
-  running (`prazo_tres_anos_inerte`), and an application filed between 2 and 3 years after the condemnation is not
-  barred although the 3-year ban is still running (`lacuna_terceiro_ano`). Read literally, the third year (and any
-  longer period set by the decision) never stops an application. Depends on reading the ban as tested per application.
-  Checked: DL 20-A/2023 art. 14 n.º 1 j) only requires not being barred «nos termos do artigo 16.º», and art. 16 has
-  no labour-law ban of this kind that would close the gap (its n.º 3, on unlawful dismissal of pregnant workers, uses
-  the same two-year trigger with a three-year ban).
+* `prazo_tres_anos_inerte`, `lacuna_terceiro_ano`: depends on the reading. By 7 n.º 2, those
+  condemned «nos dois anos anteriores à apresentação da candidatura, devem ficar impedidas de aceder
+  aos fundos europeus, por um período de três anos, a contar do trânsito em julgado da decisão
+  condenatória».
+  - If the two-year test is repeated in each application (`impedido`), the trigger already implies
+    that the ban is running, and an application filed between 2 and 3 years after the condemnation
+    is not barred although the three years are still running: the third year (and any longer period
+    set by the decision) never stops an application.
+  - If the two years only delimit the application in which the condemnation is verified, the
+    three-year ban then holds for all: it is a ban on access to the funds, not only on applying. No
+    defect. No theorem encodes this reading.
+
+  Checked: DL 20-A/2023 art. 14 n.º 1 j) only requires not being barred «nos termos do artigo 16.º»,
+  and art. 16 has no ban for very serious breaches of labour law in general that would close the gap
+  (its n.º 3, on unlawful dismissal of pregnant workers, uses the same two-year trigger with a
+  three-year ban).
 
 ## Left out
 The content of arts. 13, 15, 18, 20, 22, 23, 28, 33, 34 of DL 20-A/2023 (cited, not read), the meal-allowance and per-diem
@@ -104,7 +112,10 @@ application date `A`: condemned in the two years before, and the ban still runni
 def impedido (muitoGrave : Bool) (C T A : Date) (periodoDecisao : Nat) : Prop :=
   condenadoNosDoisAnos muitoGrave C A ∧ A < fimImpedimento T periodoDecisao
 
-/-- Finding: the trigger already implies the ban is running; the 3-year duration never decides an application. -/
+/-- Finding that depends on the reading: if the two-year test is repeated in each application, the
+trigger already implies the ban is running and the 3-year duration never decides an application. If
+the two years only delimit the application in which the condemnation is verified, there is no
+defect. -/
 theorem prazo_tres_anos_inerte (mg : Bool) (C T A : Date) (p : Nat) (hCT : C ≤ T)
     (h : condenadoNosDoisAnos mg C A) : impedido mg C T A p := by
   refine ⟨h, ?_⟩
@@ -117,8 +128,10 @@ theorem prazo_tres_anos_inerte (mg : Bool) (C T A : Date) (p : Nat) (hCT : C ≤
   generalize max 3 p = q at *
   omega
 
-/-- Finding: condemned (and final) on 2023-01-10, applying on 2025-06-01: the 3-year ban runs until 2026-01-10,
-yet the application is not barred because the condemnation is more than two years old. -/
+/-- Finding that depends on the reading: condemned (and final) on 2023-01-10, applying on
+2025-06-01. If the two-year test is repeated in each application, this one is not barred, although
+the 3-year ban runs until 2026-01-10. If the two years only delimit the application in which the
+condemnation is verified, there is no defect. -/
 theorem lacuna_terceiro_ano :
     let C : Date := ⟨2023, 1, 10⟩
     let A : Date := ⟨2025, 6, 1⟩

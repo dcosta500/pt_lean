@@ -55,11 +55,14 @@ Triaged: none.
   the payable amount is floored at 0.
 
 ## Findings
-* art. 6 n.ºs 1 and 9: n.º 1 requires «investimento total superior a 50 000 euros», n.º 9 admits (outside
-  EDL territories) «investimento total inferior a 50 000 euros e igual ou superior a 5000 euros». An
-  operation of exactly 50 000 € is eligible under neither, anywhere, although 49 999,99 € and 50 000,01 € both
-  are outside EDL territories (`exactly_50000_excluded`, `gap_at_50000`). Depends on the literal reading of
-  "superior"/"inferior" as strict.
+* art. 6 n.ºs 1 and 9: n.º 1 requires «um investimento total superior a 50 000 euros», and n.º 9
+  admits, in the territories without an Estratégia de Desenvolvimento Local (EDL), «operações com
+  investimento total inferior a 50 000 euros e igual ou superior a 5000 euros» (wording of Portaria
+  426/2026/1). Outside EDL territories an operation of exactly 50 000 € meets neither number,
+  although 49 999,99 € and 50 000,01 € are both eligible (`gap_at_50000`). The gap is only there: in
+  EDL territories no operation of 50 000 € fits this portaria either (`exactly_50000_excluded`), but
+  Portaria 247/2025 art. 10 n.º 1 admits, in another support, a total investment «igual ou inferior
+  a 50 000 euros».
 
 ## Notes (not findings)
 * art. 21 n.º 3 creates a deliberate cliff: declaring 110 001 against a validated 100 000 pays 89 999,
@@ -110,16 +113,18 @@ inductive Tipologia | c211 | c212 | other
 def amountOK (invTotal : Int) (inEDL : Bool) : Bool :=
   decide (invTotal > 5000000) || (!inEDL && decide (500000 ≤ invTotal) && decide (invTotal < 5000000))
 
-/-- FINDING: exactly 50 000 € is eligible under neither n.º 1 nor n.º 9, in any territory. -/
+/-- Exactly 50 000 € meets neither n.º 1 nor n.º 9 of this portaria, in any territory. It is a
+finding only outside EDL territories: inside them Portaria 247/2025 art. 10 n.º 1 admits that
+investment in another support. -/
 theorem exactly_50000_excluded (inEDL : Bool) : amountOK 5000000 inEDL = false := by
   cases inEDL <;> decide
 
-/-- …while both neighbours are eligible outside EDL territories. -/
+/-- Finding: outside EDL territories exactly 50 000 € is not eligible, while both neighbours are. -/
 theorem gap_at_50000 :
     amountOK 4999999 false = true ∧ amountOK 5000000 false = false ∧ amountOK 5000001 false = true := by
   decide
 
-/-- Inside EDL territories nothing up to 50 000 € qualifies. -/
+/-- Inside EDL territories nothing up to 50 000 € qualifies under this portaria. -/
 theorem edl_floor (x : Int) (h : x ≤ 5000000) : amountOK x true = false := by
   simpa [amountOK] using h
 

@@ -58,8 +58,10 @@ Notes (not findings):
 * `irrigated_dominates_dry`: art. 15 d) pays at least c) for every area.
 * Art. 16 n.º 2 a), c) require ELA confirmation of the surface; the same supports in art. 22 n.º 2 a), c) do not
   (`baldio_needs_less_confirmation`). Harmless: the PGP is approved by the ELA anyway.
-* `relic18_capped`, `eco15_capped`: the maciços support stops at 50 ha (4 250 €), the ecological-structure support at
-  10 ha (1 040 €).
+* `relic18_capped`, `eco15_capped`: the maciços support stops at 50 ha (4 250 €), the
+  ecological-structure support at 10 ha (1 040 €). This is not a finding: they are express limits of
+  a support, because arts. 15 n.º 2 and 18 n.º 2 grant it for the eligible area «sujeita aos limites
+  máximos previstos no número anterior».
 
 ## Left out
 Pure definitions without a number in art. 3 (and «bosquete» "geralmente ... inferior a 0,50 ha", which is only
@@ -469,7 +471,8 @@ def tiers15 : Aid15 → List Tier
 /-- Source: Portaria 232-A/2008 [anexo] art. 15 n.º 2, 3 (vigor 2010-12-11). Annual support (10⁻² cent): brackets applied successively to the whole eligible area. -/
 def support15 (aid : Aid15) (eligibleArea : Nat) : Nat := tierTotal (tiers15 aid) eligibleArea
 
-/-- The ecological-structure support stops at 10 ha: at most 1 040 €. -/
+/-- The ecological-structure support stops at 10 ha: at most 1 040 €. Not a finding, because art. 15
+n.º 2 makes the limits of n.º 1 express maxima. -/
 theorem eco15_capped (a : Nat) (h : 1000 ≤ a) : support15 .ecoStructure a = 10400000 := by
   simp [support15, tierTotal, tierGo, tiers15, topOf, nextPrev]
   omega
@@ -649,7 +652,8 @@ def tiers24 : ForestAid → List Tier
 
 theorem tiers24_eq_tiers18 : ∀ a, tiers24 a = tiers18 a := by intro a; cases a <;> rfl
 
-/-- The maciços support stops at 50 ha: at most 4 250 €. -/
+/-- The maciços support stops at 50 ha: at most 4 250 €. Not a finding, because art. 18 n.º 2 makes
+the limits of n.º 1 express maxima. -/
 theorem relic18_capped (a : Nat) (h : 5000 ≤ a) : tierTotal (tiers18 .relicStands) a = 42500000 := by
   simp [tierTotal, tierGo, tiers18, topOf, nextPrev]
   omega

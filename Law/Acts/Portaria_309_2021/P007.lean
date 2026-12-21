@@ -39,16 +39,16 @@ force "no dia seguinte ao da sua publicação" ([decreto] art. 4), i.e. 2021-12-
 * The apanha season is defined by Portaria 378/2000 (not read here): its length is a parameter.
 
 ## Findings
-* `suspension_literal_gap`: anexo art. 10 n.º 3 suspends the vote of "representantes dos titulares de
-  licenças de pesca que incumpram as regras de cogestão". In this Comité the licence holders are
-  themselves members of the assembly (art. 3 n.º 1 a), "Todos os mariscadores devidamente
-  licenciados") and vote in person (art. 10 n.º 2); there are no representatives of holders in the
-  assembly other than a proxy under n.º 4. Read literally, a holder who breaches the co-management
-  rules and votes in person cannot be suspended (and a proxy-holder could be suspended for the
-  principal's breach). Read purposively ("titulares … que incumpram"), the breaching holder loses the
-  vote. The readings differ exactly on breaching holders voting in person. Depends on reading
-  "representantes" literally (the wording seems carried over from statutes where associations
-  represent holders).
+* `suspension_literal_gap`: depends on the reading. Anexo art. 10 n.º 3 suspends «O direito de voto
+  dos representantes dos titulares de licenças de pesca que incumpram as regras de cogestão». In
+  this Comité the licence holders are themselves members of the assembly (art. 3 n.º 1 a), «Todos os
+  mariscadores devidamente licenciados») and have a vote (art. 10 n.º 2); a holder has a
+  representative there only under n.º 4. The readings differ exactly on breaching holders voting in
+  person.
+  - If «que incumpram» refers to the «representantes», a holder who breaches the co-management rules
+    and votes in person is left out of the suspension (`.literal`).
+  - If it refers to the «titulares», and whoever votes for themself counts, the breaching holder
+    loses the vote (`.purposive`). No defect.
 
 ## Notes (not findings)
 * `half_readings_differ`, `exactly_half_blocks`: under the "exactly half" reading of art. 15 n.º 2
@@ -202,7 +202,9 @@ def suspendable (r : Reading) (holderBreached : Bool) (c : Casting) : Bool :=
   | .literal => holderBreached && c == .byProxy
   | .purposive => holderBreached
 
-/-- Finding: the two readings of art. 10 n.º 3 differ exactly on breaching holders voting in person. -/
+/-- Finding that depends on the reading: if art. 10 n.º 3 reaches only representatives, a breaching
+holder who votes in person is left out. If it reaches the holders, there is no defect. The two
+readings differ exactly on that case. -/
 theorem suspension_literal_gap (b : Bool) (c : Casting) :
     suspendable .literal b c ≠ suspendable .purposive b c ↔ (b = true ∧ c = .inPerson) := by
   cases b <;> cases c <;> decide

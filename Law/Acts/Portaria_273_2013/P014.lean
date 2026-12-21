@@ -44,14 +44,15 @@ occupancy control and the transitional application of the EN norms.
   9 of Lei 34/2013, d) would swallow c) entirely.
 
 ## Findings
-* Insured-value threshold, art. 98 n.º 2 («superior a (euro) 15 000») vs art. 99 («igual ou
-  superior a (euro) 15 000»): an art-works event with exactly 15 000 EUR insured is subject to the
-  measures while a permanent gallery with the same value is not
-  (`event_at_threshold_covered_gallery_not`). If art. 99 is read as importing art. 98 n.º 2's
-  threshold as well, the «igual» in art. 99 is dead for art works
-  (`imported_threshold_kills_equality`). Depends on reading art. 99's «medidas de segurança
-  previstas ... para os estabelecimentos» as the measures only (first theorem) or the measures
-  together with their scope condition (second theorem).
+* `event_at_threshold_covered_gallery_not`, `imported_threshold_kills_equality`: depends on the
+  reading. Art. 98 n.º 2 obliges art establishments only if the insured value «seja superior a
+  (euro) 15 000»; art. 99 applies the measures laid down for establishments to occasional events
+  «quando o valor seguro seja igual ou superior a (euro) 15 000».
+  - If art. 99 also imports the threshold of art. 98 n.º 2, its «igual» decides nothing for art
+    works (`imported_threshold_kills_equality`).
+  - If each article has its own threshold for a different situation, an event with exactly
+    15 000 EUR insured is covered and a permanent gallery with the same value is not
+    (`event_at_threshold_covered_gallery_not`), a difference that can be accepted. No defect.
 
 ## Notes (not findings)
 * Art. 94: the DB text has no n.º 1, two n.º 2 and two n.º 3 (an older and a newer wording
@@ -67,10 +68,12 @@ occupancy control and the transitional application of the EN norms.
   prejuízo do disposto na presente portaria».
 * Art. 117 lists EN 50132 and 50133, which the current art. 7 n.º 2 no longer lists; spent anyway
   (applicable since 2014-09-01).
-* Left out: arts. 89 n.º 4 and 94 n.º 5 (pure cross-reference to Chapter VII Section II), art. 104
-  n.º 1 and n.º 3 (competence/procedure), art. 105 n.º 4 and art. 109 n.º 5 (channel / model
-  approved by despacho), art. 113-A n.º 2 (technical requirements by despacho); art. 109 n.º 4
-  refers to Lei 34/2013 art. 59 n.º 3 d), which was not read, so no penalty is encoded.
+
+## Left out
+Arts. 89 n.º 4 and 94 n.º 5 (pure cross-reference to Chapter VII Section II), art. 104 n.º 1 and
+n.º 3 (competence/procedure), art. 105 n.º 4 and art. 109 n.º 5 (channel / model approved by
+despacho), art. 113-A n.º 2 (technical requirements by despacho); art. 109 n.º 4 refers to
+Lei 34/2013 art. 59 n.º 3 d), which was not read, so no penalty is encoded.
 -/
 
 namespace Law.Acts.Portaria_273_2013.P014
@@ -245,11 +248,13 @@ scope condition, so for art works art. 98 n.º 2's threshold applies too. -/
 def art99_eventCovered_imported (g : EventGoods) (permanentVenue : Bool) (v : Cents) : Bool :=
   art99_eventCovered permanentVenue v && (g != .artWorks || art98_obliged v)
 
-/-- Finding: at exactly 15 000 EUR an occasional art event is covered, a permanent gallery is not. -/
+/-- At exactly 15 000 EUR an occasional art event is covered, a permanent gallery is not. If each
+article has its own threshold, this is a difference between two situations, not a defect. -/
 theorem event_at_threshold_covered_gallery_not :
     art99_eventCovered false limiar15000 = true ∧ art98_obliged limiar15000 = false := by decide
 
-/-- Under the importing reading, the «igual» of art. 99 never matters for art works. -/
+/-- Finding that depends on the reading: if art. 99 also imports the threshold of art. 98 n.º 2, its
+«igual» never matters for art works. If each article has its own threshold, there is no defect. -/
 theorem imported_threshold_kills_equality (pv : Bool) (v : Cents) :
     art99_eventCovered_imported .artWorks pv v = (!pv && decide (limiar15000 < v)) := by
   unfold art99_eventCovered_imported art99_eventCovered art98_obliged limiar15000

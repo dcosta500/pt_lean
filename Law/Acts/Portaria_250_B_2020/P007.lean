@@ -40,19 +40,21 @@ Triaged: none.
 * Art. 14 n.º 3 gives no starting point for the three years; the start date is a parameter.
 
 ## Findings
-* Art. 8 n.º 7: «bem como a cessação da isenção de juros prevista no n.º 1». The interest exemption is in n.º 3
-  («sem que haja lugar ao pagamento de juros de mora»); n.º 1 grants none. Read literally the sanction ends an
-  exemption that does not exist, so a worker who stops paying the instalments keeps the n.º 3 exemption on the
-  amount that falls due at once (`art8_7_literal_keeps_exemption`, `art8_7_readings_differ`). Depends on reading
-  "n.º 1" literally rather than as a slip for "n.º 3".
+* Art. 8 n.º 7: only the reference is wrong. On default the instalments fall due at once, «bem como
+  a cessação da isenção de juros prevista no n.º 1», but n.º 1 grants no exemption; it is in n.º 3
+  («sem que haja lugar ao pagamento de juros de mora»). The words «isenção de juros» show which rule
+  is meant, so the exemption does cease. `art8_7_literal_keeps_exemption` and
+  `art8_7_readings_differ` only show what the number cited would give if taken to the letter.
 
 ## Notes (not findings)
 * Art. 14 n.º 4 sends the urgent inspection to the cases of art. 11 n.º 4 and speaks of "conteúdo da denúncia",
   but art. 11 n.º 4 only provides for a notification to name the employer; no denúncia is mentioned there.
 * Art. 16 n.º 1 dates the effects from those of Lei 27-A/2020; that date is outside this batch and is a parameter.
 * Art. 8 n.º 5 applies DL 213/2012 art. 8 to the instalment agreements; that regime is not read or encoded here.
-* Left out: art. 4 n.º 2 (means of proof), art. 7 n.os 1, 7, 9 (effects with nothing to compute beyond Bool flags),
-  art. 11 n.os 1-3, 5 and art. 14 n.os 1-2 (competence and procedure).
+
+## Left out
+Art. 4 n.º 2 (means of proof), art. 7 n.os 1, 7, 9 (effects with nothing to compute beyond Bool
+flags), art. 11 n.os 1-3, 5 and art. 14 n.os 1-2 (competence and procedure).
 -/
 
 namespace Law.Acts.Portaria_250_B_2020.P007
@@ -338,11 +340,14 @@ def onInstalmentDefault (rd : Art8_7Reading) (outstanding : Cents) : Cents × Bo
   -- the n.º 3 exemption survives unless the referenced number is the one that grants it
   (outstanding, !(grantsInterestExemption referenced) && grantsInterestExemption 3)
 
-/-- Finding: read literally, default leaves the n.º 3 interest exemption in place. -/
+/-- Finding, only as to the reference: the «n.º 1» cited by art. 8 n.º 7 grants no interest
+exemption, so taken to the letter it would end none. The exemption of n.º 3 does cease: it is the
+only one n.º 7 can mean. -/
 theorem art8_7_literal_keeps_exemption (o : Cents) : (onInstalmentDefault .literal o).2 = true := by
   simp [onInstalmentDefault, grantsInterestExemption]
 
-/-- The two readings give the same accelerated amount but differ on interest. -/
+/-- Taking the number cited to the letter or as n.º 3 gives the same accelerated amount but differs
+on interest. -/
 theorem art8_7_readings_differ (o : Cents) :
     (onInstalmentDefault .literal o).1 = (onInstalmentDefault .corrective o).1 ∧
     (onInstalmentDefault .literal o).2 ≠ (onInstalmentDefault .corrective o).2 := by

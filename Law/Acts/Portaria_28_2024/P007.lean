@@ -49,12 +49,14 @@ anexos II, III, IV, V, VI; DL 103/2023 anexo II (the Regime) art. 27.º n.º 4 a
   indicator's weight «pelos restantes indicadores da mesma dimensão»; in anexo II the «Eficiência» dimension has a
   single indicator (9 %). If it cannot be collected for reasons not attributable to the CRI-SU there are no
   remaining indicators, the rule cannot operate, and a perfect team reaches at most 91,0.
-* `doctor_full_ide_exceeds_cap`: art. 10 n.º 1 fixes the care-integration supplement (Regime art. 27.º n.º 1 c),
-  per art. 1 n.º 1 b)) at 500 €; the Regime's anexo pays compensation = VMM for IDE ≥ 90; but Regime art. 27.º n.º 4
-  says supplement c) plus compensation «não pode exceder» VMM. For every VMM a doctor with IDE ≥ 90 (and also a
-  pilot doctor topped up under art. 22 n.º 2) is owed VMM + 500 € > VMM. Depends on reading VMM in the anexo as
-  the n.º 4 cap itself (the anexo says so).
 
+## Notes (not findings)
+* `doctor_full_ide_exceeds_cap`, `pilot_doctor_full_ide_exceeds_cap`: the care-integration
+  supplement of art. 10 n.º 1 (500 €) plus a compensation equal to VMM is above VMM. This is not a
+  finding: DL 103/2023, anexo II, art. 27.º n.º 4 says that «O conjunto dos pagamentos associados ao
+  suplemento previsto na alínea c) do n.º 1 e à compensação pelo desempenho prevista no n.º 2 não
+  pode exceder, por mês», 40 % of the highest base pay of the career. The doctor is paid up to that
+  limit; the theorems add the two parts without applying it.
 ## Left out
 Art. 6 n.º 1's three-year validity and the anexo II expected values / acceptable variations, which the DB gives as
 «Em definição» (so no concrete IDE can be computed); art. 14 n.º 4 / anexo VII PAII procedure (organisational).
@@ -324,9 +326,9 @@ theorem supplement_le_full (b : Bool) (c n : Nat) : supplementMonthly b c n ≤ 
           _ = n * 50000 := Nat.mul_comm _ _
       exact Int.ofNat_le.mpr this
 
-/-- **Finding.** Regime art. 27.º n.º 4 caps supplement c) + compensation at VMM per month; the Regime anexo
-pays compensation = VMM from IDE 90; with the 500 € supplement of art. 10 n.º 1, a core-team doctor with
-IDE ≥ 90 is owed more than the cap, for every VMM. -/
+/-- The 500 € supplement of art. 10 n.º 1 plus the compensation from IDE 90 (= VMM), added without
+applying the limit of Regime art. 27.º n.º 4, is above VMM. Not a finding, because that number
+limits the sum of the two. -/
 theorem doctor_full_ide_exceeds_cap (vmm : Cents) (t : Nat) (ht : 900 ≤ t) :
     400 * supplementMonthly false 0 0 + compensationX400 vmm t > 400 * vmm := by
   simp only [Cents] at *
@@ -335,7 +337,8 @@ theorem doctor_full_ide_exceeds_cap (vmm : Cents) (t : Nat) (ht : 900 ≤ t) :
   have h2 : ¬ t < 900 := by omega
   simp only [h1, h2, if_false, Bool.false_eq_true]; omega
 
-/-- The same overflow hits pilot doctors once they are topped up to full VMM (art. 22 n.º 2). -/
+/-- The same sum for pilot doctors topped up to full VMM (art. 22 n.º 2). Not a finding, for the
+same reason. -/
 theorem pilot_doctor_full_ide_exceeds_cap (vmm : Cents) (hv : 0 < vmm) (t : Nat) (ht : 900 ≤ t) :
     400 * supplementMonthly false 0 0 + pilotFinalX400 vmm t > 400 * vmm := by
   simp only [Cents] at *

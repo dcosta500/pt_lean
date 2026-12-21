@@ -44,11 +44,16 @@ Nothing triaged.
   window is 2016-11-11 to 2016-12-10.
 
 ## Findings
-* 19 b) binds the beneficiary to the supplier chosen only for adaptation works ("fornecedor referido na subalínea ii)
-  da alínea b) do artigo 16.º"). For equipment purchases (14 a)), 16 a) requires three quotes and a justified choice
-  of supplier above 5 000 €, but no article of the section obliges the beneficiary to buy from that supplier, whereas
-  the parallel 47 b) (measure 3) and 26 c) (measure 1C) do: `fornecedor19_equipamento_livre`,
-  `fornecedor47_obrigatorio`.
+* `fornecedor19_equipamento_livre`, `fornecedor47_obrigatorio`: depends on the reading. For
+  equipment (14 a)) above 5 000 €, 16 a) requires three quotes and a justified choice of supplier,
+  but 19 b) only orders «Executar a despesa com o fornecedor referido na subalínea ii) da alínea b)
+  do artigo 16.º», the one for adaptation works. The parallel 47 b) (measure 3) and 26 c) (measure
+  1C) bind to the supplier chosen. Art. 19 is «sem prejuízo» of art. 6, whose n.º 1 a) orders
+  «Executar integralmente as medidas aprovadas».
+  - If 6 n.º 1 a) binds only as to the measure, 19 b) leaves equipment out, and the beneficiary may
+    buy it from a supplier other than the one justified.
+  - If 6 n.º 1 a) also covers the supplier justified in the approved application, the beneficiary is
+    bound to that supplier for equipment too. No defect. No theorem encodes this reading.
 * 44 n.º 1 c) admits an OP whose candidatura covers "no mínimo, 25 apiários transumantes", but the ranking of 46 n.º 1
   lists OP only "com número superior a 25" (associations and cooperatives: "um mínimo de 25"). An eligible OP with
   exactly 25 falls in no class of the hierarchy used when the budget is exceeded (74 n.º 3):
@@ -341,7 +346,9 @@ def cumpre19 (t : TipoInvestimento) (pagamento : Date) (alienacao : Option Date)
    | some d => decide (fimManutencao19 pagamento ≤ d)) &&
   (t != .adaptacao || fornecedorSelecionado)
 
-/-- Finding: for equipment (16 a)) buying from a supplier other than the justified one does not breach art. 19. -/
+/-- Finding that depends on the reading: if art. 6 n.º 1 a) binds only as to the measure, buying
+equipment (16 a)) from a supplier other than the justified one breaches nothing. If it also covers
+the supplier of the approved application, there is no defect. -/
 theorem fornecedor19_equipamento_livre (pagamento : Date) :
     cumpre19 .equipamento pagamento none false = true ∧ cumpre19 .adaptacao pagamento none false = false := by
   simp [cumpre19]
