@@ -22,7 +22,8 @@ redução parcial, alteração de tecnologia / ponto de interligação) on capac
   suspensive payment condition, unabsorbed capacity stays with the cedent, proportional costs and guarantees.
 * art. 21 (redução parcial): 20 % ceiling (DL art. 33 n.º 1), storage charging <= 25 % of the reduction
   (DL art. 32 n.º 3), the n.ºs 2–3 compulsory cumulations.
-* art. 23 (chapter V flow): 10 / 90 / 10 days; averbamento vs adenda.
+* art. 23 (chapter V flow): 10 / 90 / 10 days; the forwarding only has to come after the window
+  («findo o prazo de apresentação», n.º 1 b)), with no number of days; averbamento vs adenda.
 * art. 24 (cumulation): no alternative requests, partial grant only if the binding opinion is not compromised and
   dependencies are respected, 10-day notice and the applicant's three options.
 
@@ -243,7 +244,7 @@ theorem rnt_cisao_needs_100 (a b : Nat) (h : (Cisao.shapeOk ⟨a + b, [a, b], tr
   simp [Cisao.shapeOk] at h
   omega
 
-/-! ## Arts. 9, 11, 23 — common flow (cisão, agregação, chapter V) -/
+/-! ## Arts. 9, 11, 23 — flow (cisão, agregação, chapter V) -/
 
 /-- Timestamps of one request's flow (business days). -/
 structure Flow where
@@ -264,10 +265,17 @@ def Flow.onTime (f : Flow) : Prop :=
 /-- Source: Portaria 433-A/2026 [corpo] art. 11 n.ºs 1–4 (vigor 1900-01-01). Agregação follows the same 10 / 5 / 90 / 10 day flow. -/
 def agregacaoOnTime (f : Flow) : Prop := f.onTime
 
-/-- Source: Portaria 433-A/2026 [corpo] art. 23 n.º 1 (vigor 1900-01-01). Chapter V requests: 10-day completeness notice, simultaneous forwarding after the window, 90-day opinion from forwarding, 10-day decision. -/
-def chapterVOnTime (f : Flow) : Prop := f.onTime
+/-- Source: Portaria 433-A/2026 [corpo] art. 23 n.º 1 (vigor 1900-01-01). Chapter V requests:
+10-day deficiency notice, 90-day opinion from forwarding, 10-day decision. Unlike arts. 9 and 11,
+the forwarding has no deadline in days: it is only due «findo o prazo de apresentação». -/
+def chapterVOnTime (f : Flow) : Prop :=
+  (∀ n, f.deficiencyNotice = some n → n ≤ f.receipt + 10) ∧
+  f.windowEnd ≤ f.forwarded ∧
+  f.opinion ≤ f.forwarded + dlOpinionDays ∧
+  f.decision ≤ f.opinion + dlDecisionDays
 
-/-- On time, a decision comes at most 105 business days after the filing window closes. -/
+/-- Cisão and agregação: on time, a decision comes at most 105 business days after the filing window
+closes. -/
 theorem flow_decision_bound (f : Flow) (h : f.onTime) : f.decision ≤ f.windowEnd + 105 := by
   obtain ⟨_, ⟨_, h2⟩, h3, h4⟩ := h
   simp only [dlOpinionDays, dlDecisionDays] at *
