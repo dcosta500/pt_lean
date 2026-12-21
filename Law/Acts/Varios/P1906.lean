@@ -41,12 +41,13 @@ import Law.Common
   "custos desproporcionados", "urgência imperiosa") are `Bool` inputs.
 
 ## Findings
-* DL 15/2019 art. 10 n.º 3: the 30-day hearing runs "a contar da data da publicitação do anúncio referido no artigo
-  anterior", i.e. read literally the art. 9 n.º 3 a) BUPi listing made within 30 days of the provisional
-  registration, about 15 years before the art. 10 n.º 2 announcement it is meant to answer. Read literally, every
-  pronouncement made after the art. 10 announcement is out of time: `art10_literal_hearing_always_closed`; with the
-  intended anchor (the n.º 2 announcement) it is open (`art10_intended_hearing_open_example`). Depends on reading
-  "artigo anterior" as art. 9 (the previous article in the act; art. 7 n.º 1 uses the same words correctly for art. 6).
+* DL 15/2019 art. 10 n.º 3 has a wrong reference: the 30 days run «a contar da data da publicitação
+  do anúncio referido no artigo anterior», but the «anúncio» is in the previous number, not in the
+  previous article. It is the one of art. 10 n.º 2 («mediante anúncio de acesso livre em sítio na
+  Internet do IRN»); art. 9 n.º 3 speaks of a «listagem» and an «edital», about 15 years earlier.
+  The same words are right in art. 7 n.º 1, which refers to art. 6. The hearing is not closed: the
+  30 days run from the announcement of n.º 2 (`art10_intended_hearing_open_example`).
+  `art10_literal_hearing_always_closed` only shows that they cannot run from the listing of art. 9.
 
 ## Notes
 * DL 7/2017 art. 14: the members of n.º 2 c), d), e) (who also indicate one vogal of the conselho diretivo, art. 10
@@ -396,8 +397,8 @@ def definitiveProcedureOpens (provReg d : Date) (titleProved : Bool) : Bool :=
 
 def art10AnnouncementPeriod : Nat := 30
 
-/-- Source: DL 15/2019 [corpo] art. 10 n.º 3 (vigor 1900-01-01). 30-day hearing counted from an anchor date; the text
-anchors it on "o anúncio referido no artigo anterior" (art. 9: the BUPi listing). -/
+/-- Source: DL 15/2019 [corpo] art. 10 n.º 3 (vigor 1900-01-01). 30-day hearing counted from an
+anchor date: the announcement of n.º 2, which the text wrongly places in the "artigo anterior". -/
 def art10HearingOpen (anchor d : Date) : Bool := withinDays anchor d 30
 
 /-- The art. 4 bar ends exactly when the art. 10 procedure may open (no gap, no overlap). -/
@@ -412,9 +413,10 @@ theorem bar_ends_when_art10_opens (r d : Date) :
       show (addYears r 15).key ≤ d.key; have : ¬ d.key < (addYears r 15).key := h; omega
     simp [h, this]
 
-/-- Finding: under the literal anchor (the art. 9 BUPi listing, made within 30 days of the provisional registration),
-the art. 10 n.º 3 hearing is closed for every date on or after the art. 10 announcement, which comes at least
-15 years (taken here as at least 5475 days) after the provisional registration. -/
+/-- Finding (wrong reference): the 30 days of art. 10 n.º 3 cannot run from the art. 9 BUPi listing,
+made within 30 days of the provisional registration, because they would end before the art. 10
+announcement, at least 15 years (taken here as at least 5475 days) after that registration. The
+reference should be to n.º 2; the hearing itself is not closed. -/
 theorem art10_literal_hearing_always_closed (provReg listing announcement d : Date)
     (hList : bupiListingInTime provReg listing = true)
     (h15 : provReg.toDays + 15 * 365 ≤ announcement.toDays)
@@ -423,7 +425,8 @@ theorem art10_literal_hearing_always_closed (provReg listing announcement d : Da
   simp [bupiListingInTime, withinDays] at hList
   simp [art10HearingOpen, withinDays]; omega
 
-/-- Same dates: intended anchor (the art. 10 n.º 2 announcement) open, literal anchor closed. -/
+/-- Same dates: the hearing is open when counted from the announcement of art. 10 n.º 2, the right
+reference, and would be closed if counted from the listing of art. 9. -/
 theorem art10_intended_hearing_open_example :
     art10HearingOpen ⟨2035, 1, 15⟩ ⟨2035, 1, 20⟩ = true ∧
     art10HearingOpen ⟨2020, 2, 1⟩ ⟨2035, 1, 20⟩ = false ∧

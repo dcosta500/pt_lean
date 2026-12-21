@@ -26,8 +26,6 @@ import Law.Common
   month), 9 (benefit = 50 % of the value capped at the available benefit; refund within 2 business days).
 * DRR 21/1987/M [anexo] art. 5 (30-day decision period, extendable once by 30 days when clarifications were asked).
 
-Triaged: DL 101/2025 arts. 4, 5 (organisational), 7 (reference-only, the annex).
-
 ## Modelling choices and readings
 * "No prazo de N dias a contar de X": the day of X is not counted; last day X + N calendar days. "Durante o período de
   um ano / 24 meses a contar da entrada em vigor": the entry day is the first day; the period ends the day before the
@@ -46,13 +44,15 @@ Triaged: DL 101/2025 arts. 4, 5 (organisational), 7 (reference-only, the annex).
   representation expenses) are parameters.
 
 ## Findings
-* DL 122/2010 art. 3 n.º 1: «corresponde a um mínimo de 10 % e a um máximo de 25 % do número total de enfermeiros».
-  For a service that needs 1, 2 or 3 nurses no whole number of enfermeiro principal posts lies between 10 % and 25 %
-  (`art3_unsatisfiable_small`), and with 4 nurses the only admissible number (1 = 25 %) always falls in the
-  n.º 3 band that needs governmental prior opinion (`art3_four_needs_opinion`). Depends on reading the percentages
-  as strict bounds on whole posts with no rounding rule (the article gives none).
+None.
 
 ## Notes (not findings)
+* `art3_unsatisfiable_small`, `art3_four_needs_opinion`: withdrawn as a finding. DL 122/2010 art. 3
+  n.º 1 sets the posts of enfermeiro principal at «um mínimo de 10 %» and «um máximo de 25 % do
+  número total de enfermeiros», which no whole number meets for 1, 2 or 3 nurses. The category no
+  longer exists: DL 71/2019 art. 4 gave a new text to DL 248/2009 art. 7, whose categories are now
+  «Enfermeiro», «Enfermeiro especialista» and «Enfermeiro gestor». The DB still prints art. 3 as in
+  force because DL 71/2019 art. 12 c) revoked only «Os artigos 4.º, 6.º e 7.º» of DL 122/2010.
 * DL 3/2010 art. 4 n.º 2 halves the collective maximum 44 891,81 € to 22 445,905 €, half a cent below the
   22 445,91 € of DL 433/82 art. 17 n.º 3 (euro-conversion rounding, `art4_collective_half_vs_art17n3`); the special
   rule governs. For individuals the two coincide (`art4_individual_half_eq_art17n3`).
@@ -63,6 +63,22 @@ Triaged: DL 101/2025 arts. 4, 5 (organisational), 7 (reference-only, the annex).
 * DL 122/2024 art. 26 expired on 2025-12-31 (`art26_expired_at_snapshot`); DL 220/2012 art. 16 n.º 2 never routes
   a case to the AT (`fallback_never_at`).
 * DR 2-A/2021 art. 9 n.º 2: the consumer always pays at least half of the price (`consumer_pays_at_least_half`).
+
+## Left out
+* DL 3/2010 art. 5 n.º 1 (Banco de Portugal supervises and applies the coimas: competence).
+* DL 122/2010 art. 3 n.º 2 (criteria for the number of posts: judgment) and n.º 4 (which posts
+  count: the caller gives the number); art. 5 n.º 1 (points to Lei 12-A/2008 art. 104), the right of
+  n.º 2 to keep the base pay, and n.º 3 (pay of nurses in «regime de horário acrescido»).
+* DL 220/2012 art. 11 n.ºs 1-3 and 6 (who files, analyses and prepares the proposals).
+* DL 24/2019 art. 8 n.ºs 2-4 (entities covered, form and value of the copies).
+* DL 122/2024 art. 7 n.ºs 5-6 (competences, delegation) and the hearing of other ministers in n.º 2;
+  art. 10 n.ºs 1-2 (grade of each post), art. 11 n.ºs 1 and 3 (creation of teams, competences of
+  their heads), art. 13 n.º 1 (competence), art. 21 n.º 1 (who prepares and approves the list),
+  art. 30 n.º 1 (pay of the board, set in the Estatuto do Gestor Público).
+* DL 101/2025 art. 16 n.º 1 (who prepares and approves the list).
+* DR 2-A/2021 art. 5 n.º 4 (cooperation between entities), art. 9 n.º 1 (eligible means of payment
+  and sellers), n.º 3 (revoked) and n.º 5 (information to consumers).
+* Triaged: DL 101/2025 arts. 4, 5 (organisational), 7 (reference-only, the annex).
 -/
 
 namespace Law.Acts.Varios.P1879
@@ -195,11 +211,13 @@ def staffMapValid (principal total : Nat) (reasonedProposal favourableOpinion : 
   principalShareOk principal total &&
     (!needsGovOpinion principal total || (reasonedProposal && favourableOpinion))
 
-/-- Finding: with 1-3 nurses no whole number of principal posts satisfies n.º 1. -/
+/-- With 1-3 nurses no whole number of principal posts satisfies n.º 1. Not a finding: the category
+no longer exists (see the header notes). -/
 theorem art3_unsatisfiable_small (t : Nat) (ht : 1 ≤ t ∧ t ≤ 3) (p : Nat) : principalShareOk p t = false := by
   simp only [principalShareOk, decide_eq_false_iff_not]; omega
 
-/-- Finding: with 4 nurses the only admissible count needs the governmental opinion. -/
+/-- With 4 nurses the only admissible count needs the governmental opinion. Not a finding (see the
+header notes). -/
 theorem art3_four_needs_opinion (p : Nat) (h : principalShareOk p 4 = true) : needsGovOpinion p 4 = true := by
   simp only [principalShareOk, needsGovOpinion, decide_eq_true_eq] at *; omega
 

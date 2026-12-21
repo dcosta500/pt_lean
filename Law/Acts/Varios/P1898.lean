@@ -59,24 +59,26 @@ import Law.Civil.GeralObrigacoes
 * `split16_total`: the 60/30/10 split is exhaustive.
 * `brand_closed_list`, `complement_month_year`: Lei 14/2000 art. 2 b) only through the n.º 3 list;
   12 months of service give the yearly 10,5 %.
-* `council_union_floor_infeasible` (FINDING, see below).
+* `council_union_floor_infeasible` (depends on the reading, see Findings).
 
 ## Findings
-* `DRR 28/2002/A [corpo] art. 2 n.º 1`: «em número não inferior a um terço dos membros do Conselho e
-  até ao limite de seis elementos» (al. n); the duplicate al. h) says "cinco"). The other members are
-  fixed: the president, eight regional directors/inspector (a)–h)), and i)–m) (five), plus up to three
-  individualidades (o)). Even with no individualidades, no CCIA representative and the president not
-  counted, 13 + u members need u ≥ 7 union representatives for one third — above both caps.
-  Theorem `council_union_floor_infeasible` (all readings: with/without president, with/without the
-  duplicate g)/h) lines, o ∈ [0,3], cap 5 or 6). Depends on reading each alínea as a distinct
-  member (no accumulation of two directorates by one person) and "membros do Conselho" as the voting
-  members of n.º 1 (the invitees of n.º 2 have no vote and are excluded), and on the duplicate al. h)
-  not being a second, additional union delegation (read cumulatively, 5 + 6 = 11 seats would allow 7).
+* `council_union_floor_infeasible` (depends on the reading): by DRR 28/2002/A art. 2 n.º 1 n) the
+  unions have representatives «em número não inferior a um terço dos membros do Conselho e até ao
+  limite de seis elementos» (the duplicate al. h) says «cinco»). If each alínea is a different
+  person, the others are at least 13: the eight of a)-h) and the five of i)-m), without the
+  president, the CCIA representative or any of the «Até três individualidades» of o). One third of
+  13 + u then needs u ≥ 7, above both limits. The theorem covers the variants with and without the
+  president and the duplicate g), o from 0 to 3, and the limit of 5 or 6; the guests of n.º 2 have
+  no vote and are not counted. If one regional director can have the areas of two alíneas (they name
+  the members by the areas in which they are «com competência»), the others can be 12, six
+  representatives are one third of 18 and the defect disappears. It also disappears if the third is
+  counted on the other members, at most 18, or if the duplicate h) is a second union delegation (5 +
+  6 = 11 seats).
 
 ## Notes (not findings)
 * DRR 28/2002/A art. 2: the DB text has two alíneas g) and h) (CCIA representative; unions "até ao
   limite de cinco") next to the relettered i)–o) — likely leftover lines of the pre-2023 text (DB
-  artefact). The finding holds with or without them.
+  artefact). This is not confirmed: DRR 12/2023/A, which gave the text, is not in the DB.
 * DL 22/2013 art. 16 n.º 2 keeps recognition only "até à publicação" of the new EU regulation, while
   arts. 5 n.º 6 / 6 n.º 5 let the protocol run "até à entrada em vigor" (≤ 1 year). A private entity
   may therefore hold an extended protocol after its recognition has lapsed
@@ -395,7 +397,9 @@ the duplicate al. h)); individualidades `o` "até três" (al. o)). -/
 def unionCompositionOK (withPresident withCCIA : Bool) (cap u o : Nat) : Prop :=
   3 * u ≥ councilSize withPresident withCCIA u o ∧ u ≤ cap ∧ o ≤ 3
 
-/-- FINDING: under every reading the one-third floor and the cap (5 or 6) cannot both hold. -/
+/-- Finding (depends on the reading): if each alínea is a different person, the one-third floor and
+the cap (5 or 6) cannot both hold. There is no defect if one director can hold two of the alíneas
+a)-h), or if the third is counted on the other members. -/
 theorem council_union_floor_infeasible (wp wc : Bool) (cap u o : Nat) (hcap : cap ≤ 6) :
     ¬ unionCompositionOK wp wc cap u o := by
   unfold unionCompositionOK councilSize

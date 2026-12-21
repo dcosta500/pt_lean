@@ -50,11 +50,14 @@ import Law.Common
   frame becomes empty (`gas_natural_frames_nonempty`).
 
 ## Findings
-* Portaria 91/2020 art. 6-A n.º 2: "A falta de entrega dos comprovativos ... determina a cessação ... a partir do
-  mês seguinte ao da entrega dos comprovativos". Read literally, the start month of cessation for non-delivery is
-  anchored on a delivery that never happens, so non-delivery fixes no cessation month (only n.º 3 fixes one, for
-  Q1 2021). `cessation_literal_none_on_nondelivery`, contrasted with `cessation_purposive_on_nondelivery`.
-  Depends on reading "entrega" as the actual delivery rather than the due date of delivery.
+* `cessation_literal_none_on_nondelivery`, `cessation_purposive_on_nondelivery` (depend on the
+  reading): by Portaria 91/2020 art. 6-A n.º 2 «A falta de entrega dos comprovativos» makes the
+  support cease «a partir do mês seguinte ao da entrega dos comprovativos». If «entrega» is the
+  actual delivery, a failure to deliver has no such month and n.º 2 gives no date for it. If it is
+  the delivery due under n.º 1 («no mês subsequente ao de cada trimestre»), the support ceases in
+  the month after the proofs were due and the defect disappears. N.º 3 gives the date only for the
+  first quarter of 2021 («a partir de 1 de maio de 2021»), the one of the second reading
+  (`q1_2021_purposive_matches_n3`). Portaria 325/2021, which gave this text, is not in the DB.
 
 ## Notes (not findings)
 * DLR 18/2004/A art. 14 n.º 2 still names alínea a) of n.º 1, which is revoked: harmless dead reference.
@@ -155,9 +158,12 @@ def cessationPurposive (dueMonth : MonthIdx) : ProofOutcome → Option MonthIdx
   | .notMaintained d => some (d + 1)
   | .notDelivered => some (dueMonth + 1)
 
-/-- Finding: read literally, failure to deliver never fixes a cessation month. -/
+/-- Finding (depends on the reading): if «entrega» is the actual delivery, a failure to deliver
+fixes no cessation month. -/
 theorem cessation_literal_none_on_nondelivery : cessationLiteral .notDelivered = none := rfl
 
+/-- The other reading: if «entrega» is the delivery due under n.º 1, the support ceases in the month
+after the proofs were due and there is no defect. -/
 theorem cessation_purposive_on_nondelivery (due : MonthIdx) :
     cessationPurposive due .notDelivered = some (due + 1) := rfl
 
