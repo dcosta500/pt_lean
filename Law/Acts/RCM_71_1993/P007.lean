@@ -51,10 +51,16 @@ import Law.Common
     rule: «considerando-se como inexistente se tal não acontecer». No defect.
   `literal_bars_valid_raiser` is not a finding: n.º 8 cannot bar a bidder who raises validly,
   because n.os 1, 3 and 10 a) provide for successive rounds. The act is of 1993 and is spent.
-* Art. 10 n.ºs 2-4: n.ºs 2-3 subject the successor under art. 25 n.º 3 to forfeiture of its provisional caução, but
-  n.º 4 releases the cauções of all losing bidders within 5 working days of the art. 21 n.º 2 notification, while the
-  art. 25 n.º 3 succession (failure to sign the contract) can only arise later (`successor_caucao_released_first`).
-  The forfeiture sanction on the successor has nothing left to bite on in that path.
+* `successor_caucao_released_first`: depends on the reading. Art. 10 n.º 2 says that the winner,
+  «bem como o que lhe suceder nos termos do n.º 3 do artigo 25.º, perderá a favor da Direcção-Geral
+  do Tesouro a caução provisória». By n.º 4, within 5 working days of the art. 21 n.º 2
+  notification, «serão liberadas as cauções provisórias prestadas pelos concorrentes preteridos»,
+  and the art. 25 n.º 3 succession (failure to sign the contract) can only come later.
+  - If «preteridos» are all the losing bidders, the successor's caução is already released when it
+    succeeds, and the forfeiture of n.º 2 has nothing left to bite on.
+  - If «preteridos» leaves out whoever can still succeed the winner (art. 21 n.º 4 uses other words,
+    «os restantes concorrentes»), that caução stays until the contract. No defect. No theorem
+    encodes this reading.
 
 ## Left out
 Organisational content: art. 2 n.º 6 (definition of "concorrente"), art. 5 n.ºs 2-6, art. 7 n.º 4 (secrecy),
@@ -471,8 +477,10 @@ final ranking (descending price; ties ordered by the art. 17 n.º 4 or art. 18 n
 def fallbackBuyer (imputable : Bool) (ranking : List (Nat × Escudos)) : Option Nat :=
   if imputable then (ranking.drop 1).head?.map (·.1) else none
 
-/-- Finding (art. 10 n.ºs 2-4 with arts. 22, 24, 25): every losing bidder's provisional caução, including that of the
-future art. 25 n.º 3 successor, is released before the contract failure that would make it the successor can occur. -/
+/-- Finding that depends on the reading (art. 10 n.ºs 2-4 with arts. 22, 24, 25): if «preteridos»
+are all the losing bidders, the provisional caução of the future art. 25 n.º 3 successor is released
+before the contract failure that would make it the successor can occur. If the word leaves out
+whoever can still succeed, there is no defect. -/
 theorem successor_caucao_released_first (n release pay homol nh failDay : WDay)
     (hrel : loserReleaseTimely n release = true) (hpay : paymentTimely22 n pay = true)
     (hh : pay ≤ homol) (hn : homol ≤ nh) (hfail : contractDue nh < failDay) :

@@ -46,13 +46,18 @@ import Law.Prazos.Counting
 * DL 597/1973 art. 10 I c): «em mais de um décimo da distância» compared exactly: 10 × excess ≤ distance.
 
 ## Findings
-* Lei 25/2006 art. 7 n.º 4: «o valor máximo da coima é o correspondente ao de uma única contraordenação, sendo o
-  valor mínimo a que se refere o n.º 1 correspondente ao cúmulo das taxas de portagem». If the maximum stays that of a
-  single offence (single toll) while the minimum grows with the cumulated tolls, the frame is inverted (minimum above
-  maximum) from 3 equal tolls of at least 5 € (`cumulA_inverted`), and even if the minimum is the plain sum of the
-  tolls, from 11 equal tolls of at least 5 € (`cumulC_inverted`). Only the reading that treats the bundle as one offence with the
-  summed toll (max = 2 × min) is coherent (`cumulB_wellformed`), but then the cap «de uma única contraordenação» adds
-  nothing beyond the 25 € floor (`cumulB_max_eq_sum_when_above_floor`).
+* `cumulA_inverted`, `cumulC_inverted`, `cumulB_wellformed`, `cumulB_max_eq_sum_when_above_floor`:
+  depends on the reading. Lei 25/2006 art. 7 n.º 4: «o valor máximo da coima é o correspondente ao
+  de uma única contraordenação, sendo o valor mínimo a que se refere o n.º 1 correspondente ao
+  cúmulo das taxas de portagem».
+  - If the maximum is that of an offence with a single toll while the minimum grows with the
+    cumulated tolls, the minimum ends above the maximum: from 3 equal tolls of at least 5 € if the
+    minimum is 5 times the sum of the tolls (`cumulA_inverted`), and from 11 if it is the plain sum
+    (`cumulC_inverted`).
+  - If the bundle is one offence with the summed toll, the maximum is double the minimum (n.º 1) and
+    the frame is never inverted while the RGIT ceiling is at least the minimum
+    (`cumulB_wellformed`). No defect, although the cap «de uma única contraordenação» then adds
+    nothing beyond the 25 € floor (`cumulB_max_eq_sum_when_above_floor`).
 
 ## Notes (not findings)
 * DL 232/2007 art. 4 n.º 2 gives 30 days for the opinion on whether a small-area plan has significant effects, while
@@ -269,13 +274,15 @@ same month, same vehicle, same infrastructure (same concessionaire or sub-conces
 def cumulationApplies (sameAgent sameMonth sameVehicle sameConcessionaire : Bool) : Bool :=
   sameAgent && sameMonth && sameVehicle && sameConcessionaire
 
-/-- Reading A inverts the frame with three equal tolls of at least 5 € (whatever the RGIT ceiling). -/
+/-- Finding that depends on the reading: reading A inverts the frame with three equal tolls of at
+least 5 € (whatever the RGIT ceiling). Under reading B there is no defect (`cumulB_wellformed`). -/
 theorem cumulA_inverted (t R : Cents) (ht : 500 ≤ t) :
     (cumulA [t, t, t] R).2 < (cumulA [t, t, t] R).1 := by
   simp only [cumulA, coimaMax, coimaMin, eur, List.sum_cons, List.sum_nil, List.foldl, Cents] at *
   omega
 
-/-- Reading C inverts the frame with eleven equal tolls of at least 5 €. -/
+/-- Finding that depends on the reading: reading C inverts the frame with eleven equal tolls of at
+least 5 €. Under reading B there is no defect (`cumulB_wellformed`). -/
 theorem cumulC_inverted (t R : Cents) (ht : 500 ≤ t) :
     (cumulC (List.replicate 11 t) R).2 < (cumulC (List.replicate 11 t) R).1 := by
   simp only [cumulC, coimaMax, coimaMin, eur, List.replicate, List.sum_cons, List.sum_nil, List.foldl, Cents] at *

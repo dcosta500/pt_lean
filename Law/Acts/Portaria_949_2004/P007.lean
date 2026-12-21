@@ -57,11 +57,17 @@ listed products). Triaged: none.
 * Art. 8 n.º 1 b)/c) refer to annexes III and IV (valia global, uplift criteria): they enter as inputs.
 
 ## Findings
-* Art. 5 n.º 2 b) requires an «investimento total inferior a 25 milhões de euros» for type 2, while type 3 is the
-  regime of DL 203/2003, whose art. 1 n.º 2 a) covers investments whose value «exceda 25 milhões de euros» (or the
-  n.º 2 b) large-firm cases). A project with eligible investment above € 250 000 and total investment exactly
-  € 25 000 000, by a promoter below the n.º 2 b) thresholds, fits no type (`tipo_lacuna_25M`), so no aid rate of
-  art. 8 applies to it.
+* `tipo_lacuna_25M`: depends on the reading. Art. 5 n.º 2 b) requires for type 2 «um investimento
+  total inferior a 25 milhões de euros», and c) defines type 3 as the «projectos incluídos no regime
+  contratual de investimento definido pelo Decreto-Lei n.º 203/2003, de 10 de Setembro». That decree
+  is not in the DB, so the limits that `grandeProjeto` gives it could not be checked there.
+  - If the regime only takes investments above € 25 M, or those of the large promoters of
+    `grandeProjeto`, a project with eligible investment above € 250 000 and total investment of
+    exactly € 25 000 000, by a smaller promoter, fits no type, and no aid rate of art. 8 applies to
+    it.
+  - If the regime also admits exactly € 25 M, or goes by another criterion, the project falls under
+    type 3, which is not only for larger amounts (art. 8 n.º 4 c): «quando se trate de investimentos
+    de valor inferior a (euro) 25000000»). No defect. No theorem encodes this reading.
 
 ## Left out
 Annexes II–V (exclusions, valia global methodology, uplift criteria, premium objectives) — not in this batch; their
@@ -114,8 +120,10 @@ desenvolvimento rural" measure for quality-product or small local units. -/
 def abrangido (p : Projeto) (visaObjetivosArt1 elegivelMedidaRegional : Bool) : Bool :=
   visaObjetivosArt1 && !elegivelMedidaRegional && (classifica p).isSome
 
-/-- Finding: total investment exactly € 25 M, eligible > € 250 000, promoter below the DL 203/2003 thresholds:
-neither type 2 (needs < € 25 M) nor type 3 (DL 203/2003 needs > € 25 M). -/
+/-- Finding that depends on the reading: total investment of exactly € 25 M, eligible > € 250 000,
+promoter below the thresholds of `grandeProjeto`. If the regime of DL 203/2003 only takes what
+`grandeProjeto` admits, the project is neither type 2 nor type 3. If it also admits exactly € 25 M,
+there is no defect. -/
 theorem tipo_lacuna_25M (el fat orc : Cents) (hel : el > tipo1MaxElegivel)
     (hf : fat ≤ eur 75000000) (ho : orc ≤ eur 40000000) :
     classifica ⟨el, eur 25000000, grandeProjeto (eur 25000000) fat orc⟩ = none := by

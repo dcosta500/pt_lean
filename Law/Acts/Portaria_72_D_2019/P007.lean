@@ -33,10 +33,15 @@ requests, last request within 90 days of conclusion, closure-year cut-off 3 mont
 * Art. 9 n.º 1 k): the longer national / State-aid period is an input (`otherYears`).
 
 ## Findings
-* `last_instalment_infeasible_A` (art. 16 n.º 8 with art. 10 n.ºs 2–3): if "montante da última prestação" means
-  the amount *paid* in the last instalment, then for every operation with eligible expense above 400 000 € the rule
-  cannot be met: 20 % of the eligible expense exceeds the whole grant (capped at 80 000 €). Under the reading
-  "eligible expense claimed in the last request" (`last_instalment_feasible_B`) it is always satisfiable.
+* `last_instalment_infeasible_A`, `last_instalment_feasible_B`: depends on the reading. Art. 16 n.º
+  8 orders «devendo o montante da última prestação representar, pelo menos, 20 % da despesa total
+  elegível da operação», and by art. 10 n.º 3 «O limite máximo do apoio é de 80.000 euros por
+  beneficiário.»
+  - If that «montante» is the amount paid in the last instalment, no operation with eligible expense
+    above 400 000 € can meet the rule: 20 % of the expense exceeds the whole grant
+    (`last_instalment_infeasible_A`).
+  - If it is the eligible expense claimed in the last request, the rule can always be met
+    (`last_instalment_feasible_B`). No defect.
 
 ## Notes (not findings)
 * Art. 7 n.º 1 c): the 3 % cap is measured on the total approved eligible expense, which includes the consultancy
@@ -162,8 +167,9 @@ claimed in the last request is at least 20 % of the total eligible expense. -/
 def lastInstalmentOkB (E lastExpense : Cents) : Prop :=
   scaled E 20000 ≤ lastExpense * 100000 ∧ lastExpense ≤ E
 
-/-- FINDING: under reading A, art. 16 n.º 8 cannot be met by any operation above 400 000 € of eligible expense,
-whatever the beneficiary's previous support. -/
+/-- Finding that depends on the reading: if art. 16 n.º 8 measures the amount paid (reading A), no
+operation above 400 000 € of eligible expense can meet it, whatever the beneficiary's previous
+support. Under reading B there is no defect (`last_instalment_feasible_B`). -/
 theorem last_instalment_infeasible_A (E used : Cents) (hE : 40000000 < E) (hu : 0 ≤ used) :
     ¬ ∃ p, lastInstalmentOkA E used p := by
   rintro ⟨p, h1, h2⟩

@@ -40,12 +40,17 @@ import Law.Justica.Magistrados
 * Lei 2/1998 art. 7 n.º 2 tie-break (art. 6 n.º 4: age / seniority) is an input key; higher key wins.
 
 ## Findings
-* Lei 61/1993 art. 4 a): the two exceptions overlap. "salvo se se verificar a acumulação de mais de um dos tipos de
-  circunstâncias … em que a pena aplicável é exclusivamente de prisão de um até cinco anos, ou salvo se a vantagem
-  patrimonial pretendida não for superior a 100000$00, caso em que a pena será de multa até 60 dias". A fraud with
-  two non-value circumstances (e.g. abuse by an official and falsified books) and an advantage ≤ 100 000$00 meets
-  both, and the text prescribes prison only and fine only (`fraud_exceptions_overlap`). Spent authorisation (art. 12),
-  so the effect is on what the Government was authorised to enact.
+* `fraud_exceptions_overlap`: depends on the reading. Lei 61/1993 art. 4 a) has two exceptions:
+  «salvo se se verificar a acumulação de mais de um dos tipos de circunstâncias referidos na alínea
+  c) do n.º 1 do artigo anterior, em que a pena aplicável é exclusivamente de prisão de um até cinco
+  anos, ou salvo se a vantagem patrimonial pretendida não for superior a 100000$00, caso em que a
+  pena será de multa até 60 dias». A fraud with two non-value circumstances (e.g. abuse by an
+  official and falsified books) and an advantage of up to 100 000$00 meets both.
+  - If neither exception prevails, the text prescribes prison only and fine only for the same fraud.
+  - If one is special (the second for the small value, or the first for the gravity of the means),
+    the other gives way. No defect. `fraudFrame` applies the first one.
+
+  Spent authorisation (art. 12), so the effect is on what the Government was authorised to enact.
 
 ## Notes (not findings)
 * Art. 4 a): for a natural person with an advantage above 36 000 contos and a single circumstance, the fine floor
@@ -249,8 +254,9 @@ def jointlyLiable (listedThirdParty dolose : Bool) : Bool := listedThirdParty &&
 def authorisationValid (entryIntoForce decreeDate : Date) : Bool :=
   decide (entryIntoForce ≤ decreeDate ∧ decreeDate ≤ entryIntoForce.addDays 90)
 
-/-- **Finding.** Both art. 4 a) exceptions can hold at once (two non-value circumstances, advantage ≤ 100 000$00):
-prison only vs fine only. -/
+/-- Finding that depends on the reading: both art. 4 a) exceptions can hold at once (two non-value
+circumstances, advantage ≤ 100 000$00). If neither prevails, the text gives prison only and fine
+only for the same fraud. If one is special, there is no defect. -/
 theorem fraud_exceptions_overlap :
     ∃ c : FraudCase, fraudAccumulation c = true ∧ fraudSmall c = true := by
   refine ⟨⟨50000, false, true, false, false, true, false⟩, ?_, ?_⟩ <;> decide
