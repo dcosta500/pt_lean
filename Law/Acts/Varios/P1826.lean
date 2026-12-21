@@ -4,7 +4,7 @@ import Law.Prazos.Counting
 /-!
 # Varios — batch 1826
 
-Articles formalized:
+## Articles formalized
 * DL 128/2006 [corpo] arts. 17, 26, 27, 31-B, 32 (vehicle registration: validity of the special matrícula,
   30-day deadline after tax validation, limits on manufacturer certification, split of coima proceeds,
   coima frame for missing the art. 26 deadline).
@@ -18,7 +18,6 @@ Articles formalized:
 * DL 171/2015 [corpo] arts. 15, 19 (criminal-records certificates: 3-month validity, access codes up to one
   year, who may request them, 60-day trigger for requests to foreign central authorities).
 
-Triaged (organisational): DL 49-A/2012 arts. 3, 4, 9.
 
 ## Modelling choices and readings
 * "N dias" are calendar days counted with `Date.addDays` (start day excluded); months and years use
@@ -27,8 +26,9 @@ Triaged (organisational): DL 49-A/2012 arts. 3, 4, 9.
 * DL 128/2006 art. 17 n.º 2 "prorrogada por igual período" is read as a single extension of 180 days.
   The tax authorities' ceiling (n.º 3) is a parameter. Art. 27 b) "três semanas" = 21 days.
 * DL 128/2006 art. 31-B: shares kept exact as `amount × percent` (units of 1/100 cent).
-* DL 101/2006 arts. 13/15/17 read as the admission criterion by expected length of stay:
-  convalescença ≤ 30, média duração 31–89, longa duração > 90 days.
+* DL 101/2006 arts. 13/15/17: `unitForExpectedStay` encodes only the bounds that these articles give
+  to the expected length of stay: convalescença ≤ 30, média duração 31–89, longa duração > 90 days.
+  The criteria of referral and admission are in Portaria 174/2014 (art. 32 n.º 10; see Findings).
   Art. 21 n.º 3 "oito horas por dia, no mínimo nos dias úteis" read as: every working day ≥ 8 hours.
 * DL 37/2007 art. 5 n.º 4: the exception needs both a prior express authorization and the grounded
   proposal that must precede it. N.º 8 a) "não exceda" is ≤ 100 000 € in every later year.
@@ -42,8 +42,8 @@ Triaged (organisational): DL 49-A/2012 arts. 3, 4, 9.
 ## Theorems
 * `matricula_le_360`, `matricula_le_taxCap` (DL 128/2006 art. 17).
 * `coima_only_if_validation`, `coima_only_if_late` (arts. 26/32 fit together); `split_total` (art. 31-B).
-* `stay_gap_exactly_90`: under arts. 13/15/17 the only expected length of stay that fits no unit is exactly
-  90 days (média duração "inferior a 90", longa duração "superior a 90"). See finding below.
+* `stay_gap_exactly_90`: exactly 90 days is the only expected length of stay outside the bounds of
+  DL 101/2006 arts. 13/15/17. See Findings.
 * `authorization_without_proposal_no_cure` (DL 37/2007 art. 5 n.ºs 4/6).
 * `art6_A_abs_implies_B`, `art7_never_better_than_art6` (a result never earns a higher level in a
   non-Olympic sport than in an Olympic one), `art8_team_games_monotone` (a better Paralympic team position
@@ -51,16 +51,32 @@ Triaged (organisational): DL 49-A/2012 arts. 3, 4, 9.
 * `art44_deadline_example`, `electronic_channel_narrower`, `code_outlives_certificate` (DL 171/2015).
 
 ## Findings
-* DL 101/2006 art. 15 n.º 3 «superior a 30 e inferior a 90 dias» and art. 17 n.º 2 «superior a 90 dias
-  consecutivos»: an expected stay of exactly 90 days fits neither unit (`stay_gap_exactly_90`). Depends on
-  reading the "previsibilidade" bounds as the admission criterion (the arts. are headed "Caracterização").
+* The bounds of DL 101/2006 art. 15 n.º 3 («superior a 30 e inferior a 90 dias consecutivos») and
+  art. 17 n.º 2 («superior a 90 dias consecutivos») do not meet: exactly 90 days is in neither
+  (`stay_gap_exactly_90`). A stay of 90 days still has a unit: art. 32 n.º 10 leaves the rules
+  of referral and admission to a portaria, and Portaria 174/2014, art. 19 n.º 4, refers to média
+  duração the cases «com previsibilidade de ganhos funcionais atingíveis até 90 dias consecutivos»,
+  which include exactly 90.
 
 ## Notes
 * DL 128/2006 art. 32 only bites when the matrícula depends on prior tax validation (art. 26 applies only then).
 * DL 171/2015 art. 15 n.º 3 sets no validity for certificates issued by using an access code; each use issues
   a new certificate (n.º 2 c)), so the code (up to one year) outlives a 3-month certificate.
-* Left out: definitions with no decidable content (DL 272/2009 art. 2 a)–e), h), i)), lists of obligations
-  and revenues without numbers, competence rules.
+
+## Left out
+* DL 128/2006 art. 17 n.º 1 (no type approval needed, no condition to test), art. 27 n.º 1, body
+  (the duty to issue the certification), art. 32 n.º 2 (competence).
+* DL 101/2006 art. 13 n.ºs 1, 2, 4, art. 15 n.ºs 1, 2, 4, 5, art. 17 n.º 1 and art. 21 n.ºs 1, 2
+  (description and purpose of the units, coexistence), art. 37 a), b) (obligations without numbers),
+  art. 44 n.ºs 1, 2 (publication and communications of the regulator).
+* DL 37/2007 art. 5 n.ºs 1, 2, 3, 5, 7 (forms of centralized contracting, who bears the expense,
+  categories fixed by portaria, delegation, safeguard of other regimes).
+* DL 272/2009 art. 2 a)–e), h), i) (definitions with no decidable content), art. 44 n.º 5 (how the
+  elements of the request are arranged).
+* DL 49-A/2012 art. 6 n.ºs 1, 2 a)–d), f), 3 (revenues without numbers, fixing of the amounts).
+  Arts. 3, 4, 9 are triaged (organisational).
+* DL 171/2015 art. 15 n.ºs 1, 2 (when a certificate is issued), n.ºs 4, 5 (revoked), art. 19 n.ºs 5,
+  7, 8 (content of the certificate, handing over the code, requests from abroad).
 -/
 
 namespace Law.Acts.Varios.P1826
@@ -147,6 +163,9 @@ def unitForExpectedStay (d : Nat) : Option CareUnit :=
   else if 90 < d then some .longaDuracao
   else none
 
+/-- Finding: exactly 90 days is outside the bounds of art. 15 n.º 3 («inferior a 90») and of art. 17
+n.º 2 («superior a 90»). Such a stay still has a unit: Portaria 174/2014 art. 19 n.º 4 refers the
+cases «até 90 dias» to média duração. -/
 theorem stay_gap_exactly_90 (d : Nat) : unitForExpectedStay d = none ↔ d = 90 := by
   unfold unitForExpectedStay
   constructor

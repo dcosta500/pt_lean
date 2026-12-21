@@ -42,11 +42,13 @@ import Law.Coimas.Ambiente
 * DL 495/1988 art. 3 n.º 3 b): "1 milhão de contos" kept in contos; no euro conversion is in the text.
 
 ## Findings
-* DL 28-B/2020 art. 6-B n.º 3: "Quando a publicidade tenha lugar através de sítios na Internet, nos termos das alíneas
-  a) e b) do n.º 1": alínea b) is the edital at the establishment, not a website, while alínea c) (the infractor's own
-  website) is left out. Read literally, the de-indexing duty never covers publication on the infractor's website
-  (`deindex_literal_misses_infractor_site`, `deindex_literal_b_branch_not_internet`). Depends on reading the
-  "nos termos das alíneas a) e b)" clause as restrictive.
+* DL 28-B/2020 art. 6-B n.º 3 has a wrong reference: «Quando a publicidade tenha lugar através de
+  sítios na Internet, nos termos das alíneas a) e b) do n.º 1». Alínea b) of n.º 1 is not a website
+  («Através da afixação de edital»); the second website is that of c) («No sítio na Internet do
+  infrator»), so n.º 3 should cite a) and c) (`deindex_literal_misses_infractor_site`,
+  `deindex_literal_b_branch_not_internet`). The duty to de-index still covers the infractor's
+  website: n.º 3 is about publicity «através de sítios na Internet», and in n.º 1 only a) and c)
+  provide for it (`deindexPurposive`).
 
 ## Notes
 * DL 28-B/2020 art. 6-A n.º 2 says "alíneas a) a h)" but n.º 1 has only a) to g); n.º 1 g) refers to "artigo 6.º-C",
@@ -503,19 +505,22 @@ def publicityValid (m : PublicityMeans) (finalDecision onlinePlatform : Bool) (e
   | .infractorWebsite => onlinePlatform
   | .newspapers => true
 
-/-- Source: DL 28-B/2020 [corpo] art. 6-B n.º 3 (vigor 2021-11-28). De-indexing from search engines (whenever
-possible): literal reading, internet publicity "nos termos das alíneas a) e b) do n.º 1". -/
+/-- Source: DL 28-B/2020 [corpo] art. 6-B n.º 3 (vigor 2021-11-28). De-indexing from search engines
+(whenever possible), with the reference as written, "alíneas a) e b) do n.º 1"; kept to compare. -/
 def deindexLiteral (m : PublicityMeans) : Bool :=
   m.isInternet && (m == .authorityWebsite || m == .edital)
 
-/-- Source: DL 28-B/2020 [corpo] art. 6-B n.º 3 (vigor 2021-11-28). Purposive reading: every internet publicity. -/
+/-- Source: DL 28-B/2020 [corpo] art. 6-B n.º 3 (vigor 2021-11-28). The rule: every publicity
+«através de sítios na Internet», that is, alíneas a) and c) of n.º 1. -/
 def deindexPurposive (m : PublicityMeans) : Bool := m.isInternet
 
-/-- Finding: literally, publication on the infractor's own website is never de-indexed. -/
+/-- Finding: the reference of n.º 3 to alíneas a) and b) leaves out c), the infractor's website,
+which is a «sítio na Internet» and so is covered by the duty all the same. -/
 theorem deindex_literal_misses_infractor_site :
     deindexLiteral .infractorWebsite = false ∧ deindexPurposive .infractorWebsite = true := by decide
 
-/-- The cited alínea b) (edital) is not an internet means, so that branch of the literal text is empty. -/
+/-- Finding: alínea b), which n.º 3 cites, is the edital and not a website; the reference should be
+to c). -/
 theorem deindex_literal_b_branch_not_internet : deindexLiteral .edital = false := by decide
 
 /-- The 30-day minimum edital fits inside the six-month cap of art. 6-A n.º 2 for any final decision date. -/
