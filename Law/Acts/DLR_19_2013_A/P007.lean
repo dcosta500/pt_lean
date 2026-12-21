@@ -47,13 +47,16 @@ Triaged: none.
   single input sum.
 
 ## Findings
-* Art. 7-A n.º 3 opens a route for professionals who start after the September window (until 30 June of the
-  activation year), but n.º 2 f) and g) make it mandatory for every candidacy to prove insurance "válida por um
-  período de, pelo menos, 180 dias no ano anterior ao ano de ativação, referente a cada trabalhador". Anyone who
-  starts after 30 September of the year before activation has at most 92 days of activity in that year
-  (`art7A_late_starter_cannot_have_180_days`), and art. 14 n.º 1 b) makes a divergence between the insured period
-  and the declared remuneration period a ground for losing the compensation. Depends on reading the 180 days as
-  coverage of the worker's own activity (insurance cannot cover a worker before he starts).
+* Art. 7-A n.º 3 (depends on the reading) opens a route for professionals who start after the
+  September window (until 30 June of the activation year), but n.º 2 f) and g) ask every candidacy
+  for proof of insurance valid «por um período de, pelo menos, 180 dias no ano anterior ao ano de
+  ativação». Anyone who starts after 30 September of the year before activation has at most 92 days
+  of activity in that year (`art7A_late_starter_cannot_have_180_days`). If the 180 days are cover of
+  the worker's own activity, no late starter can prove them. In favour of this reading, art. 14 n.º
+  1 b) makes a divergence between the insured period and the declared remuneration period a ground
+  for losing the compensation. If the policy may be valid before the activity starts, or if n.º 3 is
+  a special rule that exempts late starters from the 180 days, the defect disappears. No definition
+  encodes this second reading.
 
 ## Left out
 Art. 7-A n.º 2 a)–e), h) as a document list (only presence is a `Bool`); art. 8 n.os 1–4 (composition,
@@ -230,8 +233,10 @@ def activityDaysInYear (y : Nat) (s : Date) : Nat :=
   if s.y = y then Date.toDays ⟨y, 12, 31⟩ + 1 - Date.toDays s
   else if s.y < y then 366 else 0
 
-/-- Finding: a late starter under n.º 3 (start after 30 September of the year before activation) has at most 92
-days of activity in that year, so cannot have 180 days of insured activity as n.º 2 f), g) require. -/
+/-- Finding (depends on the reading): a late starter under art. 7-A n.º 3 (start after 30 September
+of the year before activation) has at most 92 days of activity in that year. If n.º 2 f), g) require
+180 days of insured activity, no late starter can have them. If the policy may be valid before the
+activity starts, or n.º 3 is a special rule, there is no such defect. -/
 theorem art7A_late_starter_cannot_have_180_days (y : Nat) (s : Date) (hv : s.valid = true)
     (h : (⟨y, 9, 30⟩ : Date) < s) : activityDaysInYear y s ≤ 92 ∧ insuranceCoverOk (activityDaysInYear y s) = false := by
   have hle : activityDaysInYear y s ≤ 92 := by

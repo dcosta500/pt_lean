@@ -48,12 +48,16 @@ import Law.Common
   before it; the reading where it qualifies all the listed private/higher-education service is not modelled.
 
 ## Findings
-* 164 n.º 1-2 vs 165 n.º 3 (`reclamation_outruns_final_decision`, `reclamation_fits_if_early`): the liminary
-  rejection may be issued up to 15 June, the reclamação has 5 days and its decision 10 more, so a reclamação
-  against a rejection issued after 5 June can be decided after 20 June, the date by which the final decision
-  (graduation and ordering of all candidates) must be issued. A candidate whose reclamação succeeds is then
-  readmitted after the ranking is closed; the text has no rule placing them in it. Depends on reading the
-  periods as running from the rejection date (any later start only widens the window).
+* 164 n.º 1-2 vs 165 n.º 3 (`reclamation_outruns_final_decision`, `reclamation_fits_if_early`),
+  depends on the reading: the liminary rejection may be issued up to 15 June, the reclamação has 5
+  days and its decision 10 more, so a reclamação against a rejection issued after 5 June can be
+  decided after 20 June, the date by which the final decision (graduation and ordering of all
+  candidates) must be issued. If the services may use those periods in full, counted from the
+  rejection (any later start only widens the window), and the final decision closes the ranking, a
+  candidate whose reclamação succeeds is readmitted after that, and the text has no rule placing
+  them in it. If the periods are maxima that the services must shorten to meet 20 June (a rejection
+  by 5 June always fits), or if the final decision can still be corrected, as it is only
+  communicated by 20 July, the defect disappears.
 
 ## Notes (not findings)
 * 187 n.º 3 says bidisciplinary supervisors are designated "nos termos do número anterior" (n.º 2), which is the
@@ -173,8 +177,10 @@ def art165_communicationBy (y : Nat) : Date := ⟨y, 7, 20⟩
 against the final decision. -/
 def art165_appealDays : Nat := 30
 
-/-- Finding: a rejection issued on any June day from 6 to 15 (all allowed by 164 n.º 1) leaves a reclamação that
-may be decided after 20 June, when 165 n.º 3 closes the final decision. -/
+/-- Finding (depends on the reading): a rejection issued on any June day from 6 to 15 (all allowed
+by 164 n.º 1) leaves a reclamação that may be decided after 20 June, the date of the final decision
+in 165 n.º 3. It is a defect if the periods can be used in full and that decision closes the
+ranking; not if the services must shorten them or the decision can be corrected. -/
 theorem reclamation_outruns_final_decision (d : Nat) (h1 : 5 < d) (h2 : d ≤ art164_rejectionByJune) :
     art165_decisionByJune < reclamationDecidedBy d ∧ reclamationDecidedBy d ≤ 30 := by
   simp [reclamationDecidedBy, art164_reclamationDays, art164_reclamationDecisionDays,

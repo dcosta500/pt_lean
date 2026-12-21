@@ -57,8 +57,8 @@ procedures
 ## Theorems
 * `vacancies_net_le`: art. 4-B n.º 6 deductions never increase the vacancies.
 * `window_at_candidacy_short`, `annual_contracts_late_start_miss_1095`, `window_max_1096`
-  (FINDING, see below).
-* `qzp_change_group_to_school_no_tier` (FINDING).
+  (FINDING, depends on the reading; see below).
+* `qzp_change_group_to_school_no_tier` (FINDING, depends on the reading).
 * `bonus_le_3`, `bonus_cliff`: art. 10 n.º 11 bonus is capped at 3 valores and jumps from 0 to
   1 valor between one and two years.
 * `grad_mono_N`, `ceilMilli_ge`: graduation is monotone in service days and N rounds up.
@@ -69,23 +69,28 @@ procedures
 * `fixedTerm_preschool_only_prof`: art. 5 n.º 9.
 
 ## Findings
-* DLR 22/2012/A [anexo] art. 4-B n.os 5 and 7 (and art. 9 n.º 5 e), n.º 7 a)): «correspondendo a um
-  total de 1095 dias de serviço efetivo» counted in «ano escolar em curso e aos dois anos escolares
-  imediatamente anteriores, desde que prestados em horário anual e completo». The concurso is
-  opened in March (art. 6 n.º 1); if the days are those actually served up to the candidacy, the
-  window holds at most 944 days, so the right can never arise (`window_at_candidacy_short`). If
-  the whole current school year is counted, three school years hold 1095 or 1096 days
-  (`window_max_1096`), while art. 10 n.º 9 calls "anual" a contract starting as late as the start
-  of lessons: three annual complete contracts starting together ≥ 2 days after 1 September miss
-  1095 (`annual_contracts_late_start_miss_1095`). Depends on reading "dias de serviço efetivo" as
-  calendar days of contract (not 365 per annual contract).
-* DLR 22/2012/A [anexo] art. 9 n.º 4 k): «Ser titular de quadro de ilha e candidatar-se a
-  provimento em quadro de escola, noutro grupo de recrutamento». Alíneas j), l), m) extend the
-  tier to titulars of a «quadro de zona pedagógica de Portugal continental ou da Região Autónoma
-  da Madeira», k) does not; such a teacher, admitted by art. 5 n.º 3 (reciprocity, «pretendam
-  mudar de grupo de recrutamento»), who applies to a quadro de escola in another group fits no
-  criterion of n.º 4 (`qzp_change_group_to_school_no_tier`). Depends on reading the list as
-  exhaustive.
+* DLR 22/2012/A [anexo] art. 4-B n.os 5 and 7 (and art. 9 n.º 5 e), n.º 7 a)), depends on the
+  reading: «correspondendo a um total de 1095 dias de serviço efetivo» counted in «ano escolar em
+  curso e aos dois anos escolares imediatamente anteriores, desde que prestados em horário anual e
+  completo». The concurso is opened in March (art. 6 n.º 1), and no number says up to which day the
+  current school year counts.
+  - If only the days actually served up to the candidacy count, the window holds at most 944 days,
+    so the right can never arise (`window_at_candidacy_short`).
+  - If the whole current school year counts, three school years hold 1095 or 1096 days
+    (`window_max_1096`), so the right can arise and that defect disappears. One remains only if the
+    days are calendar days of contract: art. 10 n.º 9 calls "anual" a contract starting as late as
+    the start of lessons, and three annual complete contracts starting together ≥ 2 days after 1
+    September miss 1095 (`annual_contracts_late_start_miss_1095`). If each annual contract counts as
+    a full year, it disappears too.
+* DLR 22/2012/A [anexo] art. 9 n.º 4 k) (depends on the reading): «Ser titular de quadro de ilha e
+  candidatar-se a provimento em quadro de escola, noutro grupo de recrutamento». Alíneas j), l), m)
+  extend the tier to titulars of a «quadro de zona pedagógica de Portugal continental ou da Região
+  Autónoma da Madeira», k) does not. If the list is exhaustive and that extension does not reach k),
+  such a teacher, admitted by art. 5 n.º 3 (reciprocity, «pretendam mudar de grupo de
+  recrutamento»), who applies to a quadro de escola in another group fits no criterion of n.º 4
+  (`qzp_change_group_to_school_no_tier`). If the extension reaches k), or if whoever fits no
+  criterion ranks after those who fit one, the defect disappears. `art9InternalKey` encodes the
+  first reading; no definition encodes the second.
 
 ## Notes (not findings)
 * Art. 4 n.º 8 b) does not say whether interested teachers are taken first when they are too few;
@@ -98,9 +103,11 @@ procedures
   the concurso opens in March.
 * Art. 11 is shown with vigor 2017-04-12 (no later amendment in the DB).
 * Art. 21 n.º 4 a) (incapacitating disease) is a special case of b), so a) only ranks first.
-* Left out: the list of art. 4 n.º 12 (set by resolution), art. 10 n.os 4–8 (service-counting
-  rules from other diplomas), art. 15 n.º 7 sending to art. 25 n.os 6–7 (not in this batch), the
-  LTFP notice period of art. 17 n.º 6 (a parameter), art. 21 n.º 9 (portaria).
+
+## Left out
+The list of art. 4 n.º 12 (set by resolution), art. 10 n.os 4–8 (service-counting rules from other
+diplomas), art. 15 n.º 7 sending to art. 25 n.os 6–7 (not in this batch), the LTFP notice period of
+art. 17 n.º 6 (a parameter), art. 21 n.º 9 (portaria).
 -/
 
 namespace Law.Acts.DLR_22_2012_A.P013
@@ -221,8 +228,10 @@ school year starting in `y`. -/
 def windowDaysTo (y : Nat) (cutoff : Date) : Nat :=
   cutoff.toDays + 1 - (Date.toDays ⟨y - 2, 9, 1⟩)
 
-/-- FINDING. Concurso opened in March (art. 6 n.º 1) of the school year that started in `y`:
-counted up to 31 March the window never reaches 1095 days (checked for 2012–2100). -/
+/-- FINDING (depends on the reading). Concurso opened in March (art. 6 n.º 1) of the school year
+that started in `y`: if the days count only up to the candidacy, taken as 31 March, the window never
+reaches 1095 days (checked for 2012–2100). If the whole current school year counts, it can
+(`window_max_1096`). -/
 theorem window_at_candidacy_short_aux :
     ∀ i, i < 89 → windowDaysTo (2012 + i) ⟨2012 + i + 1, 3, 31⟩ ≤ 944 := by decide
 
@@ -244,8 +253,9 @@ theorem window_max_1096 :
   have := window_max_1096_aux (y - 2012) (by omega)
   rwa [show 2012 + (y - 2012) = y by omega] at this
 
-/-- FINDING. Three annual complete contracts each starting `k ≥ 2` days after 1 September (allowed
-by art. 10 n.º 9) never reach 1095 days. -/
+/-- FINDING (depends on the reading). If the days of art. 4-B n.º 5 are calendar days of contract,
+three annual complete contracts each starting `k ≥ 2` days after 1 September (allowed by art. 10 n.º
+9) never reach 1095 days. If each annual contract counts as a full year, they do. -/
 theorem annual_contracts_late_start_miss_1095 :
     ∀ y, 2012 ≤ y → y ≤ 2100 → ∀ k, 2 ≤ k → k ≤ 30 →
       art4BRight1095 ((schoolYearLen (y - 2) - k) + (schoolYearLen (y - 1) - k)
@@ -377,8 +387,10 @@ bond first ("prevalecendo os docentes com vínculo definitivo"). -/
 def art9InternalKey (c : InternalCand) : Option (Nat × Nat) :=
   (firstTier (art9InternalTiers c)).map (fun t => (t, if c.definitive then 0 else 1))
 
-/-- FINDING. A continental/Madeira QZP titular moving to a quadro de escola in another group (admitted
-by art. 5 n.º 3) fits no tier, while a quadro-de-ilha titular in the same situation gets k). -/
+/-- FINDING (depends on the reading). If the list of art. 9 n.º 4 is exhaustive and the extension of
+j), l), m) to the QZP does not reach k), a continental/Madeira QZP titular moving to a quadro de
+escola in another group (admitted by art. 5 n.º 3) fits no tier, while a quadro-de-ilha titular in
+the same situation gets k). Otherwise there is no such gap. -/
 theorem qzp_change_group_to_school_no_tier (d : Bool) :
     art9InternalKey ⟨.qzp, .escola, false, false, d, false⟩ = none ∧
     art9InternalKey ⟨.ilha, .escola, false, false, d, false⟩ = some (9, if d then 0 else 1) ∧

@@ -77,20 +77,23 @@ bonifications for degrees, remuneration of other functions and hourly pay (anexo
 * `conversion_dates_differ` (note): art. 42 n.º 2 vs art. 44 n.º 3.
 * `weights_redundant`: art. 71 n.º 7's two limits are one constraint once weights sum to 100.
 * `doctorate_path_independent`, `doctorate_path_dependent_short_lic` (note).
-* `sabbatical_master_literal_gap` (FINDING), `sabbatical_master_intended`.
+* `sabbatical_master_literal_gap` (FINDING, depends on the reading),
+  `sabbatical_master_intended`.
 * `art73_net_zero_after_master`: art. 73 n.º 4 wipes the DESE bonus after any art. 72 bonus.
 * `letivo_hourly_gt_normal`, `formador_coeff_gt_normal`.
 
 ## Findings
-* DLR 23/2023/A [anexo] art. 72 n.º 4: «especificamente para a aquisição da formação a que se
-  referem os n.os 2 e 3, de licença sabática ou de regime de equiparação a bolseiro, não beneficia
-  da bonificação ali prevista». N.º 3 only extends n.os 1–2 to teachers dispensed from
-  professionalização, so read literally the sabbatical exclusion covers every doctorate and the
-  master's of dispensed teachers, but not the master's (n.º 1) of an ordinary professionalised
-  teacher: the latter keeps the 2-year bonus after a sabbatical, while a dispensed teacher in the
-  same situation loses it (`sabbatical_master_literal_gap`). Depends on reading "n.os 2 e 3"
-  literally (likely intended "n.os 1 e 2"; compare art. 73 n.º 3, which correctly excludes the
-  bonus of its own preceding number).
+* DLR 23/2023/A [anexo] art. 72 n.º 4 (depends on the reading): «especificamente para a aquisição da
+  formação a que se referem os n.os 2 e 3, de licença sabática ou de regime de equiparação a
+  bolseiro, não beneficia da bonificação ali prevista». N.º 3 only extends n.os 1–2 to teachers
+  dispensed from professionalização. If «n.os 2 e 3» is taken literally (`bonus72Literal`), the
+  sabbatical exclusion covers every doctorate and the master's of dispensed teachers, but not the
+  master's (n.º 1) of an ordinary professionalised teacher: the latter keeps the 2-year bonus after
+  a sabbatical, while a dispensed teacher in the same situation loses it
+  (`sabbatical_master_literal_gap`). If the exclusion also covers the master's of n.º 1, because n.º
+  3 brings n.º 1 in or the reference should be to n.os 1 to 3 (`bonus72Intended`), both lose it and
+  the defect disappears; nor is there one if the difference is a choice of the law. The text does
+  not settle it. Compare art. 73 n.º 3, which excludes the bonus of its own preceding number.
 
 ## Notes (not findings)
 * Art. 42 n.º 2 converts the provisional contract "no primeiro dia do ano escolar imediato";
@@ -107,9 +110,11 @@ bonifications for degrees, remuneration of other functions and hourly pay (anexo
 * Art. 68 n.º 2 does not say knowledge of what starts the 5-day recurso period (the homologation or
   the reclamação decision); the trigger is an input.
 * Art. 71 n.º 7 "máxima de 30 %" / "mínima de 70 %" are redundant once the two weights sum to 100.
-* Left out: art. 4 a) (reduction under art. 117, not in this batch), art. 73 n.º 1 (target escalão
-  depends on the ingress rules, not in this batch), art. 78 n.º 3 (fixed by another diploma),
-  art. 79 N for lective service (art. 111, not in this batch; a parameter here).
+
+## Left out
+Art. 4 a) (reduction under art. 117, not in this batch), art. 73 n.º 1 (target escalão depends on
+the ingress rules, not in this batch), art. 78 n.º 3 (fixed by another diploma), art. 79 N for
+lective service (art. 111, not in this batch; a parameter here).
 -/
 
 namespace Law.Acts.DLR_23_2023_A.P025
@@ -583,16 +588,19 @@ def bonus72Literal (acquired prior : Degree) (lic4 dispensed sabbatical : Bool) 
   if sabbatical && (acquired == .doutoramento || dispensed) then 0
   else bonusBase acquired prior lic4
 
-/-- Intended reading (exclusion for any degree under the article). -/
+/-- The other reading of art. 72 n.º 4: the exclusion covers any degree under the article. -/
 def bonus72Intended (acquired prior : Degree) (lic4 _dispensed sabbatical : Bool) : Nat :=
   if sabbatical then 0 else bonusBase acquired prior lic4
 
-/-- FINDING: a professionalised teacher who took a master's on sabbatical keeps the 2-year bonus,
-a dispensed teacher in the same position loses it. -/
+/-- FINDING (depends on the reading): if art. 72 n.º 4 is taken literally, a professionalised
+teacher who took a master's on sabbatical keeps the 2-year bonus and a dispensed teacher in the same
+position loses it. -/
 theorem sabbatical_master_literal_gap :
     bonus72Literal .mestrado .licenciatura true false true = 2 ∧
     bonus72Literal .mestrado .licenciatura true true true = 0 := by decide
 
+/-- If the exclusion covers any degree, every teacher who took a master's on sabbatical loses the
+bonus and the defect disappears. -/
 theorem sabbatical_master_intended (p : Degree) (l d : Bool) :
     bonus72Intended .mestrado p l d true = 0 := by simp [bonus72Intended]
 

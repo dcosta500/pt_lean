@@ -34,10 +34,13 @@ import Law.Common
 * Art. 24: frames are inclusive; `dolo` doubles the negligence frame in every case (`dolo_doubles_negligence`).
 
 ## Findings
-* Art. 6 n.º 2: at exactly 2100 m3 the vessel falls in a) ("a partir de 2100 m3", up to four licences) and in b)
-  ("até 2100 m3", up to two); at exactly 1100 m3 in b) (up to two) and in c) ("até 1100 m3", one).
-  `vessel_licence_readings_differ` shows the two readings differ exactly at 1100 and 2100 m3.
-  Depends on reading "a partir de" and "até" as both inclusive (their ordinary sense).
+* Art. 6 n.º 2 (depends on the reading): if "a partir de" and "até" are both inclusive (their
+  ordinary sense), at exactly 2100 m3 the vessel falls in a) ("a partir de 2100 m3", up to four
+  licences) and in b) ("até 2100 m3", up to two); at exactly 1100 m3 in b) (up to two) and in c)
+  ("até 1100 m3", one). The text does not say which class prevails, and the two ways of choosing one
+  differ exactly at those two values (`vessel_licence_readings_differ`). If one of the two limits is
+  exclusive, or if "até quatro" and "até duas" are read as maxima that the authority can respect at
+  the same time by granting no more than the lower class allows, the defect disappears.
 
 ## Notes (not findings)
 * Art. 5 n.º 3 limits *attribution* to one licence per holder; art. 16 n.º 2 makes a transfer depend only on art. 6
@@ -45,7 +48,11 @@ import Law.Common
 * Art. 8 does not say the caução must precede the first extraction (unlike the insurance in art. 9 n.º 3).
 * Art. 24 frames sit inside the general maxima of DL 433/1982 art. 17 (`coimas_within_rgco`), which apply only "se o
   contrário não resultar de lei"; so no conflict.
-* Nothing left out except purely procedural parts (form, publication channels, means of providing the caução).
+
+## Left out
+Procedural and declaratory parts only: 5 n.os 1, 2, 4 and 5 (request, form, content of the licence,
+notice), 6 n.º 4 (common use of the depot), 8 n.os 1, 3 to 6 and 8 (purpose, means and costs of the
+caução), 15 n.os 2 and 4, 16 n.º 5.
 -/
 
 namespace Law.Acts.DLR_22_2018_M.P007
@@ -115,7 +122,10 @@ the lower class (2100 -> b), 1100 -> c)). -/
 def maxLicencesB (cap : Nat) : Nat :=
   if 2100 < cap then 4 else if 1100 < cap then 2 else 1
 
-/-- Finding: the overlapping boundaries of art. 6 n.º 2 matter exactly at 1100 and 2100 m3. -/
+/-- Finding (depends on the reading): if both limits of art. 6 n.º 2 are inclusive, 1100 and 2100 m3
+fall in two classes, and giving them to the higher or to the lower class differs exactly there. If
+one limit is exclusive, or the numbers of licences are maxima that can be respected together, there
+is no such defect. -/
 theorem vessel_licence_readings_differ (cap : Nat) :
     maxLicencesA cap ≠ maxLicencesB cap ↔ (cap = 1100 ∨ cap = 2100) := by
   unfold maxLicencesA maxLicencesB

@@ -51,12 +51,16 @@ import Law.Common
 * Regional minimum wage (art. 64) is a parameter.
 
 ## Findings
-* Art. 10 n.º 4 says the operating authorisation «só pode ser recusada com fundamento na inadequação das condições
-  materiais ou pedagógicas», but art. 9 n.º 3 lists as «requisitos cumulativos para a concessão» also grounds that
-  are neither material nor pedagogical, e.g. a) the judicial deprivation of the right to run a school and b) the
-  adequacy of the offer to the needs of the social fabric. Read literally, an applicant deprived of the right by a
-  final court decision but with adequate premises and pedagogy cannot be refused
-  (`art10_cannot_refuse_judicially_barred_applicant`). Depends on reading n.º 4 as an exhaustive list of grounds.
+* Art. 10 n.º 4 (depends on the reading) says the operating authorisation «só pode ser recusada com
+  fundamento na inadequação das condições materiais ou pedagógicas», but art. 9 n.º 3 lists as
+  «requisitos cumulativos para a concessão» also grounds that are neither material nor pedagogical,
+  e.g. a) the judicial deprivation of the right to run a school and b) the adequacy of the offer to
+  the needs of the social fabric. If n.º 4 is an exhaustive list of grounds, an applicant deprived
+  of the right by a final court decision but with adequate premises and pedagogy cannot be refused
+  (`art10_cannot_refuse_judicially_barred_applicant`). If n.º 4 only governs requests that already
+  prove the requirements of art. 9, as art. 10 n.º 3 demands, a request without that proof is not
+  granted and the defect disappears. `refusalLawful` encodes the first reading; no definition
+  encodes the second.
 
 ## Notes (not findings)
 * 64 n.º 4 orders a "processo disciplinar ... nos termos do artigo 116.º", while art. 116 prescribes a
@@ -146,7 +150,8 @@ of the request. -/
 def decisionOnTime (requestDay decisionDay : Nat) : Bool := decisionDay ≤ requestDay + 60
 
 /-- Source: DLR 26/2005/A [corpo] art. 10 n.º 4 (vigor 2013-08-23). Lawful refusal: only on inadequate material or
-pedagogical conditions. Other facts (e.g. art. 9 n.º 3 a) judicial deprivation) are not grounds. -/
+pedagogical conditions. Reads n.º 4 as exhaustive: other facts (e.g. art. 9 n.º 3 a)) are no
+ground. -/
 structure Application where
   materialAdequate : Bool
   pedagogicalAdequate : Bool
@@ -162,8 +167,9 @@ theorem art10_decision_before_start (r d s : Nat)
     (h1 : requestOnTime r s = true) (h2 : decisionOnTime r d = true) : d + 30 ≤ s := by
   simp [requestOnTime, decisionOnTime] at *; omega
 
-/-- Finding: an applicant failing art. 9 n.º 3 a) but with adequate conditions cannot be lawfully refused under
-art. 10 n.º 4. -/
+/-- Finding (depends on the reading): if art. 10 n.º 4 lists every ground of refusal, an applicant
+failing art. 9 n.º 3 a) but with adequate conditions cannot be lawfully refused. If it only governs
+requests that prove the requirements of art. 9, there is no such defect. -/
 theorem art10_cannot_refuse_judicially_barred_applicant :
     let a : Application := ⟨true, true, true⟩
     art9Requirement_a a = false ∧ refusalLawful a = false := by decide
