@@ -30,13 +30,18 @@ Art. 57, 62, 65, 67, 68, 69, 73, 77, 78, 83, 84-A, 86, 96, 97, 99, 100, 102, 105
 * Distances "até à distância de 500 m" are inclusive.
 
 ## Findings
-* `regional_radio_tables_no_body`: art. 73 n.º 2 compensates every emission of art. 65 n.º 2, including those of
-  the private regional radio stations of alínea c), "mediante o pagamento de quantia constante de tabelas", but
-  n.º 3 says who fixes the tables only "para a televisão e para as rádios de âmbito nacional". No provision of the
-  act names a body that fixes the tables for the regional private radios, so their compensation has no procedure.
-  (For comparison, Lei 14/1979 art. 69 n.º 4, read in the DB, has a separate arbitral commission for regional
-  radios.) Depends on reading "rádios de âmbito nacional" as excluding stations the act itself calls "de âmbito
-  regional" (art. 65 n.º 2 c)); whether RDP-M counts as national (as part of RDP) does not affect the claim.
+* `regional_radio_tables_no_body`: depends on the reading. Art. 73 n.º 2 compensates every emission
+  of art. 65 n.º 2, including those of the private regional radio stations of alínea c), «mediante o
+  pagamento de quantia constante de tabelas a homologar pelo Ministro da Administração Interna».
+  n.º 3 says who fixes the tables only «para a televisão e para as rádios de âmbito nacional», and
+  the act calls those stations «de âmbito regional» (art. 65 n.º 2 c)). For comparison, Lei 14/1979
+  art. 69 n.º 4, read in the DB, has a separate arbitral commission for regional radios. Whether
+  RDP-M counts as national (as part of RDP) does not matter here.
+  - The regional private radios have no body that fixes their tables, so their compensation has no
+    procedure.
+  - Their tables are those that the Minister homologates, as n.º 2 orders for all the stations;
+    n.º 3 only adds a commission for the television and the national radios. No defect. No theorem
+    encodes this reading.
 
 ## Notes (not findings)
 * Art. 86 n.º 3 sends the notification "para cumprimento dos fins previstos no n.º 4 do artigo 84.º", which is
@@ -262,7 +267,9 @@ def tableBodyExists : Station → Bool
 /-- Source: LO 1/2006 [decreto] art. 73 n.º 3 (vigor 2025-01-28). Commission size. -/
 def arbitralMembers (stations : Nat) : Nat := 2 + stations
 
-/-- FINDING: a compensated station with no body to fix its tables. -/
+/-- Finding that depends on the reading: if n.º 3 is the rule on who fixes the tables, a compensated
+station has no body to fix its own. If the tables homologated by the Minister (n.º 2) are enough for
+the regional radios, there is no defect. -/
 theorem regional_radio_tables_no_body :
     compensatedByTables .privateRegionalRadio = true ∧ tableBodyExists .privateRegionalRadio = false := by
   decide

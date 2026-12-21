@@ -5,7 +5,7 @@ import Law.Majorias.Votes
 /-!
 # Lei n.º 117/2015 (Estatuto da Ordem dos Médicos) — batch 023
 
-Articles formalized:
+## Articles formalized
 * `anexo` (Estatuto): arts. 55, 56, 57, 62, 64-C, 66, 73, 76-A, 95, 99, 110-B, 114, 117, 119, 125, 141,
   145, 148, 154, 155, 156, 156-A, 160.
 * `anexo2` (disciplinary rules): art. 6 (limitation of disciplinary proceedings).
@@ -35,13 +35,17 @@ Triaged: none.
   of suspension time; interruptions (n.º 8) restart the ordinary period from the notification.
 
 ## Findings
-* `cdr_minimal_composition_broken_by_replacement`: art. 66 n.º 1 requires at least one third of the
-  conselho disciplinar regional to be non-inscribed personalities ("no mínimo um terço"), but n.º 2
-  provides as suplentes only "três médicos, para a substituição de algum dos membros, em caso de morte,
-  incapacidade ou renúncia". For every region size, if the list elected exactly the minimum third of
-  non-inscribed members, the replacement of any one of them by a suplente leaves the council below
-  the one-third floor. Depends on reading n.º 2 as the only substitution mechanism (art. 15 n.º 1 only
-  fixes the number of suplentes of lists in general) and "médicos" as inscribed doctors.
+* `cdr_minimal_composition_broken_by_replacement`: depends on the reading. Art. 66 n.º 1 requires
+  «no mínimo um terço» of the conselho disciplinar regional to be personalities not inscribed in the
+  Order, and n.º 2 has the lists name «como suplentes, três médicos, para a substituição de algum
+  dos membros, em caso de morte, incapacidade ou renúncia». n.º 5 makes the election guarantee both
+  kinds of members, but says nothing on the suplentes; art. 15 n.º 1 only fixes their number in
+  general.
+  - The three doctors replace any member: for every region size, if the list elected exactly the
+    minimum third of non-inscribed members, the replacement of any one of them by a suplente leaves
+    the council below the one-third floor.
+  - The three doctors replace only the members who are doctors, since the floor of n.º 1 must still
+    be met. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 148 is the rule of Lei 2/2013 art. 21 n.º 5 (`binding148_iff_lapp`), but with "membros efetivos
@@ -258,8 +262,9 @@ theorem cdrSize_monotone (a b : Nat) (h : a ≤ b) : cdrSize a ≤ cdrSize b := 
   have : a / 1500 ≤ b / 1500 := Nat.div_le_div_right h
   split <;> split <;> omega
 
-/-- Finding: whatever the size of the region, a council elected with exactly the minimum third of
-non-inscribed members falls below that minimum when one of them is replaced by a suplente. -/
+/-- Finding that depends on the reading: whatever the size of the region, a council elected with
+exactly the minimum third of non-inscribed members falls below that minimum when one of them is
+replaced by a suplente. If the three doctors replace only doctors, there is no defect. -/
 theorem cdr_minimal_composition_broken_by_replacement (d : Nat) :
     let ni := (cdrSize d + 2) / 3
     cdrCompositionOk d ni ∧ ¬ cdrCompositionOk d (nonInscribedAfterReplacement ni true) := by

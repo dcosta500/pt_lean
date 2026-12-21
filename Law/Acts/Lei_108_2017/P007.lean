@@ -34,21 +34,29 @@ minors until 6 months after majority/emancipation, 6-month decision period), 25 
   for the decision period; we count from filing.
 
 ## Findings
-* `aug2018_claims_time_barred`: art. 18 n.º 1 counts the six-month filing period from the entry into force
-  of "a presente lei" (2017-11-24), so it ended on 2018-05-24. Lei 71/2018 art. 321 added the 3–10 August
-  2018 fires (art. 1 n.º 1 c)) and art. 14 n.º 1 gives the CPAPI the claims for every fire in art. 1 n.º 1,
-  but art. 18 was not adjusted: read literally, every claim for the August 2018 fires (by a victim who was of
-  age on 2017-11-24) is out of time on the day of the fire, saved only by a discretionary "impedimento que
-  a mesma considere justificado". (Same mechanism, but not impossible, for the October 2017 fires added by
-  Lei 13/2018: about 2½ months left — note only.)
+* `aug2018_claims_time_barred`: depends on the reading. Art. 18 n.º 1 gives six months «a contar da
+  data de entrada em vigor da presente lei, sob pena de caducidade do direito, salvo impedimento que
+  a mesma considere justificado». Lei 71/2018 art. 321 added the 3–10 August 2018 fires (art. 1
+  n.º 1 c)), «De forma a atribuir às vítimas» of them «medidas de apoio idênticas», and art. 14
+  n.º 1 gives the CPAPI the claims for every fire in art. 1 n.º 1, but art. 18 was not adjusted.
+  - The six months always run from 2017-11-24: they ended on 2018-05-24, so every claim for the
+    August 2018 fires (by a victim who was of age on 2017-11-24) is out of time on the day of the
+    fire, saved only by an "impedimento" that the CPAPI considers justified. (Same mechanism, but
+    not impossible, for the October 2017 fires added by Lei 13/2018: about 2½ months left — note
+    only.)
+  - For the victims added later, the six months run from the entry into force of the law that
+    included them, since otherwise the extension would have no object here. No defect. No theorem
+    encodes this reading.
 
 ## Notes (not findings)
 * Art. 14 n.º 3 and art. 33 deadlines coincide (both 2017-12-24, `cpapi_and_regulation_same_day`).
 * Art. 14 n.º 1 refers to "os incêndios referidos no n.º 1 do artigo 1.º"; since Lei 71/2018 that number's
   alínea d) is prevention measures, not fires — harmless.
 * Art. 25 targets (2017, 2019) and the 60-day plan deadline are spent but encoded.
-* Left out: art. 10 n.º 5 a) and n.º 6, art. 11 n.ºs 1–2, 7, art. 14 n.ºs 4–5, art. 25 n.º 3, art. 28 n.ºs 1–3
-  (organisational content with nothing to decide beyond what is encoded).
+
+## Left out
+Art. 10 n.º 5 a) and n.º 6, art. 11 n.ºs 1–2, 7, art. 14 n.ºs 4–5, art. 25 n.º 3, art. 28 n.ºs 1–3
+(organisational content with nothing to decide beyond what is encoded).
 -/
 
 namespace Law.Acts.Lei_108_2017.P007
@@ -239,8 +247,10 @@ def oct2017FireStart : Date := ⟨2017, 10, 15⟩
 
 theorem filingDeadline_eq : filingDeadline = ⟨2018, 5, 24⟩ := by decide +kernel
 
-/-- FINDING: the filing period of art. 18 n.º 1 ended before the August 2018 fires began, so every claim by
-an adult victim of those fires is late unless the CPAPI excuses it. -/
+/-- Finding that depends on the reading: counted from the entry into force of the original law, the
+filing period of art. 18 n.º 1 ended before the August 2018 fires began, so every claim by an adult
+victim of those fires is late unless the CPAPI excuses it. If it runs from the law that included
+those victims, there is no defect. -/
 theorem aug2018_claims_time_barred (filing majority : Date) (h : aug2018FireStart ≤ filing) :
     filingDeadline < aug2018FireStart ∧ filedOnTime filing false majority false = false := by
   have hd : filingDeadline.key = 20180524 := by rw [filingDeadline_eq]; rfl

@@ -40,19 +40,26 @@ Triaged: `anexo2` art. 48 (composition of the mesa of the conselho geral, organi
 
 ## Findings
 * `incapacity_literal_impossible`, `reinscription_literal_impossible`,
-  `expert_commission_literal_impossible`: art. 10-A n.ºs 2 b), 5 and 9 give the incapacity
-  deliberation to a "conselho superior" and nominations / re-inscription decisions to a "conselho
-  regional". Neither is an organ of the OMD (art. 25 n.º 1 lists them all) and neither expression
-  occurs anywhere else in the act. Read literally, no incapacity can ever be declared, the expert
-  commission can never be constituted, and no re-inscription can be decided, so the whole incapacity
-  regime is inoperative. Depends on reading the names literally (rather than as the conselho
-  deontológico e de disciplina / conselho diretivo, which the text does not say).
-* `anticipated_mandate_exceeds_lapp`, `two_mandates_exceed_lapp`: art. 40 n.ºs 6–7 allow the mandate
-  resulting from anticipated elections to be extended by up to six months ("por prolongamento ... no
-  limite máximo de seis meses"), i.e. up to 54 months, while Lei 2/2013 art. 15 n.º 5 says mandates
-  "não podem ser superiores a quatro anos"; with the one re-election of art. 27 n.º 3 a holder can
-  serve 102 consecutive months against the 96 the framework allows. Depends on the base of n.º 6
-  being the 4-year mandate of art. 27 n.º 2 (not the remainder of the interrupted mandate).
+  `expert_commission_literal_impossible`: art. 10-A gives the incapacity deliberation to a «conselho
+  superior» (n.ºs 5 and 7, and the appeal of n.º 9), and the nomination of two experts and the
+  decision on re-inscription to a «conselho regional» (n.ºs 2 b) and 9). Neither is an organ of the
+  OMD: art. 25 n.º 1 lists them all, and neither name occurs in any other article of the act. Only
+  the two wrong names are claimed. That no incapacity can be declared, that the expert commission
+  can never be formed and that no re-inscription can be decided is not claimed: it is the literal
+  result of the wrong names. n.º 4 has the case follow the disciplinary procedure, «com as
+  necessárias adaptações», and the disciplinary organ is the «conselho deontológico e de disciplina»
+  (art. 25 n.º 1 f)).
+* `anticipated_mandate_exceeds_lapp`, `two_mandates_exceed_lapp`: depends on the reading. Art. 40
+  n.º 6 lets the mandate that results from anticipated elections be adjusted, «seja por antecipação
+  ou por prolongamento do mesmo e no limite máximo de seis meses» (n.º 7 says when). By Lei 2/2013
+  art. 15 n.º 5 mandates «não podem ser superiores a quatro anos, sendo renováveis apenas por uma
+  vez», and that law prevails «sobre as normas legais ou estatutárias que as contrariem» (art. 52
+  n.º 1).
+  - The base is the 4-year mandate of art. 27 n.º 2: the mandate can reach 54 months, and with the
+    one re-election of art. 27 n.º 3 a holder can serve 102 consecutive months against the 96 of the
+    framework law.
+  - The base is what was left of the interrupted mandate, and the extension stays within the four
+    years. No defect. No theorem encodes this reading.
 * `past_suspension_bars_election`: depends on the reading. Art. 26 n.º 1 only allows the election of
   a member «que não tenha sido objeto de sanção disciplinar final mais grave que a advertência»,
   with no time limit. By Lei 2/2013 art. 16 n.º 1 any member with the inscription in force and «no
@@ -243,16 +250,19 @@ def reinscriptionGranted (decision request : Date) (dignity recovered : Bool) : 
   addYears decision 3 ≤ request ∧ isOmdOrgan .conselhoRegional = true ∧
     dignity = true ∧ recovered = true
 
-/-- Finding: read literally, no incapacity can ever be declared. -/
+/-- Finding: art. 10-A n.ºs 5 and 7 name a «conselho superior», which is not an organ of the OMD.
+Only the wrong name is claimed: that no incapacity can ever be declared is its literal result. -/
 theorem incapacity_literal_impossible (fav members : Nat) : ¬ incapacityDeclared fav members := by
   simp [incapacityDeclared, isOmdOrgan]
 
-/-- Finding: read literally, no re-inscription can ever be granted. -/
+/-- Finding: art. 10-A n.º 9 names a «conselho regional», which is not an organ of the OMD. Only the
+wrong name is claimed: that no re-inscription can ever be granted is its literal result. -/
 theorem reinscription_literal_impossible (d r : Date) (a b : Bool) :
     ¬ reinscriptionGranted d r a b := by
   simp [reinscriptionGranted, isOmdOrgan]
 
-/-- Finding: read literally, the expert commission of n.º 2 b) can never be formed. -/
+/-- Finding: art. 10-A n.º 2 b) has the same wrong name, «conselho regional». That the expert
+commission can never be formed is not claimed: it is the literal result of the wrong name. -/
 theorem expert_commission_literal_impossible : expertCommissionConstitutable = false := by decide
 
 /-! ## Art. 11 and 17 — establishment and foreign organisations -/
@@ -362,15 +372,16 @@ def anticipatedMandateOk (months : Nat) : Prop := 42 ≤ months ∧ months ≤ 5
 only once (`Ordens.lappMandateOk`). -/
 def lappMandateCap : Nat := 48
 
-/-- Finding: an anticipated-election mandate of 54 months is allowed by art. 40 n.º 6 and exceeds the
-4-year cap of Lei 2/2013 art. 15 n.º 5. -/
+/-- Finding that depends on the reading: if the base of art. 40 n.º 6 is the 4-year mandate, a
+mandate of 54 months is allowed and exceeds the 4-year cap of Lei 2/2013 art. 15 n.º 5. If the base
+is what was left of the interrupted mandate, there is no defect. -/
 theorem anticipated_mandate_exceeds_lapp :
     anticipatedMandateOk 54 ∧ ¬ 54 ≤ lappMandateCap ∧ ¬ Ordens.lappMandateOk [54] := by
   refine ⟨by unfold anticipatedMandateOk; decide, by decide, ?_⟩
   intro h; have := h.2 54 (by simp); omega
 
-/-- Finding: a prolonged anticipated mandate followed by one ordinary re-election gives 102 consecutive
-months, above the 96 months of two 4-year mandates. -/
+/-- Finding that depends on the same reading: a prolonged anticipated mandate followed by one
+ordinary re-election gives 102 consecutive months, above the 96 months of two 4-year mandates. -/
 theorem two_mandates_exceed_lapp :
     anticipatedMandateOk 54 ∧ 54 + 48 > 2 * lappMandateCap := by
   unfold anticipatedMandateOk lappMandateCap; decide

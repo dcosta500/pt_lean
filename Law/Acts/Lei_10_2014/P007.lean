@@ -36,9 +36,14 @@ import Law.Common
 * Judgment facts (justified urgency, "motivo justificado" elements, grounds of refusal, idoneidade) are `Bool` inputs.
 
 ## Findings
-* Art. 35 n.º 12 c)/d): the procedure only says what happens on acceptance or on refusal "pela maioria simples das
-  entidades consultadas". With an even number of entities split evenly, neither branch applies and the statute gives
-  no rule (`art35_tie_no_branch`). Depends on reading "maioria simples" as more than half of the entities consulted.
+* Art. 35 n.º 12 c)/d): depends on the reading. c) applies «Em caso de aceitação pela maioria
+  simples das entidades consultadas» and d) «Em caso de recusa da proposta pela maioria simples das
+  entidades consultadas». Silence counts as acceptance (b)), so every entity is on one side, and an
+  even number of them can split evenly.
+  - c) and d) are the only cases: on a tie neither applies, and the statute gives no rule
+    (`art35_tie_no_branch`).
+  - Without a majority for acceptance the proposal is not accepted, and the president decides, as in
+    d). No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Decreto art. 8: the one-year revision deadline has no consequence attached; a late revision still triggers the
@@ -353,7 +358,9 @@ def art35Procedure (consulted refusing : Nat) : RepOutcome :=
 /-- Source: Lei 10/2014 [anexo] art. 35 n.º 12 b) (vigor 1900-01-01). Time to answer: 30 working days. -/
 def art35AnswerWorkingDays : Nat := 30
 
-/-- Finding: with an even number of entities split evenly neither c) nor d) applies. -/
+/-- Finding that depends on the reading: with an even number of entities split evenly neither c) nor
+d) applies to the letter. If the president decides whenever there is no majority for acceptance,
+there is no defect. -/
 theorem art35_tie_no_branch (k : Nat) : art35Procedure (2 * k) k = .noRule := by
   simp [art35Procedure]; omega
 

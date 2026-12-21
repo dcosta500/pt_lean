@@ -4,7 +4,7 @@ import Law.Profissoes.Ordens
 /-!
 # Lei n.º 125/2015 (Estatuto da Ordem dos Médicos Veterinários, OMV) — batch 013
 
-Articles formalized:
+## Articles formalized
 * `decreto` art. 3 (transitional rules: organs and mandates in course, regulations, 180-day
   adaptation, mandate limits only for organs elected afterwards) and art. 6 (entry into force).
 * `anexo2` (Estatuto da OMV): arts. 9, 19, 22, 23, 23-A, 24, 25, 27, 29, 34, 36, 40, 46, 56, 57-B,
@@ -36,13 +36,15 @@ Triaged: none.
   inputs. Fines in cents with the IAS as a parameter; suspension in months (3 to 120).
 
 ## Findings
-* `post_revocation_election_conflict`, `post_revocation_election_conflict_example`: art. 23-A n.º 3
-  orders that, after the AG revokes the mandate of the totality or majority of an organ, "eleições, que
-  devem ter lugar no prazo de 90 dias", while art. 25 n.º 1 says, without any exception, that "As
-  eleições para os diversos órgãos da Ordem realizam-se entre 1 e 20 de dezembro". For every revocation
-  between 1 March and 31 August of any year, no election date satisfies both. Depends on reading
-  art. 25 n.º 1 as covering every election of the Ordem (the text does not restrict it to ordinary
-  elections; no other article of the act provides for extraordinary elections).
+* `post_revocation_election_conflict`, `post_revocation_election_conflict_example`: depends on the
+  reading. After the AG revokes the mandate of the totality or majority of an organ, art. 23-A n.º 3
+  orders «eleições, que devem ter lugar no prazo de 90 dias», while art. 25 n.º 1 says «As eleições
+  para os diversos órgãos da Ordem realizam-se entre 1 e 20 de dezembro», with no exception, and no
+  other article of the act provides for extraordinary elections.
+  - Art. 25 n.º 1 covers every election of the Ordem: for every revocation between 1 March and 31
+    August of any year, no election date satisfies both.
+  - Art. 23-A n.º 3, later and only about the elections after a revocation, is the special rule and
+    displaces the December window. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 22 n.º 2 (8 years for disciplinary and supervisory members) is within the 10-year cap of
@@ -251,8 +253,9 @@ theorem convocation_after_candidacy_deadline :
 
 /-! ### Finding: elections after a revocation (art. 23-A n.º 3 vs art. 25 n.º 1) -/
 
-/-- For a revocation between 1 March and 31 August, no date satisfies both the 90-day deadline of
-art. 23-A n.º 3 and the 1–20 December window of art. 25 n.º 1. -/
+/-- Finding that depends on the reading: for a revocation between 1 March and 31 August, no date
+satisfies both the 90-day deadline of art. 23-A n.º 3 and the 1–20 December window of art. 25 n.º 1.
+If art. 23-A n.º 3 is a special rule that displaces that window, there is no defect. -/
 theorem post_revocation_election_conflict (r e : Date) (hm1 : 3 ≤ r.m) (hm2 : r.m ≤ 8)
     (hd : r.d ≤ 31) (he : electionDateOk e) : ¬ postRevocationElectionOk r e := by
   intro h

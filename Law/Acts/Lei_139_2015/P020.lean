@@ -50,11 +50,14 @@ Triaged: none.
     forbidden by that law;
   - art. 49 n.º 2, special and later, prevails over Lei 2/2013 as well: the third mandate is lawful.
     No defect.
-* `new_electoral_assembly_impossible`: art. 47 n.º 6 orders a new assembleia geral eleitoral, "marcada"
-  on the results date, to take place within 30 days, while art. 44 n.º 3 requires its convocation
-  "com 90 dias de antecedência" and art. 49 n.º 6 a minimum of 90 days' notice for elections. No date
-  meets both. Depends on reading 44 n.º 3 / 49 n.º 6 as applying to that new assembly (a lex-specialis
-  reading of 47 n.º 6 removes the conflict).
+* `new_electoral_assembly_impossible`: depends on the reading. Art. 47 n.º 6 orders a new assembleia
+  geral eleitoral for the organs not elected, "marcada" on the results date, «a qual deve
+  realizar-se no prazo de 30 dias». Art. 44 n.º 3 has the convocation of the assembly of art. 47
+  «feita com 90 dias de antecedência», and art. 49 n.º 6 has elections called at least 90 days
+  ahead.
+  - Arts. 44 n.º 3 and 49 n.º 6 also apply to the new assembly: no date meets both periods.
+  - Art. 47 n.º 6 is the special rule for the new assembly and displaces the 90 days, as art. 49
+    n.º 5 b) does for the second round, also in 30 days. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 26 n.º 4 (3 years after the course to request inscription) and art. 25 n.º 11 (2 years to request
@@ -567,8 +570,9 @@ def resultsOnTime (electronic : Bool) (vote results : Date) : Prop :=
 called for the organs not elected, to be held within 30 days. -/
 def newAssemblyOk (results newAssembly : Date) : Prop := withinDays results newAssembly 30
 
-/-- Finding: the new electoral assembly of art. 47 n.º 6 (called on the results date) cannot both take
-place within 30 days and be convened 90 days ahead (art. 44 n.º 3; art. 49 n.º 6). -/
+/-- Finding that depends on the reading: if the 90 days of arts. 44 n.º 3 and 49 n.º 6 also apply to
+the new electoral assembly of art. 47 n.º 6 (called on the results date), it cannot take place
+within 30 days. If art. 47 n.º 6 is a special rule, there is no defect. -/
 theorem new_electoral_assembly_impossible (results a : Date) :
     ¬ (newAssemblyOk results a ∧ convocationOk true false results a) := by
   unfold newAssemblyOk withinDays convocationOk; simp; omega

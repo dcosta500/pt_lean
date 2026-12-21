@@ -38,14 +38,19 @@ import Law.Profissoes.Ordens
   respetiva sub-região", non-contradiction with the Estatuto) are `Bool` inputs.
 
 ## FINDINGS
-* `subregional_cycle_inside_mandate`, `cycles_coincide_only_every_12`: art. 23 n.º 1 (text in force
-  2024-04-01) has the sub-regional assembly meet ordinarily «de três em três anos, para eleger a mesa da
-  assembleia da sub-região e os membros do conselho médico», while art. 12 fixes «O mandato dos titulares dos
-  órgãos eleitos é de quatro anos» and art. 32 has the regional assembly elect «de quatro em quatro anos».
-  Each ordinary sub-regional election falls one year before the end of the four-year mandate it renews, so
-  either the mandates of the mesa and conselho sub-regional last three years (against art. 12) or the
-  3-year ordinary election has no vacancy to fill. The sub-regional and regional cycles coincide only every
-  12 years. Depends on reading art. 23's ordinary meeting "para eleger" as the regular renewal of those organs.
+* `subregional_cycle_inside_mandate`, `cycles_coincide_only_every_12`: depends on the reading.
+  Art. 23 n.º 1 (text in force 2024-04-01) has the sub-regional assembly meet «ordinariamente de
+  três em três anos, para eleger a mesa da assembleia da sub-região e os membros do conselho
+  médico», while art. 12 fixes «O mandato dos titulares dos órgãos eleitos é de quatro anos» and
+  art. 32 has the regional assembly elect «de quatro em quatro anos». In anexo III, the original
+  text, the three articles say three years. The amending act, Lei 9/2024, is not in the DB.
+  - Art. 23 n.º 1 kept a period that the 2024 amendment forgot to adjust when it took arts. 12 and
+    32 to four years. Each ordinary sub-regional election falls one year before the end of the
+    mandate it renews, so either the mandates of the mesa and the conselho sub-regional last three
+    years (against art. 12) or the election has no vacancy to fill. The two cycles coincide only
+    every 12 years.
+  - Art. 23 n.º 1 is a special rule for the sub-region, which renews its organs every three years.
+    No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * `special_suplentes_no_uniform_rounding`: the suplentes fixed by arts. 24 n.º 3 (5 → 2), 35 n.º 2 (11 → 3)
@@ -291,8 +296,9 @@ def regionalElectionYear (k : Nat) : Nat := 4 * k
 /-- Source: Lei 117/2015 [anexo] art. 12 (vigor 2024-04-01). Mandate of elected office holders, in years. -/
 def mandateYears : Nat := 4
 
-/-- FINDING: every ordinary sub-regional election falls strictly inside the four-year mandate begun at the
-previous one, while the regional cycle renews mandates exactly at their end. -/
+/-- Finding that depends on the reading: every ordinary sub-regional election falls strictly inside
+the four-year mandate begun at the previous one, while the regional cycle renews mandates exactly at
+their end. If art. 23 n.º 1 is a special rule for the sub-region, there is no defect. -/
 theorem subregional_cycle_inside_mandate (k : Nat) :
     subregionalElectionYear k < subregionalElectionYear (k + 1) ∧
     subregionalElectionYear (k + 1) < subregionalElectionYear k + mandateYears ∧

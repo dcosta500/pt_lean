@@ -50,14 +50,19 @@ import Law.Profissoes.Ordens
   d)–e); a preventive suspension followed by expulsion is not credited.
 
 ## Findings
-* `reenrol_after_five_years_unconditional`, `reenrol_before_rehabilitation`: art. 63 n.º 4 allows refusing
-  the enrolment of an expelled person only while "ainda não tiverem decorrido cinco anos"; from the fifth
-  anniversary on, enrolment cannot be refused whatever the person's conduct. Art. 102 n.º 1 makes
-  rehabilitation after expulsion depend on "mais de cinco anos" *and* "boa conduta". The unconditional route
-  opens one day before the conditional one, so the good-conduct requirement of art. 102 n.º 1 b) never stands
-  between an expelled physiotherapist and a return to practice. Depends on reading art. 63 n.º 4 ("só pode ser
-  recusada") as exhaustive and as applying to a fresh application by an expelled former member (whose
-  inscription was cancelled, art. 65 n.º 2 b)).
+* `reenrol_after_five_years_unconditional`, `reenrol_before_rehabilitation`: depends on the reading.
+  Art. 63 n.º 4 says that enrolment «só pode ser recusada» for lack of a degree or, b), when the
+  applicant was expelled «e ainda não tiverem decorrido cinco anos contados do trânsito em julgado
+  da decisão». Art. 102 n.º 1 makes rehabilitation after expulsion depend «cumulativamente» on more
+  than five years *and* on good conduct. Art. 63 n.º 6 keeps the «direito à reabilitação», but does
+  not say that it is the only way back.
+  - Art. 63 n.º 4 is exhaustive and covers a fresh application by an expelled former member (whose
+    inscription was cancelled, art. 65 n.º 2 b)): from the fifth anniversary on, enrolment cannot be
+    refused whatever the person's conduct. This route opens one day before the conditional one, so
+    the good conduct of art. 102 n.º 1 b) never stands between an expelled physiotherapist and a
+    return.
+  - Art. 102 is the special and mandatory route for those who were expelled, and art. 63 n.º 4 b) is
+    a further bar. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 63 n.º 1 c) admits EU/EEA professionals "nos termos do artigo 67.º", which regulates free provision of
@@ -217,8 +222,9 @@ request, requires more than five years since the trânsito em julgado and good c
 def rehabilitationAllowed (expelledFinal req : Date) (requested goodConduct : Bool) : Prop :=
   plusYears expelledFinal 5 < req ∧ requested = true ∧ goodConduct = true
 
-/-- Finding: from the fifth anniversary of the expulsion on, a qualified applicant cannot be refused,
-whatever their conduct. -/
+/-- Finding that depends on the reading: if art. 63 n.º 4 also governs the return of an expelled
+member, from the fifth anniversary of the expulsion on a qualified applicant cannot be refused,
+whatever their conduct. If art. 102 is the only route for them, there is no defect. -/
 theorem reenrol_after_five_years_unconditional (q : Qualification) (t req : Date)
     (hq : qualifies q = true) (h : plusYears t 5 ≤ req) : ¬ refusalAllowed q (some t) req := by
   unfold refusalAllowed
@@ -230,8 +236,9 @@ theorem reenrol_after_five_years_unconditional (q : Qualification) (t req : Date
     change req.key < (plusYears t 5).key at hr
     omega
 
-/-- Finding: on the fifth anniversary of the trânsito em julgado, re-enrolment cannot be refused, while
-rehabilitation is not yet available even with good conduct. -/
+/-- Finding that depends on the reading, as above: on the fifth anniversary of the trânsito em
+julgado, re-enrolment under art. 63 n.º 4 cannot be refused, while rehabilitation is not yet
+available even with good conduct. -/
 theorem reenrol_before_rehabilitation :
     ¬ refusalAllowed (.ptDegree 4) (some ⟨2020, 6, 1⟩) ⟨2025, 6, 1⟩ ∧
     ¬ rehabilitationAllowed ⟨2020, 6, 1⟩ ⟨2025, 6, 1⟩ true true := by
