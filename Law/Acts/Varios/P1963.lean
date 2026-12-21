@@ -64,7 +64,7 @@ import Law.Common
 * `contribution_plus_charge`: when the SS contributes, user charge + contribution = price.
 * `safeguard_leaves_12pct`, `safeguard_lowers`: the n.º 7 branch leaves the household exactly
   12 % IAS of RC and only lowers the charge.
-* `negative_charge_example`, `contribution_exceeds_price` (finding, see below).
+* `negative_charge_example` (see Findings), `contribution_exceeds_price` (see Notes).
 * `housing_capped`, `assets_ceiling_inclusive`, `barred_window`.
 * `fgadm_cap_independent_of_children`, `fgadm_ends_at_18_without_exception`.
 * `sexual_minor_known_agent`, `homicide_needs_unknown_agent`, `tacit_validation`.
@@ -73,17 +73,22 @@ import Law.Common
 * `sifide_le_collecta`, `sifide_incremental_capped`, `opex_cap`.
 
 ## Findings
-* Despacho 12678/2023 art. 6 n.º 7: «o valor a pagar pelo utente corresponde a: RC - 12 % IAS».
-  Whenever RC < 12 % IAS the condition of n.º 6 always holds (VA ≥ 0) and the literal result is a
-  negative charge; combined with art. 2 n.º 2 («diferencial entre os encargos ... e o valor a pagar
-  pelo utente») the SS contribution then exceeds the price of the care (`negative_charge_example`,
-  `contribution_exceeds_price`). No floor at zero is stated in art. 6 or art. 2. Depends on reading
-  n.º 7 literally (no implicit floor at 0).
+* `negative_charge_example`: Despacho 12678/2023 art. 6 n.º 7 («o valor a pagar pelo utente
+  corresponde a: RC - 12 % IAS») has no minimum of zero. Whenever RC < 12 % IAS the condition of
+  n.º 6 holds (VA ≥ 0) and the formula gives a negative value. N.º 5 only sets a maximum, and
+  neither art. 6 nor art. 2 says that the lowest value is zero. The text is that of Despacho
+  5991/2025.
 
 ## Notes (not findings)
 * Art. 6 n.º 2 calls `n` "o número de elementos" but n.º 3 weights the members by the
   equivalence scale; we use the weighted size.
-* RC can also be negative when the annualised housing deduction exceeds R; same consequence.
+* `contribution_exceeds_price` is only arithmetic: with that negative value, the difference of
+  art. 2 n.º 2 would be larger than the price of the care. It is not a finding, because the
+  contribution exists only when the charge «não assegure a totalidade dos encargos com a prestação
+  dos cuidados de apoio social» (art. 2 n.º 1): it covers the charges of the care and cannot exceed
+  them.
+* RC can also be negative when the annualised housing deduction exceeds R; the formula of n.º 7 is
+  then negative too.
 * Lei 40/2005 art. 4 n.º 1 (as in the DB, vigor 2010-04-29) covers only the tax period starting
   2006-01-01 while art. 9 sets a five-year regime and art. 4 n.º 3 allows carry-forward to the 6th
   following exercise; carry-forward past the regime's term is ordinary survival of an acquired
@@ -165,8 +170,8 @@ bears it. -/
 def ssPayer (inLisbon scmlPromoter : Bool) : Payer :=
   if inLisbon && scmlPromoter then .scml else .iss
 
-/-- Finding: with RC = 50 € and IAS = 500 € (RC < 12 % IAS = 60 €) and PT = 0 %, the literal n.º 7
-charge is −10 € a month. -/
+/-- Finding: with RC = 50 €, IAS = 500 € (RC < 12 % IAS = 60 €) and PT = 0 %, the formula of n.º 7
+gives −10 € a month, because no minimum of zero is written. -/
 theorem negative_charge_example : monthlyCharge 50000 5000 0 < 0 := by decide
 
 private theorem below12 (ias rc pt : Int) (hrc0 : 0 ≤ rc) (hpt : 0 ≤ pt)
@@ -175,8 +180,8 @@ private theorem below12 (ias rc pt : Int) (hrc0 : 0 ≤ rc) (hpt : 0 ≤ pt)
   generalize rc * pt = va at h0 ⊢
   omega
 
-/-- Finding: whenever RC < 12 % IAS the charge is negative, and the art. 2 n.º 2 contribution is
-then larger than the price. -/
+/-- Arithmetic only, not a finding (see the header notes): whenever RC < 12 % IAS the formula is
+negative, and the difference of art. 2 n.º 2 computed with it is larger than the price. -/
 theorem contribution_exceeds_price (ias rc assets price : Cents) (pt : Rate)
     (hpt : 0 ≤ pt) (hrc0 : 0 ≤ rc) (hrc : rc * 100 < ias * 12) (hp : 0 ≤ price)
     (he : assets ≤ 240 * ias) :

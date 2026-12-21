@@ -59,18 +59,25 @@ import Law.Common
 * Art. 14 n.º 6 counts from «a data da pronúncia»; with no pronúncia the trigger is undefined (input date).
 
 ## Findings
-* Portaria 262/2021 [anexo] art. 16 n.º 7 vs n.os 13-15: repayment of unduly received amounts «no prazo máximo de 30
-  dias após notificação ..., tendo por limite a data de 30 de junho de 2026», while n.º 13 keeps the maintenance
-  obligation for 5 (PME: 3) years from the final payment and n.º 15 recovers amounts for breaches in that period.
-  `art16_no_timely_repayment_after_limit`: any notification after 2026-06-30 leaves no date on which repayment is
-  timely; `art16_maintenance_outlasts_limit`: for any final payment from 2023-07-01 the maintenance period ends
-  after 2026-06-30. Depends on reading «tendo por limite» as an absolute cap on the repayment date.
-* Portaria 29-A/2022 [decreto] art. 7 n.º 6: «devolve, até ao final de cada semestre, um montante correspondente a
-  1/30 do valor do financiamento por cama multiplicado pelo número de camas desocupadas durante a totalidade do ano
-  anterior». Read literally, the same previous-year base is charged in both semesters, i.e. 2/30 a year, so a bed
-  empty every year repays its whole financing in 15 years instead of the 30 that the 1/30 fraction and the 30-year
-  horizon (n.os 3, 7) imply (`art7_6_literal_full_in_15_years`, `art7_6_annual_half_in_15_years`). Depends on reading
-  «cada semestre» as one payment per semester on the full annual base.
+* `art16_no_timely_repayment_after_limit`, `art16_maintenance_outlasts_limit` (depend on the
+  reading): Portaria 262/2021 [anexo] art. 16 n.º 7 orders the repayment of amounts unduly received
+  «no prazo máximo de 30 dias após notificação da entidade contratante, para o efeito, tendo por
+  limite a data de 30 de junho de 2026». N.º 13 keeps the maintenance obligation for 5 years (PME:
+  3) from the final payment, and by n.º 15 the amounts of a breach «são recuperados de forma
+  proporcional ao período relativamente ao qual as obrigações não foram cumpridas». If the date also
+  limits the recoveries of n.º 15, a notification after it leaves no day to repay in time, and for
+  any final payment from 2023-07-01 the maintenance period ends after it. If the date limits only
+  the repayments of n.º 7 («designadamente no caso de não cumprimento dos indicadores contratados»),
+  n.º 15 follows its own rule, which has no date, and the defect disappears. No paragraph says
+  which.
+* `art7_6_literal_full_in_15_years`, `art7_6_annual_half_in_15_years` (depend on the reading):
+  Portaria 29-A/2022 [decreto] art. 7 n.º 6: «devolve, até ao final de cada semestre, um montante
+  correspondente a 1/30 do valor do financiamento por cama multiplicado pelo número de camas
+  desocupadas durante a totalidade do ano anterior». If each semester has its own payment of 1/30,
+  the same previous year is charged twice, 2/30 a year, and a bed that is empty every year repays
+  its whole financing in 15 years. If there is one 1/30 for each year, as the annual base and the
+  30-year horizon of n.os 3 and 7 suggest («até ao 30.º ano após o primeiro desembolso»), it repays
+  half in 15 years and the whole in 30, and the defect disappears. No paragraph says which.
 
 ## Left out
 * Art. 2 definitions without a decidable test (a)-i), m)-u), w), bb)-dd)); art. 16 n.os 2-6, 8-12, 14 (conduct
@@ -482,7 +489,9 @@ of notification and by 2026-06-30. -/
 def repaymentTimely (notification paid : Date) : Bool :=
   decide (paid ≤ notification.addDays 30) && decide (paid ≤ repaymentLimit)
 
-/-- Finding: after 2026-06-30 a notification leaves no date (on or after it) on which repayment is timely. -/
+/-- Finding (depends on the reading): a notification after 2026-06-30 leaves no date (on or after
+it) on which repayment is timely. There is no defect if that date limits only the repayments of
+n.º 7 and not the recoveries of n.º 15. -/
 theorem art16_no_timely_repayment_after_limit (notification paid : Date)
     (hn : repaymentLimit < notification) (hp : notification ≤ paid) :
     repaymentTimely notification paid = false := by
@@ -498,8 +507,9 @@ investments, or a longer period set by EU law / State-aid rules, from the final 
 def maintenanceEnd (finalPayment : Date) (pme : Bool) (longerYears : Nat := 0) : Date :=
   addYears finalPayment (max (if pme then 3 else 5) longerYears)
 
-/-- Finding (with the previous one): for any final payment from 2023-07-01 the maintenance obligation, whose breach
-gives recovery under n.º 15, runs past the repayment limit of n.º 7. -/
+/-- Finding (depends on the reading, with the previous one): for any final payment from 2023-07-01
+the maintenance obligation, whose breach gives recovery under n.º 15, runs past the date of n.º 7.
+There is no defect if n.º 15 is not bound by that date. -/
 theorem art16_maintenance_outlasts_limit (fp : Date) (pme : Bool) (k : Nat)
     (hv : fp.valid = true) (h : (⟨2023, 7, 1⟩ : Date) ≤ fp) :
     repaymentLimit < maintenanceEnd fp pme k := by
@@ -620,12 +630,14 @@ year after the first disbursement and until they cumulatively reach the total fi
 def cappedReturn (yearsSinceFirstDisbursement : Nat) (cumulativeSoFar due totalFinancing : Int) : Int :=
   if yearsSinceFirstDisbursement ≤ 30 then max 0 (min due (totalFinancing - cumulativeSoFar)) else 0
 
-/-- Finding (literal reading): a bed empty every year has repaid its whole financing after 15 years. -/
+/-- Finding (depends on the reading): with one payment of 1/30 each semester, a bed empty every year
+has repaid its whole financing after 15 years. -/
 theorem art7_6_literal_full_in_15_years (f : Cents) :
     15 * emptyBedReturnPerYearLiteral30 f 1 = 30 * f := by
   simp [emptyBedReturnPerYearLiteral30, emptyBedReturnPerSemester30]; omega
 
-/-- Under the annual reading the same bed has repaid only half after 15 years (the whole after 30). -/
+/-- The other reading: with one payment of 1/30 for each year, the same bed has repaid half after 15
+years and the whole after 30, and there is no defect. -/
 theorem art7_6_annual_half_in_15_years (f : Cents) :
     2 * (15 * emptyBedReturnPerYearAnnual30 f 1) = 30 * f ∧
     30 * emptyBedReturnPerYearAnnual30 f 1 = 30 * f := by

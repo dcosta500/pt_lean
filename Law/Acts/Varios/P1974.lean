@@ -45,12 +45,14 @@ import Law.Common
 * Portaria 220-A/2008 art. 10 states no starting event for the one-year period; it is an input.
 
 ## Findings
-* Portaria 209/2011 art. 16 n.º 6: «A avaliação de cada parâmetro … é a que resultar da votação da maioria dos
-  elementos da equipa de avaliação» — unlike art. 15 n.º 8 there is no tie rule, and a parameter score is not binary
-  (art. 10 n.º 1 already has three levels 5 / 3 / 1 per objective), so a 1-1-1 split of the three appraisers leaves
-  the parameter with no result (`art16_three_way_split_undecided`, contrast `art15_three_way_split_chair`). Depends on
-  reading n.º 6 as not importing art. 15 n.º 8; only in the n.º 5 case does a designated person take over the
-  «competências» of the art. 15 n.º 2 a) appraiser.
+* `art16_three_way_split_undecided`, `art15_three_way_split_chair`: Portaria 209/2011 art. 16 n.º 6
+  («é a que resultar da votação da maioria dos elementos da equipa de avaliação») has no rule for a
+  vote without a majority, such as three different scores, unlike art. 15 n.º 8, «prevalecendo, em
+  caso de empate, a apreciação efetuada pelo avaliador a que se refere a alínea a) do n.º 2». The
+  parameter does not stay without a result: the Código do Procedimento Administrativo (DL 4/2015,
+  anexo) has the general rules. By art. 32 n.º 2, without a majority or a tie, «procede-se
+  imediatamente a nova votação» and, if that fails, the next meeting decides by «maioria relativa»;
+  by art. 33 n.º 1, «Em caso de empate na votação, o presidente tem voto de qualidade».
 
 ## Notes (not findings)
 * Portaria 550/2001 art. 16 n.º 4 uses «igual ou superior a 5000» for the 12-day period but «superior a 5000» for the
@@ -346,7 +348,9 @@ def teamResult (chair : Nat) (others : List Nat) : Nat := (majority (chair :: ot
 def memberPanelOk (elected designated : Nat) (electionFeasible : Bool) : Bool :=
   if electionFeasible then elected == 2 && designated == 1 else elected == 0 && designated == 3
 
-/-- Source: Portaria 209/2011 [decreto] art. 16 n.º 6 (vigor 1900-01-01). Each parameter = the majority vote of the panel; no tie rule. -/
+/-- Source: Portaria 209/2011 [decreto] art. 16 n.º 6 (vigor 1900-01-01). Each parameter = the
+majority vote of the panel. `none`: no majority in this vote; art. 16 has no rule for it and the CPA
+(arts. 32, 33) applies. -/
 def memberPanelResult (votes : List Nat) : Option Nat := majority votes
 
 theorem art15_two_member_chair_prevails (p q : Nat) : teamResult p [q] = p := by
@@ -356,8 +360,11 @@ theorem art15_two_member_chair_prevails (p q : Nat) : teamResult p [q] = p := by
   · have h' : p ≠ q := fun e => h e.symm
     simp [List.find?, h, h']
 
+/-- In art. 15 the chair's assessment decides a vote with three different scores. -/
 theorem art15_three_way_split_chair : teamResult 5 [3, 1] = 5 := by decide
 
+/-- Finding (missing rule): in art. 16 n.º 6 the same vote gives no majority, and the article does
+not say what follows. The general rules of the CPA (arts. 32 and 33) then give the result. -/
 theorem art16_three_way_split_undecided : memberPanelResult [5, 3, 1] = none ∧
     memberPanelResult [3, 3, 1] = some 3 := by decide
 

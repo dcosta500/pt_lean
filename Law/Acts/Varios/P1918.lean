@@ -50,11 +50,15 @@ import Law.Common
 * DL 465/1980: "classificação de serviço não inferior a Bom" is a `Bool` input; years are whole years.
 
 ## Findings
-* Portaria 51/2022 art. 6 n.º 1 k): «As redes não podem permanecer caladas por mais de 24 horas consecutivas em
-  cada período de 36 horas». Read literally, the 36-hour window adds nothing: a net soaked 24 h, lifted for 1 h
-  and soaked again 24 h complies, although it is in the water 35 of 36 hours (`soak_literal_allows_near_continuous`);
-  under the cumulative reading the same schedule is forbidden. The apparent 12-hour rest is not imposed by the
-  words. Depends on reading «consecutivas» as qualifying the 24 hours (the literal text).
+* `soak_literal_allows_near_continuous` (depends on the reading): by Portaria 51/2022 art. 6 n.º 1
+  k) «As redes não podem permanecer caladas por mais de 24 horas consecutivas em cada período de 36
+  horas». If the limit is only on the consecutive hours, a net soaked 24 h, lifted for 1 h and
+  soaked again 24 h complies, although it is in the water 35 of 36 hours, and the 36-hour period
+  adds nothing. If «em cada período de 36 horas» has a use, the other 12 hours are a rest, the net
+  can be in the water at most 24 hours in every 36 (`soakOkCumulative`), that schedule is forbidden
+  and the defect disappears. For another fishery Portaria 330/2026 art. 5 n.º 1 e) writes the rest
+  out: «sendo obrigatório um intervalo mínimo de 12 horas antes de voltarem a ser caladas». The text
+  of k) is that of Portaria 437/2023, which is not in the DB.
 
 ## Notes (not findings)
 * Portaria 51/2022 art. 6 n.º 2 refers to «zonas definidas no artigo 1.º»; art. 1 (read in this session) is the
@@ -238,7 +242,9 @@ def soakOkLiteral (l : List Bool) : Bool := (windows36 l).all (fun w => maxRun w
 at most 24 hours in the water in every 36-hour period. -/
 def soakOkCumulative (l : List Bool) : Bool := (windows36 l).all (fun w => w.count true ≤ 24)
 
-/-- Finding: 24 h in, 1 h out, 24 h in passes the literal reading and fails the cumulative one. -/
+/-- Finding (depends on the reading): 24 h in, 1 h out, 24 h in passes if only the consecutive hours
+are limited. There is no defect if the net can soak at most 24 hours in every 36: the schedule
+fails. -/
 theorem soak_literal_allows_near_continuous :
     let s := List.replicate 24 true ++ [false] ++ List.replicate 24 true
     soakOkLiteral s = true ∧ soakOkCumulative s = false := by decide

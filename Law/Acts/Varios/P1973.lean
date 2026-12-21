@@ -35,8 +35,9 @@ import Law.Common
 * DN 264/1993 art. 2 n.º 2 f) «Ter início após a data de apresentação»: strictly after. The «início» is the date of
   the oldest invoice (n.º 3), except a down payment of at most 25 % of the eligible cost it relates to, dated in the
   90 days before submission. Transitional projects (art. 30) and prior studies less than a year old are exempt.
-* DN 264/1993 art. 17 / 19: a timeline counts days per phase; the reply time of art. 17 n.º 2 never counts. Whether
-  the allegations period of art. 17 n.º 4 b) counts towards the 120 days is the point of the finding below.
+* DN 264/1993 art. 17 / 19: a timeline counts days per phase; the reply time of art. 17 n.º 2 and
+  the allegations period of art. 17 n.º 4 b) do not count towards the 120 days (see Findings for the
+  wrong reference). `countedDays false` counts the allegations only to compare.
 * DN 264/1993 art. 22: the statute fixes the rate (APB 180-day rate in force at notification) but not the interest
   period or formula; the interest amount is an input, the rate a function of the date.
 * Lei 32/1996 art. 5: the general-regime formation rate as a function of years is a parameter (`grRate`).
@@ -49,13 +50,14 @@ import Law.Common
   paid + rollover; per winning bet the share, but at least 500 000 €.
 
 ## Findings
-* DN 264/1993 [anexo] art. 19 n.º 2: «tendo em conta o disposto no n.º 2 e na alínea b) do n.º 4 do artigo 18.º». Art.
-  18 has only three numbers (selection by entry date, waiting list, priorities) and no n.º 4; the rules meant are art.
-  17 n.º 2 (reply time) and n.º 4 b) (30 days of allegations + 30 days for the ministerial decision). Read literally,
-  the allegations period counts towards the 120 days, and on the unfavourable path the periods of art. 17 alone add up
-  to 135 days (`unfavourable_literal_exceeds_120`), while with the art. 17 reading every compliant timeline whose
-  reappraisal takes ≤ 15 days fits exactly within 120 (`unfavourable_corrected_fits_120`). Depends on reading the
-  reference literally (art. 18) rather than as art. 17.
+* DN 264/1993 [anexo] art. 19 n.º 2 has a wrong reference: the decision is taken in 120 days «tendo
+  em conta o disposto no n.º 2 e na alínea b) do n.º 4 do artigo 18.º», but art. 18 has only three
+  numbers. The rules meant are those of art. 17: n.º 2, by which «O tempo de resposta não é
+  considerado para efeitos do decurso dos prazos referidos no número anterior e no n.º 2 do artigo
+  19.º», and n.º 4 b), the 30 days for «alegações contrárias». Read so, the allegations do not count
+  and every unfavourable timeline within the periods of art. 17, with a reappraisal of up to 15
+  days, fits in the 120 days (`unfavourable_corrected_fits_120`). `unfavourable_literal_exceeds_120`
+  only shows that they would not always fit if the allegations counted.
 
 ## Notes (not findings)
 * DN 264/1993 art. 2 n.º 3 says «Para os efeitos da alínea e) do número anterior»; the start-of-project rule belongs
@@ -230,9 +232,10 @@ def periodsRespected (t : Timeline) : Bool :=
   !annulled t && decide (t.dgiDays ≤ 60) && decide (t.opinionDays ≤ 15) && decide (t.commissionDays ≤ 15) &&
     (t.favourable || (decide (t.allegationsDays ≤ 30) && decide (t.ministerialDays ≤ 30)))
 
-/-- Source: DN 264/1993 [anexo] art. 19 n.º 2 (vigor 1900-01-01). Days counted towards the 120-day decision, reply
-time excluded (art. 17 n.º 2). `excludeAllegations` = reference read as art. 17 n.º 4 b); `false` = literal art. 18
-(no n.º 4, so nothing more is excluded). Opinions run inside the DGI analysis. -/
+/-- Source: DN 264/1993 [anexo] art. 19 n.º 2 (vigor 1900-01-01). Days counted towards the 120-day
+decision, reply time excluded (art. 17 n.º 2). `excludeAllegations = true` is the rule: the
+reference is to art. 17 n.º 4 b), not to art. 18. `false` counts the allegations, only to compare.
+Opinions run inside the DGI analysis. -/
 def countedDays (excludeAllegations : Bool) (t : Timeline) : Nat :=
   if t.favourable then t.dgiDays + t.commissionDays + t.homologationDays
   else t.dgiDays + t.commissionDays + (if excludeAllegations then 0 else t.allegationsDays) +
@@ -249,10 +252,15 @@ def fullUnfavourable : Timeline :=
   { dgiDays := 60, replies := [15], opinionDays := 15, commissionDays := 15, favourable := false,
     homologationDays := 0, allegationsDays := 30, reappraisalDays := 0, ministerialDays := 30 }
 
+/-- Finding (wrong reference): the periods of art. 17 in full fit in the 120 days when the
+allegations are left out, as the right reference orders; they would add up to 135 days if the
+allegations counted, which the text does not say. -/
 theorem unfavourable_literal_exceeds_120 :
     periodsRespected fullUnfavourable = true ∧ countedDays false fullUnfavourable = 135 ∧
       decisionTimely false fullUnfavourable = false ∧ decisionTimely true fullUnfavourable = true := by decide
 
+/-- With the reference corrected to art. 17, an unfavourable timeline within its periods fits in the
+120 days if the reappraisal takes at most 15. -/
 theorem unfavourable_corrected_fits_120 (t : Timeline) (h : periodsRespected t = true) (hf : t.favourable = false)
     (hr : t.reappraisalDays ≤ 15) : decisionTimely true t = true := by
   simp [periodsRespected, hf] at h
