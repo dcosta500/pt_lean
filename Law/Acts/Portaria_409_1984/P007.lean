@@ -37,19 +37,24 @@ import Law.Common
 * Art. 10 n.º 3 cites art. 9 alíneas; art. 9 (read from the DB) lists a)–t) (no k)); only the letters are encoded.
 
 ## Findings
-* Art. 7 n.º 2: the fallback convener is «o membro permanente mais antigo na categoria mais elevada do Departamento
-  não incluído nas categorias definidas no n.º 2 do artigo 6.º». Art. 6 n.º 2 defines the permanent members exactly
-  by those categories, so no permanent member lies outside them: the fallback set is always empty and, when the
-  president is missing or impeded, nobody can convene the election of the non-permanent members
-  (`art7_n2_fallback_empty`, `art7_n2_no_convener_without_president`). Depends on reading "membro permanente" in
-  art. 7 n.º 2 as defined in art. 6 n.º 2 (as rectified by the Declaração of 1984-08-31, which the DB shows
-  for art. 6; the pre-rectification text is not in the DB).
+* Art. 7 n.º 2: the fallback convener is «o membro permanente mais antigo na categoria mais elevada
+  do Departamento não incluído nas categorias definidas no n.º 2 do artigo 6.º». Art. 6 n.º 2 (as
+  rectified by the Declaração of 1984-08-31, which the DB shows for art. 6; the pre-rectification
+  text is not in the DB) defines the permanent members exactly by those categories, so no permanent
+  member lies outside them: the cross-reference leaves the group of substitutes always empty, and
+  art. 7 n.º 2 names nobody when the president is missing or impeded (`art7_n2_fallback_empty`,
+  `art7_n2_no_convener_without_president`). The council is not left without anybody to convene it:
+  when the president is absent or temporarily impeded, art. 6 n.º 5 says that «o conselho será
+  presidido pelo professor mais antigo da categoria mais elevada do Departamento», in full-time
+  service.
 
 ## Notes (not findings)
 * Art. 8 n.º 4: a tie in the run-off is not resolved (no rule like art. 7 n.º 5); `art8_runoff` returns `none`
   (`art8_runoff_tie_undecided`). General administrative law may fill this; left as a note.
 * Art. 8 n.º 6 requires the new election within 10 days "nos termos do presente artigo", while n.º 1 places the
   election in December; n.º 6 is read as the special timing rule for vacancies.
+
+## Left out
 * Art. 4 n.º 2 (team placement "mais adequados") is judgment and not encoded beyond the section rule.
 * Art. 27 n.º 3 has no deadline: only the ordering (after the comissão executiva is elected) is encoded.
 -/
@@ -155,7 +160,8 @@ def art7_n2_convener (president : Option Member) (ms : List Member) : Option Mem
     let pool := art7_n2_fallbackPool ms
     pool.find? (fun m => pool.all (fun x => m.atLeast x))
 
-/-- Finding: the fallback pool of art. 7 n.º 2 is always empty. -/
+/-- Finding: the cross-reference of art. 7 n.º 2 to art. 6 n.º 2 leaves the group of substitutes
+always empty. -/
 theorem art7_n2_fallback_empty (ms : List Member) : art7_n2_fallbackPool ms = [] := by
   unfold art7_n2_fallbackPool
   induction ms with
@@ -164,7 +170,8 @@ theorem art7_n2_fallback_empty (ms : List Member) : art7_n2_fallbackPool ms = []
     simp only [List.filter, Member.isPermanent]
     cases art6_n2_permanentCategory m.cat <;> simp
 
-/-- Finding: without a president, nobody can convene the election of the non-permanent members. -/
+/-- Finding: without a president, art. 7 n.º 2 names nobody to convene the election of the
+non-permanent members. The substitute of art. 6 n.º 5 is not part of this definition. -/
 theorem art7_n2_no_convener_without_president (ms : List Member) :
     art7_n2_convener none ms = none := by
   simp [art7_n2_convener, art7_n2_fallback_empty]

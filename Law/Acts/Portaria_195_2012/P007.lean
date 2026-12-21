@@ -37,8 +37,8 @@ rule it states for that contest.
 * art. 48: places for the 3.ª fase (n.ºs 1–2).
 * art. 55: exchange of places (permuta): 15 days from the later enrolment, mutual conditions a)–e), n.º 5.
 
-## Triaged (see results/triage/Portaria_195_2012_007.jsonl)
-arts. 5, 8, 25, 54, 62.
+## Left out
+Triaged (see results/triage/Portaria_195_2012_007.jsonl): arts. 5, 8, 25, 54, 62.
 
 ## Modelling choices and readings
 * Grades: art. 34 works in hundredths of the 0–200 scale (exact, n.º 3) and rounds the result to tenths
@@ -77,14 +77,18 @@ arts. 5, 8, 25, 54, 62.
   them; `phase3Vagas` takes the n.º 2 test on the literal VS2 (`art48_one_place_despite_opt_out`).
 * Art. 32 n.º 6 «salvo nos termos do n.º 2»: n.º 2 covers only submitting and changing, so annulment after the
   period is never possible.
+* Art. 10 n.º 4: with exactly 6 places the general quota is zero (`general_quota_zero_at_six`). This
+  is not a finding: the special quotas fit in the places fixed, and the special places left over are
+  added to the general quota (art. 37 n.º 1 i)).
 
 ## Findings
-* art. 10 n.ºs 2–4: every special quota is at least one place (n.º 3 b) «Assume o valor 1 se for inferior a
-  0,5» and n.º 3 a)), and the disability quota is at least «duas vagas», so the special quotas always take at
-  least 6 places (`special_quotas_ge_six`). For a pair with fewer than 6 places in the 1.ª fase, n.º 4 («a
-  diferença entre o número de vagas fixadas para a 1.ª fase e as vagas afetadas aos contingentes especiais»)
-  gives a negative general quota, and with exactly 6 places a zero one (`general_quota_negative_below_six`,
-  `general_quota_zero_at_six`). Nothing in arts. 15, 37 or 38 caps the special quotas at the places fixed.
+* art. 10 n.ºs 2–4: every special quota is at least one place (n.º 3 b) «Assume o valor 1 se for
+  inferior a 0,5» and n.º 3 a)), and the disability quota is at least «duas vagas», so the special
+  quotas always take at least 6 places (`special_quotas_ge_six`). For a pair with fewer than 6
+  places in the 1.ª fase, n.º 4 («a diferença entre o número de vagas fixadas para a 1.ª fase e as
+  vagas afetadas aos contingentes especiais») gives a negative general quota
+  (`general_quota_negative_below_six`). Nothing in arts. 15, 37 or 38 caps the special quotas at the
+  places fixed.
 -/
 
 namespace Law.Acts.Portaria_195_2012.P007
@@ -218,7 +222,8 @@ theorem general_quota_negative_below_six (v : Nat) (h : v < 6) : generalQuota v 
   have := special_quotas_ge_six v
   unfold generalQuota; omega
 
-/-- With exactly 6 places the general quota is empty: 1 + 1 + 1 + 1 + 2. -/
+/-- With exactly 6 places the general quota is empty: 1 + 1 + 1 + 1 + 2. Not a finding, because the
+special quotas fit in the places fixed. -/
 theorem general_quota_zero_at_six : generalQuota 6 = 0 := by decide
 
 /-- Example: 3 places give a general quota of −3. -/

@@ -43,12 +43,15 @@ import Law.Prazos.Counting
   for works outside Groups II and III (`apoio70_fora_grupos_II_III`).
 
 ## Findings
-* `art18_sem_base`: art. 18 n.º 2 imposes the 50 % effective-saving obligation on every Chapter III investment
-  "que originem um aumento líquido de área regada", measured against "a poupança potencial de água referida na
-  alínea a) do n.º 5 do artigo 6.º". That potential saving exists only for operations that went through art. 6 n.º 5
-  a) (applied by art. 15 n.º 2); an operation with a net increase that met art. 6 n.º 3 a) or n.º 4 has none, so the
-  obligation has no baseline. Art. 9 n.º 2 (Chapter II) avoids this by limiting the same duty to "operações previstas
-  na alínea a) do n.º 5 do artigo 6.º".
+* `art18_sem_base` (depends on the reading): art. 18 n.º 2 imposes a 50 % effective saving on
+  Chapter III investments "que originem um aumento líquido de área regada", measured «relativamente
+  à poupança potencial de água referida na alínea a) do n.º 5 do artigo 6.º». That potential saving
+  exists only for operations that went through art. 6 n.º 5 a) (applied by art. 15 n.º 2). If the
+  duty binds every investment with a net increase, one that met art. 6 n.º 3 a) or n.º 4 has the
+  duty and no potential saving to measure it against. If the reference to art. 6 n.º 5 a) limits the
+  duty to the operations that used it, the baseline always exists and the defect disappears; art. 9
+  n.º 2 (Chapter II) says so expressly, with "operações previstas na alínea a) do n.º 5 do artigo
+  6.º". `cumpreReducao18` encodes the first reading.
 
 ## Left out
 Art. 9 n.º 1 / 18 n.º 1 obligations are flags (their content is judgment or other law); art. 22 n.ºs 1, 5, 6, 8
@@ -218,9 +221,10 @@ potential saving (both in milli-percent of consumption). -/
 def cumpreReducao9 (poupancaPotencial reducaoEfetiva : Rate) (anosDesdeConclusao : Nat) : Bool :=
   decide (anosDesdeConclusao ≤ 5) && decide (poupancaPotencial ≤ 2 * reducaoEfetiva)
 
-/-- Source: Portaria 229/2016 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Chapter III: the same duty applies to any
-investment with a net increase of irrigated area, against the potential saving of art. 6 n.º 5 a), which exists only
-if that route was used (`none` otherwise). Returns `none` when the duty applies with no baseline. -/
+/-- Source: Portaria 229/2016 [decreto] art. 18 n.º 2 (vigor 1900-01-01). Chapter III, read as
+binding any investment with a net increase of irrigated area, against the potential saving of art. 6
+n.º 5 a), which exists only if that route was used (`none` otherwise). Returns `none` when the duty
+applies with no baseline. -/
 def cumpreReducao18 (aumentoLiquido : Bool) (poupancaPotencial : Option Rate) (reducaoEfetiva : Rate)
     (anosDesdeConclusao : Nat) : Option Bool :=
   if !aumentoLiquido then some true
@@ -258,8 +262,10 @@ theorem reducao_efetiva_min (p r : Rate) (n : Nat) (hp : 5000 ≤ p) (h : cumpre
     2500 ≤ r := by
   simp [cumpreReducao9] at h; unfold Rate at *; omega
 
-/-- FINDING (art. 18 n.º 2): a net-increase operation that did not use art. 6 n.º 5 a) has the duty but no
-baseline, while under art. 9 n.º 2 the same operation would have no duty. -/
+/-- FINDING (art. 18 n.º 2; depends on the reading): if the duty binds every net-increase operation,
+one that did not use art. 6 n.º 5 a) has the duty but no baseline, while under art. 9 n.º 2 the same
+operation would have no duty. If the duty only binds the operations that used that route, there is
+no such case. -/
 theorem art18_sem_base (r : Rate) (n : Nat) : cumpreReducao18 true none r n = none := rfl
 
 /-- Studies-only operations are not bound by k) (meters) nor by m), so the revocation ground of art. 29 n.º 7 never

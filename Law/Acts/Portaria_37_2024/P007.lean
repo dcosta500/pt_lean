@@ -52,12 +52,16 @@ import Law.Prazos.Counting
   conjuntamente, ultrapassar 40 % das distribuições previstas no n.º 1" counts both alíneas of n.º 1
   (74 + 30 = 104, 40 % = 41,6); since yogurt/cheese can only replace a milk distribution (30 per year), the cap can
   never bind and the 40 % rule is removed. Only reading B (40 % of the 30 dairy distributions = 12) gives it effect.
-* `publicity_cut_while_envelope_unused` / `publicity_cliff` (art. 12 n.º 2): once the eligible total exceeds the
-  2 % envelope, publicity is paid only up to 1 % even when the measures need less than the other 1 %: e.g. with a
-  1 M€ allocation (envelope 20 000 €), publicity 15 000 € + measures 4 000 € are paid in full, but publicity
-  15 000 € + measures 6 000 € pays only 10 000 € + 6 000 €, leaving 4 000 € of the envelope unused; a rise of
-  2 000 € in measures costs publicity 5 000 €. Depends on reading "dotação disponível" as the 2 % envelope and on
-  the remainder going only to the measures, as the text says.
+* `publicity_cut_while_envelope_unused` / `publicity_cliff` (art. 12 n.º 2; depends on the reading):
+  if the 1 % is the most publicity can get once the eligible total exceeds the 2 % envelope,
+  publicity is cut to 1 % even when the measures need less than the other 1 %: e.g. with a 1 M€
+  allocation (envelope 20 000 €), publicity 15 000 € + measures 4 000 € are paid in full, but
+  publicity 15 000 € + measures 6 000 € pays only 10 000 € + 6 000 €, leaving 4 000 € of the
+  envelope unused; a rise of 2 000 € in measures costs publicity 5 000 €. For this reading, the text
+  gives the rest to the measures: «sendo o montante remanescente afeto aos custos elegíveis com as
+  medidas de acompanhamento». If the 1 % is only the amount guaranteed to publicity, what the
+  measures do not need can still pay it and the defect disappears. `pubPaid` encodes the first
+  reading. Both read "dotação disponível" as the 2 % envelope.
 
 ## Notes
 * Art. 8 n.º 2 cites "alíneas c) e d) do artigo 6.º" and art. 20 n.º 1 "alínea a) do artigo 5.º" (both mean n.º 1);
@@ -276,8 +280,9 @@ theorem paid_within_envelope (D pub meas : Cents) :
   by_cases h : D * 2 / 100 < pub + meas <;> simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true] <;>
     first | omega | (simp only [Int.min_def]; split <;> split <;> omega)
 
-/-- FINDING: on overflow, publicity above 1 % is cut while part of the envelope stays unused whenever the measures
-need less than the rest. -/
+/-- FINDING (depends on the reading): if the 1 % of art. 12 n.º 2 is a maximum, on overflow
+publicity above 1 % is cut while part of the envelope stays unused whenever the measures need less
+than the rest. If it is only a guaranteed amount, that part can still pay publicity. -/
 theorem publicity_cut_while_envelope_unused (D pub meas : Cents)
     (hov : envelope D < pub + meas) (hp : pubFloor D < pub) (hmeas : meas < envelope D - pubFloor D) :
     pubPaid D pub meas < pub ∧ pubPaid D pub meas + measPaid D pub meas < envelope D := by
@@ -288,8 +293,9 @@ theorem publicity_cut_while_envelope_unused (D pub meas : Cents)
   simp only [Int.min_def]
   split <;> split <;> omega
 
-/-- The concrete cliff (allocation 1 M€): measures 4 000 € → publicity 15 000 € paid; measures 6 000 € →
-publicity 10 000 €, total 16 000 € of a 20 000 € envelope. -/
+/-- The concrete cliff, with the 1 % read as a maximum (allocation 1 M€): measures 4 000 € →
+publicity 15 000 € paid; measures 6 000 € → publicity 10 000 €, total 16 000 € of a 20 000 €
+envelope. -/
 theorem publicity_cliff :
     pubPaid 100000000 1500000 400000 = 1500000 ∧
     pubPaid 100000000 1500000 600000 = 1000000 ∧

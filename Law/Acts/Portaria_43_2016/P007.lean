@@ -30,11 +30,13 @@ pre-financing, ≤ 90 days between claims), 23 (balance claim within 45 days of 
 * Judgment calls ("devidamente justificadas", "devidamente fundamentados", "deficiência grave") are Bool inputs.
 
 ## Findings
-* Art. 35 a) makes the approval lapse on non-return of the grant agreement "no prazo de 15 dias seguidos a contar
-  da notificação", while art. 16 n.º 3 lets the Autoridade Responsável extend that very period. Read literally,
-  a beneficiary who returns the agreement within a granted extension complies with art. 16 and still loses the
-  approval under art. 35 a): `extension_does_not_save_from_caducidade`. Depends on reading art. 35 a) as a fixed
-  15-day period rather than "the period of art. 16, as extended".
+* `extension_does_not_save_from_caducidade` (depends on the reading): art. 35 a) makes the approval
+  lapse on non-return of the grant agreement "no prazo de 15 dias seguidos a contar da notificação",
+  while art. 16 n.º 3 lets the Autoridade Responsável extend that very period. If art. 35 a) counts
+  only the initial 15 days, a beneficiary who returns the agreement within a granted extension
+  complies with art. 16 and still loses the approval. If it counts the period of art. 16 as
+  extended, the approval does not lapse and the defect disappears. `caducidade` encodes the first
+  reading.
 
 ## Notes (not findings)
 * Art. 19 c) excludes built land only "quando o terreno for necessário à execução do projeto"; land not needed
@@ -132,11 +134,14 @@ def caducidade (returnedDay : Option Nat) (startDelayDays : Nat) (delayJustified
   let b := decide (30 < startDelayDays) && !delayJustifiedAndCommunicatedIn30
   a || b
 
-/-- Finding: an extension under art. 16 n.º 3 does not prevent caducidade under art. 35 a) as worded. -/
+/-- Finding (depends on the reading): an extension under art. 16 n.º 3 does not prevent caducidade
+if art. 35 a) counts only the initial 15 days. If it counts the extended period, there is no
+caducidade. -/
 theorem extension_does_not_save_from_caducidade :
     agreementReturnTimely 20 10 = true ∧ caducidade (some 20) 0 false = true := by decide
 
-/-- For every day after 15, any extension that covers it leaves art. 35 a) triggered. -/
+/-- For every day after 15, any extension that covers it leaves art. 35 a) triggered, if art. 35 a)
+counts only the initial 15 days. -/
 theorem extension_gap (d ext : Nat) (h1 : 15 < d) (h2 : d ≤ 15 + ext) :
     agreementReturnTimely d ext = true ∧ caducidade (some d) 0 false = true := by
   simp [agreementReturnTimely, caducidade]; omega

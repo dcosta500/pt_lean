@@ -34,17 +34,21 @@ art. 22 (award of the degree and its date), art. 24 (return / destruction of doc
 
 ## Findings
 * `designation_after_method_deadline_cpa`, `designation_after_extended_deadline_cpa`,
-  `designation_after_method_deadline_weekdays`, `designation_after_method_deadline_pt_nov_dec_2026`:
-  art. 5 n.º 1 lets the jury be designated «até 60 dias após a afixação da lista de candidatos
-  admitidos e excluídos», but art. 17 n.º 3 requires the jury to apply the selection methods «até 30
-  dias úteis subsequentes à data de afixação da lista de candidatos admitidos». Under the CPA reading
-  of the 60 days, a jury designated on the last lawful day is designated 30 business days after its
-  own deadline has run out, for every calendar, and even the extended 60-business-day limit of
-  n.º 4 cannot be met, because the convocation needs 10 business days' notice (n.º 2). Under the
-  calendar-day reading, the 30th business day without holidays is at most 44 days after the
-  posting, and with the national calendar it comes at least 12 days before day 60 for every
-  posting in Nov–Dec 2026 (checked over that window only, since the check is slow in the kernel).
-  So a designation that is timely under art. 5 can come after the art. 17 n.º 3 deadline.
+  `designation_after_method_deadline_weekdays`, `designation_after_method_deadline_pt_nov_dec_2026`
+  (depends on the reading): art. 5 n.º 1 lets the jury be designated «até 60 dias após a afixação da
+  lista de candidatos admitidos e excluídos», but art. 17 n.º 3 requires the jury to apply the
+  selection methods «até 30 dias úteis subsequentes à data de afixação da lista de candidatos
+  admitidos». Under the CPA reading of the 60 days, a jury designated on the last lawful day is
+  designated 30 business days after its own deadline has run out, for every calendar, and even the
+  extended 60-business-day limit of n.º 4 cannot be met, because the convocation needs 10 business
+  days' notice (n.º 2). Under the calendar-day reading, the 30th business day without holidays is at
+  most 44 days after the posting, and with the national calendar it comes at least 12 days before
+  day 60 for every posting in Nov–Dec 2026 (checked over that window only, since the check is slow
+  in the kernel). So a designation that is timely under art. 5 can come after the art. 17 n.º 3
+  deadline. This is a conflict if art. 5 n.º 1 lets the designation use its 60 days to the end,
+  whatever art. 17 requires. If both periods are maxima to be met together, the jury has to be
+  designated early enough for art. 17 n.º 3, and the defect disappears. The theorems compare the
+  last day of each period, as the first reading does.
 
 ## Notes (not findings)
 * Art. 6 n.º 3 requires the president to be at least *assistente graduado sénior*, but n.º 2 puts
@@ -305,7 +309,9 @@ theorem schedule_feasible (C : Cal) (posting : Nat) :
   have h4 : addC C.biz posting 20 ≤ addC C.biz posting 30 := addC_mono_k _ _ (by omega)
   simp [scheduleOk, arsNoticeOk, methodDeadline, h1, h2, h3, h4]
 
-/-! ### Finding: art. 5 n.º 1 vs art. 17 n.º 3 -/
+/-! ### Finding (depends on the reading): art. 5 n.º 1 vs art. 17 n.º 3
+It is a conflict if the 60 days of art. 5 n.º 1 can be used to the end. If both periods are maxima
+to be met together, an earlier designation meets them and there is no conflict. -/
 
 /-- CPA reading: a jury designated on the last day lawful under art. 5 n.º 1 is designated after
 the art. 17 n.º 3 deadline, for every calendar. -/

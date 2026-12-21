@@ -39,10 +39,14 @@ Triaged: none.
   and n.º 2 (the EMAEI parecer only to n.º 1).
 
 ## Findings
-* Art. 34 n.os 9–10 with art. 30 n.º 1: in the 9.º ano, for a student who attended only one period, a period grade
-  below level 3 is discarded and the final grade becomes the prova final grade, while a grade ≥ 3 is averaged 70/30
-  with it. So a lower period grade can give a strictly higher final grade: CF 2 and CP 5 gives 5, CF 4 and CP 5
-  gives 4 (`n34_cfd_not_monotone`, `n34_lower_cf_better`).
+* `n34_cfd_not_monotone`, `n34_lower_cf_better` (depends on the reading): art. 34 n.os 9–10 with
+  art. 30 n.º 1. In the 9.º ano, for a student who attended only one period, a period grade below
+  level 3 «não é considerada para o cálculo da classificação final de disciplina» and the final
+  grade becomes the prova final grade, while a grade ≥ 3 is averaged 70/30 with it. So a lower
+  period grade can give a strictly higher final grade: CF 2 and CP 5 gives 5, CF 4 and CP 5 gives 4.
+  If n.º 10 was not meant to put a student with a better period grade behind, this is a slip of the
+  rule. If it is a choice to protect the student whose only period grade is negative, the difference
+  is the price of that choice and the defect disappears.
 
 ## Notes (not findings)
 * Art. 37 n.º 3 speaks of "o prazo fixado no número anterior" but the deadline is in n.º 1; n.º 2 itself refers to
@@ -330,10 +334,13 @@ def cfdArt30 (cif cp : Nat) : Nat := (7 * cif + 3 * cp + 5) / 10
 /-- Source: Portaria 223-A/2018 [decreto] art. 34 n.º 10 (vigor 2025-05-08). 9.º ano, one period attended, discipline with prova final: the period grade is the CIF (n.º 9), but if below level 3 the CFD is the prova final grade. -/
 def cfdOnePeriod (cf cp : Nat) : Nat := if cf < 3 then cp else cfdArt30 cf cp
 
-/-- Finding: a lower period grade can give a strictly higher final grade. -/
+/-- Finding (depends on the reading): a lower period grade can give a strictly higher final grade.
+It is a slip if n.º 10 was not meant to have that effect, and not a defect if it is a choice to
+protect the student with a negative period grade. -/
 theorem n34_cfd_not_monotone : cfdOnePeriod 2 5 = 5 ∧ cfdOnePeriod 4 5 = 4 := by decide
 
-/-- For every prova final grade of 4 or 5, a period grade of 2 beats a period grade of 3. -/
+/-- Finding (depends on the reading, as `n34_cfd_not_monotone`): for every prova final grade of 4 or
+5, a period grade of 2 beats a period grade of 3. -/
 theorem n34_lower_cf_better : ∀ cp, 4 ≤ cp → cp ≤ 5 → cfdOnePeriod 3 cp < cfdOnePeriod 2 cp := by
   intro cp h1 h2
   have : cp = 4 ∨ cp = 5 := by omega

@@ -49,12 +49,16 @@ import Law.Common
 None claimed.
 
 Notes (not findings):
-* `baldio_only_forage_excludes_cattle`: art. 13 n.º 1 c) excludes baldio areas from the 8,22 factor, so a holding
-  whose forage is all baldio may keep no bovines or equines at all. Read as deliberate.
-* `cattle_cap_redundant_without_baldio`: without baldio and with all bovines/equines grazing, n.º 1 c) follows from
-  n.º 1 b).
-* `socalcos13_access_vacuous`: art. 13 n.º 3 gives access to «Manutenção de socalcos» on a) and e) only; e) is vacuous
-  without terraces, but the amount (art. 15) is per hectare of terrace, so nothing is paid. Harmless.
+* `baldio_only_forage_excludes_cattle`: art. 13 n.º 1 c) excludes baldio areas from the 8,22 factor,
+  so a holding whose forage is all baldio may keep no bovines or equines at all. This is not a
+  finding: the exclusion is an express condition of the support («não se contabilizando para este
+  fim as áreas de baldio»).
+* `cattle_cap_redundant_without_baldio`: without baldio and with all bovines/equines grazing, n.º 1
+  c) follows from n.º 1 b). This is not a finding: the two limits are met together, and that of n.º
+  1 c) has effect when there is baldio or when some bovines or equines do not graze.
+* `socalcos13_access_vacuous`: art. 13 n.º 3 gives access to «Manutenção de socalcos» on a) and e)
+  only, and e) asks for nothing without terraces. This is not a finding: e) only applies «caso
+  exista» such an area, and art. 15 n.º 1 pays «por hectare», so without terraces nothing is paid.
 * `irrigated_dominates_dry`: art. 15 d) pays at least c) for every area.
 * Art. 16 n.º 2 a), c) require ELA confirmation of the surface; the same supports in art. 22 n.º 2 a), c) do not
   (`baldio_needs_less_confirmation`). Harmless: the PGP is approved by the ELA anyway.
@@ -372,18 +376,21 @@ def art13n6 (ps : List GeoParcel) : Bool := art9n4 ps
 def art13n7 (ps : List AgriParcel) : Nat :=
   ((ps.filter fun p => !p.forageUnwoodedOnly).map (·.area)).sum
 
-/-- A holding whose forage is all baldio meets n.º 1 c) only with no bovines or equines. -/
+/-- A holding whose forage is all baldio meets n.º 1 c) only with no bovines or equines. Not a
+finding, because art. 13 n.º 1 c) excludes baldio expressly. -/
 theorem baldio_only_forage_excludes_cattle (ap : Applicant13) (h : ap.forageAreaNonBaldio = 0) :
     cond13c ap = true ↔ ap.bovineEquineMilliCN = 0 := by
   simp only [cond13c, h, decide_eq_true_eq]; omega
 
-/-- Without baldio, if all bovines/equines graze, n.º 1 b) implies n.º 1 c). -/
+/-- Without baldio, if all bovines/equines graze, n.º 1 b) implies n.º 1 c). Not a finding, because
+n.º 1 c) has effect in the other cases. -/
 theorem cattle_cap_redundant_without_baldio (ap : Applicant13)
     (h1 : ap.forageAreaNonBaldio = ap.forageArea) (h2 : ap.bovineEquineMilliCN ≤ ap.grazingMilliCN)
     (hb : cond13b ap = true) : cond13c ap = true := by
   simp only [cond13b, cond13c, decide_eq_true_eq] at *; omega
 
-/-- With no terraces, access to the terrace support needs only a). -/
+/-- With no terraces, access to the terrace support needs only a). Not a finding, because art. 15
+n.º 1 pays per hectare: without terraces nothing is paid. -/
 theorem socalcos13_access_vacuous (ap : Applicant13) (h : ap.terraces = []) : art13n3 ap = cond13a ap := by
   simp [art13n3, cond13e, appliesIfExists, h]
 
