@@ -48,14 +48,19 @@ import Law.Idades.Ages
 * DL 181/2006 art. 6: the decree's entry-into-force date is not in this batch: a parameter.
 
 ## Findings
-* DL 134/2005 [corpo] art. 7 n.ºs 1–3: «coima entre (euro) 2 000 e 30 % do volume de negócios do responsável ou
-  (euro) 100 000, consoante o que for inferior» (10 %/75 000 and 5 %/40 000 in n.ºs 2 and 3). When p % of the
-  turnover is below 2 000 € (turnover below 6 666,67 €, 20 000 € and 40 000 € respectively), the maximum is below
-  the minimum and no coima is possible (`coima_frame_empty_small_turnover`, instances `n1_empty_below_6666`,
-  `n3_empty_at_39999`). Art. 7-A n.º 4 restores the fixed bounds only for a short period or a first exercise, so a
-  first-year seller with zero turnover can be fined up to 100 000 € while a seller with a full year of 6 000 €
-  turnover cannot be fined at all (`first_exercise_vs_small_turnover`). Depends on reading "consoante o que for
-  inferior" as governing the maximum only, with the 2 000 € minimum fixed.
+* DL 134/2005 [corpo] art. 7 n.ºs 1–3 (depends on the reading): «coima entre (euro) 2 000 e 30 % do
+  volume de negócios do responsável ou (euro) 100 000, consoante o que for inferior» (10 %/75 000
+  and 5 %/40 000 in n.ºs 2 and 3).
+  - If «consoante o que for inferior» governs only the maximum and the minimum stays at 2 000 €, a
+    turnover below 6 666,67 €, 20 000 € and 40 000 € respectively puts the maximum below the minimum
+    and no coima is possible (`coima_frame_empty_small_turnover`, instances `n1_empty_below_6666`,
+    `n3_empty_at_39999`). Art. 7-A n.º 4 keeps only the fixed bounds for a short period or a first
+    exercise, so a first-year seller with zero turnover can be fined up to 100 000 € while a seller
+    with a full year of 6 000 € turnover cannot be fined at all
+    (`first_exercise_vs_small_turnover`).
+  - If the minimum of 2 000 € is due even when the percentage falls below it, or the minimum comes
+    down with the percentage, the frame is never empty and the defect disappears.
+  - `coimaAllowed` encodes the first reading; no definition encodes the second.
 
 ## Notes (not findings)
 * DL 229/2000 art. 6 n.º 1 refers to «a alínea f) do n.º 1 da cláusula anterior»; art. 5 n.º 1 (as amended, vigor
@@ -412,14 +417,18 @@ infraction or recidivism, when gravity justifies it. -/
 def suspensionAllowed (months : Nat) (gravityJustifies : Bool) : Bool :=
   gravityJustifies && 1 ≤ months && months ≤ 6
 
-/-- Finding: when p % of the turnover is below 2 000 €, no coima fits the frame. -/
+/-- Finding (depends on the reading): if the minimum stays at 2 000 € and p % of the turnover is
+below it, no coima fits the frame. If the minimum is due even then, or comes down with the
+percentage, the frame is not empty. -/
 theorem coima_frame_empty_small_turnover (t : Tier) (v : Cents) (h : v * t.pct < 200000 * 100000) (c : Cents) :
     ¬ coimaAllowed t (some v) c := by
   cases t <;> simp only [coimaAllowed, Tier.minC, Tier.cap, Tier.pct] at * <;> simp only [Cents] at * <;> omega
 
+/-- Instance of the finding, in the same reading: n.º 1 with a turnover of 6 666,66 €. -/
 theorem n1_empty_below_6666 : ∀ c, ¬ coimaAllowed .n1 (some 666666) c :=
   coima_frame_empty_small_turnover .n1 666666 (by decide)
 
+/-- Instance of the finding, in the same reading: n.º 3 with a turnover of 39 999 €. -/
 theorem n3_empty_at_39999 : ∀ c, ¬ coimaAllowed .n3 (some 3999900) c :=
   coima_frame_empty_small_turnover .n3 3999900 (by decide)
 
@@ -427,8 +436,9 @@ theorem n3_empty_at_39999 : ∀ c, ¬ coimaAllowed .n3 (some 3999900) c :=
 theorem fixed_frame_nonempty (t : Tier) : coimaAllowed t none t.cap := by
   cases t <;> simp [coimaAllowed, Tier.minC, Tier.cap]
 
-/-- A first-year seller with no turnover can be fined 100 000 €; a seller with a full year of 6 000 € cannot be
-fined at all. -/
+/-- In the same reading, a first-year seller with no turnover can be fined 100 000 €, while a seller
+with a full year of 6 000 € cannot be fined at all. If the minimum of 2 000 € holds in every case,
+the second can be fined too. -/
 theorem first_exercise_vs_small_turnover :
     coimaAllowed .n1 (relevantTurnover none 0 true) 10000000 ∧
     ∀ c, ¬ coimaAllowed .n1 (relevantTurnover (some 600000) 0 false) c := by

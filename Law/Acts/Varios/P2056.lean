@@ -55,14 +55,20 @@ import Law.Common
 * Portaria 343-A/2017 art. 7 n.º 6 «até 365 dias após» read as on or before start + 365 days.
 
 ## Findings
-* `tax_cliff_5000`, `weighted_cliff_1750`, `marginal_monotone`: Portaria 200/2013 art. 1 n.º 1 applies the
-  coefficient «A área de venda do estabelecimento igual ou superior a 1750 m2 e inferior a 5000 m2 ... 75 %» /
-  «igual ou superior a 5000 m2 ... 60 %» to the whole area, so the weighted area — and the 2013 food-safety tax of
-  7 EUR per m² (Portaria 215/2012 art. 4, defined locally) — drops when the area crosses a band boundary: an
-  establishment of 5000 m² pays 21 000 EUR, one of 4999 m² pays 26 244,75 EUR; every area 5000..6248 m² pays less
-  than 4999 m² (likewise 1750..2098 m² weigh less than 1749 m²). Depends on reading the coefficient as applying to
-  the whole area (the wording «a área de venda do estabelecimento inferior a ...» supports it); on a marginal
-  reading the weighted area is monotone.
+* `tax_cliff_5000`, `weighted_cliff_1750`, `marginal_monotone` (depends on the reading): Portaria
+  200/2013 art. 1 n.º 1 sets a coefficient by band: «A área de venda do estabelecimento igual ou
+  superior a 1750 m2 e inferior a 5000 m2 está sujeita a um coeficiente de ponderação de 75%», and
+  60 % from 5000 m². No rule says whether it applies to the whole area or only to the part inside
+  the band.
+  - If it applies to the whole area, which the wording «A área de venda do estabelecimento»
+    supports, the weighted area drops when the area crosses a band boundary: every area 5000..6248
+    m² weighs less than 4999 m², and 1750..2098 m² less than 1749 m². At 7 EUR per m², an
+    establishment of 5000 m² pays 21 000 EUR and one of 4999 m² pays 26 244,75 EUR. This step may
+    also be a choice of the portaria. `weightedWhole` encodes this reading.
+  - If it applies band by band, the weighted area never falls and the defect disappears.
+    `weightedMarginal` encodes this reading.
+  - The 7 EUR per m² come from Portaria 215/2012 art. 4, which is not in the DB: the value is
+    defined locally and was not checked. The drop does not depend on it.
 
 ## Notes (not findings)
 * Portaria 221/2012 art. 6 n.º 1 has its opening sentence duplicated in the DB text (artefact).
@@ -326,7 +332,7 @@ coefficient of the band applies to the whole area (90 % below 1750 m², 75 % up 
 def weightedWhole (a : Nat) : Nat :=
   if a < 1750 then 90 * a else if a < 5000 then 75 * a else 60 * a
 
-/-- Alternative marginal-bracket reading (for comparison only). -/
+/-- The other reading: each coefficient applies only to the part of the area inside its band. -/
 def weightedMarginal (a : Nat) : Nat :=
   90 * min a 1750 + 75 * (min a 5000 - 1750) + 60 * (a - 5000)
 
@@ -334,20 +340,26 @@ def weightedMarginal (a : Nat) : Nat :=
 only if it is a food or mixed retail establishment (and then not in the host's area). -/
 def autonomousCounts (foodOrMixed : Bool) : Bool := foodOrMixed
 
-/-- Source: Portaria 215/2012 [decreto] art. 4 (vigor 2012-07-17). 2013 food-safety tax: 7 EUR per m² of sales area;
-here applied to the weighted area of Portaria 200/2013 art. 1, in cents. -/
+/-- Source: Portaria 215/2012 [decreto] art. 4 (vigor 2012-07-17). 2013 food-safety tax: 7 EUR per
+m² of sales area; here applied to the weighted area of Portaria 200/2013 art. 1, in cents. That
+portaria is not in the DB, so the 7 EUR are an unchecked value. -/
 def tax2013 (a : Nat) : Nat := 7 * weightedWhole a
 
+/-- Finding (depends on the reading): if the coefficient applies to the whole area, 5000 m² pay less
+than 4999 m². If it applies band by band, there is no drop (`marginal_monotone`). -/
 theorem tax_cliff_5000 : tax2013 4999 = 2624475 ∧ tax2013 5000 = 2100000 := by decide
 
+/-- In the same reading, every area from 5000 to 6248 m² pays less than 4999 m². -/
 theorem tax_drop_after_5000 (a : Nat) (h1 : 5000 ≤ a) (h2 : a ≤ 6248) : tax2013 a < tax2013 4999 := by
   unfold tax2013 weightedWhole
   rw [if_neg (by omega), if_neg (by omega)]; simp; omega
 
+/-- In the same reading, every area from 1750 to 2098 m² weighs less than 1749 m². -/
 theorem weighted_cliff_1750 (a : Nat) (h1 : 1750 ≤ a) (h2 : a ≤ 2098) : weightedWhole a < weightedWhole 1749 := by
   unfold weightedWhole
   rw [if_neg (by omega), if_pos (by omega)]; simp; omega
 
+/-- Band by band, a larger area never weighs less: in this reading the defect disappears. -/
 theorem marginal_monotone (a b : Nat) (h : a ≤ b) : weightedMarginal a ≤ weightedMarginal b := by
   unfold weightedMarginal
   omega

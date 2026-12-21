@@ -6,7 +6,7 @@ import Law.Common
 Portaria 109/2024 (Regulamento do Sistema de Incentivos à Descarbonização dos Transportes Públicos,
 PRR investment C21-i12, managed by the Fundo Ambiental).
 
-Articles formalized:
+## Articles formalized
 * Portaria 109/2024 [anexo] art. 2 (definitions: clean bus, start of works, firm in difficulty).
 * Portaria 109/2024 [anexo] art. 3 (territory, 227 M€ allocation split into two categories, 12 M€ per
   beneficiary, per-bus ceilings 270 000 € / 470 000 €, 100 % maximum rate).
@@ -51,15 +51,19 @@ Triaged: Acórdão do STJ 6/2024 [corpo] (statement of facts only, `open-texture
 * `recovery_le_paid`, `recovery_monotone` (art. 16 n.º 3).
 
 ## Findings
-* `start_deadline_conflict`: art. 6 n.º 3 «iniciar a execução da operação no prazo máximo de 180 dias após a
-  assinatura do termo de aceitação» vs art. 16 n.º 1 a) «Dar início à execução das operações
-  obrigatoriamente até 180 dias úteis após a data da assinatura do contrato (termo de aceitação)». Same
-  obligation, same trigger, two different periods: read as calendar days, art. 6 n.º 3 expires about ten
-  weeks earlier, so a beneficiary starting on calendar day 250 complies with art. 16 and breaches art. 6.
-  Depends on reading art. 6 "180 dias" as calendar days. If the CPA counting rule (DL 4/2015 [anexo]
-  art. 87 c): «O prazo fixado suspende-se nos sábados, domingos e feriados», d) only for periods over six
-  months) is applied to this contractual obligation, the two coincide. The DB shows art. 16 as amended by
-  Portaria 172/2024 (vigor 2024-06-27) while art. 6 is unamended; that Portaria is not in the DB.
+* `start_deadline_conflict` (depends on the reading): art. 6 n.º 3 «iniciar a execução da operação
+  no prazo máximo de 180 dias após a assinatura do termo de aceitação» vs art. 16 n.º 1 a) «Dar
+  início à execução das operações obrigatoriamente até 180 dias úteis após a data da assinatura do
+  contrato (termo de aceitação)». Same obligation, same trigger, and no rule says which period
+  prevails.
+  - If the "180 dias" of art. 6 are calendar days, that period expires about ten weeks earlier, so a
+    beneficiary starting on calendar day 250 complies with art. 16 and breaches art. 6.
+    `startOkArt6` encodes this reading.
+  - If the CPA counting rule applies to this obligation (DL 4/2015 [anexo] art. 87 c): «O prazo
+    fixado suspende-se nos sábados, domingos e feriados», d) only for periods over six months), the
+    two periods coincide and the defect disappears. No definition encodes this reading.
+  - The DB shows art. 16 as amended by Portaria 172/2024/1 (vigor 2024-06-27) while art. 6 is
+    unamended; that Portaria is not in the DB.
 
 ## Notes (not findings)
 * Art. 16 n.º 1 g) reads in the DB «Repoor limite a data de 30 de junho de 2026»: garbled text (DB
@@ -69,9 +73,11 @@ Triaged: Acórdão do STJ 6/2024 [corpo] (statement of facts only, `open-texture
 * Art. 2 g) (v) writes "EBTIDA" for EBITDA (typo).
 * Art. 3 n.º 1 and art. 6 n.º 1 leave the detail to the avisos and the "peças preparatórias"; only the
   decidable part (mainland territory, existence of the documents) is encoded.
-* Left out: art. 9 n.º 3 (proof by paid invoices, a documentary rule), art. 16 n.º 1 b)–l) (general
-  conduct obligations with no decidable threshold), art. 2 b)–d), f), h) (definitional only; PME is a
-  `Bool` input).
+
+## Left out
+Art. 9 n.º 3 (proof by paid invoices, a documentary rule), art. 16 n.º 1 b)–l) (general conduct
+obligations with no decidable threshold), art. 2 b)–d), f), h) (definitional only; PME is a `Bool`
+input).
 -/
 
 namespace Law.Acts.Varios.P1927
@@ -339,8 +345,10 @@ start; working days are counted from the day after signature. -/
 def startOkArt16 (hol : List Nat) (signature : Date) (k : Nat) : Bool :=
   workingDaysAfter hol signature.toDays k ≤ 180
 
-/-- Art. 6 n.º 3 vs art. 16 n.º 1 a): signing on Monday 2025-01-06 and starting 250 calendar days later
-complies with art. 16 (whatever the holidays) and breaches art. 6 (read as calendar days). -/
+/-- Finding (depends on the reading): signing on Monday 2025-01-06 and starting 250 calendar days
+later complies with art. 16 n.º 1 a) (whatever the holidays) and, if the 180 days of art. 6 n.º 3
+are calendar days, breaches art. 6. If they are counted by the CPA rule, the two periods
+coincide. -/
 theorem start_deadline_conflict (hol : List Nat) :
     startOkArt16 hol ⟨2025, 1, 6⟩ 250 = true ∧ startOkArt6 250 = false := by
   have h : weekdaysAfter (Date.toDays ⟨2025, 1, 6⟩) 250 ≤ 180 := by decide +kernel

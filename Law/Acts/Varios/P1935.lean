@@ -45,12 +45,15 @@ Triaged: none.
 * Portaria 337-C/2018 art. 3: the € 95 cap binds from a price of € 271,43 (`comparticipacao_teto_desde`).
 
 ## Findings
-* Portaria 298/2017 [anexo] art. 1 n.º 4 / n.º 5 b) (same pattern in art. 3 n.º 8 / n.º 9 b)): the € 30 minimum is due
-  «sempre que o somatório dos valores das taxas previstas nos n.os 3, 4 e 5 da tabela, que lhes seriam aplicáveis ...
-  seja inferior a este valor», while n.º 5 b) only dispenses «o pagamento das taxas previstas nos n.os 3, 4 e 5». Read
-  literally (minimum tested on the fees that "would be" applicable and not itself dispensed), a small supplier with
-  € 20 of such fees pays € 30 and one with € 40 pays nothing (`minimo_literal_nao_monotono`). Depends on reading the
-  minimum as outside the n.º 5 b) dispensation.
+* Portaria 298/2017 [anexo] art. 1 n.º 4 / n.º 5 b) (depends on the reading; same pattern in art. 3
+  n.º 8 / n.º 9 b)): the € 30 minimum is due «sempre que o somatório dos valores das taxas previstas
+  nos n.os 3, 4 e 5 da tabela, que lhes seriam aplicáveis ... seja inferior a este valor», while
+  n.º 5 b) dispenses small suppliers of «o pagamento das taxas previstas nos n.os 3, 4 e 5». If the
+  dispensation covers only those fees and not the minimum, a small supplier with € 20 of such fees
+  pays € 30 and one with € 40 pays nothing (`minimo_literal_nao_monotono`). If it also covers the
+  minimum, which stands in for the same fees, the small supplier pays nothing in both cases and the
+  defect disappears. `inspecaoLiteral` encodes the first reading and `inspecaoDispensaTotal` the
+  second; no rule of the portaria says which one holds.
 
 ## Left out
 The contents of the missing fee tables; the competence rules (who liquidates/collects) except where they fix a revenue
@@ -161,11 +164,12 @@ dispensed of the n.os 3-5 fees but not of the minimum. -/
 def inspecaoLiteral (pequeno : Bool) (soma : Cents) : Cents :=
   if soma < 3000 then 3000 else if pequeno then 0 else soma
 
-/-- Reading where the n.º 5 b) dispensation also covers the minimum. -/
+/-- The other reading: the n.º 5 b) dispensation also covers the minimum. -/
 def inspecaoDispensaTotal (pequeno : Bool) (soma : Cents) : Cents :=
   if pequeno then 0 else minimoAnual soma
 
-/-- Finding: under the literal reading a small supplier with less activity pays more. -/
+/-- Finding (depends on the reading): if the dispensation does not cover the minimum, a small
+supplier with less activity pays more. If it does, that supplier pays nothing. -/
 theorem minimo_literal_nao_monotono :
     inspecaoLiteral true 2000 = 3000 ∧ inspecaoLiteral true 4000 = 0 ∧ inspecaoDispensaTotal true 2000 = 0 := by
   decide
