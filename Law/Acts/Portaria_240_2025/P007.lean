@@ -26,10 +26,11 @@ capped at full recovery).
   start day excluded, end on a closed day moved to the next open day); "dias seguidos" are
   continuous day numbers (`Date.toDays`); months / years with `Law.Prazos.addMonths` (years = 12
   months). This counting regime is a reading: the portaria itself states none.
-* Art. 8 n.º 4: a) is read as applying to the *whole* expense when it is ≤ 10 000 € (literal), and
-  as taking precedence over b) for an insured beneficiary with expense ≤ 10 000 € (c) excludes "as
-  alíneas anteriores", b) is silent). The tranche reading (first 10 000 € at 100 %) is encoded as
-  `trancheSupport` for comparison.
+* Art. 8 n.º 4: a) applies to the *whole* expense when it is ≤ 10 000 €, and is read as taking
+  precedence over b) for an insured beneficiary with expense ≤ 10 000 € (c) excludes "as alíneas
+  anteriores", b) is silent). The three alíneas apply the rate to the «despesa total elegível»,
+  which excludes a calculation by tranches (first 10 000 € at 100 %); `trancheSupport` encodes that
+  calculation only for comparison.
 * Art. 8 n.º 6: reading R1 (literal "Do apoio a conceder são deduzidos") deducts the indemnity from
   the support (`netSupportR1`); reading R3 deducts it from the eligible expense before applying the
   level (`netSupportR3`).
@@ -42,11 +43,6 @@ capped at full recovery).
   Option inputs. "Suscetível de determinar a revogação" is a *ground*, not automatic revocation.
 
 ## FINDINGS
-* `level_cliff`, `level_cliff_size`: art. 8 n.º 4 a) "100 % da despesa total elegível quando igual
-  ou inferior a 10 000 €" makes the grant non-monotone: every uninsured expense in
-  (10 000 €, 20 000 €) and every insured one in (10 000 €, 12 500 €) gets *less* than an expense of
-  exactly 10 000 € (drop of ≈ 5 000 € / 2 000 € just above the threshold). The tranche reading is
-  monotone (`tranche_mono`). Depends on reading a) as a level on the whole expense (literal).
 * `franchise_unsupported_R1`, `franchise_supported_R3`: art. 8 n.º 6 deducts insurance indemnities
   "do apoio" yet says "sendo apoiado o valor corresponde à franquia". Under the literal reading R1 an
   insured farmer whose insurer pays more than the 80 % grant gets nothing, so the franchise is not
@@ -54,16 +50,24 @@ capped at full recovery).
   expense) the franchise ≤ 10 000 € is supported in full. Depends on R1 being the reading.
 
 ## Notes (not findings)
+* `level_cliff`, `level_cliff_size`: by art. 8 n.º 4 a) the support is «100 % da despesa total
+  elegível quando igual ou inferior a 10 000 €», and above that b) and c) give 80 % or 50 % of the
+  «despesa total elegível». Every uninsured expense in (10 000 €, 20 000 €) and every insured one in
+  (10 000 €, 12 500 €) gets less than an expense of exactly 10 000 €. This is not a finding: the
+  break comes from an express condition of the support in Portaria 240/2025. A calculation by
+  tranches has no break (`tranche_mono`), but the text excludes it.
 * Art. 3 a) and art. 6 n.º 1 b) use the same "> 30 %" threshold; for a "catástrofe natural" (3 b),
   no threshold) the 30 % still binds through 6 n.º 1 b).
 * `at_most_ten_requests`: with art. 15 n.º 6 (≥ 10 % each), at most 10 payment requests fit in the
   approved public expenditure; a remainder < 10 % cannot be claimed in a separate request.
 * Art. 12 n.º 6 and art. 15 n.º 8 attach two consequences to a late final request (revocation
   ground for the approval, indeferimento of the request): cumulative, not contradictory.
-* Art. 6 n.º 2, art. 8 n.ºs 1–3, art. 10 n.ºs 1, 4, 5, art. 16 n.ºs 3–5, art. 19 n.ºs 1–2 are
-  organisational / references (despacho contents, DL 12/2023, Reg. (UE) 2021/2116, anexo ii).
-  Art. 15 n.ºs 11–13 are revoked.
+* Art. 15 n.ºs 11–13 are revoked.
 * `readings19_differ`: the declared-base reading of art. 19 n.º 3 triggers strictly less often.
+
+## Left out
+Art. 6 n.º 2, art. 8 n.ºs 1–3, art. 10 n.ºs 1, 4, 5, art. 16 n.ºs 3–5, art. 19 n.ºs 1–2:
+organisational or references (despacho contents, DL 12/2023, Reg. (UE) 2021/2116, anexo ii).
 -/
 
 namespace Law.Acts.Portaria_240_2025.P007
@@ -138,14 +142,15 @@ def supportLevel (insured : Bool) (E : Cents) : Rate :=
 /-- Source: Portaria 240/2025 [decreto] art. 8 n.º 4 (vigor 1900-01-01). Grant in 10⁻⁵ cent. -/
 def grossSupport (insured : Bool) (E : Cents) : Int := scaled E (supportLevel insured E)
 
-/-- Alternative (non-literal) tranche reading of art. 8 n.º 4: first 10 000 € at 100 %, rest at
-80 / 50 %. -/
+/-- Calculation by tranches: first 10 000 € at 100 %, rest at 80 / 50 %. Kept for comparison only:
+art. 8 n.º 4 applies each rate to the «despesa total elegível», which excludes it. -/
 def trancheSupport (insured : Bool) (E : Cents) : Int :=
   if E ≤ smallExpense then E * 100000
   else smallExpense * 100000 + (E - smallExpense) * (if insured then 80000 else 50000)
 
-/-- FINDING: just above 10 000 € the grant falls below the grant for exactly 10 000 €, up to
-20 000 € (uninsured) / 12 500 € (insured). -/
+/-- Just above 10 000 € the grant falls below the grant for exactly 10 000 €, up to 20 000 €
+(uninsured) / 12 500 € (insured). Not a finding, because the level by total expense is an express
+condition of art. 8 n.º 4. -/
 theorem level_cliff (insured : Bool) (E : Cents) (h1 : smallExpense < E)
     (h2 : E < (if insured then 1250000 else 2000000)) :
     grossSupport insured E < grossSupport insured smallExpense := by
@@ -162,7 +167,7 @@ theorem level_cliff_size :
     grossSupport true smallExpense - grossSupport true (smallExpense + 1) = 19999920000 := by
   decide
 
-/-- The tranche reading is monotone. -/
+/-- The calculation by tranches, which art. 8 n.º 4 excludes, is monotone. -/
 theorem tranche_mono (insured : Bool) (E E' : Cents) (h : E ≤ E') :
     trancheSupport insured E ≤ trancheSupport insured E' := by
   unfold Cents at *

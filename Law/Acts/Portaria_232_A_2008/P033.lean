@@ -62,9 +62,12 @@ Observations (not findings):
 * `wildlife_sheet_asymmetry`: 82-J n.º 2 m) admits wildlife-crop sheets "de dimensão igual ou inferior a 1 ha", n.º 3 g)
   only "inferior a 1 ha"; a sheet of exactly 1 ha is fine for cereal-pousio and not for extensive pasture. Two different
   supports, so not claimed as an error.
-* `lince_galerias_cumulation_absorbed`: 82-O n.º 3 a) declares the lince support cumulable with "Manutenção de galerias
-  ripícolas", but on a forest parcel art. 91 n.º 7 caps the supports of the Regulation at 200 €/ha, the galerias first
-  bracket alone; on up to 5 ha the cumulation adds nothing.
+* `lince_galerias_cumulation_absorbed`: 82-O n.º 3 a) declares the lince support cumulable with
+  "Manutenção de galerias ripícolas", and on a parcel of up to 5 ha the galerias first bracket alone
+  already reaches 200 €/ha. This is not a finding: by art. 91 n.º 7 the supports for one forest
+  parcel «não podem ultrapassar o limite anual de (euro) 200 por hectare», an express limit that
+  applies to the sum. Above 5 ha the galerias amount per hectare is lower, and the cumulation has
+  effect.
 * `lince_cap_binds`: the 82-N n.º 7 maxima (25 % herbaceous + 15 % refuge = 40 %) exceed the 35 % cap of 82-O n.º 2.
 * `cession_takenOver_proportional`: under the literal reading of art. 86 n.º 6-7, a cession taken over by the
   cessionary falls back to the proportional repayment of n.º 4 (not to "no repayment").
@@ -788,8 +791,9 @@ theorem total91_4_ge_each (amounts : List Nat) (x : Nat) (hx : x ∈ amounts) (e
     simp only [↓reduceIte]
     exact Nat.mul_le_mul_left 100 this
 
-/-- 82-O n.º 3 a) cumulation of lince with galerias adds nothing on a forest parcel of up to 5 ha: the galerias first
-bracket already reaches the 200 €/ha cap of art. 91 n.º 7. -/
+/-- 82-O n.º 3 a) cumulation of lince with galerias adds nothing on a forest parcel of up to 5 ha:
+the galerias first bracket already reaches the 200 €/ha of art. 91 n.º 7. Not a finding, because
+that number is an express limit on the sum of the supports. -/
 theorem lince_galerias_cumulation_absorbed (a : CentiHa) (h : a ≤ 500) :
     forestCap91 (payment82O .galerias a + payment82O .lince a) a = payment82O .galerias a := by
   simp only [forestCap91, payment82O, tiers82O, amount, Tier.covered, Option.getD]

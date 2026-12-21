@@ -58,14 +58,23 @@ import Law.Prazos.Counting
 * Art. 15 a): the cap is the hourly cost obtained with the same formula from the 1.º grau base remuneration.
 * Art. 17 n.º 1 e): both exceptions ("exigidas pela legislação nacional" and "instrumentos financeiros") are read as
   applying to guarantees only ("neste último caso").
-* Art. 18 n.º 3: "por cada p.p." is read on whole p.p. (floor); the proportional reading gives the same result in
-  every case the penalty can apply (see finding).
+* Art. 18 n.º 3: "por cada p.p." is read on whole p.p. (floor); for a contracted level of at least
+  50 % the proportional reading gives the same result in every case the penalty can apply (see
+  finding).
 
 ## Findings
-* Art. 18 n.os 1, 3, 4: the graduated reduction (0,5 p.p. per p.p. below the contracted level, at most 5 %) can never
-  take an intermediate value. Because n.º 1 makes the contracted employability at least 50 %, failing the 80 %
-  (or 70 %) threshold of n.º 4 means a shortfall above 10 (or 15) p.p., which already gives the 5 % maximum: the
-  penalty jumps from 0 to 5 % (`penalty_zero_or_max`, `penalty_cliff`).
+* `penalty_zero_or_max`, `penalty_cliff`: depends on the reading. By art. 18 n.º 1, of the courses
+  it lists, «só são financiadas operações que se proponham atingir no mínimo 50 % de
+  empregabilidade». Below the contracted level n.º 3 orders «uma redução de meio p.p. sobre a
+  despesa total elegível a pagar no saldo final, num máximo de 5 %», for each p.p., and n.º 4
+  excludes it when the results «atinjam 80 % dos resultados contratualizados, ou 70 %» in
+  low-density territories.
+  - If n.º 3 holds only for the courses of n.º 1, failing the threshold of n.º 4 means a shortfall
+    above 10 (or 15) p.p., which already gives the maximum: the reduction is always 0 or 5 %, never
+    an intermediate value.
+  - If n.º 3 also holds for operations with a contracted level below 50 %, there are intermediate
+    values: contracted 20 % and achieved 15 % gives 2,5 %. No defect. No theorem encodes this
+    reading.
 * Art. 13 n.º 1 c) vs n.º 7: the 65 % IAS ceiling for persons with disabilities is reachable through the n.º 7 formula,
   whose `Vb` is only 35 % or 50 % of the IAS, only if at least 169 (`Vb` = 50 %) or 242 (`Vb` = 35 %) hours a month
   are attended, against the 130 hours at which the formula pays `Vb` (`disabled_ceiling_needs_169h`,
@@ -474,7 +483,9 @@ def exempt (contracted achieved : Rate) (lowDensity : Bool) : Bool :=
 def reduction (contracted achieved : Rate) (lowDensity : Bool) : Rate :=
   if exempt contracted achieved lowDensity then 0 else rawReduction contracted achieved
 
-/-- Finding: for any fundable operation the reduction is either 0 or the 5 % maximum. -/
+/-- Finding that depends on the reading: if art. 18 n.º 3 holds only for the courses of n.º 1
+(contracted level of at least 50 %), the reduction is either 0 or the 5 % maximum. If it also holds
+for lower contracted levels, there are intermediate values and no defect. -/
 theorem penalty_zero_or_max (c a : Rate) (ld : Bool) (hc : fundable c = true) :
     reduction c a ld = 0 ∨ reduction c a ld = 5000 := by
   unfold fundable at hc

@@ -46,10 +46,17 @@ non-reversion), 20 (small-farmer lump sums 500 / 850 / 1050 €), 23 (redistribu
   declarados", without deducting rights already held (unlike a), b) and n.º 6). Categories c) and e) are by
   definition holders of rights, so read literally they end with more rights than eligible hectares
   (`cat_c_overallocates` vs `cat_young_no_overallocation`).
-* Art. 29 n.º 2 b): with iii) revoked, an over-declaration above 50 % of the determined area falls
-  outside ii) (which keeps "igual ou inferior a 50 %") and is not sanctioned, while a smaller one is:
-  the redistributive aid is not monotone in the determined area (`redist_sanction_nonmonotone`);
-  for the basic income aid, iii) still gives 0 (`basic_vs_redist_gap`).
+* `redist_sanction_nonmonotone`, `basic_vs_redist_gap`: depends on the reading. In art. 29 n.º 2 b),
+  ii) reduces the redistributive aid when the difference is «igual ou inferior a 50 % da superfície
+  determinada», and iii) is revoked (Portaria 482-A/2025/1). For the basic income aid, a) iii) gives
+  no aid above 50 %.
+  - If n.º 2 b) is all there is, an over-declaration above 50 % has no reduction while a smaller one
+    has: the redistributive aid is not monotone in the determined area.
+  - If the general national provisions that n.º 1 orders to apply, or the rules that n.º 2 keeps
+    («sem prejuízo das regras estabelecidas no regulamento dos pedidos de ajuda e de pagamento»),
+    cover that range, or if the repeal of iii) was meant to end that sanction, there is no defect.
+    No theorem encodes this reading. Regulamento (UE) 2021/2116, which n.º 1 cites, is not in the
+    DB.
 
 ## Notes (not findings)
 * Art. 29 a)/b) ii) and iv) overlap (small areas: e.g. determined 1 ha, candidate 1,1 ha); iv) is a deeming
@@ -476,11 +483,15 @@ theorem basic_aid_nonneg (r d det : Int) (hr : 0 ≤ r) (hd : 0 ≤ d) : 0 ≤ b
   simp only [Int.min_def]
   split <;> (try split) <;> (try split) <;> (try split) <;> omega
 
-/-- Finding: redistributive aid not monotone in the determined area (20 ha candidate: 12 ha determined → aid on 12 ha; 14 ha determined → aid on 5 ha). -/
+/-- Finding that depends on the reading: if art. 29 n.º 2 b) is all there is, the redistributive aid
+is not monotone in the determined area (20 ha candidate: 12 ha determined → aid on 12 ha; 14 ha →
+aid on 5 ha). If the rules kept by n.ºs 1 and 2 cover that range, or the repeal of iii) was meant,
+there is no defect. -/
 theorem redist_sanction_nonmonotone :
     redistAidX2 2000 1200 = 2 * 1200 ∧ redistAidX2 2000 1400 = 2 * 500 := by decide
 
-/-- For the basic income the same over-declaration (> 50 %) gives no aid. -/
+/-- By n.º 2 alone, the same over-declaration (> 50 %) gives no basic income aid and leaves the
+redistributive aid without reduction. -/
 theorem basic_vs_redist_gap : basicAidX2 2000 2000 1200 = 0 ∧ redistAidX2 2000 1200 = 2400 := by decide
 
 /-- ii) and iv) overlap: 1 ha determined, 1,1 ha candidate is > 3 % yet tolerated. -/

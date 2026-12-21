@@ -35,19 +35,28 @@ DL 118/2008 certificates), 51 (card valid 3 years), 55 (transitional rules).
 * 28 n.º 2 a): area in hundredths of m²; pool sizes in cm.
 
 ## Findings
-* `tacit14_before_inspection11`: art. 11 lets the ISN take 90 business days to validate and then up to 180 days to
-  hold the inspection, while art. 14 n.º 2 deems the application approved if no decision comes within 180 days of
-  the application (with proof of the fee). For every calendar and either counting of plain "dias", the latest
-  inspection allowed by art. 11 falls after the tacit approval of art. 14, so an EFNSP can be certified tacitly
-  without any inspection although the ISN kept every deadline of art. 11 (and art. 12 n.º 5 adds 60 more days for
-  corrections). Depends on reading: the 180 days of art. 14 are not suspended during validation and inspection
-  (the portaria provides no suspension), and the fee proof comes with the application.
-* `caducidade19_overrides_cure18`: art. 19 n.º 1 c) makes "o incumprimento dos requisitos do referencial de
-  certificação" a cause of caducidade, with no qualification, while art. 18 sends the same breach to revocation
-  only when it compromises the activity decisively and, for a first curable breach, only after a failed 120-day
-  cure. Read literally, every breach that art. 18 protects (not decisive, or cured in time) still makes the
-  certification lapse under art. 19, emptying art. 18 n.ºs 1, 2 and 4 for breaches of the referencial.
-  Depends on reading 19 n.º 1 c) literally, without importing the qualifications of art. 18.
+* `tacit14_before_inspection11`: depends on the reading. By art. 11 the ISN «dispõe de 90 dias úteis
+  para validar o requerimento e agendar a vistoria» (n.º 1), and from there to the inspection «não
+  pode resultar período de tempo superior a 180 dias» (n.º 2). By art. 14 n.º 2 the application
+  «considera-se tacitamente deferido caso a decisão não for proferida no prazo de 180 dias», counted
+  from its delivery with proof of the fee (n.º 3).
+  - If the periods of art. 11 can be used in full while the one of art. 14 keeps running, the last
+    inspection day falls after the tacit approval, for every calendar and either counting of plain
+    "dias": an EFNSP can be certified without inspection although the ISN kept every deadline of
+    art. 11. This needs all the periods to be used up and none suspended; the portaria provides for
+    no suspension.
+  - If the periods of art. 11 are only maxima, and the ISN must inspect in time to decide within the
+    180 days, or if that period is suspended during the corrections asked of the applicant (art. 12
+    n.º 5), the articles fit together. No defect. No theorem encodes this reading.
+* `caducidade19_overrides_cure18`: depends on the reading. Art. 19 n.º 1 c) makes «O incumprimento
+  dos requisitos do referencial de certificação» a cause of caducidade, with no qualification. Art.
+  18 sends the same breach to revocation only «quando comprometa de forma determinante a prossecução
+  da atividade» (n.º 1) and, for a first curable breach, only after a failed cure of 120 days (n.ºs
+  2 and 4).
+  - If c) is applied to the letter, it reaches any breach: those that art. 18 protects (not
+    decisive, or cured in time) still make the certification lapse.
+  - If c) supposes the definitive breach, not corrected under art. 18, the two articles fit
+    together. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * 12 n.º 7 and 14 n.º 1 have identical text (redundant).
@@ -161,9 +170,11 @@ def deferimentoTacito (C : Cal) (k : DayKind) (entregaComTaxa : Nat) (decisao : 
     | none => true
     | some d => decide (fim < d)
 
-/-- FINDING: with the fee paid on delivery, the latest inspection day permitted by art. 11 (90 business days to
-validate, then 180 days) is strictly after the end of the 180 days of art. 14, for every calendar and either
-counting of plain "dias". -/
+/-- Finding that depends on the reading: if the periods of art. 11 can be used in full (90 business
+days to validate, then 180 days) while the 180 days of art. 14 keep running, the last inspection day
+is strictly after the tacit approval, for every calendar and either counting of plain "dias". If the
+periods of art. 11 are only maxima, or the one of art. 14 is suspended during corrections, there is
+no defect. -/
 theorem tacit14_before_inspection11 (C : Cal) (k : DayKind) (s : Nat) :
     dEnd C k s 180 < vistoriaPrazo C k (validacaoPrazo C s) := by
   unfold vistoriaPrazo validacaoPrazo
@@ -174,8 +185,8 @@ theorem tacit14_before_inspection11 (C : Cal) (k : DayKind) (s : Nat) :
     rw [← addC_add]
     exact addC_strict _ _ (by decide)
 
-/-- Concretely: if the ISN holds the inspection on the last day art. 11 allows and has not decided before, the
-application was already tacitly approved on that day. -/
+/-- Concretely, with no suspension: if the ISN holds the inspection on the last day art. 11 allows
+and has not decided before, the application was already tacitly approved on that day. -/
 theorem tacit14_at_inspection (C : Cal) (k : DayKind) (s : Nat) :
     deferimentoTacito C k s none (vistoriaPrazo C k (validacaoPrazo C s)) = true := by
   have := tacit14_before_inspection11 C k s
@@ -215,8 +226,10 @@ theorem revogacao18_cured (i : Incumprimento) (h1 : i.repeteAuditoriaAnterior = 
     (h2 : i.regularizavel = true) (h3 : i.regularizadaNoPrazo = true) : revogacao18 i = false := by
   simp [revogacao18, h1, h2, h3]
 
-/-- FINDING: every breach of the referencial makes the certification lapse under 19 n.º 1 c), including those that
-art. 18 does not allow to be revoked (not decisive, or cured within the 120 days). -/
+/-- Finding that depends on the reading: if 19 n.º 1 c) is applied to the letter, every breach of
+the referencial makes the certification lapse, including those that art. 18 does not allow to be
+revoked (not decisive, or cured within the 120 days). If c) supposes a breach not corrected under
+art. 18, there is no defect. -/
 theorem caducidade19_overrides_cure18 (i : Incumprimento) (h : i.referencial = true)
     (atv : Nat → Bool) (anos : List Nat) :
     caducidade19 false atv anos i.referencial = true := by
