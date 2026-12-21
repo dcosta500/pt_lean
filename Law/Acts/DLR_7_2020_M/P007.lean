@@ -12,7 +12,6 @@ activity criteria and production caps, coordinating entity), 19 (120 / 60-day re
 29 (prior approval of labelling, 5 / 10 working-day decision deadline), 34 (coima frames, halving and doubling),
 35 (accessory sanctions, 2-year cap), 39 (entry into force 90 days after publication).
 
-
 ## Units and modelling choices
 * Alcohol in hundredths of % vol (5 % vol = 500); concentrations in mg/l (g/l × 1000; 5 g/100 ml = 50 000 mg/l);
   letter height in tenths of mm; money in cents; durations in months or days as the article states.

@@ -95,8 +95,9 @@ def tipo1MaxElegivel : Cents := eur 250000
 /-- Source: Portaria 949/2004 [decreto] art. 5 n.º 2 b) (vigor 1900-01-01). Type 2: total investment < € 25 M. -/
 def tipo2TotalLimite : Cents := eur 25000000
 
-/-- Source: DL 203/2003 [decreto] art. 1 n.º 2 (vigor 2003-09-10). "Grande projecto de investimento": value
-> € 25 M, or a firm with consolidated turnover > € 75 M, or a non-business entity with budget > € 40 M. -/
+/-- Source: DL 203/2003 [decreto] art. 1 n.º 2 (vigor 2003-09-10). "Grande projecto de
+investimento": value > € 25 M, or a firm with consolidated turnover > € 75 M, or a non-business
+entity with budget > € 40 M. This act is not in the DB, so the limits are unchecked. -/
 def grandeProjeto (valor faturacao orcamento : Cents) : Bool :=
   decide (valor > eur 25000000) || decide (faturacao > eur 75000000) || decide (orcamento > eur 40000000)
 

@@ -43,10 +43,11 @@ import Law.Common
   text is not in the DB) defines the permanent members exactly by those categories, so no permanent
   member lies outside them: the cross-reference leaves the group of substitutes always empty, and
   art. 7 n.º 2 names nobody when the president is missing or impeded (`art7_n2_fallback_empty`,
-  `art7_n2_no_convener_without_president`). The council is not left without anybody to convene it:
-  when the president is absent or temporarily impeded, art. 6 n.º 5 says that «o conselho será
-  presidido pelo professor mais antigo da categoria mais elevada do Departamento», in full-time
-  service.
+  `art7_n2_no_convener_without_president`). Two other rules limit the effect. When the president
+  is absent or temporarily impeded, art. 6 n.º 5 says that «o conselho será presidido pelo
+  professor mais antigo da categoria mais elevada do Departamento», in full-time service: it gives
+  who presides, not who convenes. A vacancy has its own rule, art. 8 n.º 6 («Nos casos de vacatura
+  do cargo de presidente do conselho de departamento»): a new president is elected within 10 days.
 
 ## Notes (not findings)
 * Art. 8 n.º 4: a tie in the run-off is not resolved (no rule like art. 7 n.º 5); `art8_runoff` returns `none`

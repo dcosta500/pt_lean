@@ -62,6 +62,7 @@ anexos II, III, IV, V, VI; DL 103/2023 anexo II (the Regime) art. 27.º n.º 4 a
   suplemento previsto na alínea c) do n.º 1 e à compensação pelo desempenho prevista no n.º 2 não
   pode exceder, por mês», 40 % of the highest base pay of the career. The doctor is paid up to that
   limit; the theorems add the two parts without applying it.
+
 ## Left out
 Art. 6 n.º 1's three-year validity and the anexo II expected values / acceptable variations, which the DB gives as
 «Em definição» (so no concrete IDE can be computed); art. 14 n.º 4 / anexo VII PAII procedure (organisational).

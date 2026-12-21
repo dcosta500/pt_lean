@@ -56,10 +56,18 @@ Portaria 199/2010
     loses the compensation and fixation subsidies and cannot obtain the one that replaces them
     (`madeira_replacement_unreachable`). `insularitySubsidy` and `madeiraCompensationSubsidiesDue`
     encode this reading.
-  - If n.º 4 extends the subsidy of n.º 2 to Madeira, the defect disappears. DLR 2/2025/M art. 57
-    n.º 3 c) supports this reading: it speaks of the conservadores of Madeira «que já beneficiam
-    diretamente dos subsídios nos termos do n.º 4 do artigo 6.º do Decreto-Lei n.º 145/2019». No
-    definition encodes it.
+  - If n.º 4 extends the subsidy of n.º 2 to Madeira, the defect disappears. No definition encodes
+    this reading.
+  - If n.º 4 has no object, because nobody in Madeira gets the subsidy of n.º 2, nothing is
+    replaced, the compensation and fixation subsidies stay due, and there is no gap either. No
+    definition encodes this reading.
+  - DLR 2/2025/M art. 57 has words for both ways out. By n.º 1, certain conservadores of
+    Madeira «têm direito a um incentivo mensal de insularidade idêntico» to the subsidy of art. 6;
+    by n.º 2, while the amount of that subsidy is not fixed, they get «incentivos de compensação e
+    de fixação». N.º 3 c) excludes those «que já beneficiam diretamente dos subsídios nos termos
+    do n.º 4 do artigo 6.º do Decreto-Lei n.º 145/2019, de 23 de setembro, ou nos termos do artigo
+    10.º do Decreto-Lei n.º 247/2003, de 8 de outubro»: the first part fits the extension, and the
+    second treats the old subsidies as still paid.
   - DL 247/2003, whose art. 10 set the replaced subsidies, is not in the DB. N.ºs 2-4 are unchanged
     by DL 206/2026, which redrafted only n.º 5.
 

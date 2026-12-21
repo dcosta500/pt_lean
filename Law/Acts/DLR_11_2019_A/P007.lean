@@ -13,7 +13,6 @@ import Law.Common
 25 (12-month use of the support, ≤ 120-month repayment in rent-sized instalments, conservation costs added),
 27 (rental-track obligations, 90-day start, rent ≤ renda condicionada), 28 (rental-track sanctions).
 
-
 ## Data taken from outside the batch (read from the DB in this session)
 * Tabela I of the [anexo] (coefficients per household size) — `tabelaICoef`.
 * Art. 26 n.º 1–2 (ónus in chapter III lasts as long as the reimbursement; arts. 19–20 apply with adaptations) —

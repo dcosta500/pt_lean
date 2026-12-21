@@ -69,11 +69,19 @@ Triaged: DL 72-G/2003 art. 10 (competence of ASAE, organisational).
 * DL 25/1991 art. 9 n.º 1 a) and d) refer to limits in the CSC and for commercial companies: parameters.
 
 ## Left out
-DLR 18/98/M art. 9 n.º 2 (source of the weather data); DLR 49/2006/A art. 6 n.º 2; DL 25/1991 art. 7
-n.os 2 and 8, art. 14 n.os 3 and 5; DL 176/1995 art. 5-A n.os 3-4 (information duties set by the
-supervisors); DL 188/2001 art. 1 n.º 3, art. 7-A n.os 1, 2, 5, 7 and 8 (object, contents and
-approval of the transfer); DL 72-G/2003 art. 9 n.º 2; DL 3/2010 art. 3-A n.os 3-4 (proportionality,
-definition). They hold references, competences or judgements without a decidable condition.
+* DLR 18/98/M art. 9 n.º 2: only the source of the weather data.
+* DLR 49/2006/A art. 6 n.º 2: the staff stay in their services and may be moved; no condition.
+* DL 25/1991 art. 7 n.º 2 (regional policy priorities to be weighed) is a judgement, and n.º 8
+  (concentration of risks) refers to the limits of the credit institutions; art. 14 n.os 3 and 5:
+  invitations and hearings of the conselho consultivo.
+* DL 176/1995 art. 5-A n.os 3-4: information duties whose contents the supervisors set.
+* DL 188/2001 art. 1 n.º 3 (law that governs the liquidation) is a reference; art. 7-A n.os 1, 2, 5,
+  7 and 8: object, contents and approval of the transfer; art. 7-B n.º 1: the new company «sucede na
+  posição da SILOPOR, S. A., nos contratos vigentes a esta afetos», and the workers keep their
+  rights, with nothing to compute.
+* DL 72-G/2003 art. 9 n.º 2: subsidiary application of the RJCE, a reference.
+* DL 3/2010 art. 3-A n.º 3 (proportional and non-discriminatory fees) is a judgement, and n.º 4 a
+  definition by reference to Regulamento (UE) 2015/751.
 -/
 
 namespace Law.Acts.Varios.P1878

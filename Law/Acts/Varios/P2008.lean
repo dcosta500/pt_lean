@@ -59,7 +59,8 @@ DL 174-B/2019 (CP / EMEF merger)
   wrong: ground i) names the rules it punishes, and art. 14 itself speaks of the «disposições
   transitórias estabelecidas no artigo anterior», so breaching the duty of art. 13 (to keep
   complying with annexes B and D of DL 28/96 and to adapt the slaughterhouse) is punished under i).
-  The Declaração de Retificação 42/2019 corrected art. 14 and left ground i) as it was.
+  The DB records a rectification of art. 14, by the Declaração de Retificação 42/2019, and none of
+  art. 7; it does not have the text of the declaração.
 
 ## Left out
 Purely organisational content: DL 83/2015 art. 3 n.º 1-2, 4-5, 7 (transfer of assets, title for registration),

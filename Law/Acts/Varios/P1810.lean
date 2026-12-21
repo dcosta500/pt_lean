@@ -55,9 +55,12 @@ import Law.Common
   then for a natural person, once the debt exceeds 748,19 €, the minimum is above the RGCO ceiling
   of 3 740,98 €, and with negligence (n.º 7 halves the maximum) already once the debt reaches
   374,10 €: the frame is empty. If they limit the whole frame, minimum included, the minimum never
-  passes the maximum and the defect disappears. `coimaMin` and `coimaMax` encode the first reading;
-  no definition encodes the second. In both, n.º 16 (RGIT subsidiary) does not apply since the
-  limits are expressly regulated.
+  passes the maximum and the defect disappears. With negligence this holds only with the ceiling
+  that RGCO art. 17 n.º 3 sets for it: «Em caso de negligência, se o contrário não resultar de
+  lei, os montantes máximos previstos nos números anteriores são, respectivamente, de (euro)
+  1870,49» for a natural person, which is half of 3 740,98 €. `coimaMin` and `coimaMax` encode the
+  first reading; no definition encodes the second. In both, n.º 16 (RGIT subsidiary) does not
+  apply since the limits are expressly regulated.
 
 ## Notes (not findings)
 * DL 113/2011 art. 3: the automatic inflation update of n.º 1 can push a taxa above the n.º 2 cap of one third of the

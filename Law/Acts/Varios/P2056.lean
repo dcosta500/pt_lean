@@ -341,8 +341,8 @@ only if it is a food or mixed retail establishment (and then not in the host's a
 def autonomousCounts (foodOrMixed : Bool) : Bool := foodOrMixed
 
 /-- Source: Portaria 215/2012 [decreto] art. 4 (vigor 2012-07-17). 2013 food-safety tax: 7 EUR per
-m² of sales area; here applied to the weighted area of Portaria 200/2013 art. 1, in cents. That
-portaria is not in the DB, so the 7 EUR are an unchecked value. -/
+m² of sales area; here applied to the weighted area of Portaria 200/2013 art. 1, in cents. Portaria
+215/2012 is not in the DB, so the 7 EUR are an unchecked value. -/
 def tax2013 (a : Nat) : Nat := 7 * weightedWhole a
 
 /-- Finding (depends on the reading): if the coefficient applies to the whole area, 5000 m² pay less

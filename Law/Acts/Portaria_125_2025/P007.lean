@@ -52,8 +52,9 @@ Triaged: none.
 * `etr_fire_needs_two_years`, `etr_emergency_blocked_example`: depends on the reading. 11 n.º 5: «No
   caso de operações após incêndio, apenas são elegíveis áreas nas quais este tenha ocorrido há mais
   de dois anos e menos de cinco anos». By 11 n.º 8 the expenses of operations with relevant
-  territorial scale «são elegíveis após a data de ocorrência do incêndio», and 3-A n.º 2 and 10 n.º
-  1 a) take in burnt areas «para efeitos de estabilização da emergência».
+  territorial scale «são elegíveis após a data de ocorrência do incêndio». 3-A n.º 2 takes in burnt
+  areas «para efeitos de estabilização de emergência», and 10 n.º 1 a) «para efeitos de
+  estabilização da emergência».
   - If n.º 5 applies to every post-fire operation, including those of arts. 7 and 10, no
     relevant-scale operation can be submitted within two years of the fire. Unlike n.º 7, n.º 5
     makes no exception for them.

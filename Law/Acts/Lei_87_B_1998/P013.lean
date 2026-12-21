@@ -45,7 +45,7 @@ Triaged: 6 (`superseded`, limited to the execution of the 1999 Budget).
   in no band and gets no additional amount under art. 10, while those at 39 999 and 40 001 do. It
   still has the general guarantee of art. 9 n.º 3 (read from the DB): «é assegurado a todos os
   municípios um crescimento mínimo equivalente à taxa de inflação esperada». Both rules are for one
-  year only («No ano de 1999»).
+  year only («No ano de 1999»), which has passed, so they no longer have effects.
 
 ## Notes (not findings)
 * 46 n.º 3 a) refers to "zonas referidas no número anterior", but n.º 2 names no zones; the zones are those
