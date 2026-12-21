@@ -41,11 +41,13 @@ import Law.Common
 * Art. 9: 12 voting members; the article sets no quorum or casting vote (ties are possible: `commission_even`).
 
 ## Findings
-* anexo 16 n.º 1 vs anexo 34 n.º 3 (outside the batch, read from the DB this session): «a atribuição das categorias
-  previstas no presente Regulamento são da competência exclusiva das EFNSP» vs «A atribuição das categorias previstas
-  no presente Regulamento é da competência exclusiva do ISN». Two bodies are given exclusive competence for the same
-  act; `exclusive_competence_conflict`. Depends on reading "atribuição" in both provisions as the same act (art. 16
-  n.º 3, schools communicate "a atribuição da categoria" to ISN, supports that the schools attribute).
+* `exclusive_competence_conflict`: anexo 16 n.º 1 vs anexo 34 n.º 3 (outside the batch, read from
+  the DB). «a atribuição das categorias previstas no presente Regulamento são da competência
+  exclusiva das EFNSP» vs «A atribuição das categorias previstas no presente Regulamento é da
+  competência exclusiva do ISN». Two bodies are given exclusive competence for the same act, in the
+  same words, and neither rule is special in relation to the other. Art. 16 n.º 3 (the schools
+  communicate «a atribuição da categoria de nadador-salvador» to ISN) supports the first rule but
+  does not displace the second, and arts. 35 to 37 do not say who attributes.
 
 ## Left out
 * Art. 6 "com as necessárias adaptações": judgment, not modelled beyond the applicable-regime choice.

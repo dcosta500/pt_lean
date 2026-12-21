@@ -46,15 +46,20 @@ import Law.Common
   the art. 58 suspension extends both the traineeship and the cap.
 
 ## Findings
-* 55 n.º 3 + 59 n.º 1, 4, 6: the traineeship lasts «12 meses a contar da data de apresentação do pedido»; only after
-  completing it does the trainee present the final report (59 n.º 1), which goes to an independent jury and leads to a
-  classification communicated within 15 working days (59 n.º 4); yet «O período que medeia entre a inscrição como
-  estagiário e a comunicação da nota de classificação final ... não pode exceder 12 meses» (59 n.º 6). The whole
-  report-jury-communication phase must fit in the gap between request and registration:
-  `stage_cap_needs_registration_lag`; if registration is not later than the request, report, classification and
-  communication must all fall on the last day of the traineeship (`stage_cap_zero_margin`). Depends on reading the
-  12 months of 55 n.º 3 as the period that must be completed before the report (59 n.º 1 "Quando o estagiário completar
-  o período de duração do estágio"), and the request as not later than the registration.
+* 55 n.º 3 + 59 n.º 1, 4, 6 (`stage_cap_needs_registration_lag`, `stage_cap_zero_margin`): depends
+  on the reading. The traineeship «tem a duração de 12 meses a contar da data de apresentação do
+  pedido»; the trainee presents the final report «Quando o estagiário completar o período de duração
+  do estágio profissional» (59 n.º 1); it goes to an independent jury and leads to a classification
+  communicated within 15 working days (59 n.º 4); and the period from the registration as trainee to
+  that communication «não pode exceder 12 meses, sem prejuízo do disposto no artigo anterior» (59
+  n.º 6; the previous article is the suspension).
+  - The 12 months of 55 n.º 3 have to be over before the report: the whole report-jury-communication
+    phase must fit in the gap between request and registration (`stage_cap_needs_registration_lag`).
+    If registration is not later than the request, report, classification and communication must all
+    fall on the last day of the traineeship (`stage_cap_zero_margin`).
+  - The 12 months already include the assessment, because «A data de conclusão do estágio
+    profissional corresponde à data em que é atribuída classificação final» (59 n.º 4): the report
+    comes before they end. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * 99 lists no limitation period for the advertência (`advertencia_no_limitation`), and gives the repreensão registada
@@ -159,14 +164,16 @@ def timelineOk (request inscription report classif comm P susp wdCounted : Nat) 
   stageEnd request P susp ≤ report ∧ report ≤ classif ∧ classif ≤ comm ∧
   communicationTimely wdCounted = true ∧ capOk inscription comm P susp
 
-/-- Finding: the whole report, jury and communication phase must fit in the delay between the request and the
-registration. -/
+/-- Finding that depends on the reading: if the 12 months of 55 n.º 3 have to be over before the
+report, the whole report, jury and communication phase must fit in the delay between the request and
+the registration. If they already include the assessment (59 n.º 4), there is no defect. -/
 theorem stage_cap_needs_registration_lag (r i rep c k P s w : Nat) (h : timelineOk r i rep c k P s w) :
     k - (r + P + s) ≤ i - r ∧ r ≤ i := by
   unfold timelineOk stageEnd capOk at h; omega
 
-/-- Finding: if registration is not later than the request, report, classification and communication all fall on the
-last day of the traineeship. -/
+/-- Same dependence on the reading as `stage_cap_needs_registration_lag`: if registration is not
+later than the request, report, classification and communication all fall on the last day of the
+traineeship. -/
 theorem stage_cap_zero_margin (r i rep c k P s w : Nat) (hi : i ≤ r) (h : timelineOk r i rep c k P s w) :
     i = r ∧ rep = r + P + s ∧ c = r + P + s ∧ k = r + P + s := by
   unfold timelineOk stageEnd capOk at h; omega

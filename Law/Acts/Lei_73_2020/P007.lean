@@ -47,15 +47,16 @@ import Law.Civil.GeralObrigacoes
 * Judgment facts ("interesses sérios", "motivo justificado", "incompatíveis", "idoneidade") are Bool inputs.
 
 ## Findings
-* Art. 27 n.º 10: members may be designated governor «pelo período remanescente do mandato inicial,
-  não podendo, no caso da designação para as funções de governador, este período ser inferior a cinco
-  anos». The designation happens «no decurso dos respetivos mandatos», and a mandate lasts five years
-  (art. 33 n.º 2), so the remaining period is always under five years (`art27_10_remaining_lt_five`):
-  read literally, the governor branch can never be satisfied (`art27_10_literal_governor_impossible`)
-  and the rule for promotion to governor is removed. Under the reading that the governor's period is
-  extended to five years (`art27_10_extended`), every mid-mandate promotion is possible
-  (`art27_10_readings_differ`). Depends on reading «este período» as the remaining period of the
-  initial mandate and «mandato inicial» as the five-year art. 33 mandate.
+* Art. 27 n.º 10: depends on the reading. «No decurso dos respetivos mandatos», members may be
+  designated governor «pelo período remanescente do mandato inicial, não podendo, no caso da
+  designação para as funções de governador, este período ser inferior a cinco anos». A mandate lasts
+  five years (art. 33 n.º 2), so the remaining period is always under five years
+  (`art27_10_remaining_lt_five`).
+  - The period («este período») is the remaining period of the initial five-year mandate
+    (`art27_10Literal`): the governor branch can never be satisfied
+    (`art27_10_literal_governor_impossible`), and the rule for promotion to governor is void.
+  - The period as governor is extended to at least five years (`art27_10Extended`): every
+    mid-mandate promotion is possible (`art27_10_readings_differ`). No defect.
 
 ## Notes (not findings)
 * Art. 5 n.º 1 and art. 53 n.º 2 a) both set the legal reserve at 10 % of the result; they agree
@@ -306,7 +307,11 @@ def art27_10Extended (p : Promotion) (elapsed : Nat) : Option Nat :=
   | .toGovernor => some (max remaining 60)
   | .toViceGovernor => some remaining
 
-/-- "No decurso dos respetivos mandatos": `0 < elapsed < 60`. -/
+/-- "No decurso dos respetivos mandatos": `0 < elapsed < 60`. The remaining period is always under
+five years. Finding that depends on the reading: if art. 27 n.º 10 requires that very period to be
+of at least five years, no member can be designated governor
+(`art27_10_literal_governor_impossible`). If the period is extended to five years
+(`art27_10Extended`), there is no defect: see `art27_10_readings_differ`. -/
 theorem art27_10_remaining_lt_five (elapsed : Nat) (h : 0 < elapsed) :
     art33MandateMonths - elapsed < 60 := by unfold art33MandateMonths; omega
 

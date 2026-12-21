@@ -53,12 +53,19 @@ survival after 2015-12-31, three-year benefit period).
 * 40 n.º 1: the publication date is the one of the DRE header (2012-11-09).
 
 ## Findings
-* 4 c) «até 1,4 ... entre 1,5 e 2,4 ... entre 2,5 e 3,5»: a property whose location coefficient lies strictly between
-  1,4 and 1,5 (or 2,4 and 2,5), e.g. 1,45, has no value ceiling, so requirement c) is never met and the household is
-  excluded from the regime whatever the property value (`coeficiente_lacuna`, `art4_exclui_lacuna`). Depends on
-  coefficients with two decimals being possible (CIMI art. 42 n.º 1 only fixes the range 0,4-3,5).
+* 4 c) (`coeficiente_lacuna`, `coeficiente_lacuna_2`): the ceilings on the property value are fixed
+  for a «coeficiente de localização até 1,4», «entre 1,5 e 2,4» and «entre 2,5 e 3,5». A property
+  whose coefficient lies strictly between 1,4 and 1,5 (or 2,4 and 2,5), e.g. 1,45, has no ceiling.
+  Coefficients with two decimals are possible: CIMI (DL 287/2003, annex) art. 42 n.º 1 has them vary
+  between 0,4 and 3,5 and lets them «ser reduzido para 0,35». The regime was in force until
+  2015-12-31 (art. 38 n.º 1). Only the gap is claimed, not its effect: the text does not say whether
+  requirement c) then fails or limits nothing.
 
 ## Notes (not findings)
+* `art4_exclui_lacuna` is not a finding: that the household is excluded whatever the property value
+  follows from `art4Applies`, which takes requirement c) as not met when there is no ceiling. The
+  requirement is that the value «não exceda» the ceiling: without one, it can also be read as
+  limiting nothing.
 * 4 d) is revoked; nothing encoded.
 * 10 n.º 2: a plan that brings the effort down exactly to the threshold is admissible and the household still meets
   5 n.º 1 b) (`plano_no_limiar`): ceiling and access threshold coincide.
@@ -403,7 +410,8 @@ def globalReportTimely (published : Date) : Bool := decide (published ≤ (⟨20
 
 /-! ### Theorems -/
 
-/-- Finding (art. 4 c)): coefficients strictly between 1,4 and 1,5 have no ceiling. -/
+/-- Finding (art. 4 c)): coefficients strictly between 1,4 and 1,5 have no ceiling. The same holds
+between 2,4 and 2,5 (`coeficiente_lacuna_2`). -/
 theorem coeficiente_lacuna (cl : Nat) (h1 : 140 < cl) (h2 : cl < 150) : valueCeiling cl = none := by
   unfold valueCeiling
   split <;> (try omega)
@@ -418,7 +426,9 @@ theorem coeficiente_lacuna_2 (cl : Nat) (h1 : 240 < cl) (h2 : cl < 250) : valueC
   split <;> (try omega)
   rfl
 
-/-- Finding: with coefficient 1,45 the household is excluded whatever else holds, even a zero tax value. -/
+/-- Not a finding, because it depends on how `art4Applies` treats a coefficient without a ceiling:
+there, with coefficient 1,45 the household is excluded whatever else holds, even with a zero tax
+value. Without a ceiling, requirement c) can also be read as limiting nothing. -/
 theorem art4_exclui_lacuna (a : Bool) (f : Art5Facts) (v : Cents) : art4Applies a f 145 v = false := by
   simp [art4Applies, valueCeiling]
 
