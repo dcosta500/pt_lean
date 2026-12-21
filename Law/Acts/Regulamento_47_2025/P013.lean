@@ -40,20 +40,30 @@ documents are missing, 30 working days' notice), 28 (due dates, 20 % indemnity, 
   or Câmara, art. 29 n.º 1 of Lei 81/2014) are `Bool` inputs.
 
 ## Findings
-* Art. 16 n.º 5 excepts "a exclusão motivada por factos constantes da alínea e), do n.º 1"; n.º 1 has only
-  a) to c). Read literally the two-year bar never applies and fraud (al. c)) gets the one-year bar of
-  n.º 4; art. 8 n.º 2 still bars for two years, but counted from the fraudulent act, not the exclusion.
-  `art16_literal_vs_intended` exhibits a re-application allowed literally and barred under the
-  intended reading (al. c)).
-* Art. 21 n.º 2 a): the quarterly update adds only candidates admitted "dentro dos 60 dias posteriores" to the
-  last publication, so a candidate admitted between day 61 and the next quarterly update falls in no window
-  (`art21_gap`). Depends on reading "trimestral" as every three months and a) as the only way into the
-  art. 21 list (art. 19 keeps a separate "listagem dinâmica").
-* Art. 31 n.º 8 a) makes an increased rent due "no segundo mês subsequente ao da data da receção", while
-  art. 27 n.º 12 (and art. 30 n.º 3 for updates) requires 30 working days' notice. A letter sent on
-  24 January 2025 and received on 31 January makes the increase due on 3 March, before the 30 working days
-  end on 7 March (`art31_increase_before_notice`). Depends on reading "devida no segundo mês" as due on the
-  normal due date of that month (art. 28 n.º 2).
+* Art. 16 n.º 5 excepts «a exclusão motivada por factos constantes da alínea e), do n.º 1 do
+  presente artigo», but n.º 1 has only a) to c): the reference is wrong. The two-year bar still
+  applies to fraud: n.º 5 itself cites art. 29 of Lei 81/2014, whose n.º 1 a) bars «por um período
+  de dois anos» whoever makes culpably false declarations, the ground of al. c); art. 8 n.º 2 bars
+  for two years too. `art16_literal_vs_intended` shows only what the wrong reference changes in this
+  model: in its example the bar ends, with "alínea e)", two years after the fraudulent act (art. 8
+  n.º 2) and, with al. c), two years after the exclusion. The bar of Lei 81/2014, which does not say
+  when its two years start, is not modelled.
+* `art21_gap` (depends on the reading): art. 21 n.º 1 says that the list «é objeto de atualização
+  trimestral», and n.º 2 a) adds the candidates admitted «dentro dos 60 (sessenta) dias posteriores
+  à data da publicitação da primeira listagem ou da sua última atualização». If "trimestral" is
+  every three months and a) is the only way into the list, a candidate admitted between day 61 and
+  the next update falls in no window. If the 60 days are only the cut-off for preparing the next
+  update, and whoever is admitted later enters in the following one, the defect disappears. No
+  paragraph says what happens to them; art. 19 n.º 1 keeps a separate «listagem nominativa e
+  dinâmica», without saying how a candidate passes from it to the art. 21 list.
+* `art31_increase_before_notice` (depends on the reading): art. 31 n.º 8 a) makes an increased rent
+  due «No segundo mês subsequente ao da data da receção», while art. 27 n.º 12 requires notice «com
+  antecedência de 30 (trinta) dias úteis» (and art. 30 n.º 3 a minimum of 30 working days for
+  updates). If each rule sets by itself the date of the same increase, and "no segundo mês" is the
+  normal due date of that month (art. 28 n.º 2), the dates conflict: a letter sent on 24 January
+  2025 and received on 31 January makes the increase due on 3 March, before the 30 working days end
+  on 7 March. If both periods must be met, so that the Município has to send the letter earlier, or
+  if art. 31 prevails as the special rule, the defect disappears. No article states a priority.
 
 ## Observations (not findings)
 * `rmc_can_be_negative`, `capitation_concave`, `typology_*` (table consistent: monotone, no gaps, minimum
@@ -412,7 +422,9 @@ def excluded16 (refusalDate : Option Date) (refusalUnjustified withdrew falseDec
 /-- Source: Regulamento 47/2025 [decreto] art. 16 n.º 2 (vigor 1900-01-01). Notice of intended exclusion within 30 working days of the appreciation. -/
 def exclusionNoticeDeadline (appreciation : Date) : Nat := diasUteis appreciation 30
 
-/-- Source: Regulamento 47/2025 [decreto] art. 16 n.º 4 n.º 5 (vigor 1900-01-01). Bar on a new candidature in months, literal: one year, except "alínea e)" of n.º 1, which does not exist. -/
+/-- Source: Regulamento 47/2025 [decreto] art. 16 n.º 4 n.º 5 (vigor 1900-01-01). Bar on a new
+candidature in months, by the letter of art. 16 alone: one year, except "alínea e)" of n.º 1, which
+does not exist. The two-year bar of Lei 81/2014 art. 29 n.º 1 a) applies apart from it. -/
 def bar16Literal (_ : Ground16) : Nat := 12
 
 /-- Source: Regulamento 47/2025 [decreto] art. 16 n.º 4 n.º 5 (vigor 1900-01-01). Same, reading "alínea e)" as al. c) (the ground matching art. 8 n.º 2): two years for false declarations. -/
@@ -426,8 +438,10 @@ def mayReapply (bar : Ground16 → Nat) (g : Ground16) (excl : Date) (fraud : Op
   decide (addMonths excl (bar g) ≤ d) &&
     !(match fraud with | none => false | some e => withinBefore e d 24)
 
-/-- Finding: read literally, a candidate excluded for fraud may reapply when the intended rule bars them.
-Fraud in the candidature of 3 March 2025, exclusion on 2 June 2025, new candidature on 1 April 2027. -/
+/-- Finding (art. 16 n.º 5): the reference to "alínea e)" is wrong, since n.º 1 ends at c). In this
+model the literal and the corrected reference differ on a new candidature of 1 April 2027, after
+fraud on 3 March 2025 and exclusion on 2 June 2025. The two-year bar of Lei 81/2014 art. 29 n.º 1 a)
+applies in both and is not modelled. -/
 theorem art16_literal_vs_intended :
     mayReapply bar16Literal .falseDeclarations ⟨2025, 6, 2⟩ (some ⟨2025, 3, 3⟩) ⟨2027, 4, 1⟩ = true ∧
     mayReapply bar16Intended .falseDeclarations ⟨2025, 6, 2⟩ (some ⟨2025, 3, 3⟩) ⟨2027, 4, 1⟩ = false := by
@@ -461,8 +475,10 @@ def addedAtUpdate (pub adm : Date) : Bool :=
 /-- Source: Regulamento 47/2025 [decreto] art. 21 n.º 4 (vigor 1900-01-01). 10 working days to comment on each updated list. -/
 def updateCommentDeadline (published : Date) : Nat := diasUteis published 10
 
-/-- Finding: admitted on 14 March 2025, after a publication on 2 January 2025, the candidate is outside
-that window and before the next update (2 April 2025), so in no window. -/
+/-- Finding (depends on the reading): if art. 21 n.º 2 a) is the only way into the list, a candidate
+admitted on 14 March 2025, after a publication on 2 January 2025, is outside that window and before
+the next update (2 April 2025), so in no window. There is no defect if later admissions enter in the
+following update. -/
 theorem art21_gap :
     addedAtUpdate ⟨2025, 1, 2⟩ ⟨2025, 3, 14⟩ = false ∧
     (⟨2025, 3, 14⟩ : Date) < nextUpdate ⟨2025, 1, 2⟩ ∧
@@ -696,8 +712,9 @@ def lateSurcharge (paid due : Cents) (months : Nat) (communicatedLate : Bool) : 
 /-- Source: Regulamento 47/2025 [decreto] art. 31 n.º 11 n.º 12 (vigor 1900-01-01). A revision asked by the tenant lasts while its cause persists; the end of the cause is reported within 10 working days. -/
 def causeEndReportedInTime (causeEnded report : Date) : Bool := decide (report.toDays ≤ diasUteis causeEnded 10)
 
-/-- Finding: a letter sent 24 January 2025 and received 31 January 2025 makes the increase due on
-3 March 2025 (art. 31 n.º 8 a)), before the 30 working days of notice of art. 27 n.º 12 end. -/
+/-- Finding (depends on the reading): a letter sent 24 January 2025 and received 31 January 2025
+makes the increase due on 3 March 2025 (art. 31 n.º 8 a)), before the 30 working days of notice of
+art. 27 n.º 12 end. There is no defect if both periods must be met or if art. 31 prevails. -/
 theorem art31_increase_before_notice :
     increaseEffective ⟨2025, 1, 31⟩ < changeNoticeEnds ⟨2025, 1, 24⟩ := by decide +kernel
 

@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Regulamento n.º 742/2026 (INA, I. P. internship rules) — batch 007
 
-Articles formalized (context `anexo`): 4, 5, 6, 9, 10, 16, 19, 20, 21. Nothing triaged.
+## Articles formalized (context `anexo`)
+4, 5, 6, 9, 10, 16, 19, 20, 21. Nothing triaged.
 
 ## Modelling choices and readings
 * Durations are a `Span` of whole months plus extra days (the caller keeps `days` below one month). The statute's
@@ -31,11 +32,14 @@ Articles formalized (context `anexo`): 4, 5, 6, 9, 10, 16, 19, 20, 21. Nothing t
 * Art. 5 n.º 6 "à IES (se aplicável)" is read as: for curricular internships.
 
 ## Findings
-* Art. 20 n.º 2 makes short internships those "cujo período de duração não seja superior a três meses", but n.º 3 and
-  art. 4 n.º 3 i) require the justifying reasons only for duration "inferior a três meses". An exceptional internship
-  of exactly three months is therefore admitted under the exceptional regime without any stated justification
-  (`three_month_short_internship_needs_no_reasons`). Depends on reading "inferior" as strict and "três meses" as the
-  same measure in both places.
+* `three_month_short_internship_needs_no_reasons` (depends on the reading): art. 20 n.º 2 makes
+  short internships those whose duration «não seja superior a três meses», while n.º 3 wants in the
+  contract «Os motivos que justificam a duração inferior a três meses, prevista no número anterior»,
+  and art. 4 n.º 3 i) speaks of «duração inferior a três meses». If "inferior" is strict, an
+  exceptional internship of exactly three months is admitted without any stated reasons. If
+  «prevista no número anterior» covers every short internship of n.º 2, its contract must state them
+  too and the defect disappears (the list of art. 4 n.º 3 is introduced by «designadamente», so it
+  does not exclude that duty).
 
 ## Left out
 Art. 4 n.º 3 g) and n.º 4 are encoded only as presence of each listed item; art. 5 n.º 2, 3 (duty to accompany and to
@@ -370,8 +374,10 @@ theorem stipend_iff_six_months (dur : Span) (e x : Bool) (h : extracurricularDur
         simp [h, this]
       · decide
 
-/-- Finding: an exceptional extracurricular internship of exactly three months is admissible, its contract is
-complete without stating any reasons, and no reasons are required by art. 20 n.º 3; one day less and they are. -/
+/-- Finding (depends on the reading): with "inferior" strict, an exceptional extracurricular
+internship of exactly three months is admissible, its contract is complete without stating any
+reasons, and art. 20 n.º 3 requires none; one day less and it does. There is no defect if n.º 3
+covers every short internship of n.º 2. -/
 theorem three_month_short_internship_needs_no_reasons :
     let c : AgreementContents := ⟨true, true, true, false, true, true, true, true, false⟩
     extracurricularDurationOk ⟨3, 0⟩ true false = true ∧

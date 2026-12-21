@@ -65,11 +65,16 @@ import Law.Prazos.Counting
 * 44: price moves "iguais ou superiores a 5 %" (≥) but net subscriptions "superiores a 5 %" (>): kept as written.
 
 ## Findings
-* 33 n.º 5: «pelo valor da terceira avaliação caso corresponda à média das anteriores» resolves only the tie in
-  which the third value is the midpoint (`midpoint_iff_tie`); when an original valuation is the midpoint (third
-  value equidistant on the other side, e.g. 100 / 150 / 200), the "two closest values" are not unique and the rule
-  admits two different final values (`closest_pair_tie_unresolved`, 125 vs 175). Depends on reading "dois valores
-  mais próximos entre si" as requiring a unique closest pair.
+* `closest_pair_tie_unresolved` (depends on the reading): by 33 n.º 5 the asset is valued «pela
+  média simples dos dois valores de avaliação que sejam mais próximos entre si ou pelo valor da
+  terceira avaliação caso corresponda à média das anteriores». The last part resolves only the tie
+  in which the third value is the midpoint (`midpoint_iff_tie`). If the first part also governs the
+  case in which an original valuation is the midpoint (third value equidistant on the other side,
+  e.g. 100 / 150 / 200), the two closest values are not unique and the rule admits two final values
+  (125 and 175). If the first part presupposes a single closest pair, and the last part shows that a
+  tie is settled by the central value, the final value would be 150 and the defect disappears. No
+  paragraph says so. The RGOIC, which this regulation develops, was revoked by DL 27/2023, art. 9
+  a); the DB has no act that revokes the regulation itself.
 
 ## Left out
 Pure information/prospectus content (8 n.º 3, 6, 7, 12, 13; 23 n.º 5, 6, 15 a)-d); 25 n.º 1, 2 a)-e); 28 n.º 2-6;
@@ -564,7 +569,9 @@ def finalAdmissible (a b t v2 : Int) : Prop :=
 theorem midpoint_iff_tie (a b t : Int) (h : a ≠ b) : dist a t = dist b t ↔ 2 * t = a + b := by
   unfold dist; split <;> split <;> omega
 
-/-- When an original valuation is the midpoint, the closest pair is not unique and two final values qualify. -/
+/-- Finding (depends on the reading): when an original valuation is the midpoint, the closest pair
+is not unique and two final values qualify. There is no defect if a tie is settled by the central
+value. -/
 theorem closest_pair_tie_unresolved :
     divergent 100 150 = true ∧ finalAdmissible 100 150 200 250 ∧ finalAdmissible 100 150 200 350 := by
   refine ⟨by decide, ?_, ?_⟩ <;> simp [finalAdmissible, dist] <;> omega

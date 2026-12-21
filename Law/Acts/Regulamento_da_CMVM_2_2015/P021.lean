@@ -32,12 +32,16 @@ transitional regime (art. 107).
 * art. 107 n.º 7–8: one-off reporting rules; encoded as which year/report they concern.
 
 ## Findings
-* art. 107 n.º 6 a) — «pelo menos um sexto dos imóveis que ainda não são valorizados nos termos previstos nos
-  referidos números»: read literally, the sixth is of the buildings *still* not covered, so the minimum pace shrinks
-  each semester and full coverage takes far longer than the six semesters "um sexto" suggests (12 buildings: 9
-  semesters; 100 buildings: 19 semesters, i.e. until mid-2025), against 6 semesters under the
-  "one sixth of the initial stock" reading. Theorems `art107_6_remaining_reading_slower_12`,
-  `art107_6_remaining_reading_100`, `art107_6_initial_reading_done_in_6`.
+* `art107_6_remaining_reading_slower_12`, `art107_6_remaining_reading_100` (depend on the reading):
+  art. 107 n.º 6 a) brings under the new rules, in each complete civil semester, «pelo menos um
+  sexto dos imóveis que ainda não são valorizados nos termos previstos nos referidos números». If
+  the sixth is counted in each semester on the buildings still not covered (the "literal reading" of
+  the docstrings), the minimum pace shrinks and full coverage takes far longer than the six
+  semesters that "um sexto" suggests (12 buildings: 9 semesters; 100 buildings: 19 semesters, i.e.
+  until mid-2025). If those words fix the set at the entry into force, the sixth is of the initial
+  stock, six semesters are enough (`art107_6_initial_reading_done_in_6`) and the defect disappears.
+  No other paragraph says on which set the sixth is counted. The rule is transitional, and the
+  RGOIC, which this regulation develops, was revoked by DL 27/2023, art. 9 a).
 
 ## Left out
 * Content of art. 50, art. 26 n.º 2, art. 80, RGOIC art. 144 n.º 4–7 and Reg. CMVM 8/2002 arts. 18–21, 2/2007
@@ -189,19 +193,21 @@ def scheduleCompliesRemaining (n0 : Nat) (covered : Nat → Nat) (K : Nat) : Boo
   (List.range K).all fun k =>
     decide (covered (k + 1) ≥ covered k + minMovedRemaining (n0 - covered k)) && decide (covered 0 = 0)
 
-/-- Under the initial-stock reading, everything is covered after 6 complete semesters (end of 2018). -/
+/-- Under the initial-stock reading, everything is covered after 6 complete semesters (end of 2018),
+so there is no defect. -/
 theorem art107_6_initial_reading_done_in_6 (n0 : Nat) : minCoveredInitial n0 6 = n0 := by
   unfold minCoveredInitial ceilDiv
   have : (6 * n0 + 6 - 1) / 6 = n0 := by omega
   rw [this]; exact Nat.min_self n0
 
-/-- Literal reading, 12 buildings: still 3 outside after 6 semesters, all covered only after 9. -/
+/-- Finding (depends on the reading): literal reading, 12 buildings: still 3 outside after 6
+semesters, all covered only after 9. -/
 theorem art107_6_remaining_reading_slower_12 :
     outsideAfterRemaining 12 6 = 3 ∧ outsideAfterRemaining 12 8 = 1 ∧ outsideAfterRemaining 12 9 = 0 := by
   decide
 
-/-- Literal reading, 100 buildings: 32 still outside after 6 semesters; full coverage only after 19 semesters
-(from 2016-H1, i.e. the end of 2025-H1). -/
+/-- Finding (depends on the reading): literal reading, 100 buildings: 32 still outside after 6
+semesters; full coverage only after 19 semesters (from 2016-H1, i.e. the end of 2025-H1). -/
 theorem art107_6_remaining_reading_100 :
     outsideAfterRemaining 100 6 = 32 ∧ outsideAfterRemaining 100 18 = 1 ∧
     outsideAfterRemaining 100 19 = 0 := by
