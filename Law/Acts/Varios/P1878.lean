@@ -46,12 +46,16 @@ Triaged: DL 72-G/2003 art. 10 (competence of ASAE, organisational).
 * Judgement facts («reconhecida necessidade», «gravidade», method adequacy, danger to people) are `Bool` inputs.
 
 ## Findings
-* DLR 18/1998/M art. 9 n.º 1 vs art. 10: art. 9 provides that «são proibidas fogueiras ou queimadas» under the
-  weather conditions listed, «independentemente do previsto nos artigos 5.º a 7.º», but art. 10 sanctions only
-  arts. 3 (n.os 1, 2), 4, 5 and 6. A burn in November (outside the art. 5 n.º 2 season, so no licence is needed)
-  that does not endanger people or property (art. 5 n.º 1) but takes place at 25 ºC or with an east wind breaches
-  art. 9 and carries no coima under the act (`art9_breach_without_coima`). Depends on reading art. 5 n.º 1 as not
-  automatically covering every art. 9 situation (it is a judgement on concrete danger).
+* DLR 18/1998/M art. 9 n.º 1 vs art. 10 (depends on the reading): art. 9 provides that «são
+  proibidas fogueiras ou queimadas» under the weather conditions listed, «Independentemente do
+  previsto nos artigos 5.º a 7.º», but art. 10 sanctions only arts. 3 (n.os 1, 2), 4, 5 and 6. If
+  art. 9 is a prohibition apart from art. 5, a burn in November (outside the art. 5 n.º 2 season, so
+  no licence is needed) that does not endanger people or property (art. 5 n.º 1) but takes place at
+  25 ºC or with an east wind breaches art. 9 and carries no coima under the act
+  (`art9_breach_without_coima`). If the conditions of art. 9 are cases of the danger that art. 5
+  n.º 1 already forbids («possam pôr em causa a segurança de pessoas e bens»), art. 10 n.º 3
+  punishes them and the defect disappears. `breachesArt5` and `burnCoima` encode the first reading,
+  with the danger as an input apart from the weather; no definition encodes the second.
 
 ## Notes (not findings)
 * DL 176/1995 art. 5-A: n.º 7 grants an unconditional 30-day renunciation, so every n.º 6 renunciation is also in
@@ -63,6 +67,13 @@ Triaged: DL 72-G/2003 art. 10 (competence of ASAE, organisational).
 * DL 188/2001 art. 4 n.º 3 and art. 7-B n.º 2 each keep the SILOPOR company agreement for five years, from
   different concession contracts (art. 7 n.º 1 and art. 7-A n.os 6-7); successive windows, not a conflict.
 * DL 25/1991 art. 9 n.º 1 a) and d) refer to limits in the CSC and for commercial companies: parameters.
+
+## Left out
+DLR 18/98/M art. 9 n.º 2 (source of the weather data); DLR 49/2006/A art. 6 n.º 2; DL 25/1991 art. 7
+n.os 2 and 8, art. 14 n.os 3 and 5; DL 176/1995 art. 5-A n.os 3-4 (information duties set by the
+supervisors); DL 188/2001 art. 1 n.º 3, art. 7-A n.os 1, 2, 5, 7 and 8 (object, contents and
+approval of the transfer); DL 72-G/2003 art. 9 n.º 2; DL 3/2010 art. 3-A n.os 3-4 (proportionality,
+definition). They hold references, competences or judgements without a decidable condition.
 -/
 
 namespace Law.Acts.Varios.P1878
@@ -209,7 +220,9 @@ and 6 are sanctioned; nothing in art. 10 covers art. 9. -/
 def burnCoima (c : BurnConduct) (legalPerson : Bool) : Option Frame :=
   if breachesArt5 c then some (frame .fires legalPerson false false) else none
 
-/-- Finding: a non-dangerous November burn at 25 ºC is unlawful under art. 9 but carries no coima. -/
+/-- Finding (depends on the reading): if art. 9 is a prohibition apart from art. 5, a non-dangerous
+November burn at 25 ºC is unlawful under art. 9 but carries no coima. If its conditions are cases of
+the danger of art. 5 n.º 1, the coima is that of art. 10 n.º 3. -/
 theorem art9_breach_without_coima :
     let c : BurnConduct := ⟨⟨2025, 11, 10⟩, false, false, ⟨300, 250, false, false⟩⟩
     burnLawful c.date c.dangerous c.licensed c.weather = false ∧ burnCoima c false = none := by

@@ -51,22 +51,26 @@ import Law.Common
 * DL 31/85 art. 6 n.º 1 b) (cases of art. 167 of the Código da Estrada, not read) is a Bool input.
 
 ## Findings
-* DLR 25/2003/A art. 5 n.º 5: «A não observância do prazo previsto no número anterior determina a nulidade do acto
-  de rectificação.» The "número anterior" is n.º 4 (duplicate or wrong-series publication), which sets no deadline;
-  the only deadline is the 60 days of n.º 2. Read literally the nullity sanction has no object, and a rectification
-  published after 60 days is not null (`literal_late_rectification_not_null`, `readings_differ_on_late`). The mixed
-  spelling (n.ºs 1-4 «retificação», n.ºs 5-6 «rectificação») suggests n.ºs 3-4 were inserted by an amendment
-  without updating the reference. Depends on reading «número anterior» literally.
-* Portaria 1416-A/2006 art. 13-J n.º 2: the 200 000-access tier (240 000 EUR) costs more than the 100 000-access
-  tier plus 1.25 EUR per excess access, for every usage (`tier100k_beats_tier200k`): an entity that declares
-  100 000 planned accesses pays 5 000 EUR less than one that truthfully declares 200 000, whatever it uses. The
-  top tier is never the cheapest option and under-declaring "acessos previstos" is rewarded. Depends on reading
-  n.º 2.7 as letting the entity keep the lower subscription and pay the excess (its own words: «exceto se a entidade
-  optar por alterar»).
+* DLR 25/2003/A art. 5 n.º 5: «A não observância do prazo previsto no número anterior determina a
+  nulidade do acto de rectificação.» The "número anterior" is n.º 4 (duplicate or wrong-series
+  publication), which sets no deadline. Only the reference is wrong: the one deadline to rectify is
+  the 60 days of n.º 2, so a rectification published after them is null (`nullIntended`). The letter
+  alone would give no nullity (`literal_late_rectification_not_null`, `readings_differ_on_late`),
+  which is not the sense of the rule. The mixed spelling (n.ºs 1-4 «retificação», n.ºs 5-6
+  «rectificação») suggests n.ºs 3-4 were inserted by an amendment without updating the reference.
+* Portaria 1416-A/2006 art. 13-J n.º 2 (depends on the reading): by n.º 2.7 each access above the
+  subscription costs 1.25 EUR, «exceto se a entidade optar por alterar a subscrição». If that lets
+  the entity keep a tier below its planned accesses and pay the excess, the 200 000-access tier
+  (240 000 EUR) always costs more than the 100 000-access tier plus the excess, by at least 5 000
+  EUR whatever the usage (`tier100k_beats_tier200k`): the top tier is never the cheapest option and
+  under-declaring the «acessos previstos» is rewarded. If the subscription has to match the planned
+  accesses, or if the relative price of the tiers is a choice of the portaria, the defect
+  disappears. `bdcaCost` encodes the first reading; no definition encodes the others.
 
 ## Notes (not findings)
-* Portaria 1416-A/2006 art. 13-J: the unit price rises with the tier (0.70, 0.80, 0.90, 1.00, 1.10, 1.20 EUR per
-  access, `unit_price_increases`); only at the top does this make a tier dominated.
+* Portaria 1416-A/2006 art. 13-J: the unit price rises with the tier (0.70, 0.80, 0.90, 1.00, 1.10,
+  1.20 EUR per access, `unit_price_increases`); only at the top can this make a tier dominated (see
+  the finding).
 * Portaria 1416-A/2006 art. 13-I: the per-year price falls with duration (`fee_per_year_decreasing`); a paper
   certificate (55 EUR) costs more than any electronic subscription even at the conservatória (at most 25 EUR).
 * DL 66/2018: the precedent route (30 days) is three times faster than the jury routes (90 days).
@@ -327,6 +331,10 @@ public-law entity was authorised by despacho (cost is zero), otherwise the given
 def bdcaCostWithDespacho (publicEntityFreeByDespacho : Bool) (cost : Nat) : Nat :=
   if publicEntityFreeByDespacho then 0 else cost
 
+/-- Finding (depends on the reading): if n.º 2.7 lets an entity keep the 100 000-access tier and pay
+the excess, that tier is at least 5 000 EUR cheaper than the 200 000-access one, whatever the usage.
+If the subscription has to match the planned accesses, or the prices are a choice, there is no
+defect. -/
 theorem tier100k_beats_tier200k (used : Nat) :
     bdcaCost 100000 11000000 used + 500000 ≤ bdcaCost 200000 24000000 used := by
   simp [bdcaCost]; omega
@@ -427,8 +435,9 @@ def groundAdmissible : RectificationGround → Bool
 original publication. -/
 def rectificationInTime (originalPublished rectPublished : Nat) : Bool := rectPublished ≤ originalPublished + 60
 
-/-- Source: DLR 25/2003/A [corpo] art. 5 n.º 5 (vigor 2024-12-31). Nullity read literally: the "número anterior"
-(n.º 4) sets no deadline, so no rectification is null for lateness. -/
+/-- Source: DLR 25/2003/A [corpo] art. 5 n.º 5 (vigor 2024-12-31). Nullity by the letter alone: the
+"número anterior" (n.º 4) sets no deadline. This is the effect of the wrong reference, not the sense
+of the rule, which is `nullIntended`. -/
 def nullLiteral (_originalPublished _rectPublished : Nat) : Bool := false
 
 /-- Source: DLR 25/2003/A [corpo] art. 5 n.ºs 2 and 5 (vigor 2024-12-31). Nullity read as referring to the 60-day
@@ -439,8 +448,11 @@ def nullIntended (originalPublished rectPublished : Nat) : Bool := !rectificatio
 into force of the rectified text. -/
 def rectificationEffectiveFrom (rectifiedInForce _rectPublished : Date) : Date := rectifiedInForce
 
+/-- By the letter of the wrong reference alone, a late rectification would not be null. -/
 theorem literal_late_rectification_not_null (o r : Nat) (_h : r > o + 60) : nullLiteral o r = false := rfl
 
+/-- Finding: the reference of n.º 5 to the «número anterior» is wrong. Read as n.º 2, the only
+deadline to rectify, the late rectification is null. -/
 theorem readings_differ_on_late (o r : Nat) (h : r > o + 60) : nullIntended o r ≠ nullLiteral o r := by
   simp [nullIntended, nullLiteral, rectificationInTime]; omega
 

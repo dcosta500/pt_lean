@@ -47,13 +47,21 @@ Portaria 199/2010
 * Portaria 199/2010: volumes are natural numbers in any common unit; «pelo menos 85 %» is `100 · v ≥ 85 · total`.
 
 ## Findings
-* DL 145/2019 art. 6 n.º 4: «O subsídio previsto no n.º 2 substitui os subsídios de compensação e de fixação a
-  abonar ... aos trabalhadores que ocupam posto de trabalho nos serviços de registo da Região Autónoma da Madeira»,
-  but n.º 2 grants that subsidy only to staff «em exercício de funções na Região Autónoma dos Açores». Read
-  literally, a Madeira worker loses the compensation and fixation subsidies and cannot obtain the subsidy that
-  replaces them — `madeira_replacement_unreachable`. Depends on reading n.º 2 as limited to the Azores (it names
-  only that region; n.º 3 repeats «na referida região autónoma»), and n.º 4 as removing the Madeira subsidies.
-  (n.º 2-4 are unchanged by DL 206/2026, which redrafted only n.º 5.)
+* DL 145/2019 art. 6 n.º 4 (depends on the reading): «O subsídio previsto no n.º 2 substitui os
+  subsídios de compensação e de fixação a abonar ... aos trabalhadores que ocupam posto de trabalho
+  nos serviços de registo da Região Autónoma da Madeira», but n.º 2 grants that subsidy only to
+  staff «em exercício de funções na Região Autónoma dos Açores», and n.º 3 repeats «na referida
+  região autónoma».
+  - If n.º 2 stays limited to the Azores and n.º 4 removes the Madeira subsidies, a Madeira worker
+    loses the compensation and fixation subsidies and cannot obtain the one that replaces them
+    (`madeira_replacement_unreachable`). `insularitySubsidy` and `madeiraCompensationSubsidiesDue`
+    encode this reading.
+  - If n.º 4 extends the subsidy of n.º 2 to Madeira, the defect disappears. DLR 2/2025/M art. 57
+    n.º 3 c) supports this reading: it speaks of the conservadores of Madeira «que já beneficiam
+    diretamente dos subsídios nos termos do n.º 4 do artigo 6.º do Decreto-Lei n.º 145/2019». No
+    definition encodes it.
+  - DL 247/2003, whose art. 10 set the replaced subsidies, is not in the DB. N.ºs 2-4 are unchanged
+    by DL 206/2026, which redrafted only n.º 5.
 
 ## Notes (not findings)
 * DN 61-A/95 art. 7 n.º 1 cites «alíneas e) e g) do n.º 1 do artigo 2.º», but art. 2 is a single unnumbered list;
@@ -130,9 +138,10 @@ theorem supplements_at_most_12 (m : Cents) (h : 0 ≤ m) (e : List Bool) :
 inductive Region | continente | acores | madeira
   deriving DecidableEq, Repr
 
-/-- Source: DL 145/2019 [decreto] art. 6 n.º 2, 3 (vigor 2026-10-28). Insularity subsidy: due to a conservador or
-oficial serving in the Azores who, when taking the post, had lived for more than one year outside the region or on
-another island; kept while the post remains in the Azores registry services. -/
+/-- Source: DL 145/2019 [decreto] art. 6 n.º 2, 3 (vigor 2026-10-28). Insularity subsidy: due to a
+conservador or oficial serving in the Azores who, when taking the post, had lived for more than one
+year outside the region or on another island; kept while the post remains in the Azores registry
+services. Read as limited to the Azores (see the finding). -/
 def insularitySubsidy (serviceRegion : Region) (residenceMonthsOutsideRegionOrIsland : Nat) : Bool :=
   serviceRegion == .acores && decide (12 < residenceMonthsOutsideRegionOrIsland)
 
@@ -140,7 +149,9 @@ def insularitySubsidy (serviceRegion : Region) (residenceMonthsOutsideRegionOrIs
 247/2003 art. 10 for Madeira registry staff are replaced by the subsidy of n.º 2: they are no longer due. -/
 def madeiraCompensationSubsidiesDue (_serviceRegion : Region) : Bool := false
 
-/-- Finding: in Madeira the old subsidies are gone and the replacing subsidy is never due. -/
+/-- Finding (depends on the reading): if n.º 2 stays limited to the Azores, in Madeira the old
+subsidies are gone and the replacing subsidy is never due. If n.º 4 extends it to Madeira, there is
+no such gap. -/
 theorem madeira_replacement_unreachable (months : Nat) :
     madeiraCompensationSubsidiesDue .madeira = false ∧ insularitySubsidy .madeira months = false := by
   simp [madeiraCompensationSubsidiesDue, insularitySubsidy]

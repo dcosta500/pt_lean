@@ -38,9 +38,11 @@ import Law.Common
   extensions (at most two), so the automatic maximum is 24 months.
 
 ## Findings
-* DRR 6/2011/A art. 2 n.º 1 a) requires an investment "superior a 5 000 000 de euros" and n.º 3 opens the strategic
-  route to projects "com um valor de investimento inferior ao limite": a project of exactly the limit fits neither
-  route, however strategic (`pir_gap_at_threshold`). Depends on reading "superior"/"inferior" strictly.
+* DRR 6/2011/A art. 2 n.º 1 a) requires an investment «superior a 5 000 000 de euros» and n.º 3
+  opens the strategic route to projects «com um valor de investimento inferior ao limite»: a project
+  of exactly the limit fits neither route, however strategic (`pir_gap_at_threshold`). Both
+  expressions exclude the limit itself, and n.os 2 and 5 only halve the limit, so the gap moves with
+  it.
 
 ## Notes (not findings)
 * DRR 21/1987/M art. 14 n.º 3 says "Sem prejuízo do disposto no n.º 2 do artigo 10.º", which the DB shows as revoked:
@@ -255,7 +257,8 @@ def strategicRoute (i : Island) (filed : Date) (inv : Cents) (patent envInterest
     decide (2 ≤ b2n patent + b2n envInterest + b2n (decide (2 * exportTurnover ≥ turnover)) +
       b2n (decide (20 ≤ jobs))) && jointDespacho
 
-/-- Finding: an investment of exactly the threshold fits neither route. -/
+/-- Finding: an investment of exactly the threshold fits neither route, whatever the island and the
+date (the halved thresholds of n.os 2 and 5 included). -/
 theorem pir_gap_at_threshold (i : Island) (filed : Date) (q : Qualitative) (d : Domains)
     (p e : Bool) (x t : Cents) (j : Nat) (jd : Bool) :
     generalRoute i filed (threshold i filed) q d = false ∧

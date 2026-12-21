@@ -58,15 +58,16 @@ DL 466/99 (pensão de preço de sangue).
   death to the month after filing (`late_filing_cliff`).
 
 ## Findings
-* DL 466/99 art. 30 n.º 1 puts the yearly proof-of-income duty on "os beneficiários das pensões a que se
-  refere o n.º 2 do artigo 12.º", and n.º 3 sanctions receipt "em violação do disposto nos n.os 2 e 3 do
-  artigo 12.º". Art. 12 n.º 2 is the exemption of minors / incapable persons from the filing window and n.º 3
-  the start date for the author himself; neither concerns income. The only income test of the act is
-  art. 11 n.º 3 (deduction of the household income above twice the minimum wage). Read literally, an adult
-  whose pension is income-tested is never obliged to prove income and never suspended, while a minor whose
-  pension is not income-tested is (`art30_literal_misses_income_tested`); and n.º 3's repayment duty has no
-  trigger (`art30_literal_no_repayment`). Read as art. 11 n.º 3, the duty falls on the income-tested
-  beneficiaries.
+* DL 466/99 art. 30 n.º 1 puts the yearly proof-of-income duty on "os beneficiários das pensões a
+  que se refere o n.º 2 do artigo 12.º", and n.º 3 sanctions receipt "em violação do disposto nos
+  n.os 2 e 3 do artigo 12.º". Both references are wrong: art. 12 n.º 2 is the exemption of minors /
+  incapable persons from the filing window and n.º 3 the relevant date when the pension goes to the
+  author himself; neither concerns income. Only the references are wrong. The subject of art. 30
+  shows that it means the pensions that depend on income, those of art. 11 n.º 3 (deduction of the
+  household income above twice the minimum wage), the only income test of the act: their
+  beneficiaries have to prove income, are suspended if they do not, and repay what they were not
+  owed. `art30_literal_misses_income_tested` and `art30_literal_no_repayment` show what the letter
+  of the references alone would give; that is not the effect of the law.
 
 ## Left out
 DL 143/86 art. 4 n.os 1, 4 (form of the request, bank data); DL 372/90 art. 9 n.os 1, 2, 5, 7 (lists of
@@ -591,11 +592,13 @@ structure Beneficiary where
 31 May. -/
 def incomeProofDeadline (year : Nat) : Date := ⟨year, 5, 31⟩
 
-/-- Source: DL 466/1999 [corpo] art. 30 n.º 1 (vigor 1900-01-01). Literal reading: the duty falls on the
-beneficiaries of the pensions "a que se refere o n.º 2 do artigo 12.º". -/
+/-- Source: DL 466/1999 [corpo] art. 30 n.º 1 (vigor 1900-01-01). By the letter of the wrong
+reference alone: the beneficiaries of the pensions "a que se refere o n.º 2 do artigo 12.º". The
+sense of the rule is `obligedIntended`. -/
 def obligedLiteral (b : Beneficiary) : Bool := b.art12n2Group
 
-/-- Intended reading (art. 11 n.º 3, the only income test of the act). -/
+/-- The sense of art. 30 n.º 1: the beneficiaries of art. 11 n.º 3, the only income test of the
+act. -/
 def obligedIntended (b : Beneficiary) : Bool := b.incomeTested
 
 /-- Source: DL 466/1999 [corpo] art. 30 n.º 2 (vigor 1900-01-01). Failure to deliver by 31 May suspends payment
@@ -608,13 +611,14 @@ def resumeDate (obliged : Beneficiary → Bool) (b : Beneficiary) (year : Nat)
                 else some (firstOfNextMonth d)
     | none => none
 
-/-- Source: DL 466/1999 [corpo] art. 30 n.º 3 (vigor 1900-01-01). Literal reading: repayment is owed for pensions
-received "em violação do disposto nos n.os 2 e 3 do artigo 12.º"; those paragraphs impose no duty on the
-beneficiary, so no receipt violates them. -/
+/-- Source: DL 466/1999 [corpo] art. 30 n.º 3 (vigor 1900-01-01). By the letter of the wrong
+reference alone: the n.os 2 and 3 of art. 12 impose no duty on the beneficiary, so no receipt is "em
+violação" of them. The rule itself is about pensions that depend on income (art. 11 n.º 3). -/
 def repaymentOwedLiteral (_b : Beneficiary) (_amountReceived : Cents) : Cents := 0
 
-/-- Finding: literally, an adult income-tested beneficiary who never proves income is never suspended, while
-under the art. 11 n.º 3 reading payment stops; and a minor without income test is suspended literally. -/
+/-- Finding: art. 30 n.º 1 cites art. 12 n.º 2, which does not concern income. By that letter alone
+the duty would miss the adult whose pension is income-tested and catch a minor whose pension is not;
+read as art. 11 n.º 3, as its subject shows, it binds the first and not the second. -/
 theorem art30_literal_misses_income_tested :
     let adult : Beneficiary := ⟨false, true⟩
     let minor : Beneficiary := ⟨true, false⟩
@@ -623,7 +627,8 @@ theorem art30_literal_misses_income_tested :
     resumeDate obligedLiteral minor 2025 none = none ∧
     resumeDate obligedIntended minor 2025 none = some ⟨2025, 5, 31⟩ := by decide
 
-/-- Finding: literally, art. 30 n.º 3 never triggers repayment. -/
+/-- Finding: art. 30 n.º 3 cites art. 12 n.os 2 and 3, which cannot be breached by receiving a
+pension. By that letter alone there would be no repayment; it is not the effect of the law. -/
 theorem art30_literal_no_repayment (b : Beneficiary) (x : Cents) : repaymentOwedLiteral b x = 0 := rfl
 
 end Law.Acts.Varios.P1865

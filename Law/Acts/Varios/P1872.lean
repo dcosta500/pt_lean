@@ -53,10 +53,13 @@ import Law.Common
   date is not in the article text).
 
 ## Findings
-* DLR 19/2011/A art. 14 n.º 3 punishes the breach of art. 12 n.º 2 only "por pessoa colectiva", while art. 12
-  n.º 2 binds "as empresas": a tourism enterprise run by an individual (empresário em nome individual) that skips
-  the two-day communication falls under no frame (`art14_n3_sole_trader_unpunished`). Depends on reading "empresas"
-  as including individual traders.
+* DLR 19/2011/A art. 14 n.º 3 (depends on the reading) punishes the breach of art. 12 n.º 2 only
+  «por pessoa colectiva», while art. 12 n.º 2 binds «as empresas». If "empresas" includes individual
+  traders, a tourism enterprise run by an individual (empresário em nome individual) that skips the
+  two-day communication falls under no frame (`art14_n3_sole_trader_unpunished`). If "empresas"
+  means only legal persons, whoever has the duty has the coima and the defect disappears; so it does
+  if the law chose to punish only legal persons. `frame` follows the letter of art. 14 n.º 3 and
+  does not decide who is an "empresa".
 
 ## Notes (not findings)
 * Portaria 260-A/2015 art. 12 n.º 1 refers to "apoios recebidos ao abrigo das alíneas a) e b) do n.º 1 do artigo
@@ -538,7 +541,9 @@ def frame (o : Offence) (legalPerson recidivist : Bool) : Option (Cents × Cents
     | .art12n2 => if legalPerson then some (50000, 250000) else none
   base.map fun (lo, hi) => if recidivist then (2 * lo, 2 * hi) else (lo, hi)
 
-/-- Finding: an individual trader breaching the art. 12 n.º 2 communication duty has no coima frame. -/
+/-- Finding (depends on the reading): if the "empresas" of art. 12 n.º 2 include individual traders,
+one who breaches the communication duty has no coima frame. If they are only legal persons, an
+individual trader has no such duty. -/
 theorem art14_n3_sole_trader_unpunished (r : Bool) : frame .art12n2 false r = none := by
   cases r <;> rfl
 
