@@ -43,10 +43,11 @@ import Law.Common
   (`agreementRequiredUnderGeneralRegime`); n.ºs 3 to 6 are the cases where the agreement can never be dispensed.
 
 ## Findings
-* DL 82/2021 art. 69 n.º 1 a): «Um ou dois extintores de 6 kg cada, de acordo com a sua massa máxima e consoante esta
-  seja inferior ou superior a 10 000 kg». A machine whose maximum mass is exactly 10 000 kg is neither below nor above,
-  so the text does not fix whether one or two extinguishers are required (`extinguishers_gap_at_10000`). Depends on
-  reading «inferior»/«superior» strictly (no "igual ou" in either branch).
+* DL 82/2021 art. 69 n.º 1 a): «Um ou dois extintores de 6 kg cada, de acordo com a sua massa máxima
+  e consoante esta seja inferior ou superior a 10 000 kg». A machine whose maximum mass is exactly
+  10 000 kg is neither below nor above, so the text does not fix whether it needs one or two
+  extinguishers (`extinguishers_gap_at_10000`). It needs at least one in any case. No other
+  paragraph of the article settles the number.
 
 ## Notes (not findings)
 * DL 82/2021 art. 78 n.º 3: the regulation of art. 47 n.º 3 was due 60 days after publication (2021-12-12), before
@@ -180,7 +181,8 @@ theorem no_alternative_route_covers_circulation_only (c : Ctx68) (h1 : c.protect
 def extinguishersRequired (maxMassKg : Nat) : Option Nat :=
   if maxMassKg < 10000 then some 1 else if 10000 < maxMassKg then some 2 else none
 
-/-- Finding: the case of exactly 10 000 kg is not covered. -/
+/-- Finding: at exactly 10 000 kg the text does not say whether one or two extinguishers are
+required. -/
 theorem extinguishers_gap_at_10000 : extinguishersRequired 10000 = none := by decide
 
 /-- Every other mass is covered. -/
@@ -192,7 +194,7 @@ theorem extinguishers_defined_elsewhere (m : Nat) (h : m ≠ 10000) : (extinguis
     simp [h1, this]
 
 /-- Source: DL 82/2021 [decreto] art. 69 n.º 1 (vigor 2023-07-15). A motorised machine is equipped as required:
-the extinguishers of a) (an uncovered mass satisfies the duty with whatever count, see finding) and spark arresters
+the extinguishers of a) (at least one at exactly 10 000 kg, see the finding) and spark arresters
 unless it is a chainsaw, brushcutter or other small portable machine. -/
 def equipmentCompliant (maxMassKg extinguishers : Nat) (smallPortable sparkArrester : Bool) : Bool :=
   (match extinguishersRequired maxMassKg with

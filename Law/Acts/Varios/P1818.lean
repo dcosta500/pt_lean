@@ -59,12 +59,16 @@ DLR 7/2008/A
   published without a decidable condition beyond the 10-day deadline.
 
 ## Findings
-* Lei 112/2017 art. 3: n.º 1 c) (internship contracts to meet permanent needs) brings these persons into the
-  scope, but n.º 2 and n.º 3, which say who «podem ser opositores» to the regularisation competitions, list only
-  «as alíneas a) ou b) do número anterior» / «alíneas a) ou b) do n.º 1». Read literally, a person covered only by
-  c) is within the law but may not apply in the competitions of n.º 2 or n.º 3 — `internship_covered_but_not_eligible`.
-  Depends on reading n.º 2 and n.º 3 as an exhaustive list of who may apply (art. 8 n.º 1 a) still speaks of
-  integrating «as pessoas a que se refere o artigo 3.º»).
+* `internship_covered_but_not_eligible` (depends on the reading): Lei 112/2017 art. 3 n.º 1 c)
+  brings into the law the persons with internship contracts made to meet permanent needs, but n.º 2
+  and n.º 3, which say who «podem ser opositores» to the competitions, name only those who worked
+  «nas condições referidas nas alíneas a) ou b)» of n.º 1. If n.º 2 and n.º 3 are the complete list,
+  to which art. 5 n.º 1 also refers, a person covered only by c) is within the law but may not
+  apply. If they are not, the defect disappears: art. 5 n.º 2 c) also lets apply «as pessoas que
+  tenham exercido as mesmas funções ao abrigo dos contratos referidos, no período mencionado», which
+  by art. 4 n.º 2 c) are «contratos emprego-inserção, contratos emprego-inserção+ ou contratos de
+  estágio», and art. 8 n.º 1 a) integrates «as pessoas a que se refere o artigo 3.º», without
+  leaving out those of c).
 
 ## Left out
 Lei 24/96 art. 22 n.º 1-3 (functions and support), DLR 13/2016/A art. 7 n.º 2 (content of the portaria),
@@ -313,13 +317,16 @@ def coveredC (w : Worker) : Bool :=
 /-- Source: Lei 112/2017 [corpo] art. 3 n.º 1 (vigor 2020-04-06). Covered by the law. -/
 def covered (w : Worker) : Bool := coveredA w || coveredB w || coveredC w
 
-/-- Source: Lei 112/2017 [corpo] art. 3 n.º 2, 3, 4 (vigor 2020-04-06). May apply to the competition: persons in
-a) or b) whose situation was recognised (CAB opinion homologated / executive of the local authority, or the head
-of service with ministerial homologation where no CAB assessed it). -/
+/-- Source: Lei 112/2017 [corpo] art. 3 n.º 2, 3, 4 (vigor 2020-04-06). May apply by these
+paragraphs alone: persons in a) or b) whose situation was recognised (CAB opinion homologated /
+executive of the local authority, or the head of service with ministerial homologation where no CAB
+assessed it). -/
 def mayApply (w : Worker) (recognised : Bool) : Bool :=
   (coveredA w || coveredB w) && recognised
 
-/-- Finding: an internship holder covered by n.º 1 c) is covered, yet n.º 2 / 3 do not let him apply. -/
+/-- Finding (depends on the reading): if art. 3 n.os 2 and 3 are the complete list of who may apply,
+a person with an internship contract is covered by n.º 1 c) and yet may not apply. There is no
+defect if art. 5 n.º 2 c), with art. 4 n.º 2 c), also lets them apply. -/
 theorem internship_covered_but_not_eligible :
     ∃ w : Worker, covered w = true ∧ ∀ r, mayApply w r = false :=
   ⟨⟨.internship, true, 400, true, true, true⟩, by decide, by intro r; cases r <;> decide⟩

@@ -33,18 +33,24 @@ import Law.Common
 * Art. 13 n.º 1 "enquanto não exceder USD 1 000 000" is read at year-end (as n.º 2 b) does). The other reading
   (exceeding at any moment) leaves accounts neither excluded nor under review (`entity_gap_under_anytime_reading`);
   that gap creates no conflicting duty, so it is recorded here, not as a finding.
+* Art. 15 n.º 2: read as "neither a) nor b)" (`isPassiveNffeIntended`), the reading that art. 13
+  n.º 4 d) ii) supports; `isPassiveNffeLiteral` keeps the «ou» of the text only to compare (see
+  Findings).
 * Art. 15 n.º 3 a): "Menos de 50 %" is strict, compared as `2 * part < total`. f): the start-up exception holds while
   fewer than 24 full months have elapsed since constitution.
 * Art. 17 d): the 30 % withholding is exact (`scaled`, units of 10⁻⁵ cent); the statute states no rounding.
 
 ## Findings
-* Art. 15 n.º 2: «entidade estrangeira não financeira que: a) Não seja considerada uma entidade estrangeira não
-  financeira ativa; ou b) Não seja considerada ... uma sociedade de pessoas estrangeira que efetua retenções na fonte
-  ... ou uma estrutura fiduciária estrangeira que efetua retenções na fonte». Read literally (disjunction of two
-  negations), every active NFFE that is not a withholding partnership/trust is also passive
-  (`passive_literal_includes_active`), which contradicts art. 13 n.º 4 d) ii (an active NFFE is the alternative to a
-  passive one) and makes an active NFFE with a US controlling person a reportable account
-  (`passive_literal_changes_art13_outcome`). Depends on reading «ou» literally rather than as "not (a) nor (b)".
+* Art. 15 n.º 2 joins its two negative conditions with the wrong word. A passive NFFE is one that
+  «a) Não seja considerada uma entidade estrangeira não financeira ativa; ou b) Não seja
+  considerada, nos termos das Treasury Regulations dos EUA aplicáveis, uma sociedade de pessoas
+  estrangeira que efetua retenções na fonte [...] ou uma estrutura fiduciária estrangeira que efetua
+  retenções na fonte»: the «ou» between a) and b) should be «e». It does not make an active NFFE
+  passive too, nor its account reportable: art. 13 n.º 4 d) ii) treats the two as alternatives, and
+  needs no declaration of a passive NFFE when the institution can determine «que a entidade titular
+  da conta é uma «entidade estrangeira não financeira ativa»». `passive_literal_includes_active` and
+  `passive_literal_changes_art13_outcome` only measure how far the word «ou», taken alone, is from
+  the rule.
 
 ## Notes (not findings)
 * Drafting slips: art. 11 n.º 2 a) i, ii «caso em é aplicável»; a) ii repeats «alínea b) do n.º 13»; n.º 6 c) ii
@@ -483,16 +489,20 @@ def isActiveNffe (t : ActiveTests) : Bool :=
 def isPassiveNffeLiteral (nffe active withholdingPartnershipOrTrust : Bool) : Bool :=
   nffe && (!active || !withholdingPartnershipOrTrust)
 
-/-- Intended reading (neither active nor withholding partnership/trust), for comparison. -/
+/-- Art. 15 n.º 2 with «e» in place of «ou»: neither active nor a withholding partnership/trust.
+This is the rule, since art. 13 n.º 4 d) ii) treats active and passive as alternatives. -/
 def isPassiveNffeIntended (nffe active withholdingPartnershipOrTrust : Bool) : Bool :=
   nffe && !active && !withholdingPartnershipOrTrust
 
-/-- Finding: literally, an active NFFE that is not a withholding partnership/trust is also passive. -/
+/-- Finding: the «ou» between a) and b) of art. 15 n.º 2 should be «e». Taken alone, that word would
+also cover an active NFFE that is not a withholding partnership/trust; the rule does not. -/
 theorem passive_literal_includes_active :
     isPassiveNffeLiteral true true false = true ∧ isPassiveNffeIntended true true false = false := by
   decide
 
-/-- Finding: the literal reading turns an active NFFE with a US controlling person into a US reportable account under art. 13 n.º 4 d). -/
+/-- What the wrong «ou» would change in the art. 13 n.º 4 d) procedure for an active NFFE with a US
+controlling person. It is not an effect of the law: art. 13 n.º 4 d) ii) sets active NFFEs apart, so
+the account is not reportable. -/
 theorem passive_literal_changes_art13_outcome :
     let f (p : Bool) : EntityFacts := ⟨false, false, false, false, false, false, false, false, false, p, true⟩
     entityOutcome (f (isPassiveNffeLiteral true true false)) = .usReportable ∧

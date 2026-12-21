@@ -40,18 +40,24 @@ import Law.Common
   5 000 € cap for those supports; n.º 3 (sustentado always by concurso) prevails over n.º 5.
 * DL 103/2017 art. 23 n.º 2: the bar lasts while the non-compliance persists and at most five years from its start.
 * DL 27-C/2000 art. 3 n.º 1: charges compared as `100 * charges ≤ IAS` (IAS is a parameter).
+* DL 27-C/2000 art. 4 n.º 5 a): `mayRefuse` takes it alone, with only the exceptions that it names.
+  The other reading is in Findings.
 * DL 107/2017 art. 17: the documents "remetidos … nos termos do artigo 19.º" are the art. 19 a) information.
 
 ## Findings
-* DL 27-C/2000 art. 4: n.º 1 grants access to a person who is not holder of another current account «junto de uma
-  instituição de crédito estabelecida em território nacional … ou no caso de o interessado declarar que foi notificado
-  de que a sua conta de pagamento irá ser encerrada», but the closed list of refusal grounds in n.º 5 a) lets the bank
-  refuse whenever «o interessado for titular de uma ou mais contas de depósito à ordem em instituição de crédito,
-  salvo nos casos previstos nos n.os 3 e 4 do artigo 4.º-B». An applicant who still holds the account being closed,
-  or who holds an account only abroad, meets n.º 1 and may still be refused (`closure_notice_applicant_refusable`,
-  `foreign_account_applicant_refusable`), and that refusal is not the art. 7-D n.º 2 d) offence
-  (`closure_refusal_not_offence`). Depends on reading the account being closed as a «conta de depósito à ordem» held
-  at a credit institution (the usual case), and on n.º 5 a) applying literally.
+* `closure_notice_applicant_refusable`, `foreign_account_applicant_refusable`,
+  `closure_refusal_not_offence` (depend on the reading): DL 27-C/2000 art. 4 n.º 1 opens the account
+  to whoever is not the holder of another «conta de depósito à ordem, junto de uma instituição de
+  crédito estabelecida em território nacional», «ou no caso de o interessado declarar que foi
+  notificado de que a sua conta de pagamento irá ser encerrada». N.º 5 a) lets the bank refuse if
+  «o interessado for titular de uma ou mais contas de depósito à ordem em instituição de crédito,
+  salvo nos casos previstos nos n.os 3 e 4 do artigo 4.º-B». If n.º 5 a) is taken alone, an
+  applicant who still holds the account being closed (when it is a «conta de depósito à ordem», the
+  usual case), or who holds an account only abroad, meets n.º 1 and may still be refused, and the
+  refusal is not the offence of art. 7-D n.º 2 d). If n.º 5 a) is read together with n.º 1, which
+  gives the right, it covers only the holders of accounts that n.º 1 excludes, refusing these two
+  applicants is that offence and the defect disappears. No paragraph carries the exceptions of n.º 1
+  over to n.º 5.
 
 ## Notes (not findings)
 * DL 73/1990 art. 24 n.º 9 and art. 31 n.º 11 refer to overtime «prestadas nos termos do n.º 6 / n.º 8», the paragraph
@@ -348,12 +354,16 @@ def coHoldingException (coHolderAge coHolderInvalidityPct : Nat) : Bool :=
 def coHoldingMayRefuse (coHoldersMeetArt4 : List Bool) (exception : Bool) : Bool :=
   !exception && coHoldersMeetArt4.any (· == false)
 
-/-- Finding: an applicant notified of closure who still holds that account meets n.º 1 and may be refused under n.º 5 a). -/
+/-- Finding (depends on the reading): with n.º 5 a) taken alone, an applicant notified of closure
+who still holds that account meets n.º 1 and may be refused. There is no defect if n.º 5 a) is read
+together with n.º 1. -/
 theorem closure_notice_applicant_refusable :
     let a : SmbApplicant := ⟨true, false, true, false, false⟩
     accessCondition a = true ∧ mayRefuse a = true := by decide
 
-/-- Finding: an applicant holding a current account only abroad meets n.º 1 and may be refused under n.º 5 a). -/
+/-- Finding (depends on the reading): with n.º 5 a) taken alone, an applicant holding a current
+account only abroad meets n.º 1 and may be refused. There is no defect if n.º 5 a) is read together
+with n.º 1. -/
 theorem foreign_account_applicant_refusable :
     let a : SmbApplicant := ⟨false, true, false, false, false⟩
     accessCondition a = true ∧ mayRefuse a = true := by decide
@@ -411,6 +421,8 @@ theorem coimaSplit_total (c : Cents) : (coimaSplit c).1 + (coimaSplit c).2 = sca
 theorem grave_frame_double_leve :
     (coimaFrame .grave).1 = 2 * (coimaFrame .leve).1 ∧ (coimaFrame .grave).2 = 2 * (coimaFrame .leve).2 := by decide
 
+/-- Finding (depends on the reading): with art. 4 n.º 5 a) taken alone, refusing the applicant
+notified of closure is not the offence of art. 7-D n.º 2 d). Read together with n.º 1, it is. -/
 theorem closure_refusal_not_offence :
     refusalOffence ⟨true, false, true, false, false⟩ true 0 10 = none := by decide
 

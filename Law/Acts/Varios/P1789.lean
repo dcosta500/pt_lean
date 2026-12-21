@@ -41,13 +41,16 @@ import Law.Common
   publication may still use the old referential; later ones must use the update.
 
 ## Findings
-* DL 64/2016 anexo art. 20 n.os 5 and 6: the FI reports «até ao último dia do mês de julho seguinte à data em que
-  a conta seja identificada ... ou, se posterior, até ao último dia do mês seguinte», while the AT sends the same
-  information «até ao dia 30 do mês de setembro seguinte ... ou, se posterior, no prazo de 90 dias». For an account
-  identified in August the AT's deadline (90 days, in November/December) falls about eight months before the FI's
-  (31 July of the next year): `at_deadline_before_fi_deadline_august`. Depends on reading «seguinte» as the next
-  occurrence of that month after the identification date; under the reading "of the year following identification"
-  the conflict disappears (`year_after_reading_consistent_example`).
+* `at_deadline_before_fi_deadline_august` (depends on the reading): by DL 64/2016 anexo art. 20
+  n.º 5 the FI reports «até ao último dia do mês de julho seguinte à data em que a conta seja
+  identificada» or, if later, «até ao último dia do mês seguinte»; by n.º 6 the AT sends the same
+  information «até ao dia 30 do mês de setembro seguinte» or, if later, «no prazo de 90 dias». If
+  «seguinte» is the next July or September after the identification, for an account identified in
+  August the AT's deadline (the 90 days, which end between 30 October and 29 November) falls eight
+  to nine months before the FI's (31 July of the next year). If both are the months of the year
+  after the identification, the AT's deadline is 30 September of that year, after the FI's, and the
+  defect disappears (`year_after_reading_consistent_example`). No paragraph says of which year they
+  are.
 
 ## Notes (not findings)
 * DL 396/2007 art. 3 has no alínea c) in the DB text (b then d); nothing turns on it here.
@@ -130,8 +133,9 @@ def atDeadline (id : Date) : Date := dmax (nextSept30 id) (id.addDays 90)
 def mayTreatAsPreexisting (h : Holder) (opened : Date) : Bool :=
   h == .entity && decide (opened < (⟨2015, 1, 1⟩ : Date))
 
-/-- Finding: for every account identified in August 2017 (any day), the AT must send the information
-before the FI is obliged to report it. -/
+/-- Finding (depends on the reading): if «seguinte» is the next July or September, for every account
+identified in August 2017 (any day) the AT must send the information before the FI is obliged to
+report it. There is no defect if both months are those of the year after the identification. -/
 theorem at_deadline_before_fi_deadline_august :
     ∀ d : Nat, d < 31 → atDeadline ⟨2017, 8, d + 1⟩ < fiDeadline ⟨2017, 8, d + 1⟩ := by
   decide
@@ -142,7 +146,8 @@ theorem fi_deadline_august_is_next_july (d : Nat) : fiDeadline ⟨2017, 8, d⟩ 
   simp [fiDeadline, nextJulyEnd, endOfFollowingMonth, dmax, lastDay, Date.daysInMonth]
   decide
 
-/-- Reading "30 September of the year after identification": then the AT deadline follows the FI's. -/
+/-- The other reading of art. 20 n.º 6, "30 September of the year after identification": the AT
+deadline then follows the FI's and there is no defect. -/
 def atDeadlineYearAfter (id : Date) : Date := dmax ⟨id.y + 1, 9, 30⟩ (id.addDays 90)
 
 theorem year_after_reading_consistent_example :

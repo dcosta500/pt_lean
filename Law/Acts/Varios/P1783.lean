@@ -40,13 +40,16 @@ import Law.Common
 * DL 382/1999 art. 10: amounts in escudos as written in the DB (no euro conversion in the text).
 
 ## Findings
-* DL 296-A/1998 art. 26 n.º 1 b) and n.º 3 against art. 20 n.º 3: art. 20 n.º 3 (vigor 2026-02-21) lets a course require
-  «não pode ser inferior a um» entrance exam, i.e. exactly one; but art. 26 requires the entrance exams to weigh
-  «não inferior a 45 %» in total while «o peso de cada prova de ingresso … pode variar entre 15 % e 30 %». With a
-  single exam the total is at most 30 %, so no admissible formula exists (`single_exam_course_has_no_valid_formula`,
-  together with `art20_allows_single_exam`); in fact every valid formula has 2 to 4 exams
-  (`valid_weights_need_two_exams`, `valid_weights_at_most_four_exams`). Depends on reading n.º 3 as a binding range
-  for every exam (not a mere guideline) and on the 45 % floor applying to every course.
+* `single_exam_course_has_no_valid_formula` (depends on the reading), with
+  `art20_allows_single_exam`: by DL 296-A/1998 art. 20 n.º 3 (vigor 2026-02-21) the number of exams
+  that a course requires «não pode ser inferior a um nem superior a três», so it may be exactly one.
+  But by art. 26 (vigor 2023-08-01) the exams have «um peso não inferior a 45 %» (n.º 1 b)) and «O
+  peso de cada prova de ingresso referida na alínea b) do n.º 1 pode variar entre 15 % e 30 %»
+  (n.º 3). If n.º 3 also binds the course with a single exam, its exam weighs at most 30 % and no
+  formula is admissible; every valid formula then has two to four exams
+  (`valid_weights_need_two_exams`, `valid_weights_at_most_four_exams`). If the later art. 20 n.º 3,
+  by allowing a single exam, sets the 30 % ceiling aside in that case, that exam may weigh 45 % or
+  more and the defect disappears. No paragraph of either article says so.
 
 ## Notes (not findings)
 * DL 296-A/1998 art. 26: given the weights sum to 100 % with ≥ 40 % and ≥ 45 %, the 15 % ceiling on pré-requisitos is
@@ -328,7 +331,9 @@ theorem examsTotal_ge (l : List Rate) (h : ∀ p ∈ l, 15000 ≤ p) : 15000 * l
     unfold Rate at *
     omega
 
-/-- Finding: art. 20 n.º 3 allows a single exam, but no admissible weighting exists for it. -/
+/-- Finding (depends on the reading): art. 20 n.º 3 allows a single exam, but no weighting is
+admissible for it if the 30 % ceiling of art. 26 n.º 3 also binds that case. There is no defect if
+the later art. 20 n.º 3 sets the ceiling aside there. -/
 theorem single_exam_course_has_no_valid_formula (w : Weights) (h1 : w.exams.length = 1) : ¬ weightsValid w := by
   intro ⟨_, _, h45, _, _, _, hp⟩
   have := examsTotal_le w.exams (fun p hm => (hp p hm).2)
@@ -336,6 +341,7 @@ theorem single_exam_course_has_no_valid_formula (w : Weights) (h1 : w.exams.leng
   unfold Rate at *
   omega
 
+/-- With the 30 % ceiling of art. 26 n.º 3 binding in every case (see the finding above). -/
 theorem valid_weights_need_two_exams (w : Weights) (h : weightsValid w) : 2 ≤ w.exams.length := by
   obtain ⟨_, _, h45, _, _, _, hp⟩ := h
   have := examsTotal_le w.exams (fun p hm => (hp p hm).2)
