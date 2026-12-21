@@ -43,12 +43,17 @@ caducity compensation), 62 (incentive for doctors in shortage specialties).
   the calendar year in which that school year starts; payment from the next 1 January (n.º 2), the day after.
 
 ## Findings
-* Art. 18 (new art. 2 of DLR 3/2001/M): column B of the first bracket is 9,275 % while column A is 9,28 %. Under n.º 2
-  (two-part method above € 7 703) the tax at € 7 703,01 is lower than the tax at € 7 703,00
-  (`art18_cliff_at_first_limit`), by about € 0,39. Every column-B rate is below the exact column-A average at its
-  limit (`art18_colB_below_marginal`), so n.º 2 always gives less tax than the marginal reading of column A, by up to
-  € 0,87 (`art18_colB_gap_bound`). Depends on reading n.º 1 alone as fixing the tax up to € 7 703 (n.º 2 applies only
-  "quando superior a € 7 703").
+None.
+
+## Notes (not findings)
+* `art18_cliff_at_first_limit`, `art18_colB_below_marginal`, `art18_colB_gap_bound`: in the table of
+  art. 18 (new art. 2 of DLR 3/2001/M), column B of the first bracket is 9,275 % while column A is
+  9,28 %. Reading n.º 1 alone as fixing the tax up to € 7 703 (n.º 2 applies only "quando superior a
+  € 7 703"), the tax at € 7 703,01 is lower than at € 7 703,00, by about € 0,39. Every column-B rate
+  is below the exact column-A average at its limit, so n.º 2 gives less tax than the marginal
+  reading of column A, by up to € 0,87. This is not a finding: DLR 2/2025/M art. 17 replaced this
+  table (read from the DB), and in the new one the first bracket («Até 8 059») has the same rate in
+  both columns, 9,10 %.
 
 ## Left out
 Purely organisational parts: art. 3 n.os 1 and 3, art. 5 n.º 1 (authorisation turning on "casos excecionais"),
@@ -211,10 +216,13 @@ def art18Tax (x : Int) : Int :=
     | none => 9280 * x
   else 9280 * x
 
-/-- FINDING: one cent above € 7 703 the tax falls (column B 9,275 % vs column A 9,28 %). -/
+/-- One cent above € 7 703 the tax falls (column B 9,275 % vs column A 9,28 %). Not a finding,
+because DLR 2/2025/M art. 17 replaced this table and the two columns of the first bracket are now
+equal. -/
 theorem art18_cliff_at_first_limit : art18Tax 770301 < art18Tax 770300 := by decide
 
-/-- FINDING: every column-B rate is below the exact column-A average at its limit. -/
+/-- In this table, since replaced by DLR 2/2025/M art. 17, every column-B rate is below the exact
+column-A average at its limit. Not a finding. -/
 theorem art18_colB_below_marginal :
     art18Rows.all (fun r => decide (r.avg * r.lim < art18A.tax r.lim)) = true := by decide
 

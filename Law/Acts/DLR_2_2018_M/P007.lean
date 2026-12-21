@@ -3,8 +3,9 @@ import Law.Common
 /-!
 # Decreto Legislativo Regional n.º 2/2018/M (Madeira regional budget for 2018) — batch 007
 
-Articles formalized (context `corpo`): 6, 7, 9, 10, 21, 22, 25, 26, 27, 30, 40, 41, 43, 45, 46, 50, 52, 66, 68, 73,
-76. Nothing triaged (`results/triage/DLR_2_2018_M_007.jsonl` is empty).
+## Articles formalized (context `corpo`)
+6, 7, 9, 10, 21, 22, 25, 26, 27, 30, 40, 41, 43, 45, 46, 50, 52, 66, 68, 73, 76. Nothing triaged
+(`results/triage/DLR_2_2018_M_007.jsonl` is empty).
 
 ## Modelling choices and readings
 * Money in cents (`Cents`), rates in milli-percent (`Rate`); `Cents × Rate` products are kept exact (10⁻⁵ cent), as
@@ -35,14 +36,16 @@ Articles formalized (context `corpo`): 6, 7, 9, 10, 21, 22, 25, 26, 27, 30, 40, 
   base = 14 × monthly (reading A) and, as a check, base = monthly (reading B, literal "com referência à remuneração").
 
 ## Findings
-* Art. 52 n.º 1 and n.º 2: the subsidy is a flat rate of the whole remuneration per bracket, with no marginal
-  relief, and the €140 floor stops at alínea c). One cent more of monthly pay crossing any bracket limit lowers the
-  subsidy: at 1 400 € the drop is from 196 € to about 147 € under reading A (`art52_cliff_1400_readingA`), and from
-  the 140 € floor to 10,50 € under reading B (`art52_cliff_1400_readingB`); every one of the five limits gives a drop
-  under reading A (`art52_cliffs_readingA`). Net pay (salary + subsidy) therefore falls when pay rises by a cent.
-  Depends on reading the brackets on monthly pay; holds under both base readings.
+None.
 
 ## Notes (not findings)
+* `art52_cliff_1400_readingA`, `art52_cliff_1400_readingB`, `art52_cliffs_readingA` (art. 52): one
+  cent more of monthly pay crossing a bracket limit lowers the subsidy. At 1 400 € it goes from 196
+  € to about 147 € under reading A, and from the 140 € floor to 10,50 € under reading B; every one
+  of the five limits gives a drop under reading A. The drop is larger than the raise, so salary plus
+  subsidy falls. This is not a finding: on either base, the drops are the arithmetic of the rates
+  that n.º 1 fixes by bracket, and n.º 2 expressly gives the minimum of 140 € only to «as situações
+  referidas nas alíneas a) a c)».
 * Art. 46 n.º 7: alíneas g), h) and j) repeat alíneas c), d) and f) word for word, and i) repeats e) with "n.º 2" in
   place of "número anterior"; harmless duplication, encoded once.
 * Art. 46 n.os 2 and 4 partition new contracts: n.º 2 covers identical object or counterparty, n.º 4 different
@@ -571,7 +574,8 @@ theorem art52_cliff_1400_readingB :
     art52Subsidy (eur 1400) (eur 1400) = eur 140 * 100000 ∧
     art52Subsidy (eur 1400 + 1) (eur 1400 + 1) < eur 11 * 100000 := by decide
 
-/-- Under reading A every bracket limit is a cliff: one more cent of monthly pay gives a lower subsidy. -/
+/-- Under reading A one more cent of monthly pay gives a lower subsidy at every bracket limit. Not a
+finding, because the drop is the arithmetic of the rates by bracket of art. 52 n.º 1. -/
 theorem art52_cliffs_readingA :
     let drop (l : Cents) : Prop := art52Subsidy (l + 1) (annualBaseA (l + 1)) < art52Subsidy l (annualBaseA l)
     drop (eur 750) ∧ drop (eur 920) ∧ drop (eur 1400) ∧ drop (eur 1900) ∧ drop (eur 2800) := by

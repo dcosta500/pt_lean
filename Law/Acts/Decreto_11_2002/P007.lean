@@ -40,13 +40,14 @@ import Law.Common
   the posting State's law ends up under the same law, so the order between them only matters in odd cases.
 
 ## Findings
-* Art. 1 n.º 1 c) and f) define, "em relação à Austrália", the legislation as "as leis especificadas no n.º 1,
-  alínea a), subalínea i), do artigo 2.º" and, for Part III, "no n.º 1, alínea a), subalínea ii)". In art. 2 n.º 1
-  alínea a) is Portugal's list (a) i) = Portuguese general/special regimes, a) ii) = Portuguese work-accident
-  pensions); Australia's laws are in alínea b). Read literally, "Australian legislation" (and so the Australian
-  competent authority) is Portuguese law. (`art1_au_legislation_ref_points_to_portugal`,
-  `art1_au_part3_ref_points_to_portugal`). The intended items are b) i) and b) ii) (the superannuation guarantee,
-  which only fits Part III); probably a reference copied from a text that lists Australia first.
+* `art1_au_legislation_ref_points_to_portugal`, `art1_au_part3_ref_points_to_portugal`: wrong
+  cross-reference. For Australia, art. 1 n.º 1 c) and f) cite art. 2 n.º 1 a) i), and f) cites for
+  Part III «no n.º 1, alínea a), subalínea ii), do artigo 2.º». In art. 2 n.º 1, alínea a) is
+  Portugal's list (a) i) = Portuguese general/special regimes, a) ii) = Portuguese work-accident
+  pensions); Australia's laws are in alínea b). Only the reference is wrong: both
+  definitions are given «Em relação à Austrália», and art. 2 n.º 1 b) says which laws are
+  Australian. The intended items are b) i) and b) ii) (the superannuation guarantee, which only fits
+  Part III); probably a reference copied from a text that lists Australia first.
 * Art. 17 n.ºs 1/3 and 5/7 overlap: a person receiving an Australian benefit only by the Convention, who moves
   temporarily into Australia, is under n.º 3 (n.º 1 "continua a aplicar-se") and also "esteja na Austrália" under
   n.º 5, which is subject only to n.º 6. The two methods give different amounts
@@ -140,20 +141,22 @@ def extensionCovered (publication : Date) (objection : Option Date) : Bool :=
 
 /-! ## Art. 1 — definitions -/
 
-/-- Source: Decreto 11/2002 [corpo] art. 1 n.º 1 c), f) (vigor 1900-01-01). The item of art. 2 n.º 1 that, as
-written, defines Australia's legislation (and competent authority) outside Part III: "n.º 1, alínea a),
-subalínea i)". -/
+/-- Source: Decreto 11/2002 [corpo] art. 1 n.º 1 c), f) (vigor 1900-01-01). The item of art. 2 n.º 1
+that the text cites, as written, for Australia's legislation outside Part III (and for its competent
+authority): "n.º 1, alínea a), subalínea i)". -/
 def art1_auLegislationRef : Art2Item := .a_i
 
-/-- Source: Decreto 11/2002 [corpo] art. 1 n.º 1 f) (vigor 1900-01-01). The item that, as written, defines
-Australia's legislation for Part III: "n.º 1, alínea a), subalínea ii)". -/
+/-- Source: Decreto 11/2002 [corpo] art. 1 n.º 1 f) (vigor 1900-01-01). The item that the text
+cites, as written, for Australia's legislation for Part III: "n.º 1, alínea a), subalínea ii)". -/
 def art1_auPart3LegislationRef : Art2Item := .a_ii
 
-/-- Finding: the reference meant to name Australia's laws names a Portuguese item. -/
+/-- Finding: wrong cross-reference. The item cited for Australia's laws is in Portugal's list; they
+are in b). -/
 theorem art1_au_legislation_ref_points_to_portugal :
     art1_auLegislationRef.party = .portugal ∧ art1_auLegislationRef.party ≠ .australia := by decide
 
-/-- Finding: same for Part III (Australia's superannuation guarantee is item b) ii)). -/
+/-- Finding: same wrong cross-reference for Part III (Australia's superannuation guarantee is item
+b) ii)). -/
 theorem art1_au_part3_ref_points_to_portugal :
     art1_auPart3LegislationRef.party = .portugal ∧ Art2Item.b_ii.party = .australia := by decide
 

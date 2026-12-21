@@ -49,11 +49,16 @@ Nothing triaged.
   the 2017 table of art. 59 n.º 9-10 of that act.
 
 ## Findings
-* Art. 69 n.º 1: flat rates by bracket on the whole base create notches: at each of the five bracket limits a 1-cent
-  monthly raise lowers the subsidy by € 49 to € 98 and therefore lowers total annual pay (`insularity_raise_lowers_total_pay`,
-  `insularity_subsidy_drops`). A worker just above € 1 900 gets € 133, below the € 140 floor guaranteed to everyone
-  up to € 1 400 (`insularity_e_below_floor`). Depends on the bracket remuneration and the base being the same pay
-  (base = 14 × monthly, DLR 42-A/2016/M art. 59 n.º 7).
+None.
+
+## Notes (not findings)
+* `insularity_raise_lowers_total_pay`, `insularity_subsidy_drops`, `insularity_e_below_floor` (art.
+  69): at each of the five bracket limits a 1-cent monthly raise lowers the subsidy by € 49 to € 98,
+  and so the total annual pay; a worker just above € 1 900 gets € 133. This is not a finding: the
+  drops are the arithmetic of the rates that n.º 1 fixes by bracket, and n.º 2 expressly gives the
+  minimum of € 140 only to «as situações referidas nas alíneas a) a c)». The figures take the
+  bracket remuneration and the base as the same pay (base = 14 × monthly, DLR 42-A/2016/M art. 59
+  n.º 7).
 
 ## Left out
 Purely organisational parts: art. 3 n.os 1 and 3, art. 11 n.º 2, art. 23 n.os 5, 6, 8 (discretionary freezes /
@@ -622,18 +627,21 @@ def fullYearBase (monthly : Cents) : Cents := 14 * monthly
 def totalPay (monthly : Cents) : Int :=
   fullYearBase monthly * 100000 + insularitySubsidy monthly (fullYearBase monthly)
 
-/-- FINDING: at each bracket limit a 1-cent monthly raise lowers total annual pay. -/
+/-- Not a finding, because the drop is the arithmetic of the rates by bracket of art. 69 n.º 1: at
+each bracket limit a 1-cent monthly raise lowers total annual pay. -/
 theorem insularity_raise_lowers_total_pay :
     [euro 750, euro 920, euro 1400, euro 1900, euro 2800].all
       (fun t => decide (totalPay (t + 1) < totalPay t)) = true := by decide
 
-/-- FINDING: size of the subsidy drops in cents (≈ € 52.50, € 53.20, € 49.00, € 66.50, € 98.00). -/
+/-- Size of the subsidy drops in cents (≈ € 52.50, € 53.20, € 49.00, € 66.50, € 98.00). Not a
+finding. -/
 theorem insularity_subsidy_drops :
     [euro 750, euro 920, euro 1400, euro 1900, euro 2800].map
       (fun t => (insularitySubsidy t (fullYearBase t) - insularitySubsidy (t+1) (fullYearBase (t+1))) / 100000)
       = [5249, 5320, 4899, 6649, 9799] := by decide
 
-/-- FINDING: just above € 1 900 the subsidy (≈ € 133) is below the € 140 floor of brackets a) to c). -/
+/-- Not a finding, because art. 69 n.º 2 gives the € 140 minimum only to brackets a) to c): just
+above € 1 900 the subsidy is ≈ € 133. -/
 theorem insularity_e_below_floor :
     insularitySubsidy (euro 1900 + 1) (fullYearBase (euro 1900 + 1)) < euro 140 * 100000 := by decide
 

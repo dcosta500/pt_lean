@@ -39,13 +39,17 @@ Triaged: art. 22 (duty to regulate within 60 days and programmatic dematerialisa
   The number is in its 2021 wording but still counts from the 2012 publication, so it is spent (`fee_exemption_spent`).
 
 ## FINDINGS
-* `type3_conj_gap`, `type3_conj_gap_iff`: art. 8 n.º 1 says establishments "são classificados em três tipos", but
-  while a) and b) require "pelo menos, um/uma" circumstance, c) requires them without that qualifier ("abrangidos
-  pelas seguintes circunstâncias"). Read cumulatively (i, ii and iii, even softened to "iii or iv or v"), an
-  establishment outside types 1–2 with a covered area above 200 m² that is neither temporary nor local-productive
-  falls in no type — and so is not among the "tipos 2 e 3" exempted from installation licence by n.º 3.
-  Read disjunctively, `type3_disj_trivial` shows that c) i) holds for every establishment outside types 1–2, so c)
-  collapses to "the rest" and iii)–v) are idle. Depends on reading c) cumulatively.
+* `type3_conj_gap`, `type3_conj_gap_iff`, `type3_disj_trivial`: depends on the reading. Art. 8 n.º 1
+  says that establishments «são classificados em três tipos»; a) and b) ask for «pelo menos, por um»
+  or «pelo menos, por uma» circumstance, and c) only says «se encontrem abrangidos pelas seguintes
+  circunstâncias».
+  - If the circumstances of c) are cumulative, by contrast with a) and b) (i, ii and iii, even
+    softened to "iii or iv or v"), an establishment outside types 1–2 with a covered area above 200
+    m² that is neither temporary nor local-productive falls in no type, and so is not among the
+    "tipos 2 e 3" exempted from installation licence by n.º 3.
+  - If they are alternative, as in a) and b), c) i) holds for every establishment outside types 1–2
+    (`type3_disj_trivial`): type 3 is "the rest", iii)–v) are idle, and every establishment has a
+    type. No defect.
 
 ## Notes (not findings)
 * Art. 17 n.º 2 caps only b)–e) and counts from "a decisão condenatória"; RGCO art. 21 n.º 2 caps encerramento
@@ -151,14 +155,17 @@ theorem type3_disj_trivial (e : Establishment) :
     simp [isType2, h1] at h2; omega
   simp [c_i, hc]
 
-/-- FINDING. Under the cumulative reading some establishments fall in no type. -/
+/-- Finding that depends on the reading: if the circumstances of art. 8 n.º 1 c) are cumulative,
+some establishments fall in no type. If they are alternative, there is no defect
+(`type3_disj_trivial`). -/
 theorem type3_conj_gap :
     ∃ e : Establishment, isType1 e = false ∧ isType2 e = false ∧ isType3Conj e = false :=
   ⟨{ aia := false, pcip := false, seveso := false, airEmissions := false, tegee := false, wasteOps := false,
      powerVA := 20000, workers := 5, areaDm2 := 50000, temporary := false, localProductive := false },
    by decide, by decide, by decide⟩
 
-/-- FINDING. Exactly which establishments are unclassified under the cumulative reading. -/
+/-- Exactly which establishments are unclassified under the cumulative reading of art. 8 n.º 1 c).
+-/
 theorem type3_conj_gap_iff (e : Establishment) (h1 : isType1 e = false) (h2 : isType2 e = false) :
     isType3Conj e = false ↔ (e.areaDm2 > 20000 ∧ e.temporary = false ∧ e.localProductive = false) := by
   have hp : ¬ e.powerVA > 100000 := by intro hc; simp [isType1, hc] at h1

@@ -44,16 +44,20 @@ import Law.Common
 * 11 n.º 3 (banked games where alcohol is sold) is fined by art. 30 n.º 1 (125-500 €) and banked games in general by
   art. 31 n.º 2 (100-400 €); this reads as a special, aggravated frame for the alcohol case.
 * 24 n.º 3 lists exactly the provisions fined by art. 30 n.º 1 (`attempt_list_eq_art30_n1`).
-* 25 n.º 3 (register of infractions), 26 n.os 1-2 (competence, who reports), 11 n.º 5 (notice model by portaria) are
-  organisational and left out.
 
 ## Findings
-* `minor_play_double_frame`: art. 30 n.º 1 fines the violation of art. 11 n.º 1 (play by under-16s "em qualquer
-  estabelecimento") with 125-500 €, while art. 31 n.º 3 fines «A permissão da prática de jogos por pessoa de idade
-  inferior à permitida» with 100-500 €. Both describe the operator letting an under-age person play; the frames
-  differ (a coima in [100 €, 125 €) is lawful under one and not the other), and only the art. 30 version makes the
-  attempt punishable (art. 24 n.º 3). Depends on reading art. 11 n.º 1's ban on practice as breached by the operator
-  who permits it.
+* `minor_play_double_frame`: depends on the reading. Art. 30 n.º 1 fines the violation of art. 11
+  n.º 1 (play by under-16s "em qualquer estabelecimento") with 125-500 €, while art. 31 n.º 3 fines
+  «A permissão da prática de jogos por pessoa de idade inferior à permitida» with 100-500 €.
+  - If the operator who permits the play also breaches the ban of art. 11 n.º 1, and neither rule
+    prevails, the same conduct has two frames: a coima in [100 €, 125 €) is lawful under one and not
+    the other, and only the art. 30 version makes the attempt punishable (art. 24 n.º 3).
+  - If art. 31 n.º 3, which describes the permission itself, is the special rule, only its frame
+    applies to the operator. No defect. No theorem encodes this reading.
+
+## Left out
+* 25 n.º 3 (register of infractions), 26 n.os 1-2 (competence, who reports), 11 n.º 5 (notice model
+  by portaria): organisational.
 -/
 
 namespace Law.Acts.DLR_5_2003_A.P007
@@ -248,8 +252,9 @@ theorem attempt_list_eq_art30_n1 (o : Offence) :
     attemptPunishable o = true ↔ frame30 o = some ⟨12500, 50000⟩ := by
   cases o <;> decide
 
-/-- Finding: letting an under-16 play falls under art. 30 n.º 1 (via 11 n.º 1) and art. 31 n.º 3 with different
-frames; a 100 € coima is lawful under one and not the other, and only the first admits punishable attempt. -/
+/-- Finding that depends on the reading: if art. 30 n.º 1 (via 11 n.º 1) and art. 31 n.º 3 both
+apply to letting an under-16 play, a 100 € coima is lawful under one and not the other, and only the
+first admits punishable attempt. If art. 31 n.º 3 is the special rule, there is no defect. -/
 theorem minor_play_double_frame :
     (frame30 .art11n1).map (·.contains 10000) = some false ∧
     (frame31 .underAgePlay).map (·.contains 10000) = some true ∧

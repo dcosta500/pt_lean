@@ -29,10 +29,15 @@ import Law.Common
 * Art. 34: experiment duration in months (seven years = 84 months).
 
 ## Findings
-None. Note:
-* `art5_gap_day16_to_30`: a fully mature lot first placed on the market between day 16 and day 30 after harvest is not
-  "batata nova" (b) and cannot yet use the d) route to "batata de conservação"; it can only be sold as conservação if
-  it meets the substantive description of c). Not a finding: c) is a description, not tied to a day count.
+None.
+
+## Notes (not findings)
+* `art5_gap_day16_to_30`: a fully mature lot first placed on the market between day 16 and day 30
+  after harvest is not "batata nova" (b) and cannot yet use the d) route to "batata de conservação".
+  This is not a finding: art. 5 c) covers what lies between b) and d) without counting days, for a
+  potato «apta para ser comercializada depois de um período mais ou menos prolongado de
+  armazenamento e/ou conservação». The lot of the theorem has no denomination because it does not
+  meet that description.
 
 ## Left out
 Art. 9 n.º 1–2 homogeneity (judgment, encoded only as flags), art. 30 n.º 4, 9, 12 (documentary requirements and annex
@@ -104,7 +109,8 @@ theorem nova_becomes_conservacao (l : Lot) (hm : l.fullyMature = true) (h : l.da
     mayUse l .nova = false ∧ mayUse l .conservacao = true := by
   simp [mayUse, hm, h]
 
-/-- Note: a mature, not-storable lot first sold on day 16..30 has no denomination. -/
+/-- Not a finding, because art. 5 c) counts no days: a mature lot first sold on day 16..30 has no
+denomination only if it is also not storable, that is, outside the description of c). -/
 theorem art5_gap_day16_to_30 (k : Nat) (h1 : 16 ≤ k) (h2 : k ≤ 30) :
     let l : Lot := ⟨true, false, false, false, some k, k, false⟩
     mayUse l .primor = false ∧ mayUse l .nova = false ∧ mayUse l .conservacao = false := by

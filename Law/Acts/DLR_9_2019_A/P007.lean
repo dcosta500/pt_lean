@@ -41,13 +41,17 @@ incidents, the EER, contra-ordenações, revenue split and regulation deadline
 * Art. 33/34: publication 2019-05-09 (DR n.º 89/2019, header shown by `batches.py show`), entry into force the next day.
 
 ## Findings
-* `false_registration_cheaper_than_omission`: art. 25 n.º 3 punishes *submitting false or incorrect* registration
-  information (n.º 1 h) with 500–1 500 € / 5 000–25 000 €, while *not submitting* it at all (n.º 1 c) falls under
-  n.º 2's 1 000–3 740,98 € / 10 000–44 891,81 €. Both bounds of the false-information frame are lower, for both kinds
-  of person, so an operator who must register gains by lying rather than by staying silent. For incident reports the
-  same choice is not open: false and missing reports share alínea e) and the high frame
-  (`incident_false_same_as_missing`). Depends on reading c) and h) as alternative, non-cumulative offences for one
-  registration (a submitted, if false, registration is not "não submissão").
+* `false_registration_cheaper_than_omission`, `incident_false_same_as_missing`: depends on the
+  reading. Art. 25 n.º 3 punishes *submitting false or incorrect* registration information (n.º 1 h)
+  with 500–1 500 € / 5 000–25 000 €, while *not submitting* it at all (n.º 1 c) falls under n.º 2's
+  1 000–3 740,98 € / 10 000–44 891,81 €. For incident reports, false and missing reports share
+  alínea e) and the high frame (`incident_false_same_as_missing`).
+  - If c) and h) are alternative offences for one registration (a submitted, if false, registration
+    is not «não submissão»), both bounds of the false-information frame are lower, for both kinds of
+    person: an operator who must register gains by lying rather than by staying silent.
+  - If whoever submits false information also fails to submit the information that is due, c)
+    applies to that case as well, and lying is not cheaper than silence. No defect. No theorem
+    encodes this reading.
 
 ## Notes (not findings)
 * Art. 25 n.º 2 frames end exactly at the RGCO art. 17 n.ºs 1–2 default maxima (`frame_high_eq_rgco_max`).
@@ -61,8 +65,10 @@ incidents, the EER, contra-ordenações, revenue split and regulation deadline
 * Art. 25 n.º 1 j), l), m) and n.º 5 b) share the lowest frame; every alínea of n.º 1 has exactly one frame
   (`frame` is total), and every frame has min ≤ max and legal-person bounds above the natural-person ones.
 * Art. 21 n.º 2 "de imediato" has no measurable period; it is a `Bool` (`seriousAccidentReportOk`).
-* Left out: the competence and cooperation clauses of art. 23 n.ºs 1, 2, 4, 5 and art. 27 n.ºs 1–2 (organisational),
-  the content list of the register (art. 18 n.º 2) beyond its scope.
+
+## Left out
+* The competence and cooperation clauses of art. 23 n.ºs 1, 2, 4, 5 and art. 27 n.ºs 1–2
+  (organisational), the content list of the register (art. 18 n.º 2) beyond its scope.
 -/
 
 namespace Law.Acts.DLR_9_2019_A.P007
@@ -344,7 +350,9 @@ theorem frames_within_rgco (o : Offence) (p : Person) (det : Bool) :
     (frame o p det).hi ≤ rgcoDefaultMax p := by
   cases o <;> cases p <;> cases det <;> decide
 
-/-- FINDING: false registration information (h) is punished below omitting it (c), at both bounds, for both persons. -/
+/-- Finding that depends on the reading: if c) and h) are alternative offences, false registration
+information (h) is punished below omitting it (c), at both bounds, for both persons. If c) also
+applies to whoever submits false information, there is no defect. -/
 theorem false_registration_cheaper_than_omission (p : Person) (d1 d2 : Bool) :
     (frame .h p d1).lo < (frame .c p d2).lo ∧ (frame .h p d1).hi < (frame .c p d2).hi := by
   cases p <;> cases d1 <;> cases d2 <;> decide
