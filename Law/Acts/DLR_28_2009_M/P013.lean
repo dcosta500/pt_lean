@@ -37,14 +37,18 @@ sanctions: two-year cap, publicity), 56 (30-day payment; non-payment extinguishe
   regional maximum is below the general maximum (`art52_within_rgco`).
 
 ## Findings
-* Art. 41 n.º 2 / art. 42 n.os 1 and 2: a type 3 operator must notify only 15 days before executing an alteration, while
-  the coordinator has 20 days from the notification to subject it to autorização prévia or declaração prévia. Read
-  literally, art. 42 n.º 2 grants a permission after 20 days of silence but nothing forbids executing on the date notified
-  under art. 41 n.º 2, and art. 52 n.º 1 h) sanctions only a breach of art. 41 n.º 1. So a type 3 alteration can be executed
-  on day 15, before the coordinator's power under art. 42 n.º 1 lapses (`art41_42_type3_execution_before_window`). For
-  types 1 and 2 the 30-day notice exceeds the window, so the decision always comes first (`art41_42_type12_consistent`).
-  Depends on reading art. 41's notice as sufficient for execution; if art. 42 n.º 2 is the only permission, the 15-day
-  reduction is dead instead.
+* `art41_42_type3_execution_before_window`: depends on the reading. A type 3 operator must notify an
+  alteration only 15 days before executing it (art. 41 n.º 2), while the coordinator has 20 days
+  from the notification to subject it to autorização prévia or declaração prévia (art. 42 n.º 1).
+  For types 1 and 2 the 30-day notice exceeds the window, so the decision always comes first
+  (`art41_42_type12_consistent`).
+  - The notice of art. 41 is enough to execute: nothing forbids executing on the date notified, and
+    art. 52 n.º 1 h) sanctions only a breach of art. 41 n.º 1. A type 3 alteration can be executed
+    on day 15, before the coordinator's power under art. 42 n.º 1 lapses.
+  - The 15 days are only the minimum notice, and the permission is that of art. 42 n.º 2: «Não sendo
+    comunicada ao requerente qualquer decisão até ao fim do prazo previsto no número anterior, este
+    pode executar a alteração». The operator waits for the 20 days, so execution never precedes the
+    decision; the shorter notice then does not bring the execution forward. No defect.
 
 ## Notes (not findings)
 * Art. 2 q) points to "anexo III" for the equivalence coefficients of electric power; the coefficients (1 kVA = 0,93 kW) are
@@ -441,8 +445,10 @@ def art42_window : Nat := 20
 def art42_mayExecute (decisionCommunicated : Bool) (daysSinceNotification : Nat) : Bool :=
   !decisionCommunicated && daysSinceNotification > art42_window
 
-/-- Finding: a type 3 operator complying with the minimum notice may reach its execution date while the coordinator's
-power under art. 42 n.º 1 is still open. -/
+/-- Finding that depends on the reading: a type 3 operator who complies with the minimum notice may
+reach the notified date while the coordinator's power under art. 42 n.º 1 is still open. If the
+notice is enough to execute, the alteration comes before the decision. If art. 42 n.º 2 is the
+permission, the operator has to wait for the 20 days, and there is no defect. -/
 theorem art41_42_type3_execution_before_window :
     art41_minNotice .t3 < art42_window ∧ art42_mayExecute false (art41_minNotice .t3) = false := by decide
 

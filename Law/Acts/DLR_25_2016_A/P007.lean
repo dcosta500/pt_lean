@@ -69,15 +69,16 @@ none.
   against RGCO art. 17.
 * `cancellation_ground_c_no_notice`, `collection_cancellation_milder`.
 * `art135_n4_readings_differ` (note), `monitoring_readings_differ` (note).
-* `grave_i_literal_empty` (FINDING).
+* `grave_i_literal_empty`, `grave_i_intended_nonempty`: the wrong cross-reference of art. 152 i)
+  (see Findings).
 
 ## Findings
 * Art. 152 i) punishes «A utilização abusiva de denominação de museu prevista no artigo 94.º», but
   art. 94 (read from the DB) is the mandatory Plenário opinion on public-private partnerships and
-  says nothing about denominations; the denomination rule is art. 87 n.os 2–3. Read literally
-  (offence anchored on the cited article, as legality of offences requires), no conduct falls under
-  i): `grave_i_literal_empty`; under the intended reading (art. 87) it does:
-  `grave_i_intended_nonempty`.
+  says nothing about denominations; the denomination rule is art. 87 n.os 2–3. The cross-reference
+  is wrong. Not claimed: that no conduct falls under i). The alínea describes the conduct in its own
+  words, and art. 87 has the rule. `grave_i_literal_empty` only shows that the cited art. 94 has no
+  denomination to abuse; with art. 87 the alínea has content (`grave_i_intended_nonempty`).
 
 ## Notes (not findings)
 * Art. 135 n.º 2 «medidas corretivas previstas no artigo anterior»: art. 134 has no corrective
@@ -94,6 +95,8 @@ none.
   a ×100 ratio 3,76 / 376,00). No rule turns on the ratio.
 * Art. 152 a) sanctions only art. 15 n.º 4; a late inventory in an ordinary incorporation is not
   a contraordenação. Policy choice, not an error.
+
+## Left out
 * Art. 104 n.os 4 and 7 (appointment procedures) and arts. 66 n.º 5 / 69 n.º 2 (who exercises)
   are recorded as enumerations only.
 -/
@@ -532,10 +535,14 @@ def providesDenomination : Provision → Bool
 def offenceIApplies (cited : Provision) (abusiveUse : Bool) : Bool :=
   abusiveUse && providesDenomination cited
 
-/-- FINDING: with the cross-reference as enacted (art. 94), offence i) covers no conduct. -/
+/-- Finding, for the cross-reference only: art. 94, which art. 152 i) cites, has no rule on
+denominations. This does not show that i) punishes nothing: its own words describe the conduct, and
+the rule is in art. 87 n.os 2-3 (`grave_i_intended_nonempty`). -/
 theorem grave_i_literal_empty (u : Bool) : offenceIApplies .art94 u = false := by
   cases u <;> rfl
 
+/-- With art. 87, which has the rule on denominations, the offence of art. 152 i) covers the abusive
+use. -/
 theorem grave_i_intended_nonempty : offenceIApplies .art87 true = true := rfl
 
 /-! ## Art. 155 — accessory sanctions -/

@@ -40,10 +40,13 @@ family share for non-compulsory pupils, exclusions).
   authorisations) are `Bool` inputs.
 
 ## Findings
-* `bracket_gap_normal`, `bracket_gap_bonus`: art. 94 n.os 1-2 give brackets as whole percentages ("até 25 %",
-  "de 26 % a 35 %", ...) while RC from the art. 92 n.º 2 formula is a quotient; an RC strictly between 25 % and 26 %
-  of the RMMG (e.g. 255 EUR with an RMMG of 1000 EUR) falls in no bracket. Depends on reading RC as unrounded (the act
-  gives no rounding rule).
+* `bracket_gap_normal`, `bracket_gap_bonus`: depends on the reading. Art. 94 n.os 1-2 give brackets
+  as whole percentages («até 25 %», «de 26 % a 35 %», ...) while RC from the art. 92 n.º 2 formula
+  is a quotient. The act gives no rounding rule.
+  - RC is not rounded: an RC strictly between 25 % and 26 % of the RMMG (e.g. 255 EUR with an RMMG
+    of 1000 EUR) falls in no bracket.
+  - The brackets count whole percentages, so RC is first rounded to one: every RC has a bracket
+    (`whole_percent_always_classified` shows it for 0 % to 120 %). No defect.
 * `crossref_94_4b_literal_vs_intended`: art. 94 n.º 4 b) sends to bracket V the pupil who, "na ausência de nota de
   liquidação fiscal, não seja apresentada a declaração prevista no número anterior"; n.º 3 has a
   "declaração comprovativa" of the social security services, for institutionalised / RSI pupils.
@@ -171,12 +174,15 @@ def art117ForcedV (filled fraudulent : Bool) : Bool := !filled || fraudulent
 
 /-! ### Theorems on brackets -/
 
-/-- Finding: an RC of 255 EUR with an RMMG of 1000 EUR (25,5 %; R = 30 600 EUR, N = 10) is in no normal bracket. -/
+/-- Finding that depends on the reading: if RC is not rounded, an RC of 255 EUR with an RMMG of 1000
+EUR (25,5 %; R = 30 600 EUR, N = 10) is in no normal bracket. If RC is first rounded to a whole
+percentage, there is no gap (`whole_percent_always_classified`). -/
 theorem bracket_gap_normal :
     classify normalBounds (rcNum (annualIncome 100000 3060000 0) 0 0) (rcDen 10) 100000 = none := by
   decide +kernel
 
-/-- Finding: an RC of 30,5 % of the RMMG is in no disability-bonus bracket. -/
+/-- Finding that depends on the reading: if RC is not rounded, an RC of 30,5 % of the RMMG is in no
+disability-bonus bracket. If it is first rounded to a whole percentage, there is no gap. -/
 theorem bracket_gap_bonus : classify bonusBounds 366000 12 100000 = none := by
   decide +kernel
 

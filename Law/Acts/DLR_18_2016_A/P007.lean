@@ -49,13 +49,21 @@ consolidated).
 * National interruption > 24 months makes the authorisation lapse (art. 16 n.º 1); regionally an
   interruption > 6 months already forces suspension.
 
+## Modelling choices and readings
+* Art. 12 "cinco anos" is modelled as the same calendar day five years later (a 29 February
+  emission maps to 29 February of a non-leap year, which `Date.toDays` treats as 1 March).
+* Art. 47 n.º 4: `classification` reads "grave ou muito grave" as a class that the act itself has to
+  give (see Findings for the other reading).
+
 ## Findings
-* art. 47 n.º 4 allows publicity of the sanction only "Caso se trate de uma contraordenação grave
-  ou muito grave", but art. 47 (and, per a DB search, no other article of DLR 18/2016/A) ever
-  classifies any contraordenação as grave or muito grave: the frames in n.º 1 have no
-  classification. Read literally the publicity sanction has no defined field of application
-  (`publicityApplicable_never`). Depends on reading that the classification must come from this
-  diploma (the national DL 115/2015 arts. 29–32 do not classify either).
+* `publicityApplicable_never`: depends on the reading. Art. 47 n.º 4 allows publicity of the
+  sanction only «Caso se trate de uma contraordenação grave ou muito grave», but neither art. 47
+  nor, per a DB search, any other article of DLR 18/2016/A classifies a contraordenação as grave or
+  muito grave (the national DL 115/2015 arts. 29–32 do not classify either).
+  - The classification must come from this diploma: the publicity sanction never applies.
+  - The gravity is assessed in the concrete case, as the coima itself is set «em função da gravidade
+    da contra-ordenação» (DL 433/1982 art. 18 n.º 1): the publicity applies to the cases found grave
+    or muito grave. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 20 n.º 1 requires age strictly greater than three months; art. 21 n.º 3 counts own children
@@ -66,8 +74,6 @@ consolidated).
 * The experimental period (5 weeks = 35 days) fits inside one provisional licence (180 days), so
   art. 52 n.º 4 can be met at least as to the experimental component (course durations are left
   to a portaria, art. 7 n.º 5).
-* Art. 12 "cinco anos" is modelled as the same calendar day five years later (a 29 February
-  emission maps to 29 February of a non-leap year, which `Date.toDays` treats as 1 March).
 
 ## Left out
 * Content of documents, portaria matters (art. 7 n.os 5–7, art. 32 n.º 2 details), the despacho
@@ -320,16 +326,22 @@ def classify (unlicensed breach21to29 spaceHygiene breach15_16_19 : Bool) : Opti
   else if breach15_16_19 then some .arts15_16_19
   else none
 
-/-- Source: DLR 18/2016/A [corpo] art. 47 n.º 4 (vigor 1900-01-01). Publicity (30 days of edital) only for a contraordenação classified grave or muito grave; the act classifies none, so the classification is `none` for every offence. -/
+/-- Source: DLR 18/2016/A [corpo] art. 47 n.º 4 (vigor 1900-01-01). Publicity (30 days of edital)
+only for a contraordenação grave or muito grave. The act classifies none, so, on the reading that
+the classification must come from the act, it is `none` for every offence. -/
 def classification (_ : Offence) : Option String := none
 
-/-- Source: DLR 18/2016/A [corpo] art. 47 n.º 4 (vigor 1900-01-01). Publicity available iff the offence is grave or muito grave. -/
+/-- Source: DLR 18/2016/A [corpo] art. 47 n.º 4 (vigor 1900-01-01). Publicity available iff the act
+classifies the offence as grave or muito grave. -/
 def publicityApplicable (o : Offence) : Bool :=
   classification o == some "grave" || classification o == some "muito grave"
 
 /-- Source: DLR 18/2016/A [corpo] art. 47 n.º 4 (vigor 1900-01-01). Edital posted for thirty days. -/
 def publicityDays : Nat := 30
 
+/-- Finding that depends on the reading: if the classification as grave or muito grave must come
+from the act, the publicity of art. 47 n.º 4 never applies, because the act classifies no offence.
+If the gravity is assessed in the concrete case, it applies to the cases found grave. -/
 theorem publicityApplicable_never (o : Offence) : publicityApplicable o = false := by
   cases o <;> rfl
 
