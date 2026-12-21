@@ -28,7 +28,8 @@ and capacity), 136 (their fittings), 137 (their equipment).
 * 93 j) and 114 t): the desalinator may replace at most 1 l (93) or the difference down to 0,5 l (114) per person.
   114 t) is read as: 1,5 l per person, or 0,5 l per person when a desalinator able to produce the other litre is carried.
 * 93 ii) and 114 z'): "10% das pessoas" is rounded up (an aid for a fraction of a person is still needed).
-* 106: "adornamento não inferior a 20º" is encoded literally (see Findings).
+* 106: `envelope106Literal` takes «adornamento não inferior a 20º» as a set of angles to cover; the
+  other reading is in Findings.
 * 107 n.º 2: "20 m/bar" is read as 20 mbar (DB/print artefact).
 * 114 c): "consoante a jangada tenha capacidade para 12 ou para 13 ou mais pessoas" is read as "up to 12" and
   "13 or more"; rafts below 12 are not otherwise addressed and take one bailer.
@@ -42,12 +43,14 @@ and capacity), 136 (their fittings), 137 (their equipment).
   different raft types; they agree up to 30 persons (`disparo_concorda_ate_30`).
 
 ## Findings
-* 106: the free-fall lifeboat must be protected "em situação desfavorável de caimento até 10º e com um adornamento não
-  inferior a 20º". Trim is bounded above, list only below. Read literally, the required envelope has no maximum list
-  (it covers every list ≥ 20°, including any physically impossible one: `envelope106_sem_maximo`) and does not include
-  the upright boat or any list below 20° (`envelope106_exclui_direito`), so it cannot describe a worst case. Under the
-  reading "até 20º" (parallel to the trim) the envelope is bounded and contains the upright condition
-  (`envelope106_leituras`).
+* 106: depends on the reading. The free-fall lifeboat must be protected «em situação desfavorável de
+  caimento até 10º e com um adornamento não inferior a 20º, a qualquer dos bordos».
+  - The two angles are the set of conditions to cover: the list has no maximum
+    (`envelope106_sem_maximo`), and the upright boat and every list below 20° are left out
+    (`envelope106_exclui_direito`), so the text does not describe a worst case.
+  - 20° is the least list that the boat has to be built for, and the smaller ones are covered too.
+    No defect. `envelope106Ate20` encodes this with exactly 20°; the two sets agree only there
+    (`envelope106_leituras`). Art. 145 n.º 1 has «adornamento até 20º» for the launching devices.
 
 ## Left out
 Purely qualitative paragraphs (86 n.ºs 1, 3; 91 n.ºs 4, 6–9, 12–15, 17; 92 n.ºs 1–9, 11, 12, 15, 16; 93 n.ºs 1, 2;
@@ -277,15 +280,18 @@ against harmful accelerations is required on the literal text: trim up to 10º a
 def envelope106Literal (caimento adornamento : Nat) : Bool :=
   decide (caimento ≤ 10) && decide (20 ≤ adornamento)
 
-/-- Alternative reading of 106: list up to 20º, parallel to the trim. -/
+/-- Second reading of 106: the boat is built for a list of 20º, and every smaller one is covered. -/
 def envelope106Ate20 (caimento adornamento : Nat) : Bool :=
   decide (caimento ≤ 10) && decide (adornamento ≤ 20)
 
-/-- Literal reading: the envelope has no maximum list. -/
+/-- Finding that depends on the reading: if the two angles are the set of conditions to cover, the
+list has no maximum. It is no defect if 20º is the least list that the boat has to be built for
+(`envelope106Ate20`). -/
 theorem envelope106_sem_maximo (b : Nat) : ∃ a, b < a ∧ envelope106Literal 0 a = true :=
   ⟨b + 20, by omega, by simp [envelope106Literal]⟩
 
-/-- Literal reading: the upright boat, and every list below 20º, is outside the envelope. -/
+/-- The same finding, under the same reading: the upright boat, and every list below 20º, is outside
+the set. -/
 theorem envelope106_exclui_direito (t a : Nat) (h : a < 20) : envelope106Literal t a = false := by
   simp [envelope106Literal]; omega
 

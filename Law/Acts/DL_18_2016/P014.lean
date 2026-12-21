@@ -58,14 +58,13 @@ publicação" (`entradaEmVigor` = 2016-04-14). Art. 102 (read): effects from the
   caps the sum at the 2016 level. `rubricas96_implica_agregado` / `agregado2017_nao_implica_rubricas`.
 
 ## Findings
-* 90 n.º 4: «a contar da data da emissão da autorização prevista no número anterior ... solicitar autorização aos
-  membros do Governo a que se refere a mesma disposição legal». The "número anterior" (n.º 3) contains no
-  authorization: it only describes the content of the parecer of n.º 1 e), given by the sector minister. The
-  authorization is that of n.º 1 (finance and Public Administration ministers). Read literally, the six months run
-  from the parecer and the renewed request goes to the sector minister; under the intended reading they run from the
-  n.º 1 authorization and go to the finance/AP ministers. The deadlines and the authority differ
-  (`prazo90n4_leituras_diferem`, `autoridade90n4_leituras_diferem`). Depends on reading "autorização prevista no
-  número anterior" as pointing to the act mentioned in n.º 3 (the parecer) rather than as a slip for n.º 1.
+* 90 n.º 4: «a contar da data da emissão da autorização prevista no número anterior», with the new
+  request to the «membros do Governo a que se refere a mesma disposição legal». Only the wrong
+  reference is claimed: n.º 3 has no authorization, only the content of the parecer of n.º 1 e).
+  That the six months run from the parecer, or that the new request goes to the sector minister, is
+  not claimed: the only authorization of the article is that of n.º 1, given by the finance and
+  Public Administration ministers (`prazo90n4`). `prazo90n4_leituras_diferem` and
+  `autoridade90n4_leituras_diferem` only measure what the reference to the letter would change.
 
 ## Left out
 66 n.º 1 c) and n.º 2, 68 n.os 1 b)-c), 2, 3, 7, 8 (content defined elsewhere or by DGAL, no date); 74 n.º 1 regulation
@@ -363,18 +362,23 @@ def exigeNovaAutorizacao90 (autorizacao hoje : Date) (listaHomologada faseSeleca
 /-- Source: DL 18/2016 [decreto] art. 90 n.º 4 (vigor 1900-01-01). Six-month mark, intended reading (from the n.º 1 authorization). -/
 def prazo90n4 (autorizacao : Date) : Date := addMonths autorizacao 6
 
-/-- Source: DL 18/2016 [decreto] art. 90 n.º 4 (vigor 1900-01-01). Literal reading: from the act in n.º 3 (the n.º 1 e) parecer). -/
+/-- Source: DL 18/2016 [decreto] art. 90 n.º 4 (vigor 1900-01-01). The reference to the letter: from
+the only act in n.º 3, the n.º 1 e) parecer. Not claimed as the law; the deadline is `prazo90n4`. -/
 def prazo90n4Literal (parecer : Date) : Date := addMonths parecer 6
 
-/-- Source: DL 18/2016 [decreto] art. 90 n.º 4 (vigor 1900-01-01). Authority for the renewed request: intended vs literal reading. -/
+/-- Source: DL 18/2016 [decreto] art. 90 n.º 4 (vigor 1900-01-01). Authority for the renewed
+request: finance/AP, as in n.º 1; `true` takes the reference to n.º 3 to the letter, which is not
+claimed as the law. -/
 def autoridade90n4 (literal : Bool) : Autoridade90 := if literal then .tutela else .financasAP
 
-/-- The parecer precedes the authorization (it is requirement e)), so the literal deadline comes earlier. -/
+/-- Finding (wrong reference only): the parecer precedes the authorization (it is requirement e)),
+so the reference to n.º 3 to the letter would give an earlier deadline. -/
 theorem prazo90n4_leituras_diferem :
     prazo90n4Literal ⟨2016, 5, 2⟩ = ⟨2016, 11, 2⟩ ∧ prazo90n4 ⟨2016, 6, 1⟩ = ⟨2016, 12, 1⟩ ∧
     exigeNovaAutorizacao90 ⟨2016, 6, 1⟩ ⟨2016, 11, 15⟩ false true = false ∧
     decide (prazo90n4Literal ⟨2016, 5, 2⟩ ≤ ⟨2016, 11, 15⟩) = true := by decide
 
+/-- The same wrong reference, for the authority that receives the new request. -/
 theorem autoridade90n4_leituras_diferem : autoridade90n4 true ≠ autoridade90n4 false := by decide
 
 /-- Charges of a research hire, by source. -/

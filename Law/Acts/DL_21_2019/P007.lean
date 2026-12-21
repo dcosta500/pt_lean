@@ -39,14 +39,20 @@ runs until 31 December 2026), 68 (portarias due within one year of entry into fo
   units of 10⁻⁵ cent; the inflation rate is a parameter.
 
 ## Findings
-* Art. 38-A opening words: «e no n.º 5 do artigo anterior». Art. 38 (read from the DB, vigor 2023-12-27) has only
-  four numbers; the housing support is in n.º 4. The amending act DL 125/2023 (art. 2 and 3, read from the DB) wrote
-  both texts in the same act, so this is not a DB artefact. Read literally, the cumulative requirements of 38-A
-  (15 km, transport tests, absences) do not apply to the housing support of art. 38 n.º 4, which then only requires
-  residence in a municipality without secondary education: `housing_literal_admits_ineligible`.
-* Art. 51 n.º 3 a): «Com menos 10 anos» / «Com mais de 10 anos». A covered area exactly 10 years old (in completed
-  years), not requalified in the last 10 years and not in the ANMP mapping, falls in no category and has no rate:
-  `exactly_ten_years_unclassified`. Depends on measuring age in completed years (the annual transfer suggests so).
+* Art. 38-A opening words: «e no n.º 5 do artigo anterior». Only the wrong reference is claimed:
+  art. 38 (vigor 2023-12-27) has only four numbers, and the housing support is in n.º 4. The
+  amending act DL 125/2023 (arts. 2 and 3, read from the DB) wrote both texts, so this is not a DB
+  artefact. That the requirements of 38-A do not apply to the housing support is not claimed: the
+  heading of 38-A is «Apoios ao transporte e ao alojamento», and that support is the one of art. 38
+  n.º 4 (`housingEligibleIntended`). `housing_literal_admits_ineligible` only shows what the
+  reference to the letter would change.
+* Art. 51 n.º 3 a): «Com menos 10 anos» / «Com mais de 10 anos». Depends on the reading.
+  - The age is measured in completed years, as the annual transfer suggests: a covered area aged 10,
+    not requalified in the last 10 years and not in the ANMP mapping, falls in no category and has
+    no rate (`exactly_ten_years_unclassified`).
+  - The age is measured by date: past the tenth anniversary the area has «mais de 10 anos», and the
+    ten years end only at the end of that day (Código Civil art. 279 c)), so no area is left out. No
+    defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 14 n.º 1 requires the ministry's "pronúncia" before approval and n.º 4 gives it 30 days, but no effect is
@@ -202,16 +208,18 @@ def eligible38A (p : Pupil) : Bool :=
 residing in a municipality without secondary education. -/
 def housingCondition38n4 (p : Pupil) : Bool := p.municipalityWithoutSecondary
 
-/-- Source: DL 21/2019 [decreto] art. 38-A (vigor 2023-12-27). Literal reading: 38-A governs "n.º 5 do artigo
-anterior", which does not exist, so housing support is subject only to art. 38 n.º 4. -/
+/-- Source: DL 21/2019 [decreto] art. 38-A (vigor 2023-12-27). The reference to the letter: 38-A
+governs «n.º 5 do artigo anterior», which does not exist, so only art. 38 n.º 4 is left. Not claimed
+as the law: see `housingEligibleIntended`. -/
 def housingEligibleLiteral (p : Pupil) : Bool := housingCondition38n4 p
 
-/-- Source: DL 21/2019 [decreto] art. 38-A (vigor 2023-12-27). Intended reading: the reference is to n.º 4, so
-housing support requires all 38-A requirements. -/
+/-- Source: DL 21/2019 [decreto] art. 38-A (vigor 2023-12-27). The reference is to n.º 4, so housing
+support requires all 38-A requirements. -/
 def housingEligibleIntended (p : Pupil) : Bool := housingCondition38n4 p && eligible38A p
 
-/-- Finding: under the literal reference a pupil living 1 km from the school, with good transport, is eligible for
-housing support, while under the intended reading is not. -/
+/-- Finding (wrong reference only): with the reference to the letter, a pupil living 1 km from the
+school, with good transport, would be eligible for housing support; with the reference to n.º 4 the
+pupil is not. -/
 theorem housing_literal_admits_ineligible :
     let p : Pupil := ⟨true, true, 1, true, 0, 10, 16, true⟩
     housingEligibleLiteral p = true ∧ housingEligibleIntended p = false := by
@@ -322,8 +330,9 @@ def uncoveredRate : Cents := 50
 20 000 €. -/
 def floorPerEstablishment : Cents := 2000000
 
-/-- Finding: a covered area exactly 10 years old, not requalified in the last 10 years and outside the mapping, has
-no category. -/
+/-- Finding that depends on the reading: with the age in completed years, a covered area aged 10,
+not requalified in the last 10 years and outside the mapping, has no category. With the age by date
+no area is left out. -/
 theorem exactly_ten_years_unclassified (r : Option Nat) (h : ∀ k, r = some k → k ≥ 10) :
     classify 10 r false false = none := by
   cases r with

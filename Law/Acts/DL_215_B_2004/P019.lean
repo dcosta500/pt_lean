@@ -58,13 +58,13 @@ expropriations, design and construction, widening)
   "perdido utilidade") are `Bool`s.
 
 ## Findings
-* Base XXXIV n.º 1 a): «até dois anos depois daquele em que o TMDA atingir 3500 veículos». Read literally, every
-  four-lane lanço with a TMDA from 3 500 to 34 999 must be widened, while the contract minute for this same concession
-  (RCM 134-A/2004, cl. 37.1 a)) sets the trigger at 35 000 and sibling concession bases (DL 393-A/1998 Base XXXII)
-  also use 35 000: `widening_bases_vs_contract`. The six-lane trigger (60 000) is 17 times the four-lane one
-  (`four_lane_trigger_far_below_six`). Depends on reading "3500" as written; almost certainly a dropped zero, but the
-  bases prevail over the contract and the literal rule imposes widening at a traffic level a single lane per direction
-  carries.
+* Base XXXIV n.º 1 a): «até dois anos depois daquele em que o TMDA atingir 3500 veículos». Only the
+  wrong number is claimed, almost certainly a dropped zero. The six-lane trigger of the same n.º 1,
+  in b), is 60 000, 17 times as much (`four_lane_trigger_far_below_six`), and the parallel bases
+  have 35 000 for four lanes (DL 393-A/1998 Base XXXII n.º 1 a), DL 294/1997 Base XXVII n.º 1 a)).
+  That a four-lane lanço has to be widened at 3 500 is not claimed. `widening_bases_vs_contract`
+  also compares with the contract minute (RCM 134-A/2004), which is not in the present DB:
+  the values of `contractWideningTrigger` could not be checked there.
 
 ## Notes (not findings)
 * Base X: because the term is VAL-driven, the "últimos cinco anos" of Base IX n.º 10 cannot be located in advance; the
@@ -75,9 +75,12 @@ expropriations, design and construction, widening)
   suspends them (`approval_cliff_day20`); restarting is never earlier than suspending (`restart_ge_suspend`).
 * Base XV n.º 5 lapses after the lock-up, but Base XII n.ºs 4 and 6 keep the domínio requirement and nullity for the
   whole concession, so enforcement of share charges after the lock-up stays bounded: no gap.
-* Left out: Base I other definitions (names of contracts and entities), Base IX n.ºs 1-4, 12-13 (domain status, fair
-  value by agreement), Base XVI a), d), e), n) (immediate/prompt duties), Base XXX n.º 4 b), d)-h), 5, 6 (qualitative
-  works), Base XXXII n.ºs 3-5, Base XXXIII n.ºs 3-4 (imposed plan, continuing works).
+
+## Left out
+* Base I other definitions (names of contracts and entities), Base IX n.ºs 1-4, 12-13 (domain
+  status, fair value by agreement), Base XVI a), d), e), n) (immediate/prompt duties), Base XXX
+  n.º 4 b), d)-h), 5, 6 (qualitative works), Base XXXII n.ºs 3-5, Base XXXIII n.ºs 3-4 (imposed
+  plan, continuing works).
 -/
 
 namespace Law.Acts.DL_215_B_2004.P019
@@ -487,8 +490,8 @@ def programmeRebalancing (delay imputableToConcedente : Bool) : Bool := delay &&
 
 /-! ## Base XXXIV — widening -/
 
-/-- Source: DL 215-B/2004 [anexo] art. Base XXXIV n.º 1 a)-b) (vigor 1900-01-01). TMDA trigger for one more lane per
-direction, by total number of lanes. -/
+/-- Source: DL 215-B/2004 [anexo] art. Base XXXIV n.º 1 a)-b) (vigor 1900-01-01). TMDA trigger for
+one more lane per direction, by total number of lanes, with the printed 3 500 (see Findings). -/
 def wideningTrigger (lanes : Nat) : Option Nat :=
   if lanes = 4 then some 3500 else if lanes = 6 then some 60000 else none
 
@@ -502,8 +505,9 @@ def wideningRequired (l : Lanco) (lanes tmda : Nat) : Bool :=
 in service: two years after the year in which the trigger was reached. -/
 def wideningDeadlineYear (yearReached : Nat) : Nat := yearReached + 2
 
-/-- Source: RCM 134-A/2004 [corpo] minuta do contrato cl. 37.1 a)-b) (vigor 2004-09-16). The contract minute for the
-same concession: triggers 35 000 (four lanes) and 60 000 (six lanes). -/
+/-- Source: RCM 134-A/2004 [corpo] minuta do contrato cl. 37.1 a)-b) (vigor 2004-09-16). The
+contract minute for the same concession: triggers 35 000 (four lanes) and 60 000 (six lanes). This
+act is not in the present DB, so the values are unchecked. -/
 def contractWideningTrigger (lanes : Nat) : Option Nat :=
   if lanes = 4 then some 35000 else if lanes = 6 then some 60000 else none
 
@@ -511,8 +515,9 @@ def contractWideningTrigger (lanes : Nat) : Option Nat :=
 35 000. -/
 def siblingFourLaneTrigger : Nat := 35000
 
-/-- Finding: for every TMDA from 3 500 to 34 999 the bases require widening a four-lane lanço while the contract minute
-(and the sibling concession) do not. -/
+/-- Finding (wrong number only): from 3 500 to 34 999 the printed number would require widening a
+four-lane lanço, and the sibling concession (with the contract minute, which is not in the present
+DB) would not. That the widening is due at 3 500 is not claimed. -/
 theorem widening_bases_vs_contract (tmda : Nat) (h1 : 3500 ≤ tmda) (h2 : tmda < 35000) :
     wideningRequired .operated 4 tmda = true ∧
     (match contractWideningTrigger 4 with | some t => decide (t ≤ tmda) | none => false) = false ∧

@@ -37,10 +37,12 @@ net book value), 80 (application in time).
   Read literally, the set of services the share applies to is empty. The module models that literal
   reading but does not take it as the law's consequence: n.ºs 13–20 keep presupposing the value
   «apurado nos termos do número anterior». What stands is the reference to a revoked number.
-* `art80n3_literal_wrong_info`: art. 80 n.º 3 orders the gestoras to send users without a written contract
-  "a informação referida no n.º 4 daquele artigo" (art. 63). Art. 63 n.º 4 is the monthly listing of new users
-  sent to the other gestoras; the information for users (contract conditions) is n.º 3. Read literally the
-  duty is to send users a listing of other users, and no duty to give them the contract conditions remains.
+* `art80n3_literal_wrong_info`: art. 80 n.º 3 orders the gestoras to send users without a written
+  contract «a informação referida no n.º 4 daquele artigo» (art. 63). Only the wrong reference is
+  claimed: art. 63 n.º 4 is the «listagem mensal dos novos utilizadores», sent to the other
+  gestoras. That the users are to get that listing, or that no duty to give them the contract
+  conditions remains, is not claimed: the information that art. 63 gives to the users, «por
+  escrito», is that of n.º 3.
 
 ## Notes (not findings)
 * Art. 72 n.º 1 m) punishes refusal "em violação do disposto no n.º 6 do artigo 63.º"; the refusal ban is
@@ -396,6 +398,8 @@ def art63Info : Nat → Art63Info
 
 def art80n3Info : Art63Info := art63Info 4
 
+/-- Finding (wrong reference only): n.º 4 of art. 63 is the listing for the other gestoras; the
+information for the users is that of n.º 3. -/
 theorem art80n3_literal_wrong_info :
     art80n3Info = .newUsersListing ∧ art80n3Info ≠ .contractConditions := by decide
 

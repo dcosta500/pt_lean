@@ -45,11 +45,12 @@ import Law.Prazos.Counting
 * 35 n.º 3: the anexo II criterion for hydroelectric extensions is not in the batch; only the 75-year cap is encoded.
 
 ## Findings
-* 21 n.º 5 e): «Se durante o prazo referido na alínea b) forem apresentados pedidos idênticos» — alínea b) sets no
-  period; the 30-day publicity period is in alínea c), and d) only covers the case with no competing request. Read
-  literally, a competing request made during the c) period triggers neither d) nor e): theorem
-  `competing_request_gap_literal`. Under the evident intended reading (c)) the two cases are exhaustive:
-  `intended_reading_exhaustive`.
+* 21 n.º 5 e): «Se durante o prazo referido na alínea b) forem apresentados pedidos idênticos». Only
+  the wrong reference is claimed: alínea b) sets no period (`competing_request_gap_literal`). That a
+  competing request made in the 30 days has no rule is not claimed: the only period in which other
+  interested parties may apply is that of alínea c) («durante o prazo de 30 dias, abrindo a
+  faculdade de outros interessados poderem requerer para si a emissão do título»), and e) refers to
+  it. With that reference d) and e) are exhaustive (`intended_reading_exhaustive`).
 
 ## Notes (not findings)
 * 15 n.º 1 e) refers to "n.º 3 do artigo 15.º", which in this article is the certificate remedy and lists no cases;
@@ -264,10 +265,10 @@ def startLimit (ranked : Date) (extended : Bool) : Date := addMonths ranked (if 
 def passToNext (ranked started : Date) (extended refused : Bool) : Bool :=
   decide ((startLimit ranked extended).toDays < started.toDays) || refused
 
-/-- Source: DL 226-A/2007 [decreto] art. 21 n.º 5 c)–e) (vigor 2023-10-11), literal reading. After publication the
-request is publicized for 30 days (c). d): no competing request within that period → licensing starts. e): "durante
-o prazo referido na alínea b)" — alínea b) has no period, so literally `bWindow` is empty and e) never applies.
-Results: `some true` = start licensing (d), `some false` = tender among the applicants (e), `none` = no rule. -/
+/-- Source: DL 226-A/2007 [decreto] art. 21 n.º 5 c)–e) (vigor 2023-10-11), to the letter (not
+claimed as the law, see Findings). A 30-day publicity period (c); with no competing request,
+licensing starts (d). e): «durante o prazo referido na alínea b)», which has none, so `bWindow` is
+empty. Results: `some true` = start licensing (d), `some false` = tender (e), `none` = no rule. -/
 def privateRequestOutcomeLiteral (published : Nat) (competing : Option Nat) : Option Bool :=
   let cWindow := fun d => published ≤ d ∧ d ≤ published + 30
   let bWindow := fun (_ : Nat) => False
@@ -281,12 +282,14 @@ def privateRequestOutcomeIntended (published : Nat) (competing : Option Nat) : O
   | none => some true
   | some d => if published ≤ d ∧ d ≤ published + 30 then some false else some true
 
-/-- FINDING: under the literal text, a competing request during the 30-day publicity period of 21 n.º 5 c) falls
-under neither d) nor e). -/
+/-- Finding (wrong reference only): with the reference to alínea b) to the letter, a competing
+request in the 30 days of 21 n.º 5 c) would fall under neither d) nor e). That it has no rule is not
+claimed: c) has the only period for such requests. -/
 theorem competing_request_gap_literal (p d : Nat) (h1 : p ≤ d) (h2 : d ≤ p + 30) :
     privateRequestOutcomeLiteral p (some d) = none := by
   simp [privateRequestOutcomeLiteral, h1, h2]
 
+/-- With the reference to alínea c), every case falls under d) or e). -/
 theorem intended_reading_exhaustive (p : Nat) (c : Option Nat) :
     (privateRequestOutcomeIntended p c).isSome := by
   unfold privateRequestOutcomeIntended; split

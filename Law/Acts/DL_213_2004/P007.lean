@@ -45,11 +45,12 @@ IVV / IVDP / IVM; destination of the coimas), 31 (retention of personal data), 3
   - the floor and the ceiling both bind: above 100 000 € no coima satisfies the two, and the
     infraction cannot be punished;
   - the ceiling prevails (`art17AdmissivelCap`): the only coima is then 100 000 €. No defect.
-* `art20_douro_dupla_competencia`, `art20_doig_nunca_ivv`: art. 20 n.º 3 gives the IVM competence whenever
-  the infractions "respeitem aos vinhos ou produtos vitivinícolas com DO ou IG", without "dessa Região"
-  (present in n.º 2). Read literally, every DO/IG case anywhere in the country goes to the IVM (the IVV
-  keeps none), and Douro DO/IG cases are assigned to both IVDP and IVM. With "dessa Região" read in, the
-  assignment is unique (`art20_corrigido_unico`). Depends on taking n.º 3 literally.
+* `art20_douro_dupla_competencia`, `art20_doig_nunca_ivv`: art. 20 n.º 3 gives the IVM the cases
+  that «respeitem aos vinhos ou produtos vitivinícolas com DO ou IG». Only the missing words are
+  claimed: n.º 2 has «dessa Região» in the same place, and n.º 3 has not. That the IVM gets every
+  DO/IG case of the country, or that the Douro ones have two competent bodies, is not claimed: n.º 1
+  has the general rule (IVV), n.º 2 the Douro (IVDP), and n.º 3 is its parallel for the Região
+  Autónoma da Madeira. With the words, each case has one competent body (`art20_corrigido_unico`).
 
 ## Notes
 * Art. 4 n.º 3 sends attempt and negligence to the RJCE; the RJCE rules (e.g. any reduction for
@@ -257,7 +258,9 @@ structure Caso20 where
   vinhoDouro : Bool          -- those products are from the Douro region
   vinhoMadeira : Bool        -- those products are from Madeira
 
-/-- Source: DL 213/2004 [corpo] art. 20 n.º 1, n.º 2, n.º 3 (vigor 2021-07-28). Literal allocation: IVV by default; IVDP for Douro; IVM for Madeira or any DO/IG wine. -/
+/-- Source: DL 213/2004 [corpo] art. 20 n.º 1, n.º 2, n.º 3 (vigor 2021-07-28). Allocation to the
+letter, without «dessa Região» in n.º 3: IVV by default; IVDP for Douro; IVM for Madeira or any
+DO/IG wine. Not claimed as the law: see `competentesCorrigido`. -/
 def competentesLiteral (c : Caso20) : List Entidade :=
   let ivdp := c.praticadaDouro || (c.vinhoDOIG && c.vinhoDouro)
   let ivm := c.praticadaMadeira || c.vinhoDOIG
@@ -276,11 +279,12 @@ def coerente (c : Caso20) : Bool :=
   !(c.praticadaDouro && c.praticadaMadeira) && !(c.vinhoDouro && c.vinhoMadeira) &&
   !(c.praticadaDouro && c.vinhoMadeira) && !(c.praticadaMadeira && c.vinhoDouro)
 
-/-- Finding: a Douro DO/IG case is assigned to both IVDP and IVM under the literal text. -/
+/-- Finding (missing words only): without «dessa Região» in n.º 3, a Douro DO/IG case would go to
+both IVDP and IVM. That it does is not claimed: n.º 3 is the parallel of n.º 2 for Madeira. -/
 theorem art20_douro_dupla_competencia :
     competentesLiteral ⟨true, false, true, true, false⟩ = [.IVDP, .IVM] := by decide
 
-/-- Finding: under the literal text the IVV is never competent for a DO/IG wine. -/
+/-- The same missing words: without them the IVV would never be competent for a DO/IG wine. -/
 theorem art20_doig_nunca_ivv (c : Caso20) (h : c.vinhoDOIG = true) :
     Entidade.IVV ∉ competentesLiteral c := by
   cases c with

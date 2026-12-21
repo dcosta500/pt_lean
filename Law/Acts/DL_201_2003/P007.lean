@@ -29,11 +29,11 @@ Source: `DL 201/2003 [corpo]` in `data/dre.sqlite3`.
 
 ## Findings
 * `fee_readings_differ_iff_urgent`: art. 8 n.º 7 doubles «a quantia referida no número anterior»,
-  but the previous number, n.º 6, is «(Revogado.)»; the ¼ UC fee is in n.º 5. Read literally, the
-  doubling has no object; arts. 10 n.º 4 and 11 n.º 3 likewise require proof of payment of «a
-  quantia referida nos n.os 6 e 7 do artigo 8.º». Under the literal reading the urgent fee is not
-  doubled (and the base fee is not among the amounts arts. 10/11 cite); under the purposive reading
-  (n.º 5) the urgent fee is ½ UC. The two readings differ exactly on urgent requests.
+  but the previous number, n.º 6, is «(Revogado.)». Only the reference to a revoked number is
+  claimed; arts. 10 n.º 4 and 11 n.º 3 have it too («a quantia referida nos n.os 6 e 7 do artigo
+  8.º»). That urgency no longer doubles the fee, or that there is no fee to prove under arts. 10 and
+  11, is not claimed: the only fee of the article is the ¼ UC of n.º 5, so the urgent one is ½ UC
+  (`FeeReading.purposive`).
 
 ## Notes (not findings)
 * art. 4 n.º 2 is truncated in the DB («após a sua»): the 2-working-day period is encoded, its
@@ -110,7 +110,9 @@ def feeMilliUC (r : FeeReading) (urgencyRequested : Bool) : Nat :=
 def feeCents (uc : Nat) (r : FeeReading) (urgencyRequested : Bool) : Nat :=
   uc * feeMilliUC r urgencyRequested / 1000
 
-/-- Finding: the two readings of art. 8 n.º 7 differ exactly on urgent requests. -/
+/-- Finding (reference to a revoked number only): the reference to the letter and the one to n.º 5
+differ exactly on urgent requests. That these pay no double fee is not claimed: the only fee of the
+article is that of n.º 5. -/
 theorem fee_readings_differ_iff_urgent (u : Bool) :
     feeMilliUC .literal u ≠ feeMilliUC .purposive u ↔ u = true := by
   cases u <;> decide
