@@ -103,7 +103,8 @@ theorem art72_dominated_by_art91n4 (eip : Bool) (m : Nat) :
   cases eip <;> simp [barred72, cooling72, barred91n4] <;> omega
 
 /-- Finding that depends on the reading, as above: months 12-23 after a non-EIP audit are free under
-art. 72, which decides if it is the special rule, and barred by art. 91 n.º 4 if both bars apply. -/
+art. 72, which prevails when read as the special rule, and barred by art. 91 n.º 4 if both bars
+apply. -/
 theorem art72_gap_months (m : Nat) :
     (barred72 .principal false true m = false ∧ barred91n4 m = true) ↔ (12 ≤ m ∧ m < 24) := by
   simp [barred72, cooling72, barred91n4]

@@ -94,8 +94,8 @@ Entry into force: art. 320, "entra em vigor a 1 de janeiro de 2024".
 
   Lei 73/2013 art. 51 n.º 4 uses similar words to waive another condition, «Diminua o serviço da
   dívida do município» (n.º 3 c)), which art. 57 n.º 1 does not contain; there the exception applies
-  even with rising debt service (`art51n4_exception_reachable`). This is the Budget for 2024, and
-  the finding is about its text, not about a rule in effect today.
+  even with rising debt service (`art51n4_exception_reachable`). By art. 320 the law «entra em
+  vigor a 1 de janeiro de 2024»: the finding is about the text of the Orçamento do Estado for 2024.
 
 ## Left out
 34 n.º 2-3 (annual contingent by despacho: organisational); 38 n.º 2 (autonomy statement); 42 n.º 10-13
