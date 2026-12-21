@@ -31,10 +31,13 @@ infrastructure cooperation, lifted for joint contracts), 23 (rejection of suppor
   ("voto de qualidade") breaks an exact half/half split.
 
 ## Findings
-* Art. 48 n.os 2 and 4: the second-call quorum lets the plenary deliberate with one third of the members in office present,
-  but n.º 4 requires a majority "dos membros em efetividade de funções". Under reading A a second-call meeting with fewer
-  than half the members present can adopt nothing except by consensus (`art48_second_call_cannot_vote`,
-  `art48_second_call_quorum_reachable_without_majority`); under reading B it can (`art48_readings_differ`).
+* Art. 48 n.os 2 and 4 (depends on the reading): the second-call quorum lets the plenary deliberate
+  with one third of the members in office present, but n.º 4 asks for a «maioria dos membros em
+  efetividade de funções», and the article does not say how the two combine. Under reading A, a
+  second-call meeting with fewer than half the members present can adopt nothing except by consensus
+  (`art48_second_call_cannot_vote`, `art48_second_call_quorum_reachable_without_majority`). Under
+  reading B, the majority is of those present, the meeting can decide by vote and the defect
+  disappears (`art48_readings_differ`).
 * Art. 47 n.º 5 fixes the deadline for agenda proposals by reference to "os prazos estabelecidos no número anterior", but
   n.º 4 reads "(Revogado.)": in the text in force the reference points to a revoked number. Only the
   reference is wrong, the deadline is not lost: the nearest number with text is n.º 3, which sets
@@ -416,16 +419,20 @@ present (yes against no), casting vote on a tie. -/
 def passesB (consensus : Bool) (yes no : Nat) (presidentVotesYes : Bool) : Bool :=
   consensus || decide (yes > no) || (decide (yes = no) && decide (0 < yes) && presidentVotesYes)
 
-/-- Finding: under reading A, with fewer than half the members in office present, nothing passes without consensus. -/
+/-- Finding (depends on the reading): under reading A, with fewer than half the members in office
+present, nothing passes without consensus. Under reading B it can (`art48_readings_differ`). -/
 theorem art48_second_call_cannot_vote (inOffice present yes : Nat) (pv : Bool)
     (hp : 2 * present < inOffice) (hy : yes ≤ present) : passesA false inOffice yes pv = false := by
   simp [passesA]; omega
 
-/-- Such a meeting is nevertheless quorate at second call (e.g. 30 members in office, 10 present). -/
+/-- Under reading A, such a meeting is nevertheless quorate at second call (e.g. 30 members in
+office, 10 present). -/
 theorem art48_second_call_quorum_reachable_without_majority :
     secondCallQuorum 30 10 = true ∧ ∀ yes ≤ 10, ∀ pv, passesA false 30 yes pv = false := by
   refine ⟨by decide, fun yes hy pv => art48_second_call_cannot_vote 30 10 yes pv (by omega) hy⟩
 
+/-- The 10 members present all vote in favour, out of 30 in office: nothing passes under reading A,
+and the deliberation passes under reading B. -/
 theorem art48_readings_differ : passesA false 30 10 true = false ∧ passesB false 10 0 true = true := by decide
 
 end Law.Acts.DLR_19_2010_A.P007

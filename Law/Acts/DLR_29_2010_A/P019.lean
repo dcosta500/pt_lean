@@ -49,9 +49,13 @@ import Law.Common
   periods apply to it, the department may refuse after the date on which n.º 1 deems the licence
   renewed. If n.º 2 is the special rule for those requests, it displaces 30 November and there is no
   conflict between the two; what is left is the 30 November emission date of 46 n.º 2 b).
-* 57 a) b) / 58 n.º 1 b) (`local_power_readings_differ`, `coastal_power_readings_differ`): "100 cv ou 75 kW" and
-  "60 cv ou 45 kW" are different limits (100 cv ≈ 73.55 kW, 60 cv ≈ 44.13 kW). An engine of 74 kW is within the
-  local closed-deck limit in kW but not in cv; an engine of 44.5 kW meets the coastal minimum in cv but not in kW.
+* 57 b) / 58 n.º 1 b) (`local_power_readings_differ`, `coastal_power_readings_differ`; depends on
+  the reading): the two numbers in "100 cv ou 75 kW" and in "60 cv ou 45 kW" are not the same power
+  (100 cv ≈ 73.55 kW, 60 cv ≈ 44.13 kW). If they state one limit in two units, the outcome depends
+  on the unit, and nothing says which one prevails: an engine of 74 kW is within the local
+  closed-deck limit in kW but not in cv, and one of 44.5 kW meets the coastal minimum in cv but not
+  in kW. If «ou» lets either measure suffice, both engines qualify and the defect disappears. No
+  definition encodes this second reading.
 
 ## Notes (not findings)
 * 57/58/59 classes overlap (a 30 m vessel of GT 150 meets both coastal and offshore requirements:
@@ -451,11 +455,13 @@ def coastalReqs (r : PowerReading) (lengthCm powerW : Nat) (autonomyOk : Bool) :
 autonomy of at least 15 days. -/
 def offshoreReqs (gt autonomyDays : Nat) : Bool := decide (gt > 100 ∧ autonomyDays ≥ 15)
 
-/-- Finding: a 74 kW closed-deck 8 m vessel meets the local limit read in kW but not in cv. -/
+/-- Finding (depends on the reading): a 74 kW closed-deck 8 m vessel meets the local limit in kW but
+not in cv. If «ou» lets either measure suffice, it qualifies and there is no conflict. -/
 theorem local_power_readings_differ :
     localReqs .kW 800 .closed 74000 = true ∧ localReqs .cv 800 .closed 74000 = false := by decide
 
-/-- Finding: a 44.5 kW engine meets the coastal minimum read in cv but not in kW. -/
+/-- Finding (depends on the reading): a 44.5 kW engine meets the coastal minimum in cv but not in
+kW. If «ou» lets either measure suffice, it qualifies and there is no conflict. -/
 theorem coastal_power_readings_differ :
     coastalReqs .cv 1200 44500 true = true ∧ coastalReqs .kW 1200 44500 true = false := by decide
 

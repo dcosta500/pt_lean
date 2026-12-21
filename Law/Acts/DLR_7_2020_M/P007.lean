@@ -12,7 +12,6 @@ activity criteria and production caps, coordinating entity), 19 (120 / 60-day re
 29 (prior approval of labelling, 5 / 10 working-day decision deadline), 34 (coima frames, halving and doubling),
 35 (accessory sanctions, 2-year cap), 39 (entry into force 90 days after publication).
 
-Triaged: art. 36 (competence to instruct and decide; organisational).
 
 ## Units and modelling choices
 * Alcohol in hundredths of % vol (5 % vol = 500); concentrations in mg/l (g/l × 1000; 5 g/100 ml = 50 000 mg/l);
@@ -31,11 +30,14 @@ Triaged: art. 36 (competence to instruct and decide; organisational).
 * `fortified_sweetness_gaps` — art. 5 d) ii)–v) define the sweetness types of fortified cider with strict bounds on
   both sides («inferior a 50 g/l», «superior a 50 g/l e inferior a 100 g/l», …): a fortified cider with exactly
   50, 100 or 150 g/l of total sugars falls in no type and cannot bear any sweetness designation.
-* `combined_production_readings_differ` — art. 18 n.º 2 c) caps vinegar at 3 000 l a year, but n.º 3 says that for an
-  establishment producing «cumulativamente sidra natural e ou vinagre de sidra natural, vinagre de maçã» the limit
-  «é o correspondente ao somatório», capped only at 5 000 l. Read as replacing the per-product caps, an establishment
-  making cider vinegar and apple vinegar (or 1 l of cider and 4 999 l of vinegar) qualifies as local productive
-  activity with up to 5 000 l of vinegar, against the 3 000 l of n.º 2 c).
+* `combined_production_readings_differ` (depends on the reading) — art. 18 n.º 2 c) caps vinegar at
+  3 000 l a year, and n.º 3 says that for an establishment producing «cumulativamente sidra natural
+  e ou vinagre de sidra natural, vinagre de maçã» the limit «é o correspondente ao somatório», of at
+  most 5 000 l. If n.º 3 replaces the per-product caps (reading A), an establishment making cider
+  vinegar and apple vinegar (or 1 l of cider and 4 999 l of vinegar) qualifies as local productive
+  activity with up to 5 000 l of vinegar, against the 3 000 l of n.º 2 c). If n.º 3 adds a cap on
+  the sum to those of n.º 2 c) (reading B), such an establishment stays within 3 000 l of vinegar
+  and the defect disappears.
 
 ## Notes (not findings)
 * Art. 5 a) ii)/iii) allow a «sidra natural aromatizada / gaseificada» made from «sidra natural doce», but art. 6 n.º 1 a)
@@ -50,6 +52,9 @@ Triaged: art. 36 (competence to instruct and decide; organisational).
 * Art. 18 n.º 4: a producer of apple vinegar that obtains its own natural must but makes no cider fits neither a)
   nor b) literally; `coordinatingEntity` returns `none` there.
 * Art. 34 n.º 2 sends breaches of arts. 18–21 to the regional industrial regime (not in this batch): no frame here.
+
+## Left out
+Art. 36 is triaged (competence to instruct and decide; organisational).
 -/
 
 namespace Law.Acts.DLR_7_2020_M.P007
@@ -241,8 +246,9 @@ per-product caps of n.º 2 c) always apply and n.º 3 adds the 5 000 l cap on th
 def productionOkB (p : Production) : Bool :=
   p.cider ≤ 5000 && p.ciderVinegar + p.appleVinegar ≤ 3000 && p.total ≤ 5000
 
-/-- Finding: the two readings of art. 18 n.º 3 differ; under reading A a vinegar-only establishment making both
-vinegars, or one adding a token litre of cider, reaches 5 000 l of vinegar. -/
+/-- Finding (depends on the reading of art. 18 n.º 3): under reading A a vinegar-only establishment
+making both vinegars, or one adding a token litre of cider, reaches 5 000 l of vinegar. Under
+reading B the 3 000 l cap still applies to them. -/
 theorem combined_production_readings_differ :
     productionOkA ⟨0, 2500, 2500⟩ = true ∧ productionOkB ⟨0, 2500, 2500⟩ = false ∧
     productionOkA ⟨1, 4999, 0⟩ = true ∧ productionOkB ⟨1, 4999, 0⟩ = false ∧

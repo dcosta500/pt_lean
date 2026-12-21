@@ -31,10 +31,12 @@ accounts; reference date), 58 (90-day deadline for granting benefits to transfer
 ## Findings
 * Art. 26 n.º 1: the percentages cover "menos de 50 e mais de 25 habitantes" (25 %) and "menos de 25 habitantes" (75 %).
   A locality of exactly 25 inhabitants is in neither class, so the condition on which the EDP's obligation depends has no
-  percentage (`art26_gap_at_25`). Localities of 50 or more inhabitants have no percentage either (`art26_none_from_50`);
-  that may be intended (art. 25 a) does not restrict rural works by size), but the text leaves it open.
+  percentage (`art26_gap_at_25`).
 
 ## Notes (not findings)
+* Art. 26 n.º 1 gives no percentage to localities of 50 or more inhabitants (`art26_none_from_50`).
+  This is not a finding: the scale stops there, which may be a choice of the portaria. Art. 25 a)
+  does not restrict rural works by size.
 * Art. 28: the share is continuous at the threshold: at exactly 6 consumers per hm n.º 2 applies (EDP pays all) and the
   n.º 3 formula would also give 0 (`art28_continuous_at_6`); it never exceeds half the cost (`art28_share_le_half`) and
   falls as consumers increase (`art28_antitone_consumers`).
@@ -129,9 +131,13 @@ plan if it bears the costs in full and in advance, except for a change of priori
 def art26_anticipationOk (priorityChangeWithinPlan paidFullyInAdvance : Bool) : Bool :=
   priorityChangeWithinPlan || paidFullyInAdvance
 
+/-- Finding: with exactly 25 inhabitants there is no percentage, so the condition of the EDP's
+obligation can never be met. -/
 theorem art26_gap_at_25 : art26_contribution 25 = none ∧ ∀ c, art26_edpBound true 25 c = false := by
   refine ⟨by decide, fun c => ?_⟩; simp [art26_edpBound, art26_contribution]
 
+/-- The scale of art. 26 n.º 1 stops at 50 inhabitants. Not a finding: it may be a choice of the
+portaria. -/
 theorem art26_none_from_50 (n : Nat) (h : 50 ≤ n) : art26_contribution n = none := by
   unfold art26_contribution
   rw [if_neg (by omega), if_neg (by omega)]

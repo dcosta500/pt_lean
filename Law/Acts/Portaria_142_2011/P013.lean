@@ -20,7 +20,8 @@ Triaged: none.
   are compared by cross-multiplication, so no rounding is involved.
 * Art. 6 n.º 4: the 10 km index is the arithmetic mean of 10 per-km indices; `d10 < 8` is encoded exactly as
   `sum < 80`. The per-km index at the point (`d1`) is a separate input. Category 4 is tested first (cumulative
-  conditions of n.º 9), then 3, 2, 1; a site that fits none gets `none`.
+  conditions of n.º 9), then 3, 2, 1; a site that meets none of these criteria gets `none`, which
+  means category 1 or 2, by the body of n.º 7, without saying which.
 * Art. 6 n.º 6 a): a higher category within 220 m of a point governs that point (`governingCategory`).
 * Art. 19 c): quadro II is missing from the DB ("ver documento original"), so the reduced distances are a parameter.
   c) i) "P aumentado de 25 %" is read as a design pressure of at least 1,25 P.
@@ -50,12 +51,14 @@ Triaged: none.
 * Art. 12 fig. 1 and art. 19 fig. 2 are missing images; the operative rules are in the text.
 
 ## Findings
-* Art. 6 n.º 7 says categories 1 and 2 cover «todas as localizações não compreendidas nas categorias 3 e 4», but
-  a) needs d10 < 8 and d1 < 13 and b) needs d10 ≥ 8 and 13 ≤ d1 < 28. A site with d10 < 8 and 13 ≤ d1 < 28, or with
-  d10 ≥ 8 and d1 < 13, or with d1 ≥ 28 and buildings above three floors without the cumulative category-4 conditions,
-  has no category (`classificacao_lacuna_geral`, `classificacao_lacunas`). The category decides the block-valve
-  interval (art. 26: 30 km vs 20 km) and the test pressures (art. 52), so the gap is operative
-  (`lacuna_afeta_intervalo_valvulas`).
+* Art. 6 n.º 7 puts in categories 1 and 2 «todas as localizações não compreendidas nas categorias 3
+  e 4», but its alíneas do not split them all: a) needs d10 < 8 and d1 < 13 and b) needs d10 ≥ 8 and
+  13 ≤ d1 < 28. A site with d10 < 8 and 13 ≤ d1 < 28, or with d10 ≥ 8 and d1 < 13, or with d1 ≥ 28
+  and buildings above three floors without the cumulative category-4 conditions, is in category 1 or
+  2 by the body of n.º 7, but neither a) nor b) places it, and the text does not say in which of the
+  two it falls (`classificacao_lacuna_geral`, `classificacao_lacunas`). The category decides the
+  block-valve interval (art. 26: 30 km vs 20 km) and the test pressures (art. 52), so the gap is
+  operative (`lacuna_afeta_intervalo_valvulas`).
 * Art. 23 n.º 4 b): the RNTGN operator ensures «que a pressão de operação não ultrapasse 20 % da pressão máxima
   admissível de operação prevista para esse ponto». Read literally the point must run at ≤ 20 % of its maximum
   admissible pressure, which forbids operating at that maximum, while art. 11 n.º 2-3 allow operation at MOP (plus
@@ -175,8 +178,9 @@ def isCat3 (s : Site) : Bool := s.residentialOrCommercial && 28 ≤ s.d1 && s.ma
 def isCat4 (s : Site) : Bool :=
   s.predominantFourPlusFloors && s.heavyTraffic && s.numerousUndergroundInstallations
 
-/-- Source: Portaria 142/2011 [anexo] art. 6 n.º 1 (vigor 1900-01-01). Classification into four categories;
-`none` when the criteria of n.º 7-9 place the site in none of them. -/
+/-- Source: Portaria 142/2011 [anexo] art. 6 n.º 1 (vigor 1900-01-01). Classification into four
+categories; `none` when neither n.º 7 a) or b) nor n.os 8 and 9 place the site: by the body of n.º 7
+it is then in category 1 or 2, and the text does not say which. -/
 def category (s : Site) : Option Nat :=
   if isCat4 s then some 4 else if isCat3 s then some 3
   else if isCat2 s then some 2 else if isCat1 s then some 1 else none
@@ -193,7 +197,9 @@ def sitingAllowed (s : Site) : Bool := category s != some 4
 theorem categoria4_proibida (s : Site) (h : isCat4 s = true) : sitingAllowed s = false := by
   simp [sitingAllowed, category, h]
 
-/-- Finding (general form): low 10 km index with a medium per-km index is unclassified. -/
+/-- Finding (general form): neither n.º 7 a) nor b) places a site with a low 10 km index and a
+medium per-km index. It is in category 1 or 2, by the body of n.º 7, and the text does not say
+which. -/
 theorem classificacao_lacuna_geral (s : Site) (h10 : sumIndices s < 80) (h1 : 13 ≤ s.d1) (h2 : s.d1 < 28)
     (h4 : isCat4 s = false) : category s = none := by
   have h3 : isCat3 s = false := by simp [isCat3]; intro _ h; omega
@@ -205,8 +211,9 @@ theorem classificacao_lacuna_geral (s : Site) (h10 : sumIndices s < 80) (h1 : 13
 def ruralSite (idx : List Nat) (d1 floors : Nat) (resid : Bool) : Site :=
   ⟨idx, d1, floors, resid, false, false, false⟩
 
-/-- Finding: three concrete unclassified sites — (i) d10 = 6,5, d1 = 20; (ii) d10 = 9,1, d1 = 10;
-(iii) d1 = 30 in a residential zone with five-floor buildings, without category-4 conditions. -/
+/-- Finding: three concrete sites in category 1 or 2 that neither n.º 7 a) nor b) places —
+(i) d10 = 6,5, d1 = 20; (ii) d10 = 9,1, d1 = 10; (iii) d1 = 30 in a residential zone with five-floor
+buildings, without category-4 conditions. -/
 theorem classificacao_lacunas :
     category (ruralSite [20, 5, 5, 5, 5, 5, 5, 5, 5, 5] 20 1 false) = none ∧
     category (ruralSite [10, 9, 9, 9, 9, 9, 9, 9, 9, 9] 10 1 false) = none ∧
@@ -237,7 +244,8 @@ def valveSpacingOk (cat intervalM : Nat) (equivalentSafetyAccepted branchValvesN
     | none => false) &&
   branchValvesNearConnection && 1 ≤ purgeValves
 
-/-- Finding consequence: for an unclassified site, the candidate categories 1 and 2 give 30 km vs 20 km. -/
+/-- Finding consequence: for a site that neither n.º 7 a) nor b) places, the text does not say
+whether the interval is the 30 km of category 1 or the 20 km of category 2. -/
 theorem lacuna_afeta_intervalo_valvulas :
     category (ruralSite [20, 5, 5, 5, 5, 5, 5, 5, 5, 5] 20 1 false) = none ∧
     valveSpacingOk 1 25000 false true 1 = true ∧ valveSpacingOk 2 25000 false true 1 = false := by
