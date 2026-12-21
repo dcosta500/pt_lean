@@ -52,12 +52,13 @@ Nothing triaged.
   ministerial approvals, relevance for local social development) are Bool inputs.
 
 ## Findings
-* DL 115/2006 art. 27 n.º 3: «Os elementos do núcleo executivo não abrangidos pelo n.º 1 são eleitos pelos
-  CLAS de dois em dois anos». N.º 1 fixes the size of the whole núcleo executivo, so read literally no element
-  is "not covered by n.º 1" and the election rule elects nobody (`literal_n3_elects_nobody`); the evident
-  intended reference is n.º 2 (the three mandatory members), under which 0 to 4 elements are elected
-  (`intended_n3_elects_up_to_four`). Depends on reading "abrangidos pelo n.º 1" as "counted in the
-  composition fixed by n.º 1".
+* DL 115/2006 art. 27 n.º 3 has a wrong reference: «Os elementos do núcleo executivo não abrangidos
+  pelo n.º 1 são eleitos pelos CLAS de dois em dois anos». N.º 1 only sets the number of members
+  («número ímpar de elementos, não inferior a três e não superior a sete»). The members who do not
+  need an election are those of n.º 2 («Integram obrigatoriamente o núcleo executivo»), so the
+  reference should be to n.º 2. The other members, 0 to 4, are elected
+  (`intended_n3_elects_up_to_four`). `literal_n3_elects_nobody` only shows what the reference, taken
+  as written, would give.
 
 ## Left out
 * DL 158/2007 art. 10 n.º 4 and DL 159/2007 art. 7 n.º 1 a), b), d)–p): competences without a decidable
@@ -245,17 +246,20 @@ def mandatoryCoreMembers : Nat := 3
 def coreValid (n : Nat) (hasSS hasCM hasNonProfit : Bool) : Bool :=
   coreSizeValid n && hasSS && hasCM && hasNonProfit
 
-/-- Source: DL 115/2006 [corpo] art. 27 n.º 3 (vigor 1900-01-01). Literal reading: elements "not covered by
-n.º 1" are elected every two years; n.º 1 covers all `n` elements. -/
+/-- Source: DL 115/2006 [corpo] art. 27 n.º 3 (vigor 1900-01-01). Only to compare: the reference
+taken as written. N.º 1 covers all `n` elements, so none is left to elect. -/
 def electedLiteral (n : Nat) : Nat := n - n
 
-/-- Source: DL 115/2006 [corpo] art. 27 n.º 3 (vigor 1900-01-01). Intended reading (reference to n.º 2): the
-elements beyond the three mandatory ones are elected every two years. -/
+/-- Source: DL 115/2006 [corpo] art. 27 n.º 3 (vigor 1900-01-01). The rule applied (the reference is
+to n.º 2): the elements beyond the three mandatory ones are elected every two years. -/
 def electedIntended (n : Nat) : Nat := n - mandatoryCoreMembers
 
+/-- Finding (wrong reference): n.º 3 points to n.º 1, which covers every member. The election
+applies all the same, to the members that n.º 2 does not name. -/
 theorem literal_n3_elects_nobody (n : Nat) : electedLiteral n = 0 := by
   unfold electedLiteral; omega
 
+/-- With the reference to n.º 2, the CLAS elects 0, 2 or 4 members. -/
 theorem intended_n3_elects_up_to_four (n : Nat) (h : coreSizeValid n = true) :
     electedIntended n ≤ 4 ∧ electedIntended n % 2 = 0 := by
   unfold coreSizeValid at h; unfold electedIntended mandatoryCoreMembers

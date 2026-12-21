@@ -38,17 +38,21 @@ import Law.Common
   start would give an invalid date and is not treated.
 * Portaria 288/2016 art. 5 n.º 2 «designadamente»: urgency and ≥ 75 admitted are examples of celerity reasons; other
   celerity reasons are a judgment input.
-* Portaria 154/2016 art. 2 n.º 3 «o primeiro dia do mês seguinte» is read as the month after the communication.
+* Portaria 154/2016 art. 2 n.º 3 «o primeiro dia do mês seguinte» is modelled as the month after the
+  communication; for the other reading see Findings.
 
 ## Findings
-* Portaria 154/2016 art. 2 n.º 3-4, 6: the notified PVP must be communicated «com a antecedência mínima de 20 dias»
-  and takes effect on «o primeiro dia do mês seguinte», but INFARMED may oppose «no prazo de 30 dias» from the
-  communication, and the price is tacitly accepted only after those 30 days. A communication meeting the 20-day
-  notice falls 20 to 31 days before the 1st of the next month, and (any day but the 1st of a 31-day month) at most 30,
-  so the price takes effect while the opposition window is still open; an opposition then
-  «mantendo-se ... o PVP máximo» undoes a price already in force (`effect_before_opposition_deadline`,
-  `notified_price_in_force_before_tacit_acceptance`). Depends on reading «mês seguinte» as the month following the
-  communication (the only month named).
+* `effect_before_opposition_deadline`, `notified_price_in_force_before_tacit_acceptance` (depend on
+  the reading): by Portaria 154/2016 art. 2 n.º 3 the notified PVP is communicated «com a
+  antecedência mínima de 20 dias, devendo a sua produção de efeitos coincidir com o primeiro dia do
+  mês seguinte». By n.º 4 INFARMED can oppose it «no prazo de 30 dias, a contar da comunicação»,
+  «mantendo-se, neste caso, o PVP máximo», and by n.º 6 it is only after that silence that
+  «considera-se como tacitamente aceite o preço notificado». If «mês seguinte» is the month after
+  the communication, the price takes effect 20 to 31 days after it, so (unless it is made on the 1st
+  of a 31-day month) while INFARMED can still oppose it, and an opposition undoes a price already in
+  force. If it is the month after the tacit acceptance, the price only takes effect when it can no
+  longer be opposed, and the defect disappears. The 20 days are a minimum and fit both. No paragraph
+  says which.
 
 ## Notes (not findings)
 * Portaria 223/2015 art. 8 n.º 1 jumps from c) to e) (no d)); n.º 4 d) is a rule (no return below 0,50 €), not a
@@ -338,7 +342,9 @@ def entryIntoForce : Date := (⟨2016, 5, 27⟩ : Date).addDays 30
 def notifiedRegimeApplicable (prescriptionOnly reimbursed parallelImport : Bool) : Bool :=
   prescriptionOnly && !reimbursed && !parallelImport
 
-/-- Source: Portaria 154/2016 [corpo] art. 2 n.º 3 (vigor 1900-01-01). The notified PVP takes effect on the first day of the month after the communication, which must be at least 20 days earlier. -/
+/-- Source: Portaria 154/2016 [corpo] art. 2 n.º 3 (vigor 1900-01-01). The notified PVP takes effect
+on the first day of the «mês seguinte», read as the month after the communication, which must be at
+least 20 days earlier. -/
 def notifiedEffectDate (communication : Date) : Date := dayOfNextMonth communication 1
 
 /-- Source: Portaria 154/2016 [corpo] art. 2 n.º 3 (vigor 1900-01-01). Minimum 20-day notice before the effect date. -/
@@ -354,13 +360,16 @@ def applicablePvp (maxPvp notifiedPvp : Cents) (communication : Date) (oppositio
   | some o => if o ≤ oppositionDeadline communication then maxPvp else notifiedPvp
   | none => notifiedPvp
 
-/-- Days from communication to effect: for a month of length `L` (≤ 31) and communication on day `d ≥ 2`,
-the effect comes `L - d + 1` days later, never after the last day INFARMED has to oppose (30 days). -/
+/-- Finding (depends on the reading): if «mês seguinte» is the month after the communication, for a
+month of length `L` (≤ 31) and communication on day `d ≥ 2` the effect comes `L - d + 1` days later,
+never after the last day INFARMED has to oppose (30 days). There is no defect if it is the month
+after the tacit acceptance. -/
 theorem effect_before_opposition_deadline (L d : Nat) (hL : L ≤ 31) (hd : 2 ≤ d) (hdL : d ≤ L) :
     L - d + 1 ≤ 30 := by omega
 
-/-- Concrete case: communicated 5 March 2025 (27 days' notice), the price is in force from 1 April 2025, while
-INFARMED may still oppose until 4 April 2025. -/
+/-- Finding (depends on the reading, as the previous one): communicated 5 March 2025 (27 days'
+notice), the price is in force from 1 April 2025, while INFARMED may still oppose until 4 April
+2025. -/
 theorem notified_price_in_force_before_tacit_acceptance :
     noticeOk ⟨2025, 3, 5⟩ = true ∧
     notifiedEffectDate ⟨2025, 3, 5⟩ < oppositionDeadline ⟨2025, 3, 5⟩ ∧

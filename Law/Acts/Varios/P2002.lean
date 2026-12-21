@@ -46,11 +46,13 @@ import Law.Common
 * Judgment inputs ("casos excecionais", "fundamentadamente", "condicionantes técnicas", "se aplicável") are Bool inputs.
 
 ## Findings
-* Portaria 88/2024 art. 15 n.º 2 imposes the four-hour presence on «unidades de fisioterapia, terapia da fala e saúde
-  ocupacional»; the portaria regulates occupational-therapy units ("terapia ocupacional", n.º 1, art. 8, art. 18),
-  not "saúde ocupacional". Read literally, occupational-therapy units have no presence requirement while every other
-  unit type has one (`art15_literal_drops_occupational_therapy`). Depends on reading the list literally rather than
-  correcting "saúde" to "terapia".
+* Portaria 88/2024 art. 15 n.º 2 has a writing error. It orders the presence of the technical head
+  «por um período não inferior a quatro horas diárias» in the «unidades de fisioterapia, terapia da
+  fala e saúde ocupacional», and the last word should be «terapia ocupacional»: n.º 1 has «As
+  unidades de fisioterapia, de terapia da fala e de terapia ocupacional», the heading of the article
+  is «Direção das unidades de fisioterapia, terapia da fala e terapia ocupacional», and the act has
+  no units of «saúde ocupacional». The four hours apply to occupational-therapy units all the same.
+  `art15_literal_drops_occupational_therapy` only shows what the wrong word would leave out.
 
 ## Notes
 * Portaria 318-B/2023 art. 7 n.º 5: a) and c) overlap for public works awarded by simplified direct award (or
@@ -344,14 +346,14 @@ def requiredHead : Unit → Profession
   | .speechTherapy => .speechTherapist
   | .occupationalTherapy => .occupationalTherapist
 
-/-- Source: Portaria 88/2024 [decreto] art. 15 n.º 2 (vigor 1900-01-01). Units literally covered by the four-hour
-presence rule: «fisioterapia, terapia da fala e saúde ocupacional» (no unit type "saúde ocupacional" exists). -/
+/-- Source: Portaria 88/2024 [decreto] art. 15 n.º 2 (vigor 1900-01-01). Only to compare: the units
+left if «saúde ocupacional» is taken as written (no unit type has that name). -/
 def art15CoversLiteral : Unit → Bool
   | .physiotherapy | .speechTherapy => true
   | _ => false
 
-/-- Source: Portaria 88/2024 [decreto] art. 15 n.º 2 (vigor 1900-01-01). Purposive reading: all three therapy
-units of n.º 1. -/
+/-- Source: Portaria 88/2024 [decreto] art. 15 n.º 2 (vigor 1900-01-01). The rule applied: all three
+therapy units of n.º 1 and of the heading. -/
 def art15CoversPurposive : Unit → Bool
   | .mfr => false
   | _ => true
@@ -362,9 +364,9 @@ def therapyPresenceOk (covers : Unit → Bool) (u : Unit) (hoursPerDay : Nat) (a
     Bool :=
   !covers u || (if absent then substituteQualified else 4 ≤ hoursPerDay)
 
-/-- Finding: read literally, an occupational-therapy unit with no head present passes art. 15 n.º 2, while the same
-facts fail for physiotherapy and speech therapy, and fail for occupational therapy under the purposive reading.
-(MFR units have their own rule in art. 14 n.º 3.) -/
+/-- Finding (writing error): n.º 2 says «saúde ocupacional» for «terapia ocupacional». Taken as
+written, the word would leave out the occupational-therapy units; the rule applies to them, as to
+physiotherapy and speech therapy. (MFR units have their own rule in art. 14 n.º 3.) -/
 theorem art15_literal_drops_occupational_therapy :
     therapyPresenceOk art15CoversLiteral .occupationalTherapy 0 false false = true ∧
     therapyPresenceOk art15CoversLiteral .physiotherapy 0 false false = false ∧

@@ -50,16 +50,22 @@ import Law.Common
   qualifies at every level. «igual ou superior» thresholds are inclusive, the binding cap is «não superior».
 
 ## Findings
-* Portaria 1513/2007 art. 3 n.º 4 «Quando não tenha ocorrido restituição nos termos do número anterior»: after
-  n.º 3 was inserted (exclusion of data-bearing objects, AO90 spelling «objetos», unlike the rest), the «número
-  anterior» is n.º 3, which provides no restitution at all. Read literally the condition is always met: the finder can
-  claim the object before the owner's one-year period of n.º 2 has run, and can claim data-bearing objects that
-  art. 2 n.º 3 and art. 4 n.º 5 keep away from him (`finder_claim_readings_differ`,
-  `finder_claim_literal_data_bearing`). Depends on reading «número anterior» literally rather than as n.º 2.
-* Portaria 1513/2007 art. 3 n.º 1 (documents claimable «até três meses, desde o dia do anúncio») vs art. 4 n.º 1
-  (sent to the issuer «Findo o prazo de três meses após a entrega»): when the announcement follows the delivery, the
-  documents leave the police while the holder's claim period is still running (`documents_sent_while_claimable`).
-  Depends on the announcement being a later event than the delivery (art. 2 n.º 2 makes them distinct steps).
+* Portaria 1513/2007 art. 3 n.º 4 has an outdated reference. It gives the object to the finder
+  «Quando não tenha ocorrido restituição nos termos do número anterior», but n.º 3 provides no
+  restitution: it only says «Ficam excluídos do número anterior os objetos que, pela sua natureza,
+  sejam suscetíveis de conter dados pessoais». The reference should be to n.º 2, by which objects
+  «podem ser reclamados durante um ano após a entrega». The text is that of Portaria 232/2025/1,
+  which is not in the DB; n.º 3 has the spelling «objetos», unlike n.ºs 2 and 4, a sign that it was
+  inserted then. The finder still has to wait for the year of n.º 2 (also in art. 2 n.º 2), and
+  cannot have data-bearing objects (art. 2 n.º 3, art. 4 n.º 5). `finder_claim_readings_differ` and
+  `finder_claim_literal_data_bearing` only show what the reference, taken as written, would change.
+* `documents_sent_while_claimable` (depends on the reading): by Portaria 1513/2007 art. 3 n.º 1
+  documents can be claimed «até três meses, desde o dia do anúncio de que foram achados», and by
+  art. 4 n.º 1 they go to the issuer «Findo o prazo de três meses após a entrega à PSP ou à GNR». If
+  the sending is counted from the delivery and the announcement is made later, the documents leave
+  the police while the holder can still claim them. If art. 2 n.º 6 rules («Tratando-se de
+  documentos, o prazo de depósito é o previsto no n.º 1 do artigo seguinte»), the deposit lasts
+  until the end of the period to claim, and the defect disappears. No paragraph says which.
 
 ## Notes (not findings)
 * Portaria 794-B/2007 art. 3: with the default scheduling (n.º 1), a party sending documents by post (n.º 4, 6 working
@@ -244,12 +250,16 @@ def finderEntitledIntended (k : FoundKind) (delivery d : Date) (restituted isRec
   k != .personalDocument && k != .dataBearing && !restituted && decide (addYears delivery 1 < d)
     && !isRecoveryStaff && !specialRegime
 
-/-- Source: Portaria 1513/2007 [decreto] art. 3 n.º 4 (vigor 2025-05-24). Finder's claim, literal reading («número anterior» = n.º 3, which restitutes nothing): only no restitution, n.º 5 and n.º 6 remain. -/
+/-- Source: Portaria 1513/2007 [decreto] art. 3 n.º 4 (vigor 2025-05-24). Only to compare: the
+finder's claim with the outdated reference taken as written («número anterior» = n.º 3, which
+restitutes nothing); only no restitution, n.º 5 and n.º 6 remain. -/
 def finderEntitledLiteral (k : FoundKind) (_delivery _d : Date) (restituted isRecoveryStaff
     specialRegime : Bool) : Bool :=
   k != .personalDocument && !restituted && !isRecoveryStaff && !specialRegime
 
-/-- On the day of delivery, while the owner's year runs, only the literal reading lets the finder take the object. -/
+/-- Finding (outdated reference): «número anterior» in n.º 4 should be n.º 2. Taken as written
+(n.º 3), it would let the finder take the object on the day of delivery; the rule is that of n.º 2,
+with the year of the owner. -/
 theorem finder_claim_readings_differ (t : Date) :
     finderEntitledLiteral .other t t false false false = true ∧
     finderEntitledIntended .other t t false false false = false := by
@@ -259,7 +269,8 @@ theorem finder_claim_readings_differ (t : Date) :
   have : decide (addYears t 1 < t) = false := decide_eq_false h
   simp [this]
 
-/-- Read literally, the finder can claim a data-bearing object, which art. 4 n.º 5 sends to destruction. -/
+/-- Finding (outdated reference, as the previous one): taken as written, n.º 4 would also reach
+data-bearing objects, which art. 2 n.º 3 and art. 4 n.º 5 keep from the finder. -/
 theorem finder_claim_literal_data_bearing (t d : Date) :
     finderEntitledLiteral .dataBearing t d false false false = true ∧
     finderEntitledIntended .dataBearing t d false false false = false := by
@@ -286,8 +297,10 @@ def destination (k : UnclaimedKind) (delivery unclaimedSince claimEnd : Date)
   | .dataBearing => if ofInterestToForce then .keptWithSecureWipe else .destroyBy (addYears claimEnd 1)
   | .other => if ofInterestToForce then .none else .annualAuction
 
-/-- Delivered 10 Jan 2025, announced 20 Jan 2025: on 15 Apr 2025 the document has already been sent to the issuer
-under art. 4 n.º 1 while the holder may still claim it under art. 3 n.º 1. -/
+/-- Finding (depends on the reading): delivered 10 Jan 2025 and announced 20 Jan 2025. If the three
+months of art. 4 n.º 1 run from the delivery, on 15 Apr 2025 the document has already been sent to
+the issuer while the holder can still claim it under art. 3 n.º 1. There is no defect if the deposit
+lasts for the period to claim (art. 2 n.º 6). -/
 theorem documents_sent_while_claimable :
     destination .officialNominative ⟨2025, 1, 10⟩ ⟨2025, 1, 10⟩ ⟨2025, 1, 10⟩ false false false
       = .issuerBy ⟨2025, 4, 10⟩ ∧

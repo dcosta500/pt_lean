@@ -42,7 +42,8 @@ import Law.Common
   only governs the default 5-day period of its n.º 2, so it is not applied here.
 * Judgment-laden conditions ("estritamente necessário", "força maior", "situação de vulnerabilidade",
   ANQEP authorisation, ...) are named `Bool` inputs.
-* Portaria 61/2022 art. 2: QNQ levels as `Nat`; "inferior"/"superior ao nível 5" read strictly.
+* Portaria 61/2022 art. 2: QNQ levels as `Nat`; «inferior» and «superior ao nível 5» are `<` and
+  `>`.
 * Portaria 62/2022 art. 7 n.º 8 b): "no mínimo, 28 horas ... das quais 16 horas são da componente
   letiva" read as ≥ 28 h in total and ≥ 16 h of teaching component (an "exactly 16" reading is
   possible; `teacherAllocationOk` is the permissive one).
@@ -78,15 +79,30 @@ import Law.Common
   not barred but art. 5 n.º 5 then caps the total at 0 — consistent, no gap.
 * Portaria 198/2022 art. 9 n.º 2: admission criteria are in the annex, not in this article.
 * Portaria 10/2023 art. 6 a) is limited by its own words to 2023; b) remains operative.
-* Portaria 126/2021 art. 5 n.º 2–6, 8–9 (what each database discloses, protocols) and Portaria
-  318-B/2023 art. 4 n.º 1 a)–e), h)–i), n.º 2–5 (portal contents) are descriptive; not encoded.
 
 ## Findings
-* Portaria 61/2022 art. 2 n.º 1/2: «nível de qualificação do QNQ inferior ao nível 5» / «superior ao
-  nível 5». A holder of exactly level 5 is outside both numbers (`rvcc_level5_excluded`), while a
-  holder of level 6+ seeking a professional qualification is eligible (`rvcc_level6_eligible`):
-  eligibility is not monotone in the level. Depends on reading "inferior"/"superior" strictly;
-  art. 1 and art. 4 (read) do not admit level-5 holders otherwise.
+* `rvcc_level5_excluded`, `rvcc_level6_eligible`: Portaria 61/2022 art. 2 leaves out the adult who
+  holds exactly level 5 of the QNQ. N.º 1 admits those «com nível de qualificação do QNQ inferior ao
+  nível 5», and n.º 2 those with a level «superior ao nível 5 que procurem obter uma qualificação
+  profissional». Both words exclude level 5 itself, and arts. 1, 3, 4 and 5 admit nobody by another
+  way. So the holder of level 6 who seeks a professional qualification can be a candidate, and the
+  holder of level 5 who seeks the same cannot.
+
+## Left out
+* Portaria 126/2021 art. 2 the purposes of n.º 1 a)-d) and n.ºs 4-5 (correction of data, access by
+  registration); art. 5 n.ºs 2-6 and 8-9 (what each database discloses, protocols).
+* Portaria 62/2022 art. 3 n.ºs 1, 3 and 4 (tasks, quality); art. 7 n.ºs 3-6 (tasks of each member;
+  n.º 2 is revoked); art. 9 n.ºs 1-4 (who can promote a centre, competence, tender); art. 11 n.º 3
+  (competence) and n.º 4 (upkeep of the archive).
+* Portaria 61/2022 art. 2 the relevant learning of n.º 1; art. 5 n.ºs 1 and 4 (path of the
+  candidate, incentive to go on); art. 6 n.ºs 1, 2 and 4 (guidance, flexible use); art. 11 n.ºs 1-3,
+  5-7 and 10 (kinds of certificate, content of the exams, videoconference); art. 13 n.ºs 1 and 4-6
+  (who trains and how, follow-up).
+* Portaria 167-B/2022 art. 2 n.º 3 (model contract); art. 3 n.ºs 1-5, 7 and 10-13 (content, review
+  and approval of the objectives); art. 4 n.º 1 and art. 5 n.ºs 1-3 (the prize follows the degree of
+  achievement, by the annex; procedure).
+* Portaria 198/2022 art. 9 n.ºs 1-2 (social assessment, criteria of the annex).
+* Portaria 318-B/2023 art. 4 n.º 1 a)-e), h) and i) and n.ºs 2-5 (contents of the portal).
 -/
 
 namespace Law.Acts.Varios.P2001
@@ -337,9 +353,13 @@ def rvccEligible (c : RvccCandidate) : Bool :=
   (decide (c.level < 5) || (decide (5 < c.level) && c.seeksProfessionalQual)) &&
   (decide (23 < c.age) || decide (3 ≤ c.yearsExperience) || c.anqepAuthorised)
 
+/-- Finding: neither n.º 1 («inferior ao nível 5») nor n.º 2 («superior ao nível 5») admits the
+holder of exactly level 5. -/
 theorem rvcc_level5_excluded (c : RvccCandidate) (h : c.level = 5) : rvccEligible c = false := by
   simp [rvccEligible, h]
 
+/-- Finding: with the same aim, level 6 is admitted and level 5 is not, even with experience and the
+authorisation of ANQEP. -/
 theorem rvcc_level6_eligible :
     rvccEligible ⟨30, 6, true, 0, false⟩ = true ∧ rvccEligible ⟨30, 5, true, 10, true⟩ = false := by
   decide

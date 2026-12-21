@@ -54,11 +54,14 @@ net results), 151/2021 (housing for homeless people, shared apartments), 35/2023
 * RIPSM art. 25 (n.ºs 1, 2 and 5) not read: coverage and preference are inputs.
 
 ## Findings
-* Portaria 408/2023 [anexo] art. 14 n.º 1 and Portaria 215/2023 [anexo] art. 13 n.º 1, factor Ts: the three
-  bands stop at 18 years of service ("entre 10 e 18 anos"); a candidate with more than 18 years gets no Ts
-  (`ts_undefined_above_18_years`), and nothing in the admission conditions (age ≤ 38 only) excludes such a
-  candidate (`admission_does_not_bound_service`). Depends on reading the bands as exhaustive (the natural fix
-  is to cap Ts at 20,00).
+* `ts_undefined_above_18_years`: the factor Ts has no bracket above 18 years of service. In Portaria
+  408/2023 [anexo] art. 14 n.º 1 and Portaria 215/2023 [anexo] art. 13 n.º 1 (texts of Portarias
+  74/2025/1 and 73/2025/1) the last one is «As classificações entre 18,01 e 20,00 valores são
+  atribuídas aos candidatos que tenham entre 10 e 18 anos de serviço efetivo». The admission
+  conditions limit the age (38 years), not the service, so the case can happen
+  (`admission_does_not_bound_service`). It does not follow that such a candidate has no Ts: it is
+  measured «numa escala de 10 a 20 valores», and 18 years already give the top of it. Only the
+  bracket is missing.
 
 ## Notes (not findings)
 * Ts: "até 6 anos" → up to 16,00, "entre 6 e 10 anos" → from 16,01. Exactly 6 years falls in both bands under an
@@ -531,9 +534,10 @@ example : admissionHearingDeadline (fun _ => false) ⟨2025, 3, 3⟩ = ⟨2025, 
 /-- Days in `y` years of service (365 days a year). -/
 def yearsD (y : Nat) : Nat := 365 * y
 
-/-- Source: Portaria 408/2023 [anexo] art. 14 n.º 1 (vigor 2025-03-04). Ts in hundredths, by interpolation on days
-of effective service: 10,00–16,00 up to 6 years, 16,01–18,00 between 6 and 10 years, 18,01–20,00 between 10 and 18
-years; `none` beyond 18 years. Source: Portaria 215/2023 [anexo] art. 13 n.º 1 (vigor 2025-03-04). Same scale. -/
+/-- Source: Portaria 408/2023 [anexo] art. 14 n.º 1 (vigor 2025-03-04). Ts in hundredths, by
+interpolation on days of effective service: 10,00–16,00 up to 6 years, 16,01–18,00 between 6 and 10
+years, 18,01–20,00 between 10 and 18 years; `none` marks the missing bracket beyond 18 years.
+Source: Portaria 215/2023 [anexo] art. 13 n.º 1 (vigor 2025-03-04). Same scale. -/
 def tsScore (days : Nat) : Option Nat :=
   if days ≤ yearsD 6 then some (1000 + roundDiv (600 * days) (yearsD 6))
   else if days ≤ yearsD 10 then some (1601 + roundDiv (199 * (days - yearsD 6)) (yearsD 4))
@@ -544,12 +548,15 @@ def tsScore (days : Nat) : Option Nat :=
 theorem ts_six_years_two_readings :
     tsScore (yearsD 6) = some 1600 ∧ 1601 + roundDiv (199 * 0) (yearsD 4) = 1601 := by decide
 
+/-- Finding (missing bracket): the text has no bracket above 18 years of service. The candidate is
+not left without a Ts, since 18 years already give the top of the scale (20,00). -/
 theorem ts_undefined_above_18_years (d : Nat) (h : yearsD 18 < d) : tsScore d = none := by
   unfold tsScore; unfold yearsD at *
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
-/-- The admission conditions bound only age, not service: a 38-year-old Navy sergeant with 19 years of service
-meets the status and age conditions, yet has no Ts. -/
+/-- Finding (missing bracket): the case can happen, because the admission conditions bound only age,
+not service. A 38-year-old Navy sergeant with 19 years of service meets the status and age
+conditions, and no bracket names that service. -/
 theorem admission_does_not_bound_service :
     let c : MilCandidate := ⟨.marinha, true, .sargento, true, false, false, true, 38, true⟩
     p408General c = .main ∧ p408Limited c = .main ∧ p215General c = true ∧ tsScore (yearsD 19) = none := by
