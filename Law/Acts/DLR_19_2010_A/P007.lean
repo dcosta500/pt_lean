@@ -40,7 +40,7 @@ infrastructure cooperation, lifted for joint contracts), 23 (rejection of suppor
   reference is wrong, the deadline is not lost: the nearest number with text is n.º 3, which sets
   the two notice periods of the agenda, and gives 10/6 days before the meeting. DRR 14/2014/A art. 8
   n.º 4 has the same words right after the agenda rule. `art47_proposal_readings_differ` compares
-  this with the two weaker readings: n.º 2 (convocation notice, 17/10 days) and no deadline. DLR
+  this with the two other readings: n.º 2 (convocation notice, 17/10 days) and no deadline. DLR
   12/2019/A, which gave art. 47 its wording, is not in the DB.
 
 ## Notes (not findings)
