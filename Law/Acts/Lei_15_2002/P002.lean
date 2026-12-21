@@ -626,7 +626,8 @@ def tempestiva101 (l : Leitura101) (palm : Nat) (inicio : Date) (atraso : Option
   | .n3Literal => decide (d ≤ rollUtil (toDays (fimBase101 inicio))) || (atraso.any (·.admite d))
   | .n2Contagem => decide (d ≤ transfer58 palm (fimBase101 inicio))
 
-/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01). Last day of the month once the
+/-- Source: Lei 15/2002 [anexo] art. 101 (vigor 2015-12-01); art. 59 n.º 4 (vigor 2015-12-01);
+art. 58 n.º 2 (vigor 2019-11-16), in the reading `n2Contagem`. Last day of the month once the
 `suspensos` days of artigo 59 n.º 4 are added, the end being moved as each reading of 58 says. -/
 def fimMes101 (l : Leitura101) (palm : Nat) (inicio : Date) (suspensos : Nat) : Nat :=
   match l with
