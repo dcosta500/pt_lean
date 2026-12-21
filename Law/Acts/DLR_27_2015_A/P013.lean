@@ -51,13 +51,16 @@ to subcontractors), 75 (modification grounds, 10/20/15/50 %, cumulation, publici
 * Art. 45: the regional simplified AD caps are 2,5× (works) and 3× (goods) the national art. 128 caps.
 
 ## Findings
-* `art75e_exceeds_art78`: art. 78 n.º 2 allows trabalhos a mais only while their cumulative price "não excede
-  20 % do preço contratual inicial", and n.º 4 sends anything beyond to a new procedure; yet art. 75 n.º 2 e)
-  ii) allows a modification of a works contract not advertised in the JOUE of up to (just under) 50 % of the
-  initial value. Any extra work between 20 % and 50 % fails art. 78 but passes art. 75 n.º 2 e). Depends on
-  reading 75 n.º 2 a)–e) as alternative grounds (as "c) Quando se verificarem as circunstâncias previstas nos
-  artigos 78.º e 79.º" suggests) and on extra works being a modification within art. 75. For works advertised
-  in the JOUE (15 %) there is no conflict (`art75e_joue_within_art78`).
+* `art75e_exceeds_art78` (depends on the reading): art. 78 n.º 2 allows trabalhos a mais only while
+  their cumulative price «não excede 20 % do preço contratual inicial», and n.º 4 sends anything
+  beyond to a new procedure; yet art. 75 n.º 2 e) ii) allows a modification of a works contract not
+  advertised in the JOUE of up to (just under) 50 % of the initial value. If extra works are a
+  modification within art. 75 and its alíneas a)–e) are alternative grounds (as «c) Quando se
+  verificarem as circunstâncias previstas nos artigos 78.º e 79.º» suggests), any extra work between
+  20 % and 50 % fails art. 78 but passes art. 75 n.º 2 e). If art. 78 is the special rule for
+  trabalhos a mais and prevails over the general rule of art. 75, the two limits govern different
+  objects and the defect disappears; no definition encodes that precedence. For works advertised in
+  the JOUE (15 %) there is no conflict in either reading (`art75e_joue_within_art78`).
 
 ## Left out
 Art. 24 n.ºs 3–5 (lot-combination options: procedural), art. 29 n.º 4 (list of admissible justifications),
@@ -470,8 +473,10 @@ partnership; otherwise a new procedure is required. -/
 def mayOrder (partnership : Bool) (P prev new : Nat) : Bool :=
   !partnership && decide (100 * (prev + new) ≤ 20 * P)
 
-/-- Finding: for works not advertised in the JOUE, any extra work strictly between 20 % and 50 % of the
-initial price is barred by art. 78 n.º 2 but allowed as a modification by art. 75 n.º 2 e) ii). -/
+/-- Finding (depends on the reading): for works not advertised in the JOUE, any extra work strictly
+between 20 % and 50 % of the initial price is barred by art. 78 n.º 2 but passes art. 75 n.º 2 e)
+ii). It is a defect if alínea e) also serves for trabalhos a mais, not if art. 78 prevails as the
+special rule. -/
 theorem art75e_exceeds_art78 (P m : Nat) (h1 : 20 * P < 100 * m) (h2 : 100 * m < 50 * P) :
     mayOrder false P 0 m = false ∧ modE .obras false true P [m] = true := by
   simp [mayOrder, modE, pct75, sumL]; omega

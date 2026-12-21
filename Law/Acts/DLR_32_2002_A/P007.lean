@@ -36,10 +36,14 @@ interest subsidies, direct-cooperation rates and the sanctions for missing schoo
   are organisational and are only cited where they condition a computable rule.
 
 ## Findings
-* Art. 35 n.º 1, read literally, leaves a municipality whose missing conservation is exactly 75 % of its school park
-  under no bar at all (`exact75_no_bar`), and a municipality with more missing conservation can be barred from fewer
-  kinds of contract than one with less (`more_failure_fewer_bars`: 10 % → indirect and direct barred, 80 % → only
-  collaboration barred). Depends on reading the percentage as the share where works are missing.
+* Art. 35 n.º 1 (depends on the reading): if the percentages of the three alíneas are the share of
+  the school park where conservation is missing, a municipality whose missing share is exactly 75 %
+  is under no bar at all (`exact75_no_bar`), and one with more missing conservation can be barred
+  from fewer kinds of contract than one with less (`more_failure_fewer_bars`: 10 % → indirect and
+  direct barred, 80 % → only collaboration barred). If the percentages of a) and b) are the share
+  already conserved, and that of c) the missing one, the gradation is coherent: more missing
+  conservation never means fewer bars, 75 % missing (25 % conserved) falls in b), and the defect
+  disappears. `barredByConservation` encodes the first reading; no definition encodes the second.
 
 ## Notes (not findings)
 * Art. 10 d) gives a rate only for "Grande reparação" of school buildings, while art. 4 n.º 1 d) (as amended, vigor
@@ -288,11 +292,15 @@ def contractAllowed (k : ContractKind) (parishSeat breach : Bool) (missingShare 
 def barCount (breach : Bool) (s : Nat) : Nat :=
   [ContractKind.indirect, .direct, .collaboration].countP (barredByConservation breach s ·)
 
-/-- Finding: in breach with exactly 75 % missing, no contract kind is barred. -/
+/-- Finding (depends on the reading): if the percentages of art. 35 n.º 1 are the missing share, a
+municipality in breach with exactly 75 % missing has no contract kind barred. If those of a) and b)
+are the share already conserved, b) bars it. -/
 theorem exact75_no_bar (k : ContractKind) : barredByConservation true 75000 k = false := by
   cases k <;> decide
 
-/-- Finding: more missing conservation can mean fewer bars (10 % → 2 kinds, 80 % → 1 kind). -/
+/-- Finding (depends on the reading): if the percentages of art. 35 n.º 1 are the missing share,
+more missing conservation can mean fewer bars (10 % → 2 kinds, 80 % → 1 kind). If those of a) and b)
+are the share already conserved, it never does. -/
 theorem more_failure_fewer_bars : barCount true 10000 = 2 ∧ barCount true 80000 = 1 := by decide
 
 /-- Without a breach no bar applies, whatever the share. -/

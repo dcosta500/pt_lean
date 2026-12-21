@@ -20,10 +20,11 @@ DLR 4/2021/M arts. 6 (curso de formação específico), 7 (probation and integra
   (arts. 26 n.º 1, 28 n.º 1 d)) are inputs counted in dias úteis, since the holiday calendar is outside the text.
 * Art. 15 n.º 2: the text does not say from when the 12 months run; read as the first 12 months of the mobility,
   comissão de serviço or licença sem remuneração (`monthsInSituation < 12`).
-* Art. 25 n.º 4: the formula is printed as «(AC*55%)+(EP*45%)/100» and «(Ant*25%)+(Ad*25%)+(Fc*35%)+(AvPerm*15%)/100».
-  The intended reading is a weighted sum (`score`); read with ordinary operator precedence only the last term is
-  divided by 100 (`scoreLiteral`). The two readings rank candidates differently (`art25_literal_reverses_ranking`):
-  see Findings.
+* Art. 25 n.º 4: the formula is printed as «(AC*55%)+(EP*45%)/100» and
+  «(Ant*25%)+(Ad*25%)+(Fc*35%)+(AvPerm*15%)/100». It is read as the weighted sum that its own
+  percentages give (`score`), which is the one `rankedBefore` uses. With ordinary operator
+  precedence only the last term would be divided by 100 (`scoreLiteral`); that form is kept only to
+  show the effect of the extra division (see Findings).
 * Art. 35 n.º 4 b): "inferior" is read as below the remuneration of the third position; for a licenciado whose
   remuneration is below the first position both a) and b) apply, and b) is applied as the special rule
   (`art35_ab_overlap`). Positions' amounts (anexos v and vi) are parameters.
@@ -39,9 +40,12 @@ DLR 4/2021/M arts. 6 (curso de formação específico), 7 (probation and integra
 * Art. 7 n.º 1 with art. 6 n.º 1: the probation lasts at least 12 months (`art7_probation_ge_12`).
 
 ## Findings
-* Art. 25 n.º 4, literal precedence of «(EP*45%)/100»: the interview counts 100 times less than intended and the
-  ranking can reverse (`art25_literal_reverses_ranking`). Depends on reading the printed formula with ordinary
-  precedence rather than as an evident typographical slip.
+* Art. 25 n.º 4: the printed formula has one division by 100 too many. The weights are already
+  percentages (55 % and 45 %; 25, 25, 35 and 15 % inside AC), and the «/100» falls only on the last
+  term. It is a writing error with no effect on the ranking: n.º 4 orders the candidates by the
+  weighting of the two methods, and the formula itself gives the weights.
+  `art25_literal_reverses_ranking` shows only what the division would do if it were applied to the
+  letter.
 
 ## Left out
 Art. 6 n.os 3 and 5, art. 17 n.º 1 (structure / regulation by portaria), art. 8 indemnity amount (art. 78 LTFP,
@@ -255,8 +259,9 @@ def rankedBefore (a b : Candidate) : Bool :=
 def candA : Candidate := ⟨10, 0, 0, false, 0, false, 0, 0, 0⟩
 def candB : Candidate := ⟨9, 0, 0, false, 20000, false, 0, 0, 0⟩
 
-/-- Finding: under the literal reading a candidate with one more year of seniority beats a candidate with the
-maximum interview grade (20), the opposite of the intended weighting. -/
+/-- What the extra division by 100 of art. 25 n.º 4 would do if applied to the letter: a candidate
+with one more year of seniority would beat a candidate with the maximum interview grade (20). The
+weights written in the formula exclude that reading; the finding is only the writing error. -/
 theorem art25_literal_reverses_ranking :
     score candA < score candB ∧ scoreLiteral candB < scoreLiteral candA := by decide
 

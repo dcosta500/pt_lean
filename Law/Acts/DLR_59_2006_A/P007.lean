@@ -73,12 +73,16 @@ import Law.Common
   date is a parameter.
 
 ## Findings
-* 25 g) «O edificado representa, pelo menos, 85% do valor de avaliação» is listed as a ground of *ineligibility*.
-  Read literally it excludes every dwelling whose building is at least 85 % of its valuation, e.g. any flat with no
-  own land, while dwellings where land is worth more than 15 % pass; this is the inverse of what a land-share limit
-  (cf. h), the 500 / 1 500 m² surrounding-area cap) would do, and it would exclude the controlled-cost flats that
-  art. 21 n.º 2 and 22 n.º 2 expressly allow to be bought. Theorem `art25_g_excludes_building_only`. Depends on reading
-  g) literally (no implied "não").
+* 25 g) (depends on the reading): «O edificado representa, pelo menos, 85% do valor de avaliação» is
+  listed as a ground of *ineligibility*. If it means what it says, it excludes every dwelling whose
+  building is at least 85 % of its valuation, e.g. any flat with no own land
+  (`art25_g_excludes_building_only`), while dwellings where land is worth more than 15 % pass; this
+  is the inverse of what a land-share limit (cf. h), the 500 / 1 500 m² surrounding-area cap) would
+  do, and it would exclude controlled-cost flats with no own land, which arts. 21 n.º 2 and 22 n.º 2
+  allow to be bought. If a «não» is missing from the alínea, it excludes the dwellings where the
+  building is worth less than 85 %, and the defect disappears. The DB has no act that corrects the
+  text and nothing to choose between the two. `art25g` encodes the first reading; no definition
+  encodes the second.
 
 ## Other theorems (no further findings)
 * `art12_limit_mono`, `art12_limit_plateau_4_5`: the annex III ceiling never decreases with household size, but a
@@ -87,6 +91,12 @@ import Law.Common
 * `art24_ab_implies_art12_ab`: conditions a)-b) for buying are stricter than those for building.
 * `art14_le_budget`, `art15_construction_shares_sum`, `art15_extension_phases_sum`, `art29_max_deadline`,
   `art31_cliff_at_ten_years`, `art4_young_couple_edge`.
+
+## Left out
+Art. 4 a) and f) to n) (definitions with no test of their own), art. 14 n.º 3 (revoked), art. 18 n.º
+1 d), e), f) and h) (works according to the project, cooperation with inspections, expense
+documents, use as own housing) and the notice to the authorities of art. 20 n.º 1, besides what the
+notes say of art. 31 n.os 5 and 6.
 -/
 
 namespace Law.Acts.DLR_59_2006_A.P007
@@ -495,7 +505,9 @@ def art25Eligible (d : Dwelling) : Bool :=
 theorem art25_f_literal_subsumed_by_d (d : Dwelling) (h : art25f d = true) : decide (d.annexVCap < d.price) = true := by
   unfold art25f at h; simp only [Bool.and_eq_true] at h; exact h.2
 
-/-- Finding: a dwelling whose whole valuation is the building (no land value) is never eligible. -/
+/-- Finding (depends on the reading): if art. 25 g) means what it says, a dwelling whose whole
+valuation is the building (no land value) is never eligible. If a «não» is missing from it, there is
+no such defect. -/
 theorem art25_g_excludes_building_only (d : Dwelling) (h0 : 0 ≤ d.valuation) (h : d.buildingValue = d.valuation) :
     art25Eligible d = false := by
   have : art25g d = true := by

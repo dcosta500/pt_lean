@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto Legislativo Regional n.º 28/2016/M (Madeira, teacher recruitment and mobility) — batch 007
 
-Articles formalized (context `decreto`): 5, 7, 11, 13, 16, 17, 18, 19, 27, 28, 30, 34, 36, 38, 42, 43, 44, 46, 48,
+## Articles formalized
+Context `decreto`: 5, 7, 11, 13, 16, 17, 18, 19, 27, 28, 30, 34, 36, 38, 42, 43, 44, 46, 48,
 51, 52. Nothing triaged (`results/triage/DLR_28_2016_M_007.jsonl` is empty).
 
 ## Modelling choices and readings
@@ -37,12 +38,16 @@ Articles formalized (context `decreto`): 5, 7, 11, 13, 16, 17, 18, 19, 27, 28, 3
 * Art. 52 n.º 2: "(3CP + 2C) / 5 … arredondado à milésima mais próxima", round half up.
 
 ## Findings
-* Service-time cutoff (art. 7 n.º 6 head, art. 52 n.º 3 vs art. 7 n.º 6 c), art. 11 n.º 1 b) i), art. 52 n.º 4 b) i)):
-  for a contest opened between 1 September and 31 December, the general cutoff is 31 August of the same year, while the
-  graduation formula of art. 11 counts days only up to 31 August of the previous year: `cutoffs_differ_autumn`; they
-  coincide for openings from January to August (`cutoffs_agree_before_september`). Read literally, in an autumn
-  contest an art. 52 n.º 3 candidate has up to one more year of service counted than an art. 11 candidate in the same
-  ranking. Depends on a contest opening in September–December (the act does not fix the opening date).
+* Service-time cutoff (depends on the reading and on the opening date): the head of art. 7 n.º 6 and
+  art. 52 n.º 3 count service up to «31 de agosto imediatamente anterior à data de abertura do
+  concurso»; art. 7 n.º 6 c), art. 11 n.º 1 b) i) and art. 52 n.º 4 b) i) up to 31 August «do ano
+  imediatamente anterior». If that «ano» is the calendar year, in a contest opened between 1
+  September and 31 December the first cutoff is 31 August of the same year and the second is that of
+  the previous year (`cutoffs_differ_autumn`), so an art. 52 n.º 3 candidate has up to one more year
+  of service counted than an art. 11 candidate in the same ranking. If it is the previous school
+  year, or if the contest opens from January to August (`cutoffs_agree_before_september`), the two
+  dates coincide and the defect disappears. The act does not fix the opening date.
+  `cutoffPreviousYear` encodes the calendar year; no definition encodes the school year.
 
 ## Notes (not findings)
 * Art. 46 n.º 1 (minimum 30 days) vs n.º 7 (a substitution contract lasts "pelo tempo necessário"): an early return
@@ -162,8 +167,9 @@ theorem cutoffs_agree_before_september (o : Date) (h : o.m < 9) :
     cutoffImmediatelyPreceding o = cutoffPreviousYear o := by
   simp [cutoffImmediatelyPreceding, cutoffPreviousYear]; omega
 
-/-- For an opening from September on (and a year ≥ 1), the general cutoff is one year later than the
-"ano imediatamente anterior" cutoff. Finding. -/
+/-- Finding (depends on the reading): for an opening from September on (and a year ≥ 1), the general
+cutoff is one year later than the «ano imediatamente anterior» cutoff, if that «ano» is the calendar
+year. If it is the school year, the two coincide. -/
 theorem cutoffs_differ_autumn (o : Date) (h : 9 ≤ o.m) (hy : 1 ≤ o.y) :
     cutoffPreviousYear o < cutoffImmediatelyPreceding o ∧
     (cutoffImmediatelyPreceding o).y = (cutoffPreviousYear o).y + 1 := by
@@ -737,7 +743,8 @@ the exemption. -/
 def graduation52n4 (academicMilli daysAfterExemption daysBefore : Nat) : Nat :=
   graduation academicMilli daysAfterExemption daysBefore
 
-/-- For an autumn opening the art. 52 n.º 3 window ends one year after the general-graduation window. -/
+/-- For an autumn opening the art. 52 n.º 3 window ends one year after the general-graduation
+window, if «ano imediatamente anterior» is the calendar year. -/
 theorem windows_differ_autumn (q : Nat) (o : Date) (h : 9 ≤ o.m) (hy : 1 ≤ o.y) :
     (art11Window q o).2 < (window52n3 o).2 := (cutoffs_differ_autumn o h hy).1
 

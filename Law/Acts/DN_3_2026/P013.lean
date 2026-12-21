@@ -49,13 +49,20 @@ Nothing triaged (the triage file is empty).
   special rule.
 
 ## Findings
-* `art19_b_implies_d`, `art19_c_implies_d`, `art19_c_exception_dead`, `art19_protective_not_monotone`: art. 19 n.º 2 d)
-  ("inferior a nível 3 em três ou mais disciplinas") covers every case of b) and c). Read literally, the exception of c)
-  ("exceto se duas delas forem Português/PLNM/PL2 e Matemática e nelas tiver obtido classificação de nível 2") is dead:
-  such a student is still excluded under d). Read so that the exception survives ("sem prejuízo"), the rule is not
-  monotone: a student with Português 2, Matemática 2 and one other subject at 2 is excluded (d), while a student with
-  the same grades and a second other subject at 2 (strictly worse) is admitted as internal. Either reading shows a
-  drafting error in the list of conditions.
+* `art19_b_implies_d`, `art19_c_implies_d`, `art19_c_exception_dead`,
+  `art19_protective_not_monotone` (depends on the reading): art. 19 n.º 2 d) («inferior a nível 3 em
+  três ou mais disciplinas, sem prejuízo do referido nas alíneas anteriores») covers, by its words,
+  every case of b) and c).
+  - If d) is an independent ground (`excludedLiteral`), the exception of c) («exceto se duas delas
+    forem Português/PLNM/PL2 e Matemática e nelas tiver obtido classificação de nível 2») is dead:
+    such a student is still excluded under d).
+  - If the exception of c) also carves out of d) (`excludedProtective`), the rule is not monotone: a
+    student with Português 2, Matemática 2 and one other subject at 2 is excluded (d), while a
+    student with the same grades and a second other subject at 2 (strictly worse) is admitted as
+    internal.
+  - If b) governs whoever has exactly three such subjects, c) exactly four and d) only the others,
+    as the «sem prejuízo» allows, the exception of c) has effect, both students above are admitted,
+    and the defect disappears. No definition encodes this third reading.
 
 ## Notes (not findings)
 * Art. 45 n.º 6 refers to "alínea c) do n.º 6 do artigo 19.º"; art. 19 n.º 6 has no alíneas. The intended students
@@ -183,9 +190,11 @@ def componentAbsence19 (justified : Bool) : Bool × Bool := (justified, false)
 /-- Source: DN 3/2026 [anexo] art. 19 n.º 10 (vigor 1900-01-01). In phase 2: the subjects whose final grade is below level 3. -/
 def phase2Subjects19 (finals : List Nat) : List Nat := finals.filter (· < 3)
 
+/-- By its words, art. 19 n.º 2 d) covers every case of b). -/
 theorem art19_b_implies_d (g : Grades19) (h : cond19b g = true) : cond19d g = true := by
   simp [cond19b, cond19d] at *; omega
 
+/-- By its words, art. 19 n.º 2 d) covers every case of c). -/
 theorem art19_c_implies_d (g : Grades19) (h : cond19c g = true) : cond19d g = true := by
   simp [cond19c, cond19d] at *; omega
 
@@ -197,10 +206,13 @@ theorem art19_literal_reduces (g : Grades19) : excludedLiteral g = (cond19a g ||
     | (have := art19_b_implies_d g hb; simp_all)
     | (have := art19_c_implies_d g hc; simp_all)
 
-/-- The exception of c) never helps under the literal reading. -/
+/-- Finding (depends on the reading): if art. 19 n.º 2 d) is an independent ground, the exception of
+c) never helps. If d) leaves the cases of exactly three and four subjects to b) and c), it does. -/
 theorem art19_c_exception_dead : excludedLiteral ⟨2, 2, [2, 2, 4]⟩ = true := by decide
 
-/-- Under the protective reading a pointwise worse student is admitted while a better one is excluded. -/
+/-- Finding (depends on the reading): if the exception of c) carves out of d) and d) still covers
+three subjects, a pointwise worse student is admitted while a better one is excluded. If b) alone
+governs exactly three subjects, both are admitted. -/
 theorem art19_protective_not_monotone :
     excludedProtective ⟨2, 2, [2, 4, 4]⟩ = true ∧ excludedProtective ⟨2, 2, [2, 2, 4]⟩ = false := by decide
 
