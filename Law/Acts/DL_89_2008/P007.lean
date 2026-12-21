@@ -207,8 +207,8 @@ theorem crisis_gpl_no_spec (s : CrisisState) (h : dlSpecsDisapplied s = true) (f
     (hf : f = .gpl ∨ f = .gplCarburante) : applicableRegime s f = .none := by
   rcases hf with rfl | rfl <;> simp [applicableRegime, h]
 
-/-- Under that same reading petrol and gas oil have no specification while no portaria is in force.
--/
+/-- Under that same reading petrol and gas oil have no specification while no portaria is in
+force. -/
 theorem crisis_no_portaria_no_spec (s : CrisisState) (h : dlSpecsDisapplied s = true)
     (hp : s.portariaInForce = false) (f : Fuel) : applicableRegime s f = .none := by
   simp [applicableRegime, h, hp]
