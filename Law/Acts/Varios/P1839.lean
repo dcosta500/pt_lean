@@ -49,12 +49,15 @@ Triaged: DL 263-A/2007 art. 28 (`superseded`, transitional rules expired on 2007
   (area under 2000 m² or microempresa).
 
 ## Findings
-* `urgent_conditions_unsatisfiable`: DL 107/2012 art. 6 n.º 1 requires compliance with the conditions of a
-  conditioned opinion «antes do início do procedimento de contratação», but for urgent procurement (art. 3 n.º 4)
-  the information reaches AMA only after the procedure has started and the 15-day period of art. 6 n.º 2 runs
-  «da comunicação prevista no n.º 4 do artigo 3.º». Read literally, the opinion is always issued after the start,
-  so a conditioned opinion in an urgent case can never be complied with in time. Depends on reading n.º 1's
-  "antes do início" as applying to the urgent branch too (the text makes no adaptation).
+* `urgent_conditions_unsatisfiable` (depends on the reading): by DL 107/2012 art. 6 n.º 1 the
+  conditions of a conditioned opinion are met «antes do início do procedimento de contratação». In
+  urgent procurement the information reaches AMA only «no prazo de 30 dias após o início do
+  procedimento de contratação» (art. 3 n.º 4), and the 15 days for the opinion run from that
+  communication (art. 6 n.º 2). If n.º 1 applies as it stands to the urgent case, the opinion comes
+  after the start and its conditions can never be met in time. If «antes do início» is only for the
+  procedure that has not started when the opinion is given, the conditions of an urgent one are met
+  afterwards and the defect disappears. No paragraph adapts n.º 1 to the urgent case; n.º 2 adapts
+  only the period («consoante o caso»).
 
 ## Notes (not findings)
 * DLR 2/2001/M art. 2: the reduced SME and startup rates are exactly 70 % of the national ones
@@ -507,13 +510,16 @@ theorem eligibility_within_opinion_window (info answer s : Nat) (h : eligibility
     answer ≤ opinionDeadline info s := by
   simp [eligibilityTimely, opinionDeadline] at *; omega
 
-/-- Source: DL 107/2012 [decreto] art. 6 n.º 1 (vigor 2026-05-01). Conditions of a conditioned opinion must be
-complied with before the procedure starts. -/
+/-- Source: DL 107/2012 [decreto] art. 6 n.º 1 (vigor 2026-05-01). Conditions of a conditioned
+opinion must be complied with before the procedure starts; applied as it stands also to urgent
+procurement (the other reading is in Findings). -/
 def conditionsInTime (opinionDay compliedDay procedureStart : Nat) : Bool :=
   opinionDay ≤ compliedDay && compliedDay < procedureStart
 
-/-- FINDING: in the urgent branch the information (hence the opinion) comes after the procedure started, so the
-conditions of a conditioned opinion can never be complied with "antes do início do procedimento". -/
+/-- Finding (depends on the reading): if art. 6 n.º 1 applies as it stands to urgent procurement,
+the information (hence the opinion) comes after the start and the conditions can never be met «antes
+do início do procedimento de contratação». There is no defect if that limit is only for procedures
+not yet started. -/
 theorem urgent_conditions_unsatisfiable (start info opinionDay complied : Nat)
     (hinfo : informationTimely true start info = true) (hop : info ≤ opinionDay) :
     conditionsInTime opinionDay complied start = false := by

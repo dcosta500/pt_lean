@@ -39,6 +39,8 @@ Triaged (organisational): DL 131/2008 art. 26; DL 124/2011 arts. 10, 11, 12.
   current three-year term; without a timely opposition the protocol renews.
 * Portaria 322/2021 art. 9 n.º 1 b): "entre os 18 e os 50 anos" read inclusively; age is in completed years at the
   date of assessment (a parameter).
+* Portaria 322/2021 art. 9 n.º 1 d): `art9Eligible` takes ii) and iii) as cumulative for whoever is
+  in both cohorts; `art9SchoolingIIFirst` is another reading (see Findings).
 * Portaria 322/2021 art. 10 n.º 2 is applied per EIP (`5·min(m, f) ≥ 2·(m + f)`).
 * Portaria 322/2021 art. 14 n.º 3: "adicional de 25 % sobre a remuneração de base" = 25 % of the TRU-level-6 amount
   (a parameter). Amounts are kept exact in units of 10⁻⁵ cent.
@@ -49,13 +51,15 @@ Triaged (organisational): DL 131/2008 art. 26; DL 124/2011 arts. 10, 11, 12.
 * Judgement facts (fundamentação, aptidão, "período adequado", "mérito") are `Bool` inputs.
 
 ## Findings
-* Portaria 322/2021 [corpo] art. 9 n.º 1 d) ii) and iii): ii) requires the «9.º ano de escolaridade, para os
-  nascidos entre 1 de janeiro de 1981 e 31 de dezembro de 2002», while iii) requires the «12.º ano ... para os
-  nascidos a partir de 1 de janeiro de 1995». The two birth-date ranges overlap for 1995-2002, so a candidate born
-  in 1998 with the 9.º ano satisfies ii) and fails iii) (`art9_ii_iii_overlap`); the cumulative reading and the
-  "ii) governs its own cohort" reading give opposite eligibility for that candidate (`art9_readings_differ`), and the
-  cohort is within the 18-50 age window today (`art9_overlap_cohort_reachable`). Depends on reading the birth ranges
-  in the parentheses as operative (they are the only text saying which regime applies to whom).
+* `art9_ii_iii_overlap`, `art9_readings_differ`, `art9_overlap_cohort_reachable` (depend on the
+  reading): Portaria 322/2021 art. 9 n.º 1 d) asks for the «escolaridade mínima obrigatória» of
+  three acts. By ii) it is the «9.º ano de escolaridade, para os nascidos entre 1 de janeiro de 1981
+  e 31 de dezembro de 2002»; by iii) it is the «12.º ano de escolaridade», also «para os nascidos a
+  partir de 1 de janeiro de 1995». Those born from 1995 to 2002, now within the 18-50 age window,
+  are in both. If both apply to them, the two points give different requirements for the same
+  person: a candidate born in 1998 with the 9.º ano satisfies ii), fails iii) and is refused. If
+  only one applies, there is one requirement and the defect disappears: the 9.º ano if ii) governs
+  its whole cohort, the 12.º ano if the later Lei 85/2009 of iii) prevails. No paragraph says which.
 
 ## Notes (not findings)
 * Portaria 322/2021 art. 9 n.º 1 d) says nothing for those born before 1967, but with the 50-year age limit no such
@@ -212,7 +216,7 @@ def art9SchoolingCumulative (a : EIPApplicant) : Bool :=
   (!art9CohortII a.birth || decide (9 ≤ a.schoolingYears)) &&
   (!art9CohortIII a || decide (12 ≤ a.schoolingYears))
 
-/-- Alternative reading: ii) governs its own birth cohort, iii) only those outside it. -/
+/-- Another reading: ii) governs its own birth cohort, iii) only those outside it. -/
 def art9SchoolingIIFirst (a : EIPApplicant) : Bool :=
   if art9CohortI a.birth then decide (6 ≤ a.schoolingYears)
   else if art9CohortII a.birth then decide (9 ≤ a.schoolingYears)
@@ -232,16 +236,18 @@ def art9Witness : EIPApplicant :=
   { inActiveQuadro := true, career := .bombeiroVoluntario, age := 28, fit := true,
     birth := ⟨1998, 6, 1⟩, schoolingYears := 9, lei85Enrolled := false }
 
-/-- Finding: ii) and iii) both cover the 1998 cohort and give different schooling requirements. -/
+/-- Finding (depends on the reading): ii) and iii) both name the 1998 cohort, with different
+schooling requirements. There is no defect if only one of them applies to it. -/
 theorem art9_ii_iii_overlap :
     art9CohortII art9Witness.birth = true ∧ art9CohortIII art9Witness = true ∧
     9 ≤ art9Witness.schoolingYears ∧ ¬ 12 ≤ art9Witness.schoolingYears := by decide
 
-/-- The two readings give opposite eligibility for the same candidate. -/
+/-- The candidate fails if ii) and iii) are cumulative and passes if ii) governs its own cohort. -/
 theorem art9_readings_differ :
     art9SchoolingCumulative art9Witness = false ∧ art9SchoolingIIFirst art9Witness = true := by decide
 
-/-- The overlap cohort is within the 18-50 window at the DB snapshot date. -/
+/-- The overlap cohort is within the 18-50 window at the DB snapshot date; the candidate is refused
+in the cumulative reading, which `art9Eligible` uses. -/
 theorem art9_overlap_cohort_reachable :
     ageAt art9Witness.birth snapshot = 28 ∧ art9Eligible art9Witness = false := by decide
 

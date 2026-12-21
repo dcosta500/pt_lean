@@ -21,9 +21,6 @@ import Law.Common
   two hours), 4-A (accumulation up to 6 hours; requirements; hours over 35 paid as extraordinary), 6 (€750 monthly
   supplement; conditions; start month; continuation to the end of the school year), 7 (escalão by service time).
 
-Triaged: DL 86-A/2016 art. 2, DL 43/2019 art. 16, DL 41/2022 art. 12, DL 41/2023 [decreto] art. 47,
-DL 41/2023 [anexo] art. 13.
-
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). Base pay of the reference posts (vogal of the board,
   group C manager pay) is a parameter.
@@ -47,13 +44,14 @@ DL 41/2023 [anexo] art. 13.
   competence) are `Bool` inputs.
 
 ## Findings
-* DL 84/2017 [corpo] art. 6 n.º 1 g): eligibility of the art. 2 n.º 1 e) beneficiaries is confirmed only for
-  «entidades com a classificação portuguesa de atividades económicas principal '82300 ...'», while art. 2 n.º 1 e)
-  (vigor 2025-01-01) makes beneficiaries both '82300' and '79110 - Atividades das agências de viagem'. Requests are
-  analysed by the AT only «após confirmação da respetiva elegibilidade ... pelas seguintes entidades», and no entity
-  is listed for the '79110' travel agencies: read literally, their requests can never be analysed
-  (`art6_travel_agencies_no_confirmer`, `art6_beneficiary_without_confirmer`). Depends on reading the n.º 1 list of
-  confirming entities as exhaustive.
+* DL 84/2017 art. 6 n.º 1 does not say who confirms the eligibility of the travel agencies
+  (`art6_travel_agencies_no_confirmer`, `art6_beneficiary_without_confirmer`). Art. 2 n.º 1 e)
+  (vigor 2025-01-01) gives the restitution to the entities with main code '82300' «e '79110 -
+  Atividades das agências de viagem'», but the list of art. 6 n.º 1 (vigor 2022-12-22) was not
+  updated: g) names Turismo de Portugal, I. P., only for «'82300 - Organização de feiras, congressos
+  e outros eventos similares'». Their requests must still be analysed: art. 2 gives them the right,
+  and by DL 398/1998 (LGT), annex, art. 56 n.º 1, «A administração tributária está obrigada a
+  pronunciar-se sobre todos os assuntos da sua competência que lhe sejam apresentados».
 
 ## Notes (not findings)
 * DL 84/2017 art. 3 b) ii) is a cliff: an IPSS whose yearly ii) acquisitions reach €10 000,01 loses the restitution
@@ -66,6 +64,25 @@ DL 41/2023 [anexo] art. 13.
 * DL 43/2019 art. 15-A n.º 2 refers to the «parte final do n.º 1 do artigo 6.º», which indeed provides the fire vogal;
   the 5 regional + 1 fire vogais exhaust the six vogais (`art6_vogais_consistent`).
 * DL 41/2023 [anexo] art. 9 n.º 2 sets no cap on the number of extensions.
+
+## Left out
+* DL 86-A/2016 art. 10 n.os 1, 3 (types and forms of training); art. 12 n.os 1, 2, 3 (basis,
+  priorities and place of the training plan); art. 16 n.os 3, 4, 5 (who pays, effect on service,
+  content of the request) and 9 (the report, only an input of n.º 10); art. 30 n.º 2 (task of INA).
+* DL 84/2017 art. 5 n.os 2, 3 (monthly requests, list of supporting documents); art. 6 n.º 1 b)
+  (who confirms for the security forces: `confirmer` has one category for all of art. 2 n.º 1 a)),
+  n.º 2 (data shared with the ISS).
+* DL 43/2019 art. 6 n.os 2, 3, 4, 5, 6, 7 a) to z), 8 (titles, pay by reference to another act,
+  competences, meetings, delegation; 7 bb) to jj) are revoked); art. 15-A n.os 1, 2, 3, 5, 8, 12, 13
+  (structure, equivalence of posts, subsidiary law), n.º 10 as to the prior employment link.
+* DL 41/2022 art. 7 n.º 2 (competence).
+* DL 41/2023 [anexo] art. 8 n.os 1, 3, 7 (statutes, competences, pay by equivalence without a
+  figure); art. 9 n.os 1, 3 to 9 (appointment, tasks and allowances set by other acts).
+* DL 51/2024 art. 4 n.os 1, 6, 8, 9 (reference to the Estatuto, conversion of non-teaching hours on
+  request, platform, communication), 4 (revoked); art. 4-A n.os 4, 5, 6 (safeguard, platform);
+  art. 7 n.os 1, 4 (who may be hired, in-service qualification).
+* Triaged: DL 86-A/2016 art. 2, DL 41/2022 art. 12 (organisational); DL 43/2019 art. 16, DL 41/2023
+  [decreto] art. 47 (spent); DL 41/2023 [anexo] art. 13 (reference only).
 -/
 
 namespace Law.Acts.Varios.P1862
@@ -234,9 +251,9 @@ def confirmer : VatCat → Option Confirmer
   | .e82300 => some .turismoPortugal
   | .e79110 => none
 
-/-- Source: DL 84/2017 [corpo] art. 6 n.os 1, 4 (vigor 2022-12-22). The AT decides within 90 days after the
-eligibility confirmation; payment is suspended while the applicant's tax situation is not regularised. Returns the
-decision deadline (none if no confirmation is possible). -/
+/-- Source: DL 84/2017 [corpo] art. 6 n.os 1, 4 (vigor 2022-12-22). The AT decides within 90 days
+after the eligibility confirmation; payment is suspended while the applicant's tax situation is not
+regularised. Returns the decision deadline (none if n.º 1 names no confirming entity). -/
 def decisionDeadline (c : VatCat) (confirmedOn : Date) : Option Date :=
   (confirmer c).map fun _ => confirmedOn.addDays 90
 
@@ -250,9 +267,12 @@ restitutions in the following 90 days; the remainder is assessed. -/
 def correctionRemainder (owed offsetWithin90Days : Cents) : Cents :=
   if owed ≤ offsetWithin90Days then 0 else owed - offsetWithin90Days
 
+/-- Finding: art. 6 n.º 1 names no entity to confirm the eligibility of the travel agencies, so the
+90 days have no stated start. The AT must analyse their requests all the same. -/
 theorem art6_travel_agencies_no_confirmer :
     isAlineaE .e79110 = true ∧ decisionDeadline .e79110 ⟨2025, 1, 1⟩ = none := by decide
 
+/-- Finding: art. 2 n.º 1 e) has a beneficiary for which art. 6 n.º 1 names no confirming entity. -/
 theorem art6_beneficiary_without_confirmer :
     ∃ c, isAlineaE c = true ∧ confirmer c = none := ⟨.e79110, by decide⟩
 
