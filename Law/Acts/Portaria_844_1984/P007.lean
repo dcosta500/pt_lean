@@ -56,11 +56,16 @@ import Law.Prazos.Counting
 * 20 n.º 4 resolves the absence of a comissão consultiva for 26 n.º 1 (`opinionRequired`).
 
 ## Findings
-* 11 n.º 2 allows the written request "no decurso do mês de Junho", while 25 n.º 1 requires the notados to fill
-  their rubrics "nos primeiros 10 dias úteis do mês de Junho": a request made after the 10th dia útil of June is
-  timely but the notado's filling window is already closed (`late_june_request_after_filling_window`, shown with
-  the national calendar for 2026 and 1985). Depends on reading the request as what opens the extraordinary process
-  for the requester (11 n.º 2 "poderá ser solicitada").
+* 11 n.º 2 vs 25 n.º 1: depends on the reading. The extraordinary classification may be requested
+  «no decurso do mês de Junho de cada ano», while the notados fill in their rubrics «nos primeiros
+  10 dias úteis do mês de Junho».
+  - If the request (11 n.º 2 «poderá ser solicitada») is what opens the process for the requester, a
+    request made after the 10th dia útil is timely but the filling window is already closed
+    (`late_june_request_after_filling_window`, for a request on 30 June, with the national calendar
+    for 2026 and 1985).
+  - If 25 n.º 1 only orders the work of the notados, without closing the process to a later request,
+    the two periods belong to different acts and the defect disappears.
+  No article says which, nor what happens to a request made after the window.
 
 ## Left out
 Article 26 n.º 2 (recurso nos termos gerais: remission only); the contents of the October aviso beyond the
@@ -278,8 +283,9 @@ theorem extra_notado_deadline_ge (C : Law.Prazos.Cal) (y : Nat) :
     Date.toDays ⟨y, 5, 31⟩ + 10 ≤ extraNotadoDeadline C y :=
   Law.Prazos.addC_ge C.biz _ 10
 
-/-- Finding: a written request on 30 June is timely under 11 n.º 2, but the notados' filling window of 25 n.º 1
-has already closed (national calendar, 2026 and 1985). -/
+/-- Finding that depends on the reading: a written request on 30 June is timely under 11 n.º 2, but
+the notados' filling window of 25 n.º 1 has already closed (national calendar, 2026 and 1985). It is
+a defect only if the request opens the process; not if 25 n.º 1 only orders the notados' work. -/
 theorem late_june_request_after_filling_window :
     extraRequestTimely 2026 true ⟨2026, 6, 30⟩ = true ∧
     extraNotadoDeadline Law.Prazos.pt 2026 < Date.toDays ⟨2026, 6, 30⟩ ∧

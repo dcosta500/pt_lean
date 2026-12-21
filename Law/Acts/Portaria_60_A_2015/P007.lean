@@ -75,10 +75,15 @@ import Law.Prazos.Counting
   - If n.º 3 also holds for operations with a contracted level below 50 %, there are intermediate
     values: contracted 20 % and achieved 15 % gives 2,5 %. No defect. No theorem encodes this
     reading.
-* Art. 13 n.º 1 c) vs n.º 7: the 65 % IAS ceiling for persons with disabilities is reachable through the n.º 7 formula,
-  whose `Vb` is only 35 % or 50 % of the IAS, only if at least 169 (`Vb` = 50 %) or 242 (`Vb` = 35 %) hours a month
-  are attended, against the 130 hours at which the formula pays `Vb` (`disabled_ceiling_needs_169h`,
-  `disabled_ceiling_needs_242h`). Depends on reading the 35 % / 50 % list of n.º 7 as exhaustive.
+* Art. 13 n.º 1 c) vs n.º 7: depends on the reading. By c) the maximum «pode ascender a 65 % do IAS»
+  for persons with disabilities; n.º 7 defines «Vb = valor da bolsa (35 % ou 50 % do IAS,
+  consoante a situação do formando)».
+  - If the 35 % / 50 % list is closed for them too, the formula reaches the 65 % ceiling only from
+    169 (`Vb` = 50 %) or 242 (`Vb` = 35 %) hours a month, against the 130 hours at which it pays
+    `Vb` (`disabled_ceiling_needs_169h`, `disabled_ceiling_needs_242h`).
+  - If the list only describes the general cases, and `Vb` may itself go up to 65 % for these
+    trainees, the formula pays the 65 % at 130 hours (`vbp_at_130` holds for any `Vb`). No defect.
+  No paragraph of art. 13 chooses.
 
 ## Notes (not findings)
 * Art. 13 n.º 7 with `Vb` = 50 % exceeds the general 50 % ceiling of c) above 130 hours; c) caps it.
@@ -302,12 +307,14 @@ def bolsaFormacao (ias : Cents) (t : Trainee) (l : VbLevel) (nhf : Nat) : Cents 
 theorem vbp_at_130 (vb : Rate) : vbpRate 130 vb = vb := by
   unfold vbpRate; unfold Rate at *; omega
 
-/-- Finding: with `Vb` = 50 % the 65 % ceiling is reached only from 169 hours a month. -/
+/-- Finding that depends on the reading: with `Vb` = 50 % the 65 % ceiling is reached only from 169
+hours a month. If `Vb` may itself be 65 % for persons with disabilities, 130 hours are enough. -/
 theorem disabled_ceiling_needs_169h (nhf : Nat) :
     65000 ≤ vbpRate nhf (vbRate .p50) ↔ 169 ≤ nhf := by
   simp only [vbpRate, vbRate]; unfold Rate at *; omega
 
-/-- Finding: with `Vb` = 35 % the 65 % ceiling is reached only from 242 hours a month. -/
+/-- Finding that depends on the reading, as `disabled_ceiling_needs_169h`: with `Vb` = 35 % the 65 %
+ceiling is reached only from 242 hours a month. -/
 theorem disabled_ceiling_needs_242h (nhf : Nat) :
     65000 ≤ vbpRate nhf (vbRate .p35) ↔ 242 ≤ nhf := by
   simp only [vbpRate, vbRate]; unfold Rate at *; omega

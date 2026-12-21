@@ -35,11 +35,15 @@ force "no dia seguinte ao da sua publicação" ([decreto] art. 4), i.e. 2024-03-
 * Judgment calls are `Bool` inputs (`idoneidadeAffected`, "incumpram as regras de cogestão", …).
 
 ## Findings
-* `election_ban_readings`: anexo art. 10 n.º 10 bans "a representação constante do n.º 4" at the
-  election of the executive commission, but n.º 4 only says which representatives make up each
-  group; representation is regulated in n.ºs 7–8. Read literally, the ban has no object and proxy
-  voting under n.º 7 stays allowed at elections; read as "n.º 7" it is forbidden. The two readings
-  differ exactly on represented votes at election meetings.
+* `election_ban_readings`: anexo art. 10 n.º 10 bans «a representação constante do n.º 4» in the
+  meetings that elect the executive commission, but n.º 4 only says which representatives make up
+  each group; representation is regulated in n.os 7 and 8. The cross-reference is wrong in both
+  readings; its effect depends on the reading.
+  - If the ban is read by its words (n.º 4), it has no object, and proxy voting under n.º 7 stays
+    allowed at elections.
+  - If the ban refers to the representation of n.º 7, proxy voting is forbidden at elections, and
+    only the wrong number remains.
+  The two readings differ exactly on represented votes at election meetings.
 
 ## Notes (not findings)
 * `pesca_veto`, `pesca_alone_insufficient`, `bloc_minimal`: with 51 % the fishing group can block any
@@ -240,7 +244,9 @@ def representedVoteAdmitted (r : Reading) (electionMeeting : Bool) (p : Proxy) :
   | .literal => true
   | .intended => !(electionMeeting && p != .none)
 
-/-- Finding: the two readings of art. 10 n.º 10 differ exactly on represented votes at elections. -/
+/-- Finding that depends on the reading: the two readings of art. 10 n.º 10 differ exactly on
+represented votes at elections. The reference to n.º 4 is wrong in both; the ban loses its object
+only in the literal one. -/
 theorem election_ban_readings (e : Bool) (p : Proxy) :
     representedVoteAdmitted .literal e p ≠ representedVoteAdmitted .intended e p ↔
       (e = true ∧ p ≠ .none) := by
