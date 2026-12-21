@@ -51,13 +51,19 @@ import Law.Prazos.Counting
 * 155 and 167 a): periods in years are added as months via `Law.Prazos.addMonths` (CC 279 c) convention).
 
 ## Findings
-* `step_vs_cap_conflict`: 141 n.º 6 «Às operações enquadradas na STEP pode ser aplicada uma taxa de até 100 %» has
-  no condition, while n.º 3 says «O apoio total atribuído a cada empresa não pode exceder» 80 % (investigação
-  industrial) / 60 % (desenvolvimento experimental), and n.º 4 makes even the 85 % ENESII rate depend on showing
-  the support is not State aid. For a company activity, or an ENESII that cannot make that showing, in a STEP
-  operation the article gives two maxima (100 % vs ≤ 80 %, or 100 % vs no rate). Art. 164 n.º 4, the same pattern
-  in Secção III, ties the STEP 100 % to the non-aid condition («caso se verifiquem as condições previstas no
-  n.º 2»); art. 141 n.º 6 does not.
+* `step_vs_cap_conflict`: depends on the reading. By 141 n.º 6 «Às operações enquadradas na STEP
+  pode ser aplicada uma taxa de até 100 %», with no condition. By n.º 3 «O apoio total atribuído a
+  cada empresa não pode exceder» 80 % (investigação industrial) or 60 % (desenvolvimento
+  experimental), and n.º 4 makes even the 85 % rate of the ENESII depend on showing that the support
+  is not State aid.
+  - n.ºs 3 and 4 also apply to STEP operations: for a company activity, or an ENESII that cannot
+    make that showing, the article gives two maxima (100 % against at most 80 %, or 100 % against no
+    rate);
+  - n.º 6 is the special rule for STEP operations and sets n.ºs 3 and 4 aside: the maximum is
+    100 %. No defect.
+  The article does not say which. Art. 164 n.º 4, the same pattern in Secção III, ties the STEP
+  100 % to the non-aid condition («caso se verifiquem as condições previstas no n.º 2»); art. 141
+  n.º 6 does not.
 
 ## Notes (not findings)
 * 128 k) and 167 b) state the same climate-resilience obligation (128 k) in the past tense «asseguraram»); 167 b) is
@@ -65,8 +71,9 @@ import Law.Prazos.Counting
 * 118 n.º 7 (more favourable regime in another EU country) and n.º 5 (remission to the avisos) are not decidable.
 
 ## Left out
-128 a)-c), e), f), h), j) (judgment or remissions), 133 n.º 1-4, 6, 10, 11 (avisos define the thresholds and
-bonuses), 126 n.º 1 (remission to the avisos and Reg. 2021/1060). Art. 157 (objectives) is triaged.
+118 n.º 5 and 7 (see the notes), 128 a)-c), e), f), h), j) (judgment or remissions), 133 n.º 1-4,
+6, 10, 11 (avisos define the thresholds and bonuses), 126 n.º 1 (remission to the avisos and Reg.
+2021/1060). Art. 157 (objectives) is triaged.
 -/
 
 namespace Law.Acts.Portaria_103_A_2023.P021
@@ -76,7 +83,7 @@ open Law Law.Prazos
 /-! ## Article 118 — regime contratual de investimento -/
 
 /-- The three incentive systems with RCI typologies (art. 2 n.º 1 a), b), d) of the regulation). -/
-inductive System | competitividade | investigacao | transicao
+inductive SistemaIncentivos | competitividade | investigacao | transicao
   deriving DecidableEq, Repr
 
 /-- Typologies of intervention named in art. 118 n.º 1, plus every other typology. -/
@@ -85,7 +92,7 @@ inductive Typology | inovacaoProdutiva | idEmpresarial | descarbonizacao | renov
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 118 n.º 1 (vigor 2025-12-05). Typologies that may enter the RCI and
 the system each belongs to; any other typology cannot. -/
-def rciSystem : Typology → Option System
+def rciSistema : Typology → Option SistemaIncentivos
   | .inovacaoProdutiva => some .competitividade
   | .idEmpresarial => some .investigacao
   | .descarbonizacao => some .transicao
@@ -94,28 +101,28 @@ def rciSystem : Typology → Option System
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 118 n.º 3 a), b), c) (vigor 2025-12-05). Minimum total eligible cost
 (cents): 10 M€ for SI I&D, 25 M€ for SI Competitividade Empresarial and SI Transição Climática e Energética. -/
-def rciThreshold : System → Cents
+def rciThreshold : SistemaIncentivos → Cents
   | .investigacao => 1000000000
   | .competitividade => 2500000000
   | .transicao => 2500000000
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 118 n.º 3 (vigor 2025-12-05). "Interesse especial": cost at or above
 the system's threshold and the structuring effect described in the alínea (`structuring`, a judgment). -/
-def specialInterest (s : System) (cost : Cents) (structuring : Bool) : Bool :=
+def specialInterest (s : SistemaIncentivos) (cost : Cents) (structuring : Bool) : Bool :=
   decide (rciThreshold s ≤ cost) && structuring
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 118 n.º 1, 3 e 4 (vigor 2025-12-05). An operation may enter the RCI if
 its typology is listed in n.º 1 and either it is of special interest (n.º 3) or its strategic interest is recognised
 by joint despacho (n.º 4), "independentemente do seu custo total elegível". -/
 def rciEligible (t : Typology) (cost : Cents) (structuring despacho : Bool) : Bool :=
-  match rciSystem t with
+  match rciSistema t with
   | none => false
   | some s => specialInterest s cost structuring || despacho
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 118 n.º 4 (vigor 2025-12-05). Rejected literal reading of n.º 4: the
 despacho route only for operations "não atingindo os limiares". -/
 def rciEligibleLiteral (t : Typology) (cost : Cents) (structuring despacho : Bool) : Bool :=
-  match rciSystem t with
+  match rciSistema t with
   | none => false
   | some s => specialInterest s cost structuring || (decide (cost < rciThreshold s) && despacho)
 
@@ -129,7 +136,7 @@ theorem literal_n4_not_monotone :
 theorem rci_mono (t : Typology) (c c' : Cents) (st d : Bool) (h : c ≤ c')
     (he : rciEligible t c st d = true) : rciEligible t c' st d = true := by
   unfold rciEligible specialInterest at *
-  cases hs : rciSystem t with
+  cases hs : rciSistema t with
   | none => simp [hs] at he
   | some s =>
     simp only [hs, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at he ⊢
@@ -307,8 +314,10 @@ theorem cap_binds_iff (s : Size) (a : Activity) :
       (a = .industrialResearch ∧ (s = .micro ∨ s = .small)) := by
   cases s <;> cases a <;> decide
 
-/-- Finding: for every company activity n.º 6 allows a rate above the n.º 3 ceiling (by at least 20 p.p.), and
-for an ENESII without the n.º 4 showing it allows 100 % where n.º 1/4 give none. -/
+/-- Finding that depends on the reading: if n.ºs 3 and 4 also apply to STEP operations, for every
+company activity n.º 6 allows a rate above the n.º 3 ceiling (by at least 20 p.p.), and for an
+ENESII without the n.º 4 showing it allows 100 % where n.ºs 1 and 4 give none. No defect if n.º 6 is
+the special rule for STEP operations. -/
 theorem step_vs_cap_conflict (s : Size) (a : Activity) :
     companyMax141 s a + 20000 ≤ stepMax141 ∧ cap141 a < stepMax141 ∧ enesiiMax141 false = none := by
   cases s <;> cases a <;> decide
