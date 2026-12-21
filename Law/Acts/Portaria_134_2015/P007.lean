@@ -53,9 +53,8 @@ import Law.Prazos.Counting
 
 ## Findings
 * `art23_exactly500_not_relevant_scale`: depends on the reading. For operation 8.1.4, art. 3 n.º 1
-  m)
-  defines the relevant territorial scale by affected areas «superiores a 500 ha», while art. 23 n.º
-  1 a) requires areas «iguais ou superiores a 500 ha».
+  m) defines the relevant territorial scale by affected areas «superiores a 500 ha», while art. 23
+  n.º 1 a) requires areas «iguais ou superiores a 500 ha».
   - If the typologies of art. 21, to which art. 23 refers, require the scale defined in art. 3 m),
     an affected area of exactly 500 ha (with an intervention below 750 ha) meets art. 23 a) but is
     not of relevant scale: it falls between the definition and the support.

@@ -102,7 +102,7 @@ inductive PenaltyTarget
   deriving DecidableEq, Repr
 
 /-- Source: Portaria 172/2013 [decreto] art. 4 n.º 5 (vigor 1900-01-01). Mapping by the letter of
-the reference: alínea a) -> Cdf, alínea b) -> monthly coefficients. The CMEC plants, whom the text
+the reference: alínea a) -> Cdf, alínea b) -> monthly coefficients. The CMEC plants, which the text
 means by b), are now in c). -/
 def delayPenaltyTarget : Category → PenaltyTarget
   | .aGuarantee => .finalCoefficient
@@ -439,7 +439,7 @@ def art13ReplyTimely (communicationDay replyDay : Nat) : Bool :=
 
 /-- Source: Portaria 172/2013 [decreto] art. 14 (vigor 1900-01-01). Prior hearing, by the letter of
 the reference: before the Portaria 251/2012 report for alínea a), before the DL 240/2004
-monthly-coefficient elements for alínea b). The CMEC plants, whom the text means by b), are now in
+monthly-coefficient elements for alínea b). The CMEC plants, which the text means by b), are now in
 c). -/
 def hearingRequired : Category → Bool
   | .aGuarantee => true

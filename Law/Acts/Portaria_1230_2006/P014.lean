@@ -114,8 +114,7 @@ theorem two_average_applicants_overdraw (dn : Cents) (u p : Rate) (hu : 0 < u) (
   omega
 
 /-- Finding: the «+ Equação 2» at the end of Eq. 1 is an addend too many; keeping it would add Eq. 2
-twice. By the
-definition of RDN, Eq. 2 counts once in the base value (`valorBase`). -/
+twice. By the definition of RDN, Eq. 2 counts once in the base value (`valorBase`). -/
 theorem literal_valor_base_double_counts_eq2 (e1 e2 : Int) :
     valorBaseLiteral e1 e2 - valorBase e1 e2 = e2 := by
   simp only [valorBaseLiteral, eq1Literal, valorBase]; omega

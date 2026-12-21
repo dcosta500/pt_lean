@@ -54,8 +54,7 @@ Triaged: none.
     applies to profitable events. No defect.
 * `revisao_lacuna_no_minimo` (17 n.º 5 b)): i) covers registered stays «superior ao limite mínimo de
   dormidas» and ii) «Inferior ao limite mínimo de dormidas», so neither includes the exact minimum
-  of
-  50. Only the two sub-items leave the value out: the body of n.º 5 orders that «será revisto o
+  (50). Only the two sub-items leave the value out: the body of n.º 5 orders that «será revisto o
   valor do apoio financeiro», and the matrix of 11 n.º 4 («De 50 a 299») gives a value for 50 stays.
   The result `.mantido` for 50 stays is the output of the model, not an effect of the text.
 * 11 n.º 7: «Ao apoio financeiro apurado nos termos do número anterior acrescem as seguintes
@@ -423,7 +422,7 @@ in the order of the words: total cost minus the sum of revenues (ticketing, broa
 sponsorship, other financial support). -/
 def receitaLiquidaLiteral (custoTotal receitas : Cents) : Cents := custoTotal - receitas
 
-/-- The other reading of art. 17 n.º 4: revenue minus cost, as «receita líquida positiva» indicates.
+/-- The other reading of art. 17 n.º 4, revenue minus cost: «receita líquida positiva» suggests it.
 -/
 def receitaLiquidaEconomica (custoTotal receitas : Cents) : Cents := receitas - custoTotal
 
