@@ -38,11 +38,12 @@ import Law.Common
 * Anexo V 5 n.º 2 a) points to «artigo 4.º-A», which is not in this batch; the offence is taken as stated.
 
 ## Findings
-* Anexo IV 5 n.º 1 a)/b) give the clearance for a toldo on a footway «de largura superior a 2 m» (0,80 m) and «inferior
-  a 2 m» (0,40 m); a footway of exactly 2 m has no clearance rule (`toldo_lacuna_2m`). Anexo IV 16 n.º 1 a)/b) repeat
-  the pattern at 1,20 m for advertising supports (`suporte_lacuna_120`); n.º 2 only covers ≤ 1 m. Depends on reading
-  «superior»/«inferior» strictly, as their ordinary meaning (elsewhere the annex says «igual ou superior» when it means
-  it, e.g. 11 n.º 2).
+* Anexo IV 5 n.º 1 a)/b) give the clearance for a toldo on a footway «de largura superior a 2 m»
+  (0,80 m) and «inferior a 2 m» (0,40 m); a footway of exactly 2 m has no clearance rule
+  (`toldo_lacuna_2m`). Anexo IV 16 n.º 1 a)/b) repeat the pattern at 1,20 m for advertising supports
+  (`suporte_lacuna_120`); n.º 2 only covers ≤ 1 m. Both words leave out the exact width, and the
+  annex says «igual ou superior» when it means to include it (e.g. 11 n.º 2). The annex applies only
+  where the municipality neither sets its own criteria nor forbids the use (decreto 11 n.º 4).
 
 ## Notes (not findings)
 * Decreto 12 n.ºs 5 and 3: the request for authorisation needs a)–e) of n.º 3 but not the f) declaration, so the false

@@ -52,9 +52,15 @@ arts. 5, 14, 15, 18, 19, 25, 30, 31, 32, 33, 40, 41, 50, 51, 62-A, 70, 71, 72, 7
   direcção" (`directionLiteralWide` vs `directionNeedsThreeYears`); `art77A_readings_differ`. Note only.
 
 ## Findings
-* Art. 74-C n.º 4 makes the change of remuneratory position mandatory after six consecutive years of the top mention,
-  while n.º 2 caps the yearly spend on all such changes at a percentage of payroll fixed by despacho, and the text gives
-  no priority between them: `art74C_mandatory_vs_cap` (depends on reading the n.º 2 cap as covering mandatory changes).
+* Art. 74-C n.ºs 2 and 4: depends on the reading. The regulation «deve prever a obrigatoriedade de
+  alteração do posicionamento remuneratório» after six consecutive years of the top mention (n.º 4).
+  A despacho fixes every year «O montante máximo dos encargos financeiros que em cada ano pode ser
+  afectado à alteração do posicionamento remuneratório», as a percentage of the payroll (n.º 2). The
+  text gives no priority between them.
+  - The cap of n.º 2 covers the mandatory changes, whatever they cost: when it is below their cost,
+    the two numbers cannot both be complied with (`art74C_mandatory_vs_cap`).
+  - The despacho has to count the mandatory changes when it fixes the amount: the cap is never below
+    their cost. No defect. No theorem encodes this reading.
 
 ## Left out
 Descriptive duties of art. 5 n.º 1–2, art. 14 n.º 1 / 15 n.º 1 (recognised competence: judgment), art. 50 n.º 3–7
@@ -404,8 +410,9 @@ by despacho as a percentage of the teaching payroll (exact). -/
 def positionChangeSpendOk (spend payroll : Cents) (capPct : Rate) : Bool :=
   decide (spend * 100000 ≤ scaled payroll capPct)
 
-/-- Finding: when the despacho cap is below the cost of the changes made mandatory by n.º 4, the two numbers cannot both be
-complied with. -/
+/-- Finding that depends on the reading: when the despacho cap is below the cost of the changes made
+mandatory by n.º 4, the two numbers cannot both be complied with. If the despacho has to count those
+changes when it fixes the cap, there is no defect. -/
 theorem art74C_mandatory_vs_cap :
     mandatoryPositionChange [true, true, true, true, true, true] = true ∧
     positionChangeSpendOk 100000 10000000 0 = false := by decide

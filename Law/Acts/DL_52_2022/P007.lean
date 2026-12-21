@@ -42,9 +42,14 @@ import Law.Common
   "interesse público") are `Bool` inputs.
 
 ## Findings
-* Art. 17 n.º 7: reserves have a validity "não pode ser inferior a um ano, prorrogável, por uma única vez, até ao
-  limite de seis meses". Only a floor is set, so the single six-month extension does not bound the total
-  validity: `reserve_validity_unbounded`. Depends on reading "inferior" literally (minimum, not maximum).
+* Art. 17 n.º 7: depends on the reading. The «prazo de validade» of the reserves «não pode ser
+  inferior a um ano, prorrogável, por uma única vez, até ao limite de seis meses».
+  - The number is meant to bound the total validity: it sets only a minimum for the term, so the
+    single six-month extension bounds nothing, and any total is lawful
+    (`reserve_validity_unbounded`).
+  - The term is the one fixed for each reserve, of one year or more, and the six months limit only
+    its extension: each reserve has a known end, and the law just sets no maximum. No defect. No
+    theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 67 n.º 2 d): the two branches meet at 50 M€ (5 % of 50 M€ = 2,5 M€ = the minimum), but "superior a"
@@ -121,7 +126,9 @@ def reserveOk (validityMonths : Nat) (extensions : List Nat) : Bool :=
 /-- Total life of a reserve. -/
 def reserveTotal (validityMonths : Nat) (extensions : List Nat) : Nat := validityMonths + extensions.sum
 
-/-- Finding: no bound on the total validity of a reserve; any length is lawful. -/
+/-- Finding that depends on the reading: if art. 17 n.º 7 is meant to bound the total validity of a
+reserve, it does not, as any length is lawful. If the six months limit only the extension of the
+term fixed for each reserve, there is no defect. -/
 theorem reserve_validity_unbounded (N : Nat) :
     ∃ v e, reserveOk v e = true ∧ N < reserveTotal v e :=
   ⟨N + 12, [6], by simp [reserveOk], by simp [reserveTotal]; omega⟩

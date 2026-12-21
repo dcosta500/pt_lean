@@ -60,11 +60,17 @@ import Law.Prazos.Counting
   one exactly when a request was made and the promoter takes at least one day to answer
   (`art29_readings_differ_iff`), and would presume a favourable opinion while the entity still waits
   for the documents (`art29_n7_literal_no_suspension`). Nobody would defend that effect.
-* `art48_selfhelp_only_demo`: art. 48 n.º 1 obliges promoters of *every* installation to remove it when the licence
-  ends, but the 90-day order of n.º 2 refers only to "instalações e equipamentos referentes à demonstração do
-  conceito", and n.ºs 3–5 (self-help removal, costs, recourse to the caução) apply "na situação prevista no número
-  anterior".  Read literally, for pre-commercial and commercial installations the obligation has no deadline and
-  the entity has no self-help or caução remedy under art. 48.
+* Art. 48 n.ºs 1 and 2: depends on the reading. n.º 1 obliges the promoters of *every* installation
+  to remove it when the licence ends. The 90-day order of n.º 2 opens with «Para os efeitos
+  previstos no número anterior» and refers to «todas as instalações e equipamentos referentes à
+  demonstração do conceito». n.ºs 3–5 (self-help removal, costs, recourse to the caução) depend on
+  that order.
+  - n.º 2 covers only the demonstration of concept: for pre-commercial and commercial installations
+    the obligation has no deadline, and the entity has no self-help or caução remedy under art. 48
+    (`art48_selfhelp_only_demo`).
+  - n.º 2 covers every installation of n.º 1, and the demonstration is only an example: the order
+    and the remedies apply to all (`entityMayRemove false`, in the last part of the same theorem).
+    No defect.
 
 ## Notes (not findings)
 * Art. 25 n.º 6 refers to "o prazo máximo da concessão referida no artigo 5.º", but art. 5 fixes no term (n.º 5
@@ -490,6 +496,9 @@ order of n.º 2 and hence n.ºs 3–5 cover only demonstration-of-concept instal
 def entityMayRemove (literal : Bool) (r : Regime) (notifDay today : Nat) (removed : Bool) : Bool :=
   (!literal || r == .demo) && !removed && decide (notifDay + 90 < today)
 
+/-- Finding that depends on the reading: outside the demonstration of concept, the obligation to
+remove has no self-help remedy if n.º 2 covers only the demonstration. If n.º 2 covers every
+installation, the remedy exists and there is no defect. -/
 theorem art48_selfhelp_only_demo (r : Regime) (hr : r ≠ .demo) (n t : Nat) :
     removalObligation r true = true ∧ entityMayRemove true r n t false = false ∧
       (n + 90 < t → entityMayRemove false r n t false = true) := by

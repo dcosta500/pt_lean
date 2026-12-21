@@ -49,14 +49,20 @@ Triaged: 18 (open-textured pricing principles), 39 (spent five-year transitional
 * Art. 35: frames apply per infraction; attempt and negligence halve both bounds (n.º 6).
 
 ## Findings
-* `art16_n2_leituras_diferem`, `art16_n2_internacional_sem_reserva`: art. 16 n.º 2 gives two request deadlines,
-  a) «Até três horas antes ... quando se trate de serviços de transporte com lugar reservado» and b) «Até 30 minutos
-  antes ... quando se trate de serviços de transporte regional e de longo curso». A regional or long-distance service
-  with reserved seats falls under both. Read as alternatives, a) is dead for those services (30 minutes always
-  suffice); read with a) as the special rule, the deadline is 3 hours. The two readings differ exactly for reserved
-  regional/long-distance requests made between 30 and 180 minutes before departure. Also, the chapeau names
-  international services but neither alínea covers an international service without reservation, so such a
-  passenger can never meet a condition.
+* Art. 16 n.º 2, reserved seats: depends on the reading. The refund must be asked for a) «Até três
+  horas antes do início da viagem, quando se trate de serviços de transporte com lugar reservado» or
+  b) «Até 30 minutos antes do início da viagem, quando se trate de serviços de transporte regional e
+  de longo curso». A regional or long-distance service with reserved seats falls under both.
+  - The alíneas are alternatives: a) is dead for those services, as 30 minutes always suffice.
+  - a) is the special rule for reserved seats: the deadline is 3 hours. No defect.
+  The two readings differ exactly for reserved regional/long-distance requests made between 30 and
+  180 minutes before departure (`art16_n2_leituras_diferem`).
+* Art. 16 n.º 2, international services: depends on the reading. The chapeau names them, and a)
+  gives them a deadline only with a reserved seat.
+  - An international service is never «de longo curso»: without a reservation neither alínea covers
+    it, and the passenger can never meet a condition (`art16_n2_internacional_sem_reserva`).
+  - It can also be «de longo curso», when it serves the «necessidades de âmbito nacional» of art. 2
+    p): b) covers it, with 30 minutes. No defect. No theorem encodes this reading.
 * `art28_atraso_longo_curso_sem_teto`: depends on the reading. Art. 28 n.º 1 gives compensation for
   other damages that result from «atrasos ou supressões», «nos termos dos números seguintes». N.º 2
   caps it for regional services above 50 km and long-distance ones «Em caso de supressão»; n.º 3
@@ -271,7 +277,9 @@ def reembolsoAntecipadoEspecial (s : Servico) (reservado : Bool) (minutosAntes :
 /-- Source: DL 58/2008 [corpo] art. 16 n.º 2 (vigor 2026-09-06). Ceiling of the advance refund (10⁻⁵ cent). -/
 def tetoReembolsoAntecipado (preco : Cents) : Int := scaled preco taxaReembolsoAntecipado
 
-/-- Finding: the two readings differ exactly for reserved regional/long-distance requests 30 to 179 minutes ahead. -/
+/-- Finding that depends on the reading: with the alíneas as alternatives, a) is dead for reserved
+regional/long-distance services; with a) as the special rule there is no defect. The two differ
+exactly for requests 30 to 179 minutes ahead. -/
 theorem art16_n2_leituras_diferem (s : Servico) (r : Bool) (m : Nat) :
     reembolsoAntecipadoAlternativo s r m ≠ reembolsoAntecipadoEspecial s r m ↔
       r = true ∧ (s = .regional ∨ s = .longoCurso) ∧ 30 ≤ m ∧ m < 180 := by
@@ -279,7 +287,9 @@ theorem art16_n2_leituras_diferem (s : Servico) (r : Bool) (m : Nat) :
     simp [reembolsoAntecipadoAlternativo, reembolsoAntecipadoEspecial, servicoComReembolsoAntecipado] <;>
     omega
 
-/-- Finding: an unreserved international ticket can never be refunded in advance, though n.º 2 names international services. -/
+/-- Finding that depends on the reading: if an international service is never «de longo curso», an
+unreserved international ticket can never be refunded in advance, though n.º 2 names international
+services. If it can also be «de longo curso», b) covers it and there is no defect. -/
 theorem art16_n2_internacional_sem_reserva (m : Nat) :
     reembolsoAntecipadoAlternativo .internacional false m = false ∧
     reembolsoAntecipadoEspecial .internacional false m = false := by

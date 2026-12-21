@@ -41,9 +41,12 @@ import Law.Prazos.Counting
   (`minimum_mandate_valid`).
 
 ## Findings
-* Art. 21 n.º 8 entrusts IPQ with publicising the harmonised standards "aplicáveis no âmbito da Diretiva
-  n.º 2014/30/UE", whereas art. 1 says the decree transposes Diretiva n.º 2014/33/UE. Read literally, the publicity
-  duty does not reach the standards of the directive the decree transposes (`publicity_misses_transposed`).
+* Art. 21 n.º 8 entrusts IPQ with publicising the harmonised standards «aplicáveis no âmbito da
+  Diretiva n.º 2014/30/UE», whereas art. 1 says the decree transposes «a Diretiva n.º 2014/33/UE».
+  The number is wrong: 2014/30/UE is the directive on electromagnetic compatibility, transposed by
+  DL 31/2017 (art. 1). Only the wrong number is claimed. That the duty does not reach the standards
+  on lifts is not claimed: n.º 8 applies «Para efeitos do presente decreto-lei», so the directive
+  meant is the one of art. 1. `publicity_misses_transposed` only shows that the two numbers differ.
   The presumption of conformity of art. 15 rests on JOUE publication, so it is unaffected.
 
 ## Left out
@@ -331,8 +334,8 @@ def transposedDirective : Directive := ⟨2014, 33⟩
 harmonised standards applicable under directive `d`. -/
 def publicityCovers (d : Directive) : Bool := d == publicityDirective
 
-/-- Finding: read literally, the IPQ publicity duty of art. 21 n.º 8 does not cover the standards of the directive
-the decree transposes (art. 1). -/
+/-- Finding: the directive that art. 21 n.º 8 cites is not the one that the decree transposes (art.
+1). Only the wrong number is claimed, not that the duty misses the standards on lifts. -/
 theorem publicity_misses_transposed : publicityCovers transposedDirective = false := by decide
 
 /-! ## Art. 26 — application for notification -/
