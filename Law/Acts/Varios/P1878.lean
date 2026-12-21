@@ -68,12 +68,12 @@ Triaged: DL 72-G/2003 art. 10 (competence of ASAE, organisational).
   different concession contracts (art. 7 n.º 1 and art. 7-A n.os 6-7); successive windows, not a conflict.
 * DL 25/1991 art. 9 n.º 1 a) and d) refer to limits in the CSC and for commercial companies: parameters.
 
-## Left out DLR 18/98/M art. 9 n.º 2 (source of the weather data); DLR 49/2006/A art. 6 n.º 2; DL
-25/1991 art. 7 n.os 2 and 8, art. 14 n.os 3 and 5; DL 176/1995 art. 5-A n.os 3-4 (information duties
-set by the supervisors); DL 188/2001 art. 1 n.º 3, art. 7-A n.os 1, 2, 5, 7 and 8 (object, contents
-and approval of the transfer); DL 72-G/2003 art. 9 n.º 2; DL 3/2010 art. 3-A n.os 3-4
-(proportionality, definition). They hold references, competences or judgements without a decidable
-condition.
+## Left out
+DLR 18/98/M art. 9 n.º 2 (source of the weather data); DLR 49/2006/A art. 6 n.º 2; DL 25/1991 art. 7
+n.os 2 and 8, art. 14 n.os 3 and 5; DL 176/1995 art. 5-A n.os 3-4 (information duties set by the
+supervisors); DL 188/2001 art. 1 n.º 3, art. 7-A n.os 1, 2, 5, 7 and 8 (object, contents and
+approval of the transfer); DL 72-G/2003 art. 9 n.º 2; DL 3/2010 art. 3-A n.os 3-4 (proportionality,
+definition). They hold references, competences or judgements without a decidable condition.
 -/
 
 namespace Law.Acts.Varios.P1878
