@@ -43,11 +43,17 @@ import Law.Profissoes.Ordens
   less than three months away *or already past* (declarations and accounts are signed after the year ends).
 
 ## FINDINGS
-* `academic_seat_unfillable`: art. 64 n.º 3 b) allows only "os membros com cinco anos de inscrição e exercício
-  efetivo da profissão" to stand for "membro do conselho de supervisão", while art. 54-A n.º 1 b) requires two
-  of those members to be "não inscritos na associação profissional" and n.º 2 has them elected. Read literally
-  ("membros" = members of the Ordem), no person can validly stand for the academic seats; even on the weakest
-  reading (past inscription years count) they are restricted to former accountants with five years' practice.
+* `academic_seat_unfillable`: depends on the reading. Art. 64 n.º 3 b) allows only «os membros com
+  cinco anos de inscrição e exercício efetivo da profissão» to stand for «membro do conselho de
+  supervisão», while art. 54-A n.º 1 b) requires two of those members to be «não inscritos na
+  associação profissional» and n.º 2 has them elected.
+  - The condition of art. 64 n.º 3 b) covers every seat of the council. If "membros" means members
+    of the Ordem, no person can validly stand for the academic seats; if past inscription years
+    count, only former accountants with five years' practice can.
+  - It covers only the seats of the inscribed members. The election «deve garantir a eleição de
+    membros inscritos e membros não inscritos nos termos do n.º 1» (art. 54-A n.º 3), and Lei 2/2013
+    art. 15-A n.º 3 b), which requires the non-inscribed academics, prevails over the statute
+    (art. 52 n.º 1). No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * `arrears_conflict`, `arrears_overlap_exists`: art. 89 n.º 3 (non-payment of the charges of art. 75
@@ -181,8 +187,9 @@ def eligible (o : Office) (c : Candidate) : Prop :=
 /-- Art. 54-A n.º 1 b): an academic seat requires a person not inscribed in the Ordem. -/
 def academicSeatOk (c : Candidate) : Prop := c.inscribed = false
 
-/-- FINDING: no person qualifying for an academic seat of the supervisory council (54-A n.º 1 b), elected
-under n.º 2) can validly stand under 64 n.º 3 b). -/
+/-- Finding that depends on the reading: if art. 64 n.º 3 b) covers every seat of the supervisory
+council, no person qualifying for an academic seat (54-A n.º 1 b), elected under n.º 2) can validly
+stand. If it covers only the seats of the inscribed members (54-A n.º 3), there is no defect. -/
 theorem academic_seat_unfillable (c : Candidate) (h : academicSeatOk c) : ¬ eligible .supervisao c := by
   unfold academicSeatOk at h; unfold eligible; simp [minYears, h]
 

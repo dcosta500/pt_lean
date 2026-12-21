@@ -35,13 +35,18 @@ periods), 53 (organs of regional and local public foundations: fiscal único), 5
 * Art. 13-A n.º 5: the 50/50 split is kept exact (in half-cents), since the statute does not round.
 
 ## Findings
-* Art. 46 n.º 4 gives the Ministério da Educação e Ciência up to 180 days to send its binding opinion on the
-  recognition of a higher-education foundation; art. 45 n.º 2 (read from the DB, outside the batch) applies Chapter I
-  to these foundations, and art. 22 n.º 9 requires the final decision within 90 days of the request (simplified
-  procedure excluded by art. 22 n.º 6 a)). Art. 46 n.º 5 makes the missing opinion a ground for refusal. So an opinion
-  sent on time (e.g. on day 150) cannot be there at the decision deadline: `ensinoSuperior_parecer_apos_decisao`.
-  Depends on reading art. 22 n.º 9 as not displaced by the "especificidades" of art. 45 n.º 2 (art. 46 sets no
-  decision period of its own). Arts 40 and 43 do not have the problem (`parecer_40_43_dentro_prazo`).
+* `ensinoSuperior_parecer_apos_decisao`: depends on the reading. Art. 46 n.º 4 gives the Ministério
+  da Educação e Ciência up to 180 days to send its binding opinion on the recognition of a
+  higher-education foundation, and n.º 5 makes the missing opinion a ground for refusal. Art. 22
+  n.º 9 requires the final decision within 90 days of the request (the simplified procedure is
+  excluded by art. 22 n.º 6 a)). Art. 45 n.º 2 (read from the DB, outside the batch) applies the
+  previous chapter to these foundations «com as especificidades da presente secção». Art. 46 sets no
+  decision period of its own.
+  - The 90 days of art. 22 n.º 9 still apply: an opinion sent on time (e.g. on day 150) cannot be
+    there at the decision deadline. Arts 40 and 43 do not have the problem
+    (`parecer_40_43_dentro_prazo`).
+  - The 180 days of art. 46 n.º 4 are one of the "especificidades" and displace the 90 days: the
+    decision waits for the opinion. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 58 n.º 4 a) bars companies more than 10 % owned by board members (jointly), b) companies in which one member
@@ -470,8 +475,10 @@ theorem parecer_40_43_dentro_prazo (e : Nat) (ho : Bool) :
     opinion43Deadline e ≤ recognitionDecisionDeadline e false := by
   cases ho <;> simp [opinion40Deadline, opinion43Deadline, recognitionDecisionDeadline]
 
-/-- Finding: a MEC opinion sent on day 150 is on time under art. 46 n.º 4, yet at the art. 22 n.º 9 deadline it is
-missing, which art. 46 n.º 5 makes a ground for refusal. -/
+/-- Finding that depends on the reading: a MEC opinion sent on day 150 is on time under art. 46
+n.º 4. If the 90 days of art. 22 n.º 9 still apply, it is missing at the decision deadline, which
+art. 46 n.º 5 makes a ground for refusal. If the 180 days displace them (art. 45 n.º 2), there is no
+defect. -/
 theorem ensinoSuperior_parecer_apos_decisao (e : Nat) :
     e + 150 ≤ opinion46Deadline e ∧
     refusalGround (some (e + 150)) (recognitionDecisionDeadline e false) true = true := by

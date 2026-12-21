@@ -48,13 +48,19 @@ import Law.Common
   by the 3.ª posição of the principal category (`encarregadoPayPosition`).
 
 ## Findings
-* 27 n.º 4 / 21 n.º 2: «é remunerado pela posição remuneratória imediatamente seguinte» — an assistente
-  operacional parlamentar principal on the 5.ª (last) position of his category who is appointed encarregado has
-  no «posição imediatamente seguinte» (the superior categories have 5 positions, art. 21 n.º 2), so the pay rule
-  yields nothing: `encarregado_top_principal_no_position`. Art. 29 n.º 4 (conversion of points into vacation)
-  covers only the progression right, not this pay rule. Depends on reading art. 27 n.º 1 «de entre assistentes
-  operacionais parlamentares» as including those of the principal category (the career, not only the base
-  category).
+* 27 n.º 4 / 21 n.º 2 (`encarregado_top_principal_no_position`): depends on the reading. An
+  encarregado who is already at the 3.ª position of the principal category or above «é remunerado
+  pela posição remuneratória imediatamente seguinte», but «às categorias superiores correspondem 5
+  posições remuneratórias».
+  - To the letter, an assistente operacional parlamentar principal on the 5.ª (last) position who is
+    appointed encarregado has no next position, so n.º 4 orders pay by a position that does not
+    exist. Art. 29 n.º 4 (conversion of points into vacation) covers only the progression right, not
+    this pay rule.
+  - n.º 4 means the next position if there is one: the encarregado stays on the 5.ª. No defect. No
+    theorem encodes this reading.
+  - On neither reading is the encarregado left without pay: LTFP (Lei 35/2014) art. 154 n.º 1,
+    applied through art. 88 n.º 2, lets who serves in comissão de serviço choose «a remuneração base
+    devida na situação jurídico-funcional de origem».
 
 ## Notes (not findings)
 * `quota_rounding_exceeds_cap`: with two posts the half-up rounding of 36 n.º 2 gives one reserved post, i.e.
@@ -343,7 +349,9 @@ def encarregadoPayPosition (origin : AOPCategory) (pos : Nat) : Option Nat :=
     let p := if 3 ≤ pos then pos + 1 else 3
     if positionExists .superior p then some p else none
 
-/-- Finding: a principal at the last (5.ª) position has no «posição imediatamente seguinte». -/
+/-- Finding that depends on the reading: to the letter, a principal at the last (5.ª) position has
+no «posição remuneratória imediatamente seguinte». If art. 27 n.º 4 means the next position if there
+is one, there is no defect. -/
 theorem encarregado_top_principal_no_position : encarregadoPayPosition .principal 5 = none := by decide
 
 /-- The pay position is always strictly above the origin position for principals at or above the 3.ª, and
