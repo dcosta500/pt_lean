@@ -205,6 +205,9 @@ theorem recidivist_floor_above_ceiling (fine : Cents) :
   refine ⟨by decide, by decide, ?_⟩
   unfold Cents at *; simp; omega
 
+/-- Finding that depends on the reading, with the exception of art. 9 n.º 2 read against the
+raised limits: the same case (previous coima € 40 000) has no admissible coima either, if the floor
+binds even above the maximum. No defect if the raised maximum always limits the coima. -/
 theorem recidivist_floor_above_ceiling_raised (fine : Cents) :
     admissibleRecidivist exceptionAppliesRaised (frame .leve .media false) (frame .leve .grande true)
       4000000 fine = false := by

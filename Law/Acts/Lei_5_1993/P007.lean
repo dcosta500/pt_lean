@@ -65,7 +65,7 @@ import Law.Majorias.Votes
   - b) only applies when a majority is not indicated: if the only opposition group is missing, the
     work starts without it when it holds at least half of the seats, and never when it holds fewer,
     so a small group can block the start and a large one cannot;
-  - b) applies even if a majority is not indicated, and prevents one group alone from blocking the
+  - b) applies even if a majority is indicated, and prevents one group alone from blocking the
     start: it also covers the small group, a fortiori. The work starts in both cases. No defect.
 
 ## Notes (not findings)

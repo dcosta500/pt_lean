@@ -48,7 +48,7 @@ import Law.Common
   - the difference between d) and e) is deliberate: a publication that qualified by its staff (4 n.º
     1 a) to d)), bound only by the 50 % of 2 f), and that carries 30 % of advertising is eligible
     and yet commits a muito grave offence by using the benefit;
-  - the 25 % is only a condition of those who qualify by 4 n.º 1 e), and only they can exceed it:
+  - the 25 % is only a condition of those who qualify by 4 n.º 1 e), and only they are bound by it:
     that publication commits no offence. No defect.
 * `communities_no_min_run` — art. 3 c) ii) sets the minimum run for non-daily publications only for "informação
   geral de âmbito regional" (5 years) and "informação especializada" (2 years); publications "especialmente
