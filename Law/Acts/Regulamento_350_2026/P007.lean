@@ -21,7 +21,8 @@ schedule), 10 (monthly settlement of the flexible schedule), 11 (jornada contín
 * Art. 9 is checked together with art. 7 on two-segment days (`diaFlexivelValido`). Art. 9 is not read as a
   "norma especial" excepting art. 7.
 * Art. 10 n.º 2 a): a negative balance of `k` full daily durations gives `k` days of absence (n.º 3 speaks of
-  "último dia e/ou dias"); the remainder below one daily duration has no stated consequence (see Findings).
+  "último dia e/ou dias"). `fechoMensal` encodes art. 10 alone, which does not state the consequence
+  of a remainder below one daily duration; LTFP art. 111 n.º 3 does (see Notes).
   N.º 2 b): positive balance not counted as overtime gives a credit capped at 7 h. The "duração média diária"
   is a parameter (7 h by art. 5 n.º 3 for full time). N.º 5: carry-over for workers with disability when the
   balance (positive or negative) is at most 10 h in absolute value; otherwise the general rule applies.
@@ -41,12 +42,15 @@ schedule), 10 (monthly settlement of the flexible schedule), 11 (jornada contín
   "não afetem o funcionamento do serviço") are `Bool` inputs.
 
 ## Findings
-* `defice_abaixo_de_um_dia_sem_efeito` (art. 10 n.º 2 a)): a monthly negative balance smaller than the daily
-  duration (up to 6 h 59 for full time) gives no absence, is not carried over (carry-over exists only for workers
-  with disability, n.º 5) and is not compensated: the 35-hour week of art. 5 n.º 3 is unenforced by up to
-  6 h 59 a month. Depends on reading n.º 2 as exhaustive of the consequences of the monthly settlement.
+None.
 
 ## Notes (not findings)
+* `defice_abaixo_de_um_dia_sem_efeito` (art. 10 n.º 2 a)), withdrawn as a finding: art. 10 alone
+  marks an absence only for a deficit «igual ou superior à duração média diária do trabalho», and
+  lets only workers with disability carry a debit over (n.º 5). But art. 26 n.º 1 applies the law
+  «Em tudo o que não se encontre expressamente previsto no presente Regulamento», and Lei 35/2014
+  (LTFP), anexo, art. 111 n.º 3, marks one absence «por cada período igual ou inferior à duração
+  média diária do trabalho». So a monthly deficit below one daily duration also gives one absence.
 * `saida_maxima_flexivel`: combined with art. 7 n.º 1 (one interval, at most 5 h in a row), the art. 9 window
   "até às 20h00" is never reached: the latest exit on a valid flexible day is 19h30; and `art9_intervalo_max`:
   the art. 9 window for the break (12h00–14h30, 2 h 30) is narrowed to 2 h by art. 7.
@@ -265,7 +269,8 @@ applies. -/
 def fechoDeficiencia (dmd : Nat) (saldo : Int) : Fecho ⊕ Int :=
   if saldo.natAbs ≤ hm 10 0 then .inr saldo else .inl (fechoMensal dmd saldo)
 
-/-- Finding: a deficit below one daily duration has no consequence at all. -/
+/-- Art. 10 alone marks no absence for a deficit below one daily duration. Not a finding: LTFP art.
+111 n.º 3, which art. 26 n.º 1 makes applicable, marks one (see the header notes). -/
 theorem defice_abaixo_de_um_dia_sem_efeito (dmd : Nat) (saldo : Int)
     (h1 : -(dmd : Int) < saldo) (h2 : saldo ≤ 0) : fechoMensal dmd saldo = ⟨0, 0⟩ := by
   unfold fechoMensal
@@ -278,7 +283,7 @@ theorem defice_abaixo_de_um_dia_sem_efeito (dmd : Nat) (saldo : Int)
   · have : saldo = 0 := by omega
     subst this; simp
 
-/-- For full time: 6 h 59 of monthly deficit go unsanctioned, 7 h give one absence. -/
+/-- For full time, by art. 10 alone: 6 h 59 of monthly deficit give no absence, 7 h give one. -/
 example : fechoMensal pntDiario (-419) = ⟨0, 0⟩ ∧ fechoMensal pntDiario (-420) = ⟨1, 0⟩ := by decide
 
 /-- The credit never exceeds 7 hours. -/

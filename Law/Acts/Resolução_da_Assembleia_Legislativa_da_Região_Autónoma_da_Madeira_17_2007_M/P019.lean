@@ -30,11 +30,13 @@ interruption), 74 (group interruption: once per meeting, 5 or 10 minutes), 81 (v
 * Assembly size: LO 1/2006 [decreto] art. 11 (read this session) fixes 47 deputies; used only in theorems.
 
 ## Findings
-* Art. 66 n.º 1: «a) Até 7 deputados, inclusive, uma reunião; b) Com mais de 7 e até 15 deputados, inclusive, duas
-  reuniões; c) Com mais de 16 deputados, três reuniões.» A group of exactly 16 deputies falls in no bracket and so,
-  read literally, has no agenda-setting right, while groups of 15 and of 17 have two and three meetings
-  (`art66_gap_exactly_16`, `art66_not_monotone`). A 16-deputy group is possible in a 47-seat assembly. Depends on reading
-  the DB text literally (the likely intended text is "mais de 15").
+* Art. 66 n.º 1: «a) Até 7 deputados, inclusive, uma reunião; b) Com mais de 7 e até 15 deputados,
+  inclusive, duas reuniões; c) Com mais de 16 deputados, três reuniões.» A group of exactly 16
+  deputies falls in no alínea, so its number of meetings is not defined, while groups of 15 and of
+  17 have two and three (`art66_gap_exactly_16`, `art66_not_monotone`). The group keeps the right
+  itself, which the body of n.º 1 gives to all: «Os grupos parlamentares têm direito à fixação da
+  ordem do dia de reuniões plenárias». A 16-deputy group is possible in a 47-seat assembly. The
+  likely intended text of c) is "mais de 15", but no other paragraph says so.
 
 ## Notes (not findings)
 * Art. 74 n.º 2 gives 5 minutes to groups with "menos de um décimo" and 10 minutes to groups with "mais de um décimo";
@@ -274,7 +276,8 @@ def art66_meetings (deputies : Nat) : Option Nat :=
   else if deputies > 16 then some 3
   else none
 
-/-- Finding: a group of exactly 16 deputies falls in no alínea. -/
+/-- Finding: a group of exactly 16 deputies falls in no alínea, so its number of meetings is not
+defined. It keeps the right to set the agenda, which the body of art. 66 n.º 1 gives to all. -/
 theorem art66_gap_exactly_16 (k : Nat) : art66_meetings k = none ↔ k = 16 := by
   unfold art66_meetings
   by_cases h1 : k ≤ 7 <;> by_cases h2 : k ≤ 15 <;> by_cases h3 : k > 16 <;> simp [h1, h2, h3] <;> omega

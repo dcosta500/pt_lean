@@ -59,11 +59,16 @@ pro-rata of the availability tariff and tier limits), 98 n.º 5 (only the final 
   non-zero tariff and period. If it is set for 30 days and only stated in euros per day after that
   division, both articles give `d × T / 30` and the defect disappears. Both articles refer to the
   RT, which is not in the DB.
-* `uniform_error_no_correction`: art. 88 n.º 10 says a detected anomaly "dá lugar à correção da faturação",
-  but n.º 11 limits it to months whose consumption deviates > 25 % from the average of the previous six
-  months, both measured by the same meter. A meter that errs uniformly (any percentage) on a steady
-  consumption leaves every month equal to the average, so no month is corrected; the deviation test is
-  invariant under a uniform error (`deviates_scale`). Depends on reading the average as measured consumption.
+* `uniform_error_no_correction` (depends on the reading): art. 88 n.º 10 says that an anomaly «dá
+  lugar à correção da faturação emitida», but the correction of n.º 11 «afeta apenas os meses em que
+  os consumos se afastem mais de 25 % do valor médio relativo» to the six months before the
+  replacement (or to the operating period, if shorter). If the months and the average are both the
+  consumptions measured by the faulty meter, a uniform error (any percentage) on a steady
+  consumption leaves every month equal to the average and no month is corrected; the test is
+  invariant under a uniform error (`deviates_scale`). If the measured months are compared with an
+  average already corrected by the «percentagem de erro apurada», a uniform error above 25 % of that
+  average is corrected, a smaller one stays out by the limit that n.º 11 sets, and the defect
+  disappears. No paragraph says which consumptions form the average.
 
 ## Left out
 Art. 81 n.º 4 (large-family tier adjustment: defined in the RT), art. 88 n.º 1/5/8, art. 91 n.º 1/2/5,
@@ -224,8 +229,9 @@ theorem refAvg_replicate (n c : Nat) (hn : 0 < n) : refAvg (List.replicate n c) 
   simp only [refAvg, List.take_replicate, List.length_replicate, List.sum_replicate_nat]
   exact Nat.mul_div_cancel_left c hm
 
-/-- FINDING (art. 88 n.º 10 vs 11): on a steady measured consumption no month is corrected, whatever the
-meter's error and whatever the correction. -/
+/-- FINDING (depends on the reading): art. 88 n.º 10 vs 11. If the average is of measured
+consumption, on a steady measured consumption no month is corrected, whatever the meter's error and
+whatever the correction. There is no defect if the average is of consumption already corrected. -/
 theorem uniform_error_no_correction (correct : Nat → Nat) (n c : Nat) (hn : 0 < n) :
     correctedSeries correct (List.replicate n c) = List.replicate n c := by
   unfold correctedSeries
@@ -233,7 +239,8 @@ theorem uniform_error_no_correction (correct : Nat → Nat) (n c : Nat) (hn : 0 
   have : deviates c c = false := by simp [deviates]
   simp [this]
 
-/-- The deviation test is invariant under a uniform multiplicative meter error `k`. -/
+/-- With the month and the average both measured by the same meter, the deviation test is invariant
+under a uniform multiplicative meter error `k`. -/
 theorem deviates_scale (k avg c : Nat) (hk : 0 < k) : deviates (k * avg) (k * c) = deviates avg c := by
   unfold deviates
   have e1 : k * c - k * avg = k * (c - avg) := (Nat.mul_sub k c avg).symm
