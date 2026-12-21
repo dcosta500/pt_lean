@@ -33,11 +33,13 @@ import Law.Common
 * Art. 58 n.º 2 "colocado a 0,10 m acima do cabo" read as at least 0,10 m above.
 
 ## Findings
-* Art. 51 n.º 3 lets derivations go below «a indicada no número anterior», i.e. the n.º 2 value, which applies only
-  in snow zones or spans over 50 m. Read literally, the relief does not reach the ordinary 0,25 m of n.º 1, so a
-  derivation needs 0,25 m in ordinary conditions but only 0,10 m in a snow zone (`deriv_literal_inversion`,
-  `deriv_readings_differ`). Depends on reading "número anterior" as n.º 2 only; under the purposive reading (relief
-  from whichever of n.º 1 / n.º 2 applies) there is no inversion.
+* Art. 51 n.º 3: depends on the reading. The distance of the derivations «poderá ser inferior à
+  indicada no número anterior, com o mínimo de 0,10 m». The previous number, n.º 2, only increases
+  the distance «Nas zonas de neve ou para vãos superiores a 50 m»; the ordinary 0,25 m is in n.º 1.
+  - "Número anterior" is n.º 2 only: a derivation needs 0,25 m in ordinary conditions and only
+    0,10 m in a snow zone, so the harsher condition gets the laxer rule (`deriv_literal_inversion`).
+  - n.º 3 gives relief from the distance that applies, that of n.º 1 or that of n.º 2: the minimum
+    is 0,10 m everywhere (`derivMinPurposive`, `deriv_readings_differ`). No defect.
 
 ## Notes (not findings)
 * DB vigor of [anexo] arts. 3 and 67 is 1985-02-28, while 1984-12-26 + 60 days is 1985-02-24; DB metadata, not law.
@@ -421,8 +423,9 @@ def pairMin (p : Pair) (snowZone : Bool) (spanMm formulaMm : Nat) : Nat :=
   | .fiadorDistinct => 100
   | .bareVsInsulated => 100
 
-/-- Finding: under the literal reading, a derivation in ordinary conditions needs 0,25 m but in a snow zone only
-0,10 m — the harsher condition gets the laxer rule. -/
+/-- Finding that depends on the reading: if «número anterior» is n.º 2 only, a derivation in
+ordinary conditions needs 0,25 m but in a snow zone only 0,10 m. If n.º 3 also gives relief from the
+0,25 m of n.º 1, the minimum is 0,10 m in both cases and there is no defect. -/
 theorem deriv_literal_inversion (f : Nat) :
     derivMinLiteral false 30000 f = 250 ∧ derivMinLiteral true 30000 f = 100 := by
   simp [derivMinLiteral, bareBareMin]

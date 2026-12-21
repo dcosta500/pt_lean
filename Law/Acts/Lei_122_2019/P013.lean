@@ -43,12 +43,16 @@ import Law.Profissoes.Ordens
   grounds) are `Bool` inputs.
 
 ## FINDINGS
-* `interim_candidacy_before_fact`, `interim_no_candidacy_after_fact`: art. 46 n.º 2 requires interim
-  elections "até ao sexagésimo dia posterior à verificação do facto que lhes deu origem", while art. 48 n.º 5
-  requires candidacies "com a antecedência mínima de 60 dias em relação à data marcada para as eleições",
-  with no exception for interim elections (arts. 44, 45, 47 and 49 add none). So any timely candidacy for an
-  interim election (art. 43 n.ºs 2 and 4) must be filed on or before the day of the triggering fact: after
-  the fact no candidacy can be timely. Depends on reading art. 48 n.º 5 as applying to all elections.
+* `interim_candidacy_before_fact`, `interim_no_candidacy_after_fact`: depends on the reading.
+  Art. 46 n.º 2 has the interim elections «até ao sexagésimo dia posterior à verificação do facto
+  que lhes deu origem», while art. 48 n.º 5 has the candidacies «com a antecedência mínima de 60
+  dias em relação à data marcada para as eleições». Arts. 44, 45, 47 and 49 add no exception;
+  art. 44 n.º 1 leaves the rest to an electoral regulation, which is not in the DB.
+  - Art. 48 n.º 5 applies to all elections: a timely candidacy for an interim election (art. 43
+    n.ºs 2 and 4) must be filed on or before the day of the triggering fact, so after it none is
+    timely.
+  - Art. 46 n.º 2 is the special rule for interim elections and displaces the 60 days of art. 48
+    n.º 5. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * `deadline_convocation_forces_extension`: if the commission convenes the first elections on the last day
@@ -434,7 +438,9 @@ fact that caused them. -/
 def interimElectionOk (fact election : Date) : Prop :=
   fact.toDays < election.toDays ∧ election.toDays ≤ fact.toDays + 60
 
-/-- FINDING: for an interim election, a timely candidacy is filed no later than the triggering fact. -/
+/-- Finding that depends on the reading: if art. 48 n.º 5 applies to interim elections, a timely
+candidacy is filed no later than the triggering fact. If art. 46 n.º 2 displaces that lead, there is
+no defect. -/
 theorem interim_candidacy_before_fact (fact election filed : Date)
     (hi : interimElectionOk fact election) (hc : candidacyTimely filed election) :
     filed.toDays ≤ fact.toDays := by
