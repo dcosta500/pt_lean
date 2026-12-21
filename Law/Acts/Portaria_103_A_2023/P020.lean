@@ -35,13 +35,18 @@ Triaged: 69 and 79 (statements of aims).
 * Obligations (43, 77, 116) become `cumpre*` predicates over what the beneficiary did.
 
 ## Findings
-* 85 n.º 1 a) iii) vs 87 n.º 1 d)-e) (`rate87_standards_branch_needs_completion_before_grant`): 85 makes a
-  «Eficiência Energética e Descarbonização» operation that serves to meet adopted EU norms ineligible unless the
-  investment is «realizado e concluído pelo menos 18 meses antes» their entry into force; 87 d)/e) give reduced rates
-  exactly for building investments meeting EU minimum energy-performance norms whose aid is «concedidos menos de 18 meses
-  antes» that date. Both can hold only if the investment is completed before the aid is granted, so in the ordinary
-  case (completion after grant) the 87 d)/e) branches are unreachable. Depends on reading the "normas mínimas de
-  desempenho energético da União" of 87 as among the "normas da União Europeia já adotadas" of 85.
+* `rate87_standards_branch_needs_completion_before_grant`: depends on the reading. 85 n.º 1 a) iii)
+  makes an «Eficiência Energética e Descarbonização» operation that serves to meet adopted EU norms
+  ineligible unless the investment is «realizado e concluído pelo menos 18 meses antes da data de
+  entrada em vigor das referidas normas»; 87 n.º 1 d) and e) give reduced rates to building
+  investments meeting «normas mínimas de desempenho energético da União» when the aid is granted
+  «menos de 18 meses antes da entrada em vigor das referidas normas».
+  - If both conditions apply together to the same norms, they hold only when the investment is
+    completed before the aid is granted, so in the ordinary case (completion after the grant) the
+    87 d)/e) rates are unreachable.
+  - If the two articles deal with different situations (85 with the completion of the investment, 87
+    with the grant of the aid, as a special rule for buildings or for other norms), the rates of 87
+    keep their scope. No defect. No theorem encodes this reading.
 * 49 n.ºs 5-7 (`enesii49_gap`): the 85 % ENESII rate needs one of the conditions of n.º 5 *and* the demonstration of
   n.º 6; the weighted-average fallback of n.º 7 applies only «Quando não for preenchida nenhuma das condições». An
   ENESII meeting a condition of n.º 5 but not n.º 6 falls in neither, and the text gives no rate. Depends on the literal
@@ -504,9 +509,10 @@ theorem max87b_bound (e : Edificio87) (s : Size) (nca zc : Bool) : max87b e s nc
   simp only [Rate, pct] at *
   omega
 
-/-- Finding (85 n.º 1 a) iii) vs 87 n.º 1 d)-e)): if the standards branch of 87 applies (aid granted less than 18
-months before the norm) and the operation is eligible under 85, then the investment was completed before the aid
-was granted. -/
+/-- Finding that depends on the reading: if 85 n.º 1 a) iii) and 87 n.º 1 d)-e) apply together to
+the same norm, an eligible operation in the standards branch of 87 (aid granted less than 18 months
+before the norm) was completed before the aid was granted. If they deal with different situations,
+there is no defect. -/
 theorem rate87_standards_branch_needs_completion_before_grant (o : Op85) (e : Edificio87)
     (hT : o.tipologia = .eficienciaDescarbonizacao) (hN : o.destinaNormaUE = true)
     (hSame : o.entradaVigorNorma = e.entradaVigorNorma)

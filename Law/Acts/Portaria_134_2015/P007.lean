@@ -52,11 +52,15 @@ import Law.Prazos.Counting
   aceitação da concessão do apoio"; both are taken as the same input date.
 
 ## Findings
-* Art. 3 n.º 1 m) defines, for operation 8.1.4, relevant territorial scale by affected areas "superiores a 500 ha",
-  while art. 23 n.º 1 a) requires areas "iguais ou superiores a 500 ha", and art. 23 covers only the typologies of
-  art. 21, which exist only "em intervenções com escala territorial relevante". An affected area of exactly 500 ha
-  (intervention below 750 ha) satisfies art. 23 a) but is not of relevant scale, so the "iguais" case is dead
-  (`art23_exactly500_not_relevant_scale`). Depends on reading art. 21/23 as requiring the art. 3 m) definition.
+* `art23_exactly500_not_relevant_scale`: depends on the reading. For operation 8.1.4, art. 3 n.º 1
+  m) defines the relevant territorial scale by affected areas «superiores a 500 ha», while art. 23
+  n.º 1 a) requires areas «iguais ou superiores a 500 ha».
+  - If the typologies of art. 21, to which art. 23 refers, require the scale defined in art. 3 m),
+    an affected area of exactly 500 ha (with an intervention below 750 ha) meets art. 23 a) but is
+    not of relevant scale: it falls between the definition and the support.
+  - If art. 23 is the special rule for these operations, it governs the exact value and 500 ha are
+    enough. No defect. No theorem encodes this reading. The later Portaria 125/2025, art. 3-A n.º 2,
+    says «iguais ou superiores a 500 hectares» in the definition itself.
 
 ## Left out
 Descriptive definitions of art. 3; art. 39 n.ºs 1, 2, 6 (reductions by EU regulations, anexo V, recovery rules).
@@ -280,8 +284,10 @@ def art23Eligible (a : App) (affectedM2 : Nat) (identifiedByICNF reportConsonanc
 def art21Available (interventionM2 affectedM2 : Nat) (identifiedByICNF : Bool) : Bool :=
   relevantScale .op814 interventionM2 affectedM2 identifiedByICNF
 
-/-- Finding: an affected area of exactly 500 ha satisfies art. 23 n.º 1 a) ("iguais ou superiores") but is not of
-relevant territorial scale under art. 3 m) ("superiores a 500 ha") when the intervention is below 750 ha. -/
+/-- Finding that depends on the reading: if art. 23 requires the scale of art. 3 m) («superiores a
+500 ha»), an affected area of exactly 500 ha meets art. 23 n.º 1 a) («iguais ou superiores») but is
+not of relevant scale when the intervention is below 750 ha. If art. 23 is the special rule, there
+is no defect. -/
 theorem art23_exactly500_not_relevant_scale (interventionM2 : Nat) (h : interventionM2 < 750 * ha) :
     decide (500 * ha ≥ 500 * ha) = true ∧ art21Available interventionM2 (500 * ha) true = false := by
   unfold art21Available relevantScale ha at *

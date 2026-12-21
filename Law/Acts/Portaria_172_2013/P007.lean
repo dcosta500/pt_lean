@@ -47,12 +47,15 @@ import Law.Common
   is noted, not a finding.
 
 ## Findings
-* Art. 4 n.º 5 and art. 14 assign the regime by "alínea a) ou ... alínea b) do n.º 2 do artigo 2.º", and art. 14 ties
-  alínea b) to the monthly coefficients of DL 240/2004 (CMEC). The current art. 2 n.º 2 (vigor 2020-06-26) has three
-  alíneas: b) is now the reserve-security auction (Portaria 41/2017) and the CMEC plants are in c). Read literally, a
-  CMEC plant that files late gets no art. 4 n.º 5 penalty and no art. 14 hearing, and a reserve-auction plant is
-  penalised on "coeficientes de disponibilidade mensais" that belong to the CMEC regime:
-  `cmec_plant_no_delay_penalty`, `cmec_plant_no_hearing`, `reserve_plant_penalised_on_monthly_coefficients`.
+* `cmec_plant_no_delay_penalty`, `cmec_plant_no_hearing`,
+  `reserve_plant_penalised_on_monthly_coefficients`: art. 4 n.º 5 and art. 14 refer to the CMEC
+  plants as those of «alínea b) do n.º 2 do artigo 2.º», but in the current art. 2 n.º 2 (vigor
+  2020-06-26) alínea b) is the reserve-security auction (Portaria 41/2017) and the CMEC plants are
+  in alínea c). Only the reference is wrong: both articles name the «coeficientes de disponibilidade
+  mensais», which art. 14 ties to DL 240/2004, the act of the CMEC, so the penalty and the hearing
+  are those of the CMEC plants and not of the reserve-auction ones. The theorems show what the
+  letter alone would give. Portaria 158/2020, which gave art. 2 its current wording, is not in the
+  DB.
 
 ## Left out
 Art. 5 n.º 2, 4, 6 (what the instructions must take into account; avoiding simultaneous tests in a balancing area) are
@@ -98,8 +101,9 @@ inductive PenaltyTarget
   | noTarget
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 172/2013 [decreto] art. 4 n.º 5 (vigor 1900-01-01). Literal mapping: alínea a) -> Cdf,
-alínea b) -> monthly coefficients; nothing is said for c) or storage. -/
+/-- Source: Portaria 172/2013 [decreto] art. 4 n.º 5 (vigor 1900-01-01). Mapping by the letter of
+the reference: alínea a) -> Cdf, alínea b) -> monthly coefficients. The CMEC plants, which the text
+means by b), are now in c). -/
 def delayPenaltyTarget : Category → PenaltyTarget
   | .aGuarantee => .finalCoefficient
   | .bReserveAuction => .monthlyCoefficients
@@ -109,7 +113,7 @@ def delayPenaltyTarget : Category → PenaltyTarget
 delay in delivering the form or the elements requested by DGEG or the SEN manager; zero if on time. -/
 def delayPenalty (due delivered : Nat) : Nat := 4000 * (delivered - due)
 
-/-- Penalty actually applied under the literal mapping. -/
+/-- Penalty under the mapping by the letter of the reference. -/
 def appliedDelayPenalty (c : Category) (due delivered : Nat) : Nat :=
   if delayPenaltyTarget c = .noTarget then 0 else delayPenalty due delivered
 
@@ -120,9 +124,13 @@ theorem delay_penalty_zero_if_on_time (due d : Nat) (h : d ≤ due) : delayPenal
 theorem delay_25_days_equals_max_test_gi (due : Nat) : delayPenalty due (due + 25) = 100000 := by
   unfold delayPenalty; omega
 
+/-- Finding: the reference of art. 4 n.º 5 to alínea b) is out of date, the CMEC plants being now in
+c). Its letter would give them no penalty; the text shows that the penalty is theirs. -/
 theorem cmec_plant_no_delay_penalty (due d : Nat) : appliedDelayPenalty .cCmec due d = 0 := by
   simp [appliedDelayPenalty, delayPenaltyTarget]
 
+/-- Finding: same outdated reference. Its letter would point to the reserve-auction plants, now in
+alínea b); the monthly coefficients belong to the CMEC regime. -/
 theorem reserve_plant_penalised_on_monthly_coefficients :
     delayPenaltyTarget .bReserveAuction = .monthlyCoefficients := rfl
 
@@ -429,9 +437,10 @@ holder may reply within 10 days of the communication. -/
 def art13ReplyTimely (communicationDay replyDay : Nat) : Bool :=
   communicationDay ≤ replyDay && replyDay ≤ communicationDay + 10
 
-/-- Source: Portaria 172/2013 [decreto] art. 14 (vigor 1900-01-01). Prior hearing, literal mapping: before the
-Portaria 251/2012 report for alínea a), before the DL 240/2004 monthly-coefficient elements for alínea b); none stated
-for other categories. -/
+/-- Source: Portaria 172/2013 [decreto] art. 14 (vigor 1900-01-01). Prior hearing, by the letter of
+the reference: before the Portaria 251/2012 report for alínea a), before the DL 240/2004
+monthly-coefficient elements for alínea b). The CMEC plants, which the text means by b), are now in
+c). -/
 def hearingRequired : Category → Bool
   | .aGuarantee => true
   | .bReserveAuction => true
@@ -441,6 +450,8 @@ def hearingRequired : Category → Bool
 def art14ReplyTimely (hearingDay replyDay : Nat) : Bool :=
   hearingDay ≤ replyDay && replyDay ≤ hearingDay + 10
 
+/-- Finding: the reference of art. 14 to alínea b) is out of date. Its letter would leave the CMEC
+plants, now in c), without a hearing; art. 14 names DL 240/2004, so the hearing is theirs. -/
 theorem cmec_plant_no_hearing : hearingRequired .cCmec = false := rfl
 
 end Law.Acts.Portaria_172_2013.P007

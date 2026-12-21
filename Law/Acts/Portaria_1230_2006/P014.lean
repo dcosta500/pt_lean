@@ -17,9 +17,9 @@ Art. 38-D (formula, VE / QLP / QTP criteria and bands), 38-F (n.ºs 1 to 6), 38-
   `qtpCriteria`). Banded criteria return `Option`: `none` = the value falls in no band of the text.
   Youth unemployment and youth population rates are milli-percent inputs; "regional / national" is
   `DN * ua * pa / (u * p)`.
-* 38-D, "Equação 1 = DN x (...) x (...) + Equação 2": encoded literally (`eq1Literal`, which contains Eq. 2) and in the
-  presumably intended form without the trailing "+ Equação 2" (`eq1Core`). RDN ("valor remanescente da aplicação da
-  equação 1") is `DN − Σ eq1Core` over all applicants; Eq. 2 needs RDN, so the literal text is circular.
+* 38-D, "Equação 1 = DN x (...) x (...) + Equação 2": the trailing "+ Equação 2" is a slip (see
+  Findings). `eq1Core` is Eq. 1 without it and `eq1Literal` keeps it. RDN ("valor remanescente da
+  aplicação da equação 1") is `DN − Σ eq1Core` over all applicants.
 * 38-D parity: "jovens do mesmo sexo" is read as the share of the most represented sex.
 * 38-D self-financing: the first band is literally "30 % de autofinanciamento" (exactly 30 %). Values under 30 % are
   in no band. If self-financing is the complement of the IPDJ share (no other funders), the 70 % cap of 38-F n.º 2
@@ -45,9 +45,10 @@ Art. 38-D (formula, VE / QLP / QTP criteria and bands), 38-F (n.ºs 1 to 6), 38-
   applicant. Read literally, one applicant in such a region receives the whole DN under Eq. 1, two receive 2·DN and
   the remainder RDN is negative (Eq. 2 then gives negative amounts). Depends on reading Eq. 1 as the amount per
   association (the text: "O apoio às associações ... efetua-se de acordo com a seguinte fórmula", "Valor Base").
-* `literal_valor_base_double_counts_eq2` (38-D): Eq. 1 is defined as "... + Equação 2" and "Valor Base = Equação 1 +
-  Equação 2", so read literally Eq. 2 is counted twice whenever it is non-zero (and RDN, defined from Eq. 1, depends
-  on Eq. 2 itself). Depends on taking the trailing "+ Equação 2" in Eq. 1 at face value.
+* `literal_valor_base_double_counts_eq2` (38-D): the definition of Equação 1 ends in a «+ Equação 2»
+  too many. Only that formula is wrong: the base value is «Valor Base = Equação 1 + Equação 2» and
+  RDN, which Equação 2 distributes, is the «valor remanescente da aplicação da equação 1», so
+  Equação 2 counts once in the base value.
 
 ## Notes
 * Art. 41, 49 still name the IPJ (now IPDJ, I. P., in the 2020 articles) and art. 41 n.º 1 mentions "bienais"
@@ -84,14 +85,16 @@ of all applications (0 if nobody scored). -/
 def eq2 (rdnV : Int) (ve qlp qtp total : Nat) : Int :=
   if total = 0 then 0 else rdnV * ((ve + qlp + qtp : Nat) : Int) / (total : Int)
 
-/-- Source: Portaria 1230/2006 [anexo] art. 38-D (vigor 2020-12-15). Valor Base, presumably intended form:
-Eq. 1 (core) + Eq. 2. -/
+/-- Source: Portaria 1230/2006 [anexo] art. 38-D (vigor 2020-12-15). Valor Base: Eq. 1 (core) + Eq.
+2, each counted once. -/
 def valorBase (e1 e2 : Int) : Int := e1 + e2
 
-/-- Source: Portaria 1230/2006 [anexo] art. 38-D (vigor 2020-12-15). Eq. 1 as literally written ("... + Equação 2"). -/
+/-- Source: Portaria 1230/2006 [anexo] art. 38-D (vigor 2020-12-15). Eq. 1 with the slip kept ("...
++ Equação 2"). -/
 def eq1Literal (e1core e2 : Int) : Int := e1core + e2
 
-/-- Source: Portaria 1230/2006 [anexo] art. 38-D (vigor 2020-12-15). Valor Base on the literal text. -/
+/-- Source: Portaria 1230/2006 [anexo] art. 38-D (vigor 2020-12-15). Valor Base with the slip of Eq.
+1 kept. -/
 def valorBaseLiteral (e1core e2 : Int) : Int := eq1Literal e1core e2 + e2
 
 /-- Finding: an applicant in a region at the national average receives the whole DN under Eq. 1. -/
@@ -110,7 +113,8 @@ theorem two_average_applicants_overdraw (dn : Cents) (u p : Rate) (hu : 0 < u) (
   simp only [Cents] at *
   omega
 
-/-- Finding: on the literal text Valor Base counts Eq. 2 twice. -/
+/-- Finding: the «+ Equação 2» at the end of Eq. 1 is an addend too many; keeping it would add Eq. 2
+twice. By the definition of RDN, Eq. 2 counts once in the base value (`valorBase`). -/
 theorem literal_valor_base_double_counts_eq2 (e1 e2 : Int) :
     valorBaseLiteral e1 e2 - valorBase e1 e2 = e2 := by
   simp only [valorBaseLiteral, eq1Literal, valorBase]; omega

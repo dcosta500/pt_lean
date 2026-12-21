@@ -49,13 +49,16 @@ Triaged: none.
   days of the previous liquidation) use different start points but both 90 consecutive days.
 
 ## Findings
-* 11 n.º 5: «No caso de operações após incêndio, apenas são elegíveis áreas nas quais este tenha ocorrido há mais de
-  dois anos e menos de cinco anos». Unlike n.º 7, it has no exception for operations with relevant territorial scale,
-  which 3-A n.º 2 and 10 n.º 1 a) define precisely as post-fire *emergency stabilisation* of burnt areas, with
-  expenses eligible from the fire date (11 n.º 8) and 12 months to conclude (20 n.º 2). Read literally, no
-  post-fire relevant-scale operation can be submitted within two years of the fire
-  (`etr_fire_needs_two_years`, `etr_emergency_blocked_example`). Depends on reading n.º 5 as applying to every
-  post-fire operation, including those of art. 7/10.
+* `etr_fire_needs_two_years`, `etr_emergency_blocked_example`: depends on the reading. 11 n.º 5: «No
+  caso de operações após incêndio, apenas são elegíveis áreas nas quais este tenha ocorrido há mais
+  de dois anos e menos de cinco anos». By 11 n.º 8 the expenses of operations with relevant
+  territorial scale «são elegíveis após a data de ocorrência do incêndio», and 3-A n.º 2 and 10 n.º
+  1 a) take in burnt areas «para efeitos de estabilização da emergência».
+  - If n.º 5 applies to every post-fire operation, including those of arts. 7 and 10, no
+    relevant-scale operation can be submitted within two years of the fire. Unlike n.º 7, n.º 5
+    makes no exception for them.
+  - If n.º 8 is the special rule for the emergency operations with relevant scale, n.º 5 applies
+    only to the others. No defect. No theorem encodes this reading.
 
 ## Left out
 Anexo I (eligible expenses, limits) and anexo II (support levels) are not in this batch: the base level is a
@@ -207,9 +210,10 @@ two and less than five years before (the submission) are eligible. -/
 def fireWindow (fire submission : Date) : Bool :=
   decide (addMonths fire 24 < submission) && decide (submission < addMonths fire 60)
 
-/-- Source: Portaria 125/2025 [decreto] art. 11 n.ºs 5-7 (vigor 2026-06-30). Area/investment admissibility: n.º 5 fire
-window for post-fire operations; n.º 6 incompatibility with PEPAC commitments; n.º 7 similar operation or commitments
-in force (except relevant-scale operations). -/
+/-- Source: Portaria 125/2025 [decreto] art. 11 n.ºs 5-7 (vigor 2026-06-30). Area/investment
+admissibility: n.º 5 fire window for post-fire operations, read as applying to all of them; n.º 6
+incompatibility with PEPAC commitments; n.º 7 similar operation or commitments in force (except
+relevant-scale operations). -/
 def areaAdmissible (afterFire : Bool) (fire submission : Date) (incompatiblePEPAC similarInForce etr : Bool) : Bool :=
   (!afterFire || fireWindow fire submission) && !incompatiblePEPAC && (etr || !similarInForce)
 
@@ -218,15 +222,17 @@ the event date, provided the operation was not materially concluded (art. 3 r)) 
 def etrExpenseOk (event expense : Date) (physical financial : Rate) : Bool :=
   decide (event < expense) && notConcluded physical financial
 
-/-- FINDING: a post-fire relevant-scale operation is inadmissible unless submitted more than two years after the fire,
-whatever the other conditions. -/
+/-- Finding that depends on the reading: if art. 11 n.º 5 applies to every post-fire operation, a
+relevant-scale one is inadmissible unless submitted more than two years after the fire. If n.º 8 is
+the special rule for those operations, there is no defect. -/
 theorem etr_fire_needs_two_years (fire s : Date) (incomp similar : Bool)
     (h : areaAdmissible true fire s incomp similar true = true) : addMonths fire 24 < s := by
   simp [areaAdmissible, fireWindow] at h
   exact h.1.1
 
-/-- FINDING, example: 600 ha burnt on 1 Aug 2025, identified by ICNF for emergency stabilisation, application on
-1 Dec 2025: eligible under art. 10 and 11 n.º 8, inadmissible under 11 n.º 5. -/
+/-- Example of the same reading: 600 ha burnt on 1 Aug 2025, identified by ICNF for emergency
+stabilisation, application on 1 Dec 2025: eligible under art. 10 and 11 n.º 8, inadmissible if 11
+n.º 5 also applies. -/
 theorem etr_emergency_blocked_example :
     let o : Op10 := ⟨true, 60000, true, 60000, true, true, true⟩
     eligible10 o = true
