@@ -11,7 +11,7 @@ import Law.Common
 * Portaria 51/2001 [anexo] arts. 7 (access: management plan, 3-5 year project, technical capacity, public interest),
   8 (40-120 € per ha per year, 450 000 € per project, computed from costs minus revenues), 15 (contract within 30
   days of the approval notification; optional guarantee).
-* Portaria 428-B/2001 art. 2 (entry into force at 0 h on 2001-01-26).
+* Portaria 428-B/2001 art. 2 (entry into force at 0 h on 2001-01-26, the date that the DB prints).
 * Portaria 92/2002 [anexo] art. 1, Portaria 72/2002 [anexo] art. 1, Portaria 375/2004 [anexo] art. 2 (opening and
   attendance hours; the attendance window lies inside the opening window in all three).
 * Portaria 311/2002 [anexo] arts. 2 (establishment fee: formula as a parameter, €200 minimum, P and L rounded up,
@@ -61,12 +61,16 @@ Nothing triaged (the triage file is empty).
 * Portaria 1488/2008 art. 2 d): for a couple the threshold is the IAS amount for the couple's combined income.
 
 ## Findings
-* Portaria 428-B/2001 art. 2: «entra em vigor às 0 horas do dia 26 de Janeiro de 2001», in a portaria signed on
-  2001-04-17 and published on 2001-04-24 that resets the correction factor of the maximum-price formula for petrol
-  and diesel. The maximum prices would bind 88 days before anyone could know them (`entry_retroactive_88_days`).
-  Depends on the DB text matching the published DR text; "Abril" was probably intended.
+None.
 
 ## Notes (not findings)
+* `entry_retroactive_88_days`: withdrawn as a finding. The DB prints that Portaria 428-B/2001, which
+  resets the correction factor of the maximum-price formula for petrol and diesel, «entra em vigor
+  às 0 horas do dia 26 de Janeiro de 2001» (art. 2), although it was signed on 2001-04-17 and
+  published on 2001-04-24. The DB note to the article says that it was rectified by the Declaração
+  de Rectificação 10-I/2001 (DR of 2001-04-30), with effects from 2001-04-26: the wrong date was
+  corrected, and the consolidated text still prints it. The declaration itself is not in the DB, so
+  its text was not read.
 * Portaria 311/2002 art. 2 n.os 2 and 6: a transformer replacement that lowers power still pays the €200 minimum
   (`transformer_downsize_pays_minimum`).
 * Portaria 1396/2007 art. 7: missing the 60-day opposition window costs at most 60 days, since n.º 2 allows
@@ -142,13 +146,15 @@ def contractOk (notifApplicant notifIFADAP signed : Date) (guaranteeDemanded gua
 
 /-! ## Portaria 428-B/2001 -/
 
-/-- Source: Portaria 428-B/2001 [corpo] art. 2 (vigor 1900-01-01). Entry into force at 0 h on 2001-01-26. -/
+/-- Source: Portaria 428-B/2001 [corpo] art. 2 (vigor 1900-01-01). Entry into force at 0 h on
+2001-01-26, as the DB prints it; the article was rectified (see the header notes). -/
 def entryIntoForce428B : Date := ⟨2001, 1, 26⟩
 
 /-- Publication date of Portaria 428-B/2001 (DR n.º 96/2001, 3.º suplemento, 2001-04-24), from the act's DB record. -/
 def publication428B : Date := ⟨2001, 4, 24⟩
 
-/-- Finding: the entry into force precedes publication by 88 days. -/
+/-- Not a finding (see the header notes): the date that the DB prints is 88 days before the
+publication, but art. 2 was rectified with effects from 2001-04-26. -/
 theorem entry_retroactive_88_days :
     entryIntoForce428B < publication428B ∧
     publication428B.toDays - entryIntoForce428B.toDays = 88 := by decide

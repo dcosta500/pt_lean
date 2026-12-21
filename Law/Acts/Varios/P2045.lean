@@ -88,14 +88,18 @@ import Law.Prazos.Counting
   read literally, only one bed per room must meet it.
 
 ## Findings
-* Portaria 454-B/2023 art. 9 n.º 4 vs art. 11 n.º 2: art. 9 n.º 4 excludes only losses "inferior a
-  20 % da produção segura" under catastrophe-equivalent cover, so a loss of exactly 20 % is
-  indemnifiable; art. 11 n.º 2 b) classifies a loss "igual ou inferior a 20 %" as *not*
-  catastrophe-equivalent, while the 75 %/80 % ceiling of art. 11 n.º 1 a) i) / b) i) requires the
-  policy to cover "exclusivamente" catastrophe-equivalent risks. Theorem
-  `exact20_indemnifiable_not_catastrophe`. Depends on reading the "produção segura" of art. 9 and
-  the "produção de uvas esperada" of art. 11 as the same quantity, and the cover named in art. 9
-  n.º 4 as the one of art. 11 n.º 1 i).
+* `exact20_indemnifiable_not_catastrophe` (depends on the reading): by Portaria 454-B/2023 art. 9
+  n.º 4, under catastrophe-equivalent cover, «Não são indemnizáveis os prejuízos resultantes de
+  sinistros cujo montante seja inferior a 20 % da produção segura». By art. 11 n.º 2 b), a loss
+  «igual ou inferior a 20 % da produção de uvas esperada» is not catastrophe-equivalent, and the
+  75 %/80 % ceiling of art. 11 n.º 1 a) i) / b) i) requires a policy that covers «exclusivamente»
+  catastrophe-equivalent risks. If the «produção segura» and the «produção de uvas esperada» are the
+  same quantity, and the cover of art. 9 n.º 4 is the one of art. 11 n.º 1 i), a loss of exactly
+  20 % is not excluded from the indemnity and yet is not catastrophe-equivalent. If the two measure
+  different things, the insured production in the contract and the expected production in the
+  support, the exact 20 % follow art. 11, which treats them in full, and the defect disappears. No
+  paragraph says which. Art. 9 n.º 4 only excludes: that a loss of exactly 20 % is indemnified is
+  inferred a contrario.
 
 ## Left out
 Purely documentary lists (Portaria 90/2024 art. 7 n.ºs 1 and 3; art. 8 d)–h)), the competences of
@@ -381,9 +385,10 @@ theorem aidCeiling_mixed (k : Kind) (c n p : Bool) (h : n = true ∨ p = true) :
     aidCeiling k c n p = 50 := by
   cases k <;> cases c <;> cases n <;> cases p <;> simp_all [aidCeiling]
 
-/-- FINDING: a loss of exactly 20 % is indemnifiable under catastrophe-equivalent cover (art. 9
-n.º 4), but is not a catastrophe-equivalent event (art. 11 n.º 2 b)), although that cover must be
-"exclusivamente" catastrophe-equivalent for the 75/80 % ceiling. -/
+/-- Finding (depends on the reading): a loss of exactly 20 % is not excluded by art. 9 n.º 4 and is
+not catastrophe-equivalent by art. 11 n.º 2 b), although the 75/80 % ceiling needs a cover that is
+«exclusivamente» catastrophe-equivalent. There is no defect if the «produção segura» of art. 9 and
+the «produção de uvas esperada» of art. 11 are different quantities. -/
 theorem exact20_indemnifiable_not_catastrophe :
     indemnifiable9 true 200 = true ∧ catastropheEquivalent 200 = false ∧
     aidCeiling .individual true false false = 75 := by decide

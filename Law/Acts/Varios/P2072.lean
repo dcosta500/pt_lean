@@ -45,12 +45,15 @@ import Law.Common
 * 199/2011 art. 2 n.º 7: the 90 days run from the publication date 2011-05-19 (DB header).
 
 ## Findings
-* Portaria 1391/2009 art. 3-A b): «a ACSS, I. P., comunica até ao dia 15 de cada mês ao IGFSS, I. P., o valor dos
-  pagamentos efetuados no próprio mês», and a): transfer «até ao penúltimo dia de cada mês» of 50 % of benefits
-  «pagos nesse mesmo mês». Payments made after day 15 (resp. on the last day) of the month cannot be included in a
-  communication (resp. transfer) due before they occur (`art3A_communication_precedes_payments`,
-  `art3A_transfer_precedes_last_day_payments`). Contrast art. 3, which uses «mês anterior». Depends on reading
-  «pagamentos efetuados no próprio mês» as all payments of that month (not "made so far").
+* `art3A_communication_precedes_payments`, `art3A_transfer_precedes_last_day_payments` (depends on
+  the reading): by Portaria 1391/2009 art. 3-A b), ACSS «comunica até ao dia 15 de cada mês ao
+  IGFSS, I. P., o valor dos pagamentos efetuados no próprio mês»; by a), IGFSS «transfere, até ao
+  penúltimo dia de cada mês», 50 % of the benefits «pagos nesse mesmo mês pelo orçamento da saúde».
+  If these are all the payments of the month, those made after day 15 cannot be in the
+  communication, nor those of the last day in the transfer. If they are payments of the health
+  budget already processed for that month by those dates, the value is known in time and the defect
+  disappears. No paragraph says which. Art. 3, for the other regime, uses «o valor dos pagamentos
+  efectuados no mês anterior».
 
 ## Notes (not findings)
 * 1488/2008: the two kinds of support are mutually exclusive (`support_kinds_exclusive`). A beneficiary who is not
@@ -226,7 +229,9 @@ def art3ATransferDeadline (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m - 
 /-- Source: Portaria 1391/2009 [corpo] art. 3-A a) (vigor 2023-03-07). Amount of the art. 3-A transfer: 50 % (exact, 10⁻⁵ cent). -/
 def art3ATransfer (paidByHealth : Cents) : Int := scaled paidByHealth 50000
 
-/-- In every month, some day of the month (day 16) falls after the art. 3-A communication deadline. -/
+/-- Finding (depends on the reading): in every month, some day of the month (day 16) falls after the
+art. 3-A communication deadline. There is no defect if the payments of the month are already
+processed by day 15. -/
 theorem art3A_communication_precedes_payments (y m : Nat) (hm : 1 ≤ m ∧ m ≤ 12) :
     let d : Date := ⟨y, m, 16⟩
     d.valid = true ∧ art3ACommunicationDeadline y m < d := by
@@ -237,7 +242,9 @@ theorem art3A_communication_precedes_payments (y m : Nat) (hm : 1 ≤ m ∧ m �
   · show (art3ACommunicationDeadline y m).key < (⟨y, m, 16⟩ : Date).key
     simp [art3ACommunicationDeadline, Date.key]
 
-/-- The last day of every month falls after the art. 3-A transfer deadline. -/
+/-- Finding (depends on the reading, as the previous one): the last day of every month falls after
+the art. 3-A transfer deadline. There is no defect if no payment of the month is left for that
+day. -/
 theorem art3A_transfer_precedes_last_day_payments (y m : Nat) :
     art3ATransferDeadline y m < ⟨y, m, Date.daysInMonth y m⟩ := by
   show (art3ATransferDeadline y m).key < (⟨y, m, Date.daysInMonth y m⟩ : Date).key

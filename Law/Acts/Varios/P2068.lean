@@ -64,10 +64,11 @@ Triaged: Lei 37/1997 art. 4 (parish boundary descriptions).
   - DL 288/97, issued under this authorization, is not in the DB either, so its end date of
     1999-12-31 was not checked. The DB only has two later laws that redraft its n.º 2 with an
     exemption until 2000 (Lei 3-B/2000 art. 62) and until 2002 (Lei 109-B/2001 art. 47).
-* Diretiva 5/2025 [corpo] art. 4 n.os 7 and 8: n.º 7 covers a start requested «com mais de quatro horas» before the
-  parallel and n.º 8 «com menos de quatro horas»; a request exactly four hours ahead falls in neither, so the text does
-  not say whether the GGS programs from the parallel or only from the technical minimum
-  (`exactly_four_hours_unregulated`). Depends on reading "mais de"/"menos de" as strict, the normal reading.
+* `exactly_four_hours_unregulated`: Diretiva 5/2025 [corpo] art. 4 n.º 7 covers a start requested
+  «com mais de quatro horas face ao início do paralelo» and n.º 8 one requested «com menos de quatro
+  horas face ao início do paralelo». Both exclude the exact four hours, and no other number of
+  art. 4 treats them, so the text does not say whether the GGS programs from the parallel or only
+  from the technical minimum.
 
 ## Notes (not findings)
 * Diretiva 5/2025 art. 3 n.º 9 a)/b): a marginal price of exactly zero is neither "positivo" nor "negativo", but both

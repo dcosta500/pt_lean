@@ -7,7 +7,7 @@ sapper firefighters' pay, regional emergency services
 
 ## Articles formalized (text read from `data/dre.sqlite3`)
 * `DL 125/2015 [decreto] art. 8` n.º 1: the Supervisor Pedagógico's three-year mandate
-  (`spMandateEnd`). The competences of n.º 2 are a list of functions, nothing to compute (note).
+  (`spMandateEnd`).
 * `DL 125/2015 [decreto] art. 12`: 180-day deadline for the DirEd to homologate the EME internal
   regulations, and the minimum content (a)–d)) (`art12Deadline`, `RegContent`).
 * `DL 8/2015 [corpo] art. 4`: transitional condition for early old-age pension under DL 187/2007
@@ -83,22 +83,39 @@ sapper firefighters' pay, regional emergency services
   applies only above 2300 kg — policy choices, not gaps.
 * DL 51/2025 art. 6 n.º 3 b): the ≤ 28 € test does not guarantee a gain above 28 €; that depends on
   the step sizes of annex III (not in the batch).
-* DL 151/2017 art. 2: arts. 25 and 63 of the RHLC (who performs medical/psychological evaluation,
-  articulation of training with the Catálogo Nacional de Qualificações) and art. 3 n.º 4 e) (category
-  not named in the amending text) are organisational / not encoded. The art. 20 b) text read here
-  says "Categoria A1 e B1"; the current RHLC text adds T tipo I (later amendment).
-* DL 2/2026 art. 7, DL 96/2021 art. 8 n.os 2–3, DL 125/2015 art. 8 n.º 2: reporting duties and
-  functions; only the deadlines are encoded.
+* DL 151/2017 art. 2: the RHLC art. 20 b) text read here says "Categoria A1 e B1"; the current RHLC
+  text adds T tipo I (later amendment).
 
 ## Findings
-* DL 51/2025 [decreto] art. 7: n.º 1 covers sapper firefighters who "Durante 2027 e 2028 … tenham,
-  no mínimo, 10 anos cumpridos", but n.º 2 times the reposition "no mês seguinte ao mês em que os
-  bombeiros perfaçam os 10 anos". For anyone who completed 10 years before December 2026 (who is
-  covered by n.º 1 and by the preamble's "todos os profissionais que tenham, no mínimo, 10 anos")
-  that month falls before 2027, and for someone completing 10 years in December 2028 it falls in
-  January 2029: the timing rule gives no date inside the window (`art7_literal_before_window`,
-  `art7_dec2028_outside_window`). Depends on reading n.º 2 as the only timing rule and "durante 2027
-  e 2028" as the window in which the reposition takes place.
+* `art7_literal_before_window`, `art7_dec2028_outside_window` (depends on the reading): by DL
+  51/2025 [decreto] art. 7 n.º 1, «Durante 2027 e 2028, os bombeiros sapadores que desde o início do
+  seu contrato de trabalho em funções públicas tenham, no mínimo, 10 anos cumpridos» move to the
+  next pay position; by n.º 2 this «ocorre no mês seguinte ao mês em que os bombeiros perfaçam os 10
+  anos de antiguidade nas funções». If n.º 2 is the only timing rule and the repositioning has to
+  take place in 2027 or 2028, there is no date inside the window for those who completed 10 years
+  before December 2026 (their month falls before 2027) nor for those who complete them in December
+  2028 (January 2029), although n.º 1 and the preamble («todos os profissionais que tenham, no
+  mínimo, 10 anos») cover them. If n.º 2 only governs those who complete the 10 years in 2027 or
+  2028, the others are repositioned by n.º 1 from 2027 on; and if the window is the one for
+  completing the years, not for the repositioning, January 2029 is a regular date. Then the defect
+  disappears. No paragraph says which. The text read already has the Declaração de Retificação
+  22-A/2025/1.
+
+## Left out
+* DL 125/2015 art. 8 n.º 1 the profile of the SP and n.º 2 (list of functions).
+* DL 46/2015 art. 3 n.os 1 and 3 (legal basis, competence); art. 5 n.os 2 and 3 (investments and
+  expenses of the município, competence).
+* DL 24/2016 art. 6 n.º 3 (what the curricular assessment weighs); art. 7 n.os 1 and 3 (the final
+  list is respected, place and form of the option).
+* DL 151/2017 art. 2: RHLC art. 3 n.º 4 e) (category not named in the amending text), art. 25 (who
+  performs the medical and psychological evaluation) and art. 63 (articulation of training with the
+  Catálogo Nacional de Qualificações): organisational.
+* DL 98/2018 art. 9 n.º 1 the gradual implementation under Lei 50/2018.
+* DL 96/2021 art. 5 n.º 2 (which costs the value includes); art. 8 n.º 1 the annual report of
+  DGArtes and n.os 2-3 (public-art routes, open data).
+* DL 51/2025 art. 7 n.º 2 the loss of the evaluation points and the safeguard of the progression due
+  on 1 January 2027 or 2028.
+* DL 2/2026 art. 7 n.º 1 the content and addressees of the report; only the deadlines are encoded.
 -/
 
 namespace Law.Acts.Varios.P2051
@@ -675,15 +692,17 @@ def art7Covered (start : Date) : Bool := decide (completionMonth start ≤ windo
 the 10 years are completed (literal). -/
 def art7RepositionMonth (start : Date) : Nat := completionMonth start + 1
 
-/-- Finding: anyone covered who completed 10 years before December 2026 gets, literally, a
-reposition month before 2027. -/
+/-- Finding (depends on the reading): anyone covered who completed 10 years before December 2026
+gets, by n.º 2, a reposition month before 2027. There is no defect if n.º 2 only governs those who
+complete the 10 years during 2027–2028 and n.º 1 repositions the others. -/
 theorem art7_literal_before_window (start : Date)
     (h : completionMonth start + 1 < windowStart) :
     art7Covered start = true ∧ art7RepositionMonth start < windowStart := by
   simp [art7Covered, art7RepositionMonth, windowStart, windowEnd, monthIdx] at *; omega
 
-/-- Finding: someone completing 10 years in December 2028 is covered, but the reposition month is
-January 2029. -/
+/-- Finding (depends on the reading, as the previous one): someone completing 10 years in December
+2028 is covered, but the reposition month is January 2029. There is no defect if the window is the
+one for completing the years, not for the repositioning. -/
 theorem art7_dec2028_outside_window :
     art7Covered ⟨2018, 12, 15⟩ = true ∧ windowEnd < art7RepositionMonth ⟨2018, 12, 15⟩ := by
   decide
