@@ -28,15 +28,19 @@ coimas), 15 (entry into force).
   convention is not stated in the article.
 
 ## Findings
-* `literal_b_implies_a`, `readings_differ_iff_own_use`, `small_own_use_literal_harsher`, `lei30_n2_below_a`:
-  art. 3 n.º 1 a) punishes whoever "detiver ... qualquer substância psicoativa" (750–3700 € for natural persons),
-  while b) punishes acquiring and holding "para consumo" only when "excedendo a quantidade necessária para o consumo
-  médio e individual durante o período de 10 dias", and art. 10 n.º 3 sends b) to the much lighter Lei 30/2000 frame
-  (minimum 5000$00 ≈ 24,94 €; under art. 16 n.º 2 the whole frame lies below a)'s minimum). Read literally, "detiver"
-  covers holding for own use of any quantity: every b) case is also an a) case, and a holder *below* the 10-day
-  threshold is exposed to a)'s 750 € minimum, the threshold protecting nobody. Only the restrictive reading of
-  "detiver" (holding not for own consumption) gives b) and its threshold a function. The readings differ exactly on
-  own-use holdings of Anexo I substances.
+* `literal_b_implies_a`, `readings_differ_iff_own_use`, `small_own_use_literal_harsher`,
+  `lei30_n2_below_a`: depends on the reading. Art. 3 n.º 1 a) punishes «Quem produzir, detiver,
+  anunciar ou publicitar, vender ou ceder, importar ou exportar qualquer substância psicoativa»
+  (750–3700 € for natural persons, art. 10 n.º 1). Alínea b) punishes acquiring and holding «para
+  consumo» only when «excedendo a quantidade necessária para o consumo médio e individual durante o
+  período de 10 dias», and art. 10 n.º 3 sends b) to the much lighter frame of Lei 30/2000 (minimum
+  5000$00 ≈ 24,94 €; under its art. 16 n.º 2 the whole frame lies below the minimum of a)).
+  - «detiver» also covers holding for own use, in any quantity: every b) case is also an a) case,
+    and a holder who does not exceed the 10 days is exposed to the 750 € minimum of a), so the
+    threshold protects nobody;
+  - b) is the special rule for holding for own use, and «detiver» only covers the other holdings:
+    b) and its threshold keep their function. No defect.
+  The two readings differ exactly on own-use holdings of Anexo I substances.
 
 ## Notes (not findings)
 * Art. 9 n.ºs 2–3 repeat RGCO art. 18 n.ºs 2–3 word for word (only n.º 1's criteria differ): `art9_eq_rgco18`,
@@ -47,8 +51,9 @@ coimas), 15 (entry into force).
 
 ## Left out
 Art. 2 n.ºs 1, 4 (scope list in Anexo I; power to amend the annexes by portaria); art. 2-A n.º 2 (competence),
-n.º 3 (judgment, Lei 147/99); art. 9 n.º 1 (qualitative criteria); art. 11 n.º 3 (transfer of property);
-art. 11-A n.º 1 (voluntary acceptance).
+n.º 3 (judgment, Lei 147/99); art. 7 n.º 1 (the prohibition itself; its coima is encoded); art. 9
+n.º 1 (qualitative criteria); art. 11 n.º 3 (transfer of property); art. 11-A n.º 1 (voluntary
+acceptance).
 -/
 
 namespace Law.Acts.DLR_28_2012_M.P007
@@ -123,7 +128,7 @@ consumption (own-use holding left to b)). -/
 def art3aHoldRestrictive (h : Holding) : Bool := h.annexI && !h.forOwnUse
 
 /-- Trade conducts of a). Sale includes every mode of n.º 2 (street, door-to-door, exhibitions, distance/Internet). -/
-inductive TradeAct | produce | advertise | sell | cede | import | export
+inductive TradeAct | produce | advertise | sell | cede | importar | exportar
   deriving DecidableEq, Repr
 
 inductive SaleMode | shop | street | doorToDoor | exhibition | distance
@@ -139,7 +144,8 @@ consenting to trafficking or consumption there. -/
 def art3cde (sellsWhileSuspended labellingOk operatorConsentsUse : Bool) : Bool :=
   sellsWhileSuspended || !labellingOk || operatorConsentsUse
 
-/-- **Finding (with the theorems below).** Under the literal reading of "detiver" every b) case is an a) case. -/
+/-- Finding that depends on the reading (with the theorems below): if «detiver» also covers holding
+for own use, every b) case is an a) case. No defect if b) is the special rule for that holding. -/
 theorem literal_b_implies_a (h : Holding) (hb : art3b h = true) : art3aHoldLiteral h = true := by
   simp [art3b, art3aHoldLiteral] at *; exact hb.1.1
 
@@ -200,8 +206,9 @@ def frameOf : Offence → Person → Option Frame
   | .c, p => some (frameC p)
   | _, p => some (frameADE p)
 
-/-- **Finding (with the above).** Lei 30/2000's minimum (5000$00) is below a)'s natural-person minimum, and the whole
-art. 16 n.º 2 frame lies below it. -/
+/-- Part of the same finding, which depends on the reading of a): the minimum of Lei 30/2000
+(5000$00) is below the natural-person minimum of a), and so is the whole frame of its art. 16
+n.º 2. -/
 theorem lei30_n2_below_a :
     pteBelowCents lei30MinPTE (frameADE .natural).lo ∧ pteBelowCents lei30MaxN2PTE (frameADE .natural).lo := by
   decide

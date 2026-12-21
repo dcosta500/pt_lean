@@ -32,11 +32,12 @@ Art. 5 is triaged (reference-only).
   a cap on the total area after the works.
 
 ## Findings
-* Art. 55 n.º 9 grants the 10 % taipa/adobe bonus to the areas "referidas na subalínea i) da alínea b) do n.º 8 e
-  na subalínea i) da alínea b) do número anterior": the "número anterior" of n.º 9 is n.º 8 again, so read
-  literally the bonus never reaches the protecção parcial tipo II dwelling cap of n.º 7 b) i) (150 m²), which is
-  the only other "área de construção máxima" of an alínea b) subalínea i). `art55_bonus_readings_differ`.
-
+* `art55_bonus_readings_differ` (wrong reference): art. 55 n.º 9 grants the 10 % taipa/adobe bonus
+  to the areas «referidas na subalínea i) da alínea b) do n.º 8 e na subalínea i) da alínea b) do
+  número anterior». For n.º 9 the «número anterior» is n.º 8 again, so the text cites n.º 8 twice
+  and leaves n.º 7 out. Only the wrong reference is claimed. The «e» joins two areas, and the only
+  other «Área de construção máxima» of a subalínea i) of an alínea b) is that of n.º 7 b) i) (150
+  m²), so the bonus also reaches those dwellings, in protecção parcial tipo II.
 ## Notes (not findings)
 * Art. 8 c) bans type 2 plants with "> 50 trabalhadores OU > 250 kVA"; art. 9 n.º 1 u) puts under parecer type 2
   plants with "≤ 50 OU ≤ 250 kVA". The two sets overlap (e.g. 60 workers, 100 kVA: `industry_overlap`); the
@@ -57,8 +58,12 @@ Art. 5 is triaged (reference-only).
 
 ## Left out
 Art. 4 b), d) (purely geographic delimitations), art. 9 n.º 5 / 21 n.º 4 (discretionary environmental assessment),
-art. 46 n.º 2, 6, 11–13 (objectives, legal nature of wind screens, programmes), art. 52 n.º 2, 4–7 (competences),
-art. 55 n.º 2 a)–h) are taken as one Bool each (all judgments).
+art. 46 n.º 1, 2, 6, 11–13 (scope, objectives, legal nature of wind screens, programmes), n.º 3
+a)–c), f), g), l), o) ix), r) (qualitative duties, removable crossings and removal of greenhouses,
+an exemption from the parecer) and
+n.º 7, 8, 10 (references to arts. 15, 17 and 21), art. 49 n.º 1 and 3 (objectives), art. 52 n.º 2,
+4–7 (competences), art. 55 n.º 11 (reference) and n.º 12 (parecer for a change of use). Art. 55
+n.º 2 a)–h) are taken as one Bool each (all judgments).
 -/
 
 namespace Law.Acts.RCM_11_B_2011.P013
@@ -169,7 +174,7 @@ def industryNeedsParecer9 (t : IndustrialType) (w kva : Nat) (localOrCraft : Boo
 /-- Acts of art. 9 n.º 1 (ICNB parecer, land area, outside urban perimeters), with their exception flags. -/
 inductive Act9p
   | allotmentOrWorks                                       -- a)
-  | structure (normalAgriForestOrArts45_46 : Bool)         -- b)
+  | estrutura (normalAgriForestOrArts45_46 : Bool)         -- b)
   | aerodromeHeliport                                      -- c)
   | golfCourse                                             -- d)
   | marineCulture                                          -- e)
@@ -193,7 +198,7 @@ inductive Act9p
 def needsParecer9 (outsideUrban : Bool) (a : Act9p) : Bool :=
   outsideUrban && match a with
   | .allotmentOrWorks => true
-  | .structure ex => !ex
+  | .estrutura ex => !ex
   | .aerodromeHeliport => true
   | .golfCourse => true
   | .marineCulture => true
@@ -425,7 +430,7 @@ inductive ForestZone | ppI | ppII | pc | otherPark
   deriving DecidableEq, Repr
 
 structure Afforestation where
-  native : Bool
+  autoctone : Bool
   resinous : Bool
   fastGrowing : Bool
   slope_pct : Nat
@@ -439,7 +444,7 @@ structure Afforestation where
 def afforestationAllowed (z : ForestZone) (a : Afforestation) : Bool :=
   !a.fastGrowing && a.favourableParecer && match z with
   | .ppI => false
-  | .ppII => a.native && decide (a.slope_pct < 35) && !a.affectsHabitat
+  | .ppII => a.autoctone && decide (a.slope_pct < 35) && !a.affectsHabitat
   | .pc => (!a.resinous || decide (a.maxContiguousResinous_m2 ≤ 5 * ha)) &&
            (decide (a.slope_pct ≤ 35) || a.favourableParecer) && !a.terraces
   | .otherPark => true
@@ -450,7 +455,7 @@ theorem resinous_inversion :
     afforestationAllowed .ppII a = true ∧ afforestationAllowed .pc a = false := by decide
 
 /-- Source: RCM 11-B/2011 [corpo] art. 49 n.º 5 (vigor 1900-01-01). Cutting native groves only with favourable parecer, under a forest instrument with favourable parecer, or for maritime pine. -/
-def nativeGroveCutAllowed (favourableParecer forestInstrument maritimePine : Bool) : Bool :=
+def bosqueteAutoctoneCutAllowed (favourableParecer forestInstrument maritimePine : Bool) : Bool :=
   favourableParecer || forestInstrument || maritimePine
 
 /-- Source: RCM 11-B/2011 [corpo] art. 49 n.º 6 (vigor 1900-01-01). Scrub clearing, thinning, pruning and cutting outside the bird breeding season, save fire-protection works. -/
@@ -515,7 +520,8 @@ structure Works55 where
   provenNeed : Bool          -- subalínea iv): other areas proved necessary
   rammedEarth : Bool         -- taipa or adobe
 
-/-- Reading of the n.º 9 cross-reference: literal (both references are n.º 8) or intended (n.º 7 and n.º 8). -/
+/-- Reading of the n.º 9 cross-reference: literal (both references are n.º 8) or intended (n.º 7 and
+n.º 8), which is the one to follow (see Findings). -/
 inductive BonusReading | literal | intended
   deriving DecidableEq, Repr
 
@@ -536,7 +542,9 @@ def pcOK (residential : Bool) (w : Works55) : Bool :=
   else
     (decide (w.final_m2 ≤ 30) || w.provenNeed) && decide (w.floors ≤ 1) && decide (w.facade_cm ≤ 450)
 
-/-- Source: RCM 11-B/2011 [corpo] art. 55 n.º 9 (vigor 1900-01-01). Read literally, the taipa/adobe bonus lands only on the n.º 8 dwelling cap: a 160 m² taipa house (from 120 m²) in PP II passes only under the intended reading. -/
+/-- Source: RCM 11-B/2011 [corpo] art. 55 n.º 9 (vigor 1900-01-01). Finding (wrong reference): n.º 9
+cites n.º 8 twice and leaves n.º 7 out. A 160 m² taipa house (from 120 m²) in PP II passes with the
+intended reference and would fail with the printed one; that effect is not claimed. -/
 theorem art55_bonus_readings_differ :
     let w : Works55 := ⟨120, 160, 1, 300, 300, false, false, true⟩
     ppIIOK .literal true w = false ∧ ppIIOK .intended true w = true := by decide

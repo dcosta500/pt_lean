@@ -13,8 +13,9 @@ after PERSI), 21 (guarantor), 22 (mediation keeps the art. 18 guarantees), 33 (r
 39 (transitional integration).
 
 ## Modelling choices and readings
-* Periods counted from an event use `Day := Nat` (a day number). "No prazo máximo de N dias após X" is read as
-  `act ≤ X + N`. "Entre o 31.º dia e o 60.º dia subsequentes à data de vencimento" is `due + 31 ≤ i ≤ due + 60`.
+* Periods counted from an event use day numbers (`Nat`). "No prazo máximo de N dias após X" is
+  read as `act ≤ X + N`. "Entre o 31.º dia e o 60.º dia subsequentes à data de vencimento" is
+  `due + 31 ≤ i ≤ due + 60`.
 * Art. 14: n.º 2 applies "sem prejuízo" of n.º 1, so the latest admissible integration day is the earliest of the
   applicable triggers (`latestIntegrationDay`).
 * Art. 15 n.º 4: the assessment outcome (capacity or not) is an input; the statute's judgment calls ("adequadas",
@@ -39,24 +40,32 @@ after PERSI), 21 (guarantor), 22 (mediation keeps the art. 18 guarantees), 33 (r
 * Art. 33 n.º 1 and art. 39 are transitional and spent (entry into force 1 January 2013, art. 40); kept for the dates.
 
 ## Findings
-* Art. 18 n.º 4: literally, for 15 days after the extinction notice the bank is barred from precautionary procedures
-  and from assignment to another credit institution, which art. 18 n.º 2 allowed throughout PERSI itself; the
-  post-extinction regime is thus stricter than the PERSI regime it extends
-  (`precautionary_allowed_during_persi_barred_after`, `readings_differ_only_on_n2_acts`). Depends on reading
-  "números anteriores" as including n.º 2.
+* Art. 18 n.º 4: depends on the reading. For 15 days after the extinction notice the bank «está
+  impedida de praticar os atos previstos nos números anteriores».
+  - Those acts include the ones of n.º 2: precautionary procedures, securitisation and assignment to
+    another credit institution, allowed during PERSI, are barred after it
+    (`precautionary_allowed_during_persi_barred_after`), and the regime after the extinction is
+    stricter than the one that it extends.
+  - Those acts are the ones that n.º 1 bars, with what n.º 2 allows («a instituição de crédito
+    pode») still allowed: the regime only goes on for 15 days. No defect
+    (`barredAfterExtinction false`).
+  The two readings differ only on the acts of n.º 2 (`readings_differ_only_on_n2_acts`).
 
 ## Left out
-Art. 11 n.os 1, 2 a)-d), f)-i), 3, 4 (contents of the plan, competence of the Banco de Portugal); art. 15 n.os 5-7
-(list of possible solutions, information contents); art. 36 n.º 3 (special attenuation follows the general regime);
-art. 37 is triaged (organisational).
+Art. 2, second paragraph (over-indebtedness regime); art. 11 n.os 1, 2 a)-d), f)-i), 3, 4 (contents
+of the plan, competence of the Banco de Portugal); art. 11-A n.os 1-2 and art. 15 n.os 1-2 (duty to
+assess the client); art. 11-B n.os 2 and 5 and art. 15 n.os 5, 7 and 8 (list of possible solutions,
+information duties of other acts, follow-up); art. 11-C n.º 1 and art. 20 n.º 1 (contents of the
+files); art. 14 n.os 3 and 5 (other contracts in arrears, notice of the Banco de Portugal); art. 18
+n.º 3 (duties of the assignee); art. 21 n.º 3 (information to the guarantor); art. 22 n.º 6
+(reference); art. 33 n.º 3 (quantitative reporting); art. 35 n.º 1 (evaluation by the Banco de
+Portugal); art. 36 n.º 3 (special attenuation follows the general regime); art. 37 is triaged
+(organisational).
 -/
 
 namespace Law.Acts.DL_227_2012.P007
 
 open Law
-
-/-- A day number, for periods counted from an event (a notation, so that `omega` sees `Nat`). -/
-local notation "Day" => Nat
 
 /-! ## Art. 2: scope -/
 
@@ -77,28 +86,29 @@ def inScope (c : CreditContract) : Bool :=
 def pariFirstContactPeriodValid (periodDays : Nat) : Bool := periodDays ≤ 10
 
 /-- Source: DL 227/2012 [corpo] art. 11 n.º 2 e) (vigor 2021-08-07). The first contact is in time if made within the plan's period after the detection (b) or the report by the client (c). -/
-def pariFirstContactInTime (detection contact periodDays : Day) : Bool :=
+def pariFirstContactInTime (detection contact periodDays : Nat) : Bool :=
   pariFirstContactPeriodValid periodDays && contact ≤ detection + periodDays
 
-theorem pari_first_contact_within_10_days (det c p : Day) (h : pariFirstContactInTime det c p = true) :
+theorem pari_first_contact_within_10_days (det c p : Nat)
+    (h : pariFirstContactInTime det c p = true) :
     c ≤ det + 10 := by
   simp only [pariFirstContactInTime, pariFirstContactPeriodValid, Bool.and_eq_true, decide_eq_true_eq] at h; omega
 
 /-! ## Art. 11-A and 11-B: assessment and proposals under PARI -/
 
 /-- Source: DL 227/2012 [corpo] art. 11-A n.º 3 (vigor 2021-08-07). The client supplies the information and documents requested within 10 days (no "motivo atendível" escape here). -/
-def pariClientInfoInTime (request delivery : Day) : Bool := delivery ≤ request + 10
+def pariClientInfoInTime (request delivery : Nat) : Bool := delivery ≤ request + 10
 
 /-- Source: DL 227/2012 [corpo] art. 11-B n.os 1 e 4 (vigor 2021-08-07). The bank must present proposals when there is a risk of default and the client has financial capacity, unless the client did not cooperate. -/
 def pariMustPresentProposals (riskOfDefault hasCapacity clientCooperated : Bool) : Bool :=
   riskOfDefault && hasCapacity && clientCooperated
 
 /-- Source: DL 227/2012 [corpo] art. 11-B n.os 1 e 3 (vigor 2021-08-07). Proposals, on a durable medium, within 15 days after the client supplied the elements of art. 11-A n.º 3. -/
-def pariProposalsInTime (elementsSupplied proposalDay : Day) (durableMedium : Bool) : Bool :=
+def pariProposalsInTime (elementsSupplied proposalDay : Nat) (durableMedium : Bool) : Bool :=
   durableMedium && proposalDay ≤ elementsSupplied + 15
 
 /-- If the client answered on the last day allowed, the bank's proposals are due at the latest 25 days after its request. -/
-theorem pari_request_to_proposal_at_most_25 (req sup prop : Day)
+theorem pari_request_to_proposal_at_most_25 (req sup prop : Nat)
     (h1 : pariClientInfoInTime req sup = true) (h2 : pariProposalsInTime sup prop true = true) :
     prop ≤ req + 25 := by
   simp only [pariClientInfoInTime, pariProposalsInTime, Bool.and_eq_true, decide_eq_true_eq] at h1 h2; omega
@@ -117,39 +127,41 @@ def mustStillKeepFile (procEnd today : Date) : Bool := decide (today ≤ persiFi
 /-! ## Art. 13 and 14: preliminary contact and integration in PERSI -/
 
 /-- Source: DL 227/2012 [corpo] art. 13 (vigor 1900-01-01). Within 15 days after the due date of the overdue obligation, the bank informs the client of the delay and amounts due. -/
-def preliminaryContactInTime (due contact : Day) : Bool := contact ≤ due + 15
+def preliminaryContactInTime (due contact : Nat) : Bool := contact ≤ due + 15
 
 /-- Source: DL 227/2012 [corpo] art. 14 n.º 1 (vigor 2021-08-07). If the default persists, the client is integrated in PERSI between the 31st and 60th day after the due date. -/
-def inRegularWindow (due integration : Day) : Bool := due + 31 ≤ integration && integration ≤ due + 60
+def inRegularWindow (due integration : Nat) : Bool :=
+  due + 31 ≤ integration && integration ≤ due + 60
 
 /-- Source: DL 227/2012 [corpo] art. 14 n.os 1 e 2 (vigor 2021-08-07). Latest admissible integration day: on the due day if the client had warned of the risk (2 b); on receipt of a durable request made while in arrears (2 a); otherwise day 60. The earliest applicable trigger governs. -/
-def latestIntegrationDay (due : Day) (warnedOfRisk : Bool) (requestReceipt : Option Day) : Day :=
+def latestIntegrationDay (due : Nat) (warnedOfRisk : Bool) (requestReceipt : Option Nat) : Nat :=
   let base := if warnedOfRisk then due else due + 60
   match requestReceipt with
   | some r => min base r
   | none => base
 
 /-- Source: DL 227/2012 [corpo] art. 14 n.os 1 e 2 (vigor 2021-08-07). The integration day respects art. 14. -/
-def integrationInTime (due : Day) (warnedOfRisk : Bool) (requestReceipt : Option Day) (integration : Day) : Bool :=
+def integrationInTime (due : Nat) (warnedOfRisk : Bool) (requestReceipt : Option Nat)
+    (integration : Nat) : Bool :=
   integration ≤ latestIntegrationDay due warnedOfRisk requestReceipt
 
 /-- Source: DL 227/2012 [corpo] art. 14 n.º 4 (vigor 2021-08-07). The client is told of the integration, on a durable medium, within 5 days after the triggering event. -/
-def integrationNoticeInTime (event notice : Day) (durableMedium : Bool) : Bool :=
+def integrationNoticeInTime (event notice : Nat) (durableMedium : Bool) : Bool :=
   durableMedium && notice ≤ event + 5
 
-theorem latest_integration_le_day60 (due : Day) (w : Bool) (r : Option Day) :
+theorem latest_integration_le_day60 (due : Nat) (w : Bool) (r : Option Nat) :
     latestIntegrationDay due w r ≤ due + 60 := by
   cases w <;> cases r <;> simp [latestIntegrationDay] <;> omega
 
 /-- A client who warned of the risk must be integrated 31 days before the regular window even opens. -/
-theorem warned_client_before_window (due : Day) (r : Option Day) :
+theorem warned_client_before_window (due : Nat) (r : Option Nat) :
     latestIntegrationDay due true r + 31 ≤ due + 31 := by
   cases r <;> simp only [latestIntegrationDay, Nat.min_def, if_true] <;> (try split) <;> omega
 
 /-! ## Art. 15 and 16: assessment, proposals and negotiation -/
 
 /-- Source: DL 227/2012 [corpo] art. 15 n.º 3 (vigor 2021-08-07). Save for a justified reason, the client supplies the requested information within 10 days. -/
-def persiClientInfoInTime (request delivery : Day) (justifiedReason : Bool) : Bool :=
+def persiClientInfoInTime (request delivery : Nat) (justifiedReason : Bool) : Bool :=
   justifiedReason || delivery ≤ request + 10
 
 inductive Outcome | noCapacity | hasCapacity deriving DecidableEq, Repr
@@ -161,7 +173,7 @@ def requiredAction : Outcome → Action
   | .hasCapacity => .presentProposals
 
 /-- Source: DL 227/2012 [corpo] art. 15 n.os 4 e 6 (vigor 2021-08-07). Within 30 days of integration, on a durable medium, the bank takes the action required by the outcome, mentioning the extrajudicial support network. -/
-def assessmentCompliant (integration actionDay : Day) (o : Outcome) (a : Action)
+def assessmentCompliant (integration actionDay : Nat) (o : Outcome) (a : Action)
     (durableMedium mentionsNetwork : Bool) : Bool :=
   actionDay ≤ integration + 30 && decide (a = requiredAction o) && durableMedium && mentionsNetwork
 
@@ -169,17 +181,17 @@ def assessmentCompliant (integration actionDay : Day) (o : Outcome) (a : Action)
 def newProposalDue (clientRefused otherAlternatives : Bool) : Bool := clientRefused && otherAlternatives
 
 /-- Source: DL 227/2012 [corpo] art. 16 n.º 2 (vigor 2021-08-07). The bank answers a client's counter-proposal within 15 days, on a durable medium. -/
-def bankReplyInTime (counterReceived reply : Day) (durableMedium : Bool) : Bool :=
+def bankReplyInTime (counterReceived reply : Nat) (durableMedium : Bool) : Bool :=
   durableMedium && reply ≤ counterReceived + 15
 
 /-- Source: DL 227/2012 [corpo] art. 16 n.º 3 (vigor 2021-08-07). The client answers a proposal within 15 days after receiving it. -/
-def clientReplyInTime (proposalReceived reply : Day) : Bool := reply ≤ proposalReceived + 15
+def clientReplyInTime (proposalReceived reply : Nat) : Bool := reply ≤ proposalReceived + 15
 
 /-- Source: DL 227/2012 [corpo] art. 17 n.º 1 c) (vigor 1900-01-01). Without written extension, PERSI ends on the 91st day after integration. -/
-def automaticExtinctionDay (integration : Day) : Day := integration + 91
+def automaticExtinctionDay (integration : Nat) : Nat := integration + 91
 
 /-- One full round (proposal, counter-proposal, bank answer) at the statutory limits ends by day 60, leaving at least 31 days before automatic extinction (receipt taken as same day as sending). -/
-theorem one_round_fits (i p c b : Day)
+theorem one_round_fits (i p c b : Nat)
     (hp : assessmentCompliant i p .hasCapacity .presentProposals true true = true)
     (hc : clientReplyInTime p c = true) (hb : bankReplyInTime c b true = true) :
     b + 31 ≤ automaticExtinctionDay i := by
@@ -217,12 +229,14 @@ def barredAfterExtinction (n4Literal : Bool) (a : BankAct) : Bool :=
   n4Literal || barredDuringPersi a
 
 /-- Source: DL 227/2012 [corpo] art. 18 n.os 1 e 4 (vigor 1900-01-01). Whether `a` is barred on day `t`: during PERSI (integration to effective extinction), or within 15 days of the extinction notice for housing contracts (art. 2 n.º 1 a)) ended on a qualifying ground. -/
-def barredAt (n4Literal : Bool) (a : BankAct) (t integration effectiveEnd notice : Day)
+def barredAt (n4Literal : Bool) (a : BankAct) (t integration effectiveEnd notice : Nat)
     (housing : Bool) (g : Ground) : Bool :=
   (integration ≤ t && t < effectiveEnd && barredDuringPersi a) ||
   (housing && postExtinctionGround g && notice ≤ t && t < notice + 15 && barredAfterExtinction n4Literal a)
 
-/-- Finding: on the literal reading, precautionary procedures, allowed during PERSI, are barred after it. -/
+/-- Finding that depends on the reading: if n.º 4 includes the acts of n.º 2, precautionary
+procedures, allowed during PERSI, are barred after it. There is no defect if it only covers the acts
+that n.º 1 bars. -/
 theorem precautionary_allowed_during_persi_barred_after :
     barredAt true .precautionary 10 0 50 50 true .n1c_day91 = false ∧
     barredAt true .precautionary 55 0 50 50 true .n1c_day91 = true := by decide
@@ -235,14 +249,14 @@ theorem readings_differ_only_on_n2_acts (a : BankAct) :
 /-! ## Art. 21: guarantor -/
 
 /-- Source: DL 227/2012 [corpo] art. 21 n.º 1 (vigor 1900-01-01). The guarantor is told of the delay and amounts due within 15 days after the due date. -/
-def guarantorNoticeInTime (due notice : Day) : Bool := notice ≤ due + 15
+def guarantorNoticeInTime (due notice : Nat) : Bool := notice ≤ due + 15
 
 /-- Source: DL 227/2012 [corpo] art. 21 n.º 2 (vigor 1900-01-01). A guarantor called to pay may request PERSI on a durable medium within 10 days of the call; PERSI then starts on receipt of the request. -/
-def guarantorPersiStart (call requestReceipt : Day) (durableMedium : Bool) : Option Day :=
+def guarantorPersiStart (call requestReceipt : Nat) (durableMedium : Bool) : Option Nat :=
   if durableMedium && requestReceipt ≤ call + 10 then some requestReceipt else none
 
 /-- Source: DL 227/2012 [corpo] art. 21 n.º 4 (vigor 1900-01-01). Art. 14 n.º 4 applies to the guarantor's PERSI: notice within 5 days of its start. -/
-def guarantorIntegrationNoticeInTime (call requestReceipt notice : Day) : Bool :=
+def guarantorIntegrationNoticeInTime (call requestReceipt notice : Nat) : Bool :=
   match guarantorPersiStart call requestReceipt true with
   | some s => integrationNoticeInTime s notice true
   | none => true
@@ -250,19 +264,19 @@ def guarantorIntegrationNoticeInTime (call requestReceipt notice : Day) : Bool :
 /-! ## Art. 22: mediation -/
 
 /-- Source: DL 227/2012 [corpo] art. 22 n.os 1 e 5 (vigor 1900-01-01). Without agreement, a client (or guarantor who started PERSI) asking the Credit Mediator within 5 days of the extinction notice keeps the art. 18 guarantees if PERSI ended on art. 17 n.º 1 c) or n.º 2 c), f), g), it concerned an art. 2 n.º 1 a) contract, and he borrows from more than one credit institution. -/
-def mediationKeepsGuarantees (agreement : Bool) (notice request : Day) (g : Ground)
+def mediationKeepsGuarantees (agreement : Bool) (notice request : Nat) (g : Ground)
     (housing multipleLenders : Bool) : Bool :=
   !agreement && request ≤ notice + 5 && postExtinctionGround g && housing && multipleLenders
 
 /-- Source: DL 227/2012 [corpo] art. 22 n.os 2 a 4 (vigor 1900-01-01). The guarantees apply for the 30 days after the process is sent to the banks, until the bank's communication to the Mediator of a loss ground (insolvency, seizure, provisional administrator, enforcement proceedings). -/
-def mediationGuaranteesActive (t sent : Day) (lossCommunication : Option Day) : Bool :=
+def mediationGuaranteesActive (t sent : Nat) (lossCommunication : Option Nat) : Bool :=
   sent ≤ t && t ≤ sent + 30 &&
   (match lossCommunication with
    | some c => t < c
    | none => true)
 
 /-- The mediation grounds coincide with the art. 18 n.º 4 grounds, and a timely mediation request always falls inside the 15-day window. -/
-theorem mediation_request_inside_window (ag : Bool) (n r : Day) (g : Ground) (h m : Bool)
+theorem mediation_request_inside_window (ag : Bool) (n r : Nat) (g : Ground) (h m : Bool)
     (hk : mediationKeepsGuarantees ag n r g h m = true) :
     r < n + 15 ∧ postExtinctionGround g = true := by
   simp only [mediationKeepsGuarantees, Bool.and_eq_true, decide_eq_true_eq] at hk
@@ -280,7 +294,7 @@ def initialFilingDeadline : Date := entryIntoForce.addDays 30
 example : initialFilingDeadline = ⟨2013, 1, 31⟩ := by decide +kernel
 
 /-- Source: DL 227/2012 [corpo] art. 33 n.º 2 (vigor 2021-08-07). Changes to those documents are notified at least 15 days before they apply. -/
-def changeNoticeInTime (notice application : Day) : Bool := notice + 15 ≤ application
+def changeNoticeInTime (notice application : Nat) : Bool := notice + 15 ≤ application
 
 /-- Source: DL 227/2012 [corpo] art. 35 n.º 2 (vigor 1900-01-01). The period the DGC fixes for network entities to answer cannot be less than 10 days. -/
 def dgcPeriodValid (days : Nat) : Bool := 10 ≤ days

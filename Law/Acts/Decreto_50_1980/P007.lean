@@ -6,8 +6,9 @@ import Law.Common
 ## Articles formalized
 Decreto 50/1980 [decreto] art. IV (Appendix II export, import, re-export, introduction from the sea, one-year
 bulk certificates), VI (export permit validity, formal content, copies), XI (sessions of the Conference, observers),
-XV (amendments to Appendices I and II, at sessions and by postal procedure, reservations), XVI (Appendix III lists,
-withdrawal, reservations), XVII (amendments to the Convention), XIX (signature windows), XXII (entry into force).
+XV (amendments to Appendices I and II, at sessions and by postal procedure, reservations), XVI
+n.ºs 2-3 (entry into force of an Appendix III list, withdrawal), XVII (amendments to the
+Convention), XIX (signature windows), XXII (entry into force).
 
 ## Modelling choices and readings
 * Judgments of the scientific / administrative authorities ("considere que ... não prejudica", "tenha a prova") are
@@ -29,12 +30,14 @@ withdrawal, reservations), XVII (amendments to the Convention), XIX (signature w
   strictly after it.
 
 ## Findings
-* XVI n.º 3: «Uma Parte que tenha inscrito uma espécie no anexo II poderá retirá-la por notificação escrita ao
-  Secretariado ... Esta retirada entrará em vigor trinta dias após a data daquela comunicação.» The article concerns
-  Appendix III (heading, n.ºs 1, 2, 4; Appendix III species are the ones a Party lists unilaterally, art. II n.º 3).
-  Read literally, n.º 3 gives a unilateral 30-day withdrawal from Appendix II, bypassing the two-thirds vote that
-  XV requires for any amendment to Appendix II, and leaves no rule for withdrawing an Appendix III listing.
-  Theorem `annexII_withdrawal_conflict`. Depends on reading "anexo II" literally (not as a slip for "anexo III").
+* `annexII_withdrawal_conflict` (wrong reference): XVI n.º 3 says «Uma Parte que tenha inscrito uma
+  espécie no anexo II poderá retirá-la por notificação escrita ao Secretariado», where it has to be
+  «anexo III». The article is about Appendix III (heading «Anexo III e suas emendas», n.ºs 1, 2 and
+  4), the only one in which a Party lists species by itself (art. II n.º 3); Appendix II is amended
+  by the procedure of art. XV. Only the misprint is claimed: a Party cannot withdraw a species from
+  Appendix II by itself, and n.º 3 is the rule for withdrawing one from Appendix III. The authentic
+  texts of the Convention (art. XXV n.º 1) are not in the DB, so it was not checked whether the
+  misprint comes from the translation or from the DB text.
 
 ## Notes (not findings)
 * XI n.º 2 says «sessões extraordinárias ... pelo menos uma vez cada dois anos ... e sessões extraordinárias»: the
@@ -47,6 +50,11 @@ withdrawal, reservations), XVII (amendments to the Convention), XIX (signature w
   an amendment (`postal_single_yes_adopts`), and an abstention can turn a referral into an adoption
   (`abstention_not_neutral`). This is what the text says; recorded, not a finding.
 * XVI n.º 4 (copy of national laws) and XI n.ºs 3–6 (agenda, rules of procedure) are organisational.
+
+## Left out
+IV n.ºs 1 and 3; VI n.º 1, the model of anexo IV that n.º 2 refers to, and n.ºs 6–7; XI n.ºs 3–6; XV
+n.º 2 a)–c), e), h) and k) (proposals, consultations and notices with no day limit); XVI n.º 1, the
+reservations of n.º 2 and n.º 4.
 -/
 
 namespace Law.Acts.Decreto_50_1980.P007
@@ -268,9 +276,9 @@ theorem abstention_not_neutral :
 after its communication to the Parties. -/
 def annexIIIListEIFDay (communicationDay : Nat) : Nat := communicationDay + 90
 
-/-- Source: Decreto 50/1980 [decreto] art. XVI n.º 3 (vigor 1900-01-01). Literal text: a Party that "inscribed" a
-species in Appendix II may withdraw it by written notification; effective 30 days after the communication to the
-Parties. No vote involved. -/
+/-- Source: Decreto 50/1980 [decreto] art. XVI n.º 3 (vigor 1900-01-01). A Party withdraws a species
+that it listed by written notification, with no vote; effective 30 days after the communication to
+the Parties. The text says «anexo II»; read as Appendix III (see Findings). -/
 def xviWithdrawalEIFDay (communicationDay : Nat) : Nat := communicationDay + 30
 
 /-- Route for removing a species from Appendix II under XV n.º 1 (session vote): adoption requires two thirds of yes
@@ -278,8 +286,9 @@ over yes + no; effective 90 days after the session. -/
 def xvRemovalEIFDay (sessionDay yes no : Nat) : Option Nat :=
   if twoThirds yes no then some (sessionAmendmentEIFDay sessionDay) else none
 
-/-- Finding (XVI n.º 3 read literally): a species the Conference refuses to delete from Appendix II (unanimous no)
-still leaves Appendix II 30 days after the listing Party's notification under XVI n.º 3. -/
+/-- Finding (wrong reference): what «anexo II» in XVI n.º 3 would give if it were not a misprint for
+«anexo III». The Conference refuses to delete a species from Appendix II (unanimous no), and the
+notification under n.º 3 would still take effect after 30 days. That effect is not claimed. -/
 theorem annexII_withdrawal_conflict (s c parties : Nat) (h : 0 < parties) :
     xvRemovalEIFDay s 0 parties = none ∧ xviWithdrawalEIFDay c = c + 30 := by
   refine ⟨?_, rfl⟩
@@ -312,7 +321,7 @@ thirds; a later Party 60 days after its own deposit; `none` if two thirds is not
 def conventionAmendmentEIFDay (parties : Nat) (deposits : List Nat) (i : Nat) : Option Nat :=
   let k := twoThirdsCount parties
   if h : k ≤ deposits.length ∧ 0 < k ∧ i < deposits.length then
-    if i < k then some (deposits[k - 1]'(by omega) + 60) else some (deposits[i]'h.2.2 + 60)
+    if i < k then some (deposits[k - 1] + 60) else some (deposits[i] + 60)
   else none
 
 example : conventionAmendmentEIFDay 9 [10, 20, 30, 40, 50, 60, 70] 0 = some 120 := by decide

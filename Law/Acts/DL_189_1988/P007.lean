@@ -9,7 +9,7 @@ import Law.Prazos.Counting
 ## Articles formalized
 * [decreto] art. 3 (who may use public goods and request expropriation; municipal capital participation),
   art. 4 (35-year affectation, periodic payment, who bears the justa indemnização and who is paid),
-  art. 7 (authorisation required; competence split at 1 MVA apparent power),
+  art. 7 (authorisation required; the alíneas that the DB prints, split at 1 MVA apparent power),
   art. 12 (power factor: asynchronous ≥ 0,85 inductive at horas cheias/ponta; synchronous 0,8 ind. – 0,8 cap.),
   art. 14 (protections; reconnection only 3 min after restoration, voltage ≥ 80 %, 15 s between generators),
   art. 15 (asynchronous connection: transient drop 5 % / 2 %, one wind connection per minute, 90 % / 95 %
@@ -42,16 +42,18 @@ import Law.Prazos.Counting
   artigo 1.º", the n.º 9 agreement, the n.º 7 evaluation) are `Bool` inputs.
 
 ## Findings
-* Competence to authorise an installation is split twice in the same act on different magnitudes: [decreto] art. 7
-  n.º 2 a)/b) at "potência aparente instalada superior a 1 MVA" (Ministro), [anexo] art. 1 n.º 1 a)/b) at "potência
-  superior a 1 MW" (Ministro / director-geral). For an installation of more than 1 MVA but at most 1 MW of active
-  power (any power factor below 1), the decreto gives the decision to the Minister and the Regulamento to the
-  director-general (`competence_conflict`). The converse never happens when active ≤ apparent
-  (`competence_anexo_minister_implies_decreto_minister`). Depends on reading the dangling alíneas a)/b) printed
-  under art. 7 n.º 2 as part of that article in force (vigor 1999-05-23) alongside anexo art. 1 (vigor 2002-01-03);
-  a lex posterior reading resolves it in favour of the anexo.
+None.
 
 ## Notes (not findings)
+* Competence to authorise an installation: the DB prints two splits, [decreto] art. 7 n.º 2 a)/b) at
+  «potência aparente instalada superior a 1 MVA» and [anexo] art. 1 n.º 1 a)/b) at «potência
+  superior a 1 MW». They name different deciders for more than 1 MVA of apparent and at most 1 MW of
+  active power (`competence_conflict`, `competence_differ_iff`), never the other way round when
+  active ≤ apparent (`competence_anexo_minister_implies_decreto_minister`). It was listed as a
+  finding and is withdrawn: by art. 7 n.º 2 the authorisation «é concedida nos termos do Regulamento
+  que consta do anexo I ao presente diploma», so art. 1 of the anexo decides, at 1 MW. The alíneas
+  of art. 7 do not follow on from that sentence and look like a remnant of an earlier wording;
+  art. 1 of the anexo is also the later text (vigor 2002-01-03, against 1999-05-23).
 * [anexo] art. 5 n.º 3 a) cites "artigo 7.º, n.º 1, alínea a)"; anexo art. 7 n.º 1 has no alíneas and concerns the
   18-month caducity. The rule (no disagreement ⇒ attribution) stands on its own words.
 * [anexo] art. 5 n.º 4 refers to the water-use request "mencionado no n.º 3 do artigo 1.º", which is revoked. The
@@ -71,6 +73,7 @@ import Law.Prazos.Counting
 ## Left out
 Art. 3 n.º 1 expropriation procedure (Código das Expropriações); art. 4 n.º 3 (competence); art. 7 n.º 2 first
 sentence (reference to the Regulamento); art. 14 n.os 1–3 (protection duties, encoded only as `Bool` inputs);
+art. 15 n.º 2 (auxiliary equipment, a permission); art. 16 n.º 1 (its table is missing from the DB);
 art. 27 n.os 1, 4, 5; anexo art. 1 n.º 2 and art. 2 n.os 1–2 (content of the request); anexo art. 5 n.os 1, 5, 6;
 anexo art. 8 n.º 1 (definition).
 -/
@@ -124,8 +127,10 @@ theorem affectation_35_years (c : Date) (h : c.m = 5) : (affectationEnd c).y = c
 inductive Authority | minister | directorGeneral
   deriving DecidableEq, Repr
 
-/-- Source: DL 189/1988 [decreto] art. 7 n.º 1, n.º 2 a) b) (vigor 1999-05-23). Every production installation needs
-authorisation; Minister if installed apparent power > 1 MVA, director-general otherwise (power in kVA). -/
+/-- Source: DL 189/1988 [decreto] art. 7 n.º 1, n.º 2 a) b) (vigor 1999-05-23). Every production
+installation needs authorisation; the alíneas printed after n.º 2 name the Minister above 1 MVA of
+installed apparent power and the director-general otherwise (power in kVA). N.º 2 itself refers to
+the anexo: see `anexoAuthority`. -/
 def decretoAuthority (apparentKVA : Nat) : Authority :=
   if apparentKVA > 1000 then .minister else .directorGeneral
 
@@ -134,7 +139,8 @@ decides above 1 MW, director-geral da Energia up to 1 MW (power in kW). -/
 def anexoAuthority (activeKW : Nat) : Authority :=
   if activeKW > 1000 then .minister else .directorGeneral
 
-/-- Finding: 1100 kVA at 900 kW (power factor ≈ 0,82): the two rules name different deciders. -/
+/-- Not a finding: art. 7 n.º 2 refers the authorisation to the anexo, whose split applies. At 1100
+kVA and 900 kW (power factor ≈ 0,82) the alíneas printed under art. 7 name another decider. -/
 theorem competence_conflict :
     ∃ s p : Nat, p ≤ s ∧ decretoAuthority s = .minister ∧ anexoAuthority p = .directorGeneral :=
   ⟨1100, 900, by decide, by decide, by decide⟩
@@ -154,21 +160,22 @@ theorem competence_anexo_minister_implies_decreto_minister (s p : Nat) (h : p �
 
 /-! ## Decreto art. 12 — power factor -/
 
-inductive PFKind | inductive | capacitive
+inductive PFKind | indutivo | capacitivo
   deriving DecidableEq, Repr
 
 /-- Source: DL 189/1988 [decreto] art. 12 n.º 1 (vigor 1995-11-29). Asynchronous generators: during horas cheias
 and de ponta the power factor (thousandths) is not below 0,85 inductive (capacitors installed by the producer). -/
 def asyncPFOk (peakOrFull : Bool) (pf : Nat) (k : PFKind) : Bool :=
-  !peakOrFull || k == .capacitive || 850 ≤ pf
+  !peakOrFull || k == .capacitivo || 850 ≤ pf
 
 /-- Source: DL 189/1988 [decreto] art. 12 n.º 2 (vigor 1995-11-29). Synchronous generators can hold a power factor
 between 0,8 inductive and 0,8 capacitive. -/
 def syncPFInRange (pf : Nat) (_k : PFKind) : Bool := 800 ≤ pf && pf ≤ 1000
 
 /-- Any power factor the asynchronous rule accepts at peak (inductive side) is within the synchronous band. -/
-theorem async_peak_within_sync (pf : Nat) (hpf : pf ≤ 1000) (h : asyncPFOk true pf .inductive = true) :
-    syncPFInRange pf .inductive = true := by
+theorem async_peak_within_sync (pf : Nat) (hpf : pf ≤ 1000)
+    (h : asyncPFOk true pf .indutivo = true) :
+    syncPFInRange pf .indutivo = true := by
   simp [asyncPFOk, syncPFInRange] at *; omega
 
 /-! ## Decreto art. 14 — protections and reconnection -/
