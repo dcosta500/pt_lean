@@ -34,10 +34,14 @@ poles, partnerships, ≥ 150 final recipients, storage temperatures). Nothing is
 * Amounts in cents; `Rate` in milli-percent (1 % = 1000), shares floored.
 
 ## Findings
-* Art. 73 n.º 4 caps only "o somatório dos pagamentos intermédios de reembolso" at 85 %, while art. 59 n.º 4 caps
-  "o somatório do adiantamento com os pagamentos intermédios"; with the 15 % advance of 73 n.º 2 the pre-balance
-  payments may reach 100 % and the "saldo, de 15 %" overruns the approved amount: `cap73_overrun` vs `cap59_leaves_saldo`
-  (reading: the advance is not netted against interim payments — art. 73 says nothing about netting).
+* Art. 73 n.º 4 (`cap73_overrun`, against `cap59_leaves_saldo`; depends on the reading) caps at 85 %
+  only «O somatório dos pagamentos intermédios de reembolso», while art. 59 n.º 4 caps «O somatório
+  do adiantamento com os pagamentos intermédios de reembolso». Art. 73 does not say what happens to
+  the 15 % advance of its n.º 2.
+  - If the advance is not deducted from the interim payments, the payments before the balance may
+    reach 100 %, and the «saldo, de 15 %» overruns the approved amount.
+  - If the advance is deducted from them, the total stays within the approved amount and the defect
+    disappears. No definition encodes that second reading.
 * Art. 34 n.º 14 counts the 5 b.d. of the payment request from «as datas de tomada de decisão
   previstas nos n.os 3, 4 e 7», but n.º 4 contains no decision, and the final-balance decision is in
   n.º 9. Only the numbering is wrong, the period is not lost: n.º 14 itself says that it covers the
@@ -500,8 +504,9 @@ theorem cap59_leaves_saldo (total adv interim : Cents) (h : cap59 total adv inte
     100 * (adv + interim) + 100 * balance total ≤ 100 * total + 0 := by
   simp [cap59, balance, scaled, advanceRate] at *; unfold Cents at *; omega
 
-/-- Finding: under 73 a single-year operation of 1000 € can receive the 15 % advance and 85 % interim payments
-(100 %) before the 15 % balance — 115 % in all. -/
+/-- Finding (depends on the reading): if the advance is not deducted from the interim payments,
+under 73 a single-year operation of 1000 € can receive the 15 % advance and 85 % interim payments
+(100 %) before the 15 % balance, 115 % in all. If it is deducted, the total is 100 %. -/
 theorem cap73_overrun :
     let total : Cents := 100000
     let adv := advance total advanceRate true true true

@@ -44,13 +44,13 @@ import Law.Common
   dates are encoded.
 
 ## Findings
-* Art. 15 n.º 6 a) excepts from the IPDJ insurance "o caso referido no n.º 5 do artigo 8.º", but art. 8 n.º 5 is the
-  ban on cumulating programmes (with the volunteering exception); the case in which someone else pays the insurance
-  is art. 8 n.º 4 (for-profit partner). Read literally, the IPDJ insurance is withheld from volunteering-project
-  monitors/dinamizadores who are in another programme, and not withheld in the for-profit case, where the partner
-  must also pay it in full (`literal_insurance_double_in_for_profit_case`,
-  `literal_insurance_withheld_in_volunteer_case`). The intended reading (exception = art. 8 n.º 4) is
-  `insuranceByIPDJ_intended`.
+* Art. 15 n.º 6 a) (wrong reference): the IPDJ provides the insurance «salvo no caso referido no
+  n.º 5 do artigo 8.º», but art. 8 n.º 5 is the ban on cumulating programmes (with the volunteering
+  exception). The case in which someone else pays the insurance is art. 8 n.º 4, where the
+  for-profit partner owes «o pagamento, na totalidade, do seguro de acidentes pessoais». The defect
+  is only the number, n.º 5 instead of n.º 4; `insuranceByIPDJ_intended` has the right one.
+  `literal_insurance_double_in_for_profit_case` and `literal_insurance_withheld_in_volunteer_case`
+  only illustrate the slip: nobody is insured twice or left without insurance because of it.
 
 ## Notes (not findings)
 * Art. 8 n.º 4 cites "alínea a) do n.º 5 do artigo 15.º" for the insurance; art. 15 n.º 5 has no alíneas and is
@@ -337,14 +337,15 @@ theorem monitor_bolsa_max (hourly : Cents) (hh : 0 ≤ hourly) (days daily youth
     push_cast; rfl
   rw [this]; omega
 
-/-- Source: Portaria 205/2013 [anexo] art. 15 n.º 6 a) (vigor 1900-01-01). Literal reading: IPDJ insures the youth
-"salvo no caso referido no n.º 5 do artigo 8.º", i.e. unless a volunteering-project youth is cumulating
-another programme (the only "case" art. 8 n.º 5 describes). -/
+/-- Source: Portaria 205/2013 [anexo] art. 15 n.º 6 a) (vigor 1900-01-01). With the wrong number
+taken to the letter, «salvo no caso referido no n.º 5 do artigo 8.º»: IPDJ insures the youth unless
+a volunteering-project youth is cumulating another programme. Only an illustration of the slip. -/
 def insuranceByIPDJ_literal (_partner : EntityKind) (volunteering inOtherProgramme : Bool) : Bool :=
   !(volunteering && inOtherProgramme)
 
-/-- Source: Portaria 205/2013 [anexo] art. 15 n.º 6 a) (vigor 1900-01-01). Intended reading: the exception is the
-for-profit partner of art. 8 n.º 4, who pays the insurance in full. -/
+/-- Source: Portaria 205/2013 [anexo] art. 15 n.º 6 a) (vigor 1900-01-01). With the reference
+corrected: the exception is the for-profit partner of art. 8 n.º 4, who pays the insurance in
+full. -/
 def insuranceByIPDJ_intended (partner : EntityKind) (_volunteering _inOtherProgramme : Bool) : Bool :=
   partner != .forProfit
 
@@ -352,11 +353,14 @@ def insuranceByIPDJ_intended (partner : EntityKind) (_volunteering _inOtherProgr
 accident insurance in full. -/
 def insuranceByPartner (partner : EntityKind) : Bool := partner == .forProfit
 
-/-- Literal reading: with a for-profit partner both IPDJ and the partner insure. -/
+/-- Finding (wrong reference), an illustration: with the number 5 taken to the letter, both IPDJ and
+a for-profit partner would insure. By art. 8 n.º 4 only the partner does. -/
 theorem literal_insurance_double_in_for_profit_case :
     insuranceByIPDJ_literal .forProfit false false = true ∧ insuranceByPartner .forProfit = true := by decide
 
-/-- Literal reading: a volunteering youth also in another programme, with a non-profit partner, is insured by nobody. -/
+/-- Finding (wrong reference), an illustration: with the number 5 taken to the letter, a
+volunteering youth also in another programme, with a non-profit partner, would be insured by nobody.
+With the reference corrected, IPDJ insures the youth. -/
 theorem literal_insurance_withheld_in_volunteer_case :
     insuranceByIPDJ_literal .ngo true true = false ∧ insuranceByPartner .ngo = false ∧
       insuranceByIPDJ_intended .ngo true true = true := by decide

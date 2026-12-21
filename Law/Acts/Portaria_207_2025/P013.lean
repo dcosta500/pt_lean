@@ -53,11 +53,13 @@ Triaged: 5, 8, 27, 31 (see `results/triage/Portaria_207_2025_013.jsonl`).
 * Judgment / documentary facts (proof of capacity, committee decisions, DG decisions, certificates) are Bool inputs.
 
 ## Findings
-* Art. 36 n.º 5: the formula is printed «(0,6 × Sa) + (0,4 × Sb) × 10». With ordinary operator precedence only the
-  Sb term is multiplied by 10, giving 0,6·Sa + 4·Sb, which is not on the 0–200 scale (Sa = Sb = 20 gives 92) and
-  differs from the evident reading (0,6·Sa + 0,4·Sb) × 10 for every Sa > 0 (`art36_readings_differ_iff`,
-  `art36_literal_max`, `art36_intended_max`). Depends on reading the formula literally (DB text checked; the
-  official PDF was not available here).
+* Art. 36 n.º 5 (missing parentheses): the formula is printed «(0,6 × Sa) + (0,4 × Sb) × 10» (DB
+  text checked; the official PDF was not available here), without the parentheses around the sum.
+  The defect is only one of writing: n.º 1 puts S on the «escala de 0 a 200», and only the whole sum
+  times 10, (0,6·Sa + 0,4·Sb) × 10, gives that scale (`sTwoCyclesIntended`, `art36_intended_max`).
+  `art36_readings_differ_iff` and `art36_literal_max` only illustrate the slip: with the 10 on the
+  Sb term alone the result would differ for every Sa > 0, and Sa = Sb = 20 would give 92. S is not
+  calculated that way.
 
 ## Left out
 Publication duties on the DGES site, deadlines fixed by despacho (inputs), the CNAES deliberations, annex I
@@ -520,12 +522,13 @@ theorem nota_rounding_half_up : notaTwoExams 1000 500 100 250 101 250 = 1003 := 
 (hundredths of 0–20) truncated to tenths and converted to 0–200; result in tenths of 0–200. -/
 def sSingleCycle (finalHundredths : Nat) : Nat := finalHundredths / 10 * 10
 
-/-- Source: Portaria 207/2025 [anexo] art. 36 n.º 5 (vigor 1900-01-01). Two cycles, evident reading
-(0,6·Sa + 0,4·Sb) × 10; Sa, Sb in tenths of 0–20; result in hundredths of 0–200. -/
+/-- Source: Portaria 207/2025 [anexo] art. 36 n.º 5 (vigor 1900-01-01). Two cycles, with the missing
+parentheses: (0,6·Sa + 0,4·Sb) × 10; Sa, Sb in tenths of 0–20; result in hundredths of 0–200. -/
 def sTwoCyclesIntended (Sa Sb : Nat) : Nat := 60 * Sa + 40 * Sb
 
-/-- Source: Portaria 207/2025 [anexo] art. 36 n.º 5 (vigor 1900-01-01). Literal reading of «(0,6 × Sa) + (0,4 × Sb)
-× 10» = 0,6·Sa + 4·Sb; same units. -/
+/-- Source: Portaria 207/2025 [anexo] art. 36 n.º 5 (vigor 1900-01-01). The formula as printed, with
+the slip: «(0,6 × Sa) + (0,4 × Sb) × 10» = 0,6·Sa + 4·Sb; same units. Only an illustration: S is not
+calculated this way. -/
 def sTwoCyclesLiteral (Sa Sb : Nat) : Nat := 6 * Sa + 40 * Sb
 
 /-- Source: Portaria 207/2025 [anexo] art. 36 n.º 7 (vigor 1900-01-01). Emigrant-contingent candidates with the

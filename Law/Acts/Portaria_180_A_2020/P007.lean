@@ -45,10 +45,12 @@ Nothing triaged (the triage file is empty).
   art. 18 (`art28_excludes_art18`).
 
 ## Findings
-* Art. 21 n.º 6: the formula is printed «(0,6 x Sa) + (0,4 x Sb) x 10». With ordinary operator precedence only the
-  Sb term is multiplied by 10, giving 0,6·Sa + 4·Sb, which is not on the 0–200 scale (Sa = Sb = 20 gives 92) and
-  differs from the evident reading (0,6·Sa + 0,4·Sb) × 10 whenever Sa > 0 (`art21_readings_differ_iff`,
-  `art21_literal_max`, `art21_intended_max`). Depends on reading the printed formula literally (DB text).
+* Art. 21 n.º 6 (missing parentheses): the formula is printed «(0,6 x Sa) + (0,4 x Sb) x 10» (DB
+  text), without the parentheses around the sum. The defect is only one of writing: n.º 1 puts S on
+  the «escala de 0 a 200», and only the whole sum times 10, (0,6·Sa + 0,4·Sb) × 10, gives that scale
+  (`sTwoCycleIntended`, `art21_intended_max`). `art21_readings_differ_iff` and `art21_literal_max`
+  only illustrate the slip: with the 10 on the Sb term alone the result would differ whenever
+  Sa > 0, and Sa = Sb = 20 would give 92. S is not calculated that way.
 
 ## Left out
 Publication duties, the CNAES deliberations, the institution's application form, art. 8 (COVID substitution) and the
@@ -370,12 +372,14 @@ article is silent. -/
 def physicalEducationCounts (dl139Course area813Licenciatura : Bool) : Option Bool :=
   if dl139Course then some area813Licenciatura else none
 
-/-- Source: Portaria 180-A/2020 [anexo] art. 21 n.º 6 (vigor 1900-01-01). Evident reading
-(0,6 × Sa + 0,4 × Sb) × 10, with Sa, Sb in tenths of 0–20; result in hundredths of a point on 0–200. -/
+/-- Source: Portaria 180-A/2020 [anexo] art. 21 n.º 6 (vigor 1900-01-01). The formula with the
+missing parentheses, (0,6 × Sa + 0,4 × Sb) × 10; Sa, Sb in tenths of 0–20; result in hundredths of a
+point on 0–200. -/
 def sTwoCycleIntended (sa10 sb10 : Nat) : Nat := 60 * sa10 + 40 * sb10
 
-/-- Source: Portaria 180-A/2020 [anexo] art. 21 n.º 6 (vigor 1900-01-01). Literal reading of
-«(0,6 x Sa) + (0,4 x Sb) x 10» with ordinary precedence: 0,6 × Sa + 4 × Sb; hundredths of a point. -/
+/-- Source: Portaria 180-A/2020 [anexo] art. 21 n.º 6 (vigor 1900-01-01). The formula as printed,
+with the slip: «(0,6 x Sa) + (0,4 x Sb) x 10» with ordinary precedence is 0,6 × Sa + 4 × Sb;
+hundredths of a point. Only an illustration: S is not calculated this way. -/
 def sTwoCycleLiteral (sa10 sb10 : Nat) : Nat := 6 * sa10 + 40 * sb10
 
 /-- Source: Portaria 180-A/2020 [anexo] art. 21 n.º 8 (vigor 1900-01-01). Emigrants (and family) applying with the
@@ -389,12 +393,13 @@ theorem art21_readings_differ_iff (sa sb : Nat) :
 theorem art21_literal_max : sTwoCycleLiteral 200 200 = 9200 := by decide
 theorem art21_intended_max : sTwoCycleIntended 200 200 = 20000 := by decide
 
-/-- Under the literal reading a two-cycle S can never exceed 92 points. -/
+/-- The formula as printed would never exceed 92 points, short of the 200 of the scale of n.º 1. An
+illustration of the slip. -/
 theorem art21_literal_bounded (sa sb : Nat) (ha : sa ≤ 200) (hb : sb ≤ 200) :
     sTwoCycleLiteral sa sb ≤ 9200 := by
   simp only [sTwoCycleLiteral]; omega
 
-/-- The intended reading agrees with the single-cycle rule when Sa = Sb (art. 21 n.º 8 case). -/
+/-- The corrected formula agrees with the single-cycle rule when Sa = Sb (art. 21 n.º 8 case). -/
 theorem art21_emigrant_intended (sb : Nat) :
     sTwoCycleIntended (saForEmigrant false 0 sb) sb = 10 * sSingleCycle sb := by
   simp only [sTwoCycleIntended, saForEmigrant, sSingleCycle, Bool.false_eq_true, if_false]; omega

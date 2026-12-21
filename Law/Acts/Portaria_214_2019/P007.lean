@@ -28,11 +28,14 @@ evaluation within two years).
   of n.º 7.
 
 ## Findings
-* 5 n.º 1 against 4 n.º 1 c): «Contratos de bolsa celebrados ao abrigo da Lei n.º 40/2004» are an eligible
-  modality (and 8 n.º 3 d) asks for their documents), but 5 n.º 1 fixes an amount only for open-ended contracts,
-  business creation (7 IAS) and fixed-term contracts of 12 months or more (5 IAS). An eligible bolsa holder gets no
-  amount, and no complementary support either (5 n.º 4: "Ao apoio financeiro previsto no n.º 1 podem acrescer").
-  Theorem `bolsa_elegivel_sem_apoio`. Depends on reading the list of 5 n.º 1 as exhaustive.
+* 5 n.º 1 against 4 n.º 1 c) (`bolsa_elegivel_sem_apoio`; depends on the reading): «Contratos de
+  bolsa celebrados ao abrigo da Lei n.º 40/2004» are an eligible modality (and 8 n.º 3 d) asks for
+  their documents), but 5 n.º 1 names only open-ended contracts and business creation (7 IAS) and
+  fixed-term contracts of 12 months or more (5 IAS).
+  - If that list is exhaustive (`baseSupport`), an eligible bolsa holder gets no amount, and no
+    complementary support either (5 n.º 4: «Ao apoio financeiro previsto no n.º 1 podem acrescer»).
+  - If a bolsa counts as the closest modality, the fixed-term contract of 12 months or more, it gets
+    the 5 IAS of 5 n.º 1 b) and the defect disappears. No definition encodes that second reading.
 * 11 n.º 4: «No caso previsto na alínea d) do número anterior», but n.º 3 has no alíneas; the
   closure of activity is alínea d) of n.º 2. Only the reference is wrong: the exemption does apply
   to closure, because n.º 4 itself counts the 30 working days from the «cessação da atividade», and
@@ -218,7 +221,9 @@ def recognitionSupport (provenExpense : Nat) : Nat := min provenExpense (perIAS 
 /-- Source: Portaria 214/2019 [corpo] art. 5 n.º 10 (vigor 2023-05-03). Self-employment: supports only if the activity still runs at the first instalment. -/
 def selfEmploymentPayable (activeAtFirstInstalment : Bool) : Bool := activeAtFirstInstalment
 
-/-- Finding: an eligible bolsa holder has no amount under 5 n.º 1, hence nothing at all. -/
+/-- Finding (depends on the reading): if the list of 5 n.º 1 is exhaustive, an eligible bolsa holder
+has no amount under it, hence nothing at all. If a bolsa counts as a fixed-term contract of 12
+months or more, it has the amount of 5 n.º 1 b). -/
 theorem bolsa_elegivel_sem_apoio (s : Date) (interior : Bool) (h : startWindowOk s = true)
     (hrs m : Nat) (hu i r : Bool) :
     activityEligible interior (.bolsa s) = true ∧ mainSupport (.bolsa s) hrs m hu i r = none := by

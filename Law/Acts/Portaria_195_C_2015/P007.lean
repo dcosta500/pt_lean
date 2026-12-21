@@ -55,15 +55,18 @@ import Law.Common
 * Art. 21 n.º 2: "30 dias ... contados a partir da data da entrada em vigor" read as start day excluded.
 
 ## Findings
-* art. 13 n.º 3 vs arts. 16 n.º 1 and 17 n.º 1: art. 13 n.º 3 requires that «As alterações dos preços autorizados
-  de todos os medicamentos devem ser sempre comunicadas até 20 dias antes da data da sua concretização», but art. 16
-  n.º 1 lets holders file the annual-revision price lists «até 15 de dezembro» for entry into force on 1 January,
-  and art. 17 n.º 1 «até 15 de janeiro» for 1 February: 17 days in every year, so a holder using the full art. 16/17
-  window breaches art. 13 n.º 3 (`annual_revision_deadline_breaches_notice`,
-  `generic_revision_deadline_breaches_notice`; the last compliant days are 12 December / 12 January,
-  `latest_compliant_nongeneric_filing`). Depends on reading the annual-revision price lists as "alterações dos
-  preços autorizados" within art. 13 n.º 3 ("sempre", "todos os medicamentos"); a lex specialis reading of
-  arts. 16–17 removes the clash.
+* art. 13 n.º 3 vs arts. 16 n.º 1 and 17 n.º 1 (`annual_revision_deadline_breaches_notice`,
+  `generic_revision_deadline_breaches_notice`, `latest_compliant_nongeneric_filing`; depends on the
+  reading): art. 13 n.º 3 requires that «As alterações dos preços autorizados de todos os
+  medicamentos devem ser sempre comunicadas até 20 dias antes da data da sua concretização», but
+  art. 16 n.º 1 lets holders file the annual-revision price lists «até 15 de dezembro de cada ano»
+  for entry into force on 1 January, and art. 17 n.º 1 «até 15 de janeiro de cada ano» for
+  1 February: 17 days in every year.
+  - If those price lists are also «alterações dos preços autorizados», a holder using the full art.
+    16/17 window breaches art. 13 n.º 3; the last compliant days are 12 December / 12 January.
+  - If arts. 16 and 17 are special rules, whose own deadlines displace the 20 days of art. 13 n.º 3
+    for the annual revision, there is no clash and the defect disappears. No definition encodes that
+    second reading.
 
 ## Notes (not findings)
 * Art. 12: every band edge raises both margins, so PVA + margins is strictly increasing in the PVA
@@ -336,17 +339,20 @@ theorem generic_exemption_order_reversal :
 
 /-! ## Finding: arts. 16–17 filing deadlines vs the 20-day notice of art. 13 n.º 3 -/
 
-/-- Filing on the last day allowed by art. 16 n.º 1 never meets the 20-day notice of art. 13 n.º 3 (17 days). -/
+/-- Finding (depends on the reading): filing on the last day allowed by art. 16 n.º 1 never meets
+the 20-day notice of art. 13 n.º 3 (17 days), if that notice also applies to the annual revision. If
+art. 16 is a special rule that displaces it, there is no clash. -/
 theorem annual_revision_deadline_breaches_notice (y : Nat) :
     ¬ changeNoticeOk (nonGenericFilingDeadline y) (nonGenericEntry y) := by
   simp [changeNoticeOk, nonGenericFilingDeadline, nonGenericEntry, Date.toDays]
 
-/-- Same for generics: 15 January → 1 February is 17 days. -/
+/-- Same for generics, on the same reading: 15 January → 1 February is 17 days. -/
 theorem generic_revision_deadline_breaches_notice (y : Nat) :
     ¬ changeNoticeOk (genericFilingDeadline y) (genericEntry y) := by
   simp [changeNoticeOk, genericFilingDeadline, genericEntry, Date.toDays]
 
-/-- The last filing day compatible with both articles is 12 December. -/
+/-- If the notice of art. 13 n.º 3 applies to the annual revision, the last filing day compatible
+with both articles is 12 December. -/
 theorem latest_compliant_nongeneric_filing (y : Nat) :
     changeNoticeOk ⟨y, 12, 12⟩ (nonGenericEntry y) ∧ ¬ changeNoticeOk ⟨y, 12, 13⟩ (nonGenericEntry y) := by
   simp [changeNoticeOk, nonGenericEntry, Date.toDays]
