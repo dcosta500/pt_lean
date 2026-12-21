@@ -41,12 +41,16 @@ Prospection regulation (second `[anexo]`, same DB ctx): 4 (eligible mission expe
   DL 74/2021 art. 5 n.º 8 and of Lei 55/2012 art. 17.º-A n.º 11, the phase ceiling by despacho) are parameters.
 
 ## Findings
-* 7 n.os 3 and 4 overlap with different thresholds: a foreign-initiative work made through a Portuguese executive
-  producer (or a de facto coproduction) whose activities in Portugal do not include shooting falls under both
-  «a elegibilidade atinge-se com um mínimo de 20 pontos ..., dos quais pelo menos 8» (n.º 3) and «... mínimo de 25
-  pontos ..., dos quais pelo menos 9» (n.º 4); no priority rule exists. A project scoring 22 (8 in part A) is
-  eligible under one and not the other. Theorem `art7_overlap_conflict`. Depends on reading n.os 3 and 4 as
-  independent special regimes (no lex specialis / most-favourable rule in the text or in Anexo I).
+* 7 n.os 3 and 4 (depends on the reading) overlap with different thresholds: a foreign-initiative
+  work made through a Portuguese executive producer (or a de facto coproduction) whose activities in
+  Portugal do not include shooting falls under both «a elegibilidade atinge-se com um mínimo de 20
+  pontos na tabela, dos quais pelo menos 8 pontos no subtotal da parte A» (n.º 3) and «... um mínimo
+  de 25 pontos na tabela, dos quais pelo menos 9 pontos no subtotal da parte A» (n.º 4). Neither the
+  article nor Anexo I says which prevails.
+  - If n.os 3 and 4 are independent special regimes, a project scoring 22 (8 in part A) is eligible
+    under one and not under the other (`art7_overlap_conflict`).
+  - If n.º 4 prevails as the narrower case (a work with no shooting in Portugal), that project is
+    not eligible and the defect disappears. No definition encodes that second reading.
 
 ## Notes (not findings)
 * 12 n.º 3 says each phase is «composta por quatro distintos períodos» but lists five (a–e), each 10 working days.
@@ -235,8 +239,10 @@ theorem art7_general_strictest (r : ScoringRegime) (t a : Nat) (h : passesScorin
     passesScoring r t a = true := by
   cases r <;> simp_all [passesScoring, threshold] <;> omega
 
-/-- Finding: a project in both n.º 3 and n.º 4 (foreign, executive producer, no shooting) scoring 22 with 8 in
-part A is eligible under n.º 3 and ineligible under n.º 4. -/
+/-- Finding (depends on the reading): a project in both n.º 3 and n.º 4 (foreign, executive
+producer, no shooting) scoring 22 with 8 in part A is eligible under n.º 3 and ineligible under
+n.º 4. If n.º 4 prevails as the narrower case, only its threshold counts and the defect
+disappears. -/
 theorem art7_overlap_conflict :
     passesScoring .foreignExecOrDeFacto 22 8 = true ∧ passesScoring .noShooting 22 8 = false := by decide
 

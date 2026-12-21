@@ -48,10 +48,13 @@ import Law.Prazos.Counting
 * Art. 24 n.º 2: the history `h` records only n.º 1 exclusions, so the carried exclusion of n.º 2 does not chain.
 
 ## Findings
-* `dairy_cap_vacuous_literal` / `dairy_cap_readings_differ` (art. 8 n.º 2): read literally, "não podem,
-  conjuntamente, ultrapassar 40 % das distribuições previstas no n.º 1" counts both alíneas of n.º 1
-  (74 + 30 = 104, 40 % = 41,6); since yogurt/cheese can only replace a milk distribution (30 per year), the cap can
-  never bind and the 40 % rule is removed. Only reading B (40 % of the 30 dairy distributions = 12) gives it effect.
+* `dairy_cap_vacuous_literal` / `dairy_cap_readings_differ` (art. 8 n.º 2; depends on the reading):
+  yogurt and cheese «não podem, conjuntamente, ultrapassar 40 % das distribuições previstas no
+  n.º 1».
+  - If the 40 % counts both alíneas of n.º 1 (74 + 30 = 104, 40 % = 41,6; `dairyPlanOkA`), the cap
+    can never bind, since yogurt and cheese can only replace a milk distribution (30 per year).
+  - If it counts only the dairy distributions of n.º 1 b) (40 % of 30 = 12; `dairyPlanOkB`), the cap
+    has effect and the defect disappears.
 * `publicity_cut_while_envelope_unused` / `publicity_cliff` (art. 12 n.º 2; depends on the reading):
   if the 1 % is the most publicity can get once the eligible total exceeds the 2 % envelope,
   publicity is cut to 1 % even when the measures need less than the other 1 %: e.g. with a 1 M€
@@ -167,8 +170,9 @@ def dairyPlanOkB (plan : List DairyChoice) : Bool :=
 
 theorem altCount_le (plan : List DairyChoice) : altCount plan ≤ plan.length := List.length_filter_le _ _
 
-/-- FINDING: under the literal reading A the 40 % cap never binds: every 30-distribution dairy plan passes, even one
-made only of yogurt/cheese. -/
+/-- FINDING (depends on the reading): under reading A the 40 % cap never binds: every
+30-distribution dairy plan passes, even one made only of yogurt/cheese. Under reading B it binds
+(`dairy_cap_readings_differ`). -/
 theorem dairy_cap_vacuous_literal (plan : List DairyChoice) (h : plan.length = dairyDistributionsPerYear) :
     dairyPlanOkA plan = true := by
   have := altCount_le plan

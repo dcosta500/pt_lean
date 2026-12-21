@@ -46,12 +46,12 @@ Text: `data/dre.sqlite3`, Portaria n.º 315/2024/1, DR n.º 236/2024, Série I d
 * Where the article states no consequence, the function returns `none` (not regulated here).
 
 ## Findings
-* `ra_delegation_readings`: art. 13 n.º 4 delegates to the Autonomous Regions "os limites referidos
-  nas alíneas a) e c) do número anterior", but the previous number (n.º 3) only has alíneas a) and b).
-  Read literally, only the 10 ha organic threshold of n.º 3 a) is delegated (c) has no object), so
-  the Anexo I minima, the 50 % share cap and the 20 ha agrupada threshold of n.º 2 a) and c) stay
-  undelegated; read as "do n.º 2", exactly those are delegated. The two readings differ on every
-  limit (`Art13Limit`).
+* Art. 13 n.º 4 (wrong reference) leaves to the Autonomous Regions "os limites referidos nas alíneas
+  a) e c) do número anterior", but the previous number (n.º 3) only has alíneas a) and b). The
+  alíneas a) and c) that set limits are those of n.º 2. The target is clear, so the Regions regulate
+  the Anexo I minima, the 50 % share cap and the 20 ha agrupada threshold (`raDelegatedIntended`).
+  `ra_delegation_readings` only illustrates what the reference would do if it were followed to n.º 3
+  (`raDelegatedLiteral`).
 
 ## Notes (not findings)
 * Start of works: art. 7 n.º 1 allows investments "iniciados a partir de 60 dias após o encerramento",
@@ -339,14 +339,15 @@ def agrupadaOk (growers totalArea : Nat) (organic coopDelivery deliversToReprese
 inductive Art13Limit | annexIMinima | maxShare50 | agrupada20ha | organic10ha | coop10ha
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 315/2024 [decreto] art. 13 n.º 4 (vigor 1900-01-01). Literal reading: "alíneas a)
-e c) do número anterior" = n.º 3 a) (organic 10 ha); n.º 3 has no alínea c). -/
+/-- Source: Portaria 315/2024 [decreto] art. 13 n.º 4 (vigor 1900-01-01). Illustration of the wrong
+reference: "alíneas a) e c) do número anterior" followed to n.º 3 a) (organic 10 ha); n.º 3 has no
+alínea c). -/
 def raDelegatedLiteral : Art13Limit → Bool
   | .organic10ha => true
   | _ => false
 
-/-- Source: Portaria 315/2024 [decreto] art. 13 n.º 4 (vigor 1900-01-01). Corrected reading: the
-limits of n.º 2 a) (Anexo I minima, 50 % cap) and c) (20 ha, as lowered by n.º 3). -/
+/-- Source: Portaria 315/2024 [decreto] art. 13 n.º 4 (vigor 1900-01-01). The rule meant: the limits
+of n.º 2 a) (Anexo I minima, 50 % cap) and c) (20 ha, as lowered by n.º 3). -/
 def raDelegatedIntended : Art13Limit → Bool
   | .organic10ha => true
   | .coop10ha => true
@@ -354,7 +355,8 @@ def raDelegatedIntended : Art13Limit → Bool
   | .maxShare50 => true
   | .agrupada20ha => true
 
-/-- Finding: the two readings of art. 13 n.º 4 differ on every limit but the organic 10 ha one. -/
+/-- Illustration of the wrong reference of art. 13 n.º 4: followed to n.º 3, it would change every
+limit but the organic 10 ha one. -/
 theorem ra_delegation_readings (l : Art13Limit) :
     raDelegatedLiteral l ≠ raDelegatedIntended l ↔ l ≠ .organic10ha := by
   cases l <;> decide

@@ -54,16 +54,25 @@ window from 1 July 2010 for requests up to 31 August 2011). Triaged: none.
 * `recovery_cliff`: 22 n.º 2 recovers nothing at a 5 % shortfall and about 5 % of the premium just above it — a
   designed de minimis threshold, not a defect.
 * `art23_cliff`: an expense of 15 Aug 2011 is eligible for a request of 31 Aug 2011 but not for one of 1 Sep 2011.
-* 13 n.º 4 (territorial cohesion check by the technical secretariat), 19 n.ºs 3–5, 21 n.º 1 and 22 n.º 1 only point to
-  internal procedure or to Regulation (UE) 65/2011; not encoded beyond their dates.
 
 ## Findings
-* 5 n.º 1 g) «Não terem recebido quaisquer ajudas à produção ou à actividade agrícola, excepto nos dois anos
-  anteriores ao ano de apresentação do pedido de apoio»: read literally, aid received in the year of the request
-  itself is not excepted. So a candidate who received aid only in years Y−2 and Y−1 qualifies, but one who received
-  it in year Y before applying — the most recently installed — does not, and a farmer receiving recurring aid since
-  Y−2 is excluded as soon as a year-Y payment arrives before the application (`aid_current_year_excludes`,
-  `aid_readings_differ`). Depends on reading «dois anos anteriores ao ano de apresentação» as exactly Y−2 and Y−1.
+* 5 n.º 1 g) (depends on the reading): «Não terem recebido quaisquer ajudas à produção ou à
+  actividade agrícola, excepto nos dois anos anteriores ao ano de apresentação do pedido de apoio».
+  No number deals with aid received in the year of the request itself (Y).
+  - If only the years Y−2 and Y−1 are excepted (`productionAidOk`), a candidate who received aid
+    only in those years qualifies, but one who received it in year Y before applying, the most
+    recently installed, does not; and a farmer receiving recurring aid since Y−2 is excluded as soon
+    as a year-Y payment arrives before the application (`aid_current_year_excludes`).
+  - If the exception is a tolerance for whoever has received aid for no more than two years, it
+    takes in year Y up to the request (`productionAidOkR2`) and the defect disappears
+    (`aid_readings_differ`).
+
+## Left out
+* 3 a), b), e) to g), i) and j): definitions with no decidable condition of their own.
+* 13 n.º 1 (what the opinion contains) and n.º 4 (territorial cohesion check by the technical
+  secretariat), 18 n.º 1 (electronic form) and 19 n.ºs 3–5: internal procedure.
+* The controls and reductions that 21 n.º 1 and 22 n.º 1 leave to Regulation (UE) 65/2011; of 21
+  n.º 1 only the start date is encoded.
 -/
 
 namespace Law.Acts.Portaria_357_A_2008.P007
@@ -198,7 +207,9 @@ def candidateEligible (c : Candidate) (requestYear : Nat) : Bool :=
     (!c.isCompany || c.legallyConstituted) && c.licensingRegular && !c.investmentAidBefore &&
     productionAidOk requestYear c.aidYears && c.plan.complete && c.trainingPlan
 
-/-- Finding: aid received in the year of the request excludes, aid in the previous year does not. -/
+/-- Finding (depends on the reading): if only the two years before the year of the request are
+excepted, aid received in the year of the request excludes and aid in the previous year does not.
+Under `productionAidOkR2` neither does. -/
 theorem aid_current_year_excludes (Y : Nat) (hY : 2 ≤ Y) :
     productionAidOk Y [Y] = false ∧ productionAidOk Y [Y - 1] = true ∧
     productionAidOk Y [Y - 2, Y - 1] = true ∧ productionAidOk Y [Y - 2, Y - 1, Y] = false := by

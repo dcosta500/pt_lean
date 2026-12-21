@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Portaria n.º 277-A/2010 (regulamenta o Programa Porta 65) — batch 007
 
-Articles formalized (context `decreto`): 2, 7, 7-A, 7-B, 8, 9-A, 12, 13, 14, 16.
+## Articles formalized
+Context `decreto`: 2, 7, 7-A, 7-B, 8, 9-A, 12, 13, 14, 16.
 Nothing triaged (`results/triage/Portaria_277_A_2010_007.jsonl` is empty).
 
 Outside the batch, read from the DB and defined locally with their own `Source:` line:
@@ -45,11 +46,13 @@ beneficiary, cited by art. 2 n.º 4).
 * Art. 16: five years after the last payment, same day/month (29 Feb ↦ 28 Feb).
 
 ## Findings
-* Art. 9-A n.º 4: "fica dispensado de facultar os elementos de informação previstos no n.º 1" — n.º 1 lists
-  requirements, not information elements; the elements are in n.º 2 (cf. n.º 3 "previstos no número anterior",
-  and art. 7-A n.º 10 "previstos nos números anteriores"). Read literally, the applicant is never dispensed from
-  supplying the n.º 2 elements even when IHRU obtains them by interoperability:
-  `art9A_literal_dispensation_empty`, `art9A_readings_differ`.
+* Art. 9-A n.º 4 (wrong reference): «fica dispensado de facultar os elementos de informação
+  previstos no n.º 1», but n.º 1 lists requirements, not information elements. The elements are in
+  n.º 2 («são atualizadas com os seguintes elementos de informação»), to which n.º 3 already points
+  («previstos no número anterior»; cf. art. 7-A n.º 10, «previstos nos números anteriores»). The
+  target is clear, so the applicant is dispensed from the n.º 2 elements that IHRU obtains by
+  interoperability (`dispensedIntended`). `art9A_literal_dispensation_empty` and
+  `art9A_readings_differ` only illustrate what the reference would do if it were followed to n.º 1.
 
 ## Left out
 * The content of quadros I–V (not in the DB text).
@@ -367,8 +370,8 @@ def subsequentElements (initialContractCeased : Bool) : List SubsequentElement :
 /-- Elements "previstos no n.º 1" of art. 9-A: n.º 1 lists requirements, no information element. -/
 def elementsInN1 : List SubsequentElement := []
 
-/-- Source: Portaria 277-A/2010 [decreto] art. 9-A n.º 4 (vigor 1900-01-01). Literal reading: dispensation covers the
-elements "previstos no n.º 1" obtained by IHRU. -/
+/-- Source: Portaria 277-A/2010 [decreto] art. 9-A n.º 4 (vigor 1900-01-01). Illustration of the
+wrong reference: the dispensation if it were followed to the elements "previstos no n.º 1". -/
 def dispensedLiteral (e : SubsequentElement) (obtainedByIHRU : Bool) : Bool :=
   obtainedByIHRU && elementsInN1.contains e
 
@@ -377,6 +380,7 @@ to n.º 2 and "sem prejuízo do disposto no número seguinte"): dispensation cov
 def dispensedIntended (initialContractCeased : Bool) (e : SubsequentElement) (obtainedByIHRU : Bool) : Bool :=
   obtainedByIHRU && (subsequentElements initialContractCeased).contains e
 
+/-- Illustration of the wrong reference: followed to n.º 1, the dispensation would cover nothing. -/
 theorem art9A_literal_dispensation_empty (e : SubsequentElement) (b : Bool) :
     dispensedLiteral e b = false := by
   cases b <;> rfl
