@@ -66,11 +66,15 @@ positive base (`cativo2023_le_2022`, `cativo2023_lt_2022`).
   (`n41_conflito_eletrico_lpm`).
 
 ## Findings
-* `n41_conflito_alinea_c`: art. 41 n.º 2 a) covers the vehicles of «alíneas b), c), d) e e) do
-  número anterior», for which «é abatido no mínimo um veículo», and n.º 2 e) those of «a alínea c)
-  do número anterior», for which «não se aplica a regra do abate mínimo». The vehicles of n.º 1 c)
-  (fire-fighting) are in both, and neither alínea is special in relation to the other. DL 53/2022
-  art. 40 n.º 2 has the same two alíneas.
+* `n41_conflito_alinea_c`: depends on the reading. Art. 41 n.º 2 a) covers the vehicles of
+  «alíneas b), c), d) e e) do número anterior», for which «é abatido no mínimo um veículo», and
+  n.º 2 e) those of «a alínea c) do número anterior e aos adquiridos pela ANEPC» for certain ends,
+  for which «não se aplica a regra do abate mínimo». The vehicles of n.º 1 c) (fire-fighting) are
+  in both. DL 53/2022 art. 40 n.º 2 has the same two alíneas.
+  - both alíneas apply to all the vehicles of alínea c), and nothing in the article chooses: a
+    minimum of one and no minimum for the same vehicle;
+  - alínea e) is a special rule for vehicles of alínea c), or for part of them, and sets alínea a)
+    aside for these: no minimum applies. No defect.
 
 ## Left out
 Art. 3 n.º 1 a) (referral to Lei 98/97); art. 7 n.os 1, 2, 7 (fixing by the finance member, compatibilization by
@@ -720,7 +724,9 @@ def abateMinimo41 (v : Veiculo41) (despachoExcecionalN7 : Bool) : Nat :=
 delivery of the new vehicle. -/
 def prazoAbate41 (entrega : Date) : Date := entrega.addDays 30
 
-/-- Finding: fire-fighting vehicles of n.º 1 c) get "no mínimo um" (n.º 2 a)) and "não se aplica" (n.º 2 e)). -/
+/-- Finding that depends on the reading: if n.º 2 a) and n.º 2 e) both apply to all the
+fire-fighting vehicles of n.º 1 c), the minimum is «no mínimo um» and «não se aplica». No defect if
+e) is a special rule. -/
 theorem n41_conflito_alinea_c :
     minimosAbate41 { n1c := true } = [1, 0] := by decide
 

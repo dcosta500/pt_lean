@@ -55,8 +55,10 @@ children under 10; hospitalisation), 14 (parental leave options, special leave o
   under neither. It is not a finding because both articles are revoked. Lei 99/2003 (approving law)
   art. 21.º n.º 2 d) revokes «Lei n.º 4/84, de 5 de Abril», «Com a entrada em vigor das normas
   regulamentares», and Lei 35/2004 art. 10.º n.º 2 keeps only «os artigos 3.º a 8.º e 31.º da Lei
-  n.º 4/84». The DB prints arts. 13 and 23 without marking the revocation. The numbers kept are
-  those of DL 70/2000, which is not in the present DB.
+  n.º 4/84». The same revocation covers the other articles of this batch, save those that Lei
+  35/2004 keeps. The DB prints arts. 13 and 23 without marking the revocation. The numbers kept are
+  those of DL 70/2000, which is not in the present DB, so which articles of the DB they match is not
+  checked.
 
 ## Findings
 None.
@@ -267,7 +269,7 @@ def familyAssistanceAbsenceOk (r : Relative) (age daysUsedThisYear : Nat) (urgen
 
 /-- Not a finding: a child aged 10 (completed years) is covered neither by art. 13 («menores de 10
 anos») nor by art. 23 («com mais de 10 anos de idade»), but both articles were revoked by Lei
-99/2003 art. 21.º n.º 2 d). -/
+99/2003 art. 21.º n.º 2 d), «Com a entrada em vigor das normas regulamentares». -/
 theorem child_aged_ten_uncovered (h : Bool) (o : Bool) :
     childAssistanceAbsenceOk true true 10 0 h o = false ∧
     familyAssistanceAbsenceOk .descendant 10 0 true = false := by

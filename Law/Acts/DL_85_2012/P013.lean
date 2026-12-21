@@ -26,7 +26,8 @@ import Law.Prazos.Counting
 * DL 85/2012 [anexo] art. 37 n.º 2 (a recria farm with several origins takes "a classificação da
   exploração de origem mais baixa") — `originClass`, used to show what the art. 12 order implies.
 * DL 222/2012 [anexo2] (republication of the Plan) arts. 17, 20, 30, 35 — used only to classify gaps in
-  the DB text of this batch as DB artefacts (see notes).
+  the DB text of this batch as DB artefacts (see notes). This reading predates the present DB, where
+  DL 222/2012 is not.
 * DL 85/2012 [anexo] art. 41 n.º 1 a)–b) (vaccination exemption for authorised A4 and for A5) — used only
   for the note on art. 39 n.º 1.
 

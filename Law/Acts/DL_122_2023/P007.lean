@@ -39,9 +39,8 @@ Triaged: none.
     one cent ends the bar at once, while the bar of art. 16 n.º 2 for the publicity breach («nos
     três anos seguintes à sua verificação») runs its three years;
   - the repayment is the one demanded in the case, total or partial (n.os 2 to 4: the «montantes
-    indevidamente recebidos», within 90 working days), or «ou até» prolongs the bar until it is
-    made: a token payment does not lift it. No defect; that only the bar of art. 19 ends with a
-    repayment then follows from the two breaches being different.
+    indevidamente recebidos», within 90 working days): a token payment does not lift the bar. No
+    defect.
 
 ## Notes (not findings)
 * Art. 8 n.º 8 bars entities "nas condições previstas no artigo 18.º". Art. 18 (read in this session) now has only

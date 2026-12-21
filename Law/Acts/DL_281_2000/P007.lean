@@ -44,8 +44,10 @@ Text: DB consolidated version (vigor shown per definition).
   - n.º 1 stands alone for marine fuels: the derogation has no ceiling, no maximum duration and no
     approval (`crisis_literal_marine_unbounded`);
   - n.os 2 and 3 also apply to marine fuels, for the same reasons: n.º 2 is for the case «previsto
-    no número anterior», and n.º 3 speaks of «o combustível em causa». No defect. No theorem encodes
-    this reading.
+    no número anterior», and n.º 3 speaks of «o combustível em causa». Art. 10 n.º 1 a) i) supports
+    this reading without deciding it: it punishes placing on the market «fuelóleos, gasóleos e
+    combustíveis navais» above the limits of the act «ou na portaria a que se refere o n.º 2 do
+    artigo 5.º». No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 4-A has paragraphs 6, 7 and 8 twice: the second run (passenger ships ≤ 1,5 % without time limit, IPTM,
