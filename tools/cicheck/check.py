@@ -67,7 +67,7 @@ def scope_check(ch, issue, bot, fails, warns):
 
 def content_check(ch, fails, warns):
     """Modes, case clashes, binary files, the content and the style of the Lean, Python and triage files; the new notations."""
-    pr, added = ch["pr"], ch["added"]
+    added = ch["added"]
     modes, decls = ch["modes"](), []
     fails += mode_failures(modes) + [f"{p}: spelled like another path of the tree, but for the case" for p in ch["clashes"]()]
     for path in sorted(added):
@@ -76,7 +76,7 @@ def content_check(ch, fails, warns):
         data = ch["read_bytes"](path)
         bad = [] if data is None else binary_failures(path, data)
         if data is None:
-            (fails if pr else warns).append(f"{path}: cannot be read")
+            fails.append(f"{path}: cannot be read")
         elif bad:
             fails += bad
         elif path.lower().endswith((".lean", ".py", ".jsonl")):
@@ -128,7 +128,7 @@ def sync_check(ch, issue, fails, warns):
     return finish(fails, warns)
 
 
-def check(args):
+def check_change(args):
     fails, warns = [], []
     ch = sources.pr_change(args.pr) if args.pr else sources.local_change(args.base)
     pr, issue = ch["pr"], args.issue
@@ -145,3 +145,11 @@ def check(args):
     human_check(ch, decls, fails, warns)
     gate_check(ch, bot, fails, warns)
     return finish(fails, warns)
+
+
+def check(args):
+    """The exit status of the check; a path of git that cannot be read fails, because its file would not be checked."""
+    try:
+        return check_change(args)
+    except sources.PathError as e:
+        return finish([str(e)], [])

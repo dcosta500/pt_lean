@@ -1,5 +1,5 @@
 """Reading a change: through the GitHub API (a PR, never checked out or run) or from git (local, in a worktree)."""
-import difflib, json, os, re, subprocess, urllib.parse
+import difflib, json, os, subprocess, urllib.parse
 
 from .files import case_clashes
 from .pr_rules import REPO, UPSTREAM, is_sync
@@ -9,29 +9,47 @@ def sh(*args, check=True):
     return subprocess.run(args, capture_output=True, text=True, check=check).stdout
 
 
+class PathError(Exception):
+    pass
+
+
+def git_records(*args):
+    """The NUL-separated records of a git command with -z, the only format where git writes every path as it is: without it a
+    path with an accent (core.quotepath), a tab, a quote or a backslash comes between quotes and escaped. Fails for a path
+    that is not UTF-8."""
+    out = subprocess.run(["git", *args], capture_output=True, check=True).stdout
+    try:
+        return [r.decode("utf-8") for r in out.split(b"\0") if r]
+    except UnicodeDecodeError:
+        bad = next(r for r in out.split(b"\0") if r.decode("utf-8", "replace").encode() != r)
+        raise PathError(f"a path of git is not UTF-8: {bad!r}") from None
+
+
+def with_paths(records):
+    """(status, path) of each file of git diff --name-status -z or --raw -z; a renamed or copied file has two paths, the old
+    and the new, and gives the new."""
+    records = iter(records)
+    for status in records:
+        path = next(records)
+        yield status, next(records) if status.split()[-1][0] in "RC" else path
+
+
 def changes(base, worktree):
     """{path: added lines} for files added or modified, and the list of deleted paths."""
-    if worktree:
-        ref = sh("git", "merge-base", base, "HEAD").strip()
-        numstat = sh("git", "diff", "--numstat", "-M", ref)
-        status = sh("git", "diff", "--name-status", "-M", ref)
-    else:
-        numstat = sh("git", "diff", "--numstat", "-M", f"{base}...HEAD")
-        status = sh("git", "diff", "--name-status", "-M", f"{base}...HEAD")
+    ref = sh("git", "merge-base", base, "HEAD").strip() if worktree else f"{base}...HEAD"
     added, deleted = {}, []
-    for line in numstat.splitlines():
-        a, _, path = line.split("\t", 2)
-        if " => " in path:                   # rename: keep the new name
-            path = re.sub(r"\{(.*) => (.*)\}", r"\2", path) if "{" in path else path.split(" => ")[1]
-            path = path.replace("//", "/")
+    records = iter(git_records("diff", "--numstat", "-z", "-M", ref))
+    for record in records:
+        a, _, path = record.split("\t", 2)
+        if not path:                         # rename: the old and the new name are the next two records
+            _, path = next(records), next(records)
         added[path] = int(a) if a != "-" else 0
-    for line in status.splitlines():
-        parts = line.split("\t")
-        if parts[0] == "D":
-            deleted.append(parts[1])
-            added.pop(parts[1], None)
+    for status, path in with_paths(git_records("diff", "--name-status", "-z", "-M", ref)):
+        if status == "D":
+            deleted.append(path)
+            added.pop(path, None)
     if worktree:
-        for path in sh("git", "ls-files", "--others", "--exclude-standard").splitlines():
+        for path in git_records("ls-files", "-z", "--others", "--exclude-standard"):
             try:
                 added[path] = sum(1 for _ in open(path, encoding="utf-8", errors="replace"))
             except OSError:
@@ -217,15 +235,12 @@ def local_change(base):
             return None
 
     def modes():
-        out = {}
-        for line in sh("git", "-c", "core.quotepath=off", "diff", "--raw", "-M", ref).splitlines():
-            meta, *names = line.split("\t")
-            out[names[-1]] = meta.split()[1]
+        out = {path: meta.split()[1] for meta, path in with_paths(git_records("diff", "--raw", "-z", "-M", ref))}
         return {**{p: "120000" for p in added if os.path.islink(p)}, **out}
 
     def clashes():
         tree = {}
-        for q in sh("git", "-c", "core.quotepath=off", "ls-files").splitlines():
+        for q in git_records("ls-files", "-z"):
             for k, name in enumerate(q.split("/")):
                 tree.setdefault(tuple(q.split("/")[:k]), set()).add(name)
         return case_clashes(sorted(added), lambda parts: tree.get(tuple(parts), ()))
