@@ -54,10 +54,12 @@ Nothing triaged.
     buy it from a supplier other than the one justified.
   - If 6 n.º 1 a) also covers the supplier justified in the approved application, the beneficiary is
     bound to that supplier for equipment too. No defect. No theorem encodes this reading.
-* 44 n.º 1 c) admits an OP whose candidatura covers "no mínimo, 25 apiários transumantes", but the ranking of 46 n.º 1
-  lists OP only "com número superior a 25" (associations and cooperatives: "um mínimo de 25"). An eligible OP with
-  exactly 25 falls in no class of the hierarchy used when the budget is exceeded (74 n.º 3):
-  `classe46_lacuna_op25`, `classe46_so_falta_op25`.
+* 44 n.º 1 c) admits an OP whose candidatura covers «no mínimo, 25 apiários transumantes», but 46
+  n.º 1 c) ranks OP only «com número superior a 25 apiários transumantes». An OP with exactly 25
+  that is an EGZC falls in a), and one that is an association or cooperative in d) («um mínimo de 25
+  apiários transumantes»). An OP with exactly 25 that is none of these is eligible and has no place
+  in the hierarchy, which is used when the budget is exceeded (74 n.º 3): `classe46_lacuna_op25`,
+  `classe46_so_falta_op25`. The programme covers 2017 to 2019.
 
 ## Notes (not findings)
 * 72 n.º 2 lets the evaluator notify "sempre que se revele necessário", each time suspending the 15-day term: there
@@ -444,11 +446,12 @@ def classe46 : Beneficiario3 → Nat → Option Nat
   | .op, n => if 25 < n then some 3 else none
   | .assocCoop, n => if 25 ≤ n then some 4 else none
 
-/-- Finding: an OP with exactly 25 transhumant apiaries is eligible under 44 but has no class under 46. -/
+/-- Finding: an OP with exactly 25 transhumant apiaries that is not an EGZC, an association or a
+cooperative (`.op`) is eligible under 44 but has no class under 46. -/
 theorem classe46_lacuna_op25 :
     acesso44 .op true true false 0 0 false 25 = true ∧ classe46 .op 25 = none := by decide
 
-/-- That is the only eligible candidate without a class. -/
+/-- That OP is the only eligible candidate without a class. -/
 theorem classe46_so_falta_op25 (b : Beneficiario3) (n : Nat) (h : minimoApiarios44 b ≤ n)
     (hc : classe46 b n = none) : b = .op ∧ n = 25 := by
   cases b with

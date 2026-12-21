@@ -56,28 +56,36 @@ deadline), 94 (transitional deadlines).
   supports of this Regulation on a forest parcel at 200 €/ha.
 
 ## Findings
-None claimed.
+* Two writing errors with no effect in the rules for the lince support: art. 82-O n.º 3 prints
+  «comuláveis» for «cumuláveis», and art. 82-M n.º 2 b) refers to «alíneas b) do n.º 1 do artigo
+  82.º-M», its own article, as if it were another.
 
 Observations (not findings):
-* `wildlife_sheet_asymmetry`: 82-J n.º 2 m) admits wildlife-crop sheets "de dimensão igual ou inferior a 1 ha", n.º 3 g)
-  only "inferior a 1 ha"; a sheet of exactly 1 ha is fine for cereal-pousio and not for extensive pasture. Two different
-  supports, so not claimed as an error.
+* `wildlife_sheet_asymmetry`: 82-J n.º 2 m) admits wildlife-crop sheets «de dimensão igual ou
+  inferior a 1 ha», n.º 3 g) only «de dimensão inferior a 1 ha»; a sheet of exactly 1 ha is fine for
+  cereal-pousio and not for extensive pasture. This is not a finding: they are two different
+  supports, and art. 82-J gives each its own rule.
 * `lince_galerias_cumulation_absorbed`: 82-O n.º 3 a) declares the lince support cumulable with
   "Manutenção de galerias ripícolas", and on a parcel of up to 5 ha the galerias first bracket alone
   already reaches 200 €/ha. This is not a finding: by art. 91 n.º 7 the supports for one forest
   parcel «não podem ultrapassar o limite anual de (euro) 200 por hectare», an express limit that
   applies to the sum. Above 5 ha the galerias amount per hectare is lower, and the cumulation has
   effect.
-* `lince_cap_binds`: the 82-N n.º 7 maxima (25 % herbaceous + 15 % refuge = 40 %) exceed the 35 % cap of 82-O n.º 2.
+* `lince_cap_binds`: the 82-N n.º 7 maxima (25 % herbaceous + 15 % refuge = 40 %) exceed the 35 %
+  cap of 82-O n.º 2. This is not a finding: that number sets the cap expressly («no limite de 35% da
+  área candidata»), and a cap below the sum of the maxima is arithmetic.
 * `cession_takenOver_proportional`: under the literal reading of art. 86 n.º 6-7, a cession taken over by the
   cessionary falls back to the proportional repayment of n.º 4 (not to "no repayment").
-* `shrubZone82N8_sub_1f`: 82-N n.º 8 b) (> 60 trees/ha) is contained in n.º 1 f) (> 30 trees/ha) for woodland and
-  thicket parcels: harmless redundancy.
-* DB text of 82-M n.º 2 contains two alíneas e) (lince): one says "superfície florestal ou agro-florestal ... 50 hectares",
-  the other "superfície florestal ... 50 ha" (old and new versions kept side by side: a DB artefact). Both are encoded
-  (`occupationLince82M`, flag `agroForestCounts`); `lince_occupation_versions_differ` shows they differ only for
-  agro-forest surface. 82-M n.º 2 b) cites "alíneas b) do n.º 1 do artigo 82.º-M" (its own article): harmless.
-  82-O n.º 3 "comuláveis" is a spelling slip for "cumuláveis".
+* `shrubZone82N8_sub_1f`: 82-N n.º 8 b) (> 60 trees/ha) is contained in n.º 1 f) (> 30 trees/ha) for
+  woodland and thicket parcels. This is not a finding: the two duties are compatible, and whoever
+  meets n.º 1 f) in those parcels meets n.º 8 b).
+* The DB text of 82-M n.º 2 has two alíneas e) (lince): one says «superfície florestal ou
+  agro-florestal», with 50 hectares, the other «superfície florestal», with 50 ha. This is not a
+  finding but a defect of the DB, which seems to keep the old and the new wording side by side
+  (Portaria 49/2013, which may tell them apart, is not in the DB); n.º 1 e) i) says «superfície
+  florestal ou agro-florestal», like the first. Both are encoded (`occupationLince82M`, flag
+  `agroForestCounts`), and `lince_occupation_versions_differ` shows that they differ only for
+  agro-forest surface.
 
 ## Left out
 Content of the PIP/PGF and the ELA indications (Bool inputs); the hierarchy criteria of anexo II (art. 84 n.º 1),
@@ -360,7 +368,8 @@ def compliantRestriction (r : Restriction82J) : Bool :=
 /-- Source: Portaria 232-A/2008 [anexo] art. 82-J n.º 6 (vigor 2013-02-05). The commitments take effect on 1 October of the application year. -/
 def effect82J (applicationYear : Nat) : Date := ⟨applicationYear, 10, 1⟩
 
-/-- A wildlife sheet of exactly 1 ha passes the cereal-pousio rule and fails the extensive-pasture rule. -/
+/-- A wildlife sheet of exactly 1 ha passes the cereal-pousio rule and fails the extensive-pasture
+rule. Not a finding, because art. 82-J gives each support its own rule. -/
 theorem wildlife_sheet_asymmetry :
     wildlifeRule sheetOkRotation 10000 [100, 100] true true = true ∧
     wildlifeRule sheetOkPasture 10000 [100, 100] true true = false := by decide
@@ -494,7 +503,8 @@ def whole82M (declaredAll : Bool) (appliedArea eligibleHeldArea : CentiHa) : Boo
 def pip82M (hasChanges approvedByELA sentWithNextPayment : Bool) : Bool :=
   !hasChanges || (approvedByELA && sentWithNextPayment)
 
-/-- The two DB versions of 82-M n.º 2 e) differ exactly on agro-forest (non-forest) surface. -/
+/-- The two DB versions of 82-M n.º 2 e) differ exactly on agro-forest (non-forest) surface. Not a
+finding: the repeated alínea is a defect of the DB. -/
 theorem lince_occupation_versions_differ (s : Surface82M) :
     occupationLince82M true s ≠ occupationLince82M false s ↔
       (s.forestSurface = false ∧ s.agroForestSurface = true ∧ 5000 ≤ s.area) := by
@@ -571,7 +581,8 @@ def compliant82N_9de (bufferM : Nat) (bufferNoLivestock : Bool) (shrubOver50cmPc
 /-- Source: Portaria 232-A/2008 [anexo] art. 82-N n.º 10 (vigor 2013-02-05). Effect from 1 October of the application year. -/
 def effect82N (applicationYear : Nat) : Date := ⟨applicationYear, 10, 1⟩
 
-/-- 82-N n.º 8 b) zones are already covered by n.º 1 f). -/
+/-- 82-N n.º 8 b) zones are already covered by n.º 1 f). Not a finding, because the two duties are
+compatible. -/
 theorem shrubZone82N8_sub_1f (c t n : Nat) (h : shrubZone82N8 c t n = true) : shrubCoverMustBeKept c t n = true := by
   simp only [shrubZone82N8, shrubCoverMustBeKept, Bool.and_eq_true, decide_eq_true_eq] at *
   omega
@@ -605,7 +616,8 @@ theorem galerias_plateau (a : CentiHa) (h : 5000 ≤ a) : payment82O .galerias a
   simp [payment82O, tiers82O, amount, Tier.covered]
   omega
 
-/-- With the 82-N n.º 7 maxima (25 % + 15 %) the 35 % cap binds. -/
+/-- With the 82-N n.º 7 maxima (25 % + 15 %) the 35 % cap binds. Not a finding, because art. 82-O
+n.º 2 sets the cap expressly. -/
 theorem lince_cap_binds (cand : CentiHa) (h : 100 ≤ cand) :
     linceEligible82O (cand * 25 / 100) (cand * 15 / 100) cand = cand * 35 / 100 ∧
     cand * 35 / 100 < cand * 25 / 100 + cand * 15 / 100 := by

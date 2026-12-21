@@ -41,11 +41,14 @@ Support for conservation and improvement of animal, plant and forest genetic res
   validated); n.º 4 floors the result at 0 (reductions never exceed the support).
 
 ## Findings
-* art. 3 n.º 1 c) + art. 21 n.º 1 c): the definition uses an inclusive "física ou financeira igual ou
-  inferior a 50 %", so an operation that is 100 % physically executed (materially concluded in the
-  ordinary sense) is still "não concluída materialmente" whenever its financial execution is ≤ 50 %,
-  and passes the art. 21 n.º 1 c) eligibility test (`materially_concluded_but_eligible`). Under a
-  conjunctive reading it would not (`conclusion_readings_differ`).
+* art. 3 n.º 1 c) + art. 21 n.º 1 c) (depends on the reading): the definition asks for «uma execução
+  física ou financeira igual ou inferior a 50 %», and art. 21 uses it without saying which execution
+  counts when the two diverge. If one of them is enough (`notConcluded`), an operation that is 100 %
+  physically executed (materially concluded in the ordinary sense) is still "não concluída
+  materialmente" whenever its financial execution is ≤ 50 %, and passes the art. 21 n.º 1 c)
+  eligibility test (`materially_concluded_but_eligible`). If both must be ≤ 50 %
+  (`notConcludedBoth`), it does not pass and the defect disappears. The two readings differ exactly
+  when one execution is ≤ 50 % and the other above (`conclusion_readings_differ`).
 
 ## Notes (not findings)
 * art. 9 in the DB (as amended by Portaria 426/2026, not in the DB) has n.º 1 a)–f) and then jumps to
@@ -341,8 +344,9 @@ def afterAllReductions (support : Cents) (reductions : List Cents) : Cents :=
 
 /-! ## Theorems -/
 
-/-- FINDING: a 100 % physically executed (materially concluded) operation with 50 % financial
-execution is "não concluída materialmente" and passes art. 21. -/
+/-- Finding (depends on the reading): if one execution ≤ 50 % is enough, a 100 % physically executed
+(materially concluded) operation with 50 % financial execution is "não concluída materialmente" and
+passes art. 21. If both must be ≤ 50 %, it does not pass. -/
 theorem materially_concluded_but_eligible :
     forestEligible ⟨true, true, true, 100000, 50000, true, 60, true, false, false⟩ = true ∧
     notConcludedBoth 100000 50000 = false := by decide

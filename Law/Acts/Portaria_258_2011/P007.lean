@@ -41,11 +41,14 @@ supervening grade changes), art. 56 n.º 2 (5 EUR fee), art. 57 (permuta).
   2011 contest only (art. 65 closes it).
 
 ## Findings
-* `general_contingent_negative_below_six` / `special_contingents_ge_six`: art. 9 n.º 3 b) «Assume o valor 1 se for
-  inferior a 0,5» together with n.º 2 e) «ou duas vagas» gives every course at least 1+1+1+1+2 = 6 special seats,
-  whatever its number of vacancies. For a course with fewer than 6 first-phase vacancies the n.º 4 general contingent
-  («diferença entre o número de vagas fixadas ... e as vagas afectadas aos contingentes especiais») is negative: the
-  special contingents exceed the vacancies. No other article read (arts. 8, 37, 43) caps them.
+* `general_contingent_negative_below_six` / `special_contingents_ge_six`: art. 9 n.º 3 b) «Assume o
+  valor 1 se for inferior a 0,5» together with n.º 2 e) «ou duas vagas» gives every course at least
+  1+1+1+1+2 = 6 special seats, whatever its number of vacancies. For a course with fewer than 6
+  first-phase vacancies the n.º 4 general contingent («diferença entre o número de vagas fixadas
+  para a 1.ª fase e as vagas afectadas aos contingentes especiais») is negative: the special
+  contingents exceed the vacancies. No other article read (arts. 8, 37, 38, 43) caps them or sets a
+  minimum of vacancies per course; whether another act sets that minimum was not checked. The
+  regulation governs only the contest for «o ano lectivo de 2011-2012» (art. 1).
 
 ## Left out
 * Art. 61 (deadlines fixed by despacho) and art. 65 (closure of the 2011 process): triaged.

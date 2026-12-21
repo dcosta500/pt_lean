@@ -48,11 +48,14 @@ in third-party premises: conditions, 15-day and 48-hour notices, label wording),
 * Art. 11 n.º 1 applies art. 10 to vinegars except n.º 1 j) (alcohol); only n.º 2 adds a rule.
 
 ## Findings
-* Art. 13 n.º 3 b) «Reserva» "entre 12 e 24 meses" and c) «Super Reserva»/«Extra Reserva» "entre 24 e 36 meses" of
-  bottle time for espumante: read inclusively, a 24-month espumante qualifies for both tiers
-  (`art13_espumante_inclusive_overlap_24`); read exclusively, a 24- or a 36-month espumante qualifies for none
-  (d) needs "mais de 36") (`art13_espumante_exclusive_gap_24`, `art13_espumante_exclusive_gap_36`). No uniform
-  reading of "entre" gives a partition.
+* Art. 13 n.º 3 (depends on the reading): b) «Reserva» asks for «entre 12 e 24 meses» of bottle time
+  for espumante, c) «Super Reserva»/«Extra Reserva» for «entre 24 e 36 meses», d) for «mais de 36
+  meses». If «entre» excludes both ends, an espumante of exactly 24 or exactly 36 months qualifies
+  for no mention (`art13_espumante_exclusive_gap_24`, `art13_espumante_exclusive_gap_36`). If it
+  includes them, one of 24 months qualifies for two (`art13_espumante_inclusive_overlap_24`) and one
+  of 36 for c); since the mentions are optional («podem ser utilizadas»), the producer may choose
+  one of the two and the defect disappears. No number says which mention 24 months take, and neither
+  reading gives a partition.
 
 ## Left out
 Art. 9 n.º 1 a), d), e), i), l) and n.º 3 and art. 10 n.º 1 a)-f), i), k) and n.º 2 are wording / presentation rules:
@@ -343,13 +346,19 @@ bottle, destacadas, conta-corrente, vintage mandatory. -/
 def art13_sparklingColheitaSelecionada (glass destacadas contaCorrente vintage : Bool) : Bool :=
   glass && destacadas && contaCorrente && vintage
 
+/-- If «entre» includes both ends, 24 months of bottle time qualify for two mentions. Not a defect
+in this reading: the mentions are optional, and the producer may choose. -/
 theorem art13_espumante_inclusive_overlap_24 :
     art13_sparklingInclusive 24 .reserva = true ∧ art13_sparklingInclusive 24 .superReserva = true := by decide
 
+/-- Finding (depends on the reading): if «entre» excludes both ends, 24 months qualify for no
+mention. -/
 theorem art13_espumante_exclusive_gap_24 :
     ∀ t, art13_sparklingExclusive 24 t = false := by
   intro t; cases t <;> decide
 
+/-- Finding (depends on the reading): if «entre» excludes both ends, 36 months qualify for no
+mention. -/
 theorem art13_espumante_exclusive_gap_36 :
     ∀ t, art13_sparklingExclusive 36 t = false := by
   intro t; cases t <;> decide
