@@ -42,9 +42,10 @@ None.
 * `art52_cliff_1400_readingA`, `art52_cliff_1400_readingB`, `art52_cliffs_readingA` (art. 52): one
   cent more of monthly pay crossing a bracket limit lowers the subsidy. At 1 400 € it goes from 196
   € to about 147 € under reading A, and from the 140 € floor to 10,50 € under reading B; every one
-  of the five limits gives a drop under reading A. This is not a finding: on either base, the drops
-  are the arithmetic of the rates that n.º 1 fixes by bracket, and n.º 2 expressly gives the minimum
-  of 140 € only to «as situações referidas nas alíneas a) a c)».
+  of the five limits gives a drop under reading A. The drop is larger than the raise, so salary plus
+  subsidy falls. This is not a finding: on either base, the drops are the arithmetic of the rates
+  that n.º 1 fixes by bracket, and n.º 2 expressly gives the minimum of 140 € only to «as situações
+  referidas nas alíneas a) a c)».
 * Art. 46 n.º 7: alíneas g), h) and j) repeat alíneas c), d) and f) word for word, and i) repeats e) with "n.º 2" in
   place of "número anterior"; harmless duplication, encoded once.
 * Art. 46 n.os 2 and 4 partition new contracts: n.º 2 covers identical object or counterparty, n.º 4 different
