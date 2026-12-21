@@ -13,7 +13,6 @@ import Law.Common
 25 (12-month use of the support, ≤ 120-month repayment in rent-sized instalments, conservation costs added),
 27 (rental-track obligations, 90-day start, rent ≤ renda condicionada), 28 (rental-track sanctions).
 
-Triaged: art. 29 (duty of the Government to regulate within 90 days; no trigger and no consequence stated).
 
 ## Data taken from outside the batch (read from the DB in this session)
 * Tabela I of the [anexo] (coefficients per household size) — `tabelaICoef`.
@@ -35,13 +34,19 @@ Triaged: art. 29 (duty of the Government to regulate within 90 days; no trigger 
 * "+50 %" and "+10 %" are computed with floor division to the cent (the statute does not round).
 
 ## Findings
-* `nonResidence_after_onus_costs_more_than_sale` — art. 18 n.º 1 h) ii) has no end date ("após os cinco anos"),
-  while the ónus ends after ten years (art. 19 n.º 1) and a sale after it costs only 30 % (art. 21 n.º 1):
-  keeping the house but not living in it in year 15 costs 150 % of the support, selling it costs 30 %.
-* `conservation_can_exceed_repayment_cap` — art. 25 n.º 3 adds conservation works to the investment while n.º 2
-  fixes both the instalment (= renda condicionada) and the maximum term (120 months): an operation eligible under
-  art. 24 n.º 2 b) can end up with a balance that cannot be repaid within the term, and the act says nothing
-  about it.
+Both depend on the reading.
+* `nonResidence_after_onus_costs_more_than_sale` — art. 18 n.º 1 h) ii) applies when the house stops
+  being a permanent home «após os cinco anos», and no article says until when that duty lasts. If it
+  outlives the ten-year ónus (art. 19 n.º 1), keeping the house but not living in it in year 15
+  costs 150 % of the support, while selling it costs 30 % (art. 21 n.º 1). If it ends with the ónus,
+  nothing is due for not living there after ten years, and the defect disappears.
+  `nonResidenceRefund` encodes the first reading.
+* `conservation_can_exceed_repayment_cap` — art. 25 n.º 3 adds conservation works to the
+  «investimento inicial» while n.º 2 fixes both the instalment (= renda condicionada) and the
+  maximum term (120 months). If that term also binds the works, an operation eligible under art. 24
+  n.º 2 b) can end up with a balance that cannot be repaid within it, and the act says nothing about
+  the rest. If the 120 months bind only the initial investment, the works can be repaid after them
+  and no balance is left without a rule. `repayableWithinTerm` encodes the first reading.
 
 ## Notes (not findings)
 * Art. 12 n.º 5 e) and art. 15 n.º 4 state the same formula (`vlrmb`): the income ceiling for access equals the
@@ -56,6 +61,10 @@ Triaged: art. 29 (duty of the Government to regulate within 90 days; no trigger 
 * Art. 27 n.º 1 c) cites the preference pact of art. 21 n.º 2 (chapter II); art. 26 n.º 2 extends the chapter II
   ónus rules to chapter III, so the reference works with adaptations.
 * Art. 5: definitions other than v), p), bb) are classificatory and have nothing to compute.
+
+## Left out
+Art. 29 is triaged: duty of the Government to regulate within 90 days, with no trigger and no
+consequence stated.
 -/
 
 namespace Law.Acts.DLR_11_2019_A.P007
@@ -370,8 +379,9 @@ theorem sale_cliff_at_120 (s : Cents) (hs : 0 < s) :
   unfold Cents at *
   omega
 
-/-- FINDING: art. 18 n.º 1 h) ii) has no end, so after the ónus ends keeping the house but not living in it
-costs 150 % while selling it costs 30 % (same base). -/
+/-- FINDING (depends on the reading): if the duty to live in the house outlives the ónus, after ten
+years not living in it costs 150 % while selling it costs 30 % (same base). If the duty ends with
+the ónus, nothing is due and there is no such gap. -/
 theorem nonResidence_after_onus_costs_more_than_sale (s : Cents) (t : Nat) (hs : 0 < s) (ht : 120 ≤ t) :
     saleCost s s t < nonResidenceRefund s t := by
   have h1 : ¬ t < 120 := by omega
@@ -417,8 +427,10 @@ def useWithinPeriod (monthsSinceFirstInstalment : Nat) (extensionAccepted : Bool
 def repayableWithinTerm (investment conservation renda contractTerm : Nat) : Bool :=
   decide (contractTerm ≤ 120) && decide (investment + conservation ≤ contractTerm * renda)
 
-/-- FINDING: an operation that passes the 120-month payback test of art. 24 n.º 2 b) can, once conservation
-costs are added (art. 25 n.º 3), owe more than 120 rent-sized instalments can pay, with no rule for the rest. -/
+/-- FINDING (depends on the reading): if the 120 months also bind the conservation costs added by
+art. 25 n.º 3, an operation that passes the payback test of art. 24 n.º 2 b) can owe more than 120
+rent-sized instalments can pay, with no rule for the rest. If they bind only the initial investment,
+the works can be repaid after them. -/
 theorem conservation_can_exceed_repayment_cap :
     eligible24 false true false false true 120000 1000 = true ∧
     ∀ term, repayableWithinTerm 120000 1 1000 term = false := by

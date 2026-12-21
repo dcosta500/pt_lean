@@ -19,9 +19,11 @@ tie preference), 11 (start within 30 days of acceptance), 13 (substitution of a 
   n.º 4 (read from the DB): curricular evaluation and individual interview.
 * 9 n.º 1 a) «5 % ... arredondado à unidade»: read as rounding half up, `(5 · total + 50) / 100`. With this
   rounding the quota can fall below 5 % (e.g. 29 places give 1); note only, «arredondado» allows it.
-* 9 n.º 1 b): two readings. Exact: each entity receives exactly the b) number. Cap: b) is the most an entity
-  can receive, and c) hands out the a) places by decreasing size until they run out. c) («distribuídos ... por
-  ordem decrescente ... cumprindo o disposto na alínea b)») suggests the cap reading.
+* 9 n.º 1 b): two readings are encoded, and both take b) as the whole rule of the distribution (the
+  findings give the others). Exact: each entity receives exactly the b) number. Cap: b) is the most
+  an entity can receive, and c) hands out the a) places by decreasing size until they run out. c)
+  («distribuídos ... por ordem decrescente ... cumprindo o disposto na alínea b)») suggests the cap
+  reading.
 * 9 n.ºs 3–4: the ranking is a list of candidates in final order; n.º 4 («podem») is a `Bool` choice of the
   entity. 9 n.º 5's overriding preference is encoded as a comparison where it beats any other legal preference.
 * 11: «no prazo máximo de 30 dias após a aceitação», calendar days, start not before acceptance.
@@ -30,11 +32,15 @@ tie preference), 11 (start within 30 days of acceptance), 13 (substitution of a 
 * 15 n.º 2 «constitui fundamento para a revogação»: a ground, not an automatic revocation.
 
 ## Findings
-* `small_entities_quota_unplaceable`, `large_entity_quota_unplaceable`: 9 n.º 1 a) fixes the number of reserved
-  places at 5 % of all places (the quota DL 166/2014 art. 5 n.º 6 says «é assegurada»), but b) gives 0 places to an
-  entity with fewer than 3 places and at most 2 to any entity, and c) distributes the a) places «cumprindo o
-  disposto na alínea b)». When places are spread over entities of fewer than 3 (≥ 10 places in total), or
-  concentrated in an entity of ≥ 50, the a) quota cannot be distributed under either reading of b).
+* `small_entities_quota_unplaceable`, `large_entity_quota_unplaceable` (depends on the reading): 9
+  n.º 1 a) fixes the number of reserved places at 5 % of all places (the quota DL 166/2014 art. 5
+  n.º 6 says «é assegurada»), and c) distributes them «cumprindo o disposto na alínea b)». If that
+  quota is always due and b) is the whole rule of the distribution, b) gives 0 places to an entity
+  with fewer than 3 places and at most 2 to any entity. When places are spread over entities of
+  fewer than 3 (≥ 10 places in total), or concentrated in an entity of ≥ 50, the a) quota cannot be
+  distributed, with b) read as exact or as a cap. The defect disappears if b) only sets the minimum
+  each entity reserves, because c) can then give an entity more places, or if b) limits a), because
+  the places that do not fit are then not distributed. No definition encodes these two readings.
 
 ## Left out
 3 n.º 1 competence; 5 n.ºs 3–6 and 8, 6 n.ºs 1–2 and 4 (which documents are submitted is kept only as proof
@@ -182,8 +188,9 @@ theorem sumEntityQuotas_small (ns : List Nat) (h : ∀ n ∈ ns, n < 3) : sumEnt
     have := ih (fun m hm => h m (by simp [hm]))
     simp [sumEntityQuotas, entityQuota, hn, this]
 
-/-- FINDING: entities all below 3 places, ≥ 10 places in total: a) requires at least one reserved place, b) gives
-none, so the quota cannot be distributed under either reading. -/
+/-- FINDING (depends on the reading): entities all below 3 places, ≥ 10 places in total. If the
+quota of a) is always due and b) is the whole rule, a) requires at least one reserved place and b)
+gives none. If b) is only a minimum, or limits a), there is no conflict. -/
 theorem small_entities_quota_unplaceable (ns : List Nat) (h : ∀ n ∈ ns, n < 3) (ht : 10 ≤ totalPlaces ns) :
     distributableExact ns = false ∧ distributableCap ns = false := by
   have h0 := sumEntityQuotas_small ns h
@@ -191,7 +198,9 @@ theorem small_entities_quota_unplaceable (ns : List Nat) (h : ∀ n ∈ ns, n < 
   simp [distributableExact, distributableCap, h0]
   omega
 
-/-- FINDING: a single entity with ≥ 50 places needs ≥ 3 reserved places under a) but b) caps it at 2. -/
+/-- FINDING (depends on the reading): a single entity with ≥ 50 places needs ≥ 3 reserved places
+under a), but b) gives it 2 if b) is the whole rule. If b) is only a minimum, or limits a), there is
+no conflict. -/
 theorem large_entity_quota_unplaceable (n : Nat) (h : 50 ≤ n) :
     distributableExact [n] = false ∧ distributableCap [n] = false := by
   have hq : entityQuota n = 2 := by
