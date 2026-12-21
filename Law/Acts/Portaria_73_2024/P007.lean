@@ -49,12 +49,13 @@ import Law.Common
   constituted mid-year; read as "from the start of activity".
 
 ## Findings
-* Art. 6 n.º 3: an uncollectable indicator's weight "é dividida pelos restantes indicadores da mesma dimensão".
-  In Anexo II the "Eficiência" dimension has a single indicator (8,5 %): if it cannot be collected for reasons
-  not attributable to the CRI-SM there is no other indicator to receive the weight (`efficiency_not_redistributable`),
-  so the IDE ceiling falls to 91,5 and the CRI bears the loss the rule was meant to neutralise. With every other
-  indicator at 95 % the IDE is 86,9 and the compensation 92,25 % of VMM instead of the 100 % that a
-  redistribution would give (`efficiency_loss_lowers_compensation`).
+* Art. 6 n.º 3: an uncollectable indicator's weight «é dividida pelos restantes indicadores da mesma
+  dimensão». In Anexo II the "Eficiência" dimension has a single indicator (8,5 %): if it cannot be
+  collected for reasons not attributable to the CRI-SM, there is no other indicator to receive the
+  weight (`efficiency_not_redistributable`). The portaria does not say what happens then: neither
+  that the weight is lost nor that the scale is redone without it.
+  `efficiency_loss_lowers_compensation` and `efficiency_ceiling` show only what counting it as zero
+  would do.
 
 ## Left out
 * Anexo VII (PAII procedure), the content of the indicators, and art. 8 (outside the batch).
@@ -238,14 +239,17 @@ theorem pilot_keeps_excess_below_80 (ide : Int) : regimeShare ide < pilotShare �
 
 theorem pilot_vs_first_year_gap : pilotShare - firstYearShare = 1000 := by decide
 
-/-- Finding (art. 6 n.º 3): with Eficiência uncollectable and every other indicator at 95 %, the IDE is 86,9
-and the compensation 92,25 % of VMM (3690/4000); if the 8,5 % could be redistributed the IDE would be 95,0
-and the compensation the full VMM. -/
+/-- What counting the missing Eficiência weight as zero would do, with every other indicator at 95
+%: the IDE would be 86,9 and the compensation 92,25 % of VMM (3690/4000), against 95,0 and the full
+VMM if the 8,5 % were redistributed. Not a finding, because the portaria does not say that the
+weight is lost. -/
 theorem efficiency_loss_lowers_compensation :
     let others := (anexoII.filter (fun p => p.1 != .eficiencia)).map (fun p => (p.2, (⟨95, 100⟩ : Frac)))
     ideTenths others = 869 ∧ regimeShare 869 = 3690 ∧ regimeShare 950 = 4000 := by
   decide
 
+/-- If the missing weight counted as zero, the IDE could not pass 91,5. Not a finding, for the same
+reason. -/
 theorem efficiency_ceiling :
     ideTenths ((anexoII.filter (fun p => p.1 != .eficiencia)).map (fun p => (p.2, (⟨1, 1⟩ : Frac)))) = 915 := by
   decide

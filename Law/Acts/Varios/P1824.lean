@@ -50,11 +50,15 @@ import Law.Prazos.Counting
 * Coimas in cents; rates in milli-percent.
 
 ## Findings
-* `transfer_deadline_before_payment`: Lei 30/2003 art. 6 n.º 2 sets the transfer of the contribution "até ao dia
-  24 do respetivo mês de pagamento", while art. 5 n.º 4 lets the companies pay on any day up to day 20 of the month
-  after the invoice. A payment made on days 25-31 of a month (lawful: e.g. invoice of 5 January paid on 28 January)
-  has a transfer deadline (24 January) that precedes the payment itself, so the rule cannot be complied with for
-  those receipts. `transfer_slack_on_deadline` shows that a payment on the art. 5 deadline leaves 4 days.
+* `transfer_deadline_before_payment` (depends on the reading): Lei 30/2003 art. 6 n.º 2 sets the
+  transfer of the contribution «até ao dia 24 do respetivo mês de pagamento», while art. 5 n.º 4
+  lets the companies pay on any day «até ao dia 20 do mês seguinte ao da emissão da fatura». If the
+  «mês de pagamento» is the month in which the company actually pays (`transferDeadline`), a payment
+  made on days 25-31 of a month (lawful: e.g. invoice of 5 January paid on 28 January) has a
+  transfer deadline (24 January) that precedes the payment itself, so the rule cannot be complied
+  with for those receipts. If it is the month in which the period to pay ends, day 24 always comes
+  after day 20 and the defect disappears: `transfer_slack_on_deadline` shows the 4 days left. The
+  law does not define the expression.
 
 ## Notes (not findings)
 * Lei 30/2003 art. 5 n.º 4 tells the companies to inform "RTP, S. A.", while art. 6 n.º 1 assigns the revenue to
@@ -155,7 +159,9 @@ def transferDue (received : Cents) : Cents := received
 def transferCompliant (payment transfer : Date) (received transferred : Cents) : Bool :=
   decide (transfer ≤ transferDeadline payment) && transferred == transferDue received
 
-/-- FINDING: a payment on day 25 or later has a transfer deadline before the payment. -/
+/-- Finding (depends on the reading): if the «mês de pagamento» is the month of the actual payment,
+a payment on day 25 or later has a transfer deadline before the payment. If it is the month in which
+the period to pay ends, it does not. -/
 theorem transfer_deadline_before_payment (p : Date) (h : 24 < p.d) : transferDeadline p < p := by
   show Date.key _ < Date.key _; simp [transferDeadline, Date.key]; omega
 
@@ -164,6 +170,7 @@ theorem late_month_payment_lawful :
     (⟨2027, 1, 28⟩ : Date) ≤ cavPaymentDeadline ⟨2027, 1, 5⟩ ∧
     transferDeadline ⟨2027, 1, 28⟩ < (⟨2027, 1, 28⟩ : Date) := by decide
 
+/-- Counted from the end of the period to pay, the transfer deadline always leaves 4 days. -/
 theorem transfer_slack_on_deadline (t : Date) :
     (transferDeadline (cavPaymentDeadline t)).d = (cavPaymentDeadline t).d + 4 := by
   unfold cavPaymentDeadline transferDeadline; split <;> rfl

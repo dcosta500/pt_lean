@@ -59,9 +59,13 @@ Triaged: 8 (ASF uniform policy; the 60-day publication deadline is spent).
   if collective / prior-year / young farmer, b) (60 %); otherwise c) "nas situações não enquadradas na alínea
   anterior" (only b) is excluded) also matches (57 %). `eaf_matches_a_and_c`, `eaf_matches_a_and_b`.
   Main reading: a) prevails (`supportRate`).
-* Art. 20 n.º 2 a) xiv: spring beet coverage starts "a partir do aparecimento das 8 primeiras folhas, quando pelo
-  menos 50 % das plantas apresentem 10 ou mais folhas" (8 vs 10; xiii uses 10 / 10). Plants with 8–9 leaves are
-  covered under one reading and not the other: `spring_beet_readings_differ`.
+* Art. 20 n.º 2 a) xiv (depends on the reading): spring beet coverage starts «a partir do
+  aparecimento das 8 primeiras folhas, quando pelo menos 50 % das plantas apresentem 10 ou mais
+  folhas» (8 vs 10; xiii uses 10 / 10). If each part sets the start, they disagree for plants with
+  8–9 leaves, covered under `springBeetStage8` and not under `springBeetStage10`
+  (`spring_beet_readings_differ`). If the second part is the condition that counts and the first
+  only names the stage, there is a single start, at 10 leaves, and the defect disappears. No
+  definition of the anexo chooses.
 
 ## Left out
 Pure definitions without numbers (art. 2 a), d), h)–p), r)–t), w)–y)); the IFAP calendar table of art. 20
@@ -328,8 +332,9 @@ def springBeetStage8 (plantsWith8 total : Nat) : Bool := atLeastHalf plantsWith8
 /-- Source: Portaria 65/2014 [anexo] art. 20 n.º 2 a) xiv) (vigor 2021-03-17). Spring beet, reading "10 ou mais folhas": ≥ 50 % of plants with ≥ 10 leaves. -/
 def springBeetStage10 (plantsWith10 total : Nat) : Bool := atLeastHalf plantsWith10 total
 
-/-- Finding: a field of 100 plants where all have 9 leaves (none with 10) is covered on the "8 leaves"
-    reading and not on the "10 leaves" reading. -/
+/-- Finding (depends on the reading): a field of 100 plants where all have 9 leaves (none with 10)
+is covered on the "8 leaves" reading and not on the "10 leaves" reading. If the "10 leaves" test is
+the only condition, there is no conflict. -/
 theorem spring_beet_readings_differ :
     springBeetStage8 100 100 = true ∧ springBeetStage10 0 100 = false := by decide
 

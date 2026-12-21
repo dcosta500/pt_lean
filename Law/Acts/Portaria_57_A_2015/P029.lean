@@ -39,16 +39,20 @@ entities, collective-action support): obligations, applications, deadlines, rate
 
 ## Findings
 None. Observations (not defects):
-* Art. 110 n.º 2 d): the 80 % cap binds only for micro and small companies in industrial research (65 + 20 = 85);
-  the 60 % cap for experimental development never binds, its maximum being exactly 60 (`cap110_vincula_so_pequenas_ii`,
-  `cap110_de_nunca_vincula`).
-* Art. 147 n.º 2's four quarterly bands cover exactly the 12 months of extension allowed by art. 146 n.º 3 b)
-  (`reducao147_cobre_prorrogacao`); a non-inadmissible extension never takes a project beyond 36 months
-  (`prorrogacao146_max_36`).
+* Art. 110 n.º 2 d): the 80 % cap binds only for micro and small companies in industrial research
+  (65 + 20 = 85); the 60 % cap for experimental development never binds, its maximum being exactly
+  60 (`cap110_vincula_so_pequenas_ii`, `cap110_de_nunca_vincula`). The number sets both limits
+  expressly, and a limit that cuts nothing contradicts nothing.
+* Art. 147 n.º 2's four quarterly bands cover exactly the 12 months of extension allowed by art. 146
+  n.º 3 b) (`reducao147_cobre_prorrogacao`); a non-inadmissible extension never takes a project
+  beyond 36 months (`prorrogacao146_max_36`). The theorems show that the articles agree.
 * Art. 132 n.º 1 g) lets a justified project exceed 24 months with no stated cap; such a project then has no
   "sem redução" extension window under art. 146 n.º 3 a) (`prorrogacao146_acima_limite_sem_janela_livre`). This is
   a consequence of the text, not a contradiction.
-* Art. 107 n.º 10: IPR-protection projects cannot be extended at all (`pi107_sem_prorrogacao`).
+* Art. 107 n.º 10: IPR-protection projects cannot be extended at all (`pi107_sem_prorrogacao`). It
+  is an express choice: of the two types of project of that number, only the research
+  infrastructures get the extension («podendo ser prorrogável, no caso dos projetos de
+  desenvolvimento e implementação de infraestruturas de investigação»).
 
 ## Left out
 Art. 95 n.º 3 / 118 n.º 3 (delegation, organisational), n.º 4 (annex A); 118 n.ºs 5-6 (panels); 97 n.º 2 / 121 n.º 3 /

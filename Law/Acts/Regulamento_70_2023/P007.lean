@@ -40,11 +40,14 @@ remains), 40 (authorisation for ceremonies, 24 h notice), 42 (coimas 250 € / 1
 * Art. 42 fixes single amounts rather than frames; no distinction for negligence or legal persons.
 
 ## Findings
-* Art. 18 n.º 5-6 and art. 19 n.º 2 both set the 8-day payment period for the concession fee, but from
-  different triggers: n.º 5 from the notification sent "deliberada a concessão"; art. 19 n.º 2 from the
-  "atribuição" at the choice and demarcation of the plot (n.º 1). When the demarcation takes place after the
-  notification, the concession already "torna-se sem efeito" under art. 18 n.º 6 while the art. 19 period is still
-  running (`payment_triggers_conflict`).
+* Art. 18 n.º 5-6 and art. 19 n.º 2 (depends on the reading) both set the 8-day payment period for
+  the concession fee, but from different triggers: n.º 5 from the notification sent «Deliberada a
+  concessão»; art. 19 n.º 2 «a partir da atribuição», at the choice and demarcation of the plot (n.º
+  1). If they are two periods, each with its own start, and the demarcation takes place after the
+  notification, the concession already «torna-se sem efeito» under art. 18 n.º 6 while the art. 19
+  period is still running (`payment_triggers_conflict`). If they are the same period, which art. 19
+  n.º 2 orders to be counted from the attribution of the plot, the defect disappears; no definition
+  encodes that reading, and no rule says which start prevails.
 
 ## Left out
 Art. 7 n.º 4 (forbidden coffin materials: qualitative), art. 12 n.º 2 (length of the notice period is not
@@ -162,9 +165,11 @@ def art18Lapsed (daysSinceNotification : Nat) (paid : Bool) : Bool :=
 def art19PaymentOverdue (daysSinceDemarcation : Nat) (paid : Bool) : Bool :=
   !paid && 8 < daysSinceDemarcation
 
-/-- Finding: if the demarcation happens `gap > 0` days after the notification, then on every day `d` with
-`8 < d ≤ 8 + gap` after the notification the concession has lapsed under art. 18 n.º 6 while the
-art. 19 n.º 2 period (counted from the demarcation) is still running. -/
+/-- Finding (depends on the reading): if the two periods are distinct and the demarcation happens
+`gap > 0` days after the notification, then on every day `d` with `8 < d ≤ 8 + gap` after the
+notification the concession has lapsed under art. 18 n.º 6 while the art. 19 n.º 2 period (counted
+from the demarcation) is still running. If they are one period counted from the attribution, there
+is no conflict. -/
 theorem payment_triggers_conflict (gap d : Nat) (h1 : 8 < d) (h2 : d ≤ 8 + gap) :
     art18Lapsed d false = true ∧ art19PaymentOverdue (d - gap) false = false := by
   simp [art18Lapsed, art19PaymentOverdue]; omega
