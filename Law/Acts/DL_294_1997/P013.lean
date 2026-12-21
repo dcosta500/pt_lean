@@ -45,14 +45,19 @@ import Law.Common
   reading A = payment window [ref+120, presentation+60]; reading B = due date max(presentation+60, ref+120).
 
 ## Findings
-* Base XIV n.º 4 b) authorises "uma relação tarifária superior à estabelecida no n.º 2 da presente base", but n.º 2
-  sets no ratio (it is the class-1 rule for light vehicles); the 1 : 2,5 ratio is in n.º 3. Read literally the
-  exception cannot lift the n.º 3 cap: `tariff_ratio_exception_readings_differ`, `literal_exception_is_void`.
-* Base XIII g) ends the benefits on 31 December 2005, while c) (same 1999 wording) provides deductions in the 2006 and
-  2007 assessments: `xiii_g_voids_c_2006_2007` (depends on reading "concedidos até" as the end of application of
-  the benefits, not of their grant).
+* Base XIV n.º 4 b): «A aplicação de uma relação tarifária superior à estabelecida no n.º 2 da
+  presente base». Only the wrong reference is claimed: n.º 2, on the class of some light vehicles,
+  sets no ratio. That the authorisation cannot lift the maximum of 1 to 2,5 is not claimed: the only
+  ratio of the base is that of n.º 3, «no máximo, de 1 para 2,5», and that is the one it lifts
+  (`ratioLawfulIntended`). `literal_exception_is_void` and `tariff_ratio_exception_readings_differ`
+  only show what the reference to the letter would change.
 
 ## Notes (not findings)
+* `xiii_g_voids_c_2006_2007`: base XIII g) grants the benefits «até 31 de Dezembro de 2005», and c)
+  has deductions for 2006 and 2007. It was listed as a finding and is withdrawn, because DL
+  247-C/2008 art. 5 revoked base XIII. Its art. 4 n.º 2 only keeps «os efeitos contabilísticos e
+  fiscais futuros que decorrem do que nela se encontrava estabelecido». The DB still prints the base
+  in its 1999 wording.
 * Base XI n.º 16: if the balance is presented on time (n.º 14, ≤ 60 days), presentation+60 ≤ ref+120, so under
   reading A the window is empty unless presentation is exactly on day 60 (`xi16_windowA_empty`); under reading B the
   due date is always ref+120 and the 60-day clause is dead (`xi16_dueB_is_ref120`). Reading B is coherent.
@@ -63,10 +68,13 @@ import Law.Common
 * Base XXII n.º 14 f) points to "i) do n.º 1 da alínea f) deste n.º 32.5", a contract-clause numbering that does not
   exist in the bases; it only says what the concessionária uses one duct for.
 * Base XXII n.ºs 9–10: base speeds strictly between 100 and 120 km/h are never allowed (`speed_gap`).
-* Left out: Base I n.º 1 (list of motorways and lengths: descriptive), n.ºs 3, 7; Base VI n.ºs 1–3; Base IX n.ºs 1–4,
-  9–10; Base XI n.ºs 3, 5, 9, 10-A–10-C, 12–13, 15, 17 (accounting mechanics, judgment); Base XIV n.º 1 (table missing
-  from the DB); Base XVI n.ºs 6, 10, 11; Base XX n.ºs 5, 6, 8, 9, 12; Base XXII descriptive fascicle contents; Base
-  XXIV n.ºs 4, 6; Base XXV n.ºs 1, 5, 6. Base XVIII is triaged (reference to Lei 25/2006).
+
+## Left out
+* Base I n.º 1 (list of motorways and lengths: descriptive), n.ºs 3, 7; Base VI n.ºs 1–3; Base IX
+  n.ºs 1–4, 9–10; Base XI n.ºs 3, 5, 9, 10-A–10-C, 12–13, 15, 17 (accounting mechanics, judgment);
+  Base XIV n.º 1 (table missing from the DB); Base XVI n.ºs 6, 10, 11; Base XX n.ºs 5, 6, 8, 9, 12;
+  Base XXII descriptive fascicle contents; Base XXIV n.ºs 4, 6; Base XXV n.ºs 1, 5, 6. Base XVIII is
+  triaged (reference to Lei 25/2006).
 -/
 
 namespace Law.Acts.DL_294_1997.P013
@@ -331,7 +339,8 @@ def deferredCostsContos : Nat := 20399041
 while the benefits are in force (g)). -/
 def stampAndDerramaExempt (year : Nat) : Bool := benefitsInForce year
 
-/-- Finding: c) gives a 2006 deduction for an altered-programme investment of 2001; g) removes it. -/
+/-- Not a finding, because DL 247-C/2008 art. 5 revoked base XIII. If g) ends the application of the
+benefits, and not only their grant, it removes the 2006 and 2007 deductions of c). -/
 theorem xiii_g_voids_c_2006_2007 :
     irDeduction 1000000 1000000 2001 2006 true false = 500000 ∧
     irDeduction 1000000 1000000 2001 2006 true true = 0 ∧
@@ -363,17 +372,23 @@ def paysClass1N2 (v : LightVehicle) : Bool :=
 /-- Source: DL 294/1997 [anexo] art. Base XIV n.º 3 (vigor 2008-12-31). Class 1 : class 4 ratio at most 1 : 2,5. -/
 def ratioWithinCap (t1 t4 : Cents) : Bool := decide (2 * t4 ≤ 5 * t1)
 
-/-- Source: DL 294/1997 [anexo] art. Base XIV n.º 4 b) (vigor 2008-12-31). Literal reading: the authorisation is of a
-ratio "superior à estabelecida no n.º 2"; n.º 2 fixes none, so it cannot lift the n.º 3 cap. -/
+/-- Source: DL 294/1997 [anexo] art. Base XIV n.º 4 b) (vigor 2008-12-31). The reference to the
+letter: n.º 2 fixes no ratio, so nothing is lifted. Not claimed as the law: see
+`ratioLawfulIntended`. -/
 def ratioLawfulLiteral (t1 t4 : Cents) (_authorised : Bool) : Bool := ratioWithinCap t1 t4
 
-/-- Source: DL 294/1997 [anexo] art. Base XIV n.º 4 b) (vigor 2008-12-31). Intended reading (reference to n.º 3):
-a higher ratio may be authorised by joint order, on InIR opinion and an economic study. -/
+/-- Source: DL 294/1997 [anexo] art. Base XIV n.º 4 b) (vigor 2008-12-31). The only ratio of the
+base is that of n.º 3: a higher one may be authorised by joint order, on InIR opinion and an
+economic study. -/
 def ratioLawfulIntended (t1 t4 : Cents) (authorised : Bool) : Bool := authorised || ratioWithinCap t1 t4
 
+/-- Finding (wrong reference only): n.º 2 fixes no ratio, so the reference to it and one to n.º 3
+give different outcomes. That the authorisation cannot lift the maximum of n.º 3 is not claimed. -/
 theorem tariff_ratio_exception_readings_differ :
     ratioLawfulIntended 100 300 true = true ∧ ratioLawfulLiteral 100 300 true = false := by decide
 
+/-- With the reference to n.º 2, the authorisation would change nothing: the sign that the reference
+is wrong. -/
 theorem literal_exception_is_void (t1 t4 : Cents) :
     ratioLawfulLiteral t1 t4 true = ratioLawfulLiteral t1 t4 false := rfl
 

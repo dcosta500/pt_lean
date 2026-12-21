@@ -74,11 +74,14 @@ import Law.Common
     lapsed under art. 11 and still exists under art. 27, which keeps the area unavailable;
   - they are two rights, the preference over others and the right to request the concession, each
     with its own period. No defect.
-* art. 17 n.º 4: "A desconformidade com instrumentos de gestão territorial não impede a prossecução do
-  procedimento nos termos previstos no n.º 12 do artigo 14.º" — after Lei 10/2022 the IGT rule is art. 14
-  n.º 13; n.º 12 is the forced exclusion of area on municipal unfavourable opinion. Read literally, the
-  condition of n.º 13 (written declaration of availability to amend/suspend the IGT) is not imported and a
-  municipal unfavourable opinion would force exclusion contrary to art. 17 n.º 3 (`art17_n4_readings_differ`).
+* art. 17 n.º 4: «A desconformidade com instrumentos de gestão territorial não impede a prossecução
+  do procedimento nos termos previstos no n.º 12 do artigo 14.º». Only the wrong reference is
+  claimed: n.º 12 is about the opinions of the municipalities, and the rule with the same words is
+  n.º 13. Two effects are not claimed: that the written declaration of the competent entities is no
+  longer needed (n.º 13 asks for it, and it is the rule that applies, `art17n4Intended`), and that
+  an unfavourable opinion of a municipality forces the exclusion of the area (art. 17 n.º 3: it «não
+  é vinculativa», save for legal non-conformity). `art17_n4_readings_differ` only shows what the
+  reference to the letter would change.
 
 ## Left out
 Lists of contract clauses beyond the minimum checklist of art. 15 n.º 1 (n.º 2–3, art. 26 n.º 1–2 are
@@ -426,15 +429,15 @@ def tenderSubmitDays : Nat := 20
 (n.º 6) are run only if no strategic environmental assessment under DL 232/2007 took place. -/
 def tenderConsultRequired (seaDone : Bool) : Bool := !seaDone
 
-/-- Literal reading of art. 17 n.º 4 (cross-reference to art. 14 n.º 12): continuation follows the forced
-area exclusion of art. 14 n.º 12; no written IGT declaration is needed. -/
+/-- The reference of art. 17 n.º 4 to the letter (art. 14 n.º 12), which has no written IGT
+declaration. Not claimed as the law: see `art17n4Intended`. -/
 def art17n4Literal (_igtNonConform _writtenDeclaration : Bool) : Bool := true
-/-- Intended reading (art. 14 n.º 13). -/
+/-- Art. 17 n.º 4 with the rule that has the same words, art. 14 n.º 13. -/
 def art17n4Intended (igtNonConform writtenDeclaration : Bool) : Bool := igtAllowsProceeding igtNonConform writtenDeclaration
 
-/-- The two readings of art. 17 n.º 4 differ exactly when there is IGT non-conformity and no written
-declaration; and the literal one would import art. 14 n.º 12 forced exclusion although art. 17 n.º 3 makes
-the municipal opinion non-binding. -/
+/-- Finding (wrong reference only): n.º 12 and n.º 13 of art. 14 give different outcomes exactly
+when there is IGT non-conformity and no written declaration, and n.º 12 forces an exclusion that
+art. 17 n.º 3 does not. That n.º 12 applies is not claimed. -/
 theorem art17_n4_readings_differ :
     art17n4Literal true false = true ∧ art17n4Intended true false = false ∧
     (∀ i w, art17n4Literal i w ≠ art17n4Intended i w ↔ (i = true ∧ w = false)) ∧

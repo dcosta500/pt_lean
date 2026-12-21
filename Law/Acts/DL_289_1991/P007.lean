@@ -42,18 +42,21 @@ import Law.Common
   never imposed together even when arts. 8 and 9 are both triggered (the text does not say which wins: a `Bool`).
 
 ## Findings
-* `freshness_rules_conflict`: art. 6 n.º 3 (documents not older than 90 days are "prova bastante") and art. 14 n.º 2
-  a) (the authority must require certificates "passados há não mais de três meses") give different answers on
-  concrete dates in both directions: a certificate issued on 2025-02-01 and joined on 2025-05-02 is within 90 days
-  but older than three months; one issued on 2025-05-31 and joined on 2025-08-31 (92 days) is within three months
-  but older than 90 days. Reading: both freshness rules apply to the same certificates of art. 6 n.os 1-2.
+None.
 
 ## Notes (not findings)
+* The act is no longer in force: Lei 9/2009 art. 55 n.º 1 j) revoked it («Decreto-Lei n.º 289/91, de
+  10 de Agosto»), although the DB still prints its articles without that note.
+  `freshness_rules_conflict` was listed as a finding and is withdrawn for that reason. It shows that
+  the 90 days of art. 6 n.º 3 and the «três meses» of art. 14 n.º 2 a) give different answers on
+  concrete dates, in both directions, if both apply to the same certificates.
 * Art. 3 n.º 1 (vigor 1900-01-01, original text) speaks of "Estado membro das Comunidades Europeias" while arts. 1
   and 4 (1999 wording) cover EEA citizens; the diploma test is encoded with a generic "issuing state is a covered
   state" input.
 * Art. 3 n.º 1 a) "daqule ciclo" is a typo in the DB text.
 * Art. 7 n.º 3 b) and art. 9 n.º 1 repeat the same three-year cap on the adaptation stage (`stage_caps_agree`).
+
+## Left out
 * Arts. 2, 5, 13 and 16, cited by the batch, are not read here; their content is not used.
 -/
 
@@ -207,8 +210,8 @@ require that the certificates of art. 6 n.os 1 and 2 were issued no more than th
 def fresh3Months (issued joined : Date) : Bool :=
   decide (issued ≤ joined) && decide (joined ≤ addMonths issued 3)
 
-/-- Finding: the 90-day rule of art. 6 n.º 3 and the three-month rule of art. 14 n.º 2 a) disagree in both
-directions. -/
+/-- Not a finding, because Lei 9/2009 art. 55 n.º 1 j) revoked the act: the 90-day rule of art. 6
+n.º 3 and the three-month rule of art. 14 n.º 2 a) disagree in both directions. -/
 theorem freshness_rules_conflict :
     (fresh90 ⟨2025, 2, 1⟩ ⟨2025, 5, 2⟩ = true ∧ fresh3Months ⟨2025, 2, 1⟩ ⟨2025, 5, 2⟩ = false) ∧
     (fresh90 ⟨2025, 5, 31⟩ ⟨2025, 8, 31⟩ = false ∧ fresh3Months ⟨2025, 5, 31⟩ ⟨2025, 8, 31⟩ = true) := by

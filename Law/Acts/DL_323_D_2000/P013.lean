@@ -56,10 +56,14 @@ import Law.Prazos.Counting
 * 50 n.º 2 f) and 114 n.º 4 both give 48 hours for the procedimento comum: consistent.
 
 ## Findings
-* 39 n.º 3 vs n.º 9: n.º 3 allows the weekly minimum of two hours to be used "numa só visita" as a matter of
-  regulation and convenience, while n.º 9 caps each visit at one hour save "em casos excepcionais". With one
-  weekly visit (the minimum frequency of n.º 3) the two-hour minimum is reachable only through the exception:
-  `single_weekly_visit_needs_exception`. Depends on reading "período de visita" in n.º 9 as each visit.
+* 39 n.ºs 3 and 9: depends on the reading. The two hours a week of n.º 3 may be used «numa só visita
+  ou em mais de uma»; by n.º 9, «A duração de cada período de visita não deverá exceder uma hora,
+  podendo, em casos excepcionais, prolongar-se até ao limite máximo de duas horas».
+  - «período de visita» is each visit: with one visit a week, the two hours are possible only as an
+    exceptional case (`single_weekly_visit_needs_exception`).
+  - «período de visita» is a part of a visit, so one visit can have two periods of one hour, or the
+    single visit of n.º 3 is itself one of the cases in which the period is longer. No defect. No
+    theorem encodes this reading.
 
 ## Left out
 Art. 54 (triaged). Purely descriptive or organisational paragraphs (16 n.º 1, 24 n.º 1 and 4, 26 n.º 1-2,
@@ -222,8 +226,9 @@ theorem natal_exit_on_sunday_2029 (C : Cal) :
 
 /-! ## Article 39 -/
 
-/-- Source: DL 323-D/2000 [anexo] art. 39 n.º 3, 9 (vigor 1900-01-01). A week of visits (minutes each): at least one
-visit, at least two hours in total, each visit at most one hour, or two hours in exceptional cases. -/
+/-- Source: DL 323-D/2000 [anexo] art. 39 n.º 3, 9 (vigor 1900-01-01). A week of visits (minutes
+each): at least one visit, at least two hours in total, each visit at most one hour, or two hours in
+exceptional cases («período de visita» read as each visit, see Findings). -/
 def weeklyVisitsOk (visits : List Nat) (exceptional : Bool) : Prop :=
   1 ≤ visits.length ∧ 120 ≤ visits.sum ∧ ∀ v ∈ visits, v ≤ (if exceptional then 120 else 60)
 
@@ -247,7 +252,9 @@ def visitCompositionOk (visitors educandosVisited : Nat) (specialOrAuthorized si
 court or opposed by the educando on an atendível ground. -/
 def visitAuthorized (courtForbids opposesWithGround : Bool) : Bool := !courtForbids && !opposesWithGround
 
-/-- Finding: one weekly visit meeting the two-hour minimum is possible only as an exceptional case. -/
+/-- Finding that depends on the reading: if «período de visita» is each visit, one weekly visit
+meets the two-hour minimum only as an exceptional case. If it is a part of a visit, there is no
+defect. -/
 theorem single_weekly_visit_needs_exception (v : Nat) : ¬ weeklyVisitsOk [v] false := by
   simp [weeklyVisitsOk]; omega
 

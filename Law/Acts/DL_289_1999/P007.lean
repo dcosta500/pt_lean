@@ -48,10 +48,15 @@ import Law.Coimas.Frames
 * 41 n.º 3: "não estejam aprovadas ... bem como não estejam registados" is read as two alternative grounds.
 
 ## Findings
-* 20 n.º 1 b), literal reading: for an additive first authorized after 1 Oct 2009 (not in chapters I-III of
-  annex B), the 10-year period counted from 1 Oct 1999 has already ended when the authorization takes effect,
-  so n.º 1 gives no protection at all (`art20_literal_no_protection_after_2009`); the alternative reading gives
-  the full 10 years (`art20_readings_differ`).
+* 20 n.º 1 b): depends on the reading. For the additives not in chapters I to III of annex B, the 10
+  years run from the first authorization, «ou de 1 de Outubro de 1999, se esta data preceder a
+  primeira».
+  - «esta data» is 1 October 1999: the period starts at the earlier date. For an additive first
+    authorized from 1 October 2009 on, it has already ended, and n.º 1 gives no protection
+    (`art20_literal_no_protection_after_2009`).
+  - «esta data» is the date of the authorization: the period starts at the later date, and that
+    additive has the full 10 years. No defect (`Reading.later`, `art20_readings_differ`).
+  The directive that the act transposes is not in the DB.
 
 ## Notes (not findings)
 * 18 n.º 2 and n.º 3 repeat the same four-year limit; 17 and 19 n.º 1 repeat the 10-year term.
@@ -210,8 +215,9 @@ theorem art20_alteration_not_before_n1 (event n1End : Date) :
   · simp only [h, decide_false, Bool.and_false, Bool.false_eq_true, if_false]
     rw [date_lt_iff] at h; rw [date_le_iff]; omega
 
-/-- **Finding** (literal reading of n.º 1 b)): an additive outside chapters I-III of annex B first authorized
-after 1 Oct 2009 is never protected from its authorization onwards. -/
+/-- Finding that depends on the reading: if «esta data» in n.º 1 b) is 1 October 1999, an additive
+outside chapters I-III of annex B first authorized from 1 October 2009 on is never protected. If it
+is the date of the authorization, there is no defect (`art20_readings_differ`). -/
 theorem art20_literal_no_protection_after_2009 (a t : Date) (agreement : Bool)
     (ha : (⟨2009, 10, 1⟩ : Date) ≤ a) (ht : a ≤ t) :
     art20Protected .literal false a t agreement = false := by
@@ -226,7 +232,7 @@ theorem art20_literal_no_protection_after_2009 (a t : Date) (agreement : Bool)
     rw [date_le_iff] at ha ht; rw [date_lt_iff]; simp only [Date.key] at ha ht ⊢; omega
   simp [this]
 
-/-- The alternative reading protects the same additive for its full 10 years. -/
+/-- An additive authorized in 2012 is protected under the second reading and not under the first. -/
 theorem art20_readings_differ :
     art20Protected .literal false ⟨2012, 1, 1⟩ ⟨2012, 1, 1⟩ false = false ∧
       art20Protected .later false ⟨2012, 1, 1⟩ ⟨2012, 1, 1⟩ false = true := by decide

@@ -36,15 +36,19 @@ FGA up to 10 %), 64 (who must be sued, coima 200-2000 €, income basis), 71 (FG
 * 39 n.º 3 against 38 n.º 3: following the TIAIPDC system lowers the interest from twice the legal rate to the legal
   rate (`taxa_tabela_metade`).
 * 41 n.º 1 c): age in whole days; "menos ou mais de dois anos" leaves a vehicle exactly two years old in neither
-  branch. We return `none` for that day (`perda_total_idade_dois_anos_lacuna`).
+  branch. We return `none` for that day (first reading of the finding below).
 * 50: the increment of 25 % applies to the interest only ("incrementados estes últimos em 25 %").
 * 57.º-D: partially quantified damage satisfies both n.º 3 a) iii) and b) iv); n.º 5 sends it to a)
   (`art57D_parcial_proposta`).
 
 ## Findings
-* 41 n.º 1 c) «consoante se trate respectivamente de um veículo com menos ou mais de dois anos»: no threshold for a
-  vehicle exactly two years old (`perda_total_idade_dois_anos_lacuna`). Depends on measuring age in days; a court
-  would fill it by reading "até dois anos" or "dois anos ou mais".
+* 41 n.º 1 c): depends on the reading. The threshold is 100 % or 120 % «consoante se trate
+  respectivamente de um veículo com menos ou mais de dois anos».
+  - Exactly two years is a case of its own, with the age in whole days: on that day the vehicle has
+    no threshold (`perda_total_idade_dois_anos_lacuna`).
+  - The two years end only at the end of that day (Código Civil art. 279 c), «termina às 24 horas do
+    dia que corresponda»): until then the vehicle has less than two years, and afterwards more. No
+    defect. No theorem encodes this reading.
 
 ## Left out
 The content of the certificates (29 n.ºs 2, 4-8, 11-14), regulatory powers (29 n.º 13, 76 n.º 7), the information duties
@@ -338,6 +342,8 @@ def totalLoss (destroyed repairImpossible : Bool) (repair salvage marketValue : 
   if destroyed || repairImpossible then some true else
   (totalLossThresholdPct ageDays twoYearsDays).map fun p => decide ((repair + salvage) * 100 > marketValue * p)
 
+/-- Finding that depends on the reading: if exactly two years is a case of its own, the vehicle has
+no threshold on that day. If the two years end only at the end of the day, there is no defect. -/
 theorem perda_total_idade_dois_anos_lacuna (r s v : Cents) (n : Nat) :
     totalLoss false false r s v n n = none := by
   simp [totalLoss, totalLossThresholdPct]

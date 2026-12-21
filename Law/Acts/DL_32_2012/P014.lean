@@ -34,11 +34,13 @@ import Law.Common
   ... anterior" read as arrears back at or below the pre-breach value.
 
 ## Findings
-* Art. 71 n.º 3: «Os montantes a que se refere o número anterior são repostos ... a retenção prevista no número
-  anterior». The "número anterior" is n.º 2, which describes the remuneration amounts *excluded* from retention and
-  provides no retention. Read literally, n.º 3 restores amounts that were never retained, and nothing restores the
-  15 % retained under n.º 1 (`literal_restitution_is_zero`, `readings_restitution_differ`). The intended reference is
-  clearly n.º 1.
+* Art. 71 n.º 3: «Os montantes a que se refere o número anterior são repostos no mês seguinte, após
+  a prestação da informação cujo incumprimento determinou a retenção prevista no número anterior».
+  Only the wrong reference is claimed: n.º 2 has no retention, only the amounts for «remunerações
+  certas e permanentes» that are left out of it. That the 15 % is never restored is not claimed: the
+  only retention of the article is that of n.º 1 a), and that is the one that n.º 3 restores
+  (`restitutionIntended`). `literal_restitution_is_zero` and `readings_restitution_differ` only show
+  what the reference to the letter would change.
 
 ## Left out
 * [decreto] 72 (report to the Assembleia by end of June 2012) is triaged `superseded`.
@@ -110,8 +112,8 @@ def retained (b : Breach) : Int :=
 entity are not processed. -/
 def dgoProcessesBlocked (b : Breach) : Bool := b.breached
 
-/-- Source: DL 32/2012 [decreto] art. 71 n.º 3 (vigor 1900-01-01). Intended reading: the amounts retained under
-n.º 1 are restored in the month after the information is provided. -/
+/-- Source: DL 32/2012 [decreto] art. 71 n.º 3 (vigor 1900-01-01). The amounts retained under n.º 1,
+the only retention of the article, are restored in the month after the information is provided. -/
 def restitutionIntended (b : Breach) (informationProvided : Bool) : Int :=
   if informationProvided then retained b else 0
 
@@ -119,8 +121,9 @@ def restitutionIntended (b : Breach) (informationProvided : Bool) : Int :=
 remuneration amounts: none, since n.º 2 excludes them. -/
 def retainedOnRemuneration (_b : Breach) : Int := 0
 
-/-- Source: DL 32/2012 [decreto] art. 71 n.º 3 (vigor 1900-01-01). Literal reading: "os montantes a que se refere o
-número anterior" are the n.º 2 remuneration amounts, so only what was retained on them is restored. -/
+/-- Source: DL 32/2012 [decreto] art. 71 n.º 3 (vigor 1900-01-01). The reference to the letter: only
+what was retained on the n.º 2 remuneration amounts is restored. Not claimed as the law: see
+`restitutionIntended`. -/
 def restitutionLiteral (b : Breach) (informationProvided : Bool) : Int :=
   if informationProvided then retainedOnRemuneration b else 0
 
@@ -131,12 +134,13 @@ theorem retained_le_net (b : Breach) (h : b.remuneration ≤ b.appropriation) :
   unfold retained scaled retentionRate
   split <;> omega
 
-/-- Finding: under the literal reading of n.º 3 nothing is ever restored. -/
+/-- Finding (wrong reference only): with the reference of n.º 3 to n.º 2, nothing would be restored,
+because n.º 2 has no retention. That the amounts are never restored is not claimed. -/
 theorem literal_restitution_is_zero (b : Breach) (p : Bool) : restitutionLiteral b p = 0 := by
   unfold restitutionLiteral retainedOnRemuneration; split <;> rfl
 
-/-- Finding: the two readings differ for every breaching entity with a positive non-remuneration appropriation that
-then provides the information. -/
+/-- The reference to n.º 2 and one to n.º 1 differ for every breaching entity with a positive
+non-remuneration appropriation that then provides the information. -/
 theorem readings_restitution_differ (b : Breach) (hb : b.breached = true)
     (hpos : b.remuneration < b.appropriation) :
     restitutionIntended b true ≠ restitutionLiteral b true := by
