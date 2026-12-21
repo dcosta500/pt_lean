@@ -55,14 +55,20 @@ Triaged: none.
   is modelled, with an `excecao71` flag on 57.
 
 ## Findings
-* Art. 54 n.º 1 c) obliges «uma taxa de realização de, pelo menos, 90 % do total da despesa aprovada», and art. 66 n.º 1
-  makes the breach of «qualquer obrigação» cause «o não pagamento do apoio correspondente à respetiva intervenção».
-  Art. 66 n.º 2, read as the specific rule for under-execution, only cuts 20 % below 80 % and nothing from 80 % up.
-  For the «Melhoria da qualidade» intervention the two give opposite outcomes on every execution in [0 %, 90 %): at
-  85 % n.º 2 pays in full and n.º 1 pays nothing; at 75 % n.º 2 pays 80 % and n.º 1 nothing
-  (`execucao54_conflito`, `execucao54_conflito_abaixo80`). Depends on reading the 54 c) realization rate as the
-  financial execution degree of 66 n.º 3 (equal when the support rate is fixed) and n.º 1 as covering quantitative
-  obligations; under that reading 66 n.º 2 never applies to this intervention (`reducao66_morta_para54`).
+* Art. 54 n.º 1 c) with art. 66 n.ºs 1 and 2 (depends on the reading): the beneficiary must «Ter uma
+  taxa de realização de, pelo menos, 90 % do total da despesa aprovada na candidatura»; art. 66
+  n.º 1 says «O incumprimento de qualquer obrigação prevista na presente portaria determina o não
+  pagamento do apoio»; n.º 2 only cuts 20 % «Quando o grau de execução financeira de uma intervenção
+  for inferior a 80 %», and nothing from 80 % up. No number orders n.ºs 1 and 2. The comparison
+  takes the realization rate as the financial execution degree of n.º 3 (equal when the support rate
+  is fixed).
+  - If n.º 1 also covers this quantitative obligation, the two give opposite outcomes for the
+    «Melhoria da qualidade» intervention on every execution above 0 % and below 90 %: at 85 % n.º 2
+    pays in full and n.º 1 pays nothing; at 75 % n.º 2 pays 80 % and n.º 1 nothing
+    (`execucao54_conflito`, `execucao54_conflito_abaixo80`), and n.º 2 never applies to it
+    (`reducao66_morta_para54`).
+  - If n.º 2 is the special rule for under-execution and displaces n.º 1, `apoioAposExecucao66`
+    alone decides and the defect disappears. So it does if the two rates measure different things.
 
 ## Left out
 Art. 6 a), b), d) (procedural duties: reporting form, single bank account, submitting to controls), art. 11 n.º 2
@@ -461,9 +467,10 @@ theorem desvio66_cliff : pagamentoDesvio66 13000 10000 = 7000 ∧ pagamentoDesvi
 theorem execucao66_cliff : apoioAposExecucao66 100000 79990 = 63992 ∧ apoioAposExecucao66 100000 80000 = 80000 := by
   decide
 
-/-- Finding (art. 54 n.º 1 c) × art. 66 n.º 1-2): with execution at 85 % of the approved amount (support rate fixed,
-so the realization of approved expense is also 85 %), 66 n.º 2 pays the request in full while the 54 c) breach,
-through 66 n.º 1, pays nothing. -/
+/-- Finding (art. 54 n.º 1 c) × art. 66 n.º 1-2; depends on the reading): with execution at 85 % of
+the approved amount (support rate fixed, so the realization of approved expense is also 85 %), 66
+n.º 2 pays the request in full while the 54 c) breach, through 66 n.º 1, pays nothing. If n.º 2 is
+the special rule for under-execution, the defect disappears. -/
 theorem execucao54_conflito :
     realizacao54 85000 = .incumpre ∧ apoioAposExecucao66 100000 85000 = 85000 ∧
     apoio66 100000 85000 (realizacao54 85000 != .cumpre) = 0 := by decide
@@ -473,8 +480,9 @@ theorem execucao54_conflito_abaixo80 :
     apoioAposExecucao66 100000 75000 = 60000 ∧ apoio66 100000 75000 (realizacao54 75000 != .cumpre) = 0 := by
   decide
 
-/-- For the quality-improvement intervention, whenever 66 n.º 2 would bite (execution below 80 %), 54 c) is already
-breached, so 66 n.º 1 removes the whole support: the 20 % reduction never applies. -/
+/-- For the quality-improvement intervention, whenever 66 n.º 2 would bite (execution below 80 %),
+54 c) is already breached; if 66 n.º 1 applies to that breach, it removes the whole support and the
+20 % reduction never applies. -/
 theorem reducao66_morta_para54 (aprovado pedido : Int) (hp : 0 < aprovado)
     (h : 100 * pedido < 80 * aprovado) :
     realizacao54 (pedido * 100000 / aprovado) ≠ .cumpre := by

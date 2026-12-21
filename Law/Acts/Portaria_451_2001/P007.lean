@@ -35,11 +35,16 @@ Portaria 451/2001 anexo arts. 2 (definitions: risk-1/risk-2 buildings, cylinder 
   authorisation by the licensing entity «em casos devidamente fundamentados») are named `Bool` inputs.
 
 ## Findings
-* Art. 4 vs art. 12 n.º 3 (`art4_vs_art12_fence_height`): art. 4 requires a type A park (and, by art. 5 n.º 1, a type
-  B park) to be delimited by mesh or a wall «com um mínimo de 2 m de altura»; art. 12 n.º 3 lets the fence of any park
-  be reduced to 1,2 m inside a protecting fenced area. A type A park with a 1,2 m incombustible wall inside such an
-  area complies with art. 12 and fails art. 4. Depends on reading art. 4 as a requirement (not a mere description)
-  that art. 12 n.º 3 does not displace; under either reading of what «2 m» qualifies in art. 4 the wall case conflicts.
+* Art. 4 vs art. 12 n.º 3 (depends on the reading): art. 4 says that a type A park (and, by art. 5
+  n.º 1, a type B park) is delimited by mesh or a wall «com um mínimo de 2 m de altura»; art. 12
+  n.º 3 lets the fence of any park be lower, «podendo ser reduzida a 1,2 m se a implantação do
+  parque estiver compreendida numa área vedada» that gives enough protection.
+  - If art. 4 is a requirement of its own that art. 12 n.º 3 does not displace, a type A park with a
+    1,2 m incombustible wall inside such an area complies with art. 12 and fails art. 4
+    (`art4_vs_art12_fence_height`), whatever «2 m» qualifies in art. 4.
+  - If art. 12, the article on fences, governs the height and its exception, and art. 4 only
+    describes the type A park with the normal height, `art12Fence` alone decides and the defect
+    disappears.
 
 ## Notes (not findings)
 * Art. 18 n.º 2 b) (total ≤ 1,560 m³) is implied by a) (`art18_a_implies_b`): one group ≤ 1,040 or two/three groups
@@ -230,8 +235,9 @@ theorem art4_art12_same_exemption (v : Nat) :
     (art12Fence v none = true ↔ v ≤ 1560) ∧ (art4TypeA true v none = true ↔ v ≤ 1560) := by
   simp [art12Fence, art4TypeA]
 
-/-- Finding: a 1,2 m incombustible wall around a type A park of 2 m³ inside a protecting fenced area satisfies
-art. 12 but not art. 4. -/
+/-- Finding (depends on the reading): a 1,2 m incombustible wall around a type A park of 2 m³ inside
+a protecting fenced area satisfies art. 12 but not art. 4. If art. 12 n.º 3 governs the height of
+every fence, the defect disappears. -/
 theorem art4_vs_art12_fence_height :
     let f : Fence := ⟨true, 1200, true, 2, true, true, false, none, 900, true, false, true⟩
     let d : Delimitation := ⟨true, true, 0, 0, false, 1200⟩

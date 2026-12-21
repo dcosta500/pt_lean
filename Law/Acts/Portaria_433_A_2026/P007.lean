@@ -37,20 +37,31 @@ redução parcial, alteração de tecnologia / ponto de interligação) on capac
 * Judgment inputs (technical viability, "não colocar em causa as conclusões do parecer", applicability) are `Bool`s.
 
 ## Findings
-* Art. 13 n.º 2 anchors the 100 % refund window at "30 dias após a entrada em vigor da presente portaria", but the
-  rule it applies, DL 100/2026 art. 15 n.º 3, says "30 dias após a entrada em vigor do presente decreto-lei". The DL
-  entered into force on 2026-05-23 (published 2026-05-22, art. 38: next day); the portaria on 2026-09-22. The two
-  windows are disjoint (`renuncia_windows_disjoint`), and a renúncia filed on 2026-09-23 gets 100 % under the
-  portaria but 80 % under the DL (`renuncia_refund_readings_differ`). Depends on reading DL art. 15 n.º 3 literally;
-  art. 25 n.º 3 ("tornam-se exequíveis com a publicação da presente portaria") is the portaria's own justification,
-  and even it points to publication (2026-09-21), not entry into force.
-* Art. 4 n.º 5 forwards all complete requests "simultaneamente … após a verificação dos esclarecimentos", while
-  arts. 9 n.º 2, 11 n.º 2, 18 n.º 1 and 23 n.º 1 b) fix the forwarding at 5 days after the DL art. 5 n.º 1 window.
-  A request filed at the end of the window whose clarification round (art. 4 n.ºs 3–4, 10 + 10 days) is used fully
-  cannot be verified before the 5-day deadline (`clarification_round_overruns_forwarding`), so either the batch is
-  late or it is not simultaneous. Art. 15 n.º 2 (permuta) solves this with "ou, quando posterior, da verificação"
-  (`permuta_forwarding_always_feasible`); the other procedures do not. Depends on reading "simultaneamente" as one
-  forwarding moment.
+* Art. 13 n.º 2 (depends on the reading) anchors the 100 % refund window at «30 dias após a entrada
+  em vigor da presente portaria», but the rule it applies, DL 100/2026 art. 15 n.º 3, says "30 dias
+  após a entrada em vigor do presente decreto-lei". The DL entered into force on 2026-05-23
+  (published 2026-05-22, art. 38: next day); the portaria on 2026-09-22. The DL is not in the DB:
+  its text and dates come from outside it.
+  - If the DL window runs from the entry into force of the DL (`refundDL`), the two windows are
+    disjoint (`renuncia_windows_disjoint`), and a renúncia filed on 2026-09-23 gets 100 % under the
+    portaria but 80 % under the DL (`renuncia_refund_readings_differ`).
+  - If that window could only run once there were means to file, as art. 25 n.º 3 says of the
+    procedural periods that depend on them («tornam-se exequíveis com a publicação da presente
+    portaria»), the portaria applies the DL and the defect disappears, but for the day between
+    publication (2026-09-21) and entry into force. No definition encodes that second reading.
+* Art. 4 n.º 5 (depends on the reading): the complete requests «são remetidos simultaneamente, pela
+  DGEG, aos operadores de rede» after the clarifications are verified, while arts. 9 n.º 2, 11 n.º 2
+  and 18 n.º 1 fix the forwarding at 5 days after the DL art. 5 n.º 1 window. Art. 23 n.º 1 b) fixes
+  no number of days.
+  - If all requests go in one forwarding moment, one filed at the end of the window whose
+    clarification round (art. 4 n.ºs 3–4, 10 + 10 days) is used fully cannot be verified before the
+    5-day deadline (`clarification_round_overruns_forwarding`), so either the batch is late or it is
+    not simultaneous. Art. 15 n.º 2 (permuta) solves this with «ou, quando posterior, da verificação
+    a que se refere o n.º 5 do artigo 4.º» (`permuta_forwarding_always_feasible`); arts. 9, 11 and
+    18 have no such words.
+  - If the 5 days only bind «todos os pedidos considerados conformes e completos» (art. 9 n.º 2) by
+    then, the others follow after their verification, and "simultaneamente" means to all the
+    operators at the same time, the defect disappears. No definition encodes that second reading.
 
 ## Notes (not findings)
 * Art. 5 n.º 4 / n.º 5: DGEG has no deadline to approve the TRC/adenda models, so the signature chain has no upper
@@ -63,6 +74,12 @@ redução parcial, alteração de tecnologia / ponto de interligação) on capac
 * Art. 4 n.º 1 lets non-holders (DL arts. 24–25 applicants) file, while DL art. 4 n.º 3 says procedures are "de
   iniciativa do titular do TRC"; portaria art. 2 n.º 2 says "sem prejuízo" of it. Different procedures; harmless.
 * Art. 24 n.º 2 gives no deadline for the applicant's answer to the partial-grant notice.
+
+## Left out
+* Arts. 9 n.º 6 and 11 n.º 6: DGEG approves the models of the TRC and of the agreement (DL art. 13
+  n.º 4); no condition of their own.
+* What the opinions of arts. 9 n.º 3 and 11 n.º 3 must address (a) to c)): technical judgment; only
+  their deadline is encoded.
 -/
 
 namespace Law.Acts.Portaria_433_A_2026.P007
@@ -129,12 +146,15 @@ def clarificationAnswerOk (askReceived answer : Nat) : Prop := askReceived ≤ a
 def art4ForwardingAllowed (windowEnd verification t : Nat) : Prop :=
   windowEnd ≤ t ∧ verification ≤ t
 
-/-- Source: Portaria 433-A/2026 [corpo] art. 9 n.º 2 (vigor 1900-01-01). Same 5-day forwarding rule in art. 11 n.º 2, art. 18 n.º 1, art. 23 n.º 1 b): within 5 days after the window ends. -/
+/-- Source: Portaria 433-A/2026 [corpo] art. 9 n.º 2 (vigor 1900-01-01). Same 5-day forwarding rule
+in art. 11 n.º 2 and art. 18 n.º 1: within 5 days after the window ends. -/
 def fiveDayForwardingOk (windowEnd t : Nat) : Prop := windowEnd ≤ t ∧ t ≤ windowEnd + 5
 
-/-- Finding: a request filed on the last day of the window whose clarification round is used in full
-(art. 4 n.ºs 3–4) is verified only after the 5-day forwarding deadline of art. 9 n.º 2 (also arts. 11, 18, 23):
-no single forwarding moment satisfies both art. 4 n.º 5 and the 5-day rule. -/
+/-- Finding (depends on the reading): a request filed on the last day of the window whose
+clarification round is used in full (art. 4 n.ºs 3–4) is verified only after the 5-day forwarding
+deadline of art. 9 n.º 2 (also arts. 11 and 18): no single forwarding moment satisfies both art. 4
+n.º 5 and the 5-day rule. If the 5 days only bind the requests already complete, the defect
+disappears. -/
 theorem clarification_round_overruns_forwarding (windowEnd : Nat) :
     let receipt := windowEnd
     let ask := receipt + 10
@@ -308,8 +328,10 @@ theorem renuncia_windows_disjoint (dlEnd pEnd f : Date)
   simp only [portariaInForce, Date.key] at *
   omega
 
-/-- Finding: a renúncia filed on 2026-09-23 inside the portaria's window gets 100 % under art. 13 n.º 2 but 80 %
-under DL art. 15 n.º 3 read literally (whatever the exact end of the DL window, within 120 calendar days). -/
+/-- Finding (depends on the reading): a renúncia filed on 2026-09-23 inside the portaria's window
+gets 100 % under art. 13 n.º 2 but 80 % if the window of DL art. 15 n.º 3 runs from the DL's entry
+into force (whatever its exact end, within 120 calendar days). If that window could only run once
+there were means to file (art. 25 n.º 3), the defect disappears. -/
 theorem renuncia_refund_readings_differ (dlEnd pEnd : Date)
     (hDl : dlEnd ≤ dlInForce.addDays 120) (hP : (⟨2026, 9, 23⟩ : Date) ≤ pEnd) :
     refundPortaria pEnd ⟨2026, 9, 23⟩ = 1000 ∧ refundDL dlEnd ⟨2026, 9, 23⟩ = 800 := by

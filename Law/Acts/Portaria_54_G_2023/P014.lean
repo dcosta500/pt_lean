@@ -46,13 +46,17 @@ effects from 1 Jan 2023). Publication date 2023-02-27 is from the DB header of t
 * `conflict_gap` (finding, see below), `multiple_auth_excludes`.
 
 ## Findings
-* `conflict_gap`: art. 71 n.º 1 d) ii) / n.º 2 b) ii) «prevalece a candidatura para a qual exista a
-  autorização referida na alínea anterior» only resolves a beekeeper included in two or more
-  entities' applications when exactly one authorisation exists; iii) handles more than one. When he
-  is included in two or more applications and **no** authorisation exists (or the only one is for an
-  entity whose application does not include him), neither ii) nor iii) says which application
-  counts or whether he is excluded. Depends on reading i) («deve aquele garantir … através de
-  autorização expressa») as a duty with no stated consequence, not as an implied exclusion.
+* `conflict_gap` (depends on the reading): art. 71 n.º 1 d) ii) / n.º 2 b) ii) «prevalece a
+  candidatura para a qual exista a autorização referida na alínea anterior» only resolves a
+  beekeeper included in two or more entities' applications when exactly one authorisation exists;
+  iii) handles more than one.
+  - If i) («deve aquele garantir a não integração em candidaturas de entidades distintas, através de
+    autorização expressa por escrito») is a duty with no stated consequence, then when he is in two
+    or more applications and **no** authorisation exists (or the only one is for an entity whose
+    application does not include him), neither ii) nor iii) says which application counts or whether
+    he is excluded.
+  - If the authorisation is a condition for him to count in an application, without it he counts in
+    none and the defect disappears. No definition encodes that second reading.
 
 ## Notes (not findings)
 * Varroose 2023: the number of treatments is halved (two → one) but the unit amounts are cut by
@@ -285,8 +289,10 @@ theorem varroa_2023_below_normal_floor (a : Cents) (l : Rate) (ha : 0 ≤ a) (hl
   · have := Int.mul_le_mul_of_nonneg_right h1 (show (0:Int) ≤ 60 by decide)
     rw [Int.mul_assoc a 90000 60] at this; rw [Int.mul_assoc a 70000 100]; omega
 
-/-- Finding: in two applications with no authorisation (or one for an entity whose application does
-not include him), criteria ii)–iii) give no answer. -/
+/-- Finding (depends on the reading): in two applications with no authorisation (or one for an
+entity whose application does not include him), criteria ii)–iii) give no answer. If the
+authorisation is a condition to count in an application, he counts in none and the defect
+disappears. -/
 theorem conflict_gap :
     resolveBeekeeper [1, 2] [] = none ∧ resolveBeekeeper [1, 2] [3] = none ∧
     resolveBeekeeper [1, 2] [2] = some [2] := by decide
