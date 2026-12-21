@@ -68,12 +68,13 @@ limits, school-activity exemptions, absences, disciplinary measures and procedur
   accepted (the stronger proof); the text names only the guardian / adult student.
 
 ## Findings
-* Art. 8 n.os 5 and 10: n.º 5 bars from the first year of a professional course anyone "com idade
-  igual ou superior a vinte e cinco anos", but the exceptional authorisation of n.º 10 covers only
-  "formandos que tenham idade superior a vinte cinco anos". Read in completed years, a candidate
-  aged exactly 25 is barred and cannot be authorised, while one aged 26 can
-  (`professional_gap_at_25`). Under a continuous reading of age the gap shrinks to the 25th
-  birthday itself.
+* Art. 8 n.os 5 and 10 (depends on the reading): n.º 5 bars from the first year of a professional
+  course anyone «com idade igual ou superior a vinte e cinco anos», but the exceptional
+  authorisation of n.º 10 covers only «formandos que tenham idade superior a vinte cinco anos». If
+  age is counted in completed years, a candidate aged 25 is barred and cannot be authorised, while
+  one aged 26 can (`professional_gap_at_25`). If age is continuous, whoever has passed the 25th
+  birthday is already older than 25 and can be authorised, and the gap shrinks to the birthday
+  itself. `professionalEnrolAllowed` encodes the first reading; no definition encodes the second.
 * `expulsion_no_age_floor`: depends on the reading. Art. 41 asks for «idade não inferior a 10 anos»
   for suspension (n.º 3) and «idade igual ou superior a 10 anos» for transfer (n.º 8), but expulsion
   (n.os 9–10), the gravest measure, carries no age floor anywhere in the act (searched: "expulsão"
@@ -157,8 +158,9 @@ theorem fourth_attempt_never_at_18 (c : Candidate) (h : 18 ≤ c.age) (n : Nat) 
     secondaryAttemptAllowed c n = false := by
   simp [secondaryAttemptAllowed, h, hn]
 
-/-- Finding: aged exactly 25, the first year of a professional course is closed and cannot be
-authorised under n.º 10, whereas at 26 it can. -/
+/-- Finding (depends on the reading): if age is counted in completed years, at 25 the first year of
+a professional course is closed and cannot be authorised under art. 8 n.º 10, whereas at 26 it can.
+If age is continuous, that only happens on the 25th birthday itself. -/
 theorem professional_gap_at_25 :
     (∀ auth, professionalEnrolAllowed 25 true auth = false) ∧
     professionalEnrolAllowed 26 true true = true := by decide

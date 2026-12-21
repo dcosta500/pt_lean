@@ -46,12 +46,16 @@ contingent), 14 (three-year evaluation), 15 (transitional deadlines).
   force and that despacho the art. 4 contribution has no rate.
 
 ## Findings
-* Art. 7 n.º 6: an exclusively regional driver certificate (route of alíneas a) to d) of n.º 2, without an IMT
-  certificate) is "renovável por iguais períodos", but the renewal depends on "comprovação da manutenção de
-  certificado válido emitido pelo IMT, I. P.". A driver certified on the regional-only route can never renew without
-  first obtaining the IMT certificate he was exempted from (`art7_regional_only_never_renewable`). Depends on reading
-  the IMT condition as applying to every renewal (the only certificates that are renewed are the regional-only ones;
-  IMT-linked certificates simply follow the IMT validity).
+* Art. 7 n.º 6 (depends on the reading): an exclusively regional driver certificate (route of
+  alíneas a) to d) of n.º 2, without an IMT certificate) is «renovável por iguais períodos», but the
+  renewal depends on the «comprovação da manutenção de certificado válido emitido pelo IMT, I. P.».
+  If that condition applies to every renewal, a driver certified on the regional-only route can
+  never renew without first obtaining the IMT certificate that the route did not ask for
+  (`art7_regional_only_never_renewable`). In favour of this reading, the regional-only certificates
+  are the ones that are renewed; IMT-linked certificates simply follow the IMT validity. If the
+  condition applies only to whoever already had an IMT certificate, because «manutenção» presupposes
+  one, the regional-only certificate is renewed without it and the defect disappears.
+  `art7_renewable` encodes the first reading; no definition encodes the second.
 
 ## Left out
 Art. 2 (organisational, triaged). Art. 4 n.os 5 to 7 and 9 (audit, correction, coercive collection, monthly transfer),
@@ -309,10 +313,14 @@ def art7_valid (k : CertKind) (imtValid : Bool) (yearsSinceIssue : Nat) : Bool :
   | .imtLinked => imtValid
   | .regionalOnly => decide (yearsSinceIssue < 5)
 
-/-- Source: DLR 14/2020/M [corpo] art. 7 n.º 6 (vigor 1900-01-01). Renewal requires a valid IMT certificate, idoneidade and the update course. -/
+/-- Source: DLR 14/2020/M [corpo] art. 7 n.º 6 (vigor 1900-01-01). Renewal requires a valid IMT
+certificate, idoneidade and the update course. Reads the IMT condition as applying to every renewal.
+-/
 def art7_renewable (imtValid idoneo updateCourse : Bool) : Bool := imtValid && idoneo && updateCourse
 
-/-- Finding: a driver certified only on the regional route (no IMT certificate) is eligible but can never renew. -/
+/-- Finding (depends on the reading): if the IMT condition of art. 7 n.º 6 applies to every renewal,
+a driver certified only on the regional route (no IMT certificate) is eligible but can never renew.
+If it applies only to whoever already had an IMT certificate, there is no such defect. -/
 theorem art7_regional_only_never_renewable :
     (∀ i u, art7_renewable false i u = false) ∧
     ∃ d : Driver, d.imtCert = false ∧ art7_eligible d = true ∧ art7_renewable d.imtCert d.idoneo true = false := by

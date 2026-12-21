@@ -30,7 +30,8 @@ pension time, complementary benefits, no indemnity), 33 (entry into force).
   plausibly intended. The same structure exists in DL 71/2007 art. 28 n.os 2, 10.
 
 ## Comparison with DL 71/2007 (national statute; articles read from the DB in this session)
-* Art. 10 reproduces DL 71/2007 art. 15 verbatim in substance, including the n.º 3 "número de mandatos" slip.
+* Art. 10 reproduces DL 71/2007 art. 15 verbatim in substance, including the wording
+  «número de mandatos» of n.º 3.
 * Art. 21 n.º 3 reduces the indemnity only when the new post is in the public sector "da Região Autónoma da Madeira";
   DL 71/2007 art. 26 n.º 4 covers any public administrative or business sector. `regional_reduction_narrower` shows a
   manager who takes a national public post keeps the full regional indemnity while the national rule would reduce it.
@@ -47,9 +48,17 @@ pension time, complementary benefits, no indemnity), 33 (entry into force).
   the caps, by reference to orientations) are organisational and only the resulting caps are inputs.
 
 ## Findings
-* `art10_readings_differ`: art. 10 n.º 3 applies "o número de mandatos previstos no número anterior", but n.º 2 only
-  fixes a number of renewals (at most three); the default ceiling is 4 or 3 consecutive mandates depending on the
-  reading (12 vs 9 years at the normal term).
+* `art10_readings_differ` (depends on the reading): in the absence of a legal or statutory rule,
+  art. 10 n.º 3 applies «o número de mandatos previstos no número anterior», but n.º 2 only fixes a
+  number of renewals, «até ao limite máximo de três». If the three of n.º 2 is taken as a number of
+  mandates, as n.º 3 says, the default ceiling is 3 consecutive mandates (9 years at the normal
+  term; `defaultMaxMandatesLiteral`), one fewer than n.º 2 lets the law or the statutes allow. If
+  n.º 3 takes it as the number of renewals that n.º 2 does fix, the default ceiling is 4 mandates
+  (12 years; `defaultMaxMandatesRenewals`), the same as that of n.º 2, and the defect disappears.
+
+## Left out
+Art. 21 n.º 1 (who ends the mandate, at any time) and the revoked numbers (arts. 12 n.º 2, 16 n.º 7
+and 23 n.os 7, 9 and 11), besides what the notes say of arts. 16, 23 and 24-A.
 -/
 
 namespace Law.Acts.DLR_12_2010_M.P007
@@ -104,7 +113,9 @@ def maxConsecutiveMandates (fixed : Option Nat) : Nat :=
   | some n => 1 + min n maxRenewalsCeiling
   | none => defaultMaxMandatesRenewals
 
-/-- The two readings of art. 10 n.º 3 differ: 4 vs 3 mandates, 12 vs 9 years at the normal term. -/
+/-- Finding (depends on the reading): art. 10 n.º 3 gives 3 mandates (9 years at the normal term) if
+the three of n.º 2 is taken as a number of mandates, and 4 (12 years) if it is taken as the number
+of renewals that n.º 2 fixes. Only the first departs from the ceiling of n.º 2. -/
 theorem art10_readings_differ :
     defaultMaxMandatesRenewals = 4 ∧ defaultMaxMandatesLiteral = 3 ∧
     defaultMaxMandatesRenewals * normalMandateYears = 12 ∧

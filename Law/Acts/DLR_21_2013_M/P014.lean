@@ -32,11 +32,16 @@ proceeds, sanction for non-payment, maximum duration of the alternative sanction
 * N.º 7 c) names the "Secretário Regional da Educação e Recursos Humanos" (the department name of 2013).
 
 ## Findings
-* N.º 4 caps the multi-educando total at the 3.º ciclo escalão II maximum, while n.º 2 alone (one educando) has no
-  cap. Where the escalão II maximum of the level attended (e.g. secundário) exceeds the 3.º ciclo maximum, a parent
-  with two such children in the same school pays less in total than a parent with one
-  (`art47_two_children_pay_less_than_one`). Depends on the regulation fixing a higher escalão II maximum for that
-  level than for the 3.º ciclo.
+* N.º 4 (depends on the reading and on the regulation) caps the multi-educando total at the 3.º
+  ciclo escalão II maximum, while n.º 2 alone (one educando) has no cap. If the cap covers pupils of
+  every level and the regulation fixes, for the level attended (e.g. secundário), an escalão II
+  maximum above the 3.º ciclo one, a parent with two such children in the same school pays less in
+  total than a parent with one (`art47_two_children_pay_less_than_one`). If no level has a maximum
+  above the 3.º ciclo one, or if the cap only covers pupils of the ensino básico, the defect
+  disappears. The regulation is not in the DB; `coimaTotal` applies the cap to every level.
+
+## Left out
+No number of art. 47: each of n.os 1 to 10 has a definition.
 -/
 
 namespace Law.Acts.DLR_21_2013_M.P014
@@ -168,8 +173,9 @@ theorem art47_double_le_twice_cap (f : Level → Cents) (cap : Cents) (ch : List
   unfold Cents at *
   omega
 
-/-- Finding: if the escalão II maximum of a level exceeds the 3.º ciclo cap, two children at that level in the
-same school cost the parent less than one. -/
+/-- Finding (depends on the reading and on the regulation): if the cap of art. 47 n.º 4 covers every
+level and the escalão II maximum of a level exceeds the 3.º ciclo one (`hcap`), two children at that
+level in the same school cost the parent less than one. Otherwise there is no such defect. -/
 theorem art47_two_children_pay_less_than_one (f : Level → Cents) (cap : Cents) (l : Level)
     (hcap : cap < f l) : coimaTotal f cap [l, l] < coimaTotal f cap [l] := by
   simp only [coimaTotal, sumAutos, coimaOne, List.length]

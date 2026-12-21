@@ -51,11 +51,16 @@ import Law.Common
 * 63: "nos meses de maio e outubro" is read as: the reserve accumulated up to (and including) that month is paid out.
 
 ## Findings
-* 73 n.º 1: instalments are measured against the *eligible investment*, not against the public payment. A public
-  payment below 20 % of the eligible investment admits no compliant schedule (`art73_no_schedule_below_20`), and one
-  below 35 % admits only a single instalment (`art73_single_instalment_below_35`). Partial public financing is
-  contemplated by the act (art. 68 n.º 3 mentions the case of "totalidade de financiamento público" as special).
-  Depends on reading "15 % do investimento elegível" literally, not as a share of the public payment.
+* 73 n.º 1 (depends on the reading): each instalment has «um valor mínimo correspondente a 15 % do
+  investimento elegível do projeto, exceto quanto à última parcela, que não pode ser inferior a 20
+  %». If both percentages are of the *eligible investment*, and not of the public payment, a public
+  payment below 20 % of the eligible investment admits no compliant schedule
+  (`art73_no_schedule_below_20`), and one below 35 % admits only a single instalment
+  (`art73_single_instalment_below_35`). Partial public financing is contemplated by the act (art. 68
+  n.º 3 mentions the case of "totalidade de financiamento público" as special). If they are measured
+  against the public payment, or presuppose a payment large enough to hold the minimum instalments,
+  the defect disappears. `art73Valid` encodes the first reading, which is the literal one for the 15
+  %; no definition encodes the second.
 
 ## Notes (not findings)
 * 100: the negligence and intent frames overlap in every class, and intent is exactly double negligence.
@@ -248,6 +253,9 @@ theorem foldr_ge_last : ∀ (ps : List Int) (l : Int), (∀ p ∈ ps, 0 ≤ p) �
     have ha : 0 ≤ a := hp a (by simp)
     simp only [List.foldr_cons] at *; omega
 
+/-- Finding (depends on the reading): if the percentages of art. 73 n.º 1 are of the eligible
+investment, a public payment below 20 % of it admits no compliant schedule. If they are of the
+public payment, one always exists. -/
 theorem art73_no_schedule_below_20 (total : Rate) (h : total < 20000) (parts : List Rate) :
     ¬ art73Valid total parts := by
   rintro ⟨hl, _, hmin, hlast, hsum⟩
@@ -258,6 +266,9 @@ theorem art73_no_schedule_below_20 (total : Rate) (h : total < 20000) (parts : L
     have h2 := foldr_ge_last parts l (fun p hp' => by have := hmin p hp'; unfold Rate at this; omega) hp
     unfold Rate at *; omega
 
+/-- Finding (depends on the reading): if the percentages of art. 73 n.º 1 are of the eligible
+investment, a public payment below 35 % of it admits only a single instalment. If they are of the
+public payment, there is no such limit. -/
 theorem art73_single_instalment_below_35 (total : Rate) (h : total < 35000) (parts : List Rate)
     (hv : art73Valid total parts) : parts.length = 1 := by
   obtain ⟨hl, _, hmin, hlast, hsum⟩ := hv
