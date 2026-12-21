@@ -49,7 +49,8 @@ ONGD (Lei 66/98), military judges (Lei 101/2003), and assorted deadlines
 * `n4_effective_two_days`: an n+1 transport approved after 15:30 on day n slips to n+2.
 * `lei112_util_before_repay`: the 7-year utilisation end always precedes the 50-year repayment end.
 * `lei112_opinion_max`: the opinion can take at most 30 days.
-* `juiz_total_below_base` (finding), `juiz_supplement_reading_no_conflict`, `juiz_cap_bites_iff`.
+* `juiz_total_below_base` (finding, depends on the reading), `juiz_supplement_reading_no_conflict`,
+  `juiz_cap_bites_iff`.
 * `juiz_commission_max`: at most 6 years of commission.
 * `lei90_entry_value`: Lei 90/88 entered into force on 1988-11-11; `lei12_reports_increasing`.
 
@@ -58,21 +59,36 @@ ONGD (Lei 66/98), military judges (Lei 101/2003), and assorted deadlines
   "inferior" nor "superior"; harmless in practice (the entity picks the threshold, km are measured
   by a single national method, art. 10 n.º 13) — recorded as `grouping_gap_at_threshold`.
 * Art. 12 of the Despacho ends with "206157656" in the DB text: a DRE document id artefact.
-* Art. 10 n.º 11 and n.º 14 are revoked; n.º 13, 18 have nothing to compute. N.º 1, 15, 20 refer to
-  Portaria 142-B/2012 (not read; nothing about it is claimed).
+* Art. 10 n.º 11 and n.º 14 of the Despacho are revoked.
 * Lei 90/88 art. 8 vs art. 10: if the 90-day regulation period ran from publication it would end on
   the day the law enters into force; the text gives no trigger, so it is a parameter.
-* Lei 66/98 art. 10 a) and c) (flexible hours by agreement; student prerogatives by reference) are
-  not computable; only b) is encoded.
 
 ## Findings
-* Lei 101/2003 art. 9 n.º 1–2: n.º 1 says the military judge's own pay "são mantidos" and a third of
-  the judges' pay is added; n.º 2 caps "o montante que venha a resultar da aplicação da regra referida
-  no número anterior" at the judges' pay. Reading n.º 2 as capping the *total*, a military judge whose
-  own pay (with supplements) exceeds the judges' pay ends up below his own pay
-  (`juiz_total_below_base`), contradicting "são mantidos". Under the reading that only the added third
-  (the "suplemento" of n.º 3) is capped, there is no conflict (`juiz_supplement_reading_no_conflict`),
-  but n.º 2 then never binds (`juiz_readingB_vacuous`), so reading A is the literal one.
+* Lei 101/2003 art. 9 n.º 1–2 (depends on the reading): n.º 1 says the military judge's own pay "são
+  mantidos" and a third of the judges' pay is added; n.º 2 caps "o montante que venha a resultar da
+  aplicação da regra referida no número anterior" at the judges' pay. If n.º 2 caps the *total*
+  (`juizTotalCapped3`), a military judge whose own pay (with supplements) exceeds the judges' pay
+  ends up below his own pay (`juiz_total_below_base`), contradicting "são mantidos". If it caps only
+  the added third, the «suplemento de exercício de funções judiciais» of n.º 3
+  (`juizSupplementCapped3`), the defect disappears (`juiz_supplement_reading_no_conflict`), although
+  n.º 2 then never binds (`juiz_readingB_vacuous`). The law does not say which of the two amounts it
+  caps.
+
+## Left out
+* DRR 3/2024/M art. 17 n.os 1–2 (references to other acts), art. 19 n.os 1–3 (services created,
+  extinguished and renamed).
+* Deliberação 1276/2024 art. 9 n.º 1 (the inspections are a request to change the accreditation).
+* Despacho 7702-C/2012 anexo art. 4 n.º 8 (data and preferences in the management of requisitions);
+  art. 10 n.os 5, 6, 8, 9, 12 and 17 (invoices not accepted, how the kilometres are attributed and
+  counted, deduction for a missing transport), n.os 13 and 18 (nothing to compute), n.os 1, 15 and
+  20 (they refer to Portaria 142-B/2012, which was not read), n.º 19 a) (payment on requisition);
+  art. 11 n.os 1, 2 and 4 (supervisors and audits); art. 12 n.º 2 (requisition by hand during the
+  transition).
+* Lei 90/1988 art. 6 n.os 1–2 (duty of the State; which department proves the damage and pays).
+* Lei 112/1997 art. 14 n.º 1 (contents of the opinion).
+* Lei 66/1998 art. 8 n.º 2 (optional, non-binding opinion), art. 10 a) and c) (flexible hours by
+  agreement; student prerogatives by reference).
+* Lei 12/2005 art. 22 n.º 2 (matters left to separate regulation).
 -/
 
 namespace Law.Acts.Varios.P1996
@@ -403,16 +419,19 @@ def juizTotalCapped3 (ownPay judgesPay : Nat) : Nat := min (juizUncapped3 ownPay
 (the "suplemento", n.º 3) is capped at the judges' pay. -/
 def juizSupplementCapped3 (ownPay judgesPay : Nat) : Nat := 3 * ownPay + min judgesPay (3 * judgesPay)
 
-/-- Finding: under reading A, a military judge whose own pay exceeds the judges' pay is paid less than
-his own pay, against n.º 1 "são mantidos o vencimento ou a remuneração de reserva". -/
+/-- Finding (depends on the reading): if the cap applies to the total (reading A), a military judge
+whose own pay exceeds the judges' pay is paid less than his own pay, against n.º 1 "são mantidos o
+vencimento ou a remuneração de reserva". -/
 theorem juiz_total_below_base (own j : Nat) (h : j < own) : juizTotalCapped3 own j < 3 * own := by
   unfold juizTotalCapped3 juizUncapped3; omega
 
+/-- If the cap applies only to the added third (reading B), the judge never gets less than his own
+pay. -/
 theorem juiz_supplement_reading_no_conflict (own j : Nat) : 3 * own ≤ juizSupplementCapped3 own j := by
   unfold juizSupplementCapped3; omega
 
-/-- Reading B makes n.º 2 vacuous: a third of the judges' pay never exceeds the judges' pay, so the
-cap never binds. This is why reading A (the one producing the conflict) is the literal one. -/
+/-- Reading B leaves n.º 2 without effect: a third of the judges' pay never exceeds the judges' pay,
+so the cap never binds. That weighs against reading B but does not settle the question. -/
 theorem juiz_readingB_vacuous (own j : Nat) : juizSupplementCapped3 own j = juizUncapped3 own j := by
   unfold juizSupplementCapped3 juizUncapped3; omega
 

@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Varios — batch 2030
 
-Articles formalized:
+## Articles formalized
 * Portaria 262/2016 [corpo] arts. 2, 3 (pharmacies' specific remuneration for generic price reduction:
   per-package fee, quarterly savings S and costs C, automatic discount and credit notes).
 * Portaria 170/2017 [corpo] art. 4 (application in time of amended arts. 1, 5, 9 of Portaria 280/2013 and
@@ -27,9 +27,10 @@ Triaged: Portaria 150/2020 [anexo] art. 4 (`organisational`: deadlines fixed by 
   exact in units of 10⁻⁵ cent (cents × milli-percent). C excludes VAT (art. 3 n.º 3): the 0,35 € fee includes
   VAT at the medicine's rate (art. 2 n.º 2), so C = 35·N/(1+iva) cents; the Portaria gives no rounding, we floor
   (in 10⁻⁵ cent). The VAT rate is a parameter.
-* Portaria 262/2016 art. 3 n.º 4 says that when S − C is negative "haverá um desconto automático" but never
-  states its amount. We read the amount as the deficit C − S (the natural reading, the only number the article
-  computes), shared in proportion to each pharmacy's remuneration (n.º 5), i.e. to its fee-earning packages.
+* Portaria 262/2016 art. 3 n.º 4 says that when S − C is negative "haverá um desconto automático"
+  but never states its amount. We encode the amount as the deficit C − S (the only number the
+  article computes), shared in proportion to each pharmacy's remuneration (n.º 5), i.e. to its
+  fee-earning packages; the other reading is in the findings.
 * Month periods use `addMonths` (same day k months later, clamped to the month's last day); a period "de seis
   meses contados a partir de X" ends on `addMonths X 6` (inclusive). Day periods use `Date.addDays`.
 * Portaria 170/2017 art. 4 n.º 4: "findos há menos de seis meses" is measured at the consultation date `t`:
@@ -61,14 +62,19 @@ Triaged: Portaria 150/2020 [anexo] art. 4 (`organisational`: deadlines fixed by 
   (Portaria 303/2020).
 
 ## Findings
-* Portaria 262/2016 art. 3 n.º 4: the amount of the "desconto automático" is not stated; under the reading
-  "deficit C − S", whenever S < 0 (average reference prices rose year on year) pharmacies refund more than the
-  whole specific remuneration they received (`desconto_excede_remuneracao_se_poupanca_negativa`,
-  `poupanca_negativa_possivel`).
-* Portaria 150/2020 [anexo] art. 18 n.º 6: «mantido no sítio da Internet da DGES até 31 de dezembro de 2020»
-  is a fixed date in a regulation that applies "a partir da candidatura ... do ano letivo de 2020-2021,
-  inclusive" ([decreto] art. 4 n.º 2) with annual vacancies (anexo art. 5): for every later contest the
-  maintenance window has already closed (`publicacao_expira_antes_dos_concursos_seguintes`).
+* Portaria 262/2016 art. 3 n.º 4 (depends on the reading): the amount of the "desconto automático"
+  is not stated. If it is the whole deficit C − S (`desconto`), whenever S < 0 (average reference
+  prices rose year on year) pharmacies refund more than the whole specific remuneration they
+  received (`desconto_excede_remuneracao_se_poupanca_negativa`, `poupanca_negativa_possivel`). If it
+  cannot pass the remuneration received, to which n.º 5 makes it «proporcional», the defect
+  disappears; no definition encodes that limit, and the article does not say which holds.
+* Portaria 150/2020 [anexo] art. 18 n.º 6: «mantido no sítio da Internet da DGES até 31 de dezembro
+  de 2020» is a fixed date in a regulation that applies "a partir da candidatura ... do ano letivo
+  de 2020-2021, inclusive" ([decreto] art. 4 n.º 2) with annual vacancies (anexo art. 5). The defect
+  is only the date: the duty to publish and keep the results stays in the later contests, where the
+  date can be read as 31 December of the year of the contest.
+  `publicacao_expira_antes_dos_concursos_seguintes` shows only that the date, as written, comes
+  before their results.
 
 ## Notes (not findings)
 * Portaria 303/2020 art. 4 n.º 1 repeats CIVA art. 78-B n.º 1's six-month window (`prazo_pedido_igual_civa`).
@@ -77,8 +83,17 @@ Triaged: Portaria 150/2020 [anexo] art. 4 (`organisational`: deadlines fixed by 
   information filed in time, so it is noted, not claimed.
 * Spent rules formalized anyway: Portaria 301-A/2018 art. 2-A (until 2022-04-30), Portaria 314-A/2018 arts. 3
   and 4-A (2019 only), Portaria 181/2017 art. 7, Portaria 170/2017 art. 4, Portaria 288/2019 art. 22.
-* Left out: lists of request contents without decidable condition (Portaria 303/2020 art. 4 n.º 3, art. 9
-  n.º 3; Portaria 150/2020 anexo art. 18 n.º 7); competence rules (anexo art. 9 n.º 1, art. 18 n.ºs 1, 5).
+
+## Left out
+* Portaria 262/2016 art. 2 n.º 3 (how the average reduction of the reference price is measured) and
+  art. 3 n.º 1 (quarterly computation).
+* Portaria 181/2017 art. 1 n.os 1 and 3, art. 2 n.º 1 (what the online certificate is; access code;
+  request on the site).
+* Portaria 150/2020 anexo art. 8 n.º 3 (conditions published on the site), art. 9 n.º 1 and art. 18
+  n.os 1 and 5 (competence; reasons for an exclusion), art. 18 n.os 2 and 7 (labels of the result;
+  contents of the lists).
+* Portaria 303/2020 art. 4 n.º 3 and art. 9 n.º 3 (contents of the requests, without a condition to
+  decide).
 -/
 
 namespace Law.Acts.Varios.P2030
@@ -139,7 +154,8 @@ def notaCreditoTempestiva (efetivacao emissao : Date) : Bool :=
 theorem desconto_nulo_se_poupanca_cobre (s c : Int) (h : c ≤ s) : desconto s c = 0 := by
   unfold desconto; split <;> omega
 
-/-- Finding: with negative savings the discount exceeds the remuneration paid (C). -/
+/-- Finding (depends on the reading): if the discount is the whole deficit C − S, with negative
+savings it exceeds the remuneration paid (C). If it is limited to that remuneration, it does not. -/
 theorem desconto_excede_remuneracao_se_poupanca_negativa (s c : Int) (hs : s < 0) (hc : 0 ≤ c) :
     desconto s c > c := by
   unfold desconto; split <;> omega
@@ -434,8 +450,8 @@ def colocacao {α : Type} (ordenacao : List α) (vagas : Nat) (matricula : α �
 /-- Source: Portaria 150/2020 [anexo] art. 18 n.º 6 (vigor 1900-01-01). Results stay on the DGES site until 2020-12-31. -/
 def resultadoMantido (t : Date) : Bool := t ≤ (⟨2020, 12, 31⟩ : Date)
 
-/-- Finding: for any contest of school year 2021-2022 or later, results are released after the
-fixed end date, so the maintenance obligation never bites. -/
+/-- Finding (fixed date): for any contest of school year 2021-2022 or later, the results come after
+31 December 2020. It does not mean that the duty to keep them published has ended. -/
 theorem publicacao_expira_antes_dos_concursos_seguintes (anoInicio : Nat) (t : Date)
     (_ha : regulamentoAplicaAo anoInicio = true) (hy : 2021 ≤ anoInicio) (ht : anoInicio ≤ t.y) :
     resultadoMantido t = false := by

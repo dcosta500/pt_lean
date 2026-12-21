@@ -49,10 +49,14 @@ Lei 19/2004 art. 4 (list of competences of municipal police: organisational).
   The sustainability factor (art. 3) is an input in millionths.
 
 ## Findings
-* DRR 1/2022/A art. 7 n.º 3 vs art. 1 n.º 3: the regime covers temporary mobility "igual ou superior a um ano"
-  (art. 1 n.º 3), but the reduced commitment applies only when the mobility is "superior a um ano" (art. 7 n.º 3).
-  A doctor on a mobility of exactly one year must commit to five years of service, while one on 13 months commits to
-  13 months (`art7_one_year_cliff`).
+* DRR 1/2022/A art. 7 n.º 3 vs art. 1 n.º 3 (depends on the reading): the regime covers temporary
+  mobility «igual ou superior a um ano» (art. 1 n.º 3), but the reduced commitment is for a mobility
+  «superior a um ano e inferior a cinco anos» (art. 7 n.º 3). Read strictly
+  (`art7_commitmentMonths`), a mobility of exactly one year stays in the general rule of art. 7 n.º
+  1: that doctor must commit to five years of service, while one on 13 months commits to 13 months
+  (`art7_one_year_cliff`). If n.º 3 is read by its purpose, which is to fit the commitment to the
+  length of the mobility, a mobility of exactly one year also gets the reduced commitment and the
+  jump disappears; no definition encodes that reading.
 
 ## Notes (not findings)
 * Lei 26/1984 art. 1 gives the escudo amount of 1984; the later updating of the amount is outside this batch.
@@ -153,8 +157,9 @@ def art7_incentivesDue (e : Entry) (commitmentAssumed : Bool) : Bool :=
 theorem art7_commitment_le_five_years (e : Entry) : art7_commitmentMonths e ≤ 60 := by
   cases e <;> simp [art7_commitmentMonths] <;> split <;> omega
 
-/-- Finding: a covered mobility of exactly one year carries the full five-year commitment, one of 13 months only
-13 months. -/
+/-- Finding (depends on the reading): if «superior a um ano» is read strictly, a covered mobility of
+exactly one year carries the full five-year commitment, one of 13 months only 13 months. If n.º 3 is
+read by its purpose, the one-year mobility also gets the reduced commitment. -/
 theorem art7_one_year_cliff :
     art1_covered (.temporaryMobility 12) = true ∧ art7_commitmentMonths (.temporaryMobility 12) = 60 ∧
     art1_covered (.temporaryMobility 13) = true ∧ art7_commitmentMonths (.temporaryMobility 13) = 13 := by
