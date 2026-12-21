@@ -39,6 +39,13 @@ import Law.Common
 * Judgment facts ("motivo justificado", quality-control outcome, "situação comprovada") are Bool inputs.
 
 ## Notes (not findings)
+* Withdrawn as a finding: art. 8 n.º 4 lets the ceilings be «ultrapassados e mantidos» when the
+  excess results «exclusivamente, do aumento do volume de negócios» of the entities already served,
+  while art. 9 n.º 4 makes an excess «por efeito do volume de negócios» a supervening
+  incompatibility to be cured within one year, saving only «n.º 6 do artigo anterior» (captive
+  points). Lei 139/2015 replaced the statute: by its art. 3 n.º 1 it has now «a redação constante do
+  anexo I à presente lei», and that anexo has no point ceilings. The database still prints the old
+  anexo as in force. `art8n4_vs_art9n4` stays as a property of the old text.
 * Art. 8 n.º 5 refers to "limites de pontuação estabelecidos no artigo 9.º", but the ceilings are in art. 8 (art. 9
   only has the points table); harmless cross-reference slip.
 * Art. 9 n.º 5 ("qualquer outra causa") covers the turnover case of n.º 4; both give one year.
@@ -54,11 +61,7 @@ import Law.Common
 * Art. 52 n.os 1-3, 5-7, art. 54 n.º 1, art. 10 n.º 3 are open-textured duties; only the decidable parts are encoded.
 
 ## Findings
-* Art. 8 n.º 4 vs art. 9 n.º 4: art. 8 n.º 4 lets the ceilings be "ultrapassados e mantidos" when the excess results
-  exclusively from turnover growth of existing clients; art. 9 n.º 4 says that whenever the limits are exceeded "por
-  efeito do volume de negócios" there is a supervening incompatibility to be cured within one year. The same situation
-  is both permanently allowed and an incompatibility (`art8n4_vs_art9n4`). Art. 9 n.º 4 saves only "o n.º 6 do artigo
-  anterior" (captive points), which does not resolve it read literally.
+None.
 
 ## Left out
 * Art. 8 n.º 6-7 "nos termos e condições a definir pela Ordem"; art. 9 n.º 1 table; art. 25 n.º 4 remuneration.
@@ -171,8 +174,9 @@ the excess arose: an incompatibility is tolerated only within the one-year cure 
 def art9Lawful (points limit : Nat) (byTurnover : Bool) (yearsSinceExcess : Nat) : Bool :=
   !art9n4Incompatible points limit byTurnover || decide (yearsSinceExcess < cureYears)
 
-/-- Finding: an excess due exclusively to turnover growth of existing clients is allowed to be maintained by art. 8
-n.º 4, yet is an incompatibility under art. 9 n.º 4, unlawful after one year. -/
+/-- Not a finding, because Lei 139/2015 art. 3 n.º 1 replaced the wording of the statute. In the old
+text, an excess due exclusively to turnover growth of existing clients is allowed to be maintained
+by art. 8 n.º 4, yet is an incompatibility under art. 9 n.º 4, unlawful after one year. -/
 theorem art8n4_vs_art9n4 (r : Regime) (p : Bool) (points : Nat) (h : points > ceiling r p) :
     art8Compliant r p points true false = true ∧
     art9Lawful points (ceiling r p) true 1 = false := by

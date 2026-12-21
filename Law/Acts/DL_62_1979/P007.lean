@@ -33,12 +33,15 @@ Art. 2 (n.ºs 1, 2), 3, 4, 5, 6, 7, 8, 9, 10, 13.
   necessidade", despachos and authorisations) are `Bool` inputs.
 
 ## Findings
-* `art8_older_sick_worse_off` (art. 8 n.ºs 2 and 4): n.º 4 lets staff who invoke health motives certified by a
-  junta médica be dispensed from emergency work only if they are «não tendo ainda atingido a idade fixada no n.º 2».
-  Staff over 50 are left with n.º 2 only, which is subject to «desde que daí não advenham graves prejuízos para o
-  serviço» (with deferral up to one year, n.º 3). So a 51-year-old with a certified illness cannot be dispensed at
-  once where the service would suffer gravely, while a 50-year-old with the same illness can. Depends on reading
-  n.º 4's age clause literally as a restriction and on n.º 4 carrying no service-prejudice condition.
+* Art. 8 n.ºs 2 and 4: depends on the reading. n.º 4 lets staff who invoke health motives certified
+  by a junta médica be dispensed from emergency work, if they are «não tendo ainda atingido a idade
+  fixada no n.º 2». Staff over 50 are left with n.º 2, subject to «desde que daí não advenham graves
+  prejuízos para o serviço» (with deferral up to one year, n.º 3).
+  - n.º 4 is a regime of its own, without that condition: a 51-year-old with a certified illness
+    cannot be dispensed at once where the service would suffer gravely, while a 50-year-old with the
+    same illness can (`art8_older_sick_worse_off`).
+  - n.º 4 waives only the age, and the condition of n.º 2 also applies to it: neither of the two can
+    be dispensed at once. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Normal Sunday/holiday night work (200 %, art. 6 n.º 2) pays more than the first hour of weekday night overtime
@@ -231,8 +234,10 @@ be granted within at most one year (12 months) of the request. -/
 def deferredGrantOnTime (u : UrgencyCase) (monthsAfterRequest : Nat) : Bool :=
   !(decide (u.age > 50) && u.requested && u.gravePrejudice) || decide (monthsAfterRequest ≤ 12)
 
-/-- Finding: an over-50 worker with a junta-certified illness cannot be dispensed at once when the service would
-suffer gravely, while a 50-year-old with the same illness can. -/
+/-- Finding that depends on the reading: if n.º 4 does not carry the condition of n.º 2, an over-50
+worker with a junta-certified illness cannot be dispensed at once when the service would suffer
+gravely, while a 50-year-old with the same illness can. If n.º 4 waives only the age, there is no
+defect. -/
 theorem art8_older_sick_worse_off :
     dispensableNow ⟨50, true, true, true⟩ = true ∧ dispensableNow ⟨51, true, true, true⟩ = false := by decide
 

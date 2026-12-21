@@ -42,13 +42,16 @@ Triaged: none.
   are `Bool` inputs.
 
 ## Findings
-* Art. 63 n.º 2 vs art. 67 n.º 1: art. 63 makes all instalments of an improvement loan fall due only
-  «decorridos seis meses, a contar do vencimento, sem que seja efectuado o pagamento», but art. 67 n.º 1 rescinds the
-  contract and makes «vencidas imediatamente todas as quantias em dívida» when the member fails «a qualquer das
-  obrigações estabelecidas nos presentes estatutos ou no contrato», which includes paying the semi-annual instalment of
-  art. 62 n.º 2 on time. Read literally, every missed instalment accelerates the whole debt at once, so the six-month
-  period of art. 63 n.º 2 never operates (`late_instalment_accelerates_under_67_not_63`). Depends on reading late
-  payment of an instalment as a breach of an obligation under art. 67 (no lex specialis clause in the text).
+* Art. 63 n.º 2 and art. 67 n.º 1: depends on the reading. By art. 63 n.º 2, all the instalments of
+  an improvement loan fall due only «Decorridos seis meses, a contar do vencimento, sem que seja
+  efectuado o pagamento». By art. 67 n.º 1, if the members «faltarem a qualquer das obrigações
+  estabelecidas nos presentes estatutos ou no contrato respectivo», the contract is rescinded and
+  «vencidas imediatamente todas as quantias em dívida». No number says which one prevails.
+  - The late payment of an instalment of art. 62 n.º 2 is one of those breaches: every missed
+    instalment accelerates the whole debt at once, and the six months of art. 63 n.º 2 never operate
+    (`late_instalment_accelerates_under_67_not_63`).
+  - Art. 63 n.º 2 is the special rule for the late instalment, and art. 67 n.º 1 the general one for
+    the other breaches: the debt falls due only after six months (`accelerated63`). No defect.
 
 ## Notes (not findings)
 * Art. 49 n.º 2 divides by the number of complete years; a sale under art. 48/49 presupposes anticipation (art. 41),
@@ -66,8 +69,11 @@ Triaged: none.
   n.º 1 (read in this session) sets the subsidy at least at the «vencimento base anual ilíquido». Read as monthly,
   n.º 3 would allow a reduction below the art. 18 minimum; the annual reading is coherent, so it is a note.
 * Art. 12 n.º 3 with 50$00 per instalment: a debt below 100$00 cannot be split (`plan_count_bound`).
-* Left out: application contents (art. 5 n.os 1–2), acquired rights (art. 8 n.º 2), the non-computable duties of
-  art. 9, the civil-law regime of leases (art. 35 n.º 3), the laudos content of art. 30 n.º 3 beyond a flag.
+
+## Left out
+* Application contents (art. 5 n.os 1–2), acquired rights (art. 8 n.º 2), the non-computable duties
+  of art. 9, the civil-law regime of leases (art. 35 n.º 3), the laudos content of art. 30 n.º 3
+  beyond a flag.
 -/
 
 namespace Law.Acts.DL_465_1976.P013
@@ -506,8 +512,9 @@ def accelerated67 (lostMembership alienated breach : Bool) : Bool :=
 notification. -/
 def paymentDeadline67 (notification : Date) : Date := notification.addDays 30
 
-/-- Finding: an instalment unpaid at its due date is a breach of the art. 62 n.º 2 obligation; art. 67 accelerates
-at once while art. 63 n.º 2 would wait six months. -/
+/-- Finding that depends on the reading: if an instalment unpaid at its due date (art. 62 n.º 2) is
+a breach under art. 67, that article accelerates at once while art. 63 n.º 2 would wait six months.
+If art. 63 n.º 2 is the special rule for late instalments, there is no defect. -/
 theorem late_instalment_accelerates_under_67_not_63 (due today : Date)
     (hlate : due < today) (hbefore : today < addMonths due 6) :
     let breach := decide (due < today)   -- unpaid after the due date

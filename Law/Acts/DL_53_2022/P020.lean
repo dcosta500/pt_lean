@@ -39,12 +39,14 @@ Triaged: none.
 * Year-bound measures (art. 85, 92 "presente ano económico", 94, 101) are formalized with their own dates.
 
 ## Findings
-* Art. 47 n.º 1 c): «a despesa anualizada em cada um dos anos não ultrapasse 20 % da despesa média anualizada».
-  Read literally, each year at most 20 % of the average of the years forces every year to be zero:
-  `n47c_literal_impossivel` (for non-negative amounts the sum must be 0) and `n47_isencao_nunca_aplica` (for any
-  positive multi-year charge the cumulative requisites of n.º 1 fail, so the exemption is dead). The intended
-  reading ("não se desvie em mais de 20 %", each year ≤ 120 % of the average) is satisfiable
-  (`n47c_leituraB_satisfazivel`). Depends on reading "20 % da despesa média" as a fraction of the average.
+* Art. 47 n.º 1 c): «um perfil interanual homogéneo em que a despesa anualizada em cada um dos anos
+  não ultrapasse 20 % da despesa média anualizada». Only the drafting error is claimed: as written,
+  each year is at most a fifth of the average of the years, which only a null expenditure meets
+  (`n47c_literal_impossivel`, for non-negative amounts). That the exemption of n.º 1 never applies
+  is not claimed: the «perfil interanual homogéneo» shows that the limit is a deviation of 20 % from
+  the average (each year ≤ 120 % of it), which a real charge can meet
+  (`n47c_leituraB_satisfazivel`). `n47_isencao_nunca_aplica` only computes the words as written. The
+  act implements the 2022 budget (art. 1), so the rule no longer has effects.
 
 ## Notes (not findings)
 * Art. 47 n.º 2 adds rubric 02.01.11 «à alínea a) do número anterior», but the rubric list is in alínea e) i); we
@@ -168,7 +170,8 @@ theorem sum_nonneg (l : List Int) (h : ∀ x ∈ l, 0 ≤ x) : 0 ≤ l.sum := by
     have ht := ih (fun x hx => h x (by simp [hx]))
     simp only [List.sum_cons]; omega
 
-/-- Finding: read literally, art. 47 n.º 1 c) holds for non-negative charges only if they are all zero. -/
+/-- Finding: as written, art. 47 n.º 1 c) holds for non-negative charges only if they are all zero.
+Only the drafting error is claimed. -/
 theorem n47c_literal_impossivel (l : List Int) (hn : ∀ x ∈ l, 0 ≤ x) (hne : l ≠ [])
     (hc : requisitoC l = true) : l.sum = 0 := by
   unfold requisitoC at hc
@@ -188,7 +191,9 @@ theorem n47c_literal_impossivel (l : List Int) (hn : ∀ x ∈ l, 0 ≤ x) (hne 
   · have := Int.mul_pos hp hl; omega
   · omega
 
-/-- Finding: for any positive multi-year charge the exemption of art. 47 n.º 1 never applies. -/
+/-- Not claimed as a finding: with the words of art. 47 n.º 1 c) as written, the exemption of n.º 1
+would apply to no positive multi-year charge. The rule only makes sense as a deviation of 20 % from
+the average (`n47c_leituraB_satisfazivel`). -/
 theorem n47_isencao_nunca_aplica (io sa ps : Bool) (r : Rubrica) (l : List Int) (e : Int)
     (hn : ∀ x ∈ l, 0 ≤ x) (hpos : 0 < l.sum) :
     limiteValorAfastado io sa ps r l e = false := by

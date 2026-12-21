@@ -35,12 +35,15 @@ deadline; n.º 2 is a bare authorisation and is noted only).
   statutes are meant. Under the 1978 date both deadlines are long spent.
 
 ## Findings
-* Art. 52 n.º 2: the plenário de efetivos (only the sócios efetivos, art. 47 § único) needs the presence of
-  "um quinto do número de sócios" — read literally (all sócios, the same words as art. 50 n.º 2 for the general
-  plenary), the quorum can exceed the number of effective members, so the body cannot meet even with every
-  effective member present (`art52_quorum_unreachable`), and in general it is unreachable exactly when
-  non-effective members exceed four times the effective ones (`art52_unreachable_iff`). Under the reading
-  "1/5 of the effective members" it is always reachable (`art52_efetivos_reading_reachable`).
+* Art. 52 n.º 2: depends on the reading. The plenário de efetivos, made up only of the sócios
+  efetivos (art. 47 § único), needs the presence of «um quinto do número de sócios», the same words
+  as art. 50 n.º 2 for the general plenary.
+  - «sócios» means all the members: the quorum can exceed the number of effective members, so the
+    body cannot meet even with every effective member present (`art52_quorum_unreachable`). In
+    general it is unreachable exactly when non-effective members exceed four times the effective
+    ones (`art52_unreachable_iff`).
+  - «sócios» means only the effective members, who make up this plenary: the quorum is always
+    reachable (`art52_efetivos_reading_reachable`). No defect.
 
 ## Left out
 Art. 76 n.º 2 (authorisation to apply experimental rules: no decidable condition). The procedures referred to the
@@ -179,12 +182,14 @@ members. -/
 def art52_quorumEfetivosReading (efetivos presentEfetivos : Nat) : Bool :=
   decide (efetivos ≤ 5 * presentEfetivos)
 
-/-- Literal reading: with 7 effective and 14 correspondent members and 15 others (eméritos, foreign
-correspondents), even all 7 effective members present do not reach the quorum. -/
+/-- Finding that depends on the reading: if «sócios» in art. 52 n.º 2 means all the members, with 7
+effective and 14 correspondent members and 15 others (eméritos, foreign correspondents), even all 7
+effective members present do not reach the quorum. If it means only the effective members, there is
+no defect (`art52_efetivos_reading_reachable`). -/
 theorem art52_quorum_unreachable : art52_quorum (7 + 14 + 15) 7 = false := by decide
 
-/-- Literal reading: the plenário de efetivos cannot meet even at full attendance exactly when the other members
-outnumber the effective members more than four to one. -/
+/-- The same finding, with the same reading: the plenário de efetivos cannot meet even at full
+attendance exactly when the other members outnumber the effective members more than four to one. -/
 theorem art52_unreachable_iff (efetivos others : Nat) :
     (∀ p, p ≤ efetivos → art52_quorum (efetivos + others) p = false) ↔ 4 * efetivos < others := by
   constructor

@@ -74,11 +74,14 @@ import Law.Common
   can be opened after both are merged.
 
 ## Findings
-* 48 n.º 7: for contracted teachers, «menção qualitativa de Muito Bom ou Bom» adds 1 valor to the graduation;
-  Excelente is not listed, so read literally an Excelente gets less than a Bom (`art48_n7_excelente_gets_less`).
-  Contracted teachers are evaluated (42 n.º 6) on the same scale (46 n.º 3), and 48 n.º 1 e) (no bonus for
-  Excelente / Muito Bom in the concurso) applies only to "docentes da carreira", so nothing else resolves it.
-  Depends on the literal reading (no a fortiori extension to Excelente).
+* 48 n.º 7: depends on the reading. For contracted teachers, the «menção qualitativa de Muito Bom ou
+  Bom» in the last evaluation adds «1 valor à graduação dos candidatos». Excelente is not named.
+  - The two mentions are the only ones that count: read literally, an Excelente gets less than a Bom
+    (`art48_n7_excelente_gets_less`). Contracted teachers are evaluated (42 n.º 6) on the same scale
+    (46 n.º 3), and 48 n.º 1 e) (no bonus for Excelente / Muito Bom in the concurso) applies only to
+    «docentes da carreira», so no other number gives them the value.
+  - Excelente, which is above Muito Bom in 46 n.º 3, is covered a fortiori: it also adds 1 valor. No
+    defect. No theorem encodes this reading.
 
 ## Left out
 * 22 n.º 5 (verification "nos termos da lei geral"), 27 n.os 1 and 3, 31 n.os 5, 7, 8, 32 procedure, 37 n.os 7, 9
@@ -441,7 +444,9 @@ last evaluation get 1 valor added to their graduation in the next competition. -
 def art48_graduationBonus (m : Mencao) : Nat :=
   if m = .muitoBom ∨ m = .bom then 1 else 0
 
-/-- Finding: read literally, Excelente gets no bonus while Bom gets 1 valor. -/
+/-- Finding that depends on the reading: if 48 n.º 7 covers only the two mentions that it names,
+Excelente gets no bonus while Bom gets 1 valor. If Excelente is covered a fortiori, there is no
+defect. -/
 theorem art48_n7_excelente_gets_less :
     art48_graduationBonus .excelente < art48_graduationBonus .bom := by decide
 
