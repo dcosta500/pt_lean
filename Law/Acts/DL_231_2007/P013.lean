@@ -34,13 +34,17 @@ import Law.Common
   force of "o presente diploma" (the republished regime); they are encoded with the same parameter.
 
 ## Findings
-* Art. 49 n.º 7-10 (framework agreements): an ordinary agreement may exceed five years with only the
-  justification of n.º 8 and no upper limit, while agreements on specialised infrastructure with substantial
-  long-term investment — the case meant to justify the longest terms — are capped at 15 years and may exceed it
-  only "em circunstâncias excepcionais". Theorem `ordinary_agreement_beyond_specialised_cap`. Depends on reading
-  n.º 9-10 as applying only to specialised infrastructure (as written) and not as an implicit general ceiling.
+None.
 
 ## Notes (not findings)
+* Art. 49 n.º 7-10 (framework agreements): in this text an ordinary agreement may exceed five years
+  with only the justification of n.º 8 and no upper limit, while the ones on specialised
+  infrastructure are capped at 15 years, save «em circunstâncias excepcionais»
+  (`ordinary_agreement_beyond_specialised_cap`). It was listed as a finding and is withdrawn,
+  because the article is no longer in force: the anexo republishes DL 270/2003 (decreto art. 11),
+  and DL 217/2015 art. 65 a) revoked «os artigos 5.º a 63.º, 67.º a 73.º e 76.º» of that act. The DB
+  gives art. 49 of DL 270/2003 as revoked from 2015-10-08. The same rule revoked the other articles
+  of the anexo in this batch, except part of art. 3.
 * Art. 18 n.º 3 allows, "só em casos devidamente justificados", communication "dentro de um prazo mais curto ou
   apenas após a verificação do facto". Since n.º 2 already counts the 5 working days after the fact, a shorter
   term is never a relaxation (theorem `shorter_term_never_relaxes`) and the exception grants nothing; the
@@ -457,8 +461,9 @@ def frameworkDurationLawful (years : Nat) (f : FrameworkFacts) : Bool :=
   else
     years == 5 || (f.specificCaseAccepted && (decide (years ≤ 5) || f.longerJustified))
 
-/-- Finding: a 20-year agreement on ordinary infrastructure is lawful with only the n.º 8 justification,
-while the same term on specialised infrastructure needs exceptional circumstances. -/
+/-- Not a finding, because DL 217/2015 art. 65 a) revoked this article. In this text, a 20-year
+agreement on ordinary infrastructure is lawful with only the n.º 8 justification, while the same
+term on specialised infrastructure needs exceptional circumstances. -/
 theorem ordinary_agreement_beyond_specialised_cap :
     frameworkDurationLawful 20 ⟨true, true, false, false⟩ = true ∧
     frameworkDurationLawful 20 ⟨true, true, true, false⟩ = false := by

@@ -39,12 +39,16 @@ renewal regime for doctoral candidates, provas públicas after 15 years, 60-minu
 * Values from the Estatuto or other acts (provisional-appointment length, Estatuto experimental periods) are inputs.
 
 ## Findings
-* Arts. 6 n.os 3/4/6 and 7 n.os 6/7: the seniority thresholds are "há mais de 10 anos" and "ainda não tenham
-  completado 10 anos". A doctor equiparado / assistente whose 10th anniversary of full-time service falls exactly
-  on the reference date meets neither, and stays on the fixed-term contract of n.º 1 / n.º 2, while colleagues
-  with one day less or one day more get an indefinite contract (`art6_ten_year_gap`, `art6_not_monotone`,
-  `art7_ten_year_gap`). Under the whole-years reading (seniority counted in completed years) the gap is the
-  whole 11th year (`art6Years_gap_iff`). Depends on reading "mais de" as strict and "completado" as ≥.
+* Arts. 6 n.os 3/4/6 and 7 n.os 6/7: depends on the reading. The thresholds are «há mais de 10 anos»
+  and «ainda não tenham completado 10 anos de serviço docente nesse regime».
+  - The ten years are complete on the 10th anniversary, and «mais de» asks for one day more: a
+    doctor whose anniversary is the reference date meets neither, and stays on the fixed-term
+    contract of n.º 1 / n.º 2, while one day less or one day more gives an indefinite contract
+    (`art6_ten_year_gap`, `art6_not_monotone`, `art7_ten_year_gap`). If the service is counted in
+    completed years, the gap is the whole 11th year (`art6Years_gap_iff`).
+  - The ten years end only «às 24 horas» of the anniversary (Código Civil art. 279 c)): on that day
+    they are not yet complete, n.º 6 (art. 7 n.º 7) applies, and from the next day the service is
+    «há mais de 10 anos». No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 5 n.º 4 c) sends adjuntos at the end of the experimental period to "n.º 1 do artigo 10.º-A" of the
@@ -214,8 +218,10 @@ def art6Transition (c : Category) (doctor fullTime : Bool) (start ref : Date) : 
 theorem lt_irrefl_date (d : Date) : ¬ (d < d) := Nat.lt_irrefl d.key
 theorem le_refl_date (d : Date) : d ≤ d := Nat.le_refl d.key
 
-/-- Finding: a doctor equiparado a coordenador / adjunto whose 10th anniversary falls exactly on the reference
-date is covered by neither n.º 3/4 nor n.º 6 and stays on the fixed-term contract. -/
+/-- Finding that depends on the reading: if the ten years are complete on the anniversary itself, a
+doctor equiparado a coordenador / adjunto whose 10th anniversary is the reference date is under
+neither n.º 3/4 nor n.º 6 and stays on the fixed-term contract. If they end only at the end of that
+day, n.º 6 applies and there is no defect. -/
 theorem art6_ten_year_gap (s : Date) (c : Category) (hc : c ≠ .assistente) :
     art6Transition c true true s (addYears s 10) = .fixedTerm := by
   have h1 : moreThanYears s (addYears s 10) 10 = false := by
@@ -224,7 +230,8 @@ theorem art6_ten_year_gap (s : Date) (c : Category) (hc : c ≠ .assistente) :
     simp [completedYears, le_refl_date]
   cases c <;> simp [art6Transition, h1, h2] at *
 
-/-- The art. 6 outcome is not monotone in seniority (concrete witness, start 1999-09-01). -/
+/-- Under the same reading, the art. 6 outcome is not monotone in seniority (concrete witness, start
+1999-09-01). -/
 theorem art6_not_monotone :
     (art6Transition .adjunto true true ⟨1999, 9, 1⟩ ⟨2009, 8, 31⟩).isIndefinite = true ∧
     (art6Transition .adjunto true true ⟨1999, 9, 1⟩ ⟨2009, 9, 1⟩).isIndefinite = false ∧
@@ -344,7 +351,7 @@ def art7ExclusiveDedication (otherRequirements : Bool) (today contractEnd : Date
 /-- Source: DL 207/2009 [decreto] art. 7 n.º 1 (vigor 2010-05-14). The assistente category survives while it has holders who transited into it. -/
 def assistenteCategorySubsists (holders : Nat) : Bool := holders > 0
 
-/-- Finding (same gap in art. 7 n.os 6-7). -/
+/-- The same finding, which depends on the same reading, in art. 7 n.os 6-7. -/
 theorem art7_ten_year_gap (s : Date) : art7Transition true true s (addYears s 10) = .fixedTerm := by
   have h1 : moreThanYears s (addYears s 10) 10 = false := by
     simp [moreThanYears, lt_irrefl_date]

@@ -64,9 +64,11 @@ import Law.Prazos.Counting
     break art. 11-B;
   - art. 11-B n.º 6, later and special, replaces the deadline of art. 13 n.º 3 for the accounts. No
     defect.
-* `art61_n5_no_addressees`: art. 61 n.º 5 binds "As entidades referidas no número anterior", but n.º 4 reads
-  "(Revogado.)" in the DB text. Read literally the annual disclosure of efficiency and losses binds nobody; the
-  intended addressees are presumably the water suppliers of n.º 3 (`Art61N5Reading.previousNonRevoked`).
+* `art61_n5_no_addressees`: art. 61 n.º 5 binds «As entidades referidas no número anterior», but
+  n.º 4 is «(Revogado.)». Only the reference to a revoked number is claimed. That nobody has to
+  publish the efficiency and the losses each year is not claimed: «devem, igualmente, assegurar a
+  divulgação anual» ties n.º 5 to the duty of n.º 3, and so to the «entidades gestoras do serviço de
+  abastecimento de água» (`Art61N5Reading.previousNonRevoked`).
 
 ## Left out
 Purely descriptive lists of contract content and duties (art. 8 n.ºs 1-2, 4; art. 11 n.ºs 2-4, 9; art. 20 n.ºs 1, 3, 4,
@@ -577,7 +579,9 @@ def art61_n5_bound : Art61N5Reading → (waterSupplier : Bool) → Bool
   | .literal, _ => false
   | .previousNonRevoked, w => w
 
-/-- FINDING: read literally, art. 61 n.º 5 binds no entity at all. -/
+/-- Finding (reference to a revoked number only): to the letter, n.º 5 points to no entity. That
+nobody is bound is not claimed: «igualmente» ties it to the water suppliers of n.º 3, as in
+`previousNonRevoked`. -/
 theorem art61_n5_no_addressees : ∀ w, art61_n5_bound .literal w = false ∧ art61_n5_bound .previousNonRevoked true = true := by
   intro w; exact ⟨rfl, rfl⟩
 
