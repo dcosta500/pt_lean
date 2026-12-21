@@ -50,11 +50,16 @@ import Law.Common
   exact in units of 1/(100000·365) cent.
 
 ## Findings
-* Art. 28 n.ºs 4-5 versus art. 41 n.ºs 4 a) and 6: a false declaration made in a chapter III candidatura bars the
-  candidate from "qualquer programa de apoio à habitação promovido pela Região" for three years if it is caught
-  before the decision (exclusion), but only from "o presente programa de incentivo ao arrendamento" if it is caught
-  after the award (cessation). Chapter II (art. 18 n.ºs 3-4) covers both cases with the wide ban, so the later
-  detection of the same fraud in chapter III yields the milder sanction: `ch3_false_declaration_ban_gap`.
+* `ch3_false_declaration_ban_gap`: depends on the reading. A false declaration made in a chapter III
+  candidatura bars the candidate for three years from «qualquer programa de apoio à habitação
+  promovido pela Região Autónoma dos Açores» if it is caught before the decision (exclusion, art. 28
+  n.ºs 4-5), but only from the «presente programa de incentivo ao arrendamento» if it is caught
+  after the award (cessation, art. 41 n.ºs 4 a) and 6).
+  - The same fraud should have the same consequence, as in chapter II, where art. 18 n.ºs 3-4 gives
+    both cases the wide ban: in chapter III the later detection yields the narrower ban.
+  - The two articles govern different moments, and after the award art. 41 n.º 5 adds the repayment
+    with interest, «sem prejuízo de outras sanções legalmente aplicáveis ao caso»: the narrower ban
+    is an option of the law. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 6 n.º 5 b): a single person is "jovem" only below 35, while a couple counts if each is at most 35
@@ -383,9 +388,11 @@ def ch3FraudBan (d : Detection) (decision app : Date) (p : Programme) : Bool :=
   | .beforeDecision => art28FraudBan decision app p
   | .afterAward => art41FraudBan decision app p
 
-/-- Finding: the same false declaration in a chapter III candidatura, sanctioned one year later, bars a chapter II
-application if detected before the decision but not if detected after the award. In chapter II both cases get the
-wide ban. -/
+/-- Finding that depends on the reading: the same false declaration in a chapter III candidatura,
+sanctioned one year later, bars a chapter II application if detected before the decision but not if
+detected after the award; in chapter II both cases get the wide ban. It is a defect if the same
+fraud should have the same consequence, and an option of the law if the two moments have rules of
+their own (after the award there is also the repayment of art. 41 n.º 5). -/
 theorem ch3_false_declaration_ban_gap :
     ch3FraudBan .beforeDecision ⟨2024, 1, 10⟩ ⟨2025, 1, 10⟩ .ch2Social = true ∧
     ch3FraudBan .afterAward ⟨2024, 1, 10⟩ ⟨2025, 1, 10⟩ .ch2Social = false ∧

@@ -45,11 +45,17 @@ import Law.Coimas.Frames
   respetivamente" is read literally: the same frame for both.
 
 ## Findings
-* 35 d)/e): the absolute prohibitions of art. 33 n.º 1 (dumping scrap, waste in a park) carry, for a legal
-  person, a lower frame (3 000 to 30 000 euro) than the merely conditional prohibitions of art. 33 n.º 2
-  (5 000 to 50 000 euro), both in minimum and maximum: `legal_person_inversion_33`. For natural persons the order
-  is the expected one (`natural_person_order_33`). Depends on reading d)'s single frame literally (the
-  "respetivamente" suggests a second, legal-person frame was dropped).
+* `legal_person_inversion_33`: depends on the reading. Art. 35 n.º 1 d) punishes the breach of the
+  absolute prohibitions of art. 33 n.º 1 (dumping scrap, waste in a park) with «De (euro) 3000 a
+  (euro) 30 000 [...] conforme seja praticada por pessoa singular ou coletiva, respetivamente», one
+  frame where the other alíneas give two.
+  - The single frame applies to both: for a legal person the absolute prohibitions carry a lower
+    frame (3 000 to 30 000 euro) than the merely conditional ones of art. 33 n.º 2 (5 000 to 50 000
+    euro, e)), both in minimum and maximum. For natural persons the order is the expected one
+    (`natural_person_order_33`).
+  - "Respetivamente" means two frames, and the one for legal persons was dropped from the text: the
+    text then gives no legal-person frame to compare, and there is no inversion. No theorem encodes
+    this reading.
 
 ## Notes (not findings)
 * 24 n.º 4 excuses late communication for the loss of rights ("Salvo motivo justificado"), while art. 35 b)
@@ -345,8 +351,10 @@ theorem frames_wellformed (o : Offence) (p : Person) (r : Bool) :
     (frameApplicable o p r).lo ≤ (frameApplicable o p r).hi := by
   cases o <;> cases p <;> cases r <;> decide
 
-/-- Finding: for a legal person, the absolute prohibitions of art. 33 n.º 1 carry a lower minimum and a lower
-maximum than the conditional prohibitions of art. 33 n.º 2. -/
+/-- Finding that depends on the reading: if the single frame of art. 35 n.º 1 d) applies to both
+types of offender, for a legal person the absolute prohibitions of art. 33 n.º 1 carry a lower
+minimum and a lower maximum than the conditional prohibitions of art. 33 n.º 2. If a second frame
+was dropped from the text ("respetivamente"), there is no inversion. -/
 theorem legal_person_inversion_33 :
     (frame35 .art33n1 .legal).lo < (frame35 .art33n2 .legal).lo ∧
     (frame35 .art33n1 .legal).hi < (frame35 .art33n2 .legal).hi := by decide

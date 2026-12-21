@@ -57,13 +57,17 @@ import Law.Common
 * Art. 38 n.º 1 c) names the "Secretário Regional da Educação e Recursos Humanos" (department name of 2013).
 
 ## Findings
-* Art. 32 n.º 4 credits preventive-suspension days only against the art. 28 n.º 2 c) suspension (4–12 dias
-  úteis). If a procedure ends with the lighter suspension "até 3 dias úteis" (b), nothing is credited: the pupil
-  serves the preventive days and then the whole measure, while art. 16 m) justifies only the preventive days that
-  exceed the measure. A pupil preventively suspended for p ≥ 4 days spends more days out of school with a b)
-  suspension (p + d) than with the minimum c) suspension (p) (`art32_lighter_measure_more_days_out`).
-  Depends on reading n.º 4 as exhaustive and on an art. 30 procedure being able to end in measure b) (art. 30
-  n.º 9 d) lets the report propose any "medida disciplinar sancionatória aplicável").
+* `art32_lighter_measure_more_days_out`: depends on the reading. Art. 32 n.º 4 credits
+  preventive-suspension days against the «medida disciplinar sancionatória prevista na alínea c) do
+  nº 2 do artigo 28º» (4–12 dias úteis). Art. 16 n.º 1 m) justifies only the preventive days that
+  exceed the measure.
+  - N.º 4 is exhaustive, and an art. 30 procedure can end in the lighter suspension "até 3 dias
+    úteis" (b), because the report proposes any «medida disciplinar sancionatória aplicável» (art.
+    30 n.º 9 d)): nothing is credited, and a pupil preventively suspended for p ≥ 4 days spends more
+    days out of school with a b) suspension (p + d) than with the minimum c) suspension (p).
+  - The deduction covers any suspension that ends the procedure; or the procedure does not end in
+    b), because art. 30 n.º 1 opens it for the measures «previstas nas alíneas c), d) e e)» and the
+    school head applies b) under art. 28 n.º 4. No defect. No theorem encodes these readings.
 
 ## Left out
 Art. 8 n.os 1–4, art. 16 n.os 3, 5, 6, art. 18 n.os 4–5, art. 20 n.os 2, 3, 6, 9, art. 21 n.os 6–8,
@@ -670,8 +674,10 @@ theorem art30_34_max_duration (t : Timeline) (dre : Bool)
     t.decision ≤ t.knowledge + (if dre then 18 else 13) := by
   cases dre <;> simp [art30OnTime, art34OnTime] at h1 h2 <;> simp <;> omega
 
-/-- Art. 32 n.º 4 + art. 16 m) (finding): with p ≥ 4 preventive days, the lighter suspension "até 3 dias úteis"
-keeps the pupil out of school longer than the minimum 4-day suspension of art. 28 n.º 2 c). -/
+/-- Finding that depends on the reading: if art. 32 n.º 4 credits only the art. 28 n.º 2 c)
+suspension and an art. 30 procedure can end in b), then with p ≥ 4 preventive days the lighter
+suspension "até 3 dias úteis" keeps the pupil out of school longer than the minimum 4-day suspension
+of c). If the deduction covers b) too, or the procedure cannot end in b), there is no defect. -/
 theorem art32_lighter_measure_more_days_out (p d : Nat) (hp : 4 ≤ p) (hp' : p ≤ 10) (hd : 1 ≤ d) (hd3 : d ≤ 3) :
     daysOutOfSchool .suspLonga p 4 < daysOutOfSchool .suspCurta p d ∧
     preventiveDaysOk p = true ∧ validDays .suspCurta d = true ∧ validDays .suspLonga 4 = true := by

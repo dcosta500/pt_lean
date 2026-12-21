@@ -43,21 +43,28 @@ import Law.Common
   default exception to the lapse at the fixed term.
 
 ## Findings
-* 128 n.º 5: «O disposto no número anterior não se aplica quando a ausência de transmissão do prédio resulte ... do
-  incumprimento dos deveres urbanísticos, por parte do proprietário». The "número anterior" is n.º 4 (5-year default
-  lapse). The lapse at a term fixed in the plan is in n.º 3 («findo o qual essa reserva caduca») and is not covered,
-  so a reserve with a fixed term lapses even when the owner caused the non-transfer, while one without a term does
-  not (`fixed_term_lapses_despite_owner_default`). Nationally (DL 80/2015 art. 154 n.º 6, which excludes n.º 5
-  covering both terms; Lei 31/2014 art. 18 n.º 1) the exception covers the fixed term too
-  (`regional_differs_from_national_iff`). Depends on reading "número anterior" literally as n.º 4.
+* `fixed_term_lapses_despite_owner_default`: depends on the reading. Art. 128 n.º 5: «O disposto no
+  número anterior não se aplica quando a ausência de transmissão do prédio resulte [...] do
+  incumprimento dos deveres urbanísticos, por parte do proprietário». N.º 4 has the 5-year default
+  lapse; the lapse at a term fixed in the plan is in n.º 3 («findo o qual essa reserva caduca»).
+  - "Número anterior" is only n.º 4: a reserve with a fixed term lapses even when the owner caused
+    the non-transfer, while one without a term does not. Nationally the exception covers the fixed
+    term too (DL 80/2015 art. 154 n.º 6, which excludes n.º 5, on both terms); the two rules differ
+    exactly in that case (`regional_differs_from_national_iff`).
+  - N.º 5 is read with n.º 3 and with the Lei de Bases, under which the reserve lapses «desde que o
+    atraso não seja imputável à falta de iniciativa do proprietário ou ao incumprimento dos
+    respetivos ónus ou deveres urbanísticos» (Lei 31/2014 art. 18 n.º 1): the owner's default also
+    stops the lapse at a fixed term. No defect. `nationalReserveLapsed` gives the same result.
 
 ## Notes
 * 168 n.º 6: «A partir da data estabelecida no n.º 2» read literally includes 2027-12-31, the last day of the n.º 2
   deadline: on that day a municipality still within the deadline is already subject to suspension
   (`n6_bites_on_deadline_day`). A one-day drafting overlap, not a finding.
 * 167 n.º 9: the deadline 2025-07-31 has passed at the DB snapshot; the article attaches no consequence to missing it.
-* 107 n.º 3 (registration of orders) and 159 n.º 3, 164 n.º 3, 167 n.ºs 1-5, 7, 8 are organisational or descriptive
-  and are not modelled beyond the docstrings.
+
+## Left out
+* 107 n.º 3 (registration of orders) and 159 n.º 3, 164 n.º 3, 167 n.ºs 1-5, 7, 8 are organisational
+  or descriptive and are not modelled beyond the docstrings.
 -/
 
 namespace Law.Acts.DLR_18_2017_M.P014
@@ -222,13 +229,15 @@ def nationalReserveLapsed (fixedTerm : Option Date) (planInForce : Date) (acquir
     (today : Date) : Bool :=
   !acquired && decide (reserveLapseDate fixedTerm planInForce ≤ today) && !ownerDefault
 
-/-- Finding: with a fixed term, the regional reserve lapses although the owner caused the non-transfer. -/
+/-- Finding that depends on the reading: if "número anterior" in art. 128 n.º 5 is only n.º 4, the
+regional reserve with a fixed term lapses although the owner caused the non-transfer. If n.º 5 is
+read with n.º 3 and Lei 31/2014 art. 18 n.º 1, it does not lapse, and there is no defect. -/
 theorem fixed_term_lapses_despite_owner_default :
     reserveLapsed (some ⟨2025, 1, 1⟩) ⟨2020, 1, 1⟩ false true ⟨2026, 1, 1⟩ = true ∧
     reserveLapsed none ⟨2020, 1, 1⟩ false true ⟨2026, 1, 1⟩ = false := by decide
 
-/-- The regional and national rules differ exactly when a term is fixed, the owner is in default, the term has
-passed and the land was not acquired. -/
+/-- With art. 128 n.º 5 read as covering only n.º 4, the regional and national rules differ exactly
+when a term is fixed, the owner is in default, the term has passed and the land was not acquired. -/
 theorem regional_differs_from_national_iff (f : Option Date) (p : Date) (a o : Bool) (t : Date) :
     reserveLapsed f p a o t ≠ nationalReserveLapsed f p a o t ↔
       (f.isSome = true ∧ o = true ∧ a = false ∧ reserveLapseDate f p ≤ t) := by

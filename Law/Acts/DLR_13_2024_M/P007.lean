@@ -32,11 +32,15 @@ import Law.Common
   formalized is the floor at the 1.ª posição.
 
 ## Findings
-* `deadline_can_lapse_before_despacho`: art. 24 n.º 6 b) caps the monthly filing deadline at "a data fixada no
-  despacho previsto no n.º 6 do artigo 25.º para a transição", while art. 25 n.º 10 lets that despacho take effect up
-  to 45 days before it is issued. If the transition date fixed is that earlier effective date, the filing deadline for
-  charges of the month before can expire before the despacho that fixes it exists. Depends on reading the transition
-  date fixed in the despacho as (possibly) its retroactive effective date.
+* `deadline_can_lapse_before_despacho`: depends on the reading. Art. 24 n.º 6 b) caps the monthly
+  filing deadline at the «data fixada no despacho previsto no n.º 6 do artigo 25.º para a
+  transição», while art. 25 n.º 10 lets that despacho «reportar a sua eficácia a momento anterior ao
+  da sua emissão», by at most 45 days. No rule says whether the two dates are the same.
+  - The transition date fixed in the despacho is its retroactive effective date: the filing deadline
+    for charges of the month before can expire before the despacho that fixes it exists.
+  - The despacho fixes a transition date of its own, not earlier than its issue, and the retroactive
+    effect only serves «salvaguardar a atualidade da informação financeira» (art. 25 n.º 10): the
+    deadline does not expire before the despacho exists. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
 * Art. 8 n.º 2 says renewal is "nos termos estabelecidos no n.º 4", but renewal is regulated in n.º 3 (n.º 4 is the
@@ -220,9 +224,11 @@ def maxRetroDays : Nat := 45
 def retroAllowed (issued effective : Date) : Bool :=
   decide (issued.toDays ≤ effective.toDays + maxRetroDays)
 
-/-- Finding: with a despacho issued 2026-12-31 that takes effect (and fixes the transition) 45 days earlier, on
-2026-11-16, the filing deadline for October 2026 charges under art. 24 n.º 6 b) is 2026-11-16, already past when the
-despacho fixing it is issued. -/
+/-- Finding that depends on the reading: if the transition date is the retroactive effective date of
+the despacho, a despacho issued 2026-12-31 that takes effect 45 days earlier, on 2026-11-16, makes
+2026-11-16 the filing deadline for October 2026 charges under art. 24 n.º 6 b), already past when
+the despacho is issued. If it fixes a transition date not earlier than its issue, there is no
+defect. -/
 theorem deadline_can_lapse_before_despacho :
     let issued : Date := ⟨2026, 12, 31⟩
     let transition : Date := ⟨2026, 11, 16⟩

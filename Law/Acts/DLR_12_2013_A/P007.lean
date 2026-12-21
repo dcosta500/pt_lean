@@ -74,11 +74,16 @@ limits, school-activity exemptions, absences, disciplinary measures and procedur
   aged exactly 25 is barred and cannot be authorised, while one aged 26 can
   (`professional_gap_at_25`). Under a continuous reading of age the gap shrinks to the 25th
   birthday itself.
-* Art. 41: suspension requires "idade não inferior a 10 anos" (n.º 3) and transfer "idade igual ou
-  superior a 10 anos" (n.º 8), but expulsion (n.os 9–10), the gravest measure, carries no age floor
-  anywhere in the act (searched: "expulsão" appears only in arts. 41 and 48). A pupil under 10 can
-  thus be expelled but not suspended or transferred (`expulsion_no_age_floor`). Depends on the
-  reading that the floors of n.os 3 and 8 are specific to those measures.
+* `expulsion_no_age_floor`: depends on the reading. Art. 41 asks for «idade não inferior a 10 anos»
+  for suspension (n.º 3) and «idade igual ou superior a 10 anos» for transfer (n.º 8), but expulsion
+  (n.os 9–10), the gravest measure, carries no age floor anywhere in the act (searched: "expulsão"
+  appears only in arts. 41 and 48). N.º 10 defines expulsion as «proibição do acesso ao espaço
+  escolar» and «retenção do aluno, desde que não abrangido pela escolaridade obrigatória».
+  - The proviso of n.º 10 limits only the retention, and the floors of n.os 3 and 8 are specific to
+    those measures: a pupil under 10 can be expelled but not suspended or transferred.
+  - The proviso limits the expulsion itself to pupils who are no longer in compulsory schooling. If
+    pupils under 10 are always in it, no age floor is needed. No defect. No theorem encodes this
+    reading.
 
 ## Notes (not findings)
 * Art. 8 n.º 10 opens "Sem prejuízo do previsto no n.º 5" although it derogates from n.º 5.
@@ -396,7 +401,9 @@ theorem suspension_bands_partition (d : Nat) (h : sanctionWellFormed (.suspensio
     (4 ≤ d ∧ requiresProcedure (.suspension d) = true) := by
   simp [sanctionWellFormed, requiresProcedure] at *; omega
 
-/-- Finding: a pupil under 10 can be expelled but neither suspended nor transferred. -/
+/-- Finding that depends on the reading: if the proviso of art. 41 n.º 10 («desde que não abrangido
+pela escolaridade obrigatória») limits only the retention, a pupil under 10 can be expelled but
+neither suspended nor transferred. If it limits the expulsion itself, no age floor is needed. -/
 theorem expulsion_no_age_floor (age : Nat) (h : age < 10) (c a : Bool) (d : Nat) :
     sanctionAgeEligible .expulsion age c a = true ∧
     sanctionAgeEligible (.suspension d) age c a = false ∧

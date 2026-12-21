@@ -30,11 +30,16 @@ return), 11 (coima frames), 13 (40 % / 60 % split of coimas), 16 (entry into for
   art. 4 (n.º 1 abate or n.º 2 eutanásia) with the formalities of n.º 3.
 
 ## Findings
-* `art6C_literal_deadline_before_article` / `art6C_readings_differ`: art. 6-C (added in 2023) gives breeders
-  90 days "a contar da data da publicação do presente diploma". Read literally, "presente diploma" is DLR 12/2016/A
-  (published 2016-07-08), so the deadline (2016-10-06) expired almost seven years before the article came into
-  force: every unregistered commercial breeder was in breach — coima of at least 3 000 € under art. 11 n.º 2 d) —
-  from 2023-05-15, with no grace period. Read as the amending act (2023-04-14) the deadline is 2023-07-13.
+* `art6C_literal_deadline_before_article` / `art6C_readings_differ`: depends on the reading. Art.
+  6-C (added in 2023) gives breeders 90 days «a contar da data da publicação do presente diploma».
+  The act does not say which publication that is. DLR 13/2023/A, which added the article, is not in
+  the DB, so its transitional rules were not read.
+  - "Presente diploma" is DLR 12/2016/A (published 2016-07-08), where the article now stands: the
+    deadline (2016-10-06) expired more than six years before the article came into force, and every
+    unregistered commercial breeder was in breach (coima of at least 3 000 € under art. 11 n.º 2 d))
+    from 2023-05-15, with no grace period.
+  - "Presente diploma" is the amending act (published 2023-04-14): the deadline is 2023-07-13, after
+    the entry into force. No defect.
 
 ## Notes (not findings)
 * Art. 11: for natural persons the n.º 2 frame (record-keeping, treatment, programme, registration: 3 000–4 740 €)
@@ -54,7 +59,9 @@ return), 11 (coima frames), 13 (40 % / 60 % split of coimas), 16 (entry into for
   DLR 12/2016/A it would date the application of arts. 3, 4 and 11 n.º 1 before the act's own entry into force
   (`art16_literal_n2_before_entry`); read as DLR 6/2021/A it is 2021-05-29. Both dates are past.
 * Art. 8 n.ºs 6–7 are tied to 2023–2024 (spent); the rest of art. 8 is permanent, so the article is formalized.
-* Left out: art. 6 n.ºs 2, 5, 7, 8 and art. 7 n.º 4 beyond the mark rule (descriptive / database integration).
+
+## Left out
+* Art. 6 n.ºs 2, 5, 7, 8 and art. 7 n.º 4 beyond the mark rule (descriptive / database integration).
 -/
 
 namespace Law.Acts.DLR_12_2016_A.P007
@@ -190,13 +197,16 @@ def breederInBreach (presenteDiplomaPub today : Date) (commercialBreeder registe
   commercialBreeder && !registered && decide (art6CInForce ≤ today) &&
   decide (art6CDeadline presenteDiplomaPub < today)
 
-/-- FINDING. Literal reading: the 90-day deadline ended on 2016-10-06, before art. 6-C existed. -/
+/-- Finding that depends on the reading: if "presente diploma" is DLR 12/2016/A, the 90-day deadline
+ended on 2016-10-06, before art. 6-C existed. If it is the amending act, there is no defect
+(`art6C_readings_differ`). -/
 theorem art6C_literal_deadline_before_article :
     art6CDeadline pubOriginal = ⟨2016, 10, 6⟩ ∧ art6CDeadline pubOriginal < art6CInForce := by
   decide +kernel
 
-/-- FINDING. On the very day art. 6-C enters into force, an unregistered breeder is already in breach under the
-literal reading, but not under the amending-act reading (deadline 2023-07-13). -/
+/-- The two readings of art. 6-C: on the very day it enters into force, an unregistered breeder is
+already in breach if "presente diploma" is DLR 12/2016/A, but not if it is the amending act
+(deadline 2023-07-13). -/
 theorem art6C_readings_differ :
     breederInBreach pubOriginal art6CInForce true false = true ∧
     breederInBreach pubAmend2023 art6CInForce true false = false ∧
