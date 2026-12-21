@@ -57,13 +57,15 @@ import Law.Prazos.Counting
   is zero; n.º 4 keeps it non-negative.
 
 ## Findings
-* `closure_literal_gap`: art. 16 n.º 5 "No ano do encerramento do PEPAC, o último pedido de pagamento
-  deve ser submetido até seis meses antes da respetiva data de encerramento". Read literally (scope
-  limited to requests submitted in the calendar year of the closure), when the closure date falls
-  before June the six-month cut-off lies in the previous year, so a last request submitted in the
-  previous year after the cut-off (e.g. 31 December) escapes the rule, while one on 1 January of the
-  closure year is barred. Depends on reading "No ano do encerramento" as delimiting the scope rather
-  than as an introductory phrase (the purposive reading, `closureOkPurposive`, has no gap).
+* `closure_literal_gap` (depends on the reading): art. 16 n.º 5 «No ano do encerramento do PEPAC, o
+  último pedido de pagamento deve ser submetido até seis meses antes da respetiva data de
+  encerramento».
+  - If the opening words limit the rule to requests submitted in the calendar year of the closure
+    (`closureOkLiteral`), when the closure date falls before June the six-month cut-off lies in the
+    previous year, so a last request submitted in the previous year after the cut-off (e.g. 31
+    December) escapes the rule, while one on 1 January of the closure year is barred.
+  - If they are only introductory, the last request is always due six months before the closure,
+    whatever the year (`closureOkPurposive`), and the defect disappears.
 
 ## Notes / left out
 * art. 5 n.º 4 lists n.º 1 a), c), d) and n.º 2 a)–f), h) and n.º 3; n.º 5 covers exactly the two
@@ -374,8 +376,10 @@ def closureOkLiteral (closure s : Date) : Bool :=
 def closureCutoff (closure : Date) : Date := sixMonthsBefore closure
 def closureOkPurposive (closure s : Date) : Bool := decide (s ≤ closureCutoff closure)
 
-/-- Finding: under the literal reading, if the closure falls in January–May, a request on 31 December
-of the previous year (after the cut-off) is allowed while one on 1 January of the closure year is not. -/
+/-- Finding (depends on the reading): if n.º 5 covers only requests submitted in the closure year
+and the closure falls in January–May, a request on 31 December of the previous year (after the
+cut-off) is allowed while one on 1 January of the closure year is not. If the cut-off applies in any
+year (`closureOkPurposive`), both are barred. -/
 theorem closure_literal_gap (c : Date) (hy : 1 ≤ c.y) (hm : c.m < 6) :
     let s : Date := ⟨c.y - 1, 12, 31⟩
     closureOkLiteral c s = true ∧ closureOkPurposive c s = false ∧

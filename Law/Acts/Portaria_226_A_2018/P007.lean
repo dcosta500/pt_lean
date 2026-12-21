@@ -38,11 +38,15 @@ consensus of the conselho de turma), 36 (review of 3rd-period decisions: busines
   first day of the school year (a 29 February birthday is taken on 29 February of the target year, i.e. `Date` order).
 
 ## Findings
-* `n18_asymmetry`: art. 31 n.º 18 discards a classificação interna final below 10 only when it is "calculada nos
-  termos do n.º 12 e da alínea d) do n.º 17". N.º 12 computes a CAF (`(CF + PEA) / 2`), not a CIF; the CIF rule that
-  mirrors n.º 17 d) word for word is n.º 6 (fewer than eight weeks of classes in an exam subject). Read literally,
-  the same CIF below 10 is discarded from the CFD in the 17 d) case and kept in the n.º 6 case. Depends on reading
-  "n.º 12" as written (not as a slip for "n.º 6").
+* `n18_asymmetry` (depends on the reading): art. 31 n.º 18 discards a classificação interna final
+  below 10 when it is «calculada nos termos do n.º 12 e da alínea d) do n.º 17». N.º 12 computes a
+  CAF («CAF = (CF + PEA) / 2»), not a CIF; the CIF rule that mirrors n.º 17 d) is n.º 6 (fewer than
+  eight weeks of classes in an exam subject).
+  - If n.º 18 leaves out the CIF of n.º 6, which it does not name (`cifDiscarded`), the same CIF
+    below 10 is discarded from the CFD in the 17 d) case and kept in the n.º 6 case.
+  - If «n.º 12» also covers a CIF of n.º 6 that uses a CAF of n.º 12, that CIF is discarded too and
+    the defect disappears for it. If «n.º 12» were a slip for «n.º 6», it would disappear in every
+    case. No definition encodes these readings.
 
 ## Notes (not findings)
 * `caf12_rounding_matters`: art. 31 n.º 12 `CAF = (CF + PEA) / 2` states no rounding; with CF = 10, PEA = 9 the
@@ -372,13 +376,15 @@ theorem caf12_rounding_matters :
 inductive CifSource | n6 | n12 | n17d
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 226-A/2018 [decreto] art. 31 n.º 18 (vigor 1900-01-01). A CIF "calculada nos termos do n.º 12 e
-da alínea d) do n.º 17" below 10 is not considered for the CFD (literal reading: n.º 6 is not listed). -/
+/-- Source: Portaria 226-A/2018 [decreto] art. 31 n.º 18 (vigor 1900-01-01). A CIF «calculada nos
+termos do n.º 12 e da alínea d) do n.º 17» below 10 is not considered for the CFD. Reading used:
+the CIF of n.º 6, which n.º 18 does not name, stays out. -/
 def cifDiscarded (src : CifSource) (cifv : Nat) : Bool :=
   (src == .n12 || src == .n17d) && decide (cifv < 10)
 
-/-- Finding: the same inputs give the same CIF under n.º 6 and n.º 17 d), but a CIF below 10 is discarded from the
-CFD only in the 17 d) case. -/
+/-- Finding (depends on the reading): the same inputs give the same CIF under n.º 6 and n.º 17 d),
+but a CIF below 10 is discarded from the CFD only in the 17 d) case, if n.º 18 leaves out the CIF of
+n.º 6. If its «n.º 12» reaches that CIF, both are discarded. -/
 theorem n18_asymmetry (exam : Nat) (classified : List Nat) (h : cifShort exam classified < 10) :
     cifDiscarded .n17d (cifShort exam classified) = true ∧
     cifDiscarded .n6 (cifShort exam classified) = false := by

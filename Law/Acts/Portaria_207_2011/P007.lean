@@ -53,14 +53,20 @@ import Law.Common
   consistent with art. 7 n.º 5.
 
 ## Findings
-* Art. 26-A n.º 1 applies "o disposto na presente portaria" to national/regional procedures, and nothing in 26-A
-  displaces art. 25 n.º 2 ("Apenas podem ser recrutados os candidatos que obtenham classificação final igual ou
-  superior a 10 valores"). But the 26-A score is additive points, not a 0-20 grade: a candidate with no complete year
-  in the specialty (b) and no orientation of interns (c) can reach at most 9 valores even with an internship grade of
-  20 and every other item maxed, so can never be recruited (`no_years_no_orientation_never_recruitable`); a
-  candidate with internship 20 and 5 years still fails without other items (`internship20_five_years_fails`).
-  Depends on reading internship time as not being "exercício de funções na respetiva especialidade" and art. 25 n.º 2
-  as applying to 26-A procedures.
+* Art. 25 n.º 2 in the procedures of 26-A (`no_years_no_orientation_never_recruitable`,
+  `internship20_five_years_fails`; depends on the reading): «Apenas podem ser recrutados os
+  candidatos que obtenham classificação final igual ou superior a 10 valores, sem arredondamentos».
+  Art. 26-A n.º 1 applies the portaria to national/regional procedures «com as especificidades
+  previstas nos números seguintes». The 26-A score is a grade on the «escala classificativa de 0 a
+  20 valores» (n.º 5), the sum of the items of n.º 6.
+  - If the minimum of art. 25 n.º 2 applies to that score, a candidate with no complete year in the
+    specialty (b) and no orientation of interns (c) can reach at most 9 valores even with an
+    internship grade of 20 and every other item maxed, so can never be recruited; a candidate with
+    internship 20 and 5 years still fails without other items. This also reads internship time as
+    not being «Tempo de exercício de funções na respetiva especialidade».
+  - If the scoring of 26-A is one of those «especificidades» and displaces the minimum, those
+    candidates can be recruited and the defect disappears. No definition encodes that second
+    reading.
 
 ## Left out
 Art. 8 n.º 1 a)-e), art. 9 n.º 2-3, 5, art. 16 n.º 2 forms and the CPA hearing itself, art. 26-A n.º 4 assessor
@@ -462,8 +468,10 @@ theorem score26A_max_attained :
 theorem additive_degree_reading_exceeds_scale :
     score26A ⟨2000, 8, 6, true, true, 5, 7, true, .doutoramento, 4, 0⟩ + 50 = 2050 := by decide
 
-/-- Finding: art. 25 n.º 2 (10 valores) applied to the 26-A score. Without a complete year in the specialty and
-without orientation of interns, the score is at most 9 valores, so the candidate can never be recruited. -/
+/-- Finding (depends on the reading): without a complete year in the specialty and without
+orientation of interns, the 26-A score is at most 9 valores, so the candidate can never be recruited
+if the minimum of 10 of art. 25 n.º 2 applies to it. If the «especificidades» of 26-A displace that
+minimum, the candidate can be recruited. -/
 theorem no_years_no_orientation_never_recruitable (c : Curriculum) (b : Bars)
     (hg : c.internshipGrade ≤ 2000) (hy : c.completeYears = 0) (hi : c.internsOriented = 0) :
     score26A c ≤ 900 ∧ recruitable (score26A c * 100) b = false := by
@@ -474,7 +482,8 @@ theorem no_years_no_orientation_never_recruitable (c : Curriculum) (b : Bars)
   refine ⟨h9, ?_⟩
   simp [recruitable, passesThreshold]; omega
 
-/-- Internship grade 20 and five complete years, nothing else: 9 valores, not recruitable. -/
+/-- Internship grade 20 and five complete years, nothing else: 9 valores, not recruitable if the
+minimum of art. 25 n.º 2 applies to the 26-A score. -/
 theorem internship20_five_years_fails (b : Bars) :
     recruitable (score26A ⟨2000, 5, 0, false, false, 0, 0, false, .none, 0, 0⟩ * 100) b = false := by
   simp [recruitable, passesThreshold, score26A, itemA, itemI]

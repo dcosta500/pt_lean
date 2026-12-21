@@ -39,12 +39,17 @@ import Law.Prazos.Counting
 * 10 n.º 6: an aviso rate above 85 % is clamped (`aidRate`), and `avisoRateOk` states the bound.
 
 ## Findings
-* `literal_empties_later_requests`: 8 n.º 5, read literally («sendo apenas elegíveis as despesas
-  realizadas em data anterior à submissão da candidatura»), makes every expense of an art. 3 n.º 2
-  action incurred after submission ineligible, so no request after the first can contain eligible
-  expense; but 16 n.º 8 requires each later request to reach 10 % of the approved public expense
-  (`floor_unreachable_under_literal`). The coherent reading (`eligibleIntended`) restricts only the
-  pre-submission expenses to the first request within 60 days.
+* `literal_empties_later_requests`, `floor_unreachable_under_literal` (depends on the reading):
+  8 n.º 5 ends with «sendo apenas elegíveis as despesas realizadas em data anterior à submissão da
+  candidatura, apresentadas no primeiro pedido de pagamento».
+  - If that limits all the expenses of an art. 3 n.º 2 action (`eligibleLiteral`), every expense
+    incurred from the submission on is ineligible, so no request after the first can contain
+    eligible expense; but 16 n.º 8 requires each later request to reach 10 % of the approved public
+    expense.
+  - If it limits only the pre-submission expenses, which must come in the first request within 60
+    days (`eligibleIntended`), later requests can carry later expenses and the defect disappears.
+    16 n.º 8 fits this reading: it excepts from the 10 % the «primeiro pedido, relativo às despesas
+    realizadas em data anterior à submissão da candidatura».
 
 ## Notes (not findings)
 * `invoice_vs_payment_start`: 8 n.º 2 tests the payment date, 8 n.º 3 proves the start by the
@@ -57,8 +62,13 @@ import Law.Prazos.Counting
   passes although it is within six months of closure, while one on 2 Jan fails.
 * `last_balance_trap`: under 16 n.º 8, a remaining balance below 10 % of the approved public
   expense cannot be claimed in a separate request.
-* Left out: Anexo I (eligible expenses list), the obligations of DL 12/2023 art. 13 n.º 1 (an input),
-  the unit-cost tables (published with each aviso), the rate of default interest (21 n.º 2).
+
+## Left out
+* 8 n.º 1 (Anexo I, the list of eligible expenses), 9 n.º 5 (approval of the reports), 10 n.os 2 and
+  4 (form of support and unit-cost tables, set by each aviso), 13 n.º 1, 14 n.º 1, 16 n.º 1 and 17
+  n.os 3-5: competences and procedure, with nothing to compute.
+* The obligations of DL 12/2023 art. 13 n.º 1 (an input) and the rate of default interest (21
+  n.º 2).
 -/
 
 namespace Law.Acts.Portaria_142_2025.P007
@@ -131,8 +141,9 @@ theorem invoice_vs_payment_start :
     paidInWindow ⟨2023, 1, 10⟩ = true ∧
       evidenceOk .reimbursement ⟨2022, 12, 15⟩ ⟨2023, 1, 10⟩ false = false := by decide
 
-/-- FINDING: under the literal reading no expense incurred on or after submission is eligible,
-whereas the coherent reading admits it (subject to the aviso). -/
+/-- Finding (depends on the reading): if art. 8 n.º 5 limits all the expenses of the action, no
+expense incurred on or after submission is eligible. If it limits only the pre-submission ones,
+the later expense is eligible (subject to the aviso). -/
 theorem literal_empties_later_requests (r : Count) (C : Cal) (x : PreSub)
     (h : x.submission ≤ x.expense) :
     eligibleLiteral r C x = false ∧ eligibleIntended r C x = x.avisoOk := by
@@ -280,8 +291,9 @@ def requestFloorOk (unitOnly firstPreSub : Bool) (amount approvedPublic : Cents)
 PEPAC budget availability. -/
 def payable (claim available : Cents) : Cents := min claim available
 
-/-- FINDING (with art. 8 n.º 5 literal): a later request of an art. 3 n.º 2 action, which under the
-literal reading can contain no eligible expense, never meets the 10 % floor. -/
+/-- Finding (depends on the reading of art. 8 n.º 5): a later request with no eligible expense never
+meets the 10 % floor. That is every later request of an art. 3 n.º 2 action if n.º 5 limits all its
+expenses; if it limits only the pre-submission ones, later requests can carry eligible expense. -/
 theorem floor_unreachable_under_literal (approvedPublic : Cents) (h : 0 < approvedPublic) :
     requestFloorOk false false 0 approvedPublic = false := by
   unfold requestFloorOk Cents at *; simp; omega

@@ -45,13 +45,16 @@ import Law.Common
   defined elsewhere) are `Bool` inputs.
 
 ## Findings
-* 8 n.º 3: «Sempre que a embarcação ou navio não carregue ou descarregue quaisquer cargas (R = 0), ou não embarque
-  nem desembarque passageiros, ... é-lhe aplicada a tarifa de uso do porto nos termos do artigo 10.º». Read
-  literally (disjunction), every call without passenger movement, i.e. every pure cargo call, falls under art. 10,
-  which overlaps n.º 4 (0 < R < Kj, reduced tariff) and n.º 2 (R ≥ Kj, maximum tariff) and leaves them without
-  object for cargo ships: `art8_n3_literal_overlaps_n2_n4`. The conjunctive reading (no cargo and no passengers)
-  removes the overlap (`art8_n3_conjunctive_disjoint`) and is the one used in `tupNavioBranch`. Depends on reading
-  the second "ou" as an independent alternative.
+* 8 n.º 3 (`art8_n3_literal_overlaps_n2_n4`, `art8_n3_conjunctive_disjoint`; depends on the
+  reading): «Sempre que a embarcação ou navio não carregue ou descarregue quaisquer cargas (R = 0),
+  ou não embarque nem desembarque passageiros, ... é-lhe aplicada a tarifa de uso do porto nos
+  termos do artigo 10.º».
+  - If the second «ou» is an independent alternative (`n3Literal`), every call without passenger
+    movement, i.e. every pure cargo call, falls under art. 10, which overlaps n.º 4 (0 < R < Kj,
+    reduced tariff) and n.º 2 (R ≥ Kj, maximum tariff) and leaves them without object for cargo
+    ships.
+  - If n.º 3 asks for a call with neither cargo nor passengers (`n3Conjunctive`), there is no
+    overlap and the defect disappears. `tupNavioBranch` uses this reading.
 
 ## Notes (not findings)
 * Missing tables ("ver quadro/tabela/fórmula no documento original"): U1j, U2j/U3j, Kj (8 n.os 2, 4, 6), the
@@ -66,9 +69,16 @@ import Law.Common
   (`reefer_hour_cash_sale`, `minimum_supplies_invoiced`).
 * 11: cabotage (7,5 %) equals regular line + short distance (5 % + 2,5 %) (`art11_cabotage_ties`); in 14 the
   cabotage reduction never beats regular line alone (10 %) (`art14_cabotage_dominated`).
-* Left out: 5 n.os 1-4, 8 n.os 8-11, 10 n.º 7, 15 n.º 1, 16 n.º 3, 23 n.os 2, 4, 24 n.º 3, 25 n.º 8, 28 n.os 5-6,
-  31 n.os 1, 3, 32 n.º 1 (procedure / referrals with no decidable content); 11 n.º 5 retroactivity to the first
-  civil year of a line (needs the line's call history, left as the `regularLine` input).
+
+## Left out
+* 5 n.os 1-4, 7 n.º 1, 8 n.os 8-11, 10 n.º 7, 11 n.º 1, 15 n.º 1, 16 n.º 3, 22 n.º 2, 23 n.os 2, 4,
+  24 n.º 3, 25 n.os 1, 8, 28 n.os 5-6, 31 n.os 1, 3, 32 n.º 1 (procedure / referrals with no
+  decidable content).
+* 8 n.º 12, 10 n.os 3-4, 22 n.º 1, 23 n.º 1, 24 n.º 1 and 25 n.º 3: their formula or table is
+  missing.
+* 11 n.º 10 and 14 n.º 2 (tankers with segregated ballast: the reduced GT is the `gt` given).
+* 11 n.º 5 retroactivity to the first civil year of a line (needs the line's call history, left as
+  the `regularLine` input).
 -/
 
 namespace Law.Acts.Portaria_1463_2002.P007
@@ -172,7 +182,9 @@ def passengerParamsOk (p : Art8Params) : Prop := p.u1 = p.u2
 /-- Source: Portaria 1463/2002 [corpo] art. 8 n.º 7 (vigor 1900-01-01). Share of the total TUP/navio for a taxpayer who moved `t` of `total` tonnes, as numerator over `total` (exact pro rata). -/
 def apportionNumerator (tup : Q4) (t : Nat) : Int := tup * t
 
-/-- Finding: on the literal reading, n.º 3 overlaps n.º 4 and n.º 2 for cargo calls without passengers. -/
+/-- Finding (depends on the reading): if the second «ou» of n.º 3 is an independent alternative,
+n.º 3 overlaps n.º 4 and n.º 2 for cargo calls without passengers. If n.º 3 asks for neither cargo
+nor passengers, there is no overlap (`art8_n3_conjunctive_disjoint`). -/
 theorem art8_n3_literal_overlaps_n2_n4 :
     ∃ p c, n3Literal c = true ∧ n4Applies p c = true ∧
     ∃ c', n3Literal c' = true ∧ n2Applies p c' = true ∧ c'.qt > 0 := by

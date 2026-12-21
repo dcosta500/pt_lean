@@ -39,11 +39,13 @@ Triaged: none (empty triage file).
   under the general rules (input).
 
 ## Findings
-* Art. 20 n.º 5: the formula is printed «(0,6 × Sa) + (0,4 × Sb) × 10». With ordinary operator precedence only the
-  Sb term is multiplied by 10, giving 0,6·Sa + 4·Sb, which is not on the 0–200 scale required by art. 19 n.º 1 and
-  art. 20 n.º 1 (Sa = Sb = 20 gives 92) and differs from the evident reading (0,6·Sa + 0,4·Sb) × 10 for every
-  Sa > 0 (`art20_readings_differ_iff`, `art20_literal_max`, `art20_intended_max`). Depends on reading the formula
-  literally (DB text checked; the official PDF was not consulted). The intended reading is the one used downstream.
+* Art. 20 n.º 5 (missing parentheses): the formula is printed «(0,6 × Sa) + (0,4 × Sb) × 10» (DB
+  text checked; the official PDF was not consulted), without the parentheses around the sum. The
+  defect is only one of writing: art. 19 n.º 1 has the nota and art. 20 n.º 1 has S on the «escala
+  de 0 a 200», and only the whole sum times 10, (0,6·Sa + 0,4·Sb) × 10, gives that scale
+  (`sTwoCyclesIntended`, `art20_intended_max`; the one used downstream). `art20_readings_differ_iff`
+  and `art20_literal_max` only illustrate the slip: with the 10 on the Sb term alone the result
+  would differ for every Sa > 0, and Sa = Sb = 20 would give 92. S is not calculated that way.
 
 ## Left out
 Publication duties on the DGES site, the CNAES deliberations, the annex models I–III, the internal handling of the
@@ -295,12 +297,13 @@ including Educação Física is used for licenciaturas in CNAEF area 813 (Despor
 def finalForAccess (dl139Course area813Licenciatura : Bool) (finalWithPE finalGeneral : Nat) : Nat :=
   if dl139Course && area813Licenciatura then finalWithPE else finalGeneral
 
-/-- Source: Portaria 210/2025 [anexo] art. 20 n.º 5 (vigor 2025-05-13). Two cycles, evident reading
-(0,6·Sa + 0,4·Sb) × 10; Sa, Sb in tenths of 0–20; result in hundredths of 0–200. -/
+/-- Source: Portaria 210/2025 [anexo] art. 20 n.º 5 (vigor 2025-05-13). Two cycles, with the missing
+parentheses: (0,6·Sa + 0,4·Sb) × 10; Sa, Sb in tenths of 0–20; result in hundredths of 0–200. -/
 def sTwoCyclesIntended (Sa Sb : Nat) : Nat := 60 * Sa + 40 * Sb
 
-/-- Source: Portaria 210/2025 [anexo] art. 20 n.º 5 (vigor 2025-05-13). Literal reading of «(0,6 × Sa) + (0,4 × Sb)
-× 10» = 0,6·Sa + 4·Sb; same units. -/
+/-- Source: Portaria 210/2025 [anexo] art. 20 n.º 5 (vigor 2025-05-13). The formula as printed, with
+the slip: «(0,6 × Sa) + (0,4 × Sb) × 10» = 0,6·Sa + 4·Sb; same units. Only an illustration: S is not
+calculated this way. -/
 def sTwoCyclesLiteral (Sa Sb : Nat) : Nat := 6 * Sa + 40 * Sb
 
 /-- Source: Portaria 210/2025 [anexo] art. 20 n.º 7 (vigor 2025-05-13). Emigrants / family / lusodescendants with the
