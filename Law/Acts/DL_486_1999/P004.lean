@@ -33,11 +33,15 @@ import Law.Financeiro.CVM
 * 257-B n.º 3 puts the duty to inform the CMVM of a deferral on "os emitentes" although the article
   deals with allowance market participants; encoded as written. EU law governs the participant (n.º 2).
 
-## Finding
-* `n237_so_remete_para_revogados`, `sem_reconhecimento_dinamico`: art. 237 still rests on artigos 145.º,
-  147.º and 148.º, all revoked by Lei 99-A/2021, artigo 21.º g), which left 237 in place. If the
-  references are read as references to rules in force, none of its three paragraphs can operate; they keep
-  a content only if read as freezing the revoked texts.
+## Findings
+* `n237_so_remete_para_revogados` (outdated references): art. 237 n.os 1, 2 and 3 rest on «o
+  disposto no artigo 145.º», «o disposto no artigo 147.º» and «o disposto no artigo 148.º», three
+  articles that the DB gives as revoked by Lei 99-A/2021 art. 21 since 2022-01-01, while 237 was
+  left in place. Only the references are claimed, not that the three paragraphs cannot operate.
+  That would follow if they meant rules in force (`sem_reconhecimento_dinamico`, for n.º 2), but
+  they can also be read as keeping the revoked texts, or as now pointing to the EU prospectus
+  regime, which is not in the DB. No rule of the Code settles it. The text of Lei 99-A/2021 is not
+  in the DB either, so it was not checked whether it has a transitional rule on these references.
 
 ## Drafting remark that depends on a literal reading
 * `wam_literal`: 306-C n.º 8 b) caps the maturity of each instrument ("não superior a 397 dias") but
@@ -281,15 +285,15 @@ def prospetoReconhecido (r : Remissao) (oferta pedido : Date)
    | .dinamica => 147 ∉ revogadosEm2022 ∧ conforme147 = true
    | .estatica => conforme147 = true)
 
-/-- FINDING (dangling cross-references). Every article to which 237 sends the case, in every case, is on the list
-of those revoked by Lei 99-A/2021, artigo 21.º g) ("os artigos 145.º a 148.º"); 237 itself was left in place. -/
+/-- Every article to which 237 sends the case, in every case, is on the list of those revoked by
+Lei 99-A/2021 art. 21; 237 itself was left in place. -/
 theorem n237_so_remete_para_revogados (c p : Bool) :
     ∀ a ∈ remissoes237 c p, a ∈ revogadosEm2022 := by
   cases c <;> cases p <;> decide
 
-/-- FINDING, on the reading that the reference means the rule in force. Then "em conformidade com o disposto no
-artigo 147.º" can never be met, so no foreign prospectus is recognised under n.º 2. (Under the static reading, which
-freezes the revoked text, the test is only `conforme147`.) -/
+/-- If the reference means the rule in force, "em conformidade com o disposto no artigo 147.º" can
+never be met, and no foreign prospectus is recognised under n.º 2. If it keeps the revoked text,
+the test is only `conforme147`. -/
 theorem sem_reconhecimento_dinamico (o p : Date) (a c : Bool) :
     ¬ prospetoReconhecido .dinamica o p a c := by
   rintro ⟨_, _, _, h, _⟩; exact h (by decide)

@@ -23,7 +23,7 @@ import Law.Common
 * art. 225 (TC register: date notified within 5 days of fixing; CNE map within art. 147 n.º 2's
   8 days) → `dateNoticeDeadline`, `mapToTcDeadline`.
 
-## Units and readings
+## Modelling choices and readings
 * Days are `Nat` day numbers; `R` is the referendum day. Hours are `24 · day + hour`.
   "Nas vinte e quatro horas seguintes à votação" (art. 139) is read as: dispatched by day `R + 1`.
 * Art. 145 n.º 1 (proclamation "até ao 4.º dia posterior ao da votação") is restated locally to place
@@ -35,14 +35,19 @@ import Law.Common
 * Art. 203: integer cents; the State gets ⌊60 %⌋ and the local authority the remainder.
 * Art. 162 n.º 2: the daily rate of "técnico superior de 1.ª classe, 1.º escalão" is a parameter.
 
-## Finding
-* `repeat_start_conflict`: after a postponed (art. 112) or annulled vote held on day `p`, art. 142
-  n.º 4 makes the general-count assembly start "no 2.º dia seguinte ao da votação" (`p + 2`), while
-  art. 150 n.ºs 1 and 3 make it meet "no dia subsequente à realização dessa votação" (`p + 1`). The
-  two dates never coincide. Depends on reading "da votação" in art. 142 n.º 4 as the postponed or
-  repeated vote ("para completar as operações de apuramento"); if it meant the original referendum
-  day, n.º 4 would only repeat n.º 3 (`start142n4_readingR_eq_n3`). The national law (Lei 15-A/1998
-  [decreto] art. 147 n.º 2, same "2.º dia seguinte" text) has no counterpart of art. 150 n.º 1.
+## Findings
+* `start142n4_ne_meet150`: depends on the reading. After a postponed or annulled vote, art. 142
+  n.º 4 has the general-count assembly start «no 2.º dia seguinte ao da votação, para completar as
+  operações de apuramento», and art. 150 n.os 1 and 3 have it meet «no dia subsequente à
+  realização dessa votação». If both are about the same meeting and count from the postponed or
+  repeated vote, held on day `p`, they give two dates that never coincide, `p + 2` and `p + 1`.
+  There is no conflict if art. 150, «Regras especiais de apuramento», prevails as the special
+  rule, or if art. 142 n.º 4 counts from the day of the referendum, in which case it repeats n.º 3
+  (`start142n4_readingR_eq_n3`) and art. 150, which speaks of the «apuramento entretanto
+  realizado», governs the later meeting. The national law has the same two rules: Lei 15-A/1998
+  art. 156 n.º 2 («no 2.º dia seguinte ao da votação», for the intermediate count and, by
+  art. 168, for the general one) and art. 171 n.º 2, also «Regras especiais de apuramento» («no
+  dia seguinte ao da votação»).
 
 ## Notes (not findings)
 * Art. 142 n.º 2 says "três dias antes das eleições": a carry-over from electoral law; read as the
@@ -170,8 +175,9 @@ def start142n4 (p : Nat) : Nat := p + 2
 /-- Source: LO 4/2000 [corpo] art. 150 n.ºs 1, 3 (vigor 1900-01-01) "reunir-se-á no dia subsequente à realização dessa votação"; "aplicável em caso de declaração de nulidade". Meeting day after a postponed / repeated vote on day p. -/
 def meet150 (p : Nat) : Nat := p + 1
 
-/-- FINDING: arts. 142 n.º 4 and 150 n.º 1 never give the same day. -/
-theorem repeat_start_conflict (p : Nat) : start142n4 p ≠ meet150 p := by
+/-- Counted from the same vote, arts. 142 n.º 4 and 150 n.º 1 never give the same day. A conflict
+only if both govern the same meeting and neither prevails. -/
+theorem start142n4_ne_meet150 (p : Nat) : start142n4 p ≠ meet150 p := by
   unfold start142n4 meet150; omega
 
 /-- If art. 142 n.º 4 counted from the original day R, it would just repeat n.º 3. -/

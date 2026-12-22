@@ -5,7 +5,7 @@ import Law.Common
 
 Unqualified article numbers are those of the Regime Jurídico in the annex (ctx `anexo`).
 
-## Formalized
+## Articles formalized
 * Arts. 43 (notice of cross-border activity: completeness, one-month transmission, notice of the start of activity),
   44 (three-month decision, refusal or cancellation on money-laundering concerns), 45 (host-state activity: eligibility,
   one-month assessment, start of activity).
@@ -15,7 +15,7 @@ Unqualified article numbers are those of the Regime Jurídico in the annex (ctx 
   framework contract), 111, 112, 115 (payer liability), 117 and 118 (refunds of payee-initiated operations),
   119, 123, 124 (receipt of orders and execution times), 139 (redeemability of e-money), 142 and 144 (complaints and ADR).
 
-## Modelling choices
+## Modelling choices and readings
 * Money is integer cents; `Law.Date` is used for dates. "Um mês", "dois meses", "três meses", "13 meses", "18 meses",
   "cinco anos" are counted in calendar months: the same day of the later month, or its last day when that month is shorter
   (`addMonths`). Weeks and days are calendar days. Business days are inputs (`Nat` counts, or a calendar `du`).
@@ -35,8 +35,10 @@ Unqualified article numbers are those of the Regime Jurídico in the annex (ctx 
 ## What the theorems show
 * Art. 43 n.º 2 and art. 44 n.º 1: the one-month transmission date never falls after the three-month decision date
   (`art43_art44_prazos_ordenados`).
-* Art. 49: a payment institution that provides remittance (f) and account information (h) and nothing else falls under none
-  of a), b), c) (`art49_f_com_h_sem_piso`); with any of a) to e) the floor is 125 000 € (`art49_a_a_e_125000`).
+* Art. 49: with "exclusivamente" read as no other service of art. 4, a payment institution that
+  provides remittance (f) and account information (h) and nothing else falls under none of a), b),
+  c) (`art49_f_com_h_sem_piso_exclusivamente_literal`); with any of a) to e) the floor is 125 000
+  € (`art49_a_a_e_125000`).
 * Art. 51 n.º 1: an institution providing only g) and/or h) has no own-funds requirement although g) has a capital floor
   (`art51_g_ou_h_isento`).
 * Art. 57: the n.º 4 band is a percentage of the e-money part only, so with no e-money in circulation it leaves no room
@@ -53,12 +55,17 @@ Unqualified article numbers are those of the Regime Jurídico in the annex (ctx 
 * Art. 139: with a contract without term no redemption fee is ever allowed (`art139_sem_termo_sem_comissao`).
 * Art. 142: nothing allows more than 35 business days (`art142_maximo_35`).
 
-## Finding
-* Art. 49: "o seu capital não pode ... ser inferior a 20 000 euros" is tied to an institution that provides
-  "exclusivamente" the service of alínea f). An institution that provides f) and h) (account information) is not
-  "exclusivamente" f), does not provide g), and provides none of a) to e), so no floor applies and it may have
-  any capital (`art49_f_com_h_sem_piso`). It depends on reading "exclusivamente" literally; if h) is disregarded for
-  that purpose the gap disappears. No other article of the Regime gives a floor for that combination.
+## Findings
+* Art. 49 (`art49_f_com_h_sem_piso_exclusivamente_literal`): depends on the reading. Alínea a)
+  sets the minimum share capital of 20 000 € «Caso a instituição de pagamento preste
+  exclusivamente o serviço de pagamento indicado na alínea f) do artigo 4.º». If "exclusivamente"
+  is measured against every service of art. 4, an institution that provides f) and h) (account
+  information) is not under a), nor under b) or c), and art. 49 gives it no minimum share capital:
+  adding h) removes the 20 000 €. If it is measured only against the services that art. 49 grades,
+  a) to g), h) does not count, a) applies and there is no gap. In neither reading may the
+  institution have whatever capital it likes: art. 50 n.º 1 sets a floor for its own funds, and
+  art. 51 n.º 1 exempts from the annex methods only those that provide «exclusivamente os serviços
+  a que se referem as alíneas g) ou h) do artigo 4.º, ou ambos».
 
 ## Left out
 * The three methods of the annex (own-funds calculation), arts. 7 and 52 as such, the content of arts. 19, 31, 32, 33.
@@ -209,8 +216,11 @@ theorem art49_a_a_e_125000 (s : Servicos) (h : s.algumAteE = true) : art49_capit
 /-- Remittance (f) and account information (h) and nothing else. -/
 def servicosFeH : Servicos := ⟨false, false, false, false, false, true, false, true⟩
 
-/-- Finding: no floor applies to an institution providing f) and h) only. -/
-theorem art49_f_com_h_sem_piso : art49_capitalMinimo servicosFeH = 0 := by decide
+/-- With "exclusivamente" read as no other service of art. 4, no floor of art. 49 applies to an
+institution providing f) and h) only. If h) does not count for that purpose, the floor is 20 000
+€. -/
+theorem art49_f_com_h_sem_piso_exclusivamente_literal :
+    art49_capitalMinimo servicosFeH = 0 := by decide
 
 theorem art49_so_f : art49_capitalMinimo ⟨false, false, false, false, false, true, false, false⟩ = 2000000 := by decide
 
