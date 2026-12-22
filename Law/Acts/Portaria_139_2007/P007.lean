@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Portaria 139/2007 — Regulamento do registo das IPSS (batch 007)
 
-Articles formalized:
+## Articles formalized
 * [decreto] art. 3 — entry into force 30 days after publication (DR of 2007-01-29).
 * [anexo] art. 9 — date on which a registration counts as made.
 * [anexo] art. 11 — provisional registration (optional, n.º 1; mandatory after 120 days of silence, n.º 2).
@@ -14,7 +14,7 @@ Articles formalized:
 * [anexo] art. 23 — 60-day deadline to supply missing documents, on pain of discontinuance.
 * [anexo] art. 25 — 30/60-day deadlines for the CDSS opinion and DGSS decision, and their interruption.
 
-Modelling choices:
+## Modelling choices
 * Days are abstract day numbers (`Nat`, e.g. `Date.toDays`); periods are counted in calendar days
   from the triggering event. The Portaria says nothing on suspension at weekends or on CPA counting rules;
   those are left out.
@@ -24,24 +24,36 @@ Modelling choices:
 * Cross-references read in the DB (anexo arts. 6, 10, 22, 24) are only used for their wording; their
   content is not formalized here.
 
-Findings:
-* Art. 9 n.º 2 vs art. 23 n.º 1: art. 9 n.º 2 dates the constitution registration at the receipt of
-  documents requested under art. 23 n.º 1 "quando as instituições os não apresentem no prazo de 60 dias",
-  i.e. it presupposes the procedure continues after the 60 days; art. 23 n.º 1 (2019 wording) says the
-  documents must be supplied in 60 days "sob pena de não ser dado seguimento ao procedimento".
-  If the sanction of art. 23 n.º 1 is applied, the late branch of art. 9 n.º 2 is unreachable
-  (`late_branch_unreachable_under_art23`), and the two branches give different dates whenever the
-  documents arrive late (`art9_branches_differ`).
-* Art. 12 n.º 1 starts the 120-day lapse period at "a notificação referida no n.º 2 do artigo 11.º",
-  but art. 11 n.º 2 describes the case where *no* notification was made within 120 days; the
-  notification of the steps needed for conversion is in art. 11 n.º 3. Read literally, a provisional
-  registration made under art. 11 n.º 1 has no notification "referida no n.º 2", so it never lapses
-  (`literal_art11n1_never_lapses`), whereas under the n.º 3 reading it does
-  (`readings_differ_on_art11n1`).
+## Findings
+* `late_branch_unreachable_if_procedure_ends` (art. 9 n.º 2 with art. 23 n.º 1; depends on the
+  reading): art. 9 n.º 2 dates the constitution registration at the receipt of the documents
+  requested under art. 23 n.º 1 «quando as instituições os não apresentem no prazo de 60 dias».
+  Art. 23 n.º 1 (2019 wording) asks for them in 60 days «sob pena de não ser dado seguimento ao
+  procedimento». First reading: after the 60 days the procedure ends. Then the late branch of art.
+  9 n.º 2 is never reached. Second reading: the procedure only stops until the documents arrive.
+  Then the two articles work together and the registration has the date of receipt. Art. 9 n.º 2
+  itself supports the second reading, and so does the Código do Procedimento Administrativo (DL
+  4/2015, anexo), art. 132 n.º 1, which declares «deserto» only the procedure «parado por mais de
+  seis meses». Portaria 380/2019, which gave art. 23 this wording, is not in the DB, so the earlier
+  wording was not checked.
+* Art. 12 n.º 1 starts the 120-day lapse period at the «notificação referida no n.º 2 do artigo
+  11.º». The cross-reference is wrong: art. 11 n.º 2 is about the case where «não tiver sido feita
+  qualquer notificação». The notification meant is that of art. 11 n.º 3, «das diligências
+  necessárias à conversão do registo provisório em definitivo», since art. 12 n.º 1 is about the
+  «elementos necessários à conversão do registo em definitivo». The provisional registration
+  lapses, and the 120 days run from that notification. The literal reading in the code only shows
+  the error (`literal_reference_gives_n1_no_start`, `readings_differ_on_art11n1`).
 
-Notes:
+## Notes (not findings)
+* `art9_branches_differ`: the two branches of art. 9 n.º 2 give different dates when the documents
+  arrive late.
 * Art. 13 n.º 1 b): the two-year inactivity period can reach at most 3 years (`cancellation_window_bounds`).
 * Art. 12 n.º 3: after lapse, a new provisional registration is excluded; encoded in `newProvisionalAllowed`.
+
+## Left out
+Art. 9 n.º 1 (registration by despacho of the director-general), the waiver of documents already
+filed (art. 12 n.º 3), art. 23 n.º 2 (other elements that the CDSS may request) and the counting
+rules of the CPA.
 -/
 
 namespace Law.Acts.Portaria_139_2007.P007
@@ -98,7 +110,7 @@ def procedureContinues (notified : Nat) (received : Option Nat) : Bool :=
   | some r => docsOnTime notified r
   | none => false
 
-/-- Finding: whenever the documents arrive late, the art. 9 n.º 2 late branch dates the registration
+/-- Whenever the documents arrive late, the art. 9 n.º 2 late branch dates the registration
 strictly after the request date (taking documents to arrive after the request). -/
 theorem art9_branches_differ (i : Art9Input) (r : Nat) (hk : i.kind = .constitution)
     (hd : i.docsReceived = some r) (hlate : i.docsNotified + 60 < r) (hreq : i.requestReceived < r) :
@@ -109,9 +121,9 @@ theorem art9_branches_differ (i : Art9Input) (r : Nat) (hk : i.kind = .constitut
   simp [this]
   omega
 
-/-- Finding: under the art. 23 n.º 1 sanction, any constitution procedure that continues uses the
-request date — the late branch of art. 9 n.º 2 is never reached. -/
-theorem late_branch_unreachable_under_art23 (i : Art9Input) (hk : i.kind = .constitution)
+/-- Finding, if the procedure ends after the 60 days of art. 23 n.º 1: any constitution procedure
+that continues uses the request date, and the late branch of art. 9 n.º 2 is never reached. -/
+theorem late_branch_unreachable_if_procedure_ends (i : Art9Input) (hk : i.kind = .constitution)
     (hc : i.docsReceived.isSome → procedureContinues i.docsNotified i.docsReceived = true) :
     registrationDate i = i.requestReceived := by
   unfold registrationDate
@@ -176,8 +188,10 @@ def lapsed (rd : Reading) (f : LapseFacts) (extended : Bool) (elementsSupplied :
 /-- Source: Portaria 139/2007 [anexo] art. 12 n.º 3 (vigor 1900-01-01). After lapse, renewal needs a new request and no new provisional registration is allowed. -/
 def newProvisionalAllowed (previouslyLapsed : Bool) : Bool := !previouslyLapsed
 
-/-- Finding: literally, a provisional registration under art. 11 n.º 1 never lapses. -/
-theorem literal_art11n1_never_lapses (f : LapseFacts) (h : f.basis = .n1) (ext : Bool)
+/-- Finding: with the reference to art. 11 n.º 2 as printed, the period of a registration made
+under n.º 1 has no start. It shows the error in the reference: under n.º 3, the notification meant,
+the registration lapses. -/
+theorem literal_reference_gives_n1_no_start (f : LapseFacts) (h : f.basis = .n1) (ext : Bool)
     (e : Option Nat) (today : Nat) : lapsed .literal f ext e today = false := by
   simp [lapsed, lapseStart, h]
 
