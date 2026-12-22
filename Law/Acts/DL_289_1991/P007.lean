@@ -47,9 +47,9 @@ None.
 ## Notes (not findings)
 * The act is no longer in force: Lei 9/2009 art. 55 n.º 1 j) revoked it («Decreto-Lei n.º 289/91, de
   10 de Agosto»), although the DB still prints its articles without that note.
-  `freshness_rules_conflict` was listed as a finding and is withdrawn for that reason. It shows that
-  the 90 days of art. 6 n.º 3 and the «três meses» of art. 14 n.º 2 a) give different answers on
-  concrete dates, in both directions, if both apply to the same certificates.
+  `fresh90_fresh3Months_differ_both_ways` was listed as a finding and is withdrawn for that reason.
+  It shows that the 90 days of art. 6 n.º 3 and the «três meses» of art. 14 n.º 2 a) give different
+  answers on concrete dates, in both directions, if both apply to the same certificates.
 * Art. 3 n.º 1 (vigor 1900-01-01, original text) speaks of "Estado membro das Comunidades Europeias" while arts. 1
   and 4 (1999 wording) cover EEA citizens; the diploma test is encoded with a generic "issuing state is a covered
   state" input.
@@ -212,7 +212,7 @@ def fresh3Months (issued joined : Date) : Bool :=
 
 /-- Not a finding, because Lei 9/2009 art. 55 n.º 1 j) revoked the act: the 90-day rule of art. 6
 n.º 3 and the three-month rule of art. 14 n.º 2 a) disagree in both directions. -/
-theorem freshness_rules_conflict :
+theorem fresh90_fresh3Months_differ_both_ways :
     (fresh90 ⟨2025, 2, 1⟩ ⟨2025, 5, 2⟩ = true ∧ fresh3Months ⟨2025, 2, 1⟩ ⟨2025, 5, 2⟩ = false) ∧
     (fresh90 ⟨2025, 5, 31⟩ ⟨2025, 8, 31⟩ = false ∧ fresh3Months ⟨2025, 5, 31⟩ ⟨2025, 8, 31⟩ = true) := by
   decide

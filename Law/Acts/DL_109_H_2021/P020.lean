@@ -64,8 +64,8 @@ None.
   do plano de recuperação ou de desadequação do plano de recuperação», and art. 90 is about the
   «Desadequação do plano de recuperação». RGICSF (DL 298/92) art. 116-O n.º 7 limits the wait in the
   same way, to «alguma das matérias previstas nas alíneas a) a c) do n.º 2 do artigo 116.º-L», which
-  lists the same three measures. `literal_vs_intended_96` compares this scope with a wider one, the
-  three matters of art. 95 n.º 3, which the text does not ask for.
+  lists the same three measures. `decider96_scopes_differ_for_individual_plans` compares this scope
+  with a wider one, the three matters of art. 95 n.º 3, which the text does not ask for.
 
 ## Left out
 Purely descriptive duties with nothing to decide: 50 n.º 2, 55 n.º 4, 60 n.º 1, 61 n.º 3-4 (beyond a flag),
@@ -592,7 +592,7 @@ def staysLiteral : Referral → Bool
 
 /-- A wider scope, only for comparison: the matters a) to c) of art. 95 n.º 3. The text does not ask
 for it (see the notes of the header). -/
-def staysIntended : Referral → Bool
+def staysArt95n3Matters : Referral → Bool
   | .matter _ => true
   | _ => false
 
@@ -607,10 +607,10 @@ def decider96 (scope : Referral → Bool) (jointReached : Bool) (referral : Opti
     | none => .cmvmIndividual
 
 /-- Not a finding: a referral on the need for individual plans (95 n.º 3 b)) does not stay the CMVM
-under art. 96 n.º 2, and would do so only under the wider scope `staysIntended`. -/
-theorem literal_vs_intended_96 :
+under art. 96 n.º 2, and would do so only under the wider scope `staysArt95n3Matters`. -/
+theorem decider96_scopes_differ_for_individual_plans :
     decider96 staysLiteral false (some (.matter .individualPlans)) true = .cmvmIndividual ∧
-    decider96 staysIntended false (some (.matter .individualPlans)) true = .followEBA := by
+    decider96 staysArt95n3Matters false (some (.matter .individualPlans)) true = .followEBA := by
   decide
 
 /-! ## Articles 99, 100 — intragroup financial support -/

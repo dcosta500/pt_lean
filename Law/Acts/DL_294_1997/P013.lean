@@ -53,12 +53,12 @@ import Law.Common
   `tariff_ratio_exception_readings_differ` only show what the reference to the letter would change.
 
 ## Notes (not findings)
-* `xiii_g_voids_c_2006_2007`: base XIII g) grants the benefits «até 31 de Dezembro de 2005», and c)
-  has deductions for 2006 and 2007. It was listed as a finding and is withdrawn, because DL
-  247-C/2008 art. 5 revoked base XIII. Its art. 4 n.º 2 only keeps «os efeitos contabilísticos e
-  fiscais futuros que decorrem do que nela se encontrava estabelecido». The DB still prints the base
-  in its 1999 wording. The same art. 5 also revoked bases XI and XII («as bases xi, xii e xiii»), so
-  what this module says of them is about a revoked text too.
+* `irDeduction_zero_2006_2007_if_g_ends_application`: base XIII g) grants the benefits «até 31 de
+  Dezembro de 2005», and c) has deductions for 2006 and 2007. It was listed as a finding and is
+  withdrawn, because DL 247-C/2008 art. 5 revoked base XIII. Its art. 4 n.º 2 only keeps «os efeitos
+  contabilísticos e fiscais futuros que decorrem do que nela se encontrava estabelecido». The DB
+  still prints the base in its 1999 wording. The same art. 5 also revoked bases XI and XII («as
+  bases xi, xii e xiii»), so what this module says of them is about a revoked text too.
 * Base XI n.º 16: if the balance is presented on time (n.º 14, ≤ 60 days), presentation+60 ≤ ref+120, so under
   reading A the window is empty unless presentation is exactly on day 60 (`xi16_windowA_empty`); under reading B the
   due date is always ref+120 and the 60-day clause is dead (`xi16_dueB_is_ref120`). Reading B is coherent.
@@ -342,7 +342,7 @@ def stampAndDerramaExempt (year : Nat) : Bool := benefitsInForce year
 
 /-- Not a finding, because DL 247-C/2008 art. 5 revoked base XIII. If g) ends the application of the
 benefits, and not only their grant, it removes the 2006 and 2007 deductions of c). -/
-theorem xiii_g_voids_c_2006_2007 :
+theorem irDeduction_zero_2006_2007_if_g_ends_application :
     irDeduction 1000000 1000000 2001 2006 true false = 500000 ∧
     irDeduction 1000000 1000000 2001 2006 true true = 0 ∧
     ∀ c i iy alt, irDeduction c i iy 2006 alt true = 0 ∧ irDeduction c i iy 2007 alt true = 0 := by
