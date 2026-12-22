@@ -110,7 +110,8 @@ procedures
 * Art. 5 n.os 1, 6 and 7 (aims of the procedures) and n.º 10 (a candidate may apply to every group
   for which they are qualified).
 * Art. 9 n.os 1–3: they send to the graduations of arts. 10 and 11.
-* Art. 10 n.os 4–8 (service-counting rules from other diplomas) and n.º 10 (years of a running
+* Art. 10 n.os 4–7 (service-counting rules from other diplomas), n.º 8 (which course counts for the
+  Educação Especial groups, «consoante opção» of the candidate) and n.º 10 (years of a running
   appraisal period, also for art. 11 by its n.º 5); art. 11 n.º 3 c) (which course counts).
 * Art. 14 n.os 1, 3, 5 and 6 and art. 15 n.os 1 and 2: drafting, homologation and notice of the
   lists; art. 15 n.º 7 sending to art. 25 n.os 6–7 (not in this batch).

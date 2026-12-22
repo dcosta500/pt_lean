@@ -60,10 +60,10 @@ import Law.Profissoes.Ordens
 * `cs_no_eligible_external_candidates`, `cdj_no_eligible_external_candidates`: depends on the
   reading. By Estatuto art. 56 n.º 2 «Só podem ser candidatos a bastonário, a membro do conselho de
   supervisão e do conselho de disciplina e jurisdição, os membros efetivos que exerçam atividade
-  profissional há mais de 10 anos», while art. 40 n.º 2 b) and n.º 3 require two elected members of
-  the conselho de supervisão «não inscritos na Ordem», and art. 42 n.ºs 2–3 at least two elected
-  members of the conselho de disciplina e jurisdição «que não sejam membros da Ordem». All three
-  articles are in the 2024-03-01 text.
+  profissional há mais de 10 anos e estejam inscritos na Ordem há mais de cinco anos», while art. 40
+  n.º 2 b) and n.º 3 require two elected members of the conselho de supervisão «não inscritos na
+  Ordem», and art. 42 n.ºs 2–3 at least two elected members of the conselho de disciplina e
+  jurisdição «que não sejam membros da Ordem». All three articles are in the 2024-03-01 text.
   - art. 56 n.º 2 covers every candidate for those organs (it draws no distinction by seat): a
     non-member is never a membro efetivo, so no candidate for those seats is eligible;
   - art. 56 n.º 2 only covers the candidates for the seats of members, because by arts. 40 n.º 4 and
@@ -97,8 +97,8 @@ art. 8 n.ºs 2, 3 and 5 (inscription as the criterion of the category), art. 13 
 art. 15 n.ºs 3, 5–7, 10 and 12 (reference / organisational / proportionality / deferral on request),
 art. 18 n.º 3 (loss of the honorary membership), art. 29 n.º 2 (powers of the mesa), art. 40 n.ºs 1
 and 4 and art. 42 n.ºs 1, 3 and 4 (independence, electoral method and guarantee; n.º 4 of both is
-only used in the findings), art. 56 n.ºs 5 and 7 beyond `Bool` inputs, art. 59 n.ºs 1–2, 4 and 6
-and art. 60 n.º 2 (procedure).
+only used in the findings), art. 56 n.ºs 5 and 7 beyond `Bool` inputs, art. 59 n.ºs 1–2, 3 a), 4
+and 6 and art. 60 n.º 2 (procedure).
 -/
 
 namespace Law.Acts.Lei_101_2015.P015

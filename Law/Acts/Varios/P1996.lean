@@ -76,8 +76,9 @@ ONGD (Lei 66/98), military judges (Lei 101/2003), and assorted deadlines
 
 ## Left out
 * DRR 3/2024/M art. 17 n.os 1–2 (references to other acts), art. 19 n.os 1–3 (services created,
-  extinguished and renamed) and n.º 4 (these changes «produzem efeitos com a entrada em vigor do
-  presente diploma», and the old organic decrees stay until the new ones).
+  extinguished and renamed) and n.º 4 (the extinctions of n.º 2 and the restructuring of n.º 3
+  «produzem efeitos com a entrada em vigor do presente diploma», and the old organic decrees stay
+  until the new ones).
 * Deliberação 1276/2024 art. 9 n.º 1 (the inspections are a request to change the accreditation).
 * Despacho 7702-C/2012 anexo art. 4 n.º 8 (data and preferences in the management of requisitions);
   art. 10 n.os 5, 6, 8, 9, 12 and 17 (invoices not accepted, how the kilometres are attributed and

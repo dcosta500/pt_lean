@@ -38,6 +38,7 @@ Art. 5 is triaged (reference-only).
   and leaves n.º 7 out. Only the wrong reference is claimed. The «e» joins two areas, and the only
   other «Área de construção máxima» of a subalínea i) of an alínea b) is that of n.º 7 b) i) (150
   m²), so the bonus also reaches those dwellings, in protecção parcial tipo II.
+
 ## Notes (not findings)
 * Art. 8 c) bans type 2 plants with "> 50 trabalhadores OU > 250 kVA"; art. 9 n.º 1 u) puts under parecer type 2
   plants with "≤ 50 OU ≤ 250 kVA". The two sets overlap (e.g. 60 workers, 100 kVA: `industry_overlap`); the

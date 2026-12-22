@@ -77,9 +77,11 @@ None.
 * Art. 65 n.º 3: «até ao dia 15 do mês a que se refere o número anterior». Only the wrong reference
   is claimed: the «número anterior», n.º 2 (the ACSS circular on content and format), names no month
   (`prazo65n3_leituras`). That the ACSS has no deadline to report to the DGO is not claimed: the
-  month of the information is that of n.º 1, as art. 63 n.º 3 says for the parallel case («até ao
-  dia 15 do mês referido no n.º 1»), and `prazo65n3` gives day 15 of that month. N.os 4 and 5 also
-  speak of a «mês seguinte», but those are the months of the retention and of the repayment.
+  month of the deadline is that of n.º 1, the one after the month that the information is about
+  («até ao dia 10 do mês seguinte ao qual a informação se reporta»), as art. 63 n.º 3 says for the
+  parallel case («até ao dia 15 do mês referido no n.º 1»), and `prazo65n3` gives day 15 of it.
+  N.os 4 and 5 also speak of a «mês seguinte», but those are the months of the retention and of the
+  repayment.
 * Art. 65 n.º 4 b): depends on the reading. The 25 % retention follows a failure of the «obrigação
   de prestação de informação definida na circular normativa referida no n.º 2», and n.º 2 issues
   that circular only «no caso das entidades do setor empresarial do Estado».

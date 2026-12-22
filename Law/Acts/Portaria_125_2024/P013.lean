@@ -270,12 +270,8 @@ def agua11Alternativa (m : Medida11) : Bool :=
   (decide (m.reducaoConsumo > 20000) || decide (m.reducaoPerdas > 20000))
 
 /-- Source: Portaria 125/2024 [anexo] art. 11 n.os 2 a 7 (vigor 2025-05-09). Share of the support
-counted towards the climate targets (milli-percent), when the article fixes one.
-
-100 % for public-infrastructure efficiency (medium renovation or ≥ 30 % GHG cut) and social housing
-(medium renovation); 40 % for drinking water (n.º 4, the two tests read as cumulative) and waste
-water (net-zero build or ≥ 10 % cut by efficiency only); 100 % for urban waste (≥ 50 % by weight
-recycled); 40 % for contaminated land turned into a carbon sink. -/
+counted towards the climate targets (milli-percent), when the article fixes one; the two tests of
+n.º 4 are read as cumulative. -/
 def coeficiente11 : Dominio11 → Medida11 → Option Rate
   | .eficienciaInfraPublicas, m =>
       if peloMenosGrauMedio m.poupancaEnergiaPrimaria || decide (30000 ≤ m.reducaoGEE) then some 100000 else none

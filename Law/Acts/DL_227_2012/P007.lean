@@ -41,7 +41,11 @@ after PERSI), 21 (guarantor), 22 (mediation keeps the art. 18 guarantees), 33 (r
 
 ## Findings
 * Art. 18 n.º 4: depends on the reading. For 15 days after the extinction notice the bank «está
-  impedida de praticar os atos previstos nos números anteriores».
+  impedida de praticar os atos previstos nos números anteriores». This only holds «no caso de
+  contratos previstos na alínea a) do n.º 1 do artigo 2.º» (credit for real estate, DL 74-A/2017)
+  and when the ground of the extinction is «a alínea c) do n.º 1 ou as alíneas c), f) e g) do n.º 2»
+  of art. 17: the 91st day, no financial capacity, or a proposal or its changes refused
+  (`barredAt`).
   - Those acts include the ones of n.º 2: precautionary procedures, securitisation and assignment to
     another credit institution, allowed during PERSI, are barred after it
     (`precautionary_allowed_during_persi_barred_after`), and the regime after the extinction is

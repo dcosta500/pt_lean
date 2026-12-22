@@ -40,9 +40,9 @@ insurance three months after the art. 24 portaria).
   - n.º 9 covers the portaria whenever it is approved (`instrumentInForce`): one approved within its
     deadline on 2009-11-02 or 2009-11-03 would be in force before it existed, and between 2009-11-01
     and its approval there was no portaria to define the qualifications.
-  - n.º 9 only covers the instruments approved before the law, which enter into force with it. No
-    defect. Nor is there one if n.º 9 gives a later portaria retroactive effect on purpose. No
-    theorem encodes this reading.
+  - n.º 9 only covers the instruments approved before the law's entry into force, which enter into
+    force with it. No defect. Nor is there one if n.º 9 gives a later portaria retroactive effect on
+    purpose. No theorem encodes this reading.
 
 ## Notes (not findings)
 * `entity_notice_differs`: the coordinator (art. 9 j)) must notify the entity of an "autorização

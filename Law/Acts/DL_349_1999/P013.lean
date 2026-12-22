@@ -43,9 +43,10 @@ import Law.Profissoes.Ordens
   it «passa a ter a redação constante do anexo I à presente lei». The DB still prints arts. 33 and
   37 in the wording of 2011, where the «mesa eleitoral» decides the complaints on the rolls «no
   prazo de 4 dias» and can be constituted «até cinco dias antes da data das eleições ou do
-  referendo». In the annex I of Lei 157/2015, art. 53 n.º 2 at first still had the elector
-  «reclamar para a mesa eleitoral». Lei 70/2023 art. 2 changed it: since 2024-03-01 the elector can
-  «reclamar para a comissão eleitoral».
+  referendo». In the wording that Lei 157/2015 first gave, art. 53 n.º 2 still had the elector
+  «reclamar para a mesa eleitoral»: the DB shows it in annex II, the republication (art. 6).
+  Lei 70/2023 art. 2 changed it: since 2024-03-01, in annex I, the elector can «reclamar para a
+  comissão eleitoral».
 * `[decreto]` art. 2 has two paragraphs numbered "3" (DB text as published); the second is encoded as the mandate
   rule. The article is a 1999 transitional rule whose commission has long been spent; formalized as written.
 * The DB gives art. 25 a vigor date of 2027-07-27, after the snapshot; cited as shown.
