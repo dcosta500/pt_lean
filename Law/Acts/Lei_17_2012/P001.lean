@@ -730,8 +730,8 @@ def dutyRemainsAfterSanction (dutyOrOrderOfMinisterOrAnacom stillPossible : Bool
 def covered37_1 (a : String) : Bool :=
   a ∈ ["a"] || a ∈ ["b","c","d","e","f","g","h","i","j","m"] || a ∈ ["l"]
 
-/-- K), the payment of taxas and contribuição financeira, is the only alínea of art. 37 n.º 1 that
-art. 49 n.º 1 does not cite. Not paying may still be punished by p), through b). -/
+/-- Alínea k), the payment of taxas and contribuição financeira, is the only one of art. 37 n.º 1
+that art. 49 n.º 1 does not cite. Not paying may still be punished by p), through b). -/
 theorem only_37_1_k_not_cited_in_49 :
     (["a","b","c","d","e","f","g","h","i","j","k","l","m"].filter (fun a => !covered37_1 a)) = ["k"] := by
   decide

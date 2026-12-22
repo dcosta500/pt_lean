@@ -33,7 +33,7 @@ import Law.Common
   "se necessário, para conclusão de processos já iniciados" is a Bool input.
 * art. 28: the reclamation runs from the notice of the mention (art. 24 n.º 9). The chain of maximum periods
   reclamation (5) + decision (5) + request for the comissão técnica (5) + its report (art. 27 n.º 5: 10) is 25 working
-  days.
+  days when each period starts only after the previous one ends.
 * art. 50 n.º 1: «fixa em cada caso … dentro dos prazos seguintes» is read as a maximum per type of concurso.
 * art. 52 n.º 2: alínea c) (personal notice when all are in the service) overlaps a)/b); it is read as an alternative
   allowed in that case (`art52_modes_overlap`), not a conflict.
@@ -454,7 +454,9 @@ def art28AppealOk (wdSinceKnowledge : Nat) : Bool := decide (wdSinceKnowledge �
 
 def art28AppealDecisionDue (lodged : Date) : Date := lodged.addDays 90
 
-/-- Longest chain from the mention to the committee's report (art. 28 n.os 1–3 + art. 27 n.º 5). -/
+/-- Longest chain from the mention to the committee's report (art. 28 n.os 1–3 + art. 27 n.º 5).
+It assumes that the periods run one after the other, each used in full, so that the committee's 10
+working days start only after the request of art. 28 n.º 3. -/
 def art28ChainWd : Nat := art28.reclamation + art28.decision + art28.committeeRequest + art27ReportWd
 
 /-- Number of weekdays (Mon–Fri) among `n` consecutive days starting on weekday `w` (0 = Monday). -/
@@ -468,8 +470,10 @@ def juneWeekdays (y : Nat) : Nat := weekdaysFrom (Date.weekday ⟨y, 6, 1⟩) 30
 theorem weekday_lt (t : Date) : Date.weekday t < 7 := Nat.mod_lt _ (by decide)
 
 /-- The full chain needs 25 working days and June never has more than 22 weekdays. After an
-interview on 31 May, with every period used in full, the committee's report comes after 30 June
-(art. 28 n.º 4, art. 22 n.º 2); an earlier interview avoids it. -/
+interview on 31 May, with every period used in full and in sequence, the committee's report comes
+after 30 June (art. 28 n.º 4, art. 22 n.º 2). An earlier interview avoids it. So does the other
+reading of art. 27 n.º 5, in which the 10 days run from the «recepção da reclamação do interessado»
+and that is the one made to the evaluators. -/
 theorem art28_full_chain_exceeds_june_weekdays (y : Nat) : juneWeekdays y < art28ChainWd := by
   have h := weekday_lt ⟨y, 6, 1⟩
   unfold juneWeekdays
