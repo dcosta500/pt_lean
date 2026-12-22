@@ -34,10 +34,15 @@ import Law.Processo.Administrativo
 * 161 n.º 4: the silence limb is read as fixed once three months have passed without a decision, so
   a later express refusal does not reopen the two months.
 
-## Finding
-* `remanescente_sem_ordem`: 172 n.º 4 opens the payment order of the CSTAF only "quando não tenha
-  sido requerida a compensação". Read literally, a creditor of the State who asked for set-off and
-  whose credit exceeds his debt has an unpaid balance for which n.º 4 gives no payment order.
+## Findings
+* `remanescente_sem_ordem_literal`: depends on the reading. Art. 172 n.º 4 has the CSTAF issue the
+  payment order «Quando não tenha sido requerida a compensação de créditos entre exequente e
+  Administração obrigada». If asking for the set-off closes that way for the whole credit, a
+  creditor of the State whose credit exceeds his debt is left with a balance for which n.º 4 gives
+  no order. If n.º 4 is closed only for the part that is set off, he asks for the execution of the
+  rest under art. 170 n.º 2 b), «A execução do seu crédito, nos termos dos n.os 3 e seguintes do
+  artigo 172.º», and there is no gap; art. 170 n.º 2 lists the two requests and does not say that
+  one excludes the other.
 
 ## Other results
 `janela161_fecha_antes`, `invocacao_antecipa`, `resolucao_tardia_nao_sana`, `sancao_atinge_rmmg`,
@@ -934,12 +939,11 @@ def fimOrdem172 (uteis : Bool) (conhecimento : Nat) : Nat :=
 debt to the Administration, in whole or in part, up to his credit. -/
 def compensado172 (credito divida : Cents) : Cents := min credito divida
 
-/-- **Finding.** A creditor of the State who asks for set-off and whose credit exceeds his debt is
-left with a positive balance, and n.º 4, read literally ("quando não tenha sido requerida a
-compensação"), gives no payment order for it. Depends on that literal reading and on no
-distinction between total and partial set-off; 170 n.º 2 may be read as letting him also ask for
-execution of the rest. -/
-theorem remanescente_sem_ordem (credito divida : Int) (civil : Bool) (h : divida < credito) :
+/-- A creditor of the State who asks for set-off and whose credit exceeds his debt keeps a
+positive balance, and n.º 4, if closed for the whole credit, gives no payment order for it. If it
+is closed only for the part set off, 170 n.º 2 b) lets him ask for the execution of the rest. -/
+theorem remanescente_sem_ordem_literal (credito divida : Int) (civil : Bool)
+    (h : divida < credito) :
     0 < credito - compensado172 credito divida ∧ ordemCSTAF .estado true civil = false := by
   refine ⟨?_, rfl⟩
   unfold compensado172; omega

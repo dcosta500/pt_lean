@@ -3,13 +3,14 @@ import Law.Common
 /-!
 # Lei 17/2012 (Lei Postal) — batch 001
 
-Articles formalized: 9 (public consultations), 12 (scope of the universal service), 13 (quality), 14 (prices),
+## Articles formalized
+9 (public consultations), 12 (scope of the universal service), 13 (quality), 14 (prices),
 16 (cost allocation), 18 (compensation of the net cost), 19 (net cost calculation), 20 (financing), 26 (register),
 28 (licensing procedure), 30 (licence term), 31 (alteration), 35 (registration), 37 (obligations), 38 (network
 access), 44 and 44-A (fees and financial contribution), 45 (information), 48 (non-compliance), 49 (coimas),
 50 (accessory sanctions).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Deadlines "no prazo de N dias" are counted in calendar days (`Date.addDays`) from the stated trigger, and a
   deadline met means the act is done on or before the last day. The statute does not say whether the day of the
   trigger is excluded or whether business days count; the calendar-day reading is used throughout.
@@ -30,11 +31,22 @@ Modelling choices and readings:
 * Art. 49: the 32 alíneas of n.º 1 are encoded as labels; `classification_complete` checks each belongs to exactly one
   of the leve/grave/muito grave lists of n.º 3 to 5.
 
-Findings: `no_offence_for_37_1_k` (art. 49 / art. 37 n.º 1 k).
-Left out: art. 13 n.º 2 (content of the portaria); art. 14 n.º 2 (revoked), n.º 4 and 5 (Convénio negotiation
-coordination), n.º 15 (adapted application of n.º 9 to 14); art. 19 n.º 2 (methodology to be set by ANACOM); art. 44 n.º 1 to 3, 9 to 11
-(amounts fixed by portaria / revenue destination) beyond what is encoded; the amounts of the fees and the tiers of
-anexo I/II.
+## Findings
+* `only_37_1_k_not_cited_in_49`: art. 49 n.º 1 o), p) and q) punish the breach of the obligations
+  of art. 37 n.º 1 by citing their alíneas, and k), «Proceder ao pagamento das taxas e da
+  contribuição financeira», is the only one they do not cite. The omission is there in any
+  reading; its effect depends on the reading of b), «Cumprir as normas legais e regulamentares
+  aplicáveis à atividade», which p) does punish. If b) does not cover the duties that have an
+  alínea of their own, not paying is no contra-ordenação under this article. If it covers arts. 44
+  and 44-A, which impose the payment, not paying falls under p) through b) and there is no gap.
+  The wording of art. 37 is that of DL 4/2026, which is not in the DB, so it was not checked what
+  it changed in k).
+
+## Left out
+Art. 13 n.º 2 (content of the portaria); art. 14 n.º 2 (revoked), n.º 4 and 5 (Convénio
+negotiation coordination), n.º 15 (adapted application of n.º 9 to 14); art. 19 n.º 2 (methodology
+to be set by ANACOM); art. 44 n.º 1 to 3, 9 to 11 (amounts fixed by portaria / revenue
+destination) beyond what is encoded; the amounts of the fees and the tiers of anexo I/II.
 -/
 
 namespace Law.Acts.Lei_17_2012.P001
@@ -714,13 +726,13 @@ def punishable (_attempt _negligence : Bool) : Prop := True
 def dutyRemainsAfterSanction (dutyOrOrderOfMinisterOrAnacom stillPossible : Bool) : Prop :=
   dutyOrOrderOfMinisterOrAnacom = true ∧ stillPossible = true
 
-/-- Art. 37 n.º 1 alíneas, other than k, are covered by an offence in art. 49 n.º 1 (o, p, q); k is not. -/
+/-- Alíneas of art. 37 n.º 1 cited by art. 49 n.º 1 o), p) or q). -/
 def covered37_1 (a : String) : Bool :=
   a ∈ ["a"] || a ∈ ["b","c","d","e","f","g","h","i","j","m"] || a ∈ ["l"]
 
-/-- FINDING: the only obligation of art. 37 n.º 1 with no specific offence in art. 49 n.º 1 is k), the payment of
-taxas and contribuição financeira. -/
-theorem no_offence_for_37_1_k :
+/-- K), the payment of taxas and contribuição financeira, is the only alínea of art. 37 n.º 1 that
+art. 49 n.º 1 does not cite. Not paying may still be punished by p), through b). -/
+theorem only_37_1_k_not_cited_in_49 :
     (["a","b","c","d","e","f","g","h","i","j","k","l","m"].filter (fun a => !covered37_1 a)) = ["k"] := by
   decide
 
