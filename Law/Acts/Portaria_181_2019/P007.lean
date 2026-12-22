@@ -9,20 +9,22 @@ arts. 2, 4, 6, 9–11, 12-A, 12-B, 12-D
 * art. 2 n.º 1 / art. 4 n.º 1, n.º 2, n.º 8 — the share of the base matrix a school manages, its
   denominator (weekly matrices: total hours × number of school weeks; cycle-of-training matrices:
   total for the cycle), and the "> 25 %" threshold that makes the Portaria applicable.
+* art. 4 n.º 4 f) — inter-class management within the total weekly load, where applicable.
 * art. 6 n.º 3 — total-hours conditions a) b) (exact preservation) and c) (balance, a judgment
   input).
-* art. 9 — submission deadline (30 March, late submission only on an unforeseeable event), mandatory
-  prior technical appraisal (n.º 5), 45 business-day opinion deadline (n.º 6), prior hearing before
-  an unfavourable opinion (n.º 7), addenda (at most two, scope/duration only, not for art. 7 plans:
-  n.os 10–11).
-* art. 10 — decision deadlines: 55 business days (plan, n.º 3) and 30 business days (addendum,
-  n.º 12), counted from the day after receipt.
+* art. 9 — submission deadline (30 March, late submission only on an unforeseeable event: n.os 1–2),
+  elements verified by the opinion (n.º 4), mandatory prior technical appraisal (n.º 5), 45
+  business-day opinion deadline (n.º 6), prior hearing before an unfavourable opinion (n.º 7),
+  addenda (at most two, scope/duration only, not for art. 7 plans: n.os 10–11).
+* art. 10 — decision deadlines: 55 business days (plan, art. 9 n.º 3) and 30 business days
+  (addendum, art. 9 n.º 12), counted from the day after receipt.
 * art. 11 n.º 2 — start of operation communicated at least 15 business days in advance, after the
   decision deadlines have run.
 * art. 12-A n.os 2–3 — when the plan must list curricular components and their disciplines/UC/UFCD.
-* art. 12-B n.os 5, 6, 9 and art. 12-D n.º 4 — a base discipline (or reference UC/UFCD) mobilised in
+* art. 12-B n.os 5 and 6 and art. 12-D n.º 4 — a base discipline (or reference UC/UFCD) mobilised in
   more than one plan discipline is admitted only if one of them is autonomous, and only that one is
-  graded; PEF exception.
+  graded.
+* art. 12-B n.os 8 and 9 — when the plan must identify equivalence-to-attendance exams (PEF).
 
 ## Modelling choices
 * Percentages are kept exact as a rational comparison: share `m / t > 25 %` iff `4 * m > t` (hours,
@@ -53,9 +55,11 @@ Triaged: arts. 1, 3, 5 (no decidable rule).
 Not encoded in the other articles: art. 2 n.º 2 (safeguard of the private-school statute); art. 4
 n.os 3, 4 a) to e) and g), and 7 (grounds, open list of options); art. 6 n.os 1, 2, 4 and 5
 (curricular orientation, identification of disciplines, participation of pupils and parents); art. 9
-n.os 3 and 8 (EduQA's opinion, changes after self-evaluation); art. 11 n.os 1, 3 and 4 (notices and
-publicity); art. 12-A n.os 1 and 4 to 6 (applicable rules, correspondence of disciplines, diploma);
-art. 12-B n.os 1 to 4 and 7, and art. 12-D n.os 1 to 3 (correspondence of disciplines).
+n.os 3, 8 and 9 (EduQA's opinion; changes after self-evaluation and their procedure, for which see
+the notes); art. 11 n.os 1, 3 and 4 (notices and publicity); art. 12-A n.os 1 and 4 to 6 (applicable
+rules, correspondence of disciplines, base matrix of professional courses, diploma); art. 12-B
+n.os 1 to 4 and 7 (correspondence of disciplines) and the grading scale of n.º 8; art. 12-D n.os 1
+to 3 (correspondence and organisation of disciplines).
 -/
 
 namespace Law.Acts.Portaria_181_2019.P007

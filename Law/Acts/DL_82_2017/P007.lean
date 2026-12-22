@@ -44,7 +44,20 @@ window).
 none.
 
 ## Left out
-purely procedural parts (art. 12 n.º 5–8, art. 16 n.º 3, art. 21 report content).
+* art. 12 n.os 5 to 8 (how the registration is requested, proposed and decided).
+* art. 16 n.º 1 (which parcels, nurseries and crops must be registered), n.º 3 (filing with the
+  DRAP), n.º 4 a) (data to identify) and n.º 5 (communication of changes).
+* art. 18 n.º 2, first part (validity set by the RT test periodicity), n.os 3 and 4 (which tests,
+  who pays).
+* art. 20 n.º 1 (duty to control during the growing cycle), n.º 2 a) (critical points) and c)
+  (access for inspections).
+* art. 22 n.os 1 and 2 (who may be an inspector or authorised technician), n.º 4 b) (inspecting as
+  the decree-law says) and n.º 7 (withdrawal of the authorisation).
+* art. 23 n.º 1 a) (periodicity set by the RT), n.º 2 (random annual inspection of CAC and
+  «qualidade UE» crops) and n.º 3 (form of the inspection report).
+* art. 28 n.os 2, 6 and 8 (label contents of annex III, where the label goes, accompanying
+  document) and the reference of n.º 4 to annex III.
+* art. 44 n.º 1 (interim application of Portaria 984/2008; see the notes).
 -/
 
 namespace Law.Acts.DL_82_2017.P007
