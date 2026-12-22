@@ -41,15 +41,17 @@ art. 13 n.º 3 says).
   counts at 70 % (floored to whole months), once only. n.º 1 quotas are read as separate caps of
   25 % and 5 % of the evaluated workers, compared exactly (no rounding rule in the text).
 
-## Finding (see `art46_art91_justified_withdrawal`)
-art. 46 n.º 7 makes only "desistência injustificada durante o período experimental" give rise to
-compensation for training costs, while art. 91 makes any worker who "se desvincule, nos primeiros
-cinco anos após a nomeação" restore "a totalidade dos montantes despendidos ... na sua formação".
-The experimental period (at most 12 months) always falls inside the five years, so a justified
-withdrawal during it is free under art. 46 n.º 7 read a contrario and fully chargeable under
-art. 91. Depends on reading art. 46 n.º 7 a contrario and on art. 91 covering withdrawal during the
-experimental period (lex specialis would favour art. 46). Note also: art. 46 n.º 3 counts the five
-years from "aceitação da nomeação", art. 91 from "nomeação".
+## Findings
+* `art46_art91_justified_withdrawal`: depends on the reading. Art. 46 n.º 7 makes only the
+  «desistência injustificada durante o período experimental» pay for the training. Art. 91 makes
+  any worker «que se desvincule, nos primeiros cinco anos após a nomeação» restore «a totalidade
+  dos montantes despendidos pela PJ na sua formação». The experimental period (at most 12 months)
+  always falls inside the five years. If art. 91 also covers it, a justified withdrawal is free
+  under art. 46 n.º 7, read a contrario, and fully chargeable under art. 91. If art. 46 n.º 7 is
+  the special rule of the experimental period and art. 91 governs only the time after it, there is
+  no conflict; art. 46 n.º 3 supports this, since it ties to the five years those who «concluam
+  com sucesso o período experimental». Note also that art. 46 n.º 3 counts the five years from the
+  «aceitação da nomeação» and art. 91 from the «nomeação».
 
 ## Left out
 art. 13 n.º 5–6 (director's competences, reference to DL 457/99), art. 65 n.os 4–9 (pay and
@@ -503,8 +505,9 @@ months) after appointment: full restitution of training costs. -/
 def restore91 (monthsSinceAppointment : Nat) (leaves : Bool) (cost : Cents) : Cents :=
   if leaves && monthsSinceAppointment < 60 then cost else 0
 
-/-- Finding: a justified withdrawal at any point of the experimental period owes nothing under
-art. 46 n.º 7 but the whole training cost under art. 91. -/
+/-- **Finding (depends on the reading).** A justified withdrawal at any point of the experimental
+period owes nothing under art. 46 n.º 7 and the whole training cost under art. 91, if art. 91
+covers that period. If art. 46 n.º 7 is the special rule, only the first holds. -/
 theorem art46_art91_justified_withdrawal (c : Career) (r : Option Nat) (len t : Nat)
     (hlen : experimentalMonths c r = some len) (ht : t ≤ len) (cost : Cents) :
     owes46 true true cost = 0 ∧ restore91 t true cost = cost := by

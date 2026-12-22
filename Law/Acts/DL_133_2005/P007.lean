@@ -25,7 +25,7 @@ All text read from `data/dre.sqlite3`, `DL 133/2005 [corpo]`.
   abstract maximum): `publicityAllowed`.
 * art. 20 (existing operators: 180 days from entry into force to apply): `art20Deadline`.
 
-## Modelling choices
+## Modelling choices and readings
 * Day periods in calendar days on `Date.toDays`-style day numbers; the act does not say how they are
   counted and CPA counting is not applied here. Year periods (art. 4, art. 14 n.º 1 e)) use
   `Law.Prazos.addMonths` (60 months).
@@ -39,14 +39,15 @@ All text read from `data/dre.sqlite3`, `DL 133/2005 [corpo]`.
 * Art. 19 n.º 2: "montante máximo da coima abstractamente aplicável" is taken as the art. 22 table
   maximum (`t15`), not the maximum modified by Lei 50/2006 arts. 23 / 26.
 
-## FINDING
-* `report_delivery_gap`: art. 14 n.º 1 d) obliges the holder to elaborate a technical report "o qual
-  deve ser entregue ao cliente no prazo máximo de 60 dias", but art. 17 n.º 3 b) only punishes «O
-  incumprimento da obrigação de elaboração do relatório técnico». Under the literal reading
-  (`breachesL`), a holder who elaborates the report but never delivers it (or delivers it late)
-  commits no offence; under the broad reading (`breachesB`, "nos termos da alínea d)" incorporating
-  the delivery duty) it is a leve offence. Depends on reading n.º 3 b) strictly, as sanctioning
-  law requires.
+## Findings
+* `report_not_delivered_readings_differ`: depends on the reading. Art. 14 n.º 1 d) obliges the
+  holder of the licence to «Elaborar um relatório técnico […] o qual deve ser entregue ao cliente
+  no prazo máximo de 60 dias». Art. 17 n.º 3 b) punishes «O incumprimento da obrigação de
+  elaboração do relatório técnico, nos termos da alínea d) do n.º 1 do artigo 14.º». If only the
+  lack of the report is punished (`breachesL`, the strict reading that sanctioning rules favour),
+  a holder who elaborates the report but never delivers it, or delivers it late, commits no
+  offence. If «nos termos da alínea d)» brings in the whole duty, delivery included (`breachesB`),
+  it is a leve offence and there is no gap.
 
 ## Other theorems (not findings)
 * `expiry_year`, `validOn_mono`: each renewal adds exactly five years; validity is monotone in the
@@ -65,13 +66,16 @@ All text read from `data/dre.sqlite3`, `DL 133/2005 [corpo]`.
 * Art. 17 n.º 5 gives competence over «as contra-ordenações referidas no número anterior», but n.º 4
   only says that negligence and attempt are punishable; the intended referent is n.ºs 1–3. A
   drafting slip that changes nothing.
-* Art. 17 n.º 6 only points to Lei 50/2006 art. 73; art. 19 n.ºs 1 and 3 are discretionary
-  (accessory sanctions, provisional seizure) and not encoded.
 * Art. 20 is spent: entry into force on the day after publication (art. 22; DR of 2005-08-16) gives
   2005-08-17, and the 180 days ended on 2006-02-13 (`art20_deadline`, calendar days).
 * Art. 14 n.º 1 e) "conservando duplicados" is not separately sanctioned either (art. 17 n.º 3 c)
   names only the register); covered by the same reading question as the finding.
-* Art. 5 n.º 1 (list of documents) and art. 12 n.ºs 1–3 (cadastro, INAG inventory) are not computable.
+
+## Left out
+* Art. 5 n.º 1 (list of documents) and art. 12 n.os 1 to 3 (cadastro, INAG inventory): not
+  computable.
+* Art. 17 n.º 6: only points to Lei 50/2006 art. 73.
+* Art. 19 n.os 1 and 3: discretionary (accessory sanctions, provisional seizure).
 -/
 
 namespace Law.Acts.DL_133_2005.P007
@@ -302,8 +306,10 @@ def breachesL (x : Conduct) : List Breach :=
 def breachesB (x : Conduct) : List Breach :=
   breachesL x ++ (if x.reportElaborated && !x.reportDeliveredInTime then [.report] else [])
 
-/-- Art. 14 n.º 1 d) is violated (report never delivered) yet no offence under the literal reading. -/
-theorem report_delivery_gap :
+/-- **Finding (depends on the reading).** A report elaborated but never delivered violates art. 14
+n.º 1 d). It is no offence if art. 17 n.º 3 b) only punishes the lack of the report, and a leve
+one if it covers the delivery. -/
+theorem report_not_delivered_readings_differ :
     ∃ x : Conduct, reportOk 0 x.reportElaborated none = false ∧ x.reportElaborated = true ∧
       x.reportDeliveredInTime = false ∧ breachesL x = [] ∧ breachesB x = [.report] :=
   ⟨⟨true, true, true, true, true, true, true, false, true, true⟩, by decide⟩

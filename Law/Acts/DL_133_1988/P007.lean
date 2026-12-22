@@ -43,13 +43,18 @@ import Law.Common
 * Notes: 8 n.º 7 floor (IAS) is never lower than the n.º 3 b) floor (`false_decl_floor_other_not_lower`), so for
   non-earnings benefits n.º 7 only removes the 1/3 cap. 4-B covers only payments made after the month of death.
 
-## Finding
-* `plan_suspended_but_prescription_runs`: art. 7 n.º 7 suspends the instalment plan while the debtor's income is
-  below the RMMG, but art. 13 n.º 2 suspends prescription only (a) while the plan "se mantiver o seu cumprimento"
-  or (b) while income is below the art. 8 n.º 3 amounts, which for non-earnings benefits is the IAS (or the benefit
-  if lower). For a debtor with IAS ≤ income < RMMG on such a benefit whose plan is suspended, collection is barred
-  yet the five-year period keeps running. Depends on reading a suspended plan as not "em cumprimento", and on the
-  b) amount being the IAS (needs IAS < RMMG, a parameter fact).
+## Findings
+* `plan_suspended_prescription_not_suspended_if_not_complied`: depends on the reading. Art. 7
+  n.º 7 suspends the instalment plan while the debtor's income is below the RMMG. Art. 13 n.º 2
+  suspends the prescription (a) when the instalments were authorised, «enquanto se mantiver o seu
+  cumprimento», and (b) while the income is below the amounts of art. 8 n.º 3, which for benefits
+  that do not replace earnings are the IAS, or the benefit if lower. Take a debtor on such a
+  benefit with IAS ≤ income < RMMG, which needs IAS < RMMG, a fact about the parameters. If a
+  suspended plan is not being complied with, the plan stops and the five years keep running,
+  unless a general cause of suspension or interruption applies (n.º 2 keeps «causas gerais», not
+  modelled). If a debtor who owes no instalment during the suspension still complies, a) keeps the
+  prescription suspended and there is no gap; art. 7 n.º 5 supports this, since it only takes «A
+  falta de pagamento de uma das prestações mensais» as a breach.
 
 ## Left out
 * 5 n.º 2-3 (identifying the third parties responsible, rectifications) and 11 n.º 2 beyond the list of contents
@@ -243,9 +248,10 @@ def adminPrescribedPart (isArt11n3Debt : Bool) (interpelacao today : Date) (susp
     (debt compensated : Cents) : Cents :=
   if isArt11n3Debt && prescribed interpelacao today suspendedDays then max 0 (debt - compensated) else 0
 
-/-- Finding: a debtor on a non-earnings benefit with IAS ≤ income < RMMG has the instalment plan suspended
-(art. 7 n.º 7), yet, reading a suspended plan as not "em cumprimento", no art. 13 n.º 2 suspension applies. -/
-theorem plan_suspended_but_prescription_runs (rmmg ias benefit income : Cents)
+/-- **Finding (depends on the reading).** For a debtor on a non-earnings benefit with IAS ≤ income
+< RMMG the plan is suspended (art. 7 n.º 7) and, if a suspended plan is not «cumprimento» (the
+`false` below), no cause of art. 13 n.º 2 applies. If it is, a) applies. -/
+theorem plan_suspended_prescription_not_suspended_if_not_complied (rmmg ias benefit income : Cents)
     (h1 : ias ≤ income) (h2 : income < rmmg) :
     planSuspended income rmmg false false = true ∧
     prescriptionSuspendedOn true false .other rmmg ias benefit income = false := by
