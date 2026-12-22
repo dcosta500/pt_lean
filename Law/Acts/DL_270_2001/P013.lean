@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 270/2001 — Quarries (regime jurídico da pesquisa e exploração de massas minerais), batch 013
 
-Articles formalized (all [decreto]):
+## Articles formalized (all [decreto])
 * art. 2    — f) competent entity for the PARP (ICNB in classified areas, CCDR otherwise); v) excavation depth.
 * art. 9    — prior location opinion: requirement, AIA exception, issuer, 30-day tacit approval, 2-year lapse.
 * art. 10   — research licence: applicant standing, 1-year term, single equal extension asked 30 days ahead,
@@ -35,7 +35,7 @@ Articles formalized (all [decreto]):
 * art. 53   — release of the caução: inspection within 45 days, 20-day convocation, partial release.
 * art. 60   — accessory sanctions: 2-year cap for c)/e), closure for unlicensed activity, publicity.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Periods in days are day numbers (`Nat`, e.g. `Date.toDays`); calendar vs working days is not stated in the
   articles read, so the counting regime is left to the caller. "Anos"/"meses" periods are counted on calendar
   dates (`plusYears`) or in months (`Nat`). A 29 February start is not normalised (`plusYears` keeps the day).
@@ -63,7 +63,7 @@ Modelling choices and readings:
   `Ctrec − (Ctrec : Atl) × (Avg + Arec)` and `Ctrec − (Ctrec : Vtex) × (Vtex − Vex)` when the shares are ≤ 1.
 * Judgment inputs ("motivo justificado", "adequado", gravity, "interesse público") are `Bool` inputs.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 42 appears in the DB with two n.º 3 and two n.º 4 (an older and a newer wording, one with "solidariamente");
   DB artefact, not formalized beyond n.ºs 1, 2, 4 (explosives training), 5–7.
 * Art. 40 n.º 1 d) cites "n.os 5 e 6 do artigo 52.º" for "não reponha ou reforce a caução"; in the art. 52 text
@@ -79,18 +79,22 @@ Notes (not findings):
 * Art. 52 c) charges for untouched licensed area too (Atl − Arec includes Avg), unlike a)
   (`metodoC_vs_A_at_start`); a design choice of the law.
 
-Findings:
-* Art. 18 n.º 1 a)/b): a) ends the contract when «a licença de pesquisa não for requerida no prazo de um ano»;
-  b) gives two years for the exploitation licence «na falta de apresentação do pedido de licença de pesquisa».
-  Read literally, a) applies to every contract (including the «só de exploração» contracts of art. 2 e)), so
-  whenever b) applies a) already applied a year earlier: b) is unreachable and the two-year window for direct
-  exploitation is cut to one (`cessa_b_implies_a_literal`, `direct_exploitation_contract_killed_literal`).
-  The purposive reading (a) only for contracts providing for a research phase, cf. art. 13 a) «quando
-  prevista») restores b) (`direct_exploitation_contract_survives_B`).
+## Findings
+* Art. 18 n.º 1 a) and b): depends on the reading. By a) the contract ends «Quando a licença de
+  pesquisa não for requerida no prazo de um ano»; by b), «Quando, na falta de apresentação do
+  pedido de licença de pesquisa, não seja igualmente requerida a licença de exploração no prazo de
+  dois anos». If a) applies to every contract, those «só de exploração» (art. 2 e)) included, then
+  whenever b) applies a) already applied a year earlier: b) adds nothing, and the two years for
+  direct exploitation become one (`cessa_b_implies_a_literal`,
+  `direct_exploitation_contract_killed_literal`). If a) is only for contracts that provide for
+  research, b) keeps its two years and there is no conflict
+  (`direct_exploitation_contract_survives_B`); art. 2 e) and art. 13 a), «quando prevista»,
+  support this.
 
-Left out: art. 2 definitions other than f) and v) (descriptive); art. 9 n.ºs 4, 7, art. 21 n.ºs 1–2, 7–8,
-art. 28 n.ºs 1–2, 12, art. 35 n.ºs 1–3, 6–10, art. 36 n.ºs 1–3, art. 50 n.ºs 6–7 (procedure without decidable
-content); art. 60 n.º 5 (sends to Lei 50/2006 arts. 29–39, not read here).
+## Left out
+Art. 2 definitions other than f) and v) (descriptive); art. 9 n.ºs 4, 7, art. 21 n.ºs 1–2, 7–8,
+art. 28 n.ºs 1–2, 12, art. 35 n.ºs 1–3, 6–10, art. 36 n.ºs 1–3, art. 50 n.ºs 6–7 (procedure
+without decidable content); art. 60 n.º 5 (sends to Lei 50/2006 arts. 29–39, not read here).
 -/
 
 namespace Law.Acts.DL_270_2001.P013
@@ -329,7 +333,8 @@ def contratoCessou (c : Contrato18) (hoje : Date) : Bool :=
 keeps access to the area to fulfil the closure and landscape-recovery obligations of the PARP. -/
 def mantemAcesso (porE porF porG : Bool) : Bool := porE || porF || porG
 
-/-- FINDING. Under the literal a), whenever b) applies, a) applies too: b) never adds a cause. -/
+/-- With a) applied to every contract, whenever b) applies a) applies too, so b) never adds a
+cause. Not so if a) is only for contracts that provide for research. -/
 theorem cessa_b_implies_a_literal (c : Contrato18) (hoje : Date) (h : cessaB c hoje = true) :
     cessaA_literal c hoje = true := by
   unfold cessaB at h; unfold cessaA_literal requeridoAte

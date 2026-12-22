@@ -3,13 +3,13 @@ import Law.Common
 /-!
 # DL 289/2000 (Regulamento da Lei do Serviço Militar), annex arts. 67 and 80
 
-Articles formalized:
+## Articles formalized
 * art. 67 — dispensation from effective service on call-up (LSM art. 34 n.º 6): 15-day filing window from
   notification (n.º 1), documentary instruction (n.º 2), 10-day decision period from entry (n.º 3).
 * art. 80 — contra-ordenações: the two coima frames (n.os 1 and 2, in escudos), the competent authority
   (n.º 3) and the 60 % / 40 % split of the proceeds (n.º 4).
 
-Modelling choices:
+## Modelling choices and readings
 * Periods are counted in calendar days with `Date.addDays`, day 0 being the notification / entry date and the
   last admissible day being date + 15 (resp. + 10). The article says nothing about business days or about
   how a late filing or late decision is treated; we only decide timeliness.
@@ -20,20 +20,26 @@ Modelling choices:
   art. 11 (Dia da Defesa Nacional; n.º 4 makes attendance a duty), art. 57 b) (attend DDN), c) (communicate
   change of residence), d) (present oneself when determined by the competent authority).
 
-Findings:
-* Art. 80 n.os 1 and 2 both cover the duties in "alíneas c) e d) do artigo 57.º da LSM", with different frames
-  (50 000$00–250 000$00 vs 20 000$00–100 000$00). Read literally, the same conduct falls under two coima
-  frames and nothing in the article says which prevails. `art80_double_frame_for_57cd`,
-  `art80_frames_disagree`. Note also that n.º 1 describes its duties as "de recenseamento e de comparência ao
-  Dia da Defesa Nacional", while in the current LSM text DDN attendance is al. b) of art. 57, and c)/d) are
-  residence-change and presentation duties; so the n.º 1 reference to c) and d) does not match its own
-  description (likely an unupdated reference after the LSM renumbering — not verified in the DB).
+## Findings
+* Art. 80 n.º 1 (wrong reference): it punishes the breach of the «deveres de recenseamento e de
+  comparência ao Dia da Defesa Nacional», and cites for them the «alíneas c) e d) do artigo 57.º
+  da LSM» along with arts. 8 and 11. In the LSM in the DB those alíneas are other duties, to
+  communicate a change of residence and to present oneself when determined; attendance at the Dia
+  da Defesa Nacional is alínea b). Only the reference is claimed, not that the same conduct has
+  two frames: n.º 1 describes its duties, and those of c) and d) are punished by n.º 2, which also
+  cites them. `applicableFrames_57cd_by_citation` and `art80_frames_overlap_50000_to_100000` only
+  show what the citations, taken alone, would give. The wording of art. 57 is that of LO 1/2008;
+  neither that act nor the original wording is in the DB, so it was not checked whether the
+  alíneas were renumbered.
 
-Notes (not findings):
+## Notes (not findings)
 * LSM art. 8 (as in the DB) describes recenseamento as information gathered by the Ministry rather than a
   citizen duty; the n.º 1 reference to "deveres de recenseamento" is kept as a duty kind anyway.
 * Art. 80 n.º 3 (competence of the chefe do estado-maior do ramo with jurisdiction) is encoded as a plain
   record field; there is nothing to decide.
+
+## Left out
+None.
 -/
 
 namespace Law.Acts.DL_289_2000.P014
@@ -126,15 +132,16 @@ def inFrame (f : Frame) (x : Nat) : Bool := f.min ≤ x && x ≤ f.max
 theorem art80_every_duty_punishable (d : Duty) : applicableFrames d ≠ [] := by
   cases d <;> decide
 
-/-- Finding: the breaches of LSM art. 57 c) and d) carry two different frames at once. -/
-theorem art80_double_frame_for_57cd :
+/-- By the citations alone, LSM art. 57 c) and d) get the frames of n.os 1 and 2. It shows that
+the reference of n.º 1 is wrong; by its description, n.º 1 does not cover those duties. -/
+theorem applicableFrames_57cd_by_citation :
     applicableFrames .lsm57c = [frameN1, frameN2] ∧
     applicableFrames .lsm57d = [frameN1, frameN2] ∧ frameN1 ≠ frameN2 := by
   decide
 
-/-- Finding (consequence): for the same 57 c)/d) breach, a fine of 30 000$00 is lawful under n.º 2 and
-    unlawful under n.º 1, and a fine of 200 000$00 the reverse; the frames only agree on 50 000–100 000$00. -/
-theorem art80_frames_disagree :
+/-- A coima of 30 000$00 fits only the n.º 2 frame and one of 200 000$00 only that of n.º 1; the
+two frames share 50 000$00 to 100 000$00. -/
+theorem art80_frames_overlap_50000_to_100000 :
     inFrame frameN2 30000 = true ∧ inFrame frameN1 30000 = false ∧
     inFrame frameN1 200000 = true ∧ inFrame frameN2 200000 = false ∧
     (∀ x, inFrame frameN1 x = true ∧ inFrame frameN2 x = true ↔ 50000 ≤ x ∧ x ≤ 100000) := by
