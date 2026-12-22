@@ -121,47 +121,30 @@ inductive CivilAct where
 /-- Source: DL 322-A/2001 [anexo] art. 18 n.os 1, 2.1.1, 2.2.1, 2.2.2, 2.3.1, 2.3.2, 3.1, 3.2, 3.4.1-3.4.3, 4, 4.1, 4.2, 5,
 5.1, 6.1-6.4, 6.5-6.9, 6.10.1-6.10.4, 6.11, 7.1.1, 7.1.2, 7.1.3, 7.2, 7.4, 9, 9.1, 10.1, 10.2 (vigor 2020-04-01). Fee of
 each act of the civil-registry table. -/
-def fee : CivilAct → Int
+def civilActFee : CivilAct → Int
   | .transcription => e 180
   | .nationalityAttribution => e 175
   | .acquisitionAdult => e 250
-  | .acquisitionIncapaz => e 200
-  | .nationalityLoss => e 150
-  | .marriageOutsideHours => e 200
-  | .marriage => e 120
-  | .marriageCertificateSupply => e 100
-  | .impedimentDispensation => e 60
-  | .minorAuthorizationSupply => e 60
-  | .prenupTypical => e 100
+  | .acquisitionIncapaz | .marriageOutsideHours | .nameChange => e 200
+  | .nationalityLoss | .heirsHabilitation => e 150
+  | .marriage | .maintenanceOfAdultChildren | .familyHome => e 120
+  | .marriageCertificateSupply | .prenupTypical | .judicialJustification | .documentRectification
+  | .separationConversion | .agreementChange | .certificateSupply => e 100
+  | .impedimentDispensation | .minorAuthorizationSupply => e 60
   | .prenupAtypical => e 160
   | .prenupRegistrationOtherEntity => e 30
-  | .judicialJustification => e 100
   | .simpleRectification => e 40
   | .divorceByConsent => e 280
   | .divorceWithPartition => e 625
-  | .partitionAndRegistry => e 375
-  | .documentRectification => e 100
-  | .separationConversion => e 100
-  | .nameChange => e 200
-  | .surnameDeprivation => e 75
-  | .surnameAuthorization => e 75
-  | .maintenanceOfAdultChildren => e 120
-  | .familyHome => e 120
-  | .agreementChange => e 100
-  | .heirsHabilitation => e 150
-  | .heirsHabilitationAndRegistry => e 375
+  | .partitionAndRegistry | .heirsHabilitationAndRegistry | .heirsPartitionAndRegistry => e 375
+  | .surnameDeprivation | .surnameAuthorization | .onomasticOpinion => e 75
   | .heirsHabilitationAndPartition => e 425
-  | .heirsPartitionAndRegistry => e 375
-  | .certificateSupply => e 100
   | .recordCertificate => e 20
   | .abonoCertificate => e 10
-  | .negativeCertificate => e 25
+  | .negativeCertificate | .deedInformation => e 25
   | .nationalityCertificate => e 35
-  | .incompleteProcessCertificate => e 50
-  | .nameConsultation => e 50
-  | .onomasticOpinion => e 75
+  | .incompleteProcessCertificate | .nameConsultation => e 50
   | .foreignDeedTranscription => e 45
-  | .deedInformation => e 25
 
 /-- Nationality procedures of n.os 2.1 to 2.3.1 (those covered by n.º 2.4). -/
 def isNationalityProcedure : CivilAct → Bool
@@ -178,9 +161,9 @@ liminar rejection of a nationality procedure: the whole fee (n.º 2.4); desistê
 attributable to the parties: half (n.º 6.13); otherwise the whole fee. `none` where the article says nothing (liminar
 rejection of a non-nationality act). -/
 def feeDue (a : CivilAct) : Outcome → Option Int
-  | .concluded => some (fee a)
-  | .abandonedByParties => some (fee a / 2)
-  | .liminarRejection => if isNationalityProcedure a then some (fee a) else none
+  | .concluded => some (civilActFee a)
+  | .abandonedByParties => some (civilActFee a / 2)
+  | .liminarRejection => if isNationalityProcedure a then some (civilActFee a) else none
 
 /-- Kinds of goods in the partition surcharges (n.º 1.6 of art. 25 = light vehicles). -/
 inductive GoodKind where
@@ -218,7 +201,7 @@ with partition (625 euros) or of the partition and registry alone (375 euros), i
 the acquisition of immovables by one partitioner, plus 125 euros if the other partitioner also registers immovables, plus
 the goods surcharge. -/
 def divorcePartitionFee (partitionOnly otherAcquiresImmovables : Bool) (hs : List Holdings) : Int :=
-  (if partitionOnly then fee .partitionAndRegistry else fee .divorceWithPartition)
+  (if partitionOnly then civilActFee .partitionAndRegistry else civilActFee .divorceWithPartition)
     + (if otherAcquiresImmovables then e 125 else 0) + goodsSurcharge hs
 
 /-- Source: DL 322-A/2001 [anexo] art. 18 n.os 6.10.1 a 6.10.5.2 (vigor 2020-04-01). Fee of the simplified succession
@@ -226,7 +209,7 @@ procedure: base fee of the chosen act; for n.º 6.10.2 plus the goods surcharge 
 for n.os 6.10.3 and 6.10.4 plus 125 euros per registration of acquisition of immovables and the goods surcharge
 (n.º 6.10.5.1); plus 50 euros when the procedure concerns the heirs or the partition of husband and wife (n.º 6.10.5.2). -/
 def successionFee (a : CivilAct) (spouses : Bool) (acquisitionRegistrations : Nat) (hs : List Holdings) : Int :=
-  fee a + (if spouses then e 50 else 0) +
+  civilActFee a + (if spouses then e 50 else 0) +
     match a with
     | .heirsHabilitationAndRegistry => goodsSurcharge (hs.take 1)
     | .heirsHabilitationAndPartition | .heirsPartitionAndRegistry =>
@@ -288,7 +271,8 @@ def infoServiceFee : InfoService → Int
   | .halfYearlyList => e 100
   | .yearlyList => e 200
 
-theorem abandoned_is_half (a : CivilAct) : feeDue a .abandonedByParties = some (fee a / 2) := rfl
+theorem abandoned_is_half (a : CivilAct) :
+    feeDue a .abandonedByParties = some (civilActFee a / 2) := rfl
 
 theorem liminar_full_for_nationality :
     feeDue .acquisitionAdult .liminarRejection = some (e 250) := by decide

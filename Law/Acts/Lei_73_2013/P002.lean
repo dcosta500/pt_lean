@@ -35,7 +35,7 @@ import Law.Common
 * Art. 90-B n.º 4: a regulation may enter into force from the 15th day after publication (publication + 15 days).
 
 ## Findings
-None. 
+None.
 
 ## Left out
 Art. 78 n.º 13 (extension by portaria to local entrepreneurial bodies), art. 78 n.º 5 (content and dates "nos termos
