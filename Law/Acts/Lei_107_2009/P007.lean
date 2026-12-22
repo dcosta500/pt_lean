@@ -4,12 +4,13 @@ import Law.Trabalho.Contraordenacoes
 /-!
 # Lei n.º 107/2009 (procedure of labour and social-security contra-ordenações) — batch 007
 
-Articles formalized (`corpo`): 7 (notifications; address-change duty and deemed notification),
-8 (registered letter, electronic equivalents, edital), 13 (auto de notícia vs participação; probative
-value; 2–5 witnesses), 15-A (procedure for disguised employment contracts), 22 (adjournment of the
-hearing of witnesses), 31 (effects of compliance + payment), 36 (sending the file to the MP;
-revocation), 45 n.º 2 (written pronouncement within 5 days), 59 (procedural costs in UC),
-62 n.º 2 (10-day communication between authorities).
+## Articles formalized (`corpo`)
+7 (notifications; address-change duty and deemed notification),
+8 (registered letter, electronic equivalents, edital), 13 (auto de notícia vs participação;
+probative value; 2–5 witnesses), 15-A (procedure for disguised employment contracts), 22
+(adjournment of the hearing of witnesses), 31 (effects of compliance + payment), 36 (sending the
+file to the MP; revocation), 45 n.º 2 (written pronouncement within 5 days), 59 (procedural costs in
+UC), 62 n.º 2 (10-day communication between authorities).
 Triaged: art. 62-A (organisational: competence of IGFSS for enforcement).
 
 ## Modelling choices and readings
@@ -20,7 +21,8 @@ Triaged: art. 62-A (organisational: competence of IGFSS for enforcement).
   authorities, outside any procedure) uses plain calendar days. An act is on time when its date is
   ≤ the end date.
 * Art. 8 n.º 1 c) "terceiro dia útil": working days = Monday–Friday; public holidays are outside the
-  text and not modelled (as in the imported art. 27-A model). The offset depends only on the weekday.
+  text and not modelled (as in the imported art. 27-A model). The offset depends only on the
+  weekday.
 * Art. 8 n.º 1 d) (letter returned, re-sent by simple post, "considerando-se efetuada") fixes no
   date: `effectiveDate` returns `none` there (the date would come from subsidiary law, art. 60).
 * Art. 8 n.º 3 c) "prazo de dilação de três dias": calendar days.
@@ -30,9 +32,9 @@ Triaged: art. 62-A (organisational: competence of IGFSS for enforcement).
 * Art. 15-A: archiving requires proof of regularisation reported to the start of the relationship,
   produced by the end of the 10-day period; otherwise the ACT must refer to the MP within 5 days
   of the end of that period. Archiving never removes the CT coimas (n.º 2).
-* Art. 22 n.º 3: times on an hour line (`Int`, hours). Foreseeable impediment: communication ≥ 5 × 24 h
-  before the scheduled time; unforeseeable: up to 24 h after the scheduled time (reading of "no dia e
-  hora designados … ou no prazo de vinte e quatro horas"). Communication must state motive and
+* Art. 22 n.º 3: times on an hour line (`Int`, hours). Foreseeable impediment: communication ≥ 5 ×
+  24 h before the scheduled time; unforeseeable: up to 24 h after the scheduled time (reading of "no
+  dia e hora designados … ou no prazo de vinte e quatro horas"). Communication must state motive and
   expected duration "sob pena de não justificação". The n.º 4 duty to attach proof carries no stated
   sanction: it is a separate predicate, not a condition of justification.
 * Art. 36 n.º 2 "Até ao envio dos autos": revocation strictly before the sending date.
@@ -43,29 +45,30 @@ Triaged: art. 62-A (organisational: competence of IGFSS for enforcement).
 ## Theorems (no findings)
 * `thirdWorking_offset_bounds`: under 8 n.º 1 c) a notice signed by someone else takes effect 3 to 5
   calendar days after signature (weekends only), always later than if the addressee had signed.
-* `defence_le_participation_max`, `defence_lt_participation_single`: the defendant's witness allowance
-  (art. 17, cap reading) never exceeds the 5-witness maximum of a participation; for one infraction it
-  is 2 against up to 5.
+* `defence_le_participation_max`, `defence_lt_participation_single`: the defendant's witness
+  allowance (art. 17, cap reading) never exceeds the 5-witness maximum of a participation; for one
+  infraction it is 2 against up to 5.
 * `foreseeable_late_unjustified`: under 22 n.º 3 a foreseeable impediment communicated 4 days ahead
   leaves the absence unjustified, while an unforeseeable one communicated after the scheduled time
   justifies it — the earlier communication loses (a design choice of the text, not a gap).
 * `second_adjournment_never`: 22 n.º 1 — no second adjournment, whatever the justification.
-* `custas_unknown_eq_leve`, `custas_bounds`, `custas_le_min_coima`, `custas_eq_min_coima_iff`: art. 59
-  costs are n to 3n UC for n contra-ordenações; for CT offences the costs of one offence never exceed
-  the minimum coima of its frame (arts. 554/555), with equality only for a leve offence by negligence
-  of an agent under art. 555 (1 UC).
+* `custas_unknown_eq_leve`, `custas_bounds`, `custas_le_min_coima`, `custas_eq_min_coima_iff`:
+  art. 59 costs are n to 3n UC for n contra-ordenações; for CT offences the costs of one offence
+  never exceed the minimum coima of its frame (arts. 554/555), with equality only for a leve offence
+  by negligence of an agent under art. 555 (1 UC).
 
 ## Notes (not findings)
 * Art. 8 n.º 2 lists three electronic channels and then says "equivalendo ambas" — a drafting slip
   from an earlier two-channel text; all three are treated as equivalent.
-* Art. 36 n.º 1 "efectuado o depósito referido no artigo anterior": art. 35 n.ºs 2–3 are revoked in the
-  DB, so no deposit is now provided there; "sendo caso disso" makes the reference idle, not wrong.
+* Art. 36 n.º 1 "efectuado o depósito referido no artigo anterior": art. 35 n.ºs 2–3 are revoked in
+  the DB, so no deposit is now provided there; "sendo caso disso" makes the reference idle, not
+  wrong.
 * Art. 7 n.º 4 and 8 n.º 2 point to DL 93/2017 (morada única digital) — reference only.
 
 ## Left out
-Art. 7 n.º 1 (channels — encoded only as an enumeration), 13 n.º 1 (which inspector), 45 n.ºs 1 and 3
-(communications without condition), 59 n.º 5 (destination of revenue), 62 n.º 1 (quarterly exchange —
-organisational).
+Art. 7 n.º 1 (channels — encoded only as an enumeration), 13 n.º 1 (which inspector), 45 n.ºs 1 and
+3 (communications without condition), 59 n.º 5 (destination of revenue), 62 n.º 1 (quarterly
+exchange — organisational).
 -/
 
 namespace Law.Acts.Lei_107_2009.P007
@@ -152,9 +155,10 @@ def requiresRegisteredAR : Act8 → Bool
   | .other => false
   | _ => true
 
-/-- Source: Lei 107/2009 [corpo] art. 8 n.ºs 2–3 (vigor 2023-05-01): electronic channels (morada única
-digital, SS electronic notifications, caixa postal eletrónica) are equivalent to registered post with
-AR; edital only "Na impossibilidade de concretizar a notificação prevista nos números anteriores". -/
+/-- Source: Lei 107/2009 [corpo] art. 8 n.ºs 2–3 (vigor 2023-05-01): electronic channels (morada
+única digital, SS electronic notifications, caixa postal eletrónica) are equivalent to registered
+post with AR; edital only "Na impossibilidade de concretizar a notificação prevista nos números
+anteriores". -/
 inductive Channel8 | registeredAR | moradaUnicaDigital | ssElectronic | caixaPostal | edital
   deriving DecidableEq, Repr
 
@@ -162,8 +166,8 @@ def channelAllowed8 (impossibleOtherwise : Bool) : Channel8 → Bool
   | .edital => impossibleOtherwise
   | _ => true
 
-/-- Source: Lei 107/2009 [corpo] art. 8 n.º 3 b)–c) (vigor 2023-05-01): edital "Considera-se feita no
-dia da publicitação do anúncio" and "Produz efeitos após o prazo de dilação de três dias". -/
+/-- Source: Lei 107/2009 [corpo] art. 8 n.º 3 b)–c) (vigor 2023-05-01): edital "Considera-se feita
+no dia da publicitação do anúncio" and "Produz efeitos após o prazo de dilação de três dias". -/
 def editalDilation : Nat := 3
 def editalDeemed (pub : Date) : Date := pub
 def editalEffect (pub : Date) : Date := pub.addDays editalDilation
@@ -198,8 +202,8 @@ postas em causa". -/
 def factsProven13 (i : Instrument) (authenticityChallenged veracityChallenged : Bool) : Bool :=
   i == .autoNoticia && !authenticityChallenged && !veracityChallenged
 
-/-- Source: Lei 107/2009 [corpo] art. 13 n.º 4 (vigor 1900-01-01): participação with "pelo menos, duas
-testemunhas e o máximo de cinco, independentemente do número de contra-ordenações em causa". -/
+/-- Source: Lei 107/2009 [corpo] art. 13 n.º 4 (vigor 1900-01-01): participação with "pelo menos,
+duas testemunhas e o máximo de cinco, independentemente do número de contra-ordenações em causa". -/
 def participationWitnessesOk (_nOffences w : Nat) : Bool := 2 ≤ w && w ≤ 5
 
 theorem participation_independent_of_offences : ∀ n m w,
@@ -216,8 +220,8 @@ theorem defence_lt_participation_single :
 
 /-! ## Art. 15-A — disguised employment contract -/
 
-/-- Source: Lei 107/2009 [corpo] art. 15-A n.º 1 (vigor 2023-05-01): employer notified "para, no prazo
-de 10 dias, regularizar a situação, ou se pronunciar". -/
+/-- Source: Lei 107/2009 [corpo] art. 15-A n.º 1 (vigor 2023-05-01): employer notified "para, no
+prazo de 10 dias, regularizar a situação, ou se pronunciar". -/
 def regularisationDays : Nat := 10
 
 /-- Source: Lei 107/2009 [corpo] art. 15-A n.º 3 (vigor 2023-05-01): "a ACT remete, em cinco dias,
@@ -275,8 +279,8 @@ def absenceJustified22 (notImputable prevents foreseeable : Bool) (comm schedule
     (statesMotiveAndDuration : Bool) : Bool :=
   notImputable && prevents && commOnTime22 foreseeable comm scheduled && statesMotiveAndDuration
 
-/-- Source: Lei 107/2009 [corpo] art. 22 n.º 4 (vigor 1900-01-01): proof "devem ser apresentados com a
-comunicação" — a duty with no stated sanction. -/
+/-- Source: Lei 107/2009 [corpo] art. 22 n.º 4 (vigor 1900-01-01): proof "devem ser apresentados com
+a comunicação" — a duty with no stated sanction. -/
 def proofDutyMet22 (proofWithComm : Bool) : Bool := proofWithComm
 
 theorem second_adjournment_never : ∀ k j, 1 ≤ k → adjournmentAllowed k j = false := by
@@ -295,9 +299,10 @@ from the communication (read for art. 31's reference). -/
 def specialPaymentDays : Nat := 5
 
 /-- Source: Lei 107/2009 [corpo] art. 31 (vigor 2023-05-01): "O cumprimento da obrigação devida e o
-pagamento da coima nos termos do n.º 2 do artigo 29.º equivale a decisão condenatória definitiva", the
-fact cannot be re-assessed nor the decision challenged. Both conditions required. -/
-def finalConviction31 (communication : Date) (obligationFulfilled : Bool) (payment : Option Date) : Bool :=
+pagamento da coima nos termos do n.º 2 do artigo 29.º equivale a decisão condenatória definitiva",
+the fact cannot be re-assessed nor the decision challenged. Both conditions required. -/
+def finalConviction31 (communication : Date) (obligationFulfilled : Bool)
+    (payment : Option Date) : Bool :=
   obligationFulfilled &&
     (match payment with
      | some p => onOrBefore p (deadlineEnd communication specialPaymentDays)
@@ -346,9 +351,9 @@ def custasUC : Option Grav → Nat
   | some .grave => 2
   | some .mg => 3
 
-/-- Source: Lei 107/2009 [corpo] art. 59 n.ºs 1, 3 (vigor 2023-05-01): sum over the contra-ordenações
-decided (coima, sanção acessória or admoestação), times the UC (`uc`, cents), plus expert and
-translation charges (`encargos`, cents). -/
+/-- Source: Lei 107/2009 [corpo] art. 59 n.ºs 1, 3 (vigor 2023-05-01): sum over the
+contra-ordenações decided (coima, sanção acessória or admoestação), times the UC (`uc`, cents), plus
+expert and translation charges (`encargos`, cents). -/
 def custasTotal (offences : List (Option Grav)) (uc encargos : Nat) : Nat :=
   (offences.map custasUC).foldr (· + ·) 0 * uc + encargos
 
@@ -384,8 +389,9 @@ theorem custas_eq_min_coima_iff : ∀ (g : Grav) (b : Band) (c : Culpa),
 
 /-! ## Art. 62 n.º 2 — communication between authorities -/
 
-/-- Source: Lei 107/2009 [corpo] art. 62 n.º 2 (vigor 1900-01-01): authorities "devem comunicar entre
-si, no prazo de 10 dias, a verificação de infracção" outside their competence (plain calendar days). -/
+/-- Source: Lei 107/2009 [corpo] art. 62 n.º 2 (vigor 1900-01-01): authorities "devem comunicar
+entre si, no prazo de 10 dias, a verificação de infracção" outside their competence (plain calendar
+days). -/
 def interAuthorityDays : Nat := 10
 def interAuthorityOnTime (verified comm : Date) (withinOwnCompetence : Bool) : Bool :=
   withinOwnCompetence || comm.toDays ≤ verified.toDays + interAuthorityDays
