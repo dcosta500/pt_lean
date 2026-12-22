@@ -29,13 +29,14 @@ import Law.Common
 * Anexo II art. 9 n.º 7 against decreto art. 3 n.º 5: depends on the reading. The Region is
   «autorizado a transmitir, no total ou em parte e por uma ou mais vezes, sem subordinação ao
   consentimento e direito de preferência da Sociedade e dos demais accionistas», its shares, while
-  «A Região manterá sempre uma participação no capital social», which may go down to 10 %. If
-  art. 9 n.º 7 is an authorisation of its own, it allows a total transfer, which leaves the Region
-  below every reading of the art. 3 n.º 5 floor (`art9_total_transfer_breaks_art3_floor`). If it
-  only waives the consent and the pre-emption of the others (the heading is «Dos direitos de
-  preferência»), the floor still limits the transfer and there is no conflict. Decreto art. 1
-  n.º 2 supports the second: the company «rege-se por este diploma, pelos seus estatutos», in this
-  order.
+  «A Região manterá sempre uma participação no capital social», which may go down to 10 % only «se
+  estiver estabilizada a concessão e garantido o cumprimento dos seus objectivos». If art. 9 n.º 7
+  is an authorisation of its own, it allows a total transfer, which leaves the Region below every
+  reading of the art. 3 n.º 5 floor (`art9_total_transfer_breaks_art3_floor`). If it only waives
+  the consent and the pre-emption of the others (the heading is «Dos direitos de preferência»),
+  the floor still limits the transfer and there is no conflict. Decreto art. 1 n.º 2 does not
+  settle it: the company «rege-se por este diploma, pelos seus estatutos (anexo II), que dele
+  fazem parte integrante».
 
 ## Notes (not findings)
 * anexo II art. 9 n.º 1 excepts «as transmissões permitidas nos termos do n.º 4 do artigo 9.º», but

@@ -43,15 +43,16 @@ art. 13 n.º 3 says).
 
 ## Findings
 * `art46_art91_justified_withdrawal`: depends on the reading. Art. 46 n.º 7 makes only the
-  «desistência injustificada durante o período experimental» pay for the training. Art. 91 makes
-  any worker «que se desvincule, nos primeiros cinco anos após a nomeação» restore «a totalidade
-  dos montantes despendidos pela PJ na sua formação». The experimental period (at most 12 months)
-  always falls inside the five years. If art. 91 also covers it, a justified withdrawal is free
-  under art. 46 n.º 7, read a contrario, and fully chargeable under art. 91. If art. 46 n.º 7 is
-  the special rule of the experimental period and art. 91 governs only the time after it, there is
-  no conflict; art. 46 n.º 3 supports this, since it ties to the five years those who «concluam
-  com sucesso o período experimental». Note also that art. 46 n.º 3 counts the five years from the
-  «aceitação da nomeação» and art. 91 from the «nomeação».
+  «desistência injustificada durante o período experimental» pay for the training. Art. 91 makes a
+  worker of the special careers of the PJ «que se desvincule, nos primeiros cinco anos após a
+  nomeação» restore «a totalidade dos montantes despendidos pela PJ na sua formação». The
+  experimental period (at most 12 months) always falls inside the five years. If art. 91 also
+  covers it, a justified withdrawal is free under art. 46 n.º 7, read a contrario, and fully
+  chargeable under art. 91. If art. 46 n.º 7 is the special rule of the experimental period and
+  art. 91 governs only the time after it, there is no conflict; art. 46 n.º 3 supports this, since
+  it ties to the five years those who «concluam com sucesso o período experimental». Note also
+  that art. 46 n.º 3 counts the five years from the «aceitação da nomeação» and art. 91 from the
+  «nomeação».
 
 ## Left out
 art. 13 n.º 5–6 (director's competences, reference to DL 457/99), art. 65 n.os 4–9 (pay and

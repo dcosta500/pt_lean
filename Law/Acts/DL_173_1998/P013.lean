@@ -32,9 +32,10 @@ None.
   the payment of selo de garantia differences «em prazo não superior a oito dias», while the sums
   owed to the CDO, selos included (art. 61 n.º 1 b)), are paid in periods that «não poderão ser
   inferiores a 15 dias»; art. 61 n.º 2 also gives the notification to the tesoureiro, by
-  registered letter. The new statute has a single period: the tesoureiro notifies the member to
-  pay «no prazo de 15 dias» (Lei 112/2015, anexo II, art. 64 n.º 2), and the director executivo no
-  longer has that task (art. 52).
+  registered letter. In the new statute (Lei 112/2015, anexo II, art. 64 n.º 2) the sums are paid
+  «nos prazos concedidos para o efeito» and, only «na falta de pagamento voluntário», the
+  tesoureiro notifies the member to pay «no prazo de 15 dias»; that is the only period it fixes,
+  and the director executivo no longer has that task (art. 52).
 * Art. 68: boundaries overlap (6 months fits d) and e); 2 years fits e) and f)): `six_month_suspension_two_frames`.
 * Art. 67 n.º 3 compares only durations; read as a replacement it could shorten the n.º 2 period of a
   titular de órgão; read as an extension (the evident purpose) it cannot. `art67_readings_differ` shows the

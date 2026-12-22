@@ -47,9 +47,11 @@ frequency in periods per minute, headlamp inclinations in **tenths of a percent 
 
 ## Findings
 * Art. 109-A n.º 4 (drafting error): «cujo ponto mais baixo se encontra a, no máximo, 1,0 m do
-  solo», where the three height bands of n.os 2 to 4 ask for «no mínimo». N.os 2 and 3 already
-  cover every lamp up to 1,0 m, and art. 104 b) allows dipped beams up to «1200 mm, no máximo,
-  acima do solo». With «no mínimo» every height has a band (`intended_partition`). As written, the
+  solo». N.os 2 to 4 set three height bands in a row: n.º 2 up to 0,8 m («no máximo», rightly),
+  n.º 3 «entre 0,8 m e 1,0 m», and n.º 4, which should start at 1,0 m and so is the only one that
+  should say «no mínimo». As it stands it goes back over n.os 2 and 3, which already cover every
+  lamp up to 1,0 m, while art. 104 b) allows dipped beams up to «1200 mm, no máximo, acima do
+  solo». With «no mínimo» in n.º 4 every height has a band (`intended_partition`). As written, the
   lamps above 1,0 m and up to 1,2 m have no rule on the initial inclination
   (`literal_above_1m_unconstrained`, `above_1m_is_legal_height`). It is not claimed that n.º 4
   narrows n.os 2 and 3, which are the special rules up to 1,0 m:

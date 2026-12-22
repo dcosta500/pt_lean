@@ -36,16 +36,17 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
 * Unspecified consequences (art. 239 n.º 2 if the requirements are not met in two months) are not invented.
 
 ## Findings
-* `art266_n5_pedido_e_art262_n4`: depends on the reading. Art. 266 n.º 5 has the court suspend the
-  case and invite the defendant to file at the INPI, «no prazo de 10 dias, um pedido de declaração
-  de nulidade ou de anulação». Art. 262 n.º 4 has the INPI reject «desde logo» such a request
-  «sempre que se encontre pendente no tribunal um pedido reconvencional […] deduzido em momento
-  anterior, com o mesmo objeto e entre as mesmas partes». If a suspended counterclaim is still
-  «pendente», the request filed on the court's invitation must be rejected and art. 266 n.º 5 has
-  no effect; n.º 1 only protects a request filed before the counterclaim. If the invitation is a
-  special rule, or a suspended counterclaim does not count as «pendente», the request is admitted
-  and there is no conflict; art. 266 n.º 6 supports this, since it takes the counterclaim as
-  withdrawn only when the request is not filed. Art. 204 n.º 4 has the same wording for designs.
+* `art266_n5_pedido_e_art262_n4`: depends on the reading. Art. 266 n.º 5 lets the court suspend
+  the case, «a pedido do requerente» and after hearing the other parties, and invite the defendant
+  to file at the INPI, «no prazo de 10 dias, um pedido de declaração de nulidade ou de anulação».
+  Art. 262 n.º 4 has the INPI reject «desde logo» such a request «sempre que se encontre pendente
+  no tribunal um pedido reconvencional […] deduzido em momento anterior, com o mesmo objeto e
+  entre as mesmas partes». If a suspended counterclaim is still «pendente», the request filed on
+  the court's invitation must be rejected and art. 266 n.º 5 has no effect; n.º 1 only protects a
+  request filed before the counterclaim. If the invitation is a special rule, or a suspended
+  counterclaim does not count as «pendente», the request is admitted and there is no conflict;
+  art. 266 n.º 6 supports this, since it takes the counterclaim as withdrawn only when the request
+  is not filed. Art. 204 n.º 4 has the same wording for designs.
 
 ## Left out
 Arts. 204 n.º 10 / 262 n.º 10 (application of art. 18), 229 n.º 1 and n.º 9, 230 n.º 7, 269 n.º 1 and n.º 9
@@ -695,7 +696,8 @@ def pendenteNoTribunal (suspensaContaComoPendente suspensa : Bool) : Bool := !su
 /-- **Finding (depends on the reading).** The request filed on the invitation of art. 266 n.º 5 is
 later than the counterclaim, between the same parties and on the same object. If a suspended
 counterclaim is still «pendente» (art. 262 n.º 4), the INPI rejects it at once; if it is not, the
-INPI admits it. Art. 266 n.os 5 and 6 only say what happens when the request is not filed. -/
+INPI admits it. Of art. 266 n.os 5 and 6, only n.º 6 says what follows, and only when the request
+is not filed. -/
 theorem art266_n5_pedido_e_art262_n4 (convite apresentouEm : Date) (h : apresentouEm ≤ art266_n5_fimPrazo convite) :
     art266_n6_reconvencaoRetirada convite (some apresentouEm) = false ∧
     art266_n5_podeSuspender true true true = true ∧
