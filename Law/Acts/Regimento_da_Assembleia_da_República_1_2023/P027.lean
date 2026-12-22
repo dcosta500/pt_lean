@@ -73,7 +73,7 @@ import Law.Majorias.Votes
   (`minister_exclusions_subset`). Note, not a finding.
 
 ## Findings
-* `art185_closure_unreachable_with_single_deputy_party` (depends on the reading): art. 185 n.º 3
+* `art185_no_closure_if_ungrouped_party_must_speak` (depends on the reading): art. 185 n.º 3
   allows early closure «logo que um Deputado de cada partido tenha intervindo», but n.º 2 gives the
   right to speak to «um Deputado de cada grupo parlamentar». Art. 175, whose n.º 3 has the same
   wording, avoids the question because its n.º 2 grid assures «a intervenção de todos os partidos»;
@@ -228,7 +228,7 @@ def warEarlyClosure (requested : Bool) (d : WarDebate) (parties : List Party) : 
 and n.º 2 is the full list of the Deputies who may speak, no debate can meet the early-closure
 condition while a party without a group sits. If «cada partido» is only who may speak, or if art. 10
 n.º 1 a) lets the single Deputy of a party speak, the condition can be met. -/
-theorem art185_closure_unreachable_with_single_deputy_party (d : WarDebate) (parties : List Party)
+theorem art185_no_closure_if_ungrouped_party_must_speak (d : WarDebate) (parties : List Party)
     (p : Party) (hp : p ∈ parties) (hng : p.isGroup = false) (requested : Bool)
     (hok : warDebateOk d parties = true) : warEarlyClosure requested d parties = false := by
   simp only [warDebateOk, Bool.and_eq_true, List.all_eq_true] at hok

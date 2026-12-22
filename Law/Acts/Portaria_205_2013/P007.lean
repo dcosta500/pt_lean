@@ -49,7 +49,7 @@ import Law.Common
   exception). The case in which someone else pays the insurance is art. 8 n.º 4, where the
   for-profit partner owes «o pagamento, na totalidade, do seguro de acidentes pessoais». The defect
   is only the number, n.º 5 instead of n.º 4; `insuranceByIPDJ_intended` has the right one.
-  `literal_insurance_double_in_for_profit_case` and `literal_insurance_withheld_in_volunteer_case`
+  `ipdj_literal_true_with_for_profit_partner` and `ipdj_literal_differs_from_intended_for_volunteer`
   only illustrate the slip: nobody is insured twice or left without insurance because of it.
 
 ## Notes (not findings)
@@ -359,13 +359,13 @@ def insuranceByPartner (partner : EntityKind) : Bool := partner == .forProfit
 
 /-- Finding (wrong reference), an illustration: with the number 5 taken to the letter, both IPDJ and
 a for-profit partner would insure. By art. 8 n.º 4 only the partner does. -/
-theorem literal_insurance_double_in_for_profit_case :
+theorem ipdj_literal_true_with_for_profit_partner :
     insuranceByIPDJ_literal .forProfit false false = true ∧ insuranceByPartner .forProfit = true := by decide
 
 /-- Finding (wrong reference), an illustration: with the number 5 taken to the letter, a
 volunteering youth also in another programme, with a non-profit partner, would be insured by nobody.
 With the reference corrected, IPDJ insures the youth. -/
-theorem literal_insurance_withheld_in_volunteer_case :
+theorem ipdj_literal_differs_from_intended_for_volunteer :
     insuranceByIPDJ_literal .ngo true true = false ∧ insuranceByPartner .ngo = false ∧
       insuranceByIPDJ_intended .ngo true true = true := by decide
 
