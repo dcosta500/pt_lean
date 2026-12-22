@@ -29,7 +29,8 @@ refusal), 88 (eligible expenses), 91 (transitional rules), 92-D (communications 
 ## Readings
 * 63 n.º 2 c) says that the request "deve ser ainda acompanhado" of proof of an employment link or independent activity,
   with no restriction to professional permits. Reading `todos` applies it literally to every renewal (students,
-  researchers, family); reading `soProfissional` takes it to be the same requirement as n.º 5 (`Leitura`). 
+  researchers, family); reading `soProfissional` takes it to be the same requirement as n.º 5
+  (`Leitura`).
   `n2c_leituras_coincidem` and `n2c_leituras_diferem` show where they differ.
 * 65-A n.º 10: "os definidos na Portaria ..., com menos de 100 habitantes por km2 ou ... PIB per capita inferior a 75 %":
   a territory must be defined in the Portaria and meet one of the two thresholds.

@@ -422,7 +422,7 @@ barred for two years. -/
 def mayJoinSamePurpose (joined left t : Date) : Bool :=
   !earlyLeave joined left || decide (⟨left.y + 2, left.m, left.d⟩ ≤ t)
 
-theorem association_ban_within_five_years (joined left t : Date) 
+theorem association_ban_within_five_years (joined left t : Date)
     (ht : (⟨joined.y + 5, joined.m, joined.d⟩ : Date) ≤ t) :
     mayJoinSamePurpose joined left t = true := by
   unfold mayJoinSamePurpose earlyLeave
