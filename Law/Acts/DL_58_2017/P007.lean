@@ -46,8 +46,8 @@ import Law.Prazos.Counting
   The number is wrong: 2014/30/UE is the directive on electromagnetic compatibility, transposed by
   DL 31/2017 (art. 1). Only the wrong number is claimed. That the duty does not reach the standards
   on lifts is not claimed: n.º 8 applies «Para efeitos do presente decreto-lei», so the directive
-  meant is the one of art. 1. `publicity_misses_transposed` only shows that the two numbers differ.
-  The presumption of conformity of art. 15 rests on JOUE publication, so it is unaffected.
+  meant is the one of art. 1. `publicity_directive_ne_transposed` only shows that the two numbers
+  differ. The presumption of conformity of art. 15 rests on JOUE publication, so it is unaffected.
 
 ## Left out
 * Annexes I, III–XII (essential requirements, list of safety components, procedures) are not in this batch.
@@ -336,7 +336,7 @@ def publicityCovers (d : Directive) : Bool := d == publicityDirective
 
 /-- Finding: the directive that art. 21 n.º 8 cites is not the one that the decree transposes (art.
 1). Only the wrong number is claimed, not that the duty misses the standards on lifts. -/
-theorem publicity_misses_transposed : publicityCovers transposedDirective = false := by decide
+theorem publicity_directive_ne_transposed : publicityCovers transposedDirective = false := by decide
 
 /-! ## Art. 26 — application for notification -/
 

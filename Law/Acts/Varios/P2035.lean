@@ -58,7 +58,7 @@ Nothing triaged.
   need an election by the CLAS are those of n.º 2 («Integram obrigatoriamente o núcleo executivo»),
   where the non-profit entity is «eleita entre os parceiros deste grupo», so the reference should
   be to n.º 2. The other members, 0 to 4, are elected (`intended_n3_elects_up_to_four`).
-  `literal_n3_elects_nobody` only shows what the reference, taken as written, would give.
+  `elected_literal_eq_zero` only shows what the reference, taken as written, would give.
 
 ## Left out
 * DL 158/2007 art. 10 n.º 4 and DL 159/2007 art. 7 n.º 1 a), b), d)–p): competences without a decidable
@@ -256,7 +256,7 @@ def electedIntended (n : Nat) : Nat := n - mandatoryCoreMembers
 
 /-- Finding (wrong reference): n.º 3 points to n.º 1, which covers every member. The election
 applies all the same, to the members that n.º 2 does not name. -/
-theorem literal_n3_elects_nobody (n : Nat) : electedLiteral n = 0 := by
+theorem elected_literal_eq_zero (n : Nat) : electedLiteral n = 0 := by
   unfold electedLiteral; omega
 
 /-- With the reference to n.º 2, the CLAS elects 0, 2 or 4 members. -/

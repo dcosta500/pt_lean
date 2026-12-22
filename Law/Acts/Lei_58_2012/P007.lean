@@ -62,7 +62,7 @@ survival after 2015-12-31, three-year benefit period).
   requirement c) then fails or limits nothing.
 
 ## Notes (not findings)
-* `art4_exclui_lacuna` is not a finding: that the household is excluded whatever the property value
+* `art4_falha_sem_teto` is not a finding: that the household is excluded whatever the property value
   follows from `art4Applies`, which takes requirement c) as not met when there is no ceiling. The
   requirement is that the value «não exceda» the ceiling: without one, it can also be read as
   limiting nothing.
@@ -429,7 +429,8 @@ theorem coeficiente_lacuna_2 (cl : Nat) (h1 : 240 < cl) (h2 : cl < 250) : valueC
 /-- Not a finding, because it depends on how `art4Applies` treats a coefficient without a ceiling:
 there, with coefficient 1,45 the household is excluded whatever else holds, even with a zero tax
 value. Without a ceiling, requirement c) can also be read as limiting nothing. -/
-theorem art4_exclui_lacuna (a : Bool) (f : Art5Facts) (v : Cents) : art4Applies a f 145 v = false := by
+theorem art4_falha_sem_teto (a : Bool) (f : Art5Facts) (v : Cents) :
+    art4Applies a f 145 v = false := by
   simp [art4Applies, valueCeiling]
 
 /-- The brackets are increasing where defined. -/

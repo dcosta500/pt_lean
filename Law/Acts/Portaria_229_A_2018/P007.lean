@@ -60,7 +60,7 @@ Triaged: none.
   gives "aprovado", the terminal outcome of n.º 3).
   - If n.º 6 also covers the cases of n.os 2 and 5, its "exceto" prohibits, and no number prevails,
     then in the terminal year n.os 2 and 5 grant the repetition and n.º 6 denies it
-    (`n37_repeticao_conflito`, `n37_repeticao_conflito_anual`).
+    (`n37_repeticao_difere_iff_ano_terminal`, `n37_repeticao_difere_na_anual`).
   - If n.º 6 is the special rule that limits n.os 2 and 5, the repetition is denied in the terminal
     year; if it only governs the «classificação anual de frequência» of the other years and takes
     nothing from n.os 2 and 5, it is granted. Either way there is one answer and the defect
@@ -382,12 +382,14 @@ theorem n37_caf_entre (cf pea : Nat) :
 /-- Finding (depends on the reading): if n.º 6 covers n.os 2 and 5 and none of them prevails, they
 give opposite answers exactly for the terminal year. If n.º 6 limits them, or leaves them untouched,
 there is one answer. -/
-theorem n37_repeticao_conflito (t : Bool) : podeRepetirN2N5 t ≠ podeRepetirN6 t ↔ t = true := by
+theorem n37_repeticao_difere_iff_ano_terminal (t : Bool) :
+    podeRepetirN2N5 t ≠ podeRepetirN6 t ↔ t = true := by
   cases t <;> decide
 
 /-- Finding, annual case (depends on the same reading): the single year of an annual discipline is
 terminal, so n.º 2 grants and n.º 6 denies. -/
-theorem n37_repeticao_conflito_anual : podeRepetirN2N5 true = true ∧ podeRepetirN6 true = false := by decide
+theorem n37_repeticao_difere_na_anual :
+    podeRepetirN2N5 true = true ∧ podeRepetirN6 true = false := by decide
 
 /-- The rounded mean of one year is that year's grade. -/
 theorem n37_um_ano (n : Nat) : mediaArredondada [n] = n := by

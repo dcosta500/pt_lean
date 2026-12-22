@@ -52,7 +52,7 @@ import Law.Common
   unidades de fisioterapia, de terapia da fala e de terapia ocupacional», the heading of the article
   is «Direção das unidades de fisioterapia, terapia da fala e terapia ocupacional», and the act has
   no units of «saúde ocupacional». The four hours apply to occupational-therapy units all the same.
-  `art15_literal_drops_occupational_therapy` only shows what the wrong word would leave out.
+  `art15_readings_differ_on_occupational_therapy` only shows what the wrong word would leave out.
 
 ## Notes
 * Portaria 318-B/2023 art. 7 n.º 5: a) and c) overlap for public works awarded by simplified direct award (or
@@ -367,7 +367,7 @@ def therapyPresenceOk (covers : Unit → Bool) (u : Unit) (hoursPerDay : Nat) (a
 /-- Finding (writing error): n.º 2 says «saúde ocupacional» for «terapia ocupacional». Taken as
 written, the word would leave out the occupational-therapy units; the rule applies to them, as to
 physiotherapy and speech therapy. (MFR units have their own rule in art. 14 n.º 3.) -/
-theorem art15_literal_drops_occupational_therapy :
+theorem art15_readings_differ_on_occupational_therapy :
     therapyPresenceOk art15CoversLiteral .occupationalTherapy 0 false false = true ∧
     therapyPresenceOk art15CoversLiteral .physiotherapy 0 false false = false ∧
     therapyPresenceOk art15CoversLiteral .speechTherapy 0 false false = false ∧

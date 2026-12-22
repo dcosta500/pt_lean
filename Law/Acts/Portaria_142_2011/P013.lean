@@ -27,7 +27,7 @@ Triaged: none.
 * Art. 19 c): quadro II is missing from the DB ("ver documento original"), so the reduced distances are a parameter.
   c) i) "P aumentado de 25 %" is read as a design pressure of at least 1,25 P.
 * Art. 23 n.º 4 b): the text lacks words (see Findings). `handoverOkLiteral` keeps it as printed;
-  `handoverOkIntended` fills it in one possible way, a margin of 20 % above the maximum.
+  `handoverOkMarginAbove` fills it in one possible way, a margin of 20 % above the maximum.
 * Art. 23 n.º 5 b) and n.º 10 d) say "referida no número anterior" but mean the preceding alínea (a) and c)).
 * Art. 23 n.º 10 c): "a mais de 15 m" is strict; halved means strictly more than 7,5 m.
 * Art. 27 n.º 3 c): "inferior a (mais negativo que) - 0,85 V" is read strictly (off-potential < −850 mV).
@@ -67,7 +67,7 @@ Triaged: none.
   drafting: words are missing in «não ultrapasse 20 %», and the text does not say which margin it
   meant to set. It does not mean that the point can only run at up to 20 % of its maximum pressure,
   so there is no conflict with art. 11 n.os 2-3, which allow operation at the PMO (plus 2,5 %).
-  `ligacao_leituras_diferem` and `ligacao_literal_conflita_art11` show only that the words as
+  `ligacao_leituras_diferem` and `ligacao_literal_exclui_pressao_maxima` show only that the words as
   printed cannot be what was meant.
 
 ## Left out
@@ -368,18 +368,18 @@ def handoverOkLiteral (p maop : Nat) : Bool := 100 * p ≤ 20 * maop
 /-- Source: Portaria 142/2011 [anexo] art. 23 n.º 4 b) (vigor 1900-01-01). One way to supply the
 missing words: not more than 20 % above the maximum admissible operating pressure. The text does not
 say that this is the margin. -/
-def handoverOkIntended (p maop : Nat) : Bool := 100 * p ≤ 120 * maop
+def handoverOkMarginAbove (p maop : Nat) : Bool := 100 * p ≤ 120 * maop
 
 /-- Finding (missing words): the words as printed and the text with a margin of 20 % above the
 maximum differ for every pressure between 20 % and 120 % of the maximum. -/
 theorem ligacao_leituras_diferem (p maop : Nat) (h1 : 20 * maop < 100 * p) (h2 : 100 * p ≤ 120 * maop) :
-    handoverOkLiteral p maop = false ∧ handoverOkIntended p maop = true := by
-  simp [handoverOkLiteral, handoverOkIntended]; omega
+    handoverOkLiteral p maop = false ∧ handoverOkMarginAbove p maop = true := by
+  simp [handoverOkLiteral, handoverOkMarginAbove]; omega
 
 /-- Finding (missing words): the words as printed would forbid operating at the maximum admissible
 pressure, which art. 11 n.os 2-3 allow. An illustration of the slip, not a conflict between the two
 articles. -/
-theorem ligacao_literal_conflita_art11 (maop : Nat) (h : 0 < maop) :
+theorem ligacao_literal_exclui_pressao_maxima (maop : Nat) (h : 0 < maop) :
     operatingPressureOk maop maop true = true ∧ handoverOkLiteral maop maop = false := by
   simp [operatingPressureOk, handoverOkLiteral]; omega
 

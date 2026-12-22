@@ -50,15 +50,15 @@ import Law.Common
 None. The act of the one former finding was revoked; see the first note below.
 
 ## Observations (not findings)
-* `Finding.income_boundary_gap` (art. 12 n.º 1 against art. 22 n.º 2 a)) is not a finding for the
-  law in force: DL 97/2026 [decreto] art. 17 revoked «os Decretos-Leis n.os 68/2019, de 22 de maio,
-  e 69/2019, de 22 de maio», with effects from 1 September 2026 (art. 18 n.º 1 a)). The base still
-  gives the articles of this module as in force. The theorem stays as a property of the revoked
-  text: at RA equal to the limit the candidate is ineligible («inferior aos limites»), yet the
-  discrepancy is without effect (RA «superior ao limite de elegibilidade»). Even there it depends on
-  reading art. 12 n.º 1 without the portaria: table I of Portaria 175/2019, also revoked, sets the
-  maximum «Até ao limite do 6.º escalão do IRS ou, se inferior, até 38 632,00 (euro)», and with
-  the limit itself eligible the two articles agree.
+* `income_at_limit_not_eligible_not_breach` (art. 12 n.º 1 against art. 22 n.º 2 a)) is not a
+  finding for the law in force: DL 97/2026 [decreto] art. 17 revoked «os Decretos-Leis n.os 68/2019,
+  de 22 de maio, e 69/2019, de 22 de maio», with effects from 1 September 2026 (art. 18 n.º 1 a)).
+  The base still gives the articles of this module as in force. The theorem stays as a property of
+  the revoked text: at RA equal to the limit the candidate is ineligible («inferior aos limites»),
+  yet the discrepancy is without effect (RA «superior ao limite de elegibilidade»). Even there it
+  depends on reading art. 12 n.º 1 without the portaria: table I of Portaria 175/2019, also revoked,
+  sets the maximum «Até ao limite do 6.º escalão do IRS ou, se inferior, até 38 632,00 (euro)», and
+  with the limit itself eligible the two articles agree.
 
 Cross references, not proved:
 Art. 22 n.º 4 a) points to the "cessação do enquadramento prevista no n.º 5 do artigo 19.º", but art. 19 n.º 5 is about framing ex officio;
@@ -467,13 +467,12 @@ theorem repayment_about_20_percent (ref : Int) :
   show 5 * ((1 : Nat) * (ref - ref * 80000 / 100000)) ≥ ref ∧ 5 * ((1 : Nat) * (ref - ref * 80000 / 100000)) ≤ ref + 5
   omega
 
-namespace Finding
-
 /-- Not a finding for the law in force: DL 97/2026 revoked the act from 1 September 2026. In the
 revoked text, a household with RA equal to the limit is not eligible (art. 12 n.º 1, `<`), yet
 discrepant information of a candidate with valid documents is not a breach (art. 22 n.º 2 a), `>`).
 -/
-theorem income_boundary_gap (f : BreachFacts) (limit : Int) (hwho : f.who = .candidate)
+theorem income_at_limit_not_eligible_not_breach (f : BreachFacts) (limit : Int)
+    (hwho : f.who = .candidate)
     (hdoc : f.documentsValid = true) (_hf : f.falseInfo = true)
     (hno1 : f.noCollaboration = false) (hno2 : f.depositDemanded = false)
     (hno3 : f.insuranceFault = false) (hno4 : f.leaseResolved = false) :
@@ -483,8 +482,6 @@ theorem income_boundary_gap (f : BreachFacts) (limit : Int) (hwho : f.who = .can
   rintro (⟨_, h⟩ | h | ⟨h, _⟩ | h | h)
   · exact absurd (h hwho hdoc) (Int.lt_irrefl _)
   all_goals simp_all
-
-end Finding
 
 /-! ## Art. 23: municipal programmes -/
 

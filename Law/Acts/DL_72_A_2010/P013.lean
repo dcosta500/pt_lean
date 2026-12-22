@@ -48,7 +48,7 @@ over 90 days), 36 (retention up to 25 %, proportional split), 40 (extension of f
   (effects from 1 January 2010) does not reopen them. Only that is claimed. That an entity is in
   default, with the 10 % retention of art. 60 n.º 1, on the first day in force is not claimed:
   nobody would apply the retention for a deadline that ended before the rule existed.
-  `retencao60_aplica_a_prazos_vencidos` only computes the words as written. The act executes the
+  `retencao60_literal_positiva_apos_prazos` only computes the words as written. The act executes the
   2010 budget (art. 1).
 
 ## Notes (not findings)
@@ -636,7 +636,7 @@ theorem prazo56n6_antes_da_vigencia : prazo56n6 < publicacao ∧ prazo56n6 < ent
 had not filed by the date the act entered into force would be in default on that day, with 10 % of
 any allotment beyond fixed pay retained. Nobody would apply the retention for a deadline that ended
 before the rule existed. -/
-theorem retencao60_aplica_a_prazos_vencidos (dotacao remun : Cents) (h : remun < dotacao) :
+theorem retencao60_literal_positiva_apos_prazos (dotacao remun : Cents) (h : remun < dotacao) :
     (∀ entrega : Date, entradaEmVigor ≤ entrega → prazo59 < entrega ∧ prazo56n6 < entrega) ∧
     retencao60 true false dotacao remun > 0 := by
   simp only [Cents] at *

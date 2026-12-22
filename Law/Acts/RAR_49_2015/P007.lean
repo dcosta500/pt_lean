@@ -67,7 +67,8 @@ Triaged: none.
   - If «ter lugar» means to be completed, the deadline does not fit art. 20: n.º 1 lets the
     dirigente send the report up to that same day, and the discussion (n.º 2, up to 60 days before
     the term) and the hearing of 10 business days (n.º 4) come after it. With a report sent on the
-    last day, the evaluation cannot end by the art. 18 deadline (`art18_deadline_unmeetable`).
+    last day, the evaluation cannot end by the art. 18 deadline
+    (`art18_deadline_before_hearing_end`).
   - If «ter lugar» means to begin, with the sending of the report, the two articles agree and
     art. 20 sets the deadlines of the steps that follow. No definition encodes this reading.
 
@@ -494,7 +495,7 @@ def DirTimeline.compliant (term : Date) (t : DirTimeline) : Prop :=
 /-- Finding that depends on the reading: if «ter lugar» (art. 18 n.º 1) means to be completed and
 the report is sent on the last day allowed by art. 20 n.º 1, the procedure cannot end by the art. 18
 deadline. If it means to begin, with the report, the two articles agree. -/
-theorem art18_deadline_unmeetable (term : Date) (t : DirTimeline)
+theorem art18_deadline_before_hearing_end (term : Date) (t : DirTimeline)
     (hc : t.compliant term) (hlast : t.report = reportDeadline term) :
     art18Deadline term < t.hearingEnd := by
   unfold DirTimeline.compliant reportDeadline discussionDeadline hearingBusinessDays at hc

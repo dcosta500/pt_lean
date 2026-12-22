@@ -46,7 +46,7 @@ Context `anexo`: 10, 12, 13, 17, 18, 19, 21, 32. Nothing triaged.
   spaces.
   - If «permanência de gado» is any keeping of livestock on the land, every privileged grazing
     system is barred, because art. 6 n.º 4 makes the more restrictive rule prevail
-    (`privileged_grazing_is_prohibited`).
+    (`grazing_barred_if_presence_is_any_keeping`).
   - If it is only the livestock that stays at the water, grazing remains possible in the forest
     spaces and the conflict disappears. Art. 14 n.º 1 c), which bans «O acesso e a permanência de
     gado» in the plano de água, and art. 22 n.º 3, which admits «vedações que impeçam o acesso de
@@ -493,7 +493,7 @@ theorem fertilizer_strip_edge :
 of livestock on the land, the ban reaches every grazing system that art. 17 tells planners to
 privilege, in either forest category, and prevails under art. 6 n.º 4. If it is only the livestock
 that stays at the water, grazing remains possible. -/
-theorem privileged_grazing_is_prohibited :
+theorem grazing_barred_if_presence_is_any_keeping :
     ∀ s : LandSpace, ∀ f : ForestSystem, keepsLivestock f = true →
       mostRestrictive [privilegedArt17 s f, !prohibitedArt21 { act := .n_livestockPresence }] = false := by
   intro s f _

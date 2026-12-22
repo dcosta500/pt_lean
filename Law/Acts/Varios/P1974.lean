@@ -45,19 +45,19 @@ import Law.Common
 * Portaria 220-A/2008 art. 10 states no starting event for the one-year period; it is an input.
 
 ## Findings
-* `art16_three_way_split_undecided`, `art15_three_way_split_chair`: Portaria 209/2011 art. 16 n.º 6
-  («é a que resultar da votação da maioria dos elementos da equipa de avaliação») has no rule for a
-  vote without a majority, such as three different scores, unlike art. 15 n.º 8, «prevalecendo, em
-  caso de empate, a apreciação efetuada pelo avaliador a que se refere a alínea a) do n.º 2». The
-  parameter does not stay without a result: the Código do Procedimento Administrativo (DL 4/2015,
-  anexo) has the general rules. By art. 32 n.º 2, without a majority or a tie, «procede-se
-  imediatamente a nova votação» and, if that fails, the next meeting decides by «maioria relativa»;
-  by art. 33 n.º 1, «Em caso de empate na votação, o presidente tem voto de qualidade, ou, sendo
-  caso disso, de desempate, salvo se a votação se tiver efetuado por escrutínio secreto», the case
-  of n.os 2 and 3 (a new vote and, in the end, «maioria relativa»). Art. 16 n.º 1 does not name a
-  president, who then depends on the election of CPA art. 21 n.º 1 («a eleger pelos membros que o
-  compõem»). Only in the case of art. 16 n.º 5 is there a person with the powers of the evaluator
-  of art. 15 n.º 2 a), the one who presides there.
+* `art16_majority_none_on_three_way_split`, `art15_three_way_split_chair`: Portaria 209/2011 art. 16
+  n.º 6 («é a que resultar da votação da maioria dos elementos da equipa de avaliação») has no rule
+  for a vote without a majority, such as three different scores, unlike art. 15 n.º 8,
+  «prevalecendo, em caso de empate, a apreciação efetuada pelo avaliador a que se refere a alínea a)
+  do n.º 2». The parameter does not stay without a result: the Código do Procedimento Administrativo
+  (DL 4/2015, anexo) has the general rules. By art. 32 n.º 2, without a majority or a tie,
+  «procede-se imediatamente a nova votação» and, if that fails, the next meeting decides by «maioria
+  relativa»; by art. 33 n.º 1, «Em caso de empate na votação, o presidente tem voto de qualidade,
+  ou, sendo caso disso, de desempate, salvo se a votação se tiver efetuado por escrutínio secreto»,
+  the case of n.os 2 and 3 (a new vote and, in the end, «maioria relativa»). Art. 16 n.º 1 does not
+  name a president, who then depends on the election of CPA art. 21 n.º 1 («a eleger pelos membros
+  que o compõem»). Only in the case of art. 16 n.º 5 is there a person with the powers of the
+  evaluator of art. 15 n.º 2 a), the one who presides there.
 
 ## Notes (not findings)
 * Portaria 550/2001 art. 16 n.º 4 uses «igual ou superior a 5000» for the 12-day period but «superior a 5000» for the
@@ -370,7 +370,7 @@ theorem art15_three_way_split_chair : teamResult 5 [3, 1] = 5 := by decide
 
 /-- Finding (missing rule): in art. 16 n.º 6 the same vote gives no majority, and the article does
 not say what follows. The general rules of the CPA (arts. 32 and 33) then give the result. -/
-theorem art16_three_way_split_undecided : memberPanelResult [5, 3, 1] = none ∧
+theorem art16_majority_none_on_three_way_split : memberPanelResult [5, 3, 1] = none ∧
     memberPanelResult [3, 3, 1] = some 3 := by decide
 
 /-! ## Portaria 155/2013 (IDA) -/

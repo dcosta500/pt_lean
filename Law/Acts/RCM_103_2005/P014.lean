@@ -38,8 +38,8 @@ Triaged: none.
   while art. 11 s) bans the same parking «com excepção de veículos de emergência e segurança».
   Art. 58 applies «Para além do disposto nos artigos 11.º e 22.º».
   - If f) is a further ban that stands alone, an emergency vehicle that parks outside the demarcated
-    areas in this subcategory is banned (`art58_emergency_parking_banned`), although m) excepts the
-    emergency craft on the water (`art58_emergency_craft_exempt`).
+    areas in this subcategory is banned (`art58_alone_bans_emergency_parking`), although m) excepts
+    the emergency craft on the water (`art58_emergency_craft_exempt`).
   - If the exception of art. 11 s) goes on applying to the parking of f), the emergency vehicle may
     park there and the defect disappears. No definition encodes this reading.
 
@@ -107,7 +107,7 @@ def art58Banned : Activity → Bool
 /-- Finding that depends on the reading: if art. 58 f) stands alone, it also bans the parking of an
 emergency vehicle, because it writes no exception (unlike art. 11 s) and art. 58 m)). If the
 exception of art. 11 s) goes on applying, that parking is not banned. -/
-theorem art58_emergency_parking_banned :
+theorem art58_alone_bans_emergency_parking :
     art58Banned (.vehicleParking false true) = true := rfl
 
 theorem art58_emergency_craft_exempt (season ch : Bool) (d : Nat) :
