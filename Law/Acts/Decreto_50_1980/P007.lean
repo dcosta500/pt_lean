@@ -30,14 +30,14 @@ Convention), XIX (signature windows), XXII (entry into force).
   strictly after it.
 
 ## Findings
-* `annexII_withdrawal_conflict` (wrong reference): XVI n.º 3 says «Uma Parte que tenha inscrito uma
-  espécie no anexo II poderá retirá-la por notificação escrita ao Secretariado», where it has to be
-  «anexo III». The article is about Appendix III (heading «Anexo III e suas emendas», n.ºs 1, 2 and
-  4), the only one in which a Party lists species by itself (art. II n.º 3); Appendix II is amended
-  by the procedure of art. XV. Only the misprint is claimed: a Party cannot withdraw a species from
-  Appendix II by itself, and n.º 3 is the rule for withdrawing one from Appendix III. The authentic
-  texts of the Convention (art. XXV n.º 1) are not in the DB, so it was not checked whether the
-  misprint comes from the translation or from the DB text.
+* `xv_removal_none_xvi_withdrawal_after_30` (wrong reference): XVI n.º 3 says «Uma Parte que tenha
+  inscrito uma espécie no anexo II poderá retirá-la por notificação escrita ao Secretariado», where
+  it has to be «anexo III». The article is about Appendix III (heading «Anexo III e suas emendas»,
+  n.ºs 1, 2 and 4), the only one in which a Party lists species by itself (art. II n.º 3); Appendix
+  II is amended by the procedure of art. XV. Only the misprint is claimed: a Party cannot withdraw a
+  species from Appendix II by itself, and n.º 3 is the rule for withdrawing one from Appendix III.
+  The authentic texts of the Convention (art. XXV n.º 1) are not in the DB, so it was not checked
+  whether the misprint comes from the translation or from the DB text.
 
 ## Notes (not findings)
 * XI n.º 2 says «sessões extraordinárias ... pelo menos uma vez cada dois anos ... e sessões extraordinárias»: the
@@ -289,7 +289,7 @@ def xvRemovalEIFDay (sessionDay yes no : Nat) : Option Nat :=
 /-- Finding (wrong reference): what «anexo II» in XVI n.º 3 would give if it were not a misprint for
 «anexo III». The Conference refuses to delete a species from Appendix II (unanimous no), and the
 notification under n.º 3 would still take effect after 30 days. That effect is not claimed. -/
-theorem annexII_withdrawal_conflict (s c parties : Nat) (h : 0 < parties) :
+theorem xv_removal_none_xvi_withdrawal_after_30 (s c parties : Nat) (h : 0 < parties) :
     xvRemovalEIFDay s 0 parties = none ∧ xviWithdrawalEIFDay c = c + 30 := by
   refine ⟨?_, rfl⟩
   simp [xvRemovalEIFDay, twoThirds]; omega

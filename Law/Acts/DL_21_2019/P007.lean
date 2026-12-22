@@ -44,7 +44,7 @@ runs until 31 December 2026), 68 (portarias due within one year of entry into fo
   amending act DL 125/2023 (arts. 2 and 3, read from the DB) wrote both texts, so this is not a DB
   artefact. That the requirements of 38-A do not apply to the housing support is not claimed: the
   heading of 38-A is «Apoios ao transporte e ao alojamento», and that support is the one of art. 38
-  n.º 4 (`housingEligibleIntended`). `housing_literal_admits_ineligible` only shows what the
+  n.º 4 (`housingEligibleIntended`). `housing_readings_differ_at_1km` only shows what the
   reference to the letter would change.
 * Art. 51 n.º 3 a): «Com menos 10 anos» / «Com mais de 10 anos». Depends on the reading.
   - The age is measured in completed years, as the annual transfer suggests: a covered area aged 10,
@@ -220,7 +220,7 @@ def housingEligibleIntended (p : Pupil) : Bool := housingCondition38n4 p && elig
 /-- Finding (wrong reference only): with the reference to the letter, a pupil living 1 km from the
 school, with good transport, would be eligible for housing support; with the reference to n.º 4 the
 pupil is not. -/
-theorem housing_literal_admits_ineligible :
+theorem housing_readings_differ_at_1km :
     let p : Pupil := ⟨true, true, 1, true, 0, 10, 16, true⟩
     housingEligibleLiteral p = true ∧ housingEligibleIntended p = false := by
   decide

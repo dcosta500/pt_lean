@@ -46,11 +46,12 @@ import Law.Prazos.Counting
 
 ## Findings
 * 21 n.º 5 e): «Se durante o prazo referido na alínea b) forem apresentados pedidos idênticos». Only
-  the wrong reference is claimed: alínea b) sets no period (`competing_request_gap_literal`). That a
-  competing request made in the 30 days has no rule is not claimed: the only period in which other
-  interested parties may apply is that of alínea c) («durante o prazo de 30 dias, abrindo a
-  faculdade de outros interessados poderem requerer para si a emissão do título»), and e) refers to
-  it. With that reference d) and e) are exhaustive (`intended_reading_exhaustive`).
+  the wrong reference is claimed: alínea b) sets no period
+  (`privateRequestOutcomeLiteral_eq_none_in_30_days`). That a competing request made in the 30 days
+  has no rule is not claimed: the only period in which other interested parties may apply is that of
+  alínea c) («durante o prazo de 30 dias, abrindo a faculdade de outros interessados poderem
+  requerer para si a emissão do título»), and e) refers to it. With that reference d) and e) are
+  exhaustive (`intended_reading_exhaustive`).
 
 ## Notes (not findings)
 * 15 n.º 1 e) refers to "n.º 3 do artigo 15.º", which in this article is the certificate remedy and lists no cases;
@@ -285,7 +286,7 @@ def privateRequestOutcomeIntended (published : Nat) (competing : Option Nat) : O
 /-- Finding (wrong reference only): with the reference to alínea b) to the letter, a competing
 request in the 30 days of 21 n.º 5 c) would fall under neither d) nor e). That it has no rule is not
 claimed: c) has the only period for such requests. -/
-theorem competing_request_gap_literal (p d : Nat) (h1 : p ≤ d) (h2 : d ≤ p + 30) :
+theorem privateRequestOutcomeLiteral_eq_none_in_30_days (p d : Nat) (h1 : p ≤ d) (h2 : d ≤ p + 30) :
     privateRequestOutcomeLiteral p (some d) = none := by
   simp [privateRequestOutcomeLiteral, h1, h2]
 

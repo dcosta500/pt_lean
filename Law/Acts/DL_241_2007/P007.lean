@@ -44,9 +44,9 @@ work), 27 (licences), 32 (command structure), 33 (arbitration commissions), 34 (
   is claimed: n.º 9 is «[Revogado.]», and n.º 8 has only percentages, so the maximum has no written
   base. That the n.º 7 refund has no limit is not claimed: n.º 10 still sets a «montante máximo»,
   and the reference can be read to the value that n.º 9 had before it was revoked; with any base,
-  the refund is at most half of it (`n7_capped_if_base`). `n7_uncapped_literal` only shows that the
-  base is missing. The DB says that Lei 39/2026 amended the article, in force with the budget law
-  for 2027; it does not have that act.
+  the refund is at most half of it (`n7_capped_if_base`). `n7Refund_n9Base_eq_paid` only shows that
+  the base is missing. The DB says that Lei 39/2026 amended the article, in force with the budget
+  law for 2027; it does not have that act.
 * Art. 35-B n.º 4: depends on the reading. a) is for «mais de três anos de ausência», b) for «menos
   de três anos de ausência».
   - The two alíneas are the whole list and exactly three years is a case of its own: it is in
@@ -130,7 +130,7 @@ def n7Refund (base : Option Cents) (eligible : Bool) (paid : Cents) : Int :=
 
 /-- Finding (reference to a revoked number only): with n.º 9 revoked, the ceiling of n.º 10 has no
 written base, and this function applies none. That the refund has no limit is not claimed. -/
-theorem n7_uncapped_literal (paid : Cents) : n7Refund n9Base true paid = paid * 100000 := rfl
+theorem n7Refund_n9Base_eq_paid (paid : Cents) : n7Refund n9Base true paid = paid * 100000 := rfl
 
 /-- With any base for n.º 10, the refund is at most half of it. -/
 theorem n7_capped_if_base (b paid : Cents) : n7Refund (some b) true paid ≤ b * 50000 := by

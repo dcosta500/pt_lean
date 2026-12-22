@@ -70,7 +70,7 @@ import Law.Common
   beneficiar» from it. Only the wording is claimed. The theorems compute the literal text, which
   nobody would defend: the two never both apply (`regain_readings_disjoint`), and the literal one
   would keep the dispensation of an entity that exceeds the limits in every period
-  (`literal_regain_keeps_persistent_exceeder_exempt`).
+  (`exemptInTPlus2_readings_differ_if_never_met`).
 
 ## Left out
 * The definitions of art. 2 n.º 1 a)-d), f)-m) without a numeric criterion are used only as Boolean inputs.
@@ -508,7 +508,7 @@ theorem regain_readings_disjoint (a b : Bool) :
 /-- What the inverted wording of art. 12 n.º 7 would give: an entity exceeding the limits in every
 period keeps the dispensation and one that exceeds once and then complies loses it. The intended
 reading gives the opposite. Only the wording is a finding; this effect is not claimed. -/
-theorem literal_regain_keeps_persistent_exceeder_exempt :
+theorem exemptInTPlus2_readings_differ_if_never_met :
     exemptInTPlus2 .literal false false = true ∧ exemptInTPlus2 .literal false true = false ∧
     exemptInTPlus2 .intended false false = false := by decide
 

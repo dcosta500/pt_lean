@@ -49,7 +49,7 @@ No article is left out whole.
   describes no circumstance, and the one meant (work at night, on rest days or holidays) is in n.º 1
   of art. 115 itself. It is a writing error with no effect: the compensation and the equal rest
   within 8 days apply in the case of n.º 1 (`art115_intended_triggers`).
-  `art115_literal_never_triggers` only illustrates the letter of the reference.
+  `art115_literal_trigger_eq_false` only illustrates the letter of the reference.
 
 ## Notes (not findings)
 * Art. 2 n.º 18 gives effect from 2005-10-01, before the diploma's own publication (`art2_18_retroactive`).
@@ -214,7 +214,8 @@ def art115RestTimely (workDay restDay : Date) : Bool :=
 
 /-- The letter of the reference («artigo anterior» = art. 114, which describes no circumstance).
 Only an illustration of the wrong reference: n.º 2 does apply, in the case of n.º 1. -/
-theorem art115_literal_never_triggers (a b : Bool) : art115Entitled art114Circumstance a b = false := rfl
+theorem art115_literal_trigger_eq_false (a b : Bool) :
+    art115Entitled art114Circumstance a b = false := rfl
 
 /-- With the reference corrected to n.º 1, n.º 2 applies to night or rest-day work required by the
 service. -/

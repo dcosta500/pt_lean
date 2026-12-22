@@ -65,8 +65,8 @@ import Law.Common
   minimum above the average makes no sense, and every other segment for vehicles of 12 t or more
   says «inferior a menos» (b) to e), g), i) and j)): the word «menos» is missing before 4,44 %. Only
   that slip is claimed. That the authorization for this segment cannot be complied with is the
-  literal result of it (`alinea_h_impossivel`), which nobody would defend; with «menos» it can
-  (`alinea_h_com_menos_satisfazivel`).
+  literal result of it (`conforme_alinea_h_literal_eq_false`), which nobody would defend; with
+  «menos» it can (`alinea_h_com_menos_satisfazivel`).
 
 ## Notes
 * 36: the environmental factor is for vehicles "superior a 12 t", the segments b)-e), g)-j) for "igual ou
@@ -645,7 +645,7 @@ theorem soma_ponderada_ge (m : Int) (l : List (Int × Int)) (h : ∀ p ∈ l, 0 
 /-- Finding: 36 h) lacks «menos» before 4,44 %. With the limit as printed no bracket table with
 positive total weight complies, which shows the slip. Only the slip is claimed, not that the
 authorization cannot be complied with. -/
-theorem alinea_h_impossivel (l : List (Int × Rate)) (hw : 0 < (l.map (·.1)).sum) :
+theorem conforme_alinea_h_literal_eq_false (l : List (Int × Rate)) (hw : 0 < (l.map (·.1)).sum) :
     conforme (segmento 'h') l = false := by
   cases hc : conforme (segmento 'h') l with
   | false => rfl

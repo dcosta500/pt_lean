@@ -59,7 +59,7 @@ import Law.Prazos.Counting
   theorems compute the literal text, in which nothing is suspended: it differs from the corrected
   one exactly when a request was made and the promoter takes at least one day to answer
   (`art29_readings_differ_iff`), and would presume a favourable opinion while the entity still waits
-  for the documents (`art29_n7_literal_no_suspension`). Nobody would defend that effect.
+  for the documents (`art29_n7_readings_differ_on_day_40_opinion`). Nobody would defend that effect.
 * Art. 48 n.ºs 1 and 2: depends on the reading. n.º 1 obliges the promoters of *every* installation
   to remove it when the licence ends. The 90-day order of n.º 2 opens with «Para os efeitos
   previstos no número anterior» and refers to «todas as instalações e equipamentos referentes à
@@ -309,7 +309,7 @@ theorem art29_readings_differ_iff (req : Bool) (s : Nat) :
 /-- Request on day 5, answer after 30 days, opinion on day 40: tacitly favourable if art. 29 n.º 7
 is read with the wrong number, timely with the corrected one. Only the wrong reference is a finding;
 that the 20 days keep running is not claimed. -/
-theorem art29_n7_literal_no_suspension :
+theorem art29_n7_readings_differ_on_day_40_opinion :
     infoRequestValid 0 5 0 = true ∧ presumedFavourable false true 30 (some 40) = true ∧
       presumedFavourable true true 30 (some 40) = false := by decide
 

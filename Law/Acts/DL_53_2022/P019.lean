@@ -63,10 +63,10 @@ Triaged: none.
 * Art. 40 n.º 2: a 100 % electric LPM vehicle gets "é abatido um" (b)) and no scrapping rule (c)); c) is the more
   specific rule, so this is a drafting overlap (`n40_sobreposicao_eletrico_lpm`).
 * Art. 40 n.º 2 a) and n.º 14: there is no conflict for the cooperation vehicles of n.º 1 e) to be
-  used in partner countries (`n40_conflito_cooperacao_n14`). N.º 2 a) names them, but n.º 14 says
-  that «as viaturas a afetar a projetos de cooperação para o desenvolvimento e ajuda humanitária em
-  países parceiros […] ficam dispensadas do disposto nos n.os 1 e 2». This was a finding and was
-  withdrawn.
+  used in partner countries (`n40_cooperacao_n14_dispensa_afasta_minimo`). N.º 2 a) names them, but
+  n.º 14 says that «as viaturas a afetar a projetos de cooperação para o desenvolvimento e ajuda
+  humanitária em países parceiros […] ficam dispensadas do disposto nos n.os 1 e 2». This was a
+  finding and was withdrawn.
 * Arts. 19, 24 and 45 n.os 3 to 5 and 12 are tied to the 2022 execution; the whole of each article
   is not, so none is triaged as superseded.
 * Art. 5 n.º 4 says the descativação "deve ser concedida", n.º 5 still requires a despacho of the finance member.
@@ -680,7 +680,7 @@ theorem n40_conflito_alinea_c :
 /-- Not a finding: cooperation vehicles of n.º 1 e) also covered by n.º 14 are named in n.º 2 a),
 with a minimum of one, but n.º 14 dispenses them from n.os 1 and 2, so there is no conflict and no
 minimum applies. -/
-theorem n40_conflito_cooperacao_n14 :
+theorem n40_cooperacao_n14_dispensa_afasta_minimo :
     minimosAbate40 { n1e := true, n14 := true } = [1] ∧
     abateMinimo40 { n1e := true, n14 := true } false = 0 := by decide
 
