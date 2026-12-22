@@ -69,7 +69,7 @@ Triaged: none.
   (Base XL), III and IV (Base XXXVII) have, as n.º 5, the rule that the concessionaire bears the
   costs of the sequestro, and a single rule on the resumption, n.º 6. So anexo II states the end of
   the sequestro twice, once with the condition and once without it, and lacks the rule on the costs
-  (`resumption_rules_conflict`). That the two numbers always contradict each other is not claimed:
+  (`resumption_rules_differ_iff`). That the two numbers always contradict each other is not claimed:
   they differ only when the grantor does not deem the resumption opportune, and n.º 6 can also be
   read as a repetition of n.º 5. DL 140/2006, anexo II, Base XXXVII, already had the repetition.
 
@@ -204,7 +204,7 @@ def resumptionDueN6 (ceased restored : Bool) : Bool := ceased && restored
 /-- Finding: anexo II states the rule on the end of the sequestro twice. The two numbers differ
 exactly when the grantor does not deem the resumption opportune; n.º 6 can also be read as a
 repetition of n.º 5, so no contradiction in every case is claimed. -/
-theorem resumption_rules_conflict :
+theorem resumption_rules_differ_iff :
     resumptionDueN6 true true = true ∧ resumptionDueN5 true true false = false ∧
     ∀ c r o, resumptionDueN5 c r o ≠ resumptionDueN6 c r ↔ (c && r && !o) = true := by
   refine ⟨rfl, rfl, ?_⟩

@@ -63,8 +63,8 @@ Nothing triaged.
   days from receipt of the file). Only the wrong reference, to n.º 3 instead of n.º 2, is claimed.
   Two effects of the words as written are not claimed, because only the period of n.º 2 belongs to
   the entity: that an opinion given within the 40 days is replaced by a deemed favourable one
-  (`tacit_literal_preempts_n2`), and that no tacit favourable opinion ever arises where n.º 3 does
-  not apply (`no_tacit_without_coord_opinion`).
+  (`tacit_literal_differs_from_n2`), and that no tacit favourable opinion ever arises where n.º 3
+  does not apply (`tacit_literal_false_without_coord_opinion`).
 
 ## Left out
 Art. 1 n.º 1, 2, 5–8 (object, delegations to portarias); art. 2 definitions other than b), y), z); art. 3 n.º 2,
@@ -286,7 +286,7 @@ def tacitFavourableN2 (receipt suspended : Nat) (delivered : Option Nat) : Bool 
 n.º 2. With the number as written, an opinion delivered on day `submission + 21` would be timely
 under n.º 2 and yet replaced by a deemed favourable one. Only the wrong reference is claimed, not
 that effect. -/
-theorem tacit_literal_preempts_n2 (s r susp : Nat) (h : s ≤ r) :
+theorem tacit_literal_differs_from_n2 (s r susp : Nat) (h : s ≤ r) :
     entityDeadline false r susp = some (r + 40 + susp) ∧ s + 21 ≤ r + 40 + susp ∧
     tacitFavourableLiteral true .autorizacao false s (some (s + 21)) = true ∧
     tacitFavourableN2 r susp (some (s + 21)) = false := by
@@ -297,7 +297,8 @@ theorem tacit_literal_preempts_n2 (s r susp : Nat) (h : s ≤ r) :
 /-- Not claimed as a finding: with the wrong number of n.º 7 as written, no tacit favourable opinion
 would arise where the entity's opinion does not depend on a coordinator opinion, even if the entity
 never answers. The period meant is that of n.º 2. -/
-theorem no_tacit_without_coord_opinion (p : Proc) (ccdr : Bool) (s : Nat) (d : Option Nat) :
+theorem tacit_literal_false_without_coord_opinion (p : Proc) (ccdr : Bool) (s : Nat)
+    (d : Option Nat) :
     tacitFavourableLiteral false p ccdr s d = false := rfl
 
 /-! ## Art. 21 — vistoria -/

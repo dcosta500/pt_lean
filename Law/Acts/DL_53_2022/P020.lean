@@ -45,9 +45,9 @@ Triaged: none.
   (`n47c_literal_impossivel`, for non-negative amounts). That the exemption of n.º 1 never applies
   is not claimed: the «perfil interanual homogéneo» shows that the limit is a deviation of 20 % from
   the average (each year ≤ 120 % of it), which a real charge can meet
-  (`n47c_leituraB_satisfazivel`). `n47_isencao_nunca_aplica` only computes the words as written. The
-  act implements the 2022 budget (art. 1) and has effects only «até à entrada em vigor do
-  decreto-lei de execução orçamental para 2023» (art. 167 n.º 1), so the rule no longer has them.
+  (`n47c_leituraB_satisfazivel`). `n47_literal_nao_afasta_limite` only computes the words as
+  written. The act implements the 2022 budget (art. 1) and has effects only «até à entrada em vigor
+  do decreto-lei de execução orçamental para 2023» (art. 167 n.º 1), so the rule no longer has them.
 
 ## Notes (not findings)
 * Art. 47 n.º 2 adds rubric 02.01.11 «à alínea a) do número anterior», but the rubric list is in alínea e) i); we
@@ -195,7 +195,7 @@ theorem n47c_literal_impossivel (l : List Int) (hn : ∀ x ∈ l, 0 ≤ x) (hne 
 /-- Not claimed as a finding: with the words of art. 47 n.º 1 c) as written, the exemption of n.º 1
 would apply to no positive multi-year charge. The rule only makes sense as a deviation of 20 % from
 the average (`n47c_leituraB_satisfazivel`). -/
-theorem n47_isencao_nunca_aplica (io sa ps : Bool) (r : Rubrica) (l : List Int) (e : Int)
+theorem n47_literal_nao_afasta_limite (io sa ps : Bool) (r : Rubrica) (l : List Int) (e : Int)
     (hn : ∀ x ∈ l, 0 ≤ x) (hpos : 0 < l.sum) :
     limiteValorAfastado io sa ps r l e = false := by
   cases hc : requisitoC l with

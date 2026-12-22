@@ -39,14 +39,14 @@ Triaged: `anexo2` art. 48 (composition of the mesa of the conselho geral, organi
 * Art. 51 n.º 3 c) "três quartos dos votos dos membros" = 4·fav ≥ 3·members; n.º 8 is the binding rule.
 
 ## Findings
-* `incapacity_literal_impossible`, `reinscription_literal_impossible`,
-  `expert_commission_literal_impossible`: art. 10-A gives the incapacity deliberation to a «conselho
-  superior» (n.ºs 5 and 7, and the appeal of n.º 9), and the nomination of two experts and the
-  decision on re-inscription to a «conselho regional» (n.ºs 2 b) and 9). Neither is an organ of the
-  OMD: art. 25 n.º 1 lists them all, and neither name occurs in any other article of the act. Only
-  the two wrong names are claimed. That no incapacity can be declared, that the expert commission
-  can never be formed and that no re-inscription can be decided is not claimed: it is the literal
-  result of the wrong names. n.º 4 has the case follow the disciplinary procedure, «com as
+* `incapacity_fails_with_named_organ`, `reinscription_fails_with_named_organ`,
+  `expert_commission_fails_with_named_organ`: art. 10-A gives the incapacity deliberation to a
+  «conselho superior» (n.ºs 5 and 7, and the appeal of n.º 9), and the nomination of two experts and
+  the decision on re-inscription to a «conselho regional» (n.ºs 2 b) and 9). Neither is an organ of
+  the OMD: art. 25 n.º 1 lists them all, and neither name occurs in any other article of the act.
+  Only the two wrong names are claimed. That no incapacity can be declared, that the expert
+  commission can never be formed and that no re-inscription can be decided is not claimed: it is the
+  literal result of the wrong names. n.º 4 has the case follow the disciplinary procedure, «com as
   necessárias adaptações», and the disciplinary organ is the «conselho deontológico e de disciplina»
   (art. 25 n.º 1 f)).
 * `anticipated_mandate_exceeds_lapp`, `two_mandates_exceed_lapp`: depends on the reading. Art. 40
@@ -252,18 +252,20 @@ def reinscriptionGranted (decision request : Date) (dignity recovered : Bool) : 
 
 /-- Finding: art. 10-A n.ºs 5 and 7 name a «conselho superior», which is not an organ of the OMD.
 Only the wrong name is claimed: that no incapacity can ever be declared is its literal result. -/
-theorem incapacity_literal_impossible (fav members : Nat) : ¬ incapacityDeclared fav members := by
+theorem incapacity_fails_with_named_organ (fav members : Nat) :
+    ¬ incapacityDeclared fav members := by
   simp [incapacityDeclared, isOmdOrgan]
 
 /-- Finding: art. 10-A n.º 9 names a «conselho regional», which is not an organ of the OMD. Only the
 wrong name is claimed: that no re-inscription can ever be granted is its literal result. -/
-theorem reinscription_literal_impossible (d r : Date) (a b : Bool) :
+theorem reinscription_fails_with_named_organ (d r : Date) (a b : Bool) :
     ¬ reinscriptionGranted d r a b := by
   simp [reinscriptionGranted, isOmdOrgan]
 
 /-- Finding: art. 10-A n.º 2 b) has the same wrong name, «conselho regional». That the expert
 commission can never be formed is not claimed: it is the literal result of the wrong name. -/
-theorem expert_commission_literal_impossible : expertCommissionConstitutable = false := by decide
+theorem expert_commission_fails_with_named_organ :
+    expertCommissionConstitutable = false := by decide
 
 /-! ## Art. 11 and 17 — establishment and foreign organisations -/
 
