@@ -166,6 +166,25 @@ theorem confKeys_tail (a : Nat) (t : List Nat) (k : Nat) (h : k ∈ confKeys t) 
   | nil => simp [confKeys] at h
   | cons b t => simp only [confKeys]; exact List.mem_append_right _ h
 
+theorem mem_tail_of_head_lt {a z : Nat} {t : List Nat} (hz : z ∈ a :: t) (h : a < z) : z ∈ t :=
+  (List.mem_cons.mp hz).resolve_left (Nat.ne_of_gt h)
+
+theorem sortedB_head_le {a z : Nat} {t : List Nat} (hs : sortedB (a :: t) = true)
+    (hz : z ∈ a :: t) : a ≤ z := by
+  rcases List.mem_cons.mp hz with h | h
+  · exact Nat.le_of_eq h.symm
+  · exact Nat.le_of_lt (sortedB_head hs z h)
+
+theorem key_eq_of_between {x b y : Nat} (hb : x < b) (hby : b ≤ y) (hk : key x = key y) :
+    key x = key b :=
+  Nat.le_antisymm (key_mono (Nat.le_of_lt hb)) (hk ▸ key_mono hby)
+
+theorem key_mem_confKeys_head {x b : Nat} {t : List Nat} (hk : key x = key b) (hsub : subj x ≠ 0)
+    (hn : num x ≠ num b) : key x ∈ confKeys (x :: b :: t) := by
+  simp only [confKeys]
+  apply List.mem_append_left
+  simp [hk, hsub, hn]
+
 /-- Ordered version of completeness. -/
 theorem conflict_complete_lt (l : List Nat) (hs : sortedB l = true) (x y : Nat) (hx : x ∈ l)
     (hy : y ∈ l) (hxy : x < y) (hk : key x = key y) (hsub : subj x ≠ 0) (hn : num x ≠ num y) :
@@ -174,34 +193,22 @@ theorem conflict_complete_lt (l : List Nat) (hs : sortedB l = true) (x y : Nat) 
   | nil => simp at hx
   | cons a t ih =>
     have hst := sortedB_tail hs
-    have hhd := sortedB_head hs
     rcases List.mem_cons.mp hx with rfl | hxt
-    · have hyt : y ∈ t := by
-        rcases List.mem_cons.mp hy with h | h
-        · omega
-        · exact h
+    · have hyt : y ∈ t := mem_tail_of_head_lt hy hxy
       cases t with
       | nil => simp at hyt
       | cons b t' =>
-        have hb : x < b := hhd b (List.mem_cons_self ..)
-        have hby : b ≤ y := by
-          rcases List.mem_cons.mp hyt with h | h
-          · omega
-          · exact Nat.le_of_lt (sortedB_head hst y h)
-        have hkb : key x = key b := Nat.le_antisymm (key_mono (Nat.le_of_lt hb)) (hk ▸ key_mono hby)
+        have hby : b ≤ y := sortedB_head_le hst hyt
+        have hkb : key x = key b :=
+          key_eq_of_between (sortedB_head hs b (List.mem_cons_self ..)) hby hk
         by_cases hnb : num x = num b
-        · have hsb : subj b ≠ 0 := by rw [subj_of_key] at hsub ⊢; rwa [← hkb]
-          rcases Nat.lt_or_eq_of_le hby with hlt | heq
-          · have := ih hst b (List.mem_cons_self ..) hyt hlt (hkb ▸ hk) hsb (hnb ▸ hn)
-            rw [hkb]; exact confKeys_tail _ _ _ this
-          · subst heq; exact absurd hnb hn
-        · simp only [confKeys]
-          apply List.mem_append_left
-          simp [hkb, hsub, hnb]
-    · have hyt : y ∈ t := by
-        rcases List.mem_cons.mp hy with h | h
-        · subst h; have := hhd x hxt; omega
-        · exact h
+        · have hlt : b < y := Nat.lt_of_le_of_ne hby fun heq => hn (heq ▸ hnb)
+          have hsb : subj b ≠ 0 := by rwa [subj_of_key, ← hkb, ← subj_of_key]
+          rw [hkb]
+          exact confKeys_tail _ _ _
+            (ih hst b (List.mem_cons_self ..) hyt hlt (hkb ▸ hk) hsb (hnb ▸ hn))
+        · exact key_mem_confKeys_head hkb hsub hnb
+    · have hyt : y ∈ t := mem_tail_of_head_lt hy (Nat.lt_trans (sortedB_head hs x hxt) hxy)
       exact confKeys_tail _ _ _ (ih hst x hxt hyt hxy hk hsub hn)
 
 /-- Completeness of the conflict scan: in any strictly sorted list, two deadlines of the same act
