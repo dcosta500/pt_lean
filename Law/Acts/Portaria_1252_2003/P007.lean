@@ -47,8 +47,8 @@ Art. 1 n.º 1 (read in this session) is used only for the list of measures a) to
 * Art. 41 n.º 3 caps, «Em feira ou exposição de âmbito nacional ou regional, o apoio financeiro
   referido no n.º 4» for individual exhibitors, but n.º 4 is about the fairs «de âmbito local»; the
   support is that of n.º 1. The defect is only the wrong reference: n.º 3 itself says to which fairs
-  its caps apply. `n41_n3_literal_caps_nothing` and `n41_n3_readings_differ` show only where the
-  number 4 would lead if taken to the letter.
+  its caps apply. `n41_n3_literal_caps_none_of_ne_local` and `n41_n3_readings_differ` show only
+  where the number 4 would lead if taken to the letter.
 * Art. 41 n.º 4 (`n41_local_heads_uncapped`; depends on the reading): for individual exhibitors at
   local fairs it lists only travel/stay and space rental, though n.º 1 makes product transport,
   insurance and publicity eligible; at national / regional fairs these are capped at 30 % / 40 %
@@ -565,7 +565,8 @@ def n41_capIndiv (r : Reading41) (scope : FairScope) (sameArea : Bool) (days : N
 
 /-- Finding (wrong reference): with the number 4 taken to the letter, n.º 3 would leave national /
 regional fairs without caps. An illustration: the caps of n.º 3 apply to those fairs. -/
-theorem n41_n3_literal_caps_nothing (s : FairScope) (hs : s ≠ .local) (a : Bool) (d : Nat) (x y z : Cents) :
+theorem n41_n3_literal_caps_none_of_ne_local (s : FairScope) (hs : s ≠ .local) (a : Bool) (d : Nat)
+    (x y z : Cents) :
     n41_capIndiv .literal s a d x y z = ⟨none, none, none, none⟩ := by
   cases s <;> simp_all [n41_capIndiv, n41_capIndivNatReg]
 

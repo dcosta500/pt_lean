@@ -79,7 +79,7 @@ import Law.Common
   material resistente à perfuração de balas disparadas por armas convencionais», with no
   alternative.
   - If n.º 3 e) adds its requirement to n.º 1 e), a vehicle using the alternative meets n.º 1 e) and
-    still fails the regime (`armouredOk`, `fuel_alternative_illusory`).
+    still fails the regime (`armouredOk`, `tank_lining_ok_by_n1e_not_by_n3e`).
   - If n.º 3 e) only repeats n.º 1 e), which is the more complete rule for these vehicles, the
     alternative stays and the defect disappears. No definition encodes that second reading.
 
@@ -344,7 +344,8 @@ theorem armoured_implies_reduced (v : Vehicle) (h : armouredOk v = true) : reduc
 /-- Finding (depends on the reading): if n.º 3 e) adds its requirement to n.º 1 e), the insulating
 lining offered «em alternativa» by 20 n.º 1 e) never makes a GPL/petrol armoured vehicle compliant.
 If n.º 3 e) only repeats n.º 1 e), the alternative stays and the defect disappears. -/
-theorem fuel_alternative_illusory (v : Vehicle) (hf : v.gplOrPetrol = true) (hb : v.tankBulletResistant = false)
+theorem tank_lining_ok_by_n1e_not_by_n3e (v : Vehicle) (hf : v.gplOrPetrol = true)
+    (hb : v.tankBulletResistant = false)
     (hl : v.tankInsulatingLining = true) : para1e v = true ∧ armouredOk v = false := by
   simp [para1e, armouredOk, para3e, hf, hb, hl]
 

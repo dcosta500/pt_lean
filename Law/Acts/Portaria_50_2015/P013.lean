@@ -48,8 +48,8 @@ commitments), 68 and 70 (bees), 74 (changes to the application).
   n.º 3 b) («com um encabeçamento mínimo de 0,2 CN por hectare de superfície forrageira»), and
   arts. 43 n.º 2, 48 n.º 2 and 55 n.º 3 have the same rule with the right reference. The target is
   clear, so in drought the minimum is 0,1 CN/ha (`minStock62Intended`, used by `pasture62Ok`).
-  `minStock62_literal_no_relief` and `minStock62_literal_drought_example` only illustrate what the
-  reference would do if it were followed to n.º 4.
+  `minStock62_readings_differ_in_drought` and `minStock62_literal_drought_example` only illustrate
+  what the reference would do if it were followed to n.º 4.
 * 11 n.º 1 c): the stocking ceilings i) and ii) apply only to holdings «com dimensão superior a 3
   hectares de superfície agrícola», but art. 9 a) admits those with 3 ha exactly («Candidatem uma
   superfície mínima de três hectares de culturas temporárias, incluindo pousio»). A holding of
@@ -521,7 +521,7 @@ def pasture62Ok (drought tilled : Bool) (forage ownCn : Nat) : Bool :=
 
 /-- Illustration of the wrong reference of art. 62 n.º 5: followed to n.º 4, drought would give no
 relief; the rule meant does give it. -/
-theorem minStock62_literal_no_relief :
+theorem minStock62_readings_differ_in_drought :
     minStock62Literal true = minStock62Literal false ∧ minStock62Intended true < minStock62Intended false := by
   decide
 

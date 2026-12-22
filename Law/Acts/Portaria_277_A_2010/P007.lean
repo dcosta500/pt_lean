@@ -51,7 +51,7 @@ beneficiary, cited by art. 2 n.º 4).
   n.º 2 («são atualizadas com os seguintes elementos de informação»), to which n.º 3 already points
   («previstos no número anterior»; cf. art. 7-A n.º 10, «previstos nos números anteriores»). The
   target is clear, so the applicant is dispensed from the n.º 2 elements that IHRU obtains by
-  interoperability (`dispensedIntended`). `art9A_literal_dispensation_empty` and
+  interoperability (`dispensedIntended`). `art9A_dispensed_literal_eq_false` and
   `art9A_readings_differ` only illustrate what the reference would do if it were followed to n.º 1.
 
 ## Left out
@@ -381,7 +381,7 @@ def dispensedIntended (initialContractCeased : Bool) (e : SubsequentElement) (ob
   obtainedByIHRU && (subsequentElements initialContractCeased).contains e
 
 /-- Illustration of the wrong reference: followed to n.º 1, the dispensation would cover nothing. -/
-theorem art9A_literal_dispensation_empty (e : SubsequentElement) (b : Bool) :
+theorem art9A_dispensed_literal_eq_false (e : SubsequentElement) (b : Bool) :
     dispensedLiteral e b = false := by
   cases b <;> rfl
 
