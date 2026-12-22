@@ -40,13 +40,14 @@ request ≤ 27 months), 21 (transitional eligibility of 1999 projects).
   are Bool inputs.
 
 ## Notes (not findings)
-* Art. 21 n.ºs 1–3 (`early_applicant_worse_off`): a project applied for between 1999-11-20 and 1999-12-31
-  gets eligible expenses only after its application date (n.º 2: «são elegíveis as despesas
-  efectuadas após a data de apresentação da candidatura»), while a project never applied for gets
-  expenses after 1999-11-19 (n.º 3: «Quando se trate de projectos que não tenham sido objecto de
-  candidatura, podem ser consideradas as despesas efectuadas após 19 de Novembro de 1999»). Not a
-  defect: n.os 2 and 3 of art. 21 of the Portaria itself rule two different situations, each with
-  its own express date. The rule is transitional: n.os 1 and 3 close the applications on 2000-10-31.
+* Art. 21 n.ºs 1–3 (`art21_expense_dates_differ_by_application`): a project applied for between
+  1999-11-20 and 1999-12-31 gets eligible expenses only after its application date (n.º 2: «são
+  elegíveis as despesas efectuadas após a data de apresentação da candidatura»), while a project
+  never applied for gets expenses after 1999-11-19 (n.º 3: «Quando se trate de projectos que não
+  tenham sido objecto de candidatura, podem ser consideradas as despesas efectuadas após 19 de
+  Novembro de 1999»). Not a defect: n.os 2 and 3 of art. 21 of the Portaria itself rule two
+  different situations, each with its own express date. The rule is transitional: n.os 1 and 3 close
+  the applications on 2000-10-31.
 
 ## Findings
 None.
@@ -332,7 +333,7 @@ def transitionalExpenseOk (priorApplication : Option Date) (newApplication exp :
 
 /-- Art. 21 n.os 2 and 3 set different dates: an applicant of 1999-12-15 cannot claim an expense of
 1999-12-01 that a never-applicant can. -/
-theorem early_applicant_worse_off :
+theorem art21_expense_dates_differ_by_application :
     ¬ transitionalExpenseOk (some ⟨1999, 12, 15⟩) ⟨2000, 9, 1⟩ ⟨1999, 12, 1⟩ ∧
     transitionalExpenseOk none ⟨2000, 9, 1⟩ ⟨1999, 12, 1⟩ := by
   unfold transitionalExpenseOk d1999_11_19 d1999_12_31 d2000_10_31; decide

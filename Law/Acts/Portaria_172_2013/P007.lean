@@ -47,8 +47,8 @@ import Law.Common
   is noted, not a finding.
 
 ## Findings
-* `cmec_plant_no_delay_penalty`, `cmec_plant_no_hearing`,
-  `reserve_plant_penalised_on_monthly_coefficients`: art. 4 n.º 5 and art. 14 refer to the CMEC
+* `cmec_plant_literal_penalty_zero`, `cmec_plant_literal_hearing_not_required`,
+  `reserve_plant_literal_penalty_target`: art. 4 n.º 5 and art. 14 refer to the CMEC
   plants as those of «alínea b) do n.º 2 do artigo 2.º», but in the current art. 2 n.º 2 (vigor
   2020-06-26) alínea b) is the reserve-security auction (Portaria 41/2017) and the CMEC plants are
   in alínea c). Only the reference is wrong: both articles name the «coeficientes de disponibilidade
@@ -126,12 +126,12 @@ theorem delay_25_days_equals_max_test_gi (due : Nat) : delayPenalty due (due + 2
 
 /-- Finding: the reference of art. 4 n.º 5 to alínea b) is out of date, the CMEC plants being now in
 c). Its letter would give them no penalty; the text shows that the penalty is theirs. -/
-theorem cmec_plant_no_delay_penalty (due d : Nat) : appliedDelayPenalty .cCmec due d = 0 := by
+theorem cmec_plant_literal_penalty_zero (due d : Nat) : appliedDelayPenalty .cCmec due d = 0 := by
   simp [appliedDelayPenalty, delayPenaltyTarget]
 
 /-- Finding: same outdated reference. Its letter would point to the reserve-auction plants, now in
 alínea b); the monthly coefficients belong to the CMEC regime. -/
-theorem reserve_plant_penalised_on_monthly_coefficients :
+theorem reserve_plant_literal_penalty_target :
     delayPenaltyTarget .bReserveAuction = .monthlyCoefficients := rfl
 
 /-! ## Article 5 -/
@@ -452,6 +452,6 @@ def art14ReplyTimely (hearingDay replyDay : Nat) : Bool :=
 
 /-- Finding: the reference of art. 14 to alínea b) is out of date. Its letter would leave the CMEC
 plants, now in c), without a hearing; art. 14 names DL 240/2004, so the hearing is theirs. -/
-theorem cmec_plant_no_hearing : hearingRequired .cCmec = false := rfl
+theorem cmec_plant_literal_hearing_not_required : hearingRequired .cCmec = false := rfl
 
 end Law.Acts.Portaria_172_2013.P007

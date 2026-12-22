@@ -54,7 +54,7 @@ import Law.Common
   of actions, which the company knows (`mayComplainPurposive`).
 
 ## Notes (not findings)
-* `complaint_unreachable_literal` only shows that no notice has the band of 200/2011 art. 1 n.º 2,
+* `may_complain_literal_eq_false` only shows that no notice has the band of 200/2011 art. 1 n.º 2,
   and `same_notice_different_complaint_right` that companies with 250 and 400 actions get the same
   notice and only the first can complain. Neither is a defect: the numbers of actions are different.
 * RCP (DL 34/2008 anexo3) art. 13 n.º 3 applies tabela I-C from «200 ou mais» actions, while its own n.º 5 and this
@@ -197,7 +197,7 @@ theorem notice_never_states_complaint_band (count : Nat) : noticeBand count ≠ 
   unfold noticeBand complaintBand; split <;> simp
 
 /-- Not a finding (see the header notes): the right to complain follows the actual count. -/
-theorem complaint_unreachable_literal (count : Nat) : mayComplainLiteral count = false := by
+theorem may_complain_literal_eq_false (count : Nat) : mayComplainLiteral count = false := by
   simp [mayComplainLiteral, notice_never_states_complaint_band]
 
 /-- Not a finding (see the header notes): the same notice serves companies above and below 300

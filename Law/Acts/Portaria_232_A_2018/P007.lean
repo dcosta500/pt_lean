@@ -60,9 +60,10 @@ Triaged: none.
   frequência ... exceto quando se tratar de ano terminal».
   - If n.º 6 also covers the cases of n.os 2 and 5 and no number prevails, n.º 5 and n.º 6 give
     opposite answers on repetition in some case, whether the terminal-year clause of n.º 5 qualifies
-    only the prova or both options (`art36_n5_n6_conflito_qualquer_leitura`); if it qualifies both,
+    only the prova or both options (`art36_n5_n6_diferem_nalgum_caso`); if it qualifies both,
     they disagree on every case (`art36_n5_n6_opostos_leitura_ambas`). n.º 2 (annual disciplines,
-    whose only year is terminal) allows the repetition that n.º 6 excludes (`art36_n2_n6_conflito`).
+    whose only year is terminal) allows the repetition that n.º 6 excludes
+    (`art36_n2_n6_diferem_no_ano_terminal`).
   - If n.º 6 is the special rule that gives n.os 2 and 5 their final shape, it has the last word on
     the terminal year and the defect disappears. No definition encodes that second reading.
 
@@ -433,7 +434,7 @@ def n6PermiteRepetir (anoTerminal : Bool) : Bool := !anoTerminal
 student may repeat the discipline or request a prova. -/
 def n2PermiteRepetir : Bool := true
 
-theorem art36_n5_n6_conflito_qualquer_leitura (l : LeituraN5) :
+theorem art36_n5_n6_diferem_nalgum_caso (l : LeituraN5) :
     ∃ t, n5PermiteRepetir l t ≠ n6PermiteRepetir t := by
   cases l
   · exact ⟨true, by decide⟩
@@ -444,7 +445,8 @@ theorem art36_n5_n6_opostos_leitura_ambas (t : Bool) : n5PermiteRepetir .ambas t
 
 /-- An annual discipline's only year is its terminal year: n.º 2 permits and n.º 6, if it covers
 that case and does not prevail, forbids. -/
-theorem art36_n2_n6_conflito : n2PermiteRepetir = true ∧ n6PermiteRepetir true = false := by decide
+theorem art36_n2_n6_diferem_no_ano_terminal :
+    n2PermiteRepetir = true ∧ n6PermiteRepetir true = false := by decide
 
 /-! ## Art. 39 — class council -/
 

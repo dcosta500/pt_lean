@@ -44,8 +44,8 @@ DLR 4/2021/M arts. 6 (curso de formação específico), 7 (probation and integra
   percentages (55 % and 45 %; 25, 25, 35 and 15 % inside AC), and the «/100» falls only on the last
   term. It is a writing error with no effect on the ranking: n.º 4 orders the candidates by the
   weighting of the two methods, and the formula itself gives the weights.
-  `art25_literal_reverses_ranking` shows only what the division would do if it were applied to the
-  letter.
+  `art25_score_literal_order_differs` shows only what the division would do if it were applied to
+  the letter.
 
 ## Left out
 Art. 6 n.os 3 and 5, art. 17 n.º 1 (structure / regulation by portaria), art. 8 indemnity amount (art. 78 LTFP,
@@ -262,7 +262,7 @@ def candB : Candidate := ⟨9, 0, 0, false, 20000, false, 0, 0, 0⟩
 /-- What the extra division by 100 of art. 25 n.º 4 would do if applied to the letter: a candidate
 with one more year of seniority would beat a candidate with the maximum interview grade (20). The
 weights written in the formula exclude that reading; the finding is only the writing error. -/
-theorem art25_literal_reverses_ranking :
+theorem art25_score_literal_order_differs :
     score candA < score candB ∧ scoreLiteral candB < scoreLiteral candA := by decide
 
 /-- Seniority beyond 10 years does not count. -/

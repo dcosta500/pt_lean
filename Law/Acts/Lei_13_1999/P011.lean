@@ -46,7 +46,7 @@ Arts. 3, 5, 22, 23, 25, 26, 27, 29, 35, 51, 57, 58, 59, 60, 62, 64, 65, 68, 80, 
   - Art. 65 n.º 1 («no prazo de quatro dias») also governs the appeal to the TC, and art. 59 bars
     every alteration: the TC can decide on day 14, when the books can no longer be altered. If
     art. 65 n.º 1 does not govern that appeal, the TC has no period here, and only the filing day
-    and the two days after it are outside the freeze (`tc_filing_leaves_three_days`).
+    and the two days after it are outside the freeze (`tc_filing_outside_freeze_iff`).
   - Art. 59 bars only new alterations, not the execution of a court decision on a reclamation lodged
     in time: the day of the decision does not matter. No defect. No theorem encodes this reading.
 
@@ -503,7 +503,7 @@ theorem freeze_overtakes_tc_appeal :
 
 /-- Whatever deadline governs the TC, only the filing day (18) and the two days after it are outside
 the freeze. -/
-theorem tc_filing_leaves_three_days (k : Nat) :
+theorem tc_filing_outside_freeze_iff (k : Nat) :
     art59Frozen (chainTcFiling - k) = false ↔ k < 3 := by
   simp [art59Frozen, chainTcFiling, chainComarcaDecision, chainDgaiDecision, art62LastFilingDay,
     art65DecisionDay, art60DecisionDay]

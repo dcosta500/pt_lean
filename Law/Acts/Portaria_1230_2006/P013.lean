@@ -36,12 +36,12 @@ Triaged: none.
 * Time limits in days (arts. 11, 13, 24, 32, 34) are counted as calendar days; the article does not say otherwise.
 
 ## Findings
-* `art14_penalty_inoperative`, `art36_penalty_inoperative` (arts. 14 n.º 4 and 36 n.º 4): the
-  penalty is «a subtrair ao valor da terceira prestação», but the annual modality has no third
-  instalment: it is paid in two (art. 13 n.º 1 a): 60 % + 40 %; art. 34 n.º 1 a): 70 % + 30 %), and
-  art. 44 n.º 4 also speaks of the «segunda prestação». Only the reference is wrong: the articles
-  order the penalty, so it is not without effect. Art. 24 n.º 6 (PAI), which subtracts it from the
-  second tranche, has no such slip (`art24_penalty_bites`).
+* `art14_literal_two_instalments_unchanged`, `art36_literal_two_instalments_unchanged` (arts. 14
+  n.º 4 and 36 n.º 4): the penalty is «a subtrair ao valor da terceira prestação», but the annual
+  modality has no third instalment: it is paid in two (art. 13 n.º 1 a): 60 % + 40 %; art. 34
+  n.º 1 a): 70 % + 30 %), and art. 44 n.º 4 also speaks of the «segunda prestação». Only the
+  reference is wrong: the articles order the penalty, so it is not without effect. Art. 24 n.º 6
+  (PAI), which subtracts it from the second tranche, has no such slip (`art24_penalty_bites`).
 * Art. 30: bands "até 1000", "mais de 1000 e menos de 5000", "mais de 5000" leave an establishment with exactly
   5000 students without a formula: `art30_gap_iff`.
 * `literal_counts_eq2_twice`, `art10_1a_circular`: the definition of Equação 1 has an addend too
@@ -413,13 +413,13 @@ def art24Apply (tranches : List Cents) (firstPaid executed : Cents) (acquisition
 /-- Finding: art. 14 n.º 4 subtracts the penalty from a third instalment, and art. 13 n.º 1 a) has
 only two. Only the reference is wrong: the theorem shows what its letter would give, not that the
 penalty has no effect. -/
-theorem art14_penalty_inoperative (t1 t2 paid12 executed : Cents) :
+theorem art14_literal_two_instalments_unchanged (t1 t2 paid12 executed : Cents) :
     art14Apply [t1, t2] paid12 executed = [t1, t2] := rfl
 
 theorem art14_penalty_positive : art14Penalty 1000000 0 = 50000 := by decide
 
 /-- Finding: same wrong reference in art. 36 n.º 4 (PAE); art. 34 n.º 1 a) has two instalments. -/
-theorem art36_penalty_inoperative (t1 t2 paid12 executed : Cents) :
+theorem art36_literal_two_instalments_unchanged (t1 t2 paid12 executed : Cents) :
     art36Apply [t1, t2] paid12 executed = [t1, t2] := rfl
 
 /-- Contrast: art. 24 n.º 6 (PAI) refers to the second tranche, which exists. -/
