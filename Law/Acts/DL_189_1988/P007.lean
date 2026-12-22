@@ -48,12 +48,13 @@ None.
 * Competence to authorise an installation: the DB prints two splits, [decreto] art. 7 n.º 2 a)/b) at
   «potência aparente instalada superior a 1 MVA» and [anexo] art. 1 n.º 1 a)/b) at «potência
   superior a 1 MW». They name different deciders for more than 1 MVA of apparent and at most 1 MW of
-  active power (`competence_conflict`, `competence_differ_iff`), never the other way round when
-  active ≤ apparent (`competence_anexo_minister_implies_decreto_minister`). It was listed as a
-  finding and is withdrawn: by art. 7 n.º 2 the authorisation «é concedida nos termos do Regulamento
-  que consta do anexo I ao presente diploma», so art. 1 of the anexo decides, at 1 MW. The alíneas
-  of art. 7 do not follow on from that sentence and look like a remnant of an earlier wording;
-  art. 1 of the anexo is also the later text (vigor 2002-01-03, against 1999-05-23).
+  active power (`competence_decreto_minister_anexo_dg_exists`, `competence_differ_iff`), never the
+  other way round when active ≤ apparent (`competence_anexo_minister_implies_decreto_minister`). It
+  was listed as a finding and is withdrawn: by art. 7 n.º 2 the authorisation «é concedida nos
+  termos do Regulamento que consta do anexo I ao presente diploma», so art. 1 of the anexo decides,
+  at 1 MW. The alíneas of art. 7 do not follow on from that sentence and look like a remnant of an
+  earlier wording; art. 1 of the anexo is also the later text (vigor 2002-01-03, against
+  1999-05-23).
 * [anexo] art. 5 n.º 3 a) cites "artigo 7.º, n.º 1, alínea a)"; anexo art. 7 n.º 1 has no alíneas and concerns the
   18-month caducity. The rule (no disagreement ⇒ attribution) stands on its own words.
 * [anexo] art. 5 n.º 4 refers to the water-use request "mencionado no n.º 3 do artigo 1.º", which is revoked. The
@@ -141,7 +142,7 @@ def anexoAuthority (activeKW : Nat) : Authority :=
 
 /-- Not a finding: art. 7 n.º 2 refers the authorisation to the anexo, whose split applies. At 1100
 kVA and 900 kW (power factor ≈ 0,82) the alíneas printed under art. 7 name another decider. -/
-theorem competence_conflict :
+theorem competence_decreto_minister_anexo_dg_exists :
     ∃ s p : Nat, p ≤ s ∧ decretoAuthority s = .minister ∧ anexoAuthority p = .directorGeneral :=
   ⟨1100, 900, by decide, by decide, by decide⟩
 

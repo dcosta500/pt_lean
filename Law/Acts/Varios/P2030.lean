@@ -57,7 +57,8 @@ Triaged: Portaria 150/2020 [anexo] art. 4 (`organisational`: deadlines fixed by 
 * `alinea_a_redundante` (Portaria 288/2019 art. 9: with the 120-credit rule, the 30-credit work-context floor
   and the 70 % technical floor, the 30 % general cap holds automatically).
 * `vigor_150_2020_sem_feriados`, `minimo_mais_alto_restringe` (Portaria 150/2020).
-* `publicacao_expira_antes_dos_concursos_seguintes` (finding, Portaria 150/2020 anexo art. 18 n.º 6).
+* `resultadoMantido_falso_nos_concursos_desde_2021` (finding, Portaria 150/2020 anexo art. 18
+  n.º 6).
 * `prazo_pedido_igual_civa`, `indeferimento_iff_tardio`, `retificacao_pode_ultrapassar_prazo`
   (Portaria 303/2020).
 
@@ -73,7 +74,7 @@ Triaged: Portaria 150/2020 [anexo] art. 4 (`organisational`: deadlines fixed by 
   de 2020-2021, inclusive" ([decreto] art. 4 n.º 2) with annual vacancies (anexo art. 5). The defect
   is only the date: the duty to publish and keep the results stays in the later contests, where the
   date can be read as 31 December of the year of the contest.
-  `publicacao_expira_antes_dos_concursos_seguintes` shows only that the date, as written, comes
+  `resultadoMantido_falso_nos_concursos_desde_2021` shows only that the date, as written, comes
   before their results.
 
 ## Notes (not findings)
@@ -452,7 +453,7 @@ def resultadoMantido (t : Date) : Bool := t ≤ (⟨2020, 12, 31⟩ : Date)
 
 /-- Finding (fixed date): for any contest of school year 2021-2022 or later, the results come after
 31 December 2020. It does not mean that the duty to keep them published has ended. -/
-theorem publicacao_expira_antes_dos_concursos_seguintes (anoInicio : Nat) (t : Date)
+theorem resultadoMantido_falso_nos_concursos_desde_2021 (anoInicio : Nat) (t : Date)
     (_ha : regulamentoAplicaAo anoInicio = true) (hy : 2021 ≤ anoInicio) (ht : anoInicio ≤ t.y) :
     resultadoMantido t = false := by
   simp only [resultadoMantido, decide_eq_false_iff_not, le_key, Date.key]

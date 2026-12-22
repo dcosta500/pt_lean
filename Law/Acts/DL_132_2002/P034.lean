@@ -60,14 +60,15 @@ reflector).
   N.º 2 covers the heights up to 0,8 m and n.º 3 those between 0,8 m and 1,0 m, so n.º 4 can only be
   the next band, with 1,0 m as its minimum. Art. 109-A n.º 4 (outside this batch) has the same
   misprint. Only the misprint is claimed. The theorems compute its literal result, which nobody
-  would defend: up to 0,8 m only −1,5 % is left (`aim_literal_low_forced`), above 1,0 m there is no
-  rule (`aim_literal_high_unconstrained`), and the corrected text gives other values
-  (`aim_readings_differ`).
-* `loadBands_literal_gap`: minus signs are missing in art. 367-A n.º 5, «uma inclinação inicial
-  entre -1,0 % e 1,5 %», and in n.os 5 and 6, «fixada entre -1,5 % e 2,0 %». N.os 2 to 4 only admit
-  negative initial aims, and n.º 6 prints the first band with both signs, «entre -1,0 % e -1,5 %».
-  Only the misprint is claimed. The theorem computes the bands for an aim of −1,7 %: none with the
-  signs as printed, −1,0 / −3,0 % with the signs restored; nobody would defend the first result.
+  would defend: up to 0,8 m only −1,5 % is left (`a367A_aimOk_literal_iff_of_le_800`), above 1,0 m
+  there is no rule (`a367A_aimOk_literal_eq_true_of_gt_1000`), and the corrected text gives other
+  values (`aim_readings_differ`).
+* `loadBands_printed_and_corrected_differ_at_minus_17`: minus signs are missing in art. 367-A n.º 5,
+  «uma inclinação inicial entre -1,0 % e 1,5 %», and in n.os 5 and 6, «fixada entre -1,5 % e 2,0 %».
+  N.os 2 to 4 only admit negative initial aims, and n.º 6 prints the first band with both signs,
+  «entre -1,0 % e -1,5 %». Only the misprint is claimed. The theorem computes the bands for an aim
+  of −1,7 %: none with the signs as printed, −1,0 / −3,0 % with the signs restored; nobody would
+  defend the first result.
 
 ## Left out
 Anexo XIX / XX zones and angles, UNECE Regulations 48 and 53 contents (Bool inputs), arts. 301.º and 10.º.
@@ -370,13 +371,13 @@ theorem drl_hysteresis (prev : Bool) (lux : Nat) (h1 : 1000 ≤ lux) (h2 : lux <
 
 /-- 367-A n.º 4 as printed: up to 0,8 m it overlaps n.º 2 and only −1,5 % is left. Only the misprint
 is a finding, not this effect. -/
-theorem aim_literal_low_forced (h : Nat) (aim : Int) (hh : h ≤ 800) :
+theorem a367A_aimOk_literal_iff_of_le_800 (h : Nat) (aim : Int) (hh : h ≤ 800) :
     a367A_initialAimOk_literal h aim = true ↔ aim = -15 := by
   simp [a367A_initialAimOk_literal, withinI, hh]; omega
 
 /-- 367-A n.º 4 as printed: above 1,0 m there is no rule for the initial aim. Only the misprint is a
 finding, not this effect. -/
-theorem aim_literal_high_unconstrained (h : Nat) (aim : Int) (hh : 1000 < h) :
+theorem a367A_aimOk_literal_eq_true_of_gt_1000 (h : Nat) (aim : Int) (hh : 1000 < h) :
     a367A_initialAimOk_literal h aim = true := by
   simp [a367A_initialAimOk_literal]; omega
 
@@ -389,7 +390,7 @@ theorem aim_readings_differ :
 /-- Finding: minus signs are missing in art. 367-A n.os 5 and 6. With the signs as printed an
 initial aim of −1,7 % has no load band, with the signs restored it has one; that such an aim has no
 rule is not claimed. -/
-theorem loadBands_literal_gap :
+theorem loadBands_printed_and_corrected_differ_at_minus_17 :
     a367A_loadBands_literal (-17) false = [] ∧ a367A_loadBands_literal (-17) true = [] ∧
     a367A_loadBands_intended (-17) = [(-30, -10)] := by decide
 

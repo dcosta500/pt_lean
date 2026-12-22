@@ -53,9 +53,9 @@ import Law.Common
 * 47 n.º 1 c): «um perfil interanual homogéneo em que a despesa anualizada em cada um dos anos não
   ultrapasse 20 % da despesa média anualizada». Only the drafting error is claimed: as written, no
   year may exceed a fifth of the average, which only a null expenditure meets
-  (`art47_c_literal_unsatisfiable`, `art47_exemption_literal_unreachable`). That the exemption of
-  n.º 1 could never apply to a real charge is not claimed: the «perfil interanual homogéneo» shows
-  that the limit is a deviation of 20 % from the average, which a flat profile meets
+  (`art47_c_literal_sum_nonpos`, `art47LimitWaived_literal_eq_false_of_sum_pos`). That the exemption
+  of n.º 1 could never apply to a real charge is not claimed: the «perfil interanual homogéneo»
+  shows that the limit is a deviation of 20 % from the average, which a flat profile meets
   (`art47_c_deviation_flat_ok`). DL 10/2023 art. 48 n.º 1 c) has the same words.
 * 91 n.º 11: «pode autorizar a dispensa da entrega de rendimentos em 2023 prevista no número
   anterior, bem como a entrega de rendimentos obtidos em anos anteriores». Depends on the reading.
@@ -182,7 +182,7 @@ private theorem sum_bound (c k b : Int) :
 
 /-- Finding (drafting error only): read literally, n.º 1 c) forces the total (hence, with
 non-negative years, every year) to be zero. -/
-theorem art47_c_literal_unsatisfiable (years : List Cents) (hne : years ≠ [])
+theorem art47_c_literal_sum_nonpos (years : List Cents) (hne : years ≠ [])
     (h : art47cLiteral years = true) : years.sum ≤ 0 := by
   have hall : ∀ x ∈ years, 5 * ((years.length : Int) * x) ≤ years.sum := by
     intro x hx
@@ -201,13 +201,13 @@ theorem art47_c_literal_unsatisfiable (years : List Cents) (hne : years ≠ [])
 /-- The same drafting error: under the literal reading no commitment with positive charges gets the
 waiver. That the exemption never applies is not claimed: «perfil interanual homogéneo» shows that
 the limit is a deviation from the average. -/
-theorem art47_exemption_literal_unreachable (years : List Cents) (hne : years ≠ []) (hpos : 0 < years.sum)
-    (a d : Bool) (r : Rubric) (hp b : Bool) :
+theorem art47LimitWaived_literal_eq_false_of_sum_pos (years : List Cents) (hne : years ≠ [])
+    (hpos : 0 < years.sum) (a d : Bool) (r : Rubric) (hp b : Bool) :
     art47LimitWaived a b (art47cLiteral years) d r hp = false := by
   have : art47cLiteral years = false := by
     cases hc : art47cLiteral years
     · rfl
-    · have := art47_c_literal_unsatisfiable years hne hc
+    · have := art47_c_literal_sum_nonpos years hne hc
       unfold Cents at *; omega
   simp [art47LimitWaived, this]
 

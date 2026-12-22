@@ -38,7 +38,8 @@ instants are minutes (`day * 1440 + minute`).
   96.º», and so does Lei 14/1979 art. 163.º (art. 94.º n.º 2); the number comes from DL 319-A/1976
   art. 151.º, whose art. 85.º n.º 3 is the requisition. Only the wrong reference is claimed. That a
   commander who ignores a requisition goes without prison is the literal result of the wrong number
-  (`madeira_requisition_no_prison`, against `acores_requisition_prison`), which nobody would defend.
+  (`art160_literal_requisition_leaves_only_art164`, against `acores_requisition_prison`), which
+  nobody would defend.
 
 ## Notes (not findings)
 * Art. 158.º n.º 2 only raises the minimum (12 months); the maximum stays at 24 months
@@ -178,7 +179,7 @@ def commanderLiteral (c : ForceCase) (needed absent dutyBreach : Bool) : Option 
 /-- With the number as printed in art. 160, a commander who unjustifiably ignores a requisition
 (art. 101 n.º 2) gets at most the residual fine of art. 164 (≤ 1 000 €). Only the wrong reference
 (n.º 3 for n.º 2) is a finding; that he goes without prison is not claimed. -/
-theorem madeira_requisition_no_prison (d : Bool) :
+theorem art160_literal_requisition_leaves_only_art164 (d : Bool) :
     art160Literal .requisition true true = none ∧
     ∀ p, commanderLiteral .requisition true true d = some p → p.hi = 0 ∧ p.fHi ≤ 1000 := by
   refine ⟨rfl, ?_⟩

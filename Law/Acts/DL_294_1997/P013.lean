@@ -49,8 +49,8 @@ import Law.Common
   presente base». Only the wrong reference is claimed: n.º 2, on the class of some light vehicles,
   sets no ratio. That the authorisation cannot lift the maximum of 1 to 2,5 is not claimed: the only
   ratio of the base is that of n.º 3, «no máximo, de 1 para 2,5», and that is the one it lifts
-  (`ratioLawfulIntended`). `literal_exception_is_void` and `tariff_ratio_exception_readings_differ`
-  only show what the reference to the letter would change.
+  (`ratioLawfulIntended`). `ratioLawfulLiteral_ignores_authorisation` and
+  `tariff_ratio_exception_readings_differ` only show what the reference to the letter would change.
 
 ## Notes (not findings)
 * `xiii_g_voids_c_2006_2007`: base XIII g) grants the benefits «até 31 de Dezembro de 2005», and c)
@@ -390,7 +390,7 @@ theorem tariff_ratio_exception_readings_differ :
 
 /-- With the reference to n.º 2, the authorisation would change nothing: the sign that the reference
 is wrong. -/
-theorem literal_exception_is_void (t1 t4 : Cents) :
+theorem ratioLawfulLiteral_ignores_authorisation (t1 t4 : Cents) :
     ratioLawfulLiteral t1 t4 true = ratioLawfulLiteral t1 t4 false := rfl
 
 /-! ## Base XVI — toll updates -/

@@ -54,8 +54,8 @@ import Law.Common
   collected for reasons not attributable to the CRI-SM, there is no other indicator to receive the
   weight (`efficiency_not_redistributable`). The portaria does not say what happens then: neither
   that the weight is lost nor that the scale is redone without it.
-  `efficiency_loss_lowers_compensation` and `efficiency_ceiling` show only what counting it as zero
-  would do.
+  `compensation_if_missing_efficiency_counts_zero` and `ide_915_if_missing_efficiency_counts_zero`
+  show only what counting it as zero would do.
 
 ## Left out
 * Anexo VII (PAII procedure), the content of the indicators, and art. 8 (outside the batch).
@@ -243,14 +243,14 @@ theorem pilot_vs_first_year_gap : pilotShare - firstYearShare = 1000 := by decid
 95 %: the IDE would be 86,9 and the compensation 92,25 % of VMM (3690/4000), against 95,0 and the
 full VMM if the 8,5 % were redistributed. Not a finding, because the portaria does not say that the
 weight is lost. -/
-theorem efficiency_loss_lowers_compensation :
+theorem compensation_if_missing_efficiency_counts_zero :
     let others := (anexoII.filter (fun p => p.1 != .eficiencia)).map (fun p => (p.2, (⟨95, 100⟩ : Frac)))
     ideTenths others = 869 ∧ regimeShare 869 = 3690 ∧ regimeShare 950 = 4000 := by
   decide
 
 /-- If the missing weight counted as zero, the IDE could not pass 91,5. Not a finding, for the same
 reason. -/
-theorem efficiency_ceiling :
+theorem ide_915_if_missing_efficiency_counts_zero :
     ideTenths ((anexoII.filter (fun p => p.1 != .eficiencia)).map (fun p => (p.2, (⟨1, 1⟩ : Frac)))) = 915 := by
   decide
 

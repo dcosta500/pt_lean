@@ -52,8 +52,8 @@ anexos II, III, IV, V, VI; DL 103/2023 anexo II (the Regime) art. 27.º n.º 4 a
   for reasons not attributable to the CRI-SU there are no remaining indicators, and the rule has
   nobody to give the weight to. The portaria does not say what happens then: neither that the weight
   is lost nor that the scale is redone without it. The model gives the dimension 0
-  (`ide_gap_single_indicator_dimension`), and `efficiency_missing_caps_ide` shows only what that
-  choice does.
+  (`ide_gap_single_indicator_dimension`), and `ide_910_if_missing_efficiency_counts_zero` shows only
+  what that choice does.
 
 ## Notes (not findings)
 * `doctor_full_ide_exceeds_cap`, `pilot_doctor_full_ide_exceeds_cap`: the care-integration
@@ -192,7 +192,8 @@ theorem access_missing_redistributed : ideTenths (annexIIDims [(0, 1)] Q.one) = 
 /-- What the 0 chosen by the model does when the only «Eficiência» indicator is missing: a team that
 attains everything else gets 91,0. Not a finding, because the portaria does not say that the weight
 is lost. -/
-theorem efficiency_missing_caps_ide : ideTenths (annexIIDims [(2, 0)] Q.one) = 910 := by decide
+theorem ide_910_if_missing_efficiency_counts_zero :
+    ideTenths (annexIIDims [(2, 0)] Q.one) = 910 := by decide
 
 /-- **Finding.** In a dimension whose only indicator is missing, art. 6 n.º 3 has no remaining
 indicator to receive the weight. The 0 is the model's choice; the text gives no rule. -/

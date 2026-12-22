@@ -54,7 +54,7 @@ Decreto arts. 1 (reference-only), 20 and 22 (superseded: dated 2008/2009 one-off
   with exactly 200 filings owes the aggravated fee and is not on the list. The fee does not change:
   by n.º 6 the clerk checks «mediante pesquisa no sistema informático» whether n.º 3 applies. That
   n.ºs 4 and 5 leave out the «providências cautelares» of n.º 3 is not claimed: the word
-  «procedimentos» can cover them (`art13_injunctions_change_status` only shows what changes if it
+  «procedimentos» can cover them (`art13_heavy_at_210_unlisted_at_150` only shows what changes if it
   does not).
 
 ## Left out
@@ -341,7 +341,7 @@ theorem art13_exactly200_heavy_but_unlisted :
 /-- Not claimed as a finding: only if «procedimentos» in n.º 5 does not cover the precautionary
 measures, a company with 150 actions and 60 of those measures is a heavy litigant and still off the
 list. -/
-theorem art13_injunctions_change_status :
+theorem art13_heavy_at_210_unlisted_at_150 :
     heavyLitigant true (150 + 60) = true ∧ onAnnualList true 150 = false := by decide
 
 theorem art13_heavy_coligada_conflict :

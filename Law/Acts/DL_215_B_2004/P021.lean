@@ -47,13 +47,13 @@ Triaged: none.
   are a parameter (`inTable`) and only the n.º 4 fallback standard is encoded.
 
 ## Findings
-* `before_nine_no_rule`: Base LXXXVIII n.º 4 a) (which the DB joins to the previous one, under the
-  label Base LXXXVII) deems hand and fax communications made the same day «se entregues ou recebidas
-  entre as 9 e as 17 horas, ou no dia útil imediatamente seguinte, no caso de serem efectuadas após
-  as 17 horas». A delivery or fax received before 9:00 is in neither branch: n.º 4 a) does not
-  provide for it. Only this omission is claimed. That such a communication has no day of effect is
-  not: under the general rule of the Código Civil, art. 224 n.º 1, a declaration «torna-se eficaz
-  logo que chega ao seu poder ou é dele conhecida».
+* `deemedDay_eq_none_before_nine`: Base LXXXVIII n.º 4 a) (which the DB joins to the previous one,
+  under the label Base LXXXVII) deems hand and fax communications made the same day «se entregues ou
+  recebidas entre as 9 e as 17 horas, ou no dia útil imediatamente seguinte, no caso de serem
+  efectuadas após as 17 horas». A delivery or fax received before 9:00 is in neither branch:
+  n.º 4 a) does not provide for it. Only this omission is claimed. That such a communication has no
+  day of effect is not: under the general rule of the Código Civil, art. 224 n.º 1, a declaration
+  «torna-se eficaz logo que chega ao seu poder ou é dele conhecida».
 
 ## Notes (not findings)
 * LXXVIII n.º 6 makes the concessionaire bear only the *cost* shortfall; unpaid debt service during sequestro is
@@ -352,7 +352,7 @@ def deemedDay (biz : Nat → Bool) (c : Comm) : Option Nat :=
 /-- Finding: Base LXXXVIII n.º 4 a) has no branch for a hand delivery or fax before 9:00. Only the
 omission is claimed, not that the communication has no day of effect: the Código Civil, art. 224
 n.º 1, supplies it. -/
-theorem before_nine_no_rule (biz : Nat → Bool) (c : Comm) (hm : c.means ≠ .registeredMail)
+theorem deemedDay_eq_none_before_nine (biz : Nat → Bool) (c : Comm) (hm : c.means ≠ .registeredMail)
     (h : c.minute < 540) : deemedDay biz c = none := by
   obtain ⟨means, proof, written, day, minute⟩ := c
   simp only at h hm

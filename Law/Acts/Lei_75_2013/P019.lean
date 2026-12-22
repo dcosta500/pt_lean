@@ -32,12 +32,12 @@ import Law.Majorias.Votes
 * Judgement facts ("justo impedimento", "circunstâncias excecionais") are Bool inputs.
 
 ## Findings
-* `junta_limit_gap_at_20000`: art. 16 n.º 1 c) provides for freguesias «com mais de 5000 eleitores e
-  menos de 20 000 eleitores» and «com mais de 20 000 eleitores», and does not name exactly 20 000.
-  The finding is only this slip in the limit of the bracket. It does not claim that such a freguesia
-  has no limit for the junta, nor that it lacks a value above which the assembleia must authorise
-  (art. 9 n.º 1 e)): Lei 169/1999 art. 5 n.º 1 puts 20 000 in the lower bracket («igual ou inferior
-  a 20000 e superior a 5000») and serves as the criterion.
+* `juntaLimitFactor_eq_none_iff`: art. 16 n.º 1 c) provides for freguesias «com mais de 5000
+  eleitores e menos de 20 000 eleitores» and «com mais de 20 000 eleitores», and does not name
+  exactly 20 000. The finding is only this slip in the limit of the bracket. It does not claim that
+  such a freguesia has no limit for the junta, nor that it lacks a value above which the assembleia
+  must authorise (art. 9 n.º 1 e)): Lei 169/1999 art. 5 n.º 1 puts 20 000 in the lower bracket
+  («igual ou inferior a 20000 e superior a 5000») and serves as the criterion.
 * `citizen_request_unreachable` (art. 12 n.º 1 c)): with 7 members (≤ 1000 electors, Lei 169/1999 art. 5) the
   citizens' route needs 30 × 7 = 210 electors; in freguesias with 151 – 209 electors (above the plenário threshold
   of Lei 169/1999 art. 21) this exceeds the whole electorate, so the citizens' right to force an extraordinary
@@ -128,7 +128,7 @@ def juntaLimit (rmmg : Nat) (voters : Nat) : Option Nat := (juntaLimitFactor vot
 
 /-- Finding: exactly 20 000 electors is the only electorate that art. 16 n.º 1 c) does not name. Lei
 169/1999 art. 5 n.º 1, which puts it in the lower bracket, serves as the criterion for the limit. -/
-theorem junta_limit_gap_at_20000 (v : Nat) : juntaLimitFactor v = none ↔ v = 20000 := by
+theorem juntaLimitFactor_eq_none_iff (v : Nat) : juntaLimitFactor v = none ↔ v = 20000 := by
   unfold juntaLimitFactor
   by_cases h1 : v ≤ 5000
   · simp [h1] <;> omega
@@ -156,9 +156,9 @@ immovable worth more than the junta limit of art. 16 c); `none` where that alín
 def freguesiaAuthNeeded (rmmg voters value : Nat) : Option Bool :=
   (juntaLimit rmmg voters).map (fun lim => decide (value > lim))
 
-/-- Consequence of `junta_limit_gap_at_20000` in the encoding only: the law does have a limit for
-such a freguesia, by the criterion of Lei 169/1999 art. 5 n.º 1. -/
-theorem freguesia_auth_undefined_at_20000 (rmmg value : Nat) :
+/-- Consequence of `juntaLimitFactor_eq_none_iff` in the encoding only: the law does have a limit
+for such a freguesia, by the criterion of Lei 169/1999 art. 5 n.º 1. -/
+theorem freguesiaAuthNeeded_eq_none_at_20000 (rmmg value : Nat) :
     freguesiaAuthNeeded rmmg 20000 value = none := by
   simp [freguesiaAuthNeeded, juntaLimit, juntaLimitFactor]
 
