@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Portaria 1/2024 — driving-school director exam, EU recognition, transitional rules (arts. 31, 32, 34, 35)
 
-Articles formalized:
+## Articles formalized
 * art. 31 — director exam: 30-business-day window to request admission after the course, exam format
   (100 one-point questions, 0–100 scale, 2 hours), pass mark 80, appeal rules borrowed from art. 13 n.º 5–6,
   20-business-day limit for IMT's decision on the review.
@@ -13,7 +13,7 @@ Articles formalized:
   and the transitional content rule (annexes I–IV until the UC/UFCD are in the CNQ).
 * art. 35 — entry into force 30 days after publication (published 2024-01-02, per the DB header).
 
-Modelling choices:
+## Modelling choices
 * Business-day ("dias úteis") periods are taken over an input `businessDaysElapsed : Nat` counted by the caller
   (holidays are outside the text). Calendar periods in arts. 34/35 use `Date.addDays`, which excludes the start day;
   the weekend/holiday carry-over of a period ending on a non-working day is not modelled.
@@ -22,14 +22,17 @@ Modelling choices:
 * "medidas de compensação ... a) ... e/ou b)" (art. 32 n.º 2): IMT may impose none, one or both; measure a) only
   makes sense for subjects actually missing, which is a judgment input `hasTrainingGap`.
 
-Finding:
-* Art. 32 n.º 1 requires the request to "conter os elementos e ser instruído com os documentos referidos nos
-  n.os 2 e 3 do artigo 30.º". Art. 30 n.º 2 (course length/contents) and n.º 3 (substitution of a requirement
-  of Lei 14/2014) list no elements or documents; the lists are in art. 29 n.º 2 and 3 (instructors' recognition).
-  Read literally, the documentary requirement is empty and only the translation remains:
-  `literal_reading_only_translation_required`, `readings_differ`.
+## Findings
+* Art. 32 n.º 1 requires the request to «conter os elementos e ser instruído com os documentos
+  referidos nos n.os 2 e 3 do artigo 30.º». The cross-reference is wrong: art. 30 n.º 2 (course
+  length and contents) and n.º 3 (substitution of a requirement of Lei 14/2014) list no elements or
+  documents (`art30_reference_lists_no_item`). The lists are in art. 29, on instructors: n.º 2 «O
+  pedido de reconhecimento deve conter os seguintes elementos» and n.º 3 «O requerimento é
+  instruído com os seguintes documentos». The elements and documents are still required, and art.
+  29 identifies them. The literal reading in the code only shows the error; it is not the rule
+  (`readings_differ`).
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 31 n.º 5 speaks of "pedido de revisão", while the borrowed art. 13 n.º 6 calls it a "reclamação"
   ("pode reclamar, fundamentadamente"); same procedure, different word.
 * Art. 31 n.º 2 d): since every question is worth 1 and there are 100, the 0–100 scale is exactly the number of
@@ -37,7 +40,8 @@ Notes (not findings):
 * Art. 34 n.º 3 keeps the annexes applicable after the 180-day deadline of n.º 2 if the UC/UFCD are late; the
   deadline carries no sanction.
 
-Left out: the exam medium (multimedia, random generation, one right answer, 2–4 options) beyond the counts.
+## Left out
+The exam medium (multimedia, random generation, one right answer, 2–4 options) beyond the counts.
 -/
 
 namespace Law.Acts.Portaria_1_2024.P014
@@ -152,11 +156,12 @@ structure Measures where
 def measuresAdmissible (hasTrainingGap : Bool) (m : Measures) : Bool :=
   !m.missingSubjects || hasTrainingGap
 
-/-- Finding: under the literal cross-reference, a request carrying only the translation is complete. -/
-theorem literal_reading_only_translation_required :
+/-- Finding: the printed cross-reference leads to no element or document, so that reading would ask
+only for the translation. It shows the error in the reference, not the rule. -/
+theorem art30_reference_lists_no_item :
     requestComplete .literal [.translation] = true := by decide
 
-/-- Finding: the two readings differ — the same translation-only request is incomplete under the art. 29 reading. -/
+/-- With the reference corrected to art. 29, the same request is incomplete. -/
 theorem readings_differ :
     requestComplete .literal [.translation] ≠ requestComplete .art29 [.translation] := by decide
 

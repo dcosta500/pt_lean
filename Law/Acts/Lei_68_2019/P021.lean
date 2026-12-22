@@ -40,22 +40,26 @@ import Law.Justica.Magistrados
 * Art. 285 n.º 3 is read as concatenation: the reformulated list is the procuradores da República
   followed by the former procuradores-adjuntos, each block in its previous order.
 
-## FINDING
-* `art211_literal_inoperative`, `art211_caducidade_reading_effective`: art. 211.º n.º 1 suspends
-  "O prazo de prescrição" "com a instauração de procedimento de sindicância … inquérito ou
-  procedimento disciplinar comum", and n.º 3 lets it run again when the cause ceases. The only
-  "prescrição" of the procedure in the Estatuto is art. 210.º n.º 1 (18 months "a contar da data em
-  que foi instaurado" the procedimento disciplinar); the one-year limit of art. 209.º n.º 1 is called
-  *caducidade*. But n.º 2 b) requires the procedimento disciplinar to be *subsequent*, instaurated
-  after "receção daqueles processos, para decisão". Read literally (the 210.º period), the
-  suspension window (from the instauração of the sindicância/inquiry to its end, at most six months)
-  always closes before the 210.º clock starts, so it never suspends anything. Only if "prescrição"
-  is read as the caducidade of art. 209.º n.º 1 — which n.º 2 c) itself mentions — does the article
-  have effect (it extends that deadline by min(duration, 6 months)). Depends on reading the "causa
-  da suspensão" (n.º 3) as the pendency of the sindicância / inquérito / other procedure, ending no
-  later than the reception of its processes for decision. Note that `Law.Justica.Magistrados`
-  (`total_window_36`, on the identical EMJ 83.º-D) adds the six months to the 18-month prescription,
-  i.e. uses the literal reading this theorem shows to be inoperative.
+## Findings
+* `art211_literal_inoperative`, `art211_caducidade_reading_effective` (depends on the reading):
+  art. 211.º n.º 1 suspends «O prazo de prescrição» with the opening of a sindicância, an inquiry
+  or a common disciplinary procedure, and n.º 3 lets it run again when the cause ceases. It does
+  not say which period that is. First reading: the 18 months of art. 210.º n.º 1, the only period
+  of the procedure that the Estatuto calls prescription («O procedimento disciplinar prescreve
+  decorridos 18 meses»). Art. 211.º n.º 2 b) requires the disciplinary procedure to be opened after
+  the «receção daqueles processos, para decisão», so the suspension window (from the opening of the
+  sindicância or inquiry to its end, at most six months) closes before the art. 210.º clock starts,
+  and it suspends nothing. Second reading: the one-year period of art. 209.º n.º 1, which that
+  article calls *caducidade*. Then the article has effect: it extends that period by min(duration,
+  6 months), and the defect disappears. Art. 211.º n.º 2 c) supports this reading («não se encontre
+  já caducado o direito de instaurar procedimento disciplinar»), and so does the subsidiary law
+  (art. 212.º): Lei 35/2014, anexo, art. 178.º n.º 3 suspends «os prazos prescricionais referidos
+  nos números anteriores», which are those of the infraction and of the right to open the
+  procedure. No provision was found that chooses between the two. Both theorems take the "causa da
+  suspensão" (n.º 3) as the pendency of the sindicância, inquiry or other procedure, ending no
+  later than the reception of its processes for decision. When an inquiry is converted, art. 270.º
+  n.º 2 agrees with that order: the notification of the deliberation «fixa o início do procedimento
+  disciplinar».
 
 ## Notes (not findings)
 * Art. 196 b) counts preventive disciplinary suspension only if the process ends in arquivamento or
@@ -63,6 +67,8 @@ import Law.Justica.Magistrados
   n.º 1 d) suspension only if the deliberation is not confirmed (`antiguidade_conditions`).
 * Art. 186 n.º 4 "No mesmo prazo" has no clear antecedent (n.º 3 sets no period of its own); the
   questions to the junta are modelled as allowed without a deadline.
+* `Law.Justica.Magistrados` (`total_window_36`, on the identical EMJ 83.º-D) adds the six months to
+  the 18-month prescription, i.e. it takes the first reading of the finding above.
 * Art. 284: the 102/88 limit and the President's pay are parameters (not in this batch).
 
 ## Left out
@@ -224,15 +230,16 @@ def overlap (a b c e : Nat) : Nat := min b e - max a c
 /-- Elapsed prescription time of a clock started at `start`, at day `t`, discounting the window. -/
 def decorrido (start t : Nat) (w : Nat × Nat) : Nat := (t - start) - overlap start t w.1 w.2
 
-/-- FINDING (literal reading). The 210.º clock starts with the instauração of the procedimento
-disciplinar, which 211.º n.º 2 b) places after the reception of the other processes, i.e. after the
-cause of suspension has ceased: the suspension never removes a single day. -/
+/-- Finding, in the reading where the period is that of art. 210.º n.º 1. Its clock starts with the
+instauração of the procedimento disciplinar, which 211.º n.º 2 b) places after the reception of the
+other processes, i.e. after the cause of suspension has ceased: the suspension never removes a
+single day. -/
 theorem art211_literal_inoperative (instProc fimCausa rececao instPD t cap : Nat)
     (hcausa : fimCausa ≤ rececao) (hpd : rececao ≤ instPD) :
     decorrido instPD t (janela instProc fimCausa cap) = t - instPD := by
   simp [decorrido, janela, overlap]; omega
 
-/-- The coherent reading: the period suspended is the one-year caducidade running from the
+/-- The other reading: the period suspended is the one-year caducidade running from the
 infraction (`infr ≤ instProc`); then a sindicância lasting `k ≤ 180` days removes exactly `k` days
 from the elapsed time once it has ended. -/
 theorem art211_caducidade_reading_effective (infr instProc k t : Nat)

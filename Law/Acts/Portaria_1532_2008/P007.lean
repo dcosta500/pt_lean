@@ -3,13 +3,14 @@ import Law.Common
 /-!
 # Portaria 1532/2008 (fire-safety technical regulation), Título VIII: articles 291–308
 
-Formalized: art. 291, 292, 297 (utilizações-tipo X and XI), 300, 303, 306, 307, 308 (utilização-tipo XII).
+## Articles formalized
+Arts. 291, 292, 297 (utilizações-tipo X and XI), 300, 303, 306, 307, 308 (utilização-tipo XII).
 
+## Modelling choices and readings
 Units: distances in cm, volumes and capacities in ml, areas in dm² (1 m² = 100), temperatures in tenths of a
 degree Celsius, fire resistance in minutes. Articles 300–308 sit in the chapter on utilização-tipo XII (industry,
 workshops, storage); being in that chapter is a precondition of those definitions and is not repeated as an input.
 
-Modelling choices and readings
 * Reaction to fire: classes are ordered A1 (best) … F. A requirement that names no smoke or droplet index ("classe
   A2") puts no condition on them. An A1 material, which carries no indices, meets every requirement.
 * "Sem prejuízo de disposições mais gravosas": the other requirements of the regulation are a list parameter and
@@ -32,13 +33,24 @@ Modelling choices and readings
 * Art. 308 n.º 1: "com ponto de inflamação inferior a 55 ºC" may qualify only the solvents or all the products listed
   (`LeituraInflamacao`). "Área superior a 30 m2" is read as the area of the space, not of the building.
 
-Findings
-* `n5_sem_regra_iff`: art. 303 n.º 5 says nothing for a capacity of exactly 20 l or exactly 200 l.
-* `escaloes_sobrepostos`, `escaloes_com_lacuna`: the volume tiers of art. 307 n.º 1 overlap at 100 l and 200 l with
-  different requirements if "entre" includes its ends, and leave 50, 100, 200 and 750 l uncovered if it does not.
+## Findings
+* `n5_omisso_iff`: for liquids with a flash point below 21 ºC, art. 303 n.º 5 says nothing for a
+  total capacity of exactly 20 l or exactly 200 l: a) is for «inferior a 20 l», b) for «superior a
+  20 l e inferior a 200 l» and c) for «superior a 200 l». Those capacities are not without a rule.
+  N.º 4 still applies to them, because it covers every place «onde sejam armazenados ou manuseados
+  líquidos combustíveis» and n.º 5 is «Sem prejuízo do disposto no número anterior». The
+  republication by Portaria 135/2020 has the same limits.
+* `escaloes_sobrepostos_se_inclusivo`, `escaloes_com_lacuna_se_exclusivo` (art. 307 n.º 1; depends
+  on the reading of «entre»). If both ends are included, the volume tiers overlap at 100 l and
+  200 l with different requirements; the ratings are minimums («Eficácia mínima»), so whoever meets
+  the higher tier meets both. If both ends are excluded, 50, 100, 200 and 750 l are left uncovered.
+  If each tier starts at its lower end, there is no overlap and no gap; `escalao` applies this
+  reading. Two texts support it: a) stops before 50 l («inferior a 50 l»), which leaves 50 l to b),
+  and e) is only for the litres «adicionais», which leaves 750 l to d).
 
-Left out: how "elsewhere in this regulation" dimensioning rules (water curtains, sprinklers, ventilation) work; they
-enter as `Bool` facts.
+## Left out
+How "elsewhere in this regulation" dimensioning rules (water curtains, sprinklers, ventilation)
+work; they enter as `Bool` facts.
 -/
 
 namespace Law.Acts.Portaria_1532_2008.P007
@@ -389,9 +401,10 @@ def n5 (a : Armazenagem) : Resultado :=
 applies "sem prejuízo do disposto no número anterior", so the n.º 4 characteristics are always due as well. -/
 def armazenagemOk (a : Armazenagem) : Bool := caracteristicasN4 a.sitio && n5 a != .desconforme
 
-/-- Gap in art. 303 n.º 5: for a liquid with flash point below 21 ºC, no alínea applies exactly when the total
-capacity is 20 l or 200 l ("inferior a 20 l", "superior a 20 l e inferior a 200 l", "superior a 200 l"). -/
-theorem n5_sem_regra_iff (a : Armazenagem) (h : a.pontoInflamacao < 210) :
+/-- Finding. What art. 303 n.º 5 does not mention: for a liquid with flash point below 21 ºC, no
+alínea applies exactly when the total capacity is 20 l or 200 l ("inferior a 20 l", "superior a 20
+l e inferior a 200 l", "superior a 200 l"). N.º 4 still applies there. -/
+theorem n5_omisso_iff (a : Armazenagem) (h : a.pontoInflamacao < 210) :
     n5 a = .semRegra ↔ a.capacidade = 20000 ∨ a.capacidade = 200000 := by
   have hb : ∀ b, Resultado.deBool b ≠ .semRegra := by intro b; cases b <;> decide
   simp only [n5, h, if_true]
@@ -545,15 +558,17 @@ def eficaciaExigida (v vMetal : Nat) : Nat :=
 def dotacaoOk (v vMetal eficaciaInstalada moveisInstalados : Nat) : Bool :=
   decide (eficaciaExigida v vMetal ≤ eficaciaInstalada) && decide (moveis v (escalao v) ≤ moveisInstalados)
 
-/-- With "entre" read inclusively, exactly 100 l falls in both b) and c) (144 B or 233 B), and exactly 200 l in both
-c) and d) (no mobile extinguisher, or one). Meeting the higher of the two satisfies both. -/
-theorem escaloes_sobrepostos :
+/-- Finding, with "entre" read inclusively: exactly 100 l falls in both b) and c) (144 B or 233 B),
+and exactly 200 l in both c) and d) (no mobile extinguisher, or one). Meeting the higher of the two
+satisfies both. -/
+theorem escaloes_sobrepostos_se_inclusivo :
     (cobre .inclusiva .b 100000 = true ∧ cobre .inclusiva .c 100000 = true ∧ eficaciaBC .b ≠ eficaciaBC .c) ∧
     (cobre .inclusiva .c 200000 = true ∧ cobre .inclusiva .d 200000 = true ∧
       moveis 200000 .c ≠ moveis 200000 .d) := by decide
 
-/-- With "entre" read exclusively, the volumes that no alínea covers are exactly 50, 100, 200 and 750 l. -/
-theorem escaloes_com_lacuna (v : Nat) :
+/-- Finding, with "entre" read exclusively: the volumes that no alínea covers are exactly 50, 100,
+200 and 750 l. -/
+theorem escaloes_com_lacuna_se_exclusivo (v : Nat) :
     (∀ x, cobre .exclusiva x v = false) ↔ v = 50000 ∨ v = 100000 ∨ v = 200000 ∨ v = 750000 := by
   constructor
   · intro h

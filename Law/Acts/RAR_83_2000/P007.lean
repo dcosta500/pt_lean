@@ -6,7 +6,7 @@ import Law.Common
 The DB carries two versions of each article (the Portuguese and the Brazilian spelling of the treaty); they
 are identical in substance and are encoded once.
 
-Formalized:
+## Articles formalized
 * art. 7 — visa exemption for ordinary passport holders (purposes, 90-day ceiling) and its extension
   (at most 90 more days, under each country's immigration law).
 * art. 17 — recognition of political rights: three years of habitual residence, request, not deprived of
@@ -16,9 +16,7 @@ Formalized:
 * art. 77 — entry into force (30 days after receipt of the second note), amendments (same rule), and
   denunciation (effects cease six months after receipt of the notification).
 
-Triaged: art. 78 (list of revoked bilateral instruments, nothing to compute).
-
-Modelling choices:
+## Modelling choices
 * Durations of stay are in days; the 90-day periods of art. 7 are inclusive ceilings ("até 90 dias",
   "período máximo de 90 dias"). Whether the extension is granted is left to domestic immigration law: a
   `Bool` input.
@@ -28,19 +26,23 @@ Modelling choices:
 * Judgement inputs ("passaporte válido", "devidamente legalizados", "habilitados", "privadas de direitos
   equivalentes") are named `Bool` inputs.
 
-Findings:
-* art. 39 n.º 2 defines "graus e títulos académicos" "Para efeitos do disposto no artigo anterior", i.e.
-  art. 38, which deals with equivalence of studies by complementary agreement and does not use that term.
-  Read literally, the three-year minimum does not qualify the recognition rule of art. 39 n.º 1.
-  `recognised_literal_ne_intended` exhibits a two-year degree recognised under the literal reading and refused
-  under the intended reading ("n.º anterior"). Both DB versions carry the same wording.
+## Findings
+* art. 39 n.º 2 defines the «graus e títulos académicos» «Para efeitos do disposto no artigo
+  anterior». The cross-reference is wrong: art. 38 deals with the «equivalência de estudos» and
+  does not use that term. The term is in n.º 1 of the same article, so the text should say "número
+  anterior". The three-year minimum therefore applies to the recognition of n.º 1, and `recognised`
+  is the rule. `recognisedLiteral` only shows what the wrong reference would give
+  (`recognised_literal_ne_intended`: a two-year degree). Both DB versions carry the same wording.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 39 n.º 1 (Portuguese version) reads "serão reconhecimentos" for "serão reconhecidos": spelling slip.
 * art. 78 e) (Portuguese version) cites the "Acordo Cultural de 7 de Setembro de 1996", while the same list
   (d) and the Brazilian version give 1966; a slip with no effect on the revocation.
 * art. 7 n.º 1 also covers the reverse direction (Portuguese entering Brazil); the rule is symmetric and
   modelled once with an `entersOtherParty` input.
+
+## Left out
+Art. 78, triaged (list of revoked bilateral instruments, nothing to compute).
 -/
 
 namespace Law.Acts.RAR_83_2000.P007
@@ -155,7 +157,8 @@ theorem recognised_imp_literal (g : Degree) (h : recognised g = true) : recognis
   simp [recognised, recognisedLiteral] at *
   exact ⟨⟨h.1.1.1, h.1.1.2⟩, h.1.2⟩
 
-/-- Finding: the two readings differ, e.g. on a two-year post-secondary degree. -/
+/-- Finding: what the wrong reference of n.º 2 would change, e.g. for a two-year post-secondary
+degree. The rule is `recognised`, which refuses it. -/
 theorem recognised_literal_ne_intended :
     let g : Degree := ⟨true, true, true, true, 24⟩
     recognisedLiteral g = true ∧ recognised g = false := by decide
