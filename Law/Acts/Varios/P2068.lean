@@ -393,9 +393,9 @@ acquisitions for its patrimony, without time limit). -/
 def referStampExempt (acquisitionForPatrimony : Bool) (d : Date) : Bool :=
   acquisitionForPatrimony || decide (d ≤ (⟨1990, 12, 31⟩ : Date))
 
-/-- Source: DL 270/2003 [decreto] art. 80 a) (vigor 1900-01-01), which cites DL 104/97, of 29 April.
-The date of that decree-law, taken as the constitution of REFER, E. P.; its text is not in the
-DB. -/
+/-- Source: DL 91/2015 [decreto] art. 22 a) (vigor 1900-01-01), which revokes DL 104/97, of 29
+April, «com exceção do n.º 1 do artigo 1.º, no que respeita à criação da REFER, E. P. E.». The date
+of that decree-law, taken as the constitution of REFER; its text is not in the DB. -/
 def referConstitution : Date := ⟨1997, 4, 29⟩
 
 /-- Finding (depends on the reading): if the year of alínea b) is 1990, then even with the
