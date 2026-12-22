@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Portaria 271-A/2020 (Regulamento do Programa APOIAR) — batch 007
 
-Articles formalized (all of the annex, `[anexo]`): 1, 5, 6, 7, 8, 10, 11, 12, 13-A, 13-B, 13-C, 13-F, 13-G,
+## Articles formalized
+All of the annex (`[anexo]`): 1, 5, 6, 7, 8, 10, 11, 12, 13-A, 13-B, 13-C, 13-F, 13-G,
 13-K, 13-L, 14.
 
 ## Modelling choices and readings
@@ -41,12 +42,17 @@ Articles formalized (all of the annex, `[anexo]`): 1, 5, 6, 7, 8, 10, 11, 12, 13
 * `turismo_between_base_and_half`: art. 13-K final support is between 10 % and 50 % of the support paid.
 * `fcfs_within_budget`: art. 5 n.º 4 selection never exceeds the budget.
 
-## Finding
-* `restauracao_new_firm_turnover_window` (art. 11 n.º 1 n) vs art. 10 b)): art. 10 b) admits non-PME firms only with
-  annual turnover "não superior a 50 milhões de euros"; for firms that started after 1 January 2020 art. 11 n) accepts
-  "um volume de negócios médio mensal em 2020 não superior a 4,2 milhões de euros", i.e. up to 50,4 M€ a year.
-  Firms with annualised turnover in (50 M€, 50,4 M€] pass art. 11 n) but fail art. 10 b). Depends on reading
-  "anual" as 12 × the monthly average.
+## Findings
+* `restauracao_turnover_window_if_annualised` (art. 11 n.º 1 n) with art. 10 b); depends on the
+  reading): art. 10 b) admits non-PME firms that «cumprem o critério de ter um volume de negócios
+  anual, calculado de acordo com essa definição, não superior a 50 milhões de euros». For firms
+  that started after 1 January 2020, art. 11 n.º 1 n) asks for «um volume de negócios médio mensal
+  em 2020 não superior a 4,2 milhões de euros», i.e. up to 50,4 M€ in twelve months. First reading:
+  both criteria apply together and the annual one is 12 × the monthly average. Then firms with an
+  annualised turnover in (50 M€, 50,4 M€] pass art. 11 n) and fail art. 10 b). Second reading: for
+  these firms art. 11 n) is the criterion, in place of the annual one («ou, no caso das empresas
+  que iniciaram atividade após 1 de janeiro de 2020»), and the monthly figure is 50 M€ / 12,
+  rounded. Then the difference disappears. No provision was found that chooses between the two.
 
 ## Notes (not findings)
 * Art. 5 has no n.º 8 in the DB text (numbering jumps 7 → 9).
@@ -57,9 +63,11 @@ Articles formalized (all of the annex, `[anexo]`): 1, 5, 6, 7, 8, 10, 11, 12, 13
 * Art. 13-L n.º 1 counts 7 working days from the entry into force of "o presente diploma" (the amending act, whose
   date is not in this article): the start date is a parameter.
 * Art. 8 n.º 4 and art. 13-F n.º 1 h) are revoked.
-* Left out: the financing sources (art. 1 n.os 1-2), the submission channels, the AD&C authorisation and the
-  intermediate bodies (art. 5 n.os 1, 6, 9; art. 7 n.os 2-3 etc.), which are procedural with nothing to decide; the
-  retroactivity clauses are recorded as flags only.
+
+## Left out
+The financing sources (art. 1 n.os 1-2), the submission channels, the AD&C authorisation and the
+intermediate bodies (art. 5 n.os 1, 6, 9; art. 7 n.os 2-3 etc.), which are procedural with nothing
+to decide; the retroactivity clauses are recorded as flags only.
 -/
 
 namespace Law.Acts.Portaria_271_A_2020.P007
@@ -356,9 +364,10 @@ def eligibleRest (a : ApplicantRest) : Bool :=
   (if a.size == .nonPMEb then restTurnoverTest a.startedAfter2020_01_01 a.turnoverDeclaration2019
       a.monthlyAvgTurnover2020 else true)
 
-/-- Finding: a non-PME restaurant firm started in 2020 with a monthly average of 4,2 M€ passes art. 11 n) though its
+/-- Finding, if both criteria apply and the monthly average is multiplied by 12: a non-PME
+restaurant firm started in 2020 with a monthly average of 4,2 M€ passes art. 11 n) though its
 annualised turnover (50,4 M€) exceeds the 50 M€ ceiling of art. 10 b). -/
-theorem restauracao_new_firm_turnover_window :
+theorem restauracao_turnover_window_if_annualised :
     restTurnoverTest true false (eur 4200000) = true ∧
     beneficiaryRestauracao false 250 (12 * eur 4200000) = false := by
   decide

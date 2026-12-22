@@ -4,9 +4,10 @@ import Law.Prazos.Counting
 /-!
 # Portaria 1268/2009 — PRODER regulation on the conservation and improvement of plant genetic resources (anexo)
 
-Articles formalized (anexo): arts. 7, 9, 10, 12, 14, 15, 16, 17, 18, 19, 20.
+## Articles formalized
+Anexo: arts. 7, 9, 10, 12, 14, 15, 16, 17, 18, 19, 20.
 
-Modelling choices and readings
+## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). The aid of art. 10 is `rate × eligible` rounded down to
   the cent (the text does not say how to round), then capped at 250 000 €.
 * Working-day periods ("dias úteis", arts. 14, 15, 17, 18, 19, 20) are counted with `Law.Prazos.addC` over the
@@ -23,15 +24,18 @@ Modelling choices and readings
 * Art. 15 n.º 2: the beneficiary's 20 working days are counted from the receipt of the contract sent by IFAP.
 * Art. 16 n.º 2 sets no limit to the extension: modelled as an optional new deadline granted by the gestor.
 
-Findings
-* `last_instalment_impossible` (art. 17 n.º 5 with art. 10): if «o montante da última prestação representar, pelo
-  menos, 20 % da despesa total elegível» is read as the amount of aid paid in the last instalment, then for every
-  operation whose total eligible expense exceeds 1 250 000 € the condition cannot be met — the whole aid is capped
-  at 250 000 € (art. 10 n.º 2), which is less than 20 % of that expense. The alternative reading (the last payment
-  claim must cover expense ≥ 20 % of the total eligible expense, `lastClaimOkB`) is always satisfiable
-  (`last_claim_B_satisfiable`).
+## Findings
+* `last_instalment_impossible_if_measured_by_aid` (art. 17 n.º 5 with art. 10; depends on the
+  reading): «devendo o montante da última prestação representar, pelo menos, 20 % da despesa total
+  elegível da operação». Reading A: the amount is the aid paid in the last instalment. Then, for
+  every operation whose total eligible expense exceeds 1 250 000 €, the condition cannot be met:
+  the whole aid is capped at 250 000 € (art. 10 n.º 2), which is less than 20 % of that expense.
+  Reading B: the amount is the expense covered by the last payment claim (`lastClaimOkB`). Then the
+  condition can always be met (`last_claim_B_satisfiable`) and the defect disappears. Art. 17 n.º 2
+  supports reading B: «O pedido de pagamento reporta-se às despesas efectivamente realizadas e
+  pagas». No provision was found that chooses between the two.
 
-Notes (not findings)
+## Notes (not findings)
 * Art. 14 n.º 2 asks for the opinion of the «DGAR»; every other article (7, 18) names the DGADR. Drafting slip.
 * Art. 20 n.ºs 2 and 3 are identical (save «da visita» / «de visita»): a duplicated paragraph, harmless.
 * `start_and_plan_fit_five_years`: without an art. 16 n.º 2 extension, an operation started within six months of
@@ -40,10 +44,11 @@ Notes (not findings)
 * Art. 7 n.º 4 does not say what happens to pre-application expenses when there was no earlier call; modelled with
   the closing date of the last call as a parameter.
 
-Left out: art. 9 n.º 1 a)–f), i)–q) and n.º 2 a)–c) (qualitative obligations, kept as a checklist of `Bool`s only
-where they condition something computed: q) is the account of art. 19), art. 14 n.ºs 1, 5 (competence and
-appraisal method), art. 18 n.ºs 3–6 (content of the report, visits under Reg. (UE) 65/2011, competence), art. 20
-n.º 1 (controls under EU regulations).
+## Left out
+Art. 9 n.º 1 a)–f), i)–q) and n.º 2 a)–c) (qualitative obligations, kept as a checklist of `Bool`s
+only where they condition something computed: q) is the account of art. 19), art. 14 n.ºs 1, 5
+(competence and appraisal method), art. 18 n.ºs 3–6 (content of the report, visits under Reg. (UE)
+65/2011, competence), art. 20 n.º 1 (controls under EU regulations).
 -/
 
 namespace Law.Acts.Portaria_1268_2009.P007
@@ -253,8 +258,8 @@ def requestsPerYearOk (n : Nat) : Bool := decide (n ≤ 4)
 
 /-- Finding (reading A): above 1 250 000 € of eligible expense, no last instalment within the total aid can reach
 20 % of the eligible expense. -/
-theorem last_instalment_impossible (b : Beneficiary) (e last : Cents) (he : 125000000 < e)
-    (hl : last ≤ aid b e) : lastInstalmentOkA last e = false := by
+theorem last_instalment_impossible_if_measured_by_aid (b : Beneficiary) (e last : Cents)
+    (he : 125000000 < e) (hl : last ≤ aid b e) : lastInstalmentOkA last e = false := by
   have := aid_le_cap b e
   simp only [lastInstalmentOkA, aidCap, decide_eq_false_iff_not] at *
   unfold Cents at *; omega

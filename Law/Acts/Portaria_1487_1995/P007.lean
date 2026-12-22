@@ -4,7 +4,7 @@ import Law.Prazos.Counting
 /-!
 # Portaria 1487/1995 — fisheries restructuring aid (batch 007)
 
-Articles formalized (text from `data/dre.sqlite3`):
+## Articles formalized (text from `data/dre.sqlite3`)
 * [decreto] art. 5 (access conditions, chapter II, sectoral restructuring) — `Art5Applicant`,
   `Art5Project`, `art5LowLandings`, `art5Eligible`.
 * [decreto] art. 10, 16, 30 (75 % of eligible expenses, non-repayable) — `aid75`.
@@ -23,7 +23,7 @@ Articles formalized (text from `data/dre.sqlite3`):
 * [decreto] art. 37 n.ºs 1–4 (appraisal deadlines; 10 dias úteis for clarifications, exclusion) —
   `art37AnalysisDays`, `art37Excluded`.
 
-Modelling choices:
+## Modelling choices
 * Money is kept in the statute's own unit: escudos (`Nat`); 1 conto = 1 000 escudos. Rates are
   `Law.Rate` milli-percent. Products `amount × rate` are in units of 10⁻⁵ escudo; no rounding is
   applied because the statute gives none. Art. 15's 10 % land cap uses floor division in escudos.
@@ -36,16 +36,19 @@ Modelling choices:
   imputability, falsity of information, …). The comparison average for "baixa descarga" (art. 5
   n.º 2 b), weighted by national average and fishing time) is an input `refAvg`.
 
-Finding:
-* `art14_art16_agree_iff`, `art14_art16_disagree`, `art14_never_75_without_jobs`: chapter III gives two
-  incompatible formulas for the same "apoio à mobilidade profissional". Art. 14 n.º 2 makes it the sum
-  of rate × investment (rate ≤ 60 %) and 12 × minimum wage per job; art. 16 n.º 1 says «O montante dos
-  apoios a conceder no âmbito da mobilidade profissional será de 75% das despesas elegíveis». They agree
-  only when jobs × 12 × SMN = (75 % − rate) × investment exactly. Read as a ceiling instead
-  (`art16CapReading`), art. 16 erases the employment component whenever it exceeds 15 % of the
-  investment at the 60 % rate (`art16_cap_erases_employment`).
+## Findings
+* `art14_art16_agree_iff`, `art14_art16_disagree`, `art14_never_75_without_jobs` (depends on the
+  reading): two articles of chapter III fix the amount of the same «mobilidade profissional» aid.
+  Art. 14 n.º 2: «O apoio a conceder é igual à soma das seguintes componentes», rate × investment
+  (rate ≤ 60 %) and 12 × minimum wage per job. Art. 16 n.º 1: «O montante dos apoios a conceder no
+  âmbito da mobilidade profissional será de 75% das despesas elegíveis». First reading: both are
+  formulas for the amount. Then they conflict, because they agree only when jobs × 12 × SMN = (75 %
+  − rate) × investment. Second reading: art. 14 is the calculation and art. 16 a ceiling on it
+  (`art16CapReading`). Then there is one formula and no conflict; the ceiling limits the support to
+  75 % of the investment (`art16_cap_limits_support_to_75`). The words «será de 75%» do not say
+  «até», and no provision found in the act says which of the two articles prevails.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 5 n.º 2 c) (chapter II) allows a cost «não ser superior» to 100 000 contos (≤), art. 12 n.º 2 d)
   (chapter III) a fixed investment «inferior» to 100 000 contos (<): different measures and bases,
   so the boundary difference is a drafting choice (`art5_art12_boundary`).
@@ -56,7 +59,8 @@ Notes (not findings):
 * Art. 12 n.º 2 f) is a counting rule for c), not a requirement; it is encoded in `art12Timing`.
 * Art. 14 n.º 3 b): the value inside 40–60 % follows the art. 13 priorities, a judgment left as input.
 
-Left out: art. 37 n.ºs 5–6 (gestor's selection and ministerial approval: organisational); art. 32
+## Left out
+Art. 37 n.ºs 5–6 (gestor's selection and ministerial approval: organisational); art. 32
 n.ºs 2 and 4, art. 33 n.ºs 2–3, art. 34 n.º 3 (references to Portarias 576/94 and 745-A/96 and the
 homologation of the contract model); art. 33 n.º 1 b)–c) (contractual duties without a decidable
 condition); the interest rate of art. 34 n.º 2 is a parameter.
@@ -284,8 +288,8 @@ def art37Excluded (C : Cal) (request : Nat) (answered : Option Nat) (notImputabl
 
 /-! ## Theorems -/
 
-/-- FINDING. Art. 14 and art. 16 give the same amount exactly when the employment component equals the gap
-between 75 % and the investment rate. -/
+/-- Finding, reading both articles as formulas. They give the same amount exactly when the
+employment component equals the gap between 75 % and the investment rate. -/
 theorem art14_art16_agree_iff (rate : Rate) (inv jobs smn : Nat) :
     art14Support rate inv jobs smn = aid75 inv ↔
       (jobs : Int) * 12 * smn * 100000 = (inv : Int) * (75000 - rate) := by
@@ -294,7 +298,8 @@ theorem art14_art16_agree_iff (rate : Rate) (inv jobs smn : Nat) :
   · rw [Int.mul_sub]; omega
   · rw [Int.mul_sub] at h; omega
 
-/-- FINDING. Without an employment component, no admissible art. 14 rate reaches art. 16's 75 %. -/
+/-- Finding, reading both articles as formulas. Without an employment component, no admissible art.
+14 rate reaches art. 16's 75 %. -/
 theorem art14_never_75_without_jobs (m : Bool) (rate : Rate) (inv smn : Nat) (hinv : 0 < inv)
     (hr : art14RateOk m rate = true) : art14Support rate inv 0 smn < aid75 inv := by
   have : rate ≤ 60000 := by
@@ -303,15 +308,15 @@ theorem art14_never_75_without_jobs (m : Bool) (rate : Rate) (inv smn : Nat) (hi
   have : (inv : Int) * rate ≤ (inv : Int) * 60000 := Int.mul_le_mul_of_nonneg_left this (by omega)
   omega
 
-/-- FINDING (witness). An eligible-looking case (rate 60 %, one job) where the two articles disagree in
+/-- Witness for the same reading: rate 60 %, one job. The two articles disagree in
 both directions depending on investment size. -/
 theorem art14_art16_disagree :
     art14Support 60000 1000000 1 50000 > aid75 1000000 ∧
     art14Support 60000 100000000 1 50000 < aid75 100000000 := by decide
 
-/-- Under the ceiling reading, at the 60 % rate the employment component is cut whenever it exceeds 15 %
-of the investment. -/
-theorem art16_cap_erases_employment (inv jobs smn : Nat)
+/-- Under the ceiling reading, at the 60 % rate the support is limited to 75 % of the investment
+whenever the employment component exceeds 15 % of it. -/
+theorem art16_cap_limits_support_to_75 (inv jobs smn : Nat)
     (h : (inv : Int) * 15000 < (jobs : Int) * 12 * smn * 100000) :
     art16CapReading 60000 inv jobs smn = aid75 inv := by
   unfold art16CapReading art14Support aid75 aidRate
