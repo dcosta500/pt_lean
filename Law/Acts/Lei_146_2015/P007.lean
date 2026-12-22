@@ -512,9 +512,10 @@ def LapseGround.letter : LapseGround → Char
   | .noIntermediate => 'a' | .notEndorsed => 'b' | .extensionNotEndorsed => 'c'
   | .flagChange => 'd' | .ownerCeases => 'e' | .majorAlterations => 'f'
 
-/-- Source: Lei 146/2015 [decreto] art. 37 n.ºs 1 e 4 (vigor 1900-01-01). Provisional certificate: six months, not
-renewable, on delivery of a new ship, change to the Portuguese flag, or first operation by an owner. Lapse grounds
-imported from "alíneas c), d) e e) do n.º `para`" of art. 36: `para = 3` literal, `para = 5` corrected. -/
+/-- Source: Lei 146/2015 [decreto] art. 37 n.ºs 1 e 4 (vigor 1900-01-01). Provisional certificate
+(cases of n.º 1): six months, not renewable; lapse on "alíneas c), d) e e) do n.º `para`" of art.
+36. `para = 3` is the reference as written; `para = 5` is the paragraph that lists the grounds
+today, with the same letters (that these are the alíneas meant was not checked: see the header). -/
 def provisionalLapses (para : Nat) (g : LapseGround) : Bool :=
   [ 'c', 'd', 'e' ].contains g.letter && (art36Alineas para).contains g.letter
 

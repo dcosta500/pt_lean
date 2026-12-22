@@ -13,9 +13,12 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
   escalão when the PVP is at or below the fifth lowest price of the homogeneous group; n.º 3: proof of
   the status; n.º 4: income = household income / number of members; n.º 5: cancellation when the proof
   fails; n.º 6: 24-month loss after proven abuse; n.ºs 7–8: homogeneous group and "generic on the
-  market". The DB note on art. 19 says DL 97/2015 art. 40 revoked the general regime of anexo I but
-  that this special regime stays in force until replaced (DL 97/2015 art. 39 n.º 2), so it is
-  formalized as live.
+  market". DL 97/2015 art. 40 b) revoked the general regime of anexo I, but its art. 39 n.º 3 kept
+  this special regime «em vigor até à sua substituição nos termos previstos no presente
+  decreto-lei». (The DB note on art. 19 cites art. 39 n.º 2 for this; n.º 2 is about regulations.)
+  The DB gives arts. 39 and 40 as revoked by DL 118/2026 since 2026-07-01, but still shows art. 19
+  as in force, so it is formalized as live. What DL 118/2026 did to it was not checked: its text is
+  not in the DB.
 * `anexo` art. 30 (vigor 2014-08-26, wording of Lei 51/2014): offence, coima frame
   (min 2 000 €; max = the lower of 15 % of turnover and 180 000 €), attempt and negligence, split of
   the proceeds 60 % State / 40 % INFARMED.
@@ -43,10 +46,11 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
   exercise, so it does not cover this case. «Consoante o que for inferior» is read as choosing the
   maximum only, since the minimum is stated apart. Whether this is still a defect depends on what
   art. 30 n.º 1 punishes today. The duty it names, that of art. 13, was revoked; DL 97/2015
-  art. 32 n.º 2 a) moved the reference to «n.os 1, 2 e 4 do artigo 17.º», and the DB gives that
-  art. 17 as revoked by DL 118/2026 since 2026-07-01. If DL 118/2026 kept art. 30 n.º 1 for a duty
-  in force, the defect stands; if it revoked or replaced it, the frame no longer applies to new
-  facts. The text of DL 118/2026 is not in the DB, so this is still to be checked.
+  art. 32 n.º 2 a) moved the reference to «n.os 1, 2 e 4 do artigo 17.º», and the DB gives both
+  that art. 32 and that art. 17 as revoked by DL 118/2026 since 2026-07-01. If DL 118/2026 kept
+  art. 30 n.º 1 for a duty in force, the defect stands; if it revoked or replaced it, the frame no
+  longer applies to new facts. The text of DL 118/2026 is not in the DB, so this is still to be
+  checked.
 
 ## Notes (not findings)
 * Art. 30 n.º 1 defines the offence by reference to «n.º 1 do artigo 13.º» and to «qualquer

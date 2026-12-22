@@ -16,12 +16,12 @@ management committee, staff, finance
   outside the agenda only if urgent or of minor importance and accepted by the president.
 * art. 10 (voting): absolute majority with the president's casting vote; the quorum of n.º 3.
 * art. 24 (appointment): nomination vs contract by pay letter (S and below by contract), 2-year
-  provisional period and its outcome, president's 3-year renewable commission, counting contract
-  time on ascending to letter R or above.
+  provisional period and its outcome, president's 3-year renewable commission, directors in
+  commission or definitive (n.º 5), counting contract time on ascending to letter R or above.
 * art. 25 (public servants): 1-year commission tacitly renewed; conversion to definitive after one
   year of good service, on request; supranumerary status on return without vacancy.
 * art. 27 (filling the remaining posts): the eligibility routes of n.º 1 a)–s), the n.º 2 ceiling
-  for terceiros- oficiais without the liceu course, the n.º 3 internship, the career-transfer rules
+  for terceiros-oficiais without the liceu course, the n.º 3 internship, the career-transfer rules
   of n.ºs 4–6.
 * art. 31 (revenue): 1 % on premiums of the listed insurance branches, collected with the premium;
   deposit during the second month after collection; documents within the following 10 days; Finance
@@ -69,10 +69,10 @@ None.
   the legal limits for autonomous services, so the limit is a parameter.
 
 ## Left out
-art. 7 n.º 1 a)–m), o), p) (competences, no decidable condition), art. 8 n.ºs 2–3 (rights to
-documents and discretionary agenda insertion, kept as plain inputs), art. 10 n.º 2 (dissent in the
-minutes), art. 31 n.º 1 b)–e) (other revenue, no amount), art. 33 n.º 3 (supplementary budgets),
-art. 35 n.º 1 (permanent fund).
+art. 6 n.º 2 (legal substitutes), art. 7 n.º 1 a)–m), o), p) (competences, no decidable condition),
+art. 8 n.ºs 2–3 (rights to documents and discretionary agenda insertion), art. 10
+n.º 2 (dissent in the minutes), art. 31 n.º 1 b)–e) (other revenue, no amount), art. 33 n.º 3
+(supplementary budgets), art. 35 n.º 1 (permanent fund).
 -/
 
 namespace Law.Acts.Decreto_494_A_1975.P007

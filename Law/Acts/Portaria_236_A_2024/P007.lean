@@ -4,7 +4,7 @@ import Law.Common
 # Portaria 236-A/2024 (State personal guarantee for first-home loans to young people), batch 007
 
 ## Articles formalized
-* decreto art. 1 (eligible institution kinds; DGTF as the guarantor's channel),
+* decreto art. 1 n.º 1 (eligible institution kinds),
 * decreto art. 3 (cumulative eligibility a) to j); regime scope n.º 2 / exclusions n.º 4; all
   acquirers must be borrowers n.º 13; transaction value = min(price, accepted appraisal) n.º 11;
   15 % cap adjusted proportionally n.º 12; eligibility necessary but not sufficient n.º 10; survival
@@ -64,10 +64,12 @@ None.
   and anexo2 art. 3 n.º 1 give the same triggers.
 
 ## Left out
-Art. 1 n.os 2-3 (approval of the minuta and its adaptation to sociedades financeiras), art. 3
-n.os 3, 5-9 (cumulation with Lei 64/2014, documentation, duty to state reasons, liability for false
-statements), art. 5 n.º 2, art. 7 n.os 5, 6, 10 (mortgage and other collateral, no decidable
-condition beyond what is modelled).
+Art. 1 n.os 2-3 (approval of the minuta and its adaptation to sociedades financeiras) and n.º 4 (the
+guarantee is given through the DGTF), art. 3 n.os 3, 5-9 (cumulation with Lei 64/2014, where the
+credit is contracted, documentation and its reference date, duty to state reasons, liability for
+false statements) and n.º 15 (information that the original lender gives on a transfer), art. 5
+n.º 2, art. 7 n.os 5, 6, 10 (mortgage and other collateral, no decidable condition beyond what is
+modelled).
 -/
 
 namespace Law.Acts.Portaria_236_A_2024.P007

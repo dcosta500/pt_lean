@@ -107,13 +107,18 @@ art. 12 (organisational).
 
 ## Left out
 Besides the triaged articles above:
-* DLR 15/1993/M: art. 19 n.º 1 (measures to restore the previous situation), n.º 2 (attempt), n.os 3
-  and 4 (competence, proceeds); art. 21 n.os 1 and 3 (competence, content of the auto).
+* DLR 15/1993/M: art. 15 n.º 2, first part (authorisation given by notice, with its terms and
+  conditions) and the procedure referred to in n.º 4; art. 19 n.º 1 (measures to restore the
+  previous situation), n.º 2 (attempt), n.os 3 and 4 (competence, proceeds); art. 21 n.os 1 and 3
+  (competence, content of the auto).
 * DLR 50/2006/A: art. 9 n.os 5 a) and 7 (permanent display).
 * DLR 16/2009/M: art. 35-B n.º 2 and the end of n.º 1 (who collaborates and who is informed).
-* DL 446/1985: art. 34-A n.os 4 to 6 (reference to the RJCE); art. 34-F n.º 3 (optional hearings).
+* DL 446/1985: art. 34-A n.os 4 and 5 (negligence and distribution of the coimas, by reference to
+  the RJCE) and n.º 6 (the specific regime of the sector, if any, still applies); art. 34-F n.º 3
+  (optional hearings).
 * DL 204/2005: art. 2 e) to o) (definitions); art. 4 n.º 1; art. 6 n.os 4 and 7; art. 8 n.os 4 to 6;
-  art. 11 n.os 1 and 2 (competence); art. 12 n.º 2 (attempt).
+  art. 11 n.os 1 and 2 (competence); art. 12 n.º 2 (attempt) and n.º 3 (reference to the RGCO,
+  used only for the maximum for negligence).
 * DL 125/1997: art. 11 n.os 3 to 5 (copies of the reports, who carries out the inspections).
 -/
 
