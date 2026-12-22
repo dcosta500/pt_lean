@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DLR 28/2001/M — MPE-Madeira Parques Empresariais: concession, capital, statutes (batch 007)
 
-Articles formalized:
+## Articles formalized
 * decreto art. 2 (25-year public-service concession; subconcession limits), art. 3 (public capital,
   type A/B shares, Region floor of 10 %, Region-appointed director, nullity);
 * anexo II (statutes) art. 4 (capital 1 000 000 €, 200 000 shares of 5 €, 51/49 split, 40 % paid up,
@@ -16,7 +16,7 @@ Articles formalized:
   clock; guarantees extended within three months; insurance cost halved), Base XLII (redemption by
   the grantor: clock keeps running; one cumulative year extinguishes the concession).
 
-Modelling choices:
+## Modelling choices and readings
 * Percentages are `Rate` (milli-percent). Concession time is counted in days of *running* time;
   the 25 years are a parameter `termDays` of the calendar computation (the statute counts in years).
 * "um ano, seguido ou interpolado" (Base XLII) is modelled as a cumulative count of 365 days.
@@ -25,13 +25,19 @@ Modelling choices:
 * Judgment facts ("estabilizada a concessão", "de modo significativo", grounds of art. 10 n.º 1 c), d))
   are `Bool` inputs.
 
-Finding:
-* anexo II art. 9 n.º 7 authorises the Region to transfer its shares «no total ou em parte», while
-  decreto art. 3 n.º 5 says «A Região manterá sempre uma participação», at least 10 %.
-  `art9_total_transfer_breaks_art3_floor`: a total transfer authorised by art. 9 n.º 7 leaves the
-  Region below every reading of the art. 3 n.º 5 floor.
+## Findings
+* Anexo II art. 9 n.º 7 against decreto art. 3 n.º 5: depends on the reading. The Region is
+  «autorizado a transmitir, no total ou em parte e por uma ou mais vezes, sem subordinação ao
+  consentimento e direito de preferência da Sociedade e dos demais accionistas», its shares, while
+  «A Região manterá sempre uma participação no capital social», which may go down to 10 %. If
+  art. 9 n.º 7 is an authorisation of its own, it allows a total transfer, which leaves the Region
+  below every reading of the art. 3 n.º 5 floor (`art9_total_transfer_breaks_art3_floor`). If it
+  only waives the consent and the pre-emption of the others (the heading is «Dos direitos de
+  preferência»), the floor still limits the transfer and there is no conflict. Decreto art. 1
+  n.º 2 supports the second: the company «rege-se por este diploma, pelos seus estatutos», in this
+  order.
 
-Notes (not findings):
+## Notes (not findings)
 * anexo II art. 9 n.º 1 excepts «as transmissões permitidas nos termos do n.º 4 do artigo 9.º», but
   n.º 4 regulates the Company's pre-emption deadline and permits no transfer; the free transfer is
   in n.º 7, which applies on its own terms, so the slip changes nothing.
@@ -41,7 +47,9 @@ Notes (not findings):
   follow, art. 2 n.º 3) fixes the signature date. Consistent.
 * art. 18 n.º 1 only regulates the first call «enquanto as entidades públicas detenham a maioria»;
   otherwise the statute is silent (general company law applies), modelled as `none`.
-Left out: art. 2 n.º 1–4, 6 (object, contract amendment), art. 3 n.º 2 (definition reserved to DLR),
+
+## Left out
+Art. 2 n.º 1–4, 6 (object, contract amendment), art. 3 n.º 2 (definition reserved to DLR),
 art. 21 n.º 3–4, 8–9 (delegation, proxies, postal vote), art. 16 n.º 2 (competences).
 -/
 
@@ -219,11 +227,16 @@ theorem art9_windows_overlap :
     typeADeadline ⟨2024, 3, 1⟩ = ⟨2024, 5, 21⟩ ∧
     othersDeadline ⟨2024, 3, 1⟩ = ⟨2024, 5, 31⟩ := by decide +kernel
 
-/-! ### Finding: art. 9 n.º 7 vs art. 3 n.º 5 -/
+/-! ### Finding (depends on the reading): art. 9 n.º 7 vs art. 3 n.º 5 -/
 
-/-- Source: DLR 28/2001/M [anexo2] art. 9 n.º 7 (vigor 1900-01-01). The Region is authorised to transfer «no total ou em parte» its shares: any amount up to its whole stake. -/
+/-- Source: DLR 28/2001/M [anexo2] art. 9 n.º 7 (vigor 1900-01-01). The Region may transfer any
+amount up to its whole stake («no total ou em parte»), read as an authorisation of its own,
+without the floor of decreto art. 3 n.º 5. -/
 def art9n7Authorised (stake transferred : Rate) : Prop := 0 ≤ transferred ∧ transferred ≤ stake
 
+/-- A total transfer leaves the Region below both readings of the floor. A conflict only if art. 9
+n.º 7 is an authorisation of its own; if it only waives consent and pre-emption, the floor still
+applies. -/
 theorem art9_total_transfer_breaks_art3_floor (stake : Rate) (stab : Bool) (hs : 10000 ≤ stake) :
     art9n7Authorised stake stake ∧
       ¬ regionStakeOkWeak stab (stake - stake) ∧

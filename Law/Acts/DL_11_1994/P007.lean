@@ -29,12 +29,14 @@ duties on cessation, 30-day registration period, no further indemnity).
 * Art. 17 n.º 5: laudos are in cents (`Int`); the decision is returned doubled (`decision2`) so that the arithmetic mean
   of two laudos stays exact. "Maioria" is read as two laudos with the same value.
 
-## Finding
-* Art. 17 n.º 2 lets the parties choose the third arbitrator by agreement; only "na falta deste" is he designated by the
-  DGE. N.º 4 makes "o árbitro designado pela DGE" the relator, and n.º 7 splits the costs of "o árbitro designado pela
-  DGE". Read literally, when the parties agree on the third arbitrator there is no arbitrator designated by the DGE, so
-  the tribunal has no relator and n.º 7 has no object (`agreed_third_no_relator`). Depends on reading "designado pela DGE"
-  literally rather than as "the third arbitrator".
+## Findings
+* Art. 17 n.os 2, 4 and 7: depends on the reading. The third arbitrator is chosen «por acordo de
+  ambas, ou, na falta deste, pela DGE» (n.º 2), but the relator is «o árbitro designado pela DGE»
+  (n.º 4), and n.º 7 splits the costs of the same arbitrator. Read literally, when the parties
+  agree on the third arbitrator the DGE designates nobody, so the tribunal has no relator and
+  n.º 7 has no object (`agreed_third_no_relator_literal`). If «o árbitro designado pela DGE» names
+  the third arbitrator, as opposed to the two that the parties designate, he is the relator in
+  both cases and there is no gap.
 
 ## Notes (not findings)
 * Art. 17 n.º 5: the closest-laudos rule is not monotone and is discontinuous: with laudos 0, 1000 and 1900 cents the
@@ -305,7 +307,9 @@ inductive Appointer | partyA | partyB | agreement | dge
 def appointers (agreedOnThird : Bool) : List Appointer :=
   [.partyA, .partyB, if agreedOnThird then .agreement else .dge]
 
-/-- Source: DL 11/1994 [corpo] art. 17 n.º 4, n.º 7 (vigor 1900-01-01). The relator (and the arbitrator whose costs both parties bear) is the arbitrator designated by the DGE, if there is one. -/
+/-- Source: DL 11/1994 [corpo] art. 17 n.º 4, n.º 7 (vigor 1900-01-01). The relator (and the
+arbitrator whose costs both parties bear) is the arbitrator designated by the DGE, if there is
+one: the literal reading. -/
 def hasRelator (agreedOnThird : Bool) : Bool := (appointers agreedOnThird).contains .dge
 
 /-- Source: DL 11/1994 [corpo] art. 17 n.º 3 (vigor 1900-01-01). The arbitrators start within 30 days of their nomination. -/
@@ -330,9 +334,11 @@ def decision2 (x y z : Int) : Int :=
 def closest2 (x y z : Int) : Int :=
   pick (min x (min y z)) (x + y + z - min x (min y z) - max x (max y z)) (max x (max y z))
 
-/-- FINDING: when the parties agree on the third arbitrator, no arbitrator is designated by the DGE, so n.º 4
-(relator) and n.º 7 (costs of the DGE's arbitrator) have no object. -/
-theorem agreed_third_no_relator : hasRelator true = false ∧ hasRelator false = true := by decide
+/-- **Finding (depends on the reading).** When the parties agree on the third arbitrator, the DGE
+designates none, so read literally n.º 4 (relator) and n.º 7 (costs) have no object. If those
+words name the third arbitrator, there is no gap. -/
+theorem agreed_third_no_relator_literal :
+    hasRelator true = false ∧ hasRelator false = true := by decide
 
 /-- The majority branch never contradicts the closest-pair rule. -/
 theorem majority_consistent (x y z : Int) : decision2 x y z = closest2 x y z := by

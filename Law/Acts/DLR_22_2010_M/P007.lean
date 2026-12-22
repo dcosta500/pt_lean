@@ -27,12 +27,19 @@ into force), 32 (regulations within 180 days of publication).
   are rules with a trigger. `adaptation_due_before_regulation`: brigades had to adapt their internal rules
   before the act's own regulations were due (note, not a finding).
 
-## Finding
-* Art. 9 n.º 7 describes the honour quadro as "elementos com 40 ou mais anos ... durante 15 ou mais anos, sem
-  qualquer punição disciplinar nos últimos três anos, nos quadros de comando ou ativo", while art. 16, which
-  governs entry, requires "mais de 15 anos" (active, n.º 2 a)) and, for command members, "mais de 15 anos" of
-  command functions or "mais de 20 anos" with 10 in command (n.º 1 a)/b)), and has no disciplinary condition.
-  `honra_art9_not_art16_exactly15`, `honra_art9_not_art16_comando`, `honra_art16_not_art9_punished`.
+## Findings
+* Art. 9 n.º 7 against art. 16: depends on the reading. Art. 9 n.º 7 says that the honour quadro
+  «é constituído pelos elementos com 40 ou mais anos de idade» who served «durante 15 ou mais
+  anos, sem qualquer punição disciplinar nos últimos três anos». Art. 16 has no disciplinary
+  condition and asks for «mais de 15 anos» from active members (n.º 2 a)) and, from command
+  members, for «mais de 15 anos» of command functions, or «mais de 20 anos» of service with at
+  least 10 in command (n.º 1 a) and b)). If art. 9 n.º 7 also sets who may belong to the quadro,
+  the two articles disagree: on an active member with exactly 15 years
+  (`honra_art9_not_art16_exactly15`, `honra_art9_not_art16_ativo_fifteen_years`), on a command
+  member short of art. 16 n.º 1 (`honra_art9_not_art16_comando`) and on a member punished in the
+  last three years (`honra_art16_not_art9_punished`). If art. 9 n.º 7 only describes the quadro
+  and art. 16 alone governs the entry («Podem ingressar no quadro de honra», on request and with a
+  favourable opinion, n.º 5), there is no conflict.
 
 ## Notes (not findings)
 * Art. 9 n.º 6 and art. 15 n.º 1 give different reserve lists: 9 n.º 6 counts missed service "nos últimos 12
@@ -41,9 +48,13 @@ into force), 32 (regulations within 180 days of publication).
 * Art. 11 n.º 4: a command member absent ≤ 1 year for a reason outside n.º 2 is neither active nor inactive, and
   art. 15 n.º 1 b) (> 1 year) does not reach him (`comando_short_absence_unclassified`). For active members the
   one-year line of art. 11 n.º 3 a) and art. 15 n.º 1 b) meets exactly (`ativo_absence_exactly_one`).
-* Art. 9 n.º 1, 10 n.º 1, 25 n.º 2/4/5, 29 n.º 1/2/5 are competence or referral clauses: not modelled. Art. 11
-  n.º 6 (annual list) has no date: not modelled. Art. 15 n.º 8/9 and 16 n.º 7/8 (uniform, insurance, agreed
-  tasks) are not modelled beyond the operational-activity bans.
+
+## Left out
+* Art. 9 n.º 1, art. 10 n.º 1, art. 25 n.os 2, 4 and 5, art. 29 n.os 1, 2 and 5: competence or
+  referral clauses.
+* Art. 11 n.º 6: the annual list has no date.
+* Art. 15 n.os 8 and 9, art. 16 n.os 7 and 8 (uniform, insurance, agreed tasks), beyond the bans
+  on operational activity.
 -/
 
 namespace Law.Acts.DLR_22_2010_M.P007
@@ -232,7 +243,7 @@ def operationalAllowed : Member → (external : Bool) → Bool
 cannot ask to return to it (appointment to the command structure remains possible). -/
 def art16_mayRequestReturnToAtivo (origin : Quadro) : Bool := origin != .ativo
 
-/-! ### Finding: art. 9 n.º 7 vs art. 16 -/
+/-! ### Finding (depends on the reading): art. 9 n.º 7 vs art. 16 -/
 
 /-- Exactly 15 years of service: inside the art. 9 n.º 7 composition, outside the art. 16 n.º 2 a) entry rule. -/
 theorem honra_art9_not_art16_exactly15 :
@@ -249,8 +260,10 @@ theorem honra_art16_not_art9_punished :
     let h : HonraFacts := ⟨.ativo, 50, 25, 0, true, true, false, false, false, false⟩
     art9_honra h = false ∧ art16_eligible h = true := by decide
 
-/-- For active members the general divergence: any active member with exactly 15 years who otherwise qualifies. -/
-theorem honra_gap_ativo (age : Nat) (ha : age ≥ 40) (c : Nat) (m : Bool) :
+/-- Every active member of 40 or more with exactly 15 years, zeal and no punishment meets art. 9
+n.º 7 but not art. 16 n.º 2 a). A conflict only if art. 9 n.º 7 also sets who may belong to the
+quadro. -/
+theorem honra_art9_not_art16_ativo_fifteen_years (age : Nat) (ha : age ≥ 40) (c : Nat) (m : Bool) :
     art9_honra ⟨.ativo, age, 15, c, true, false, false, false, false, m⟩ = true ∧
     art16_eligible ⟨.ativo, age, 15, c, true, false, false, false, false, m⟩ = false := by
   simp [art9_honra, art16_eligible]; omega
