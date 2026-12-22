@@ -22,17 +22,19 @@ indemnity set-off against fines and damages).
 * Base XXVI n.º 4 set-off: indemnity minus debts; a negative balance is a residual debt of the concessionaire.
 * Judgment calls ("interesse público o justifique", gravity of the breach) are Bool / input parameters.
 
-## Finding
-* Competence for contractual fines. Base XI n.º 2 (wording in force 2005-03-14): the grantor's powers
-  «referidos nas presentes bases ... são exercidos conjuntamente pelos membros do Governo responsáveis pelas
-  áreas da economia, das finanças e do ambiente». Base XX n.º 1 says fines are applied «pelo concedente», but
-  n.º 2 (unamended) gives the competence to the «Ministros da Economia e do Ambiente» only. The two sets of
-  ministers differ (`fine_competence_conflict`): under XX n.º 2 a fine signed without the Finance minister is
-  valid, under XI n.º 2 it is not. Same mismatch for Base XIV n.º 2 (caução) and XXVI n.º 2/3 (rescue).
-  Depends on reading XI n.º 2 as covering every grantor power in the bases (its literal wording) and on neither
-  lex specialis (XX) nor lex posterior (XI, 2005) being taken as settling it.
+## Findings
+* Competence for contractual fines: depends on the reading. Base XI n.º 2 (wording in force
+  2005-03-14) says that the grantor's powers «referidos nas presentes bases» are «exercidos
+  conjuntamente pelos membros do Governo responsáveis pelas áreas da economia, das finanças e do
+  ambiente». Base XX n.º 1 has the fines applied «pelo concedente», but n.º 2, never amended,
+  gives them to the «Ministros da Economia e do Ambiente e do Ordenamento do Território». If
+  Base XI n.º 2, which is later, covers every power of the grantor in the bases, a fine without
+  the Finance minister meets Base XX n.º 2 and not Base XI n.º 2
+  (`jointlyValid_fineMinistersXX_not_grantorMinistersXI`), and so for Base XIV n.º 2 (caução) and
+  Base XXVI n.os 2 and 3 (rescue). If Base XX n.º 2 is a special rule, it still gives the fines to
+  its two ministers and there is no conflict. No rule of the act says which prevails.
 
-## Notes
+## Notes (not findings)
 * Base XIX cites approval «nos termos referidos nas bases XI e XII»: Base XII is revoked in the DB and Base XI
   (2005 wording) no longer mentions projects. The 60-day tacit approval still reads as applying to recovery
   projects (Base XV n.º 1 speaks of their approval), so the stale reference changes no rule.
@@ -41,8 +43,11 @@ indemnity set-off against fines and damages).
   theorem `caucao_draw_before_30_days` only records that the 30-day window does not protect a contesting
   concessionaire.
 * Base XIII n.º 3 names the Ministers of Economy and of Environment as addressees (not a competence rule).
-* Left out: the IGM's/DRAOT's inspection powers (XIII n.º 1-2), use of the mineral public domain (XV n.º 1),
-  Base XV n.º 2's prior opinion as such (a procedural condition, encoded only as `interventionAllowed`).
+
+## Left out
+* The IGM's/DRAOT's inspection powers (XIII n.º 1-2), use of the mineral public domain (XV n.º 1),
+  Base XV n.º 2's prior opinion as such (a procedural condition, encoded only as
+  `interventionAllowed`).
 -/
 
 namespace Law.Acts.DL_198_A_2001.P007
@@ -90,8 +95,10 @@ def fineMinistersXX : List Minister := [.economy, .environment]
 /-- A joint act is valid when every required minister signs. -/
 def jointlyValid (required signers : List Minister) : Bool := required.all (signers.contains ·)
 
-/-- Finding: a fine signed by Economy and Environment satisfies Base XX n.º 2 but not Base XI n.º 2. -/
-theorem fine_competence_conflict :
+/-- A fine signed by Economy and Environment satisfies Base XX n.º 2 but not Base XI n.º 2. A
+conflict only if Base XI n.º 2 also covers the fines; if Base XX n.º 2 is a special rule, its two
+ministers are enough. -/
+theorem jointlyValid_fineMinistersXX_not_grantorMinistersXI :
     jointlyValid fineMinistersXX [.economy, .environment] = true ∧
     jointlyValid grantorMinistersXI [.economy, .environment] = false := by decide
 

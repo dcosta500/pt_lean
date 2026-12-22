@@ -3,14 +3,14 @@ import Law.Common
 /-!
 # DL 281/2007 — Cruz Vermelha Portuguesa (CVP): transitional regime and Statutes (batch 007)
 
-Articles formalized (all vigor 1900-01-01 in the DB):
+## Articles formalized (all vigor 1900-01-01 in the DB)
 * [decreto] art. 9 — transitional regime for the national organs and for delegations/núcleos, classified by
   the date of their last election.
 * [anexo] (Statutes) arts. 3, 7, 8, 12, 21, 23, 24, 25, 26, 29, 32, 34, 37, 38, 39, 48 — member categories and
   quota thresholds, suspension/loss of membership, mandate length and re-appointment cap, quorum and majorities,
   convening thresholds and notice periods, holdover, hearing/communication deadlines, assembly membership.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Head counts are `Nat`; fractions are cleared: "maioria absoluta" of `n` is `2*v > n`; "maioria de dois terços"
   is `3*v ≥ 2*n`; "quatro quintos" is `5*v ≥ 4*n`; "mais de um terço" is `3*k > n`; "pelo menos um terço" is
   `3*k ≥ n`; "dois terços" (art. 48) is `3*k ≥ 2*n`; "mais de dois terços" (art. 29) is `3*k > 2*n`.
@@ -27,14 +27,18 @@ Modelling choices and readings:
 * Judgment calls ("serviços de carácter excepcional", "desprestigiem", "especial gravidade", force majeure,
   imputability of acts) are `Bool` inputs.
 
-Findings:
-* `transitional_gap` — decreto art. 9: n.º 2 covers delegations elected «há menos de três anos» and n.º 3 those
-  elected «até ao termo do ano de 2003». For any entry into force in or after 2007, a delegation whose last
-  election took place in 2004 but three or more years before entry into force (e.g. 2004-01-01) falls under
-  neither number: its local organs not covered by n.º 1 d) get no transitional deadline and no duty to start the
-  statutory procedures. Depends on reading «há menos de três anos» as counted back from the entry into force.
+## Findings
+* `transitional_none_if_three_years_by_date`: depends on the reading. Decreto art. 9 n.º 2 covers
+  the delegations with elections «há menos de três anos» and n.º 3 those whose last elections took
+  place «até ao termo do ano de 2003». If the three years are counted back, day by day, from an
+  entry into force in or after 2007, a delegation elected in 2004 but three or more years before
+  (for example on 2004-01-01) falls under neither number: its local organs not covered by n.º 1 d)
+  get no transitional deadline and no duty to start the statutory procedures. If n.º 2 is read as
+  the complement of n.º 3, with the cut at the end of 2003, there is no gap; n.º 1 d) supports
+  this, since it puts the cut there («eleitas após o ano de 2003»). No other rule of the act deals
+  with those delegations.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 3: the categories overlap — every grande benemérito also meets the benemérito test, and a benemérito by
   quota also meets the contribuinte test (`grande_implies_benemerito`, `benemerito_quota_implies_contribuinte`);
   `category` returns the highest one.
@@ -46,7 +50,8 @@ Notes (not findings):
   speaks only of vice-presidents and vogais; left as written.
 * Art. 29 n.º 7 speaks only of the nomination case (art. 28 a)); exoneration without consensus is left to art. 14.
 
-Left out: the purely organisational parts (composition lists, competences of art. 25 n.º 1 a)–f), h) and of
+## Left out
+The purely organisational parts (composition lists, competences of art. 25 n.º 1 a)–f), h) and of
 art. 38 n.º 1 a)–c), e)), which carry no decidable condition beyond what is encoded.
 -/
 
@@ -110,8 +115,11 @@ theorem stays_xor_upTo2003 (d : Date) : localDirectionStays d = !electedUpTo2003
       rw [lt_def] at h; rw [le_def]; simp only [Date.key] at *; omega
     simp [h, this]
 
-/-- Finding: for any entry into force in 2007 or later, an election on 2004-01-01 falls under neither n.º 2 nor n.º 3. -/
-theorem transitional_gap (e : Date) (h : 2007 ≤ e.y) (hm : 1 ≤ e.m) (hd : 1 ≤ e.d) :
+/-- For any entry into force in 2007 or later, an election on 2004-01-01 falls under neither n.º 2
+nor n.º 3, if the three years of n.º 2 are counted back from the entry into force. If n.º 2 covers
+every election after 2003, there is no gap. -/
+theorem transitional_none_if_three_years_by_date (e : Date) (h : 2007 ≤ e.y)
+    (hm : 1 ≤ e.m) (hd : 1 ≤ e.d) :
     classify e ⟨2004, 1, 1⟩ = .none := by
   unfold classify electedUpTo2003 electedLessThan3Years threeYearsBefore
   have h1 : ¬ (⟨2004, 1, 1⟩ : Date) ≤ ⟨2003, 12, 31⟩ := by decide

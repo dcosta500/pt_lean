@@ -5,7 +5,7 @@ import Law.Processo.Administrativo
 /-!
 # RGICSF (DL 298/1992 [corpo]): resolution powers and moratoria, groups, tax regime, Fundo de Resolução
 
-## Formalized
+## Articles formalized
 * art. 145-AB (vigor 2022-12-10): resolution powers, their time limits, the suspension window, excluded
   creditors, early-termination rights (n.ºs 7-9), the pre-resolution moratorium (n.ºs 18-29), third countries.
 * art. 145-AI (vigor 2022-12-10): resolution of a group subsidiary, 24-hour periods, group programme.
@@ -40,13 +40,19 @@ import Law.Processo.Administrativo
   `declaracao_leitura_literal` shows why a reading that demands a declaration by the Banco itself cannot be right.
 * 153-E n.º 2: votes are for or against. The quorum of two is in the CPA (DL 4/2015, art. 29 n.º 4), not here.
 
-## Finding
-* `prejuizos_remissao_sem_prazo` (with `reporte_diverge_iff`): art. 145-AU n.º 2 lets the acquiring institution deduct
-  transferred losses "até ao fim do período referido no n.º 1 do mesmo artigo", that is art. 52 n.º 1 of the CIRC.
-  That n.º 1 (Lei 2/2014 [anexo], vigor 2023-01-01) no longer contains any period: losses are deducted from profits
-  "de um ou mais dos períodos de tributação posteriores". The limit and the rule on how to count it are empty.
-  Depends on the reference being to the text in force; if it is frozen at an older text with a limit of `n`
-  periods, the two readings differ for every period after the n-th.
+## Findings
+* `prejuizos_remissao_sem_prazo` (with `reporte_diverge_iff`), outdated reference: art. 145-AU
+  n.º 2 lets the acquiring institution deduct the transferred losses «até ao fim do período
+  referido no n.º 1 do mesmo artigo», that is, art. 52 n.º 1 of the CIRC (Lei 2/2014 [anexo],
+  vigor 2023-01-01), which no longer has any period: the losses are deducted from the profits «de
+  um ou mais dos períodos de tributação posteriores». When Lei 23-A/2015 added art. 145-AU the
+  text was «de um ou mais dos 12 períodos de tributação posteriores» (Lei 2/2014 art. 2);
+  Lei 24-D/2022 art. 227 took the number out and left the reference. Only the reference to a
+  period that is gone is claimed, not that the deduction is left without a regime: it follows the
+  «termos e condições» of art. 52, and either there is no time limit, as in art. 52 now
+  (Lei 24-D/2022 art. 228 n.º 1 extends this to older losses «cujo período de dedução ainda se
+  encontre em curso», with the exception of n.º 2), or the period of the older text still holds.
+  With a limit of `n` periods, the two differ for every period after the n-th.
 
 ## Left out
 * 145-AB: n.ºs 3, 5, 24 (what must be weighed), 13 (no prior notification duties), 14 (similar powers), 15 (orders to

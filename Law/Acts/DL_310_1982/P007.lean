@@ -3,9 +3,10 @@ import Law.Common
 /-!
 # DL 310/1982 — Carreiras médicas (1982), batch 007
 
-Articles formalized (all [corpo]): 7, 9, 18, 20, 21, 22, 24, 31, 32, 36, 37, 40, 41, 42.
+## Articles formalized
+All [corpo]: 7, 9, 18, 20, 21, 22, 24, 31, 32, 36, 37, 40, 41, 42.
 
-Modelling choices:
+## Modelling choices and readings
 * Periods of service are counted in whole months (`Nat`); «pelo menos N anos» is `≥ 12·N`, «mais de N anos»
   is `> 12·N`, «menos de N anos» is `< 12·N`. Art. 22 n.º 3 «5 anos completos» uses completed years.
 * Weekly working time is in hours, the daily schedule of art. 32 n.º 11 in minutes from midnight.
@@ -24,14 +25,16 @@ Modelling choices:
 * Art. 40 n.º 1 c), d) and n.º 5 b) transfer doctors to «delegado de saúde», which is not one of the public-health
   grades listed in art. 18 n.º 1 as printed in the DB; the module keeps it as a separate transition target.
 
-Findings:
-* Art. 40 n.º 8 a)–c) (transition into the clínica geral career) uses «menos de 10 anos», «mais de 10 anos e menos
-  de 20 anos» and «mais de 20 anos»: a doctor with exactly 10 or exactly 20 years of exercise falls in no
-  alínea (`art40_8_gap_at_10_years`, `art40_8_gap_at_20_years`). Art. 40 n.º 5 a)/b) has the same gap at
-  exactly 10 years (`art40_5_gap_at_10_years`). Depends on reading the periods as exact durations (in months);
-  n.º 10 imports the same «módulos de tempo» for outside candidates.
+## Findings
+* Art. 40 n.º 8 a) to c) (transition into the clínica geral career) uses «menos de 10 anos», «mais
+  de 10 anos e menos de 20 anos» and «mais de 20 anos»: a doctor with exactly 10 or exactly 20
+  years of exercise falls in no alínea (`art40_8_gap_at_10_years`, `art40_8_gap_at_20_years`).
+  Art. 40 n.º 5 a) and b) («menos de 10 anos», «mais de 10 anos») has the same gap at exactly 10
+  years only (`art40_5_gap_at_10_years`). The periods are read as exact durations, in months. No
+  other number of art. 40 gives those values to an alínea; n.º 10 imports the same «módulos de
+  tempo» for outside candidates. These are transitional rules of 1982, already spent.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 32: in every regime of n.ºs 2 and 3 with programmed hours exactly 3 weekly hours are unprogrammed, as n.º 5
   says (`art32_unprogrammed_is_three`). The two-period daily schedule of n.º 11 caps a non-surgical day at
   11 hours (`art32_daily_cap`), which still fits 45 h in five days.
@@ -43,9 +46,11 @@ Notes (not findings):
   (`art40_5_b_c_overlap`); art. 40 n.º 11 c) and d) overlap for specialists (d) is the more specific).
 * Art. 40 n.º 1 d) is garbled in the DB («que nesta carreira transitam para delegados de ou de Saúde Pública»);
   by parallel with b) it is read as «que não possuam o curso de Medicina Sanitária ou de Saúde Pública».
-* Left out: art. 7 n.ºs 2–4, 6–7, 9, 11, 16; art. 20 n.ºs 1–2, 4–7 (profile and duties); art. 22 n.ºs 1–2, 4–5;
-  art. 40 n.ºs 3, 9, 13–14 and the reference in n.º 11 a) to art. 33 and in n.º 12 to art. 10 (not read);
-  art. 41 n.º 2 only fixes when the art. 33 n.º 1 term starts (art. 33 not read).
+
+## Left out
+Art. 7 n.ºs 2–4, 6–7, 9, 11, 16; art. 20 n.ºs 1–2, 4–7 (profile and duties); art. 22 n.ºs 1–2,
+4–5; art. 40 n.ºs 3, 9, 13–14 and the reference in n.º 11 a) to art. 33 and in n.º 12 to art. 10
+(not read); art. 41 n.º 2 only fixes when the art. 33 n.º 1 term starts (art. 33 not read).
 -/
 
 namespace Law.Acts.DL_310_1982.P007

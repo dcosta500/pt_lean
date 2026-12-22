@@ -4,7 +4,8 @@ import Law.Publico.Contratos
 /-!
 # Decreto-Lei n.º 40-A/2026 (regime excecional pós-tempestade «Kristin») — batch 007
 
-Articles formalized (all `corpo`): 3, 4, 5, 7, 10, 11, 12, 13, 15, 16, 18, 19, 20, 21, 24, 25, 26, 28,
+## Articles formalized
+All `corpo`: 3, 4, 5, 7, 10, 11, 12, 13, 15, 16, 18, 19, 20, 21, 24, 25, 26, 28,
 28-D, 28-E, 28-F, 28-H, 29. Nothing triaged.
 
 ## Modelling choices and readings
@@ -19,8 +20,10 @@ Articles formalized (all `corpo`): 3, 4, 5, 7, 10, 11, 12, 13, 15, 16, 18, 19, 2
 * Judgment facts (urgency "absolutamente inadiável", "imperiosa necessidade pública", "atividade
   relevante", "comprovada insuficiência de mão-de-obra", "devidamente justificados", ...) are `Bool`
   inputs.
-* The date of the calamity declaration is a parameter (`declaracao`). RCM 15-B/2026 (read from the DB)
-  is dated 2026-01-30 and covers the period from 2026-01-28; both candidates are tested.
+* The date of the calamity declaration is a parameter (`declaracao`). The preamble says that it
+  was made by RCM 15-B/2026, «de 30 de janeiro», extended by RCM 15-C/2026, «de 1 de fevereiro»,
+  and 24-A/2026, «de 5 de fevereiro», and that the storm was on 28 January. The resolutions are
+  not in the DB; 30 and 28 January are tested.
 * Art. 7 n.º 2 "informam ... sobre o início dos trabalhos no prazo de um mês" is read as one month from
   the start of works. Art. 18 n.º 1 windows are taken inclusively at both ends (the most generous
   reading), which only makes the gap of the finding smaller.
@@ -41,15 +44,19 @@ Articles formalized (all `corpo`): 3, 4, 5, 7, 10, 11, 12, 13, 15, 16, 18, 19, 2
 * `salvaguardas_29_caducam_antes` (art. 29 n.º 2).
 * `art18_lacuna`, `art18_lacuna_geral` (finding).
 
-## Finding
+## Findings
 * Art. 18 n.º 1: «consideram-se válidos os documentos cuja validade tenha expirado nos 90 dias
   imediatamente anteriores à declaração da situação de calamidade ou que expirem nos 90 dias
-  subsequentes à data de entrada em vigor do presente decreto-lei». The two windows leave out documents
-  that expired between the declaration (2026-01-28/30) and the entry into force (2026-02-14): a
-  document expired on 2026-02-05 is not valid while one that expired earlier (2026-01-20) or later
-  (2026-02-20) is. `art18_lacuna` (both declaration dates), `art18_lacuna_geral` (every declaration
-  date at least two days before entry into force). Depends on reading "declaração" as the date of the
-  declaring RCM (or of the start of the period it covers): any of these lies before 2026-02-13.
+  subsequentes à data de entrada em vigor do presente decreto-lei». The first window ends at the
+  declaration (30 January 2026, by the preamble) and the second begins at the entry into force (14
+  February 2026, art. 29 n.º 1), so documents that expired in between are left out: one expired on
+  2026-02-05 is not valid, while one that expired earlier (2026-01-20) or later (2026-02-20) is
+  (`art18_lacuna`; `art18_lacuna_geral` for every declaration date at least two days before the
+  entry into force). Counting from the last extension in the preamble, 5 February, still leaves a
+  gap, from 6 to 13 February. No other rule in the DB covers those days: art. 18 n.os 2 and 3 only
+  soften the effects, and art. 29 gives art. 18 no retroactive effect. The Resoluções do Conselho
+  de Ministros that made and extended the declaration are not in the DB; their dates come from the
+  preamble.
 
 ## Notes (not findings)
 * Art. 4 n.º 1 e) "A autorização prevista no número anterior" sits inside n.º 1 and can only mean
@@ -107,7 +114,9 @@ def fimVigencia : Date := addMonths entradaEmVigor 12
 /-- Is the act (outside the provisions saved by art. 29 n.º 2) in force on `t`? -/
 def emVigor (t : Date) : Bool := decide (entradaEmVigor ≤ t) && decide (t < fimVigencia)
 
-/-- Source: RCM 15-B/2026 [corpo] n.º 1 (DR of 2026-01-30). Calamity declared for the period from 00h00 of 2026-01-28; resolution dated 2026-01-30. The two candidate declaration dates. -/
+/-- Source: DL 40-A/2026 [corpo] Diploma (vigor 2026-02-14), the preamble: calamity declared by
+RCM 15-B/2026, «de 30 de janeiro», after the storm of 28 January. The two candidate declaration
+dates. -/
 def declaracaoRCM : Date := ⟨2026, 1, 30⟩
 def inicioPeriodoCalamidade : Date := ⟨2026, 1, 28⟩
 

@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 31/2022 (Regime Jurídico das Obrigações Cobertas) — batch 007
 
-Formalized (all sixteen articles; nothing is triaged):
+## Articles formalized (all sixteen; nothing is triaged)
 * decreto art. 7: transitional regime — legacy bonds issued before 8 July 2022 stay under DL 59/2006 and are exempt from
   the listed articles of the new regime; tap issues ("incrementos") of ISINs assigned by 8 July 2022 within 24 months,
   subject to the four cumulative conditions of n.º 4; switch to the new regime from the CMVM authorization (n.º 5–6).
@@ -30,7 +30,7 @@ Formalized (all sixteen articles; nothing is triaged):
 * art. 47 (vigor 2022-12-10): coima frames, classification of the offences, raised maximum (3 × benefit; 10 % of turnover
   for muito graves), group turnover, subsidiarity to the CVM.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Money in `Cents`, rates in milli-percent (`Rate`). Dates are `Law.Date`; "dias" are calendar days (`Date.addDays`);
   "dias úteis" are a count of working days given as input (no working-day calendar in the DB).
 * Months (art. 37 six months; art. 30 quarter) use `addMonths` with the day clamped to the end of the month.
@@ -46,23 +46,31 @@ Modelling choices and readings:
   minimum (`art47_literal_can_drop_below_min`). Since the text says "elevado" (raised), that reading is rejected; note
   only. n.º 13 "(Anterior corpo do artigo.)" is a DB artefact of the amendment and is not encoded.
 
-Findings:
-* art. 17 n.º 3 b): «... de participação qualificada igual ou superior a 5 % ... ou que não tenha exercido as funções
-  ... durante 10 anos consecutivos». Read with "ou" as a disjunction of independence criteria, an auditor holding a
-  ≥ 5 % qualifying participation is independent as long as it has not served 10 consecutive years, so the 10-year
-  rotation limit replaces rather than adds to the conflict tests (`art17_or_reading_admits_5pct_holder`,
-  `art17_readings_differ`). The intended conjunctive reading is `independentConj`.
+## Findings
+* Art. 17 n.º 3 b): depends on the reading of «ou». The auditor is independent if not associated
+  with interest groups nor in a circumstance that may affect the analysis, «nomeadamente em
+  virtude de ser titular ou atuar em nome ou por conta de titulares de participação qualificada
+  igual ou superior a 5 %», «ou que não tenha exercido as funções previstas no n.º 1 […] durante
+  10 anos consecutivos». If «ou» makes each criterion enough (`independentOr`), an auditor with a
+  participation of 5 % or more is independent while it has not served 10 consecutive years, and
+  the 10-year limit replaces the conflict tests instead of adding to them
+  (`art17_or_reading_admits_5pct_holder`, `art17_readings_differ`). If both are required
+  (`independentConj`), as the purpose of the number suggests, there is no defect; CSC art. 414
+  n.º 5 lists the two kinds of cause, participation and time in office, each as a ground that
+  removes independence.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 21 n.º 3 b)/n.º 4: on an "as soon as possible" notice the extension can take effect before the CMVM's 10-day
   opposition window ends (`art21_asap_effect_before_opposition_window`); with the n.º 3 a) notice exactly 10 days ahead
   the window ends on the effective date (`art21_ten_day_notice_aligns`). The text accepts this for urgent cases.
 * art. 19 n.º 8 disapplies only n.º 1 for aligned funding; n.º 2–5 then have nothing to apply to — harmless.
 * decreto art. 7 n.º 4 b) "reeembolsados" typo; art. 17 n.º 3 b) "obrigações de cobertas" slip — harmless.
 
-Left out: purely descriptive definitions of art. 3 (a–i, l, n, p, r–t), the content of the disclosures and reports
-(only their deadlines and items checklist), art. 33 n.º 3 list of functions (described, not computed), art. 47 n.º 7,
-11, 12 (accessory sanctions and publication by reference to the CVM).
+## Left out
+Purely descriptive definitions of art. 3 (a–i, l, n, p, r–t), the content of the disclosures and
+reports (only their deadlines and items checklist), art. 33 n.º 3 list of functions (described,
+not computed), art. 47 n.º 7, 11, 12 (accessory sanctions and publication by reference to the
+CVM).
 -/
 
 namespace Law.Acts.DL_31_2022.P007
@@ -282,10 +290,12 @@ def noRotationBreach (a : Auditor) : Bool := decide (a.consecutiveYearsAsMonitor
 /-- Source: DL 31/2022 [anexo] art. 17 n.º 3 (vigor 1900-01-01). Independence, literal reading: test b) is satisfied by no conflict *or* no 10-year tenure. -/
 def independentOr (a : Auditor) : Bool := testA a && (noConflict a || noRotationBreach a)
 
-/-- Source: DL 31/2022 [anexo] art. 17 n.º 3 (vigor 1900-01-01). Independence, conjunctive (intended) reading. -/
+/-- Source: DL 31/2022 [anexo] art. 17 n.º 3 (vigor 1900-01-01). Independence, conjunctive
+reading: both no conflict and no 10-year tenure. -/
 def independentConj (a : Auditor) : Bool := testA a && noConflict a && noRotationBreach a
 
-/-- A 10 % shareholder never on duty before counts as independent under the literal "ou" reading. -/
+/-- If "ou" makes each criterion enough, an auditor who meets test a) and has served less than 10
+years is independent whatever its participation. Not so if both are required. -/
 theorem art17_or_reading_admits_5pct_holder (a : Auditor) (hA : testA a = true)
     (hy : a.consecutiveYearsAsMonitor < 10) : independentOr a = true := by
   simp [independentOr, hA, noRotationBreach, hy]

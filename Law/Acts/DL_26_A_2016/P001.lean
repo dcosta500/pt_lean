@@ -3,9 +3,8 @@ import Law.Common
 /-!
 # DL 26-A/2016 (embarcações de recreio e motas de água) — batch 001
 
-arts. 2, 3, 6, 7, 8, 12, 19, 20, 22, 26, 29, 33, 45
-
-## Formalized (all thirteen articles; nothing is triaged)
+## Articles formalized
+arts. 2, 3, 6, 7, 8, 12, 19, 20, 22, 26, 29, 33, 45 (all thirteen; nothing is triaged)
 * art. 2: scope (n.º 1 list of products; n.º 2 exclusions, separately for Part A
   design/construction, Part B exhaust emissions, Part C noise; n.º 3 hire/teaching use does not
   remove a craft from the scope).
@@ -60,11 +59,13 @@ arts. 2, 3, 6, 7, 8, 12, 19, 20, 22, 26, 29, 33, 45
   referred to.
 
 ## Findings
-* `art20_gap_between_inclusive` / `art20_gap_between_exclusive`: for categories A, B and C, art. 20
-  n.º 1 and 2 cover hulls "superior a 2,5 m e inferior a 12 m" and "entre 12 m e 24 m". Whichever
-  way "entre" is read, one boundary length (exactly 2,5 m if inclusive, exactly 12 m if exclusive)
-  is a recreational craft under art. 3 j) with no permitted module. Category D (n.º 3, "entre 2,5 m
-  e 24 m") has no such gap.
+* `art20_gap_between_inclusive` / `art20_gap_between_exclusive`: a recreational craft has a hull
+  «compreendido entre 2,5 m e 24 m» (art. 3 j)), but for categories A, B and C art. 20 n.os 1 and
+  2 give modules only to hulls «superior a 2,5 m e inferior a 12 m» and «entre 12 m e 24 m».
+  Whichever way «entre» is read, one exact length has no permitted module: 2,5 m if it includes
+  the ends, 12 m if it excludes them. The text does not say which. No other article gives a module
+  to that length, and only «entre» with one sense in art. 3 and another in art. 20 would leave no
+  gap. Category D (n.º 3, «entre 2,5 m e 24 m») has none.
 
 ## Left out
 the pure definitions of art. 3 a), c), e), k), l), n), o), r)-u), w)-aa), cc), dd) (they only name
