@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 238/2008 — bases of the wave-energy pilot-zone concession (batch 007)
 
-Articles formalized:
+## Articles formalized
 * decreto art. 1 and anexo Base IV — 45-year concession term (`termYears`, `concessionEnd`).
 * Base V n.º 3 — yearly inventory due 31 May, referred to 31 December of the previous year.
 * Base IX — 5 % of annual profits to the conservation and renewal fund; use of the fund needs ministerial authorisation.
@@ -19,7 +19,7 @@ Articles formalized:
 
 Triaged: Base XV (list of revenue heads, no decidable condition).
 
-Modelling choices:
+## Modelling choices and readings
 * Day periods are counted as calendar days with `Date.addDays`; the bases do not say how to count them.
 * Year/month periods in Bases XXIII-XXV are counted in whole months elapsed since the trigger (a year = 12 months);
   "superior a um ano" is read as strictly more than 12 months.
@@ -32,19 +32,25 @@ Modelling choices:
 * Base XXV n.º 1 is ambiguous on whether the notice of intent must itself fall within the last third; both readings
   are encoded and compared (`resgate_readings_differ`).
 
-Finding:
-* Base XXX n.º 2 allows a mortgage only if it "se destine a garantir financiamentos para a construção, apetrechamento,
-  promoção e comercialização da marina". The concession (Base I) is a wave-energy pilot zone; it has no marina. Read
-  literally the purpose condition can never be met, so the only exception to the ban on encumbrance in Base XX
-  ("Sem prejuízo do disposto em contrário nas presentes bases") is dead: `hypotheca_never_permitted_literal`; under the
-  evident corrective reading (financing of the concession's own works) it can be granted:
-  `hypotheca_possible_corrective`. Looks like text carried over from a marina concession template.
+## Findings
+* Base XXX n.º 2 (drafting error): a mortgage must secure «financiamentos para a construção,
+  apetrechamento, promoção e comercialização da marina», but the concession (Base I) is a
+  wave-energy pilot zone and has no marina; the word appears nowhere else in the bases. It looks
+  like text carried over from a marina concession. Only the wrong word is claimed, not that a
+  mortgage can never be authorised: Base XXX n.º 2 is about the «obras e instalações fixadas na
+  área da concessão», and the purpose can be read as the financing of those works
+  (`hypotheca_possible_corrective`). Nor is it the only exception to the ban of Base XX n.º 1: by
+  Base VII n.º 2 the «bens afectos à concessão» may be «onerados com autorização do concedente».
+  `mortgagePermittedLiteral_eq_false` only shows what the word, taken to the letter, would give.
 
-Notes (not findings):
+## Notes (not findings)
 * Base XIX n.º 2 "sejam causa efeito directo" is garbled but its sense (direct cause of a significant cost increase or
   revenue loss) is clear.
 * Base XIX n.º 7 cross-refers to "n.º 4 da base i", which (read in the DB) does deal with other activities: correct.
-Left out: Base V n.º 1-2, Base XI n.º 2 (lists of bodies to consult), Base XXIX n.º 2 (examples), Base XXXV n.º 6, 8.
+
+## Left out
+Base V n.º 1-2, Base XI n.º 2 (lists of bodies to consult), Base XXIX n.º 2 (examples), Base XXXV
+n.º 6, 8.
 -/
 
 namespace Law.Acts.DL_238_2008.P007
@@ -366,8 +372,9 @@ own works. -/
 def mortgagePermittedCorrective (ministerAuthorises : Bool) (asset : FinancedAsset) : Bool :=
   ministerAuthorises && inConcession asset
 
-/-- Finding: read literally, Base XXX n.º 2 can never authorise a mortgage. -/
-theorem hypotheca_never_permitted_literal (m : Bool) (a : FinancedAsset) :
+/-- With "marina" taken to the letter no mortgage meets Base XXX n.º 2. It shows that the word is
+wrong, not that a mortgage can never be authorised. -/
+theorem mortgagePermittedLiteral_eq_false (m : Bool) (a : FinancedAsset) :
     mortgagePermittedLiteral m a = false := by
   cases m <;> cases a <;> decide
 

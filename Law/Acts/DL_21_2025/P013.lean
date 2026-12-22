@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 21/2025 (Estatuto da Carreira Diplomática) — batch 013
 
-Articles formalized (all `decreto`): 4, 9, 10 (n.º 1 i), 14, 15, 20, 21, 22, 23, 25, 30, 31, 33, 34,
+## Articles formalized
+All `decreto`: 4, 9, 10 (n.º 1 i), 14, 15, 20, 21, 22, 23, 25, 30, 31, 33, 34,
 35, 39, 42, 44, 47, 48, 49, 51.
 Triaged (organisational): 6, 27.
 
@@ -57,13 +58,15 @@ Triaged (organisational): 6, 27.
   `ordinary_presentation_same_year` (art. 51 n.ºs 5–7: even at the latest, presentation falls in the
   same year, consistent with art. 48 n.º 1 "no decurso do ano").
 
-## Finding
-* Art. 48 n.º 4 (wording given by DL 93/2026 art. 2, read from the DB): «O requerimento para a
-  prorrogação a pedido do interessado prevista no número anterior deve ser apresentado ... até 31 de
-  agosto do ano precedente». The "número anterior" (n.º 3) provides only for **shortening** the periods;
-  the extension at the interested party's request is in n.º 2. Read literally, the 31 August deadline
-  attaches to no request, so an extension request under n.º 2 has no deadline; read as a reference to
-  n.º 2 it is late after 31 August. `art48_n4_readings_differ`.
+## Findings
+* Art. 48 n.º 4 (wrong reference): «O requerimento para a prorrogação a pedido do interessado
+  prevista no número anterior» is due «até 31 de agosto do ano precedente». The «número anterior»,
+  n.º 3, provides only for shortening the periods («podem ser encurtados»); the extension «a
+  pedido do interessado» is in n.º 2, which n.º 4 should cite. Only the reference is claimed, not
+  that the request has no deadline: n.º 2 is the only rule with such an extension and n.º 4 names
+  it in the same words, so the 31 August deadline applies to it. `art48_n4_readings_differ` shows
+  what the reference, taken to the letter, would change. The wording is that of DL 93/2026, which
+  is not in the DB, so it was not checked whether a rectification corrects it.
 
 ## Left out
 * Judgment-only content: aptness of the profile (art. 15), merit (arts. 20–22), criteria of art. 47
@@ -490,13 +493,18 @@ inductive Pedido48 | prorrogacaoN2 | encurtamentoN3
 inductive Leitura48 | literal | remissaoParaN2
   deriving DecidableEq, Repr
 
-/-- Source: DL 21/2025 [decreto] art. 48 n.º 4 (vigor 2026-05-05). The interested party's request must reach the SG by 31 August of the preceding year. Literal reading: it concerns "prorrogação ... prevista no número anterior", and n.º 3 has none, so no request is caught; corrected reading: it applies to the n.º 2 extension. -/
+/-- Source: DL 21/2025 [decreto] art. 48 n.º 4 (vigor 2026-05-05). The request must reach the SG
+by 31 August of the preceding year. Letter of the reference: n.º 3 has no "prorrogação", so no
+request is caught; corrected reference: it is the n.º 2 extension. -/
 def pedido48Tempestivo (l : Leitura48) (p : Pedido48) (anoTransferencia : Nat) (d : Date) : Bool :=
   let sujeito := match l, p with
     | .remissaoParaN2, .prorrogacaoN2 => true
     | _, _ => false
   !sujeito || decide (d ≤ ⟨anoTransferencia - 1, 8, 31⟩)
 
+/-- An extension request of 15 November is late once the reference is corrected to n.º 2; to the
+letter, the deadline would catch no request. It shows that the reference is wrong, not that the
+request has no deadline. -/
 theorem art48_n4_readings_differ :
     pedido48Tempestivo .literal .prorrogacaoN2 2028 ⟨2027, 11, 15⟩ = true ∧
     pedido48Tempestivo .remissaoParaN2 .prorrogacaoN2 2028 ⟨2027, 11, 15⟩ = false := by decide

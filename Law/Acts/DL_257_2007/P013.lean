@@ -40,13 +40,17 @@ Local definitions from outside the batch: none (arts. 2, 15, 16, 17, 20, 33 were
 * 31 n.º 2: "excesso … igual ou superior a 25 % do peso bruto": `100 · excess ≥ 25 · grossWeight`.
 * 34 n.º 1: "três infracções" read as at least three, dated in the two years before the infraction being decided.
 
-## Finding
-* Art. 28: n.º 1 punishes transport with the distintivos "colocados em veículo automóvel não licenciado" with
-  100–300 €; n.º 2 punishes "a ostentação dos distintivos do transporte por conta de outrem em veículos não
-  licenciados para o efeito" with 1 250–3 740 €. The distintivos of art. 15 are precisely those of for-hire licensed
-  vehicles, so a transport made with them on an unlicensed vehicle falls under both, and the two frames are disjoint
-  (`art28_same_facts_disjoint_frames`). Depends on reading n.º 1, second limb, and n.º 2 as the same fact; no other
-  paragraph nor art. 33 says which prevails.
+## Findings
+* Art. 28: depends on the reading. N.º 1 punishes, with 100 to 300 €, «A realização de transportes
+  sem os distintivos a que se refere o artigo 15.º, ou quando estes estejam colocados em veículo
+  automóvel não licenciado»; n.º 2 punishes, with 1 250 to 3 740 €, «A ostentação dos distintivos
+  do transporte por conta de outrem em veículos não licenciados para o efeito». The distintivos of
+  art. 15 are those of the vehicles licensed for hire. If the second limb of n.º 1 and n.º 2 are
+  the same fact, a transport made with them on an unlicensed vehicle falls under both, the frames
+  are disjoint (`art28_disjoint_frames_if_same_facts`), and neither art. 28 nor art. 33 says which
+  prevails. If n.º 1 is about the transport, with distintivos that are missing or on the wrong
+  vehicle, and n.º 2 about showing them to pass for a licensed vehicle, they are two conducts,
+  each with its frame, and there is no conflict.
 
 ## Theorems of interest
 * `natural_maxima_within_rgco`, `legal_maxima_within_rgco`: every frame stays inside RGCO art. 17 ceilings.
@@ -480,9 +484,10 @@ def art28n1Applies (f : DistintivoFacts) : Bool :=
 /-- Source: DL 257/2007 [decreto] art. 28 n.º 2 (vigor 1900-01-01). Conduct of n.º 2. -/
 def art28n2Applies (f : DistintivoFacts) : Bool := !f.vehicleLicensed && f.displaysDistintivos
 
-/-- Finding: transporting with distintivos on an unlicensed vehicle falls under both paragraphs, whose frames are
-disjoint (the n.º 1 maximum, 300 €, is below the n.º 2 minimum, 1 250 €). -/
-theorem art28_same_facts_disjoint_frames :
+/-- With each paragraph taken by its words alone, a transport with distintivos on an unlicensed
+vehicle falls under both, and the n.º 1 maximum (300 €) is below the n.º 2 minimum (1 250 €). A
+conflict only if the two describe the same fact. -/
+theorem art28_disjoint_frames_if_same_facts :
     ∃ f, art28n1Applies f = true ∧ art28n2Applies f = true ∧ art28n1.hi < art28n2.lo :=
   ⟨⟨true, false, true⟩, by decide⟩
 
