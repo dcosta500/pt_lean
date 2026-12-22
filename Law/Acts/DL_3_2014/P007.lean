@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 3/2014 (Estatuto do Pessoal do Corpo da Guarda Prisional) — batch 007
 
-Formalized (all 19 articles; nothing is triaged):
+## Articles formalized (all 19; nothing is triaged)
 * decreto art. 5: exceptional recruitment to comissário prisional (who is a necessary candidate, waiver of the
   course of art. 35, the 90-day deadline to open the procedure).
 * decreto art. 6: exceptional recruitment to chefe principal (who keeps the posts, the 180-day deadline).
@@ -27,7 +27,7 @@ Formalized (all 19 articles; nothing is triaged):
   ctx `anexo` with the same labels as arts. 2, 8, 9 of the Estatuto itself: annual training plan (30 November,
   15 December), initial training (9 months, practice ≥ 3 months), continuous training (annual shooting + ≥ 12 h).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Entry into force (decreto art. 9, outside the batch, read from the DB): "1.º dia do mês seguinte ao da sua
   publicação"; publication 2014-01-09 (DB header), hence 2014-02-01. "No prazo de N dias a contar da data da entrada em
   vigor" is read as calendar days, the last day being `addDays vigor N` (the day of entry not counted).
@@ -51,16 +51,20 @@ Modelling choices and readings:
 * Anexo II art. 9: the obligatory matters are listed in Anexo II artigo 7.º (outside the batch); they are a predicate
   parameter here.
 
-Findings:
-* Course length vs experimental period (anexo art. 31 n.º 3–4, art. 38 n.º 3, Anexo II art. 8 n.º 1 a)): for every
-  category other than guarda the ingress course "decorre durante o período experimental", which lasts six months,
-  while the course must last at least six months (art. 31 n.º 3) — so the course must last exactly six months
-  (`course_inside_period_forces_six`); and Anexo II art. 8 sets the "formação inicial" course at nine months, which
-  cannot fit in a six-month period (`initial_training_never_fits_non_guarda`). Depends on reading the "formação
-  inicial" of Anexo II art. 8 as the ingress course of art. 31 for every category (it speaks of "respetiva categoria e
-  carreira"); if it covers only guarda, there is no conflict (`initial_training_fits_guarda`).
+## Findings
+* Course length against experimental period (anexo art. 31 n.os 3 and 4, art. 38 n.º 3, Anexo II
+  art. 8 n.º 1 a)): depends on the reading. For every category other than guarda the ingress
+  course «decorre durante o período experimental», which is «de seis meses». Anexo II art. 8 says
+  of the «formação inicial» that «A duração do curso é de nove meses». If it is the ingress course
+  of every category (it speaks of the «respetiva categoria e carreira»), nine months do not fit in
+  six (`nine_months_do_not_fit_non_guarda`). If it is only the ingress of guardas, whose period is
+  one year, it fits and there is no conflict (`initial_training_fits_guarda`); anexo art. 10 n.º 2
+  supports this, with its «formação inicial de guardas, para ingresso na carreira de guarda
+  prisional». In both readings, the course of the other categories, which cannot last less than
+  six months (art. 31 n.º 3), must last exactly six (`course_inside_period_forces_six`): a
+  consequence, not a conflict.
 
-Notes (not findings):
+## Notes (not findings)
 * anexo art. 23 n.º 4 refers to "exames e testes referidos no número anterior", but n.º 3 is revoked; the tests are
   those of n.º 2, and they are read as such (a stale cross-reference after the revocation).
 * anexo art. 35 n.º 2 b)/c): a chefe principal needs at least Suficiente in all of the last five years, while a chefe
@@ -70,9 +74,11 @@ Notes (not findings):
 * decreto arts. 5 and 6 are spent transitional rules (deadlines 2014-05-02 and 2014-07-31 on the reading above); they are
   still formalized.
 
-Left out: art. 15 n.º 1 (bare reference to the constitutional right), art. 17 n.º 2 right of recourse, art. 31 n.º 2
-and art. 23 n.º 2 (delegations to portaria / "lei própria"), Anexo II art. 2 n.º 2, 3, 5 (content of the form and of
-the plans), Anexo II art. 8 n.º 2–4 (evaluation, regulations, list of subjects) beyond a Bool.
+## Left out
+Art. 15 n.º 1 (bare reference to the constitutional right), art. 17 n.º 2 right of recourse,
+art. 31 n.º 2 and art. 23 n.º 2 (delegations to portaria / "lei própria"), Anexo II art. 2 n.º 2,
+3, 5 (content of the form and of the plans), Anexo II art. 8 n.º 2–4 (evaluation, regulations,
+list of subjects) beyond a Bool.
 -/
 
 namespace Law.Acts.DL_3_2014.P007
@@ -279,8 +285,8 @@ def courseFitsTiming (c : Category) (months : Nat) : Bool :=
 administration who fails that experimental period returns to the former CGP status and post. -/
 def returnsToCGPPost (wasCGPWorker failedExperimental : Bool) : Bool := wasCGPWorker && failedExperimental
 
-/-- Finding (with art. 38 n.º 3): outside guarda, a lawful course that runs inside the experimental period lasts
-exactly six months. -/
+/-- With art. 38 n.º 3: outside guarda, a lawful course that runs inside the experimental period
+lasts exactly six months. A consequence, not a conflict. -/
 theorem course_inside_period_forces_six (c : Category) (hc : c ≠ .guarda) (m : Nat) :
     (courseLawful true true m = true ∧ courseFitsTiming c m = true) ↔ m = 6 := by
   cases c <;> simp_all [courseLawful, courseFitsTiming, experimentalMonths] <;> omega
@@ -301,9 +307,10 @@ theorem initial_training_theory_at_most_six (t p : Nat) (l e : Bool)
   simp [initialTrainingLawful, initialTrainingMonths] at h
   omega
 
-/-- Finding: the nine-month initial training never fits in the six-month experimental period of a non-guarda
-category (art. 31 n.º 4 + art. 38 n.º 3). -/
-theorem initial_training_never_fits_non_guarda (c : Category) (hc : c ≠ .guarda) :
+/-- Nine months do not fit in the six-month experimental period of a category other than guarda
+(art. 31 n.º 4, art. 38 n.º 3). A conflict only if Anexo II art. 8 covers those categories; if it
+is only the training of guardas, there is none. -/
+theorem nine_months_do_not_fit_non_guarda (c : Category) (hc : c ≠ .guarda) :
     courseFitsTiming c initialTrainingMonths = false := by
   cases c <;> simp_all [courseFitsTiming, experimentalMonths, initialTrainingMonths]
 

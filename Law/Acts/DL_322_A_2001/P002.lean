@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # DL 322-A/2001 (Regulamento Emolumentar dos Registos e Notariado, anexo) — batch 002
 
-Articles formalized: 27 (emolumentos comuns), 27-A (procedimento especial de transmissão, oneração e registo de
+## Articles formalized
+27 (emolumentos comuns), 27-A (procedimento especial de transmissão, oneração e registo de
 imóveis), 27-C (registo de fundações), 28 (isenções ou reduções emolumentares).
 (The DB text of art. 28 ends with fragments of DL 275/1993; they belong to another act and are not modelled here.)
 
@@ -11,7 +12,7 @@ Units: money in cents (`Cents`), "euros" of the statute times 100. Percentages a
 Where the statute reduces an amount by a fraction or percentage and says nothing about rounding, the reduction
 is computed with integer (floor) division of the *reduction*; the statute does not say how to round.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Art. 27 n.º 1.1.2/1.1.3: "até sete folhas" are included in the base price; each sheet above seven pays the extra price.
 * Art. 27 n.º 3.5: the split two thirds / one third is computed on the fee minus the publication fee when the fee
   includes the publication (n.º 3.4: companies and cooperatives); for associations n.º 3.4 says the publication is
@@ -45,15 +46,20 @@ Modelling choices and readings:
 * Facts left to judgment are Boolean inputs ("habitação própria e permanente", "exclusivamente a habitação",
   whether an act is "exigido para execução de plano de insolvência", etc.).
 
-Findings:
-* `municipal_gap_at_50000`: art. 28 n.º 10.2 covers "mais de 10000 e menos de 50000" and n.º 10.3 "mais de 50000 e
-  menos de 100000" eleitores; a municipality with exactly 50 000 voters falls in neither (10.1 is "10000 ou menos").
-  Depends on the literal reading; a purposive reading would put 50 000 in one of the two.
+## Findings
+* `municipal_gap_at_50000`: art. 28 n.º 10.2 covers «mais de 10000 e menos de 50000 eleitores» and
+  n.º 10.3 «mais de 50000 e menos de 100000 eleitores»; a municipality with exactly 50 000 voters
+  falls in neither (n.º 10.1 is «10000 ou menos eleitores», so the text does include an end where
+  it means to). No other rule of the regulation gives it a reduction, and a purposive reading
+  would have to choose one of the two against the words. The gap is only at that exact value, and
+  it is in the wording in force since 2026-04-16.
 
-Left out: n.os 11-17, 19-20, 22-24, 29-30 of art. 28 are revoked; art. 27 n.os 1.1.1, 2, 8.3 and art. 27-A n.º 11
-are revoked. Art. 27 n.º 10.3 (grouped invoicing) and 27-A n.º 10 (single value including personal emoluments) are
-bookkeeping rules without a decidable condition beyond what is stated in the docstrings. The emoluments of other
-articles that art. 28 reduces (arts. 18, 21, 22, 25) are inputs, not modelled.
+## Left out
+N.os 11-17, 19-20, 22-24, 29-30 of art. 28 are revoked; art. 27 n.os 1.1.1, 2, 8.3 and art. 27-A
+n.º 11 are revoked. Art. 27 n.º 10.3 (grouped invoicing) and 27-A n.º 10 (single value including
+personal emoluments) are bookkeeping rules without a decidable condition beyond what is stated in
+the docstrings. The emoluments of other articles that art. 28 reduces (arts. 18, 21, 22, 25) are
+inputs, not modelled.
 -/
 
 namespace Law.Acts.DL_322_A_2001.P002

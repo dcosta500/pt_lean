@@ -4,7 +4,7 @@ import Law.Common
 # DL 413/1998 (RCPITA, Regime Complementar do Procedimento de Inspeção Tributária e Aduaneira) — batch 007:
 anexo arts. 12, 20, 29, 36, 42, 49, 56, 58-A, 59, 60, 62, 63-A, 64
 
-Formalized:
+## Articles formalized
 * art. 12 n.º 3/4: who can get an advance qualification of operations with fiscal contingency (large taxpayers,
   uncertainty, alíneas a) to c)) and the 90-day minimum lead time before the filing deadline.
 * art. 20: the specific incompatibilities a) to f) of inspection staff and the 3-working-day duty to report them.
@@ -26,7 +26,7 @@ Formalized:
 * art. 64: request for sanction of the report (30 days), tacit approval after 6 months, three-year binding effect
   and its exceptions.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Periods in "dias" are counted on a day index (a `Nat`, e.g. `Date.toDays`): `d + k` is `k` calendar days after `d`.
   "Dias úteis" are a count of working days supplied as an input. "Meses" use `addMonths` (calendar months, day
   clamped). A period "no prazo de k dias após X" is met by an act on day `x + k` or earlier.
@@ -58,16 +58,23 @@ Modelling choices and readings:
   report is used as the start (input `notifiedOn`). A note: the text leaves the start for tacit approval implicit.
 * art. 60 n.º 2: the GAAR period (30) lies outside the ordinary 15-25 window (`art60_gaar_outside_window`).
 
-Findings:
-* art. 20 n.º 1 d) `art20d_same_year_gap`: «nos cinco anos anteriores ao do início da acção de inspecção» — read as
-  the five years before the year of the start, services rendered in the year of the start itself (before the
-  inspection begins) do not trigger the specific incompatibility. Depends on reading «ao do início» as «ao [ano] do
-  início», and on the general incompatibilities of AT staff (not read here) not covering the case.
+## Findings
+* Art. 20 n.º 1 d) (`art20d_same_year_not_counted_by_calendar_years`): depends on the reading of
+  «nos cinco anos anteriores ao do início da acção de inspecção». If «ao do início» is the year of
+  the start, services rendered in that same year, before the inspection begins, do not trigger the
+  specific incompatibility. If the five years are counted back from the start of the inspection,
+  they do, and there is no gap. The general rules cover much of the case, but do not repeat that
+  incompatibility: DL 132/2019 art. 18 n.º 1 b) and c) bars the AT staff from «consultadoria» in
+  the matters of the AT and from the «atividade de Contabilista Certificado», and CPA art. 73
+  n.º 1 (DL 4/2015) has the agent ask to be excused when «se possa com razoabilidade duvidar
+  seriamente da imparcialidade da sua conduta».
 
-Left out: art. 12 n.º 1/2 (classification of procedures, permanent monitoring by general criteria); art. 29 n.º 1/2
-(lists of powers and documents: no decidable condition beyond membership); art. 49 n.º 2-5 (content of the letter,
-territorial competence, CPPT reference not read); art. 56 n.º 1, 3, 7; art. 58-A n.º 5, 9 (content of documents);
-art. 59 n.º 2; art. 60 n.º 3; art. 62 n.º 1, 3-6 (content of the report); art. 63-A n.º 1.
+## Left out
+Art. 12 n.º 1/2 (classification of procedures, permanent monitoring by general criteria); art. 29
+n.º 1/2 (lists of powers and documents: no decidable condition beyond membership); art. 49 n.º 2-5
+(content of the letter, territorial competence, CPPT reference not read); art. 56 n.º 1, 3, 7;
+art. 58-A n.º 5, 9 (content of documents); art. 59 n.º 2; art. 60 n.º 3; art. 62 n.º 1, 3-6
+(content of the report); art. 63-A n.º 1.
 -/
 
 namespace Law.Acts.DL_413_1998.P007
@@ -195,9 +202,10 @@ def specificIncompatibility (f : ConflictFacts) : Bool :=
 /-- Source: DL 413/1998 [anexo] art. 20 n.º 2 (vigor 2014-10-01). The impediment must be reported to the superior within three working days after appointment to the procedure. -/
 def impedimentReportedInTime (workingDaysAfterAppointment : Nat) : Bool := decide (workingDaysAfterAppointment ≤ 3)
 
-/-- Finding: services rendered in the very year the inspection starts fall outside alínea d), while services in
-the year before do count. An official who served the entity earlier in the start year is not barred by d). -/
-theorem art20d_same_year_gap (Y : Nat) :
+/-- With the five years counted as calendar years before that of the start, services rendered in
+the year of the start fall outside alínea d), while those of the year before count. If they are
+counted back from the start of the inspection, both count. -/
+theorem art20d_same_year_not_counted_by_calendar_years (Y : Nat) :
     servicesInPriorFiveYears [Y] Y = false ∧ servicesInPriorFiveYears [Y - 1] Y = (decide (1 ≤ Y)) := by
   simp only [servicesInPriorFiveYears, List.any_cons, List.any_nil, Bool.or_false]
   constructor
