@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DRR 20/2023/A — Azores young-entrepreneur investment support measure, batch 007
 
-Formalized ([decreto] arts. 2, 4, 6, 7, 9, 10, 11, 12, 14, 16):
+## Articles formalized ([decreto] arts. 2, 4, 6, 7, 9, 10, 11, 12, 14, 16)
 * art. 2 — project scope: investment bounds (total ≥ 15 000 €, eligible ≤ 350 000 €), company created
   less than two years ago, CAE areas (n.º 1 c), restricted accommodation typologies (n.º 2), the
   tourism-animation route of n.º 3, applied research for division 72 (n.º 4), no primary
@@ -24,7 +24,7 @@ Formalized ([decreto] arts. 2, 4, 6, 7, 9, 10, 11, 12, 14, 16):
 * art. 14 — opinions within 10 working days of the request.
 * art. 16 — initial advance 10 % of the approved total; proof of payment within 30 working days.
 
-Modelling choices:
+## Modelling choices and readings
 * Money in cents, rates in milli-percent, scores in hundredths of a point. Working days are given
   as counts (`Nat`) of working days elapsed: no holiday calendar is modelled.
 * CAE codes are 5-digit subclasses; division = first 2 digits, group = 3, class = 4.
@@ -36,8 +36,9 @@ Modelling choices:
 * Art. 2 n.º 3 projects are read as satisfying the area condition n.º 1 c) by another route; the
   other conditions of n.º 1 still apply.
 
-Theorems:
-* `art2_n3_route_implies_n1c` and `art2_n3_exclusion_bypassed` — FINDING (see below).
+## Theorems
+* `art2_n3_route_implies_n1c` and `art2_excluded_subclass_in_scope_if_n3_additional`: see the
+  finding.
 * `art4_dominant_young_implies_majority`: the one-young-dominant clause implies the young majority,
   so "detido maioritariamente por jovens" adds nothing (note).
 * `art6_formula_a_mediant`: formula a) lies between the pre-project ratio and formula b), so a
@@ -46,17 +47,20 @@ Theorems:
 * `art10_medium_prize_lost`, `art10_small_prize_room`, `art10_rate_le_cap`.
 * `art11_max_total_execution`: 24 + 6 = 30 months at most.
 
-Finding:
-* art. 2 n.º 1 c) iv) admits all tourism-animation activities of DL 108/2009 with no exception and
-  no prior opinion, while n.º 3 admits the same activities "também" but excludes subclasses 93212,
-  93291 and 93292 and requires a binding prior opinion of the tourism department. Read literally,
-  any n.º 3 project already meets n.º 1 c) iv), and an excluded subclass without opinion still
-  passes through iv): the exclusion and the opinion requirement have no effect
-  (`art2_n3_exclusion_bypassed`). Unlike n.º 2 (which expressly restricts subalínea ii) and n.º 4
-  (division 72 of subalínea v), n.º 3 does not refer to subalínea iv). Depends on reading n.º 3
-  as an additional route rather than as a qualification of iv).
+## Findings
+* Art. 2 n.º 1 c) iv) and n.º 3 (`art2_excluded_subclass_in_scope_if_n3_additional`): depends on
+  the reading. Iv) admits the «Atividades de animação turística incluídas no
+  Decreto-Lei n.º 108/2009», with no exception and no prior opinion. By n.º 3 «Podem também ser
+  objeto de apoio» projects in the same activities, «à exceção das subclasses 93212, 93291 e
+  93292», with a binding prior opinion of the tourism department. If n.º 3 is an additional route,
+  as «também» suggests, every n.º 3 project already meets n.º 1 c) iv), an excluded subclass
+  without the opinion still passes through iv), and the exception and the opinion have no effect.
+  If n.º 3 is the special rule for tourism animation and qualifies iv), as n.º 2 does for
+  accommodation and n.º 4 for division 72, both have effect and there is no conflict; but n.os 2
+  and 4 name the subalínea they restrict and n.º 3 does not. No other rule of the act says how the
+  two relate.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 7 j) (marketing and communication plan: 10 %, max 25 000 €) and m) ("planos de marketing",
   1,5 %) overlap with different caps; i) and k) both cover "Custos relacionados com patentes e
   marcas" without caps (harmless).
@@ -66,7 +70,9 @@ Notes (not findings):
   expenses; the eligible investment is taken as an input.
 * Art. 11 n.º 2's prize penalty matches anexo II 1 a): Gcp = X1/X2 < 1 when execution runs past the
   agreed term, losing that 5 % component.
-* Left out: the references to DLR 20/2023/A arts. 7, 14, 15 and DL 20-A/2023 art. 28 (not read).
+
+## Left out
+The references to DLR 20/2023/A arts. 7, 14, 15 and DL 20-A/2023 art. 28 (not read).
 -/
 
 namespace Law.Acts.DRR_20_2023_A.P007
@@ -150,9 +156,10 @@ theorem art2_n3_route_implies_n1c (p : Project) (h : areaN3 p = true) : areaN1c 
   unfold areaN3 at h; unfold areaN1c
   cases hp : p.tourismAnimation <;> simp_all
 
-/-- FINDING: a tourism-animation project in excluded subclass 93212, without the binding opinion,
-    fails the n.º 3 route yet is in scope through n.º 1 c) iv). -/
-theorem art2_n3_exclusion_bypassed :
+/-- With n.º 3 read as an additional route, a tourism-animation project in the excluded subclass
+93212, without the binding opinion, fails n.º 3 and is still in scope through n.º 1 c) iv). If
+n.º 3 qualifies iv), it is out. -/
+theorem art2_excluded_subclass_in_scope_if_n3_additional :
     ∃ p : Project, p.cae = 93212 ∧ p.tourismOpinion = false ∧ areaN3 p = false ∧ inScope p = true :=
   ⟨{ totalInvestment := 2000000, eligibleInvestment := 2000000,
      companyCreated := ⟨2025, 1, 1⟩, submission := ⟨2025, 6, 1⟩, cae := 93212,

@@ -3,10 +3,11 @@ import Law.Common
 /-!
 # DN 18/1999 — Statutes of the ESEnfFG (anexo), batch 007: governing bodies and elections
 
-Articles formalized (all `[anexo]`, vigor 1900-01-01): 11, 13, 14, 15, 18, 19, 21, 22, 26, 35, 50, 51,
+## Articles formalized
+All `[anexo]`, vigor 1900-01-01: 11, 13, 14, 15, 18, 19, 21, 22, 26, 35, 50, 51,
 52, 54, 57, 58, 59, 60, 61.
 
-Modelling choices
+## Modelling choices and readings
 * Head counts are `Nat`. "Maioria absoluta" of a body = strictly more than half (`2*yes > n`);
   "dois terços" = `3*yes ≥ 2*n`; percentages of a corps are compared by cross-multiplication
   (no rounding: the statutes never say how a fractional subscriber count is rounded, art. 52 n.º 3
@@ -17,14 +18,18 @@ Modelling choices
   tie-break for equal quotients, so `dhondtBest` picks the first list (a modelling choice, not law).
 * Judgment calls ("faltas justificadas", "julgado necessário", privacy/deontology) are `Bool` inputs.
 
-Findings
-* Art. 15 h) vs c): at a second call the assembleia may deliberate with one third of its members
-  present, but c) requires every deliberation to obtain the absolute majority of the *totality* of
-  members. With fewer than half present nothing can pass: `second_call_minimum_quorum_cannot_pass`,
-  `second_call_quorum_reachable_below_majority`. Depends on reading c) as governing the voting
-  threshold at second-call meetings (h) speaks only of presence, not of the majority).
+## Findings
+* Art. 15 c) and h): depends on the reading. By c) the deliberations are «tomadas por maioria
+  absoluta da totalidade dos seus membros, salvo quando se dispuser de modo diferente»; by h), at
+  a second call, the assembly may «deliberar desde que esteja presente um terço dos membros». If
+  h) is only about presence, the majority of all members still applies and, with half of them or
+  fewer present, nothing can pass (`assemblyPasses_other_false_if_at_most_half_present`,
+  `second_call_quorum_reachable_below_majority`): the reduced quorum is of no use at its lower
+  values. If h) is one of the cases where the text provides «de modo diferente», because it lets a
+  third of the members «deliberar», the majority of all members does not apply to that meeting and
+  there is no conflict; h) does not say which majority would.
 
-Notes (not findings)
+## Notes (not findings)
 * Art. 14 n.º 4 "mais de três faltas consecutivas ou cinco interpoladas": whether "mais de" also
   governs "cinco" is ambiguous; both readings are encoded and differ exactly at 5 interpolated
   absences (`absence_readings_differ_at_five`).
@@ -46,8 +51,10 @@ Notes (not findings)
 * Art. 58 n.º 1 / 18 n.º 13 / 22 n.º 2 "renovados até ao máximo de dois mandatos consecutivos" is
   read as at most two consecutive mandates in total.
 * Art. 61 is a spent transitional rule (first bodies after the 1999 statutes); encoded anyway.
-* Left out: the purely attributive competences of arts. 13 n.º 1 a)–l), 21 n.os 1–2 and 3 a), c)–t),
-  the CPA cross-reference in art. 15 e), art. 54 n.º 2 (principles) and art. 59 n.os 6–7.
+
+## Left out
+The purely attributive competences of arts. 13 n.º 1 a)–l), 21 n.os 1–2 and 3 a), c)–t), the CPA
+cross-reference in art. 15 e), art. 54 n.º 2 (principles) and art. 59 n.os 6–7.
 -/
 
 namespace Law.Acts.DN_18_1999.P007
@@ -177,9 +184,10 @@ def rejectedByTies (firstTied secondTied : Bool) : Bool := firstTied && secondTi
 replaced by the teaching vogal. -/
 def assemblyPresidentSubstitute : Corps := .docente
 
-/-- Finding: whenever at most half of the members attend (which the second-call quorum allows), no
-ordinary deliberation can reach the absolute majority of all members that c) requires. -/
-theorem second_call_minimum_quorum_cannot_pass (members present yes : Nat)
+/-- With at most half of the members present, which the second-call quorum allows, no ordinary
+deliberation reaches the absolute majority of all members of c). A conflict only if c) also
+governs the second call. -/
+theorem assemblyPasses_other_false_if_at_most_half_present (members present yes : Nat)
     (hy : yes ≤ present) (hp : 2 * present ≤ members) :
     assemblyPasses .other members yes = false := by
   simp [assemblyPasses, AssemblyMatter.special]; omega
@@ -188,7 +196,7 @@ theorem second_call_quorum_reachable_below_majority :
     ∃ members present, secondCallQuorum .other members present 24 = true ∧ 2 * present ≤ members ∧
       ∀ yes, yes ≤ present → assemblyPasses .other members yes = false :=
   ⟨12, 4, by decide, by decide, fun yes hy =>
-    second_call_minimum_quorum_cannot_pass 12 4 yes hy (by decide)⟩
+    assemblyPasses_other_false_if_at_most_half_present 12 4 yes hy (by decide)⟩
 
 /-! ## Method of Hondt (arts. 14 n.º 1, 26 n.º 1) -/
 
