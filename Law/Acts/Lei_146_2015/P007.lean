@@ -54,14 +54,19 @@ import Law.Trabalho.Contraordenacoes
 * art. 36 n.º 2 a): a renewal inspection in the last three months gives a certificate lasting up to 63 months,
   more than the five years of art. 35 n.º 1; one month earlier, four months are lost (`renewal_cliff`).
 
-## Finding
-* art. 37 n.º 4 «É aplicável ao certificado provisório o disposto nas alíneas c), d) e e) do n.º 3 e no n.º 4 do
-  artigo anterior»: art. 36 (vigor 2020-12-08) n.º 3 has no alíneas (the lapse grounds are now in n.º 5, the
-  extension regime in n.ºs 3–4), while art. 37 keeps its 1900-01-01 text. Read literally, no lapse ground reaches
-  the provisional certificate (it survives a flag change or the owner ceasing operation), and instead the
-  extension regime of a renewal is imported into a "não renovável" certificate.
-  Theorems `art36_n3_has_no_alineas`, `provisional_survives_flag_change_literal`,
-  `art37_readings_differ`.
+## Findings
+* Art. 37 n.º 4 (outdated reference): «É aplicável ao certificado provisório o disposto nas
+  alíneas c), d) e e) do n.º 3 e no n.º 4 do artigo anterior», but art. 36 n.º 3, in the wording
+  of DL 101-F/2020 (vigor 2020-12-08), has no alíneas (`art36_n3_has_no_alineas`). The grounds of
+  lapse are now in n.º 5, among them «d) Se o navio deixar de ser de bandeira portuguesa; e) Se o
+  armador cessar a exploração do navio», and n.º 4 is about the extension granted at a renewal.
+  Only the reference is claimed. It does not follow that the provisional certificate survives a
+  change of flag: n.º 5 says that «O certificado de trabalho marítimo caduca», without setting the
+  provisional one apart. Nor does it follow that the extension applies to it, since art. 37 n.º 1
+  makes it «não renovável». `art37_n4_literal_reaches_no_lapse_ground` and `art37_readings_differ`
+  only show what the reference, taken to the letter, would give. DL 101-F/2020 and the earlier
+  wording of art. 36 are not in the DB, so it was not checked which of today's alíneas correspond
+  to the ones cited.
 
 ## Left out
 * art. 4 n.º 2, art. 21 n.º 6, art. 43 n.ºs 1–2 (referrals to other regimes); art. 12 n.º 2 language and model;
@@ -519,10 +524,13 @@ def provisionalValidAt (issued now : Nat) : Bool := decide (now < issued + 6)
 /-- Lapse of the full certificate on any n.º 5 ground. -/
 def fullLapses (g : LapseGround) : Bool := (art36Alineas 5).contains g.letter
 
+/-- The paragraph that art. 37 n.º 4 cites by its alíneas has none. -/
 theorem art36_n3_has_no_alineas : art36Alineas 3 = [] := rfl
 
-/-- FINDING: read literally, art. 37 n.º 4 makes no lapse ground reach the provisional certificate. -/
-theorem provisional_survives_flag_change_literal :
+/-- To the letter, art. 37 n.º 4 brings no ground of lapse to the provisional certificate, while
+n.º 5 lapses the full one on a change of flag or when the owner ceases operation. It shows that
+the reference is outdated, not that the provisional certificate survives. -/
+theorem art37_n4_literal_reaches_no_lapse_ground :
     (∀ g, provisionalLapses 3 g = false) ∧ fullLapses .flagChange = true ∧ fullLapses .ownerCeases = true := by
   refine ⟨?_, by decide, by decide⟩; intro g; cases g <;> decide
 

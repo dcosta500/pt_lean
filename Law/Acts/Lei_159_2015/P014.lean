@@ -6,7 +6,7 @@ import Law.Profissoes.Ordens
 # [decreto] arts. 3, 6; [anexo2] arts. 10, 21, 24, 25, 26, 31, 37, 38, 39, 46-B, 46-D, 59, 60, 65, 70, 73, 76,
 # 79, 80, 81, 83, 84
 
-Formalized (all 24 articles; nothing is triaged):
+## Articles formalized (all 24; nothing is triaged)
 * decreto art. 6: entry into force 30 days after publication (2015-09-18) = 2015-10-18.
 * decreto art. 3: running mandates keep their initial length (n.º 1); old regulations stay in force until replaced, as
   far as not contrary to Lei 2/2013 / the Statute (n.º 2); contrary provisions lapse unless amended within 180 days of
@@ -36,7 +36,7 @@ Formalized (all 24 articles; nothing is triaged):
   services, mitigating / aggravating circumstances, accessory sanctions, suspension of sanctions, public hearing and
   2/3 majority for suspensions over two years.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Periods in days are calendar days by `Date.toDays` ("a contar" from day `t`: met by an act on a day `≤ t + k`); years
   and months are added on the calendar (`addYears`, `addMonths`, day clamped to the month's length). Art. 21 g) counts
   business days: Monday–Friday that are not holidays (the holiday calendar is an input).
@@ -55,14 +55,19 @@ Modelling choices and readings:
   B — any suspension shorter than two years is suspendable. They differ exactly on alínea d) suspensions under 24
   months (`art83_readings_differ`).
 
-Findings:
-* `art84_free_provision_unguarded`: art. 84 (epigraph "Aplicação das sanções de suspensão e interdição definitiva")
-  subjects only «as sanções de suspensão por período superior a dois anos» to public hearing and the 2/3 majority. For
-  professionals in free provision of services, art. 79 n.º 8 turns the sanctions of n.ºs 4–6 into «interdição temporária
-  ou definitiva»: read literally, a definitive interdiction (or a temporary one over two years) can be imposed without
-  either safeguard. Depends on not reading the epigraph as normative and not extending n.ºs 1–2 by analogy.
+## Findings
+* `art84_free_provision_not_guarded_if_separate_sanction`: depends on the reading. Art. 84 n.os 1
+  and 2 require a public hearing and a two-thirds majority for «sanções de suspensão» of more than
+  two years. For professionals in free provision of services, art. 79 n.º 8 says that the
+  sanctions of n.os 4 to 6 «assumem a forma de interdição temporária ou definitiva do exercício da
+  atividade profissional». If the interdiction is another sanction, art. 84 does not name it in
+  its paragraphs, and a definitive one, or a temporary one of more than two years, can be imposed
+  without either safeguard. If it is only the form that the same suspension takes, art. 84 applies
+  and there is no gap; the words of art. 79 n.º 8 support this, and so does the epigraph of
+  art. 84, «Aplicação das sanções de suspensão e interdição definitiva do exercício da atividade
+  profissional».
 
-Notes (not findings):
+## Notes (not findings)
 * art. 70 n.º 4 says «Decorrido o prazo fixado nos termos do n.º 3», but the period is fixed under n.º 2 (n.º 3 only
   refers back to it): a drafting slip; encoded with the n.º 2 period.
 * art. 79 n.º 7 speaks of the «assembleia representativa», an organ the Order does not have (art. 23); the rule
@@ -77,9 +82,11 @@ Notes (not findings):
 * arts. 26/38: candidacies close 60 days before the election, while the convocation of the electoral assembly needs only
   30 days' notice (art. 27, not in this batch, fixes elections by the end of March).
 
-Left out: the descriptive duties of art. 21 a)–e) beyond named inputs, the formal contents of candidacies, proxies and
-convocations (Bool inputs), art. 70 n.ºs 1, 3, 5, 6 (independence of liabilities, communications), art. 76 n.ºs 1–2,
-art. 80 n.º 1 (holistic weighting). Lei 9/2009 and Lei 2/2013 are cited as inputs, not expanded.
+## Left out
+The descriptive duties of art. 21 a)–e) beyond named inputs, the formal contents of candidacies,
+proxies and convocations (Bool inputs), art. 70 n.ºs 1, 3, 5, 6 (independence of liabilities,
+communications), art. 76 n.ºs 1–2, art. 80 n.º 1 (holistic weighting). Lei 9/2009 and Lei 2/2013
+are cited as inputs, not expanded.
 -/
 
 namespace Law.Acts.Lei_159_2015.P014
@@ -547,10 +554,10 @@ def art84_guarded : Measure → Bool
 def art84_mayApply (m : Measure) (publicHearing : Bool) (yes organMembers : Nat) : Bool :=
   !art84_guarded m || (publicHearing && decide (3 * yes ≥ 2 * organMembers))
 
-/-- Finding: the same art. 79 n.º 6 conduct, sanctioned with e) 10 years, needs public hearing and 2/3 for a member,
-but becomes a definitive or long temporary interdiction for a free-provision professional, which art. 84 literally
-does not guard. -/
-theorem art84_free_provision_unguarded (n : Nat) :
+/-- With the interdiction taken as a sanction apart from the suspension, the conduct of art. 79
+n.º 6 at 10 years needs the public hearing and the 2/3 for a member, but not for a free-provision
+professional. If the interdiction is the form the suspension takes, art. 84 covers both. -/
+theorem art84_free_provision_not_guarded_if_separate_sanction (n : Nat) :
     art84_mayApply (art79_measure false false (.suspE 120)) false 0 n = false ∧
     art84_mayApply (art79_measure true true (.suspE 120)) false 0 n = true ∧
     art84_mayApply (art79_measure true false (.suspE 120)) false 0 n = true := by

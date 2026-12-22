@@ -25,7 +25,7 @@ import Law.Penal.Frames
 * art. 17 (vigor 2024-02-06): biennial evaluation report due by 30 June of the following year.
 * art. 18 (vigor 1900-01-01): effects 90 days after publication of the art. 7 n.º 3 portaria.
 
-## Modelling choices
+## Modelling choices and readings
 * Dates: `Law.Date`. "um ano a contar da data da conclusão da comunicação" is the same calendar day of
   the following year (`addYear`; a 29 February start gives a 29 February of a non-leap year, which is
   ordered correctly by `Date.key`). Day periods are consecutive days (`Date.addDays`); the 72-hour
@@ -40,14 +40,15 @@ import Law.Penal.Frames
 * Art. 13: Penal.Frames convention (1 year = 360 days); the n.º 2 aggravation doubles both limits.
 * Art. 14 n.º 2: shares in milli-percent (`scaled`), exact.
 
-## Finding
-* Art. 14 n.º 1 gives the CNPD the instruction of "processos de contra-ordenação e a respectiva
-  aplicação de coimas relativas às condutas previstas no artigo anterior". The article before is
-  art. 13 (crimes, punished with prison or fine); the contra-ordenações are in art. 12. Read
-  literally, the competence rule attaches to conduct that carries no coima and leaves the art. 12
-  contra-ordenações without a designated authority: `art14_literal_empty`,
-  `art14_literal_misses_art12`. Depends on reading "artigo anterior" literally (relative to art. 14)
-  rather than as a slip for art. 12.
+## Findings
+* Art. 14 n.º 1 (wrong reference): it gives the CNPD «a instrução dos processos de
+  contra-ordenação e a respectiva aplicação de coimas relativas às condutas previstas no artigo
+  anterior». The article before is art. 13, whose conducts «Constituem crime»; the
+  contra-ordenações are in art. 12, which n.º 1 should cite. Only the reference is claimed, not
+  that the contra-ordenações of art. 12 have no competent authority: art. 14 n.º 1 itself speaks
+  of «processos de contra-ordenação» and of «coimas», which in this law exist only in art. 12.
+  `art14_literal_empty` and `art14_literal_misses_art12` only show what the reference, taken to
+  the letter, would give.
 
 ## Notes (not findings)
 * Art. 12 n.º 1 a) punishes "a não conservação das categorias dos dados previstas no artigo 4.º",
@@ -325,13 +326,14 @@ def cnpdCompetentLiteral (c : Conduct) : Bool := c == .crimeArt13
 to the contra-ordenações of art. 12. -/
 def cnpdCompetentCorrected (c : Conduct) : Bool := c == .contraOrdenacaoArt12
 
-/-- Finding: literally, no conduct is both under the CNPD's coima competence and punished by coima. -/
+/-- To the letter of "artigo anterior", no conduct is both under the CNPD's competence and
+punished by coima. It shows that the reference is wrong. -/
 theorem art14_literal_empty (c : Conduct) :
     (cnpdCompetentLiteral c && carriesCoima c) = false := by
   cases c <;> rfl
 
-/-- Finding: literally, the art. 12 contra-ordenações have no designated authority in art. 14; the
-corrected reading covers exactly them. -/
+/-- To the letter the reference misses the contra-ordenações of art. 12; corrected, it covers
+exactly the conducts that carry a coima. -/
 theorem art14_literal_misses_art12 :
     cnpdCompetentLiteral .contraOrdenacaoArt12 = false ∧
     ∀ c, cnpdCompetentCorrected c = carriesCoima c := by
