@@ -90,7 +90,7 @@ import Law.Idades.Ages
     «cumulativamente preenchidos», among them five years of legal residence of a parent
     (`art20_vs_lei_6_2`);
   - arts. 20-A n.º 1 and 21 n.º 1 say «concede»; Lei art. 6 n.os 4 and 6 «pode conceder»
-    (`grant_mode_conflicts`);
+    (`grant_modes_differ_r20A_r21`);
   - art. 19 n.º 1 d) bars on «pena de prisão igual ou superior a três anos», for any crime;
     Lei art. 6 n.º 1 f) on «pena de prisão efetiva superior a 3 anos», for listed crimes, and n.º 14
     makes it a «presunção ilidível» (`conviction_bar_vs_lei`);
@@ -464,7 +464,7 @@ def leiGrant : Route → Option Grant
 
 /-- Not a finding: the Regulamento still makes mandatory what the Lei makes discretionary. The
 Lei prevails and LO 1/2026 art. 4 orders the adaptation of the Regulamento. -/
-theorem grant_mode_conflicts :
+theorem grant_modes_differ_r20A_r21 :
     routeGrant .r20A = .mandatory ∧ leiGrant .r20A = some .discretionary ∧
       routeGrant .r21 = .mandatory ∧ leiGrant .r21 = some .discretionary := by decide
 

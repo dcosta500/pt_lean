@@ -53,8 +53,8 @@ revoked the text.
   0,8 ha + 0,5 ha), or with equal areas up to 1 ha, is neither agrícola (s)) nor florestal (t)).
   That it also escapes the 26-B mapping duty depends on reading u) literally, as florestal or
   agrícola only.
-* `accessory_competence_conflict_p`: not a finding, because the rules are no longer in force. Art.
-  39 n.º 1 gives the ICNF the accessory sanctions «cumulativamente com as coimas previstas nas
+* `accessory_p_art39_icnf_art40_sgMAI`: not a finding, because the rules are no longer in force.
+  Art. 39 n.º 1 gives the ICNF the accessory sanctions «cumulativamente com as coimas previstas nas
   alíneas l) e p)», and art. 40 n.º 4 a) gives «das sanções acessórias» in the cases of n.º 3 a),
   which include p), to the secretário-geral do MAI. DL 82/2021 art. 80 c) revoked DL 124/2006, which
   the annex republishes, and its art. 79 n.º 4 keeps only the provisions «relativas aos deveres de
@@ -463,7 +463,7 @@ def accessoryAuthority39 (al : Alinea) : Option Entity :=
 
 /-- For p) offences, art. 39 names the ICNF and art. 40 n.º 4 a) the SG MAI. Not a finding: DL
 82/2021 art. 80 c) revoked DL 124/2006, and art. 79 n.º 4 does not keep alínea p). -/
-theorem accessory_competence_conflict_p :
+theorem accessory_p_art39_icnf_art40_sgMAI :
     accessoryAuthority39 .p = some .icnf ∧ applier .p = .sgMAI := by decide
 
 /-- For l) offences the two articles agree. -/

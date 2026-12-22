@@ -45,12 +45,13 @@ IVV / IVDP / IVM; destination of the coimas), 31 (retention of personal data), 3
   - the floor and the ceiling both bind: above 100 000 € no coima satisfies the two, and the
     infraction cannot be punished;
   - the ceiling prevails (`art17AdmissivelCap`): the only coima is then 100 000 €. No defect.
-* `art20_douro_dupla_competencia`, `art20_doig_nunca_ivv`: art. 20 n.º 3 gives the IVM the cases
-  that «respeitem aos vinhos ou produtos vitivinícolas com DO ou IG». Only the missing words are
-  claimed: n.º 2 has «dessa Região» in the same place, and n.º 3 has not. That the IVM gets every
-  DO/IG case of the country, or that the Douro ones have two competent bodies, is not claimed: n.º 1
-  has the general rule (IVV), n.º 2 the Douro (IVDP), and n.º 3 is its parallel for the Região
-  Autónoma da Madeira. With the words, each case has one competent body (`art20_corrigido_unico`).
+* `art20_literal_douro_doig_ivdp_e_ivm`, `art20_literal_doig_sem_ivv`: art. 20 n.º 3 gives the IVM
+  the cases that «respeitem aos vinhos ou produtos vitivinícolas com DO ou IG». Only the missing
+  words are claimed: n.º 2 has «dessa Região» in the same place, and n.º 3 has not. That the IVM
+  gets every DO/IG case of the country, or that the Douro ones have two competent bodies, is not
+  claimed: n.º 1 has the general rule (IVV), n.º 2 the Douro (IVDP), and n.º 3 is its parallel for
+  the Região Autónoma da Madeira. With the words, each case has one competent body
+  (`art20_corrigido_unico`).
 
 ## Notes
 * Art. 4 n.º 3 sends attempt and negligence to the RJCE; the RJCE rules (e.g. any reduction for
@@ -281,11 +282,11 @@ def coerente (c : Caso20) : Bool :=
 
 /-- Finding (missing words only): without «dessa Região» in n.º 3, a Douro DO/IG case would go to
 both IVDP and IVM. That it does is not claimed: n.º 3 is the parallel of n.º 2 for Madeira. -/
-theorem art20_douro_dupla_competencia :
+theorem art20_literal_douro_doig_ivdp_e_ivm :
     competentesLiteral ⟨true, false, true, true, false⟩ = [.IVDP, .IVM] := by decide
 
 /-- The same missing words: without them the IVV would never be competent for a DO/IG wine. -/
-theorem art20_doig_nunca_ivv (c : Caso20) (h : c.vinhoDOIG = true) :
+theorem art20_literal_doig_sem_ivv (c : Caso20) (h : c.vinhoDOIG = true) :
     Entidade.IVV ∉ competentesLiteral c := by
   cases c with
   | mk a b d e f => cases a <;> cases b <;> cases e <;> cases f <;> simp_all [competentesLiteral]

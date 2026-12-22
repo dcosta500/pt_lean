@@ -44,17 +44,18 @@ import Law.Common
   ao abrigo do disposto no n.º 4 do artigo 6.º", but the opening is in art. 6 n.º 3; art. 6 n.º 4 is
   the deduction of excess. The defect is only the wrong reference: the 20 December closure and the
   imputation apply to the openings of n.º 3 (`closure_intended_applies`).
-  `closure_literal_never_applies` and `imputation_literal_never_applies` show only where the number
+  `closedFrom20Dec_cited4_eq_false` and `imputedNextYear_cited4_eq_zero` show only where the number
   4 would lead if taken to the letter.
 * Portaria 237/2022 art. 3 n.º 4 takes from vessels "licenciadas ao abrigo das alíneas b) e c) do
   n.º 2" "a quota total inicial que lhes foi atribuída" and the authorisation for directed fishing;
   but by n.º 3 those vessels hold no quota and may only take by-catch. The defect is the reference
-  to vessels without a quota (`south_forfeiture_literal_void`).
+  to vessels without a quota (`forfeitsSouthLiteral_eq_false`).
 * Portaria 318-A/2023 art. 6 n.º 3: the fallback "na ausência de tal confirmação, antes de decorrido
   o prazo de 48 horas após a confirmação da receção" counts the 48 hours from the very confirmation
   whose absence makes them run. The defect is only the start of the period, which the text states
-  wrongly; the DR publication is not barred for ever. `joue_fallback_literal_void` shows only that
-  the period, as written, has no start.
+  wrongly; the DR publication is not barred for ever.
+  `drMayPublishLiteral_eq_false_without_confirmation` shows only that the period, as written, has no
+  start.
 
 ## Notes
 * Portaria 36/2021 art. 4: for 'Escudo de São Tomé' and 'Vhils' the proof-coin ceiling exhausts the issue limit
@@ -378,7 +379,7 @@ def forfeitsSouthLiteral (c : SouthCat) (recs : Nat → YearRecord) (y : Nat) : 
   (c == .n2b || c == .n2c) && holdsSouthQuota c && threeMisses recs y
 
 /-- Finding (wrong reference): the vessels that n.º 4 names hold no quota to lose, by n.º 3. -/
-theorem south_forfeiture_literal_void (c : SouthCat) (recs : Nat → YearRecord) (y : Nat) :
+theorem forfeitsSouthLiteral_eq_false (c : SouthCat) (recs : Nat → YearRecord) (y : Nat) :
     forfeitsSouthLiteral c recs y = false := by
   cases c <;> simp [forfeitsSouthLiteral, holdsSouthQuota]
 
@@ -478,7 +479,7 @@ def imputedNextYear (cited : Nat) (openedUnder : Option Nat) (joint : Bool)
 /-- Finding (wrong reference): with the number 4 taken to the letter (cited = 4), no opening would
 lead to the 20 December closure. An illustration: the closure applies to the openings of art. 6 n.º
 3. -/
-theorem closure_literal_never_applies (o : Option Nat) (y : Nat) (d : Date) :
+theorem closedFrom20Dec_cited4_eq_false (o : Option Nat) (y : Nat) (d : Date) :
     closedFrom20Dec 4 o y d = false := by
   cases o with
   | none => rfl
@@ -488,7 +489,7 @@ theorem closure_literal_never_applies (o : Option Nat) (y : Nat) (d : Date) :
 
 /-- The same wrong reference in art. 9 n.º 4: with cited = 4 nothing would be charged to the next
 year. An illustration: the imputation applies to the openings of art. 6 n.º 3. -/
-theorem imputation_literal_never_applies (o : Option Nat) (j : Bool) (a b c d e : Nat) :
+theorem imputedNextYear_cited4_eq_zero (o : Option Nat) (j : Bool) (a b c d e : Nat) :
     imputedNextYear 4 o j a b c d e = 0 := by
   cases o with
   | none => rfl
@@ -657,7 +658,8 @@ def drMayPublishAnchored (joue : Bool) (confirmation : Option Nat) (anchor t : N
 
 /-- Finding (start of the period): without confirmation, the 48 hours as written have no start. It
 does not mean that the DR publication can never occur. -/
-theorem joue_fallback_literal_void (t : Nat) : drMayPublishLiteral true none t = false := rfl
+theorem drMayPublishLiteral_eq_false_without_confirmation (t : Nat) :
+    drMayPublishLiteral true none t = false := rfl
 
 theorem joue_readings_differ : drMayPublishLiteral true none 100 = false ∧
     drMayPublishAnchored true none 0 100 = true := by decide

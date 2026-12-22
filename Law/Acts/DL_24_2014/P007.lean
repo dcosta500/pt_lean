@@ -38,7 +38,7 @@ import Law.Prazos.Counting
   `extendedEndAlt` reads n.º 2 as not triggered. `late_info_in_initial_window_readings` shows they differ.
   Noted, not claimed as a finding (reading B is the natural one; the text does not state it).
 * 11 n.º 3: "enviada antes do termo" is read as sent on or before the last day of the period.
-* 12 n.º 4 vs n.º 6: see `lawful_retention_still_doubles` in the notes.
+* 12 n.º 4 vs n.º 6: see `amountOwed_double_ignores_retention` in the notes.
 * 15 n.º 2-3: proportional amount = total price x provided / contracted (floor); n.º 4: market value of what was
   provided when the price is "excessivo" (a `Bool`).
 * 26 n.º 2 "até oito dias antes": literally 8 days; under CC 279 d) "8 dias" may be read as one week
@@ -51,8 +51,8 @@ import Law.Prazos.Counting
 None.
 
 ## Notes (not findings)
-* `lawful_retention_still_doubles`: `amountOwed` gives the double of n.º 6 for every refund after
-  day 14, also when the supplier retains it under n.º 4. It was listed as a finding and is
+* `amountOwed_double_ignores_retention`: `amountOwed` gives the double of n.º 6 for every refund
+  after day 14, also when the supplier retains it under n.º 4. It was listed as a finding and is
   withdrawn, because the double is due only for «O incumprimento da obrigação de reembolso dentro do
   prazo previsto no n.º 1», and what the article allows is no breach: n.º 4 permits «a retenção do
   reembolso enquanto os bens não forem recebidos ou enquanto o consumidor não apresentar prova da
@@ -259,7 +259,7 @@ def returnDeadline (communicated : Nat) (supplierCollects : Bool) : Option Nat :
 shows that `amountOwed` does not deduct it: the consumer returns on the last day of art. 13 n.º 1,
 the goods arrive three days later, the supplier refunds on receipt, and the function gives the
 double. -/
-theorem lawful_retention_still_doubles (paid : Cents) (hp : 0 < paid) (day : Nat) :
+theorem amountOwed_double_ignores_retention (paid : Cents) (hp : 0 < paid) (day : Nat) :
     returnDeadline day false = some (day + 14) ∧
     retentionAllowed false false false = true ∧
     amountOwed paid day (day + 14 + 3) = 2 * paid ∧ 2 * paid ≠ paid := by

@@ -61,9 +61,9 @@ positive base (`cativo2023_le_2022`, `cativo2023_lt_2022`).
 * Art. 41 n.º 2 puts two other vehicles under two rules, and in both one of them is the special
   rule. Vehicles of n.º 1 e) (cooperation projects) fall under n.º 2 a), but n.º 14 says that those
   of partner countries «ficam dispensadas do disposto nos n.os 1 e 2»
-  (`n41_conflito_cooperacao_n14`). A 100 % electric vehicle of the Lei de Programação Militar falls
-  under n.º 2 b) and c), and c), written for the vehicles of n.º 1 f), prevails
-  (`n41_conflito_eletrico_lpm`).
+  (`n41_cooperacao_n14_dispensa_afasta_minimo`). A 100 % electric vehicle of the Lei de Programação
+  Militar falls under n.º 2 b) and c), and c), written for the vehicles of n.º 1 f), prevails
+  (`n41_eletrico_lpm_consta_de_b_e_c`).
 
 ## Findings
 * `n41_conflito_alinea_c`: depends on the reading. Art. 41 n.º 2 a) covers the vehicles of
@@ -732,13 +732,13 @@ theorem n41_conflito_alinea_c :
 
 /-- Cooperation vehicles of n.º 1 e) have a minimum of one in n.º 2 a), and n.º 14, the special
 rule, dispenses them from n.º 2 altogether. Not a finding. -/
-theorem n41_conflito_cooperacao_n14 :
+theorem n41_cooperacao_n14_dispensa_afasta_minimo :
     minimosAbate41 { n1e := true, n14 := true } = [1] ∧
     abateMinimo41 { n1e := true, n14 := true } false = 0 := by decide
 
 /-- A 100 % electric vehicle of the Lei de Programação Militar is in n.º 2 b) («é abatido um
 veículo») and in n.º 2 c), the special rule, which requires no scrapping. Not a finding. -/
-theorem n41_conflito_eletrico_lpm :
+theorem n41_eletrico_lpm_consta_de_b_e_c :
     minimosAbate41 { n1f := true, eletrico100 := true } = [1, 0] := by decide
 
 /-- The adopted minimum never exceeds the default two. -/
