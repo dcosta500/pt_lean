@@ -42,8 +42,8 @@ expropriations, design and construction, widening)
 * Base XXXII: works only after approval of the execution project and of the specifications (tacit after 30 days).
 * Base XXXIII: recovery plan within the period set by the IEP, never over 15 working days; IEP answer within 15
   working days; rebalancing for delays imputable to the Concedente.
-* Base XXXIV (widening): one more lane per direction by two years after the year in which the TMDA reaches 3 500
-  (four-lane lanços) or 60 000 (six-lane lanços).
+* Base XXXIV (widening): one more lane per direction by two years after the year in which the TMDA
+  reaches 3 500 (four-lane lanços; as printed, see Findings) or 60 000 (six-lane lanços).
 
 ## Modelling choices and readings
 * Day periods are day indices (`Nat`); working-day periods are counts of working days elapsed (the calendar is an

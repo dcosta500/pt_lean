@@ -38,7 +38,7 @@ import Law.Prazos.Counting
   `extendedEndAlt` reads n.º 2 as not triggered. `late_info_in_initial_window_readings` shows they differ.
   Noted, not claimed as a finding (reading B is the natural one; the text does not state it).
 * 11 n.º 3: "enviada antes do termo" is read as sent on or before the last day of the period.
-* 12 n.º 4 vs n.º 6: see the finding.
+* 12 n.º 4 vs n.º 6: see `lawful_retention_still_doubles` in the notes.
 * 15 n.º 2-3: proportional amount = total price x provided / contracted (floor); n.º 4: market value of what was
   provided when the price is "excessivo" (a `Bool`).
 * 26 n.º 2 "até oito dias antes": literally 8 days; under CC 279 d) "8 dias" may be read as one week

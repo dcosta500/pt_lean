@@ -59,11 +59,11 @@ None.
   fit art. 263 n.º 1 a) (3 years as segundo-sargento, promotion to primeiro) and b) (5 years as
   primeiro-sargento, promotion to ajudante) exactly; the theorem checks that correspondence.
   Withdrawn as a finding: this Estatuto is no longer in force, save that DL 90/2015 art. 14 keeps
-  the minimum times of arts. 217 and 263 and 287 n.º 1 a) «até que o militar seja promovido ao
-  posto imediato». DL 90/2015 art. 23 a) revoked «O Decreto-Lei n.º 236/99, de 25 de junho, com
-  exceção dos n.os 1 a 3 e 5 do seu artigo 9.º-A e dos seus artigos 11.º a 14.º, 16.º e 18.º a
-  28.º […]», which are articles of the decree and not of the Estatuto annexed to it. The DRE base
-  still shows it as in force.
+  the minimum times of arts. 217 and 263 and art. 287 n.º 1 a) «até que o militar seja promovido
+  ao posto imediato». Art. 274, which has the wrong references, is not among them. DL 90/2015 art.
+  23 a) revoked «O Decreto-Lei n.º 236/99, de 25 de junho, com exceção dos n.os 1 a 3 e 5 do seu
+  artigo 9.º-A e dos seus artigos 11.º a 14.º, 16.º e 18.º a 28.º […]», which are articles of the
+  decree and not of the Estatuto annexed to it. The DRE base still shows it as in force.
 
 ## Other theorems
 `global_chefe_binds`, `global_mor_binds` (263 n.º 2 is a real constraint), `idade_limite_*` (265, 289),

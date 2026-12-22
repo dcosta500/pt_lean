@@ -78,7 +78,7 @@ import Law.Common
   is, 4,2 trillion euros; the word «milhões» is one too many. Only the writing error is claimed, not
   that the cap binds nobody, which holds only to the letter. DL 105/2026, used in the module for
   comparison, is not in the database, so the comparison is not confirmed. The act implements the
-  2024 budget.
+  2024 budget (art. 1).
 
 ## Left out
 * Pure organisational content: 106 n.º 8-10, 108 n.º 3-4, 114 n.º 4, 6-7 (contents of the analysis, ESTAMO opinion),

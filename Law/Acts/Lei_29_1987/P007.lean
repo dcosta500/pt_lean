@@ -23,8 +23,7 @@ import Law.Common
   (an amount already in whole euros is kept). The 80 % of n.º 3 and the 30 % / 20 % of n.º 4 are kept exact
   (units of 10⁻⁵ cent): the statute does not say how to round them.
 * 7 n.º 1 b): 50 % «do valor de base da remuneração», i.e. of the monthly remuneration of the official's
-  office under art. 6 n.º 2-3; the treatment of the subsidies and representation expenses in that case is
-  left out (the text does not say). 7 n.º 1 d) is modelled as a flag that other remuneration cannot be
+  office under art. 6 n.º 2-3. 7 n.º 1 d) is modelled as a flag that other remuneration cannot be
   cumulated. 7 n.º 2 (copyright income is not accumulation) is applied before classifying.
 * 4 n.º 2 d): relatives are given by the kind of tie (spouse, economia comum, straight line kinship/affinity,
   collateral of degree k); only collateral up to the 2nd degree is covered.
@@ -44,12 +43,12 @@ import Law.Common
 * 10 n.º 1 grants senhas to every local elected official not in permanência / meio tempo, but n.º 2 fixes the
   amount only for municipal assembly members and vereadores (`senhaRate` returns `none` for parish bodies);
   other provisions outside this batch may fill it (not read).
-* 16 n.º 1 (model to be approved within 60 days of publication in 1987) is a spent instruction, not modelled.
 * 6 n.º 2 b) leaves no gap or overlap: `presidentIndex` is total and monotone in voters.
 
 ## Left out
-Art. 7 n.º 1 b), the subsidies and representation expenses (the text does not say); art. 16 n.º 1
-(spent instruction).
+Art. 7 n.º 1 b), the treatment of the subsidies and representation expenses in that case (the text
+does not say); art. 7 n.º 3 (what counts for the salary of the option); art. 16 n.º 1 (model of the
+card, to be approved within 60 days of publication in 1987: a spent instruction).
 -/
 
 namespace Law.Acts.Lei_29_1987.P007

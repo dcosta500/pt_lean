@@ -46,7 +46,8 @@ Triaged: none.
   is not claimed: the «perfil interanual homogéneo» shows that the limit is a deviation of 20 % from
   the average (each year ≤ 120 % of it), which a real charge can meet
   (`n47c_leituraB_satisfazivel`). `n47_isencao_nunca_aplica` only computes the words as written. The
-  act implements the 2022 budget (art. 1), so the rule no longer has effects.
+  act implements the 2022 budget (art. 1) and has effects only «até à entrada em vigor do
+  decreto-lei de execução orçamental para 2023» (art. 167 n.º 1), so the rule no longer has them.
 
 ## Notes (not findings)
 * Art. 47 n.º 2 adds rubric 02.01.11 «à alínea a) do número anterior», but the rubric list is in alínea e) i); we

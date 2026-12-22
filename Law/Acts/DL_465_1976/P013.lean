@@ -44,7 +44,7 @@ Triaged: none.
 ## Findings
 * Art. 63 n.º 2 and art. 67 n.º 1: depends on the reading. By art. 63 n.º 2, all the instalments of
   an improvement loan fall due only «Decorridos seis meses, a contar do vencimento, sem que seja
-  efectuado o pagamento». By art. 67 n.º 1, if the members «faltarem a qualquer das obrigações
+  efectuado o pagamento». By art. 67 n.º 1, if the beneficiaries «faltarem a qualquer das obrigações
   estabelecidas nos presentes estatutos ou no contrato respectivo», the contract is rescinded and
   «vencidas imediatamente todas as quantias em dívida». No number says which one prevails.
   - The late payment of an instalment of art. 62 n.º 2 is one of those breaches: every missed

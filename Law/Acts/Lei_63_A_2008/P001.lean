@@ -36,18 +36,20 @@ Art. 21 (revision clause) is triaged, see `results/triage/Lei_63_A_2008_001.json
   the shares the State itself takes up and n.º 11 about shares placed with shareholders or the public; the definitions
   encode each paragraph on its own terms and `art4_n4_n11_literal_tension` shows the literal overlap (not a finding).
 
-## Findings (dangling cross-references; they depend on reading the target as the evidently meant provision)
+## Findings
+Wrong cross-references. In f) and in art. 16-D n.º 6 the finding depends on reading the target as
+the evidently meant provision; in e) it does not, because the alínea itself describes the conduct.
 * `art25B_e_cites_power_not_duty`: art. 25-B n.º 1 e) punishes "a violação do dever de praticar todos os atos necessários
   [...] determinadas nos termos [...] do n.º 5 do artigo 16.º-C"; the duty is in n.º 6 of art. 16-C (n.º 5 is the Minister's
-  powers, addressed to the Minister). Only the reference is wrong: e) itself describes the conduct,
-  in the words of n.º 6, which are also those of art. 8-E n.º 4, the other paragraph that it cites.
+  powers, addressed to the Minister). Only the reference is wrong: e) describes the conduct in the
+  words of n.º 6, which are also those of art. 8-E n.º 4, the other paragraph that it cites.
 * `art25B_f_cites_liability_not_cooperation`: art. 25-B n.º 1 f) punishes the breach of "dever de prestação de informações ou
   de colaboração nos termos do disposto no n.º 7 do artigo 16.º-D"; that duty is n.º 6; n.º 7 limits liability.
 * `art16D_n6_cites_no_assembly_rule`: art. 16-D n.º 6 binds those who "tenham cessado funções nos termos do disposto nos n.os 2
   e 5"; cessation is in n.º 3 (and n.º 5 for top management); n.º 2 says no shareholders' resolution is needed.
 In f) and in art. 16-D n.º 6 the offence/duty still exists under the evident reading; the point is
 that the written reference does not reach it, which matters for a coima (strict construction of
-contraordenações). In e) the alínea itself describes the conduct, so only the reference is wrong.
+contraordenações).
 
 ## Left out
 Art. 4 n.º 12 intermediary and the commission of n.º 11 (set by the Minister); art. 8-B n.º 4 (burden sharing is a

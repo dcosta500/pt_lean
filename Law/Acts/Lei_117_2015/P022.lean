@@ -43,7 +43,10 @@ import Law.Profissoes.Ordens
   três em três anos, para eleger a mesa da assembleia da sub-região e os membros do conselho
   médico», while art. 12 fixes «O mandato dos titulares dos órgãos eleitos é de quatro anos» and
   art. 32 has the regional assembly elect «de quatro em quatro anos». In anexo III, the original
-  text, the three articles say three years. The amending act, Lei 9/2024, is not in the DB.
+  text, the three articles say three years. The amending act, Lei 9/2024, is not in the DB, but the
+  DB gives art. 23 as amended by its art. 2: n.º 3 lost «publicado em jornal diário da região» and
+  n.º 1 kept the three years. That the amendment went through art. 23 and left n.º 1 as it was
+  favours the second reading.
   - Art. 23 n.º 1 kept a period that the 2024 amendment forgot to adjust when it took arts. 12 and
     32 to four years. Each ordinary sub-regional election falls one year before the end of the
     mandate it renews, so either the mandates of the mesa and the conselho sub-regional last three

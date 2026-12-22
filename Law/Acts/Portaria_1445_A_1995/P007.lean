@@ -22,8 +22,8 @@ Subsecção III: 110, 112, 113 (calças 2-F, 3-F, 3-F-G), 117 (camisa 2-F-G).
   musicians) or (praças in SEN). Art. 103 n.º 4 "sargentos e praças da classe dos músicos": read as all sargentos plus musician
   praças; the other reading (musician sargentos and praças only) is `intendedFor103'` and `reading103_differ` gives a case.
 * Art. 91 n.º 4: only non-QP are required to have the shoulder loops; for QP the text is silent (`none`).
-* Art. 41 n.º 2: the numbers as printed give an empty band. Art. 103 n.º 3 g) has a misprint (see
-  findings).
+* Art. 41 n.º 2 and art. 103 n.º 3 g) have a misprint each: the numbers as printed give an empty
+  band (see Findings).
 * Art. 49 (towel 0,120 by 0,060 m), 42, 43, 45, 46 and 50 (materials and colours only) are not encoded; 47 and 48 are encoded.
 
 ## Findings
