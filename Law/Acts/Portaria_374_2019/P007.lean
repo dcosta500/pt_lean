@@ -39,15 +39,23 @@ is repaid as a monthly deduction from the rent.
   Bool input in both arts. 14 and 15.
 * Art. 18 h) "período superior a mais de um ano" and k) "superior a um mês" are compared on calendar months
   (`shiftMonths`, no day clamping — the key comparison still orders correctly).
+* `resolutionGround` takes art. 18 n.º 1 f) to the letter (see the finding).
 * Judgment calls (imputability, "violação reiterada e grave", force majeure, authorisations) are Bool inputs.
 
-## Finding
-* Art. 18 n.º 1 f): «Que após o prazo de seis meses e, daí, até ao final da vigência do contrato, o imóvel
-  apresente as características decorrentes ao cumprimento das especificações técnicas previstas no n.º 1 do artigo
-  anterior». Read literally, the ground for resolution is that the dwelling *does* show the characteristics that
-  result from complying with the technical specifications (art. 17 n.º 1, anexo iv): a tenant who has done the
-  works correctly can be evicted, while a defaulting tenant cannot be on this ground. The evident intent
-  ("não apresente") is the opposite. `ground_f_literal_hits_compliant_tenant`, `ground_f_readings_differ`.
+## Findings
+* Art. 18 n.º 1 f) (depends on the reading): «Que após o prazo de seis meses e, daí, até ao final
+  da vigência do contrato, o imóvel apresente as características decorrentes ao cumprimento das
+  especificações técnicas previstas no n.º 1 do artigo anterior». To the letter, the ground for
+  resolution is that the dwelling *does* show the characteristics that result from complying with
+  the technical specifications (art. 17 n.º 1, anexo iv): it would reach a tenant who has done the
+  works correctly and not one who has not (`ground_f_literal_hits_compliant_tenant`). In the other
+  reading a «não» is missing («não apresente»), and the defect disappears: the ground reaches only
+  the tenant who has not complied. N.º 4 supports this reading, because the notice of resolution
+  must state «a obrigação incumprida», and a tenant who complied has none, so that tenant cannot be
+  evicted under f). After six months the two readings are exact opposites
+  (`ground_f_readings_differ`). The wording of art. 18 in the DB is the one given by Portaria
+  29/2024, which is not in the DB as an act: whether the «não» is missing there too remains to be
+  checked.
 
 ## Notes (not findings)
 * Art. 13 n.º 2: the floor is max(150 €, monthly amortisation) and the ceiling is the IAS. If the SSGNR loan
@@ -442,8 +450,9 @@ def compliantTenant : ResolutionFacts :=
     nonUseExcused := false, infoNotGiven := false, workingDaysSinceNotice := 0, forbiddenWorks := false,
     outsiderSince := none, outsiderAuthorised := false, assignment := false }
 
-/-- Finding: read literally, art. 18 n.º 1 f) gives a ground to resolve the lease of a tenant who has fully
-complied, for a titular beneficiary or not. -/
+/-- Finding, taking art. 18 n.º 1 f) to the letter: it gives a ground to resolve the lease of a
+tenant who has fully complied, for a titular beneficiary or not. With «não apresente» it does not.
+-/
 theorem ground_f_literal_hits_compliant_tenant (titular : Bool) :
     resolutionGround titular compliantTenant = true := by
   cases titular <;> decide

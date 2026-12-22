@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Portaria 79/2022 (livestock effluents and other animal by-products) — arts. 13, 14, 16, 18, 19, 20, 21, 28
 
-Formalized:
+## Articles formalized
 * art. 13 — situations in which agricultural spreading (valorização agrícola) of livestock effluents is prohibited;
 * art. 14 — conditions on spreading: regime precedence (n.º 1), DGAV prior authorisation (n.º 3), incorporation
   deadlines (n.º 4 b)–d), n.º 5), buffer strips and protection radii (n.º 4 e)), safety interval (n.º 6), temporary
@@ -14,20 +14,18 @@ Formalized:
 * art. 20, 21 — cumulative requirements for intra-EU trade / import, third-country import ban and its exception;
 * art. 28 — 90-day adaptation period for pending Portaria 631/2009 processes.
 
+## Modelling choices and readings
 Units: lengths in decimetres (plain `Nat`), so 2,5 m = 25; durations in hours or days as named; probabilities in
 milli-percent (`Rate`, 15 % = 15000); areas in m² (1 ha = 10 000 m²). Judgment facts ("agronomicamente
 justificável", "dias ventosos", "tecnicamente adequadas") are `Bool` inputs.
 
-Readings and notes:
 * art. 13 a): the 8-day window counts the planned date as day 0 ("inclusive"), i.e. offsets 0..7.
 * art. 13 c)/d): the interdiction band is 100 m unless the plan/programme regulation fixes a wider band; a
   narrower plan value cannot reduce it (`reservoirBand_ge_100m`).
-* art. 14 n.º 4 e) i): the subalíneas overlap. A parcel with IQFP > 1 armed in terraces falls both under b)/d)
-  (2,5 m / 5 m) and under e)/f) (10 m / 15 m). We give both readings: `bufferSpecial` (b)/d) as exception for
-  terraces) and `bufferCumulative` (every applicable minimum applies, so the largest). They differ
-  (`buffer_readings_differ`), and under the cumulative reading b)/d) never decide anything
-  (`cumulative_ignores_terraces`). This is the finding below. The DB text writes "2.5 m" in a) and "2,5 m" in b):
-  a typographical artefact, read as 2,5 m in both.
+* art. 14 n.º 4 e) i): two readings of the buffer table are kept, `bufferSpecial` and
+  `bufferCumulative` (see the finding). `terraced_iqfp4_buffer_gap_if_special` is a consequence of
+  the first, not a finding. The DB text writes "2.5 m" in a) and "2,5 m" in b): a typographical
+  artefact, read as 2,5 m in both.
 * art. 14 n.º 6 (three weeks) and art. 19 n.º 1 a) / n.º 2 (21 days) coincide (`safety_intervals_agree`).
 * art. 16: the e-GAS deadlines run in consecutive days from receipt of the consignment (n.º 3 b), n.º 4 c)); the
   n.º 5 confirmation period has no stated trigger: we take the transport date. The destinatário's 10 days fit inside
@@ -40,11 +38,20 @@ Readings and notes:
 * art. 28: the text does not say how the 90 days are counted; we use consecutive days (the unit used elsewhere in
   this portaria) from a start date given as a parameter (the portaria's entry into force).
 
-Finding:
-* art. 14 n.º 4 e) i): overlap between b)/d) and e)/f) for terraced parcels with IQFP 2–5 — theorems
-  `buffer_readings_differ`, `cumulative_ignores_terraces`, `terraced_iqfp4_buffer_gap`.
+## Findings
+* `buffer_readings_differ`, `cumulative_ignores_terraces` (art. 14 n.º 4 e) i); depends on the
+  reading): a parcel with IQFP above 1 «quando armadas em socalcos ou terraços» falls under b) or
+  d) (2,5 m or 5 m), and its IQFP also places it under e) or f) (10 m or 15 m). First reading:
+  every minimum that matches applies (`bufferCumulative`). Then the largest decides and b) and d)
+  never decide anything for those parcels. Second reading: b) and d) are the special rule for
+  terraces and várzeas (`bufferSpecial`), and e) and f) are for the other parcels. Then there is no
+  overlap. Art. 13 e) supports the second reading, since it makes the same exception to the
+  prohibition for an IQFP of 4 or more: «exceto em parcelas armadas em socalcos ou terraços e nas
+  áreas integradas em várzeas destas parcelas». No provision was found that chooses between the
+  two.
 
-Left out: content of e-GAS (art. 16 n.º 1 b)), PGEP elements (art. 18 n.º 2), labelling (art. 19 n.º 1 b)),
+## Left out
+Content of e-GAS (art. 16 n.º 1 b)), PGEP elements (art. 18 n.º 2), labelling (art. 19 n.º 1 b)),
 irrigation design (art. 14 n.º 7) and references to EU regulations, all non-computable.
 -/
 
@@ -233,9 +240,10 @@ theorem cumulative_ignores_terraces (a i : Nat) (h : 1 < i) :
   congr 1
   omega
 
-/-- Combined with art. 13 e) (terraced IQFP ≥ 4 parcels are not prohibited), the special reading gives such a
-parcel a 2,5 m buffer where an identical non-terraced parcel would need 15 m (and be prohibited by art. 13 e)). -/
-theorem terraced_iqfp4_buffer_gap :
+/-- Not a finding. With art. 13 e) (terraced IQFP ≥ 4 parcels are not prohibited), the special
+reading gives such a parcel a 2,5 m buffer where an identical non-terraced parcel would need 15 m
+(and be prohibited by art. 13 e)). -/
+theorem terraced_iqfp4_buffer_gap_if_special :
     bufferSpecial 10000 4 true = some 25 ∧ bufferSpecial 10000 4 false = some 150 := by decide
 
 /-- The special reading never exceeds the cumulative one. -/

@@ -3,12 +3,13 @@ import Law.Common
 /-!
 # Portaria 419-A/2009 (Regulamento das Custas Processuais, implementing rules), batch 007
 
-Articles formalized: 7 (conta), 11 (custas of minors), 17 (electronic payment), 20 (DUC issue),
+## Articles formalized
+7 (conta), 11 (custas of minors), 17 (electronic payment), 20 (DUC issue),
 22 (proof of payment), 23 (errors in DUC payment), 26 (taxa sancionatória excepcional), 28 (voluntary
 payment of the conta), 33 (reclamação da nota justificativa), 36 (IGFIJ revenue), 38 (small amounts),
 40 (payments by transfer), 41 (payment by cheque). Nothing triaged.
 
-Modelling choices:
+## Modelling choices
 * Money in cents, the UC is a parameter `uc : Cents`. "superior a 10 UC" is `amount > 10 * uc`, "inferior a
   1/4 UC" is `4 * amount < uc`, "inferior a 1/10 de UC" is `10 * amount < uc` (exact, no rounding).
 * Procedural periods in days are day offsets from the trigger (`Date.addDays`); the general rules on
@@ -27,14 +28,18 @@ Modelling choices:
   any recipient above 10 UC). `art40_readings_differ` shows the conjunctive reading gives a different result.
 * Art. 41 n.º 3 «até ao prazo de cinco anos» gives no start; we count five years from the loss of validity.
 
-Finding:
-* Art. 28 n.º 1 a) / b): a) covers a resident «numa das ilhas das Regiões Autónomas» when «naquele ou nestas
-  correr o processo» (plural, any of the islands), while b) covers a resident of an island whose process runs
-  «noutra ilha» with 15 days. A resident of one island with the process on another island matches both,
-  with 5 vs 15 days (`art28_ab_overlap`, `art28_readings_differ_iff`). Specialty of b) resolves it in favour of
-  15 days, which is the reading used in `dilacao`.
+## Findings
+* `art28_ab_overlap_if_any_island`, `art28_readings_differ_iff` (art. 28 n.º 1 a) and b); depends
+  on the reading): a) gives 5 days to a resident «no continente ou numa das ilhas das Regiões
+  Autónomas» when «naquele ou nestas correr o processo». First reading: «nestas» is any of the
+  islands. Then a resident of one island whose process runs on another matches both a) and b),
+  which gives 15 days when «o processo correr noutra ilha». Second reading: the process runs in the
+  place of residence, on the mainland or on that island. Then the two do not overlap. In both
+  readings the answer is 15 days, because b) names the exact case; `dilacao` applies that. The
+  Código de Processo Civil (Lei 41/2013, anexo) has the same rule for service, in art. 245 n.º 2:
+  «correndo a ação no continente ou em outra ilha, ou vice-versa, a dilação é de 15 dias».
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 17 n.º 4 lets acts/papéis avulsos below 1/4 UC be paid in cash at court, while n.º 2 makes every payment
   by a legal person electronic; for a legal person paying a small avulso both apply (`art17_n2_n4_overlap`);
   n.º 4 is the specific rule and only permissive.
@@ -45,6 +50,11 @@ Notes (not findings):
   a) / b); harmless.
 * Art. 20 limits issue to 3 DUC per person without a time window; modelled as a count of DUC already issued
   to that person on that request.
+
+## Left out
+Art. 7 n.º 2 (order of payments, by reference to RCP art. 34 n.º 2), art. 22 n.ºs 2 and 4
+(indication and registration of the DUC), art. 33 n.º 4 (subsidiary application of RCP art. 31) and
+the general rules on suspension of procedural periods.
 -/
 
 namespace Law.Acts.Portaria_419_A_2009.P007
@@ -196,7 +206,7 @@ def dilacao (r : Residence) (v : Venue) : Nat :=
   | .abroad => 30
   | _ => if caseB r v then 15 else 5
 
-/-- The literal reading where a) wins whenever it matches. -/
+/-- The reading of «nestas» as any island, with a) winning whenever it matches. -/
 def dilacaoAFirst (r : Residence) (v : Venue) : Nat :=
   match r with
   | .abroad => 30
@@ -229,8 +239,9 @@ def paymentDeadline (trig : AccountTrigger) (art15aPublic : Bool) (r : Residence
   if art15aPublic then lastDayOfMonthAfter trig.date 1
   else trig.date.addDays (prazoVoluntario r v)
 
-/-- Finding: a resident of one island whose process runs on another island matches both a) and b). -/
-theorem art28_ab_overlap (i j : Nat) (h : i ≠ j) :
+/-- Finding, if «nestas» is any island (`caseA`): a resident of one island whose process runs on
+another island matches both a) and b). -/
+theorem art28_ab_overlap_if_any_island (i j : Nat) (h : i ≠ j) :
     caseA (.island i) (.island j) = true ∧ caseB (.island i) (.island j) = true := by
   simp [caseA, caseB, h]
 

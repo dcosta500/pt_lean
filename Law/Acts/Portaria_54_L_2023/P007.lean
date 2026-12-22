@@ -39,16 +39,19 @@ import Law.Prazos.Counting
   is read as a relative fall (`reconversionRel`); the percentage-point reading
   (`reconversionPts`) is also given and `art34_readings_differ` shows they differ.
 
-## Finding
-* `art20_base_empty`: art. 20 n.º 3 applies the reduction to "montantes totais dos apoios
-  previstos no n.º 2 do artigo 19.º com exceção do apoio previsto na alínea h)", but art. 19 n.º 2
-  is "(Revogado.)" in the version in force from 2026-01-01 (art. 20 is the 2023-10-14 version).
-  Read literally, the reduction base is empty, so the sanction for not declaring every parcel in the
-  PU (art. 20 n.ºs 1, 3–4) reduces nothing. `art20_vs_art31` shows that art. 31 n.º 3, amended in
-  the same 2026 revision, instead uses "apoios das intervenções incluídas no PU", so the two
-  sanctions for the same omission now have different bases.
+## Findings
+* `art20_reference_finds_no_alinea`: art. 20 n.º 3 applies the reduction to the «montantes totais
+  dos apoios previstos no n.º 2 do artigo 19.º com exceção do apoio previsto na alínea h)», but
+  art. 19 n.º 2 is «(Revogado.)» in the version in force from 2026-01-01 (art. 20 is the 2023-10-14
+  version). The reference is to a revoked number. The reduction itself stays: art. 20 n.º 4 still
+  says «A redução é aplicada quando a superfície não declarada seja superior a 3 %». No provision
+  was found that redirects the reference. Art. 19 n.º 1 now leaves the interventions of the PU to
+  be defined «anualmente por deliberação do conselho diretivo do IFAP, I. P.», and art. 31 n.º 3,
+  amended in the same 2026 revision, uses the «apoios das intervenções incluídas no PU».
 
 ## Notes (not findings)
+* `art20_vs_art31`: with the reference of art. 20 n.º 3 taken to the letter, the two bases differ.
+  They are not two sanctions for the same omission: art. 31 is only for the requests on animals.
 * The anexo with the reduction scale (art. 20 n.º 4, art. 31 n.º 3) is "(ver documento original)"
   in the DB: only the 3 % trigger of art. 20 and the flat 3 % of art. 31 n.º 3 are encoded.
   `art20_art31_threshold_gap`: art. 20 has a 3 % de minimis threshold and art. 31 n.º 3 none,
@@ -231,15 +234,17 @@ needed unless the beneficiary applied in the previous year's PU; parcels held mu
 the next PU. -/
 def art31FormRequired (appliedInPrevPU : Bool) : Bool := !appliedInPrevPU
 
-/-- FINDING: with art. 19 n.º 2 revoked, the literal art. 20 n.º 3 base is always zero. -/
-theorem art20_base_empty (aids : List Aid) : art20Base aids = 0 := by
+/-- Finding: art. 19 n.º 2 is revoked, so the reference of art. 20 n.º 3 finds no alínea and the
+base computed from it is zero. It shows the error in the reference, not that no reduction applies.
+-/
+theorem art20_reference_finds_no_alinea (aids : List Aid) : art20Base aids = 0 := by
   induction aids with
   | nil => rfl
   | cons a t ih =>
     simp only [art20Base, List.map, List.foldr] at *
     rw [ih]; cases a.art19n2 <;> simp [art19n2InForce]
 
-/-- The art. 31 base for the same omission is non-empty for any PU aid. -/
+/-- The art. 31 base, for the requests on animals, does not go through art. 19 n.º 2. -/
 theorem art20_vs_art31 :
     art20Base [⟨100000, some 'a', true⟩] = 0 ∧
     art31Base [⟨100000, some 'a', true⟩] (fun _ => false) = 100000 := by decide
