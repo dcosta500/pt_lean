@@ -4,7 +4,7 @@ import Law.Prazos.Counting
 /-!
 # Lei 5/2015 (rough diamonds, Kimberley Process) — batch 007: arts. 6, 7, 12, 15, 16, 22, 25, 26, 27, 28, 29, 33
 
-Formalized:
+## Articles formalized
 * art. 6: licence issued within five business days of receipt of the art. 5 request; 30-day duty to communicate
   changes of managers / name, legal form, seat / cessation; criminal records attached for a change of managers.
 * art. 7: idoneity (insolvency in the last five years or pending, liquidation etc., save a special recovery plan;
@@ -23,7 +23,7 @@ Formalized:
 * art. 29: who sells seized / forfeited diamonds; 85 % / 15 % split of the net proceeds.
 * art. 33: 20 % / 80 % AT/INCM split of the certificate fee; who bears certificate costs; prior payment of the exam fee.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Day counting: business days are a predicate `bd : Nat → Bool` on day numbers (`Date.toDays`), counted with
   `Law.Prazos.addC` (day of receipt excluded). The art. 6 n.º 2 "30 dias" is counted with a predicate `count`
   as well, because the statute does not say whether they are calendar or business days.
@@ -37,20 +37,30 @@ Modelling choices and readings:
   is an input starting with the first relevant year.
 * Judgments (gravity and culpability under art. 26 n.º 4, correct instruction under art. 15 n.º 2) are Bool inputs.
 
-FINDING (theorems `n3_dolo_never_applies`, `negligent_high_value_unsanctioned`, `negligence_inverted`):
-art. 26 n.º 3 fines the conduct of art. 25 n.ºs 1-2 with 15 000 €–75 000 € only «se o valor da prestação tributária
-em falta for igual ou inferior a 15 000 euros ou, não havendo lugar a prestação tributária, a mercadoria objeto da
-infração for de valor aduaneiro igual ou inferior a 50 000 euros, se pena mais grave lhe não couber». Art. 25 makes
-the same conduct a crime (3 to 8 years) with no value threshold. Hence (i) intentional conduct is always the crime
-(RGCO art. 20, and the n.º 3 subsidiarity clause), so n.º 3 can only bite on negligence; (ii) negligence is not a
-crime (CP art. 13, art. 25 has no negligence clause); so (iii) negligent smuggling of rough diamonds above the value
-thresholds is sanctioned by neither article of Lei 5/2015, while the same negligence on a smaller consignment is
-fined. The value thresholds copy the crime thresholds of RGIT art. 92 (read: crime only above 15 000 € / 50 000 €),
-which make sense only where the crime has a value floor; art. 25 has none. Depends on reading: the dolo/negligence
-rule of CP art. 13 applies to art. 25, and RGIT art. 108 n.º 1 (read: negligent facts of RGIT arts. 92, 93, 95)
-does not reach importation/exportation of declared diamonds lacking a valid KP certificate.
+## Findings
+* Art. 26 n.º 3 and art. 25 (depends on the reading): n.º 3 fines the conduct of art. 25 n.ºs 1-2
+  with 15 000 € to 75 000 € only «se o valor da prestação tributária em falta for igual ou inferior
+  a 15 000 euros ou, não havendo lugar a prestação tributária, a mercadoria objeto da infração for
+  de valor aduaneiro igual ou inferior a 50 000 euros, se pena mais grave lhe não couber». Art. 25
+  makes the same conduct a crime (3 to 8 years) with no value threshold and says nothing on
+  negligence.
+  (i) Intentional conduct (`n3_misses_dolo_if_always_crime`). If art. 25 covers every value, the
+  crime prevails (RGCO art. 20 and the last words of n.º 3) and n.º 3 reaches only negligence. In
+  the other reading n.º 3 is a special rule for low values: its «quando cometida a título de
+  negligência» supposes that the contra-ordenação can also be committed with intent.
+  (ii) Negligence above the thresholds (`lei5_alone_negligent_high_value_unsanctioned`,
+  `lei5_alone_negligence_inverted`). Within Lei 5/2015 alone it is neither crime (CP art. 13) nor
+  contra-ordenação, while the same negligence on a smaller consignment is fined. But art. 30
+  applies the RGIT (Lei 15/2001) to the crimes of art. 25, «subsidiariamente», and to the
+  contra-ordenação of n.º 3, and RGIT art. 108 n.º 1 fines the facts of its arts. 92, 93 and 95
+  «independentemente destes valores, sempre que forem praticados a título de negligência», with
+  «coima de (euro) 250 a (euro) 165 000». If that covers rough diamonds without a valid
+  certificate, the gap disappears. If it covers only what those articles describe (e.g. goods not
+  presented to customs), the gap remains for diamonds that are declared but lack the certificate.
+  The value thresholds are those of RGIT art. 92, where the crime has a value floor; art. 25 has
+  none.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 26 n.º 2 a) sanctions «a não comunicação das circunstâncias previstas no n.º 2 do artigo 7.º», but art. 7 n.º 2
   imposes no communication duty (it defines inidoneity); the communication duty with a deadline is art. 6 n.º 2,
   which no alínea of art. 26 sanctions. Possibly intended as a duty to report supervening inidoneity; left as note.
@@ -63,8 +73,11 @@ Notes (not findings):
 * art. 7 n.º 2 b) vii) lists only «crimes tributários ou aduaneiros previstos no RGIT»; whether a conviction under
   art. 25 of this law («crime aduaneiro de contrabando») disqualifies depends on whether that qualification places
   it among the RGIT crimes (`Crime.listed` has a flag for the reading; `art25_disqualifies_iff_reading`).
-* art. 33 n.ºs 1, 3-8: amounts, costs and conditions are left to portarias; only the split, the payer and the prior
-  payment are formalized. art. 22 n.ºs 3-4 (EU recognition, exhibition on request) are Bool inputs.
+* art. 22 n.ºs 3-4 (EU recognition, exhibition on request) are Bool inputs.
+
+## Left out
+* art. 33 n.ºs 1, 3-8: the amounts, costs and conditions, which the law leaves to portarias; only
+  the split, the payer and the prior payment are formalized.
 -/
 
 namespace Law.Acts.Lei_5_2015.P007
@@ -395,21 +408,26 @@ def outcome (culpa : Culpa) (taxDue : Option Cents) (customsValue : Cents) : Out
 /-- Source: Lei 5/2015 [corpo] art. 26 n.º 3 (vigor 2021-07-28). Negligent commission always entails forfeiture. -/
 def forfeitureN3 (culpa : Culpa) (fined : Bool) : Bool := fined && culpa == .negligencia
 
-/-- FINDING (i): the n.º 3 coima can never apply to intentional conduct. -/
-theorem n3_dolo_never_applies (v : Bool) (t : Option Cents) (x : Cents) :
+/-- **Finding, depends on the reading.** If intentional conduct of any value is the crime of art.
+25, the n.º 3 coima never applies to it. -/
+theorem n3_misses_dolo_if_always_crime (v : Bool) (t : Option Cents) (x : Cents) :
     coimaN3Applies .dolo v t x = false := by
   cases v <;> simp [coimaN3Applies, crime25Applies]
 
-/-- FINDING (ii): negligent conduct above the value thresholds is neither crime nor n.º 3 contra-ordenação. -/
-theorem negligent_high_value_unsanctioned (x : Cents) (hx : 5000000 < x) :
+/-- **Finding, depends on the reading.** Within Lei 5/2015 alone, negligent conduct above the value
+thresholds is neither crime nor n.º 3 contra-ordenação. RGIT art. 108 n.º 1, which may apply through
+art. 30, is not modelled. -/
+theorem lei5_alone_negligent_high_value_unsanctioned (x : Cents) (hx : 5000000 < x) :
     outcome .negligencia none x = .unsanctioned := by
   have : ¬ x ≤ 5000000 := by unfold Cents at *; omega
   simp [outcome, crime25Applies, coimaN3Applies, n3ValueScope, this]
 
-/-- FINDING (iii): the same negligence is fined on a small consignment and unsanctioned on a larger one. -/
-theorem negligence_inverted (small large : Cents) (hs : small ≤ 5000000) (hl : 5000000 < large) :
+/-- **Finding, depends on the reading.** Within Lei 5/2015 alone, the same negligence is fined on a
+small consignment and unsanctioned on a larger one. RGIT art. 108 n.º 1 is not modelled. -/
+theorem lei5_alone_negligence_inverted (small large : Cents) (hs : small ≤ 5000000)
+    (hl : 5000000 < large) :
     outcome .negligencia none small = .coima ∧ outcome .negligencia none large = .unsanctioned := by
-  refine ⟨?_, negligent_high_value_unsanctioned large hl⟩
+  refine ⟨?_, lei5_alone_negligent_high_value_unsanctioned large hl⟩
   simp [outcome, crime25Applies, coimaN3Applies, n3ValueScope, hs]
 
 /-- Intentional conduct is always the crime, whatever the value. -/

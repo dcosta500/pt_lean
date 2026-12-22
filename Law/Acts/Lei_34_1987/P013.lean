@@ -58,15 +58,19 @@ import Law.Penal.Frames
 * `art17_ordering`, `art18_3_eq_17`: gradation of corruption frames.
 * `art19_mono`, `art19_readings_differ`.
 * `ban_abstract_triggers`, `ban_abstract_dispensation_redundant`, **`ban_concrete_anomaly`**
-  (finding, see below).
+  (see Findings: only under the concrete reading).
 
-## Finding
-* art. 27-A n.º 1: under the concrete-penalty reading, a holder whose penalty for corruption /
-  undue advantage is *dispensed* is banned for 2–10 years, while a holder actually *convicted* of
-  the same crime with e.g. 2 years of prison (art. 17 n.º 2 minimum) is not
-  (`ban_concrete_anomaly`). Under the abstract-frame reading the anomaly disappears, but then the
-  dispensation clause is redundant, since every frame of arts. 16–18 has a maximum > 3 years
-  (`ban_abstract_dispensation_redundant`).
+## Findings
+* Art. 27-A n.º 1 (depends on the reading): «crime punido com pena de prisão superior a 3 anos, ou
+  cuja pena seja dispensada se se tratar de crime de recebimento ou oferta indevidos de vantagem ou
+  de corrupção». If «punido» means the penalty imposed, a holder whose penalty for corruption or
+  undue advantage is dispensed (art. 19-A) is banned for 2 to 10 years, while one convicted of the
+  same crime with e.g. 2 years of prison (the minimum of art. 17 n.º 2) is not
+  (`ban_concrete_anomaly`). If it means the frame of the crime, the anomaly disappears: every frame
+  of arts. 16–18 has a maximum above 3 years. The words on the dispensed penalty then add nothing
+  (`ban_abstract_dispensation_redundant`), but they may just make clear that the ban does not need
+  a penalty to be applied. No provision chooses; art. 66 n.º 1 of the Código Penal (DL 48/1995) has
+  the same words for public officials.
 
 ## Notes / left out
 * Art. 27 n.º 3 is "(Revogado.)". Art. 27-A n.º 2 (without prejudice to Lei 27/96 art. 13) has no
@@ -522,9 +526,10 @@ theorem ban_abstract_dispensation_redundant (o : Bool) (m : Nat) (d a b c : Bool
       banAbstract o .undueAdvantageOrCorruption m false a b c := by
   unfold banAbstract; simp [h]
 
-/-- **Finding (concrete reading).** A holder convicted of passive corruption for a lawful act
-(art. 17 n.º 2) at the frame minimum of 2 years is not banned, while a holder whose penalty for the
-same crime is dispensed is banned (same circumstances a)). -/
+/-- **Finding, only under the concrete reading** (under the abstract one both are banned). A holder
+convicted of passive corruption for a lawful act (art. 17 n.º 2) at the frame minimum of 2 years is
+not banned, while a holder whose penalty for the same crime is dispensed is banned (same
+circumstances a)). -/
 theorem ban_concrete_anomaly :
     (∃ f, crime17 true true false true = some f ∧ f.admits (2 * year) 0) ∧
     banConcrete true .undueAdvantageOrCorruption (2 * year) false true false false = false ∧
