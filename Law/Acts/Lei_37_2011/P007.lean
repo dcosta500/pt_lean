@@ -42,11 +42,15 @@ import Law.Common
 * Art. 37 n.º 2–3 for the negligent crime of art. 34 n.º 4 (fine only, no prison frame): the legal-person frame is
   taken to be the natural-person fine frame itself (no conversion possible); not otherwise encoded.
 
-## Finding
-* `ban35_no_upper_bound`: art. 35 a) sets the ban on requesting licences/certificates «por um período de tempo
-  não inferior a dois anos» with no maximum, whereas the comparable contra-ordenação sanctions of art. 40 a)/b)
-  are capped («até dois anos», «até cinco anos»). Read literally, the accessory criminal penalty has no upper
-  limit. Depends on reading that no general-part cap on accessory penalties fills the gap (not read here).
+## Findings
+* `art35a_states_no_maximum`: art. 35 a) sets the ban on requesting licences and certificates «por
+  um período de tempo não inferior a dois anos» and states no maximum, while the sanctions of
+  art. 40 a) and b) have one («até dois anos», «até cinco anos»). It does not follow that the ban
+  has no limit: art. 42 n.º 1 applies «subsidiariamente, o Código Penal, o Regime Jurídico das Armas
+  e suas Munições e o Regime Geral das Contra-Ordenações», and the first two set maxima for their
+  bans: Lei 5/2006 art. 90 n.º 2 («o máximo igual ao limite superior da moldura penal do crime em
+  causa») and art. 92 n.º 2 («máxima de 10 anos»), and art. 66 n.º 1 of the Código Penal
+  (DL 48/1995, «por um período de 2 a 8 anos»). Art. 42 does not say which of them applies.
 
 ## Notes (not findings)
 * Art. 11 n.º 2 lets the transit request be filed as late as 30 days before arrival, while art. 26 gives 45 days to
@@ -363,8 +367,9 @@ def ban35Ok (s : Sentence) (banEnd : Date) : Bool :=
   | some a => decide (addYears a 2 ≤ banEnd)
   | none => false
 
-/-- FINDING: art. 35 a) puts no upper limit on the ban: for every year `N` an admissible ban ends after `N`. -/
-theorem ban35_no_upper_bound (a : Date) (N : Nat) :
+/-- **Finding.** Art. 35 a), taken alone, states no maximum: for every year `N`, a ban that ends
+after `N` meets it. The subsidiary law of art. 42 n.º 1, which has maxima, is not modelled. -/
+theorem art35a_states_no_maximum (a : Date) (N : Nat) :
     ∃ e : Date, ban35Ok (.prison a) e = true ∧ N < e.y := by
   refine ⟨⟨(addYears a 2).y + N + 1, (addYears a 2).m, a.d⟩, ?_, by simp only; omega⟩
   simp only [ban35Ok, ban35Anchor, decide_eq_true_eq]

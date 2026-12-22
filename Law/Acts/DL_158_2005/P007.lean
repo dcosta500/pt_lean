@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 158/2005 — health-care assistance for GNR and PSP personnel (SAD), batch 007
 
-Articles formalized (corpo):
+## Articles formalized (corpo)
 * art. 5-A — option of ADSE civil servants married to / in união de facto with a GNR/PSP titular to enrol as
   beneficiários extraordinários; bar on re-enrolment in ADSE save the four listed events; mandatory vs optional
   re-enrolment by enrolment date (until 2005-12-31); family members follow the option.
@@ -21,11 +21,9 @@ Articles formalized (corpo):
 * art. 32 — which portaria regulates (n.º 1) and the six-month deadline of n.º 2.
 * art. 33 — conventions concluded until 2005-10-01 stay in force until the portaria of art. 17 n.º 3.
 
-Triaged: art. 32-A (cooperation and protocols, no trigger for the 30/90-day periods).
-
 Outside facts read from the DB this session: art. 36 (entry into force 1 October 2005), art. 3 (titulares).
 
-Modelling choices and notes:
+## Modelling choices and notes
 * Day periods are calendar days on `Date.toDays`; a period "within N days after D" is met by a date
   with `toDays ≤ D.toDays + N`. Month and year periods (5-B n.º 2, 20, 32 n.º 2) use `addMonths`: same day
   number, clamped to the last day of the target month (our convention; the act does not say).
@@ -40,15 +38,25 @@ Modelling choices and notes:
 * Art. 22 n.º 2 (providers: from the last day of the month) and art. 25 n.º 4 (beneficiaries: from the date of
   the fact) count the same 180 days from different starts; deliberate, note only (`provider_period_not_shorter`).
 
-Findings:
-* art. 5-B n.º 1 / n.º 3 speak of «beneficiários titulares da ADM» and of the defence minister, in an act that
-  regulates the GNR/PSP SAD (art. 3: titulares are GNR/PSP personnel; "ADM" occurs nowhere else in the act).
-  Read literally, spouses of GNR/PSP titulares cannot be associated beneficiaries while spouses of ADM
-  (armed-forces) titulares can (`associado_literal_excludes_sad_spouse`). Depends on not reading "ADM" as a
-  slip for the GNR/PSP SAD.
-* art. 24 n.º 7 under reading A: for pensions the computed base is 63,2 % of the pension, so a pension in
-  [1,5 × RMMG, RMMG / 0,632) yields a base below one RMMG, i.e. below that of every smaller pension, which is
-  floored at one RMMG (`assocPension_nonmonotone_A`). Higher pension, lower contribution.
+## Findings
+* Art. 5-B n.ºs 1 and 3 (wrong reference): they speak of the «beneficiários titulares da ADM» and
+  of the «defesa nacional», in an act about the health care of the GNR and the PSP, whose titulares
+  are the personnel of both forces (art. 3). «ADM» occurs nowhere else in the act. The text is word
+  for word that of art. 5-B of DL 167/2005, the act of the ADM. It does not follow that the spouses
+  of GNR and PSP titulares are excluded: art. 2 d) lists the «Beneficiários associados» among the
+  beneficiaries of this act, art. 24 n.º 6 a) computes their contribution without the «suplemento
+  por serviço nas forças de segurança», and n.º 8 gives it to the «entidade gestora dos SAD».
+  `associado_letter_names_only_adm` only shows what the letter of n.º 1 names.
+* Art. 24 n.º 7 (depends on the reading): in reading A, «o montante ao qual são aplicadas as
+  percentagens» is the pension itself. The base is 63,2 % of the pension, so a pension in
+  [1,5 × RMMG, RMMG / 0,632) has a base below one RMMG, lower than that of every pension under
+  1,5 × RMMG, which is raised to one RMMG (`assocPension_nonmonotone_A`): higher pension, lower
+  contribution. In reading B, where the amount compared is the one after the percentages, this does
+  not happen: the base is never below one RMMG (`assocBaseB_floor`). The words fit A better. Art. 13
+  n.º 7 of DL 167/2005 has the same text.
+
+## Left out
+* Art. 32-A (cooperation and protocols, no trigger for the 30/90-day periods).
 -/
 
 namespace Law.Acts.DL_158_2005.P007
@@ -118,8 +126,9 @@ def associadoElegivel (rel : Relacao) (partnerScheme : Esquema) (vinculoPublico
 months of the facts constituting it. -/
 def associadoInTime (facto pedido : Date) : Bool := pedido ≤ addMonths facto 3
 
-/-- Finding: read literally, the spouse of a GNR/PSP titular is never eligible under art. 5-B. -/
-theorem associado_literal_excludes_sad_spouse (rel : Relacao) (v b r : Bool) :
+/-- **Finding.** The letter of art. 5-B n.º 1 names only the titulares of the ADM. This is a wrong
+reference, not an exclusion of the spouses of GNR and PSP titulares (arts. 2 d) and 24). -/
+theorem associado_letter_names_only_adm (rel : Relacao) (v b r : Bool) :
     associadoElegivel rel .sadGnrPsp v b r = false := by
   cases rel <;> simp [associadoElegivel]
 
@@ -267,7 +276,8 @@ reading A. -/
 def contribAssociado (inc : Incidencia) (montante rmmg : Cents) : Int :=
   assocBaseA inc montante rmmg * taxaContribAssociado
 
-/-- Finding (reading A): a pension in [1,5 R, R/0,632) gets a base lower than every pension below 1,5 R. -/
+/-- **Finding, only under reading A.** A pension in [1,5 R, R/0,632) gets a base lower than every
+pension below 1,5 R. Under reading B the base is never below R (`assocBaseB_floor`). -/
 theorem assocPension_nonmonotone_A (x y r : Int) (hy : 2 * y < 3 * r)
     (hx : 3 * r ≤ 2 * x) (hx2 : 6320 * x < 10000 * r) :
     assocBaseA .pensao x r < assocBaseA .pensao y r := by

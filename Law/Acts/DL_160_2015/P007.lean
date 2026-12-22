@@ -4,7 +4,7 @@ import Law.Common
 # DL 160/2015 (regime jurídico da atividade prestamista) — batch 007: decreto arts. 4, 5, 6, 8, 11, 15, 17, 19,
 20, 21, 24, 26, 27, 28, 29, 30, 31, 34, 36, 40, 42
 
-Formalized:
+## Articles formalized
 * art. 4: completeness of the authorization request (elements a)–f), h); g) revoked), DGAE's 5-day check, the
   10-day correction period on pain of liminary rejection, non-application to credit institutions.
 * art. 5: 5-day decision, 30 days from receipt to prove the mandatory insurance (no start of activity without it),
@@ -38,7 +38,7 @@ Formalized:
 * art. 40 n.º 1, 2: validity of DL 365/99 licences; 180 days from entry into force of the new RJOC (a parameter).
 * art. 42: entry into force 60 days after publication (2015-08-11, the date in the DB header).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Periods in "dias" are calendar days (`Date.addDays`); "meses"/"anos" are calendar months with day clamping
   (`addMonths`). The CPA may count the DGAE's administrative deadlines (arts. 4, 5) differently; the model takes the
   statute's day counts on calendar days. "Dias úteis" are Monday to Friday minus a `holiday` input.
@@ -64,21 +64,28 @@ Modelling choices and readings:
   concluded (`art30_notice_latest`), within the six-month payment period.
 * art. 5 n.º 2: no consequence is stated for missing the 30-day insurance proof other than not starting activity.
 
-Findings:
-* art. 29 n.º 2/3 (`art29_auction_day_redemption_free`): n.º 2 lets the borrower redeem "até ao momento da
-  adjudicação", which happens on the auction day, paying the 11 % commission "cobrável apenas nas situações de resgate
-  na fase de venda"; n.º 3 defines that phase as the five business days "imediatamente anteriores à data anunciada
-  para a realização do leilão", which excludes the auction day itself. Read literally, redeeming on the auction day
-  before adjudication costs no commission, while redeeming the day before costs 11 % of the bid value; the same holds
-  for the 5 % of art. 27 n.º 6. Depends on reading "anteriores à data" as excluding that date.
-* art. 11 n.º 2/3 (`art11_literal_gap`): after the first year, the insurance amount is fixed only "quando essa média
-  for superior a (euro) 100 000,00"; read literally no amount (and no minimum) is fixed when the average is at or
-  below 100 000 €. Depends on not extending the first-year minimum of n.º 2 to later years.
+## Findings
+* Art. 29 n.ºs 2 and 3 (depends on the reading): n.º 2 lets the borrower redeem «Até ao momento da
+  adjudicação», with a commission of 11 % «cobrável apenas nas situações de resgate na fase de
+  venda», and n.º 3 defines that phase as the «cinco dias úteis imediatamente anteriores à data
+  anunciada para a realização do leilão». If «anteriores à data» excludes the day of the auction,
+  redeeming on that day before adjudication costs no commission, while redeeming the day before
+  costs 11 % of the bid value (`auction_day_no_commission_if_day_excluded`); the same holds for the
+  5 % of art. 27 n.º 6. If the phase runs until the auction itself, whose announcement gives
+  «Local, dia e hora» (art. 27 n.º 2 a)), the difference disappears. N.º 2 supports this reading:
+  the commission «incide sobre o valor da licitação», and there are bids only at the auction.
+* Art. 11 n.ºs 2 and 3 (depends on the reading): after the first year the amount of the insurance
+  is the average of the valuations «quando essa média for superior a (euro) 100 000,00». To the
+  letter, no amount and no minimum is fixed when the average is 100 000 € or less
+  (`art11_literal_gap`), since n.º 2 sets its minimum «Durante o primeiro ano de atividade». In the
+  other reading the minimum of n.º 2 stays until the average exceeds that same value
+  (`insuranceFloor`), and there is no gap; the insurance is still mandatory every year (n.º 1).
 
-Left out: art. 4 n.º 1 contents as data (an input per element); art. 6 n.º 5 (duty to give reasons); art. 15 n.º 1
-publicity channels (Bool inputs); art. 17 n.º 4 optional fields; art. 27 n.º 8, 9 and art. 28 n.º 2 (references to the
-RJOC and ASAE listing duties); art. 31 n.º 1 list of the map contents; art. 40 n.º 3, 4 (paper forms until the IT
-systems work).
+## Left out
+* Art. 4 n.º 1 contents as data (an input per element); art. 6 n.º 5 (duty to give reasons); art.
+  15 n.º 1 publicity channels (Bool inputs); art. 17 n.º 4 optional fields; art. 27 n.ºs 8, 9 and
+  art. 28 n.º 2 (references to the RJOC and ASAE listing duties); art. 31 n.º 1 list of the map
+  contents; art. 40 n.ºs 3, 4 (paper forms until the IT systems work).
 -/
 
 namespace Law.Acts.DL_160_2015.P007
@@ -257,8 +264,8 @@ def insuranceFloor (firstYear : Bool) (avgPrevYear : Cents) : Cents :=
 /-- Source: DL 160/2015 [decreto] art. 11 n.º 1 (vigor 1900-01-01). The renewal of the insurance is proved to DGAE every year. -/
 def insuranceRenewalProved (yearsOfActivity proofsGiven : Nat) : Bool := decide (yearsOfActivity ≤ proofsGiven)
 
-/-- Finding: after the first year, with an average of valuations at or below 100 000 €, the literal text fixes no
-amount, where the floor reading requires 100 000 €. -/
+/-- **Finding, depends on the reading.** After the first year, with an average of valuations at or
+below 100 000 €, the literal reading fixes no amount; the floor reading keeps 100 000 €. -/
 theorem art11_literal_gap (avg : Cents) (h : avg ≤ insuranceMin) :
     insuranceLiteral false avg = none ∧ insuranceFloor false avg = insuranceMin := by
   unfold insuranceMin at *
@@ -377,9 +384,11 @@ def noticeRequired (agreedInContract saleRedemption : Bool) : Bool := agreedInCo
 def interestPaymentToAvoidSale (holiday : Date → Bool) (auction d : Date) (overdueInterest : Cents) : Int :=
   overdueInterest * 100000 + (if inSalePhase holiday auction d then overdueInterest * 5000 else 0)
 
-/-- Finding (art. 29 n.º 2/3): with an auction announced for Wednesday 18 June 2025 (no holidays), redeeming on the
-auction day before adjudication costs only capital and interest, while redeeming the day before adds 11 % of the bid. -/
-theorem art29_auction_day_redemption_free :
+/-- **Finding, depends on the reading** (art. 29 n.ºs 2 and 3). If the sale phase excludes the day
+of the auction: with an auction announced for Wednesday 18 June 2025 (no holidays), redeeming on
+that day before adjudication costs only capital and interest, while redeeming the day before adds
+11 % of the bid. If the phase runs until the auction, both pay it. -/
+theorem auction_day_no_commission_if_day_excluded :
     let nh : Date → Bool := fun _ => false
     redemptionPrice nh ⟨2025, 6, 18⟩ ⟨2025, 6, 18⟩ 100000 2000 150000 = 102000 * 100000 ∧
     redemptionPrice nh ⟨2025, 6, 18⟩ ⟨2025, 6, 17⟩ 100000 2000 150000 = 102000 * 100000 + 150000 * 11000 := by

@@ -4,7 +4,7 @@ import Law.Prazos.Counting
 /-!
 # DL 30/2002, anexo (type-approval of two- and three-wheel motor vehicles and quadricycles), batch 007
 
-Articles formalized (all from the anexo, the Regulamento):
+## Articles formalized (all from the anexo, the Regulamento)
 * art. 1 — scope: the vehicles covered and the exclusions a)–h) of n.º 3 (`inScope`).
 * art. 2 — classification L1e–L7e (`isL1e` … `isL7e`).
 * art. 3 — n.º 1/2 model and variant grouping (20 % / 30 % spreads), n.º 3 version, n.º 8 dual wheels.
@@ -13,7 +13,7 @@ Articles formalized (all from the anexo, the Regulamento):
   art. 19-A twelve-month window and three-month decision; art. 13 n.º 7 reference-number rule.
 * art. 24 — speedometer dial graduation (n.º 2) and the accuracy relation (n.º 3 g), h)).
 
-Modelling choices:
+## Modelling choices
 * Units: speed km/h, cylinder capacity cm³, power in W (4 kW = 4000), mass kg (excluding batteries, as art. 2
   n.º 2 says), wheel-pair distance mm. Art. 24 n.º 3 speeds are in tenths of km/h so that 0,1·V₂ is exact.
 * `wheels` is the effective wheel count after art. 3 n.º 8 (dual wheels < 460 mm apart count as one); a side-car is a
@@ -28,20 +28,35 @@ Modelling choices:
 * Judgment-based items are `Bool` inputs: "comprometem a segurança" (art. 16), "o mais brevemente possível"
   (art. 8 n.º 3), the reasons for a 19-A request.
 
-Findings:
-* `electric_two_wheeler_unclassified`, `asymmetric_trike_unclassified`: art. 2 n.º 1 leaves vehicles that art. 1
-  n.º 1 brings into scope without any category (two-wheel electric > 4 kW with design speed ≤ 45 km/h; asymmetric
-  three-wheeler > 50 cm³). The same gap exists for a three-wheel electric > 4 kW at ≤ 45 km/h (`isL2e`/`isL5e`).
-* `L6e_L7e_overlap`: L7e (art. 2 n.º 2 b)) does not exclude vehicles that already meet L6e, so a light quadricycle
-  meets both definitions, while art. 3 n.º 1 a) requires a model to belong to "uma única categoria".
+## Findings
+* Art. 2 n.º 1 gives no category to an electric vehicle of more than 4 kW with a design speed up to
+  45 km/h, though art. 1 n.º 1 brings «qualquer veículo a motor de duas ou três rodas» into scope.
+  L1e and L2e stop at 4 kW; L3e, L4e and L5e need more than 50 cm3 «para os motores de combustão
+  interna» or more than 45 km/h. `electric_two_wheeler_unclassified` proves it for two wheels; for
+  three wheels it follows from `isL2e` and `isL5e`. The gap is only in the categories for type
+  approval: the Código da Estrada (Lei 72/2013, art. 107 n.º 1) calls motociclo the two-wheeler
+  «cuja potência máxima exceda 4 kW», but assigns no such category. The European rules on type
+  approval are not in the DB and were not checked.
+* Art. 2 n.º 2 (depends on the reading): by the numbers alone (mass, speed, engine), a light
+  quadricycle L6e of up to 4 kW also meets the limits of L7e (`l6e_l7e_numeric_limits_overlap`),
+  while art. 3 n.º 1 a) wants the vehicles of a model to belong «a uma única categoria». In the
+  other reading there is no overlap: L6e must meet the technical requirements of L2e and L7e those
+  of L5e, which the model does not encode, and L6e is the special category (DL 145/2000 art. 2 n.º
+  2 divides the quadricycles into «Quadriciclos ligeiros» and «Quadriciclos motociclos»).
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 24 n.º 3 a) "repetido com cada tipo de velocidade" is evidently "tipo de pneumático"; drafting slip.
 * Art. 24 n.º 3 g) is implied by h) at the test speeds (`accuracy_h_implies_g`); g) adds a rule only at other speeds.
 * Art. 24 n.º 2 c) "o valor deve ser de 10 mph ou 20 mph" is read as the numbered interval being 10 or 20 mph.
 * Art. 19 n.º 4: the start date ("data em que a legislação nacional deva dar cumprimento") is a parameter.
 * Art. 19-A n.º 1 unit limits come from anexo VI-B (not in this batch): a parameter.
-* Left out: art. 3 n.os 4–7, 10, 11 (pure definitions), art. 13 n.os 1–6 and art. 15 n.os 1, 4 (procedure),
+* `asymmetric_trike_unclassified_if_not_sidecar` is not a finding by itself. L5e needs «três rodas
+  simetricamente dispostas», but alínea d) gives a category (L4e) to the motorcycle «com side-car»,
+  which the model keeps as two wheels and a flag. Whether another asymmetric three-wheeler is left
+  without category depends on what counts as a side-car, which arts. 1 to 3 do not define.
+
+## Left out
+* Art. 3 n.os 4–7, 10, 11 (pure definitions), art. 13 n.os 1–6 and art. 15 n.os 1, 4 (procedure),
   art. 24 n.º 3 a)–f) test conditions other than the accuracy relation (only the 0,5 % instrument precision and
   roller diameters are encoded).
 -/
@@ -128,8 +143,9 @@ theorem ice_two_wheeler_exactly_one (v : Vehicle) (hw : v.wheels = 2) (hs : v.si
       simp only [isL1e, isL3e, motoCriterion, Engine.isICE]
       by_cases h1 : vm ≤ 45 <;> by_cases h2 : cc ≤ 50 <;> simp [h1, h2] <;> omega
 
-/-- FINDING: an electric two-wheeler above 4 kW whose design speed is ≤ 45 km/h is in scope (art. 1 n.º 1) but
-fits no category of art. 2: not L1e (power), not L3e/L4e (no cylinder capacity, speed ≤ 45). -/
+/-- **Finding.** An electric two-wheeler above 4 kW whose design speed is ≤ 45 km/h is in scope
+(art. 1 n.º 1) but fits no category of art. 2: not L1e (power), not L3e/L4e (no cylinder capacity,
+speed ≤ 45). -/
 theorem electric_two_wheeler_unclassified (v : Vehicle) (hw : v.wheels = 2) (he : v.engine = .electric)
     (hp : 4000 < v.powerW) (hv : v.vmax ≤ 45) : classified v = false := by
   cases v with
@@ -139,10 +155,12 @@ theorem electric_two_wheeler_unclassified (v : Vehicle) (hw : v.wheels = 2) (he 
     simp [classified, isL1e, isL2e, isL3e, isL4e, isL5e, isL6e, isL7e, motoCriterion, Engine.isICE]
     omega
 
-/-- FINDING: an asymmetric three-wheeler with a > 50 cm³ engine is neither L2e (cylinder/power limits) nor L5e
-("simetricamente dispostas"). -/
-theorem asymmetric_trike_unclassified (v : Vehicle) (hw : v.wheels = 3) (hs : v.symmetric = false)
-    (he : v.engine = .spark) (hc : 50 < v.cc) : classified v = false := by
+/-- An asymmetric three-wheeler with a > 50 cm³ engine is neither L2e (cylinder/power limits) nor
+L5e («simetricamente dispostas»). A motorcycle with side-car is not this case: it is L4e, with
+`wheels = 2`. -/
+theorem asymmetric_trike_unclassified_if_not_sidecar (v : Vehicle) (hw : v.wheels = 3)
+    (hs : v.symmetric = false) (he : v.engine = .spark) (hc : 50 < v.cc) :
+    classified v = false := by
   cases v with
   | mk w s sy e cc p vm m g =>
     simp only at hw hs he hc
@@ -150,9 +168,11 @@ theorem asymmetric_trike_unclassified (v : Vehicle) (hw : v.wheels = 3) (hs : v.
     simp [classified, isL1e, isL2e, isL3e, isL4e, isL5e, isL6e, isL7e]
     omega
 
-/-- FINDING: every L6e vehicle with power ≤ 4 kW (all non-spark L6e) also meets the L7e definition, so the two
-quadricycle categories overlap. -/
-theorem L6e_L7e_overlap (v : Vehicle) (h6 : isL6e v = true) (hp : v.powerW ≤ 4000) : isL7e v = true := by
+/-- **Finding, depends on the reading.** Every L6e vehicle with power ≤ 4 kW (all non-spark L6e)
+also meets the numeric limits of L7e. The technical requirements of L2e and L5e, which may set the
+two apart, are not modelled. -/
+theorem l6e_l7e_numeric_limits_overlap (v : Vehicle) (h6 : isL6e v = true)
+    (hp : v.powerW ≤ 4000) : isL7e v = true := by
   cases v with
   | mk w s sy e cc p vm m g =>
     simp only at hp

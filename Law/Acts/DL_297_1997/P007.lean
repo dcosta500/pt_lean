@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 297/97 — bases of the Mitrena shipyard concession (batch 007)
 
-Articles formalized (all from the annex, "bases da concessão"):
+## Articles formalized (all from the annex, "bases da concessão")
 * Base V — 30-year term, expiry at 24h of the 30th anniversary of signature; extension only by written
   agreement or dispute-resolution decision; deadlines of 3 years (declare interest) and 18 months
   (conclude negotiation) before the end of the term.
@@ -20,31 +20,34 @@ Articles formalized (all from the annex, "bases da concessão"):
 * Base XXXIX n.º 2 — insurance policies updated within 10 days of signature of the addendum naming a
   new concedente.
 
-Modelling choices:
+## Modelling choices
 * Money is kept in escudos (`Escudos := Int`, whole escudos), as the text states it; no euro conversion.
 * Dates use `Law.Date`. "30.º aniversário" is computed by adding 360 months; a signature on 29 February
-  has no anniversary day in a non-leap 30th year — we clamp to the last day of the month (note, not a
-  finding: the contract date is fixed and the statute does not say).
+  has no anniversary day in a non-leap 30th year — we clamp to the last day of the month (the
+  contract date is fixed and the statute does not say).
 * Base V n.º 4 deadlines are "até três anos / 18 meses antes do termo": computed by subtracting months
   from the expiry date (same clamping).
 * Base XXIX n.º 1: "mediante notificação ... com a antecedência mínima de um ano, a partir do momento em
   que tenham decorrido pelo menos dois terços do prazo". Two readings: (A) the notice itself may only be
   sent once 2/3 of the term (240 months) has elapsed, so the earliest rescue is at month 252;
   (B) the rescue may only take effect after 2/3 of the term, notice ≥ 12 months before, earliest at
-  month 240. `resgate_readings_differ` gives the exact case. Ambiguity noted, not claimed as a finding.
-* Base XXVII: per-day fines for delay are not capped in total by the 50000000$00 maximum
-  (`delay_total_exceeds_max`); the text says so expressly ("por cada dia de atraso"), so this is a note.
+  month 240. `resgate_readings_differ` gives the exact case. Neither is chosen.
 * Judgment inputs (public interest, culpa, gravity) are `Bool` parameters.
 
-Notes:
+## Notes (not findings)
+* Base XXVII: per-day fines for delay are not capped in total by the 50000000$00 maximum
+  (`delay_total_exceeds_max`); n.º 2 says so expressly («por cada dia de atraso»).
 * Base X n.º 2 says the funding limit is "sem prejuízo do disposto no n.º 2 da base XXIX" — consistent:
   on rescue the concedente assumes the subconcession and financing obligations (Base XXIX n.º 2), encoded
   as `rescueTransfersObligations`.
-* Base XXXIX n.º 1 and n.º 3 are declarations of the original parties (no decidable rule); n.º 2 is
-  formalized. Base XXIX n.º 3 (compensation computed under the contract) and Base XXVII n.º 3–4
-  (exigibility, cumulation with other sanctions) only point to the contract / are encoded as flags.
 
-Findings: none.
+## Findings
+* None.
+
+## Left out
+* Base XXXIX n.º 1 and n.º 3 (declarations of the original parties, no decidable rule); Base XXIX
+  n.º 3 (compensation computed under the contract); Base XXVII n.º 3–4 (exigibility, cumulation with
+  other sanctions).
 -/
 
 namespace Law.Acts.DL_297_1997.P007

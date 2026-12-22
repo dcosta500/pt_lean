@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 235/1992 (domestic service contract), arts. 5, 6, 8, 13, 14, 15, 28, 31, 32, 33, 38
 
-Formalized:
+## Articles formalized
 * art. 5 (when a term may be attached; default duration; nullity of the term);
 * art. 6 (two renewals; conversion into an open-ended contract after 15 days);
 * art. 8 n.º 3 (at least 24 h to leave the lodging when the contract ends in the trial period);
@@ -16,7 +16,7 @@ Formalized:
 * art. 33 (worker's rescission with notice: 2 weeks per year or fraction, max 6; indemnity for missing notice);
 * art. 38 (entry into force 60 days after publication on 1992-10-24, publication date as shown by the DB header).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Seniority "por cada ano completo de serviço ou fração" is `completeYears + (1 if a fraction remains)`
   (`yearsOrFraction`). Art. 28 n.º 3 "por cada três anos de serviço" counts only completed three-year blocks.
 * Money is cents; monthly pay `monthlyPay` is an input. Art. 33 n.º 2 is computed in days of notice
@@ -29,7 +29,7 @@ Modelling choices and readings:
 * Art. 38: read as in force on the day that is 60 days after publication (`addDays pub 60` = 1992-12-23).
   If the 60 days must fully elapse before entry into force, the date is the following day; both are proved.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 6: after the second renewal, a worker who stays on for 1 to 15 days past its term is in neither
   n.º 1 (no third renewal) nor n.º 2 (conversion needs more than 15 days); `art6_gap_after_last_renewal`.
 * Art. 28 n.º 3 gives compensation only in case d); case c) (employer's economic insufficiency) has none.
@@ -37,17 +37,28 @@ Notes (not findings):
   at least 24 h in the trial period.
 * Art. 32 n.º 2 excludes a) and f) from the indemnity.
 
-Findings:
-* Art. 28 n.º 5 a)/b): «até 6 meses» and «de 6 meses a 2 anos» both cover a contract that lasted exactly six
-  months, which gets 7 or 15 days' notice depending on the reading (`art28_notice_overlap_six_months`,
-  `art28_bands_exhaustive`, `art28_overlap_only_at_six_months`).
-* Art. 5 n.º 2 vs art. 6 n.º 1: an agreed fixed term is allowed only if «a sua duração, incluindo as renovações,
-  não seja superior a um ano», yet art. 6 n.º 1 renews any fixed-term contract automatically (twice) when the
-  worker stays on; a 6-month contract renewed twice lasts 18 months, and conversion (art. 6 n.º 2) only
-  comes 15 days after the last renewal. The act says nothing about a renewal that breaches the one-year cap
-  (art. 5 n.º 4 voids the term only for lack of writing) (`art5_art6_automatic_renewal_breaches_cap`).
+## Findings
+* Art. 28 n.º 5 a) and b) (depends on the reading): «até 6 meses» and «de 6 meses a 2 anos», read to
+  the letter, both cover a contract that lasted exactly six months, and only that one
+  (`art28_notice_overlap_six_months`, `art28_bands_exhaustive`, `art28_overlap_only_at_six_months`).
+  A notice of 7 days then meets a) and breaches b). In the other reading they are two minimum
+  periods, the 15 days apply, and a notice of 15 days meets both. Art. 345 n.º 1 of the Código do
+  Trabalho (Lei 7/2009) has the same overlap: «até seis meses, de seis meses a dois anos».
+* Art. 5 n.º 2 and art. 6 n.º 1: an agreed fixed term is allowed only if «a sua duração, incluindo
+  as renovações, não seja superior a um ano», yet art. 6 n.º 1 says that the fixed-term contract
+  «pode ser objecto de duas renovações» and is renewed when the worker stays on. A 6-month contract
+  renewed twice lasts 18 months, and conversion (art. 6 n.º 2) only comes 15 days after the last
+  renewal (`art5_art6_automatic_renewal_breaches_cap`). This act does not write the consequence of
+  a renewal above the cap (art. 5 n.º 4 voids the term only for lack of justification or of
+  writing). It does not follow that there is none: art. 37-A applies the Código do Trabalho «em
+  tudo o que não esteja previsto no presente regime». Its art. 149 n.º 3 subjects the renewal «à
+  verificação da sua admissibilidade», and art. 147 n.º 2 converts into an open-ended contract the
+  one renewed against art. 149 (a)) or «em que seja excedido o prazo de duração» (b)). The period
+  that b) points to is that of art. 148, two years, so how b) applies to the one-year cap was not
+  checked.
 
-Left out: art. 13 n.º 3 and art. 14 n.º 3 refer to Código do Trabalho limits (inputs only).
+## Left out
+* Art. 13 n.º 3 and art. 14 n.º 3 refer to Código do Trabalho limits (inputs only).
 -/
 
 namespace Law.Acts.DL_235_1992.P007
@@ -112,8 +123,10 @@ theorem art6_gap_after_last_renewal (d : Nat) (h1 : 1 ≤ d) (h2 : d ≤ 15) :
 /-- Total duration (months) of an initial term of `m` months after `r` automatic renewals of equal length. -/
 def durationAfterRenewals (m r : Nat) : Nat := m * (r + 1)
 
-/-- Finding: a lawful 6-month agreed term (art. 5 n.º 2), renewed automatically twice under art. 6 n.º 1,
-reaches 18 months, breaching the one-year cap, and conversion has not yet occurred. -/
+/-- **Finding.** A lawful 6-month agreed term (art. 5 n.º 2), renewed automatically twice under
+art. 6 n.º 1, reaches 18 months, above the one-year cap, with no conversion yet under art. 6 n.º 2.
+The consequence is not in this act but in the Código do Trabalho, through art. 37-A (not modelled).
+-/
 theorem art5_art6_automatic_renewal_breaches_cap :
     art5_agreedTermAllowed .certo 6 = true ∧
     art6_status 0 1 = .renewed ∧ art6_status 1 1 = .renewed ∧
@@ -254,7 +267,8 @@ theorem art28_bands_exhaustive (m d : Nat) :
   by_cases h1 : m < 6 <;> by_cases h2 : m < 24 <;> by_cases h3 : m = 6 <;> by_cases h4 : m = 24 <;>
     simp_all <;> omega
 
-/-- Finding: exactly six months is in both a) and b): 7 or 15 days depending on the reading. -/
+/-- **Finding, depends on the reading.** Exactly six months is in both a) and b). To the letter, 7
+days meet a) and breach b); read as two minimum periods, the 15 days apply and meet both. -/
 theorem art28_notice_overlap_six_months :
     art28_bandA 6 0 = true ∧ art28_bandB 6 0 = true ∧
     art28_noticeLow 6 0 = 7 ∧ art28_noticeHigh 6 0 = 15 := by decide

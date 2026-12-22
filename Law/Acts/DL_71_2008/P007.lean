@@ -4,7 +4,7 @@ import Law.Common
 # DL 71/2008 (SGCIE: sistema de gestão dos consumos intensivos de energia) — batch 007:
 arts. 2, 3, 5, 6, 7, 8, 9, 12, 14, 15, 17, 18, 21
 
-Formalized:
+## Articles formalized
 * art. 2: scope (consumption in the previous calendar year above 500 tep; co-generation exclusion; building exclusion
   unless inside a CIE perimeter; voluntary agreements below 500 tep or for excluded buildings).
 * art. 3 n.º 5: the ADENE annual report deadline (31 March), with the n.º 2-4 allocation of the decidable tasks.
@@ -25,7 +25,7 @@ Formalized:
 * art. 18: PREn fees (350 / 750 EUR, +50 % surcharge), 30-day payment period, ADENE revenue.
 * art. 21: entry into force 60 days after publication (2008-04-15, DB header) and the transitional conversion option.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Consumption is in whole tep/year (`Nat`). Deviations and percentages are `Rate` (milli-percent, 25 % = 25000).
 * Periods in days are calendar days (`Date.addDays`); months are calendar months with day clamping (`addMonths`).
   "Contados do final do primeiro ano" (art. 5 n.º 2) starts on 31 December of that year.
@@ -36,20 +36,26 @@ Modelling choices and readings:
   text; it is an explicit input (`mixedGasRenewablesAsRenewable`).
 * art. 6 n.º 1 b): "no ano seguinte ao do registo" is the calendar year after registration (deadline 31 December).
 
-Findings:
-* `scope_gap_at_500`, `audit_tier_b_lower_bound_unreachable`: art. 2 n.º 1 applies the regime to consumption
-  "superior a 500 toneladas", while art. 6 n.º 1 b) audits installations "igual ou superior a 500 tep/ano" and the
-  voluntary route of art. 2 n.º 4 is open only to "consumo energético inferior" to that limit. An installation at exactly
-  500 tep/year is neither bound nor allowed to adhere voluntarily, and the "igual" case of art. 6 b) can never be reached
-  by a mandatory installation. Depends on reading the art. 2 n.º 4 "inferior" literally (strictly below).
-* `art18_surcharge_readings_differ`, `art18_allPren_reading_base_fee_dead`: art. 18 n.º 1 a) adds 50 % to the PREn fee
-  "nos casos previstos no n.º 3 do artigo 8.º". Art. 8 n.º 3 (as amended in 2013) is the general 30-day decision rule
-  with tacit approval, which governs every PREn; the special cases (technical visit, new audit, 60 days) are n.os 4-6.
-  Read literally as "every PREn governed by n.º 3", the base fees 350 / 750 EUR are never charged; read as "tacit
-  approval cases", the operator pays more because DGEG did not decide. Either way the surcharge does not track the
-  extra-work cases of n.os 4-5. Depends on reading the cross-reference literally.
+## Findings
+* Art. 2 n.ºs 1 and 4: the regime applies to a consumption «superior a 500 toneladas equivalentes
+  petróleo» and the voluntary agreements are for a consumption «inferior aos limites previstos no
+  n.º 1». With both words read strictly, a consumption of exactly 500 tep is in neither
+  (`scope_gap_at_500`), except for the buildings of n.º 3, which may adhere with any consumption.
+  It does not follow that the «igual ou superior a 500 tep/ano» of art. 6 n.º 1 b) is never met:
+  the scope looks at the «ano civil imediatamente anterior», and art. 6 does not say which year it
+  looks at. `audit_tier_b_500_outside_prev_year_scope` only covers the case in which it is the same
+  year.
+* Art. 18 n.º 1 a) (depends on the reading): it adds 50 % to the PREn fee «nos casos previstos no
+  n.º 3 do artigo 8.º», which is the general rule that DGEG decides in 30 days, or the plan is
+  tacitly approved. If the cases are all the plans under n.º 3, the fees of 350 and 750 EUR are
+  never charged without the surcharge (`art18_allPren_reading_base_fee_dead`). If they are the
+  tacit approvals, the operator pays more because DGEG did not decide. If they are the cases with
+  extra work (technical visit, new audit), which art. 8 n.º 6 calls «casos previstos nos n.os 4 e
+  5», the defect disappears, but the reference is wrong. The three give different fees
+  (`art18_surcharge_readings_differ`). The reference may be out of date: Lei 7/2013 gave both
+  articles their present wording, and neither that act nor the earlier wording is in the DB.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 12 n.º 2 speaks of "os limites previstos nos números anteriores" though only n.º 1 precedes it; harmless.
 * art. 15 n.º 1 b) sanctions violation of art. 10 n.º 2, which since the 2013 amendment (vigor 2013-01-27) only says that
   the access regime "consta de lei própria"; that limb has no object (dead reference, not formalized as a duty).
@@ -58,8 +64,10 @@ Notes (not findings):
 * art. 18 n.º 5 "actualizado bianualmente" can mean twice a year or every two years; the index update is a parameter.
 * art. 14 n.º 1 has no penalty for deviations below 25 % (`penalty_cliff_at_25`); this is the statutory design.
 
-Left out: art. 2 n.º 2 (transport fleets, deferred to specific legislation); art. 6 n.º 2-3 and art. 7 content of the
-audit (descriptive); art. 12 n.º 4 and art. 17 n.º 1 (competence only, encoded as plain constants where useful).
+## Left out
+* Art. 2 n.º 2 (transport fleets, deferred to specific legislation); art. 6 n.º 2-3 and art. 7
+  content of the audit (descriptive); art. 12 n.º 4 and art. 17 n.º 1 (competence only, encoded as
+  plain constants where useful).
 -/
 
 namespace Law.Acts.DL_71_2008.P007
@@ -195,12 +203,13 @@ def auditDeadline (t : AuditTier) (reg : Date) (k : Nat) : Date :=
   let f := firstAuditDeadline t reg
   { f with y := f.y + auditPeriodYears * k }
 
-/-- Finding: art. 2 n.º 1 ("superior a 500") and n.º 4 ("inferior") leave exactly 500 tep outside both routes. -/
+/-- **Finding.** Art. 2 n.º 1 («superior») and n.º 4 («inferior») leave exactly 500 tep outside both
+routes, for an installation that is not a building of n.º 3. -/
 theorem scope_gap_at_500 : mandatory (plain 500) = false ∧ voluntaryEligible (plain 500) = false := by decide
 
-/-- Finding: the "igual ou superior a 500" lower edge of art. 6 b) is reached by no installation in the regime,
-neither mandatory nor voluntary. -/
-theorem audit_tier_b_lower_bound_unreachable :
+/-- No installation bound by art. 2 n.º 1 had exactly 500 tep in the previous year, the lower edge
+of art. 6 n.º 1 b). It may have them in another year, and art. 6 does not say which one counts. -/
+theorem audit_tier_b_500_outside_prev_year_scope :
     auditTier 500 = some .medium ∧
     ∀ i : Installation, mandatory i = true → i.prevYearTep ≠ 500 := by
   refine ⟨by decide, ?_⟩
@@ -495,7 +504,8 @@ def feePaymentDeadline (notified : Date) : Date := notified.addDays 30
 document has been issued; the fee revenue goes to ADENE. -/
 def actMayProceed (collectionDocIssued : Bool) : Bool := collectionDocIssued
 
-/-- Finding: the readings give different fees for the same plan (e.g. an express, non-tacit approval with no visit). -/
+/-- **Finding, depends on the reading.** The readings give different fees for the same plan (e.g. an
+express, non-tacit approval with no visit). -/
 theorem art18_surcharge_readings_differ (tep : Nat) :
     prenFee tep (surchargeApplies .everyPren false false) ≠
       prenFee tep (surchargeApplies .visitOrNewAudit false false) ∧
@@ -504,7 +514,8 @@ theorem art18_surcharge_readings_differ (tep : Nat) :
   simp only [surchargeApplies, prenFee, prenFeeBase]
   by_cases h : tep ≥ 1000 <;> simp [h]
 
-/-- Finding: under the literal "every PREn" reading the base fees 350 / 750 EUR are never charged. -/
+/-- **Finding, only under the "every PREn" reading.** The base fees of 350 / 750 EUR are never
+charged without the surcharge. -/
 theorem art18_allPren_reading_base_fee_dead (tep : Nat) (t v : Bool) :
     prenFee tep (surchargeApplies .everyPren t v) ≠ prenFeeBase tep := by
   simp only [surchargeApplies, prenFee, prenFeeBase]
