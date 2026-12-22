@@ -57,8 +57,8 @@ None.
     (`guarantor_stay_survives_optout`);
   - anexo art. 12 n.º 2 a) «mais de metade dos votos emitidos corresponda a créditos não
     subordinados»: if the votes against count, the plan can pass with most non-subordinated votes
-    against it (`a_literal_overrides_ns_majority`); if only the favourable ones count, it cannot
-    (`aFavourable_ns_majority`).
+    against it (`aLiteral_true_with_ns_majority_against_example`); if only the favourable ones
+    count, it cannot (`aFavourable_ns_majority`).
 * Art. 2: with two exercises n.º 3 a) implies n.º 3 b) (`two_years_b_redundant`); with three they are independent
   (`three_years_independent`). A debt-free company (no interest in any exercise) never meets indicator 2 under the
   zero-denominator reading and is excluded by n.º 3 a) (`no_interest_ineligible`); with no financial debt and a
@@ -415,7 +415,7 @@ def approved (literal : Bool) (t : Tally) : Prop :=
 non-subordinated votes cast are against, yet the plan passes (votes: 18 NS for, 33 NS against, 49
 subordinated for; debts 110, of which 60 non-subordinated). Neither b) nor the alternative reading
 of a) approves it. -/
-theorem a_literal_overrides_ns_majority :
+theorem aLiteral_true_with_ns_majority_against_example :
     let t : Tally := ⟨110, 60, 100, 18, 33, 49, 0⟩
     t.WF ∧ aLiteral t ∧ t.noNS > t.yesNS ∧ ¬ aFavourable t ∧ ¬ bApproved t := by
   intro t; unfold Law.Insolvencia.CIRE.Tally.WF aLiteral aFavourable bApproved; decide

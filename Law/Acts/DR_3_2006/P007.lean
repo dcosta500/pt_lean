@@ -62,10 +62,10 @@ Decreto Regulamentar n.º 3/2006 regulates the CSI created by DL 232/2005. Text:
   (`suspends_iff_late_residence`).
 * Art. 31: with the 1 € floor every beneficiary is paid at least every 5 months, and each payment is between 5 € and
   10 € when the monthly amount is under 5 € (`payment_at_most_every_5_months`, `small_payment_bounds`).
-* `loans_nonmonotone`: holds only for n.º 4 of art. 22 as encoded, without deducting loans. By n.º 2
-  the value is «deduzido de eventuais empréstimos, sem prejuízo do disposto nos números seguintes»,
-  and n.º 4 can be read on that reduced value. It is then not claimed that the loans stop counting
-  when there is reinvestment.
+* `countedRealisation_zero_then_pos_if_n4_ignores_loans`: holds only for n.º 4 of art. 22 as
+  encoded, without deducting loans. By n.º 2 the value is «deduzido de eventuais empréstimos, sem
+  prejuízo do disposto nos números seguintes», and n.º 4 can be read on that reduced value. It is
+  then not claimed that the loans stop counting when there is reinvestment.
 
 ## Left out
 * Art. 22 n.º 5 (documents that may be asked for) and art. 32 n.º 3 (renewal proved with the
@@ -221,7 +221,7 @@ theorem one_cent_cliff_example :
 /-- Not a finding: with n.º 4 encoded without deducting loans, a sale fully financed by loans counts
 0 with no reinvestment and a positive amount with a small one. N.º 4 can also be read on the value
 that n.º 2 has already reduced by the loans. -/
-theorem loans_nonmonotone :
+theorem countedRealisation_zero_then_pos_if_n4_ignores_loans :
     countedRealisation ⟨10000000, 10000000, 0⟩ = 0 ∧
     0 < countedRealisation ⟨10000000, 10000000, 100⟩ := by decide
 

@@ -61,10 +61,10 @@ Notes (not findings):
   exista» such an area, and art. 15 n.º 1 pays «por hectare», so without terraces nothing is paid.
 * `irrigated_dominates_dry`: art. 15 n.º 1 d) pays at least c) for every area. This is not a
   finding: c) and d) set an amount per hectare for each situation, dry and irrigated.
-* `baldio_needs_less_confirmation`: art. 16 n.º 2 a), c) require ELA confirmation of the surface,
-  and the same supports in art. 22 n.º 2 a), c) do not. This is not a finding: art. 22 n.º 1 c)
-  already requires a management plan of the baldio «aprovado pela assembleia de compartes e pela
-  ELA», so the difference in wording has no effect.
+* `occupation16_implies_occupation22_strict_at_diversity`: art. 16 n.º 2 a), c) require ELA
+  confirmation of the surface, and the same supports in art. 22 n.º 2 a), c) do not. This is not a
+  finding: art. 22 n.º 1 c) already requires a management plan of the baldio «aprovado pela
+  assembleia de compartes e pela ELA», so the difference in wording has no effect.
 * `relic18_capped`, `eco15_capped`: the maciços support stops at 50 ha (4 250 €), the
   ecological-structure support at 10 ha (1 040 €). This is not a finding: they are express limits of
   a support, because arts. 15 n.º 2 and 18 n.º 2 grant it for the eligible area «sujeita aos limites
@@ -534,7 +534,7 @@ def occupation22 (aid : ForestAid) (s : Surface) : Bool :=
 
 /-- Art. 22 n.º 2 is never stricter than art. 16 n.º 2, and is strictly weaker for a) and c). Not a
 finding, because art. 22 n.º 1 c) already requires the ELA to approve the plan. -/
-theorem baldio_needs_less_confirmation :
+theorem occupation16_implies_occupation22_strict_at_diversity :
     (∀ a s, occupation16 a s = true → occupation22 a s = true) ∧
     occupation16 .diversity ⟨50, true, false, 0, 0, 0, false⟩ = false ∧
     occupation22 .diversity ⟨50, true, false, 0, 0, 0, false⟩ = true := by

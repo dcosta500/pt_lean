@@ -38,14 +38,14 @@ import Law.Profissoes.Ordens
   office holders (n.º 2). That the criminal period runs from the practice is a reading.
 
 ## Notes (not findings)
-* `roll_complaints_due_before_lawful_mesa` and `roll_complaint_due_before_lists_close` were listed
-  as a finding, which is withdrawn, because the Estatuto has another wording: by Lei 157/2015 art. 2
-  it «passa a ter a redação constante do anexo I à presente lei». The DB still prints arts. 33 and
-  37 in the wording of 2011, where the «mesa eleitoral» decides the complaints on the rolls «no
-  prazo de 4 dias» and can be constituted «até cinco dias antes da data das eleições ou do
-  referendo». In the wording that Lei 157/2015 first gave, art. 53 n.º 2 still had the elector
-  «reclamar para a mesa eleitoral»: the DB shows it in annex II, the republication (art. 6).
-  Lei 70/2023 art. 2 changed it: since 2024-03-01, in annex I, the elector can «reclamar para a
+* `roll_complaint_decision_due_before_mesa_of_last_day` and `roll_complaint_due_before_lists_close`
+  were listed as a finding, which is withdrawn, because the Estatuto has another wording: by Lei
+  157/2015 art. 2 it «passa a ter a redação constante do anexo I à presente lei». The DB still
+  prints arts. 33 and 37 in the wording of 2011, where the «mesa eleitoral» decides the complaints
+  on the rolls «no prazo de 4 dias» and can be constituted «até cinco dias antes da data das
+  eleições ou do referendo». In the wording that Lei 157/2015 first gave, art. 53 n.º 2 still had
+  the elector «reclamar para a mesa eleitoral»: the DB shows it in annex II, the republication (art.
+  6). Lei 70/2023 art. 2 changed it: since 2024-03-01, in annex I, the elector can «reclamar para a
   comissão eleitoral».
 * `[decreto]` art. 2 has two paragraphs numbered "3" (DB text as published); the second is encoded as the mandate
   rule. The article is a 1999 transitional rule whose commission has long been spent; formalized as written.
@@ -389,7 +389,8 @@ theorem roll_complaint_due_before_lists_close (posting complaint election : Date
 /-- Not a finding, for the same reason: every decision on a timely roll complaint is due at least 26
 days before the election, i.e. before a mesa constituted on the last day art. 37 n.º 2 allows (5
 days before) exists. -/
-theorem roll_complaints_due_before_lawful_mesa (posting complaint constituted election : Date)
+theorem roll_complaint_decision_due_before_mesa_of_last_day
+    (posting complaint constituted election : Date)
     (hp : rollsPostedOk posting election = true) (hc : rollComplaintTimely posting complaint = true)
     (hm : constituted.toDays + 5 = election.toDays) :
     rollComplaintDecisionDue complaint + 26 ≤ election.toDays ∧

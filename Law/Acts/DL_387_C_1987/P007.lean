@@ -39,7 +39,7 @@ None.
 ## Notes
 * The act is no longer in force: DL 11/98 art. 91 n.º 1 d) revoked it («O Decreto-Lei n.º 387-C/87,
   de 29 de Dezembro»), and n.º 2 b) kept only arts. 54 and 69 to 73, for a time. The DB still prints
-  it without that note. `art85_exactly_three_years_gap` was listed as a finding and is withdrawn for
+  it without that note. `art85_transition_eq_none_iff` was listed as a finding and is withdrawn for
   that reason. It shows that, by art. 85 n.º 1 a) («consoante tenham menos ou mais de três anos
   naquela categoria»), a técnico auxiliar de 2.ª classe with exactly three years falls in neither
   escalão, if the time is counted in days.
@@ -383,7 +383,7 @@ def art85_transition (c : OldAux) (daysInCategory : Nat) : Option NewAdj :=
 
 /-- Not a finding, because DL 11/98 art. 91 n.º 1 d) revoked the act: exactly three years in the 2.ª
 classe gives no escalão, and this is the only uncovered case. -/
-theorem art85_exactly_three_years_gap (c : OldAux) (d : Nat) :
+theorem art85_transition_eq_none_iff (c : OldAux) (d : Nat) :
     art85_transition c d = none ↔ (c = .segunda ∧ d = threeYearsDays) := by
   cases c <;> simp [art85_transition] <;> (try split <;> try split) <;> simp_all <;> omega
 
