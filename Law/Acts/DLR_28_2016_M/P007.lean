@@ -38,16 +38,17 @@ Context `decreto`: 5, 7, 11, 13, 16, 17, 18, 19, 27, 28, 30, 34, 36, 38, 42, 43,
 * Art. 52 n.º 2: "(3CP + 2C) / 5 … arredondado à milésima mais próxima", round half up.
 
 ## Findings
-* Service-time cutoff (depends on the reading and on the opening date): the head of art. 7 n.º 6 and
-  art. 52 n.º 3 count service up to «31 de agosto imediatamente anterior à data de abertura do
-  concurso»; art. 7 n.º 6 c), art. 11 n.º 1 b) i) and art. 52 n.º 4 b) i) up to 31 August «do ano
-  imediatamente anterior». If that «ano» is the calendar year, in a contest opened between 1
-  September and 31 December the first cutoff is 31 August of the same year and the second is that of
-  the previous year (`cutoffs_differ_autumn`), so an art. 52 n.º 3 candidate has up to one more year
-  of service counted than an art. 11 candidate in the same ranking. If it is the previous school
-  year, or if the contest opens from January to August (`cutoffs_agree_before_september`), the two
-  dates coincide and the defect disappears. The act does not fix the opening date.
-  `cutoffPreviousYear` encodes the calendar year; no definition encodes the school year.
+* Service-time cutoff (depends on the reading and on the opening date): the head of art. 7 n.º 6
+  counts service up to «31 de agosto imediatamente anterior à data de abertura do concurso», and
+  art. 52 n.º 3 up to «31 de agosto imediatamente anterior ao concurso»; art. 7 n.º 6 c), art. 11
+  n.º 1 b) i) and art. 52 n.º 4 b) i) up to 31 August «do ano imediatamente anterior». If that
+  «ano» is the calendar year, in a contest opened between 1 September and 31 December the first
+  cutoff is 31 August of the same year and the second is that of the previous year
+  (`cutoffs_differ_autumn`), so an art. 52 n.º 3 candidate has up to one more year of service
+  counted than an art. 11 candidate in the same ranking. If it is the previous school year, or if
+  the contest opens from January to August (`cutoffs_agree_before_september`), the two dates
+  coincide and the defect disappears. The act does not fix the opening date. `cutoffPreviousYear`
+  encodes the calendar year; no definition encodes the school year.
 
 ## Notes (not findings)
 * Art. 46 n.º 1 (minimum 30 days) vs n.º 7 (a substitution contract lasts "pelo tempo necessário"): an early return

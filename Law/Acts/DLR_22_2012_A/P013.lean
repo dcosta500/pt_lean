@@ -105,9 +105,21 @@ procedures
 * Art. 21 n.º 4 a) (incapacitating disease) is a special case of b), so a) only ranks first.
 
 ## Left out
-The list of art. 4 n.º 12 (set by resolution), art. 10 n.os 4–8 (service-counting rules from other
-diplomas), art. 15 n.º 7 sending to art. 25 n.os 6–7 (not in this batch), the LTFP notice period of
-art. 17 n.º 6 (a parameter), art. 21 n.º 9 (portaria).
+* Art. 4 n.º 1 (every school unit has an establishment), n.os 6 and 7 (numbers of pupils that are
+  «tido em consideração», with no measure) and n.º 12 (list of places, set by resolution).
+* Art. 5 n.os 1, 6 and 7 (aims of the procedures) and n.º 10 (a candidate may apply to every group
+  for which they are qualified).
+* Art. 9 n.os 1–3: they send to the graduations of arts. 10 and 11.
+* Art. 10 n.os 4–8 (service-counting rules from other diplomas) and n.º 10 (years of a running
+  appraisal period, also for art. 11 by its n.º 5); art. 11 n.º 3 c) (which course counts).
+* Art. 14 n.os 1, 3, 5 and 6 and art. 15 n.os 1 and 2: drafting, homologation and notice of the
+  lists; art. 15 n.º 7 sending to art. 25 n.os 6–7 (not in this batch).
+* Art. 16 n.º 1 (urgency of the contract), art. 17 n.º 1 (printed form) and the LTFP notice period
+  of art. 17 n.º 6 (a parameter).
+* Art. 20 n.º 4 (quotas set by portaria), art. 21 n.º 1 (an application is needed) and n.º 9
+  (portaria).
+* The revoked numbers: art. 4 n.º 3, art. 4-B n.º 3, art. 9 n.os 6 and 9, art. 15 n.º 3 and art. 21
+  n.os 3 and 5–8.
 -/
 
 namespace Law.Acts.DLR_22_2012_A.P013

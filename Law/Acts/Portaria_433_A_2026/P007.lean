@@ -267,7 +267,8 @@ def agregacaoOnTime (f : Flow) : Prop := f.onTime
 
 /-- Source: Portaria 433-A/2026 [corpo] art. 23 n.º 1 (vigor 1900-01-01). Chapter V requests:
 10-day deficiency notice, 90-day opinion from forwarding, 10-day decision. Unlike arts. 9 and 11,
-the forwarding has no deadline in days: it is only due «findo o prazo de apresentação». -/
+the forwarding has no deadline in days: it is only due «findo o prazo de apresentação». That all the
+requests go «em simultâneo» (b)) is not encoded: a `Flow` is one request. -/
 def chapterVOnTime (f : Flow) : Prop :=
   (∀ n, f.deficiencyNotice = some n → n ≤ f.receipt + 10) ∧
   f.windowEnd ≤ f.forwarded ∧

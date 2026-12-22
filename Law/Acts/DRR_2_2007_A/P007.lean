@@ -5,9 +5,9 @@ import Law.Civil.GeralObrigacoes
 # DRR 2/2007/A — Azores Regional Secretariat of Education and Science (organic law), batch 007
 
 ## Articles formalized
-* [decreto] 2 (transitional rules: n.º 10–12 30-day option period from publication; n.º 13 default placement and
-  tie-break order a)–d); n.º 14/15 integration at the equal or next higher index; n.º 18 retroactive effect of
-  anexo I art. 7 n.º 4 from 2005-10-01).
+* [decreto] 2 (transitional rules: n.º 10–12 30-day option period from publication; n.º 13 default
+  placement and tie-break order a)–d); n.º 14 integration at the equal or next higher index; n.º 18
+  retroactive effect of anexo I art. 7 n.º 4 from 2005-10-01).
 * [anexo] 31 (CCCT: composition count, non-voting invitees, expenses at the "above index 405" bracket for members
   outside the regional administration, attendance fee per working day).
 * [anexo] 95 (FRE board: president + 2 vogais; vogais' gratification 80 % of index 100 unless dirigente/chefia).
@@ -57,12 +57,13 @@ No article is left out whole.
   fee to all members.
 
 ## Left out
-[decreto] Art. 2 n.os 1 to 9 and 15 (individual transfers), 16 (reference to DL 353-A/89 art. 18
-n.os 2 and 3) and 17 (organisational). [anexo] Art. 31 n.º 1 (role of the CCCT), art. 95 n.os 2 and
-3 (status of the president, appointment of the vogais), art. 96 n.os 1 and 3 (competences), art. 107
-n.os 1 and 3 and art. 110 n.º 1 (entry under the general law, optional paper), art. 111 n.os 1 and 2
-(stage required, number of vacancies), art. 113 n.os 1, 3 and 5 to 7 (stage regulation, appointment
-and pay) and art. 121 n.º 3 (pay scale of DLR 6/2001/A).
+[decreto] Art. 2 n.os 1 to 9 and 15 (individual transfers; n.º 15 repeats the index rule of n.º 14
+for one post), 16 (reference to DL 353-A/89 art. 18 n.os 2 and 3) and 17 (organisational). [anexo]
+Art. 31 n.º 1 (role of the CCCT), art. 95 n.os 2 and 3 (status of the president, appointment of the
+vogais), art. 96 n.os 1 and 3 (competences), art. 107 n.os 1 and 3 and art. 110 n.º 1 (entry under
+the general law, optional paper), art. 111 n.os 1 and 2 (stage required, number of vacancies), art.
+113 n.os 1, 3 and 5 to 7 (stage regulation, appointment and pay) and art. 121 n.º 3 (pay scale of
+DLR 6/2001/A).
 -/
 
 namespace Law.Acts.DRR_2_2007_A.P007

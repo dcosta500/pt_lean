@@ -86,8 +86,8 @@ import Law.Majorias.Votes
   - If n.º 2 is not the full list, art. 10 n.º 1 a) gives the single Deputy of a party the right to
     speak «Nos debates das matérias de prioridade absoluta referidas no n.º 2 do artigo 60.º», and
     a) of that n.º 2 is the «Autorização ao Presidente da República para declarar a guerra e fazer a
-    paz». The condition can then be met too. That a) names the authorization, not the confirmation
-    of art. 188. No definition encodes this reading.
+    paz». The condition can then be met too. Paragraph a) names the authorization, not the
+    confirmation of art. 188. No definition encodes this reading.
 
 ## Left out
 Purely procedural parts with no decidable condition: art. 170 n.º 3 (PAR informs the regional assembly),

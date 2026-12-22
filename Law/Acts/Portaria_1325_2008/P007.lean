@@ -37,8 +37,9 @@ None.
 ## Notes (not findings)
 * The act is revoked: Portaria 295-A/2018, art. 45, «É revogada a Portaria n.º 1325/2008, de 18 de
   novembro». Its art. 44 n.º 1 a) let the programmes already approved run to their end under the old
-  act, and was itself revoked by art. 6 of Portaria 166/2023 (note of the DB on art. 44). So the
-  overlap below is a fact of the old text, not a defect of the law in force.
+  act, «A pedido de uma organização de produtores», and was itself revoked by art. 6 of Portaria
+  166/2023 (note of the DB on art. 44). So the overlap below is a fact of the old text, not a defect
+  of the law in force.
 * 11 n.º 2 a) «de 20 % até ao limite máximo de 40 %» (prior authorisation) against n.º 5 «quando não
   ultrapassem o limite de 20 %» (mere communication): if «de 20 %» is inclusive, as the parallel
   «até ao limite máximo de 40 %» is, a content change of exactly 20 % fell in both regimes

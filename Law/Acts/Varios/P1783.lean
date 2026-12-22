@@ -46,8 +46,9 @@ import Law.Common
   But by art. 26 (vigor 2023-08-01) the exams have «um peso não inferior a 45 %» (n.º 1 b)) and «O
   peso de cada prova de ingresso referida na alínea b) do n.º 1 pode variar entre 15 % e 30 %»
   (n.º 3). If n.º 3 also binds the course with a single exam, its exam weighs at most 30 % and no
-  formula is admissible; every valid formula then has two to four exams
-  (`valid_weights_need_two_exams`, `valid_weights_at_most_four_exams`). If the later art. 20 n.º 3,
+  formula is admissible: the weights alone then ask for two to four exams
+  (`valid_weights_need_two_exams`, `valid_weights_at_most_four_exams`), and art. 20 n.º 3 allows
+  three at most. If the later art. 20 n.º 3,
   by allowing a single exam, sets the 30 % ceiling aside in that case, that exam may weigh 45 % or
   more and the defect disappears. No paragraph of either article says so.
 

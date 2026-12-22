@@ -79,8 +79,9 @@ None.
 * Portaria 96/2014 art. 3 n.º 1 (who checks the documents), art. 4 n.º 1 (duty to inform of the
   conclusion), art. 7 n.º 3 (form of the renewal).
 * Portaria 102/2014 art. 1 n.º 1 (object), art. 3 n.os 3–4 (plan with the authorisation of the IGAC;
-  speciality of the guards in other shows), art. 4 n.º 2 a)–g) (contents of the plan), art. 6 b)–d)
-  (supervision and compliance duties), art. 7 n.º 2 (the numbers are minimums).
+  speciality of the guards in other shows), art. 4 n.º 2 a)–g) (contents of the plan), art. 5 c)–e)
+  (responsibility for the security of the venue, naming of the contact point, conditions of access),
+  art. 6 b)–d) (supervision and compliance duties), art. 7 n.º 2 (the numbers are minimums).
 * Portaria 74/2014 art. 4 n.os 2–3 (first-sale rules and registration document), art. 8 n.os 1–2
   (reduction by the tables of anexo I, on request), art. 9 n.º 3 (corrective measures), art. 12 n.º
   2 (Regulation 178/2002).
