@@ -64,12 +64,13 @@ import Law.Common
   «no prazo máximo de 30 dias após notificação da entidade contratante, para o efeito, tendo por
   limite a data de 30 de junho de 2026». N.º 13 keeps the maintenance obligation for 5 years (PME:
   3) from the final payment, and by n.º 15 the amounts of a breach «são recuperados de forma
-  proporcional ao período relativamente ao qual as obrigações não foram cumpridas». If the date also
-  limits the recoveries of n.º 15, a notification after it leaves no day to repay in time, and for
-  any final payment from 2023-07-01 the maintenance period ends after it. If the date limits only
-  the repayments of n.º 7 («designadamente no caso de não cumprimento dos indicadores contratados»),
-  n.º 15 follows its own rule, which has no date, and the defect disappears. No paragraph says
-  which.
+  proporcional ao período relativamente ao qual as obrigações não foram cumpridas». If the date
+  also limits the recoveries of n.º 15, a notification after it leaves no day to repay in time, and
+  for any final payment from 2023-07-01 the maintenance period ends after it. If the date limits
+  only the repayments of n.º 7 («designadamente no caso de não cumprimento dos indicadores
+  contratados»), n.º 15 follows its own rule, which has no date, and the conflict with n.os 13 and
+  15 disappears; a notification under n.º 7 itself after that date still leaves no day to repay in
+  time. No paragraph says which.
 * `art7_6_literal_full_in_15_years`, `art7_6_annual_half_in_15_years` (depend on the reading):
   Portaria 29-A/2022 [decreto] art. 7 n.º 6: «devolve, até ao final de cada semestre, um montante
   correspondente a 1/30 do valor do financiamento por cama multiplicado pelo número de camas
@@ -490,8 +491,9 @@ def repaymentTimely (notification paid : Date) : Bool :=
   decide (paid ≤ notification.addDays 30) && decide (paid ≤ repaymentLimit)
 
 /-- Finding (depends on the reading): a notification after 2026-06-30 leaves no date (on or after
-it) on which repayment is timely. There is no defect if that date limits only the repayments of
-n.º 7 and not the recoveries of n.º 15. -/
+it) on which repayment is timely. If that date limits only the repayments of n.º 7 and not the
+recoveries of n.º 15, there is no conflict with n.os 13 and 15, but this still holds for a
+notification under n.º 7. -/
 theorem art16_no_timely_repayment_after_limit (notification paid : Date)
     (hn : repaymentLimit < notification) (hp : notification ≤ paid) :
     repaymentTimely notification paid = false := by
