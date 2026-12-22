@@ -128,8 +128,8 @@ def dutyToSueA (debt ias : Cents) (assemblyWaived : Bool) : Bool :=
 def dutyToSueB (debt ias : Cents) (assemblyWaived : Bool) : Bool :=
   !(assemblyWaived && decide (ias ≤ debt))
 
-/-- Finding (depends on the reading): below the IAS there is no duty to sue in reading A and there
-is always one in reading B. -/
+/-- Finding (depends on the reading): below the IAS there is no 90-day duty to sue in reading A and
+there is always one in reading B. The duty to sue of n.º 4 has no threshold in either. -/
 theorem duty_readings_differ_below_ias (debt ias : Int) (h : debt < ias) (w : Bool) :
     dutyToSueA debt ias w = false ∧ dutyToSueB debt ias w = true := by
   have : ¬ ias ≤ debt := by omega

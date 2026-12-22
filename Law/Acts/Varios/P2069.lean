@@ -83,8 +83,8 @@ import Law.Majorias.Votes
   10 %, 10 %, 5 %) add up to 95 %, so 5 % of the vacancies fixed under Portaria 239/94 belong to no
   contingent. N.º 2 only reallocates the vacancies «eventualmente não utilizadas num dos
   contingentes», which does not cover them. The parallel Portaria 356/1995 art. 3 adds up to 100 %
-  (`contingents_356_sum`). The DB text already has the Declaração de Rectificação 133/95 and still
-  adds up to 95 %. The act is historical: it was for a course of 1995.
+  (`contingents_356_sum`). The DB dates its version of art. 3 by the Declaração de Rectificação
+  133/95, whose own text it does not have, and that version still adds up to 95 %.
 
 ## Notes (not findings)
 * Lei 74/2014: the authorisation (90 days) is long spent; the dates of alíneas a), m), r), w), z) are all

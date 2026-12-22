@@ -47,10 +47,12 @@ import Law.Common
 * `integration_exactly_five_years`: DL 163/2007 art. 6 n.º 2 gives the official whose commission
   ends the right to be integrated, but no category if it lasted exactly five years. Alínea a)
   applies «se a comissão de serviço cessar antes de decorridos cinco anos» and b) «se a comissão de
-  serviço se prolongar por período superior a cinco anos». The case can happen: by art. 5 n.º 4 the
+  serviço se prolongar por período superior a cinco anos». N.º 1 safeguards the rights of the
+  previous posts, but does not set the category. The case can happen: by art. 5 n.º 4 the
   commissions «têm a duração de um, dois ou três anos», and n.º 5 renews them
   (`five_one_year_terms`). Arts. 5 to 8 still count: DL 16/2012 art. 12 revoked the act «com
-  excepção dos artigos 5.º a 8.º», and DL 94/2024 arts. 9 n.º 4 and 17 apply them.
+  excepção dos artigos 5.º a 8.º»; that art. 12 is itself revoked by DL 43-B/2024 art. 17, but DL
+  94/2024 arts. 9 n.º 4 and 17 apply them.
 
 ## Notes (not findings)
 * DL 3/2002: every tractor satisfying the art. 10 extension conditions satisfies the art. 19 ones (art. 19 drops
@@ -60,9 +62,10 @@ import Law.Common
   week stays within the 18 h of n.º 2 (`no_overtime_within_weekly_cap`); n.º 4's 6 h fit n.º 3's 48 h average
   (`n4_fits_n3`).
 * DL 43/2002 enters into force on 2002-04-01 (`entry43`).
-* `integration_dirigente_long` is not a finding. DL 163/2007 art. 6 n.º 2 b) excludes the dirigentes
-  on purpose («excepto o pessoal dirigente»), and they are not left without a rule: n.º 1 has
-  «salvaguardados todos os direitos inerentes aos seus anteriores cargos ou funções».
+* `integration_dirigente_long` is not a finding. DL 163/2007 art. 6 n.º 2 b) excludes the
+  dirigentes on purpose («excepto o pessoal dirigente»). N.º 1 («salvaguardados todos os direitos
+  inerentes aos seus anteriores cargos ou funções») is for every official, so it is not what tells
+  this case from the finding.
 * DL 163/2007 art. 5 jumps from n.º 7 to n.º 9 in the DB text (no n.º 8): DB/drafting artefact.
 * DL 200/2008 art. 11: two numbers run together on one line in the DB text; read as n.º 1 and n.º 2.
 
@@ -253,8 +256,7 @@ theorem integration_exactly_five_years (s : Date) (d : Bool) : integration s (ad
   have h : ¬ (addMonths s 60 < addMonths s 60) := Nat.lt_irrefl _
   simp [integration, h]
 
-/-- Not a finding (see the header notes): b) excludes the dirigentes expressly, and n.º 1 keeps the
-rights of their previous posts. -/
+/-- Not a finding (see the header notes): b) excludes the dirigentes expressly. -/
 theorem integration_dirigente_long (s c : Date) (h : addMonths s 60 < c) : integration s c true = none := by
   have h' : ¬ (c < addMonths s 60) := fun h2 => Nat.lt_asymm h h2
   simp [integration, h']

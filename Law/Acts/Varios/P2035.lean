@@ -55,10 +55,10 @@ Nothing triaged.
 * DL 115/2006 art. 27 n.º 3 has a wrong reference: «Os elementos do núcleo executivo não abrangidos
   pelo n.º 1 são eleitos pelos CLAS de dois em dois anos». N.º 1 only sets the number of members
   («número ímpar de elementos, não inferior a três e não superior a sete»). The members who do not
-  need an election are those of n.º 2 («Integram obrigatoriamente o núcleo executivo»), so the
-  reference should be to n.º 2. The other members, 0 to 4, are elected
-  (`intended_n3_elects_up_to_four`). `literal_n3_elects_nobody` only shows what the reference, taken
-  as written, would give.
+  need an election by the CLAS are those of n.º 2 («Integram obrigatoriamente o núcleo executivo»),
+  where the non-profit entity is «eleita entre os parceiros deste grupo», so the reference should
+  be to n.º 2. The other members, 0 to 4, are elected (`intended_n3_elects_up_to_four`).
+  `literal_n3_elects_nobody` only shows what the reference, taken as written, would give.
 
 ## Left out
 * DL 158/2007 art. 10 n.º 4 and DL 159/2007 art. 7 n.º 1 a), b), d)–p): competences without a decidable

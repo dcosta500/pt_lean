@@ -93,12 +93,15 @@ import Law.Prazos.Counting
   sinistros cujo montante seja inferior a 20 % da produção segura». By art. 11 n.º 2 b), a loss
   «igual ou inferior a 20 % da produção de uvas esperada» is not catastrophe-equivalent, and the
   75 %/80 % ceiling of art. 11 n.º 1 a) i) / b) i) requires a policy that covers «exclusivamente»
-  catastrophe-equivalent risks. If the «produção segura» and the «produção de uvas esperada» are the
-  same quantity, and the cover of art. 9 n.º 4 is the one of art. 11 n.º 1 i), a loss of exactly
-  20 % is not excluded from the indemnity and yet is not catastrophe-equivalent. If the two measure
-  different things, the insured production in the contract and the expected production in the
-  support, the exact 20 % follow art. 11, which treats them in full, and the defect disappears. No
-  paragraph says which. Art. 9 n.º 4 only excludes: that a loss of exactly 20 % is indemnified is
+  catastrophe-equivalent risks. If the «produção segura» and the «produção de uvas esperada» are
+  the same quantity, and the cover of art. 9 n.º 4 is the one of art. 11 n.º 1 i), a loss of
+  exactly 20 % is not excluded from the indemnity and yet is not catastrophe-equivalent. If the two
+  measure different things, the insured production in the contract and the expected production in
+  the support, the exact 20 % follow art. 11 n.º 2 b), which puts them among the phenomena not
+  equated to natural catastrophes, and the defect disappears. No paragraph says which expressly.
+  Art. 9 n.º 1 points to the same quantity: the contract is «sobre a produção de uvas efetivamente
+  esperada», and art. 11 n.º 2 a) calculates the expected production by art. 10 n.º 3, the rule for
+  the insured capital. Art. 9 n.º 4 only excludes: that a loss of exactly 20 % is indemnified is
   inferred a contrario.
 
 ## Left out

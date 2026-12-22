@@ -64,13 +64,14 @@ Nothing triaged (the triage file is empty).
 None.
 
 ## Notes (not findings)
-* `entry_retroactive_88_days`: withdrawn as a finding. The DB prints that Portaria 428-B/2001, which
-  resets the correction factor of the maximum-price formula for petrol and diesel, «entra em vigor
-  às 0 horas do dia 26 de Janeiro de 2001» (art. 2), although it was signed on 2001-04-17 and
+* `entry_retroactive_88_days`: withdrawn as a finding. The DB prints that Portaria 428-B/2001,
+  which resets the correction factor of the maximum-price formula for petrol and diesel, «entra em
+  vigor às 0 horas do dia 26 de Janeiro de 2001» (art. 2), although it was signed on 2001-04-17 and
   published on 2001-04-24. The DB note to the article says that it was rectified by the Declaração
-  de Rectificação 10-I/2001 (DR of 2001-04-30), with effects from 2001-04-26: the wrong date was
-  corrected, and the consolidated text still prints it. The declaration itself is not in the DB, so
-  its text was not read.
+  de Rectificação 10-I/2001 (DR of 2001-04-30), with effects from 2001-04-26. These effects
+  indicate that «Janeiro» was corrected to «Abril», and the consolidated text still prints the
+  wrong date. The declaration itself is not in the DB, so its text was not read and does not
+  confirm it.
 * Portaria 311/2002 art. 2 n.os 2 and 6: a transformer replacement that lowers power still pays the €200 minimum
   (`transformer_downsize_pays_minimum`).
 * Portaria 1396/2007 art. 7: missing the 60-day opposition window costs at most 60 days, since n.º 2 allows
