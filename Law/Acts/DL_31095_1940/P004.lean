@@ -34,14 +34,26 @@ import Law.Common
 * art. 37: the DB text "2"',25" is read as 2,25 m (225 cm).
 * art. 10 § 6: the election day lies from 15 November to 5 December, both included.
 
-## Theorems / findings
-* `empreitada_gap`, `fornecimento_gap`: arts. 26 and 36 leave exactly the boundary value (50.000$00; one year)
-  without a competent organ on the literal reading (finding 1).
-* `acquire_immovables_overlap`: art. 26 n.º 3 (junta, "privativamente") and art. 36 n.º 1 (comissão executiva) both
-  cover immovables below 50.000$00 on the reading that art. 26 n.º 3 has no value limit (finding 2).
-* `contract_readings_differ`, `paquete_recruited_at_18_ceases_at_once`, `list_matches_elected`, `bonus_needs_distance`,
-  `group3_asymm`, `transitory_max_nine_months`, `caucao_first_ge_second`, `interim_over_year_needs_case`,
-  `addMonths_clamps`.
+## Findings
+* Annex, arts. 26 n.º 5 and 36 n.ºs 3 and 5: the junta geral approves the works of value «superior
+  a 50.000$00» and the supply contracts «por tempo superior a um ano»; the comissão executiva has
+  those «de valor inferior a 50.000$00» and «por tempo inferior a um ano». Neither article mentions
+  the exact value, 50.000$00 or one year (`empreitada_gap`, `fornecimento_gap`). It does not follow
+  that no organ is competent: the organ of the district is the junta geral (art. 4), and the
+  comissão executiva «é delegada da junta geral» (art. 31).
+* Annex, arts. 26 n.º 3 and 36 n.º 1 (depends on the reading): art. 26 gives «privativamente» to
+  the junta to «Adquirir bens imobiliários para o serviço do distrito», with no value, and art. 36
+  gives the comissão executiva the immovables «de valor inferior a 50.000$00». If art. 26 n.º 3 has
+  no limit, both have those below 50.000$00 (`acquire_immovables_overlap_if_no_value_limit`). If
+  art. 36 n.º 1 is a special rule by value, the junta has only those of 50.000$00 or more, and
+  there is no overlap.
+
+## Notes (not findings)
+* The annex is historical: the juntas gerais no longer exist (DLR 27/2005/A art. 57 n.º 2 a):
+  «extintas Juntas Gerais dos Distritos Autónomos»).
+* `list_matches_elected`, `bonus_needs_distance`, `group3_asymm`, `transitory_max_nine_months`,
+  `caucao_first_ge_second`, `interim_over_year_needs_case` and `addMonths_clamps` check the
+  encoding.
 
 ## Left out
 * Pure lists of competences or duties with no condition (arts. 26 other numbers, 36 other numbers, 37 other numbers,
@@ -314,20 +326,24 @@ def ceMayConfessDesistSettle (offendsThirdParty : Bool) : Bool := !offendsThirdP
 /-- Source: DL 31095/1940 [anexo] art. 26 § único (vigor 1900-01-01). A loan deliberation of the junta becomes executory only with the approval of the Minister of Finance. -/
 def loanExecutory (juntaResolved ministerOfFinanceApproved : Bool) : Bool := juntaResolved && ministerOfFinanceApproved
 
-/-- FINDING 1a (literal reading): a works contract of exactly 50.000$00 is within neither art. 26 n.º 5 ("superior a") nor art. 36 n.º 5 ("inferior a"). -/
+/-- **Finding.** A works contract of exactly 50.000$00 is mentioned neither in art. 26 n.º 5
+(«superior a») nor in art. 36 n.º 5 («inferior a»). -/
 theorem empreitada_gap (v : Nat) :
     (juntaApprovesEmpreitada v = false ∧ ceMayDoWorks v = false) ↔ v = 50000 := by
   simp [juntaApprovesEmpreitada, ceMayDoWorks]
   omega
 
-/-- FINDING 1b (literal reading): a supply contract of exactly one year is within neither art. 26 n.º 5 ("superior a um ano") nor art. 36 n.º 3 ("inferior a um ano"). -/
+/-- **Finding.** A supply contract of exactly one year is mentioned neither in art. 26 n.º 5
+(«superior a um ano») nor in art. 36 n.º 3 («inferior a um ano»). -/
 theorem fornecimento_gap (m : Nat) :
     (juntaApprovesFornecimento m = false ∧ ceMayContractSupply m = false) ↔ m = 12 := by
   simp [juntaApprovesFornecimento, ceMayContractSupply]
   omega
 
-/-- FINDING 2 (reading: art. 26 n.º 3 has no value limit): for immovables below 50.000$00 both the junta ("privativamente") and the comissão executiva are competent. -/
-theorem acquire_immovables_overlap (v : Nat) (h : v < 50000) :
+/-- **Finding, depends on the reading.** If art. 26 n.º 3 has no value limit, both the junta
+(«privativamente») and the comissão executiva acquire immovables below 50.000$00. If art. 36 n.º 1
+is a special rule by value, they do not overlap. -/
+theorem acquire_immovables_overlap_if_no_value_limit (v : Nat) (h : v < 50000) :
     juntaMayAcquireImmovable v = true ∧ ceMayAcquireImmovable v = true := by
   simp [juntaMayAcquireImmovable, ceMayAcquireImmovable]
   omega
