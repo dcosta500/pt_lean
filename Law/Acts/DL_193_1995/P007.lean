@@ -27,22 +27,23 @@ All text read from `data/dre.sqlite3`, `DL 193/1995 [corpo]`, consolidated wordi
   (n.º 5), split of the proceeds (n.º 8). RGCO art. 17 n.º 4 is restated locally (art. 17 of DL 193/95
   does not distinguish dolo from negligence in its maxima).
 
-## Modelling choices
+## Modelling choices and readings
 * Ages "inferior a cinco/três anos" are compared on `Date.key` shifted by whole years (an edition on
   29 February is compared with the key 29 February of the later year, harmless).
 * Accuracy in millimetres; "melhor ou igual a" = error ≤ bound.
 * Judgment facts (`atualizada`, whether official cartography is available, whether programmes need
   it "quando aplicável") are `Bool` inputs.
 
-## Finding
-* `art8_n10_readings_differ`, `art8_literal_own_use_still_needs_mcp`: art. 8 n.º 10 lists exceptions
-  "do disposto nos n.os 2 e 3" (where and how to file), not from n.º 1 (the duty to file) — and art. 17
-  n.º 1 d) punishes breach of "n.º 1 do artigo 8.º". Read literally, a private entity producing
-  topographic cartography "destinada ao uso exclusivo da entidade produtora" still owes a mera
-  comunicação prévia (and commits an offence without it) but has no filing channel, since n.ºs 2–3
-  are disapplied. Under the purposive reading (n.º 10 exempts from the communication altogether,
-  supported by n.º 7's "sem prejuízo do disposto no n.º 10") it owes nothing. The readings differ
-  exactly on the n.º 10 activities of non-public producers in the n.º 1 domains.
+## Findings
+* `art8_n10_readings_differ`, `art8_literal_own_use_still_needs_mcp`: depends on the reading.
+  Art. 8 n.º 10 excepts some activities «do disposto nos n.os 2 e 3» (where and how to file), not
+  from n.º 1 (the duty to file), and art. 17 n.º 1 d) punishes the exercise «com desrespeito pelo
+  disposto no n.º 1 do artigo 8.º». Read literally, a private entity that produces topographic
+  cartography «destinada ao uso exclusivo da entidade produtora» still owes a mera comunicação
+  prévia, and commits an offence without it, but has nowhere to file it. If n.º 10 exempts from
+  the communication itself, it owes nothing and there is no gap; n.º 7 supports this, since it
+  lets the activities of n.º 1 be exercised «sem prejuízo do disposto no n.º 10». The readings
+  differ exactly on the n.º 10 activities of non-public producers in the n.º 1 domains.
 
 ## Notes (not findings)
 * art. 17 n.º 3 has a stray "e" ("até (euro) 2 000, e no caso de pessoa singular"); harmless.
@@ -51,8 +52,10 @@ All text read from `data/dre.sqlite3`, `DL 193/1995 [corpo]`, consolidated wordi
 * art. 15-A n.ºs 7–8 exempt the listed dynamics only from n.º 5 (age), not from n.º 4 (updated) or
   n.º 9 (accuracy) — `exempt_only_from_age`.
 * art. 16 n.º 1 still names the IGP (now DGT, as n.º 3 says); art. 3 n.º 4, art. 15 n.ºs 3–4 revoked.
-* Left out: purely organisational parts (art. 3 n.ºs 5, 8, 9, 12, 13; art. 8 n.ºs 4–6, 8; art. 15
-  n.ºs 8, 10; art. 16 n.ºs 1–4; art. 17 n.ºs 6–7).
+
+## Left out
+Purely organisational parts (art. 3 n.ºs 5, 8, 9, 12, 13; art. 8 n.ºs 4–6, 8; art. 15
+n.ºs 8, 10; art. 16 n.ºs 1–4; art. 17 n.ºs 6–7).
 -/
 
 namespace Law.Acts.DL_193_1995.P007
@@ -162,8 +165,9 @@ def mayExercise (feePaid t : Date) : Bool :=
 days; last day of the period. -/
 def cessationNoticeDeadline (ceased : Date) : Date := ceased.addDays 60
 
-/-- Under the literal reading, an excepted non-public producer must communicate but has no filing
-channel (n.ºs 2–3 disapplied). -/
+/-- **Finding (depends on the reading).** Read literally, an excepted non-public producer must
+communicate but has nowhere to file (n.ºs 2–3 do not apply to it). If n.º 10 exempts from the
+communication, nothing is owed. -/
 theorem art8_literal_own_use_still_needs_mcp :
     let a : Activity := ⟨.topoVector, false, false, true⟩
     needsMCPLiteral a = true ∧ filingAuthority a = none ∧ needsMCPPurposive a = false := by

@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 103/2019 — Sines container terminal (Novo Terminal) concession bases, part 7
 
-Articles formalized (all of the batch; nothing triaged):
+## Articles formalized (all of the batch; nothing triaged)
 * art. 5 and Base IX — 50-year term, extension of at most 10 years by agreement, no right to extension.
 * Base VI — concession assets: 15-day authorisation windows, 10-day communication of financiers' charges,
   last-five-years 30-day notice / 10-day opposition, replacement rule for alienated movables.
@@ -22,11 +22,11 @@ Articles formalized (all of the batch; nothing triaged):
 * Base XLVIII — grounds for sanctioning termination; caução forfeiture plus excess damages.
 * Base LI — reversion: free, except the net book value of authorised last-five-years investments.
 
-External facts, read from the DB in this session:
+## External facts (read from the DB)
 * DL 18/2008 (CCP) [anexo] art. 329 n.º 2 and n.º 3: cumulative pecuniary sanctions capped at 20 % of the
   contract price, raised to 30 % when the grantor decides not to terminate (`ccpCap20`, `ccpCap30`).
 
-Modelling choices:
+## Modelling choices and readings
 * Durations in months / days as `Nat`; "end of the k-th year of the concession" is month `12*k`.
 * Judgment calls ("interesse público", "violação grave", "imprevisível e irresistível") are `Bool` inputs.
 * Base XXXVIII n.º 4 caps ("até ao montante de") are read as maxima, inside the n.º 1 frame; the n.º 1 floor
@@ -34,7 +34,7 @@ Modelling choices:
 * Base XLVI: "um terço do prazo de vigência" is taken on the term in force (50 years ⇒ month 200); with an
   extension the threshold moves (`resgateThreshold` is parameterised by the term).
 
-Notes (not findings):
+## Notes (not findings)
 * art. 5 and Base IX repeat the same term rule (Concession vs Contract), consistent (`art5_baseIX_agree`).
 * Base XX n.º 4 makes silence an approval (60 days); Base XXI n.º 4 makes silence a refusal. Different but
   coherent regimes. Base VI n.º 3 / n.º 5 and Base XX n.º 7 fix 15-day windows without saying what silence means.
@@ -46,14 +46,19 @@ Notes (not findings):
 * Base XXXIX n.º 10 sends disputes to "base LIV", which does not exist in the DB (the bases end at LIII,
   the dispute-resolution base). Base LIII n.º 1 covers all disputes anyway, so nothing is lost.
 
-Finding:
-* Base XXVII n.º 6 starts the 90-day standstill before arbitration "sobre a notificação referida no n.º 3",
-  but Base XXVII n.º 3 contains no notification (it only excludes general-law changes); no paragraph of
-  Base XXVII provides for any notification. The parallel Base XXVIII has its notification in n.º 3. Read
-  literally the standstill has no start, so the 90-day rule for rebalancing disputes cannot run
-  (`rebalancing_standstill_never_starts_literal` vs `compensation_standstill_runs`).
+## Findings
+* Base XXVII n.º 6 (wrong reference): the 90 days before a party may resort to Base LIII run
+  «sobre a notificação referida no n.º 3», but n.º 3 has no notification («As alterações à lei
+  geral […] ficam expressamente excluídas»), and no other paragraph of Base XXVII provides for
+  one. The words are those of Base XXVIII n.º 7, whose n.º 3 does have a notification («A
+  Concedente notifica a Concessionária»). Only the reference is claimed, not that the 90 days
+  cannot run: the notification can be read as the one by which a party asks for the rebalancing,
+  and Base LIII n.º 1 sends the procedure to the «Caderno de Encargos» and the «Contrato de
+  Concessão». `rebalancing_not_open_without_notice` only shows what the model gives when there is
+  no notification; after one, as in Base XXVIII, the period runs (`compensation_standstill_runs`).
 
-Left out: pure duties without a decidable element (inventory upkeep, cooperation, knowledge-transfer team).
+## Left out
+Pure duties without a decidable element (inventory upkeep, cooperation, knowledge-transfer team).
 -/
 
 namespace Law.Acts.DL_103_2019.P007
@@ -330,8 +335,9 @@ def compensationNoticeDays : Nat := 30
 before arbitration under base LIII (same figure in Base XXVII n.º 6). -/
 def standstillDays : Nat := 90
 
-/-- Source: DL 103/2019 [decreto] art. Base XXVII n.º 6 (vigor 1900-01-01). Arbitration opens 90 days after the
-notification "referida no n.º 3". Base XXVII n.º 3 has no notification, so literally the trigger is `none`. -/
+/-- Source: DL 103/2019 [decreto] art. Base XXVII n.º 6 (vigor 1900-01-01). The notification
+"referida no n.º 3", taken to the letter: Base XXVII n.º 3 has none, so `none`. Read as the
+notification of the request, it is a day. -/
 def rebalancingNoticeLiteral : Option Nat := none
 
 /-- Arbitration is open on day `d` iff the triggering notification exists and 90 days have elapsed. -/
@@ -340,7 +346,9 @@ def arbitrationOpen (notice : Option Nat) (d : Nat) : Bool :=
   | none => false
   | some n => n + standstillDays ≤ d
 
-theorem rebalancing_standstill_never_starts_literal (d : Nat) :
+/-- With no notification the model never opens the dispute process. It shows that the reference of
+Base XXVII n.º 6 is wrong, not that the 90 days cannot run in law. -/
+theorem rebalancing_not_open_without_notice (d : Nat) :
     arbitrationOpen rebalancingNoticeLiteral d = false := rfl
 
 theorem compensation_standstill_runs (n : Nat) : arbitrationOpen (some n) (n + 90) = true := by

@@ -4,7 +4,7 @@ import Law.Common
 # DL 132/2002 (Regulamento da instalação dos dispositivos de iluminação e de sinalização luminosa
 # dos veículos de duas ou três rodas) — batch 031
 
-Articles formalized (all from `[anexo]`):
+## Articles formalized (all from `[anexo]`)
 * art. 3 (definitions: the 60 % rule for a «luz única», the light functions n.os 7–19),
 * art. 4 (which illuminating-surface definition applies to which light function),
 * art. 12 (homologation; exemption for low-power mopeds; retro-reflective additions; auxiliary light sources;
@@ -16,7 +16,7 @@ Articles formalized (all from `[anexo]`):
 Units: lengths in mm (`Nat`), angles in whole degrees, luminous intensity in cd, times in ms, flashing
 frequency in periods per minute, headlamp inclinations in **tenths of a percent downward** (`15` = −1,5 %).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * A height band `⟨lo, hi⟩` is inclusive at both ends («no mínimo», «no máximo»).
 * «pode ser reduzido a 5º, se a altura … for inferior a 750 mm»: the required downward vertical angle is 5º
   below 750 mm and 15º otherwise (`minDownAngle`). The concession is reachable for every light that has it
@@ -35,7 +35,7 @@ Modelling choices and readings:
   number overlap at an initial −1,5 %, where both apply (`aim_at_15_both_apply`). The device permission in
   n.º 5 (external manual adjuster) and n.º 6 (automatic leveller) is modelled as an explicit permission only.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 4 n.º 2 says «abertura total do retro-reflector» where the context (headlamp definition) means the
   reflector; harmless.
 * Art. 4 (vigor 1900-01-01) was not updated when art. 3 n.º 19 (daytime running light) was added, so no
@@ -43,17 +43,32 @@ Notes (not findings):
 * Art. 104 a) i) speaks of «luz de estrada» inside the dipped-beam article and iv) constrains the *front position*
   lamps' outer edges; both are formalized literally.
 * Art. 109-A n.os 2/3 overlap at exactly 0,8 m (nested ranges, harmless).
-* Art. 33 n.º 1 horizontal angles are only in anexo IV (not in the DB text): not encoded.
-* Art. 38 n.º 4 b)/5 b) and art. 4 n.º 3 (98 % of intensity) are measurement definitions; art. 65 n.º 3 is
-  a judgment input.
+* Art. 65 n.º 3 is a judgment input.
 
-Finding:
-* Art. 109-A n.º 4: «cujo ponto mais baixo se encontra a, no máximo, 1,0 m do solo … entre -1,5 % e -2,0 %».
-  Read literally, n.º 4 also covers every lamp of n.os 2 and 3: a lamp at ≤ 0,8 m may only be set at exactly
-  −1,5 % (`literal_low_forces_15`), the n.º 3 band shrinks to −1,5 … −2,0 % (`literal_mid_shrinks`), and lamps
-  whose lowest point is above 1,0 m (allowed by art. 104 b) up to 1 200 mm) get no initial-inclination rule at all
-  (`literal_above_1m_unconstrained`, `above_1m_is_legal_height`). With «no mínimo» every height has a
-  non-empty band and no shrinkage (`intended_partition`).
+## Findings
+* Art. 109-A n.º 4 (drafting error): «cujo ponto mais baixo se encontra a, no máximo, 1,0 m do
+  solo». N.os 2 to 4 set three height bands in a row: n.º 2 up to 0,8 m («no máximo», rightly),
+  n.º 3 «entre 0,8 m e 1,0 m», and n.º 4, which should start at 1,0 m and so is the only one that
+  should say «no mínimo». As it stands it goes back over n.os 2 and 3, which already cover every
+  lamp up to 1,0 m, while art. 104 b) allows dipped beams up to «1200 mm, no máximo, acima do
+  solo». With «no mínimo» in n.º 4 every height has a band (`intended_partition`). As written, the
+  lamps above 1,0 m and up to 1,2 m have no rule on the initial inclination
+  (`literal_above_1m_unconstrained`, `above_1m_is_legal_height`). It is not claimed that n.º 4
+  narrows n.os 2 and 3, which are the special rules up to 1,0 m:
+  `initInclinationOkLiteral_low_iff` and `initInclinationOkLiteral_mid_rejects_10` only show what
+  adding n.º 4 to them would give. Art. 367-A n.º 4 repeats the error. DL 139/2014, which added
+  both articles, is not in the DB, so it was not checked whether a rectification corrects them.
+
+## Left out
+* Art. 3 n.os 1, 3 to 15 and 17 to 21: definitions with no condition to compute (n.os 7 to 19 only
+  name `LightFn`).
+* Art. 4 n.º 1 and the geometric content of n.os 2 to 4 (projections, 98 % of the intensity):
+  measurement definitions.
+* Art. 16 n.º 2, 24 n.º 3, 41 n.º 3, 49 n.º 3, 57 n.º 3, 71 n.º 3, 81 n.º 3, 96 n.º 2 and 104 c):
+  the placement lengthwise.
+* Art. 33 n.º 1: the horizontal angles are only in anexo IV, which is not in the DB text.
+* Art. 38 n.º 1 (conditions of measurement) and the visibility zones of n.os 4 b) and 5 b),
+  defined in anexo III.
 -/
 
 namespace Law.Acts.DL_132_2002.P031
@@ -415,14 +430,18 @@ def initInclinationOkIntended (h d : Nat) : Bool :=
   (!(800 ≤ h && h ≤ 1000) || (10 ≤ d && d ≤ 20)) &&
   (!(1000 ≤ h) || (15 ≤ d && d ≤ 20))
 
-/-- Finding: literally, a lamp at ≤ 0,8 m can only be set at exactly −1,5 %, not anywhere in −1,0 … −1,5 %. -/
-theorem literal_low_forces_15 (h d : Nat) (hh : h ≤ 800) :
+/-- If n.º 4 as written («no máximo») is added to n.º 2, a lamp at ≤ 0,8 m passes only at exactly
+−1,5 %. This shows the drafting error; the law does not ask for it, since n.º 2 is the special
+rule. -/
+theorem initInclinationOkLiteral_low_iff (h d : Nat) (hh : h ≤ 800) :
     initInclinationOkLiteral h d = true ↔ d = 15 := by
   unfold initInclinationOkLiteral
   by_cases h1 : 800 ≤ h <;> simp [hh, h1] <;> omega
 
-/-- Finding: literally, the n.º 3 band (−1,0 … −2,0 %) shrinks to −1,5 … −2,0 % between 0,8 m and 1,0 m. -/
-theorem literal_mid_shrinks (h : Nat) (h1 : 800 < h) (h2 : h < 1000) :
+/-- If n.º 4 as written is added to n.º 3, a lamp between 0,8 m and 1,0 m fails at −1,0 %, which
+n.º 3 allows. This shows the drafting error; the law does not ask for it, since n.º 3 is the
+special rule. -/
+theorem initInclinationOkLiteral_mid_rejects_10 (h : Nat) (h1 : 800 < h) (h2 : h < 1000) :
     initInclinationOkLiteral h 10 = false ∧ initInclinationOkIntended h 10 = true := by
   unfold initInclinationOkLiteral initInclinationOkIntended
   have a : ¬ h ≤ 800 := by omega
@@ -431,7 +450,8 @@ theorem literal_mid_shrinks (h : Nat) (h1 : 800 < h) (h2 : h < 1000) :
   have e : 800 ≤ h := by omega
   simp [a, b, c, e]
 
-/-- Finding: literally, a lamp whose lowest point is above 1,0 m has no initial-inclination rule (even 0 % passes). -/
+/-- **Finding.** As written, a lamp whose lowest point is above 1,0 m has no initial-inclination
+rule (even 0 % passes). -/
 theorem literal_above_1m_unconstrained (h d : Nat) (hh : 1000 < h) : initInclinationOkLiteral h d = true := by
   unfold initInclinationOkLiteral
   have a : ¬ h ≤ 800 := by omega

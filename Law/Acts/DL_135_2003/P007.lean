@@ -48,12 +48,18 @@ import Law.Coimas.Frames
   touch the 10-week point; we classify a pig of exactly 70 days as "porco de criação".
 * Art. 11 n.º 1 a)–d) refer to arts. 4–7 of the decreto (not in this batch); only the frame is encoded.
 
-## FINDING
-* `castration_untrained_ok`, `tusk_untrained_ok`: anexo art. 7 n.º 5 restricts to a vet or a trained person
-  with hygienic means only "os procedimentos descritos no n.º 3" — which describes tail docking and tooth
-  clipping. Read literally, castration up to the 7th day (n.º 2 f)), tusk reduction (d)) and nose rings (g))
-  carry no performer or hygiene requirement at all (n.º 6 covers castration only after day 7).
-  Depends on reading the cross-reference "n.º 3" literally rather than as "n.º 2".
+## Findings
+* Anexo art. 7 n.º 5: depends on the reading. It keeps for «um médico veterinário ou […] uma
+  pessoa treinada», with proper means and hygiene, «Os procedimentos descritos no n.º 3». If
+  «n.º 3» is taken to the letter, these are only the two that n.º 3 names, tail docking and tooth
+  clipping, and art. 7 has no such requirement for castration up to the 7th day (n.º 2 f); n.º 6
+  only covers it after that day), tusk reduction (d)) and nose rings (g)):
+  `procPermitted_castration_untrained_literal`, `procPermitted_tuskReduction_untrained_literal`.
+  If it means the list of procedures, which is in n.º 2, they are covered and there is no gap. In
+  neither reading are they free of any requirement on who performs them: decreto art. 5 applies
+  «Sem prejuízo do disposto no Decreto-Lei n.º 64/2000», whose anexo A n.º 1 asks for staff with
+  «as capacidades, conhecimentos e competência profissional adequados», and decreto art. 8 n.º 1
+  asks for staff to be instructed.
 
 ## Left out
 * Anexo art. 3 n.ºs 1–2, art. 5 n.ºs 2–4, art. 6 n.ºs 1, 3, 4, 6: purely qualitative duties, carried only as
@@ -328,10 +334,9 @@ structure ProcCase where
   otherMeasuresFirst : Bool  -- n.º 4
   deriving Repr
 
-/-- Source: DL 135/2003 [anexo] art. 7 n.ºs 1–6 (vigor 1900-01-01). Whether a procedure that injures a sensitive
-part or alters bone is lawful: n.º 1 ban with n.º 2 exceptions; tail docking and tooth clipping only on objective
-evidence, after other measures, by a vet or trained person (n.ºs 3–5); castration and tail docking after the
-7th day only by a vet under anaesthesia and prolonged analgesia (n.º 6). -/
+/-- Source: DL 135/2003 [anexo] art. 7 n.ºs 1–6 (vigor 1900-01-01). Whether a procedure passes
+art. 7: the ban of n.º 1 with the exceptions of n.º 2, n.ºs 3–5 applied only to the two procedures
+that n.º 3 names (tail docking, tooth clipping), and n.º 6. DL 64/2000 is not modelled. -/
 def procPermitted (c : ProcCase) : Bool :=
   let late := decide (7 < c.dayOfLife)
   let qualified := c.byVet || c.byTrained
@@ -351,9 +356,11 @@ theorem teethClip_late_never (c : ProcCase) (hp : c.proc = .teethClip) (h : 7 < 
     procPermitted c = false := by
   unfold procPermitted; rw [hp]; simp [h]
 
-/-- FINDING: castration in the first 7 days by someone who is neither a vet nor trained is lawful, read
-literally (n.º 5 covers only "os procedimentos descritos no n.º 3"). -/
-theorem castration_untrained_ok :
+/-- **Finding (depends on the reading).** With «n.º 3» in n.º 5 taken to the letter, art. 7 lets
+someone who is neither a vet nor trained castrate in the first 7 days. Read as the list of n.º 2,
+it does not. DL 64/2000, anexo A n.º 1, which is not modelled, asks for competent staff in
+both. -/
+theorem procPermitted_castration_untrained_literal :
     ∃ c : ProcCase, c.proc = .castration ∧ c.byVet = false ∧ c.byTrained = false ∧
       c.anaesthesiaAnalgesia = false ∧ procPermitted c = true :=
   ⟨{ proc := .castration, dayOfLife := 3, byVet := false, byTrained := false,
@@ -361,8 +368,10 @@ theorem castration_untrained_ok :
      safetyNeed := false, smoothResult := false, objectiveEvidence := false, otherMeasuresFirst := false },
    rfl, rfl, rfl, rfl, rfl⟩
 
-/-- FINDING (same gap): tusk reduction of boars has no performer requirement and no age limit. -/
-theorem tusk_untrained_ok (d : Nat) :
+/-- **Finding (depends on the reading).** The same for the tusk reduction of boars, at any age: no
+vet or trained person is required by art. 7 with «n.º 3» taken to the letter. DL 64/2000 still
+asks for competent staff. -/
+theorem procPermitted_tuskReduction_untrained_literal (d : Nat) :
     ∃ c : ProcCase, c.proc = .tuskReduction ∧ c.dayOfLife = d ∧ c.byVet = false ∧ c.byTrained = false ∧
       procPermitted c = true :=
   ⟨{ proc := .tuskReduction, dayOfLife := d, byVet := false, byTrained := false,

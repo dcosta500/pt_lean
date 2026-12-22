@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 194/2015 [anexo] — technical systems of commerce and services buildings (arts. 41, 44, 47, 49, 54)
 
-Articles formalized:
+## Articles formalized
 * art. 41 — new buildings: documentation, installer, reception (> 25 kW), maintenance plan, TIM follow-up,
   written proof, changes, and the n.º 9 exemptions (< 250 kW at licence date; inactive with systems deactivated).
 * art. 44 — ventilation in major interventions: art. 40 requirements, alternative solutions with the
@@ -15,7 +15,7 @@ Articles formalized:
 * art. 54 — revocation of DL 78/2006, 79/2006, 80/2006, with listed provisions revoked only when the
   replacing diploma enters into force.
 
-Modelling choices:
+## Modelling choices and readings
 * Thermal power is in **watts** (`Nat`), so 25 kW = 25 000 W and 250 kW = 250 000 W; the thresholds are a
   structure (`PowerThresholds`) because arts. 41 n.º 10 and 49 n.º 6 let a portaria update them.
 * Art. 41 n.º 9 a) measures power "à data da emissão da respetiva licença de utilização", n.º 4 "instalada
@@ -24,13 +24,18 @@ Modelling choices:
   compromised) are `Bool` inputs.
 * GES (art. 2 ff)) and art. 3 n.º 3 b) are defined locally with their own `Source:` lines.
 
-Findings:
-* `Art41.tim_without_written_proof`, `Art49.tim_without_written_contract`: the exemptions of art. 41 n.º 9 a)
-  and art. 49 n.º 5 a) carve back in only the TIM duty (art. 41 n.º 6 a), art. 49 n.º 2 a)) for 25–250 kW
-  buildings, not the written-document duty of art. 41 n.º 7 / art. 49 n.º 3 that proves it. Read literally, a
-  building between 25 kW and 250 kW must have a TIM but no written proof of the TIM's engagement is required.
+## Findings
+None.
 
-Notes (not findings):
+## Notes (not findings)
+* This anexo republishes DL 118/2013 (decreto art. 7), which DL 101-D/2020 art. 45 a) revoked («O
+  Decreto-Lei n.º 118/2013, de 20 de agosto, na sua redação atual»), with effect from «1 de julho
+  de 2021» (art. 46 n.º 2). The DB still prints the anexo as in force.
+* `Art41.tim_without_written_proof` and `Art49.tim_without_written_contract` were listed as a
+  finding and are withdrawn, because the regime is revoked. In the republished text, the
+  exemptions of art. 41 n.º 9 a) and art. 49 n.º 5 a) keep the duty to have a TIM (art. 41 n.º 6
+  a), art. 49 n.º 2 a)) for buildings of 25 to 250 kW, but not the written document that proves it
+  (art. 41 n.º 7, art. 49 n.º 3).
 * `Art49.existing_plan_but_new_exempt`: art. 49 n.º 5 exempts existing buildings only from n.os 2 to 4, so the
   maintenance plan of n.º 1 binds every existing building, while art. 41 n.º 9 exempts new buildings < 250 kW
   from the plan (n.º 5). Policy asymmetry, recorded as a note.
@@ -43,7 +48,8 @@ Notes (not findings):
   ("Artigos 14.º a 17.º ... previstas e punidas nos termos das alíneas c), d), e) e f)"): both readings are
   given and `Art54.readings_differ` shows where they part.
 
-Left out: the content of arts. 37, 40, 43 and the portarias/DGEG procedures they refer to.
+## Left out
+The content of arts. 37, 40, 43 and the portarias/DGEG procedures they refer to.
 -/
 
 namespace Law.Acts.DL_194_2015.P014
@@ -125,7 +131,8 @@ theorem reception_iff_tim_when_exemptA (b : NewBuilding)
     receptionRequired statutory b = timRequired statutory b := by
   simp [timRequired, receptionRequired, ha, hb]
 
-/-- Finding: between 25 kW and 250 kW a building in operation needs a TIM but no written proof of it. -/
+/-- In the republished text, between 25 kW and 250 kW a building in operation needs a TIM but no
+written proof of it. The regime is revoked: see the notes. -/
 theorem tim_without_written_proof (b : NewBuilding)
     (h1 : 25000 < b.powerW) (h2 : b.powerW < 250000) (hop : b.inOperation = true) :
     timRequired statutory b = true ∧ writtenProofRequired statutory b = false := by
@@ -273,7 +280,8 @@ recording, TIM follow-up) — both exempted by n.º 5. -/
 def contractAndChangeDuties (t : PowerThresholds) (b : ExistingBuilding) : Bool :=
   !exemptA t b && !exemptB b
 
-/-- Finding: an operating existing building of 25–250 kW needs a TIM but no written contract. -/
+/-- In the republished text, an operating existing building of 25–250 kW needs a TIM but no
+written contract. The regime is revoked: see the notes. -/
 theorem tim_without_written_contract (b : ExistingBuilding)
     (h1 : 25000 < b.powerW) (h2 : b.powerW < 250000) (hop : b.inOperation = true) :
     timRequired statutory b = true ∧ contractAndChangeDuties statutory b = false := by
