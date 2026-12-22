@@ -3,7 +3,8 @@ import Law.Common
 /-!
 # DL 31-C/2026 (storm «Kristin» support measures), batch 007
 
-Articles formalized (all `[corpo]`): 3, 4, 8, 10, 13, 14, 15, 18, 22, 22-A, 24, 25, 28, 29, 30, 32, 33,
+## Articles formalized (all `[corpo]`)
+3, 4, 8, 10, 13, 14, 15, 18, 22, 22-A, 24, 25, 28, 29, 30, 32, 33,
 34, 36, 39. Nothing triaged.
 
 Local facts from outside the batch (read from the DB this session):
@@ -12,7 +13,7 @@ Local facts from outside the batch (read from the DB this session):
 * art. 31 n.º 1 a)/b) and n.º 3 (dismissal ban, employment-level duty, restoration by the end of the
   second month after the drop): needed for the finding on art. 34.
 
-Modelling choices
+## Modelling choices
 * Money in cents, rates in milli-percent (`Law.Common`). IAS and RMMG are parameters.
 * Working days ("dias úteis"): Monday–Friday minus a holiday predicate `hol` supplied by the caller
   (the holiday calendar is not in the batch). Other day periods ("30 dias", "60 dias", "7 dias") are
@@ -32,37 +33,41 @@ Modelling choices
   so interest runs even on payment inside the 60-day voluntary period (`InterestReading.fromNotification`);
   the alternative reading (from the end of the 60 days) is also encoded; `art34_interest_readings_differ`.
 
-Notes (not findings)
+## Notes (not findings)
 * Art. 4 n.º 4 and art. 15 n.º 4: «considera-se diferido» is read as «deferido» (tacit approval).
 * Off-by-one cross-references in Chapter IV: art. 24 n.º 3 cites art. 23 for «crise empresarial»
   (defined in art. 22); art. 32 n.º 9 cites n.º 5 (supplementary documents) for the independent
   workers' extension request (n.º 7 is meant); art. 33 n.º 5 cites «n.º 7 do artigo 30.º» (art. 30
   has no numbers; art. 29 n.º 7 is meant); art. 33 n.º 6 cites art. 32 for duties (art. 31).
-  These are self-describing and change nothing; the consequential one is in Findings.
+  These are self-describing and change nothing; the one of art. 34 is in Findings.
 * Art. 33 n.º 3 pays an extension in three equal instalments although art. 30 allows an extension
   of «prazo máximo de três meses» (could be shorter).
 * Art. 29 n.º 5 pays an independent worker 1/12 of 2025 income (cap 2 RMMG) regardless of the income
   still earned; with the art. 28 n.º 3 threshold at 50 %, a qualifying worker can end up with up to
   150 % of the reference income (`art29_independent_overcompensation`). Policy choice, not a finding.
 
-Findings
-1. Art. 34 n.º 2 and n.º 3 a) refer to «alínea b) / a) do n.º 1 do artigo 32.º» and to the
-   restoration period «no prazo previsto no n.º 3 do mesmo artigo». Art. 32 n.º 1 has no alíneas and
-   n.º 3 lists documents; the duties and the restoration deadline are in art. 31 n.º 1 a)/b) and
-   n.º 3. Read literally, there is no restoration window, so any drop in the employment level loses
-   the incentive at once, and the total-restitution case for prohibited dismissals points to nothing
-   (falls back to proportional restitution under n.º 4): `art34_literal_vs_corrected_restoration`,
-   `art34_literal_vs_corrected_dismissal`.
-2. Art. 28 n.º 7: on an insurance indemnity with the same purpose, the beneficiary must restitute
-   «a diferença de valor entre o montante do apoio e a indemnização recebida». Read literally
-   (support − indemnity), a beneficiary who receives a tiny indemnity must return almost all the
-   support, ending with far less than one who receives no indemnity, and the total kept is 2× the
-   indemnity: `art28_n7_literal_cliff`, `art28_n7_literal_total`. The anti-cumulation reading
-   (restitute the overlap, min(support, indemnity)) yields max(support, indemnity):
-   `art28_n7_overlap_total`.
+## Findings
+* Art. 34 n.ºs 2 and 3 a) (wrong reference): they cite the «alínea b) do n.º 1 do artigo 32.º», the
+  «alínea a) do n.º 1 do artigo 32.º» and the period «no n.º 3 do mesmo artigo». Art. 32 is about
+  the request: its n.º 1 has no alíneas and its n.º 3 lists documents. The two duties and the
+  period are in art. 31 n.º 1 a) and b) and n.º 3. It does not follow that there is no period or
+  that the total restitution has no object: art. 34 names each duty («dever de manutenção do nível
+  de emprego», «proibição de cessação dos contratos de trabalho»), only art. 31 has them, and its
+  n.º 3 applies by itself («deve ser reposto até final do segundo mês seguinte»).
+  `art34_literal_vs_corrected_restoration` and `art34_literal_vs_corrected_dismissal` only show
+  what the reference, taken to the letter, would give.
+* Art. 28 n.º 7 (depends on the reading): on an insurance indemnity with the same purpose, the
+  beneficiary must return «a diferença de valor entre o montante do apoio e a indemnização
+  recebida». Read as support − indemnity, whoever receives a tiny indemnity returns almost all the
+  support and keeps twice the indemnity, far less than one who receives none
+  (`art28_n7_literal_cliff`, `art28_n7_literal_total`). Read as the overlap of both (the smaller of
+  the two), the beneficiary keeps the larger, and the defect disappears (`art28_n7_overlap_total`).
+  N.º 8 supports this second reading: when the insurance covers part of the period, the support is
+  for the «período remanescente».
 
-Left out: art. 4 n.º 1–3, art. 8 n.º 2 (form of documents), art. 32 n.º 2–3 and 8 (channels and
-attachments), art. 36 n.º 1 and 3, art. 39 n.º 1, 3, 6, 7, 9 (organisational content).
+## Left out
+* Art. 4 n.º 1–3, art. 8 n.º 2 (form of documents), art. 32 n.º 2–3 and 8 (channels and
+  attachments), art. 36 n.º 1 and 3, art. 39 n.º 1, 3, 6, 7, 9 (organisational content).
 -/
 
 namespace Law.Acts.DL_31_C_2026.P007
@@ -459,8 +464,8 @@ def art28Restitution (r : RestitutionReading) (support indemnity : Cents) : Cent
 def art28Kept (r : RestitutionReading) (support indemnity : Cents) : Cents :=
   support - art28Restitution r support indemnity + max 0 indemnity
 
-/-- Finding: under the literal reading, a 1-cent indemnity on a 1 000 € support leaves the
-    beneficiary with 2 cents, against 1 000 € with no indemnity. -/
+/-- **Finding, only under the literal reading.** A 1-cent indemnity on a 1 000 € support leaves the
+beneficiary with 2 cents, against 1 000 € with no indemnity. -/
 theorem art28_n7_literal_cliff :
     art28Kept .literalDifference 100000 0 = 100000 ∧
     art28Kept .literalDifference 100000 1 = 2 := by decide
@@ -574,17 +579,21 @@ def art34Restitution (x : XRefReading) (received : Cents) : Breach → Cents
   | .prohibitedDismissal =>
       match x with
       | .corrected => received
-      | .literal => 0   -- n.º 3 a) points to nothing; only the generic n.º 1/4 regime, not quantified here
+      | .literal => 0   -- the wrong reference to the letter; the n.º 1/4 regime is not quantified
   | .unlawfulDismissal reinstated => if reinstated then 0 else received
   | .latePay | .profitDistribution | .trainingPlan | .falseStatement => received
   | .partialOther b tot => if tot = 0 then 0 else received * b / tot
 
-/-- Finding (n.º 2): restoring the level within the art. 31 n.º 3 window saves the incentive only under the corrected reading. -/
+/-- **Finding** (n.º 2, wrong reference). The model with the reference to art. 32 taken to the
+letter has no restoration period; the one with art. 31 has it. The period of art. 31 n.º 3 applies
+by itself, so the first is not what the law gives. -/
 theorem art34_literal_vs_corrected_restoration :
     art34LevelLost .corrected 3 (some 5) = false ∧ art34LevelLost .literal 3 (some 5) = true := by
   decide
 
-/-- Finding (n.º 3 a)): a prohibited dismissal triggers total restitution only under the corrected reading. -/
+/-- **Finding** (n.º 3 a), wrong reference). The model with the reference to art. 32 taken to the
+letter gives no total restitution; the one with art. 31 does. The norm names the prohibited conduct,
+so the first is not what the law gives. -/
 theorem art34_literal_vs_corrected_dismissal (received : Int) (h : 0 < received) :
     art34Restitution .literal received .prohibitedDismissal
       < art34Restitution .corrected received .prohibitedDismissal := by

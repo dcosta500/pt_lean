@@ -5,7 +5,11 @@ import Law.Prazos.Counting
 # DL 26/2004 (Estatuto do Notariado) — batch 014: arts. 80, 81, 83, 84, 87, 90, 92, 95, 99, 103, 104, 106, 107,
 # 108, 111, 113, 119, 120, 122, 129
 
-Formalized:
+## Articles formalized
+The text of arts. 92, 95, 99, 103 and 104 is the one before their revocation. Lei 155/2015 art. 7 a)
+revoked «os artigos 91.º a 105.º» of the Estatuto, in force since 2015-10-15, and the republication
+in its anexo II prints arts. 103 and 104 as «(Revogado.)». The DB still prints the old text of these
+articles and does not mark them as revoked; it only records art. 7 of Lei 155/2015 as amending them.
 * art. 80: prescription periods of the disciplinary sanctions (2/2/3/5 years), counted from the day after the decision
   becomes final (`prescriptionDate`); `art80_mono` shows the period never decreases with the severity of the sanction.
 * art. 81: what enters the cadastro (sanctions b)–e) of art. 70 n.º 1 and accessory sanctions; penal convictions) and
@@ -35,9 +39,7 @@ Formalized:
 * art. 119, 120, 122: 90-day transformation (extendable at the notary's request), 60 days to vacate public premises
   (unless agreed otherwise), 15 days for taking office.
 
-Triaged: art. 129 (organisational: a five-year mandate to review the Estatuto, with no consequence attached).
-
-Modelling choices and readings:
+## Modelling choices and readings
 * Dates use `Law.Date`; "dias" are calendar days (`Date.addDays`), months/years use `Law.Prazos.addMonths` (CC-style end
   on the corresponding day or end of month). Art. 84 n.º 7 a) "10 dias úteis": the number of working days elapsed is an
   input. UC is a parameter (cents).
@@ -54,30 +56,33 @@ Modelling choices and readings:
 * Art. 113 n.º 2: the pension reference is the average of the monthly remunerations of the last 36 months after removing
   holiday/Christmas subsidies, then capped; n.º 4: the contribution equals the quota, so the CGA receives twice the quota.
 
-Findings:
-* `art104_vs_art70_conselho`: art. 104 n.º 1 (original text) says the multas applied «nos termos do presente diploma
-  constituem receita do fundo de compensação»; art. 70 n.º 12 (vigor 2024-03-01) says the product «reverte a favor do
-  Estado, nos casos em que a multa tenha sido aplicada pelo Conselho do Notariado». For a multa applied by the Conselho
-  the two in-force texts send 100 % of it to different recipients (resolved only by lex posterior; art. 104 n.º 1 was
-  not adapted).
-* `art103_no_effect_date_without_notification`: art. 103 makes the alternative start of effects (arguido who cannot be
-  notified) run «15 dias após a publicação de aviso nos termos do n.º 3 do artigo 82.º», but art. 82 n.º 3 is
-  «(Revogado.)» in the DB. Read literally, no aviso can be published under that provision, so a sanction against an
-  arguido who cannot be notified has no start date under art. 103 (unless the subsidiary law of art. 105 is read as
-  supplying an equivalent aviso).
+## Findings
+* None. The two that were here compared revoked articles with the law in force (see the notes).
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 81 n.º 4 in the DB ends with a stray «2 - No caso de concluir pelo arquivamento …» — a DB artefact, ignored.
 * Art. 84 n.º 6 speaks of suspension within the «processo de inquérito», n.º 8 of continuing the «processo disciplinar
   suspenso»: drafting slip, the process is simply resumed.
 * Art. 70 n.º 12 itself is garbled for multas applied by the Ordem («nas proporções de 80 % e 20 %, respetivamente»
-  with only one recipient named for that case); only the Conselho branch is used in the finding.
+  with only one recipient named for that case); only the Conselho branch is encoded.
+* `art104_vs_art70_conselho` is not a finding: art. 104 n.º 1 («constituem receita do fundo de
+  compensação») is revoked (see above), so today only art. 70 n.º 12 (vigor 2024-03-01) governs a
+  multa applied by the Conselho, which «reverte a favor do Estado». The theorem compares the text
+  before the revocation with the one in force.
+* `art103_aviso_route_needs_art82n3` is not a finding: art. 103 points to art. 82 n.º 3, but Lei
+  155/2015 art. 7 a) revoked both in the same act, so the reference was never left without object.
+  Today art. 77 n.º 1 governs the start: «no dia seguinte àquele em que a decisão se torne
+  definitiva» (not in this batch).
 * Art. 99 refers to «artigos de acusação» and arts. 82 and 85 ff., whose procedural content (art. 82 n.ºs 2–3) is
   revoked; only the 10–20 day window is encoded.
 
-Left out: art. 81 n.º 2 (who manages the cadastro), art. 83 n.ºs 1, 2, 7 (competence and notification duties), art. 84
-n.º 5 (liminary archiving), art. 87 n.º 1, art. 90 n.º 2 (publicity), art. 106 n.º 2, art. 113 n.ºs 3, 5–7 (payment
-deadlines and cross-references to EA/EPS/DL 361/98 not expanded), art. 120 n.º 2.
+## Left out
+* Art. 81 n.º 2 (who manages the cadastro), art. 83 n.ºs 1, 2, 7 (competence and notification
+  duties), art. 84 n.º 5 (liminary archiving), art. 87 n.º 1, art. 90 n.º 2 (publicity), art. 106
+  n.º 2, art. 113 n.ºs 3, 5–7 (payment deadlines and cross-references to EA/EPS/DL 361/98 not
+  expanded), art. 120 n.º 2.
+* Art. 129 (organisational: a five-year mandate to review the Estatuto, with no consequence
+  attached).
 -/
 
 namespace Law.Acts.DL_26_2004.P014
@@ -205,7 +210,7 @@ inductive SuspOutcome | archivedWithRefund | resumed
 refund of the sums paid; any breach → the process continues. -/
 def suspOutcome (complied : Bool) : SuspOutcome := if complied then .archivedWithRefund else .resumed
 
-/-! ## Art. 87, 90, 92, 95, 99 — procedural periods -/
+/-! ## Art. 87, 90, 92, 95, 99 — procedural periods (92, 95, 99 revoked, see the header) -/
 
 /-- Source: DL 26/2004 [decreto] art. 87 n.º 2 (vigor 1900-01-01). The hearing period fixed for the arguido after new
 diligências must be at least 10 days. -/
@@ -237,7 +242,7 @@ def inquiryProposal (sufficientIndications : Bool) : Form :=
 /-- Source: DL 26/2004 [decreto] art. 99 (vigor 1900-01-01). In revision, the answer period is between 10 and 20 days. -/
 def revisionAnswerValid (days : Nat) : Bool := decide (10 ≤ days ∧ days ≤ 20)
 
-/-! ## Art. 103 — start of effects -/
+/-! ## Art. 103 — start of effects (revoked since 2015-10-15, see the header) -/
 
 /-- Source: DL 26/2004 [decreto] art. 82 n.º 3 (vigor 1900-01-01). The provision art. 103 refers to is «(Revogado.)»:
 no aviso can be published under it. -/
@@ -251,10 +256,11 @@ def effectStart (notified : Option Date) (avisoPublished : Option Date) : Option
   | some n => some (n.addDays 1)
   | none => if art82n3InForce then avisoPublished.map (·.addDays 15) else none
 
-/-- Finding: with art. 82 n.º 3 revoked, an arguido who cannot be notified gets no start date under art. 103. -/
-theorem art103_no_effect_date_without_notification (a : Option Date) : effectStart none a = none := rfl
+/-- Without art. 82 n.º 3, the route of the aviso in art. 103 gives no date. Not a finding: both
+were revoked by the same act (see the header). -/
+theorem art103_aviso_route_needs_art82n3 (a : Option Date) : effectStart none a = none := rfl
 
-/-! ## Art. 104 — multas -/
+/-! ## Art. 104 — multas (revoked since 2015-10-15, see the header) -/
 
 inductive Recipient | fundoCompensacao | estado
   deriving DecidableEq, Repr
@@ -268,7 +274,8 @@ def art70Recipient : Entity → Option Recipient
   | .conselho => some .estado
   | .ordem => none
 
-/-- Finding: for a multa applied by the Conselho, arts. 104 n.º 1 and 70 n.º 12 name different recipients. -/
+/-- For a multa applied by the Conselho, art. 104 n.º 1 before its revocation and art. 70 n.º 12
+name different recipients. Not a finding: only art. 70 n.º 12 is in force (see the header). -/
 theorem art104_vs_art70_conselho : art70Recipient .conselho ≠ some (art104Recipient .conselho) := by decide
 
 /-- Source: DL 26/2004 [decreto] art. 104 n.º 2 (vigor 1900-01-01). Unpaid 30 days after notification → enforcement
