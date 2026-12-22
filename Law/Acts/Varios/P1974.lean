@@ -54,10 +54,13 @@ import Law.Common
   «procede-se imediatamente a nova votação» and, if that fails, the next meeting decides by «maioria
   relativa»; by art. 33 n.º 1, «Em caso de empate na votação, o presidente tem voto de qualidade,
   ou, sendo caso disso, de desempate, salvo se a votação se tiver efetuado por escrutínio secreto»,
-  the case of n.os 2 and 3 (a new vote and, in the end, «maioria relativa»). Art. 16 n.º 1 does not
-  name a president, who then depends on the election of CPA art. 21 n.º 1 («a eleger pelos membros
-  que o compõem»). Only in the case of art. 16 n.º 5 is there a person with the powers of the
-  evaluator of art. 15 n.º 2 a), the one who presides there.
+  the case of n.os 2 and 3 (a new vote and, in the end, «maioria relativa»). By art. 31 n.º 2, «As
+  deliberações que envolvam um juízo de valor sobre comportamentos ou qualidades de pessoas são
+  tomadas por escrutínio secreto»: if this evaluation is one of them, the president has no casting
+  vote. Art. 16 n.º 1 does not name a president, who then depends on the election of CPA art. 21
+  n.º 1 («a eleger pelos membros que o compõem»). Only in the case of art.
+  16 n.º 5 is there a person with the powers of the evaluator of art. 15 n.º 2 a), the one who
+  presides there.
 
 ## Notes (not findings)
 * Portaria 550/2001 art. 16 n.º 4 uses «igual ou superior a 5000» for the 12-day period but «superior a 5000» for the

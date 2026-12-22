@@ -48,7 +48,7 @@ import Law.Common
 
 ## Findings
 * `cmec_plant_literal_penalty_zero`, `cmec_plant_literal_hearing_not_required`,
-  `reserve_plant_literal_penalty_target`: art. 4 n.º 5 and art. 14 refer to the CMEC
+  `reserve_plant_literal_target_monthly_coefficients`: art. 4 n.º 5 and art. 14 refer to the CMEC
   plants as those of «alínea b) do n.º 2 do artigo 2.º», but in the current art. 2 n.º 2 (vigor
   2020-06-26) alínea b) is the reserve-security auction (Portaria 41/2017) and the CMEC plants are
   in alínea c). Only the reference is wrong: both articles name the «coeficientes de disponibilidade
@@ -131,7 +131,7 @@ theorem cmec_plant_literal_penalty_zero (due d : Nat) : appliedDelayPenalty .cCm
 
 /-- Finding: same outdated reference. Its letter would point to the reserve-auction plants, now in
 alínea b); the monthly coefficients belong to the CMEC regime. -/
-theorem reserve_plant_literal_penalty_target :
+theorem reserve_plant_literal_target_monthly_coefficients :
     delayPenaltyTarget .bReserveAuction = .monthlyCoefficients := rfl
 
 /-! ## Article 5 -/

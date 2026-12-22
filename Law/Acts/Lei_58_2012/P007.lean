@@ -62,10 +62,10 @@ survival after 2015-12-31, three-year benefit period).
   requirement c) then fails or limits nothing.
 
 ## Notes (not findings)
-* `art4_falha_sem_teto` is not a finding: that the household is excluded whatever the property value
-  follows from `art4Applies`, which takes requirement c) as not met when there is no ceiling. The
-  requirement is that the value «não exceda» the ceiling: without one, it can also be read as
-  limiting nothing.
+* `art4Applies_eq_false_sem_teto` is not a finding: that the household is excluded whatever the
+  property value follows from `art4Applies`, which takes requirement c) as not met when there is no
+  ceiling. The requirement is that the value «não exceda» the ceiling: without one, it can also be
+  read as limiting nothing.
 * 4 d) is revoked; nothing encoded.
 * 10 n.º 2: a plan that brings the effort down exactly to the threshold is admissible and the household still meets
   5 n.º 1 b) (`plano_no_limiar`): ceiling and access threshold coincide.
@@ -429,7 +429,7 @@ theorem coeficiente_lacuna_2 (cl : Nat) (h1 : 240 < cl) (h2 : cl < 250) : valueC
 /-- Not a finding, because it depends on how `art4Applies` treats a coefficient without a ceiling:
 there, with coefficient 1,45 the household is excluded whatever else holds, even with a zero tax
 value. Without a ceiling, requirement c) can also be read as limiting nothing. -/
-theorem art4_falha_sem_teto (a : Bool) (f : Art5Facts) (v : Cents) :
+theorem art4Applies_eq_false_sem_teto (a : Bool) (f : Art5Facts) (v : Cents) :
     art4Applies a f 145 v = false := by
   simp [art4Applies, valueCeiling]
 
