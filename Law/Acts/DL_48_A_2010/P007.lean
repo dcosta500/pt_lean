@@ -6,7 +6,7 @@ import Law.Saude.Medicamento
 
 All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
 
-## Formalized
+## Articles formalized
 * `anexo` art. 19 (vigor 2010-10-02, wording of DL 106-A/2010): the special co-payment regime for
   low-income pensioners. n.º 1: income ceiling of 14 × the higher of the previous year's RMMG and the
   current IAS, and the +5 % (escalão A) / +15 % (escalões B, C, D) increase; n.º 2: 95 % for every
@@ -24,7 +24,7 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
   yet available by the end of the hearing period; only the fixed limits for short periods and the
   first exercise).
 
-## Modelling choices
+## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). RMMG and IAS are parameters; the base
   co-payment rate of each escalão is a parameter (it is not set in art. 19; the article that set it in
   anexo I is revoked in the DB).
@@ -34,20 +34,26 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
   medicines it covers.
 * Judgment facts (proof accepted, abuse proven, conduct facts) are `Bool` inputs.
 
-## Finding
-* `art30_frame_inverted`, `art30_frame_empty_iff`: art. 30 n.º 1 sets the coima «entre (euro) 2 000 e
-  15 % do volume de negócios do responsável ou (euro) 180 000, consoante o que for inferior». Whenever
-  15 % of the turnover is below 2 000 € (turnover below 13 333,34 €; in particular zero turnover in the
-  previous exercise), the maximum is below the minimum and no coima satisfies the frame. Art. 30-A
-  n.º 4 falls back to the fixed limits only for a short period or the first exercise, so it does not
-  cover this case. Depends on reading "consoante o que for inferior" as choosing the maximum only (the
-  natural reading; the minimum is stated separately).
+## Findings
+* `art30_frame_inverted`, `art30_frame_empty_iff`: art. 30 n.º 1 sets a «coima entre (euro) 2 000
+  e 15 % do volume de negócios do responsável ou (euro) 180 000, consoante o que for inferior».
+  Whenever 15 % of the turnover is below 2 000 € (turnover below 13 333,34 €; in particular zero
+  turnover in the previous exercise), the maximum is below the minimum and the written frame is
+  empty. Art. 30-A n.º 4 falls back to the fixed limits only for a short period or the first
+  exercise, so it does not cover this case. «Consoante o que for inferior» is read as choosing the
+  maximum only, since the minimum is stated apart. Whether this is still a defect depends on what
+  art. 30 n.º 1 punishes today. The duty it names, that of art. 13, was revoked; DL 97/2015
+  art. 32 n.º 2 a) moved the reference to «n.os 1, 2 e 4 do artigo 17.º», and the DB gives that
+  art. 17 as revoked by DL 118/2026 since 2026-07-01. If DL 118/2026 kept art. 30 n.º 1 for a duty
+  in force, the defect stands; if it revoked or replaced it, the frame no longer applies to new
+  facts. The text of DL 118/2026 is not in the DB, so this is still to be checked.
 
 ## Notes (not findings)
-* Art. 30 n.º 1 defines the offence by reference to «n.º 1 do artigo 13.º» and to «qualquer infração ao
-  disposto nesse artigo»; the DB shows anexo art. 13 revoked by DL 97/2015 art. 40 from 2015-07-01,
-  while arts. 30, 30-A and 30-B are not marked revoked. Since then art. 30 has no live conduct to
-  punish (dead clause; formalized as written, with the conduct facts as inputs).
+* Art. 30 n.º 1 defines the offence by reference to «n.º 1 do artigo 13.º» and to «qualquer
+  infração ao disposto nesse artigo». The DB shows anexo art. 13 revoked by DL 97/2015 art. 40
+  from 2015-07-01; alínea b) of that article kept art. 30 n.º 1 and arts. 30-A and 30-B, and from
+  then until 2026-06-30 the reference was read as one to DL 97/2015 art. 17. Formalized as
+  written, with the conduct facts as inputs.
 * `art30A_first_exercise_wider`: a first-exercise (or short-period) infringer faces the 180 000 € cap,
   while an established infringer with turnover below 1 200 000 € faces a lower one. Policy choice.
 * Art. 30-A n.º 3 has no fallback if the second previous exercise has no declaration either (e.g. an
@@ -55,7 +61,9 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
 * `art19_n2_lowers_rate_iff`: n.º 2 lowers the rate below the n.º 1 rate exactly when base + increase
   exceeds 95 %; whether that happens depends on base rates set outside art. 19.
 * Art. 19 n.º 9 (quarterly update of the fifth lowest price by INFARMED) is procedural; the price is an input.
-* Left out: art. 19 n.º 3 portaria details; art. 30 n.ºs 3 and 5 (competence, autos de notícia).
+
+## Left out
+Art. 19 n.º 3 portaria details; art. 30 n.ºs 3 and 5 (competence, autos de notícia).
 -/
 
 namespace Law.Acts.DL_48_A_2010.P007
@@ -235,7 +243,8 @@ instance (t : Turnover) (c : Cents) : Decidable (inFrame t c) := by
 units of 10⁻⁵ cent): 60 % State, 40 % INFARMED. -/
 def proceedsSplit (c : Cents) : Int × Int := (scaled c 60000, scaled c 40000)
 
-/-- FINDING: with a turnover below 13 333,34 € the frame is empty (maximum below minimum). -/
+/-- Some coima satisfies the written frame exactly when 15 % of the turnover reaches 2 000 €, that
+is, from 13 333,34 € on; below that the maximum is below the minimum. -/
 theorem art30_frame_empty_iff (v : Cents) :
     (∃ c, inFrame (.amount v) c) ↔ 20000000 ≤ 15 * v := by
   simp only [inFrame, coimaMin, coimaCap, turnoverShare]
@@ -243,8 +252,8 @@ theorem art30_frame_empty_iff (v : Cents) :
   · rintro ⟨c, h1, _, h3⟩; ((try simp only [Cents, Rate] at *); omega)
   · intro h; exact ⟨200000, by ((try simp only [Cents] at *); omega), by ((try simp only [Cents] at *); omega), by ((try simp only [Cents] at *); omega)⟩
 
-/-- FINDING: zero turnover in the previous exercise (e.g. a holder that never marketed anything) leaves
-no lawful coima. -/
+/-- With zero turnover in the previous exercise (e.g. a holder that never marketed anything) the
+written frame is empty. -/
 theorem art30_frame_inverted : ∀ c, ¬ inFrame (.amount 0) c := by
   intro c ⟨h1, _, h3⟩
   simp only [coimaMin, turnoverShare] at *

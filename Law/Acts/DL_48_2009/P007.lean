@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 48/2009 (Escola Portuguesa de Díli / Timor-Leste) — arts. 9, 10, 12, 14, 16, 18, 19, 23
 
-Formalized:
+## Articles formalized
 * art. 9 — conselho de patronos: who may trigger a meeting, homologation suspends execution,
   3-year renewable unpaid mandate, travel Portugal → Timor-Leste counts as service.
 * art. 10 — direção: 1 diretor + 2 subdiretores, 4-year comissão de serviço, who designates,
@@ -21,7 +21,7 @@ Formalized:
 * art. 23 — transitional hiring of unqualified teachers until the end of 2011-2012 (≤ 1/5 of
   teaching staff, ≥ 3 years of experience).
 
-Modelling choices:
+## Modelling choices and readings
 * Judgment calls ("pôr em causa o interesse público", "motivo de força maior", "competência
   técnica ... adequadas") are `Bool` inputs.
 * Art. 14 n.º 1 "um terço dos seus membros": read as at least one third, `3 * k ≥ n`.
@@ -32,13 +32,18 @@ Modelling choices:
 * Art. 18 n.º 14 d) / n.º 15: years counted as calendar years `start..end`; a trip is due for
   each year strictly between them, at most 3 in total.
 
-Findings:
-* Art. 14 n.º 2 points to «alíneas c), d), f), j), l) e m) do artigo anterior», but art. 13
-  (vigor 2015-09-30, read from the DB) now has only a generic n.º 1 with no alíneas and a
-  revoked n.º 2. Read literally the specialised committee of parents and students participates
-  in no competence: `parentsCommittee_scope_empty`.
+## Findings
+* Art. 14 n.º 2 (outdated reference): the specialised committee of parents and students takes part
+  in «competências previstas nas alíneas c), d), f), j), l) e m) do artigo anterior», but art. 13,
+  in the wording of DL 214/2015 (vigor 2015-09-30), has only a generic n.º 1 with no alíneas and a
+  revoked n.º 2 (`parentsCommitteeAlineas_not_in_art13`). Only the reference is claimed, not that
+  the committee takes part in no competence: art. 13 n.º 1 gives the conselho pedagógico the
+  «competências legais definidas no regime de autonomia, administração e gestão», and DL 75/2008
+  lists them by alíneas in art. 33 and lets parents and students be invited to the specialised
+  committees (art. 34 n.º 2). No rule says which of those alíneas correspond to the ones cited;
+  DL 214/2015 and the earlier wording of art. 13 are not in the DB.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 18 n.º 3 is followed by alíneas a)–d) (installation, residence, travel, health insurance)
   that do not attach to its text — a leftover of a revoked list; the supports now live in n.º 14.
 * Art. 23 n.º 2 points to art. 16 n.os 3 and 4, both revoked (DB): the fallback recruitment
@@ -48,8 +53,10 @@ Notes (not findings):
   arts. 1–24 of the corpo as read. Left as a gap.
 * Art. 16 n.º 10 refers to art. 18 n.º 14 a) and c), which exist (install/return; outbound and
   return trip).
-* Left out: the substance of the recruitment portaria, ECD (DL 139-A/90) content, supports'
-  amounts (despacho), Timor-Leste social security (art. 19 n.º 1–2 only allocate employer cost).
+
+## Left out
+The substance of the recruitment portaria, ECD (DL 139-A/90) content, supports' amounts
+(despacho), Timor-Leste social security (art. 19 n.º 1–2 only allocate employer cost).
 -/
 
 namespace Law.Acts.DL_48_2009.P007
@@ -173,8 +180,9 @@ def parentsCommitteeAlineas : List Char := ['c', 'd', 'f', 'j', 'l', 'm']
 alíneas (n.º 1 is a generic reference to the autonomy regime; n.º 2 revoked). -/
 def art13Alineas : List Char := []
 
-/-- Finding: the committee's scope, intersected with the alíneas that actually exist, is empty. -/
-theorem parentsCommittee_scope_empty :
+/-- None of the alíneas that art. 14 n.º 2 cites exists in art. 13 as it stands. It shows that the
+reference is outdated, not that the committee has no scope. -/
+theorem parentsCommitteeAlineas_not_in_art13 :
     parentsCommitteeAlineas.filter (· ∈ art13Alineas) = [] := by decide
 
 /-- With 17 members (the art. 12 maximum), 6 requesting members suffice, 5 do not. -/

@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 564/1999 (estatuto da carreira de técnico de diagnóstico e terapêutica) — batch 013
 
-Articles formalized (all 24 of the batch; nothing is triaged):
+## Articles formalized (all 24 of the batch; nothing is triaged)
 * art. 9 (técnico-director: eligibility, three-year renewable commission, 10-working-day call, who screens the
   candidacies, pay index 235/270), art. 10 (automatic cessation without a renewal proposal 60 days ahead; index on
   return), art. 11 (coordinator: eligibility, minimum of four technicians, four-year term, tie-break factors, pay, three-
@@ -15,7 +15,7 @@ Articles formalized (all 24 of the batch; nothing is triaged):
 * arts. 38, 40, 42–44, 49–53, 59, 60 (concursos: validity, jury composition and functioning, deadlines, exclusion and
   notification modes, approval threshold and tie-break orders).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Periods in "dias úteis" are inputs counting working days elapsed (the DB has no holiday calendar). Calendar dates use
   `Law.Date`; "três anos"/"um ano" are calendar years with 29 February clamped (`addYears`).
 * Categories are ranked 0 (2.ª classe) … 4 (especialista de 1.ª classe), following art. 4 n.º 1.
@@ -40,16 +40,21 @@ Modelling choices and readings:
 * art. 59 n.º 1: classifications are in hundredths of a valor; approval is `≥ 9,50` (the "por arredondamento" clause).
 * art. 59 n.º 6 (further criteria fixed by the jury) is the fallback `none` of the comparison.
 
-Findings:
-* `art28_chain_overruns_june` / `art28_without_committee_fits_june`: the evaluation interviews may lawfully take
-  place until 31 May (art. 24 n.º 8); from then, the reclamation chain of art. 28 n.os 1–3 plus the comissão técnica's
-  10 working days (art. 27 n.º 5) needs 25 working days, but June never has more than 22 weekdays, while art. 28 n.º 4
-  requires the head of service to decide on a discordant parecer «até 30 de Junho» (and art. 22 n.º 2 requires
-  homologation by then). Without the committee step (15 working days) June always suffices. Depends on reading the
-  reclamation period as running from the notice of the mention given at the final interview, and on all parties using
-  their full periods.
+## Findings
+* `art28_full_chain_exceeds_june_weekdays` / `art28_without_committee_fits_june`: depends on the
+  reading. The interviews «terão lugar até 31 de Maio» (art. 24 n.º 8), and the head of service
+  decides on a discordant parecer «até 30 de Junho» (art. 28 n.º 4), the date by which art. 22
+  n.º 2 also wants the homologation. If the interview is held on 31 May and everyone uses the full
+  period, the chain of art. 28 n.os 1 to 3 plus the comissão técnica's 10 working days (art. 27
+  n.º 5) needs 25 working days, and June never has more than 22 weekdays; without the committee,
+  15 always fit. There is no conflict if 31 May is only a limit and the service holds the
+  interviews early enough to meet 30 June, or if the committee's 10 days run, as art. 27 n.º 5
+  says, from the «recepção da reclamação do interessado» and that is the one made to the
+  evaluators in the first five days. DL 111/2017 art. 22 n.º 1 revoked the act, but n.º 2 keeps it
+  for the «avaliação do desempenho» until that matter is regulated; no such regulation was found
+  in the DB.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 52 n.º 3 applies art. 66 (counting of the *appeal* period) to the participation period; art. 52 n.º 5 cites
   "n.º 1 do artigo 66.º", but art. 66 has no numbered paragraphs and the hierarchical appeal is in art. 65 n.º 1. The
   slip affects only what the notice must mention.
@@ -57,9 +62,11 @@ Notes (not findings):
   with "não sendo possível" / "comprovada impossibilidade"; encoded as a fallback order.
 * art. 27 n.º 2 writes "designadas" for "designados": drafting slip.
 
-Left out: art. 11 n.º 1 (purpose), n.os 9–10 (lists of duties, recorded as `CoordDuty` only), art. 42 n.os 1–2,
-art. 43 n.os 2–4, art. 44 n.º 1, art. 49 n.os 2–3, art. 53 n.º 1, art. 60 n.º 2 and 7: statements of duty or procedure
-with no decidable condition. Cross-references to the CPA (arts. 73, 100–105) are not expanded.
+## Left out
+Art. 11 n.º 1 (purpose), n.os 9–10 (lists of duties, recorded as `CoordDuty` only), art. 42
+n.os 1–2, art. 43 n.os 2–4, art. 44 n.º 1, art. 49 n.os 2–3, art. 53 n.º 1, art. 60 n.º 2 and 7:
+statements of duty or procedure with no decidable condition. Cross-references to the CPA
+(arts. 73, 100–105) are not expanded.
 -/
 
 namespace Law.Acts.DL_564_1999.P013
@@ -460,9 +467,10 @@ def juneWeekdays (y : Nat) : Nat := weekdaysFrom (Date.weekday ⟨y, 6, 1⟩) 30
 
 theorem weekday_lt (t : Date) : Date.weekday t < 7 := Nat.mod_lt _ (by decide)
 
-/-- Finding: after a mention given on 31 May (art. 24 n.º 8), the full chain needs 25 working days, but June never has
-more than 22 weekdays: the committee's report can fall after the 30 June deadline of art. 28 n.º 4 / art. 22 n.º 2. -/
-theorem art28_chain_overruns_june (y : Nat) : juneWeekdays y < art28ChainWd := by
+/-- The full chain needs 25 working days and June never has more than 22 weekdays. After an
+interview on 31 May, with every period used in full, the committee's report comes after 30 June
+(art. 28 n.º 4, art. 22 n.º 2); an earlier interview avoids it. -/
+theorem art28_full_chain_exceeds_june_weekdays (y : Nat) : juneWeekdays y < art28ChainWd := by
   have h := weekday_lt ⟨y, 6, 1⟩
   unfold juneWeekdays
   generalize Date.weekday ⟨y, 6, 1⟩ = w at h

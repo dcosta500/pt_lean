@@ -5,7 +5,7 @@ import Law.Civil.GeralObrigacoes
 # DL 51/2011 (Regulamento Geral dos Estabelecimentos Prisionais) — batch 013: decreto art. 4; anexo arts. 3, 13,
 14, 21, 22, 25, 28, 31, 32, 33, 39, 47, 48, 63, 96, 108, 116, 128, 129, 149, 155, 159, 169
 
-Formalized (every article of the batch; nothing triaged):
+## Articles formalized (every article of the batch; nothing triaged)
 * decreto art. 4: entry into force 60 days after publication (2011-04-11, DB header) = 2011-06-10.
 * anexo art. 3: the admission decision (title + identity check, voluntary self-presentation confirmed by the court,
   refusal of someone declaring to have committed a crime) and the list of admission steps a) to i).
@@ -38,7 +38,7 @@ Formalized (every article of the batch; nothing triaged):
 * anexo art. 159: handcuffs: clinical services contacted after one hour.
 * anexo art. 169: consultation of the disciplinary file; redaction; preparatory documents.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Hour/day periods with a stated trigger are `Nat` offsets from the trigger (hours or days). Working-day periods
   (art. 14, art. 128 n.º 3) take the number of working days elapsed as input (the calendar of holidays is outside
   the text). Month/year periods use `Law.Civil.GeralObrigacoes.addMonths` (CC art. 279 c)).
@@ -57,22 +57,29 @@ Modelling choices and readings:
 * art. 28 n.º 5 excludes only n.ºs 1 and 2 for hospital transfers; the n.º 4 substitution-programme doses still go
   (`hospital_substitution_still_eight`).
 
-Findings:
-* `abandon_vs_collection_window`: art. 32 n.º 2 and art. 33 n.º 5 give released prisoners a 60-day maximum to
-  collect belongings, after which the TEP is notified "para efeitos do disposto na alínea i) do n.º 4 do artigo
-  138.º do Código" (declaring objects lost); art. 39 n.ºs 1–2 make the same objects (left behind on "libertação")
-  abandoned, seized and sent to the TEP for the same purpose only after one year. For every day from the 61st to the
-  last day before the anniversary, the TEP has been notified under arts. 32/33 while art. 39 does not yet treat the
-  objects as abandoned. Depends on reading art. 39 n.º 1 "libertação" as covering the belongings deposited under
-  arts. 32 n.º 2 / 33 n.º 5 (no other paragraph distinguishes them).
+## Findings
+* `abandon_vs_collection_window`: depends on the reading. By art. 32 n.º 2 and art. 33 n.º 5 the
+  belongings a released prisoner leaves in deposit must be collected in 60 days, «findo o qual é
+  efectuada comunicação ao Tribunal de Execução das Penas» for the purposes of Código art. 138
+  n.º 4 i) (declaring objects lost). By art. 39 n.º 1 the objects left behind are abandoned
+  «decorrido um ano sobre a data da libertação, da ausência ilegítima ou da evasão do recluso»,
+  and n.º 2 has them seized and communicated to the TEP for the same purpose. If art. 39 also
+  covers the objects deposited under arts. 32 and 33, the same objects have two periods: from the
+  61st day to the last day before the anniversary the TEP has already been notified and they are
+  not yet abandoned. If arts. 32 n.º 2 and 33 n.º 5 are the special rule for objects in deposit,
+  with notice to the prisoner, and art. 39 the general one for what is left without it, as in an
+  escape or unlawful absence, there is no conflict. No rule says which.
 
-Notes (not findings):
+## Notes (not findings)
 * art. 39 n.º 2 cites "alínea i) do n.º 2 do artigo 138.º do Código"; Lei 115/2009 art. 138 n.º 2 (read from the DB,
   vigor 2023-08-20) has no alíneas, and the power to declare seized objects lost is n.º 4 i), which arts. 32 and 33
   cite. A drafting slip whose target is evident; it changes no rule.
 * art. 31 has vigor 2026-03-17 in the DB (n.º 8, island transport, is the visible addition).
-* Left out: the purely descriptive duties with no condition (contents of the information, inventories signed by two
-  officers, technical measures of art. 155 n.º 6), which are recorded as fields only where they gate a decision.
+
+## Left out
+The purely descriptive duties with no condition (contents of the information, inventories signed
+by two officers, technical measures of art. 155 n.º 6), which are recorded as fields only where
+they gate a decision.
 -/
 
 namespace Law.Acts.DL_51_2011.P013
@@ -290,8 +297,9 @@ def callSecretariat (guiaStatesPending : Bool) : Bool := !guiaStatesPending
 def abandoned (event asOf : Date) : Bool :=
   decide (Law.Civil.GeralObrigacoes.addMonths event 12 ≤ asOf)
 
-/-- Finding: for a release on 2024-03-01, on every day from day 61 to 2025-02-28 the TEP has already been notified
-under art. 32 n.º 2 while art. 39 does not yet treat the same objects as abandoned. -/
+/-- For a release on 2024-03-01, on every day from day 61 to 2025-02-28 the TEP has already been
+notified under art. 32 n.º 2 while art. 39 does not yet treat the objects as abandoned. A conflict
+only if art. 39 also covers the objects deposited under arts. 32 and 33. -/
 theorem abandon_vs_collection_window :
     tepNotifiedUnder32 61 false = true ∧
     abandoned ⟨2024, 3, 1⟩ (Date.addDays ⟨2024, 3, 1⟩ 61) = false ∧
