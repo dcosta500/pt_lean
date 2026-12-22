@@ -51,7 +51,7 @@ import Law.Common
   updated: g) names Turismo de Portugal, I. P., only for «'82300 - Organização de feiras, congressos
   e outros eventos similares'». Their requests must still be analysed: art. 2 gives them the right,
   and by DL 398/1998 (LGT), annex, art. 56 n.º 1, «A administração tributária está obrigada a
-  pronunciar-se sobre todos os assuntos da sua competência que lhe sejam apresentados».
+  pronunciar-se sobre todos os assuntos da sua competência que lhe sejam apresentados […]».
 
 ## Notes (not findings)
 * DL 84/2017 art. 3 b) ii) is a cliff: an IPSS whose yearly ii) acquisitions reach €10 000,01 loses the restitution

@@ -447,7 +447,8 @@ theorem residual_unclaimable (P claimed : Cents) (h : 10 * claimed > 9 * P) (c :
     (hc : c ≤ P - claimed) : claimMinOK P c = false := by
   unfold claimMinOK Cents at *; simp; omega
 
-/-- Concrete case: after 95 % has been claimed, a final claim of the remaining 5 % is non-compliant. -/
+/-- Concrete case, only in the reading in which the minimum also applies to the last claim: after
+95 % has been claimed, a final claim of the remaining 5 % is non-compliant. -/
 theorem residual_example : claimMinOK 10000000 500000 = false := by decide
 
 /-! ## Art. 20 — analysis of payment claims -/

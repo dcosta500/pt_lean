@@ -19,7 +19,7 @@ import Law.Common
   first tier) and the tie-break.
 * art. 14 (approval): decision by 25 Feb / 25 May (short) and 15 working days before the start (long).
 * art. 15 (support): the two bolsa formulas, loss of the whole day for an unjustified absence, annulment above
-  20 % absence, payment 30 days after the attendance map, insurance and certificate.
+  20 % absence, payment 30 days after the attendance map, insurance.
 * art. 16 (duties, wording of Portaria 325/2013): the promoter's and partner's duties with their deadlines
   (20 working days for the final report, 5 days for the monitors' attendance map, 5 working days of the following
   month for the dinamizadores' map).
@@ -67,6 +67,7 @@ import Law.Common
 * Art. 9 n.º 5 and art. 14 n.º 2 (communication of the placement, publication of the projects).
 * Art. 12 n.º 2 (elements of the form), art. 13 n.º 1 (appraisal factors, defined yearly by the
   IPDJ) and art. 13 n.º 2 a) (experience of monitors, a weighting factor).
+* Art. 15 n.º 6 b) (certificate of the project, issued by the IPDJ).
 -/
 
 namespace Law.Acts.Portaria_205_2013.P007

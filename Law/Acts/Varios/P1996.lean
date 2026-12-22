@@ -8,8 +8,8 @@ ONGD (Lei 66/98), military judges (Lei 101/2003), and assorted deadlines
 ## Articles formalized (text read from `data/dre.sqlite3`)
 * `DRR 3/2024/M [decreto] art. 17` n.º 3: access to *coordenador especialista* requires ≥ 3 years as
   *coordenador* (`coordEspecialistaEligible`). N.º 1–2 only refer to other acts (noted, not encoded).
-* `DRR 3/2024/M [decreto] art. 19` n.º 4–5: extinctions/restructuring take effect at entry into force;
-  new organic decrees due within 45 days of it (`drr3_organicDeadline`).
+* `DRR 3/2024/M [decreto] art. 19` n.º 5: new organic decrees due within 45 days of the entry into
+  force (`drr3_organicDeadline`).
 * `Deliberação 1276/2024 [corpo] art. 9` n.º 2: IPAC extension application within 6 months of entry
   into force (`citvDeadline`, months by CC art. 279 c) via `Law.Civil.GeralObrigacoes.addMonths`).
 * `Despacho 7702-C/2012 [anexo]` arts. 2, 4, 5, 10, 11, 12: prescription fields and the 120-day
@@ -76,7 +76,8 @@ ONGD (Lei 66/98), military judges (Lei 101/2003), and assorted deadlines
 
 ## Left out
 * DRR 3/2024/M art. 17 n.os 1–2 (references to other acts), art. 19 n.os 1–3 (services created,
-  extinguished and renamed).
+  extinguished and renamed) and n.º 4 (these changes «produzem efeitos com a entrada em vigor do
+  presente diploma», and the old organic decrees stay until the new ones).
 * Deliberação 1276/2024 art. 9 n.º 1 (the inspections are a request to change the accreditation).
 * Despacho 7702-C/2012 anexo art. 4 n.º 8 (data and preferences in the management of requisitions);
   art. 10 n.os 5, 6, 8, 9, 12 and 17 (invoices not accepted, how the kilometres are attributed and

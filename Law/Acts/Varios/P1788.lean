@@ -489,8 +489,9 @@ def isActiveNffe (t : ActiveTests) : Bool :=
 def isPassiveNffeLiteral (nffe active withholdingPartnershipOrTrust : Bool) : Bool :=
   nffe && (!active || !withholdingPartnershipOrTrust)
 
-/-- Art. 15 n.º 2 with «e» in place of «ou»: neither active nor a withholding partnership/trust.
-This is the rule, since art. 13 n.º 4 d) ii) treats active and passive as alternatives. -/
+/-- Source: DL 64/2016 [anexo] art. 15 n.º 2 (vigor 1900-01-01), with «e» in place of «ou»: neither
+active nor a withholding partnership/trust. This is the rule, since art. 13 n.º 4 d) ii) treats
+active and passive as alternatives. -/
 def isPassiveNffeIntended (nffe active withholdingPartnershipOrTrust : Bool) : Bool :=
   nffe && !active && !withholdingPartnershipOrTrust
 

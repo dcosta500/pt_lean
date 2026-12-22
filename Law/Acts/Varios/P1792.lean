@@ -55,9 +55,9 @@ import Law.Common
   applicant who still holds the account being closed (when it is a «conta de depósito à ordem», the
   usual case), or who holds an account only abroad, meets n.º 1 and may still be refused, and the
   refusal is not the offence of art. 7-D n.º 2 d). If n.º 5 a) is read together with n.º 1, which
-  gives the right, it covers only the holders of accounts that n.º 1 excludes, refusing these two
-  applicants is that offence and the defect disappears. No paragraph carries the exceptions of n.º 1
-  over to n.º 5.
+  gives the right, it covers only the holders of accounts that n.º 1 excludes. Refusing these two
+  applicants is then that offence, and the defect disappears. No paragraph carries the exceptions of
+  n.º 1 over to n.º 5.
 
 ## Notes (not findings)
 * DL 73/1990 art. 24 n.º 9 and art. 31 n.º 11 refer to overtime «prestadas nos termos do n.º 6 / n.º 8», the paragraph

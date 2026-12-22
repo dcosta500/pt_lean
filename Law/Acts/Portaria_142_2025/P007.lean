@@ -64,9 +64,9 @@ import Law.Prazos.Counting
   expense cannot be claimed in a separate request.
 
 ## Left out
-* 8 n.º 1 (Anexo I, the list of eligible expenses), 9 n.º 5 (approval of the reports), 10 n.os 2 and
-  4 (form of support and unit-cost tables, set by each aviso), 13 n.º 1, 14 n.º 1, 16 n.º 1 and 17
-  n.os 3-5: competences and procedure, with nothing to compute.
+* 8 n.º 1 (Anexo I, the list of eligible expenses), 9 n.º 5 (approval of the reports), 10 n.os 1, 2
+  and 4 (forms of support, chosen by each aviso, and unit-cost tables), 13 n.º 1, 14 n.º 1,
+  16 n.º 1 and 17 n.os 3-5: competences and procedure, with nothing to compute.
 * The obligations of DL 12/2023 art. 13 n.º 1 (an input) and the rate of default interest (21
   n.º 2).
 -/
@@ -122,9 +122,10 @@ structure PreSub where
   signature : Nat        -- date the termo de aceitação was signed
   avisoOk : Bool         -- within the eligibility period set by the aviso
 
-/-- Source: Portaria 142/2025 [decreto] art. 8 n.º 5 (vigor 2026-02-20). Coherent reading: a
-pre-submission expense is eligible only if the operation is not concluded and it is presented in the
-first payment request within 60 days of signing the termo; later expenses follow the aviso. -/
+/-- Source: Portaria 142/2025 [decreto] art. 8 n.º 5 (vigor 2026-02-20). Second reading, in
+which the last words limit only the pre-submission expenses: one is eligible only if the operation
+is not concluded and it is presented in the first payment request within 60 days of signing the
+termo; later expenses follow the aviso. -/
 def eligibleIntended (r : Count) (C : Cal) (x : PreSub) : Bool :=
   x.avisoOk &&
     (if x.expense < x.submission then

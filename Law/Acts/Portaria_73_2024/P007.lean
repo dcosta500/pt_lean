@@ -239,9 +239,9 @@ theorem pilot_keeps_excess_below_80 (ide : Int) : regimeShare ide < pilotShare �
 
 theorem pilot_vs_first_year_gap : pilotShare - firstYearShare = 1000 := by decide
 
-/-- What counting the missing Eficiência weight as zero would do, with every other indicator at 95
-%: the IDE would be 86,9 and the compensation 92,25 % of VMM (3690/4000), against 95,0 and the full
-VMM if the 8,5 % were redistributed. Not a finding, because the portaria does not say that the
+/-- What counting the missing Eficiência weight as zero would do, with every other indicator at
+95 %: the IDE would be 86,9 and the compensation 92,25 % of VMM (3690/4000), against 95,0 and the
+full VMM if the 8,5 % were redistributed. Not a finding, because the portaria does not say that the
 weight is lost. -/
 theorem efficiency_loss_lowers_compensation :
     let others := (anexoII.filter (fun p => p.1 != .eficiencia)).map (fun p => (p.2, (⟨95, 100⟩ : Frac)))
