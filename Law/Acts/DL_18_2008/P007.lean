@@ -30,12 +30,16 @@ import Law.Prazos.Counting
   whether CC 279 d) still applies through CCP art. 280 n.º 4 is left open (`quinze_dias`).
 * 472 n.º 1 does not say in which year the three-year cycle starts: it is a parameter.
 
-## Finding
-* `remissao_472_desatualizada`: 472 n.º 3 identifies the decisions to be compiled by reference to "n.º 4 do artigo
-  285.º" and "n.º 7 do artigo 287.º". The latter was revoked by Lei 30/2021 art. 26, and its rule (the
-  court keeps the contract but must shorten it or impose a pecuniary sanction) is now art. 283-A n.º 3,
-  which 472 does not cite. Read literally, decisions under 283-A n.º 3 are in neither the compilation nor the
-  portal duty of n.º 4. DL 177/2026, which amended both 283-A and 287, republished 472 with the old reference.
+## Findings
+* Art. 472 n.º 3 (`remissao_472_desatualizada`, outdated reference): it identifies the decisions
+  to be compiled by «n.º 4 do artigo 285.º» and «n.º 7 do artigo 287.º», and the latter is revoked
+  («[Revogado.]»; Lei 30/2021 art. 26: «os n.os 5 a 8 do artigo 287.º»). The reference stayed in
+  the wording in force since 2026-10-01, given by DL 177/2026, which also amended arts. 283-A and
+  287; that act and any rectification of it are not in the DB. Only the reference to a revoked
+  paragraph is claimed. Art. 283-A n.º 3 lets the court keep the contract if it shortens it or
+  imposes a pecuniary sanction; it is not claimed that those decisions stay out of the compilation
+  and of the portal, since the reference can be read as made to that rule. The old wording of
+  art. 287 n.º 7 is not in the DB, so the two texts were not compared.
 
 ## Left out
 * 472 n.º 2 (where IMPIC collects its data), the role of the Conselho Superior dos Tribunais Administrativos e
@@ -364,10 +368,10 @@ def comunicacaoPortal (d : Decisao) (cs : List Comunicacao) : Prop :=
   citadoNo472 d.fundamento = true →
     ∃ c ∈ cs, c.decisao = d ∧ c.comFundamentacao = true ∧ c.viaEletronica = true
 
-/-- FINDING. 472 n.º 3 still refers to art. 287 n.º 7, which is revoked, and not to art. 283-A n.º 3, which now
-holds that rule. Of the provisions in force only 285 n.º 4 is cited, so a decision that keeps a contract under
-283-A n.º 3 is in no year's compilation and needs no communication to the portal. Reading: the cross-reference is
-taken literally, not as an updated reference to the article that replaced the revoked one. -/
+/-- **Finding.** Of the two provisions that art. 472 n.º 3 cites, only art. 285 n.º 4 is in force:
+art. 287 n.º 7 is revoked. The last two members only hold with the reference taken to the letter,
+which leaves out art. 283-A n.º 3; read as made to that rule, its decisions are compiled and
+communicated. -/
 theorem remissao_472_desatualizada :
     (∀ f, (citadoNo472 f && emVigor f) = true ↔ f = .art285n4) ∧
     (∀ ano t, naCompilacao ano ⟨.art283An3, t⟩ = false) ∧

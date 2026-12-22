@@ -3,10 +3,11 @@ import Law.Common
 /-!
 # DL 173/1998 — Estatuto da Câmara dos Despachantes Oficiais (CDO), batch 013
 
-Articles formalized: decreto art. 2; anexo arts. 6, 7, 8, 10, 12, 15, 16, 17, 19, 23, 24, 39-D, 42, 43,
+## Articles formalized
+Decreto art. 2; anexo arts. 6, 7, 8, 10, 12, 15, 16, 17, 19, 23, 24, 39-D, 42, 43,
 46, 47, 55, 58, 59, 61, 63, 67, 68.
 
-Modelling choices:
+## Modelling choices and readings
 * Day counts are `Nat` (days); time spans in years are compared on calendar dates by shifting the year
   (`plusYears`), so "dentro do prazo de cinco anos" / "nos dois anos anteriores" are inclusive at the end.
 * Judgment facts ("motivo justificado", "negligência grave", "afecte gravemente a dignidade") are `Bool` inputs.
@@ -18,14 +19,22 @@ Modelling choices:
 * Art. 68 n.º 4 «é aplicável quando» is read as the (only) ground for the 2–10 year suspension, parallel to
   n.ºs 2–3.
 
-Findings:
-* Art. 39-D c) vs art. 61 n.º 2: the director executivo must notify payment of selo de garantia differences
-  «em prazo não superior a oito dias», while every sum owed to the CDO, expressly including selos de garantia
-  (art. 61 n.º 1 b)), must be paid in deadlines that «não poderão ser inferiores a 15 dias». No deadline
-  satisfies both: `selos_deadline_conflict`. (Art. 61 n.º 2 also gives the notification to the tesoureiro by
-  registered letter, art. 39-D c) to the director executivo.)
+## Findings
+None.
 
-Notes (not findings):
+## Notes (not findings)
+* The DB prints DL 173/98 as it stood in 2007, but Lei 112/2015 replaced the whole statute: by its
+  art. 2 it «passa a designar-se Estatuto da Ordem dos Despachantes Oficiais com a redação
+  constante do anexo I à presente lei», republished in anexo II. This module formalizes the text
+  of the batch, which is the old one.
+* Art. 39-D c) against art. 61 n.º 2 (`selos_deadlines_disjoint`) was listed as a finding and is
+  withdrawn, because Lei 112/2015 replaced both. In the old text the director executivo notifies
+  the payment of selo de garantia differences «em prazo não superior a oito dias», while the sums
+  owed to the CDO, selos included (art. 61 n.º 1 b)), are paid in periods that «não poderão ser
+  inferiores a 15 dias»; art. 61 n.º 2 also gives the notification to the tesoureiro, by
+  registered letter. The new statute has a single period: the tesoureiro notifies the member to
+  pay «no prazo de 15 dias» (Lei 112/2015, anexo II, art. 64 n.º 2), and the director executivo no
+  longer has that task (art. 52).
 * Art. 68: boundaries overlap (6 months fits d) and e); 2 years fits e) and f)): `six_month_suspension_two_frames`.
 * Art. 67 n.º 3 compares only durations; read as a replacement it could shorten the n.º 2 period of a
   titular de órgão; read as an extension (the evident purpose) it cannot. `art67_readings_differ` shows the
@@ -37,8 +46,10 @@ Notes (not findings):
   cross-references after renumbering; the duty itself is unaffected.
 * Art. 19 n.º 2 excepts «extinção de secções» (art. 47), though none of art. 14 d), e), f), g), h), j) names it.
 * Art. 23 heading line is duplicated in the DB text («Ao conselho directivo compete:» twice) — DB artefact.
-* Left out: pure competence lists (art. 23 n.º 1, art. 39-D a), b), d), f)–l), art. 59 except d) and h),
-  art. 6 n.º 3, art. 46 n.ºs 1–3, art. 47 n.º 4, art. 58 n.ºs 2–3).
+
+## Left out
+Pure competence lists (art. 23 n.º 1, art. 39-D a), b), d), f)–l), art. 59 except d) and h),
+art. 6 n.º 3, art. 46 n.ºs 1–3, art. 47 n.º 4, art. 58 n.ºs 2–3).
 -/
 
 namespace Law.Acts.DL_173_1998.P013
@@ -261,7 +272,7 @@ def cdQuorum (presidentOrSubstitutePresent : Bool) (members present : Nat) : Boo
 
 def cdDecides (present favour : Nat) : Bool := decide (2 * favour > present)
 
-/-! ## Arts. 39-D, 61 — debts to the CDO (finding) -/
+/-! ## Arts. 39-D, 61 — debts to the CDO -/
 
 /-- Source: DL 173/1998 [anexo] art. 39-D c) (vigor 2007-06-12). Payment deadline for selo de garantia differences notified by the director executivo: at most eight days. -/
 def selosDifferenceDeadlineOk (days : Nat) : Bool := decide (days ≤ 8)
@@ -280,9 +291,9 @@ def inscriptionSuspended (daysSinceNotice deadline : Nat) (paid : Bool) : Bool :
 /-- Source: DL 173/1998 [anexo] art. 61 n.º 1 d), e), l) (vigor 2001-03-03). 30-day reporting duties (deposit of company articles, amendments, change of professional domicile). -/
 def reportingDutyMet (daysTaken : Nat) : Bool := decide (daysTaken ≤ 30)
 
-/-- FINDING: no payment deadline for selo differences satisfies both art. 39-D c) (≤ 8 days) and
-art. 61 n.º 2 (≥ 15 days for every sum owed, selos included per n.º 1 b)). -/
-theorem selos_deadline_conflict (d : Nat) :
+/-- In the text of the batch, no payment period for selo differences satisfies both art. 39-D c)
+(≤ 8 days) and art. 61 n.º 2 (≥ 15 days). Lei 112/2015 replaced both articles: see the notes. -/
+theorem selos_deadlines_disjoint (d : Nat) :
     ¬ (selosDifferenceDeadlineOk d = true ∧ cdoPaymentDeadlineOk d = true) := by
   simp [selosDifferenceDeadlineOk, cdoPaymentDeadlineOk]; omega
 

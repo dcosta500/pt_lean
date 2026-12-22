@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # DL 190/98 — Regulamento das radiocomunicações das embarcações (batch 007)
 
-Articles formalized:
+## Articles formalized
 * [decreto] art. 5 — entry into force 30 days after publication (DR 1998-07-10).
 * [anexo] art. 14 n.º 2 — elements may be a "memória descritiva" for vessels < 24 m.
 * [anexo] art. 16 — 30-day regularisation period from registration; reuse of equipment on change of owner
@@ -24,7 +24,7 @@ Articles formalized:
 * [anexo] art. 55 — accessory sanctions: forfeiture (n.º 1); suspension 30 days to one year after three or more
   grave/muito grave infractions "previstas nos artigos 52.º e 53.º" in five years (n.º 2).
 
-Modelling choices:
+## Modelling choices and readings
 * Amounts in euro cents. Lengths in millimetres. "Arqueação" is a plain natural number (the text gives no unit).
 * "Within 10 % of nominal" is read as |actual − nominal| · 100 ≤ 10 · nominal (inclusive).
 * Art. 25 n.º 2: the parenthesis is read as a duty cycle over the 6 hours: receiver on throughout (6 h), transmitter
@@ -40,17 +40,23 @@ Modelling choices:
 * Judgment-laden duties (antennas "de modo a não prejudicar", "comprimento suficiente de blindagem", art. 16 n.º 2
   approval/licensing facts, art. 13 compliance) are `Bool` inputs.
 
-Findings:
-* Art. 55 n.º 2 makes the suspension applicable to "operadores de radiocomunicações" but counts only infractions
-  "previstas nos artigos 52.º e 53.º", which are infractions of the armador (art. 52) and of the comandante/mestre
-  (art. 53). The operator's own grave/muito grave infractions are in art. 54, which is not counted. Reading the
-  count as the operator's own infractions, the sanction can never be imposed: `operator_suspension_unreachable`.
-  (Likely meant art. 54, or the sanction was meant for armadores/comandantes.)
+## Findings
+* Art. 55 n.º 2 (omission): the suspension applies «aos operadores de radiocomunicações», but it
+  counts only the infractions «previstas nos artigos 52.º e 53.º», those of the armador and of the
+  comandante or mestre. The grave and muito grave infractions of the operators are in art. 54,
+  which is not counted: a record with only infractions committed as operator never opens the
+  suspension (`suspensionAvailable_operator_only_eq_false`). It is not claimed that the sanction
+  can never be imposed: a comandante or mestre who also operates the radio may have three
+  infractions of art. 53. Probably art. 54 was meant, or the sanction was meant for armadores and
+  comandantes.
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 36 n.º 2 has the typo "não de aplica" (for "não se aplica"); harmless.
-* Art. 14 n.os 3–5 are revoked; art. 14 n.º 1, art. 31 n.os 1, 4 and art. 49 n.os 1–2 are competence rules,
-  art. 40 n.os 1–3, 5–7 are descriptive/organisational; art. 48 n.º 3 refers to the RGCO (DL 433/82), not encoded.
+* Art. 14 n.os 3–5 are revoked; art. 48 n.º 3 refers to the RGCO (DL 433/82).
+
+## Left out
+Art. 14 n.º 1, art. 31 n.os 1, 4 and art. 49 n.os 1–2 (competence rules); art. 40 n.os 1–3, 5–7
+(descriptive or organisational); art. 48 n.º 3 (reference to the RGCO).
 -/
 
 namespace Law.Acts.DL_190_1998.P007
@@ -394,16 +400,16 @@ def suspensionAvailable (record : List Infraction) : Bool :=
 (365 days). -/
 def suspensionDaysOk (days : Nat) : Bool := 30 ≤ days && days ≤ 365
 
-/-- An operator never commits an infraction counted by art. 55 n.º 2: every operator infraction has an art. 51 or
+/-- An infraction committed as operator is never counted by art. 55 n.º 2: it has an art. 51 or
 art. 54 frame. -/
 theorem operator_never_counted (p : Provision) (d : Date) :
     countedFor55 ⟨.operador, p, d⟩ = false := by
   cases p <;> rfl
 
-/-- **Finding.** Reading the count as the operator's own infractions, the suspension of art. 55 n.º 2 (which is
-addressed to operadores) is unreachable: no record of operator infractions, however many grave or muito grave ones
-(art. 54), triggers it. -/
-theorem operator_suspension_unreachable (record : List Infraction)
+/-- **Finding.** Art. 55 n.º 2 does not count the infractions of art. 54: a record with only
+infractions committed as operator, however many and however grave, does not open the suspension of
+the operator. Infractions of art. 53, committed as comandante or mestre, do count. -/
+theorem suspensionAvailable_operator_only_eq_false (record : List Infraction)
     (h : ∀ i ∈ record, i.offender = .operador) : suspensionAvailable record = false := by
   have hnil : record.filter countedFor55 = [] := by
     rw [List.filter_eq_nil_iff]
