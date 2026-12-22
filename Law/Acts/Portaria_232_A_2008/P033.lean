@@ -65,9 +65,10 @@ deadline), 94 (transitional deadlines).
     still carries the proportional repayment (`repayment86`, `cession_takenOver_proportional`).
   - If n.º 7 exempts from any repayment when the cessionary takes the commitment over, nothing is
     returned and the defect disappears. No definition encodes that second reading.
-* Two writing errors with no effect in the rules for the lince support: art. 82-O n.º 3 prints
-  «comuláveis» for «cumuláveis», and art. 82-M n.º 2 b) refers to «alíneas b) do n.º 1 do artigo
-  82.º-M», its own article, as if it were another.
+* Two writing errors with no effect. In the rules for the lince support, art. 82-O n.º 3 prints
+  «comuláveis» for «cumuláveis». In those for the «Renovação de povoamentos de Quercus spp. e
+  Castanea sativa», art. 82-M n.º 2 b) refers to «alíneas b) do n.º 1 do artigo 82.º-M», its own
+  article, as if it were another.
 
 Observations (not findings):
 * `wildlife_sheet_asymmetry`: 82-J n.º 2 m) admits wildlife-crop sheets «de dimensão igual ou
@@ -83,7 +84,6 @@ Observations (not findings):
 * `lince_cap_binds`: the 82-N n.º 7 maxima (25 % herbaceous + 15 % refuge = 40 %) exceed the 35 %
   cap of 82-O n.º 2. This is not a finding: that number sets the cap expressly («no limite de 35% da
   área candidata»), and a cap below the sum of the maxima is arithmetic.
-
 * `shrubZone82N8_sub_1f`: 82-N n.º 8 b) (> 60 trees/ha) is contained in n.º 1 f) (> 30 trees/ha) for
   woodland and thicket parcels. This is not a finding: the two duties are compatible, and whoever
   meets n.º 1 f) in those parcels meets n.º 8 b).

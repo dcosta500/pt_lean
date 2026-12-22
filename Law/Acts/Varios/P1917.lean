@@ -50,14 +50,14 @@ import Law.Common
 ## Findings
 * `tanker_freer_on_saturday_holiday`, `tanker_freer_on_monday_holiday`: on a national holiday that
   falls on a Saturday or a Monday, from 18 to 21 h, on the roads of Portaria 281/2019 art. 3, the
-  lighter class (art. 1 n.º 2) is banned while tankers (art. 1 n.º 1, the class the regime restricts
-  most) may circulate. Art. 3 n.º 1 bans the first «de sextas-feiras, de domingos, de feriados
-  nacionais e de vésperas de feriados nacionais»; art. 3 n.º 2 bans tankers only «de sextas-feiras e
-  de vésperas de feriados nacionais». Leaving out holidays fits the all-day ban of art. 2 n.º 1, but
-  art. 2 n.º 2 lifts it: «As restrições referidas no número anterior não se aplicam a feriados
-  nacionais que ocorram a um sábado ou a uma segunda-feira». No other article bans tankers in those
-  hours. The text of art. 2 is that of Portaria 163/2021, which is not in the DB; art. 3 is the
-  original one.
+  lighter class (art. 1 n.º 2) is banned while tankers (art. 1 n.º 1, the class the regime
+  restricts most) may circulate. Art. 3 n.º 1 bans the first «de sextas-feiras, de domingos, de
+  feriados nacionais e de vésperas de feriados nacionais»; art. 3 n.º 2 bans tankers only «de
+  sextas-feiras e de vésperas de feriados nacionais». Leaving out holidays fits the all-day ban of
+  art. 2 n.º 1, but art. 2 n.º 2 lifts it: «As restrições referidas no número anterior não se
+  aplicam a feriados nacionais que ocorram a um sábado ou a uma segunda-feira». No other article
+  bans tankers in those hours on those roads. The text of art. 2 is that of Portaria 163/2021,
+  which is not in the DB; art. 3 is the original one.
 
 ## Notes (not findings)
 * Lei 88/2019: art. 11 (sanctions) enters into force on 2020-09-03, one day before the art. 14 n.º 1 transition

@@ -63,8 +63,8 @@ window from 1 July 2010 for requests up to 31 August 2011). Triaged: none.
     only in those years qualifies, but one who received it in year Y before applying, the most
     recently installed, does not; and a farmer receiving recurring aid since Y−2 is excluded as soon
     as a year-Y payment arrives before the application (`aid_current_year_excludes`).
-  - If the exception is a tolerance for whoever has received aid for no more than two years, it
-    takes in year Y up to the request (`productionAidOkR2`) and the defect disappears
+  - If the exception is a tolerance for recent aid, from the second year before the request up to
+    the request itself, year Y included (`productionAidOkR2`), the defect disappears
     (`aid_readings_differ`).
 
 ## Left out

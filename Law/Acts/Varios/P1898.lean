@@ -69,11 +69,13 @@ import Law.Civil.GeralObrigacoes
   president, the CCIA representative or any of the «Até três individualidades» of o). One third of
   13 + u then needs u ≥ 7, above both limits. The theorem covers the variants with and without the
   president and the duplicate g), o from 0 to 3, and the limit of 5 or 6; the guests of n.º 2 have
-  no vote and are not counted. If one regional director can have the areas of two alíneas (they name
-  the members by the areas in which they are «com competência»), the others can be 12, six
-  representatives are one third of 18 and the defect disappears. It also disappears if the third is
-  counted on the other members, at most 18, or if the duplicate h) is a second union delegation (5 +
-  6 = 11 seats).
+  no vote and are not counted. If one regional director can have the areas of two alíneas (they
+  name the members by the areas in which they are «com competência»), the others can be 12; if the
+  president is not counted as a member either, six representatives are one third of 18 and the
+  defect disappears (with the president, 13 + 6 = 19, and one third needs seven). It also
+  disappears if the third is counted on the other members, at most 18, or if the duplicate h) is a
+  second union delegation (5 + 6 = 11 seats) and the third applies to the two together, although h)
+  and n) each state a third of their own.
 
 ## Notes (not findings)
 * DRR 28/2002/A art. 2: the DB text has two alíneas g) and h) (CCIA representative; unions "até ao
@@ -399,7 +401,7 @@ def unionCompositionOK (withPresident withCCIA : Bool) (cap u o : Nat) : Prop :=
 
 /-- Finding (depends on the reading): if each alínea is a different person, the one-third floor and
 the cap (5 or 6) cannot both hold. There is no defect if one director can hold two of the alíneas
-a)-h), or if the third is counted on the other members. -/
+a)-h) and the president is not counted, or if the third is counted on the other members. -/
 theorem council_union_floor_infeasible (wp wc : Bool) (cap u o : Nat) (hcap : cap ≤ 6) :
     ¬ unionCompositionOK wp wc cap u o := by
   unfold unionCompositionOK councilSize

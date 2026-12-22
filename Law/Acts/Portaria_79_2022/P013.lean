@@ -52,8 +52,8 @@ import Law.Common
   within 30 km, and is not one of the units of d), is bound to issue an e-GTEP but has no access to
   the system (`egtep_duty_without_access`). If c) identifies every producer of up to 200 t/m3, and
   e) is only a rule about the transports made by the entities of a) to d), the producer has access
-  and the defect disappears; no definition encodes that reading. Alínea d) already covers the
-  «explorações agropecuárias».
+  and the defect disappears; no definition encodes that reading. An
+  «exploração agropecuária» has access by d) in any case, so for it there is no defect.
 * art. 11 n.º 1 / n.º 11 / n.º 12: the registration and caderno-de-campo duties start «superior a 200», the IFAP
   identification duty applies «inferior a 200»: a valorizador of exactly 200 t or m3 a year has neither -
   `exactly_200_falls_between`.

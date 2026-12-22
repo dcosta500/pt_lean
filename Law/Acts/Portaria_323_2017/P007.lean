@@ -41,9 +41,8 @@ Nothing triaged.
   por campanha em incumprimento, um terço do valor acrescido» (read as the joint-application uplift
   of Anexo III/IV n.º 2.2 that he received), while the delivery duty lasts «pelo prazo mínimo de
   cinco anos». No number sets a maximum.
-  - If the refund only gives back what was received, but has no limit, three campaigns of breach
-    already return the whole uplift, and four or five demand 4/3 or 5/3 of it
-    (`agrupadaRefundThirds`, `art20_refund_exceeds_uplift`).
+  - If the refund has no limit, three campaigns of breach already return the whole uplift, and four
+    or five demand 4/3 or 5/3 of it (`agrupadaRefundThirds`, `art20_refund_exceeds_uplift`).
   - If the amount received is its implicit limit, because one only gives back what one got, nobody
     returns more and the defect disappears; breaches in a fourth and fifth campaign then cost
     nothing more (`art20_capped_no_marginal_cost`).

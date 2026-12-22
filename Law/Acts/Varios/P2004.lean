@@ -49,14 +49,16 @@ import Law.Common
 
 ## Findings
 * `arbitral_undetermined_equidistant`, `arbitral_undetermined_example` (depend on the reading): DL
-  21-A/1998 art. 5 n.º 4 has the value «apurado pela média aritmética dos dois montantes que mais se
-  aproximarem», and does not provide for a middle amount at the same distance from the other two (0,
-  10 and 20: two pairs are equally close, with means 5 and 15). By art. 15 n.º 2, «Em tudo quanto o
-  presente diploma for omisso aplica-se, subsidiariamente e com as devidas adaptações», the Código
-  das Expropriações. If the rule of the present one is applied (Lei 168/1999, anexo, art. 49 n.º 2),
-  «o laudo intermédio» counts, «se as diferenças entre ele e cada um dos restantes forem iguais»,
-  and the defect disappears. But art. 15 n.º 3 keeps for this act the precepts of the Code of 1991
-  (DL 438/91, the one of n.º 1), «salvo os que se referem ao cálculo da indemnização». If that Code
+  21-A/1998 art. 5 n.º 4 has the value «apurado pela média aritmética dos dois montantes que mais
+  se aproximarem», and does not provide for a middle amount at the same distance from the other two
+  (0, 10 and 20: two pairs are equally close, with means 5 and 15). By art. 15 n.º 2, «Em tudo
+  quanto o presente diploma for omisso aplica-se, subsidiariamente e com as devidas adaptações, o
+  disposto no diploma referido no número anterior»: the Código das Expropriações of 1991 (DL
+  438/91, the one of n.º 1). N.º 3 keeps its precepts for this act even if revoked or replaced,
+  «salvo os que se referem ao cálculo da indemnização». The present Code (Lei 168/1999) only enters
+  by that exception. If the rule for equal distances is a precept on the calculation, art. 49 n.º 2
+  of its anexo applies: «o laudo intermédio» counts, «se as diferenças entre ele e cada um dos
+  restantes forem iguais», and the defect disappears. If it is not, the Code of 1991 decides: if it
   had no such rule, the value stays undetermined. Its text is not in the DB, and it is not known
   whether it had the same rule.
 
@@ -239,9 +241,10 @@ def arbitralOutcome (a b c : Int) : ArbitralOutcome :=
     | s :: rest => if rest.all (· == s) then .value s else .undetermined
     | [] => .undetermined
 
-/-- Finding (depends on the reading): art. 5 n.º 4 alone gives no value when the middle one of three
-distinct amounts is equidistant from the others. There is no defect if art. 15 n.º 2 brings the rule
-of the «laudo intermédio» (Lei 168/1999, anexo, art. 49 n.º 2). -/
+/-- Finding (depends on the reading): art. 5 n.º 4 alone gives no value when the middle one of
+three distinct amounts is equidistant from the others. Art. 15 n.º 2 refers to the Code of 1991 (DL
+438/91). There is no defect if the exception of n.º 3 brings the rule of the «laudo intermédio»
+(Lei 168/1999, anexo, art. 49 n.º 2). -/
 theorem arbitral_undetermined_equidistant (a : Int) (d : Nat) (hd : 0 < d) :
     arbitralOutcome a (a + d) (a + 2 * d) = .undetermined := by
   have h1 : dist a (a + d) = d := by simp [dist]; omega

@@ -88,18 +88,19 @@ sapper firefighters' pay, regional emergency services
 
 ## Findings
 * `art7_literal_before_window`, `art7_dec2028_outside_window` (depends on the reading): by DL
-  51/2025 [decreto] art. 7 n.º 1, «Durante 2027 e 2028, os bombeiros sapadores que desde o início do
-  seu contrato de trabalho em funções públicas tenham, no mínimo, 10 anos cumpridos» move to the
-  next pay position; by n.º 2 this «ocorre no mês seguinte ao mês em que os bombeiros perfaçam os 10
-  anos de antiguidade nas funções». If n.º 2 is the only timing rule and the repositioning has to
-  take place in 2027 or 2028, there is no date inside the window for those who completed 10 years
-  before December 2026 (their month falls before 2027) nor for those who complete them in December
-  2028 (January 2029), although n.º 1 and the preamble («todos os profissionais que tenham, no
-  mínimo, 10 anos») cover them. If n.º 2 only governs those who complete the 10 years in 2027 or
-  2028, the others are repositioned by n.º 1 from 2027 on; and if the window is the one for
-  completing the years, not for the repositioning, January 2029 is a regular date. Then the defect
-  disappears. No paragraph says which. The text read already has the Declaração de Retificação
-  22-A/2025/1.
+  51/2025 [decreto] art. 7 n.º 1, «Durante 2027 e 2028, os bombeiros sapadores que desde o início
+  do seu contrato de trabalho em funções públicas tenham, no mínimo, 10 anos cumpridos» move to the
+  next pay position; by n.º 2 this «ocorre no mês seguinte ao mês em que os bombeiros perfaçam os
+  10 anos de antiguidade nas funções». If n.º 2 is the only timing rule and the repositioning has
+  to take place in 2027 or 2028, there is no date inside the window for those who completed 10
+  years before December 2026 (their month falls before 2027) nor for those who complete them in
+  December 2028 (January 2029), although n.º 1 and the preamble («procede-se ao reposicionamento
+  remuneratório, em 2027 e 2028, de todos os profissionais que tenham, no mínimo, 10 anos») cover
+  them. If n.º 2 only governs those who complete the 10 years in 2027 or 2028, the others are
+  repositioned by n.º 1 from 2027 on; and if the window is the one for completing the years, not
+  for the repositioning, January 2029 is a regular date. Then the defect disappears. The preamble
+  weighs against this last alternative, since it ties 2027 and 2028 to the repositioning. No
+  paragraph says which. The text read already has the Declaração de Retificação 22-A/2025/1.
 
 ## Left out
 * DL 125/2015 art. 8 n.º 1 the profile of the SP and n.º 2 (list of functions).
@@ -107,9 +108,11 @@ sapper firefighters' pay, regional emergency services
   expenses of the município, competence).
 * DL 24/2016 art. 6 n.º 3 (what the curricular assessment weighs); art. 7 n.os 1 and 3 (the final
   list is respected, place and form of the option).
-* DL 151/2017 art. 2: RHLC art. 3 n.º 4 e) (category not named in the amending text), art. 25 (who
-  performs the medical and psychological evaluation) and art. 63 (articulation of training with the
-  Catálogo Nacional de Qualificações): organisational.
+* DL 151/2017 art. 2: RHLC art. 3 n.º 4 e) v) and vi) (which agricultural vehicles the category
+  covers, «Veículos agrícolas da categoria I» and, with training, II; the amending text does not
+  name the category): not encoded. Art. 25 (who performs the medical and psychological evaluation)
+  and art. 63 (articulation of training with the Catálogo Nacional de Qualificações):
+  organisational.
 * DL 98/2018 art. 9 n.º 1 the gradual implementation under Lei 50/2018.
 * DL 96/2021 art. 5 n.º 2 (which costs the value includes); art. 8 n.º 1 the annual report of
   DGArtes and n.os 2-3 (public-art routes, open data).

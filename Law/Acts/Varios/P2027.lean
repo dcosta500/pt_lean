@@ -56,8 +56,9 @@ import Law.Common
   sejam suscetíveis de conter dados pessoais». The reference should be to n.º 2, by which objects
   «podem ser reclamados durante um ano após a entrega». The text is that of Portaria 232/2025/1,
   which is not in the DB; n.º 3 has the spelling «objetos», unlike n.ºs 2 and 4, a sign that it was
-  inserted then. The finder still has to wait for the year of n.º 2 (also in art. 2 n.º 2), and
-  cannot have data-bearing objects (art. 2 n.º 3, art. 4 n.º 5). `finder_claim_readings_differ` and
+  inserted then. The finder still has to wait for one year, counted from the delivery (n.º 2) or,
+  if the finder keeps the thing, «a contar do anúncio ou aviso» (art. 2 n.º 2), and cannot have
+  data-bearing objects (art. 2 n.º 3, art. 4 n.º 5). `finder_claim_readings_differ` and
   `finder_claim_literal_data_bearing` only show what the reference, taken as written, would change.
 * `documents_sent_while_claimable` (depends on the reading): by Portaria 1513/2007 art. 3 n.º 1
   documents can be claimed «até três meses, desde o dia do anúncio de que foram achados», and by
