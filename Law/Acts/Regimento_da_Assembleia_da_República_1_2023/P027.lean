@@ -73,11 +73,11 @@ import Law.Majorias.Votes
   (`minister_exclusions_subset`). Note, not a finding.
 
 ## Findings
-* `art185_no_closure_if_ungrouped_party_must_speak` (depends on the reading): art. 185 n.º 3
-  allows early closure «logo que um Deputado de cada partido tenha intervindo», but n.º 2 gives the
-  right to speak to «um Deputado de cada grupo parlamentar». Art. 175, whose n.º 3 has the same
-  wording, avoids the question because its n.º 2 grid assures «a intervenção de todos os partidos»;
-  art. 185 has no such clause. Art. 188 applies art. 185 to the confirmation debate.
+* `art185_no_closure_if_ungrouped_party_counts_but_cannot_speak` (depends on the reading): art.
+  185 n.º 3 allows early closure «logo que um Deputado de cada partido tenha intervindo», but n.º 2
+  gives the right to speak to «um Deputado de cada grupo parlamentar». Art. 175, whose n.º 3 has the
+  same wording, avoids the question because its n.º 2 grid assures «a intervenção de todos os
+  partidos»; art. 185 has no such clause. Art. 188 applies art. 185 to the confirmation debate.
   - If «cada partido» is every party that sits and n.º 2 is the full list of the Deputies who may
     speak, a party with a single Deputy (no group) never has a speaker, and the condition of n.º 3
     cannot be met while such a party sits.
@@ -228,8 +228,9 @@ def warEarlyClosure (requested : Bool) (d : WarDebate) (parties : List Party) : 
 and n.º 2 is the full list of the Deputies who may speak, no debate can meet the early-closure
 condition while a party without a group sits. If «cada partido» is only who may speak, or if art. 10
 n.º 1 a) lets the single Deputy of a party speak, the condition can be met. -/
-theorem art185_no_closure_if_ungrouped_party_must_speak (d : WarDebate) (parties : List Party)
-    (p : Party) (hp : p ∈ parties) (hng : p.isGroup = false) (requested : Bool)
+theorem art185_no_closure_if_ungrouped_party_counts_but_cannot_speak (d : WarDebate)
+    (parties : List Party) (p : Party) (hp : p ∈ parties) (hng : p.isGroup = false)
+    (requested : Bool)
     (hok : warDebateOk d parties = true) : warEarlyClosure requested d parties = false := by
   simp only [warDebateOk, Bool.and_eq_true, List.all_eq_true] at hok
   have h := hok.2 p hp

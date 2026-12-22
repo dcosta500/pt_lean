@@ -20,8 +20,8 @@ import Law.Common
   requirement), 7 (advertising rules), 27 (entry into force: 90 days after 1995-07-26, arts. 7-9, 19, 20, 23 the day
   after).
 * DL 188/2001 arts. 1 (dissolution effective 2000-06-19; 7-day registration; liquidation extension), 4 (workers'
-  rights; 5-year maintenance of the company agreement), 7-A (transfer; 18-month tender deadline), 7-B (contract
-  succession; 5-year maintenance of the company agreement).
+  rights; 5-year maintenance of the company agreement), 7-A (transfer; 18-month
+  tender deadline), 7-B (5-year maintenance of the company agreement).
 * DL 72-G/2003 arts. 2 (scope and the 10 000 l exclusion), 5 (sunsets 2004-12-31 / 2005-12-31), 6 (NOGE detection
   limit 0,2 mg/6 dm²; validated or adequate method), 9 (accessory sanctions up to two years).
 * DL 225/2003 art. 10 (accessory sanctions, b)-f) at most two years from the final decision).
@@ -70,7 +70,9 @@ Triaged: DL 72-G/2003 art. 10 (competence of ASAE, organisational).
 
 ## Left out
 * DLR 18/98/M art. 9 n.º 2: only the source of the weather data.
-* DLR 49/2006/A art. 6 n.º 2: the staff stay in their services and may be moved; no condition.
+* DLR 49/2006/A art. 6 n.º 2: with the publication of the diploma of n.º 1 the staff stay in their
+  services, «data a partir da qual podem ser afectos a outros serviços e organismos». That date only
+  opens a possibility: there is no period to count.
 * DL 25/1991 art. 7 n.º 2 (regional policy priorities to be weighed) is a judgement, and n.º 8
   (concentration of risks) refers to the limits of the credit institutions; art. 14 n.os 3 and 5:
   invitations and hearings of the conselho consultivo.
