@@ -56,8 +56,9 @@ import Law.Common
   considerado para efeitos do decurso dos prazos referidos no número anterior e no n.º 2 do artigo
   19.º», and n.º 4 b), the 30 days for «alegações contrárias». Read so, the allegations do not count
   and every unfavourable timeline within the periods of art. 17, with a reappraisal of up to 15
-  days, fits in the 120 days (`unfavourable_corrected_fits_120`). `unfavourable_literal_exceeds_120`
-  only shows that they would not always fit if the allegations counted.
+  days, fits in the 120 days (`unfavourable_corrected_fits_120`).
+  `unfavourable_with_allegations_exceeds_120` only shows that they would not always fit if the
+  allegations counted.
 
 ## Notes (not findings)
 * DN 264/1993 art. 2 n.º 3 says «Para os efeitos da alínea e) do número anterior»; the start-of-project rule belongs
@@ -255,7 +256,7 @@ def fullUnfavourable : Timeline :=
 /-- Finding (wrong reference): the periods of art. 17 in full fit in the 120 days when the
 allegations are left out, as the right reference orders; they would add up to 135 days if the
 allegations counted, which the text does not say. -/
-theorem unfavourable_literal_exceeds_120 :
+theorem unfavourable_with_allegations_exceeds_120 :
     periodsRespected fullUnfavourable = true ∧ countedDays false fullUnfavourable = 135 ∧
       decisionTimely false fullUnfavourable = false ∧ decisionTimely true fullUnfavourable = true := by decide
 

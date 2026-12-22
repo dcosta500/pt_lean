@@ -35,7 +35,7 @@ Triaged: none.
   diâmetro igual ou inferior a 200 mm», and only b) names the interceptors: «colectores, condutas
   elevatórias e interceptores com diâmetro superior a 200 mm».
   - If the list of pipe types in each alínea is exhaustive (`art122HalfWidthCm`), an interceptor of
-    200 mm or less has no non aedificandi zone (`art122_small_interceptor_unprotected`), while
+    200 mm or less has no non aedificandi zone (`art122_half_width_small_interceptor_none`), while
     art. 119 protects every water main of any diameter. N.º 2 defines the interceptors apart, and b)
     names them beside the collectors.
   - If «colectores» in a) is used in a broad sense that takes in the interceptor, which collects the
@@ -390,7 +390,7 @@ def art122HalfWidthCm (p : SewerPipe) (diamMm : Nat) : Option Nat :=
 /-- Finding that depends on the reading: if the lists of pipe types of art. 122 n.º 4 are
 exhaustive, an interceptor of 200 mm or less has no non aedificandi zone. If «colectores» in a)
 takes in the interceptor, it has the 2 m per side of a). -/
-theorem art122_small_interceptor_unprotected (d : Nat) (h : d ≤ 200) :
+theorem art122_half_width_small_interceptor_none (d : Nat) (h : d ≤ 200) :
     art122HalfWidthCm .interceptor d = none := by
   simp [art122HalfWidthCm]; omega
 

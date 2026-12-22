@@ -39,7 +39,7 @@ Triaged: none.
   destinadas a habitação e a equipamentos de interesse público».
   - If n.º 6 only limits the extensions that it names (`art34ExtensionOk`), a rural-tourism building
     in protection forest can be extended with no limit in figures, whereas the same extension of a
-    dwelling is refused (`art34_tourism_extension_uncapped`).
+    dwelling is refused (`art34_n6_refuses_housing_not_tourism`).
   - If n.º 6 were the full list of the extensions admitted, rural tourism would have none and the
     missing limit would disappear, as in art. 35 n.º 8, which leaves tourism out of the extensions
     («com excepção da alínea b)», `art35_tourism_never_extends`). Against it, n.º 5 names the
@@ -343,7 +343,7 @@ def art34ExtensionOk (e : Extension) : Bool :=
 a rural-tourism building in protection forest can be extended with no limit in figures, while the
 very same extension of a dwelling is refused. If n.º 6 were the full list of the extensions
 admitted, rural tourism would have none. -/
-theorem art34_tourism_extension_uncapped :
+theorem art34_n6_refuses_housing_not_tourism :
     let e : Extension := ⟨.ruralTourism, 100, 10000, 10100, true, true, true⟩
     art34ExtensionOk e = true ∧ art34ExtensionOk { e with use := .housing } = false := by decide
 

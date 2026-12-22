@@ -47,7 +47,7 @@ import Law.Common
   Internet do IRN»); art. 9 n.º 3 speaks of a «listagem» and an «edital», about 15 years earlier.
   The same words are right in art. 7 n.º 1, which refers to art. 6. The hearing is not closed: the
   30 days run from the announcement of n.º 2 (`art10_intended_hearing_open_example`).
-  `art10_literal_hearing_always_closed` only shows that they cannot run from the listing of art. 9.
+  `art10_hearing_not_open_from_listing` only shows that they cannot run from the listing of art. 9.
 
 ## Notes
 * DL 7/2017 art. 14: the members of n.º 2 c), d), e) (who also indicate one vogal of the conselho diretivo, art. 10
@@ -417,7 +417,7 @@ theorem bar_ends_when_art10_opens (r d : Date) :
 made within 30 days of the provisional registration, because they would end before the art. 10
 announcement, at least 15 years (taken here as at least 5475 days) after that registration. The
 reference should be to n.º 2; the hearing itself is not closed. -/
-theorem art10_literal_hearing_always_closed (provReg listing announcement d : Date)
+theorem art10_hearing_not_open_from_listing (provReg listing announcement d : Date)
     (hList : bupiListingInTime provReg listing = true)
     (h15 : provReg.toDays + 15 * 365 ≤ announcement.toDays)
     (hd : announcement.toDays ≤ d.toDays) :
