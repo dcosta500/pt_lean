@@ -43,7 +43,9 @@ procedures
 
 ## Modelling choices
 * Working days use `Law.Prazos` (`addC C.biz`, `roll C.biz`) for an arbitrary calendar `C`;
-  days are `Date.toDays` numbers. Continuous "dias" use `Date.addDays`.
+  days are `Date.toDays` numbers. Continuous "dias" use `Date.addDays`. The two working days of
+  `[anexo] art. 4` n.º 2 are counted back from the opening: there are at least two from the day of
+  the publication, which counts, to the eve.
 * Graduations are kept exactly in thousandths of a valor (half-thousandths where n × 0,5 needs
   it); classifications in tenths. "aproximação às décimas" is round-half-up.
 * Judgement facts (permanent needs, motivo atendível, carência, despachos) are `Bool` inputs.
@@ -156,10 +158,20 @@ inductive Portaria | conjunta | educacao
 def art4Portaria (increasesTotals : Bool) : Portaria :=
   if increasesTotals then .conjunta else .educacao
 
-/-- Source: DLR 22/2012/A [anexo] art. 4 n.º 2 (vigor 2026-01-22). The portaria is published at
-least two working days before the opening of the procedure. -/
+/-- The portaria is published at least two working days before the opening of the procedure, counted
+back from it: «até dois dias úteis antes da abertura do procedimento concursal».
+
+Source: DLR 22/2012/A [anexo] art. 4 n.º 2 (vigor 2026-01-22); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def art4PortariaInTime (C : Cal) (published opening : Nat) : Bool :=
-  decide (wdEnd C published 2 ≤ opening)
+  decide (wdEnd C (published - 1) 2 < opening)
+
+/-- For an opening on Tuesday 17 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let publishedOn := fun day : Date =>
+      art4PortariaInTime pt day.toDays (Date.toDays ⟨2026, 3, 17⟩)
+    publishedOn ⟨2026, 3, 15⟩ = false ∧ publishedOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- A school-establishment teacher in surplus. -/
 structure Surplus where

@@ -41,7 +41,8 @@ import Law.Prazos.Counting
 * Times of day are minutes since midnight; durations are minutes; days are day numbers; business days are a
   calendar parameter `util : Nat → Bool`, counted with `Law.Prazos.addC` (start day excluded). Months are month
   indices (`y * 12 + m - 1`). Judgment facts ("devidamente fundamentado", "não afete o normal funcionamento") are
-  `Bool` inputs.
+  `Bool` inputs. The 10 business days of 11 n.º 8 and of 15 n.º 3 are counted back from the
+  suspension or the end: there are at least 10 from the day of the notice, which counts, to the eve.
 * 6 n.º 3 and 9: a working day is modelled with a single break ("por um intervalo de descanso"). Under that reading
   a flexible day that respects the plataformas fixas cannot end after 19h30 (`flex_single_break_exit_le_1930`), so
   the 20h end of art. 9 n.º 2 b) is reachable only if a second break is allowed. Art. 9 n.º 2 b) only says the window
@@ -300,10 +301,22 @@ def jcRenews (nonRenewalNotice : Option Nat) (endDay : Nat) : Bool :=
   | none => true
   | some n => !decide (n + 15 ≤ endDay)
 
-/-- Source: Despacho 14809/2025 [anexo] art. 11 n.º 8 (vigor 1900-01-01). Suspension for imperative needs: by
-despacho, notified at least 10 business days ahead, or with the possible notice when that is impossible. -/
-def jcSuspensionOk (util : Nat → Bool) (imperative despacho tenPossible : Bool) (notifyDay effectDay : Nat) : Bool :=
-  imperative && despacho && (!tenPossible || decide (addUtil util notifyDay 10 ≤ effectDay))
+/-- Suspension for imperative needs: by despacho, notified at least 10 business days ahead, counted
+back from the suspension, or with the possible notice when that is impossible.
+
+Source: Despacho 14809/2025 [anexo] art. 11 n.º 8 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
+def jcSuspensionOk (util : Nat → Bool) (imperative despacho tenPossible : Bool)
+    (notifyDay effectDay : Nat) : Bool :=
+  imperative && despacho &&
+    (!tenPossible || decide (addUtil util (notifyDay - 1) 10 < effectDay))
+
+/-- For a suspension on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let notifiedOn := fun day : Date =>
+      jcSuspensionOk Law.Prazos.pt.biz true true true day.toDays (Date.toDays ⟨2026, 3, 27⟩)
+    notifiedOn ⟨2026, 3, 15⟩ = false ∧ notifiedOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: Despacho 14809/2025 [anexo] art. 11 n.º 9 (vigor 1900-01-01). For a worker-student the jornada
 contínua is suspended in the non-teaching period. -/
@@ -359,10 +372,20 @@ the service. -/
 def specificScheduleOk (request opinion grounded noHarm authorized : Bool) : Bool :=
   request && opinion && grounded && noHarm && authorized
 
-/-- Source: Despacho 14809/2025 [anexo] art. 15 n.º 3 (vigor 1900-01-01). Termination of a specific schedule needs
-at least 10 business days' notice. -/
+/-- Termination of a specific schedule needs at least 10 business days' notice, counted back from
+the end.
+
+Source: Despacho 14809/2025 [anexo] art. 15 n.º 3 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
 def specificEndOk (util : Nat → Bool) (notifyDay endDay : Nat) : Bool :=
-  decide (addUtil util notifyDay 10 ≤ endDay)
+  decide (addUtil util (notifyDay - 1) 10 < endDay)
+
+/-- For an end on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let notifiedOn := fun day : Date =>
+      specificEndOk Law.Prazos.pt.biz day.toDays (Date.toDays ⟨2026, 3, 27⟩)
+    notifiedOn ⟨2026, 3, 15⟩ = false ∧ notifiedOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-! ## Articles 17, 18 and 32 -/
 

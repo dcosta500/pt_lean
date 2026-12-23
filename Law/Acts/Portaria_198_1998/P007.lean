@@ -28,8 +28,10 @@ three-year bar), 12 (obligations of beneficiaries: non-alienation, IRC filings, 
   5 000. When several apply, the lowest minimum is taken.
 * 3 n.º 5: "exclusivamente ao cumprimento da legislação ambiental e à criação de bolsas sem transacções" is read as:
   every eligible fixed-asset cost falls in one of these two kinds.
-* 3 n.º 8: the 60 dias úteis are counted forward from the conclusion of the study; whether the 120 days of the
-  strategic analysis are business or calendar days is the `strategic120Business` flag.
+* 3 n.º 8: the 60 dias úteis are counted back «a contar da data de apresentação da candidatura»,
+  which is excluded: the study is too old if there are more than 60 from the day of its conclusion,
+  which counts, to the eve of the application. Whether the 120 days of the strategic analysis are
+  business or calendar days is the `strategic120Business` flag.
 * 5 n.º 3: "sem prejuízo do disposto no artigo 7.º" is read as lifting the 650 000-contos cap for projects sent to the
   contractual regime of art. 7 n.º 1.
 * 9 n.º 6: the suspension of the 30 dias úteis lasts the days the promoter actually takes, at most the 15 dias úteis
@@ -188,16 +190,28 @@ required when the fixed-asset costs are exclusively environmental / bolsas (n.º
 normalisation (n.º 6). -/
 def diagnosticRequired (f : FixedAssets) : Bool := !(f.onlyEnvOrBolsas || f.onlyHygiene)
 
-/-- Source: Portaria 198/1998 [anexo] art. 3 n.º 8 (vigor 1999-10-25). The diagnostic was concluded at most 60 dias
-úteis before the application (120 days for the strategic analysis; business or calendar days per the flag). Days are
-`toDays` numbers. -/
-def diagnosticFresh (C : Cal) (strategic120Business : Bool) (d : Diagnostic) (concluded submission : Nat) : Bool :=
+/-- The diagnostic was not concluded more than 60 dias úteis before the application (120 days for
+the strategic analysis; business or calendar days per the flag), counted back from it. There are
+more than 60 when the 61st, from the day of the conclusion on, falls before the application. Days
+are `toDays` numbers.
+
+Source: Portaria 198/1998 [anexo] art. 3 n.º 8 (vigor 1999-10-25); DL 47344/1966 [anexo] art. 279
+b) (vigor 1900-01-01), counted back. -/
+def diagnosticFresh (C : Cal) (strategic120Business : Bool) (d : Diagnostic)
+    (concluded submission : Nat) : Bool :=
   decide (concluded ≤ submission) &&
   (match d with
    | .strategic =>
-       if strategic120Business then decide (submission ≤ addC C.biz concluded 120)
+       if strategic120Business then decide (submission ≤ addC C.biz (concluded - 1) 121)
        else decide (submission ≤ concluded + 120)
-   | _ => decide (submission ≤ addC C.biz concluded 60))
+   | _ => decide (submission ≤ addC C.biz (concluded - 1) 61))
+
+/-- Application on Monday 3 April 2000. A study concluded on Sunday 9 January has 60 dias úteis,
+from the 10th on, and is not too old. One concluded on Friday the 7th has 61. -/
+example :
+    let concludedOn := fun day : Date =>
+      diagnosticFresh pt false .necessity day.toDays (Date.toDays ⟨2000, 4, 3⟩)
+    concludedOn ⟨2000, 1, 9⟩ = true ∧ concludedOn ⟨2000, 1, 7⟩ = false := by decide +kernel
 
 /-- Source: Portaria 198/1998 [anexo] art. 3 n.º 2 e) (vigor 1999-10-25). Loan-equivalent of the aid for the viability
 test: 8 years, 2 of grace, constant annual amortisations (principal repaid in years 3–8). Returns 6 × the principal
