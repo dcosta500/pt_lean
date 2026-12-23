@@ -3,6 +3,13 @@ import Law.Common
 /-!
 # DL 233/2005 — Statutes of hospitals E.P.E. (Anexo II) and ULS E.P.E. (Anexo III), batch 007
 
+## Validity
+DL 18/2017 art. 39 c) revoked DL 233/2005, «com exceção dos n.os 1 e 2 do artigo 1.º», with effect
+from 2017-01-01 (art. 40). Anexos II and III are therefore revoked, although the DB still prints
+them as in force, and this module formalizes the text before the revocation. The board members and
+fiscais únicos in office stayed on under art. 37. DL 52/2022 art. 105 d) later revoked DL 18/2017,
+which does not bring DL 233/2005 back (Código Civil art. 7 n.º 4).
+
 ## Articles formalized
 * Anexo II: arts. 6 (board composition, eligibility, 3-year mandate, ≤ 3 consecutive renewals, holdover),
   7 (non-delegable powers a)–j)), 13 (clinical director's paid medical activity, 50 % cap),
@@ -45,6 +52,9 @@ import Law.Common
   (`second_call_single_member`). This is the usual second-call design; noted only.
 * Art. 15 n.º 6 (suplente follows the same rules) is covered by applying the same definitions to the suplente.
 * Art. 13 n.º 2 Anexo II is revoked; Anexo II n.ºs 3–6 correspond to Anexo III n.ºs 2–5.
+
+## Findings
+None.
 
 ## Left out
 Lists of competences of the board (art. 7 n.º 1 / n.º 2) and of the audit service (art. 17 n.ºs 1, 2, 11, 13,

@@ -5,6 +5,15 @@ import Law.Common
 # Lei 19/2008 (proxies register, whistleblowers), Lei 38/2018 (gender identity), Lei 72/2019 (Azores land),
 # Lei 1-A/2020 art. 5, LO 3/2014 (EFSE) and Portaria 197/2006 art. 3
 
+## Validity
+Lei 27/2007 art. 98 revoked Lei 32/2003, but kept its arts. 4 and 5 «em vigor até à entrada em
+vigor do novo regime jurídico que regula a transparência da propriedade e a concentração da
+titularidade nos meios de comunicação social» (n.º 2). The DB still prints art. 5 as in force and
+does not name the new regime. This module reads it as in place by 2015-10-27 at the latest: on
+that day Lei 78/2015 art. 20, whose text is not in the DB, revoked the later transparency rules of
+Lei 27/2007 art. 4; those on concentration are in its art. 4-B since 2011-05-11. For art. 5 of Lei
+32/2003 this module formalizes the text before that regime.
+
 ## Articles formalized
 * Lei 27/2002 art. 5 (entry into force 60 days after publication; two parts the day after).
 * Lei 32/2003 art. 5 (nominative shares of TV SAs; annual disclosure; qualified participation; 10 % presumption).
