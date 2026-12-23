@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Financeiro.CVM
+import Law.Prazos.Counting
 
 /-!
 # DL 486/1999 — transitional articles and Código dos Valores Mobiliários, arts. 13-A to 25
@@ -13,7 +14,16 @@ Nothing in the batch is triaged.
 ## Modelling choices and readings
 * Calendar dates are `Date` where the statute fixes them. In the general-meeting articles a day is a
   `Nat` index, `pub` being the publication of the notice and `mtg` the day of the meeting. The day of
-  the triggering event is not counted, so "21 dias" of notice means `pub + 21 ≤ mtg`.
+  the triggering event is not counted, so "21 dias" of notice means `pub + 21 ≤ mtg`. Where a
+  weekday matters, the index is that of `Date.toDays`.
+* The Code does not say how periods are counted, so the Código Civil applies (art. 296). A period
+  for an act that ends on a Sunday or a holiday passes to the first working day (art. 279 e)):
+  `ccEnd`, with the calendar `C`. So do the periods of 13-A n.º 7, 19 n.º 1, 22-A n.º 2, 23 n.º 5,
+  23-B n.º 2, 23-D n.º 2 and CSC 378 n.º 2. "15 dias" in 23-D n.º 2 are two weeks (art. 279 d)).
+* Notices counted back from the meeting or from another act (21 and 10 days, 23 n.º 4, CSC 378
+  n.º 3) do not move, nor do durations (25). The 30 days of 23-E n.º 5 do not move either: at their
+  end n.º 7 changes the owner of the shares "automaticamente". Other reading: they are also a period
+  for the company to buy or sell, and an end on a Sunday or a holiday would pass.
 * A period in months ends on the same day number, or on the last day of a shorter month.
 * Trading days are an arbitrary predicate `T : Nat → Bool`; theorems hold for every calendar unless a
   hypothesis says otherwise.
@@ -62,6 +72,7 @@ Nothing in the batch is triaged.
 namespace Law.Acts.DL_486_1999.P001
 
 open Law
+open Law.Prazos (Cal ccOpen ccEnd roll wd)
 open Law.Financeiro.CVM (Frac ladder16 Reaches)
 
 /-! ## 0. Periods in months -/
@@ -298,10 +309,21 @@ theorem exit_unreachable_literal (another : Bool) (c : Communication) :
     (thirdCountryChoiceValid 6 another c = false ↔ another = true ∧ c.toCMVM = true) := by
   cases another <;> simp [thirdCountryChoiceValid, communicatedUnder]
 
-/-- Source: DL 486/1999 [anexo] art. 13-A n.º 7 (vigor 2022-01-01). Whether the default rule operates on `t`: three months
-after the first admission, the communications or the disclosure of n.º 6 are still missing. -/
-def defaultOperates (firstAdmission t : Date) (c : Communication) : Bool :=
-  decide (addMonths firstAdmission 3 < t) && !(c.toCMVM && c.toOtherAuthorities && c.disclosed)
+/-- Source: DL 486/1999 [anexo] art. 13-A n.º 7 (vigor 2022-01-01). Whether the default rule
+operates on `t`: three months after the first admission, the communications or the disclosure of
+n.º 6 are still missing.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and e) and 296 (vigor 1900-01-01). -/
+def defaultOperates (C : Cal) (firstAdmission t : Date) (c : Communication) : Bool :=
+  decide (roll (ccOpen C) (addMonths firstAdmission 3).toDays < t.toDays) &&
+    !(c.toCMVM && c.toOtherAuthorities && c.disclosed)
+
+/-- Admission on 5 July 2026: the three months end on Monday, 5 October, a holiday, and the
+communication can still be made on the 6th. -/
+example :
+    defaultOperates Law.Prazos.pt ⟨2026, 7, 5⟩ ⟨2026, 10, 6⟩ ⟨false, false, false⟩ = false ∧
+    defaultOperates Law.Prazos.pt ⟨2026, 7, 5⟩ ⟨2026, 10, 7⟩ ⟨false, false, false⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 486/1999 [anexo] art. 13-A n.º 7 a) e b) (vigor 2022-01-01). Competent States by default, until the issuer
 chooses and discloses: Portugal alone if the securities are admitted only here; if they are admitted here and
@@ -486,12 +508,22 @@ takeover bid. -/
 def agreementReportable (listedIssuer aimsAtQualifiedHolding aimsAtBidOutcome : Bool) : Bool :=
   (listedIssuer && aimsAtQualifiedHolding) || aimsAtBidOutcome
 
-/-- Source: DL 486/1999 [anexo] art. 19 n.º 1 (vigor 2022-01-01). Communication to the CMVM by any one party, within three days
-after conclusion. The text says "dias", not "dias de negociação". -/
-def agreementReportedInTime (concluded : Nat) (reportedByAParty : Option Nat) : Bool :=
+/-- Source: DL 486/1999 [anexo] art. 19 n.º 1 (vigor 2022-01-01). Communication to the CMVM by any
+one party, within three days after conclusion. The text says "dias", not "dias de negociação".
+
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def agreementReportedInTime (C : Cal) (concluded : Nat) (reportedByAParty : Option Nat) : Bool :=
   match reportedByAParty with
   | none => false
-  | some d => decide (d ≤ concluded + 3)
+  | some d => decide (d ≤ ccEnd C concluded 3)
+
+/-- Agreement of 1 October 2026: the three days end on Sunday, the 4th, and Monday is a holiday, so
+the last day is Tuesday, the 6th. -/
+example :
+    let celebrado := Date.toDays ⟨2026, 10, 1⟩
+    agreementReportedInTime Law.Prazos.pt celebrado (some (Date.toDays ⟨2026, 10, 6⟩)) = true ∧
+    agreementReportedInTime Law.Prazos.pt celebrado (some (Date.toDays ⟨2026, 10, 7⟩)) = false := by
+  decide +kernel
 
 /-- Source: DL 486/1999 [anexo] art. 19 n.º 2 (vigor 2022-01-01). Extent of publication ordered by the CMVM: the parts (by index)
 of the agreement that are relevant to control of the company. -/
@@ -742,32 +774,50 @@ def mayRequestMeeting (held capital : Nat) : Bool := decide (capital * 2 ≤ hel
 /-- General rule for public companies: 5 % of the capital. Source: DL 262/1986 [anexo] art. 375 n.º 2 (vigor 2006-06-30). -/
 def mayRequestMeetingCSC (held capital : Nat) : Bool := decide (capital * 5 ≤ held * 100)
 
-/-- Last day to ask for an agenda item. Source: DL 262/1986 [anexo] art. 378 n.º 2 (vigor 1900-01-01): "nos cinco dias seguintes à
-última publicação de convocatória". -/
-def agendaRequestDeadline (pub : Nat) : Nat := pub + 5
+/-- Last day to ask for an agenda item: "nos cinco dias seguintes à última publicação de
+convocatória". Source: DL 262/1986 [anexo] art. 378 n.º 2 (vigor 1900-01-01).
 
-/-- Source: DL 486/1999 [anexo] art. 23-A n.º 2 a) e b) (vigor 1900-01-01). Admissible request to add agenda items to a listed company's
-meeting: the 2 % of n.º 1, a proposed resolution for every item, and the five days of artigo 378 n.º 2 CSC. -/
-def agendaRequestValid (held capital : Nat) (itemsWithProposal : List Bool) (pub day : Nat) : Bool :=
-  mayRequestMeeting held capital && itemsWithProposal.all id && decide (day ≤ agendaRequestDeadline pub)
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def agendaRequestDeadline (C : Cal) (pub : Nat) : Nat := ccEnd C pub 5
+
+/-- Source: DL 486/1999 [anexo] art. 23-A n.º 2 a) e b) (vigor 1900-01-01). Admissible request to
+add agenda items to a listed company's meeting: the 2 % of n.º 1 and a proposed resolution for
+every item, with at least one item.
+
+Source: DL 262/1986 [anexo] art. 378 n.ºs 1 e 2 (vigor 1900-01-01). In writing, to the chair, by the
+last day; a request before the notice is allowed («já convocada ou a convocar»). -/
+def agendaRequestValid (C : Cal) (held capital : Nat) (inWritingToChair : Bool)
+    (itemsWithProposal : List Bool) (pub day : Nat) : Bool :=
+  mayRequestMeeting held capital && inWritingToChair && !itemsWithProposal.isEmpty &&
+    itemsWithProposal.all id && decide (day ≤ agendaRequestDeadline C pub)
 
 /-- Source: DL 486/1999 [anexo] art. 23-A n.º 2 c) (vigor 1900-01-01). Added items and their proposals are disclosed in the same way as
 the notice, as soon as possible and at the latest on the record date. -/
 def agendaItemsDisclosedInTime (sameMeansAsNotice withoutAvoidableDelay : Bool) (recordDay disclosed : Nat) : Bool :=
   sameMeansAsNotice && withoutAvoidableDelay && decide (disclosed ≤ recordDay)
 
-/-- Source: DL 486/1999 [anexo] art. 23-B n.º 2 (vigor 2022-01-01) e art. 21-I n.º 5 a) (vigor 2025-01-11). Last day to submit a proposal on
-an item in the notice: five days after publication of the notice, or of its addendum, reduced to three with the
-shorter notice. -/
-def proposalRequestDeadline (published : Nat) (shorter : Bool) : Nat :=
-  published + (if shorter then 3 else 5)
+/-- Source: DL 486/1999 [anexo] art. 23-B n.º 2 (vigor 2022-01-01) e art. 21-I n.º 5 a) (vigor
+2025-01-11). Last day to submit a proposal on an item in the notice: five days after publication of
+the notice, or of its addendum, reduced to three with the shorter notice.
 
-/-- Source: DL 486/1999 [anexo] art. 23-B n.ºs 1 e 2 (vigor 2022-01-01). Admissible request: the 2 % of artigo 23-A n.º 1, on a matter in
-the notice or added to it, in writing to the chair, with the accompanying information, in time. -/
-def proposalValid (held capital : Nat) (matterInNotice inWritingToChair withInformation : Bool)
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def proposalRequestDeadline (C : Cal) (published : Nat) (shorter : Bool) : Nat :=
+  ccEnd C published (if shorter then 3 else 5)
+
+/-- Notice published on 28 April 2026: the five days end on Sunday, 3 May, and pass to Monday. -/
+example :
+    proposalRequestDeadline Law.Prazos.pt (Date.toDays ⟨2026, 4, 28⟩) false =
+      Date.toDays ⟨2026, 5, 4⟩ := by
+  decide +kernel
+
+/-- Source: DL 486/1999 [anexo] art. 23-B n.ºs 1 e 2 (vigor 2022-01-01). Admissible request: the 2 %
+of artigo 23-A n.º 1, on a matter in the notice or added to it, in writing to the chair, with the
+accompanying information, in time. -/
+def proposalValid (C : Cal) (held capital : Nat)
+    (matterInNotice inWritingToChair withInformation : Bool)
     (published day : Nat) (shorter : Bool) : Bool :=
   mayRequestMeeting held capital && matterInNotice && inWritingToChair && withInformation &&
-  decide (published ≤ day ∧ day ≤ proposalRequestDeadline published shorter)
+  decide (published ≤ day ∧ day ≤ proposalRequestDeadline C published shorter)
 
 /-- Days before the meeting by which the disclosure must be made. Source: DL 486/1999 [anexo] art. 23-B n.º 3 (vigor 2022-01-01) e
 art. 21-I n.º 5 b) (vigor 2025-01-11); DL 262/1986 [anexo] art. 378 n.º 3 (vigor 1900-01-01). Five days if the meeting was convened
@@ -781,14 +831,22 @@ def proposalDisclosedInTime (sameMeansAsNotice withoutAvoidableDelay : Bool) (mt
     (byPublication shorter : Bool) : Bool :=
   sameMeansAsNotice && withoutAvoidableDelay && decide (disclosed + disclosureLead byPublication shorter ≤ mtg)
 
-/-- The periods fit together in both regimes: a proposal submitted on the last day can still be disclosed in time,
-with 6 days to spare under the 21-day notice and 2 under the 10-day notice. Without 21-I n.º 5 the latter would be
-impossible (five days to submit, disclosure due on the day of publication). -/
-theorem proposal_periods_fit (pub mtg : Nat) (byPub : Bool) :
-    (pub + 21 ≤ mtg → proposalRequestDeadline pub false + 6 + disclosureLead byPub false ≤ mtg) ∧
-    (pub + 10 ≤ mtg → proposalRequestDeadline pub true + 2 + disclosureLead byPub true ≤ mtg) ∧
-    (mtg = pub + 10 → ¬ proposalRequestDeadline pub false + disclosureLead true false ≤ mtg) := by
-  cases byPub <;> simp [proposalRequestDeadline, disclosureLead] <;> omega
+/-- The periods fit together in both regimes: a proposal submitted on the last day can still be
+disclosed in time if the end moves at most 6 days under the 21-day notice, and 2 under the 10-day
+notice (a Sunday followed by a holiday moves it 2 days). Without 21-I n.º 5 the latter would be
+impossible: five days to submit, disclosure due on the day of publication. -/
+theorem proposal_periods_fit (C : Cal) (pub mtg : Nat) (byPub : Bool) :
+    (pub + 21 ≤ mtg → proposalRequestDeadline C pub false ≤ pub + 5 + 6 →
+      proposalRequestDeadline C pub false + disclosureLead byPub false ≤ mtg) ∧
+    (pub + 10 ≤ mtg → proposalRequestDeadline C pub true ≤ pub + 3 + 2 →
+      proposalRequestDeadline C pub true + disclosureLead byPub true ≤ mtg) ∧
+    (mtg = pub + 10 →
+      ¬ proposalRequestDeadline C pub false + disclosureLead true false ≤ mtg) := by
+  have h : pub + 5 ≤ proposalRequestDeadline C pub false := Law.Prazos.roll_ge _ _
+  have lead : disclosureLead byPub false ≤ 10 := by cases byPub <;> decide
+  have leadShorter : disclosureLead byPub true = 5 := rfl
+  have leadPub : disclosureLead true false = 10 := rfl
+  omega
 
 /-! ## 7. Taking part and voting (23-C, 23, 22-A, 23-D) -/
 
@@ -831,10 +889,11 @@ theorem record_day_at_least_5 {T : Nat → Bool} {mtg r : Nat} (h : IsRecordDay 
   simp at this
   omega
 
-/-- If the market closes at weekends (days 5 and 6 of each week) and the meeting is on a weekday, the record day is
-at least 7 days before the meeting; holidays can only move it earlier. -/
+/-- If the market closes at weekends and the meeting is on a weekday, the record day is at least 7
+days before the meeting; holidays can only move it earlier. -/
 theorem record_day_at_least_7 {T : Nat → Bool} {mtg r : Nat} (h : IsRecordDay T mtg r)
-    (hT : ∀ d, T d = true → d % 7 < 5) (hm : mtg % 7 < 5) : r + 7 ≤ mtg := by
+    (hT : ∀ d, T d = true → wd d < 5) (hm : wd mtg < 5) : r + 7 ≤ mtg := by
+  unfold wd at hT hm
   have h5 := record_day_at_least_5 h
   obtain ⟨_, h0, hc⟩ := h
   have k0 := hT r h0
@@ -863,14 +922,15 @@ theorem record_day_at_least_7 {T : Nat → Bool} {mtg r : Nat} (h : IsRecordDay 
 /-- With the 10-day notice of 21-I n.º 4 and a weekday meeting, the last day to ask for an agenda item (5 days, which
 21-I n.º 5 does not reduce) falls after the record day, the last day on which added items may be disclosed. A
 request made on the last day can then not be disclosed in time. -/
-theorem request_after_record_day {T : Nat → Bool} {pub r : Nat} (h : IsRecordDay T (pub + 10) r)
-    (hT : ∀ d, T d = true → d % 7 < 5) (hm : (pub + 10) % 7 < 5) :
-    r < agendaRequestDeadline pub ∧
-    ∀ disclosed, agendaRequestDeadline pub ≤ disclosed → agendaItemsDisclosedInTime true true r disclosed = false := by
-  have := record_day_at_least_7 h hT hm
-  refine ⟨by unfold agendaRequestDeadline; omega, fun d hd => ?_⟩
+theorem request_after_record_day {T : Nat → Bool} {pub r : Nat} (C : Cal)
+    (h : IsRecordDay T (pub + 10) r) (hT : ∀ d, T d = true → wd d < 5) (hm : wd (pub + 10) < 5) :
+    r < agendaRequestDeadline C pub ∧
+    ∀ disclosed, agendaRequestDeadline C pub ≤ disclosed →
+      agendaItemsDisclosedInTime true true r disclosed = false := by
+  have h7 := record_day_at_least_7 h hT hm
+  have h5 : pub + 5 ≤ agendaRequestDeadline C pub := Law.Prazos.roll_ge _ _
+  refine ⟨by omega, fun d hd => ?_⟩
   simp [agendaItemsDisclosedInTime]
-  unfold agendaRequestDeadline at hd
   omega
 
 /-- Source: DL 486/1999 [anexo] art. 23 n.º 1 (vigor 2022-01-01). Different proxies for the same meeting are allowed for shares in different
@@ -924,19 +984,43 @@ def solicitationComplies (s : Solicitation) : Bool :=
 /-- Source: DL 486/1999 [anexo] art. 23 n.º 4 (vigor 2022-01-01). The form is sent to the CMVM two days before it goes to the holders of voting rights. -/
 def formSentToCMVMInTime (sentToCMVM sentToHolders : Nat) : Bool := decide (sentToCMVM + 2 ≤ sentToHolders)
 
-/-- Source: DL 486/1999 [anexo] art. 23 n.º 5 (vigor 2022-01-01). The solicitor answers within two days requests by holders of voting rights for
-relevant information. -/
-def solicitorAnswersInTime (relevant : Bool) (asked : Nat) (answered : Option Nat) : Bool :=
-  !relevant || (match answered with | some d => decide (d ≤ asked + 2) | none => false)
+/-- Source: DL 486/1999 [anexo] art. 23 n.º 5 (vigor 2022-01-01). The solicitor answers within two
+days requests by holders of voting rights for relevant information.
+
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def solicitorAnswersInTime (C : Cal) (relevant : Bool) (asked : Nat) (answered : Option Nat) :
+    Bool :=
+  !relevant || (match answered with | some d => decide (d ≤ ccEnd C asked 2) | none => false)
+
+/-- Asked on Friday, 6 March 2026: the two days end on Sunday, and Monday is still in time. -/
+example :
+    let resposta (dia : Date) : Bool :=
+      solicitorAnswersInTime Law.Prazos.pt true (Date.toDays ⟨2026, 3, 6⟩) (some dia.toDays)
+    resposta ⟨2026, 3, 9⟩ = true ∧ resposta ⟨2026, 3, 10⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 486/1999 [anexo] art. 22-A n.º 1 (vigor 2022-01-01). Votes cast electronically: the listed company sends the sender an electronic
 confirmation of receipt. -/
 def receiptDue (castElectronically : Bool) : Bool := castElectronically
 
-/-- Source: DL 486/1999 [anexo] art. 22-A n.º 2 (vigor 2022-01-01). On request and free of charge, the investor is told whether the votes were validly
-recorded and counted, within 30 days after the meeting, unless the information is already available to the investor. -/
-def countInfoComplies (requested alreadyAvailable free : Bool) (mtg : Nat) (given : Option Nat) : Bool :=
-  !requested || alreadyAvailable || (free && (match given with | some d => decide (d ≤ mtg + 30) | none => false))
+/-- Source: DL 486/1999 [anexo] art. 22-A n.º 2 (vigor 2022-01-01). On request and free of charge,
+the investor is told whether the votes were validly recorded and counted, within 30 days after the
+meeting, unless the information is already available to the investor.
+
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def countInfoComplies (C : Cal) (requested alreadyAvailable free : Bool) (mtg : Nat)
+    (given : Option Nat) : Bool :=
+  !requested || alreadyAvailable ||
+    (free && (match given with | some d => decide (d ≤ ccEnd C mtg 30) | none => false))
+
+/-- Meeting on 27 March 2026: the 30 days end on Sunday, 26 April, and pass to the 27th. -/
+example :
+    let reuniao := Date.toDays ⟨2026, 3, 27⟩
+    countInfoComplies Law.Prazos.pt true false true reuniao
+      (some (Date.toDays ⟨2026, 4, 27⟩)) = true ∧
+    countInfoComplies Law.Prazos.pt true false true reuniao
+      (some (Date.toDays ⟨2026, 4, 28⟩)) = false := by
+  decide +kernel
 
 /-- Where an intermediary sends a confirmation it receives. -/
 inductive Route | directToInvestor | throughChain
@@ -960,17 +1044,31 @@ the capital as a percentage, i.e. `capitalRepresented` over the share capital. -
 def minutesEntryCorrect (e : MinutesEntry) (votes capital shares : Nat) : Bool :=
   e.votesCast == votes && e.capitalRepresented == capital && e.sharesRepresented == shares
 
-/-- Source: DL 486/1999 [anexo] art. 23-D n.º 2 (vigor 2022-01-01). Last day to publish the minutes data on the website: 15 days after the meeting closes or,
-if the statutes allow votes to be cast after the meeting (artigo 384 n.º 9 b) CSC), after the final count. -/
-def minutesDeadline (closed : Nat) (finalCount : Option Nat) : Nat := finalCount.getD closed + 15
+/-- Source: DL 486/1999 [anexo] art. 23-D n.º 2 (vigor 2022-01-01). Last day to publish the minutes
+data on the website: 15 days after the meeting closes or, if the statutes allow votes to be cast
+after the meeting (artigo 384 n.º 9 b) CSC), after the final count. The data are those of n.º 1 and
+of CSC 63 n.º 2 a), b) and d) to g); c), the names of the shareholders present, is not among them.
 
-/-- The final count is due by the 8th day after the meeting (CSC 384 n.º 9 b)), so the data are public within 23 days
-in every case. -/
-theorem minutes_within_23 (closed : Nat) (finalCount : Option Nat) (h : ∀ d, finalCount = some d → d ≤ closed + 8) :
-    minutesDeadline closed finalCount ≤ closed + 23 := by
+Source: DL 47344/1966 [anexo] arts. 279 b), d) and e) and 296 (vigor 1900-01-01). -/
+def minutesDeadline (C : Cal) (closed : Nat) (finalCount : Option Nat) : Nat :=
+  ccEnd C (finalCount.getD closed) 15
+
+/-- Meeting closed on 22 May 2026: the two weeks end on Friday, 5 June. Closed on the 27th, they end
+on 10 June, a holiday, and pass to the 11th. -/
+example :
+    minutesDeadline Law.Prazos.pt (Date.toDays ⟨2026, 5, 22⟩) none = Date.toDays ⟨2026, 6, 5⟩ ∧
+    minutesDeadline Law.Prazos.pt (Date.toDays ⟨2026, 5, 27⟩) none = Date.toDays ⟨2026, 6, 11⟩ := by
+  decide +kernel
+
+/-- The final count is due by the 8th day after the meeting (CSC 384 n.º 9 b)), so the data are
+public, in every case, by the end of the two weeks that start on that day. -/
+theorem minutes_two_weeks_after_day_8 (C : Cal) (closed : Nat) (finalCount : Option Nat)
+    (h : ∀ d, finalCount = some d → d ≤ closed + 8) :
+    minutesDeadline C closed finalCount ≤ ccEnd C (closed + 8) 15 := by
+  apply Law.Prazos.roll_mono
   cases finalCount with
-  | none => simp [minutesDeadline]
-  | some d => have := h d rfl; simp [minutesDeadline]; omega
+  | none => simp
+  | some d => simpa using h d rfl
 
 /-! ## 8. Reverse split (23-E) -/
 
@@ -1013,9 +1111,12 @@ def reverseSplitRegular (s : ReverseSplit) : Bool :=
 inductive OddOwner | formerHolder | buyer | company
   deriving DecidableEq, Repr
 
-/-- Source: DL 486/1999 [anexo] art. 23-E n.ºs 5 e 7 (vigor 1900-01-01). Owner on day `t` of odd shares: the company buys or sells them on the holders'
-behalf within 30 days after the effective day; those not transferred by then become its own automatically.
-`transfer` = day of the transfer and whether the company itself was the buyer. -/
+/-- Source: DL 486/1999 [anexo] art. 23-E n.ºs 5 e 7 (vigor 1900-01-01). Owner on day `t` of odd
+shares: the company buys or sells them on the holders' behalf within 30 days after the effective
+day; those not transferred by then become its own automatically. `transfer` = day of the transfer
+and whether the company itself was the buyer.
+
+Because of that automatic effect, the end does not pass from a Sunday or a holiday. -/
 def oddOwner (effective t : Nat) (transfer : Option (Nat × Bool)) : OddOwner :=
   match transfer with
   | some (d, toCompany) =>
@@ -1023,10 +1124,14 @@ def oddOwner (effective t : Nat) (transfer : Option (Nat × Bool)) : OddOwner :=
       else if effective + 30 < t then .company else .formerHolder
   | none => if effective + 30 < t then .company else .formerHolder
 
-/-- Source: DL 486/1999 [anexo] art. 23-E n.º 6 (vigor 1900-01-01). During those 30 days the rights of the odd shares are suspended, except that of receiving new
-shares in a capital increase by incorporation of reserves (artigo 324 n.º 1 a) CSC). -/
-def oddShareRightAvailable (effective t : Nat) (isRightToBonusShares : Bool) : Bool :=
-  isRightToBonusShares || !decide (effective ≤ t ∧ t ≤ effective + 30)
+/-- Source: DL 486/1999 [anexo] art. 23-E n.º 6 (vigor 1900-01-01). During those 30 days the rights
+of the odd shares are suspended, except that of receiving new shares in a capital increase by
+incorporation of reserves (artigo 324 n.º 1 a) CSC).
+
+`false` after the 30 days says only that n.º 6 no longer applies. The shares not sold are then the
+company's own (n.º 7), and CSC 324 n.º 1 a) suspends the same rights directly. -/
+def oddShareRightSuspended (effective t : Nat) (isRightToBonusShares : Bool) : Bool :=
+  !isRightToBonusShares && decide (effective ≤ t ∧ t ≤ effective + 30)
 
 /-- Source: DL 486/1999 [anexo] art. 23-E n.º 8 (vigor 1900-01-01). What the holder receives for odd shares: the full price, the transfer costs being borne by the
 company. It is payable within the normal settlement period of the market where the shares are traded. -/
@@ -1104,14 +1209,19 @@ structure Challenge where
   final : Option Nat
   deriving DecidableEq, Repr
 
-/-- Source: DL 486/1999 [anexo] art. 25 (vigor 2022-01-01). Whether on day `t` the shares issued by a listed company are a separate category: for 30 days
-from the resolution to increase the capital, or until the final judgment on an action filed within those 30 days. -/
-def separateCategory (resolution t : Nat) (c : Option Challenge) : Bool :=
+/-- Source: DL 486/1999 [anexo] art. 25 (vigor 2022-01-01). Whether on day `t` the shares issued
+by a listed company are a separate category: for 30 days from the resolution to increase the
+capital, or until the final judgment on every action filed within those 30 days. -/
+def separateCategory (resolution t : Nat) (challenges : List Challenge) : Bool :=
   decide (resolution ≤ t) &&
   (decide (t ≤ resolution + 30) ||
-   (match c with
-    | none => false
-    | some c => decide (c.filed ≤ resolution + 30) &&
-        (match c.final with | none => true | some f => decide (t ≤ f))))
+   challenges.any fun c => decide (c.filed ≤ resolution + 30) &&
+     (match c.final with | none => true | some f => decide (t ≤ f)))
+
+/-- Two actions filed in time, on days 10 and 20: the category lasts until the last judgment. -/
+example :
+    separateCategory 0 150 [⟨10, some 100⟩, ⟨20, some 200⟩] = true ∧
+    separateCategory 0 201 [⟨10, some 100⟩, ⟨20, some 200⟩] = false := by
+  decide
 
 end Law.Acts.DL_486_1999.P001
