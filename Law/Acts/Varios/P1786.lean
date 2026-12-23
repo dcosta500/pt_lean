@@ -270,9 +270,11 @@ def art28BIssue (scannedCopy requirementsMet : Bool) (ans : BodyAnswer) : Bool :
     | .confirmsNoExpressAct | .silent | .insufficientGrounds => true
     | .groundsNotElapsed | .groundsExpressRefusal => false
 
-/-- Source: DL 135/1999 [decreto] art. 28-B n.º 5 (vigor 1900-01-01). Issuing deadline: eight business days after receipt of the request. -/
+/-- Source: DL 135/1999 [decreto] art. 28-B n.º 5 (vigor 1900-01-01). The certificate is issued
+within eight business days after receipt of the request, and not before it. -/
 def art28BIssueTimely (isBD : Date → Bool) (received issued : Date) : Bool :=
-  decide (bdStrictlyBetween isBD received issued + (if isBD issued then 1 else 0) ≤ 8)
+  decide (received ≤ issued) &&
+    decide (bdStrictlyBetween isBD received issued + (if isBD issued then 1 else 0) ≤ 8)
 
 /-- Source: DL 135/1999 [decreto] art. 28-B n.º 10 (vigor 1900-01-01). The certificate is free. -/
 def art28BFee : Cents := 0
@@ -380,9 +382,10 @@ def art45TacitHomologationDay (C : Cal) (received : Date) (answerDays : Option N
     (90 + match answerDays with | some n => art45Suspension n | none => 0)
 
 /-- Source: Lei 2/2013 [corpo] art. 45 n.º 6 and art. 4 n.º 2 a) (vigor 1900-01-01). The Government
-member must request clarifications within 45 days of receipt. -/
+member must request clarifications within 45 days of receipt, and not before it. -/
 def art45RequestTimely (C : Cal) (received request : Date) : Bool :=
-  decide (request.toDays ≤ cpaEnd C false received.toDays 45)
+  decide (received.toDays ≤ request.toDays) &&
+    decide (request.toDays ≤ cpaEnd C false received.toDays 45)
 
 /-- An answer within the 10 days leaves the 90-day period untouched. -/
 theorem art45_timely_answer_no_suspension (C : Cal) (r : Date) (n : Nat) (h : n ≤ 10) :

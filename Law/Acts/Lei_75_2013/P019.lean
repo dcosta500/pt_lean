@@ -338,9 +338,10 @@ def presDeadlineDays : PresDeadline → Nat
   | .forwardAudit => 10
   | .answerCitizens => 20
 
-/-- Source: Lei 75/2013 [anexo] art. 18 n.º 1 d), r), x) (vigor 2017-01-01) and art. 137. -/
+/-- Source: Lei 75/2013 [anexo] art. 18 n.º 1 d), r), x) (vigor 2017-01-01) and art. 137. The act is
+not earlier than the request it answers or the report it forwards. -/
 def presTimely (C : Cal) (k : PresDeadline) (receivedDay actDay : Nat) : Bool :=
-  decide (actDay ≤ fimPrazo C receivedDay (presDeadlineDays k))
+  decide (receivedDay ≤ actDay) && decide (actDay ≤ fimPrazo C receivedDay (presDeadlineDays k))
 
 /-- An audit report received on Wednesday 4 March 2026 may be forwarded until Monday 16, because the
 tenth day is a Saturday. -/
