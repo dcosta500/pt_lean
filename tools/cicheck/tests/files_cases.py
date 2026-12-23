@@ -19,7 +19,7 @@ def scope_cases(case):
 
 def content_cases(case):
     case("case: patterns and the settings path ignore case", matches("LAKEFILE.toml", HUMAN_PATHS) and matches(".Claude/Settings.json", SENSITIVE)
-         and settings_reasons({"deleted": [], "read": lambda p: None, "read_base": lambda p: None}, [".claude/Settings.json"]) != [])
+         and settings_reasons({"deleted": [], "read": lambda p: None, "read_bases": (lambda p: None,)}, [".claude/Settings.json"]) != [])
     case("case: Q.LEAN and q.Lean fail, a module is checked by its lowercase suffix", content_failures("Law/Acts/X/Q.LEAN", "/-! -/\ndef f := 1") != []
          and content_failures("law/acts/x/q.lean", "def f := 1") != [] and content_failures("Law/Acts/X/Q.lean", "/-! -/\ndef f := 1") == [])
     case("content: a Law/Acts module needs a header", content_failures("Law/Acts/x.lean", "def f := 1") != [])

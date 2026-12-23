@@ -10,18 +10,24 @@ from .pr_rules import (AGENT_PATHS, CAP, DCO_FROM_PR, DEPENDABOT_PATHS, GATE_AUT
 from .style import style_findings
 
 
+def since_bases(ch, path, compare):
+    """What compare(base, head) finds in the file at path, from each base of the permissions to the head, without repeats."""
+    head = None if path in ch["deleted"] else ch["read"](path)
+    return list(dict.fromkeys(r for read in ch["read_bases"] for r in compare(read(path), head)))
+
+
 def settings_reasons(ch, paths):
     """Why .claude/settings.json is weaker in this change, [] when it is not touched."""
     other = [f"{p} is {SETTINGS} on a case-insensitive disk" for p in paths if p.lower() == SETTINGS and p != SETTINGS]
     if SETTINGS not in paths:
         return other
-    return other + settings_weakened(ch["read_base"](SETTINGS), None if SETTINGS in ch["deleted"] else ch["read"](SETTINGS))
+    return other + since_bases(ch, SETTINGS, settings_weakened)
 
 
 def agent_reasons(ch, paths):
     """Why the permissions of an agent or a skill (.claude/agents, .claude/skills) change in this change."""
     return [r for p in paths if matches(p, AGENT_PATHS)
-            for r in agent_changes(p, ch["read_base"](p), None if p in ch["deleted"] else ch["read"](p))]
+            for r in since_bases(ch, p, lambda base, head: agent_changes(p, base, head))]
 
 
 def report_human(reasons, labels, pr, fails, warns):

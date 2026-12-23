@@ -162,8 +162,8 @@ def fake_change(size, labels=(), branch="feat/x", login="mallory", path="Law/Act
     """The change of a PR, as sources.pr_change gives it, without reading anything."""
     repo = {"full_name": REPO}
     return {"pr": {"number": 9, "head": {"repo": repo}, "user": {"login": login}}, "labels": set(labels), "branch": branch,
-            "added": {path: size}, "deleted": [], "paths": [path], "read_base": lambda p: base, "read_style_base": lambda p: base,
-            "read_bytes": lambda p: data, "modes": lambda: {}, "clashes": lambda: []}
+            "added": {path: size}, "deleted": [], "paths": [path], "read_bases": (lambda p: base,),
+            "read_style_base": lambda p: base, "read_bytes": lambda p: data, "modes": lambda: {}, "clashes": lambda: []}
 
 
 def run_quiet(function, *args):
@@ -202,4 +202,4 @@ def style_check_cases(case):
     case("style: content_check puts F3 in warns", any(": F3 " in w for w in warns))
     fails = []
     run_quiet(checker.content_check, fake_change(2, path="Law/x.lean", data=text.encode(), base=text), fails, [])
-    case("style: content_check reads the base through read_base", fails == [])
+    case("style: content_check reads the base through read_style_base", fails == [])
