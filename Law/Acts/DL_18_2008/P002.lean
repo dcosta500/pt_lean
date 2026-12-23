@@ -18,11 +18,11 @@ import Law.Processo.Administrativo
 * Days are day numbers (`Date.toDays`). Art. 470 n.º 1 sends the deadlines of contract formation to art. 87 of the CPA:
   the day of the event is excluded and the count stops on Saturdays, Sundays and holidays. `addUtil s k` of
   `Law.Processo.Administrativo` is the last day of such a deadline. Public holidays are not modelled, so a real
-  deadline can end later. For a minimum notice counted back from an act (art. 104 n.º 3) the effect
-  is the opposite, and the real last day for the notice is earlier: for a signature on Wednesday
-  2026-06-17, a communication of 2026-06-10, a holiday, is accepted here, although only four
-  working days are left before the signature. Art. 470 n.º 3 makes only the deadlines to submit
-  bids, applications and solutions continuous.
+  deadline can end later. For a minimum notice counted back from an act (arts. 104 n.º 3 and 120
+  n.º 1) the effect is the opposite, and the real last day for the notice is earlier: for a
+  signature on Wednesday 2026-06-17, a communication of 2026-06-10, a holiday, is accepted here,
+  although only four working days are left before the signature. Art. 470 n.º 3 makes only the
+  deadlines to submit bids, applications and solutions continuous.
 * Periods in months or years end on the corresponding day, or on the last day of a shorter month (`addMeses`). The CPA
   has no rule for this, and its art. 87 c) cannot be applied to a period counted in months.
 * "Há menos de três anos" is strict: the third anniversary is already outside.
