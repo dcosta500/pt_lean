@@ -4,6 +4,13 @@ import Law.Common
 # Varios batch 1844: DR 26/2012 arts. 24, 25, 30; DRR 13/2025/M arts. 10, 11, 12, 13, 21;
 # DN 6/2018 arts. 2, 4, 5, 9, 10, 16, 17; Lei 60/2005 arts. 3 to 7; Lei 63/2007 arts. 9, 19, 23, 55
 
+## Validity
+Lei 66-B/2012 art. 81 n.º 2 g) revoked art. 3 of Lei 60/2005 and its annexes I and II, from
+2013-01-01 (art. 265), for the subscribers who did not yet meet the retirement conditions on
+2005-12-31. It applies only to requests made after that date (n.º 5). The DB still prints them as
+in force. For art. 3 and the two annexes this module formalizes the text before the revocation.
+Lei 11/2008 had already revoked art. 4 (see the notes).
+
 ## Articles formalized
 * DR 26/2012 (teacher performance evaluation) art. 24 (reclamação: 10 working days, decision in 15, no
   reclamação = acceptance), art. 25 (recurso: 10-day appeal, arbitration panel of three teachers, the chain of

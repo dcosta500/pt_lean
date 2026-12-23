@@ -6,6 +6,11 @@ import Law.Common
 # DL 176/98 (Ordem dos Arquitectos: transition), DL 272/98 (RDS system: authorisation, programme name, coimas),
 # DL 106/2005 (vegetable fats and oils), DL 282/2009 (Cooperativa António Sérgio)
 
+## Validity
+Lei 113/2015 art. 5 revoked art. 2 of DL 176/1998 [decreto], from 2015-09-27 (art. 7). The DB
+still prints it as in force. For that article this module formalizes the text before the
+revocation.
+
 ## Articles formalized
 * Lei 28/2006 [corpo] art. 16: entry into force 120 days after publication (2006-07-04), art. 13 the next day.
 * Portaria 426/2012 [decreto] art. 5 (EG revenue: 10 % of the yearly levy split equally + 20 % of each EG's own
