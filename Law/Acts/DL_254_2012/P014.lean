@@ -152,18 +152,19 @@ inductive ComplaintStatus
   deriving DecidableEq, Repr
 
 /-- Source: DL 254/2012 [corpo] art. 71 n.º 13 (vigor 2025-04-30) and art. 81 (vigor 1900-01-01).
-Status on day `t`: decided if a final decision was taken within the n.º 12 deadline by `t`; after
-the deadline without decision, the complaint is rejected. -/
+Status on day `t`: decided if a final decision was taken by `t`, from the submission to the n.º 12
+deadline; after the deadline without such a decision, the complaint is rejected. -/
 def complaintStatus (C : Cal) (c : Complaint) (t : Nat) : ComplaintStatus :=
   let dl := finalDeadline C c.submittedDay c.exceptional
   match c.finalDay with
-  | some d => if d ≤ dl && d ≤ t then .decided
+  | some d => if c.submittedDay ≤ d && d ≤ dl && d ≤ t then .decided
               else if dl < t then .tacitlyRejected else .pending
   | none => if dl < t then .tacitlyRejected else .pending
 
 /-- Source: DL 254/2012 [corpo] art. 71 n.º 9 (vigor 2025-04-30). The contested change does not take effect until
 INAC has examined it: in force on day `t` iff past the planned entry and either uncontested, authorised by a
-provisional decision (n.º 11), not upheld by the final decision, or tacitly rejected (n.º 13). -/
+provisional decision (n.º 11) taken since the submission, not upheld by the final decision, or
+tacitly rejected (n.º 13). -/
 def changeInForce (C : Cal) (plannedEntry t : Nat) : Option Complaint → Bool
   | none => decide (plannedEntry ≤ t)
   | some c =>
@@ -172,7 +173,7 @@ def changeInForce (C : Cal) (plannedEntry t : Nat) : Option Complaint → Bool
     | .decided => !c.finalUpholds
     | .tacitlyRejected => true
     | .pending => match c.provisionalAllowDay with
-                  | some p => decide (p ≤ t)
+                  | some p => decide (c.submittedDay ≤ p ∧ p ≤ t)
                   | none => false
 
 /-- INAC silence cannot keep the change suspended: without a final decision, the change is in force on every day
@@ -197,9 +198,10 @@ theorem extension_adds_sixty (C : Cal) (s : Nat) :
 /-! ## Art. 72 — information -/
 
 /-- Source: DL 254/2012 [corpo] art. 72 n.º 2 and art. 81 (vigor 1900-01-01). Users must provide the
-n.º 1 information (traffic, fleet, projects, needs) within 60 days of the operator's request. -/
+n.º 1 information (traffic, fleet, projects, needs) within 60 days of the operator's request, and
+what was sent before the request does not answer it. -/
 def userInfoTimely (C : Cal) (requestDay deliveryDay : Nat) : Bool :=
-  decide (deliveryDay ≤ fimPrazo C requestDay 60)
+  decide (requestDay ≤ deliveryDay) && decide (deliveryDay ≤ fimPrazo C requestDay 60)
 
 inductive Recipient
   | inac
@@ -263,9 +265,9 @@ def chargesLawfullyEstablished (parecerDay : Option Nat) (fixationDay : Nat) : B
   | none => false
 
 /-- Source: DL 254/2012 [corpo] art. 76 n.º 1 and art. 81 (vigor 1900-01-01). Unregulated airports
-send INAC the requested information within at most 30 days. -/
+send INAC the requested information within at most 30 days of the request. -/
 def infoToInacTimely (C : Cal) (requestDay deliveryDay : Nat) : Bool :=
-  decide (deliveryDay ≤ fimPrazo C requestDay 30)
+  decide (requestDay ≤ deliveryDay) && decide (deliveryDay ≤ fimPrazo C requestDay 30)
 
 /-- If the airport answers INAC by the 30th day of art. 76 n.º 1, the suspended art. 75 n.º 2 period
 never lets INAC's opinion come after the entry-into-force day. -/
