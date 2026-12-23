@@ -3,6 +3,13 @@ import Law.Common
 /-!
 # DL 282/1976 (Quadro do Pessoal Militarizado da Marinha, QPMM), batch 007: entry and promotion, supplements, retirement
 
+## Validity
+DL 248/1995 [decreto] art. 8 revoked, from 1996-03-01 (art. 9), «as disposições do Decreto-Lei
+n.º 282/76 […] que contemplam os grupos 1 (Polícia Marítima) e 3 (cabos-de-mar)». For arts. 9 and
+11, and for art. 25 as to those two groups, this module formalizes the text before the revocation.
+Their pay rules, art. 19 here, were kept until the new pay system of the Polícia Marítima (art. 7).
+Arts. 10, 12, 13 and 14, on the other groups, are not in that revocation.
+
 ## Articles formalized
 * Art. 9 (group 1, Polícia Marítima), art. 10 (group 2, Polícia dos Estabelecimentos de Marinha): entry category,
   mode of each promotion, eligibility for the concursos, 4-year diuturnity step.

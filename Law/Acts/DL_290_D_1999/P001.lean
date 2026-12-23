@@ -3,6 +3,10 @@ import Law.Common
 /-!
 # Decreto-Lei 290-D/1999 (assinaturas electrónicas), batch 001
 
+## Validity
+DL 12/2021 art. 36 a) revoked DL 290-D/1999 from 2021-03-11 (30 days after the publication of
+2021-02-09, art. 37). This module formalizes the text before the revocation.
+
 ## Articles formalized
 arts. 12, 13, 14 (credenciação: requirements, dossier, 200 000 € capital, 3-year validity), 16 and 17 (decision
 deadline, tacit refusal, refusal grounds, registration and communication), 18 (as the DB text reads), 19 (caducidade),

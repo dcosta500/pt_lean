@@ -4,6 +4,11 @@ import Law.Prazos.Counting
 /-!
 # DL 155/2014 — IFD (Instituição Financeira de Desenvolvimento): creation, supervision, statutes (bodies)
 
+## Validity
+DL 63/2020 [decreto] art. 14 revoked DL 155/2014, statutes included, from 2020-11-03 (40 working
+days after the publication of 2020-09-07, art. 15 n.º 1). This module formalizes the text before the
+revocation.
+
 ## Articles formalized
 * DL 155/2014 [decreto] art. 2 (creation; 30-day deposit of the initial capital; start of activity subject to the
   Banco de Portugal special registration; procedure for amending the statutes).
@@ -33,6 +38,9 @@ import Law.Prazos.Counting
   `board_majority_readings_differ` shows they differ when someone abstains. Note, not a finding.
 * Art. 24 n.º 5 does not say, unlike art. 8 n.º 1, whether the year of designation counts as complete; this is the
   `designationYearCounts` input of `councilLastYear`.
+
+## Findings
+None.
 
 ## Notes (not findings)
 * Art. 12 n.º 2 is elliptical: "devendo mediar, entre a expedição das cartas ou as mensagens de correio eletrónico,

@@ -3,7 +3,14 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 349-C/83 (REBAP) — batch 033
 
-Articles formalized (context `decreto`): 81, 82, 84, 85 (anchorage and splicing of bars and welded meshes),
+## Validity
+DL 95/2019 art. 18 n.º 2 b) revoked the REBAP «no que diz respeito à aplicação a estruturas de betão
+para edifícios», from 2019-11-15 (120 days after the publication of 2019-07-18, art. 21). For
+buildings this module formalizes the text before the revocation; for other structures the REBAP is
+not revoked.
+
+## Articles formalized
+Context `decreto`: 81, 82, 84, 85 (anchorage and splicing of bars and welded meshes),
 87, 90, 92, 93, 94, 95, 96 (beams), 102, 105, 106, 107, 108, 109, 111 (solid slabs), 114, 115, 116, 117 (ribbed
 slabs), 119 (flat slabs), 120 (columns). Nothing triaged.
 
