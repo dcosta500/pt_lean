@@ -46,6 +46,8 @@ import Law.Coimas.Frames
   art. 17 n.º 4 (imported `Law.Coimas.n4Allows`, read in this session: DL 433/1982 [corpo] art. 17) halves the
   maximum for negligence.
 * 41 n.º 3: "não estejam aprovadas ... bem como não estejam registados" is read as two alternative grounds.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * 20 n.º 1 b): depends on the reading. For the additives not in chapters I to III of annex B, the 10
@@ -77,6 +79,7 @@ Art. 2 (definitions, triaged). Procedural duties without a decidable condition (
 namespace Law.Acts.DL_289_1999.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 theorem date_le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 theorem date_lt_iff (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
@@ -162,9 +165,13 @@ def art18ProvisionalEnd (effect : Date) : Date := addYears effect 4
 effect, renewable by 10-year periods: expiry after `renewals` renewals. -/
 def art19Expiry (effect : Date) (renewals : Nat) : Date := addYears effect (10 * (renewals + 1))
 
-/-- Source: DL 289/1999 [decreto] art. 19 n.º 3 (vigor 1900-01-01). The renewal request reaches the
-Commission "pelo menos um ano antes da data em que caduca a autorização". -/
-def art19RenewalTimely (submitted expiry : Date) : Bool := decide (addYears submitted 1 ≤ expiry)
+/-- Source: DL 289/1999 [decreto] art. 19 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The renewal request reaches the Commission "pelo menos um ano
+antes da data em que caduca a autorização". -/
+def art19RenewalTimely (submitted expiry : Date) : Bool := decide (submitted ≤ mesesAntes expiry 12)
+
+/-- Request on 29 February 2028 for 28 February 2029: the last day was 28 February 2028. -/
+example : art19RenewalTimely ⟨2028, 2, 29⟩ ⟨2029, 2, 28⟩ = false := by decide
 
 /-- Source: DL 289/1999 [decreto] art. 19 n.º 5 (vigor 1900-01-01). Authorized at `t`: before expiry, or
 after it if a renewal was requested, the delay is not imputable to the holder and the Commission has not yet

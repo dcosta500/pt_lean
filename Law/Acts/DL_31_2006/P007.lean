@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 31/2006 (Sistema Petrolífero Nacional) — batch 007
@@ -61,6 +62,7 @@ programmatic, organisational or descriptive.
 namespace Law.Acts.DL_31_2006.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -246,10 +248,14 @@ def n5Ground (f : RevocationFacts) : Bool :=
 "outras situações previstas na lei". -/
 def mayRevoke (f : RevocationFacts) : Bool := n5Ground f || f.otherLegalGround
 
-/-- Source: DL 31/2006 [corpo] art. 12-E n.º 6 (vigor 2027-01-04). Revocation on renunciation filed via the
-electronic platform at least four months before the intended effect date. -/
+/-- Source: DL 31/2006 [corpo] art. 12-E n.º 6 (vigor 2027-01-04); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Revocation on renunciation filed via the electronic platform at
+least four months before the intended effect date. -/
 def renunciationOnTime (viaPlatform : Bool) (filed effect : Date) : Bool :=
-  viaPlatform && decide (addMonths filed 4 ≤ effect)
+  viaPlatform && decide (filed ≤ mesesAntes effect 4)
+
+/-- Notice on 31 October for 28 February: the last day was 28 October. -/
+example : renunciationOnTime true ⟨2027, 10, 31⟩ ⟨2028, 2, 28⟩ = false := by decide
 
 /-- Basis of an actual revocation. -/
 inductive RevocationBasis | n5 | renunciation | otherLaw

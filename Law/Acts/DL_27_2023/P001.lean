@@ -17,8 +17,9 @@ import Law.Financeiro.GestaoAtivos
 * The RGA speaks of "dias" and of "dias úteis" and has no counting rule. "Dias úteis" are counted as such
   (`Cal.biz`). For plain "dias" the counting is a parameter (`Counting`): `civil` (CC 279, in which 15 days are two
   weeks) or `admin` (CPA 87, which skips weekends and holidays).
-* A notice period ("com, pelo menos, um mês de antecedência") is kept when the period, counted from the communication,
-  has ended by the day the change takes effect.
+* A notice period ("com, pelo menos, um mês de antecedência") is counted back from the day the
+  change takes effect (`mesesAntes`): the last day is the corresponding one, or the end of that
+  month.
 * "Alínea a) activities" are those relating to OICVM, "alínea b) activities" those relating to OIA (34 n.º 1, 41 n.º 1);
   a manager may pursue both, and then each set of rules applies to its own activity.
 * Matters left to judgment ("dúvidas sobre a adequação", "interesses dos participantes", "casos excecionais"...) are
@@ -82,8 +83,13 @@ def bizEnd (C : Cal) (s n : Nat) : Nat := addC C.biz s n
 /-- Last day of a period of `k` months within which an authority must act, after an event on `t`. -/
 def monthsEnd (C : Cal) (t : Date) (k : Nat) : Nat := roll C.opn (addMonths t k).toDays
 
-/-- A communication on `sent` gives at least one month's notice of a change that takes effect on `effect`. -/
-def oneMonthNotice (sent effect : Date) : Bool := decide ((addMonths sent 1).toDays ≤ effect.toDays)
+/-- Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. A communication on
+`sent` gives at least one month's notice of a change that takes effect on `effect`. -/
+def oneMonthNotice (sent effect : Date) : Bool :=
+  decide (sent.toDays ≤ (mesesAntes effect 1).toDays)
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : oneMonthNotice ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Two months always span between 59 and 62 days. -/
 theorem two_months_span (t : Date) (hv : t.valid = true) (hy : 1 ≤ t.y) :

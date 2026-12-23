@@ -44,6 +44,8 @@ import Law.Prazos.Counting
 * 96 n.º 1 and n.º 2 are combined: each case means the manager needs the CMVM's prior authorisation (or must file for it).
 * Cross-references to art. 75 n.º 3 to 5 (in 51 n.º 3 and n.º 4), to the RGICSF (51 n.º 7, 65 n.º 2, 75 n.º 5) and to other
   articles of this Regime are not followed: 51 n.º 2 and n.º 5 are encoded on their own.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. Anexo II republishes the RGOIC, which DL 27/2023 art. 9.º a) revoked («São revogados: a) O
@@ -715,12 +717,19 @@ theorem traded_band_contains_unlisted (a b : Bool) (v q : Int) :
 /-! ## Art. 62 — duration of closed OIA -/
 
 /-- Source: DL 56/2018 [anexo2] art. 62 n.º 1 (vigor 1900-01-01). A closed OIA of fixed duration may not exceed 20 years
-(240 months); it may be extended, one or more times, each time by no more than the initial duration, by resolution of the
-assembly taken at least six months before the end. -/
+(240 months); it may be extended, one or more times, each time by no more than the initial duration
+(`extensionOk`). -/
 def durationOk (initialMonths : Nat) : Bool := decide (initialMonths ≤ 240)
 
+/-- Source: DL 56/2018 [anexo2] art. 62 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. An extension: no longer than the initial duration, by resolution
+of the assembly taken at least six months before the end. -/
 def extensionOk (initialMonths extensionMonths : Nat) (resolution endOfTerm : Date) : Bool :=
-  decide (extensionMonths ≤ initialMonths) && decide ((addMonths resolution 6).toDays ≤ endOfTerm.toDays)
+  decide (extensionMonths ≤ initialMonths) &&
+  decide (resolution.toDays ≤ (mesesAntes endOfTerm 6).toDays)
+
+/-- Resolution on 31 August for a term on 28 February: the last day was 28 August. -/
+example : extensionOk 120 120 ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- The other reading of n.º 1: 20 years is the total duration including extensions. -/
 def totalWithin20 (initialMonths extensionsSoFar newExtension : Nat) : Bool :=
@@ -761,11 +770,12 @@ duration is made after the end of the initial subscription, within 90 days. -/
 def admissionRequestInTime (r : Counting) (C : Cal) (subscriptionEnd request : Nat) : Bool :=
   decide (subscriptionEnd < request) && decide (request ≤ r.lastDay C subscriptionEnd 90)
 
-/-- Source: DL 56/2018 [anexo2] art. 62 n.º 9 (vigor 1900-01-01). A fixed-duration closed OIA may become indefinite if the
-participants resolve it at least six months before the end of the term, the documents are changed to provide for trading,
-and the request for admission is made within 90 days of the resolution. -/
+/-- Source: DL 56/2018 [anexo2] art. 62 n.º 9 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. A fixed-duration closed OIA may become indefinite if the
+participants resolve it at least six months before the end of the term, the documents are changed to
+provide for trading, and the request for admission is made within 90 days of the resolution. -/
 def conversionOk (r : Counting) (C : Cal) (resolution endOfTerm : Date) (docsChanged : Bool) (request : Nat) : Bool :=
-  decide ((addMonths resolution 6).toDays ≤ endOfTerm.toDays) && docsChanged &&
+  decide (resolution.toDays ≤ (mesesAntes endOfTerm 6).toDays) && docsChanged &&
     decide (request ≤ r.lastDay C resolution.toDays 90)
 
 /-- Source: DL 56/2018 [anexo2] art. 62 n.º 11 (vigor 1900-01-01). The change to indefinite duration takes effect on the

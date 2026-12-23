@@ -18,7 +18,8 @@ import Law.Civil.GeralObrigacoes
 * The act uses both "dias" and "dias úteis". Deadlines of the CMVM in plain "dias" take a `Regime`: Código Civil
   279.º (continuous days) or CPA 87.º (suspended on weekends and holidays). The text does not say which applies.
   `cc_never_after_cpa`: the first never ends later.
-* "Um mês de antecedência": one month counted forward from the communication ends on or before the change.
+* "Um mês de antecedência" is counted back from the change (`mesesAntes`): the last day is the
+  corresponding one, or the end of that month.
 * Facts left to judgment ("adequado", "habitual", "deixar de cumprir", "risco de não cumprir") are `Bool` inputs.
 * A field described as "se aplicável" is satisfied when it does not apply.
 * "Maioria dos votos emitidos": abstentions are not counted (CSC 386.º n.º 1, through 212.º n.º 1).
@@ -106,8 +107,13 @@ def endBusiness (C : Cal) (s n : Nat) : Nat := addC C.biz s n
 def businessDaysWithin (C : Cal) (a b : Nat) : Nat :=
   ((List.range (b + 1 - a)).filter (fun i => C.biz (a + i))).length
 
-/-- "Com, pelo menos, um mês de antecedência": the month counted from the communication is over when the change comes. -/
-def oneMonthAhead (communicated change : Date) : Bool := decide (Civil.GeralObrigacoes.addMonths communicated 1 ≤ change)
+/-- Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. "Com, pelo menos, um
+mês de antecedência": the month is counted back from the change. -/
+def oneMonthAhead (communicated change : Date) : Bool :=
+  decide (communicated ≤ mesesAntes change 1)
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : oneMonthAhead ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Language of a document. `other approved`: another language, approved or not by the authority the article names. -/
 inductive Lang | portuguese | english | other (approved : Bool)

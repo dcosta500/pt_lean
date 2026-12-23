@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 56/2018, Anexo II (Regime Geral dos Organismos de Investimento Alternativo): capital preservation, marketing
@@ -12,7 +13,8 @@ sanctions); 263 (custas, solidarity, destination); 266 (witnesses); 271 (process
 
 ## Units and conventions
 Money is `Cents` (€25 000 = `2500000`). Time spans are counted in days (`Date.addDays`), calendar months (`addMonths`,
-which clamps the day to the length of the target month) or working days (plain `Nat`, the calendar of working days is
+which clamps the day to the length of the target month; `Law.Prazos.mesesAntes`, when a notice is
+counted back from an act) or working days (plain `Nat`, the calendar of working days is
 not in the text). "Immediately" ("imediatamente") is read as the same day.
 
 ## Modelling choices and readings
@@ -70,6 +72,7 @@ are modelled by the conditions that trigger them.
 namespace Law.Acts.DL_56_2018.P006
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Add `k` calendar months to a date, clamping the day to the length of the resulting month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -186,8 +189,10 @@ def informees231 (thirdCountryManager : Bool) : Bool × Bool := (true, thirdCoun
 
 /-! ## Artigo 232: alteração substancial -/
 
-/-- Source: DL 56/2018 [anexo2] art. 232 n.º 1 a) (vigor 1900-01-01). A planned change is notified at least one month before it takes effect. -/
-abbrev plannedNoticeOk (noticeOn effectiveOn : Date) : Prop := addMonths noticeOn 1 ≤ effectiveOn
+/-- Source: DL 56/2018 [anexo2] art. 232 n.º 1 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. A planned change is notified at least one month before it takes
+effect. -/
+abbrev plannedNoticeOk (noticeOn effectiveOn : Date) : Prop := noticeOn ≤ mesesAntes effectiveOn 1
 
 /-- Source: DL 56/2018 [anexo2] art. 232 n.º 1 b) (vigor 1900-01-01). An unplanned change is notified immediately (same day as the knowledge). -/
 abbrev unplannedNoticeOk (knownOn noticeOn : Date) : Prop := noticeOn ≤ knownOn
@@ -204,9 +209,12 @@ abbrev mustObjectToPlanned (plannedNoticeReceived changeImpliesBreach entityBrea
 abbrev mustTakeMeasures (adoptedAgainstNotification unforeseenWithConsequences entityNonCompliant : Bool) : Prop :=
   adoptedAgainstNotification = true ∨ unforeseenWithConsequences = true ∨ entityNonCompliant = true
 
-/-- One month's notice given on 31 January reaches 28 February (clamping), but not 27 February. -/
+/-- For a change on 28 February the last day is 28 January; for one on 31 March, 28 February
+(clamping). -/
 theorem notice_month_clamp :
-    plannedNoticeOk ⟨2023, 1, 31⟩ ⟨2023, 2, 28⟩ ∧ ¬ plannedNoticeOk ⟨2023, 1, 31⟩ ⟨2023, 2, 27⟩ := by decide
+    plannedNoticeOk ⟨2023, 1, 28⟩ ⟨2023, 2, 28⟩ ∧ ¬ plannedNoticeOk ⟨2023, 1, 31⟩ ⟨2023, 2, 28⟩ ∧
+    plannedNoticeOk ⟨2023, 2, 28⟩ ⟨2023, 3, 31⟩ ∧ ¬ plannedNoticeOk ⟨2023, 3, 1⟩ ⟨2023, 3, 31⟩ := by
+  decide
 
 /-! ## Artigo 234: manager established in Portugal marketing third-country AIF -/
 

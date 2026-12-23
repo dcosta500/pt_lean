@@ -54,6 +54,8 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
   read as at least 5 %.
 * 117 n.º 2: the period runs from the publication of the merger; when the ground is the invalidity of a resolution, it
   runs from the later of that publication and the publication of the judgment.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * 117-G n.º 8 is an incomplete sentence: it opens with "se [...] os serviços do registo comercial
@@ -995,11 +997,15 @@ def aprovacaoExigida117I (p : Parte117I) (requisitosDo116 : Bool) : Bool :=
   | .incorporada => false
   | .incorporante => !requisitosDo116
 
-/-- Source: DL 262/1986 [anexo] art. 117-I n.º 4 (vigor 2024-01-04). When no general meeting approves, the plan, the notice about observations, and the
-reports of the management and of the auditor (those that exist) are available at least one month before the decision.
+/-- Source: DL 262/1986 [anexo] art. 117-I n.º 4 (vigor 2024-01-04); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. When no general meeting approves, the plan, the notice about
+observations and the reports that exist are available at least one month before the decision.
 `disponiveis`: for each of these documents, the first day on which it was available. -/
 def disponibilizacao117I (nenhumaAssembleiaAprova : Bool) (disponiveis : List Date) (decisao : Date) : Bool :=
-  !nenhumaAssembleiaAprova || disponiveis.all fun d => decide (addMonths d 1 ≤ decisao)
+  !nenhumaAssembleiaAprova || disponiveis.all fun d => decide (d ≤ mesesAntes decisao 1)
+
+/-- Available on 31 January for a decision on 28 February: the last day was 28 January. -/
+example : disponibilizacao117I true [⟨2026, 1, 31⟩] ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 117-I n.º 4 b) (vigor 2024-01-04). Members, creditors and workers' representatives may send observations up to
 five business days before the date of the decision. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 56/2018 (amendment of the RGOIC, Lei 16/2015) — batch 001
@@ -40,6 +41,8 @@ Contexts: `decreto` art. 10 (transitional) and `anexo2` (the RGOIC as republishe
 * Facts the statute leaves to judgment (grave or systematic violation, interest of participants, exceptional
   circumstances, "de imediato") are `Bool` inputs.
 * Art. 21: periods are counted from numeric day indices; a deficiency notice sent after the 15 days is treated as not sent.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Readings
 * Art. 16 n.º 1: "a partir dos primeiros 12 / seis meses" is read as: the minimum applies once at least 12 / six months
@@ -68,6 +71,7 @@ and 8 (duty to update / instruct with documents; no deadline), art. 28 n.º 4 (C
 namespace Law.Acts.DL_56_2018.P001
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Date `n` months later; the day of month is clamped to the length of the target month. -/
 def addMonths (t : Date) (n : Nat) : Date :=
@@ -345,10 +349,15 @@ def oiiTermsOk (t : OiiOpenTerms) (nonProfessionalUnits : Bool) (cmvmExtendsPaym
   decide (lowerMonths t nonProfessionalUnits ≤ t.redemptionNoticeMonths ∧ t.redemptionNoticeMonths ≤ 12) &&
   (decide (t.paymentMonths ≤ 3) || cmvmExtendsPayment)
 
-/-- Source: DL 56/2018 [anexo2] art. 18 n.º 2 d) (vigor 1900-01-01). The investor may cancel a redemption request within 30 days
+/-- Source: DL 56/2018 [anexo2] art. 18 n.º 2 d) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The investor may cancel a redemption request within 30 days
 after the request, provided the cancellation precedes the redemption by the notice period. -/
 def cancellationAllowed (request cancellation redemption : Date) (noticeMonths : Nat) : Bool :=
-  decide (cancellation ≤ request.addDays 30) && decide (addMonths cancellation noticeMonths ≤ redemption)
+  decide (cancellation ≤ request.addDays 30) &&
+  decide (cancellation ≤ mesesAntes redemption noticeMonths)
+
+/-- Six months before a redemption on 28 February, the last day to cancel is 28 August. -/
+example : cancellationAllowed ⟨2025, 8, 20⟩ ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ 6 = false := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 18 n.º 4 (vigor 1900-01-01). Units of an open OII may be redeemed only after 12 months from
 subscription. -/

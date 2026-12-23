@@ -29,8 +29,8 @@ import Law.Prazos.Counting
 
 ## Modelling choices and readings
 * Dates are `Law.Date`; day periods are compared through `Date.toDays`; months and years use the Civil Code month
-  arithmetic `Law.Prazos.addMonths` (corresponding day, or last day of the month). Periods "before" a date are
-  checked forward (`addMonths request 18 ≤ end`), so no date subtraction is needed. Working days use
+  arithmetic `Law.Prazos.addMonths` (corresponding day, or last day of the month). Periods in months
+  "before" a date are counted back from it (`Law.Prazos.mesesAntes`). Working days use
   `Law.Prazos.addC` over a caller-supplied calendar `Cal` (weekends and holidays excluded); a
   notice in working days ([anexo2] 9 n.º 2) counts back from the act, and the day of the notice
   counts. Plain "dias" are read as calendar days.
@@ -103,13 +103,14 @@ def prorogationYears : Nat := 10
 /-- Term of the concession after `k` prorogations of 10 years (`k ≤ 2`). -/
 def concessionEnd (k : Nat) : Date := addYears entryIntoForce (initialYears + prorogationYears * min k maxProrogations)
 
-/-- Source: DL 394-A/1998 [anexo] Base IV n.ºs 2-3 (vigor 1900-01-01). A further prorogation (the `k+1`-th, `k`
-already granted) is lawful iff `k < 2`, its length is at most 10 years, the request was made at least 18 months and
+/-- Source: DL 394-A/1998 [anexo] Base IV n.ºs 2-3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. A further prorogation (the `k+1`-th, `k` already granted)
+is lawful iff `k < 2`, its length is at most 10 years, the request was made at least 18 months and
 the decision communicated at least one year before the current term. -/
 def prorogationValid (k years : Nat) (request communication : Date) : Bool :=
   decide (k < maxProrogations) && decide (years ≤ prorogationYears) &&
-  decide (dn (addMonths request 18) ≤ dn (concessionEnd k)) &&
-  decide (dn (addMonths communication 12) ≤ dn (concessionEnd k))
+  decide (dn request ≤ dn (mesesAntes (concessionEnd k) 18)) &&
+  decide (dn communication ≤ dn (mesesAntes (concessionEnd k) 12))
 
 theorem concessionEnd_initial : concessionEnd 0 = ⟨2048, 12, 30⟩ := by decide
 theorem concessionEnd_max (k : Nat) : concessionEnd k = concessionEnd (min k 2) := by
@@ -201,9 +202,14 @@ def accountsDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
 
 def accountsTimely (y : Nat) (sent : Date) : Bool := decide (dn sent ≤ dn (accountsDeadline y))
 
-/-- Source: DL 394-A/1998 [anexo] Base XVI n.ºs 5-6 (vigor 2008-10-02). The quality system and the integrated safety
-system are delivered to IMT at least three months before new sections enter operation. -/
-def systemsTimely (delivered opening : Date) : Bool := decide (dn (addMonths delivered 3) ≤ dn opening)
+/-- Source: DL 394-A/1998 [anexo] Base XVI n.ºs 5-6 (vigor 2008-10-02); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The quality system and the integrated safety system are
+delivered to IMT at least three months before new sections enter operation. -/
+def systemsTimely (delivered opening : Date) : Bool :=
+  decide (dn delivered ≤ dn (mesesAntes opening 3))
+
+/-- Delivered on 30 November for an opening on 28 February: the last day was 28 November. -/
+example : systemsTimely ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## [anexo] Base XXIV — fines -/
 

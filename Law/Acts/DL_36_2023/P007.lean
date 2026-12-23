@@ -30,6 +30,8 @@ import Law.Prazos.Counting
 * Anexo art. 28 n.º 3: "maioria absoluta" is read as of the members present; "o voto favorável dos representantes das
   autarquias locais" as every local-authority representative present voting in favour. N.º 2 "consenso" is a `Bool`.
 * Judgment facts (grounds of art. 18 n.º 3, "impossibilidade fundamentada", "necessidade de reformular") are `Bool`s.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * Anexo art. 18 n.º 2 e) and f): depends on the reading. By e) the Government ends a mandate only on
@@ -63,6 +65,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.DL_36_2023.P007
 
 open Law Law.Majorias.Votes
+open Law.Prazos (mesesAntes)
 
 /-! ## Decreto art. 3 — integration -/
 
@@ -214,10 +217,14 @@ theorem maximo_doze_anos_seguidos (k : Nat) (h : podeIniciarMandato k = true) :
     (k + 1) * duracaoMandato ≤ 12 := by
   simp [podeIniciarMandato, duracaoMandato] at *; omega
 
-/-- Source: DL 36/2023 [anexo] art. 18 n.º 2 b) (vigor 1900-01-01). Renunciation or resignation needs written notice
-to the minister at least three months before it takes effect. -/
+/-- Source: DL 36/2023 [anexo] art. 18 n.º 2 b) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Renunciation or resignation needs written notice to the
+minister at least three months before it takes effect. -/
 def renunciaValida (comunicacao efeito : Date) : Bool :=
-  decide (Law.Prazos.addMonths comunicacao 3 ≤ efeito)
+  decide (comunicacao ≤ mesesAntes efeito 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : renunciaValida ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- The grounds of art. 18 n.º 3 a) to e). -/
 structure Fundamentos where
