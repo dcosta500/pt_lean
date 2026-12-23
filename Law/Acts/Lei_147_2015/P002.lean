@@ -33,10 +33,10 @@ import Law.Civil.GeralObrigacoes
   a conviction does not by itself end suitability, so `idoneo` does not depend on it.
 * 68.º n.º 12: "emitidos há mais de três meses" is read as: a document is accepted on the day of presentation if the
   presentation is not after the day that closes the three months counted from issue.
-* 69.º n.º 5: "antecedência mínima de 30 dias" and "na falta de decisão dentro desse prazo": the notice is on time if
-  the start is not before the 30th day counted from the notice, which does not move, since the start
-  is not an act before the ASF; silence is tacit non-opposition once the period of the ASF, whose
-  end moves, is over.
+* 69.º n.º 5: "antecedência mínima de 30 dias" and "na falta de decisão dentro desse prazo": the
+  notice is on time if there are at least 30 counted days in `[notice, start)`, run back from the
+  start, where the day of the notice may be one of them and the day of the start may not; silence is
+  tacit non-opposition once the period of the ASF, whose end moves, is over.
 * 71.º n.º 3 d): the suspension ends when 30 days have run since the suspension without the procedure having been
   started (and notified). A procedure started in time keeps the suspension alive; no maximum is set.
 * 77.º n.º 6 c): "cinco anos consecutivos ou interpolados durante os sete anos que antecedem o pedido" is five years of
@@ -80,7 +80,8 @@ import Law.Civil.GeralObrigacoes
   currency spread the add-on jumps from 0 at 85 bp to 86 bp at 86 bp (a cliff, not an error).
 * `maioria_minima`: the majority of 70.º n.º 3 and 4 needs more than half, so half of an even body does not suffice.
 * `suspensao_sem_limite_com_procedimento`: 71.º n.º 3 has no end date for a suspension while a procedure is open.
-* `inicio_no_ultimo_dia`: with exactly 30 days' notice (69.º n.º 5) tacit non-opposition is not yet formed on the start day.
+* `inicio_ate_ao_trigesimo_dia`, `aviso_minimo_exemplo`: with the minimum notice of 69.º n.º 5 the
+  start day can come before the tacit non-opposition is formed.
 * `entrega_iff_prazo`, `prazo85_no_maximo_abril`: the filing deadline of 85.º is never later than 15
   April (15 June if consolidated) or the next working day.
 * `combinacao_simetrica`: 96.º n.º 7 and 98.º n.º 11 forbid the same combination (one definition, `combinacaoCAVAValida`).
@@ -227,23 +228,32 @@ def via69 (entidadeSupervisionadaPelaASF : Bool) : Via69 :=
 
 /-- Source: Lei 147/2015 [anexo] art. 69 n.º 5, art. 13 (vigor 1900-01-01). The notice is on time if
 given at least 30 days, in the days of the CPA, before the date planned for starting the new
-functions. -/
+functions: the 30th counted day from the day of the notice, which may be the first, comes before
+that date. -/
 def avisoAtempado (C : Cal) (comunicacao inicio : Date) : Bool :=
-  decide (addC C.biz comunicacao.toDays 30 ≤ inicio.toDays)
+  decide (addC C.biz (comunicacao.toDays - 1) 30 < inicio.toDays)
 
 /-- Source: Lei 147/2015 [anexo] art. 69 n.º 5, art. 13 (vigor 1900-01-01). On day `hoje` the ASF is
 deemed not to oppose: 30 days have passed since the notice and it had not decided within them. -/
 def naoOposicaoTacita (C : Cal) (comunicacao : Date) (decisao : Option Date) (hoje : Date) : Bool :=
   semAtoNoPrazo (fimDias C comunicacao 30) decisao hoje
 
-/-- With exactly 30 days' notice the tacit non-opposition is not yet formed on the day the functions
-start: the 30th day after the notice is still within the period in which the ASF may decide. -/
-theorem inicio_no_ultimo_dia (C : Cal) (c inicio : Date)
-    (h : inicio.toDays = addC C.biz c.toDays 30) : naoOposicaoTacita C c none inicio = false := by
+/-- If the functions start up to the 30th counted day after the notice, the tacit non-opposition is
+not yet formed on that day: the ASF may still decide. -/
+theorem inicio_ate_ao_trigesimo_dia (C : Cal) (c inicio : Date)
+    (h : inicio.toDays ≤ addC C.biz c.toDays 30) : naoOposicaoTacita C c none inicio = false := by
   have h1 : inicio.toDays ≤ fimDias C c 30 := by
-    simp only [fimDias, cpaEnd, Bool.false_eq_true, ↓reduceIte, h]
-    exact roll_ge _ _
+    simp only [fimDias, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+    exact Nat.le_trans h (roll_ge _ _)
   simp [naoOposicaoTacita, semAtoNoPrazo, Nat.not_lt.mpr h1]
+
+/-- The minimum notice leaves such a day: given on 2 March 2026, it is on time for a start on 14
+April and not on the 13th, and on the 14th there is no tacit non-opposition yet. -/
+theorem aviso_minimo_exemplo :
+    avisoAtempado pt ⟨2026, 3, 2⟩ ⟨2026, 4, 14⟩ = true ∧
+      avisoAtempado pt ⟨2026, 3, 2⟩ ⟨2026, 4, 13⟩ = false ∧
+      naoOposicaoTacita pt ⟨2026, 3, 2⟩ none ⟨2026, 4, 14⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 70.º: independence (majorities) -/
 
