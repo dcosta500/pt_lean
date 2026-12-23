@@ -150,10 +150,12 @@ count «após o decurso do prazo de dois anos» from full compliance with the la
 def convictionsRelevant (f : IdoneidadeFacts) (today : Date) : Bool :=
   f.lastSanctionCompliance.all fun d => decide (today ≤ addMonths d 24)
 
-/-- Source: Lei 41/2015 [decreto] art. 9 n.º 8 (vigor 1900-01-01). Criminal convictions count only
-if final «há menos de cinco anos» and (n.º 9) the person was not rehabilitated. -/
+/-- Source: Lei 41/2015 [decreto] art. 9 n.º 8, art. 52 (vigor 1900-01-01). Criminal convictions
+count only if already final, «há menos de cinco anos», and (n.º 9) the person was not
+rehabilitated. -/
 def criminalRelevant (f : IdoneidadeFacts) (today : Date) : Bool :=
-  f.prisonForListedCrime && decide (today < addMonths f.criminalFinal 60) && !f.rehabilitated
+  f.prisonForListedCrime && decide (f.criminalFinal ≤ today) &&
+    decide (today < addMonths f.criminalFinal 60) && !f.rehabilitated
 
 /-- Source: Lei 41/2015 [decreto] art. 9 n.º 3 (vigor 1900-01-01). The IMPIC may (n.ºs 3, 5, 6) declare lack of
 good standing: three wilful very serious convictions still relevant, or a relevant criminal conviction; it must
@@ -275,11 +277,11 @@ within the period of the guia and any coimas due are paid. -/
 def approvalEffective (approved feePaidInTime coimasPaid : Bool) : Bool :=
   approved && feePaidInTime && coimasPaid
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 10 (vigor 1900-01-01). After extinction for
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 10, art. 52 (vigor 1900-01-01). After extinction for
 non-payment, a new request made «antes de decorrido um ano» from the extinction carries an
 aggravated fee. -/
 def aggravatedFee (extinction newRequest : Date) : Bool :=
-  decide (newRequest ≤ addMonths extinction 12)
+  decide (extinction ≤ newRequest) && decide (newRequest ≤ addMonths extinction 12)
 
 /-- If the IMPIC stays silent after a correction request notified in time, and nothing is delivered,
 the decision period ends at the latest `10 + period + 20` days of the CPA after the presentation,
@@ -500,11 +502,12 @@ theorem advertencia_muito_grave_singular (n : Bool) :
 
 /-! ## Articles 36 and 38: interim measures and accessory sanctions -/
 
-/-- Source: Lei 41/2015 [decreto] art. 36 n.º 3 (vigor 1900-01-01). An interim suspension is in
-force until lifted (by the IMPIC president or a court), replaced by an interdiction sanction, or
-«pelo decurso do prazo de um ano» from the decision imposing it. -/
+/-- Source: Lei 41/2015 [decreto] art. 36 n.º 3, art. 52 (vigor 1900-01-01). An interim suspension
+is in force until lifted (by the IMPIC president or a court), replaced by an interdiction sanction,
+or «pelo decurso do prazo de um ano» from the decision imposing it. -/
 def interimInForce (imposed today : Date) (lifted interdictionApplied : Bool) : Bool :=
-  !lifted && !interdictionApplied && decide (today ≤ addMonths imposed 12)
+  !lifted && !interdictionApplied && decide (imposed ≤ today) &&
+    decide (today ≤ addMonths imposed 12)
 
 /-- Source: Lei 41/2015 [decreto] art. 38 n.º 1 (vigor 1900-01-01). Accessory sanctions are possible only with a coima
 for a very serious or serious infraction. -/
@@ -534,9 +537,10 @@ theorem art44_shares_total (b : Bool) : (art44Shares b).foldl (· + ·) 0 = 1000
 
 /-! ## Article 50: publication -/
 
-/-- Source: Lei 41/2015 [decreto] art. 50 n.º 1 g) (vigor 1900-01-01). The list has the titles
-cancelled «há menos de um ano». -/
-def cancelledListed (cancelled today : Date) : Bool := decide (today < addMonths cancelled 12)
+/-- Source: Lei 41/2015 [decreto] art. 50 n.º 1 g), art. 52 (vigor 1900-01-01). The list has the
+titles cancelled «há menos de um ano». -/
+def cancelledListed (cancelled today : Date) : Bool :=
+  decide (cancelled ≤ today) && decide (today < addMonths cancelled 12)
 
 /-- Source: Lei 41/2015 [decreto] art. 50 n.º 2 (vigor 1900-01-01). End of publication of a
 sanction: main sanctions two years from definitiveness (a); accessory sanctions and interim measures
