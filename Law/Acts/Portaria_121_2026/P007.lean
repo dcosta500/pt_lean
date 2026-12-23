@@ -322,10 +322,21 @@ the five years without prior authorization. -/
 def disposalBreach (lastPayment disposal : Date) (authorized : Bool) : Bool :=
   !authorized && decide (disposal ≤ retentionEnd lastPayment)
 
-/-- Source: Portaria 121/2026 [decreto] art. 18 n.º 2 h) (vigor 1900-01-01). Execution of hole-drilling, fertilization,
-pH correction and irrigation must be notified at least three business days in advance. -/
+/-- Execution of drilling, fertilisation, pH correction and irrigation must be notified at least
+three business days in advance: three from the day of the notice, which counts, to the eve of the
+execution («com uma antecedência mínima de três dias úteis»).
+
+Source: Portaria 121/2026 [decreto] art. 18 n.º 2 h) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
 def noticeOK (C : Cal) (noticeDay executionDay : Nat) : Bool :=
-  decide (addC C.biz noticeDay 3 ≤ executionDay)
+  decide (addC C.biz (noticeDay - 1) 3 < executionDay)
+
+/-- For an execution on Wednesday 18 March 2026, Sunday the 15th is too late and Friday the 13th is
+in time. -/
+example :
+    let execution := Date.toDays ⟨2026, 3, 18⟩
+    noticeOK pt (Date.toDays ⟨2026, 3, 15⟩) execution = false ∧
+    noticeOK pt (Date.toDays ⟨2026, 3, 13⟩) execution = true := by decide +kernel
 
 /-- Source: Portaria 121/2026 [decreto] art. 18 n.º 2 f) (vigor 1900-01-01). Non-interruption: successive payment
 requests (advances excluded) are never more than 90 consecutive days apart (day numbers, increasing). -/

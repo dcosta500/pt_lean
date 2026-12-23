@@ -20,10 +20,12 @@ Triaged: none.
 
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). Areas in ares (1 ha = 100 ares), lengths in centimetres.
-* Working-day deadlines (17, 18, 23, 19 n.º 2 h)) are counted with `Law.Prazos.cpaEnd` (CPA art. 87: start day
+* Working-day deadlines (17, 18, 23) are counted with `Law.Prazos.cpaEnd` (CPA art. 87: start day
   excluded, weekends and holidays skipped, end on a closed day moved forward) on day numbers (`Date.toDays`), for any
-  calendar `C`. "Dias seguidos" periods (19 n.º 2 f), 22 n.ºs 7-8) are plain calendar days. Month/year periods use
-  `Law.Prazos.addMonths` (CC 279 c)); "seis meses antes" uses the mirror `subMonths` defined here.
+  calendar `C`. The notice of 19 n.º 2 h) counts back from the execution, whose own day does not
+  count. "Dias seguidos" periods (19 n.º 2 f), 22 n.ºs 7-8) are plain calendar days. Month/year
+  periods use `Law.Prazos.addMonths` (CC 279 c)); "seis meses antes" uses the mirror `subMonths`
+  defined here.
 * 3 r): "execução física e financeira igual ou inferior a 50 %" is read as both executions ≤ 50 %.
 * 9 n.º 1 a)/b) are identical except for the cause recognised in iv); the agent is therefore only a label.
   The recognition of iv), the authorisation of vi) and the PGF of vii) each hold either at submission, or when
@@ -342,9 +344,21 @@ closure, or longer if national or State-aid law sets a longer period (`otherEnd`
 def mustRetain (closure : Date) (otherEnd : Option Date) (t : Date) : Bool :=
   decide (t < addMonths closure 36) || (match otherEnd with | some e => decide (t < e) | none => false)
 
-/-- Source: Portaria 125/2025 [decreto] art. 19 n.º 2 h) (vigor 2026-06-30). Execution of drilling, fertilisation,
-pH correction and irrigation must be notified at least three working days in advance. -/
-def noticeOk (C : Cal) (notice execution : Nat) : Bool := decide (addC C.biz notice 3 ≤ execution)
+/-- Execution of drilling, fertilisation, pH correction and irrigation must be notified at least
+three business days in advance: three from the day of the notice, which counts, to the eve of the
+execution («com uma antecedência mínima de três dias úteis»).
+
+Source: Portaria 125/2025 [decreto] art. 19 n.º 2 h) (vigor 2026-06-30); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
+def noticeOk (C : Cal) (notice execution : Nat) : Bool :=
+  decide (addC C.biz (notice - 1) 3 < execution)
+
+/-- For an execution on Wednesday 18 March 2026, Sunday the 15th is too late and Friday the 13th is
+in time. -/
+example :
+    let execution := Date.toDays ⟨2026, 3, 18⟩
+    noticeOk pt (Date.toDays ⟨2026, 3, 15⟩) execution = false ∧
+    noticeOk pt (Date.toDays ⟨2026, 3, 13⟩) execution = true := by decide +kernel
 
 /-! ## Art. 22 — payment requests -/
 

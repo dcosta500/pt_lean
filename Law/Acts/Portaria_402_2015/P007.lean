@@ -33,7 +33,8 @@ import Law.Prazos.Counting
   `Date.toDays` numbers. Plain "dias" (art. 10 n.º 2 d), 19 n.º 5) are read as calendar days, by contrast with the
   "dias úteis" used elsewhere in the same act (the CPA art. 87 c) reading would suspend them on weekends).
   Months and years are added with `Law.Prazos.addMonths` (CC 279 c)).
-* Art. 7 b) "até 10 dias úteis antes do termo": registration day `r` with `addC C.biz r 10 ≤ end`
+* Art. 7 b) "até 10 dias úteis antes do termo": 10 business days from the registration day `r`,
+  which counts, to the eve of the end of the period, that is `addC C.biz (r - 1) 10 < end`
   (`registration_floor`: at least 12 calendar days before the end, for every calendar).
 * Art. 17 n.º 2 does not say from when the 30 business days run; the start day (notification of the decision) is an
   input. "Motivo justificado não imputável ao beneficiário e aceite" is a `Bool`.
@@ -137,9 +138,20 @@ structure Operation where
 /-- Source: Portaria 402/2015 [decreto] art. 7 c) (vigor 2022-03-18). Latest end of the action plan. -/
 def planEndLimit : Date := ⟨2023, 6, 30⟩
 
-/-- Source: Portaria 402/2015 [decreto] art. 7 b) (vigor 2022-03-18). Registration "até 10 dias úteis antes do
-termo do período de apresentação de candidaturas". -/
-def registrationOk (C : Cal) (o : Operation) : Bool := decide (addC C.biz o.registrationDay 10 ≤ o.periodEnd)
+/-- Registration "até 10 dias úteis antes do termo do período de apresentação de candidaturas",
+counted back from the last day of the period, which does not count.
+
+Source: Portaria 402/2015 [decreto] art. 7 b) (vigor 2022-03-18); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
+def registrationOk (C : Cal) (o : Operation) : Bool :=
+  decide (addC C.biz (o.registrationDay - 1) 10 < o.periodEnd)
+
+/-- For a period that ends on Friday 27 March 2026, a registration on Sunday the 15th is too late
+and one on Friday the 13th is in time. -/
+example :
+    let registered := fun day : Date => registrationOk pt
+      ⟨true, day.toDays, Date.toDays ⟨2026, 3, 27⟩, ⟨2027, 3, 27⟩, true⟩
+    registered ⟨2026, 3, 15⟩ = false ∧ registered ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: Portaria 402/2015 [decreto] art. 7 a)–c) (vigor 2022-03-18). Eligibility of the operation. -/
 def operationEligible (C : Cal) (g : List Partner) (o : Operation) : Bool :=
@@ -149,8 +161,8 @@ def operationEligible (C : Cal) (g : List Partner) (o : Operation) : Bool :=
 theorem registration_floor (C : Cal) (o : Operation) (h : registrationOk C o = true) :
     o.registrationDay + 12 ≤ o.periodEnd := by
   simp [registrationOk] at h
-  have h1 := (bizW_bounds o.registrationDay 10 (by decide)).1
-  have h2 := addC_sub C.biz bizW (biz_sub_bizW C) o.registrationDay 10
+  have h1 := (bizW_bounds (o.registrationDay - 1) 10 (by decide)).1
+  have h2 := addC_sub C.biz bizW (biz_sub_bizW C) (o.registrationDay - 1) 10
   omega
 
 /-! ## Article 8 — preparatory expenses -/

@@ -26,7 +26,8 @@ Triaged: none.
 * «dias úteis» periods are counted with `Law.Prazos.cpaEnd C false` (business days, start day excluded, end moved to
   the next open day), parametric in the calendar `C`; «dias seguidos» are calendar days (`+ 90`); months and years use
   `Law.Prazos.addMonths` (corresponding day or last day of the month); «seis meses antes» uses the backward analogue
-  `subMonths` defined here. Day numbers are `Date.toDays`.
+  `subMonths` defined here. Day numbers are `Date.toDays`. The «antecedência» of 16 n.º 2 h) counts
+  back from the execution: the day of the notice counts, that of the execution does not.
 * 3 a): an element «com largura igual ou inferior a 20 m» keeps areas contiguous; confining areas have width 0.
 * 8 n.º 1 a): read as the net contiguous area of the operation (after excluding infrastructure-only areas, n.º 2) being
   at least 0,50 ha; how patches are aggregated is the caller's input. Judgement terms («coerência técnica», «bem
@@ -406,9 +407,21 @@ without prior authorisation. -/
 def disposalBreach (lastPayment disposal : Date) (priorAuthorisation : Bool) : Bool :=
   decide (disposal < lockInEnd lastPayment) && !priorAuthorisation
 
-/-- Source: Portaria 120/2026 [decreto] art. 16 n.º 2 h) (vigor 1900-01-01). Notice of execution of drilling, fertilisation,
-pH correction and irrigation at least three dias úteis in advance. -/
-def noticeInTime (C : Cal) (noticeDay executionDay : Nat) : Bool := decide (addC C.biz noticeDay 3 ≤ executionDay)
+/-- Execution of drilling, fertilisation, pH correction and irrigation must be notified at least
+three business days in advance: three from the day of the notice, which counts, to the eve of the
+execution («com uma antecedência mínima de três dias úteis»).
+
+Source: Portaria 120/2026 [decreto] art. 16 n.º 2 h) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
+def noticeInTime (C : Cal) (noticeDay executionDay : Nat) : Bool :=
+  decide (addC C.biz (noticeDay - 1) 3 < executionDay)
+
+/-- For an execution on Wednesday 18 March 2026, Sunday the 15th is too late and Friday the 13th is
+in time. -/
+example :
+    let execution := Date.toDays ⟨2026, 3, 18⟩
+    noticeInTime pt (Date.toDays ⟨2026, 3, 15⟩) execution = false ∧
+    noticeInTime pt (Date.toDays ⟨2026, 3, 13⟩) execution = true := by decide +kernel
 
 /-- Source: Portaria 120/2026 [decreto] art. 16 n.º 1 d) (vigor 1900-01-01). Documents kept for three years from
 closure (of the operation or of PEPAC, as applicable), or for a longer period set by national or State-aid law. -/
