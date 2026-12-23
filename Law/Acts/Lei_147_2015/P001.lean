@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Civil.GeralObrigacoes
 
 /-!
@@ -16,10 +17,22 @@ authorisation), 55.º (examination of the application).
 Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`. A period in months runs by calendar date (`addMonths`, Código Civil 279.º c)): the last day still
-  belongs to the period. Periods in days (30 days in 43.º n.º 8, 15 days in 46.º n.º 2) are counted in calendar days
-  from the day of the event (`addDays`); the text does not say they are working days. Weeks (16.º, 17.º) are 7 calendar
-  days. The transfer of a term that ends on a Sunday or holiday is not modelled.
+* Counting in the RJASR: [anexo] art. 13, «Salvo disposição especial, os prazos estabelecidos no
+  presente regime e respetiva regulamentação são contados nos termos do Código do Procedimento
+  Administrativo» (DL 4/2015 [anexo] art. 87). The day of the event is left out; the days of 43.º
+  n.º 8 (30) and 46.º n.º 2 (15) leave out Saturdays, Sundays and holidays (`fimDias`); an end on a
+  day the ASF is closed moves to the next working day (`fimDias`, `fimMeses`). `C` is any calendar.
+* The decree has no counting rule. The periods of 16.º, 20.º n.º 5, 26.º n.º 3 and 30.º n.º 2 are
+  for acts before the ASF, and adapt or complete the RJASR, so they are read as counted in the same
+  way. The alternative is the Código Civil, arts. 279 and 296: the same day, moved only when it is a
+  Sunday or a holiday, and not when it is a Saturday.
+* Weeks are 7 calendar days and months end on the corresponding date (`addMonths`, Código Civil
+  279.º c)). That this is so under the CPA, which only speaks of days and hours, is a reading.
+* Not moved, because no act before the ASF ends them: the publication of the report (17.º), the
+  change of the contracts of existing funds (29.º), the assessment of persons already performing
+  functions, which the undertaking makes (30.º n.º 3), and the periods in which a transitional rule
+  is in force (15.º, 17.º n.º 3, 18.º, 20.º to 22.º, 24.º, 25.º). The date of 22.º, 31 March 2022,
+  was a Thursday.
 * Assessments left to the ASF or to other authorities ("essencial à gestão sã e prudente", "progressos significativos",
   "suficientes") are Boolean inputs. A `pode...` definition says that the legal conditions of a power are met.
 * "Até 1 de janeiro de X" is read as including that day.
@@ -69,6 +82,7 @@ None.
 namespace Law.Acts.Lei_147_2015.P001
 open Law
 open Law.Civil.GeralObrigacoes (addMonths)
+open Law.Prazos (Cal cpaEnd roll pt)
 
 /-! ## Dates -/
 
@@ -80,6 +94,15 @@ def ate (t limite : Date) : Bool := decide (t ≤ limite)
 
 /-- `t` is before `limite`. -/
 def antes (t limite : Date) : Bool := decide (t < limite)
+
+/-- The date itself or, if the service is closed on it, the next working day (CPA 87 f)). -/
+def transferido (C : Cal) (t : Date) : Date := Date.ofDays (roll C.opn t.toDays)
+
+/-- Last day of a period of `n` days counted from `t` by the CPA. -/
+def fimDias (C : Cal) (t : Date) (n : Nat) : Date := Date.ofDays (cpaEnd C false t.toDays n)
+
+/-- Last day of a period of `k` months counted from `t`, for an act before a service. -/
+def fimMeses (C : Cal) (t : Date) (k : Nat) : Date := transferido C (addMonths t k)
 
 /-- The earlier of two dates. -/
 def minData (a b : Date) : Date := if a ≤ b then a else b
@@ -191,17 +214,23 @@ def semanasTrimestral (ano : Nat) : Option Nat :=
 level for participating undertakings, insurance holding companies and mixed financial holding companies. -/
 def prorrogacaoGrupo : Nat := 6
 
-/-- Source: Lei 147/2015 [decreto] art. 16 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). Last day to give the ASF the
-information of art. 81.º n.ºs 1 to 5 of the RJASR for a period that ends on `fim`, at the individual level or (with
-`grupo`) the group level; `none` outside the years covered. -/
-def limite16 (p : Periodicidade) (grupo : Bool) (fim : Date) : Option Date :=
+/-- The day on which the weeks of 16.º end, counted from `fim`; `none` outside the years covered. -/
+def fimSemanas16 (p : Periodicidade) (grupo : Bool) (fim : Date) : Option Date :=
   let semanas := match p with | .anual => semanasAnual fim.y | .trimestral => semanasTrimestral fim.y
   semanas.map fun s => fim.addDays (7 * (s + if grupo then prorrogacaoGrupo else 0))
 
-/-- Source: Lei 147/2015 [decreto] art. 17 n.º 1, n.º 2 (vigor 1900-01-01). Last day to publish the annual report on
-solvency and financial condition (art. 83.º RJASR) for the exercise that ends on `fim`, individually or at group level
-(six weeks more); the weeks are those of the annual information of 16.º. -/
-def limite17 (grupo : Bool) (fim : Date) : Option Date := limite16 .anual grupo fim
+/-- Source: Lei 147/2015 [decreto] art. 16 n.º 1, n.º 2, n.º 3; [anexo] art. 13 (vigor 1900-01-01).
+Last day to give the ASF the information of art. 81.º n.ºs 1 to 5 of the RJASR for a period that
+ends on `fim`, at the individual level or (with `grupo`) the group level; `none` outside the years
+covered. -/
+def limite16 (C : Cal) (p : Periodicidade) (grupo : Bool) (fim : Date) : Option Date :=
+  (fimSemanas16 p grupo fim).map (transferido C)
+
+/-- Source: Lei 147/2015 [decreto] art. 17 n.º 1, n.º 2 (vigor 1900-01-01). Last day to publish the
+annual report on solvency and financial condition (art. 83.º RJASR) for the exercise that ends on
+`fim`, individually or at group level (six weeks more); the weeks are those of the annual
+information of 16.º. -/
+def limite17 (grupo : Bool) (fim : Date) : Option Date := fimSemanas16 .anual grupo fim
 
 /-- Source: Lei 147/2015 [decreto] art. 17 n.º 3 (vigor 1900-01-01). Disclosure is complete on `dia` if the total solvency
 capital requirement is disclosed and the add-ons and specific parameters are either disclosed or the day is not after
@@ -212,7 +241,8 @@ def divulgacao17Completa (dia : Date) (totalDivulgado acrescimosDivulgados : Boo
 /-- The annual information for the exercise of 2019 is due on 2020-04-07, after the 2020-01-01 mentioned in n.º 1:
 that date cannot be a limit for the filing day. -/
 theorem prazo16_2019_depois_do_corte :
-    limite16 .anual false (dt 2019 12 31) = some (dt 2020 4 7) ∧ decide (dt 2020 1 1 < dt 2020 4 7) = true := by
+    limite16 pt .anual false (dt 2019 12 31) = some (dt 2020 4 7) ∧
+      decide (dt 2020 1 1 < dt 2020 4 7) = true := by
   decide +kernel
 
 /-! ## Decree, art. 18.º: transitional own funds -/
@@ -292,9 +322,9 @@ theorem media20_extremos (c s : Int) :
 with sufficient solvency margin on 2016-01-01 that does not meet the solvency capital requirement in the first year. -/
 def elegivel20n4 (margemSuficiente2016 cumpreSCRPrimeiroAno : Bool) : Bool := margemSuficiente2016 && !cumpreSCRPrimeiroAno
 
-/-- Source: Lei 147/2015 [decreto] art. 20 n.º 5 (vigor 1900-01-01). Quarterly progress report: next one due three months
-after the previous one. -/
-def proximoRelatorio20 (anterior : Date) : Date := addMonths anterior 3
+/-- Source: Lei 147/2015 [decreto] art. 20 n.º 5; [anexo] art. 13 (vigor 1900-01-01). Quarterly
+progress report to the ASF: next one due three months after the previous one. -/
+def proximoRelatorio20 (C : Cal) (anterior : Date) : Date := fimMeses C anterior 3
 
 /-- Source: Lei 147/2015 [decreto] art. 20 n.º 4, n.º 6 (vigor 1900-01-01). On day `t` the company is still given until
 2017-12-31: it is eligible, and no report has shown a lack of significant progress. -/
@@ -401,12 +431,14 @@ theorem aplicar_ambos_viola_requisitos (f d inc rel d2 : Bool) :
 applying 24.º or 25.º finds it would not meet the solvency capital requirement without them. -/
 def deveInformar26 (aplica24ou25 incumpririaSemRegime : Bool) : Bool := aplica24ou25 && incumpririaSemRegime
 
-/-- Source: Lei 147/2015 [decreto] art. 26 n.º 3 (vigor 1900-01-01). Last day to give the ASF the phasing-in plan: two
-months from the finding of non-compliance. -/
-def limitePlano26 (verificacao : Date) : Date := addMonths verificacao 2
+/-- Source: Lei 147/2015 [decreto] art. 26 n.º 3; [anexo] art. 13 (vigor 1900-01-01). Last day to
+give the ASF the phasing-in plan: two months from the finding of non-compliance. -/
+def limitePlano26 (C : Cal) (verificacao : Date) : Date := fimMeses C verificacao 2
 
-/-- Source: Lei 147/2015 [decreto] art. 26 n.º 3 (vigor 1900-01-01). The plan is filed on time. -/
-def planoTempestivo26 (verificacao entrega : Date) : Bool := ate entrega (limitePlano26 verificacao)
+/-- Source: Lei 147/2015 [decreto] art. 26 n.º 3; [anexo] art. 13 (vigor 1900-01-01). The plan is
+filed on time. -/
+def planoTempestivo26 (C : Cal) (verificacao entrega : Date) : Bool :=
+  ate entrega (limitePlano26 C verificacao)
 
 /-- Source: Lei 147/2015 [decreto] art. 26 n.º 6 (vigor 1900-01-01). The ASF must revoke the approval when the annual report
 shows that compliance at the end of the transitional period is not expected. -/
@@ -424,10 +456,11 @@ def limiteAdaptacao29 (entradaEmVigor : Date) : Date := addMonths entradaEmVigor
 the registration until the end of the mandate then running. -/
 def mantemRegisto30 (registadaNaData : Bool) (fimMandato t : Date) : Bool := registadaNaData && ate t fimMandato
 
-/-- Source: Lei 147/2015 [decreto] art. 30 n.º 2 (vigor 1900-01-01). Last day to ask for registration, for a person not
-registered but already performing functions subject to registration: two months after the publication of the regulatory
-norm of art. 43.º n.º 12 RJASR. -/
-def limitePedidoRegisto30 (publicacaoNorma : Date) : Date := addMonths publicacaoNorma 2
+/-- Source: Lei 147/2015 [decreto] art. 30 n.º 2; [anexo] art. 13 (vigor 1900-01-01). Last day to
+ask the ASF for registration, for a person not registered but already performing functions subject
+to registration: two months after the publication of the regulatory norm of art. 43.º n.º 12
+RJASR. -/
+def limitePedidoRegisto30 (C : Cal) (publicacaoNorma : Date) : Date := fimMeses C publicacaoNorma 2
 
 /-- Source: Lei 147/2015 [decreto] art. 30 n.º 3 (vigor 1900-01-01). Last day for the assessment of qualification and
 fitness of persons already performing functions: three months after the effective date. -/
@@ -508,17 +541,19 @@ not to one whose compulsory cover or minimum capital cannot be determined. -/
 def abrangido39 (obrigatorio modalidadeAlternativa usadoComoCaucao coberturaIndeterminavel : Bool) : Bool :=
   (obrigatorio || (modalidadeAlternativa && !usadoComoCaucao)) && !coberturaIndeterminavel
 
-/-- Source: Lei 147/2015 [anexo] art. 39 n.º 2 (vigor 1900-01-01). Last day to communicate the general and special terms
-to the ASF: one month from the start of marketing, from the effect of the change, or from the supervening legal change. -/
-def limiteComunicacao39 (gatilho : Date) : Date := addMonths gatilho 1
+/-- Source: Lei 147/2015 [anexo] art. 39 n.º 2, art. 13 (vigor 1900-01-01). Last day to communicate
+the general and special terms to the ASF: one month from the start of marketing, from the effect of
+the change, or from the supervening legal change. -/
+def limiteComunicacao39 (C : Cal) (gatilho : Date) : Date := fimMeses C gatilho 1
 
-/-- Source: Lei 147/2015 [anexo] art. 39 n.º 2 (vigor 1900-01-01). The communication is on time (before the event or within
-the month after it). -/
-def comunicacaoTempestiva39 (gatilho comunicacao : Date) : Bool := ate comunicacao (limiteComunicacao39 gatilho)
+/-- Source: Lei 147/2015 [anexo] art. 39 n.º 2, art. 13 (vigor 1900-01-01). The communication is on
+time (before the event or within the month after it). -/
+def comunicacaoTempestiva39 (C : Cal) (gatilho comunicacao : Date) : Bool :=
+  ate comunicacao (limiteComunicacao39 C gatilho)
 
-/-- Source: Lei 147/2015 [anexo] art. 39 n.º 3 (vigor 1900-01-01). Last day for the ASF to check legal conformity: three
-months from the communication. -/
-def limiteVerificacao39 (comunicacao : Date) : Date := addMonths comunicacao 3
+/-- Source: Lei 147/2015 [anexo] art. 39 n.º 3, art. 13 (vigor 1900-01-01). Last day for the ASF to
+check legal conformity: three months from the communication. -/
+def limiteVerificacao39 (C : Cal) (comunicacao : Date) : Date := fimMeses C comunicacao 3
 
 /-- Source: Lei 147/2015 [anexo] art. 39 n.º 4 (vigor 1900-01-01). The terms are published on the ASF website once their
 legal conformity is recognised. -/
@@ -549,15 +584,18 @@ cure deficiencies in a reasonable period, did not do so by the day set. -/
 def recusaPorInsuficiencia43 (insuficiente : Bool) (prazoFixado : Date) (supriuEm : Option Date) : Bool :=
   insuficiente && (match supriuEm with | some d => !ate d prazoFixado | none => true)
 
-/-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01). Day the 30 days end: counted from the receipt of the duly
-instructed application or, if more information was requested, from its receipt. -/
-def limiteTacito43 (rececaoInstruido : Date) (rececaoComplementar : Option Date) : Date :=
-  (match rececaoComplementar with | some c => c | none => rececaoInstruido).addDays 30
+/-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Day
+the 30 days end: counted from the receipt of the duly instructed application or, if more information
+was requested, from its receipt. -/
+def limiteTacito43 (C : Cal) (rececaoInstruido : Date) (rececaoComplementar : Option Date) : Date :=
+  fimDias C (rececaoComplementar.getD rececaoInstruido) 30
 
-/-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01). On day `hoje` the registration is deemed made: the ASF
-did not pronounce within the period and the period is over. -/
-def registoTacito43 (rececaoInstruido : Date) (rececaoComplementar : Option Date) (pronuncia : Option Date) (hoje : Date) : Bool :=
-  let lim := limiteTacito43 rececaoInstruido rececaoComplementar
+/-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). On
+day `hoje` the registration is deemed made: the ASF did not pronounce within the period and the
+period is over. -/
+def registoTacito43 (C : Cal) (rececaoInstruido : Date)
+    (rececaoComplementar pronuncia : Option Date) (hoje : Date) : Bool :=
+  let lim := limiteTacito43 C rececaoInstruido rececaoComplementar
   antes lim hoje && (match pronuncia with | some p => !ate p lim | none => true)
 
 /-- Source: Lei 147/2015 [anexo] art. 43 n.º 10 (vigor 2021-07-01). The definitive registration of the appointment with the
@@ -565,8 +603,8 @@ commercial registry depends on the registration with the ASF. -/
 def podeRegistoComercial43 (registoAsf outrosRequisitos : Bool) : Bool := registoAsf && outrosRequisitos
 
 /-- No tacit registration if the ASF pronounced within the period. -/
-theorem sem_tacito_se_pronunciou (r : Date) (c : Option Date) (p hoje : Date)
-    (h : ate p (limiteTacito43 r c) = true) : registoTacito43 r c (some p) hoje = false := by
+theorem sem_tacito_se_pronunciou (C : Cal) (r : Date) (c : Option Date) (p hoje : Date)
+    (h : ate p (limiteTacito43 C r c) = true) : registoTacito43 C r c (some p) hoje = false := by
   simp [registoTacito43, h]
 
 /-! ## RJASR, art. 44.º: refusal of registration -/
@@ -605,8 +643,10 @@ def podeRequerer46 : Requerente46 → Bool
   | .empresa => true
   | .terceiro => false
 
-/-- Source: Lei 147/2015 [anexo] art. 46 n.º 2 (vigor 1900-01-01). The request is made within 15 days after the agreement. -/
-def pedidoNoPrazo46 (celebracao pedido : Date) : Bool := ate pedido (celebracao.addDays 15)
+/-- Source: Lei 147/2015 [anexo] art. 46 n.º 2, art. 13 (vigor 1900-01-01). The request is made
+within 15 days after the agreement. -/
+def pedidoNoPrazo46 (C : Cal) (celebracao pedido : Date) : Bool :=
+  ate pedido (fimDias C celebracao 15)
 
 /-- Source: Lei 147/2015 [anexo] art. 46 n.º 1 (vigor 1900-01-01). A voting agreement between shareholders of an undertaking
 supervised by the ASF is effective only if registered. -/
@@ -662,24 +702,27 @@ theorem sem_capital_minimo_sem_concessao (m : Cents) (p : Pedido52) (b : Bool) (
 
 /-! ## RJASR, art. 55.º: examination of the application -/
 
-/-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01). Last day for the ASF to tell the applicants' representative
-of the irregularities: one month from the application. -/
-def limiteInformarIrregularidades55 (requerimento : Date) : Date := addMonths requerimento 1
+/-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Last
+day for the ASF to tell the applicants' representative of the irregularities: one month from the
+application. -/
+def limiteInformarIrregularidades55 (C : Cal) (requerimento : Date) : Date :=
+  fimMeses C requerimento 1
 
-/-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01). Last day to cure the irregularities: one month from the
-information. -/
-def limiteSuprir55 (informadoEm : Date) : Date := addMonths informadoEm 1
+/-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Last
+day to cure the irregularities: one month from the information. -/
+def limiteSuprir55 (C : Cal) (informadoEm : Date) : Date := fimMeses C informadoEm 1
 
-/-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01). The application lapses and is filed away: the ASF informed
-the applicants, the period to cure is over on `hoje`, and they did not cure by then. -/
-def caducou55 (informadoEm : Option Date) (supridoEm : Option Date) (hoje : Date) : Bool :=
-  match informadoEm with
-  | none => false
-  | some i => antes (limiteSuprir55 i) hoje && (match supridoEm with | some s => !ate s (limiteSuprir55 i) | none => true)
+/-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). The
+application lapses and is filed away: the ASF informed the applicants, the period to cure is over on
+`hoje`, and they did not cure by then. -/
+def caducou55 (C : Cal) (informadoEm supridoEm : Option Date) (hoje : Date) : Bool :=
+  informadoEm.any fun i =>
+    antes (limiteSuprir55 C i) hoje && !supridoEm.any fun s => ate s (limiteSuprir55 C i)
 
-/-- Source: Lei 147/2015 [anexo] art. 55 n.º 3 (vigor 2021-07-01). Last day for the ASF's decision on conformity: three
-months from the day the application is correctly and completely instructed. -/
-def limiteDecisao55 (instruidoEm : Date) : Date := addMonths instruidoEm 3
+/-- Source: Lei 147/2015 [anexo] art. 55 n.º 3 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Last
+day for the ASF's decision on conformity: three months from the day the application is correctly and
+completely instructed. -/
+def limiteDecisao55 (C : Cal) (instruidoEm : Date) : Date := fimMeses C instruidoEm 3
 
 /-- Source: Lei 147/2015 [anexo] art. 55 n.º 5 (vigor 2021-07-01). The ASF must consult the supervisory authority of the other
 Member State before authorising a subsidiary of, or an undertaking controlled by the same person as, an authorised insurer,
@@ -692,9 +735,9 @@ credit institutions, investment firms and fund managers authorised or registered
 def deveConsultarAutoridadeNacional55 (filialDeAutorizada filialDaMaeDeAutorizada controladaPelaMesmaPessoa : Bool) : Bool :=
   filialDeAutorizada || filialDaMaeDeAutorizada || controladaPelaMesmaPessoa
 
-/-- Source: Lei 147/2015 [anexo] art. 55 n.º 7 (vigor 2021-07-01). Last day for the Banco de Portugal or the CMVM to answer
-the consultation: two months from it. -/
-def limiteConsulta55 (consulta : Date) : Date := addMonths consulta 2
+/-- Source: Lei 147/2015 [anexo] art. 55 n.º 7 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). Last
+day for the Banco de Portugal or the CMVM to answer the consultation: two months from it. -/
+def limiteConsulta55 (C : Cal) (consulta : Date) : Date := fimMeses C consulta 2
 
 /-- Source: Lei 147/2015 [anexo] art. 55 n.º 9 (vigor 2021-07-01). The ASF notifies EIOPA and the host authority if it wishes
 to authorise an undertaking whose activity partly rests on services or establishment in another Member State and may
@@ -703,6 +746,12 @@ def deveNotificarEiopa55 (baseadoEmOutroEstado relevanteParaMercado pretendeAuto
   baseadoEmOutroEstado && relevanteParaMercado && pretendeAutorizar
 
 /-- Without prior information from the ASF the application cannot lapse. -/
-theorem sem_informacao_nao_caduca (s : Option Date) (h : Date) : caducou55 none s h = false := rfl
+theorem sem_informacao_nao_caduca (C : Cal) (s : Option Date) (h : Date) :
+    caducou55 C none s h = false := rfl
+
+/-- Applicants told of the irregularities on 27 November 2026: the month to cure ends on Sunday 27
+December, and they may still cure them on Monday. -/
+theorem suprir55_transferido : limiteSuprir55 pt (dt 2026 11 27) = dt 2026 12 28 := by
+  decide +kernel
 
 end Law.Acts.Lei_147_2015.P001

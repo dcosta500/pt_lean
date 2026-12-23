@@ -1,5 +1,7 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Civil.GeralObrigacoes
+import Law.Processo.Administrativo
 
 /-!
 # RJASR (Lei 147/2015, annex I): general representative, third-country branches, free provision of services, groups
@@ -14,9 +16,22 @@ reporting).
 Triaged: 252.º (definitions that are all anchored in other provisions and in the authorities' opinion).
 
 ## Modelling choices and readings
-* Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)): the last day still belongs to the period,
-  and "decorrido o prazo" is the day after it. Periods in days and weeks are calendar days (`Date.addDays`); the transfer
-  of a term that ends on a Sunday or holiday is not modelled. `Option Date` is `none` while the event has not happened.
+* Counting: [anexo] art. 13, «Salvo disposição especial, os prazos estabelecidos no presente regime
+  e respetiva regulamentação são contados nos termos do Código do Procedimento Administrativo» (DL
+  4/2015 [anexo] art. 87). The day of the event is left out; the days of 222.º n.º 6, 243.º a) and
+  296.º n.º 2 leave out Saturdays, Sundays and holidays; an end on a day the service is closed moves
+  to the next working day (`transferido`). `C` is any calendar.
+* Months end on the corresponding date (`addMonths`, Código Civil 279.º c)) and two weeks are 14
+  calendar days; that this is so under the CPA, which only speaks of days and hours, is a reading.
+  The last day still belongs to the period, and "decorrido o prazo" is the day after it. `Option
+  Date` is `none` while the event has not happened.
+* The end moves in the periods for an act of a supervisory authority or before one, including the
+  dates of 15 April and 15 June. For the periods of the colleges and of EIOPA (271.º, 276.º to
+  278.º, 284.º, 287.º, 293.º), whose authorities are not all Portuguese, that is a reading; the
+  alternative is that the end never moves.
+* The end does not move where no act before a service ends the period: replacing the general
+  representative (222.º n.º 6), restoring the own funds of a subsidiary (278.º n.ºs 1 and 8 a)), and
+  the frequency of the statements and of the reviews (225.º n.º 1 b), 284.º n.º 5, 296.º n.º 5).
 * Assessments left to the ASF or other authorities ("dúvidas fundadas", "desvio significativo", "resposta adequada",
   "circunstâncias excecionais") are Boolean inputs. A `pode...` definition says that the legal conditions of a power are
   met, not that it must be used.
@@ -51,8 +66,8 @@ Triaged: 252.º (definitions that are all anchored in other provisions and in th
   criteria of n.º 3 and has no effect when n.º 2 already designates the single competent authority.
 * 284.º n.º 5: "não mais de uma análise por ano" can be read as a calendar year or as any period of twelve months; both are
   defined (`revisaoPermitidaAnoCivil284`, `revisaoPermitida12Meses284`) and differ on a pair of dates.
-* 287.º n.º 6 and 293.º n.º 6: "no prazo de duas semanas" is read as 14 days from the request, attached to the "não tenha
-  seguimento" limb only (the other limbs have no period).
+* 287.º n.º 6 and 293.º n.º 6: "no prazo de duas semanas" is read as 14 calendar days from the
+  request, attached to the "não tenha seguimento" limb only (the other limbs have no period).
 * 292.º n.ºs 3 e 4: "sempre que todas as empresas ... beneficiem" is a universal condition over the group's undertakings;
   with no undertaking it holds vacuously.
 
@@ -63,11 +78,11 @@ drafting, not contradictions.
 
 ## Other properties
 * `acordo_antes_do_prazo_recuperacao`: in 278.º the four months to agree on the recovery plan end before the six months
-  to restore compliance.
+  to restore compliance, even when the end of the four months moves.
 * `piso_cresce`, `scr_consolidado_ge_piso`: the consolidated capital requirement is never below the sum of the minimum
   requirements, which grows with each subsidiary.
-* `prazo296_dia_de_corte`: the 15-day limit after the general meeting binds only up to 31 May; after that the
-  15 June limit does.
+* `prazo296_dia_de_corte`: the 15 days after the general meeting are days of the CPA, so in 2027
+  they bind only for a meeting up to 20 May; after that the 15 June limit does.
 * `revisao_ano_civil_vs_12_meses`: the two readings of 284.º n.º 5 differ on 31 December / 1 January.
 
 ## Left out
@@ -82,7 +97,10 @@ drafting, not contradictions.
 
 namespace Law.Acts.Lei_147_2015.P004
 open Law
-open Law.Civil.GeralObrigacoes (addMonths addMonths_strict)
+open Law.Civil.GeralObrigacoes
+  (addMonths addMonths_eq monthIndex monthIndex_addMonths WF wf_addMonths)
+open Law.Processo.Administrativo (F leapCount leapCount_succ toDays_F)
+open Law.Prazos (Cal addC cpaEnd roll pt)
 
 /-! ## Dates and periods -/
 
@@ -102,11 +120,19 @@ def periodicidade (k : Nat) : List Date → Bool
   | a :: b :: rest => ate (addMonths a k) b && periodicidade k (b :: rest)
   | _ => true
 
-/-- No follow-up within 14 days of the request: the answer came later than 14 days, or has not come and 14 days have gone. -/
-def semSeguimento14 (pedido : Date) (seguimento : Option Date) (hoje : Date) : Bool :=
-  match seguimento with
-  | some s => decide (Date.addDays pedido 14 < s)
-  | none => decide (Date.addDays pedido 14 < hoje)
+/-- The date itself or, if the service is closed on it, the next working day (CPA 87 f)). -/
+def transferido (C : Cal) (t : Date) : Date := Date.ofDays (roll C.opn t.toDays)
+
+/-- Last day of a period of `n` days counted from `t` by the CPA. -/
+def fimDias (C : Cal) (t : Date) (n : Nat) : Date := Date.ofDays (cpaEnd C false t.toDays n)
+
+/-- Last day of a period of `k` months counted from `t`, for an act of or before a service. -/
+def fimMeses (C : Cal) (t : Date) (k : Nat) : Date := transferido C (addMonths t k)
+
+/-- Source: Lei 147/2015 [anexo] art. 287 n.º 6, art. 13 (vigor 1900-01-01). No follow-up within two
+weeks of the request: the answer came later, or has not come and the two weeks have gone. -/
+def semSeguimento14 (C : Cal) (pedido : Date) (seguimento : Option Date) (hoje : Date) : Bool :=
+  decide (transferido C (pedido.addDays 14) < seguimento.getD hoje)
 
 /-! ## Art. 222.º: general representative -/
 
@@ -163,21 +189,28 @@ def poderesValidos222 (m : Mandatario222) (doMandatario doSubstituto : Poderes22
 representative is designated at the same time. -/
 def revogacaoPermitida222 (designaNovoSimultaneamente : Bool) : Bool := designaNovoSimultaneamente
 
-/-- Source: Lei 147/2015 [anexo] art. 222 n.º 6 (vigor 1900-01-01). Last day to regularise after the insolvency or the end of
-functions of the representative or of the person who represents it (15 days from the event). -/
-def prazoRegularizacao222 (ocorrencia : Date) : Date := Date.addDays ocorrencia 15
+/-- Source: Lei 147/2015 [anexo] art. 222 n.º 6, art. 13 (vigor 1900-01-01). Last day to regularise
+after the insolvency or the end of functions of the representative or of the person who represents
+it (15 days from the event). -/
+def prazoRegularizacao222 (C : Cal) (ocorrencia : Date) : Date :=
+  Date.ofDays (addC C.biz ocorrencia.toDays 15)
 
-/-- Source: Lei 147/2015 [anexo] art. 222 n.º 6 (vigor 1900-01-01). The situation was regularised within the 15 days. -/
-def regularizadoEmTempo222 (ocorrencia regularizacao : Date) : Bool := ate (prazoRegularizacao222 ocorrencia) regularizacao
+/-- Source: Lei 147/2015 [anexo] art. 222 n.º 6, art. 13 (vigor 1900-01-01). The situation was
+regularised within the 15 days. -/
+def regularizadoEmTempo222 (C : Cal) (ocorrencia regularizacao : Date) : Bool :=
+  ate (prazoRegularizacao222 C ocorrencia) regularizacao
 
 /-! ## Art. 225.º: reporting of branches of third-country undertakings -/
 
-/-- Source: Lei 147/2015 [anexo] art. 225 n.º 2 (vigor 1900-01-01). Last day to send the annual accounts and other documents of
-the financial year `exercicio`: 15 April of the following year. -/
-def prazoAnual225 (exercicio : Nat) : Date := ⟨exercicio + 1, 4, 15⟩
+/-- Source: Lei 147/2015 [anexo] art. 225 n.º 2, art. 13 (vigor 1900-01-01). Last day to send the
+annual accounts and other documents of the financial year `exercicio`: 15 April of the following
+year, or the next working day. -/
+def prazoAnual225 (C : Cal) (exercicio : Nat) : Date := transferido C ⟨exercicio + 1, 4, 15⟩
 
-/-- Source: Lei 147/2015 [anexo] art. 225 n.º 2 (vigor 1900-01-01). The documents of the financial year were sent by 15 April. -/
-def entregaAnualEmTempo225 (exercicio : Nat) (entrega : Date) : Bool := ate (prazoAnual225 exercicio) entrega
+/-- Source: Lei 147/2015 [anexo] art. 225 n.º 2, art. 13 (vigor 1900-01-01). The documents of the
+financial year were sent on time. -/
+def entregaAnualEmTempo225 (C : Cal) (exercicio : Nat) (entrega : Date) : Bool :=
+  ate (prazoAnual225 C exercicio) entrega
 
 /-- Source: Lei 147/2015 [anexo] art. 225 n.º 1 b) (vigor 1900-01-01). The statement of financial position and the profit and
 loss account are drawn up at least every three months (the dates of successive statements, in order). -/
@@ -198,37 +231,40 @@ def exigeCertificacaoROC225 : Elemento225 → Bool
 
 /-! ## Arts. 229.º, 233.º n.º 4: opinions that become favourable by silence -/
 
-/-- Source: Lei 147/2015 [anexo] art. 229 (vigor 1900-01-01). The opinion or agreement of an authority consulted on a portfolio
-transfer: its answer `(date, favourable)` counts if it came within `meses` months of receipt of the request (three in 229.º
-and 233.º n.º 4); once the period has gone without answer, the opinion is taken as favourable; `none` while it is open. -/
-def parecerEfetivo (meses : Nat) (rececao : Date) (resposta : Option (Date × Bool)) (hoje : Date) : Option Bool :=
-  let fim := addMonths rececao meses
+/-- Source: Lei 147/2015 [anexo] art. 229, art. 13 (vigor 1900-01-01). The opinion or agreement of
+an authority consulted on a portfolio transfer: its answer `(date, favourable)` counts if it came
+within `meses` months of receipt of the request; once the period has gone without answer, the
+opinion is taken as favourable; `none` while it is open. -/
+def parecerEfetivo (C : Cal) (meses : Nat) (rececao : Date) (resposta : Option (Date × Bool))
+    (hoje : Date) : Option Bool :=
+  let fim := fimMeses C rececao meses
   match resposta with
   | some (d, fav) => if ate fim d && ate hoje d then some fav else if decide (fim < hoje) then some true else none
   | none => if decide (fim < hoje) then some true else none
 
-/-- Source: Lei 147/2015 [anexo] art. 229 (vigor 1900-01-01). The opinion or agreement of an authority consulted on a
-portfolio transfer, with the period of three months. -/
-def parecerTransferencia229 (rececao : Date) (resposta : Option (Date × Bool)) (hoje : Date) : Option Bool :=
-  parecerEfetivo 3 rececao resposta hoje
+/-- Source: Lei 147/2015 [anexo] art. 229, art. 13 (vigor 1900-01-01). The opinion or agreement of
+an authority consulted on a portfolio transfer, with the period of three months. -/
+def parecerTransferencia229 (C : Cal) (rececao : Date) (resposta : Option (Date × Bool))
+    (hoje : Date) : Option Bool :=
+  parecerEfetivo C 3 rececao resposta hoje
 
 /-- Once the period is over there is always an opinion: no consulted authority can keep the transfer pending by silence. -/
-theorem parecer_tacito (m : Nat) (rec hoje : Date) (r : Option (Date × Bool)) (h : addMonths rec m < hoje) :
-    (parecerEfetivo m rec r hoje).isSome = true := by
+theorem parecer_tacito (C : Cal) (m : Nat) (rec hoje : Date) (r : Option (Date × Bool))
+    (h : fimMeses C rec m < hoje) : (parecerEfetivo C m rec r hoje).isSome = true := by
   unfold parecerEfetivo
   cases r with
   | none => simp [h]
   | some p =>
     obtain ⟨d, f⟩ := p
-    by_cases hc : (ate (addMonths rec m) d && ate hoje d) = true
+    by_cases hc : (ate (fimMeses C rec m) d && ate hoje d) = true
     · simp [hc]
     · simp [hc, h]
 
 /-- An answer after the period, even a negative one, leaves the tacit favourable opinion. -/
-theorem resposta_tardia_ignorada (m : Nat) (rec hoje d : Date) (f : Bool)
-    (hd : addMonths rec m < d) (h : addMonths rec m < hoje) :
-    parecerEfetivo m rec (some (d, f)) hoje = some true := by
-  have hn : ate (addMonths rec m) d = false := by
+theorem resposta_tardia_ignorada (C : Cal) (m : Nat) (rec hoje d : Date) (f : Bool)
+    (hd : fimMeses C rec m < d) (h : fimMeses C rec m < hoje) :
+    parecerEfetivo C m rec (some (d, f)) hoje = some true := by
+  have hn : ate (fimMeses C rec m) d = false := by
     simp only [ate, decide_eq_false_iff_not, le_iff_key, lt_iff_key] at *
     omega
   simp [parecerEfetivo, hn, h]
@@ -266,10 +302,12 @@ def instruido233 (r : Requerimento233) : Bool :=
 conditions are met and the application is complete. -/
 def autorizavel233 (r : Requerimento233) : Bool := condicoes233 r && instruido233 r
 
-/-- Source: Lei 147/2015 [anexo] art. 233 n.º 4 (vigor 1900-01-01). The opinion of the Swiss authority on the programme of
-activities: three months from receipt, silence is a favourable opinion. -/
-def parecerSuica233 (rececao : Date) (resposta : Option (Date × Bool)) (hoje : Date) : Option Bool :=
-  parecerEfetivo 3 rececao resposta hoje
+/-- Source: Lei 147/2015 [anexo] art. 233 n.º 4, art. 13 (vigor 1900-01-01). The opinion of the
+Swiss authority on the programme of activities: three months from receipt, silence is a favourable
+opinion. -/
+def parecerSuica233 (C : Cal) (rececao : Date) (resposta : Option (Date × Bool))
+    (hoje : Date) : Option Bool :=
+  parecerEfetivo C 3 rececao resposta hoje
 
 /-- Source: Lei 147/2015 [anexo] art. 233 n.º 6 (vigor 1900-01-01). The ASF may decide to revoke the branch's authorisation
 only after consulting the Swiss authority. -/
@@ -277,9 +315,10 @@ def revogacaoRegular233 (consultouAutoridadeSuica : Bool) : Bool := consultouAut
 
 /-! ## Arts. 235.º, 236.º: communication to the host State, and refusal -/
 
-/-- Source: Lei 147/2015 [anexo] art. 235 n.º 1 (vigor 1900-01-01). Last day for the ASF to communicate (or to refuse): one month
-from the notification of the intention to operate in free provision of services. -/
-def prazo235 (notificacao : Date) : Date := addMonths notificacao 1
+/-- Source: Lei 147/2015 [anexo] art. 235 n.º 1, art. 13 (vigor 1900-01-01). Last day for the ASF to
+communicate (or to refuse): one month from the notification of the intention to operate in free
+provision of services. -/
+def prazo235 (C : Cal) (notificacao : Date) : Date := fimMeses C notificacao 1
 
 /-- The content of the communication of 235.º n.º 1. -/
 structure Comunicacao235 where
@@ -304,12 +343,16 @@ inductive Conduta235
   | recusou (data : Date) (fundamentada : Bool)
   | nada
 
-/-- Source: Lei 147/2015 [anexo] art. 236 n.º 2 (vigor 1900-01-01). Regular conduct of the ASF, judged once the month is over:
-without doubts, a complete communication within the month; with doubts, a notification of the refusal with reasons within
-the month. -/
-def condutaRegular235 (notificacao : Date) (duvidaGovernacao duvidaFinanceira : Bool) : Conduta235 → Bool
-  | .comunicou d c => !naoComunica236 duvidaGovernacao duvidaFinanceira && ate (prazo235 notificacao) d && comunicacaoCompleta235 c
-  | .recusou d f => naoComunica236 duvidaGovernacao duvidaFinanceira && ate (prazo235 notificacao) d && f
+/-- Source: Lei 147/2015 [anexo] art. 236 n.º 2, art. 13 (vigor 1900-01-01). Regular conduct of the
+ASF, judged once the month is over: without doubts, a complete communication within the month; with
+doubts, a notification of the refusal with reasons within the month. -/
+def condutaRegular235 (C : Cal) (notificacao : Date) (duvidaGovernacao duvidaFinanceira : Bool) :
+    Conduta235 → Bool
+  | .comunicou d c =>
+    !naoComunica236 duvidaGovernacao duvidaFinanceira && ate (prazo235 C notificacao) d &&
+      comunicacaoCompleta235 c
+  | .recusou d f =>
+    naoComunica236 duvidaGovernacao duvidaFinanceira && ate (prazo235 C notificacao) d && f
   | .nada => false
 
 /-! ## Art. 243.º: compulsory motor insurance in free provision of services -/
@@ -322,9 +365,10 @@ the Gabinete Português da Carta Verde, with the commitment to supply the data. 
 def declaracaoValida243 (redigidaEmPortugues membroGabinete compromissoDados : Bool) : Bool :=
   redigidaEmPortugues && membroGabinete && compromissoDados
 
-/-- Source: Lei 147/2015 [anexo] art. 243 a) (vigor 1900-01-01). The name of the insurer of a vehicle in an accident is given
-within 10 days of the request. -/
-def identificacaoEmTempo243 (pedido resposta : Date) : Bool := ate (Date.addDays pedido 10) resposta
+/-- Source: Lei 147/2015 [anexo] art. 243 a), art. 13 (vigor 1900-01-01). The name of the insurer of
+a vehicle in an accident is given to the competent body within 10 days of the request. -/
+def identificacaoEmTempo243 (C : Cal) (pedido resposta : Date) : Bool :=
+  ate (fimDias C pedido 10) resposta
 
 /-- Source: Lei 147/2015 [anexo] art. 243 (vigor 1900-01-01). An undertaking in the situation of the lead-in meets the article
 when it has the declaration, follows the rules on aggravated risks and ensures that claimants are not worse off. -/
@@ -391,22 +435,24 @@ inductive Decisor
   | supervisorDoGrupo
   deriving DecidableEq, Repr
 
-/-- Source: Lei 147/2015 [anexo] art. 271 n.ºs 3, 5, 6, 7, 11 (vigor 2021-07-01). Who decides after `meses` months (six in 271.º,
-three in 276.º and 284.º): the joint decision if taken within the period; otherwise EIOPA, if the matter was referred within
-the period and EIOPA decided within one month after it; otherwise the group supervisor (or, in 284.º, the authority of
-n.º 3), once the period, or EIOPA's month, is over. `none` while this is open. -/
-def decisor (meses : Nat) (p : Processo) (hoje : Date) : Option Decisor :=
-  let fim := addMonths p.recepcao meses
-  let fimEIOPA := addMonths fim 1
+/-- Source: Lei 147/2015 [anexo] art. 271 n.ºs 3, 5, 6, 7, 11 (vigor 2021-07-01), art. 13 (vigor
+1900-01-01). Who decides after `meses` months (three in 276.º, 284.º): the joint decision taken in
+the period; else EIOPA, if the matter was referred in it and decided in the month after; else the
+group supervisor (284.º: the authority of n.º 3), once the period or EIOPA's month is over. `none`
+while open. -/
+def decisor (C : Cal) (meses : Nat) (p : Processo) (hoje : Date) : Option Decisor :=
+  let fim := fimMeses C p.recepcao meses
+  let fimEIOPA := fimMeses C fim 1
   if dentro fim p.conjunta then some .conjunta
   else if dentro fim p.remessa then
     if dentro fimEIOPA p.decisaoEIOPA then some .eiopa
     else if decide (fimEIOPA < hoje) then some .supervisorDoGrupo else none
   else if decide (fim < hoje) then some .supervisorDoGrupo else none
 
-/-- Source: Lei 147/2015 [anexo] art. 271 n.º 3 (vigor 2021-07-01). The decision on a group internal model, six months from the
-receipt of the complete application by the group supervisor. -/
-def decisor271 (p : Processo) (hoje : Date) : Option Decisor := decisor 6 p hoje
+/-- Source: Lei 147/2015 [anexo] art. 271 n.º 3 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). The
+decision on a group internal model, six months from the receipt of the complete application by the
+group supervisor. -/
+def decisor271 (C : Cal) (p : Processo) (hoje : Date) : Option Decisor := decisor C 6 p hoje
 
 /-- Latest of a list of dates. -/
 def ultimaData (d : Date) (ds : List Date) : Date := ds.foldl (fun a b => if a < b then b else a) d
@@ -428,25 +474,27 @@ theorem ultimaData_ge (ds : List Date) : ∀ d : Date, d ≤ ultimaData d ds := 
 at the receipt of the complete request by every authority of the college: the latest receipt. -/
 def recepcaoCompleta276 (primeira : Date) (outras : List Date) : Date := ultimaData primeira outras
 
-/-- Source: Lei 147/2015 [anexo] art. 276 n.ºs 2, 3, 4, 6, 9 (vigor 2021-07-01). Who decides on a subsidiary's request: three
-months from the latest receipt, then EIOPA or the group supervisor as in `decisor`. -/
-def decisor276 (primeira : Date) (outras : List Date) (conjunta remessa decisaoEIOPA : Option Date) (hoje : Date) :
-    Option Decisor :=
-  decisor 3 ⟨recepcaoCompleta276 primeira outras, conjunta, remessa, decisaoEIOPA⟩ hoje
+/-- Source: Lei 147/2015 [anexo] art. 276 n.ºs 2, 3, 4, 6, 9 (vigor 2021-07-01), art. 13 (vigor
+1900-01-01). Who decides on a subsidiary's request: three months from the latest receipt, then EIOPA
+or the group supervisor as in `decisor`. -/
+def decisor276 (C : Cal) (primeira : Date) (outras : List Date)
+    (conjunta remessa decisaoEIOPA : Option Date) (hoje : Date) : Option Decisor :=
+  decisor C 3 ⟨recepcaoCompleta276 primeira outras, conjunta, remessa, decisaoEIOPA⟩ hoje
 
 /-- Once the period and EIOPA's month are over somebody has decided. -/
-theorem decisor_determinado (m : Nat) (p : Processo) (hoje : Date)
-    (h1 : addMonths p.recepcao m < hoje) (h2 : addMonths (addMonths p.recepcao m) 1 < hoje) :
-    (decisor m p hoje).isSome = true := by
+theorem decisor_determinado (C : Cal) (m : Nat) (p : Processo) (hoje : Date)
+    (h1 : fimMeses C p.recepcao m < hoje) (h2 : fimMeses C (fimMeses C p.recepcao m) 1 < hoje) :
+    (decisor C m p hoje).isSome = true := by
   unfold decisor
   dsimp only
   repeat' split
   all_goals simp_all
 
 /-- A joint decision after the period is not a joint decision for the article. -/
-theorem conjunta_tardia_nao_conta (m : Nat) (p : Processo) (hoje d : Date) (hd : p.conjunta = some d)
-    (hl : addMonths p.recepcao m < d) : decisor m p hoje ≠ some .conjunta := by
-  have hn : dentro (addMonths p.recepcao m) p.conjunta = false := by
+theorem conjunta_tardia_nao_conta (C : Cal) (m : Nat) (p : Processo) (hoje d : Date)
+    (hd : p.conjunta = some d) (hl : fimMeses C p.recepcao m < d) :
+    decisor C m p hoje ≠ some .conjunta := by
+  have hn : dentro (fimMeses C p.recepcao m) p.conjunta = false := by
     simp only [dentro, ate, hd, decide_eq_false_iff_not, le_iff_key, lt_iff_key] at *
     omega
   unfold decisor
@@ -455,8 +503,9 @@ theorem conjunta_tardia_nao_conta (m : Nat) (p : Processo) (hoje d : Date) (hd :
   all_goals simp_all
 
 /-- Without a joint decision, a referral and EIOPA's decision on time, the supervisor decides when the period is over. -/
-theorem sem_remessa_decide_supervisor (m : Nat) (p : Processo) (hoje : Date) (hc : p.conjunta = none) (hr : p.remessa = none)
-    (h : addMonths p.recepcao m < hoje) : decisor m p hoje = some .supervisorDoGrupo := by
+theorem sem_remessa_decide_supervisor (C : Cal) (m : Nat) (p : Processo) (hoje : Date)
+    (hc : p.conjunta = none) (hr : p.remessa = none) (h : fimMeses C p.recepcao m < hoje) :
+    decisor C m p hoje = some .supervisorDoGrupo := by
   simp [decisor, dentro, hc, hr, h]
 
 /-- Source: Lei 147/2015 [anexo] art. 271 n.º 13 (vigor 2021-07-01). An authority may impose an add-on to the solvency capital
@@ -504,14 +553,16 @@ def podeProporParametros277 (d : Desvio277) : Bool := base277 d && d.circunstanc
 circumstances and in the cases of 29.º, the authority may propose an add-on. -/
 def podeProporAcrescimoFormula277 (d : Desvio277) : Bool := base277 d && d.circunstanciaExcecional && d.casoArt29
 
-/-- Source: Lei 147/2015 [anexo] art. 277 n.º 6 (vigor 1900-01-01). The dispute between the authority and the group supervisor may
-go to EIOPA within one month of the presentation of the proposals, and only if no agreement of the college has been reached. -/
-def podeSubmeterEIOPA277 (desacordo acordoObtido : Bool) (propostas submissao : Date) : Bool :=
-  desacordo && !acordoObtido && ate (addMonths propostas 1) submissao
+/-- Source: Lei 147/2015 [anexo] art. 277 n.º 6, art. 13 (vigor 1900-01-01). The dispute between the
+authority and the group supervisor may go to EIOPA within one month of the presentation of the
+proposals, and only if no agreement of the college has been reached. -/
+def podeSubmeterEIOPA277 (C : Cal) (desacordo acordoObtido : Bool)
+    (propostas submissao : Date) : Bool :=
+  desacordo && !acordoObtido && ate (fimMeses C propostas 1) submissao
 
-/-- Source: Lei 147/2015 [anexo] art. 277 n.º 7 (vigor 1900-01-01). EIOPA's decision, to which the authority conforms, is expected
-within one month of the referral. -/
-def prazoEIOPA277 (submissao : Date) : Date := addMonths submissao 1
+/-- Source: Lei 147/2015 [anexo] art. 277 n.º 7, art. 13 (vigor 1900-01-01). EIOPA's decision, to
+which the authority conforms, is expected within one month of the referral. -/
+def prazoEIOPA277 (C : Cal) (submissao : Date) : Date := fimMeses C submissao 1
 
 /-! ## Art. 278.º: non-compliance by subsidiaries -/
 
@@ -519,38 +570,83 @@ def prazoEIOPA277 (submissao : Date) : Date := addMonths submissao 1
 after a breach of the solvency capital requirement: six months from the finding. -/
 def prazoRecuperacao278 (constatacao : Date) : Date := addMonths constatacao 6
 
-/-- Source: Lei 147/2015 [anexo] art. 278 n.º 2 (vigor 1900-01-01). Last day of the college's effort to agree on the recovery plan:
-four months from the finding. -/
-def prazoAcordoPlano278 (constatacao : Date) : Date := addMonths constatacao 4
+/-- The day number of `prazoAcordoPlano278`. -/
+def diaAcordoPlano278 (C : Cal) (constatacao : Date) : Nat :=
+  roll C.opn (addMonths constatacao 4).toDays
+
+/-- Source: Lei 147/2015 [anexo] art. 278 n.º 2, art. 13 (vigor 1900-01-01). Last day of the
+college's effort to agree on the recovery plan: four months from the finding. -/
+def prazoAcordoPlano278 (C : Cal) (constatacao : Date) : Date :=
+  Date.ofDays (diaAcordoPlano278 C constatacao)
 
 /-- Source: Lei 147/2015 [anexo] art. 278 n.º 8 a) (vigor 1900-01-01). Last day to restore the eligible own funds under the short-term
 finance plan after a breach of the minimum capital requirement: three months from the finding. -/
 def prazoFinanciamento278 (constatacao : Date) : Date := addMonths constatacao 3
 
-/-- Source: Lei 147/2015 [anexo] art. 278 n.º 6 (vigor 1900-01-01). Last day of the college's effort to agree on measures against a
-deterioration of financial conditions: one month from the notification. -/
-def prazoAcordoMedidas278 (notificacao : Date) : Date := addMonths notificacao 1
+/-- Source: Lei 147/2015 [anexo] art. 278 n.º 6, art. 13 (vigor 1900-01-01). Last day of the
+college's effort to agree on measures against a deterioration of financial conditions: one month
+from the notification. -/
+def prazoAcordoMedidas278 (C : Cal) (notificacao : Date) : Date := fimMeses C notificacao 1
 
 /-- What the dispute is about. -/
 inductive Objeto278
   | planoRecuperacao (constatacao : Date)
   | medidas (notificacao : Date) (emergencia : Bool)
 
-/-- Source: Lei 147/2015 [anexo] art. 278 n.ºs 9, 11 (vigor 1900-01-01). The authority or the group supervisor may refer a disagreement
-on the plan or on the measures to EIOPA, within the period of agreement (four months, one month), if no agreement was
-reached and, for measures, it is not an emergency. -/
-def podeSubmeterEIOPA278 (o : Objeto278) (desacordo acordoObtido : Bool) (submissao : Date) : Bool :=
+/-- Source: Lei 147/2015 [anexo] art. 278 n.ºs 9, 11, art. 13 (vigor 1900-01-01). The authority or
+the group supervisor may refer a disagreement on the plan or on the measures to EIOPA, within the
+period of agreement (four months, one month), if no agreement was reached and, for measures, it is
+not an emergency. -/
+def podeSubmeterEIOPA278 (C : Cal) (o : Objeto278) (desacordo acordoObtido : Bool)
+    (submissao : Date) : Bool :=
   desacordo && !acordoObtido &&
     match o with
-    | .planoRecuperacao c => ate (prazoAcordoPlano278 c) submissao
-    | .medidas n emerg => !emerg && ate (prazoAcordoMedidas278 n) submissao
+    | .planoRecuperacao c => ate (prazoAcordoPlano278 C c) submissao
+    | .medidas n emerg => !emerg && ate (prazoAcordoMedidas278 C n) submissao
 
-/-- Source: Lei 147/2015 [anexo] art. 278 n.º 10 (vigor 1900-01-01). EIOPA decides within one month of the request. -/
-def prazoEIOPA278 (pedido : Date) : Date := addMonths pedido 1
+/-- Source: Lei 147/2015 [anexo] art. 278 n.º 10, art. 13 (vigor 1900-01-01). EIOPA decides within
+one month of the request. -/
+def prazoEIOPA278 (C : Cal) (pedido : Date) : Date := fimMeses C pedido 1
 
-/-- The four months to agree on the recovery plan end before the six months to restore compliance. -/
-theorem acordo_antes_do_prazo_recuperacao (c : Date) : prazoAcordoPlano278 c < prazoRecuperacao278 c :=
-  addMonths_strict c (by decide)
+/-- A calendar month has at least 28 days (`F` numbers the first day of each month). -/
+theorem F_succ (S : Nat) : F S + 28 ≤ F (S + 1) := by
+  have l := leapCount_succ (S / 12)
+  unfold F
+  by_cases h : S % 12 = 11
+  · have hq : (S + 1) / 12 = S / 12 + 1 := by omega
+    have hr : (S + 1) % 12 = 0 := by omega
+    rw [hq, hr]
+    omega
+  · have hq : (S + 1) / 12 = S / 12 := by omega
+    have hr : (S + 1) % 12 = S % 12 + 1 := by omega
+    rw [hq, hr]
+    omega
+
+/-- Dates two calendar months apart have at least 26 days between them. -/
+theorem dias_entre_meses {a b : Date} (hy : 1 ≤ a.y) (ha : WF a) (hb : WF b)
+    (h : monthIndex b = monthIndex a + 2) : a.toDays + 26 ≤ b.toDays := by
+  obtain ⟨y, m, d⟩ := a
+  obtain ⟨y', m', d'⟩ := b
+  simp only [WF, monthIndex] at *
+  rw [toDays_F y m d hy ha.1 ha.2.1, toDays_F y' m' d' (by omega) hb.1 hb.2.1]
+  have h1 := F_succ (12 * y + m - 3)
+  have h2 := F_succ (12 * y + m - 3 + 1)
+  have e : 12 * y' + m' - 3 = 12 * y + m - 3 + 1 + 1 := by omega
+  rw [e]
+  omega
+
+/-- The four months to agree on the recovery plan end before the six months to restore compliance
+(day numbers), on a calendar where the authority is never closed for 26 days in a row. -/
+theorem acordo_antes_do_prazo_recuperacao (C : Cal) (hC : ∀ e, roll C.opn e ≤ e + 25) (c : Date)
+    (hy : 1 ≤ c.y) : diaAcordoPlano278 C c < (prazoRecuperacao278 c).toDays := by
+  have h1 : 1 ≤ (addMonths c 4).y := by
+    simp only [addMonths_eq, monthIndex]
+    omega
+  have h2 := dias_entre_meses h1 (wf_addMonths c 4) (wf_addMonths c 6) (by
+    simp only [monthIndex_addMonths])
+  have h3 := hC (addMonths c 4).toDays
+  unfold diaAcordoPlano278 prazoRecuperacao278
+  omega
 
 /-! ## Art. 284.º: group supervisor -/
 
@@ -591,14 +687,16 @@ def supervisorGrupo284 (autoridadeUnica : Option Nat) (e : Estrutura284) (derrog
   | some a => a
   | none => if derrogacaoValida then (derrogacao.getD (porCriterios284 e)) else porCriterios284 e
 
-/-- Source: Lei 147/2015 [anexo] art. 284 n.º 6 (vigor 2018-01-01). Last day of the effort to take a joint decision on the choice of
-the group supervisor: three months from the request for discussion. -/
-def prazoDecisaoConjunta284 (pedido : Date) : Date := addMonths pedido 3
+/-- Source: Lei 147/2015 [anexo] art. 284 n.º 6 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). Last
+day of the effort to take a joint decision on the choice of the group supervisor: three months from
+the request for discussion. -/
+def prazoDecisaoConjunta284 (C : Cal) (pedido : Date) : Date := fimMeses C pedido 3
 
-/-- Source: Lei 147/2015 [anexo] art. 284 n.ºs 6, 8, 9, 10, 13 (vigor 2018-01-01). Who settles the choice: the joint decision within
-three months, EIOPA's decision on referral within the period (conformed to by the joint decision), or, absent both, the authority
-of n.º 3 (`supervisorDoGrupo`). -/
-def decisor284 (p : Processo) (hoje : Date) : Option Decisor := decisor 3 p hoje
+/-- Source: Lei 147/2015 [anexo] art. 284 n.ºs 6, 8, 9, 10, 13 (vigor 2018-01-01), art. 13 (vigor
+1900-01-01). Who settles the choice: the joint decision within three months, EIOPA's decision on
+referral within the period (conformed to by the joint decision), or, absent both, the authority of
+n.º 3 (`supervisorDoGrupo`). -/
+def decisor284 (C : Cal) (p : Processo) (hoje : Date) : Option Decisor := decisor C 3 p hoje
 
 /-- Source: Lei 147/2015 [anexo] art. 284 n.º 5 (vigor 2018-01-01). A joint review of the criteria is allowed if none was held in the
 same calendar year (reading 1). -/
@@ -624,16 +722,19 @@ member undertaking, a significant breach of the group requirement, or other exce
 def deveConvocarReuniao287 (incumprimentoSignificativoSCR incumprimentoMCR incumprimentoSignificativoGrupo outrasCircunstancias : Bool) : Bool :=
   incumprimentoSignificativoSCR || incumprimentoMCR || incumprimentoSignificativoGrupo || outrasCircunstancias
 
-/-- Source: Lei 147/2015 [anexo] art. 287 n.º 6 (vigor 1900-01-01). An authority may refer the matter to EIOPA when relevant
-information was not communicated, or when a request for cooperation was rejected or had no follow-up within two weeks (14 days). -/
-def podeSubmeterEIOPA287 (naoComunicouInformacao pedidoRejeitado : Bool) (pedido : Date) (seguimento : Option Date) (hoje : Date) : Bool :=
-  naoComunicouInformacao || pedidoRejeitado || semSeguimento14 pedido seguimento hoje
+/-- Source: Lei 147/2015 [anexo] art. 287 n.º 6, art. 13 (vigor 1900-01-01). An authority may refer
+the matter to EIOPA when relevant information was not communicated, or when a request for
+cooperation was rejected or had no follow-up within two weeks. -/
+def podeSubmeterEIOPA287 (C : Cal) (naoComunicouInformacao pedidoRejeitado : Bool) (pedido : Date)
+    (seguimento : Option Date) (hoje : Date) : Bool :=
+  naoComunicouInformacao || pedidoRejeitado || semSeguimento14 C pedido seguimento hoje
 
-/-- A request answered on the 14th day has had follow-up; on the 15th it has not. -/
-theorem catorze_dias_exemplo :
-    semSeguimento14 ⟨2026, 3, 1⟩ (some ⟨2026, 3, 15⟩) ⟨2026, 4, 1⟩ = false ∧
-    semSeguimento14 ⟨2026, 3, 1⟩ (some ⟨2026, 3, 16⟩) ⟨2026, 4, 1⟩ = true := by
-  decide
+/-- The two weeks from Sunday 1 March 2026 end on Sunday 15 March: an answer on Monday is still a
+follow-up in time, one on Tuesday is not. -/
+theorem duas_semanas_exemplo :
+    semSeguimento14 pt ⟨2026, 3, 1⟩ (some ⟨2026, 3, 16⟩) ⟨2026, 4, 1⟩ = false ∧
+    semSeguimento14 pt ⟨2026, 3, 1⟩ (some ⟨2026, 3, 17⟩) ⟨2026, 4, 1⟩ = true := by
+  decide +kernel
 
 /-! ## Arts. 292.º, 293.º: access to and verification of information -/
 
@@ -662,34 +763,43 @@ part). -/
 def via293 (empresaEmTerritorioPortugues : Bool) : Via293 :=
   if empresaEmTerritorioPortugues then .diretaOuMandatados else .solicitarAutoridadeOutroEstado
 
-/-- Source: Lei 147/2015 [anexo] art. 293 n.º 6 (vigor 1900-01-01). A dispute may be referred to EIOPA when the request for a
-verification had no follow-up in two weeks, or when an authority is prevented from taking part. -/
-def podeSubmeterEIOPA293 (pedido : Date) (seguimento : Option Date) (hoje : Date) (impedidaDeParticipar : Bool) : Bool :=
-  semSeguimento14 pedido seguimento hoje || impedidaDeParticipar
+/-- Source: Lei 147/2015 [anexo] art. 293 n.º 6, art. 13 (vigor 1900-01-01). A dispute may be
+referred to EIOPA when the request for a verification had no follow-up in two weeks, or when an
+authority is prevented from taking part. -/
+def podeSubmeterEIOPA293 (C : Cal) (pedido : Date) (seguimento : Option Date) (hoje : Date)
+    (impedidaDeParticipar : Bool) : Bool :=
+  semSeguimento14 C pedido seguimento hoje || impedidaDeParticipar
 
 /-! ## Art. 296.º: reporting of the group's accounts -/
 
-/-- Source: Lei 147/2015 [anexo] art. 296 n.º 3 (vigor 2018-01-01). Last day, whether or not the accounts have been approved:
-15 June of the year after the financial year `exercicio`. -/
-def limite15Junho296 (exercicio : Nat) : Date := ⟨exercicio + 1, 6, 15⟩
+/-- Source: Lei 147/2015 [anexo] art. 296 n.º 3 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). Last
+day, whether or not the accounts have been approved: 15 June of the year after the financial year
+`exercicio`, or the next working day. -/
+def limite15Junho296 (C : Cal) (exercicio : Nat) : Date := transferido C ⟨exercicio + 1, 6, 15⟩
 
-/-- Source: Lei 147/2015 [anexo] art. 296 n.ºs 2, 3 (vigor 2018-01-01). Last day to send the consolidated accounts: 15 days after
-the annual general meeting that approves them, but never after 15 June. -/
-def prazo296 (exercicio : Nat) (assembleia : Option Date) : Date :=
+/-- Source: Lei 147/2015 [anexo] art. 296 n.ºs 2, 3 (vigor 2018-01-01), art. 13 (vigor 1900-01-01).
+Last day to send the consolidated accounts: 15 days after the annual general meeting that approves
+them, but never after the day of n.º 3. -/
+def prazo296 (C : Cal) (exercicio : Nat) (assembleia : Option Date) : Date :=
   match assembleia with
-  | some a => if decide (Date.addDays a 15 < limite15Junho296 exercicio) then Date.addDays a 15 else limite15Junho296 exercicio
-  | none => limite15Junho296 exercicio
+  | some a =>
+    if decide (fimDias C a 15 < limite15Junho296 C exercicio) then fimDias C a 15
+    else limite15Junho296 C exercicio
+  | none => limite15Junho296 C exercicio
 
-/-- Source: Lei 147/2015 [anexo] art. 296 n.ºs 2, 3 (vigor 2018-01-01). The consolidated accounts were sent by the last day. -/
-def entregaEmTempo296 (exercicio : Nat) (assembleia : Option Date) (entrega : Date) : Bool :=
-  ate (prazo296 exercicio assembleia) entrega
+/-- Source: Lei 147/2015 [anexo] art. 296 n.ºs 2, 3 (vigor 2018-01-01), art. 13 (vigor 1900-01-01).
+The consolidated accounts were sent by the last day. -/
+def entregaEmTempo296 (C : Cal) (exercicio : Nat) (assembleia : Option Date)
+    (entrega : Date) : Bool :=
+  ate (prazo296 C exercicio assembleia) entrega
 
 /-- Source: Lei 147/2015 [anexo] art. 296 n.º 5 (vigor 2018-01-01). The consolidated statement of financial position and profit and
 loss account are drawn up at least every six months (the dates, in order). -/
 def demonstracoesSemestrais296 (datas : List Date) : Bool := periodicidade 6 datas
 
-/-- The deadline never passes 15 June. -/
-theorem prazo296_ate_15_junho (e : Nat) (a : Option Date) : prazo296 e a ≤ limite15Junho296 e := by
+/-- The deadline never passes 15 June, or the next working day. -/
+theorem prazo296_ate_15_junho (C : Cal) (e : Nat) (a : Option Date) :
+    prazo296 C e a ≤ limite15Junho296 C e := by
   unfold prazo296
   cases a with
   | none => exact Nat.le_refl _
@@ -699,11 +809,13 @@ theorem prazo296_ate_15_junho (e : Nat) (a : Option Date) : prazo296 e a ≤ lim
     · rename_i h; exact Nat.le_of_lt (of_decide_eq_true h)
     · exact Nat.le_refl _
 
-/-- The cut-off: a general meeting on 31 May 2027 gives exactly 15 June; one on 1 June gives 15 June and not 16 June. -/
+/-- The cut-off in 2027, with the holidays of 27 May and 10 June: a general meeting on 21 May gives
+exactly 15 June, one on 20 May gives 14 June, and one on 24 May gives 15 June and not 16 June. -/
 theorem prazo296_dia_de_corte :
-    prazo296 2026 (some ⟨2027, 5, 31⟩) = ⟨2027, 6, 15⟩ ∧
-    prazo296 2026 (some ⟨2027, 5, 30⟩) = ⟨2027, 6, 14⟩ ∧
-    prazo296 2026 (some ⟨2027, 6, 1⟩) = ⟨2027, 6, 15⟩ := by
-  decide
+    prazo296 pt 2026 (some ⟨2027, 5, 21⟩) = ⟨2027, 6, 15⟩ ∧
+    prazo296 pt 2026 (some ⟨2027, 5, 20⟩) = ⟨2027, 6, 14⟩ ∧
+    prazo296 pt 2026 (some ⟨2027, 5, 24⟩) = ⟨2027, 6, 15⟩ ∧
+    fimDias pt ⟨2027, 5, 24⟩ 15 = ⟨2027, 6, 16⟩ := by
+  decide +kernel
 
 end Law.Acts.Lei_147_2015.P004

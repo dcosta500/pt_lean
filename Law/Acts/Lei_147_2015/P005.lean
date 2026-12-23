@@ -15,9 +15,22 @@ Annex III (pension funds): 8.º (form of payment of benefits), 19.º, 20.º, 22.
 Nothing is triaged.
 
 ## Modelling choices and readings
-* Periods in *dias úteis* count the start day out and use the national calendar of `Law.Prazos` (`uteis`); they work on
-  day numbers (`Date.toDays`). Periods in months and years use `addMonths` (Código Civil 279.º c)); a period in calendar
-  days (`addDays`) also leaves the start day out. Periods in hours (annex II, 3.º) are plain hours.
+* Counting in the RJASR: [anexo] art. 13, «Salvo disposição especial, os prazos estabelecidos no
+  presente regime e respetiva regulamentação são contados nos termos do Código do Procedimento
+  Administrativo» (DL 4/2015 [anexo] art. 87). In the pension funds, [anexo3] art. 5-B says the same
+  of the «prazos estabelecidos no presente diploma». The day of the event is left out, Saturdays,
+  Sundays and holidays do not count in a period in days (annex III, 19.º, 20.º, 22.º), and an end on
+  a day the ASF is closed moves to the next working day. `C` is any calendar.
+* Months and years end on the corresponding date (`addMonths`, Código Civil 279.º c); that this is
+  so under the CPA, which only speaks of days and hours, is a reading). The end of 299.º n.º 6, for
+  a request to EIOPA, is read as moving; the alternative is that it does not, since EIOPA is not a
+  Portuguese service. The end does not move where no act before a service ends the period: the
+  publication by the liquidator in newspapers (336.º n.º 2), the time a record is kept (305.º), a
+  mandate (311.º, 312.º) and the deferral of a benefit (annex III, 8.º n.º 8).
+* Annex II has its own periods in *dias úteis*, and its art. 32 applies the general regime of
+  contraordenações to what its chapter II does not provide. `uteis` counts them with the national
+  calendar of `Law.Prazos`, the start day left out: the end is always a working day. Its periods in
+  hours (3.º) are plain hours.
 * What the statute leaves to judgment ("gestão sã e prudente", "motivo atendível", "essencial à descoberta da verdade",
   whether a breach is "grave") is a Boolean input. A `pode...` definition says that the legal conditions of a power are
   met, not that it must be used. Values outside the text (UC, RMMG) are parameters, in cents.
@@ -40,8 +53,8 @@ Nothing is triaged.
   stated; integer division is used.
 * 26.º n.º 1: the five years run from the day the decision becomes definitive or res judicata, an input.
 * 8.º n.º 5 (annex III): capital out of participant contributions is not capped; only the rest is subject to one third.
-* 20.º n.º 4 (annex III): "90 dias" are calendar days, the start day left out; the authorisation is deemed given on the day
-  after the ninetieth day, with the period running from the latest of the filings.
+* 20.º n.º 4 (annex III): the authorisation is deemed given on the day after the ninetieth day, with
+  the period running from the latest of the filings.
 
 ## Findings
 None.
@@ -78,7 +91,7 @@ None.
 
 namespace Law.Acts.Lei_147_2015.P005
 open Law
-open Law.Prazos (addC pt)
+open Law.Prazos (Cal addC cpaEnd roll pt)
 open Law.Civil.GeralObrigacoes (addMonths)
 
 /-! ## Calendar helpers -/
@@ -118,9 +131,11 @@ an act previously adopted for the country unless significant changes require it 
 def decisaoRegular299 (consultou segueCriterios contrariaAto alteracoesSignificativas : Bool) : Bool :=
   consultou && segueCriterios && (!contrariaAto || alteracoesSignificativas)
 
-/-- Source: Lei 147/2015 [anexo] art. 299 n.º 6 (vigor 2018-01-01). The authorities that disagree may submit the dispute to
-EIOPA within three months after the notification of the decision. -/
-def diferendoEmPrazo299 (notificacao dia : Date) : Bool := emMeses notificacao 3 dia
+/-- Source: Lei 147/2015 [anexo] art. 299 n.º 6 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
+authorities that disagree may submit the dispute to EIOPA within three months after the notification
+of the decision. -/
+def diferendoEmPrazo299 (C : Cal) (notificacao dia : Date) : Bool :=
+  decide (dia.toDays ≤ roll C.opn (addMonths notificacao 3).toDays)
 
 /-- Source: Lei 147/2015 [anexo] art. 299 n.º 7 (vigor 2018-01-01). Without a delegated act determining equivalence under
 n.os 3 or 5, 301.º applies. -/
@@ -742,9 +757,10 @@ theorem remicao8n5_mono (v c c' m : Nat) (h : c ≤ c') (hc' : c' ≤ v) (ok : r
 
 /-! ## Annex III, 19.º, 20.º, 22.º: publication, authorisation, management contract -/
 
-/-- Source: Lei 147/2015 [anexo3] art. 19 n.º 2 (vigor 1900-01-01). The managing entity sends the ASF a copy of the acts subject
-to mandatory publication within 30 days of their execution or formalisation. -/
-def fimEnvioCopia19 (celebracao : Date) : Date := celebracao.addDays 30
+/-- Source: Lei 147/2015 [anexo3] art. 19 n.º 2, art. 5-B (vigor 1900-01-01). Last day (day number)
+for the managing entity to send the ASF a copy of the acts subject to mandatory publication: 30 days
+from their execution or formalisation. -/
+def fimEnvioCopia19 (C : Cal) (celebracao : Date) : Nat := cpaEnd C false celebracao.toDays 30
 
 /-- Source: Lei 147/2015 [anexo3] art. 19 n.º 3 (vigor 1900-01-01). Mandatory publication has merely declarative effect: the act
 produces its effects whether or not it was published. -/
@@ -786,14 +802,16 @@ def pedidoAbertoRegular20 (entidadeGestora projetoRegulamento : Bool) : Bool := 
 def ultimoRecebimento20 (datas : List Date) : Option Date :=
   datas.foldl (fun acc d => match acc with | none => some d | some a => some (if a ≤ d then d else a)) none
 
-/-- Source: Lei 147/2015 [anexo3] art. 20 n.º 4 (vigor 1900-01-01). If the ASF does not decide within 90 days of receiving the
-requests, or their amendments or complementary documents, the setting up is deemed authorised as requested. -/
-def autorizadoTacitamente20 (ultimo hoje : Date) (asfPronunciou : Bool) : Bool :=
-  !asfPronunciou && decide (ultimo.addDays 90 < hoje)
+/-- Source: Lei 147/2015 [anexo3] art. 20 n.º 4, art. 5-B (vigor 1900-01-01). If the ASF does not
+decide within 90 days of receiving the requests, or their amendments or complementary documents, the
+setting up is deemed authorised as requested. -/
+def autorizadoTacitamente20 (C : Cal) (ultimo hoje : Date) (asfPronunciou : Bool) : Bool :=
+  !asfPronunciou && decide (cpaEnd C false ultimo.toDays 90 < hoje.toDays)
 
-/-- Source: Lei 147/2015 [anexo3] art. 20 n.º 6 (vigor 1900-01-01). The setting up of a closed fund financing a defined-contribution
-plan not resulting from a collective instrument is notified to the ASF within 30 days of the constitutive contract. -/
-def fimNotificacao20 (celebracao : Date) : Date := celebracao.addDays 30
+/-- Source: Lei 147/2015 [anexo3] art. 20 n.º 6, art. 5-B (vigor 1900-01-01). Last day (day number)
+to notify the ASF of the setting up of a closed fund financing a defined-contribution plan not
+resulting from a collective instrument: 30 days from the constitutive contract. -/
+def fimNotificacao20 (C : Cal) (celebracao : Date) : Nat := cpaEnd C false celebracao.toDays 30
 
 /-- Items of the management contract of 22.º n.º 2 that are in force (g, j and p are repealed). -/
 inductive Elemento22
@@ -824,9 +842,10 @@ def podeContratoIndividual22 (variasEntidades : Bool) (e : Elemento22) : Bool :=
 constitutive contract. -/
 def contratoGestaoValido22 (derrogaConstitutivo : Bool) : Bool := !derrogaConstitutivo
 
-/-- Source: Lei 147/2015 [anexo3] art. 22 n.º 5 (vigor 1900-01-01). A copy of the initial management contract, and of later
-versions whenever the investment policy changes, is sent to the ASF within 30 days of execution or formalisation. -/
-def fimEnvioContrato22 (celebracao : Date) : Date := celebracao.addDays 30
+/-- Source: Lei 147/2015 [anexo3] art. 22 n.º 5, art. 5-B (vigor 1900-01-01). Last day (day number)
+to send the ASF a copy of the initial management contract, and of later versions whenever the
+investment policy changes: 30 days from execution or formalisation. -/
+def fimEnvioContrato22 (C : Cal) (celebracao : Date) : Nat := cpaEnd C false celebracao.toDays 30
 
 /-- Source: Lei 147/2015 [anexo3] art. 22 n.º 5 (vigor 1900-01-01). The sending is due for the initial version and for versions
 that change the investment policy. -/
