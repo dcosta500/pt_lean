@@ -47,11 +47,14 @@ import Law.Coimas.Ambiente
 * Art. 18: sample values and parametric values in a common integer unit; "excede … em mais de 75 %" is
   `100 * v > 175 * vp`.
 * Art. 13 n.º 3 reading A: request within the six months before the term; reading B: at least six months before.
-  For a term on 1 June they share one day, for one on 31 August none (`renewal_readings_overlap`);
+  They share a single day (`renewal_readings_overlap`): 1 December 2029 for a term on 1 June 2030,
+  and 28 February 2030 for one on 31 August 2030;
   `renewal_readings_differ` has a request that only A accepts and one that only B does.
 * Art. 13-B: a pronouncement after the 20 days does not extinguish the procedure (`late_unfavourable_no_effect`).
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## FINDINGS
 * `cedencia_literal_punishes_lawful_cpp_supply`, `cedencia_readings_differ_iff`: depends on the
@@ -164,10 +167,11 @@ def termOk (issued expiry : Date) : Bool := expiry.toDays ≤ (addMonths issued 
 
 def useTermOk (useExpiry prodExpiry : Date) : Bool := useExpiry.toDays ≤ prodExpiry.toDays
 
-/-- Source: DL 119/2019 [decreto] art. 13 n.º 3 (vigor 1900-01-01), reading A: renewal requested within the six
-months before the term. -/
+/-- Source: DL 119/2019 [decreto] art. 13 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back, reading A: renewal requested within the six months before the
+term. -/
 def renewalTimelyA (req term : Date) : Bool :=
-  term.toDays ≤ (addMonths req 6).toDays && req.toDays < term.toDays
+  (mesesAntes term 6).toDays ≤ req.toDays && req.toDays < term.toDays
 
 /-- Source: DL 119/2019 [decreto] art. 13 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 c) (vigor 1900-01-01), counted back, reading B: at least six months before the term. -/
@@ -180,8 +184,8 @@ example : renewalTimelyB ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decid
 kept (possibly after a new risk assessment, input). -/
 def renewalGranted (timely conditionsKept : Bool) : Bool := timely && conditionsKept
 
-/-- For a term on 1 June 2030, a request of the two years before it is timely under both readings
-only on 1 December 2029; for a term on 31 August 2030, on no day. -/
+/-- A request of the two years before the term is timely under both readings on a single day: 1
+December 2029 for a term on 1 June 2030, and 28 February 2030 for one on 31 August. -/
 theorem renewal_readings_overlap :
     ((List.range 730).all fun n =>
       let r := Date.ofDays ((⟨2030, 6, 1⟩ : Date).toDays - n)
@@ -189,7 +193,8 @@ theorem renewal_readings_overlap :
         decide (r = ⟨2029, 12, 1⟩)) = true ∧
     ((List.range 730).all fun n =>
       let r := Date.ofDays ((⟨2030, 8, 31⟩ : Date).toDays - n)
-      !(renewalTimelyA r ⟨2030, 8, 31⟩ && renewalTimelyB r ⟨2030, 8, 31⟩)) = true := by
+      (renewalTimelyA r ⟨2030, 8, 31⟩ && renewalTimelyB r ⟨2030, 8, 31⟩) ==
+        decide (r = ⟨2030, 2, 28⟩)) = true := by
   decide +kernel
 
 /-- A request one month before the term is timely only under A; one a year before only under B. -/

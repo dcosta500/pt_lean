@@ -35,6 +35,8 @@ import Law.Societario.CSC
 * 355 n.º 9: the unanimity exception is attached to the increase of charges only, as the sentence is built.
 * 366 n.º 5: "e ou" is kept as two readings. 366 n.º 3 is not extended to other securities by n.º 5, so a capital increase
   that the bonds may lead to still needs its own resolution.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * CSC 366 n.º 5, "se não conduzir, imediata ou mediatamente, ao aumento do capital social e ou se o
@@ -904,14 +906,22 @@ structure Emitente348 where
 /-- `registo` was made more than one year before `emissao`. -/
 def haMaisDeUmAno (registo emissao : Date) : Bool := decide (addMonths registo 12 < emissao)
 
-/-- Source: DL 262/1986 [anexo] art. 348 n.ºs 2, 3 (vigor 2015-03-02). Seniority requirement: articles definitively registered for more than a
-year, or one of the exceptions a) to d), or a waiver by portaria. -/
+/-- Source: DL 262/1986 [anexo] art. 348 n.ºs 2, 3 (vigor 2015-03-02); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back in n.º 2 d). Seniority requirement: articles definitively
+registered for more than a year, or one of the exceptions a) to d), or a waiver by portaria. -/
 def antiguidadeOuExcepcao348 (e : Emitente348) (emissao : Date) : Bool :=
   (e.registoDefinitivo.any fun r => haMaisDeUmAno r emissao) ||
   (e.registosDasSociedadesDeOrigem.any fun r => haMaisDeUmAno r emissao) ||
   e.maioriaDoEstado || e.garantia ||
-  (e.informacaoAuditada.any fun d => dentroDeMeses d 3 emissao) ||
+  (e.informacaoAuditada.any fun d => decide (mesesAntes emissao 3 ≤ d) && decide (d ≤ emissao)) ||
   e.dispensaPorPortaria
+
+/-- An issuer with nothing but audited information at 28 February may issue on 31 May; with
+information at the 27th it may not. -/
+example :
+    let emitente := fun d : Date => Emitente348.mk none [] false false (some d) false true true
+    antiguidadeOuExcepcao348 (emitente ⟨2026, 2, 28⟩) ⟨2026, 5, 31⟩ = true ∧
+    antiguidadeOuExcepcao348 (emitente ⟨2026, 2, 27⟩) ⟨2026, 5, 31⟩ = false := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 348 n.ºs 2, 3, 4 (vigor 2015-03-02). The SA may issue bonds on that day: n.º 2 (or waiver) and the capital fully
 paid or all late shareholders in default. The waiver does not reach n.º 4. -/

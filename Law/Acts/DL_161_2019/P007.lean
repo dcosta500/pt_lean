@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 161/2019 (Fundo Revive Natureza), batch 007
@@ -23,8 +24,7 @@ Nothing triaged.
 * Day periods are calendar days (`Date.addDays`) except art. 8 n.º 2, which says "dias úteis": working days are
   Monday–Friday that are not in a `holiday` predicate (parameter), counted strictly between the convocation day and
   the meeting day.
-* Year/month periods (art. 5, 6, 12, art. 18 n.º 4) keep the calendar day; for art. 18 n.º 4 the day is clamped to
-  the end of the target month.
+* Periods in years (arts. 5, 6 and 12) keep the calendar day.
 * Judgment facts are `Bool` inputs: "motivos ambientais ou de ordenamento do território" (14-B), "de forma não
   temporária" (art. 10 n.º 3, defined in Reg. Delegado (UE) 231/2013 art. 4, not in the DB), the leverage methods of
   art. 10 n.º 2, the favourable binding opinions of art. 18 n.º 1.
@@ -34,6 +34,8 @@ Nothing triaged.
   statute does not say which NAV or how to round.
 * Arts. 15 n.º 5 and 19 n.º 1: unit value = capital (resp. NAV) / number of units, floored to the cent; rounding is
   not stated.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `art10_unleveraged_redeemable_uncapped`, `art10_readings_differ`: depends on the reading. Decree
@@ -77,6 +79,7 @@ Nothing triaged.
 namespace Law.Acts.DL_161_2019.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Decree art. 5 — term of the Fund -/
 
@@ -331,17 +334,17 @@ in writing in time); other assets do not need them. -/
 def opinionsOk (privateDomain ownerFavourable afetatariaFavourable : Bool) : Bool :=
   !privateDomain || (ownerFavourable && afetatariaFavourable)
 
-/-- The date `k` months after `t`, the day clamped to the end of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.m - 1 + k
-  let y := t.y + n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-/-- Source: DL 161/2019 [anexo] art. 18 n.º 4 (vigor 1900-01-01). At least two CMVM-registered appraisers, with a
-reference date not more than six months before the contract fixing the price. -/
+/-- Source: DL 161/2019 [anexo] art. 18 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. At least two CMVM-registered appraisers, with a reference
+date not more than six months before the contract fixing the price. -/
 def appraisalsOk (appraisers : Nat) (reference contract : Date) : Bool :=
-  decide (2 ≤ appraisers) && decide (reference ≤ contract) && decide (contract ≤ addMonths reference 6)
+  decide (2 ≤ appraisers) && decide (mesesAntes contract 6 ≤ reference) &&
+    decide (reference ≤ contract)
+
+/-- Contract on 31 August: the reference date may be 28 February, not the 27th. -/
+example :
+    appraisalsOk 2 ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
+    appraisalsOk 2 ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 /-- Source: DL 161/2019 [anexo] art. 18 n.º 6 (vigor 1900-01-01). A third appraisal is needed when the two values
 differ by more than 20 % of the lower one. -/

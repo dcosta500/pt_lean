@@ -42,6 +42,10 @@ Decreto art. 6 (transitional); Código arts. 2, 5, 8-C, 11, 12, 16-B, 28-A, 28-C
 * Art. 97 n.º 2: "inferior a 5000 euros" dispenses regardless of capacity; the 10-year route needs capaz creditors.
 * Art. 117-G n.º 2: "à sua notificação edital ou à dos seus herdeiros ... respectivamente": the absent holder is
   notified by edital, the heirs of a dead holder (without habilitação) also by edital.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month. The year of art. 44 n.º 2 is
+  counted from the issue: the result differs only for an act of 29 February and a document of 28
+  February of the year before.
 
 ## Findings
 None. Checked: art. 12 lets voluntary mortgages above the value limit never lapse (a deliberate cliff, see
@@ -59,7 +63,7 @@ art. 117-F n.os 4 and 5 (impugnação procedure: only the outcome of n.os 7 and 
 namespace Law.Acts.DL_224_1984.P001
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-- `hoje` is after the last day of a period of `meses` months starting on `inicio`. -/
 def decorrido (inicio : Date) (meses : Nat) (hoje : Date) : Bool := decide (addMonths inicio meses < hoje)
@@ -495,9 +499,16 @@ def mencoesObrigatoriasCompletas (haCertidoesApresentadas exigeRegistoPrevio haP
 at most one year before the act. -/
 def documentoMatricialRecente (emissao ato : Date) : Bool := decide (emissao ≤ ato) && dentroDeMeses emissao 12 ato
 
-/-- Source: DL 224/1984 [decreto] art. 44 n.º 3 (vigor 2017-11-19). The certidão that the prédio is not described was
-issued at most three months before. -/
-def certidaoDePredioNaoDescritoRecente (emissao ato : Date) : Bool := decide (emissao ≤ ato) && dentroDeMeses emissao 3 ato
+/-- Source: DL 224/1984 [decreto] art. 44 n.º 3 (vigor 2017-11-19); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The certidão that the prédio is not described was issued at
+most three months before. -/
+def certidaoDePredioNaoDescritoRecente (emissao ato : Date) : Bool :=
+  decide (mesesAntes ato 3 ≤ emissao) && decide (emissao ≤ ato)
+
+/-- Act on 31 May: the certidão may be of 28 February, not of the 27th. -/
+example :
+    certidaoDePredioNaoDescritoRecente ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = true ∧
+    certidaoDePredioNaoDescritoRecente ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ = false := by decide
 
 /-- Means of payment and the details mentioned. -/
 inductive Pagamento
@@ -686,10 +697,16 @@ def vigenciaDoFundamento (outroFundamento : Option Vigencia) : Fundamento92 → 
   | .n2 .c => outroFundamento.getD (.meses 60)
   | .n2 .d => .enquantoPendenteRecurso
 
-/-- Source: DL 224/1984 [decreto] art. 92 n.º 3 (vigor 2013-09-01). The renewal of a five-year provisoriedade needs a
-document proving that the reason subsists, issued at most six months before the end of the period. -/
+/-- Source: DL 224/1984 [decreto] art. 92 n.º 3 (vigor 2013-09-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The renewal of a five-year provisoriedade needs a document
+proving that the reason subsists, issued at most six months before the end of the period. -/
 def documentoDeRenovacaoValidoN3 (fimDoPrazo emissao : Date) : Bool :=
-  decide (emissao ≤ fimDoPrazo) && dentroDeMeses emissao 6 fimDoPrazo
+  decide (mesesAntes fimDoPrazo 6 ≤ emissao) && decide (emissao ≤ fimDoPrazo)
+
+/-- Period ending on 31 August: the document may be of 28 February, not of the 27th. -/
+example :
+    documentoDeRenovacaoValidoN3 ⟨2026, 8, 31⟩ ⟨2026, 2, 28⟩ = true ∧
+    documentoDeRenovacaoValidoN3 ⟨2026, 8, 31⟩ ⟨2026, 2, 27⟩ = false := by decide
 
 /-- Source: DL 224/1984 [decreto] art. 92 n.º 12 (vigor 2013-09-01). The same for the six-year period of alínea p): the
 document is issued at most 180 days before the end. -/

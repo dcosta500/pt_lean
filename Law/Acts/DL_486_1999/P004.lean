@@ -47,6 +47,8 @@ import Law.Financeiro.CVM
 * `wam_literal`: 306-C n.º 8 b) caps the maturity of each instrument ("não superior a 397 dias") but
   wants a weighted average maturity that "seja de 60 dias". Read literally, a fund with a shorter
   (safer) average is excluded; read as a ceiling it is not.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Defects of the consolidated text (not of the law)
 * 257-E n.º 6 a) prints a duty of the CMVM (the text of n.º 17 a)) in a list of exempt instruments. Lei
@@ -278,16 +280,25 @@ def remissoes237 (concorrentes prospetoEstrangeiro : Bool) : List Nat :=
 /-- Whether a reference means the rule in force on the day, or the text as it stood. -/
 inductive Remissao | dinamica | estatica
 
-/-- Source: DL 486/1999 [anexo] art. 237 n.º 2 (vigor 2007-11-01). The CMVM recognises the prospectus of a public offer
-made in the three months before the request, approved by an authority of another Member State "em
-conformidade com o disposto no artigo 147.º". -/
+/-- Source: DL 486/1999 [anexo] art. 237 n.º 2 (vigor 2007-11-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The CMVM recognises the prospectus of a public offer made in the
+three months before the request, approved by an authority of another Member State "em conformidade
+com o disposto no artigo 147.º". -/
 def prospetoReconhecido (r : Remissao) (oferta pedido : Date)
     (aprovadoOutroEM conforme147 : Bool) : Prop :=
-  oferta.toDays ≤ pedido.toDays ∧ pedido.toDays ≤ (addMonths oferta 3).toDays ∧
+  (mesesAntes pedido 3).toDays ≤ oferta.toDays ∧ oferta.toDays ≤ pedido.toDays ∧
   aprovadoOutroEM = true ∧
   (match r with
    | .dinamica => 147 ∉ revogadosEm2022 ∧ conforme147 = true
    | .estatica => conforme147 = true)
+
+/-- Request on 31 May: an offer of 28 February is within the three months, and one of the 27th is
+not. -/
+example :
+    prospetoReconhecido .estatica ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ true true ∧
+    ¬ prospetoReconhecido .estatica ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ true true := by
+  simp [prospetoReconhecido]
+  decide
 
 /-- Every article to which 237 sends the case, in every case, is on the list of those revoked by
 Lei 99-A/2021 art. 21; 237 itself was left in place. -/

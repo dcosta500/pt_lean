@@ -71,6 +71,8 @@ Nothing triaged (`results/triage/DL_169_2012_014.jsonl` is empty).
 * Art. 77: n.º 2 (câmara as coordinating entity) is read as a special rule displacing n.º 1.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -298,9 +300,16 @@ theorem art36_annual_exceeds_cap (y : Nat) (h : 4 ≤ y) : art36MaySchedule (art
 /-- Source: DL 169/2012 [anexo] art. 37 n.º 1 (vigor 1900-01-01). Types 1 and 2: global re-examination after seven years from the title or its last update. -/
 def art37ReexamDue (base : Date) : Date := addMonths base 84
 
-/-- Source: DL 169/2012 [anexo] art. 37 n.º 2 (vigor 1900-01-01). RJPCIP establishments: in the six months before the end of validity of the environmental licence. -/
+/-- Source: DL 169/2012 [anexo] art. 37 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. RJPCIP establishments: in the six months before the end of
+validity of the environmental licence. -/
 def art37PcipWindow (licenceEnd reexam : Date) : Bool :=
-  decide (licenceEnd ≤ addMonths reexam 6) && decide (reexam < licenceEnd)
+  decide (mesesAntes licenceEnd 6 ≤ reexam) && decide (reexam < licenceEnd)
+
+/-- The window for a licence that ends on 31 August opens on 28 February. -/
+example :
+    art37PcipWindow ⟨2026, 8, 31⟩ ⟨2026, 2, 28⟩ = true ∧
+    art37PcipWindow ⟨2026, 8, 31⟩ ⟨2026, 2, 27⟩ = false := by decide
 
 /-- Source: DL 169/2012 [anexo] art. 37 n.º 4 (vigor 1900-01-01). The agenda of re-examination vistorias is communicated at least 30 days in advance. -/
 def art37NoticeOnTime (notice vistoria : Nat) : Bool := inAdvance 30 notice vistoria

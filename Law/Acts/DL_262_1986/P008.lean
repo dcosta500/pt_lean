@@ -28,7 +28,8 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
 * 423 n.º 1 and 445 n.º 2 a): "todos os trimestres" / "em cada trimestre" are read as calendar quarters.
 * 415 n.º 3: an alternate who is an auditor replaces only an auditor. When no auditor alternate is left the paragraph does
   not itself exclude another alternate, but 414 n.º 2 may (`non_auditor_cannot_fill_auditor_seat`).
-* 418 n.º 5: shares count when held three months before the earlier of the two meetings.
+* 418 n.º 5: shares count when held three months before the earlier of the two meetings, counted
+  back from it.
 * 419 n.º 4: the 30 days are counted from the end of the functions.
 * 420-A n.º 4: if no meeting is held, the eight days run from the end of the 15 days for the meeting (the second period of
   n.º 3). n.º 6 is read as protecting the communications themselves; n.º 5 governs their omission.
@@ -44,6 +45,8 @@ audit committee: 423-B; executive board: 425 (designation), 430 (dismissal, susp
 * 456 n.º 2 a): the maximum is cumulative over all increases. n.º 2 b): the text does not say when the period starts, so
   the start is an input. n.º 3: without a favourable opinion the increase needs the general meeting.
 * 459 n.º 2: the substitution by registered letter requires only that all shares be nominative, not a clause.
+* A notice of some months before an act is counted back from the act (`Law.Prazos.mesesAntes`): the
+  last day is the corresponding one, or the end of a shorter month.
 
 ## Findings
 * `literal_nullity_ignores_414A` (depends on the reading): 414-A n.º 3 declares null a designation
@@ -407,10 +410,17 @@ structure MinorityRequest where
 def earlier (a b : Date) : Date := if a ≤ b then a else b
 def later (a b : Date) : Date := if a ≤ b then b else a
 
-/-- Source: DL 262/1986 [anexo] art. 418 n.º 5 (vigor 2006-06-30). Only shares held for at least three months before the date of
+/-- Source: DL 262/1986 [anexo] art. 418 n.º 5 (vigor 2006-06-30); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Only shares held for at least three months before the date of
 the meetings count. -/
 def countingShares418 (r : MinorityRequest) : Nat :=
-  ((r.shares.filter fun s => decide (addMonths s.2 3 ≤ earlier r.boardElection r.councilElection)).map (·.1)).sum
+  let limite := mesesAntes (earlier r.boardElection r.councilElection) 3
+  ((r.shares.filter fun s => decide (s.2 ≤ limite)).map (·.1)).sum
+
+/-- Meetings on 28 February: shares bought on 28 November count, and those of the 30th do not. -/
+example :
+    countingShares418 ⟨[(100, ⟨2025, 11, 28⟩), (50, ⟨2025, 11, 30⟩)], true, true, ⟨2026, 2, 28⟩,
+      ⟨2026, 2, 28⟩, ⟨2026, 3, 2⟩⟩ = 100 := by decide
 
 /-- Source: DL 262/1986 [anexo] art. 418 n.º 1 (vigor 2006-06-30). The court may appoint one more member and an alternate if the
 applicants hold at least one tenth of the capital, voted against the winning proposals, had that vote recorded, and

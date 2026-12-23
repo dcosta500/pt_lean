@@ -20,8 +20,11 @@ Title III: 176 and 177 (refusal of an act: reasons and petition).
   "Quinze dias" of artigo 177.º n.º 1 are two weeks by artigo 279.º d) of the Código Civil (`Law.Prazos.ccEff`), applied
   through artigo 296.º; every other number of days in this batch is taken as written.
 * Periods in years or months use `Law.Prazos.addMonths` (CC 279.º c)). "Decorrido o prazo de 10 anos" and "mais de cinco
-  anos" are read as: strictly after the anniversary. "Com antecedência não superior a X" means the document was issued
-  on a date not more than X before the act, so the act date is at most the issue date plus X (inclusive).
+  anos" are read as: strictly after the anniversary.
+* "Com antecedência não superior a" some months (arts. 63 n.º 2 and 98 n.º 2) is counted back from
+  the act, with `Law.Prazos.mesesAntes`: from the corresponding day, or the end of a shorter month.
+  With "um ano" (arts. 54 n.º 5 and 57 n.ºs 2 and 3) the year is counted from the issue: the result
+  differs only for an act of 29 February and a document of 28 February of the year before.
 * Hours (artigos 159.º n.º 2 and 176.º) are counted in continuous hours from the time of the request. Day-based reading
   of the 48 hours of artigo 176.º is compared in `leituras176`.
 * Facts left to judgment (the notary may ask for other documents, justification comprovada, urgency comprovada, a
@@ -59,15 +62,20 @@ bank letters (art. 124.º n.º 2), the Lei Uniforme rules that fix the dates use
 
 namespace Law.Acts.DL_207_1995.P001
 
-open Law.Prazos (addMonths ccEff addC)
+open Law.Prazos (addMonths ccEff addC mesesAntes)
 
 /-- A day number, as given by `Date.toDays`. -/
 abbrev Dia := Nat
 
-/-- A document issued on `emissao` is at most `m` months old on the day of the act `acto`
-("com antecedência não superior a ..."): issue date not after the act and act not after issue plus `m` months. -/
+/-- A document issued on `emissao` is at most `m` months old on the day of the act `acto`, the
+months counted from the issue. -/
 def emitidoAte (emissao acto : Date) (m : Nat) : Bool :=
   emissao.toDays ≤ acto.toDays && acto.toDays ≤ (addMonths emissao m).toDays
+
+/-- Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. The document was
+issued «com antecedência não superior a» `m` months in relation to the act. -/
+def dentroDaAntecedencia (emissao acto : Date) (m : Nat) : Bool :=
+  (mesesAntes acto m).toDays ≤ emissao.toDays && emissao.toDays ≤ acto.toDays
 
 /-- `hoje` is strictly after the anniversary of `data` by `anos` years (the period has "decorrido"). -/
 def decorridoAnos (data hoje : Date) (anos : Nat) : Bool :=
@@ -530,7 +538,12 @@ def valorComprovado (acto : Date) (baseadoEmDeclaracaoOuPublicacaoOficial : Bool
   baseadoEmDeclaracaoOuPublicacaoOficial ||
     (match documentoEmitidoEm with
      | none => false
-     | some e => emitidoAte e acto 6 && mencionaValorPatrimonial)
+     | some e => dentroDaAntecedencia e acto 6 && mencionaValorPatrimonial)
+
+/-- Act on 31 August: the document may be of 28 February, not of the 27th. -/
+example :
+    valorComprovado ⟨2026, 8, 31⟩ false (some ⟨2026, 2, 28⟩) true = true ∧
+    valorComprovado ⟨2026, 8, 31⟩ false (some ⟨2026, 2, 27⟩) true = false := by decide
 
 /-! ## Artigos 76.º and 77.º: revalidation -/
 
@@ -581,7 +594,12 @@ structure Certidao where
 /-- Source: DL 207/1995 [anexo] art. 98 n.º 2 (vigor 1900-01-01). A certidão is issued at most three months before; a
 certidão de teor may be replaced by the title and the caderneta predial if they were checked in the same period. -/
 def certidaoValida (acto : Date) (c : Certidao) : Bool :=
-  emitidoAte c.data acto 3 && (!c.porTituloECaderneta || c.deTeor)
+  dentroDaAntecedencia c.data acto 3 && (!c.porTituloECaderneta || c.deTeor)
+
+/-- Act on 31 May: the certidão may be of 28 February, not of the 27th. -/
+example :
+    certidaoValida ⟨2026, 5, 31⟩ ⟨⟨2026, 2, 28⟩, false, true⟩ = true ∧
+    certidaoValida ⟨2026, 5, 31⟩ ⟨⟨2026, 2, 27⟩, false, true⟩ = false := by decide
 
 /-- Documents shown for the justification. -/
 structure DocumentosJustificacao where

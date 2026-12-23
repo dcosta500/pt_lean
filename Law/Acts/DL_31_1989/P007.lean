@@ -1,5 +1,6 @@
 import Law.Common
 import Law.LGT.Deadlines
+import Law.Prazos.Counting
 
 /-!
 # DL 31/1989 (import relief: personal goods, marriage, inheritance, students, tourism, fuel), batch 007
@@ -39,6 +40,8 @@ window after settling, needed by art. 8) and art. 12 (conditions referred to by 
 * art. 82: "veículo automóvel de turismo" is the complement of "comercial" (n.º 2 b)), so the
   classification is total; motorcycles are a separate category. Litres are whole `Nat`.
 * art. 82 is "sem prejuízo" of arts. 83–85 (quantity limits for commercial vehicles etc.): not encoded.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -50,6 +53,7 @@ art. 92 (saving clause for returning workers) is triaged `reference-only`.
 namespace Law.Acts.DL_31_1989.P007
 open Law Law.Date
 open Law.LGT.Deadlines (addMonths addYears)
+open Law.Prazos (mesesAntes)
 
 /-! ## art. 3 and art. 8: removal of residence -/
 
@@ -158,18 +162,26 @@ moving normal residence from outside the Community to Portugal on marriage, subj
 def art11MovablesExempt (movesOnMarriage art12ok inWindow : Bool) : Bool :=
   movesOnMarriage && art12ok && inWindow
 
-/-- Source: DL 31/1989 [corpo] art. 14 n.º 1 a) b) (vigor 1900-01-01). Declaration window: a) before the
-wedding but not more than 2 months before the planned date (with guarantee); b) after the wedding, at the
-latest 4 months after it; unless special justified case. n.º 2: one or several imports, each tested. -/
+/-- Source: DL 31/1989 [corpo] art. 14 n.º 1 a) b) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back in a). Declaration window: a) before the wedding but not
+more than 2 months before the planned date (with guarantee); b) after the wedding, at the latest 4
+months after it; unless special justified case.
+
+n.º 2: one or several imports, each tested. -/
 def art14InWindow (planned decl : Date) (celebrated : Option Date) (guarantee specialCase : Bool) : Bool :=
   let before := match celebrated with
     | some c => decide (decl < c)
     | none => true
-  let a := before && decide (planned ≤ addMonths decl 2) && guarantee
+  let a := before && decide (mesesAntes planned 2 ≤ decl) && guarantee
   let b := match celebrated with
     | some c => decide (c ≤ decl) && decide (decl ≤ addMonths c 4)
     | none => false
   specialCase || a || b
+
+/-- Wedding planned for 30 April: the declaration may be made from 28 February on. -/
+example :
+    art14InWindow ⟨2026, 4, 30⟩ ⟨2026, 2, 28⟩ none true false = true ∧
+    art14InWindow ⟨2026, 4, 30⟩ ⟨2026, 2, 27⟩ none true false = false := by decide
 
 /-- Literal b) as a bare upper bound ("o mais tardar quatro meses após"). -/
 def art14LiteralB (decl c : Date) : Bool := decide (decl ≤ addMonths c 4)

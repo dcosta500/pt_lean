@@ -56,6 +56,8 @@ Their subject is now in 101-A, 101-B, 101-C and 101-D.
   runs from the later of that publication and the publication of the judgment.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * 117-G n.º 8 is an incomplete sentence: it opens with "se [...] os serviços do registo comercial
@@ -409,13 +411,22 @@ inductive Balanco98
   /-- Balance sheet of the first half of the financial year in which the plan is dated. -/
   | primeiroSemestreEmCurso (obrigadaAContasSemestrais : Bool)
 
-/-- Source: DL 262/1986 [anexo] art. 98 n.º 2 (vigor 1900-01-01). Balance sheets that may be used: of the last year, if closed
-in the six months before the plan; one at a date not earlier than the three months before the plan; of the first half of the
-current year, if the company must publish half-yearly accounts. -/
+/-- Source: DL 262/1986 [anexo] art. 98 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Balance sheets that may be used: of the last year, if closed
+in the six months before the plan; one at a date not earlier than the three months before the
+plan; of the first half of the current year, if the company must publish half-yearly accounts. -/
 def balancoAdmitido98 (projeto : Date) : Balanco98 → Bool
-  | .ultimoExercicio e => ateMeses e 6 projeto
-  | .reportado d => ateMeses d 3 projeto
+  | .ultimoExercicio e => decide (mesesAntes projeto 6 ≤ e) && decide (e ≤ projeto)
+  | .reportado d => decide (mesesAntes projeto 3 ≤ d) && decide (d ≤ projeto)
   | .primeiroSemestreEmCurso obrigada => obrigada
+
+/-- Closed on 28 February: a plan of 31 August may use the accounts of the year, and one of 31 May
+the balance sheet at that date. -/
+example :
+    balancoAdmitido98 ⟨2026, 8, 31⟩ (.ultimoExercicio ⟨2026, 2, 28⟩) = true ∧
+    balancoAdmitido98 ⟨2026, 8, 31⟩ (.ultimoExercicio ⟨2026, 2, 27⟩) = false ∧
+    balancoAdmitido98 ⟨2026, 5, 31⟩ (.reportado ⟨2026, 2, 28⟩) = true ∧
+    balancoAdmitido98 ⟨2026, 5, 31⟩ (.reportado ⟨2026, 2, 27⟩) = false := by decide
 
 /-- Number of the calendar quarter of a date. -/
 def trimestre (d : Date) : Nat := 4 * d.y + (d.m - 1) / 3
@@ -427,18 +438,29 @@ def trimestreCivil98 (projeto data : Date) : Bool :=
 /-- Every balance sheet accepted by the three-month reading is accepted by the calendar-quarter reading. -/
 theorem leitura_trimestre98 (p d : Date) (hp : p.valid = true) (hd : d.valid = true)
     (h : balancoAdmitido98 p (.reportado d) = true) : trimestreCivil98 p d = true := by
-  have hb := daysInMonth_bounds p.y p.m
-  have hc := daysInMonth_bounds (d.y + (d.m - 1 + 3) / 12) ((d.m - 1 + 3) % 12 + 1)
+  have hb := daysInMonth_bounds d.y d.m
+  have hc := daysInMonth_bounds ((p.y * 12 + (p.m - 1) - 3) / 12)
+    ((p.y * 12 + (p.m - 1) - 3) % 12 + 1)
   simp [Date.valid] at hp hd
-  simp [balancoAdmitido98, ateMeses, trimestreCivil98, le_iff, trimestre] at h ⊢
-  simp only [addMonths, Date.key] at h
+  simp [balancoAdmitido98, trimestreCivil98, le_iff, trimestre] at h ⊢
+  simp only [mesesAntes, Date.key] at h
   simp only [Date.key]
   omega
 
-/-- A company whose year is the calendar year can use its annual balance sheet only in plans dated up to 30 June. -/
-theorem balanco_anual_ate_junho98 (y : Nat) (p : Date) :
-    balancoAdmitido98 p (.ultimoExercicio ⟨y, 12, 31⟩) = true ↔ (⟨y, 12, 31⟩ : Date) ≤ p ∧ p ≤ (⟨y + 1, 6, 30⟩ : Date) := by
-  simp [balancoAdmitido98, ateMeses, addMonths, Date.daysInMonth]
+/-- A company whose year is the calendar year can use its annual balance sheet only in plans dated
+up to 30 June. -/
+theorem balanco_anual_ate_junho98 (y : Nat) (p : Date) (hp : p.valid = true) :
+    balancoAdmitido98 p (.ultimoExercicio ⟨y, 12, 31⟩) = true ↔
+      (⟨y, 12, 31⟩ : Date) ≤ p ∧ p ≤ (⟨y + 1, 6, 30⟩ : Date) := by
+  have hb := daysInMonth_bounds p.y p.m
+  have hc := daysInMonth_bounds ((p.y * 12 + (p.m - 1) - 6) / 12)
+    ((p.y * 12 + (p.m - 1) - 6) % 12 + 1)
+  have junho : p.m = 6 → Date.daysInMonth p.y p.m = 30 := by
+    intro h
+    simp [h, Date.daysInMonth]
+  simp [Date.valid] at hp
+  simp only [balancoAdmitido98, Bool.and_eq_true, decide_eq_true_eq, le_iff, mesesAntes, Date.key]
+  omega
 
 /-! ## CSC 100 — registration of the plan and the meeting -/
 
