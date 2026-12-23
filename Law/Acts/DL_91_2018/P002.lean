@@ -34,6 +34,7 @@ Unqualified article numbers are those of the Regime Jurídico in the annex (ctx 
 * Art. 139 n.º 3: a) "antes do termo fixado para o contrato" needs a fixed term; a contract without term has none.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+  The two months of «pré-aviso» of art. 94 n.º 4 are read as a period that runs from the notice.
 
 ## What the theorems show
 * Art. 43 n.º 2 and art. 44 n.º 1: the one-month transmission date never falls after the three-month decision date

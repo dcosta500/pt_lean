@@ -467,10 +467,13 @@ theorem fiscal_excluido (cov : Bool) (i t : Cents) (a : Bool) :
 
 /-! ## Base L — resgate -/
 
-/-- Source: DL 96/2014 [anexo] art. Base L n.º 1 (vigor 1900-01-01). Resgate needs public interest, at least two thirds
-of the contract term elapsed (days `start`..`stop`, checked at the effect date `eff`), and notice by registered letter
-at least one year before the effect date. -/
+/-- Source: DL 96/2014 [anexo] art. Base L n.º 1 (vigor 1900-01-01). At least two thirds of the
+contract term have elapsed (days `start`..`stop`), checked at the effect date `eff`. -/
 def twoThirdsElapsed (start stop eff : Nat) : Bool := 3 * (eff - start) ≥ 2 * (stop - start)
+
+/-- Source: DL 96/2014 [anexo] art. Base L n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Resgate needs public interest, two thirds of the term elapsed
+and notice by registered letter at least one year before the effect date. -/
 def resgateAllowed (publicInterest : Bool) (start stop : Nat) (notice effect : Date) : Bool :=
   publicInterest && twoThirdsElapsed start stop effect.toDays &&
   decide (notice ≤ mesesAntes effect 12)
@@ -502,8 +505,8 @@ municipalities answer within six months of receipt. Reading A: notice at least 1
 term. -/
 def noticeOkA (notice term : Date) : Bool := decide (notice ≤ mesesAntes term 18)
 
-/-- Notice on 31 August 2062 for a term on 28 February 2064: the last day was 28 August. -/
-example : noticeOkA ⟨2062, 8, 31⟩ ⟨2064, 2, 28⟩ = false := by decide
+/-- Notice on 31 August 2063 for a term on 28 February 2065: the last day was 28 August. -/
+example : noticeOkA ⟨2063, 8, 31⟩ ⟨2065, 2, 28⟩ = false := by decide
 
 /-- Reading B: notice within the last 18 months before the term. -/
 def noticeOkB (notice term : Date) : Bool := decide (term ≤ addMonths notice 18) && decide (notice ≤ term)

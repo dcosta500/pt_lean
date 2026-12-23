@@ -48,6 +48,8 @@ years), XLIV (rescue after 15 years with one year's notice; net book value).
   `spc_cap_day20` shows that with the base values the global ceiling is reached exactly on day 20.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+  The year of the rescue notice (Base XLIV) runs from the notice instead, as its n.º 2 says:
+  «decorrido o período de um ano sobre a notificação do resgate».
 
 ## Notes (not findings)
 * Art. 143 n.º 9 exempts "a forma de comunicação prevista na alínea e) do n.º 2"; communication / image is in

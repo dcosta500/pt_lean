@@ -24,8 +24,9 @@ import Law.Prazos.Counting
 * LCE art. 71 n.º 5: the "prazo adicional de dois meses" is counted from the Commission's notice of serious doubts; the text
   does not say from when. LCE art. 14 n.º 5: "aguarda quatro meses pelo parecer" is read as: the ARN may adopt the
   definitive measure once the opinion has arrived or four months have run, whichever comes first.
-* LCE art. 75 n.º 2: "até quatro meses antes do termo" is read as `apresentação + 4 meses ≤ termo`; an objection of the
-  Commission after one month from the proposal has no effect.
+* LCE art. 75 n.º 2: "até quatro meses antes do termo" is read as
+  `apresentação ≤ mesesAntes termo 4`; an objection of the Commission after one month
+  from the proposal has no effect.
 * LCE art. 23 n.º 7: compensation is read as due whenever a right of use is restricted or revoked before its term under n.º 6.
 * LCE art. 96 n.º 2 c) and art. 100 n.º 11 contain cross-references that point to provisions with another content; the
   two readings are modelled side by side (see findings).
