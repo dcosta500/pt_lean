@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei Orgânica 2/2009 (Regulamento de Disciplina Militar), batch 001
@@ -17,8 +18,13 @@ import Law.Common
 
 ## Modelling choices and readings
 * Dates are `Law.Date`; "meses" are calendar months clamped to the last day of the month, "anos" are 12 months.
-  Short deadlines are naturals: days elapsed since the trigger, valid while `≤` the limit ("dia" is a plain day;
-  the text does not say working days).
+* Periods of the annex in days: the period «suspende-se nos sábados, domingos e feriados» (anexo
+  art. 82 b)) and an end on a closed day moves to the next working day (c)). In the short
+  deadlines the days since the trigger come already counted that way from the caller, and the act
+  is in time while they are `≤` the limit. The instruction of art. 93 is computed from day numbers
+  (`fimPrazo`).
+* Durations of penalties, leaves and windows (arts. 27, 28, 33 to 35, 52) are plain days, not
+  periods.
 * Statute lists of penalties come from art. 30 (not in this batch): five ordinary penalties by increasing gravity plus
   the three that apply only to some categories; the three extra ones are ranked above prisão disciplinar.
 * Art. 2 n.º 1: "30 dias após a sua publicação" is read as publication date plus 30 days.
@@ -54,8 +60,15 @@ reasoning and notification, art. 98 n.º 2's merging of processes beyond the sin
 namespace Law.Acts.LO_2_2009.P001
 
 open Law
+open Law.Prazos (cpaEnd pt)
 
 /-! ## Helpers -/
+
+/-- Last day of a period of `n` days that starts with an event on `inicio`: Saturdays, Sundays and
+holidays are not counted, and an end on a day the service is closed moves to the next working day.
+
+Source: LO 2/2009 [anexo] art. 82 a), b) e c) (vigor 1900-01-01). -/
+def fimPrazo (inicio n : Nat) : Nat := cpaEnd pt false inicio n
 
 /-- Add calendar months, clamping the day to the last day of the resulting month. -/
 def addMonths (t : Date) (n : Nat) : Date :=
@@ -533,11 +546,18 @@ theorem kinship_degree_cut :
 
 /-! ## Art. 93 -/
 
-/-- Source: LO 2/2009 [anexo] art. 93 n.º 1 (vigor 1900-01-01). Last day on which the instruction must begin: five days after the instrutor is notified of the despacho naming him. -/
-def instructionStartDeadline (notifiedDay : Nat) : Nat := notifiedDay + 5
+/-- Last day on which the instruction must begin: five days after the instrutor is notified of the
+despacho naming him.
 
-/-- Source: LO 2/2009 [anexo] art. 93 n.º 1 (vigor 1900-01-01). Last day of the instruction: 30 days after it began. -/
-def instructionBasicEnd (startDay : Nat) : Nat := startDay + 30
+Source: LO 2/2009 [anexo] art. 93 n.º 1 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c)
+(vigor 1900-01-01). -/
+def instructionStartDeadline (notifiedDay : Nat) : Nat := fimPrazo notifiedDay 5
+
+/-- Last day of the instruction: 30 days after it began.
+
+Source: LO 2/2009 [anexo] art. 93 n.º 1 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c)
+(vigor 1900-01-01). -/
+def instructionBasicEnd (startDay : Nat) : Nat := fimPrazo startDay 30
 
 /-- Source: LO 2/2009 [anexo] art. 93 n.º 2 (vigor 1900-01-01). Extension: the length in days, whether exceptional circumstances prevented conclusion, whether the instrutor reported with justification to the chief who named him. -/
 structure InstructionExtension where
@@ -555,11 +575,25 @@ def extensionWithinCapB (e : InstructionExtension) : Bool := 30 + e.days ≤ 90
 def extensionAvailable (e : InstructionExtension) : Bool :=
   e.exceptionalCircumstances && e.reportedWithJustification
 
-/-- Source: LO 2/2009 [anexo] art. 93 n.º 2 (vigor 1900-01-01). Last day of the instruction given an extension (when available) and the chosen reading of the cap; "em regra" is not modelled, so an extension beyond the cap is treated as ineffective. -/
-def instructionEnd (cap : InstructionExtension → Bool) (startDay : Nat) (e : Option InstructionExtension) : Nat :=
+/-- Last day of the instruction given an extension (when available) and the chosen reading of the
+cap; "em regra" is not modelled, so an extension beyond the cap is treated as ineffective.
+
+Source: LO 2/2009 [anexo] art. 93 n.º 2 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c)
+(vigor 1900-01-01). -/
+def instructionEnd (cap : InstructionExtension → Bool) (startDay : Nat)
+    (e : Option InstructionExtension) : Nat :=
   match e with
-  | some x => if extensionAvailable x && cap x then instructionBasicEnd startDay + x.days else instructionBasicEnd startDay
+  | some x =>
+      if extensionAvailable x && cap x then fimPrazo startDay (30 + x.days)
+      else instructionBasicEnd startDay
   | none => instructionBasicEnd startDay
+
+/-- Instrutor notified on Thursday 5 March 2026: the instruction starts by 12 March (five days in
+a row would end on 10 March), and if it starts on 12 March it ends on 24 April. -/
+theorem instruction_example :
+    instructionStartDeadline (Date.toDays ⟨2026, 3, 5⟩) = Date.toDays ⟨2026, 3, 12⟩ ∧
+      instructionBasicEnd (Date.toDays ⟨2026, 3, 12⟩) = Date.toDays ⟨2026, 4, 24⟩ := by
+  decide +kernel
 
 /-- Source: LO 2/2009 [anexo] art. 93 n.º 3 (vigor 1900-01-01). The extension decision must be notified to the arguido. -/
 def extensionDecisionCompliant (notifiedToArguido : Bool) : Bool := notifiedToArguido

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 45/2011 (Gabinete de Recuperação de Ativos, Gabinete de Administração de Bens): competence, seizure, valuation,
@@ -11,8 +12,12 @@ intervenes), 12 (valuation, complaint, delivery against deposit), 13 (prior info
 monthly information to ESPAP, cheap vehicles) and 22 (annual report, evaluation).
 
 ## Modelling choices and readings
-* Days are day numbers (`Date.toDays`); a period of `n` days from a notification on day `s` ends on day `s + n`.
-  Suspension or transfer of the end under procedural law is not modelled. Art. 4.º-A counts in hours.
+* Days are day numbers (`Date.toDays`). «Aos prazos previstos na presente lei e à sua contagem são
+  aplicáveis as regras relativas a prazos constantes do Código de Processo Penal» (art. 21 n.º 1),
+  which sends to the civil procedure (CPP art. 104 n.º 1): the days are continuous, stop in the
+  judicial holidays and an end on a closed day moves (`fimPrazo`). In the cases of CPP art. 103
+  n.º 2 a) to e), such as those with persons in custody, the period also runs in the judicial
+  holidays (CPP art. 104 n.º 2); that is the input `urgente`. Art. 4.º-A counts in hours.
 * Money in cents; the unit of account (UC) is a parameter `uc`.
 * Art. 4 n.º 1: both conditions (a) "e" (b) must hold; the prison frame is the maximum in years (`≥ 3`), the value must
   be strictly above 1000 UC. N.º 2 (other cases) needs prior PGR authorisation and a weighing of value and complexity,
@@ -46,6 +51,17 @@ art. 20.º-A n.ºs 1, 5, 6, 8, 9 and 11 and art. 22 n.º 2: duties or remissions
 namespace Law.Acts.Lei_45_2011.P007
 
 open Law
+open Law.Prazos (cpcEnd pt)
+
+/-! ## Art. 21 — counting of periods -/
+
+/-- Last day of a period of `n` days that starts with an event on `inicio`; `urgente` says that the
+period also runs in the judicial holidays.
+
+Source: Lei 45/2011 [corpo] art. 21 n.º 1 (vigor 2017-05-31);
+DL 78/1987 [corpo] art. 104 (vigor 2007-09-15);
+Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). -/
+def fimPrazo (urgente : Bool) (inicio n : Nat) : Nat := cpcEnd pt urgente inicio n
 
 /-! ## Art. 4 — competence of the GRA -/
 
@@ -61,10 +77,21 @@ def graMayInvestigate (maxPrisonYears : Nat) (value uc : Cents) (mpOrder pgrAuth
   (mpOrder && graByMP maxPrisonYears value uc) ||
   (!graByMP maxPrisonYears value uc && pgrAuthorisation && weighingFavourable)
 
-/-- Source: Lei 45/2011 [corpo] art. 4 n.º 3 (vigor 2026-09-01). The affected person may ask the judge to modify or
-revoke the seizure within 10 days after notification. -/
-def challengeInTime (notifDay requestDay : Nat) : Bool :=
-  decide (notifDay ≤ requestDay) && decide (requestDay ≤ notifDay + 10)
+/-- The affected person may ask the judge to modify or revoke the seizure within 10 days after
+notification.
+
+Source: Lei 45/2011 [corpo] art. 4 n.º 3 (vigor 2026-09-01); Lei 45/2011 [corpo] art. 21 n.º 1
+(vigor 2017-05-31). -/
+def challengeInTime (urgente : Bool) (notifDay requestDay : Nat) : Bool :=
+  decide (requestDay ≤ fimPrazo urgente notifDay 10)
+
+/-- Notified on 10 July 2026: the period stops from 16 July to 31 August and ends on Monday 7
+September. In an urgent case it ends on 20 July. -/
+theorem challengeInTime_example :
+    challengeInTime false (Date.toDays ⟨2026, 7, 10⟩) (Date.toDays ⟨2026, 9, 7⟩) = true ∧
+      challengeInTime false (Date.toDays ⟨2026, 7, 10⟩) (Date.toDays ⟨2026, 9, 8⟩) = false ∧
+      challengeInTime true (Date.toDays ⟨2026, 7, 10⟩) (Date.toDays ⟨2026, 7, 21⟩) = false := by
+  decide +kernel
 
 /-- Stage of a financial investigation, for art. 4 n.ºs 6 and 7. -/
 inductive Stage | inquiry | afterInquiry | afterForfeiture
@@ -113,17 +140,24 @@ def gabIntervenes (requested isVehicleBoatAircraft : Bool) (value uc : Cents) : 
 
 /-! ## Art. 12 — valuation -/
 
-/-- Source: Lei 45/2011 [corpo] art. 12 n.º 1 (vigor 2026-09-01). Valuation by the GAB may start after the 10-day period
-of art. 4 n.º 3 has run (no request) or after the decision on the request. -/
-def valuationMayStart (notifDay : Nat) (decisionDay : Option Nat) (d : Nat) : Bool :=
+/-- Valuation by the GAB may start after the 10-day period of art. 4 n.º 3 has run (no request) or
+after the decision on the request.
+
+Source: Lei 45/2011 [corpo] art. 12 n.º 1 (vigor 2026-09-01); Lei 45/2011 [corpo] art. 21 n.º 1
+(vigor 2017-05-31). -/
+def valuationMayStart (urgente : Bool) (notifDay : Nat) (decisionDay : Option Nat) (d : Nat) :
+    Bool :=
   match decisionDay with
-  | none => decide (notifDay + 10 < d)
+  | none => decide (fimPrazo urgente notifDay 10 < d)
   | some dec => decide (dec ≤ d)
 
-/-- Source: Lei 45/2011 [corpo] art. 12 n.º 3 (vigor 2026-09-01). Complaint to the judge against the homologation of the
-valuation within 10 days after notification. -/
-def valuationComplaintInTime (notifDay requestDay : Nat) : Bool :=
-  decide (notifDay ≤ requestDay) && decide (requestDay ≤ notifDay + 10)
+/-- Complaint to the judge against the homologation of the valuation within 10 days after
+notification.
+
+Source: Lei 45/2011 [corpo] art. 12 n.º 3 (vigor 2026-09-01); Lei 45/2011 [corpo] art. 21 n.º 1
+(vigor 2017-05-31). -/
+def valuationComplaintInTime (urgente : Bool) (notifDay requestDay : Nat) : Bool :=
+  decide (requestDay ≤ fimPrazo urgente notifDay 10)
 
 /-- Source: Lei 45/2011 [corpo] art. 12 n.º 4 (vigor 2026-09-01). The owner or possessor may ask for delivery against
 deposit of the valuation amount only if the asset is not relevant evidence. -/
@@ -136,8 +170,17 @@ def mayRequestDelivery (ownerOrPossessor relevantEvidence : Bool) : Bool :=
 final forfeiture decision, the GAB asks the MP, who has 10 days to report on evidentiary value and likely forfeiture. -/
 def mpInformationRequired (finalForfeiture : Bool) : Bool := !finalForfeiture
 
-/-- Source: Lei 45/2011 [corpo] art. 13 n.º 1 (vigor 2026-09-01). Last day for the MP's information. -/
-def mpInformationDeadline (requestDay : Nat) : Nat := requestDay + 10
+/-- Last day for the MP's information.
+
+Source: Lei 45/2011 [corpo] art. 13 n.º 1 (vigor 2026-09-01); Lei 45/2011 [corpo] art. 21 n.º 1
+(vigor 2017-05-31). -/
+def mpInformationDeadline (urgente : Bool) (requestDay : Nat) : Nat :=
+  fimPrazo urgente requestDay 10
+
+/-- Request of 5 March 2026: the tenth day is a Sunday, so the information is due by 16 March. -/
+theorem mpInformationDeadline_example :
+    mpInformationDeadline false (Date.toDays ⟨2026, 3, 5⟩) = Date.toDays ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-! ## Arts. 14, 17 n.º 5, 20.º-A n.º 10 — vehicles under 3000 € -/
 
@@ -200,17 +243,18 @@ theorem split_rounding (x : Cents) :
 
 /-! ## Art. 20.º-A — operational utility, ESPAP -/
 
-/-- Source: Lei 45/2011 [corpo] art. 20-A n.ºs 2-4 (vigor 2019-01-01). After the GAB's communication on day `c`, it
-stops administering the asset iff an operational-utility procedure is pending or is started within 5 days; otherwise a
-later procedure is barred and the asset stays with the GAB. -/
-def gabCeases (c : Nat) (pending : Bool) (startedDay : Option Nat) : Bool :=
-  pending ||
-  match startedDay with
-  | some s => decide (c ≤ s) && decide (s ≤ c + 5)
-  | none => false
+/-- After the GAB's communication on day `c`, it stops administering the asset iff an
+operational-utility procedure is pending or is started within 5 days; otherwise a later procedure
+is barred and the asset stays with the GAB.
 
-theorem late_start_barred (c s : Nat) (h : c + 5 < s) : gabCeases c false (some s) = false := by
-  simp [gabCeases]; intro _; omega
+Source: Lei 45/2011 [corpo] art. 20-A n.ºs 2-4 (vigor 2019-01-01); Lei 45/2011 [corpo] art. 21 n.º
+1 (vigor 2017-05-31). -/
+def gabCeases (urgente : Bool) (c : Nat) (pending : Bool) (startedDay : Option Nat) : Bool :=
+  pending || startedDay.any (fun s => decide (s ≤ fimPrazo urgente c 5))
+
+theorem late_start_barred (u : Bool) (c s : Nat) (h : fimPrazo u c 5 < s) :
+    gabCeases u c false (some s) = false := by
+  simp [gabCeases, h]
 
 /-- Source: Lei 45/2011 [corpo] art. 20-A n.º 7 (vigor 2019-01-01). The GAB informs ESPAP by the 15th of each month. -/
 def espapInfoInTime (t : Date) : Bool := decide (t.d ≤ 15)

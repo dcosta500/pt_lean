@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei Orgânica 2/2009 (Regulamento de Disciplina Militar), batch 002
@@ -18,8 +19,13 @@ import Law.Common
 * art. 130 (revision runs as appendix; 10 days to answer).
 
 ## Modelling choices and readings
-* Days and hours are naturals counted by the caller; "dia" is a plain day (the text says nothing about working days).
-  Day numbers are absolute (`Nat`), deadlines are the last day on which the act is still in time (`≤`).
+* Periods in days: the period «suspende-se nos sábados, domingos e feriados» (anexo art. 82 b))
+  and an end on a closed day moves to the next working day (c)). Last days are computed from day
+  numbers (`fimPrazo`). Where a definition takes the elapsed days or hours, they come already
+  counted from the caller, the days by the same rule.
+* Art. 129 n.º 2: the six months run by the calendar, without leaving out Saturdays, Sundays and
+  holidays inside them (art. 82 b) is read as a rule for periods in days). An end on a closed day
+  moves (art. 82 c)).
 * Art. 103 n.º 1, 110 n.º 2, 118: an extension is effective only if it satisfies the conditions of the text (reasoned
   despacho; proposal of the instrutor; length cap). An extension that exceeds the cap is read as ineffective (the
   deadline stays the basic one), not truncated.
@@ -43,6 +49,20 @@ the notification and of the hierarchical chain beyond the 3-day window (art. 124
 namespace Law.Acts.LO_2_2009.P002
 
 open Law
+open Law.Prazos (addC_mono_k addC_mono_s cpaEnd pt roll roll_mono)
+
+/-! ## Art. 82 -/
+
+/-- Last day of a period of `n` days that starts with an event on `inicio`: Saturdays, Sundays and
+holidays are not counted, and an end on a day the service is closed moves to the next working day.
+
+Source: LO 2/2009 [anexo] art. 82 a), b) e c) (vigor 1900-01-01). -/
+def fimPrazo (inicio n : Nat) : Nat := cpaEnd pt false inicio n
+
+/-- A later start or a longer period does not end earlier. -/
+theorem fimPrazo_mono {a b n k : Nat} (h : a ≤ b) (hn : n ≤ k) : fimPrazo a n ≤ fimPrazo b k := by
+  simp only [fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact roll_mono pt.opn (Nat.le_trans (addC_mono_s pt.biz h n) (addC_mono_k pt.biz b hn))
 
 /-! ## Art. 103 -/
 
@@ -108,11 +128,13 @@ def mustForwardToCompetentEntity (hasCompetence : Bool) : Bool := !hasCompetence
 
 /-! ## Art. 106 -/
 
-/-- Source: LO 2/2009 [anexo] art. 106 n.º 1 (vigor 1900-01-01). Last day for the decision: 15 days from receipt, or from the end of the art. 105 diligences when there were some. -/
+/-- Last day for the decision: 15 days from receipt, or from the end of the art. 105 diligences
+when there were some.
+
+Source: LO 2/2009 [anexo] art. 106 n.º 1 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c)
+(vigor 1900-01-01). -/
 def decisionLastDay (receiptDay : Nat) (diligencesEndDay : Option Nat) : Nat :=
-  match diligencesEndDay with
-  | some e => e + 15
-  | none => receiptDay + 15
+  fimPrazo (diligencesEndDay.getD receiptDay) 15
 
 /-- Source: LO 2/2009 [anexo] art. 106 n.º 2 (vigor 1900-01-01). The decision is reasoned; the reasoning may consist in agreeing with the instrutor's report. -/
 def decisionReasoned (hasOwnReasons agreesWithReport : Bool) : Bool := hasOwnReasons || agreesWithReport
@@ -147,7 +169,13 @@ theorem punitive_needs_penalty (c : PunitiveContent) (h : c.penalty = false) :
 
 /-- Receipt-based and diligence-based deadlines coincide in length: only the starting point moves. -/
 theorem decisionLastDay_after_diligences (r e : Nat) :
-    decisionLastDay r (some e) = e + 15 := rfl
+    decisionLastDay r (some e) = fimPrazo e 15 := rfl
+
+/-- Process received on 2 March 2026: the decision is due by 23 March (17 March in continuous
+days). -/
+theorem decisionLastDay_example :
+    decisionLastDay (Date.toDays ⟨2026, 3, 2⟩) none = Date.toDays ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 /-! ## Art. 110 and 111 -/
 
@@ -167,27 +195,46 @@ theorem averiguacoesDuration_le (ext : Option Extension) (p : Bool) : averiguaco
   · split <;> simp_all <;> omega
   · omega
 
-/-- Source: LO 2/2009 [anexo] art. 111 (vigor 1900-01-01). Day on which the 5-day period to write the short report starts: the earlier of the end of the art. 110 n.º 2 deadline and the day on which the indícios are confirmed and the responsible person identified. -/
-def reportTriggerDay (startDay : Nat) (duration : Nat) (indiciosConfirmedAndIdentifiedDay : Option Nat) : Nat :=
+/-- Day on which the 5-day period to write the short report starts: the earlier of the end of the
+art. 110 n.º 2 deadline and the day on which the indícios are confirmed and the responsible person
+identified.
+
+Source: LO 2/2009 [anexo] art. 111 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c) (vigor
+1900-01-01). -/
+def reportTriggerDay (startDay : Nat) (duration : Nat)
+    (indiciosConfirmedAndIdentifiedDay : Option Nat) : Nat :=
   match indiciosConfirmedAndIdentifiedDay with
-  | some d => min d (startDay + duration)
-  | none => startDay + duration
+  | some d => min d (fimPrazo startDay duration)
+  | none => fimPrazo startDay duration
 
-/-- Source: LO 2/2009 [anexo] art. 111 (vigor 1900-01-01). Last day for the instrutor's short report: 5 days after the trigger. -/
+/-- Last day for the instrutor's short report: 5 days after the trigger.
+
+Source: LO 2/2009 [anexo] art. 111 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c) (vigor
+1900-01-01). -/
 def shortReportLastDay (startDay duration : Nat) (confirmedDay : Option Nat) : Nat :=
-  reportTriggerDay startDay duration confirmedDay + 5
+  fimPrazo (reportTriggerDay startDay duration confirmedDay) 5
 
-/-- Early confirmation never delays the report; the whole process (start + report) ends at most 50 days after the start. -/
-theorem shortReport_within_50 (s : Nat) (ext : Option Extension) (p : Bool) (c : Option Nat) :
-    shortReportLastDay s (averiguacoesDuration ext p) c ≤ s + 50 := by
-  have := averiguacoesDuration_le ext p
+/-- Early confirmation never delays the report: it is due at the latest five days after the end of
+the longest process (45 days). -/
+theorem shortReport_not_after_longest (s : Nat) (ext : Option Extension) (p : Bool)
+    (c : Option Nat) :
+    shortReportLastDay s (averiguacoesDuration ext p) c ≤ fimPrazo (fimPrazo s 45) 5 := by
+  have h := fimPrazo_mono (Nat.le_refl s) (averiguacoesDuration_le ext p)
   unfold shortReportLastDay reportTriggerDay
-  split <;> omega
+  refine fimPrazo_mono ?_ (Nat.le_refl 5)
+  split
+  · exact Nat.le_trans (Nat.min_le_right _ _) h
+  · exact h
 
-theorem shortReport_early_confirmation (s dur d : Nat) (h : d ≤ s + dur) :
-    shortReportLastDay s dur (some d) = d + 5 := by
-  unfold shortReportLastDay reportTriggerDay
-  simp; omega
+/-- Process started on 2 March 2026, without extension or early confirmation: the 15 days end on 23
+March and the report is due by 30 March (22 March in continuous days). -/
+theorem shortReportLastDay_example :
+    shortReportLastDay (Date.toDays ⟨2026, 3, 2⟩) 15 none = Date.toDays ⟨2026, 3, 30⟩ := by
+  decide +kernel
+
+theorem shortReport_early_confirmation (s dur d : Nat) (h : d ≤ fimPrazo s dur) :
+    shortReportLastDay s dur (some d) = fimPrazo d 5 := by
+  simp only [shortReportLastDay, reportTriggerDay, Nat.min_eq_left h]
 
 /-! ## Art. 118 and 119 -/
 
@@ -269,9 +316,13 @@ def addMonths (t : Date) (k : Nat) : Date :=
 /-- Source: LO 2/2009 [anexo] art. 129 n.º 1 (vigor 1900-01-01). Revision of the disciplinary process is admitted at any time, subject to the six-month period of n.º 2 (modelled by `revisionRequestInTime`). -/
 def revisionAdmittedAnyTime : Bool := true
 
-/-- Source: LO 2/2009 [anexo] art. 129 n.º 2 (vigor 1900-01-01). The revision appeal is lodged within six months of the day the interested party learned of the facts, circumstances or evidence invoked. -/
+/-- The revision appeal is lodged within six months of the day the interested party learned of the
+facts, circumstances or evidence invoked.
+
+Source: LO 2/2009 [anexo] art. 129 n.º 2 (vigor 1900-01-01); LO 2/2009 [anexo] art. 82 b) e c)
+(vigor 1900-01-01). -/
 def revisionRequestInTime (knowledge request : Date) : Bool :=
-  decide (request ≤ addMonths knowledge 6)
+  decide (request.toDays ≤ roll pt.opn (addMonths knowledge 6).toDays)
 
 /-- Source: LO 2/2009 [anexo] art. 130 n.º 1 (vigor 1900-01-01). The revision runs as an appendix to the disciplinary process. -/
 def revisionIsAppendix (runsAsAppendix : Bool) : Bool := runsAsAppendix
@@ -279,9 +330,11 @@ def revisionIsAppendix (runsAsAppendix : Bool) : Bool := runsAsAppendix
 /-- Source: LO 2/2009 [anexo] art. 130 n.º 2 (vigor 1900-01-01). The instrutor notifies the appellant to answer in writing the accusation articles of the process under review within 10 days. -/
 def revisionAnswerInTime (daysSinceNotification : Nat) : Bool := daysSinceNotification ≤ 10
 
-/-- Month-end clamping: knowledge on 31 August 2025 gives 28 February 2026 as last day. -/
+/-- Knowledge on 31 August 2025: the six months end on Saturday 28 February 2026, so the last day is
+Monday 2 March. -/
 theorem revision_month_end_clamp :
-    revisionRequestInTime ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = true ∧
-    revisionRequestInTime ⟨2025, 8, 31⟩ ⟨2026, 3, 1⟩ = false := by decide
+    revisionRequestInTime ⟨2025, 8, 31⟩ ⟨2026, 3, 2⟩ = true ∧
+      revisionRequestInTime ⟨2025, 8, 31⟩ ⟨2026, 3, 3⟩ = false := by
+  decide +kernel
 
 end Law.Acts.LO_2_2009.P002

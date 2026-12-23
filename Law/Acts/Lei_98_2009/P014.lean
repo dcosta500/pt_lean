@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 98/2009 (acidentes de trabalho e doenças profissionais), batch 014
@@ -16,8 +17,17 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   before personal knowledge of the fixing (n.º 3).
 
 ## Modelling choices and readings
-* Periods in days are counted by the caller as day numbers (`Nat`); "no prazo máximo de 30 dias após" means on
-  time iff elapsed ≤ 30. Periods in years run to the anniversary (`yearsAfter`), as in batch 013; 29 February
+* Periods in days: «Os prazos fixados para as normas relativas aos acidentes de trabalho contam-se
+  nos termos previstos no Código de Processo Civil e os previstos para as doenças profissionais são
+  contados nos termos do Código do Procedimento Administrativo» (art. 180). For an accident the days
+  are continuous and stop in the judicial holidays (CPC art. 138); for an occupational disease they
+  are working days (CPA art. 87). In both an end on a closed day moves (`fimPrazo`).
+* Doubt on art. 166 n.º 4: the opinion is an act of a public service, not of a court, and it can
+  be argued that the suspension in the judicial holidays does not fit it. The letter of art. 180
+  makes no exception, and it is what is followed here.
+* The one-year period of art. 179 n.º 1 is continuous in both codes (CPC art. 138 n.º 1, CPA art. 87
+  d)). Whether an end on a closed day moves is not decided here: the anniversary is used.
+* Periods in years run to the anniversary (`yearsAfter`), as in batch 013; 29 February
   maps to an invalid 29 Feb whose key still orders between 28 Feb and 1 Mar.
 * Art. 179 n.º 1: if the event caused death the period runs from death (death takes precedence over a prior
   discharge); otherwise only a *formally communicated* discharge starts it; with neither, it has not started.
@@ -38,7 +48,7 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   give: no deadline when no art. 147 declaration exists, as in every accident-at-work case
   (`literal_no_deadline_without_art147`), and, when one exists, a deadline that may expire before
   the employer's declaration (`literal_can_expire_before_procedure`); counted from art. 161 the
-  deadline is another (`art166_readings_differ`).
+  deadline can be another (`art166_readings_differ`).
 
 ## Left out
 Art. 166 n.ºs 1–2 beyond their outputs (who is heard, entities to be indicated): procedure without a decidable
@@ -48,9 +58,29 @@ condition. Art. 169 n.º 2: the content of CT art. 566 (not part of this act).
 namespace Law.Acts.Lei_98_2009.P014
 
 open Law
+open Law.Prazos (cpaEnd cpcEnd pt)
 
 /-- The anniversary `n` years after `d`. -/
 def yearsAfter (n : Nat) (d : Date) : Date := ⟨d.y + n, d.m, d.d⟩
+
+/-! ## Art. 180 -/
+
+/-- The two situations art. 180 tells apart to count periods. -/
+inductive Situacao
+  | acidente
+  | doencaProfissional
+  deriving DecidableEq, Repr
+
+/-- Last day of a period of `n` days that starts with an event on `inicio`: by the CPC for accidents
+at work (suspended in the judicial holidays), by the CPA for occupational diseases (working days).
+
+Source: Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01);
+Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def fimPrazo (s : Situacao) (inicio n : Nat) : Nat :=
+  match s with
+  | .acidente => cpcEnd pt false inicio n
+  | .doencaProfissional => cpaEnd pt false inicio n
 
 /-! ## Art. 166 -/
 
@@ -81,14 +111,30 @@ def representativeAllowed (p : Party) (a : Assoc) (sameSector : Bool) : Bool :=
 employer's occupation duty follows the opinion, not the employer's own declaration (cf. art. 161 n.ºs 2–3). -/
 def employerMustOccupy (p : Parecer166) : Bool := p.canOccupy
 
-/-- Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01). Literal reading: the opinion must be
-communicated within 30 days after "a declaração referida no artigo 147.º"; `art147Decl` is the day of that
-declaration (`none`: there is none). Returns `none` when no deadline runs. -/
-def deadlineLiteral (art147Decl : Option Nat) : Option Nat := art147Decl.map (· + 30)
+/-- Literal reading: the opinion must be communicated within 30 days after "a declaração referida
+no artigo 147.º"; `art147Decl` is the day of that declaration (`none`: there is none). Returns
+`none` when no deadline runs.
 
-/-- Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01). Corrected reading: the 30 days run from the
-employer's declaration of impossibility (art. 161 n.º 1), which opens the procedure. -/
-def deadlineCorrected (art161Decl : Nat) : Nat := art161Decl + 30
+Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01);
+Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01). -/
+def deadlineLiteral (s : Situacao) (art147Decl : Option Nat) : Option Nat :=
+  art147Decl.map (fimPrazo s · 30)
+
+/-- Corrected reading: the 30 days run from the employer's declaration of impossibility (art. 161
+n.º 1), which opens the procedure.
+
+Source: Lei 98/2009 [corpo] art. 166 n.º 4 (vigor 1900-01-01);
+Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01). -/
+def deadlineCorrected (s : Situacao) (art161Decl : Nat) : Nat := fimPrazo s art161Decl 30
+
+/-- Declaration on 6 July 2026: the opinion is due by 21 September for an accident (the days stop
+from 16 July to 31 August) and by 17 August for an occupational disease. In continuous days
+without suspension it would be 5 August. -/
+theorem deadlineCorrected_example :
+    deadlineCorrected .acidente (Date.toDays ⟨2026, 7, 6⟩) = Date.toDays ⟨2026, 9, 21⟩ ∧
+      deadlineCorrected .doencaProfissional (Date.toDays ⟨2026, 7, 6⟩) =
+        Date.toDays ⟨2026, 8, 17⟩ := by
+  decide +kernel
 
 /-- On time under a deadline (`none` = no deadline, never late). -/
 def onTime (deadline : Option Nat) (communicated : Nat) : Bool :=
@@ -97,19 +143,23 @@ def onTime (deadline : Option Nat) (communicated : Nat) : Bool :=
   | some d => decide (communicated ≤ d)
 
 /-- Literal reading: without an art. 147 declaration the opinion can never be late. -/
-theorem literal_no_deadline_without_art147 (c : Nat) : onTime (deadlineLiteral none) c = true := rfl
+theorem literal_no_deadline_without_art147 (s : Situacao) (c : Nat) :
+    onTime (deadlineLiteral s none) c = true := rfl
 
-/-- Literal reading: an earlier art. 147 declaration can make the opinion late even if it is communicated on
-the very day of the employer's art. 161 declaration that opens the procedure. -/
-theorem literal_can_expire_before_procedure :
-    ∃ d147 d161 : Nat, onTime (deadlineLiteral (some d147)) d161 = false ∧
-      onTime (some (deadlineCorrected d161)) d161 = true :=
-  ⟨0, 31, by decide, by decide⟩
+/-- Literal reading: an earlier art. 147 declaration can make the opinion late even if it is
+communicated on the very day of the employer's art. 161 declaration that opens the procedure (here 2
+March and 1 June 2026). -/
+theorem literal_can_expire_before_procedure (s : Situacao) :
+    ∃ d147 d161 : Nat, onTime (deadlineLiteral s (some d147)) d161 = false ∧
+      onTime (some (deadlineCorrected s d161)) d161 = true :=
+  ⟨Date.toDays ⟨2026, 3, 2⟩, Date.toDays ⟨2026, 6, 1⟩, by cases s <;> decide +kernel⟩
 
-/-- The two readings agree exactly when the art. 147 declaration falls on the art. 161 day. -/
-theorem art166_readings_differ (d147 d161 : Nat) :
-    deadlineLiteral (some d147) = some (deadlineCorrected d161) ↔ d147 = d161 := by
-  simp [deadlineLiteral, deadlineCorrected]
+/-- The two readings can give different deadlines: declarations on 2 March (art. 147) and 6 July
+2026 (art. 161). -/
+theorem art166_readings_differ (s : Situacao) :
+    deadlineLiteral s (some (Date.toDays ⟨2026, 3, 2⟩)) ≠
+      some (deadlineCorrected s (Date.toDays ⟨2026, 7, 6⟩)) := by
+  cases s <;> decide +kernel
 
 /-! ## Art. 169 -/
 
