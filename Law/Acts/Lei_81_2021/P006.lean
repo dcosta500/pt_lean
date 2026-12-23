@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 81/2021, Anexo II (Código Mundial Antidopagem), Parte 3: artigos 20, 21 e 22
@@ -16,11 +17,13 @@ bids).
 * "Sujeito à legislação aplicável" (20.x.7/8 etc.) is the Bool `lawPermits`; "intencionalmente" is `intentional`;
   "que não esteja relacionado com programas autorizados de educação antidopagem ou de reabilitação" is the Bool
   `authorisedEducationOrRehab`, which lifts the ban.
-* Hiring ban: barred when the law permits, the hiring is intentional, the role is related to doping control, it is not an
-  authorised education/rehabilitation role, and either the person is serving a provisional suspension or a period of
-  suspension, or (a person not subject to the Code) took part directly and intentionally in conduct that would be a
-  violation "nos últimos" N years/months. The window is read as: the conduct date is not after the hiring date and the
-  hiring date is not after the conduct date plus N months (inclusive, same day of the later month, clamped).
+* Hiring ban: barred when the law permits, the hiring is intentional, the role is related to
+  doping control, it is not an authorised education/rehabilitation role, and either the person is
+  serving a provisional suspension or a period of suspension, or (a person not subject to the
+  Code) took part directly and intentionally in conduct that would be a violation "nos últimos" N
+  years/months. The window is counted back from the hiring date (`Law.Prazos.mesesAntes`): the
+  conduct is on or after the corresponding day N months before, or the end of a shorter month, and
+  not after the hiring date.
 * 20.x "e/ou" in the bid rule is read as: reject if any of the three bodies (National Olympic Committee, National
   Paralympic Committee, national anti-doping organisation) is non-compliant, and only when 24.1.9 requires it.
 * 20.3.12 and 20.5.12: the automatic investigation is triggered by a violation that involves (20.3.12) or is committed
@@ -58,6 +61,7 @@ measures, no decidable condition).
 namespace Law.Acts.Lei_81_2021.P006
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helper -/
 
@@ -104,11 +108,20 @@ structure HireCase where
   lastConduct : Option Date
   hireDate : Date
 
-/-- The conduct happened within the `n` months before the hiring date. -/
+/-- Source: Lei 81/2021 [anexo2] art. 20 n.ºs 20.1.8 and 20.4.9 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. The conduct happened within the `n` months
+before the hiring date. -/
 def recentConduct (n : Nat) (c : HireCase) : Bool :=
   match c.lastConduct with
   | none => false
-  | some d => decide (d ≤ c.hireDate) && decide (c.hireDate ≤ addMonths d n)
+  | some d => decide (mesesAntes c.hireDate n ≤ d) && decide (d ≤ c.hireDate)
+
+/-- Hired on 31 August: conduct of 28 February is within the six months, and that of the 27th is
+not. -/
+example :
+    let caso := fun d : Date => HireCase.mk true true true false false false (some d) ⟨2026, 8, 31⟩
+    recentConduct 6 (caso ⟨2026, 2, 28⟩) = true ∧
+    recentConduct 6 (caso ⟨2026, 2, 27⟩) = false := by decide
 
 /-- The hiring ban with a look-back window of `n` months. -/
 def hiringBarredMonths (n : Nat) (c : HireCase) : Bool :=
@@ -121,6 +134,16 @@ def hiringBarredYears (c : HireCase) : Bool := hiringBarredMonths 72 c
 /-- Source: Lei 81/2021 [anexo2] art. 20 n.º 20.4.9, 20.5.11, 20.6.6 e 20.7.13 (vigor 1900-01-01). The same hiring ban for national committees, national anti-doping organisations, major event organisations and WADA, with the look-back of "seis meses" as printed. -/
 def hiringBarredSixMonths (c : HireCase) : Bool := hiringBarredMonths 6 c
 
+/-- Going back more months never gives a later day. -/
+theorem mesesAntes_key_anti (t : Date) {j k : Nat} (h : j ≤ k) :
+    (mesesAntes t k).key ≤ (mesesAntes t j).key := by
+  by_cases igual : t.y * 12 + (t.m - 1) - j = t.y * 12 + (t.m - 1) - k
+  · simp only [mesesAntes, igual]
+    exact Nat.le_refl _
+  · have fimDoMes := dim_le ((t.y * 12 + (t.m - 1) - k) / 12) ((t.y * 12 + (t.m - 1) - k) % 12 + 1)
+    simp only [mesesAntes, Date.key]
+    omega
+
 theorem recentConduct_mono {m n : Nat} (h : m ≤ n) (c : HireCase) :
     recentConduct m c = true → recentConduct n c = true := by
   unfold recentConduct
@@ -129,11 +152,7 @@ theorem recentConduct_mono {m n : Nat} (h : m ≤ n) (c : HireCase) :
   | some d =>
     simp only [Bool.and_eq_true, decide_eq_true_eq, and_imp]
     intro h1 h2
-    refine ⟨h1, ?_⟩
-    have := addMonths_key_mono d h
-    show c.hireDate.key ≤ (addMonths d n).key
-    have h2' : c.hireDate.key ≤ (addMonths d m).key := h2
-    omega
+    exact ⟨Nat.le_trans (mesesAntes_key_anti c.hireDate h) h1, h2⟩
 
 /-- The six-month ban always bans fewer cases than the six-year ban. -/
 theorem hiringBarredMonths_subset_years (c : HireCase) :

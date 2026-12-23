@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Profissoes.Ordens
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 139/2015 (Estatuto da Ordem dos Contabilistas Certificados) — batch 020
@@ -38,6 +39,8 @@ Triaged: none.
   in the first round (implicit in the text).
 * Art. 52 n.ºs 4, 6 "maioria absoluta" and n.º 7 "dois terços": of the members of the assembleia
   representativa (its size is an input; it depends on art. 39).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `ar_third_mandate_conflict`: depends on the reading. Art. 37 n.º 1 lets the mandates of the organs
@@ -85,6 +88,7 @@ art. 47 n.ºs 1, 4, 7; art. 49 n.ºs 1, 3; art. 53 n.º 2.
 namespace Law.Acts.Lei_139_2015.P020
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -276,10 +280,18 @@ theorem death_last_covered_no_extra (death o : Date) (h : o.toDays = death.toDay
 
 /-! ## Art. 18 — inscription request -/
 
-/-- Source: Lei 139/2015 [anexo] art. 18 n.º 1 b) (vigor 1900-01-01). Criminal record issued within the
-three months before delivery. -/
+/-- Source: Lei 139/2015 [anexo] art. 18 n.º 1 b) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Criminal record issued within the three months before
+delivery. -/
 def criminalRecordFresh (issued delivered : Date) : Prop :=
-  issued ≤ delivered ∧ delivered ≤ addMonths issued 3
+  mesesAntes delivered 3 ≤ issued ∧ issued ≤ delivered
+
+/-- Delivery on 31 May: the record may be of 28 February, not of the 27th. -/
+example :
+    criminalRecordFresh ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ ∧
+    ¬ criminalRecordFresh ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ := by
+  unfold criminalRecordFresh
+  decide
 
 /-- Source: Lei 139/2015 [anexo] art. 18 n.º 1 (vigor 1900-01-01). Complete request: identification,
 fresh criminal record, academic qualifications, filed electronically. -/

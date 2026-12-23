@@ -1,10 +1,11 @@
 import Law.Common
 import Law.Profissoes.Ordens
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 131/2015 (Estatuto da Ordem dos Farmacêuticos) — batch 014
 
-Articles formalized:
+## Articles formalized
 * `decreto` art. 3 (transitional: regulations within 180 days, old regulations meanwhile) and art. 6
   (entry into force).
 * `anexo2` (Estatuto): arts. 7, 10, 13, 16, 16-A, 18, 19, 21, 22, 23, 27, 28-A, 28-D, 42, 54, 56, 58,
@@ -44,6 +45,8 @@ Triaged: none.
   maximum 44 891,81 € (no minimum stated for colectivas: modelled as > 0); negligence maxima 1 870,49 € /
   22 445,91 € (n.º 3). Since art. 100 n.º 4 applies the fine to "negligência grave", whether the negligence
   maxima apply is a reading (`FineReading`, `fine_readings_differ`).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -81,6 +84,7 @@ namespace Law.Acts.Lei_131_2015.P014
 
 open Law
 open Law.Profissoes
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -408,10 +412,19 @@ jurisdicional nacional must give its opinion on legality. -/
 def referendumInitiativeOk (dnRequest : Bool) (members : Nat) (sigs : List Nat) (cjnOpinion : Bool) : Prop :=
   (dnRequest = true ∨ requisitionOk 20 members sigs) ∧ cjnOpinion = true
 
-/-- Source: Lei 131/2015 [anexo2] art. 60 (vigor 1900-01-01). No referendum convened from three months
-before the elections until the organs take office, except for colleges of specialty. -/
+/-- Source: Lei 131/2015 [anexo2] art. 60 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. No referendum convened from three months before the elections
+until the organs take office, except for colleges of specialty. -/
 def referendumConvocationAllowed (college : Bool) (d election posse : Date) : Prop :=
-  college = true ∨ ¬ (election ≤ addMonths d 3 ∧ d ≤ posse)
+  college = true ∨ ¬ (mesesAntes election 3 ≤ d ∧ d ≤ posse)
+
+/-- Elections on 31 May: no referendum may be convened on 28 February, and one may be on the 27th.
+-/
+example :
+    ¬ referendumConvocationAllowed false ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ ⟨2026, 6, 30⟩ ∧
+    referendumConvocationAllowed false ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ ⟨2026, 6, 30⟩ := by
+  unfold referendumConvocationAllowed
+  decide
 
 /-! ## Art. 94 — prescription -/
 

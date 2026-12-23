@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Counting
 
 /-!
 # Lei 73/2020 (Lei Orgânica do Banco de Portugal, republished annex): reserves, coimas, State-credit
@@ -36,9 +37,10 @@ import Law.Civil.GeralObrigacoes
 * Art. 53: the distribution is applied to a positive result; for a zero or negative result the text
   states no rule and nothing is distributed (an assumption, recorded in `art53Distribution`).
 * Art. 54 "30 dias" are counted as calendar days with `Date.addDays` (the article states no counting rule).
-* Art. 27 n.º 5 "seis meses anteriores ao fim da legislatura" uses Código Civil art. 279 c)
-  (`addMonths`); the second window (convocation of elections or dismissal of the Government until the
-  investiture) is given as two dates.
+* Art. 27 n.º 5 "seis meses anteriores ao fim da legislatura" uses Código Civil art. 279 c),
+  counted back from that end (`Law.Prazos.mesesAntes`), the corresponding day included; the second
+  window (convocation of elections or dismissal of the Government until the investiture) is given
+  as two dates.
 * Art. 27 n.º 6 "arredondada ... à unidade mais próxima": half-units round up (never reached for board
   sizes 5-8, see `art27_6_floor_table`).
 * Mandates are counted in whole months (art. 33 n.º 2: 60 months).
@@ -78,6 +80,7 @@ Contas control), art. 27 n.ºs 1-4 and 7 (qualities and procedure), art. 47 n.º
 
 namespace Law.Acts.Lei_73_2020.P007
 open Law Law.Civil.GeralObrigacoes
+open Law.Prazos (mesesAntes)
 
 /-! ## Art. 53 and art. 5 — result and reserves -/
 
@@ -239,15 +242,23 @@ theorem art33_no_dismissal_without_ground (r : Bool) :
 
 /-! ## Art. 27 — designation of board members -/
 
-/-- Source: Lei 73/2020 [anexo] art. 27 n.º 5 (vigor 1900-01-01). Designation (or proposal) is barred
-in the six months before the end of the legislature, and between the convocation of elections or the
-Government's dismissal (`windowStart`) and the investiture of the new Government (`investiture`). -/
-def art27_5Barred (d legislatureEnd : Date) (windowStart investiture : Option Date) : Bool :=
-  (decide (d ≤ legislatureEnd) && decide (legislatureEnd < addMonths d 6)) ||
+/-- Source: Lei 73/2020 [anexo] art. 27 n.º 5 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Designation (or proposal) is barred in the six months before
+the end of the legislature, and between the convocation of elections or the Government's dismissal
+(`windowStart`) and the investiture of the new Government (`investiture`). -/
+def art27n5Barred (d legislatureEnd : Date) (windowStart investiture : Option Date) : Bool :=
+  (decide (mesesAntes legislatureEnd 6 ≤ d) && decide (d ≤ legislatureEnd)) ||
   (match windowStart, investiture with
    | some s, some i => decide (s ≤ d) && decide (d < i)
    | some s, none => decide (s ≤ d)
    | _, _ => false)
+
+/-- Legislature ending on 31 August: the bar starts on 28 February. For one ending on 15 September,
+it starts on 15 March. -/
+example :
+    art27n5Barred ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ none none = true ∧
+    art27n5Barred ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ none none = false ∧
+    art27n5Barred ⟨2026, 3, 15⟩ ⟨2026, 9, 15⟩ none none = true := by decide
 
 /-- Source: Lei 73/2020 [anexo] art. 27 n.º 6 (vigor 1900-01-01). Minimum number of board members of
 each sex: 40 % of the board, rounded to the nearest unit. -/

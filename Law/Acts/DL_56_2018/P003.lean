@@ -46,6 +46,8 @@ All have vigor 1900-01-01 in the DB.
   Art. 147 n.º 9: two readings when both alíneas apply (`art147_9Cumulative`, `art147_9Alternative`).
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None. Anexo II republishes the RGOIC, which DL 27/2023 art. 9.º a) revoked («São revogados: a) O
@@ -97,8 +99,10 @@ def endOfNextMonth (t : Date) : Date :=
   let x := addMonths ⟨t.y, t.m, 1⟩ 1
   ⟨x.y, x.m, Date.daysInMonth x.y x.m⟩
 
-/-- `v` is a reference date at most `n` months before the operation date `op`. -/
-def withinMonthsBefore (n : Nat) (v op : Date) : Bool := decide (v ≤ op) && decide (op ≤ addMonths v n)
+/-- `v` is a reference date at most `n` months before the operation date `op`, counted back from
+it. -/
+def withinMonthsBefore (n : Nat) (v op : Date) : Bool :=
+  decide (mesesAntes op n ≤ v) && decide (v ≤ op)
 
 /-- Public bodies and persons that receive notices in these articles. -/
 inductive Recipient
@@ -627,11 +631,29 @@ theorem art143_oianf_six_months : art143LoosestPeriodicity .oianf true = .everyM
 def art144PeriodicOverdue (lastValuation today : Date) (openOiiRedemptionMonths : Option Nat) : Bool :=
   decide (addMonths lastValuation (min 12 (openOiiRedemptionMonths.getD 12)) < today)
 
-/-- Source: DL 56/2018 [anexo2] art. 144 n.º 1 b) d) f) (vigor 1900-01-01). Valuations before an acquisition or disposal (reference date at most six months before the contract date), before a capital increase or reduction, and before in-kind liquidation (valuation at most six months before the operation) must be recent enough. -/
-def art144RecentEnough (valuationDate operationDate : Date) : Bool := withinMonthsBefore 6 valuationDate operationDate
+/-- Source: DL 56/2018 [anexo2] art. 144 n.º 1 b) d) f) (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Valuations before an acquisition or disposal
+(reference date at most six months before the contract date), before a capital increase or
+reduction, and before in-kind liquidation (valuation at most six months before the operation) must
+be recent enough. -/
+def art144RecentEnough (valuationDate operationDate : Date) : Bool :=
+  withinMonthsBefore 6 valuationDate operationDate
 
-/-- Source: DL 56/2018 [anexo2] art. 144 n.º 1 e) (vigor 1900-01-01). Before a merger or split of OII a new valuation is required if the last one was made more than six months before the effective date. -/
-def art144NewValuationBeforeMergerSplit (lastValuation effectDate : Date) : Bool := decide (addMonths lastValuation 6 < effectDate)
+/-- Operation on 31 August: the valuation may be of 28 February, not of the 27th. -/
+example :
+    art144RecentEnough ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
+    art144RecentEnough ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
+
+/-- Source: DL 56/2018 [anexo2] art. 144 n.º 1 e) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Before a merger or split of OII a new valuation is
+required if the last one was made more than six months before the effective date. -/
+def art144NewValuationBeforeMergerSplit (lastValuation effectDate : Date) : Bool :=
+  decide (lastValuation < mesesAntes effectDate 6)
+
+/-- Effect on 31 August: a valuation of 27 February is too old, and one of the 28th is not. -/
+example :
+    art144NewValuationBeforeMergerSplit ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = true ∧
+    art144NewValuationBeforeMergerSplit ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 144 n.º 1 c) (vigor 1900-01-01). Two valuers are needed whenever one of the periodic or operation triggers applies, or circumstances likely to change the value significantly occur (a `Bool` input). -/
 def art144NeedsTwoValuers (periodicOverdue operationTrigger significantChange : Bool) : Bool :=
@@ -640,8 +662,16 @@ def art144NeedsTwoValuers (periodicOverdue operationTrigger significantChange : 
 /-- Source: DL 56/2018 [anexo2] art. 144 n.º 2 (vigor 1900-01-01). For construction projects: a valuation before the start; at least every 12 months and when circumstances change significantly; and, for capital increase, reduction, merger, split or liquidation, at most three months before. -/
 def art144ConstructionBeforeStart (valuationDate startDate : Date) : Bool := decide (valuationDate ≤ startDate)
 
-/-- Source: DL 56/2018 [anexo2] art. 144 n.º 2 c) (vigor 1900-01-01). For construction projects, the valuation preceding a capital operation, merger, split or liquidation is at most three months old. -/
-def art144ConstructionRecentEnough (valuationDate operationDate : Date) : Bool := withinMonthsBefore 3 valuationDate operationDate
+/-- Source: DL 56/2018 [anexo2] art. 144 n.º 2 c) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. For construction projects, the valuation preceding a
+capital operation, merger, split or liquidation is at most three months old. -/
+def art144ConstructionRecentEnough (valuationDate operationDate : Date) : Bool :=
+  withinMonthsBefore 3 valuationDate operationDate
+
+/-- Operation on 31 May: the valuation may be of 28 February, not of the 27th. -/
+example :
+    art144ConstructionRecentEnough ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = true ∧
+    art144ConstructionRecentEnough ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ = false := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 144 n.º 2 b) (vigor 1900-01-01). Construction projects: valuation overdue after 12 months. -/
 def art144ConstructionOverdue (lastValuation today : Date) : Bool := decide (addMonths lastValuation 12 < today)
@@ -836,10 +866,20 @@ def art147_4bPriceOk (t : PropertyTrade) (price : Cents) (values : List Cents) :
 def art147_4bAllowed (t : PropertyTrade) (priceFromValuationReports : Bool) (price : Cents) (values : List Cents) : Bool :=
   priceFromValuationReports && art147_4bPriceOk t price values
 
-/-- Source: DL 56/2018 [anexo2] art. 147 n.º 4 c) (vigor 1900-01-01). Lease or other onerous use of real estate: written opinions of at least two experts, each at most six months old at the operation date, and a rent not below the highest value they indicate. -/
+/-- Source: DL 56/2018 [anexo2] art. 147 n.º 4 c) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Lease or other onerous use of real estate: written
+opinions of at least two experts, each at most six months old at the operation date, and a rent
+not below the highest value they indicate. -/
 def art147_4cAllowed (operationDate : Date) (opinions : List (Date × Cents)) (rent : Cents) : Bool :=
   decide (2 ≤ opinions.length) && opinions.all (fun o => withinMonthsBefore 6 o.1 operationDate) &&
   decide (opinions.foldl (fun m o => max m o.2) 0 ≤ rent)
+
+/-- Operation on 31 August: two opinions of 28 February are recent enough, and one of the 27th is
+not. -/
+example :
+    let permitida := fun d : Date =>
+      art147_4cAllowed ⟨2026, 8, 31⟩ [(d, 90000), (⟨2026, 2, 28⟩, 100000)] 100000
+    permitida ⟨2026, 2, 28⟩ = true ∧ permitida ⟨2026, 2, 27⟩ = false := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 147 n.º 4 a) (vigor 1900-01-01). A listed entity may be guarantor or counterparty of a capital-guaranteed organism if the manager shows the CMVM that management is autonomous of any call on the guarantee. -/
 def art147_4aAllowed (demonstratedAutonomyToCmvm : Bool) : Bool := demonstratedAutonomyToCmvm

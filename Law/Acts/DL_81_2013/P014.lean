@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Ambiente
+import Law.Prazos.Counting
 
 /-!
 # DL 81/2013 (NREAP — regime do exercício da atividade pecuária), batch 014
@@ -15,8 +16,8 @@ import Law.Coimas.Ambiente
 Triaged: 48 (competence).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; "anos"/"meses" are calendar anniversaries (`addYears`, `addMonths`, keys compared;
-  a 29 February / 31st landing on a shorter month is not normalised — immaterial for comparisons). Day periods
+* Dates are `Law.Date`; "anos" are calendar anniversaries (`addYears`, keys compared; a 29 February
+  landing on a common year is not normalised — immaterial for comparisons). Day periods
   use `Date.toDays`. Calendar vs working days is not stated in arts. 41, 43, 44, 53: continuous days.
 * Art. 41 n.º 1: the 7 years run from the latest of issue / last update of the licence or title (input).
   Art. 41 n.º 5 applies art. 21 "com as devidas adaptações": art. 21 n.º 2's 10-day notice is displaced by
@@ -40,6 +41,8 @@ Triaged: 48 (competence).
   under a) but at least 50 % with three or more under b) (`coord_share_nonmonotone`); a DGAV intervener gets
   25 % under a) but the 20 % floor under b). Under n.º 5 (PCIP) and b), the remainder is "rateado" among the
   other entities; if there are none the text names no recipient (`pcip_remainder_unassigned`).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `art46_2c_unreachable`: art. 46 n.º 2 c) punishes «a ausência de comunicação da alteração do titular da
@@ -58,14 +61,11 @@ Art. 43 n.º 5, art. 44 n.ºs 1 and 5, art. 47 n.º 1 criteria, art. 53 n.ºs 2�
 namespace Law.Acts.DL_81_2013.P014
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
-
-def addMonths (t : Date) (k : Nat) : Date :=
-  let mm := t.m - 1 + k
-  ⟨t.y + mm / 12, mm % 12 + 1, t.d⟩
 
 /-- Livestock activity classes (art. 3, not restated beyond the label). -/
 inductive Cls | c1 | c2 | c3 deriving DecidableEq, Repr
@@ -77,10 +77,16 @@ reexame once 7 years have elapsed since the issue or last update of the licence/
 def reexameDue (cls : Cls) (base today : Date) : Bool :=
   (cls == .c1 || cls == .c2) && decide (addYears base 7 ≤ today)
 
-/-- Source: DL 81/2013 [decreto] art. 41 n.º 2 (vigor 1900-01-01). PCIP activities: the reexame must take
-place within the 6 months preceding the end of validity of the environmental licence (`laEnd`). -/
+/-- Source: DL 81/2013 [decreto] art. 41 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. PCIP activities: the reexame must take place within the 6
+months preceding the end of validity of the environmental licence (`laEnd`). -/
 def pcipWindowOk (laEnd d : Date) : Bool :=
-  decide (d < laEnd) && decide (laEnd ≤ addMonths d 6)
+  decide (mesesAntes laEnd 6 ≤ d) && decide (d < laEnd)
+
+/-- The window for a licence that ends on 31 August opens on 28 February. -/
+example :
+    pcipWindowOk ⟨2026, 8, 31⟩ ⟨2026, 2, 28⟩ = true ∧
+    pcipWindowOk ⟨2026, 8, 31⟩ ⟨2026, 2, 27⟩ = false := by decide
 
 /-- Source: DL 81/2013 [decreto] art. 41 n.º 3 (vigor 1900-01-01). The vistoria agenda is communicated at
 least 90 days before the planned vistoria (day numbers). -/

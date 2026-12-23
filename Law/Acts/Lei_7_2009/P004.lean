@@ -47,6 +47,8 @@ forbidden acts, crimes), 317 (unpaid leave), 318, 320, 321 (pre-retirement), 324
   suspension and the transfer of an end falling on a Sunday or holiday are not modelled.
 * 324 n.º 1 makes the whole of art. 313.º applicable, including its n.º 3 (coima for negligence).
 * 348 n.º 3: for a worker who turns 70 the 30 days are counted from the birthday.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `sem_sancao_reforco_doloso` (depends on reading): art. 312 n.º 6 fines only the "violação não dolosa"
@@ -588,12 +590,21 @@ def sancao324 (faltaPagamentoPontual : Bool) (a : Acto) (declaram abrangidos : N
   | .neg => if faltaPagamentoPontual && proibido a declaram abrangidos then .coima .grave else .nenhuma
   | .dolo => if faltaPagamentoPontual && proibido a declaram abrangidos then .crime 3 none else .nenhuma
 
-/-- Source: Lei 7/2009 [anexo] art. 324 n.º 2 (vigor 1900-01-01). Disposal of the firm's assets while pay is late (from `inicioFalta` until `fimFalta`), or in the six months before, can be annulled under art. 314.º: always if free of charge, and if for consideration when it reduces the security of the workers' credits. -/
+/-- Source: Lei 7/2009 [anexo] art. 324 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Disposal of the firm's assets while pay is late (from
+`inicioFalta` until `fimFalta`), or in the six months before, can be annulled under art. 314.º:
+always if free of charge, and if for consideration when it reduces the security of the workers'
+credits. -/
 def anulavel324 (inicioFalta : Date) (fimFalta : Option Date) (acto : Date)
     (gratuito diminuiGarantia : Bool) : Bool :=
-  decide (inicioFalta.toDays ≤ (addMonths acto 6).toDays) &&
+  decide ((mesesAntes inicioFalta 6).toDays ≤ acto.toDays) &&
     (match fimFalta with | some f => decide (acto.toDays ≤ f.toDays) | none => true) &&
     (gratuito || diminuiGarantia)
+
+/-- Pay late from 31 August: a gift of 28 February can be annulled, and one of the 27th cannot. -/
+example :
+    anulavel324 ⟨2026, 8, 31⟩ none ⟨2026, 2, 28⟩ true false = true ∧
+    anulavel324 ⟨2026, 8, 31⟩ none ⟨2026, 2, 27⟩ true false = false := by decide
 
 /-! ## Art. 317 — unpaid leave -/
 

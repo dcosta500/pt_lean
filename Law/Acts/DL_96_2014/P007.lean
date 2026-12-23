@@ -38,6 +38,8 @@ retention), LIV (release of caução and retention).
 * Judgment criteria (interesse público, gravidade, "razões ponderosas", fault) are `Bool` inputs.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * Base XXVI n.º 1 vs Base XXII n.º 1 c) (as amended by Lei 75-B/2020 art. 429, in force 2021-01-01
@@ -508,8 +510,15 @@ def noticeOkA (notice term : Date) : Bool := decide (notice ≤ mesesAntes term 
 /-- Notice on 31 August 2063 for a term on 28 February 2065: the last day was 28 August. -/
 example : noticeOkA ⟨2063, 8, 31⟩ ⟨2065, 2, 28⟩ = false := by decide
 
-/-- Reading B: notice within the last 18 months before the term. -/
-def noticeOkB (notice term : Date) : Bool := decide (term ≤ addMonths notice 18) && decide (notice ≤ term)
+/-- Reading B: notice within the last 18 months before the term, also counted back. -/
+def noticeOkB (notice term : Date) : Bool :=
+  decide (mesesAntes term 18 ≤ notice) && decide (notice ≤ term)
+
+/-- Term on 31 August 2064: the window opens on 28 February 2063. -/
+example :
+    noticeOkB ⟨2063, 2, 28⟩ ⟨2064, 8, 31⟩ = true ∧
+    noticeOkB ⟨2063, 2, 27⟩ ⟨2064, 8, 31⟩ = false := by decide
+
 def optionReplyDeadline (received : Date) : Date := addMonths received 6
 
 theorem opcao_tardia_ultrapassa :

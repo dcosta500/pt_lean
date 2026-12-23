@@ -63,6 +63,8 @@ import Law.Prazos.Counting
   32, whose n.º 4 is revoked (vigor 2021-07-01): harmless, note.
 * 41 n.º 1 a) / n.º 3: the cumulated difference is the sum of the absolute differences of unregularised errors.
 * 44: price moves "iguais ou superiores a 5 %" (≥) but net subscriptions "superiores a 5 %" (>): kept as written.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `closest_pair_tie_unresolved` (depends on the reading): by 33 n.º 5 the asset is valued «pela
@@ -535,18 +537,32 @@ def unlistedMethod (firmBids broadcastBids : Bool) : UnlistedMethod :=
 acquisition value usable up to 12 months after acquisition; transactions usable if within the last six months. -/
 def acquisitionValueUsable (acq valuation : Date) : Bool := decide (valuation ≤ Law.Prazos.addMonths acq 12)
 
+/-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 6 b) (vigor 2021-07-01); DL
+47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. Transactions «efetuadas nos
+últimos seis meses face ao momento da avaliação». -/
 def transactionUsable (tx valuation : Date) : Bool :=
-  decide (tx ≤ valuation) && decide (valuation ≤ Law.Prazos.addMonths tx 6)
+  decide (Law.Prazos.mesesAntes valuation 6 ≤ tx) && decide (tx ≤ valuation)
+
+/-- Valuation on 31 August: a transaction of 28 February is usable, and one of the 27th is not. -/
+example :
+    transactionUsable ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
+    transactionUsable ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 /-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 8 (vigor 2021-07-01). Model valuation may be
 outsourced if the regulation provides it and the manager defines and reviews the assumptions. -/
 def outsourcingOk (inRegulation managerReviews : Bool) : Bool := inRegulation && managerReviews
 
-/-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 10 (vigor 2021-07-01). Fund units at the last
-published value if published within 3 months of the reference date, or later if the regulation so provides on
+/-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 10 (vigor 2021-07-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. Fund units at the last published value if
+published within 3 months of the reference date, or later if the regulation so provides on
 fair-value grounds. -/
 def fundUnitLastValueOk (published reference : Date) (regulationProvides : Bool) : Bool :=
-  decide (reference ≤ Law.Prazos.addMonths published 3) || regulationProvides
+  decide (Law.Prazos.mesesAntes reference 3 ≤ published) || regulationProvides
+
+/-- Reference date of 31 May: a value published on 28 February is usable, one of the 27th is not. -/
+example :
+    fundUnitLastValueOk ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ false = true ∧
+    fundUnitLastValueOk ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ false = false := by decide
 
 /-! ## Article 33: two opinions and a third valuation -/
 
