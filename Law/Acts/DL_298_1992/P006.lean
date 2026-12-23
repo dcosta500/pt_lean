@@ -16,8 +16,13 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
   inputs. Percentages are compared by cross-multiplication, without rounding.
 * Assessments of the Banco de Portugal (BdP) are Boolean or numeric inputs. A `pode...` definition says that the legal
   conditions of a power are met, not that the BdP must use it.
-* Periods in months and years run by calendar date (`Law.Prazos.addMonths`, Código Civil 279.º c)). In 145.º-B days are
-  day numbers and the day of the triggering event is not counted.
+* Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
+  estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte». The
+  three and five days of 145.º-B are therefore consecutive calendar days, given as day numbers; the
+  day of the triggering event is not counted. Periods in months and years run by calendar date
+  (`Law.Prazos.addMonths`, Código Civil 279.º c)). The transfer of an end falling on a Sunday or
+  holiday is not applied. Art. 12-A n.ºs 2 and 3 interrupt only the periods «de 30 dias ou de um
+  mês» for the exercise of powers of the BdP: not those of 145.º-B, nor the month of the EBA below.
 * 138.º-BB n.º 4: "se os direitos [...] estiverem plenamente reconhecidos" is encoded as a condition, as written. The
   article does not say how derivatives are treated when the condition fails; here they are then left out.
 * 138.º-BD n.º 8: the size of the reduction or increase is left to the BdP and is an input.

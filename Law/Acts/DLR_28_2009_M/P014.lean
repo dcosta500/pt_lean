@@ -10,28 +10,50 @@ import Law.Common
 70 (entry into force 30 days after publication, published 2009-09-25).
 
 ## Modelling choices and readings
-* Periods are counted as plain day offsets (`Nat`); the DB text gives no rule on working vs. calendar days for these
-  periods, so the counting convention is left to the caller (day indices are abstract).
+* Periods of arts. 59 and 67: art. 68 says «Os prazos previstos no presente diploma contam-se nos
+  termos do disposto do artigo 72.º do Código do Procedimento Administrativo». Under that article
+  (CPA of 1991, DL 442/1991) the day of the event is not counted, the period «suspende-se nos
+  sábados, domingos e feriados», and an end on a day when the service «não esteja aberto ao público,
+  ou não funcione durante o período normal» passes to the next working day. DL 4/2015 revoked that
+  Code; art. 87 of the CPA of 2015 keeps these rules.
+* The day indices of art. 59 therefore number the working days, and a period of n days from t ends
+  on t + n. An event on a closed day takes the index of the working day before it; an act on a
+  closed day, that of the working day after it. The pronouncement of n.º 4 is both: as the date
+  that starts the 20 days it takes the earlier index, and compared with an end the later. A
+  working day on which the service is closed has an index; if it is the last one, the end passes
+  to the next index, and the module does not represent that.
 * Art. 59 n.º 4: "ou, no caso de haver lugar a consultas, nos 20 dias subsequentes à pronúncia ou ao termo do
   respectivo prazo" — read as: the 20 days start at the earlier of the actual pronouncement and the end of the
   40-day consultation period (n.º 3 refers back to the n.º 2 period). Whether to consult is a judgment
   ("sempre que tal se justifique"), an input.
 * Art. 59 n.º 2: the 40 days for the protecting entity to forward the complaint have no stated trigger; read as
   counted from the complaint's presentation to that entity.
-* Art. 66: the means of transmission is an enum; n.º 2 only displaces the electronic / fax dates (not registered
-  letters). Working-day calendar and "next working day" are inputs (local holidays are outside the text).
-* Art. 70: "no prazo de 30 dias a contar da data da sua publicação" read as publication date + 30 days
-  (`Date.addDays`); publication date taken from the DB header (DR n.º 187/2009, 2009-09-25).
+* Art. 66: the day indices are calendar days, not those of art. 59, because a notice may be sent on
+  a non-working day. The means of transmission is an enum; n.º 2 only displaces the electronic / fax
+  dates (not registered letters). Working-day calendar and "next working day" are inputs (local
+  holidays are outside the text).
+* Art. 70: "no prazo de 30 dias a contar da data da sua publicação" read as publication date + 30
+  calendar days (`Date.addDays`); publication date taken from the DB header (DR n.º 187/2009,
+  2009-09-25). Art. 68 is not applied here: the rule of the CPA is for periods of the procedure,
+  with acts before a service, and art. 68 itself is only in force once these 30 days end. To the
+  letter they are also a period «previsto no presente diploma»; in working days the end would be
+  later.
 
 ## Theorems
 * `decision_deadline_with_consultation_le` / `consultation_can_exceed_40`: with consultations the decision deadline
-  is at most consultation start + 60 days, and can lie past the 40-day no-consultation deadline (no overall cap).
+  is at most consultation start + 60 working days, and can lie past the 40-day no-consultation
+  deadline (no overall cap).
 * `presumption_only_late_or_nonworking`: the n.º 2 presumption leaves timely electronic notices untouched.
 
 ## Findings
 None. Note: art. 59 n.º 4 sets no time limit for the coordinating entity to launch consultations, so the overall
 decision time is unbounded in the text; this follows from the judgment-based consultation step and is recorded as a
 note, not a finding.
+
+## Left out
+Art. 59 n.º 1 (who receives a complaint, and on what), n.º 3 as to the notice to the industrial and
+the «providências adequadas», and n.º 6 (inspection of the conditions imposed): no condition or
+period to decide.
 -/
 
 namespace Law.Acts.DLR_28_2009_M.P014

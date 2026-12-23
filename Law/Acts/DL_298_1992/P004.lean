@@ -30,8 +30,14 @@ import Law.Prazos.Counting
   rate from n.ºs 7 to 12 and from 138-W. 138-V n.º 8 excludes recognised rates "para efeitos do número anterior", that
   is n.º 7; whether also from the lower limit of n.º 9 is `excluiTambemN9`.
 * 138-AD n.º 2: "até um máximo de 10 dias úteis" is the total period, not an addition to the 5 days.
-* 138-AF n.ºs 3 and 10: "dias" are calendar days (this act says "dias úteis" when it means them). The text does not say
-  when the 30 days of n.º 10 start, so that date is an input.
+* Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
+  estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte». The
+  120 and the 30 days of 138-AF n.ºs 3 and 10 are therefore calendar days, and so are the six weeks
+  of 138-V n.º 11; the «dias úteis» of 138-AD are the special rule. The transfer of an end falling
+  on a Sunday or holiday is not applied. Art. 12-A n.ºs 2 and 3 (interruption of the periods «de 30
+  dias ou de um mês» for the exercise of powers of the Banco de Portugal) do not reach the 30 days
+  of 138-AF n.º 10, which are the EBA's.
+* 138-AF n.º 10 does not say when the 30 days start, so that date is an input.
 
 ## Findings
 * `so_alavancagem_aprova_plano_inerte` (138-AD): depends on the reading. N.º 1 also requires a plan
