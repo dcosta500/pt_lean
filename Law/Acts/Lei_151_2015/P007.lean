@@ -25,7 +25,9 @@ Triaged: none.
   decreto 5 n.ºs 3, 7 and 8. The functions that take a year do not check it.
 * The entry into force of Lei 151/2015 is not in the batch text and is an input (`entry`).
 * Art. 4 n.º 7 «renovável por igual período» is read as at most one renewal of three years.
-* Art. 2 n.º 4: the list that counts for year `Y` is the last one published on or before 30 June of `Y`.
+* Art. 2 n.º 4: the list that counts for year `Y` is the last one published on or before 30 June of
+  `Y`. That date selects a list and is not read as a period for an act, so it does not move when it
+  is a Sunday. Other reading: it is the last day to publish the list, and moves (art. 279 e)).
 * Art. 20 n.º 5 «significativamente inferior a 60 %» and «riscos ... reduzidos» are `Bool` inputs; we additionally require
   the ratio to be strictly below 60 %. N.º 10 (cyclical position) is left to judgment and not modelled.
 * Art. 22 n.º 3 a): «pelo menos 0,25 % do PIB em média anual em dois anos consecutivos» is encoded exactly as
@@ -37,11 +39,14 @@ Triaged: none.
 * Art. 23 n.º 2: the first-year correction must satisfy `3·c ≥ 2·dev`, `c ≥ 500` and (n.º 3) `c ≥` the art. 25 adjustment,
   which is an input (the benchmark is in Regulamento (CE) 1467/97, not in this text).
 * Art. 23 n.º 2, «salvo se se verificarem circunstâncias excecionais, nos termos previstos no
-  artigo seguinte»: read as an exception to the whole rule. Art. 24 n.º 4 then gives the
-  correction, as a whole, at most the four following budget years, and art. 24 n.º 3 keeps only
-  n.ºs 4 to 6 of art. 23. Other reading: the exception covers only the remainder, and the
-  first-year minimum stays (`correctionOK` with `exceptional := false`). In both, the whole
-  deviation has to be corrected.
+  artigo seguinte»: read as an exception to the two thirds and to the 0,5 %. The art. 25 adjustment
+  stays, because n.º 3 imposes it «em qualquer caso». Other reading: the exception covers only the
+  remainder, and the whole first-year minimum stays (`correctionOK` with `exceptional := false`).
+  In both, the whole deviation has to be corrected.
+* Art. 24 n.º 4, «nos quatro exercícios orçamentais subsequentes»: counted after the year in which
+  the deviation is recognised (art. 22 n.º 7), as in art. 23 n.º 2. Other reading: after the year in
+  which the exceptional situation occurs («Ocorrendo a situação prevista no n.º 1»), which may be
+  another one; the deadline is then `remainderDeadline` applied to a date of that year.
 * Art. 25: the size of the required debt reduction is defined by EU regulation and is an input.
 * Art. 29 n.º 4 «podendo este ser aumentado até 50 % das amortizações ... no ano orçamental subsequente» is read as a
   new anticipation (n.º 3 applied again) measured on the amortizations of the year after the subsequent year.
@@ -210,6 +215,8 @@ structure ProgrammingDoc where
   scenario : Scenario
   scenarioAndAssumptions : Bool
   comparisonWithLastGovForecast : Bool
+  /-- n.º 2 b): the revisions since that forecast are explained, or there are none. -/
+  revisionsExplained : Bool
   comparisonWithOtherForecasts : Bool
   /-- n.º 2 c): the significant differences from the other forecasts are justified, or there are
   none. -/
@@ -220,7 +227,7 @@ structure ProgrammingDoc where
 /-- Source: Lei 151/2015 [anexo] art. 8 n.º 1, n.º 2 e n.º 5 (vigor 2022-04-29). A programming document meets the scenario and content requirements. -/
 def docCompliant (d : ProgrammingDoc) : Bool :=
   d.scenario != .other && d.scenarioAndAssumptions && d.comparisonWithLastGovForecast &&
-    d.comparisonWithOtherForecasts && d.significantDifferencesJustified &&
+    d.revisionsExplained && d.comparisonWithOtherForecasts && d.significantDifferencesJustified &&
     d.sensitivityAnalysis && d.statesCfpAppraisal
 
 /-- Longest run of consecutive `true` values. -/
@@ -333,10 +340,11 @@ def correctionPlanOnTime (C : Cal) (recognition presentation : Date) : Bool :=
 /-- Source: Lei 151/2015 [anexo] art. 23 n.ºs 2 and 3 (vigor 2020-08-23). First-year correction: at
 least two thirds of the deviation, at least 0,5 % of GDP, and not below the art. 25 adjustment.
 
-Source: Lei 151/2015 [anexo] art. 24 n.ºs 3 and 4 (vigor 1900-01-01). With exceptional circumstances
-recognised, no minimum applies to the first year. -/
+With `exceptional` (art. 24, recognised), only the art. 25 adjustment is still required in the first
+year: n.º 3 says «em qualquer caso». -/
 def correctionOK (dev art25Adjustment c : Int) (exceptional : Bool) : Bool :=
-  exceptional || (decide (3 * c ≥ 2 * dev) && decide (c ≥ 500) && decide (c ≥ art25Adjustment))
+  decide (c ≥ art25Adjustment) &&
+    (exceptional || (decide (3 * c ≥ 2 * dev) && decide (c ≥ 500)))
 
 /-- Source: Lei 151/2015 [anexo] art. 23 n.º 2 (vigor 2020-08-23). Deadline for the first-year correction: end of the year after recognition. -/
 def correctionDeadline (recognition : Date) : Date := ⟨recognition.y + 1, 12, 31⟩
@@ -355,12 +363,13 @@ def remainderDeadline (recognition : Date) (exceptional : Bool) : Date :=
   ⟨recognition.y + (if exceptional then 4 else 2), 12, 31⟩
 
 /-- A deviation of 1,5 % of GDP recognised in 2024. As a rule, 1 % is due by the end of 2025 and
-the rest by the end of 2026. In a recession recognised under art. 24, 0,2 % may be enough in 2025,
-and all of it is due by the end of 2028. -/
+the rest by the end of 2026. In a recession recognised under art. 24, 0,2 % is enough in 2025,
+unless art. 25 requires more (0,9 % in the example), and all of it is due by the end of 2028. -/
 example :
     correctionOK 1500 0 200 false = false ∧ correctionOK 1500 0 1000 false = true ∧
     remainder 1500 1000 = 500 ∧ remainderDeadline ⟨2024, 5, 10⟩ false = ⟨2026, 12, 31⟩ ∧
-    correctionOK 1500 0 200 true = true ∧ remainder 1500 200 = 1300 ∧
+    correctionOK 1500 0 200 true = true ∧ correctionOK 1500 900 200 true = false ∧
+    remainder 1500 200 = 1300 ∧
     remainderDeadline ⟨2024, 5, 10⟩ true = ⟨2028, 12, 31⟩ := by
   decide
 
@@ -520,7 +529,10 @@ def art39BillAdmissible (spPresented goPresented : Bool) : Bool := spPresented &
 /-- Source: Lei 151/2015 [anexo] art. 39 n.º 4 (vigor 2022-04-29). After a late Budget, the
 Grandes Opções for the subsequent year is due on 15 April or at the end of the 90-day period,
 whichever is later. `year`, as in `Art39Facts.year`, is the one in which the late Budget, for
-`year + 1`, should have been prepared; the Grandes Opções are those for `year + 2`. -/
+`year + 1`, should have been prepared; the Grandes Opções are those for `year + 2`.
+
+The late Budget is taken as presented within the period of n.º 2, which n.º 4
+requires. -/
 def goAfterLateBudgetOnTime (C : Cal) (year : Nat) (posse act : Date) : Bool :=
   onTime C ⟨year + 1, 4, 15⟩ act || withinDays C posse 90 act
 
