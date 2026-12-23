@@ -289,7 +289,7 @@ def noticeOk (workday : Date → Bool) (notice effective : Date) : Bool :=
 the 13th is in time. -/
 example :
     let noticed := fun notice : Date =>
-      noticeOk (fun day => decide (1 ≤ day.weekday ∧ day.weekday ≤ 5)) notice ⟨2026, 3, 27⟩
+      noticeOk (fun day => decide (day.weekday < 5)) notice ⟨2026, 3, 27⟩
     noticed ⟨2026, 3, 15⟩ = false ∧ noticed ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 inductive Party | ina | trainee | ies
