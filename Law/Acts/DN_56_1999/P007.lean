@@ -21,7 +21,9 @@ the 15th day after the assembly election). Nothing triaged (the triage file is e
 ## Modelling choices and readings
 * Days are day numbers (`Nat`). "Até 10 dias antes" (art. 20 n.º 1 a)) is `filing + 10 ≤ election`; "oito dias
   depois" is `first + 8`; "no prazo de 30 dias" / "45 dias" are `≤ trigger + 30/45`; "a partir do 15.º dia após" is
-  `≥ assemblyElection + 15`. The 2 working days of art. 43 n.º 2 use `Law.Prazos.addC` with a calendar `biz`.
+  `≥ assemblyElection + 15`. The 2 working days of art. 43 n.º 2 (calendar `biz`) are counted back
+  from the meeting: there are at least two from the day of the convocation, which counts, to the
+  eve.
 * Majorities: "dois terços" is `3 * yes ≥ 2 * members`; "maioria absoluta dos seus membros" / "maioria dos seus
   membros" is `2 * yes > members`; "mais de metade dos votos expressos" is `2 * v > expressed`. Which ballots count as
   "expressos" (blank votes or not) is left to the caller: `expressed` is an input.
@@ -337,9 +339,21 @@ def instrumentsValid (activityPlanYears multiYearPlanYears : Nat) (reportHasAcco
 def chairsMeeting (presidentAvailable hasVicePresident : Bool) : Option Bool :=
   if presidentAvailable then some true else if hasVicePresident then some false else none
 
-/-- Source: DN 56/1999 [decreto] art. 43 n.º 2 (vigor 1900-01-01). Convocation at least two working days ahead, with the agenda sent to all members. -/
-def convocationValid (biz : Nat → Bool) (convocationDay meetingDay : Nat) (agendaSentToAll : Bool) : Bool :=
-  decide (addC biz convocationDay 2 ≤ meetingDay) && agendaSentToAll
+/-- Convocation at least two working days ahead, counted back from the meeting, with the agenda
+sent to all members.
+
+Source: DN 56/1999 [decreto] art. 43 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
+def convocationValid (biz : Nat → Bool) (convocationDay meetingDay : Nat)
+    (agendaSentToAll : Bool) : Bool :=
+  decide (addC biz (convocationDay - 1) 2 < meetingDay) && agendaSentToAll
+
+/-- For a meeting on Tuesday 17 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let convened := fun day : Law.Date =>
+      convocationValid pt.biz day.toDays (Law.Date.toDays ⟨2026, 3, 17⟩) true
+    convened ⟨2026, 3, 15⟩ = false ∧ convened ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DN 56/1999 [decreto] art. 43 n.º 3 (vigor 1900-01-01). Quorum: a majority of the members present. -/
 def generalQuorum (present members : Nat) : Bool := moreThanHalf present members

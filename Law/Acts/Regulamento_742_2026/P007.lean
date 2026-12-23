@@ -16,7 +16,8 @@ import Law.Common
   internships (`stipend_iff_six_months`). This is a note, not a finding.
 * Art. 5 n.º 5 / n.º 6 "15 dias" / "30 dias" are read as calendar days (`Date.addDays`); the deadline day counts.
 * Art. 9 n.º 2 / art. 10: the working-day calendar is an input `workday : Date → Bool`. Art. 10 "antecedência de
-  10 dias úteis" is read as at least 10 working days in the interval (notice date, effective date].
+  10 dias úteis" is counted back from the effective date: at least 10 working days in the interval
+  [notice date, effective date).
 * Art. 9: the suspension caps ("não superior a um mês" / "seis meses") are encoded as the condition for the suspension
   regime to apply; the regulation does not say what happens beyond the cap. Causes are open-ended ("nomeadamente"), so
   only the side they relate to (INA or trainee) is an input.
@@ -272,14 +273,24 @@ def returnOnTime (workday : Date → Bool) (c : SuspensionCause) (impedimentEnd 
 
 /-! ## Art. 10 — Early termination -/
 
-/-- Working days in the interval (a, b]. -/
+/-- Working days in the interval [a, b). -/
 def workingDaysIn (workday : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun k => workday (a.addDays (k + 1)))).length
+  ((List.range (b.toDays - a.toDays)).filter (fun k => workday (a.addDays k))).length
 
-/-- Source: Regulamento 742/2026 [anexo] art. 10 n.º 1 (vigor 1900-01-01). A written notice given on `notice` for a
-termination effective on `effective` respects the 10-working-day advance (also n.º 2 and n.º 5). -/
+/-- A written notice given on `notice` for a termination effective on `effective` respects the
+10-working-day advance of n.ºs 1, 2 and 5, counted back from `effective`.
+
+Source: Regulamento 742/2026 [anexo] art. 10 n.ºs 1, 2, 5 (vigor 1900-01-01); DL 4/2015 [anexo]
+art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def noticeOk (workday : Date → Bool) (notice effective : Date) : Bool :=
   decide (10 ≤ workingDaysIn workday notice effective)
+
+/-- For a termination on Friday 27 March 2026 (no holidays), Sunday the 15th is too late and Friday
+the 13th is in time. -/
+example :
+    let noticed := fun notice : Date =>
+      noticeOk (fun day => decide (1 ≤ day.weekday ∧ day.weekday ≤ 5)) notice ⟨2026, 3, 27⟩
+    noticed ⟨2026, 3, 15⟩ = false ∧ noticed ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 inductive Party | ina | trainee | ies
   deriving DecidableEq, Repr

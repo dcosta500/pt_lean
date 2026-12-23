@@ -42,8 +42,8 @@ Triaged: none.
 ## Modelling choices and readings
 * Days are day numbers (`Date.toDays`). "n dias úteis" after a trigger is `addC C.biz s n` for an arbitrary calendar
   `C` (start day excluded, only business days counted); "dias consecutivos" are calendar days.
-* A lead time "com uma antecedência de n dias" holds iff counting n days from the publication day ends no later than
-  the opening day.
+* A lead time in "dias úteis" (arts. 10 n.º 2, 27 n.º 4) is counted back from the later act: there
+  are at least n working days from the day of the earlier one, which counts, to the eve.
 * Scores: art. 8's PF is kept exact as `40 × PF` (max 4000 = 100 %), art. 12's as `20 × PF` (max 2000 = 100 %).
 * Decreto art. 2 n.º 2 "não é aplicável até 1 de novembro de 2026" is read on the formal opening date of the
   concurso, with 1 November itself still in the transitional period (inclusive "até").
@@ -68,6 +68,12 @@ None.
   formalized beyond the year of opening.
 * Art. 8 n.º 6: a candidate needs at least 3/20 on criterion a) (`art8_a_needs_three`), and under art. 12's default
   weights at least 7/20 on criterion a) (`art12_a_needs_seven`).
+
+## Left out
+Art. 13 n.ºs 1 to 6 (aims and content of the partnership agreements), art. 26 n.ºs 1 to 3 (the
+platform and the data of the register), art. 30 n.º 1 (what is verified), art. 32 n.ºs 1 to 3, 5,
+6, 8 and 9 (how the committee works, orders the applications and records the result) and art. 38
+n.ºs 1 and 2 (the contract and its content).
 -/
 
 namespace Law.Acts.Portaria_345_A_2026.P013
@@ -189,10 +195,22 @@ def executionOk (p : Programme) (months : Nat) : Bool :=
   | some m => months ≤ m
   | none => true
 
-/-- Source: Portaria 345-A/2026 [anexo] art. 10 n.º 2 (vigor 1900-01-01). At least one opening per year, and
-contracting at least 15 working days before the activities start. -/
+/-- Source: Portaria 345-A/2026 [anexo] art. 10 n.º 2 (vigor 1900-01-01). At least one opening per
+year. -/
 def art10OpeningsOk (openingsInYear : Nat) : Bool := 1 ≤ openingsInYear
-def art10ContractOk (C : Cal) (contract start : Nat) : Bool := bd C contract 15 ≤ start
+
+/-- Contracting at least 15 working days before the activities start, counted back from the start:
+«até 15 dias úteis antes do início das atividades a apoiar».
+
+Source: Portaria 345-A/2026 [anexo] art. 10 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
+def art10ContractOk (C : Cal) (contract start : Nat) : Bool := bd C (contract - 1) 15 < start
+
+/-- For activities that start on Friday 20 March 2026, Sunday the 1st is too late and Friday 27
+February is in time. -/
+example :
+    let contracted := fun day : Date => art10ContractOk pt day.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    contracted ⟨2026, 3, 1⟩ = false ∧ contracted ⟨2026, 2, 27⟩ = true := by decide +kernel
 
 /-! ## Art. 11 — complementary support -/
 
@@ -263,9 +281,18 @@ def minApplicationDays : Programme → Nat
 def applicationPeriodOk (C : Cal) (p : Programme) (periodStart periodEnd : Nat) : Bool :=
   bd C periodStart (minApplicationDays p) ≤ periodEnd
 
-/-- Source: Portaria 345-A/2026 [anexo] art. 27 n.º 4 (vigor 1900-01-01). The aviso is published at least 15
-working days before the application period starts. -/
-def art27LeadOk (C : Cal) (publication opening : Nat) : Bool := bd C publication 15 ≤ opening
+/-- The aviso is published at least 15 working days before the application period starts, counted
+back from the start.
+
+Source: Portaria 345-A/2026 [anexo] art. 27 n.º 4 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
+def art27LeadOk (C : Cal) (publication opening : Nat) : Bool := bd C (publication - 1) 15 < opening
+
+/-- For a period that starts on Friday 19 March 2027, Sunday 28 February is too late and Friday the
+26th is in time. -/
+example :
+    let published := fun day : Date => art27LeadOk pt day.toDays (Date.toDays ⟨2027, 3, 19⟩)
+    published ⟨2027, 2, 28⟩ = false ∧ published ⟨2027, 2, 26⟩ = true := by decide +kernel
 
 /-- Source: Portaria 345-A/2026 [decreto] art. 2 n.º 2 (vigor 1900-01-01). Until 1 November 2026 the lead of
 art. 27 n.º 4 does not apply; the aviso is published 10 consecutive days before the formal opening. -/
@@ -278,7 +305,8 @@ def leadOk (C : Cal) (publication opening : Nat) : Bool :=
 /-- The transitional lead is never stricter than the permanent one. -/
 theorem lead_transitional_weaker (C : Cal) (p o : Nat) (h : art27LeadOk C p o = true) : p + 10 ≤ o := by
   simp [art27LeadOk, bd] at h
-  have := addC_ge C.biz p 15; omega
+  have := addC_ge C.biz (p - 1) 15
+  omega
 
 theorem leadOk_of_art27 (C : Cal) (p o : Nat) (h : art27LeadOk C p o = true) : leadOk C p o = true := by
   have := lead_transitional_weaker C p o h

@@ -19,7 +19,9 @@ pro-rata of the availability tariff and tier limits), 98 n.º 5 (only the final 
 * Days are day numbers (`Date.toDays`); "dias úteis" are counted with `Law.Prazos.addC` over a calendar
   parameter `C : Cal` (start day excluded, `C.biz` = Monday–Friday non-holiday). The Regulamento does not
   say which general counting regime applies; this is a modelling choice. Periods in months use
-  `Law.Prazos.addMonths`.
+  `Law.Prazos.addMonths`. The notice of art. 106 n.º 3 is counted back from the suspension: there
+  are at least ten "dias úteis" from the day of the notice, which counts, to the eve. The ten of
+  art. 101 n.º 1 run forward, "contados da sua apresentação".
 * Money: tariffs in 10⁻⁴ € (art. 81 n.º 5: four decimals), volumes in hundredths of m³ (art. 97 n.º 10: two
   decimals), so a tier charge is in 10⁻⁶ € (micro-euro). Rounding to cents (art. 98 n.º 5) is half-up; the
   Regulamento sends the method to "legislação em vigor", not read here.
@@ -404,11 +406,22 @@ def interruptionAllowed (registeredNotice nextDayAllowsPayment prescriptionInvok
 condition for restoring service only after interruption for mora. -/
 def mayRequireCaucao (interruptedForMora : Bool) : Bool := interruptedForMora
 
-/-- Source: Regulamento 594/2018 [corpo] art. 106 n.º 2-3 (vigor 1900-01-01). After the caução is used on a new
-late payment, suspension for not reconstituting it needs registered notice ≥ 10 dias úteis before. -/
+/-- After the caução is used on a new late payment, suspension for not reconstituting it needs
+registered notice ≥ 10 dias úteis before, counted back from it.
+
+Source: Regulamento 594/2018 [corpo] art. 106 n.º 2-3 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 b) (vigor 1900-01-01), counted back. -/
 def suspensionForCaucaoAllowed (C : Cal) (caucaoUsed registeredNotice reconstituted : Bool)
     (noticeDay suspensionDay : Nat) : Bool :=
-  caucaoUsed && registeredNotice && !reconstituted && decide (addC C.biz noticeDay 10 ≤ suspensionDay)
+  caucaoUsed && registeredNotice && !reconstituted &&
+    decide (addC C.biz (noticeDay - 1) 10 < suspensionDay)
+
+/-- For a suspension on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let noticed := fun day : Date =>
+      suspensionForCaucaoAllowed pt true true false day.toDays (Date.toDays ⟨2026, 3, 27⟩)
+    noticed ⟨2026, 3, 15⟩ = false ∧ noticed ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-! ## Art. 108 — prescrição and caducidade -/
 
