@@ -45,9 +45,10 @@ import Law.Prazos.Counting
   makes the same conduct a crime (3 to 8 years) with no value threshold and says nothing on
   negligence.
   (i) Intentional conduct (`n3_misses_dolo_if_always_crime`). If art. 25 covers every value, the
-  crime prevails (RGCO art. 20 and the last words of n.º 3) and n.º 3 reaches only negligence. In
-  the other reading n.º 3 is a special rule for low values: its «quando cometida a título de
-  negligência» supposes that the contra-ordenação can also be committed with intent.
+  crime prevails (RGCO art. 20 and, in n.º 3, «se pena mais grave lhe não couber por força de outra
+  disposição legal») and n.º 3 reaches only negligence. In the other reading n.º 3 is a special rule
+  for low values: its «quando cometida a título de negligência» supposes that the contra-ordenação
+  can also be committed with intent.
   (ii) Negligence above the thresholds (`lei5_alone_negligent_high_value_unsanctioned`,
   `lei5_alone_negligence_inverted`). Within Lei 5/2015 alone it is neither crime (CP art. 13) nor
   contra-ordenação, while the same negligence on a smaller consignment is fined. But art. 30
@@ -430,8 +431,11 @@ theorem lei5_alone_negligence_inverted (small large : Cents) (hs : small ≤ 500
   refine ⟨?_, lei5_alone_negligent_high_value_unsanctioned large hl⟩
   simp [outcome, crime25Applies, coimaN3Applies, n3ValueScope, hs]
 
-/-- Intentional conduct is always the crime, whatever the value. -/
-theorem dolo_always_crime (t : Option Cents) (x : Cents) : outcome .dolo t x = .crime := by
+/-- In the reading that the model takes, where art. 25 covers every value, intentional conduct is
+the crime whatever the value. In the other reading n.º 3 is a special rule for low values (see the
+finding). -/
+theorem dolo_is_crime_if_art25_any_value (t : Option Cents) (x : Cents) :
+    outcome .dolo t x = .crime := by
   simp [outcome, crime25Applies]
 
 /-- Source: Lei 5/2015 [corpo] art. 26 n.º 4 (vigor 2021-07-28). Accessory sanctions (licence or title revocation,

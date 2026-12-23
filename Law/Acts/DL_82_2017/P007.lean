@@ -48,7 +48,8 @@ none.
 * art. 16 n.º 1 (which parcels, nurseries and crops must be registered), n.º 3 (filing with the
   DRAP), n.º 4 a) (data to identify) and n.º 5 (communication of changes).
 * art. 18 n.º 2, first part (validity set by the RT test periodicity), n.os 3 and 4 (which tests,
-  who pays).
+  who pays) and, of n.º 5, the general ground of annulment («quando deixar de cumprir o definido no
+  presente decreto-lei») for certified material: only the missing tests of n.º 2 are encoded.
 * art. 20 n.º 1 (duty to control during the growing cycle), n.º 2 a) (critical points) and c)
   (access for inspections).
 * art. 22 n.os 1 and 2 (who may be an inspector or authorised technician), n.º 4 b) (inspecting as
@@ -56,7 +57,8 @@ none.
 * art. 23 n.º 1 a) (periodicity set by the RT), n.º 2 (random annual inspection of CAC and
   «qualidade UE» crops) and n.º 3 (form of the inspection report).
 * art. 28 n.os 2, 6 and 8 (label contents of annex III, where the label goes, accompanying
-  document) and the reference of n.º 4 to annex III.
+  document), the reference of n.º 4 to annex III and, of n.º 3, who affixes the labels («é realizada
+  pelo respetivo fornecedor»): only who controls it is encoded.
 * art. 44 n.º 1 (interim application of Portaria 984/2008; see the notes).
 -/
 

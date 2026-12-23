@@ -410,7 +410,7 @@ def groundArrears (f : ResolutionFacts) : Bool := decide (f.monthsInArrears ≥ 
 dwelling *presents* the characteristics resulting from compliance with the technical specifications. -/
 def groundF_literal (f : ResolutionFacts) : Bool := decide (f.monthsSinceStart ≥ 6) && f.meetsTechnicalSpecs
 
-/-- Intended reading of art. 18 n.º 1 f) ("não apresente"). -/
+/-- The other reading of art. 18 n.º 1 f), in which a «não» is missing («não apresente»). -/
 def groundF_intended (f : ResolutionFacts) : Bool := decide (f.monthsSinceStart ≥ 6) && !f.meetsTechnicalSpecs
 
 /-- Source: Portaria 374/2019 [anexo] art. 18 n.º 1 h) (vigor 2024-01-31). Non-use for more than one year, unless

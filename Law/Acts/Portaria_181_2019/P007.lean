@@ -55,11 +55,12 @@ Triaged: arts. 1, 3, 5 (no decidable rule).
 Not encoded in the other articles: art. 2 n.º 2 (safeguard of the private-school statute); art. 4
 n.os 3, 4 a) to e) and g), and 7 (grounds, open list of options); art. 6 n.os 1, 2, 4 and 5
 (curricular orientation, identification of disciplines, participation of pupils and parents); art. 9
-n.os 3, 8 and 9 (EduQA's opinion; changes after self-evaluation and their procedure, for which see
-the notes); art. 11 n.os 1, 3 and 4 (notices and publicity); art. 12-A n.os 1 and 4 to 6 (applicable
-rules, correspondence of disciplines, base matrix of professional courses, diploma); art. 12-B
-n.os 1 to 4 and 7 (correspondence of disciplines) and the grading scale of n.º 8; art. 12-D n.os 1
-to 3 (correspondence and organisation of disciplines).
+n.º 3 (EduQA's opinion), n.º 8 (changes after self-evaluation) and n.º 9 (their procedure, for which
+see the notes), except the decision period of these changes, which is that of `.plan`; art. 11 n.os
+1, 3 and 4 (notices and publicity); art. 12-A n.os 1 and 4 to 6 (applicable rules, correspondence of
+disciplines, base matrix of professional courses, diploma); art. 12-B n.os 1 to 4 and 7
+(correspondence of disciplines) and the grading scale of n.º 8; art. 12-D n.os 1 to 3
+(correspondence and organisation of disciplines).
 -/
 
 namespace Law.Acts.Portaria_181_2019.P007

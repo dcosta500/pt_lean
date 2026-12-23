@@ -181,7 +181,8 @@ theorem l6e_l7e_numeric_limits_overlap (v : Vehicle) (h6 : isL6e v = true)
     refine ⟨⟨hw, ?_⟩, by omega⟩
     cases g <;> simp <;> omega
 
-/-- A concrete overlap: a 300 kg, 45 km/h, 3 kW electric quadricycle. -/
+/-- An overlap in the numbers only: a 300 kg, 45 km/h, 3 kW electric quadricycle is within the
+numeric limits of both categories. The technical requirements are not modelled. -/
 example : isL6e ⟨4, false, true, .electric, 0, 3000, 45, 300, false⟩ = true ∧
     isL7e ⟨4, false, true, .electric, 0, 3000, 45, 300, false⟩ = true := by decide
 

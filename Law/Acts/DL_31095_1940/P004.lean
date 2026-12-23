@@ -49,8 +49,10 @@ import Law.Common
   there is no overlap.
 
 ## Notes (not findings)
-* The annex is historical: the juntas gerais no longer exist (DLR 27/2005/A art. 57 n.º 2 a):
-  «extintas Juntas Gerais dos Distritos Autónomos»).
+* The annex is historical: the juntas gerais no longer exist. For the Azores, DLR 27/2005/A art. 57
+  n.º 2 a) speaks of the «extintas Juntas Gerais dos Distritos Autónomos». For Madeira, Lei 130/1999
+  (anexo) art. 152 n.º 2 gives the competences of the Junta Geral «aos órgãos de governo próprio da
+  Região».
 * `list_matches_elected`, `bonus_needs_distance`, `group3_asymm`, `transitory_max_nine_months`,
   `caucao_first_ge_second`, `interim_over_year_needs_case` and `addMonths_clamps` check the
   encoding.
