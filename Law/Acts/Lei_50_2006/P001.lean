@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Ambiente
+import Law.Prazos.Counting
 
 /-!
 # Lei 50/2006 (contraordenações ambientais): scope, age, suspension, mitigation, accessory sanctions, procedure, costs
@@ -11,50 +12,83 @@ import Law.Coimas.Ambiente
 * 20-A: suspension of the coima or of the accessory sanction (`suspendCoima`, `suspendAccessory`,
   `suspensionTermOk`, `suspensionRevoked`).
 * 23-A: special mitigation of the coima (`especialMitigation`, `goodConductCircumstance`, `mitigationsCounted`).
-* 30: accessory sanctions (`Accessory`, `accessoryAllowed`, `accessoryMaxYears`, `accessoryDurationOk`,
-  `benefitCommunicationRequired`).
+* 30: accessory sanctions (`Accessory`, `accessoryAllowed`, `accessoryMaxYears`,
+  `accessoryDurationOk`, `immediateCommunicationRequired`).
 * 32: interdiction of the activity (`interdictionAllowed`).
 * 46: contents of the auto de notícia and 10 business days to forward it (`autoForwardedOnTime`, `autoCompliant`).
 * 48: instruction period 180 days, extension up to 120 (`instructionLimit`, `instructionOnTime`).
-* 52: sending the file to the Ministério Público (20 business days), revocation until sending, withdrawal of the
-  accusation (`sendOnTime`, `canRevoke`, `withdrawalValid`).
+* 52: sending the file to the Ministério Público (20 business days), revocation until sending
+  (`sendOnTime`, `canRevoke`).
 * 55 n.º 4: appeal in 20 days (`appealOnTime`).
-* 57: costs (`custasRecipient`, `taxaJusticiaDue`, `suspensionCoversCustas`, `decisionOnCustasComplete`).
+* 57: costs (`custasRecipient`, `taxaJusticaNaFaseAdministrativa`, `suspensionCoversCustas`,
+  `decisionOnCustasComplete`).
 * 59, 60, 61: challenge of costs (10 business days; appeal to the Relação only above the alçada), execution of
   costs (20 business days), prescription of the credit (5 years).
 * 66: sending data (30 business days).
 
 ## Modelling choices and readings
-* Deadlines "em dias úteis" are modelled by the number of business days elapsed (a `Nat`), not by a calendar:
-  the article only fixes the length. Deadlines in plain days (art. 48, 55 n.º 4) likewise take elapsed days;
-  the starting event and any rule moving the end are outside these articles (RGCO / CPP).
+* Deadlines "em dias úteis" are modelled by the number of business days elapsed (a `Nat`), not by a
+  calendar: the article only fixes the length.
+* Art. 48: the 180 and the 120 days are calendar days elapsed since the distribution. The act says
+  «dias úteis» where it means them (arts. 46, 49, 52, 59, 60 and 66).
+* Art. 55 n.º 4: the 20 days are «contados nos termos do disposto no regime geral das
+  contraordenações». That regime sends to the criminal procedure (DL 433/1982 art. 41 n.º 1) and
+  this to the civil procedure (CPP art. 104 n.º 1): `cpcEnd`, suspended in the judicial holidays
+  unless the case is urgent. The other reading extends to the appeal the rule that the regime sets
+  for the challenge of the administrative decision, a period that «suspende-se aos sábados, domingos
+  e feriados» (DL 433/1982 art. 60 n.º 1). The article does not say when the 20 days start: they
+  start as in art. 74 n.º 1 of that regime.
+* Durations and periods in years run from date to date (`addMonths`, Código Civil art. 279 c)). The
+  end of a duration (arts. 20-A n.º 4, 30 n.º 4 and 32 n.º 1) is not moved from a Sunday or a
+  holiday. Nor is the end of the prescription (art. 61), a reading that departs from the letter of
+  art. 279 e): «o prazo que termine em domingo ou dia feriado transfere-se para o primeiro dia
+  útil», which art. 296 applies to the periods set by law. In the other reading the end passes.
+* Art. 20-A n.º 4: «a partir da data em que se esgotar o prazo da impugnação judicial» leaves that
+  day out (Código Civil art. 279 b)): the suspension starts on the day after (`duranteSuspensao`).
 * Facts of judgment (art. 20-A n.º 1 b "indispensável", art. 23-A n.º 1 "de forma acentuada", art. 32 n.º 2
   "flagrante e grave abuso") are `Bool` inputs.
-* Art. 20-A n.º 5 a): "uma nova contraordenação ... quando tenha sido condenado pela prática, respetivamente,
-  de uma contraordenação ambiental ou do ordenamento do território" is read as: the new offence is of a kind
-  for which the arguido is convicted (the same kind in the new conviction); `suspensionRevoked` takes the two
-  kinds of new conviction as inputs.
-* Art. 61: "prescreve no prazo de cinco anos" is read as: prescribed once five full years have elapsed.
+* Art. 20-A n.º 5 a): «quando tenha sido condenado pela prática, respetivamente, de uma
+  contraordenação ambiental ou do ordenamento do território» is read of the conviction that was
+  suspended: the new offence has to be of the same kind (`suspensionRevoked`). The other reading
+  takes it of the conviction for the new offence, and then any new offence of the two kinds counts.
+  Whether the new offence was committed is for the caller to establish.
+* Art. 32 n.º 1 does not say from when the three years run. The start is an input; art. 30 n.º 4
+  counts them from the final decision.
+* Art. 60 n.º 3: interest by days, from the day after the notification, with an annual rate (DL
+  73/1999 [corpo] art. 3 n.º 1, vigor 2012-02-14). The year of 365 days is an assumption of this
+  module: neither act gives the number of days. The rate is one input: if it
+  changes in the period, the function is used once per rate. The limit of five years of DL 73/1999
+  art. 4 n.º 1 is not applied.
 * Art. 30 n.º 4 caps only alíneas b) to j); a), l), m) have no cap in this article.
 
 ## Findings
-* `art32_reaches_leve_but_art30_does_not`: art. 32 n.º 1 lets the interdiction of the profession be applied to
-  "qualquer contra-ordenação", while art. 30 n.º 1 b) allows the same interdiction only for contraordenações
-  graves and muito graves. Depends on reading art. 32 as an independent source of the sanction rather than
-  as a conditioned specialization of art. 30 n.º 1 b); if art. 32 is read as only adding the n.º 2 conditions,
-  there is no conflict (and then art. 32 n.º 1 "qualquer" is superfluous). The art. 32 text in the DB carries
-  vigor 1900-01-01 (original text).
+* `art32_reaches_leve_but_art30_does_not`: art. 32 n.º 1 lets the interdiction be applied to those
+  liable for «qualquer contra-ordenação», in any activity «a que a contra-ordenação respeita», while
+  art. 30 n.º 1 b) allows it only for the graves and the muito graves; the conflict is in the
+  activities that depend on a «título público ou de autorização ou homologação de autoridade
+  pública», the only ones of that alínea. It depends on reading art. 32 as a sanction of its own:
+  as a mere condition of art. 30 n.º 1 b), it would add nothing to art. 31 n.º 2 (vigor 2009-09-05),
+  which has the same words as art. 32 n.º 2. Against that reading weighs art. 29, which provides for
+  accessory sanctions «relativamente às infracções graves e muito graves [...] nos termos previstos
+  nos artigos seguintes», art. 32 among them (both with vigor 1900-01-01, the original text).
 
 ## Left out
-Art. 1 n.º 3 (definition by reference to the Lei de Bases do Ambiente), art. 70 (triaged) and the purely
-communicative n.os 1 to 3 of art. 55, n.º 2 of art. 57 (reference to criminal-procedure costs), art. 60 n.º 2
-(guias are títulos executivos), and the interest rate of art. 60 n.º 3 (set by tax law) are only partly or
-not encoded; see the individual definitions.
+* Art. 1 n.º 3 (definition by reference to the Lei de Bases do Ambiente) and art. 70 (triaged).
+* Art. 20-A n.º 3 (obligations that may condition the suspension) and n.º 6 (the revocation leads to
+  the serving of the suspended sanction).
+* Art. 23-A n.º 2 a) (acts that show repentance, a circumstance to be judged).
+* Art. 30 n.º 3 (the offender may be condemned to return the benefit).
+* Art. 52 n.ºs 2 and 4 (allegations and further evidence) and n.º 5 (the withdrawal of the
+  accusation depends on the agreement of the authority).
+* Art. 55 n.ºs 1 to 3 (communications of the court) and art. 57 n.º 2 (costs by the rules of the
+  criminal procedure).
+* Art. 60 n.º 2 (the guias are títulos executivos) and the rate of its n.º 3 (set by tax law).
 -/
 
 namespace Law.Acts.Lei_50_2006.P001
 
 open Law.Coimas.Ambiente (Grav)
+open Law.Prazos (Cal addMonths cpcEnd pt)
 
 /-! ### Art. 1 -/
 
@@ -90,31 +124,61 @@ applied (a), and its fulfilment is indispensable to eliminate risks (b). -/
 def suspendCoima (accessoryWithMeasuresApplied accessoryIndispensable : Bool) : Bool :=
   accessoryWithMeasuresApplied && accessoryIndispensable
 
-/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 2 (vigor 2015-10-27). When the coima is not suspended under n.º 1,
-the execution of the accessory sanction may be suspended (wholly or partly). -/
-def suspendAccessory (coimaSuspended : Bool) : Bool := !coimaSuspended
+/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 2 (vigor 2015-10-27). When the coima is not
+suspended under n.º 1, the execution of the accessory sanction that was applied may be suspended
+(wholly or partly). -/
+def suspendAccessory (accessoryApplied coimaSuspended : Bool) : Bool :=
+  accessoryApplied && !coimaSuspended
 
-/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 4 (vigor 2015-10-27). The suspension lasts between one and three
-years. -/
-def suspensionTermOk (years : Nat) : Bool := decide (1 ≤ years ∧ years ≤ 3)
+/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 4 (vigor 2015-10-27). The suspension lasts between
+one and three years. `inicio` is the date on which the period for the judicial challenge of the
+decision ran out, and `fim` the last day of the suspension. -/
+def suspensionTermOk (inicio fim : Date) : Bool :=
+  decide (addMonths inicio 12 ≤ fim) && decide (fim ≤ addMonths inicio 36)
 
-/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 4 (vigor 2015-10-27). The term starts on the date the period for
-judicial challenge of the condemnatory decision runs out (`challengeEnd`, a day number). -/
-def suspensionStart (challengeEnd : Nat) : Nat := challengeEnd
+/-- Eighteen months are admitted; eleven are not, nor three years and a day. -/
+example :
+    suspensionTermOk ⟨2026, 1, 15⟩ ⟨2027, 7, 15⟩ = true ∧
+    suspensionTermOk ⟨2026, 1, 15⟩ ⟨2026, 12, 15⟩ = false ∧
+    suspensionTermOk ⟨2026, 1, 15⟩ ⟨2029, 1, 15⟩ = true ∧
+    suspensionTermOk ⟨2026, 1, 15⟩ ⟨2029, 1, 16⟩ = false := by decide
 
-/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 5 (vigor 2015-10-27). The suspension is always revoked if, during the
-period, the arguido commits a new offence of the kind he is convicted of (a: environmental when convicted of an
-environmental one, land-use when convicted of a land-use one), or violates the imposed obligations (b). -/
-def suspensionRevoked (newAmbientalConvicted newOrdenamentoConvicted violatedObligations : Bool) : Bool :=
-  newAmbientalConvicted || newOrdenamentoConvicted || violatedObligations
+/-- The two kinds of contraordenação of art. 20-A n.º 5 a). -/
+inductive Especie
+  | ambiental
+  | ordenamento
+  deriving DecidableEq, Repr
 
-/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 6 (vigor 2015-10-27). Revocation determines the serving of the
-sanction whose execution was suspended. -/
-def mustServeSuspended (revoked : Bool) : Bool := revoked
+/-- A contraordenação committed after the suspended decision. -/
+structure NovaContraordenacao where
+  especie : Especie
+  praticadaEm : Date
+  deriving DecidableEq, Repr
 
-theorem suspendAccessory_excludes_coima (a b : Bool) :
-    suspendCoima a b = true → suspendAccessory (suspendCoima a b) = false := by
-  intro h; simp [suspendAccessory, h]
+/-- `d` falls in the period of suspension, from the day after `inicio` to `fim`. -/
+def duranteSuspensao (inicio fim d : Date) : Bool := decide (inicio < d) && decide (d ≤ fim)
+
+/-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 5 (vigor 2015-10-27). The suspension is always
+revoked if, during its period, the arguido commits a new offence of the kind of the suspended
+conviction (`suspensa`), or violates the obligations imposed (`violacao`, the date). -/
+def suspensionRevoked (suspensa : Especie) (inicio fim : Date) (nova : Option NovaContraordenacao)
+    (violacao : Option Date) : Bool :=
+  nova.any (fun n => n.especie == suspensa && duranteSuspensao inicio fim n.praticadaEm) ||
+    violacao.any (duranteSuspensao inicio fim)
+
+/-- Environmental conviction suspended for 2026 and 2027: a breach of a municipal plan does not
+revoke the suspension, a new environmental offence does, and one of the day on which the period for
+the challenge ran out does not. -/
+example :
+    let revogada := fun nova => suspensionRevoked .ambiental ⟨2026, 1, 1⟩ ⟨2028, 1, 1⟩ nova none
+    revogada (some ⟨.ordenamento, ⟨2026, 6, 1⟩⟩) = false ∧
+    revogada (some ⟨.ambiental, ⟨2026, 6, 1⟩⟩) = true ∧
+    revogada (some ⟨.ambiental, ⟨2026, 1, 1⟩⟩) = false := by decide
+
+theorem suspendAccessory_excludes_coima (a b applied : Bool) :
+    suspendCoima a b = true → suspendAccessory applied (suspendCoima a b) = false := by
+  intro h
+  simp [suspendAccessory, h]
 
 theorem suspendCoima_needs_both (a b : Bool) : suspendCoima a b = true ↔ a = true ∧ b = true := by
   simp [suspendCoima]
@@ -173,16 +237,22 @@ def accessoryMaxYears : Accessory → Option Nat
   | .seizureForfeiture | .publicity | .animalSeizure => none
   | _ => some 3
 
-/-- Source: Lei 50/2006 [corpo] art. 30 n.º 4 (vigor 2015-10-27). A duration (in years, counted from the final
-decision) respects the cap of the sanction. -/
-def accessoryDurationOk (a : Accessory) (years : Nat) : Bool :=
+/-- Source: Lei 50/2006 [corpo] art. 30 n.º 4 (vigor 2015-10-27). A sanction whose last day is `fim`
+respects its cap, counted from the date of the final decision. -/
+def accessoryDurationOk (a : Accessory) (decisaoDefinitiva fim : Date) : Bool :=
   match accessoryMaxYears a with
   | none => true
-  | some m => decide (years ≤ m)
+  | some m => decide (fim ≤ addMonths decisaoDefinitiva (12 * m))
 
-/-- Source: Lei 50/2006 [corpo] art. 30 n.os 2 e 6 (vigor 2015-10-27). Which sanctions oblige an immediate
-communication: c) and h) to the entity granting the benefit (n.º 2), m) to the licensing entity (n.º 6). -/
-def benefitCommunicationRequired : Accessory → Bool
+/-- Three years and a month are too long. -/
+example :
+    accessoryDurationOk .professionBan ⟨2026, 3, 2⟩ ⟨2029, 3, 2⟩ = true ∧
+    accessoryDurationOk .professionBan ⟨2026, 3, 2⟩ ⟨2029, 4, 2⟩ = false := by decide
+
+/-- Source: Lei 50/2006 [corpo] art. 30 n.os 2 e 6 (vigor 2015-10-27). Which sanctions oblige an
+immediate communication: c) and h) to the entity that grants the benefit (n.º 2), m) to the
+licensing entity (n.º 6). -/
+def immediateCommunicationRequired : Accessory → Bool
   | .lossOfBenefits | .lossOfTaxCreditBenefits | .animalSeizure => true
   | _ => false
 
@@ -193,26 +263,28 @@ def mayRequestPowerCut (a : Accessory) (obstruction : Bool) : Bool :=
 
 theorem accessory_none_for_leve : accessoryAllowed .leve = false := rfl
 
-theorem accessory_cap_three (a : Accessory) (y : Nat) (h : accessoryDurationOk a y = true) :
-    y ≤ 3 ∨ accessoryMaxYears a = none := by
+theorem accessory_cap_three (a : Accessory) (d fim : Date)
+    (h : accessoryDurationOk a d fim = true) :
+    fim ≤ addMonths d 36 ∨ accessoryMaxYears a = none := by
   cases a <;> simp_all [accessoryDurationOk, accessoryMaxYears]
 
 /-! ### Art. 32 -/
 
-/-- Source: Lei 50/2006 [corpo] art. 32 n.os 1 e 2 (vigor 1900-01-01). Temporary interdiction (up to three years) of
-the profession or activity may be applied to those liable for "qualquer" contraordenação, only if the offence was
-committed in flagrant and grave abuse of the function or with manifest and grave breach of its duties. -/
-def interdictionAllowed (years : Nat) (flagrantGraveAbuseOrBreach : Bool) : Bool :=
-  decide (years ≤ 3) && flagrantGraveAbuseOrBreach
+/-- Source: Lei 50/2006 [corpo] art. 32 n.os 1 e 2 (vigor 1900-01-01). Temporary interdiction, up to
+three years, of the profession or activity, only if the offence was committed in flagrant and grave
+abuse of the function or with manifest and grave breach of its duties. `fim` is its last day. -/
+def interdictionAllowed (inicio fim : Date) (flagrantGraveAbuseOrBreach : Bool) : Bool :=
+  decide (fim ≤ addMonths inicio 36) && flagrantGraveAbuseOrBreach
 
 /-- Art. 32 n.º 1 read alone: the gravity of the offence does not matter. -/
-def art32Reaches (_g : Grav) (years : Nat) (abuse : Bool) : Bool := interdictionAllowed years abuse
+def art32Reaches (_g : Grav) (inicio fim : Date) (abuse : Bool) : Bool :=
+  interdictionAllowed inicio fim abuse
 
-/-- Art. 30 n.º 1 b) read alone: the same interdiction requires a grave or very grave offence. -/
-def art30Reaches (g : Grav) : Bool := accessoryAllowed g
-
+/-- **Finding.** An interdiction of a year for a contraordenação leve: art. 32, read alone, admits
+it, and art. 30 n.º 1 does not. -/
 theorem art32_reaches_leve_but_art30_does_not :
-    art32Reaches .leve 1 true = true ∧ art30Reaches .leve = false := by decide
+    art32Reaches .leve ⟨2026, 3, 2⟩ ⟨2027, 3, 2⟩ true = true ∧ accessoryAllowed .leve = false := by
+  decide
 
 /-! ### Art. 46 -/
 
@@ -246,8 +318,9 @@ def instructionLimit (ext : Option Nat) (reasonedProposal : Bool) : Option Nat :
   | none => some 180
   | some e => if reasonedProposal && e ≤ 120 then some (180 + e) else none
 
-/-- Source: Lei 50/2006 [corpo] art. 48 n.os 2 e 3 (vigor 1900-01-01). Instruction is on time if the days elapsed
-since distribution do not exceed the (possibly extended) limit; an invalid extension counts as none granted. -/
+/-- Source: Lei 50/2006 [corpo] art. 48 n.os 2 e 3 (vigor 1900-01-01). Instruction is on time if the
+calendar days elapsed since distribution do not exceed the (possibly extended) limit; an invalid
+extension counts as none granted. -/
 def instructionOnTime (daysElapsed : Nat) (ext : Option Nat) (reasonedProposal : Bool) : Bool :=
   match instructionLimit ext reasonedProposal with
   | some l => decide (daysElapsed ≤ l)
@@ -277,15 +350,24 @@ def sendOnTime (businessDaysElapsed : Nat) : Bool := decide (businessDaysElapsed
 (wholly or partly) the decision applying the coima or accessory sanction. -/
 def canRevoke (alreadySent : Bool) : Bool := !alreadySent
 
-/-- Source: Lei 50/2006 [corpo] art. 52 n.º 5 (vigor 1900-01-01). The Ministério Público's withdrawal of the
-accusation depends on the authority's agreement. -/
-def withdrawalValid (authorityAgrees : Bool) : Bool := authorityAgrees
-
 /-! ### Art. 55 -/
 
-/-- Source: Lei 50/2006 [corpo] art. 55 n.º 4 (vigor 2015-10-27). Appeal against orders and judgments ending the
-judicial proceedings must be lodged within 20 days (counted as the general regime of contraordenações provides). -/
-def appealOnTime (daysElapsed : Nat) : Bool := decide (daysElapsed ≤ 20)
+/-- Source: Lei 50/2006 [corpo] art. 55 n.º 4 (vigor 2015-10-27); DL 433/1982 [corpo] art. 41 n.º 1
+(vigor 1995-10-01); DL 78/1987 [corpo] art. 104 n.º 1 (vigor 2007-09-15); Lei 41/2013 [anexo] art.
+138 n.ºs 1 and 2 (vigor 1900-01-01). Appeal within 20 days against the order or judgment that ends
+the judicial proceedings.
+
+`inicio` is the date of the decision, or of its notification if it was given without the arguido
+being present (DL 433/1982 art. 74 n.º 1). `urgente`: the period also runs in the judicial
+holidays. -/
+def appealOnTime (C : Cal) (urgente : Bool) (inicio interposicao : Date) : Bool :=
+  decide (interposicao.toDays ≤ cpcEnd C urgente inicio.toDays 20)
+
+/-- A judgment notified on 2026-07-10: the period stops from 16 July to 31 August and ends on 15
+September. -/
+example :
+    appealOnTime pt false ⟨2026, 7, 10⟩ ⟨2026, 9, 15⟩ = true ∧
+    appealOnTime pt false ⟨2026, 7, 10⟩ ⟨2026, 9, 16⟩ = false := by decide +kernel
 
 /-! ### Art. 57 -/
 
@@ -296,9 +378,10 @@ inductive Recipient | applyingAuthority | other deriving DecidableEq, Repr
 administrative authority that applied the sanction. -/
 def custasRecipient : Recipient := .applyingAuthority
 
-/-- Source: Lei 50/2006 [corpo] art. 57 n.º 4 (vigor 2015-10-27). Proceedings before the administrative authorities
-give rise to neither taxa de justiça nor procuradoria. -/
-def taxaJusticiaDue (_beforeAdministrativeAuthority : Bool) : Bool := false
+/-- Source: Lei 50/2006 [corpo] art. 57 n.º 4 (vigor 2015-10-27). Whether taxa de justiça or
+procuradoria is due in the proceedings before the administrative authorities: it is not. The article
+does not speak of the proceedings in court. -/
+def taxaJusticaNaFaseAdministrativa : Bool := false
 
 /-- Source: Lei 50/2006 [corpo] art. 57 n.º 5 (vigor 2015-10-27). The suspension of the sanction of art. 20.º-A does
 not cover costs. -/
@@ -324,17 +407,30 @@ start the enforcement action. -/
 def custasFileSentOnTime (paymentPeriodExpired : Bool) (businessDaysAfter : Nat) : Bool :=
   paymentPeriodExpired && decide (businessDaysAfter ≤ 20)
 
-/-- Source: Lei 50/2006 [corpo] art. 60 n.º 2 (vigor 1900-01-01). The guias de custas issued by the authority are
-executory titles. -/
-def isExecutoryTitle (guiaIssuedByAuthority : Bool) : Bool := guiaIssuedByAuthority
+/-- Source: Lei 50/2006 [corpo] art. 60 n.º 3 (vigor 1900-01-01). Default interest on the costs
+owed, «à taxa máxima estabelecida na lei fiscal a contar da data da notificação», in cents rounded
+down.
 
-/-- Source: Lei 50/2006 [corpo] art. 60 n.º 3 (vigor 1900-01-01). Default interest at the maximum rate set by tax law
-accrues on the costs owed from the notification by the authority; `taxMaxRate` is that rate (parameter, milli-percent). -/
-def custasInterest (owed : Cents) (taxMaxRate : Rate) (notified : Bool) : Int :=
-  if notified then Law.scaled owed taxMaxRate else 0
+`taxaAnual` is that rate, in milli-percent a year. -/
+def custasInterest (owed : Cents) (taxaAnual : Rate) (notificacao calculo : Date) : Cents :=
+  Law.scaled owed taxaAnual * (calculo.toDays - notificacao.toDays : Nat) / (100000 * 365)
 
-/-- Source: Lei 50/2006 [corpo] art. 61 (vigor 1900-01-01). The credit for costs prescribes in five years. -/
-def custasCreditPrescribed (yearsElapsed : Nat) : Bool := decide (5 ≤ yearsElapsed)
+/-- 1 000 € at 5 % a year: nothing on the day of the notification, 13 cents the day after, 50 €
+after a year of 365 days and 150 € after three. -/
+example :
+    custasInterest 100000 5000 ⟨2025, 3, 3⟩ ⟨2025, 3, 3⟩ = 0 ∧
+    custasInterest 100000 5000 ⟨2025, 3, 3⟩ ⟨2025, 3, 4⟩ = 13 ∧
+    custasInterest 100000 5000 ⟨2025, 3, 3⟩ ⟨2026, 3, 3⟩ = 5000 ∧
+    custasInterest 100000 5000 ⟨2025, 3, 3⟩ ⟨2028, 3, 2⟩ = 15000 := by decide
+
+/-- Source: Lei 50/2006 [corpo] art. 61 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor
+1900-01-01). The credit for costs prescribes in five years: it is prescribed from the day after the
+last one, whatever day of the week that is. -/
+def custasCreditPrescribed (inicio hoje : Date) : Bool := decide (addMonths inicio 60 < hoje)
+
+example :
+    custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 3⟩ = false ∧
+    custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 4⟩ = true := by decide
 
 /-! ### Art. 66 -/
 
