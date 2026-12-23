@@ -28,8 +28,8 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Day-count deadlines ("15 dias", "10 dias", "30 dias") are calendar days counted from the trigger day excluded; none
   of these articles says how to count. The registration notice of DL 37/2009 art. 6 n.º 7 uses `Law.Prazos.addC` with a
-  working-day predicate supplied by the caller; the request is timely if the 15th working day after it falls no later
-  than the start of activity.
+  working-day predicate supplied by the caller and is counted back: the request is timely if there
+  are at least 15 working days from its day, which counts, to the eve of the start of activity.
 * Escudo amounts (DL 232/1990) are kept in escudos; no conversion is stated in the article.
 * Years and months are added on the calendar label (`plusYears`, `plusMonths`), compared by `Date.key`; the 29 February
   edge is not treated.
@@ -391,15 +391,27 @@ theorem qca3_split_exhaustive (x : Cents) : (qca3Split x).1 + (qca3Split x).2 = 
 
 /-! ## DL 37/2009 -/
 
-/-- Source: DL 37/2009 [decreto] art. 6 n.º 7 (vigor 1900-01-01). Registration as operador/receptor must be requested
-15 working days before the start of activity; `isWorkday` is supplied by the caller. -/
+/-- Registration as operador/receptor must be requested 15 working days before the start of
+activity, counted back from it; `isWorkday` is supplied by the caller.
+
+Source: DL 37/2009 [decreto] art. 6 n.º 7 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def registrationTimely (isWorkday : Nat → Bool) (requestDay startDay : Nat) : Bool :=
-  Law.Prazos.addC isWorkday requestDay 15 ≤ startDay
+  Law.Prazos.addC isWorkday (requestDay - 1) 15 < startDay
+
+/-- For a start on Friday 20 March 2026, Sunday the 1st is too late and Friday 27 February is in
+time. -/
+example :
+    let requested := fun day : Date =>
+      registrationTimely Law.Prazos.pt.biz day.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    requested ⟨2026, 3, 1⟩ = false ∧ requested ⟨2026, 2, 27⟩ = true := by decide +kernel
 
 /-- With every day a working day, the notice is exactly 15 days. -/
-theorem registration_all_workdays (r s : Nat) :
+theorem registration_all_workdays (r s : Nat) (hr : 1 ≤ r) :
     registrationTimely (fun _ => true) r s = true ↔ r + 15 ≤ s := by
-  unfold registrationTimely; rw [Law.Prazos.addC_all]; simp
+  unfold registrationTimely
+  rw [Law.Prazos.addC_all, decide_eq_true_eq]
+  omega
 
 /-- Source: DL 37/2009 [decreto] art. 6 n.º 6 e 9 (vigor 1900-01-01). Duties of an operator receiving products from
 another Member State: registered, keeps a supply record, informs the authority of arrival, keeps documents; a

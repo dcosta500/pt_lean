@@ -30,7 +30,9 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Durations in minutes (`Nat`); day counts as day numbers (`Nat`, e.g. `Date.toDays`) or `Date.addDays`, trigger
   day excluded; working days via `Law.Prazos.addC` with a caller-supplied working-day predicate. Month and year
-  periods use `addMonths` (day clamped to the end of the target month).
+  periods use `addMonths` (day clamped to the end of the target month). The minimum notice of DL
+  345/1999 art. 9 n.º 4 is counted back: at least five working days from the day of the notice,
+  which counts, to the eve of the meeting.
 * The quadros n.os 1, 3, 4 and 5 of DL 139/2004 are not in the batch text: their values are parameters.
 * Money as in the texts (escudos, `Nat`): DL 175/1999 art. 3 (vigor 2001-08-25) and DL 345/1999 art. 9 n.º 2 still
   state amounts in escudos.
@@ -316,12 +318,23 @@ def appealAdmissible (wd : Nat → Bool) (decisionDay filedDay : Nat) (allegatio
     (deposit : Nat) : Bool :=
   decide (filedDay ≤ Law.Prazos.addC wd decisionDay 8) && allegations && doctorNamed && decide (50000 ≤ deposit)
 
-/-- Source: DL 345/1999 [decreto] art. 9 n.º 3 e 4 (vigor 1900-01-01). The board (three doctors: one named by the
-president, the examining doctor, the appellant's doctor) meets within 15 working days (of the appeal), with notice
-by registered letter at least 5 working days before. -/
+/-- The board (three doctors: one named by the president, the examining doctor, the appellant's
+doctor) meets within 15 working days (of the appeal), with notice by registered letter at least 5
+working days before, counted back from the meeting.
+
+Source: DL 345/1999 [decreto] art. 9 n.º 3 e 4 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def boardTimely (wd : Nat → Bool) (appealDay noticeDay meetingDay members : Nat) : Bool :=
   members == 3 && decide (meetingDay ≤ Law.Prazos.addC wd appealDay 15) &&
-  decide (Law.Prazos.addC wd noticeDay 5 ≤ meetingDay)
+  decide (Law.Prazos.addC wd (noticeDay - 1) 5 < meetingDay)
+
+/-- Appeal on Tuesday 10 March 2026 and meeting on Friday the 20th: a notice on Sunday the 15th is
+too late and one on Friday the 13th is in time. -/
+example :
+    let noticed := fun day : Date =>
+      boardTimely Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 10⟩) day.toDays (Date.toDays ⟨2026, 3,
+      20⟩) 3
+    noticed ⟨2026, 3, 15⟩ = false ∧ noticed ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Who bears the board's costs. -/
 inductive Payer | appellant | ind
