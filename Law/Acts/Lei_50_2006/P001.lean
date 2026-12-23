@@ -34,10 +34,17 @@ import Law.Prazos.Counting
 * Art. 55 n.º 4: the 20 days are «contados nos termos do disposto no regime geral das
   contraordenações». That regime sends to the criminal procedure (DL 433/1982 art. 41 n.º 1) and
   this to the civil procedure (CPP art. 104 n.º 1): `cpcEnd`, suspended in the judicial holidays
-  unless the case is urgent.
+  unless the case is urgent. The other reading extends to the appeal the rule that the regime sets
+  for the challenge of the administrative decision, a period that «suspende-se aos sábados, domingos
+  e feriados» (DL 433/1982 art. 60 n.º 1). The article does not say when the 20 days start: they
+  start as in art. 74 n.º 1 of that regime.
 * Durations and periods in years run from date to date (`addMonths`, Código Civil art. 279 c)). The
-  end of a duration (arts. 20-A n.º 4, 30 n.º 4 and 32 n.º 1) and of the prescription (art. 61) is
-  not moved from a Sunday or a holiday.
+  end of a duration (arts. 20-A n.º 4, 30 n.º 4 and 32 n.º 1) is not moved from a Sunday or a
+  holiday. Nor is the end of the prescription (art. 61): the period does not wait for an act before
+  a service. The other reading applies art. 279 e) to it, by art. 296, and an end on a Sunday or a
+  holiday passes to the next working day.
+* Art. 20-A n.º 4: «a partir da data em que se esgotar o prazo da impugnação judicial» leaves that
+  day out (Código Civil art. 279 b)): the suspension starts on the day after (`duranteSuspensao`).
 * Facts of judgment (art. 20-A n.º 1 b "indispensável", art. 23-A n.º 1 "de forma acentuada", art. 32 n.º 2
   "flagrante e grave abuso") are `Bool` inputs.
 * Art. 20-A n.º 5 a): «quando tenha sido condenado pela prática, respetivamente, de uma
@@ -47,8 +54,9 @@ import Law.Prazos.Counting
   Whether the new offence was committed is for the caller to establish.
 * Art. 32 n.º 1 does not say from when the three years run. The start is an input; art. 30 n.º 4
   counts them from the final decision.
-* Art. 60 n.º 3: interest by days, on a year of 365 days and an annual rate (DL 73/1999 [corpo] art.
-  3 n.º 1, vigor 2012-02-14), from the day after the notification. The rate is one input: if it
+* Art. 60 n.º 3: interest by days, from the day after the notification, with an annual rate (DL
+  73/1999 [corpo] art. 3 n.º 1, vigor 2012-02-14). The year of 365 days is an assumption of this
+  module: neither act gives the number of days. The rate is one input: if it
   changes in the period, the function is used once per rate. The limit of five years of DL 73/1999
   art. 4 n.º 1 is not applied.
 * Art. 30 n.º 4 caps only alíneas b) to j); a), l), m) have no cap in this article.
@@ -56,12 +64,14 @@ import Law.Prazos.Counting
 ## Findings
 * `art32_reaches_leve_but_art30_does_not`: art. 32 n.º 1 lets the interdiction be applied to those
   liable for «qualquer contra-ordenação», while art. 30 n.º 1 b) allows it only for the graves and
-  the muito graves. The conflict is in the activities that depend on a «título público ou de
-  autorização ou homologação de autoridade pública», the only ones of art. 30 n.º 1 b); art. 32
-  covers any activity «a que a contra-ordenação respeita». It depends on reading art. 32 as a
-  sanction of its own. Read as only adding the conditions of its n.º 2 to art. 30 n.º 1 b), it has
-  no effect at all, because art. 31 n.º 2 (vigor 2009-09-05) already sets them in the same words.
-  The text of art. 32 is the original one (vigor 1900-01-01).
+  the muito graves. It depends on reading art. 32 as a sanction of its own, for any activity «a que
+  a contra-ordenação respeita». Art. 29 (vigor 1900-01-01) weighs against that reading: the law may
+  set accessory sanctions «relativamente às infracções graves e muito graves [...] nos termos
+  previstos nos artigos seguintes», and art. 32 is one of them. If art. 29 limits it, «qualquer»
+  means any of the graves and muito graves, and there is no conflict. Read as only adding the
+  conditions of its n.º 2 to art. 30 n.º 1 b), art. 32 has no effect at all, because art. 31 n.º 2
+  (vigor 2009-09-05) already sets them in the same words. The text of art. 32 is the original one
+  (vigor 1900-01-01).
 
 ## Left out
 * Art. 1 n.º 3 (definition by reference to the Lei de Bases do Ambiente) and art. 70 (triaged).
@@ -145,8 +155,8 @@ structure NovaContraordenacao where
   praticadaEm : Date
   deriving DecidableEq, Repr
 
-/-- `d` falls in the period of suspension; its first and last days count. -/
-def duranteSuspensao (inicio fim d : Date) : Bool := decide (inicio ≤ d) && decide (d ≤ fim)
+/-- `d` falls in the period of suspension, from the day after `inicio` to `fim`. -/
+def duranteSuspensao (inicio fim d : Date) : Bool := decide (inicio < d) && decide (d ≤ fim)
 
 /-- Source: Lei 50/2006 [corpo] art. 20.º-A n.º 5 (vigor 2015-10-27). The suspension is always
 revoked if, during its period, the arguido commits a new offence of the kind of the suspended
@@ -157,12 +167,13 @@ def suspensionRevoked (suspensa : Especie) (inicio fim : Date) (nova : Option No
     violacao.any (duranteSuspensao inicio fim)
 
 /-- Environmental conviction suspended for 2026 and 2027: a breach of a municipal plan does not
-revoke the suspension, a new environmental offence does, and one of 2025 does not. -/
+revoke the suspension, a new environmental offence does, and one of the day on which the period for
+the challenge ran out does not. -/
 example :
     let revogada := fun nova => suspensionRevoked .ambiental ⟨2026, 1, 1⟩ ⟨2028, 1, 1⟩ nova none
     revogada (some ⟨.ordenamento, ⟨2026, 6, 1⟩⟩) = false ∧
     revogada (some ⟨.ambiental, ⟨2026, 6, 1⟩⟩) = true ∧
-    revogada (some ⟨.ambiental, ⟨2025, 6, 1⟩⟩) = false := by decide
+    revogada (some ⟨.ambiental, ⟨2026, 1, 1⟩⟩) = false := by decide
 
 theorem suspendAccessory_excludes_coima (a b applied : Bool) :
     suspendCoima a b = true → suspendAccessory applied (suspendCoima a b) = false := by
@@ -269,8 +280,8 @@ def interdictionAllowed (inicio fim : Date) (flagrantGraveAbuseOrBreach : Bool) 
 def art32Reaches (_g : Grav) (inicio fim : Date) (abuse : Bool) : Bool :=
   interdictionAllowed inicio fim abuse
 
-/-- **Finding.** An interdiction of a year for a contraordenação leve: art. 32 admits it, and art.
-30 n.º 1 does not. -/
+/-- **Finding.** An interdiction of a year for a contraordenação leve: art. 32, read alone, admits
+it, and art. 30 n.º 1 does not. -/
 theorem art32_reaches_leve_but_art30_does_not :
     art32Reaches .leve ⟨2026, 3, 2⟩ ⟨2027, 3, 2⟩ true = true ∧ accessoryAllowed .leve = false := by
   decide
@@ -343,12 +354,14 @@ def canRevoke (alreadySent : Bool) : Bool := !alreadySent
 
 /-- Source: Lei 50/2006 [corpo] art. 55 n.º 4 (vigor 2015-10-27); DL 433/1982 [corpo] art. 41 n.º 1
 (vigor 1995-10-01); DL 78/1987 [corpo] art. 104 n.º 1 (vigor 2007-09-15); Lei 41/2013 [anexo] art.
-138 n.ºs 1 and 2 (vigor 1900-01-01). Appeal within 20 days of the notification of the order or
-judgment that ends the judicial proceedings.
+138 n.ºs 1 and 2 (vigor 1900-01-01). Appeal within 20 days against the order or judgment that ends
+the judicial proceedings.
 
-`urgente`: the period also runs in the judicial holidays. -/
-def appealOnTime (C : Cal) (urgente : Bool) (notificacao interposicao : Date) : Bool :=
-  decide (interposicao.toDays ≤ cpcEnd C urgente notificacao.toDays 20)
+`inicio` is the date of the decision, or of its notification if it was given without the arguido
+being present (DL 433/1982 art. 74 n.º 1). `urgente`: the period also runs in the judicial
+holidays. -/
+def appealOnTime (C : Cal) (urgente : Bool) (inicio interposicao : Date) : Bool :=
+  decide (interposicao.toDays ≤ cpcEnd C urgente inicio.toDays 20)
 
 /-- A judgment notified on 2026-07-10: the period stops from 16 July to 31 August and ends on 15
 September. -/
@@ -412,12 +425,12 @@ example :
 
 /-- Source: Lei 50/2006 [corpo] art. 61 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor
 1900-01-01). The credit for costs prescribes in five years: it is prescribed from the day after the
-last one. -/
+last one, whatever day of the week that is. -/
 def custasCreditPrescribed (inicio hoje : Date) : Bool := decide (addMonths inicio 60 < hoje)
 
 example :
-    custasCreditPrescribed ⟨2026, 3, 2⟩ ⟨2031, 3, 2⟩ = false ∧
-    custasCreditPrescribed ⟨2026, 3, 2⟩ ⟨2031, 3, 3⟩ = true := by decide
+    custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 3⟩ = false ∧
+    custasCreditPrescribed ⟨2026, 3, 3⟩ ⟨2031, 3, 4⟩ = true := by decide
 
 /-! ### Art. 66 -/
 
