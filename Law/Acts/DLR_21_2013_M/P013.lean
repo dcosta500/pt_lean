@@ -538,12 +538,25 @@ def art34ReportCPCJ (minor : Bool) (s : Sanction) (days : Nat) (executionSuspend
 
 /-! ## Art. 37 — prescription -/
 
-/-- Source: DLR 21/2013/M [corpo] art. 37 (vigor 1900-01-01). The procedure is time-barred once 12 months have
-passed since the infraction or 30 days since the competent entity learned of it, unless it was instaurated before
-(instauration suspends the period). `asOf` is the date checked (the instauration date if there is one). -/
+/-- Source: DLR 21/2013/M [corpo] art. 37 (vigor 1900-01-01). The procedure is time-barred once 12
+months have passed since the infraction or 30 days since the competent entity learned of it,
+unless it was instaurated before (instauration suspends the period). `asOf` is the date checked
+(the instauration date if there is one).
+
+Source: DL 47344/1966 [anexo] arts. 279 b) and c) and 296 (vigor 1900-01-01). The day of the event
+does not count, and the last day belongs to the period. -/
 def prescribed (infraction knowledge asOf : Date) (instauratedBefore : Bool) : Bool :=
   !instauratedBefore &&
-    (decide (plusOneYear infraction ≤ asOf) || decide (knowledge.toDays + 30 ≤ asOf.toDays))
+    (decide (plusOneYear infraction < asOf) || decide (knowledge.toDays + 30 < asOf.toDays))
+
+/-- The 30 days from 1 October 2024 end on the 31st; the twelve months from 10 March 2024, on 10
+March 2025. -/
+example :
+    prescribed ⟨2024, 9, 20⟩ ⟨2024, 10, 1⟩ ⟨2024, 10, 31⟩ false = false ∧
+    prescribed ⟨2024, 9, 20⟩ ⟨2024, 10, 1⟩ ⟨2024, 11, 1⟩ false = true ∧
+    prescribed ⟨2024, 3, 10⟩ ⟨2025, 3, 1⟩ ⟨2025, 3, 10⟩ false = false ∧
+    prescribed ⟨2024, 3, 10⟩ ⟨2025, 3, 1⟩ ⟨2025, 3, 11⟩ false = true := by
+  decide
 
 /-! ## Art. 38 — appeal -/
 

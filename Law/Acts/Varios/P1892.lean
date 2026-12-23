@@ -334,10 +334,21 @@ def art15_counted (c : PrescriptionCtx) (t : Nat) : Nat :=
     | some s => if s + 365 < t then min i t + (t - (s + 365)) else min i t
     | none => min i t
 
-/-- Source: Lei 53-E/2006 [corpo] art. 15 n.º 1 (vigor 1900-01-01). The debt prescribes once the counted time reaches
-eight years from the tax event. -/
-def art15_prescribed (taxEvent : Date) (c : PrescriptionCtx) (t : Nat) : Bool :=
-  (addYears taxEvent 8).toDays - taxEvent.toDays ≤ art15_counted c t
+/-- Source: Lei 53-E/2006 [corpo] art. 15 n.º 1 (vigor 1900-01-01). The debt prescribes once the
+counted time exceeds eight years from the tax event.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def art15Prescribed (taxEvent : Date) (c : PrescriptionCtx) (t : Nat) : Bool :=
+  (addYears taxEvent 8).toDays - taxEvent.toDays < art15_counted c t
+
+/-- Tax event on 10 March 2016, without interruption: 10 March 2024 is still inside the eight
+years. -/
+example :
+    let dias (hoje : Date) : Nat := hoje.toDays - Date.toDays ⟨2016, 3, 10⟩
+    art15Prescribed ⟨2016, 3, 10⟩ ⟨none, none⟩ (dias ⟨2024, 3, 10⟩) = false ∧
+    art15Prescribed ⟨2016, 3, 10⟩ ⟨none, none⟩ (dias ⟨2024, 3, 11⟩) = true := by
+  decide
 
 /-- When the stoppage follows the interruption, the counted time never exceeds the elapsed time. -/
 theorem art15_counted_le (c : PrescriptionCtx) (t : Nat)

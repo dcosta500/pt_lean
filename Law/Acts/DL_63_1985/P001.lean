@@ -106,15 +106,25 @@ theorem latestAux_ge (ds : List Date) : ∀ a : Date,
 regular and the title is registered with the competent registry. -/
 def titleProtected (registered publishedRegularly : Bool) : Bool := registered && publishedRegularly
 
-/-- Source: DL 63/1985 [anexo] art. 5 n.º 2 (vigor 1900-01-01). A similar publication may use the title only 1 year after
-the (announced) extinction of the right to publish, or 3 years after the interruption of publication. -/
+/-- Source: DL 63/1985 [anexo] art. 5 n.º 2 (vigor 1900-01-01). A similar publication may use the
+title only 1 year after the (announced) extinction of the right to publish, or 3 years after the
+interruption of publication.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def titleReusable (now : Date) (extinctionAnnounced interruption : Option Date) : Bool :=
   (match extinctionAnnounced with
-    | some e => (addYears e 1).key ≤ now.key
+    | some e => (addYears e 1).key < now.key
     | none => false) ||
   (match interruption with
-    | some i => (addYears i 3).key ≤ now.key
+    | some i => (addYears i 3).key < now.key
     | none => false)
+
+/-- One year after an extinction on 10 March 2024, the title can be used from 11 March 2025. -/
+example :
+    titleReusable ⟨2025, 3, 10⟩ (some ⟨2024, 3, 10⟩) none = false ∧
+    titleReusable ⟨2025, 3, 11⟩ (some ⟨2024, 3, 10⟩) none = true := by
+  decide
 
 /-! ## Art. 26-A -/
 
@@ -294,9 +304,18 @@ last at most 25 years, or 10 years for photographic work or applied art. -/
 def presumedMaxYears (photographicOrAppliedArt : Bool) : Nat := if photographicOrAppliedArt then 10 else 25
 
 /-- Source: DL 63/1985 [anexo] art. 43 n.º 5 (vigor 1900-01-01). The exclusive lapses if, after 7 years, the work has not
-been used. -/
+been used.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def exclusiveLapsed (granted now : Date) (workUsed : Bool) : Bool :=
-  (addYears granted 7).key ≤ now.key && !workUsed
+  (addYears granted 7).key < now.key && !workUsed
+
+/-- The seven years of an exclusive granted on 10 March 2018 end on 10 March 2025. -/
+example :
+    exclusiveLapsed ⟨2018, 3, 10⟩ ⟨2025, 3, 10⟩ false = false ∧
+    exclusiveLapsed ⟨2018, 3, 10⟩ ⟨2025, 3, 11⟩ false = true := by
+  decide
 
 /-! ## Art. 44-C -/
 
@@ -396,9 +415,18 @@ theorem future_remuneration_le (t : Nat) (r : Int) (hr : 0 ≤ r) : futureWorksR
 /-! ## Art. 51 -/
 
 /-- Source: DL 63/1985 [anexo] art. 51 n.º 2 (vigor 1900-01-01). If 10 years pass from the vacancy of the inheritance without
-the State using or authorising use of the work, it falls into the public domain. -/
+the State using or authorising use of the work, it falls into the public domain.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def escheatedWorkPublicDomain (vacancy now : Date) (stateUsedOrAuthorised : Bool) : Bool :=
-  (addYears vacancy 10).key ≤ now.key && !stateUsedOrAuthorised
+  (addYears vacancy 10).key < now.key && !stateUsedOrAuthorised
+
+/-- The ten years from a vacancy on 10 March 2015 end on 10 March 2025. -/
+example :
+    escheatedWorkPublicDomain ⟨2015, 3, 10⟩ ⟨2025, 3, 10⟩ false = false ∧
+    escheatedWorkPublicDomain ⟨2015, 3, 10⟩ ⟨2025, 3, 11⟩ false = true := by
+  decide
 
 /-- Source: DL 63/1985 [anexo] art. 51 n.º 3 (vigor 1900-01-01). If a collaborator's inheritance goes to the State, the
 copyright on the work as a whole belongs only to the remaining collaborators. -/
@@ -471,9 +499,19 @@ inductive ResalePayer
 market agent through whom the sale took place. -/
 def resalePayers : List ResalePayer := [.seller, .marketAgent]
 
-/-- Source: DL 63/1985 [anexo] art. 54 n.os 3, 9, 10 (vigor 1900-01-01). The right is inalienable and unwaivable; the claim for
-information prescribes 3 years after knowledge of each transaction; heirs may exercise the right until the copyright lapses. -/
-def informationClaimPrescribed (knowledge now : Date) : Bool := (addYears knowledge 3).key ≤ now.key
+/-- Source: DL 63/1985 [anexo] art. 54 n.os 3, 9, 10 (vigor 1900-01-01). The right is inalienable
+and unwaivable; the claim for information prescribes 3 years after knowledge of each transaction;
+heirs may exercise the right until the copyright lapses.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
+def informationClaimPrescribed (knowledge now : Date) : Bool := (addYears knowledge 3).key < now.key
+
+/-- With knowledge on 10 March 2022, the last day is 10 March 2025. -/
+example :
+    informationClaimPrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 10⟩ = false ∧
+    informationClaimPrescribed ⟨2022, 3, 10⟩ ⟨2025, 3, 11⟩ = true := by
+  decide
 
 /-- The share never exceeds 12 500 €. -/
 theorem resaleShare_le_cap (p : Int) : resaleShare p ≤ shareCap := by

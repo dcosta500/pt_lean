@@ -184,7 +184,8 @@ theorem review_floor : additionalAssessment 250 = false ∧ additionalAssessment
 /-- Source: Aviso 27500/2024 [decreto] art. 15 (vigor 1900-01-01). The right to assess lapses unless valid notification occurs within four years of the taxable fact. -/
 def assessmentRightLapsed (fact notified : Date) : Bool := decide (addYears fact 4 < notified)
 
-/-- Source: Aviso 27500/2024 [decreto] art. 24 n.º 1 (vigor 1900-01-01). Prescription period: eight years from the taxable fact. -/
+/-- Source: Aviso 27500/2024 [decreto] art. 24 n.º 1 (vigor 1900-01-01). Last day of the
+prescription period: eight years from the taxable fact. -/
 def prescriptionEnd (fact : Date) : Date := addYears fact 8
 
 /-- Interruption state of art. 24 n.º 2-3. -/
@@ -194,15 +195,30 @@ inductive Interruption
   /-- interrupted, then the process stalled for over a year (not the taxpayer's fault) from `stallStart` -/
   | stalled (autuacao stallStart : Date)
 
-/-- Source: Aviso 27500/2024 [decreto] art. 24 n.º 1-3 (vigor 1900-01-01). Prescribed? Citation/claim/challenge interrupt; a > 1-year stall not imputable to the taxpayer ends the interruption, adding time after that year to time run until autuação. -/
+/-- Source: Aviso 27500/2024 [decreto] art. 24 n.º 1-3 (vigor 1900-01-01). Prescribed?
+Citation/claim/challenge interrupt; a > 1-year stall not imputable to the taxpayer ends the
+interruption, adding time after that year to time run until autuação.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def prescribed (fact now : Date) : Interruption → Bool
-  | .none => decide (prescriptionEnd fact ≤ now)
+  | .none => decide (prescriptionEnd fact < now)
   | .interrupted _ => false
   | .stalled a s =>
     let resume := addYears s 1
     resume < now &&
-      decide ((a.toDays - fact.toDays) + (now.toDays - resume.toDays) ≥
+      decide ((a.toDays - fact.toDays) + (now.toDays - resume.toDays) >
         (prescriptionEnd fact).toDays - fact.toDays)
+
+/-- Fact on 10 March 2016. Without interruption, the last day is 10 March 2024. With an autuação
+on 10 March 2020 (1461 days run) and a stall from 1 June 2021, the other 1461 days end on 1 June
+2026. -/
+example :
+    prescribed ⟨2016, 3, 10⟩ ⟨2024, 3, 10⟩ .none = false ∧
+    prescribed ⟨2016, 3, 10⟩ ⟨2024, 3, 11⟩ .none = true ∧
+    prescribed ⟨2016, 3, 10⟩ ⟨2026, 6, 1⟩ (.stalled ⟨2020, 3, 10⟩ ⟨2021, 6, 1⟩) = false ∧
+    prescribed ⟨2016, 3, 10⟩ ⟨2026, 6, 2⟩ (.stalled ⟨2020, 3, 10⟩ ⟨2021, 6, 1⟩) = true := by
+  decide
 
 /-- The caducidade period always ends before the prescription period (both from the same fact). -/
 theorem caducidade_before_prescription (f : Date) : addYears f 4 < prescriptionEnd f := by
