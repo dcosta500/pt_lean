@@ -4,6 +4,14 @@ import Law.Common
 # Varios batch 1907: DL 60/2023, DL 104/2025, DRR 11/2017/M, DRR 8/2018/M, DRR 3/2024/A, Lei 4/1983,
   Lei 34/1994, Lei 21/2007
 
+## Validity
+Lei 52/2019 art. 24 n.º 1 a) revoked Lei 4/1983, from the first day of the XIV Legislatura (art.
+26), which was 2019-10-25, a date that is not in the DB. The DB still prints its articles as in
+force. Until the statutes of the autonomous regions are amended, art. 24 n.º 2 keeps the
+provisions that apply to the office-holders of «alínea h) do n.º 1 do artigo 4.º» of Lei 4/1983.
+In the wording of the DB, h) is the governador civil and the members of the regional bodies are in
+e). For the others this module formalizes the text before the revocation.
+
 ## Articles formalized
 * DL 60/2023 art. 11 (ESTAMO: 5 % of the product of operations on State / public-law-person property is ESTAMO
   revenue, the rest is delivered by the 5.th working day of the following month; n.º 5 Defence exclusion),

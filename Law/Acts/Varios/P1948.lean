@@ -5,6 +5,13 @@ import Law.Common
 # VAT margin scheme (DL 199/1996), forest guards (DL 111/1998), local-government careers (DL 412-A/1998),
 # maritime salvage (DL 203/1998), passport database (DL 86/2000)
 
+## Validity
+Lei 12-A/2008 art. 116 ar) revoked DL 412-A/1998, from 2009-01-01 (art. 118 n.º 7 and Lei 59/2008
+art. 23). The DB still prints arts. 7, 9, 11 and 14 as in force. DL 121/2008 art. 9 abolished the
+careers and categories of its maps I to VI, among them those of tesoureiro, cozinheiro and chefe
+de repartição of DL 412-A/1998. For DL 412-A/1998 this module formalizes the text before the
+revocation.
+
 ## Articles formalized
 * DL 268/1994 art. 4 (reserve fund: ≥ 10 % contribution, 12-month replenishment, art. 6 on default), art. 6
   (ata as executive title, covered items, 90-day duty to sue), art. 12 (90-day transitional deadline).

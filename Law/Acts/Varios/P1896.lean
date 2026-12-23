@@ -9,6 +9,14 @@ DL 369/1999 (allocation of road-traffic coima proceeds), DL 325/2003 (transition
 tax courts), DL 102/2005 (genetically modified food and feed) and DL 252/2007 (additional health benefits for
 recipients of the solidarity supplement for the elderly).
 
+## Validity
+Arts. 4 and 5 of DL 381/1989 are in force, but no longer for all the drivers that this module
+covers. DL 11/2012 art. 22 (published 2012-01-20) revoked them «na parte aplicável aos gabinetes
+dos membros do Governo», according to the notes of the DB, which does not have that act. DL
+288/2000 art. 25 n.º 2 revoked them, from 2015-01-01, for the staff on the assignment list of its
+art. 13-A, in the Secretaria-Geral da Presidência da República. For those drivers this module
+formalizes the text before the revocation.
+
 ## Articles formalized
 * DL 169/1986 art. 10 (31 January list of the previous year's licensed / lapsed facilities), art. 13 (which
   regime governs which infraction; competence), art. 15 (180-day legalisation period with suspension).

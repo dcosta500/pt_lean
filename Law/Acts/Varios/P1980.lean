@@ -6,6 +6,19 @@ import Law.Prazos.Counting
 # traineeships (DL 326/99), audiotext advertising (DL 175/99), sports medical exams (DL 345/99), SEF career
 # availability (DL 290-A/2001), crimes on board aircraft (DL 254/2003), flight-duty limits (DL 139/2004)
 
+## Validity
+* DL 192/2015 art. 17 n.º 1 b) revoked DL 54-A/1999, except points 2.9, 3.3 and 8.3.1 of its
+  accounting plan, which are not formalized here. For the local administration the effect was put
+  off from 2018-01-01 (art. 18 n.º 1) to 2020-01-01 (DL 33/2018 art. 79 n.º 1, DL 84/2019 art. 86
+  n.º 1).
+* DL 18/2010 art. 22 revoked DL 326/1999, from 2010-03-20 (art. 23). It still governs the
+  traineeships under way on that date, until they end (art. 21 n.º 1). In the wording in force
+  since 2014-10-01, art. 21 n.º 2 also keeps it for the purposes of DL 94/2006 art. 1 n.º 2, which
+  is not in the DB, and of DL 18/2010 art. 2 n.º 3, on the traineeships of the autonomous regions
+  and the local administration.
+* The DB still prints the articles of both acts as in force. Outside those exceptions this module
+  formalizes the text before the revocation.
+
 ## Articles formalized
 * DL 54-A/1999 art. 6 (copy to the CCR within 30 days of approval; seat rule for several CCRs), 7 (INE, 30 days),
   8 (DGO: budgets and quarterly accounts within 30 days; annual account after approval), 10 (transitional option
