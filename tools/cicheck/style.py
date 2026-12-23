@@ -22,6 +22,9 @@ C4_CODE = re.compile(r"(?:def|theorem|have|simp|rw|exact|intro)\b")
 FINDINGS = re.compile(r"\bfindings?\b", re.I)
 SECTIONS = (("formalized", r"formali[sz]ed"), ("modelling choices or readings", r"model+ing|readings?\b"),
             ("findings", None), ("left out", r"left out"))
+READ_TITLE = re.compile(r"#+\s*Findings", re.I)            # the title of the section that tools/findings_acts.py reads
+PLAIN_TITLE = re.compile(r"(?:Findings?|FINDINGS?)\s*(?:\([^)]*\))?\s*(?::|$)")
+NONE_FOUND = re.compile(r"\s*(?:none|no findings?|nenhum)\b", re.I)
 SOURCE_END = re.compile(r"\n\s*\n|Source:")
 BY_WORD = re.compile(r"by(?![\w'!?])")
 
@@ -517,6 +520,21 @@ def header_sections(header):
     return [name for name, pattern in SECTIONS if not any(is_section(pattern, t) for t in titles)]
 
 
+def stray_findings(header):
+    """[(line from 0, title)] of the lines of the header that look like the title of a section of findings and that
+    tools/findings_acts.py does not read. A title that denies it, as in `Notes (not findings)`, is not one, and neither is a
+    line that says at once that there are none, as in `Findings: none.`"""
+    found = []
+    for row, line in enumerate(re.sub(r"\r\n?", "\n", header or "").split("\n")):
+        title = line.strip()
+        plain, word = PLAIN_TITLE.match(title), FINDINGS.search(title)
+        marked = title.startswith(("#", "**")) and word and not re.search(r"\bnot?\b", title[:word.start()], re.I)
+        none = plain and NONE_FOUND.match(title[plain.end():])
+        if (marked or plain) and not none and not READ_TITLE.match(line):
+            found.append((row, title))
+    return found
+
+
 def import_lines(text):
     """[normalized line] of the import and namespace heads of text (without comments)."""
     lines, starts = text.split("\n"), line_starts(text)
@@ -544,6 +562,8 @@ def acts_findings(mod):
         missing = header_sections(header[1] if header else None)
         if missing:
             found.append(("C5", "header lacks the sections: " + ", ".join(missing), None))
+        found += [("C5", f"the title of the findings must be '## Findings', not '{title[:60]}'", header[0] + row)
+                  for row, title in stray_findings(header[1] if header else None)]
     if mod.new or base_lines != import_lines(mod.clean):
         found += order_findings(mod, header) + import_findings(mod)
     return found
