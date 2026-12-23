@@ -24,8 +24,13 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
 * art. 33: damages from events more than 30 years old are prescribed.
 
 ## Modelling choices
-* Deadlines in days are on day numbers (`Law.Date.toDays`) and counted as calendar days: the batch
-  articles do not say how days are counted, so this is a reading. Hours (art. 15) are on an hour index.
+* Periods: art. 32 says «Os prazos previstos no presente decreto-lei são contínuos, não se
+  suspendendo em qualquer circunstância». The 10 days of art. 16, the 20 and 10 of art. 18 and the
+  24 hours of art. 15 therefore run through weekends and holidays, with the day of the event
+  excluded (Código Civil art. 279 b)). Days are day numbers (`Law.Date.toDays`), hours are on an
+  hour index. The transfer of an end falling on a Sunday or holiday (Código Civil 279 e)) is not
+  applied: when the last day is one of those, the date given here comes before the one that results
+  from that rule.
 * The 24 hours of art. 15 n.º 1 a) are counted from a `trigger` passed as input: the text gives no
   start ("Sempre que ocorram danos ambientais"); occurrence or knowledge are both possible readings.
 * Year periods (arts. 19 n.º 3, 33) add years to the same month/day (`addYears`); a 29 February start
@@ -38,8 +43,10 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
 ## Theorems
 * `proposal_impossible_if_late_discovery`: art. 16 n.º 1 runs from "data da ocorrência do dano", so a
   damage that becomes known more than 10 days after it occurred can never be met by a timely proposal.
-  Note, not a finding: the 10-day duty has its own exception (authority already defined the measures)
-  and n.º 2 lets the authority fix the measures anyway.
+  This holds without the transfer of Código Civil art. 279 e): with it, if the 10th day is a Sunday
+  or a holiday, a damage known on the next working day could still have a timely proposal on that
+  day. Note, not a finding: the 10-day duty has its own exception (authority already defined the
+  measures) and n.º 2 lets the authority fix the measures anyway.
 * `healthFirst_partition`: putting health-risk measures first always yields an order valid under
   art. 16 n.º 3, whatever the authority's ranking of the rest.
 * `recovery_start_ge_conclusion`, `recovery_window_unbounded`: the recovery right never prescribes
@@ -49,7 +56,10 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
   (person, culpa, and any combination of the Lei 50/2006 modifiers), the "metade do máximo" threshold
   lies strictly inside the frame, so both outcomes are reachable and the minimum never triggers it.
 
-## Notes (no findings)
+## Findings
+None.
+
+## Notes (not findings)
 * art. 19 n.º 5 says the part of the costs not borne by the operator is financed "nos termos do
   artigo 22.º"; art. 22 is the mandatory financial guarantee, while art. 23 n.º 1 is the FIA funding
   rule. Read literally the cross-reference points to the wrong article, but art. 23 n.º 1 still assigns
@@ -124,7 +134,7 @@ is timely. -/
 def proposalTimely (occurrence filed : Nat) : Bool := decide (filed ≤ proposalDue occurrence)
 
 /-- If the damage is discovered more than 10 days after it occurred, no proposal filed after
-discovery can be timely. -/
+discovery can be timely. The 10 days are counted without the transfer of CC art. 279 e). -/
 theorem proposal_impossible_if_late_discovery (occ known filed : Nat)
     (hlate : proposalDue occ < known) (hafter : known ≤ filed) :
     proposalTimely occ filed = false := by
