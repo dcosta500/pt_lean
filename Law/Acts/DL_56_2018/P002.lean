@@ -21,7 +21,7 @@ import Law.Prazos.Counting
 * Matters left to judgment ("interesses dos participantes", "casos devidamente justificados", "adequado") are `Bool`
   inputs. Amounts left to other texts (initial capital, the CRR art. 97 floor) are parameters.
 * 38 n.º 2: the right to redeem is exercisable on day `x` when informed and when at least five business days lie in
-  `(x, calcDay]`; so the last day is the fifth business day before the date of the exchange terms.
+  `[x, calcDay)`; so the last day is the fifth business day before the date of the exchange terms.
 * 42 n.º 1 c): read as: the resolution of the assembly is needed in both branches (documents allow it, or listing
   promised but not achieved in 12 months).
 * 44 n.º 4: the 180 business days run from the day the dissolution takes effect (the text says "liquidação").
@@ -231,19 +231,32 @@ theorem conditional_elements_not_required (n : MergerNotice) :
 
 /-! ## Art. 38 — right to redeem -/
 
-/-- Number of business days in `(a, b]`. -/
-def bizCount (C : Cal) (a b : Nat) : Nat := ((List.range (b - a)).filter (fun i => C.biz (a + 1 + i))).length
+/-- Number of business days in `[a, b)`. -/
+def bizCount (C : Cal) (a b : Nat) : Nat :=
+  ((List.range (b - a)).filter (fun i => C.biz (a + i))).length
 
 theorem bizCount_le (C : Cal) (a b : Nat) : bizCount C a b ≤ b - a := by
   unfold bizCount
   exact Nat.le_trans (List.length_filter_le _ _) (by simp)
 
-/-- Source: DL 56/2018 [anexo2] art. 38 n.º 2 (vigor 1900-01-01). The right of the participants of the UCITS involved in
-a merger to redeem (or exchange) can be exercised from the day they are informed (`informed`) and ends five business days
-before the day fixed for calculating the exchange terms (`calcDay`): it is exercisable on `x` when at least five business
-days lie after `x` up to `calcDay`. -/
+/-- The right of the participants of the UCITS involved in a merger to redeem (or exchange) can be
+exercised from the day they are informed (`informed`) and ends five business days before the day
+fixed for calculating the exchange terms (`calcDay`): it is exercisable on `x` when there are at
+least five business days from `x`, which counts, to the eve of `calcDay`.
+
+Source: DL 56/2018 [anexo2] art. 38 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
 def redemptionRightOpen (C : Cal) (informed calcDay x : Nat) : Bool :=
   decide (informed ≤ x) && decide (5 ≤ bizCount C x calcDay)
+
+/-- With the exchange terms calculated on Friday 20 March 2026, the last day is Friday the 13th: on
+Sunday the 15th the right has ended. -/
+example :
+    let informed := Date.toDays ⟨2026, 3, 2⟩
+    let calcDay := Date.toDays ⟨2026, 3, 20⟩
+    redemptionRightOpen pt informed calcDay (Date.toDays ⟨2026, 3, 13⟩) = true ∧
+    redemptionRightOpen pt informed calcDay (Date.toDays ⟨2026, 3, 15⟩) = false := by
+  decide +kernel
 
 /-- The right ends at least five days before the calculation day, and never opens if the information comes later. -/
 theorem redemption_right_ends_early (C : Cal) (informed calcDay x : Nat)

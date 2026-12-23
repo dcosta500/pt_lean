@@ -48,7 +48,8 @@ account (UC) and present values (the discounting of art. 91 n.º 2, which is not
 * 155 n.º 3: "oito dias" is one week by Código Civil 279.º d), which 296.º applies to periods fixed
   by law. Counted as eight calendar days, filing would be a day earlier (`report_week_vs_eight`);
   this is a rule of counting, not a defect.
-* 158 n.º 3: two business days before the sale means that the sale is on or after the second business day after the notice.
+* 158 n.º 3: «dois dias úteis antes» counts back from the sale: there are two business days from the
+  day of the notice, which counts, to the eve of the sale.
 
 ## Findings
 None. Noted, not claimed:
@@ -1026,9 +1027,14 @@ def liquidationPlanEnd (C : Cal) (assembly : Nat) : Nat := procEnd C assembly 10
 cannot or should not be kept because of deterioration or depreciation. -/
 def advanceSaleRequired (cannotBeKept shouldNotBeKept : Bool) : Bool := cannotBeKept || shouldNotBeKept
 
-/-- Source: DL 53/2004 [anexo] art. 158 n.º 3 (vigor 2022-04-11). The notice of an advance sale to the debtor, the committee and
-the judge must be given at least two business days before: the sale is on or after the second business day after the notice. -/
-def advanceSaleNoticeOk (C : Cal) (notice sale : Nat) : Bool := decide (addC C.biz notice 2 ≤ sale)
+/-- The notice of an advance sale to the debtor, the committee and the judge must be given at least
+two business days before the sale: two of them from the day of the notice to the eve of the sale
+(«com a antecedência de, pelo menos, dois dias úteis antes da realização da venda»).
+
+Source: DL 53/2004 [anexo] art. 158 n.º 3 (vigor 2022-04-11); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
+def advanceSaleNoticeOk (C : Cal) (notice sale : Nat) : Bool :=
+  decide (addC C.biz (notice - 1) 2 < sale)
 
 /-- Who may ask the judge to prevent the advance sale (n.º 4); the judge may also act of his own motion. -/
 inductive Requester | debtor | creditorsCommittee | insolvencyCreditor | estateCreditor | judgeOwnMotion | stranger
@@ -1049,12 +1055,19 @@ def preventionRequestAdmissible (statesReasons : Bool) (alternativePossible give
   statesReasons && (!alternativePossible || givesAlternative)
 
 theorem notice_two_business_days (C : Cal) (n s : Nat) (h : advanceSaleNoticeOk C n s = true) : n + 2 ≤ s := by
-  have := Law.Prazos.addC_ge C.biz n 2
-  have h' : addC C.biz n 2 ≤ s := by simpa [advanceSaleNoticeOk] using h
+  have := Law.Prazos.addC_ge C.biz (n - 1) 2
+  have h' : addC C.biz (n - 1) 2 < s := by simpa [advanceSaleNoticeOk] using h
   omega
 
 /-- A notice on a Friday cannot be followed by a sale on the Saturday or the Sunday (no holidays). -/
 example : advanceSaleNoticeOk plain (Law.Date.toDays ⟨2026, 12, 11⟩) (Law.Date.toDays ⟨2026, 12, 12⟩) = false := by decide
+
+/-- A notice on Sunday 13 December 2026 is too late for a sale on Tuesday the 15th; one on Thursday
+the 10th is in time for a sale on Saturday the 12th. -/
+example :
+    advanceSaleNoticeOk plain (Date.toDays ⟨2026, 12, 13⟩) (Date.toDays ⟨2026, 12, 15⟩) = false ∧
+    advanceSaleNoticeOk plain (Date.toDays ⟨2026, 12, 10⟩) (Date.toDays ⟨2026, 12, 12⟩) = true := by
+  decide
 
 /-! ## 161 — acts needing consent -/
 

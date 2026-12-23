@@ -26,7 +26,8 @@ financing), 23 (forms of application), 25 (decision on applications), 27 (lapse 
 * Art. 12 n.º 4: "Aos avisos previstos na subalínea i) da alínea a) e na subalínea i) da alínea b)" is read as either
   (prequalification, or strategies and action plans) may leave out the elements e), f), g), j), k), n), o).
   N.º 4 names them with «nomeadamente»; the list is read as closed.
-  Art. 12 n.º 8 a): "até cinco dias úteis antes" is read as at least five business days in (change day, closing day]; the
+  Art. 12 n.º 8 a): "até cinco dias úteis antes" is counted back from the closing day: at least five
+  business days in [change day, closing day); the
   business-day calendar is a parameter. "Prazo inicialmente fixado" is the number of working days
   from opening to closing.
 * Art. 14 n.º 1: b) and c) are checked only at approval and at each payment. Alínea d) is also out
@@ -226,13 +227,30 @@ structure SubmissionPeriod where
 def bizDaysBetween (isBiz : Nat → Bool) (c e : Nat) : Nat :=
   ((List.range (e - c)).filter (fun k => isBiz (c + 1 + k))).length
 
-/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 8 a) (vigor 2026-08-14). Extension of the submission
-period: changed at least five business days before closing, and for at most as many working days
-(art. 9 n.º 1) as the initial period had. -/
+/-- Business days in [c, e): those of a minimum notice given on `c` for an act of `e`. -/
+def bizDaysBefore (isBiz : Nat → Bool) (c e : Nat) : Nat :=
+  ((List.range (e - c)).filter (fun k => isBiz (c + k))).length
+
+/-- Extension of the submission period: changed at least five business days before closing, counted
+back («até cinco dias úteis antes da data prevista para o seu encerramento»), and for at most as
+many working days as the initial period had.
+
+Source: DL 20-A/2023 [corpo] art. 12 n.º 8 a) (vigor 2026-08-14), art. 9 n.ºs 1, 2 (vigor
+1900-01-01), counted back. -/
 def extensionByAuthorityAllowed (isBiz : Nat → Bool) (p : SubmissionPeriod)
     (changeDay newClose : Nat) : Bool :=
-  decide (5 ≤ bizDaysBetween isBiz changeDay p.closeDay) && decide (p.closeDay ≤ newClose) &&
+  decide (5 ≤ bizDaysBefore isBiz changeDay p.closeDay) && decide (p.closeDay ≤ newClose) &&
     decide (bizDaysBetween isBiz p.closeDay newClose ≤ bizDaysBetween isBiz p.openDay p.closeDay)
+
+/-- For a period that closes on Friday 20 March 2026, a change on Sunday the 15th is too late and
+one on Friday the 13th is not (Monday to Friday, no holidays). -/
+example :
+    let isBiz : Nat → Bool := fun day => (Date.ofDays day).weekday < 5
+    let period : SubmissionPeriod := ⟨Date.toDays ⟨2026, 3, 2⟩, Date.toDays ⟨2026, 3, 20⟩⟩
+    let newClose := Date.toDays ⟨2026, 3, 27⟩
+    let change := fun day => extensionByAuthorityAllowed isBiz period day newClose
+    change (Date.toDays ⟨2026, 3, 15⟩) = false ∧ change (Date.toDays ⟨2026, 3, 13⟩) = true := by
+  decide +kernel
 
 /-- Source: DL 20-A/2023 [corpo] art. 12 n.º 8 b) (vigor 2026-08-14). Exceptional, unforeseeable and justified changes; those touching a strategic or specific objective or the eligible beneficiaries need prior authorisation of the Government members. -/
 def exceptionalChangeAllowed (exceptionalAndJustified touchesObjectiveOrBeneficiaries priorAuthorisation : Bool) : Bool :=
@@ -281,7 +299,8 @@ theorem extension_total_at_most_double (isBiz : Nat → Bool) (p : SubmissionPer
   omega
 
 theorem extension_needs_five_business_days (isBiz : Nat → Bool) (p : SubmissionPeriod) (c n : Nat)
-    (h : extensionByAuthorityAllowed isBiz p c n = true) : 5 ≤ bizDaysBetween isBiz c p.closeDay := by
+    (h : extensionByAuthorityAllowed isBiz p c n = true) : 5 ≤ bizDaysBefore isBiz c p.closeDay :=
+    by
   unfold extensionByAuthorityAllowed at h
   simp at h
   exact h.1.1
@@ -289,7 +308,7 @@ theorem extension_needs_five_business_days (isBiz : Nat → Bool) (p : Submissio
 /-- A change on the closing day itself can never extend the period. -/
 theorem no_extension_on_closing_day (isBiz : Nat → Bool) (p : SubmissionPeriod) (n : Nat) :
     extensionByAuthorityAllowed isBiz p p.closeDay n = false := by
-  unfold extensionByAuthorityAllowed bizDaysBetween
+  unfold extensionByAuthorityAllowed bizDaysBefore
   simp
 
 /-! ## Article 14: eligibility of applicants and beneficiaries -/
