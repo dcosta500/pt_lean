@@ -31,10 +31,11 @@ import Law.Common
   `Law/Acts/` that counts 8 or 15 days to the letter follows the other count; that alone is neither
   an error nor a finding.
 * **Windows before a date** — an advance notice or a window in months («nos seis meses anteriores»)
-  is counted back from the reference date, with `mesesAntes`. The windows in years of `Law/Acts/`
-  that are still counted forward from the fact give another result only when the reference date is
-  29 February and the fact is of 28 February of a common year; that alone does not call for a
-  correction of each module.
+  is to be counted back from the reference date, with `mesesAntes`; some modules of `Law/Acts/`
+  still count it forward from the fact. For the windows in years counted forward the result differs
+  only when one of the two dates is 29 February and the other is 28 February of a common year; which
+  one is the reference date depends on whether the day of the limit is included. That alone does not
+  call for a correction of each module.
 Day counting is generic: `addC c s k` is the day of the `k`-th day of kind `c` after `s`, `roll o e`
 the first day ≥ `e` of kind `o`; every regime is parametric in a calendar `Cal` (holidays, judicial
 holidays, tolerância de ponto), so the general theorems hold for **every** calendar (municipal
