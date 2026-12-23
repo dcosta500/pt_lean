@@ -300,7 +300,7 @@ def art32PeriodValid (businessDays : Nat) : Bool := decide (5 ≤ businessDays)
 (vigor 1900-01-01). The service replies to a complaint, with justification and measures, within at
 most 15 days. -/
 def art38ReplyTimely (C : Cal) (received replied : Nat) (justified : Bool) : Bool :=
-  justified && decide (replied ≤ cpaEnd C false received 15)
+  justified && decide (received ≤ replied) && decide (replied ≤ cpaEnd C false received 15)
 
 /-- Content of the 15-day reply of art. 39 n.º 2. -/
 inductive ReplyKind | finalDecision | interimInformation | liminalRejection
@@ -316,7 +316,7 @@ def art39Compliant (C : Cal) (authorIdentified : Bool) (received : Nat)
     match reply with
     | none => false
     | some (day, k) =>
-      decide (day ≤ cpaEnd C false received 15) &&
+      decide (received ≤ day) && decide (day ≤ cpaEnd C false received 15) &&
         match k with
         | .finalDecision => decisionFeasible
         | .interimInformation => true
