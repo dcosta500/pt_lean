@@ -272,15 +272,29 @@ def Condicoes5.todas (c : Condicoes5) : Bool :=
 def coberturaCapitais (capitaisProprios activoLiquido : Int) : Bool :=
   decide (25 * activoLiquido < 100 * capitaisProprios)
 
-/-- Source: DN 551/1994 [decreto] art. 5 n.ºs 1–4 (vigor 1997-06-07). Access of the promoter: all of n.º 1, plus the
-legal right to the IP title for items a)–g) (n.º 2) or equity coverage > 25 % for h) (n.º 3); a company constituted
-within the 60 dias úteis before the application need only meet n.º 1 a) and prove it requested its commercial
-registration (n.º 4; the rest is proved later). Days are day numbers. -/
+/-- Access of the promoter: all of n.º 1, plus the legal right to the IP title for items a)–g)
+(n.º 2) or equity coverage > 25 % for h) (n.º 3); a company constituted within the 60 dias úteis
+before the application need only meet n.º 1 a) and prove it requested its commercial registration
+(n.º 4; the rest is proved later). Days are day numbers.
+
+«Nos 60 dias úteis anteriores à data da apresentação da candidatura» is a period that starts on the
+60th dia útil before the application, so a closed day just before that one is outside.
+
+Source: DN 551/1994 [decreto] art. 5 n.ºs 1–4 (vigor 1997-06-07). -/
 def acessoPromotor (C : Cal) (item : Apoio) (c : Condicoes5) (constituicao candidatura : Nat)
     (requereuRegisto direitoLegal : Bool) (capitaisProprios activoLiquido : Int) : Bool :=
   let recente := decide (candidatura ≤ addC C.biz constituicao 60)
   if recente then c.constituida && requereuRegisto
   else c.todas && (if item.isAIM then coberturaCapitais capitaisProprios activoLiquido else direitoLegal)
+
+/-- Application on Monday 3 April 2000: the period of n.º 4 starts on Monday 10 January. A company
+constituted on that day need only meet n.º 1 a); one constituted on Sunday the 9th must meet all of
+n.º 1. -/
+example :
+    let soConstituida : Condicoes5 := ⟨true, false, false, false, false, false, false, false⟩
+    let acesso := fun constituicao : Date => acessoPromotor Law.Prazos.pt .patenteNacional
+      soConstituida constituicao.toDays (toDays ⟨2000, 4, 3⟩) true true 0 0
+    acesso ⟨2000, 1, 10⟩ = true ∧ acesso ⟨2000, 1, 9⟩ = false := by decide +kernel
 
 /-- Categories of DN 551/94 art. 9 n.º 1 (by the relevant applications of art. 8). -/
 inductive Cat9 where

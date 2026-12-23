@@ -30,7 +30,9 @@ import Law.Coimas.Frames
 * Areas in square metres (1 ha = 10 000 m²); shares in milli-percent (`Rate`, 50 % = 50000); money in cents.
 * Art. 3 n.º 1 "obtendo … 50 % … e dedicando … 50 %" read as minima (≥ 50 %).
 * The agricultural year end (art. 8 n.º 2, "fixado para a Região") is an input date.
-* Working days skip Saturdays, Sundays and a caller-supplied holiday predicate.
+* Working days skip Saturdays, Sundays and a caller-supplied holiday predicate. The minimum notice
+  of art. 27 n.º 1 is counted back: at least 10 from the day of the notification, which counts, to
+  the eve of the removal.
 * Month arithmetic clamps the day to the end of the target month.
 * Art. 4 n.º 5 "antecedência mínima de um ano, a contar da notificação do termo do contrato": read as a
   communication made after the administration's notification and at least one year before the term.
@@ -354,10 +356,19 @@ theorem art24_anchors_differ :
 
 /-! ## Art. 27 — termination and modification -/
 
-/-- Source: DLR 28/2008/A [decreto] art. 27 n.º 1 (vigor 1900-01-01). The administration notifies the removal date
-at least 10 working days in advance. -/
+/-- The administration notifies the removal date at least 10 working days in advance, counted back
+from it.
+
+Source: DLR 28/2008/A [decreto] art. 27 n.º 1 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def removalNoticeOk (hol : Date → Bool) (notified removal : Date) : Bool :=
-  decide (addWorkingDays hol notified 10 ≤ removal)
+  decide (addWorkingDays hol (Date.ofDays (notified.toDays - 1)) 10 < removal)
+
+/-- For a removal on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let notifiedOn := fun notified : Date => removalNoticeOk noHolidays notified ⟨2026, 3, 27⟩
+    notifiedOn ⟨2026, 3, 15⟩ = false ∧ notifiedOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DLR 28/2008/A [decreto] art. 27 n.º 2 a)-b), d) (vigor 1900-01-01). Heads remaining under contract
 after disease (all or part) or withdrawal of all animals by the user. -/
