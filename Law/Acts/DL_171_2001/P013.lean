@@ -100,6 +100,14 @@ condition of their own. Decreto: 5 n.º 1; 6 n.ºs 2 to 4; 6-C n.ºs 1 to 3; 6-D
 and 15; 6-F n.º 1; 7-A n.ºs 1, 3 and 7; 7-B n.ºs 2, 4 to 6 and 10; 8-A n.ºs 3, 4 and 9 to 11; 8-B
 n.ºs 1, 4, 5, 7 and 8; 10 n.º 2; 13-A n.ºs 4 and 7; 14-A n.ºs 1 and 4 to 6; 15 n.ºs 1, 5 and 6; 16
 n.º 7; 17 n.º 3. Annex: 6 n.º 4 (who may hold class A shares), 8 n.ºs 4 and 6, 11 n.º 1, 13 n.º 2.
+Three of them do have a condition, and are left out for another reason:
+* Decreto, 7-A n.º 3: the yearly update by the «variações médias anuais do índice harmonizado de
+  preços no consumidor» follows what the concession contract sets, which is not in the act.
+* Decreto, 8-B n.º 8: the caução «é liberada uma vez concluída a fase de construção e formalizado o
+  contrato». Both conditions are facts, with no period or amount.
+* Annex, 8 n.º 6: the preference over class B shares, «a sociedade primeiro e depois todos os
+  accionistas», follows the conditions of n.ºs 3 to 5 «com as devidas adaptações», which the text
+  does not say.
 -/
 
 namespace Law.Acts.DL_171_2001.P013
