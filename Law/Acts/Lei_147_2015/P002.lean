@@ -122,7 +122,8 @@ def fimMeses (C : Cal) (s : Date) (k : Nat) : Nat := roll C.opn (addMonths s k).
 /-- Last day (day number) of a period of `n` days counted from `s` by the CPA. -/
 def fimDias (C : Cal) (s : Date) (n : Nat) : Nat := cpaEnd C false s.toDays n
 
-/-- The period that ends on day `fim` is over on `hoje`, and the event did not happen within it. -/
+/-- The period that ends on day `fim` is over on `hoje`, and the event had not happened by its end.
+An event from before the period counts as one that happened. -/
 def semAtoNoPrazo (fim : Nat) (ato : Option Date) (hoje : Date) : Bool :=
   decide (fim < hoje.toDays) && !ato.any fun d => decide (d.toDays ≤ fim)
 
@@ -234,9 +235,17 @@ def avisoAtempado (C : Cal) (comunicacao inicio : Date) : Bool :=
   decide (addC C.biz (comunicacao.toDays - 1) 30 < inicio.toDays)
 
 /-- Source: Lei 147/2015 [anexo] art. 69 n.º 5, art. 13 (vigor 1900-01-01). On day `hoje` the ASF is
-deemed not to oppose: 30 days have passed since the notice and it had not decided within them. -/
+deemed not to oppose: 30 days have passed since the notice and it had not decided within them. A
+decision from before the notice is not about it. -/
 def naoOposicaoTacita (C : Cal) (comunicacao : Date) (decisao : Option Date) (hoje : Date) : Bool :=
-  semAtoNoPrazo (fimDias C comunicacao 30) decisao hoje
+  semAtoNoPrazo (fimDias C comunicacao 30) (decisao.filter fun d => decide (comunicacao ≤ d)) hoje
+
+/-- A decision of 1 February, from before the notice of 2 March 2026, does not prevent the tacit
+non-opposition; one of the day of the notice does. -/
+theorem decisao_anterior_nao_e_oposicao :
+    naoOposicaoTacita pt ⟨2026, 3, 2⟩ (some ⟨2026, 2, 1⟩) ⟨2026, 5, 4⟩ = true ∧
+      naoOposicaoTacita pt ⟨2026, 3, 2⟩ (some ⟨2026, 3, 2⟩) ⟨2026, 5, 4⟩ = false := by
+  decide +kernel
 
 /-- If the functions start up to the 30th counted day after the notice, the tacit non-opposition is
 not yet formed on that day: the ASF may still decide. -/
@@ -279,7 +288,10 @@ def comunicacaoSuspensaoValida (mencionaCaraterPreventivo : Bool) : Bool := menc
 /-- Source: Lei 147/2015 [anexo] art. 71 n.º 3 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
 suspension ends by decision of the ASF (a), by cancellation of the registration (b), by a measure of
 45.º n.º 3 (c), or when 30 days have run since the suspension without a procedure having been
-started to decide b) or c) (d). -/
+started to decide b) or c) (d).
+
+A procedure already open when the suspension starts also keeps it: d) only ends it «sem que seja
+instaurado procedimento». -/
 def cessaSuspensao (C : Cal) (decisaoAsf registoCancelado medida45n3 : Bool) (suspensao : Date)
     (procedimentoIniciado : Option Date) (hoje : Date) : Bool :=
   decisaoAsf || registoCancelado || medida45n3 ||
@@ -404,14 +416,20 @@ def avaliacaoOnerosidadeCompleta (consideradas : List Fator82) : Bool :=
 /-- Source: Lei 147/2015 [anexo] art. 84 n.º 2 a), art. 13 (vigor 1900-01-01). Important event after
 a breach of the MCR on `incumprimento`: the ASF considers that the undertaking cannot present a
 short-term financing plan, or the plan did not reach the ASF within one month of the breach (checked
-on `hoje`). -/
+on `hoje`).
+
+A plan from before the breach counts: the event is that the plan «não lhe seja transmitido», and
+307.º asks for it as soon as there is a risk of breach. -/
 def eventoImportanteMCR (C : Cal) (incumprimento : Date) (asfConsideraSemPlano : Bool)
     (plano : Option Date) (hoje : Date) : Bool :=
   asfConsideraSemPlano || semAtoNoPrazo (fimMeses C incumprimento 1) plano hoje
 
 /-- Source: Lei 147/2015 [anexo] art. 84 n.º 2 b), art. 13 (vigor 1900-01-01). Important event after
 a significant breach of the SCR: no reasoned recovery plan reached the ASF within two months of the
-breach. -/
+breach.
+
+A plan from before the breach counts: the event is that it «não seja transmitido», and 306.º n.ºs 1
+and 2 ask for it as soon as there is a risk of breach. -/
 def eventoImportanteSCR (C : Cal) (incumprimentoSignificativo : Bool) (incumprimento : Date)
     (plano : Option Date) (hoje : Date) : Bool :=
   incumprimentoSignificativo && semAtoNoPrazo (fimMeses C incumprimento 2) plano hoje
@@ -452,7 +470,10 @@ def limite85n3 (C : Cal) (ano : Nat) (consolidadas : Bool) : Nat :=
 
 /-- Source: Lei 147/2015 [anexo] art. 85 n.º 2 e 3, art. 13 (vigor 1900-01-01). The accounts of the
 financial year `ano` reach the ASF within 15 days of the annual general meeting that approves them,
-and in any case by the day of n.º 3, even if not yet approved (`assembleia = none`). -/
+and in any case by the day of n.º 3, even if not yet approved (`assembleia = none`).
+
+Accounts sent before the meeting are on time: n.º 3 has them sent «ainda que não se encontrem
+aprovados». -/
 def entregaTempestiva85 (C : Cal) (ano : Nat) (consolidadas : Bool) (assembleia : Option Date)
     (entrega : Date) : Bool :=
   decide (entrega.toDays ≤ limite85n3 C ano consolidadas) &&

@@ -59,7 +59,8 @@ Triaged: decree 13.º (a reporting duty of the ASF that expired on 2021-01-01).
 * RJASR 39.º n.º 5 is applied also to the insurances brought in by n.º 6 ("regime previsto nos números anteriores").
 * RJASR 43.º n.º 8: the registration is deemed made on the day after the 30 days when the ASF has not pronounced in
   them; the period runs from the receipt of the duly filed application or, if more information was requested, from the
-  receipt of that information.
+  receipt of that information. A pronouncement from before the application was received is not about
+  it and does not count; one between the application and the information does.
 * RJASR 44.º n.º 2: "maioria dos membros" is more than half. The consequence in the exception is that the ASF sets a
   period to regularise, not that the refusal is extended to all.
 * RJASR 52.º lists necessary conditions ("só pode ser concedida se"): meeting them is not sufficient.
@@ -436,9 +437,10 @@ give the ASF the phasing-in plan: two months from the finding of non-compliance.
 def limitePlano26 (C : Cal) (verificacao : Date) : Date := fimMeses C verificacao 2
 
 /-- Source: Lei 147/2015 [decreto] art. 26 n.º 3; [anexo] art. 13 (vigor 1900-01-01). The plan is
-filed on time. -/
+filed on time: from the day the breach is verified, because the plan is about that breach, to the
+last day. -/
 def planoTempestivo26 (C : Cal) (verificacao entrega : Date) : Bool :=
-  ate entrega (limitePlano26 C verificacao)
+  ate verificacao entrega && ate entrega (limitePlano26 C verificacao)
 
 /-- Source: Lei 147/2015 [decreto] art. 26 n.º 6 (vigor 1900-01-01). The ASF must revoke the approval when the annual report
 shows that compliance at the end of the transitional period is not expected. -/
@@ -591,21 +593,22 @@ def limiteTacito43 (C : Cal) (rececaoInstruido : Date) (rececaoComplementar : Op
   fimDias C (rececaoComplementar.getD rececaoInstruido) 30
 
 /-- Source: Lei 147/2015 [anexo] art. 43 n.º 8 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). On
-day `hoje` the registration is deemed made: the ASF did not pronounce within the period and the
-period is over. -/
+day `hoje` the registration is deemed made: the ASF did not pronounce from the receipt of the
+application to the end of the period, and the period is over. -/
 def registoTacito43 (C : Cal) (rececaoInstruido : Date)
     (rececaoComplementar pronuncia : Option Date) (hoje : Date) : Bool :=
   let lim := limiteTacito43 C rececaoInstruido rececaoComplementar
-  antes lim hoje && (match pronuncia with | some p => !ate p lim | none => true)
+  antes lim hoje && !pronuncia.any fun p => ate rececaoInstruido p && ate p lim
 
 /-- Source: Lei 147/2015 [anexo] art. 43 n.º 10 (vigor 2021-07-01). The definitive registration of the appointment with the
 commercial registry depends on the registration with the ASF. -/
 def podeRegistoComercial43 (registoAsf outrosRequisitos : Bool) : Bool := registoAsf && outrosRequisitos
 
-/-- No tacit registration if the ASF pronounced within the period. -/
+/-- No tacit registration if the ASF pronounced on the application within the period. -/
 theorem sem_tacito_se_pronunciou (C : Cal) (r : Date) (c : Option Date) (p hoje : Date)
-    (h : ate p (limiteTacito43 C r c) = true) : registoTacito43 C r c (some p) hoje = false := by
-  simp [registoTacito43, h]
+    (hr : ate r p = true) (h : ate p (limiteTacito43 C r c) = true) :
+    registoTacito43 C r c (some p) hoje = false := by
+  simp [registoTacito43, hr, h]
 
 /-! ## RJASR, art. 44.º: refusal of registration -/
 
@@ -644,9 +647,9 @@ def podeRequerer46 : Requerente46 → Bool
   | .terceiro => false
 
 /-- Source: Lei 147/2015 [anexo] art. 46 n.º 2, art. 13 (vigor 1900-01-01). The request is made
-within 15 days after the agreement. -/
+within 15 days after the agreement, which must exist to be registered. -/
 def pedidoNoPrazo46 (C : Cal) (celebracao pedido : Date) : Bool :=
-  ate pedido (fimDias C celebracao 15)
+  ate celebracao pedido && ate pedido (fimDias C celebracao 15)
 
 /-- Source: Lei 147/2015 [anexo] art. 46 n.º 1 (vigor 1900-01-01). A voting agreement between shareholders of an undertaking
 supervised by the ASF is effective only if registered. -/
@@ -714,7 +717,10 @@ def limiteSuprir55 (C : Cal) (informadoEm : Date) : Date := fimMeses C informado
 
 /-- Source: Lei 147/2015 [anexo] art. 55 n.º 1 (vigor 2021-07-01), art. 13 (vigor 1900-01-01). The
 application lapses and is filed away: the ASF informed the applicants, the period to cure is over on
-`hoje`, and they did not cure by then. -/
+`hoje`, and they did not cure by then.
+
+Applicants who had cured before they were informed do not lose the application: the text gives the
+month «para as suprir, sob pena de caducidade», and nothing is left to cure. -/
 def caducou55 (C : Cal) (informadoEm supridoEm : Option Date) (hoje : Date) : Bool :=
   informadoEm.any fun i =>
     antes (limiteSuprir55 C i) hoje && !supridoEm.any fun s => ate s (limiteSuprir55 C i)

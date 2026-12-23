@@ -136,6 +136,11 @@ def fimMeses (C : Cal) (s : Date) (k : Nat) : Nat := roll C.opn (addMonths s k).
 /-- Day `t` is not after the end of the period of `fimMeses`. -/
 def noPrazo (C : Cal) (s : Date) (k : Nat) (t : Date) : Bool := decide (t.toDays ≤ fimMeses C s k)
 
+/-- Day `t` is from the event `s` to the end of the period of `fimMeses`: the test for an act that
+answers what was received on `s`. -/
+def noPrazoDesde (C : Cal) (s : Date) (k : Nat) (t : Date) : Bool :=
+  decide (s ≤ t) && noPrazo C s k t
+
 /-- The period of `fimMeses` is over on day `t`. -/
 def prazoFindo (C : Cal) (s : Date) (k : Nat) (t : Date) : Bool :=
   decide (fimMeses C s k < t.toDays)
@@ -222,7 +227,8 @@ day `decisao` is regular when it is taken within six months of receipt of the co
 approves exactly when n.º 4 says so, and, if it is a refusal, states reasons. -/
 def decisaoRegular134 (C : Cal) (p : PedidoModelo) (rececaoCompleto decisao : Date)
     (aprovado fundamentada : Bool) : Bool :=
-  noPrazo C rececaoCompleto 6 decisao && (aprovado == aprova134 p) && (aprovado || fundamentada)
+  noPrazoDesde C rececaoCompleto 6 decisao && (aprovado == aprova134 p) &&
+    (aprovado || fundamentada)
 
 /-! ## Art. 161.º: changes to the statutes -/
 
@@ -243,11 +249,14 @@ def carecAutorizacao161 : AtoSocietario → Bool
 /-- Source: Lei 147/2015 [anexo] art. 161 n.ºs 1, 2, 3, art. 13 (vigor 1900-01-01). Whether the act
 is regular towards the ASF. Day numbers: `aprovacao` (by the company), `autorizacao` and
 `comunicacao` (of and to the ASF), `efeito` (the act is carried out). Listed changes and the return
-of contributions need prior authorisation; others are communicated within five days of approval. -/
+of contributions need prior authorisation; others are communicated within five days of approval.
+
+The communication is not made before the approval: the acts with a prior step are those of n.º 1,
+and n.º 2 says «após a respetiva aprovação». -/
 def regular161 (C : Cal) (a : AtoSocietario) (aprovacao efeito : Nat)
     (autorizacao comunicacao : Option Nat) : Bool :=
   if carecAutorizacao161 a then autorizacao.any (fun d => decide (d ≤ efeito))
-  else comunicacao.any (fun d => decide (d ≤ cpaEnd C false aprovacao 5))
+  else comunicacao.any fun d => decide (aprovacao ≤ d) && decide (d ≤ cpaEnd C false aprovacao 5)
 
 /-! ## Art. 166.º: imputation of voting rights -/
 
@@ -553,13 +562,13 @@ structure Consulta where
 
 /-- Source: Lei 147/2015 [anexo] art. 179 n.º 4, art. 13 (vigor 1900-01-01); Lei 147/2015 [anexo]
 art. 180 n.º 4 (vigor 1900-01-01). The answer in force on day `t`: `none` while pending; an answer
-given within three months counts as given; without one, the opinion or agreement is deemed
-favourable once the three months are over. -/
+given within the three months from the receipt of the request counts as given; without one, the
+opinion or agreement is deemed favourable once the three months are over. -/
 def respostaVigente (C : Cal) (c : Consulta) (t : Date) : Option Bool :=
   let tacito := if prazoFindo C c.rececaoPedido 3 t then some true else none
   match c.resposta with
   | some (d, fav) =>
-    if noPrazo C c.rececaoPedido 3 d then (if d ≤ t then some fav else none) else tacito
+    if noPrazoDesde C c.rececaoPedido 3 d then (if d ≤ t then some fav else none) else tacito
   | none => tacito
 
 /-- The transfer of the whole or part of a portfolio by an undertaking with head office in Portugal. -/
@@ -600,7 +609,7 @@ theorem recusa_tardia_ineficaz (C : Cal) (rec d t : Date) (fav : Bool)
     respostaVigente C ⟨rec, some (d, fav)⟩ t = some true := by
   rw [prazoFindo_iff] at hd
   have hd' : noPrazo C rec 3 d = false := by simpa using hd
-  simp [respostaVigente, hd', ht]
+  simp [respostaVigente, noPrazoDesde, hd', ht]
 
 /-- The two readings of 180.º n.º 4 part when the home authority stays silent: after three months one allows the transfer
 without any certificate of solvency, the other never does. -/
@@ -679,14 +688,14 @@ is made within three months of receipt of the elements of 183.º, and it certifi
 requirements are met. -/
 def comunicacaoRegular184 (C : Cal) (d : Duvidas) (rececao com : Date)
     (cumpreSCR cumpreMCR : Bool) : Bool :=
-  !recusa185 d && noPrazo C rececao 3 com && cumpreSCR && cumpreMCR
+  !recusa185 d && noPrazoDesde C rececao 3 com && cumpreSCR && cumpreMCR
 
 /-- Source: Lei 147/2015 [anexo] art. 185 n.ºs 1, 2, art. 13 (vigor 1900-01-01). A refusal is
 regular when a ground exists, it is reasoned, and it is notified within three months of receipt of
 the elements. -/
 def recusaRegular185 (C : Cal) (d : Duvidas) (rececao notificacao : Date)
     (fundamentada : Bool) : Bool :=
-  recusa185 d && noPrazo C rececao 3 notificacao && fundamentada
+  recusa185 d && noPrazoDesde C rececao 3 notificacao && fundamentada
 
 /-- Source: Lei 147/2015 [anexo] art. 185 n.º 3, art. 13 (vigor 1900-01-01). An appeal lies against
 the refusal, and against the omission of the communication, here once the three months of 184.º n.º
@@ -699,7 +708,7 @@ def cabeRecurso185 (C : Cal) (recusada : Bool) (rececao : Date) (comunicacao : O
 the insurer the conditions of general interest if the host authority informs it of them within two
 months of *receiving* the communication. -/
 def condicoesTempestivas184 (C : Cal) (rececaoPeloAcolhimento informacao : Date) : Bool :=
-  noPrazo C rececaoPeloAcolhimento 2 informacao
+  noPrazoDesde C rececaoPeloAcolhimento 2 informacao
 
 /-- Source: Lei 147/2015 [anexo] art. 186, art. 13 (vigor 1900-01-01). The branch may start from a)
 the receipt by the ASF of the conditions, b) the receipt by the insurer of the information that
@@ -711,15 +720,16 @@ def podeIniciar186 (C : Cal)
   comunicacao.any fun c =>
     ocorreu condicoesRecebidasASF t || ocorreu semCondicoesRecebidaEmpresa t || prazoFindo C c 2 t
 
-/-- Finding that depends on the reading (184.º n.º 3 against 186.º c)). With the period of 186.º c)
-counted from the sending, on every day `t` after its end and not after the end of the period counted
-from the receipt the branch may already start, while the host authority may still validly send the
-conditions. No defect if both periods run from the receipt. -/
-theorem inicio_com_prazo_do_acolhimento_em_curso (C : Cal) (com rec t : Date)
+/-- Finding that depends on the reading (184.º n.º 3 against 186.º c)). With the period of 186.º
+c) counted from the sending, on every day `t` after its end and not after the end of the period
+counted from the receipt the branch may already start, while the host authority, which has
+received the communication, may still validly send the conditions. No defect if both periods run
+from the receipt. -/
+theorem inicio_com_prazo_do_acolhimento_em_curso (C : Cal) (com rec t : Date) (hr : rec ≤ t)
     (h1 : fimMeses C com 2 < t.toDays) (h2 : t.toDays ≤ fimMeses C rec 2) :
     podeIniciar186 C (some com) none none t = true ∧
       condicoesTempestivas184 C rec t = true := by
-  simp [podeIniciar186, prazoFindo, condicoesTempestivas184, noPrazo, h1, h2]
+  simp [podeIniciar186, prazoFindo, condicoesTempestivas184, noPrazoDesde, noPrazo, hr, h1, h2]
 
 /-- Such days exist: sent on 2 March 2026 and received on the 6th, the first period ends on Monday 4
 May (2 May is a Saturday) and the second on the 6th. -/
@@ -765,14 +775,14 @@ def elementos192 : Elemento183 → Bool × Bool
 to the host authority is regular without a ground of 185.º n.º 1 and within one month of receipt of
 the elements. -/
 def comunicacaoRegular192 (C : Cal) (d : Duvidas) (rececao com : Date) : Bool :=
-  !recusa185 d && noPrazo C rececao 1 com
+  !recusa185 d && noPrazoDesde C rececao 1 com
 
 /-- Source: Lei 147/2015 [anexo] art. 192 n.º 4, art. 13 (vigor 1900-01-01). The refusal rests on a
 ground of 185.º n.º 1, is reasoned, and is notified within three months of receipt of the
 elements. -/
 def recusaRegular192 (C : Cal) (d : Duvidas) (rececao notificacao : Date)
     (fundamentada : Bool) : Bool :=
-  recusa185 d && noPrazo C rececao 3 notificacao && fundamentada
+  recusa185 d && noPrazoDesde C rececao 3 notificacao && fundamentada
 
 /-- Source: Lei 147/2015 [anexo] art. 192 n.ºs 3, 5 (vigor 1900-01-01). The branch may start once the reinsurer has received
 the information of n.º 3, that the ASF made the communication; no period replaces it. -/
@@ -792,10 +802,11 @@ def alteracaoRegular192 (x : Elemento183) (notificacao : Destinatario → Option
 three months: the silence of the ASF in between does not tell the reinsurer which of the two it will
 be. The first period always ends earlier (`fimMeses_lt`). -/
 theorem silencio192 (C : Cal) (hC : ∀ e, roll C.opn e ≤ e + 25) (d : Duvidas) (rececao t : Date)
-    (hy : 1 ≤ rececao.y) (h : recusa185 d = true) (ht : t.toDays = fimMeses C rececao 3) :
+    (hy : 1 ≤ rececao.y) (hr : rececao ≤ t) (h : recusa185 d = true)
+    (ht : t.toDays = fimMeses C rececao 3) :
     prazoFindo C rececao 1 t = true ∧ recusaRegular192 C d rececao t true = true := by
   have h1 := fimMeses_lt C hC rececao rececao 1 3 hy (by omega)
-  simp [prazoFindo, recusaRegular192, noPrazo, h, ht, h1]
+  simp [prazoFindo, recusaRegular192, noPrazoDesde, noPrazo, hr, h, ht, h1]
 
 /-! ## Arts. 196.º, 197.º: branch outside the Union -/
 
@@ -805,7 +816,7 @@ three months of receipt of the elements of 195.º, and does not authorise in a s
 1. -/
 def decisaoRegular196 (C : Cal) (d : Duvidas) (rececao notificacao : Date)
     (autoriza fundamentada : Bool) : Bool :=
-  noPrazo C rececao 3 notificacao && fundamentada && !(autoriza && recusa185 d)
+  noPrazoDesde C rececao 3 notificacao && fundamentada && !(autoriza && recusa185 d)
 
 /-- Source: Lei 147/2015 [anexo] art. 197 (vigor 1900-01-01). Changes of items b) to d) are notified to the ASF only. -/
 def destinatarios197 : Elemento183 → List Destinatario
@@ -823,7 +834,7 @@ def alteracaoRegular197 (x : Elemento183) (notificacao : Destinatario → Option
 home authority of the conditions of general interest within two months of receiving its
 communication. -/
 def informacaoRegular200 (C : Cal) (rececaoPelaASF informacao : Date) : Bool :=
-  noPrazo C rececaoPelaASF 2 informacao
+  noPrazoDesde C rececaoPelaASF 2 informacao
 
 /-- Source: Lei 147/2015 [anexo] art. 200 n.º 3 (vigor 1900-01-01). Conditions of general interest: always those of chapter IV
 of title III and its regulations, besides those made public by the ASF by regulation. -/
@@ -842,7 +853,8 @@ still send it in time. -/
 theorem inicio201_respeita_prazo (C : Cal) (rec t : Date)
     (h : podeIniciar201 C (some rec) none t = true) : informacaoRegular200 C rec t = false := by
   simp only [podeIniciar201, ocorreu, Option.any_some, Bool.false_or, prazoFindo_iff] at h
-  simpa [informacaoRegular200] using h
+  have h' : noPrazo C rec 2 t = false := by simpa using h
+  simp [informacaoRegular200, noPrazoDesde, h']
 
 /-- Source: Lei 147/2015 [anexo] art. 202 (vigor 1900-01-01). A change of the elements communicated by the home authority is
 notified in writing to that authority and to the ASF at least one month before. -/
@@ -951,7 +963,10 @@ inductive EstadoProcesso
 
 /-- Source: Lei 147/2015 [anexo] art. 218 n.º 1, art. 13 (vigor 1900-01-01). A file that does not
 meet 216.º and 217.º is put right within one month of the information given by the ASF to the
-representative; otherwise it lapses and is archived when the month ends. -/
+representative; otherwise it lapses and is archived when the month ends.
+
+A file put right before the information was given does not lapse: the text gives the month «para as
+suprir, sob pena de caducidade», and nothing is left to put right. -/
 def estado218 (C : Cal) (rececao : Date) (conformeInicial : Bool)
     (informacao suprimento : Option Date) (t : Date) : EstadoProcesso :=
   if conformeInicial then .conforme rececao else
@@ -977,11 +992,20 @@ def limite219 (C : Cal) (entrega : Date) (complementares : Option Date) : Nat :=
 
 /-- Source: Lei 147/2015 [anexo] art. 219 n.º 2, art. 13 (vigor 1900-01-01). Tacit refusal is
 presumed on day `t` (day number) when the period of n.º 1 is over and no decision was notified
-within it. -/
+from the filing to its end, even if more information was asked for in between. -/
 def indeferimentoTacito219 (C : Cal) (entrega : Date) (complementares notificacao : Option Date)
     (t : Nat) : Bool :=
   decide (limite219 C entrega complementares < t) &&
-    !notificacao.any fun d => decide (d.toDays ≤ limite219 C entrega complementares)
+    !notificacao.any fun d => decide (entrega ≤ d) &&
+      decide (d.toDays ≤ limite219 C entrega complementares)
+
+/-- A notification of 2025 is not the decision on an application of 10 March 2026. -/
+theorem decisao_anterior_ao_pedido_nao_conta :
+    indeferimentoTacito219 pt ⟨2026, 3, 10⟩ none (some ⟨2025, 3, 10⟩)
+        (Date.mk 2026 10 1).toDays = true ∧
+      indeferimentoTacito219 pt ⟨2026, 3, 10⟩ none (some ⟨2026, 3, 10⟩)
+        (Date.mk 2026 10 1).toDays = false := by
+  decide +kernel
 
 /-- If the information that completes the file arrives in the eleventh calendar month after filing
 or later, the refusal is presumed while the ASF is still within the three months of 218.º n.º 3
