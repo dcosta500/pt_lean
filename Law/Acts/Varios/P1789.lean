@@ -49,16 +49,21 @@ import Law.Prazos.Counting
   impediment (the word of n.º 4).
 * Lei 8/2012 art. 8 n.º 2: the cap «cessa quando estas deixem de ter pagamentos em atraso», so it
   ends for good, until the next 31 December, on the first moment without arrears.
+* Lei 8/2012 art. 8 is formalized for an entity to which it applies. DL 127/2012 [corpo] art. 22 n.º
+  1 (vigor 2015-06-03) has an exception, which is not modelled: «A adesão a programa de assistência
+  económica suspende, até à conclusão da utilização do financiamento destinado a reduzir os
+  pagamentos em atraso, a aplicação à entidade beneficiária do disposto no artigo 8.º da LCPA.»
 * Lei 8/2012 art. 16 n.º 1: the plan goes to DGO and, for local administration, also to DGAL (additive reading).
 * Lei 8/2012 art. 3 e): the 30 or 60-day term of DL 62/2013 art. 5 is an input (`PaymentTerm`), not derived here.
 * DL 55/2018 art. 29: which years end a cycle, and which cycle a year belongs to, are inputs (the article does not
   list them).
 * DL 55/2018 art. 29 n.º 1 speaks of the learning of the cycle as a whole and gives no test. The
-  test is an input (`judge`). Portaria 223-A/2018 art. 32 n.º 6 has one for the general basic
-  education, formalized in `Law/Acts/Portaria_223_A_2018/P007.lean`.
+  test is an input (`judge`), which receives the subject of each result. Portaria 223-A/2018 art. 32
+  n.º 6 has one for the general basic education, formalized in
+  `Law/Acts/Portaria_223_A_2018/P007.lean`; an example uses its alínea b).
 * DL 73/2015 art. 11 n.º 2: in both cases it is the coordinating entity that «pode determinar» the
-  new regime. On its own initiative it may do so only after the 30 days the interested party has to
-  object.
+  new regime, and only once the DL is in force. On its own initiative it may do so only after the 30
+  days the interested party has to object.
 * DL 177/2001 art. 2: a regulation submitted in time stays effective while the municipal bodies have
   not decided, and loses effect if they refuse to confirm it. The submission has to fall in the six
   months, which start with the entry into force.
@@ -465,6 +470,8 @@ def protocolsDeadline : Date := dl73Publication.addDays 90
 /-- Source: DL 73/2015 [decreto] art. 8 (vigor 1900-01-01). The SIR portarias are published within 90 days of publication. -/
 def portariasDeadline : Date := dl73Publication.addDays 90
 
+/-- The 90 days end on 2015-08-09, a Sunday. CC art. 279 e) would move the end to the next working
+day, Monday the 10th; that move is not applied (see the header). -/
 theorem dl73_90_days : portariasDeadline = ⟨2015, 8, 9⟩ ∧ protocolsDeadline = portariasDeadline := by decide +kernel
 
 /-- What happened in a pending process about the passage to the new regime. -/
@@ -487,16 +494,18 @@ def objectedInTime (c : Nat → Bool) (communicated : Date) (objectedOn : Option
       decide (communicated ≤ o) && decide (o.toDays ≤ addC c communicated.toDays 30)
 
 /-- Source: DL 73/2015 [decreto] art. 11 n.º 2 (vigor 1900-01-01). The entity may determine the new
-regime on day `t` if the interested party had requested it, or, on its own initiative, once the 30
-days have passed without objection. -/
-def mayDetermineNewRegime (c : Nat → Bool) (p : RegimeChange) (t : Date) : Bool :=
-  (match p.requestedOn with
-    | none => false
-    | some r => decide (r ≤ t)) ||
-  (match p.communicatedOn with
-    | none => false
-    | some k =>
-        decide (addC c k.toDays 30 < t.toDays) && !objectedInTime c k p.objectedOn)
+regime on day `t`, with the DL in force, if the interested party had requested it, or, on its own
+initiative, once the 30 days have passed without objection. -/
+def mayDetermineNewRegime (c : Nat → Bool) (entryIntoForce : Date) (p : RegimeChange) (t : Date) :
+    Bool :=
+  decide (entryIntoForce ≤ t) &&
+    ((match p.requestedOn with
+      | none => false
+      | some r => decide (r ≤ t)) ||
+    (match p.communicatedOn with
+      | none => false
+      | some k =>
+          decide (addC c k.toDays 30 < t.toDays) && !objectedInTime c k p.objectedOn))
 
 /-- Source: DL 73/2015 [decreto] art. 11 n.ºs 1, 2 (vigor 1900-01-01). The new SIR applies to
 processes started after the date of entry into force, and to pending ones when the coordinating
@@ -505,25 +514,32 @@ def newRegimeApplies (c : Nat → Bool) (entryIntoForce started : Date) (p : Reg
   decide (entryIntoForce < started) ||
     match p.determinedOn with
     | none => false
-    | some t => mayDetermineNewRegime c p t
+    | some t => mayDetermineNewRegime c entryIntoForce p t
 
 /-- Neither the request nor the initiative is enough without the decision of the entity. -/
 theorem pending_needs_determination (c : Nat → Bool) (e s : Date) (r k o : Option Date)
     (h : ¬ e < s) : newRegimeApplies c e s ⟨r, k, o, none⟩ = false := by
   simp [newRegimeApplies, h]
 
+/-- With the DL in force from 1 June 2015, a request and a decision of 2014 do not apply the new
+regime; the same request with a decision of 1 June does. -/
+example :
+    let decidedOn := fun t : Date => newRegimeApplies (fun _ => true) ⟨2015, 6, 1⟩ ⟨2014, 1, 10⟩
+      ⟨some ⟨2014, 2, 1⟩, none, none, some t⟩
+    decidedOn ⟨2014, 3, 1⟩ = false ∧ decidedOn ⟨2015, 6, 1⟩ = true := by decide
+
 /-- On its own initiative the entity has to wait: with every day counted, a communication of 1 July
 allows the determination from 1 August, not on 31 July. -/
 theorem initiative_waits_thirty_days :
     let p : RegimeChange := ⟨none, some ⟨2015, 7, 1⟩, none, none⟩
-    mayDetermineNewRegime (fun _ => true) p ⟨2015, 7, 31⟩ = false ∧
-    mayDetermineNewRegime (fun _ => true) p ⟨2015, 8, 1⟩ = true := by
+    mayDetermineNewRegime (fun _ => true) ⟨2015, 6, 1⟩ p ⟨2015, 7, 31⟩ = false ∧
+    mayDetermineNewRegime (fun _ => true) ⟨2015, 6, 1⟩ p ⟨2015, 8, 1⟩ = true := by
   decide +kernel
 
 /-- An objection in time stops the initiative of the entity. -/
-theorem objection_stops_initiative (c : Nat → Bool) (k o t : Date)
+theorem objection_stops_initiative (c : Nat → Bool) (e k o t : Date)
     (h : objectedInTime c k (some o) = true) :
-    mayDetermineNewRegime c ⟨none, some k, some o, some t⟩ t = false := by
+    mayDetermineNewRegime c e ⟨none, some k, some o, some t⟩ t = false := by
   simp [mayDetermineNewRegime, h]
 
 /-! ## DL 396/2007 -/
@@ -640,27 +656,44 @@ def retentionPossibleNonTerminal (schoolYear : Nat) (terminalYear learningMissin
   !terminalYear && learningMissing && compromisesNext && decide (schoolYear ≠ 1) &&
     decide (decidedBy = retentionBody cycle)
 
+/-- The subjects that a test may have to tell apart. -/
+inductive Disciplina
+  /-- Português, or PLNM or PL2 in its place -/
+  | portugues
+  | matematica
+  | educacaoMoralReligiosa
+  | outra
+  deriving DecidableEq, Repr
+
 /-- Source: DL 55/2018 [decreto] art. 29 n.ºs 1, 6 (vigor 1900-01-01). At the end of a cycle the
 pupil progresses if «tenha desenvolvido as aprendizagens definidas para cada ciclo», judged as a
-whole (`judge`) from the results of the subjects, given as (isEMR, developed); those of Educação
-Moral e Religiosa are not considered. -/
-def progressesEndOfCycle (judge : List Bool → Bool) (subjects : List (Bool × Bool)) : Bool :=
-  judge ((subjects.filter (fun s => !s.1)).map (fun s => s.2))
+whole (`judge`) from the results, each with its subject and whether its learning was developed;
+those of Educação Moral e Religiosa are not considered. -/
+def progressesEndOfCycle (judge : List (Disciplina × Bool) → Bool)
+    (results : List (Disciplina × Bool)) : Bool :=
+  judge (results.filter fun r => r.1 != .educacaoMoralReligiosa)
 
 theorem never_retained_first_year (t l c : Bool) (cy : Cycle) (b : Body) :
     retentionPossibleNonTerminal 1 t l c cy b = false := by
   simp [retentionPossibleNonTerminal]
 
 /-- Whatever the test, the result in Educação Moral e Religiosa does not change it. -/
-theorem emr_irrelevant (judge : List Bool → Bool) (xs : List (Bool × Bool)) (dev : Bool) :
-    progressesEndOfCycle judge ((true, dev) :: xs) = progressesEndOfCycle judge xs := by
+theorem emr_irrelevant (judge : List (Disciplina × Bool) → Bool) (xs : List (Disciplina × Bool))
+    (dev : Bool) :
+    progressesEndOfCycle judge ((.educacaoMoralReligiosa, dev) :: xs) =
+      progressesEndOfCycle judge xs := by
   simp [progressesEndOfCycle]
 
-/-- One subject not developed does not by itself stop the pupil: with a test that fails at three
-such subjects (as in Portaria 223-A/2018 art. 32 n.º 6 b) ii)), the pupil progresses. -/
-theorem one_subject_does_not_decide :
-    progressesEndOfCycle (fun rs => decide (rs.count false < 3))
-      [(false, false), (false, true), (false, true)] = true := by
+/-- Example with one test, that of Portaria 223-A/2018 [decreto] art. 32 n.º 6 b) (2.º and 3.º
+ciclos): Português and Matemática both not developed, or three subjects or more. With it, one
+subject not developed does not stop the pupil, and Português and Matemática together do. -/
+example :
+    let judge := fun rs : List (Disciplina × Bool) =>
+      !(rs.contains (.portugues, false) && rs.contains (.matematica, false)) &&
+        decide (rs.countP (fun r => !r.2) < 3)
+    progressesEndOfCycle judge [(.portugues, false), (.matematica, true), (.outra, true)] = true ∧
+    progressesEndOfCycle judge [(.portugues, false), (.matematica, false), (.outra, true)] =
+      false := by
   decide
 
 end Law.Acts.Varios.P1789
