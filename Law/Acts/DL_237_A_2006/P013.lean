@@ -33,8 +33,17 @@ import Law.Idades.Ages
 ## Modelling choices and readings
 * Dates are `Law.Date`; years and months are added with `Law.Prazos.addMonths` (CC art. 279 c), the end-of-month rule).
   "Há pelo menos N anos" is `start + N ≤ t`, "há mais de N anos" is `start + N < t`, "há menos de N" is `t < start + N`.
-* Periods "no prazo de N dias" are computed by a counting rule given as a parameter (`Counter`): the regulation does
-  not say whether CPA art. 87 (business days) or continuous counting applies.
+* Periods "no prazo de N dias" run in working days, and an end on a day the service is closed
+  moves (`Law.Prazos.cpaEnd`, CPA art. 87 b), c) and f)). For attribution, acquisition by will and
+  loss of nationality (arts. 8 and 32) the Regulamento says it: the Código do Registo Civil
+  applies «exceto no que se refere à contagem dos prazos e sua dilação […], casos em que se aplica
+  subsidiariamente o Código do Procedimento Administrativo» (art. 41 n.º 9). That number does not
+  name naturalisation (art. 27), and no other rule of the Regulamento counts those periods: the
+  CPA applies to them as the general law, «subsidiariamente aos procedimentos administrativos
+  especiais» (CPA art. 2 n.º 5).
+* The dilação of CPA art. 88 (5, 15 or 30 days when the person lives outside the mainland or abroad,
+  or gets an untranslated notification) is not included. Where it applies, the period only starts
+  after it, and the caller gives its last day as the starting day.
 * "Condenados ... em pena de prisão igual ou superior a três anos" is the longest final prison sentence in months,
   `36 ≤ months`. "Perigo ou ameaça ... terrorismo" is a Boolean input (it is a finding of the PJ / UCFE, art. 27 n.º 7).
 * "Idade de imputabilidade penal" is 16 (`Law.Idades.Ages.inimputableAge`, CP art. 19). "Maiores ou emancipados" is
@@ -112,6 +121,7 @@ request); art. 24-A n.ºs 4-6, 8-10 (content of the certificate, evidence, custo
 namespace Law.Acts.DL_237_A_2006.P013
 
 open Law
+open Law.Prazos (cpaEnd pt)
 
 /-! ## Helpers -/
 
@@ -123,9 +133,6 @@ def atLeastYears (start t : Date) (n : Nat) : Bool := decide (addYears start n �
 
 /-- "Há mais de `n` anos" at `t`. -/
 def moreThanYears (start t : Date) (n : Nat) : Bool := decide (addYears start n < t)
-
-/-- A counting rule: last day of a period of `n` days starting after day `s` (day numbers). -/
-abbrev Counter := Nat → Nat → Nat
 
 /-- Completed the age of criminal responsibility (16). -/
 def reachedImputability (age : Nat) : Bool := decide (16 ≤ age)
@@ -182,8 +189,17 @@ parent's Portuguese birth record. -/
 def art8NotifyParent (registrarDeemsNecessary interestedAdult parentDeathOnRecord : Bool) : Bool :=
   registrarDeemsNecessary && interestedAdult && !parentDeathOnRecord
 
-/-- Source: DL 237-A/2006 [anexo] art. 8 n.º 3 (vigor 2022-04-15). Last day for the notified parent to reply: 30 days. -/
-def art8ParentReplyEnd (count : Counter) (notifiedDay : Nat) : Nat := count notifiedDay 30
+/-- Last day for the notified parent to reply: 30 working days.
+
+Source: DL 237-A/2006 [anexo] art. 8 n.º 3 (vigor 2022-04-15); DL 237-A/2006 [anexo] art. 41 n.º 9
+(vigor 2022-04-15); DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def art8ParentReplyEnd (notifiedDay : Nat) : Nat := cpaEnd pt false notifiedDay 30
+
+/-- Notified on 2 March 2026, the parent may reply until 14 April. In continuous days, the period
+would end on 1 April. -/
+theorem art8_parent_reply_working_days :
+    Date.ofDays (art8ParentReplyEnd (Date.toDays ⟨2026, 3, 2⟩)) = ⟨2026, 4, 14⟩ := by
+  decide +kernel
 
 /-- Source: DL 237-A/2006 [anexo] art. 8 n.º 5 (vigor 2022-04-15). For the declaration of alínea a), a birth that
 occurred less than one year before may be declared electronically (once the portaria exists). -/
@@ -590,22 +606,33 @@ filing does not follow the portaria (c). -/
 def art27Liminary (missingElements missingDocs badElectronic : Bool) : Bool :=
   missingElements || missingDocs || badElectronic
 
-/-- Source: DL 237-A/2006 [anexo] art. 27 n.º 2 (vigor 2023-10-29). Last day of the 30-day preliminary analysis. -/
-def art27AnalysisEnd (count : Counter) (received : Nat) : Nat := count received 30
+/-- Last day of the preliminary analysis: 30 working days from reception.
 
-/-- Source: DL 237-A/2006 [anexo] art. 27 n.º 3 (vigor 2023-10-29). 30 days to answer the intended liminary rejection;
-n.º 11: 30 days to answer an unfavourable opinion. -/
-def art27HearingEnd (count : Counter) (notified : Nat) : Nat := count notified 30
+Source: DL 237-A/2006 [anexo] art. 27 n.º 2 (vigor 2023-10-29);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def art27AnalysisEnd (received : Nat) : Nat := cpaEnd pt false received 30
 
-/-- Source: DL 237-A/2006 [anexo] art. 27 n.º 6 (vigor 2023-10-29). The PJ, UCFE and AIMA inform within 30 days,
-extendable for justified reasons "por prazo não superior a 60 dias": R1 the extension adds at most 60 days, R2 the
-extended period is at most 60 days. Returns the latest day allowed. -/
-def art27InfoEnd (count : Counter) (requested : Nat) (extended readingR1 : Bool) : Nat :=
-  count requested (if !extended then 30 else if readingR1 then 30 + 60 else 60)
+/-- Last day to answer the intended liminary rejection (n.º 3) or an unfavourable opinion (n.º
+11): 30 working days.
 
-/-- Source: DL 237-A/2006 [anexo] art. 27 n.º 10 (vigor 2023-10-29). Opinion within 45 days of the end of the
-diligences. -/
-def art27OpinionEnd (count : Counter) (diligencesDone : Nat) : Nat := count diligencesDone 45
+Source: DL 237-A/2006 [anexo] art. 27 n.os 3 e 11 (vigor 2023-10-29);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def art27HearingEnd (notified : Nat) : Nat := cpaEnd pt false notified 30
+
+/-- Last day for the PJ, UCFE and AIMA to inform: 30 working days, extendable for justified
+reasons "por prazo não superior a 60 dias". R1: the extension adds at most 60 days; R2: the
+extended period is at most 60 days.
+
+Source: DL 237-A/2006 [anexo] art. 27 n.º 6 (vigor 2023-10-29);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def art27InfoEnd (requested : Nat) (extended readingR1 : Bool) : Nat :=
+  cpaEnd pt false requested (if !extended then 30 else if readingR1 then 30 + 60 else 60)
+
+/-- Last day for the opinion: 45 working days from the end of the diligences.
+
+Source: DL 237-A/2006 [anexo] art. 27 n.º 10 (vigor 2023-10-29);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def art27OpinionEnd (diligencesDone : Nat) : Nat := cpaEnd pt false diligencesDone 45
 
 inductive Step | liminaryHearing | minister | hearingOnOpinion
   deriving DecidableEq, Repr
@@ -646,9 +673,11 @@ theorem art27_n15_friday :
     art27PresumedR1 Law.Prazos.bizW 2 = 7 ∧ art27PresumedR2 Law.Prazos.bizW 2 = 5 := by decide
 
 /-- R1 of art. 27 n.º 6 always allows at least as long as R2. -/
-theorem art27_info_readings (count : Counter) (hc : ∀ s a b, a ≤ b → count s a ≤ count s b) (r : Nat) :
-    art27InfoEnd count r true false ≤ art27InfoEnd count r true true := by
-  simp [art27InfoEnd]; exact hc r 60 90 (by decide)
+theorem art27_info_readings (r : Nat) :
+    art27InfoEnd r true false ≤ art27InfoEnd r true true := by
+  have h : (60 : Nat) ≤ 30 + 60 := by decide
+  simp only [art27InfoEnd, cpaEnd, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  exact Law.Prazos.roll_mono pt.opn (Law.Prazos.addC_mono_k pt.biz r h)
 
 /-! ## Art. 30-B: consolidation -/
 
@@ -701,8 +730,11 @@ def art32MadeOn (_lodged receivedAtCRC : Date) : Date := receivedAtCRC
 if the liminary rejection is upheld the declaration has no effect. -/
 def art32Effective (liminaryGround rejectionUpheld : Bool) : Bool := !(liminaryGround && rejectionUpheld)
 
-/-- Source: DL 237-A/2006 [anexo] art. 32 n.º 3 (vigor 2022-04-15); n.º 4 (30-day hearing). -/
-def art32LiminaryEnd (count : Counter) (received : Nat) : Nat := count received 30
+/-- Last day for the liminary rejection (n.º 3) and for the hearing on it (n.º 4): 30 working days.
+
+Source: DL 237-A/2006 [anexo] art. 32 n.os 3 e 4 (vigor 2022-04-15); DL 237-A/2006 [anexo] art. 41
+n.º 9 (vigor 2022-04-15); DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def art32LiminaryEnd (received : Nat) : Nat := cpaEnd pt false received 30
 
 /-! ## Art. 36: proof of statelessness -/
 

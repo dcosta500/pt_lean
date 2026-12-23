@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 237/2009 (produtos de uso veterinário, PUV), batch 007: manufacture, wholesale, export, sale authorisation,
@@ -14,9 +15,17 @@ renewal), 26 (revocation grounds), 27 (suspension/prohibition, 90-day cure perio
 40 (return of documentation, 30 / 60 days), 41 (transitional rules), 44 (entry into force).
 
 ## Modelling choices and readings
-* Day deadlines are modelled as day indices (`Nat`) counted from the stated trigger; the counting rule (calendar
-  vs. working days, CPA) is not decided here. Suspensions (arts. 5 n.º 3, 14 n.º 6) extend the deadline by the
-  number of suspended days.
+* Periods in days: «Salvo disposição em contrário, todos os prazos previstos no presente
+  decreto-lei são fixados em dias consecutivos e contados nos termos do disposto no artigo 279.º
+  do Código Civil» (DL 237/2009 [corpo] art. 39 n.º 5, vigor 1900-01-01). No article of this batch
+  says otherwise. The last day is `ccEnd`: an end on a Sunday or a holiday moves to the first
+  working day (CC art. 279 e)), and a Saturday counts as one. The 15 days of art. 5 n.º 2 are two
+  weeks (d)); counted to the letter, they end one day later. Days are day numbers (`Date.toDays`).
+* A period suspended (arts. 5 n.º 3, 14 n.º 6) starts later by the number of suspended days, and
+  only the new end moves.
+* Two counts do not move with a Sunday or a holiday: the window of art. 24 n.º 1 a), which is
+  counted back from the termo, and the entry into force (art. 44), which is not a period for an
+  act.
 * Judgment facts ("adequados e suficientes", "inconfundível", "nocivo", "adequado") are `Bool` inputs.
 * Art. 8 c): "a explorações pecuárias e a organizações de produtores pecuários (OPP) que possuam um médico
   veterinário como responsável" can be read with the vet requirement on OPP only or on both. Both readings are
@@ -55,6 +64,7 @@ n.os 2-4 (references to DL 148/2008 and DL 232/99; only the scope-of-application
 namespace Law.Acts.DL_237_2009.P007
 
 open Law
+open Law.Prazos (ccEnd ccEnd_ge ccEnd_mono pt)
 
 /-! ### Art. 5 — manufacturing authorisation -/
 
@@ -63,21 +73,38 @@ sufficient premises and equipment able to ensure quality and good manufacturing 
 def art5_manufactureAuthorisable (adequatePremises adequateEquipment ensuresQualityAndGMP : Bool) : Bool :=
   adequatePremises && adequateEquipment && ensuresQualityAndGMP
 
-/-- Source: DL 237/2009 [corpo] art. 5 n.os 2 e 3 (vigor 1900-01-01). Evaluation deadline: 15 days from receipt,
-plus any days suspended while the applicant corrects deficiencies. -/
-def art5_evaluationDeadline (received suspendedDays : Nat) : Nat := received + 15 + suspendedDays
+/-- Last day for the evaluation: 15 days from receipt, after any days of suspension.
 
-/-- Source: DL 237/2009 [corpo] art. 5 n.º 3 (vigor 1900-01-01). The file is archived if the deficiencies remain
-after the 120-day maximum correction period from the authority's request. -/
-def art5_archived (correctionRequested : Nat) (correctedOn : Option Nat) (now : Nat) : Bool :=
+Source: DL 237/2009 [corpo] art. 5 n.os 2 e 3 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art5EvaluationDeadline (received suspendedDays : Nat) : Nat :=
+  ccEnd pt (received + suspendedDays) 15
+
+/-- The file is archived if the deficiencies remain after the 120-day maximum correction period,
+counted from the authority's request.
+
+Source: DL 237/2009 [corpo] art. 5 n.º 3 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art5Archived (correctionRequested : Nat) (correctedOn : Option Nat) (now : Nat) : Bool :=
+  let limit := ccEnd pt correctionRequested 120
   match correctedOn with
-  | some c => decide (correctionRequested + 120 < c) && decide (correctionRequested + 120 < now)
-  | none => decide (correctionRequested + 120 < now)
+  | some c => decide (limit < c) && decide (limit < now)
+  | none => decide (limit < now)
 
-/-- Source: DL 237/2009 [corpo] art. 5 n.º 4 (vigor 1900-01-01). Changes to the manufacturer authorisation must be
-notified within 10 days of their occurrence. -/
-def art5_changeNoticeTimely (occurred notified : Nat) : Bool :=
-  decide (occurred ≤ notified) && decide (notified ≤ occurred + 10)
+/-- A change to the manufacturer authorisation is notified in time: within 10 days of its
+occurrence. A notice given before the change is not late.
+
+Source: DL 237/2009 [corpo] art. 5 n.º 4 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art5ChangeNoticeTimely (occurred notified : Nat) : Bool :=
+  decide (notified ≤ ccEnd pt occurred 10)
+
+/-- A change on 5 March 2026: the tenth day is Sunday 15 March, and the notice of Monday 16 is in
+time. -/
+theorem art5_changeNotice_sunday :
+    art5ChangeNoticeTimely (Date.toDays ⟨2026, 3, 5⟩) (Date.toDays ⟨2026, 3, 16⟩) = true ∧
+      art5ChangeNoticeTimely (Date.toDays ⟨2026, 3, 5⟩) (Date.toDays ⟨2026, 3, 17⟩) = false := by
+  decide +kernel
 
 /-! ### Art. 6 — manufacturer obligations -/
 
@@ -176,9 +203,12 @@ def art11_exportAllowed (madeByAuthorisedManufacturer : Bool) (w : Withdrawal) :
 unless the PUV is exclusively for export. -/
 def art11_labellingRulesApply (exclusivelyForExport : Bool) : Bool := !exclusivelyForExport
 
-/-- Source: DL 237/2009 [corpo] art. 11 n.º 3 (vigor 1900-01-01). Export certificates are issued within 10 days of
-the request by the manufacturer, exporter or importing third-country authority. -/
-def art11_certificateDeadline (requested : Nat) : Nat := requested + 10
+/-- Last day to issue the export certificates: 10 days from the request by the manufacturer, the
+exporter or the importing third-country authority.
+
+Source: DL 237/2009 [corpo] art. 11 n.º 3 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art11CertificateDeadline (requested : Nat) : Nat := ccEnd pt requested 10
 
 /-! ### Art. 14 — sale-authorisation application -/
 
@@ -224,32 +254,49 @@ def art14_substancesOk (s : Substances) : Bool :=
 confusable with the product, other PUV, veterinary biocides or veterinary medicines (judgment inputs). -/
 def art14_nameOk (unique notConfusing : Bool) : Bool := unique && notConfusing
 
-/-- Source: DL 237/2009 [corpo] art. 14 n.os 4 e 6 (vigor 1900-01-01). Validation deadline: 30 days after receipt,
-plus suspended days. -/
-def art14_validationDeadline (received suspendedDays : Nat) : Nat := received + 30 + suspendedDays
+/-- Last day for the validation: 30 days after receipt, after any days of suspension.
 
-/-- Source: DL 237/2009 [corpo] art. 14 n.os 5 e 6 (vigor 1900-01-01). Decision deadline: 60 days from entry of the
-application, plus suspended days. -/
-def art14_decisionDeadline (received suspendedDays : Nat) : Nat := received + 60 + suspendedDays
+Source: DL 237/2009 [corpo] art. 14 n.os 4 e 6 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art14ValidationDeadline (received suspendedDays : Nat) : Nat :=
+  ccEnd pt (received + suspendedDays) 30
+
+/-- Last day for the decision: 60 days from the entry of the application, after any days of
+suspension.
+
+Source: DL 237/2009 [corpo] art. 14 n.os 5 e 6 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art14DecisionDeadline (received suspendedDays : Nat) : Nat :=
+  ccEnd pt (received + suspendedDays) 60
+
+/-- An application of 4 March 2026: the 60th day is Sunday 3 May, and a refusal of Monday 4 is still
+in time, so there is no tacit approval on that day. -/
+theorem art14_decision_sunday :
+    Date.ofDays (art14DecisionDeadline (Date.toDays ⟨2026, 3, 4⟩) 0) = ⟨2026, 5, 4⟩ := by
+  decide +kernel
 
 /-- Source: DL 237/2009 [corpo] art. 14 n.º 5 (vigor 1900-01-01). Tacit approval if no decision by the deadline. -/
-def art14_tacitlyApproved (received suspendedDays : Nat) (decidedOn : Option Nat) (now : Nat) : Bool :=
+def art14TacitlyApproved (received suspendedDays : Nat) (decidedOn : Option Nat) (now : Nat) :
+    Bool :=
   match decidedOn with
-  | some d => decide (art14_decisionDeadline received suspendedDays < d) &&
-              decide (art14_decisionDeadline received suspendedDays < now)
-  | none => decide (art14_decisionDeadline received suspendedDays < now)
+  | some d => decide (art14DecisionDeadline received suspendedDays < d) &&
+              decide (art14DecisionDeadline received suspendedDays < now)
+  | none => decide (art14DecisionDeadline received suspendedDays < now)
 
-/-- Source: DL 237/2009 [corpo] art. 14 n.º 6 (vigor 1900-01-01). The file is archived if deficiencies remain after
-the 30-day maximum correction period. -/
-def art14_archived (correctionRequested : Nat) (correctedOn : Option Nat) (now : Nat) : Bool :=
+/-- The file is archived if deficiencies remain after the 30-day maximum correction period.
+
+Source: DL 237/2009 [corpo] art. 14 n.º 6 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art14Archived (correctionRequested : Nat) (correctedOn : Option Nat) (now : Nat) : Bool :=
+  let limit := ccEnd pt correctionRequested 30
   match correctedOn with
-  | some c => decide (correctionRequested + 30 < c) && decide (correctionRequested + 30 < now)
-  | none => decide (correctionRequested + 30 < now)
+  | some c => decide (limit < c) && decide (limit < now)
+  | none => decide (limit < now)
 
-/-- Validation always falls due 30 days before the decision, for the same suspension. -/
-theorem art14_validation_before_decision (r s : Nat) :
-    art14_validationDeadline r s + 30 = art14_decisionDeadline r s := by
-  unfold art14_validationDeadline art14_decisionDeadline; omega
+/-- The validation never falls due after the decision, for the same suspension. -/
+theorem art14_validation_not_after_decision (r s : Nat) :
+    art14ValidationDeadline r s ≤ art14DecisionDeadline r s :=
+  ccEnd_mono pt (r + s) (by decide)
 
 /-- The equine and no-MRL derogations are real: a PUV with non-annex substances can still qualify. -/
 theorem art14_derogation_example :
@@ -311,8 +358,8 @@ def art24_subsequentRenewalAutomatic (triennialReportsSent : Bool) : Bool := tri
 
 /-- Source: DL 237/2009 [corpo] art. 24 n.º 4 (vigor 1900-01-01). Renewal decision deadline: the art. 14 n.º 5
 deadline (60 days plus suspensions). -/
-def art24_renewalDecisionDeadline (request suspendedDays : Nat) : Nat :=
-  art14_decisionDeadline request suspendedDays
+def art24RenewalDecisionDeadline (request suspendedDays : Nat) : Nat :=
+  art14DecisionDeadline request suspendedDays
 
 /-- A request filed more than 90 days before the termo is, read literally, untimely. -/
 theorem art24_early_request_untimely (termo request : Nat) (h : request + 90 < termo) :
@@ -322,8 +369,10 @@ theorem art24_early_request_untimely (termo request : Nat) (h : request + 90 < t
 /-- A timely request filed in the last 60 days may have its decision deadline after the termo. -/
 theorem art24_decision_may_postdate_termo (termo request : Nat) (h : termo < request + 60)
     (_ht : art24_firstRenewalTimely termo request = true) (s : Nat) :
-    termo < art24_renewalDecisionDeadline request s := by
-  unfold art24_renewalDecisionDeadline art14_decisionDeadline; omega
+    termo < art24RenewalDecisionDeadline request s := by
+  have h60 : request + s + 60 ≤ ccEnd pt (request + s) 60 := ccEnd_ge pt (request + s) 60
+  unfold art24RenewalDecisionDeadline art14DecisionDeadline
+  omega
 
 /-! ### Arts. 26 and 27 — revocation, suspension and prohibition -/
 
@@ -356,10 +405,12 @@ def art27_measureAvailable (f : RevocationFacts) (pharmacovigilance qualityDefec
 exceed 90 days. -/
 def art27_curePeriodOk (days : Nat) : Bool := decide (days ≤ 90)
 
-/-- Source: DL 237/2009 [corpo] art. 27 n.º 3 (vigor 1900-01-01). Revocation after suspension becomes possible once
-the cure period ended without compliance. -/
-def art27_revocableAfterSuspension (suspended curePeriod now : Nat) (complied : Bool) : Bool :=
-  art27_curePeriodOk curePeriod && decide (suspended + curePeriod < now) && !complied
+/-- Revocation after suspension becomes possible once the cure period ended without compliance.
+
+Source: DL 237/2009 [corpo] art. 27 n.º 3 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art27RevocableAfterSuspension (suspended curePeriod now : Nat) (complied : Bool) : Bool :=
+  art27_curePeriodOk curePeriod && decide (ccEnd pt suspended curePeriod < now) && !complied
 
 /-- Every revocation ground also allows suspension or withdrawal. -/
 theorem art26_sub_art27 (f : RevocationFacts) (p q s : Bool) (h : art26_revocable f = true) :
@@ -380,21 +431,31 @@ def art28_grantable (requesterAuthorised healthPurpose researchPurpose soldForPr
     Bool :=
   requesterAuthorised && (healthPurpose || (researchPurpose && !soldForProfit)) && opinion && feePaid
 
-/-- Source: DL 237/2009 [corpo] art. 28 n.os 1 e 2 (vigor 1900-01-01). Both the special authorisation and the prior
-import authorisation are decided within five days. -/
-def art28_decisionDeadline (requested : Nat) : Nat := requested + 5
+/-- Last day for the special authorisation and for the prior import authorisation: five days from
+the request.
+
+Source: DL 237/2009 [corpo] art. 28 n.os 1 e 2 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art28DecisionDeadline (requested : Nat) : Nat := ccEnd pt requested 5
 
 /-! ### Art. 29 — trials -/
 
 /-- Source: DL 237/2009 [corpo] art. 29 n.º 1 (vigor 1900-01-01). Trials with non-authorised PUV need authorisation. -/
 def art29_trialNeedsAuthorisation (puvAuthorised : Bool) : Bool := !puvAuthorised
 
-/-- Source: DL 237/2009 [corpo] art. 29 n.º 3 (vigor 1900-01-01). Decision within 30 days of receipt. -/
-def art29_decisionDeadline (received : Nat) : Nat := received + 30
+/-- Last day for the decision on a trial: 30 days from the receipt of the request.
 
-/-- Source: DL 237/2009 [corpo] art. 29 n.º 4 (vigor 1900-01-01). Final report within 30 days after the trial ends. -/
-def art29_reportTimely (trialEnded reportSent : Nat) : Bool :=
-  decide (trialEnded ≤ reportSent) && decide (reportSent ≤ trialEnded + 30)
+Source: DL 237/2009 [corpo] art. 29 n.º 3 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art29DecisionDeadline (received : Nat) : Nat := ccEnd pt received 30
+
+/-- The final report is sent in time: once the trial ended («após finalizado o ensaio») and within
+30 days.
+
+Source: DL 237/2009 [corpo] art. 29 n.º 4 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art29ReportTimely (trialEnded reportSent : Nat) : Bool :=
+  decide (trialEnded ≤ reportSent) && decide (reportSent ≤ ccEnd pt trialEnded 30)
 
 /-! ### Art. 34 — accessory sanctions -/
 
@@ -438,18 +499,25 @@ def art44_entryIntoForce : Date := art44_publication.addDays 30
 
 theorem art44_entry_date : art44_entryIntoForce = ⟨2009, 10, 15⟩ := by decide +kernel
 
-/-- Source: DL 237/2009 [corpo] art. 40 n.º 1 (vigor 1900-01-01). Unneeded documentation is returned, or destroyed
-if the representative does not object within 30 days after notification. -/
-def art40_mayDestroy (notified objectedOn : Option Nat) (now : Nat) : Bool :=
+/-- Unneeded documentation is returned, or destroyed if the representative does not object within
+30 days after notification.
+
+Source: DL 237/2009 [corpo] art. 40 n.º 1 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art40MayDestroy (notified objectedOn : Option Nat) (now : Nat) : Bool :=
   match notified with
   | none => false
-  | some n => decide (n + 30 < now) && (match objectedOn with
+  | some n => decide (ccEnd pt n 30 < now) && (match objectedOn with
       | none => true
-      | some o => decide (n + 30 < o))
+      | some o => decide (ccEnd pt n 30 < o))
 
-/-- Source: DL 237/2009 [corpo] art. 40 n.º 2 (vigor 1900-01-01). For files closed under DL 232/99, the 60-day
-objection period runs from the entry into force of this decree-law. -/
-def art40_n2_deadline : Date := art44_entryIntoForce.addDays 60
+/-- For files closed under DL 232/99, the 60-day objection period runs from the entry into force
+of this decree-law.
+
+Source: DL 237/2009 [corpo] art. 40 n.º 2 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art40N2Deadline : Date :=
+  Date.ofDays (ccEnd pt art44_entryIntoForce.toDays 60)
 
 /-- Source: DL 237/2009 [corpo] art. 41 n.º 1 (vigor 1900-01-01). Manufacturing and wholesale authorisations granted
 under DL 232/99 remain valid. -/
@@ -464,11 +532,16 @@ def art41_coveredByThisAct (excludedFromScope reclassificationConcluded : Bool) 
 DL 232/99 are exempt from renewal. -/
 def art41_renewalExempt (renewalsUnderDL232_99 : Nat) : Bool := decide (1 ≤ renewalsUnderDL232_99)
 
-/-- Source: DL 237/2009 [corpo] art. 41 n.º 6 (vigor 1900-01-01). PUV without any marketing authorisation on the
-entry into force have 120 days from that date to regularise. -/
-def art41_regularisationDeadline : Date := art44_entryIntoForce.addDays 120
+/-- PUV without any marketing authorisation on the entry into force have 120 days from that date to
+regularise.
+
+Source: DL 237/2009 [corpo] art. 41 n.º 6 (vigor 1900-01-01);
+DL 237/2009 [corpo] art. 39 n.º 5 (vigor 1900-01-01). -/
+def art41RegularisationDeadline : Date :=
+  Date.ofDays (ccEnd pt art44_entryIntoForce.toDays 120)
 
 theorem art40_41_deadlines :
-    art40_n2_deadline = ⟨2009, 12, 14⟩ ∧ art41_regularisationDeadline = ⟨2010, 2, 12⟩ := by decide +kernel
+    art40N2Deadline = ⟨2009, 12, 14⟩ ∧ art41RegularisationDeadline = ⟨2010, 2, 12⟩ := by
+  decide +kernel
 
 end Law.Acts.DL_237_2009.P007
