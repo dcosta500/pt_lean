@@ -245,7 +245,7 @@ def denaturingNoticeWindow (biz : Nat → Bool) (declared operation : Nat) : Pro
   declared < operation ∧ operation ≤ Law.Prazos.addC biz declared 2
 
 /-- The first day of kind `biz` counted from `day` itself. -/
-theorem next_da_vespera (biz : Nat → Bool) (hA : Law.Prazos.Adequate biz) (day : Nat)
+theorem next_pred (biz : Nat → Bool) (hA : Law.Prazos.Adequate biz) (day : Nat)
     (hd : 1 ≤ day) :
     Law.Prazos.next biz (day - 1) = if biz day then day else Law.Prazos.next biz day := by
   have hs : day - 1 + 1 = day := by omega
@@ -272,7 +272,7 @@ theorem denaturing_notice_readings (biz : Nat → Bool) (hA : Law.Prazos.Adequat
       biz declared = true ∧ Law.Prazos.addC biz declared 1 < operation ∧
         operation ≤ Law.Prazos.addC biz declared 2 := by
   have h1 := Law.Prazos.next_gt biz declared
-  have h2 := next_da_vespera biz hA declared hd
+  have h2 := next_pred biz hA declared hd
   have h3 : Law.Prazos.addC biz (declared - 1) 2 =
       Law.Prazos.next biz (Law.Prazos.next biz (declared - 1)) := rfl
   have h4 : Law.Prazos.addC biz declared 2 =

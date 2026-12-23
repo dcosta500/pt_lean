@@ -224,11 +224,12 @@ def disponibilizacaoRelatorio (c : Nat → Bool) (transfronteirica : Bool) (prod
 
 /-- The exchange ratio validated under n.º 1 c) is the one "determinada na data de cálculo dos termos de troca", so a
 report covering it is not earlier than that date (`hr`). The right to redeem ends five business days before the same date
-(art. 243 n.º 2, `hf`). Under every calendar, then, participants cannot have the validation of the actual ratio until at
-least five days after their right to leave has ended. -/
+(art. 243 n.º 2, `hf`), counted back from it. Under every calendar, then, participants cannot have
+the validation of the actual ratio until at least five days after their right to leave has ended. -/
 theorem relatorio_posterior_ao_resgate (C : Cal) (fimDoDireito calculo relatorio : Nat)
-    (hf : addC C.biz fimDoDireito 5 ≤ calculo) (hr : calculo ≤ relatorio) : fimDoDireito + 5 ≤ relatorio := by
-  have := addC_ge C.biz fimDoDireito 5
+    (hf : addC C.biz (fimDoDireito - 1) 5 < calculo) (hr : calculo ≤ relatorio) :
+    fimDoDireito + 5 ≤ relatorio := by
+  have := addC_ge C.biz (fimDoDireito - 1) 5
   omega
 
 /-! ## Art. 240 — decision and authorisation -/

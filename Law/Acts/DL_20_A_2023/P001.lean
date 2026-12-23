@@ -299,8 +299,8 @@ theorem extension_total_at_most_double (isBiz : Nat → Bool) (p : SubmissionPer
   omega
 
 theorem extension_needs_five_business_days (isBiz : Nat → Bool) (p : SubmissionPeriod) (c n : Nat)
-    (h : extensionByAuthorityAllowed isBiz p c n = true) : 5 ≤ bizDaysBefore isBiz c p.closeDay :=
-    by
+    (h : extensionByAuthorityAllowed isBiz p c n = true) :
+    5 ≤ bizDaysBefore isBiz c p.closeDay := by
   unfold extensionByAuthorityAllowed at h
   simp at h
   exact h.1.1

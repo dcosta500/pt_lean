@@ -418,12 +418,25 @@ theorem convocar_ate_13 (C : Cal) (hA : Adequate C.biz) (p aviso : Nat) (h : p �
 
 /-! ## CPA 25 — agenda -/
 
-/-- Source: DL 4/2015 [anexo] art. 25 n.º 1 (vigor 2020-11-17). A matter indicated by a "vogal" must be put on the agenda if
-it is within the competence of the body and was asked for in writing at least five days before the meeting, unless a
-special rule says otherwise. -/
-def inclusaoObrigatoria (C : Cal) (ct : Contagem) (regraEspecialContraria competenciaDoOrgao porEscrito : Bool)
-    (pedido reuniao : Nat) : Bool :=
-  !regraEspecialContraria && competenciaDoOrgao && porEscrito && decide (apos C ct pedido 5 ≤ reuniao)
+/-- A matter indicated by a "vogal" must be put on the agenda if it is within the competence of the
+body and was asked for in writing at least five days before the meeting, unless a special rule says
+otherwise. The five days are counted back from the meeting: from the day of the request, which
+counts, to the eve.
+
+Source: DL 4/2015 [anexo] art. 25 n.º 1 (vigor 2020-11-17), art. 87 b), c) (vigor 1900-01-01),
+counted back. -/
+def inclusaoObrigatoria (C : Cal) (ct : Contagem)
+    (regraEspecialContraria competenciaDoOrgao porEscrito : Bool) (pedido reuniao : Nat) : Bool :=
+  !regraEspecialContraria && competenciaDoOrgao && porEscrito &&
+    decide (apos C ct (pedido - 1) 5 < reuniao)
+
+/-- For a meeting on Friday 20 March 2026 and in working days, a request on Sunday the 15th is too
+late and one on Friday the 13th is in time. In consecutive days the Sunday is in time. -/
+example :
+    let pedida := fun (ct : Contagem) (dia : Date) =>
+      inclusaoObrigatoria Law.Prazos.pt ct false true true dia.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    pedida .uteis ⟨2026, 3, 15⟩ = false ∧ pedida .uteis ⟨2026, 3, 13⟩ = true ∧
+    pedida .corridos ⟨2026, 3, 15⟩ = true := by decide +kernel
 
 /-- Source: DL 4/2015 [anexo] art. 25 n.º 2 (vigor 2020-11-17). The agenda must reach all members at least 48 hours before the
 meeting (instants in hours, one per member). -/
@@ -443,8 +456,8 @@ no member who learns of it through the notice can still have a matter put on the
 theorem convocatoria_curta_sem_inclusao (C : Cal) (ct : Contagem) (e c w : Bool) (convocatoria pedido reuniao : Nat)
     (h1 : convocatoria ≤ pedido) (h2 : reuniao < convocatoria + 5) :
     inclusaoObrigatoria C ct e c w pedido reuniao = false := by
-  have := apos_ge C ct pedido 5
-  have h : ¬ apos C ct pedido 5 ≤ reuniao := by omega
+  have := apos_ge C ct (pedido - 1) 5
+  have h : ¬ apos C ct (pedido - 1) 5 < reuniao := by omega
   simp [inclusaoObrigatoria, h]
 
 /-! ## CPA 26 — matters that can be decided -/
@@ -878,9 +891,19 @@ def conferenciaConvocavel (situacaoConcreta iniciativaPropria : Bool) (interessa
 15 days. -/
 def prazoConvocar79 (C : Cal) (requerimento : Nat) : Nat := prazo C requerimento 15
 
-/-- Source: DL 4/2015 [anexo] art. 79 n.º 3 (vigor 1900-01-01). The first meeting is called at least five days ahead. -/
+/-- The first meeting is called at least five days ahead, counted back from it: from the day of the
+notice, which counts, to the eve.
+
+Source: DL 4/2015 [anexo] arts. 79 n.º 3, 87 b), c) (vigor 1900-01-01), counted back. -/
 def primeiraReuniaoValida (C : Cal) (ct : Contagem) (convocatoria reuniao : Nat) : Bool :=
-  decide (apos C ct convocatoria 5 ≤ reuniao)
+  decide (apos C ct (convocatoria - 1) 5 < reuniao)
+
+/-- For a meeting on Friday 20 March 2026 and in working days, a notice on Sunday the 15th is too
+late and one on Friday the 13th is in time. -/
+example :
+    let convocada := fun dia : Date =>
+      primeiraReuniaoValida Law.Prazos.pt .uteis dia.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    convocada ⟨2026, 3, 15⟩ = false ∧ convocada ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 4/2015 [anexo] art. 79 n.º 3 (vigor 1900-01-01). A participating body may propose a postponement of at most 10 days, if it
 justifies that it cannot attend. -/
