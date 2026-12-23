@@ -10,9 +10,12 @@ import Law.Urbanismo.RJUE
 ## Modelling choices and readings
 * Lengths are in decimetres and areas in square decimetres (so 2,2 m = 22 dm and 10 m² = 1000 dm²), so that every
   limit of article 6-A is a natural number.
-* Procedural deadlines in days are natural numbers (`elapsed`, `days`); "no prazo de N dias" is `elapsed ≤ N` and the
-  "decurso" of a deadline is `N < elapsed`. Working-day counting is not modelled (see `Law/Prazos`).
-  Periods in years use `Law.Urbanismo.RJUE.addMonths` (CC 279 c), the period ends on the corresponding day).
+* Procedural deadlines in days are natural numbers (`elapsed`, `days`); "no prazo de N dias" is
+  `elapsed ≤ N` and the "decurso" of a deadline is `N < elapsed`. The act has no rule of its own for
+  counting days, and art. 122 sends to the CPA: by CPA art. 87 b) to d) the day of the event is not
+  counted and a period of up to six months stops on Saturdays, Sundays and holidays. Whoever gives
+  `elapsed` counts the days in that way (see `Law/Prazos`). Periods in years use
+  `Law.Urbanismo.RJUE.addMonths` (CC 279 c), the period ends on the corresponding day).
 * Judgments the statute leaves open ("pequenas obras", "alterem significativamente a topografia", "proporcionais à
   sobrecarga", whether a parcel is "admissível", whether the location of equipment is "justificada") are `Bool` inputs.
 * Values defined elsewhere are parameters: the plan parameters of article 43 n.º 2, the minimum area of article 6 n.º 5 b),
@@ -28,8 +31,29 @@ import Law.Urbanismo.RJUE
   that is later" (`lapseDate`); the alternative reading "one year from the later of the two" is `lapseDateAlt`.
 * 44 n.º 5: "para esses fins" is read in the literal way (any of the four situations frees every purpose of n.º 1) in
   `noCessionLiteral`, and in a purpose-by-purpose way in `noCessionNarrow`.
-* 27 n.º 3: the opposition of the majority of the area of the lots is read as applying to every alteration of a
-  loteamento licence except those excepted by n.º 11, including the ones approved by simple deliberation under n.ºs 8 and 9.
+* 27 n.º 3: the opposition of the majority of the area of the lots is read as applying to every
+  alteration of a loteamento licence except those excepted by n.º 11, including the ones approved by
+  simple deliberation under n.ºs 8 and 9: it is a limit to the approval and not a formality. The
+  public consultation of n.º 2 is a formality, and n.ºs 8 and 9 approve «com dispensa de quaisquer
+  outras formalidades», so `consultationRequired` leaves those alterations out. The other reading
+  keeps it for them, by the «sem prejuízo das demais disposições legais e regulamentares aplicáveis»
+  of n.º 8 (`consultationRequiredAlways`).
+* 6 n.º 1 opens with «Sem prejuízo do disposto na alínea d) do n.º 2 do artigo 4.º», which submits
+  to licence the works on classified property and some works in protection zones
+  (`licensedAsProtected`). It is applied to every alínea about works, g) included, and only k)
+  exempts the conservation of classified property. With favourable prior information those works are
+  subject to comunicação prévia (4 n.º 4 l)), so h) does not exempt them. In protection zones art. 4
+  names «construção, ampliação, alteração exterior ou demolição»: whether that includes the
+  reconstruction depends on the reading, since 2 c) defines it as «as obras de construção
+  subsequentes à demolição» while the first part of the alínea names it apart. The Boolean
+  `reconIsConstruction` chooses.
+* 6-A n.º 1 g): «associada a edificação principal» is applied to the photovoltaic panels and the
+  wind generators, which the text names before it, and not to the storage units and thermal
+  collectors, which come after «bem como».
+* 44 n.º 5, purpose by purpose: the infrastructures of 2 h) are the roads and networks «e ainda
+  espaços verdes e outros espaços de utilização colectiva», so a property already served by them is
+  freed from ceding for roads and green spaces. It is not freed from ceding for equipment, which 2
+  h) does not name.
 
 ## Findings
 * `n3_operations_not_exempt_by_n1`: 7 n.º 3 regulates loteamento and urbanização works of local authorities "em área não
@@ -43,17 +67,21 @@ import Law.Urbanismo.RJUE
   27 n.º 9 at 10 % per lot) is possible only for 34 or more, or 10 or more dwellings.
 * `lapse_readings_differ`: the two readings of 35 n.º 10 differ when use starts after payment.
 * `no_cession_readings_differ`, `narrow_implies_literal`: the two readings of 44 n.º 5.
-* `classified_conservation_exempt_by_a`: 6 n.º 1 k) adds a condition that alínea a) makes irrelevant for the exemption.
+* `classified_conservation_only_by_k`, `protection_zone_conservation_exempt`,
+  `reconstruction_readings_differ`, `unprotected_not_licensed`: 6 n.º 1 with 4 n.º 2 d).
+* `late_deliberation_does_not_undo`, `housing_compensation_needs_missed_parameter`: 27 n.º 10 and 43
+  n.º 5.
 * `scarce_mono_limits`, `classified_never_scarce`, `window_in_protection_zone`: 6-A.
 * `straddling_tie_undetermined`: 6 n.º 10 does not say what happens when the two areas are equal.
 
 ## Left out
 * Organisational or purely procedural content: 3 n.º 2 (list of matters the regulations cover), n.º 7; 4-A n.ºs 1, 3, 6, 9
   (models by portaria, update of the síntese, responsibility for filling in, compulsory registration of the loteamento);
-  6 n.ºs 8, 9, 11, 12; 6-A n.º 4; 7 n.º 9; 9 n.ºs 4, 6, 9; 27 n.ºs 1, 4, 6, 7; 35 n.ºs 1–7 (except what is stated above);
+  6 n.ºs 8, 9, 12; 6-A n.º 4; 7 n.º 9; 9 n.ºs 4, 6, 9; 27 n.ºs 1, 4, 6, 7; 35 n.ºs 1, 2, 4–6;
   43 n.ºs 1, 4 (private spaces are common parts of the lots, under the Civil Code); 44 n.ºs 9–10 (municipal responsibility
   for the ceded parcels). The approval of models by portaria, the content of the cited articles (14, 54, 62-A, 71, 80-A,
   89, 117) and of the other law cited (CC 1420–1438-A, DL 80/2015, DL 263-A/2007) are not reproduced.
+* Repealed: 6 n.ºs 2, 3 and 11, 35 n.ºs 3 and 7, 44 n.º 7.
 -/
 
 namespace Law.Acts.DL_555_1999.P001
@@ -255,10 +283,12 @@ inductive Work
   | leisure (area mainArea : Nat)
   /-- f) Demolition of one of the buildings above. -/
   | demolition (target : Work)
-  /-- g) Photovoltaic panels: area, roof area of the building, height above the building. -/
-  | photovoltaic (area roofArea heightAbove : Nat)
-  /-- g) Wind generator: height above the building and radius of the generating equipment. -/
-  | wind (heightAbove radius : Nat)
+  /-- g) Photovoltaic panels: area, roof area of the building, height above the building;
+  `associated` = the installation is associated with a main building. -/
+  | photovoltaic (area roofArea heightAbove : Nat) (associated : Bool)
+  /-- g) Wind generator: height above the building and radius of the generating equipment;
+  `associated` as above. -/
+  | wind (heightAbove radius : Nat) (associated : Bool)
   /-- g) Storage unit or solar thermal collector; `hidden` = the tank or unit is hidden. -/
   | storageOrThermal (area roofArea heightAbove : Nat) (hidden : Bool)
   /-- h) Replacement of exterior cladding or roofing. -/
@@ -290,8 +320,8 @@ def Work.baseOk (L : Limits) : Work → Bool
       (match t with
         | .annex .. | .fence .. | .retainingWall .. | .greenhouse .. | .leisure .. => true
         | _ => false) && t.baseOk L
-  | .photovoltaic a r h => decide (a ≤ r) && decide (h ≤ 10)
-  | .wind h r => decide (h ≤ 40) && decide (r ≤ 15)
+  | .photovoltaic a r h m => decide (a ≤ r) && decide (h ≤ 10) && m
+  | .wind h r m => decide (h ≤ 40) && decide (r ≤ 15) && m
   | .storageOrThermal a r h hid => decide (a ≤ r) && decide (h ≤ 10) && hid
   | .cladding s e => s && e
   | .other q => q
@@ -449,41 +479,97 @@ def Destaque.exempt (d : Destaque) : Bool :=
 must be registered on the parcels, otherwise no construction work can be licensed or communicated on them. -/
 def worksOnParcelAdmissible (burdensRegistered : Bool) : Bool := burdensRegistered
 
+/-- The kinds of work of article 4 n.º 2 d); `other` is an operation that is none of them. -/
+inductive WorkKind
+  | construction | reconstruction | enlargement | exteriorAlteration | interiorAlteration
+  | conservation | demolition | other
+  deriving DecidableEq
+
+/-- Source: DL 555/1999 [corpo] art. 4 n.º 2 d) (vigor 2026-10-01), first part: «conservação,
+reconstrução, ampliação, alteração ou demolição» of classified property. -/
+def WorkKind.namedForClassified : WorkKind → Bool
+  | .construction => false
+  | .other => false
+  | _ => true
+
+/-- Source: DL 555/1999 [corpo] art. 4 n.º 2 d) (vigor 2026-10-01), second part: «construção,
+ampliação, alteração exterior ou demolição» in protection zones. `reconIsConstruction` chooses the
+reading for the reconstruction. -/
+def WorkKind.namedForZone (reconIsConstruction : Bool) : WorkKind → Bool
+  | .construction => true
+  | .enlargement => true
+  | .exteriorAlteration => true
+  | .demolition => true
+  | .reconstruction => reconIsConstruction
+  | _ => false
+
+/-- Source: DL 555/1999 [corpo] art. 4 n.º 2 d) (vigor 2026-10-01). Works subject to licence because
+of the property, by its two parts. -/
+def licensedAsProtected (reconIsConstruction : Bool) (site : Site) (w : WorkKind) : Bool :=
+  ((site.classified || site.inClassifiedSet) && w.namedForClassified) ||
+    (site.protectionZone && w.namedForZone reconIsConstruction)
+
 /-- The exempt operations of n.º 1. -/
 inductive Exemption
   /-- a) -/
   | conservation
   /-- b) -/
   | interiorAlteration (a : InteriorAlteration)
-  /-- c); `scarce` is the result of `Work.scarce`. -/
+  /-- c); `scarce` is the result of `Work.scarce`, which leaves out the protected property. -/
   | scarce (scarce : Bool)
   /-- d) -/
   | destaque (d : Destaque)
   /-- e) -/
   | reconstruction
   /-- g) `withinIntimation`: limited to the works specified in the intimation. -/
-  | intimationWorks (withinIntimation : Bool)
+  | intimationWorks (kind : WorkKind) (withinIntimation : Bool)
   /-- h) Operation preceded by favourable prior information covering all the applicable elements, unless it is a use or a
   change of use. -/
-  | priorInformation (coversAllApplicable useOrChangeOfUse : Bool)
+  | priorInformation (kind : WorkKind) (coversAllApplicable useOrChangeOfUse : Bool)
   /-- i) Demolition of illegal buildings. -/
   | demolition (illegalBuildings : Bool)
   /-- k) Conservation of classified property: with the favourable opinion of the competent entity delivered with the
   information on the start of works. -/
   | classifiedConservation (favourableOpinion delivered : Bool)
 
-/-- Source: DL 555/1999 [corpo] art. 6 n.º 1 (vigor 2026-10-01). Exempt from licence and comunicação prévia (alíneas a)–e), g)–i),
-k); f) and j) are repealed). -/
-def Exemption.exempt : Exemption → Bool
-  | .conservation => true
-  | .interiorAlteration a => a.exempt
+/-- Source: DL 555/1999 [corpo] art. 6 n.º 1 (vigor 2026-10-01). Exempt from licence and comunicação
+prévia (alíneas a)–e), g)–i), k); f) and j) are repealed), «Sem prejuízo do disposto na alínea d) do
+n.º 2 do artigo 4.º»: a work of that alínea is exempt only under k). -/
+def Exemption.exempt (reconIsConstruction : Bool) (site : Site) : Exemption → Bool
+  | .conservation => !licensedAsProtected reconIsConstruction site .conservation
+  | .interiorAlteration a =>
+      a.exempt && !licensedAsProtected reconIsConstruction site .interiorAlteration
   | .scarce s => s
   | .destaque d => d.exempt
-  | .reconstruction => true
-  | .intimationWorks w => w
-  | .priorInformation all use => all && !use
-  | .demolition ill => ill
-  | .classifiedConservation f d => f && d
+  | .reconstruction => !licensedAsProtected reconIsConstruction site .reconstruction
+  | .intimationWorks k w => w && !licensedAsProtected reconIsConstruction site k
+  | .priorInformation k all use => all && !use && !licensedAsProtected reconIsConstruction site k
+  | .demolition ill => ill && !licensedAsProtected reconIsConstruction site .demolition
+  | .classifiedConservation f d => (site.classified || site.inClassifiedSet) && f && d
+
+/-- The conservation of classified property is exempt only under k), with the favourable opinion
+delivered. -/
+theorem classified_conservation_only_by_k (r : Bool) (site : Site) (f d : Bool)
+    (h : (site.classified || site.inClassifiedSet) = true) :
+    Exemption.exempt r site .conservation = false ∧
+    Exemption.exempt r site (.classifiedConservation f d) = (f && d) := by
+  simp [Exemption.exempt, licensedAsProtected, WorkKind.namedForClassified, h]
+
+/-- In a protection zone the conservation stays exempt under a): art. 4 n.º 2 d) does not name it
+there. -/
+theorem protection_zone_conservation_exempt (r : Bool) :
+    Exemption.exempt r ⟨false, true, false⟩ .conservation = true := by
+  cases r <;> decide
+
+/-- The two readings of the reconstruction in a protection zone. -/
+theorem reconstruction_readings_differ :
+    Exemption.exempt true ⟨false, true, false⟩ .reconstruction = false ∧
+    Exemption.exempt false ⟨false, true, false⟩ .reconstruction = true := by decide
+
+/-- Outside protected property the opening words of n.º 1 take no exemption away. -/
+theorem unprotected_not_licensed (r : Bool) (w : WorkKind) :
+    licensedAsProtected r ⟨false, false, false⟩ w = false := by
+  simp [licensedAsProtected]
 
 /-- Source: DL 555/1999 [corpo] art. 6 n.º 13 (vigor 2026-10-01). Before the information on the start of works (or the
 registration) the exempt operation must have formalised the cessions where it is a loteamento or of relevant impact, posted
@@ -533,8 +619,8 @@ inductive Purpose
   | culturalHeritageEquipment
   | none
 
-/-- Kind of operation. -/
-inductive OpKind | lot | urbanisation | building | other
+/-- Kind of operation; `terrain` = "trabalhos de remodelação de terrenos" (article 2 m)). -/
+inductive OpKind | lot | urbanisation | building | terrain | other
   deriving DecidableEq
 
 /-- Facilities of alínea h). -/
@@ -572,7 +658,8 @@ def Op7.exempt (o : Op7) : Bool :=
           | .none => false)
     | .concessionaire => o.pursuesConcession
     | .privateHousing =>
-        (match o.purpose with | .housing => true | _ => false) && o.parametersInContractAfterCompetition
+        (match o.purpose with | .housing => true | _ => false) && decide (o.kind ≠ .other) &&
+          o.parametersInContractAfterCompetition
     | .other => false) ||
   (decide (o.facility ≠ .none) && o.kind = .building && o.publiclyFunded && o.regulatorFavourable)
 
@@ -604,17 +691,42 @@ def authorisationRequired (o : Op7) : Bool :=
       | .state isStateItself => isStateItself
       | _ => false)
 
-/-- Source: DL 555/1999 [corpo] art. 7 n.º 8 (vigor 2026-10-01). The operation may start only after the opinions and
-authorisations are issued, or after the deadlines fixed for them have elapsed (the authorisations of n.ºs 3 and 4 must
-be issued). -/
-def mayStart (o : Op7) (opinionIssued : Bool) (elapsed suspension : Nat) (authorisationIssued : Bool) : Bool :=
-  (!needsCameraOpinion o || opinionIssued || decide (opinionDeadline suspension < elapsed)) &&
-    (!authorisationRequired o || authorisationIssued)
+/-- What was done before the works of an operation of article 7. -/
+structure StartFacts where
+  /-- The opinion of n.º 2 was issued. -/
+  opinionIssued : Bool
+  /-- The operation was the object of a request for prior information, the alternative of n.º 2, and
+  it was answered. -/
+  priorInformationIssued : Bool
+  /-- Days since the request for the opinion, and days the deadline was suspended (n.º 5). -/
+  elapsed : Nat
+  suspension : Nat
+  /-- The authorisation of n.º 3 or n.º 4 was issued. -/
+  authorisationIssued : Bool
+  feesPaid : Bool
+  cessionsDue : Bool
+  cessionsFormalised : Bool
 
-/-- Source: DL 555/1999 [corpo] art. 7 n.º 7 (vigor 2026-10-01). Termo de responsabilidade, publicity of start and end,
-information on the start of works, and (when due) cessions and fees paid before the information on the start of works. -/
-def preStartDutiesDone (termo publicity startInfo cessionsDueAndDone feesDueAndPaid : Bool) : Bool :=
-  termo && publicity && startInfo && cessionsDueAndDone && feesDueAndPaid
+/-- Source: DL 555/1999 [corpo] art. 80 n.º 3 (vigor 2026-10-01). The works of article 7 start only
+after the payment of the fees and charges due (`feesPaid`, true if none is due) and the
+formalisation of the cessions, «quando aplicável». -/
+def StartFacts.feesAndCessionsDone (s : StartFacts) : Bool :=
+  s.feesPaid && (!s.cessionsDue || s.cessionsFormalised)
+
+/-- Source: DL 555/1999 [corpo] art. 7 n.ºs 2, 8 (vigor 2026-10-01). The operation may start only
+after the opinions and authorisations are issued, or after the deadlines fixed for them have elapsed
+(none is fixed for the authorisations of n.ºs 3 and 4), «nos termos do disposto no n.º 3 do artigo
+80.º». -/
+def mayStart (o : Op7) (s : StartFacts) : Bool :=
+  (!needsCameraOpinion o || s.opinionIssued || s.priorInformationIssued ||
+    decide (opinionDeadline s.suspension < s.elapsed)) &&
+  (!authorisationRequired o || s.authorisationIssued) && s.feesAndCessionsDone
+
+/-- Source: DL 555/1999 [corpo] art. 7 n.º 7 (vigor 2026-10-01). Termo de responsabilidade,
+publicity of start and end, information on the start of works, and before it the cessions, when due,
+and the fees. -/
+def preStartDutiesDone (termo publicity startInfo : Bool) (s : StartFacts) : Bool :=
+  termo && publicity && startInfo && s.feesAndCessionsDone
 
 /-- Finding that depends on the reading. A loteamento or urbanização of a local authority or its
 association outside the area of a plan is not exempt under any alínea of n.º 1, although n.º 3
@@ -774,6 +886,8 @@ structure Alteration where
   isLoteamento : Bool
   /-- The alteration only concerns the completion period or the amount of the caução (n.º 11). -/
   onlyDeadlineOrCaution : Bool
+  /-- It meets n.º 8 or n.º 9 (`simpleDeliberation8`, `simpleDeliberation9`). -/
+  bySimpleDeliberation : Bool
   /-- A municipal regulation requires public consultation. -/
   regulationRequiresConsultation : Bool
   /-- Area, dwellings and new population of the operation, population of the settlement (article 22 n.º 2). -/
@@ -785,11 +899,18 @@ structure Alteration where
   opposingArea : Nat
   totalLotArea : Nat
 
-/-- Source: DL 555/1999 [corpo] art. 27 n.º 2 (vigor 2026-10-01). The alteration of a loteamento licence is preceded by
-public consultation when a municipal regulation provides for it or when any limit of article 22 n.º 2 is exceeded. -/
-def Alteration.consultationRequired (a : Alteration) : Bool :=
+/-- Source: DL 555/1999 [corpo] art. 27 n.º 2 (vigor 2026-10-01). The alteration of a loteamento
+licence is preceded by public consultation when a municipal regulation provides for it or when any
+limit of article 22 n.º 2 is exceeded. Here for every alteration, those of n.ºs 8 and 9 included. -/
+def Alteration.consultationRequiredAlways (a : Alteration) : Bool :=
   a.isLoteamento &&
-    (a.regulationRequiresConsultation || consMandatory a.area a.fogos a.newPopulation a.settlementPopulation)
+    (a.regulationRequiresConsultation ||
+      consMandatory a.area a.fogos a.newPopulation a.settlementPopulation)
+
+/-- Source: DL 555/1999 [corpo] art. 27 n.ºs 2, 8, 9 (vigor 2026-10-01). The same, without the
+alterations approved by simple deliberation, «com dispensa de quaisquer outras formalidades». -/
+def Alteration.consultationRequired (a : Alteration) : Bool :=
+  !a.bySimpleDeliberation && a.consultationRequiredAlways
 
 /-- Source: DL 555/1999 [corpo] art. 27 n.º 3 (vigor 2026-10-01). The alteration of a loteamento licence cannot be approved if
 holders of the majority of the area of the lots oppose in writing (not applicable to the alterations of n.º 11). -/
@@ -827,10 +948,20 @@ def simpleDeliberation9 (controlledCost : Bool) (lots : List (Nat × Nat)) (gros
 inductive Decision | pending | tacitApproval | expressDecision
   deriving DecidableEq
 
-/-- Source: DL 555/1999 [corpo] art. 27 n.º 10 (vigor 2026-10-01). The deliberation of n.ºs 8 and 9 is taken "no prazo de 30
-dias, sob pena de deferimento tácito". -/
-def decision (deliberated : Bool) (elapsed : Nat) : Decision :=
-  if deliberated then .expressDecision else if 30 < elapsed then .tacitApproval else .pending
+/-- Source: DL 555/1999 [corpo] art. 27 n.º 10 (vigor 2026-10-01). The deliberation of n.ºs 8 and 9
+is taken «no prazo de 30 dias, sob pena de deferimento tácito». `deliberation` is the day of the
+period on which it was taken, if it was, and `elapsed` the day on which the result is asked. -/
+def decision (deliberation : Option Nat) (elapsed : Nat) : Decision :=
+  let inTime := match deliberation with
+    | some d => decide (d ≤ 30) && decide (d ≤ elapsed)
+    | none => false
+  if inTime then .expressDecision else if 30 < elapsed then .tacitApproval else .pending
+
+/-- A deliberation after the 30 days does not undo the tacit approval. -/
+theorem late_deliberation_does_not_undo (d elapsed : Nat) (hd : 30 < d) (he : 30 < elapsed) :
+    decision (some d) elapsed = .tacitApproval := by
+  have h : ¬ d ≤ 30 := by omega
+  simp [decision, h, he]
 
 /-- Source: DL 555/1999 [corpo] art. 27 n.º 11 (vigor 2026-10-01). Alterations of the completion period or of the caução
 are excepted from n.ºs 3 to 6 (opposition, procedure, consultation, documents). -/
@@ -983,22 +1114,32 @@ cession "para esses fins" (every purpose of n.º 1), and the owner pays a compen
 def noCessionLiteral (f : NoCessionFacts) : Bool :=
   f.servedByInfrastructure || f.locationNotJustified || f.noAdmissibleHousingParcels || f.privateCommonParts
 
-/-- Source: DL 555/1999 [corpo] art. 44 n.º 5 (vigor 1900-01-01). Purpose-by-purpose reading: infrastructure service and lack
-of justification free the green spaces and equipment; the lack of admissible parcels frees the affordable housing; private
-common parts free the green spaces, infrastructures and equipment. -/
+/-- Source: DL 555/1999 [corpo] art. 44 n.º 5 (vigor 1900-01-01). Purpose-by-purpose reading: the
+service by the infrastructures of article 2 h) frees the roads and the green spaces, which it names;
+the lack of justification, the green spaces and equipment; the lack of admissible parcels, the
+affordable housing; private common parts, the green spaces, infrastructures and equipment. -/
 def noCessionNarrow (f : NoCessionFacts) : AreaKind → Bool
-  | .green | .equipment => f.servedByInfrastructure || f.locationNotJustified || f.privateCommonParts
-  | .roads => f.privateCommonParts
+  | .green => f.servedByInfrastructure || f.locationNotJustified || f.privateCommonParts
+  | .roads => f.servedByInfrastructure || f.privateCommonParts
+  | .equipment => f.locationNotJustified || f.privateCommonParts
   | .housing => f.noAdmissibleHousingParcels
 
-/-- Source: DL 555/1999 [corpo] art. 43 n.º 5 (vigor 1900-01-01). If the housing parameter of the plan is met, the compensation for
-lack of cession of affordable housing parcels (article 44 n.º 5) is not due, although the situation of the text occurs. -/
-def housingCompensationDue (f : NoCessionFacts) (housingParameterMet : Bool) : Bool :=
-  noCessionNarrow f .housing && !housingParameterMet
+/-- Source: DL 555/1999 [corpo] art. 44 n.º 5, art. 43 n.º 5 (vigor 1900-01-01). The owner is bound
+to pay a compensation, in cash or in kind, for each purpose for which a cession is not made for
+these reasons (narrow reading). For the housing, n.º 5 is not applicable «caso seja cumprido o
+respetivo parâmetro de dimensionamento» (`housingParameterMet`), so nothing is due. -/
+def compensationOwed (f : NoCessionFacts) (housingParameterMet : Bool) (k : AreaKind) : Bool :=
+  noCessionNarrow f k && !(decide (k = .housing) && housingParameterMet)
 
-/-- Source: DL 555/1999 [corpo] art. 44 n.º 5 (vigor 1900-01-01). The owner is bound to pay a compensation, in cash or in kind,
-for each purpose for which a cession is not made for these reasons (here: purposes of the narrow reading). -/
-def compensationOwed (f : NoCessionFacts) (k : AreaKind) : Bool := noCessionNarrow f k
+/-- The compensation for the lack of housing parcels is due only if the parameter of the plan is
+missed; for the other purposes that parameter does not count. -/
+theorem housing_compensation_needs_missed_parameter (f : NoCessionFacts) (met : Bool) :
+    (compensationOwed f met .housing = true ↔ f.noAdmissibleHousingParcels = true ∧ met = false) ∧
+    ∀ k, k ≠ .housing → compensationOwed f met k = noCessionNarrow f k := by
+  constructor
+  · simp [compensationOwed, noCessionNarrow]
+  · intro k hk
+    simp [compensationOwed, hk]
 
 theorem narrow_implies_literal (f : NoCessionFacts) (k : AreaKind) :
     noCessionNarrow f k = true → noCessionLiteral f = true := by
@@ -1031,7 +1172,8 @@ of works. `event` is the day of that event (grant, receipt, end of period or the
 def cessionFormalisedInTime (t : TitleKind) (event deedDay : Nat) : Bool :=
   match t with
   | .expressLicence => true
-  | .tacitLicence | .communication | .communicationWithDeadline => decide (deedDay ≤ event + 20)
+  | .tacitLicence | .communication | .communicationWithDeadline =>
+      decide (event ≤ deedDay) && decide (deedDay ≤ event + 20)
   | .exempt => decide (deedDay < event)
 
 /-- Source: DL 555/1999 [corpo] art. 44 n.º 2 (vigor 1900-01-01). The ceded areas are marked on the plan delivered with the
@@ -1046,10 +1188,15 @@ def subjectToCessions (isLoteamento relevantImpactByRegulation : Bool) : Bool :=
 the parcels ceded for affordable housing does not prejudice that of the operation that originated the cession. -/
 def originEdificabilityMayBePrejudiced (planExpresslyProvidesOtherwise : Bool) : Bool := planExpresslyProvidesOtherwise
 
-/-- Source: DL 555/1999 [corpo] art. 44 n.ºs 1, 4 (vigor 1900-01-01). The ceded parcels for green spaces, equipment and infrastructure
-integrate the municipal domain; those for affordable housing belong to the private domain of the municipality. -/
-def cededDomain : AreaKind → Bool
-  | .housing => false
-  | _ => true
+/-- The two domains of the municipality of n.º 3. -/
+inductive MunicipalDomain | publicDomain | privateDomain
+  deriving DecidableEq
+
+/-- Source: DL 555/1999 [corpo] art. 44 n.ºs 3, 4 (vigor 1900-01-01). All the ceded parcels join the
+domain of the municipality. The câmara defines which go to the public and which to the private
+domain (`assigned`), but those for affordable housing go to the private domain by law. -/
+def cededDomain (assigned : AreaKind → MunicipalDomain) : AreaKind → MunicipalDomain
+  | .housing => .privateDomain
+  | k => assigned k
 
 end Law.Acts.DL_555_1999.P001
