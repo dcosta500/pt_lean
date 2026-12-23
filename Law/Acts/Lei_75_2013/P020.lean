@@ -25,8 +25,20 @@ import Law.Prazos.Counting
   94 (election of the intermunicipal executive).
 
 ## Modelling choices and readings
-* Days are `Nat` day numbers (`Law.Date.toDays`); "no prazo de n dias após x" is `day ≤ x + n`; "com a
-  antecedência de n dias" is `conv + n ≤ meeting`. Business days use a calendar predicate `biz`; the business
+* General rule, [anexo] art. 137: «Salvo disposição em contrário, os prazos previstos na presente
+  lei são contínuos.» So Saturdays, Sundays and holidays count, which departs from DL 4/2015 [anexo]
+  (CPA) art. 87 c). The rest of the CPA applies to local authorities (art. 2 n.ºs 1 and 4 b)): the
+  day of the event is not counted (87 b)), and an end on a day on which the service is closed moves
+  to the next working day (87 f)).
+* Days are `Nat` day numbers (`Law.Date.toDays`). `fimPrazo` moves the end of what a service or
+  organ decides, sends or issues: 33 n.º 1 xx), 34 n.º 3, 35 n.º 2 o), 38 n.º 5, 60 n.º 2 and the
+  communication of 74 n.º 3.
+* The ends of the other periods are not moved. The law fixes the days on which a meeting or a vote
+  may take place (41, 48, 70, 74 n.º 2, 89, 94), and the posting and publication of 56 (edital,
+  site, bulletin, newspapers) are not acts before a service. Those days may be a Sunday or a
+  holiday.
+* "Com a antecedência de n dias" (40, 41, 48) is `conv + n ≤ meeting`, in running days. 49 and 53
+  say «dias úteis», the exception that art. 137 allows: they use a calendar predicate `biz`, and the
   days of notice are those in `[notice, meeting)` (the meeting day is not counted, the notice day is).
 * Alíneas of art. 33 n.º 1 and art. 35 are numbered `a = 1, …, z = 26, aa = 27, …, zz = 52, aaa = 53, …, ddd = 56`.
 * Art. 42 n.º 1 a) "um adjunto ou secretário" is base (1 adjunto, 0 secretários) with the n.º 5 swap; n.º 4 (one
@@ -81,8 +93,13 @@ art. 80 n.ºs 1 – 3 (constitution by contract, statutory contents).
 namespace Law.Acts.Lei_75_2013.P020
 
 open Law
+open Law.Prazos (Cal roll)
 
 /-! ## Calendar helpers -/
+
+/-- Source: Lei 75/2013 [anexo] art. 137 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b) and f).
+Last day of a period of `dias` running days from day `inicio`, for an act of a service or organ. -/
+def fimPrazo (C : Cal) (inicio dias : Nat) : Nat := roll C.opn (inicio + dias)
 
 /-- Number of days `d` in `[a, m)` with `biz d`: business days of notice before a meeting on day `m`. -/
 def bizCount (biz : Nat → Bool) (a m : Nat) : Nat :=
@@ -104,9 +121,11 @@ deliberation must have had 2/3 of the AM members em efetividade de funções (`f
 def camaraHastaPublica (value rmmg : Cents) (hastaPublica fromPlanExecution : Bool) (fav eff : Nat) : Bool :=
   decide (value > 1000 * rmmg) && hastaPublica && fromPlanExecution && decide (3 * fav ≥ 2 * eff)
 
-/-- Source: Lei 75/2013 [anexo] art. 33 n.º 1 xx) (vigor 2024-01-01). The câmara decides a "recurso hierárquico
-impróprio" against the board of the serviços municipalizados within 30 days of its filing. -/
-def recursoImproprioInTime (filed decided : Nat) : Bool := decide (decided ≤ filed + 30)
+/-- Source: Lei 75/2013 [anexo] art. 33 n.º 1 xx) (vigor 2024-01-01) and art. 137. The câmara
+decides a "recurso hierárquico impróprio" against the board of the serviços municipalizados within
+30 days of its filing. -/
+def recursoImproprioInTime (C : Cal) (filed decided : Nat) : Bool :=
+  decide (decided ≤ fimPrazo C filed 30)
 
 theorem real_estate_cases_disjoint (v r : Cents) (h b : Bool) (f e : Nat) :
     ¬ (camaraRealEstate v r = true ∧ camaraHastaPublica v r h b f e = true) := by
@@ -129,9 +148,10 @@ def delegableInPresident (k : Nat) : Bool := decide (1 ≤ k ∧ k ≤ 56) && !(
 decision may be grounded on illegality or inconvenience, and is decided within 30 days. -/
 def delegatedAppealAdmissible (illegality inconvenience : Bool) : Bool := illegality || inconvenience
 
-/-- Source: Lei 75/2013 [anexo] art. 34 n.º 3 (vigor 1900-01-01). The appeal is decided "no prazo máximo de
-30 dias". -/
-def delegatedAppealInTime (filed decided : Nat) : Bool := decide (decided ≤ filed + 30)
+/-- Source: Lei 75/2013 [anexo] art. 34 n.º 3 and art. 137 (vigor 1900-01-01). The appeal is decided
+"no prazo máximo de 30 dias". -/
+def delegatedAppealInTime (C : Cal) (filed decided : Nat) : Bool :=
+  decide (decided ≤ fimPrazo C filed 30)
 
 /-- Finding that depends on the reading: alíneas o) (15) and p) (16), support to entities, are not
 delegable; ddd) (56), support to higher education, science and the SNS, is. If ddd) was left out of
@@ -153,9 +173,10 @@ of regulations, posturas, preventive measures, provisional norms, priority areas
 def embargoAllowed (noPriorControl breachesConditions violatesRules : Bool) : Bool :=
   noPriorControl || breachesConditions || violatesRules
 
-/-- Source: Lei 75/2013 [anexo] art. 35 n.º 2 o) (vigor 1900-01-01). Copies of final audit/tutelage reports go to
-the câmara and the AM within 10 days of receipt. -/
-def auditReportInTime (received sent : Nat) : Bool := decide (sent ≤ received + 10)
+/-- Source: Lei 75/2013 [anexo] art. 35 n.º 2 o) and art. 137 (vigor 1900-01-01). Copies of final
+audit/tutelage reports go to the câmara and the AM within 10 days of receipt. -/
+def auditReportInTime (C : Cal) (received sent : Nat) : Bool :=
+  decide (sent ≤ fimPrazo C received 10)
 
 /-- Status of an act the president performs in place of the câmara. -/
 inductive UrgentStatus | notPermitted | valid | annullable
@@ -188,9 +209,10 @@ def delegableToDirigente (k : Nat) (specificActForRepresentation : Bool) : Bool 
 covers leaves up to one year (`months ≤ 12`). -/
 def unpaidLeaveDelegable (months : Nat) : Bool := decide (months ≤ 12)
 
-/-- Source: Lei 75/2013 [anexo] art. 38 n.º 5 (vigor 2024-03-01). Appeals against dirigentes' delegated decisions
-follow art. 34 n.ºs 2 – 3: decided within 30 days. -/
-def dirigenteAppealInTime (filed decided : Nat) : Bool := delegatedAppealInTime filed decided
+/-- Source: Lei 75/2013 [anexo] art. 38 n.º 5 (vigor 2024-03-01) and art. 137. Appeals against
+dirigentes' delegated decisions follow art. 34 n.ºs 2 – 3: decided within 30 days. -/
+def dirigenteAppealInTime (C : Cal) (filed decided : Nat) : Bool :=
+  delegatedAppealInTime C filed decided
 
 /-! ## Arts. 40 – 41: câmara meetings -/
 
@@ -402,9 +424,11 @@ def deliberationEffective (ataApproved ataSigned minutaSigned : Bool) (present m
 
 /-! ## Art. 60: certidões -/
 
-/-- Source: Lei 75/2013 [anexo] art. 60 n.º 2 (vigor 1900-01-01). Certidões of electoral registration for
-requisitions of extraordinary sessions are issued by the comissão recenseadora within 8 days. -/
-def certidaoInTime (requested issued : Nat) : Bool := decide (issued ≤ requested + 8)
+/-- Source: Lei 75/2013 [anexo] art. 60 n.º 2 and art. 137 (vigor 1900-01-01). Certidões of
+electoral registration for requisitions of extraordinary sessions are issued by the comissão
+recenseadora within 8 days. -/
+def certidaoInTime (C : Cal) (requested issued : Nat) : Bool :=
+  decide (issued ≤ fimPrazo C requested 8)
 
 /-- Source: Lei 75/2013 [anexo] art. 60 n.º 2 (vigor 1900-01-01). Those certidões are exempt from fees,
 emoluments and stamp duty: the charge is zero. -/
@@ -450,10 +474,11 @@ def metroOrdinaryPerYear : Nat := 12
 general municipal elections, convened by the mayor of the municipality with most electors. -/
 def metroFirstMeetingOk (election meeting : Nat) : Bool := decide (election < meeting ∧ meeting ≤ election + 30)
 
-/-- Source: Lei 75/2013 [anexo] art. 74 n.ºs 2 – 3 (vigor 1900-01-01). At its first meeting (`first`), the council
-fixes the vote between 20 and 45 days later and communicates it to the AM presidents within 5 days. -/
-def metroVoteScheduleOk (first vote communicated : Nat) : Bool :=
-  decide (first + 20 ≤ vote ∧ vote ≤ first + 45 ∧ communicated ≤ first + 5)
+/-- Source: Lei 75/2013 [anexo] art. 74 n.ºs 2 – 3 and art. 137 (vigor 1900-01-01). At its first
+meeting (`first`), the council fixes the vote between 20 and 45 days later and communicates it to
+the AM presidents within 5 days. -/
+def metroVoteScheduleOk (C : Cal) (first vote communicated : Nat) : Bool :=
+  decide (first + 20 ≤ vote ∧ vote ≤ first + 45 ∧ communicated ≤ fimPrazo C first 5)
 
 /-- One municipal assembly in the art. 74 vote: electors of the municipality, elected members with a vote,
 votes cast, favourable votes. -/

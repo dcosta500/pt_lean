@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 74/2013 (Tribunal Arbitral do Desporto, anexo) — arts. 58, 59, 68, 77
 
-Articles formalized:
+## Articles formalized
 * art. 58 — deadline for the final arbitral decision (15 days from the close of the debate, unless the parties
   agree otherwise, extendable by the TAD president), casting vote of the presiding arbitrator, the "urgent"
   mode in which the operative part is communicated first (effects run from that communication, the appeal period
@@ -13,9 +14,18 @@ Articles formalized:
 * art. 68 — appointment of the mediator (15 days for agreement, otherwise designation by the TAD president).
 * art. 77 — arbitration fee: 95 % when every pleading is filed electronically, 10 days to pay the final account.
 
-Modelling choices:
-* Days are abstract day numbers (`Nat`); the articles do not say how days are counted (calendar or working days),
-  so every deadline is "event day + k" on that abstract scale.
+## Modelling choices and readings
+* General rule, [anexo] art. 39:
+  - n.º 1: «Todos os prazos fixados nesta lei são contínuos, não se suspendendo aos sábados,
+    domingos e feriados, nem em férias judiciais»;
+  - n.º 2: «A contagem do prazo inicia-se no dia útil seguinte àquele em que se considere recebida a
+    citação ou a notificação», so that working day is day 1 (`fimAposNotificacao`);
+  - n.º 4: an end on a day on which the court is closed moves to the first day on which it is open.
+* 59 n.ºs 1 and 4, 68 n.º 2 and 77 n.º 5 run from a notification or communication. 58 n.º 1 and 59
+  n.º 5 run from another event (the close of the debate, the allegations joined to the file, the end
+  of a period), to which n.º 2 does not apply: they start on the next day (`fimAposFacto`).
+* Days are `Nat` day numbers. `C.opn` stands for the days on which the TAD is open. The constants of
+  59 (3, 10 and 15 days) are running days.
 * Art. 58 n.º 1 "salvo prazo diferente acordado pelas partes" is an `Option Nat`; the n.º 3 extension is a
   number of extra days granted (0 if none). Whether the "prazo limite estabelecido no n.º 1" of n.º 4 includes an
   agreed term or an n.º 3 extension is not said; `reasoningDeadline` takes the effective n.º 1 term (agreed or
@@ -27,19 +37,35 @@ Modelling choices:
   communication of the reasoning; `appealPeriodStart` encodes that.
 * Art. 77 n.º 2: fee in cents, 95 % computed exactly in units of 1/100 cent (no rounding stated).
 
-Notes (not findings):
+## Notes (not findings)
 * Art. 77 n.º 5 reads "no prazo no prazo de 10 dias" — a duplicated word, no effect on the rule.
 * Art. 77 n.º 1 (value of the cause per the CPTA), n.º 3 (who pays, by bank transfer), n.º 4 (final costs fixed in
   the award), n.º 6 (party costs paid directly by the losing party) and art. 68 n.º 3 (mediator's independence
   declaration) are procedural duties without a computable condition; they are recorded as `Bool` inputs only where
   they condition something.
 
-Findings: none.
+## Findings
+None.
+
+## Left out
+Art. 77 n.ºs 1, 4 and 6 (see the notes).
 -/
 
 namespace Law.Acts.Lei_74_2013.P014
 
 open Law
+open Law.Prazos (Cal addC pt roll roll_mono)
+
+/-! ## Art. 39 — counting of periods -/
+
+/-- Source: Lei 74/2013 [anexo] art. 39 n.ºs 1, 2 and 4 (vigor 1900-01-01). Last day of a period of
+`dias` days that runs from a citation or notification received on day `recebida`. -/
+def fimAposNotificacao (C : Cal) (recebida dias : Nat) : Nat :=
+  roll C.opn (addC C.biz recebida 1 + (dias - 1))
+
+/-- Source: Lei 74/2013 [anexo] art. 39 n.ºs 1 and 4 (vigor 1900-01-01). Last day of a period of
+`dias` days that runs from another event. -/
+def fimAposFacto (C : Cal) (facto dias : Nat) : Nat := roll C.opn (facto + dias)
 
 /-! ## Art. 58 — decision deadline, casting vote, urgent mode -/
 
@@ -56,10 +82,10 @@ only on a reasoned request of the colégio and after hearing the parties; otherw
 def extensionGranted (reasonedRequestByColegio partiesHeard : Bool) (extraDays : Nat) : Nat :=
   if reasonedRequestByColegio && partiesHeard then extraDays else 0
 
-/-- Source: Lei 74/2013 [anexo] art. 58 n.º 1 (vigor 1900-01-01). Last day for the final decision, counted from
-the close of the debate (with any n.º 3 extension). -/
-def decisionDeadline (debateClosed : Nat) (agreed : Option Nat) (extension : Nat) : Nat :=
-  debateClosed + decisionTerm agreed + extension
+/-- Source: Lei 74/2013 [anexo] art. 58 n.º 1 and art. 39 (vigor 1900-01-01). Last day for the final
+decision, counted from the close of the debate (with any n.º 3 extension). -/
+def decisionDeadline (C : Cal) (debateClosed : Nat) (agreed : Option Nat) (extension : Nat) : Nat :=
+  fimAposFacto C debateClosed (decisionTerm agreed + extension)
 
 /-- Source: Lei 74/2013 [anexo] art. 58 n.º 2 (vigor 1900-01-01). Outcome of a vote: majority of all arbitrators;
 on a tie the presiding arbitrator's vote decides (voto de qualidade). -/
@@ -68,13 +94,17 @@ def colegioDecides (presidentVote : Bool) (others : List Bool) : Bool :=
   let no := (others.filter (! ·)).length + (if presidentVote then 0 else 1)
   if yes > no then true else if no > yes then false else presidentVote
 
-/-- Source: Lei 74/2013 [anexo] art. 58 n.º 4 (vigor 1900-01-01). In the urgent mode the reasoning must be
-communicated by the n.º 1 deadline (broad reading: effective term plus any extension). -/
-def reasoningDeadline (debateClosed : Nat) (agreed : Option Nat) (extension : Nat) : Nat :=
-  decisionDeadline debateClosed agreed extension
+/-- Source: Lei 74/2013 [anexo] art. 58 n.º 4 and art. 39 (vigor 1900-01-01). In the urgent mode the
+reasoning must be communicated by the n.º 1 deadline (broad reading: effective term plus any
+extension). -/
+def reasoningDeadline (C : Cal) (debateClosed : Nat) (agreed : Option Nat) (extension : Nat) :
+    Nat :=
+  decisionDeadline C debateClosed agreed extension
 
-/-- Source: Lei 74/2013 [anexo] art. 58 n.º 4 (vigor 1900-01-01). Narrow reading: the bare 15-day term of n.º 1. -/
-def reasoningDeadlineStrict (debateClosed : Nat) : Nat := debateClosed + defaultDecisionDays
+/-- Source: Lei 74/2013 [anexo] art. 58 n.º 4 and art. 39 (vigor 1900-01-01). Narrow reading: the
+bare 15-day term of n.º 1. -/
+def reasoningDeadlineStrict (C : Cal) (debateClosed : Nat) : Nat :=
+  fimAposFacto C debateClosed defaultDecisionDays
 
 /-- Communication days of an arbitral decision. In the urgent mode the operative part (`dispositiveDay`) is
 communicated before the reasoning (`reasoningDay`); otherwise both are the same day. -/
@@ -124,11 +154,17 @@ theorem urgent_effects_before_appeal (c : Communication) (d : Nat) (h : urgentCo
   simp [urgentCompliant, effectsStart, appealPeriodStart] at *
   split <;> omega
 
-/-- The two readings of n.º 4 coincide exactly when there is no agreed term other than 15 and no extension. -/
-theorem reasoning_readings_agree (t : Nat) (e : Nat) (agreed : Option Nat) :
-    reasoningDeadline t agreed e = reasoningDeadlineStrict t ↔ decisionTerm agreed + e = 15 := by
-  simp only [reasoningDeadline, reasoningDeadlineStrict, decisionDeadline, defaultDecisionDays]
-  omega
+/-- The two readings of n.º 4 coincide when the agreed term and the extension add up to 15 days. -/
+theorem reasoning_readings_agree (C : Cal) (t e : Nat) (agreed : Option Nat)
+    (h : decisionTerm agreed + e = 15) :
+    reasoningDeadline C t agreed e = reasoningDeadlineStrict C t := by
+  simp only [reasoningDeadline, reasoningDeadlineStrict, decisionDeadline, defaultDecisionDays, h]
+
+/-- They can also coincide with another term: after a debate closed on Saturday 7 March 2026, 14
+days end on a Saturday and 15 on a Sunday, and both move to Monday 23 (art. 39 n.º 4). -/
+example : reasoningDeadline pt (Date.toDays ⟨2026, 3, 7⟩) (some 14) 0 = Date.toDays ⟨2026, 3, 23⟩ ∧
+    reasoningDeadlineStrict pt (Date.toDays ⟨2026, 3, 7⟩) = Date.toDays ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 /-! ## Art. 59 — appeal to the câmara de recurso -/
 
@@ -143,10 +179,12 @@ structure Appeal where
   waiverByAppellant : Bool
   waiverByRespondent : Bool
 
-/-- Source: Lei 74/2013 [anexo] art. 59 n.º 1 (vigor 1900-01-01). The appeal is regular when lodged within 10 days,
+/-- Source: Lei 74/2013 [anexo] art. 59 n.º 1 and art. 39 (vigor 1900-01-01). The appeal is regular
+when lodged within 10 days of the notification received on `startDay`,
 with the allegation and the express waiver of both parties of an appeal from the decision to be given. -/
-def appealRegular (a : Appeal) : Bool :=
-  decide (a.startDay ≤ a.filedDay) && decide (a.filedDay ≤ a.startDay + appealLodgeDays) &&
+def appealRegular (C : Cal) (a : Appeal) : Bool :=
+  decide (a.startDay ≤ a.filedDay) &&
+  decide (a.filedDay ≤ fimAposNotificacao C a.startDay appealLodgeDays) &&
   a.withAllegation && a.waiverByAppellant && a.waiverByRespondent
 
 /-- Source: Lei 74/2013 [anexo] art. 59 n.º 2 (vigor 1900-01-01). The TAD president rules on admissibility,
@@ -174,35 +212,53 @@ def respondentDays : Nat := 10
 /-- Source: Lei 74/2013 [anexo] art. 59 n.º 4 (vigor 1900-01-01). Eligibility of a judge as rapporteur. -/
 def rapporteurEligible (judge : Nat) (conference : List Nat) : Bool := !(conference.contains judge)
 
-/-- Source: Lei 74/2013 [anexo] art. 59 n.º 5 (vigor 1900-01-01). The appeal is decided within 15 days of the
-respondents' allegations or of the end of their 10-day term, whichever comes first. -/
-def appealDecisionDeadline (notifiedDay : Nat) (answerFiled : Option Nat) : Nat :=
+/-- Source: Lei 74/2013 [anexo] art. 59 n.º 5 and art. 39 (vigor 1900-01-01). The appeal is decided
+within 15 days of the respondents' allegations or of the end of their 10-day term, whichever comes
+first. -/
+def appealDecisionDeadline (C : Cal) (notifiedDay : Nat) (answerFiled : Option Nat) : Nat :=
   let trigger := match answerFiled with
-    | some d => min d (notifiedDay + respondentDays)
-    | none => notifiedDay + respondentDays
-  trigger + 15
+    | some d => min d (fimAposNotificacao C notifiedDay respondentDays)
+    | none => fimAposNotificacao C notifiedDay respondentDays
+  fimAposFacto C trigger 15
 
-/-- Source: Lei 74/2013 [anexo] art. 59 n.º 2 (vigor 1900-01-01). Statutory maximum length of the uncontested
-chain from receipt to decision: 3 (ruling) + 3 (rapporteur) + 10 (answers) + 15 (decision). -/
+/-- Source: Lei 74/2013 [anexo] art. 59 n.º 2 (vigor 1900-01-01). Sum of the terms of the
+uncontested chain from receipt to decision: 3 (ruling) + 3 (rapporteur) + 10 (answers) + 15
+(decision). In running days; the notifications and the transfers of art. 39 n.ºs 2 and 4 may add
+others. -/
 def maxChainNoComplaint : Nat := presidentRulingDays + rapporteurDays + respondentDays + 15
 
-/-- Source: Lei 74/2013 [anexo] art. 59 n.º 3 (vigor 1900-01-01). Maximum with a complaint on the effect. -/
+/-- Source: Lei 74/2013 [anexo] art. 59 n.º 3 (vigor 1900-01-01). The same sum with a complaint on
+the effect. -/
 def maxChainWithComplaint : Nat := maxChainNoComplaint + complaintDays + conferenceDays
 
 /-- Missing either party's waiver makes the appeal irregular, whatever the timing. -/
-theorem waiver_of_both_required (a : Appeal) (h : a.waiverByRespondent = false ∨ a.waiverByAppellant = false) :
-    appealRegular a = false := by
+theorem waiver_of_both_required (C : Cal) (a : Appeal)
+    (h : a.waiverByRespondent = false ∨ a.waiverByAppellant = false) :
+    appealRegular C a = false := by
   rcases h with h | h <;> simp [appealRegular, h]
 
-/-- A filing on day 11 after the start is out of time. -/
-theorem late_appeal (a : Appeal) (h : a.filedDay = a.startDay + 11) : appealRegular a = false := by
-  simp [appealRegular, appealLodgeDays, h]
+theorem late_appeal (C : Cal) (a : Appeal)
+    (h : fimAposNotificacao C a.startDay 10 < a.filedDay) : appealRegular C a = false := by
+  have h' : ¬ a.filedDay ≤ fimAposNotificacao C a.startDay 10 := by omega
+  simp [appealRegular, appealLodgeDays, h']
 
-/-- An early answer brings the decision deadline forward; it can never push it past 25 days after notification. -/
-theorem appeal_decision_bound (n : Nat) (ans : Option Nat) : appealDecisionDeadline n ans ≤ n + 25 := by
-  cases ans <;> simp [appealDecisionDeadline, respondentDays] <;> omega
+/-- After a notification received on Friday 6 March 2026 the first day is Monday 9, and the appeal
+is in time until Wednesday 18, the twelfth day after the notification. -/
+example : fimAposNotificacao pt (Date.toDays ⟨2026, 3, 6⟩) 10 = Date.toDays ⟨2026, 3, 18⟩ ∧
+    Date.toDays ⟨2026, 3, 18⟩ = Date.toDays ⟨2026, 3, 6⟩ + 12 := by
+  decide +kernel
 
-/-- Statutory chain lengths: 31 days without complaint, 37 with one. -/
+/-- An early answer brings the decision deadline forward; it can never push it past 15 days after
+the end of the respondents' 10 days. -/
+theorem appeal_decision_bound (C : Cal) (n : Nat) (ans : Option Nat) :
+    appealDecisionDeadline C n ans ≤ fimAposFacto C (fimAposNotificacao C n 10) 15 := by
+  cases ans with
+  | none => exact Nat.le_refl _
+  | some d =>
+    refine roll_mono C.opn (Nat.add_le_add_right ?_ 15)
+    exact Nat.min_le_right _ _
+
+/-- Sums of the terms: 31 days without complaint, 37 with one. -/
 theorem chain_lengths : maxChainNoComplaint = 31 ∧ maxChainWithComplaint = 37 := by decide
 
 /-! ## Art. 68 — mediator -/
@@ -215,21 +271,27 @@ def mediatorChoiceDays : Nat := 15
 inductive MediatorAppointedBy | parties | tadPresident
   deriving DecidableEq, Repr
 
-/-- Source: Lei 74/2013 [anexo] art. 68 n.º 2 (vigor 1900-01-01). The mediator is the one agreed within 15 days of
-the communication of the list; failing agreement in time, the TAD president designates. -/
-def mediatorAppointment (listCommunicated : Nat) (agreementDay : Option Nat) : MediatorAppointedBy :=
+/-- Source: Lei 74/2013 [anexo] art. 68 n.º 2 and art. 39 (vigor 1900-01-01). The mediator is the
+one agreed within 15 days of the communication of the list; failing agreement in time, the TAD
+president designates. -/
+def mediatorAppointment (C : Cal) (listCommunicated : Nat) (agreementDay : Option Nat) :
+    MediatorAppointedBy :=
   match agreementDay with
-  | some d => if listCommunicated ≤ d ∧ d ≤ listCommunicated + mediatorChoiceDays then .parties else .tadPresident
+  | some d =>
+    if listCommunicated ≤ d ∧ d ≤ fimAposNotificacao C listCommunicated mediatorChoiceDays then
+      .parties
+    else .tadPresident
   | none => .tadPresident
 
 /-- Source: Lei 74/2013 [anexo] art. 68 n.º 3 (vigor 1900-01-01). The chosen or appointed mediator may act only
 after declaring independence and disclosing circumstances that could compromise it. -/
 def mediatorMayAct (independenceDeclared disclosureMade : Bool) : Bool := independenceDeclared && disclosureMade
 
-/-- An agreement reached after the 15th day does not bind: the president designates. -/
-theorem late_agreement_president (t k : Nat) (h : 15 < k) :
-    mediatorAppointment t (some (t + k)) = .tadPresident := by
-  simp [mediatorAppointment, mediatorChoiceDays]; omega
+/-- An agreement reached after the end of the 15 days does not bind: the president designates. -/
+theorem late_agreement_president (C : Cal) (t d : Nat) (h : fimAposNotificacao C t 15 < d) :
+    mediatorAppointment C t (some d) = .tadPresident := by
+  have h' : ¬ d ≤ fimAposNotificacao C t 15 := by omega
+  simp [mediatorAppointment, mediatorChoiceDays, h']
 
 /-! ## Art. 77 — arbitration fee -/
 
@@ -238,9 +300,11 @@ when the party files every pleading electronically, else 100 %. -/
 def feeDue (fee : Cents) (allElectronic : Bool) : Int :=
   if allElectronic then fee * 95 else fee * 100
 
-/-- Source: Lei 74/2013 [anexo] art. 77 n.º 5 (vigor 1900-01-01). The balance of the final account is due within
-10 days of its notification (sent after notification of the decision). -/
-def finalAccountDeadline (accountNotified : Nat) : Nat := accountNotified + 10
+/-- Source: Lei 74/2013 [anexo] art. 77 n.º 5 and art. 39 (vigor 1900-01-01). The balance of the
+final account is due within 10 days of its notification (sent after notification of the
+decision). -/
+def finalAccountDeadline (C : Cal) (accountNotified : Nat) : Nat :=
+  fimAposNotificacao C accountNotified 10
 
 /-- Source: Lei 74/2013 [anexo] art. 77 n.º 5 (vigor 1900-01-01). Amount still owed under the final account: what
 exceeds the fee already paid (nothing if the fee covers it). -/

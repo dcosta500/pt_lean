@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 21/2014 (Lei da investigação clínica), articles 7, 12, 16, 17, 18, 19, 21, 22, 26, 27, 30, 33, 34, 39, 45,
@@ -19,7 +20,8 @@ import Law.Common
   INFARMED's 15-day transmission on early termination for safety (n.º 7).
 * 21 (suspensão ou revogação): who may suspend or revoke, on which grounds, and the seven-day written hearing
   except in urgency.
-* 22 (acontecimentos adversos): 24 hours, five days, seven / two / seven days, eight days after the seven, 15 days.
+* 22 (acontecimentos adversos): 24 hours (one day), five days, seven / two / seven days, eight days
+  after the seven, 15 days.
 * 26 + 27 (autorização de ensaios clínicos): the 30-day period with the two single suspensions, rejection when the
   sponsor does not modify after objections, express authorisation (always / at INFARMED's discretion), the +20 / +50
   day extensions, no period for xenogenic cell therapy, and the ban on germ-line modifications.
@@ -35,12 +37,25 @@ import Law.Common
   of entry into force.
 
 ## Modelling choices and readings
-* Days are day numbers (`Nat`); periods are added continuously. The statute does not say which counting regime
-  applies; 21 n.º 2 says "dias consecutivos". Art. 22 n.º 1 counts in hours. Periods in months / years
-  (19 n.ºs 3 and 5, 39 n.º 3 m), 30 n.º 2) are added on the calendar date (`addYears`); a 29 February start is left
-  as is (the statute gives no rule).
+* General rule, art. 52 (vigor 2015-08-03): «1 - À contagem dos prazos previstos na presente lei são
+  aplicáveis as regras estabelecidas no Código do Procedimento Administrativo. 2 - Sem prejuízo do
+  disposto no número anterior, na contagem dos prazos previstos no artigo 22.º incluem-se os
+  sábados, domingos e feriados.»
+* By DL 4/2015 [anexo] art. 87 the day of the event is not counted (b)), the period is suspended on
+  Saturdays, Sundays and holidays (c)), 24 hours are one day (e)), and an end on a day on which the
+  service is closed moves to the next working day (f)). So every period in days is counted by
+  `cpaEnd`, except those of 22 and the «sete dias consecutivos» of 21 n.º 2 (`fimSeguidos`).
+* Art. 52 n.º 2 changes only the days that count: the ends of 22 n.ºs 5, 6 and 9 (reports to the CEC
+  and the authorities) still move. Those of 22 n.ºs 1 and 2 do not: the investigator writes to the
+  sponsor, not to a service.
+* The months and years of 19 n.ºs 3 and 5 and 39 n.º 3 m) end on the same day of the last month, or
+  on its last day (`Law.Prazos.addMonths`), and that end moves. The 10 years of 30 n.º 2 are a
+  duration, and the 60 days of 56 are the vacatio: neither end moves, and it may be a Sunday or a
+  holiday.
 * A single suspension (17 n.º 1, 26 n.º 3, 33 n.º 6) is modelled as an optional pair (request day, receipt day);
-  "uma única vez" is enforced by the type (at most one pair).
+  "uma única vez" is enforced by the type (at most one pair). The days used before the request are
+  kept, and the others are counted from the receipt (`fimSuspenso`). A request made after the end of
+  the period is not «no decurso do prazo» and suspends nothing.
 * 7 n.º 2 b): "sendo essencial para validar dados..." is read as attached to the second branch ("apenas possa ser
   realizado em menores e comporte benefícios diretos para o grupo"), not to the "relação direta" branch.
 * 7 n.º 3 lets the CEC dispense n.º 1 a)-c) only "nos estudos clínicos sem intervenção"; for interventional studies
@@ -60,8 +75,9 @@ None.
   39 n.º 3 m) from "a conclusão do estudo clínico registado". Both use three years; the start events coincide on the
   usual reading, so no finding.
 * 19 n.º 7 covers trials and device studies only, while n.º 6 also covers cosmetics; this is a scope choice.
-* 22 n.ºs 5 a) + 6: the follow-up on fatal SUSARs is due 15 days after knowledge (`fatal_followup_equals_other_susar`),
-  the same as other SUSARs under n.º 9.
+* 22 n.ºs 5 a) + 6: the eight days of the follow-up on fatal SUSARs run from the end of the seven,
+  so the follow-up is never due before the report on other SUSARs of n.º 9 (15 days), and is due on
+  the same day unless the seven days end on a closed day (`fatal_followup_equals_other_susar`).
 * 33 n.º 4 says "Para efeitos do disposto no número anterior" (n.º 3, the other classes) but then regulates the
   sponsor of class III / implantable / long-term invasive devices and "o pedido de autorização ou a notificação,
   quando aplicável": the reference evidently covers n.ºs 2 and 3 together; procedural only (annex VIII / XV of
@@ -79,9 +95,34 @@ GMO regimes (27 n.º 7) and to DL 145/2009 conditions (33 n.º 1).
 namespace Law.Acts.Lei_21_2014.P007
 
 open Law
+open Law.Prazos (Cal addC_mono_k addMonths cpaEnd cpa_ge_cont pt roll roll_ge roll_mono roll_self)
 
-/-- Same calendar day `k` years later (29 February is not adjusted). -/
-def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
+/-! ## Article 52 — counting of periods -/
+
+/-- Source: Lei 21/2014 [corpo] art. 52 (vigor 2015-08-03). Last day of `dias` consecutive days from
+day `inicio`, for an act before a service: 22 (n.º 2 of art. 52) and 21 n.º 2 (its own words). -/
+def fimSeguidos (C : Cal) (inicio dias : Nat) : Nat := roll C.opn (inicio + dias)
+
+/-- Days that count for the CPA after day `a` and until day `b`. -/
+def uteisEntre (C : Cal) (a b : Nat) : Nat :=
+  ((List.range (b - a)).filter (fun i => C.biz (a + 1 + i))).length
+
+/-- Source: Lei 21/2014 [corpo] art. 52 n.º 1 (vigor 2015-08-03), art. 17 n.º 1, art. 26 n.ºs 3 and
+4, and art. 33 n.ºs 6 and 7. Last day of `dias` days from `inicio` with suspensions (request day,
+receipt day) in chronological order. -/
+def fimSuspenso (C : Cal) (inicio dias : Nat) : List (Nat × Nat) → Nat
+  | [] => cpaEnd C false inicio dias
+  | (pedido, rececao) :: resto =>
+    if pedido ≤ cpaEnd C false inicio dias then
+      fimSuspenso C (max inicio rececao) (dias - uteisEntre C inicio pedido) resto
+    else fimSuspenso C inicio dias resto
+
+/-- Requested on Monday 9 March 2026, five counted days after Monday 2, and received on Friday 20:
+the other 25 days are counted from the 20th. -/
+example : fimSuspenso pt (Date.toDays ⟨2026, 3, 2⟩) 30
+      [(Date.toDays ⟨2026, 3, 9⟩, Date.toDays ⟨2026, 3, 20⟩)] =
+    cpaEnd pt false (Date.toDays ⟨2026, 3, 20⟩) 25 := by
+  decide +kernel
 
 /-! ## Article 7 — minors -/
 
@@ -164,9 +205,10 @@ theorem dispensation_not_for_interventional :
 
 /-! ## Article 12 — financial contract -/
 
-/-- Source: Lei 21/2014 [corpo] art. 12 n.º 1 b) (vigor 1900-01-01). Last day for the centre's decision on the
-financial contract: 15 days from the request of the investigator or sponsor. -/
-def contractDecisionDeadline (requestDay : Nat) : Nat := requestDay + 15
+/-- Source: Lei 21/2014 [corpo] art. 12 n.º 1 b) (vigor 1900-01-01) and art. 52. Last day for the
+centre's decision on the financial contract: 15 days from the request of the investigator or
+sponsor. -/
+def contractDecisionDeadline (C : Cal) (requestDay : Nat) : Nat := cpaEnd C false requestDay 15
 
 /-- Source: Lei 21/2014 [corpo] art. 12 n.º 3 (vigor 1900-01-01). Day from which the financial contract produces
 effects: the notification of the favourable CEC opinion, provided the protocol in the contract was not changed
@@ -227,38 +269,50 @@ def extensible : MedicineType → Bool
 /-- A single suspension: (request day, receipt day). -/
 abbrev Suspension := Option (Nat × Nat)
 
-def suspendedDays : Suspension → Nat
-  | none => 0
-  | some (a, b) => b - a
+/-- Two suspensions in chronological order. -/
+def porOrdem (info objection : Suspension) : List (Nat × Nat) :=
+  match info, objection with
+  | some i, some o => if i.1 ≤ o.1 then [i, o] else [o, i]
+  | i, o => i.toList ++ o.toList
 
-/-- Source: Lei 21/2014 [corpo] art. 16 n.º 1 (vigor 1900-01-01). 30 days for the CEC opinion.
-Source: Lei 21/2014 [corpo] art. 17 n.º 1 (vigor 1900-01-01). One suspension until the complementary information is
-received. Source: Lei 21/2014 [corpo] art. 17 n.º 2 (vigor 1900-01-01). +20 days for gene / somatic cell / GMO
-trials. Source: Lei 21/2014 [corpo] art. 17 n.º 3 (vigor 1900-01-01). +50 days more on consultation of experts.
-Source: Lei 21/2014 [corpo] art. 17 n.º 4 (vigor 1900-01-01). Xenogenic cell therapy: no period (`none`). -/
-def cecOpinionDeadline (submitted : Nat) (m : MedicineType) (s : Suspension) (extend20 experts : Bool) :
-    Option Nat :=
+/-- Source: Lei 21/2014 [corpo] art. 16 n.º 1 (vigor 1900-01-01) and art. 52. 30 days for the CEC
+opinion. Source: Lei 21/2014 [corpo] art. 17 n.º 1 (vigor 1900-01-01). One suspension until the
+complementary information is received. Source: Lei 21/2014 [corpo] art. 17 n.º 2 (vigor 1900-01-01).
++20 days for gene / somatic cell / GMO trials. Source: Lei 21/2014 [corpo] art. 17 n.º 3 (vigor
+1900-01-01). +50 days more on consultation of experts. Source: Lei 21/2014 [corpo] art. 17 n.º 4
+(vigor 1900-01-01). Xenogenic cell therapy: no period (`none`). -/
+def cecOpinionDeadline (C : Cal) (submitted : Nat) (m : MedicineType) (s : Suspension)
+    (extend20 experts : Bool) : Option Nat :=
   if m = .xenogenicCellTherapy then none
   else
     let ext := if extensible m && extend20 then 20 + (if experts then 50 else 0) else 0
-    some (submitted + 30 + suspendedDays s + ext)
+    some (fimSuspenso C submitted (30 + ext) s.toList)
 
-/-- Without suspension, the CEC opinion is due at most 100 days after submission. -/
-theorem cec_opinion_at_most_100 (d : Nat) (m : MedicineType) (e x : Bool) (r : Nat) :
-    cecOpinionDeadline d m none e x = some r → r ≤ d + 100 := by
+theorem cpaEnd_mono_dias (C : Cal) (d : Nat) {j k : Nat} (h : j ≤ k) :
+    cpaEnd C false d j ≤ cpaEnd C false d k := by
+  simp only [cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact roll_mono _ (addC_mono_k _ _ h)
+
+/-- Without suspension, the CEC opinion is due at most 100 counted days after submission. -/
+theorem cec_opinion_at_most_100 (C : Cal) (d : Nat) (m : MedicineType) (e x : Bool) (r : Nat) :
+    cecOpinionDeadline C d m none e x = some r → r ≤ cpaEnd C false d 100 := by
   unfold cecOpinionDeadline
   split
   · simp
-  · intro h; simp only [Option.some.injEq] at h; subst h
-    simp only [suspendedDays]; split <;> (try split) <;> omega
+  · intro h
+    simp only [Option.some.injEq, Option.toList_none, fimSuspenso] at h
+    subst h
+    apply cpaEnd_mono_dias
+    split <;> (try split) <;> omega
 
 /-- Ordinary medicines get no extension even if the CEC consults experts. -/
-theorem ordinary_no_extension (d : Nat) (e x : Bool) :
-    cecOpinionDeadline d .ordinary none e x = some (d + 30) := by
-  simp [cecOpinionDeadline, extensible, suspendedDays]
+theorem ordinary_no_extension (C : Cal) (d : Nat) (e x : Bool) :
+    cecOpinionDeadline C d .ordinary none e x = some (cpaEnd C false d 30) := by
+  simp [cecOpinionDeadline, extensible, fimSuspenso]
 
-/-- Source: Lei 21/2014 [corpo] art. 16 n.º 9 (vigor 1900-01-01). The CNPD pronounces within 30 days. -/
-def cnpdDeadline (requestDay : Nat) : Nat := requestDay + 30
+/-- Source: Lei 21/2014 [corpo] art. 16 n.º 9 (vigor 1900-01-01) and art. 52. The CNPD pronounces
+within 30 days. -/
+def cnpdDeadline (C : Cal) (requestDay : Nat) : Nat := cpaEnd C false requestDay 30
 
 /-! ## Article 18 — protocol amendments -/
 
@@ -274,9 +328,10 @@ not alter the assessed conditions, outside the excepted cases. Source: Lei 21/20
 def needsCECOpinion (a : Amendment) : Bool :=
   a.altersAssessedConditions || a.safetyImpact || a.changesInterpretation
 
-/-- Source: Lei 21/2014 [corpo] art. 18 n.º 3 (vigor 1900-01-01). 20 days from the request, suspended once under
-art. 17 n.º 1 (which names art. 18 n.º 3). -/
-def amendmentOpinionDeadline (requestDay : Nat) (s : Suspension) : Nat := requestDay + 20 + suspendedDays s
+/-- Source: Lei 21/2014 [corpo] art. 18 n.º 3 (vigor 1900-01-01) and art. 52. 20 days from the
+request, suspended once under art. 17 n.º 1 (which names art. 18 n.º 3). -/
+def amendmentOpinionDeadline (C : Cal) (requestDay : Nat) (s : Suspension) : Nat :=
+  fimSuspenso C requestDay 20 s.toList
 
 /-- Studies where INFARMED is involved: trials, interventional device and cosmetic studies. -/
 def infarmedRegulated : StudyKind → Bool
@@ -309,34 +364,42 @@ theorem nonregulated_ignores_objections (n o a : Bool) :
 
 /-! ## Article 19 — end of study -/
 
-/-- Source: Lei 21/2014 [corpo] art. 19 n.º 1 (vigor 2015-08-03). 90 days from the end of the last participant's
-participation. Source: Lei 21/2014 [corpo] art. 19 n.º 6 b) (vigor 2015-08-03). 15 days if a trial, device or
-cosmetic interventional study ended early. -/
-def endNotificationDeadline (k : StudyKind) (lastParticipantEnd : Nat) (early : Bool) : Nat :=
-  lastParticipantEnd + (if infarmedRegulated k && early then 15 else 90)
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 1 and art. 52 (vigor 2015-08-03). 90 days from the end
+of the last participant's participation. Source: Lei 21/2014 [corpo] art. 19 n.º 6 b) (vigor
+2015-08-03). 15 days if a trial, device or cosmetic interventional study ended early. -/
+def endNotificationDeadline (C : Cal) (k : StudyKind) (lastParticipantEnd : Nat) (early : Bool) :
+    Nat :=
+  cpaEnd C false lastParticipantEnd (if infarmedRegulated k && early then 15 else 90)
 
 /-- Early termination shortens the period only in INFARMED-regulated studies. -/
-theorem early_end_other_still_90 (d : Nat) :
-    endNotificationDeadline .nonInterventional d true = d + 90 := rfl
+theorem early_end_other_still_90 (C : Cal) (d : Nat) :
+    endNotificationDeadline C .nonInterventional d true = cpaEnd C false d 90 := by
+  simp [endNotificationDeadline, infarmedRegulated]
 
-/-- Source: Lei 21/2014 [corpo] art. 19 n.º 3 (vigor 2015-08-03). Final report, design, instruments and metadata:
-12 months after the end of the last participant's participation. -/
-def finalReportDeadline (lastParticipantEnd : Date) : Date := addYears lastParticipantEnd 1
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 3 and art. 52 (vigor 2015-08-03). Final report, design,
+instruments and metadata: 12 months after the end of the last participant's participation. -/
+def finalReportDeadline (C : Cal) (lastParticipantEnd : Date) : Nat :=
+  roll C.opn (addMonths lastParticipantEnd 12).toDays
 
-/-- Source: Lei 21/2014 [corpo] art. 19 n.º 4 (vigor 2015-08-03). Publications and presentations: 30 days after
-divulgation. -/
-def publicationDeadline (divulgation : Nat) : Nat := divulgation + 30
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 4 and art. 52 (vigor 2015-08-03). Publications and
+presentations: 30 days after divulgation. -/
+def publicationDeadline (C : Cal) (divulgation : Nat) : Nat := cpaEnd C false divulgation 30
 
-/-- Source: Lei 21/2014 [corpo] art. 19 n.º 5 (vigor 2015-08-03). Publicly funded studies: public database version
-within three years after the end of the last participant's participation (`none` = no obligation). -/
-def publicDatabaseDeadline (publiclyFunded : Bool) (lastParticipantEnd : Date) : Option Date :=
-  if publiclyFunded then some (addYears lastParticipantEnd 3) else none
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 5 and art. 52 (vigor 2015-08-03). Publicly funded
+studies: public database version within three years after the end of the last participant's
+participation (`none` = no obligation). -/
+def publicDatabaseDeadline (C : Cal) (publiclyFunded : Bool) (lastParticipantEnd : Date) :
+    Option Nat :=
+  if publiclyFunded then some (roll C.opn (addMonths lastParticipantEnd 36).toDays) else none
 
-/-- Source: Lei 21/2014 [corpo] art. 19 n.º 7 (vigor 2015-08-03). INFARMED transmits an early termination for
-safety reasons within 15 days, for trials and interventional device studies only. -/
-def infarmedSafetyTransmissionDeadline (k : StudyKind) (earlyForSafety : Bool) (notified : Nat) : Option Nat :=
+/-- Source: Lei 21/2014 [corpo] art. 19 n.º 7 and art. 52 (vigor 2015-08-03). INFARMED transmits an
+early termination for safety reasons within 15 days, for trials and interventional device studies
+only. -/
+def infarmedSafetyTransmissionDeadline (C : Cal) (k : StudyKind) (earlyForSafety : Bool)
+    (notified : Nat) : Option Nat :=
   match k with
-  | .clinicalTrial | .deviceInterventional => if earlyForSafety then some (notified + 15) else none
+  | .clinicalTrial | .deviceInterventional =>
+    if earlyForSafety then some (cpaEnd C false notified 15) else none
   | _ => none
 
 /-! ## Article 21 — suspension or revocation -/
@@ -355,20 +418,21 @@ def maySuspend (who : Authority) (k : StudyKind) (conditionsCeased safetyDoubts 
     | .INFARMED => infarmedRegulated k
     | .CEC => k != .nonInterventional
 
-/-- Source: Lei 21/2014 [corpo] art. 21 n.º 2 (vigor 1900-01-01). Earliest day of the decision: except in urgency,
-after the sponsor's seven consecutive days of written hearing. -/
-def earliestSuspensionDecision (urgent : Bool) (hearingNotified : Nat) : Nat :=
-  if urgent then hearingNotified else hearingNotified + 7
+/-- Source: Lei 21/2014 [corpo] art. 21 n.º 2 (vigor 1900-01-01) and art. 52. Earliest day of the
+decision: except in urgency, after the sponsor's seven consecutive days of written hearing. -/
+def earliestSuspensionDecision (C : Cal) (urgent : Bool) (hearingNotified : Nat) : Nat :=
+  if urgent then hearingNotified else fimSeguidos C hearingNotified 7
 
 /-! ## Article 22 — adverse events -/
 
-/-- Source: Lei 21/2014 [corpo] art. 22 n.º 1 (vigor 2015-08-03). Investigator to sponsor: serious adverse events
-within 24 hours (deadline in hours), unless the protocol or brochure exempts them from immediate notification. -/
-def saeNotificationDeadlineHours (exemptByProtocol : Bool) (knowledgeHour : Nat) : Option Nat :=
-  if exemptByProtocol then none else some (knowledgeHour + 24)
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 1 and art. 52 (vigor 2015-08-03). Investigator to
+sponsor: serious adverse events within 24 hours, that is one day (DL 4/2015 [anexo] art. 87 e)), of
+any kind, unless the protocol or brochure exempts them from immediate notification. -/
+def saeNotificationDeadline (exemptByProtocol : Bool) (knowledgeDay : Nat) : Option Nat :=
+  if exemptByProtocol then none else some (knowledgeDay + 1)
 
-/-- Source: Lei 21/2014 [corpo] art. 22 n.º 2 (vigor 2015-08-03). Detailed written report within five days of
-the notification. -/
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 2 and art. 52 n.º 2 (vigor 2015-08-03). Detailed written
+report within five days of the notification. -/
 def saeReportDeadline (notificationDay : Nat) : Nat := notificationDay + 5
 
 inductive SponsorReport
@@ -378,49 +442,66 @@ inductive SponsorReport
   | otherSUSAR              -- n.º 9
   deriving Repr, DecidableEq
 
-/-- Source: Lei 21/2014 [corpo] art. 22 n.º 5 (vigor 2015-08-03). Sponsor deadlines from knowledge: 7 days
-(medicines, fatal SUSARs), 2 days (serious device events), 7 days (other notifiable events).
-Source: Lei 21/2014 [corpo] art. 22 n.º 9 (vigor 2015-08-03). Other SUSARs: 15 days. -/
-def sponsorDeadline (r : SponsorReport) (knowledge : Nat) : Nat :=
-  knowledge + match r with
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 5 and art. 52 n.º 2 (vigor 2015-08-03). Sponsor
+deadlines from knowledge: 7 days (medicines, fatal SUSARs), 2 days (serious device events), 7 days
+(other notifiable events). Source: Lei 21/2014 [corpo] art. 22 n.º 9 (vigor 2015-08-03). Other
+SUSARs: 15 days. -/
+def sponsorDeadline (C : Cal) (r : SponsorReport) (knowledge : Nat) : Nat :=
+  fimSeguidos C knowledge <| match r with
     | .fatalSUSARMedicine => 7
     | .seriousDeviceEvent => 2
     | .otherNotifiable => 7
     | .otherSUSAR => 15
 
-/-- Source: Lei 21/2014 [corpo] art. 22 n.º 6 (vigor 2015-08-03). Relevant follow-up information on n.º 5 a)
-reports: eight days counted from the end of the seven-day period. -/
-def fatalFollowupDeadline (knowledge : Nat) : Nat := sponsorDeadline .fatalSUSARMedicine knowledge + 8
+/-- Source: Lei 21/2014 [corpo] art. 22 n.º 6 and art. 52 n.º 2 (vigor 2015-08-03). Relevant
+follow-up information on n.º 5 a) reports: eight days counted from the end of the seven-day
+period. -/
+def fatalFollowupDeadline (C : Cal) (knowledge : Nat) : Nat :=
+  fimSeguidos C (sponsorDeadline C .fatalSUSARMedicine knowledge) 8
 
-theorem fatal_followup_equals_other_susar (k : Nat) :
-    fatalFollowupDeadline k = sponsorDeadline .otherSUSAR k := by
-  simp [fatalFollowupDeadline, sponsorDeadline]
+theorem fatal_followup_not_before_other_susar (C : Cal) (k : Nat) :
+    sponsorDeadline C .otherSUSAR k ≤ fatalFollowupDeadline C k := by
+  have h := roll_ge C.opn (k + 7)
+  simp only [fatalFollowupDeadline, sponsorDeadline, fimSeguidos]
+  exact roll_mono _ (by omega)
+
+/-- The two end together when the service is open on the seventh day. -/
+theorem fatal_followup_equals_other_susar (C : Cal) (k : Nat) (h : C.opn (k + 7) = true) :
+    fatalFollowupDeadline C k = sponsorDeadline C .otherSUSAR k := by
+  simp only [fatalFollowupDeadline, sponsorDeadline, fimSeguidos, roll_self _ _ h]
+
+/-- Otherwise they may not: known on Saturday 7 March 2026, the seven days end on Monday 16, the
+follow-up is due on Tuesday 24 and the report on another SUSAR on Monday 23. -/
+example : fatalFollowupDeadline pt (Date.toDays ⟨2026, 3, 7⟩) = Date.toDays ⟨2026, 3, 24⟩ ∧
+    sponsorDeadline pt .otherSUSAR (Date.toDays ⟨2026, 3, 7⟩) = Date.toDays ⟨2026, 3, 23⟩ := by
+  decide +kernel
 
 /-- The device deadline is the shortest of the sponsor deadlines. -/
-theorem device_deadline_shortest (r : SponsorReport) (k : Nat) :
-    sponsorDeadline .seriousDeviceEvent k ≤ sponsorDeadline r k := by
-  cases r <;> simp [sponsorDeadline]
+theorem device_deadline_shortest (C : Cal) (r : SponsorReport) (k : Nat) :
+    sponsorDeadline C .seriousDeviceEvent k ≤ sponsorDeadline C r k := by
+  cases r <;> simp only [sponsorDeadline, fimSeguidos] <;> exact roll_mono _ (by omega)
 
 /-! ## Articles 26 and 27 — authorisation of clinical trials -/
 
-/-- Source: Lei 21/2014 [corpo] art. 26 n.º 2 (vigor 1900-01-01). INFARMED decides within 30 days.
-Source: Lei 21/2014 [corpo] art. 26 n.º 3 (vigor 1900-01-01). One suspension for complementary information.
-Source: Lei 21/2014 [corpo] art. 26 n.º 4 (vigor 1900-01-01). One suspension from objections to the modification.
-Source: Lei 21/2014 [corpo] art. 27 n.º 3 (vigor 1900-01-01). +20 days for gene / somatic cell / GMO medicines.
-Source: Lei 21/2014 [corpo] art. 27 n.º 4 (vigor 1900-01-01). +50 days more on consultation of experts.
-Source: Lei 21/2014 [corpo] art. 27 n.º 5 (vigor 1900-01-01). Xenogenic cell therapy: no period. -/
-def trialAuthDeadline (submitted : Nat) (m : MedicineType) (info objection : Suspension) (extend20 experts : Bool) :
-    Option Nat :=
+/-- Source: Lei 21/2014 [corpo] art. 26 n.º 2 (vigor 1900-01-01) and art. 52. INFARMED decides
+within 30 days. Source: Lei 21/2014 [corpo] art. 26 n.º 3 (vigor 1900-01-01). One suspension for
+complementary information. Source: Lei 21/2014 [corpo] art. 26 n.º 4 (vigor 1900-01-01). One
+suspension from objections to the modification. Source: Lei 21/2014 [corpo] art. 27 n.º 3 (vigor
+1900-01-01). +20 days for gene / somatic cell / GMO medicines. Source: Lei 21/2014 [corpo] art. 27
+n.º 4 (vigor 1900-01-01). +50 days more on consultation of experts. Source: Lei 21/2014 [corpo] art.
+27 n.º 5 (vigor 1900-01-01). Xenogenic cell therapy: no period. -/
+def trialAuthDeadline (C : Cal) (submitted : Nat) (m : MedicineType) (info objection : Suspension)
+    (extend20 experts : Bool) : Option Nat :=
   if m = .xenogenicCellTherapy then none
   else
     let ext := if extensible m && extend20 then 20 + (if experts then 50 else 0) else 0
-    some (submitted + 30 + suspendedDays info + suspendedDays objection + ext)
+    some (fimSuspenso C submitted (30 + ext) (porOrdem info objection))
 
 /-- INFARMED's authorisation period and the CEC opinion period run in parallel with identical length when there is
 no objection suspension. -/
-theorem auth_and_opinion_same_length (d : Nat) (m : MedicineType) (s : Suspension) (e x : Bool) :
-    trialAuthDeadline d m s none e x = cecOpinionDeadline d m s e x := by
-  simp [trialAuthDeadline, cecOpinionDeadline, suspendedDays]
+theorem auth_and_opinion_same_length (C : Cal) (d : Nat) (m : MedicineType) (s : Suspension)
+    (e x : Bool) : trialAuthDeadline C d m s none e x = cecOpinionDeadline C d m s e x := by
+  cases s <;> simp [trialAuthDeadline, cecOpinionDeadline, porOrdem]
 
 inductive AuthDecision
   | rejected
@@ -448,7 +529,7 @@ def germlineBanBlocks (m : MedicineType) (mayModifyGermline : Bool) : Bool :=
 /-! ## Article 30 — qualified pharmacist -/
 
 /-- Source: Lei 21/2014 [corpo] art. 30 n.º 2 (vigor 1900-01-01). The register is kept available for 10 years. -/
-def registerRetentionUntil (from_ : Date) : Date := addYears from_ 10
+def registerRetentionUntil (from_ : Date) : Date := addMonths from_ 120
 
 /-- Source: Lei 21/2014 [corpo] art. 30 n.º 3 (vigor 1900-01-01). Investigational medicines from another EU member
 State escape further control when n.º 1 a), b) or c) is met and batch-release certificates signed by the qualified
@@ -471,32 +552,35 @@ def deviceNeedsAuthorisation (c : DeviceClass) (implantable invasiveLongTerm : B
 theorem classI_never_authorised (inv : Bool) : deviceNeedsAuthorisation .I false inv = false := by
   cases inv <;> rfl
 
-/-- Source: Lei 21/2014 [corpo] art. 33 n.º 5 (vigor 1900-01-01). INFARMED decides within 30 days.
-Source: Lei 21/2014 [corpo] art. 33 n.º 6 (vigor 1900-01-01). One suspension for complementary information.
-Source: Lei 21/2014 [corpo] art. 33 n.º 7 (vigor 1900-01-01). One suspension pending the modification after
-objections. -/
-def deviceAuthDeadline (submitted : Nat) (info objection : Suspension) : Nat :=
-  submitted + 30 + suspendedDays info + suspendedDays objection
+/-- Source: Lei 21/2014 [corpo] art. 33 n.º 5 (vigor 1900-01-01) and art. 52. INFARMED decides
+within 30 days. Source: Lei 21/2014 [corpo] art. 33 n.º 6 (vigor 1900-01-01). One suspension for
+complementary information. Source: Lei 21/2014 [corpo] art. 33 n.º 7 (vigor 1900-01-01). One
+suspension pending the modification after objections. -/
+def deviceAuthDeadline (C : Cal) (submitted : Nat) (info objection : Suspension) : Nat :=
+  fimSuspenso C submitted 30 (porOrdem info objection)
 
-theorem device_same_as_ordinary_trial (d : Nat) (i o : Suspension) (e x : Bool) :
-    trialAuthDeadline d .ordinary i o e x = some (deviceAuthDeadline d i o) := by
+theorem device_same_as_ordinary_trial (C : Cal) (d : Nat) (i o : Suspension) (e x : Bool) :
+    trialAuthDeadline C d .ordinary i o e x = some (deviceAuthDeadline C d i o) := by
   simp [trialAuthDeadline, deviceAuthDeadline, extensible]
 
 /-! ## Article 34 — cosmetics -/
 
 /-- Source: Lei 21/2014 [corpo] art. 34 n.º 1 (vigor 1900-01-01). Prior notification to INFARMED by the sponsor.
-Source: Lei 21/2014 [corpo] art. 34 n.º 3 (vigor 1900-01-01). The study may start 30 days after the notification,
-unless INFARMED notifies a reasoned unfavourable decision within that period. -/
-def cosmeticMayStart (notified : Nat) (unfavourableNotified : Option Nat) (day : Nat) : Bool :=
-  day ≥ notified + 30 &&
+Source: Lei 21/2014 [corpo] art. 34 n.º 3 (vigor 1900-01-01) and art. 52. The study may start 30
+days after the notification, unless INFARMED notifies a reasoned unfavourable decision within that
+period. -/
+def cosmeticMayStart (C : Cal) (notified : Nat) (unfavourableNotified : Option Nat) (day : Nat) :
+    Bool :=
+  decide (cpaEnd C false notified 30 ≤ day) &&
     match unfavourableNotified with
-    | some u => !(u ≤ notified + 30)
+    | some u => decide (cpaEnd C false notified 30 < u)
     | none => true
 
 /-- A decision notified after the 30 days does not block the start under art. 34 (only art. 21 can then act). -/
-theorem late_unfavourable_does_not_block (n : Nat) :
-    cosmeticMayStart n (some (n + 31)) (n + 30) = true := by
-  simp [cosmeticMayStart]
+theorem late_unfavourable_does_not_block (C : Cal) (n u day : Nat)
+    (hu : cpaEnd C false n 30 < u) (hd : cpaEnd C false n 30 ≤ day) :
+    cosmeticMayStart C n (some u) day = true := by
+  simp [cosmeticMayStart, hu, hd]
 
 /-! ## Article 39 — RNEC -/
 
@@ -507,16 +591,18 @@ def registrationTimely (k : StudyKind) (registered request : Nat) : Bool :=
   | .clinicalTrial | .deviceInterventional => registered ≤ request
   | _ => true
 
-/-- Source: Lei 21/2014 [corpo] art. 39 n.º 7 (vigor 2015-08-03). Publications, presentations and reports placed in
-the RNEC within 30 days after divulgation. -/
-def rnecPublicationDeadline (divulgation : Nat) : Nat := divulgation + 30
+/-- Source: Lei 21/2014 [corpo] art. 39 n.º 7 and art. 52 (vigor 2015-08-03). Publications,
+presentations and reports placed in the RNEC within 30 days after divulgation. -/
+def rnecPublicationDeadline (C : Cal) (divulgation : Nat) : Nat := cpaEnd C false divulgation 30
 
-theorem rnec_publication_matches_art19 (d : Nat) : rnecPublicationDeadline d = publicationDeadline d := rfl
+theorem rnec_publication_matches_art19 (C : Cal) (d : Nat) :
+    rnecPublicationDeadline C d = publicationDeadline C d := rfl
 
-/-- Source: Lei 21/2014 [corpo] art. 39 n.º 3 m) (vigor 2015-08-03). Publicly funded studies: public database within
-three years after the conclusion of the registered study. -/
-def rnecPublicDatabaseDeadline (publiclyFunded : Bool) (studyConclusion : Date) : Option Date :=
-  if publiclyFunded then some (addYears studyConclusion 3) else none
+/-- Source: Lei 21/2014 [corpo] art. 39 n.º 3 m) and art. 52 (vigor 2015-08-03). Publicly funded
+studies: public database within three years after the conclusion of the registered study. -/
+def rnecPublicDatabaseDeadline (C : Cal) (publiclyFunded : Bool) (studyConclusion : Date) :
+    Option Nat :=
+  if publiclyFunded then some (roll C.opn (addMonths studyConclusion 36).toDays) else none
 
 /-! ## Article 45 — contraordenações -/
 
@@ -569,11 +655,17 @@ def publication : Date := ⟨2014, 4, 16⟩
 continuously from the publication day). -/
 def entryIntoForce : Date := publication.addDays 60
 
-/-- Source: Lei 21/2014 [corpo] art. 55 (vigor 1900-01-01). The regulation is approved within 120 days from entry
-into force. -/
-def regulationDeadline : Date := entryIntoForce.addDays 120
+/-- Source: Lei 21/2014 [corpo] art. 55 (vigor 1900-01-01) and art. 52. The regulation is approved
+within 120 days from entry into force. -/
+def regulationDeadline (C : Cal) : Nat := cpaEnd C false entryIntoForce.toDays 120
 
 example : entryIntoForce = ⟨2014, 6, 15⟩ := by decide +kernel
-example : regulationDeadline = ⟨2014, 10, 13⟩ := by decide +kernel
+
+/-- 13 October 2014 is the end in consecutive days. With the days of the CPA it is never earlier,
+and the exact date depends on the holidays of 2014. -/
+theorem regulation_not_before_13_october (C : Cal) :
+    Date.toDays ⟨2014, 10, 13⟩ ≤ regulationDeadline C := by
+  have e : entryIntoForce.toDays + 120 = Date.toDays ⟨2014, 10, 13⟩ := by decide +kernel
+  exact e ▸ cpa_ge_cont C entryIntoForce.toDays 120
 
 end Law.Acts.Lei_21_2014.P007
