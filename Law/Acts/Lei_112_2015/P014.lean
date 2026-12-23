@@ -15,7 +15,10 @@ professional organisations).
 Triaged: none.
 
 ## Modelling choices and readings
-* Calendar-day periods: an act is on time when `act.toDays ≤ trigger.toDays + k` (trigger day not counted).
+* Calendar-day periods: an act is on time when `act.toDays ≤ trigger.toDays + k` (trigger day not
+  counted). `pactDeliveredOnTime` and `defenceOnTime` also refuse an act dated before the trigger,
+  because their articles count «a contar da data» of it. Arts. 64 n.ºs 1 g) and 2 and 101 n.º 3 only
+  say «no prazo de», so an earlier act is on time there.
   Year periods use `addYears` (same day `n` years later, 29 February clamped to 28).
 * Art. 62 n.º 2: grades on the 0–20 scale, here in tenths of a valor. "Superior a 8 valores" in the written
   test (strict), oral ≥ 10 and "no conjunto das duas provas perfaçam no mínimo igual média" read as
@@ -42,23 +45,20 @@ Triaged: none.
   of the sanction).
 * Art. 102-A: votes counted as integers; "maioritariamente" = strictly more than half.
 
-## FINDINGS
+## Findings
 * `suspension_two_years_unavailable` (art. 79 n.º 4): band b) is "superior a seis meses e inferior a dois
   anos" and band c) "superior a dois anos e até 10 anos"; a suspension of exactly two years fits no band,
   although n.º 1 d) allows any suspension "até 10 anos". Every other whole-month duration 1–120 has
   exactly one band (`suspension_band_unique`, `suspension_band_total_except_24`). Depends on reading
   "superior"/"inferior" strictly (the ordinary meaning, the same words "até" being used for inclusive limits).
 * `cumulative_payer_ineligible`, `alternative_suspended_exempt_eligible` (art. 65 n.º 1 with art. 69
-  a)): depends on the reading. N.º 1 gives full exercise of rights to the members who «a) Beneficiem
-  do regime de isenção de quotas; b) Não se encontrem em situação de suspensão», and does not say
-  how the two combine:
-  - cumulative: a member who pays the quotas is not in full exercise and is ineligible for every
-    organ (art. 69 a));
-  - alternative: a suspended member who is exempt from quotas is in full exercise and eligible, and
-    suspension is itself a ground of exemption (art. 63 g));
-  - corrective: b) is the condition and a) only makes clear that exempt members keep their rights;
-    neither effect arises.
-  The 2015 text (annex I of the same act) already had the same n.º 1.
+  a)): n.º 1 gives full exercise of rights to the members who «a) Beneficiem do regime de isenção de
+  quotas; b) Não se encontrem em situação de suspensão». The list leaves out whoever pays the quotas
+  and does not say how the two alíneas combine. Only this defect of the list is claimed. That a
+  member who pays is ineligible (cumulative) is not: by n.º 2 only «O não pagamento de contribuições
+  por um período superior a três meses» bars a member. Nor is it claimed that a suspended member who
+  is exempt is eligible (alternative; suspension is itself a ground of exemption, art. 63 g)). The
+  2015 text (annex I of the same act) already had the same n.º 1.
 
 ## Other theorems (no findings)
 * `exam_written_below_ten_needs_compensation`, `exam_minimum_written` (art. 62).
@@ -123,7 +123,7 @@ def companyActLawful (authorisedByConselhoDiretivo : Bool) : Bool := authorisedB
 /-- Source: Lei 112/2015 [anexo2] art. 64 n.º 1 i) (vigor 2024-03-01). The updated articles of association
 are delivered to the conselho diretivo within 30 days of the constitution or amendment. -/
 def pactDeliveredOnTime (constitutionOrAmendment delivery : Date) : Prop :=
-  withinDays constitutionOrAmendment delivery 30
+  constitutionOrAmendment.toDays ≤ delivery.toDays ∧ withinDays constitutionOrAmendment delivery 30
 
 /-- Source: Lei 112/2015 [anexo2] art. 64 n.º 2 (vigor 2024-03-01). After the treasurer's registered-letter
 notice, the contribution is paid within 15 days. -/
@@ -239,10 +239,15 @@ def eligible (fullExercise : Bool) (dolusSanctionWithin2y : Option Sanction) (in
    | none => true) &&
   !inSectorAssociationBody
 
+/-- Finding, in the list of art. 65 n.º 1 only: with a) and b) cumulative, a member who pays the
+quotas would be ineligible. It is not the effect of the law, since n.º 2 bars only whoever does not
+pay. -/
 theorem cumulative_payer_ineligible (s : Option Sanction) (c : Bool) :
     eligible (fullExerciseCumulative false false) s c = false := by
   simp [eligible, fullExerciseCumulative]
 
+/-- With a) and b) alternative, a suspended member who is exempt from quotas would be eligible. Like
+the cumulative reading, it shows that the list does not say how its alíneas combine. -/
 theorem alternative_suspended_exempt_eligible :
     fullExerciseAlternative true true = true ∧ eligible (fullExerciseAlternative true true) none false = true := by
   decide
@@ -347,7 +352,8 @@ theorem sanction_prescription_monotone :
 
 /-- Source: Lei 112/2015 [anexo2] art. 85 n.º 2 (vigor 1900-01-01). The defence is filed within 20 days of
 notification of the accusation. -/
-def defenceOnTime (notification filing : Date) : Prop := withinDays notification filing 20
+def defenceOnTime (notification filing : Date) : Prop :=
+  notification.toDays ≤ filing.toDays ∧ withinDays notification filing 20
 
 /-- Source: Lei 112/2015 [anexo2] art. 85 n.º 5 (vigor 1900-01-01). At most 3 witnesses per fact and 10 in total. -/
 def witnessesAdmissible (perFact : List Nat) : Prop :=

@@ -39,12 +39,12 @@ checks), 79 (dipped beam).
   16.º", which only concerns tyres up to 240 km/h. The rule meant is article 15 n.º 3.
 * `art24_remissoes_trocadas`: article 24 n.º 2 cites "alínea o) do n.º 2 do artigo 5.º" and "alínea n) do artigo 18.º",
   which are the rim coefficient x and the pointer to the annex IV example. The data it needs are in p) and m).
-* `art50_amostraD_de_outro_tipo`: depends on the reading. Article 50 n.º 1 takes sample C from «dois
-  dispositivos» and sample D from «duas lâmpadas avisadoras especiais».
-  - literal: for any other type of device, sample D contains none of the devices under control;
-  - the lamps are a drafting slip for «dispositivos» (`Leitura50.doTipoControlado`): article 46 n.º
-    1 selects «quatro dispositivos ao acaso», and articles 47 to 49 and 50 n.ºs 2 and 3 speak only
-    of «dispositivos». Only the wording is wrong, and sample D is of the controlled type.
+* `art50_amostraD_literal`: article 50 n.º 1 takes sample C from «dois dispositivos» and sample D
+  from «duas lâmpadas avisadoras especiais». The words are wrong: such lamps are not what is
+  controlled in any other number of these articles, which speak of «dispositivos» (46 to 49, and 50
+  n.ºs 2 and 3). Only this is claimed. That sample D holds none of the devices under control is not:
+  the control is of the «quatro dispositivos ao acaso» of article 46 n.º 1, and sample D is of the
+  controlled type (`Leitura50.doTipoControlado`).
 
 ## Observations (not counted as findings)
 * `pneuZ_sem_parentesis`: a tyre lettered Z and rated between 241 and 270 km/h has no bracketed marking and no second test.
@@ -790,10 +790,10 @@ annex LXXVII; challenged, with the manufacturer asked to align production, if th
 def resultado50 (desviosDoN71 desviosDoN72 : Bool) : Conformidade :=
   if desviosDoN71 then .naoContestada else if desviosDoN72 then .contestadaComAlinhamento else .semRegraNoArtigo
 
-/-- Finding that depends on the reading. Read literally, when the controlled type is anything but a
-special warning lamp, sample D holds no device of that type. No such effect if the lamps are a slip
-for «dispositivos», the word of articles 46 to 49. -/
-theorem art50_amostraD_de_outro_tipo (n : Nat) (C D : List TipoDispositivo) (s : Bool) (t u : Date)
+/-- Finding, in the words only. Read as printed, when the controlled type is anything but a special
+warning lamp, sample D holds no device of that type. It shows that «lâmpadas avisadoras especiais»
+is a slip for «dispositivos», the word of articles 46 to 49, and not what is sampled. -/
+theorem art50_amostraD_literal (n : Nat) (C D : List TipoDispositivo) (s : Bool) (t u : Date)
     (h : novaAmostragemOK .literal (.outro n) C D s t u) : D.length = 2 ∧ ∀ d ∈ D, d ≠ .outro n := by
   obtain ⟨_, _, h1, h2, _⟩ := h
   refine ⟨h1, fun d hd e => ?_⟩

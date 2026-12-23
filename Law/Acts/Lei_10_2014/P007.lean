@@ -36,14 +36,13 @@ import Law.Common
 * Judgment facts (justified urgency, "motivo justificado" elements, grounds of refusal, idoneidade) are `Bool` inputs.
 
 ## Findings
-* Art. 35 n.º 12 c)/d): depends on the reading. c) applies «Em caso de aceitação pela maioria
-  simples das entidades consultadas» and d) «Em caso de recusa da proposta pela maioria simples das
-  entidades consultadas». Silence counts as acceptance (b)), so every entity is on one side, and an
-  even number of them can split evenly.
-  - c) and d) are the only cases: on a tie neither applies, and the statute gives no rule
-    (`art35_tie_no_branch`).
-  - Without a majority for acceptance the proposal is not accepted, and the president decides, as in
-    d). No defect. No theorem encodes this reading.
+* Art. 35 n.º 12 c)/d): c) applies «Em caso de aceitação pela maioria simples das entidades
+  consultadas» and d) «Em caso de recusa da proposta pela maioria simples das entidades
+  consultadas». Silence counts as acceptance (b)), so an even number of entities can split evenly,
+  and a tie is in neither (`art35_tie_no_branch`). Only this gap between c) and d) is claimed. That
+  the statute gives no answer is not: without a majority for acceptance there is no invitation, and
+  the procedure, which «é adotado», can only end in the decision of the president, who decides even
+  against a majority.
 
 ## Notes (not findings)
 * Decreto art. 8: the one-year revision deadline has no consequence attached; a late revision still triggers the
@@ -343,7 +342,7 @@ def art35OrdinaryOk (meetingsInYear : Nat) : Bool := decide (2 ≤ meetingsInYea
 def art35ExtraordinaryOk (presidentInitiative boardPresidentRequest : Bool) (requesters members : Nat) : Bool :=
   presidentInitiative || boardPresidentRequest || decide (3 * requesters ≥ members)
 
-/-- Outcome of the art. 35 n.º 12 procedure. -/
+/-- Outcome of the art. 35 n.º 12 procedure. `noRule`: neither c) nor d) names the case. -/
 inductive RepOutcome | invite | presidentDecides | noRule
   deriving DecidableEq, Repr
 
@@ -358,9 +357,9 @@ def art35Procedure (consulted refusing : Nat) : RepOutcome :=
 /-- Source: Lei 10/2014 [anexo] art. 35 n.º 12 b) (vigor 1900-01-01). Time to answer: 30 working days. -/
 def art35AnswerWorkingDays : Nat := 30
 
-/-- Finding that depends on the reading: with an even number of entities split evenly neither c) nor
-d) applies to the letter. If the president decides whenever there is no majority for acceptance,
-there is no defect. -/
+/-- Finding, in the words of c) and d) only: with an even number of entities split evenly neither
+applies. `noRule` says that no alínea names the tie; the president decides, as there is no majority
+for acceptance. -/
 theorem art35_tie_no_branch (k : Nat) : art35Procedure (2 * k) k = .noRule := by
   simp [art35Procedure]; omega
 

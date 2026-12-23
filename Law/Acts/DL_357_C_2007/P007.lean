@@ -29,6 +29,10 @@ sistemas de liquidação / centralizados): selected articles of Títulos II-IV
 * 40 n.º 3: legal reserve of at least 10 % of net profit up to the share capital.
 
 ## Modelling choices and readings
+* These also refuse an act dated before the event that starts the period: `postCompletionTimely`
+  (and `disposalTimely`, which uses it), `art17OppositionTimely`, `art31OppositionTimely`,
+  `art32AReplyTimely` and `art36CommTimely`. `art17CommTimely` has only the end, since art. 17 n.º 2
+  lets the company communicate the intention before the designation.
 * Money in integer cents. Fractions of capital / votes as `held / total` pairs compared by cross-multiplication,
   so "um terço" is exact. The CVM arts. 16.º-A, 18.º, 20.º, 20.º-A, 21.º imputation is done by the caller:
   inputs are already-imputed counts.
@@ -46,16 +50,15 @@ sistemas de liquidação / centralizados): selected articles of Títulos II-IV
 * Judgment facts (influência significativa, motivos objetivos, faltas graves, idoneidade ...) are `Bool` inputs.
 
 ## Findings
-* `silence_conflict_50pct`: depends on the reading. An acquisition that reaches 50 % of the votes of
-  an SGMR needs the prior notice of art. 9 n.º 6, under art. 10, where «O pedido considera-se
-  aprovado se a CMVM não se opuser por escrito» in 60 days (n.º 6). By art. 25 n.º 1 the chapter on
-  authorisation «é ainda aplicável, com as devidas adaptações», and there «A pretensão considera-se
-  recusada se a decisão de autorização não for notificada» in time (art. 21 n.º 3).
-  - both rules decide on the same acquisition: if the CMVM stays silent, one approves it and the
-    other refuses it;
-  - they are two decisions, and the acquisition needs both: the silence of art. 10 n.º 6 means no
-    opposition to the holding, and the authorisation of art. 25 is still missing. No defect. Art. 25
-    n.º 3 links them: failing art. 10 is an additional ground to refuse the authorisation.
+None.
+
+## Notes (not findings)
+* `silence_50pct_no_opposition_no_authorisation`: withdrawn as a finding. For an acquisition that
+  reaches 50 % of the votes, the silence of the CMVM means no opposition (art. 10 n.º 6: «O pedido
+  considera-se aprovado») and no authorisation (art. 21 n.º 3: «A pretensão considera-se recusada»).
+  The two do not conflict, because the law adds one regime to the other: by art. 25 n.º 1 the
+  chapter on authorisation «é ainda aplicável», and n.º 5 has a rule for whoever acquires «sem
+  prévia autorização». With silence the authorisation is missing.
 
 ## Other theorems
 * `marketMaker_cliff`: because the 9 n.º 4 c) exclusion only bites from 5 %, a holder who is qualified with a
@@ -233,7 +236,8 @@ def art10MustOppose (objectiveGrounds : Bool) : Bool := objectiveGrounds
 
 /-- Source: DL 357-C/2007 [corpo] art. 12 n.º 1 (vigor 2010-05-27). Acts completing an acquisition / increase
 subject to prior notice are communicated within 15 days. Same period for disposals (art. 11-A n.º 2). -/
-def postCompletionTimely (c : Nat → Bool) (actDay commDay : Nat) : Bool := decide (commDay ≤ addC c actDay 15)
+def postCompletionTimely (c : Nat → Bool) (actDay commDay : Nat) : Bool :=
+  decide (actDay ≤ commDay ∧ commDay ≤ addC c actDay 15)
 
 /-- Source: DL 357-C/2007 [corpo] art. 11-A n.º 2 (vigor 2010-05-27). Disposal / decrease completed: 15 days. -/
 def disposalTimely (c : Nat → Bool) (actDay commDay : Nat) : Bool := postCompletionTimely c actDay commDay
@@ -265,7 +269,7 @@ def art17CommTimely (c : Nat → Bool) (designation comm : Nat) : Bool := decide
 /-- Source: DL 357-C/2007 [corpo] art. 17 n.º 3 (vigor 2022-02-01). Opposition (lack of idoneidade, qualification
 or availability) is timely within 30 days of receipt of the identification. -/
 def art17OppositionTimely (c : Nat → Bool) (comm opp : Nat) (groundsAlleged : Bool) : Bool :=
-  groundsAlleged && decide (opp ≤ addC c comm 30)
+  groundsAlleged && decide (comm ≤ opp ∧ opp ≤ addC c comm 30)
 
 /-- Source: DL 357-C/2007 [corpo] art. 17 n.º 5 (vigor 2022-02-01). Functions may be exercised on `day` only after
 the 30-day window has run and no timely opposition was made; without communication the window never runs. -/
@@ -337,10 +341,10 @@ within 6 months, or execution within 12 months, of the authorisation. -/
 def art25Lapsed (auth now : Date) (acts execution : Option Date) : Bool :=
   missed (addMonths auth 6) now acts || missed (addMonths auth 12) now execution
 
-/-- Finding that depends on the reading: same 50 % acquisition, CMVM silent throughout. If both
-rules decide on it, art. 10 n.º 6 approves it and art. 21 n.º 3, applied by art. 25 n.º 1, refuses
-it. No defect if they are two decisions and the acquisition needs both. -/
-theorem silence_conflict_50pct :
+/-- Same 50 % acquisition, CMVM silent throughout: the holding is not opposed (art. 10 n.º 6) and
+the authorisation is refused (art. 21 n.º 3, applied by art. 25 n.º 1). Not a conflict: the
+acquisition needs both, and art. 25 n.º 5 says what happens without the authorisation. -/
+theorem silence_50pct_no_opposition_no_authorisation :
     let before : Position := ⟨40, 100, 40, 100, false, false⟩
     let after : Position := ⟨50, 100, 50, 100, false, false⟩
     let c : Nat → Bool := fun _ => true
@@ -384,7 +388,8 @@ def art29Publicised (cancelled today : Date) : Bool :=
 
 /-- Source: DL 357-C/2007 [corpo] art. 31 n.º 1 (vigor 2022-02-01). Merger, demerger, dissolution and capital
 reduction projects: CMVM opposition timely within 15 days of the communication. -/
-def art31OppositionTimely (c : Nat → Bool) (comm opp : Nat) : Bool := decide (opp ≤ addC c comm 15)
+def art31OppositionTimely (c : Nat → Bool) (comm opp : Nat) : Bool :=
+  decide (comm ≤ opp ∧ opp ≤ addC c comm 15)
 
 /-- Amendments of the articles of association. -/
 inductive Amendment where
@@ -399,7 +404,7 @@ def art31MustCommunicate : Amendment → Bool
 /-- Source: DL 357-C/2007 [corpo] art. 32-A n.º 5 (vigor 2022-02-01). Result communicated to the whistleblower,
 if requested, within 15 days of the end of the analysis. -/
 def art32AReplyTimely (c : Nat → Bool) (requested : Bool) (concluded reply : Nat) : Bool :=
-  !requested || decide (reply ≤ addC c concluded 15)
+  !requested || decide (concluded ≤ reply ∧ reply ≤ addC c concluded 15)
 
 /-- Source: DL 357-C/2007 [corpo] art. 32-A n.º 6 (vigor 2022-02-01). Retention for five years from receipt or
 from the last analysis, whichever is later. -/
@@ -415,7 +420,8 @@ def art32AProceedingsAllowed (falseReport badFaith : Bool) : Bool := falseReport
 
 /-- Source: DL 357-C/2007 [corpo] art. 36 n.º 4 (vigor 2022-02-01). Code of conduct and amendments communicated
 within 15 days of approval. -/
-def art36CommTimely (c : Nat → Bool) (approval comm : Nat) : Bool := decide (comm ≤ addC c approval 15)
+def art36CommTimely (c : Nat → Bool) (approval comm : Nat) : Bool :=
+  decide (approval ≤ comm ∧ comm ≤ addC c approval 15)
 
 /-- Disciplinary sanctions named by the code. -/
 inductive Sanction where

@@ -38,16 +38,15 @@ retention), LIV (release of caução and retention).
 * Judgment criteria (interesse público, gravidade, "razões ponderosas", fault) are `Bool` inputs.
 
 ## Findings
-* Base XXVI n.º 1 vs Base XXII n.º 1 c) (as amended by Lei 75-B/2020 art. 429, in force 2021-01-01 per the DB
-  note): Base XXVI makes authorization of the projeto base depend on investments "incluídas no plano de investimentos
-  aprovado pela entidade reguladora do setor", but since 2021 Base XXII n.º 1 c) gives the approval of the investment
-  plan to the concedente ("Aprovar o plano de investimentos das concessionárias, ouvidas a autoridade nacional de
-  resíduos e a entidade reguladora do setor"). The effect depends on how the plan-approver words of
-  Base XXVI are read. As a condition: no plan is approved by the regulator any longer, so new
-  infrastructure above 1 000 000 € needs no authorization of the projeto base, while requalification
-  still does (`novas_infraestruturas_sem_autorizacao`). As a label of the plan, whoever approves it:
-  the authorization stays, and only the name of the approver is out of date. Base XXII n.º 2 h),
-  which still lists the projeto base "nos termos da base XXVI", supports the second reading.
+* Base XXVI n.º 1 vs Base XXII n.º 1 c) (as amended by Lei 75-B/2020 art. 429, in force 2021-01-01
+  per the DB note): Base XXVI speaks of the new infrastructure «incluídas no plano de investimentos
+  aprovado pela entidade reguladora do setor», but since 2021 it is the concedente that has to
+  «Aprovar o plano de investimentos das concessionárias, ouvidas a autoridade nacional de resíduos e
+  a entidade reguladora do setor». The approver named in Base XXVI is out of date in any reading,
+  and only this is claimed. That new infrastructure above 1 000 000 € needs no authorization of the
+  projeto base is not (`novas_infraestruturas_leitura_literal` shows where the letter would lead):
+  Base XXII n.º 2 h) still submits to authorization «O projeto base relativo a investimentos em
+  infraestruturas, nos termos da base XXVI».
 
 ## Notes (not findings)
 * Art. 5 n.º 10 lifts only "a necessidade de articulação prevista no n.º 1"; read literally the delivery duty of n.º 2
@@ -312,10 +311,10 @@ def projectNeedsAuthPurposive : Investment → Cents → Bool
   | .requalification, a => a > investThreshold
   | .other, _ => false
 
-/-- Finding, if the words on the approver are a condition: new infrastructure in a plan approved by
-the concedente needs no authorization. If they are a label (`projectNeedsAuthPurposive`), it
-does. -/
-theorem novas_infraestruturas_sem_autorizacao (a : Cents) :
+/-- Finding, in the name of the approver only: to the letter, new infrastructure in a plan approved
+by the concedente would need no authorization. Base XXII n.º 2 h) keeps it, so the words are a label
+of the plan (`projectNeedsAuthPurposive`). -/
+theorem novas_infraestruturas_leitura_literal (a : Cents) :
     projectNeedsAuth (.newInPlan planApproverInForce) a = false ∧
     (a > investThreshold → projectNeedsAuth .requalification a = true ∧
       projectNeedsAuthPurposive (.newInPlan planApproverInForce) a = true) := by

@@ -41,15 +41,12 @@
     motorcycle in B is not in C. No defect;
   - the overlap is accepted: art. 209 n.º 2 speaks of the «categoria ou categorias do veículo», and
     arts. 208 to 210 give rules only for A and B. No defect.
-* `art202_marca_exacta_sem_resultado`: depends on the reading. N.º 10 gives a length when the
-  burning «não atinja a marca dos 100 mm», and n.º 11 a speed when the sample burnt «para além dos
-  100 mm».
-  - literal: a sample burnt exactly to the mark gets neither, although 202.º n.º 12 («até ou para
-    além dos 100 mm») and 203.º n.º 1 («ardido até à marca dos 100 mm») count it as burnt to the
-    mark;
-  - n.º 11 is read with n.º 12 and includes the mark (`resultadoAmostraCorrigido`, which gives every
-    sample a result). No defect. `art202_leitura_corrigida_total` proves only that the two readings
-    coincide away from the mark.
+* `art202_n10_n11_omitem_marca_exacta`: n.º 10 gives a length when the burning «não atinja a marca
+  dos 100 mm», and n.º 11 a speed when the sample burnt «para além dos 100 mm». A sample burnt
+  exactly to the mark is in neither. Only this gap between the two numbers is claimed. That the
+  sample has no result is not: 202.º n.º 12 («até ou para além dos 100 mm») and 203.º n.º 1 («ardido
+  até à marca dos 100 mm») treat it as burnt, with a speed (`resultadoAmostraCorrigido`).
+  `art202_leitura_corrigida_total` proves only that the two readings coincide away from the mark.
 * `art135_n4_impossivel_sem_vidros`: depends on the reading. N.º 4 asks that exterior mirrors be
   «visíveis através da janela lateral ou da parte do pára-brisas que é varrida pelo
   limpa-pára-brisas».
@@ -946,10 +943,10 @@ def ardeuAteMarca (frente : Nat) : Bool := decide (10000 ≤ frente)
 def resultadoAmostraCorrigido (frente v : Nat) : ResultadoAmostra :=
   if ardeuAteMarca frente then .velocidade v else .comprimento (comprimentoQueimadoMm (10000 - frente))
 
-/-- Finding that depends on the reading. If 202.º n.º 11 is taken to the letter, exactly one case
-has no result, the sample burnt just to the 100 mm mark, and it is one that n.º 12 counts as burnt
-and whose speed 203.º n.º 1 averages. No defect if n.º 11, read with n.º 12, includes the mark. -/
-theorem art202_marca_exacta_sem_resultado (frente v : Nat) :
+/-- Finding, in the words of 202.º n.os 10 and 11 only: they leave out exactly one case, the sample
+burnt just to the 100 mm mark. It does not stay without a result, because n.º 12 counts it as burnt
+and 203.º n.º 1 averages its speed. -/
+theorem art202_n10_n11_omitem_marca_exacta (frente v : Nat) :
     (resultadoAmostra frente v = none ↔ frente = 10000) ∧ ardeuAteMarca 10000 = true := by
   refine ⟨?_, by decide⟩
   unfold resultadoAmostra

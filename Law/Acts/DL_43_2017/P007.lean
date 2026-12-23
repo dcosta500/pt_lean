@@ -44,18 +44,16 @@ import Law.Civil.GeralObrigacoes
   (`fine_residue_lt_4`).
 
 ## Findings
-* Art. 9 n.º 3 requires importers of instruments NOT intended for art. 2 n.º 2 a)-f) uses to "garantir que o fabricante
-  cumpriu os requisitos previstos nas alíneas f), g) e h) do n.º 1 e nos n.os 2 e 3 do artigo 7.º". But art. 7 n.º 1
-  and n.º 3 only bind manufacturers of instruments that ARE intended for those uses, and art. 7 n.º 1 g) refers to the
-  full inscriptions of anexo III n.º 1 (accuracy class, Min, e = ..., type-examination certificate number), while the
-  manufacturer of a non-regulated instrument only owes the anexo III n.º 2 inscriptions (art. 7 n.º
-  2). Whether this is a defect depends on the reading. Reading A: the importer ensures only the
-  listed requirements that bind the manufacturer of that instrument; no defect, but the part of the
-  reference to n.º 1 f)-h) and n.º 3 has no application to a non-regulated instrument. Reading B:
-  the importer must ensure every listed requirement, including inscriptions the manufacturer is not
-  obliged to apply, so a manufacturer-compliant non-regulated instrument can be unimportable. The
-  text does not choose between them.
-  `art9n3_readings_differ`, `art9n3_readingB_exceeds_manufacturer`.
+* Art. 9 n.º 3 has the importers of instruments «não destinados» to the uses of art. 2 n.º 2 a) to
+  f) ensure that the manufacturer met «os requisitos previstos nas alíneas f), g) e h) do n.º 1 e
+  nos n.os 2 e 3 do artigo 7.º». But art. 7 n.ºs 1 and 3 are only about instruments «que se destinam
+  a ser utilizados» for those uses; for the others the manufacturer owes only n.º 2, the
+  inscriptions of anexo III n.º 2. Only this is claimed: the reference to n.º 1 f) to h) and to
+  n.º 3 cites requirements that do not bind that manufacturer. That such an instrument cannot be
+  imported is not: it holds only if the importer has to ensure requirements that do not bind the
+  manufacturer (reading B). In reading A the importer ensures, of the requirements cited, only those
+  that bind the manufacturer of that instrument, and the rest of the reference has no application
+  (`art9n3_readings_differ`, `art9n3_readingB_exceeds_manufacturer`).
 
 ## Left out
 * The substantive content of anexos I-IV and of art. 14 (conformity procedures); art. 20 n.os 1-4 (IPQ competence);
@@ -204,9 +202,9 @@ theorem importer_check_regulated_sound (s : MfrSituation) (h : s.use.regulated =
   simp [importerChecksRegulated, List.all, mfrOwes, h]
 
 /-- For a non-regulated instrument, reading A collapses art. 9 n.º 3 to the anexo III n.º 2
-inscriptions, while reading B also requires the anexo III n.º 1 inscriptions, contact details,
-identification and the restrictive symbol. The finding depends on the reading: it exists only under
-reading B, as the header says. -/
+inscriptions, while reading B also requires those of anexo III n.º 1, contact details,
+identification and the restrictive symbol. The finding is the reference to requirements that do not
+bind that manufacturer, as the header says. -/
 theorem art9n3_readings_differ (s : MfrSituation) (h : s.use = .other) (d : MfrDuty) :
     (importerMustEnsureA s d = true ↔ d = .annex3n2Inscriptions) ∧
     importerMustEnsureB .annex3n1Inscriptions = true := by
@@ -217,9 +215,9 @@ theorem art9n3_readings_differ (s : MfrSituation) (h : s.use = .other) (d : MfrD
   · exact fun ⟨_, e⟩ => e
   · intro e; subst e; exact ⟨by decide, rfl⟩
 
-/-- Under reading B the importer must ensure four requirements that the manufacturer of a
-non-regulated instrument does not owe under art. 7. The finding exists only under reading B; under
-reading A there is no defect, as the header says. -/
+/-- The four requirements cited by art. 9 n.º 3 that the manufacturer of a non-regulated instrument
+does not owe under art. 7. They show the wrong reference; that the importer has to ensure them,
+reading B, is not claimed. -/
 theorem art9n3_readingB_exceeds_manufacturer (s : MfrSituation) (h : s.use = .other) :
     (importerChecksNonRegulated.filter (fun d => importerMustEnsureB d && !mfrOwes s d)) =
       [.identification, .annex3n1Inscriptions, .contactDetails, .restrictiveSymbol] := by

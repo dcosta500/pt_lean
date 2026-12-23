@@ -49,17 +49,17 @@ import Law.Common
   which makes the 0,70 m and 0,50 m heights of a)/b) never binding (`art88_literal_alineas_subsumed`);
   the likely intent (cf. art. 105 n.º 1 «em projecção horizontal … 1,30 m») is horizontal clearance.
   Both are encoded (`art88Ok` takes the clearance measure as an input).
-* Art. 95: «inferior a 500 daN» and «superior a 500 daN» are read strictly (see FINDINGS).
+* Art. 95: «inferior a 500 daN» and «superior a 500 daN» are read strictly (see Findings).
 * Art. 98 points to art. 47, whose n.ºs 2–4 relax the 5 m for ramais only; those reductions are kept.
 
-## FINDINGS
-* `art95_gap_at_500`: art. 95 treats the resistant element as a bare telecom conductor «se a sua força
-  de rotura for inferior a 500 daN» and sends to art. 94 n.º 2 «Se a força de rotura for superior a
-  500 daN». Depends on the reading. With «inferior» and «superior» both strict, an element rated
-  exactly 500 daN falls under neither sentence (art. 88 n.º 3, in the same regulation, uses «não …
-  inferior a 500 daN», so 500 daN is a realistic rating). With the first sentence read a contrario,
-  an element that is not «inferior a 500 daN» is not a bare conductor and follows art. 94, so there
-  is no gap.
+## Findings
+* `art95_gap_at_500`: art. 95 treats the resistant element as a bare telecom conductor «se a sua
+  força de rotura for inferior a 500 daN» and sends to art. 94 n.º 2 «Se a força de rotura for
+  superior a 500 daN». An element rated exactly 500 daN is in neither sentence (art. 88 n.º 3, in
+  the same regulation, uses «não … inferior a 500 daN», so it is a realistic rating). Only this gap
+  between the two sentences is claimed. That the crossing has no rule is not: a contrario of the
+  first sentence the element is not a bare conductor, and the general distances of art. 94 n.º 1
+  apply.
 
 ## Notes (not findings)
 * `htCrossing_ge_htNeighbour`, `htCrossing_floor_binds_iff`: the art. 92 crossing distance is never
@@ -436,14 +436,16 @@ inductive Art95Regime
   | art94n2
   deriving DecidableEq, Repr
 
-/-- Source: DR 90/1984 [anexo] art. 95 (vigor 1900-01-01). Breaking force of the resistant element < 500 daN → art. 93 n.º 2; > 500 daN → art. 94 n.º 2; exactly 500: no rule (`none`). -/
+/-- Source: DR 90/1984 [anexo] art. 95 (vigor 1900-01-01). Breaking force of the resistant element
+< 500 daN → art. 93 n.º 2; > 500 daN → art. 94 n.º 2; exactly 500: in neither sentence (`none`), so
+only the general distances of art. 94 n.º 1 apply. -/
 def art95Regime (breakingForceDaN : Nat) : Option Art95Regime :=
   if breakingForceDaN < 500 then some .asBareArt93n2
   else if breakingForceDaN > 500 then some .art94n2
   else none
 
-/-- FINDING, with both limits read strictly: art. 95 classifies every breaking force except exactly
-500 daN. Read a contrario, its first sentence also covers 500 daN. -/
+/-- Finding, in the two sentences of art. 95 only: they classify every breaking force except exactly
+500 daN. The crossing still has a rule, the general distances of art. 94 n.º 1. -/
 theorem art95_gap_at_500 :
     art95Regime 500 = none ∧ ∀ f, f ≠ 500 → (art95Regime f).isSome := by
   refine ⟨by decide, fun f hf => ?_⟩
