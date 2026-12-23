@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1789: FATCA alternative procedures, commitments and arrears (Lei 8/2012), municipal
@@ -23,20 +24,47 @@ import Law.Common
 * DL 55/2018 arts. 5 (school year, 180 days), 12 (curricular autonomy up to 25 %), 29 (retention).
 
 ## Modelling choices and readings
-* Periods in days: the day of the triggering event is not counted (`Date.addDays t n`). Periods in months or years
-  end on the corresponding day, or on the last day of the month when there is none (`addMonths`).
+* Periods in days: by CC art. 296, the rules of CC art. 279 apply to the periods fixed by law «na
+  falta de disposição especial em contrário»: the day of the triggering event is not counted (b) and
+  the days are consecutive (`Date.addDays t n`). For DL 64/2016, CPPT art. 20 n.º 1 says the same
+  («de modo contínuo»). Two periods run in an administrative procedure and are in working days:
+  those of DL 73/2015 arts. 6 n.º 1 and 11 n.º 2 (CPA art. 87 c); the SIR has the same rule for its
+  own periods, art. 16 n.º 1 a)). They receive the calendar `c` of the days counted. If the CPA also
+  governed Lei 8/2012 art. 16 n.º 1 and Lei 109/2015 art. 6 n.º 7, periods between public bodies,
+  those would end later than here. The move of an end on a Sunday or holiday (CC 279 e)) is not
+  applied.
+* Periods in months or years end on the corresponding day, or on the last day of the month when
+  there is none (`Law.Prazos.addMonths`, CC 279 c)).
 * Entry-into-force dates not stated in the article are parameters (DL 64/2016 regulation, Lei 8/2012 amending law
   of art. 16, Lei 109/2015, DL 73/2015, DL 116/2008). DL 136/2014 decreto art. 10 (read from the DB) says the
   annex republishes DL 555/99, so "presente diploma" in anexo2 art. 130 is DL 555/99: its publication date is a
   parameter (not the 2014 date).
 * DL 64/2016 art. 20 n.º 5/6: «o mês de julho [setembro] seguinte à data» is read as the next July (September)
   strictly after the month of identification. The finding below holds equally if the month of identification counts.
-* Lei 8/2012 art. 8 n.º 1: the 75 % cap is compared exactly (`200 * f ≤ 75 * (r1 + r2 - extra)`); the usable
-  forecast is the floor of the cap. N.º 5 «O impedimento» is read as the n.º 3 impediment (the word of n.º 4).
+* Lei 8/2012 art. 8 n.º 1: the 75 % cap is compared exactly (`200 * f ≤ 75 * (r1 + r2 - extra)`);
+  the usable forecast is the floor of the cap. «Deduzida dos montantes de receita com caráter
+  pontual» is read as referring to the revenue of the two years, so the one-off amounts leave the
+  sum before the average. If it refers to the average, they are deducted in full from it
+  (`forecastWithinCapAverage`), and the cap is lower. N.º 5 «O impedimento» is read as the n.º 3
+  impediment (the word of n.º 4).
+* Lei 8/2012 art. 8 n.º 2: the cap «cessa quando estas deixem de ter pagamentos em atraso», so it
+  ends for good, until the next 31 December, on the first moment without arrears.
 * Lei 8/2012 art. 16 n.º 1: the plan goes to DGO and, for local administration, also to DGAL (additive reading).
 * Lei 8/2012 art. 3 e): the 30 or 60-day term of DL 62/2013 art. 5 is an input (`PaymentTerm`), not derived here.
 * DL 55/2018 art. 29: which years end a cycle, and which cycle a year belongs to, are inputs (the article does not
   list them).
+* DL 55/2018 art. 29 n.º 1 speaks of the learning of the cycle as a whole and gives no test. The
+  test is an input (`judge`). Portaria 223-A/2018 art. 32 n.º 6 has one for the general basic
+  education, formalized in `Law/Acts/Portaria_223_A_2018/P007.lean`.
+* DL 73/2015 art. 11 n.º 2: in both cases it is the coordinating entity that «pode determinar» the
+  new regime. On its own initiative it may do so only after the 30 days the interested party has to
+  object.
+* DL 177/2001 art. 2: a regulation submitted in time stays effective while the municipal bodies have
+  not decided, and loses effect if they refuse to confirm it. The submission has to fall in the six
+  months, which start with the entry into force.
+* DL 116/2008 art. 33 n.º 1, «ocorram após a entrada em vigor»: a fact of the very day of entry into
+  force is included, since the law is already in force on that day. The reading that leaves it out
+  is `registrationMandatoryNextDay`.
 * DL 396/2007 art. 6 n.os 8-9: actions already running are unaffected; actions starting within 3 months of the
   publication may still use the old referential; later ones must use the update.
 
@@ -66,15 +94,9 @@ the content of the due-diligence procedures of DL 64/2016 arts. 11-14 cited by a
 namespace Law.Acts.Varios.P1789
 
 open Law
+open Law.Prazos (addMonths addC)
 
 /-! ## Date helpers -/
-
-/-- Add `k` calendar months; the day is clamped to the last day of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let idx := t.m - 1 + k
-  let y := t.y + idx / 12
-  let m := idx % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Last day of month `m` of year `y`. -/
 def lastDay (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
@@ -222,21 +244,44 @@ def forecastWithinCap (forecast r1 r2 oneOff : Cents) : Prop :=
 instance (f r1 r2 o : Cents) : Decidable (forecastWithinCap f r1 r2 o) := by
   unfold forecastWithinCap; infer_instance
 
+/-- Source: Lei 8/2012 [corpo] art. 8 n.º 1 (vigor 2015-03-18). The other reading: the one-off
+revenue is deducted from the average, 75 % × ((r1 + r2) / 2 − oneOff). -/
+def forecastWithinCapAverage (forecast r1 r2 oneOff : Cents) : Prop :=
+  200 * forecast ≤ 75 * (r1 + r2 - 2 * oneOff)
+
+/-- Deducting from the average is the stricter reading. -/
+theorem average_reading_stricter (f r1 r2 o : Cents) (ho : 0 ≤ o)
+    (h : forecastWithinCapAverage f r1 r2 o) : forecastWithinCap f r1 r2 o := by
+  unfold forecastWithinCapAverage at h
+  unfold forecastWithinCap
+  unfold Cents at *
+  omega
+
+/-- The readings differ: revenue of 1000 in each year, 400 of it one-off, forecast of 600. -/
+theorem cap_readings_differ :
+    forecastWithinCap 600 1000 1000 400 ∧ ¬ forecastWithinCapAverage 600 1000 1000 400 := by
+  unfold forecastWithinCap forecastWithinCapAverage Cents
+  decide
+
 /-- Source: Lei 8/2012 [corpo] art. 8 n.º 3 (vigor 2015-03-18). Source: Lei 8/2012 [corpo] art. 8 n.º 4 (vigor 2015-03-18). The art. 7 impediment lasts until arrears return to their value before the violation. -/
 def impedimentActive (violatedArt7 : Bool) (arrearsNow arrearsBeforeViolation : Cents) : Bool :=
   violatedArt7 && decide (arrearsNow > arrearsBeforeViolation)
 
-/-- Source: Lei 8/2012 [corpo] art. 8 n.º 1 (vigor 2015-03-18). Source: Lei 8/2012 [corpo] art. 8 n.º 2 (vigor 2015-03-18). Source: Lei 8/2012 [corpo] art. 8 n.º 5 (vigor 2015-03-18). Forecast usable in available funds: zero under the n.º 3 a) impediment (unless the commitment is backed by consigned revenue), capped at 75 % while the entity had arrears on 31 December, otherwise in full. -/
-def usableForecast (impediment consignedRevenue arrearsDec31 : Bool) (forecast r1 r2 oneOff : Cents) : Cents :=
+/-- Source: Lei 8/2012 [corpo] art. 8 n.º 1, 2, 3 a), 5 (vigor 2015-03-18). Forecast usable in
+available funds: zero under the n.º 3 a) impediment (unless the commitment is backed by consigned
+revenue); capped at 75 % if the entity had arrears on 31 December and has not been without them
+since (`clearedSince`); otherwise in full. -/
+def usableForecast (impediment consignedRevenue arrearsDec31 clearedSince : Bool)
+    (forecast r1 r2 oneOff : Cents) : Cents :=
   if impediment && !consignedRevenue then 0
-  else if arrearsDec31 then min forecast ((75 * (r1 + r2 - oneOff)) / 200)
+  else if arrearsDec31 && !clearedSince then min forecast ((75 * (r1 + r2 - oneOff)) / 200)
   else forecast
 
 /-- Source: Lei 8/2012 [corpo] art. 8 n.º 3 b) (vigor 2015-03-18). Under the impediment, the art. 4 n.º 1 temporary increase also needs prior authorisation of the finance minister (unless consigned revenue). -/
 def art4IncreaseNeedsFinanceAuth (impediment consignedRevenue : Bool) : Bool := impediment && !consignedRevenue
 
-theorem usable_le_forecast (i c a : Bool) (f r1 r2 o : Cents) (hf : 0 ≤ f) :
-    usableForecast i c a f r1 r2 o ≤ f := by
+theorem usable_le_forecast (i c a p : Bool) (f r1 r2 o : Cents) (hf : 0 ≤ f) :
+    usableForecast i c a p f r1 r2 o ≤ f := by
   unfold usableForecast; unfold Cents at *
   split
   · exact hf
@@ -245,11 +290,16 @@ theorem usable_le_forecast (i c a : Bool) (f r1 r2 o : Cents) (hf : 0 ≤ f) :
     · exact Int.le_refl _
 
 theorem usable_within_cap (f r1 r2 o : Cents) :
-    forecastWithinCap (usableForecast false false true f r1 r2 o) r1 r2 o := by
+    forecastWithinCap (usableForecast false false true false f r1 r2 o) r1 r2 o := by
   show 200 * min f ((75 * (r1 + r2 - o)) / 200) ≤ 75 * (r1 + r2 - o)
   have h1 := Int.min_le_right f ((75 * (r1 + r2 - o)) / 200)
   have h2 : 200 * ((75 * (r1 + r2 - o)) / 200) ≤ 75 * (r1 + r2 - o) := Int.mul_ediv_self_le (by decide)
   exact Int.le_trans (Int.mul_le_mul_of_nonneg_left h1 (by decide)) h2
+
+/-- An entity that has paid all its arrears is no longer capped, whatever it owed on 31 December. -/
+theorem cap_ends_with_arrears (c a : Bool) (f r1 r2 o : Cents) :
+    usableForecast false c a true f r1 r2 o = f := by
+  simp [usableForecast]
 
 /-- Administration subsector of the entity. -/
 inductive Subsector | central | regional | local
@@ -302,18 +352,48 @@ theorem dl177_entry : dl177EntryIntoForce = ⟨2001, 10, 2⟩ := by decide +kern
 /-- Source: DL 177/2001 [decreto] art. 2 (vigor 1900-01-01). Last day to submit old municipal regulations to confirmation: six months after entry into force. -/
 def confirmationDeadline : Date := addMonths dl177EntryIntoForce 6
 
-/-- Source: DL 177/2001 [decreto] art. 2 (vigor 1900-01-01). An old municipal regulation (not contrary to the diploma) stays effective on `d` until the deadline, and after it only if submitted to confirmation by the deadline after at least 30 days of public consultation. -/
-def oldRegulationEffective (notContrary : Bool) (submittedOn : Option Date) (consultationDays : Nat) (d : Date) : Bool :=
-  notContrary &&
-    (decide (d ≤ confirmationDeadline) ||
-      match submittedOn with
-      | none => false
-      | some s => decide (s ≤ confirmationDeadline) && decide (30 ≤ consultationDays))
+/-- The confirmation procedure of an old municipal regulation. -/
+structure Confirmation where
+  submittedOn : Date
+  /-- Days of public consultation before the submission. -/
+  consultationDays : Nat
+  /-- Day on which the municipal bodies refused to confirm it, if they did. -/
+  refusedOn : Option Date
 
-theorem unconfirmed_ineffective_after_deadline (nc : Bool) (k : Nat) :
-    oldRegulationEffective nc none k ⟨2002, 4, 3⟩ = false := by
+/-- Source: DL 177/2001 [decreto] art. 2 (vigor 1900-01-01). Submitted «no prazo máximo de seis
+meses a contar da entrada em vigor», after public consultation «por prazo não inferior a 30 dias».
+-/
+def Confirmation.inTime (p : Confirmation) : Bool :=
+  decide (dl177EntryIntoForce ≤ p.submittedOn) && decide (p.submittedOn ≤ confirmationDeadline) &&
+    decide (30 ≤ p.consultationDays)
+
+/-- The regulation was not refused by day `d`. -/
+def Confirmation.notRefusedBy (p : Confirmation) (d : Date) : Bool :=
+  match p.refusedOn with
+  | none => true
+  | some r => decide (d < r)
+
+/-- Source: DL 177/2001 [decreto] art. 2 (vigor 1900-01-01). An old municipal regulation (not
+contrary to the diploma) is effective on `d` until the deadline, and after it only if it was
+submitted in time, «sob pena de ineficácia»; a refusal of the municipal bodies ends its effect. -/
+def oldRegulationEffective (notContrary : Bool) (p : Option Confirmation) (d : Date) : Bool :=
+  notContrary &&
+    match p with
+    | none => decide (d ≤ confirmationDeadline)
+    | some q => (decide (d ≤ confirmationDeadline) || q.inTime) && q.notRefusedBy d
+
+theorem unconfirmed_ineffective_after_deadline (nc : Bool) :
+    oldRegulationEffective nc none ⟨2002, 4, 3⟩ = false := by
   have : decide ((⟨2002, 4, 3⟩ : Date) ≤ confirmationDeadline) = false := by decide +kernel
   simp [oldRegulationEffective, this]
+
+/-- A submission of 1990 does not count, one of the last day does, and a refusal ends the effect. -/
+theorem confirmation_examples :
+    oldRegulationEffective true (some ⟨⟨1990, 1, 1⟩, 30, none⟩) ⟨2002, 4, 3⟩ = false ∧
+    oldRegulationEffective true (some ⟨⟨2002, 4, 2⟩, 30, none⟩) ⟨2002, 4, 3⟩ = true ∧
+    oldRegulationEffective true (some ⟨⟨2002, 4, 2⟩, 30, some ⟨2002, 6, 1⟩⟩) ⟨2002, 6, 1⟩ =
+      false := by
+  decide +kernel
 
 /-! ## Lei 109/2015 -/
 
@@ -356,8 +436,11 @@ def rjueEntryIntoForce (publication : Date) : Date := publication.addDays 120
 /-- DL 73/2015 publication date (DR header). -/
 def dl73Publication : Date := ⟨2015, 5, 11⟩
 
-/-- Source: DL 73/2015 [decreto] art. 6 n.º 1 (vigor 1900-01-01). The coordinating entity must insert the requested digital title within 30 days of the request (titles issued before DL 209/2008, or after it without digital support). -/
-def digitalTitleDeadline (requested : Date) : Date := requested.addDays 30
+/-- Source: DL 73/2015 [decreto] art. 6 n.º 1 (vigor 1900-01-01). The coordinating entity must
+insert the requested digital title «no prazo de 30 dias contado da data do pedido» (titles issued
+before DL 209/2008, or after it without digital support). `c` says which days count; the result is a
+day number. -/
+def digitalTitleDeadline (c : Nat → Bool) (requested : Date) : Nat := addC c requested.toDays 30
 
 /-- Source: DL 73/2015 [decreto] art. 6 n.º 1 (vigor 1900-01-01). Who may ask for a digital title. -/
 def mayRequestDigitalTitle (hasTitle issuedBeforeDL209 hasDigitalSupport : Bool) : Bool :=
@@ -384,14 +467,64 @@ def portariasDeadline : Date := dl73Publication.addDays 90
 
 theorem dl73_90_days : portariasDeadline = ⟨2015, 8, 9⟩ ∧ protocolsDeadline = portariasDeadline := by decide +kernel
 
-/-- Source: DL 73/2015 [decreto] art. 11 n.º 1 (vigor 1900-01-01). Source: DL 73/2015 [decreto] art. 11 n.º 2 (vigor 1900-01-01). The new SIR applies to processes started after entry into force; to pending ones on request, or on the entity's initiative unless the interested party objects within 30 days of the communication. -/
-def newRegimeApplies (entryIntoForce started : Date) (requestedByParty entityInitiative : Bool)
-    (communicated : Date) (objectedOn : Option Date) : Bool :=
-  decide (entryIntoForce < started) || requestedByParty ||
-    (entityInitiative &&
-      match objectedOn with
-      | none => true
-      | some o => decide (communicated.addDays 30 < o))
+/-- What happened in a pending process about the passage to the new regime. -/
+structure RegimeChange where
+  /-- Day of the request of the interested party. -/
+  requestedOn : Option Date
+  /-- Day on which the entity communicated its own initiative. -/
+  communicatedOn : Option Date
+  /-- Day of the express objection of the interested party. -/
+  objectedOn : Option Date
+  /-- Day on which the coordinating entity determined the new regime. -/
+  determinedOn : Option Date
+
+/-- Source: DL 73/2015 [decreto] art. 11 n.º 2 (vigor 1900-01-01). The objection is «manifestada no
+prazo máximo de 30 dias contados da data da comunicação». `c` says which days count. -/
+def objectedInTime (c : Nat → Bool) (communicated : Date) (objectedOn : Option Date) : Bool :=
+  match objectedOn with
+  | none => false
+  | some o =>
+      decide (communicated ≤ o) && decide (o.toDays ≤ addC c communicated.toDays 30)
+
+/-- Source: DL 73/2015 [decreto] art. 11 n.º 2 (vigor 1900-01-01). The entity may determine the new
+regime on day `t` if the interested party had requested it, or, on its own initiative, once the 30
+days have passed without objection. -/
+def mayDetermineNewRegime (c : Nat → Bool) (p : RegimeChange) (t : Date) : Bool :=
+  (match p.requestedOn with
+    | none => false
+    | some r => decide (r ≤ t)) ||
+  (match p.communicatedOn with
+    | none => false
+    | some k =>
+        decide (addC c k.toDays 30 < t.toDays) && !objectedInTime c k p.objectedOn)
+
+/-- Source: DL 73/2015 [decreto] art. 11 n.ºs 1, 2 (vigor 1900-01-01). The new SIR applies to
+processes started after the date of entry into force, and to pending ones when the coordinating
+entity so determines, being allowed to. -/
+def newRegimeApplies (c : Nat → Bool) (entryIntoForce started : Date) (p : RegimeChange) : Bool :=
+  decide (entryIntoForce < started) ||
+    match p.determinedOn with
+    | none => false
+    | some t => mayDetermineNewRegime c p t
+
+/-- Neither the request nor the initiative is enough without the decision of the entity. -/
+theorem pending_needs_determination (c : Nat → Bool) (e s : Date) (r k o : Option Date)
+    (h : ¬ e < s) : newRegimeApplies c e s ⟨r, k, o, none⟩ = false := by
+  simp [newRegimeApplies, h]
+
+/-- On its own initiative the entity has to wait: with every day counted, a communication of 1 July
+allows the determination from 1 August, not on 31 July. -/
+theorem initiative_waits_thirty_days :
+    let p : RegimeChange := ⟨none, some ⟨2015, 7, 1⟩, none, none⟩
+    mayDetermineNewRegime (fun _ => true) p ⟨2015, 7, 31⟩ = false ∧
+    mayDetermineNewRegime (fun _ => true) p ⟨2015, 8, 1⟩ = true := by
+  decide +kernel
+
+/-- An objection in time stops the initiative of the entity. -/
+theorem objection_stops_initiative (c : Nat → Bool) (k o t : Date)
+    (h : objectedInTime c k (some o) = true) :
+    mayDetermineNewRegime c ⟨none, some k, some o, some t⟩ t = false := by
+  simp [mayDetermineNewRegime, h]
 
 /-! ## DL 396/2007 -/
 
@@ -436,9 +569,21 @@ theorem efa_and_rvcc_same_age (a : Nat) : efaEligible a true false = rvccEligibl
 
 /-! ## DL 116/2008 -/
 
-/-- Source: DL 116/2008 [decreto] art. 33 n.º 1 (vigor 1900-01-01). Mandatory registration applies only to facts occurring after entry into force. -/
+/-- Source: DL 116/2008 [decreto] art. 33 n.º 1 (vigor 1900-01-01). Mandatory registration applies
+only to facts that «ocorram após a entrada em vigor», the very day of entry into force included. -/
 def registrationMandatory (entryIntoForce fact : Date) (subjectToMandatory : Bool) : Bool :=
+  subjectToMandatory && decide (entryIntoForce ≤ fact)
+
+/-- The other reading: only facts of the days after the entry into force. -/
+def registrationMandatoryNextDay (entryIntoForce fact : Date) (subjectToMandatory : Bool) : Bool :=
   subjectToMandatory && decide (entryIntoForce < fact)
+
+/-- The readings differ on the day of entry into force. -/
+theorem registration_readings_differ (e : Date) :
+    registrationMandatory e e true = true ∧ registrationMandatoryNextDay e e true = false := by
+  constructor
+  · simp [registrationMandatory, show e ≤ e from Nat.le_refl _]
+  · simp [registrationMandatoryNextDay, show ¬ e < e from Nat.lt_irrefl _]
 
 /-- Source: DL 116/2008 [decreto] art. 33 n.º 2 (vigor 1900-01-01). Source: DL 116/2008 [decreto] art. 33 n.º 3 (vigor 1900-01-01). Registration is free when requested by 2011-12-02 for facts before publication (2008-07-04), or for first inscriptions and justification registrations whatever the date of the fact. -/
 def registrationFree (fact requested : Date) (firstInscriptionOrJustification : Bool) : Bool :=
@@ -456,9 +601,25 @@ def lectiveYearValid (effectiveDays : Nat) : Bool := decide (180 ≤ effectiveDa
 theorem school_year_boundaries :
     schoolYearStart ⟨2024, 8, 31⟩ = 2023 ∧ schoolYearStart ⟨2024, 9, 1⟩ = 2024 := by decide
 
-/-- Source: DL 55/2018 [decreto] art. 12 n.º 1 (vigor 1900-01-01). Source: DL 55/2018 [decreto] art. 12 n.º 3 (vigor 1900-01-01). Source: DL 55/2018 [decreto] art. 12 n.º 5 (vigor 1900-01-01). A school may manage up to 25 % of the hours (more only under an innovation plan regulated by portaria), and no increase in teaching staff may result. -/
-def autonomyAllowed (managedHours totalHours : Nat) (innovationPlan staffIncrease : Bool) : Bool :=
-  (innovationPlan || decide (100 * managedHours ≤ 25 * totalHours)) && !staffIncrease
+/-- The hours on which the percentage of art. 12 n.º 1 is taken. -/
+inductive HoursBase
+  /-- a) Weekly organisation: all the hours of the school year of the pupil. -/
+  | weekly (yearHours : Nat)
+  /-- b) Organisation by training cycle: only the sociocultural and scientific components. -/
+  | trainingCycle (socioculturalHours scientificHours : Nat)
+
+/-- Source: DL 55/2018 [decreto] art. 12 n.º 1 (vigor 1900-01-01). The total of the hours the
+percentage refers to. -/
+def HoursBase.total : HoursBase → Nat
+  | .weekly h => h
+  | .trainingCycle s c => s + c
+
+/-- Source: DL 55/2018 [decreto] art. 12 n.ºs 1, 3, 5 (vigor 1900-01-01). A school may manage up to
+25 % of those hours (more only under an innovation plan regulated by portaria), and no increase in
+teaching staff may result. -/
+def autonomyAllowed (managedHours : Nat) (base : HoursBase) (innovationPlan staffIncrease : Bool) :
+    Bool :=
+  (innovationPlan || decide (100 * managedHours ≤ 25 * base.total)) && !staffIncrease
 
 /-- Basic-education cycle (input). -/
 inductive Cycle | first | second | third
@@ -479,16 +640,27 @@ def retentionPossibleNonTerminal (schoolYear : Nat) (terminalYear learningMissin
   !terminalYear && learningMissing && compromisesNext && decide (schoolYear ≠ 1) &&
     decide (decidedBy = retentionBody cycle)
 
-/-- Source: DL 55/2018 [decreto] art. 29 n.º 1 (vigor 1900-01-01). Source: DL 55/2018 [decreto] art. 29 n.º 6 (vigor 1900-01-01). At the end of a cycle the pupil progresses if the learning of the cycle was developed; EMR results are ignored. Subjects are given as (isEMR, developed). -/
-def progressesEndOfCycle (subjects : List (Bool × Bool)) : Bool :=
-  (subjects.filter (fun s => !s.1)).all (fun s => s.2)
+/-- Source: DL 55/2018 [decreto] art. 29 n.ºs 1, 6 (vigor 1900-01-01). At the end of a cycle the
+pupil progresses if «tenha desenvolvido as aprendizagens definidas para cada ciclo», judged as a
+whole (`judge`) from the results of the subjects, given as (isEMR, developed); those of Educação
+Moral e Religiosa are not considered. -/
+def progressesEndOfCycle (judge : List Bool → Bool) (subjects : List (Bool × Bool)) : Bool :=
+  judge ((subjects.filter (fun s => !s.1)).map (fun s => s.2))
 
 theorem never_retained_first_year (t l c : Bool) (cy : Cycle) (b : Body) :
     retentionPossibleNonTerminal 1 t l c cy b = false := by
   simp [retentionPossibleNonTerminal]
 
-theorem emr_irrelevant (xs : List (Bool × Bool)) (dev : Bool) :
-    progressesEndOfCycle ((true, dev) :: xs) = progressesEndOfCycle xs := by
+/-- Whatever the test, the result in Educação Moral e Religiosa does not change it. -/
+theorem emr_irrelevant (judge : List Bool → Bool) (xs : List (Bool × Bool)) (dev : Bool) :
+    progressesEndOfCycle judge ((true, dev) :: xs) = progressesEndOfCycle judge xs := by
   simp [progressesEndOfCycle]
+
+/-- One subject not developed does not by itself stop the pupil: with a test that fails at three
+such subjects (as in Portaria 223-A/2018 art. 32 n.º 6 b) ii)), the pupil progresses. -/
+theorem one_subject_does_not_decide :
+    progressesEndOfCycle (fun rs => decide (rs.count false < 3))
+      [(false, false), (false, true), (false, true)] = true := by
+  decide
 
 end Law.Acts.Varios.P1789
