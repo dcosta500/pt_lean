@@ -32,8 +32,8 @@ import Law.Common
   an error nor a finding.
 * **Windows before a date** — an advance notice or a window in months («nos seis meses anteriores»)
   is counted back from the reference date, with `mesesAntes`. The windows in years of `Law/Acts/`
-  that are still counted forward from the fact give another result only when the reference date is 29
-  February and the fact is of 28 February of a common year; that alone does not call for a
+  that are still counted forward from the fact give another result only when the reference date is
+  29 February and the fact is of 28 February of a common year; that alone does not call for a
   correction of each module.
 Day counting is generic: `addC c s k` is the day of the `k`-th day of kind `c` after `s`, `roll o e`
 the first day ≥ `e` of kind `o`; every regime is parametric in a calendar `Cal` (holidays, judicial
