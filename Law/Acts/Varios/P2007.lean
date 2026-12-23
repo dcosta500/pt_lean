@@ -6,6 +6,11 @@ rent), DL 131/2009 (postponement of acts for lawyers), DL 200/2009 (Totoloto fir
 (qualified holdings in e-money institutions), DL 97/2012 (IVDP), DL 158/2014 (VAT special regime, transition),
 DL 175/2014 (Lisbon metro concession: opinions), DL 84/2014 (HFAR) and DL 45/2015 (protection of federations)
 
+## Validity
+DL 91/2018 [decreto] art. 3 n.º 1 revoked the regime approved by DL 317/2009, from 2018-11-13
+(art. 4). The DB still prints art. 33-G of its annex as in force. For that article this module
+formalizes the text before the revocation.
+
 ## Articles formalized
 * DL 336/2007 [anexo] art. 16 (seat orientation by the <10° angle of the symmetry planes; individual / double /
   row by number of places), art. 19 (reference height >= 1 m; rear H point at most 72 mm higher unless the rear

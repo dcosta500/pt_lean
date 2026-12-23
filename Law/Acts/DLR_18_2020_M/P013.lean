@@ -3,10 +3,16 @@ import Law.Common
 /-!
 # DLR 18/2020/M (Madeira regional budget for 2021), batch 013
 
-Articles formalized (all `[decreto]`): 3, 7, 8, 10, 11, 24, 25, 28, 29, 30, 33, 43, 48, 51, 52, 54, 56,
+## Validity
+DLR 40/2023/M art. 6 n.º 4 revoked art. 58, from 2023-08-04 (art. 8 n.º 1). N.ºs 1 to 3 put
+another payment for the work of 2021 in its place. The DB still prints art. 58 as in force. For
+that article this module formalizes the text before the revocation.
+
+## Articles formalized
+All `[decreto]`: 3, 7, 8, 10, 11, 24, 25, 28, 29, 30, 33, 43, 48, 51, 52, 54, 56,
 58, 59, 62, 65, 68, 70, 72. Triaged: none (every article carries a decidable rule).
 
-Modelling choices and readings
+## Modelling choices and readings
 * Money in cents (`Cents`), rates in milli-percent (`Rate`); `scaled x r = x * r` is in 10⁻⁵ cent and is
   never rounded (the statute does not say how to round).
 * Amounts the text leaves to another act (the net-debt increase "resultante da lei que aprova o Orçamento
@@ -24,10 +30,10 @@ Modelling choices and readings
   base remuneration including holiday and Christmas subsidies (14 monthly payments for a full year),
   while the brackets (750, 920, ... €) are monthly remuneration.
 
-Theorems worth reading
+## Theorems worth reading
 * `insularity_raise_lowers_total_pay`: at each of the five bracket limits of art. 72 n.º 1, a 1-cent
   monthly raise lowers the subsidy by € 49 to € 98, so total annual pay (14 × monthly + subsidy) falls.
-  Non-marginal brackets create a notch; see FINDINGS in the report.
+  Non-marginal brackets create a notch.
 * `insularity_minimum_never_binds_in_b`: the € 140 minimum of n.º 2 is idle in bracket b) for a full year.
 * `insularity_table_same_as_2017`: the 2021 table is identical to the 2017 table of DLR 42-A/2016/M
   art. 59 n.º 9-10.
@@ -38,7 +44,10 @@ Theorems worth reading
   authorisation every other public entity needs (art. 33).
 * `art25_request_before_delivery`, `art59_despacho_deadline`, `art48_deadlines`.
 
-Notes (not findings)
+## Findings
+None. The notch of art. 72 is described with its theorem above.
+
+## Notes (not findings)
 * Art. 52 n.º 1 says "à data de entrada em vigor da presente lei" in a regional decree (wording copied
   from the State budget law); n.º 1 says "podem ser ... prorrogadas" while n.º 3 makes the extension
   automatic unless objected to: modelled as automatic.
@@ -50,7 +59,8 @@ Notes (not findings)
 * The whole act is the 2021 budget; several articles are expressly limited to 2021 (48, 54, 58, 59, 72)
   but carry real rules, so they are formalized rather than triaged as superseded.
 
-Left out: purely organisational clauses (art. 3 n.º 1 and 3, art. 7 n.º 2, art. 62 n.º 3, art. 70 n.º 5-6).
+## Left out
+Purely organisational clauses (art. 3 n.º 1 and 3, art. 7 n.º 2, art. 62 n.º 3, art. 70 n.º 5-6).
 -/
 
 namespace Law.Acts.DLR_18_2020_M.P013
