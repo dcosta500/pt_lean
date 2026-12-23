@@ -6,6 +6,12 @@ import Law.Prazos.Counting
 # mode, avaliação diagnóstica globalizante, non-presential summative assessment, reappraisal of tests,
 # pass threshold, class council voting, review of council deliberations, modules with too few classes
 
+## Validity
+Portaria 242/2012 [decreto] art. 32 revoked Portaria 550-E/2004, with effect from the school year
+2012-2013 (art. 31). This module formalizes the text before the revocation. Under art. 30 n.º 1
+b), students enrolled up to 2011/2012 could finish on the study plan they had begun, an option
+open until 2014/2015; from 2015/2016 all follow the new plans (n.º 2).
+
 ## Articles formalized
 Portaria 550-E/2004 [decreto] arts. 10 (enrolment requirements and deadline), 12 (change of attendance mode),
 16 (avaliação diagnóstica globalizante: candidacy, panel, posting of matrices, duration, validity, calendar),

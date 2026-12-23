@@ -3,6 +3,13 @@ import Law.Common
 /-!
 # Varios batch 1806: DL 42-A/2016, Lei 30/2021, DL 43/1976, DL 381/1998, DL 237/2000, DL 42/2005
 
+## Validity
+DL 171/2015 [corpo] art. 38 a) revoked DL 381/1998 from 2015-08-30, the 5th day after the
+publication of 2015-08-25 (Lei 74/1998 art. 2 n.º 2; the act fixes no day). Only arts. 33 and 38
+were kept for a time, and neither is formalized here. Lei 37/2015 art. 46 n.º 2 had kept DL
+381/1998 in force until that regulation. For its arts. 3, 32 and 36 this module formalizes the
+text before the revocation.
+
 ## Articles formalized
 * DL 42-A/2016 art. 13: fiscal único must be a registered ROC or SROC; five-year mandate renewable once only.
 * Lei 30/2021 art. 17 (prior control at or above the art. 48 Lei 98/97 threshold for simplified concursos;
