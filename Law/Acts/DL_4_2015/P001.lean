@@ -23,6 +23,11 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
   notice, which counts, to the eve of the meeting. The five days of arts. 25 n.º 1 and 79 n.º 3 are
   counted back in the same way.
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`).
+* The periods of arts. 5 n.º 1 and 8 n.º 2 of the decree are for an act of the Government, outside
+  any procedure: an end on a Sunday or a holiday passes to the first working day (CC arts. 279 e)
+  and 296).
+* CPA 80 n.º 3: a compulsory public hearing held while the conference runs suspends the period of
+  81 n.º 1. `prazoConferencia` and `fimConferencia` give the last day without that suspension.
 * Facts left to judgment ("circunstâncias excecionais", "graves prejuízos", "justo impedimento") are `Bool` inputs.
 * Where an article does not say when a period starts (52 n.º 2, 75 n.º 2, 79 n.ºs 6 and 7, 81 n.º 1, 82 n.º 3, 84 n.º 3)
   the docstring gives the reading, and the starting day is an argument.
@@ -189,20 +194,24 @@ theorem antiga_mais_ampla (e : Expressoes) :
 
 /-! ## Decree, art. 5 — guide of good administrative practice -/
 
-/-- Source: DL 4/2015 [decreto] art. 5 n.º 1 (vigor 1900-01-01). Last day for the Government to approve the guide: one year
-from the entry into force. -/
-def prazoGuia (entrada : Date) : Date := addMonths entrada 12
+/-- Source: DL 4/2015 [decreto] art. 5 n.º 1 (vigor 1900-01-01). Last day for the Government to
+approve the guide: one year from the entry into force.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and e) and 296 (vigor 1900-01-01). -/
+def prazoGuia (C : Cal) (entrada : Date) : Nat :=
+  Law.Prazos.roll (Law.Prazos.ccOpen C) (addMonths entrada 12).toDays
 
 /-- Source: DL 4/2015 [decreto] art. 5 n.ºs 1 and 2 (vigor 1900-01-01). By day `hoje`, has the
-Government missed the deadline? Yes if the year has ended without a guide approved within it, by resolution of the
-Council of Ministers, as guidance (not binding) that states standards of conduct. A later approval does not undo the
-delay. The article attaches no consequence to it. -/
-def prazoGuiaIncumprido (entrada hoje : Date) (aprovacao : Option Date)
+Government missed the deadline? Yes if the year has ended without a guide approved within it, by
+resolution of the Council of Ministers, as guidance (not binding) that states standards of conduct.
+A later approval does not undo the delay. The article attaches no consequence to it. -/
+def prazoGuiaIncumprido (C : Cal) (entrada hoje : Date) (aprovacao : Option Date)
     (porResolucaoCM orientador enunciaPadroes : Bool) : Bool :=
   match aprovacao with
-  | some a => !(decide (a ≤ prazoGuia entrada) && porResolucaoCM && orientador && enunciaPadroes) &&
-      decide (prazoGuia entrada < hoje)
-  | none => decide (prazoGuia entrada < hoje)
+  | some a =>
+      !(decide (a.toDays ≤ prazoGuia C entrada) && porResolucaoCM && orientador &&
+        enunciaPadroes) && decide (prazoGuia C entrada < hoje.toDays)
+  | none => decide (prazoGuia C entrada < hoje.toDays)
 
 /-! ## Decree, arts. 6 and 8 — application in time -/
 
@@ -223,9 +232,25 @@ def aplicaCodigo (entrada : Date) (artigo : Nat) (inicio : Date) (fim : Option D
     | none => true
     | some f => decide (entrada ≤ f)
 
-/-- Source: DL 4/2015 [decreto] art. 8 n.º 2 (vigor 1900-01-01). Last day to approve the diploma on the cases, forms and terms
-of coercive enforcement: 60 days from the entry into force (calendar days: it is not a procedural period). -/
-def prazoDiplomaExecucao (entrada : Date) : Date := entrada.addDays 60
+/-- Source: DL 4/2015 [decreto] art. 8 n.º 2 (vigor 1900-01-01). Last day to approve the diploma on
+the cases, forms and terms of coercive enforcement: 60 days from the entry into force (calendar
+days: it is not a procedural period).
+
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def prazoDiplomaExecucao (C : Cal) (entrada : Date) : Nat := Law.Prazos.ccEnd C entrada.toDays 60
+
+/-- With the real entry into force, 7 April 2015, no end has to pass: they are Thursday, 7 April
+2016, and Saturday, 6 June 2015. -/
+example :
+    prazoGuia Law.Prazos.pt ⟨2015, 4, 7⟩ = Date.toDays ⟨2016, 4, 7⟩ ∧
+    prazoDiplomaExecucao Law.Prazos.pt ⟨2015, 4, 7⟩ = Date.toDays ⟨2015, 6, 6⟩ := by
+  decide +kernel
+
+/-- An entry into force on 1 April 2015 would give 60 days that end on Sunday, 31 May, and pass to
+Monday, 1 June. -/
+example :
+    prazoDiplomaExecucao Law.Prazos.pt ⟨2015, 4, 1⟩ = Date.toDays ⟨2015, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 4/2015 [decreto] art. 8 n.ºs 1 and 2 (vigor 1900-01-01). CPA 176 n.º 1 applies on day `dia` to a procedure only
 once that diploma is in force (`diploma`: its date of entry into force, `none` if there is none). -/
@@ -584,7 +609,10 @@ theorem sem_abstencao_nunca_semMaioria (v : Votacao) (h : v.favor + v.contra = v
 /-- **Finding (depends on counting the majority over the members present).** In an open vote, with
 the president in favour, one supporter fewer can carry the proposal. If `c + 1` votes for and `c`
 against are not an absolute majority of those present, a new vote is needed; with `c` and `c` the
-casting vote approves at once, whatever the number of abstentions. -/
+casting vote approves at once, whatever the number of abstentions.
+
+With `c = 0` it applies only to a president who has a "voto de desempate" and has not voted yet. One
+who has a "voto de qualidade" votes with the others, so there is at least one vote in favour. -/
 theorem empate_vale_mais_que_vantagem (presentes c : Nat) (h : 2 * (c + 1) ≤ presentes) :
     desfecho .absoluta .primeira ⟨presentes, c + 1, c, false, true⟩ = .novaVotacaoImediata ∧
     desfecho .absoluta .primeira ⟨presentes, c, c, false, true⟩ = .aprovada := by
@@ -651,8 +679,8 @@ structure Suspensao where
   dependeDePedido : Bool
   /-- Day on which the application was filed. -/
   pedido : Option Nat
-  /-- First day on which the procedure or case on the question has been standing still, if it is. -/
-  paradoDesde : Option Nat
+  /-- Day of the last act in the procedure or case on the question, if it is standing still. -/
+  ultimoAto : Option Nat
   culpaDoInteressado : Bool
   gravesPrejuizosSupervenientes : Bool
 
@@ -664,10 +692,19 @@ def suspensaoCessa (C : Cal) (ct : Contagem) (s : Suspensao) (hoje : Nat) : Bool
   (s.dependeDePedido && decide (prazo C s.notificacao 30 < hoje) && match s.pedido with
     | none => true
     | some p => decide (prazo C s.notificacao 30 < p)) ||
-  (s.culpaDoInteressado && match s.paradoDesde with
+  (s.culpaDoInteressado && match s.ultimoAto with
     | none => false
     | some d => decide (apos C ct d 30 < hoje)) ||
   s.gravesPrejuizosSupervenientes
+
+/-- Last act on 1 March 2026: it has been standing still for 30 days on the 31st, and for more than
+30, in consecutive days, on 1 April. -/
+example :
+    let s : Suspensao :=
+      ⟨Date.toDays ⟨2026, 1, 5⟩, false, none, some (Date.toDays ⟨2026, 3, 1⟩), true, false⟩
+    suspensaoCessa Law.Prazos.pt .corridos s (Date.toDays ⟨2026, 3, 31⟩) = false ∧
+    suspensaoCessa Law.Prazos.pt .corridos s (Date.toDays ⟨2026, 4, 1⟩) = true := by
+  decide +kernel
 
 /-- Who deals with the preliminary question. -/
 inductive Prejudicial
@@ -948,8 +985,11 @@ def prazoParecerEscrito (C : Cal) (reuniao : Nat) : Nat := prazo C reuniao 8
 
 /-! ## CPA 81 — end of the conference -/
 
-/-- Source: DL 4/2015 [anexo] art. 81 n.º 1 (vigor 1900-01-01). Last day of the conference: 60 days, or 60 and 30 more if extended. The
-text does not say from when; `inicio` is an input. -/
+/-- Source: DL 4/2015 [anexo] art. 81 n.º 1 (vigor 1900-01-01). Last day of the conference: 60 days,
+or 60 and 30 more if extended. The text does not say from when; `inicio` is an input.
+
+Source: DL 4/2015 [anexo] art. 80 n.º 3 (vigor 1900-01-01). A compulsory public hearing «suspende o
+prazo para a conclusão da mesma»; that suspension is not counted here. -/
 def prazoConferencia (C : Cal) (inicio : Nat) (prorrogada : Bool) : Nat :=
   prazo C inicio (if prorrogada then 60 + 30 else 60)
 
@@ -958,8 +998,9 @@ suspended. Last day of a period of `n` days of which `decorridos` (fewer than `n
 and which resumes after day `fim`. -/
 def prazoAposConferencia (C : Cal) (n decorridos fim : Nat) : Nat := prazo C fim (n - decorridos)
 
-/-- Source: DL 4/2015 [anexo] art. 81 n.º 2 (vigor 1900-01-01). Last day of the conference: when the act or acts prepared are performed, or at
-the end of the period without them. -/
+/-- Source: DL 4/2015 [anexo] art. 81 n.º 2 (vigor 1900-01-01). Last day of the conference: when the
+act or acts prepared are performed, or at the end of the period without them. Like
+`prazoConferencia`, it assumes that no public hearing suspended the period (80 n.º 3). -/
 def fimConferencia (C : Cal) (inicio : Nat) (prorrogada : Bool) (atosPraticados : Option Nat) : Nat :=
   match atosPraticados with
   | some d => min d (prazoConferencia C inicio prorrogada)
