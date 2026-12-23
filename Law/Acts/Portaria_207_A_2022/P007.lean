@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 207-A/2022 (Regulamento eleitoral dos representantes dos beneficiários no CGS da ADSE), part 7
@@ -19,9 +20,22 @@ request by 15 days before, late notice within 2 days, mailing by 12 days before,
 Triaged: none.
 
 ## Modelling choices and readings
-* Days are `Nat` day numbers (e.g. `Date.toDays`), calendar days (the Regulamento does not say working days except
-  that the election itself is on a working day, art. 7 n.º 1, an input calendar `diaUtil`). "Até N dias antes de D"
-  is `t + N ≤ D`; "no prazo de k dias" after an event on day `e` is `t ≤ e + k`.
+* Days are `Nat` day numbers (e.g. `Date.toDays`). Periods are counted by art. 23: «Os prazos
+  previstos no presente Regulamento são contínuos, não se suspendendo aos sábados, domingos e
+  feriados» (n.º 1) and «Quando o prazo para a prática do ato termine a um sábado, domingo ou
+  feriado, transfere-se o seu termo para o primeiro dia útil seguinte» (n.º 2).
+* "No prazo de k dias" after an event on day `e` ends on `termoPrazo C e k`: day `e + k` or, if it
+  is a Saturday, Sunday or holiday of the calendar `C` (input), the next working day. The day of the
+  event is out (read from art. 279 b) of the Código Civil, since the Regulamento does not say so). A
+  period counted from the end of another runs from the moved end.
+* "Até N dias antes de D" is `t + N ≤ D`, counted back from the election, and is read as not moving:
+  a later end would leave fewer than N days for what comes next. The alternative is that n.º 2 also
+  moves these ends. For the filing of the lists, where being late means refusal, both are given
+  (`prazoEntrega`, `prazoEntregaTransferido`), and they differ (`leituras_prazo_entrega_diferem`).
+  The «antecedência mínima» of arts. 7 n.º 1 and 12 n.º 3 is counted in the same way.
+* The five days of art. 4 n.º 1 are when the commission takes up its functions, and the 15 to 30
+  days of art. 12 n.º 1 are how long the campaign lasts. They are not periods for an act, and do not
+  move.
 * 4 n.º 1 «em funções após cinco dias contados da marcação»: read as from day `M + 6` (after the five days `M+1..M+5`);
   4 n.º 7: functions end on the day of proclamation (inclusive).
 * 4 n.º 4 «maioria simples dos votos dos membros presentes»: more votes in favour than against; a tie is broken by the
@@ -30,6 +44,9 @@ Triaged: none.
   sub-list (4 effective, 4 substitutes) or over the 8 ordered names. `paridade_efetivos_por_sublista` /
   `paridade_lista_total`: both force exact parity (2/2, resp. 4/4); `leituras_genero_diferem`: only the per-sub-list
   reading rejects 3 + 1 effective / 1 + 3 substitutes.
+* 6 n.º 1: the consultation lasts at least 15 days. If its last day is a Saturday, Sunday or
+  holiday, the time to complain ends on the next working day, and the two days for the decision
+  (n.º 2) and the final caderno (5 n.º 5) come after it.
 * 10: if no irregularity is notified, admission is read as due at the end of the 7-day verification; otherwise within
   2 days after the 3-day remedy period. Refused lists are notified "de imediato" (same day), reclaim within 2 days, and
   the commission decides within 2 days. Promulgation itself (n.º 6) has no deadline.
@@ -39,15 +56,20 @@ Triaged: none.
 * Judgement calls (fundamentação, "devidamente credenciado", "conformidade" of documents) are `Bool` inputs.
 
 ## Notes (not findings)
-* Campaign (12 n.º 1): if the campaign is the whole interval from promulgation to 0 h of the eve, the 30-day maximum
-  can only be met by promulgating no earlier than 31 days before the election; on the latest art. 10 schedule the
-  lists are decided 44 days before (`campanha_intervalo_total_excede`), so promulgation would have to be held back.
-  Art. 3 n.º 1 c) (read from the DB) gives the commission the power to «Fixar o período da campanha eleitoral», which
-  supports the reading that the commission fixes a 15-30 day window inside that interval (`campanha_janela_possivel`).
+* Campaign (12 n.º 1): if the campaign is the whole interval from promulgation to 0 h of the eve,
+  the 30-day maximum can only be met by promulgating no earlier than 31 days before the election
+  (`campanha_intervalo_total_excede`). On the latest art. 10 schedule the lists are decided 44 days
+  before, or later by the days that art. 23 n.º 2 moves the five ends (`prazo_listas_max`; 37 days
+  before in the example `listas_2026_37_dias_antes`), so promulgation would have to be held back.
+  Art. 3 n.º 1 c) (read from the DB) gives the commission the power to «Fixar o período da campanha
+  eleitoral», which supports the reading that the commission fixes a 15-30 day window inside that
+  interval (`campanha_janela_possivel`).
 * 5 n.º 5 releases the final caderno once «decorrido o prazo de reclamações», not after the 2-day decisions of 6 n.º 2;
   read literally the final caderno may precede decisions (`caderno_final_antes_decisoes`). Harmless in practice.
-* Timeline check: marking ≥ 90 days ahead, commission in functions 6 days after marking, consultation by D-80,
-  15-day reclamations, decisions and final caderno by D-60 fit together (`calendario_caderno_viavel`).
+* Timeline check: marking ≥ 90 days ahead, commission in functions 6 days after marking,
+  consultation by D-80, 15-day reclamations, decisions and final caderno by D-60 fit together, also
+  when the end of the reclamations moves, if the consultation opens on D-84
+  (`calendario_caderno_viavel`).
 * Marking in August with a 90-day lead puts every election on or after 30 October (`eleicao_nao_antes_30_outubro`).
 * Art. 3 n.º 1 j) (read from the DB) has the commission send its parecer on an impugnação «ao conselho diretivo»,
   whereas 21 n.º 3 sends it, with the impugnação, «para decisão ao membro do Governo». Both can be complied with; the
@@ -66,6 +88,17 @@ Content of ballots (13 n.º 8-9), the electronic-vote platform, the content of t
 namespace Law.Acts.Portaria_207_A_2022.P007
 
 open Law
+open Law.Prazos (Cal pt roll roll_ge)
+
+/-! ## Art. 23 — Contagem dos prazos -/
+
+/-- Source: Portaria 207-A/2022 [anexo] art. 23 n.º 1, n.º 2 (vigor 1900-01-01). Last day of a
+period of `dias` consecutive days for an act, moved to the next working day if it is a Saturday,
+Sunday or holiday. -/
+def termoPrazo (C : Cal) (evento dias : Nat) : Nat := roll C.biz (evento + dias)
+
+theorem termoPrazo_ge (C : Cal) (evento dias : Nat) : evento + dias ≤ termoPrazo C evento dias :=
+  roll_ge _ _
 
 /-! ## Art. 4 — Comissão eleitoral -/
 
@@ -110,47 +143,65 @@ registration in force on the day before the marking of the election are on the c
 def noCaderno (titular : Bool) (inscricaoValidaEm : Nat → Bool) (marcacao : Nat) : Bool :=
   titular && inscricaoValidaEm (marcacao - 1)
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 5 n.º 4, n.º 5; art. 6 n.º 1, n.º 2 (vigor 1900-01-01). A schedule for
-the caderno: consultation opens (`abertura`) by 80 days before the election `D`; the reclamation period during
-consultation lasts at least 15 days, ending on `fimReclamacoes`; decisions are due within 2 days; the final caderno is
-released after the reclamation period and by 60 days before `D`. -/
+/-- Source: Portaria 207-A/2022 [anexo] art. 5 n.º 4, n.º 5; art. 6 n.º 1, n.º 2 (vigor 1900-01-01).
+A schedule for the caderno: consultation opens (`abertura`) by 80 days before the election `D` and
+lasts at least 15 days, until `fimReclamacoes`; decisions are due within 2 days; the final caderno
+is released after the reclamation period and by 60 days before `D`. -/
 structure CalendarioCaderno where
   abertura : Nat
   fimReclamacoes : Nat
   decisoes : Nat
   cadernoFinal : Nat
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 5 n.º 4, n.º 5; art. 6 n.º 1, n.º 2 (vigor 1900-01-01). Validity of
-the caderno schedule against election day `D`. -/
-def CalendarioCaderno.valido (c : CalendarioCaderno) (D : Nat) : Prop :=
-  c.abertura + 80 ≤ D ∧ c.abertura + 15 ≤ c.fimReclamacoes ∧
-  c.fimReclamacoes < c.decisoes + 1 ∧ c.decisoes ≤ c.fimReclamacoes + 2 ∧
-  c.fimReclamacoes < c.cadernoFinal ∧ c.cadernoFinal + 60 ≤ D
+/-- Source: Portaria 207-A/2022 [anexo] art. 6 n.º 1, art. 23 n.º 2 (vigor 1900-01-01). Last day to
+complain: the last day of the consultation or, if it is a Saturday, Sunday or holiday, the next
+working day. -/
+def CalendarioCaderno.termoReclamacoes (C : Cal) (c : CalendarioCaderno) : Nat :=
+  roll C.biz c.fimReclamacoes
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 6 n.º 1 (vigor 1900-01-01). A reclamation is admissible if lodged by
-an interested beneficiary, on the ground of omission or undue inclusion, during the consultation period. -/
-def reclamacaoAdmissivel (interessado omissaoOuInclusaoIndevida : Bool) (abertura fim t : Nat) : Bool :=
-  interessado && omissaoOuInclusaoIndevida && abertura ≤ t && t ≤ fim
+/-- Source: Portaria 207-A/2022 [anexo] art. 5 n.º 4, n.º 5; art. 6 n.º 1, n.º 2; art. 23 (vigor
+1900-01-01). Validity of the caderno schedule against election day `D`. -/
+def CalendarioCaderno.valido (C : Cal) (c : CalendarioCaderno) (D : Nat) : Prop :=
+  c.abertura + 80 ≤ D ∧ c.abertura + 15 ≤ c.fimReclamacoes ∧
+  c.termoReclamacoes C ≤ c.decisoes ∧ c.decisoes ≤ termoPrazo C (c.termoReclamacoes C) 2 ∧
+  c.termoReclamacoes C < c.cadernoFinal ∧ c.cadernoFinal + 60 ≤ D
+
+/-- Source: Portaria 207-A/2022 [anexo] art. 6 n.º 1, art. 23 n.º 2 (vigor 1900-01-01). A
+reclamation is admissible if lodged by an interested beneficiary, on the ground of omission or undue
+inclusion, during the consultation period, whose end `fim` may move. -/
+def reclamacaoAdmissivel (C : Cal) (interessado omissaoOuInclusaoIndevida : Bool)
+    (abertura fim t : Nat) : Bool :=
+  interessado && omissaoOuInclusaoIndevida && abertura ≤ t && t ≤ roll C.biz fim
 
 /-- Source: Portaria 207-A/2022 [anexo] art. 6 n.º 2 (vigor 1900-01-01). No appeal lies from the commission's
 decision on a reclamation of the caderno. -/
 def recursoDecisaoReclamacao : Bool := false
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 7 n.º 1 (vigor 1900-01-01); art. 4 n.º 1. Together with the 90-day
-minimum lead of the marking, the caderno timeline is feasible for every election day, and the commission is already
-in functions when the consultation opens. -/
-theorem calendario_caderno_viavel (M D : Nat) (h : M + 90 ≤ D) :
-    let c : CalendarioCaderno := ⟨D - 80, D - 65, D - 63, D - 63⟩
-    c.valido D ∧ emFuncoes M none c.abertura = true := by
-  simp only [CalendarioCaderno.valido, emFuncoes]
+/-- Source: Portaria 207-A/2022 [anexo] art. 7 n.º 1 (vigor 1900-01-01); art. 4 n.º 1. Together with
+the 90-day minimum lead of the marking, the caderno timeline is feasible, and the commission is
+already in functions when the consultation opens, for every election day with a working day between
+the 69th and the 61st day before it (`hC`). -/
+theorem calendario_caderno_viavel (C : Cal) (M D : Nat) (h : M + 90 ≤ D)
+    (hC : roll C.biz (D - 69) ≤ D - 61) :
+    let termo := roll C.biz (D - 69)
+    let c : CalendarioCaderno := ⟨D - 84, D - 69, termo, termo + 1⟩
+    c.valido C D ∧ emFuncoes M none c.abertura = true := by
+  have h2 := termoPrazo_ge C (roll C.biz (D - 69)) 2
+  simp only [CalendarioCaderno.valido, CalendarioCaderno.termoReclamacoes, emFuncoes]
   refine ⟨by omega, ?_⟩
-  simp; omega
+  simp
+  omega
 
-/-- 5 n.º 5 waits only for the end of the reclamation period: a valid schedule can release the final caderno before
-the reclamation decisions (note, not a finding). -/
+/-- 5 n.º 5 waits only for the end of the reclamation period: a valid schedule can release the final
+caderno before the reclamation decisions (note, not a finding). Here the election is on 10 November
+2026, the reclamations run from 18 August to 2 September, and the caderno comes out on the 3rd, with
+decisions due on the 4th. -/
 theorem caderno_final_antes_decisoes :
-    (⟨20, 35, 37, 36⟩ : CalendarioCaderno).valido 100 ∧ (36 : Nat) < 37 := by
-  simp [CalendarioCaderno.valido]
+    let dia (m d : Nat) := (⟨2026, m, d⟩ : Date).toDays
+    (⟨dia 8 18, dia 9 2, dia 9 4, dia 9 3⟩ : CalendarioCaderno).valido pt (dia 11 10) ∧
+      dia 9 3 < dia 9 4 := by
+  unfold CalendarioCaderno.valido
+  decide +kernel
 
 /-! ## Art. 7 — Marcação -/
 
@@ -250,6 +301,22 @@ structure Candidatura where
   /-- 8 n.º 5: file in pdf and proponents in Excel sent to the announced e-mail address -/
   formatoEnvio : Bool
 
+/-- Source: Portaria 207-A/2022 [anexo] art. 8 n.º 1, art. 23 n.º 1 (vigor 1900-01-01). Last day to
+file a candidacy for the election of day `D`, in the reading of the header: 60 days before, with no
+move. -/
+def prazoEntrega (D : Nat) : Nat := D - 60
+
+/-- Source: Portaria 207-A/2022 [anexo] art. 8 n.º 1, art. 23 n.º 2 (vigor 1900-01-01). The other
+reading: this end also moves to the next working day. -/
+def prazoEntregaTransferido (C : Cal) (D : Nat) : Nat := roll C.biz (D - 60)
+
+/-- For an election on Wednesday 4 November 2026 the 60th day before is Saturday 5 September: a list
+filed on Monday the 7th is late in one reading and in time in the other. -/
+theorem leituras_prazo_entrega_diferem :
+    prazoEntrega (⟨2026, 11, 4⟩ : Date).toDays = (⟨2026, 9, 5⟩ : Date).toDays ∧
+      prazoEntregaTransferido pt (⟨2026, 11, 4⟩ : Date).toDays = (⟨2026, 9, 7⟩ : Date).toDays := by
+  decide +kernel
+
 /-- Source: Portaria 207-A/2022 [anexo] art. 8 n.º 1, n.º 2, n.º 3, n.º 5 (vigor 1900-01-01). Conformity of a
 candidacy: filed by 60 days before election day `D`, at least 100 valid proponents, 4 + 4 candidates meeting the
 40 % threshold (per-sub-list reading), eligible members, mandatários and documents. -/
@@ -264,41 +331,64 @@ def excluidaPorFaltaOriginal (solicitado apresentado : Bool) : Bool := solicitad
 
 /-! ## Art. 10 — Admissão -/
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 10 n.º 2, n.º 3, n.º 4 (vigor 1900-01-01). Admission decision. The
-proponents requirement (8 n.º 3 a)) and lateness are insanable; any other irregularity, if notified on `notificacao`,
-must be remedied within 3 days (`suprida`), otherwise the list is refused; the file as finally remedied must conform
-to art. 8. -/
-def admitida (D : Nat) (c : Candidatura) (notificacao : Option Nat) (suprida : Option Nat) : Bool :=
+/-- Source: Portaria 207-A/2022 [anexo] art. 10 n.º 2, n.º 3, n.º 4; art. 23 (vigor 1900-01-01).
+Admission decision. The proponents requirement (8 n.º 3 a)) and lateness are insanable; any other
+irregularity, if notified on `notificacao`, must be remedied within 3 days (`suprida`), otherwise
+the list is refused; the file as finally remedied must conform to art. 8. -/
+def admitida (C : Cal) (D : Nat) (c : Candidatura) (notificacao suprida : Option Nat) : Bool :=
   decide (c.entregue + 60 ≤ D) && decide (100 ≤ c.proponentesValidos) &&
   (match notificacao with
    | none => true
-   | some n => match suprida with | some s => decide (s ≤ n + 3) | none => false) &&
+   | some n => match suprida with | some s => decide (s ≤ termoPrazo C n 3) | none => false) &&
   conformeArt8 D c
 
 /-- Fewer than 100 valid proponents can never be remedied. -/
-theorem proponentes_insanavel (D : Nat) (c : Candidatura) (n s : Option Nat) (h : c.proponentesValidos < 100) :
-    admitida D c n s = false := by
+theorem proponentes_insanavel (C : Cal) (D : Nat) (c : Candidatura) (n s : Option Nat)
+    (h : c.proponentesValidos < 100) : admitida C D c n s = false := by
   simp [admitida]; omega
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 10 n.º 1, n.º 2, n.º 3, n.º 5 (vigor 1900-01-01). Latest day by which
-the lists are definitively decided, from the end `T` of the filing period: verification within 7 days; if an
-irregularity is notified (at the latest on day `T + 7`), 3 days to remedy and 2 to admit; a refused list reclaims
-within 2 days of the (immediate) notification and the commission decides within 2 days. -/
-def prazoDecisaoListas (T : Nat) (notificacao : Option Nat) (houveRecusa : Bool) : Nat :=
-  let adm := match notificacao with | none => T + 7 | some n => n + 3 + 2
-  if houveRecusa then adm + 2 + 2 else adm
+/-- Source: Portaria 207-A/2022 [anexo] art. 10 n.º 1, n.º 2, n.º 3, n.º 5; art. 23 (vigor
+1900-01-01). Latest day by which the lists are decided, from the end `T` of the filing period: 7
+days to verify; if an irregularity is notified, 3 to remedy and 2 to admit; if a list is refused
+(notified at once), 2 to reclaim and 2 to decide. -/
+def prazoDecisaoListas (C : Cal) (T : Nat) (notificacao : Option Nat) (houveRecusa : Bool) : Nat :=
+  let adm := match notificacao with
+    | none => termoPrazo C T 7
+    | some n => termoPrazo C (termoPrazo C n 3) 2
+  if houveRecusa then termoPrazo C (termoPrazo C adm 2) 2 else adm
 
-/-- On the longest art. 10 schedule the lists are decided 16 days after the filing deadline, i.e. 44 days before the
-election. -/
-theorem prazo_listas_max (D T n : Nat) (hT : T + 60 = D) (hn : n ≤ T + 7) (r : Bool) :
-    prazoDecisaoListas T (some n) r + 44 ≤ D ∧ prazoDecisaoListas T none r + 44 ≤ D := by
+/-- If no end moves by more than `k` days, on the longest art. 10 schedule the lists are decided at
+most `16 + 5 * k` days after the filing deadline: `44 - 5 * k` days before the election. -/
+theorem prazo_listas_max (C : Cal) (k : Nat) (hC : ∀ z, roll C.biz z ≤ z + k) (D T n : Nat)
+    (hT : T + 60 = D) (hn : n ≤ termoPrazo C T 7) (r : Bool) :
+    prazoDecisaoListas C T (some n) r + 44 ≤ D + 5 * k ∧
+      prazoDecisaoListas C T none r + 44 ≤ D + 5 * k := by
+  have hP (e d : Nat) : termoPrazo C e d ≤ e + d + k := hC (e + d)
+  have h7 := hP T 7
+  have h3 := hP n 3
+  have h2 := hP (termoPrazo C n 3) 2
+  have a1 := hP (termoPrazo C (termoPrazo C n 3) 2) 2
+  have a2 := hP (termoPrazo C (termoPrazo C (termoPrazo C n 3) 2) 2) 2
+  have b1 := hP (termoPrazo C T 7) 2
+  have b2 := hP (termoPrazo C (termoPrazo C T 7) 2) 2
   cases r <;> simp [prazoDecisaoListas] <;> omega
+
+/-- For the election of Wednesday 18 November 2026 the filing period ends on 19 September. With an
+irregularity notified on the last day (28 September) and a refusal, the lists are decided on 12
+October, 37 days before. -/
+theorem listas_2026_37_dias_antes :
+    let dia (m d : Nat) := (⟨2026, m, d⟩ : Date).toDays
+    dia 9 19 + 60 = dia 11 18 ∧ termoPrazo pt (dia 9 19) 7 = dia 9 28 ∧
+      prazoDecisaoListas pt (dia 9 19) (some (dia 9 28)) true = dia 10 12 ∧
+      dia 10 12 + 37 = dia 11 18 := by
+  decide +kernel
 
 /-! ## Art. 11 — Publicidade -/
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 11 n.º 1 (vigor 1900-01-01). Electoral information is published on the
-ADSE website within two days of being available. -/
-def publicacaoTempestiva (disponivel publicado : Nat) : Bool := disponivel ≤ publicado && publicado ≤ disponivel + 2
+/-- Source: Portaria 207-A/2022 [anexo] art. 11 n.º 1, art. 23 (vigor 1900-01-01). Electoral
+information is published on the ADSE website within two days of being available. -/
+def publicacaoTempestiva (C : Cal) (disponivel publicado : Nat) : Bool :=
+  disponivel ≤ publicado && publicado ≤ termoPrazo C disponivel 2
 
 /-- Individual communication channel after admission of the lists. -/
 inductive Canal | correioEletronico | carta deriving DecidableEq, Repr
@@ -328,9 +418,9 @@ def campanhaJanelaValida (P inicio D : Nat) : Bool :=
 are allowed on day `t` iff `t` is in the fixed window and before the eve. -/
 def campanhaAberta (inicio D t : Nat) : Bool := inicio ≤ t && t + 1 < D
 
-/-- Under the whole-interval reading, promulgating as soon as the art. 10 schedule allows (44 days before the
-election or earlier) always exceeds the 30-day maximum. -/
-theorem campanha_intervalo_total_excede (P D : Nat) (h : P + 44 ≤ D) :
+/-- Under the whole-interval reading, promulgating 32 or more days before the election always
+exceeds the 30-day maximum. -/
+theorem campanha_intervalo_total_excede (P D : Nat) (h : P + 32 ≤ D) :
     campanhaIntervaloTotalValida P D = false := by
   simp [campanhaIntervaloTotalValida]; omega
 
@@ -428,12 +518,13 @@ signed) is accepted iff received by 15 days before election day `D`. -/
 def pedidoCorrespondenciaAceite (preenchidoAssinado : Bool) (rececao D : Nat) : Bool :=
   preenchidoAssinado && decide (rececao + 15 ≤ D)
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 17 n.º 3, n.º 4 (vigor 1900-01-01). The ADSE's duty after a request:
-a late request is answered in writing within 2 days of receipt (with polling places and alternatives); an accepted
-one is answered by mailing the ballot, two envelopes and the programmes by 12 days before `D`. -/
-def respostaTempestiva (preenchidoAssinado : Bool) (rececao D resposta : Nat) : Bool :=
+/-- Source: Portaria 207-A/2022 [anexo] art. 17 n.º 3, n.º 4; art. 23 (vigor 1900-01-01). The ADSE's
+duty after a request: a late request is answered in writing within 2 days of receipt (with polling
+places and alternatives); an accepted one is answered by mailing the ballot, two envelopes and the
+programmes by 12 days before `D`. -/
+def respostaTempestiva (C : Cal) (preenchidoAssinado : Bool) (rececao D resposta : Nat) : Bool :=
   if pedidoCorrespondenciaAceite preenchidoAssinado rececao D then decide (resposta + 12 ≤ D)
-  else decide (resposta ≤ rececao + 2)
+  else decide (resposta ≤ termoPrazo C rececao 2)
 
 /-- Source: Portaria 207-A/2022 [anexo] art. 17 n.º 5, n.º 6, n.º 7, n.º 8 (vigor 1900-01-01). A postal vote is
 valid iff folded in four inside a plain opaque white envelope, put with a letter bearing name, number and a
@@ -446,47 +537,73 @@ def votoCorrespondenciaValido (dobradoEnvelopeBrancoSemDizeres cartaIdentificaca
 
 /-- A request accepted on the last day still leaves the ADSE 3 days to mail the ballot, and the voter 11 days to
 return it. -/
-theorem correspondencia_folgas (D r e : Nat) (h : pedidoCorrespondenciaAceite true r D = true)
-    (he : respostaTempestiva true r D e = true) : r + 3 ≤ D - 12 ∧ e + 11 ≤ D - 1 := by
+theorem correspondencia_folgas (C : Cal) (D r e : Nat)
+    (h : pedidoCorrespondenciaAceite true r D = true)
+    (he : respostaTempestiva C true r D e = true) : r + 3 ≤ D - 12 ∧ e + 11 ≤ D - 1 := by
   simp [respostaTempestiva, h] at he
   simp [pedidoCorrespondenciaAceite] at h
   omega
 
 /-! ## Art. 21 and 22 — Impugnação and results -/
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 21 n.º 1, n.º 2 (vigor 1900-01-01). An impugnação is admissible iff
-filed by a list, reasoned, on the ground of a breach of the Regulamento, at the ADSE, within 5 days of the
-disclosure of the results. -/
-def impugnacaoAdmissivel (porLista fundamentada violacaoRegulamento : Bool) (divulgacao entrada : Nat) : Bool :=
-  porLista && fundamentada && violacaoRegulamento && divulgacao ≤ entrada && entrada ≤ divulgacao + 5
+/-- Source: Portaria 207-A/2022 [anexo] art. 21 n.º 1, n.º 2; art. 23 (vigor 1900-01-01). An
+impugnação is admissible iff filed by a list, reasoned, on the ground of a breach of the
+Regulamento, at the ADSE, within 5 days of the disclosure of the results. -/
+def impugnacaoAdmissivel (C : Cal) (porLista fundamentada violacaoRegulamento : Bool)
+    (divulgacao entrada : Nat) : Bool :=
+  porLista && fundamentada && violacaoRegulamento && divulgacao ≤ entrada &&
+    entrada ≤ termoPrazo C divulgacao 5
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 21 n.º 3, n.º 4; art. 22 n.º 2 (vigor 1900-01-01). Latest days: the
-file is sent with the commission's opinion within 2 days of filing, the Government member decides within 7 days of
-receiving it, and the commission establishes and publishes the final results within 2 days of receiving the
-decision. -/
-def prazoFinalComImpugnacao (entrada : Nat) : Nat := entrada + 2 + 7 + 2
+/-- Results disclosed on Tuesday 10 November 2026: the fifth day is Sunday, and the impugnação is in
+time on Monday the 16th. -/
+theorem impugnacao_na_segunda :
+    impugnacaoAdmissivel pt true true true (⟨2026, 11, 10⟩ : Date).toDays
+        (⟨2026, 11, 16⟩ : Date).toDays = true ∧
+      impugnacaoAdmissivel pt true true true (⟨2026, 11, 10⟩ : Date).toDays
+        (⟨2026, 11, 17⟩ : Date).toDays = false := by
+  decide +kernel
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 22 n.º 1 (vigor 1900-01-01). Without impugnação, the president may
-proclaim the results once the 5-day period has run; publication in two national dailies follows within 2 days. -/
-def proclamacaoPermitida (divulgacao t : Nat) (impugnada : Bool) : Bool := !impugnada && divulgacao + 5 < t
+/-- Source: Portaria 207-A/2022 [anexo] art. 21 n.º 3, n.º 4; art. 22 n.º 2; art. 23 (vigor
+1900-01-01). Latest days: the file is sent with the commission's opinion within 2 days of filing,
+the Government member decides within 7 days of receiving it, and the commission establishes and
+publishes the final results within 2 days of receiving the decision. -/
+def prazoFinalComImpugnacao (C : Cal) (entrada : Nat) : Nat :=
+  termoPrazo C (termoPrazo C (termoPrazo C entrada 2) 7) 2
 
-/-- Source: Portaria 207-A/2022 [anexo] art. 22 n.º 1 (vigor 1900-01-01). Publication of the final results in the
-newspapers within 2 days of the proclamation. -/
-def publicacaoResultadosTempestiva (proclamacao publicacao : Nat) : Bool :=
-  proclamacao ≤ publicacao && publicacao ≤ proclamacao + 2
+/-- Source: Portaria 207-A/2022 [anexo] art. 22 n.º 1, art. 23 n.º 2 (vigor 1900-01-01). Without
+impugnação, the president may proclaim the results once the 5-day period has run; publication in two
+national dailies follows within 2 days. -/
+def proclamacaoPermitida (C : Cal) (divulgacao t : Nat) (impugnada : Bool) : Bool :=
+  !impugnada && termoPrazo C divulgacao 5 < t
 
-/-- With an impugnação, the final results are due at most 16 days after the disclosure of the provisional ones,
-and the commission is still in functions to establish them (art. 4 n.º 7: it ends only with the proclamation). -/
-theorem impugnacao_prazo_total (M d e : Nat) (h : impugnacaoAdmissivel true true true d e = true) (hM : M + 5 < d) :
-    prazoFinalComImpugnacao e ≤ d + 16 ∧ emFuncoes M none (prazoFinalComImpugnacao e) = true := by
+/-- Source: Portaria 207-A/2022 [anexo] art. 22 n.º 1, art. 23 (vigor 1900-01-01). Publication of
+the final results in the newspapers within 2 days of the proclamation. -/
+def publicacaoResultadosTempestiva (C : Cal) (proclamacao publicacao : Nat) : Bool :=
+  proclamacao ≤ publicacao && publicacao ≤ termoPrazo C proclamacao 2
+
+/-- With an impugnação, if no end moves by more than `k` days, the final results are due at most
+`16 + 4 * k` days after the disclosure of the provisional ones, and the commission is still in
+functions to establish them (art. 4 n.º 7: it ends only with the proclamation). -/
+theorem impugnacao_prazo_total (C : Cal) (k : Nat) (hC : ∀ z, roll C.biz z ≤ z + k) (M d e : Nat)
+    (h : impugnacaoAdmissivel C true true true d e = true) (hM : M + 5 < d) :
+    prazoFinalComImpugnacao C e ≤ d + 16 + 4 * k ∧
+      emFuncoes M none (prazoFinalComImpugnacao C e) = true := by
+  have hP (a b : Nat) : termoPrazo C a b ≤ a + b + k := hC (a + b)
+  have h5 := hP d 5
+  have h2 := hP e 2
+  have h7 := hP (termoPrazo C e 2) 7
+  have h9 := hP (termoPrazo C (termoPrazo C e 2) 7) 2
+  have g2 := termoPrazo_ge C e 2
+  have g7 := termoPrazo_ge C (termoPrazo C e 2) 7
+  have g9 := termoPrazo_ge C (termoPrazo C (termoPrazo C e 2) 7) 2
   simp [impugnacaoAdmissivel] at h
   simp [prazoFinalComImpugnacao, emFuncoes]
   omega
 
 /-- An impugnação filed in time blocks proclamation under 22 n.º 1: no day is both still open for impugnação and
 open for proclamation. -/
-theorem prazos_impugnacao_proclamacao_disjuntos (d t : Nat) (b : Bool) :
-    ¬ (proclamacaoPermitida d t b = true ∧ t ≤ d + 5) := by
+theorem prazos_impugnacao_proclamacao_disjuntos (C : Cal) (d t : Nat) (b : Bool) :
+    ¬ (proclamacaoPermitida C d t b = true ∧ t ≤ termoPrazo C d 5) := by
   simp [proclamacaoPermitida]
 
 end Law.Acts.Portaria_207_A_2022.P007
