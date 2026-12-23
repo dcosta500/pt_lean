@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 56/2018 (Regime Geral dos Organismos de Investimento Coletivo, anexo II), part 3: arts. 98 to 147
@@ -43,6 +44,8 @@ All have vigor 1900-01-01 in the DB.
   "suscetível de gerar conflitos de interesses" (`Bool` input). Art. 147 n.º 2 b) iii) 3.º (admission obtained within six months) is
   not a condition at the time of purchase: its failure triggers the duty of n.º 3 to sell within 15 days after the end of the period.
   Art. 147 n.º 9: two readings when both alíneas apply (`art147_9Cumulative`, `art147_9Alternative`).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. Anexo II republishes the RGOIC, which DL 27/2023 art. 9.º a) revoked («São revogados: a) O
@@ -69,6 +72,7 @@ art. 147 n.º 6 (duty to know the relations).
 namespace Law.Acts.DL_56_2018.P003
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -364,9 +368,14 @@ theorem art111_branch_later (r : Date) : art111SendDeadline r .direct ≤ art111
 
 /-! ## Art. 112: changes to the elements communicated -/
 
-/-- Source: DL 56/2018 [anexo2] art. 112 n.º 1 (vigor 1900-01-01). Changes are notified in writing to the CMVM at least one month before they take effect when foreseen, immediately when unforeseen. -/
+/-- Source: DL 56/2018 [anexo2] art. 112 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Changes are notified in writing to the CMVM at least one month
+before they take effect when foreseen, immediately when unforeseen. -/
 def art112NoticeTimely (foreseen : Bool) (noticeDate effectDate : Date) (notifiedImmediately : Bool) : Bool :=
-  if foreseen then decide (addMonths noticeDate 1 ≤ effectDate) else notifiedImmediately
+  if foreseen then decide (noticeDate ≤ mesesAntes effectDate 1) else notifiedImmediately
+
+/-- Notice on 31 January for 29 February: the last day was 29 January. -/
+example : art112NoticeTimely true ⟨2024, 1, 31⟩ ⟨2024, 2, 29⟩ false = false := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 112 n.º 2 (vigor 1900-01-01). On a prior notice of a foreseen change, the CMVM must in due time tell the managers the change cannot be adopted when it would put the management in breach or the manager is not compliant. -/
 def art112MustObject (priorNoticeOfForeseenChange changeImpliesBreach managerNonCompliant : Bool) : Bool :=

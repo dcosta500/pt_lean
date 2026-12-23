@@ -22,7 +22,7 @@ All vigor dates are 1900-01-01 in the DB.
 * Art. 191 n.º 2 and art. 193 n.º 4: when the master gave notice with more than 5 (resp. 4) months of lead before the
   effective date, the feeder "pode remeter" up to three months before that date. This is read as the deadline then being
   `effect - 3 months` instead of `info + 2 (resp. 1) months`. "Antecedência superior a cinco meses" is read as
-  `info + 5 months < effect` (`addMonths`).
+  `info < effect - 5 months`, counted back from the effective date (`subMonths`).
 * Art. 211 n.º 5: the limits a), b), d), e), f) are tested on the average of the last six month-end values and only from
   the third year of activity. The average is taken item by item (sum of six snapshots, compared with the sum of six totals),
   not as an average of six ratios; the two can differ and the text does not say which is meant.
@@ -199,10 +199,16 @@ def paperCopyDutyMet (requested : Bool) (delivered freeOfCharge : Bool) : Bool :
 
 /-! ## Arts. 191 and 193: the feeder's filing deadlines -/
 
-/-- Deadline for the feeder's manager to file with the CMVM after the master's manager informed it, when the master gave notice with lead
-`info + leadMonths < effect` the feeder may file until `relaxMonths` before the effective date; otherwise `baseMonths` after the information. -/
+/-- Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. Deadline for the
+feeder's manager to file with the CMVM after the master's manager informed it. When the information
+came more than `leadMonths` before the effective date, the feeder may file until `relaxMonths`
+before that date; otherwise, `baseMonths` after the information. -/
 def filingDeadline (info effect : Date) (baseMonths leadMonths relaxMonths : Nat) : Date :=
-  if addMonths info leadMonths < effect then subMonths effect relaxMonths else addMonths info baseMonths
+  if info < subMonths effect leadMonths then subMonths effect relaxMonths
+  else addMonths info baseMonths
+
+/-- Information on 29 February for 30 July is given exactly five months before, not more. -/
+example : filingDeadline ⟨2024, 2, 29⟩ ⟨2024, 7, 30⟩ 2 5 3 = ⟨2024, 4, 29⟩ := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 191 n.º 1 e n.º 2 (vigor 1900-01-01). Deadline for the feeder's manager to send the CMVM the art. 191 n.º 1 elements after being informed of the master's liquidation decision: two months from the information, or, if the information came more than five months before the liquidation takes effect, three months before that date. -/
 def liquidationFilingDeadline (info effect : Date) : Date := filingDeadline info effect 2 5 3
@@ -763,16 +769,17 @@ theorem merger_timetable_fits_bounded :
       decide (Date.addDays (addMonths d 1) 15 ≤ Date.addDays d 60)) = true := by
   decide +kernel
 
-/-- Arts. 191 n.º 2 and 193 n.º 4 never shorten the filing time: for the earliest effective date that triggers the
-relaxation (the day after `info + lead`), the relaxed deadline is not earlier than the basic one. Checked on every
-information date of 2024 to 2027. -/
+/-- Arts. 191 n.º 2 and 193 n.º 4 never shorten the filing time: for the four days that follow
+the lead period, which include the earliest effective date that triggers the relaxation, the
+deadline is not earlier than the basic one. Checked on every information date of 2024 to 2027. -/
 theorem relaxation_never_shortens_bounded :
-    ((List.range 1461).all fun k =>
+    ((List.range 1461).all fun k => (List.range 4).all fun j =>
       let d := Date.ofDays (Date.toDays ⟨2024, 1, 1⟩ + k)
-      let e5 := Date.addDays (addMonths d 5) 1
-      let e4 := Date.addDays (addMonths d 4) 1
-      decide (liquidationFilingDeadline d e5 = subMonths e5 3 ∧ addMonths d 2 ≤ subMonths e5 3)
-        && decide (mergerFilingDeadline d e4 = subMonths e4 3 ∧ addMonths d 1 ≤ subMonths e4 3)) = true := by
+      let e5 := Date.addDays (addMonths d 5) (j + 1)
+      let e4 := Date.addDays (addMonths d 4) (j + 1)
+      decide (addMonths d 2 ≤ liquidationFilingDeadline d e5)
+        && decide (addMonths d 1 ≤ mergerFilingDeadline d e4)
+        && (j != 3 || decide (d < subMonths e5 5 ∧ d < subMonths e4 4))) = true := by
   decide +kernel
 
 /-- Art. 195 n.º 3 and n.º 5 are the same condition: if the information is given in time for the date of n.º 1 c), the

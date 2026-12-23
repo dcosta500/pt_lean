@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei 290-D/1999 (assinaturas electrónicas), batch 001
@@ -34,6 +35,8 @@ deadline, tacit refusal, refusal grounds, registration and communication), 18 (a
 * Art. 36-C n.º 2: 60 % / 40 % in cents; the statute gives no rounding rule, so the State share is rounded down and
   the authority receives the remainder.
 * Art. 39 n.º 1: the start of the 150 days is not stated; it is the parameter `start`.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -46,6 +49,7 @@ Art. 13 n.º 1 c) cross-references to art. 15; art. 22 n.º 4 reference to art. 
 namespace Law.Acts.DL_290_D_1999.P001
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -431,18 +435,22 @@ structure CessationNotice where
   /-- when no successor: documentation put in the authority's custody if the certifier is accredited -/
   documentationDeposited : Bool
 
-/-- Source: DL 290-D/1999 [corpo] art. 26 n.º 2 (vigor 2003-04-04). Voluntary cessation requires notice to the authority
-and to holders of valid certificates at least three months ahead, naming a successor or revocation at the end; in the
-revocation case an accredited certifier deposits its documentation with the authority. -/
+/-- Source: DL 290-D/1999 [corpo] art. 26 n.º 2 (vigor 2003-04-04); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Voluntary cessation requires notice to the authority and to
+holders of valid certificates at least three months ahead, naming a successor or revocation at the
+end; in the revocation case an accredited certifier deposits its documentation with the authority.
+-/
 def cessationAllowed (notice : CessationNotice) (noticeDate ceasesOn : Date) (accredited hasSuccessor : Bool) : Bool :=
   notice.toAuthority && notice.toHoldersOfValidCertificates && notice.indicatesSuccessorOrRevocation
-  && decide (addMonths noticeDate 3 ≤ ceasesOn)
+  && decide (noticeDate ≤ mesesAntes ceasesOn 3)
   && (hasSuccessor || !accredited || notice.documentationDeposited)
 
-/-- Source: DL 290-D/1999 [corpo] art. 27 n.º 1 (vigor 2003-04-04). Same rule as art. 26 n.º 2. -/
-def art27_cessationAllowed (notice : CessationNotice) (noticeDate ceasesOn : Date) (accredited hasSuccessor : Bool) : Bool :=
+/-- Source: DL 290-D/1999 [corpo] art. 27 n.º 1 (vigor 2003-04-04); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Same rule as art. 26 n.º 2. -/
+def art27CessationAllowed (notice : CessationNotice) (noticeDate ceasesOn : Date)
+    (accredited hasSuccessor : Bool) : Bool :=
   notice.toAuthority && notice.toHoldersOfValidCertificates && notice.indicatesSuccessorOrRevocation
-  && decide (addMonths noticeDate 3 ≤ ceasesOn)
+  && decide (noticeDate ≤ mesesAntes ceasesOn 3)
   && (hasSuccessor || !accredited || notice.documentationDeposited)
 
 /-- Source: DL 290-D/1999 [corpo] art. 27 n.º 2 (vigor 2003-04-04). A certifier at risk of bankruptcy, recovery
@@ -459,18 +467,24 @@ is registered and published in the DR 2.ª série (n.º 4) and communicated to t
 def cessationFollowUpDone (f : FollowUp) : Bool := f.registered && f.publishedDR2 && f.communicatedEU
 
 theorem art26_art27_same_cessation_rule (n : CessationNotice) (a b : Date) (x y : Bool) :
-    cessationAllowed n a b x y = art27_cessationAllowed n a b x y := rfl
+    cessationAllowed n a b x y = art27CessationAllowed n a b x y := rfl
 
 /-- Proving absence of fault is the only way out of liability once damage from a breach exists. -/
 theorem liability_iff_not_exonerated (d p : Bool) :
     certifierLiable d p = true ↔ d = true ∧ p = false := by
   cases d <;> cases p <;> simp [certifierLiable]
 
+/-- Notice on 30 November 2025 with cessation on 28 February 2026: the last day was 28 November. -/
+example (n : CessationNotice) :
+    cessationAllowed n ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ false true = false := by
+  have : ¬ (⟨2025, 11, 30⟩ : Date) ≤ mesesAntes ⟨2026, 2, 28⟩ 3 := by decide
+  simp [cessationAllowed, this]
+
 /-- Notice on 1 January 2026 with cessation on 31 March 2026 (less than three months) is rejected. -/
 theorem short_notice_rejected (n : CessationNotice) (h1 : n.toAuthority = true) (h2 : n.toHoldersOfValidCertificates = true)
     (h3 : n.indicatesSuccessorOrRevocation = true) :
     cessationAllowed n ⟨2026, 1, 1⟩ ⟨2026, 3, 31⟩ false true = false := by
-  simp [cessationAllowed, addMonths, h1, h2, h3, Date.daysInMonth]
+  simp [cessationAllowed, mesesAntes, h1, h2, h3, Date.daysInMonth]
   decide
 
 /-! ## Art. 30 -/

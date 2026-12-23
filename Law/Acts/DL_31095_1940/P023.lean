@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 31095/1940 (Código Administrativo), batch 023: concursos, provimento, posse, attendance, absences and leave
@@ -11,8 +12,10 @@ import Law.Common
 ## Modelling choices and readings
 * Dates are `Law.Date`; "N anos/meses" are added with a local `addMonths` (clamped to the last day of the month).
   Day periods are counted as day numbers (`Date.toDays`), the trigger day itself not counted.
-* "Anunciados com trinta dias de antecedência, pelo menos" (463 § 2, 473 § único) and "publicados três meses antes,
-  pelo menos" (474 § único, 483 § único) are checked as `announce + period ≤ event`.
+* "Anunciados com trinta dias de antecedência, pelo menos" (463 § 2, 473 § único) is checked as
+  `announce + 30 ≤ event`. "Publicados três meses antes, pelo menos" (474 § único, 483 § único) is
+  counted back from the event (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or
+  the end of that month.
 * Classifications (466, 477, 486) are integers on the 0-20 scale; "inferior a 10 valores" excludes, so 10 passes.
   The graded list is ordered by classification; ties are kept in input order (the statute gives no tie-break here;
   art. 489 § 2 gives military service as preference, an input to the comparison).
@@ -55,6 +58,7 @@ procedure of 488 §§ 2-3, 507 § 1 (who may give the notice), 510 §§ 2-4 (con
 namespace Law.Acts.DL_31095_1940.P023
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- `n` months after `d`, clamped to the last day of the resulting month. -/
 def addMonths (d : Date) (n : Nat) : Date :=
@@ -90,13 +94,20 @@ def habilitacaoConcursoValid (listPublished d : Date) : Bool :=
 def habilitacaoNoticeOk (announce concurso : Date) : Bool :=
   decide (announce.toDays + 30 ≤ concurso.toDays)
 
-/-- Source: DL 31095/1940 [anexo2] art. 474 § único (vigor 1900-01-01). The regulation and programme of the habilitação concurso (or their amendments) must be published at least three months before the tests. -/
+/-- Source: DL 31095/1940 [anexo2] art. 474 § único (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The regulation and programme of the habilitação concurso
+(or their amendments) must be published at least three months before the tests. -/
 def habilitacaoRegulationOk (published tests : Date) : Bool :=
-  decide ((addMonths published 3).toDays ≤ tests.toDays)
+  decide (published.toDays ≤ (mesesAntes tests 3).toDays)
 
-/-- Source: DL 31095/1940 [anexo2] art. 483 § único (vigor 1900-01-01). The regulations and programmes of promotion concursos (or their amendments) must be published at least three months before the tests. -/
+/-- Published on 30 November for tests on 28 February: the last day was 28 November. -/
+example : habilitacaoRegulationOk ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
+
+/-- Source: DL 31095/1940 [anexo2] art. 483 § único (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The regulations and programmes of promotion concursos (or
+their amendments) must be published at least three months before the tests. -/
 def promotionRegulationOk (published tests : Date) : Bool :=
-  decide ((addMonths published 3).toDays ≤ tests.toDays)
+  decide (published.toDays ≤ (mesesAntes tests 3).toDays)
 
 /-- Both "três meses antes" rules are the same test. -/
 theorem regulation_rules_agree (p t : Date) :

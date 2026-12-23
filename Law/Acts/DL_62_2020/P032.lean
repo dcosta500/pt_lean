@@ -42,6 +42,8 @@ import Law.Prazos.Counting
 * "Nomeadamente" lists (arts. 53 n.º 4, 62 n.º 6) get an extra `otherBreach` input. Judgement ("sem
   motivo justificado", "reiteradamente", "não prejudicar o funcionamento eficiente") is a `Bool` input.
 * Art. 65: the social tariff to a vulnerable client takes precedence over the n.º 4 prices.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -169,11 +171,11 @@ def conditionsPublishedOnTime (year : Nat) (published : Date) : Bool := decide (
 country may stay in force until a subsequent EU agreement with that country enters into force. -/
 def existingAgreementMayContinue (euAgreementInForce : Bool) : Bool := !euAgreementInForce
 
-/-- Source: DL 62/2020 [decreto] art. 34 n.ºs 3–4 (vigor 1900-01-01). The Commission is notified at
-least five months before the planned start of negotiations, and of the result before signature
-(same day accepted). -/
+/-- Source: DL 62/2020 [decreto] art. 34 n.ºs 3–4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The Commission is notified at least five months before the
+planned start of negotiations, and of the result before signature (same day accepted). -/
 def thirdCountryProcedureOk (notified negotiationsStart resultNotified signature : Date) : Bool :=
-  decide (addMonths notified 5 ≤ negotiationsStart) && decide (resultNotified ≤ signature)
+  decide (notified ≤ mesesAntes negotiationsStart 5) && decide (resultNotified ≤ signature)
 
 /-! ## Art. 44 — transfer of assets of local distribution licences -/
 
@@ -315,9 +317,13 @@ def lastResortRevocable (b : DutyBreaches) (inactive confirmedByManager : Bool) 
   b.ignoredOrdersWithoutJustification || b.repeatedLegalBreaches || b.repeatedInfoFailures ||
     b.otherBreach || (inactive && confirmedByManager)
 
-/-- Source: DL 62/2020 [decreto] art. 53 n.º 5 (vigor 1900-01-01). A renunciation must be filed at least
-four months before the date of effects; DGEG then revokes on that date. -/
-def renunciationTimely (filed effect : Date) : Bool := decide (addMonths filed 4 ≤ effect)
+/-- Source: DL 62/2020 [decreto] art. 53 n.º 5 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. A renunciation must be filed at least four months before the date
+of effects; DGEG then revokes on that date. -/
+def renunciationTimely (filed effect : Date) : Bool := decide (filed ≤ mesesAntes effect 4)
+
+/-- Notice on 31 October for 28 February: the last day was 28 October. -/
+example : renunciationTimely ⟨2025, 10, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 62/2020 [decreto] art. 53 n.º 6 (vigor 1900-01-01). The registration is personal and
 non-transferable, except for corporate restructurings, which are recorded. -/

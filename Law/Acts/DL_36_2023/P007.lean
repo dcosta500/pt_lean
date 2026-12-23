@@ -23,13 +23,15 @@ import Law.Prazos.Counting
   counted from the entry into force of the decree-law (the only trigger in sight).
 * Anexo art. 16: days are `Nat` day numbers; "nos 90 dias seguintes" = days 1..90 after the local election day;
   "antecedência mínima de 30 dias" = convocation day + 30 <= election day.
-* Month periods (anexo arts. 12 n.ºs 2-3, 18 n.º 2 b), 18 n.º 5) use `Law.Prazos.addMonths` (CC art. 279 c)).
+* Month periods (anexo arts. 12 n.ºs 2-3, 18 n.º 5) use `Law.Prazos.addMonths` (CC art. 279 c)).
 * Anexo art. 12 n.º 3: "caducando a respetiva designação quando ultrapassado este prazo por causa imputável ao membro
   do conselho diretivo ou o prazo estabelecido no número anterior" is read as two grounds: the contract deadline
   missed by the member's fault, or the proposal deadline of n.º 2 missed (no fault requirement is attached to it).
 * Anexo art. 28 n.º 3: "maioria absoluta" is read as of the members present; "o voto favorável dos representantes das
   autarquias locais" as every local-authority representative present voting in favour. N.º 2 "consenso" is a `Bool`.
 * Judgment facts (grounds of art. 18 n.º 3, "impossibilidade fundamentada", "necessidade de reformular") are `Bool`s.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * Anexo art. 18 n.º 2 e) and f): depends on the reading. By e) the Government ends a mandate only on
@@ -63,6 +65,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.DL_36_2023.P007
 
 open Law Law.Majorias.Votes
+open Law.Prazos (mesesAntes)
 
 /-! ## Decreto art. 3 — integration -/
 
@@ -214,10 +217,14 @@ theorem maximo_doze_anos_seguidos (k : Nat) (h : podeIniciarMandato k = true) :
     (k + 1) * duracaoMandato ≤ 12 := by
   simp [podeIniciarMandato, duracaoMandato] at *; omega
 
-/-- Source: DL 36/2023 [anexo] art. 18 n.º 2 b) (vigor 1900-01-01). Renunciation or resignation needs written notice
-to the minister at least three months before it takes effect. -/
+/-- Source: DL 36/2023 [anexo] art. 18 n.º 2 b) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Renunciation or resignation needs written notice to the
+minister at least three months before it takes effect. -/
 def renunciaValida (comunicacao efeito : Date) : Bool :=
-  decide (Law.Prazos.addMonths comunicacao 3 ≤ efeito)
+  decide (comunicacao ≤ mesesAntes efeito 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : renunciaValida ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- The grounds of art. 18 n.º 3 a) to e). -/
 structure Fundamentos where

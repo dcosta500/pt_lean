@@ -35,6 +35,8 @@ sentence).
   committed before the age of 25 exactly when the present one was. n.º 2 does not repeat the 25-year cap, which is
   applied through CP 41 n.º 3.
 * CP 90 n.º 1: "dois terços da pena" (61 n.º 3) is transposed as the minimum of the indeterminate sentence.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * CP 83 n.º 3 (`art83_lacuna_no_meio`): under the literal reading, a gap above 5 years removes only the crime just before
@@ -56,7 +58,7 @@ of the plan), CP 66 n.º 2 and 67 n.º 3 as to which professions depend on a pub
 
 namespace Law.Acts.DL_48_1995.P001
 
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 open Law.Penal.Frames (month year prisonMaxAbs sub49x3 fineAfterDiscount attHi15 attemptPunishable)
 
 /-! ## DL 48/95, 2 — revocations -/
@@ -910,9 +912,14 @@ theorem art83_lacuna_no_meio :
 
 /-! ## CP 90 — parole and release on probation in the indeterminate sentence -/
 
-/-- Source: DL 48/1995 [corpo] art. 90 n.º 1 (vigor 2007-09-15). Whether the prison administration sent its reasoned opinion on
+/-- Source: DL 48/1995 [corpo] art. 90 n.º 1 (vigor 2007-09-15); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Whether the prison administration sent its reasoned opinion on
 parole in time: at least two months before the minimum of the sentence is reached. -/
-def parecerTempestivo (envio dataDoMinimo : Date) : Bool := decide (addMonths envio 2 ≤ dataDoMinimo)
+def parecerTempestivo (envio dataDoMinimo : Date) : Bool :=
+  decide (envio ≤ mesesAntes dataDoMinimo 2)
+
+/-- Opinion on 31 December for a minimum reached on 28 February: the last day was 28 December. -/
+example : parecerTempestivo ⟨2025, 12, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 48/1995 [corpo] art. 90 n.º 1 (vigor 2007-09-15). Parole after `t` days served of a sentence with concrete prison
 `c`: consent (CP 61 n.º 1), favourable prognosis, the minimum reached, and at least 6 months served (CP 61 n.º 3). -/

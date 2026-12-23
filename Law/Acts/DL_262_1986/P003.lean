@@ -16,8 +16,10 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`, Código Civil 279 c)); the day of the event is
   not counted. The transfer of an end that falls on a closed day (279 e)) is in `Law.Prazos.Counting` and is not applied here.
 * A right "no prazo de ... a contar de" an event is open from the day of the event to the last day, both included.
-* "Com a antecedência mínima de" / "pelo menos ... antes": the period counted from the act ends on or before the day of the
-  meeting. "Decorrido, pelo menos, um mês" (140-G n.º 2): the meeting is after the last day of the month. "Seis semanas" = 42 days.
+* "Com a antecedência mínima de" / "pelo menos ... antes": the period is counted back from the
+  meeting. In months (`Law.Prazos.mesesAntes`) the last day is the corresponding one, or the end of
+  that month. "Decorrido, pelo menos, um mês" (140-G n.º 2): the meeting is after the last day of
+  the month. "Seis semanas" = 42 days.
 * An extension of three months by the registry gives one period of six months from receipt (129-I n.º 6, 140-K n.º 8).
 * 129-A n.ºs 3 and 4: one participant of another type, or one excluded, puts the whole operation outside the section.
 * 129-A n.º 2 c): no cash payment is foreseen in a division by separation, so it must be zero.
@@ -280,10 +282,16 @@ in Portugal: 1, 4, 5 and 6, except in a division by separation. -/
 def numeroDo99Aplicavel129E (m : Modalidade129A) (sedeEmPortugal : Bool) (numero : Nat) : Bool :=
   decide (m ≠ .separacao) && sedeEmPortugal && [1, 4, 5, 6].contains numero
 
-/-- Source: DL 262/1986 [anexo] art. 129-E n.º 2 (vigor 1900-01-01). The management arranges the examination at least one month before the
-meeting of the divided company, by an auditor or audit firm independent of all the companies involved. -/
+/-- Source: DL 262/1986 [anexo] art. 129-E n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The management arranges the examination at least one month
+before the meeting of the divided company, by an auditor or audit firm independent of all the
+companies involved. -/
 def exameRegular129E (revisorOuSociedadeDeRevisores independenteDeTodas : Bool) (promocao assembleia : Date) : Bool :=
-  revisorOuSociedadeDeRevisores && independenteDeTodas && decide (addMonths promocao 1 ≤ assembleia)
+  revisorOuSociedadeDeRevisores && independenteDeTodas &&
+  decide (promocao ≤ mesesAntes assembleia 1)
+
+/-- Arranged on 31 January for a meeting on 28 February: the last day was 28 January. -/
+example : exameRegular129E true true ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Content of the report (n.ºs 3 and 4). -/
 inductive PontoRelatorio129E
@@ -601,10 +609,12 @@ theorem isencao129D_mais_larga (fora dentro membros : Nat) :
 to waive them, or the company has a single member. -/
 def exameExigido140F (dispensas : List Bool) (unipessoal : Bool) : Bool := !(todos dispensas || unipessoal)
 
-/-- Source: DL 262/1986 [anexo] art. 140-F n.º 1 (vigor 1900-01-01). Examination by an independent auditor or audit firm; its report is at the
-disposal of the members at least one month before the meeting. -/
+/-- Source: DL 262/1986 [anexo] art. 140-F n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Examination by an independent auditor or audit firm; its report
+is at the disposal of the members at least one month before the meeting. -/
 def exameRegular140F (revisorOuSociedadeDeRevisores independente : Bool) (disponibilizacao assembleia : Date) : Bool :=
-  revisorOuSociedadeDeRevisores && independente && decide (addMonths disponibilizacao 1 ≤ assembleia)
+  revisorOuSociedadeDeRevisores && independente &&
+  decide (disponibilizacao ≤ mesesAntes assembleia 1)
 
 inductive PontoRelatorio140F
   /-- n.º 2: opinion on the compensation -/ | parecerSobreACompensacao
