@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 58/2005 (Lei da Água), batch 001
@@ -12,31 +13,47 @@ arts. 4 (definitions with a decidable content), 28, 29, 30, 40, 44, 45, 49, 51, 
   s), uu) (arithmetic), dd), eee), gg) (width of the margin and where it is measured from), ggg) (flood zone) and jjj)
   (protected zones). The other alíneas are pure definitions of terms and are not encoded. Ecological/chemical/
   quantitative status is a rank (`Nat`, higher is better) and the rank that counts as "bom" is a parameter, since the
-  scale lives in "legislação específica". Distances are in nautical miles (`Nat`, whole miles) or metres; flood and
-  floor levels are in centimetres (`Nat`).
+  scale lives in "legislação específica". Distances are in thousandths of a nautical mile or in
+  metres, areas in square metres, and flood and floor levels in centimetres (all `Nat`).
   Art. 4 gg): the margin is "50 m" for sea and navigable/floatable waters under maritime or port authority, 30 m for the
   other navigable or floatable waters, 10 m for non-navigable ones; where the terrain is beach over a longer
   extension, the margin goes as far as the beach. The width is counted from the limit of the leito, or from the crest
   of the cliff when the limit reaches steep cliffs.
 * Art. 28 n.º 5: "até final de 2010" is read as: the first revision is on time if it occurs in a year ≤ 2010.
   Art. 28 n.º 3 (ten themes) and art. 29 n.º 1 (contents of the plan) are completeness checks over closed lists.
-* Art. 29 n.º 3: six-year review is `last adoption year + 6`. Art. 30 n.º 7: the "prazo máximo de três anos" is counted
-  in months (36) from adoption; months are absolute month indices (`year*12 + month`).
-* Art. 30 n.º 3 r) and n.º 4: the prohibition of direct discharge into groundwater has exceptions only for the seven
-  listed situations and only if they do not compromise the environmental objectives (Bool input). The statute says
-  "alínea r) do n.º 2" in n.º 4, which can only refer to n.º 3 r); this is read so (a numbering slip, not a finding).
+* Art. 29 n.º 3: six-year review is `last adoption year + 6`. The periods in months and years of
+  arts. 30 n.º 7 and 44 n.º 5 run between dates (`Law.Prazos.addMonths`, CC art. 279 c)): the end is
+  the corresponding day.
+* Art. 30 n.º 3 r) and n.º 4: the prohibition of direct discharge into groundwater has exceptions
+  only for the seven listed situations and only if they do not compromise the environmental
+  objectives (Bool input). In those the discharge «pode ser autorizada»:
+  `directGroundwaterDischargeAuthorisable` says whether it can be, not that it was.
+* Art. 30 n.º 5: the final exception («salvo se a omissão de tais medidas causar o aumento da
+  poluição ambiental no seu todo») is read with the prohibition it follows, that of increasing the
+  pollution of surface waters. The duty to take the provisions needed not to increase the pollution
+  of marine waters has no exception. The reading that applies it to both is
+  `measuresPollutionConditionMetWide`.
 * Art. 40 n.º 7: the "parecer vinculativo" is required only while the zones have not been delimited and the licence
   concerns an urbanisation or building operation located inside the 100-year flood limit, or, when that limit is
   unknown, inside 100 m of the watercourse ("faixa de 100 m para cada lado": distance ≤ 100 m, inclusive).
   Art. 40 n.º 5: "superiores à cota local da máxima cheia conhecida" is strict.
-* Art. 44: declaration of the state of emergency needs a catastrophe or accident that damages, or creates a very
-  significant danger of grave and irreparable damage to, health, safety or water quality, and that normal means cannot
-  restore the previous state; it is a declaration of the Primeiro-Ministro on proposal of the Minister. Maximum duration
-  three months (months are a count; "de três meses" is read as at most 3). The powers of the ARH exist only while the
-  state is in force; the statute does not say what happens to an act that is not ratified, so `actCompliant` only
-  records the two conditions.
-* Art. 45 n.º 2: "o mais tarde até 2015" is read as year ≤ 2015 unless a prorrogação/derrogação applies (Bool input).
-  Art. 45 n.º 4: among several objectives for the same water body the most demanding prevails; demandingness is a rank.
+* Art. 44: declaration of the state of emergency needs a catastrophe or accident that damages, or
+  creates a very significant danger of grave and irreparable damage to, the goods protected, and
+  that normal means cannot restore the previous state; it is a declaration of the Primeiro-Ministro
+  on proposal of the Minister. The text joins the goods with «e» («da saúde humana, da segurança de
+  pessoas e bens e do estado de qualidade das águas»). It is read as a list of what is protected, so
+  harm to one is enough (`protectedGoodHarmed`); the reading that asks for the three is
+  `allProtectedGoodsHarmed`. Maximum duration three months. The powers of the ARH exist only while
+  the state is in force; the statute does not say what happens to an act that is not ratified, so
+  `arhActCompliant` only records the two conditions.
+* Art. 45 n.º 2 with arts. 50 and 51: the goal is due by the end of 2015, or of the year of an
+  extension that art. 50 allows. Art. 50 opens two ways, «em alternativa»: no further deterioration,
+  or all of a) to d). It is read as written. Only the second has the limit of c), «duas
+  actualizações do plano», read as twice the six years of art. 29 n.º 3 after 2015, that is 2027,
+  save for natural conditions. In the first the law sets no limit, and the end is the year the
+  extension fixes. A derogation of art. 51 is a different thing: it has no new deadline, and excuses
+  the goal while its requirements hold (Bool input). Art. 45 n.º 4: among several objectives for the
+  same water body the most demanding prevails; demandingness is a rank.
 * Art. 49: both conditions are cumulative; condition a) holds if the hydromorphological changes needed for good
   ecological status would have significant adverse effects on at least one of the four listed interests.
 * Art. 51: the less stringent objectives of n.º 1 require the premise (so affected or natural state such that reaching
@@ -45,32 +62,43 @@ arts. 4 (definitions with a decidable content), 28, 29, 30, 40, 44, 45, 49, 51, 
   are each a cause plus the listed requirements. Art. 51 n.º 2 requires "os requisitos dos n.os 3 e 4": read literally
   this adds the n.º 4 triggers (recent physical changes, or new sustainable-development activity) to the temporary
   deterioration of n.º 2; `temporaryDeterioration` uses the literal reading and `temporaryDeteriorationN3Only` the
-  other, and `readings_differ` gives the case where they differ. No finding is claimed: the reference to n.º 4 may be
-  a slip, and the statute does not say.
+  other, and `readings_differ` gives the case where they differ. A third reading takes the
+  "requisitos" of n.º 4 to be those it names itself, «os requisitos do n.º 5 e do artigo 52.º»,
+  without the cases a) and b) (`temporaryDeteriorationN5`). No finding is claimed: the third reading
+  gives the reference a sense.
 * Art. 54 n.º 2: "até 2006" is read as operational in a year ≤ 2006.
 * Art. 61: irrigation needs a concession only above 50 ha (strictly); infrastructure (alínea e) needs one when it is
   for one of the purposes of alíneas a) to d), so infrastructure for irrigation of 50 ha or less does not.
 
 ## Findings
-None.
+* `art30_4_cites_missing_alinea`: art. 30 n.º 4 lists the cases in which the direct discharge into
+  groundwater may be authorised «nos termos da alínea r) do n.º 2», but n.º 2 has no alíneas. The
+  evident reading is n.º 3 r), which has the prohibition and refers back to the «situações
+  específicas indicadas no n.º 4».
 
 ## Left out
 Pure definitions of art. 4 (terms without number or rule), the content of the Plano Nacional da Água beyond the closed
-lists, art. 30 n.º 3 a)-q) and s)-x) (lists of measure types, no decidable condition), art. 40 n.º 2-4, 6, 8,
-art. 44 n.º 2 (composition), art. 45 n.º 1, 3, 5-7, art. 49 n.º 2 beyond the six-year review, art. 54 n.º 1, 5, 6.
+lists, art. 28 n.º 1 (nature of the plan), art. 29 n.º 2 (rules on the content, approved under
+art. 102 n.º 3) and n.º 4 (coordination with Spain), art. 30 n.º 1, n.º 2 (kinds of measures) and
+n.º 6 (supplementary measures), art. 30 n.º 3 a)-q) and s)-x) (lists of measure types, no decidable
+condition), art. 40 n.º 2-4, 6, 8, art. 44 n.º 2 (composition), art. 45 n.º 1, 3, 5-7, art. 49 n.º 2
+beyond the six-year review, art. 54 n.º 1, 5, 6.
 -/
 
 namespace Law.Acts.Lei_58_2005.P001
 
+open Law.Prazos (addMonths)
+
 /-! ## Art. 4.º — Definições -/
 
-/-- Source: Lei 58/2005 [corpo] art. 4 b) (vigor 1900-01-01). Águas costeiras: a point is within the coastal strip when it
-lies at most 1 nautical mile from the baseline (extension to the outer limit of transitional waters not modelled). -/
-def inCoastalStrip (milesFromBaseline : Nat) : Bool := milesFromBaseline ≤ 1
+/-- Source: Lei 58/2005 [corpo] art. 4 b) (vigor 1900-01-01). Águas costeiras: a point is within the
+coastal strip when it lies at most 1 nautical mile from the baseline (extension to the outer limit
+of transitional waters not modelled). The distance is in thousandths of a nautical mile. -/
+def inCoastalStrip (milliMilesFromBaseline : Nat) : Bool := milliMilesFromBaseline ≤ 1000
 
 /-- Source: Lei 58/2005 [corpo] art. 4 h) (vigor 1900-01-01). Águas territoriais: between the baseline and a line 12
-nautical miles from it. -/
-def inTerritorialWaters (milesFromBaseline : Nat) : Bool := milesFromBaseline ≤ 12
+nautical miles from it, in thousandths of a nautical mile. -/
+def inTerritorialWaters (milliMilesFromBaseline : Nat) : Bool := milliMilesFromBaseline ≤ 12000
 
 /-- Source: Lei 58/2005 [corpo] art. 4 o) (vigor 1900-01-01). Bom estado das águas superficiais: ecological and chemical
 status both at least good (`good` is the rank of "bom"). -/
@@ -245,8 +273,9 @@ structure BasinPlanContent where
   obsoleteInfrastructureRemovalProgramme : Bool
   organicFarmingConversionIncentives : Bool
 
-/-- Source: Lei 58/2005 [corpo] art. 29 n.º 1 (vigor 2024-01-01). A basin management plan is preceded by environmental
-assessment and comprises all the seventeen contents of alíneas a) to r). -/
+/-- Source: Lei 58/2005 [corpo] art. 29 n.º 1 (vigor 2024-01-01). A basin management plan is
+preceded by environmental assessment and comprises all the seventeen contents of alíneas a) to r).
+Each six-yearly review needs the same (n.º 3). -/
 def basinPlanValid (environmentalAssessmentDone : Bool) (c : BasinPlanContent) : Bool :=
   environmentalAssessmentDone && c.characterisation && c.pressuresAndImpacts && c.artificialOrModifiedDesignation
     && c.protectedZones && c.subBasinsRequiringSpecificPlans && c.monitoringNetworks && c.economicAnalysis
@@ -275,37 +304,67 @@ inductive GroundwaterDischargeCase
   | co2Storage                        -- g)
   deriving DecidableEq, Repr
 
-/-- Source: Lei 58/2005 [corpo] art. 30 n.º 3 r) e n.º 4 (vigor 2012-03-15). Direct discharge of pollutants into
-groundwater is prohibited, except in one of the seven specific situations of n.º 4 (`some`) and provided it does not
-compromise the environmental objectives. -/
-def directGroundwaterDischargeAllowed (situation : Option GroundwaterDischargeCase)
+/-- Source: Lei 58/2005 [corpo] art. 30 n.º 3 r) e n.º 4 (vigor 2012-03-15). Whether a direct
+discharge of pollutants into groundwater «pode ser autorizada»: in one of the seven situations
+(`some`), with the conditions its alínea sets (such as the «regras gerais obrigatórias» of e)), and
+without compromising the objectives. It does not say that it was authorised. -/
+def directGroundwaterDischargeAuthorisable (situation : Option GroundwaterDischargeCase)
     (compromisesObjectives : Bool) : Bool :=
   situation.isSome && !compromisesObjectives
 
+/-- Whether number `n` of art. 30 is divided into alíneas: only n.ºs 3 and 4 are. -/
+def art30HasAlineas (n : Nat) : Bool := n = 3 || n = 4
+
+/-- FINDING: art. 30 n.º 4 cites the «alínea r) do n.º 2», and n.º 2 has no alíneas. The prohibition
+is in n.º 3 r). -/
+theorem art30_4_cites_missing_alinea :
+    art30HasAlineas 2 = false ∧ art30HasAlineas 3 = true := by decide
+
 /-- Source: Lei 58/2005 [corpo] art. 30 n.º 7 (vigor 2012-03-15). New or revised measures included in a plan revision must be
-fully operational within three years (36 months) of adoption: latest month index (`year*12 + month`). -/
-def measuresOperationalDeadline (adoptionMonthIndex : Nat) : Nat := adoptionMonthIndex + 36
+fully operational «no prazo máximo de três anos a partir da sua adopção»: the last day. -/
+def measuresOperationalDeadline (adoption : Date) : Date := addMonths adoption 36
 
-/-- Source: Lei 58/2005 [corpo] art. 30 n.º 7 (vigor 2012-03-15). The measures meet the deadline. -/
-def measuresOnTime (adoptionMonthIndex operationalMonthIndex : Nat) : Bool :=
-  operationalMonthIndex ≤ measuresOperationalDeadline adoptionMonthIndex
+/-- Source: Lei 58/2005 [corpo] art. 30 n.º 7 (vigor 2012-03-15). The measures meet the deadline.
+The text asks for a state, «estar plenamente operacionais», so measures already operational at the
+adoption meet it. -/
+def measuresOnTime (adoption operational : Date) : Bool :=
+  decide (operational ≤ measuresOperationalDeadline adoption)
 
-/-- Source: Lei 58/2005 [corpo] art. 30 n.º 5 (vigor 2012-03-15). The measures of n.º 3 must not increase pollution of marine
-waters nor, directly or indirectly, of surface waters, unless omitting them would increase overall environmental
-pollution. -/
-def measuresPollutionConditionMet (increasesMarinePollution increasesSurfacePollution
+/-- Three years to the day: measures adopted on 2024-01-01 are late on 2027-01-31. -/
+theorem measures_deadline_example :
+    measuresOnTime ⟨2024, 1, 1⟩ ⟨2027, 1, 1⟩ = true ∧
+    measuresOnTime ⟨2024, 1, 1⟩ ⟨2027, 1, 31⟩ = false := by decide
+
+/-- Source: Lei 58/2005 [corpo] art. 30 n.º 5 (vigor 2012-03-15). The measures of n.º 3 are
+accompanied by the provisions needed not to increase the pollution of marine waters
+(`marineProvisionsTaken`), and must not, directly or indirectly, increase that of surface waters,
+unless omitting them would increase the environmental pollution as a whole. -/
+def measuresPollutionConditionMet (marineProvisionsTaken increasesSurfacePollution
     omissionWouldIncreaseOverallPollution : Bool) : Bool :=
-  (!increasesMarinePollution && !increasesSurfacePollution) || omissionWouldIncreaseOverallPollution
+  marineProvisionsTaken && (!increasesSurfacePollution || omissionWouldIncreaseOverallPollution)
 
-/-- With no listed situation, direct discharge is never allowed. -/
+/-- The other reading of n.º 5: the exception covers the marine waters too. -/
+def measuresPollutionConditionMetWide (marineProvisionsTaken increasesSurfacePollution
+    omissionWouldIncreaseOverallPollution : Bool) : Bool :=
+  (marineProvisionsTaken && !increasesSurfacePollution) || omissionWouldIncreaseOverallPollution
+
+/-- The readings differ exactly when the marine provisions are missing and the omission of the
+measures would increase the pollution as a whole. -/
+theorem marine_readings_differ_iff (m s o : Bool) :
+    measuresPollutionConditionMet m s o ≠ measuresPollutionConditionMetWide m s o ↔
+      m = false ∧ o = true := by
+  revert m s o
+  decide
+
+/-- With no listed situation, direct discharge can never be authorised. -/
 theorem groundwater_discharge_prohibited_without_case (c : Bool) :
-    directGroundwaterDischargeAllowed none c = false := by
-  simp [directGroundwaterDischargeAllowed]
+    directGroundwaterDischargeAuthorisable none c = false := by
+  simp [directGroundwaterDischargeAuthorisable]
 
-/-- A listed situation that compromises the objectives is not allowed either. -/
+/-- Nor in a listed situation that compromises the objectives. -/
 theorem groundwater_discharge_needs_noncompromise (s : GroundwaterDischargeCase) :
-    directGroundwaterDischargeAllowed (some s) true = false := by
-  simp [directGroundwaterDischargeAllowed]
+    directGroundwaterDischargeAuthorisable (some s) true = false := by
+  simp [directGroundwaterDischargeAuthorisable]
 
 /-! ## Art. 40.º — Cheias e inundações -/
 
@@ -339,25 +398,41 @@ theorem opinion_strip_boundary :
 
 /-! ## Art. 44.º — Estado de emergência ambiental -/
 
-/-- Source: Lei 58/2005 [corpo] art. 44 n.º 1 (vigor 1900-01-01). The state of environmental emergency may be declared (in
-all or part of the territory) by the Primeiro-Ministro, on the proposal of the Minister of the Environment, after a natural
-catastrophe or man-made accident that damages, or creates a very significant danger of grave and irreparable damage to,
-human health, safety of people and goods or water quality, if the previous state cannot be restored by normal means. -/
-def mayDeclareEmergency (catastropheOrAccident veryGraveDamageOrDanger normalMeansCanRestore : Bool)
+/-- Source: Lei 58/2005 [corpo] art. 44 n.º 1 (vigor 1900-01-01). Damage, or very significant danger
+of grave and irreparable damage, «da saúde humana, da segurança de pessoas e bens e do estado de
+qualidade das águas»: here, to any of the three. -/
+def protectedGoodHarmed (health safety waterQuality : Bool) : Bool :=
+  health || safety || waterQuality
+
+/-- The other reading of art. 44 n.º 1: the «e» asks for harm to the three goods together. -/
+def allProtectedGoodsHarmed (health safety waterQuality : Bool) : Bool :=
+  health && safety && waterQuality
+
+/-- Source: Lei 58/2005 [corpo] art. 44 n.º 1 (vigor 1900-01-01). The state of environmental
+emergency may be declared (in all or part of the territory) by the Primeiro-Ministro, on the
+proposal of the Minister of the Environment, after a natural catastrophe or man-made accident with
+the harm of n.º 1 (`harm`, see `protectedGoodHarmed`), if the previous state cannot be restored by
+normal means. -/
+def mayDeclareEmergency (catastropheOrAccident harm normalMeansCanRestore : Bool)
     (declaredByPrimeMinister proposedByMinister : Bool) : Bool :=
-  catastropheOrAccident && veryGraveDamageOrDanger && !normalMeansCanRestore && declaredByPrimeMinister
+  catastropheOrAccident && harm && !normalMeansCanRestore && declaredByPrimeMinister
     && proposedByMinister
 
-/-- Source: Lei 58/2005 [corpo] art. 44 n.º 5 (vigor 1900-01-01). The state of emergency lasts at most three months. -/
-def emergencyDurationValid (months : Nat) : Bool := months ≤ 3
+/-- Source: Lei 58/2005 [corpo] art. 44 n.º 5 (vigor 1900-01-01). The state of emergency, from
+`start` to `last`, «tem a duração máxima de três meses». -/
+def emergencyDurationValid (start last : Date) : Bool :=
+  decide (start ≤ last) && decide (last ≤ addMonths start 3)
 
 /-- Source: Lei 58/2005 [corpo] art. 44 n.º 3 e 4 (vigor 1900-01-01). An act of the ARH under n.º 3 (suspending plans or
 authorisations, changing authorisations proportionately, redefining priorities, imposing conduct, recommending) is within
 the power only while the state is in force, and must be ratified by the Minister. -/
 def arhActCompliant (stateInForce ratifiedByMinister : Bool) : Bool := stateInForce && ratifiedByMinister
 
-/-- A state of emergency of exactly three months is valid, four is not. -/
-theorem emergency_duration_boundary : emergencyDurationValid 3 = true ∧ emergencyDurationValid 4 = false := by decide
+/-- A state of emergency of exactly three months is valid; one of three months and ten days is not.
+-/
+theorem emergency_duration_boundary :
+    emergencyDurationValid ⟨2024, 1, 1⟩ ⟨2024, 4, 1⟩ = true ∧
+    emergencyDurationValid ⟨2024, 1, 1⟩ ⟨2024, 4, 11⟩ = false := by decide
 
 /-- If normal means can restore the previous state the emergency cannot be declared. -/
 theorem no_emergency_if_normal_means (a b c d : Bool) : mayDeclareEmergency a b true c d = false := by
@@ -365,10 +440,76 @@ theorem no_emergency_if_normal_means (a b c d : Bool) : mayDeclareEmergency a b 
 
 /-! ## Art. 45.º — Objectivos ambientais -/
 
-/-- Source: Lei 58/2005 [corpo] art. 45 n.º 2 (vigor 1900-01-01). Good status/potential of water bodies must be reached by
-2015 at the latest (year ≤ 2015), without prejudice to the extensions and derogations of arts. 50 and 51 (`extended`). -/
-def environmentalGoalOnTime (yearReached : Nat) (extendedOrDerogated : Bool) : Bool :=
-  yearReached ≤ 2015 || extendedOrDerogated
+/-- An extension of the deadline of art. 45 n.º 2, with the facts art. 50 asks about. -/
+structure Extension where
+  /-- Last year of the extended deadline. -/
+  untilYear : Nat
+  /-- The requirements of art. 52. -/
+  art52Met : Bool
+  /-- First way: no further deterioration of the water body. -/
+  noFurtherDeterioration : Bool
+  /-- a) The improvements cannot reasonably be achieved in time, for one of the reasons i) to iii).
+  -/
+  improvementsNotAchievable : Bool
+  /-- b) The extension and its reasons are explained in the basin plan. -/
+  explainedInPlan : Bool
+  /-- c) The natural conditions do not allow the objectives within the limit. -/
+  naturalConditionsPrevent : Bool
+  /-- d) The measures, the delays and the calendar are in the plan and its update. -/
+  measuresInPlan : Bool
+
+/-- Source: Lei 58/2005 [corpo] art. 50 c), art. 29 n.º 3 (vigor 1900-01-01). Last year of the
+limit: «duas actualizações do plano de gestão de bacia hidrográfica», of six years each, after 2015.
+-/
+def extensionLimitYear : Nat := nextBasinPlanReviewYear (nextBasinPlanReviewYear 2015)
+
+/-- Source: Lei 58/2005 [corpo] art. 50 (vigor 1900-01-01). The extension is allowed with the
+requirements of art. 52 and, «em alternativa», if there is no further deterioration or if all of a)
+to d) hold. Only c) limits the period. -/
+def Extension.allowed (e : Extension) : Bool :=
+  e.art52Met &&
+    (e.noFurtherDeterioration ||
+      (e.improvementsNotAchievable && e.explainedInPlan && e.measuresInPlan &&
+        (e.naturalConditionsPrevent || decide (e.untilYear ≤ extensionLimitYear))))
+
+/-- Source: Lei 58/2005 [corpo] art. 45 n.º 2, art. 50 (vigor 1900-01-01). Last year to reach the
+good status or potential: 2015, or the year of an extension art. 50 allows. -/
+def goalDeadlineYear (ext : Option Extension) : Nat :=
+  match ext with
+  | some e => if e.allowed then max 2015 e.untilYear else 2015
+  | none => 2015
+
+/-- Source: Lei 58/2005 [corpo] art. 45 n.º 2 (vigor 1900-01-01). Good status or potential reached
+«o mais tarde até 2015», or by the end of the extended deadline. -/
+def environmentalGoalOnTime (yearReached : Nat) (ext : Option Extension) : Bool :=
+  decide (yearReached ≤ goalDeadlineYear ext)
+
+/-- Source: Lei 58/2005 [corpo] art. 45 n.º 2, art. 51 (vigor 1900-01-01). No breach of the goal:
+reached in time (`none`: not reached), or excused by a derogation of art. 51 in force (`derogated`),
+which sets no new deadline. -/
+def goalNotBreached (yearReached : Option Nat) (ext : Option Extension) (derogated : Bool) : Bool :=
+  derogated || (match yearReached with
+    | some y => environmentalGoalOnTime y ext
+    | none => false)
+
+/-- An extension does not make every year timely: nothing after its last year is. -/
+theorem extension_has_an_end (e : Extension) (y : Nat) (h : max 2015 e.untilYear < y) :
+    environmentalGoalOnTime y (some e) = false := by
+  simp only [environmentalGoalOnTime, goalDeadlineYear, decide_eq_false_iff_not]
+  split <;> omega
+
+/-- By the second way (further deterioration, conditions a) to d)) and without natural conditions
+that prevent it, no extension goes beyond 2027. -/
+theorem second_way_until_2027 (e : Extension) (hd : e.noFurtherDeterioration = false)
+    (hn : e.naturalConditionsPrevent = false) (h : e.allowed = true) : e.untilYear ≤ 2027 := by
+  simp only [Extension.allowed, hd, hn, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.2.2
+
+/-- The first way has no limit in the law: without further deterioration, the year is the one fixed.
+-/
+theorem first_way_has_no_limit (y : Nat) :
+    Extension.allowed ⟨y, true, true, false, false, false, false⟩ = true := by
+  simp [Extension.allowed]
 
 /-- Source: Lei 58/2005 [corpo] art. 45 n.º 4 (vigor 1900-01-01). When several objectives are set for the same water body,
 the most demanding prevails (demandingness is a rank, higher is more demanding; `none` when there is none). -/
@@ -471,6 +612,20 @@ def temporaryDeterioration (cause : Bool) (art52Met n3Justified n4Admissible : B
 def temporaryDeteriorationN3Only (cause : Bool) (art52Met n3Justified : Bool) : Bool :=
   cause && art52Met && n3Justified
 
+/-- Third reading of art. 51 n.º 2: the requirements of n.º 4 are those it names, «os requisitos do
+n.º 5 e do artigo 52.º» (`n5Met`), without the cases of its alíneas a) and b). -/
+def temporaryDeteriorationN5 (cause : Bool) (art52Met n3Justified n5Met : Bool) : Bool :=
+  cause && art52Met && n3Justified && n5Met
+
+/-- The third reading lies between the other two: the literal one implies it, and it implies the one
+of n.º 3 only. -/
+theorem third_reading_between (c a j p s n5 : Bool) :
+    (temporaryDeterioration c a j (nonComplianceAdmissible p s a n5) = true →
+      temporaryDeteriorationN5 c a j n5 = true) ∧
+    (temporaryDeteriorationN5 c a j n5 = true → temporaryDeteriorationN3Only c a j = true) := by
+  revert c a j p s n5
+  decide
+
 /-- The two readings of art. 51 n.º 2 differ: a flood (cause), art. 52 and n.º 3 observed, but no recent physical change nor
 new sustainable activity (so n.º 4 not admissible), is a justified temporary deterioration only on the n.º 3 reading. -/
 theorem readings_differ :
@@ -508,18 +663,19 @@ def monitoringProgrammeContentOk (surfaceVolumeLevelFlow surfaceStateParameters 
 /-- Purposes of private use of public-domain water resources (art. 61 a) to d)). -/
 inductive ConcessionPurpose
   | publicSupply
-  /-- irrigation of an area (hectares) -/
-  | irrigation (hectares : Nat)
+  /-- irrigation of an area, in square metres -/
+  | irrigation (squareMetres : Nat)
   | tourismBuildingOnHydricDomainLand
   | energy
   deriving DecidableEq, Repr
 
-/-- Source: Lei 58/2005 [corpo] art. 61 a) a d) (vigor 1900-01-01). Prior concession is required for abstraction for public
-supply, abstraction for irrigation of an area above 50 ha, use of public hydric domain land for tourist developments and
-similar, and abstraction for energy production. -/
+/-- Source: Lei 58/2005 [corpo] art. 61 a) a d) (vigor 1900-01-01). Prior concession is required for
+abstraction for public supply, abstraction for irrigation of an area above 50 ha (500 000 m²), use
+of public hydric domain land for tourist developments and similar, and abstraction for energy
+production. -/
 def purposeNeedsConcession : ConcessionPurpose → Bool
   | .publicSupply => true
-  | .irrigation ha => 50 < ha
+  | .irrigation m2 => 500000 < m2
   | .tourismBuildingOnHydricDomainLand => true
   | .energy => true
 
@@ -528,10 +684,12 @@ purposes of alíneas a) to d) needs prior concession (only when the purpose serv
 50 ha or less is not). -/
 def infrastructureNeedsConcession (servedPurpose : ConcessionPurpose) : Bool := purposeNeedsConcession servedPurpose
 
-/-- Irrigation cliff: exactly 50 ha needs no concession, 51 ha does, and the same for the infrastructure serving it. -/
+/-- Irrigation cliff: exactly 50 ha needs no concession, 50.5 ha does, and the same for the
+infrastructure serving it. -/
 theorem irrigation_threshold :
-    purposeNeedsConcession (.irrigation 50) = false ∧ purposeNeedsConcession (.irrigation 51) = true ∧
-    infrastructureNeedsConcession (.irrigation 50) = false := by decide
+    purposeNeedsConcession (.irrigation 500000) = false ∧
+    purposeNeedsConcession (.irrigation 505000) = true ∧
+    infrastructureNeedsConcession (.irrigation 500000) = false := by decide
 
 /-- Irrigation need for concession is monotone in the area. -/
 theorem irrigation_monotone (a b : Nat) (h : a ≤ b) :
