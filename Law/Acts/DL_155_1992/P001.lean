@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 155/1992 (Regime da Administração Financeira do Estado): monthly elements, multi-year charges, payments, restitutions, reposições
@@ -14,53 +15,68 @@ instalments), 40 (prescription of reposição), 41 (issue of reposição slips),
 * A business-day calendar is a parameter (`isBD : Date → Bool`). Art. 18 n.º 1: the elements are on time if fewer than five
   business days of the month precede the day of delivery (so delivery on the fifth business day itself is on time, and
   delivery on a non-business day after it is late).
-* Periods of years: the last day is the same calendar day n years later (29 February becomes 28 February in a
-  non-leap year), inclusive; the claim is prescribed from the following day. "Causas gerais de interrupção ou suspensão"
-  (arts. 34 n.º 4, 35 n.º 4, 40 n.º 2) are not enumerated: the caller supplies the effective starting date (after the last
-  interruption) and the number of days of suspension. "Salvo se ... outro prazo mais curto" is an `Option Nat` of years.
-* Day-count periods (arts. 41, 42) are nominal: the last day is the trigger plus n days, inclusive.
+* Prescription (arts. 34, 35 and 40 n.º 1): the period runs from date to date (`addMonths`, Código
+  Civil art. 279 c)), and the claim is prescribed from the day after the last one. An end on a
+  Sunday or a holiday is not moved: the period does not wait for an act before a service. The other
+  reading applies CC art. 279 e) here too. "Causas gerais de interrupção ou suspensão" (arts. 34
+  n.º 4, 35 n.º 4, 40 n.º 2) are not enumerated: the caller supplies the effective starting date
+  (after the last interruption) and the number of days of suspension.
+* The «outro prazo mais curto» of arts. 34 n.º 3 and 35 n.º 3 is an `Option Nat` of months. Art. 34
+  n.º 3 says «salvo se não resultar da lei outro prazo mais curto», with a negation too many: the
+  only sense is that of art. 35 n.º 3, «salvo se for legalmente aplicável outro prazo mais curto».
+* Art. 40 n.º 3: five years from date to date, Saturdays, Sundays and holidays included; the end
+  moves to the next day on which the service is open (CPA art. 87 d) and f)).
+* Art. 41 sets a period for the services, within the procedure: 30 working days (`cpaEnd`, CPA art.
+  87 b), c) and f)).
+* Art. 42 sets the debtor's period to pay: 30 continuous days, and an end on a Sunday or a holiday
+  moves (`ccEnd`, CC arts. 279 b) and e) and 296). The other reading takes it as a period of the
+  procedure, in working days, as in art. 41. Under n.º 2 the days left are those of the 30, and only
+  the new end moves.
 * Art. 35 n.º 5 and 6: the limit of the expenditure-authorisation regime is not in this act, so it is a parameter.
-* Art. 38: the "ano económico" is read as the calendar year. N.º 2 is read literally: a monthly instalment below 5 % of
-  the total is allowed when it does not exceed 30 % of the base salary (`instalmentOk`).
+* Art. 38: the "ano económico" is read as the calendar year. N.º 2: what must not exceed 30 % of the
+  base salary is the minimum of 5 % of the total; when it does, the instalment may be lower, and the
+  article sets no other minimum (`instalmentOk`). Read of the instalment itself, the proviso would
+  accept any instalment up to 30 % of the salary, such as 1 € for a debt of 2 000 €, and refuse only
+  those between that limit and the 5 %.
 * Art. 50: "até 31 de Maio do ano seguinte" is read as 31 May of the year after the year of the accounts (the reference
   date of n.º 1 is 31 December of the accounts year). Whether n.º 2 and 3 (clear view, accuracy) are met is a judgment, so
   they are `Bool` inputs.
-* Art. 31-A n.º 2 (consultation of the debtor's status, when authorised, replaces the certificates) changes only how the status is proved, not who must check or retain, so it is not encoded. Art. 34 n.º 5 and 6 (competence of the member of the Government; scope by art. 57), art. 35 n.º 7 (procedure by
-  instructions of the DGO), art. 31-A n.º 4 (saving of Lei 110/2009 art. 198) are not encoded.
 
 ## Findings
 None.
 
-## Remarks that are not findings
-* `instalment_gap`: read literally, art. 38 n.º 2 forbids instalments strictly between 30 % of the base salary and 5 % of
-  the total when the first is smaller, while allowing both smaller and larger ones.
-* `retention_cap`: art. 31-A n.º 3 and 5 never retain more than 25 % of the payment, however large the debts.
+## Left out
+* Art. 31-A n.º 2 (consultation of the debtor's status, when authorised, replaces the certificates):
+  it changes only how the status is proved, not who must check or retain. Art. 31-A n.º 4 (saving of
+  Lei 110/2009 art. 198).
+* Art. 34 n.ºs 5 and 6 (competence of the member of the Government; scope by art. 57) and art. 35
+  n.º 7 (procedure by instructions of the DGO).
 -/
 
 namespace Law.Acts.DL_155_1992.P001
 
 open Law
+open Law.Prazos (Cal addMonths ccEnd ccOpen cpaEnd pt roll)
 
 /-! ## Shared helpers -/
 
-/-- Same calendar day `n` years later (29 February becomes 28 February in a non-leap year). -/
-def addYears (t : Date) (n : Nat) : Date :=
-  ⟨t.y + n, t.m, if t.m == 2 && t.d == 29 && !Date.isLeap (t.y + n) then 28 else t.d⟩
+/-- A period of `meses` months, or the shorter one in months when the law gives it («outro prazo
+mais curto»). -/
+def prazoMaisCurto (meses : Nat) (outro : Option Nat) : Nat :=
+  match outro with
+  | some k => min meses k
+  | none => meses
 
-/-- A period of `n` years, shortened to `shorter` years when the law gives a shorter period ("salvo se ... outro prazo
-mais curto"). -/
-def years (n : Nat) (shorter : Option Nat) : Nat :=
-  match shorter with
-  | some k => min n k
-  | none => n
+/-- Last day of a prescription period of `meses` months from `start`, extended by `suspendedDays`
+days of suspension.
 
-/-- Last day of a prescription period of `n` years from `start`, extended by `suspendedDays` days of suspension. -/
-def lastDay (start : Date) (n : Nat) (suspendedDays : Nat) : Date :=
-  Date.addDays (addYears start n) suspendedDays
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). -/
+def lastDay (start : Date) (meses : Nat) (suspendedDays : Nat) : Date :=
+  Date.addDays (addMonths start meses) suspendedDays
 
 /-- The right or obligation is prescribed on `today` when the last day has passed. -/
-def prescribedOn (start : Date) (n : Nat) (suspendedDays : Nat) (today : Date) : Bool :=
-  decide (lastDay start n suspendedDays < today)
+def prescribedOn (start : Date) (meses : Nat) (suspendedDays : Nat) (today : Date) : Bool :=
+  decide (lastDay start meses suspendedDays < today)
 
 /-! ## Art. 18 -/
 
@@ -68,7 +84,12 @@ def prescribedOn (start : Date) (n : Nat) (suspendedDays : Nat) (today : Date) :
 def businessDaysUpTo (isBD : Date → Bool) (y m d : Nat) : Nat :=
   ((List.range d).filter (fun i => isBD ⟨y, m, i + 1⟩)).length
 
-/-- Source: DL 155/1992 [corpo] art. 18 n.º 1 (vigor 1900-01-01). Elements are supplied "dentro dos primeiros cinco dias úteis de cada mês": fewer than five business days of the month precede the day of delivery. -/
+/-- Source: DL 155/1992 [corpo] art. 18 n.º 1 (vigor 1900-01-01). Elements are supplied "dentro dos
+primeiros cinco dias úteis de cada mês": fewer than five business days of the month precede the day
+of delivery.
+
+The delivery is judged as that of its own month: elements due in March and handed over on 1 April
+are late for March, and here they count as an April delivery in time. -/
 def onTimeMonthly (isBD : Date → Bool) (delivery : Date) : Bool :=
   decide (businessDaysUpTo isBD delivery.y delivery.m (delivery.d - 1) < 5)
 
@@ -138,7 +159,10 @@ def retentionCap (payment : Cents) : Cents := payment * 25 / 100
 def retention (regular : Bool) (owed payment : Cents) : Cents :=
   if regular then 0 else min owed (retentionCap payment)
 
-/-- Source: DL 155/1992 [corpo] art. 31-A n.º 5 (vigor 2011-03-02). Share of the retention going to the tax creditor when tax and contribution debts are both retained: proportional to the credits (rounded down). -/
+/-- Source: DL 155/1992 [corpo] art. 31-A n.º 5 (vigor 2011-03-02). Share of the retention going to
+the tax creditor when tax and contribution debts are both retained: proportional to the credits. It
+is rounded down, so the cent left over goes to the contribution creditor; the article does not say
+who gets it. -/
 def taxShare (taxDebt contribDebt payment : Cents) : Cents :=
   if taxDebt + contribDebt ≤ 0 then 0
   else retention false (taxDebt + contribDebt) payment * taxDebt / (taxDebt + contribDebt)
@@ -173,13 +197,26 @@ def budgetYearCharged (_chargeYear paymentYear : Nat) : Nat := paymentYear
 /-- Source: DL 155/1992 [corpo] art. 34 n.º 2 (vigor 2022-08-13). Carried-over charges must be registered in the commitments assumed; once registered, payment needs no other formalities. -/
 def carriedOverPayable (registeredInCommitments : Bool) : Bool := registeredInCommitments
 
-/-- Source: DL 155/1992 [corpo] art. 34 n.º 3 e 4 (vigor 2022-08-13). Obligation to pay prescribes three years after the duty to pay arose (or a shorter legal period), extended by days of suspension; `start` is the date after the last interruption. -/
-def paymentPrescribed (start : Date) (shorter : Option Nat) (suspendedDays : Nat) (today : Date) : Bool :=
-  prescribedOn start (years 3 shorter) suspendedDays today
+/-- Source: DL 155/1992 [corpo] art. 34 n.º 3 e 4 (vigor 2022-08-13). Obligation to pay prescribes
+three years after the duty to pay arose (or in a shorter legal period, in months), extended by days
+of suspension; `start` is the date after the last interruption. -/
+def paymentPrescribed (start : Date) (shorter : Option Nat) (suspendedDays : Nat) (today : Date) :
+    Bool :=
+  prescribedOn start (prazoMaisCurto 36 shorter) suspendedDays today
 
-/-- A shorter legal period only brings the prescription forward: the number of years is never above three. -/
-theorem years_le (n : Nat) (o : Option Nat) : years n o ≤ n := by
-  unfold years; split <;> omega
+/-- A shorter legal period only brings the prescription forward. -/
+theorem prazoMaisCurto_le (meses : Nat) (outro : Option Nat) :
+    prazoMaisCurto meses outro ≤ meses := by
+  unfold prazoMaisCurto
+  split <;> omega
+
+/-- The price of electricity prescribes in six months (Lei 23/1996 [corpo] art. 10 n.º 1, vigor
+2008-06-07): with the start on 10 January 2026, on 11 July and not in 2029. -/
+example :
+    paymentPrescribed ⟨2026, 1, 10⟩ (some 6) 0 ⟨2026, 7, 10⟩ = false ∧
+    paymentPrescribed ⟨2026, 1, 10⟩ (some 6) 0 ⟨2026, 7, 11⟩ = true ∧
+    paymentPrescribed ⟨2026, 1, 10⟩ none 0 ⟨2029, 1, 10⟩ = false ∧
+    paymentPrescribed ⟨2026, 1, 10⟩ none 0 ⟨2029, 1, 11⟩ = true := by decide
 
 /-! ## Art. 34-A -/
 
@@ -205,9 +242,12 @@ theorem percentage_binds_below_50000 (v p : Cents) (hp : p.natAbs ≤ 5000000)
 def restitution (wronglyReceived : Cents) (collectedCoercively : Bool) (enforcementCosts : Cents) : Cents :=
   if collectedCoercively then wronglyReceived + enforcementCosts else wronglyReceived
 
-/-- Source: DL 155/1992 [corpo] art. 35 n.º 3 e 4 (vigor 2016-12-22). The right to restitution prescribes five years after the sums entered the State's coffers (or a shorter legal period), extended by days of suspension. -/
-def restitutionPrescribed (entry : Date) (shorter : Option Nat) (suspendedDays : Nat) (today : Date) : Bool :=
-  prescribedOn entry (years 5 shorter) suspendedDays today
+/-- Source: DL 155/1992 [corpo] art. 35 n.º 3 e 4 (vigor 2016-12-22). The right to restitution
+prescribes five years after the sums entered the State's coffers (or in a shorter legal period, in
+months), extended by days of suspension. -/
+def restitutionPrescribed (entry : Date) (shorter : Option Nat) (suspendedDays : Nat)
+    (today : Date) : Bool :=
+  prescribedOn entry (prazoMaisCurto 60 shorter) suspendedDays today
 
 /-- Who authorises processing and payment of a restitution. -/
 inductive RestitutionAuthority
@@ -235,9 +275,11 @@ inductive InstalmentAuthority
 def withinNextYear (despachoYear lastPaymentYear : Nat) : Bool :=
   decide (lastPaymentYear ≤ despachoYear + 1)
 
-/-- Source: DL 155/1992 [corpo] art. 38 n.º 2 (vigor 2016-12-22). A monthly instalment is acceptable when it is at least 5 % of the total to repay, or (special case) does not exceed 30 % of the base salary. -/
+/-- Source: DL 155/1992 [corpo] art. 38 n.º 2 (vigor 2016-12-22). A monthly instalment is at least
+5 % of the total to repay, unless those 5 % exceed 30 % of the base salary, «caso em que pode ser
+inferior ao limite de 5 %». -/
 def instalmentOk (instalment total baseSalary : Cents) : Bool :=
-  decide (instalment * 100 ≥ total * 5) || decide (instalment * 100 ≤ baseSalary * 30)
+  decide (total * 5 ≤ instalment * 100) || decide (baseSalary * 30 < total * 5)
 
 /-- Source: DL 155/1992 [corpo] art. 38 n.º 1 a 3 (vigor 2016-12-22). Authority for the plan, or `none` when it cannot be authorised: needs a reasoned request and a despacho; not allowed when the debtor knew on receipt that the sum was undue; beyond the following year it needs the special authorisation of n.º 2 and the instalment rule. -/
 def instalmentAuthority (reasonedRequest knewUndue : Bool) (despachoYear lastPaymentYear : Nat)
@@ -255,47 +297,94 @@ theorem knew_undue_blocks (r : Bool) (dy ly : Nat) (i t b : Cents) :
     instalmentAuthority r true dy ly i t b = none := by
   unfold instalmentAuthority; simp
 
-/-- Literal reading of n.º 2: when 30 % of the base salary is below 5 % of the total, instalments strictly between the
-two limits are refused while smaller and larger ones are accepted. -/
-theorem instalment_gap (total baseSalary i : Int) (h : baseSalary * 30 < i * 100) (h2 : i * 100 < total * 5) :
-    instalmentOk i total baseSalary = false := by
-  unfold instalmentOk
-  have h1 : ¬ (i * 100 ≥ total * 5) := by omega
-  have h2 : ¬ (i * 100 ≤ baseSalary * 30) := by omega
-  simp [h1, h2]
+/-- To repay 2 000 € with a base salary of 2 000 € the instalment is at least 100 €. With a salary
+of 300 €, whose 30 % are 90 €, it may be lower. -/
+example :
+    instalmentOk 100 200000 200000 = false ∧ instalmentOk 9999 200000 200000 = false ∧
+    instalmentOk 10000 200000 200000 = true ∧ instalmentOk 9000 200000 30000 = true := by decide
+
+/-- A higher instalment is never refused where a lower one is accepted. -/
+theorem instalmentOk_mono (total baseSalary i j : Int) (hij : i ≤ j)
+    (h : instalmentOk i total baseSalary = true) : instalmentOk j total baseSalary = true := by
+  simp only [instalmentOk, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
+  have accepted : total * 5 ≤ i * 100 ∨ baseSalary * 30 < total * 5 := h
+  have higher : total * 5 ≤ j * 100 ∨ baseSalary * 30 < total * 5 := by omega
+  exact higher
 
 /-! ## Art. 40 -/
 
 /-- Source: DL 155/1992 [corpo] art. 40 n.º 1 e 2 (vigor 2016-12-22). The duty to repay prescribes when five years have elapsed since receipt, extended by days of suspension. -/
 def repaymentPrescribed (receipt : Date) (suspendedDays : Nat) (today : Date) : Bool :=
-  prescribedOn receipt 5 suspendedDays today
+  prescribedOn receipt 60 suspendedDays today
 
-/-- Source: DL 155/1992 [corpo] art. 40 n.º 3 (vigor 2016-12-22). The administrative act behind a repayment procedure can be annulled administratively within five years of its issue. -/
-def annulmentOpen (issued today : Date) : Bool :=
-  !decide (addYears issued 5 < today)
+/-- Source: DL 155/1992 [corpo] art. 40 n.º 3 (vigor 2016-12-22); DL 4/2015 [anexo] art. 87 d) and
+f) (vigor 1900-01-01). The administrative act behind a repayment procedure can be annulled
+administratively within five years of its issue. -/
+def annulmentOpen (C : Cal) (issued today : Date) : Bool :=
+  decide (today.toDays ≤ roll C.opn (addMonths issued 60).toDays)
+
+/-- For an act of 2026-03-02 the five years end on Sunday 2031-03-02, and Monday the 3rd is still in
+time. -/
+example :
+    annulmentOpen pt ⟨2026, 3, 2⟩ ⟨2031, 3, 3⟩ = true ∧
+    annulmentOpen pt ⟨2026, 3, 2⟩ ⟨2031, 3, 4⟩ = false := by decide +kernel
 
 /-! ## Art. 41 and 42 -/
 
-/-- Source: DL 155/1992 [corpo] art. 41 (vigor 1900-01-01). Last day to issue the reposição slip: 30 days after official knowledge of the obligation. -/
-def slipIssueDeadline (officialKnowledge : Date) : Date := Date.addDays officialKnowledge 30
+/-- Source: DL 155/1992 [corpo] art. 41 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c) and f)
+(vigor 1900-01-01). Last day (a day number) to issue the reposição slip: 30 working days after
+official knowledge of the obligation. -/
+def slipIssueDeadline (C : Cal) (officialKnowledge : Date) : Nat :=
+  cpaEnd C false officialKnowledge.toDays 30
 
-/-- Source: DL 155/1992 [corpo] art. 41 (vigor 1900-01-01). The slip is issued in time when issued no later than the deadline. -/
-def slipIssuedInTime (officialKnowledge issued : Date) : Bool :=
-  decide (issued ≤ slipIssueDeadline officialKnowledge)
+/-- Source: DL 155/1992 [corpo] art. 41 (vigor 1900-01-01). The slip is issued in time when issued
+no later than the deadline. -/
+def slipIssuedInTime (C : Cal) (officialKnowledge issued : Date) : Bool :=
+  decide (issued.toDays ≤ slipIssueDeadline C officialKnowledge)
 
-/-- Source: DL 155/1992 [corpo] art. 42 n.º 1 (vigor 1993-08-14). Payment period of 30 days from the day the debtor was personally notified; without personal notification it does not start. -/
-def paymentDeadline (personallyNotified : Bool) (notified : Date) : Option Date :=
-  if personallyNotified then some (Date.addDays notified 30) else none
+/-- Known officially on 2026-03-02, the slip may be issued until 14 April. -/
+example :
+    slipIssuedInTime pt ⟨2026, 3, 2⟩ ⟨2026, 4, 2⟩ = true ∧
+    slipIssuedInTime pt ⟨2026, 3, 2⟩ ⟨2026, 4, 14⟩ = true ∧
+    slipIssuedInTime pt ⟨2026, 3, 2⟩ ⟨2026, 4, 15⟩ = false := by decide +kernel
 
-/-- Source: DL 155/1992 [corpo] art. 42 n.º 2 (vigor 1993-08-14). A request under arts. 38 or 39 made within the payment period suspends it until the decision is notified: the days left at the request resume on the day of notification of the decision. -/
-def paymentDeadlineAfterRequest (notified request decision : Date) : Date :=
-  if request ≤ Date.addDays notified 30 then
-    Date.addDays decision ((Date.addDays notified 30).toDays - request.toDays)
-  else Date.addDays notified 30
+/-- Source: DL 155/1992 [corpo] art. 42 n.º 1 (vigor 1993-08-14); DL 47344/1966 [anexo] arts. 279 b)
+and e) and 296 (vigor 1900-01-01). Last day (a day number) of the 30 days to pay, from the personal
+notification. -/
+def paymentPeriodEnd (C : Cal) (notified : Date) : Nat := ccEnd C notified.toDays 30
 
-/-- Source: DL 155/1992 [corpo] art. 42 n.º 2 (vigor 1993-08-14). Number of days by which the prescription period of art. 40 is suspended: from the request (made within the payment period) to the notification of the decision. -/
-def suspensionDays (notified request decision : Date) : Nat :=
-  if request ≤ Date.addDays notified 30 then decision.toDays - request.toDays else 0
+/-- Source: DL 155/1992 [corpo] art. 42 n.º 1 (vigor 1993-08-14). The period runs from the day the
+debtor was personally notified; without personal notification it does not start. -/
+def paymentDeadline (C : Cal) (personallyNotified : Bool) (notified : Date) : Option Nat :=
+  if personallyNotified then some (paymentPeriodEnd C notified) else none
+
+/-- Source: DL 155/1992 [corpo] art. 42 n.º 2 (vigor 1993-08-14); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). A request under arts. 38 or 39 made within the payment period suspends it until
+the decision is notified: the days left at the request resume on the day of notification of the
+decision, and the new end moves if it falls on a Sunday or a holiday. -/
+def paymentDeadlineAfterRequest (C : Cal) (notified request decision : Date) : Nat :=
+  if request.toDays ≤ paymentPeriodEnd C notified then
+    roll (ccOpen C) (decision.toDays + (notified.toDays + 30 - request.toDays))
+  else paymentPeriodEnd C notified
+
+/-- Source: DL 155/1992 [corpo] art. 42 n.º 2 (vigor 1993-08-14). Number of days by which the
+prescription period of art. 40 is suspended: from the request (made within the payment period) to
+the notification of the decision. -/
+def suspensionDays (C : Cal) (notified request decision : Date) : Nat :=
+  if request.toDays ≤ paymentPeriodEnd C notified then decision.toDays - request.toDays else 0
+
+/-- Notified on 2026-01-02, the 30th day is Sunday 1 February: the debtor may pay on Monday the 2nd,
+and a request of that day, decided on the 20th, still suspends the prescription for 18 days. -/
+example :
+    paymentDeadline pt true ⟨2026, 1, 2⟩ = some (Date.toDays ⟨2026, 2, 2⟩) ∧
+    suspensionDays pt ⟨2026, 1, 2⟩ ⟨2026, 2, 2⟩ ⟨2026, 2, 20⟩ = 18 ∧
+    suspensionDays pt ⟨2026, 1, 2⟩ ⟨2026, 2, 3⟩ ⟨2026, 2, 20⟩ = 0 := by decide +kernel
+
+/-- A request on the 20th day leaves ten days: decided on 2026-02-20, the period ends on Monday 2
+March. -/
+example :
+    paymentDeadlineAfterRequest pt ⟨2026, 1, 2⟩ ⟨2026, 1, 22⟩ ⟨2026, 2, 20⟩ =
+      Date.toDays ⟨2026, 3, 2⟩ := by decide +kernel
 
 /-! ## Art. 50 -/
 
