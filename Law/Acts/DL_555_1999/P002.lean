@@ -153,8 +153,9 @@ def deliberacaoAlteracaoValida (fundamentada audienciaFeita : Bool) : Bool :=
   fundamentada && audienciaFeita
 
 /-- Source: DL 555/1999 [corpo] art. 48 n.º 2 (vigor 1900-01-01). What the deliberation entails,
-«implica o averbamento» on the title, «bem como a publicação e o registo deste»: acts that follow it
-and are not conditions of its validity. -/
+«implica o averbamento» on the title, «bem como a publicação e o registo deste, a expensas do
+município»: acts that follow it, paid by the municipality, and are not conditions of its validity.
+-/
 def alteracaoPublicitada (averbada publicada registada : Bool) : Bool :=
   averbada && publicada && registada
 
@@ -248,9 +249,12 @@ theorem prescricao_exemplo :
 theorem monumento_sem_caducidade (e : Date) (c : Bool) (p : Nat) : caducidadeNullity e true c p = none := by
   simp [caducidadeNullity]
 
-/-- Source: DL 555/1999 [corpo] art. 69 n.º 2 (vigor 2026-10-01). Serving the holder of the licence or favourable
-informação prévia with the nullity action does not stop the works (the nullity ground is one of art. 68). -/
-def trabalhosPodemContinuar (_citadoNaAcaoNulidade : Bool) : Bool := true
+/-- Source: DL 555/1999 [corpo] art. 69 n.ºs 2 and 3 (vigor 2026-10-01). Serving the holder of the
+licence or favourable informação prévia with the nullity action does not stop the works, «sem
+prejuízo do disposto no número seguinte»: a precautionary measure granted in that action may
+suspend them (`medidaCautelarSuspende`). -/
+def trabalhosPodemContinuar (_citadoNaAcaoNulidade medidaCautelarSuspende : Bool) : Bool :=
+  !medidaCautelarSuspende
 
 /-- Source: DL 555/1999 [corpo] art. 69 n.º 3 (vigor 2026-10-01). Last day for the judge to decide
 on a precautionary measure requested by the Ministério Público, «no prazo de 10 dias»; `inicio` is
@@ -542,7 +546,8 @@ iff the formalities are dispensed, or the technicians are valid and the owner wa
 the same (n.º 7). -/
 def vistoriaRegular (dispensada tecnicosOk notificacaoOk : Bool) : Bool := dispensada || (tecnicosOk && notificacaoOk)
 
-/-- A valid notice leaves the owner at least six days (from the letter's dispatch to the eve) to name an expert. -/
+/-- A timely letter leaves the owner at least six days, from its dispatch to the eve, to name an
+expert. The notice by edital has no such minimum. -/
 theorem prazo_perito_minimo (e v : Nat) (h : notificacaoVistoriaTempestiva e v = true) :
     peritoAteVespera (v - 1) v = true ∧ e + 6 ≤ v - 1 := by
   simp [notificacaoVistoriaTempestiva, peritoAteVespera] at *
