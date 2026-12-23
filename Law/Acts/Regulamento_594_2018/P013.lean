@@ -43,7 +43,8 @@ Nothing triaged.
   so municipal holidays can be supplied). Periods in months use `Law.Prazos.addMonths` (same day, or last day
   of the month).
 * "antecedência mínima de N dias/horas" is read as: event time ≥ notice time + N. "no prazo máximo de N" as:
-  act time ≤ trigger + N.
+  act time ≤ trigger + N. The notice in "dias úteis" of art. 75 n.º 1 is counted back from the
+  suspension: there are at least ten from the day of the request, which counts, to the eve.
 * Judgment-laden conditions ("sempre que os trabalhos justifiquem", "justificadamente", "prazo razoável",
   "condições de saúde pública") are `Bool` inputs.
 * art. 37 n.º 2–3 use "igual ou inferior a 20 metros" (inclusive) while n.º 4 uses "inferior a 100 metros"
@@ -525,10 +526,20 @@ def collectionContractEffects (m : CollectionMode) (connectionDay signatureDay :
 
 /-! ## art. 75 — suspension and resumption -/
 
-/-- Source: Regulamento 594/2018 [corpo] art. 75 n.º 1 (vigor 1900-01-01). Suspension for temporary vacancy requested in
-writing at least 10 working days before. -/
+/-- Suspension for temporary vacancy requested in writing at least 10 working days before, counted
+back from it.
+
+Source: Regulamento 594/2018 [corpo] art. 75 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 b) (vigor 1900-01-01), counted back. -/
 def suspensionRequestOk (C : Cal) (requestDay suspensionDay : Nat) (written : Bool) : Bool :=
-  written && addC C.biz requestDay 10 ≤ suspensionDay
+  written && addC C.biz (requestDay - 1) 10 < suspensionDay
+
+/-- For a suspension on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let requested := fun day : Date =>
+      suspensionRequestOk pt day.toDays (Date.toDays ⟨2026, 3, 27⟩) true
+    requested ⟨2026, 3, 15⟩ = false ∧ requested ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: Regulamento 594/2018 [corpo] art. 75 n.º 2 (vigor 1900-01-01). Sanitation / waste contracts are suspended
 and resumed together with the water contract. -/

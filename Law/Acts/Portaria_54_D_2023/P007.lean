@@ -19,8 +19,8 @@ non-reversion), 20 (small-farmer lump sums 500 / 850 / 1050 €), 23 (redistribu
   Payment rights are counted in the same unit (a right per hectare; hundredths of a right). Money in cents.
 * Art. 3 g) "entre 18 e 40 anos" read inclusively; with h) "mais de 40" the bands partition ages ≥ 18
   (`young_new_partition`).
-* Art. 5 n.º 8 "antecedência mínima de 10 dias úteis": the 10th working day after the communication
-  (`Law.Prazos.addC`, working-day calendar as input) must not fall after the start day.
+* Art. 5 n.º 8 "antecedência mínima de 10 dias úteis" is counted back from the start day: there are
+  at least 10 working days (calendar as input) from the communication, whose day counts, to the eve.
 * Art. 9: the convergence is stated as exact relations (values ×k), since the statute fixes no rounding.
   The 2026 planned average and the total needed for the raises are inputs. `convergence_quarters`: each of
   the three steps (¼, ⅓, ½ of the then-remaining gap) closes exactly one quarter of the original 2022 gap,
@@ -129,9 +129,22 @@ def baldioGrazingEligible (commoner ownMarkLocal associatedToBaldioMark resident
 def nonAgActivityKeepsEligibility (durationDays : Nat) (communicatedInTime : Bool) : Bool :=
   durationDays ≤ 30 && communicatedInTime
 
-/-- Source: Portaria 54-D/2023 [decreto] art. 5 n.º 8 (vigor 2024-05-25). Communication at least 10 working days ahead, identifying subparcels, start, duration and purpose. Days are `Date.toDays` numbers; `workingDay` is the calendar. -/
-def communicationInTime (workingDay : Nat → Bool) (commDay startDay : Nat) (contentsComplete : Bool) : Bool :=
-  decide (Law.Prazos.addC workingDay commDay 10 ≤ startDay) && contentsComplete
+/-- Communication at least 10 working days ahead, counted back from the start, identifying
+subparcels, start, duration and purpose. Days are `Date.toDays` numbers; `workingDay` is the
+calendar.
+
+Source: Portaria 54-D/2023 [decreto] art. 5 n.º 8 (vigor 2024-05-25); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
+def communicationInTime (workingDay : Nat → Bool) (commDay startDay : Nat)
+    (contentsComplete : Bool) : Bool :=
+  decide (Law.Prazos.addC workingDay (commDay - 1) 10 < startDay) && contentsComplete
+
+/-- For an activity that starts on Friday 27 March 2026, Sunday the 15th is too late and Friday the
+13th is in time. -/
+example :
+    let inTime := fun day : Date =>
+      communicationInTime Law.Prazos.pt.biz day.toDays (Date.toDays ⟨2026, 3, 27⟩) true
+    inTime ⟨2026, 3, 15⟩ = false ∧ inTime ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: Portaria 54-D/2023 [decreto] art. 5 n.º 1, n.º 9 (vigor 2024-05-25). Date by which subparcels must be at the farmer's disposal: the IFAP date, except in 2023 for PU submitted after 31 May 2023 (last PU submission date). -/
 def availabilityDate (year : Nat) (puSubmitted ifapDate lastPUDate : Date) : Date :=

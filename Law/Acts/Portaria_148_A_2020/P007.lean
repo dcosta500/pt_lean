@@ -30,8 +30,8 @@ import Law.Prazos.Counting
   never negative), floored where the statute is silent on rounding.
 * art. 6 g)–h): "por produtor" / "entre o beneficiário e o produtor" are read as the sum of the
   distiller's contracts with the same producer.
-* art. 10 n.º 5: "antecedência mínima de cinco dias úteis" read as: the fifth business day after the
-  communication (start day excluded, `Law.Prazos.addC (Cal.biz C)`) is not after the expedition day.
+* art. 10 n.º 5: "antecedência mínima de cinco dias úteis" is counted back from the expedition:
+  there are at least five business days from the day of the communication, which counts, to the eve.
 * art. 18: both the submission day and 30 Sep 2020 count as storage days (inclusive count).
 * art. 20: the request entering the allocation is the art. 17 amount (already capped at 15 000 €).
   Tier 1 = sparkling candidaturas (art. 13 n.º 1), tier 2 = other wines with DCP 2019/2020 ≤ 1 500 hl,
@@ -132,15 +132,25 @@ received per the accompanying document, and carries a bank guarantee for IFAP eq
 def paymentRequestOK (index : Nat) (quantityPerDocument : Bool) (amount guarantee : Cents) : Bool :=
   decide (1 ≤ index ∧ index ≤ 2) && quantityPerDocument && decide (guarantee = amount)
 
-/-- Source: Portaria 148-A/2020 [decreto] art. 10 n.º 5 (vigor 2021-07-10). Communication to IFAP of
-the expedition or denaturation of the alcohol at least five dias úteis ahead (days as `toDays`). -/
+/-- Communication to IFAP of the expedition or denaturation of the alcohol at least five dias úteis
+ahead (days as `toDays`), counted back from it.
+
+Source: Portaria 148-A/2020 [decreto] art. 10 n.º 5 (vigor 2021-07-10); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
 def expeditionNoticeTimely (C : Cal) (communication expedition : Nat) : Bool :=
-  decide (addC C.biz communication 5 ≤ expedition)
+  decide (addC C.biz (communication - 1) 5 < expedition)
+
+/-- For an expedition on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let timely := fun communication : Date =>
+      expeditionNoticeTimely pt communication.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    timely ⟨2026, 3, 15⟩ = false ∧ timely ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 theorem expeditionNotice_ge_5 (C : Cal) (c e : Nat) (h : expeditionNoticeTimely C c e = true) :
     c + 5 ≤ e := by
   simp only [expeditionNoticeTimely, decide_eq_true_eq] at h
-  have := addC_ge C.biz c 5
+  have := addC_ge C.biz (c - 1) 5
   omega
 
 /-- Source: Portaria 148-A/2020 [decreto] art. 10 n.º 6 (vigor 2021-07-10). The guarantee is released

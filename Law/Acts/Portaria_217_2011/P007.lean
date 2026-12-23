@@ -20,6 +20,8 @@ art. 22 (award of the degree and its date), art. 24 (return / destruction of doc
   `Law.Prazos.addC C.biz` for an arbitrary calendar `C : Law.Prazos.Cal` (holidays are a
   parameter; `Law.Prazos.pt` is the national calendar). `addC c s k` is the `k`-th counted day
   after `s` (start day excluded).
+* A minimum notice (arts. 7 n.º 2 b) and 17 n.º 2) is counted back from the test: there are at least
+  20 or 10 business days from the day of the notice, which counts, to the eve of the test.
 * Art. 5 n.º 1 says "até 60 dias" without "úteis". Two readings are kept: calendar days
   (`designationTimelyCal`) and the CPA count, DL 4/2015 [anexo] art. 87 c) (suspension on
   Saturdays, Sundays and holidays; `designationTimelyCPA`).
@@ -54,7 +56,7 @@ None.
 * Art. 16 n.º 3 doubles the ARS decision period when there are more than 100 interested parties:
   `decisionPeriod_cliff` (100 → 10 days, 101 → 20).
 * Art. 7 n.º 2 b) (20 business days' notice to the ARS) and art. 17 n.ºs 1–3 can be met together
-  when the jury acts at once (`schedule_feasible`).
+  when the list is posted on a business day and the jury acts at once (`schedule_feasible`).
 
 ## Left out
 The listed content of the notice (art. 4 n.º 3) is a checklist and the CPA hearing is outside
@@ -156,10 +158,19 @@ def recompositionLawful (lackOfQuorum publicisedSameMeans : Bool) : Bool :=
 
 /-! ## Art. 7 — competence of the jury -/
 
-/-- Source: Portaria 217/2011 [corpo] art. 7 n.º 2 b) (vigor 1900-01-01). The ARS are informed of
-date, time and place of the tests at least 20 business days in advance. -/
+/-- The ARS are informed of date, time and place of the tests at least 20 business days in advance,
+counted back from the test.
+
+Source: Portaria 217/2011 [corpo] art. 7 n.º 2 b) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
 def arsNoticeOk (C : Cal) (informed testDay : Nat) : Bool :=
-  decide (addC C.biz informed 20 ≤ testDay)
+  decide (addC C.biz (informed - 1) 20 < testDay)
+
+/-- For a test on Friday 27 March 2026, Sunday the 1st is too late and Friday 27 February is in
+time. -/
+example :
+    let informed := fun day : Date => arsNoticeOk pt day.toDays (Date.toDays ⟨2026, 3, 27⟩)
+    informed ⟨2026, 3, 1⟩ = false ∧ informed ⟨2026, 2, 27⟩ = true := by decide +kernel
 
 /-- Source: Portaria 217/2011 [corpo] art. 7 n.º 3 (vigor 1900-01-01). A CV fact counts unless the
 jury asked for proof and it was not given. -/
@@ -286,22 +297,42 @@ reasoned cases. -/
 def methodDeadline (C : Cal) (posting : Nat) (reasonedExtension : Bool) : Nat :=
   addC C.biz posting (if reasonedExtension then 60 else 30)
 
+/-- The dates of the convocation and the test, from the posting of the list. The 10 business days'
+notice of n.º 2 is counted back from the test.
+
+Source: Portaria 217/2011 [corpo] art. 17 n.ºs 1–4 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
 def scheduleOk (C : Cal) (posting convocation testDay : Nat) (reasonedExtension : Bool) : Bool :=
   decide (posting < convocation) && decide (convocation ≤ addC C.biz posting 5) &&
-  decide (addC C.biz convocation 10 ≤ testDay) &&
+  decide (addC C.biz (convocation - 1) 10 < testDay) &&
   decide (testDay ≤ methodDeadline C posting reasonedExtension)
 
-/-- Art. 7 n.º 2 b) and art. 17 together can be met if the jury informs the ARS on the posting day
-and convenes on the next business day: the test on the 20th business day is in time. -/
-theorem schedule_feasible (C : Cal) (posting : Nat) :
+/-- List posted on Thursday 12 March 2026 and test on Friday the 27th: a convocation on Sunday the
+15th is too late and one on Friday the 13th is in time. -/
+example :
+    let convened := fun day : Date =>
+      scheduleOk pt (Date.toDays ⟨2026, 3, 12⟩) day.toDays (Date.toDays ⟨2026, 3, 27⟩) false
+    convened ⟨2026, 3, 15⟩ = false ∧ convened ⟨2026, 3, 13⟩ = true := by decide +kernel
+
+/-- Art. 7 n.º 2 b) and art. 17 together can be met if the list is posted on a business day, the
+jury informs the ARS on that day and convenes on the next business day: the test on the 20th
+business day is in time. With a posting on a closed day, the ARS would have only 19 business days.
+-/
+theorem schedule_feasible (C : Cal) (posting : Nat) (hpos : 1 ≤ posting)
+    (hopen : C.biz posting = true) :
     scheduleOk C posting (addC C.biz posting 1) (addC C.biz posting 20) false = true ∧
     arsNoticeOk C posting (addC C.biz posting 20) = true := by
   have h1 : posting < addC C.biz posting 1 := addC_lt C.biz posting 0
   have h2 : addC C.biz posting 1 ≤ addC C.biz posting 5 := addC_mono_k _ _ (by omega)
-  have h3 : addC C.biz (addC C.biz posting 1) 10 ≤ addC C.biz posting 20 := by
-    rw [← addC_add]; exact addC_mono_k _ _ (by omega)
+  have h3 : addC C.biz (addC C.biz posting 1 - 1) 10 < addC C.biz posting 20 :=
+    Nat.lt_of_le_of_lt (addC_mono_s _ (Nat.sub_le _ 1) 10)
+      (by rw [← addC_add]; exact addC_strict _ _ (by omega))
   have h4 : addC C.biz posting 20 ≤ addC C.biz posting 30 := addC_mono_k _ _ (by omega)
-  simp [scheduleOk, arsNoticeOk, methodDeadline, h1, h2, h3, h4]
+  have h5 : addC C.biz (posting - 1) 1 = posting := by
+    simp [addC, next, firstFrom, W, Nat.sub_add_cancel hpos, hopen]
+  have h6 : addC C.biz (posting - 1) 20 < addC C.biz posting 20 := by
+    rw [show 20 = 1 + 19 from rfl, addC_add, h5]; exact addC_strict _ _ (by omega)
+  simp [scheduleOk, arsNoticeOk, methodDeadline, h1, h2, h3, h4, h6]
 
 /-! ### Art. 5 n.º 1 and art. 17 n.º 3: the last days of the two periods
 Two compatible maximums: an earlier designation meets both. -/
@@ -321,14 +352,15 @@ the art. 17 n.º 4 extended deadline, since the convocation comes after the desi
 theorem designation_after_extended_deadline_cpa (C : Cal) (posting convocation testDay : Nat)
     (hconv : addC C.biz posting 60 ≤ convocation) :
     scheduleOk C posting convocation testDay true = false := by
-  have hmono : addC C.biz (addC C.biz posting 60) 10 ≤ addC C.biz convocation 10 :=
-    addC_mono_s _ hconv 10
-  have hlt : addC C.biz posting 60 < addC C.biz (addC C.biz posting 60) 10 := by
+  have h59 : addC C.biz posting 59 < addC C.biz posting 60 := addC_lt _ _ 59
+  have hmono : addC C.biz (addC C.biz posting 59) 10 ≤ addC C.biz (convocation - 1) 10 :=
+    addC_mono_s _ (by omega) 10
+  have hlt : addC C.biz posting 60 < addC C.biz (addC C.biz posting 59) 10 := by
     rw [← addC_add]; exact addC_strict _ _ (by omega)
   simp only [scheduleOk, methodDeadline]
   cases h1 : decide (posting < convocation) <;>
   cases h2 : decide (convocation ≤ addC C.biz posting 5) <;>
-  cases h3 : decide (addC C.biz convocation 10 ≤ testDay) <;> simp_all <;> omega
+  cases h3 : decide (addC C.biz (convocation - 1) 10 < testDay) <;> simp_all <;> omega
 
 /-- Calendar reading, weekdays only: the 30th business day after any posting is at most 44 days
 later, so a designation on day 60 (lawful under art. 5) is at least 16 days late for art. 17 n.º 3. -/
