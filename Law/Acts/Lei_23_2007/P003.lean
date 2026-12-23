@@ -37,6 +37,9 @@ title), 147 (border conduction), 154 and 155 (trial and its adjournment), 161 (d
   liberty: the 48 hours of arts. 161 n.º 2 and 171 n.º 5. Between States: arts. 121-O n.º 5, 174 n.º
   6, 176 n.º 2 and 177 n.º 4. The month of art. 121-M n.º 3 and the ban of art. 147 n.º 2 are
   durations.
+  One duty does not use `ccEnd`: for art. 124-D n.º 10, `alteracao124DComunicada` counts the 15 days
+  one by one, because `ccEnd` would read them as two weeks. The extra time of CPA art. 88 (dilação)
+  for a person notified abroad (arts. 121-D n.º 4, 124-D n.º 5 and 166) is not modelled.
 * "Decorrido" (elapsed) a period is read as: strictly after its last day.
 * A minor has not completed 18 years (CC 122).
 * Facts the statute leaves to judgment or to another act (family link, fundamented suspicion, "razão atendível",
@@ -64,12 +67,15 @@ title), 147 (border conduction), 154 and 155 (trial and its adjournment), 161 (d
   no número anterior» is not in the number before, n.º 4, which only says who bears the expenses («a
   responsabilidade pelas despesas referidas no número anterior é exclusiva do empregador»), nor in
   any other number of the article. It is in art. 121-N n.º 5 («autoriza a sua reentrada e dos seus
-  familiares»), and the reference should be to it.
+  familiares»), and the reference should be to it. This depends on reading «prevista» as laid down.
+  In the other reading it is enough that n.º 4, through n.º 3, presupposes the return («despesas
+  associadas ao regresso e à readmissão»), and the reference is only loose.
 
 ## Other results
 * `um_mes_antes_de_30_dias_uteis`: art. 121-M n.º 3 lets the applicant work "decorrido um mês", and
-  n.º 5 gives the AIMA 30 days for the decision. As these are working days, the right to work always
-  comes before the end of the period of the decision.
+  n.º 5 gives the AIMA 30 days for the decision. As these are working days, the right to work comes
+  before the end of the period of the decision. The theorem has the hypothesis that the month has at
+  most 31 days, as it does for every valid date.
 * `renovacao_decidida_depois_da_validade`: a renewal requested 30 days before the permit expires
   (art. 124-D n.º 3) may be decided in time after it has expired. The receipt of the request covers
   that time: it «produz os mesmos efeitos do título de residência durante um prazo de 60 dias,
@@ -373,7 +379,8 @@ def fixadoNoNumero121N : Nat → Option Materia121
   | _ => none
 
 /-- **Finding.** Art. 121-O n.º 5 speaks of the reentry «prevista no número anterior», but n.º 4 is
-about expenses and no number of the article lays that duty down; art. 121-N n.º 5 does. -/
+about expenses and no number of the article lays that duty down; art. 121-N n.º 5 does. It depends
+on reading «prevista» as laid down (see the header). -/
 theorem art121O_n5_remissao :
     fixadoNoNumero121O (5 - 1) = some .despesas ∧
       (∀ n, fixadoNoNumero121O n ≠ some .deverDeReentrada) ∧

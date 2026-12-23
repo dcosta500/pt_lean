@@ -60,8 +60,10 @@ None.
 * DL 380/1997 art. 8: a married tenant separated only de facto, living for more than five years with a partner,
   transmits to neither: n.º 2 excludes the de facto separated spouse, n.º 3 covers only tenants unmarried or
   judicially separated (`de_facto_separated_tenant_lease_lapses`). This looks deliberate drafting; kept as a note.
-* DL 293/2003 arts. 6 and 10: applied at the earliest dates, both the a) six-month and the b) one-year pre-notices
-  fall exactly on the date the restriction is decided (`prenotice_a_at_decision`, `prenotice_b_at_decision`).
+* DL 293/2003 arts. 6 and 10: applied at the earliest dates, for a decision of 2024-03-15 the last
+  day of both pre-notices, a) six months and b) one year, is the date of the decision
+  (`prenotice_a_at_decision`, `prenotice_b_at_decision`). At the end of a month it can be earlier: a
+  restriction decided on 2025-08-31 may start on 2026-02-28, and the last day was 2025-08-28.
   Art. 10 n.º 1 c) also covers all art. 6 measures, cumulating with a) and b).
 * DL 293/2003 art. 6 n.º 1 b): at ≤ 20 % of the initial number per year, a full phase-out needs at least five annual
   steps (`phaseout_needs_five_years`). Art. 7 has expired on its own terms (2012-03-28).
@@ -510,10 +512,18 @@ def prenoticeB (measureStart conference noticeGiven : Date) : Bool :=
 example :
     prenoticeB ⟨2027, 1, 1⟩ ⟨2026, 2, 28⟩ ⟨2025, 12, 31⟩ = false := by decide
 
+/-- Notice on 29 February 2024 for measures from 28 February 2025: the last day was 28 February. -/
+example : prenoticeB ⟨2025, 2, 28⟩ ⟨2025, 1, 1⟩ ⟨2024, 2, 29⟩ = false := by decide
+
 /-- At the earliest a) date, the notice must be given on the decision date itself (example decision). -/
 theorem prenotice_a_at_decision :
     prenoticeA (noAdditionalServicesFrom ⟨2024, 3, 15⟩) ⟨2024, 3, 15⟩ = true ∧
     prenoticeA (noAdditionalServicesFrom ⟨2024, 3, 15⟩) ⟨2024, 3, 16⟩ = false := by decide
+
+/-- Decided on 31 August 2025: the last day for the notice was three days before the decision. -/
+example :
+    prenoticeA (noAdditionalServicesFrom ⟨2025, 8, 31⟩) ⟨2025, 8, 31⟩ = false ∧
+    prenoticeA (noAdditionalServicesFrom ⟨2025, 8, 31⟩) ⟨2025, 8, 28⟩ = true := by decide
 
 theorem prenotice_b_at_decision :
     prenoticeB (earliestReduction ⟨2024, 3, 15⟩) ⟨2025, 1, 1⟩ ⟨2024, 3, 15⟩ = true ∧

@@ -54,6 +54,8 @@ import Law.Idades.Ages
   The day of the triggering event is excluded (deadline = trigger + N days); this is a modelling choice.
 * Months: corresponding day of the target month, clamped to its last day (`addMonths`), a local
   modelling choice.
+  Notices are counted back from the act (`mesesAntes`, in `feePublicationOk`): the last day is the
+  corresponding one, or the end of that month.
 * Money in cents; IAS is a parameter. The art. 30 allowance is in units of 10⁻⁵ cent (exact).
 * "Até 6 anos de idade" (art. 30 n.º 3 a)) is read as completed years ≤ 6 (`upTo6Incl`); the strict
   reading (< 6) is `upTo6Strict`; they differ exactly at 6 completed years (`upTo6_readings_differ`).

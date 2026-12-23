@@ -5,16 +5,18 @@ import Law.Common
 
 ## Validity
 The act is not revoked: DL 5/2023 art. 73 a) makes it subsidiary to the rules of Portugal 2030. But
-since 2023-01-26 (DL 5/2023 art. 74) other bodies have the powers it gives, and the DB does not mark
-it in art. 83:
-* DL 5/2023 art. 72 n.º 1: "A CIC Portugal 2030 assume as competências da comissão interministerial
-  de coordenação do Acordo de Parceria - CIC Portugal 2020."
+DL 5/2023 passes these powers on to other bodies, and the DB does not mark it in art. 83:
+* DL 5/2023 art. 72 n.º 1, since 2023-01-26 (art. 74): "A CIC Portugal 2030 assume as competências
+  da comissão interministerial de coordenação do Acordo de Parceria - CIC Portugal 2020."
 * DL 5/2023 art. 72 n.os 2 and 3: the managing authorities of the mainland programmes, of the PDR
-  2020, of the PRORURAL+ and of the PRODERAM 2020 "são extintas", on the date fixed by despacho
-  (n.os 4 and 5), and the authorities of Portugal 2030 and of the PEPAC take over their powers, as
-  they do those of the Mar 2020.
+  2020, of the PRORURAL+ and of the PRODERAM 2020 are extinguished "nas condições previstas nos
+  números seguintes", and the authorities of Portugal 2030 and of the PEPAC take over their powers,
+  as they do those of the Mar 2020. For the mainland the date is not 2023-01-26: a despacho fixes it
+  for each authority (n.os 4 and 5). Those of the autonomous regions follow the terms "a estabelecer
+  pelos competentes membros dos respetivos governos regionais" (n.º 12). None of these acts is in
+  the articles read here.
 
-So the authorities of `NewAuthority` have in turn been succeeded, which `successor` does not follow.
+So the authorities of `NewAuthority` are in turn succeeded, which `successor` does not follow.
 
 ## Articles formalized (`DL 137/2014 [corpo]`)
 83 (n.os 4, 5, 6, 9, 10, 14 and 15).

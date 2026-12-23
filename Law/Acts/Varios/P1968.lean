@@ -30,6 +30,8 @@ DL 287/83 (temporary registration of bareboat-chartered ships)
 * Months/years are counted with `Law.Civil.GeralObrigacoes.addMonths/addYears` (corresponding day,
   clamped to month end); days with `Date.addDays`. Working days (art. 15 n.º 6) are an input count:
   no holiday calendar.
+  Notices are counted back from the act (`mesesAntes`, in `renunciationValid`): the last day is the
+  corresponding one, or the end of that month.
 * DLR 13/2021/M entry into force: art. 37 "no dia seguinte ao da sua publicação", publication
   2021-06-09 (DB header) → 2021-06-10.
 * DLR 6/2022/A art. 26: publication 2022-03-22 (DB header); 60 calendar days → 2022-05-21.

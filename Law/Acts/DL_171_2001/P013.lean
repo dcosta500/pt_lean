@@ -48,8 +48,10 @@ Annex (statutes, `[anexo]`, vigor 1900-01-01):
 ## Modelling choices
 * Money in cents, rates in milli-percent (`Law.Common`). Percent thresholds are cross-multiplied
   (`a * 100 ≥ 51 * b`), exactly as worded ("pelo menos" = ≥, "superior" = >).
-* Days are `Date.toDays` numbers; "N dias" are continuous calendar days with the start day excluded; "dias úteis"
-  and "1.º dia útil" use the national calendar `Law.Prazos.pt`; months / years use CC 279 c) `addMonths`.
+* Days are `Date.toDays` numbers; "N dias" are continuous calendar days with the start day
+  excluded; "dias úteis" and "1.º dia útil" use the national calendar `Law.Prazos.pt`; months /
+  years use CC 279 c) `addMonths`. Notices are counted back from the act (`mesesAntes`, in
+  `objectivesProposalOnTime`): the last day is the corresponding one, or the end of that month.
 * All judgment calls (justified technical reasons, equity, ERSAR acceptance, force majeure, accepted
   justification, company interest) are `Bool` inputs. Index values (HICP, construction index) are parameters.
 * B shares are assumed to carry one vote each, like A shares (the text speaks of "capital social com direito a

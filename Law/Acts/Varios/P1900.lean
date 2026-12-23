@@ -27,6 +27,8 @@ Nothing triaged.
   a working-day deadline earlier than the real one (so lower bounds proved here are conservative).
   Elsewhere working days elapsed are a caller input.
 * Month and year periods use `addMonths` / `addYears` (same day, clamped to the month's last day).
+  Notices are counted back from the act (`mesesAntes`, in `renovacaoTempestiva`): the last day is
+  the corresponding one, or the end of that month.
 * Portaria 145/2017 art. 20: publication date 2017-04-26 (from the DB header), so entry into force
   2017-05-26.
 * Portaria 287/2017 art. 5: the age is the age at issue; n.º 3 is the minimum of the residence-card date

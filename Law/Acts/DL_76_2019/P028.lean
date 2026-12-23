@@ -21,9 +21,9 @@ the caução after 30 days), extinction (causes, quitação presumed after 1 yea
 (grounds a)-i), excuses, prior warning, creditors' period ≤ 3 months, effect from communication).
 
 ## Modelling choices and readings
-* Money in cents (`Law.Cents`). Dates are `Law.Date`; "n anos"/"um mês" are counted as calendar months with
-  `addMonths` (same day, clamped to the last day of a shorter month). No general counting rule is applied.
-  Hours (36 h) and days (30 days) are plain naturals.
+* Money in cents (`Law.Cents`). Dates are `Law.Date`; "n anos"/"um mês" that run from a
+  fact are counted as calendar months with `addMonths` (same day, clamped to the last day of a
+  shorter month). Hours (36 h) and days (30 days) are plain naturals.
 * Resgate "decorridos que sejam 10 anos sobre a data de início do respetivo prazo" does not say whether the
   10 years must have run when the notice is sent or only when the resgate takes effect. Both readings are
   encoded (`resgateOkEffect`, `resgateOkNotice`); `resgate_notice_reading_stricter` and
@@ -34,8 +34,9 @@ the caução after 30 days), extinction (causes, quitação presumed after 1 yea
   ERSE-approved assets count (`indemnityRef_rnd_le_rnt`).
 * Judgment ("interesse público", "medidas adequadas", "força maior", "violação grave", agreement of the
   concedente with the creditors' solution) is a `Bool` input.
-* A notice due some months or years before an act is counted back from the act
-  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+* The notices of renewal and of resgate are counted back from the act, by the general rule of the
+  Código Civil, art. 279 c) (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or
+  the end of that month.
 
 ## Notes (not findings)
 * Anexo V Base III n.º 1 fixes 20 years while n.º 2 says the term "é estabelecido no caderno de encargos";

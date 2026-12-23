@@ -411,6 +411,10 @@ retirement age. -/
 def candidaturaTempestiva (apresentacao dataIdadeReforma : Date) : Bool :=
   decide (apresentacao.toDays ≤ (mesesAntes dataIdadeReforma 12).toDays)
 
+/-- Applied on 29 February 2024 for an age reached on 28 February 2025: the last day was 28
+February 2024. -/
+example : candidaturaTempestiva ⟨2024, 2, 29⟩ ⟨2025, 2, 28⟩ = false := by decide
+
 open Law.Prazos in
 /-- Source: Portaria 854/1994 [corpo] art. 22 n.º 2 (vigor 1998-07-22). Regional opinion within 60 working days of the application (day numbers). -/
 def prazoParecer (C : Cal) (apresentacao : Nat) : Nat := addC C.biz apresentacao 60

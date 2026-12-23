@@ -57,13 +57,6 @@ namespace Law.Acts.Lei_17_2012.P001
 open Law
 open Law.Prazos (mesesAntes)
 
-/-- Date `k` months after `t`, the day clamped to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.y * 12 + (t.m - 1) + k
-  let y := n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- `d` is on or before the `limit`-day deadline counted from `start`. -/
 def withinDays (start d : Date) (limit : Nat) : Prop := d ≤ start.addDays limit
 
