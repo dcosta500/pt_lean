@@ -21,8 +21,9 @@ import Law.Prazos.Counting
   unknown) or, for `collectiveLapse`, "this rule does not apply".
 * Art. 33 n.º 2: identity "sem dúvidas" and revelation inside the 70 years are Boolean/date inputs.
 * Art. 38 n.º 2: public domain after 70 years from creation unless lawfully published within them (deadline day inclusive).
-* "Within N years/months" deadlines (art. 44-C n.º 4, 70 n.º 3, 90) include the anniversary day; "decorridos N" periods
-  (art. 5, 43 n.º 5, 44-E, 51 n.º 2) are elapsed when `now ≥ anniversary`.
+* "Within N years/months" deadlines (art. 44-C n.º 4, 70 n.º 3, 90) include the anniversary day. The
+  "decorridos N" periods (art. 5, 43 n.º 5, 44-E, 51 n.º 2) last until the end of that day (Código
+  Civil, art. 279 c)): they have elapsed when `anniversary < now`.
 * Art. 26-A n.º 1: a work is orphan iff no holder is both identified and located (a mixed set of unidentified and
   identified-but-unlocated holders is read as orphan). n.º 2 (non-exhaustive list of covered works), n.º 4 (non-exhaustive
   list of sources), n.os 3, 7-10 (duties of the institutions) are not modelled.
@@ -334,10 +335,11 @@ def additionalRemunerationTimely (knowledge exercisedOn : Date) : Bool :=
 
 /-! ## Art. 44-E -/
 
-/-- Source: DL 63/1985 [anexo] art. 44-E n.os 2 and 3 (vigor 2023-07-04). Earliest date of revocation: five years after the
-contract or one third of its initial duration (in days), whichever occurs first; for future works the base is the
-completion of the work or the fixing of the performance. -/
-def earliestRevocation (base : Date) (initialDurationDays : Option Nat) : Date :=
+/-- Source: DL 63/1985 [anexo] art. 44-E n.os 2 and 3 (vigor 2023-07-04). Last day of the waiting
+period, after which the right may be exercised: five years after the contract or one third of its
+initial duration (in days), whichever occurs first; for future works the base is the completion of
+the work or the fixing of the performance. -/
+def waitingPeriodEnd (base : Date) (initialDurationDays : Option Nat) : Date :=
   match initialDurationDays with
   | none => addYears base 5
   | some dd => minDate (addYears base 5) (base.addDays (dd / 3))
@@ -367,12 +369,24 @@ def revocationMechanismApplies (r : Revocation) : Bool :=
 
 /-- Source: DL 63/1985 [anexo] art. 44-E n.os 5 and 6 (vigor 2023-07-04). The author must notify the counterparty in
 writing with proof of receipt, giving at least six months to exploit; after that deadline, if non-exploitation persists, he may
-revoke or end the exclusivity. Also requires the n.º 2 waiting period. -/
+revoke or end the exclusivity. Also requires the n.º 2 waiting period to be over.
+
+Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). The period lasts until
+24:00 of the corresponding day. -/
 def mayRevokeNow (r : Revocation) (base : Date) (initialDurationDays : Option Nat) (now : Date)
     (stillNotExploited : Bool) : Bool :=
-  revocationMechanismApplies r && (earliestRevocation base initialDurationDays).key ≤ now.key &&
+  revocationMechanismApplies r && (waitingPeriodEnd base initialDurationDays).key < now.key &&
     r.notifiedInWritingWithReceipt && (addMonths r.noticeDate 6).key ≤ r.deadlineGiven.key &&
     r.deadlineGiven.key < now.key && stillNotExploited
+
+/-- Contract of 10 March 2015, notice of 1 June 2019 with a deadline of 1 December 2019: the five
+years last until 10 March 2020, and the author may revoke from the 11th. -/
+example :
+    let aviso : Revocation :=
+      ⟨true, true, false, false, false, false, true, ⟨2019, 6, 1⟩, ⟨2019, 12, 1⟩⟩
+    mayRevokeNow aviso ⟨2015, 3, 10⟩ none ⟨2020, 3, 10⟩ true = false ∧
+    mayRevokeNow aviso ⟨2015, 3, 10⟩ none ⟨2020, 3, 11⟩ true = true := by
+  decide
 
 /-- Source: DL 63/1985 [anexo] art. 44-E n.º 7 (vigor 2023-07-04). In works with several authors the consent of authors whose
 contribution is not significant is dispensed. -/
@@ -383,9 +397,9 @@ acquired rights earlier, unless the non-exploitation is attributable to that thi
 def revocationOpposableToThirdParty (priorValidAcquirer nonExploitationAttributableToThird : Bool) : Bool :=
   !priorValidAcquirer || nonExploitationAttributableToThird
 
-theorem earliest_le_five_years (base : Date) (dd : Option Nat) :
-    (earliestRevocation base dd).key ≤ (addYears base 5).key := by
-  unfold earliestRevocation
+theorem waiting_period_le_five_years (base : Date) (dd : Option Nat) :
+    (waitingPeriodEnd base dd).key ≤ (addYears base 5).key := by
+  unfold waitingPeriodEnd
   cases dd with
   | none => simp
   | some n => simp only [minDate]; split <;> omega

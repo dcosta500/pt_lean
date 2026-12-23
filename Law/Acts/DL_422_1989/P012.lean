@@ -28,8 +28,10 @@ Cap. XI (games akin to games of chance): 161 (prohibitions), 163 (contra-ordena�
 * Art. 134: the first 30-day window runs from the notification of the fine (counted by adding 30 days to the notification
   date). "Ou, tendo havido recurso hierárquico" is read as an alternative: with an appeal, the window is the one after
   notification of the decision, and only if the appeal was dismissed.
-* Art. 137: the five years are counted from a start date the article does not give (an input); prescribed from the
-  fifth anniversary on. A 29 February start is compared by date key (so it falls on 1 March).
+* Art. 137: the five years are counted from a start date the article does not give (an input). They
+  last until the end of the fifth anniversary (Código Civil, art. 279 c)), so the infraction is
+  prescribed from the next day on. A 29 February start is compared by date key, so the last day is
+  28 February.
 * Art. 161: n.º 1 prohibits profit-making entities from running akin games unless the game is a contest organised by a
   newspaper, magazine, radio or television station, or a publicity contest; n.º 2 restricts the cost to the player of
   these contests; n.º 3 (themes, prizes) is read as applying to all akin games. Non-profit entities are not touched by

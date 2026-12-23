@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Aviso 27500/2024 — Murtosa municipal fees regulation (draft revision), batch 007
@@ -24,7 +25,9 @@ areas, 30-day minimum), 33 (partial licence ≤ 3 years), 34 (advance collection
 * Art. 5 n.º 3: nearest multiple of 0,05 €; the text does not settle ties, we round half up.
 * Art. 7 n.º 2: the 15-day period has no stated trigger; the days elapsed are an input.
 * Art. 15 / 24: "anos" counted as calendar anniversaries (`addYears`; a 29 February start that lands on a
-  non-leap year is not normalised — immaterial for the comparison with real dates).
+  non-leap year is not normalised — immaterial for the comparison with real dates). The year of the
+  stall (art. 24 n.º 3) enters a count of days, so it uses `Law.Prazos.addMonths`, which ends it on
+  28 February (Código Civil, art. 279 c)).
 * Art. 19 n.º 1 "desde que o seu valor não seja inferior a € 500,00": main reading = value of the debt;
   the alternative (value of each instalment) is also encoded and `inst_readings_differ` gives the cases where
   they part. Rounding of non-divisible instalments is not stated; we give principal `debt / n` (floor) and
@@ -205,7 +208,7 @@ def prescribed (fact now : Date) : Interruption → Bool
   | .none => decide (prescriptionEnd fact < now)
   | .interrupted _ => false
   | .stalled a s =>
-    let resume := addYears s 1
+    let resume := Law.Prazos.addMonths s 12
     resume < now &&
       decide ((a.toDays - fact.toDays) + (now.toDays - resume.toDays) >
         (prescriptionEnd fact).toDays - fact.toDays)
@@ -218,6 +221,14 @@ example :
     prescribed ⟨2016, 3, 10⟩ ⟨2024, 3, 11⟩ .none = true ∧
     prescribed ⟨2016, 3, 10⟩ ⟨2026, 6, 1⟩ (.stalled ⟨2020, 3, 10⟩ ⟨2021, 6, 1⟩) = false ∧
     prescribed ⟨2016, 3, 10⟩ ⟨2026, 6, 2⟩ (.stalled ⟨2020, 3, 10⟩ ⟨2021, 6, 1⟩) = true := by
+  decide
+
+/-- A stall from 29 February 2020: its year ends on 28 February 2021. With 1461 days run until the
+autuação on 10 January 2020, the other 1461 end on 28 February 2025. -/
+example :
+    let parado : Interruption := .stalled ⟨2020, 1, 10⟩ ⟨2020, 2, 29⟩
+    prescribed ⟨2016, 1, 10⟩ ⟨2025, 2, 28⟩ parado = false ∧
+    prescribed ⟨2016, 1, 10⟩ ⟨2025, 3, 1⟩ parado = true := by
   decide
 
 /-- The caducidade period always ends before the prescription period (both from the same fact). -/
