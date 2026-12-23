@@ -15,15 +15,35 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
 (long-term residents of another Member State).
 
 ## Modelling choices
-* Periods in days are continuous calendar days added to a start `Date` (`Law.Date.addDays`); periods in months and years
-  end on the corresponding day (`Law.Prazos.addMonths`, CC 279 c)). None of these articles says "dias úteis". The
-  starting day of the count is not said to be excluded or included; the result is the date on which the period runs out.
+* Counting of periods. Only arts. 14 and 16 say «dias úteis», and the law has no rule of its own.
+  The same rule is used in the four modules of the law:
+  - Steps of a procedure (decisions, opinions, documents asked for, the appeal of art. 166): working
+    days, `cpaEnd C false`. CPA (DL 4/2015) art. 2 n.º 5 («aplicam-se subsidiariamente aos
+    procedimentos administrativos especiais») and art. 87 b), c) and f). Periods in months end on
+    the corresponding day (CC art. 279 c)), and only that end moves: `roll C.opn`.
+  - Trial for judicial expulsion (arts. 154 and 155): continuous days, also in court holidays, and
+    the end moves to a day the court is open, `cpcEnd C true` (art. 156; CPP arts. 103 n.º 2 d) and
+    104; CPC art. 138 n.ºs 1 and 2).
+  - Duties of the person outside a procedure: continuous days, and an end on a Sunday or a holiday
+    moves, `ccEnd` (CC arts. 279 b), c), e) and 296). Weak point: an end on a Saturday does not
+    move, although the service is closed.
+  - Durations (visas, stays, absences, reflection, entry bans) and limits on liberty: continuous
+    days, and the end never moves. They are not periods for an act, and moving the end of a limit
+    on liberty would lengthen the restriction.
+  - Minimum notices: counted back in continuous days, and the limit does not move.
+  - Periods between States or for the legislature, and fixed dates: as written.
+  The other reading counts all of them in continuous days, because arts. 14 and 16 say «dias úteis»
+  and the other articles do not.
+  Here, steps of a procedure: arts. 53 n.º 9, 54 n.º 3, 56-C n.ºs 5 to 7, 61 n.º 3, 65 n.º 3 and 96
+  n.ºs 4 and 5. Duties outside one: arts. 79 n.º 2 and 86. The rest are durations. The extra time of
+  CPA art. 88 (dilação) for a person notified abroad (art. 56-C n.º 5) is not modelled.
 * Facts the text leaves to judgment or to another instrument (means of subsistence defined by portaria, danger to
   public order, "razões atendíveis", "proporcional", whether the general conditions of art. 77 or art. 89 are met) are
   named `Bool` inputs.
 * "Minor" is a `Bool` input (art. 99 n.º 5 itself fixes the age of 18 for the unaccompanied minor, which is encoded).
-* Articles cite bodies that no longer exist (SEF in arts. 65 and 97-C); the text is followed and nothing is said of who
-  succeeds them.
+* Arts. 65 n.ºs 5 and 6 and 97-C still name the SEF. The AIMA «sucede ao Serviço de Estrangeiros e
+  Fronteiras (SEF) nas suas competências administrativas em matéria de migração e asilo» (DL
+  41/2023, art. 1 n.º 1), and art. 53 n.º 1 already asks the AIMA and the UCFE for the opinion.
 
 ## Readings
 * Art. 52 n.º 1: the conditions a) to g) are necessary; the "sem prejuízo" clause is a flag (`regimeEspecial`) that
@@ -41,19 +61,30 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
 * Art. 53 n.º 5 and art. 81 n.º 3 b) (same words): `leitura` says whether the first limb ("pena de prisão superior a 1 ano,
   ainda que esta não tenha sido cumprida") also covers suspended sentences; the second limb ("mais de uma condenação em
   idêntica pena, ainda que a sua execução tenha sido suspensa") is read as the same penalty, prison of more than a year.
+* Art. 54 n.º 1 j): the 90 days are the difference between the two dates, so the day of entry is not
+  counted (CC art. 279 b)): a stay from 1 January to 1 April 2026 has 90 days, not more. Counting
+  the days of entry and of exit gives 91.
+* Art. 88 n.º 7: the request is made «na data do agendamento indicado no visto», which art. 57-A n.º
+  2 puts within the first 120 days, while the employment relation may be formed until day 180. The
+  date can be rescheduled, so this is not checked and is not reported as a finding.
+* Art. 116 n.ºs 1 and 6 to 8: the grounds a) to d) are alternatives («ou»), so one is enough, with
+  the condition of n.ºs 6 to 8 that belongs to it. To the letter, whoever is «abrangido» by a) would
+  have to meet art. 88 n.º 1 even when relying on another ground; that would take the right away
+  from someone because of an extra activity.
 * Art. 53 n.º 9: the days are counted from the request for the opinion. An opinion issued after the deadline is read as
   absent, hence favourable.
 * Art. 54 n.º 1: a stay "inferior a um ano"; the end of the stay is the date on which the stay ends. Purpose f) says
   "duração igual ou inferior a um ano": `especialPrevalece` chooses whether f) is an exception to the head.
 * Art. 57: the instruments listed in a) are given "nomeadamente", so admission to a recognised centre is enough in itself.
-* Art. 96 n.º 5: as in 56-C, the days of suspension under n.º 4 are added to the period (the text does not say so; the
-  analysis being suspended, the clock is read as stopped).
+* Art. 96 n.º 5: as in 56-C, the working days of suspension under n.º 4 are added to the period (the
+  text does not say so; the analysis being suspended, the clock is read as stopped).
 * Art. 99 n.º 5: nationality (third-country or stateless) is a `Bool` input.
-* Art. 56-C n.º 6 "sem prejuízo do disposto no número anterior": the days during which the analysis is suspended (n.º 5)
-  are added to the period.
-* Art. 93 n.º 2: validity is 24 months for a long internship; otherwise the duration of the programme plus 3 months if
-  it is shorter than 6 months, and 6 months in the other cases. What a "long" internship is is a `Bool` input (the
-  article does not say).
+* Art. 56-C n.º 6 "sem prejuízo do disposto no número anterior": the working days during which the
+  analysis is suspended (n.º 5) are added to the period.
+* Art. 93 n.º 2: validity is 24 months for a long internship; otherwise the duration of the
+  programme plus 3 months if it is shorter than 6 months, and 6 months in the other cases. The
+  permit and the programme are taken to start on the same day. What a "long" internship is is a
+  `Bool` input (the article does not say).
 * Art. 96 n.º 5: the shorter 60 days apply to the higher-education student and to the researcher admitted by a
   recognised host (the words "admitido em entidade de acolhimento" are read as qualifying the researcher only).
 * Art. 109 n.º 3: the authorization may be granted before the end of the reflection period if b) is met clearly; a) and c)
@@ -93,8 +124,18 @@ open Law Law.Date Law.Prazos
 inductive TipoVisto | residencia | estadaTemporaria | curtaDuracao | procuraTrabalho
   deriving DecidableEq
 
-/-- Last day of a period of `dias` calendar days that starts on `inicio`. -/
+/-- Last day of a duration of `dias` calendar days that starts on `inicio`; the end never moves. -/
 def fimPrazoDias (inicio : Date) (dias : Nat) : Date := addDays inicio dias
+
+/-- Source: DL 4/2015 [anexo] arts. 2 n.º 5 and 87 b), c) and f) (vigor 1900-01-01). Last day of a
+period of `dias` working days of a procedure, after an event on `inicio`. -/
+def fimPrazoUteis (C : Cal) (inicio : Date) (dias : Nat) : Date :=
+  ofDays (cpaEnd C false inicio.toDays dias)
+
+/-- Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). Last day of a
+period of `dias` days for a duty outside a procedure; an end on a Sunday or a holiday moves. -/
+def fimPrazoCivil (C : Cal) (inicio : Date) (dias : Nat) : Date :=
+  ofDays (ccEnd C inicio.toDays dias)
 
 /-! ## Art. 52 — general conditions -/
 
@@ -256,33 +297,60 @@ security policy. -/
 def consultaSIS53 (razoesSegurancaNacional mecanismosPoliticaEuropeia : Bool) : Bool :=
   razoesSegurancaNacional || mecanismosPoliticaEuropeia
 
-/-- A conviction in Portugal by final judgment: the length of the prison sentence in months and whether its execution was
-suspended. -/
+/-- A conviction in Portugal by final judgment to a prison sentence. -/
 structure Condenacao where
+  /-- Whole months of the sentence. -/
   meses : Nat
+  /-- Days of the sentence beyond the whole months. -/
+  dias : Nat
   suspensa : Bool
 
-/-- Source: Lei 23/2007 [corpo] art. 53 n.º 5 (vigor 2023-10-29). UCFE must give a negative opinion when the applicant was
-convicted in Portugal by final judgment to prison of more than 1 year, even if not served, or suffered more than one
-conviction to the same penalty, even if suspended. `suspensaConta`: the first limb includes suspended sentences. -/
-def negativoUCFE53n5 (suspensaConta : Bool) (cs : List Condenacao) : Bool :=
-  cs.any (fun c => decide (12 < c.meses) && (suspensaConta || !c.suspensa)) ||
-  decide (2 ≤ (cs.filter (fun c => decide (12 < c.meses))).length)
+/-- Source: Lei 23/2007 [corpo] art. 53 n.º 5 (vigor 2023-10-29). «Pena de prisão superior a 1 ano»:
+one year and one day is already more. -/
+def Condenacao.maisDeUmAno (c : Condenacao) : Bool :=
+  decide (12 < c.meses) || (c.meses == 12 && decide (0 < c.dias))
 
-/-- Source: Lei 23/2007 [corpo] art. 53 n.º 9 (vigor 2023-10-29). Deadline of the opinions: 7 days for short-stay visas,
-20 days for the others. -/
+/-- Source: Lei 23/2007 [corpo] art. 53 n.º 5 (vigor 2023-10-29). UCFE must give a negative opinion
+when the applicant was convicted in Portugal by final judgment to prison of more than 1 year, even
+if not served, or suffered more than one conviction to the same penalty, even if suspended.
+`suspensaConta`: the first limb includes suspended sentences.
+
+It is for the caller to use it only for the visas of n.ºs 1 and 2, the only ones that n.º 5 covers.
+-/
+def negativoUCFE53n5 (suspensaConta : Bool) (cs : List Condenacao) : Bool :=
+  cs.any (fun c => c.maisDeUmAno && (suspensaConta || !c.suspensa)) ||
+  decide (2 ≤ (cs.filter Condenacao.maisDeUmAno).length)
+
+/-- An effective sentence of 1 year and 15 days is caught; one of exactly 1 year is not. -/
+theorem pena_de_um_ano_e_dias :
+    negativoUCFE53n5 false [⟨12, 15, false⟩] = true ∧
+    negativoUCFE53n5 false [⟨12, 0, false⟩] = false := by decide
+
+/-- Source: Lei 23/2007 [corpo] art. 53 n.º 9 (vigor 2023-10-29). Deadline of the opinions, in
+working days: 7 for short-stay visas, 20 for the others. -/
 def prazoParecer53 (t : TipoVisto) : Nat := if t == .curtaDuracao then 7 else 20
 
-/-- Source: Lei 23/2007 [corpo] art. 53 n.º 9 (vigor 2023-10-29). The effective sense of an opinion: given the day (from the
-request) on which it was issued and whether it is favourable, a late or absent opinion is favourable. -/
-def parecerFavoravel53 (t : TipoVisto) : Option (Nat × Bool) → Bool
-  | some (dia, fav) => if dia ≤ prazoParecer53 t then fav else true
+/-- Source: Lei 23/2007 [corpo] art. 53 n.º 9 (vigor 2023-10-29); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). The effective sense of an opinion asked for on `pedido`: given its date and
+whether it is favourable, a late or absent opinion is favourable. -/
+def parecerFavoravel53 (C : Cal) (t : TipoVisto) (pedido : Date) : Option (Date × Bool) → Bool
+  | some (dia, fav) => if dia ≤ fimPrazoUteis C pedido (prazoParecer53 t) then fav else true
   | none => true
 
-/-- Source: Lei 23/2007 [corpo] art. 53 n.º 9 (vigor 2023-10-29). The visa is blocked by a binding negative opinion of one
-of the bodies whose opinion is required. -/
-def vistoBloqueado53 (t : TipoVisto) (exig : Pareceres) (aima ucfe : Option (Nat × Bool)) : Bool :=
-  (exig.aima && !parecerFavoravel53 t aima) || (exig.ucfe && !parecerFavoravel53 t ucfe)
+/-- Source: Lei 23/2007 [corpo] art. 53 n.º 9 (vigor 2023-10-29). The visa is blocked by a binding
+negative opinion of one of the bodies whose opinion is required, asked for on `pedido`. -/
+def vistoBloqueado53 (C : Cal) (t : TipoVisto) (pedido : Date) (exig : Pareceres)
+    (aima ucfe : Option (Date × Bool)) : Bool :=
+  (exig.aima && !parecerFavoravel53 C t pedido aima) ||
+  (exig.ucfe && !parecerFavoravel53 C t pedido ucfe)
+
+/-- Asked for on Monday 2 March 2026, the 20 working days end on 30 March: a negative opinion of the
+27th binds and one of the 31st counts as favourable. -/
+theorem parecer_em_dias_uteis :
+    parecerFavoravel53 pt .residencia ⟨2026, 3, 2⟩ (some (⟨2026, 3, 27⟩, false)) = false ∧
+    parecerFavoravel53 pt .residencia ⟨2026, 3, 2⟩ (some (⟨2026, 3, 30⟩, false)) = false ∧
+    parecerFavoravel53 pt .residencia ⟨2026, 3, 2⟩ (some (⟨2026, 3, 31⟩, false)) = true := by
+  decide +kernel
 
 /-- The higher-education exemption does not cover reasons of national interest (n.º 11 "sem prejuízo da alínea b)"). -/
 theorem n11_nao_cobre_razoes (t : TipoVisto) :
@@ -291,23 +359,23 @@ theorem n11_nao_cobre_razoes (t : TipoVisto) :
 
 /-- If suspended sentences are counted by the first limb, the second limb of n.º 5 adds nothing. -/
 theorem n5_suspensa_redundante (cs : List Condenacao)
-    (h : 2 ≤ (cs.filter (fun c => decide (12 < c.meses))).length) :
-    cs.any (fun c => decide (12 < c.meses) && (true || !c.suspensa)) = true := by
+    (h : 2 ≤ (cs.filter Condenacao.maisDeUmAno).length) :
+    cs.any (fun c => c.maisDeUmAno && (true || !c.suspensa)) = true := by
   induction cs with
   | nil => simp at h
   | cons c t ih =>
-    by_cases hc : 12 < c.meses
-    · simp [hc]
-    · simp only [List.filter_cons, hc, decide_false, Bool.false_eq_true, if_false] at h
-      simp only [List.any_cons, hc, decide_false, Bool.false_and, Bool.false_or]
+    cases hc : c.maisDeUmAno
+    · simp only [List.filter_cons, hc, Bool.false_eq_true, if_false] at h
+      simp only [List.any_cons, hc, Bool.false_and, Bool.false_or]
       exact ih h
+    · simp [hc]
 
 /-- If only effective sentences count in the first limb, two suspended sentences of 2 years are caught by the second limb
 alone, and one is not. -/
 theorem n5_leituras_divergem :
-    negativoUCFE53n5 false [⟨24, true⟩, ⟨24, true⟩] = true ∧
-    negativoUCFE53n5 false [⟨24, true⟩] = false ∧
-    negativoUCFE53n5 true [⟨24, true⟩] = true := by decide
+    negativoUCFE53n5 false [⟨24, 0, true⟩, ⟨24, 0, true⟩] = true ∧
+    negativoUCFE53n5 false [⟨24, 0, true⟩] = false ∧
+    negativoUCFE53n5 true [⟨24, 0, true⟩] = true := by decide
 
 /-! ## Art. 54 — temporary-stay visa -/
 
@@ -356,11 +424,13 @@ def validadeVisto54 (e : Estada54) : Date := e.fim
 
 def multiplasEntradas54 (disposicaoEspecialRestringe : Bool) : Bool := !disposicaoEspecialRestringe
 
-/-- Source: Lei 23/2007 [corpo] art. 54 n.º 3 (vigor 2022-08-26). The decision on the request is due within 30 days from the
-filing of the complete request ("instrução"). -/
-def limiteDecisao54 (instrucao : Date) : Date := fimPrazoDias instrucao 30
+/-- Source: Lei 23/2007 [corpo] art. 54 n.º 3 (vigor 2022-08-26); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). The decision on the request is due within 30 working days from the filing of
+the complete request ("instrução"). -/
+def limiteDecisao54 (C : Cal) (instrucao : Date) : Date := fimPrazoUteis C instrucao 30
 
-def decisaoEmPrazo54 (instrucao decisao : Date) : Bool := decide (decisao ≤ limiteDecisao54 instrucao)
+def decisaoEmPrazo54 (C : Cal) (instrucao decisao : Date) : Bool :=
+  decide (decisao ≤ limiteDecisao54 C instrucao)
 
 /-- A stay of exactly one year for study, which is the case where the head and f) differ. -/
 def estudoUmAno : Estada54 :=
@@ -428,11 +498,12 @@ structure Sazonal56A where
   /-- The employer has no economic activity, or its company is dissolved or insolvent. -/
   empregadorInativoOuInsolvente : Bool
 
-/-- Source: Lei 23/2007 [corpo] art. 56-A n.º 1 e) (vigor 2017-11-26). The employer abolished a permanent post during the 12
+/-- Source: Lei 23/2007 [corpo] art. 56-A n.º 1 e) (vigor 2017-11-26); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The employer abolished a permanent post during the 12
 months immediately before the request. -/
 def supressaoNos12Meses56A (p : Sazonal56A) : Bool :=
   match p.supressaoPostoPermanente with
-  | some s => decide (s ≤ p.dataPedido) && decide (p.dataPedido ≤ addMonths s 12)
+  | some s => decide (s ≤ p.dataPedido) && decide (mesesAntes p.dataPedido 12 ≤ s)
   | none => false
 
 /-- Source: Lei 23/2007 [corpo] art. 56-A n.º 1 a) to f) (vigor 2017-11-26). The request for a seasonal-work temporary-stay
@@ -453,25 +524,38 @@ theorem supressao_limite :
 
 /-! ## Art. 56-C — procedure -/
 
-/-- Source: Lei 23/2007 [corpo] art. 56-C n.º 5 (vigor 2017-11-26). The additional information or documents must be supplied
-within 10 days of the request; while it is pending the analysis is suspended. -/
-def suprimentoEmPrazo56C (dias : Nat) : Bool := decide (dias ≤ 10)
+/-- Source: Lei 23/2007 [corpo] art. 56-C n.º 5 (vigor 2017-11-26); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). The additional information or documents must be supplied within 10 working
+days of being asked for (`solicitacao`); while it is pending the analysis is suspended. -/
+def suprimentoEmPrazo56C (C : Cal) (solicitacao entrega : Date) : Bool :=
+  decide (entrega ≤ fimPrazoUteis C solicitacao 10)
 
-/-- Source: Lei 23/2007 [corpo] art. 56-C n.º 7 (vigor 2017-11-26). Simplified procedure for someone admitted for seasonal
-work at least once in the last five years who complied with the law on entry and stay. -/
+/-- Documents asked for on Monday 2 March 2026: the last day is Monday 16 March. -/
+theorem suprimento_em_dias_uteis :
+    suprimentoEmPrazo56C pt ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ = true ∧
+    suprimentoEmPrazo56C pt ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ = false := by decide +kernel
+
+/-- Source: Lei 23/2007 [corpo] art. 56-C n.º 7 (vigor 2017-11-26); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Simplified procedure for someone admitted for seasonal work at
+least once in the last five years who complied with the law on entry and stay. -/
 def procedimentoSimplificado56C (ultimaAdmissao : Option Date) (pedido : Date) (cumpriu : Bool) : Bool :=
   match ultimaAdmissao with
-  | some d => decide (d ≤ pedido) && decide (pedido ≤ addMonths d 60) && cumpriu
+  | some d => decide (d ≤ pedido) && decide (mesesAntes pedido 60 ≤ d) && cumpriu
   | none => false
 
-/-- Source: Lei 23/2007 [corpo] art. 56-C n.ºs 6 and 7 (vigor 2017-11-26). The decision period: 30 days from the filing; for
-the simplified procedure, priority and at most 15 days. -/
+/-- An admission of 28 February 2023 is in the five years before a request of 29 February 2028. -/
+example :
+    procedimentoSimplificado56C (some ⟨2023, 2, 28⟩) ⟨2028, 2, 29⟩ true = true := by decide
+
+/-- Source: Lei 23/2007 [corpo] art. 56-C n.ºs 6 and 7 (vigor 2017-11-26). The decision period, in
+working days: 30 from the filing; for the simplified procedure, priority and at most 15. -/
 def prazoDecisao56C (simplificado : Bool) : Nat := if simplificado then 15 else 30
 
-/-- Source: Lei 23/2007 [corpo] art. 56-C n.º 6 (vigor 2017-11-26). Last day of the decision, counting from the filing and
-adding the days of suspension of n.º 5. -/
-def limiteDecisao56C (pedido : Date) (simplificado : Bool) (diasSuspensao : Nat) : Date :=
-  fimPrazoDias pedido (prazoDecisao56C simplificado + diasSuspensao)
+/-- Source: Lei 23/2007 [corpo] art. 56-C n.º 6 (vigor 2017-11-26); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). Last day of the decision, counting from the filing and adding the suspension
+of n.º 5 (`diasSuspensao`, in working days). -/
+def limiteDecisao56C (C : Cal) (pedido : Date) (simplificado : Bool) (diasSuspensao : Nat) : Date :=
+  fimPrazoUteis C pedido (prazoDecisao56C simplificado + diasSuspensao)
 
 /-- Content of the written notification of a refusal. -/
 structure Notificacao where
@@ -491,8 +575,8 @@ to judicial challenge and time limit (the court is not mentioned). -/
 def notificacao56Cn9 (n : Notificacao) : Bool :=
   n.escrita && n.fundamentos && n.direitoImpugnacao && n.prazoImpugnacao
 
-/-- Thirty days from 31 January 2025 end on 2 March 2025. -/
-example : limiteDecisao56C ⟨2025, 1, 31⟩ false 0 = ⟨2025, 3, 2⟩ := by decide
+/-- Thirty working days after Friday 31 January 2025 end on 14 March 2025. -/
+example : limiteDecisao56C pt ⟨2025, 1, 31⟩ false 0 = ⟨2025, 3, 14⟩ := by decide +kernel
 
 /-! ## Art. 56-D — rent for housing -/
 
@@ -568,8 +652,12 @@ def concedido61 (p : Pedido61) : Bool :=
   (p.contratoOuPromessaOuPrestacao || p.cartaConviteEnsino || p.termoResponsabilidadeEmpresaCertificada ||
    p.cartaConviteAtividadeCulturalReconhecida || p.cartaConviteCentroInvestigacao)
 
-/-- Source: Lei 23/2007 [corpo] art. 61 n.º 3 (vigor 2023-10-29). The decision on the visa is due within 30 days. -/
-def limiteDecisao61 (pedido : Date) : Date := fimPrazoDias pedido 30
+/-- Source: Lei 23/2007 [corpo] art. 61 n.º 3 (vigor 2023-10-29); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). The decision on the visa is due within 30 working days. -/
+def limiteDecisao61 (C : Cal) (pedido : Date) : Date := fimPrazoUteis C pedido 30
+
+/-- Good Friday, 3 April 2026, is not counted. -/
+example : limiteDecisao61 pt ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ := by decide +kernel
 
 /-- Source: Lei 23/2007 [corpo] art. 61 n.º 4 (vigor 2023-10-29). The regime of art. 59 does not apply to nationals covered by
 art. 61. -/
@@ -577,9 +665,10 @@ def aplicaArt59 (abrangidoArt61 : Bool) : Bool := !abrangidoArt61
 
 /-! ## Art. 65 — visa after family reunification -/
 
-/-- Source: Lei 23/2007 [corpo] art. 65 n.º 3 (vigor 2023-10-29). The residence visa is issued within 10 days after the request is
+/-- Source: Lei 23/2007 [corpo] art. 65 n.º 3 (vigor 2023-10-29); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). The residence visa is issued within 10 working days after the request is
 filed at the consular post. -/
-def limiteEmissao65 (pedidoNoPosto : Date) : Date := fimPrazoDias pedidoNoPosto 10
+def limiteEmissao65 (C : Cal) (pedidoNoPosto : Date) : Date := fimPrazoUteis C pedidoNoPosto 10
 
 /-- Source: Lei 23/2007 [corpo] art. 65 n.º 2 (vigor 2023-10-29). The consular post may not ask for documents already in
 the file sent by AIMA; it only checks the identity of the family members. -/
@@ -643,9 +732,11 @@ def documentoExigidoNaRenovacao76 (jaNoFluxoEletronico : Bool) : Bool := !jaNoFl
 can be renewed only if his expulsion has not been decreed. -/
 def renovavelEmCumprimentoDePena79 (expulsaoDecretada : Bool) : Bool := !expulsaoDecretada
 
-/-- Source: Lei 23/2007 [corpo] art. 79 n.º 2 (vigor 1900-01-01). No administrative offence procedure for a lapsed permit if the
-renewal is requested up to 30 days after release. -/
-def semContraordenacao79 (libertacao pedido : Date) : Bool := decide (pedido ≤ fimPrazoDias libertacao 30)
+/-- Source: Lei 23/2007 [corpo] art. 79 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+and e) (vigor 1900-01-01). No administrative offence procedure for a lapsed permit if the renewal is
+requested up to 30 days after release. -/
+def semContraordenacao79 (C : Cal) (libertacao pedido : Date) : Bool :=
+  decide (pedido ≤ fimPrazoCivil C libertacao 30)
 
 /-! ## Art. 81 — application and refusal -/
 
@@ -676,11 +767,21 @@ def podeTrabalharEmPendencia81 (titularVistoResidencia causaImputavelAoRequerent
 
 /-! ## Art. 86 — register of residents -/
 
-/-- Source: Lei 23/2007 [corpo] art. 86 (vigor 2023-10-29). Residents must report a change of marital status or address to AIMA
-within 60 days of the change. -/
-def limiteComunicacao86 (ocorrencia : Date) : Date := fimPrazoDias ocorrencia 60
+/-- Source: Lei 23/2007 [corpo] art. 86 (vigor 2023-10-29); DL 47344/1966 [anexo] art. 279 b) and e)
+(vigor 1900-01-01). Residents must report a change of marital status or address to AIMA within 60
+days of the change. -/
+def limiteComunicacao86 (C : Cal) (ocorrencia : Date) : Date := fimPrazoCivil C ocorrencia 60
 
-def comunicacaoEmPrazo86 (ocorrencia comunicacao : Date) : Bool := decide (comunicacao ≤ limiteComunicacao86 ocorrencia)
+def comunicacaoEmPrazo86 (C : Cal) (ocorrencia comunicacao : Date) : Bool :=
+  decide (comunicacao ≤ limiteComunicacao86 C ocorrencia)
+
+/-- Released on 9 October 2026, or moved house on 9 September: the last day is Sunday 8 November, so
+an act of Monday the 9th is in time and one of the 10th is not. -/
+theorem deveres_ao_domingo_passam :
+    semContraordenacao79 pt ⟨2026, 10, 9⟩ ⟨2026, 11, 9⟩ = true ∧
+    semContraordenacao79 pt ⟨2026, 10, 9⟩ ⟨2026, 11, 10⟩ = false ∧
+    comunicacaoEmPrazo86 pt ⟨2026, 9, 9⟩ ⟨2026, 11, 9⟩ = true ∧
+    comunicacaoEmPrazo86 pt ⟨2026, 9, 9⟩ ⟨2026, 11, 10⟩ = false := by decide +kernel
 
 /-! ## Art. 88 — residence for subordinate work -/
 
@@ -712,31 +813,49 @@ conditions of art. 77 gets a residence permit if covered by the national health 
 def concedida93 (vistoArt62 condicoesGerais77 coberturaSaude cumpreArt62n7 : Bool) : Bool :=
   vistoArt62 && condicoesGerais77 && coberturaSaude && cumpreArt62n7
 
-/-- Source: Lei 23/2007 [corpo] art. 93 n.º 2 (vigor 2026-09-11). Validity in months: two years for a long internship; otherwise
-the duration of the programme plus three months if the programme is shorter than six months, and six months in the other
-cases. -/
-def validadeMeses93 (longa : Bool) (duracaoProgramaMeses : Nat) : Nat :=
-  if longa then 24 else if duracaoProgramaMeses < 6 then duracaoProgramaMeses + 3 else 6
+/-- Source: Lei 23/2007 [corpo] art. 93 n.º 2 (vigor 2026-09-11). Last day of the permit for a
+programme from `inicio` to `fimPrograma`: two years for a long internship; otherwise the duration of
+the programme plus three months if it is shorter than six months, and six months in the other cases.
+-/
+def validadeAte93 (longa : Bool) (inicio fimPrograma : Date) : Date :=
+  if longa then addMonths inicio 24
+  else if fimPrograma < addMonths inicio 6 then addMonths fimPrograma 3
+  else addMonths inicio 6
 
-/-- Source: Lei 23/2007 [corpo] art. 93 n.º 2 (vigor 2026-09-11). A permit for a long internship may be renewed once, for the rest
-of the programme (months beyond the first 24). -/
-def renovacaoMeses93 (longa jaRenovada : Bool) (duracaoProgramaMeses : Nat) : Option Nat :=
-  if longa && !jaRenovada then some (duracaoProgramaMeses - 24) else none
+/-- Source: Lei 23/2007 [corpo] art. 93 n.º 2 (vigor 2026-09-11). A permit for a long internship may
+be renewed once, until the end of the programme, if some of it is left after the first two years. -/
+def renovacaoAte93 (longa jaRenovada : Bool) (inicio fimPrograma : Date) : Option Date :=
+  if longa && !jaRenovada && decide (addMonths inicio 24 < fimPrograma) then some fimPrograma
+  else none
+
+/-- A programme of 5 months and 20 days gives a permit until 25 September; one of six months, only
+until 5 July. A long programme of two years leaves nothing to renew. -/
+theorem validade_estagio_exemplos :
+    validadeAte93 false ⟨2026, 1, 5⟩ ⟨2026, 6, 25⟩ = ⟨2026, 9, 25⟩ ∧
+    validadeAte93 false ⟨2026, 1, 5⟩ ⟨2026, 7, 5⟩ = ⟨2026, 7, 5⟩ ∧
+    renovacaoAte93 true false ⟨2026, 1, 5⟩ ⟨2028, 1, 5⟩ = none ∧
+    renovacaoAte93 true false ⟨2026, 1, 5⟩ ⟨2028, 7, 5⟩ = some ⟨2028, 7, 5⟩ := by decide
 
 /-! ## Art. 96 — procedure -/
 
-/-- Source: Lei 23/2007 [corpo] art. 96 n.º 4 (vigor 2026-09-11). Missing information or documents must be supplied within 10 days;
-meanwhile the analysis is suspended. -/
-def suprimentoEmPrazo96 (dias : Nat) : Bool := decide (dias ≤ 10)
+/-- Source: Lei 23/2007 [corpo] art. 96 n.º 4 (vigor 2026-09-11); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). Missing information or documents must be supplied within 10 working days of
+being asked for (`solicitacao`); meanwhile the analysis is suspended. -/
+def suprimentoEmPrazo96 (C : Cal) (solicitacao entrega : Date) : Bool :=
+  decide (entrega ≤ fimPrazoUteis C solicitacao 10)
 
-/-- Source: Lei 23/2007 [corpo] art. 96 n.º 5 (vigor 2026-09-11). The decision is due in at most 90 days from the application, or 60 days
-for a higher-education student or a researcher admitted by a recognised host. -/
+/-- Source: Lei 23/2007 [corpo] art. 96 n.º 5 (vigor 2026-09-11). The decision is due in at most 90
+working days from the application, or 60 for a higher-education student or a researcher admitted by
+a recognised host. -/
 def prazoDecisao96 (estudanteSuperior investigadorAdmitidoEntidadeReconhecida : Bool) : Nat :=
   if estudanteSuperior || investigadorAdmitidoEntidadeReconhecida then 60 else 90
 
-/-- Source: Lei 23/2007 [corpo] art. 96 n.º 5 (vigor 2026-09-11). Last day for the decision, adding the days of suspension of n.º 4. -/
-def limiteDecisao96 (pedido : Date) (estudanteSuperior investigador : Bool) (diasSuspensao : Nat) : Date :=
-  fimPrazoDias pedido (prazoDecisao96 estudanteSuperior investigador + diasSuspensao)
+/-- Source: Lei 23/2007 [corpo] art. 96 n.º 5 (vigor 2026-09-11); DL 4/2015 [anexo] art. 87 b) and
+c) (vigor 1900-01-01). Last day for the decision, adding the suspension of n.º 4 (`diasSuspensao`,
+in working days). -/
+def limiteDecisao96 (C : Cal) (pedido : Date) (estudanteSuperior investigador : Bool)
+    (diasSuspensao : Nat) : Date :=
+  fimPrazoUteis C pedido (prazoDecisao96 estudanteSuperior investigador + diasSuspensao)
 
 /-- Source: Lei 23/2007 [corpo] art. 96 n.ºs 7 and 8 (vigor 2026-09-11). The mention on the residence title: the category of the
 holder; for a researcher under an EU or multilateral programme with mobility measures, «mobilidade-investigador». -/
@@ -904,12 +1023,31 @@ def direitoResidencia116 (r : Residente116) : Bool :=
   (r.subordinada || r.independente || r.estudoOuFormacao || r.motivoAtendivel) &&
   !(r.trabalhadorDestacado || r.prestadorTransfronteirico)
 
-/-- Source: Lei 23/2007 [corpo] art. 116 n.ºs 4, 6, 7 and 8 (vigor 2012-10-08). The residence permit is granted to those with the right
-of residence if they have means of subsistence and housing; and, according to the ground, the conditions of art. 88 n.º 1 (work for
-others), art. 89 n.º 1 (independent work), or enrolment or admission (study or training). -/
+/-- Source: Lei 23/2007 [corpo] art. 116 n.ºs 1, 4, 6, 7 and 8 (vigor 2012-10-08). The residence
+permit is granted to those with the right of residence if they have means of subsistence and
+housing, and at least one ground with its own condition: art. 88 n.º 1 (work for others), art. 89
+n.º 1 (independent work), enrolment or admission (study or training), or a reason worth considering,
+which has none. -/
 def autorizacao116 (r : Residente116) : Bool :=
   direitoResidencia116 r && r.meiosSubsistencia && r.alojamento &&
-  (!r.subordinada || r.condicoesArt88n1) && (!r.independente || r.condicoesArt89n1) &&
-  (!r.estudoOuFormacao || r.matriculaOuAdmissao)
+  ((r.subordinada && r.condicoesArt88n1) || (r.independente && r.condicoesArt89n1) ||
+   (r.estudoOuFormacao && r.matriculaOuAdmissao) || r.motivoAtendivel)
+
+/-- Works for others under art. 88 n.º 1, from January to September 2026. -/
+def residenteBase116 : Residente116 :=
+  { ltrOutroEstado := true, inicioPermanencia := ⟨2026, 1, 5⟩, fimPermanencia := ⟨2026, 9, 5⟩,
+    subordinada := true, independente := false, estudoOuFormacao := false, motivoAtendivel := false,
+    trabalhadorDestacado := false, prestadorTransfronteirico := false, meiosSubsistencia := true,
+    alojamento := true, condicoesArt88n1 := true, condicoesArt89n1 := false,
+    matriculaOuAdmissao := false }
+
+/-- A second ground never takes the permit away: a course without recognised enrolment besides the
+work, or work outside art. 88 besides a reason worth considering. A ground alone needs its
+condition. -/
+theorem fundamentos_alternativos116 :
+    autorizacao116 { residenteBase116 with estudoOuFormacao := true } = true ∧
+    autorizacao116
+      { residenteBase116 with condicoesArt88n1 := false, motivoAtendivel := true } = true ∧
+    autorizacao116 { residenteBase116 with condicoesArt88n1 := false } = false := by decide
 
 end Law.Acts.Lei_23_2007.P002
