@@ -17,30 +17,40 @@ instalments), 40 (prescription of reposição), 41 (issue of reposição slips),
   delivery on a non-business day after it is late).
 * Prescription (arts. 34, 35 and 40 n.º 1): the period runs from date to date (`addMonths`, Código
   Civil art. 279 c)), and the claim is prescribed from the day after the last one. An end on a
-  Sunday or a holiday is not moved: the period does not wait for an act before a service. The other
-  reading applies CC art. 279 e) here too. "Causas gerais de interrupção ou suspensão" (arts. 34
-  n.º 4, 35 n.º 4, 40 n.º 2) are not enumerated: the caller supplies the effective starting date
-  (after the last interruption) and the number of days of suspension.
+  Sunday or a holiday is not moved; this is a chosen reading. The other one moves it, and the
+  letter of CC art. 279 e) («O prazo que termine em domingo ou dia feriado transfere-se para o
+  primeiro dia útil»), which makes no exception for prescription, supports it. "Causas gerais de
+  interrupção ou suspensão" (arts. 34 n.º 4, 35 n.º 4, 40 n.º 2) are not enumerated: the caller
+  supplies the effective starting date (after the last interruption) and the number of days of
+  suspension.
 * The «outro prazo mais curto» of arts. 34 n.º 3 and 35 n.º 3 is an `Option Nat` of months. Art. 34
   n.º 3 says «salvo se não resultar da lei outro prazo mais curto», with a negation too many: the
   only sense is that of art. 35 n.º 3, «salvo se for legalmente aplicável outro prazo mais curto».
 * Art. 40 n.º 3: five years from date to date, Saturdays, Sundays and holidays included; the end
-  moves to the next day on which the service is open (CPA art. 87 d) and f)).
+  moves to the next day on which the service is open (CPA art. 87 d) and f)). The other reading does
+  not move the end, because the period limits a power of the administration and is not one for an
+  act before a service.
 * Art. 41 sets a period for the services, within the procedure: 30 working days (`cpaEnd`, CPA art.
-  87 b), c) and f)).
+  87 b), c) and f)). The other reading takes them as continuous days, because the slips are an
+  internal act of the service, outside a procedure with an interested party.
 * Art. 42 sets the debtor's period to pay: 30 continuous days, and an end on a Sunday or a holiday
-  moves (`ccEnd`, CC arts. 279 b) and e) and 296). The other reading takes it as a period of the
-  procedure, in working days, as in art. 41. Under n.º 2 the days left are those of the 30, and only
-  the new end moves.
+  moves (`ccEnd`, CC arts. 279 b) and e) and 296). A Saturday counts as a day the end can move to:
+  notified on 1 April 2026, the 30th day is the holiday of 1 May and the end is Saturday 2 May; if
+  "dia útil" excludes Saturdays (`ccEndR2`), it is Monday 4 May. The other reading takes it as a
+  period of the procedure, in working days, as in art. 41. Under n.º 2 the days left are those of
+  the 30, and only the new end moves.
 * Art. 35 n.º 5 and 6: the limit of the expenditure-authorisation regime is not in this act, so it is a parameter.
-* Art. 38: the "ano económico" is read as the calendar year. N.º 2: what must not exceed 30 % of the
-  base salary is the minimum of 5 % of the total; when it does, the instalment may be lower, and the
-  article sets no other minimum (`instalmentOk`). Read of the instalment itself, the proviso would
-  accept any instalment up to 30 % of the salary, such as 1 € for a debt of 2 000 €, and refuse only
-  those between that limit and the 5 %.
-* Art. 50: "até 31 de Maio do ano seguinte" is read as 31 May of the year after the year of the accounts (the reference
-  date of n.º 1 is 31 December of the accounts year). Whether n.º 2 and 3 (clear view, accuracy) are met is a judgment, so
-  they are `Bool` inputs.
+* Art. 38: the "ano económico" is read as the calendar year. N.º 2: what must not exceed 30 % of
+  the base salary is the minimum of 5 % of the total; when it does, the instalment may be any
+  positive amount, because the article sets no other minimum (`instalmentOk`). In another reading
+  the minimum is the lower of the two amounts, 5 % of the total and 30 % of the base salary. Read
+  of the instalment itself, the proviso would accept any instalment up to 30 % of the salary, such
+  as 1 € for a debt of 2 000 €, and refuse only those between that limit and the 5 %.
+* Art. 50: "até 31 de Maio do ano seguinte" is read as 31 May of the year after the year of the
+  accounts (the reference date of n.º 1 is 31 December of the accounts year). It is the last day
+  to deliver documents to a service: on a day when it is closed, a Saturday included, the end
+  passes to the next working day (`roll C.opn`, CPA art. 87 f)), as in DL 280/2007 art. 113-A.
+  Whether n.º 2 and 3 (clear view, accuracy) are met is a judgment, so they are `Bool` inputs.
 
 ## Findings
 None.
@@ -210,8 +220,9 @@ theorem prazoMaisCurto_le (meses : Nat) (outro : Option Nat) :
   unfold prazoMaisCurto
   split <;> omega
 
-/-- The price of electricity prescribes in six months (Lei 23/1996 [corpo] art. 10 n.º 1, vigor
-2008-06-07): with the start on 10 January 2026, on 11 July and not in 2029. -/
+/-- The price of electricity (not in high voltage, n.º 5) prescribes in six months (Lei 23/1996
+[corpo] art. 10 n.º 1, vigor 2008-06-07): with the start on 10 January 2026, on 11 July and not in
+2029. -/
 example :
     paymentPrescribed ⟨2026, 1, 10⟩ (some 6) 0 ⟨2026, 7, 10⟩ = false ∧
     paymentPrescribed ⟨2026, 1, 10⟩ (some 6) 0 ⟨2026, 7, 11⟩ = true ∧
@@ -275,11 +286,13 @@ inductive InstalmentAuthority
 def withinNextYear (despachoYear lastPaymentYear : Nat) : Bool :=
   decide (lastPaymentYear ≤ despachoYear + 1)
 
-/-- Source: DL 155/1992 [corpo] art. 38 n.º 2 (vigor 2016-12-22). A monthly instalment is at least
-5 % of the total to repay, unless those 5 % exceed 30 % of the base salary, «caso em que pode ser
-inferior ao limite de 5 %». -/
+/-- A monthly instalment is a positive amount of at least 5 % of the total to repay, unless those
+5 % exceed 30 % of the base salary, «caso em que pode ser inferior ao limite de 5 %».
+
+Source: DL 155/1992 [corpo] art. 38 n.º 2 (vigor 2016-12-22). -/
 def instalmentOk (instalment total baseSalary : Cents) : Bool :=
-  decide (total * 5 ≤ instalment * 100) || decide (baseSalary * 30 < total * 5)
+  decide (0 < instalment) &&
+    (decide (total * 5 ≤ instalment * 100) || decide (baseSalary * 30 < total * 5))
 
 /-- Source: DL 155/1992 [corpo] art. 38 n.º 1 a 3 (vigor 2016-12-22). Authority for the plan, or `none` when it cannot be authorised: needs a reasoned request and a despacho; not allowed when the debtor knew on receipt that the sum was undue; beyond the following year it needs the special authorisation of n.º 2 and the instalment rule. -/
 def instalmentAuthority (reasonedRequest knewUndue : Bool) (despachoYear lastPaymentYear : Nat)
@@ -298,17 +311,18 @@ theorem knew_undue_blocks (r : Bool) (dy ly : Nat) (i t b : Cents) :
   unfold instalmentAuthority; simp
 
 /-- To repay 2 000 € with a base salary of 2 000 € the instalment is at least 100 €. With a salary
-of 300 €, whose 30 % are 90 €, it may be lower. -/
+of 300 €, whose 30 % are 90 €, it may be lower, but not zero. -/
 example :
     instalmentOk 100 200000 200000 = false ∧ instalmentOk 9999 200000 200000 = false ∧
-    instalmentOk 10000 200000 200000 = true ∧ instalmentOk 9000 200000 30000 = true := by decide
+    instalmentOk 10000 200000 200000 = true ∧ instalmentOk 9000 200000 30000 = true ∧
+    instalmentOk 0 200000 30000 = false := by decide
 
 /-- A higher instalment is never refused where a lower one is accepted. -/
 theorem instalmentOk_mono (total baseSalary i j : Int) (hij : i ≤ j)
     (h : instalmentOk i total baseSalary = true) : instalmentOk j total baseSalary = true := by
-  simp only [instalmentOk, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  have accepted : total * 5 ≤ i * 100 ∨ baseSalary * 30 < total * 5 := h
-  have higher : total * 5 ≤ j * 100 ∨ baseSalary * 30 < total * 5 := by omega
+  simp only [instalmentOk, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
+  have accepted : 0 < i ∧ (total * 5 ≤ i * 100 ∨ baseSalary * 30 < total * 5) := h
+  have higher : 0 < j ∧ (total * 5 ≤ j * 100 ∨ baseSalary * 30 < total * 5) := by omega
   exact higher
 
 /-! ## Art. 40 -/
@@ -412,11 +426,24 @@ def AccountsDocuments.complete (d : AccountsDocuments) : Bool :=
 def AccountsDocuments.contentOk (d : AccountsDocuments) : Bool :=
   d.reportClear && d.opinionCoversManagementAndReport && d.opinionAssessesAccountsAndRules
 
-/-- Source: DL 155/1992 [corpo] art. 50 n.º 4 (vigor 1900-01-01). Last day to send the accounts to the Finance Ministry: 31 May of the year after the accounts year. -/
-def accountsDeadline (accountsYear : Nat) : Date := ⟨accountsYear + 1, 5, 31⟩
+/-- Last day to send the accounts to the Finance Ministry: 31 May of the year after the accounts
+year or, when the service is closed on that day, the next working day.
 
-/-- Source: DL 155/1992 [corpo] art. 50 n.º 1 e 4 (vigor 1900-01-01). The autonomous body complies when the documents are complete and meet n.º 2 and 3 and are sent by the deadline. -/
-def accountsCompliant (d : AccountsDocuments) (accountsYear : Nat) (sent : Date) : Bool :=
-  d.complete && d.contentOk && decide (sent ≤ accountsDeadline accountsYear)
+Source: DL 155/1992 [corpo] art. 50 n.º 4 (vigor 1900-01-01);
+DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def accountsDeadline (C : Cal) (accountsYear : Nat) : Date :=
+  Date.ofDays (roll C.opn (Date.toDays ⟨accountsYear + 1, 5, 31⟩))
+
+/-- 31 May 2026 is a Sunday: the accounts of 2025 are in time on 1 June. In 2027 it is a Monday. -/
+theorem accountsDeadline_sunday :
+    accountsDeadline pt 2025 = ⟨2026, 6, 1⟩ ∧ accountsDeadline pt 2026 = ⟨2027, 5, 31⟩ := by
+  decide +kernel
+
+/-- The autonomous body complies when the documents are complete and meet n.os 2 and 3 and are sent
+by the deadline.
+
+Source: DL 155/1992 [corpo] art. 50 n.os 1 a 4 (vigor 1900-01-01). -/
+def accountsCompliant (C : Cal) (d : AccountsDocuments) (accountsYear : Nat) (sent : Date) : Bool :=
+  d.complete && d.contentOk && decide (sent ≤ accountsDeadline C accountsYear)
 
 end Law.Acts.DL_155_1992.P001
