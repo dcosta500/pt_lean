@@ -9,19 +9,30 @@ Corpo: 7 (n.ºs 1, 2, 4, 7: personal data), 12 (calls for applications), 14 (eli
 financing), 23 (forms of application), 25 (decision on applications), 27 (lapse and revocation of the approval).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; day counts are plain day numbers (`Date.toDays`). A period of n days is nominal: the last day is
-  trigger + n, inclusive, without counting the trigger. Periods of years use `addYears` (29 February becomes 28 February
-  in a non-leap year), and the last day of the period is the same calendar day n years later, inclusive.
+* Dates are `Law.Date`. Periods in days run in working days, without the day of the event (art. 9
+  n.ºs 1 and 2: «contam-se por dias úteis»). In arts. 25 and 27 a day is a `Nat`, the index of a
+  working day, so a period of n days from day t ends on day t + n. A trigger on a closed day takes
+  the index of the working day before it, and an act on a closed day the index of the next one, so
+  the transfer of n.º 3 is already in the indices. In art. 12 days are calendar day numbers and
+  `isBiz` says which are working days.
+* Periods of years use `addYears` (29 February becomes 28 February in a non-leap year); the last day
+  is the same calendar day n years later, inclusive.
+* Art. 7 n.º 4: «podendo ser conservados pelo prazo máximo de sete anos» has two readings
+  (`LeituraConservacao`).
 * Money is in cents (`Cents`), percentages of capital are in milli-percent (`Rate`).
 * Facts left to judgment (conflict of interest, "garantia idónea", "motivo justificado", risk of non-compliance of
   future payments, strategic importance, "elevada procura") are `Bool` inputs. The text of other acts the statute cites
   (Reg. (UE) 2021/1060, 2018/1046, 651/2014, Portaria 851/2010, DL 5/2023) is not encoded.
 * Art. 12 n.º 4: "Aos avisos previstos na subalínea i) da alínea a) e na subalínea i) da alínea b)" is read as either
   (prequalification, or strategies and action plans) may leave out the elements e), f), g), j), k), n), o).
+  N.º 4 names them with «nomeadamente»; the list is read as closed.
   Art. 12 n.º 8 a): "até cinco dias úteis antes" is read as at least five business days in (change day, closing day]; the
-  business-day calendar is a parameter. "Prazo inicialmente fixado" is closing day minus opening day.
-* Art. 14 n.º 1: b) and c) are checked only at approval and at each payment; the other requirements are checked from the
-  application. Alínea d) is required at every stage.
+  business-day calendar is a parameter. "Prazo inicialmente fixado" is the number of working days
+  from opening to closing.
+* Art. 14 n.º 1: b) and c) are checked only at approval and at each payment. Alínea d) is also out
+  of the rule «desde a data da apresentação da candidatura»: the specific regulation fixes its
+  terms, so the stages at which it is due are an argument. The others are checked from the
+  application.
 * Art. 15 n.º 1 c): the five years are counted "a contar de 31 de dezembro" of the year of the last payment, so the
   documents are kept until 31 December of that year plus five. Art. 15 n.º 9 does not say how the proportion is computed;
   it is taken as paid amount times days of breach over days of the maintenance period, rounded down.
@@ -30,7 +41,8 @@ financing), 23 (forms of application), 25 (decision on applications), 27 (lapse 
   of n.º 3 is applied to the date of the final conviction for unlawful dismissal. N.º 4: the three years after the revocation
   decision are the period in which access requires a guarantee. N.ºs 13 and 14 give the entity (or its contractor) the
   same impediment or condition as the majority owner (or contractor): the worse of the two.
-  N.º 12 (extension to office-holders) is not encoded.
+  N.º 12 (extension to office-holders) is not encoded. The dispensation of n.º 8 lifts only the
+  guarantee of n.ºs 4 to 6; the condition of n.º 2 follows the EU regulation and stays.
 * Art. 20 n.º 2 and 8: n.º 8 replaces only the last day (31 December 2030) when the programme has mobilised at least 10 %
   of its allocation for the new priorities; the first day (1 January 2021) stays. Expenses must be both incurred and paid
   in the window. N.º 5 d) with n.º 6: payments to participants (bolsas, subsídios) are never eligible in cash.
@@ -54,14 +66,18 @@ None.
   with votes still counts as independent when there is no link through a natural person.
 * `lease_gap`: art. 20 n.º 3 a) and b) leave out a contract without a purchase option, whose minimum period is
   below the useful life of the asset but whose duration is not below it.
-* `deadline_max`: counting hearing, extension and one suspension, the decision of art. 25 can come up to 100 days
-  (plus the hearing period) after the starting day.
+* `deadline_max`: counting hearing, extension and one suspension of at most 10 days, the decision of
+  art. 25 can come up to 100 working days (plus the hearing period) after the starting day. It can
+  come later if a longer period for the additional elements is justified and accepted (n.º 5).
 
 ## Left out
 Art. 7 n.ºs 3, 5, 6 (references to other laws and general duties of care); art. 12 n.º 1 c) and n.º 2 content as free text
 beyond the list of elements; art. 14 n.ºs 5 to 8 (access to registers, risk assessment); art. 15 n.º 1 a), b), d) to l) and
-n.º 2 a), b), n.º 3 (general duties); art. 16 n.º 12 and the content of the EU exclusion criteria; art. 23 n.º 2 texts on
-payments and joint liability; art. 25 n.º 7 contents of the approval (only their effect in n.ºs 8 and 9 is encoded).
+n.º 2 a), b), n.º 3 (general duties); art. 16 n.º 12, n.º 15 (facts of earlier programming periods)
+and the content of the EU exclusion criteria; art. 23 n.º 1 (individual, cooperation and integrated
+applications), n.º 5 (all the members of a CIF are beneficiaries) and n.º 2 texts on payments and
+joint liability; art. 25 n.º 7 contents of the approval (only their effect in n.ºs 8 and 9 is
+encoded).
 -/
 
 namespace Law.Acts.DL_20_A_2023.P001
@@ -106,9 +122,20 @@ def retentionLimit (finalReportAccepted : Date) (otherRuleEnd : Option Date) : D
   | some o => laterDate (addYears finalReportAccepted 7) o
   | none => addYears finalReportAccepted 7
 
-/-- Source: DL 20-A/2023 [corpo] art. 7 n.º 4 (vigor 1900-01-01). Data may be kept only while the obligation that motivated the processing lasts and never past the retention limit; otherwise they are destroyed or anonymised. -/
-def mayKeepData (obligationStillLasts : Bool) (today limit : Date) : Bool :=
-  obligationStillLasts && decide (today ≤ limit)
+/-- Readings of «podendo ser conservados pelo prazo máximo de sete anos» (art. 7 n.º 4). -/
+inductive LeituraConservacao
+  /-- the limit is a cap on the time during which the obligation lasts -/
+  | soEnquantoDuraAObrigacao
+  /-- the data may be kept up to the limit even after the obligation ends -/
+  | ateAoLimite
+
+/-- Source: DL 20-A/2023 [corpo] art. 7 n.º 4 (vigor 1900-01-01). Whether the data may still be
+kept; in both readings never past the retention limit. -/
+def mayKeepData (l : LeituraConservacao) (obligationStillLasts : Bool) (today limit : Date) :
+    Bool :=
+  match l with
+  | .soEnquantoDuraAObrigacao => obligationStillLasts && decide (today ≤ limit)
+  | .ateAoLimite => decide (today ≤ limit)
 
 /-- How the data are accessed. -/
 inductive DataAccess | identified | pseudonymised
@@ -128,10 +155,14 @@ theorem retention_at_least_seven_years (d : Date) (o : Option Date) :
 theorem retention_respects_longer_rule (d x : Date) : x ≤ retentionLimit d (some x) :=
   laterDate_ge_right _ _
 
-theorem keep_implies_within_limit (b : Bool) (t l : Date) (h : mayKeepData b t l = true) : t ≤ l := by
-  unfold mayKeepData at h
-  simp at h
-  exact h.2
+theorem keep_implies_within_limit (r : LeituraConservacao) (b : Bool) (t l : Date)
+    (h : mayKeepData r b t l = true) : t ≤ l := by
+  cases r <;> simp_all [mayKeepData]
+
+/-- The readings differ only after the obligation ends. -/
+theorem leituras_conservacao_iguais (t l : Date) :
+    mayKeepData .soEnquantoDuraAObrigacao true t l = mayKeepData .ateAoLimite true t l := by
+  simp [mayKeepData]
 
 /-! ## Article 12: calls for applications -/
 
@@ -150,16 +181,21 @@ inductive AvisoElement | a | b | c | d | e | f | g | h | i | j | k | l | m | n |
 def allAvisoElements : List AvisoElement :=
   [.a, .b, .c, .d, .e, .f, .g, .h, .i, .j, .k, .l, .m, .n, .o, .p]
 
-/-- The elements that n.º 4 allows to leave out: e) to g), j), k), n), o). -/
+/-- The elements that n.º 4 names as omissible: e) to g), j), k), n), o). «Nomeadamente» leaves the
+list open; here it is read as closed. -/
 def omittableElements : List AvisoElement := [.e, .f, .g, .j, .k, .n, .o]
 
 /-- Source: DL 20-A/2023 [corpo] art. 12 n.º 4 (vigor 2026-08-14). Calls of pre-qualification or for strategies and action plans may leave out the elements e) to g), j), k), n) and o) of n.º 2. -/
 def mayOmit (nat : Natureza) (amb : Ambito) (x : AvisoElement) : Bool :=
   (decide (nat = .preQualificacao) || decide (amb = .estrategias)) && decide (x ∈ omittableElements)
 
-/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 2 (vigor 2026-08-14). A call is complete when it contains every element a) to p) except those that n.º 4 lets it omit. -/
-def avisoComplete (nat : Natureza) (amb : Ambito) (present : AvisoElement → Bool) : Bool :=
-  allAvisoElements.all (fun x => present x || mayOmit nat amb x)
+/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 2 (vigor 2026-08-14). A call is complete when it
+contains every element a) to p), except those that n.º 4 lets it omit and c), due only «quando
+relevante». -/
+def avisoComplete (nat : Natureza) (amb : Ambito) (territorialRelevant : Bool)
+    (present : AvisoElement → Bool) : Bool :=
+  allAvisoElements.all fun x =>
+    present x || mayOmit nat amb x || (decide (x = .c) && !territorialRelevant)
 
 /-- Source: DL 20-A/2023 [corpo] art. 12 n.º 1 a) iii) (vigor 2026-08-14). An invitation is allowed only in duly justified cases. -/
 def naturezaAllowed (nat : Natureza) (conviteJustified : Bool) : Bool :=
@@ -190,10 +226,13 @@ structure SubmissionPeriod where
 def bizDaysBetween (isBiz : Nat → Bool) (c e : Nat) : Nat :=
   ((List.range (e - c)).filter (fun k => isBiz (c + 1 + k))).length
 
-/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 8 a) (vigor 2026-08-14). Extension of the submission period: the change is made at least five business days before closing and the new closing day is at most the initial period after the old one. -/
-def extensionByAuthorityAllowed (isBiz : Nat → Bool) (p : SubmissionPeriod) (changeDay newClose : Nat) : Bool :=
+/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 8 a) (vigor 2026-08-14). Extension of the submission
+period: changed at least five business days before closing, and for at most as many working days
+(art. 9 n.º 1) as the initial period had. -/
+def extensionByAuthorityAllowed (isBiz : Nat → Bool) (p : SubmissionPeriod)
+    (changeDay newClose : Nat) : Bool :=
   decide (5 ≤ bizDaysBetween isBiz changeDay p.closeDay) && decide (p.closeDay ≤ newClose) &&
-    decide (newClose ≤ p.closeDay + (p.closeDay - p.openDay))
+    decide (bizDaysBetween isBiz p.closeDay newClose ≤ bizDaysBetween isBiz p.openDay p.closeDay)
 
 /-- Source: DL 20-A/2023 [corpo] art. 12 n.º 8 b) (vigor 2026-08-14). Exceptional, unforeseeable and justified changes; those touching a strategic or specific objective or the eligible beneficiaries need prior authorisation of the Government members. -/
 def exceptionalChangeAllowed (exceptionalAndJustified touchesObjectiveOrBeneficiaries priorAuthorisation : Bool) : Bool :=
@@ -202,9 +241,12 @@ def exceptionalChangeAllowed (exceptionalAndJustified touchesObjectiveOrBenefici
 /-- Source: DL 20-A/2023 [corpo] art. 12 n.º 9 (vigor 2026-08-14). An amended call is republished the same way as the original and states the reasons of the change. -/
 def amendedCallValid (republishedSameWay reasonsStated : Bool) : Bool := republishedSameWay && reasonsStated
 
-/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 10 (vigor 2026-08-14). When an exceptional change affects admissibility or selection, the call is extended by at least 10 days. -/
-def extensionOk (changeAffectsAdmissibilityOrSelection : Bool) (oldClose newClose : Nat) : Bool :=
-  if changeAffectsAdmissibilityOrSelection then decide (oldClose + 10 ≤ newClose) else true
+/-- Source: DL 20-A/2023 [corpo] art. 12 n.º 10 (vigor 2026-08-14). When an exceptional change
+affects admissibility or selection, the call is extended by at least 10 days, which are working days
+(art. 9 n.º 1). -/
+def extensionOk (isBiz : Nat → Bool) (changeAffectsAdmissibilityOrSelection : Bool)
+    (oldClose newClose : Nat) : Bool :=
+  !changeAffectsAdmissibilityOrSelection || decide (10 ≤ bizDaysBetween isBiz oldClose newClose)
 
 /-- The all-business-days calendar. -/
 def allDays : Nat → Bool := fun _ => true
@@ -221,11 +263,21 @@ theorem concurso_operacoes_complete_needs_all (x : AvisoElement) :
 
 theorem omittable_exactly_seven : omittableElements.length = 7 := by decide
 
+/-- Working days add up over consecutive intervals. -/
+theorem bizDaysBetween_add (isBiz : Nat → Bool) {a b c : Nat} (hab : a ≤ b) (hbc : b ≤ c) :
+    bizDaysBetween isBiz a c = bizDaysBetween isBiz a b + bizDaysBetween isBiz b c := by
+  have h : c - a = (b - a) + (c - b) := by omega
+  have e (k : Nat) : a + 1 + ((b - a) + k) = b + 1 + k := by omega
+  simp [bizDaysBetween, h, List.range_add, List.filter_append, List.filter_map,
+    Function.comp_def, e]
+
+/-- With the longest extension the submission period has at most twice the working days. -/
 theorem extension_total_at_most_double (isBiz : Nat → Bool) (p : SubmissionPeriod) (c n : Nat)
-    (h : extensionByAuthorityAllowed isBiz p c n = true) :
-    n - p.openDay ≤ 2 * (p.closeDay - p.openDay) := by
+    (ho : p.openDay ≤ p.closeDay) (h : extensionByAuthorityAllowed isBiz p c n = true) :
+    bizDaysBetween isBiz p.openDay n ≤ 2 * bizDaysBetween isBiz p.openDay p.closeDay := by
   unfold extensionByAuthorityAllowed at h
   simp at h
+  have := bizDaysBetween_add isBiz ho h.1.2
   omega
 
 theorem extension_needs_five_business_days (isBiz : Nat → Bool) (p : SubmissionPeriod) (c n : Nat)
@@ -262,13 +314,16 @@ structure Requirements where
   notInsolvent : Bool         -- l)
   deriving Repr
 
-/-- Source: DL 20-A/2023 [corpo] art. 14 n.º 1 (vigor 2026-08-14). The requirements a) to l) hold from the application to the conclusion; b) and c) are checked only at approval and at the payments. -/
-def requirementsHold (s : Stage) (r : Requirements) : Bool :=
+/-- Source: DL 20-A/2023 [corpo] art. 14 n.º 1 (vigor 2026-08-14). The requirements hold from the
+application to the conclusion, except b) and c), checked at approval and at the payments, and d),
+due at the stages that the specific regulation fixes (`authorisationDue`). -/
+def requirementsHold (authorisationDue : Stage → Bool) (s : Stage) (r : Requirements) : Bool :=
   let bc := match s with
     | .approval | .payment => r.taxAndSocialSecurityOk && r.refundsOk
     | _ => true
-  r.registered && bc && r.legallyAuthorised && r.resources && r.financiallySound && r.trainingOk &&
-    r.bankAccount && r.noCapitalLink && r.notBarred && r.noRecoveryInjunction && r.notInsolvent
+  r.registered && bc && (!authorisationDue s || r.legallyAuthorised) && r.resources &&
+    r.financiallySound && r.trainingOk && r.bankAccount && r.noCapitalLink && r.notBarred &&
+    r.noRecoveryInjunction && r.notInsolvent
 
 /-- Source: DL 20-A/2023 [corpo] art. 14 n.º 1 i) (vigor 2026-08-14). The capital link: holding more than 50 % (milli-percent) now or in the last three years, by the person, spouse, or ascendants and descendants of first degree, of an entity with unregularised refunds. -/
 def capitalLinkBars (share : Rate) (heldNowOrInLastThreeYears entityIrregular : Bool) : Bool :=
@@ -285,27 +340,33 @@ def trainingRequirementMet (doesTraining certificationRequired exemptEntity cert
 def trainingContractValid (inWriting detailedServices invoicingLinksExpenses : Bool) : Bool :=
   inWriting && detailedServices && invoicingLinksExpenses
 
-theorem payment_implies_application (r : Requirements) :
-    requirementsHold .payment r = true → requirementsHold .application r = true := by
+theorem payment_implies_application (due : Stage → Bool) (r : Requirements)
+    (hd : due .application = true → due .payment = true) :
+    requirementsHold due .payment r = true → requirementsHold due .application r = true := by
   unfold requirementsHold
-  cases r <;> simp_all
+  cases h : due .application <;> cases r <;> simp_all
 
-theorem approval_same_as_payment (r : Requirements) : requirementsHold .approval r = requirementsHold .payment r := rfl
+theorem approval_same_as_payment (due : Stage → Bool) (r : Requirements)
+    (hd : due .approval = due .payment) :
+    requirementsHold due .approval r = requirementsHold due .payment r := by
+  simp [requirementsHold, hd]
 
-/-- Tax or refund arrears are invisible at application and execution, and block approval and payment. -/
-theorem arrears_only_bite_at_approval_and_payment :
-    let r : Requirements := ⟨true, false, true, true, true, true, true, true, true, true, true, true⟩
-    requirementsHold .application r = true ∧ requirementsHold .execution r = true ∧
-    requirementsHold .approval r = false ∧ requirementsHold .payment r = false := by decide
+/-- Tax or refund arrears are invisible at application and execution, and block approval and
+payment. -/
+theorem arrears_only_bite_at_approval_and_payment (due : Stage → Bool) :
+    let r : Requirements :=
+      ⟨true, false, true, true, true, true, true, true, true, true, true, true⟩
+    requirementsHold due .application r = true ∧ requirementsHold due .execution r = true ∧
+    requirementsHold due .approval r = false ∧ requirementsHold due .payment r = false := by
+  simp [requirementsHold]
 
-theorem capital_link_needs_more_than_half (s : Rate) (h : s ≤ 50000) (x y : Bool) :
-    capitalLinkBars s x y = false := by
-  have h' : ¬ (s > 50000) := Int.not_lt.mpr h
-  simp [capitalLinkBars, h']
-
-theorem exempt_trainer_needs_no_certificate (req certified : Bool) :
-    trainingRequirementMet true req true certified = true := by
-  simp [trainingRequirementMet]
+/-- An applicant without the legal authorisation of d) is refused at the application only if the
+specific regulation asks for it at that stage. -/
+theorem habilitacao_so_quando_devida (due : Stage → Bool) :
+    let r : Requirements :=
+      ⟨true, true, true, false, true, true, true, true, true, true, true, true⟩
+    requirementsHold due .application r = !due .application := by
+  simp [requirementsHold]
 
 /-! ## Article 15: obligations of beneficiaries -/
 
@@ -476,15 +537,19 @@ def baseAccess (f : Facts) (today application : Date) : Access :=
   else if guaranteeCase || f.euExclusion = .conditioned then .conditioned
   else .free
 
-/-- Source: DL 20-A/2023 [corpo] art. 16 n.º 8 (vigor 1900-01-01). When the paying body dispenses the guarantee, a conditioned entity has free access; a barred one stays barred. -/
-def Access.dispense (a : Access) (guaranteeDispensed : Bool) : Access :=
-  match a with
-  | .conditioned => if guaranteeDispensed then .free else .conditioned
-  | b => b
+/-- Source: DL 20-A/2023 [corpo] art. 16 n.º 8 (vigor 1900-01-01). What is left when the paying body
+dispenses the guarantee: the facts of n.ºs 4 to 6, the only ones that require it, no longer
+count. -/
+def Facts.dispense (f : Facts) (guaranteeDispensed : Bool) : Facts :=
+  if guaranteeDispensed then
+    { f with refusedControlRevoked := none, indictedOrComplaint := false,
+             conflictOfInterest := false }
+  else f
 
-/-- Source: DL 20-A/2023 [corpo] art. 16 n.ºs 1 to 8 (vigor 1900-01-01). Own access status of an entity on a day, after a possible dispensation of the guarantee. -/
+/-- Source: DL 20-A/2023 [corpo] art. 16 n.ºs 1 to 8 (vigor 1900-01-01). Own access status of an
+entity on a day, after a possible dispensation of the guarantee. -/
 def ownAccess (f : Facts) (today application : Date) (guaranteeDispensed : Bool) : Access :=
-  (baseAccess f today application).dispense guaranteeDispensed
+  baseAccess (f.dispense guaranteeDispensed) today application
 
 /-- Source: DL 20-A/2023 [corpo] art. 16 n.ºs 13 and 14 (vigor 1900-01-01). An entity majority-owned by a barred or conditioned entity, or that uses (with evidence) such a contractor, is impeded or conditioned like it. -/
 def effectiveAccess (own owner contractor : Access) : Access := own.join (owner.join contractor)
@@ -515,12 +580,22 @@ theorem Access.join_self (a : Access) : a.join a = a := by cases a <;> rfl
 
 theorem Access.free_join (a : Access) : Access.free.join a = a := by cases a <;> rfl
 
-/-- A guarantee never cures a bar: dispensing it leaves a barred entity barred, and only barred entities stay barred. -/
+/-- Dispensing the guarantee leaves a barred entity barred, and bars no other. -/
 theorem dispensed_guarantee_leaves_bar (f : Facts) (t a : Date) (g : Bool) :
     ownAccess f t a g = .barred ↔ baseAccess f t a = .barred := by
-  unfold ownAccess
-  generalize baseAccess f t a = x
-  cases x <;> cases g <;> simp [Access.dispense]
+  cases g
+  · rfl
+  · simp only [ownAccess, Facts.dispense, baseAccess, if_true]
+    repeat' split
+    all_goals simp_all
+
+/-- The dispensation of n.º 8 never frees an entity that n.º 2 conditions. -/
+theorem dispensa_nao_levanta_n2 (f : Facts) (t a : Date) (g : Bool)
+    (h : f.euExclusion = .conditioned) : ownAccess f t a g ≠ .free := by
+  have h' : (f.dispense g).euExclusion = .conditioned := by cases g <;> exact h
+  simp [ownAccess, baseAccess, h']
+  repeat' split
+  all_goals simp
 
 theorem effective_at_least_own (own o c : Access) : own.rank ≤ (effectiveAccess own o c).rank := by
   cases own <;> cases o <;> cases c <;> decide
@@ -578,7 +653,7 @@ structure Expense where
   paid : Date
   recoverableVat : Bool            -- a)
   successFeeContract : Bool        -- b)
-  hasElectronicInvoice : Bool      -- c)
+  hasInvoiceOrEquivalent : Bool    -- c) electronic invoice or fiscally equivalent document
   paidInCash : Bool                -- d)
   cashMostFrequentMeans : Bool
   unitAmount : Cents
@@ -604,7 +679,7 @@ def cashExcluded (c : OpContext) (e : Expense) : Bool :=
 
 /-- Source: DL 20-A/2023 [corpo] art. 20 n.º 5 (vigor 2026-08-14). Whether one of the exclusions a) to k) applies; n.º 7: g), h) and j) do not apply to operations financing the management authorities and the technical coordination body. -/
 def excluded (c : OpContext) (e : Expense) : Bool :=
-  vatExcluded c e || e.successFeeContract || !e.hasElectronicInvoice || cashExcluded c e ||
+  vatExcluded c e || e.successFeeContract || !e.hasInvoiceOrEquivalent || cashExcluded c e ||
     e.unjustifiedExtraContract || e.finesOrInterestOrExchange ||
     (e.judicialCosts && !c.managementAuthorityActivity) ||
     (e.bankChargesOnLoansOrGuarantees && !e.financialInstrumentAction && !c.managementAuthorityActivity) ||
@@ -783,16 +858,21 @@ theorem repeated_combination_is_one_operation : operationCount [(1,1,1,1), (1,1,
 
 /-! ## Article 25: decision on applications -/
 
-/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 3 (vigor 1900-01-01). The 60 days may be extended by up to 30 days, in case of allegations at the hearing, or in justified exceptional situations published in the first half of the decision period set in the call. -/
+/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 3 (vigor 1900-01-01). The 60 days may be extended by up
+to 30 working days, in case of allegations at the hearing, or in justified exceptional situations
+published in the first half of the decision period set in the call. -/
 def extensionDays (allegationsAtHearing exceptionalJustified : Bool) (publicationDay startDay callDecisionDays requested : Nat) : Nat :=
   if allegationsAtHearing || (exceptionalJustified && decide (startDay ≤ publicationDay) && decide (2 * (publicationDay - startDay) ≤ callDecisionDays))
   then min requested 30 else 0
 
-/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 5 (vigor 1900-01-01). The period fixed for the additional elements is at most 10 days, unless the applicant justifies and the managing authority accepts. -/
+/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 5 (vigor 1900-01-01). The period fixed for the
+additional elements is at most 10 working days, unless the applicant justifies and the managing
+authority accepts. -/
 def responsePeriodValid (periodFixed : Nat) (justificationAccepted : Bool) : Bool :=
   decide (periodFixed ≤ 10) || justificationAccepted
 
-/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 4 (vigor 1900-01-01). Days of suspension of the decision period: until the elements arrive or the period fixed ends, once only. -/
+/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 4 (vigor 1900-01-01). Working days of suspension of the
+decision period: until the elements arrive or the period fixed ends, once only. -/
 def suspensionDays (periodFixed : Nat) (replyAfter : Option Nat) : Nat :=
   match replyAfter with
   | some r => min r periodFixed
@@ -801,11 +881,14 @@ def suspensionDays (periodFixed : Nat) (replyAfter : Option Nat) : Nat :=
 /-- Source: DL 20-A/2023 [corpo] art. 25 n.º 4 (vigor 1900-01-01). The decision period is suspended only once. -/
 def suspensionCountOk (suspensions : Nat) : Bool := decide (suspensions ≤ 1)
 
-/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 1 (vigor 1900-01-01). Last day for the reasoned decision: 60 days after the closing day (end of the selection phase, or the submission day for continuous calls), plus the hearing period, the extension and the suspension. -/
+/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 1 (vigor 1900-01-01). Last day for the reasoned
+decision: 60 working days after the closing day (end of the selection phase, or the submission day
+for continuous calls), plus the hearing period, the extension and the suspension. -/
 def decisionDeadline (startDay hearingDays extension suspension : Nat) : Nat :=
   startDay + 60 + hearingDays + extension + suspension
 
-/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 2 (vigor 1900-01-01). The decision is notified within five days of being issued, together with the acceptance form. -/
+/-- Source: DL 20-A/2023 [corpo] art. 25 n.º 2 (vigor 1900-01-01). The decision is notified within
+five working days of being issued, together with the acceptance form. -/
 def notificationDeadline (issuedDay : Nat) : Nat := issuedDay + 5
 
 /-- The elements a) to k) of the approval decision (n.º 7). -/
@@ -828,6 +911,7 @@ inductive Decision | approval | partialApproval | nonApproval | conditionalAppro
 /-- Source: DL 20-A/2023 [corpo] art. 25 n.º 6 c) (vigor 1900-01-01). A conditional approval lapses if the requirements are not met as set in the decision. -/
 def conditionalApprovalLapses (requirementsMetInTime : Bool) : Bool := !requirementsMetInTime
 
+/-- Latest decision when the period for the additional elements is at most 10 working days. -/
 theorem deadline_max (s h e z : Nat) (he : e ≤ 30) (hz : z ≤ 10) :
     decisionDeadline s h e z ≤ s + 60 + h + 30 + 10 := by
   unfold decisionDeadline
@@ -851,7 +935,8 @@ theorem no_extension_without_ground (p s c r : Nat) : extensionDays false false 
 theorem late_publication_no_extension :
     extensionDays false true 40 0 60 30 = 0 ∧ extensionDays false true 30 0 60 30 = 30 := by decide
 
-/-- Changes to the financial framework, the dates and the objectives (d, e, f, g, c, k) never need a new acceptance form. -/
+/-- Changes to the description of the operation (c), the financial framework (d), the dates (e), the
+conditions (f), the total cost (g) and the period to sign (k) need no new acceptance form. -/
 theorem acceptance_form_only_five :
     (newAcceptanceFormNeeded [.c, .d, .e, .f, .g, .k] false = false) ∧ newAcceptanceFormNeeded [.h] false = true := by decide
 
@@ -861,13 +946,17 @@ theorem acceptance_form_only_five :
 def grantedExtension (justified requested accepted : Bool) (days : Nat) : Nat :=
   if justified && requested && accepted then days else 0
 
-/-- Source: DL 20-A/2023 [corpo] art. 27 n.º 1 (vigor 1900-01-01). The approval lapses when the signed acceptance form is not submitted in the Balcão dos Fundos within 30 days of notification (plus any granted extension). -/
+/-- Source: DL 20-A/2023 [corpo] art. 27 n.º 1 (vigor 1900-01-01). The approval lapses when the
+signed acceptance form is not submitted in the Balcão dos Fundos within 30 working days of
+notification (plus any granted extension). -/
 def approvalLapsed (notifiedDay today : Nat) (submittedOn : Option Nat) (extension : Nat) : Bool :=
   match submittedOn with
   | some s => decide (notifiedDay + 30 + extension < s)
   | none => decide (notifiedDay + 30 + extension < today)
 
-/-- Source: DL 20-A/2023 [corpo] art. 27 n.º 2 (vigor 1900-01-01). The approval is revoked when the beneficiary does not start execution within 90 days of the start date foreseen in the approval (plus any granted extension). -/
+/-- Source: DL 20-A/2023 [corpo] art. 27 n.º 2 (vigor 1900-01-01). The approval is revoked when the
+beneficiary does not start execution within 90 working days of the start date foreseen in the
+approval (plus any granted extension). -/
 def approvalRevoked (foreseenStartDay today : Nat) (actualStart : Option Nat) (extension : Nat) : Bool :=
   match actualStart with
   | some s => decide (foreseenStartDay + 90 + extension < s)
