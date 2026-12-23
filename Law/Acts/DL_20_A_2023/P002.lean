@@ -10,7 +10,10 @@ Corpo: 28 (payments), 29 (suspension of payments), 33 (reduction or revocation o
 * Periods in days run in working days, without the day of the event (art. 9 n.ºs 1 and 2: «contam-se
   por dias úteis»). A day is a `Nat`, the index of a working day, so a period of n days from day t
   ends on day t + n. A trigger on a closed day takes the index of the working day before it, and an
-  act on a closed day the index of the next one, so the transfer of n.º 3 is already in the indices.
+  act on a closed day the index of the next one.
+  Weekends and holidays have no index, so the transfer of n.º 3 needs nothing more for them. If the
+  service is closed on a working day that is the last one, the period ends on the next index; the
+  module does not represent this.
   Default interest is the exception: it runs in calendar days, on dates (`defaultInterestDays`).
 * Art. 33 n.º 4 e): the 90 days of interruption are given by the caller. They are working days if
   «prazo superior a 90 dias» is a period of art. 9, and calendar days if it is only a duration.
