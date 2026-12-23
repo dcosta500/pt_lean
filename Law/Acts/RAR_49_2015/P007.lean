@@ -47,14 +47,13 @@ Triaged: none.
   mention then applies, so `finalDirMention` returns `none` there.
 
 ## Findings
-* `mencao_gaps_exact`, `mencao_gap_895`, `gap_score_no_measure`: depends on the reading. Art. 16 n.º
-  1 defines the bands to the tenth («De 6 a 8,9 valores, Bom», «De 4,6 a 5,9 valores, Suficiente»,
-  «De 1 a 4,5 valores, Insuficiente.»), but by n.º 2 the result is «expresso até às centésimas».
-  - If the upper ends are taken to the letter, the scores 4,51–4,59, 5,91–5,99 and 8,91–8,99 get no
-    menção, and n.os 6–9 and art. 16-A n.os 1–3, which repeat the same limits, attach nothing to
-    them.
-  - If each menção requires its minimum (4,6, 6 or 9), the hundredths in between stay in the lower
-    menção. No defect. No theorem encodes this reading.
+* `mencao_gaps_exact`, `mencao_gap_895`, `gap_score_no_measure`: art. 16 n.º 1 defines the bands to
+  the tenth («De 6 a 8,9 valores, Bom», «De 4,6 a 5,9 valores, Suficiente», «De 1 a 4,5 valores,
+  Insuficiente.»), but by n.º 2 the result is «expresso até às centésimas». The scores 4,51–4,59,
+  5,91–5,99 and 8,91–8,99 are outside both neighbouring bands, and n.os 6–9 and art. 16-A n.os 1–3,
+  which repeat the same limits, attach nothing to them. They do have a menção, since every result
+  «entre 1 e 10 valores» corresponds to one (n.º 1); the text does not say which. In the module
+  `none` means that no band contains the score.
 * Art. 15 n.º 1 b) has a wrong reference: it opens the extraordinary evaluation «nos casos previstos
   no n.º 5 do artigo 10.º», where n.º 6 is meant. Art. 10 n.º 5 is the tie-break that settles a
   disagreement between evaluators («prevalece a decisão do avaliador»); n.º 6 is the «falta,
@@ -126,9 +125,9 @@ def expectedPerformance (s : Nat) : Option ExpectedPerformance :=
   else if s ≤ 450 then some .notMajorityInadequate
   else none
 
-/-- Finding that depends on the reading: if the upper ends of art. 16 n.º 1 are taken to the letter,
-exactly the scores 4,51–4,59, 5,91–5,99 and 8,91–8,99 get no menção. If each menção only requires
-its minimum, those scores stay in the lower one and there is no defect. -/
+/-- Finding: exactly the scores 4,51–4,59, 5,91–5,99 and 8,91–8,99 are in none of the bands of
+art. 16 n.º 1. By its opening words they have a menção all the same, and the text does not say
+which. -/
 theorem mencao_gaps_exact (s : Nat) (h : validScore s) :
     mencao s = none ↔ (451 ≤ s ∧ s ≤ 459) ∨ (591 ≤ s ∧ s ≤ 599) ∨ (891 ≤ s ∧ s ≤ 899) := by
   unfold validScore at h
@@ -206,8 +205,7 @@ def extraHolidayDaysPoints (efpCase : Bool) (points : Nat) : Nat := if efpCase t
 budget limits. -/
 def pointsDaysConvertible (optedInWriting withinBudget : Bool) : Bool := optedInWriting && withinBudget
 
-/-- The same finding, on the same reading to the letter: a score in a gap triggers none of the
-measures of art. 16-A n.os 1–3. -/
+/-- The same finding in art. 16-A: a score between two bands is in none of the cases of n.os 1–3. -/
 theorem gap_score_no_measure :
     followUpRequired 895 = false ∧ bomBand 895 = false ∧ meritMayBeProposed 895 = false := by decide
 

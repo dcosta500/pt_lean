@@ -39,16 +39,13 @@ import Law.Common
   Art. 4 n.º 7 candidates (formação auditiva dispensed) have one part; their classification is read as that part.
 
 ## Findings
-* Portaria 794/2007 art. 4 n.º 10 vs art. 14 n.º 1 b) (depends on the reading): art. 4 n.º 10
-  approves the candidates with no part of the general test «inferior a 5 valores»; art. 14 n.º 1 b)
-  selects candidates with each part «igual ou superior a 4». A candidate with parts 4 and 16 meets
-  art. 14 but is not approved under art. 4 (`selection_vs_approval_conflict`). If the two rules
-  apply together, because the test has «carácter eliminatório» (art. 4 n.º 11), the floor of 4 never
-  binds (`art14_part_floor_dead`). If art. 14 is the special rule for the selection, it lowers the
-  floor to 4 and the defect disappears; no definition encodes that precedence, and the portaria does
-  not say which rule prevails.
+None.
 
 ## Notes (not findings)
+* Portaria 794/2007 art. 4 n.º 10 and art. 14 n.º 1 b) (`selection_floor_below_approval_floor`,
+  `approval_implies_selection_floor`): approval in the general test needs no part «inferior a 5
+  valores», and the selection each part «igual ou superior a 4». They are two compatible minimums
+  for the same test: whoever has 5 in each part meets both.
 * Portaria 794/2007: the rounding makes an average of 7,5 pass (`approved_iff`, `cliff_7_5`). Art. 4 n.º 7 speaks of
   a "ramo de Direção Coral e Formação Musical", a name that does not match the variants of arts. 2 and 14
   ("Composição, Direção e Formação Musical", "Execução", "Jazz"): kept as a separate `Bool`. Art. 14 n.º 1 b) does
@@ -419,15 +416,15 @@ def selected (v : Variant) (specific : Nat) (aural analysis : Option Nat) : Bool
       ((match aural with | some a => decide (4 ≤ a) | none => true) &&
         (match analysis with | some b => decide (4 ≤ b) | none => true)))
 
-/-- Finding (depends on the reading): parts 4 and 16 satisfy art. 14 n.º 1 (with specific 10) but
-fail art. 4 n.º 10. If art. 14 is the special rule for the selection, it prevails and there is no
-conflict. -/
-theorem selection_vs_approval_conflict :
+/-- Parts 4 and 16 meet the floor of art. 14 n.º 1 (with specific 10) but not that of art. 4 n.º 10.
+The two minimums are compatible. -/
+theorem selection_floor_below_approval_floor :
     selected .execucao 10 (some 4) (some 16) = true ∧ testApproved (some 4) 16 = false := by decide +kernel
 
-/-- If arts. 4 and 14 apply together, the part floor of art. 14 n.º 1 b) never binds: approval under
-art. 4 already gives each part >= 5. -/
-theorem art14_part_floor_dead (v : Variant) (s a b : Nat) (h : testApproved (some a) b = true) (hs : 10 ≤ s) :
+/-- Approval under art. 4 gives each part at least 5, which already meets the floor of 4 of art. 14
+n.º 1 b). -/
+theorem approval_implies_selection_floor (v : Variant) (s a b : Nat)
+    (h : testApproved (some a) b = true) (hs : 10 ≤ s) :
     selected v s (some a) (some b) = true := by
   rw [approved_iff] at h
   unfold selected

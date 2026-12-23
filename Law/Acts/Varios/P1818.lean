@@ -54,6 +54,11 @@ DLR 7/2008/A
 * DLR 13/2016/A art. 27 n.º 2 «um terço dos seus membros» is computed on the 12 seats of n.º 1 (≥ 4 requesters).
 
 ## Notes (not findings)
+* `internship_not_in_art3_n2_n3`: Lei 112/2017 art. 3 n.º 1 c) covers the persons with internship
+  contracts, and n.os 2 and 3, on who may apply, name only alíneas a) and b). Another rule lets them
+  apply: art. 5 n.º 2 c) admits «as pessoas que tenham exercido as mesmas funções ao abrigo dos
+  contratos referidos», which by art. 4 n.º 2 c) are «contratos emprego-inserção, contratos
+  emprego-inserção+ ou contratos de estágio», and that article creates a post for them.
 * DL 80/2023 art. 6 n.º 6 and 7: the formulas for R, Q, D and S are images; the DB text has only «fórmula:em que:».
   Only their inputs are recorded (`CalendarChangeInputs`); the amounts are not computed (data gap within an
   otherwise formalized article).
@@ -69,16 +74,7 @@ DLR 7/2008/A
   published without a decidable condition beyond the 10-day deadline.
 
 ## Findings
-* `internship_covered_but_not_eligible` (depends on the reading): Lei 112/2017 art. 3 n.º 1 c)
-  brings into the law the persons with internship contracts made to meet permanent needs, but n.º 2
-  and n.º 3, which say who «podem ser opositores» to the competitions, name only those who worked
-  «nas condições referidas nas alíneas a) ou b)» of n.º 1. If n.º 2 and n.º 3 are the complete list,
-  to which art. 5 n.º 1 also refers, a person covered only by c) is within the law but may not
-  apply. If they are not, the defect disappears: art. 5 n.º 2 c) also lets apply «as pessoas que
-  tenham exercido as mesmas funções ao abrigo dos contratos referidos, no período mencionado», which
-  by art. 4 n.º 2 c) are «contratos emprego-inserção, contratos emprego-inserção+ ou contratos de
-  estágio», and art. 8 n.º 1 a) integrates «as pessoas a que se refere o artigo 3.º», without
-  leaving out those of c).
+None.
 
 ## Left out
 Lei 24/96 art. 22 n.º 1-3 (functions and support), DLR 13/2016/A art. 7 n.º 2 (content of the portaria),
@@ -335,10 +331,9 @@ assessed it). -/
 def mayApply (w : Worker) (recognised : Bool) : Bool :=
   (coveredA w || coveredB w) && recognised
 
-/-- Finding (depends on the reading): if art. 3 n.os 2 and 3 are the complete list of who may apply,
-a person with an internship contract is covered by n.º 1 c) and yet may not apply. There is no
-defect if art. 5 n.º 2 c), with art. 4 n.º 2 c), also lets them apply. -/
-theorem internship_covered_but_not_eligible :
+/-- A person with an internship contract is covered by art. 3 n.º 1 c) and is not among those of
+n.os 2 and 3. Not a defect: art. 5 n.º 2 c), with art. 4 n.º 2 c), lets them apply. -/
+theorem internship_not_in_art3_n2_n3 :
     ∃ w : Worker, covered w = true ∧ ∀ r, mayApply w r = false :=
   ⟨⟨.internship, true, 400, true, true, true⟩, by decide, by intro r; cases r <;> decide⟩
 

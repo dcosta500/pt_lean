@@ -38,16 +38,12 @@ import Law.Common
 * Art. 50 e), f) cap the FSE contribution, not the incentive rate; they are a separate function.
 
 ## Findings
-* Art. 32 n.º 1 e) (depends on the reading) makes eligible the «Aquisição de serviços de execução de
-  cadastro predial do prédio ou prédios em que incide a operação ou o projeto», but no article of
-  the section names a rate for it: art. 31 n.º 1 covers the expenses «nas alíneas a), b) e c) do
-  n.º 1 e nos n.os 4 a 6 do artigo 32.º», n.º 5 covers training (d)) and n.º 6 the vale. Art. 2-A
-  n.º 1 leaves the maximum rate to the specific provisions of each type of investment.
-  - If the enumerations of art. 31 are exhaustive (it has no residual rate), an e) expense is
-    eligible but yields no incentive (`cadastro_sem_taxa`).
-  - If e) follows the rate of the other investment expenses of n.º 1, the defect disappears; by its
-    letter, the list of art. 31 n.º 1 does not include e). No definition encodes that second
-    reading.
+* `cadastro_sem_taxa`: art. 32 n.º 1 e) makes eligible the «Aquisição de serviços de execução de
+  cadastro predial do prédio ou prédios em que incide a operação ou o projeto», but no number of
+  art. 31 gives it a rate: n.º 1 covers the expenses «referidas nas alíneas a), b) e c) do n.º 1 e
+  nos n.os 4 a 6 do artigo 32.º», n.º 5 covers training (d)) and n.º 6 the vale. Art. 2-A n.º 1
+  leaves the maximum rate to the specific provisions of each type of investment. The rate is
+  missing; the text does not say that an eligible expense goes without incentive.
 
 ## Notes (not findings)
 * Art. 31 n.º 1 and n.º 3 both cap the rate at 75 % (redundant). Majorations can reach 85 % for a micro/small firm
@@ -457,9 +453,8 @@ def taxaAplicavel (p : Projeto31) (desfavorecidos : Bool) : Item32 → Option Ra
   | .d => some (taxaFormacao p.dimensao desfavorecidos)
   | .e => none
 
-/-- Finding (depends on the reading): an art. 32 n.º 1 e) cadastre expense is eligible but has no
-rate in art. 31. If it follows the rate of the other investment expenses of n.º 1, the defect
-disappears. -/
+/-- Finding: an art. 32 n.º 1 e) cadastre expense is eligible, and no number of art. 31 gives it a
+rate; every other item has one. `none` means that the rate is not set. -/
 theorem cadastro_sem_taxa (p : Projeto31) (b : Bool) :
     taxaAplicavel p b .e = none ∧ ∀ i, i ≠ Item32.e → (taxaAplicavel p b i).isSome = true := by
   refine ⟨rfl, ?_⟩
