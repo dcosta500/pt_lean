@@ -30,8 +30,10 @@ objecting health professionals, 5-year mandate renewable once, designation withi
 * The 24 hours of art. 21 n.º 2 are one day (87 e) counted in the same way. Their end does not move
   under f): the refusal is told to the patient, not to a service.
 * The two months of art. 4 n.º 5 are a minimum wait, not a period for an act: they end on the
-  corresponding date (art. 279 c) of the Código Civil, since art. 87 speaks only of days and hours)
-  and do not move.
+  corresponding date (art. 279 c) of the Código Civil, since art. 87 does not say on which day a
+  period in months ends) and do not move. This is a reading. The alternative is that art. 87 c)
+  applies, because they are not «mais de seis meses» (d): Saturdays, Sundays and holidays do not
+  count, and the wait is longer.
 * The 30 days of art. 34 are vacatio legis, not a period for an act: consecutive days, with no move.
   The five years of art. 25 n.º 3 are how long a mandate lasts.
 * Art. 6 n.º 2 and 7 n.º 3 do not state the trigger of their 15-day periods; the consultation date is an input.
@@ -49,9 +51,11 @@ objecting health professionals, 5-year mandate renewable once, designation withi
 * `ready_requires_all` / `ready_with_doubt_needs_psychiatry`: the cascade cannot end in execution unless every
   opinion was favourable, and under a doubt a)/b) only after a psychiatric opinion that did not confirm it.
 * `pending_case_blocks`: a pending *maior acompanhado* case blocks the procedure in any phase.
-* `floor_binds_without_psychiatry` / `floor_not_binding_with_psychiatry`: with stages run to their maxima
-  (40 working days without psychiatry, 55 with), the two-month floor of art. 4 n.º 5 is the binding constraint
-  only in the former case (a request of 5 January 2026, with the national holidays).
+* `floor_binds_without_psychiatry` / `floor_not_binding_with_psychiatry`: with stages run to their
+  maxima (40 working days without psychiatry, 55 with), the two-month floor of art. 4 n.º 5 is the
+  binding constraint only in the former case (a request of 5 January 2026, with the national
+  holidays). The second depends on the reading of the two months: those from 5 January to 5 March
+  are 59 days, and 59 working days would end after the 55 of the chain.
 * `max_tenure_ten_years`, `objector_doctor_excluded`, `entry_if_regulation_on_time`.
 
 ## Notes (not findings)

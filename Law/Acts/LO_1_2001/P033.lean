@@ -30,17 +30,23 @@ import Law.Prazos.Counting
   where public services take part the end «considera-se referido ao termo do horário normal dos
   competentes serviços» (n.º 2). They run on Saturdays, Sundays and holidays. The day of the event
   is out (read from art. 279 b) of the Código Civil, since the act does not say so).
-* A period of 24 hours ends on the day after the event, when the service closes: 24 hours later is
-  always on the next day, and n.º 2 refers the end to the closing.
+* A period of 24, 48 or 72 hours ends on the first, second or third day after the event, when the
+  service closes. This is a reading, based on n.º 2, which refers the end of a period to the
+  closing. The alternative is to count hour by hour. The Tribunal Constitucional did so for the 48
+  hours of art. 31 n.º 2, and moved an end on a Saturday to the opening of the court on Monday
+  (Acórdão 444/2005, https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html). An act can
+  be in time here and late there: with 48 hours from Monday at 10:00, an act on Wednesday at 16:00
+  comes after 54 hours.
 * The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
   open. This is a reading: art. 229 is silent, and art. 231 applies to acts in court the Código de
-  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The alternative is that
-  nothing moves, which is `termoPrazo` with a court open every day.
+  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The suspension of
+  art. 138 n.º 1 in the court holidays yields to art. 229 n.º 1. The alternative is that nothing
+  moves, which is `termoPrazo` with a court open every day.
 * Not in court, and so not moved: the 48 hours for the new meeting of the counting assembly
-  (art. 148 n.º 2, whole hours), the 30 days of the CNE (art. 154), the three days of display
-  (art. 94 n.º 1) and the acts set for a day by number (arts. 95 n.º 2, 111, 147, 150).
-* The periods are those of the general elections. In by-elections art. 228 shortens them by 25 %
-  (batch 036).
+  (art. 148 n.º 2, counted hour by hour), the 30 days of the CNE (art. 154), the three days of
+  display (art. 94 n.º 1) and the acts set for a day by number (arts. 95 n.º 2, 111, 147, 150).
+* The periods are those of the general elections. In by-elections art. 228 shortens by 25 % «os
+  prazos em dias», and so not those of 24, 48 or 72 hours (batch 036).
 * Judgment facts ("grave perturbação", "grave calamidade", whether an irregularity is "superável") are `Bool` inputs.
 * Art. 95 n.º 1: "em número igual ao dos eleitores mais 10 %" is read as at least `1.1 × electors`, exactly
   (`10 * b ≥ 11 * e`); the text gives no rounding rule.

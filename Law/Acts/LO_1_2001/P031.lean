@@ -21,8 +21,13 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
   Sundays and holidays. The day of the event is out: the act does not say so, and it is read from
   art. 279 b) of the Código Civil.
 * A period of 24, 48 or 72 hours ends on the first, second or third day after the event, when the
-  court closes: 24 hours later is always on the next day (`horas_em_dias`), and n.º 2 refers the end
-  to the closing.
+  service closes. This is a reading, based on n.º 2, which refers the end of a period to the
+  closing. The alternative is to count hour by hour. The Tribunal Constitucional did so for the 48
+  hours of art. 31 n.º 2, and moved an end on a Saturday to the opening of the court on Monday
+  (Acórdão 444/2005, https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html). An act can
+  be in time here and late there: with 48 hours from Monday at 10:00, an act on Wednesday at 16:00
+  comes after 54 hours.
+  Both count to the same day (`horas_em_dias`).
 * The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
   open. This is a reading. Art. 229 is silent; art. 231 applies the Código de Processo Civil to acts
   in court, except art. 139 n.os 4 and 5, and so not except art. 138 n.º 2, which moves the end. Its
@@ -34,8 +39,8 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
   so that at least N days are left; the periods with no act in court (arts. 19-A n.º 4 b), 35
   n.º 1, 57 n.º 5); the acts with a fixed day (arts. 18 n.º 1, 20 n.º 3, 30 n.º 1); the months of
   art. 37 n.º 2.
-* The periods are those of the general elections. In by-elections art. 228 shortens them by 25 %
-  (batch 036).
+* The periods are those of the general elections. In by-elections art. 228 shortens by 25 % «os
+  prazos em dias», and so not those of 24, 48 or 72 hours (batch 036).
 * Art. 2 n.º 1: "maiores de 18 anos" is read as 18 completed years or more (the voting age of CRP art. 49); the strict
   literal reading (more than 18 completed years) is `activeStrict` and differs exactly at age 18
   (`activeStrict_differs_at_18`). Residence "há mais de dois/três/quatro/cinco anos" is measured in whole months and
@@ -378,7 +383,8 @@ def proximityForwardingInTime (received forwarded : Day) : Bool := forwarded == 
 
 /-- Source: LO 1/2001 [anexo] art. 25 n.º 2, n.º 3, art. 229 n.º 1, art. 231 (vigor 1900-01-01). The
 judge verifies, and proponents, candidates and agents may challenge, in the 5 days after the end of
-the filing period. -/
+the filing period. In days only: the hour at which the court closes on the last day, which limits a
+challenge (art. 229 n.º 2), is not checked. -/
 def reviewWindowOpen (T : Tribunal) (filingDeadline day : Day) : Bool :=
   decide (filingDeadline < day) && decide (day ≤ termoPrazo T filingDeadline 5)
 

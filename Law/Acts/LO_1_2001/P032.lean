@@ -20,17 +20,26 @@ import Law.Prazos.Counting
   where public services take part the end «considera-se referido ao termo do horário normal dos
   competentes serviços» (n.º 2). They run on Saturdays, Sundays and holidays. The day of the event
   is out (read from art. 279 b) of the Código Civil, since the act does not say so).
-* A period of 24 hours ends on the day after the event, when the service closes: 24 hours later is
-  always on the next day, and n.º 2 refers the end to the closing.
+* A period of 24, 48 or 72 hours ends on the first, second or third day after the event, when the
+  service closes. This is a reading, based on n.º 2, which refers the end of a period to the
+  closing. The alternative is to count hour by hour. The Tribunal Constitucional did so for the 48
+  hours of art. 31 n.º 2, and moved an end on a Saturday to the opening of the court on Monday
+  (Acórdão 444/2005, https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html). An act can
+  be in time here and late there: with 48 hours from Monday at 10:00, an act on Wednesday at 16:00
+  comes after 54 hours.
 * The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
   open. This is a reading: art. 229 is silent, and art. 231 applies to acts in court the Código de
-  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The alternative is that
-  nothing moves, which is `termoPrazo` with a court open every day.
+  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The suspension of
+  art. 138 n.º 1 in the court holidays yields to art. 229 n.º 1. The alternative is that nothing
+  moves, which is `termoPrazo` with a court open every day.
 * Acts of the câmara and the juntas de freguesia are not in court, so their periods do not move: the
   draw within 24 hours (art. 77 n.º 2) and the edital within two days (art. 78 n.º 1). The 20 days
   of art. 66 n.º 1 are how long a right lasts, and do not move either.
-* The periods are those of the general elections. In by-elections art. 228 shortens them by 25 %
-  (batch 036).
+* The periods are those of the general elections. In by-elections art. 228 shortens by 25 % «os
+  prazos em dias», and so not those of 24, 48 or 72 hours (batch 036).
+* Art. 78 n.º 1: the elector complains «no mesmo prazo», read as two days from the posting of the
+  edital, which makes the names public (`complaintOnTime`). The alternative is the same two days of
+  the edital, counted from the designation: a complaint made before the posting is then in time.
 * Facts of judgment (art. 67 n.º 2 "sensivelmente superior", art. 59 n.º 1 expressions, gravity of fault) are Bool inputs
   or are left to the authority; only the bounds the text fixes are decided.
 * Art. 62 n.º 2: "entre 250 e 1000" is read inclusively at both ends, so that the bands overlap at
