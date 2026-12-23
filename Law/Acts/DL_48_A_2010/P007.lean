@@ -4,7 +4,7 @@ import Law.Saude.Medicamento
 /-!
 # DL 48-A/2010 (regime geral das comparticipações do Estado no preço dos medicamentos), batch 007
 
-All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
+All text read from `data/dre.sqlite3`, acts `DL 48-A/2010` and, for art. 30, `DL 97/2015`.
 
 ## Articles formalized
 * `anexo` art. 19 (vigor 2010-10-02, wording of DL 106-A/2010): the special co-payment regime for
@@ -19,9 +19,14 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
   The DB gives arts. 39 and 40 as revoked by DL 118/2026 since 2026-07-01, but still shows art. 19
   as in force, so it is formalized as live. What DL 118/2026 did to it was not checked: its text is
   not in the DB.
-* `anexo` art. 30 (vigor 2014-08-26, wording of Lei 51/2014): offence, coima frame
-  (min 2 000 €; max = the lower of 15 % of turnover and 180 000 €), attempt and negligence, split of
-  the proceeds 60 % State / 40 % INFARMED.
+* `anexo` art. 30 (vigor 2014-08-26, wording of Lei 51/2014). n.º 1, in force in the DB: offence
+  and coima frame (min 2 000 €; max = the lower of 15 % of turnover and 180 000 €). n.ºs 2 and 4,
+  revoked from 2015-07-01: attempt and negligence, split of the proceeds 60 % State / 40 %
+  INFARMED. The DB shows the whole article as in force, but DL 97/2015 art. 40 b) revoked the
+  regime of anexo I «com exceção do n.º 1 do seu artigo 30.º e dos seus artigos 30.º-A e 30.º-B».
+  DL 97/2015 has the same two rules (art. 32 n.º 3, art. 33 n.º 7), which the DB gives as revoked
+  from 2026-07-01; `provisionInForce` says which act has them in force on each day.
+* DL 97/2015 art. 33 n.º 3, only for the coima of art. 30 n.º 1: both limits halved for negligence.
 * `anexo` art. 30-A (vigor 2014-08-26): which turnover counts (previous exercise, as declared for
   IRS/IRC; accounts for IRC-exempt legal persons; second previous exercise when the declaration is not
   yet available by the end of the hearing period; only the fixed limits for short periods and the
@@ -36,6 +41,10 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
 * n.º 2 is read as *replacing* the n.º 1 rate ("é de 95 % para o conjunto dos escalões") for the cheap
   medicines it covers.
 * Judgment facts (proof accepted, abuse proven, conduct facts) are `Bool` inputs.
+* The day given to `provisionInForce` is the one whose law applies; the module does not choose
+  between the day of the facts and a later one. `none` means that the DB has no rule in force, not
+  that there is none: DL 118/2026 may have one.
+* DL 97/2015 is read in the only wording that the DB has, the last before its revocation.
 
 ## Findings
 * `art30_frame_inverted`, `art30_frame_empty_iff`: art. 30 n.º 1 sets a «coima entre (euro) 2 000
@@ -58,6 +67,8 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
   from 2015-07-01; alínea b) of that article kept art. 30 n.º 1 and arts. 30-A and 30-B, and from
   then until 2026-06-30 the reference was read as one to DL 97/2015 art. 17. Formalized as
   written, with the conduct facts as inputs.
+* DL 97/2015 art. 33 n.º 3 halves the minimum too («os montantes mínimos e máximos»). DL 433/1982
+  art. 17 n.º 4, the general rule, limits only the maximum for negligence.
 * `art30A_first_exercise_wider`: a first-exercise (or short-period) infringer faces the 180 000 € cap,
   while an established infringer with turnover below 1 200 000 € faces a lower one. Policy choice.
 * Art. 30-A n.º 3 has no fallback if the second previous exercise has no declaration either (e.g. an
@@ -67,7 +78,8 @@ All text read from `data/dre.sqlite3`, act `DL 48-A/2010`.
 * Art. 19 n.º 9 (quarterly update of the fifth lowest price by INFARMED) is procedural; the price is an input.
 
 ## Left out
-Art. 19 n.º 3 portaria details; art. 30 n.ºs 3 and 5 (competence, autos de notícia).
+Art. 19 n.º 3 portaria details; art. 30 n.ºs 3 and 5 (competence, autos de notícia), revoked from
+2015-07-01 like n.ºs 2 and 4; DL 97/2015 art. 33 n.º 4 (attempt: coima «especialmente atenuada»).
 -/
 
 namespace Law.Acts.DL_48_A_2010.P007
@@ -193,11 +205,33 @@ def coimaCap : Cents := 18000000
 /-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). Turnover share for the maximum, 15 %. -/
 def turnoverShare : Rate := 15000
 
-/-- Source: DL 48-A/2010 [anexo] art. 30 n.ºs 1–2 (vigor 2014-08-26). The offence: effective marketing of
-some presentation not started on the date notified under art. 13 n.º 1, or any other breach of art. 13;
-attempt and negligence are punishable. -/
-def offence (notStartedOnNotifiedDate otherArt13Breach : Bool) (dolo negligence : Bool) : Bool :=
-  (notStartedOnNotifiedDate || otherArt13Breach) && (dolo || negligence)
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 1 (vigor 2014-08-26). The offence: effective
+marketing of some presentation not started on the date notified under art. 13 n.º 1, or any other
+breach of art. 13. -/
+def offence (notStartedOnNotifiedDate otherArt13Breach : Bool) : Bool :=
+  notStartedOnNotifiedDate || otherArt13Breach
+
+/-- The act that has the rules of art. 30 n.ºs 2 and 4. -/
+inductive Provision
+  /-- art. 30 n.ºs 2 and 4 themselves -/
+  | dl48A2010
+  /-- DL 97/2015 art. 32 n.º 3 and art. 33 n.º 7 -/
+  | dl97of2015
+  deriving DecidableEq, Repr
+
+/-- Source: DL 97/2015 [corpo] art. 40 b) (vigor 2026-07-01). Art. 30 n.ºs 2 and 4 are revoked from
+2015-07-01, and the DB gives DL 97/2015 arts. 32 and 33 as revoked from 2026-07-01: `none` from then
+on. For days from 2014-08-26, when the wording of art. 30 starts. -/
+def provisionInForce (day : Date) : Option Provision :=
+  if day < ⟨2015, 7, 1⟩ then some .dl48A2010
+  else if day < ⟨2026, 7, 1⟩ then some .dl97of2015
+  else none
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 2 (vigor 2014-08-26). Revoked from 2015-07-01; then
+DL 97/2015 art. 32 n.º 3. Whether attempt and negligence are punishable; `none`: no rule in the
+DB. -/
+def attemptAndNegligencePunishable (day : Date) : Option Bool :=
+  (provisionInForce day).map fun _ => true
 
 /-- Which turnover art. 30-A yields. -/
 inductive Turnover
@@ -243,9 +277,16 @@ def inFrame (t : Turnover) (c : Cents) : Prop :=
 instance (t : Turnover) (c : Cents) : Decidable (inFrame t c) := by
   unfold inFrame; cases t <;> exact inferInstance
 
-/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 4 (vigor 2014-08-26). Split of the proceeds (exact, in
-units of 10⁻⁵ cent): 60 % State, 40 % INFARMED. -/
-def proceedsSplit (c : Cents) : Int × Int := (scaled c 60000, scaled c 40000)
+/-- Source: DL 97/2015 [corpo] art. 33 n.º 3 (vigor 2026-07-01). Frame for negligence, both limits
+halved: `c` is in it when `2 × c` is in the frame of art. 30 n.º 1. Only for days on which
+`provisionInForce` gives `dl97of2015`; the DB gives the rule as revoked from 2026-07-01. -/
+def inFrameNegligenceDL97 (t : Turnover) (c : Cents) : Prop := inFrame t (2 * c)
+
+/-- Source: DL 48-A/2010 [anexo] art. 30 n.º 4 (vigor 2014-08-26). Revoked from 2015-07-01; then
+DL 97/2015 art. 33 n.º 7. Split of the proceeds (exact, in units of 10⁻⁵ cent): 60 % State, 40 %
+INFARMED; `none`: no rule in the DB. -/
+def proceedsSplit (day : Date) (c : Cents) : Option (Int × Int) :=
+  (provisionInForce day).map fun _ => (scaled c 60000, scaled c 40000)
 
 /-- Some coima satisfies the written frame exactly when 15 % of the turnover reaches 2 000 €, that
 is, from 13 333,34 € on; below that the maximum is below the minimum. -/
@@ -283,10 +324,28 @@ theorem art30_cap_binds (v : Cents) (hv : 120000000 ≤ v) (c : Cents) :
   · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2, trivial⟩
   · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2, by ((try simp only [Cents, Rate] at *); omega)⟩
 
-/-- The State and INFARMED shares add up to the whole coima. -/
-theorem art30_split_total (c : Cents) :
-    (proceedsSplit c).1 + (proceedsSplit c).2 = scaled c 100000 := by
-  simp only [proceedsSplit, scaled]; ((try simp only [Cents, Rate] at *); omega)
+/-- For negligence under DL 97/2015, the fixed limits are 1 000 € and 90 000 €. -/
+theorem negligence_limits_only_iff (c : Cents) :
+    inFrameNegligenceDL97 .limitsOnly c ↔ 100000 ≤ c ∧ c ≤ 9000000 := by
+  simp only [inFrameNegligenceDL97, inFrame, coimaMin, coimaCap, and_true, Cents] at *
+  omega
+
+/-- While one of the two acts has the rule, the State and INFARMED shares add up to the whole
+coima. -/
+theorem art30_split_total (day : Date) (c : Cents) (state infarmed : Int)
+    (h : proceedsSplit day c = some (state, infarmed)) :
+    state + infarmed = scaled c 100000 := by
+  simp only [proceedsSplit, Option.map_eq_some_iff, Prod.mk.injEq] at h
+  obtain ⟨_, _, hs, hi⟩ := h
+  simp only [scaled, Cents, Rate] at *
+  omega
+
+/-- From 2026-07-01 the DB has no rule in force on attempt, negligence or the proceeds. -/
+theorem no_rule_from_july_2026 (day : Date) (c : Cents) (h : ⟨2026, 7, 1⟩ ≤ day) :
+    attemptAndNegligencePunishable day = none ∧ proceedsSplit day c = none := by
+  have h1 : ¬ day < ⟨2026, 7, 1⟩ := Nat.not_lt.mpr h
+  have h2 : ¬ day < ⟨2015, 7, 1⟩ := fun hd => h1 (Nat.lt_trans hd (by decide))
+  simp [attemptAndNegligencePunishable, proceedsSplit, provisionInForce, h1, h2]
 
 /-- n.º 3 fallback: the second previous exercise is used only when the previous declaration is missing. -/
 theorem art30A_n3_fallback (a : Infringer) (h1 : a.firstExercise = false) (h2 : a.shortPeriod = false)
