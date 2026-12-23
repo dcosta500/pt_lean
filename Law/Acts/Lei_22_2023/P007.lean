@@ -117,7 +117,8 @@ def psychConsultCompliant (C : Cal) (start : Date) (expresslyRejected : Bool)
     (consult : Option Date) : Bool :=
   expresslyRejected ||
     match consult with
-    | some c => decide (c.toDays ≤ cpaEnd C false start.toDays psychConsultDays)
+    | some c => decide (start.toDays ≤ c.toDays) &&
+        decide (c.toDays ≤ cpaEnd C false start.toDays psychConsultDays)
     | none => false
 
 /-! ## Arts. 4–8 — the opinion cascade -/
@@ -259,7 +260,8 @@ def reportComplete (deathOccurred : Bool) (r : ReportElements) : Bool :=
 1900-01-01). Refusal communicated to the patient within 24 hours, that is, one day of the CPA. The
 text does not say from when: `inicio` is an input. -/
 def refusalOnTime (C : Cal) (inicio comunicacao : Date) : Bool :=
-  decide (comunicacao.toDays ≤ addC C.biz inicio.toDays 1)
+  decide (inicio.toDays ≤ comunicacao.toDays) &&
+    decide (comunicacao.toDays ≤ addC C.biz inicio.toDays 1)
 
 /-- From a Friday, the 24 hours end on Monday. -/
 theorem recusa_de_sexta_para_segunda :

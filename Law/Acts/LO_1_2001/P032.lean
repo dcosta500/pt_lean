@@ -75,10 +75,10 @@ day on which the court is open if it is closed on the last one. -/
 def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
 
 /-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court is in
-time before the last day or, on it, until the court closes. -/
+time from the day of the event on, before the last day or, on it, until the court closes. -/
 def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
-  decide (ato.dia < termoPrazo T evento dias) ||
-    (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho))
+  decide (evento ≤ ato.dia) && (decide (ato.dia < termoPrazo T evento dias) ||
+    (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho)))
 
 /-- Whole days from act date `d` to reference date `e` (positive when `d` is before `e`). -/
 def daysBefore (d e : Date) : Int := (e.toDays : Int) - (d.toDays : Int)
@@ -314,7 +314,7 @@ def proposalsRequired (vacancies : Nat) : Nat := 2 * vacancies
 câmara within 24 hours, counted from the proposals: until the câmara closes (`fecho`) on the next
 day. -/
 def drawOnTime (fecho propostas : Nat) (sorteio : Momento) : Bool :=
-  decide (sorteio.dia ≤ propostas) ||
+  decide (sorteio.dia = propostas) ||
     (decide (sorteio.dia = propostas + 1) && decide (sorteio.minuto ≤ fecho))
 
 /-- Source: LO 1/2001 [anexo] art. 77 n.º 3 and 4 (vigor 2021-06-05). Vacancies: no proposals leads to the pool of electoral agents; still vacant leads to a draw among electors. -/
@@ -337,7 +337,8 @@ theorem art77_window_before_proposals (d e : Date) (h : selectionMeetingOnTime d
 
 /-- Source: LO 1/2001 [anexo] art. 78 n.º 1 (vigor 2021-06-05), art. 229 n.º 1. The names of the
 members are posted by edital within two consecutive days of the designation. -/
-def boardEdictOnTime (designacao afixacao : Nat) : Bool := decide (afixacao ≤ designacao + 2)
+def boardEdictOnTime (designacao afixacao : Nat) : Bool :=
+  decide (designacao ≤ afixacao) && decide (afixacao ≤ designacao + 2)
 
 /-- Source: LO 1/2001 [anexo] art. 78 n.º 1 (vigor 2021-06-05), art. 229 n.ºs 1, 2, art. 231. Any
 elector may complain to the judge «no mesmo prazo»: two days, counted from the posting of the

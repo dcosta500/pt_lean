@@ -85,10 +85,10 @@ day on which the court is open if it is closed on the last one. -/
 def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
 
 /-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court is in
-time before the last day or, on it, until the court closes. -/
+time from the day of the event on, before the last day or, on it, until the court closes. -/
 def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
-  decide (ato.dia < termoPrazo T evento dias) ||
-    (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho))
+  decide (evento ≤ ato.dia) && (decide (ato.dia < termoPrazo T evento dias) ||
+    (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho)))
 
 /-- `d` is at least `n` days before election day `e` (the n-th day before is still in time). -/
 def atLeastBefore (d e n : Nat) : Prop := d + n ≤ e
