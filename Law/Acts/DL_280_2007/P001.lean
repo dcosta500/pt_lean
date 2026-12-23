@@ -27,7 +27,8 @@ cancelamento do registo), 58 (restituição de imóveis cedidos), 61 (arrendamen
     continuous days, or date to date, and an end on a Sunday or a holiday moves, `ccEnd` (CC arts.
     279 b), c) and e) and 296).
   - Minimum notices (arts. 58 n.º 1 and 102 n.º 1) and the interval of art. 109 n.º 2: continuous
-    days, or date to date, and the end does not move.
+    days, or date to date, and the end does not move. The notice of 102 n.º 1 is given within the
+    negotiation; the other reading counts its five days as working days (CPA art. 87 c)).
   - "Há mais de N anos" (arts. 61 n.º 1 f) and 81 n.º 2 h) and j)): from the day after the
     corresponding day of the N-th year, `haMaisDe`.
 * Vigência. The powers of the DGTF over public real estate went to ESTAMO, S. A.: «São conferidos
@@ -36,9 +37,14 @@ cancelamento do registo), 58 (restituição de imóveis cedidos), 61 (arrendamen
   to the president of its board (art. 19 n.º 1). The act entered into force on 2023-07-25 (art.
   24), but the DGTF kept its powers until its restructuring was complete, which was due on
   2023-08-31 (art. 16 n.ºs 5 and 6). The names below are those of the text of DL 280/2007.
-* 51 n.º 3 speaks of the «alvará que titule a licença». Licensed operations are now «tituladas pelo
-  recibo de pagamentos das taxas legalmente devidas» (DL 555/1999 art. 74 n.º 1): `alvara` is the
-  date of that receipt.
+* 51 n.º 3 speaks of the «alvará que titule a licença». Since 2026-10-01 a licence is «titulada,
+  para todos os efeitos legais, pelo comprovativo do pagamento das taxas e demais encargos devidos»,
+  with the last request and the notice of the approval or, if it is tacit, the proof of submission
+  (DL 555/1999 art. 4-A n.º 2). `alvara` is read as the date on which the last of these documents
+  exists. Art. 74, which gave the receipt of the fees as the title, was repealed (DL 108/2026 art.
+  10 b)). The new rules cover the procedures started after they entered into force and those still
+  in the preliminary check (art. 12 n.º 1); for the others `alvara` is the date of the title they
+  had.
 * Facts left to judgment ("interesse público", "adequado", "condições favoráveis", "globalmente menos favorável",
   "motivo justificado") are `Bool` inputs. "Pode" is encoded as what is open to the authority.
 * Authorisation by the finance minister alone for State property, and by the finance minister and the supervising
@@ -597,7 +603,7 @@ structure FactosAjuste81 where
   adquirenteComproprietario : Bool
   /-- since when a court case about the property has been pending -/
   litigioDesde : Option Date
-  adquirenteParteNoLitigio : Bool
+  adquirentePartePrincipalNoLitigio : Bool
   excepcionalInteressePublicoFundamentado : Bool
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 2 a) (vigor 1900-01-01). Ground a): value below 150 000 €. -/
@@ -616,7 +622,7 @@ def ajusteDirectoVendaAdmitido (f : FactosAjuste81) (hoje : Date) : Bool :=
     || f.ameacaRuinaEUrgenciaESolucaoRecuperacao || f.adquirenteSetorPublicoOuEmpresarial
     || f.adquirenteUtilidadePublicaParaOsSeusFins || f.adquirenteFundoMaioritariamenteDoVendedor
     || (haMaisDe 120 f.ocupadoDesde hoje && f.adquirenteEOOcupante) || f.adquirenteComproprietario
-    || (haMaisDe 60 f.litigioDesde hoje && f.adquirenteParteNoLitigio)
+    || (haMaisDe 60 f.litigioDesde hoje && f.adquirentePartePrincipalNoLitigio)
     || f.excepcionalInteressePublicoFundamentado
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 1 e 4 (vigor 1900-01-01). Default procedure: negotiation with prior
@@ -710,7 +716,8 @@ def propostaValida (base : Int) (pct : Rate) (p : Proposta) : Bool :=
   decide (base < p.valor) && chequeConforme pct p && p.sobrescritoFechadoIdentificaProponenteEImovel
     && p.segundoSobrescritoAoPresidenteDaComissao && (p.entrega != .outra)
 
-/-- The cheque of a valid proposal covers the 5 % of art. 92 n.º 2, rounded in the same way. -/
+/-- The cheque of a valid proposal covers 5 % of the proposed value, rounded as in art. 92 n.º 2.
+That article asks for 5 % of the value of the award, which may be higher after the bidding. -/
 theorem art89_cheque_minimo (base : Int) (hb0 : 0 ≤ base) (pct : Rate) (p : Proposta)
     (h : propostaValida base pct p = true) : percentagemEmCentimos p.valor 5000 ≤ p.cheque := by
   simp only [propostaValida, chequeConforme, Bool.and_eq_true, decide_eq_true_eq] at h
