@@ -35,6 +35,8 @@ free issue), 40 (deadline: day 8 of the following month), 47 n.º 2 (prison ≤ 
   portugueses" qualifies the loss of nationality, not who communicates.
 * Arts. 49–50: coimas in cents, inclusive bounds; the 60 % / 40 % split is kept exact (units of 1/100 cent).
   Art. 50 n.º 2 applies art. 49 n.ºs 2–4 (competence, recurso hierárquico, split): only the split is computed.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -48,7 +50,7 @@ art. 26 n.º 1 (duty to adopt measures); art. 47 n.º 1 (pure reference to Lei 6
 namespace Law.Acts.Lei_33_1999.P007
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Art. 4 — compulsory presentation of the BI -/
 
@@ -156,10 +158,16 @@ theorem art13_monotone (a b : Nat) (hab : a ≤ b) (n m : Nat)
 inductive RenewalGround | lapse | outdatedData | badCondition | loss | destruction | theft
   deriving DecidableEq, Repr
 
-/-- Source: Lei 33/1999 [corpo] art. 14 n.º 3 (vigor 1900-01-01). Renewal for lapse of validity may be requested in
-the six months preceding the term. -/
+/-- Source: Lei 33/1999 [corpo] art. 14 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Renewal for lapse of validity may be requested in the six
+months preceding the term. -/
 def lapseWindow (request trm : Date) : Bool :=
-  decide (request ≤ trm) && decide (trm ≤ addMonths request 6)
+  decide (mesesAntes trm 6 ≤ request) && decide (request ≤ trm)
+
+/-- The window for a term on 31 August opens on 28 February. -/
+example :
+    lapseWindow ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
+    lapseWindow ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 /-- Source: Lei 33/1999 [corpo] art. 14 n.ºs 2–3 (vigor 1900-01-01). Admissibility of a renewal request on a given
 ground; the other grounds (n.º 2, subject to art. 19 for bad condition/loss/destruction/theft) are not time-bound. -/

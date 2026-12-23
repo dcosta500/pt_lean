@@ -58,6 +58,8 @@ Contexts: `decreto` art. 10 (transitional) and `anexo2` (the RGOIC as republishe
   profissionais"; both limbs then apply and we require all of them (`applicableProcedures`).
 * Art. 30 n.º 5: the suspension lasts from the notification until the elements arrive, at most the 10 days of n.º 4.
 * Art. 30 n.º 2: the cross-border conditions are exactly a) and b) (n.º 1 is stated for national mergers).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -740,9 +742,16 @@ def oicvmOperationPermitted (resultsInOIA : Bool) : Bool := !resultsInOIA
 
 /-! ## Anexo II art. 28 -/
 
-/-- Source: DL 56/2018 [anexo2] art. 28 n.º 2 (vigor 1900-01-01). Properties of a merging OIA must be revalued before the merger if
-the last valuation is more than six months before the date the merger takes effect. -/
-def mustRevalueProperty (lastValuation mergerEffect : Date) : Bool := decide (addMonths lastValuation 6 < mergerEffect)
+/-- Source: DL 56/2018 [anexo2] art. 28 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Properties of a merging OIA must be revalued before the
+merger if the last valuation is more than six months before the date the merger takes effect. -/
+def mustRevalueProperty (lastValuation mergerEffect : Date) : Bool :=
+  decide (lastValuation < mesesAntes mergerEffect 6)
+
+/-- Effect on 31 August: a valuation of 27 February is too old, and one of the 28th is not. -/
+example :
+    mustRevalueProperty ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = true ∧
+    mustRevalueProperty ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 /-- Source: DL 56/2018 [anexo2] art. 28 n.º 3 (vigor 1900-01-01). A participant of a closed OIA who voted against the merger,
 split or transformation may redeem without cost until five business days before the effect (business-day indices). -/

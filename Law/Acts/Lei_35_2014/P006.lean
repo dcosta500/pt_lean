@@ -47,6 +47,8 @@ import Law.Prazos.Counting
 * Where the text does not say what starts a period (the draws by DGAEP in 381, 383, 388, 392; the month of
   384 n.º 2), the starting day is an argument.
 * Judgments ("elementos idênticos", "meios idóneos", necessity, proportionality, ...) are `Bool` inputs.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `seguranca_sem_orgao`: art. 398.º n.º 1 orders the safety and maintenance services of art. 397.º n.º 3 to be defined by
@@ -61,7 +63,8 @@ import Law.Prazos.Counting
 ## Observations (not claimed as errors)
 * `leituras395`: the readings differ exactly when the unions represent half of the workers.
 * `greve_mais_de_um_quarto`: a strike called by an assembly has the votes of more than a quarter of the workers.
-* `inicio375_ordem`, `caducidade_ate_21_meses`: the two starts of the 18 months, and a limit valid for both.
+* `inicio375_ordem`, `caducidade_no_mes_21`: the two starts of the 18 months, and a limit valid for
+  both.
 * `conciliador_tem_dez_dias`: without tolerância de ponto, a draw at the end of its five working
   days leaves ten counted days of the 15 of art. 389.º n.º 1.
 * `convocatoria_antes_do_fim_da_negociacao`: to have the college ready on the fourth day, the draw must be
@@ -184,11 +187,18 @@ inductive Duracao
   /-- no period was fixed -/
   | semPrazo (entradaEmVigor : Date)
 
-/-- Source: Lei 35/2014 [anexo] art. 374 n.ºs 2, 3 (vigor 1900-01-01). The moment of the denunciation is allowed: not more than three
-months before the end of the current period, or, without a fixed period, after 10 months in force. -/
+/-- Source: Lei 35/2014 [anexo] art. 374 n.ºs 2, 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back in n.º 2. The moment of the denunciation is allowed: not
+more than three months before the end of the current period, or, without a fixed period, after 10
+months in force. -/
 def momentoPermitido (d : Date) : Duracao → Bool
-  | .comPrazo termo => decide (d ≤ termo) && decide (termo ≤ addMonths d 3)
+  | .comPrazo termo => decide (mesesAntes termo 3 ≤ d) && decide (d ≤ termo)
   | .semPrazo inicio => decide (addMonths inicio 10 < d)
+
+/-- Period ending on 31 May: the denunciation may be made from 28 February on. -/
+example :
+    momentoPermitido ⟨2026, 2, 28⟩ (.comPrazo ⟨2026, 5, 31⟩) = true ∧
+    momentoPermitido ⟨2026, 2, 27⟩ (.comPrazo ⟨2026, 5, 31⟩) = false := by decide
 
 /-- Source: Lei 35/2014 [anexo] art. 374 n.ºs 1, 2, 3 (vigor 1900-01-01). The denunciation is valid: by a signatory, in writing, to the other
 party, with a negotiating proposal, and at an allowed moment. -/
@@ -217,39 +227,37 @@ theorem inicio375_ordem (d t : Date) (hd : d.valid = true) (ht : t.valid = true)
     ultimoDiaSobrevigencia .daDenuncia d t ≤ ultimoDiaSobrevigencia .doTermo d t :=
   addMonths_mono d t 18 hd ht h
 
-/-- With a fixed period, the agreement lapses at most 21 months after a timely denunciation, whichever way the
-18 months are counted. -/
-theorem caducidade_ate_21_meses (i : Inicio375) (d t : Date) (hd : d.valid = true) (ht : t.valid = true)
-    (h : momentoPermitido d (.comPrazo t) = true) :
-    ultimoDiaSobrevigencia i d t ≤ addMonths d 21 := by
+/-- Number of the month of a date, counted from year 0. -/
+def numeroDoMes (t : Date) : Nat := t.y * 12 + t.m
+
+theorem numeroDoMes_addMonths (t : Date) (k : Nat) (h : 1 ≤ t.m) :
+    numeroDoMes (addMonths t k) = numeroDoMes t + k := by
+  simp only [numeroDoMes, addMonths]
+  omega
+
+/-- With a fixed period, the agreement lapses at the latest in the 21st month after that of a timely
+denunciation, whichever way the 18 months are counted. -/
+theorem caducidade_no_mes_21 (i : Inicio375) (d t : Date) (hd : d.valid = true)
+    (ht : t.valid = true) (h : momentoPermitido d (.comPrazo t) = true) :
+    numeroDoMes (ultimoDiaSobrevigencia i d t) ≤ numeroDoMes d + 21 := by
   simp only [momentoPermitido, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h1, h2⟩ := h
-  have key1 : addMonths t 18 ≤ addMonths d 21 := by
-    obtain ⟨y, m, x⟩ := d
-    obtain ⟨y', m', x'⟩ := t
-    have e1 := daysInMonth_le y m
-    have e2 := daysInMonth_le y' m'
-    simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at hd ht
-    change y' * 10000 + m' * 100 + x' ≤ (addMonths ⟨y, m, x⟩ 3).key at h2
-    change (addMonths ⟨y', m', x'⟩ 18).key ≤ (addMonths ⟨y, m, x⟩ 21).key
-    simp only [addMonths, key] at h2 ⊢
-    by_cases hs : y' * 12 + m' = y * 12 + m + 3
-    · have a1 : y' + (m' - 1 + 18) / 12 = y + (m - 1 + 21) / 12 := by omega
-      have a2 : (m' - 1 + 18) % 12 + 1 = (m - 1 + 21) % 12 + 1 := by omega
-      rw [a1, a2]
-      omega
-    · have := daysInMonth_le (y' + (m' - 1 + 18) / 12) ((m' - 1 + 18) % 12 + 1)
-      have := daysInMonth_le (y + (m - 1 + 3) / 12) ((m - 1 + 3) % 12 + 1)
-      have hlt : y' * 12 + m' < y * 12 + m + 3 := by omega
-      have b1 : 1 ≤ min x (daysInMonth (y + (m - 1 + 21) / 12) ((m - 1 + 21) % 12 + 1)) := by
-        have : 1 ≤ daysInMonth (y + (m - 1 + 21) / 12) ((m - 1 + 21) % 12 + 1) := by
-          unfold daysInMonth; split <;> (try split) <;> omega
-        omega
-      omega
+  have limite := h.1
+  have fimDoMes := daysInMonth_le d.y d.m
+  simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at hd ht
   cases i
-  · exact key1
-  · have := addMonths_mono d t 18 hd ht h1
-    exact Nat.le_trans this key1
+  · rw [ultimoDiaSobrevigencia, numeroDoMes_addMonths t 18 (by omega)]
+    change (mesesAntes t 3).key ≤ d.key at limite
+    simp only [mesesAntes, key] at limite
+    simp only [numeroDoMes]
+    omega
+  · rw [ultimoDiaSobrevigencia, numeroDoMes_addMonths d 18 (by omega)]
+    omega
+
+/-- It can be a day or two past the corresponding day: denounced on 28 February 2026 for a period
+that ends on 31 May, it lapses on 30 November 2027. -/
+example :
+    momentoPermitido ⟨2026, 2, 28⟩ (.comPrazo ⟨2026, 5, 31⟩) = true ∧
+    ultimoDiaSobrevigencia .doTermo ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = ⟨2027, 11, 30⟩ := by decide
 
 /-- Matters on which an agreement produces effects in the contracts. -/
 inductive Materia | remuneracao | duracaoTempoTrabalho | outra

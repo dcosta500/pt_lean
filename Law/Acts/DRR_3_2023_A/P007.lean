@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Counting
 
 /-!
 # DRR 3/2023/A — Azores support for investment in agricultural holdings (beneficiaries, expenses, procedure), batch 007
@@ -33,7 +34,7 @@ Nothing triaged.
   `art19_readings_differ` shows they differ. The excuse ("salvo motivos não imputáveis...") lifts only n.º 1; the
   2026-06-30 end of n.º 2 has no excuse.
 * Art. 11 n.º 2 "efetuadas após a data de apresentação": strictly after the application date. "Nos seis meses
-  anteriores": `application ≤ addMonths expense 6`.
+  anteriores" is counted back from that date: `Law.Prazos.mesesAntes application 6 ≤ expense`.
 * Art. 7 n.º 1 l): whether the > 50 % is the family's combined holding or any one holder's is not said; the
   combined reading is encoded (`capitalTestFails`), the per-holder one is `capitalTestFailsPerHolder`, and
   `art7l_readings_differ` gives a case (30 % + 30 %) where they differ.
@@ -61,12 +62,19 @@ none.
   do termo de aceitação" and n.º 2 lets f) be shown up to the last payment request; the specific rules are encoded.
 * Art. 7 n.º 2 (f) shown by the last payment request) and art. 11 n.º 1 c) (lease-purchase duration compatible
   with the last-payment deadline) both refer to the deadline of art. 22 n.º 6 (`lastRequestDeadline`).
+
+## Left out
+* Art. 8 n.º 1 a), b) and d) to j) (duties of conduct, with no condition to decide).
+* Art. 18 n.º 1 (contents of the termo de aceitação).
+* Art. 22 n.ºs 1, 2 and 7 to 9 (form, documents, analysis and payment of the requests).
+* Art. 25 n.º 2 (notification of the debt under the CPA).
 -/
 
 namespace Law.Acts.DRR_3_2023_A.P007
 
 open Law
 open Law.Civil.GeralObrigacoes (addMonths addYears)
+open Law.Prazos (mesesAntes)
 
 /-- Source: DRR 3/2023/A [corpo] art. 19 n.º 2 (vigor 1900-01-01). Absolute end date for every operation (also art. 22 n.º 6). -/
 def finalDate : Date := ⟨2026, 6, 30⟩
@@ -197,13 +205,21 @@ theorem no_recovery_after_lockin :
 /-- Source: DRR 3/2023/A [corpo] art. 11 n.º 2 (vigor 2023-03-24). Look-back window for project-preparation costs, in months. -/
 def preApplicationMonths : Nat := 6
 
-/-- Source: DRR 3/2023/A [corpo] art. 11 n.º 2 (vigor 2023-03-24). Timing condition: the expense is made after the application
-date, or it is a general cost of art. 10 n.º 2 c) related to the preparation of the investment project made in the six months
-before the application. -/
+/-- Source: DRR 3/2023/A [corpo] art. 11 n.º 2 (vigor 2023-03-24); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Timing condition: the expense is made after the application
+date, or it is a general cost of art. 10 n.º 2 c) related to the preparation of the investment
+project made in the six months before the application. -/
 def expenseTimingOk (cat : ExpenseCategory) (projectPreparation : Bool) (application expense : Date) : Bool :=
   decide (application < expense)
   || (cat == .c_generalCosts && projectPreparation
-      && decide (expense ≤ application) && decide (application ≤ addMonths expense preApplicationMonths))
+      && decide (mesesAntes application preApplicationMonths ≤ expense)
+      && decide (expense ≤ application))
+
+/-- Application on 31 August: a preparation cost of 28 February is in time, one of the 27th is
+not. -/
+example :
+    expenseTimingOk .c_generalCosts true ⟨2023, 8, 31⟩ ⟨2023, 2, 28⟩ = true ∧
+    expenseTimingOk .c_generalCosts true ⟨2023, 8, 31⟩ ⟨2023, 2, 27⟩ = false := by decide
 
 /-- Source: DRR 3/2023/A [corpo] art. 11 n.º 1, n.º 2, n.º 3 (vigor 2023-03-24). Full eligibility of an expense: supplier able and at
 market conditions (a); intangibles bought from unrelated third parties (b); lease-purchase with option exercised and contract

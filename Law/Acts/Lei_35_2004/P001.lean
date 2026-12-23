@@ -24,8 +24,9 @@ disposal), 303 (suspension of the contract: threshold, notice, declaration of th
 * Art. 301 n.º 1: an `Act301` is the act already described with its own qualifier (b: pay above the workers' percentage;
   i: for purposes foreign to the business). The d) exception ("impedir a paralisação") is the input `preventsParalysis`.
   Art. 301 n.º 2, "concordância escrita e expressa de dois terços": read as at least two thirds of all the workers.
-* Art. 302: "nos seis meses anteriores" is read as the six months before the arrears began; a disposal is in the window
-  if it is made during the arrears or at most six months (`addMonths`) before their start. Who may ask for annulment is
+* Art. 302: "nos seis meses anteriores" is read as the six months before the arrears began; a
+  disposal is in the window if it is made during the arrears or at most six months before their
+  start, counted back from it (`mesesAntes`). Who may ask for annulment is
   the Bool `legitimate` (any interested person or the workers' representative structure).
 * Art. 303 n.º 1: "se prolongue por período de 15 dias sobre a data do vencimento" is read as: the suspension may start
   on or after due date + 15; the eight days' notice runs from the communication to the start of the suspension, and the
@@ -103,13 +104,14 @@ structure Disposal where
   /-- For a disposal for value: it reduces the patrimonial guarantee of the workers' credits. -/
   reducesGuarantee : Bool
 
-/-- Source: Lei 35/2004 [corpo] art. 302 n.º 1 e 2 (vigor 1900-01-01).
-The disposal is made during the arrears or in the six months before their start. `arrearsEnd = none`: still running. -/
+/-- Source: Lei 35/2004 [corpo] art. 302 n.º 1 e 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The disposal is made during the arrears or in the six
+months before their start. `arrearsEnd = none`: still running. -/
 def inWindow302 (arrearsStart : Law.Date) (arrearsEnd : Option Law.Date) (t : Law.Date) : Bool :=
   let during := decide (arrearsStart ≤ t) && (match arrearsEnd with
     | none => true
     | some e => decide (t ≤ e))
-  let before := decide (t < arrearsStart) && decide (arrearsStart ≤ Law.Prazos.addMonths t 6)
+  let before := decide (t < arrearsStart) && decide (mesesAntes arrearsStart 6 ≤ t)
   during || before
 
 /-- Source: Lei 35/2004 [corpo] art. 302 n.º 1 e 2 (vigor 1900-01-01).
@@ -128,10 +130,13 @@ theorem annullable302_cases (s : Law.Date) (e : Option Law.Date) (d : Disposal)
   · simp [h, h1]
   · simp [h, h1, h2]
 
-/-- The six-month window: 2024-03-15 is inside for arrears starting 2024-09-15, 2024-03-14 is not. -/
+/-- The six-month window: 2024-03-15 is inside for arrears starting 2024-09-15, 2024-03-14 is not.
+For arrears starting on 31 August it opens on 28 February. -/
 theorem window302_boundary :
     inWindow302 ⟨2024, 9, 15⟩ none ⟨2024, 3, 15⟩ = true ∧
-    inWindow302 ⟨2024, 9, 15⟩ none ⟨2024, 3, 14⟩ = false := by
+    inWindow302 ⟨2024, 9, 15⟩ none ⟨2024, 3, 14⟩ = false ∧
+    inWindow302 ⟨2026, 8, 31⟩ none ⟨2026, 2, 28⟩ = true ∧
+    inWindow302 ⟨2026, 8, 31⟩ none ⟨2026, 2, 27⟩ = false := by
   decide
 
 /-! ## Art. 303 -/

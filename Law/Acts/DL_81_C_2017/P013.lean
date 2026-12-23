@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 81-C/2017 (regime jurídico dos intermediários de crédito): transition, access, registration, passporting, contracts, coimas
@@ -40,6 +41,8 @@ import Law.Common
   authorisation (arts. 22 c), 25 n.º 3) and cannot act before registration (art. 25 n.º 1); on the day of a lawful late
   registration ground d) ("nos seis meses anteriores") is already met (`revocation_ground_d_after_lawful_registration`).
   The revocation is discretionary ("pode"), so this is recorded as an observation, not a finding.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * Art. 71 n): the infraction "sem prévia comunicação ao Banco de Portugal ou antes do decurso do prazo legalmente
@@ -56,6 +59,7 @@ share one frame.
 namespace Law.Acts.DL_81_C_2017.P013
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -370,9 +374,16 @@ structure RevocationCase where
   /-- Days on which the intermediary actually carried on the activity or provided advice. -/
   activityDays : List Date
 
-/-- Source: DL 81-C/2017 [anexo2] art. 23 n.º 1 d) (vigor 1900-01-01). No activity in the six months before `today`. -/
+/-- Source: DL 81-C/2017 [anexo2] art. 23 n.º 1 d) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. No activity in the six months before `today`. -/
 def inactiveSixMonths (c : RevocationCase) (today : Date) : Bool :=
-  c.activityDays.all (fun d => !(decide (today ≤ addMonths d 6) && decide (d ≤ today)))
+  c.activityDays.all (fun d => !(decide (mesesAntes today 6 ≤ d) && decide (d ≤ today)))
+
+/-- On 31 August, activity on 28 February still counts, and activity on the 27th does not. -/
+example :
+    let caso := fun d : Date => RevocationCase.mk false false false false false [d]
+    inactiveSixMonths (caso ⟨2026, 2, 28⟩) ⟨2026, 8, 31⟩ = false ∧
+    inactiveSixMonths (caso ⟨2026, 2, 27⟩) ⟨2026, 8, 31⟩ = true := by decide
 
 /-- Source: DL 81-C/2017 [anexo2] art. 23 n.º 1 e n.º 2 (vigor 1900-01-01). A revocation ground exists (the revocation
 itself is discretionary): false statements, a supervening lack of requirements (facts after the notification or known only

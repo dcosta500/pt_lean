@@ -35,6 +35,8 @@ Art. 21 (revision clause) is triaged, see `results/triage/Lei_63_A_2008_001.json
   also "consistir na emissão de ações ordinárias" with State underwriting (n.º 11). They are consistent if n.º 4 is about
   the shares the State itself takes up and n.º 11 about shares placed with shareholders or the public; the definitions
   encode each paragraph on its own terms and `art4_n4_n11_literal_tension` shows the literal overlap (not a finding).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 Wrong cross-references. In f) and in art. 16-D n.º 6 the finding depends on reading the target as
@@ -326,12 +328,19 @@ institution or of a company in a control or group relationship with it. -/
 def analystOk (acceptedByBdP wasAuditorOfInstitutionOrGroupInLast3Years : Bool) : Bool :=
   acceptedByBdP && !wasAuditorOfInstitutionOrGroupInLast3Years
 
-/-- Source: Lei 63-A/2008 [corpo] art. 8-C n.º 3 (vigor 1900-01-01). The BdP may fully or partly exempt the institution from a
-new analysis if one was concluded in the three months before the plan is presented by an entity meeting n.º 2
-(the BdP's decision to exempt is a further, free, choice). -/
+/-- Source: Lei 63-A/2008 [corpo] art. 8-C n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The BdP may fully or partly exempt the institution from a
+new analysis if one was concluded in the three months before the plan is presented by an entity
+meeting n.º 2 (the BdP's decision to exempt is a further, free, choice). -/
 def mayExemptNewAnalysis (concluded presented : Date) (previousAnalystOk : Bool) : Bool :=
-  decide (concluded.toDays ≤ presented.toDays) && decide (presented.toDays ≤ (addMonths concluded 3).toDays) &&
-    previousAnalystOk
+  decide ((mesesAntes presented 3).toDays ≤ concluded.toDays) &&
+    decide (concluded.toDays ≤ presented.toDays) && previousAnalystOk
+
+/-- Plan presented on 31 May: an analysis concluded on 28 February counts, one of the 27th does
+not. -/
+example :
+    mayExemptNewAnalysis ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ true = true ∧
+    mayExemptNewAnalysis ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ true = false := by decide
 
 /-! ## Art. 8-H — Avaliação -/
 

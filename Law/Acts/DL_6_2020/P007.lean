@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Counting
 
 /-!
 # DL 6/2020 (residência farmacêutica), batch 007
@@ -49,6 +50,8 @@ Triaged: none.
 * Art. 26 n.º 5 is read as serial dictatorship: candidates in rank order, each placed in the first preferred
   vacancy still available.
 * The programme durations are fixed by portaria (art. 10 n.º 1) and are parameters.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `extension_cut_short`, `extension_cut_short_general`: depends on the reading. Art. 29 n.º 6 (in
@@ -85,6 +88,7 @@ namespace Law.Acts.DL_6_2020.P007
 
 open Law
 open Law.Civil.GeralObrigacoes (addMonths)
+open Law.Prazos (mesesAntes)
 
 /-! ## Art. 5 — CNRF -/
 
@@ -168,10 +172,16 @@ def opinionOnTime (year : Nat) (sent : Date) : Bool := decide (sent ≤ ordemOpi
 
 /-! ## Art. 22 — application documents -/
 
-/-- Source: DL 6/2020 [decreto] art. 22 n.º 2 b) (vigor 1900-01-01). The Ordem membership certificate must be issued
-at most three months before the application date. -/
+/-- Source: DL 6/2020 [decreto] art. 22 n.º 2 b) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The Ordem membership certificate must be issued at most
+three months before the application date. -/
 def ordemCertificateValid (issued applied : Date) : Bool :=
-  decide (issued ≤ applied) && decide (applied ≤ addMonths issued 3)
+  decide (mesesAntes applied 3 ≤ issued) && decide (issued ≤ applied)
+
+/-- Application on 31 May: the certificate may be of 28 February, not of the 27th. -/
+example :
+    ordemCertificateValid ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = true ∧
+    ordemCertificateValid ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ = false := by decide
 
 /-- Source: DL 6/2020 [decreto] art. 22 n.º 2 (vigor 1900-01-01). Documents accompanying the application:
 academic certificate with the final grade on the 0–20 scale (a), valid Ordem certificate as full member (b),
@@ -193,8 +203,8 @@ def docsComplete (d : Docs) (applied : Date) : Bool :=
 documents and of documents whose validity has lapsed. -/
 def originalsMayBeDemanded (isCopy validityLapsed : Bool) : Bool := isCopy || validityLapsed
 
-/-- A certificate issued on 30 November is still valid for an application on 28 February of a non-leap year
-(CC art. 279 c): the month has no 30th day). -/
+/-- A certificate issued on 30 November is recent enough for an application on 28 February, whose
+three months start on 28 November, and too old for one on 1 March. -/
 example : ordemCertificateValid ⟨2026, 11, 30⟩ ⟨2027, 2, 28⟩ = true := by decide
 example : ordemCertificateValid ⟨2026, 11, 30⟩ ⟨2027, 3, 1⟩ = false := by decide
 

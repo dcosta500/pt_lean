@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 36/2013 — quality and safety of human organs for transplantation, batch 007
@@ -20,9 +21,10 @@ fee revenue), 25 (transitional: 12 months adaptation, then 30 working days to re
   date is an input (no entry-into-force article of Lei 36/2013 was found in the DB).
 * Art. 7 n.º 8 "até ao último dia do mês seguinte ao ano a que respeitam": for year Y the deadline is 31 January
   of Y+1.
-* Month arithmetic (art. 14 n.º 5 d), art. 25 n.º 1, art. 21 n.º 3 j)) uses `addMonths`, which clamps the day to
-  the end of the target month (31 August + 6 months = 28/29 February). The statute does not state this rule.
-  Years in art. 13 n.º 4 and art. 21 n.º 4 o) are `addMonths _ (12*k)`.
+* Month arithmetic (art. 14 n.º 5 d), art. 25 n.º 1) uses `addMonths`, which clamps the day to the
+  end of the target month (31 August + 6 months = 28/29 February). The statute does not state this
+  rule. Years in art. 13 n.º 4 are `addMonths _ (12*k)`. The last six months and five years of
+  art. 21 n.ºs 3 j) and 4 o) are counted back from the new infraction (`Law.Prazos.mesesAntes`).
 * Art. 25 n.º 2 "30 dias úteis": the working days elapsed since the end of the adaptation period are an input
   (no holiday calendar is modelled).
 * Art. 21: the listed provisions are kept as a table of (article, number, alínea) entries; `classTable_nodup`
@@ -71,6 +73,7 @@ encoded), art. 21 n.º 1 (data-protection breaches follow another regime, not en
 namespace Law.Acts.Lei_36_2013.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -267,7 +270,10 @@ def escalateCore (base : Severity) (toMG toG : Bool) : Severity :=
   else if base == .grave || toG then .grave
   else .leve
 
-/-- Source: Lei 36/2013 [decreto] art. 21 n.º 3 (vigor 2015-02-02). Escalation: i) an infraction used to
+/-- Source: Lei 36/2013 [decreto] art. 21 n.ºs 3 and 4 (vigor 2015-02-02); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back.
+
+Escalation: i) an infraction used to
 facilitate or conceal a leve is grave; j) reincidência in a leve within the last six months is grave;
 n.º 4 n) facilitating/concealing a grave or muito grave is muito grave; o) reincidência in a grave within the
 last five years is muito grave. `facilitated` is the class of the infraction facilitated/concealed, if any;
@@ -276,11 +282,17 @@ def escalate (base : Severity) (facilitated : Option Severity)
     (priorLeve priorGrave : Option Date) (now : Date) : Severity :=
   let within (p : Option Date) (months : Nat) :=
     match p with
-    | some d => decide (now ≤ addMonths d months)
+    | some d => decide (mesesAntes now months ≤ d) && decide (d ≤ now)
     | none => false
   escalateCore base
     (facilitated == some .grave || facilitated == some .muitoGrave || within priorGrave (12 * 5))
     (facilitated == some .leve || within priorLeve 6)
+
+/-- A leve on 31 August: an earlier leve of 28 February makes it grave, and one of the 27th does
+not. -/
+example :
+    escalate .leve none (some ⟨2026, 2, 28⟩) none ⟨2026, 8, 31⟩ = .grave ∧
+    escalate .leve none (some ⟨2026, 2, 27⟩) none ⟨2026, 8, 31⟩ = .leve := by decide
 
 /-- Art. 7 n.º 2 breach is leve; operating without authorization (n.º 1) is muito grave; art. 13 muito grave. -/
 example : classify ⟨"7", 2, none⟩ = some .leve ∧ classify ⟨"7", 1, none⟩ = some .muitoGrave ∧
