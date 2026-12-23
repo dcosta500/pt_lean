@@ -3,32 +3,53 @@ import Law.Common
 /-!
 # DL 137/2014 — art. 83 (Normas transitórias): succession of QREN / PRODER / PRRN / PROMAR managing authorities
 
+## Validity
+The act is not revoked: DL 5/2023 art. 73 a) makes it subsidiary to the rules of Portugal 2030. But
+since 2023-01-26 (DL 5/2023 art. 74) other bodies have the powers it gives, and the DB does not mark
+it in art. 83:
+* DL 5/2023 art. 72 n.º 1: "A CIC Portugal 2030 assume as competências da comissão interministerial
+  de coordenação do Acordo de Parceria - CIC Portugal 2020."
+* DL 5/2023 art. 72 n.os 2 and 3: the managing authorities of the mainland programmes, of the PDR
+  2020, of the PRORURAL+ and of the PRODERAM 2020 "são extintas", on the date fixed by despacho
+  (n.os 4 and 5), and the authorities of Portugal 2030 and of the PEPAC take over their powers, as
+  they do those of the Mar 2020.
+
+So the authorities of `NewAuthority` have in turn been succeeded, which `successor` does not follow.
+
 ## Articles formalized (`DL 137/2014 [corpo]`)
-83 (n.os 4, 5, 6, 8, 9, 10, 14 and 15).
+83 (n.os 4, 5, 6, 9, 10, 14 and 15).
 
 ## Modelling choices and readings
 * n.º 4: the successor of each 2007-2013 programme is a total function `successor`. Regional programmes of the
   continent are identified by a region index (`d`: "o PO regional equivalente"), so the index is carried over.
-* n.os 5, 6 and 8: the succession "produz efeitos mediante despacho ... publicado na 2.ª série do Diário da República".
-  a)-e) need the despacho of n.º 5, f)-g) that of n.º 6. The publication date is an input (`Option Date`); the date of
-  extinction is fixed by the despacho and is also an input (`extinctionDate`). The succession is read as effective on
+* n.os 5 and 6: the succession "produz efeitos mediante despacho ... publicado na 2.ª série do
+  Diário da República". a)-e) need the despacho of n.º 5, f)-g) that of n.º 6. The publication date
+  is an input (`Option Date`); the date of extinction is fixed by the despacho and is also an input
+  (`extinctionDate`). The succession is read as effective on
   `t` once the despacho is published and `t` has reached the extinction date it fixes.
 * n.º 9: the designations of gestor, etc. are extinguished on the date of publication of the despachos of n.os 5 and 6.
   n.º 10: the despacho may keep in office those considered indispensable; this is a `Bool` input
   (`keptByDespacho`) because the text leaves it to the despacho and to judgment ("indispensáveis").
 * n.º 14: "durante o período de um ano a contar da data da entrada em vigor": the last day is the same calendar day one
-  year later (29 February moves to the last day of February). The entry-into-force date is a parameter (the DB text
-  shows no date). Negotiation procedures are allowed in that period "sem prejuízo dos limiares" of Directive 2004/18/CE;
-  those thresholds are not in the text and are not modelled, so `negotiationAllowed` is only the national permission.
+  year later (29 February moves to the last day of February). It is a period in which the procedures
+  are allowed, so its end does not move to an open day. The entry-into-force date is a parameter.
+  The act sets none, and was published on Friday 2014-09-12, so it entered into force on the 5th day
+  after, 2014-09-17 (Lei 74/98 art. 2 n.º 2), and the period ended on 2015-09-17
+  (`negotiation_boundary`). Negotiation procedures are allowed in that period "sem prejuízo dos
+  limiares" of Directive 2004/18/CE; those thresholds are not in the text and are not modelled, so
+  `negotiationAllowed` is only the national permission.
 * n.º 15: modelled as the choice of who exercises the competence of art. 26 n.º 1 a).
 
 ## Findings
 None.
 
 ## Left out
-n.os 1, 2, 3, 7, 11, 12, 13 and 16 (assumption of competences, deliberations, transfer of staff, acts needed to start
-the programmes, the FEAC authority): organisational, with no decidable condition. n.º 3 (extinction) is carried by the
-effect rule for n.º 4 a)-g).
+n.os 7 and 8: the succession in the autonomous regions follows terms set by the regional
+governments, and takes effect by despacho of their member, as in n.os 5 and 6; `OldProgramme` has
+only the programmes of the mainland. n.os 1, 2, 3, 11, 12, 13 and 16 (assumption of competences,
+deliberations, transfer of staff, acts needed to start the programmes, the FEAC authority):
+organisational, with no decidable condition. n.º 3 (extinction) is carried by the effect rule for
+n.º 4 a)-g).
 -/
 
 namespace Law.Acts.DL_137_2014.P002
@@ -156,11 +177,12 @@ theorem no_effect_before_extinction (d : Despacho) (t : Date) (h : t < d.extinct
     omega
   cases d.published <;> simp [this]
 
-/-- The period of n.º 14 is a closed interval: open on its last day and closed the day after. -/
+/-- With the entry into force on 2014-09-17, n.º 14 allows the negotiation procedures from that day
+up to and including 2015-09-17. -/
 theorem negotiation_boundary :
-    negotiationAllowed ⟨2014, 9, 13⟩ ⟨2015, 9, 13⟩ true = true ∧
-    negotiationAllowed ⟨2014, 9, 13⟩ ⟨2015, 9, 14⟩ true = false ∧
-    negotiationAllowed ⟨2014, 9, 13⟩ ⟨2014, 9, 12⟩ true = false := by decide
+    negotiationAllowed ⟨2014, 9, 17⟩ ⟨2015, 9, 17⟩ true = true ∧
+    negotiationAllowed ⟨2014, 9, 17⟩ ⟨2015, 9, 18⟩ true = false ∧
+    negotiationAllowed ⟨2014, 9, 17⟩ ⟨2014, 9, 16⟩ true = false := by decide
 
 /-- Entry into force on 29 February: the year ends on 28 February of the next (non-leap) year. -/
 theorem leap_day_end : oneYearEnd ⟨2016, 2, 29⟩ = ⟨2017, 2, 28⟩ := by decide
