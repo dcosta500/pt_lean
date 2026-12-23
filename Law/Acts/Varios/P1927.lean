@@ -339,8 +339,9 @@ def startOkArt16 (hol : List Nat) (signature : Date) (k : Nat) : Bool :=
   workingDaysAfter hol signature.toDays k ≤ 180
 
 /-- Signing on Monday 2025-01-06 and starting 250 calendar days later is within the 180 working days
-of art. 16 n.º 1 a), whatever the holidays, and beyond the 180 days of art. 6 n.º 3. The two
-maximums are compatible. -/
+of art. 16 n.º 1 a), whatever the holidays. It is beyond the 180 days of art. 6 n.º 3 if these are
+calendar days, which is the choice made here: the text says only «no prazo máximo de 180 dias». The
+two maximums are compatible. -/
 theorem start_day_250_within_art16_only (hol : List Nat) :
     startOkArt16 hol ⟨2025, 1, 6⟩ 250 = true ∧ startOkArt6 250 = false := by
   have h : weekdaysAfter (Date.toDays ⟨2025, 1, 6⟩) 250 ≤ 180 := by decide +kernel
