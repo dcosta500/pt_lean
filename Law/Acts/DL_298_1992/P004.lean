@@ -36,10 +36,16 @@ import Law.Prazos.Counting
   of 138-V n.º 11; the «dias úteis» of 138-AD are the special rule. The end of the 120 days, of the
   30 days and of the six weeks moves from a Sunday or holiday to the next open day (Código Civil 279
   e)). A minimum notice in months (138-T n.º 3, 138-V n.º 7) counts back from the publication
-  (`mesesAntes`), and nothing moves. The dates from which a rate applies and the intervals between
-  reviews do not move either. Art. 12-A n.ºs 2 and 3 (interruption of the periods «de 30
-  dias ou de um mês» for the exercise of powers of the Banco de Portugal) do not reach the 30 days
-  of 138-AF n.º 10, which are the EBA's.
+  (`Law.Prazos.mesesAntes`), and nothing moves. The dates from which a rate applies do not move
+  either.
+* Intervals between reviews (`revisaoAnualT`, `manutencaoConformeR`, `revisaoEmDiaU`): they say
+  how often a review takes place, and are not a period for one act, so an end on a Sunday does not
+  move. In the other reading each interval is a period, and a review that falls due on a Sunday can
+  be made on the Monday (Código Civil 279 e): «O prazo que termine em domingo ou dia feriado
+  transfere-se para o primeiro dia útil»).
+* Art. 12-A n.ºs 2 and 3 (interruption of the periods «de 30 dias ou de um mês» for the exercise
+  of powers of the Banco de Portugal) do not reach the 30 days of 138-AF n.º 10, which are the
+  EBA's.
 * 138-AF n.º 10 does not say when the 30 days start, so that date is an input.
 * 138-AF n.º 10: without a decision of the EBA, the Banco de Portugal's own decision applies
   «no caso previsto no n.º 7» or «no n.º 8», so only when the 120 days of n.º 3 are also over.
@@ -89,15 +95,6 @@ macro "omega!" : tactic => `(tactic| ((try simp only [Law.Rate, Law.Cents] at *)
 
 /-- 2,5 % of the total risk exposure amount, the limit used by articles 138-J to 138-L. -/
 def limite25 : Rate := 2500
-
-/-- Date `k` months before `t`, with the corresponding day or the last one of that month: the last
-day for a notice that must come `k` months before `t`.
-Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
-def mesesAntes (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) - k
-  let ano := total / 12
-  let mes := total % 12 + 1
-  ⟨ano, mes, min t.d (daysInMonth ano mes)⟩
 
 /-! ## Countercyclical buffer: disclosure, recognition, third countries -/
 

@@ -93,7 +93,7 @@ by the Banco de Portugal), 110 (list of shareholders), 114 (acquisitions in repa
 namespace Law.Acts.DL_298_1992.P002
 
 open Law Law.Date
-open Law.Prazos (Cal roll ccOpen ccEnd addMonths)
+open Law.Prazos (Cal roll ccOpen ccEnd addMonths mesesAntes)
 
 /-! ## Counting -/
 
@@ -104,15 +104,6 @@ def fimDias (C : Cal) (s n : Nat) : Nat := ccEnd C s n
 /-- End of a continuous period of `k` months that starts on date `t`.
 Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
 def fimMeses (C : Cal) (t : Date) (k : Nat) : Nat := roll (ccOpen C) (addMonths t k).toDays
-
-/-- Date `k` months before `t`, with the corresponding day or the last one of that month: the last
-day for an act that must come `k` months before `t`.
-Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
-def mesesAntes (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) - k
-  let ano := total / 12
-  let mes := total % 12 + 1
-  ⟨ano, mes, min t.d (daysInMonth ano mes)⟩
 
 /-- End of a 30-day or one-month period of the Banco de Portugal that was stopped for `parado` days
 by requests for information, at most 60 days in all. `ultimo` is the last day of the period before
