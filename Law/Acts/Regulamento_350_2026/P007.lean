@@ -410,10 +410,21 @@ def autorizacaoSuplementarOk (previaEscrita forcaMaior comunicadaReduzidaEscrito
 always due (otherwise it follows the general rules, input `devidoGeral`). -/
 def pagamentoDevido (forcaMaior devidoGeral : Bool) : Bool := forcaMaior || devidoGeral
 
-/-- Source: Regulamento 350/2026 [anexo] art. 17 n.º 5 (vigor 1900-01-01). The worker is informed at least five
-working days before (day numbers), save exceptional conditions. -/
+/-- The worker is informed at least five working days before the overtime (day numbers), save
+exceptional conditions: five from the day of the information, which counts, to the eve («com uma
+antecedência mínima de cinco dias, úteis»).
+
+Source: Regulamento 350/2026 [anexo] art. 17 n.º 5 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 b) (vigor 1900-01-01), counted back. -/
 def avisoSuplementarOk (C : Cal) (aviso dia : Nat) (excecional : Bool) : Bool :=
-  excecional || decide (addC C.biz aviso 5 ≤ dia)
+  excecional || decide (addC C.biz (aviso - 1) 5 < dia)
+
+/-- For overtime on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let dia := Date.toDays ⟨2026, 3, 20⟩
+    avisoSuplementarOk pt (Date.toDays ⟨2026, 3, 15⟩) dia false = false ∧
+    avisoSuplementarOk pt (Date.toDays ⟨2026, 3, 13⟩) dia false = true := by decide +kernel
 
 /-- Source: Regulamento 350/2026 [anexo] art. 17 n.º 6 (vigor 1900-01-01). Overtime on the mandatory weekly rest
 day gives a paid compensatory rest day within the three following working days. -/

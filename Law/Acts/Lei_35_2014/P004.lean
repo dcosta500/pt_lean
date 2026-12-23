@@ -20,10 +20,12 @@ is rounded. Seniority in days; a year of seniority is 365 days.
 * Counting: artigo 3.º of the approving decree says "Os prazos previstos na LTFP contam-se nos termos do
   Código do Procedimento Administrativo". Periods in days therefore run in business days (CPA artigo 87.º c),
   `Law.Prazos.cpaEnd`), 48 hours are two days (87.º e)), and notice periods ("antecedência", "aviso prévio")
-  are counted the same way. `Law.Trabalho.LTFP.exoneracaoEffect` uses continuous days for artigo 305.º; we
-  do not use it. Periods in months or years end on the corresponding date (artigo 279.º c) CC), moved to the
-  next open day when an act must be done. The calendar `C` is an argument: a user can mark in `C.tol` the
-  days on which the service or the court is closed.
+  run in business days too. An "antecedência" counts back from the act (`comAntecedencia`). An
+  "aviso prévio" of n days runs from the notice, and the link ends with its last day
+  (`avisoPrevioCumprido`). `Law.Trabalho.LTFP.exoneracaoEffect` uses continuous days for artigo
+  305.º; we do not use it. Periods in months or years end on the corresponding date (artigo 279.º
+  c) CC), moved to the next open day when an act must be done. The calendar `C` is an argument: a
+  user can mark in `C.tol` the days on which the service or the court is closed.
 * Durations that are not a period for doing something (the 60 days of artigo 280.º n.º 4, the 90 days of a
   posting, the 30 days of mora) are plain numbers of days.
 * 226 n.º 3: the five days run from receipt of the appeal, and the second five from the authorization.
@@ -87,9 +89,29 @@ def emPrazo (C : Cal) (d : Date) (n : Nat) (x : Date) : Bool :=
 /-- Last day for an act to be done within one year of `d`, moved to the next open day. Day number. -/
 def fimAno (C : Cal) (d : Date) : Nat := roll C.opn (addMonths d 12).toDays
 
-/-- Notice given on `aviso` is at least `n` counted days before `alvo`. -/
+/-- Notice given on `aviso` is at least `n` counted days before `alvo`: there are `n` of them from
+the day of the notice, which counts, to the eve of `alvo`.
+
+Source: Lei 35/2014 [decreto] art. 3; DL 4/2015 [anexo] art. 87 b), c) (vigor 1900-01-01), counted
+back. -/
 def comAntecedencia (C : Cal) (aviso alvo : Date) (n : Nat) : Bool :=
-  decide (addC C.biz aviso.toDays n ≤ alvo.toDays)
+  decide (addC C.biz (aviso.toDays - 1) n < alvo.toDays)
+
+/-- One day ahead of Monday 16 March 2026 is Friday the 13th, not Sunday the 15th; one day ahead of
+Saturday the 14th is also Friday the 13th. -/
+example :
+    comAntecedencia Law.Prazos.pt ⟨2026, 3, 15⟩ ⟨2026, 3, 16⟩ 1 = false ∧
+    comAntecedencia Law.Prazos.pt ⟨2026, 3, 13⟩ ⟨2026, 3, 16⟩ 1 = true ∧
+    comAntecedencia Law.Prazos.pt ⟨2026, 3, 13⟩ ⟨2026, 3, 14⟩ 1 = true := by decide +kernel
+
+/-- An "aviso prévio" of `n` days given on `aviso` is respected when the link ends on `ultimoDia`.
+The period runs forward from the notice, whose day does not count, and `ultimoDia` is the last day
+of the link, so it may be the `n`-th day itself. The first day without the link would have to be
+later.
+
+Source: Lei 35/2014 [decreto] art. 3; DL 4/2015 [anexo] art. 87 b), c) (vigor 1900-01-01). -/
+def avisoPrevioCumprido (C : Cal) (aviso ultimoDia : Date) (n : Nat) : Bool :=
+  decide (addC C.biz aviso.toDays n ≤ ultimoDia.toDays)
 
 /-! ## Artigo 226.º: new evidence on appeal -/
 
@@ -263,9 +285,12 @@ def novaCedenciaPermitida (regressoDaMesma : Option Date) (inicio : Date) : Bool
 inductive ParteCedencia
   | cedente | cessionario | trabalhador
 
-/-- Source: Lei 35/2014 [anexo] art. 241 n.º 5 (vigor 1900-01-01). Any party, worker included, can end the agreement at any time with 30 days' notice. -/
+/-- Any party, worker included, can end the agreement at any time «com aviso prévio de 30 dias». The
+period runs from the notice, and `cessacao` is the last day of the agreement.
+
+Source: Lei 35/2014 [anexo] art. 241 n.º 5 (vigor 1900-01-01). -/
 def cessacaoCedenciaRegular (C : Cal) (_iniciativa : ParteCedencia) (aviso cessacao : Date) : Bool :=
-  comAntecedencia C aviso cessacao 30
+  avisoPrevioCumprido C aviso cessacao 30
 
 /-- Which rules on suspension for prolonged impediment apply. -/
 inductive RegimeSuspensao
@@ -424,7 +449,7 @@ theorem uteis_min (C : Cal) (s j q : Nat) : s + (j + 1) + 7 * q ≤ addC C.biz s
 /-- Because periods of the LTFP run in business days, the 90 days of 280 n.º 3 c) are at least 124 calendar days: a request made 123 days before the start can be refused. Holds for every calendar of holidays. -/
 theorem antecedencia_90_sao_124 (C : Cal) (p : PedidoLicenca) (decisao : Date)
     (h : p.inicio.toDays < p.requerimento.toDays + 124) : podeRecusar C p decisao = true := by
-  have hm := uteis_min C p.requerimento.toDays 4 17
+  have hm := uteis_min C (p.requerimento.toDays - 1) 4 17
   have : comAntecedencia C p.requerimento p.inicio 90 = false := by
     simp only [comAntecedencia, decide_eq_false_iff_not]
     have e : 4 + 1 + 5 * 17 = 90 := rfl
@@ -737,9 +762,13 @@ def avisoAos70 : Iniciativa → Nat
   | .empregador => 30
   | .trabalhador => 15
 
-/-- Source: Lei 35/2014 [anexo] art. 294-A n.º 4 b) e c) (vigor 2019-02-01). Regular end of the new vínculo: notice in time, and no compensation is due (second component, in cents). -/
+/-- Regular end of the new vínculo: notice in time, and no compensation is due (second component, in
+cents). The lapse and the denúncia «ficam sujeitas a aviso prévio de 30 ou 15 dias»: the period runs
+from the notice, and `cessacao` is the last day of the vínculo.
+
+Source: Lei 35/2014 [anexo] art. 294-A n.º 4 b) e c) (vigor 2019-02-01). -/
 def cessacaoAos70 (C : Cal) (i : Iniciativa) (aviso cessacao : Date) : Bool × Cents :=
-  (comAntecedencia C aviso cessacao (avisoAos70 i), 0)
+  (avisoPrevioCumprido C aviso cessacao (avisoAos70 i), 0)
 
 /-- Source: Lei 35/2014 [anexo] art. 294-A n.º 5 (vigor 2019-02-01). The regime may be extended to a retired person over 70 appointed in comissão de serviço to a management post, when Lei 2/2004 does not apply or allows the appointment without a competition. -/
 def podeEstenderADirigente (reformadoComMaisDe70 comissaoEmCargoDirigente aplicaLei2_2004 dispensaConcurso : Bool) : Bool :=
