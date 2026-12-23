@@ -26,10 +26,11 @@ import Law.Prazos.Counting
   day of the event is not counted (87 b)), and an end on a day on which the service is closed moves
   to the next working day (87 f)).
 * `fimPrazo` moves the end of what a service or organ files, sends or decides: the statutes and the
-  exit of decreto art. 2 n.ºs 6 and 8, the justification of 13 n.º 2 and 29 n.º 2, and the duties of
-  18 n.º 1. The six months of n.º 8 end on the same day of the sixth month.
-* Convening and holding a meeting (12, 22, 28) are not acts before a service, and the law fixes the
-  days on which the meeting may be held: those ends are not moved.
+  exit of decreto art. 2 n.ºs 6 and 8, the justification of 13 n.º 2 and 29 n.º 2, the duties of 18
+  n.º 1, and the five days to convene a session by edital and letter (12 n.º 2, 28 n.º 2). The six
+  months of n.º 8 end on the same day of the sixth month.
+* Holding a meeting (12 n.º 3, 22 n.º 2, 28 n.º 3) is not an act before a service, and the law fixes
+  the days on which it may be held: those ends are not moved.
 * "Com a antecedência de cinco dias" (9, 11, 21, 22, 25, 27) is `sent + 5 ≤ start`, in running days.
   It has no end to move, since it is counted back from the meeting.
 * Money is in cents; the RMMG is a parameter. "Superior a" a limit means strictly greater.
@@ -56,7 +57,8 @@ import Law.Prazos.Counting
 
 ## Other theorems
 * `freguesia_citizen_cliff`: 270 citizens suffice at 5000 electors, 650 are needed at 5001.
-* `extra_session_window` (arts. 12, 28): the session falls 3 – 15 days after the request.
+* `extra_session_window` (arts. 12, 28): the session falls from 3 days after the request to 10 days
+  after the end of the period to convene it.
 * `junta_extra_convocation_by_day3` (art. 22): to meet within 8 days with 5 days' notice the president must
   convene by day 3 after receipt.
 * `municipal_cap_binding_iff`: the 2500 cap of art. 28 n.º 1 c) binds iff electors > 50 000.
@@ -73,7 +75,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.Lei_75_2013.P019
 
 open Law
-open Law.Prazos (Cal addMonths roll roll_ge pt)
+open Law.Prazos (Cal D addMonths roll roll_ge pt)
 
 /-! ## Counting of periods -/
 
@@ -295,17 +297,27 @@ theorem freguesia_citizen_cliff :
     fregCitizenThreshold (assemblyMembers 5000) 5000 = 270 ∧
     fregCitizenThreshold (assemblyMembers 5001) 5001 = 650 := by decide
 
-/-- Source: Lei 75/2013 [anexo] art. 12 n.º 2 (vigor 1900-01-01). The president convenes within five days of the
-initiative or request; n.º 3: the session is held 3 to 10 days after the convocation. Days from the request. -/
-def extraScheduleOk (convDay sessionDay : Nat) : Bool :=
-  decide (convDay ≤ 5) && decide (convDay + 3 ≤ sessionDay) && decide (sessionDay ≤ convDay + 10)
+/-- Source: Lei 75/2013 [anexo] art. 12 n.º 2, art. 137 (vigor 1900-01-01). The president convenes
+within five days of the initiative or request (`requestDay`); n.º 3: the session is held 3 to 10
+days after the convocation. -/
+def extraScheduleOk (C : Cal) (requestDay convDay sessionDay : Nat) : Bool :=
+  decide (requestDay ≤ convDay) && decide (convDay ≤ fimPrazo C requestDay 5) &&
+    decide (convDay + 3 ≤ sessionDay) && decide (sessionDay ≤ convDay + 10)
 
 /-- Source: Lei 75/2013 [anexo] art. 12 n.º 4 (vigor 1900-01-01). If the president does not convene, the requesters
 may convene directly (same deadlines, publicised locally). -/
-def requestersMayConvene (presidentConvenedByDay5 : Bool) : Bool := !presidentConvenedByDay5
+def requestersMayConvene (presidentConvenedInTime : Bool) : Bool := !presidentConvenedInTime
 
-theorem extra_session_window (c s : Nat) (h : extraScheduleOk c s = true) : 3 ≤ s ∧ s ≤ 15 := by
-  simp [extraScheduleOk] at h; omega
+theorem extra_session_window (C : Cal) (r c s : Nat) (h : extraScheduleOk C r c s = true) :
+    r + 3 ≤ s ∧ s ≤ fimPrazo C r 5 + 10 := by
+  simp [extraScheduleOk] at h
+  omega
+
+/-- A request received on Monday 2 March 2026: the five days end on Saturday, the session may still
+be convened on Monday the 9th, and held on the 19th, 17 days after the request. -/
+theorem extra_session_after_17_days :
+    extraScheduleOk pt (D 2026 3 2) (D 2026 3 9) (D 2026 3 19) = true := by
+  decide +kernel
 
 /-! ## Art. 13 and 29: the mesa -/
 
@@ -423,8 +435,10 @@ def munExtraValid (members voters : Nat) : MunRequester → Bool
   | .members k => decide (3 * k ≥ members)
   | .citizens k => munCitizensSuffice voters k
 
-/-- Source: Lei 75/2013 [anexo] art. 28 n.º 2 – 3 (vigor 1900-01-01). Convene within 5 days; hold 3 – 10 days after. -/
-def munExtraScheduleOk (convDay sessionDay : Nat) : Bool := extraScheduleOk convDay sessionDay
+/-- Source: Lei 75/2013 [anexo] art. 28 n.º 2 – 3, art. 137 (vigor 1900-01-01). Convene within 5
+days; hold 3 – 10 days after. -/
+def munExtraScheduleOk (C : Cal) (requestDay convDay sessionDay : Nat) : Bool :=
+  extraScheduleOk C requestDay convDay sessionDay
 
 /-- The 2500 cap binds (fewer than 5 % suffice) exactly above 50 000 electors. -/
 theorem municipal_cap_binding_iff (v : Nat) :

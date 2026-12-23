@@ -31,7 +31,8 @@ import Law.Prazos.Counting
   period is suspended on Saturdays, Sundays and holidays (c)), 24 hours are one day (e)), and an end
   on a day on which the service is closed moves to the next working day (f)).
 * So "no prazo de k dias a contar de t" is `noPrazo C t k x`, with day numbers and a calendar `C`.
-  The 10 days before a selection method (13 n.º 8) are ten counted days between the two.
+  The 10 days before a selection method (13 n.º 8) run back from it: at least ten counted days in
+  `[notice, method)`, where the day of the notice may be one of them and the day of the method not.
 * 24 hours (21 n.º 5, 23 n.º 3) are the counted day after the event. For the 72 hours of 17 n.º 4,
   CPA 87 e) names only 24 and 48 hours; the two readings are in `Leitura72`. Both skip the days of
   c), because n.º 4 says «no prazo de 72 horas». In art. 17 times are hours: hour `t` is in the day
@@ -100,7 +101,8 @@ their number is used), 16 n.º 6, 10 – 12 (design, consultation, publication o
 namespace Law.Acts.Lei_2_2008.P013
 
 open Law
-open Law.Prazos (Cal Adequate addC addC_add addC_mono_s cpaEnd cpa_transfer_idle roll roll_ge)
+open Law.Prazos
+  (Cal Adequate D addC addC_add addC_mono_s cpaEnd cpa_transfer_idle pt roll roll_ge)
 
 theorem date_le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 theorem date_lt_iff (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
@@ -281,8 +283,19 @@ def oralJuryChangeOk (changed forceMajeure : Bool) (after : Jury) : Bool :=
   !changed || (forceMajeure && decide (1 ≤ after.judges) && decide (1 ≤ after.prosecutors))
 
 /-- Source: Lei 2/2008 [decreto] art. 13 n.º 8 and art. 116 (vigor 2025-01-31). The jury's
-composition is published at least 10 days before the selection method is applied. -/
-def juryNoticeOnTime (C : Cal) (notice method : Nat) : Prop := addC C.biz notice 10 ≤ method
+composition is published at least 10 days before the selection method is applied: the tenth counted
+day from the day of the notice, which may be the first, comes before the method. -/
+def juryNoticeOnTime (C : Cal) (notice method : Nat) : Prop :=
+  addC C.biz (notice - 1) 10 < method
+
+/-- For a method on Friday 13 March 2026, a notice on Friday 27 February is in time and one on
+Saturday the 28th is late; for Saturday 14 March, a notice on Monday the 2nd is in time. -/
+theorem jury_notice_examples :
+    juryNoticeOnTime pt (D 2026 2 27) (D 2026 3 13) ∧
+      ¬ juryNoticeOnTime pt (D 2026 2 28) (D 2026 3 13) ∧
+      juryNoticeOnTime pt (D 2026 3 2) (D 2026 3 14) := by
+  unfold juryNoticeOnTime
+  decide +kernel
 
 /-! ## Arts. 16 – 19: written and oral phases -/
 

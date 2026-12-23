@@ -24,7 +24,9 @@ import Law.Prazos.Counting
 * Notices of days (388 n.º 1 b), 396 n.º 1) are counted days between the two events, with no end to
   move. For the minimum distances in hours before a moment (398 n.º 6, 400 n.º 5, 404 n.º 1) the law
   does not say whether they are periods of 87 e) or real hours. Both readings are kept
-  (`LeituraAntecedencia`), and the theorems on the timetable of the strike hold in both.
+  (`LeituraAntecedencia`), and the theorems on the timetable of the strike hold in both. In counted
+  days they run back from the strike or the draw: one or two counted days are needed in
+  `[act, target)`, where the day of the act may be one of them and the day of the target may not.
 * Art. 404.º n.º 5: the 12 hours run hour by hour, on any day. Art. 402.º n.º 1 is the special rule:
   the arbitration may run «em qualquer dia do calendário».
 * The one month of 384 n.º 2 ends on the same day of the next month, and that end moves. The other
@@ -40,7 +42,8 @@ import Law.Prazos.Counting
 * Art. 389.º n.º 1: the 15 days may bound the summons or the start of the procedure. Both are kept (`Leitura389`).
 * Art. 395.º: "a maioria dos trabalhadores não esteja representada" has two readings (`Leitura395`).
 * "Terceiro dia posterior" (398) and "quarto dia posterior" (400) name days of the calendar after
-  the notice. They are not periods in days, so CPA 87 c) and f) do not apply to them.
+  the notice. They are read as not being periods in days, so CPA 87 c) and f) do not apply to them.
+  The alternative is a period of three days, counted by the CPA under art. 3 of the decreto.
 * Where the text does not say what starts a period (the draws by DGAEP in 381, 383, 388, 392; the month of
   384 n.º 2), the starting day is an argument.
 * Judgments ("elementos idênticos", "meios idóneos", necessity, proportionality, ...) are `Bool` inputs.
@@ -96,11 +99,24 @@ inductive LeituraAntecedencia
   | diasContados
   deriving DecidableEq, Repr
 
-/-- `ato` and `alvo` are hours; `dias` is 1 for 24 hours and 2 for 48. -/
+/-- `ato` and `alvo` are hours; `dias` is 1 for 24 hours and 2 for 48. In `diasContados`, the
+`dias`-th counted day from the day of the act, which may be the first, comes before the day of the
+target: there are at least `dias` counted days in `[ato / 24, alvo / 24)`. -/
 def comAntecedencia (C : Cal) (l : LeituraAntecedencia) (ato alvo dias : Nat) : Bool :=
   match l with
   | .horasSeguidas => decide (ato + 24 * dias ≤ alvo)
-  | .diasContados => decide (addC C.biz (ato / 24) dias ≤ alvo / 24)
+  | .diasContados => decide (addC C.biz (ato / 24 - 1) dias < alvo / 24)
+
+/-- Counted days back from a target at hour 0. For Monday 16 March 2026, an act on Sunday at 23h is
+late and one on Friday is in time; for Tuesday the 17th, 48 hours ask for the Friday before; for
+Saturday the 14th, 24 hours are met by an act on Friday at hour 0. -/
+theorem antecedencia_em_dias_contados :
+    comAntecedencia pt .diasContados (24 * D 2026 3 15 + 23) (24 * D 2026 3 16) 1 = false ∧
+    comAntecedencia pt .diasContados (24 * D 2026 3 13) (24 * D 2026 3 16) 1 = true ∧
+    comAntecedencia pt .diasContados (24 * D 2026 3 15 + 23) (24 * D 2026 3 17) 2 = false ∧
+    comAntecedencia pt .diasContados (24 * D 2026 3 13) (24 * D 2026 3 17) 2 = true ∧
+    comAntecedencia pt .diasContados (24 * D 2026 3 13) (24 * D 2026 3 14) 1 = true := by
+  decide +kernel
 
 /-- `a` happened and not later than `limite`. -/
 def emTempo (a : Option Nat) (limite : Nat) : Bool :=
@@ -704,7 +720,7 @@ theorem convocatoria_antes_do_fim_da_negociacao (C : Cal) (l : LeituraAntecedenc
     (h1 : convocatoriaSorteioRegular C l notificacao sorteio = true)
     (h2 : sorteio ≤ ultimaHora (diaConstituicaoColegio aviso)) :
     quemDefine .minimos false none aviso (notificacao / 24) = .negociacao := by
-  have h3 := addC_ge C.biz (notificacao / 24) 1
+  have h3 := addC_ge C.biz (notificacao / 24 - 1) 1
   simp only [ultimaHora, diaConstituicaoColegio] at h2
   have h4 : notificacao / 24 ≤ aviso + 3 := by
     cases l <;> simp [convocatoriaSorteioRegular, comAntecedencia] at h1 <;> omega
@@ -770,15 +786,16 @@ theorem janela_da_decisao (C : Cal) (l : LeituraAntecedencia) (aviso inicio n : 
     (hi : primeiroDiaDeGreve C true aviso ≤ inicio)
     (hn : n ≤ ultimaHora (diaConstituicaoColegio aviso + 6)) :
     decisaoNotificadaEmTempo C l n (24 * inicio) = true := by
-  have h1 := addC_sub C.biz bizW (fun z h => biz_sub_bizW C z h) aviso 8
-  have h2 := (bizW_bounds aviso 8 (by decide)).1
-  have h3 := addC_add C.biz aviso 8 2
+  have h1 := addC_sub C.biz bizW (fun z h => biz_sub_bizW C z h) aviso 7
+  have h2 := (bizW_bounds aviso 7 (by decide)).1
+  have h3 := addC_add C.biz aviso 7 2
   simp only [primeiroDiaDeGreve, diasDeAviso, ↓reduceIte] at hi
   simp only [ultimaHora, diaConstituicaoColegio] at hn
-  have h4 : n / 24 ≤ addC C.biz aviso 8 := by omega
+  have h4 : n / 24 - 1 ≤ addC C.biz aviso 7 := by omega
   have h5 := addC_mono_s C.biz h4 2
-  have h6 := addC_ge C.biz (n / 24) 2
-  have h7 : addC C.biz aviso 10 = addC C.biz (addC C.biz aviso 8) 2 := h3
+  have h6 := addC_ge C.biz (n / 24 - 1) 2
+  have h7 : addC C.biz aviso 9 = addC C.biz (addC C.biz aviso 7) 2 := h3
+  have h8 : addC C.biz aviso 9 < addC C.biz aviso 10 := addC_lt C.biz aviso 9
   cases l <;> simp only [decisaoNotificadaEmTempo, comAntecedencia, decide_eq_true_eq] <;> omega
 
 /-- A clarification may be asked for 12 hours and, under DL 259/2009, art. 27.º, must be answered in
@@ -789,12 +806,13 @@ theorem esclarecimento_em_tempo (C : Cal) (l : LeituraAntecedencia)
     (h1 : decisaoNotificadaEmTempo C l notificacao inicioGreve = true)
     (h2 : resposta ≤ notificacao + 12 + 12) :
     quemDesigna C l (some resposta) inicioGreve = .representantesDosTrabalhadores := by
-  have h3 : resposta / 24 ≤ addC C.biz (notificacao / 24) 1 := by
-    have := addC_ge C.biz (notificacao / 24) 1
+  have h3 : resposta / 24 - 1 ≤ addC C.biz (notificacao / 24 - 1) 1 := by
+    have := addC_ge C.biz (notificacao / 24 - 1) 1
     omega
   have h4 := addC_mono_s C.biz h3 1
-  have h5 : addC C.biz (notificacao / 24) 2 = addC C.biz (addC C.biz (notificacao / 24) 1) 1 :=
-    addC_add C.biz (notificacao / 24) 1 1
+  have h5 : addC C.biz (notificacao / 24 - 1) 2 =
+      addC C.biz (addC C.biz (notificacao / 24 - 1) 1) 1 :=
+    addC_add C.biz (notificacao / 24 - 1) 1 1
   refine if_pos ?_
   cases l <;> simp only [decisaoNotificadaEmTempo, comAntecedencia, decide_eq_true_eq] at h1 ⊢ <;>
     omega
