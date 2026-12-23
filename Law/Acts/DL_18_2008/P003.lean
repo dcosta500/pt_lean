@@ -45,9 +45,10 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
   "se for o caso" in the text, but are read as due only when some document may be in a foreign language. 164 n.º 1 j) and l) presuppose that minimum requirements exist
   (alínea h) says "se aplicável").
 * 138 and 177 n.º 1: "no dia imediato" is the next calendar day, since it names a day and not a period.
-* 143 n.º 1 wants two days elapsed ("decorridos"), so the auction opens after the second day. 214 n.º 1 and 191
-  n.º 2 a) want an "antecedência" of n days, so the event may fall on the n-th day; both are counted under
-  article 470 n.º 1.
+* 143 n.º 1 wants two days elapsed ("decorridos"), so the auction opens after the second day. 214
+  n.º 1 and 191 n.º 2 a) want an «antecedência mínima» of n days, which is counted back from the
+  act: there are at least n working days (article 470 n.º 1) from the day of the notice, which
+  counts, to the eve of the act. The maximum of 12 months of 191 n.º 2 a) runs by date.
 * 155: "de uso corrente" qualifies goods and services alike, not works.
 * 158: "desde que o prazo decorra integralmente em dias úteis" is read literally, for the whole period that is fixed
   (`prazoUrgenteOK`). The softer reading, in which only working-day hours count, is `prazoUrgenteBrando`.
@@ -810,12 +811,22 @@ structure PreInformacao where
   contemplaPrestacoes : Bool  -- it covers the performances of the contract
   informacaoCompleta : Bool   -- it had all the information of annex V, part B, section I, then available
 
-/-- Source: DL 18/2008 [anexo] art. 191 n.º 2 a), b) (vigor 2021-06-20). The prior notice shortens the tender period: it covers the
-contract, was complete, and was sent at least 35 days and at most 12 months before the tender notice was sent. -/
+/-- The prior notice shortens the tender period: it covers the contract, was complete, and was sent
+at least 35 working days, counted back from the day the tender notice was sent, and at most 12
+months before it.
+
+Source: DL 18/2008 [anexo] arts. 191 n.º 2 a), b) (vigor 2021-06-20) and 470 n.º 1; DL 4/2015
+[anexo] art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def preInformacaoReduz (C : Cal) (p : PreInformacao) (envioAnuncio : Date) : Bool :=
   p.contemplaPrestacoes && p.informacaoCompleta &&
-    decide (fimUtil C p.envio.toDays 35 ≤ envioAnuncio.toDays) &&
+    decide (addC C.biz (p.envio.toDays - 1) 35 < envioAnuncio.toDays) &&
     decide (envioAnuncio ≤ Law.Prazos.addMonths p.envio 12)
+
+/-- For a tender notice sent on Friday 20 March 2026, a prior notice sent on Sunday 1 February is
+too late and one sent on Friday 30 January is in time. -/
+example :
+    let enviada := fun dia : Date => preInformacaoReduz pt ⟨dia, true, true⟩ ⟨2026, 3, 20⟩
+    enviada ⟨2026, 2, 1⟩ = false ∧ enviada ⟨2026, 1, 30⟩ = true := by decide +kernel
 
 /-- Source: DL 18/2008 [anexo] art. 191 n.º 1, n.º 2, n.º 3, n.º 4, n.º 5 (vigor 2021-06-20). Shortest tender period (days from sending
 the invitation) with EU notice: 25; 10 with a qualifying prior notice, in the special sectors, or in duly reasoned
@@ -871,11 +882,21 @@ the sending of the notice to the EU Publications Office or, with a periodic noti
 def fechoCandidaturasOK198 (anuncioPeriodico eletronico : Bool) (envioAnuncio envioConvite fecho : Dia) : Bool :=
   decide ((if anuncioPeriodico then envioConvite else envioAnuncio) + minCandidaturas198 anuncioPeriodico eletronico ≤ fecho)
 
-/-- Source: DL 18/2008 [anexo] art. 214 n.º 1 (vigor 1900-01-01). Notice of the first dialogue session is in order: date, time and
-place, to every qualified candidate whose solution was admitted, at least three days ahead. The jury schedules the other
-sessions freely. -/
+/-- Notice of the first dialogue session is in order: date, time and place, to every qualified
+candidate whose solution was admitted, at least three working days ahead, counted back from the
+session. The jury schedules the other sessions freely.
+
+Source: DL 18/2008 [anexo] arts. 214 n.º 1 (vigor 1900-01-01) and 470 n.º 1; DL 4/2015 [anexo]
+art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def primeiraSessaoOK214 (C : Cal) (notificacao sessao : Dia) (dataHoraLocal aTodosAdmitidos : Bool) : Bool :=
-  dataHoraLocal && aTodosAdmitidos && decide (fimUtil C notificacao 3 ≤ sessao)
+  dataHoraLocal && aTodosAdmitidos && decide (addC C.biz (notificacao - 1) 3 < sessao)
+
+/-- For a session on Wednesday 18 March 2026, a notice on Sunday the 15th is too late and one on
+Friday the 13th is in time. -/
+example :
+    let notificada := fun dia : Date =>
+      primeiraSessaoOK214 pt dia.toDays (Date.toDays ⟨2026, 3, 18⟩) true true
+    notificada ⟨2026, 3, 15⟩ = false ∧ notificada ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Who appears for a candidate at a dialogue session. -/
 inductive Representante | legal | comumDoAgrupamento | tecnico
