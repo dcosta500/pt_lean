@@ -118,8 +118,6 @@ theorem ccR2_not_mono : ccEndR2 pt (D 2026 12 15) 11 < ccEndR2 pt (D 2026 12 15)
     ofDays (ccEndR2 pt (D 2026 12 15) 11) = ⟨2026, 12, 26⟩ ∧
     ofDays (ccEnd pt (D 2026 12 15) 10) = ⟨2026, 12, 26⟩ := by decide +kernel
 
-def starts2027 : List Nat := yearDays 2027
-
 /-- Worst-case divergence for the same nominal "10 dias" over every start day of 2027:
 CPA ends 2–8 days after CC; CPC ends 0–49 days after CC; CPC ends between 8 days *before* and
 45 days *after* CPA — neither of CPA/CPC dominates. -/

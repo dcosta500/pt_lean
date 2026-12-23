@@ -651,11 +651,13 @@ theorem dil_readings (w : Where) (u e : Bool) :
 
 theorem dil_max_gap : dilA .foraEuropa true false = 60 ∧ dilB .foraEuropa true false = 30 := by decide
 
-/-! ## Days of a year (used in `Law/Prazos/Calendario.lean`) -/
+/-! ## Days of a year -/
 
 /-- Day number of a date (abbreviation for statements). -/
 def D (y m d : Nat) : Nat := toDays ⟨y, m, d⟩
 
 def yearDays (y : Nat) : List Nat := (List.range (D (y+1) 1 1 - D y 1 1)).map (D y 1 1 + ·)
+
+def starts2027 : List Nat := yearDays 2027
 
 end Law.Prazos
