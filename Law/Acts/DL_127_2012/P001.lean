@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 127/2012 (execução da LCPA): pagamentos em atraso, fundos disponíveis, compromissos
@@ -13,29 +14,51 @@ import Law.Common
 * Art. 4: the 30/60-day terms are those fixed by art. 5 n.os 1 to 3 of DL 62/2013, which is not in this batch; the
   applicable term is therefore an input (`term`). "Para além" is read as strictly more than `term` days.
 * Art. 5: every component is an input already net of what has been committed or spent ("desde que não tenham sido
-  comprometidos ou gastos"). The limit communicated by the Entidade Orçamental (n.º 4) is an optional cap on each of
-  alíneas a), b), d) of n.º 1. The year-irrelevance of n.º 5 changes nothing in the sum and is only recorded.
+  comprometidos ou gastos"). The year-irrelevance of n.º 5 changes nothing in the sum and is only
+  recorded.
+* Art. 5 n.º 4: "o limite máximo a considerar", in the singular, is read as one optional cap on the
+  sum of alíneas a), b) and d) of n.º 1. In the other reading each alínea has its own limit, which
+  would take three values.
 * Art. 5 n.º 2: the condition on QREN transfers is read as: the payment requests were submitted on the platforms and
   the six-month correction rate was below 10 %. "Últimos seis meses" is an input fact (`correctionRate6m`).
 * Art. 7: "5.º dia útil" is an input (business-day index within the month). n.º 3 nullity is the negation of the
-  three cumulative conditions. n.os 4 to 6 (registers, verifying bodies, communication) are organisational and are not encoded.
-* Art. 9: business days (n.º 1) and days (n.º 2) elapsed since the expense are inputs; when both n.os apply the
+  three cumulative conditions. It is stated "sem prejuízo [...] do disposto nos artigos 9.º e 10.º"
+  (urgent expenses and petty cash), and a court may heal the nullity of a missing commitment number
+  (LCPA art. 5 n.º 4: "pode ser sanada por decisão judicial"); `commitmentNull` covers neither. n.os
+  4 to 6 (registers, verifying bodies, communication) are organisational and are not encoded.
+* Art. 9: the business days (n.º 1) elapsed since the expense are an input; when both n.os apply the
   statute does not say which governs, so two predicates are given and not combined.
+* Art. 9 n.º 2: "10 dias" says neither "úteis", as n.º 1 does, nor "seguidos", as art. 23 n.º 1
+  does. Both readings are given (`Contagem`): consecutive days, with an end on a Sunday or holiday
+  moved to the next open day (Código Civil art. 279 b) and e)), or business days (CPA art. 87 c)). A
+  commitment assumed before the expense is in time.
+* Art. 17 n.º 4: the 30 days run from the entry into force and not in a procedure, so they are
+  counted by the Código Civil (art. 279). The text sets only an end: earlier information is in time.
+* Art. 18 n.os 2 and 3: the plan runs between two dates, and the five and ten years end on the
+  corresponding day (Código Civil art. 279 c)). They are lengths of a plan, so their end does not
+  move to an open day.
 * Art. 22 n.º 4: "perfaçam um montante igual ou superior a 500 €" is read as the monthly fine itself (the amount
   computed under n.º 3) reaching 500 €, not an accumulation over months.
-* Art. 23: the start of the 45 days is not stated; it is read as the entry into force (input).
+* Art. 23: the start of the 45 days is not stated; it is read as the entry into force (input). They
+  are the length of the transitional period, so their end does not move to an open day.
+* Art. 23 n.º 4: "até ao início dos pagamentos previstos" is read as the last date of the
+  commitments covered, as "até à data da entrada em vigor" is in n.º 3.
 
 ## Findings
 None.
 
 ## Left out
-Art. 3 (definitions of the persons concerned) is in the triage file. Art. 5 n.º 4 (who communicates), art. 7 n.os 4 to 6,
-art. 17 n.º 3 (individual internal registers are kept regardless; not a decidable condition), art. 22 n.os 5 and 6 (competence and destination of fines) and art. 23 n.os 2, 5 are organisational.
+Art. 3 (definitions of the persons concerned) is in the triage file. Art. 5 n.º 4 (who
+communicates), art. 7 n.os 4 to 6, art. 17 n.º 3 (individual internal registers are kept regardless;
+not a decidable condition), art. 18 n.º 1 (who draws up the plan and what it lists), art. 22 n.os 5
+and 6 (competence and destination of fines) and art. 23 n.os 2, 5 are organisational. Art. 5 n.º 5
+(the financial year is irrelevant) has no effect on the sum.
 -/
 
 namespace Law.Acts.DL_127_2012.P001
 
 open Law
+open Law.Prazos (Cal pt ccEnd cpaEnd addMonths)
 
 /-- `omega` after unfolding the `Cents`/`Rate` abbreviations, which it does not see through. -/
 local macro "omega'" : tactic => `(tactic| (first | omega | (simp only [Cents, Rate] at *; omega) | (simp only [Cents, Rate] at *)))
@@ -110,7 +133,7 @@ structure Funds where
   overdueReceiptsInPlan : Cents
   /-- n.º 3 c): revenue from financial assets and other financial liabilities. -/
   financialAssetsRevenue : Cents
-  /-- n.º 4: ceiling communicated by the Entidade Orçamental for a), b) and d), if any. -/
+  /-- n.º 4: limit communicated by the Entidade Orçamental for a), b) and d) together, if any. -/
   ceiling : Option Cents
 
 /-- Source: DL 127/2012 [corpo] art. 5 n.º 2 (vigor 2026-09-10). QREN transfers count only for requests submitted on the platforms when the beneficiary's six-month correction rate is not 10 % or more. -/
@@ -119,22 +142,26 @@ def qrenCounts (f : Funds) : Prop :=
 
 instance (f : Funds) : Decidable (qrenCounts f) := by unfold qrenCounts; infer_instance
 
-/-- Source: DL 127/2012 [corpo] art. 5 n.º 4 (vigor 2026-09-10). Apply the communicated ceiling to an item of alíneas a), b), d) of n.º 1. -/
-def capped (f : Funds) (x : Cents) : Cents :=
+/-- Source: DL 127/2012 [corpo] art. 5 n.º 4 (vigor 2026-09-10). The amounts of alíneas a), b) and
+d) of n.º 1 together, up to the limit communicated by the Entidade Orçamental, if any. -/
+def limitedFunds (f : Funds) : Cents :=
+  let total := f.dotacao + f.transfersOE + f.ownRevenueForecast
   match f.ceiling with
-  | none => x
-  | some c => if x ≤ c then x else c
+  | none => total
+  | some c => if total ≤ c then total else c
 
-/-- Source: DL 127/2012 [corpo] art. 5 n.os 1 and 3 (vigor 2026-09-10). Total fundos disponíveis: n.º 1 a) to g) plus n.º 3 a) to c), with the n.º 2 condition on f) and the n.º 4 ceiling on a), b), d) (each item capped). -/
+/-- Source: DL 127/2012 [corpo] art. 5 n.os 1 and 3 (vigor 2026-09-10). Total fundos disponíveis:
+n.º 1 a) to g) plus n.º 3 a) to c), with the n.º 2 condition on f) and the n.º 4 limit on a), b) and
+d). -/
 def fundosDisponiveis (f : Funds) : Cents :=
-  capped f f.dotacao + capped f f.transfersOE + f.ownRevenueCollected + capped f f.ownRevenueForecast
+  limitedFunds f + f.ownRevenueCollected
   + f.loans + (if qrenCounts f then f.qrenTransfers else 0) + f.otherAuthorised
   + f.carriedOverAuthorised + f.overdueReceiptsInPlan + f.financialAssetsRevenue
 
 /-- The QREN item adds nothing when the six-month correction rate is 10 % or more. -/
 theorem qren_excluded_at_ten_percent (f : Funds) (h : 10000 ≤ f.correctionRate6m) :
-    fundosDisponiveis f = capped f f.dotacao + capped f f.transfersOE + f.ownRevenueCollected
-      + capped f f.ownRevenueForecast + f.loans + f.otherAuthorised
+    fundosDisponiveis f = limitedFunds f + f.ownRevenueCollected
+      + f.loans + f.otherAuthorised
       + f.carriedOverAuthorised + f.overdueReceiptsInPlan + f.financialAssetsRevenue := by
   have hn : ¬ qrenCounts f := by
     unfold qrenCounts
@@ -146,12 +173,27 @@ theorem qren_excluded_at_ten_percent (f : Funds) (h : 10000 ≤ f.correctionRate
   rw [if_neg hn]
   omega'
 
-/-- A communicated ceiling never raises an item of alíneas a), b), d). -/
-theorem capped_le (f : Funds) (x : Cents) : capped f x ≤ x := by
-  unfold capped
+/-- A communicated limit never raises the total of alíneas a), b) and d). -/
+theorem limitedFunds_le (f : Funds) :
+    limitedFunds f ≤ f.dotacao + f.transfersOE + f.ownRevenueForecast := by
+  unfold limitedFunds
   cases f.ceiling with
-  | none => exact Int.le_refl x
+  | none => exact Int.le_refl _
   | some c => dsimp only; split <;> omega'
+
+/-- The three alíneas together never pass the limit communicated. -/
+theorem limitedFunds_le_ceiling (f : Funds) (c : Cents) (h : f.ceiling = some c) :
+    limitedFunds f ≤ c := by
+  unfold limitedFunds
+  rw [h]
+  dsimp only
+  split <;> omega'
+
+/-- With a limit of 100 € and 100 € in each of the three alíneas, they count 100 €, not 300 €. -/
+example (f : Funds) (ha : f.dotacao = 10000) (hb : f.transfersOE = 10000)
+    (hd : f.ownRevenueForecast = 10000) (hc : f.ceiling = some 10000) :
+    limitedFunds f = 10000 := by
+  simp [limitedFunds, ha, hb, hd, hc]
 
 /-! ### Art. 7: assunção de compromissos -/
 
@@ -180,7 +222,9 @@ def mayAssume (k : CommitmentChecks) : Prop :=
 
 instance (k : CommitmentChecks) : Decidable (mayAssume k) := by unfold mayAssume; infer_instance
 
-/-- Source: DL 127/2012 [corpo] art. 7 n.º 3 (vigor 2026-09-10). A commitment assumed without all conditions is null ("sob pena da respetiva nulidade"). -/
+/-- Source: DL 127/2012 [corpo] art. 7 n.º 3 (vigor 2026-09-10). A commitment assumed without all
+conditions is null ("sob pena da respetiva nulidade"), outside arts. 9 and 10 and before any court
+decision that heals it. -/
 def commitmentNull (assumed : Bool) (k : CommitmentChecks) : Prop := assumed = true ∧ ¬ mayAssume k
 
 instance (a : Bool) (k : CommitmentChecks) : Decidable (commitmentNull a k) := by
@@ -203,12 +247,38 @@ def urgentSmallOk (justified : Bool) (monthlyTotal : Cents) (businessDaysAfterEx
 instance (j : Bool) (t : Cents) (d : Nat) : Decidable (urgentSmallOk j t d) := by
   unfold urgentSmallOk; infer_instance
 
-/-- Source: DL 127/2012 [corpo] art. 9 n.º 2 (vigor 2015-06-03). Exceptional public interest or preservation of human life: commitment within 10 days after the expense. -/
-def urgentExceptionalOk (exceptionalCase : Bool) (daysAfterExpense : Nat) : Prop :=
-  exceptionalCase = true ∧ daysAfterExpense ≤ 10
+/-- The two ways to count days when the article does not say which. -/
+inductive Contagem where
+  /-- consecutive days (Código Civil art. 279) -/
+  | civil
+  /-- business days (CPA art. 87) -/
+  | administrativa
 
-instance (e : Bool) (d : Nat) : Decidable (urgentExceptionalOk e d) := by
+/-- Source: DL 127/2012 [corpo] art. 9 n.º 2 (vigor 2015-06-03); DL 47344/1966 [anexo] art. 279 b)
+and e) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 c) and f) (vigor 1900-01-01). Last day to
+assume the commitment: 10 days after the expense, in each count. -/
+def urgentExceptionalEnd (C : Cal) : Contagem → Date → Nat
+  | .civil, expense => ccEnd C expense.toDays 10
+  | .administrativa, expense => cpaEnd C false expense.toDays 10
+
+/-- Source: DL 127/2012 [corpo] art. 9 n.º 2 (vigor 2015-06-03). Exceptional public interest or
+preservation of human life: commitment up to 10 days after the expense. -/
+def urgentExceptionalOk (C : Cal) (r : Contagem) (exceptionalCase : Bool)
+    (expense commitment : Date) : Prop :=
+  exceptionalCase = true ∧ commitment.toDays ≤ urgentExceptionalEnd C r expense
+
+instance (C : Cal) (r : Contagem) (e : Bool) (x c : Date) :
+    Decidable (urgentExceptionalOk C r e x c) := by
   unfold urgentExceptionalOk; infer_instance
+
+/-- Expense on Thursday 2026-03-05: the 10th day is Sunday 15, so Monday 16 is in time in both
+counts. Tuesday 17 is in time only in business days, which end on Thursday 19. -/
+theorem urgent_exceptional_readings :
+    urgentExceptionalOk pt .civil true ⟨2026, 3, 5⟩ ⟨2026, 3, 16⟩ ∧
+    ¬ urgentExceptionalOk pt .civil true ⟨2026, 3, 5⟩ ⟨2026, 3, 17⟩ ∧
+    urgentExceptionalOk pt .administrativa true ⟨2026, 3, 5⟩ ⟨2026, 3, 19⟩ ∧
+    ¬ urgentExceptionalOk pt .administrativa true ⟨2026, 3, 5⟩ ⟨2026, 3, 20⟩ := by
+  decide +kernel
 
 /-- The 10 000 € ceiling is inclusive: exactly 10 000 € qualifies, one cent more does not. -/
 theorem urgent_ceiling_boundary :
@@ -234,9 +304,22 @@ def mayAggregate (a : Arrear) : Prop :=
 
 instance (a : Arrear) : Decidable (mayAggregate a) := by unfold mayAggregate; infer_instance
 
-/-- Source: DL 127/2012 [corpo] art. 17 n.º 4 (vigor 1900-01-01). The AT informs local authorities within 30 days after entry into force. -/
-def atInformedInTime (entryInForce informed : Date) : Prop :=
-  entryInForce ≤ informed ∧ informed ≤ entryInForce.addDays 30
+/-- Source: DL 127/2012 [corpo] art. 17 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+and e) (vigor 1900-01-01). The AT informs local authorities up to 30 days after the entry into
+force. -/
+def atInformedInTime (C : Cal) (entryInForce informed : Date) : Prop :=
+  informed.toDays ≤ ccEnd C entryInForce.toDays 30
+
+instance (C : Cal) (e i : Date) : Decidable (atInformedInTime C e i) := by
+  unfold atInformedInTime; infer_instance
+
+/-- In force since 2012-06-22 (art. 24): the 30th day is Sunday 2012-07-22, so the information is in
+time up to Monday 23, and also when given on the day of publication. -/
+theorem at_information_boundary :
+    atInformedInTime pt ⟨2012, 6, 22⟩ ⟨2012, 6, 21⟩ ∧
+    atInformedInTime pt ⟨2012, 6, 22⟩ ⟨2012, 7, 23⟩ ∧
+    ¬ atInformedInTime pt ⟨2012, 6, 22⟩ ⟨2012, 7, 24⟩ := by
+  decide +kernel
 
 /-- Aggregation of an item between art. 2 entities is excluded even for a natural-person counterparty or small value. -/
 theorem no_aggregate_between_entities (a : Arrear) (h : a.betweenArt2Entities = true) :
@@ -245,22 +328,39 @@ theorem no_aggregate_between_entities (a : Arrear) (h : a.betweenArt2Entities = 
 
 /-! ### Art. 18: plano de liquidação -/
 
-/-- Source: DL 127/2012 [corpo] art. 18 n.os 2 and 3 (vigor 1900-01-01). Plan term in years: at most 5; up to 10 if 50 % of the debt is paid within 5 years and the entity has demonstrated that 5 years leads to breach of the LCPA. `paidWithin5` and `debt` in cents. -/
-def planTermOk (years : Nat) (debt paidWithin5 : Cents) (demonstrated : Bool) : Prop :=
-  years ≤ 5 ∨ (years ≤ 10 ∧ 2 * paidWithin5 ≥ debt ∧ demonstrated = true)
+/-- Source: DL 127/2012 [corpo] art. 18 n.os 2 and 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01). The plan runs at most 5 years; up to 10 if 50 % of the debt is paid
+within 5 years and the entity has demonstrated that 5 years leads to breach of the LCPA. -/
+def planTermOk (planStart planEnd : Date) (debt paidWithin5 : Cents) (demonstrated : Bool) : Prop :=
+  planEnd ≤ addMonths planStart 60 ∨
+    (planEnd ≤ addMonths planStart 120 ∧ 2 * paidWithin5 ≥ debt ∧ demonstrated = true)
 
-instance (y : Nat) (d p : Cents) (b : Bool) : Decidable (planTermOk y d p b) := by
+instance (s e : Date) (d p : Cents) (b : Bool) : Decidable (planTermOk s e d p b) := by
   unfold planTermOk; infer_instance
 
 /-- A term over 5 years is only allowed with the demonstration and half the debt paid within 5 years. -/
-theorem long_plan_needs_conditions (y : Nat) (d p : Cents) (b : Bool) (hy : 5 < y)
-    (h : planTermOk y d p b) : y ≤ 10 ∧ 2 * p ≥ d ∧ b = true := by
+theorem long_plan_needs_conditions (s e : Date) (d p : Cents) (b : Bool)
+    (he : addMonths s 60 < e) (h : planTermOk s e d p b) :
+    e ≤ addMonths s 120 ∧ 2 * p ≥ d ∧ b = true := by
   unfold planTermOk at h
   rcases h with h | h
-  · omega'
+  · exact absurd h (Nat.not_le.mpr he)
   · exact h
 
+/-- A plan of five years and six months needs the conditions of n.º 3. -/
+example :
+    planTermOk ⟨2013, 1, 1⟩ ⟨2018, 1, 1⟩ 100 0 false ∧
+    ¬ planTermOk ⟨2013, 1, 1⟩ ⟨2018, 7, 1⟩ 100 0 false ∧
+    planTermOk ⟨2013, 1, 1⟩ ⟨2018, 7, 1⟩ 100 50 true := by
+  decide
+
 /-! ### Art. 22: multa mensal progressiva -/
+
+/-- Source: DL 127/2012 [corpo] art. 22 n.º 1 (vigor 2015-06-03). Joining an assistance programme
+suspends art. 8 of the LCPA for the entity until the financing meant to reduce the arrears is all
+used. -/
+def art8Suspended (inProgramme financingFullyUsed : Bool) : Prop :=
+  inProgramme = true ∧ financingFullyUsed = false
 
 /-- Source: DL 127/2012 [corpo] art. 22 n.º 3 (vigor 2015-06-03). Fine rate (milli-percent) for the `n`-th month (n ≥ 1) in which the increase persists: 1 % in the 1st month, plus 0,5 % each following month, capped at 3 %. -/
 def fineRate (n : Nat) : Rate := if 1000 + 500 * ((n : Int) - 1) ≤ 3000 then 1000 + 500 * ((n : Int) - 1) else 3000
@@ -283,19 +383,78 @@ theorem fineRate_fourth : fineRate 4 = 2500 := by decide
 theorem fineRate_mono (m n : Nat) (h : m ≤ n) : fineRate m ≤ fineRate n := by
   unfold fineRate; split <;> omega'
 
-/-- Under the monthly-fine reading, an increase of 49 999 € in month 1 (1 %) yields a fine below 500 € and none is applied, while the same increase in month 5 (3 %) is fined. -/
+/-- Under the monthly-fine reading, an increase of 40 000 € in month 1 (1 %) yields a fine of 400 €,
+below 500 €, and none is applied, while the same increase in month 5 (3 %) is fined. -/
 theorem minimum_threshold_depends_on_month :
     monthlyFine 1 4000000 = 0 ∧ monthlyFine 5 4000000 ≠ 0 := by decide
 
 /-! ### Art. 23: norma transitória -/
 
-/-- Source: DL 127/2012 [corpo] art. 23 n.º 1 (vigor 2015-06-03). Entities have 45 consecutive days (from the entry into force, an input) to adapt or acquire IT systems. -/
-def inTransitionalPeriod (entryInForce today : Date) : Prop :=
-  entryInForce ≤ today ∧ today ≤ entryInForce.addDays 45
+/-- Source: DL 127/2012 [corpo] art. 23 n.º 1 (vigor 2015-06-03). Consecutive days to adapt or
+acquire IT systems: 45, or those of the despacho that extends them (`extendedTo`), which only the
+external peripheral services of the Ministério dos Negócios Estrangeiros may have. -/
+def transitionalDays (externalServiceMNE : Bool) (extendedTo : Option Nat) : Nat :=
+  if externalServiceMNE then max 45 (extendedTo.getD 45) else 45
 
-/-- Source: DL 127/2012 [corpo] art. 23 n.os 3 and 4 (vigor 2015-06-03). Culpa is presumed excluded for art. 11 LCPA purposes for commitments assumed up to the entry into force in disconformity with the procedural rules; also for entities in an assistance programme (PAEL or SNS debt programme) contracted by 30 September 2012. -/
-def culpaPresumedExcluded (commitmentDate entryInForce : Date) (inProgramme : Bool) (contracted : Date) : Prop :=
-  commitmentDate ≤ entryInForce ∨ (inProgramme = true ∧ contracted ≤ ⟨2012, 9, 30⟩)
+/-- Source: DL 127/2012 [corpo] art. 23 n.º 1 (vigor 2015-06-03). `today` is in the transitional
+period, counted from the entry into force (an input). -/
+def inTransitionalPeriod (entryInForce today : Date) (externalServiceMNE : Bool)
+    (extendedTo : Option Nat) : Prop :=
+  entryInForce ≤ today ∧
+    today ≤ entryInForce.addDays (transitionalDays externalServiceMNE extendedTo)
+
+instance (e t : Date) (m : Bool) (x : Option Nat) : Decidable (inTransitionalPeriod e t m x) := by
+  unfold inTransitionalPeriod; infer_instance
+
+/-- With a despacho for 90 days, the 60th day (2012-08-21) is in the period for a service of the MNE
+abroad, and not for another entity. -/
+theorem extension_only_for_mne :
+    inTransitionalPeriod ⟨2012, 6, 22⟩ ⟨2012, 8, 21⟩ true (some 90) ∧
+    ¬ inTransitionalPeriod ⟨2012, 6, 22⟩ ⟨2012, 8, 21⟩ true none ∧
+    ¬ inTransitionalPeriod ⟨2012, 6, 22⟩ ⟨2012, 8, 21⟩ false (some 90) := by
+  decide
+
+/-- An assistance programme of art. 23 n.º 4: the PAEL or the extraordinary programme for the debts
+to the SNS. -/
+structure AssistanceProgramme where
+  /-- date of the contract by which the entity joined -/
+  contracted : Date
+  /-- start of the payments of the programme; `none` if they have not started -/
+  paymentsStart : Option Date
+
+/-- Source: DL 127/2012 [corpo] art. 23 n.º 4 (vigor 2015-06-03). The programme was contracted by 30
+September 2012 and the commitment was assumed up to the start of its payments. -/
+def coveredByProgramme (commitmentDate : Date) (p : AssistanceProgramme) : Prop :=
+  p.contracted ≤ ⟨2012, 9, 30⟩ ∧ ∀ s, p.paymentsStart = some s → commitmentDate ≤ s
+
+/-- Source: DL 127/2012 [corpo] art. 23 n.os 3 and 4 (vigor 2015-06-03). Culpa is presumed excluded,
+for art. 11 LCPA, for commitments assumed up to the entry into force, or covered by a programme. The
+commitment is assumed to be "em desconformidade com as regras procedimentais", as n.º 3 requires. -/
+def culpaPresumedExcluded (commitmentDate entryInForce : Date)
+    (programme : Option AssistanceProgramme) : Prop :=
+  commitmentDate ≤ entryInForce ∨ ∃ p, programme = some p ∧ coveredByProgramme commitmentDate p
+
+/-- Once the payments of the programme have started, a later commitment has no presumption. -/
+theorem no_presumption_after_payments (c e s : Date) (p : AssistanceProgramme)
+    (hs : p.paymentsStart = some s) (he : e < c) (hc : s < c) :
+    ¬ culpaPresumedExcluded c e (some p) := by
+  rintro (h | ⟨q, hq, -, h⟩)
+  · exact absurd h (Nat.not_le.mpr he)
+  · cases hq
+    exact absurd (h s hs) (Nat.not_le.mpr hc)
+
+/-- Joined on 2012-09-01, payments from 2012-11-15: a commitment of 2012-10-01 is covered, one of
+2020-01-01 is not. -/
+example :
+    culpaPresumedExcluded ⟨2012, 10, 1⟩ ⟨2012, 6, 22⟩
+      (some ⟨⟨2012, 9, 1⟩, some ⟨2012, 11, 15⟩⟩) ∧
+    ¬ culpaPresumedExcluded ⟨2020, 1, 1⟩ ⟨2012, 6, 22⟩
+      (some ⟨⟨2012, 9, 1⟩, some ⟨2012, 11, 15⟩⟩) := by
+  refine ⟨Or.inr ⟨_, rfl, by decide, ?_⟩, ?_⟩
+  · intro s hs
+    cases hs
+    decide
+  · exact no_presumption_after_payments _ _ _ _ rfl (by decide) (by decide)
 
 /-- Source: DL 127/2012 [corpo] art. 23 n.º 6 (vigor 2015-06-03). For art. 16 LCPA, arrears dated 1 January to 21 February 2012 are added. -/
 def addedArrearDate (d : Date) : Prop := (⟨2012, 1, 1⟩ : Date) ≤ d ∧ d ≤ ⟨2012, 2, 21⟩
