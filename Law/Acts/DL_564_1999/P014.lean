@@ -11,7 +11,8 @@ text before the revocation.
 * Art. 22 n.º 2 keeps the old regime «até à regulação das matérias» that need regulation, among them
   the recruitment procedure, the working time and the pay, that is, the articles of chapters V and
   VI here. The DB has no act that regulates the recruitment or the working time of the new career.
-* The coordinators already designated stay until the end of their term, with no renewal (art. 21).
+* The designations of coordinators «efetuadas ou a efetuar» under DL 564/1999, that is, made or
+  still to be made, last until the end of their term, with no renewal (art. 21).
 
 ## Articles formalized
 Art. 61, 62, 63, 65, 66, 68, 71 (competition procedure, Capítulo V); art. 74, 75, 76 (working time, Capítulo VI);

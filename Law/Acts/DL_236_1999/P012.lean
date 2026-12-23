@@ -12,7 +12,8 @@ the revocation.
 * Revoked: decree arts. 3, 4, 9, 9-A n.º 4, 10, 17 and 29, and all the articles of the annex.
 * Transitional rules of DL 90/2015 [decreto]: art. 9 n.ºs 1 to 3 still applies to those already in
   reforma on 2015-07-01, with a new ceiling (art. 17); annex art. 121 n.º 4 stayed in force until
-  2016-12-31 for those with 20 years of service completed since 2006-01-01 (art. 9 n.º 1).
+  2016-12-31 for those who completed 20 years of military service between 2006-01-01 and 2015-07-01
+  (art. 9 n.º 1).
 
 ## Articles formalized
 Decree (ctx `decreto`): 3 (gradual passage to the reserve), 4 (counting of overtakings), 9 (complemento de pensão),

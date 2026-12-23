@@ -9,10 +9,10 @@ n.ºs 1 to 3 and 5, 11 to 14, 16 and 18 to 28 of the decree. This module formali
 the revocation.
 * All the articles of this module are in the annex, so all of them are revoked.
 * Transitional rules of DL 90/2015 [decreto]: annex arts. 152 b), 159 n.º 2 and 206 n.º 4 stayed in
-  force until 2016-12-31 for those with 20 years of service completed since 2006-01-01 (art. 9
-  n.º 1); art. 154 n.º 1 b), for the generals in office, until the next promotion (art. 9 n.º 6);
-  the minimum times of art. 217, until the next promotion (art. 14); the 8 and 12 years of art. 170
-  n.º 2 a), for the pilots who joined before 2015-07-01 (art. 20 n.º 2).
+  force until 2016-12-31 for those who completed 20 years of military service between 2006-01-01
+  and 2015-07-01 (art. 9 n.º 1); art. 154 n.º 1 b), for the generals in office, until the next
+  promotion (art. 9 n.º 6); the minimum times of art. 217, until the next promotion (art. 14); the 8
+  and 12 years of art. 170 n.º 2 a), for the pilots who joined before 2015-07-01 (art. 20 n.º 2).
 
 ## Articles formalized
 152 n.º 1 (conditions to pass to the reserve), 154 (time in rank to pass to the reserve), 155 (effective service in the
