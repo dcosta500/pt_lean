@@ -17,12 +17,13 @@ administrativa, despesas, arrendamento forçado), 110 (direito à informação),
   plano", "risco iminente", "causa imputável") are named `Bool` inputs. Periods in months or years
   use `Law.Prazos.addMonths` on `Law.Date`. Money is `Law.Cents`, rates milli-percent.
 * Periods in days: a day (`Nat`) is the number of a counted day and the end is trigger + n. The act
-  has no rule of its own for counting days, and art. 122 sends to the CPA: by CPA art. 87 b) to d)
-  the day of the event is not counted and a period of up to six months stops on Saturdays, Sundays
-  and holidays. Whoever gives the numbers counts the days in that way; with plain calendar days the
-  ends come out earlier than the legal ones. Only `autoNotificadoFim` (102-B n.º 6, «cinco dias
-  úteis») receives the calendar. The periods of court proceedings (69 n.º 3, 85 n.º 3) follow
-  procedural law, which is not reproduced.
+  has no general rule of its own for counting days (art. 71 n.º 6 sends to CC art. 279, only for the
+  periods of art. 71), and art. 122 sends to the CPA: by CPA art. 87 b) to d) the day of the event
+  is not counted and a period of up to six months stops on Saturdays, Sundays and holidays. Whoever
+  gives the numbers counts the days in that way; with plain calendar days the ends come out earlier
+  than the legal ones. Only `autoNotificadoFim` (102-B n.º 6, «cinco dias úteis») receives the
+  calendar. The periods of court proceedings (69 n.º 3, 85 n.º 3) follow procedural law, which is
+  not reproduced.
 * Art. 45 n.º 6, "proprietários de, pelo menos, um terço dos lotes": read as owners holding together at least one third
   of the lots (lot count, not area).
 * Art. 48-A, "maioria da área dos lotes": strictly more than half of the total area of the lots.
@@ -114,12 +115,13 @@ theorem reversao_implica_indemnizacao (c : Cedencia) (h : temReversao c = true) 
 theorem fim_art44_sem_reversao (c : Cedencia) (h : c.afetaFimArt44 = true) : temReversao c = false := by
   simp [temReversao, alteracaoAfetacao, h]
 
-/-- The two rights art. 45 creates. -/
+/-- The two rights of the cedente that art. 45 n.º 3 could refer to. -/
 inductive DireitoArt45 | reversao | indemnizacao
   deriving DecidableEq, Repr
 
-/-- Source: DL 555/1999 [corpo] art. 45 (vigor 2026-10-01). The right each number creates: n.º 1 the
-reversion, n.º 4 the indemnity; the other numbers only regulate them. -/
+/-- Source: DL 555/1999 [corpo] art. 45 (vigor 2026-10-01). The number that gives the cedente the
+reversion (n.º 1) and the one that gives the indemnity in its place (n.º 4). Other powers and
+rights, such as those of n.ºs 7 and 8, are not listed. -/
 def direitoCriadoNo (numero : Nat) : Option DireitoArt45 :=
   match numero with
   | 1 => some .reversao
@@ -819,15 +821,23 @@ def medianaRelevante (medianas : List (Option Cents)) : Option Cents := medianas
 the median rent per m² (exact: rent × 100 000 ≥ median × 80 000 in cents × milli-percent). -/
 def rendaAdmissivel (rendaPorM2 mediana : Cents) : Bool := decide (scaled mediana 80000 ≤ rendaPorM2 * 100000)
 
-/-- Source: DL 555/1999 [corpo] art. 108-B n.º 8 a) (vigor 1900-01-01). When the works are not done
-by direct administration, the choice is preceded by the request of three quotes, on a caderno de
-encargos, «se outro procedimento mais exigente não resultar da lei». `pedidos` is the number of
-quotes requested. -/
-def pedidoOrcamentosRegular (administracaoDireta cadernoDeEncargos : Bool) (pedidos : Nat) : Bool :=
-  administracaoDireta || (cadernoDeEncargos && decide (3 ≤ pedidos))
+/-- Source: DL 555/1999 [corpo] art. 108-B n.º 8 a) (vigor 1900-01-01). Except in direct
+administration, the choice follows the request of three quotes (`pedidos`) on a caderno de encargos,
+«se outro procedimento mais exigente não resultar da lei». If one does (`leiExigeMais`), what counts
+is having followed it, not the quotes. -/
+def procedimentoEscolhaRegular
+    (administracaoDireta leiExigeMais seguiuMaisExigente cadernoDeEncargos : Bool)
+    (pedidos : Nat) : Bool :=
+  administracaoDireta ||
+    (if leiExigeMais then seguiuMaisExigente else cadernoDeEncargos && decide (3 ≤ pedidos))
+
+/-- Where the law imposes a more demanding procedure, the number of quotes does not decide. -/
+theorem mais_exigente_afasta_orcamentos (s c : Bool) (p : Nat) :
+    procedimentoEscolhaRegular false true s c p = s := by
+  simp [procedimentoEscolhaRegular]
 
 /-- Source: DL 555/1999 [corpo] art. 108-B n.º 8 a) (vigor 1900-01-01). The lowest of the quotes
-received, however many answered the request (`pedidoOrcamentosRegular`). -/
+received, however many answered the request (`procedimentoEscolhaRegular`). -/
 def escolheEmpreiteiro (orcamentos : List Cents) : Option Cents :=
   orcamentos.foldl (fun acc o => match acc with | none => some o | some m => some (min m o)) none
 
