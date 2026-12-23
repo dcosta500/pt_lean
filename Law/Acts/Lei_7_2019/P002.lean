@@ -40,6 +40,8 @@ import Law.Prazos.Counting
 * Annex 116: durations are in months. The inhibition of b) is "até 3 anos" (more than zero, at most 36 months) for annex 112 and
   113 and "de 1 a 10 anos" for annex 114. Alínea c) is available only against a holder of a participation in a broker or
   reinsurance intermediary. Accessory sanctions are applied "conjuntamente" with a coima.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. The cross-references between annex 114 n.º 2 and annex 113 are consistent (`alineas114n2_existem`).
@@ -61,7 +63,7 @@ the right it gives, annex 116 n.º 2 (place of publication).
 
 namespace Law.Acts.Lei_7_2019.P002
 
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Common types -/
 
@@ -230,10 +232,14 @@ def limiteInformacaoSucursal (rececao : Date) : Date := addMonths rececao 1
 in free provision of services: one month from receiving the communication. -/
 def limiteTransmissaoServicos (rececao : Date) : Date := addMonths rececao 1
 
-/-- Source: Lei 7/2019 [anexo] art. 92 n.º 1 (vigor 1900-01-01). A change is communicated in time if the communication is made at
+/-- Source: Lei 7/2019 [anexo] art. 92 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. A change is communicated in time if the communication is made at
 least one month before the change takes effect. -/
 def alteracaoComunicadaEmTempo (comunicacao efeito : Date) : Bool :=
-  decide (addMonths comunicacao 1 ≤ efeito)
+  decide (comunicacao ≤ mesesAntes efeito 1)
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : alteracaoComunicadaEmTempo ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 7/2019 [anexo] art. 92 n.º 2 (vigor 1900-01-01). Last day for the ASF to tell the host authority of a change:
 one month after it learned of it. -/

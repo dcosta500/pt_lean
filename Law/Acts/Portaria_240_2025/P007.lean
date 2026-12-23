@@ -334,9 +334,13 @@ def requestAdmissible (unitCostsOnly paidByBankMeans : Bool) (approvedPublic req
 def finalRequestRejected (completion submission : Nat) (extendedTo : Option Nat) : Bool :=
   decide (extendedTo.getD (completion + 90) < submission)
 
-/-- Source: Portaria 240/2025 [decreto] art. 15 n.º 14 (vigor 2026-09-09). In the PEPAC closure year
-the final request must be submitted at least six months before the closure date. -/
-def closureYearOk (submission closure : Date) : Bool := decide (addMonths submission 6 ≤ closure)
+/-- Source: Portaria 240/2025 [decreto] art. 15 n.º 14 (vigor 2026-09-09); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. In the PEPAC closure year the final request must be
+submitted at least six months before the closure date. -/
+def closureYearOk (submission closure : Date) : Bool := decide (submission ≤ mesesAntes closure 6)
+
+/-- Last request on 31 March for a closure on 30 September: the last day was 30 March. -/
+example : closureYearOk ⟨2030, 3, 31⟩ ⟨2030, 9, 30⟩ = false := by decide
 
 theorem length_mul_le_sum (P : Int) : ∀ l : List Int, (∀ x ∈ l, P ≤ 10 * x) →
     (l.length : Int) * P ≤ 10 * l.sum

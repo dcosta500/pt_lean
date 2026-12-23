@@ -44,6 +44,8 @@ import Law.Prazos.Counting
   makes n.º 8 harsher: recorded as a reading, not a finding.
 * 26 n.º 2 (levels in annex VIII) is not encoded: the annex table is missing from the DB.
 * The cap "sem prejuízo do disposto no artigo 5.º" (de minimis regime of Reg. (UE) 1407/2013) is not modelled.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Theorems
 * `jobs_nonqualifying_irrelevant`: a hire failing 4 f) i)-iv) never changes the net job creation.
@@ -543,13 +545,17 @@ def requestsOk (requests : List Cents) (totalEligible : Cents) : Bool :=
     | some l => decide (l * 100 ≥ totalEligible * 20)
     | none => true
 
-/-- Source: Portaria 152/2016 [decreto] art. 57 n.ºs 11-13 (vigor 2025-06-18). The last request within 90 days of
-conclusion (unless IFAP extends); in the PDR 2020 closing year, also at least three months before the closing date. -/
+/-- Source: Portaria 152/2016 [decreto] art. 57 n.ºs 11-13 (vigor 2025-06-18); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. The last request within 90 days of conclusion (unless
+IFAP extends); in the PDR 2020 closing year, also at least three months before the closing date. -/
 def lastRequestOk (conclusion submitted : Date) (extended : Bool) (closing : Option Date) : Bool :=
   (extended || decide (submitted.toDays ≤ conclusion.toDays + 90)) &&
     match closing with
-    | some c => decide (addMonths submitted 3 ≤ c)
+    | some c => decide (submitted ≤ mesesAntes c 3)
     | none => true
+
+/-- Last request on 31 March for a closing date of 30 June: the last day was 30 March. -/
+example : lastRequestOk ⟨2026, 1, 15⟩ ⟨2026, 3, 31⟩ false (some ⟨2026, 6, 30⟩) = false := by decide
 
 /-! ## Article 61 — reductions and exclusions -/
 

@@ -45,7 +45,8 @@ import Law.Prazos.Counting
   (k >= 1) carries 0,99^k (compound, `prorogTref`); the linear reading 1 - k % is `prorogTrefLinear`; they differ
   from k = 2 (`art10_readings_differ`). Renewable cogeneration is not addressed by n.º 1, so its Tref is kept.
   Whether the art. 8 limits are computed on the depreciated Tref is not said; all functions take Tref as input.
-* "Antecedência mínima de 6 meses" is checked forwards: `addMonths act 6 <= term` (CC 279 c)).
+* "Antecedência mínima de 6 meses" is counted back from the term or the cessation (`mesesAntes`, CC
+  279 c)): the last day is the corresponding one, or the end of that month.
 * Art. 13 n.º 1 a) uses "superior a 20 MW", art. 10 "MWe"; read as the same threshold. n.º 2 "há menos de um
   ano" is measured at the date of the option communication. Art. 13 n.º 3 a): the start of the 240 months
   (DL 23/2010 art. 5.º n.º 1, not read) is an input; n.º 3 b) duration (DL 23/2010 art. 5.º n.º 2) is a parameter.
@@ -299,10 +300,15 @@ theorem art10_flip_at_19 : 100 * 99 ^ 19 < 83 * 100 ^ 19 := by decide
 n.º 1) counted from `regimeStart`. -/
 def remunerationTerm (regimeStart : Date) : Date := addMonths regimeStart 120
 
-/-- Source: Portaria 140/2012 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Prorogation request to DGEG at least six
-months before the end of the 120-month term, with notice to EEGO and CUR. -/
+/-- Source: Portaria 140/2012 [decreto] art. 10 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Prorogation request to DGEG at least six months before the
+end of the 120-month term, with notice to EEGO and CUR. -/
 def prorogRequestOk (regimeStart request : Date) (toldEEGO toldCUR : Bool) : Bool :=
-  decide (addMonths request 6 ≤ remunerationTerm regimeStart) && toldEEGO && toldCUR
+  decide (request ≤ mesesAntes (remunerationTerm regimeStart) 6) && toldEEGO && toldCUR
+
+/-- The term ends on 28 February 2023: a request of 31 August is late, the last day was 28 August.
+-/
+example : prorogRequestOk ⟨2013, 2, 28⟩ ⟨2022, 8, 31⟩ true true = false := by decide
 
 /-! ## Articles 11.º and 14.º — CUR communication, existing cogenerations -/
 
@@ -318,15 +324,16 @@ structure CurNotice where
   ccEEGO : Bool
   ccDGEG : Bool
 
-/-- Source: Portaria 140/2012 [decreto] art. 11 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01). CUR communication valid: DGEG
-heard, electronic, copies to EEGO and DGEG, and six months before cessation, or, under art. 14 a), within the 30
-days following entry into force.
+/-- Source: Portaria 140/2012 [decreto] art. 11 n.º 1, n.º 2, n.º 3 (vigor 1900-01-01); DL
+47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. CUR communication valid: DGEG
+heard, electronic, copies to EEGO and DGEG, and six months before cessation, or, under art. 14 a),
+within the 30 days following entry into force.
 Source: Portaria 140/2012 [decreto] art. 14 a) (vigor 1900-01-01). -/
 def curNoticeOk (n : CurNotice) (entry oldTermEnd : Date) : Bool :=
   n.dgegHeard && n.electronic && n.ccEEGO && n.ccDGEG &&
   (if art14Applies entry oldTermEnd then
       decide (entry.toDays ≤ n.sent.toDays ∧ n.sent.toDays ≤ entry.toDays + 30)
-    else decide (addMonths n.sent 6 ≤ n.cessation))
+    else decide (n.sent ≤ mesesAntes n.cessation 6))
 
 /-! ## Article 12.º — audit -/
 

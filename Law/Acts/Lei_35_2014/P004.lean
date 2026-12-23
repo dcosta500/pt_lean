@@ -47,6 +47,8 @@ is rounded. Seniority in days; a year of seniority is 365 days.
 * 310 n.º 4: the missing notice is the whole notice of artigos 304.º and 305.º, because the worker left at
   once. Where 304 n.º 1 and n.º 2 overlap, n.º 2 (special rule for fixed-term contracts) is applied.
 * 316: absences inside the credit of hours follow artigo 315.º and are outside this article.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * Artigo 282.º n.º 3 says "À licença prevista na presente subsecção", but the subsection (Subsecção
@@ -75,7 +77,7 @@ outras formas", "nomeadamente").
 namespace Law.Acts.Lei_35_2014.P004
 open Law Law.Date
 open Law.Civil.GeralObrigacoes (addMonths addMonths_strict)
-open Law.Prazos (Cal cpaEnd addC roll bizW)
+open Law.Prazos (Cal cpaEnd addC roll bizW mesesAntes)
 
 /-! ## Counting -/
 
@@ -727,9 +729,15 @@ structure PedidoAos70 where
   /-- Conditions and authorization of artigos 78.º and 79.º of the Estatuto da Aposentação. -/
   autorizadoEstatutoAposentacao : Bool
 
-/-- Source: Lei 35/2014 [anexo] art. 294-A n.º 1 (vigor 2019-02-01). The request is made at least six months before the 70th birthday. -/
+/-- Source: Lei 35/2014 [anexo] art. 294-A n.º 1 (vigor 2019-02-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The request is made at least six months before the 70th
+birthday. -/
 def pedidoTempestivo (p : PedidoAos70) : Bool :=
-  decide (addMonths p.requerimento 6 ≤ addMonths p.nascimento (12 * 70))
+  decide (p.requerimento ≤ mesesAntes (addMonths p.nascimento (12 * 70)) 6)
+
+/-- Born on 28 February 1956: a request of 31 August 2025 is late, the last day was 28 August. -/
+example : pedidoTempestivo
+    ⟨⟨1956, 2, 28⟩, ⟨2025, 8, 31⟩, true, true, true, true⟩ = false := by decide
 
 /-- Source: Lei 35/2014 [anexo] art. 294-A n.os 1 e 2 (vigor 2019-02-01). Conditions for staying on after retirement at 70. -/
 def podeContinuar (p : PedidoAos70) : Bool :=

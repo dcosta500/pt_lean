@@ -37,6 +37,8 @@ import Law.Prazos.Counting
   Anexo II through n.º 2 ("Para efeitos do número anterior").
 * 16 n.º 3 b) "de forma proporcional": read as advance × request / approved.
 * 10 n.º 6: an aviso rate above 85 % is clamped (`aidRate`), and `avisoRateOk` states the bound.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `literal_empties_later_requests`, `floor_unreachable_under_literal` (depends on the reading):
@@ -267,12 +269,17 @@ def advanceDeduction (b : Beneficiary) (advance approved request : Cents) (isLas
   | .art4n1 => if isLast then advance else 0
   | .art4n2 => if approved = 0 then 0 else advance * request / approved
 
-/-- Source: Portaria 142/2025 [decreto] art. 16 n.ºs 4, 5 and 7 (vigor 2026-02-20). Last request:
-within 90 consecutive days of completion (unless IFAP extends, n.º 5), and in the PEPAC closure
-year at least six months before the closure date (not extendable by n.º 5). -/
+/-- Source: Portaria 142/2025 [decreto] art. 16 n.ºs 4, 5 and 7 (vigor 2026-02-20); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. Last request: within 90 consecutive days of
+completion (unless IFAP extends, n.º 5), and in the PEPAC closure year at least six months before
+the closure date (not extendable by n.º 5). -/
 def lastRequestOk (C : Cal) (conclusion submission closure : Date) (ifapExtension : Bool) : Bool :=
   (decide (submission.toDays ≤ cpaEnd C true conclusion.toDays 90) || ifapExtension) &&
-    (submission.y != closure.y || decide (addMonths submission 6 ≤ closure))
+    (submission.y != closure.y || decide (submission ≤ mesesAntes closure 6))
+
+/-- Last request on 31 March for a closure on 30 September: the last day was 30 March. -/
+example :
+    lastRequestOk pt ⟨2030, 1, 15⟩ ⟨2030, 3, 31⟩ ⟨2030, 9, 30⟩ true = false := by decide +kernel
 
 /-- Quarter index of a date. -/
 def quarter (t : Date) : Nat := t.y * 4 + (t.m - 1) / 3
@@ -307,8 +314,8 @@ theorem last_balance_trap (amount approvedPublic : Cents) (h : amount * 10 < app
 but bars one on 2 Jan 2030 (n.º 4 assumed met in both). -/
 theorem closure_year_gap :
     let cl : Date := ⟨2030, 3, 31⟩
-    ((⟨2029, 12, 31⟩ : Date).y != cl.y || decide (addMonths ⟨2029, 12, 31⟩ 6 ≤ cl)) = true ∧
-    ((⟨2030, 1, 2⟩ : Date).y != cl.y || decide (addMonths ⟨2030, 1, 2⟩ 6 ≤ cl)) = false := by
+    ((⟨2029, 12, 31⟩ : Date).y != cl.y || decide (⟨2029, 12, 31⟩ ≤ mesesAntes cl 6)) = true ∧
+    ((⟨2030, 1, 2⟩ : Date).y != cl.y || decide (⟨2030, 1, 2⟩ ≤ mesesAntes cl 6)) = false := by
   decide
 
 /-! ## Art. 17 — analysis of payment requests -/

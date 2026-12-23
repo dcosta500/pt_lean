@@ -23,7 +23,8 @@ Triaged: none.
   business days of an input calendar `C : Cal`; the start day is excluded. The trigger of the 16 n.º 2 period is
   not stated in the text; it is an input (`inicio`).
 * Month periods (10 h), 17 n.º 1, 18 n.º 7) use `Law.Prazos.addMonths` (corresponding day, or last day of month).
-  "até três meses antes da respetiva data de encerramento" (18 n.º 7) is read as `addMonths s 3 ≤ encerramento`.
+  "até três meses antes da respetiva data de encerramento" (18 n.º 7) is counted back from the
+  closing date (`mesesAntes`): the last day is the corresponding one, or the end of that month.
 * 10 n.º 1 k) speaks of "o prazo definido para o efeito" without naming it; the deadline is an input
   (`prazoInicio`). Art. 17 n.º 1 (6 months from the authenticated acceptance) is the evident period and is
   formalized separately (`prazoInicioExecucao`).
@@ -282,10 +283,14 @@ application, the advance not counted (`true` marks an advance). -/
 def numeroPedidosOK (pedidos : List Bool) : Bool :=
   decide ((pedidos.filter (fun adiant => !adiant)).length ≤ 4)
 
-/-- Source: Portaria 165/2015 [decreto] art. 18 n.º 7 (vigor 2025-06-18). In the PDR 2020 closing year the last
-payment request is submitted at least three months before the closing date, under penalty of rejection. -/
+/-- Source: Portaria 165/2015 [decreto] art. 18 n.º 7 (vigor 2025-06-18); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. In the PDR 2020 closing year the last payment request is
+submitted at least three months before the closing date, under penalty of rejection. -/
 def ultimoPedidoNoPrazo (submissao encerramento : Date) : Bool :=
-  decide (addMonths submissao 3 ≤ encerramento)
+  decide (submissao ≤ mesesAntes encerramento 3)
+
+/-- Last request on 31 March for a closing date of 30 June: the last day was 30 March. -/
+example : ultimoPedidoNoPrazo ⟨2026, 3, 31⟩ ⟨2026, 6, 30⟩ = false := by decide
 
 theorem adiantamentos_nao_contam (ps : List Bool) :
     numeroPedidosOK (ps ++ [true]) = numeroPedidosOK ps := by

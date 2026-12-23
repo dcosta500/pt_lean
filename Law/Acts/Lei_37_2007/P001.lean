@@ -31,7 +31,8 @@ workplace, information-society service), 4 (places where smoking is forbidden), 
 * Art. 6: "160 mm x 55 mm" are minimum length and height. The red sign is for forbidden and conditioned places, the blue one for
   the smoking areas.
 * Art. 9-A n.º 1 "antes da sua comercialização": the communication is made on a day strictly before the first day of marketing.
-  Art. 14-B n.º 1 and 14-C n.º 3: "antecedência mínima de seis meses" is `addMonths notification 6 ≤ marketing` (CC 279 c).
+  Art. 14-B n.º 1 and 14-C n.º 3: "antecedência mínima de seis meses" is counted back from marketing
+  (`Prazos.mesesAntes`, CC 279 c)): the last day is the corresponding one, or the end of that month.
 * Art. 11-B n.º 3: the statute does not say which series is used in which year; the offset is a parameter.
 * Art. 11-C n.º 9 is read as a replacement of the percentages of n.º 7 and 8 by an area of 45 cm^2 when the surface is above
   150 cm^2 (see the finding). The alternative reading, 45 cm^2 as a minimum, is `area45Minimo`.
@@ -70,6 +71,7 @@ minimum dimensions, art. 11-B n.º 2 and 7, art. 14-B n.º 5, 14-C n.º 5, 7 and
 namespace Law.Acts.Lei_37_2007.P001
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Article 2 -/
 
@@ -764,10 +766,14 @@ theorem enrolar_bolsa_30g : embalagemEnrolarOk .bolsa 30 = true ∧ embalagemEnr
 
 /-! ## Article 14-B and 14-C -/
 
-/-- Source: Lei 37/2007 [decreto] art. 14-B n.º 1 (vigor 2018-01-01). A new tobacco product is notified to the DGS at least six months
-before marketing (CC 279 c). -/
+/-- Source: Lei 37/2007 [decreto] art. 14-B n.º 1 (vigor 2018-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. A new tobacco product is notified to the DGS at least six
+months before marketing. -/
 def notificacaoEmTempo (notificadaEm comercializacaoPrevistaEm : Date) : Bool :=
-  decide (Prazos.addMonths notificadaEm 6 ≤ comercializacaoPrevistaEm)
+  decide (notificadaEm ≤ mesesAntes comercializacaoPrevistaEm 6)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : notificacaoEmTempo ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 37/2007 [decreto] art. 14-B n.º 3 (vigor 2018-01-01). A claim of lower harm or reduced risk needs scientific proof of
 both a) (reduces disease risk in current consumers without increasing attractiveness, toxicity, addictiveness or carcinogenic,
@@ -790,10 +796,11 @@ def cigEletronicoComercializavel (sujeitoARegimeDoMedicamento cumpreRequisitosDa
   sujeitoARegimeDoMedicamento ||
     (cumpreRequisitosDaLei && seguroParaCriancas && inviolavel && inquebravel && provaDeDerrame && mecanismoEnchimentoSemDerrame)
 
-/-- Source: Lei 37/2007 [decreto] art. 14-C n.º 3 (vigor 2016-01-01). E-cigarettes and refills are notified to the DGS at least six
+/-- Source: Lei 37/2007 [decreto] art. 14-C n.º 3 (vigor 2016-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. E-cigarettes and refills are notified to the DGS at least six
 months before marketing. -/
 def notificacaoCigEletronicoEmTempo (notificadaEm comercializacaoPrevistaEm : Date) : Bool :=
-  decide (Prazos.addMonths notificadaEm 6 ≤ comercializacaoPrevistaEm)
+  decide (notificadaEm ≤ mesesAntes comercializacaoPrevistaEm 6)
 
 /-- Source: Lei 37/2007 [decreto] art. 14-C n.º 4 a) a g) (vigor 2016-01-01). The notification contains all seven items. -/
 structure Notificacao14C where

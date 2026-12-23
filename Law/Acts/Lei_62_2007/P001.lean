@@ -34,6 +34,8 @@ import Law.Prazos.Counting
 * Art. 62 n.º 1 c) is read the same way (two years from a reference date).
 * Art. 113 n.º 6 and art. 125 n.º 4: the retention cap is 10 % of the monthly duodécimo per month of delay,
   cumulative; the statute does not say whether the base is always the same duodécimo.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. `audit_schedule_feasible_iff` shows that the two-yearly cadence and the placement of the audits fit a
@@ -50,7 +52,7 @@ declares them punishable.
 namespace Law.Acts.Lei_62_2007.P001
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Art. 10 — Denominação -/
 
@@ -388,9 +390,15 @@ def lastInstallationYear (firstTeachingYear : Nat) : Nat := firstTeachingYear + 
 duration. -/
 def withinInstallationMax (firstTeachingYear y : Nat) : Prop := firstTeachingYear ≤ y ∧ y ≤ lastInstallationYear firstTeachingYear
 
-/-- Source: Lei 62/2007 [corpo] art. 38 n.º 7 (vigor 2026-08-01). The process to end the regime must start no later
-than six months before the end of the installation period. -/
-def endProcessInTime (started endOfPeriod : Date) : Prop := addMonths started 6 ≤ endOfPeriod
+/-- Source: Lei 62/2007 [corpo] art. 38 n.º 7 (vigor 2026-08-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The process to end the regime must start no later than six months
+before the end of the installation period. -/
+def endProcessInTime (started endOfPeriod : Date) : Prop := started ≤ mesesAntes endOfPeriod 6
+
+/-- A process of 31 August for a period that ends on 28 February: the last day was 28 August. -/
+example : ¬ endProcessInTime ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ := by
+  unfold endProcessInTime
+  decide
 
 /-- Source: Lei 62/2007 [corpo] art. 38 n.º 8 (vigor 2026-08-01). The regime may end at any time: in a public
 institution after the statutes are homologated and the organs they set up are operating; in a private one by despacho

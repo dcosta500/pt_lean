@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 81/2021, Anexo II (Código Mundial Antidopagem), Parte 1: artigos 5 e 7
@@ -17,9 +18,10 @@ who is responsible, provisional suspensions, content of decisions, retired athle
 * 5.5: "grupo-alvo" membership is a `Bool`; consequences under Code article 2.4 apply only to athletes in the pool.
   The notification duty (before inclusion and on removal) is a duty of the ADO and is not made a condition of the
   consequence, because the text does not say so. The permitted uses of whereabouts data are an enumeration.
-* 5.6.1 / 5.6.2: "seis meses de antecedência" is read as: the competition date is not before the notice date plus six
-  calendar months (same day of the month, clamped to the last day). The remaining suspension in 5.6.2 is given in
-  months. WADA's exception is stated for 5.6.1 only and is not extended to 5.6.2.
+* 5.6.1 / 5.6.2: "seis meses de antecedência" is counted back from the competition
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month. The
+  remaining suspension in 5.6.2 is given in months. WADA's exception is stated for 5.6.1 only and is
+  not extended to 5.6.2.
 * 7.1.1: "no prazo de sete dias, a contar da data de notificação" is inclusive of the 7th day, as in P005.
 * 7.4.1: the signatory's four capacities are one `Bool` (`capacityOk`). "Elimination" of the mandatory suspension is
   the athlete's proof (i) of possible contaminated product or (ii) of entitlement to the reduced period of 10.2.4.1
@@ -48,6 +50,7 @@ the International Standard for Results Management), 7.1.1 (CAS single arbitrator
 namespace Law.Acts.Lei_81_2021.P003
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Artigo 5 -/
 
@@ -154,13 +157,20 @@ def addMonths (t : Date) (n : Nat) : Date :=
   let m := total % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.1 (vigor 1900-01-01). An international-level athlete, or a national-level athlete in a target pool, who retired and wants to return may not compete in international or national events before having been available for testing on prior written notice six months ahead to the federation and NADO, unless WADA grants an exception. -/
+/-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. An international-level athlete, or a national-level one in a
+target pool, who retired may not compete again before having been available for testing on written
+notice to the federation and NADO six months ahead, unless WADA grants an exception. -/
 def mayCompeteAfterRetirement (applies : Bool) (notice : Option Date) (competition : Date)
     (wadaException : Bool) : Bool :=
   !applies || wadaException ||
     (match notice with
      | none => false
-     | some n => (addMonths n 6).toDays ≤ competition.toDays)
+     | some n => n.toDays ≤ (mesesAntes competition 6).toDays)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example :
+    mayCompeteAfterRetirement true (some ⟨2025, 8, 31⟩) ⟨2026, 2, 28⟩ false = false := by decide
 
 /-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.1.1 (vigor 1900-01-01). Competitive results obtained in breach of 5.6.1 are disqualified, unless the athlete demonstrates that he could not reasonably have known the event was international or national. -/
 def resultsDisqualified (competedInBreach athleteShowedCouldNotKnow : Bool) : Bool :=
@@ -170,12 +180,16 @@ def resultsDisqualified (competedInBreach athleteShowedCouldNotKnow : Bool) : Bo
 def retiredSuspendedNoticeMonths (remainingSuspensionMonths : Nat) : Nat :=
   max 6 remainingSuspensionMonths
 
-/-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.2 (vigor 1900-01-01). An athlete who retired while suspended may not compete in international or national events before having been available for testing on prior written notice of `retiredSuspendedNoticeMonths`. -/
+/-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. An athlete who retired while suspended may not compete in
+international or national events before having been available for testing on prior written notice of
+`retiredSuspendedNoticeMonths`. -/
 def mayCompeteAfterSuspendedRetirement (notice : Option Date) (competition : Date)
     (remainingSuspensionMonths : Nat) : Bool :=
   match notice with
   | none => false
-  | some n => (addMonths n (retiredSuspendedNoticeMonths remainingSuspensionMonths)).toDays ≤ competition.toDays
+  | some n => n.toDays ≤
+      (mesesAntes competition (retiredSuspendedNoticeMonths remainingSuspensionMonths)).toDays
 
 /-- A suspended athlete who retires can be tested only if not retired; the retirement flag cuts all authority. -/
 theorem retired_not_testable (h : Bool) (a : Athlete) (r : a.retired = true) : canTest h a = false := by

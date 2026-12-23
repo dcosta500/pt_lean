@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 45/2018 (TVDE), batch 002: licensing, drivers, vehicles, prices, platform duties, sanctions, contributions
@@ -41,6 +42,8 @@ import Law.Common
 * Money is in cents, rates in milli-percent (`Law.Common`). The 5 % of art. 30 and the shares of arts. 28 and 30 n.º 8
   are kept exact in units of 10^-5 cent (`Law.scaled`); the statute prescribes no rounding.
 * Fee percentages are computed on the value "sem IVA" (art. 15 n.º 3); the VAT split is an input of the caller.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. Observations that are not defects: coima frames for natural and legal persons leave a gap between 4 500 € and
@@ -59,6 +62,7 @@ art. 31 is triaged.
 namespace Law.Acts.Lei_45_2018.P002
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -104,9 +108,14 @@ def instrucaoOperadorCompleta (entregue emPosseDaAdministracao : Fin 9 → Bool)
 (in years; renewals are again of at most the same length "por iguais períodos"). -/
 def validadeLicencaOperadorAdmissivel (anos : Nat) : Bool := anos ≤ 5
 
-/-- Source: Lei 45/2018 [corpo] art. 3 n.º 9 (vigor 2026-09-01). The renewal request must be made at least six months
-before the end of the licence. -/
-def renovacaoOperadorAtempo (pedido termoValidade : Date) : Bool := leD (addMonths pedido 6) termoValidade
+/-- Source: Lei 45/2018 [corpo] art. 3 n.º 9 (vigor 2026-09-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The renewal request must be made at least six months before the
+end of the licence. -/
+def renovacaoOperadorAtempo (pedido termoValidade : Date) : Bool :=
+  leD pedido (mesesAntes termoValidade 6)
+
+/-- Request on 31 August for a term on 28 February: the last day was 28 August. -/
+example : renovacaoOperadorAtempo ⟨2027, 8, 31⟩ ⟨2028, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 45/2018 [corpo] art. 3 n.º 10 (vigor 2026-09-01). Changes to the access or exercise requirements must be
 communicated to the IMT within 10 days of the change. -/
@@ -188,10 +197,11 @@ def podeConduzirTVDE (m : Motorista) (hoje : Date) (certificadoTaxiValido inscri
 date of issue (read: strictly before the fifth anniversary). -/
 def certificadoTVDEEmVigor (emissao hoje : Date) : Bool := ltD hoje (addYears emissao 5)
 
-/-- Source: Lei 45/2018 [corpo] art. 10 n.º 5 (vigor 2026-09-01). Renewal of the certificate requires integrity and a
-completed continuing-training course, and the request at least six months before the end of validity. -/
+/-- Source: Lei 45/2018 [corpo] art. 10 n.º 5 (vigor 2026-09-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Renewal of the certificate requires integrity and a completed
+continuing-training course, and the request at least six months before the end of validity. -/
 def renovacaoCertificadoAdmissivel (idoneo formacaoContinuaConcluida : Bool) (pedido termoValidade : Date) : Bool :=
-  idoneo && formacaoContinuaConcluida && leD (addMonths pedido 6) termoValidade
+  idoneo && formacaoContinuaConcluida && leD pedido (mesesAntes termoValidade 6)
 
 /-- The six subjects of the initial course. -/
 inductive Materia
@@ -449,12 +459,13 @@ def requisitoVisivelNoSitioIMT : RequisitoGestor → Bool
   | .identificacao | .situacaoFiscalContributiva | .marca | .idoneidade | .capacidadeTecnologica => true
   | _ => false
 
-/-- Source: Lei 45/2018 [corpo] art. 17 n.º 12, n.º 13 (vigor 2026-09-01). A manager licence lasts at most five years,
-renewable by equal periods; the renewal request is due at least six months before the end of validity. -/
+/-- Source: Lei 45/2018 [corpo] art. 17 n.º 12, n.º 13 (vigor 2026-09-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. A manager licence lasts at most five years, renewable
+by equal periods; the renewal request is due at least six months before the end of validity. -/
 def licencaGestorAdmissivel (anos : Nat) (pedidoRenovacao termoValidade : Option Date) : Bool :=
   decide (anos ≤ 5) &&
     (match pedidoRenovacao, termoValidade with
-     | some p, some t => leD (addMonths p 6) t
+     | some p, some t => leD p (mesesAntes t 6)
      | _, _ => true)
 
 /-- Source: Lei 45/2018 [corpo] art. 17 n.º 14 (vigor 2026-09-01). Changes to the access or exercise requirements must be
@@ -732,3 +743,5 @@ theorem prazo_maximo_conformacao (f : Bool) (p : Nat) :
     diasParaConformar true f p ≤ 240 ∧ diasParaConformar false f p ≤ 300 := by
   unfold diasParaConformar
   cases f <;> simp <;> omega
+
+end Law.Acts.Lei_45_2018.P002

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 47/2006 (school textbooks), batch 007: validity, certification calls, adoption, promotion, sanctions
@@ -25,11 +26,15 @@ import Law.Common
   the n.º 3 condition (judgment input) holds and a despacho fixes a shorter period. The alternative of revising the
   programme is outside the computation.
 * Months are counted by `addMonths` (same day; last day of the month if it does not exist). "Até 20 meses antes"
-  is read as: release + 20 months ≤ start of the school year.
+  (art. 4) and "pelo menos seis meses" ahead (art. 10) are counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 * Art. 32: the two 20 % shares are rounded down to the cent; the State takes the remainder, so the total is kept.
 * Art. 30 n.º 1 refers to art. 22 (outside the batch, read from the DB): the ban on Ministry staff promoting
   textbooks inside schools. It is encoded only as a `Bool` input.
 * RJCE coima frames are outside the text; only the gravity class is encoded.
+
+## Findings
+None.
 
 ## Notes (not findings)
 * `promotion_ends_before_adoption`: the latest lawful promotion week (week 1) precedes the first adoption week
@@ -48,6 +53,8 @@ Art. 4 n.º 3 "revisão do programa" alternative; art. 10 n.ºs 3, 5 (publicity,
 -/
 
 namespace Law.Acts.Lei_47_2006.P007
+
+open Law.Prazos (mesesAntes)
 
 /-- Calendar months added to a date (same day, clamped to the end of the month). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -68,10 +75,11 @@ def vigenciaManual (periodoPrograma : Nat) (condicaoN3 : Bool) (despachoAnos : O
   | some k => if condicaoN3 && k < periodoPrograma then k else periodoPrograma
   | none => periodoPrograma
 
-/-- Source: Lei 47/2006 [corpo] art. 4 n.º 2 (vigor 1900-01-01). Programmes are released at least 20 months before
-the start of the school year they concern. -/
+/-- Source: Lei 47/2006 [corpo] art. 4 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Programmes are released at least 20 months before the start of the
+school year they concern. -/
 def programaDivulgadoATempo (divulgacao inicioAnoLectivo : Date) : Bool :=
-  decide (addMonths divulgacao 20 ≤ inicioAnoLectivo)
+  decide (divulgacao ≤ mesesAntes inicioAnoLectivo 20)
 
 /-- A textbook never outlasts its programme. -/
 theorem vigencia_le_programa (p : Nat) (c : Bool) (d : Option Nat) : vigenciaManual p c d ≤ p := by
@@ -89,10 +97,14 @@ theorem vigencia_sem_condicao (p : Nat) (d : Option Nat) : vigenciaManual p fals
 
 /-! ## Art. 10: certification call -/
 
-/-- Source: Lei 47/2006 [corpo] art. 10 n.ºs 1, 2 (vigor 1900-01-01). The application period lasts at least one month
-and ends at least six months before the adoption process starts. -/
+/-- Source: Lei 47/2006 [corpo] art. 10 n.ºs 1, 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The application period lasts at least one month and ends at
+least six months before the adoption process starts. -/
 def prazoCandidaturaValido (abertura termo inicioAdopcao : Date) : Bool :=
-  decide (addMonths abertura 1 ≤ termo) && decide (addMonths termo 6 ≤ inicioAdopcao)
+  decide (addMonths abertura 1 ≤ termo) && decide (termo ≤ mesesAntes inicioAdopcao 6)
+
+/-- An end on 31 August for an adoption from 28 February: the last day was 28 August. -/
+example : prazoCandidaturaValido ⟨2025, 6, 1⟩ ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 47/2006 [corpo] art. 10 n.º 4 (vigor 1900-01-01). Admission conditions a) to d), all required. -/
 structure Candidatura where
