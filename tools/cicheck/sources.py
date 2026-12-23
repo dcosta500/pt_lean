@@ -1,5 +1,5 @@
 """Reading a change: through the GitHub API (a PR, never checked out or run) or from git (local, in a worktree)."""
-import difflib, json, os, re, subprocess, urllib.parse
+import difflib, functools, json, os, re, subprocess, urllib.parse
 
 from .files import case_clashes
 from .pr_rules import REPO, UPSTREAM, is_sync
@@ -151,19 +151,28 @@ def listed_files(pr):
             deleted.append(f["filename"])
         else:
             added[f["filename"]] = f["additions"]
-    return {"base": pr["base"]["sha"], "added": added, "deleted": deleted, "paths": sorted(paths)}
+    return {"added": added, "deleted": deleted, "paths": sorted(paths)}
+
+
+def commit_sha(path, key, what):
+    """The SHA in the object `key` of what the API answers to path; fails when it cannot be read."""
+    try:
+        sha = gh_json(path)[key]["sha"]
+    except (ValueError, LookupError, TypeError) as e:
+        raise ApiError(f"{path}: no {what} in the answer ({type(e).__name__})") from None
+    if not re.fullmatch(r"[0-9a-f]{40}", str(sha)):
+        raise ApiError(f"{path}: the {what} {sha!r} is not a commit")
+    return sha
 
 
 def merge_base(pr):
-    """The commit where the branch of a PR left main, as GitHub gives it; fails when it cannot be read."""
-    path = f"compare/{pr['base']['sha']}...{pr['head']['sha']}"
-    try:
-        sha = gh_json(path)["merge_base_commit"]["sha"]
-    except (ValueError, LookupError, TypeError) as e:
-        raise ApiError(f"{path}: no merge-base in the answer ({type(e).__name__})") from None
-    if not re.fullmatch(r"[0-9a-f]{40}", str(sha)):
-        raise ApiError(f"{path}: the merge-base {sha!r} is not a commit")
-    return sha
+    """The commit where the branch of a PR left main, as GitHub gives it."""
+    return commit_sha(f"compare/{pr['base']['sha']}...{pr['head']['sha']}", "merge_base_commit", "merge-base")
+
+
+def main_tip():
+    """The last commit of main when the check runs."""
+    return commit_sha("git/ref/heads/main", "object", "tip of main")
 
 
 def file_tree(commit, repo=REPO):
@@ -212,11 +221,11 @@ def pr_change(n):
     repos = [r for r in dict.fromkeys([head_repo, REPO]) if r]
     sync = is_sync(pr["user"]["login"], pr["head"]["ref"], head_repo)
     files = sync_files(pr) if sync else listed_files(pr)
-    base, added, clashes, theirs = files["base"], files["added"], [], files.get("theirs", ())
+    added, clashes, theirs = files["added"], [], files.get("theirs", ())
     # The style reads the merge-base, so that a line that only main changed does not count as changed by the PR. The
-    # permissions must not: the author chooses where the branch leaves main, and a branch from before main took out an
-    # allow entry can move that entry and bring it back in the merge, with nothing changed against the merge-base.
-    style_base = base if sync else merge_base(pr)
+    # permissions read the tip of main, never an older commit: asked once, and only when the PR changes one of their files.
+    style_base = files["base"] if sync else merge_base(pr)
+    tip = functools.lru_cache(maxsize=None)(main_tip)
 
     def commits():
         listed = complete("commits", gh_json(f"pulls/{n}/commits", paginate=True), pr["commits"])
@@ -228,7 +237,7 @@ def pr_change(n):
         "read": lambda p: gh_file(p, head, repos),
         "read_bytes": lambda p: gh_file(p, head, repos, binary=True),
         "modes": lambda: head_modes(sorted(added), head, repos, clashes), "clashes": lambda: clashes,
-        "read_base": lambda p: gh_file(p, base, [REPO]), "read_style_base": lambda p: gh_file(p, style_base, [REPO]),
+        "read_base": lambda p: gh_file(p, tip(), [REPO]), "read_style_base": lambda p: gh_file(p, style_base, [REPO]),
         "commits": commits,
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
     }

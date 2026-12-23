@@ -165,6 +165,8 @@ It fails when:
   `tools`, `permissionMode` or `mcpServers` in the frontmatter of a file in `.claude/agents/` or `.claude/skills/`.
   These pass only with the label `decisão-humana`, which a maintainer sets after a human decision. No mechanical test
   can tell whether a change to a check weakens it, so every such change goes to a human.
+  `.claude/settings.json` and the frontmatter are compared with the tip of `main` when the check runs, read through the
+  API, and a PR that changes one of these files fails if the tip cannot be read.
 - the API returns fewer files or commits than the PR has (for a `sync/` PR, see below).
 
 A Dependabot PR (author `dependabot[bot]`, branch `dependabot/...` of this repository) is exempt from `Closes #<n>`, the

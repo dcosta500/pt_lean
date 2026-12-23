@@ -1,5 +1,5 @@
 """Self-test cases of the base of a PR whose branch left main before the last commit of main: the style rules read the
-merge-base and the permissions read the base of the PR (sources.pr_change), with a fake GitHub API and no network."""
+merge-base and the permissions read the tip of main (sources.pr_change), with a fake GitHub API and no network."""
 import argparse, contextlib, io, json
 from unittest import mock
 
@@ -9,10 +9,11 @@ from .pr_cases import cfg
 from .sync_cases import FakeApi
 from .. import check as checker
 from .. import sources
-from ..pr_rules import HUMAN, REPO, SETTINGS, agent_changes, settings_weakened
+from ..pr_rules import GATE_AUTHOR, HUMAN, REPO, SETTINGS, UPSTREAM
 from ..sources import ApiError
 
-FORK, BASE, HEAD = "a" * 40, "b" * 40, "c" * 40      # where the branch left main, the base of the PR and its head
+# where the branch left main, the base that the API gives for the PR, the head of the PR and the tip of main
+FORK, BASE, HEAD, TIP = "a" * 40, "b" * 40, "c" * 40, "d" * 40
 MODULE, AGENT = "Law/x.lean", ".claude/agents/a.md"
 LONG = "-- " + "x" * 110 + "\n"
 SHORT = "-- the same line, shorter\n"
@@ -21,16 +22,18 @@ LONG_LINE = "F1 line above 100 characters"
 
 
 class OldBranch(FakeApi):
-    """The PR #9 that changes one file: its text where the branch left main, in the base of the PR and in the head.
-    compared is what the API answers to compare, as text; None gives the merge-base."""
+    """The PR #9 that changes one file: its text where the branch left main, in the base of the PR, in the head and at the
+    tip of main (None: as in the base). compared and ref are what the API answers to compare and to the ref of main, as
+    text; None gives the merge-base and TIP."""
 
-    def __init__(self, path, fork, base, head, repo=REPO, compared=None):
-        super().__init__({}, {}, branch="feat/x", login="mallory", repo=repo)
-        self.trees.update({sha: {path: text} for sha, text in ((FORK, fork), (BASE, base), (HEAD, head))})
-        self.path, self.compared = path, compared
+    def __init__(self, path, fork, base, head, tip=None, compared=None, ref=None, **pr):
+        super().__init__({}, {}, **{"branch": "feat/x", "login": "mallory", **pr})
+        texts = ((FORK, fork), (BASE, base), (HEAD, head), (TIP, base if tip is None else tip))
+        self.trees.update({sha: {path: text} for sha, text in texts})
+        self.path, self.compared, self.ref = path, compared, ref
 
     def pull(self):
-        return {**super().pull(), "head": {"sha": HEAD, "ref": "feat/x", "repo": {"full_name": self.pr["repo"]}},
+        return {**super().pull(), "head": {"sha": HEAD, "ref": self.pr["branch"], "repo": {"full_name": self.pr["repo"]}},
                 "base": {"sha": BASE}, "changed_files": 1}
 
     def answer(self, path, repo):
@@ -41,7 +44,11 @@ class OldBranch(FakeApi):
         return super().answer(path, repo)
 
     def __call__(self, path, paginate=False, raw=False, repo=None, binary=False):
-        if path.startswith("compare/"):
+        if path == "git/ref/heads/main" and repo != UPSTREAM:
+            if isinstance(self.ref, ApiError):
+                raise self.ref
+            return json.dumps({"object": {"sha": TIP}}) if self.ref is None else self.ref
+        if path.startswith("compare/") and not path.endswith("...tip"):
             if (path, repo or REPO) != (f"compare/{BASE}...{HEAD}", REPO):
                 raise ApiError(f"{path} of {repo}: HTTP 404")
             if isinstance(self.compared, ApiError):
@@ -94,43 +101,64 @@ def agent(*lines):
     return "---\n" + "\n".join(lines) + "\n---\nbody\n"
 
 
-def hidden_cases(case):
-    # the author chooses where the branch leaves main: a merge without conflicts brings back what main took out, and
-    # against the merge-base nothing changed
+SYNC = {"login": GATE_AUTHOR, "branch": "sync/x"}
+NEEDS = f"FAIL needs the label {HUMAN}: "
+
+
+def permission_cases(case):
+    # the permissions are compared with the tip of main, which neither the base of the PR nor the merge-base has to be
     rest = ("model: a", "color: b", "memory: c")
     mode = "permissionMode: bypassPermissions"
     twice = cfg(deny=("a",))[:-2] + ', "deny": ["a"]}}'
-    hidden = (
-        ("an allow entry that main removed and the branch moved", SETTINGS,
+    changed = (
+        ("an allow entry that main does not have", SETTINGS,
          cfg(allow=("x", "a", "b")), cfg(allow=("a", "b")), cfg(allow=("a", "b", "x")), 'permissions.allow gains: "x"'),
-        ("a deny entry that main added, under a repeated deny key", SETTINGS,
+        ("a deny entry of main that the head does not have", SETTINGS,
          cfg(deny=("a",)), cfg(deny=("a", "x")), twice, 'permissions.deny loses: "x"'),
-        ("a permissionMode that main removed and the branch moved", AGENT,
+        ("a permissionMode that main does not have", AGENT,
          agent(mode, *rest), agent(*rest), agent(*rest, mode), "frontmatter key permissionMode changed"))
-    for name, path, fork, base, head, reason in hidden:
-        _, out = policy(path, fork, base, head)
-        unseen = settings_weakened(fork, head) if path == SETTINGS else agent_changes(path, fork, head)
-        case(f"base: {name} needs the label", unseen == [] and f"FAIL needs the label {HUMAN}: " in out and reason in out)
+    for kind, pr in (("a branch", {}), ("a sync branch", SYNC)):
+        for name, path, old, tip, head, reason in changed:
+            _, out = policy(path, old, old, head, tip, **pr)
+            case(f"base: {name} needs the label in {kind} older than main", NEEDS in out and reason in out)
+        _, out = policy(SETTINGS, cfg(deny=("a",)), cfg(deny=("a",)), cfg(deny=("a", "x", "y")), cfg(deny=("a", "x")), **pr)
+        case(f"base: a deny entry more than main needs no label in {kind} older than main",
+             NEEDS not in out and "added lines counted" in out)
 
 
-UNREAD = (("an error of the API", ApiError("compare: HTTP 404")), ("an empty answer", ""), ("no JSON", "<html>"),
-          ("a list", "[]"), ("an object without it", "{}"), ("a null commit", '{"merge_base_commit": null}'),
-          ("a null SHA", '{"merge_base_commit": {"sha": null}}'), ("an empty SHA", '{"merge_base_commit": {"sha": ""}}'),
-          ("a short SHA", '{"merge_base_commit": {"sha": "abc1234"}}'))
+def untouched_cases(case):
+    # the tip is read only for the files of the permissions
+    for kind, pr in (("a branch", {}), ("a sync branch", SYNC)):
+        _, out = policy(MODULE, SHORT, SHORT, SHORT + CODE, LONG, ref=ApiError("not to be read"), **pr)
+        case(f"base: {kind} older than main that changes no permissions does not read its tip",
+             "added lines counted" in out and NEEDS not in out and "could not read" not in out)
+
+
+def unread(path, key):
+    """(name, answer) of what the API can answer to path without a commit in its object key."""
+    return (("an error of the API", ApiError(f"{path}: HTTP 404")), ("an empty answer", ""), ("no JSON", "<html>"),
+            ("a list", "[]"), ("an object without it", "{}"), ("a null commit", json.dumps({key: None})),
+            ("a null SHA", json.dumps({key: {"sha": None}})), ("an empty SHA", json.dumps({key: {"sha": ""}})),
+            ("a short SHA", json.dumps({key: {"sha": "abc1234"}})))
 
 
 def unread_cases(case):
-    # never pr.base.sha in silence
-    def fails(answer):
+    # never another commit in silence
+    def fails(path, *args, **answer):
         try:
-            status, out = policy(MODULE, SHORT, SHORT, SHORT + CODE, compared=answer[1])
+            status, out = policy(*args, **answer)
         except Exception:                            # a traceback is not a FAIL that says what is wrong
             return False
-        return status == 1 and "FAIL could not read from GitHub: compare" in out and "added lines counted" not in out
+        return status == 1 and f"FAIL could not read from GitHub: {path}" in out and "\nOK" not in out
 
-    each(case, UNREAD, lambda answer: f"base: {answer[0]} where the merge-base should be fails", fails)
+    each(case, unread("compare", "merge_base_commit"), lambda answer: f"base: {answer[0]} where the merge-base should be fails",
+         lambda answer: fails("compare", MODULE, SHORT, SHORT, SHORT + CODE, compared=answer[1]))
+    ref, texts = "git/ref/heads/main", (cfg(deny=("a",)), cfg(deny=("a",)), cfg(deny=("a", "b")))
+    for kind, pr in (("", {}), (" of a sync PR", SYNC)):
+        each(case, unread(ref, "object"), lambda answer: f"base: {answer[0]} where the tip of main{kind} should be fails",
+             lambda answer: fails(ref, SETTINGS, *texts, ref=answer[1], **pr))
 
 
 def all_cases(case):
-    for group in (style_cases, hidden_cases, unread_cases):
+    for group in (style_cases, permission_cases, untouched_cases, unread_cases):
         group(case)
