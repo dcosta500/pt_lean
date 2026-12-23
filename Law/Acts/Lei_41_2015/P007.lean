@@ -166,7 +166,10 @@ def mayDeclareNotIdoneo (f : IdoneidadeFacts) (today : Date) : Bool :=
 
 /-- Source: Lei 41/2015 [decreto] art. 9 n.º 5 b), art. 52 (vigor 1900-01-01). A legal person whose
 legal representative is not idóneo keeps good standing only if it replaces that person within 30
-days, in the days of the CPA, of knowing the fact. -/
+days, in the days of the CPA, of knowing the fact.
+
+One that had already replaced that person keeps it: n.º 5 b) is for those that «não procedam à
+respetiva substituição». -/
 def legalPersonLosesStanding (C : Cal) (repNotIdoneo : Bool) (known : Nat)
     (replaced : Option Nat) : Bool :=
   repNotIdoneo && !replaced.any fun d => decide (d ≤ addC C.biz known 30)
@@ -238,11 +241,13 @@ structure Pedido where
   decisionDay : Option Nat
 
 /-- Source: Lei 41/2015 [decreto] art. 12 n.º 2, art. 52 (vigor 1900-01-01). The correction request
-is lawful when notified within 10 days of presentation and grants at least 15 days. -/
+is lawful when notified within 10 days of the presentation, not before it, and grants at least 15
+days. -/
 def correctionLawful (C : Cal) (p : Pedido) : Bool :=
   match p.correction with
   | none => true
-  | some (n, period, _) => decide (n ≤ cpaEnd C false p.presented 10) && decide (15 ≤ period)
+  | some (n, period, _) =>
+    decide (p.presented ≤ n) && decide (n ≤ cpaEnd C false p.presented 10) && decide (15 ≤ period)
 
 /-- Source: Lei 41/2015 [decreto] art. 12 n.º 4, art. 52 (vigor 1900-01-01). Start of the 20-day
 decision period: receipt of the request, receipt of the requested elements, or the end of the period

@@ -123,9 +123,9 @@ def camaraHastaPublica (value rmmg : Cents) (hastaPublica fromPlanExecution : Bo
 
 /-- Source: Lei 75/2013 [anexo] art. 33 n.º 1 xx) (vigor 2024-01-01) and art. 137. The câmara
 decides a "recurso hierárquico impróprio" against the board of the serviços municipalizados within
-30 days of its filing. -/
+30 days of its filing, and not before it. -/
 def recursoImproprioInTime (C : Cal) (filed decided : Nat) : Bool :=
-  decide (decided ≤ fimPrazo C filed 30)
+  decide (filed ≤ decided) && decide (decided ≤ fimPrazo C filed 30)
 
 theorem real_estate_cases_disjoint (v r : Cents) (h b : Bool) (f e : Nat) :
     ¬ (camaraRealEstate v r = true ∧ camaraHastaPublica v r h b f e = true) := by
@@ -149,9 +149,9 @@ decision may be grounded on illegality or inconvenience, and is decided within 3
 def delegatedAppealAdmissible (illegality inconvenience : Bool) : Bool := illegality || inconvenience
 
 /-- Source: Lei 75/2013 [anexo] art. 34 n.º 3 and art. 137 (vigor 1900-01-01). The appeal is decided
-"no prazo máximo de 30 dias". -/
+"no prazo máximo de 30 dias", and not before its filing. -/
 def delegatedAppealInTime (C : Cal) (filed decided : Nat) : Bool :=
-  decide (decided ≤ fimPrazo C filed 30)
+  decide (filed ≤ decided) && decide (decided ≤ fimPrazo C filed 30)
 
 /-- Finding that depends on the reading: alíneas o) (15) and p) (16), support to entities, are not
 delegable; ddd) (56), support to higher education, science and the SNS, is. If ddd) was left out of
@@ -174,9 +174,9 @@ def embargoAllowed (noPriorControl breachesConditions violatesRules : Bool) : Bo
   noPriorControl || breachesConditions || violatesRules
 
 /-- Source: Lei 75/2013 [anexo] art. 35 n.º 2 o) and art. 137 (vigor 1900-01-01). Copies of final
-audit/tutelage reports go to the câmara and the AM within 10 days of receipt. -/
+audit/tutelage reports go to the câmara and the AM within 10 days of receipt, and not before it. -/
 def auditReportInTime (C : Cal) (received sent : Nat) : Bool :=
-  decide (sent ≤ fimPrazo C received 10)
+  decide (received ≤ sent) && decide (sent ≤ fimPrazo C received 10)
 
 /-- Status of an act the president performs in place of the câmara. -/
 inductive UrgentStatus | notPermitted | valid | annullable
@@ -426,9 +426,9 @@ def deliberationEffective (ataApproved ataSigned minutaSigned : Bool) (present m
 
 /-- Source: Lei 75/2013 [anexo] art. 60 n.º 2 and art. 137 (vigor 1900-01-01). Certidões of
 electoral registration for requisitions of extraordinary sessions are issued by the comissão
-recenseadora within 8 days. -/
+recenseadora within 8 days of the request (n.º 3), and not before it. -/
 def certidaoInTime (C : Cal) (requested issued : Nat) : Bool :=
-  decide (issued ≤ fimPrazo C requested 8)
+  decide (requested ≤ issued) && decide (issued ≤ fimPrazo C requested 8)
 
 /-- Source: Lei 75/2013 [anexo] art. 60 n.º 2 (vigor 1900-01-01). Those certidões are exempt from fees,
 emoluments and stamp duty: the charge is zero. -/
@@ -476,9 +476,10 @@ def metroFirstMeetingOk (election meeting : Nat) : Bool := decide (election < me
 
 /-- Source: Lei 75/2013 [anexo] art. 74 n.ºs 2 – 3 and art. 137 (vigor 1900-01-01). At its first
 meeting (`first`), the council fixes the vote between 20 and 45 days later and communicates it to
-the AM presidents within 5 days. -/
+the AM presidents in the 5 days after the meeting, which is where the content is decided. -/
 def metroVoteScheduleOk (C : Cal) (first vote communicated : Nat) : Bool :=
-  decide (first + 20 ≤ vote ∧ vote ≤ first + 45 ∧ communicated ≤ fimPrazo C first 5)
+  decide (first + 20 ≤ vote ∧ vote ≤ first + 45 ∧
+    first ≤ communicated ∧ communicated ≤ fimPrazo C first 5)
 
 /-- One municipal assembly in the art. 74 vote: electors of the municipality, elected members with a vote,
 votes cast, favourable votes. -/

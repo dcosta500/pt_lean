@@ -122,6 +122,11 @@ theorem antecedencia_em_dias_contados :
 def emTempo (a : Option Nat) (limite : Nat) : Bool :=
   match a with | some x => decide (x ≤ limite) | none => false
 
+/-- `a` happened from `inicio` to `limite`: the test for an act that answers the event of
+`inicio`. -/
+def emTempoDesde (inicio : Nat) (a : Option Nat) (limite : Nat) : Bool :=
+  a.any (fun x => decide (inicio ≤ x)) && emTempo a limite
+
 theorem daysInMonth_le (y m : Nat) : daysInMonth y m ≤ 31 := by
   unfold daysInMonth; split <;> (try split) <;> omega
 
@@ -348,15 +353,24 @@ def fimSorteio383 (C : Cal) (falta : Nat) : Nat := fimPrazo C falta 5
 
 /-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 2, 3, 5 (vigor 1900-01-01) and [decreto] art. 3. Where
 the arbitrator of a party comes from: named by it within 48 hours; otherwise drawn from the list of
-its side, unless it offers another within 48 hours of the draw. All moments are hours. -/
-def arbitroDaParte (C : Cal) (comunicacao : Nat) (nomeado : Option Nat) (sorteio : Nat) (oferecido : Option Nat) : Origem :=
+its side, unless it offers another within 48 hours of the draw. All moments are hours.
+
+An arbitrator named before the communication counts: the draw is only for «No caso de não ter sido
+feita a nomeação» (n.º 5). In the other reading only one named «Nas 48 horas subsequentes à
+comunicação» (n.º 3) counts. The one offered «em sua substituição» comes after the draw. -/
+def arbitroDaParte (C : Cal) (comunicacao : Nat) (nomeado : Option Nat) (sorteio : Nat)
+    (oferecido : Option Nat) : Origem :=
   if emTempo nomeado (fimNomeacao C comunicacao) then .parte
-  else if emTempo oferecido (fimPrazoHoras C sorteio 2) then .parte
+  else if emTempoDesde sorteio oferecido (fimPrazoHoras C sorteio 2) then .parte
   else .sorteio
 
 /-- Source: Lei 35/2014 [anexo] art. 383 n.ºs 2, 4, 6 (vigor 1900-01-01) and [decreto] art. 3. Where
 the third arbitrator comes from: chosen in time by the other two, or drawn from the list of
-presiding arbitrators. -/
+presiding arbitrators.
+
+A choice made before the communications counts: the draw is only for «No caso de não ter sido feita
+a escolha» (n.º 6). In the other reading only one made in the 72 hours «a contar da comunicação»
+(n.º 4) counts. -/
 def terceiroArbitro (C : Cal) (l : Leitura72) (comunicacaoA comunicacaoB : Nat)
     (escolhido : Option Nat) : Origem :=
   if emTempo escolhido (fimEscolhaTerceiro C l comunicacaoA comunicacaoB) then .arbitros
@@ -445,11 +459,11 @@ inductive Leitura389
   deriving DecidableEq, Repr
 
 /-- Source: Lei 35/2014 [anexo] art. 389 n.º 1 (vigor 1900-01-01) and [decreto] art. 3. The
-conciliator summoned the parties in time: within 15 days of the request. -/
+conciliator summoned the parties in time: within 15 days of the request, and not before it. -/
 def convocatoriaEmTempo (C : Cal) (r : Leitura389) (pedido convocatoria inicio : Nat) : Bool :=
   match r with
-  | .convocatoria => decide (convocatoria ≤ fimPrazo C pedido 15)
-  | .inicio => decide (inicio ≤ fimPrazo C pedido 15)
+  | .convocatoria => decide (pedido ≤ convocatoria) && decide (convocatoria ≤ fimPrazo C pedido 15)
+  | .inicio => decide (pedido ≤ inicio) && decide (inicio ≤ fimPrazo C pedido 15)
 
 /-- Source: Lei 35/2014 [anexo] art. 389 n.º 3 (vigor 1900-01-01). Whether the conciliator must invite someone who takes part in the negotiation: when the
 conciliation is about the revision of an agreement and that party did not ask for it. -/
@@ -500,9 +514,10 @@ def objetoDaMediacao (requeridaPorUmaSo discordam : Bool) : Bool × FixaObjeto :
 def faltaAReuniaoMediacao (convocadaPeloMediador compareceu : Bool) : Bool := convocadaPeloMediador && !compareceu
 
 /-- Source: Lei 35/2014 [anexo] art. 392 n.º 8 (vigor 1900-01-01) and [decreto] art. 3. The proposal
-was sent as it should: by registered letter, within 30 days of the mediator's appointment. -/
+was sent as it should: by registered letter, within 30 days of the mediator's appointment, and not
+before it. -/
 def propostaRegular (C : Cal) (nomeacao envio : Nat) (cartaRegistada : Bool) : Bool :=
-  cartaRegistada && decide (envio ≤ fimPrazo C nomeacao 30)
+  cartaRegistada && decide (nomeacao ≤ envio) && decide (envio ≤ fimPrazo C nomeacao 30)
 
 /-- The proposal as one party dealt with it. -/
 structure Resposta where
@@ -514,8 +529,8 @@ structure Resposta where
 is accepted only if both parties accept it in writing, each within 10 days of receiving it;
 otherwise it counts as refused. -/
 def propostaAceite (C : Cal) (a b : Resposta) : Bool :=
-  emTempo a.aceiteEscrito (fimPrazo C a.recebida 10) &&
-    emTempo b.aceiteEscrito (fimPrazo C b.recebida 10)
+  emTempoDesde a.recebida a.aceiteEscrito (fimPrazo C a.recebida 10) &&
+    emTempoDesde b.recebida b.aceiteEscrito (fimPrazo C b.recebida 10)
 
 /-- Source: Lei 35/2014 [anexo] art. 392 n.º 10 (vigor 1900-01-01) and [decreto] art. 3. The
 mediator told both parties the outcome as he should: at the same time, after the period to accept
