@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Trabalho.LTFP
 
 /-!
@@ -14,16 +15,23 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
 
 ## Modelling choices and readings
 * Facts left to judgment are named `Bool` inputs. Money is in cents.
-* Deadlines stated in days: a `Nat` numbers the days that count under the applicable regime (for the disciplinary
-  procedure CPA 87, which skips weekends and holidays; see `Law.Prazos.Counting`), and the last day is trigger + n.
-  Deadlines stated in hours: a `Nat` numbers hours running without interruption. `Law.Trabalho.LTFP` has the sum of all
-  the phases (`Phases.ok`); here each rule has its trigger, conditions and exceptions.
+* Counting: art. 3 of the approving decree sends the periods of the LTFP to the CPA. By CPA 87 the
+  day of the event is not counted (b), Saturdays, Sundays and holidays are skipped (c), and 24 or 48
+  hours are one or two days (e). Except in 136 to 141, a `Nat` numbers the days that count, and the
+  last day is trigger + n. `Law.Trabalho.LTFP` has the sum of all the phases (`Phases.ok`); here
+  each rule has its trigger, conditions and exceptions.
+* 136 to 141: times are hours (`Nat`; hour `t` is in the day `t / 24`, a `Date.toDays` number),
+  since the exam and the summons have an hour. The periods are counted in days (`fimPrazo`), and
+  the holidays are an argument (`C : Cal`).
+* 136 n.º 2 c) and 139 n.º 4, 72 hours: CPA 87 e) names only 24 and 48 hours. The three readings are
+  in `Leitura72`, an argument of each rule: three days, 72 hours of counted days, 72 running hours.
 * 134 n.º 3: "menores ou deficientes" is read as qualifying descendants, adoptees and stepchildren only
   (`assistencia134`); `assistencia_leituras` gives the cases in which qualifying every relative would differ.
 * 135 n.º 1 is computed in half-days. 135 n.º 4: "a correspondente proporção" in the year of admission is read by time
   (20 days for 12 months); read instead as 20/22 of the entitlement it allows less (`proporcao_leituras`).
 * 136 n.º 2 c): the 72 hours run from the summons. 140 n.º 2 does not say what the 48 hours follow; both anchors are
   kept as `Inicio140`. In 140 n.º 1 the date of the exam is represented by its hour.
+* 135 n.º 3: the notice of 24 hours is one counted day before the absence, as `P004` counts notices.
 * 139 n.ºs 1 to 5: the request is dated by its presentation for the 8 days of n.º 5 and by its receipt for the 24 hours
   of n.º 4, as written.
 * 151 n.º 2: "tempo de serviço prestado" is the part of the year with the bond in force, less suspension for causes
@@ -53,10 +61,13 @@ circumstances), 200 (secrecy), 203 (nullities), 206 (reports and complaints), 20
 ## Other results worth knowing (not defects)
 * `desconto13_exige_sete_meses`, `desconto13_deixa_nove`: the 13 days a year of 135 n.º 1 need seven months, and taken
   from an ordinary leave of 22 days they leave 9, while n.º 4 protects 20 days of leave.
-* `medico_empregador_antes_do_prazo`: 137 n.º 1 b) counts 24 hours from the presentation of the request and 136 n.º 2
-  from its receipt, so the employer may name a doctor while social security is still in time.
-* `reavaliacao_cabe_em_oito_dias`: the 8 days of 139 n.º 5 hold the longest chain of 139 n.º 4 and 140 exactly when
-  the request is received within 24 hours.
+* `medico_empregador_antes_do_prazo`: 137 n.º 1 b) counts 24 hours from the presentation of the
+  request and 136 n.º 2 from its receipt. If the request is received on a later working day, the
+  employer may name a doctor while social security is still in time; on the same day, both periods
+  end together (`mesmo_dia_mesmo_fim`).
+* `reavaliacao_cabe_em_oito_dias`: without tolerância de ponto, the 8 days of 139 n.º 5 hold the
+  longest chain of 139 n.º 4 and 140 when the request is received within 24 hours (one day), in any
+  reading of the 72 hours. `reavaliacao_pode_exceder`: with a later receipt they may not.
 * `cinco_faltas_na_passagem_de_ano`: the duty to report of 206 n.º 3 has no reference period, unlike 297 n.º 3 g).
 * `parecer_sindical_consome_prazo`, `decisao_maximo_70`.
 
@@ -70,6 +81,8 @@ its limits on absences for bereavement, exams and family assistance (CT 251, 91,
 namespace Law.Acts.Lei_35_2014.P003
 
 open Law.Trabalho.LTFP (Sancao rank)
+open Law.Prazos (Cal Adequate addC addC_add addC_ge addC_lt addC_mono_s addC_succ cpaEnd cpa_ge_cont
+  cpa_transfer_idle firstFrom_le_of opn_sub_biz pt roll_ge)
 
 /-! ## 130 — refusal of leave -/
 
@@ -175,10 +188,10 @@ def anoImputado135 (anoDaFalta : Nat) : AnoFerias → Nat
   | .proprio => anoDaFalta
   | .seguinte => anoDaFalta + 1
 
-/-- Source: Lei 35/2014 [anexo] art. 135 n.º 3 (vigor 1900-01-01). Notice in time: 24 hours before, or on the same day
-when that is not possible. -/
-def comunicada135 (horasDeAntecedencia : Nat) (possivelCom24h noProprioDia : Bool) : Bool :=
-  24 ≤ horasDeAntecedencia || (!possivelCom24h && noProprioDia)
+/-- Source: Lei 35/2014 [anexo] art. 135 n.º 3 (vigor 1900-01-01). Notice in time: 24 hours (one
+counted day, CPA 87 e)) before, or on the same day when that is not possible. -/
+def comunicada135 (diasDeAntecedencia : Nat) (possivelCom24h noProprioDia : Bool) : Bool :=
+  1 ≤ diasDeAntecedencia || (!possivelCom24h && noProprioDia)
 
 /-- Source: Lei 35/2014 [anexo] art. 135 n.º 3 (vigor 1900-01-01). The absence needs authorisation, which may be refused
 only if it is liable to harm the normal working of the service. -/
@@ -245,6 +258,52 @@ theorem substituiveisPorTempo_correto (m falta dias : Nat) (hf : dias ≤ falta)
 
 /-! ## 136, 137, 139, 140, 141 — medical verification of sickness (times in hours) -/
 
+/-- The day of an hour, as a `Date.toDays` number. -/
+def diaDaHora (t : Nat) : Nat := t / 24
+
+/-- Source: Lei 35/2014 [decreto] art. 3 and DL 4/2015 [anexo] art. 87 b), c), e), f) (vigor
+1900-01-01). Last hour of a period of `n` days set off by an event at hour `t`. A period of 24 or 48
+hours is one of one or two days. -/
+def fimPrazo (C : Cal) (t n : Nat) : Nat := cpaEnd C false (diaDaHora t) n * 24 + 23
+
+/-- How "nas 72 horas seguintes" (136 n.º 2 c)) is counted: CPA 87 e) names only 24 and 48 hours. -/
+inductive Leitura72
+  /-- three days, by analogy with CPA 87 e) -/
+  | tresDias
+  /-- 72 hours that skip Saturdays, Sundays and holidays (CPA 87 c)) -/
+  | horasUteis
+  /-- 72 running hours, if the span set for the exam is not a "prazo" in the sense of art. 3 -/
+  | horasSeguidas
+  deriving DecidableEq
+
+/-- Source: Lei 35/2014 [anexo] art. 136 n.º 2 c) (vigor 1900-01-01). Last hour for the exam after a
+summons at hour `t`. In `horasUteis`, a summons on a day that does not count starts to run at the
+first hour of the next one that does. -/
+def limiteExame72 (C : Cal) (t : Nat) : Leitura72 → Nat
+  | .tresDias => fimPrazo C t 3
+  | .horasUteis =>
+    addC C.biz (diaDaHora t) 3 * 24 + if C.biz (diaDaHora t) then t % 24 else 23
+  | .horasSeguidas => t + 72
+
+/-- Running hours never end later than counted hours, nor these later than three days. -/
+theorem leituras72_ordem (C : Cal) (t : Nat) :
+    limiteExame72 C t .horasSeguidas ≤ limiteExame72 C t .horasUteis ∧
+    limiteExame72 C t .horasUteis ≤ limiteExame72 C t .tresDias := by
+  have h1 := addC_ge C.biz (diaDaHora t) 3
+  have h2 := roll_ge C.opn (addC C.biz (diaDaHora t) 3)
+  simp only [limiteExame72, fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte, diaDaHora] at *
+  constructor <;> split
+  all_goals omega
+
+/-- They do differ: after a summons on Friday, 8 January 2027 (day 740294), at 10h, the exam is due
+by Monday at 10h, by Wednesday at 10h or by the end of Wednesday. -/
+theorem leituras72_diferem :
+    Date.toDays ⟨2027, 1, 8⟩ = 740294 ∧
+    limiteExame72 pt (740294 * 24 + 10) .horasSeguidas = 740297 * 24 + 10 ∧
+    limiteExame72 pt (740294 * 24 + 10) .horasUteis = 740299 * 24 + 10 ∧
+    limiteExame72 pt (740294 * 24 + 10) .tresDias = 740299 * 24 + 23 :=
+  ⟨by decide +kernel, rfl, rfl, rfl⟩
+
 /-- Source: Lei 35/2014 [anexo] art. 136 n.º 1 (vigor 1900-01-01). The employer asks the social security services of the
 area where the worker habitually lives for a doctor, and tells the worker on the same date. -/
 def pedido136Regular (servicoDaResidenciaHabitual : Bool) (dataPedido dataInformacaoTrabalhador : Date) : Bool :=
@@ -265,14 +324,16 @@ structure Resposta136 where
 
 /-- Source: Lei 35/2014 [anexo] art. 136 n.º 2 a) to d) (vigor 1900-01-01). Within 24 hours of receipt the services name
 the doctor, tell the employer, summon the worker and give the warning; the exam is in the 72 hours after the summons. -/
-def cumpre136 (rececao : Nat) (r : Resposta136) : Prop :=
-  r.designacao ≤ rececao + 24 ∧ r.medicoDasComissoes = true ∧ r.comunicacaoEmpregador ≤ rececao + 24 ∧
-  r.convocacao ≤ rececao + 24 ∧ r.indicaLocalDiaHora = true ∧ r.convocacao ≤ r.exame ∧ r.exame ≤ r.convocacao + 72 ∧
-  r.avisoConsequencias ≤ rececao + 24
+def cumpre136 (C : Cal) (l : Leitura72) (rececao : Nat) (r : Resposta136) : Prop :=
+  r.designacao ≤ fimPrazo C rececao 1 ∧ r.medicoDasComissoes = true ∧
+  r.comunicacaoEmpregador ≤ fimPrazo C rececao 1 ∧ r.convocacao ≤ fimPrazo C rececao 1 ∧
+  r.indicaLocalDiaHora = true ∧ r.convocacao ≤ r.exame ∧
+  r.exame ≤ limiteExame72 C r.convocacao l ∧ r.avisoConsequencias ≤ fimPrazo C rececao 1
 
 /-- Source: Lei 35/2014 [anexo] art. 136 n.º 3 (vigor 1900-01-01). If they cannot do so, the services must tell the
 employer within the same 24 hours. -/
-def comunicaImpossibilidade136 (rececao comunicacao : Nat) : Prop := comunicacao ≤ rececao + 24
+def comunicaImpossibilidade136 (C : Cal) (rececao comunicacao : Nat) : Prop :=
+  comunicacao ≤ fimPrazo C rececao 1
 
 /-- Source: Lei 35/2014 [anexo] art. 136 n.º 2 d) (vigor 1900-01-01). Days of alleged sickness that count as leave: all
 of them when the summoned worker fails to attend without an acceptable reason. -/
@@ -295,80 +356,179 @@ structure Caso137 where
 /-- Source: Lei 35/2014 [anexo] art. 137 n.º 1 a) and b) (vigor 1900-01-01). Whether, at hour `t`, the employer may name
 a doctor: the exam did not take place in time for a reason not attributable to the worker, or the services declared
 themselves unable, or gave no doctor in the 24 hours after the request was presented. -/
-def podeDesignarMedico (c : Caso137) (t : Nat) : Bool :=
+def podeDesignarMedico (C : Cal) (c : Caso137) (t : Nat) : Bool :=
   (match c.limiteExame with
     | some l => l < t && !c.exameRealizado && !c.imputavelAoTrabalhador
     | none => false) ||
-  c.comunicadaImpossibilidade || (!c.medicoIndicado && c.apresentacao + 24 < t)
+  c.comunicadaImpossibilidade || (!c.medicoIndicado && fimPrazo C c.apresentacao 1 < t)
 
 /-- Source: Lei 35/2014 [anexo] art. 137 n.º 2 (vigor 1900-01-01). On the date of the naming the employer itself summons
 the worker and gives the warning of 136 n.º 2 c) and d); the exam is in the 72 hours after the summons. -/
-def cumpre137 (dataDesignacao dataConvocacao dataAviso : Date) (indicaLocalDiaHora : Bool) (convocacao exame : Nat) :
-    Prop :=
+def cumpre137 (C : Cal) (l : Leitura72) (dataDesignacao dataConvocacao dataAviso : Date)
+    (indicaLocalDiaHora : Bool) (convocacao exame : Nat) : Prop :=
   dataConvocacao = dataDesignacao ∧ dataAviso = dataDesignacao ∧ indicaLocalDiaHora = true ∧
-  convocacao ≤ exame ∧ exame ≤ convocacao + 72
+  convocacao ≤ exame ∧ exame ≤ limiteExame72 C convocacao l
 
-/-- Whenever the request is received some time after it was presented (an hour or more, counting in whole hours), there
-is a moment at which the employer may already name a doctor although the services are still within their 24 hours. -/
-theorem medico_empregador_antes_do_prazo (apresentacao rececao : Nat) (h : apresentacao < rececao) :
-    ∃ t, t ≤ rececao + 24 ∧ podeDesignarMedico ⟨apresentacao, none, false, false, false, false⟩ t = true :=
-  ⟨rececao + 24, Nat.le_refl _, by simp [podeDesignarMedico]; omega⟩
+/-- If the request is received on a later day than that of its presentation, and the service is open
+on that day, there is a moment at which the employer may already name a doctor although the services
+are still within their 24 hours. -/
+theorem medico_empregador_antes_do_prazo (C : Cal) (apresentacao rececao : Nat)
+    (h : diaDaHora apresentacao < diaDaHora rececao) (ho : C.opn (diaDaHora rececao) = true) :
+    ∃ t, t ≤ fimPrazo C rececao 1 ∧
+      podeDesignarMedico C ⟨apresentacao, none, false, false, false, false⟩ t = true := by
+  have h1 : addC C.biz (diaDaHora apresentacao) 1 ≤ diaDaHora rececao :=
+    firstFrom_le_of _ _ _ _ h (opn_sub_biz C _ ho)
+  have h2 : cpaEnd C false (diaDaHora apresentacao) 1 ≤ diaDaHora rececao := by
+    simp only [cpaEnd, Bool.false_eq_true, ↓reduceIte]
+    exact firstFrom_le_of C.opn _ _ _ h1 ho
+  have h3 := cpa_ge_cont C (diaDaHora rececao) 1
+  refine ⟨fimPrazo C rececao 1, Nat.le_refl _, ?_⟩
+  simp only [podeDesignarMedico, fimPrazo]
+  simp
+  omega
+
+/-- Two periods of the same length that start on the same day end together, whatever the hour. -/
+theorem mesmo_dia_mesmo_fim (C : Cal) (a b n : Nat) (h : diaDaHora a = diaDaHora b) :
+    fimPrazo C a n = fimPrazo C b n := by
+  simp [fimPrazo, h]
 
 /-- Source: Lei 35/2014 [anexo] art. 139 n.ºs 1 and 2 (vigor 1900-01-01). A request for reassessment by either party:
 within 24 hours of knowing the result, told to the other party on the same date, and naming a doctor or waiving it. -/
-def pedidoReavaliacaoRegular (conhecimentoResultado pedido : Nat) (dataPedido dataComunicacao : Date)
-    (indicaMedico prescinde : Bool) : Prop :=
-  conhecimentoResultado ≤ pedido ∧ pedido ≤ conhecimentoResultado + 24 ∧ dataComunicacao = dataPedido ∧
+def pedidoReavaliacaoRegular (C : Cal) (conhecimentoResultado pedido : Nat)
+    (dataPedido dataComunicacao : Date) (indicaMedico prescinde : Bool) : Prop :=
+  conhecimentoResultado ≤ pedido ∧ pedido ≤ fimPrazo C conhecimentoResultado 1 ∧
+  dataComunicacao = dataPedido ∧
   (indicaMedico || prescinde) = true
 
 /-- Source: Lei 35/2014 [anexo] art. 139 n.º 3 (vigor 1900-01-01). The other party may name its doctor in the 24 hours
 after learning of the request. -/
-def contraparteIndicaEmTempo (conhecimentoPedido indicacao : Nat) : Prop :=
-  conhecimentoPedido ≤ indicacao ∧ indicacao ≤ conhecimentoPedido + 24
+def contraparteIndicaEmTempo (C : Cal) (conhecimentoPedido indicacao : Nat) : Prop :=
+  conhecimentoPedido ≤ indicacao ∧ indicacao ≤ fimPrazo C conhecimentoPedido 1
 
 /-- Source: Lei 35/2014 [anexo] art. 139 n.º 4 (vigor 1900-01-01). Within 24 hours of receiving the request the services
 summon the worker, with the warning, for an exam in the following 72 hours. -/
-def cumpre139n4 (rececao convocacao aviso exame : Nat) : Prop :=
-  convocacao ≤ rececao + 24 ∧ aviso ≤ rececao + 24 ∧ convocacao ≤ exame ∧ exame ≤ convocacao + 72
+def cumpre139n4 (C : Cal) (l : Leitura72) (rececao convocacao aviso exame : Nat) : Prop :=
+  convocacao ≤ fimPrazo C rececao 1 ∧ aviso ≤ fimPrazo C rececao 1 ∧ convocacao ≤ exame ∧
+  exame ≤ limiteExame72 C convocacao l
 
 /-- Source: Lei 35/2014 [anexo] art. 139 n.º 5 (vigor 1900-01-01). Last hour for the commission to reassess and to tell
 both the worker and the employer the result: 8 days from the presentation of the request. -/
-def limiteReavaliacao (apresentacao : Nat) : Nat := apresentacao + 8 * 24
+def limiteReavaliacao (C : Cal) (apresentacao : Nat) : Nat := fimPrazo C apresentacao 8
 
 /-- Source: Lei 35/2014 [anexo] art. 140 n.º 1 (vigor 1900-01-01). A worker summoned outside the home who justifiably
 cannot travel must tell whoever summoned him by the date of the exam or, if that was not possible, in the next 24 hours. -/
-def informouImpossibilidade (exame comunicacao : Nat) (possivelAteAoExame : Bool) : Prop :=
-  comunicacao ≤ (if possivelAteAoExame then exame else exame + 24)
+def informouImpossibilidade (C : Cal) (exame comunicacao : Nat) (possivelAteAoExame : Bool) :
+    Prop :=
+  comunicacao ≤ (if possivelAteAoExame then exame else fimPrazo C exame 1)
 
 /-- What the 48 hours of 140 n.º 2 follow. -/
 inductive Inicio140 | comunicacao | dataInicial
 
 /-- Source: Lei 35/2014 [anexo] art. 140 n.º 2 (vigor 1900-01-01). Last hour of the new exam, within the following 48
 hours, counted from the worker's notice or from the original date. -/
-def limiteNovoExame (exame comunicacao : Nat) : Inicio140 → Nat
-  | .comunicacao => comunicacao + 48
-  | .dataInicial => exame + 48
+def limiteNovoExame (C : Cal) (exame comunicacao : Nat) : Inicio140 → Nat
+  | .comunicacao => fimPrazo C comunicacao 2
+  | .dataInicial => fimPrazo C exame 2
 
 /-- Source: Lei 35/2014 [anexo] art. 140 n.º 2 (vigor 1900-01-01). The new exam is at home when the nature of the
 impediment makes it necessary. -/
 def novoExameNoDomicilio (necessarioPelaNaturezaDoImpedimento : Bool) : Bool := necessarioPelaNaturezaDoImpedimento
 
-/-- The longest chain the article allows (summons in 24 h, exam in 72 h, notice in 24 h, new exam in 48 h) ends within
-the 8 days of 139 n.º 5 if the request is received within 24 hours of its presentation, whichever way the 48 hours
-are counted. -/
-theorem reavaliacao_cabe_em_oito_dias (ap rec conv av ex com novo : Nat) (p : Bool) (i : Inicio140)
-    (hr : rec ≤ ap + 24) (h4 : cumpre139n4 rec conv av ex) (h1 : informouImpossibilidade ex com p)
-    (hn : novo ≤ limiteNovoExame ex com i) : novo ≤ limiteReavaliacao ap := by
-  unfold cumpre139n4 at h4; unfold informouImpossibilidade at h1; unfold limiteReavaliacao
-  cases i <;> cases p <;> simp [limiteNovoExame] at h1 hn <;> omega
+/-- Without tolerância de ponto the end of a period is the last hour of its `n`-th counted day. -/
+theorem fimPrazo_sem_tolerancia (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (t n : Nat) : fimPrazo C t (n + 1) = addC C.biz (diaDaHora t) (n + 1) * 24 + 23 := by
+  rw [fimPrazo, cpa_transfer_idle C ht ha]
 
-/-- With any longer delay in the receipt, the chain can overrun the 8 days with every step in time (48 hours counted
-from the notice). -/
-theorem reavaliacao_pode_exceder (ap rec : Nat) (hr : ap + 24 < rec) :
-    ∃ conv av ex com, cumpre139n4 rec conv av ex ∧ informouImpossibilidade ex com false ∧
-      limiteReavaliacao ap < limiteNovoExame ex com .comunicacao :=
-  ⟨rec + 24, rec, rec + 96, rec + 120, by unfold cumpre139n4; omega,
-    by simp [informouImpossibilidade], by simp only [limiteReavaliacao, limiteNovoExame]; omega⟩
+/-- `a` counted days and then `b` are at most `a + b`. -/
+theorem dias_seguidos (C : Cal) {x y : Nat} (a b : Nat) (h : y ≤ addC C.biz x a) :
+    addC C.biz y b ≤ addC C.biz x (a + b) := by
+  rw [addC_add]
+  exact addC_mono_s _ h b
+
+/-- The day of an act done within a period of `n + 1` days. -/
+theorem dia_em_prazo (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz) {t x n : Nat}
+    (h : x ≤ fimPrazo C t (n + 1)) : diaDaHora x ≤ addC C.biz (diaDaHora t) (n + 1) := by
+  rw [fimPrazo_sem_tolerancia C ht ha] at h
+  unfold diaDaHora at *
+  omega
+
+/-- The longest chain the article allows (summons in 24 h, exam in 72 h, notice in 24 h, new exam in
+48 h: seven days) ends within the 8 days of 139 n.º 5 if the request is received within 24 hours of
+its presentation, whichever way the 72 hours are counted and whatever the 48 hours follow. There is
+no tolerância de ponto on the way: it can move the end of each step. -/
+theorem reavaliacao_cabe_em_oito_dias (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (l : Leitura72) (ap rec conv av ex com novo : Nat) (p : Bool) (i : Inicio140)
+    (hr : rec ≤ fimPrazo C ap 1) (h4 : cumpre139n4 C l rec conv av ex)
+    (h1 : informouImpossibilidade C ex com p) (hn : novo ≤ limiteNovoExame C ex com i) :
+    novo ≤ limiteReavaliacao C ap := by
+  obtain ⟨hc, _, _, he⟩ := h4
+  have l72 := leituras72_ordem C conv
+  have he' : ex ≤ fimPrazo C conv 3 := by
+    cases l
+    · exact he
+    · exact Nat.le_trans he l72.2
+    · exact Nat.le_trans he (Nat.le_trans l72.1 l72.2)
+  have d2 := dias_seguidos C 1 1 (dia_em_prazo C ht ha hr)
+  have d3 := dias_seguidos C 2 3 (Nat.le_trans (dia_em_prazo C ht ha hc) d2)
+  have d5 := Nat.le_trans (dia_em_prazo C ht ha he') d3
+  have hcom : diaDaHora com ≤ addC C.biz (diaDaHora ex) 1 := by
+    cases p
+    · exact dia_em_prazo C ht ha h1
+    · have h1' : com ≤ ex := h1
+      have := addC_ge C.biz (diaDaHora ex) 1
+      unfold diaDaHora at *
+      omega
+  have d6 := Nat.le_trans hcom (dias_seguidos C 5 1 d5)
+  have d7 : diaDaHora novo ≤ addC C.biz (diaDaHora ap) 8 := by
+    cases i
+    · exact Nat.le_trans (dia_em_prazo C ht ha hn) (dias_seguidos C 6 2 d6)
+    · refine Nat.le_trans (dia_em_prazo C ht ha hn) (Nat.le_trans (dias_seguidos C 5 2 d5) ?_)
+      exact Nat.le_of_lt (addC_lt _ _ 7)
+  have e : limiteReavaliacao C ap = addC C.biz (diaDaHora ap) 8 * 24 + 23 :=
+    fimPrazo_sem_tolerancia C ht ha ap 7
+  unfold diaDaHora at *
+  omega
+
+theorem fimPrazo_ge (C : Cal) (t n : Nat) : t ≤ fimPrazo C t n := by
+  have := cpa_ge_cont C (diaDaHora t) n
+  unfold fimPrazo diaDaHora at *
+  omega
+
+/-- If the request is received on a working day after those 24 hours, the chain can overrun the 8
+days with every step in time (72 hours as three days, 48 hours counted from the notice). -/
+theorem reavaliacao_pode_exceder (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (ap rec : Nat) (hr : fimPrazo C ap 1 < rec) (hb : C.biz (diaDaHora rec) = true) :
+    ∃ conv av ex com, cumpre139n4 C .tresDias rec conv av ex ∧
+      informouImpossibilidade C ex com false ∧
+      limiteReavaliacao C ap < limiteNovoExame C ex com .comunicacao := by
+  have ge := fimPrazo_ge C
+  have dia : ∀ t n, diaDaHora (fimPrazo C t (n + 1)) = addC C.biz (diaDaHora t) (n + 1) :=
+    fun t n => by
+      rw [fimPrazo_sem_tolerancia C ht ha]
+      unfold diaDaHora
+      omega
+  let ex := fimPrazo C (fimPrazo C rec 1) 3
+  let com := fimPrazo C ex 1
+  refine ⟨fimPrazo C rec 1, rec, ex, com, ⟨Nat.le_refl _, ge _ _, ge _ _, Nat.le_refl _⟩,
+    Nat.le_refl _, ?_⟩
+  have h7 : addC C.biz (diaDaHora com) 2 = addC C.biz (diaDaHora rec) 7 := by
+    rw [dia, dia, dia, ← addC_add, ← addC_add, ← addC_add]
+  have h1 : addC C.biz (diaDaHora ap) 1 < diaDaHora rec := by
+    have e : fimPrazo C ap 1 = addC C.biz (diaDaHora ap) 1 * 24 + 23 :=
+      fimPrazo_sem_tolerancia C ht ha ap 0
+    unfold diaDaHora at *
+    omega
+  have h2 : addC C.biz (diaDaHora ap) 2 ≤ diaDaHora rec := firstFrom_le_of _ _ _ _ h1 hb
+  have h9 := addC_mono_s C.biz h2 7
+  rw [← addC_add] at h9
+  have h8 := addC_lt C.biz (diaDaHora ap) 8
+  have e8 : limiteReavaliacao C ap = addC C.biz (diaDaHora ap) 8 * 24 + 23 :=
+    fimPrazo_sem_tolerancia C ht ha ap 7
+  have e2 : fimPrazo C com 2 = addC C.biz (diaDaHora com) 2 * 24 + 23 :=
+    fimPrazo_sem_tolerancia C ht ha com 1
+  simp only [Nat.reduceAdd] at h9 h8
+  simp only [limiteNovoExame]
+  omega
 
 /-- What a doctor might tell the employer. -/
 inductive Informacao | aptoOuNaoApto | diagnostico | tratamento | outra
@@ -376,9 +536,10 @@ inductive Informacao | aptoOuNaoApto | diagnostico | tratamento | outra
 
 /-- Source: Lei 35/2014 [anexo] art. 141 n.ºs 1 and 2 (vigor 1900-01-01). The doctor may tell the employer only whether
 the worker is fit for the activity, and must do so in the 24 hours after the verification. -/
-def comunicacao141Regular (verificacao comunicacao : Nat) (conteudo : List Informacao) : Prop :=
+def comunicacao141Regular (C : Cal) (verificacao comunicacao : Nat) (conteudo : List Informacao) :
+    Prop :=
   .aptoOuNaoApto ∈ conteudo ∧ (∀ i ∈ conteudo, i = .aptoOuNaoApto) ∧
-  verificacao ≤ comunicacao ∧ comunicacao ≤ verificacao + 24
+  verificacao ≤ comunicacao ∧ comunicacao ≤ fimPrazo C verificacao 1
 
 /-! ## 151 — Christmas subsidy -/
 
@@ -472,17 +633,20 @@ def decisaoPremiosRegular (inicioExecucao decisao : Nat) (fundamentada fixaCargo
 condition that can be decided: the decision is made public by posting it in the service and on its web page. -/
 def publicidadePremios (afixada paginaEletronica : Bool) : Bool := afixada && paginaEletronica
 
-/-! ## 179 — criminal proceedings (times in hours) -/
+/-! ## 179 — criminal proceedings (times in days) -/
 
 inductive ActoPenal | pronunciaOuEquivalente | condenacao
   deriving DecidableEq
 
-/-- Source: Lei 35/2014 [anexo] art. 179 n.ºs 1 and 2 (vigor 1900-01-01). Last hour for the court registry to hand the
-Ministério Público a copy for the worker's service: 24 hours after the act becomes final. The committal order is sent
+/-- Source: Lei 35/2014 [anexo] art. 179 n.ºs 1 and 2 (vigor 1900-01-01). Last day for the court
+registry to hand the Ministério Público a copy for the worker's service: 24 hours (one day) after
+the act becomes final. The committal order is sent
 only for crimes tried by a jury or a collective court, a conviction for any crime. -/
 def limiteRemessa179 (trabalhadorEmFuncoesPublicas juriOuColetivo : Bool) (a : ActoPenal) (transito : Nat) :
     Option Nat :=
-  if trabalhadorEmFuncoesPublicas && (a = .condenacao || juriOuColetivo) then some (transito + 24) else none
+  if trabalhadorEmFuncoesPublicas && (a = .condenacao || juriOuColetivo) then
+    some (transito + 1)
+  else none
 
 /-- Source: Lei 35/2014 [anexo] art. 179 n.º 3 (vigor 1900-01-01). A criminal conviction does not prevent disciplinary
 action when the offence is also a disciplinary one. -/
@@ -717,10 +881,10 @@ inductive Interveniente | trabalhador | participante | ofendido
 def podeDeduzirSuspeicao (i : Interveniente) (c : Circunstancias209) : Bool :=
   (i = .trabalhador || i = .participante) && haFundamentoSuspeicao c
 
-/-- Source: Lei 35/2014 [anexo] art. 209 n.º 2 (vigor 1900-01-01). The entity that ordered the procedure decides, with
-reasons, within 48 hours (hours, from the challenge). -/
+/-- Source: Lei 35/2014 [anexo] art. 209 n.º 2 (vigor 1900-01-01). The entity that ordered the
+procedure decides, with reasons, within 48 hours: two days from the day of the challenge. -/
 def decisaoSuspeicaoRegular (deducao decisao : Nat) (fundamentada : Bool) : Prop :=
-  decisao ≤ deducao + 48 ∧ fundamentada = true
+  decisao ≤ deducao + 2 ∧ fundamentada = true
 
 /-! ## 213 — end of the inquiry -/
 
@@ -755,8 +919,9 @@ with acknowledgement; if neither is possible, by notice in the 2nd series of the
 def formaNotificacao (pessoalPossivel cartaPossivel : Bool) : FormaNotificacao :=
   if pessoalPossivel then .pessoal else if cartaPossivel then .cartaRegistadaComAviso else .avisoDiarioRepublica
 
-/-- Source: Lei 35/2014 [anexo] art. 214 n.º 1 (vigor 1900-01-01). Last hour for the copy of the accusation: 48 hours. -/
-def limiteCopiaAcusacao (acusacao : Nat) : Nat := acusacao + 48
+/-- Source: Lei 35/2014 [anexo] art. 214 n.º 1 (vigor 1900-01-01). Last day for the copy of the
+accusation: 48 hours, which are two days. -/
+def limiteCopiaAcusacao (acusacao : Nat) : Nat := acusacao + 2
 
 /-- Source: Lei 35/2014 [anexo] art. 214 n.ºs 1, 2 and 4 (vigor 1900-01-01). Shortest and longest period, in days, that may be
 set for the written defence: 10 to 20; up to 60 if the process is complex and the entity that ordered it authorises;
@@ -850,11 +1015,11 @@ def relatorioCompleto (existenciaMaterial qualificacaoEGravidade haImportanciasA
   existenciaMaterial && qualificacaoEGravidade && (!haImportanciasARepor || indicaImportanciasEDestino) &&
   (propoeSancao != propoeArquivamento)
 
-/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last hour for sending the process to the entity that
-ordered it: 24 hours after the report. -/
-def limiteRemessa219 (relatorio : Nat) : Nat := relatorio + 24
+/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last day for sending the
+process to the entity that ordered it: 24 hours (one day) after the report. -/
+def limiteRemessa219 (relatorio : Nat) : Nat := relatorio + 1
 
-/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last day (in days, unlike the hours above) for the
+/-- Source: Lei 35/2014 [anexo] art. 219 n.º 3 (vigor 1900-01-01). Last day for the
 entity that ordered the procedure to send the process on to the one that can decide, when it cannot decide itself:
 "dois dias" after receiving it. -/
 def limiteRemessaAoCompetente219 (recebidoPelaEntidade : Nat) (competenteParaDecidir : Bool) : Option Nat :=

@@ -11,9 +11,9 @@ bargaining and collective agreements). Nothing is triaged.
 ## Modelling choices
 * Periods in months and years use `Law.Date` and `addMonths` (Código Civil, artigo 279.º c)).
 * Periods in days use day indices (`Dia`, a `Nat`): the article gives the number of days and the starting event; the
-  event day is not counted, so the last day is `start + n`. These articles do not say whether plain "dias" are
-  calendar or working days; the index is in whichever count applies. "Dias úteis" are indices of working days and are
-  named so. An article that mixes the two never compares them.
+  event day is not counted, so the last day is `start + n`. Art. 3 of the approving decree
+  sends the periods of the LTFP to the CPA, whose art. 87 c) skips Saturdays, Sundays and holidays:
+  the indices are of working days, also where the article says plain "dias".
 * Judgments ("probabilidade séria", "grave prejuízo", "dúvidas fundadas", "circunstâncias excecionais") are `Bool`
   inputs. Hours that need halving are counted in half-hours, days that can be split in half-days.
 

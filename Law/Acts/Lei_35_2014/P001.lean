@@ -17,8 +17,12 @@ import Law.Trabalho.Contraordenacoes
 * Days are `Date.toDays` numbers and `C : Cal` is any holiday calendar (`Law.Prazos`). "Dias úteis" are Monday to Friday,
   not holidays; the day of the event is not counted. Art. 19 n.º 2 calls art. 72.º of the 1991 CPA, which is not in the
   database; the counting rule of art. 87.º of the present CPA (`cpaEnd`) is applied as the nearest text.
-* For periods in plain days the law does not say whether the civil or the administrative rule applies. The choice is an
-  argument (`Contagem`).
+* For the periods in plain days of the approving act the law does not say whether the civil or the
+  administrative rule applies. The choice is an argument (`Contagem`). Those of the LTFP are counted
+  under the CPA (approving act, art. 3), so the 15 days of LTFP art. 370 n.º 4 are working days.
+* LTFP art. 10 n.º 2 b): it is not certain that a notice ("aviso prévio de 60 dias") is a "prazo" in
+  the sense of that art. 3, so its counting is also an argument. `P004` counts the notices of the
+  LTFP in working days.
 * Entry into force: first day of the second month after publication (20 June 2014), that is 1 August 2014 (`emVigor`).
 * Art. 12 n.º 1 a): "por cada ano completo" is read as written, without a proportional part. What "a LTFP" gives for the time
   after the cut is an input. The figures of n.º 2 a) are those of art. 252.º n.ºs 4 and 5 of the RCTFP (annex to Lei 59/2008).
@@ -53,7 +57,8 @@ None claimed as an error of the law.
   not modelled. The extension for prolonged illness is art. 37.º n.º 1, which is modelled (`limiteMeses`).
 * `ano_incompleto_antes_do_corte`: in art. 12 the fraction of a year before 1 August 2014 counts for fixed-term workers (n.º 2) but
   not, as written, for permanent ones (n.º 1).
-* `multa_negligencia_acima_do_minimo_do_dolo`: doubling only the maximum makes the negligence and intent ranges overlap.
+* `coima_negligencia_acima_do_minimo_do_dolo`: doubling only the maximum makes the negligence and
+  intent ranges overlap.
 * `leituras17c`: if "ou" is read as "one of the two is absent", a person barred from all public functions, or only from the
   functions applied for, would pass; the module requires both.
 
@@ -61,6 +66,8 @@ None claimed as an error of the law.
 * Art. 17 n.ºs 2 and 3: the list of establishments is an enumeration, `Comprovativo`; the official form is an input.
 * Art. 29 n.º 1 (communication on the same day), 34 n.º 9 (priority) and 37 n.º 2 (list of illnesses, set by order) as procedure.
 * Art. 15 n.º 9: absences may be set against holidays instead (LTFP art. 135.º).
+* Art. 41 n.º 1 b) ii), second part: Portaria 83-A/2009 art. 28 n.º 11 (a further period and fewer
+  documents for candidates in special mobility whose application was made by the managing entity).
 * Art. 41 n.º 2 (a to d): what the future revision of the careers must ensure; guidance for the legislator.
 -/
 
@@ -168,10 +175,12 @@ theorem datas9 : fimMeses pt emVigor 6 = toDays ⟨2015, 2, 2⟩ ∧ fimMeses pt
 
 /-- Source: Lei 35/2014 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Last day to oppose the application of a collective agreement (LTFP art. 370.º n.º 3).
 
-For an agreement in force on 1 August 2014: 60 days from that date. For later ones: 15 days from their own entry into force
-(LTFP art. 370.º n.º 4). `vigencia` is the day the agreement entered into force. -/
+For an agreement in force on 1 August 2014: 60 days from that date, counted as `r` says. For later
+ones: 15 days from their own entry into force (LTFP art. 370.º n.º 4), counted under the CPA
+(approving act, art. 3). `vigencia` is the day the agreement entered into force. -/
 def fimOposicao (C : Cal) (r : Contagem) (vigencia : Nat) : Nat :=
-  if vigencia ≤ emVigor.toDays then fimPrazo C r emVigor.toDays 60 else fimPrazo C r vigencia 15
+  if vigencia ≤ emVigor.toDays then fimPrazo C r emVigor.toDays 60 else
+    fimPrazo C .administrativa vigencia 15
 
 /-- Source: Lei 35/2014 [decreto] art. 10 n.º 2 (vigor 1900-01-01). Last day for a non-union worker to choose among several agreements (LTFP art. 370.º n.º 5).
 
@@ -816,9 +825,14 @@ def prestacaoRegular (disciplina direcao horario : Bool) (m : ModalidadeServico)
 
 /-- Source: Lei 35/2014 [anexo] art. 10 n.º 2 b) (vigor 1900-01-01). Either party may end an avença at any time with 60 days' notice, even with a clause of tacit renewal; no compensation is due.
 
-Whether the end on day `fim` respects the notice given on day `aviso`, and the compensation due. -/
-def cessacaoAvenca (aviso fim : Nat) (_clausulaDeProrrogacaoTacita : Bool) : Bool × Cents :=
-  (decide (aviso + 60 ≤ fim), 0)
+Whether the end on day `fim` respects the notice given on day `aviso`, and the compensation due. The
+60 days are running days or, if the notice is a period under art. 3 of the approving act, working
+days. -/
+def cessacaoAvenca (C : Cal) (r : Contagem) (aviso fim : Nat)
+    (_clausulaDeProrrogacaoTacita : Bool) : Bool × Cents :=
+  match r with
+  | .civil => (decide (aviso + 60 ≤ fim), 0)
+  | .administrativa => (decide (addC C.biz aviso 60 ≤ fim), 0)
 
 structure EfeitosPrestacao where
   nulo : Bool
@@ -858,7 +872,7 @@ theorem leituras16F : ∀ (g : Grav) (c : Culpa) (grosseira reinc : Bool),
 
 /-- In CT art. 555.º the ranges for negligence and intent only touch (25 UC). Here a very serious infraction by negligence may be
 fined up to 50 UC, twice the minimum for intent. -/
-theorem multa_negligencia_acima_do_minimo_do_dolo :
+theorem coima_negligencia_acima_do_minimo_do_dolo :
     (f555 .mg .neg).hi = (f555 .mg .dolo).lo ∧ (coima16F .mg .neg).hi = 2 * (coima16F .mg .dolo).lo := by decide
 
 /-- Source: Lei 35/2014 [anexo] art. 16-G (vigor 1900-01-01). Who gets a fine of `x` cents, in 10⁻⁵ cent: labour inspectorate (50 %), social security budget (25 %), State budget (25 %). -/
