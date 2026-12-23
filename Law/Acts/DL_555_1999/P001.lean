@@ -40,13 +40,15 @@ import Law.Urbanismo.RJUE
   of n.º 8 (`consultationRequiredAlways`).
 * 6 n.º 1 opens with «Sem prejuízo do disposto na alínea d) do n.º 2 do artigo 4.º», which submits
   to licence the works on classified property and some works in protection zones
-  (`licensedAsProtected`). It is applied to every alínea about works, g) included, and only k)
-  exempts the conservation of classified property. With favourable prior information those works are
-  subject to comunicação prévia (4 n.º 4 l)), so h) does not exempt them. In protection zones art. 4
-  names «construção, ampliação, alteração exterior ou demolição»: whether that includes the
-  reconstruction depends on the reading, since 2 c) defines it as «as obras de construção
-  subsequentes à demolição» while the first part of the alínea names it apart. The Boolean
-  `reconIsConstruction` chooses.
+  (`licensedAsProtected`). It is applied to every alínea about works, g) included, except c),
+  which follows art. 6-A: the replacement of window frames is exempt in a protection zone too
+  («incluindo nos imóveis situados em zonas de proteção de imóveis classificados ou em vias de
+  classificação», 6-A n.º 1 j)). Only k) exempts the conservation of classified property. With
+  favourable prior information those works are subject to comunicação prévia (4 n.º 4 l)), so h)
+  does not exempt them. In protection zones art. 4 names «construção, ampliação, alteração
+  exterior ou demolição»: whether that includes the reconstruction depends on the reading, since 2
+  c) defines it as «as obras de construção subsequentes à demolição» while the first part of the
+  alínea names it apart. The Boolean `reconIsConstruction` chooses.
 * 6-A n.º 1 g): «associada a edificação principal» is applied to the photovoltaic panels and the
   wind generators, which the text names before it, and not to the storage units and thermal
   collectors, which come after «bem como».
@@ -81,7 +83,7 @@ import Law.Urbanismo.RJUE
   43 n.ºs 1, 4 (private spaces are common parts of the lots, under the Civil Code); 44 n.ºs 9–10 (municipal responsibility
   for the ceded parcels). The approval of models by portaria, the content of the cited articles (14, 54, 62-A, 71, 80-A,
   89, 117) and of the other law cited (CC 1420–1438-A, DL 80/2015, DL 263-A/2007) are not reproduced.
-* Repealed: 6 n.ºs 2, 3 and 11, 35 n.ºs 3 and 7, 44 n.º 7.
+* Repealed: 6 n.ºs 2, 3 and 11, 9 n.ºs 2 and 5, 25 n.º 2, 35 n.ºs 3 and 7, 44 n.º 7.
 -/
 
 namespace Law.Acts.DL_555_1999.P001
@@ -515,7 +517,8 @@ inductive Exemption
   | conservation
   /-- b) -/
   | interiorAlteration (a : InteriorAlteration)
-  /-- c); `scarce` is the result of `Work.scarce`, which leaves out the protected property. -/
+  /-- c); `scarce` is the result of `Work.scarce`, which leaves out the protected property, except
+  the window frames of art. 6-A n.º 1 j) in a protection zone. -/
   | scarce (scarce : Bool)
   /-- d) -/
   | destaque (d : Destaque)
@@ -534,7 +537,8 @@ inductive Exemption
 
 /-- Source: DL 555/1999 [corpo] art. 6 n.º 1 (vigor 2026-10-01). Exempt from licence and comunicação
 prévia (alíneas a)–e), g)–i), k); f) and j) are repealed), «Sem prejuízo do disposto na alínea d) do
-n.º 2 do artigo 4.º»: a work of that alínea is exempt only under k). -/
+n.º 2 do artigo 4.º»: a work of that alínea is exempt only under k), or under c) as far as art. 6-A
+admits it (the window frames of its n.º 1 j) in a protection zone). -/
 def Exemption.exempt (reconIsConstruction : Bool) (site : Site) : Exemption → Bool
   | .conservation => !licensedAsProtected reconIsConstruction site .conservation
   | .interiorAlteration a =>
@@ -548,10 +552,13 @@ def Exemption.exempt (reconIsConstruction : Bool) (site : Site) : Exemption → 
   | .classifiedConservation f d => (site.classified || site.inClassifiedSet) && f && d
 
 /-- The conservation of classified property is exempt only under k), with the favourable opinion
-delivered. -/
-theorem classified_conservation_only_by_k (r : Bool) (site : Site) (f d : Bool)
+delivered: not under a), g) or h). For c) see `classified_never_scarce`; the other alíneas are not
+about conservation. -/
+theorem classified_conservation_only_by_k (r : Bool) (site : Site) (f d w t u : Bool)
     (h : (site.classified || site.inClassifiedSet) = true) :
     Exemption.exempt r site .conservation = false ∧
+    Exemption.exempt r site (.intimationWorks .conservation w) = false ∧
+    Exemption.exempt r site (.priorInformation .conservation t u) = false ∧
     Exemption.exempt r site (.classifiedConservation f d) = (f && d) := by
   simp [Exemption.exempt, licensedAsProtected, WorkKind.namedForClassified, h]
 
