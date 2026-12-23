@@ -40,9 +40,9 @@ import Law.Prazos.Counting
   start as in art. 74 n.º 1 of that regime.
 * Durations and periods in years run from date to date (`addMonths`, Código Civil art. 279 c)). The
   end of a duration (arts. 20-A n.º 4, 30 n.º 4 and 32 n.º 1) is not moved from a Sunday or a
-  holiday. Nor is the end of the prescription (art. 61): the period does not wait for an act before
-  a service. The other reading applies art. 279 e) to it, by art. 296, and an end on a Sunday or a
-  holiday passes to the next working day.
+  holiday. Nor is the end of the prescription (art. 61), a reading that departs from the letter of
+  art. 279 e): «o prazo que termine em domingo ou dia feriado transfere-se para o primeiro dia
+  útil», which art. 296 applies to the periods set by law. In the other reading the end passes.
 * Art. 20-A n.º 4: «a partir da data em que se esgotar o prazo da impugnação judicial» leaves that
   day out (Código Civil art. 279 b)): the suspension starts on the day after (`duranteSuspensao`).
 * Facts of judgment (art. 20-A n.º 1 b "indispensável", art. 23-A n.º 1 "de forma acentuada", art. 32 n.º 2
@@ -63,20 +63,20 @@ import Law.Prazos.Counting
 
 ## Findings
 * `art32_reaches_leve_but_art30_does_not`: art. 32 n.º 1 lets the interdiction be applied to those
-  liable for «qualquer contra-ordenação», while art. 30 n.º 1 b) allows it only for the graves and
-  the muito graves. It depends on reading art. 32 as a sanction of its own, for any activity «a que
-  a contra-ordenação respeita». Art. 29 (vigor 1900-01-01) weighs against that reading: the law may
-  set accessory sanctions «relativamente às infracções graves e muito graves [...] nos termos
-  previstos nos artigos seguintes», and art. 32 is one of them. If art. 29 limits it, «qualquer»
-  means any of the graves and muito graves, and there is no conflict. Read as only adding the
-  conditions of its n.º 2 to art. 30 n.º 1 b), art. 32 has no effect at all, because art. 31 n.º 2
-  (vigor 2009-09-05) already sets them in the same words. The text of art. 32 is the original one
-  (vigor 1900-01-01).
+  liable for «qualquer contra-ordenação», in any activity «a que a contra-ordenação respeita», while
+  art. 30 n.º 1 b) allows it only for the graves and the muito graves; the conflict is in the
+  activities that depend on a «título público ou de autorização ou homologação de autoridade
+  pública», the only ones of that alínea. It depends on reading art. 32 as a sanction of its own:
+  as a mere condition of art. 30 n.º 1 b), it would add nothing to art. 31 n.º 2 (vigor 2009-09-05),
+  which has the same words as art. 32 n.º 2. Against that reading weighs art. 29, which provides for
+  accessory sanctions «relativamente às infracções graves e muito graves [...] nos termos previstos
+  nos artigos seguintes», art. 32 among them (both with vigor 1900-01-01, the original text).
 
 ## Left out
 * Art. 1 n.º 3 (definition by reference to the Lei de Bases do Ambiente) and art. 70 (triaged).
 * Art. 20-A n.º 3 (obligations that may condition the suspension) and n.º 6 (the revocation leads to
   the serving of the suspended sanction).
+* Art. 23-A n.º 2 a) (acts that show repentance, a circumstance to be judged).
 * Art. 30 n.º 3 (the offender may be condemned to return the benefit).
 * Art. 52 n.ºs 2 and 4 (allegations and further evidence) and n.º 5 (the withdrawal of the
   accusation depends on the agreement of the authority).
