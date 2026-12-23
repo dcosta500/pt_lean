@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Coimas.Frames
 
 /-!
@@ -40,6 +41,8 @@ import Law.Coimas.Frames
   date, removal date fixed in the notification) are modelled and compared.
 * Judgments ("tecnicamente não seja aconselhável", "causas não imputáveis", rescission grounds of art. 12, superior
   public interest) are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * Art. 13 n.º 3 (depends on the reading) subjects «A transmissão dos direitos de arrendamento
@@ -73,6 +76,7 @@ despacho), art. 32 n.º 3 (competence).
 namespace Law.Acts.DLR_28_2008_A.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -130,24 +134,20 @@ def candidacyTimely (y : Nat) (submitted : Date) : Bool := submitted.y == y && d
 the year in which they are submitted. -/
 def candidacyValidFor (submitted : Date) (year : Nat) : Bool := submitted.y == year
 
-/-- Source: DLR 28/2008/A [decreto] art. 4 n.º 5 (vigor 1900-01-01). The lease ends at its term unless the tenant
-communicates in writing, after the notification of the term and at least one year before the term, the intention
-to keep the lease. -/
+/-- Source: DLR 28/2008/A [decreto] art. 4 n.º 5 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The lease ends at its term unless the tenant communicates in
+writing, after the notification of the term and at least one year before the term, the intention to
+keep the lease. -/
 def renewalCommunicationOk (notified communicated term : Date) (written : Bool) : Bool :=
-  written && decide (notified ≤ communicated) && decide (addMonths communicated 12 ≤ term)
+  written && decide (notified ≤ communicated) && decide (communicated ≤ mesesAntes term 12)
 
-theorem art4_late_notification_blocks_renewal (notified term : Date) (h : term < addMonths notified 12)
-    (hmono : ∀ c, notified ≤ c → addMonths notified 12 ≤ addMonths c 12) :
+theorem art4_late_notification_blocks_renewal (notified term : Date)
+    (h : mesesAntes term 12 < notified) :
     ∀ c w, renewalCommunicationOk notified c term w = false := by
   intro c w
   unfold renewalCommunicationOk
   by_cases hc : notified ≤ c
-  · have h1 : (addMonths notified 12).key ≤ (addMonths c 12).key := hmono c hc
-    have h' : term.key < (addMonths notified 12).key := h
-    have : ¬ (addMonths c 12 ≤ term) := by
-      intro h2
-      have h2' : (addMonths c 12).key ≤ term.key := h2
-      omega
+  · have : ¬ c ≤ mesesAntes term 12 := Nat.not_le.mpr (Nat.lt_of_lt_of_le h hc)
     simp [this]
   · simp [hc]
 
@@ -184,9 +184,13 @@ theorem art8_end_years (s y : Nat) :
 
 /-! ## Art. 11 — denúncia -/
 
-/-- Source: DLR 28/2008/A [decreto] art. 11 a) (vigor 1900-01-01). The tenant may terminate by notice given six
-months before the end of the current agricultural year, whatever the contract term. -/
-def tenantDenunciaOk (notice agYearEnd : Date) : Bool := decide (addMonths notice 6 ≤ agYearEnd)
+/-- Source: DLR 28/2008/A [decreto] art. 11 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The tenant may terminate by notice given six months before the end
+of the current agricultural year, whatever the contract term. -/
+def tenantDenunciaOk (notice agYearEnd : Date) : Bool := decide (notice ≤ mesesAntes agYearEnd 6)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : tenantDenunciaOk ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DLR 28/2008/A [decreto] art. 11 b) (vigor 1900-01-01). The administration may terminate by written
 communication until the end of the current agricultural year, only if a ground of rescission (art. 12) occurs. -/

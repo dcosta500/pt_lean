@@ -51,6 +51,8 @@ import Law.Prazos.Counting
 * Art. 53 n.º 2: a 7- / 30-day licence is read as covering its start day, so its last day is start + 6 / + 29;
   the annual licence runs to 31 December of its year ("ano civil").
 * Judgment calls (habitat suitability, "motivos de interesse público", "conhecimento técnico") are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Art. 17 n.os 5 and 8: the report is due only "Findo o período de validade" and automatic renewal comes "após
@@ -74,6 +76,7 @@ art. 27 n.º 11, art. 34 n.os 8–9, art. 46 n.os 5 and 10, art. 57 n.º 6 amoun
 namespace Law.Acts.DL_112_2017.P013
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Art. 3 — lentic / lotic, partial / total emptying -/
 
@@ -227,12 +230,16 @@ def art19LeadMonths : EmptyCase → Option Nat
 /-- Source: DL 112/2017 [decreto] art. 19 n.º 2 c) (vigor 2017-09-07). Lead time in days for case c). -/
 def art19LeadDaysC : Nat := 30
 
-/-- Source: DL 112/2017 [decreto] art. 19 n.º 2 (vigor 2017-09-07). A proposal submitted on `proposal`
-for an emptying starting on `start` respects the minimum lead (for c) in day indices `pDay`, `sDay`). -/
+/-- Source: DL 112/2017 [decreto] art. 19 n.º 2 (vigor 2017-09-07); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. A proposal submitted on `proposal` for an emptying starting on
+`start` respects the minimum lead (for c) in day indices `pDay`, `sDay`). -/
 def art19ProposalTimely (k : EmptyCase) (proposal start : Date) (pDay sDay : Nat) : Bool :=
   match art19LeadMonths k with
-  | some n => decide (Law.Prazos.addMonths proposal n ≤ start)
+  | some n => decide (proposal ≤ mesesAntes start n)
   | none => pDay + art19LeadDaysC ≤ sDay
+
+/-- Proposal on 31 August for 28 February: the last day was 28 August. -/
+example : art19ProposalTimely .a ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ 0 0 = false := by decide
 
 /-- Source: DL 112/2017 [decreto] art. 19 n.º 3 (vigor 2017-09-07). ICNF reply period from the proposal:
 45 (a), 30 (b), 15 (c) days. -/
@@ -397,10 +404,14 @@ theorem art29_grace_professional_only (h : Holding)
 
 /-! ## Art. 30 — import / export -/
 
-/-- Source: DL 112/2017 [decreto] art. 30 (vigor 1900-01-01). The import/export authorisation is requested
-three months before the operation. -/
+/-- Source: DL 112/2017 [decreto] art. 30 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The import/export authorisation is requested three months before
+the operation. -/
 def art30Timely (request operation : Date) : Bool :=
-  decide (Law.Prazos.addMonths request 3 ≤ operation)
+  decide (request ≤ mesesAntes operation 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : art30Timely ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## Art. 33 — exclusive fishing in private waters -/
 
@@ -526,10 +537,11 @@ theorem zpl_needs_signage (c p : Bool) : zplEffective c false p = false := rfl
 
 /-! ## Art. 43 — renewal -/
 
-/-- Source: DL 112/2017 [decreto] art. 43 n.os 1, 2 (vigor 1900-01-01). Renewal requires the fee paid, a
-favourable APA opinion and public consultation, and a request filed at least six months before the term. -/
+/-- Source: DL 112/2017 [decreto] art. 43 n.os 1, 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Renewal requires the fee paid, a favourable APA opinion and
+public consultation, and a request filed at least six months before the term. -/
 def renewalOk (feePaid apaFavourable consulted : Bool) (request term : Date) : Bool :=
-  feePaid && apaFavourable && consulted && decide (Law.Prazos.addMonths request 6 ≤ term)
+  feePaid && apaFavourable && consulted && decide (request ≤ mesesAntes term 6)
 
 /-! ## Art. 46 — exclusive fishing for competitions -/
 

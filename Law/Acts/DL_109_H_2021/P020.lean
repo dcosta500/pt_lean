@@ -52,6 +52,8 @@ import Law.Prazos.Counting
 * 68 n.º 4 refers to "alíneas a) a c) do n.º 4 do artigo anterior"; art. 67 n.º 4 (read in the DB) has no
   alíneas, the list of CMVM assessments being 67 n.º 10 a)-d). Read as 67 n.º 10 a)-c). Under both readings the
   lapse of the opposition period suffices (`mayExercise_lapse_suffices`); recorded as a note.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -137,12 +139,16 @@ inductive Art19Elem | a | b | c | d | e | f
 branch application must include. -/
 def branchApplicationElems : List Art19Elem := [.a, .b, .c, .f]
 
-/-- Source: DL 109-H/2021 [anexo] art. 39 n.º 7 (vigor 1900-01-01). A change to element b), c) or f) must be
-communicated at least one month before it is made; other elements are not covered by this paragraph. -/
+/-- Source: DL 109-H/2021 [anexo] art. 39 n.º 7 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. A change to element b), c) or f) must be communicated at least
+one month before it is made; other elements are not covered by this paragraph. -/
 def branchChangeNoticeOk (el : Art19Elem) (notice change : Date) : Bool :=
   match el with
-  | .b | .c | .f => decide (addMonths notice 1 ≤ change)
+  | .b | .c | .f => decide (notice ≤ mesesAntes change 1)
   | _ => true
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : branchChangeNoticeOk .b ⟨2027, 1, 31⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-- After three months of silence a branch request is refused. -/
 theorem branch_silence_is_refusal (filed today : Date) (h : addMonths filed 3 < today) :

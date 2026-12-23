@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 102-D/2020 (Regime Geral da Gestão de Resíduos), anexo I: recolha seletiva, transferências, licenciamento
@@ -31,6 +32,8 @@ licenciamento), 64 (vistorias de conformidade), 65 (vistorias de reexame), 69 (p
 * Art. 79 n.º 5: the "abaixo dos limiares" qualifier is read as applying to both the area (c) and the quantity (d) increases.
 * Art. 71 n.º 6 and art. 85 a): the validity extension is "por iguais períodos" of three years in art. 85 and of
   unspecified length in art. 71 n.º 6; both are modelled as three-year steps and proved to agree for the first step.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. Overlaps found (art. 61 n.os 2 and 3 for a single installation; art. 59 n.º 8 vs art. 61 n.º 3 c)) are
@@ -46,6 +49,7 @@ n.º 5; art. 79 n.os 2, 3; art. 80 n.os 6, 7; art. 82 n.os 9, 10; art. 85 b), d)
 namespace Law.Acts.DL_102_D_2020.P002
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ### Date helpers (not statute text) -/
 
@@ -403,20 +407,27 @@ procedures always follows the general procedure. -/
 def procedureOfSet (fs : List Facility) : Procedure :=
   if fs.any (fun f => procedure f == .general) then .general else .simplified
 
-/-- Source: DL 102-D/2020 [anexo] art. 61 n.º 5 (vigor 2026-11-01). Reading (A): the electronic form is filled in at least six
+/-- Source: DL 102-D/2020 [anexo] art. 61 n.º 5 (vigor 2026-11-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Reading (A): the electronic form is filled in at least six
 months before the licence expires. -/
-def formOnTimeA (submitted expiry : Date) : Bool := decide (addMonths submitted 6 ≤ expiry)
+def formOnTimeA (submitted expiry : Date) : Bool := decide (submitted ≤ mesesAntes expiry 6)
+
+/-- A form of 31 August for a licence that ends on 28 February: the last day was 28 August. -/
+example : formOnTimeA ⟨2026, 8, 31⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-- Source: DL 102-D/2020 [anexo] art. 61 n.º 5 (vigor 2026-11-01). Reading (B): the form is filled in within the last six
 months before expiry (not later than expiry, and not earlier than six months before it). -/
 def formOnTimeB (submitted expiry : Date) : Bool := decide (submitted ≤ expiry) && decide (expiry ≤ addMonths submitted 6)
 
-/-- The two readings of n.º 5 disagree on every submission strictly more than six months ahead, and on a submission
-exactly six months ahead they agree. -/
+/-- The two readings of n.º 5: a year ahead only (A) accepts, three months ahead only (B) does. On
+the last day of (A) both accept for a term on 1 January, but not for one on 31 August, because (B)
+is a window counted forwards from the form. -/
 theorem n5_readings_differ :
     formOnTimeA ⟨2026, 1, 1⟩ ⟨2027, 1, 1⟩ = true ∧ formOnTimeB ⟨2026, 1, 1⟩ ⟨2027, 1, 1⟩ = false ∧
     formOnTimeA ⟨2026, 7, 1⟩ ⟨2027, 1, 1⟩ = true ∧ formOnTimeB ⟨2026, 7, 1⟩ ⟨2027, 1, 1⟩ = true ∧
-    formOnTimeA ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = false ∧ formOnTimeB ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = true := by decide
+    formOnTimeA ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = false ∧ formOnTimeB ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = true ∧
+    formOnTimeA ⟨2027, 2, 28⟩ ⟨2027, 8, 31⟩ = true ∧
+    formOnTimeB ⟨2027, 2, 28⟩ ⟨2027, 8, 31⟩ = false := by decide
 
 /-- A set containing any general-procedure installation is licensed under the general procedure. -/
 theorem set_with_general_is_general (f : Facility) (fs : List Facility) (h : procedure f = .general) (hm : f ∈ fs) :

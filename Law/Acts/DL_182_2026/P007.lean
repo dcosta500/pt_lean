@@ -40,6 +40,8 @@ carry-over; IGCP fee from the 1 % share), 13 (who may hold and transfer allowanc
   entry-into-force date is a parameter (the act's text in the DB has no entry-into-force article).
 * Judgment calls (whether a deficiency is curable, whether non-conformities subsist, whether an EU
   low-emitter condition is met, whether the Commission published a declaration) are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `first_report_deadline_precedes_act`, `first_report_overdue_at_entry`,
@@ -157,9 +159,13 @@ theorem final_iff (a : Application) : outcome a = .finalDecision ↔
   cases c <;> cases cu <;> cases r <;> cases cf <;> simp [outcome]
   all_goals (split <;> simp)
 
-/-- Source: DL 182/2026 [decreto] art. 8 n.º 9 (vigor 1900-01-01). Entities newly covered by annex I apply at
-least four months before starting to release fuels for consumption. -/
-def newEntrantTimely (filing start : Date) : Bool := decide (addMonths filing 4 ≤ start)
+/-- Source: DL 182/2026 [decreto] art. 8 n.º 9 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Entities newly covered by annex I apply at least four months
+before starting to release fuels for consumption. -/
+def newEntrantTimely (filing start : Date) : Bool := decide (filing ≤ mesesAntes start 4)
+
+/-- Request on 31 October for a start on 28 February: the last day was 28 October. -/
+example : newEntrantTimely ⟨2026, 10, 31⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-- With the fee paid on filing, a timely new entrant (in 2027) has its decision due before it starts,
 under continuous counting: 40 days < 4 months. -/
