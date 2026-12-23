@@ -46,10 +46,10 @@ not repeat the qualification of art. 169 n.º 1), `late_restart_inverts` (art. 1
 `spouse_readings_differ` (art. 166 n.º 1 says "base" but art. 166 n.º 2 speaks of the "rendimento relevante ... que lhes
 foi aplicado", so n.º 1 fixes the spouse's relevant income, 70 % of the worker's, and the base follows by art. 163 n.º 1;
 the literal reading is only an artefact of the 2018 wording) and the status of contracting
-entities at art. 153, now revoked (see Validity) (art.
-150 n.º 3: the institution itself "apura oficiosamente o valor dos serviços", from these declarations, so art. 153 binds
-every entity that acquires services from self-employed workers and its declaration is what settles the status of art.
-140; there is no circularity to report).
+entities at art. 153, now revoked (see Validity). By art. 150 n.º 3 the institution itself "apura
+oficiosamente o valor dos serviços", from these declarations, so art. 153 bound every entity that
+acquired services from self-employed workers, and its declaration was what settled the status of
+art. 140: there was no circularity to report.
 
 ## Left out
 Art. 139 n.º 2 in fine is applied through art. 138 "com as devidas adequações" only as to duration. Art. 171 (pensioners

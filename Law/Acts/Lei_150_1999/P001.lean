@@ -11,8 +11,9 @@ Three articles of this module are revoked, although the DB prints them as in for
 module formalizes the text before the revocation.
 * Art. 50: Lei 64-B/2011 [decreto] art. 131, from 2012-01-01 (art. 215).
 * Art. 51: Lei 119/2019 art. 25 g). That law is in force since 2019-10-01 and the changes to this
-  Code have effect from 2020-01-01 (art. 26). For periods before the monthly declaration of 52-A,
-  art. 24 n.º 1 gives a reclamação graciosa within two years.
+  Code have effect from 2020-01-01 (art. 26). For the periods before the monthly declaration of
+  52-A came into force, where the compensation of 51 is not possible («caso não seja possível»),
+  art. 24 n.º 1 requires a reclamação graciosa within two years of that date.
 * Art. 66: Lei 3-B/2010 [decreto] art. 99 n.º 1, from 2010-04-29 (art. 176).
 
 ## Articles formalized
