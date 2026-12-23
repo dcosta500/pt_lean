@@ -223,8 +223,10 @@ def pr_change(n):
     files = sync_files(pr) if sync else listed_files(pr)
     added, clashes, theirs = files["added"], [], files.get("theirs", ())
     # The style reads the merge-base, so that a line that only main changed does not count as changed by the PR. The
-    # permissions read the tip of main, never an older commit: asked once, and only when the PR changes one of their files.
+    # permissions read two commits, and what either comparison finds counts: the tip of main, asked once and only when the
+    # PR changes one of their files, and the base of the PR (the merge-base in a sync PR).
     style_base = files["base"] if sync else merge_base(pr)
+    old_base = files["base"] if sync else pr["base"]["sha"]
     tip = functools.lru_cache(maxsize=None)(main_tip)
 
     def commits():
@@ -237,7 +239,8 @@ def pr_change(n):
         "read": lambda p: gh_file(p, head, repos),
         "read_bytes": lambda p: gh_file(p, head, repos, binary=True),
         "modes": lambda: head_modes(sorted(added), head, repos, clashes), "clashes": lambda: clashes,
-        "read_base": lambda p: gh_file(p, tip(), [REPO]), "read_style_base": lambda p: gh_file(p, style_base, [REPO]),
+        "read_bases": (lambda p: gh_file(p, tip(), [REPO]), lambda p: gh_file(p, old_base, [REPO])),
+        "read_style_base": lambda p: gh_file(p, style_base, [REPO]),
         "commits": commits,
         "comments": lambda: gh_json(f"issues/{n}/comments", paginate=True),
     }
@@ -283,6 +286,6 @@ def local_change(base):
         return out
 
     return {"pr": None, "labels": set(), "branch": "", "head": None, "sync": False, "added": added, "deleted": deleted,
-            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "clashes": clashes, "read_base": read_base,
-            "read_style_base": read_base, "commits": commits,
+            "paths": sorted(set(added) | set(deleted)), "read": read, "read_bytes": read_bytes, "modes": modes, "clashes": clashes,
+            "read_bases": (read_base,), "read_style_base": read_base, "commits": commits,
             "comments": lambda: []}

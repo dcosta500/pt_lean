@@ -1,5 +1,6 @@
 """Self-test cases of the base of a PR whose branch left main before the last commit of main: the style rules read the
-merge-base and the permissions read the tip of main (sources.pr_change), with a fake GitHub API and no network."""
+merge-base and the permissions read the tip of main and the base of the PR (sources.pr_change), with a fake GitHub API
+and no network."""
 import argparse, contextlib, io, json
 from unittest import mock
 
@@ -106,7 +107,8 @@ NEEDS = f"FAIL needs the label {HUMAN}: "
 
 
 def permission_cases(case):
-    # the permissions are compared with the tip of main, which neither the base of the PR nor the merge-base has to be
+    # the permissions are compared with the tip of main, which neither the base of the PR nor the merge-base has to be, and
+    # with the base of the PR (the merge-base in a sync PR)
     rest = ("model: a", "color: b", "memory: c")
     mode = "permissionMode: bypassPermissions"
     twice = cfg(deny=("a",))[:-2] + ', "deny": ["a"]}}'
@@ -124,6 +126,12 @@ def permission_cases(case):
         _, out = policy(SETTINGS, cfg(deny=("a",)), cfg(deny=("a",)), cfg(deny=("a", "x", "y")), cfg(deny=("a", "x")), **pr)
         case(f"base: a deny entry more than main needs no label in {kind} older than main",
              NEEDS not in out and "added lines counted" in out)
+        for name, path, _, before, head, reason in changed:
+            # only the base of the PR (in a sync PR, the merge-base) differs from the head
+            fork, base = (before, head) if pr else (head, before)
+            _, out = policy(path, fork, base, head, head, **pr)
+            case(f"base: {name.replace('main', 'the base')} needs the label in {kind} when the tip of main has the same text",
+                 NEEDS in out and reason in out)
 
 
 def untouched_cases(case):
