@@ -4,7 +4,7 @@ import Law.Prazos.Counting
 /-!
 # Varios — batch 1900
 
-Articles formalized:
+## Articles formalized
 * Portaria 145/2017 [corpo] arts. 18, 19, 20 (e-GAR transition: old waste-transport guides until
   2017-12-31, conditional survival of the revoked Portarias, entry into force 30 days after publication).
 * Portaria 287/2017 [decreto] arts. 5, 7-B, 7-C, 7-D, 8, 10 (cartão de cidadão: validity periods,
@@ -85,6 +85,14 @@ Nothing triaged.
   the full urgent fee (no partial rule like art. 7 n.º 3).
 * Portaria 328/2018 art. 3: the DB text has no "1 -" before the list and alínea k) reads only
   "[Anterior alínea h).]" (its content is missing; kept as a `Bool` input).
+
+## Left out
+Numbers that no definition cites: forms, contents of documents and exchange of information.
+* Portaria 287/2017: 7-B n.ºs 6, 7 and 10; 7-C n.ºs 3, 4, 7 and 8; 7-D n.º 2; 8 n.ºs 1, 7 and 8; 10
+  n.º 3.
+* Portaria 207-A/2017: 14 n.ºs 1 and 5; 17 n.ºs 2 and 4. Repealed: 14 n.º 4 and 17 n.º 5.
+* Portaria 291/2017: 6 n.º 1 (repealed).
+* Portaria 328/2018: 3 n.º 2; 7 n.ºs 1 to 4, 7, 8 and 10; 8 n.º 2.
 -/
 
 namespace Law.Acts.Varios.P1900

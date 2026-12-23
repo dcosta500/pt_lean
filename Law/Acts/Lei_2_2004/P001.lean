@@ -323,7 +323,9 @@ def nextStep (candidates : Nat) (repeated : Bool) : Next :=
 
 /-- Source: Lei 2/2004 [decreto] art. 19 n.º 10 and n.º 11 (vigor 2015-10-01); DL 4/2015 [anexo]
 art. 87 b), c) and f) (vigor 1900-01-01). Candidates of the proposal who drop out in the 20
-working days after its presentation. `none`: n.º 10 does not apply (nobody dropped out in that
+working days after its presentation.
+
+`none`: n.º 10 does not apply (nobody dropped out in that
 time); `some true`: the member of the Government may ask the jury for other candidates, and the
 jury can indicate them; `some false`: it cannot, and n.º 9 applies (`nextStep`). -/
 def withdrawalReplacement (C : Cal) (apresentacao : Date) (desistencia : Option Date)

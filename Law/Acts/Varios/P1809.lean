@@ -94,6 +94,14 @@ import Law.Idades.Ages
 
 ## Findings
 None.
+
+## Left out
+Numbers that no definition cites: competences, contents of documents and procedure.
+* DL 81/2005: 8 n.º 3; 13 n.ºs 1, 2 and 4 to 6.
+* DL 139/2019: 10 n.ºs 2 and 3; 22 n.ºs 1 and 2; 28 n.º 3; 30 n.º 1.
+* DL 55/2020: 14 n.ºs 1 to 5, 8, 9, 11, 12 and 14 to 16; 16 n.º 5; 17 n.º 1.
+* DL 29-B/2021: 5 n.ºs 1, 2, 4, 6 and 7; 6 n.ºs 1, 2 and 6 to 11; 9 n.ºs 1 to 4 and 7; 10-A n.ºs 3,
+  4, 9 to 11, 13 and 14.
 -/
 
 namespace Law.Acts.Varios.P1809

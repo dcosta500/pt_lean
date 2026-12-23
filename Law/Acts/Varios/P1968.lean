@@ -78,6 +78,13 @@ DL 287/83 (temporary registration of bareboat-chartered ships)
 
 ## Findings
 None.
+
+## Left out
+Numbers that no definition encodes: appointments, procedure and references to other acts.
+* DLR 13/2021/M: 13-A n.º 5; 15 n.ºs 2 to 4 and 7; 19 n.º 2; 30 n.ºs 1, 4 and 5.
+* DLR 6/2022/A: 7 n.ºs 1, 2, 5 to 7, 9 and 10; 8 n.ºs 4, 6 and 7; 11 n.ºs 3 and 4; 18 n.ºs 2 and 3;
+  21-E n.º 2.
+* DL 625/1971: 2 n.º 2 (update of the rent every three years).
 -/
 
 namespace Law.Acts.Varios.P1968
