@@ -5,6 +5,14 @@ import Law.Prazos.Counting
 # DL 236/98 (water quality) — quality norms, conformity checks, derogations, action plans and reports for
 # surface, ground, drinking, fish and shellfish waters; discharge licences; groundwater and dangerous substances
 
+## Validity
+DL 243/2001 art. 24 revoked section III of chapter II (arts. 20 to 31, drinking water): «A secção
+III do capítulo II do Decreto-Lei n.º 236/98, de 1 de Agosto, é revogada com a entrada em vigor do
+presente diploma». That was on 2003-12-25 (its art. 25 n.º 1). Of the articles below, 22, 28, 29
+and 30 are in that section and are formalized as they stood before; so is art. 27, which
+`art27Applies` uses. The database still gives the text of these articles, and notes the revocation
+only at the heading of the section. The other articles of this module are outside it.
+
 ## Articles formalized (`DL 236/1998 [decreto]`)
 7, 8, 9, 10, 11, 14, 15, 16, 17, 22, 28, 29, 30, 35, 36, 38, 43, 44, 46, 65, 67.
 Triaged: 3 (definitions).
@@ -44,20 +52,21 @@ Triaged: 3 (definitions).
   (`otherRegime`).
 
 ## Findings
-* `art28n3_literal_empty`: 28 n.º 3 says that larger private supplies («servindo mais de 50 pessoas
-  ou com consumos superiores a 10 m3/dia», or within a commercial/industrial/service activity)
-  «deverão cumprir o disposto no artigo anterior». Depends on the reading of that reference. (A)
-  Art. 27 n.º 1 commands «cada uma delas cumprirá, para as componentes do sistema pelas quais é
-  responsável, todas as disposições da presente secção»; read with n.º 2 («procurarão cumprir as
-  disposições constantes na presente secção»), the reference gives n.º 3 its content: larger private
-  supplies comply with the whole section, with the adaptations a private supply needs, and the
-  others only «procurarão». (B) Literal, as modelled: art. 27 only governs systems «sob a
-  responsabilidade de duas ou mais entidades gestoras» and a private supply («sob responsabilidade
-  particular», art. 3 1)) has no entidade gestora, so the binding duty of n.º 3 has no content and
-  large private supplies are left with the soft «procurarão cumprir» of n.º 2, exactly like small
-  ones. The defect exists only in B.
+None.
 
 ## Notes (not findings)
+* `art28n3_literal_empty`, on a revoked article (see Validity): 28 n.º 3 said that larger private
+  supplies («servindo mais de 50 pessoas ou com consumos superiores a 10 m3/dia», or within a
+  commercial/industrial/service activity) «deverão cumprir o disposto no artigo anterior». Depends
+  on the reading of that reference. (A) Art. 27 n.º 1 commands «cada uma delas cumprirá, para as
+  componentes do sistema pelas quais é responsável, todas as disposições da presente secção»; read
+  with n.º 2 («procurarão cumprir as disposições constantes na presente secção»), the reference
+  gives n.º 3 its content: larger private supplies comply with the whole section, with the
+  adaptations a private supply needs, and the others only «procurarão». (B) Literal, as modelled:
+  art. 27 only governs systems «sob a responsabilidade de duas ou mais entidades gestoras» and a
+  private supply («sob responsabilidade particular», art. 3 1)) has no entidade gestora, so the
+  binding duty of n.º 3 has no content and large private supplies are left with the soft
+  «procurarão cumprir» of n.º 2, exactly like small ones. The defect existed only in B.
 * For the strict parameters of 8/16 c1) the 5 %/10 % tolerance is illusory: conformity needs every sample to comply
   (`strict_needs_all_samples`). This mirrors the source design, not a defect.
 * 35 n.º 3 a): «ou a sua totalidade, quando a frequência ... inferior a uma amostra por mês» is redundant: with fewer
