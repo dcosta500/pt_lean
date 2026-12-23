@@ -13,10 +13,38 @@ cancelamento do registo), 58 (restituição de imóveis cedidos), 61 (arrendamen
 107 (permuta), 109 (avaliadores qualificados).
 
 ## Modelling choices and readings
-* Money is `Law.Cents`, written `Int` in the signatures so that `omega` sees through it; rates are milli-percent (5 % = `5000`). Dates are `Law.Date`; a period "de N dias" ends on
-  `addDays start N` (start day excluded, consecutive days, no transfer of an end falling on a Sunday or holiday).
-  Periods in months/years use `Law.Prazos.addMonths`. "Antes do termo" and "no prazo" are read as `≤` the last day; a
-  default requires the last day to have passed (`<` today).
+* Money is `Law.Cents`, written `Int` in the signatures so that `omega` sees through it; rates are
+  milli-percent (5 % = `5000`). Dates are `Law.Date`, and the last day of a period is a day number
+  (`Date.toDays`). "No prazo" is read as `≤` the last day; a default requires the last day to have
+  passed (`<` today). An act before the event that starts the period is in time.
+* Counting of periods. The law has no rule of its own.
+  - Steps of a procedure (arts. 33 n.º 3, 47 n.º 6, 84 n.º 3, 92 n.ºs 2 and 5, 93 and 103 n.º 4):
+    working days, `cpaEnd C false`, by CPA (DL 4/2015) arts. 2 n.º 5 and 87 b), c) and f).
+  - The application of art. 51 n.º 3 is made to the land registry, whose code counts continuous days
+    and moves the end to a working day (DL 224/1984 art. 155 n.ºs 2 and 3), `fimRegisto`. The other
+    reading takes it as a step of an administrative procedure, in working days.
+  - Duties of the person outside a procedure (arts. 58 n.º 2, 64 n.º 3, 75, 76 and 94 n.º 1):
+    continuous days, or date to date, and an end on a Sunday or a holiday moves, `ccEnd` (CC arts.
+    279 b), c) and e) and 296).
+  - Minimum notices (arts. 58 n.º 1 and 102 n.º 1) and the interval of art. 109 n.º 2: continuous
+    days, or date to date, and the end does not move. The notice of 102 n.º 1 is given within the
+    negotiation; the other reading counts its five days as working days (CPA art. 87 c)).
+  - "Há mais de N anos" (arts. 61 n.º 1 f) and 81 n.º 2 h) and j)): from the day after the
+    corresponding day of the N-th year, `haMaisDe`.
+* Vigência. The powers of the DGTF over public real estate went to ESTAMO, S. A.: «São conferidos
+  à ESTAMO, S. A., todos os poderes e competências anteriormente cometidos à DGTF» (DL 60/2023
+  art. 2 n.º 1). References to the DGTF and to its director-general are read as made to ESTAMO and
+  to the president of its board (art. 19 n.º 1). The act entered into force on 2023-07-25 (art.
+  24), but the DGTF kept its powers until its restructuring was complete, which was due on
+  2023-08-31 (art. 16 n.ºs 5 and 6). The names below are those of the text of DL 280/2007.
+* 51 n.º 3 speaks of the «alvará que titule a licença». Since 2026-10-01 a licence is «titulada,
+  para todos os efeitos legais, pelo comprovativo do pagamento das taxas e demais encargos devidos»,
+  with the last request and the notice of the approval or, if it is tacit, the proof of submission
+  (DL 555/1999 art. 4-A n.º 2). `alvara` is read as the date on which the last of these documents
+  exists. Art. 74, which gave the receipt of the fees as the title, was repealed (DL 108/2026 art.
+  10 b)). The new rules cover the procedures started after they entered into force and those still
+  in the preliminary check (art. 12 n.º 1); for the others `alvara` is the date of the title they
+  had.
 * Facts left to judgment ("interesse público", "adequado", "condições favoráveis", "globalmente menos favorável",
   "motivo justificado") are `Bool` inputs. "Pode" is encoded as what is open to the authority.
 * Authorisation by the finance minister alone for State property, and by the finance minister and the supervising
@@ -34,7 +62,6 @@ cancelamento do registo), 58 (restituição de imóveis cedidos), 61 (arrendamen
 * 58 n.º 3: rent "ou fracção de renda, por cada mês" is read pro rata of the days of the incomplete month
   (rounded down), with the alternative that each month begun counts as a full rent (`LeituraFraccao`). The delay of
   n.º 1 (insufficient notice) has no end date in the text, so only the 30-day restitution of n.º 2 is given a date.
-* 61 n.º 1 f): "mais de cinco anos" is measured in months (more than 60).
 * 65: the compensation for improvements is the unamortised value, capped by the increase in rental value (n.º 2).
   "Um mês de antecipação" is a whole month; the number of months is an input.
 * 66 n.º 1: "dois terços do prazo" is compared in any common unit (months).
@@ -53,35 +80,53 @@ cancelamento do registo), 58 (restituição de imóveis cedidos), 61 (arrendamen
   price is itself what is negotiated (96 a)); the criteria must always be stated.
 * 85: interest on each instalment is on the outstanding capital at the annual rate given as parameter (the rate of
   "diferimento de pagamentos de dívidas ao Estado" is outside the text).
-* 89: the cheque equals the announced percentage of the proposal, exactly. 92 n.º 2-3: the amount to be paid
-  immediately, less the cheque, is encoded as a condition on the sum already paid, so no rounding is needed.
+* 89 n.º 1 and 92 n.º 2: the law does not say how a percentage is rounded. Here it is rounded to
+  the nearest cent, half a cent up (`percentagemEmCentimos`), in both articles. The other reading
+  rounds up, and asks for 5 000,01 € on a proposal of 100 000,01 €. A cheque above the percentage
+  is accepted: art. 92 n.º 3 only asks for a difference «caso este seja inferior àquele».
 * 92 n.º 2: the five days to name the person run from the provisional adjudication.
 
 ## Findings
-None. Properties proved: `art94_prazo_maximo` (payment falls 30 days after a notification that is itself due within 30
-days of the provisional adjudication, so the cash payment is due at the latest 30 days after a notification made at most
-30 days after it), `art89_cheque_minimo` and `art92_sem_pagamento_adicional` (the cheque of a proposal at the minimum
-5 % already covers the immediate payment of 92 n.º 2 when the adjudication is at the proposed value),
-`art51_leituras_diferem` and `art51_primeiro_nunca_depois` (the two readings of 51 n.º 3 differ exactly when the alvará
-comes later than the start), `art65_limite`, `art66_nunca_todo_o_prazo`, `art58_prorata_le_mes_iniciado`.
+None. Properties proved: `art94_prazo_maximo` (if the notification of the definitive adjudication
+is in time, the cash payment is due at the latest 30 days after the last day for that
+notification), `art89_cheque_minimo` and `art92_sem_pagamento_adicional` (the cheque of a proposal
+covers the immediate payment of 92 n.º 2 when the adjudication is at the proposed value and the
+announcement sets no more), `art51_leituras_diferem` and `art51_primeiro_nunca_depois` (the two
+readings of 51 n.º 3 may differ when the alvará comes later than the start, and the second never
+gives a later day), `art65_limite`, `art66_nunca_todo_o_prazo`, `art58_prorata_le_mes_iniciado`.
 
 ## Left out
-6 n.º 1: the legal budget framework. 33 n.º 2 and 84 n.º 1, 4, 5: content of communications, right to information, fees by
-portaria and complementary publicity. 47 n.º 3 a) content of the Código do Registo Predial. 58 n.º 4: the means of
-art. 76 are only recorded as a Bool. 61 n.º 5: the procedure of arts. 105 ff. 74 n.º 3: the "termos gerais" of liability.
-75 n.º 1: no retention or compensation for improvements (a constant). 89 n.º 5: order of listing. 91 n.º 3: counting
-the announcements is a number. 92 n.º 4: the auto de arrematação. 102 n.º 2, 4, 5: simultaneity and minutes. 107 n.º 3.
+6 n.º 1: the legal budget framework. 33 n.º 2 and 84 n.º 1, 4, 5: content of
+communications, right to information, fees by portaria and complementary publicity. 47 n.º 3 a)
+content of the Código do Registo Predial. 58 n.º 4: the means of art. 76 are only recorded as a
+Bool. 61 n.º 5: the procedure of arts. 105 ff. 74 n.º 3: the "termos gerais" of liability. 75 n.º
+1: no retention or compensation for improvements (a constant). 75 n.º 5: the duties of the
+occupant go on. 89 n.º 5: order of listing. 91 n.º 3: counting the announcements is a number. 92
+n.º 4: the auto de arrematação. 102 n.º 2: simultaneity. 107 n.º 3.
 -/
 
 namespace Law.Acts.DL_280_2007.P001
+
+open Law.Prazos (Cal pt cpaEnd ccEnd ccOpen roll roll_mono addMonths)
 
 /-- Shared authorisation rule: the finance minister, and also the supervising minister for property of an instituto
 público. -/
 def autorizadoPor (institutoPublico : Bool) (financas tutela : Bool) : Bool :=
   financas && (!institutoPublico || tutela)
 
-/-- The deadline of `dias` consecutive days after `inicio` has passed on `hoje`. -/
-def decorrido (inicio : Date) (dias : Nat) (hoje : Date) : Bool := decide (inicio.addDays dias < hoje)
+/-- Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). The `dias`
+continuous days after `inicio`, for a duty outside a procedure, have passed on `hoje`. -/
+def decorrido (C : Cal) (inicio : Date) (dias : Nat) (hoje : Date) : Bool :=
+  decide (ccEnd C inicio.toDays dias < hoje.toDays)
+
+/-- Source: DL 47344/1966 [anexo] arts. 279 c) and 296 (vigor 1900-01-01). What began on `inicio`
+has lasted for more than `meses` months on `hoje`; `none` if it never began. -/
+def haMaisDe (meses : Nat) (inicio : Option Date) (hoje : Date) : Bool :=
+  inicio.any fun i => decide (addMonths i meses < hoje)
+
+/-- A percentage of an amount, rounded to the nearest cent (half a cent up). -/
+def percentagemEmCentimos (valor : Int) (pct : Rate) : Int :=
+  (Law.scaled valor pct + 50000) / 100000
 
 /-! ## Art. 6 -/
 
@@ -110,20 +155,25 @@ theorem afetacao_menos_que_receita (d i : Bool) (r : Int) (hr : 0 < r) :
 
 /-! ## Art. 33 -/
 
-/-- Source: DL 280/2007 [corpo] art. 33 n.º 3 (vigor 1900-01-01). After the request to the DGTF, the following
-articles apply if the DGTF reports that no suitable property is available, or if there is no answer within 20 days
-(`respostaEm`: day of the answer counted from the request; a later answer is no answer in time). -/
-def aplicamSeArtigosSeguintes (indisponibilidadeInformada : Bool) (respostaEm : Option Nat) (diasDesdePedido : Nat) :
-    Bool :=
-  indisponibilidadeInformada || (decide (20 < diasDesdePedido) && respostaEm.all (fun d => decide (20 < d)))
+/-- Source: DL 280/2007 [corpo] art. 33 n.º 3 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+and f) (vigor 1900-01-01). At day `hoje` the following articles apply: the DGTF reported that no
+suitable property is available, or did not answer within 20 working days (a later answer is none
+in time). -/
+def aplicamSeArtigosSeguintes (C : Cal) (indisponibilidadeInformada : Bool) (pedido : Date)
+    (resposta : Option Date) (hoje : Date) : Bool :=
+  let limite := cpaEnd C false pedido.toDays 20
+  indisponibilidadeInformada ||
+    (decide (limite < hoje.toDays) && resposta.all (fun d => decide (limite < d.toDays)))
 
-theorem art33_resposta_no_prazo_afasta (d dias : Nat) (h : d ≤ 20) :
-    aplicamSeArtigosSeguintes false (some d) dias = false := by
+theorem art33_resposta_no_prazo_afasta (C : Cal) (pedido d hoje : Date)
+    (h : d.toDays ≤ cpaEnd C false pedido.toDays 20) :
+    aplicamSeArtigosSeguintes C false pedido (some d) hoje = false := by
   simp [aplicamSeArtigosSeguintes]
   omega
 
-theorem art33_silencio (dias : Nat) :
-    aplicamSeArtigosSeguintes false none dias = decide (20 < dias) := by
+theorem art33_silencio (C : Cal) (pedido hoje : Date) :
+    aplicamSeArtigosSeguintes C false pedido none hoje =
+      decide (cpaEnd C false pedido.toDays 20 < hoje.toDays) := by
   simp [aplicamSeArtigosSeguintes]
 
 /-! ## Art. 47 -/
@@ -169,28 +219,29 @@ def publicacaoConforme (l : ListaProvisoria) : Bool :=
   l.publicadaDR2aSerie && l.publicadaJornalNacional && l.publicadaSitioInternet
     && (l.titular == .estado || l.enviadaPreviamenteADGTF)
 
-/-- Source: DL 280/2007 [corpo] art. 47 n.º 6 (vigor 1900-01-01). Last day for the complaint against the inclusion of a
-property in the definitive list: 30 days from the publication in the Diário da República. -/
-def ultimoDiaReclamacao (publicacaoDR : Date) : Date := publicacaoDR.addDays 30
+/-- Source: DL 280/2007 [corpo] art. 47 n.º 6 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+and f) (vigor 1900-01-01). Last day for the complaint against the inclusion of a property in the
+definitive list: 30 working days from the publication in the Diário da República. -/
+def ultimoDiaReclamacao (C : Cal) (publicacaoDR : Date) : Nat :=
+  cpaEnd C false publicacaoDR.toDays 30
 
-/-- Source: DL 280/2007 [corpo] art. 47 n.º 6 (vigor 1900-01-01). The complaint is in time if filed on or before the
-last day (and not before the publication). -/
-def reclamacaoAtempada (publicacaoDR dia : Date) : Bool :=
-  decide (publicacaoDR ≤ dia) && decide (dia ≤ ultimoDiaReclamacao publicacaoDR)
+/-- Source: DL 280/2007 [corpo] art. 47 n.º 6 (vigor 1900-01-01). The complaint is in time if
+filed on or before the last day; the list is homologated before it is published, and may be known
+by then. -/
+def reclamacaoAtempada (C : Cal) (publicacaoDR dia : Date) : Bool :=
+  decide (dia.toDays ≤ ultimoDiaReclamacao C publicacaoDR)
 
-theorem art47_reclamacao_dia30_e_31 :
-    reclamacaoAtempada ⟨2024, 1, 10⟩ ⟨2024, 2, 9⟩ = true ∧ reclamacaoAtempada ⟨2024, 1, 10⟩ ⟨2024, 2, 10⟩ = false := by
-  decide
+/-- List published on 10 January 2024: the period ends on 21 February. A complaint of the day
+before the publication is in time. -/
+theorem art47_reclamacao_exemplos :
+    reclamacaoAtempada pt ⟨2024, 1, 10⟩ ⟨2024, 1, 9⟩ = true ∧
+    reclamacaoAtempada pt ⟨2024, 1, 10⟩ ⟨2024, 2, 21⟩ = true ∧
+    reclamacaoAtempada pt ⟨2024, 1, 10⟩ ⟨2024, 2, 22⟩ = false := by decide +kernel
 
-theorem art47_reclamacao_mais_cedo (p d d' : Date) (h : reclamacaoAtempada p d = true) (h' : p ≤ d') (hd : d' ≤ d) :
-    reclamacaoAtempada p d' = true := by
-  simp only [reclamacaoAtempada, Bool.and_eq_true, decide_eq_true_eq] at *
-  refine ⟨h', ?_⟩
-  have := h.2
-  show d'.key ≤ _
-  have h3 : d'.key ≤ d.key := hd
-  have h4 : d.key ≤ (ultimoDiaReclamacao p).key := this
-  omega
+theorem art47_reclamacao_mais_cedo (C : Cal) (p d d' : Date) (h : reclamacaoAtempada C p d = true)
+    (hd : d'.toDays ≤ d.toDays) : reclamacaoAtempada C p d' = true := by
+  simp only [reclamacaoAtempada, decide_eq_true_eq] at *
+  exact Nat.le_trans hd h
 
 /-! ## Art. 51 -/
 
@@ -199,14 +250,20 @@ inductive Leitura51
   | primeiroDosDois
   deriving DecidableEq, Repr
 
-/-- Source: DL 280/2007 [corpo] art. 51 n.º 3 (vigor 1900-01-01). Last day to apply for the cancellation of the registry
-entry: 30 days after the alvará (if any) and, in any case, counted from the effective start of the urbanistic
-operation, under the two readings of "em qualquer caso, sobre o início efectivo". -/
-def ultimoDiaCancelamento (l : Leitura51) (alvara : Option Date) (inicio : Date) : Date :=
+/-- Source: DL 224/1984 [decreto] art. 155 n.ºs 2 and 3 (vigor 2013-09-01). Last day of a period
+of `dias` days before the land registry: continuous days, and an end on a day the service is
+closed moves. -/
+def fimRegisto (C : Cal) (inicio : Date) (dias : Nat) : Nat := roll C.opn (inicio.toDays + dias)
+
+/-- Source: DL 280/2007 [corpo] art. 51 n.º 3 (vigor 1900-01-01). Last day to apply for the
+cancellation of the registry entry: 30 days after the alvará (if any) and, in any case, counted
+from the effective start of the urbanistic operation, under the two readings of "em qualquer
+caso". -/
+def ultimoDiaCancelamento (C : Cal) (l : Leitura51) (alvara : Option Date) (inicio : Date) : Nat :=
   match l, alvara with
-  | _, none => inicio.addDays 30
-  | .alvaraSenaoInicio, some a => a.addDays 30
-  | .primeiroDosDois, some a => if a.addDays 30 ≤ inicio.addDays 30 then a.addDays 30 else inicio.addDays 30
+  | _, none => fimRegisto C inicio 30
+  | .alvaraSenaoInicio, some a => fimRegisto C a 30
+  | .primeiroDosDois, some a => min (fimRegisto C a 30) (fimRegisto C inicio 30)
 
 inductive Requerente
   | adquirente
@@ -223,23 +280,20 @@ def cancelamentoPossivel (quem : Requerente) (operacaoPromovidaPeloTransmitente 
     | .adquirente => true
     | .transmitente => operacaoPromovidaPeloTransmitente
 
+/-- The 30 days of the alvará end on Easter Sunday and move to Monday 1 April 2024. -/
 theorem art51_leituras_diferem :
-    ultimoDiaCancelamento .alvaraSenaoInicio (some ⟨2024, 3, 1⟩) ⟨2024, 1, 15⟩ = ⟨2024, 3, 31⟩ ∧
-    ultimoDiaCancelamento .primeiroDosDois (some ⟨2024, 3, 1⟩) ⟨2024, 1, 15⟩ = ⟨2024, 2, 14⟩ := by
-  decide
+    ultimoDiaCancelamento pt .alvaraSenaoInicio (some ⟨2024, 3, 1⟩) ⟨2024, 1, 15⟩ =
+      Date.toDays ⟨2024, 4, 1⟩ ∧
+    ultimoDiaCancelamento pt .primeiroDosDois (some ⟨2024, 3, 1⟩) ⟨2024, 1, 15⟩ =
+      Date.toDays ⟨2024, 2, 14⟩ := by decide +kernel
 
-theorem art51_primeiro_nunca_depois_sem_alvara (i : Date) :
-    ultimoDiaCancelamento .primeiroDosDois none i = ultimoDiaCancelamento .alvaraSenaoInicio none i := rfl
+theorem art51_primeiro_nunca_depois_sem_alvara (C : Cal) (i : Date) :
+    ultimoDiaCancelamento C .primeiroDosDois none i =
+      ultimoDiaCancelamento C .alvaraSenaoInicio none i := rfl
 
-theorem art51_primeiro_nunca_depois (a i : Date) :
-    (ultimoDiaCancelamento .primeiroDosDois (some a) i).key ≤
-      (ultimoDiaCancelamento .alvaraSenaoInicio (some a) i).key := by
-  show (if a.addDays 30 ≤ i.addDays 30 then a.addDays 30 else i.addDays 30).key ≤ (a.addDays 30).key
-  by_cases h : a.addDays 30 ≤ i.addDays 30
-  · rw [if_pos h]; exact Nat.le_refl _
-  · rw [if_neg h]
-    have h' : ¬ (a.addDays 30).key ≤ (i.addDays 30).key := h
-    exact Nat.le_of_lt (Nat.lt_of_not_le h')
+theorem art51_primeiro_nunca_depois (C : Cal) (a i : Date) :
+    ultimoDiaCancelamento C .primeiroDosDois (some a) i ≤
+      ultimoDiaCancelamento C .alvaraSenaoInicio (some a) i := Nat.min_le_left _ _
 
 /-! ## Art. 58 -/
 
@@ -248,10 +302,12 @@ the cessionário to the DGTF at least 120 days in advance. -/
 def comunicacaoDesocupacaoAtempada (comunicacao desocupacao : Date) : Bool :=
   decide (comunicacao.addDays 120 ≤ desocupacao)
 
-/-- Source: DL 280/2007 [corpo] art. 58 n.º 2 (vigor 1900-01-01). After the finance minister declares breach of the
-conditions or the inconvenience of keeping the cession, the cessionário must return the property within 30 days of
+/-- Source: DL 280/2007 [corpo] art. 58 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+e) (vigor 1900-01-01). After the finance minister declares breach of the conditions or the
+inconvenience of keeping the cession, the cessionário returns the property within 30 days of
 notification, without any indemnity. -/
-def ultimoDiaRestituicaoCedencia (notificacao : Date) : Date := notificacao.addDays 30
+def ultimoDiaRestituicaoCedencia (C : Cal) (notificacao : Date) : Nat :=
+  ccEnd C notificacao.toDays 30
 
 inductive LeituraFraccao
   | proRata
@@ -268,8 +324,8 @@ def indemnizacaoAtraso (l : LeituraFraccao) (renda : Int) (mesesCompletos diasFr
 
 /-- Source: DL 280/2007 [corpo] art. 58 n.º 4 (vigor 1900-01-01). Failure to return within the 30 days of n.º 2 lets the
 DGTF use the eviction of art. 76. -/
-def podeRecorrerAoDespejo58 (notificacao hoje : Date) (restituiu : Bool) : Bool :=
-  !restituiu && decorrido notificacao 30 hoje
+def podeRecorrerAoDespejo58 (C : Cal) (notificacao hoje : Date) (restituiu : Bool) : Bool :=
+  !restituiu && decorrido C notificacao 30 hoje
 
 theorem art58_prorata_le_mes_iniciado (renda : Int) (m f d : Nat) (hr : 0 ≤ renda) (hf : f ≤ d) (hd : 0 < d) :
     indemnizacaoAtraso .proRata renda m f d ≤ indemnizacaoAtraso .mesIniciado renda m f d := by
@@ -292,41 +348,53 @@ structure FactosAjuste61 where
   rendaAnual : Int
   semPropostasNaNegociacao : Bool
   hastaPublicaDeserta : Bool
-  arrendatarioSetorPublicoOuEmpresarialEstado : Bool
+  /-- the public administrative sector, or the enterprise sector of the State, of the autonomous
+  regions or of the local authorities -/
+  arrendatarioSetorPublicoOuEmpresarial : Bool
   arrendatarioUtilidadePublica : Bool
   imovelParaOsSeusFinsPorPeriodoDeterminado : Bool
-  mesesDeOcupacao : Nat
+  /-- since when the property has been occupied -/
+  ocupadoDesde : Option Date
   arrendatarioEOOcupante : Bool
   interessePublicoFundamentado : Bool
 
 /-- Source: DL 280/2007 [corpo] art. 61 n.º 1 a) (vigor 2015-01-01). Ground a): annual rent below 7 500 €. -/
 def fundamento61a (f : FactosAjuste61) : Bool := decide (f.rendaAnual < 750000)
 
-/-- Source: DL 280/2007 [corpo] art. 61 n.º 1 (vigor 2015-01-01). A lease may be authorised by direct award in the
-situations a) to g): rent below 7 500 € a year, no proposals in the negotiation, empty auction, public-sector or
-state-enterprise tenant, public-utility tenant for its own purposes, occupation for more than five years by the tenant
-himself, or duly justified public interest. -/
-def ajusteDirectoArrendamentoAdmitido (f : FactosAjuste61) : Bool :=
-  fundamento61a f || f.semPropostasNaNegociacao || f.hastaPublicaDeserta || f.arrendatarioSetorPublicoOuEmpresarialEstado
+/-- Source: DL 280/2007 [corpo] art. 61 n.º 1 (vigor 2015-01-01). A lease may be authorised by
+direct award in the situations a) to g): rent below 7 500 € a year, no proposals in the
+negotiation, empty auction, public-sector or public-enterprise tenant, public-utility tenant for
+its own purposes, occupation for more than five years by the tenant himself, or duly justified
+public interest. -/
+def ajusteDirectoArrendamentoAdmitido (f : FactosAjuste61) (hoje : Date) : Bool :=
+  fundamento61a f || f.semPropostasNaNegociacao || f.hastaPublicaDeserta
+    || f.arrendatarioSetorPublicoOuEmpresarial
     || (f.arrendatarioUtilidadePublica && f.imovelParaOsSeusFinsPorPeriodoDeterminado)
-    || (decide (60 < f.mesesDeOcupacao) && f.arrendatarioEOOcupante) || f.interessePublicoFundamentado
+    || (haMaisDe 60 f.ocupadoDesde hoje && f.arrendatarioEOOcupante)
+    || f.interessePublicoFundamentado
 
 /-- Source: DL 280/2007 [corpo] art. 61 n.º 1, 2 e 3 (vigor 2015-01-01). Authorisation of the direct award: finance
 minister for State property; finance and supervising ministers for property of an instituto público. -/
-def arrendamentoAjusteAutorizado (f : FactosAjuste61) (institutoPublico financas tutela : Bool) : Bool :=
-  ajusteDirectoArrendamentoAdmitido f && autorizadoPor institutoPublico financas tutela
+def arrendamentoAjusteAutorizado (f : FactosAjuste61) (hoje : Date)
+    (institutoPublico financas tutela : Bool) : Bool :=
+  ajusteDirectoArrendamentoAdmitido f hoje && autorizadoPor institutoPublico financas tutela
 
 /-- Source: DL 280/2007 [corpo] art. 61 n.º 6 (vigor 2015-01-01). Income-based (renda apoiada) rent may apply only in
 the case of ground f) and if the tenants meet the legal requirements. -/
-def rendaApoiadaAplicavel (f : FactosAjuste61) (requisitosLegais : Bool) : Bool :=
-  decide (60 < f.mesesDeOcupacao) && f.arrendatarioEOOcupante && requisitosLegais
+def rendaApoiadaAplicavel (f : FactosAjuste61) (hoje : Date) (requisitosLegais : Bool) : Bool :=
+  haMaisDe 60 f.ocupadoDesde hoje && f.arrendatarioEOOcupante && requisitosLegais
 
 theorem art61_renda_7500_nao_basta (f : FactosAjuste61) (h : f.rendaAnual = 750000) : fundamento61a f = false := by
   simp [fundamento61a, h]
 
-theorem art61_instituto_precisa_tutela (f : FactosAjuste61) (fin : Bool) :
-    arrendamentoAjusteAutorizado f true fin false = false := by
+theorem art61_instituto_precisa_tutela (f : FactosAjuste61) (hoje : Date) (fin : Bool) :
+    arrendamentoAjusteAutorizado f hoje true fin false = false := by
   simp [arrendamentoAjusteAutorizado, autorizadoPor]
+
+/-- Occupied since 2 March 2021: more than five years from 3 March 2026 on, not only when the 61st
+month is complete. -/
+example : haMaisDe 60 (some ⟨2021, 3, 2⟩) ⟨2026, 3, 2⟩ = false ∧
+    haMaisDe 60 (some ⟨2021, 3, 2⟩) ⟨2026, 3, 3⟩ = true := by decide
 
 /-! ## Art. 64 -/
 
@@ -341,8 +409,8 @@ def denunciaAutorizada (institutoPublico financas tutela : Bool) : Bool := autor
 
 /-- Source: DL 280/2007 [corpo] art. 64 n.º 3 (vigor 2013-01-01). A tenant who has not left 120 days after the
 notification is subject to immediate eviction under art. 76 n.º 3, without court action. -/
-def despejoDenuncia (notificacao hoje : Date) (aindaOcupa : Bool) : Bool :=
-  aindaOcupa && decorrido notificacao 120 hoje
+def despejoDenuncia (C : Cal) (notificacao hoje : Date) (aindaOcupa : Bool) : Bool :=
+  aindaOcupa && decorrido C notificacao 120 hoje
 
 /-! ## Art. 65 -/
 
@@ -459,6 +527,9 @@ theorem art74_negocio_de_habitacao_nao :
 
 /-! ## Art. 75 -/
 
+/-- Source: DL 280/2007 [corpo] art. 75 n.º 1 (vigor 1900-01-01). The situations that end the
+right to the casa de função. In d) the change of professional situation ends the activity in the
+service, for a time or for good. -/
 inductive CausaRestituicao
   | aposentacao
   | exoneracaoOuDemissao
@@ -467,37 +538,43 @@ inductive CausaRestituicao
   | transferenciaLocalidade
   deriving DecidableEq, Repr
 
-/-- Source: DL 280/2007 [corpo] art. 75 n.º 1 (vigor 1900-01-01). The situations that end the right to the casa de
-função: a) retirement, b) dismissal or removal, c) death, d) change of professional situation ending the activity
-(temporarily or not), e) transfer to another locality. -/
-def causaDeRestituicao (c : CausaRestituicao) : Bool :=
-  match c with
-  | .aposentacao | .exoneracaoOuDemissao | .falecimento | .alteracaoSituacaoProfissional | .transferenciaLocalidade => true
-
-/-- Source: DL 280/2007 [corpo] art. 75 n.º 2 e 3 (vigor 1900-01-01). Last day to return the casa de função after the
-notification: 90 days; one year if the user died and the persons of art. 74 n.º 1 live there without another dwelling. -/
-def ultimoDiaRestituicaoCasa (c : CausaRestituicao) (pessoasDoN1ResidemNaCasa algumaTemOutraHabitacao : Bool)
-    (notificacao : Date) : Date :=
+/-- Source: DL 280/2007 [corpo] art. 75 n.º 2 e 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) and e) (vigor 1900-01-01). Last day to return the casa de função after the notification: 90
+days; one year if the user died and the persons of art. 74 n.º 1 live there without another
+dwelling. -/
+def ultimoDiaRestituicaoCasa (C : Cal) (c : CausaRestituicao)
+    (pessoasDoN1ResidemNaCasa algumaTemOutraHabitacao : Bool) (notificacao : Date) : Nat :=
   if c == .falecimento && pessoasDoN1ResidemNaCasa && !algumaTemOutraHabitacao
-  then Law.Prazos.addMonths notificacao 12 else notificacao.addDays 90
+  then roll (ccOpen C) (addMonths notificacao 12).toDays else ccEnd C notificacao.toDays 90
 
-/-- Source: DL 280/2007 [corpo] art. 75 n.º 4 (vigor 1900-01-01). When the deadlines pass without return, the minister
-responsible for the service or instituto orders immediate eviction, without court action. -/
-def despejoCasaFuncao (c : CausaRestituicao) (pessoas outra : Bool) (notificacao hoje : Date) (aindaOcupa : Bool) : Bool :=
-  aindaOcupa && decide (ultimoDiaRestituicaoCasa c pessoas outra notificacao < hoje)
+/-- Source: DL 280/2007 [corpo] art. 75 n.º 4 (vigor 1900-01-01). When the deadlines pass without
+return, the minister responsible for the service or instituto orders immediate eviction, without
+court action. -/
+def despejoCasaFuncao (C : Cal) (c : CausaRestituicao) (pessoas outra : Bool)
+    (notificacao hoje : Date) (aindaOcupa : Bool) : Bool :=
+  aindaOcupa && decide (ultimoDiaRestituicaoCasa C c pessoas outra notificacao < hoje.toDays)
 
+/-- Notified on 10 January 2024; and on 5 January 2026, when the 90th day is Easter Sunday. -/
 theorem art75_prazo_falecimento_exemplo :
-    ultimoDiaRestituicaoCasa .falecimento true false ⟨2024, 1, 10⟩ = ⟨2025, 1, 10⟩ ∧
-    ultimoDiaRestituicaoCasa .falecimento true true ⟨2024, 1, 10⟩ = ⟨2024, 4, 9⟩ ∧
-    ultimoDiaRestituicaoCasa .aposentacao true false ⟨2024, 1, 10⟩ = ⟨2024, 4, 9⟩ := by decide
+    ultimoDiaRestituicaoCasa pt .falecimento true false ⟨2024, 1, 10⟩ = Date.toDays ⟨2025, 1, 10⟩ ∧
+    ultimoDiaRestituicaoCasa pt .falecimento true true ⟨2024, 1, 10⟩ = Date.toDays ⟨2024, 4, 9⟩ ∧
+    ultimoDiaRestituicaoCasa pt .aposentacao true false ⟨2026, 1, 5⟩ =
+      Date.toDays ⟨2026, 4, 6⟩ := by
+  decide +kernel
 
 /-! ## Art. 76 -/
 
 /-- Source: DL 280/2007 [corpo] art. 76 n.º 1 e 2 (vigor 1900-01-01). Whoever occupies State or instituto property
 without title and does not leave within 90 days of notification is subject to immediate eviction, without court action,
 ordered by the finance minister (State) or the supervising minister (instituto). -/
-def despejoSemTitulo (semTitulo aindaOcupa : Bool) (notificacao hoje : Date) : Bool :=
-  semTitulo && aindaOcupa && decorrido notificacao 90 hoje
+def despejoSemTitulo (C : Cal) (semTitulo aindaOcupa : Bool) (notificacao hoje : Date) : Bool :=
+  semTitulo && aindaOcupa && decorrido C notificacao 90 hoje
+
+/-- Notified on 5 January 2026: the 90th day is Easter Sunday, and the occupant may still leave on
+Monday 6 April. -/
+theorem art76_fim_ao_domingo :
+    despejoSemTitulo pt true true ⟨2026, 1, 5⟩ ⟨2026, 4, 6⟩ = false ∧
+    despejoSemTitulo pt true true ⟨2026, 1, 5⟩ ⟨2026, 4, 7⟩ = true := by decide +kernel
 
 /-- Source: DL 280/2007 [corpo] art. 76 n.º 2 (vigor 1900-01-01). Minister who orders the eviction. -/
 def ministroDoDespejo (imovelDoEstado : Bool) : Ministro := if imovelDoEstado then .financas else .tutela
@@ -515,27 +592,37 @@ structure FactosAjuste81 where
   semPropostasNaNegociacao : Bool
   hastaPublicaDeserta : Bool
   ameacaRuinaEUrgenciaESolucaoRecuperacao : Bool
-  adquirenteSetorPublicoOuEmpresarialEstado : Bool
+  /-- the public administrative sector, or the enterprise sector of the State, of the autonomous
+  regions or of the local authorities -/
+  adquirenteSetorPublicoOuEmpresarial : Bool
   adquirenteUtilidadePublicaParaOsSeusFins : Bool
   adquirenteFundoMaioritariamenteDoVendedor : Bool
-  mesesOcupadoPeloAdquirente : Nat
+  /-- since when the property has been occupied -/
+  ocupadoDesde : Option Date
+  adquirenteEOOcupante : Bool
   adquirenteComproprietario : Bool
-  mesesLitigioPendenteComAdquirenteParte : Nat
+  /-- since when a court case about the property has been pending -/
+  litigioDesde : Option Date
+  adquirentePartePrincipalNoLitigio : Bool
   excepcionalInteressePublicoFundamentado : Bool
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 2 a) (vigor 1900-01-01). Ground a): value below 150 000 €. -/
 def fundamento81a (f : FactosAjuste81) : Bool := decide (f.valorImovel < 15000000)
 
-/-- Source: DL 280/2007 [corpo] art. 81 n.º 2 (vigor 1900-01-01). Direct award is admitted only in the situations a) to
-j) and l): value below 150 000 €, no proposals in the negotiation, empty auction, ruin or unhealthy property with an urgent
-sale and a recovery solution, public-sector buyer, public-utility buyer for its own purposes, property fund mostly held by
-the seller, occupation for over 10 years by the buyer, sale to a co-owner, litigation pending over five years with the
-buyer as main party, or exceptional public interest. -/
-def ajusteDirectoVendaAdmitido (f : FactosAjuste81) : Bool :=
-  fundamento81a f || f.semPropostasNaNegociacao || f.hastaPublicaDeserta || f.ameacaRuinaEUrgenciaESolucaoRecuperacao
-    || f.adquirenteSetorPublicoOuEmpresarialEstado || f.adquirenteUtilidadePublicaParaOsSeusFins
-    || f.adquirenteFundoMaioritariamenteDoVendedor || decide (120 < f.mesesOcupadoPeloAdquirente)
-    || f.adquirenteComproprietario || decide (60 < f.mesesLitigioPendenteComAdquirenteParte)
+/-- Source: DL 280/2007 [corpo] art. 81 n.º 2 (vigor 1900-01-01). Direct award is admitted only in
+the situations a) to j) and l): value below 150 000 €, no proposals in the negotiation, empty
+auction, ruin or unhealthy property with an urgent sale and a recovery solution, or a ground in
+the buyer or in the public interest.
+
+The grounds in the buyer: the public sector, public utility for its own purposes, a property fund
+mostly held by the seller, the occupant of a property occupied for over 10 years, a co-owner, or
+the main party in litigation pending for over five years. -/
+def ajusteDirectoVendaAdmitido (f : FactosAjuste81) (hoje : Date) : Bool :=
+  fundamento81a f || f.semPropostasNaNegociacao || f.hastaPublicaDeserta
+    || f.ameacaRuinaEUrgenciaESolucaoRecuperacao || f.adquirenteSetorPublicoOuEmpresarial
+    || f.adquirenteUtilidadePublicaParaOsSeusFins || f.adquirenteFundoMaioritariamenteDoVendedor
+    || (haMaisDe 120 f.ocupadoDesde hoje && f.adquirenteEOOcupante) || f.adquirenteComproprietario
+    || (haMaisDe 60 f.litigioDesde hoje && f.adquirentePartePrincipalNoLitigio)
     || f.excepcionalInteressePublicoFundamentado
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 1 e 4 (vigor 1900-01-01). Default procedure: negotiation with prior
@@ -545,9 +632,9 @@ def procedimentoPorOmissao (condicoesFavoraveisANegociacao : Bool) : Procediment
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 2 e 4 (vigor 1900-01-01). A procedure is admissible: negotiation and hasta
 pública always, direct award only under n.º 2. -/
-def procedimentoAdmissivel (p : Procedimento) (f : FactosAjuste81) : Bool :=
+def procedimentoAdmissivel (p : Procedimento) (f : FactosAjuste81) (hoje : Date) : Bool :=
   match p with
-  | .ajusteDirecto => ajusteDirectoVendaAdmitido f
+  | .ajusteDirecto => ajusteDirectoVendaAdmitido f hoje
   | _ => true
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 3 (vigor 1900-01-01). A direct award on the ground of exceptional public
@@ -557,13 +644,15 @@ def exigeResolucaoConselhoMinistros (fundamentoL : Bool) : Bool := fundamentoL
 theorem art81_150000_nao_basta (f : FactosAjuste81) (h : f.valorImovel = 15000000) : fundamento81a f = false := by
   simp [fundamento81a, h]
 
-theorem art81_ajuste_so_com_fundamento (f : FactosAjuste81) (h : procedimentoAdmissivel .ajusteDirecto f = true) :
-    ajusteDirectoVendaAdmitido f = true := h
+theorem art81_ajuste_so_com_fundamento (f : FactosAjuste81) (hoje : Date)
+    (h : procedimentoAdmissivel .ajusteDirecto f hoje = true) :
+    ajusteDirectoVendaAdmitido f hoje = true := h
 
 /-! ## Art. 84 -/
 
 structure Anuncio where
   publicadoEmSitioInternet : Bool
+  /-- working days for the proposals (CPA art. 87 c)) -/
   prazoPropostasDias : Nat
   fixaPrecoReferencia : Bool
   precoEMateriaDeNegociacao : Bool
@@ -581,14 +670,17 @@ theorem art84_prazo_19_nao (a : Anuncio) (h : a.prazoPropostasDias = 19) : anunc
 
 /-! ## Art. 85 -/
 
-/-- Source: DL 280/2007 [corpo] art. 85 n.º 1 e 2 (vigor 2014-01-01). Payment of the price is in cash; instalments may be
-admitted, in a payment plan (period and periodicity) not exceeding 15 years (180 months). -/
+/-- Source: DL 280/2007 [corpo] art. 85 n.º 1 e 2 (vigor 2014-01-01). Payment of the price is in
+cash; instalments may be admitted, in a payment plan (period and periodicity) not exceeding 15
+years (180 months). `duracaoMeses` is rounded up: 15 years and a day are 181 months. -/
 def planoPrestacoesValido (prestacoesAdmitidas : Bool) (duracaoMeses periodicidadeMeses : Nat) : Bool :=
   prestacoesAdmitidas && decide (duracaoMeses ≤ 180) && decide (0 < periodicidadeMeses)
 
-/-- Source: DL 280/2007 [corpo] art. 85 n.º 1 (vigor 2014-01-01). Instalments include interest on the outstanding
-capital at the annual rate in force for the deferral of debts to the State (parameter, milli-percent); the interest of
-one period of `periodosPorAno` per year, in units of 10⁻⁵ cent. -/
+/-- Source: DL 280/2007 [corpo] art. 85 n.º 1 (vigor 2014-01-01). Instalments include interest on
+the outstanding capital at the annual rate in force for the deferral of debts to the State
+(parameter, milli-percent): the interest of one of the `periodosPorAno` periods of a year.
+
+In units of 10⁻⁵ cent, rounded down to a whole unit; the law does not say how to round to cents. -/
 def jurosDaPrestacao (capitalEmDivida : Int) (taxaAnual : Rate) (periodosPorAno : Nat) : Int :=
   Law.scaled capitalEmDivida taxaAnual / (periodosPorAno : Int)
 
@@ -611,11 +703,12 @@ structure Proposta where
   segundoSobrescritoAoPresidenteDaComissao : Bool
   entrega : Entrega
 
-/-- Source: DL 280/2007 [corpo] art. 89 n.º 1 e 2 (vigor 2012-01-01). A proposal offers a value above the base bid, with a
-cheque to the order of the IGCP for the percentage of the proposal fixed in the announcement, which is at least 5 %
-(`pct` in milli-percent). -/
+/-- Source: DL 280/2007 [corpo] art. 89 n.º 1 e 2 (vigor 2012-01-01). The cheque, to the order of
+the IGCP, is for at least the percentage of the proposal fixed in the announcement (`pct`, in
+milli-percent), rounded to the nearest cent, and that percentage is at least 5 %. -/
 def chequeConforme (pct : Rate) (p : Proposta) : Bool :=
-  decide (5000 ≤ pct) && decide (p.cheque * 100000 = p.valor * pct) && p.chequeAOrdemDoIGCP
+  decide (5000 ≤ pct) && decide (percentagemEmCentimos p.valor pct ≤ p.cheque) &&
+    p.chequeAOrdemDoIGCP
 
 /-- Source: DL 280/2007 [corpo] art. 89 n.º 1, 3 e 4 (vigor 2012-01-01). Valid proposal: value strictly above the base
 bid; cheque; double sealed envelope as described; delivery in person or by registered post. -/
@@ -623,12 +716,22 @@ def propostaValida (base : Int) (pct : Rate) (p : Proposta) : Bool :=
   decide (base < p.valor) && chequeConforme pct p && p.sobrescritoFechadoIdentificaProponenteEImovel
     && p.segundoSobrescritoAoPresidenteDaComissao && (p.entrega != .outra)
 
-theorem art89_cheque_minimo (base : Int) (hb0 : 0 ≤ base) (pct : Rate) (p : Proposta) (h : propostaValida base pct p = true) :
-    5 * p.valor ≤ 100 * p.cheque := by
+/-- The cheque of a valid proposal covers 5 % of the proposed value, rounded as in art. 92 n.º 2.
+That article asks for 5 % of the value of the award, which may be higher after the bidding. -/
+theorem art89_cheque_minimo (base : Int) (hb0 : 0 ≤ base) (pct : Rate) (p : Proposta)
+    (h : propostaValida base pct p = true) : percentagemEmCentimos p.valor 5000 ≤ p.cheque := by
   simp only [propostaValida, chequeConforme, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨hb, ⟨⟨h5, he⟩, _⟩⟩, _⟩, _⟩, _⟩ := h
   have h1 : p.valor * 5000 ≤ p.valor * pct := Int.mul_le_mul_of_nonneg_left h5 (by omega)
+  simp only [percentagemEmCentimos, Law.scaled] at *
   omega
+
+/-- 5 % of 100 000,01 € are 5 000,0005 €: a cheque of 5 000,00 € is enough, and so is a higher
+one. -/
+example :
+    let proposta (cheque : Int) : Proposta := ⟨10000001, cheque, true, true, true, .pessoal⟩
+    chequeConforme 5000 (proposta 500000) = true ∧ chequeConforme 5000 (proposta 500100) = true ∧
+    chequeConforme 5000 (proposta 499999) = false := by decide
 
 /-! ## Art. 91 -/
 
@@ -647,11 +750,11 @@ def lancoMinimoAdmitido (base lancoMinimo : Int) : Bool := decide (base ≤ 100 
 highest bid three times and it was not covered. -/
 def licitacaoTermina (anunciosSemCobertura : Nat) : Bool := decide (3 ≤ anunciosSemCobertura)
 
-/-- Source: DL 280/2007 [corpo] art. 91 n.º 4 (vigor 1900-01-01). If the proponent(s) of the highest proposal show
-interest, bidding reopens between them and the last bidder (counted once if distinct from them). -/
-def participantesNaReaberturaN4 (proponentesDaMaisElevada : Nat) (interessados : Bool) (ultimoLicitanteDistinto : Bool) :
-    Nat :=
-  if interessados then proponentesDaMaisElevada + (if ultimoLicitanteDistinto then 1 else 0) else 0
+/-- Source: DL 280/2007 [corpo] art. 91 n.º 4 (vigor 1900-01-01). If some of the proponents of the
+highest proposal show interest (`interessados`, their number), bidding reopens between those and
+the last bidder (counted once if distinct from them). -/
+def participantesNaReaberturaN4 (interessados : Nat) (ultimoLicitanteDistinto : Bool) : Nat :=
+  if 0 < interessados then interessados + (if ultimoLicitanteDistinto then 1 else 0) else 0
 
 /-- Source: DL 280/2007 [corpo] art. 91 n.º 5 (vigor 1900-01-01). After the preference rights are exercised, a new
 bidding between them reopens if more than one person with equal right prefers. -/
@@ -675,71 +778,93 @@ theorem art91_inicio_nao_abaixo_da_base (base : Int) (ps : List Int) (h : ∀ p 
 
 inductive Orgao
   | directorGeralTesouroFinancas
+  | presidenteDaEstamo
   | orgaoDirecaoDoInstituto
   deriving DecidableEq, Repr
 
-/-- Source: DL 280/2007 [corpo] art. 92 n.º 2 e 3 (vigor 2014-01-01). The provisional adjudicatee must pay at once 5 % of
-the adjudication value (or the higher amount fixed in the announcement); a cheque delivered with a proposal under art. 89
-counts towards it, so only the difference is due. The test is on `jaPago + cheque`. -/
+/-- Source: DL 280/2007 [corpo] art. 92 n.º 2 e 3 (vigor 2014-01-01). The provisional adjudicatee
+must pay at once 5 % of the adjudication value, rounded to the nearest cent (or the higher amount
+fixed in the announcement); the cheque of art. 89 counts, so only the difference is due (`jaPago +
+cheque`). -/
 def pagamentoImediatoSuficiente (valorAdjudicacao : Int) (montanteAnunciado : Option Int) (cheque jaPago : Int) : Bool :=
-  decide (5 * valorAdjudicacao ≤ 100 * (jaPago + cheque)) && decide ((montanteAnunciado.getD 0) ≤ jaPago + cheque)
+  decide (percentagemEmCentimos valorAdjudicacao 5000 ≤ jaPago + cheque) &&
+    decide ((montanteAnunciado.getD 0) ≤ jaPago + cheque)
 
-/-- Source: DL 280/2007 [corpo] art. 92 n.º 2 (vigor 2014-01-01). The person to be designated by the provisional
-adjudicatee must be identified within five days. -/
-def designacaoAtempada (adjudicacaoProvisoria identificacao : Date) : Bool :=
-  decide (identificacao ≤ adjudicacaoProvisoria.addDays 5)
+/-- Source: DL 280/2007 [corpo] art. 92 n.º 2 (vigor 2014-01-01); DL 4/2015 [anexo] art. 87 b), c)
+and f) (vigor 1900-01-01). The person to be designated by the provisional adjudicatee must be
+identified within five working days. -/
+def designacaoAtempada (C : Cal) (adjudicacaoProvisoria identificacao : Date) : Bool :=
+  decide (identificacao.toDays ≤ cpaEnd C false adjudicacaoProvisoria.toDays 5)
 
-/-- Source: DL 280/2007 [corpo] art. 92 n.º 5 (vigor 2014-01-01). The definitive adjudication (or refusal) belongs to the
-DGTF director-general for State property and to the instituto's direction organ for its own. -/
-def orgaoAdjudicacaoDefinitiva (imovelDoEstado : Bool) : Orgao :=
-  if imovelDoEstado then .directorGeralTesouroFinancas else .orgaoDirecaoDoInstituto
+/-- Source: DL 280/2007 [corpo] art. 92 n.º 5 (vigor 2014-01-01); DL 60/2023 [decreto] art. 19 n.º
+1 (vigor 2023-12-23). The definitive adjudication (or refusal) belongs to the DGTF
+director-general for State property, and to the president of the board of ESTAMO once the
+succession is complete (`sucessaoConcluida`); and to the instituto's direction organ for its own.
+-/
+def orgaoAdjudicacaoDefinitiva (imovelDoEstado sucessaoConcluida : Bool) : Orgao :=
+  if !imovelDoEstado then .orgaoDirecaoDoInstituto
+  else if sucessaoConcluida then .presidenteDaEstamo else .directorGeralTesouroFinancas
 
-/-- Source: DL 280/2007 [corpo] art. 92 n.º 5 (vigor 2014-01-01). The interested party is notified within 30 days of the
+/-- Source: DL 280/2007 [corpo] art. 92 n.º 5 (vigor 2014-01-01); DL 4/2015 [anexo] art. 87 b), c)
+and f) (vigor 1900-01-01). The interested party is notified within 30 working days of the
 provisional adjudication. -/
-def notificacaoDecisaoAtempada (adjudicacaoProvisoria notificacao : Date) : Bool :=
-  decide (notificacao ≤ adjudicacaoProvisoria.addDays 30)
+def notificacaoDecisaoAtempada (C : Cal) (adjudicacaoProvisoria notificacao : Date) : Bool :=
+  decide (notificacao.toDays ≤ cpaEnd C false adjudicacaoProvisoria.toDays 30)
 
 theorem art92_sem_pagamento_adicional (valor : Int) (hv : 0 ≤ valor) (pct : Rate) (hp : 5000 ≤ pct)
-    (cheque : Int) (hc : cheque * 100000 = valor * pct) :
+    (cheque : Int) (h0 : 0 ≤ cheque) (hc : percentagemEmCentimos valor pct ≤ cheque) :
     pagamentoImediatoSuficiente valor none cheque 0 = true := by
   have h1 : valor * 5000 ≤ valor * pct := Int.mul_le_mul_of_nonneg_left hp hv
-  simp only [pagamentoImediatoSuficiente, Bool.and_eq_true, decide_eq_true_eq, Option.getD_none]
+  simp only [pagamentoImediatoSuficiente, percentagemEmCentimos, Law.scaled, Bool.and_eq_true,
+    decide_eq_true_eq, Option.getD_none] at *
   omega
 
 /-! ## Art. 93 -/
 
-/-- Source: DL 280/2007 [corpo] art. 93 (vigor 1900-01-01). The provisional adjudicatee (or the third party for whom
-he contracted) must prove regular tax and contribution status within 10 days of the provisional adjudication; the period
-may be extended, for a duly justified reason, by the director-general (State) or the instituto's direction organ. -/
-def ultimoDiaIdoneidade (adjudicacaoProvisoria : Date) (prorrogacaoDias : Nat) (prorrogacaoJustificadaEConcedida : Bool) :
-    Date :=
-  adjudicacaoProvisoria.addDays (10 + if prorrogacaoJustificadaEConcedida then prorrogacaoDias else 0)
+/-- Source: DL 280/2007 [corpo] art. 93 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c) and
+f) (vigor 1900-01-01). Last day of the 10 working days after the provisional adjudication in which
+the adjudicatee (or the third party for whom he contracted) proves regular tax and contribution
+status.
+
+The period may be extended, for a duly justified reason, by the organ of art. 92 n.º 5. -/
+def ultimoDiaIdoneidade (C : Cal) (adjudicacaoProvisoria : Date) (prorrogacaoDias : Nat)
+    (prorrogacaoJustificadaEConcedida : Bool) : Nat :=
+  cpaEnd C false adjudicacaoProvisoria.toDays
+    (10 + if prorrogacaoJustificadaEConcedida then prorrogacaoDias else 0)
+
+/-- Adjudication of 5 March 2026: the 10 working days end on the 19th. -/
+theorem art93_exemplo :
+    ultimoDiaIdoneidade pt ⟨2026, 3, 5⟩ 0 false = Date.toDays ⟨2026, 3, 19⟩ := by decide +kernel
 
 /-! ## Art. 94 -/
 
-/-- Source: DL 280/2007 [corpo] art. 94 n.º 1 (vigor 2014-01-01). Cash payment: the remainder is paid within 30 days of
-the notification of the definitive adjudication. -/
-def ultimoDiaPagamentoAPronto (notificacaoDefinitiva : Date) : Date := notificacaoDefinitiva.addDays 30
+/-- Source: DL 280/2007 [corpo] art. 94 n.º 1 (vigor 2014-01-01); DL 47344/1966 [anexo] art. 279
+e) (vigor 1900-01-01). Cash payment: the remainder is paid within 30 days of the notification of
+the definitive adjudication. -/
+def ultimoDiaPagamentoAPronto (C : Cal) (notificacaoDefinitiva : Date) : Nat :=
+  ccEnd C notificacaoDefinitiva.toDays 30
 
-/-- A payment due on `vencimento` is in default if made late, or not made and the date has passed. -/
-def emIncumprimento (vencimento : Date) (pagouEm : Option Date) (hoje : Date) : Bool :=
-  match pagouEm with
-  | some d => decide (vencimento < d)
-  | none => decide (vencimento < hoje)
+/-- At day `hoje`, a payment due on the day number `vencimento` is in default: the day has passed
+and it was not made by then. -/
+def emIncumprimento (vencimento : Nat) (pagouEm : Option Date) (hoje : Date) : Bool :=
+  decide (vencimento < hoje.toDays) && pagouEm.all fun d => decide (vencimento < d.toDays)
 
 /-- Source: DL 280/2007 [corpo] art. 94 n.º 2 e 3 (vigor 2014-01-01). Instalment payment: each instalment is due as fixed
 in the payment plan (art. 85 n.º 2). -/
 def incumprimentoDoPlano (plano : List (Date × Option Date)) (hoje : Date) : Bool :=
-  plano.any (fun p => emIncumprimento p.1 p.2 hoje)
+  plano.any (fun p => emIncumprimento p.1.toDays p.2 hoje)
 
 /-- Source: DL 280/2007 [corpo] art. 94 n.º 3 (vigor 2014-01-01). Default of the adjudicatee (cash or instalments) means
 loss of all rights acquired over the property and of the sums already paid, in full. -/
 def perdaDeDireitosEImportancias (incumpriu : Bool) : Bool := incumpriu
 
-theorem art94_prazo_maximo (prov notif : Date) (h : notificacaoDecisaoAtempada prov notif = true) :
-    ultimoDiaPagamentoAPronto notif = notif.addDays 30 ∧ notif ≤ prov.addDays 30 := by
-  refine ⟨rfl, ?_⟩
-  simpa [notificacaoDecisaoAtempada] using h
+/-- If the definitive adjudication is notified in time, the cash payment is due at the latest 30
+days after the last day for that notification. -/
+theorem art94_prazo_maximo (C : Cal) (prov notif : Date)
+    (h : notificacaoDecisaoAtempada C prov notif = true) :
+    ultimoDiaPagamentoAPronto C notif ≤ ccEnd C (cpaEnd C false prov.toDays 30) 30 := by
+  simp only [notificacaoDecisaoAtempada, decide_eq_true_eq] at h
+  exact roll_mono _ (Nat.add_le_add_right h _)
 
 /-! ## Art. 102 -/
 
@@ -762,14 +887,22 @@ def ataConforme (identificaConcorrentes registaResultado assinadaPelaComissao as
 minister for adjudication only after the written prior hearing of the competitors. -/
 def relatorioFinalSubmetivel (audienciaPreviaEscritaRealizada : Bool) : Bool := audienciaPreviaEscritaRealizada
 
-/-- Source: DL 280/2007 [corpo] art. 103 n.º 4 (vigor 2014-01-01). The finance minister's adjudication decision is notified
-to all competitors within 10 days. -/
-def decisaoNotificadaATodosAtempada (decisao : Date) (notificacoes : List Date) : Bool :=
-  notificacoes.all (fun n => decide (n ≤ decisao.addDays 10))
+/-- Source: DL 280/2007 [corpo] art. 103 n.º 4 (vigor 2014-01-01); DL 4/2015 [anexo] art. 87 b),
+c) and f) (vigor 1900-01-01). The finance minister's adjudication decision is notified to all
+competitors within 10 working days: one entry for each competitor, `none` if not notified. -/
+def decisaoNotificadaATodosAtempada (C : Cal) (decisao : Date) (notificacoes : List (Option Date)) :
+    Bool :=
+  notificacoes.all fun n => n.any fun d => decide (d.toDays ≤ cpaEnd C false decisao.toDays 10)
 
-theorem art103_uma_tardia_basta (d n : Date) (ns : List Date) (h : ¬ n ≤ d.addDays 10) :
-    decisaoNotificadaATodosAtempada d (n :: ns) = false := by
-  simp [decisaoNotificadaATodosAtempada, h]
+/-- One competitor not notified, or notified late, is enough. -/
+theorem art103_uma_falta_basta (C : Cal) (d : Date) (n : Option Date) (ns : List (Option Date))
+    (hn : n ∈ ns) (h : ∀ x, n = some x → cpaEnd C false d.toDays 10 < x.toDays) :
+    decisaoNotificadaATodosAtempada C d ns = false := by
+  simp only [decisaoNotificadaATodosAtempada, List.all_eq_false]
+  refine ⟨n, hn, ?_⟩
+  cases n with
+  | none => simp
+  | some x => simpa using h x rfl
 
 /-! ## Art. 107 -/
 
