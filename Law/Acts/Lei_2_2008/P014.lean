@@ -211,7 +211,8 @@ def preferenceDeadline (C : Cal) (listPublished : Date) : Nat :=
   cpaEnd C false listPublished.toDays 5
 
 /-- Source: Lei 2/2008 [decreto] art. 56 n.º 2 and art. 116 (vigor 2025-01-31). Request is
-timely: filed from the publication of the list, which it ranks, to the deadline. -/
+timely: filed from the publication of the list of art. 55 n.º 3 (the classification and ranking of
+the auditores) to the deadline. The request ranks the courts, by preference. -/
 def preferenceTimely (C : Cal) (listPublished filed : Date) : Bool :=
   decide (listPublished.toDays ≤ filed.toDays) &&
     decide (filed.toDays ≤ preferenceDeadline C listPublished)
