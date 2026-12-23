@@ -51,15 +51,24 @@ import Law.Publico.Contratos
   is one. Where the other party is a joint body, n.º 2 (three years) is asked instead, in alíneas c) and e) only, as
   it says. In the pooled calculation of n.º 6, a company less than three years old enters with its projections.
 * 13.º n.º 2: "pelo menos, o mesmo período" is read as the same minimum of three years, not the whole life of the body.
-* 13.º n.º 1 d) and 2.º n.º 2: alínea d) still names "alíneas a) ou b)" of 2.º n.º 2, but alínea b) is revoked, so
-  only a) can be met. 35.º n.º 2 says "anúncio de pré-informação" and is read as the notice of its own article.
-* 24.º n.º 2 b): the six months start at the end of the submission period if nobody came forward, and at the exclusion
-  decision if everybody was excluded. 24.º n.º 13: the year after the declaration is an end limit, so the ground is
-  also available while the declaration is in force.
+* 13.º n.º 1 d) and 2.º n.º 2: alínea d) still names "alíneas a) ou b)" of 2.º n.º 2, but alínea b)
+  is revoked, so only a) can be met. The reference points to the right place and the result does not
+  change; alínea c) of the same number already names only a). 35.º n.º 2 says "anúncio de
+  pré-informação" and is read as the notice of its own article.
+* 24.º n.º 2 b): the six months start at the end of the submission period if nobody came forward,
+  and at the exclusion decision if everybody was excluded. The decision comes after that day and the
+  invitation after the decision, both within the six months. 24.º n.º 13: the year after the
+  declaration is an end limit, so the ground is also available while the declaration is in force.
 * 34.º n.º 1 a) "e cujo preço seja igual ou superior ao limiar": the relative clause qualifies the contracts, so the
   limit is applied to each contract; alínea b) says the total reaches the limit, and is applied to the total.
   `preInformacao_individual_implica_total` and `preInformacao_leituras_diferem` compare with a total for a).
 * 35.º-C n.º 2 c): the 90 days are the limit of the whole test, extension included.
+* 34.º n.º 1 a): services of anexo ix are «contratos de aquisição de serviços» too, with the limit
+  of 474.º n.º 3 d) instead of b) or c) (`Categoria34.servicosSociaisOuEspecificos`).
+* 46.º-A n.ºs 4 and 5: «O disposto nos números anteriores não prejudica a possibilidade» of
+  contracts that combine «vários ou a totalidade dos lotes». Two readings (`Leitura46A`): the
+  maximum of lots per tenderer also holds for the combined contract, whose conditions are added to
+  it; or the combination, once foreseen with its criteria, is not bound by the maximum.
 * 18.º n.º 2 [decreto]: "não sendo os mesmos aplicáveis aos contratos já celebrados" is read as: the repealed 260.º to 264.º of DL 59/99 no
   longer apply even to contracts already signed, except to conciliation proceedings pending on the day the repeal takes effect.
 * 18.º n.º 1 [decreto]: six months after 2008-01-29 end on 2008-07-29, and the decree is in force from the next day.
@@ -205,12 +214,17 @@ def PedidoDePecas.temDireito (p : PedidoDePecas) : Bool :=
 def limiteEntregaPecas (C : Cal) (p : PedidoDePecas) : Option Nat :=
   if p.temDireito then some (cpaEnd C false p.recepcao 3) else none
 
-/-- Source: DL 18/2008 [decreto] art. 10 n.º 1, 2 e 3 (vigor 1900-01-01). Duties about the request as seen on day `hoje`: copies on time and applicant recorded. -/
+/-- Source: DL 18/2008 [decreto] art. 10 n.º 1, 2 e 3 (vigor 1900-01-01). Duties about the request
+as seen on day `hoje`: copies between the reception of the request and the last day, and applicant
+recorded. -/
 def fornecimentoCumprido (C : Cal) (p : PedidoDePecas) (hoje : Nat) : Bool :=
   p.nomeEEnderecoRegistados &&
   match limiteEntregaPecas C p with
   | none => true
-  | some l => decide (p.entrega.getD hoje ≤ l)
+  | some limite =>
+    match p.entrega with
+    | some entregue => decide (p.recepcao ≤ entregue ∧ entregue ≤ limite)
+    | none => decide (hoje ≤ limite)
 
 /-- Source: DL 18/2008 [decreto] art. 10 n.º 3 (vigor 1900-01-01). If the copies are late and an interested party asks, the submission period grows by at least the days of delay; result: minimum extension in days. -/
 def prorrogacaoMinima (C : Cal) (p : PedidoDePecas) (entregaEfetiva : Nat) (pedidaPelosInteressados : Bool) : Nat :=
@@ -441,8 +455,9 @@ def Controlada.cumpre (c : Controlada) : Bool :=
 inductive ContratoInterno
   /-- n.º 1 -/
   | aControlada (adjudicataria : Controlada)
-  /-- n.º 2, first part: both are controlled by the same contracting entity -/
-  | entreControladas (adjudicante adjudicataria : Controlada)
+  /-- n.º 2, first part: both are controlled by the same contracting entity
+  (`mesmaControladora`) -/
+  | entreControladas (adjudicante adjudicataria : Controlada) (mesmaControladora : Bool)
   /-- n.º 2, second part: the controlled body awards to its controller -/
   | aControladora (adjudicante : Controlada)
   /-- n.º 5: only between contracting entities -/
@@ -450,9 +465,9 @@ inductive ContratoInterno
       (mercadoLivre : List Atividade)
 
 /-- Source: DL 18/2008 [anexo] art. 5-A n.º 1, 2 e 5 (vigor 2026-10-01). Is the contract outside "parte ii", whatever its object? In-house awards, and cooperation with less than 20 % of the activities on the open market. -/
-def foraDaParteII_5A : ContratoInterno → Bool
+def foraDaParteII5A : ContratoInterno → Bool
   | .aControlada c => c.cumpre
-  | .entreControladas a b => a.controlo.analogo && b.cumpre
+  | .entreControladas a b mesma => mesma && a.controlo.analogo && b.cumpre
   | .aControladora c => c.cumpre
   | .cooperacao e t i m => e && t && i && !vinteOuMais (somaVolumes (m.map Atividade.base))
 
@@ -464,7 +479,7 @@ structure Regime5A where
 
 /-- Source: DL 18/2008 [anexo] art. 5-A n.º 7 (vigor 2026-10-01). Contracts outside "parte ii" by this article still obey the general principles and must be published on the public contracts portal; `none` when the article does not apply. -/
 def regime5A (c : ContratoInterno) : Option Regime5A :=
-  if foraDaParteII_5A c then some ⟨true, true, true⟩ else none
+  if foraDaParteII5A c then some ⟨true, true, true⟩ else none
 
 /-- If every cooperating entity is below 20 %, all of them together are too. -/
 theorem cooperacao_cada_uma (l : List Volume) (hp : ∀ v ∈ l, v.parte ≤ v.total)
@@ -705,13 +720,47 @@ structure Transicao where
   /-- n.º 3: the changes to the documents could have avoided the lack or the exclusion of all tenders or applications -/
   alteracoesPoderiamTerEvitado : Bool
 
-/-- Source: DL 18/2008 [anexo] art. 24 n.º 2 e 3 (vigor 1900-01-01). For grounds a) and b): no substantial change to the documents, and both the decision and the invitation within six months; without an invitation in that time the decision lapses. -/
+/-- Source: DL 18/2008 [anexo] art. 24 n.º 2 b) (vigor 1900-01-01). Day from which the six months
+are counted: the end of the submission period, or the exclusion of everybody. -/
+def Transicao.inicio (t : Transicao) (r : ResultadoAnterior) : Date :=
+  if r.ninguem then t.fimDoPrazoDeApresentacao else t.decisaoDeExclusao
+
+/-- The invitation was made after the decision and within the six months. -/
+def Transicao.conviteEmTempo (t : Transicao) (r : ResultadoAnterior) : Bool :=
+  match t.convite with
+  | some dia => decide (t.decisaoDeAjusteDireto.toDays ≤ dia.toDays) && ateMeses (t.inicio r) 6 dia
+  | none => false
+
+/-- Source: DL 18/2008 [anexo] art. 24 n.º 2 e 3 (vigor 1900-01-01). For grounds a) and b): no
+substantial change to the documents, and the decision, then the invitation, within six months. It
+judges the finished transition: without an invitation it is `false`, also while the six months are
+running (`Transicao.caducada` tells the two apart). -/
 def Transicao.regular (t : Transicao) (r : ResultadoAnterior) : Bool :=
-  let inicio := if r.ninguem then t.fimDoPrazoDeApresentacao else t.decisaoDeExclusao
-  !t.alteracoesPoderiamTerEvitado && ateMeses inicio 6 t.decisaoDeAjusteDireto &&
-    (match t.convite with
-      | some d => ateMeses inicio 6 d
-      | none => false)
+  !t.alteracoesPoderiamTerEvitado &&
+    decide ((t.inicio r).toDays ≤ t.decisaoDeAjusteDireto.toDays) &&
+    ateMeses (t.inicio r) 6 t.decisaoDeAjusteDireto && t.conviteEmTempo r
+
+/-- Source: DL 18/2008 [anexo] art. 24 n.º 2 b) (vigor 1900-01-01). On day `hoje` the decision has
+lapsed: the six months are over and no invitation was made in them. -/
+def Transicao.caducada (t : Transicao) (r : ResultadoAnterior) (hoje : Date) : Bool :=
+  !ateMeses (t.inicio r) 6 hoje && !t.conviteEmTempo r
+
+/-- Nobody came forward by 2026-06-30. A decision of 2020 does not count, nor an invitation made
+before the decision; decision and invitation in September do. -/
+theorem transicao_nao_antecede_o_prazo :
+    let nenhuma := ResultadoAnterior.propostas []
+    let fim : Date := ⟨2026, 6, 30⟩
+    Transicao.regular ⟨fim, fim, ⟨2020, 1, 1⟩, some ⟨2026, 9, 1⟩, false⟩ nenhuma = false ∧
+    Transicao.regular ⟨fim, fim, ⟨2026, 9, 1⟩, some ⟨2026, 8, 1⟩, false⟩ nenhuma = false ∧
+    Transicao.regular ⟨fim, fim, ⟨2026, 9, 1⟩, some ⟨2026, 9, 2⟩, false⟩ nenhuma = true := by
+  decide
+
+/-- Without an invitation, the decision is pending in October and lapsed in January. -/
+theorem transicao_pendente_e_caducada :
+    let t : Transicao := ⟨⟨2026, 6, 30⟩, ⟨2026, 6, 30⟩, ⟨2026, 9, 1⟩, none, false⟩
+    t.caducada (.propostas []) ⟨2026, 10, 1⟩ = false ∧
+    t.caducada (.propostas []) ⟨2027, 1, 4⟩ = true := by
+  decide
 
 /-- Assumptions of n.º 1 c). -/
 structure Urgencia where
@@ -804,6 +853,7 @@ structure RepeticaoDeObras where
 /-- Source: DL 18/2008 [anexo] art. 25 n.º 1 a) (vigor 2026-10-01). Repetition of similar works with the same contractor, less than three years after a competitive first contract, announced from the start; with EU publication if both values together reach 5 404 000 €. -/
 def repeticaoAdmissivel (r : RepeticaoDeObras) : Bool :=
   r.obrasSimilaresDaMesmaAdjudicante && r.mesmoCocontratante && r.conformesAProjetoBaseComum &&
+    decide (r.celebracaoDoContratoInicial.toDays ≤ r.adocao.toDays) &&
     decide (r.adocao.toDays < (addMonths r.celebracaoDoContratoInicial 36).toDays) &&
     r.procedimentoInicial != .outro &&
     (r.anuncioNoJOUE || decide (r.valorEstimado + r.precoContratualInicial < euThr .obras)) &&
@@ -865,6 +915,8 @@ theorem concessao_curta_vs_empreitada (v : Nat) (d : Duracao) (hd : d.meses < 12
 inductive Categoria34
   /-- alínea a): lease or purchase of goods, or purchase of services -/
   | bensOuServicos
+  /-- alínea a): purchase of social or other specific services of anexo ix -/
+  | servicosSociaisOuEspecificos
   /-- alínea b) -/
   | empreitada | concessaoObras | concessaoServicos
   deriving DecidableEq, Repr
@@ -877,9 +929,11 @@ structure Previsto where
   /-- formed by "consulta prévia" or "ajuste direto" chosen on material grounds (n.º 5) -/
   porCriteriosMateriais : Bool
 
-/-- 474.º n.º 2 and 3 a) to c). -/
+/-- Source: DL 18/2008 [anexo] art. 474 n.º 2 e 3 (vigor 2026-10-01). The limit of each category;
+that of social services (n.º 3 d)) is the same for the State and the other entities. -/
 def limiar34 (e : Entidade) : Categoria34 → Nat
   | .bensOuServicos => euThr (.bens e)
+  | .servicosSociaisOuEspecificos => Law.Publico.Contratos.euThrSocial
   | .empreitada => euThr .obras
   | .concessaoObras | .concessaoServicos => Law.Publico.Contratos.euThrConcessao
 
@@ -902,7 +956,7 @@ def algumAtingeLimiar (e : Entidade) (c : Categoria34) (envio : Date) (l : List 
 def podeEnviarPreInformacao (entidadeDo2 : Bool) (e : Entidade) (c : Categoria34) (envio : Date) (l : List Previsto) : Bool :=
   entidadeDo2 &&
     (match c with
-      | .bensOuServicos => algumAtingeLimiar e c envio l
+      | .bensOuServicos | .servicosSociaisOuEspecificos => algumAtingeLimiar e c envio l
       | _ => totalAtingeLimiar e c envio l)
 
 /-- Source: DL 18/2008 [anexo] art. 34 n.º 2 (vigor 2026-10-01). Notice for concessions of social or other specific services (anexo iv of Directive 2014/23/UE): no value condition. -/
@@ -920,7 +974,7 @@ inductive Marco34
 
 /-- Source: DL 18/2008 [anexo] art. 34 n.º 6 e 7 (vigor 2026-10-01). Event right after which the notice is sent: start of the budget year for goods and services, approval of the activity plan for works and concessions. -/
 def marcoDeEnvio : Categoria34 → Marco34
-  | .bensOuServicos => .inicioDoExercicioOrcamental
+  | .bensOuServicos | .servicosSociaisOuEspecificos => .inicioDoExercicioOrcamental
   | _ => .aprovacaoDoPlanoDeAtividades
 
 /-- Source: DL 18/2008 [anexo] art. 34 n.º 9 (vigor 2026-10-01). On the buyer profile, the notice may appear only after the notice of that publication was sent to the EU Publications Office, and must state the date it was sent. -/
@@ -965,6 +1019,16 @@ theorem preInformacao_leituras_diferem :
     let l : List Previsto := [⟨.bensOuServicos, 7000000, ⟨2027, 3, 1⟩, false⟩, ⟨.bensOuServicos, 7000000, ⟨2027, 6, 1⟩, false⟩]
     totalAtingeLimiar .estado .bensOuServicos ⟨2027, 1, 4⟩ l = true ∧
     podeEnviarPreInformacao true .estado .bensOuServicos ⟨2027, 1, 4⟩ l = false := by decide
+
+/-- A State contract of 200 000 € reaches the limit for services in general (139 000 €), but not the
+one for social services (750 000 €). -/
+theorem preInformacao_servicos_sociais :
+    let previsto (c : Categoria34) : List Previsto := [⟨c, 20000000, ⟨2027, 3, 1⟩, false⟩]
+    podeEnviarPreInformacao true .estado .bensOuServicos ⟨2027, 1, 4⟩
+      (previsto .bensOuServicos) = true ∧
+    podeEnviarPreInformacao true .estado .servicosSociaisOuEspecificos ⟨2027, 1, 4⟩
+      (previsto .servicosSociaisOuEspecificos) = false := by
+  decide
 
 /-! ## CCP: unsolicited proposals and software trials (35.º-B, 35.º-C) -/
 
@@ -1087,6 +1151,22 @@ structure Elemento where
 
 def Elemento.ok (e : Elemento) : Bool := !e.aplicavel || e.presente
 
+/-- Source: DL 18/2008 [anexo] art. 36 n.º 4 a) a g) (vigor 2026-10-01). The seven elements of the
+reasons, one by one: whoever uses it must say of each if it applies. -/
+structure ElementosDoN4 where
+  tiposDeBeneficiarios : Elemento
+  taxaDeUtilizacao : Elemento
+  rentabilidade : Elemento
+  custosDeManutencao : Elemento
+  riscosEMitigacao : Elemento
+  impactoNaOrganizacao : Elemento
+  impactoNoPaisOuRegiao : Elemento
+
+def ElementosDoN4.completos (e : ElementosDoN4) : Bool :=
+  e.tiposDeBeneficiarios.ok && e.taxaDeUtilizacao.ok && e.rentabilidade.ok &&
+    e.custosDeManutencao.ok && e.riscosEMitigacao.ok && e.impactoNaOrganizacao.ok &&
+    e.impactoNoPaisOuRegiao.ok
+
 structure Decisao36 where
   fundamentada : Bool
   /-- n.º 3: economy and quality were considered -/
@@ -1095,17 +1175,17 @@ structure Decisao36 where
   valorEstimado : Nat
   excecao : Option Excecao36
   avaliacaoCustoBeneficio : Bool
-  /-- a) type of beneficiaries, b) rate of use, c) profitability, d) maintenance costs, e) risks and mitigation,
-  f) effect on the organisation, g) effect on the development of the country or region -/
-  elementos : List Elemento
-  /-- n.º 6: prior opinions, licences and authorisations that may affect the contract, all named in the documents -/
+  elementos : ElementosDoN4
+  /-- n.º 6: every prior opinion, licence and authorisation that may affect the contract, and
+  whether the documents name it. The caller must list them all: an empty list says that there are
+  none. -/
   pareceresELicencas : List Elemento
 
 /-- Source: DL 18/2008 [anexo] art. 36 n.º 1, 3, 4, 5 e 6 (vigor 2026-10-01). The decision to contract is in order when reasoned, with the cost-benefit evaluation and its elements where needed, and with all required opinions and licences named. Special regimes may differ (n.º 7). -/
 def decisaoDeContratarRegular (d : Decisao36) : Bool :=
   d.fundamentada && d.economicidadeEQualidade &&
   (!exigeCustoBeneficio d.parceriaInovacao d.valorEstimado d.excecao ||
-    (d.avaliacaoCustoBeneficio && d.elementos.all Elemento.ok)) &&
+    (d.avaliacaoCustoBeneficio && d.elementos.completos)) &&
   d.pareceresELicencas.all Elemento.ok
 
 /-- Specifications of a works procedure. -/
@@ -1118,7 +1198,10 @@ structure CadernoEmpreitada where
   trabalhosPreparatorios : Bool
   /-- n.º 4 b) -/
   listaDeTrabalhosEMapaDeQuantidades : Bool
-  /-- n.º 5 (surveys, geological, environmental and impact studies, tests, waste plan, others): `aplicavel` when the features of the works justify it -/
+  /-- n.º 5 (surveys, geological, environmental and impact studies, tests, waste plan, others):
+  `aplicavel` when the features of the works justify it. The alíneas are only examples
+  («nomeadamente»), so the caller must list every element: an empty list says that none is needed.
+  -/
   elementosDoN5 : List Elemento
   /-- n.º 6 -/
   planeamentoDaConsignacao : Bool
@@ -1160,9 +1243,10 @@ inductive Sanacao
 /-- Source: DL 18/2008 [anexo] art. 43 n.º 9 e 10 (vigor 1900-01-01). Is this ground of nullity cured? Within five days of finding the defect or of the court's notice; giving reasons instead of the documents works only for the elements of n.º 5.
 `fimJudicial s n` is the last day of a court period of `n` days from day `s` (see the header). -/
 def sanada (C : Cal) (fimJudicial : Nat → Nat → Nat) (causa : CausaNulidade) : Sanacao → Bool
-  | .antesDoFimDoPrazo v f j p => decide (v ≤ f) && decide (j ≤ cpaEnd C false v 5) && p
-  | .juncaoEmTribunal n j alt => decide (j ≤ fimJudicial n 5) && !alt
-  | .razoesEmTribunal n a just => causa == .faltamElementosDoN5 && decide (a ≤ fimJudicial n 5) && just
+  | .antesDoFimDoPrazo v f j p => decide (v ≤ f) && decide (v ≤ j ∧ j ≤ cpaEnd C false v 5) && p
+  | .juncaoEmTribunal n j alt => decide (n ≤ j ∧ j ≤ fimJudicial n 5) && !alt
+  | .razoesEmTribunal n a just =>
+    causa == .faltamElementosDoN5 && decide (n ≤ a ∧ a ≤ fimJudicial n 5) && just
 
 /-- Source: DL 18/2008 [anexo] art. 43 n.º 8, 9 e 10 (vigor 1900-01-01). The specifications are void while some ground has not been cured. -/
 def cadernoNulo (C : Cal) (fimJudicial : Nat → Nat → Nat) (c : CadernoEmpreitada)
@@ -1222,12 +1306,38 @@ structure RegrasDeLotes where
   combinacaoExpressamentePrevista : Bool
   criteriosDeCombinacao : Bool
 
-/-- Source: DL 18/2008 [anexo] art. 46-A n.º 4 e 5 (vigor 2026-10-01). May one tenderer receive `n` lots? Not above a maximum set in the documents; joining lots in one contract needs to be foreseen with its criteria. -/
-def atribuicaoDeLotesValida (r : RegrasDeLotes) (n : Nat) (combinadosNumContrato : Bool) : Bool :=
-  (match r.maximoPorConcorrente with
-    | some m => r.criteriosDeEscolha && decide (n ≤ m)
-    | none => true) &&
-  (!combinadosNumContrato || (r.combinacaoExpressamentePrevista && r.criteriosDeCombinacao))
+/-- The two readings of art. 46-A n.º 5 on the maximum of lots of n.º 4. -/
+inductive Leitura46A
+  /-- it also holds for a contract that combines lots -/
+  | maximoTambemNaCombinacao
+  /-- «não prejudica»: it does not bind such a contract -/
+  | combinacaoSemMaximo
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 46-A n.º 4 (vigor 2026-10-01). `n` lots for one tenderer are
+within the maximum, if there is one, set with the criteria to choose the lots. -/
+def dentroDoMaximo (r : RegrasDeLotes) (n : Nat) : Bool :=
+  match r.maximoPorConcorrente with
+  | some maximo => r.criteriosDeEscolha && decide (n ≤ maximo)
+  | none => true
+
+/-- Source: DL 18/2008 [anexo] art. 46-A n.º 4 e 5 (vigor 2026-10-01). May one tenderer receive `n`
+lots? Joining them in one contract must be foreseen with its criteria. -/
+def atribuicaoDeLotesValida (l : Leitura46A) (r : RegrasDeLotes) (n : Nat)
+    (combinadosNumContrato : Bool) : Bool :=
+  if combinadosNumContrato then
+    r.combinacaoExpressamentePrevista && r.criteriosDeCombinacao &&
+      (l == .combinacaoSemMaximo || dentroDoMaximo r n)
+  else dentroDoMaximo r n
+
+/-- The readings differ exactly for a combination foreseen with its criteria and above the maximum.
+-/
+theorem lotes_leituras_diferem (r : RegrasDeLotes) (n : Nat) (combinados : Bool) :
+    atribuicaoDeLotesValida .maximoTambemNaCombinacao r n combinados ≠
+        atribuicaoDeLotesValida .combinacaoSemMaximo r n combinados ↔
+      combinados = true ∧ r.combinacaoExpressamentePrevista = true ∧
+        r.criteriosDeCombinacao = true ∧ dentroDoMaximo r n = false := by
+  cases combinados <;> simp [atribuicaoDeLotesValida]
 
 /-- Goods and services small enough for "consulta prévia" by value never need the justification, but works between 500 000 € and 1 000 000 € do. -/
 theorem lotes_e_consulta_previa (v : Nat) (e : Entidade) (s : Bool) :
