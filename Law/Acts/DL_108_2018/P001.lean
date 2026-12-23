@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 108/2018 (proteção contra radiações ionizantes), batch 001
@@ -11,7 +12,16 @@ deadline for information requests), art. 14 n.os 2 and 4 (technical-support enti
 follow-up), art. 22 (practices subject to registo or licence), art. 23 (exemption from comunicação prévia).
 
 ## Modelling choices and readings
-* Days in art. 10/11 are counted as elapsed calendar days (the text says only "dias"); "de imediato" is 0 elapsed days.
+* General rule, art. 189 (vigor 1900-01-01): «Os prazos previstos no presente decreto-lei contam-se
+  nos termos previstos no Código do Procedimento Administrativo.» By DL 4/2015 [anexo] art. 87, the
+  day of the event is not counted (b)), the period is suspended on Saturdays, Sundays and holidays
+  (c)) unless it has more than six months (d)), and an end on a day on which the service is closed
+  moves to the next working day (f)).
+* So the 10 and 30 days of arts. 10 and 11 are counted by `cpaEnd C false` from the day of the
+  request. "De imediato" (art. 11 n.º 1, emergencies) is not a period in days: the answer comes on
+  the day of the request, even if the service is closed.
+* The five years of art. 14 n.º 2 are the length of a term, not a period for an act before a
+  service: the end is not transferred and may be a Sunday or a holiday.
 * Art. 11 n.º 2: an extension must be decided by the authority, on a ground (complexity or the titular's request),
   must go beyond 10 days and not beyond 30. Art. 10 n.º 1 repeats the 10 days without the emergency rule or the
   extension; `art10_art11_differ` shows the exact cases where the two numbers give different answers. Art. 11 is
@@ -52,6 +62,8 @@ art. 10 n.º 3 terms "a fixar" by the authority; art. 23 n.os 2 and 3 (revoked);
 -/
 
 namespace Law.Acts.DL_108_2018.P001
+
+open Law.Prazos (Cal cpaEnd cpa_ge_cont)
 
 /-! ## Art. 2: scope -/
 
@@ -203,15 +215,26 @@ def extensionValid (r : InfoRequest) : Bool :=
   r.authorityExtends && (r.complexInformation || r.titularRequestedExtension)
     && decide (10 < r.extensionDays) && decide (r.extensionDays ≤ 30)
 
-/-- Source: DL 108/2018 [decreto] art. 11 n.º 1 (vigor 1900-01-01). Days the titular has: immediately (0) in an emergency, otherwise 10, or the valid extended term. -/
+/-- Source: DL 108/2018 [decreto] art. 11 n.º 1 and art. 189 (vigor 1900-01-01). Days of the CPA
+that the titular has: immediately (0) in an emergency, otherwise 10, or the valid extended term. -/
 def allowedDays (r : InfoRequest) : Nat :=
   if r.emergency then 0 else if extensionValid r then r.extensionDays else 10
 
-/-- Source: DL 108/2018 [decreto] art. 11 n.º 1 (vigor 1900-01-01). The titular complies if it answers within the allowed days. -/
-def respondsInTime (r : InfoRequest) (elapsedDays : Nat) : Bool := decide (elapsedDays ≤ allowedDays r)
+/-- Source: DL 108/2018 [decreto] art. 11 n.º 1 and art. 189 (vigor 1900-01-01). Last day to answer
+a request made on day `requested`: that same day in an emergency, otherwise the end of the period.
+-/
+def answerDeadline (C : Cal) (r : InfoRequest) (requested : Nat) : Nat :=
+  if r.emergency then requested else cpaEnd C false requested (allowedDays r)
 
-/-- Source: DL 108/2018 [decreto] art. 10 n.º 1 (vigor 1900-01-01). Stated rule: the titular provides all relevant information within 10 days of the request. -/
-def art10Compliant (elapsedDays : Nat) : Bool := decide (elapsedDays ≤ 10)
+/-- Source: DL 108/2018 [decreto] art. 11 n.º 1 and art. 189 (vigor 1900-01-01). The titular
+complies if it answers by the last day. -/
+def respondsInTime (C : Cal) (r : InfoRequest) (requested answered : Nat) : Bool :=
+  decide (answered ≤ answerDeadline C r requested)
+
+/-- Source: DL 108/2018 [decreto] art. 10 n.º 1 and art. 189 (vigor 1900-01-01). Stated rule: the
+titular provides all relevant information within 10 days of the request. -/
+def art10Compliant (C : Cal) (requested answered : Nat) : Bool :=
+  decide (answered ≤ cpaEnd C false requested 10)
 
 /-- Source: DL 108/2018 [decreto] art. 10 n.º 2 (vigor 1900-01-01). The titular must give the authority access at any time, announced or not. -/
 def accessDutyMet (granted : Bool → Nat → Bool) : Prop := ∀ announced time, granted announced time = true
@@ -231,27 +254,32 @@ theorem allowedDays_le_30 (r : InfoRequest) : allowedDays r ≤ 30 := by
       exact h.2
     · omega
 
-/-- Art. 10 n.º 1 and art. 11 give different answers: in an emergency (elapsed 1 to 10 days is on time under art. 10
-but late under art. 11) and with a valid extension (11 to 30 days is late under art. 10 but on time under art. 11). -/
-theorem art10_art11_differ :
-    (∀ r : InfoRequest, r.emergency = true → respondsInTime r 1 = false ∧ art10Compliant 1 = true) ∧
-    (∀ r : InfoRequest, r.emergency = false → extensionValid r = true →
-      respondsInTime r r.extensionDays = true ∧ art10Compliant r.extensionDays = false) := by
+/-- Art. 10 n.º 1 and art. 11 give different answers in an emergency: an answer on the day after the
+request is on time under art. 10 but late under art. 11. -/
+theorem art10_art11_differ (C : Cal) (r : InfoRequest) (s : Nat) (h : r.emergency = true) :
+    respondsInTime C r s (s + 1) = false ∧ art10Compliant C s (s + 1) = true := by
+  have := cpa_ge_cont C s 10
   constructor
-  · intro r h; simp [respondsInTime, allowedDays, h, art10Compliant]
-  · intro r h hv
-    have hv' := hv
-    unfold extensionValid at hv'
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hv'
-    have h10 : 10 < r.extensionDays := hv'.1.2
-    constructor
-    · simp [respondsInTime, allowedDays, h, hv]
-    · simp [art10Compliant]; omega
+  · simp [respondsInTime, answerDeadline, h]
+  · simp only [art10Compliant, decide_eq_true_eq]
+    omega
 
-/-- Without emergency or valid extension the term is 10 days (inclusive). -/
-theorem plain_term (r : InfoRequest) (h1 : r.emergency = false) (h2 : extensionValid r = false) :
-    respondsInTime r 10 = true ∧ respondsInTime r 11 = false := by
-  simp [respondsInTime, allowedDays, h1, h2]
+/-- They also differ with a valid extension that ends after the 10 days: the last day of the
+extended period is on time under art. 11 but late under art. 10. -/
+theorem art10_art11_differ_extension (C : Cal) (r : InfoRequest) (s : Nat)
+    (h : r.emergency = false) (hv : extensionValid r = true)
+    (hd : cpaEnd C false s 10 < cpaEnd C false s r.extensionDays) :
+    respondsInTime C r s (cpaEnd C false s r.extensionDays) = true ∧
+      art10Compliant C s (cpaEnd C false s r.extensionDays) = false := by
+  constructor
+  · simp [respondsInTime, answerDeadline, allowedDays, h, hv]
+  · simp only [art10Compliant, decide_eq_false_iff_not]
+    omega
+
+/-- Without emergency or valid extension art. 11 gives the same last day as art. 10 n.º 1. -/
+theorem plain_term (C : Cal) (r : InfoRequest) (s : Nat) (h1 : r.emergency = false)
+    (h2 : extensionValid r = false) : answerDeadline C r s = cpaEnd C false s 10 := by
+  simp [answerDeadline, allowedDays, h1, h2]
 
 /-- An extension of exactly 10 days (not beyond) is not valid. -/
 theorem extension_must_exceed_10 (r : InfoRequest) (h : r.extensionDays = 10) : extensionValid r = false := by

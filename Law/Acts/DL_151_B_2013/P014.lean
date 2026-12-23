@@ -17,11 +17,24 @@ refusal on default, tacit approval), 33 (30 days for the affected State; no taci
 from Lei 50/2006 art. 22, publicity above half the maximum).
 
 ## Modelling choices and readings
-* Day counts are abstract day indices; the statute writes "dias" and no counting rule is applied. Year periods
-  (27 n.º 2, 31-D n.º 1) use `Law.Prazos.addMonths` (CC 279 c)).
+* Days are day indices on the calendar `C`. Year periods (27 n.º 2, 31-D n.º 1) use
+  `Law.Prazos.addMonths`.
+* General rule, art. 46 (vigor 2018-01-01): «Os prazos previstos no presente decreto-lei contam-se
+  nos termos previstos no CPA.» By DL 4/2015 [anexo] art. 87, the day of the event is not counted
+  (b)), the period is suspended on Saturdays, Sundays and holidays (c)), and an end on a day on
+  which the service is closed moves to the next working day (f)). The periods in days of arts. 26,
+  30, 31-C, 31-E and 33 are counted by `cpaEnd C false`.
+* The rest is not counted that way. 27 n.º 2 and 31-D n.º 1 have more than six months, so Saturdays,
+  Sundays and holidays are included (87 d)); neither is a period for an act before a service (one is
+  the date from which the audit is held, the other a term of validity), so the end is not
+  transferred and may be a Sunday or a holiday. 34 n.º 2 only caps the period granted to another
+  State, in months.
 * 26 n.º 7: tacit approval needs the condition of n.º 5 ("Caso a decisão ... possa condicionar ..."), an input.
 * 27 n.º 2 "outra três anos após o início da entrada em exploração": read as an audit dated on or after the third
   anniversary (exact date "nos termos a definir pela autoridade de AIA").
+* 31-C n.º 7: the 2 days run «a contar do prazo estabelecido no número anterior», read as two
+  periods in sequence, each with its own end (`art31CElementsRequestBy`). The consultation of n.º 8
+  is counted as a period in days as well.
 * 31-C: submission (13) and receipt (9, 11) are separate inputs with `submitted ≤ received`.
 * 31-E: the period of extension is not stated; it is an input. No suspension of the 40 days is stated (none read).
 * 33 n.º 4 "Na situação prevista no número anterior" is read as a declaration made within the 30 days.
@@ -38,7 +51,7 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   republication (`anexo12` art. 31-C).
   - the period is the one of n.º 9, as written: tacit approval comes by the end of the period in
     which the entities pronounce, before APA can draft the proposal of n.º 10 and while it still has
-    20 or 35 days to notify;
+    20 or 35 working days to notify;
   - the reference is to the period for the notification, which is the one of n.º 11: tacit approval
     comes only after the 100 days. No defect but the wrong number.
 * 39 n.º 3 e) «medidas adicionais impostas pela autoridade de AIA nos termos do n.º 6 do artigo
@@ -57,12 +70,15 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   artigo 21.º» and n.º 3 d) «... n.º 3 do artigo 21.º», while both republications (DL 152-B/2017 anexo2, DL 11/2023
   anexo12) have n.º 2 d) = execution with a lapsed conformity decision and n.º 3 d) = n.º 5 of art. 21. The
   consolidated text is encoded (as `show` gives it) and the republished 2 d) is added as `execCaducatedConformity`.
-* 31-C timeline: with the elements requested on day 17 (15 + 2) and a delivery period `d` fixed by APA, the
-  consultation ends by the n.º 9 deadline in the worst case iff `d ≤ 30`, with or without AAE
-  (`art31C_consult_fits_iff`). The statute does not bound `d` nor suspend the periods.
-* 31-E: if APA fixes an elements period ending after day 40, tacit approval (n.º 7) arrives before the refusal of
-  n.º 6 can (`art31E_tacit_precedes_default`); depends on APA's choice, so not claimed.
-* 26 n.º 6: the entities' 10 days fit inside the authority's 30 only if APA asks by day 20 (`art26_entity_fits`).
+* 31-C timeline: with the elements requested at the end of the 15 + 2 days and a delivery period of
+  `d` working days fixed by APA, the consultation ends by the n.º 9 deadline in the worst case iff
+  `d ≤ 30`, with or without AAE (`art31C_consult_fits_iff`, on a calendar without tolerância de
+  ponto). The statute does not bound `d`, nor suspend the periods while the elements are awaited.
+* 31-E: if APA fixes an elements period ending after the 40 days, tacit approval (n.º 7) arrives
+  before the refusal of n.º 6 can (`art31E_tacit_precedes_default`); depends on APA's choice, so not
+  claimed.
+* 26 n.º 6: the entities' 10 days fit inside the authority's 30 if it asks by the 20th working day
+  (`art26_entity_fits`), and not if it asks after it (`art26_entity_does_not_fit`).
 
 ## Left out
 26 n.ºs 1, 2, 4, 9, 10 and 31-D n.ºs 2, 3, 5 (competence and qualitative duties), 30 n.ºs 3, 5 (availability with
@@ -72,23 +88,54 @@ no condition), 34 n.ºs 3–4 (transmission). Art. 44 is triaged (reference to L
 namespace Law.Acts.DL_151_B_2013.P014
 
 open Law.Coimas.Ambiente
+open Law.Prazos (Cal cpaEnd roll addC addC_add addC_mono_k addC_mono_s addC_strict addC_lt
+  firstFrom_mono roll_mono roll_self)
+
+/-! ## Art. 46 — counting of periods -/
+
+/-- `cpaEnd` for a period of up to six months: the days counted are working days, and the end moves
+to a day on which the service is open. -/
+theorem cpaEnd_false (C : Cal) (s n : Nat) :
+    cpaEnd C false s n = roll C.opn (addC C.biz s n) := by
+  simp [cpaEnd]
+
+/-- A later start never brings the end forward. -/
+theorem cpaEnd_mono_s (C : Cal) {s s' : Nat} (h : s ≤ s') (n : Nat) :
+    cpaEnd C false s n ≤ cpaEnd C false s' n := by
+  rw [cpaEnd_false, cpaEnd_false]
+  exact roll_mono C.opn (addC_mono_s C.biz h n)
+
+/-- A longer period never ends earlier. -/
+theorem cpaEnd_mono_n (C : Cal) (s : Nat) {n n' : Nat} (h : n ≤ n') :
+    cpaEnd C false s n ≤ cpaEnd C false s n' := by
+  rw [cpaEnd_false, cpaEnd_false]
+  exact roll_mono C.opn (addC_mono_k C.biz s h)
+
+/-- Without tolerância de ponto the end always falls on a working day and is not transferred. -/
+theorem cpaEnd_eq_addC (C : Cal) (hC : ∀ z, C.tol z = false) (hA : Law.Prazos.Adequate C.biz)
+    (s : Nat) {n : Nat} (hn : 1 ≤ n) : cpaEnd C false s n = addC C.biz s n := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  exact Law.Prazos.cpa_transfer_idle C hC hA s m
 
 /-! ## Art. 26 — pós-avaliação -/
 
-/-- Source: DL 151-B/2013 [decreto] art. 26 n.º 5 (vigor 2023-02-11). The AIA authority must pronounce within 30
-days of the proponent's submission, when the decision may condition construction, exploitation or deactivation. -/
-def art26Deadline (submitted : Nat) : Nat := submitted + 30
+/-- Source: DL 151-B/2013 [decreto] art. 26 n.º 5 (vigor 2023-02-11) and art. 46 (vigor 2018-01-01).
+The AIA authority must pronounce within 30 days of the proponent's submission, when the decision may
+condition construction, exploitation or deactivation. -/
+def art26Deadline (C : Cal) (submitted : Nat) : Nat := cpaEnd C false submitted 30
 
-/-- Source: DL 151-B/2013 [decreto] art. 26 n.º 6 (vigor 2023-02-11). Consulted entities reply within at most 10
-days after the authority's request. -/
-def art26EntityDeadline (requested : Nat) : Nat := requested + 10
+/-- Source: DL 151-B/2013 [decreto] art. 26 n.º 6 (vigor 2023-02-11) and art. 46 (vigor 2018-01-01).
+Consulted entities reply within at most 10 days after the authority's request. -/
+def art26EntityDeadline (C : Cal) (requested : Nat) : Nat := cpaEnd C false requested 10
 
-/-- Source: DL 151-B/2013 [decreto] art. 26 n.º 7 (vigor 2023-02-11). Tacit approval when, in the case of n.º 5,
-the authority has not pronounced by the 30th day after submission (`pronounced`: day of the pronouncement). -/
-def art26Tacit (mayCondition : Bool) (submitted today : Nat) (pronounced : Option Nat) : Bool :=
-  mayCondition && decide (art26Deadline submitted < today) &&
+/-- Source: DL 151-B/2013 [decreto] art. 26 n.º 7 (vigor 2023-02-11) and art. 46 (vigor 2018-01-01).
+Tacit approval when, in the case of n.º 5, the authority has not pronounced by the end of the 30
+days after submission (`pronounced`: day of the pronouncement). -/
+def art26Tacit (C : Cal) (mayCondition : Bool) (submitted today : Nat)
+    (pronounced : Option Nat) : Bool :=
+  mayCondition && decide (art26Deadline C submitted < today) &&
     (match pronounced with
-     | some p => decide (art26Deadline submitted < p)
+     | some p => decide (art26Deadline C submitted < p)
      | none => true)
 
 /-- Source: DL 151-B/2013 [decreto] art. 26 n.ºs 3 e 8 (vigor 2023-02-11). Duties of the proponent in
@@ -104,13 +151,30 @@ structure ProponentConduct where
 def art26ProponentCompliant (c : ProponentConduct) : Bool :=
   c.compliesConditions && c.monitors && c.sendsReports && c.suppliesRequestedData && c.givesAccess
 
-/-- The entities' reply fits inside the authority's 30 days exactly when the authority asks by day 20. -/
-theorem art26_entity_fits (s r : Nat) (h : s ≤ r) :
-    art26EntityDeadline r ≤ art26Deadline s ↔ r ≤ s + 20 := by
-  unfold art26EntityDeadline art26Deadline; omega
+/-- The entities' reply fits inside the authority's 30 days when the authority asks by the 20th
+working day. -/
+theorem art26_entity_fits (C : Cal) (s r : Nat) (h : r ≤ addC C.biz s 20) :
+    art26EntityDeadline C r ≤ art26Deadline C s := by
+  have h30 : addC C.biz s 30 = addC C.biz (addC C.biz s 20) 10 := addC_add C.biz s 20 10
+  unfold art26EntityDeadline art26Deadline
+  rw [cpaEnd_false, cpaEnd_false, h30]
+  exact roll_mono C.opn (addC_mono_s C.biz h 10)
+
+/-- It does not fit when the authority asks on the 21st working day or later (on a calendar without
+tolerância de ponto, which can only delay both ends to the same day). -/
+theorem art26_entity_does_not_fit (C : Cal) (hC : ∀ z, C.tol z = false)
+    (hA : Law.Prazos.Adequate C.biz) (s r : Nat) (h : addC C.biz s 21 ≤ r) :
+    art26Deadline C s < art26EntityDeadline C r := by
+  unfold art26Deadline art26EntityDeadline
+  rw [cpaEnd_eq_addC C hC hA s (by decide), cpaEnd_eq_addC C hC hA r (by decide)]
+  have h31 : addC C.biz s 31 = addC C.biz (addC C.biz s 21) 10 := addC_add C.biz s 21 10
+  have h1 := addC_mono_s C.biz h 10
+  have h2 : addC C.biz s 30 < addC C.biz s 31 := addC_lt C.biz s 30
+  omega
 
 /-- No tacit approval when the decision cannot condition the project. -/
-theorem art26_no_tacit_without_condition (s t : Nat) (p : Option Nat) : art26Tacit false s t p = false := by
+theorem art26_no_tacit_without_condition (C : Cal) (s t : Nat) (p : Option Nat) :
+    art26Tacit C false s t p = false := by
   simp [art26Tacit]
 
 /-- Content of each number of art. 26 as in force (2023) and in the 2017 republication, by what it imposes. -/
@@ -172,7 +236,9 @@ def art30MustPublish (d : Doc) (pdaConsulted : Bool) : Bool :=
   | .c_pda => pdaConsulted
   | _ => true
 
-def art30Deadline (produced : Nat) : Nat := produced + 5
+/-- Source: DL 151-B/2013 [decreto] art. 30 n.º 1 and art. 46 (vigor 2018-01-01). Last day to
+publish a document, from the day on which it exists (`produced`). -/
+def art30Deadline (C : Cal) (produced : Nat) : Nat := cpaEnd C false produced 5
 
 inductive Publisher | aiaAuthority | licensingEntity deriving DecidableEq, Repr
 
@@ -197,65 +263,113 @@ theorem art30_not_at_ccdr :
 
 /-! ## Art. 31-C — análise ambiental de corredores (EAAC) -/
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 5 (vigor 2023-02-11). Conference constituted within 3 days of
-receipt of the EAAC. -/
-def art31CConference (received : Nat) : Nat := received + 3
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 5 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Conference constituted within 3 days of receipt of the EAAC. -/
+def art31CConference (C : Cal) (received : Nat) : Nat := cpaEnd C false received 3
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-C n.ºs 6–7 (vigor 2023-02-11). Need for elements identified within 15
-days; APA requests them, once, within 2 days of that period. -/
-def art31CElementsRequestBy (received : Nat) : Nat := received + 15 + 2
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.ºs 6–7 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Need for elements identified within 15 days; APA requests them, once, within 2 days of
+that period. -/
+def art31CElementsRequestBy (C : Cal) (received : Nat) : Nat :=
+  cpaEnd C false (cpaEnd C false received 15) 2
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 8 (vigor 2023-02-11). Consultation promoted within 3 days of
-receipt of the elements, for at most 30 days, or 15 days when there was AAE. -/
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 8 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Maximum length of the consultation, in days of the CPA: 30, or 15 when there was AAE.
+-/
 def art31CConsultMax (aae : Bool) : Nat := if aae then 15 else 30
 
-def art31CConsultStartBy (elementsReceived : Nat) : Nat := elementsReceived + 3
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 8 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Consultation promoted within 3 days of receipt of the elements. -/
+def art31CConsultStartBy (C : Cal) (elementsReceived : Nat) : Nat :=
+  cpaEnd C false elementsReceived 3
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-C n.ºs 9 e 12 (vigor 2023-02-11). Pronouncements of the conference
-entities within at most 80 days of receipt, reduced by 15 days when there was AAE. -/
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.ºs 9 e 12 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Period for the pronouncements of the conference entities, in days of the CPA: 80,
+reduced by 15 when there was AAE. -/
 def art31CN9Period (aae : Bool) : Nat := if aae then 80 - 15 else 80
 
-def art31CPronounceBy (received : Nat) (aae : Bool) : Nat := received + art31CN9Period aae
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.ºs 9 e 12 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Last day for the pronouncements, from the receipt of the EAAC. -/
+def art31CPronounceBy (C : Cal) (received : Nat) (aae : Bool) : Nat :=
+  cpaEnd C false received (art31CN9Period aae)
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 11 (vigor 2023-02-11). Decision notified within at most 100 days
-of receipt of the EAAC. -/
-def art31CNotifyBy (received : Nat) : Nat := received + 100
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 11 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Decision notified within at most 100 days of receipt of the EAAC. -/
+def art31CNotifyBy (C : Cal) (received : Nat) : Nat := cpaEnd C false received 100
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 13 (vigor 2023-02-11). Literal reading: tacit approval when the
-decision is not notified within the period of n.º 9, counted from the submission. -/
-def art31CTacitLiteral (submitted : Nat) (aae : Bool) (notified : Option Nat) (today : Nat) : Bool :=
-  let lim := submitted + art31CN9Period aae
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.º 13 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Literal reading: tacit approval when the decision is not notified within the period of
+n.º 9, counted from the submission. -/
+def art31CTacitLiteral (C : Cal) (submitted : Nat) (aae : Bool) (notified : Option Nat)
+    (today : Nat) : Bool :=
+  let lim := cpaEnd C false submitted (art31CN9Period aae)
   decide (lim < today) && (match notified with | some n => decide (lim < n) | none => true)
 
 /-- Alternative reading of n.º 13: the period meant is the 100 days of n.º 11. -/
-def art31CTacitN11 (submitted : Nat) (notified : Option Nat) (today : Nat) : Bool :=
-  let lim := submitted + 100
+def art31CTacitN11 (C : Cal) (submitted : Nat) (notified : Option Nat) (today : Nat) : Bool :=
+  let lim := cpaEnd C false submitted 100
   decide (lim < today) && (match notified with | some n => decide (lim < n) | none => true)
+
+/-- The end of 80 days comes before the end of 100, provided that a transfer of the first does not
+reach the 100th working day (`hR`): only a tolerância de ponto of 20 working days in a row would. -/
+theorem cpaEnd_80_lt_100 (C : Cal) (r : Nat)
+    (hR : roll C.opn (addC C.biz r 80) < addC C.biz r 100) :
+    cpaEnd C false r 80 < cpaEnd C false r 100 := by
+  rw [cpaEnd_false, cpaEnd_false]
+  exact Nat.lt_of_lt_of_le hR (Law.Prazos.roll_ge C.opn (addC C.biz r 100))
 
 /-- Finding that depends on the reading: if the period of n.º 13 is the one of n.º 9, a notification
 made on the last day allowed by n.º 11 comes after tacit approval has already occurred, with or
-without AAE. If it is the one of n.º 11, a notification on day 100 is in time. -/
-theorem art31C_tacit_inside_notification_window (s r : Nat) (aae : Bool) (h : s ≤ r) :
-    art31CTacitLiteral s aae (some (art31CNotifyBy r)) (art31CNotifyBy r) = true ∧
-    art31CTacitN11 s (some (s + 100)) (s + 100) = false := by
-  cases aae <;> simp [art31CTacitLiteral, art31CTacitN11, art31CNotifyBy, art31CN9Period] <;> omega
+without AAE. If it is the one of n.º 11, a notification on the last of the 100 days is in time.
+`hR`: the services are not closed for 20 working days in a row by tolerância de ponto. -/
+theorem art31C_tacit_inside_notification_window (C : Cal) (s r : Nat) (aae : Bool) (h : s ≤ r)
+    (hR : roll C.opn (addC C.biz r 80) < addC C.biz r 100) :
+    art31CTacitLiteral C s aae (some (art31CNotifyBy C r)) (art31CNotifyBy C r) = true ∧
+    art31CTacitN11 C s (some (cpaEnd C false s 100)) (cpaEnd C false s 100) = false := by
+  have h1 : cpaEnd C false s (art31CN9Period aae) ≤ cpaEnd C false s 80 :=
+    cpaEnd_mono_n C s (by cases aae <;> decide)
+  have h2 := cpaEnd_mono_s C h 80
+  have h3 := cpaEnd_80_lt_100 C r hR
+  have h4 : cpaEnd C false s (art31CN9Period aae) < cpaEnd C false r 100 := by omega
+  simp [art31CTacitLiteral, art31CTacitN11, art31CNotifyBy, h4]
 
 /-- Finding that depends on the reading: if the period of n.º 13 is the one of n.º 9, the tacit
 deadline never comes after the entities' own pronouncement deadline, so approval is deemed given
 before APA has any time to prepare the proposal of n.º 10. No such effect if it is the one of
 n.º 11. -/
-theorem art31C_tacit_when_pronouncements_due (s r : Nat) (aae : Bool) (h : s ≤ r) :
-    s + art31CN9Period aae ≤ art31CPronounceBy r aae ∧ art31CPronounceBy r aae < art31CNotifyBy r := by
-  cases aae <;> simp [art31CPronounceBy, art31CNotifyBy, art31CN9Period] <;> omega
+theorem art31C_tacit_when_pronouncements_due (C : Cal) (s r : Nat) (aae : Bool) (h : s ≤ r)
+    (hR : roll C.opn (addC C.biz r 80) < addC C.biz r 100) :
+    cpaEnd C false s (art31CN9Period aae) ≤ art31CPronounceBy C r aae ∧
+      art31CPronounceBy C r aae < art31CNotifyBy C r := by
+  have h1 : cpaEnd C false r (art31CN9Period aae) ≤ cpaEnd C false r 80 :=
+    cpaEnd_mono_n C r (by cases aae <;> decide)
+  exact ⟨cpaEnd_mono_s C h _, Nat.lt_of_le_of_lt h1 (cpaEnd_80_lt_100 C r hR)⟩
 
-/-- Worst case: elements requested on day 17, delivered at the end of the `d`-day period fixed by APA,
-consultation opened 3 days later and run for its maximum length. It ends by the n.º 9 deadline iff `d ≤ 30`,
-whether or not there was AAE. -/
-theorem art31C_consult_fits_iff (r d : Nat) (aae : Bool) :
-    art31CConsultStartBy (art31CElementsRequestBy r + d) + art31CConsultMax aae ≤ art31CPronounceBy r aae ↔
-      d ≤ 30 := by
-  cases aae <;> simp [art31CConsultStartBy, art31CElementsRequestBy, art31CConsultMax, art31CPronounceBy,
-    art31CN9Period] <;> omega
+/-- Worst case: elements requested at the end of the 15 + 2 days, delivered at the end of the
+`d`-day period fixed by APA, consultation opened 3 days later and run for its maximum length. On a
+calendar without tolerância de ponto it ends by the n.º 9 deadline iff `d ≤ 30`, with or without
+AAE. -/
+theorem art31C_consult_fits_iff (C : Cal) (hC : ∀ z, C.tol z = false)
+    (hA : Law.Prazos.Adequate C.biz) (r d : Nat) (aae : Bool) :
+    cpaEnd C false (art31CConsultStartBy C (addC C.biz (art31CElementsRequestBy C r) d))
+      (art31CConsultMax aae) ≤ art31CPronounceBy C r aae ↔ d ≤ 30 := by
+  have hm : 1 ≤ art31CConsultMax aae := by cases aae <;> decide
+  have hp : 1 ≤ art31CN9Period aae := by cases aae <;> decide
+  unfold art31CConsultStartBy art31CElementsRequestBy art31CPronounceBy
+  rw [cpaEnd_eq_addC C hC hA _ hm, cpaEnd_eq_addC C hC hA _ hp,
+    cpaEnd_eq_addC C hC hA _ (by decide : 1 ≤ 3), cpaEnd_eq_addC C hC hA _ (by decide : 1 ≤ 2),
+    cpaEnd_eq_addC C hC hA _ (by decide : 1 ≤ 15), ← addC_add, ← addC_add, ← addC_add, ← addC_add]
+  have hsum : art31CN9Period aae = 50 + art31CConsultMax aae := by cases aae <;> decide
+  rw [show 15 + (2 + (d + (3 + art31CConsultMax aae))) = 20 + d + art31CConsultMax aae by omega]
+  constructor
+  · intro h
+    apply Nat.le_of_not_lt
+    intro hd
+    have := addC_strict C.biz r
+      (show art31CN9Period aae < 20 + d + art31CConsultMax aae by omega)
+    omega
+  · intro hd
+    exact addC_mono_k C.biz r (by omega)
 
 /-! ## Art. 31-D / 31-E — validity and extension -/
 
@@ -273,26 +387,28 @@ the conditions are maintained and the request carries the justification and the 
 def art31EMayGrant (conditionsMaintained justified demonstrated : Bool) : Bool :=
   conditionsMaintained && justified && demonstrated
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-E n.º 4 (vigor 2023-02-11). Decision within 40 days of the request. -/
-def art31EDeadline (requested : Nat) : Nat := requested + 40
+/-- Source: DL 151-B/2013 [decreto] art. 31-E n.º 4 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Decision within 40 days of the request. -/
+def art31EDeadline (C : Cal) (requested : Nat) : Nat := cpaEnd C false requested 40
 
 /-- Source: DL 151-B/2013 [decreto] art. 31-E n.º 6 (vigor 2023-02-11). Refusal when the period for the
 elements requested (once, n.º 5) ends without them and without a request for its extension. -/
 def art31EDefaultRefusal (elemsDeadline today : Nat) (delivered extensionAsked : Bool) : Bool :=
   decide (elemsDeadline < today) && !delivered && !extensionAsked
 
-/-- Source: DL 151-B/2013 [decreto] art. 31-E n.º 7 (vigor 2023-02-11). Tacit approval when APA's decision is not
-notified within the 40 days. -/
-def art31ETacit (requested today : Nat) (notified : Option Nat) : Bool :=
-  decide (art31EDeadline requested < today) &&
-    (match notified with | some n => decide (art31EDeadline requested < n) | none => true)
+/-- Source: DL 151-B/2013 [decreto] art. 31-E n.º 7 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Tacit approval when APA's decision is not notified within the 40 days. -/
+def art31ETacit (C : Cal) (requested today : Nat) (notified : Option Nat) : Bool :=
+  decide (art31EDeadline C requested < today) &&
+    (match notified with | some n => decide (art31EDeadline C requested < n) | none => true)
 
-/-- If APA fixes an elements period ending after day 40 and does not decide, tacit approval occurs on a day on
-which the default refusal of n.º 6 is not yet available. -/
-theorem art31E_tacit_precedes_default (q e : Nat) (he : art31EDeadline q < e) :
-    art31ETacit q (art31EDeadline q + 1) none = true ∧
-    art31EDefaultRefusal e (art31EDeadline q + 1) false false = false := by
-  simp [art31ETacit, art31EDefaultRefusal]; unfold art31EDeadline at *; omega
+/-- If APA fixes an elements period ending after the 40 days and does not decide, tacit approval
+occurs on a day on which the default refusal of n.º 6 is not yet available. -/
+theorem art31E_tacit_precedes_default (C : Cal) (q e : Nat) (he : art31EDeadline C q < e) :
+    art31ETacit C q (art31EDeadline C q + 1) none = true ∧
+    art31EDefaultRefusal e (art31EDeadline C q + 1) false false = false := by
+  simp [art31ETacit, art31EDefaultRefusal]
+  omega
 
 /-! ## Arts. 33–34 — transboundary impacts -/
 
@@ -300,14 +416,16 @@ theorem art31E_tacit_precedes_default (q e : Nat) (he : art31EDeadline q < e) :
 latest by the publicity of the AIA procedure (art. 15). -/
 def art33NotificationTimely (notified publicity : Nat) : Bool := decide (notified ≤ publicity)
 
-/-- Source: DL 151-B/2013 [decreto] art. 33 n.ºs 3–4 (vigor 2023-10-11). The State may declare within 30 days of
-the notification that it wishes to participate; then there is no tacit approval in the procedure. -/
-def art33Participates (notified : Nat) (declared : Option Nat) : Bool :=
+/-- Source: DL 151-B/2013 [decreto] art. 33 n.ºs 3–4 (vigor 2023-10-11) and art. 46 (vigor
+2018-01-01). The State may declare within 30 days of the notification that it wishes to participate;
+then there is no tacit approval in the procedure. -/
+def art33Participates (C : Cal) (notified : Nat) (declared : Option Nat) : Bool :=
   match declared with
-  | some d => decide (notified ≤ d) && decide (d ≤ notified + 30)
+  | some d => decide (notified ≤ d) && decide (d ≤ cpaEnd C false notified 30)
   | none => false
 
-def art33TacitAvailable (notified : Nat) (declared : Option Nat) : Bool := !art33Participates notified declared
+def art33TacitAvailable (C : Cal) (notified : Nat) (declared : Option Nat) : Bool :=
+  !art33Participates C notified declared
 
 /-- Source: DL 151-B/2013 [decreto] art. 34 n.º 2 (vigor 2023-10-11). The period granted to the affected State to
 consult its entities and public is at most three months. -/

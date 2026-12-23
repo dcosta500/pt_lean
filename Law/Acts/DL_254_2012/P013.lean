@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 254/2012 (airport concession, licensing and airport fees), batch 013
@@ -56,6 +57,24 @@ Triaged: art. 62 (organisational).
   "desse mês" is read as the previous month (the month of the due date).
 * Art. 55 n.º 2 c) / 3 c) count working days; the count is an input.
 
+## Counting of periods
+* General rule, art. 81: «Os prazos fixados no presente decreto-lei contam-se em dias seguidos ou em
+  meses seguidos de calendário, conforme o caso.» So no day is skipped, weekend or holiday.
+* Art. 81 does not say whether the day of the event counts, nor what happens when the end falls on a
+  day on which the service is closed. The CPA (DL 4/2015 [anexo]) fills both: it governs whoever
+  acts «no exercício de poderes públicos» (art. 2 n.º 1) and special procedures «subsidiariamente»
+  (n.º 5). By art. 87 b) the day of the event is not counted; by f) the end moves to the next
+  working day.
+* The transfer (`fimPrazo`) applies to the acts before the airport manager: arts. 7-B n.º 5 (10
+  days), 19 n.º 2 (30 days), 21 n.º 1 (15 days) and 43 n.º 3 (payment by the 8th).
+* It does not apply where nobody has to act before a service: the 60 days to remove the aircraft
+  (7-B), the time parked (7-A, 40 n.º 3), the 120 days of the undivided estate (19 n.º 2) and the
+  licence terms (14). They end on the last day counted, even a Sunday or a holiday.
+* Nor to the notices counted back from an event (14 n.º 1, 65 n.º 4), nor to the 20 days of 43 n.º
+  2, a minimum for the period that the manager sets.
+* `abandonmentComplaintDays` (7-E n.º 4) is a number of consecutive days; no deadline is computed.
+* The hours of arts. 26 and 27 are counted as hours: art. 81 speaks only of days and months.
+
 ## Theorems
 * `transfer_transit_disjoint`, `connection_kind_exhaustive`: art. 2 v) and w) never overlap, and every aircraft /
   flight-number combination falls under one of them (time, destination and "breve escala" aside).
@@ -69,6 +88,9 @@ Triaged: art. 62 (organisational).
 * `forced_return_pax_fee_vs_security`: a passenger on a forced return is exempt from the passenger fee but not from
   the security fee (different exemption lists, art. 29 n.º 3 d) vs art. 48 n.º 4; not a finding).
 * `econ_reg_threshold_cliff`: exactly 5 000 000 passengers is not automatically regulated.
+
+## Findings
+None.
 
 ## Notes (not findings)
 * Art. 7-A n.º 1 b) may catch an aircraft long before a): any aircraft owing 30 days of parking fees is abusively
@@ -89,6 +111,14 @@ n.º 4; the coima amounts of DL 10/2004 (outside the batch, not read).
 namespace Law.Acts.DL_254_2012.P013
 
 open Law
+open Law.Prazos (Cal roll pt)
+
+/-! ## Art. 81 — counting of periods -/
+
+/-- Source: DL 254/2012 [corpo] art. 81 (vigor 1900-01-01): «contam-se em dias seguidos»; the day of
+the event and the transfer of the end follow DL 4/2015 [anexo] art. 87 b) and f) (vigor 1900-01-01).
+Last day of a period of `dias` days for an act before a service. -/
+def fimPrazo (C : Cal) (inicio dias : Nat) : Nat := roll C.opn (inicio + dias)
 
 /-! ## Art. 2 — definitions with a decidable content -/
 
@@ -188,11 +218,12 @@ def removalPeriodStart (notified : Bool) (receptionDay firstAnnouncementDay : Na
 def removalDeadline (notified : Bool) (receptionDay firstAnnouncementDay : Nat) : Nat :=
   removalPeriodStart notified receptionDay firstAnnouncementDay + removalPeriodDays
 
-/-- Source: DL 254/2012 [corpo] art. 7-B n.º 5 (vigor 2025-04-30). A notified owner of an aircraft subject to a
-mortgage, retention of title, attachment or equivalent must report it, identifying the creditors, within 10 days of
-the notification. -/
-def encumbranceReportInTime (ownerNotified encumbered : Bool) (notificationDay reportDay : Nat) : Bool :=
-  !(ownerNotified && encumbered) || decide (reportDay ≤ notificationDay + 10)
+/-- Source: DL 254/2012 [corpo] art. 7-B n.º 5 (vigor 2025-04-30) and art. 81 (vigor 1900-01-01). A
+notified owner of an aircraft subject to a mortgage, retention of title, attachment or equivalent
+must report it to the manager, identifying the creditors, within 10 days of the notification. -/
+def encumbranceReportInTime (C : Cal) (ownerNotified encumbered : Bool)
+    (notificationDay reportDay : Nat) : Bool :=
+  !(ownerNotified && encumbered) || decide (reportDay ≤ fimPrazo C notificationDay 10)
 
 /-- Source: DL 254/2012 [corpo] art. 7-E n.º 1 (vigor 2025-04-30). Abandonment: the legal steps were complied with
 and the abusively parked aircraft was not removed by the deadline of 7-B; or (n.º 2) the owner expressly declares
@@ -291,16 +322,20 @@ def licencePlanOk (si : Bool) (amort concLeft initial : Nat) (extensions : List 
 with prior written authorisation (possibly given in the licence itself, n.º 4); otherwise it is void. -/
 def transferValid (priorWrittenAuthorisation : Bool) : Bool := priorWrittenAuthorisation
 
-/-- Source: DL 254/2012 [corpo] art. 19 n.º 2 (vigor 1900-01-01). A licence of a natural person transmitted on death
-may be revoked if the estate stays undivided for more than 120 days, or if within 30 days of knowing who the
-successor is, the successor does not show the requirements. -/
-def deathTransferRevocable (daysUndivided daysSinceKnowledge : Nat) (requirementsShown : Bool) : Bool :=
-  decide (daysUndivided > 120) || (decide (daysSinceKnowledge > 30) && !requirementsShown)
+/-- Source: DL 254/2012 [corpo] art. 19 n.º 2 and art. 81 (vigor 1900-01-01). A licence of a natural
+person transmitted on death may be revoked if the estate stays undivided for more than 120 days, or
+if within 30 days of the day on which the successor is known (`knownDay`) that person does not show
+the requirements to the manager. -/
+def deathTransferRevocable (C : Cal) (daysUndivided knownDay today : Nat)
+    (requirementsShown : Bool) : Bool :=
+  decide (daysUndivided > 120) ||
+    (decide (fimPrazo C knownDay 30 < today) && !requirementsShown)
 
-/-- Source: DL 254/2012 [corpo] art. 21 n.º 1 (vigor 1900-01-01). After a reduction or relocation of the licensed
-area, the holder may renounce within 15 days of the manager's communication. -/
-def renunciationInTime (communicationDay renunciationDay : Nat) : Bool :=
-  decide (communicationDay ≤ renunciationDay ∧ renunciationDay ≤ communicationDay + 15)
+/-- Source: DL 254/2012 [corpo] art. 21 n.º 1 and art. 81 (vigor 1900-01-01). After a reduction or
+relocation of the licensed area, the holder may renounce within 15 days of the manager's
+communication. -/
+def renunciationInTime (C : Cal) (communicationDay renunciationDay : Nat) : Bool :=
+  decide (communicationDay ≤ renunciationDay ∧ renunciationDay ≤ fimPrazo C communicationDay 15)
 
 /-! ## Art. 26 — landing and take-off fee -/
 
@@ -482,12 +517,17 @@ def prevMonth (y m : Nat) : Nat × Nat := if m ≤ 1 then (y - 1, 12) else (y, m
 1st day of the previous month. -/
 def occupancyDue (y m : Nat) : Date := ⟨(prevMonth y m).1, (prevMonth y m).2, 1⟩
 
-/-- Source: DL 254/2012 [corpo] art. 43 n.º 3 (vigor 1900-01-01). ... and are payable by the 8th day of that
-(previous) month. -/
-def occupancyPayBy (y m : Nat) : Date := ⟨(prevMonth y m).1, (prevMonth y m).2, 8⟩
+/-- Source: DL 254/2012 [corpo] art. 43 n.º 3 (vigor 1900-01-01), «até ao 8.º dia desse mês», and
+DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). Last day to pay: the 8th of the previous month, or
+the next working day when the manager's service is closed on the 8th. -/
+def occupancyPayBy (C : Cal) (y m : Nat) : Date :=
+  Date.ofDays (roll C.opn (Date.toDays ⟨(prevMonth y m).1, (prevMonth y m).2, 8⟩))
 
-theorem occupancy_january : occupancyDue 2026 1 = ⟨2025, 12, 1⟩ ∧ occupancyPayBy 2026 1 = ⟨2025, 12, 8⟩ := by
-  decide
+/-- 8 December is a holiday, so the fees of January may be paid until the 9th (a Tuesday in 2025).
+-/
+theorem occupancy_january :
+    occupancyDue 2026 1 = ⟨2025, 12, 1⟩ ∧ occupancyPayBy pt 2026 1 = ⟨2025, 12, 9⟩ := by
+  decide +kernel
 
 /-- Source: DL 254/2012 [corpo] art. 43 n.º 4 (vigor 1900-01-01). Fees for use of the airport by aircraft are
 collected before departure, unless a special collection regime has been fixed. -/
