@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # LO 1/2001 (eleições dos titulares dos órgãos das autarquias locais), arts. 219 to 234 (selection)
@@ -21,6 +22,18 @@ import Law.Common
 * Art. 228: "reduzidos em 25%, com arredondamento para a unidade superior" is read as: the reduced deadline is 75% of the
   original, rounded up (`ceil(3n/4)`). The other reading (reduction of 25% rounded up, i.e. deadline `n - ceil(n/4)`) is `reducedDeadlineAlt`.
 * Art. 229 n.º 2: an act is on time on the last day when done up to the closing minute of the services.
+* Art. 229 n.º 1 does not say what happens when the service is closed on the last day.
+  - For an act that is not in court the end does not move (`deadlineLastDay`).
+  - For an act in court it moves to the next day on which the court is open
+    (`courtDeadlineLastDay`). This is a reading, the same as in batches 031 to 033: art. 231 applies
+    to those acts the Código de Processo Civil except art. 139 n.os 4 and 5, and so also art. 138
+    n.º 2. The alternative is that art. 229 is complete and nothing moves (`court_open_every_day`).
+* Periods of 24, 48 or 72 hours for an act in court are not in this batch. Batches 031 to 033 count
+  them hour by hour, and move an end with the court closed to its next opening, by the settled case
+  law of the Tribunal Constitucional: Acórdão 444/2005
+  (https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html), which cites earlier rulings,
+  and Acórdãos 486/2017 and 491/2017, for which art. 229 n.º 2 does not apply to them. The
+  alternative is that they end when the court closes on the first, second or third day (n.º 2).
 
 ## Findings
 None.
@@ -115,10 +128,34 @@ def effectiveDeadline (intercalary : Bool) (n : Nat) : Nat := if intercalary the
 
 /-! ## Art. 229 -/
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01). Continuous deadlines: the last day is the start plus the days, with no suspension. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1 (vigor 1900-01-01). Continuous deadlines: the last day
+is the start plus the days, with no suspension. Only for acts that are not in court: for the others
+see `courtDeadlineLastDay`. -/
 def deadlineLastDay (start : Date) (days : Nat) : Date := start.addDays days
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.º 2 (vigor 1900-01-01). Where public services intervene, the deadline ends at the services' closing minute on the last day. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231;
+Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). Last day of a deadline in days for an act in
+court: if the court is closed on that day, the next one on which it is open (`courtOpen`, by day
+number). -/
+def courtDeadlineLastDay (courtOpen : Nat → Bool) (start : Date) (days : Nat) : Date :=
+  Date.ofDays (Law.Prazos.roll courtOpen (start.toDays + days))
+
+/-- The reading in which nothing moves is that of a court open every day. -/
+theorem court_open_every_day (start : Date) (days : Nat) :
+    courtDeadlineLastDay (fun _ => true) start days = deadlineLastDay start days := by
+  simp only [courtDeadlineLastDay, deadlineLastDay, Date.addDays]
+  rw [Law.Prazos.roll_self _ _ rfl]
+
+/-- Five days from Monday 18 August 2025 end on Saturday the 23rd; for an act in court, on Monday
+the 25th. -/
+theorem court_deadline_moves_to_monday :
+    deadlineLastDay ⟨2025, 8, 18⟩ 5 = ⟨2025, 8, 23⟩ ∧
+      courtDeadlineLastDay Law.Prazos.pt.opn ⟨2025, 8, 18⟩ 5 = ⟨2025, 8, 25⟩ := by
+  decide +kernel
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 2 (vigor 1900-01-01). Where public services intervene,
+the deadline ends at the services' closing minute on the last day. Checks only the end of the
+deadline, and is not for periods in hours for an act in court. -/
 def actOnTime (lastDay actDay : Date) (actMinute closingMinute : Nat) : Bool :=
   decide (actDay < lastDay) || (decide (actDay = lastDay) && decide (actMinute ≤ closingMinute))
 
