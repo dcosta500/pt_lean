@@ -109,7 +109,7 @@ def successors : CimChange → Nat
 approve, and altered CIMs revise, their statutes within 90 days, counted here from the entry into
 force. -/
 def statuteDeadlineMet (C : Cal) (needsAction : Bool) (entry approved : Nat) : Bool :=
-  !needsAction || approved ≤ fimPrazo C entry 90
+  !needsAction || (decide (entry ≤ approved) && decide (approved ≤ fimPrazo C entry 90))
 
 /-- Does the art. 2 change require statute action under n.º 6 (new CIM or altered area)? -/
 def statuteActionNeeded : CimChange → Bool

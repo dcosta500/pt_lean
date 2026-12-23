@@ -37,6 +37,10 @@ import Law.Prazos.Counting
   CPA 87 e) names only 24 and 48 hours; the two readings are in `Leitura72`. Both skip the days of
   c), because n.º 4 says «no prazo de 72 horas». In art. 17 times are hours: hour `t` is in the day
   `t / 24`.
+* Art. 23 n.º 3: the request is «a justificação da falta», in 24 hours «a contar da hora fixada para
+  o início da aplicação do método de selecção». Before that hour there is no absence, so a request
+  made on an earlier day is read as out of time. The alternative is that the 24 hours only fix the
+  end, and an early request is valid. Only days are compared, not the hour of the same day.
 * The fixed dates for an act of the service (4 n.ºs 2 and 3, 7) move if the service is closed on
   them. The dates of the cycles (35) do not: they are not periods for an act, and n.º 1 has its own
   rule for 4 January.
@@ -488,13 +492,12 @@ inductive Phase | written | oral | psych
 /-- Source: Lei 2/2008 [decreto] art. 23 and art. 116 (vigor 2025-01-31). An absence is justified
 iff it is the first justified one in that phase (one per phase of knowledge tests, n.º 1; one for
 the oral tests and one for the psychological exam, n.º 2), the request came within 24 hours (one
-day) of the scheduled start (n.º 3) and the director accepts it; if not, it is unjustified
-(n.º 5). -/
+day) of the scheduled start and not on an earlier day (n.º 3), and the director accepts it. -/
 def absenceJustified (C : Cal) (_ : Phase) (priorJustifiedInPhase scheduled : Nat)
     (request : Option Nat) (accepted : Bool) : Bool :=
   priorJustifiedInPhase == 0 && accepted &&
     match request with
-    | some d => decide (d ≤ cpaEnd C false scheduled 1)
+    | some d => decide (noPrazo C scheduled 1 d)
     | none => false
 
 /-- Exclusion inputs of art. 24 n.º 2. -/
