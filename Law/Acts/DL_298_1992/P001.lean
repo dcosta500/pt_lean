@@ -14,15 +14,29 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
 
 ## Modelling choices and readings
 * Periods in months or years run between calendar dates with `Law.Prazos.addMonths`; periods in days use consecutive day
-  numbers (12.º-A n.º 1: "contínuos"), periods in business days use `Law.Prazos.addC` over a calendar. The transfer of an
-  end falling on a Sunday or holiday is not applied. The interruption of 30-day and one-month BdP periods (12.º-A n.ºs
-  2-3) is modelled in `Law.Financeiro.RGICSF`; here it appears as the `suspensao` input of 33 n.º 11, 34 n.º 2 and 40 n.º 2 (the one-month period).
-  It is not applied to the 30 days of 32-A n.º 3 d): they run «sem que seja instaurado
-  procedimento», and 12.º-A n.º 2 speaks of information needed «à instrução do respetivo
-  procedimento». To the letter they may also be a period for the exercise of a power of the BdP, and
-  then a request for information would interrupt them. The 60 days of 12.º-A n.º 3 limit how long
-  they can take only if «interrompem-se» is read as a suspension; if the count restarts, there is no
-  limit (`Law.Financeiro.RGICSF`, `prazo12A_interrupcao_ilimitado`).
+  numbers (12.º-A n.º 1: "contínuos"), periods in business days use `Law.Prazos.addC` over a
+  calendar. The interruption of 30-day and one-month BdP periods (12.º-A n.ºs 2-3) is modelled in
+  `Law.Financeiro.RGICSF`; here it appears as the `suspensao` input of 33 n.º 11, 34 n.º 2 and 40
+  n.º 2 (the one-month period). It is not applied to the 30 days of 32-A n.º 3 d): they run «sem
+  que seja instaurado procedimento», and 12.º-A n.º 2 speaks of information needed «à instrução do
+  respetivo procedimento». To the letter they may also be a period for the exercise of a power of
+  the BdP, and then a request for information would interrupt them. The 60 days of 12.º-A n.º 3
+  limit how long they can take only if «interrompem-se» is read as a suspension; if the count
+  restarts, there is no limit (`Law.Financeiro.RGICSF`, `prazo12A_interrupcao_ilimitado`).
+* The end of a period for an act moves from a Sunday or holiday to the next open day (`fimPrazo`,
+  Código Civil 279 e)), for any calendar `C`; stopped days are added first. This includes the «nunca
+  depois de decorridos 12 meses» of 19 n.º 1, which n.º 2 calls one of the «prazos referidos no
+  número anterior», and the two months of 35-F n.º 3 as the limit of n.º 8.
+* What is not a period for an act does not move: the three or five years for which a holding above
+  25 % can be kept (3 n.º 3), the periods of five years of 13-C, the six months without activity of
+  22 n.º 1 d), and the minimum notices (33 n.º 11, 35-A n.º 1, 40 n.º 1, 42 n.º 6). A notice in
+  months counts back from the change (`mesesAntes`). The 30 days of 33 n.º 11 are also the period
+  for the BdP to decide («na falta de decisão dentro desse prazo»), and only as such do they move.
+* 32-A n.º 3 d): the suspension ends «Pelo decurso de 30 dias», read as a duration, so the 30th day
+  does not move. If they were a period for opening the procedure, it would.
+* The 15 days of 40 n.º 2 are counted as 15, because art. 12-A n.º 1 makes the periods of this act
+  continuous, with no exception for this one. In the other reading, Código Civil 279 d) applies,
+  «quinze dias» are two weeks, and the period ends one day earlier.
 * Facts left to judgment are `Bool` inputs. "Pode" is encoded as what is open to the authority, not as a result.
 * Decree 3 n.º 3: "daquela data" is read as the date of publication, the only date the paragraph mentions.
 * 1-A: each group company has its own total assets and its contribution to the consolidated total. n.º 3 (branches in the
@@ -84,7 +98,7 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
 
 ## Other properties
 `art3_n4_n5_mesma_sancao`, `art13C_leituras`, `art23B_leituras`, `art33_peso_executivo`, `art33_leituras`,
-`dissolucao_tacita_dentro_do_preaviso`, `art21A_alinea_b_leituras`,
+`dissolucao_tacita_ate_ao_dia_aberto`, `art21A_alinea_b_leituras`,
 `art21A_alinea_c_evento_pela_media`,
 `carteira_gerida_com_independencia`, `indeferimento_com_informacoes_em_falta`,
 `atos_anteriores_nao_contam`.
@@ -98,7 +112,29 @@ requirement. 35-G n.º 3: reservation of two other diplomas. 32-A n.º 3 d): the
 
 namespace Law.Acts.DL_298_1992.P001
 
-open Law.Prazos (addMonths addC Cal)
+open Law.Prazos (addMonths addC Cal ccOpen pt roll)
+
+/-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
+Sunday or holiday, the next open day.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazo (C : Cal) (ultimo : Nat) : Nat := roll (ccOpen C) ultimo
+
+/-- The same for a period whose last day is the date `ultimo`.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazoData (C : Cal) (ultimo : Date) : Date := Date.ofDays (fimPrazo C ultimo.toDays)
+
+/-- Date `k` months before `t`: the last day for an act due `k` months ahead of `t`.
+
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def mesesAntes (t : Date) (k : Nat) : Date :=
+  let total := t.y * 12 + (t.m - 1) - k
+  let ano := total / 12
+  let mes := total % 12 + 1
+  ⟨ano, mes, min t.d (Date.daysInMonth ano mes)⟩
 
 /-- The earlier of two dates. -/
 def maisCedo (a b : Date) : Date := if a ≤ b then a else b
@@ -138,10 +174,13 @@ def entradaEmVigor : Date := ⟨1993, 1, 1⟩
 registered shares) by 31 December 1993: is the institution in breach of the duty to adapt on day `t`? -/
 def art3AcoesEmFalta (conformes14d : Bool) (t : Date) : Bool := !conformes14d && decide ((⟨1993, 12, 31⟩ : Date) < t)
 
-/-- Source: DL 298/1992 [corpo] art. 3 n.º 2 (vigor 1900-01-01). A breach of 100.º n.ºs 1 and 3 or 113.º n.ºs 1 and 2 that
-existed on 1 January 1993 must be cured within one year of that date; any other breach has no period of grace. -/
-def art3DesconformidadeTolerada (existiaEm1Jan1993 : Bool) (t : Date) : Bool :=
-  existiaEm1Jan1993 && decide (t ≤ addMonths entradaEmVigor 12)
+/-- A breach of 100.º n.ºs 1 and 3 or 113.º n.ºs 1 and 2 that existed on 1 January 1993 must be
+cured within one year of that date; any other breach has no period of grace.
+
+Source: DL 298/1992 [corpo] art. 3 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c), e)
+(vigor 1900-01-01). -/
+def art3DesconformidadeTolerada (C : Cal) (existiaEm1Jan1993 : Bool) (t : Date) : Bool :=
+  existiaEm1Jan1993 && decide (t ≤ fimPrazoData C (addMonths entradaEmVigor 12))
 
 /-- Source: DL 298/1992 [corpo] art. 3 n.º 3 (vigor 1900-01-01). Last day on which a holding above 25 % of the votes
 (101.º n.º 1) can be kept: five years from publication if it was held at that date, otherwise the general three years
@@ -527,14 +566,17 @@ def imputadoPorTerceiro (elos : List Elo) (p : Nat) (b : Bloco) : Bool :=
   elos.any fun e => e.participante == p && e.criterio.imputa && imputadoDireto elos e.titular b &&
     !(e.criterio.porDominio && derrogacaoCarteira elos p b)
 
-/-- Source: DL 298/1992 [corpo] art. 13-A n.º 6 (vigor 1900-01-01). Blocks left out of the count on day `t`: a) underwriting,
-if not used to intervene in management and only within a year of acquisition; b) clearing and settlement within the short
-cycle (three trading days); c) custody on instructions; d) market maker whose stake reaches 5 % of the votes and who neither
-intervenes in management nor exerts influence. -/
-def excluido (blocos : List Bloco) (totalVotos : Nat) (t : Date) (b : Bloco) : Bool :=
+/-- Blocks left out of the count on day `t`: a) underwriting, if not used to intervene in management
+and only within a year of acquisition; b) clearing and settlement within the short cycle (three
+trading days); c) custody on instructions; d) market maker whose stake reaches 5 % of the votes and
+who neither intervenes in management nor exerts influence.
+
+Source: DL 298/1992 [corpo] art. 13-A n.º 6 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def excluido (C : Cal) (blocos : List Bloco) (totalVotos : Nat) (t : Date) (b : Bloco) : Bool :=
   match b.qualidade with
   | .ordinaria => false
-  | .tomadaFirme usados aquisicao => !usados && decide (t ≤ addMonths aquisicao 12)
+  | .tomadaFirme usados aquisicao => !usados && decide (t ≤ fimPrazoData C (addMonths aquisicao 12))
   | .compensacao exclusivamente dias => exclusivamente && decide (dias ≤ 3)
   | .custodia soComInstrucoes => soComInstrucoes
   | .criadorDeMercado intervem influencia =>
@@ -544,10 +586,11 @@ def excluido (blocos : List Bloco) (totalVotos : Nat) (t : Date) (b : Bloco) : B
 
 /-- Source: DL 298/1992 [corpo] art. 13-A n.ºs 1, 2 and 6 (vigor 1900-01-01). Votes counted for participant `p`: those of
 shares it owns or has in usufruct and those attributed to it, less the exclusions. -/
-def votosComputados (blocos : List Bloco) (elos : List Elo) (totalVotos : Nat) (t : Date) (p : Nat) : Nat :=
+def votosComputados (C : Cal) (blocos : List Bloco) (elos : List Elo) (totalVotos : Nat)
+    (t : Date) (p : Nat) : Nat :=
   ((blocos.filter fun b =>
     (b.titular == p || b.usufrutuario == some p || imputadoDireto elos p b || imputadoPorTerceiro elos p b) &&
-      !excluido blocos totalVotos t b).map (·.votos)).foldr (· + ·) 0
+      !excluido C blocos totalVotos t b).map (·.votos)).foldr (· + ·) 0
 
 /-- 13-A n.º 2 in its typical case. Company 1 controls the manager 2, which votes at its discretion
 the 12 shares of fund 3. The manager has the 12 votes. The controlling company has none if the
@@ -564,12 +607,12 @@ theorem carteira_gerida_com_independencia :
       [{ id := 0, votos := 12, titular := 3, gestora := some 9, associadas := associadas,
          votoIndependente := independente }]
     let dominaTitular : List Elo := [⟨1, 3, .dominioOuGrupo, [0]⟩]
-    votosComputados (fundo true) elos 100 ⟨2026, 1, 1⟩ 2 = 12 ∧
-      votosComputados (fundo true) elos 100 ⟨2026, 1, 1⟩ 1 = 0 ∧
-      votosComputados (fundo false) elos 100 ⟨2026, 1, 1⟩ 1 = 12 ∧
-      votosComputados (deFora [] true) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 12 ∧
-      votosComputados (deFora [1] true) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 0 ∧
-      votosComputados (deFora [1] false) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 12 := by
+    votosComputados pt (fundo true) elos 100 ⟨2026, 1, 1⟩ 2 = 12 ∧
+      votosComputados pt (fundo true) elos 100 ⟨2026, 1, 1⟩ 1 = 0 ∧
+      votosComputados pt (fundo false) elos 100 ⟨2026, 1, 1⟩ 1 = 12 ∧
+      votosComputados pt (deFora [] true) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 12 ∧
+      votosComputados pt (deFora [1] true) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 0 ∧
+      votosComputados pt (deFora [1] false) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 12 := by
   decide
 
 /-- Source: DL 298/1992 [corpo] art. 13-A n.º 5 (vigor 1900-01-01). The base is the total of votes attached to shares with
@@ -582,8 +625,9 @@ def atinge10 (votos totalVotos : Nat) : Bool := decide (totalVotos ≤ 10 * voto
 
 /-- Votes counted for a participant that owns `o` votes and holds `m` more as a market maker that does not intervene. -/
 def comMercado (o m totalVotos : Nat) : Nat :=
-  votosComputados [{ id := 0, votos := o, titular := 0 },
-    { id := 1, votos := m, titular := 0, qualidade := .criadorDeMercado false false }] [] totalVotos ⟨2026, 1, 1⟩ 0
+  votosComputados pt [{ id := 0, votos := o, titular := 0 },
+    { id := 1, votos := m, titular := 0, qualidade := .criadorDeMercado false false }] []
+    totalVotos ⟨2026, 1, 1⟩ 0
 
 theorem comMercado_valor (o m T : Nat) : comMercado o m T = if T ≤ 20 * m then o else o + m := by
   by_cases h : T ≤ 20 * m <;> simp [comMercado, votosComputados, excluido, imputadoDireto, imputadoPorTerceiro, h]
@@ -736,47 +780,54 @@ def inicioDaContagem (pedido : Date) : Informacoes → Option Date
   | .porReceber => none
   | .recebidas d => some (if d ≤ pedido then pedido else d)
 
-/-- Source: DL 298/1992 [corpo] art. 19 n.º 1 (vigor 1900-01-01). Last day to notify the decision:
-six months from the application or from the information asked for, and never after 12 months from
-the application, the only limit while information is missing. -/
-def limiteDecisao (pedido : Date) (informacoes : Informacoes) : Date :=
-  match inicioDaContagem pedido informacoes with
-  | some d => maisCedo (addMonths d 6) (addMonths pedido 12)
-  | none => addMonths pedido 12
+/-- Last day to notify the decision: six months from the application or from the information asked
+for, and never after 12 months from the application, the only limit while information is missing.
+
+Source: DL 298/1992 [corpo] art. 19 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c), e)
+(vigor 1900-01-01). -/
+def limiteDecisao (C : Cal) (pedido : Date) (informacoes : Informacoes) : Date :=
+  fimPrazoData C (match inicioDaContagem pedido informacoes with
+    | some d => maisCedo (addMonths d 6) (addMonths pedido 12)
+    | none => addMonths pedido 12)
 
 /-- Source: DL 298/1992 [corpo] art. 19 n.º 2 (vigor 1900-01-01). On day `t` the application is
 presumed refused, because no decision on it was notified in time. -/
-def indeferimentoTacito (pedido : Date) (informacoes : Informacoes) (notificacao : Option Date)
-    (t : Date) : Bool :=
-  let limite := limiteDecisao pedido informacoes
+def indeferimentoTacito (C : Cal) (pedido : Date) (informacoes : Informacoes)
+    (notificacao : Option Date) (t : Date) : Bool :=
+  let limite := limiteDecisao C pedido informacoes
   decide (limite < t) && !feitoEntre notificacao pedido limite
 
 /-- Application of 10 January 2026. With nothing asked for, it is presumed refused on 1 August. With
 information asked for and still missing, there is no presumption before the 12 months end. If the
-information arrives on 15 August, the last day is 10 January 2027, when the 12 months end, and not
-15 February. -/
+information arrives on 15 August, the last day is not 15 February 2027: the 12 months end first, on
+10 January, a Sunday, and the last day is Monday the 11th. -/
 theorem indeferimento_com_informacoes_em_falta :
     let pedido : Date := ⟨2026, 1, 10⟩
-    indeferimentoTacito pedido .naoPedidas none ⟨2026, 8, 1⟩ = true ∧
-      indeferimentoTacito pedido .porReceber none ⟨2026, 8, 1⟩ = false ∧
-      indeferimentoTacito pedido (.recebidas ⟨2026, 8, 15⟩) none ⟨2026, 9, 1⟩ = false ∧
-      limiteDecisao pedido (.recebidas ⟨2026, 8, 15⟩) = ⟨2027, 1, 10⟩ ∧
-      indeferimentoTacito pedido .porReceber none ⟨2027, 1, 11⟩ = true := by
-  decide
+    indeferimentoTacito pt pedido .naoPedidas none ⟨2026, 8, 1⟩ = true ∧
+      indeferimentoTacito pt pedido .porReceber none ⟨2026, 8, 1⟩ = false ∧
+      indeferimentoTacito pt pedido (.recebidas ⟨2026, 8, 15⟩) none ⟨2026, 9, 1⟩ = false ∧
+      limiteDecisao pt pedido (.recebidas ⟨2026, 8, 15⟩) = ⟨2027, 1, 11⟩ ∧
+      indeferimentoTacito pt pedido .porReceber none ⟨2027, 1, 11⟩ = false ∧
+      indeferimentoTacito pt pedido .porReceber none ⟨2027, 1, 12⟩ = true := by
+  decide +kernel
 
 /-! ## 21 and 22 — caducity and revocation -/
 
-/-- Source: DL 298/1992 [corpo] art. 21 n.ºs 1 and 2 (vigor 1900-01-01). Last day to start activity: 12 months, extended by the
-same period if the BdP grants a request of the interested parties. -/
-def limiteInicioAtividade (inicioDoPrazo : Date) (prorrogadoAPedido : Bool) : Date :=
-  if prorrogadoAPedido then addMonths (addMonths inicioDoPrazo 12) 12 else addMonths inicioDoPrazo 12
+/-- Last day to start activity: 12 months, extended by the same period if the BdP grants a request
+of the interested parties.
+
+Source: DL 298/1992 [corpo] art. 21 n.ºs 1 and 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c), e) (vigor 1900-01-01). -/
+def limiteInicioAtividade (C : Cal) (inicioDoPrazo : Date) (prorrogadoAPedido : Bool) : Date :=
+  let fim := addMonths inicioDoPrazo 12
+  fimPrazoData C (if prorrogadoAPedido then addMonths fim 12 else fim)
 
 /-- Source: DL 298/1992 [corpo] art. 21 (vigor 1900-01-01). The authorization has lapsed on day `t`: activity not started in time,
 or institution dissolved (acts needed for the liquidation remain possible). -/
-def autorizacaoCaducou (inicioDoPrazo : Date) (prorrogadoAPedido : Bool) (inicioAtividade dissolucao : Option Date)
-    (t : Date) : Bool :=
-  (decide (limiteInicioAtividade inicioDoPrazo prorrogadoAPedido < t) &&
-    !feitoAte inicioAtividade (limiteInicioAtividade inicioDoPrazo prorrogadoAPedido)) || feitoAte dissolucao t
+def autorizacaoCaducou (C : Cal) (inicioDoPrazo : Date) (prorrogadoAPedido : Bool)
+    (inicioAtividade dissolucao : Option Date) (t : Date) : Bool :=
+  let limite := limiteInicioAtividade C inicioDoPrazo prorrogadoAPedido
+  (decide (limite < t) && !feitoAte inicioAtividade limite) || feitoAte dissolucao t
 
 /-- Prudential requirement breached, for ground l). -/
 inductive Requisito where
@@ -845,9 +896,12 @@ shareholders before deciding; `false` means a decision in breach of this step. -
 def consultaCMVMCumprida (objetoIncluiIntermediacao solicitouAntesDeDecidir : Bool) : Bool :=
   !objetoIncluiIntermediacao || solicitouAntesDeDecidir
 
-/-- Source: DL 298/1992 [corpo] art. 29-A n.º 2 (vigor 1900-01-01). Last day for the CMVM to give the information, two months
-from the request; the text attaches no effect to silence. -/
-def limiteCMVM (solicitacao : Date) : Date := addMonths solicitacao 2
+/-- Last day for the CMVM to give the information, two months from the request; the text attaches no
+effect to silence.
+
+Source: DL 298/1992 [corpo] art. 29-A n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteCMVM (C : Cal) (solicitacao : Date) : Date := fimPrazoData C (addMonths solicitacao 2)
 
 /-- Source: DL 298/1992 [corpo] art. 29-A n.º 3 (vigor 1900-01-01). On revocation the CMVM must be told at once, and it notifies
 the ESMA. -/
@@ -865,9 +919,12 @@ ASF. -/
 def exigeConsultaASF (l : LigacaoSeguros) : Bool :=
   l.filialDeSeguradora || l.filialDaEmpresaMaeDeSeguradora || l.mesmosDominantes
 
-/-- Source: DL 298/1992 [corpo] art. 29-B n.º 3 (vigor 1900-01-01). Last day for the ASF to give the information, two months from
-the request; the text attaches no effect to silence. -/
-def limiteASF (solicitacao : Date) : Date := addMonths solicitacao 2
+/-- Last day for the ASF to give the information, two months from the request; the text attaches no
+effect to silence.
+
+Source: DL 298/1992 [corpo] art. 29-B n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteASF (C : Cal) (solicitacao : Date) : Date := fimPrazoData C (addMonths solicitacao 2)
 
 /-! ## 30-B, 31-A and 32-A — members of the board and of the supervisory body -/
 
@@ -890,11 +947,15 @@ def autorizacaoTacita (m : Motivo) (pedidoInstruido limite : Nat) (pronuncia : O
   (m == .alteracao || m == .renovacaoDeMandato) && decide (limite < t) &&
     !feitoEntreDia pronuncia pedidoInstruido limite
 
-/-- Source: DL 298/1992 [corpo] art. 30-B n.º 3 (vigor 2022-12-10); art. 69 n.º 1
-(vigor 2014-11-23). An authorization given before the appointment lapses 60 days after it was issued
-if registration was not requested by then; a request comes after the authorization. -/
-def autorizacaoPreviaCaducou (emissao : Nat) (pedidoDeRegisto : Option Nat) (t : Nat) : Bool :=
-  decide (emissao + 60 < t) && !feitoEntreDia pedidoDeRegisto emissao (emissao + 60)
+/-- An authorization given before the appointment lapses 60 days after it was issued if registration
+was not requested by then; a request comes after the authorization.
+
+Source: DL 298/1992 [corpo] art. 30-B n.º 3 (vigor 2022-12-10); art. 69 n.º 1 (vigor 2014-11-23); DL
+47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def autorizacaoPreviaCaducou (C : Cal) (emissao : Nat) (pedidoDeRegisto : Option Nat)
+    (t : Nat) : Bool :=
+  let limite := fimPrazo C (emissao + 60)
+  decide (limite < t) && !feitoEntreDia pedidoDeRegisto emissao limite
 
 /-- Source: DL 298/1992 [corpo] art. 30-B n.º 5 (vigor 2022-12-10). Curable defects lead to refusal only if the interested parties
 were notified to cure them within a reasonable period and did not. -/
@@ -1037,13 +1098,18 @@ def acumulacaoPermitida (conjuntoUnico significativa designadoNoApoioPublico aut
   !significativa || designadoNoApoioPublico ||
     dentroDoLimite autorizadoAdicional (contagem conjuntoUnico cs).1 (contagem conjuntoUnico cs).2
 
-/-- Source: DL 298/1992 [corpo] art. 33 n.ºs 1, 10 and 11 (vigor 2015-03-31). Whether the BdP can still oppose the new functions on
-day `t`, when it considers the accumulation harmful to the functions already held. In an entity it supervises, it does so
-in the authorization procedure; elsewhere, within 30 days of the communication, after which silence is non-opposition.
-`suspensao`: days for which the 30 days were interrupted by BdP requests for information (12.º-A n.ºs 2 and 3, at most 60). -/
-def podeOporSe (prejudicaFuncoes entidadeSupervisionada pedidoPendente : Bool) (comunicacao t : Nat)
-    (suspensao : Nat := 0) : Bool :=
-  prejudicaFuncoes && (if entidadeSupervisionada then pedidoPendente else decide (t ≤ comunicacao + 30 + suspensao))
+/-- Whether the BdP can still oppose the new functions on day `t`, when it considers the
+accumulation harmful to the functions already held. In an entity it supervises, it does so in the
+authorization procedure; elsewhere, within 30 days of the communication, after which silence is
+non-opposition. `suspensao`: days for which the 30 days were interrupted by BdP requests for
+information (12.º-A n.ºs 2 and 3, at most 60).
+
+Source: DL 298/1992 [corpo] art. 33 n.ºs 1, 10 and 11 (vigor 2015-03-31); DL 47344/1966 [anexo] art.
+279 e) (vigor 1900-01-01). -/
+def podeOporSe (C : Cal) (prejudicaFuncoes entidadeSupervisionada pedidoPendente : Bool)
+    (comunicacao t : Nat) (suspensao : Nat := 0) : Bool :=
+  prejudicaFuncoes && (if entidadeSupervisionada then pedidoPendente
+    else decide (t ≤ fimPrazo C (comunicacao + 30 + suspensao)))
 
 /-- Source: DL 298/1992 [corpo] art. 33 n.º 11 (vigor 2015-03-31). The institution told the BdP at least 30 days before the new
 functions were due to start. -/
@@ -1098,15 +1164,20 @@ def Alteracao.regime (a : Alteracao) : Regime34 :=
     | .objeto true => .regimeDeAutorizacaoInicial
     | _ => .silencioAutoriza
 
-/-- Source: DL 298/1992 [corpo] art. 34 n.º 2 (vigor 1900-01-01). Last day for the BdP to object: 30 days from receipt of the
-request, plus the time the period was stopped by requests for information (12.º-A n.ºs 2 and 3, at most 60 days). -/
-def limiteObjecao34 (pedido suspensao : Nat) : Nat := pedido + 30 + suspensao
+/-- Last day for the BdP to object: 30 days from receipt of the request, plus the time the period
+was stopped by requests for information (12.º-A n.ºs 2 and 3, at most 60 days).
+
+Source: DL 298/1992 [corpo] art. 34 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def limiteObjecao34 (C : Cal) (pedido suspensao : Nat) : Nat :=
+  fimPrazo C (pedido + 30 + suspensao)
 
 /-- Source: DL 298/1992 [corpo] art. 34 n.º 2 (vigor 1900-01-01). The change is deemed authorized on
 day `t`: no objection from the request to the end of the period. -/
-def alteracaoAutorizadaTacitamente (a : Alteracao) (pedido suspensao : Nat) (objecao : Option Nat) (t : Nat) : Bool :=
-  a.regime == .silencioAutoriza && decide (limiteObjecao34 pedido suspensao < t) &&
-    !feitoEntreDia objecao pedido (limiteObjecao34 pedido suspensao)
+def alteracaoAutorizadaTacitamente (C : Cal) (a : Alteracao) (pedido suspensao : Nat)
+    (objecao : Option Nat) (t : Nat) : Bool :=
+  a.regime == .silencioAutoriza && decide (limiteObjecao34 C pedido suspensao < t) &&
+    !feitoEntreDia objecao pedido (limiteObjecao34 C pedido suspensao)
 
 /-- Projects that must be communicated under 35-A. -/
 inductive Projeto where
@@ -1122,28 +1193,44 @@ def primeiroDiaEfetivacao (comunicacao : Nat) : Projeto → Option Nat
   | .dissolucaoVoluntaria | .encerramentoDeSucursal true => some (comunicacao + 90)
   | _ => none
 
-/-- 34 and 35-A fit together. If the authorization to dissolve is requested on the day the project is communicated, the last
-day to object is never after the first day on which the dissolution can take effect, even with the full 60 days of stoppage
-that 12.º-A n.º 3 allows (read as a suspension). -/
-theorem dissolucao_tacita_dentro_do_preaviso (d susp e : Nat) (h : susp ≤ 60)
-    (he : primeiroDiaEfetivacao d .dissolucaoVoluntaria = some e) : limiteObjecao34 d susp ≤ e := by
+/-- 34 and 35-A almost fit together. If the authorization to dissolve is requested on the day the
+project is communicated, the last day to object is, at the latest, the first day on which the
+dissolution can take effect or, if that is a Sunday or holiday, the next open day. This holds even
+with the full 60 days of stoppage that 12.º-A n.º 3 allows (read as a suspension). -/
+theorem dissolucao_tacita_ate_ao_dia_aberto (C : Cal) (d susp e : Nat) (h : susp ≤ 60)
+    (he : primeiroDiaEfetivacao d .dissolucaoVoluntaria = some e) :
+    limiteObjecao34 C d susp ≤ fimPrazo C e := by
   simp only [primeiroDiaEfetivacao, Option.some.injEq] at he
-  simp only [limiteObjecao34]
-  omega
+  exact Law.Prazos.roll_mono _ (by omega)
+
+/-- With the 60 days of stoppage the last day to object can fall after the dissolution can take
+effect: for a project of 3 March 2026 the 90th day is Monday 1 June, but for one of 2 March it is
+Sunday 31 May, and the BdP can still object on the Monday. -/
+example :
+    let d := Date.toDays ⟨2026, 3, 2⟩
+    primeiroDiaEfetivacao d .dissolucaoVoluntaria = some (Date.toDays ⟨2026, 5, 31⟩) ∧
+      limiteObjecao34 pt d 60 = Date.toDays ⟨2026, 6, 1⟩ ∧
+      limiteObjecao34 pt (d + 1) 60 = Date.toDays ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-! ## 35-E, 35-F and 35-G — financial holding companies -/
 
-/-- Source: DL 298/1992 [corpo] art. 35-E n.º 1 (vigor 2022-12-10). Last day to decide on the authorization or the waiver: six
-months from receipt of the request. -/
-def limiteDecisao35E (pedido : Date) : Date := addMonths pedido 6
+/-- Last day to decide on the authorization or the waiver: six months from receipt of the request.
 
-/-- Source: DL 298/1992 [corpo] art. 35-E n.º 3 (vigor 2022-12-10). Last day to notify a reasoned
-refusal: four months from the request or, if it was incomplete, from the complete information, and
-never after the period of n.º 1, the only limit while information is missing. -/
-def limiteNotificacaoRecusa35E (pedido : Date) (informacoes : Informacoes) : Date :=
+Source: DL 298/1992 [corpo] art. 35-E n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteDecisao35E (C : Cal) (pedido : Date) : Date := fimPrazoData C (addMonths pedido 6)
+
+/-- Last day to notify a reasoned refusal: four months from the request or, if it was incomplete,
+from the complete information, and never after the period of n.º 1, the only limit while information
+is missing.
+
+Source: DL 298/1992 [corpo] art. 35-E n.º 3 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteNotificacaoRecusa35E (C : Cal) (pedido : Date) (informacoes : Informacoes) : Date :=
   match inicioDaContagem pedido informacoes with
-  | some d => maisCedo (addMonths d 4) (limiteDecisao35E pedido)
-  | none => limiteDecisao35E pedido
+  | some d => maisCedo (fimPrazoData C (addMonths d 4)) (limiteDecisao35E C pedido)
+  | none => limiteDecisao35E C pedido
 
 /-- Source: DL 298/1992 [corpo] art. 35-E n.ºs 2 and 4 (vigor 2022-12-10). Authorization must be refused if the requirements of
 35.º-B n.º 3 are not met; the second component says whether the measures of 35.º-H can accompany the decision. -/
@@ -1160,9 +1247,13 @@ requirements and send the assessment to the other authority. -/
 def bdpTransmiteAvaliacao (bdp supervisorConsolidacao autoridadeDoEstabelecimento : Nat) : Bool :=
   exigeDecisaoConjunta supervisorConsolidacao autoridadeDoEstabelecimento && supervisorConsolidacao == bdp
 
-/-- Source: DL 298/1992 [corpo] art. 35-F n.º 3 (vigor 2022-12-10). End of the two months from receipt of the assessment in which
-the authorities make every effort to reach a joint decision. -/
-def limiteDecisaoConjunta (avaliacaoRecebida : Date) : Date := addMonths avaliacaoRecebida 2
+/-- End of the two months from receipt of the assessment in which the authorities make every effort
+to reach a joint decision.
+
+Source: DL 298/1992 [corpo] art. 35-F n.º 3 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteDecisaoConjunta (C : Cal) (avaliacaoRecebida : Date) : Date :=
+  fimPrazoData C (addMonths avaliacaoRecebida 2)
 
 /-- Course of the joint procedure. -/
 structure Processo35F where
@@ -1176,17 +1267,20 @@ structure Processo35F where
 /-- Source: DL 298/1992 [corpo] art. 35-F n.ºs 3, 5 and 8 (vigor 2022-12-10). The referral to the
 EBA is admissible: within the two months that start with the assessment, and not after a joint
 decision. -/
-def submissaoAdmissivel (p : Processo35F) : Bool :=
+def submissaoAdmissivel (C : Cal) (p : Processo35F) : Bool :=
   match p.submissaoEBA with
   | none => false
   | some s => decide (p.avaliacaoRecebida ≤ s) &&
-      decide (s ≤ limiteDecisaoConjunta p.avaliacaoRecebida) &&
+      decide (s ≤ limiteDecisaoConjunta C p.avaliacaoRecebida) &&
       match p.decisaoConjunta with
       | some c => decide (s ≤ c)
       | none => true
 
-/-- Source: DL 298/1992 [corpo] art. 35-F n.º 6 (vigor 2022-12-10). Last day for the EBA decision, one month from receipt. -/
-def limiteEBA (rececao : Date) : Date := addMonths rececao 1
+/-- Last day for the EBA decision, one month from receipt.
+
+Source: DL 298/1992 [corpo] art. 35-F n.º 6 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteEBA (C : Cal) (rececao : Date) : Date := fimPrazoData C (addMonths rececao 1)
 
 /-- State of the joint procedure after the two months. -/
 inductive Desfecho35F where
@@ -1207,8 +1301,8 @@ def decidiuEBA (p : Processo35F) : Bool :=
 
 /-- Source: DL 298/1992 [corpo] art. 35-F n.ºs 3 and 5 to 8 (vigor 2022-12-10). Outcome once the two
 months are over. -/
-def desfecho35F (p : Processo35F) : Desfecho35F :=
-  if submissaoAdmissivel p then (if decidiuEBA p then .conformeEBA else .aguardaEBA)
+def desfecho35F (C : Cal) (p : Processo35F) : Desfecho35F :=
+  if submissaoAdmissivel C p then (if decidiuEBA p then .conformeEBA else .aguardaEBA)
   else if p.decisaoConjunta.isSome then .acordo else .semDecisor
 
 /-- Source: DL 298/1992 [corpo] art. 35-G n.º 1 (vigor 2022-12-10). The coordinator's agreement is needed for a decision on a
@@ -1219,10 +1313,15 @@ def exigeAcordoDoCoordenador (companhiaMista decisaoAbrangida : Bool)
   companhiaMista && decisaoAbrangida &&
     (supervisorConsolidacao != coordenador || autoridadeDoEstabelecimento != coordenador)
 
-/-- Source: DL 298/1992 [corpo] art. 35-G n.º 2 (vigor 2022-12-10). Last day for the EBA or the EIOPA to settle a disagreement with the
-coordinator, one month from receipt; `none` if no referral is due. -/
-def limiteDesacordoCoordenador (acordoNecessario coordenadorConcorda : Bool) (rececao : Date) : Option Date :=
-  if acordoNecessario && !coordenadorConcorda then some (addMonths rececao 1) else none
+/-- Last day for the EBA or the EIOPA to settle a disagreement with the coordinator, one month from
+receipt; `none` if no referral is due.
+
+Source: DL 298/1992 [corpo] art. 35-G n.º 2 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def limiteDesacordoCoordenador (C : Cal) (acordoNecessario coordenadorConcorda : Bool)
+    (rececao : Date) : Option Date :=
+  if acordoNecessario && !coordenadorConcorda then some (fimPrazoData C (addMonths rececao 1))
+  else none
 
 /-! ## 37, 40 and 42 — branches abroad -/
 
@@ -1230,18 +1329,27 @@ def limiteDesacordoCoordenador (acordoNecessario coordenadorConcorda : Bool) (re
 inductive Resposta | pendente | comunicada | recusada | recusaPresumida
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 37 n.º 1 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23). Last day for the BdP to pass the
-information to the host supervisor: three months from receipt, or one month for a change to the elements communicated
-(plus any interruption under 12.º-A n.º 2, which covers one-month periods). -/
-def limiteComunicacao (alteracao : Bool) (rececao : Date) (suspensao : Nat := 0) : Date :=
-  if alteracao then (addMonths rececao 1).addDays suspensao else addMonths rececao 3
+/-- Last day for the BdP to pass the information to the host supervisor: three months from receipt,
+or one month for a change to the elements communicated (plus any interruption under 12.º-A n.º 2,
+which covers one-month periods).
 
-/-- Source: DL 298/1992 [corpo] art. 37 n.º 3 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23). Last day for the CMVM opinion, which the
-BdP must request before the communication if the programme includes intermediation in financial instruments: one month, or
-15 days for a change. `none`: no opinion needed. -/
-def limiteParecerCMVM (programaIncluiIntermediacao alteracao : Bool) (pedidoDeParecer : Date) : Option Date :=
+Source: DL 298/1992 [corpo] art. 37 n.º 1 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23); DL
+47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
+def limiteComunicacao (C : Cal) (alteracao : Bool) (rececao : Date) (suspensao : Nat := 0) : Date :=
+  fimPrazoData C
+    (if alteracao then (addMonths rececao 1).addDays suspensao else addMonths rececao 3)
+
+/-- Last day for the CMVM opinion, which the BdP must request before the communication if the
+programme includes intermediation in financial instruments: one month, or 15 days for a change.
+`none`: no opinion needed.
+
+Source: DL 298/1992 [corpo] art. 37 n.º 3 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23); DL
+47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
+def limiteParecerCMVM (C : Cal) (programaIncluiIntermediacao alteracao : Bool)
+    (pedidoDeParecer : Date) : Option Date :=
   if !programaIncluiIntermediacao then none
-  else some (if alteracao then pedidoDeParecer.addDays 15 else addMonths pedidoDeParecer 1)
+  else some (fimPrazoData C
+    (if alteracao then pedidoDeParecer.addDays 15 else addMonths pedidoDeParecer 1))
 
 /-- Source: DL 298/1992 [corpo] art. 37 n.º 1 (vigor 2014-11-23); art. 40 n.º 2 (vigor 2014-11-23).
 Position on day `t`. A communication or a refusal counts if made from the receipt to the end of
@@ -1251,9 +1359,9 @@ After it, the communication is presumed refused (38.º n.º 3, which 40 n.º 2 a
 changes). `suspensao`: days for which the one month of a change was interrupted by BdP requests for
 information (12.º-A n.ºs 2 and 3, at most 60; the three months of 37.º n.º 1 are not covered by
 12.º-A n.º 2). -/
-def respostaUE (alteracao : Bool) (rececao : Date) (comunicacao recusa : Option Date) (t : Date)
-    (suspensao : Nat := 0) : Resposta :=
-  let lim := limiteComunicacao alteracao rececao suspensao
+def respostaUE (C : Cal) (alteracao : Bool) (rececao : Date) (comunicacao recusa : Option Date)
+    (t : Date) (suspensao : Nat := 0) : Resposta :=
+  let lim := limiteComunicacao C alteracao rececao suspensao
   if feitoEntre comunicacao rececao lim && feitoAte comunicacao t then .comunicada
   else if feitoEntre recusa rececao lim && feitoAte recusa t then .recusada
   else if lim < t then .recusaPresumida else .pendente
@@ -1275,30 +1383,49 @@ structure Aviso where
   aoBdP : Bool
   aAutoridadeDeAcolhimento : Bool
 
-/-- Source: DL 298/1992 [corpo] art. 40 n.º 1 (vigor 2014-11-23). Branch in the European Union: a change to the programme, the address,
-the managers or the deposit guarantee scheme must be notified in writing, at least one month ahead, to the BdP and to the
-host supervisor. -/
+/-- Branch in the European Union: a change to the programme, the address, the managers or the
+deposit guarantee scheme must be notified in writing, at least one month ahead, to the BdP and to
+the host supervisor.
+
+Source: DL 298/1992 [corpo] art. 40 n.º 1 (vigor 2014-11-23); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
 def avisoRegularUE (e : Elemento) (modificacao : Date) (a : Option Aviso) : Bool :=
   e == .pais || match a with
-    | some a => a.escrito && a.aoBdP && a.aAutoridadeDeAcolhimento && decide (addMonths a.data 1 ≤ modificacao)
+    | some a => a.escrito && a.aoBdP && a.aAutoridadeDeAcolhimento &&
+        decide (a.data ≤ mesesAntes modificacao 1)
     | none => false
 
-/-- Source: DL 298/1992 [corpo] art. 42 n.º 6 (vigor 2014-11-23). Branch in a third country: the same for the programme, the address
-and the managers, with notice to the BdP only. -/
+/-- Branch in a third country: the same for the programme, the address and the managers, with notice
+to the BdP only.
+
+Source: DL 298/1992 [corpo] art. 42 n.º 6 (vigor 2014-11-23); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
 def avisoRegularPaisTerceiro (e : Elemento) (modificacao : Date) (a : Option Aviso) : Bool :=
   e == .pais || e == .sistemaGarantiaDepositos || match a with
-    | some a => a.escrito && a.aoBdP && decide (addMonths a.data 1 ≤ modificacao)
+    | some a => a.escrito && a.aoBdP && decide (a.data ≤ mesesAntes modificacao 1)
     | none => false
+
+/-- For a change on 28 February 2026 the notice is due by 28 January. One of 31 January is late,
+although one month counted from it also ends on 28 February. -/
+example :
+    let aviso (d : Nat) : Option Aviso := some ⟨⟨2026, 1, d⟩, true, true, true⟩
+    avisoRegularUE .endereco ⟨2026, 2, 28⟩ (aviso 28) = true ∧
+      avisoRegularUE .endereco ⟨2026, 2, 28⟩ (aviso 31) = false ∧
+      avisoRegularPaisTerceiro .endereco ⟨2026, 2, 28⟩ (aviso 31) = false := by
+  decide
 
 /-- Position of a request for a branch in a third country. -/
 inductive Resposta42 | pendente | aceite | recusada | recusadaPorSilencio
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 42 n.ºs 1 and 3 (vigor 2014-11-23). The decision is taken within three months of the request
-(notified with the elements of 36.º); after that, silence means refusal. `decisao`: day, and
-whether favourable. A decision presupposes the request, so an earlier one is not one on it. -/
-def resposta42 (pedido : Date) (decisao : Option (Date × Bool)) (t : Date) : Resposta42 :=
-  let lim := addMonths pedido 3
+/-- The decision is taken within three months of the request (notified with the elements of 36.º);
+after that, silence means refusal. `decisao`: day, and whether favourable. A decision presupposes
+the request, so an earlier one is not one on it.
+
+Source: DL 298/1992 [corpo] art. 42 n.ºs 1 and 3 (vigor 2014-11-23); DL 47344/1966 [anexo] art. 279
+c), e) (vigor 1900-01-01). -/
+def resposta42 (C : Cal) (pedido : Date) (decisao : Option (Date × Bool)) (t : Date) : Resposta42 :=
+  let lim := fimPrazoData C (addMonths pedido 3)
   match decisao with
   | some (d, favoravel) =>
     if pedido ≤ d ∧ d ≤ lim ∧ d ≤ t then (if favoravel then .aceite else .recusada)
@@ -1320,16 +1447,16 @@ def operacaoPermitida42 (autorizadaEmPortugal constaDoPrograma : Bool) : Bool :=
 theorem atos_anteriores_nao_contam :
     let antigo : Date := ⟨2020, 1, 1⟩
     let pedido : Date := ⟨2026, 1, 10⟩
-    indeferimentoTacito pedido .naoPedidas (some antigo) ⟨2026, 8, 1⟩ = true ∧
+    indeferimentoTacito pt pedido .naoPedidas (some antigo) ⟨2026, 8, 1⟩ = true ∧
       autorizacaoTacita .alteracao 100 230 (some 99) 231 = true ∧
-      autorizacaoPreviaCaducou 100 (some 99) 161 = true ∧
-      alteracaoAutorizadaTacitamente .firma 100 0 (some 99) 131 = true ∧
-      submissaoAdmissivel { avaliacaoRecebida := pedido, submissaoEBA := some antigo } = false ∧
-      desfecho35F { avaliacaoRecebida := pedido, submissaoEBA := some ⟨2026, 2, 10⟩,
-                    decisaoEBA := some antigo } = .aguardaEBA ∧
-      respostaUE false pedido (some antigo) none ⟨2026, 5, 1⟩ = .recusaPresumida ∧
-      resposta42 pedido (some (antigo, true)) ⟨2026, 5, 1⟩ = .recusadaPorSilencio ∧
+      autorizacaoPreviaCaducou pt 100 (some 99) 170 = true ∧
+      alteracaoAutorizadaTacitamente pt .firma 100 0 (some 99) 140 = true ∧
+      submissaoAdmissivel pt { avaliacaoRecebida := pedido, submissaoEBA := some antigo } = false ∧
+      desfecho35F pt { avaliacaoRecebida := pedido, submissaoEBA := some ⟨2026, 2, 10⟩,
+                       decisaoEBA := some antigo } = .aguardaEBA ∧
+      respostaUE pt false pedido (some antigo) none ⟨2026, 5, 1⟩ = .recusaPresumida ∧
+      resposta42 pt pedido (some (antigo, true)) ⟨2026, 5, 1⟩ = .recusadaPorSilencio ∧
       Suspensao.vigora { inicio := 100, levantadaPeloBdP := some 99 } 110 = true := by
-  decide
+  decide +kernel
 
 end Law.Acts.DL_298_1992.P001

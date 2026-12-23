@@ -22,9 +22,18 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte».
   Periods in days are therefore calendar days, with the day of the event excluded; the «dias úteis»
   of 218 are the special rule and use the national calendar of `Law.Prazos`. Periods in months or
-  years use `Law.Prazos.addMonths`. The transfer of an end falling on a Sunday or holiday is not
-  applied: when the last day is one of those, the date given here comes before the one that results
-  from Código Civil 279 e).
+  years use `Law.Prazos.addMonths`.
+* The end of a period for an act (153-G n.º 1, 156 n.º 8, 157 n.º 13, 160 n.º 1, 162 n.º 13, 186,
+  196 n.º 2) moves from a Sunday or holiday to the next open day (`fimPrazo`, Código Civil 279 e)),
+  for any calendar `C`. So do the last days fixed as a date: 31 March (153-T, 172) and the end of
+  April (161 n.º 1, which n.º 8 calls the «prazo estabelecido no n.º 1»).
+* The 15 days of 104 n.º 1 are counted as 15, because art. 12-A n.º 1 makes the periods of this
+  act continuous, with no exception for this one. In the other reading, Código Civil 279 d)
+  applies, «quinze dias» are two weeks, and the period ends one day earlier.
+* What is not a period for an act does not move: the six years in which the level of 153-F n.º 3 is
+  to be reached, which guide the amounts that the Banco de Portugal fixes, the terms of 158 n.º 4,
+  the suspensions of 180 days, the exemption of 162 n.º 6, the yearly form of 157 n.º 7, the periods
+  counted back from an event (165 n.º 1 d), 167-A n.º 9) and the minimum notice of 157 n.º 12.
 * Art. 12-A n.ºs 2 and 3 interrupt the periods «de 30 dias ou de um mês» for the exercise of powers
   of the Banco de Portugal. They do not reach the 30 days of 153-G, 156 n.º 8, 157 and 160, which
   are for the institutions.
@@ -81,13 +90,31 @@ Lei 25/2008, revoked by Lei 83/2017; whether the holder was identified is an inp
 
 namespace Law.Acts.DL_298_1992.P009
 
-open Law.Prazos (addMonths addC pt)
+open Law.Prazos (addMonths addC Cal ccOpen pt roll)
 open Law.Financeiro.RGICSF (nivelMinimoFGD gatilhoFGD limite166 garantido garantidoFGD Moldura moldura)
 
-/-- `f` is at most `n` calendar days after `inicio` (the day of the event is not counted). -/
-def emDias (inicio f : Date) (n : Nat) : Prop := f.toDays ≤ inicio.toDays + n
+/-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
+Sunday or holiday, the next open day.
 
-instance (a b : Date) (n : Nat) : Decidable (emDias a b n) := inferInstanceAs (Decidable (_ ≤ _))
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazo (C : Cal) (ultimo : Nat) : Nat := roll (ccOpen C) ultimo
+
+/-- The same for a period whose last day is the date `ultimo`.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazoData (C : Cal) (ultimo : Date) : Date := Date.ofDays (fimPrazo C ultimo.toDays)
+
+/-- `f` is within the period of `n` calendar days from `inicio`, for an act (the day of the event is
+not counted).
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 b),
+e) (vigor 1900-01-01). -/
+def emDias (C : Cal) (inicio f : Date) (n : Nat) : Prop := f.toDays ≤ fimPrazo C (inicio.toDays + n)
+
+instance (C : Cal) (a b : Date) (n : Nat) : Decidable (emDias C a b n) :=
+  inferInstanceAs (Decidable (_ ≤ _))
 
 /-! ## Resolution Fund: resources (153-F) -/
 
@@ -228,9 +255,19 @@ def contribuicaoInicialFdR (aviso : Nat → Nat) (capitaisProprios : Nat) : Orig
   | .nova => aviso capitaisProprios
   | _ => 0
 
-/-- Source: DL 298/1992 [corpo] art. 153-G n.º 1 (vigor 2015-03-31). Due within 30 days of the registration of the start of
-activity. -/
-def inicialFdRATempo (registoInicio entrega : Date) : Prop := emDias registoInicio entrega 30
+/-- Due within 30 days of the registration of the start of activity.
+
+Source: DL 298/1992 [corpo] art. 153-G n.º 1 (vigor 2015-03-31); DL 47344/1966 [anexo] art. 279 b),
+e) (vigor 1900-01-01). -/
+def inicialFdRATempo (C : Cal) (registoInicio entrega : Date) : Prop :=
+  emDias C registoInicio entrega 30
+
+/-- Registration on 30 January 2026: the 30th day is Sunday 1 March, and the contribution can still
+be paid on Monday the 2nd. -/
+example : inicialFdRATempo pt ⟨2026, 1, 30⟩ ⟨2026, 3, 2⟩ ∧
+    ¬ inicialFdRATempo pt ⟨2026, 1, 30⟩ ⟨2026, 3, 3⟩ := by
+  unfold inicialFdRATempo
+  decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 160 n.ºs 1, 2 (vigor 2015-03-31). Initial contribution to the FGD: the amount fixed by
 aviso (no base is stated), with the same exemptions. -/
@@ -238,9 +275,12 @@ def contribuicaoInicialFGD (valorAviso : Nat) : Origem → Nat
   | .nova => valorAviso
   | _ => 0
 
-/-- Source: DL 298/1992 [corpo] art. 160 n.º 1 (vigor 2015-03-31). Due within 30 days of the registration of the start of
-activity. -/
-def inicialFGDATempo (registoInicio entrega : Date) : Prop := emDias registoInicio entrega 30
+/-- Due within 30 days of the registration of the start of activity.
+
+Source: DL 298/1992 [corpo] art. 160 n.º 1 (vigor 2015-03-31); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01). -/
+def inicialFGDATempo (C : Cal) (registoInicio entrega : Date) : Prop :=
+  emDias C registoInicio entrega 30
 
 /-! ## Periodic and special contributions to the FdR (153-H, 153-I) -/
 
@@ -365,15 +405,23 @@ structure RelatorioContas where
   parecerConselhoAuditoria : Bool
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 153-T (vigor 1900-01-01). The FdR submits to the member of the Government responsible for
-finance, for approval, by 31 March of `ano`, accounts as of 31 December of the year before, with the opinion of the
-Audit Board of the Banco de Portugal. -/
-def relatorioFdRConforme (ano : Nat) (r : RelatorioContas) : Prop :=
-  r.apresentado.y = ano ∧ r.apresentado ≤ ⟨ano, 3, 31⟩ ∧ r.referidoA = ⟨ano - 1, 12, 31⟩ ∧ r.parecerConselhoAuditoria = true
+/-- The FdR submits to the member of the Government responsible for finance, for approval, by 31
+March of `ano`, accounts as of 31 December of the year before, with the opinion of the Audit Board
+of the Banco de Portugal.
 
-/-- Source: DL 298/1992 [corpo] art. 172 (vigor 1900-01-01). The same duty for the FGD, towards the Ministro das Finanças. -/
-def relatorioFGDConforme (ano : Nat) (r : RelatorioContas) : Prop :=
-  r.apresentado.y = ano ∧ r.apresentado ≤ ⟨ano, 3, 31⟩ ∧ r.referidoA = ⟨ano - 1, 12, 31⟩ ∧ r.parecerConselhoAuditoria = true
+Source: DL 298/1992 [corpo] art. 153-T (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 e) (vigor
+1900-01-01). -/
+def relatorioFdRConforme (C : Cal) (ano : Nat) (r : RelatorioContas) : Prop :=
+  r.apresentado.y = ano ∧ r.apresentado ≤ fimPrazoData C ⟨ano, 3, 31⟩ ∧
+    r.referidoA = ⟨ano - 1, 12, 31⟩ ∧ r.parecerConselhoAuditoria = true
+
+/-- The same duty for the FGD, towards the Ministro das Finanças.
+
+Source: DL 298/1992 [corpo] art. 172 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 e) (vigor
+1900-01-01). -/
+def relatorioFGDConforme (C : Cal) (ano : Nat) (r : RelatorioContas) : Prop :=
+  r.apresentado.y = ano ∧ r.apresentado ≤ fimPrazoData C ⟨ano, 3, 31⟩ ∧
+    r.referidoA = ⟨ano - 1, 12, 31⟩ ∧ r.parecerConselhoAuditoria = true
 
 /-! ## Deposits (155), participants (156) -/
 
@@ -434,9 +482,13 @@ def participaFGD (sede : Sede) (autorizadaDepositos sucursalCaptaEmPortugal cobe
   | .outroEstadoMembro => false
   | .paisTerceiro => acordoBilateral.getD (sucursalCaptaEmPortugal && !coberturaEquivalente)
 
-/-- Source: DL 298/1992 [corpo] art. 156 n.º 8 (vigor 2020-01-01). An institution that ceases to participate informs its depositors
-within 30 days of the moment it ceases. -/
-def avisoCessacaoATempo (cessacao informacao : Date) : Prop := emDias cessacao informacao 30
+/-- An institution that ceases to participate informs its depositors within 30 days of the moment it
+ceases.
+
+Source: DL 298/1992 [corpo] art. 156 n.º 8 (vigor 2020-01-01); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01). -/
+def avisoCessacaoATempo (C : Cal) (cessacao informacao : Date) : Prop :=
+  emDias C cessacao informacao 30
 
 /-! ## Duties of information (157) -/
 
@@ -502,9 +554,11 @@ def notificacaoFusaoConforme (notificacao efeitos : Date) (autorizado : Option N
     | none => 30
   notificacao.toDays + antecedencia ≤ efeitos.toDays
 
-/-- Source: DL 298/1992 [corpo] art. 157 n.º 13 (vigor 2015-03-31). Last day for withdrawing or transferring without penalty: 90 days
-from the notification. -/
-def fimResgate (notificacao : Date) : Nat := notificacao.toDays + 90
+/-- Last day for withdrawing or transferring without penalty: 90 days from the notification.
+
+Source: DL 298/1992 [corpo] art. 157 n.º 13 (vigor 2015-03-31); DL 47344/1966 [anexo] art. 279 b),
+e) (vigor 1900-01-01). -/
+def fimResgate (C : Cal) (notificacao : Date) : Nat := fimPrazo C (notificacao.toDays + 90)
 
 /-- Source: DL 298/1992 [corpo] art. 157 n.º 13 (vigor 2015-03-31). Amount that may be withdrawn without penalty when two institutions
 merge: the part of the guaranteed deposits that goes over the limit because of the operation. `a` and `b` are the
@@ -537,9 +591,15 @@ def acumulacaoLicita (temOutrasFuncoes autorizadaNaNomeacao : Bool) : Bool := !t
 
 /-! ## Periodic contributions to the FGD (161) -/
 
-/-- Source: DL 298/1992 [corpo] art. 161 n.º 1 (vigor 2020-01-01). The periodic contribution of `ano` is due by the last day of
-April. -/
-def periodicaFGDATempo (ano : Nat) (entrega : Date) : Prop := entrega ≤ ⟨ano, 4, 30⟩
+/-- The periodic contribution of `ano` is due by the last day of April.
+
+Source: DL 298/1992 [corpo] art. 161 n.º 1 (vigor 2020-01-01); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def periodicaFGDATempo (C : Cal) (ano : Nat) (entrega : Date) : Prop :=
+  entrega ≤ fimPrazoData C ⟨ano, 4, 30⟩
+
+/-- 30 April 2028 is a Sunday and 1 May a holiday, so the last day is 2 May. -/
+example : fimPrazoData pt ⟨2028, 4, 30⟩ = ⟨2028, 5, 2⟩ := by decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 161 n.ºs 2, 5 (vigor 2020-01-01). Periodic contribution: rate (milli-percent) × average of the
 monthly covered deposits of the year before × risk factor (thousandths), not below the minimum contribution (cents).
@@ -629,10 +689,15 @@ are not modelled. -/
 def podeEmprestarAOutroSistema (pedido : Bool) (p : PedidoEmprestimo) (depCobertosRequerente : Nat) : Prop :=
   pedido = true ∧ podeContrairDeOutroSistema p depCobertosRequerente
 
-/-- Source: DL 298/1992 [corpo] art. 162 n.ºs 12, 13 (vigor 2015-03-31). Terms of these loans: on every day of the term the rate is at
-least that of the ECB marginal lending facility, and repayment, possibly in instalments, is complete within five years. -/
-def condicoesEmprestimoConformes (inicio : Date) (taxa taxaCedenciaBCE : Nat → Nat) (reembolsos : List Date) : Prop :=
-  reembolsos ≠ [] ∧ (∀ d ∈ reembolsos, inicio ≤ d ∧ d ≤ addMonths inicio 60) ∧
+/-- Terms of these loans: on every day of the term the rate is at least that of the ECB marginal
+lending facility, and repayment, possibly in instalments, is complete within five years.
+
+Source: DL 298/1992 [corpo] art. 162 n.ºs 12, 13 (vigor 2015-03-31); DL 47344/1966 [anexo] art. 279
+c), e) (vigor 1900-01-01). -/
+def condicoesEmprestimoConformes (C : Cal) (inicio : Date) (taxa taxaCedenciaBCE : Nat → Nat)
+    (reembolsos : List Date) : Prop :=
+  reembolsos ≠ [] ∧
+    (∀ d ∈ reembolsos, inicio ≤ d ∧ d ≤ fimPrazoData C (addMonths inicio 60)) ∧
     ∀ d ∈ reembolsos, ∀ t, inicio.toDays ≤ t → t ≤ d.toDays → taxaCedenciaBCE t ≤ taxa t
 
 /-- Source: DL 298/1992 [corpo] art. 162 n.º 13 (vigor 2015-03-31). Interest only falls due on the date of repayment. -/
@@ -892,11 +957,15 @@ def Comunicacao188.completa (c : Comunicacao188) : Bool :=
   c.programaAtividadesECertificado && c.enderecoSucursal && c.responsaveis && c.fundosProprios &&
     c.racioSolvabilidadeConsolidadoDaMae && c.atestadoCondicoesN1
 
-/-- Source: DL 298/1992 [corpo] art. 186 (vigor 2007-11-01). When a financial company that wants a branch abroad has in its object any
-activity of intermediation in financial instruments, the Banco de Portugal asks for the opinion of the CMVM, due within
-two months (counted here from the request). Result: last day for the opinion, if one is needed. -/
-def prazoParecerCMVM (objetoIncluiIntermediacao : Bool) (pedido : Date) : Option Date :=
-  if objetoIncluiIntermediacao then some (addMonths pedido 2) else none
+/-- When a financial company that wants a branch abroad has in its object any activity of
+intermediation in financial instruments, the Banco de Portugal asks for the opinion of the CMVM, due
+within two months (counted here from the request). Result: last day for the opinion, if one is
+needed.
+
+Source: DL 298/1992 [corpo] art. 186 (vigor 2007-11-01); DL 47344/1966 [anexo] art. 279 c), e)
+(vigor 1900-01-01). -/
+def prazoParecerCMVM (C : Cal) (objetoIncluiIntermediacao : Bool) (pedido : Date) : Option Date :=
+  if objetoIncluiIntermediacao then some (fimPrazoData C (addMonths pedido 2)) else none
 
 /-! ## Prudential supervision of financial companies (196) -/
 
@@ -934,9 +1003,12 @@ def deveComunicarAquisicao (t : TipoSociedade) (abrangidaTituloXA : Bool) (capit
     Prop :=
   t ≠ .outra ∧ abrangidaTituloXA = false ∧ (capitalTotal ≤ 10 * capital ∨ votosTotal ≤ 10 * votos)
 
-/-- Source: DL 298/1992 [corpo] art. 196 n.º 2 (vigor 2022-12-10). Period of that communication, by reference to 104.º n.º 1. -/
-def comunicacaoAquisicaoATempo (facto comunicacao : Date) : Prop :=
-  emDias facto comunicacao Law.Financeiro.RGICSF.prazo104
+/-- Period of that communication, by reference to 104.º n.º 1.
+
+Source: DL 298/1992 [corpo] art. 196 n.º 2 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01). -/
+def comunicacaoAquisicaoATempo (C : Cal) (facto comunicacao : Date) : Prop :=
+  emDias C facto comunicacao Law.Financeiro.RGICSF.prazo104
 
 /-- Source: DL 298/1992 [corpo] art. 196 n.º 3 (vigor 2022-12-10). The CMVM also supervises the intermediation in financial instruments that
 a foreign financial institution exercises in Portugal through services or a representative office. -/

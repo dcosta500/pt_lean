@@ -15,8 +15,15 @@ buffer), 138.º-G and 138.º-H (countercyclical buffer rate and when it applies)
 ## Modelling choices and readings
 * Money is in cents and rates in milli-percent, the units of `Law.Common`, written `Int`.
   Judgments of the Banco de Portugal (BdP) are named `Bool` inputs. Periods in months end on the corresponding day (`Law.Prazos.addMonths`); periods in days are continuous
-  (12.º-A n.º 1) unless the text says "dias úteis", counted with `Law.Prazos.addC` for any business-day calendar. The
-  transfer of an end falling on a closed day is not applied.
+  (12.º-A n.º 1) unless the text says "dias úteis", counted with `Law.Prazos.addC` for any
+  business-day calendar.
+* The end of a period for an act (116.º-K n.ºs 1, 5 and 7; 116.º-O n.ºs 3, 5, 6 and 8; 116.º-R
+  n.ºs 3 and 8; 116.º-X n.º 6; 135.º-C n.º 2) moves from a Sunday or holiday to the next open day
+  (`fimPrazo`, Código Civil 279 e)), for any calendar `C`; suspended days are added first. The
+  period that the BdP fixes under 116.º-K n.º 6 enters as its last day.
+* The intervals between reviews, evaluations, updates and publications (116.º-I, 116.º-AE, 116.º-AH,
+  135.º-C n.º 11, 138.º-G), the five years of 120.º n.º 6 and the 12 months after which a rate
+  applies (138.º-H) are not periods for an act, and do not move.
 * 116.º-D n.º 3 compares "os montantes, os tipos e a distribuição de capital" with the Union requirements. Amounts are
   compared as numbers; a higher demand as to types or distribution is a `Bool`. Either is enough.
 * 116.º-D n.º 10 b): "dos fundos próprios de nível 1 a que se refere a alínea anterior" is read in two ways
@@ -71,6 +78,19 @@ powers to issue avisos (116.º-I n.º 2, 116.º-J n.º 5, 120.º n.ºs 2 and 11)
 namespace Law.Acts.DL_298_1992.P003
 
 open Law Law.Prazos
+
+/-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
+Sunday or holiday, the next open day.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazo (C : Cal) (ultimo : Nat) : Nat := roll (ccOpen C) ultimo
+
+/-- The same for a period whose last day is the date `ultimo`.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazoData (C : Cal) (ultimo : Date) : Date := Date.ofDays (fimPrazo C ultimo.toDays)
 
 /-! ## 116.º-D — additional own funds requirement -/
 
@@ -353,25 +373,34 @@ theorem dispensa_apesar_de_excluida (ativo pib : Int) (p : Criterio → Bool) (i
 def diasSuspensos (suspenso : Nat → Bool) (ini fim : Nat) : Nat :=
   ((List.range (fim - ini)).filter fun i => suspenso (ini + 1 + i)).length
 
-/-- Source: DL 298/1992 [corpo] art. 116-K n.ºs 1, 4, 5, 6, 8 (vigor 2022-12-10). The six months to assess the plan, from its
-presentation, have run out on `hoje`. Days (as `Date.toDays`) on which complementary information asked under n.º 4 is missing, or
-a determination under n.ºs 5 or 6 is not complied with, do not count. -/
-def prazoAvaliacaoEsgotado (apresentacao hoje : Date) (informacaoEmFalta determinacaoPorCumprir : Nat → Bool) : Prop :=
-  (addMonths apresentacao 6).toDays +
-    diasSuspensos (fun d => informacaoEmFalta d || determinacaoPorCumprir d) apresentacao.toDays hoje.toDays < hoje.toDays
+/-- The six months to assess the plan, from its presentation, have run out on `hoje`. Days (as
+`Date.toDays`) on which complementary information asked under n.º 4 is missing, or a determination
+under n.ºs 5 or 6 is not complied with, do not count.
+
+Source: DL 298/1992 [corpo] art. 116-K n.ºs 1, 4, 5, 6, 8 (vigor 2022-12-10); DL 47344/1966 [anexo]
+art. 279 c), e) (vigor 1900-01-01). -/
+def prazoAvaliacaoEsgotado (C : Cal) (apresentacao hoje : Date)
+    (informacaoEmFalta determinacaoPorCumprir : Nat → Bool) : Prop :=
+  let suspensos := diasSuspensos (fun d => informacaoEmFalta d || determinacaoPorCumprir d)
+    apresentacao.toDays hoje.toDays
+  fimPrazo C ((addMonths apresentacao 6).toDays + suspensos) < hoje.toDays
 
 /-- Source: DL 298/1992 [corpo] art. 116-K n.º 1 (vigor 2022-12-10). The plan passes: it is lawful and can be expected a) to keep or
 restore the viability of the institution or group and b) to be executed quickly and effectively without significant adverse effects. -/
 def planoAprovado (legal mantemOuRestabeleceViabilidade execucaoRapidaEficaz : Bool) : Bool :=
   legal && mantemOuRestabeleceViabilidade && execucaoRapidaEficaz
 
-/-- Source: DL 298/1992 [corpo] art. 116-K n.º 5 (vigor 2022-12-10). If the plan has significant deficiencies or impediments, the BdP,
-having notified and heard the institution, requires a revised plan. Last day to present it: two months from the determination, plus
-one if the BdP approves the extension. `none` if no revised plan can be required. -/
-def prazoPlanoRevisto (deficienciasSignificativas notificadaEOuvida prorrogacaoAprovada : Bool) (determinacao : Date) :
-    Option Date :=
+/-- If the plan has significant deficiencies or impediments, the BdP, having notified and heard the
+institution, requires a revised plan. Last day to present it: two months from the determination,
+plus one if the BdP approves the extension. `none` if no revised plan can be required.
+
+Source: DL 298/1992 [corpo] art. 116-K n.º 5 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def prazoPlanoRevisto (C : Cal)
+    (deficienciasSignificativas notificadaEOuvida prorrogacaoAprovada : Bool)
+    (determinacao : Date) : Option Date :=
   if deficienciasSignificativas && notificadaEOuvida then
-    some (addMonths determinacao (if prorrogacaoAprovada then 3 else 2))
+    some (fimPrazoData C (addMonths determinacao (if prorrogacaoAprovada then 3 else 2)))
   else none
 
 /-- Source: DL 298/1992 [corpo] art. 116-K n.º 6 (vigor 2022-12-10). The BdP may require specific changes when the revised plan still has
@@ -379,27 +408,38 @@ significant deficiencies or impediments and the changes are necessary for the ai
 def podeDeterminarAlteracoes (planoRevistoApresentado mantemDeficiencias alteracoesNecessarias : Bool) : Bool :=
   planoRevistoApresentado && mantemDeficiencias && alteracoesNecessarias
 
-/-- Source: DL 298/1992 [corpo] art. 116-K n.ºs 6, 7 (vigor 2022-12-10). The changed plan, containing the specific changes, is in time:
-within the reasonable period the BdP fixed (`termoFixado`, n.º 6) and within one month of the determination (n.º 7). -/
-def planoAlteradoConforme (determinacao termoFixado apresentado : Date) (contemplaAlteracoes : Bool) : Prop :=
-  contemplaAlteracoes = true ∧ apresentado ≤ termoFixado ∧ apresentado ≤ addMonths determinacao 1
+/-- The changed plan, containing the specific changes, is in time: within the reasonable period the
+BdP fixed (`termoFixado`, n.º 6) and within one month of the determination (n.º 7).
+
+Source: DL 298/1992 [corpo] art. 116-K n.ºs 6, 7 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279
+c), e) (vigor 1900-01-01). -/
+def planoAlteradoConforme (C : Cal) (determinacao termoFixado apresentado : Date)
+    (contemplaAlteracoes : Bool) : Prop :=
+  contemplaAlteracoes = true ∧ apresentado ≤ termoFixado ∧
+    apresentado ≤ fimPrazoData C (addMonths determinacao 1)
 
 /-- A period fixed under n.º 6 that is longer than one month gives nothing: compliance is the same as with exactly one month. -/
-theorem prazo_fixado_superior_a_um_mes (det termo apr : Date) (c : Bool) (h : addMonths det 1 ≤ termo) :
-    planoAlteradoConforme det termo apr c ↔ planoAlteradoConforme det (addMonths det 1) apr c := by
+theorem prazo_fixado_superior_a_um_mes (C : Cal) (det termo apr : Date) (c : Bool)
+    (h : fimPrazoData C (addMonths det 1) ≤ termo) :
+    planoAlteradoConforme C det termo apr c ↔
+      planoAlteradoConforme C det (fimPrazoData C (addMonths det 1)) apr c := by
   unfold planoAlteradoConforme
   constructor
   · rintro ⟨a, _, b⟩; exact ⟨a, b, b⟩
   · rintro ⟨a, b, _⟩; exact ⟨a, Nat.le_trans b h, b⟩
 
 /-- Information that never arrives stops the six months for good: n.º 8, unlike 12.º-A n.º 3, has no maximum. -/
-theorem avaliacao_sem_limite (apresentacao hoje : Date) (det : Nat → Bool)
+theorem avaliacao_sem_limite (C : Cal) (apresentacao hoje : Date) (det : Nat → Bool)
     (h : apresentacao.toDays ≤ (addMonths apresentacao 6).toDays) :
-    ¬ prazoAvaliacaoEsgotado apresentacao hoje (fun _ => true) det := by
+    ¬ prazoAvaliacaoEsgotado C apresentacao hoje (fun _ => true) det := by
   have : diasSuspensos (fun _ => true) apresentacao.toDays hoje.toDays = hoje.toDays - apresentacao.toDays := by
     unfold diasSuspensos
     rw [List.filter_eq_self.mpr (by simp), List.length_range]
-  simp only [prazoAvaliacaoEsgotado, Bool.true_or, this]; omega
+  simp only [prazoAvaliacaoEsgotado, Bool.true_or, this]
+  have := roll_ge (ccOpen C)
+    ((addMonths apresentacao 6).toDays + (hoje.toDays - apresentacao.toDays))
+  unfold fimPrazo
+  omega
 
 /-! ## Joint decisions and the EBA: engine shared by 116.º-O, 116.º-R and 135.º-C -/
 
@@ -422,9 +462,17 @@ inductive Passo
   | individual
   deriving DecidableEq
 
+/-- Last day for the EBA to decide a question submitted on `submissao`, after which the BdP decides:
+one month.
+
+Source: DL 298/1992 [corpo] art. 116-O n.º 8, art. 116-R n.º 8 (vigor 2022-12-10); DL 47344/1966
+[anexo] art. 279 c), e) (vigor 1900-01-01). -/
+def limiteABE (C : Cal) (submissao : Date) : Date := fimPrazoData C (addMonths submissao 1)
+
 /-- State on `hoje`, with the facts known on that day. `termo` is the last day for the joint decision. A submission counts only if
 made by then. `ummes` says whether the authority is freed one month after the submission if the EBA has not decided. -/
-def passo (ummes : Bool) (termo hoje : Date) (conjuntaAdotada : Bool) (s : Option Submissao) : Passo :=
+def passo (C : Cal) (ummes : Bool) (termo hoje : Date) (conjuntaAdotada : Bool)
+    (s : Option Submissao) : Passo :=
   if conjuntaAdotada then .decisaoConjunta
   else
     let semABE : Passo := if termo < hoje then .individual else .prazoConjunto
@@ -433,8 +481,8 @@ def passo (ummes : Bool) (termo hoje : Date) (conjuntaAdotada : Bool) (s : Optio
     | some q =>
       if q.data ≤ termo then
         match q.decisaoABE with
-        | some d => if ummes && decide (addMonths q.data 1 < d) then .individual else .conformeABE
-        | none => if ummes && decide (addMonths q.data 1 < hoje) then .individual else .aguardarABE
+        | some d => if ummes && decide (limiteABE C q.data < d) then .individual else .conformeABE
+        | none => if ummes && decide (limiteABE C q.data < hoje) then .individual else .aguardarABE
       else semABE
 
 /-! ## 116.º-O — assessment of the group recovery plan -/
@@ -463,27 +511,30 @@ def decideSozinho : Papel → MateriaPlano → Bool
   | .filial, .avaliacao => false
   | .filial, _ => true
 
-/-- Source: DL 298/1992 [corpo] art. 116-O n.ºs 3, 5, 6 (vigor 2022-12-10). Last day for the joint decision, and also for the
-individual decision of n.º 5: four months from the delivery of the plan. -/
-def termo116O (entrega : Date) : Date := addMonths entrega 4
+/-- Last day for the joint decision, and also for the individual decision of n.º 5: four months from
+the delivery of the plan.
+
+Source: DL 298/1992 [corpo] art. 116-O n.ºs 3, 5, 6 (vigor 2022-12-10); DL 47344/1966 [anexo] art.
+279 c), e) (vigor 1900-01-01). -/
+def termo116O (C : Cal) (entrega : Date) : Date := fimPrazoData C (addMonths entrega 4)
 
 /-- Source: DL 298/1992 [corpo] art. 116-O n.ºs 3, 5, 6, 7, 8 (vigor 2022-12-10). Course of the procedure. A question on the matters
 of 116.º-L n.º 2 a) to c) submitted to the EBA before the four months end makes the BdP wait and follow its decision; after one
 month without one, the BdP decides. With no question, the BdP decides alone after the four months; as consolidating supervisor also
 earlier, if the lack of a joint decision is already established (`falhaConstatada`). -/
-def passo116O (p : Papel) (entrega hoje : Date) (falhaConstatada conjuntaAdotada : Bool) (materia116L2aC : Bool)
-    (s : Option Submissao) : Passo :=
+def passo116O (C : Cal) (p : Papel) (entrega hoje : Date) (falhaConstatada conjuntaAdotada : Bool)
+    (materia116L2aC : Bool) (s : Option Submissao) : Passo :=
   let q := if materia116L2aC then s else none
   if !conjuntaAdotada && falhaConstatada && decide (p = .consolidada) && q.isNone then .individual
-  else passo true (termo116O entrega) hoje conjuntaAdotada q
+  else passo C true (termo116O C entrega) hoje conjuntaAdotada q
 
 /-- Source: DL 298/1992 [corpo] art. 116-O n.ºs 5, 7, 8 (vigor 2022-12-10). The individual decision
 of the consolidating supervisor is regular: in time, with regard to the opinions and reservations of
 the other authorities, and notified to the parent and to them. `esperavaABE`: when the four months
 ended it still had to wait for the EBA, and then no last day is set. -/
-def decisaoIndividual116O5 (entrega decisao : Date)
+def decisaoIndividual116O5 (C : Cal) (entrega decisao : Date)
     (esperavaABE atendeuPareceresEReservas notificadaMaeEAutoridades : Bool) : Prop :=
-  (decisao ≤ termo116O entrega ∨ esperavaABE = true) ∧
+  (decisao ≤ termo116O C entrega ∨ esperavaABE = true) ∧
     atendeuPareceresEReservas = true ∧ notificadaMaeEAutoridades = true
 
 /-- Source: DL 298/1992 [corpo] art. 116-O n.º 9 (vigor 2022-12-10). On the matters of n.º 6, the BdP may adopt a joint decision with those
@@ -499,23 +550,23 @@ def reconhecidaDefinitiva : Passo → Bool
 
 /-- If the joint decision is missing only once its period has run, and nothing was submitted to the EBA, the consolidating supervisor
 reaches its individual decision only on days when the period of n.º 5 has already ended. -/
-theorem individual_consolidada_fora_de_prazo (entrega hoje : Date) (m a n : Bool)
-    (h : passo116O .consolidada entrega hoje false false m none = .individual) :
-    ¬ decisaoIndividual116O5 entrega hoje false a n := by
-  have h' : termo116O entrega < hoje := by
+theorem individual_consolidada_fora_de_prazo (C : Cal) (entrega hoje : Date) (m a n : Bool)
+    (h : passo116O C .consolidada entrega hoje false false m none = .individual) :
+    ¬ decisaoIndividual116O5 C entrega hoje false a n := by
+  have h' : termo116O C entrega < hoje := by
     cases m <;> simp [passo116O, passo] at h <;> exact h
   intro ⟨h1, _⟩
   exact h1.elim (Nat.not_le_of_lt h') Bool.false_ne_true
 
 /-- A question is submitted in the last month and the EBA stays silent: on the last day of the four
 months the BdP still has to wait, so its later individual decision is regular. -/
-theorem individual_apos_silencio_da_ABE (entrega hoje d : Date) (f : Bool)
-    (h : d ≤ termo116O entrega) (h1 : addMonths d 1 < hoje)
-    (h2 : ¬ addMonths d 1 < termo116O entrega) :
-    passo116O .consolidada entrega hoje f false true (some ⟨d, none⟩) = .individual ∧
-    decisaoIndividual116O5 entrega hoje
-      (decide (passo116O .consolidada entrega (termo116O entrega) f false true (some ⟨d, none⟩) =
-        .aguardarABE)) true true := by
+theorem individual_apos_silencio_da_ABE (C : Cal) (entrega hoje d : Date) (f : Bool)
+    (h : d ≤ termo116O C entrega) (h1 : limiteABE C d < hoje)
+    (h2 : ¬ limiteABE C d < termo116O C entrega) :
+    passo116O C .consolidada entrega hoje f false true (some ⟨d, none⟩) = .individual ∧
+    decisaoIndividual116O5 C entrega hoje
+      (decide (passo116O C .consolidada entrega (termo116O C entrega) f false true
+        (some ⟨d, none⟩) = .aguardarABE)) true true := by
   simp [passo116O, passo, decisaoIndividual116O5, h, h1, h2]
 
 /-! ## 116.º-R — authorisation of an intragroup financial support agreement -/
@@ -526,9 +577,11 @@ def pedidoRegular (instituicaoCreditoMae empresaInvestimentoMae bdpSupervisorCon
     Bool :=
   (instituicaoCreditoMae || empresaInvestimentoMae) && bdpSupervisorConsolidado && minuta && identificacaoPartes
 
-/-- Source: DL 298/1992 [corpo] art. 116-R n.º 3 (vigor 2022-12-10). Last day for the joint decision: four months from the reception of
-the application. -/
-def termo116R (rececao : Date) : Date := addMonths rececao 4
+/-- Last day for the joint decision: four months from the reception of the application.
+
+Source: DL 298/1992 [corpo] art. 116-R n.º 3 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
+def termo116R (C : Cal) (rececao : Date) : Date := fimPrazoData C (addMonths rececao 4)
 
 /-- Source: DL 298/1992 [corpo] art. 116-R n.ºs 6, 9 (vigor 2022-12-10). Whether the BdP decides the
 application alone when there is no joint decision: not as supervisor of a subsidiary, which only
@@ -541,8 +594,9 @@ def decideSozinho116R : Papel → Bool
 procedure for the BdP as consolidating supervisor (`decideSozinho116R`): joint decision in four
 months; failing it, its own; if an authority took the dispute to the EBA before the period ended, it
 waits and follows the EBA; after one month without a decision, it decides. -/
-def passo116R (rececao hoje : Date) (conjuntaAdotada : Bool) (s : Option Submissao) : Passo :=
-  passo true (termo116R rececao) hoje conjuntaAdotada s
+def passo116R (C : Cal) (rececao hoje : Date) (conjuntaAdotada : Bool)
+    (s : Option Submissao) : Passo :=
+  passo C true (termo116R C rececao) hoje conjuntaAdotada s
 
 /-! ## 116.º-X — opposition to the intragroup support -/
 
@@ -567,10 +621,21 @@ supervisor of the beneficiary and the EBA (116.º-W n.º 1 b) to d)). -/
 inductive Notificado
   | supervisorConsolidado | supervisorBeneficiaria | autoridadeBancariaEuropeia
 
-/-- Source: DL 298/1992 [corpo] art. 116-X n.º 6 (vigor 2022-12-10). The BdP, as consolidating supervisor or supervisor of the beneficiary,
-may take to the EBA a decision of the supervisor of the provider with which it disagrees, within two days of its notification. -/
-def podeSubmeterABE (supervisorConsolidado supervisorBeneficiaria discorda : Bool) (notificacao hoje : Nat) : Bool :=
-  (supervisorConsolidado || supervisorBeneficiaria) && discorda && decide (hoje ≤ notificacao + 2)
+/-- Source: DL 298/1992 [corpo] art. 116-X n.º 6 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279
+b), e) (vigor 1900-01-01). The BdP, as consolidating supervisor or supervisor of the beneficiary,
+may take to the EBA a decision of the supervisor of the provider with which it disagrees, within two
+days of its notification. -/
+def podeSubmeterABE (C : Cal) (supervisorConsolidado supervisorBeneficiaria discorda : Bool)
+    (notificacao hoje : Nat) : Bool :=
+  (supervisorConsolidado || supervisorBeneficiaria) && discorda &&
+    decide (hoje ≤ fimPrazo C (notificacao + 2))
+
+/-- Notified on Friday 2 January 2026: the second day is a Sunday, so the last day is Monday the
+5th. -/
+example :
+    let submetida := fun dia : Date =>
+      podeSubmeterABE Law.Prazos.pt true false true (Date.toDays ⟨2026, 1, 2⟩) dia.toDays
+    submetida ⟨2026, 1, 5⟩ = true ∧ submetida ⟨2026, 1, 6⟩ = false := by decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 116-X n.º 10 (vigor 2022-12-10). What the BdP may ask as supervisor of the beneficiary. -/
 inductive PedidoPlano
@@ -768,9 +833,13 @@ def relatorioDe : Materia → Relatorio
   | .liquidez => .liquidez
   | .orientacoes => .risco116E
 
-/-- Source: DL 298/1992 [corpo] art. 135-C n.º 2 a), b), c) (vigor 2022-12-10). Last day for the joint decision: four months from the day the
-consolidating supervisor presented the relevant report to the other authorities. -/
-def termo135C (apresentado : Relatorio → Date) (m : Materia) : Date := addMonths (apresentado (relatorioDe m)) 4
+/-- Last day for the joint decision: four months from the day the consolidating supervisor presented
+the relevant report to the other authorities.
+
+Source: DL 298/1992 [corpo] art. 135-C n.º 2 a), b), c) (vigor 2022-12-10); DL 47344/1966 [anexo]
+art. 279 c), e) (vigor 1900-01-01). -/
+def termo135C (C : Cal) (apresentado : Relatorio → Date) (m : Materia) : Date :=
+  fimPrazoData C (addMonths (apresentado (relatorioDe m)) 4)
 
 /-- Source: DL 298/1992 [corpo] art. 135-C n.ºs 2 e), 7 (vigor 2022-12-10). The text requires a written, reasoned decision: for a joint
 decision only on the matters a), b) and c) (with transmission to the parent credit institution); for a decision under n.ºs 4 and 5 on
@@ -803,8 +872,9 @@ def decisor135C : Base → Decisor
 /-- Source: DL 298/1992 [corpo] art. 135-C n.ºs 2, 4, 6 (vigor 2022-12-10). Course of the procedure for the consolidating supervisor: joint
 decision in four months; failing it, its own decision; if an authority took the matter to the EBA before the period ended or a joint
 decision was adopted, it waits and follows the EBA. No period frees it from waiting. -/
-def passo135C (apresentado : Relatorio → Date) (m : Materia) (hoje : Date) (conjuntaAdotada : Bool) (s : Option Submissao) :
-    Passo := passo false (termo135C apresentado m) hoje conjuntaAdotada s
+def passo135C (C : Cal) (apresentado : Relatorio → Date) (m : Materia) (hoje : Date)
+    (conjuntaAdotada : Bool) (s : Option Submissao) : Passo :=
+  passo C false (termo135C C apresentado m) hoje conjuntaAdotada s
 
 /-- Source: DL 298/1992 [corpo] art. 135-C n.º 11 b) (vigor 2022-12-10). Request to update a decision in exceptional circumstances. -/
 structure PedidoAtualizacao where
@@ -834,15 +904,28 @@ theorem conjunta_orientacoes_sem_forma (m : Materia) :
   cases m <;> decide
 
 /-- 135.º-C: once a matter was taken to the EBA in time, the consolidating supervisor waits on every later day until the EBA decides. -/
-theorem art135C_espera_sem_termo (ap : Relatorio → Date) (m : Materia) (hoje d : Date) (h : d ≤ termo135C ap m) :
-    passo135C ap m hoje false (some ⟨d, none⟩) = .aguardarABE := by
+theorem art135C_espera_sem_termo (C : Cal) (ap : Relatorio → Date) (m : Materia) (hoje d : Date)
+    (h : d ≤ termo135C C ap m) :
+    passo135C C ap m hoje false (some ⟨d, none⟩) = .aguardarABE := by
   simp [passo135C, passo, h]
 
-/-- 116.º-O and 116.º-R: in the same situation the BdP decides alone as soon as one month has passed since the submission. -/
-theorem fallback_um_mes (p : Papel) (inicio hoje d : Date) (f : Bool) (h : d ≤ addMonths inicio 4) (h1 : addMonths d 1 < hoje) :
-    passo116O p inicio hoje f false true (some ⟨d, none⟩) = .individual ∧
-    passo116R inicio hoje false (some ⟨d, none⟩) = .individual := by
+/-- 116.º-O and 116.º-R: in the same situation the BdP decides alone as soon as the one month since
+the submission is over. -/
+theorem fallback_um_mes (C : Cal) (p : Papel) (inicio hoje d : Date) (f : Bool)
+    (h : d ≤ fimPrazoData C (addMonths inicio 4)) (h1 : limiteABE C d < hoje) :
+    passo116O C p inicio hoje f false true (some ⟨d, none⟩) = .individual ∧
+    passo116R C inicio hoje false (some ⟨d, none⟩) = .individual := by
   simp [passo116O, passo116R, termo116O, termo116R, passo, h, h1]
+
+/-- Plan delivered on 1 January 2026: the four months end on 1 May, a holiday, and move to Saturday
+2 May. A question submitted to the EBA on that day is in time; its month ends on 2 June. -/
+example :
+    termo116O pt ⟨2026, 1, 1⟩ = ⟨2026, 5, 2⟩ ∧ limiteABE pt ⟨2026, 5, 2⟩ = ⟨2026, 6, 2⟩ ∧
+      passo116O pt .consolidada ⟨2026, 1, 1⟩ ⟨2026, 6, 2⟩ false false true
+        (some ⟨⟨2026, 5, 2⟩, none⟩) = .aguardarABE ∧
+      passo116O pt .consolidada ⟨2026, 1, 1⟩ ⟨2026, 6, 3⟩ false false true
+        (some ⟨⟨2026, 5, 2⟩, none⟩) = .individual := by
+  decide +kernel
 
 /-! ## 138.º-D — conservation buffer -/
 
