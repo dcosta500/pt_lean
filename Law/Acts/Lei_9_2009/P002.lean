@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 9/2009 (professional qualifications): experience-based activities and minimum training conditions
@@ -10,16 +11,24 @@ Decree: 15, 16 (activities of lists II and III of annex I by professional experi
 dentists), 35 (veterinary), 36 (acquired rights of veterinarians), 37 (midwife), 38 (recognition of midwife titles).
 
 ## Modelling choices and readings
-* Durations are in whole years or whole months; hours are whole hours; dates are `Law.Date`. "Anos consecutivos" is
-  an input already measured as consecutive years of exercise.
+* Durations are in whole years or whole months; hours are whole hours; dates are `Law.Date`.
+* "Pelo menos, três anos consecutivos no decurso dos últimos cinco" (arts. 19, 24, 30, 34, and the
+  same with other numbers in arts. 19 n.º 6, 24 n.º 5 and 36) is `Practice.consecutiveWithin`, on
+  the dates of one uninterrupted period of practice and of the certificate.
+* Art. 17 n.º 6: a new pharmacy is one open for less than three years at the date of the assessment;
+  "a contar da data de entrada em vigor" has two readings (`LeituraFarmacia`). The
+  exception exists only for pharmacies without territorial restrictions, an input of
+  `mustRecognisePharmacist`.
+* Art. 17 n.ºs 4 and 5: arts. 27, 19 and 40 are other ways to be recognised, not conditions.
 * Facts that depend on a foreign authority or on judgment (a certificate exists, the programme of annex II is
   covered, "equivalência", "a título principal") are `Bool` inputs. Dates and points of annex II or annex III that the
   decree text refers to but that are not in these articles (reference dates per Member State, entry into force of the
   law for art. 17 n.º 6 and 7) are parameters.
 * Art. 15 and 16 n.º 2 (via art. 14 n.º 2): the exercise of the activity must not have ceased more than 10 years before
   the complete file is presented. It applies to the alíneas named in n.º 2 only (15: a and d; 16: a and c).
-  Art. 16 "formação prévia" has no length: any positive number of years of training counts.
-* Art. 25 n.º 2: the two alíneas split on the issue date of the title around 1 January 2006 (see findings).
+  Art. 16 "formação prévia" has no length: any positive number of months of training counts.
+* Art. 25 n.º 2: the two alíneas split on the issue date of the title around 1 January 2006; the
+  readings of that day are `Leitura25` (see findings).
 * Art. 25 n.º 3: the practical training of the cycle of art. 21 is credited, up to one year, to the three years of
   art. 25 n.º 2 b) only when the specific training was two years long on 1 January 2001.
 * Art. 28 n.º 3: "um terço" and "metade" are fractions of the 4600 hours (the "duração mínima").
@@ -48,6 +57,7 @@ annex II, partial exemption of art. 28 n.º 4 (a judgment), and the cross-refere
 namespace Law.Acts.Lei_9_2009.P002
 
 open Law
+open Law.Prazos (addMonths)
 
 /-! ## Art. 15 and 16: professional experience -/
 
@@ -59,8 +69,8 @@ structure Experience where
   employeeConsecYears : Nat
   /-- total years of work for an employer in the activity ("por conta de outrem") -/
   employeeTotalYears : Nat
-  /-- years of prior training for the activity -/
-  trainingYears : Nat
+  /-- months of prior training for the activity (art. 16 sets no minimum length) -/
+  trainingMonths : Nat
   /-- training attested by a certificate recognised by the State of origin or a professional body -/
   trainingCertified : Bool
   /-- years since the exercise ended, at the date of the complete file (0 if still exercising) -/
@@ -72,14 +82,15 @@ def recent (e : Experience) : Prop := e.yearsSinceCeased ≤ 10
 /-- Source: Lei 9/2009 [decreto] art. 15 n.º 1 (vigor 1900-01-01). Alíneas a) to f) of the ways to exercise an activity of list II, each with the condition of n.º 2 (a and d: not ceased over 10 years) or n.º 3 (b, c, e, f: certified training). -/
 def alinea15 (e : Experience) : Char → Prop
   | 'a' => 5 ≤ e.selfYears ∧ recent e
-  | 'b' => 3 ≤ e.selfYears ∧ 3 ≤ e.trainingYears ∧ e.trainingCertified = true
-  | 'c' => 4 ≤ e.selfYears ∧ 2 ≤ e.trainingYears ∧ e.trainingCertified = true
+  | 'b' => 3 ≤ e.selfYears ∧ 36 ≤ e.trainingMonths ∧ e.trainingCertified = true
+  | 'c' => 4 ≤ e.selfYears ∧ 24 ≤ e.trainingMonths ∧ e.trainingCertified = true
   | 'd' => 3 ≤ e.selfYears ∧ 5 ≤ e.employeeTotalYears ∧ recent e
-  | 'e' => 5 ≤ e.employeeConsecYears ∧ 3 ≤ e.trainingYears ∧ e.trainingCertified = true
-  | 'f' => 6 ≤ e.employeeConsecYears ∧ 2 ≤ e.trainingYears ∧ e.trainingCertified = true
+  | 'e' => 5 ≤ e.employeeConsecYears ∧ 36 ≤ e.trainingMonths ∧ e.trainingCertified = true
+  | 'f' => 6 ≤ e.employeeConsecYears ∧ 24 ≤ e.trainingMonths ∧ e.trainingCertified = true
   | _ => False
 
-/-- Source: Lei 9/2009 [decreto] art. 15 n.º 2 (vigor 1900-01-01). The professional may exercise a list II activity iff one alínea holds (n.º 2 and 3 conditions are inside `alinea15`). -/
+/-- Source: Lei 9/2009 [decreto] art. 15 n.º 1 (vigor 1900-01-01). A list II activity may be
+exercised iff one alínea holds (the conditions of n.ºs 2 and 3 are inside `alinea15`). -/
 def allowed15 (e : Experience) : Prop :=
   alinea15 e 'a' ∨ alinea15 e 'b' ∨ alinea15 e 'c' ∨ alinea15 e 'd' ∨ alinea15 e 'e' ∨ alinea15 e 'f'
 
@@ -89,12 +100,13 @@ def needsCertificate15 (c : Char) : Bool := c == 'b' || c == 'c' || c == 'e' || 
 /-- Source: Lei 9/2009 [decreto] art. 16 n.º 1 (vigor 1900-01-01). Alíneas a) to d) for list III, with the conditions of n.º 2 (a and c: not ceased over 10 years) and n.º 3 (b and d: certified training; any positive training counts). -/
 def alinea16 (e : Experience) : Char → Prop
   | 'a' => 3 ≤ e.selfYears ∧ recent e
-  | 'b' => 2 ≤ e.selfYears ∧ 0 < e.trainingYears ∧ e.trainingCertified = true
+  | 'b' => 2 ≤ e.selfYears ∧ 0 < e.trainingMonths ∧ e.trainingCertified = true
   | 'c' => 2 ≤ e.selfYears ∧ 3 ≤ e.employeeTotalYears ∧ recent e
-  | 'd' => 3 ≤ e.employeeConsecYears ∧ 0 < e.trainingYears ∧ e.trainingCertified = true
+  | 'd' => 3 ≤ e.employeeConsecYears ∧ 0 < e.trainingMonths ∧ e.trainingCertified = true
   | _ => False
 
-/-- Source: Lei 9/2009 [decreto] art. 16 n.º 2 (vigor 1900-01-01). The professional may exercise a list III activity iff one alínea holds. -/
+/-- Source: Lei 9/2009 [decreto] art. 16 n.º 1 (vigor 1900-01-01). A list III activity may be
+exercised iff one alínea holds (the conditions of n.ºs 2 and 3 are inside `alinea16`). -/
 def allowed16 (e : Experience) : Prop :=
   alinea16 e 'a' ∨ alinea16 e 'b' ∨ alinea16 e 'c' ∨ alinea16 e 'd'
 
@@ -152,9 +164,11 @@ def recognisedAutomatically (t : Title) : Prop :=
     t.certificatesAttached = true ∧
     (t.profession = Profession.architect → t.architectReferenceYear ≤ t.trainingStartYear)
 
-/-- Source: Lei 9/2009 [decreto] art. 17 n.º 4 (vigor 2021-06-01). The authority recognises, for general practitioner activity in the SNS, a title of point 1.4 granted by another Member State meeting art. 25, without prejudice to art. 27. -/
-def recognisedGP (listed14 meetsArt25 prejudicedByArt27 : Bool) : Prop :=
-  listed14 = true ∧ meetsArt25 = true ∧ prejudicedByArt27 = false
+/-- Source: Lei 9/2009 [decreto] art. 17 n.º 4 (vigor 2021-06-01). General practitioner titles of
+point 1.4 granted by another Member State under art. 25. Art. 27 is reserved because it recognises
+the right of doctors without that title. -/
+def recognisedGP (listed14 meetsArt25 : Bool) : Prop :=
+  listed14 = true ∧ meetsArt25 = true
 
 /-- Source: Lei 9/2009 [decreto] art. 17 n.º 5 (vigor 2021-06-01). A midwife title of point 5.2 from another Member State is recognised if it meets art. 37 and the criteria of art. 38 (acquired rights of art. 19 and 40 aside). -/
 def recognisedMidwife (listed52 meetsArt37 meetsArt38 : Bool) : Prop :=
@@ -164,20 +178,52 @@ def recognisedMidwife (listed52 meetsArt37 meetsArt38 : Bool) : Prop :=
 structure Pharmacy where
   opened : Date
 
-/-- Source: Lei 9/2009 [decreto] art. 17 n.º 6 (vigor 2021-06-01). A pharmacy without territorial restrictions is "nova" if open for less than three years counted from the entry into force of the law (`entry`; read: opened before entry+3 years). -/
-def isNewPharmacy (entry : Date) (p : Pharmacy) : Prop :=
-  p.opened < ⟨entry.y + 3, entry.m, entry.d⟩
+/-- Readings of «farmácias abertas há menos de três anos, a contar da data de entrada em vigor da
+presente lei» (art. 17 n.º 6). -/
+inductive LeituraFarmacia
+  /-- the entry into force is only the date from which the rule applies -/
+  | regraDesdeALei
+  /-- only the pharmacies opened from the entry into force on can be new -/
+  | aberturaDesdeALei
+
+/-- Source: Lei 9/2009 [decreto] art. 17 n.º 6 (vigor 2021-06-01). New pharmacy: open for less than
+three years on the date of the assessment (`avaliacao`); `entry` is the entry into force. -/
+def isNewPharmacy (l : LeituraFarmacia) (entry avaliacao : Date) (p : Pharmacy) : Prop :=
+  avaliacao < addMonths p.opened 36 ∧
+    match l with
+    | .regraDesdeALei => entry ≤ avaliacao
+    | .aberturaDesdeALei => entry ≤ p.opened
 
 /-- Source: Lei 9/2009 [decreto] art. 17 n.º 7 (vigor 2021-06-01). The exception of n.º 6 does not apply to pharmacists recognised for other purposes who practised effectively and lawfully three consecutive years in Portugal from the entry into force. -/
 def exemptFromNoRecognition (recognisedOtherPurposes : Bool) (consecYearsInPortugal : Nat) : Prop :=
   recognisedOtherPurposes = true ∧ 3 ≤ consecYearsInPortugal
 
-/-- Source: Lei 9/2009 [decreto] art. 17 n.º 6 (vigor 2021-06-01). The authority is not obliged to recognise a point 6.2 title for the creation of a new pharmacy, unless the exemption of n.º 7 holds. -/
-def mustRecognisePharmacist (entry : Date) (p : Pharmacy) (recognisedOtherPurposes : Bool)
-    (consecYearsInPortugal : Nat) : Prop :=
-  ¬ isNewPharmacy entry p ∨ exemptFromNoRecognition recognisedOtherPurposes consecYearsInPortugal
+/-- Source: Lei 9/2009 [decreto] art. 17 n.º 6 (vigor 2021-06-01). «No caso de exploração de
+farmácias não sujeitas a restrições territoriais» (`semRestricoesTerritoriais`), the authority is
+not obliged to recognise a point 6.2 title for a new pharmacy, unless n.º 7 holds. With territorial
+restrictions the exception does not apply. -/
+def mustRecognisePharmacist (l : LeituraFarmacia) (entry avaliacao : Date) (p : Pharmacy)
+    (semRestricoesTerritoriais recognisedOtherPurposes : Bool) (consecYearsInPortugal : Nat) :
+    Prop :=
+  semRestricoesTerritoriais = false ∨ ¬ isNewPharmacy l entry avaliacao p ∨
+    exemptFromNoRecognition recognisedOtherPurposes consecYearsInPortugal
 
-/-- Source: Lei 9/2009 [decreto] art. 17 n.º 9 (vigor 2021-06-01). Practice of the nine health professions depends on a title that proves the knowledge and skills of the training articles. -/
+/-- A pharmacy open for three years or more is new in neither reading. -/
+theorem farmacia_com_tres_anos_nao_e_nova (l : LeituraFarmacia) (entry avaliacao : Date)
+    (p : Pharmacy) (h : addMonths p.opened 36 ≤ avaliacao) :
+    ¬ isNewPharmacy l entry avaliacao p :=
+  fun hn => Nat.not_lt.mpr h hn.1
+
+/-- The readings differ for a pharmacy opened shortly before the entry into force. -/
+theorem leituras_farmacia_diferem :
+    isNewPharmacy .regraDesdeALei ⟨2009, 3, 5⟩ ⟨2010, 1, 1⟩ ⟨⟨2008, 1, 1⟩⟩ ∧
+    ¬ isNewPharmacy .aberturaDesdeALei ⟨2009, 3, 5⟩ ⟨2010, 1, 1⟩ ⟨⟨2008, 1, 1⟩⟩ := by
+  constructor
+  · exact ⟨by decide, by decide⟩
+  · exact fun h => absurd h.2 (by decide)
+
+/-- Source: Lei 9/2009 [decreto] art. 17 n.º 9 (vigor 2021-06-01). The practice of the six health
+professions listed there depends on a title that proves the knowledge of the training articles. -/
 def mayPractise (hasListedTitle provesKnowledge : Bool) : Prop :=
   hasListedTitle = true ∧ provesKnowledge = true
 
@@ -197,17 +243,53 @@ theorem architect_early_start_not_recognised (t : Title) (hp : t.profession = Pr
 
 /-! ## Art. 19: acquired rights -/
 
-/-- Source: Lei 9/2009 [decreto] art. 19 n.º 1 (vigor 2021-06-01). A title below the minimum is sufficient if training began before the annex II reference date and a certificate shows effective lawful practice for at least 3 consecutive years within the last 5 before the certificate. -/
-def acquiredRight19 (trainingStart referenceDate : Date) (consecYears withinLastYears : Nat) (certificate : Bool) : Prop :=
-  trainingStart < referenceDate ∧ certificate = true ∧ 3 ≤ consecYears ∧ consecYears ≤ withinLastYears ∧ withinLastYears ≤ 5
+/-- One uninterrupted period of effective and lawful practice, with its certificate. -/
+structure Practice where
+  start : Date
+  /-- the day after the last day of practice, so that a practice from 2010-01-01 to 2012-12-31 has
+  three years; the date of issue of the certificate if the practice still goes on -/
+  stop : Date
+  /-- date of issue of the certificate -/
+  issued : Date
+
+/-- «pelo menos, `years` anos consecutivos no decurso dos últimos `window`» before the certificate.
+The last `years` years of the period fall inside the window iff the practice stopped at most
+`window - years` years before the certificate. A longer period also counts. -/
+def Practice.consecutiveWithin (p : Practice) (years window : Nat) : Prop :=
+  addMonths p.start (12 * years) ≤ p.stop ∧ p.stop ≤ p.issued ∧
+    p.issued ≤ addMonths p.stop (12 * (window - years))
+
+instance (p : Practice) (years window : Nat) : Decidable (p.consecutiveWithin years window) :=
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+/-- Ten years in a row up to the certificate meet «pelo menos, três anos»; three years that ended
+three years before it do not. -/
+theorem dez_anos_seguidos_cumprem :
+    Practice.consecutiveWithin ⟨⟨2010, 1, 1⟩, ⟨2020, 1, 1⟩, ⟨2020, 1, 1⟩⟩ 3 5 ∧
+    ¬ Practice.consecutiveWithin ⟨⟨2010, 1, 1⟩, ⟨2013, 1, 1⟩, ⟨2016, 1, 1⟩⟩ 3 5 := by decide
+
+/-- Source: Lei 9/2009 [decreto] art. 19 n.º 1 (vigor 2021-06-01). A title below the minimum is
+sufficient if the training began before the reference date of annex II and a certificate shows three
+consecutive years of practice within the last five. -/
+def acquiredRight19 (trainingStart referenceDate : Date) (p : Practice) (certificate : Bool) :
+    Prop :=
+  trainingStart < referenceDate ∧ certificate = true ∧ p.consecutiveWithin 3 5
 
 /-- Source: Lei 9/2009 [decreto] art. 19 n.º 2 (vigor 2021-06-01). Former German Democratic Republic titles: training begun before 3 October 1990 (basic doctors, nurses, dentists, midwives, pharmacists, vets) or 3 April 1992 (specialist doctors). -/
 def gdrCutoff (specialistDoctor : Bool) : Date :=
   if specialistDoctor then ⟨1992, 4, 3⟩ else ⟨1990, 10, 3⟩
 
-/-- Source: Lei 9/2009 [decreto] art. 19 n.º 2 (vigor 2021-06-01). A GDR title qualifies if training started before the cutoff of alínea a) or b). -/
-def gdrQualifies (specialistDoctor : Bool) (trainingStart : Date) : Prop :=
-  trainingStart < gdrCutoff specialistDoctor
+/-- Source: Lei 9/2009 [decreto] art. 19 n.º 2 (vigor 2021-06-01). «O disposto no número anterior é
+aplicável»: a GDR title needs the certificate of n.º 1; only the reference date changes. -/
+def gdrQualifies (specialistDoctor : Bool) (trainingStart : Date) (p : Practice)
+    (certificate : Bool) : Prop :=
+  acquiredRight19 trainingStart (gdrCutoff specialistDoctor) p certificate
+
+/-- The professions of art. 19 n.ºs 3 to 5: those of art. 17 n.º 1 and the midwife. -/
+inductive Profession19
+  | art17 (p : Profession)
+  | midwife
+  deriving DecidableEq
 
 /-- Origin of a title under art. 19 n.º 3 to 5 (Czechoslovakia, Soviet Union, Yugoslavia). -/
 inductive FormerState
@@ -225,31 +307,44 @@ def formerStateCutoff : FormerState → Option Date
   | .slovenia => some ⟨1991, 6, 25⟩
   | .croatia => some ⟨1991, 10, 8⟩
 
-/-- Source: Lei 9/2009 [decreto] art. 19 n.º 3 (vigor 2021-06-01). Titles of the former Czechoslovakia, or training begun before 1 January 1993 in Czechia or Slovakia, are recognised if the authority of a successor State certifies the same legal value (and, for architects, the annex III titles). -/
-def recognised19n3 (origin : FormerState) (trainingStart : Date) (sameLegalValueCertified : Bool) : Prop :=
-  sameLegalValueCertified = true ∧
+/-- Source: Lei 9/2009 [decreto] art. 19 n.º 6 (vigor 2021-06-01). The attestation that goes with
+the certification of n.ºs 3 to 5: three consecutive years of practice in the certifying State within
+the last five, or five within the last seven for a veterinary title granted by Estonia. -/
+def attestation19n6 (estonianVet : Bool) (p : Practice) : Prop :=
+  if estonianVet then p.consecutiveWithin 5 7 else p.consecutiveWithin 3 5
+
+/-- Source: Lei 9/2009 [decreto] art. 19 n.º 3 (vigor 2021-06-01). Titles of the former
+Czechoslovakia, or training begun before 1 January 1993 in Czechia or Slovakia, with the certified
+legal value and the attestation of n.º 6. Dentists are not in this list: they have art. 34 n.ºs 1
+to 3. -/
+def recognised19n3 (origin : FormerState) (prof : Profession19) (trainingStart : Date)
+    (sameLegalValueCertified : Bool) (p : Practice) : Prop :=
+  prof ≠ .art17 .dentist ∧ prof ≠ .art17 .specialistDentist ∧
+    sameLegalValueCertified = true ∧ attestation19n6 false p ∧
     (match formerStateCutoff origin with
      | none => origin = FormerState.czechoslovakia
      | some c => (origin = FormerState.czechOrSlovakTraining) ∧ trainingStart < c)
 
-/-- Source: Lei 9/2009 [decreto] art. 19 n.º 4 (vigor 2021-06-01). Titles of the former Soviet Union, or training begun in Estonia before 20 August 1991, Latvia before 21 August 1991, Lithuania before 11 March 1990, with certified same legal value. -/
-def recognised19n4 (origin : FormerState) (trainingStart : Date) (sameLegalValueCertified : Bool) : Prop :=
+/-- Source: Lei 9/2009 [decreto] art. 19 n.º 4 (vigor 2021-06-01). Titles of the former Soviet
+Union, or training begun in Estonia before 20 August 1991, Latvia before 21 August 1991 or Lithuania
+before 11 March 1990, with the certified legal value and the attestation of n.º 6. -/
+def recognised19n4 (origin : FormerState) (prof : Profession19) (trainingStart : Date)
+    (sameLegalValueCertified : Bool) (p : Practice) : Prop :=
   sameLegalValueCertified = true ∧
+    attestation19n6 (origin matches .estonia && prof == .art17 .vet) p ∧
     (origin = FormerState.sovietUnion ∨
       ((origin = FormerState.estonia ∨ origin = FormerState.latvia ∨ origin = FormerState.lithuania) ∧
         ∃ c, formerStateCutoff origin = some c ∧ trainingStart < c))
 
-/-- Source: Lei 9/2009 [decreto] art. 19 n.º 5 (vigor 2021-06-01). Titles of the former Yugoslavia, or training begun in Slovenia before 25 June 1991 and Croatia before 8 October 1991, with certified same legal value. -/
-def recognised19n5 (origin : FormerState) (trainingStart : Date) (sameLegalValueCertified : Bool) : Prop :=
-  sameLegalValueCertified = true ∧
+/-- Source: Lei 9/2009 [decreto] art. 19 n.º 5 (vigor 2021-06-01). Titles of the former Yugoslavia,
+or training begun in Slovenia before 25 June 1991 or Croatia before 8 October 1991, with the
+certified legal value and the attestation of n.º 6. -/
+def recognised19n5 (origin : FormerState) (trainingStart : Date) (sameLegalValueCertified : Bool)
+    (p : Practice) : Prop :=
+  sameLegalValueCertified = true ∧ attestation19n6 false p ∧
     (origin = FormerState.yugoslavia ∨
       ((origin = FormerState.slovenia ∨ origin = FormerState.croatia) ∧
         ∃ c, formerStateCutoff origin = some c ∧ trainingStart < c))
-
-/-- Source: Lei 9/2009 [decreto] art. 19 n.º 6 (vigor 2021-06-01). The attestation of n.º 3 to 5 must show practice of 3 consecutive years within the last 5 before the attestation, or 5 consecutive years within the last 7 for an Estonian veterinary title. -/
-def attestation19n6 (estonianVet : Bool) (consecYears withinLast : Nat) : Prop :=
-  if estonianVet then 5 ≤ consecYears ∧ consecYears ≤ withinLast ∧ withinLast ≤ 7
-  else 3 ≤ consecYears ∧ consecYears ≤ withinLast ∧ withinLast ≤ 5
 
 /-- Source: Lei 9/2009 [decreto] art. 19 n.º 7 (vigor 2021-06-01). A title whose name differs from annex II is recognised if accompanied by a certificate that the training conforms to the minimum articles and is considered equivalent by the issuing State. -/
 def recognised19n7 (certificateConform certificateEquivalent : Bool) : Prop :=
@@ -259,17 +354,30 @@ def recognised19n7 (certificateConform certificateEquivalent : Bool) : Prop :=
 def feldsherRecognisable (profession : Profession) : Prop :=
   profession ≠ Profession.doctorBasic ∧ profession ≠ Profession.doctorSpecialist ∧ profession ≠ Profession.generalNurse
 
-/-- The Estonian veterinary attestation is stricter than the general one: it needs 5 years, which would pass the
-general rule's 3 years but not conversely. -/
-theorem estonian_vet_stricter (c w : Nat) :
-    attestation19n6 true c w → c ≥ 3 ∧ c ≤ w := by
-  unfold attestation19n6
-  simp
-  omega
+/-- More years added to a date never give an earlier one. -/
+theorem addMonths_anos_mono (t : Date) {a b : Nat} (h : a ≤ b) :
+    addMonths t (12 * a) ≤ addMonths t (12 * b) := by
+  rcases Nat.eq_or_lt_of_le h with rfl | h
+  · exact Nat.le_refl _
+  · have dias (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+      unfold Date.daysInMonth
+      repeat' split
+      all_goals omega
+    show (addMonths t (12 * a)).key ≤ (addMonths t (12 * b)).key
+    have hm : (t.m - 1 + 12 * a) % 12 = (t.m - 1 + 12 * b) % 12 := by omega
+    have ha := dias (t.y + (t.m - 1 + 12 * a) / 12) ((t.m - 1 + 12 * a) % 12 + 1)
+    simp only [addMonths, Date.key]
+    omega
 
-/-- A 5-in-7 history does not satisfy the general 3-in-5 rule when the 5 years span 7. -/
-theorem estonian_history_not_general : attestation19n6 true 5 7 ∧ ¬ attestation19n6 false 5 7 := by
-  simp [attestation19n6]
+/-- The Estonian veterinary attestation is stricter than the general one: five consecutive years
+within the last seven always include three within the last five. -/
+theorem estonian_vet_stricter (p : Practice) : attestation19n6 true p → attestation19n6 false p :=
+  fun h => ⟨Nat.le_trans (addMonths_anos_mono p.start (by decide : 3 ≤ 5)) h.1, h.2⟩
+
+/-- The converse fails: three years up to the attestation meet only the general rule. -/
+theorem general_history_not_estonian :
+    ∃ p : Practice, attestation19n6 false p ∧ ¬ attestation19n6 true p :=
+  ⟨⟨⟨2010, 1, 1⟩, ⟨2013, 1, 1⟩, ⟨2013, 1, 1⟩⟩, by simp only [attestation19n6]; decide⟩
 
 /-! ## Art. 21: basic medical training -/
 
@@ -302,8 +410,9 @@ theorem meets21_needs_both : ¬ meets21 ⟨5, 5499, true, ⟨2000, 1, 1⟩⟩ �
 def mayRequireCertificate24n1 (partTimeUnder1975Rules : Bool) (trainingStart : Date) : Prop :=
   partTimeUnder1975Rules = true ∧ trainingStart ≤ ⟨1983, 12, 31⟩
 
-/-- Source: Lei 9/2009 [decreto] art. 24 n.º 1 (vigor 2021-06-01). The practice certificate itself: 3 consecutive years within the last 5 before issue. -/
-def practiceCertificate24n1 (consec within : Nat) : Prop := 3 ≤ consec ∧ consec ≤ within ∧ within ≤ 5
+/-- Source: Lei 9/2009 [decreto] art. 24 n.º 1 (vigor 2021-06-01). The practice certificate itself:
+three consecutive years within the last five before its issue. -/
+def practiceCertificate24n1 (p : Practice) : Prop := p.consecutiveWithin 3 5
 
 /-- Source: Lei 9/2009 [decreto] art. 24 n.º 2 (vigor 2021-06-01). A Spanish specialist title is recognised if the training ended before 1 January 1995 and the title comes with the Spanish certificate of having passed the exam under Real Decreto 1497/99. -/
 def recognised24n2 (trainingEnd : Date) (examCertificate : Bool) : Prop :=
@@ -316,15 +425,19 @@ def equalTreatment24n3 (issued stoppedIssuing : Date) (stateTookMeasures : Bool)
 /-- Source: Lei 9/2009 [decreto] art. 24 n.º 4 (vigor 2021-06-01). The revocation dates for n.º 3 are those of point 1.3 of annex II: they are the `stoppedIssuing` input of `equalTreatment24n3`. -/
 def revocationDateIsAnnexII (stoppedIssuing annexIIDate : Date) : Prop := stoppedIssuing = annexIIDate
 
-/-- Source: Lei 9/2009 [decreto] art. 24 n.º 5 (vigor 2021-06-01). An Italian specialist title is recognised when training began after 31 December 1983 and before 1 January 1991, with an Italian certificate of 7 consecutive years of practice within the 10 before the certificate. -/
-def recognised24n5 (trainingStart : Date) (consec within : Nat) (certificate : Bool) : Prop :=
+/-- Source: Lei 9/2009 [decreto] art. 24 n.º 5 (vigor 2021-06-01). An Italian specialist title is
+recognised when the training began after 31 December 1983 and before 1 January 1991, with an Italian
+certificate of seven consecutive years of practice within the ten before it. -/
+def recognised24n5 (trainingStart : Date) (p : Practice) (certificate : Bool) : Prop :=
   ⟨1983, 12, 31⟩ < trainingStart ∧ trainingStart < ⟨1991, 1, 1⟩ ∧ certificate = true ∧
-    7 ≤ consec ∧ consec ≤ within ∧ within ≤ 10
+    p.consecutiveWithin 7 10
 
-/-- The Italian window of n.º 5 starts exactly on 1 January 1984: whoever started on 31 December 1983 is outside it. -/
+/-- The Italian window of n.º 5 starts exactly on 1 January 1984. -/
 theorem italy_window_starts_1984 :
-    ¬ recognised24n5 ⟨1983, 12, 31⟩ 7 10 true ∧ recognised24n5 ⟨1984, 1, 1⟩ 7 10 true := by
-  unfold recognised24n5; decide
+    let p : Practice := ⟨⟨1995, 1, 1⟩, ⟨2002, 1, 1⟩, ⟨2005, 1, 1⟩⟩
+    ¬ recognised24n5 ⟨1983, 12, 31⟩ p true ∧ recognised24n5 ⟨1984, 1, 1⟩ p true := by
+  unfold recognised24n5
+  decide
 
 /-! ## Art. 25: specific training in general medicine -/
 
@@ -344,11 +457,22 @@ structure GPTraining where
   /-- the specific training lasted two years on 1 January 2001 -/
   twoYearsOn2001 : Bool
 
-/-- Source: Lei 9/2009 [decreto] art. 25 n.º 2 (vigor 1900-01-01). Minimum duration in months of the specific training by issue date: 24 months if issued before 1 January 2006 (alínea a), 36 months if after that date (alínea b). `none` for the day 1 January 2006, which neither alínea covers. -/
-def minMonths25 (issued : Date) : Option Nat :=
+/-- Readings of «emitidos após a data referida na alínea anterior» (art. 25 n.º 2 b)). -/
+inductive Leitura25
+  /-- strictly after: neither alínea covers a title issued on 1 January 2006 -/
+  | estritamenteApos
+  /-- the two alíneas divide all the titles: that day is the first one of b) -/
+  | desdeEsseDia
+
+/-- Source: Lei 9/2009 [decreto] art. 25 n.º 2 (vigor 1900-01-01). Minimum months of the specific
+training: 24 if the title was issued before 1 January 2006 (a), 36 if after that date (b). `none` is
+the day that no alínea covers. -/
+def minMonths25 (l : Leitura25) (issued : Date) : Option Nat :=
   if issued < ⟨2006, 1, 1⟩ then some 24
   else if ⟨2006, 1, 1⟩ < issued then some 36
-  else none
+  else match l with
+    | .estritamenteApos => none
+    | .desdeEsseDia => some 36
 
 /-- Source: Lei 9/2009 [decreto] art. 25 n.º 3 (vigor 1900-01-01). Months of the cycle's practical training credited to the three years of alínea b): at most 12, and only when the specific training was two years on 1 January 2001. -/
 def creditedMonths25 (g : GPTraining) : Nat :=
@@ -360,10 +484,12 @@ def admission25 (g : GPTraining) : Prop := 6 ≤ g.priorStudyYears
 /-- Source: Lei 9/2009 [decreto] art. 25 n.º 4 (vigor 1900-01-01). The specific training is full time under the competent bodies and mainly practical. -/
 def fullTime25 (g : GPTraining) : Prop := g.fullTime = true
 
-/-- Source: Lei 9/2009 [decreto] art. 25 n.º 2 (vigor 1900-01-01). The duration requirement, counting the credit of n.º 3, which only applies to titles issued after 1 January 2006. -/
-def durationOk25 (g : GPTraining) : Prop :=
-  match minMonths25 g.issued with
-  | none => False
+/-- Source: Lei 9/2009 [decreto] art. 25 n.º 2 (vigor 1900-01-01). The duration requirement, with
+the credit of n.º 3, which only counts for the three years of alínea b). Without a minimum, any
+duration will do. -/
+def durationOk25 (l : Leitura25) (g : GPTraining) : Prop :=
+  match minMonths25 l g.issued with
+  | none => True
   | some m =>
     if m = 36 then 36 ≤ g.specificMonths + creditedMonths25 g else m ≤ g.specificMonths
 
@@ -383,23 +509,23 @@ def replacedWithinBounds25 (replacedMonths required : Nat) : Prop := replacedMon
 
 /-- Finding that depends on the reading: if «após» is strictly after, a title issued on 1 January
 2006 has no minimum duration under n.º 2. No gap if that day is the first one of alínea b). -/
-theorem gap_on_2006_01_01 : minMonths25 ⟨2006, 1, 1⟩ = none := by decide
+theorem gap_on_2006_01_01 :
+    minMonths25 .estritamenteApos ⟨2006, 1, 1⟩ = none ∧
+    minMonths25 .desdeEsseDia ⟨2006, 1, 1⟩ = some 36 := by decide
 
-/-- Before 2006 the minimum is two years, after it three. -/
-theorem minMonths25_cases : minMonths25 ⟨2005, 12, 31⟩ = some 24 ∧ minMonths25 ⟨2006, 1, 2⟩ = some 36 := by decide
+/-- Before 2006 the minimum is two years, after it three, in both readings. -/
+theorem minMonths25_cases (l : Leitura25) :
+    minMonths25 l ⟨2005, 12, 31⟩ = some 24 ∧ minMonths25 l ⟨2006, 1, 2⟩ = some 36 := by
+  cases l <;> decide
 
-/-- The credit of n.º 3 never lets a training shorter than two years reach the three years: at most 12 months are credited,
-so the specific training must last at least 24 months. -/
-theorem credit_never_below_two_years (g : GPTraining) (h : g.issued = ⟨2007, 1, 1⟩)
-    (hd : durationOk25 g) : 24 ≤ g.specificMonths := by
-  unfold durationOk25 minMonths25 at hd
-  rw [h] at hd
+/-- Where the minimum is three years, the credit of n.º 3 never replaces more than one: the specific
+training must last at least 24 months. -/
+theorem credit_never_below_two_years (l : Leitura25) (g : GPTraining)
+    (h : minMonths25 l g.issued = some 36) (hd : durationOk25 l g) : 24 ≤ g.specificMonths := by
   have hc : creditedMonths25 g ≤ 12 := by
     unfold creditedMonths25
     split <;> omega
-  have h1 : ¬ ((⟨2007, 1, 1⟩ : Date) < ⟨2006, 1, 1⟩) := by decide
-  have h2 : (⟨2006, 1, 1⟩ : Date) < ⟨2007, 1, 1⟩ := by decide
-  simp [h1, h2] at hd
+  simp only [durationOk25, h, if_true] at hd
   omega
 
 /-! ## Art. 28 and 30: general-care nurse -/
@@ -430,7 +556,7 @@ leaving at least 766 hours free. -/
 theorem shares28_leave_room : ∃ c : NursingCourse, meets28 c ∧ c.theoryHours + c.clinicalHours + 766 ≤ c.hours := by
   exact ⟨⟨true, true, 3, 4600, 1534, 2300⟩, by simp [meets28, fullTimeProgramme28], by decide⟩
 
-/-- Theory and clinical minima together never exceed the total minimum, so the hours can all count. -/
+/-- The two minima together take at least 3834 of the 4600 hours. -/
 theorem shares28_fit (c : NursingCourse) (ht : 4600 ≤ 3 * c.theoryHours) (hc : 4600 ≤ 2 * c.clinicalHours) :
     3834 ≤ c.theoryHours + c.clinicalHours := by omega
 
@@ -451,17 +577,22 @@ def romanianCutoff : RomanianTitle → Date
   | .shortHigher => ⟨2003, 10, 1⟩
   | .longHigher => ⟨2003, 10, 1⟩
 
-/-- Source: Lei 9/2009 [decreto] art. 30 n.º 3 (vigor 2017-06-01). Romanian titles below the art. 28 minimum are sufficient with a certificate of effective, legal practice with full responsibility for 3 consecutive years within the last 5 before the certificate, if the training began before the cutoff of the title. -/
-def recognised30n3 (t : RomanianTitle) (trainingStart : Date) (certificate fullResponsibility : Bool)
-    (consec within : Nat) : Prop :=
+/-- Source: Lei 9/2009 [decreto] art. 30 n.º 3 (vigor 2017-06-01). Romanian titles below the art. 28
+minimum are sufficient if the training began before the cutoff of the title and a certificate shows
+three consecutive years of practice with full responsibility within the last five. -/
+def recognised30n3 (t : RomanianTitle) (trainingStart : Date)
+    (certificate fullResponsibility : Bool) (p : Practice) : Prop :=
   trainingStart < romanianCutoff t ∧ certificate = true ∧ fullResponsibility = true ∧
-    3 ≤ consec ∧ consec ≤ within ∧ within ≤ 5
+    p.consecutiveWithin 3 5
 
-/-- The post-secondary Romanian title has a later cutoff than the higher-education ones: training begun in 2005
-qualifies only for the post-secondary title. -/
+/-- The post-secondary Romanian title has a later cutoff than the higher-education ones: training
+begun in 2005 qualifies only for the post-secondary title. -/
 theorem romanian_cutoffs_differ :
-    recognised30n3 .postSecondary ⟨2005, 1, 1⟩ true true 3 5 ∧ ¬ recognised30n3 .shortHigher ⟨2005, 1, 1⟩ true true 3 5 := by
-  unfold recognised30n3 romanianCutoff; decide
+    let p : Practice := ⟨⟨2010, 1, 1⟩, ⟨2013, 1, 1⟩, ⟨2013, 1, 1⟩⟩
+    recognised30n3 .postSecondary ⟨2005, 1, 1⟩ true true p ∧
+    ¬ recognised30n3 .shortHigher ⟨2005, 1, 1⟩ true true p := by
+  unfold recognised30n3 romanianCutoff
+  decide
 
 /-! ## Art. 31 and 32: dentists -/
 
@@ -500,9 +631,8 @@ theorem dental_hours_cliff :
 
 /-- Certificate conditions for doctors' titles used as dental titles. -/
 structure Cert34 where
-  /-- effective, lawful, principal practice as dentist, consecutive years within the last 5 -/
-  consecYears : Nat
-  within : Nat
+  /-- effective, lawful, principal practice as dentist, and the date of the certificate -/
+  practice : Practice
   /-- authorised on the same conditions as holders of the point 3.2 title -/
   sameConditions : Bool
   /-- studies of at least three years proven equivalent to art. 31 (n.º 2) -/
@@ -511,18 +641,18 @@ structure Cert34 where
 /-- Source: Lei 9/2009 [decreto] art. 34 n.º 1 (vigor 2017-06-01). Doctors' titles from Italy, Spain, Austria, Czechia, Slovakia and Romania are recognised for dentist activity if training began by the annex reference date and the certificate shows 3 consecutive years of dentist practice in the last 5 (a), waived by n.º 2 for 3 years of equivalent studies, and authorisation on the same conditions (b). -/
 def recognised34n1 (trainingStart referenceDate : Date) (c : Cert34) : Prop :=
   trainingStart ≤ referenceDate ∧ c.sameConditions = true ∧
-    ((3 ≤ c.consecYears ∧ c.consecYears ≤ c.within ∧ c.within ≤ 5) ∨ c.studiesEquivalent3Years = true)
+    (c.practice.consecutiveWithin 3 5 ∨ c.studiesEquivalent3Years = true)
 
 /-- Source: Lei 9/2009 [decreto] art. 34 n.º 3 (vigor 2017-06-01). Czech and Slovak titles of the former Czechoslovakia are recognised like those of Czechia and Slovakia, under the same conditions. -/
 def recognised34n3 (formerCzechoslovakTitle : Bool) (conditionsOfN1 : Prop) : Prop :=
-  formerCzechoslovakTitle = true → conditionsOfN1
+  formerCzechoslovakTitle = true ∧ conditionsOfN1
 
 /-- Source: Lei 9/2009 [decreto] art. 34 n.º 4 (vigor 2017-06-01). Italian doctors' titles for those who began university medical training after 28 January 1980 and until 31 December 1984 are recognised if the certificate shows: passed the specific aptitude test (a), 3 consecutive years of principal dentist practice in the last 5 (b), authorised on the same conditions (c). Per n.º 5 the aptitude test is waived for three years of studies equivalent to art. 31, and per n.º 6 that waiver also covers those who began after 31 December 1984 if the three years of studies began before 31 December 1994. -/
 def recognised34n4 (trainingStart : Date) (aptitudeTest : Bool) (c : Cert34) (threeYearStudiesStart : Date) : Prop :=
   let inWindow := ⟨1980, 1, 28⟩ < trainingStart ∧ trainingStart ≤ ⟨1984, 12, 31⟩
   let lateWindow := ⟨1984, 12, 31⟩ < trainingStart ∧ threeYearStudiesStart < ⟨1994, 12, 31⟩
   c.sameConditions = true ∧
-    (3 ≤ c.consecYears ∧ c.consecYears ≤ c.within ∧ c.within ≤ 5) ∧
+    c.practice.consecutiveWithin 3 5 ∧
     ((inWindow ∧ (aptitudeTest = true ∨ c.studiesEquivalent3Years = true)) ∨
       (lateWindow ∧ c.studiesEquivalent3Years = true))
 
@@ -532,7 +662,7 @@ def recognisedUnderArt17 (trainingStart : Date) : Prop := trainingStart ≤ ⟨2
 /-- Source: Lei 9/2009 [decreto] art. 34 n.º 8 (vigor 2017-06-01). Spanish doctors' titles for those who began medical studies between 1 January 1986 and 31 December 1997 are recognised if the certificate shows at least three years of studies equivalent to art. 31 (a), principal practice of the art. 33 activities for 3 consecutive years in the last 5 (b), and authorisation on the same conditions (c). -/
 def recognised34n8 (trainingStart : Date) (threeYearStudies : Bool) (c : Cert34) : Prop :=
   ⟨1986, 1, 1⟩ ≤ trainingStart ∧ trainingStart ≤ ⟨1997, 12, 31⟩ ∧ threeYearStudies = true ∧
-    (3 ≤ c.consecYears ∧ c.consecYears ≤ c.within ∧ c.within ≤ 5) ∧ c.sameConditions = true
+    c.practice.consecutiveWithin 3 5 ∧ c.sameConditions = true
 
 /-- The Italian windows of n.º 4 and n.º 6 meet at 31 December 1984 without gap or overlap in the start of the medical
 training: a start on 31 December 1984 is in the first window, 1 January 1985 in the second. -/
@@ -542,8 +672,11 @@ theorem italy_windows_adjacent :
 
 /-- Whoever started on 28 January 1980 is outside the Italian window of n.º 4 (it is "após"). -/
 theorem italy_start_on_boundary_excluded :
-    ¬ recognised34n4 ⟨1980, 1, 28⟩ true ⟨0, 3, true, false⟩ ⟨2000, 1, 1⟩ := by
-  unfold recognised34n4; decide
+    let c : Cert34 := ⟨⟨⟨1995, 1, 1⟩, ⟨1998, 1, 1⟩, ⟨1998, 1, 1⟩⟩, true, false⟩
+    ¬ recognised34n4 ⟨1980, 1, 28⟩ true c ⟨2000, 1, 1⟩ ∧
+    recognised34n4 ⟨1980, 1, 29⟩ true c ⟨2000, 1, 1⟩ := by
+  unfold recognised34n4
+  decide
 
 /-! ## Art. 35 and 36: veterinarians -/
 
@@ -554,14 +687,11 @@ def meets35 (years : Nat) (fullTime coversProgramme : Bool) : Prop :=
 /-- Source: Lei 9/2009 [decreto] art. 35 n.º 3 (vigor 2017-06-01). Admission needs a diploma or certificate giving access to university studies or higher institutes of equivalent level. -/
 def admission35 (admittedWithUniversityAccess : Bool) : Prop := admittedWithUniversityAccess = true
 
-/-- Source: Lei 9/2009 [decreto] art. 36 n.º 1 (vigor 1900-01-01). Estonian veterinary titles issued before 1 May 2004, or for training begun there before that date, are recognised with a certificate of effective and lawful practice for 5 consecutive years within the 7 before the certificate. -/
-def recognised36 (issuedOrBegun : Date) (certificate : Bool) (consec within : Nat) : Prop :=
-  issuedOrBegun < ⟨2004, 5, 1⟩ ∧ certificate = true ∧ 5 ≤ consec ∧ consec ≤ within ∧ within ≤ 7
-
-/-- Art. 36 is the same test as art. 19 n.º 6 for Estonian veterinarians. -/
-theorem art36_matches_art19n6 (consec within : Nat) :
-    (5 ≤ consec ∧ consec ≤ within ∧ within ≤ 7) ↔ attestation19n6 true consec within := by
-  simp [attestation19n6]
+/-- Source: Lei 9/2009 [decreto] art. 36 (vigor 1900-01-01). Estonian veterinary titles granted
+before 1 May 2004, or for training begun there before that date, are recognised with a certificate
+of five consecutive years of practice there within the seven before it. -/
+def recognised36 (issuedOrBegun : Date) (certificate : Bool) (p : Practice) : Prop :=
+  issuedOrBegun < ⟨2004, 5, 1⟩ ∧ certificate = true ∧ p.consecutiveWithin 5 7
 
 /-! ## Art. 37 and 38: midwives -/
 
@@ -595,18 +725,18 @@ structure MidwifeTitle where
   practiceCertificate : Bool
 
 /-- How n.º 2 identifies the alíneas needing the practice certificate. -/
-inductive CertReading | literal | intended
+inductive LeituraCertificado | literal | intended
   deriving DecidableEq
 
 /-- Source: Lei 9/2009 [decreto] art. 38 n.º 2 (vigor 2017-06-01). Literal text: the certificate is "referido nas alíneas b) e d)". Intended (from alínea c) "certificada nos termos do número seguinte"): the certificate belongs to alínea c). -/
-def certRequired (r : CertReading) : Char → Bool
+def certRequired (r : LeituraCertificado) : Char → Bool
   | 'b' => r == .literal
   | 'c' => r == .intended
   | 'd' => r == .literal
   | _ => false
 
 /-- Source: Lei 9/2009 [decreto] art. 38 n.º 1 (vigor 2017-06-01). Criteria for automatic recognition of point 5.2 titles: (a) three years full time, 4600 hours, at least one third clinical; (b) two years, 3600 hours, holding a nurse title; (c) 18 months, 3000 hours, holding a nurse title, followed by one year of certified practice (d is revoked). The n.º 2 certificate is demanded for the alíneas selected by the reading. -/
-def alinea38 (r : CertReading) (t : MidwifeTitle) : Char → Prop
+def alinea38 (r : LeituraCertificado) (t : MidwifeTitle) : Char → Prop
   | 'a' => 36 ≤ t.fullTimeMonths ∧ 4600 ≤ t.hours ∧ 4600 ≤ 3 * t.clinicalHours
   | 'b' => 24 ≤ t.fullTimeMonths ∧ 3600 ≤ t.hours ∧ t.holdsNurseTitle = true ∧
       (certRequired r 'b' = true → t.practiceCertificate = true)
@@ -615,7 +745,7 @@ def alinea38 (r : CertReading) (t : MidwifeTitle) : Char → Prop
   | _ => False
 
 /-- Source: Lei 9/2009 [decreto] art. 38 n.º 1 (vigor 2017-06-01). A title is recognised iff alínea a), b) or c) holds (d revoked). -/
-def recognised38 (r : CertReading) (t : MidwifeTitle) : Prop :=
+def recognised38 (r : LeituraCertificado) (t : MidwifeTitle) : Prop :=
   alinea38 r t 'a' ∨ alinea38 r t 'b' ∨ alinea38 r t 'c'
 
 /-- N.º 2 does not cite the alínea of the year of practice: with the letters as written, a title
