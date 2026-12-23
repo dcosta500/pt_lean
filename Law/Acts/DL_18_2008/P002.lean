@@ -42,7 +42,10 @@ import Law.Processo.Administrativo
 * Art. 122 n.º 1: "salvo no caso previsto no n.º 4 do artigo 67.º" is read as an exception to the ranking only; the three-day
   period for the report stays.
 * Art. 96 n.º 7 is applied only to contracts reduced to writing, because n.º 1 is.
-* Arts. 104 n.º 3 a) and 120 n.º 1 "antecedência mínima": the event may take place on the last of the 5 or 3 days.
+* Arts. 104 n.º 3 a) and 120 n.º 1, «antecedência mínima»: the days are counted back from the act.
+  There are at least 5 or 3 working days from the day of the notice, which counts, to the eve of
+  the signature or of the session. The 3 days of art. 104 n.º 3 b) are the period given to sign,
+  and not a notice.
 
 ## Findings
 * Art. 78 n.º 2 (`anuncio_78_n2_letra_morta`): it lists the ajustes diretos of arts. 24 n.º 1 b), 25 n.º 1 b) and 26 n.º 1 b), but
@@ -956,10 +959,21 @@ inductive ComunicacaoOutorga
   | eletronica (prazo : Nat)
   deriving DecidableEq, Repr
 
-/-- Source: DL 18/2008 [anexo] art. 104 n.º 3 (vigor 2021-06-20). Whether the communication respects the minimum of five or three days. -/
+/-- Whether the communication respects the minimum: in person, five working days counted back from
+the signature; by electronic means, a period of three days to sign.
+
+Source: DL 18/2008 [anexo] arts. 104 n.º 3 (vigor 2021-06-20) and 470 n.º 1; DL 4/2015 [anexo]
+art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def ComunicacaoOutorga.regular : ComunicacaoOutorga → Bool
-  | .presencial c o => decide (addUtil c 5 ≤ o)
+  | .presencial c o => decide (addUtil (c - 1) 5 < o)
   | .eletronica p => decide (3 ≤ p)
+
+/-- For a signature on Friday 20 March 2026, a communication on Sunday the 15th is too late and one
+on Friday the 13th is in time. -/
+example :
+    let comunicada := fun dia : Date =>
+      (ComunicacaoOutorga.presencial dia.toDays (Date.toDays ⟨2026, 3, 20⟩)).regular
+    comunicada ⟨2026, 3, 15⟩ = false ∧ comunicada ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 18/2008 [anexo] art. 104 n.º 4 (vigor 2021-06-20). If the procedure followed an urgency criterion, or there is compelling unforeseeable urgency, and the contract must start at once, performance may start before the written contract, which must be signed within 30 days of that start. -/
 def outorgaPosteriorRegular (criterioDeUrgencia urgenciaImperiosaImprevisivel necessariaExecucaoImediata : Bool)
@@ -1063,9 +1077,20 @@ theorem art116_ganho (p d : Nat) (hp : 1 ≤ p) (hp6 : p < 6) :
   simp [esclarecimentoTempestivo, hp6]
   omega
 
-/-- Source: DL 18/2008 [anexo] art. 120 n.ºs 1 and 2 (vigor 1900-01-01). The notice of the first negotiation session is regular if it gives date, time and place at least three days ahead, and the format. -/
+/-- The notice of the first negotiation session is regular if it gives date, time and place at least
+three working days ahead, counted back from the session, and the format.
+
+Source: DL 18/2008 [anexo] arts. 120 n.ºs 1 and 2 (vigor 1900-01-01) and 470 n.º 1; DL 4/2015
+[anexo] art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def convocatoriaRegular (notificacao sessao : Nat) (indicaDataHoraLocal indicaFormato : Bool) : Bool :=
-  decide (addUtil notificacao 3 ≤ sessao) && indicaDataHoraLocal && indicaFormato
+  decide (addUtil (notificacao - 1) 3 < sessao) && indicaDataHoraLocal && indicaFormato
+
+/-- For a session on Wednesday 18 March 2026, a notice on Sunday the 15th is too late and one on
+Friday the 13th is in time. -/
+example :
+    let notificada := fun dia : Date =>
+      convocatoriaRegular dia.toDays (Date.toDays ⟨2026, 3, 18⟩) true true
+    notificada ⟨2026, 3, 15⟩ = false ∧ notificada ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 18/2008 [anexo] art. 120 n.ºs 2, 3 and 4 (vigor 1900-01-01). Conduct of the sessions: a change of format is announced beforehand; the minutes are signed by those present, or record the refusal to sign; all bidders have the same opportunities. -/
 def sessaoRegular (mudouFormato informouPreviamente ataAssinadaPorTodos recusaMencionada oportunidadesIguais : Bool) : Bool :=
