@@ -43,12 +43,17 @@ diligence), 253 (restrictions on internees), 254 (therapeutic and rehabilitation
   reading (at most 4 months in all) and a repeated-extension reading (no overall cap);
   `restriction_readings_differ` shows they part at a total of 6 months. Not a finding: either reading
   keeps every term within 2 months and under medical guidance.
-* Art. 254 n.º 1: "completado no prazo de 60 dias" names no starting event; the start day is a parameter.
+* Art. 254 n.º 1: "completado no prazo de 60 dias" names no starting event; the start day is a
+  parameter. Whatever it is, the plan is for somebody already interned, so it is not completed
+  before that day.
 * Art. 254-A: the requirements of CEPMPL art. 14 n.ºs 2–4 are restated locally (Lei 115/2009 art. 14,
   read from the DB). N.º 2 (≤ 1 year: mandatory placement) and n.º 3 (> 1 year: one sixth served) are
   combined as the sentence/time condition for interior placement.
 * Art. 261 n.º 2: the 30 days run from the Regulation's entry into force (a parameter); the rule is spent
-  in practice, but the duty of homologation (n.º 3) and the DG approval of n.º 1 remain.
+  in practice, but the duty of homologation (n.º 3) and the DG approval of n.º 1 remain. Two
+  readings of «No prazo de 30 dias após a entrada em vigor»: the despacho is issued after the entry
+  into force, because the duty only exists from then on (`timetablesOK`); or the period only sets
+  the end, and a despacho issued before also complies.
 
 ## Findings
 None.
@@ -337,11 +342,12 @@ def planDeadlineDays : Nat := 60
 
 /-- Source: DL 51/2011 [anexo] art. 254 n.ºs 1–2 (vigor 2019-11-20), with art. 257. The plan is
 completed within 60 days of the (unstated) start day, counted under the CPA, approved by the
-director after hearing the technical council, then sent to the TEP. -/
+director after hearing the technical council, then sent to the TEP. The start day is the first on
+which the plan can be completed. -/
 def planOK (C : Cal) (startDay completedDay : Nat)
     (councilHeard directorApproved sentToTep : Bool) : Prop :=
-  completedDay ≤ cpaEnd C false startDay planDeadlineDays ∧ councilHeard = true ∧
-  directorApproved = true ∧ sentToTep = true
+  startDay ≤ completedDay ∧ completedDay ≤ cpaEnd C false startDay planDeadlineDays ∧
+  councilHeard = true ∧ directorApproved = true ∧ sentToTep = true
 
 /-- Source: DL 51/2011 [anexo] art. 254 n.º 3 (vigor 2019-11-20). A copy is handed to the internee only
 after TEP homologation (and where possible). -/
@@ -400,11 +406,13 @@ def timetableDespachoDays : Nat := 30
 
 /-- Source: DL 51/2011 [anexo] art. 261 n.ºs 1–3, with art. 257 (vigor 1900-01-01). Accommodation
 opening hours and silence period approved by the director-geral on the directors' proposal; the
-director's despacho on meals, open air, visits, telephones and activities issued within 30 days of
-entry into force, counted under the CPA, and homologated by the director-geral. -/
+director's despacho issued in the 30 days after the entry into force, under the CPA, and
+homologated by the director-geral.
+
+Other reading: a despacho from before the entry into force also complies (see the header). -/
 def timetablesOK (C : Cal) (dgApprovedOnProposal : Bool) (entryDay despachoDay : Nat)
     (homologatedByDG : Bool) : Prop :=
-  dgApprovedOnProposal = true ∧
+  dgApprovedOnProposal = true ∧ entryDay ≤ despachoDay ∧
   despachoDay ≤ cpaEnd C false entryDay timetableDespachoDays ∧ homologatedByDG = true
 
 end Law.Acts.DL_51_2011.P014

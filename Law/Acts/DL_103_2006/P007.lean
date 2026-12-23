@@ -372,18 +372,23 @@ def inicioPrazos (liquidacao : Date) : SituacaoPreparo → Date
 /-! ## Art. 29 — impugnation -/
 
 /-- Source: DL 103/2006 [anexo] art. 29 n.º 3, with art. 26 (vigor 1900-01-01). Judicial impugnation
-is timely within 90 days, counted under the CPA from the event of art. 26 n.ºs 2 to 4. -/
+is timely within 90 days, counted under the CPA from the event of art. 26 n.ºs 2 to 4.
+
+There is nothing to challenge before the liquidation. In the cases of n.ºs 3 and 4 the period starts
+later, with the notification, but the act already exists and the text does not prevent a challenge
+before it. -/
 def impugnacaoTempestiva (C : Cal) (liquidacao : Date) (preparo : SituacaoPreparo)
     (apresentacao : Date) : Bool :=
-  apresentacao.toDays ≤ cpaEnd C false (inicioPrazos liquidacao preparo).toDays 90
+  decide (liquidacao.toDays ≤ apresentacao.toDays) &&
+    decide (apresentacao.toDays ≤ cpaEnd C false (inicioPrazos liquidacao preparo).toDays 90)
 
 /-- The 90 days are never fewer than 124 calendar days, whatever the holidays. -/
 theorem impugnacao_124_dias (C : Cal) (liquidacao : Date) (preparo : SituacaoPreparo)
-    (apresentacao : Date)
+    (apresentacao : Date) (h0 : liquidacao.toDays ≤ apresentacao.toDays)
     (h : apresentacao.toDays ≤ (inicioPrazos liquidacao preparo).toDays + 124) :
     impugnacaoTempestiva C liquidacao preparo apresentacao = true := by
   have := Law.Prazos.cpa_weekend_floor C (inicioPrazos liquidacao preparo).toDays 90 (by decide)
-  simp only [impugnacaoTempestiva, decide_eq_true_eq]
+  simp only [impugnacaoTempestiva, Bool.and_eq_true, decide_eq_true_eq]
   omega
 
 /-! ## Art. 30 — non-payment -/

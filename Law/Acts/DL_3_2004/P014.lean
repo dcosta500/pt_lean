@@ -33,8 +33,9 @@ by end of Q1, certified accounts by end of 1st semester), 88 (grounds for cassa�
   CPA would also suspend them on weekends and holidays, but it does not say how in a period of
   months; `addMonths` gives the earliest end, and the transfer is applied to it.
 * Without the transfer, because no act is done before a service at the end of the period:
-  - the 30 days of notice of art. 82 n.º 2, which are working days; the prices can be applied from
-    the 30th on, even if the service is closed on that day;
+  - the 30 days of notice of art. 82 n.º 2, which are working days counted back from the day on
+    which the prices are first applied: the day of the communication may be one of them, and the
+    day of application is not (`priceNoticeOk`);
   - the two and three years of art. 83, after which a credit is prescribed; they include weekends
     and holidays (CPA art. 72 n.º 2), and the credit is prescribed even if they end on one.
 * The 90 days of default of art. 81 n.º 1 and the months of art. 88 are how long a situation lasts,
@@ -104,10 +105,15 @@ def addMonths (t : Date) (k : Nat) : Date :=
   let m := m0 % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- Source: DL 3/2004 [corpo] art. 22 n.º 1 (vigor 1900-01-01). `b` is within a period of `k` days
-counted from `a` under the CPA. -/
-def withinDays (C : Cal) (a b : Date) (k : Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 22 n.º 1 (vigor 1900-01-01). `b` is not later than the end of a
+period of `k` days counted from `a` under the CPA. -/
+def notAfterDays (C : Cal) (a b : Date) (k : Nat) : Bool :=
   decide (b.toDays ≤ cpaEnd C false a.toDays k)
+
+/-- Source: DL 3/2004 [corpo] art. 22 n.º 1 (vigor 1900-01-01). `b` is within a period of `k` days
+counted from `a` under the CPA, and not before `a`. -/
+def withinDays (C : Cal) (a b : Date) (k : Nat) : Bool :=
+  decide (a.toDays ≤ b.toDays) && notAfterDays C a b k
 
 /-- Source: DL 3/2004 [corpo] art. 22 n.º 1 (vigor 1900-01-01), with DL 442/1991 [anexo] art. 72 n.º
 1 c). Day number on which a period whose nominal end is `fim` ends: the next working day if the
@@ -141,15 +147,18 @@ def intentTimely (C : Cal) (notified manifested : Date) : Bool :=
 
 /-- Source: DL 3/2004 [corpo] art. 78 n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). Having
 manifested intent, the licensee has two months (read: from the manifestation) to present the
-expansion project. -/
+expansion project. A project handed in earlier already manifests the intent, so `manifested` is
+then the day of the project. -/
 def projectTimely (C : Cal) (manifested presented : Date) : Bool :=
-  decide (presented.toDays ≤ fimTransferido C (addMonths manifested 2))
+  decide (manifested.toDays ≤ presented.toDays) &&
+    decide (presented.toDays ≤ fimTransferido C (addMonths manifested 2))
 
 /-- Source: DL 3/2004 [corpo] art. 78 n.º 5, with art. 22 n.º 1 (vigor 1900-01-01). The coordinating
 entity has two months from the presentation to appraise the project and make its proposal to the
 licensing entity. -/
 def appraisalTimely (C : Cal) (presented proposed : Date) : Bool :=
-  decide (proposed.toDays ≤ fimTransferido C (addMonths presented 2))
+  decide (presented.toDays ≤ proposed.toDays) &&
+    decide (proposed.toDays ≤ fimTransferido C (addMonths presented 2))
 
 /-- Inputs of the art. 78 n.ºs 2–5 procedure. -/
 structure ExpansionCase where
@@ -225,7 +234,7 @@ def maySuspendUser (daysInDefault : Nat) : Bool := decide (90 < daysInDefault)
 must be communicated to the coordinating entity within 10 days of the refusal to receive the waste
 (registered letter or filing). -/
 def suspensionCommunicated (C : Cal) (refused communicated : Date) : Bool :=
-  decide (refused.toDays ≤ communicated.toDays) && withinDays C refused communicated 10
+  withinDays C refused communicated 10
 
 /-- Source: DL 3/2004 [corpo] art. 81, with art. 22 n.º 1 for the communication (vigor 1900-01-01).
 A refusal of service to a user is lawful under art. 81 iff the default exceeded 90 days and the
@@ -240,9 +249,20 @@ def suspensionLawful (C : Cal) (daysInDefault : Nat) (refused : Date)
 /-! ## Art. 82 — prices -/
 
 /-- Source: DL 3/2004 [corpo] art. 82 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). Prices (and
-changes) are communicated to the coordinating entity at least 30 days before they are applied. -/
+changes) are communicated to the coordinating entity «até 30 dias antes da sua prática»: at least
+30 working days from the communication, its day included, to the eve of the application. -/
 def priceNoticeOk (C : Cal) (communicated applied : Date) : Bool :=
-  decide (addC C.biz communicated.toDays 30 ≤ applied.toDays)
+  decide (addC C.biz (communicated.toDays - 1) 30 < applied.toDays)
+
+/-- A communication on Sunday, 1 March 2026, has 29 working days before Monday, 13 April, so the
+prices can only be applied from the 14th on. One made on Monday, 2 March, gives the same day: the
+Sunday does not count. -/
+theorem priceNotice_exemplos :
+    priceNoticeOk Law.Prazos.pt ⟨2026, 3, 1⟩ ⟨2026, 4, 13⟩ = false ∧
+    priceNoticeOk Law.Prazos.pt ⟨2026, 3, 1⟩ ⟨2026, 4, 14⟩ = true ∧
+    priceNoticeOk Law.Prazos.pt ⟨2026, 3, 2⟩ ⟨2026, 4, 13⟩ = false ∧
+    priceNoticeOk Law.Prazos.pt ⟨2026, 3, 2⟩ ⟨2026, 4, 14⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 3/2004 [corpo] art. 82 n.ºs 1 + 3 (vigor 1900-01-01). A price charged for a service type is
 lawful if components were published and invoiced in detail (n.º 1, Bool input) and it does not exceed the
@@ -515,14 +535,15 @@ def actMayProceed (f : Fee) (paidOn : Option Date) (actOn : Date) : Bool :=
   else true
 
 /-- Source: DL 3/2004 [corpo] art. 95 n.º 8 (vigor 2011-06-18), with art. 22 n.º 1. Fees are paid to
-the coordinating entity within 15 days of the notification of their liquidation. -/
-def feePaidInTime (C : Cal) (notified paid : Date) : Bool := withinDays C notified paid 15
+the coordinating entity within 15 days of the notification of their liquidation. The notification
+fixes the end of the period; whoever paid before it is not late. -/
+def feePaidInTime (C : Cal) (notified paid : Date) : Bool := notAfterDays C notified paid 15
 
 /-- The 15 days are never fewer than 19 calendar days, whatever the holidays. -/
 theorem feePaidInTime_19_dias (C : Cal) (notified paid : Date)
     (h : paid.toDays ≤ notified.toDays + 19) : feePaidInTime C notified paid = true := by
   have := Law.Prazos.cpa_weekend_floor C notified.toDays 15 (by decide)
-  simp only [feePaidInTime, withinDays, decide_eq_true_eq]
+  simp only [feePaidInTime, notAfterDays, decide_eq_true_eq]
   omega
 
 end Law.Acts.DL_3_2004.P014

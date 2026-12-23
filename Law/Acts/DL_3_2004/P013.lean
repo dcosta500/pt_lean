@@ -170,9 +170,9 @@ require a prior written hearing. -/
 def hearingRequired (isExclusion inPublicAct : Bool) : Bool := isExclusion && !inPublicAct
 
 /-- Source: DL 3/2004 [corpo] art. 20 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). An answer is
-timely if given within 10 days of notification of the draft decision. -/
+timely if given from the notification of the draft decision to the 10th day after it. -/
 def hearingTimely (C : Cal) (notified answer : Nat) : Bool :=
-  decide (answer ≤ cpaEnd C false notified hearingDays)
+  decide (notified ≤ answer) && decide (answer ≤ cpaEnd C false notified hearingDays)
 
 /-! ## Art. 24 — clarifications -/
 
@@ -479,11 +479,13 @@ new licensing proposal: 10 business days. -/
 def newProposalDeadline (C : Cal) (returned : Nat) : Nat := cpaEnd C false returned 10
 
 /-- Source: DL 3/2004 [corpo] art. 63 n.º 3, n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). A
-re-invited project stays in only if it is conformed within 30 days and changed only to meet later
-legislation. -/
+re-invited project stays in only if it is conformed within 30 days of the invitation and changed
+only to meet later legislation. A change made before the invitation is not one of n.º 3, so n.º 4
+excludes the project. -/
 def reinvitedProjectAdmissible (C : Cal) (invited conformed : Nat) (onlyLegalChanges : Bool) :
     Bool :=
-  onlyLegalChanges && decide (conformed ≤ cpaEnd C false invited 30)
+  onlyLegalChanges && decide (invited ≤ conformed) &&
+    decide (conformed ≤ cpaEnd C false invited 30)
 
 /-! ## Art. 65 — alvarás -/
 
@@ -601,11 +603,11 @@ def projectChangeAdmissible (legalImposition : Bool) (monthsSinceExploration : N
 def projectChangeDecisionDays : Nat := 60
 
 /-- Source: DL 3/2004 [corpo] art. 75 n.º 2, n.º 3, with art. 22 n.º 1 (vigor 1900-01-01). A mere
-adjustment is effective 45 days after receipt of the prior communication, unless within 30 days it
-was subjected to the art. 74 procedure. -/
+adjustment is effective 45 days after receipt of the prior communication, unless it was
+subjected to the art. 74 procedure in the 30 days after that receipt. -/
 def adjustmentEffective (C : Cal) (received today : Nat) (calledIn : Option Nat) : Bool :=
   let blocked := match calledIn with
-    | some c => decide (c ≤ cpaEnd C false received 30)
+    | some c => decide (received ≤ c) && decide (c ≤ cpaEnd C false received 30)
     | none => false
   !blocked && decide (addC C.biz received 45 ≤ today)
 

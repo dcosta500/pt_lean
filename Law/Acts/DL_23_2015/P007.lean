@@ -283,10 +283,12 @@ theorem extension_total_bound (p i e : Nat) (r : Bool) (h : extensionAllowed p i
 /-! ## Art. 35 — final report -/
 
 /-- Source: DL 23/2015 [corpo] art. 35 n.º 1 and art. 43 (vigor 1900-01-01). Final report due within
-30 days, counted by the CPA, of the end of execution (or of the execution deadline, if earlier). -/
+30 days, counted by the CPA, of the end of execution (or of the execution deadline, if earlier); a
+report sent before that is not the final one. -/
 def finalReportTimely (C : Cal) (endExec deadline sent : Date) : Bool :=
   let trigger := if endExec ≤ deadline then endExec else deadline
-  decide (sent.toDays ≤ cpaEnd C false trigger.toDays 30)
+  decide (trigger.toDays ≤ sent.toDays) &&
+    decide (sent.toDays ≤ cpaEnd C false trigger.toDays 30)
 
 /-- Source: DL 23/2015 [corpo] art. 35 n.º 3 (vigor 1900-01-01). Restitution: always if the non-approval is imputable to the beneficiary (n.º 4); otherwise at the CCDR's discretion (input). -/
 def restitutionDue (reportApproved imputable ccdrDecides : Bool) : Bool :=
