@@ -21,8 +21,8 @@ Unqualified article numbers are those of DL 157/2006 (ctx `corpo`).
 
 ## Modelling choices and readings
 * Months and years are counted with `addMonths`/`addYears` of `Law.Civil.GeralObrigacoes` (CC art. 279 c));
-  days with `Date.addDays`. "Com antecedência mínima de N" is `start + N ≤ event`; "no prazo de N" is
-  `act ≤ start + N`.
+  days with `Date.addDays`. A minimum notice of N days is `start + N ≤ event`; in
+  months or years it is counted back (last item). "No prazo de N" is `act ≤ start + N`.
 * Facts left to judgment (indispensability, "condições análogas", "adequado", "justo impedimento", viability of
   safeguarding a shop, the conservation level of Portaria 1192-B/2006) are `Bool` inputs. Rents, VPT, the INE median
   price, RABC and RMNA are `Cents` inputs. Areas are whole m².
@@ -40,6 +40,8 @@ Unqualified article numbers are those of DL 157/2006 (ctx `corpo`).
 * Art. 8 n.º 4: "o termo do último prazo" compares the 60 days after receipt of the confirmation with the end of the
   n.º 1 period. Two readings of the end of that period: the legal minimum (communication + 6 months, the one used in
   `prazoDesocupacao`) or the date stated in the notice; they differ (`art8_n4_leituras_diferem`).
+  At a month end the first one can fall before the first date that n.º 1 admits: for a communication
+  of 31 August it gives 28 February, and n.º 1 admits 1 March.
 * Art. 8 n.º 5: "metade ... após a confirmação" is read as at least half paid by confirmation, the whole by delivery.
 * Art. 22-D n.º 1: "despesas das obras ... e respetivos juros, acrescidas de 5 %": "acrescidas" agrees with
   "despesas", so the 5 % is applied to the works only (`compensacao100`); applying it to the interest too gives a

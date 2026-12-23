@@ -54,6 +54,7 @@ eight weeks, 10 working days), 75 (time of receipt of a payment order).
   the payer's provider when not a business day (n.ºs 2 and 5) and the cut-off (n.º 3) moves a receipt to the next one.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+  The two months of «pré-aviso» of art. 56 n.º 4 are read as a period that runs from the notice.
 
 ## Findings
 None. (The apparent clash between art. 33-D n.º 2 "pelo menos 2 %" and n.º 4 and the clash between art. 72 n.º 2 and

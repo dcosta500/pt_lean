@@ -419,12 +419,15 @@ example : formOnTimeA ⟨2026, 8, 31⟩ ⟨2027, 2, 28⟩ = false := by decide
 months before expiry (not later than expiry, and not earlier than six months before it). -/
 def formOnTimeB (submitted expiry : Date) : Bool := decide (submitted ≤ expiry) && decide (expiry ≤ addMonths submitted 6)
 
-/-- The two readings of n.º 5 disagree on every submission strictly more than six months ahead, and on a submission
-exactly six months ahead they agree. -/
+/-- The two readings of n.º 5: a year ahead only (A) accepts, three months ahead only (B) does. On
+the last day of (A) both accept for a term on 1 January, but not for one on 31 August, because (B)
+is a window counted forwards from the form. -/
 theorem n5_readings_differ :
     formOnTimeA ⟨2026, 1, 1⟩ ⟨2027, 1, 1⟩ = true ∧ formOnTimeB ⟨2026, 1, 1⟩ ⟨2027, 1, 1⟩ = false ∧
     formOnTimeA ⟨2026, 7, 1⟩ ⟨2027, 1, 1⟩ = true ∧ formOnTimeB ⟨2026, 7, 1⟩ ⟨2027, 1, 1⟩ = true ∧
-    formOnTimeA ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = false ∧ formOnTimeB ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = true := by decide
+    formOnTimeA ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = false ∧ formOnTimeB ⟨2026, 10, 1⟩ ⟨2027, 1, 1⟩ = true ∧
+    formOnTimeA ⟨2027, 2, 28⟩ ⟨2027, 8, 31⟩ = true ∧
+    formOnTimeB ⟨2027, 2, 28⟩ ⟨2027, 8, 31⟩ = false := by decide
 
 /-- A set containing any general-procedure installation is licensed under the general procedure. -/
 theorem set_with_general_is_general (f : Facility) (fs : List Facility) (h : procedure f = .general) (hm : f ∈ fs) :
