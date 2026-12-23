@@ -33,11 +33,21 @@ import Law.Prazos.Counting
 * Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
   estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte». The
   120 and the 30 days of 138-AF n.ºs 3 and 10 are therefore calendar days, and so are the six weeks
-  of 138-V n.º 11; the «dias úteis» of 138-AD are the special rule. The transfer of an end falling
-  on a Sunday or holiday is not applied. Art. 12-A n.ºs 2 and 3 (interruption of the periods «de 30
+  of 138-V n.º 11; the «dias úteis» of 138-AD are the special rule. The end of the 120 days, of the
+  30 days and of the six weeks moves from a Sunday or holiday to the next open day (Código Civil 279
+  e)). A minimum notice in months (138-T n.º 3, 138-V n.º 7) counts back from the publication
+  (`mesesAntes`), and nothing moves. The dates from which a rate applies and the intervals between
+  reviews do not move either. Art. 12-A n.ºs 2 and 3 (interruption of the periods «de 30
   dias ou de um mês» for the exercise of powers of the Banco de Portugal) do not reach the 30 days
   of 138-AF n.º 10, which are the EBA's.
 * 138-AF n.º 10 does not say when the 30 days start, so that date is an input.
+* 138-AF n.º 10: without a decision of the EBA, the Banco de Portugal's own decision applies
+  «no caso previsto no n.º 7» or «no n.º 8», so only when the 120 days of n.º 3 are also over.
+* 138-AF, joint decision: it is an agreement between authorities, not an answer, so one from before
+  the transmission counts; the other reading takes only those «no prazo de 120 dias a contar da data
+  de transmissão». One taken after assistance was asked for is applied (n.º 13 a)); in the other
+  reading of n.º 9 («aguarda pela decisão e decide em conformidade») the EBA's decision is awaited
+  all the same, as 56-A n.º 7 provides for significant branches.
 
 ## Findings
 * `so_alavancagem_aprova_plano_inerte` (138-AD): depends on the reading. N.º 1 also requires a plan
@@ -79,6 +89,15 @@ macro "omega!" : tactic => `(tactic| ((try simp only [Law.Rate, Law.Cents] at *)
 
 /-- 2,5 % of the total risk exposure amount, the limit used by articles 138-J to 138-L. -/
 def limite25 : Rate := 2500
+
+/-- Date `k` months before `t`, with the corresponding day or the last one of that month: the last
+day for a notice that must come `k` months before `t`.
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def mesesAntes (t : Date) (k : Nat) : Date :=
+  let total := t.y * 12 + (t.m - 1) - k
+  let ano := total / 12
+  let mes := total % 12 + 1
+  ⟨ano, mes, min t.d (daysInMonth ano mes)⟩
 
 /-! ## Countercyclical buffer: disclosure, recognition, third countries -/
 
@@ -392,11 +411,20 @@ theorem tetoS_abaixo_de_R (mae : MaeS) (g o : Rate) (h : mae ≠ .outra) :
 the decision to require an O-SII buffer: one month for 138-R n.º 1 (up to 3 %), three months for n.º 4 (above 3 %). -/
 def mesesAntecedenciaT (taxa : Rate) : Nat := if taxa ≤ 3000 then 1 else 3
 
-/-- Source: DL 298/1992 [corpo] art. 138-T n.º 3 (vigor 2022-12-10). The decision may be published on `publicacao` if the notice, on
-`notificacao`, was early enough and contains a) grounds of effectiveness and proportionality, b) assessment of the impact on the
-internal market, c) the intended rate. -/
+/-- The decision may be published on `publicacao` if the notice, on `notificacao`, was early enough,
+counted back («com uma antecedência de um ou três meses relativamente à publicação»), and contains
+a) grounds of effectiveness and proportionality, b) assessment of the impact on the internal market,
+c) the intended rate.
+
+Source: DL 298/1992 [corpo] art. 138-T n.º 3 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01). -/
 def podePublicarT (taxa : Rate) (notificacao publicacao : Date) (fundamentos impacto percentagem : Bool) : Bool :=
-  decide (addMonths notificacao (mesesAntecedenciaT taxa) ≤ publicacao) && fundamentos && impacto && percentagem
+  decide (notificacao ≤ mesesAntes publicacao (mesesAntecedenciaT taxa)) && fundamentos &&
+    impacto && percentagem
+
+/-- For a publication on 28 February 2026 the notice of one month is due by 28 January. -/
+example : podePublicarT 3000 ⟨2026, 1, 28⟩ ⟨2026, 2, 28⟩ true true true = true ∧
+    podePublicarT 3000 ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ true true true = false := by decide
 
 /-- Information on an institution held by the Banco de Portugal (138-T). -/
 inductive ItemT
@@ -532,10 +560,15 @@ def exigidoV2 (d : DecisaoU) (alinea : Char) : Bool :=
 publication: combined rate up to 3 %, not counting recognised rates (n.º 8). Not for a decrease or an unchanged rate (n.º 6). -/
 def avisoUmMesV7 (d : DecisaoU) : Bool := d.aumenta && decide (d.combinadaPropria ≤ 3000)
 
-/-- Source: DL 298/1992 [corpo] art. 138-V n.ºs 6, 7 (vigor 2022-12-10). Is the notice on `notificacao` early enough for publication on
-`publicacao`? One month in the case of n.º 7; otherwise only before publication (n.º 1 a) i)). -/
+/-- Is the notice on `notificacao` early enough for publication on `publicacao`? In the case of
+n.º 7, one month, counted back («com a antecedência de um mês relativamente à publicação»);
+otherwise only before publication (n.º 1 a) i)).
+
+Source: DL 298/1992 [corpo] art. 138-V n.ºs 1, 6, 7 (vigor 2022-12-10); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01). -/
 def antecedenciaV (d : DecisaoU) (notificacao publicacao : Date) : Bool :=
-  if avisoUmMesV7 d then decide (addMonths notificacao 1 ≤ publicacao) else decide (notificacao < publicacao)
+  if avisoUmMesV7 d then decide (notificacao ≤ mesesAntes publicacao 1)
+  else decide (notificacao < publicacao)
 
 /-- Source: DL 298/1992 [corpo] art. 138-V n.ºs 6, 8, 9 (vigor 2022-12-10). Opinion of the European Commission, asked for in the notice:
 combined rate above 3 % and up to 5 %. `excluiTambemN9`: recognised rates do not count for the 3 % limit here either. -/
@@ -598,15 +631,29 @@ authorities of the parent's Member State disagree and both recommendations are n
 def podeRemeterV12 (d : DecisaoU) (p : ProcessoV) : Bool :=
   d.filialDeMaeNoutroEM && p.discordanciaAutoridadesMae && p.recomendacaoNegativaComissao && p.recomendacaoNegativaCers
 
-/-- Source: DL 298/1992 [corpo] art. 138-V n.ºs 9 to 12 (vigor 2022-12-10). In the case of n.º 9, may the measure be adopted on `hoje`? The opinion
-must have been asked for; a negative one does not prevent it if the reasons for not following it are given (n.º 10). With a subsidiary
-of a parent in another Member State, the recommendations must have been asked for and received, or six weeks have passed (n.º 11). A
-referral to the European Banking Authority suspends the decision until it decides (n.º 12). -/
-def podeAdotarV9 (d : DecisaoU) (p : ProcessoV) (hoje : Date) : Bool :=
+/-- In the case of n.º 9, may the measure be adopted on `hoje`? The opinion must have been asked
+for; a negative one does not prevent it if the reasons for not following it are given (n.º 10).
+With a subsidiary of a parent in another Member State, the recommendations must have been asked for
+and received, or the six weeks be over (n.º 11): not yet on their last day. A referral to the
+European Banking Authority suspends the decision until it decides (n.º 12).
+
+Source: DL 298/1992 [corpo] art. 138-V n.ºs 9 to 12 (vigor 2022-12-10); DL 47344/1966 [anexo] art.
+279 c), e) (vigor 1900-01-01). -/
+def podeAdotarV9 (C : Cal) (d : DecisaoU) (p : ProcessoV) (hoje : Date) : Bool :=
   p.parecerPedido && (!p.parecerNegativo || p.fundamentouNaoAcolhimento) &&
   (!d.filialDeMaeNoutroEM ||
-    (p.recomendacoesPedidas && (p.recomendacoesRecebidas || decide (p.dataPedido.toDays + 42 ≤ hoje.toDays)) &&
+    (p.recomendacoesPedidas &&
+     (p.recomendacoesRecebidas || decide (ccEnd C p.dataPedido.toDays 42 < hoje.toDays)) &&
      (!(podeRemeterV12 d p && p.remetidoABE) || p.decisaoABE)))
+
+/-- Recommendations asked for on 1 January 2026 and not received: the six weeks end on Thursday 12
+February, and the measure can be adopted from the 13th on. -/
+example :
+    let decisao : DecisaoU := ⟨0, 4000, 4000, 0, false, false, true⟩
+    let processo : ProcessoV :=
+      ⟨true, false, false, true, false, ⟨2026, 1, 1⟩, false, false, false, false, false⟩
+    podeAdotarV9 pt decisao processo ⟨2026, 2, 12⟩ = false ∧
+    podeAdotarV9 pt decisao processo ⟨2026, 2, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 138-X n.º 2 (vigor 2022-12-10). The systemic risk buffer adds to the G-SII or O-SII buffer (the higher of
 the two, 138-S n.º 2). -/
@@ -794,46 +841,95 @@ inductive ResultadoAF
   | aplicaDecisoesAlheias    -- n.ºs 12, 13 b): it may agree with the other non-dissenting authorities, and applies their decisions
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 138-AF n.º 3 (vigor 2022-12-10). Last day for the joint decision: 120 days from the transmission of the
-information by the group-level resolution authority. -/
-def limiteAF (p : ProcessoAF) : Date := addDays p.transmissao 120
+/-- Last day for the joint decision: 120 days from the transmission of the information by the
+group-level resolution authority.
 
-/-- Source: DL 298/1992 [corpo] art. 138-AF n.ºs 9, 11 (vigor 2022-12-10). A request for assistance binds the Banco de Portugal if made during the
-period of n.º 3 and before the joint decision, and not validly opposed under n.º 11. -/
-def pedidoEficazAF (p : ProcessoAF) : Bool :=
+Source: DL 298/1992 [corpo] art. 138-AF n.º 3, art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966
+[anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def limiteAF (C : Cal) (p : ProcessoAF) : Nat := ccEnd C p.transmissao.toDays 120
+
+/-- Last day for the decision of the European Banking Authority: 30 days.
+
+Source: DL 298/1992 [corpo] art. 138-AF n.º 10, art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966
+[anexo] art. 279 b), e) (vigor 1900-01-01). -/
+def limiteABE (C : Cal) (p : ProcessoAF) : Nat := ccEnd C p.inicioPrazoABE.toDays 30
+
+/-- On `hoje`, a request for assistance binds the Banco de Portugal: it was already made, during the
+period of n.º 3 («durante o prazo aí estabelecido», which starts with the transmission) and before
+the joint decision, and was not validly opposed under n.º 11.
+
+Source: DL 298/1992 [corpo] art. 138-AF n.ºs 9, 11 (vigor 2022-12-10). -/
+def pedidoEficazAF (C : Cal) (p : ProcessoAF) (hoje : Date) : Bool :=
   match p.pedidoABE with
   | none => false
-  | some d => decide (d ≤ limiteAF p) && !p.oposicaoOrcamental &&
-      (match p.decisaoConjunta with | some c => decide (d < c) | none => true)
+  | some pedido =>
+      decide (p.transmissao ≤ pedido) && decide (pedido.toDays ≤ limiteAF C p) &&
+      decide (pedido ≤ hoje) && !p.oposicaoOrcamental &&
+      (match p.decisaoConjunta with | some conjunta => decide (pedido < conjunta) | none => true)
 
-/-- Source: DL 298/1992 [corpo] art. 138-AF n.ºs 3, 7 to 10, 12, 13 (vigor 2022-12-10). State of the procedure on `hoje`. A joint decision within the
-120 days is applied. If assistance was duly asked for, the Banco de Portugal waits and follows the decision of the European Banking
-Authority; without one within 30 days, or without a request, after the period it approves the group plan itself (group authority) or, as
-authority of a subsidiary, takes its own decision if it disagrees and otherwise applies those of the others. -/
-def estadoAF (papel : PapelAF) (p : ProcessoAF) (hoje : Date) : ResultadoAF :=
+/-- By `hoje` the European Banking Authority has answered the request, within the 30 days. A
+decision from before the request is not an answer to it: «aguarda pela decisão».
+
+Source: DL 298/1992 [corpo] art. 138-AF n.ºs 9, 10 (vigor 2022-12-10). -/
+def respostaABE (C : Cal) (p : ProcessoAF) (hoje : Date) : Bool :=
+  match p.pedidoABE, p.decisaoABE with
+  | some pedido, some decisao =>
+      decide (pedido ≤ decisao) && decide (decisao.toDays ≤ limiteABE C p) &&
+        decide (decisao ≤ hoje)
+  | _, _ => false
+
+/-- State of the procedure on `hoje`. A joint decision within the 120 days is applied. If assistance
+was duly asked for, the Banco de Portugal waits and follows the decision of the European Banking
+Authority. Without a request, or without that decision within 30 days, the procedure goes on until
+the 120 days are over («Na falta de uma decisão conjunta nos termos do disposto no n.º 3»); then the
+Banco de Portugal approves the group plan itself (group authority) or, as authority of a subsidiary,
+takes its own decision if it disagrees and otherwise applies those of the others.
+
+Source: DL 298/1992 [corpo] art. 138-AF n.ºs 3, 7 to 10, 12, 13 (vigor 2022-12-10). -/
+def estadoAF (C : Cal) (papel : PapelAF) (p : ProcessoAF) (hoje : Date) : ResultadoAF :=
   let propria : ResultadoAF := match papel with
     | .autoridadeDoGrupo => .bdpAprovaPlanoGrupo
     | .autoridadeDeFilial => if p.bdpDiscorda then .bdpDecisaoAutonoma else .aplicaDecisoesAlheias
   let houveConjunta := match p.decisaoConjunta with
-    | some c => decide (c ≤ limiteAF p) && decide (c ≤ hoje)
+    | some conjunta => decide (conjunta.toDays ≤ limiteAF C p) && decide (conjunta ≤ hoje)
     | none => false
-  let fimABE := addDays p.inicioPrazoABE 30
   if houveConjunta then .decisaoConjunta
-  else if pedidoEficazAF p then
-    match p.decisaoABE with
-    | some a => if a ≤ fimABE ∧ a ≤ hoje then .conformeABE else if hoje ≤ fimABE then .aguardaABE else propria
-    | none => if hoje ≤ fimABE then .aguardaABE else propria
-  else if hoje ≤ limiteAF p then .emCurso
+  else if pedidoEficazAF C p hoje && respostaABE C p hoje then .conformeABE
+  else if pedidoEficazAF C p hoje && decide (hoje.toDays ≤ limiteABE C p) then .aguardaABE
+  else if hoje.toDays ≤ limiteAF C p then .emCurso
   else propria
 
 /-- Once both the 120 days and the 30 days have passed, there is always a decision to apply: no silence of the other authorities or of the
 European Banking Authority blocks the plan. -/
-theorem AF_nunca_bloqueia (papel : PapelAF) (p : ProcessoAF) (hoje : Date)
-    (h1 : ¬ hoje ≤ limiteAF p) (h2 : ¬ hoje ≤ addDays p.inicioPrazoABE 30) :
-    estadoAF papel p hoje ≠ .emCurso ∧ estadoAF papel p hoje ≠ .aguardaABE := by
+theorem AF_nunca_bloqueia (C : Cal) (papel : PapelAF) (p : ProcessoAF) (hoje : Date)
+    (h1 : limiteAF C p < hoje.toDays) (h2 : limiteABE C p < hoje.toDays) :
+    estadoAF C papel p hoje ≠ .emCurso ∧ estadoAF C papel p hoje ≠ .aguardaABE := by
   unfold estadoAF
-  simp only [h1, h2, if_false]
-  cases papel <;> (repeat' split) <;> simp
+  simp only [Nat.not_le.mpr h1, Nat.not_le.mpr h2, decide_false, Bool.and_false, if_false]
+  cases papel <;> (repeat' split) <;> simp_all
+
+/-- While the 120 days run, no decision that needs the lack of a joint one applies. -/
+theorem AF_sem_decisao_propria_no_prazo (C : Cal) (papel : PapelAF) (p : ProcessoAF) (hoje : Date)
+    (h : hoje.toDays ≤ limiteAF C p) :
+    estadoAF C papel p hoje ∈
+      [ResultadoAF.emCurso, .aguardaABE, .decisaoConjunta, .conformeABE] := by
+  unfold estadoAF
+  simp only [h, if_true]
+  (repeat' split) <;> simp
+
+/-- Transmission on 1 January 2026, so the 120 days end on 1 May, a holiday, and move to the 2nd.
+With a request to the European Banking Authority on 10 January and no answer, the procedure is still
+running on 15 February and the own decision applies from 3 May on. A request of 1 March does not
+make the Banco de Portugal wait on 1 February. -/
+example :
+    let processo : Date → ProcessoAF := fun pedido =>
+      ⟨⟨2026, 1, 1⟩, none, some pedido, false, pedido, none, false⟩
+    estadoAF pt .autoridadeDoGrupo (processo ⟨2026, 1, 10⟩) ⟨2026, 2, 9⟩ = .aguardaABE ∧
+    estadoAF pt .autoridadeDoGrupo (processo ⟨2026, 1, 10⟩) ⟨2026, 2, 15⟩ = .emCurso ∧
+    estadoAF pt .autoridadeDoGrupo (processo ⟨2026, 1, 10⟩) ⟨2026, 5, 2⟩ = .emCurso ∧
+    estadoAF pt .autoridadeDoGrupo (processo ⟨2026, 1, 10⟩) ⟨2026, 5, 3⟩ = .bdpAprovaPlanoGrupo ∧
+    estadoAF pt .autoridadeDoGrupo (processo ⟨2026, 3, 1⟩) ⟨2026, 2, 1⟩ = .emCurso := by
+  decide +kernel
 
 /-! ## Simplified obligations -/
 
