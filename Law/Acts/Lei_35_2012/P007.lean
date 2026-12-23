@@ -361,10 +361,21 @@ theorem extra_le_share (net v S : Nat) : extraContribution net v S ≤ share net
 
 /-! ## Payment of the extraordinary contribution in instalments (art. 20) -/
 
-/-- Source: Lei 35/2012 [corpo] art. 20 n.º 2 (vigor 1900-01-01). The request for instalments must be made
-at least 5 working days before the payment deadline (day `deadline`, art. 12 applied by n.º 1). -/
+/-- The request for instalments must be made at least 5 working days before the payment deadline
+(day `deadline`, art. 12 applied by n.º 1): 5 from the day of the request, which counts, to the eve
+of the deadline («até cinco dias úteis antes da data limite para pagamento»).
+
+Source: Lei 35/2012 [corpo] art. 20 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def instalmentRequestInTime (C : Cal) (request deadline : Nat) : Bool :=
-  decide (addC C.biz request 5 ≤ deadline)
+  decide (addC C.biz (request - 1) 5 < deadline)
+
+/-- For a deadline on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let deadline := Date.toDays ⟨2026, 3, 20⟩
+    instalmentRequestInTime pt (Date.toDays ⟨2026, 3, 15⟩) deadline = false ∧
+    instalmentRequestInTime pt (Date.toDays ⟨2026, 3, 13⟩) deadline = true := by decide +kernel
 
 /-- Source: Lei 35/2012 [corpo] art. 20 n.º 4 (vigor 1900-01-01). A plan of annual capital instalments is
 admissible iff it pays the whole contribution within five years and no instalment is below one fifth of the

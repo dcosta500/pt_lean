@@ -19,8 +19,9 @@ import Law.Civil.GeralObrigacoes
 * 78 n.º 1: the start "vinte e quatro horas após a apresentação das candidaturas" is counted in hours from the
   presentation, given as an hour number; when lists are presented at different times the text does not say which
   presentation counts, so the presentation hour is an input.
-* 82 n.º 2: "até 10 dias úteis antes" is read as: at least 10 business days run from the sending to the election day,
-  i.e. `addC biz envio 10 ≤ eleicao`.
+* 82 n.º 2: "até 10 dias úteis antes" counts back from the election: at least 10 business days from
+  the day of the sending, which counts, to the eve of the election, i.e. `addC biz (envio - 1) 10 <
+  eleicao`.
 * 85 n.º 3: "até cinco dias da data da assembleia eleitoral" is read as constitution on day `eleicao - 5` or earlier.
 * 87 n.º 4: "nos oito dias seguintes" is read as counted from the filing of the appeal. The text gives the conselho
   geral no time limit to decide.
@@ -106,15 +107,27 @@ theorem saneamento_tardio_rejeitado (biz : Nat → Bool) (dev d : Nat) (h : sane
 
 /-! ## Art. 82 — boletins de voto -/
 
-/-- Source: DL 174/1998 [anexo] art. 82 n.º 2 (vigor 1900-01-01). Ballots and lists are sent in time if at least
-10 business days run from the sending to the election day, and they are available at the polling place. -/
+/-- Ballots and lists are sent in time if there are at least 10 business days from the day of the
+sending, which counts, to the eve of the election («até 10 dias úteis antes da data marcada para o
+acto eleitoral»), and they are available at the polling place.
+
+Source: DL 174/1998 [anexo] art. 82 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def boletinsRegulares (biz : Nat → Bool) (envio eleicao : Nat) (disponiveisNoLocal : Bool) : Bool :=
-  decide (Law.Prazos.addC biz envio 10 ≤ eleicao) && disponiveisNoLocal
+  decide (Law.Prazos.addC biz (envio - 1) 10 < eleicao) && disponiveisNoLocal
+
+/-- For an election on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let eleicao := Date.toDays ⟨2026, 3, 27⟩
+    boletinsRegulares Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 15⟩) eleicao true = false ∧
+    boletinsRegulares Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 13⟩) eleicao true = true := by
+  decide +kernel
 
 /-- Sending earlier never makes the ballots late. -/
 theorem boletins_envio_antecipado (biz : Nat → Bool) {e1 e2 : Nat} (h : e1 ≤ e2) (el : Nat) (disp : Bool)
     (h2 : boletinsRegulares biz e2 el disp = true) : boletinsRegulares biz e1 el disp = true := by
-  have := Law.Prazos.addC_mono_s biz h 10
+  have := Law.Prazos.addC_mono_s biz (Nat.sub_le_sub_right h 1) 10
   cases disp <;> simp [boletinsRegulares] at * ; omega
 
 /-! ## Art. 85 — mesas de voto -/

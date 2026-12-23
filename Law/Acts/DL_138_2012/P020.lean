@@ -448,10 +448,21 @@ def afterSpecialFail (failures failDay requestDay : Nat) : AfterFail :=
 days following enrolment. -/
 def registerDeadline (enrolDay : Nat) : Nat := enrolDay + 2
 
-/-- Source: DL 138/2012 [anexo] art. 39 n.º 6 (vigor 2014-03-19). A private centre informs the IMT of each booked
-test at least five working days before its date. -/
+/-- A private centre informs the IMT of each booked test at least five working days before its
+date: five from the day of the information, which counts, to the eve of the test («até cinco dias
+úteis antes da data marcada»).
+
+Source: DL 138/2012 [anexo] art. 39 n.º 6 (vigor 2014-03-19); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def privateCentreInformedInTime (C : Cal) (informDay examDay : Nat) : Bool :=
-  decide (addC C.biz informDay 5 ≤ examDay)
+  decide (addC C.biz (informDay - 1) 5 < examDay)
+
+/-- For a test on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is in time.
+-/
+example :
+    let examDay := Date.toDays ⟨2026, 3, 20⟩
+    privateCentreInformedInTime pt (Date.toDays ⟨2026, 3, 15⟩) examDay = false ∧
+    privateCentreInformedInTime pt (Date.toDays ⟨2026, 3, 13⟩) examDay = true := by decide +kernel
 
 /-- Source: DL 138/2012 [anexo] art. 39 n.º 12 (vigor 2014-03-19). Theory and practical tests at the same centre,
 unless change of residence or temporary move for work or study is proven. -/
