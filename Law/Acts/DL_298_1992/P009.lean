@@ -18,9 +18,16 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
 
 ## Modelling choices and readings
 * Money is in cents (`Nat`). Percentages are compared by cross-multiplication, so nothing is rounded.
-* Periods in months or years use `Law.Prazos.addMonths`. Periods in days are calendar days with the day of the event
-  excluded; the suspension or transfer rules of the CC and the CPA are not applied. Periods in "dias úteis" use the
-  national calendar of `Law.Prazos`.
+* Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
+  estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte».
+  Periods in days are therefore calendar days, with the day of the event excluded; the «dias úteis»
+  of 218 are the special rule and use the national calendar of `Law.Prazos`. Periods in months or
+  years use `Law.Prazos.addMonths`. The transfer of an end falling on a Sunday or holiday is not
+  applied: when the last day is one of those, the date given here comes before the one that results
+  from Código Civil 279 e).
+* Art. 12-A n.ºs 2 and 3 interrupt the periods «de 30 dias ou de um mês» for the exercise of powers
+  of the Banco de Portugal. They do not reach the 30 days of 153-G, 156 n.º 8, 157 and 160, which
+  are for the institutions.
 * Judgments ("condições razoáveis", "comprometer a liquidez", "dúvidas fundadas", equivalence of a foreign scheme) are
   `Bool` inputs. "Pode" is encoded as what is open to the authority.
 * 153-F n.º 2 and 153-H n.º 2 speak of "depósitos garantidos pelo Fundo" in the title on the FdR, which guarantees

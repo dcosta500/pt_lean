@@ -21,9 +21,30 @@ caução 10 %), 61 (exploration caução 3 %, use and refund), 63 (caducidade, 1
 
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`); percentages kept exact with `Law.scaled`.
-* "dias" without qualifier: the DL gives no counting rule, so days are plain day numbers (`Nat`) and a deadline
-  of `n` days from day `s` is day `s + n`; "dias úteis" (art. 40, 63) use `Law.Prazos.next` / `addC` over a
-  business-day predicate `biz` supplied by the caller. Months/years are month counts.
+* Periods: art. 22 n.º 1 says «Com excepção do disposto no número seguinte, os prazos estabelecidos
+  no presente diploma contam-se nos termos do artigo 72.º do Código do Procedimento Administrativo».
+  Under that article (CPA of 1991, DL 442/1991; now art. 87 of the CPA of 2015, with the same rules)
+  the day of the event is not counted, the period «suspende-se nos sábados, domingos e feriados» and
+  an end on a day when the service is closed passes to the next working day (`Law.Prazos.cpaEnd`).
+  Days are day numbers (`Date.toDays`) and `C : Cal` is any calendar.
+* Art. 22 n.º 2: the periods «para a apresentação de candidaturas e de projectos e para a manutenção
+  dos projectos apresentados não se suspendem nos sábados, domingos e feriados». The 40 days of art.
+  34 and the maintenance of art. 50, with the eight days before its end, are therefore continuous.
+  The other reading of those eight days (art. 50 n.º 2): opposing the extension is an act of the
+  candidate and not the maintenance itself, so by n.º 1 they would be eight working days and an
+  opposition lodged a few days earlier would also count.
+  The periods to complete or adapt what was already presented (arts. 41, 51 n.º 5 and 63 n.º 3) are
+  not for the presentation itself, so n.º 1 is applied to them; a wide reading of n.º 2 would make
+  them continuous.
+* Where a definition only takes or gives a number of days (arts. 20, 24, 41, 43, 51, 65, 71, 74),
+  they are days counted under art. 22 n.º 1. The 45 days of art. 75 n.º 3 are the time after which
+  the communication has effect: they are counted likewise, without the transfer of the end, which is
+  for acts before a service.
+* Periods in months or years are month counts. Those over six months include weekends and holidays
+  (CPA art. 72 n.º 2). For the three months of art. 69 n.º 2 the CPA would also suspend the count on
+  those days, but it does not say how in a period of months; the month count gives the earliest end.
+  A month count cannot show the transfer of an end that falls on a closed day: the period may then
+  end up to the next working day.
 * Judgment calls (justo impedimento, "manifesta impossibilidade", supervening facts recognised as justifying,
   "meros ajustamentos", "falhas de pormenor") are `Bool` inputs.
 * Art. 37 n.º 5 / 60 n.º 6: securities are worth their nominal value unless the 3-month average quotation is
@@ -39,8 +60,9 @@ caução 10 %), 61 (exploration caução 3 %, use and refund), 63 (caducidade, 1
 ## Notes (not findings)
 * Art. 60 n.º 4 (deposit "à ordem da entidade coordenadora") vs n.º 5 (guarantee "à ordem do INR"): the same
   body, since art. 7 n.º 1 makes the INR the entidade coordenadora.
-* Art. 40 n.º 3 e) (≤ 2 business days to cure omissions) and art. 41 (≥ 2 days for missing art. 36 documents) can
-  always be met together: 2 business days are ≥ 2 days (`cure_periods_compatible`).
+* Art. 40 n.º 3 e) (≤ 2 business days to cure omissions) and art. 41 (≥ 2 days for missing art. 36
+  documents) can be met together: two days counted under art. 22 n.º 1 are two business days, if the
+  service is open on the last one (`cure_periods_compatible`).
 * Art. 68 n.º 3 fixes renewals "por períodos de cinco anos"; art. 69 n.º 1 allows "não superior a metade" of
   10 years: the 68 period is exactly the 69 ceiling (`renewal68_is_69_max`). Art. 68 n.º 3 b) asks for the plan
   ≥ 6 months ahead, art. 69 n.º 1 for the request ≥ 1 year ahead: different documents, read cumulatively.
@@ -72,6 +94,7 @@ the regimes of DL 69/2000, DL 194/2000, DL 164/2001 and the RJUE beyond the prec
 namespace Law.Acts.DL_3_2004.P013
 
 open Law
+open Law.Prazos (Cal cpaEnd addC)
 
 /-! ## Art. 3 i) — armazenagem -/
 
@@ -146,9 +169,10 @@ def hearingDays : Nat := 10
 require a prior written hearing. -/
 def hearingRequired (isExclusion inPublicAct : Bool) : Bool := isExclusion && !inPublicAct
 
-/-- Source: DL 3/2004 [corpo] art. 20 n.º 2 (vigor 1900-01-01). An answer is timely if given within 10 days of
-notification of the draft decision. -/
-def hearingTimely (notified answer : Nat) : Bool := decide (answer ≤ notified + hearingDays)
+/-- Source: DL 3/2004 [corpo] art. 20 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). An answer is
+timely if given within 10 days of notification of the draft decision. -/
+def hearingTimely (C : Cal) (notified answer : Nat) : Bool :=
+  decide (answer ≤ cpaEnd C false notified hearingDays)
 
 /-! ## Art. 24 — clarifications -/
 
@@ -159,26 +183,27 @@ def clarifMinDays : Nat := 5
 ≥ 5 days. -/
 def clarifPeriodValid (fixedDays : Nat) : Bool := decide (clarifMinDays ≤ fixedDays)
 
-/-- Source: DL 3/2004 [corpo] art. 24 n.º 4 (vigor 1900-01-01). A candidate not answering within the fixed
-period is excluded. -/
-def clarifExcluded (requested fixedDays : Nat) (answer : Option Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 24 n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). A candidate not
+answering within the fixed period is excluded. -/
+def clarifExcluded (C : Cal) (requested fixedDays : Nat) (answer : Option Nat) : Bool :=
   match answer with
   | none => true
-  | some d => decide (requested + fixedDays < d)
+  | some d => decide (cpaEnd C false requested fixedDays < d)
 
 /-! ## Art. 25 — date of procedural acts -/
 
 inductive Means | personal | registeredMail | other
   deriving DecidableEq, Repr
 
-/-- Source: DL 3/2004 [corpo] art. 25 n.º 1, n.º 2 (vigor 1900-01-01). The act dates from entry of the documents;
-if not by personal delivery or registered mail it must be confirmed by one of these within 5 days or is inexistent. -/
-def actExists (m : Means) (entry : Nat) (confirmation : Option Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 25 n.º 1, n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). The act
+dates from entry of the documents; if not by personal delivery or registered mail it must be
+confirmed by one of these within 5 days or is inexistent. -/
+def actExists (C : Cal) (m : Means) (entry : Nat) (confirmation : Option Nat) : Bool :=
   match m with
   | .personal | .registeredMail => true
   | .other => match confirmation with
     | none => false
-    | some c => decide (entry ≤ c ∧ c ≤ entry + 5)
+    | some c => decide (entry ≤ c ∧ c ≤ cpaEnd C false entry 5)
 
 inductive DelayCause | postalDelay | transmissionError | otherCause
   deriving DecidableEq, Repr
@@ -245,14 +270,14 @@ theorem analise_tie_possible :
 
 /-! ## Art. 34 / 40 / 41 — candidacies and public act -/
 
-/-- Source: DL 3/2004 [corpo] art. 34 n.º 2 (vigor 1900-01-01). The submission period must end ≥ 40 days after the
-notice is sent for publication. -/
+/-- Source: DL 3/2004 [corpo] art. 34 n.º 2, with art. 22 n.º 2 (vigor 1900-01-01). The submission
+period must end ≥ 40 continuous days after the notice is sent for publication. -/
 def submissionPeriodValid (sentForPublication periodEnd : Nat) : Bool :=
   decide (sentForPublication + 40 ≤ periodEnd)
 
 /-- Source: DL 3/2004 [corpo] art. 40 n.º 1 (vigor 1900-01-01). Day of the public act: first business day after
 the end of the submission period (at 10h, `publicActHour`). -/
-def publicActDay (biz : Nat → Bool) (periodEnd : Nat) : Nat := Law.Prazos.next biz periodEnd
+def publicActDay (C : Cal) (periodEnd : Nat) : Nat := Law.Prazos.next C.biz periodEnd
 
 /-- Source: DL 3/2004 [corpo] art. 40 n.º 1 (vigor 1900-01-01). Hour of the public act. -/
 def publicActHour : Nat := 10
@@ -261,10 +286,10 @@ def publicActHour : Nat := 10
 representatives per candidate may intervene in a public act. -/
 def representativesOk (n : Nat) (accredited : Bool) : Bool := accredited && decide (n ≤ 3)
 
-/-- Source: DL 3/2004 [corpo] art. 40 n.º 3 e) (vigor 1900-01-01). The cure period granted is at most two
-business days after the act. -/
-def curePeriodValid (biz : Nat → Bool) (act deadline : Nat) : Bool :=
-  decide (act < deadline ∧ deadline ≤ Law.Prazos.addC biz act 2)
+/-- Source: DL 3/2004 [corpo] art. 40 n.º 3 e), with art. 22 n.º 1 (vigor 1900-01-01). The cure
+period granted is at most two business days after the act. -/
+def curePeriodValid (C : Cal) (act deadline : Nat) : Bool :=
+  decide (act < deadline ∧ deadline ≤ addC C.biz act 2)
 
 /-- Source: DL 3/2004 [corpo] art. 40 n.º 5 (vigor 1900-01-01). Grounds for exclusion of a candidacy. -/
 def candidacyExcluded (late impediment12 fails10or11 hintsProject : Bool) : Bool :=
@@ -274,21 +299,23 @@ def candidacyExcluded (late impediment12 fails10or11 hintsProject : Bool) : Bool
 be supplied in a period ≥ 2 days; otherwise exclusion. -/
 def conditionalPeriodValid41 (fixedDays : Nat) : Bool := decide (2 ≤ fixedDays)
 
-/-- Source: DL 3/2004 [corpo] art. 41 (vigor 1900-01-01). Exclusion of a conditionally admitted candidate. -/
-def conditionalExcluded41 (start fixedDays : Nat) (delivered : Option Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 41, with art. 22 n.º 1 (vigor 1900-01-01). Exclusion of a
+conditionally admitted candidate. -/
+def conditionalExcluded41 (C : Cal) (start fixedDays : Nat) (delivered : Option Nat) : Bool :=
   match delivered with
   | none => true
-  | some d => decide (start + fixedDays < d)
+  | some d => decide (cpaEnd C false start fixedDays < d)
 
-/-- A deadline of exactly two business days meets both art. 40 n.º 3 e) and art. 41, for every calendar. -/
-theorem cure_periods_compatible (biz : Nat → Bool) (act : Nat) :
-    curePeriodValid biz act (Law.Prazos.addC biz act 2) = true ∧
-    conditionalPeriodValid41 (Law.Prazos.addC biz act 2 - act) = true := by
-  have := Law.Prazos.addC_ge biz act 2
-  unfold curePeriodValid conditionalPeriodValid41
-  constructor
-  · simp; omega
-  · simp; omega
+/-- A period of two days, the minimum of art. 41, ends within the two business days of art. 40 n.º 3
+e) when the service is open on the second one. -/
+theorem cure_periods_compatible (C : Cal) (act : Nat) (h : C.opn (addC C.biz act 2) = true) :
+    conditionalPeriodValid41 2 = true ∧
+    curePeriodValid C act (cpaEnd C false act 2) = true := by
+  have hge := Law.Prazos.addC_ge C.biz act 2
+  simp only [curePeriodValid, conditionalPeriodValid41, cpaEnd, decide_eq_true_eq,
+    Bool.false_eq_true, if_false]
+  rw [Law.Prazos.roll_self _ _ h]
+  omega
 
 /-! ## Art. 37 / 60 / 61 — cauções -/
 
@@ -402,8 +429,9 @@ theorem capacity_not_summed : technicalCapacity [30000, 30000] = false := by dec
 `k` tacit extensions: 3 years plus 6 months each. -/
 def projectMaintenanceMonths (k : Nat) : Nat := 36 + 6 * k
 
-/-- Source: DL 3/2004 [corpo] art. 50 n.º 2 (vigor 1900-01-01). Tacit extension unless the candidate opposes within
-the 8 days before the term (main reading: an opposition outside that window does not count). -/
+/-- Source: DL 3/2004 [corpo] art. 50 n.º 2, with art. 22 n.º 2 (vigor 1900-01-01). Tacit extension
+unless the candidate opposes within the 8 continuous days before the term (main reading: an
+opposition outside that window does not count). -/
 def project50Extended (term : Nat) (opposition : Option Nat) : Bool :=
   match opposition with
   | none => true
@@ -431,11 +459,12 @@ def projectExcluded (late failsArt49 : Bool) : Bool := late || failsArt49
 failure means exclusion. -/
 def projectConditionalValid (fixedDays : Nat) : Bool := decide (fixedDays ≤ 15)
 
-/-- Source: DL 3/2004 [corpo] art. 51 n.º 5 (vigor 1900-01-01). Exclusion of a conditionally admitted project. -/
-def projectConditionalExcluded (start fixedDays : Nat) (delivered : Option Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 51 n.º 5, with art. 22 n.º 1 (vigor 1900-01-01). Exclusion of a
+conditionally admitted project. -/
+def projectConditionalExcluded (C : Cal) (start fixedDays : Nat) (delivered : Option Nat) : Bool :=
   match delivered with
   | none => true
-  | some d => decide (start + fixedDays < d)
+  | some d => decide (cpaEnd C false start fixedDays < d)
 
 /-! ## Art. 63 — caducidade -/
 
@@ -445,14 +474,16 @@ def licensingLapses (feesUnpaidInTime : Bool) (monthsElapsed : Nat) (authorisati
     (municipalLapsed : Bool) : Bool :=
   feesUnpaidInTime || (!authorisationsObtained && decide (36 ≤ monthsElapsed)) || municipalLapsed
 
-/-- Source: DL 3/2004 [corpo] art. 63 n.º 2 (vigor 1900-01-01). Deadline for the new licensing proposal: 10
-business days. -/
-def newProposalDeadline (biz : Nat → Bool) (returned : Nat) : Nat := Law.Prazos.addC biz returned 10
+/-- Source: DL 3/2004 [corpo] art. 63 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). Deadline for the
+new licensing proposal: 10 business days. -/
+def newProposalDeadline (C : Cal) (returned : Nat) : Nat := cpaEnd C false returned 10
 
-/-- Source: DL 3/2004 [corpo] art. 63 n.º 3, n.º 4 (vigor 1900-01-01). A re-invited project stays in only if it
-is conformed within 30 days and changed only to meet later legislation. -/
-def reinvitedProjectAdmissible (invited conformed : Nat) (onlyLegalChanges : Bool) : Bool :=
-  onlyLegalChanges && decide (conformed ≤ invited + 30)
+/-- Source: DL 3/2004 [corpo] art. 63 n.º 3, n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). A
+re-invited project stays in only if it is conformed within 30 days and changed only to meet later
+legislation. -/
+def reinvitedProjectAdmissible (C : Cal) (invited conformed : Nat) (onlyLegalChanges : Bool) :
+    Bool :=
+  onlyLegalChanges && decide (conformed ≤ cpaEnd C false invited 30)
 
 /-! ## Art. 65 — alvarás -/
 
@@ -542,7 +573,8 @@ theorem renewal68_is_69_max (y : Nat) :
     renewal69Conditions 12 true y = true ↔ y ≤ renewal68Years := by
   unfold renewal69Conditions explorationYears renewal68Years; simp; omega
 
-/-- A plan filed on time under art. 68 n.º 3 b) is decided at least 3 months before the term. -/
+/-- A plan filed on time under art. 68 n.º 3 b) is decided at least 3 months before the term, with
+the three months of art. 69 n.º 2 counted from date to date. -/
 theorem renewal_decided_before_term (plan term : Nat) (h : plan + 6 ≤ term) :
     renewalDecisionDueMonth plan + 3 ≤ term := by
   unfold renewalDecisionDueMonth; omega
@@ -568,16 +600,22 @@ def projectChangeAdmissible (legalImposition : Bool) (monthsSinceExploration : N
 /-- Source: DL 3/2004 [corpo] art. 74 n.º 5 (vigor 1900-01-01). Days to approve or refuse the change. -/
 def projectChangeDecisionDays : Nat := 60
 
-/-- Source: DL 3/2004 [corpo] art. 75 n.º 2, n.º 3 (vigor 1900-01-01). A mere adjustment is effective 45 days
-after receipt of the prior communication, unless within 30 days it was subjected to the art. 74 procedure. -/
-def adjustmentEffective (received today : Nat) (calledIn : Option Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 75 n.º 2, n.º 3, with art. 22 n.º 1 (vigor 1900-01-01). A mere
+adjustment is effective 45 days after receipt of the prior communication, unless within 30 days it
+was subjected to the art. 74 procedure. -/
+def adjustmentEffective (C : Cal) (received today : Nat) (calledIn : Option Nat) : Bool :=
   let blocked := match calledIn with
-    | some c => decide (c ≤ received + 30)
+    | some c => decide (c ≤ cpaEnd C false received 30)
     | none => false
-  !blocked && decide (received + 45 ≤ today)
+  !blocked && decide (addC C.biz received 45 ≤ today)
 
-theorem adjustment_effective_45 (r : Nat) : adjustmentEffective r (r + 45) none = true ∧
-    adjustmentEffective r (r + 44) none = false := by
-  unfold adjustmentEffective; simp
+/-- The adjustment never has effect in the first 60 days: 45 working days cross at least eight
+weekends. -/
+theorem adjustment_sem_efeito_60_dias (C : Cal) (r today : Nat) (h : today ≤ r + 60) :
+    adjustmentEffective C r today none = false := by
+  have h1 := (Law.Prazos.bizW_bounds r 45 (by decide)).1
+  have h2 := Law.Prazos.addC_sub C.biz Law.Prazos.bizW (Law.Prazos.biz_sub_bizW C) r 45
+  simp only [adjustmentEffective, Bool.not_false, Bool.true_and, decide_eq_false_iff_not]
+  omega
 
 end Law.Acts.DL_3_2004.P013

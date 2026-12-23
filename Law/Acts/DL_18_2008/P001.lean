@@ -18,7 +18,24 @@ import Law.Publico.Contratos
 * "Nomeadamente" and "designadamente" lists keep an open case (`outra`) where the list decides the result.
 * Periods in days of the formation stage are counted with `Law.Prazos.cpaEnd` (470.º n.º 1 of the CCP refers to
   87.º of the CPA: Saturdays, Sundays and holidays do not count). Their ends are day numbers (`Date.toDays`).
-  Periods in months use `Law.Prazos.addMonths` (corresponding day), without transfer to a business day.
+  Periods in months use `Law.Prazos.addMonths` (corresponding day), without transfer to a business
+  day: 24.º n.º 2 b) and n.º 13 and 25.º are for decisions of the contracting entity itself, and not
+  for acts before a service (CPA 87.º f)). If the transfer applied, a decision on the first working
+  day after an end on a closed day would still be in time.
+* 470.º n.º 1 covers «Os prazos referidos no presente Código relativos aos procedimentos de formação
+  de contratos». By n.º 3 those «para a apresentação das propostas, das candidaturas e das soluções
+  são contínuos»: here they are inputs (the end of the period), and the days of delay added to them
+  by 10.º n.º 3 [decreto] are calendar days.
+* The six months of 24.º n.º 2 b) are not «mais de seis meses» (CPA 87.º d)), so to the letter the
+  weekends and holidays would suspend them too. The CPA does not say how in a period of months;
+  `addMonths` gives the earliest end. The year of 24.º n.º 13 and the three years of 25.º include
+  them.
+* The 90 days of 35.º-B n.º 3 come before any procedure to form a contract; they are an
+  administrative period, so 87.º of the CPA gives the same count. The 30 and 90 days of 35.º-C are
+  how long a trial lasts, compared as given.
+* 43.º n.º 10 b) and c): the five days after the notice of the court are counted by a parameter
+  (`fimJudicial`). To the letter 470.º n.º 1 includes them (`cpaEnd C false`); as periods for an act
+  in court they would follow the procedural law.
 * A contract term is a `Duracao` (complete months plus remaining days), so "inferior a um ano" and "superior a três
   anos" are decided exactly.
 
@@ -46,7 +63,12 @@ import Law.Publico.Contratos
 * 18.º n.º 2 [decreto]: "não sendo os mesmos aplicáveis aos contratos já celebrados" is read as: the repealed 260.º to 264.º of DL 59/99 no
   longer apply even to contracts already signed, except to conciliation proceedings pending on the day the repeal takes effect.
 * 18.º n.º 1 [decreto]: six months after 2008-01-29 end on 2008-07-29, and the decree is in force from the next day.
-* 10.º and 11.º [decreto]: the three and five days are administrative periods, so they count business days.
+* 3.º, 10.º and 11.º [decreto]: these periods are not in the Code, so 470.º n.º 1 does not name
+  them. The three and five days are administrative periods, so they count business days under the
+  CPA. For the «vinte e quatro horas» of 3.º n.º 2 there are two readings (`Leitura24`): one day, as
+  87.º e) of the CPA says of a period of 24 hours, or 24 running hours. The second has only the
+  letter («prazo máximo de vinte e quatro horas»). Código Civil 279.º d) also takes 24 hours as one
+  day, but «em caso de dúvida»; that day would be continuous, without skipping the weekend.
 
 ## Findings
 None.
@@ -83,12 +105,37 @@ def Duracao.superiorAMeses (d : Duracao) (n : Nat) : Bool :=
 
 /-! ## DL 18/2008 [decreto] -/
 
-/-- Source: DL 18/2008 [decreto] art. 3 n.º 1 e 2 (vigor 1900-01-01). Notices go electronically to INCM, in the format of the DRE portal, and are published in real time (urgent open procedure) or within 24 hours.
-Instants are minutes; `emTempoReal` says whether publication was made in real time. -/
-def publicacaoAnuncioRegular (meiosEletronicos formatoDoPortal concursoPublicoUrgente emTempoReal : Bool)
+/-- The two readings of the «vinte e quatro horas» of art. 3 n.º 2 [decreto]. -/
+inductive Leitura24
+  /-- 24 running hours -/
+  | horasCorridas
+  /-- one day, counted under the CPA (87.º c) and e)) -/
+  | umDia
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [decreto] art. 3 n.º 2 (vigor 1900-01-01), with DL 4/2015 [anexo] art. 87 c)
+and e) for `umDia`. Last minute of the 24 hours. Minute `m` is on the day number `m / 1440`. -/
+def fimVinteQuatroHoras (C : Cal) : Leitura24 → Nat → Nat
+  | .horasCorridas, envio => envio + 1440
+  | .umDia, envio => 1440 * cpaEnd C false (envio / 1440) 1 + 1439
+
+/-- Counting one day never gives an earlier end than the running hours. -/
+theorem horasCorridas_le_umDia (C : Cal) (envio : Nat) :
+    fimVinteQuatroHoras C .horasCorridas envio ≤ fimVinteQuatroHoras C .umDia envio := by
+  have := Law.Prazos.cpa_ge_cont C (envio / 1440) 1
+  simp only [fimVinteQuatroHoras]
+  omega
+
+/-- Source: DL 18/2008 [decreto] art. 3 n.º 1 e 2 (vigor 1900-01-01). Notices go electronically to
+INCM, in the format of the DRE portal, and are published in real time (urgent open procedure) or
+within 24 hours, counted as `leitura` says (DL 4/2015 [anexo] art. 87 for `umDia`). Instants are
+minutes; `emTempoReal`: publication was made in real time. -/
+def publicacaoAnuncioRegular (C : Cal) (leitura : Leitura24)
+    (meiosEletronicos formatoDoPortal concursoPublicoUrgente emTempoReal : Bool)
     (envio publicacao : Nat) : Bool :=
   meiosEletronicos && formatoDoPortal && decide (envio ≤ publicacao) &&
-    (if concursoPublicoUrgente then emTempoReal else decide (publicacao ≤ envio + 24 * 60))
+    (if concursoPublicoUrgente then emTempoReal
+      else decide (publicacao ≤ fimVinteQuatroHoras C leitura envio))
 
 /-- Source: DL 18/2008 [decreto] art. 9 n.º 1 (vigor 2012-09-12). The contracting entity could allow paper documents in the "programa do procedimento" only until 31 October 2009. -/
 def podeFixarSuportePapel (fixacaoNoPrograma : Date) : Bool := decide (fixacaoNoPrograma ≤ ⟨2009, 10, 31⟩)
@@ -1111,7 +1158,7 @@ inductive Sanacao
   | razoesEmTribunal (notificacao apresentacao : Nat) (justificamANaoExigencia : Bool)
 
 /-- Source: DL 18/2008 [anexo] art. 43 n.º 9 e 10 (vigor 1900-01-01). Is this ground of nullity cured? Within five days of finding the defect or of the court's notice; giving reasons instead of the documents works only for the elements of n.º 5.
-`fimJudicial s n` is the last day of a court period of `n` days from day `s`; the article does not say how it runs. -/
+`fimJudicial s n` is the last day of a court period of `n` days from day `s` (see the header). -/
 def sanada (C : Cal) (fimJudicial : Nat → Nat → Nat) (causa : CausaNulidade) : Sanacao → Bool
   | .antesDoFimDoPrazo v f j p => decide (v ≤ f) && decide (j ≤ cpaEnd C false v 5) && p
   | .juncaoEmTribunal n j alt => decide (j ≤ fimJudicial n 5) && !alt
