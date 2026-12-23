@@ -66,6 +66,7 @@ annotations of 1805 n.º 2 and 1857 n.º 2 a) as separate acts.
 namespace Law.Acts.DL_47344_1966.P005
 open Law Date
 open Law.Civil.GeralObrigacoes (addMonths addYears majorityDate Valid le_addMonths)
+open Law.Prazos (mesesAntes)
 
 /-- `t` is not later than `k` days after `inicio` (the starting day is not counted). -/
 def dentroDeDias (inicio : Date) (k : Nat) (t : Date) : Bool := decide (t.toDays ≤ inicio.toDays + k)
@@ -856,14 +857,22 @@ structure Crianca1978 where
   continuity of the bonds -/
   desinteresseDesde : Option Date
 
-/-- Source: DL 47344/1966 [anexo] art. 1978 n.º 1 a) to e) (vigor 1900-01-01). The objective situations. In e) the lack of interest must cover
-at least the three months before the request. -/
+/-- Source: DL 47344/1966 [anexo] arts. 1978 n.º 1 a) to e) and 279 c) (vigor 1900-01-01). The
+objective situations. In e) the lack of interest must cover at least the three months before the
+request, counted back from it. -/
 def situacao1978 (c : Crianca1978) (pedido : Date) : Situacao1978 → Bool
   | .a => c.paisIncognitosOuFalecidos
   | .b => c.consentimentoPrevio
   | .c => c.abandonadaPelosPais
   | .d => c.paisPoemEmPerigoGrave
-  | .e => c.acolhida && c.desinteresseDesde.any (fun d => decide (addMonths d 3 ≤ pedido))
+  | .e => c.acolhida && c.desinteresseDesde.any (fun d => decide (d ≤ mesesAntes pedido 3))
+
+/-- Request on 28 February: the three months start on 28 November, and a lack of interest since the
+30th does not cover them. -/
+example :
+    let crianca := fun d : Date => Crianca1978.mk false false false false true (some d)
+    situacao1978 (crianca ⟨2025, 11, 28⟩) ⟨2026, 2, 28⟩ .e = true ∧
+    situacao1978 (crianca ⟨2025, 11, 30⟩) ⟨2026, 2, 28⟩ .e = false := by decide
 
 inductive Guardiao | ascendente | colateral (grau : Nat) | tutor | outro
 

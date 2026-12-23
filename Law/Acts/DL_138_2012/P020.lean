@@ -50,6 +50,8 @@ import Law.Prazos.Counting
 * 53 n.ºs 2-3: distance in metres.
 * 54-56: the manoeuvres are encoded as checklists over an enumeration; "se aplicável" items (motorway) are
   required only when the route includes a motorway.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * 33 n.º 2 e): «C e CE propostos por entidade reconhecida ... o curso de formação a que se refere a
@@ -643,14 +645,20 @@ theorem b1_no_motorway : motorwayAllowedOnRoute .B1 = false ∧ (bItems false).c
 /-! ## Article 62 -/
 
 /-- Source: DL 138/2012 [anexo] art. 62 n.º 1 a), b) (vigor 2021-01-08). Windows for the compulsory exchange:
-the six months before expiry; or, when valid until 65 or undated, the six months before the 50th, 60th and 65th
-birthdays. -/
+the six months before expiry; or, when valid until 65 or undated, the six months before the 50th,
+60th and 65th birthdays. The months are counted back (DL 47344/1966 [anexo] art. 279 c), vigor
+1900-01-01). -/
 def exchangeWindow (birth : Date) (expiry : Option Date) (until65 : Bool) (t : Date) : Bool :=
-  let win (e : Date) := decide (e ≤ addMonths t 6 ∧ t ≤ e)
+  let win (e : Date) := decide (mesesAntes e 6 ≤ t ∧ t ≤ e)
   let bday (n : Nat) := addMonths birth (12 * n)
   match expiry, until65 with
   | some e, false => win e
   | _, _ => win (bday 50) || win (bday 60) || win (bday 65)
+
+/-- The window for an expiry on 31 August opens on 28 February. -/
+example :
+    exchangeWindow ⟨1990, 1, 1⟩ (some ⟨2026, 8, 31⟩) false ⟨2026, 2, 28⟩ = true ∧
+    exchangeWindow ⟨1990, 1, 1⟩ (some ⟨2026, 8, 31⟩) false ⟨2026, 2, 27⟩ = false := by decide
 
 /-- Source: DL 138/2012 [anexo] art. 62 n.º 1 c)-f), n.º 3 (vigor 2021-01-08). Other grounds for the exchange:
 on request, loss or deterioration, or revalidation / replacement of a carta held. Agricultural licences: only

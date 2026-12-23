@@ -36,6 +36,8 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
 * 150 n.º 2: the extension is added to the period that applies under n.º 1 (two years, or the shorter one agreed); one longer than
   a year is not valid and adds nothing.
 * 157 n.º 4: the text does not say when the five years start; the start is an input.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `letra129H_nao_protege_credor` (depends on the reading): 129-H n.º 3, under the heading "Proteção
@@ -454,19 +456,36 @@ inductive Balanco132
   /-- Balance sheet referred to another day. -/
   | reportadoA (data : Date)
 
-/-- Source: DL 262/1986 [anexo] art. 132 n.º 1 a) (vigor 1900-01-01), first version. The balance sheet of the last year, closed in the six
-months before the resolution, or one referred to a day not before the first day of the third month before the resolution. -/
+/-- Source: DL 262/1986 [anexo] art. 132 n.º 1 a) (vigor 1900-01-01), first version; DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. The balance sheet of the last year, closed in
+the six months before the resolution, or one referred to a day not before the first day of the third
+month before the resolution. -/
 def balancoAdmissivel132 (b : Balanco132) (deliberacao : Date) : Bool :=
   match b with
-  | .ultimoExercicio e _ => noPrazoMeses e 6 deliberacao
+  | .ultimoExercicio e _ => decide (mesesAntes deliberacao 6 ≤ e) && decide (e ≤ deliberacao)
   | .reportadoA d => decide (primeiroDiaDoTerceiroMesAnterior deliberacao ≤ d) && decide (d ≤ deliberacao)
 
-/-- Source: DL 262/1986 [anexo] art. 132 n.º 1 a) (vigor 1900-01-01), second (older) version, still printed in the consolidated text: the
-balance sheet of the last year, duly approved and closed less than six months before, or one made specially, with no limit of date. -/
+/-- Closed on 28 February, for a resolution of 31 August. -/
+example :
+    balancoAdmissivel132 (.ultimoExercicio ⟨2026, 2, 28⟩ true) ⟨2026, 8, 31⟩ = true ∧
+    balancoAdmissivel132 (.ultimoExercicio ⟨2026, 2, 27⟩ true) ⟨2026, 8, 31⟩ = false := by decide
+
+/-- Source: DL 262/1986 [anexo] art. 132 n.º 1 a) (vigor 1900-01-01), second (older) version,
+still printed in the consolidated text; DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01),
+counted back. The balance sheet of the last year, duly approved and closed less than six months
+before, or one made specially, with no limit of date. -/
 def balancoAdmissivel132Antigo (b : Balanco132) (deliberacao : Date) : Bool :=
   match b with
-  | .ultimoExercicio e aprovado => aprovado && decide (e ≤ deliberacao) && decide (deliberacao < addMonths e 6)
+  | .ultimoExercicio e aprovado =>
+      aprovado && decide (mesesAntes deliberacao 6 < e) && decide (e ≤ deliberacao)
   | .reportadoA _ => true
+
+/-- «Menos de seis meses»: a resolution of 28 February may use the accounts closed on 31 August, but
+not those closed on the 28th. -/
+example :
+    balancoAdmissivel132Antigo (.ultimoExercicio ⟨2025, 8, 31⟩ true) ⟨2026, 2, 28⟩ = true ∧
+    balancoAdmissivel132Antigo (.ultimoExercicio ⟨2025, 8, 28⟩ true) ⟨2026, 2, 28⟩ = false := by
+  decide
 
 /-- The two versions of alínea a) disagree on every balance sheet referred to a day before the limit of the first. -/
 theorem alineas_a_132_divergem (d deliberacao : Date) (h : ¬ primeiroDiaDoTerceiroMesAnterior deliberacao ≤ d) :

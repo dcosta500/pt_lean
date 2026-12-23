@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 187/2007 (pensions of the general regime), part 2: provisional invalidity pension, claims, declarations, payment,
@@ -52,6 +53,8 @@ pension), 114 (application in time, sustainability factor).
   addition to the test of 101 n.os 2 and 3 on the P2 that artigo 32 would give.
 * 105: the minimum for a career band is a parameter (tables elsewhere); before 2008 the article says nothing.
 * 114 n.º 1 a): "após a sua entrada em vigor" is read as from the day of entry into force on; the date is an input.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None. `sem_garantia_nao_monotona` shows that, taken alone, artigo 101 treats P1 = P2 (neither "P2 superior a P1" nor
@@ -67,6 +70,7 @@ listed; 90 n.º 2 "condições a estabelecer por despacho"; the content of the f
 namespace Law.Acts.DL_187_2007.P002
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -223,10 +227,16 @@ def localAdmissivel (residenteNoEstrangeiro instrumentoPrevInstituicao daAreaDeR
     | .centroNacionalPensoes | .sitioInternet => true
     | .instituicaoInstrumentoInternacional => false
 
-/-- Source: DL 187/2007 [decreto] art. 76 n.º 4 (vigor 1900-01-01). An old-age pension claim may be presented at most
-three months before the date from which the beneficiary wants the pension to start. -/
+/-- Source: DL 187/2007 [decreto] art. 76 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. An old-age pension claim may be presented at most three
+months before the date from which the beneficiary wants the pension to start. -/
 def requerimentoVelhiceTempestivo (apresentacao inicioDesejado : Date) : Bool :=
-  decide (inicioDesejado ≤ addMonths apresentacao 3)
+  decide (mesesAntes inicioDesejado 3 ≤ apresentacao)
+
+/-- A pension from 31 May may be claimed from 28 February on. -/
+example :
+    requerimentoVelhiceTempestivo ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = true ∧
+    requerimentoVelhiceTempestivo ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ = false := by decide
 
 theorem residente_estrangeiro_com_instituicao_so_la (d : Bool) :
     localAdmissivel true true d .centroNacionalPensoes = false ∧

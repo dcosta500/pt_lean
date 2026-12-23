@@ -45,6 +45,8 @@ import Law.Financeiro.CVM
 * Art. 182 n.º 2 c): a contrario, acts executing an earlier decision already partly executed are outside
   the limitation.
 * Art. 227 n.º 6: read as a condition: shares are admitted only after definitive registration.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `resolucao163_divergencia`: art. 163.º n.º 1 a) gives the right to withdraw when admission was not
@@ -525,9 +527,18 @@ def exigida176A (x : Contexto176A) : Alinea176A → Bool
   | .t => x.encargosDosDestinatarios
   | _ => true
 
-/-- Source: DL 486/1999 [anexo] art. 176-A n.º 2 l) (vigor 2022-01-01). An acquisition on day `d` is within the six months
-before the reference date (the text does not name it; `ref` is an input). -/
-def aquisicaoADeclarar (d ref : Date) : Prop := d < ref ∧ toDays ref ≤ toDays (addMonths d 6)
+/-- Source: DL 486/1999 [anexo] art. 176-A n.º 2 l) (vigor 2022-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. An acquisition on day `d` is within the six months before
+the reference date (the text does not name it; `ref` is an input). -/
+def aquisicaoADeclarar (d ref : Date) : Prop := d < ref ∧ toDays (mesesAntes ref 6) ≤ toDays d
+
+/-- For a reference date of 31 August, an acquisition of 28 February is stated, and one of the 27th
+is not. -/
+example :
+    aquisicaoADeclarar ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ ∧
+    ¬ aquisicaoADeclarar ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ := by
+  unfold aquisicaoADeclarar
+  decide
 
 /-- Source: DL 486/1999 [anexo] art. 176-A n.ºs 1 e 2 (vigor 2022-01-01). The prospectus has the required quality
 (complete, true, current, clear, objective, lawful) and the minimum content. -/

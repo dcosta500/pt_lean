@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Frames
+import Law.Prazos.Counting
 
 /-!
 # DL 281/2000 — sulphur content of liquid fuels (heavy fuel oil, gasoil, marine fuels), batch 007
@@ -32,6 +33,8 @@ Text: DB consolidated version (vigor shown per definition).
   limit applying from 12 months after the designation enters into force.
 * Art. 4-A n.º 10 d): sample kept until the fuel is largely consumed and in any case ≥ 12 months.
 * Art. 7 n.º 2 c): the 30 June deadline is for the reports on the previous calendar year (n.º 2 b).
+* A notice of some months before an act is counted back from the act (`Law.Prazos.mesesAntes`): the
+  last day is the corresponding one, or the end of a shorter month.
 
 ## Findings
 * `crisis_strict_marine_never`, `crisis_literal_marine_unbounded`, `crisis_readings_differ`: depends
@@ -75,6 +78,7 @@ Text: DB consolidated version (vigor shown per definition).
 
 namespace Law.Acts.DL_281_2000.P007
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Months after a date (day kept, not clamped to the month length). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -283,12 +287,19 @@ structure Trial where
   /-- g): full results sent by DGRM to the Commission and published within 6 months after the end. -/
   resultsWithin6Months : Bool
 
-/-- Source: DL 281/2000 [decreto] art. 4-E n.ºs 1–2 (vigor 2014-11-08). During an approved trial, fuels meeting arts.
-4-A and 4-B are not mandatory if a)–g) all hold: notice ≥ 6 months before start, authorisation ≤ 18 months, … -/
+/-- Source: DL 281/2000 [decreto] art. 4-E n.ºs 1–2 (vigor 2014-11-08); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. During an approved trial, fuels meeting arts. 4-A and 4-B
+are not mandatory if a)–g) all hold: notice ≥ 6 months before start, authorisation ≤ 18 months, … -/
 def trialExempt (approvedByDGRM : Bool) (t : Trial) : Bool :=
-  approvedByDGRM && decide (addMonths t.notified 6 ≤ t.start) && decide (t.authMonths ≤ 18) &&
+  approvedByDGRM && decide (t.notified ≤ mesesAntes t.start 6) && decide (t.authMonths ≤ 18) &&
   t.tamperProofMonitoring && t.equivalentReductions && t.wasteManagement && t.marineImpactAssessed &&
   t.resultsWithin6Months
+
+/-- Trials that start on 28 February: the last day of the notice is 28 August, not the 31st. -/
+example :
+    trialExempt true ⟨⟨2025, 8, 28⟩, ⟨2026, 2, 28⟩, 12, true, true, true, true, true⟩ = true ∧
+    trialExempt true ⟨⟨2025, 8, 31⟩, ⟨2026, 2, 28⟩, 12, true, true, true, true, true⟩ = false := by
+  decide
 
 /-! ## Art. 5 — supply crisis -/
 
