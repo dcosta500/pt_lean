@@ -20,9 +20,9 @@ classification and appeal).
   moves to the next working day (f)).
 * So the periods in days are counted by `cpaEnd C false` from the day of the trigger, and every day
   is a day index on the calendar `C`. The notices of 35 n.º 6 a), 37 n.º 4 and 39 n.º 1 ("dias
-  antes", "antecedência") count the same days (`addC C.biz`) but only require them to have run: no
-  act is due on the last one, so there is no transfer. The inventory of 49 n.º 1 b) has a fixed last
-  day, 31 January, and only the transfer acts on it.
+  antes", "antecedência") count the same days, back from the expiry or the visit, whose day is not
+  counted; the day of the filing can be one of them. There is no transfer. The inventory of 49
+  n.º 1 b) has a fixed last day, 31 January, and only the transfer acts on it.
 * The other times are not periods for an act before a service, so their end is not transferred and
   may be a Sunday or a holiday: the validity of the registo and of the licence (35 n.º 5, 38 n.º 2
   h)), the year to start the practice (35 n.º 8 a), 41 n.º 5) and the keeping of records (75, 76).
@@ -100,10 +100,11 @@ open Law.Prazos (Cal cpaEnd roll addC addC_mono_s roll_mono)
 def addYears (t : Date) (n : Nat) : Date :=
   ⟨t.y + n, t.m, if t.m = 2 ∧ t.d = 29 then 28 else t.d⟩
 
-/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). At least `days` days of the CPA run
-between `first` (not counted) and `last`: the notice required before an expiry or a visit. -/
+/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). At least `days` days of the CPA from
+`first`, included if it is a working day, to the eve of `last`: the notice required before an expiry
+or a visit. -/
 def filedAtLeastDaysBefore (C : Cal) (first last : Date) (days : Nat) : Bool :=
-  decide (addC C.biz first.toDays days ≤ last.toDays)
+  decide (addC C.biz (first.toDays - 1) days < last.toDays)
 
 /-- Annual doses in microsievert (effective and the three equivalent doses). -/
 structure AnnualDoses where
@@ -229,6 +230,14 @@ def art35n9Lapses (modified followedArt40 : Bool) : Bool := modified && !followe
 must be communicated at least two days ahead. -/
 def art37n4NoticeOk (C : Cal) (communicated vistoria : Date) : Bool :=
   filedAtLeastDaysBefore C communicated vistoria 2
+
+/-- A visit announced on Sunday, 2 March 2025, can be on Wednesday and not on Tuesday, which has
+only Monday before it. Announced on Monday, it can also be on Wednesday. -/
+theorem vistoria_anunciada_ao_domingo :
+    art37n4NoticeOk Law.Prazos.pt ⟨2025, 3, 2⟩ ⟨2025, 3, 4⟩ = false ∧
+      art37n4NoticeOk Law.Prazos.pt ⟨2025, 3, 2⟩ ⟨2025, 3, 5⟩ = true ∧
+      art37n4NoticeOk Law.Prazos.pt ⟨2025, 3, 3⟩ ⟨2025, 3, 5⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 108/2018 [decreto] art. 37 n.º 7 and art. 189 (vigor 1900-01-01). The applicant has
 10 days from the communication of the results to respond. -/
@@ -370,9 +379,9 @@ def art46n3Refundable (returnedToSupplier transferred : Bool) : Bool := returned
 def art47n2TransfereeCaution (transferorCaution : Int) : Int := transferorCaution
 
 /-- Source: DL 108/2018 [decreto] art. 47 n.º 3 and art. 189 (vigor 1900-01-01). The release of the
-transferor's caução is due within 30 days of the transfer. -/
+transferor's caução is due within 30 days of the transfer, and not before it. -/
 def art47n3ReleaseInTime (C : Cal) (transferDay releaseDay : Nat) : Bool :=
-  decide (releaseDay ≤ cpaEnd C false transferDay 30)
+  decide (transferDay ≤ releaseDay) && decide (releaseDay ≤ cpaEnd C false transferDay 30)
 
 /-- Source: DL 108/2018 [decreto] art. 49 n.º 1 b) and art. 189 (vigor 1900-01-01). Last day to send
 the inventory of a year: 31 January of the following year, or the next working day if the
@@ -773,9 +782,10 @@ def art86n45DecisionDeadline (C : Cal) (meetingDay suspendedDays : Nat) : Nat :=
   cpaEnd C false meetingDay (30 + suspendedDays)
 
 /-- Source: DL 108/2018 [decreto] art. 86 n.º 4 and art. 189 (vigor 1900-01-01). The decision is in
-time if on or before the deadline. -/
+time from the meeting of the board to the deadline. -/
 def art86n45DecisionInTime (C : Cal) (meetingDay suspendedDays decisionDay : Nat) : Bool :=
-  decide (decisionDay ≤ art86n45DecisionDeadline C meetingDay suspendedDays)
+  decide (meetingDay ≤ decisionDay) &&
+    decide (decisionDay ≤ art86n45DecisionDeadline C meetingDay suspendedDays)
 
 /-- The latest possible decision day without suspension: the board meets on the last of the 60 days
 and the 30 days run from then. -/

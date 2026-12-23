@@ -27,9 +27,10 @@ remediation plan: 90 and 40 days), 147 and 148 (radon at workplaces), 150 n.º 3
   (c)) unless it has more than six months (d)), and an end on a day on which the service is closed
   moves to the next working day (f)).
 * So the periods in days are counted by `cpaEnd C false` from the day of the trigger. The notices of
-  123 n.º 7, 166 n.º 2 and 174 n.º 1 ("antecedência", "dias antes") count the same days (`addC
-  C.biz`) but only require them to have run, without transfer; so do the 10 days of 174 n.º 3, given
-  to correct a non-conformity and not to act before a service.
+  123 n.º 7, 166 n.º 2 and 174 n.º 1 ("antecedência", "dias antes") count the same days, back from
+  the event, whose day is not counted; the day of the notice can be one of them (`noticeGiven`).
+  There is no transfer, nor in the 10 days of 174 n.º 3, given to correct a non-conformity and not
+  to act before a service.
 * The transfer also applies to the acts before a service with a period in years or a fixed last day:
   the plan of 150 n.º 3 (three years), the accreditation certificate of 167 n.º 4 (two years) and
   the report of 174 n.º 2 (31 January).
@@ -88,10 +89,10 @@ open Law.Prazos (Cal cpaEnd roll addC pt)
 /-- Add whole years to a date (29 February is not corrected). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
-/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). `n` days of the CPA run between the
-notice (its day is not counted) and `due`. -/
+/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). At least `n` days of the CPA from the
+notice, its day included if it is a working day, to the eve of `due`. -/
 def noticeGiven (C : Cal) (notice : Date) (n : Nat) (due : Date) : Bool :=
-  decide (addC C.biz notice.toDays n ≤ due.toDays)
+  decide (addC C.biz (notice.toDays - 1) n < due.toDays)
 
 /-! ## Art. 88: ficha médica -/
 
@@ -243,9 +244,10 @@ corrective measures must be concluded and communicated to the authority within 9
 def analysisDeadline (C : Cal) (detection : Date) : Nat := cpaEnd C false detection.toDays 90
 
 /-- Source: DL 108/2018 [decreto] art. 107 n.º 3 and art. 189 (vigor 1900-01-01). Compliance:
-communication not after the last day. -/
+communication from the detection to the last day. -/
 def analysisInTime (C : Cal) (detection communication : Date) : Bool :=
-  decide (communication.toDays ≤ analysisDeadline C detection)
+  decide (detection.toDays ≤ communication.toDays) &&
+    decide (communication.toDays ≤ analysisDeadline C detection)
 
 theorem not_significant_nobody_informed : mustInform false = [] := rfl
 
@@ -284,6 +286,12 @@ the 4th it is not, although 13 calendar days are left. -/
 theorem notice_boundary :
     testNoticeOk pt ⟨2025, 3, 3⟩ ⟨2025, 3, 17⟩ = true ∧
       testNoticeOk pt ⟨2025, 3, 4⟩ ⟨2025, 3, 17⟩ = false := by decide +kernel
+
+/-- A notice on Sunday, 27 April 2025, is not in time for a test on Monday, 12 May: 1 May is a
+holiday, and only nine working days come before the test. It is in time for the 13th. -/
+theorem aviso_ao_domingo :
+    testNoticeOk pt ⟨2025, 4, 27⟩ ⟨2025, 5, 12⟩ = false ∧
+      testNoticeOk pt ⟨2025, 4, 27⟩ ⟨2025, 5, 13⟩ = true := by decide +kernel
 
 /-! ## Art. 126 and 134: reference levels for the public -/
 
@@ -417,9 +425,14 @@ def radonPlanDeadline (C : Cal) (entryIntoForce : Date) : Nat :=
   roll C.opn (addYears entryIntoForce 3).toDays
 
 /-- Source: DL 108/2018 [decreto] art. 150 n.º 3 and art. 189 (vigor 1900-01-01). Compliance with
-the three-year deadline. -/
+the three-year deadline.
+
+«no prazo de três anos após a entrada em vigor» has two readings. Here the plan is presented after
+the entry into force, because the duty only exists from then on. In the other, the period only fixes
+the end, and a plan presented before also complies. -/
 def radonPlanOnTime (C : Cal) (entryIntoForce presented : Date) : Bool :=
-  decide (presented.toDays ≤ radonPlanDeadline C entryIntoForce)
+  decide (entryIntoForce.toDays ≤ presented.toDays) &&
+    decide (presented.toDays ≤ radonPlanDeadline C entryIntoForce)
 
 /-! ## Art. 157-A, 159, 159-A, 161, 162: experts and officers -/
 
@@ -483,7 +496,10 @@ theorem four_trainers_one_outsider : trainersCompositionOk 4 1 = true ∧ traine
 def insuranceRequired (coveredByUnitPolicy : Bool) : Bool := !coveredByUnitPolicy
 
 /-- Source: DL 108/2018 [decreto] art. 162 n.º 4 and art. 189 (vigor 1900-01-01). The policy number
-must be communicated within 30 days of the recognition. -/
+must be communicated within 30 days of the recognition.
+
+The recognition fixes the end of the period. The authority already has a number communicated before
+it, so an earlier communication also complies. -/
 def policyCommunicatedInTime (C : Cal) (recognition communicated : Date) : Bool :=
   decide (communicated.toDays ≤ cpaEnd C false recognition.toDays 30)
 
@@ -510,9 +526,11 @@ def applicationComplete (a : Application) (priorAccreditationApplicable priorAct
   (!trainingRequested || (a.dgertCertificate && a.iefpPedagogicalCertificate))
 
 /-- Source: DL 108/2018 [decreto] art. 165 n.º 3 and art. 189 (vigor 1900-01-01). The authority
-decides at most 90 days after the request. The text does not say what happens if it does not. -/
+decides from the request to at most 90 days after it. The text does not say what happens if it does
+not. -/
 def decisionInTime (C : Cal) (request decision : Date) : Bool :=
-  decide (decision.toDays ≤ cpaEnd C false request.toDays 90)
+  decide (request.toDays ≤ decision.toDays) &&
+    decide (decision.toDays ≤ cpaEnd C false request.toDays 90)
 
 /-- Source: DL 108/2018 [decreto] art. 166 n.º 1 (vigor 1900-01-01). Recognition lasts five years, renewable for equal periods: the term is the fifth anniversary. -/
 def recognitionTerm (recognition : Date) : Date := addYears recognition 5
@@ -539,7 +557,10 @@ def accreditationDeadline (C : Cal) (recognition : Date) : Nat :=
 /-- Source: DL 108/2018 [decreto] art. 166 n.º 3; DL 108/2018 [decreto] art. 167 n.º 5;
 DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). Whether the recognition for a valência is in
 force on `today`: not withdrawn, inside the five-year term, and (if accreditation is needed)
-accredited by the end of the two-year period. -/
+accredited by the end of the two-year period.
+
+An accreditation from before the recognition counts: art. 167 n.º 5 has the recognition lapse only
+«sem que a entidade se encontre acreditada». -/
 def recognitionInForce (C : Cal) (v : Valencia) (recognition today : Date) (withdrawn : Bool)
     (accreditedOn : Option Date) : Bool :=
   !withdrawn && decide (today < recognitionTerm recognition) &&

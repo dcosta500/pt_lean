@@ -32,6 +32,10 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
   months, before any transfer, because it is still one period, whose end is transferred once
   (`fimComProrrogacao`). `exemplo_prorrogacao_encadeada` shows the two ways of counting (2 months +
   1 month, or 3 months) differ for a 31 December notification.
+* The answer to the notification of arts. 205, 229 n.º 5 and 264, or a request to extend a period
+  opened by a notification, does not count when it is earlier than the notification. What the
+  applicant did before it still counts where the article only asks that something be done (arts. 239
+  n.º 3, 263 n.º 4 and 266 n.º 6).
 * An extension must be requested before the deadline ends (art. 269 n.º 4 says "em devido tempo"; arts. 204 n.º 7,
   229 n.º 5 and 230 n.º 1 do not say it, and the same reading is applied to them).
 * "Decorrido o prazo" (arts. 205 n.º 2-3, 264 n.º 2-3): the renunciation produces its effects only once the one-month
@@ -98,16 +102,22 @@ act in court, moved past Sundays, holidays and férias judiciais. -/
 def transfereJuizo (C : Cal) (fim : Date) : Date := Date.ofDays (roll (ccJuizoOpen C) fim.toDays)
 
 /-- Source: DL 110/2018 [anexo] art. 27 (vigor 1900-01-01). Deadline of `base` consecutive months
-from the notification, extended once by `ext` months when the extension was requested before it
-ended; the end is transferred. -/
+from the notification, extended once by `ext` months when the extension was requested from the
+notification to that deadline; the end is transferred. -/
 def fimComProrrogacao (C : Cal) (notif : Date) (base ext : Nat) (pedido : Option Date) : Date :=
   let fim := addMonths notif base
   match pedido with
-  | some p => if p ≤ transfere C fim then transfere C (addMonths fim ext) else transfere C fim
+  | some p =>
+    if notif ≤ p ∧ p ≤ transfere C fim then transfere C (addMonths fim ext) else transfere C fim
   | none => transfere C fim
 
 /-- An act done on `quando` is in time if it is not after `fim`. -/
 def noPrazo (quando fim : Date) : Bool := quando ≤ fim
+
+/-- An answer given on `quando` to the notification of `notif` is in time if it is not before it nor
+after `fim`. -/
+def respostaNoPrazo (notif quando fim : Date) : Bool :=
+  decide (notif ≤ quando) && noPrazo quando fim
 
 /-- Kind of request against a registration. -/
 inductive Pedido | nulidade | anulacao
@@ -264,7 +274,8 @@ def desfechoRenuncia (C : Cal) (notif hoje : Date)
   if hoje ≤ fim then .suspensa
   else
     match resposta with
-    | some (.continuar, d) => if noPrazo d fim then .decideSePeloArtigoSeguinte else .efetivaPedidoRetirado
+    | some (.continuar, d) =>
+      if respostaNoPrazo notif d fim then .decideSePeloArtigoSeguinte else .efetivaPedidoRetirado
     | _ => .efetivaPedidoRetirado
 
 /-- Source: DL 110/2018 [anexo] art. 205 n.º 1-3 and art. 27 (vigor 1900-01-01). The holder's
@@ -315,7 +326,7 @@ theorem resposta_tardia_equivale_a_silencio (C : Cal) (notif hoje d : Date)
     (hh : ¬ hoje ≤ transfere C (addMonths notif 1)) (hd : ¬ d ≤ transfere C (addMonths notif 1)) :
     art205n1Desfecho C notif hoje (some (.continuar, d)) =
       art205n1Desfecho C notif hoje none := by
-  simp [art205n1Desfecho, desfechoRenuncia, hh, noPrazo, hd]
+  simp [art205n1Desfecho, desfechoRenuncia, hh, respostaNoPrazo, noPrazo, hd]
 
 /-! ## Art. 229: examination of a mark application -/
 
@@ -352,7 +363,7 @@ definitive when the applicant did not answer in time and the objections remain. 
 def art229n5RecusaTornaSeDefinitiva (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date)
     (resposta : Option Date) (objecoesMantidas : Bool) : Bool :=
   let fim := art229n5FimPrazoResposta C notif pedidoProrrogacao
-  let emTempo := match resposta with | some d => noPrazo d fim | none => false
+  let emTempo := match resposta with | some d => respostaNoPrazo notif d fim | none => false
   !emTempo && objecoesMantidas
 
 /-- What follows the applicant's answer. -/
@@ -555,8 +566,11 @@ notification. -/
 def art239n2FimPrazo (C : Cal) (notif : Date) : Date := transfere C (addMonths notif 2)
 
 /-- Source: DL 110/2018 [anexo] art. 239 n.ºs 2 and 3 and art. 27 (vigor 1900-01-01). A national
-process number is assigned once the requirements were fulfilled (in time) after the request was
-found admissible. -/
+process number is assigned once the requirements were fulfilled in time and the request was found
+admissible.
+
+n.º 3 only asks for «Cumpridos os requisitos», so one fulfilled before the notification counts. In
+the other reading only what is done in the two months «a contar dessa notificação» counts. -/
 def art239n3AtribuiNumeroDeProcesso (C : Cal) (admissivel requisitosCumpridos : Bool)
     (notif dataCumprimento : Date) : Bool :=
   admissivel && requisitosCumpridos && noPrazo dataCumprimento (art239n2FimPrazo C notif)
@@ -668,7 +682,10 @@ def art263n4FimPrazoProva (C : Cal) (notif : Date) (pedidoProrrogacao : Option D
 
 /-- Source: DL 110/2018 [anexo] art. 263 n.º 4 and art. 27 (vigor 1900-01-01). If, after
 notification, the holder does not prove serious use (n.os 1-2) or a justo motivo in time, the
-annulment request is dismissed. -/
+annulment request is dismissed.
+
+The request fails if the proof is missing («não prove»), and proof already in the file is not. In
+the other reading only what is proved «depois de notificado para fazê-lo» counts. -/
 def art263n4PedidoImprocedente (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date)
     (provaEm : Option Date) (provaSuficiente : Bool) : Bool :=
   let fim := art263n4FimPrazoProva C notif pedidoProrrogacao
@@ -734,7 +751,10 @@ def art266_n5_podeSuspender (reconvencaoDeduzida requerenteRequereu partesOuvida
 def art266n5FimPrazo (C : Cal) (convite : Date) : Date := transfere C (Date.addDays convite 10)
 
 /-- Source: DL 110/2018 [anexo] art. 266 n.º 6 and art. 27 (vigor 1900-01-01). If the defendant does
-not file at the INPI in time, the counterclaim is deemed withdrawn. -/
+not file at the INPI in time, the counterclaim is deemed withdrawn.
+
+A request filed before the invitation is not missing («Caso não seja apresentado o pedido»); one
+filed before the counterclaim suspends the case (n.º 1). -/
 def art266n6ReconvencaoRetirada (C : Cal) (convite : Date) (apresentouEm : Option Date) : Bool :=
   match apresentouEm with
   | some d => !noPrazo d (art266n5FimPrazo C convite)

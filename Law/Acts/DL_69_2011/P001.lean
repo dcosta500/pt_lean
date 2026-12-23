@@ -60,6 +60,12 @@ Annex (`[anexo]`): 4 (alvará), 5 (validity of the alvará), 6 (título de regis
   limits once, also when both are present; halving rounds down to the cent.
 * Art. 38 n.º 3: the two years run from the final conviction, not from when the sanction starts to be served.
 * Art. 25: the 22 days run from the event (from the knowledge for n.º 1 d)); for n.º 2 b) from the request.
+* In arts. 6-A n.º 3, 19 n.º 5, 22 n.ºs 2, 5 and 7, 25 n.ºs 1 d) and 2, and 38 n.º 2 the act is
+  about something that must exist first (a file, a request, a decision), and is not in time before
+  it. A title handed in early complies (decreto art. 8 n.ºs 7 and 8). So does a notice of a change
+  given before the change (arts. 17 n.º 2 and 25 n.º 1, except d)): the text does not exclude it,
+  art. 19 n.º 1 admits it for the cessation of e) («que pretende cessar a sua actividade»), and InCI
+  already knows of the change.
 
 ## Findings
 None. The annex republishes DL 12/2004, which Lei 41/2015 art. 54.º a) revoked («São revogados: a) O
@@ -262,9 +268,9 @@ def dossierComplete (declaration titleCopy titleSufficientAndRequired otherDocum
   declaration = true ∧ ((titleCopy = true ∧ titleSufficientAndRequired = true) ∨ otherDocuments = true)
 
 /-- Source: DL 69/2011 [anexo] art. 6-A n.º 3, with art. 55 (vigor 1900-01-01). InCI verifies the
-requirements within 20 days of the submission and then issues the payment guide. -/
+requirements submitted within 20 days, and then issues the payment guide. -/
 def verificationInTime (C : Cal) (submitted verified : Nat) : Prop :=
-  verified ≤ cpaEnd C false submitted 20
+  submitted ≤ verified ∧ verified ≤ cpaEnd C false submitted 20
 
 /-- Source: DL 69/2011 [anexo] art. 6-A n.º 4 (vigor 1900-01-01). The registration is made automatically as soon as the fee is paid. -/
 def registrationMade (feePaid : Bool) : Prop := feePaid = true
@@ -576,7 +582,10 @@ def Tecnico.compatible (t : Tecnico) : Prop :=
 
 /-- Source: DL 69/2011 [anexo] art. 17 n.º 2, with art. 55 (vigor 1900-01-01). A cessation of
 functions or a new incompatibility is communicated to InCI within 15 days, by the company or by the
-technician, with proof to InCI that the other was told. -/
+technician, with proof to InCI that the other was told.
+
+The occurrence fixes the end of the period. A notice of the same cessation given ahead also complies
+(see the header). -/
 def communicationOk17 (C : Cal) (occurrence submitted : Nat) (provedOtherWasTold : Bool) : Prop :=
   submitted ≤ cpaEnd C false occurrence 15 ∧ provedOtherWasTold = true
 
@@ -599,12 +608,23 @@ def Duty25.period : Duty25 → Option Nat
   | .n3 => none
   | _ => some 22
 
+/-- Source: DL 69/2011 [anexo] art. 25 n.º 1 d), n.º 2 a) and b) (vigor 1900-01-01). Before the
+trigger there is nothing to send: the insolvency is not known, the decision was not given or the
+information was not asked for. -/
+def Duty25.presupposesTrigger : Duty25 → Bool
+  | .n1d | .n2a | .n2b => true
+  | _ => false
+
 /-- Source: DL 69/2011 [anexo] art. 25 n.º 1 and n.º 2, with art. 55 (vigor 1900-01-01). The
 communication is in time when made within 22 days of the trigger (the event; the knowledge for n.º 1
-d); the request for n.º 2 b)). -/
+d); the request for n.º 2 b)).
+
+For the changes of n.º 1 a) to c), e) and f), a notice given ahead also complies (see the
+header). -/
 def communicationInTime25 (C : Cal) (d : Duty25) (trigger submitted : Nat) : Prop :=
   match d.period with
-  | some p => submitted ≤ cpaEnd C false trigger p
+  | some p => (d.presupposesTrigger = true → trigger ≤ submitted) ∧
+      submitted ≤ cpaEnd C false trigger p
   | none => True
 
 /-- Art. 17 against art. 25 (not a finding: the regime was revoked by Lei 41/2015): after the end of
@@ -614,7 +634,7 @@ theorem prazo_17_vs_25 (C : Cal) (occ sub : Nat) (h1 : cpaEnd C false occ 15 < s
     (h2 : sub ≤ cpaEnd C false occ 22) :
     communicationInTime25 C Duty25.n1a occ sub ∧ ¬ communicationOk17 C occ sub true := by
   refine ⟨?_, ?_⟩
-  · simp only [communicationInTime25, Duty25.period]; omega
+  · exact ⟨nofun, h2⟩
   · simp only [communicationOk17]; omega
 
 /-! ## Art. 37: contra-ordenações -/
@@ -713,10 +733,11 @@ justifies it (a judgment; input), under the general regime of the contra-ordena�
 def sancaoApplicable (_ : Sancao) (gravityJustifies : Bool) : Prop := gravityJustifies = true
 
 /-- Source: DL 69/2011 [anexo] art. 38 n.º 2, with art. 55 (vigor 1900-01-01). On suspension or
-interdiction the company communicates the works in progress to InCI within 10 days of the decision
-becoming final. -/
+interdiction the company communicates to InCI, within 10 days of the decision becoming final, the
+works then in progress, which an earlier list does not show. -/
 def worksCommunicationInTime (C : Cal) (s : Sancao) (finalDecision submitted : Nat) : Prop :=
-  (s = .interdicao ∨ s = .suspensao) → submitted ≤ cpaEnd C false finalDecision 10
+  (s = .interdicao ∨ s = .suspensao) →
+    finalDecision ≤ submitted ∧ submitted ≤ cpaEnd C false finalDecision 10
 
 /-- Source: DL 69/2011 [anexo] art. 38 n.º 3 (vigor 1900-01-01). Each sanction lasts at most two years from the final convicting
 decision. -/
@@ -786,9 +807,13 @@ theorem n4_efeito_na_leitura_especial (r : Revalidation) (h : r.filing = Filing.
   ⟨hn, ⟨Or.inr ⟨rfl, h, ha⟩, fun e => by rw [hs] at e; cases e⟩, hc, h1, h2, h3⟩
 
 /-- Source: DL 69/2011 [anexo] art. 19 n.º 5, with art. 55 (vigor 1900-01-01). A company with its
-seat in another Member State delivers the documents within 30 days of InCI's request. -/
+seat in another Member State delivers the documents within 30 days of InCI's request.
+
+«no prazo de 30 dias após solicitação do InCI, I. P.» has two readings. Here the delivery comes
+after the request, to the letter. In the other, the request only fixes the end, and documents
+already delivered comply with the duty. -/
 def foreignDocumentsOk (C : Cal) (requested delivered : Nat) : Prop :=
-  delivered ≤ cpaEnd C false requested 30
+  requested ≤ delivered ∧ delivered ≤ cpaEnd C false requested 30
 
 /-- What happens to a habilitação in a revalidation or reassessment. -/
 inductive Resultado
@@ -878,7 +903,8 @@ structure Request where
 notifies the applicant to correct within 10 days of the submission, with at least 15 days to do
 it. -/
 def correctionNoticeOk (C : Cal) (q : Request) : Prop :=
-  q.notifiedToCorrect ≤ cpaEnd C false q.submitted 10 ∧ 15 ≤ q.periodGiven
+  q.submitted ≤ q.notifiedToCorrect ∧ q.notifiedToCorrect ≤ cpaEnd C false q.submitted 10 ∧
+    15 ≤ q.periodGiven
 
 /-- Source: DL 69/2011 [anexo] art. 22 n.º 4, with art. 55 (vigor 1900-01-01). InCI has 20 days to
 decide, counted from the receipt of the request or, when it was deficient, of the elements asked,
@@ -897,7 +923,7 @@ def decisionDeadline (C : Cal) (q : Request) : Nat := cpaEnd C false (decisionSt
 /-- Source: DL 69/2011 [anexo] art. 22 n.º 5, with art. 55 (vigor 1900-01-01). The decision is
 notified within five days. -/
 def notificationInTime (C : Cal) (decided notified : Nat) : Prop :=
-  notified ≤ cpaEnd C false decided 5
+  decided ≤ notified ∧ notified ≤ cpaEnd C false decided 5
 
 /-- Source: DL 69/2011 [anexo] art. 22 n.º 6, with art. 55 (vigor 1900-01-01). With no decision by
 the end of the 20 days, the request is tacitly granted (the grant is effective only by n.º 8). -/
@@ -915,7 +941,8 @@ theorem sem_deferimento_tacito_26_dias (C : Cal) (q : Request) (decision : Optio
 
 /-- Source: DL 69/2011 [anexo] art. 22 n.º 7, with art. 55 (vigor 1900-01-01). InCI issues the
 payment guide within 10 days of the decision or of the tacit grant. -/
-def guideInTime (C : Cal) (grantDay issued : Nat) : Prop := issued ≤ cpaEnd C false grantDay 10
+def guideInTime (C : Cal) (grantDay issued : Nat) : Prop :=
+  grantDay ≤ issued ∧ issued ≤ cpaEnd C false grantDay 10
 
 /-- Source: DL 69/2011 [anexo] art. 22 n.º 8 (vigor 1900-01-01). The grant is effective only if the fee was paid in the period and
 the fines of n.º 3 were paid. -/
@@ -1132,7 +1159,10 @@ def fimEntregaTitulo (C : Cal) (regra : Contagem) (notified : Nat) : Nat :=
 /-- Source: DL 69/2011 [decreto] art. 8 n.º 7 (vigor 1900-01-01), counted by DL 47344/1966 [anexo]
 art. 279 or DL 4/2015 [anexo] art. 87 (`regra`). The paper title is handed in to InCI within 10 days
 of the notification of the final decision that changes the habilitações or imposes the accessory
-sanction of interdiction or suspension. -/
+sanction of interdiction or suspension.
+
+A title handed in before the notification complies: n.º 8 orders the seizure only «sem que o título
+tenha sido entregue». -/
 def paperTitleHandedInTime (C : Cal) (regra : Contagem) (notified handedIn : Nat) : Prop :=
   handedIn ≤ fimEntregaTitulo C regra notified
 
@@ -1148,8 +1178,13 @@ rules. -/
 def regulatoryActRemains (approvedUnderOldLaw neededToApply compatible : Bool) : Prop :=
   approvedUnderOldLaw = true ∧ neededToApply = true ∧ compatible = true
 
-/-- Source: DL 69/2011 [decreto] art. 10 n.º 3 (vigor 1900-01-01). The regulatory diplomas and portarias are to be approved within 60
-days of the entry into force of the decree-law. -/
-def regulationInTime (entryIntoForce approved : Nat) : Prop := approved ≤ entryIntoForce + 60
+/-- Source: DL 69/2011 [decreto] art. 10 n.º 3 (vigor 1900-01-01). The regulatory diplomas and
+portarias are to be approved in the 60 days after the entry into force of the decree-law.
+
+«no prazo de 60 dias após a entrada em vigor» has two readings. Here the approval comes after the
+entry into force, because the duty only exists from then on. In the other, the period only fixes the
+end, and a diploma approved before also complies. -/
+def regulationInTime (entryIntoForce approved : Nat) : Prop :=
+  entryIntoForce ≤ approved ∧ approved ≤ entryIntoForce + 60
 
 end Law.Acts.DL_69_2011.P001
