@@ -22,6 +22,7 @@ import Law.Prazos.Counting
   effects of interruption. `leituras_diferem` gives the exact difference. The period is given in days.
 * 464-G speaks only of failure (impossible or unviable conciliation). While the request is pending the
   text gives no restart date, and none either when an agreement is reached: both give `none`.
+  So does a notification from before the request, which cannot be about that request.
 * 471 n.º 1 d) sends the end to the "1.º dia útil seguinte". `fim` applies the rule until it reaches a day that
   does not itself trigger it; `fimUmPasso` applies it once. `um_passo_igual` says when they agree, and
   `um_passo_ferias` shows that the one-step reading would leave an act in court still inside the judicial
@@ -71,10 +72,11 @@ inductive Leitura where
 
 /-- Source: DL 18/2008 [anexo] art. 464-G (vigor 1900-01-01). Day on which the interrupted periods run again:
 30 days after the requesting party is notified that the attempt is impossible or unviable; no such day exists while
-the request is pending or if there is an agreement. -/
-def retoma : Conciliacao → Option Nat
+the request is pending or if there is an agreement. A notification from before the request (`req`)
+does not count. -/
+def retoma (req : Nat) : Conciliacao → Option Nat
   | .pendente | .acordo => none
-  | .impossivel d | .inviavel d => some (d + 30)
+  | .impossivel d | .inviavel d => if req ≤ d then some (d + 30) else none
 
 /-- Source: DL 18/2008 [anexo] art. 464-G (vigor 1900-01-01). Last day of a prescription or caducidade period of
 `prazo` days that began on day `inicio` (not counted), when conciliation is requested on day `req ≥ inicio`. A
@@ -82,19 +84,20 @@ request made after the period ended has nothing to interrupt. Otherwise the peri
 `retoma`: in full or for the days left, according to the reading. `none`: the period is not running. -/
 def fimPrazoAcao (l : Leitura) (inicio prazo req : Nat) (c : Conciliacao) : Option Nat :=
   if inicio + prazo < req then some (inicio + prazo)
-  else (retoma c).map fun r => match l with
+  else (retoma req c).map fun r => match l with
     | .prazoNovo => r + prazo
     | .prazoRestante => r + (prazo - (req - inicio))
 
 /-- The two readings differ by exactly the time already elapsed when conciliation was requested. -/
-theorem leituras_diferem (inicio prazo req d : Nat) (h0 : inicio ≤ req) (h1 : req ≤ inicio + prazo) :
+theorem leituras_diferem (inicio prazo req d : Nat) (h0 : inicio ≤ req)
+    (h1 : req ≤ inicio + prazo) (h2 : req ≤ d) :
     ∃ novo resto, fimPrazoAcao .prazoNovo inicio prazo req (.inviavel d) = some novo ∧
       fimPrazoAcao .prazoRestante inicio prazo req (.inviavel d) = some resto ∧
       novo = resto + (req - inicio) := by
   have h : ¬ inicio + prazo < req := by omega
   refine ⟨d + 30 + prazo, d + 30 + (prazo - (req - inicio)), ?_, ?_, ?_⟩
-  · simp [fimPrazoAcao, retoma, h]
-  · simp [fimPrazoAcao, retoma, h]
+  · simp [fimPrazoAcao, retoma, h, h2]
+  · simp [fimPrazoAcao, retoma, h, h2]
   · omega
 
 /-- Under the reading least favourable to the claimant, a timely request postpones the end of the period by the
@@ -104,8 +107,14 @@ theorem ganho_minimo (inicio prazo req d : Nat) (h0 : inicio ≤ req) (h1 : req 
     fimPrazoAcao .prazoRestante inicio prazo req (.inviavel d) =
       some (inicio + prazo + (d - req) + 30) := by
   have h : ¬ inicio + prazo < req := by omega
-  simp only [fimPrazoAcao, retoma, h, if_false, Option.map_some, Option.some.injEq]
+  simp only [fimPrazoAcao, retoma, h, h2, if_false, if_true, Option.map_some, Option.some.injEq]
   omega
+
+/-- A notification from before the request does not make the period run: with 100 days from day 0, a
+request on day 50 and a notification on day 10, the end is not brought forward to day 90. -/
+theorem notificacao_anterior_nao_conta (l : Leitura) :
+    fimPrazoAcao l 0 100 50 (.inviavel 10) = none := by
+  cases l <;> decide
 
 /-! ## Art. 471 — counting periods during contract execution -/
 
