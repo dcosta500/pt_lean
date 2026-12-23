@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 123/2009 (ITED / ITUR): opposition to individual infrastructures, ITED professionals, training bodies,
@@ -14,8 +15,18 @@ professional associations); 103 (updating of ITED technicians).
 ## Units and conventions
 * Money is `Cents` (`eur 500 = 50000`). Percentages of the fines are `Rate` in milli-percent and applied with
   `Law.scaled`, so no rounding is invented.
-* Dates are `Law.Date`; "no prazo de N dias a contar de D" is `entrega ≤ D + N days` (the day of the event is not counted,
-  the last day is inclusive). Months and years are added on the calendar without clamping the day (`addMonths`), so
+* Dates are `Law.Date`. The day of the event is not counted and the last day is inside the period.
+* Administrative periods in days: «À contagem dos prazos administrativos previstos no presente
+  decreto-lei aplicam-se as regras constantes do artigo 87.º do Código do Procedimento
+  Administrativo» (art. 107, vigor 2017-08-01). They run in working days and an end on a day the
+  service is closed moves (`fimPrazo`). These are the periods of arts. 69 n.º 1 c), 75 n.º 3,
+  76 n.º 1 e), 78 n.º 2, 79 e), 83 n.º 2, 90 n.º 2 and 101. The year of art. 103 n.ºs 3 and 4 runs
+  from date to date, and its end moves in the same way.
+* Periods that are not administrative stay in continuous days: the 60 days of art. 64 n.º 1 a),
+  between the interested person and the owners (CC art. 279 b) and e), `ccEnd`), the five days
+  before the meeting of art. 64 n.º 4, and the 30 days of art. 100, which bound the application of
+  a regime.
+* Months and years are added on the calendar without clamping the day (`addMonths`), so
   "decorridos seis meses sobre 31 de Agosto" is reached on 1 March.
 * Facts that the text leaves to judgment ("mesmos serviços e mesma tecnologia", "gravidade da infracção e a culpa",
   "danos para terceiros", habilitation of the technician) are `Bool` inputs.
@@ -27,7 +38,11 @@ professional associations); 103 (updating of ITED technicians).
   (so, if they bear it, no vote at all is enough: `sem_oposicao_se_encargo`).
 * 64 n.º 5: both conditions are cumulative ("cumulativamente").
 * 67 n.º 2: the restriction to works up to class 2 applies to the technician who qualifies only through alínea d).
-* 75 n.º 3: a refusal given after the 20 days does not undo the tacit grant (the title exists since the 21st day).
+* 75 n.º 3: a refusal given after the 20 working days does not undo the tacit grant, which exists
+  from the day after the last day of the period. An express grant gives the title from its own
+  date.
+* 90 n.º 2: the 60 days to claim seized objects are read as an administrative period, because the
+  objects are claimed from ICP-ANACOM. If they are not one, they are continuous days.
 * 89: the classification of n.os 5 and 6 is encoded as lists of (n.º, alínea); the alíneas "(Revogada.)" are not
   offences. n.º 4 is all "muito grave" (n.º 6, last words). The frame of n.os 8 and 10 for n.º 4 depends on the chapter of
   the matter: "capítulos ii, iii e iv" and "v e vi" are read as the chapters of this decree-law in which the provision
@@ -56,6 +71,7 @@ deadline (who must train, associations' duty).
 namespace Law.Acts.DL_123_2009.P002
 
 open Law
+open Law.Prazos (ccEnd cpaEnd pt roll)
 
 /-- `n` euros in cents. -/
 def eur (n : Nat) : Cents := (n : Int) * 100
@@ -65,8 +81,14 @@ def addMonths (d : Date) (n : Nat) : Date :=
   let t := d.y * 12 + (d.m - 1) + n
   ⟨t / 12, t % 12 + 1, d.d⟩
 
-/-- Delivery on `entrega` is within `n` days counted from `inicio` (the last day is inclusive). -/
-def noPrazoDias (inicio entrega : Date) (n : Nat) : Bool := decide (entrega ≤ inicio.addDays n)
+/-- Last day of an administrative period of `n` days that starts with an event on `inicio`.
+
+Source: DL 123/2009 [decreto] art. 107 (vigor 2017-08-01);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def fimPrazo (inicio : Date) (n : Nat) : Date := Date.ofDays (cpaEnd pt false inicio.toDays n)
+
+/-- Delivery on `entrega` is within an administrative period of `n` days that starts on `inicio`. -/
+def noPrazoDias (inicio entrega : Date) (n : Nat) : Bool := decide (entrega ≤ fimPrazo inicio n)
 
 /-- An optional delivery date is within `n` days of `inicio`; a missing delivery never is. -/
 def entregueNoPrazo (inicio : Date) (entrega : Option Date) (n : Nat) : Bool :=
@@ -103,11 +125,15 @@ structure Pedido64 where
   /-- Invested capital represented by the condóminos who vote for the opposition. -/
   capitalOpositor : Nat
 
-/-- Source: DL 123/2009 [decreto] art. 64 n.º 1 a) (vigor 1900-01-01). Opposition is allowed when, after the communication, the owners
-installed within 60 days a collective infrastructure ensuring the same services and technology. -/
+/-- Opposition is allowed when, after the communication, the owners installed within 60 days a
+collective infrastructure ensuring the same services and technology.
+
+Source: DL 123/2009 [decreto] art. 64 n.º 1 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+b) e e) (vigor 1900-01-01). -/
 def oposicaoAlineaA (p : Pedido64) : Bool :=
   match p.instalada with
-  | some (c, d) => c.equivalente && noPrazoDias p.comunicacao d 60
+  | some (c, d) =>
+      c.equivalente && decide (d ≤ Date.ofDays (ccEnd pt p.comunicacao.toDays 60))
   | none => false
 
 /-- Source: DL 123/2009 [decreto] art. 64 n.º 1 b) (vigor 1900-01-01). Opposition is allowed when the building already has a collective
@@ -160,11 +186,14 @@ theorem sem_oposicao_se_encargo (p : Pedido64) (h : p.encargoDosProprietarios = 
 theorem limiar_dois_tercos :
     (3 * 2 ≥ 2 * 3) ∧ ¬ (3 * 1 ≥ 2 * 3) ∧ ¬ (3 * 66 ≥ 2 * 100) ∧ (3 * 67 ≥ 2 * 100) := by decide
 
-/-- Installing the collective infrastructure on the 61st day does not support opposition under alínea a). -/
-theorem dia_61_nao_basta :
-    oposicaoAlineaA ⟨⟨2020, 1, 1⟩, none, some (⟨true, true⟩, Date.addDays ⟨2020, 1, 1⟩ 61), false, false, false, 0, 0⟩ = false ∧
-    oposicaoAlineaA ⟨⟨2020, 1, 1⟩, none, some (⟨true, true⟩, Date.addDays ⟨2020, 1, 1⟩ 60), false, false, false, 0, 0⟩ = true := by
-  decide
+/-- After a communication on 4 March 2026, the 60th day is Sunday, 3 May: a collective
+infrastructure installed on Monday, 4 May, still supports opposition under alínea a), and one
+installed on the 5th does not. -/
+theorem fim_ao_domingo_passa :
+    let p (d : Date) : Pedido64 :=
+      ⟨⟨2026, 3, 4⟩, none, some (⟨true, true⟩, d), false, false, false, 0, 0⟩
+    oposicaoAlineaA (p ⟨2026, 5, 4⟩) = true ∧ oposicaoAlineaA (p ⟨2026, 5, 5⟩) = false := by
+  decide +kernel
 
 /-! ## Artigo 67: who may be an ITED designer -/
 
@@ -223,10 +252,14 @@ structure Projetista69 where
   /-- e) hours of training in the five-year period, at a body of artigo 77. -/
   horasFormacaoQuinquenio : Nat
 
-/-- Source: DL 123/2009 [decreto] art. 69 n.º 1 c) (vigor 2017-08-01). The termo goes to ANACOM and to the dono da obra within 10 days of the
-signature of the technical project. -/
+/-- The termo goes to ANACOM and to the dono da obra within 10 days of the signature of the
+technical project.
+
+Source: DL 123/2009 [decreto] art. 69 n.º 1 c) (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def termoProjetistaNoPrazo (p : Projetista69) : Bool :=
-  entregueNoPrazo p.assinaturaProjeto p.submissaoAnacom 10 && entregueNoPrazo p.assinaturaProjeto p.submissaoDonoDaObra 10
+  entregueNoPrazo p.assinaturaProjeto p.submissaoAnacom 10
+    && entregueNoPrazo p.assinaturaProjeto p.submissaoDonoDaObra 10
 
 /-- Source: DL 123/2009 [decreto] art. 69 n.º 1 a), b), c), d), e) (vigor 2017-08-01). The designer meets all the duties: project per norms,
 termo issued and submitted on time, work followed with final confirmation, 50 hours of training per five years. -/
@@ -253,8 +286,11 @@ structure Instalador76 where
   /-- f) hours of training in the five-year period. -/
   horasFormacaoQuinquenio : Nat
 
-/-- Source: DL 123/2009 [decreto] art. 76 n.º 1 e) (vigor 2017-08-01). The termo is submitted to the five recipients within 10 days
-of the conclusion of the installation. -/
+/-- The termo is submitted to the five recipients within 10 days of the conclusion of the
+installation.
+
+Source: DL 123/2009 [decreto] art. 76 n.º 1 e) (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def termoInstaladorNoPrazo (i : Instalador76) : Bool :=
   decide (i.submissoes.length = 5) && i.submissoes.all (fun s => entregueNoPrazo i.conclusao s 10)
 
@@ -267,18 +303,25 @@ def instaladorCumpre (i : Instalador76) : Bool :=
 public electronic communications only after the termo de execução was issued and submitted to ANACOM. -/
 def ligacaoPermitida (termoEmitido termoSubmetidoAnacom : Bool) : Bool := termoEmitido && termoSubmetidoAnacom
 
-/-- The 10th day is on time, the 11th is not (designer's termo). -/
+/-- Project signed on 2 March 2026: the termo is on time on 16 March (10th working day), not on
+17. -/
 theorem prazo_10_dias_projetista :
-    termoProjetistaNoPrazo ⟨true, true, ⟨2020, 3, 1⟩, some ⟨2020, 3, 11⟩, some ⟨2020, 3, 11⟩, true, true, 50⟩ = true ∧
-    termoProjetistaNoPrazo ⟨true, true, ⟨2020, 3, 1⟩, some ⟨2020, 3, 11⟩, some ⟨2020, 3, 12⟩, true, true, 50⟩ = false := by
-  decide
+    let p (d : Date) : Projetista69 :=
+      ⟨true, true, ⟨2026, 3, 2⟩, some ⟨2026, 3, 16⟩, some d, true, true, 50⟩
+    termoProjetistaNoPrazo (p ⟨2026, 3, 16⟩) = true ∧
+      termoProjetistaNoPrazo (p ⟨2026, 3, 17⟩) = false := by
+  decide +kernel
 
 /-- 49 hours of training in the five years do not meet artigos 69 n.º 1 e) and 76 n.º 1 f); 50 do. -/
 theorem formacao_limiar : formacaoQuinquenalCumprida 49 = false ∧ formacaoQuinquenalCumprida 50 = true := by decide
 
-/-- Source: DL 123/2009 [decreto] art. 78 n.º 2 (vigor 2013-09-08). The certification of a training body, express or tacit, is
-communicated by electronic means to the central service of the training ministry within 10 days. -/
-def certificacaoComunicadaNoPrazo (certificacao comunicacao : Date) : Bool := noPrazoDias certificacao comunicacao 10
+/-- The certification of a training body, express or tacit, is communicated by electronic means to
+the central service of the training ministry within 10 days.
+
+Source: DL 123/2009 [decreto] art. 78 n.º 2 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def certificacaoComunicadaNoPrazo (certificacao comunicacao : Date) : Bool :=
+  noPrazoDias certificacao comunicacao 10
 
 /-- Source: DL 123/2009 [decreto] art. 78 n.º 3 (vigor 2013-09-08). The certification procedure starts only after payment of the fees due,
 at the filing of the request: the start is the later of filing and payment, and there is none without payment. -/
@@ -304,9 +347,13 @@ structure Formadora79 where
   inicioDaAcao : Date
   indicouLocalDataHora : Bool
 
-/-- Source: DL 123/2009 [decreto] art. 79 e) (vigor 2013-09-08). The information on trainees, per course, goes to ICP-ANACOM within 15 days
-of the end of the course. -/
-def informacaoFormandosNoPrazo (f : Formadora79) : Bool := entregueNoPrazo f.fimDoCurso f.informacaoAprovados 15
+/-- The information on trainees, per course, goes to ICP-ANACOM within 15 days of the end of the
+course.
+
+Source: DL 123/2009 [decreto] art. 79 e) (vigor 2013-09-08); DL 123/2009 [decreto] art. 107 (vigor
+2017-08-01). -/
+def informacaoFormandosNoPrazo (f : Formadora79) : Bool :=
+  entregueNoPrazo f.fimDoCurso f.informacaoAprovados 15
 
 /-- Source: DL 123/2009 [decreto] art. 79 f) (vigor 2013-09-08). Each training action is communicated to ICP-ANACOM beforehand (strictly
 before its start), with place, date and time. -/
@@ -329,45 +376,68 @@ abbrev Decisao75 := Date × Bool
 the previous artigo depends on holding a valid title issued by ICP-ANACOM; the other installers need none here. -/
 def podeExercer (categoriaIouII : Bool) (tituloValido : Bool) : Bool := !categoriaIouII || tituloValido
 
-/-- Source: DL 123/2009 [decreto] art. 75 n.º 3 (vigor 2013-09-08). Outside the n.º 2 case, ICP-ANACOM has 20 days from the regular
-filing (with the certificate of qualifications) to decide, after which the request is tacitly granted; a refusal after the 20 days
-comes too late. On `hoje`, with no decision yet, the grant is tacit once the 20 days have passed. -/
-def deferimentoTacito (pedidoRegular : Bool) (entrega : Date) (decisao : Option Decisao75) (hoje : Date) : Bool :=
-  pedidoRegular &&
-    (match decisao with
-     | none => decide (entrega.addDays 20 < hoje)
-     | some (d, _) => decide (entrega.addDays 20 < d))
+/-- Outside the n.º 2 case, ICP-ANACOM has 20 days from the regular filing (with the certificate
+of qualifications) to decide. The request is tacitly granted when that period has ended by `hoje`
+without a decision inside it.
+
+Source: DL 123/2009 [decreto] art. 75 n.º 3 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def deferimentoTacito (pedidoRegular : Bool) (entrega : Date) (decisao : Option Decisao75)
+    (hoje : Date) : Bool :=
+  pedidoRegular && decide (fimPrazo entrega 20 < hoje)
+    && decisao.all (fun d => decide (fimPrazo entrega 20 < d.1))
 
 /-- Source: DL 123/2009 [decreto] art. 75 n.º 3 (vigor 2013-09-08). The proofs of submission of the request and of payment of the fee
 count, for all legal effects, as the title during the tacit grant. -/
 def valeComoTitulo (tacito : Bool) (comprovativoPedido comprovativoTaxa : Bool) : Bool :=
   tacito && comprovativoPedido && comprovativoTaxa
 
-/-- Source: DL 123/2009 [decreto] art. 75 n.º 2, n.º 3 (vigor 2013-09-08). The applicant holds the title: by an express grant in time
-or, outside the EU/EEA recognition case, tacitly. In the recognition case the title is issued with the deferral decision
-under the other law, so only an express grant counts (`decisaoDeferida`). -/
-def temTitulo (reconhecimentoUE : Bool) (pedidoRegular : Bool) (entrega : Date) (decisao : Option Decisao75) (hoje : Date)
-    (comprovativos : Bool) : Bool :=
-  if reconhecimentoUE then
-    (match decisao with | some (_, g) => g | none => false)
-  else
-    (match decisao with
-     | some (d, true) => decide (d ≤ entrega.addDays 20) || deferimentoTacito pedidoRegular entrega decisao hoje
-     | some (_, false) => deferimentoTacito pedidoRegular entrega decisao hoje && comprovativos
-     | none => valeComoTitulo (deferimentoTacito pedidoRegular entrega none hoje) comprovativos comprovativos)
+/-- The applicant holds the title on `hoje`: by an express grant already given or, outside the
+EU/EEA recognition case, tacitly. In the recognition case the title is issued with the deferral
+decision under the other law, so only an express grant counts.
+
+Source: DL 123/2009 [decreto] art. 75 n.º 2 e n.º 3 (vigor 2013-09-08). -/
+def temTitulo (reconhecimentoUE pedidoRegular : Bool) (entrega : Date)
+    (decisao : Option Decisao75) (hoje : Date) (comprovativos : Bool) : Bool :=
+  decisao.any (fun d => d.2 && decide (d.1 ≤ hoje)) ||
+    (!reconhecimentoUE &&
+      valeComoTitulo (deferimentoTacito pedidoRegular entrega decisao hoje)
+        comprovativos comprovativos)
 
 /-- Source: DL 123/2009 [decreto] art. 75 n.º 4 (vigor 2013-09-08). References to installers habilitados by ICP-ANACOM include the
 professionals of the subalínea iii), unless the provision says otherwise. -/
 def referenciaAbrangeSubalineaIII (contrarioNaNorma : Bool) : Bool := !contrarioNaNorma
 
-/-- The 20th day after filing is still inside ANACOM's time; the tacit grant exists from the 21st day. -/
-theorem tacito_a_partir_do_dia_21 :
-    deferimentoTacito true ⟨2020, 1, 1⟩ none (Date.addDays ⟨2020, 1, 1⟩ 20) = false ∧
-    deferimentoTacito true ⟨2020, 1, 1⟩ none (Date.addDays ⟨2020, 1, 1⟩ 21) = true := by decide
+/-- Request filed on 2 March 2026: 30 March is still inside ANACOM's time (20th working day), and
+the tacit grant exists from 31 March. -/
+theorem tacito_depois_de_20_dias_uteis :
+    deferimentoTacito true ⟨2026, 3, 2⟩ none ⟨2026, 3, 30⟩ = false ∧
+      deferimentoTacito true ⟨2026, 3, 2⟩ none ⟨2026, 3, 31⟩ = true := by
+  decide +kernel
 
-/-- A refusal communicated after the 20 days does not undo the tacit grant (reading in the header). -/
+/-- A refusal on 25 March 2026 is in time and excludes the tacit grant. In continuous days the
+period would have ended on 22 March. -/
+theorem recusa_no_prazo_exclui_tacito :
+    deferimentoTacito true ⟨2026, 3, 2⟩ (some (⟨2026, 3, 25⟩, false)) ⟨2026, 4, 10⟩ = false := by
+  decide +kernel
+
+/-- An express grant gives the title from its date, not before. -/
+theorem titulo_desde_a_decisao :
+    temTitulo false true ⟨2026, 3, 2⟩ (some (⟨2026, 3, 20⟩, true)) ⟨2026, 3, 19⟩ true = false ∧
+      temTitulo false true ⟨2026, 3, 2⟩ (some (⟨2026, 3, 20⟩, true)) ⟨2026, 3, 20⟩ true = true := by
+  decide +kernel
+
+/-- A refusal given after the 20 working days does not undo the tacit grant (reading in the
+header). -/
 theorem recusa_tardia_nao_desfaz :
-    deferimentoTacito true ⟨2020, 1, 1⟩ (some (Date.addDays ⟨2020, 1, 1⟩ 25, false)) (Date.addDays ⟨2020, 1, 1⟩ 30) = true := by decide
+    deferimentoTacito true ⟨2026, 3, 2⟩ (some (⟨2026, 3, 31⟩, false)) ⟨2026, 4, 10⟩ = true := by
+  decide +kernel
+
+/-- A decision of 2 April does not make the grant tacit on 25 March, when the 20 working days are
+still running. -/
+theorem sem_deferimento_tacito_antes_do_fim :
+    deferimentoTacito true ⟨2026, 3, 2⟩ (some (⟨2026, 4, 2⟩, false)) ⟨2026, 3, 25⟩ = false := by
+  decide +kernel
 
 /-! ## Artigo 83: alteration of infrastructures in buildings -/
 
@@ -387,11 +457,16 @@ structure Alteracao83 where
   /-- Same for the installer's termo. -/
   termosInstalador : List (Option Date)
 
-/-- Source: DL 123/2009 [decreto] art. 83 n.º 2 (vigor 2013-09-08). The designer and the installer deliver their termos to the dono de
-obra or the administration, to the requesting condóminos and to ICP-ANACOM within 10 days of the respective conclusion. -/
+/-- The designer and the installer deliver their termos to the dono de obra or the administration,
+to the requesting condóminos and to ICP-ANACOM within 10 days of the respective conclusion.
+
+Source: DL 123/2009 [decreto] art. 83 n.º 2 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def termosEntreguesNoPrazo (a : Alteracao83) : Bool :=
-  decide (a.termosProjetista.length = 3) && a.termosProjetista.all (fun s => entregueNoPrazo a.conclusaoProjeto s 10)
-    && decide (a.termosInstalador.length = 3) && a.termosInstalador.all (fun s => entregueNoPrazo a.conclusaoInstalacao s 10)
+  decide (a.termosProjetista.length = 3)
+    && a.termosProjetista.all (fun s => entregueNoPrazo a.conclusaoProjeto s 10)
+    && decide (a.termosInstalador.length = 3)
+    && a.termosInstalador.all (fun s => entregueNoPrazo a.conclusaoInstalacao s 10)
 
 /-- Source: DL 123/2009 [decreto] art. 83 n.º 1, n.º 2 (vigor 2013-09-08). The alteration complies with the artigo: simplified project made
 beforehand by a qualified designer, installation by a qualified installer, per the ITED manual, and the termos delivered. -/
@@ -592,10 +667,13 @@ def duracaoAdmissivel (s : Sancao) (meses : Nat) : Bool :=
   | .perdaDeObjetos => true
   | _ => decide (meses ≤ 24)
 
-/-- Source: DL 123/2009 [decreto] art. 90 n.º 2 (vigor 2013-09-08). Seized objects that, after notification of the interested parties, are
-not claimed within 60 days are lost to the State. `hoje` is later than the 60th day. -/
+/-- Seized objects that, after notification of the interested parties, are not claimed within 60
+days are lost to the State. `hoje` is later than the last day.
+
+Source: DL 123/2009 [decreto] art. 90 n.º 2 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def perdidoPorNaoReclamacao (notificacao hoje : Date) (reclamado : Bool) : Bool :=
-  !reclamado && decide (notificacao.addDays 60 < hoje)
+  !reclamado && decide (fimPrazo notificacao 60 < hoje)
 
 /-- Source: DL 123/2009 [decreto] art. 90 n.º 4 (vigor 2013-09-08). A title attributed by ICP-ANACOM is suspended for the same period as
 the interdiction applied to its holder (in months; none if there is no such title). -/
@@ -718,15 +796,23 @@ theorem janela_100 (v e a : Date) (hv : v < e) :
 
 /-! ## Artigo 101: agreement with the professional associations -/
 
-/-- Source: DL 123/2009 [decreto] art. 101 (vigor 1900-01-01). ICP-ANACOM and the professional associations must agree, within 30 days of
-the entry into force of the decree-law, the terms of the supply of the information of the other provisions. -/
-def acordoNoPrazo (entradaEmVigor acordo : Date) : Bool := noPrazoDias entradaEmVigor acordo 30
+/-- ICP-ANACOM and the professional associations must agree, within 30 days of the entry into
+force of the decree-law, the terms of the supply of the information of the other provisions.
+
+Source: DL 123/2009 [decreto] art. 101 (vigor 1900-01-01); DL 123/2009 [decreto] art. 107 (vigor
+2017-08-01). -/
+def acordoNoPrazo (entradaEmVigor acordo : Date) : Bool :=
+  noPrazoDias entradaEmVigor acordo 30
 
 /-! ## Artigo 103: updating of ITED technicians -/
 
-/-- Source: DL 123/2009 [decreto] art. 103 n.º 3 (vigor 1900-01-01). The training actions must be done within one year of the publication of
-the aviso of artigo 106 n.º 2 (last day inclusive). -/
-def prazoFormacaoFim (aviso : Date) : Date := addMonths aviso 12
+/-- The training actions must be done within one year of the publication of the aviso of artigo 106
+n.º 2. The last day is inside and, if the service is closed on it, passes to the next working day.
+
+Source: DL 123/2009 [decreto] art. 103 n.ºs 3 e 4 (vigor 1900-01-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def prazoFormacaoFim (aviso : Date) : Date :=
+  Date.ofDays (roll pt.opn (addMonths aviso 12).toDays)
 
 /-- Source: DL 123/2009 [decreto] art. 103 n.º 3, n.º 4 (vigor 1900-01-01). A technician not covered by a professional association must prove
 to ICP-ANACOM, within that year, that he did the training, otherwise his registration is liable to revocation. `prova` is the date of
@@ -737,12 +823,13 @@ def inscricaoSujeitaARevogacao (naoAbrangidoPorAssociacao : Bool) (aviso hoje : 
      | none => decide (prazoFormacaoFim aviso < hoje)
      | some p => decide (prazoFormacaoFim aviso < p))
 
-/-- Proof on the last day of the year is in time, one day later is not; without proof the registration is exposed only after
-the year ended. -/
+/-- Aviso of 10 January 2020: the year ends on Sunday, 10 January 2021, so the proof of the 11th is
+in time and that of the 12th is not. Without proof the registration is exposed from the 12th. -/
 theorem prazo_um_ano :
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 10⟩ none = false ∧
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ none = true ∧
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 10⟩) = false ∧
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 11⟩) = true := by decide
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ none = false ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 12⟩ none = true ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 11⟩) = false ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 12⟩) = true := by
+  decide +kernel
 
 end Law.Acts.DL_123_2009.P002
