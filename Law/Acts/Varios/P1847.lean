@@ -37,7 +37,8 @@ import Law.Prazos.Counting
 * Lei 61/2014: money in units of 10⁻⁵ cent (`Cents × Rate`, `Rate` in milli-percent), so the 10 % markup is exact.
   The statute states no rounding of the reference value per share or of the number of rights; we use floor
   division and say so. Art. 4 amounts are per vintage, oldest first (n.º 5). Art. 11 n.º 5 "três anos" and
-  n.º 6 b) "seis meses" use the CC month arithmetic `Law.Prazos.addMonths`.
+  n.º 6 b) "seis meses" use the CC month arithmetic: `Law.Prazos.addMonths` for the first, and
+  `Law.Prazos.mesesAntes` for the second, a distance measured back from the request.
 * DL 70/2021 art. 11 n.º 8 "designadamente": the listed grounds are sufficient, not exhaustive (`otherGround`).
   Judgment inputs ("casos excecionais, devidamente justificados", "prejuízos irreparáveis") are `Bool`s.
 * Portaria 209/2017 art. 7 n.º 3 "prazo de 10 dias" is counted as continuous days (no counting regime is stated
@@ -45,6 +46,8 @@ import Law.Prazos.Counting
   superior" is read as: the certificate contains one piece only, and that piece exceeds 20 MB (`sizeAllowed`);
   the other reading (contains some piece over 20 MB) differs exactly when an oversized piece comes with others
   (`size_readings_differ`).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Theorems
 * `domestic_refusal_no_slack`: in ensino doméstico, if the director awaits the 5-business-day pedagogical opinion
@@ -595,9 +598,17 @@ theorem adjusted_reserve_ge (taxCredit : Cents) (ref nominal : Int) (hc : 0 ≤ 
 def exercisePeriodLawful (confirmation periodEnd : Date) : Bool :=
   decide (periodEnd ≤ addMonths confirmation 36)
 
-/-- Source: Lei 61/2014 [anexo] art. 11 n.º 6 b) (vigor 2019-09-05). The balance filed with the registration request must have a reference date less than six months before the request. -/
+/-- Source: Lei 61/2014 [anexo] art. 11 n.º 6 b) (vigor 2019-09-05); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The balance filed with the registration request must have
+a reference date less than six months before the request. -/
 def balanceRecentEnough (balanceDate request : Date) : Bool :=
-  decide (balanceDate ≤ request) && decide (request < addMonths balanceDate 6)
+  decide (mesesAntes request 6 < balanceDate) && decide (balanceDate ≤ request)
+
+/-- Request of 28 February 2027: a balance of 31 August is less than six months old, one of the
+28th is not. -/
+example :
+    balanceRecentEnough ⟨2026, 8, 31⟩ ⟨2027, 2, 28⟩ = true ∧
+    balanceRecentEnough ⟨2026, 8, 28⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 61/2014 [anexo] art. 15 n.º 1 (vigor 2019-09-05). A conversion request belongs in the semi-annual report if made in the last ten years. -/
 def inReportWindow (request report : Date) : Bool :=

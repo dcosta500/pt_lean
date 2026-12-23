@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1819: DLR 7/2008/A, DL 317/94, DL 183/2006, DL 55/2009, DL 248/2009
@@ -43,6 +44,8 @@ import Law.Common
   equivalent; the school is read as bearing the rest (the text does not say who pays the excess over the cap).
 * DL 183/2006 art. 16-A n.º 4 d): one trip per civil year strictly between the start and the end year.
 * DL 55/2009 art. 36: averages in tenths of a point (9th year on the 1-5 scale, 10th/11th on 0-20).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Notes (not findings)
 * DL 183/2006 art. 10 n.º 5: a) covers poles with «apenas» pre-school and 1st cycle, b) poles that also teach «os
@@ -75,6 +78,7 @@ DL 317/94 art. 13 n.º 1 a)-f), h), n.º 2; DL 183/2006 art. 12 n.º 1-2 princip
 namespace Law.Acts.Varios.P1819
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Same day and month `k` years later (no normalisation of 29 February). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -178,18 +182,44 @@ without emendas, rasuras or entrelinhas, and within three months of its issue. -
 def certificateValid (issued today : Date) (authenticated hasAlterations : Bool) : Bool :=
   authenticated && !hasAlterations && decide (issued ≤ today) && decide (today ≤ addMonths issued 3)
 
-/-- Source: DL 317/1994 [corpo] art. 12 n.º 3 (vigor 2016-12-28). The issuing service keeps the register of every
-certificate issued in the three months immediately before `today`. -/
+/-- Source: DL 317/1994 [corpo] art. 12 n.º 3 (vigor 2016-12-28); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The issuing service keeps the register of every certificate
+issued in the three months immediately before `today`. -/
 def certificateMustBeRegistered (issued today : Date) : Bool :=
-  decide (issued ≤ today) && decide (today ≤ addMonths issued 3)
+  decide (mesesAntes today 3 ≤ issued) && decide (issued ≤ today)
+
+/-- On 31 May, a certificate of 28 February is still in the register, and one of the 27th is not. -/
+example :
+    certificateMustBeRegistered ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = true ∧
+    certificateMustBeRegistered ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ = false := by decide
 
 /-- Source: DL 317/1994 [corpo] art. 13 n.º 1 g) (vigor 2009-06-06). The record of each introduction,
 consultation, change or deletion of personal data is kept for four years. -/
 def operationLogKept (operation today : Date) : Bool := decide (today < addYears operation 4)
 
-theorem valid_certificate_is_registered (i t : Date) (a h : Bool) :
+theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth
+  split <;> (try split) <;> omega
+
+/-- A day within `k` months after `i`, counted forward, is one whose `k` months back reach `i`.
+The bound on `k` keeps the count from going before year 0. -/
+theorem mesesAntes_le_of_le_addMonths (i t : Date) (k : Nat) (hi : i.valid = true)
+    (ht : t.valid = true) (hk : k ≤ t.y * 12) (h : t ≤ addMonths i k) : mesesAntes t k ≤ i := by
+  have fimPrazo := daysInMonth_le (i.y + (i.m - 1 + k) / 12) ((i.m - 1 + k) % 12 + 1)
+  have fimJanela := daysInMonth_le ((t.y * 12 + (t.m - 1) - k) / 12)
+    ((t.y * 12 + (t.m - 1) - k) % 12 + 1)
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hi ht
+  change t.key ≤ (addMonths i k).key at h
+  change (mesesAntes t k).key ≤ i.key
+  simp only [addMonths, mesesAntes, Date.key] at h ⊢
+  omega
+
+theorem valid_certificate_is_registered (i t : Date) (a h : Bool) (hi : i.valid = true)
+    (ht : t.valid = true) (hy : 1 ≤ t.y) :
     certificateValid i t a h = true → certificateMustBeRegistered i t = true := by
-  cases a <;> cases h <;> simp [certificateValid, certificateMustBeRegistered]
+  simp only [certificateValid, certificateMustBeRegistered, Bool.and_eq_true, decide_eq_true_eq]
+  intro valida
+  exact ⟨mesesAntes_le_of_le_addMonths i t 3 hi ht (by omega) valida.2, valida.1.2⟩
 
 /-! ## DL 183/2006 -/
 

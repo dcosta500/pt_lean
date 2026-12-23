@@ -1,10 +1,11 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 324/2019 — Regulamento do Fundo Especial de Segurança Social dos Profissionais de Banca dos
 # Casinos (annex), batch 007
 
-Articles formalized (all in the annex):
+## Articles formalized (all in the annex)
 * art. 2  — personal scope: the ten professions; closed fund (beneficiary by 31 May 2019); n.º 2 keeps
   former beneficiaries covered after an interruption/suspension.
 * art. 4  — optional continuation: beneficiary for more than 36 months, request before 12 months have run
@@ -35,7 +36,7 @@ Articles formalized (all in the annex):
 * art. 49 — conversion into a mutual association: simple majority of beneficiaries, consent of the mutual
   (integration only), ministerial approval.
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Money in cents. Art. 15 n.º 2 makes the group II base 26 908 / 3 = 8 969,33… cents, which is not a
   whole cent; the text does not say how to round, so amounts are kept exact in thirds of a cent
   (`base3`) and the art. 17 multiplier in milli-percent: `prestacao17` is in units of 1/(3·10⁵) cent.
@@ -58,15 +59,20 @@ Modelling choices and readings:
 * Values outside the text (the updated base amount under art. 16, the late-payment interest of the
   general regime, the gratuity averages) are parameters.
 * Arts. 3 and 7 (outside the batch) are used through local definitions with their own Source line.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
-Findings: none.
+## Findings
+None.
 
-Left out: art. 30 n.º 1 (place of filing), art. 41 n.º 3 (choice of vice-president, a council act),
+## Left out
+Art. 30 n.º 1 (place of filing), art. 41 n.º 3 (choice of vice-president, a council act),
 art. 44 n.º 1 (list of competences), the list of report recipients is only enumerated.
 -/
 
 namespace Law.Acts.Portaria_324_2019.P007
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -213,10 +219,16 @@ after the request. -/
 def dueFrom (event request : Date) : Date :=
   if request ≤ addMonths event 6 then nextMonthStart event else nextMonthStart request
 
-/-- Source: Portaria 324/2019 [anexo] art. 30 n.º 2 (vigor 1900-01-01). A relative-invalidity pensioner may
-apply for the old-age complement up to three months before the conversion. -/
+/-- Source: Portaria 324/2019 [anexo] art. 30 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. A relative-invalidity pensioner may apply for the old-age
+complement up to three months before the conversion. -/
 def earlyRequestAllowed (conversion request : Date) : Bool :=
-  decide (addMonths request 3 ≥ conversion)
+  decide (mesesAntes conversion 3 ≤ request)
+
+/-- Conversion on 31 May: the request may be made from 28 February on. -/
+example :
+    earlyRequestAllowed ⟨2026, 5, 31⟩ ⟨2026, 2, 28⟩ = true ∧
+    earlyRequestAllowed ⟨2026, 5, 31⟩ ⟨2026, 2, 27⟩ = false := by decide
 
 /-- Cliff of the 6-month rule: one day late loses six months of complement. -/
 theorem art22_cliff :

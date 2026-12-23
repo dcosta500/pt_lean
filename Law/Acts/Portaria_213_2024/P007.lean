@@ -39,6 +39,8 @@ import Law.Prazos.Counting
 * art. 20 n.º 3 "diferença … superior a 10 %" does not say 10 % of what: R1 of the validated amount
   (`payable`), R2 of the declared amount (`payableR2`); `payable_readings_differ`. The amounts are the
   support claimed vs validated; anexo ii (other reductions) is not in this batch.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Theorems
 * `viti_at_most_five`: art. 5 n.º 3 b) (each merged entity ≥ 20 % of the OP turnover) limits a
@@ -135,11 +137,28 @@ structure Merger where
   mergerDate : Date
   requestDate : Date
 
-/-- Reading adopted of n.º 3 d): merger within the three months preceding the request. -/
+/-- Source: Portaria 213/2024 [decreto] art. 5 n.º 3 d) (vigor 2026-08-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Merger within the three months preceding the
+request. -/
 def mergerWithin3m (m : Merger) : Bool :=
-  decide (m.mergerDate ≤ m.requestDate) && decide (m.requestDate ≤ addMonths m.mergerDate 3)
-/-- Alternative reading: merger at least three months before the request. -/
-def mergerAtLeast3m (m : Merger) : Bool := decide (addMonths m.mergerDate 3 ≤ m.requestDate)
+  decide (mesesAntes m.requestDate 3 ≤ m.mergerDate) && decide (m.mergerDate ≤ m.requestDate)
+
+/-- Source: Portaria 213/2024 [decreto] art. 5 n.º 3 d) (vigor 2026-08-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. The other reading: merger at least three months
+before the request. -/
+def mergerAtLeast3m (m : Merger) : Bool := decide (m.mergerDate ≤ mesesAntes m.requestDate 3)
+
+/-- Request of 31 May: a merger of 28 February is in time, and one of the 27th is not. -/
+example :
+    let fusao := fun d : Date => Merger.mk [] 0 false true d ⟨2026, 5, 31⟩
+    mergerWithin3m (fusao ⟨2026, 2, 28⟩) = true ∧
+    mergerWithin3m (fusao ⟨2026, 2, 27⟩) = false := by decide
+
+/-- In the other reading, for a request of 28 February the last day of the merger is 28 November. -/
+example :
+    let fusao := fun d : Date => Merger.mk [] 0 false true d ⟨2026, 2, 28⟩
+    mergerAtLeast3m (fusao ⟨2025, 11, 28⟩) = true ∧
+    mergerAtLeast3m (fusao ⟨2025, 11, 30⟩) = false := by decide
 
 /-- Source: Portaria 213/2024 [decreto] art. 5 n.º 3 a)–d) (vigor 2026-08-01). Viticulture: merger of
 two or more legal persons, none previously recognised, each ≥ 20 % of the OP turnover, new person or
@@ -196,9 +215,10 @@ theorem viti_at_most_five (vs : List Nat) (T : Nat) (hT : 0 < T) (hsum : vs.sum 
   have h2 : vs.length * T ≤ 5 * T := Nat.le_trans h1 (by omega)
   exact Nat.le_of_mul_le_mul_right h2 hT
 
-/-- The two readings of n.º 3 d) overlap only when the request falls exactly three months after. -/
+/-- The two readings of n.º 3 d) overlap only when the merger is on the last day three months before
+the request. -/
 theorem merger_readings_disjoint (m : Merger) (h1 : mergerWithin3m m = true)
-    (h2 : mergerAtLeast3m m = true) : m.requestDate.key = (addMonths m.mergerDate 3).key := by
+    (h2 : mergerAtLeast3m m = true) : m.mergerDate.key = (mesesAntes m.requestDate 3).key := by
   simp only [mergerWithin3m, mergerAtLeast3m, Bool.and_eq_true, decide_eq_true_eq, dle] at h1 h2
   omega
 

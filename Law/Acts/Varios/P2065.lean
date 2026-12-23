@@ -34,7 +34,7 @@ import Law.Prazos.Counting
 * DL 49/2015 art. 5: the counting regime of the 70 days is not stated; the deadline is modelled on counted days with
   suspended days removed, so any regime can be plugged in.
 * DL 49/2015 art. 6 n.º 2 "no prazo de seis meses antes do respetivo termo": request date `d` with
-  `d < term ≤ addMonths d 6`.
+  `mesesAntes term 6 ≤ d < term`.
 * DL 155-A/2026 art. 2: times in minutes from midnight; "entre as 07h00 e as 21h00" read as the closed interval
   [07h00, 21h00]; "dias úteis" is an input. Habilitation under art. 3 (not in the batch) is a Bool input.
   Art. 5 "veículos pesados" is a Bool input (no weight is given in art. 5).
@@ -45,6 +45,8 @@ import Law.Prazos.Counting
   to a multiple of 100 (`gratA`), reading B = the next multiple strictly above (`gratB`); they differ only when a fifth
   of the salary is already a multiple of 100 (`grat_readings_differ_iff`).
 * DL 76/2020 art. 8 n.º 4: shares in milli-percent, exact (no rounding rule in the text).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -76,7 +78,7 @@ None.
 
 namespace Law.Acts.Varios.P2065
 open Law Law.Date
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## DL 100/2006 — exceptional procurement regime -/
 
@@ -219,10 +221,16 @@ days since the application, `suspended` = counted days of suspension. -/
 def millDecisionTimely (elapsed suspended requests : Nat) : Bool :=
   decide (requests ≤ 1) && decide (elapsed - suspended ≤ 70)
 
-/-- Source: DL 49/2015 [decreto] art. 6 n.º 2 (vigor 1900-01-01). Renewal of the water-use licence may be requested
-within the six months before its term, if the conditions are maintained. -/
+/-- Source: DL 49/2015 [decreto] art. 6 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Renewal of the water-use licence may be requested within the
+six months before its term, if the conditions are maintained. -/
 def renewalRequestOk (d term : Date) (conditionsKept : Bool) : Bool :=
-  conditionsKept && decide (d < term) && decide (term ≤ addMonths d 6)
+  conditionsKept && decide (mesesAntes term 6 ≤ d) && decide (d < term)
+
+/-- Term on 31 August: the window opens on 28 February. -/
+example :
+    renewalRequestOk ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ true = true ∧
+    renewalRequestOk ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ true = false := by decide
 
 /-- Source: DL 49/2015 [decreto] art. 6 n.º 3 (vigor 1900-01-01). Interoperability of the platforms within 90 days
 of publication (DR of 2015-04-10). -/

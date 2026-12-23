@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 54-E/2023 (PEPAC agri-environmental interventions: eco-regimes), part 7
@@ -31,14 +32,16 @@ Triaged: none.
 * Art. 39 n.º 3 / 27 n.º 2 cap of 1 750 € binds from a base above 11 666,67 € (`maj15_cap_binds`).
 * Art. 25 n.º 5 "reservar 10 %" is read as at least 10 % of the pasture area under commitment.
 * Art. 24 n.º 1 b) "elaborado há menos de três anos" is measured to a reference date (the application) given as input.
-* Art. 36 n.º 2 c) iii) "parido nos últimos 16 meses": calving date c satisfies c <= r <= c + 16 months (day kept;
-  month-end overflow not normalised).
+* Art. 36 n.º 2 c) iii) "parido nos últimos 16 meses": the calving is on or after the
+  corresponding day 16 months before the reference date (`mesesAntes`), and not after that date.
 * Art. 44 n.º 3 average: floored to a whole animal (the text does not round); conversion to CN is outside the article.
 * Art. 48 n.º 2: the ESIAE coefficients of anexo XIV are "ver documento original"; they are inputs, in milli-units.
 * Art. 55 n.º 5: c) is applied first (it redefines the determined area), then n.º 8, then a)/b). The 50 % of b) and
   of n.º 2 b) is read on the determined area, as in a). When the difference is neither > 3 % nor > 2 ha, the aid is
   on the determined area (text silent).
 * Judgement facts (SAAF technician, plan compliance, sanitary status, recognised drought) are `Bool` inputs.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Notes (not findings)
 * Art. 51 n.º 1 cites "as ocupações culturais previstas nas subalíneas da alínea b) do n.º 1 do artigo 48.º", and
@@ -65,6 +68,7 @@ regulation and another diploma), art. 57 n.º 1, 3, 5, 11, 13, 14 (rules on arti
 namespace Law.Acts.Portaria_54_E_2023.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Units and helpers -/
 
@@ -245,22 +249,25 @@ structure Animal where
   crossOfAnexoX : Bool        -- cross of anexo X breeds
   lastCalving : Option Date
 
-/-- Add `k` months to a date (day kept). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let z := t.m - 1 + k
-  ⟨t.y + z / 12, z % 12 + 1, t.d⟩
-
 /-- Source: Portaria 54-E/2023 [decreto] art. 36 n.º 1 c) (vigor 1900-01-01). Eligible beef animal. -/
 def eligibleBeef (a : Animal) : Bool :=
   a.inSNIRA && a.retentionOk && a.beefBreedOrCross && a.inMeatHerd && !a.inAnexoX
 
-/-- Source: Portaria 54-E/2023 [decreto] art. 36 n.º 2 c) (vigor 1900-01-01). Eligible dairy cow at reference date `ref`
+/-- Source: Portaria 54-E/2023 [decreto] art. 36 n.º 2 c) (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. Eligible dairy cow at reference date `ref`
 (calved in the last 16 months). -/
 def eligibleDairy (a : Animal) (ref : Date) : Bool :=
   a.inSNIRA && (a.inAnexoX || a.crossOfAnexoX) &&
   match a.lastCalving with
-  | some c => dle c ref && dle ref (addMonths c 16)
+  | some c => dle (mesesAntes ref 16) c && dle c ref
   | none => false
+
+/-- Reference date of 30 June 2026: a calving on 28 February 2025 counts, one on the 27th does not.
+-/
+example :
+    let vaca := fun d : Date => Animal.mk true true false false true false (some d)
+    eligibleDairy (vaca ⟨2025, 2, 28⟩) ⟨2026, 6, 30⟩ = true ∧
+    eligibleDairy (vaca ⟨2025, 2, 27⟩) ⟨2026, 6, 30⟩ = false := by decide
 
 /-- Herd-level inputs of art. 36. -/
 structure Herd36 where

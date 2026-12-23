@@ -53,6 +53,8 @@ import Law.Prazos.Counting
   computed, the amount is left as an input.
 * DLR 19/2011/A art. 15-A: "a data de entrada em vigor do presente diploma" is a parameter (the amending diploma's
   date is not in the article text).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * DLR 19/2011/A art. 14 n.º 3 (depends on the reading) punishes the breach of art. 12 n.º 2 only
@@ -494,10 +496,16 @@ def revocation (ground warnedAndUncured : Bool) (n2 : Bool) (decided : Date) : B
     end. -/
 def titleReturnDue (term : Date) : Date := term.addDays 15
 
-/-- Source: DLR 28/2008/M [corpo] art. 20 n.º 3 (vigor 1900-01-01). Renewal request, reading A: within the three
-    months preceding the term; conditions of grant must still hold. -/
+/-- Source: DLR 28/2008/M [corpo] art. 20 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Renewal request, reading A: within the three months preceding
+the term; conditions of grant must still hold. -/
 def renewalWithin (term req : Date) (conditionsHold : Bool) : Bool :=
-  conditionsHold && decide (term ≤ addMonths req 3) && decide (req ≤ term)
+  conditionsHold && decide (mesesAntes term 3 ≤ req) && decide (req ≤ term)
+
+/-- Term on 31 May: the window opens on 28 February. -/
+example :
+    renewalWithin ⟨2026, 5, 31⟩ ⟨2026, 2, 28⟩ true = true ∧
+    renewalWithin ⟨2026, 5, 31⟩ ⟨2026, 2, 27⟩ true = false := by decide
 
 /-- Source: DLR 28/2008/M [corpo] art. 20 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 c) (vigor 1900-01-01), counted back. Reading B: at least three months before the term. -/

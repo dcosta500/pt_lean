@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1785: DL 24/2024 (waste transitional rules), DL 20/2013 (pharmacovigilance transition),
@@ -55,6 +56,8 @@ Triaged: DL 74/2006 art. 83 (spent transitional rule, superseded).
 * DL 81/2008 art. 5 n.º 1 a): "realizados até 12 meses antes" = no earlier than 12 months before the application.
 * Judgement facts (risk concerns, "motivo devidamente justificado", "razões imputáveis", substantial renovation,
   complexity proven to ANACOM) are `Bool` inputs.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * DL 10-A/2020 [corpo] art. 16 n.os 1 and 3 (depends on the reading): n.º 1 makes public authorities
@@ -94,6 +97,7 @@ DL 123/2009 art. 89 coima frames, DL 23/2010) and the TRU level-2 amount (parame
 namespace Law.Acts.Varios.P1785
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Shared helpers -/
 
@@ -466,11 +470,26 @@ inductive EarlyItem
   | other
   deriving Repr
 
-/-- Source: DL 81/2008 [corpo] art. 5 n.º 1 a), b) (vigor 2014-11-07). An item begun before the application is tolerated: studies done at most 12 months before; advances paid at most 6 months before, at most 40 % of the item value, goods not yet delivered. -/
+/-- Source: DL 81/2008 [corpo] art. 5 n.º 1 a), b) (vigor 2014-11-07); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. An item begun before the application is tolerated:
+studies done at most 12 months before; advances paid at most 6 months before, at most 40 % of the
+item value, goods not yet delivered. -/
 def art5ItemExcepted (application : Date) : EarlyItem → Bool
-  | .study d => decide (application ≤ addMonths d 12)
-  | .advance p a v dlv => decide (application ≤ addMonths p 6) && decide (100 * a ≤ 40 * v) && !dlv
+  | .study d => decide (mesesAntes application 12 ≤ d)
+  | .advance p a v dlv => decide (mesesAntes application 6 ≤ p) && decide (100 * a ≤ 40 * v) && !dlv
   | .other => false
+
+/-- Application of 31 August: an advance paid on 28 February is tolerated, one of the 27th is not.
+-/
+example :
+    art5ItemExcepted ⟨2026, 8, 31⟩ (.advance ⟨2026, 2, 28⟩ 40 100 false) = true ∧
+    art5ItemExcepted ⟨2026, 8, 31⟩ (.advance ⟨2026, 2, 27⟩ 40 100 false) = false := by decide
+
+/-- Application of 29 February 2028: a study of 28 February 2027 is tolerated, one of the 27th is
+not. -/
+example :
+    art5ItemExcepted ⟨2028, 2, 29⟩ (.study ⟨2027, 2, 28⟩) = true ∧
+    art5ItemExcepted ⟨2028, 2, 29⟩ (.study ⟨2027, 2, 27⟩) = false := by decide
 
 /-- Source: DL 81/2008 [corpo] art. 5 (vigor 2014-11-07). General admissibility: the project did not start before the application except for the n.º 1 items, or it started while calls were closed (c); not applicable to art. 3 n.º 1 e) applications (n.º 3) or art. 17 n.º 3 cases (n.º 2); fishing vessels must not be on an IUU list at application (n.º 4). -/
 def art5Admissible (application : Date) (earlyItems : List EarlyItem) (startedWhileClosed art3e art17n3

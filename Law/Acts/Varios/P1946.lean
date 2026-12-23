@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1946: Portaria 300-A/2018 (credit lines), Portaria 63-A/2023 (control and certification bodies for
@@ -52,6 +53,8 @@ Triaged: DLR 1/2005/A art. 25 (organisational).
   (`dlr21_remainder_reading_leaves_gap`), so that reading is rejected.
 * Judgement facts («devidamente», «adequadas e atempadas», «quando se justifique», «situação regularizada»,
   «adequadamente») are `Bool` inputs.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -77,6 +80,7 @@ Portaria 322-A/2024 arts. 7 n.º 3, 10 n.º 5; the AMT supervision of art. 11 n.
 namespace Law.Acts.Varios.P1946
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -319,9 +323,16 @@ def requiredDocs (incapacity : Rate) (needsB needsC needsD needsE : Bool) : List
   else ['a'] ++ (if needsB then ['b'] else []) ++ (if needsC then ['c'] else []) ++
     (if needsD then ['d'] else []) ++ (if needsE then ['e'] else [])
 
-/-- Source: Portaria 322-A/2024 [corpo] art. 7 n.º 4 (vigor 1900-01-01). Declarations c) and d) must have been issued within the four months before the application. -/
+/-- Source: Portaria 322-A/2024 [corpo] art. 7 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Declarations c) and d) must have been issued within
+the four months before the application. -/
 def declarationFresh (issued applied : Date) : Bool :=
-  decide (issued ≤ applied) && decide (applied ≤ addMonths issued 4)
+  decide (mesesAntes applied 4 ≤ issued) && decide (issued ≤ applied)
+
+/-- Application of 30 June: a declaration of 28 February serves, and one of the 27th does not. -/
+example :
+    declarationFresh ⟨2026, 2, 28⟩ ⟨2026, 6, 30⟩ = true ∧
+    declarationFresh ⟨2026, 2, 27⟩ ⟨2026, 6, 30⟩ = false := by decide
 
 /-- Source: Portaria 322-A/2024 [corpo] art. 7 n.º 5 (vigor 1900-01-01). Access is barred when income cannot be determined for reasons imputable to the applicant. -/
 def accessBarred (incomeUndeterminable imputableToApplicant : Bool) : Bool :=

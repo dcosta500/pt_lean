@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Regulamento n.º 1128/2024 (BragaHabit, arrendamento apoiado e RADA) — batch 011
@@ -43,6 +44,8 @@ Articles formalized (context `decreto`): 3, 5, 6, 10, 18, 19, 23, 24, 25, 26, 27
   the attempts and the notice must fall within the six-month period.
 * Art. 51 n.º 4: the conditions a) b) c) are read as alternatives ("salvo quando se verifique ..."): any one lifts the
   temporary character.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `impedimentF_literal_blocks_current_tenant`: depends on the reading. Art. 6 n.º 1 bars from «tomar
@@ -75,6 +78,7 @@ art. 51 n.º 1 to 3; art. 10 n.º 3, 5; art. 25 n.º 3, 5; art. 28 n.º 2 beyond
 namespace Law.Acts.Regulamento_1128_2024.P011
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -555,9 +559,18 @@ def successor (hs : List Heir) : Option Heir :=
       | none => some h
       | some b => if successionKey h < successionKey b then some h else some b) none
 
-/-- Source: Regulamento 1128/2024 [decreto] art. 32 n.º 5 (vigor 1900-01-01). Right to stay at least six months from the death when the death occurs in the six months before the contract ends. -/
+/-- Source: Regulamento 1128/2024 [decreto] art. 32 n.º 5 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back in the condition. Right to stay at least six
+months from the death when the death occurs in the six months before the contract ends. -/
 def rightToStayUntil (death contractEnd : Date) : Option Date :=
-  if decide (death ≤ contractEnd) && decide (contractEnd ≤ addMonths death 6) then some (addMonths death 6) else none
+  if decide (mesesAntes contractEnd 6 ≤ death) && decide (death ≤ contractEnd)
+  then some (addMonths death 6) else none
+
+/-- Contract that ends on 31 August: a death on 28 February gives the right, one on the 27th does
+not. -/
+example :
+    rightToStayUntil ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = some ⟨2026, 8, 28⟩ ∧
+    rightToStayUntil ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = none := by decide
 
 /-- A spouse or partner always precedes anyone living in economia comum without being their partner. -/
 theorem spouse_precedes_others (s o : Heir) (hs : s.kind = .spouse) (ho : o.kind = .economiaComum) :

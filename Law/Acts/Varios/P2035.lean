@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios, batch 2035 — uranium-miners' early pension (DL 28/2005), PSP pre-retirement transition
@@ -50,6 +51,8 @@ Nothing triaged.
 * DL 159/2007 art. 9 n.º 1 "por solicitação de dois membros": two board members suffice (at least two).
 * Judgment calls (justified case for prescriptions, public interest recognised by INFARMED, "casos excecionais",
   ministerial approvals, relevance for local social development) are Bool inputs.
+* A notice of some months before an act is counted back from the act (`Law.Prazos.mesesAntes`): the
+  last day is the corresponding one, or the end of a shorter month.
 
 ## Findings
 * DL 115/2006 art. 27 n.º 3 has a wrong reference: «Os elementos do núcleo executivo não abrangidos
@@ -68,6 +71,7 @@ Nothing triaged.
 namespace Law.Acts.Varios.P2035
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -434,11 +438,17 @@ by the board chair; with five, one of the board members also sits. -/
 def juryValid (size : Nat) (chairIn : Bool) (boardMembersIn : Nat) : Bool :=
   (size == 3 || size == 5) && chairIn && (size != 5 || 1 ≤ boardMembersIn)
 
-/-- Source: DL 159/2007 [anexo] art. 15 n.º 7 (vigor 2023-10-18). Artistic director's term: four years,
-renewable without competition up to twice, on a reasoned board proposal at least nine months before the end of
-the current term (dates: `termEnd`, `proposal`). -/
+/-- Source: DL 159/2007 [anexo] art. 15 n.º 7 (vigor 2023-10-18); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Artistic director's term: four years, renewable without
+competition up to twice, on a reasoned board proposal at least nine months before the end of the
+current term (dates: `termEnd`, `proposal`). -/
 def renewalValid (previousRenewals : Nat) (proposal termEnd : Date) : Bool :=
-  previousRenewals < 2 && addMonths proposal 9 ≤ termEnd
+  previousRenewals < 2 && proposal ≤ mesesAntes termEnd 9
+
+/-- Term that ends on 28 February 2026: the last day for the proposal is 28 May. -/
+example :
+    renewalValid 0 ⟨2025, 5, 28⟩ ⟨2026, 2, 28⟩ = true ∧
+    renewalValid 0 ⟨2025, 5, 29⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 159/2007 [anexo] art. 15 n.º 7 (vigor 2023-10-18). Maximum tenure of one artistic director
 without a new competition (years). -/

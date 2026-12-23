@@ -31,6 +31,8 @@ requests, last request within 90 days of conclusion, closure-year cut-off 3 mont
 * Art. 20 n.ºs 3 and 7 say "suscetível de determinar": the consequence is discretionary, modelled as a `Bool`
   decision of the authority; n.ºs 4 and 5 are mandatory ("determina").
 * Art. 9 n.º 1 k): the longer national / State-aid period is an input (`otherYears`).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 * `last_instalment_infeasible_A`, `last_instalment_feasible_B`: depends on the reading. Art. 16 n.º
@@ -115,13 +117,20 @@ instance (c t : Cents) : Decidable (consultancyOk c t) := by unfold consultancyO
 inductive ExpenseKind | building | equipment | consultancy | other
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 72-D/2019 [decreto] art. 7 n.ºs 1–3 (vigor 1900-01-01). Timing eligibility of an
-expense: after the application, or (consultancy only, n.º 3) up to 6 months before it; equipment may further
-require DGAV recognition of technical coherence (n.º 2, flag `dgavOk`, true when not required). -/
+/-- Source: Portaria 72-D/2019 [decreto] art. 7 n.ºs 1–3 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Timing eligibility of an expense: after the
+application, or (consultancy only, n.º 3) up to 6 months before it; equipment may further require
+DGAV recognition of technical coherence (n.º 2, flag `dgavOk`, true when not required). -/
 def expenseTimingOk (k : ExpenseKind) (application expense : Date) (dgavOk : Bool) : Bool :=
   (decide (application ≤ expense) ||
-    (k == .consultancy && decide (addMonths expense 6 ≥ application))) &&
+    (k == .consultancy && decide (mesesAntes application 6 ≤ expense))) &&
   (k != .equipment || dgavOk)
+
+/-- Application of 31 August: a consultancy expense of 28 February is in time, one of the 27th is
+not. -/
+example :
+    expenseTimingOk .consultancy ⟨2026, 8, 31⟩ ⟨2026, 2, 28⟩ true = true ∧
+    expenseTimingOk .consultancy ⟨2026, 8, 31⟩ ⟨2026, 2, 27⟩ true = false := by decide
 
 /-! ## Art. 10 — form, level and ceiling of support -/
 
