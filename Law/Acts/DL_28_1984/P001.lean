@@ -3,6 +3,12 @@ import Law.Common
 /-!
 # DL 28/1984 (infracções antieconómicas e contra a saúde pública), batch 001
 
+## Validity
+Lei 20/2008 art. 11 revoked arts. 41-A, 41-B and 41-C, from 2008-04-26, the date that the DB gives
+for that law, with no saving clause. Its arts. 7 and 8 now punish the conduct of arts. 41-A and
+41-B. The DB still prints these two as in force. For them this module formalizes the text before
+the revocation.
+
 ## Articles formalized
 * Art. 10 n.ºs 1 to 3 (caução de boa conduta: amount, period, when applicable, forfeiture).
 * Art. 12 n.ºs 1 to 3 (temporary interdiction of professions: condition, duration, breach).

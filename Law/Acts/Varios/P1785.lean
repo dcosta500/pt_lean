@@ -5,6 +5,11 @@ import Law.Common
 # DL 74/2006 arts. 79, Lei 11/1990 (reprivatisations), DL 10-A/2020 (COVID-19 measures),
 # DL 92/2017 art. 7 (ITUR / infrastructure transition), DL 81/2008 (PROMAR support)
 
+## Validity
+DL 107/2008 art. 6 b) revoked art. 79 of DL 74/2006, from 2008-06-26 (art. 9), with no saving
+clause for that article. The DB still prints it as in force. For that article this module
+formalizes the text before the revocation.
+
 ## Articles formalized
 * DL 24/2024 arts. 12 (n.º 2: 90-day deadline for the compensation portaria), 13 (2023 waste-management fee under
   the new art. 111 RGGR; 3-month notification deadline from publication), 14 (temporal application of the new art. 18
