@@ -498,8 +498,11 @@ def insuranceRequired (coveredByUnitPolicy : Bool) : Bool := !coveredByUnitPolic
 /-- Source: DL 108/2018 [decreto] art. 162 n.º 4 and art. 189 (vigor 1900-01-01). The policy number
 must be communicated within 30 days of the recognition.
 
-The recognition fixes the end of the period. The authority already has a number communicated before
-it, so an earlier communication also complies. -/
+«no prazo de 30 dias após o reconhecimento» has two readings. Here the recognition only fixes the
+end, and an earlier communication complies: the policy can exist before the recognition, and the
+authority already has its number. In the other, «após» leaves out what is communicated before.
+`Law.Acts.DL_69_2011.P001.foreignDocumentsOk` takes the other one, because there the 30 days run
+from a request, and the documents delivered are the answer to it. -/
 def policyCommunicatedInTime (C : Cal) (recognition communicated : Date) : Bool :=
   decide (communicated.toDays ≤ cpaEnd C false recognition.toDays 30)
 

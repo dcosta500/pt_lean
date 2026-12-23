@@ -268,7 +268,7 @@ def dossierComplete (declaration titleCopy titleSufficientAndRequired otherDocum
   declaration = true ∧ ((titleCopy = true ∧ titleSufficientAndRequired = true) ∨ otherDocuments = true)
 
 /-- Source: DL 69/2011 [anexo] art. 6-A n.º 3, with art. 55 (vigor 1900-01-01). InCI verifies the
-requirements submitted within 20 days, and then issues the payment guide. -/
+requirements within 20 days of the submission, not before it, and then issues the payment guide. -/
 def verificationInTime (C : Cal) (submitted verified : Nat) : Prop :=
   submitted ≤ verified ∧ verified ≤ cpaEnd C false submitted 20
 
@@ -584,8 +584,8 @@ def Tecnico.compatible (t : Tecnico) : Prop :=
 functions or a new incompatibility is communicated to InCI within 15 days, by the company or by the
 technician, with proof to InCI that the other was told.
 
-The occurrence fixes the end of the period. A notice of the same cessation given ahead also complies
-(see the header). -/
+«no prazo de 15 dias contados da sua verificação»: the occurrence fixes the end of the period. A
+notice of the same cessation given ahead also complies (see the header). -/
 def communicationOk17 (C : Cal) (occurrence submitted : Nat) (provedOtherWasTold : Bool) : Prop :=
   submitted ≤ cpaEnd C false occurrence 15 ∧ provedOtherWasTold = true
 
@@ -619,8 +619,8 @@ def Duty25.presupposesTrigger : Duty25 → Bool
 communication is in time when made within 22 days of the trigger (the event; the knowledge for n.º 1
 d); the request for n.º 2 b)).
 
-For the changes of n.º 1 a) to c), e) and f), a notice given ahead also complies (see the
-header). -/
+«comunicar ao InCI, I. P., no prazo de 22 dias»: for the changes of n.º 1 a) to c), e) and f), a
+notice given ahead also complies (see the header). -/
 def communicationInTime25 (C : Cal) (d : Duty25) (trigger submitted : Nat) : Prop :=
   match d.period with
   | some p => (d.presupposesTrigger = true → trigger ≤ submitted) ∧
