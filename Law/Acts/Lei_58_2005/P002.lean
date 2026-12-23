@@ -31,7 +31,11 @@ Art. 66 (n.ºs 1, 2), 67 (n.ºs 2, 3, 4), 68 (n.ºs 3-6, 8), 69 (n.ºs 1-7), 72 
   parameter (the number of working days the call actually stayed open, counted from the later of the
   two acts); direct choice needs at least 30 days and no other request in that period.
 * Art. 68 n.º 6: the 75 years run between dates, from the start of the concession to the end of its
-  term. The text does not say from when they count, so the start is an input.
+  term. The text does not say from when they count, so the start is an input. DL 226-A/2007
+  [decreto] art. 25 n.º 3 (vigor 2010-07-03) says it when there are infrastructures to build or
+  research for groundwater abstraction: «considerando-se, para os efeitos do disposto no número
+  anterior, a data de início de exploração como data de início do prazo de concessão». The number
+  before, n.º 2, sets the maximum of 75 years.
 * Art. 69 n.º 2 b): "salvo se a administração optar pela reversão" is read as qualifying both limbs (removal and
   demolition). Art. 69 n.º 1: the title is extinct from the day after its end date.
 * Art. 69 n.º 4 c)/d): the period of non-use (one year) and of non-payment (six months) is measured from a start date
@@ -261,15 +265,25 @@ structure RevocationFacts where
   /-- g) natural causes endangering people, property or environment if use continues -/
   naturalCausesRisk : Bool
 
-/-- Source: Lei 58/2005 [corpo] art. 69 n.º 4 c) (vigor 1900-01-01). Use did not begin within six months of issue, or
-there has been no use for a year. -/
+/-- Source: Lei 58/2005 [corpo] art. 69 n.º 4 c) (vigor 1900-01-01). Use did not begin within six
+months of issue, or there has been no use for a year. On day `now`, a start of use after it has not
+happened yet. -/
 def notUsedGround (f : RevocationFacts) (now : Date) : Bool :=
-  (match f.useStarted with
+  (match f.useStarted.filter fun s => decide (s ≤ now) with
    | none => decide (addMonths f.issue 6 < now)
    | some s => decide (addMonths f.issue 6 < s)) ||
   (match f.unusedSince with
    | none => false
    | some u => decide (addMonths u 12 ≤ now))
+
+/-- Title of 1 January 2024 and use from 1 December: no ground on 1 February, before the six months
+have passed; there is one on 2 July, and also after the late start. -/
+example :
+    let facts : RevocationFacts :=
+      ⟨false, false, ⟨2024, 1, 1⟩, some ⟨2024, 12, 1⟩, none, none, false, false, false⟩
+    notUsedGround facts ⟨2024, 2, 1⟩ = false ∧ notUsedGround facts ⟨2024, 7, 1⟩ = false ∧
+    notUsedGround facts ⟨2024, 7, 2⟩ = true ∧ notUsedGround facts ⟨2024, 12, 2⟩ = true := by
+  decide
 
 /-- Source: Lei 58/2005 [corpo] art. 69 n.º 4 d) (vigor 1900-01-01). The fees were not paid for six months. -/
 def nonPaymentGround (f : RevocationFacts) (now : Date) : Bool :=
