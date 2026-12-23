@@ -63,7 +63,8 @@ import Law.Prazos.Counting
 * AL n.º 14, question put to the EBA: «durante os prazos estabelecidos no n.º 12» is read as from
   the receipt of the report or notice to the end of the period. To the letter the start would be
   that of the period of n.º 12, which only begins with the observations, the measures or the end of
-  n.º 6.
+  n.º 6. In the procedure of n.º 9 no period runs while the parent has not presented the elements,
+  and `questaoTempestiva` refuses the question.
 * AL n.ºs 14 and 15: a joint decision taken in time after a question was put to the EBA is applied.
   In the other reading of n.º 14 («aguarda pela decisão […] e decide em conformidade com a mesma»)
   the EBA's decision is awaited all the same. If the EBA is silent for a month, BdP decides
@@ -383,7 +384,9 @@ structure ProcessoAL where
   abe : Option QuestaoABE
 
 /-- The period for the joint decision as known on `hoje`: what the parent presents later does not
-count yet. -/
+count yet.
+
+Source: DL 298/1992 [corpo] art. 138-AL n.º 12 (vigor 2022-12-10). -/
 def ProcessoAL.prazo (C : Cal) (p : ProcessoAL) (hoje : Date) : Option Nat :=
   prazoDecisaoConjunta C p.via p.rececao (p.apresentacao.filter fun o => decide (o ≤ hoje))
 

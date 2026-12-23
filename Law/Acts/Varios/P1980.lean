@@ -345,8 +345,8 @@ def boardTimely (wd : Nat → Bool) (appealDay noticeDay meetingDay members : Na
 too late and one on Friday the 13th is in time. -/
 example :
     let noticed := fun day : Date =>
-      boardTimely Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 10⟩) day.toDays (Date.toDays ⟨2026, 3,
-      20⟩) 3
+      boardTimely Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 10⟩) day.toDays
+        (Date.toDays ⟨2026, 3, 20⟩) 3
     noticed ⟨2026, 3, 15⟩ = false ∧ noticed ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Who bears the board's costs. -/
