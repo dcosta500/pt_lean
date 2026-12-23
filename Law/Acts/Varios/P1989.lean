@@ -7,7 +7,10 @@ import Law.Common
 DLR 19/2010/M art. 22 a) revoked art. 20 of DLR 18/2005/M, from 2010-08-20 (art. 23), «na parte
 relativa ao pessoal da carreira de inspecção de alto nível». The DB prints the article as in
 force, with a note on this. Art. 20 deals only with the inspection career, which art. 16 places in
-that «corpo especial». For that article this module formalizes the text before the revocation.
+that «corpo especial». Art. 19 n.º 1 of DLR 19/2010/M keeps the competitions for access to a
+category that were pending on that date «válidos até ao provimento das vagas pelos candidatos
+seleccionados». Outside them, for that article this module formalizes the text before the
+revocation.
 
 ## Articles formalized (text read from `data/dre.sqlite3`)
 * `Portaria 138/2025 [decreto] art. 4` (vigor 2026-01-07): social mobility subsidy `Vi = X − copay`

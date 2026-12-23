@@ -6,9 +6,9 @@ import Law.Prazos.Counting
 # BEP, hormonal substances in livestock, technical posts abroad
 
 ## Validity
-DL 148/2008 art. 131 n.º 1 h) revoked arts. 6 and 11 of DL 185/2005, from 2008-09-29, the date
-that the DB gives for art. 6. It still prints art. 11 as in force. For art. 11 this module
-formalizes the text before the revocation.
+DL 148/2008 art. 131 n.º 1 h) revoked arts. 6 and 11 of DL 185/2005, from 2008-09-27 (art. 132: 60
+days after the publication of 2008-07-29). The DB note on art. 6 says 2008-09-29, and art. 11 is
+still printed as in force. For art. 11 this module formalizes the text before the revocation.
 
 ## Articles formalized
 * DL 150/2019 art. 23: study after 18 months from the first ECOMPENSA credentialing; reassessment within 18 months
