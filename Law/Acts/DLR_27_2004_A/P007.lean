@@ -26,6 +26,9 @@ import Law.Coimas.Frames
   default frame (DL 433/1982 art. 17, imported from `Law.Coimas.Frames`).
 
 ## Modelling choices and readings
+* These also refuse an act dated before the event that starts the period: `decisionTimely`,
+  `findReportedOnTime`, `forwardedOnTime`, `jurisdictionNoticeOnTime`, `valueCommunicatedOnTime`,
+  `arbitrationRequestTimely`, `deptArbitratorTimely` and `planProposalTimely`.
 * Time is a `Nat` count in the unit the article uses (hours, days, working days, months). The act does not say
   how its "dias" are counted; no counting rule (calendar vs working days) is imposed here.
 * 11 n.º 1: "no prazo de quarenta e oito horas antes do início" is read as "at least 48 hours before".
@@ -45,17 +48,13 @@ import Law.Coimas.Frames
   respetivamente" is read literally: the same frame for both.
 
 ## Findings
-* `legal_person_inversion_33`: depends on the reading. Art. 35 n.º 1 d) punishes the breach of the
-  absolute prohibitions of art. 33 n.º 1 (dumping scrap, waste in a park) with «De (euro) 3000 a
-  (euro) 30 000 [...] conforme seja praticada por pessoa singular ou coletiva, respetivamente», one
-  frame where the other alíneas give two.
-  - The single frame applies to both: for a legal person the absolute prohibitions carry a lower
-    frame (3 000 to 30 000 euro) than the merely conditional ones of art. 33 n.º 2 (5 000 to 50 000
-    euro, e)), both in minimum and maximum. For natural persons the order is the expected one
-    (`natural_person_order_33`).
-  - "Respetivamente" means two frames, and the one for legal persons was dropped from the text: the
-    text then gives no legal-person frame to compare, and there is no inversion. No theorem encodes
-    this reading.
+* Art. 35 n.º 1 d) punishes the breach of art. 33 n.º 1 with a single frame, «De (euro) 3000 a
+  (euro) 30 000 [...] conforme seja praticada por pessoa singular ou coletiva, respetivamente».
+  «Respetivamente» asks for two frames, as in the other four alíneas, and in no reading is there a
+  second term. Only this defect of the wording is claimed. That a legal person would pay less for
+  the absolute prohibitions of art. 33 n.º 1 than for the conditional ones of n.º 2 is not: it holds
+  only if the single frame is also that of legal persons (`legal_person_order_33_if_single_frame`;
+  for natural persons, `natural_person_order_33`).
 
 ## Notes (not findings)
 * 24 n.º 4 excuses late communication for the loss of rights ("Salvo motivo justificado"), while art. 35 b)
@@ -164,7 +163,8 @@ def mayContinue (found authorised : Bool) : Bool := !found || authorised
 
 /-- Source: DLR 27/2004/A [corpo] art. 23 n.º 3 (vigor 2018-05-17). The decision on continuation is due within
 10 days of receipt of the auto de achado. -/
-def decisionTimely (receiptDay decisionDay : Nat) : Bool := decisionDay ≤ receiptDay + 10
+def decisionTimely (receiptDay decisionDay : Nat) : Bool :=
+  decide (receiptDay ≤ decisionDay ∧ decisionDay ≤ receiptDay + 10)
 
 /-- Source: DLR 27/2004/A [corpo] art. 23 n.º 5 (vigor 2018-05-17). The department may order an administrative
 embargo when, after a find, works were not suspended or continued without authorisation. -/
@@ -183,16 +183,19 @@ theorem unauthorised_continuation_embargo (s : Bool) :
 
 /-- Source: DLR 27/2004/A [corpo] art. 24 n.º 1 (vigor 1900-01-01). The finder communicates within 48 hours of the
 find (hours). -/
-def findReportedOnTime (findHour reportHour : Nat) : Bool := reportHour ≤ findHour + 48
+def findReportedOnTime (findHour reportHour : Nat) : Bool :=
+  decide (findHour ≤ reportHour ∧ reportHour ≤ findHour + 48)
 
 /-- Source: DLR 27/2004/A [corpo] art. 24 n.º 2 (vigor 1900-01-01). A police, maritime or customs authority
 forwards the auto within 24 hours, or within 48 hours where immediate communication is not possible. -/
 def forwardedOnTime (receivedHour forwardHour : Nat) (immediatePossible : Bool) : Bool :=
-  forwardHour ≤ receivedHour + (if immediatePossible then 24 else 48)
+  decide (receivedHour ≤ forwardHour ∧
+    forwardHour ≤ receivedHour + (if immediatePossible then 24 else 48))
 
 /-- Source: DLR 27/2004/A [corpo] art. 24 n.º 3 (vigor 1900-01-01). When the find is reported directly to the
 department, it informs the entities with jurisdiction within 24 hours. -/
-def jurisdictionNoticeOnTime (receivedHour noticeHour : Nat) : Bool := noticeHour ≤ receivedHour + 24
+def jurisdictionNoticeOnTime (receivedHour noticeHour : Nat) : Bool :=
+  decide (receivedHour ≤ noticeHour ∧ noticeHour ≤ receivedHour + 24)
 
 /-- Source: DLR 27/2004/A [corpo] art. 24 n.º 4 (vigor 1900-01-01). The finder keeps the finder's rights if
 the find was reported within 48 hours, or the failure has a "motivo justificado" (judgment input). -/
@@ -258,7 +261,8 @@ def valuationLimitB (special : Bool) : Nat := if special then 30 + 90 else 30
 
 /-- Source: DLR 27/2004/A [corpo] art. 29 n.º 3 (vigor 1900-01-01). The value is communicated to the finder
 within 15 days of the financial valuation. -/
-def valueCommunicatedOnTime (valuationDay commDay : Nat) : Bool := commDay ≤ valuationDay + 15
+def valueCommunicatedOnTime (valuationDay commDay : Nat) : Bool :=
+  decide (valuationDay ≤ commDay ∧ commDay ≤ valuationDay + 15)
 
 /-- The readings differ by 30 days, and only in the special-difficulty case. -/
 theorem valuation_readings_differ (s : Bool) :
@@ -273,11 +277,13 @@ theorem latest_communication_A (t v c : Nat) (hv : v ≤ t + valuationLimitA tru
 
 /-- Source: DLR 27/2004/A [corpo] art. 30 n.º 1 (vigor 1900-01-01). The finder's request for an arbitral
 commission is due within 10 days of notification of the valuation. -/
-def arbitrationRequestTimely (notifDay requestDay : Nat) : Bool := requestDay ≤ notifDay + 10
+def arbitrationRequestTimely (notifDay requestDay : Nat) : Bool :=
+  decide (notifDay ≤ requestDay ∧ requestDay ≤ notifDay + 10)
 
 /-- Source: DLR 27/2004/A [corpo] art. 30 n.º 3 (vigor 1900-01-01). The department names its arbitrator within
 10 days of the request (the finder names theirs in the request). -/
-def deptArbitratorTimely (requestDay namingDay : Nat) : Bool := namingDay ≤ requestDay + 10
+def deptArbitratorTimely (requestDay namingDay : Nat) : Bool :=
+  decide (requestDay ≤ namingDay ∧ namingDay ≤ requestDay + 10)
 
 /-- How the chair of the commission is chosen. -/
 inductive ChairChoice | byAgreement | lei63_2011
@@ -300,7 +306,7 @@ theorem arbitrators_by_day_20 (n r k : Nat) (h1 : arbitrationRequestTimely n r =
 /-- Source: DLR 27/2004/A [corpo] art. 32 n.º 4 (vigor 2018-05-17). The plano de pormenor de salvaguarda is
 proposed within three years of the creation of the park (same day and month, three years later). -/
 def planProposalTimely (created proposed : Date) : Bool :=
-  decide (proposed ≤ ⟨created.y + 3, created.m, created.d⟩)
+  decide (created ≤ proposed) && decide (proposed ≤ ⟨created.y + 3, created.m, created.d⟩)
 
 /-- Source: DLR 27/2004/A [corpo] art. 32 n.º 6 a)-c) (vigor 2018-05-17). Eligibility of a visitable park: relative
 archaeological value, low sensitivity to visits and good geophysical conditions (judgment inputs, cumulative). -/
@@ -351,15 +357,15 @@ theorem frames_wellformed (o : Offence) (p : Person) (r : Bool) :
     (frameApplicable o p r).lo ≤ (frameApplicable o p r).hi := by
   cases o <;> cases p <;> cases r <;> decide
 
-/-- Finding that depends on the reading: if the single frame of art. 35 n.º 1 d) applies to both
-types of offender, for a legal person the absolute prohibitions of art. 33 n.º 1 carry a lower
-minimum and a lower maximum than the conditional prohibitions of art. 33 n.º 2. If a second frame
-was dropped from the text ("respetivamente"), there is no inversion. -/
-theorem legal_person_inversion_33 :
+/-- With the single frame of art. 35 n.º 1 d) applied to legal persons too, as `frame35` does, it is
+below the frame of art. 33 n.º 2 at both ends. The finding is only the missing second frame that
+«respetivamente» asks for, not this order. -/
+theorem legal_person_order_33_if_single_frame :
     (frame35 .art33n1 .legal).lo < (frame35 .art33n2 .legal).lo ∧
     (frame35 .art33n1 .legal).hi < (frame35 .art33n2 .legal).hi := by decide
 
-/-- For natural persons the absolute prohibition is the graver one, as expected. -/
+/-- For natural persons, whose frame art. 35 n.º 1 d) does give, the absolute prohibition is the
+graver one. -/
 theorem natural_person_order_33 :
     (frame35 .art33n2 .natural).lo < (frame35 .art33n1 .natural).lo ∧
     (frame35 .art33n2 .natural).hi < (frame35 .art33n1 .natural).hi := by decide

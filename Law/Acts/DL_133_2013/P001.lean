@@ -29,13 +29,12 @@ import Law.Common
 * Calendar: 60 days after publication is `Date.addDays 60`; the 180 days run from the entry into force.
 
 ## Findings
-* `art29_gap_zero_equity`, `art29_semRegra_iff`: depends on the reading. Art. 29 n.º 4 is about
-  companies with «capital próprio negativo» and n.º 5 about those with «capital próprio positivo».
-  No number names a company outside n.º 1 with equity of exactly zero.
-  - n.ºs 4 and 5 each cover only the companies they name: zero equity falls under no rule;
-  - the «Apenas» of n.º 5 is itself the rule: only a company with positive equity may negotiate «de
-    forma direta e autónoma», so one with zero equity may not, and needs the authorization, like
-    those of n.º 4. No defect.
+* `art29_gap_zero_equity`, `art29_semRegra_iff`: art. 29 n.º 4 is about companies with «capital
+  próprio negativo» and n.º 5 about those with «capital próprio positivo». Neither number names a
+  company outside n.º 1 with equity of exactly zero, and the authorization of n.º 4 is not extended
+  to it. Only this gap is claimed. That such a company falls under no rule is not: by n.º 5,
+  «Apenas» the companies with positive equity «podem, de forma direta e autónoma, negociar e
+  contrair financiamento», so it may not.
 
 ## Theorems
 * `art9_votes_monotone`, `art33_n4_readings_differ`, `art29_semRegra_iff`, `art29_gap_zero_equity`.
@@ -135,8 +134,8 @@ operation with credit institutions.
 Banned (n.º 1) except multilateral lenders; n.º 3 companies go to prior DGTF authorization (n.º 4),
 as do negative-equity companies; positive-equity companies negotiate directly, with prior IGCP
 opinion if the term exceeds one year or the operation is an interest or exchange derivative
-(n.º 5). Zero equity is covered by no rule in the literal reading, the one modelled; the header
-gives both readings. -/
+(n.º 5). Neither n.º 4 nor n.º 5 names zero equity (`semRegra`); the «Apenas» of n.º 5 bars such a
+company from direct financing. -/
 def regime (e : Empresa29) (op : Operacao) : Regime :=
   if regimeN1 e then
     if op.multilateral then .multilateralLivre
@@ -148,7 +147,8 @@ def regime (e : Empresa29) (op : Operacao) : Regime :=
 
 /-- Source: DL 133/2013 [corpo] art. 29 n.º 8 (vigor 2014-10-01). The IGCP opinions of n.os 4 and 5 are binding: where
 authorization or an opinion is required the operation is allowed only with a favourable opinion (and, for n.º 4, the DGTF
-authorization). `none` when no rule applies. -/
+authorization). `none` for `semRegra`: n.os 4 and 5 do not name zero equity, and the «Apenas» of
+n.º 5 bars direct financing. -/
 def operacaoPermitida (r : Regime) (autorizacaoDGTF parecerIGCPFavoravel : Bool) : Option Bool :=
   match r with
   | .proibido => some false
@@ -162,7 +162,9 @@ most 30 days after it is concluded. -/
 def comunicacaoTempestiva (celebracao comunicacao : Law.Date) : Bool :=
   decide (comunicacao ≤ celebracao.addDays 30)
 
-/-- A company is in no regime exactly when it is outside n.º 1 and has zero equity. -/
+/-- The companies that neither n.º 4 nor n.º 5 names (`semRegra`) are exactly those outside n.º 1
+with zero equity. They are not free of any rule: the «Apenas» of n.º 5 bars them from direct
+financing. -/
 theorem art29_semRegra_iff (e : Empresa29) (op : Operacao) :
     regime e op = .semRegra ↔ regimeN1 e = false ∧ e.capitalProprio = 0 := by
   unfold regime
@@ -185,8 +187,9 @@ theorem art29_semRegra_iff (e : Empresa29) (op : Operacao) :
     · rintro ⟨-, h⟩
       simp [h]
 
-/-- Finding that depends on the reading: a company outside n.º 1 with zero equity is named neither
-in art. 29 n.º 4 nor in n.º 5. No gap if the «Apenas» of n.º 5 already excludes it. -/
+/-- Finding: a company outside n.º 1 with zero equity is named neither in art. 29 n.º 4 nor in
+n.º 5. The «Apenas» of n.º 5 still bars it from direct financing; `semRegra` only says that no
+number names it. -/
 theorem art29_gap_zero_equity :
     ∃ e op, regime e op = .semRegra :=
   ⟨⟨false, false, 0, false, false⟩, ⟨false, 0, false⟩, by decide⟩

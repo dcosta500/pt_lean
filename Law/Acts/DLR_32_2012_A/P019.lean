@@ -46,14 +46,14 @@ import Law.Common
   a citation slip that changes no rule.
 
 ## Findings
-* Art. 3 vv)/ww) (depends on the reading): «existente» = authorised «antes de 1 de janeiro de 2012»,
-  «nova» = «após 1 de janeiro de 2012». If both words exclude the day itself, a service station
-  whose authorisation/licence dates from 1 January 2012 is neither, so neither the Stage II duty of
-  art. 71.º (new stations, or existing ones substantially renovated) nor that of art. 100.º n.º 3
-  (existing stations above 3 000 m³) reaches it, whatever its throughput
-  (`station_jan1_2012_neither`, `station_jan1_2012_no_stageII`). If «após» means "from that day on",
-  the station is new and the gap disappears. `isNewStation` encodes the first reading; no definition
-  encodes the second.
+* Art. 3 vv)/ww): a station is «existente» by a fact «antes de 1 de janeiro de 2012» and «nova» by
+  one «após 1 de janeiro de 2012». As written, both leave out the day itself
+  (`station_jan1_2012_neither`). Only this gap in the words is claimed. That a station escapes the
+  Stage II duties of arts. 71 and 100 n.º 3 is not: each alínea lists several alternative facts
+  (construction, planning authorisation, building licence, licence of use), and one of them before
+  or after the day is enough. The module gives each station a single date, so
+  `single_date_jan1_2012_no_stageII` is about a station whose every fact falls on that day. If
+  «após» means "from that day on", there is no gap; no definition encodes this reading.
 
 ## Left out
 Pure definitions with no test (most of art. 3), art. 2 n.os 1, 2 and 4 (scope statements and savings clauses),
@@ -190,9 +190,8 @@ def isExistingStation (authorisedOn : Date) : Bool := decide (authorisedOn < sta
 /-- Source: DLR 32/2012/A [decreto] art. 3 ww) (vigor 2026-04-10). New service station: built or authorised/licensed after 1 January 2012. -/
 def isNewStation (authorisedOn : Date) : Bool := decide (stationCutoff < authorisedOn)
 
-/-- Finding (depends on the reading): if «antes de» and «após» exclude the day itself, a station
-authorised on 1 January 2012 is neither existing nor new. If «após» includes it, the station is new.
--/
+/-- Finding, in the words only: «antes de» and «após» leave out 1 January 2012 itself. A station
+with another fact of art. 3 vv) or ww) before or after that day is classified by it. -/
 theorem station_jan1_2012_neither :
     isExistingStation ⟨2012, 1, 1⟩ = false ∧ isNewStation ⟨2012, 1, 1⟩ = false := by decide
 
@@ -213,11 +212,12 @@ def stageIIDutyArt71 (authorisedOn : Date) (substantialRenovation onlyNewVehicle
 def stageIIDutyArt100 (authorisedOn : Date) (annualM3 : Nat) : Bool :=
   isExistingStation authorisedOn && annualM3 > 3000
 
-/-- Finding (depends on the reading): if «antes de» and «após» exclude the day itself, a station
-authorised on 1 January 2012 has no Stage II duty under either article, whatever its throughput,
-location or renovation. If «após» includes it, art. 71.º applies to it as a new station. -/
-theorem station_jan1_2012_no_stageII (ren onlyNew inB : Bool) (q : Nat) :
-    stageIIDutyArt71 ⟨2012, 1, 1⟩ ren onlyNew q inB = false ∧ stageIIDutyArt100 ⟨2012, 1, 1⟩ q = false := by
+/-- A station whose only date is 1 January 2012 has no Stage II duty here. Not a finding: one of the
+other facts of art. 3 vv) or ww) (construction, planning authorisation, licences) on another day is
+enough to bring the station under art. 71 or art. 100 n.º 3. -/
+theorem single_date_jan1_2012_no_stageII (ren onlyNew inB : Bool) (q : Nat) :
+    stageIIDutyArt71 ⟨2012, 1, 1⟩ ren onlyNew q inB = false ∧
+    stageIIDutyArt100 ⟨2012, 1, 1⟩ q = false := by
   simp [stageIIDutyArt71, stageIIDutyArt100, station_jan1_2012_neither]
 
 /-! ## Art. 9 — zones and agglomerations -/

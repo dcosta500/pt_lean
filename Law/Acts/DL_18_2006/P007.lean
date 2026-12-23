@@ -48,17 +48,13 @@ import Law.Common
   urgency recognised by the president) are Bool inputs.
 
 ## Findings
-* `fiscal_opinion_before_accounts`: depends on the reading. Art. 18 n.º 1 e) requires the fiscal
-  council to present, «até 28 de Fevereiro de cada ano», its opinion on «o balanço e o relatório e
-  contas do exercício anterior elaborados pelo conselho de administração», while by art. 20 n.º 1
-  the board prepares the «documentos de prestação de contas» «até 31 de Março do ano seguinte». Both
-  readings take the two expressions to mean the same accounts.
-  - The board may use the whole period of art. 20 n.º 1 before it hands the accounts to the fiscal
-    council, which then cannot meet its own deadline.
-  - 31 March is only the latest date, and the board has to hand the accounts over in time for the
-    opinion, by 28 February: both deadlines are met. No defect.
+None.
 
 ## Notes (not findings)
+* `fiscal_opinion_late_from_31_march`: withdrawn as a finding. By art. 18 n.º 1 e) the fiscal
+  council gives its opinion on the accounts of the previous year «até 28 de Fevereiro de cada ano»,
+  and by art. 20 n.º 1 the board prepares them «até 31 de Março do ano seguinte». Both are latest
+  dates and both can be met: the board has to hand the accounts over in time for the opinion.
 * Art. 3 n.º 1 adds up: 900 000 + 200 000 + 100 000 + 1 900 000 = 3 100 000 (`initial_patrimony_sums`).
 * Art. 11 n.º 1 e) (dismissal if accounts not presented by 31 December of the following year) leaves nine
   months after the art. 20 n.º 1 deadline (`dismissal_ground_after_accounts_deadline`).
@@ -478,11 +474,10 @@ def accountsDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
 opinion are published in a Porto daily by 30 June of `y + 1`. -/
 def publicationDeadline (y : Nat) : Date := ⟨y + 1, 6, 30⟩
 
-/-- Finding that depends on the reading: a board that uses its full art. 20 n.º 1 period (accounts
-on 31 March) leaves no date on which the fiscal council can give its opinion on those accounts and
-still meet the art. 18 n.º 1 e) deadline. There is no defect if the board has to hand the accounts
-over in time for that opinion. -/
-theorem fiscal_opinion_before_accounts (y : Nat) (opinion : Date)
+/-- An opinion given on or after 31 March misses the 28 February of art. 18 n.º 1 e). Not a conflict
+with art. 20 n.º 1: 31 March is only the latest date for the accounts, and the board has to hand
+them over earlier. -/
+theorem fiscal_opinion_late_from_31_march (y : Nat) (opinion : Date)
     (hAfter : accountsDeadline y ≤ opinion) : ¬ opinion ≤ fiscalOpinionDeadline y := by
   intro h
   have h1 : (y + 1) * 10000 + 3 * 100 + 31 ≤ opinion.key := hAfter

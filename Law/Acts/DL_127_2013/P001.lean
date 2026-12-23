@@ -21,6 +21,8 @@ import Law.Common
 * art. 37: n.º 1 to 5 (the APA's first look at the request, 45 days, liminar rejection).
 
 ## Modelling choices and readings
+* `batUpdateOnTime` (art. 19 n.º 7 a)) also refuses an act dated before the event that starts the
+  period.
 * Deadlines in days are `Nat` counts of elapsed days; the statute does not say whether they are calendar or business days
   (the CPA counts business days in administrative procedure), so the counting rule is left to whoever computes `elapsed`.
   Suspension (art. 19 n.º 5, art. 29 n.º 4, art. 37 n.º 3) is a number of suspended days that is subtracted.
@@ -47,13 +49,14 @@ import Law.Common
   (`art21n3`).
 
 ## Findings
-* `Art37.rpag_simultaneous_always_rejected`: art. 35 n.º 1 q) says the request must carry the "menção expressa" of the
-  submission of the location opinion or safety report "nos casos em que ... o procedimento previsto no RPAG decorra em
-  simultâneo", but art. 37 n.º 1 c) iv) rejects liminarily a project under the RPAG "sem emissão de parecer ... ou com menção
-  que este processo decorre em simultâneo". On the literal reading ("com menção") every request that makes the mention
-  art. 35 requires is rejected, so that limb of art. 35 can never lead to an accepted request, unlike the AIA case of
-  i) where simultaneity saves the request. Depends on reading "com menção" literally; if the text should say "sem menção"
-  there is no conflict.
+* `Art37.rpag_simultaneous_rejected_literal`: art. 37 n.º 1 c) iv) rejects liminarily a project
+  under the RPAG «sem emissão de parecer [...] ou com menção que este processo decorre em
+  simultâneo». The words are contrary to three other rules: art. 36 n.º 3 («o procedimento de LA
+  pode decorrer em simultâneo com o procedimento do RPAG»), art. 35 n.º 1 q), which asks for the
+  «menção expressa» in that case, and art. 40 n.º 4, which gives the period to decide «Quando o
+  procedimento de LA decorrer em simultâneo». Only this defect of the text is claimed (it reads as
+  if «com menção» stood for "sem menção"). That all those requests are rejected is not: the three
+  rules presuppose that they go on. `liminarIV` encodes the words as printed.
 
 ## Left out
 Art. 3 alíneas that only define words or refer to other acts; art. 4 n.º 1, n.º 2 a) and b), n.º 3 (competences); art. 12 n.º 3
@@ -267,7 +270,8 @@ def updateRequired (batConclusionsPublished : Bool) (g : UpdateGrounds) : Bool :
     g.safetyRequiresOtherTechniques || g.legislativeChange
 
 /-- Source: DL 127/2013 [decreto] art. 19 n.º 7 a) (vigor 2023-02-11). The update request is on time if made on or before the 4-year deadline. -/
-def batUpdateOnTime (publication requested : Date) : Bool := requested ≤ batUpdateDeadline publication
+def batUpdateOnTime (publication requested : Date) : Bool :=
+  decide (publication ≤ requested) && decide (requested ≤ batUpdateDeadline publication)
 
 /-- Source: DL 127/2013 [decreto] art. 19 n.º 8 (vigor 2023-02-11). For new installations or substantial changes whose construction starts after the LA was issued, the operator must send the EC and the APA the construction start date and a description of changes to the licensed project. -/
 def mustSendConstructionInfo (newOrSubstantial constructionStartsAfterLA : Bool) : Bool :=
@@ -691,9 +695,11 @@ theorem liminarI_implies_literal (f : LiminarFacts) : liminarI f = true → limi
   unfold liminarI liminarILiteral
   cases f.aiaExecutionPhase <;> cases f.validDIA <;> cases f.aiaProcedureOrVerificationRunning <;> simp
 
-/-- Finding: art. 35 n.º 1 q) requires the request to mention that the RPAG procedure runs at the same time, and c) iv),
-read literally, rejects every request that makes that mention, whatever else it contains. -/
-theorem rpag_simultaneous_always_rejected (f : LiminarFacts) (h1 : f.rpag = true) (h2 : f.mentionsSimultaneousRpag = true) :
+/-- Finding, in the wording only: c) iv) as printed rejects every request that makes the mention
+asked for by art. 35 n.º 1 q). It is not the effect of the law, since arts. 36 n.º 3 and 40 n.º 4
+let the two procedures run at the same time. -/
+theorem rpag_simultaneous_rejected_literal (f : LiminarFacts) (h1 : f.rpag = true)
+    (h2 : f.mentionsSimultaneousRpag = true) :
     liminarRejection f = true := by
   simp [liminarRejection, liminarIV, h1, h2]
 

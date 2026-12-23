@@ -43,17 +43,14 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   muito graves of n.º 2 qualify.
 
 ## Findings
-* `art31C_tacit_inside_notification_window`, `art31C_tacit_when_pronouncements_due`: depends on the
-  reading. Art. 31-C n.º 13 gives tacit approval when the decision «não seja notificada no prazo
-  referido no n.º 9, contado desde a data da submissão do pedido». N.º 9 is the period of 80 days
-  (65 with AAE, n.º 12) for the pronouncements of the entities; the decision «é notificada pela APA,
-  I. P., ao proponente no prazo máximo de 100 dias» (n.º 11). Same text in the DL 11/2023
-  republication (`anexo12` art. 31-C).
-  - the period is the one of n.º 9, as written: tacit approval comes by the end of the period in
-    which the entities pronounce, before APA can draft the proposal of n.º 10 and while it still has
-    20 or 35 working days to notify;
-  - the reference is to the period for the notification, which is the one of n.º 11: tacit approval
-    comes only after the 100 days. No defect but the wrong number.
+* `art31C_tacit_literal_before_notification_end`, `art31C_n9_end_before_notification_end`: art. 31-C
+  n.º 13 gives tacit approval when the decision «não seja notificada no prazo referido no n.º 9,
+  contado desde a data da submissão do pedido». N.º 9 has no period for a notification: its 80 days
+  (65 with AAE, n.º 12) are for the pronouncements of the entities. The decision «é notificada pela
+  APA, I. P., ao proponente no prazo máximo de 100 dias» (n.º 11). Only the wrong reference is
+  claimed. The same text is in the DL 11/2023 republication (`anexo12` art. 31-C). That approval is
+  tacit after 80 days is not claimed: the period for the notification is that of n.º 11, and before
+  its end the decision is not late.
 * 39 n.º 3 e) «medidas adicionais impostas pela autoridade de AIA nos termos do n.º 6 do artigo
   26.º» and n.º 4 b) «dados do projeto solicitados nos termos do n.º 5 do artigo 26.º»: in art. 26
   in force, n.º 5 is the authority's own pronouncement («deve emitir pronúncia sobre os mesmos no
@@ -318,11 +315,11 @@ theorem cpaEnd_80_lt_100 (C : Cal) (r : Nat)
   rw [cpaEnd_false, cpaEnd_false]
   exact Nat.lt_of_lt_of_le hR (Law.Prazos.roll_ge C.opn (addC C.biz r 100))
 
-/-- Finding that depends on the reading: if the period of n.º 13 is the one of n.º 9, a notification
-made on the last day allowed by n.º 11 comes after tacit approval has already occurred, with or
-without AAE. If it is the one of n.º 11, a notification on the last of the 100 days is in time.
-`hR`: the services are not closed for 20 working days in a row by tolerância de ponto. -/
-theorem art31C_tacit_inside_notification_window (C : Cal) (s r : Nat) (aae : Bool) (h : s ≤ r)
+/-- Finding, in the reference only: with the period of n.º 9, as n.º 13 is written, a notification
+on the last day allowed by n.º 11 comes after tacit approval, with or without AAE. With the period
+of n.º 11, the one for the notification, it is in time. `hR`: the services are not closed for 20
+working days in a row by tolerância de ponto. -/
+theorem art31C_tacit_literal_before_notification_end (C : Cal) (s r : Nat) (aae : Bool) (h : s ≤ r)
     (hR : roll C.opn (addC C.biz r 80) < addC C.biz r 100) :
     art31CTacitLiteral C s aae (some (art31CNotifyBy C r)) (art31CNotifyBy C r) = true ∧
     art31CTacitN11 C s (some (cpaEnd C false s 100)) (cpaEnd C false s 100) = false := by
@@ -333,11 +330,10 @@ theorem art31C_tacit_inside_notification_window (C : Cal) (s r : Nat) (aae : Boo
   have h4 : cpaEnd C false s (art31CN9Period aae) < cpaEnd C false r 100 := by omega
   simp [art31CTacitLiteral, art31CTacitN11, art31CNotifyBy, h4]
 
-/-- Finding that depends on the reading: if the period of n.º 13 is the one of n.º 9, the tacit
-deadline never comes after the entities' own pronouncement deadline, so approval is deemed given
-before APA has any time to prepare the proposal of n.º 10. No such effect if it is the one of
-n.º 11. -/
-theorem art31C_tacit_when_pronouncements_due (C : Cal) (s r : Nat) (aae : Bool) (h : s ≤ r)
+/-- The period of n.º 9 ends no later than the pronouncements of the entities are due, and these are
+due before the end of the period of n.º 11 for the notification. It shows that the reference of
+n.º 13 to n.º 9 is wrong, not that approval is tacit at that date. -/
+theorem art31C_n9_end_before_notification_end (C : Cal) (s r : Nat) (aae : Bool) (h : s ≤ r)
     (hR : roll C.opn (addC C.biz r 80) < addC C.biz r 100) :
     cpaEnd C false s (art31CN9Period aae) ≤ art31CPronounceBy C r aae ∧
       art31CPronounceBy C r aae < art31CNotifyBy C r := by

@@ -39,20 +39,20 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
 * 145.º-A n.º 6 and 145.º-G n.º 7: "prorrogável por igual período" is read as one extension as long as the first term.
 
 ## Findings
-* `limiar_filial_fracao`, `cumpre_montante_iff`, `exemplo138BD`: 138.º-BD n.ºs 2 and 4 divide the
-  amount computed for the *subsidiary* by the exposure "da entidade de resolução" (the words of
-  138.º-AV n.ºs 2 and 4, where they fit), while 138.º-AO n.º 2 makes the result a percentage of the
-  exposure of the institution that must comply. This mismatch of denominators exists in both
-  readings. Depends on the reading for its effect. (A) The percentage of 138.º-BD is then applied to
-  the subsidiary's own exposure (138.º-AO n.º 2): if the resolution entity's exposure is k times the
-  subsidiary's, the subsidiary complies with 1/k of the amount of n.º 1 or n.º 3. (B) 138.º-BD fixes
-  the base as well, the exposure of the resolution entity, as a special rule: the same denominator
-  is used to compute and to comply, and the requirement is again the amount of n.º 1 or n.º 3, with
-  no shortfall. The three theorems model A.
-* `equivalente_exclui_acima`, `leituras138BN`: 138.º-BN n.º 4 exempts institutions whose own funds and eligible credits are
-  "equivalente [...] a 150 %" of the requirement. Read literally (equality) an institution at 151 % must report and one at
-  exactly 150 % need not; the readings "equivalente" and "pelo menos" differ exactly above 150 %. It depends on taking
-  "equivalente" as equality; the purpose points to "at least".
+* `limiar_filial_base_propria`, `cumpre_montante_iff`, `exemplo138BD`: 138.º-BD n.ºs 2 and 4 divide
+  the amount computed for the *subsidiary* by the exposure «da entidade de resolução» (the words of
+  138.º-AV n.ºs 2 and 4, where they fit). The percentage they refer to is another: by 138.º-AO n.º 2
+  a) it is «Do montante total das posições em risco da instituição de crédito». Only this mismatch
+  of denominators is claimed. That a subsidiary complies with a fraction of the amount of n.º 1 or
+  n.º 3 is not: it holds only if the percentage of 138.º-BD is applied to the subsidiary's own
+  exposure, as the three theorems do to show the mismatch. With one denominator to compute and to
+  comply, the requirement is the amount itself.
+* `equivalente_literal_acima_150`, `leituras138BN`: 138.º-BN n.º 4 exempts from element d) the
+  institutions whose own funds and eligible credits are «equivalente, à data da comunicação, a 150 %
+  do requisito mínimo». The norm wants a minimum and the word does not say it. Only this defect of
+  the wording is claimed. That an institution at 151 % must report while one at 150 % need not is
+  not: it takes «equivalente» as strict equality, against the purpose of the exemption
+  (`isentoPeloMenos` encodes "at least").
 * `individual_antes_do_fim_da_conjunta`, `conjunta_sem_inicio` (depends on the reading): 145.º-B n.º
   6 counts the five days for a joint decision from "a notificação prevista no n.º 4", n.º 9 counts
   the five days after which the BdP may decide alone from "a notificação prevista nos n.os 1 e 3"
@@ -189,7 +189,7 @@ divided by the total risk exposure (or total exposure measure) of the *resolutio
 def percentagem138BD (montante exposicaoEntidadeResolucao : Nat) : Percentagem :=
   ⟨montante, exposicaoEntidadeResolucao⟩
 
-/-- Reading A: an institution holding `detido` in own funds and eligible credits meets the
+/-- An institution holding `detido` in own funds and eligible credits meets the
 percentage `p` of its own exposure `exposicao` (138.º-AO n.º 2: "em percentagem [...] da instituição
 de crédito"): detido / exposicao ≥ p. -/
 def cumprePercentagem (p : Percentagem) (exposicao detido : Nat) : Prop :=
@@ -206,26 +206,27 @@ theorem adequado_sem_contraciclica (r : Reservas) :
     montanteAdequado138BD r = r.conservacao + r.gsii + r.osii + r.riscoSistemico := by
   simp only [montanteAdequado138BD, Reservas.combinado]; omega
 
-/-- FINDING (reading A, the percentage applied to the subsidiary's own exposure). If the exposure of
-the resolution entity is `k` times that of the subsidiary, the percentage of n.ºs 2 and 4, applied
-to the subsidiary's own exposure (138.º-AO n.º 2), is met with one `k`-th of the amount of n.º 1
-or n.º 3. -/
-theorem limiar_filial_fracao (montante expFilial detido k : Nat) (h : 0 < expFilial) :
-    cumprePercentagem (percentagem138BD montante (k * expFilial)) expFilial detido ↔ montante ≤ detido * k := by
+/-- Finding, in the denominators only. If the exposure of the resolution entity is `k` times that of
+the subsidiary, the percentage of n.ºs 2 and 4, applied to the subsidiary's own exposure (138.º-AO
+n.º 2), is met with one `k`-th of the amount of n.º 1 or n.º 3. This shows that the two bases do not
+match; it is not what the subsidiary has to hold. -/
+theorem limiar_filial_base_propria (montante expFilial detido k : Nat) (h : 0 < expFilial) :
+    cumprePercentagem (percentagem138BD montante (k * expFilial)) expFilial detido ↔
+      montante ≤ detido * k := by
   simp only [cumprePercentagem, percentagem138BD, ← Nat.mul_assoc]
   exact Nat.mul_le_mul_right_iff h
 
-/-- Reading A: holding exactly the amount of n.º 1 (or 3) is enough if and only if the resolution
-entity's exposure is at least the subsidiary's; the percentage reproduces the amount only when the
-two exposures are equal. -/
+/-- With the percentage applied to the subsidiary's own exposure, holding exactly the amount of
+n.º 1 (or 3) is enough if and only if the resolution entity's exposure is at least the subsidiary's;
+the percentage reproduces the amount only when the two exposures are equal. -/
 theorem cumpre_montante_iff (montante expFilial expResolucao : Nat) (h : 0 < montante) :
     cumprePercentagem (percentagem138BD montante expResolucao) expFilial montante ↔ expFilial ≤ expResolucao := by
   simp only [cumprePercentagem, percentagem138BD]
   exact Nat.mul_le_mul_left_iff h
 
-/-- Reading A: amount 1 600, subsidiary's exposure 10 000, resolution entity's exposure 100 000 (any
-unit): holding 160 complies. With the subsidiary's own exposure as denominator 1 600 would be
-needed. -/
+/-- The mismatch in numbers: amount 1 600, subsidiary's exposure 10 000, resolution entity's
+exposure 100 000 (any unit). With the entity's exposure as denominator, 160 would do; with the
+subsidiary's own, 1 600 is needed. -/
 theorem exemplo138BD :
     cumprePercentagem (percentagem138BD 1600 100000) 10000 160 ∧
     ¬ cumprePercentagem (percentagem138BD 1600 10000) 10000 1599 := by
@@ -497,9 +498,10 @@ def dever138BN (entidadeLiquidacao mrelDeterminadoAO4 isento : Bool) (definida :
   else if isento && decide (el = .d) then .nenhum
   else .cadaMeses (periodicidade138BN el definida)
 
-/-- FINDING (depends on the reading). With «equivalente» as equality, every institution above 150 %
-must report element d), while one at exactly 150 % need not. No defect if it means "at least". -/
-theorem equivalente_exclui_acima (fpce mrel : Nat) (h : 150 * mrel < 100 * fpce) :
+/-- Finding, in the wording only: with «equivalente» as strict equality, an institution above 150 %
+would have to report element d) and one at exactly 150 % would not. The norm wants a minimum
+(«equivalente» for "at least"). -/
+theorem equivalente_literal_acima_150 (fpce mrel : Nat) (h : 150 * mrel < 100 * fpce) :
     dever138BN false false (isentoLiteral fpce mrel) none .d = .cadaMeses 12 ∧
     dever138BN false false (isentoLiteral (3 * mrel) (2 * mrel)) none .d = .nenhum := by
   have h1 : ¬ 100 * fpce = 150 * mrel := by omega
