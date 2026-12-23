@@ -1,6 +1,5 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
-import Law.Prazos.Counting
 
 /-!
 # Lei 9/2009 (recognition of professional qualifications): midwives, pharmacists, architects, common training,
@@ -32,12 +31,9 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   (`proofIssuedOnTime`, `changeReportedOnTime` check only the end). For art. 47.º n.º 4, when the
   start is the date of the complete file, `decisionOnTime` also accepts a decision between the
   request and that date. The transfer of a term that ends on a Sunday or holiday is not modelled.
-* Periods in days (52.º-A n.ºs 1 and 6, 52.º-B n.º 3): the act does not say how the days are
-  counted. They are counted on a calendar `c` (`addC`), so both readings are there. With every day
-  counted (`fun _ => true`) they are calendar days. With the working days they follow CPA art. 87.º
-  c), «O prazo fixado suspende-se nos sábados, domingos e feriados». The law does not say whether
-  these duties, between authorities, are part of a procedure. For art. 52.º-A the first reading is
-  the stricter (`calendar_days_stricter`, on `withinDays`).
+* Periods in days (52.º-A n.ºs 1 and 6, 52.º-B n.º 3) are counted in calendar days: «A contagem dos
+  prazos previstos na presente lei é efetuada em dias corridos» (Lei 9/2009 [decreto] art. 54.º,
+  vigor 2021-06-01). The working days of the CPA (art. 87.º c)) do not apply.
 * Judgments the statute leaves to authorities ("dúvida justificada", "efeito negativo na organização dos sistemas",
   "diferenças substanciais", "graves riscos") are Boolean inputs.
 * 40.º n.º 3: "tenha iniciado a formação antes de 18 de janeiro de 2016 e o requisito de admissão ... ou tenha concluído ...
@@ -98,7 +94,6 @@ namespace Law.Acts.Lei_9_2009.P003
 open Law
 open Law.Civil.GeralObrigacoes
   (addMonths addMonths_strict addMonths_chain_le addMonths_zero valid_addMonths)
-open Law.Prazos (addC addC_ge)
 
 /-! ## Helpers -/
 
@@ -135,16 +130,11 @@ def withinMonths (start done : Date) (k : Nat) : Bool :=
 def withinTwoWeeks (start done : Date) : Bool :=
   decide (start ≤ done) && decide (done ≤ start.addDays 14)
 
-/-- Same, for a period of `k` days, counting only the days of the calendar `c`: every day, or the
-working days of CPA art. 87.º c). -/
-def withinDays (c : Nat → Bool) (start done : Date) (k : Nat) : Bool :=
-  decide (start.toDays ≤ done.toDays) && decide (done.toDays ≤ addC c start.toDays k)
+/-- Same, for a period of `k` calendar days.
 
-/-- An act on time in calendar days is on time on any other calendar, working days included. -/
-theorem calendar_days_stricter (c : Nat → Bool) (start done : Date) (k : Nat)
-    (h : withinDays (fun _ => true) start done k = true) : withinDays c start done k = true := by
-  simp only [withinDays, Law.Prazos.addC_all, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
-  exact ⟨h.1, Nat.le_trans h.2 (addC_ge c _ k)⟩
+Source: Lei 9/2009 [decreto] art. 54 (vigor 2021-06-01). -/
+def withinDays (start done : Date) (k : Nat) : Bool :=
+  decide (start ≤ done) && decide (done ≤ start.addDays k)
 
 /-- "Pelo menos um terço" of `n` Member States: `k` of them. -/
 def atLeastOneThird (k n : Nat) : Bool := decide (n ≤ 3 * k)
@@ -817,13 +807,13 @@ def alertRequired (c : AlertCategory) (regulatedInState : Bool)
 /-- Source: Lei 9/2009 [decreto] art. 52-A n.º 1 (vigor 2021-06-01). The alert is sent through the IMI within three days of the
 adoption of the decision, with the four items of information a) to d); n.º 4: the professional is informed in writing at the same
 time. -/
-def alertSentOnTime (c : Nat → Bool) (decision sent : Date) : Bool :=
-  withinDays c decision sent 3
+def alertSentOnTime (decision sent : Date) : Bool :=
+  withinDays decision sent 3
 
 /-- Source: Lei 9/2009 [decreto] art. 52-A n.º 6 (vigor 2021-06-01). On revocation or expiry of the prohibition, suspension or
 restriction the alert is deleted within three days of the approval of the decision. -/
-def alertDeletedOnTime (c : Nat → Bool) (revocationDecision deleted : Date) : Bool :=
-  withinDays c revocationDecision deleted 3
+def alertDeletedOnTime (revocationDecision deleted : Date) : Bool :=
+  withinDays revocationDecision deleted 3
 
 /-- Source: Lei 9/2009 [decreto] art. 52-A n.º 5 (vigor 2021-06-01). On the professional's complaint or appeal the authority must
 add that mention to the alert. -/
@@ -834,13 +824,10 @@ theorem pharmacist_midwife_alert_covered (r : Bool) :
     alertCategoryCovered .pharmacist r = true ∧ alertCategoryCovered .midwife r = true := by
   simp [alertCategoryCovered, AlertCategory.needsRegulated]
 
-/-- For a decision on Friday 2024-03-08, the last day is Monday 11 in calendar days and Wednesday 13
-in working days. -/
-theorem alert_last_day_by_reading :
-    alertSentOnTime (fun _ => true) ⟨2024, 3, 8⟩ ⟨2024, 3, 11⟩ = true ∧
-    alertSentOnTime (fun _ => true) ⟨2024, 3, 8⟩ ⟨2024, 3, 12⟩ = false ∧
-    alertSentOnTime Law.Prazos.pt.biz ⟨2024, 3, 8⟩ ⟨2024, 3, 13⟩ = true ∧
-    alertSentOnTime Law.Prazos.pt.biz ⟨2024, 3, 8⟩ ⟨2024, 3, 14⟩ = false := by decide
+/-- For a decision on Friday 2024-03-08 the last day is Monday the 11th: the weekend counts. -/
+theorem alert_last_day_counts_weekend :
+    alertSentOnTime ⟨2024, 3, 8⟩ ⟨2024, 3, 11⟩ = true ∧
+    alertSentOnTime ⟨2024, 3, 8⟩ ⟨2024, 3, 12⟩ = false := by decide
 
 /-! ## Art. 52.º-B — single point of contact -/
 
@@ -863,10 +850,11 @@ def portalComplete (published : PortalItem → Bool) : Bool := PortalItem.all.al
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 6 (vigor 2021-06-01). The portal used is the "Portal ePortugal". -/
 def portalName : String := "Portal ePortugal"
 
-/-- Source: Lei 9/2009 [decreto] art. 52-B n.º 3 (vigor 2021-06-01). The authorities supply the information and report any change to
-the portal's administrator within 15 days (counted from the change, which the text does not state). -/
-def changeReportedOnTime (c : Nat → Bool) (changed reported : Date) : Bool :=
-  decide (reported.toDays ≤ addC c changed.toDays 15)
+/-- Source: Lei 9/2009 [decreto] arts. 52-B n.º 3 and 54 (vigor 2021-06-01). The authorities supply
+the information and report any change to the portal's administrator within 15 calendar days (counted
+from the change, which the text does not state). -/
+def changeReportedOnTime (changed reported : Date) : Bool :=
+  decide (reported ≤ changed.addDays 15)
 
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 5 (vigor 2021-06-01). The authorities answer users' requests for information within
 two weeks (14 days) of the request. -/
