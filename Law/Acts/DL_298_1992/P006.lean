@@ -20,9 +20,13 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
   estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte». The
   three and five days of 145.º-B are therefore consecutive calendar days, given as day numbers; the
   day of the triggering event is not counted. Periods in months and years run by calendar date
-  (`Law.Prazos.addMonths`, Código Civil 279.º c)). The transfer of an end falling on a Sunday or
-  holiday is not applied. Art. 12-A n.ºs 2 and 3 interrupt only the periods «de 30 dias ou de um
-  mês» for the exercise of powers of the BdP: not those of 145.º-B, nor the month of the EBA below.
+  (`Law.Prazos.addMonths`, Código Civil 279.º c)). The end of a period for an act (the four months
+  of 138.º-BH, the month of the EBA, the three days of 145.º-B n.º 5 and the five of its n.ºs 6 and
+  9) moves from a Sunday or holiday to the next open day (`fimPrazo`, Código Civil 279.º e)), for
+  any calendar `C`. The three days of 145.º-B n.º 12 do not move: they are how long a decision stays
+  suspended, not a period for an act. Art. 12-A n.ºs 2 and 3 interrupt only the periods «de 30 dias
+  ou de um mês» for the exercise of powers of the BdP: not those of 145.º-B, nor the month of the
+  EBA below.
 * 138.º-BB n.º 4: "se os direitos [...] estiverem plenamente reconhecidos" is encoded as a condition, as written. The
   article does not say how derivatives are treated when the condition fails; here they are then left out.
 * 138.º-BD n.º 8: the size of the reduction or increase is left to the BdP and is an input.
@@ -30,6 +34,12 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
   last period of 12 months counts as a period.
 * 138.º-BJ n.º 3 and 138.º-BK n.º 3 do not say when the month of the European Banking Authority (EBA) starts; the start
   is an input.
+* 138.º-BH n.º 1: the joint decision is an agreement between authorities, not an answer, so one from
+  before the start of the process counts; one taken after the four months does not.
+* 138.º-BJ and 138.º-BK n.º 2: until the four months end the state is `negociacao`, even if the EBA
+  was asked or has already decided, because n.º 1 presupposes that those months have passed without
+  a joint decision. In the other reading the BdP waits for the EBA, and follows it, from the
+  request on, as `P004` does for 138.º-AF.
 * 138.º-BN n.º 3: "periodicidade superior" is read as more frequent reporting. The "138.º-AO38" of n.º 5 is 138.º-AO
   with a footnote mark glued to it. Element e) is not covered by the exemption of n.º 4, which names only d).
 * 138.º-BR n.º 3: the 10 % is measured on all the holdings in the covered instruments, the new purchase included (n.º 2
@@ -69,8 +79,10 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
 ## Observations (not claimed as errors)
 * `carteira_minima138BR`, `maximo_quatro138BR`: the two limits of 138.º-BR n.º 3 together bar any investor with a portfolio under
   100 000 €, and allow at most four different instruments under 500 000 €; from 500 000 € neither limit applies.
-* `semDesacordo_sem_regra`: 138.º-BJ to 138.º-BL cover only the lack of a joint decision "devido a um desacordo"; 138.º-BH n.º 7
-  sends every lack of a joint decision to them.
+* `semDesacordo_semPedido_sem_regra`: 138.º-BH n.º 7 sends every lack of a joint decision to
+  138.º-BJ to 138.º-BL, but n.º 1 of 138.º-BJ and of 138.º-BK covers only the one «devido a um
+  desacordo». Without a disagreement there is a rule only if the EBA was asked in time (n.º 2 does
+  not require a disagreement) and answers; if it is silent, n.º 3 leads back to n.º 1.
 * `consulta_esgotada_fecha_ABE`: 145.º-B n.º 10 a) closes the referral to the EBA when the three-day consultation ends, so a
   decision notified after that end can never be referred.
 * `subordinacao_apos_resolucao`: after a bail-in, 138.º-BG n.º 7 suspends for two years the minimum of 138.º-AW but not the subordination
@@ -87,7 +99,14 @@ appointed by the Banco de Portugal), 145.º-B (coordination in groups).
 
 namespace Law.Acts.DL_298_1992.P006
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths Cal roll ccOpen)
+
+/-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
+Sunday or holiday, the next open day.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazo (C : Cal) (ultimo : Nat) : Nat := roll (ccOpen C) ultimo
 
 /-! ## Art. 138.º-BB: common rules on the subordination amount -/
 
@@ -357,12 +376,13 @@ def notifica138BH (p : Papel) (maeEEntidadeResolucao : Bool) : List Destinatario
 
 /-- Source: DL 298/1992 [corpo] art. 138-BH n.º 1 (vigor 2025-03-22). Last day for the joint, reasoned decision on the MREL of
 resolution entities and subsidiaries: four months after the decision process starts. -/
-def fimPrazoConjunta (inicio : Date) : Date := addMonths inicio 4
+def fimPrazoConjunta (C : Cal) (inicio : Date) : Nat := fimPrazo C (addMonths inicio 4).toDays
 
 /-- Source: DL 298/1992 [corpo] art. 138-BH n.º 5 (vigor 2025-03-22). On day `t` the BdP may ask for the assistance of the EBA:
 during the four months and until the joint decision is adopted. -/
-def podePedirAssistencia (inicio : Date) (decisaoConjunta : Option Date) (t : Date) : Bool :=
-  decide (inicio ≤ t) && decide (t ≤ fimPrazoConjunta inicio) &&
+def podePedirAssistencia (C : Cal) (inicio : Date) (decisaoConjunta : Option Date) (t : Date) :
+    Bool :=
+  decide (inicio ≤ t) && decide (t.toDays ≤ fimPrazoConjunta C inicio) &&
   (match decisaoConjunta with | none => true | some d => decide (t < d))
 
 /-- Source: DL 298/1992 [corpo] art. 138-BH n.º 6 (vigor 2025-03-22). As authority of the resolution entity or of the group, the BdP
@@ -396,66 +416,107 @@ inductive Passo
   | semRegra
   deriving DecidableEq, Repr
 
-/-- `d` exists and is not later than `t`. -/
-def ate (d : Option Date) (t : Date) : Bool :=
-  match d with | none => false | some d => decide (d ≤ t)
+/-- By day `t` there is a joint decision, taken within the four months.
+
+Source: DL 298/1992 [corpo] art. 138-BH n.º 1 (vigor 2025-03-22). -/
+def conjuntaNoPrazo (C : Cal) (p : ProcessoMREL) (t : Date) : Bool :=
+  match p.decisaoConjunta with
+  | none => false
+  | some d => decide (d ≤ t) && decide (d.toDays ≤ fimPrazoConjunta C p.inicio)
 
 /-- A request was made to the EBA during the four months. -/
-def pedidoTempestivo (p : ProcessoMREL) : Bool :=
+def pedidoTempestivo (C : Cal) (p : ProcessoMREL) : Bool :=
   match p.pedidoABE with
   | none => false
-  | some d => decide (p.inicio ≤ d) && decide (d ≤ fimPrazoConjunta p.inicio)
+  | some d => decide (p.inicio ≤ d) && decide (d.toDays ≤ fimPrazoConjunta C p.inicio)
 
-/-- State of the process on day `t` (common text of 138.º-BJ and 138.º-BK; `desacordo`: the lack of a joint decision is due to a
-disagreement on the requirement concerned). -/
-def passo (p : ProcessoMREL) (desacordo : Bool) (t : Date) : Passo :=
-  if ate p.decisaoConjunta t && ate p.decisaoConjunta (fimPrazoConjunta p.inicio) then .vigoraConjunta
-  else if t ≤ fimPrazoConjunta p.inicio then .negociacao
-  else if !desacordo then .semRegra
-  else if pedidoTempestivo p then
-    if ate p.decisaoABE t && ate p.decisaoABE (addMonths p.inicioMesABE 1) then .conformeABE
-    else if t ≤ addMonths p.inicioMesABE 1 then .aguardaABE
-    else .individual
-  else .individual
+/-- Last day for the EBA's decision: one month from `inicioMesABE`.
+
+Source: DL 298/1992 [corpo] arts. 138-BJ n.º 3, 138-BK n.º 3 (vigor 1900-01-01), 12-A n.º 1 (vigor
+2022-12-10). -/
+def limiteABE (C : Cal) (p : ProcessoMREL) : Nat := fimPrazo C (addMonths p.inicioMesABE 1).toDays
+
+/-- By day `t` the EBA has answered the request, within its month. A decision from before the
+request is not an answer to it: «aguarda pela decisão a tomar».
+
+Source: DL 298/1992 [corpo] arts. 138-BJ n.ºs 2, 3, 138-BK n.ºs 2, 3 (vigor 1900-01-01). -/
+def respostaABE (C : Cal) (p : ProcessoMREL) (t : Date) : Bool :=
+  match p.pedidoABE, p.decisaoABE with
+  | some pedido, some decisao =>
+      decide (pedido ≤ decisao) && decide (decisao.toDays ≤ limiteABE C p) && decide (decisao ≤ t)
+  | _, _ => false
+
+/-- State of the process on day `t` (common text of 138.º-BJ and 138.º-BK; `desacordo`: the lack of
+a joint decision is due to a disagreement on the requirement concerned). Only n.º 1 asks for a
+disagreement: a request to the EBA made in time (n.º 2) binds without one. If the EBA is silent,
+n.º 3 leads back to n.º 1. -/
+def passo (C : Cal) (p : ProcessoMREL) (desacordo : Bool) (t : Date) : Passo :=
+  let n1 : Passo := if desacordo then .individual else .semRegra
+  if conjuntaNoPrazo C p t then .vigoraConjunta
+  else if t.toDays ≤ fimPrazoConjunta C p.inicio then .negociacao
+  else if pedidoTempestivo C p then
+    if respostaABE C p t then .conformeABE
+    else if t.toDays ≤ limiteABE C p then .aguardaABE
+    else n1
+  else n1
+
+/-- Process started on 1 January 2026: the four months end on 2 May, because 1 May is a holiday.
+The EBA was asked on 20 April. Its decision of 10 May is waited for and then followed, with or
+without a disagreement; one of 2020 is no answer, and after the month only a disagreement allows a
+decision. -/
+example :
+    let noDia := fun decisaoABE : Date =>
+      passo Law.Prazos.pt ⟨⟨2026, 1, 1⟩, none, some ⟨2026, 4, 20⟩, some decisaoABE, ⟨2026, 4, 20⟩⟩
+    noDia ⟨2026, 5, 10⟩ true ⟨2026, 5, 2⟩ = .negociacao ∧
+    noDia ⟨2026, 5, 10⟩ false ⟨2026, 5, 3⟩ = .aguardaABE ∧
+    noDia ⟨2026, 5, 10⟩ false ⟨2026, 5, 12⟩ = .conformeABE ∧
+    noDia ⟨2020, 1, 1⟩ true ⟨2026, 5, 3⟩ = .aguardaABE ∧
+    noDia ⟨2020, 1, 1⟩ true ⟨2026, 5, 21⟩ = .individual ∧
+    noDia ⟨2020, 1, 1⟩ false ⟨2026, 5, 21⟩ = .semRegra := by decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 138-BJ n.º 1 to 3 (vigor 1900-01-01). MREL of the *resolution entity*: without a joint decision in
 four months because of a disagreement on it, the BdP, if it is the authority of the resolution entity (`none` otherwise),
 decides alone; if any authority asked the EBA within the four months, it waits and follows the EBA's decision, or
 decides alone if there is none within one month. -/
-def decisao138BJ (papeis : List Papel) (p : ProcessoMREL) (desacordo : Bool) (t : Date) : Option Passo :=
-  if .autoridadeEntidadeResolucao ∈ papeis then some (passo p desacordo t) else none
+def decisao138BJ (C : Cal) (papeis : List Papel) (p : ProcessoMREL) (desacordo : Bool) (t : Date) :
+    Option Passo :=
+  if .autoridadeEntidadeResolucao ∈ papeis then some (passo C p desacordo t) else none
 
 /-- Source: DL 298/1992 [corpo] art. 138-BK n.º 1 to 3 (vigor 1900-01-01). MREL of a *subsidiary* that is not a resolution entity: the
 same steps, when the BdP is the resolution authority of that subsidiary; the opinions taken into account are those
 given in writing by the authorities of the resolution entity and of the group. -/
-def decisao138BK (papeis : List Papel) (p : ProcessoMREL) (desacordo : Bool) (t : Date) : Option Passo :=
-  if .autoridadeFilial ∈ papeis then some (passo p desacordo t) else none
+def decisao138BK (C : Cal) (papeis : List Papel) (p : ProcessoMREL) (desacordo : Bool) (t : Date) :
+    Option Passo :=
+  if .autoridadeFilial ∈ papeis then some (passo C p desacordo t) else none
 
 /-- Source: DL 298/1992 [corpo] art. 138-BL (vigor 1900-01-01). Disagreement on both requirements: separate individual decisions, on the
 resolution entity under 138.º-BJ (first component) and on the subsidiaries under 138.º-BK (second component). -/
-def decisoes138BL (papeis : List Papel) (p : ProcessoMREL) (t : Date) : Option Passo × Option Passo :=
-  (decisao138BJ papeis p true t, decisao138BK papeis p true t)
+def decisoes138BL (C : Cal) (papeis : List Papel) (p : ProcessoMREL) (t : Date) :
+    Option Passo × Option Passo :=
+  (decisao138BJ C papeis p true t, decisao138BK C papeis p true t)
 
 /-- Source: DL 298/1992 [corpo] art. 138-BH n.º 7 (vigor 2025-03-22). Without a joint decision, articles 138.º-BJ to 138.º-BL govern: the
 steps for the resolution entity and for a subsidiary, each according to whether there is a disagreement on it. -/
-def semConjunta138BH (papeis : List Papel) (p : ProcessoMREL) (desResolucao desFilial : Bool) (t : Date) :
-    Option Passo × Option Passo :=
-  (decisao138BJ papeis p desResolucao t, decisao138BK papeis p desFilial t)
+def semConjunta138BH (C : Cal) (papeis : List Papel) (p : ProcessoMREL)
+    (desResolucao desFilial : Bool) (t : Date) : Option Passo × Option Passo :=
+  (decisao138BJ C papeis p desResolucao t, decisao138BK C papeis p desFilial t)
 
-/-- The procedure always ends: once the four months and the EBA's month are over, a disagreement leaves the BdP neither
-negotiating nor waiting. -/
-theorem desacordo_sempre_decidido (p : ProcessoMREL) (t : Date) (h1 : ¬ t ≤ fimPrazoConjunta p.inicio)
-    (h2 : ¬ t ≤ addMonths p.inicioMesABE 1) :
-    passo p true t = .vigoraConjunta ∨ passo p true t = .conformeABE ∨ passo p true t = .individual := by
-  simp only [passo, h1, h2, if_false, Bool.not_true, Bool.false_eq_true]
+/-- The procedure always ends: once the four months and the EBA's month are over, a disagreement
+leaves the BdP neither negotiating nor waiting. -/
+theorem desacordo_sempre_decidido (C : Cal) (p : ProcessoMREL) (t : Date)
+    (h1 : fimPrazoConjunta C p.inicio < t.toDays) (h2 : limiteABE C p < t.toDays) :
+    passo C p true t = .vigoraConjunta ∨ passo C p true t = .conformeABE ∨
+      passo C p true t = .individual := by
+  simp only [passo, Nat.not_le.mpr h1, Nat.not_le.mpr h2, if_false, if_true]
   repeat' split
   all_goals simp
 
-/-- Without a joint decision and without a disagreement, after the four months no rule of 138.º-BJ or 138.º-BK applies,
-whether or not the EBA was asked. -/
-theorem semDesacordo_sem_regra (p : ProcessoMREL) (t : Date) (h0 : p.decisaoConjunta = none)
-    (h1 : ¬ t ≤ fimPrazoConjunta p.inicio) : passo p false t = .semRegra := by
-  simp [passo, ate, h0, h1]
+/-- Without a joint decision, a disagreement or a request to the EBA made in time, after the four
+months no rule of 138.º-BJ or 138.º-BK applies. -/
+theorem semDesacordo_semPedido_sem_regra (C : Cal) (p : ProcessoMREL) (t : Date)
+    (h0 : p.decisaoConjunta = none) (h1 : fimPrazoConjunta C p.inicio < t.toDays)
+    (h2 : pedidoTempestivo C p = false) : passo C p false t = .semRegra := by
+  simp [passo, conjuntaNoPrazo, h0, h2, Nat.not_le.mpr h1]
 
 /-! ## Art. 138.º-BN: reporting -/
 
@@ -730,9 +791,9 @@ BdP supervises. -/
 theorem alvo145B_4_errado (e : Entidade) : alvoLiteral145B e ≠ alvo145B_9 e ↔ e = .filial := by
   cases e <;> decide
 
-/-- Source: DL 298/1992 [corpo] art. 145-B n.º 5 (vigor 1900-01-01). Last day for the BdP, when consulted on day `consulta`, to send its assessment:
-three days. -/
-def fimConsulta145B (consulta : Nat) : Nat := consulta + 3
+/-- Source: DL 298/1992 [corpo] art. 145-B n.º 5 (vigor 1900-01-01). Last day for the BdP, when
+consulted on day `consulta`, to send its assessment: three days. -/
+def fimConsulta145B (C : Cal) (consulta : Nat) : Nat := fimPrazo C (consulta + 3)
 
 /-- Day numbers of the notifications of one procedure: `abertura` is that of n.º 1 or n.º 3, `decisao` that of n.º 2 or n.º 4. -/
 structure Notificacoes where
@@ -740,62 +801,93 @@ structure Notificacoes where
   abertura : Nat
   decisao : Nat
 
-/-- Source: DL 298/1992 [corpo] art. 145-B n.º 6 (vigor 1900-01-01). Last day for the supervisors who want similar measures, or administrators for
-several institutions of the group, to decide jointly on coordination or on common administrators: five days from the
-notification "prevista no n.º 4". That notification exists only for subsidiaries; for a parent there is no start. -/
-def fimConjunta145B (n : Notificacoes) : Option Nat :=
+/-- Source: DL 298/1992 [corpo] art. 145-B n.º 6 (vigor 1900-01-01). Last day for the supervisors
+who want similar measures, or administrators for several institutions of the group, to decide
+jointly on coordination or on common administrators: five days from the notification "prevista no
+n.º 4". That notification exists only for subsidiaries; for a parent there is no start. -/
+def fimConjunta145B (C : Cal) (n : Notificacoes) : Option Nat :=
   match n.entidade with
-  | .filial => some (n.decisao + 5)
+  | .filial => some (fimPrazo C (n.decisao + 5))
   | .empresaMae => none
 
-/-- Source: DL 298/1992 [corpo] art. 145-B n.º 9 (vigor 1900-01-01). On day `t` the BdP may decide alone: there is no joint decision and five
-days have passed since the notification of n.ºs 1 and 3. -/
-def podeDecidirSo145B (n : Notificacoes) (haConjunta : Bool) (t : Nat) : Bool :=
-  !haConjunta && decide (n.abertura + 5 < t)
+/-- Source: DL 298/1992 [corpo] art. 145-B n.º 9 (vigor 1900-01-01). On day `t` the BdP may decide
+alone: there is no joint decision and the five days from the notification of n.ºs 1 and 3 are over.
+-/
+def podeDecidirSo145B (C : Cal) (n : Notificacoes) (haConjunta : Bool) (t : Nat) : Bool :=
+  !haConjunta && decide (fimPrazo C (n.abertura + 5) < t)
 
 /-- FINDING (depends on the reading). With the notification of n.º 4 read as that of the decision:
 for a subsidiary, there is a day on which the BdP may already decide alone while the period for the
-joint decision still runs if and only if the decision was notified after the opening of the
-consultation. -/
-theorem individual_antes_do_fim_da_conjunta (a d : Nat) :
-    (∃ t fim, fimConjunta145B ⟨.filial, a, d⟩ = some fim ∧ t ≤ fim ∧ podeDecidirSo145B ⟨.filial, a, d⟩ false t = true)
-      ↔ a < d := by
-  simp only [fimConjunta145B, podeDecidirSo145B, Option.some.injEq, Bool.not_false, Bool.true_and, decide_eq_true_eq]
-  constructor
+joint decision still runs if and only if the five days from the opening of the consultation end
+before the five from the decision. That takes a decision notified after the opening. -/
+theorem individual_antes_do_fim_da_conjunta (C : Cal) (a d : Nat) :
+    ((∃ t fim, fimConjunta145B C ⟨.filial, a, d⟩ = some fim ∧ t ≤ fim ∧
+        podeDecidirSo145B C ⟨.filial, a, d⟩ false t = true) ↔
+      fimPrazo C (a + 5) < fimPrazo C (d + 5)) ∧
+    (fimPrazo C (a + 5) < fimPrazo C (d + 5) → a < d) := by
+  simp only [fimConjunta145B, podeDecidirSo145B, Option.some.injEq, Bool.not_false, Bool.true_and,
+    decide_eq_true_eq]
+  refine ⟨⟨?_, fun h => ⟨_, _, rfl, Nat.le_refl _, h⟩⟩, fun h => ?_⟩
   · rintro ⟨t, fim, h1, h2, h3⟩; omega
-  · intro h; exact ⟨d + 5, d + 5, rfl, Nat.le_refl _, by omega⟩
+  · apply Nat.lt_of_not_le; intro hle
+    have := Law.Prazos.roll_mono (ccOpen C) (Nat.add_le_add_right hle 5)
+    unfold fimPrazo at h; omega
+
+/-- A consultation opened on Monday 2 March 2026 and a decision notified on the 4th: the BdP may
+decide alone on Monday the 9th, when the joint period is still running. With the opening on Tuesday
+the 3rd both periods end on that Monday, because the 8th is a Sunday. -/
+example :
+    let decisao := Date.toDays ⟨2026, 3, 4⟩
+    let noDia9 := fun abertura : Date =>
+      podeDecidirSo145B Law.Prazos.pt ⟨.filial, abertura.toDays, decisao⟩ false
+        (Date.toDays ⟨2026, 3, 9⟩)
+    fimPrazo Law.Prazos.pt (decisao + 5) = Date.toDays ⟨2026, 3, 9⟩ ∧
+    noDia9 ⟨2026, 3, 2⟩ = true ∧ noDia9 ⟨2026, 3, 3⟩ = false := by decide +kernel
 
 /-- FINDING (depends on the reading). With n.º 4 read as not covering a parent undertaking, not even
 by the equivalent notification of n.º 2, the five days of n.º 6 have no starting event in its
 procedure, though n.º 6 expressly covers the BdP as consolidating supervisor; n.º 9 lets it decide
 alone all the same. -/
-theorem conjunta_sem_inicio (a d : Nat) :
-    fimConjunta145B ⟨.empresaMae, a, d⟩ = none ∧ podeDecidirSo145B ⟨.empresaMae, a, d⟩ false (a + 6) = true := by
+theorem conjunta_sem_inicio (C : Cal) (a d : Nat) :
+    fimConjunta145B C ⟨.empresaMae, a, d⟩ = none ∧
+      podeDecidirSo145B C ⟨.empresaMae, a, d⟩ false (fimPrazo C (a + 5) + 1) = true := by
   simp [fimConjunta145B, podeDecidirSo145B]
 
 /-- Source: DL 298/1992 [corpo] art. 145-B n.º 10 (vigor 1900-01-01). On day `t` the BdP, disagreeing with a decision that another supervisor
 notified to it, may submit the matter to the EBA: unless the consultation of n.º 5 (opened on day `consulta`) has ended,
 or the five days of n.º 6 (ending on `fimConjunta`) have ended, or a joint decision was adopted. -/
-def podeSubmeterABE (discorda : Bool) (notificada consulta : Nat) (fimConjunta : Option Nat) (haConjunta : Bool) (t : Nat) :
-    Bool :=
-  discorda && decide (notificada ≤ t) && decide (t ≤ fimConsulta145B consulta) &&
+def podeSubmeterABE (C : Cal) (discorda : Bool) (notificada consulta : Nat)
+    (fimConjunta : Option Nat) (haConjunta : Bool) (t : Nat) : Bool :=
+  discorda && decide (notificada ≤ t) && decide (t ≤ fimConsulta145B C consulta) &&
   (match fimConjunta with | none => true | some f => decide (t ≤ f)) && !haConjunta
 
-/-- A decision notified to the BdP after the three-day consultation has ended can never be submitted to the EBA. -/
-theorem consulta_esgotada_fecha_ABE (disc conj : Bool) (notificada consulta t : Nat) (f : Option Nat)
-    (h : fimConsulta145B consulta < notificada) : podeSubmeterABE disc notificada consulta f conj t = false := by
-  have : ¬ (notificada ≤ t ∧ t ≤ fimConsulta145B consulta) := by omega
+/-- A decision notified to the BdP after the consultation has ended can never be submitted to the
+EBA. -/
+theorem consulta_esgotada_fecha_ABE (C : Cal) (disc conj : Bool) (notificada consulta t : Nat)
+    (f : Option Nat) (h : fimConsulta145B C consulta < notificada) :
+    podeSubmeterABE C disc notificada consulta f conj t = false := by
   simp only [podeSubmeterABE]
   by_cases h1 : notificada ≤ t
-  · have h2 : ¬ t ≤ fimConsulta145B consulta := by omega
+  · have h2 : ¬ t ≤ fimConsulta145B C consulta := by omega
     simp [h2]
   · simp [h1]
 
-/-- Source: DL 298/1992 [corpo] art. 145-B n.º 12 (vigor 1900-01-01). The BdP's decision is suspended on day `t` when another supervisor has disagreed
-and referred it to the EBA: for three days from the communication to the EBA, or until the EBA decides, if earlier. -/
+/-- The BdP's decision is suspended on day `t` when another supervisor has disagreed and referred
+it to the EBA: for three days from the communication to the EBA, or until the EBA decides, if
+earlier. A decision of the EBA from before the communication does not lift the suspension: the text
+asks that it «decida sobre a questão antes de decorrido aquele prazo».
+
+Source: DL 298/1992 [corpo] art. 145-B n.º 12 (vigor 1900-01-01). -/
 def suspensa145B (comunicacao : Nat) (decisaoABE : Option Nat) (t : Nat) : Bool :=
   decide (comunicacao ≤ t) && decide (t ≤ comunicacao + 3) &&
-  (match decisaoABE with | none => true | some d => decide (t < d))
+  (match decisaoABE with
+   | none => true
+   | some d => !(decide (comunicacao ≤ d) && decide (d ≤ t)))
+
+/-- Communication on day 100: an EBA decision of day 50 leaves the suspension in place on day 101;
+one of day 101 lifts it. -/
+example : suspensa145B 100 (some 50) 101 = true ∧ suspensa145B 100 (some 101) 101 = false := by
+  decide
 
 /-- Source: DL 298/1992 [corpo] art. 145-B n.º 13 (vigor 1900-01-01). Once the EBA has decided on a referral of n.º 10 or n.º 12, the BdP decides
 accordingly; otherwise its own decision stands. -/

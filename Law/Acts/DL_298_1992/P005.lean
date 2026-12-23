@@ -1,5 +1,6 @@
 import Law.Civil.GeralObrigacoes
 import Law.Financeiro.RGICSF
+import Law.Prazos.Counting
 
 /-!
 # RGICSF: impediments to resolvability and MREL (DL 298/1992 [corpo], arts. 138-AK to 138-BA)
@@ -25,8 +26,10 @@ import Law.Financeiro.RGICSF
   periods of AK, AL and AM are set in this act and no article of this module has a special rule, so
   weekends and holidays count (`Date.addDays`) and art. 87 c) of the CPA, which suspends the count
   on those days, does not apply. Months end on the corresponding day (`addMonths`, Código Civil 279
-  c)). The transfer of an end falling on a Sunday or holiday is not applied: when the last day is
-  one of those, the date given here comes before the one that results from Código Civil 279 e).
+  c)). The end of a period for an act (AK n.ºs 2, 3 and 9; AL n.ºs 6, 9, 12 and 15) moves from a
+  Sunday or holiday to the next open day (`fimPrazo`, Código Civil 279 e)), for any calendar `C`,
+  and is given as a day number. The month of AL n.º 12 a) ii) starts on the day on which the period
+  of n.º 6 in fact ends, after any move.
 * The «15 dias» of AK n.º 3 and AL n.ºs 9 and 12 b) are counted as 15. Código Civil 279 d) takes
   «quinze dias» as two weeks, but only «em caso de dúvida»; here the number is written and art. 12-A
   n.º 1 says that the days are continuous.
@@ -38,7 +41,7 @@ import Law.Financeiro.RGICSF
   the procedure. They do not reach the month of AK n.º 9 (the entity's) nor that of AL n.º 15 (the
   EBA's). Whether they reach the month of AL n.º 12 a) ii), for a decision that BdP takes jointly
   with other authorities, is not settled by the text; no interruption is added here, nor to the
-  monthly reassessments of AM n.ºs 5 and 7, which are a frequency.
+  monthly reassessments of AM n.ºs 5 and 7, which are a frequency and do not move either.
 * The nine months of AM n.º 6 and the maturities of AR n.ºs 1 b) and 6 f) are lengths of time
   between two dates, not periods for an act; they also run by calendar date.
 * Amounts taken from Regulation (UE) 575/2013 (total risk exposure, leverage exposure, requirements of its art. 92,
@@ -47,7 +50,24 @@ import Law.Financeiro.RGICSF
   de resolução", "considere") are named `Bool` fields.
 * AK n.ºs 2 and 3 are read as cumulative duties with separate deadlines.
 * AL n.º 15: the EBA's "prazo de um mês" has no stated start; it is counted from the referral.
-* AL n.º 12 a): observations after the period of n.º 6 are treated as not presented.
+* AL n.º 12 a): observations after the period of n.º 6 are treated as not presented. In b),
+  measures presented after the 15 days of n.º 9 still open the period of the joint decision: the
+  text counts it «da apresentação dos elementos», without asking that they come in time.
+* AL n.º 12: observations or measures handed in before the report or the notice was received count
+  as presented on the day of receipt, so that the parent is not worse off for coming early. The
+  other reading leaves them out, because n.º 6 speaks of the «impedimentos identificados no
+  relatório».
+* AL n.ºs 12 and 15, joint decision: it counts only if taken within the period of n.º 12, because
+  n.º 15 opens the individual decision «na falta de uma decisão conjunta nos prazos referidos no n.º
+  12». It is an agreement between authorities, not an answer, so one from before the report counts.
+* AL n.º 14, question put to the EBA: «durante os prazos estabelecidos no n.º 12» is read as from
+  the receipt of the report or notice to the end of the period. To the letter the start would be
+  that of the period of n.º 12, which only begins with the observations, the measures or the end of
+  n.º 6.
+* AL n.ºs 14 and 15: a joint decision taken in time after a question was put to the EBA is applied.
+  In the other reading of n.º 14 («aguarda pela decisão […] e decide em conformidade com a mesma»)
+  the EBA's decision is awaited all the same. If the EBA is silent for a month, BdP decides
+  individually even while the period of n.º 12 still runs: n.º 15 joins the two cases with «ou».
 * AM n.º 2 b): "se a obrigação de pagamento tiver sido constituída num momento …" is read as qualifying only the
   payment of variable remuneration, not the creation of new obligations.
 * AO n.º 9: "a média dos 12 meses anteriores" is read as applying to both terms of the comparison; the other reading is
@@ -104,7 +124,15 @@ the discretionary power of n.º 1 does not depend on it.)
 
 namespace Law.Acts.DL_298_1992.P005
 open Law
-open Law.Civil.GeralObrigacoes (addMonths addMonths_mono addMonths_chain_le le_trans' WF wf_addMonths)
+open Law.Civil.GeralObrigacoes (addMonths)
+open Law.Prazos (Cal roll ccOpen)
+
+/-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
+Sunday or holiday, the next open day.
+
+Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
+(vigor 1900-01-01). -/
+def fimPrazo (C : Cal) (ultimo : Nat) : Nat := roll (ccOpen C) ultimo
 
 /-- Sum of a list of amounts. -/
 def soma : List Cents → Cents
@@ -159,9 +187,9 @@ inductive Proposta
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.ºs 2 and 3, with art. 12-A n.º 1 (vigor 2022-12-10).
 What the entity must present to BdP and until when, both periods counted from receipt of the notice
 of n.º 1: four months, and 15 continuous days in the cases of n.º 3. -/
-def propostasDevidas (rececao : Date) (s : SituacaoReservas) : List (Proposta × Date) :=
-  (.reduzirImpedimentos, addMonths rececao 4) ::
-    (if casoN3 s then [(.cumprirMREL, rececao.addDays 15)] else [])
+def propostasDevidas (C : Cal) (rececao : Date) (s : SituacaoReservas) : List (Proposta × Nat) :=
+  (.reduzirImpedimentos, fimPrazo C (addMonths rececao 4).toDays) ::
+    (if casoN3 s then [(.cumprirMREL, fimPrazo C (rececao.toDays + 15))] else [])
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 4 (vigor 2022-12-10). The proposal of n.º 3 must state the timetable of
 the measures, taking into account the grounds of the impediments; n.º 2 has no such requirement. -/
@@ -241,7 +269,12 @@ def exigenciaRegular (eficazes medidasDisponiveis fundamentaAdequacao fundamenta
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 9, with art. 12-A n.º 1 (vigor 2022-12-10). Last day
 for the entity's implementation plan: one month after receipt of the notice of n.º 6. -/
-def prazoPlanoExecucao (rececaoN6 : Date) : Date := addMonths rececaoN6 1
+def prazoPlanoExecucao (C : Cal) (rececaoN6 : Date) : Nat :=
+  fimPrazo C (addMonths rececaoN6 1).toDays
+
+/-- A notice received on 1 April 2026 gives until Saturday 2 May, because 1 May is a holiday. -/
+example :
+    prazoPlanoExecucao Law.Prazos.pt ⟨2026, 4, 1⟩ = Date.toDays ⟨2026, 5, 2⟩ := by decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 11 (vigor 2022-12-10). With substantial impediments, the resolution plan
 can be approved only if a) the proposed measures were considered adequate or b) alternative measures were required
@@ -265,10 +298,10 @@ inductive Via
 2022-12-10). Last day for the EU parent undertaking: four months from receipt of the report (it
 "pode" present observations and alternative measures), or 15 continuous days from receipt of the
 notice of n.º 7 (it must present measures and their timetable). -/
-def prazoEmpresaMae (v : Via) (rececao : Date) : Date :=
+def prazoEmpresaMae (C : Cal) (v : Via) (rececao : Date) : Nat :=
   match v with
-  | .geral => addMonths rececao 4
-  | .mrel => rececao.addDays 15
+  | .geral => fimPrazo C (addMonths rececao 4).toDays
+  | .mrel => fimPrazo C (rececao.toDays + 15)
 
 /-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 2, 8 and 10 (vigor 2022-12-10). Prior consultations: the supervisory
 college and the supervision and resolution authorities of significant branches (so far as relevant to them) before the joint decision; the
@@ -290,15 +323,39 @@ def elementosN9 (propostaMedidas calendarioComFundamentos : Bool) : Bool :=
 /-- Source: DL 298/1992 [corpo] art. 138-AL n.º 12, with art. 12-A n.º 1 (vigor 2022-12-10). Last
 day for the joint decision. a) i) four months from the observations of n.º 6; a) ii) without them,
 one month from the end of the period of n.º 6; b) 15 continuous days from the elements of n.º 9
-(`none`: they were not presented and no period runs). -/
-def prazoDecisaoConjunta (v : Via) (rececao : Date) (apresentacao : Option Date) : Option Date :=
+(`none`: they were not presented and no period runs).
+
+What was handed in before `rececao` counts from that day. -/
+def prazoDecisaoConjunta (C : Cal) (v : Via) (rececao : Date) (apresentacao : Option Date) :
+    Option Nat :=
+  let inicio := fun entrega : Date => if entrega ≤ rececao then rececao else entrega
+  let semObservacoes :=
+    fimPrazo C (addMonths (Date.ofDays (prazoEmpresaMae C .geral rececao)) 1).toDays
   match v, apresentacao with
   | .geral, some o =>
-      if o ≤ prazoEmpresaMae .geral rececao then some (addMonths o 4)
-      else some (addMonths (prazoEmpresaMae .geral rececao) 1)
-  | .geral, none => some (addMonths (prazoEmpresaMae .geral rececao) 1)
-  | .mrel, some o => some (o.addDays 15)
+      if o.toDays ≤ prazoEmpresaMae C .geral rececao then
+        some (fimPrazo C (addMonths (inicio o) 4).toDays)
+      else some semObservacoes
+  | .geral, none => some semObservacoes
+  | .mrel, some o => some (fimPrazo C ((inicio o).toDays + 15))
   | .mrel, none => none
+
+/-- Observations of August 2025 on a report received on 1 January 2026 count from that day: the
+period ends on 2 May (1 May is a holiday), not in 2025. Measures of 2 January for a notice received
+on the 20th also count from the 20th. -/
+example :
+    prazoDecisaoConjunta Law.Prazos.pt .geral ⟨2026, 1, 1⟩ (some ⟨2025, 8, 1⟩) =
+      some (Date.toDays ⟨2026, 5, 2⟩) ∧
+    prazoDecisaoConjunta Law.Prazos.pt .mrel ⟨2026, 1, 20⟩ (some ⟨2026, 1, 2⟩) =
+      some (Date.toDays ⟨2026, 2, 4⟩) := by decide +kernel
+
+/-- The period can end after eight months from the receipt of the report, because each end moves on
+its own: with a report received on 1 January 2026, observations are still in time on Saturday 2
+May, and the joint decision on 2 September. -/
+example :
+    prazoDecisaoConjunta Law.Prazos.pt .geral ⟨2026, 1, 1⟩ (some ⟨2026, 5, 2⟩) =
+      some (Date.toDays ⟨2026, 9, 2⟩) ∧
+    addMonths ⟨2026, 1, 1⟩ 8 = ⟨2026, 9, 1⟩ := by decide +kernel
 
 /-- A referral to the EBA and, if already taken, the date of its decision. -/
 structure QuestaoABE where
@@ -315,37 +372,100 @@ inductive Passo
   | decideIndividualmente
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 138-AL n.º 14 (vigor 2022-12-10). A referral counts if made "antes da tomada da
-decisão conjunta" and "durante os prazos estabelecidos no n.º 12". -/
-def questaoTempestiva (prazo conjunta : Option Date) (q : QuestaoABE) : Bool :=
-  (match prazo with | some l => decide (q.submissao ≤ l) | none => false) &&
-    (match conjunta with | some d => decide (q.submissao < d) | none => true)
+/-- Dates of one group procedure. -/
+structure ProcessoAL where
+  via : Via
+  /-- receipt of the report of n.º 3 or of the notice of n.º 7 -/
+  rececao : Date
+  /-- observations of n.º 6 or elements of n.º 9 -/
+  apresentacao : Option Date
+  conjunta : Option Date
+  abe : Option QuestaoABE
 
-/-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 14 and 15, with art. 12-A n.º 1 (vigor 2022-12-10).
-BdP's next step on day `hoje`. With a timely referral it waits for the EBA and follows its decision;
-if none comes within one month (counted here from the referral), it decides individually.
+/-- The period for the joint decision as known on `hoje`: what the parent presents later does not
+count yet. -/
+def ProcessoAL.prazo (C : Cal) (p : ProcessoAL) (hoje : Date) : Option Nat :=
+  prazoDecisaoConjunta C p.via p.rececao (p.apresentacao.filter fun o => decide (o ≤ hoje))
 
-The individual decision is on the alternative measures of 138.º-AK n.ºs 6 and 7. Without a referral
-BdP applies the joint decision, or decides individually once the period of n.º 12 ends without one.
--/
-def passo (prazo : Option Date) (conjunta : Option Date) (abe : Option QuestaoABE)
-    (hoje : Date) : Passo :=
+/-- On `hoje` there is a joint decision, taken within the period of n.º 12. Where no period runs
+(`none`), any joint decision counts.
+
+Source: DL 298/1992 [corpo] art. 138-AL n.ºs 12, 15 (vigor 2022-12-10). -/
+def conjuntaNoPrazo (prazo : Option Nat) (conjunta : Option Date) (hoje : Date) : Bool :=
+  match conjunta with
+  | none => false
+  | some d =>
+      decide (d ≤ hoje) && (match prazo with | some l => decide (d.toDays ≤ l) | none => true)
+
+/-- A question already put to the EBA by `hoje` counts if put "antes da tomada da decisão conjunta"
+and "durante os prazos estabelecidos no n.º 12", here from the receipt of the report or notice on.
+
+Source: DL 298/1992 [corpo] art. 138-AL n.º 14 (vigor 2022-12-10). -/
+def questaoTempestiva (C : Cal) (p : ProcessoAL) (q : QuestaoABE) (hoje : Date) : Bool :=
+  decide (p.rececao ≤ q.submissao) && decide (q.submissao ≤ hoje) &&
+    (match p.prazo C hoje with | some l => decide (q.submissao.toDays ≤ l) | none => false) &&
+    (match p.conjunta with | some d => decide (q.submissao < d) | none => true)
+
+/-- Last day for the EBA's decision: one month, counted here from the question.
+
+Source: DL 298/1992 [corpo] art. 138-AL n.º 15, art. 12-A n.º 1 (vigor 2022-12-10). -/
+def limiteABE (C : Cal) (q : QuestaoABE) : Nat := fimPrazo C (addMonths q.submissao 1).toDays
+
+/-- By `hoje` the EBA has answered the question, within the month. A decision from before the
+question is not an answer to it: «aguarda pela decisão a tomar».
+
+Source: DL 298/1992 [corpo] art. 138-AL n.ºs 14, 15 (vigor 2022-12-10). -/
+def respostaABE (C : Cal) (q : QuestaoABE) (hoje : Date) : Bool :=
+  match q.decisao with
+  | some e =>
+      decide (q.submissao ≤ e) && decide (e.toDays ≤ limiteABE C q) && decide (e ≤ hoje)
+  | none => false
+
+/-- BdP's next step on day `hoje`. A joint decision taken in time is applied. With a timely question
+BdP waits for the EBA and follows its decision; if none comes within one month, it decides
+individually. Without a question, it decides individually once the period of n.º 12 is over.
+
+The individual decision is on the alternative measures of 138.º-AK n.ºs 6 and 7.
+
+Source: DL 298/1992 [corpo] art. 138-AL n.ºs 12, 14 and 15 (vigor 2022-12-10). -/
+def passo (C : Cal) (p : ProcessoAL) (hoje : Date) : Passo :=
+  let prazo := p.prazo C hoje
   let semABE : Passo :=
-    match conjunta with
-    | some _ => .aplicaDecisaoConjunta
-    | none =>
-      match prazo with
-      | some l => if hoje ≤ l then .prossegueConciliacao else .decideIndividualmente
-      | none => .prossegueConciliacao
-  match abe with
-  | none => semABE
-  | some q =>
-    if questaoTempestiva prazo conjunta q then
-      match q.decisao with
-      | some e =>
-        if e ≤ addMonths q.submissao 1 then .decideConformeABE else .decideIndividualmente
-      | none => if hoje ≤ addMonths q.submissao 1 then .aguardaABE else .decideIndividualmente
-    else semABE
+    match prazo with
+    | some l => if hoje.toDays ≤ l then .prossegueConciliacao else .decideIndividualmente
+    | none => .prossegueConciliacao
+  if conjuntaNoPrazo prazo p.conjunta hoje then .aplicaDecisaoConjunta
+  else
+    match p.abe with
+    | none => semABE
+    | some q =>
+      if questaoTempestiva C p q hoje then
+        if respostaABE C q hoje then .decideConformeABE
+        else if hoje.toDays ≤ limiteABE C q then .aguardaABE
+        else .decideIndividualmente
+      else semABE
+
+/-- Report received on 2 January 2026 and no observations, so the period for the joint decision
+ends on 2 June. A joint decision of 20 May counts from that day on, and one of 2027 comes too late.
+-/
+example :
+    let decidida := fun conjunta : Date =>
+      passo Law.Prazos.pt ⟨.geral, ⟨2026, 1, 2⟩, none, some conjunta, none⟩
+    decidida ⟨2026, 5, 20⟩ ⟨2026, 3, 1⟩ = .prossegueConciliacao ∧
+    decidida ⟨2026, 5, 20⟩ ⟨2026, 5, 20⟩ = .aplicaDecisaoConjunta ∧
+    decidida ⟨2027, 5, 28⟩ ⟨2027, 5, 28⟩ = .decideIndividualmente := by decide +kernel
+
+/-- In the same procedure, a question of 30 May does not count on 1 March. One of 10 May, answered
+on 5 June, is waited for on 12 May. An EBA decision of 2020 is no answer, and a question of 2020 is
+outside the period. -/
+example :
+    let perguntada := fun submissao decisao : Date =>
+      passo Law.Prazos.pt ⟨.geral, ⟨2026, 1, 2⟩, none, none, some ⟨submissao, some decisao⟩⟩
+    perguntada ⟨2026, 5, 30⟩ ⟨2026, 6, 5⟩ ⟨2026, 3, 1⟩ = .prossegueConciliacao ∧
+    perguntada ⟨2026, 5, 10⟩ ⟨2026, 6, 5⟩ ⟨2026, 5, 12⟩ = .aguardaABE ∧
+    perguntada ⟨2026, 5, 10⟩ ⟨2026, 6, 5⟩ ⟨2026, 6, 5⟩ = .decideConformeABE ∧
+    perguntada ⟨2026, 5, 10⟩ ⟨2020, 1, 1⟩ ⟨2026, 5, 12⟩ = .aguardaABE ∧
+    perguntada ⟨2020, 1, 1⟩ ⟨2020, 1, 10⟩ ⟨2026, 3, 1⟩ = .prossegueConciliacao := by decide +kernel
 
 /-- The capacities in which BdP may act under AL n.ºs 14 to 17. -/
 inductive Qualidade
@@ -386,37 +506,19 @@ def decisaoDefinitivaRegular (conjunta fundamentada notificadaEmpresaMae atendeP
 and the period of n.º 12 b) starts only with that presentation (`prazoDecisaoConjunta` encodes this
 reading), no day comes on which BdP is called to decide individually, even if a question is put to
 the EBA. No defect if the period then counts from the end of the 15 days of n.º 9. -/
-theorem mrel_sem_proposta_sem_prazo (rececao hoje : Date) (abe : Option QuestaoABE) :
-    passo (prazoDecisaoConjunta .mrel rececao none) none abe hoje = .prossegueConciliacao := by
-  cases abe <;> simp [passo, prazoDecisaoConjunta, questaoTempestiva]
+theorem mrel_sem_proposta_sem_prazo (C : Cal) (rececao hoje : Date) (abe : Option QuestaoABE) :
+    passo C ⟨.mrel, rececao, none, none, abe⟩ hoje = .prossegueConciliacao := by
+  cases abe <;>
+    simp [passo, conjuntaNoPrazo, questaoTempestiva, ProcessoAL.prazo, prazoDecisaoConjunta]
 
-/-- The contrast: in the general procedure the parent's silence leads to an individual decision as soon as four months
-and then one month have passed. -/
-theorem geral_silencio_tem_prazo (rececao hoje : Date)
-    (h : ¬ hoje ≤ addMonths (addMonths rececao 4) 1) :
-    passo (prazoDecisaoConjunta .geral rececao none) none none hoje = .decideIndividualmente := by
-  simp [passo, prazoDecisaoConjunta, prazoEmpresaMae, h]
-
-/-- Outer limit of the general procedure: whatever the parent does, the period for the joint
-decision ends at most eight months after the report was received. -/
-theorem geral_maximo_oito_meses (rececao : Date) (ap : Option Date)
-    (hw : ∀ o, ap = some o → WF o) (l : Date)
-    (h : prazoDecisaoConjunta .geral rececao ap = some l) : l ≤ addMonths rececao 8 := by
-  have silencio : addMonths (addMonths rececao 4) 1 ≤ addMonths rececao 8 :=
-    le_trans' (addMonths_chain_le rececao 4 1)
-      (Law.Civil.GeralObrigacoes.lt_le (Law.Civil.GeralObrigacoes.addMonths_strict rececao (by decide)))
-  cases ap with
-  | none =>
-    simp only [prazoDecisaoConjunta, prazoEmpresaMae, Option.some.injEq] at h
-    exact h ▸ silencio
-  | some o =>
-    simp only [prazoDecisaoConjunta, prazoEmpresaMae] at h
-    split at h
-    · rename_i ho
-      simp only [Option.some.injEq] at h
-      exact h ▸ le_trans' (addMonths_mono (hw o rfl) (wf_addMonths _ _) ho 4) (addMonths_chain_le rececao 4 4)
-    · simp only [Option.some.injEq] at h
-      exact h ▸ silencio
+/-- The contrast: in the general procedure the parent's silence leads to an individual decision as
+soon as the four months and then the one month have passed. -/
+theorem geral_silencio_tem_prazo (C : Cal) (rececao hoje : Date)
+    (h : ∀ l, prazoDecisaoConjunta C .geral rececao none = some l → l < hoje.toDays) :
+    passo C ⟨.geral, rececao, none, none, none⟩ hoje = .decideIndividualmente := by
+  have hl := Nat.not_le.mpr (h _ rfl)
+  simp only [passo, conjuntaNoPrazo, ProcessoAL.prazo, Option.filter]
+  simp [prazoDecisaoConjunta, hl]
 
 /-! ## 138-AM: restriction of distributions -/
 
@@ -529,9 +631,9 @@ theorem excecao_exige_perturbacao (f : FactosN6) (h : excecaoN6 f = true) : f.pe
 
 /-- An institution in the situation of AM n.º 1 is always in the case of AK n.º 3 a): if BdP notifies impediments to its
 resolvability, it has the 15-day duty as well as the four-month one. -/
-theorem situacaoAM_implica_15_dias (rececao : Date) (s : SituacaoReservas)
+theorem situacaoAM_implica_15_dias (C : Cal) (rececao : Date) (s : SituacaoReservas)
     (h : situacaoN1 s = true) :
-    (Proposta.cumprirMREL, rececao.addDays 15) ∈ propostasDevidas rececao s := by
+    (Proposta.cumprirMREL, fimPrazo C (rececao.toDays + 15)) ∈ propostasDevidas C rececao s := by
   have : casoN3 s = true := by
     unfold situacaoN1 at h; unfold casoN3; rw [h]; rfl
   simp [propostasDevidas, this]
