@@ -6,7 +6,9 @@ import Law.Common
 ## Validity
 DL 37/2018 art. 85 n.º 1 b) revoked DL 135/2004 from 2018-06-05 (art. 87). This module formalizes
 the text before the revocation; the «vigor 2018-06-05» of the DB is the day of the revocation.
-* The agreements still in force on that day lapse five years later (art. 85 n.º 2).
+* The agreements still in force on that day lapse five years later, «sem prejuízo da
+  possibilidade de conversão total ou parcial dos mesmos para o 1.º Direito» if the households meet
+  the requirements of that programme (art. 85 n.º 2).
 * DL 29/2018 art. 30 had already revoked arts. 23-E to 23-I from 2018-05-05. The agreements of
   direct financing with less than five years were kept for at most three years (art. 28 n.º 2).
 

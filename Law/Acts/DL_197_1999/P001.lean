@@ -5,7 +5,7 @@ import Law.Common
 
 ## Validity
 DL 18/2008 [decreto] art. 14 n.º 1 f) revoked DL 197/1999 «com excepção dos artigos 16.º a 22.º e
-29.º», six months after its publication of 2008-01-29 (art. 18 n.º 1).
+29.º», six months after its publication of 2008-01-29 (art. 18 n.º 1): the DB gives 2008-07-30.
 * Arts. 23, 24 and 25 are revoked: this module formalizes their text before the revocation. The old
   regime was kept for the procedures started up to and including that day: the new Code applies
   only to those «iniciados após a data da sua entrada em vigor» (art. 16 n.º 1).

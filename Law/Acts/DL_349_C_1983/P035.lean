@@ -26,14 +26,17 @@ recommended inspection periodicity). Nothing triaged.
   never permitted.
 * Art. 176.3: the periodicity table is a recommendation ("podem ser recomendadas") for ordinary structures not in
   particularly aggressive environments; outside that scope the table gives nothing (`none`). Periods in whole years.
-* Art. 176.1–176.3 (duty to inspect and repair; items to look at; post-repair safety; load plates "poderá ser
-  conveniente") are judgment-based and are encoded only as the inputs of `repairCompliant`.
+* Art. 176.3: whether the causes were investigated and whether the repaired structure is safe are
+  judgments, inputs of `repairCompliant`.
 
 ## Findings
 None.
 
 ## Left out
-Nothing: the parts that depend on judgment enter as inputs (see above).
+Of art. 176: the duties to keep the structure fit and to inspect it regularly (176.1, 176.2), what
+to look for in the inspections and the factors of their periodicity (176.2), and the plates with
+the maximum loads, which «poderá ser conveniente» to place (176.3). They have no condition to
+decide.
 
 ## Theorems
 * `railway_within_road`: the railway-bridge range is contained in the road-bridge range.
