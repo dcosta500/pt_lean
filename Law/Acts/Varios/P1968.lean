@@ -84,10 +84,11 @@ Numbers that no definition encodes: appointments, procedure and references to ot
 * DLR 13/2021/M: 13-A n.º 5; 15 n.ºs 2 to 4 and 7; 19 n.º 2; 30 n.ºs 1, 4 and 5.
 * DLR 6/2022/A: 7 n.ºs 1, 2, 5 to 7, 9 and 10; 8 n.ºs 4, 6 and 7; 11 n.ºs 3 and 4; 18 n.ºs 2 and 3;
   21-E n.º 2.
-* DL 625/1971: 2 n.º 2 (update of the rent every three years); 4 n.ºs 2 to 7 (what counts as income
-  and as cost: the taxable income is an input here, and so the «taxa máxima de 25%» of n.º 6 g), for
-  the depreciation of the cost of the concession, is not computed); 7 n.ºs 1 and 2 (agreement of the
-  Secretary of State and jurisdiction over the installations).
+* DL 625/1971: 2 n.º 2 (update of the rent every three years); 4 n.ºs 2 to 6 and 7 (what counts as
+  income and as cost; n.º 6-A is encoded). The taxable income is an input here, and so the «taxa
+  máxima de 25%» of 4 n.º 6 g), for the depreciation of the cost of the concession, is not
+  computed. 7 n.ºs 1 and 2 (agreement of the Secretary of State and jurisdiction over the
+  installations).
 -/
 
 namespace Law.Acts.Varios.P1968

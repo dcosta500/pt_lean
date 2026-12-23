@@ -243,7 +243,9 @@ termo do período de permanência autorizado". Source: Lei 23/2007 [corpo] art. 
 
 `late` = days after the end of the authorised stay, counted with the end of the 30 days already
 moved. This is a duty of the person outside a procedure: if the 30th day is a Sunday or a holiday,
-the end is the next working day, and a request up to that day counts as `late = 30`. -/
+the end is the next working day, and a request made after the 30th day and up to that working day is
+given as `late = 30`. The exception of the same number, "salvo quando ocorram circunstâncias
+excepcionais", is not modelled: `false` holds only without them. -/
 def extAdmissible (late : Nat) : Bool := late ≤ 30
 
 /-- Residence visa: "habilita o seu titular a nele permanecer por um período de quatro meses".

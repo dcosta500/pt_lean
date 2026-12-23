@@ -101,9 +101,10 @@ another reason is given.
 * DL 81/2005: 8 n.º 3; 13 n.ºs 1, 2 and 4 to 6.
 * DL 139/2019: 10 n.ºs 2 and 3; 22 n.ºs 1 and 2; 28 n.º 3; 30 n.º 1.
 * DL 55/2020: 14 n.ºs 1 to 5, 8 to 12 and 14 to 16; 16 n.º 5; 17 n.º 1. Of these, 14 n.º 4 updates
-  the transfers each year by the variation of the pay of public workers, which another act sets, and
-  14 n.º 10 makes the transition of the workers effective with the publication of a list, a date
-  that no other number of the article uses.
+  the transfers each year «nos termos equivalentes à variação prevista para as remunerações» of the
+  public workers: the transfers themselves are not computed here. 14 n.º 10 only fixes when the
+  transition of the workers takes effect, the publication of a list; the 90 days counted from it are
+  in n.º 13 (`filesHandedOverOnTime`).
 * DL 29-B/2021: 5 n.ºs 1, 2, 4, 6 and 7; 6 n.ºs 1, 2 and 6 to 11; 9 n.ºs 1 to 4 and 7; 10-A n.ºs 3,
   4, 9 to 11, 13 and 14. Of these, 6 n.º 10 («não é devida qualquer remuneração») is a rule with no
   condition to compute, and 10-A n.º 13 (subsidiary liability of the managers in the tax

@@ -28,18 +28,23 @@ title), 147 (border conduction), 154 and 155 (trial and its adjournment), 161 (d
     days, and the end never moves. They are not periods for an act, and moving the end of a limit
     on liberty would lengthen the restriction.
   - Minimum notices: counted back in continuous days, and the limit does not move.
-  - Periods between States or for the legislature, and fixed dates: as written. The other reading
-    counts all of them in continuous days, because arts. 14 and 16 say «dias úteis» and the other
-    articles do not. Here, steps of a procedure: arts. 117 n.ºs 4, 5 and 7, 121-D, 121-G n.º 2,
-    121-M n.ºs 4 to 6, 121-N n.ºs 2 and 3, 124-D n.ºs 5 and 6, 130 n.º 6 and 166. Duties outside
-    one: arts. 117 n.º 1, 121-M n.º 2, 124 n.º 2 and 124-D n.º 10. Notices: arts. 124-D n.º 3 and
-    174 n.º 2. Limits on liberty: the 48 hours of arts. 161 n.º 2 and 171 n.º 5. Between States:
-    arts. 121-O n.º 5, 174 n.º 6, 176 n.º 2 and 177 n.º 4. The month of art. 121-M n.º 3 and the
-    ban of art. 147 n.º 2 are durations. Of the duties counted in days, one does not use `ccEnd`:
-    for art. 124-D n.º 10, `alteracao124DComunicada` counts the 15 days one by one, because
-    `ccEnd` would read them as two weeks. The duties counted in months (arts. 117 n.º 1 and 124
-    n.º 2) use `fimMesesDever`. The extra time of CPA art. 88 (dilação) for a person notified
-    abroad (arts. 121-D n.º 4, 124-D n.º 5 and 166) is not modelled.
+  - Periods between States or for the legislature, and fixed dates: as written.
+
+  The other reading counts all of them in continuous days, because arts. 14 and 16 say «dias úteis»
+  and the other articles do not.
+
+  Here, steps of a procedure: arts. 117 n.ºs 4, 5 and 7, 121-D, 121-G n.º 2, 121-M n.ºs 4 to 6,
+  121-N n.ºs 2 and 3, 124-D n.ºs 5 and 6, 130 n.º 6 and 166. Duties outside one: arts. 117 n.º 1,
+  121-M n.º 2, 124 n.º 2 and 124-D n.º 10. Notices: arts. 124-D n.º 3 and 174 n.º 2. Limits on
+  liberty: the 48 hours of arts. 161 n.º 2 and 171 n.º 5. Between States: arts. 121-O n.º 5, 174
+  n.º 6, 176 n.º 2 and 177 n.º 4. The month of art. 121-M n.º 3 and the ban of art. 147 n.º 2 are
+  durations.
+
+  Of the duties counted in days, one does not use `ccEnd`: for art. 124-D n.º 10,
+  `alteracao124DComunicada` counts the 15 days one by one, because `ccEnd` would read them as two
+  weeks. The duties counted in months (arts. 117 n.º 1 and 124 n.º 2) use `fimMesesDever`. The extra
+  time of CPA art. 88 (dilação) for a person notified abroad (arts. 121-D n.º 4, 124-D n.º 5 and
+  166) is not modelled.
 * "Decorrido" (elapsed) a period is read as: strictly after its last day.
 * A minor has not completed 18 years (CC 122).
 * Facts the statute leaves to judgment or to another act (family link, fundamented suspicion, "razão atendível",
