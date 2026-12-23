@@ -33,7 +33,9 @@ import Law.Common
 
 ## Modelling choices and readings
 * "N dias" are calendar days (`Date.addDays`); "N dias úteis" use a working-day calendar parameter `wd`; months
-  and years use `addMonths` (same day number, clamped to the end of the month).
+  and years use `addMonths` (same day number, clamped to the end of the month). The notice of
+  Portaria 216/2024 art. 2 n.º 6 is counted back: at least 30 working days from its day, which
+  counts, to the eve of the launch.
 * Ages and the urgency-service time thresholds are in months and hours ("menos de 30 dias" = under 720 hours).
 * Judgment-laden conditions ("tratamento urgente e inadiável", "força maior", "capacidade de resposta") are `Bool`
   inputs. External values (the date Portaria 453-A/2023 produced effects, the general communication deadline, the
@@ -303,10 +305,19 @@ contracting fact a)-d) within 5 working days of its occurrence. -/
 def factNoticeTimely (wd : Date → Bool) (occurrence sent : Date) : Bool :=
   decide (sent ≤ addWorkingDays wd occurrence 5)
 
-/-- Source: Portaria 216/2024 [decreto] art. 2 n.º 6 (vigor 2025-02-08). A new procedure must be notified to ANACOM
-30 working days before its launch. -/
+/-- A new procedure must be notified to ANACOM 30 working days before its launch, counted back from
+it.
+
+Source: Portaria 216/2024 [decreto] art. 2 n.º 6 (vigor 2025-02-08); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
 def newProcedureNoticeTimely (wd : Date → Bool) (notice launch : Date) : Bool :=
-  decide (addWorkingDays wd notice 30 ≤ launch)
+  decide (addWorkingDays wd (prevDay notice) 30 < launch)
+
+/-- For a launch on Friday 2 October 2026, Sunday 23 August is too late and Friday the 21st is in
+time. -/
+example :
+    let noticed := fun notice : Date => newProcedureNoticeTimely weekdaysOnly notice ⟨2026, 10, 2⟩
+    noticed ⟨2026, 8, 23⟩ = false ∧ noticed ⟨2026, 8, 21⟩ = true := by decide +kernel
 
 /-- Source: Portaria 216/2024 [decreto] art. 2 n.º 8 (vigor 2025-02-08). The reference period for IQS compliance is
 the calendar year containing `d`. -/

@@ -36,8 +36,9 @@ import Law.Common
   the trigger is not counted.
 * Money in cents, rates in milli-percent. Where the statute does not round, percentages are kept exact (scaled by
   100000) or floored with integer division, as stated on each definition.
-* Lei 102/2015 art. 17 n.º 2: "até, pelo menos, dois dias úteis antes" means that the availability date is at least
-  two business days after the sending date.
+* Lei 102/2015 art. 17 n.º 2: "até, pelo menos, dois dias úteis antes" is counted back from the
+  availability date: there are at least two business days from the day of the sending, which
+  counts, to the eve.
 * Lei 102/2015 art. 22-E n.º 2 "O limite máximo ... é elevado ao maior dos seguintes valores": read as a raise, i.e.
   the maximum is the greatest of the base maximum and the applicable values a) to c). The literal "replacement"
   reading (maximum := greatest of a) to c) only) is also given; it can drop below the minimum
@@ -147,10 +148,19 @@ def kidCompliant (lang : Language) (cmvmOpposesEnglish cmvmAcceptsOther : Bool)
     (protocolsExist statesProtocolTerms : Bool) : Bool :=
   languageAllowed cmvmOpposesEnglish cmvmAcceptsOther lang && (!protocolsExist || statesProtocolTerms)
 
-/-- Source: Lei 102/2015 [corpo] art. 17 n.º 2 (vigor 2027-01-01). When the CMVM requests it, the document must be
-sent so that it reaches the CMVM at least two business days before it is made available to investors. -/
+/-- When the CMVM requests it, the document must be sent so that it reaches the CMVM at least two
+business days before it is made available to investors, counted back from that day.
+
+Source: Lei 102/2015 [corpo] art. 17 n.º 2 (vigor 2027-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def kidSentInTime (hol : Date → Bool) (cmvmRequested : Bool) (sent available : Date) : Bool :=
-  !cmvmRequested || decide (addWorkdays hol sent 2 ≤ available)
+  !cmvmRequested || decide (addWorkdays hol (Date.ofDays (sent.toDays - 1)) 2 < available)
+
+/-- For a document available on Tuesday 16 March 2027, Sunday the 14th is too late and Friday the
+12th is in time. -/
+example :
+    let sentOn := fun sent : Date => kidSentInTime noHolidays true sent ⟨2027, 3, 16⟩
+    sentOn ⟨2027, 3, 14⟩ = false ∧ sentOn ⟨2027, 3, 12⟩ = true := by decide +kernel
 
 /-- Source: Lei 102/2015 [corpo] art. 17 n.º 4 (vigor 2027-01-01). Commercial communications must carry the
 provider's corporate name and the identification of the CMVM. -/

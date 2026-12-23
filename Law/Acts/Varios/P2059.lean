@@ -32,8 +32,9 @@ import Law.Prazos.Counting
   caller-supplied working-day predicate. Years are added on the calendar label (`plusYears`).
 * Entry into force of Portarias 99/2024 and 87/2024 ("no dia seguinte ao da sua publicação", their art. 23) with the
   publication dates in the DB header (2024-03-13, 2024-03-11).
-* Portaria 304/2024: "antecedência mínima de cinco dias úteis" read as: the meeting falls no earlier than the fifth
-  working day after the day the convocation is sent.
+* Portaria 304/2024: "antecedência mínima de cinco dias úteis" is counted back from the meeting:
+  there are at least five working days from the day the convocation is sent, which counts, to the
+  eve.
 * Portaria 45-A/2024 art. 3 n.º 3: first-come allocation reads as each applicant receiving min(request, remainder)
   until the global amount is reached; the text does not say whether a partly covered request is cut or refused.
 * Portaria 45-A/2024 art. 4: the cap is on the aid in gross grant equivalent (ESB), given as a rate in
@@ -507,10 +508,20 @@ def collectionPostOk (manualAllows : Bool) : Bool := manualAllows
 
 /-! ## Commissions (Portaria 304/2024 art. 5, 9) -/
 
-/-- At least one meeting a year, each convened so that the meeting falls on or after the fifth working day after
-the convocation. -/
+/-- At least one meeting a year, each convened at least five working days before, counted back from
+the meeting.
+
+Source: Portaria 304/2024 [decreto] arts. 5 n.º 2, 9 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo]
+art. 87 b), c) (vigor 1900-01-01), counted back. -/
 def commissionOk (c : Nat → Bool) (meetings : List (Nat × Nat)) : Bool :=
-  meetings.length ≥ 1 && meetings.all (fun p => decide (Law.Prazos.addC c p.1 5 ≤ p.2))
+  meetings.length ≥ 1 && meetings.all (fun p => decide (Law.Prazos.addC c (p.1 - 1) 5 < p.2))
+
+/-- For a meeting on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let convened := fun day : Date =>
+      commissionOk Law.Prazos.pt.biz [(day.toDays, Date.toDays ⟨2026, 3, 20⟩)]
+    convened ⟨2026, 3, 15⟩ = false ∧ convened ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: Portaria 304/2024 [decreto] art. 5 n.º 2 (vigor 1900-01-01). CCACC: yearly meeting, 5 working days'
 notice. (`meetings`: convocation day, meeting day, within one year.) -/
@@ -524,7 +535,7 @@ theorem notice_at_least_five_days (c : Nat → Bool) (ms : List (Nat × Nat)) (h
   intro p hp
   simp [ccaccOk, commissionOk, List.all_eq_true] at h
   have := h.2 p.1 p.2 hp
-  have := Law.Prazos.addC_ge c p.1 5
+  have := Law.Prazos.addC_ge c (p.1 - 1) 5
   omega
 
 /-! ## Fuel subsidy (Portaria 254/2025) -/

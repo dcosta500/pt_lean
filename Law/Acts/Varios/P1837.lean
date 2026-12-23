@@ -3,7 +3,7 @@ import Law.Common
 /-!
 # Varios — batch 1837 (Block 7)
 
-Acts and articles formalized:
+## Articles formalized
 * DL 357/1984 [corpo] (Estatutos da Academia Portuguesa da História) art. 49 (two-thirds approval of publication
   opinions) and art. 62 (revision of the statutes: who may request, 10-day notice, second call one hour later,
   quorum 20 / 10, voting mode).
@@ -30,7 +30,9 @@ Acts and articles formalized:
 * Money in cents, rates in milli-percent (`Law.Cents`, `Law.Rate`); volumes in whole m3.
 * Periods in months / years end on the corresponding day of the final month, or on its last day if there is none
   (`addMonths`); "60 dias após a sua publicação" is publication date + 60 days (DL 141/2009 → 2009-08-15).
-* Working days: Monday–Friday that are not holidays; holidays are an input `hol`.
+* Working days: Monday–Friday that are not holidays; holidays are an input `hol`. The minimum
+  notice of DL 117-A/2012 art. 7 n.º 7 is counted back: at least five from the day of the
+  convocation, which counts, to the eve of the meeting.
 * DL 357/1984 art. 49 n.º 2: "no mínimo, por dois terços" read as `3 · signatories ≥ 2 · members`.
   Art. 62 n.º 4: the second call one hour after the first exists only "se os avisos desta assim o indicarem"; a
   second call is otherwise not available (`secondCallAllowed`).
@@ -346,9 +348,18 @@ president's initiative or the request of at least one third of the members. -/
 def cicExtraordinaryGround (presidentInitiative : Bool) (members requesters : Nat) : Bool :=
   presidentInitiative || decide (members ≤ 3 * requesters)
 
-/-- Source: DL 117-A/2012 [corpo] art. 7 n.º 7 (vigor 2024-11-29). Convocation at least five working days before. -/
+/-- Convocation at least five working days before the meeting, counted back from it.
+
+Source: DL 117-A/2012 [corpo] art. 7 n.º 7 (vigor 2024-11-29); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def cicNoticeOk (hol : Date → Bool) (convened meeting : Date) : Bool :=
-  decide (addWorkingDays hol convened 5 ≤ meeting)
+  decide (addWorkingDays hol (Date.ofDays (convened.toDays - 1)) 5 < meeting)
+
+/-- For a meeting on Friday 20 March 2026 (no holidays), Sunday the 15th is too late and Friday the
+13th is in time. -/
+example :
+    let convenedOn := fun convened : Date => cicNoticeOk (fun _ => false) convened ⟨2026, 3, 20⟩
+    convenedOn ⟨2026, 3, 15⟩ = false ∧ convenedOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 117-A/2012 [corpo] art. 7 n.º 8 (vigor 2024-11-29). CIC functions are unpaid. -/
 def cicPay : Cents := 0

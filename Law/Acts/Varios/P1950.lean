@@ -28,7 +28,9 @@ import Law.Common
 
 ## Modelling choices and readings
 * Dates: `Law.Date`; "N dias" are calendar days (`Date.addDays`), "N anos" are `addMonths (12 N)`. Working days skip
-  Saturday/Sunday and an input holiday predicate `hol`.
+  Saturday/Sunday and an input holiday predicate `hol`. The minimum notices of DL 126-C/2017 arts.
+  6 n.º 7 and 7 n.º 4 are counted back: at least 10 or 5 from the day of the notice, which counts,
+  to the eve of the meeting.
 * "maioria simples dos votos expressos" (elections): the winner has strictly more votes than every rival.
   "maioria absoluta de votos expressos" (DL 126-C/2017 art. 6 n.º 9): votes for > votes against (abstentions are not
   votes expressed); on a tie the president's casting vote decides.
@@ -232,10 +234,18 @@ def needsMinisterialAuth : CGAct → Bool
   | .plans | .budgets | .accounts | .capital => true
   | _ => false
 
-/-- Source: DL 126-C/2017 [corpo] art. 6 n.º 7 (vigor 2019-08-01). Written notice with agenda at least 10 working days
-before the meeting. -/
+/-- Written notice with agenda at least 10 working days before the meeting, counted back from it.
+
+Source: DL 126-C/2017 [corpo] art. 6 n.º 7 (vigor 2019-08-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def cgNoticeOk (hol : Date → Bool) (sent meeting : Date) (withAgenda : Bool) : Bool :=
-  withAgenda && decide (addWorkingDays hol sent 10 ≤ meeting)
+  withAgenda && decide (addWorkingDays hol (Date.ofDays (sent.toDays - 1)) 10 < meeting)
+
+/-- For a meeting on Friday 27 March 2026 (no holidays), Sunday the 15th is too late and Friday the
+13th is in time. -/
+example :
+    let sentOn := fun sent : Date => cgNoticeOk (fun _ => false) sent ⟨2026, 3, 27⟩ true
+    sentOn ⟨2026, 3, 15⟩ = false ∧ sentOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 126-C/2017 [corpo] art. 6 n.º 9 (vigor 2019-08-01). Also n.º 10 (vigor 2019-08-01). Quorum: majority
 of members present or represented (proxies by letter count as represented); absolute majority of votes expressed;
@@ -271,10 +281,19 @@ theorem ci_size (p r : Nat) (b : Bool) (h : ciValid p r b = true) : 3 ≤ p + r 
   simp [ciValid] at h
   omega
 
-/-- Source: DL 126-C/2017 [corpo] art. 7 n.º 4 (vigor 1900-01-01). Written notice by the manager, with agenda, at
-least 5 working days before the meeting. -/
+/-- Written notice by the manager, with agenda, at least 5 working days before the meeting, counted
+back from it.
+
+Source: DL 126-C/2017 [corpo] art. 7 n.º 4 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def ciNoticeOk (hol : Date → Bool) (sent meeting : Date) (withAgenda : Bool) : Bool :=
-  withAgenda && decide (addWorkingDays hol sent 5 ≤ meeting)
+  withAgenda && decide (addWorkingDays hol (Date.ofDays (sent.toDays - 1)) 5 < meeting)
+
+/-- For a meeting on Friday 20 March 2026 (no holidays), Sunday the 15th is too late and Friday the
+13th is in time. -/
+example :
+    let sentOn := fun sent : Date => ciNoticeOk (fun _ => false) sent ⟨2026, 3, 20⟩ true
+    sentOn ⟨2026, 3, 15⟩ = false ∧ sentOn ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 126-C/2017 [corpo] art. 7 n.º 5 (vigor 1900-01-01). Simple majority (for > against), with the written
 record of each vote. -/

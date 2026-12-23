@@ -34,7 +34,9 @@ recognition) and DL 152/2005 (technicians handling ozone-depleting substances).
 * Money in cents, rates in milli-percent; percentages kept exact with `Law.scaled` (units of 10⁻⁵ cent).
 * "Anos" / "meses" counted on the calendar (`addYears`, `addMonths`, `subMonths`, no normalisation of day 31
   or 29 February).
-* Working days (DL 33/2022 art. 7) = Monday–Friday minus a holiday predicate given as input.
+* Working days (DL 33/2022 art. 7) = Monday–Friday minus a holiday predicate given as input. The
+  minimum notice of n.º 13 is counted back: at least five from the day of the report, which counts,
+  to the eve of the delivery.
 * DL 127/2010 art. 11 n.º 3: a stay justified by the school year has no stated cap; only "outras razões" are
   capped at six months from the end of the commission. Encoded as such (`stay_school_reason_uncapped`).
 * DL 127/2010 art. 14-B n.º 2: allowances are due from the effective start of functions and "cessam na data
@@ -339,10 +341,19 @@ def systemManagerDeadline (hol : Date → Bool) (c : ReportCase) : Date := wd ho
 information. -/
 def correctionDeadline (hol : Date → Bool) (flagged : Date) : Date := wd hol flagged 2
 
-/-- Source: DL 33/2022 [decreto] art. 7 n.º 13 (vigor 2023-03-31). Weekly reporting in the first two months is
-valid if made at least five working days before the first delivery day of the contract. -/
+/-- Weekly reporting in the first two months is valid if made at least five working days before the
+first delivery day of the contract, counted back from it.
+
+Source: DL 33/2022 [decreto] art. 7 n.º 13 (vigor 2023-03-31); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def weeklyReportTimely (hol : Date → Bool) (report firstDelivery : Date) : Bool :=
-  wd hol report 5 ≤ firstDelivery
+  wd hol (Date.ofDays (report.toDays - 1)) 5 < firstDelivery
+
+/-- For a first delivery on Friday 19 May 2023 (no holidays), Sunday the 14th is too late and
+Friday the 12th is in time. -/
+example :
+    let reported := fun report : Date => weeklyReportTimely (fun _ => false) report ⟨2023, 5, 19⟩
+    reported ⟨2023, 5, 14⟩ = false ∧ reported ⟨2023, 5, 12⟩ = true := by decide +kernel
 
 /-- Ignoring holidays, the 5-working-day deadline from Friday 2023-03-31 is 2023-04-07. -/
 example : reportDeadline (fun _ => false) .fixedPrice = ⟨2023, 4, 7⟩ := by decide +kernel
