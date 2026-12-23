@@ -15,9 +15,10 @@ dentists), 35 (veterinary), 36 (acquired rights of veterinarians), 37 (midwife),
 * "Pelo menos, três anos consecutivos no decurso dos últimos cinco" (arts. 19, 24, 30, 34, and the
   same with other numbers in arts. 19 n.º 6, 24 n.º 5 and 36) is `Practice.consecutiveWithin`, on
   the dates of one uninterrupted period of practice and of the certificate.
-* Art. 17 n.º 6: a new pharmacy is one open for less than three years; "a contar da data de entrada
-  em vigor" has three readings (`LeituraFarmacia`). The exception exists only for pharmacies without
-  territorial restrictions, an input of `mustRecognisePharmacist`.
+* Art. 17 n.º 6: a new pharmacy is one open for less than three years at the date of the assessment;
+  "a contar da data de entrada em vigor" has two readings (`LeituraFarmacia`). The
+  exception exists only for pharmacies without territorial restrictions, an input of
+  `mustRecognisePharmacist`.
 * Art. 17 n.ºs 4 and 5: arts. 27, 19 and 40 are other ways to be recognised, not conditions.
 * Facts that depend on a foreign authority or on judgment (a certificate exists, the programme of annex II is
   covered, "equivalência", "a título principal") are `Bool` inputs. Dates and points of annex II or annex III that the
@@ -180,21 +181,18 @@ structure Pharmacy where
 /-- Readings of «farmácias abertas há menos de três anos, a contar da data de entrada em vigor da
 presente lei» (art. 17 n.º 6). -/
 inductive LeituraFarmacia
-  /-- the age is that at the assessment; the entry into force is only when the rule starts -/
+  /-- the entry into force is only the date from which the rule applies -/
   | regraDesdeALei
-  /-- the age is that at the assessment; only pharmacies opened since the entry into force count -/
+  /-- only the pharmacies opened from the entry into force on can be new -/
   | aberturaDesdeALei
-  /-- the age is that at the entry into force, whatever the date of the assessment -/
-  | idadeNaEntradaEmVigor
 
 /-- Source: Lei 9/2009 [decreto] art. 17 n.º 6 (vigor 2021-06-01). New pharmacy: open for less than
-three years, on the date that the reading fixes; `entry` is the entry into force and `avaliacao` the
-date of the assessment. -/
+three years on the date of the assessment (`avaliacao`); `entry` is the entry into force. -/
 def isNewPharmacy (l : LeituraFarmacia) (entry avaliacao : Date) (p : Pharmacy) : Prop :=
-  match l with
-  | .regraDesdeALei => entry ≤ avaliacao ∧ avaliacao < addMonths p.opened 36
-  | .aberturaDesdeALei => entry ≤ p.opened ∧ avaliacao < addMonths p.opened 36
-  | .idadeNaEntradaEmVigor => p.opened ≤ entry ∧ entry < addMonths p.opened 36
+  avaliacao < addMonths p.opened 36 ∧
+    match l with
+    | .regraDesdeALei => entry ≤ avaliacao
+    | .aberturaDesdeALei => entry ≤ p.opened
 
 /-- Source: Lei 9/2009 [decreto] art. 17 n.º 7 (vigor 2021-06-01). The exception of n.º 6 does not apply to pharmacists recognised for other purposes who practised effectively and lawfully three consecutive years in Portugal from the entry into force. -/
 def exemptFromNoRecognition (recognisedOtherPurposes : Bool) (consecYearsInPortugal : Nat) : Prop :=
@@ -210,28 +208,16 @@ def mustRecognisePharmacist (l : LeituraFarmacia) (entry avaliacao : Date) (p : 
   semRestricoesTerritoriais = false ∨ ¬ isNewPharmacy l entry avaliacao p ∨
     exemptFromNoRecognition recognisedOtherPurposes consecYearsInPortugal
 
-/-- A pharmacy open for three years or more at the assessment is new in neither of the readings that
-measure its age then. -/
+/-- A pharmacy open for three years or more is new in neither reading. -/
 theorem farmacia_com_tres_anos_nao_e_nova (l : LeituraFarmacia) (entry avaliacao : Date)
-    (p : Pharmacy) (hl : l ≠ .idadeNaEntradaEmVigor) (h : addMonths p.opened 36 ≤ avaliacao) :
-    ¬ isNewPharmacy l entry avaliacao p := by
-  cases l with
-  | regraDesdeALei => exact fun hn => Nat.not_lt.mpr h hn.2
-  | aberturaDesdeALei => exact fun hn => Nat.not_lt.mpr h hn.2
-  | idadeNaEntradaEmVigor => exact absurd rfl hl
+    (p : Pharmacy) (h : addMonths p.opened 36 ≤ avaliacao) :
+    ¬ isNewPharmacy l entry avaliacao p :=
+  fun hn => Nat.not_lt.mpr h hn.1
 
-/-- The first two readings differ for a pharmacy opened shortly before the entry into force. -/
+/-- The readings differ for a pharmacy opened shortly before the entry into force. -/
 theorem leituras_farmacia_diferem :
     isNewPharmacy .regraDesdeALei ⟨2009, 3, 5⟩ ⟨2010, 1, 1⟩ ⟨⟨2008, 1, 1⟩⟩ ∧
     ¬ isNewPharmacy .aberturaDesdeALei ⟨2009, 3, 5⟩ ⟨2010, 1, 1⟩ ⟨⟨2008, 1, 1⟩⟩ := by
-  constructor
-  · exact ⟨by decide, by decide⟩
-  · exact fun h => absurd h.1 (by decide)
-
-/-- Four years after its opening, that pharmacy is new in the third reading and not in the first. -/
-theorem idade_na_entrada_em_vigor_difere :
-    isNewPharmacy .idadeNaEntradaEmVigor ⟨2009, 3, 5⟩ ⟨2012, 1, 1⟩ ⟨⟨2008, 1, 1⟩⟩ ∧
-    ¬ isNewPharmacy .regraDesdeALei ⟨2009, 3, 5⟩ ⟨2012, 1, 1⟩ ⟨⟨2008, 1, 1⟩⟩ := by
   constructor
   · exact ⟨by decide, by decide⟩
   · exact fun h => absurd h.2 (by decide)
