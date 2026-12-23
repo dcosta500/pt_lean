@@ -7,6 +7,13 @@ import Law.Prazos.Counting
 # medicine price cut (Portaria 1016-A/2008), firefighters' insurance (Portaria 123/2014), electronic
 # rent receipts (Portaria 98-A/2015)
 
+## Validity
+The annex of Lei 11/2008 republishes Lei 60/2005. Lei 66-B/2012 art. 81 n.º 2 g) revoked art. 3 of
+Lei 60/2005 and its annexes I and II, from 2013-01-01 (art. 265), for the subscribers who did not
+yet meet the retirement conditions on 2005-12-31. It applies only to requests made after that date
+(n.º 5). The DB does not mark this in the republication. For art. 3 and the two annexes this
+module formalizes the text before the revocation.
+
 ## Articles formalized
 * Lei 11/2008 [decreto] art. 2: option for the original Lei 53/2006 regime (started after the
   extinction diploma, before entry into force); licence request in the 60 days after 1 Jan 2008
