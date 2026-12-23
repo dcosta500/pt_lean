@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 151/2015 (Lei de Enquadramento Orçamental) — batch 007
@@ -12,9 +13,16 @@ Triaged: none.
 ## Modelling choices and readings
 * Shares of GDP (and of expenditure) are integer milli-percent points (`Law.Rate`, 1 % = 1000). Balances are signed
   (a deficit is negative); deviations and corrections are positive magnitudes.
-* Day deadlines ("no prazo de N dias a contar de X") are checked on the day count `Date.toDays`: an act is on time when
-  `act.toDays ≤ trigger.toDays + N` (last day included). Month/year deadlines use `addMonths` (same day N months later,
-  clamped to the last day of the month). The statute does not say how periods are counted; this is a reading.
+* The act does not say how periods are counted, so the Código Civil applies (art. 296, "aos prazos
+  e termos fixados por lei"). The day of the event does not count, a period in months or years
+  ends on the corresponding day (art. 279 b) and c)), and an end on a Sunday or a holiday passes
+  to the first working day (art. 279 e)). This holds for the periods in days and for the fixed
+  dates (15 April, 10 October): all of them are for an act. `C` is the calendar.
+* The two and three years of decreto 5 n.º 6 and 6 are time to implement procedures, not periods for
+  one act: `programProceduresDeadline` and `accrualDeadline` give the corresponding day, unmoved. So
+  does decreto 4 n.º 7: the Unidade still functions on the corresponding day (`unidadeActive`).
+* Decreto 8 n.º 2: arts. 3 and 20 to 76 of the LEO only have effects from 1 April 2020, save for
+  decreto 5 n.ºs 3, 7 and 8. The functions that take a year do not check it.
 * The entry into force of Lei 151/2015 is not in the batch text and is an input (`entry`).
 * Art. 4 n.º 7 «renovável por igual período» is read as at most one renewal of three years.
 * Art. 2 n.º 4: the list that counts for year `Y` is the last one published on or before 30 June of `Y`.
@@ -23,8 +31,17 @@ Triaged: none.
 * Art. 22 n.º 3 a): «pelo menos 0,25 % do PIB em média anual em dois anos consecutivos» is encoded exactly as
   `prev + cur ≥ 500` (the average of two integers ≥ 250 iff their sum ≥ 500). N.º 5 («pode não ser considerado») is a
   discretionary waiver: a `Bool` for the conditions and a `Bool` for the Government's choice.
+* Art. 22 n.º 3 opens with «Estando em trajetória de convergência», but n.º 1 also speaks of a
+  deviation from the medium-term objective itself and gives no other test. `deviationSignificant`
+  applies the tests of n.º 3 to both. Read literally, they hold only on the convergence path.
 * Art. 23 n.º 2: the first-year correction must satisfy `3·c ≥ 2·dev`, `c ≥ 500` and (n.º 3) `c ≥` the art. 25 adjustment,
   which is an input (the benchmark is in Regulamento (CE) 1467/97, not in this text).
+* Art. 23 n.º 2, «salvo se se verificarem circunstâncias excecionais, nos termos previstos no
+  artigo seguinte»: read as an exception to the whole rule. Art. 24 n.º 4 then gives the
+  correction, as a whole, at most the four following budget years, and art. 24 n.º 3 keeps only
+  n.ºs 4 to 6 of art. 23. Other reading: the exception covers only the remainder, and the
+  first-year minimum stays (`correctionOK` with `exceptional := false`). In both, the whole
+  deviation has to be corrected.
 * Art. 25: the size of the required debt reduction is defined by EU regulation and is an input.
 * Art. 29 n.º 4 «podendo este ser aumentado até 50 % das amortizações ... no ano orçamental subsequente» is read as a
   new anticipation (n.º 3 applied again) measured on the amortizations of the year after the subsequent year.
@@ -61,6 +78,7 @@ art. 75-A n.º 1, 2, 4, 5.
 namespace Law.Acts.Lei_151_2015.P007
 
 open Law
+open Law.Prazos (Cal ccOpen ccEnd roll)
 
 /-! ## Calendar helpers -/
 
@@ -74,12 +92,17 @@ def addMonths (t : Date) (n : Nat) : Date :=
 /-- Same day `n` years later (clamped to the end of the month). -/
 def addYears (t : Date) (n : Nat) : Date := addMonths t (12 * n)
 
-/-- An act is on time for a deadline date (the last day counts). -/
-def onTime (deadline act : Date) : Bool := decide (act ≤ deadline)
+/-- An act is on time for a fixed date: up to that day, or to the first working day after it.
 
-/-- An act is within `n` days of `trigger` (day count, last day included). -/
-def withinDays (trigger : Date) (n : Nat) (act : Date) : Bool :=
-  decide (act.toDays ≤ trigger.toDays + n)
+Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). -/
+def onTime (C : Cal) (deadline act : Date) : Bool :=
+  decide (act.toDays ≤ roll (ccOpen C) deadline.toDays)
+
+/-- An act is within `n` days of `trigger`, with the end moved to the first working day.
+
+Source: DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01). -/
+def withinDays (C : Cal) (trigger : Date) (n : Nat) (act : Date) : Bool :=
+  decide (act.toDays ≤ ccEnd C trigger.toDays n)
 
 theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth
@@ -88,28 +111,28 @@ theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
 /-! ## Decreto, art. 4 — Unidade de Implementação da LEO -/
 
 /-- Source: Lei 151/2015 [decreto] art. 4 n.º 6 (vigor 1900-01-01). The decree-law constituting the Unidade is due within 180 days of the law's entry into force. -/
-def unidadeDecreeOnTime (entry approval : Date) : Bool := withinDays entry 180 approval
+def unidadeDecreeOnTime (C : Cal) (entry approval : Date) : Bool := withinDays C entry 180 approval
 
 /-- Source: Lei 151/2015 [decreto] art. 4 n.º 7 (vigor 1900-01-01). The Unidade functions for three years, renewable once for an equal period. -/
 def unidadeActive (start : Date) (renewed : Bool) (t : Date) : Bool :=
-  decide (start ≤ t) && decide (t < addYears start (if renewed then 6 else 3))
+  decide (start ≤ t) && decide (t ≤ addYears start (if renewed then 6 else 3))
 
-/-- However it is renewed, the Unidade never functions six years or more after it starts. -/
+/-- However it is renewed, the Unidade never functions after the day that ends six years. -/
 theorem unidade_at_most_six_years (start t : Date) (r : Bool)
-    (h : unidadeActive start r t = true) : t < addYears start 6 := by
+    (h : unidadeActive start r t = true) : t ≤ addYears start 6 := by
   have h3 := daysInMonth_le (start.y + (start.m - 1 + 12 * 3) / 12) ((start.m - 1 + 12 * 3) % 12 + 1)
   have h6 := daysInMonth_le (start.y + (start.m - 1 + 12 * 6) / 12) ((start.m - 1 + 12 * 6) % 12 + 1)
   unfold unidadeActive at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨_, h⟩ := h
-  show t.key < (addYears start 6).key
-  have h' : t.key < (addYears start (if r then 6 else 3)).key := h
+  show t.key ≤ (addYears start 6).key
+  have h' : t.key ≤ (addYears start (if r then 6 else 3)).key := h
   cases r <;> simp only [addYears, addMonths, Date.key, Bool.false_eq_true, ite_true, ite_false] at h' ⊢ <;> omega
 
 /-! ## Decreto, art. 5 and 6 — transition to programme budgeting -/
 
 /-- Source: Lei 151/2015 [decreto] art. 5 n.º 1 (vigor 2020-08-23). The programme decree-law must be approved by the end of the first half of 2021. -/
-def programDecreeOnTime (approval : Date) : Bool := onTime ⟨2021, 6, 30⟩ approval
+def programDecreeOnTime (C : Cal) (approval : Date) : Bool := onTime C ⟨2021, 6, 30⟩ approval
 
 /-- Source: Lei 151/2015 [decreto] art. 5 n.º 6 (vigor 2020-08-23). Art. 48 entities have two years from the decree-law's entry into force to implement the procedures. -/
 def programProceduresDeadline (decreeInForce : Date) : Date := addYears decreeInForce 2
@@ -142,14 +165,28 @@ structure Entity where
   /-- Subsector the service belongs to, if any. -/
   subsector : Option Subsector
   form : LegalForm
-  /-- Lists of the statistical authority: publication date and whether the entity is included in a subsector. -/
+  /-- Lists of the statistical authority, in any order: publication date and whether the entity is
+  included in a subsector. -/
   secLists : List (Date × Bool)
 
-/-- Source: Lei 151/2015 [anexo] art. 2 n.º 4 (vigor 1900-01-01). Reclassified public entity for year `y`: included in the last SEC list published by 30 June. -/
+/-- The list with the latest date. -/
+def latestList (lists : List (Date × Bool)) : Option (Date × Bool) :=
+  lists.foldl (fun best l => match best with
+    | some b => if b.1 ≤ l.1 then some l else some b
+    | none => some l) none
+
+/-- Source: Lei 151/2015 [anexo] art. 2 n.º 4 (vigor 1900-01-01). Reclassified public entity for
+year `y`: included in the last SEC list published by 30 June. -/
 def reclassified (y : Nat) (e : Entity) : Bool :=
-  match (e.secLists.filter (fun l => decide (l.1 ≤ ⟨y, 6, 30⟩))).getLast? with
+  match latestList (e.secLists.filter (fun l => decide (l.1 ≤ ⟨y, 6, 30⟩))) with
   | some l => l.2
   | none => false
+
+/-- The order in which the lists are given does not matter: the one of March 2024 counts, not that
+of 2023. -/
+example :
+    reclassified 2024 ⟨none, .other, [(⟨2024, 3, 28⟩, true), (⟨2023, 3, 28⟩, false)]⟩ = true := by
+  decide
 
 /-- Source: Lei 151/2015 [anexo] art. 2 n.º 1 e n.º 4 (vigor 1900-01-01). Membership of the general government sector. -/
 def inGovSector (y : Nat) (e : Entity) : Bool :=
@@ -174,13 +211,17 @@ structure ProgrammingDoc where
   scenarioAndAssumptions : Bool
   comparisonWithLastGovForecast : Bool
   comparisonWithOtherForecasts : Bool
+  /-- n.º 2 c): the significant differences from the other forecasts are justified, or there are
+  none. -/
+  significantDifferencesJustified : Bool
   sensitivityAnalysis : Bool
   statesCfpAppraisal : Bool
 
 /-- Source: Lei 151/2015 [anexo] art. 8 n.º 1, n.º 2 e n.º 5 (vigor 2022-04-29). A programming document meets the scenario and content requirements. -/
 def docCompliant (d : ProgrammingDoc) : Bool :=
   d.scenario != .other && d.scenarioAndAssumptions && d.comparisonWithLastGovForecast &&
-    d.comparisonWithOtherForecasts && d.sensitivityAnalysis && d.statesCfpAppraisal
+    d.comparisonWithOtherForecasts && d.significantDifferencesJustified &&
+    d.sensitivityAnalysis && d.statesCfpAppraisal
 
 /-- Longest run of consecutive `true` values. -/
 def longestRun (l : List Bool) : Nat :=
@@ -207,7 +248,7 @@ def appropriationNull (a : Appropriation) : Bool :=
   a.confidentialOrSecret && !(a.specialLegalRegime && a.nationalSecurity && a.authorizedByArOnGovProposal)
 
 /-- Source: Lei 151/2015 [anexo] art. 17 n.º 4 (vigor 1900-01-01). The classifier-code diploma is due within one year of the approving law's entry into force. -/
-def classifierDiplomaOnTime (entry act : Date) : Bool := onTime (addYears entry 1) act
+def classifierDiplomaOnTime (C : Cal) (entry act : Date) : Bool := onTime C (addYears entry 1) act
 
 /-! ## Anexo, art. 20 — structural balance rule (milli-percent of GDP) -/
 
@@ -286,32 +327,57 @@ theorem twoYearArm_small_deviation : critA 300 300 = true ∧ critA 0 300 = fals
 /-! ## Anexo, art. 23 — correction mechanism -/
 
 /-- Source: Lei 151/2015 [anexo] art. 23 n.º 1 (vigor 2020-08-23). The correction plan is presented to the AR within 30 days of recognition. -/
-def correctionPlanOnTime (recognition presentation : Date) : Bool := withinDays recognition 30 presentation
+def correctionPlanOnTime (C : Cal) (recognition presentation : Date) : Bool :=
+  withinDays C recognition 30 presentation
 
-/-- Source: Lei 151/2015 [anexo] art. 23 n.º 2 e n.º 3 (vigor 2020-08-23). First-year correction: at least two thirds of the deviation, at least 0,5 % of GDP, and not below the art. 25 adjustment. -/
-def correctionOK (dev art25Adjustment c : Int) : Bool :=
-  decide (3 * c ≥ 2 * dev) && decide (c ≥ 500) && decide (c ≥ art25Adjustment)
+/-- Source: Lei 151/2015 [anexo] art. 23 n.ºs 2 and 3 (vigor 2020-08-23). First-year correction: at
+least two thirds of the deviation, at least 0,5 % of GDP, and not below the art. 25 adjustment.
+
+Source: Lei 151/2015 [anexo] art. 24 n.ºs 3 and 4 (vigor 1900-01-01). With exceptional circumstances
+recognised, no minimum applies to the first year. -/
+def correctionOK (dev art25Adjustment c : Int) (exceptional : Bool) : Bool :=
+  exceptional || (decide (3 * c ≥ 2 * dev) && decide (c ≥ 500) && decide (c ≥ art25Adjustment))
 
 /-- Source: Lei 151/2015 [anexo] art. 23 n.º 2 (vigor 2020-08-23). Deadline for the first-year correction: end of the year after recognition. -/
 def correctionDeadline (recognition : Date) : Date := ⟨recognition.y + 1, 12, 31⟩
 
-/-- Source: Lei 151/2015 [anexo] art. 23 n.º 2 (vigor 2020-08-23). Remainder corrected in the following year, unless exceptional circumstances (art. 24). -/
-def remainderNextYear (dev c : Int) (exceptional : Bool) : Int :=
-  if exceptional then 0 else max 0 (dev - c)
+/-- Source: Lei 151/2015 [anexo] art. 23 n.º 2 (vigor 2020-08-23). What is left to correct after
+the first year. Exceptional circumstances give more time for it (`remainderDeadline`), and do not
+waive it. -/
+def remainder (dev c : Int) : Int := max 0 (dev - c)
+
+/-- Source: Lei 151/2015 [anexo] art. 23 n.º 2 (vigor 2020-08-23). The remainder is corrected in the
+year after that of the first correction.
+
+Source: Lei 151/2015 [anexo] art. 24 n.º 4 (vigor 1900-01-01). With exceptional circumstances, the
+whole correction takes at most four budget years, counted here after the year of the recognition. -/
+def remainderDeadline (recognition : Date) (exceptional : Bool) : Date :=
+  ⟨recognition.y + (if exceptional then 4 else 2), 12, 31⟩
+
+/-- A deviation of 1,5 % of GDP recognised in 2024. As a rule, 1 % is due by the end of 2025 and
+the rest by the end of 2026. In a recession recognised under art. 24, 0,2 % may be enough in 2025,
+and all of it is due by the end of 2028. -/
+example :
+    correctionOK 1500 0 200 false = false ∧ correctionOK 1500 0 1000 false = true ∧
+    remainder 1500 1000 = 500 ∧ remainderDeadline ⟨2024, 5, 10⟩ false = ⟨2026, 12, 31⟩ ∧
+    correctionOK 1500 0 200 true = true ∧ remainder 1500 200 = 1300 ∧
+    remainderDeadline ⟨2024, 5, 10⟩ true = ⟨2028, 12, 31⟩ := by
+  decide
 
 /-- Source: Lei 151/2015 [anexo] art. 23 n.º 5 e n.º 6 (vigor 2020-08-23). The plan is preceded by the CFP opinion and contains its assessment and any justification for departing from it. -/
 def planComplete (cfpOpinion cfpAssessmentIncluded departs justified : Bool) : Bool :=
   cfpOpinion && cfpAssessmentIncluded && (!departs || justified)
 
 /-- For any deviation up to 0,75 % the 0,5 % floor, not the two-thirds rule, binds. -/
-theorem floor_binds_up_to_075 (dev : Int) (h : dev ≤ 750) : correctionOK dev 0 500 = true := by
+theorem floor_binds_up_to_075 (dev : Int) (h : dev ≤ 750) :
+    correctionOK dev 0 500 false = true := by
   simp [correctionOK]; omega
 
 /-- Below 0,5 % of GDP the required correction exceeds the deviation itself (nothing is left for the next year). -/
 theorem correction_exceeds_small_deviation (dev a c : Int) (h : dev < 500)
-    (hc : correctionOK dev a c = true) : c > dev ∧ remainderNextYear dev c false = 0 := by
+    (hc : correctionOK dev a c false = true) : c > dev ∧ remainder dev c = 0 := by
   simp [correctionOK] at hc
-  simp [remainderNextYear]
+  simp [remainder]
   omega
 
 /-! ## Anexo, art. 25 — debt limit -/
@@ -345,23 +411,47 @@ theorem anticipation_neutral (base1 base2 f g amort3 : Int) (hg : anticipationOK
 def mtfYears (current : Nat) : List Nat := List.range' current 5
 
 /-- Source: Lei 151/2015 [anexo] art. 33 n.º 2 (vigor 1900-01-01). Stability Programme update: presented to the AR by 15 April, for the four following years. -/
-def spOnTime (y : Nat) (presentation : Date) : Bool := onTime ⟨y, 4, 15⟩ presentation
+def spOnTime (C : Cal) (y : Nat) (presentation : Date) : Bool := onTime C ⟨y, 4, 15⟩ presentation
 
 /-- Source: Lei 151/2015 [anexo] art. 33 n.º 2 (vigor 1900-01-01). Years covered by the Stability Programme presented in year `y`. -/
 def spYears (y : Nat) : List Nat := List.range' (y + 1) 4
 
 /-- Source: Lei 151/2015 [anexo] art. 33 n.º 3 (vigor 1900-01-01). The AR appraises the Stability Programme within 10 days of its presentation. -/
-def spAppraisalOnTime (presentation appraisal : Date) : Bool := withinDays presentation 10 appraisal
+def spAppraisalOnTime (C : Cal) (presentation appraisal : Date) : Bool :=
+  withinDays C presentation 10 appraisal
 
-/-- Source: Lei 151/2015 [anexo] art. 33 n.º 6 (vigor 1900-01-01). The update is sent to the European Commission by the end of April. -/
-def spToCommissionOnTime (y : Nat) (sent : Date) : Bool := onTime ⟨y, 4, 30⟩ sent
+/-- Presented on 15 April 2026: the ten days end on Saturday, 25 April, a holiday, and pass to
+Monday, the 27th. -/
+example :
+    spAppraisalOnTime Law.Prazos.pt ⟨2026, 4, 15⟩ ⟨2026, 4, 27⟩ = true ∧
+    spAppraisalOnTime Law.Prazos.pt ⟨2026, 4, 15⟩ ⟨2026, 4, 28⟩ = false := by
+  decide +kernel
 
-/-- With the programme presented on the last allowed day, the AR's 10 days end before the end-of-April deadline. -/
-theorem sp_appraisal_before_commission (y : Nat) :
-    (⟨y, 4, 15⟩ : Date).toDays + 10 < (⟨y, 4, 30⟩ : Date).toDays := by
-  unfold Date.toDays
-  simp only [show ¬ (4 ≤ 2) from by decide, ite_false]
-  omega
+/-- Source: Lei 151/2015 [anexo] art. 33 n.º 6 (vigor 1900-01-01). The update is sent to the
+European Commission by the end of April. -/
+def spToCommissionOnTime (C : Cal) (y : Nat) (sent : Date) : Bool := onTime C ⟨y, 4, 30⟩ sent
+
+/-- With the programme presented by 16 April (the 15th may pass to the 16th), the AR's 10 days end
+before the end-of-April deadline, even if moved. The hypothesis fails only if 26 and 27 April are
+both a Sunday or a holiday. -/
+theorem sp_appraisal_before_commission (C : Cal) (y : Nat) (p : Date)
+    (hp : p.toDays ≤ (⟨y, 4, 16⟩ : Date).toDays)
+    (h : ccOpen C (⟨y, 4, 26⟩ : Date).toDays = true ∨ ccOpen C (⟨y, 4, 27⟩ : Date).toDays = true) :
+    ccEnd C p.toDays 10 < (⟨y, 4, 30⟩ : Date).toDays := by
+  have dias : (⟨y, 4, 26⟩ : Date).toDays = (⟨y, 4, 16⟩ : Date).toDays + 10 ∧
+      (⟨y, 4, 27⟩ : Date).toDays = (⟨y, 4, 16⟩ : Date).toDays + 11 ∧
+      (⟨y, 4, 30⟩ : Date).toDays = (⟨y, 4, 16⟩ : Date).toDays + 14 := by
+    clear hp h
+    refine ⟨?_, ?_, ?_⟩ <;> simp [Date.toDays] <;> omega
+  obtain ⟨h26, h27, h30⟩ := dias
+  have fim : ccEnd C p.toDays 10 =
+      Law.Prazos.firstFrom (ccOpen C) Law.Prazos.W (p.toDays + 10) := rfl
+  rw [h30, fim]
+  rcases h with h | h
+  · have := Law.Prazos.firstFrom_le_of (ccOpen C) Law.Prazos.W (p.toDays + 10) _ (by omega) h
+    omega
+  · have := Law.Prazos.firstFrom_le_of (ccOpen C) Law.Prazos.W (p.toDays + 10) _ (by omega) h
+    omega
 
 /-- The Stability Programme years are inside the medium-term framework of the same year. -/
 theorem spYears_in_mtf (y k : Nat) (h : k ∈ spYears y) : k ∈ mtfYears y := by
@@ -369,10 +459,11 @@ theorem spYears_in_mtf (y k : Nat) (h : k ∈ spYears y) : k ∈ mtfYears y := b
   omega
 
 /-- Source: Lei 151/2015 [anexo] art. 34 n.º 1 (vigor 1900-01-01). The Grandes Opções bill is presented by 15 April. -/
-def goOnTime (y : Nat) (presentation : Date) : Bool := onTime ⟨y, 4, 15⟩ presentation
+def goOnTime (C : Cal) (y : Nat) (presentation : Date) : Bool := onTime C ⟨y, 4, 15⟩ presentation
 
 /-- Source: Lei 151/2015 [anexo] art. 34 n.º 3 (vigor 1900-01-01). The AR approves the Lei das Grandes Opções within 30 days of presentation. -/
-def goApprovalOnTime (presentation approval : Date) : Bool := withinDays presentation 30 approval
+def goApprovalOnTime (C : Cal) (presentation approval : Date) : Bool :=
+  withinDays C presentation 30 approval
 
 /-- Source: Lei 151/2015 [anexo] art. 35 n.º 2 e n.º 3 (vigor 2020-08-23). Expenditure limits are binding for the next economic year and indicative for the rest of the programming period. -/
 def limitBinding (presentationYear limitYear : Nat) : Bool := limitYear == presentationYear + 1
@@ -407,24 +498,41 @@ def art39Exception (f : Art39Facts) : Bool :=
     | none => false)
 
 /-- Source: Lei 151/2015 [anexo] art. 36 n.º 1 e art. 39 n.º 2 (vigor 2022-04-29). Whether the Budget bill presented on `submission` is on time: 10 October, or 90 days from posse under art. 39 (none running before posse). -/
-def oeProposalOnTime (f : Art39Facts) (submission : Date) : Bool :=
+def oeProposalOnTime (C : Cal) (f : Art39Facts) (submission : Date) : Bool :=
   if art39Exception f then
     match f.posse with
-    | some p => withinDays p 90 submission
+    | some p => withinDays C p 90 submission
     | none => true
-  else onTime ⟨f.year, 10, 10⟩ submission
+  else onTime C ⟨f.year, 10, 10⟩ submission
+
+/-- 10 October 2027 is a Sunday: the bill presented on Monday, the 11th, is on time. -/
+example :
+    oeProposalOnTime Law.Prazos.pt ⟨2027, none, false, none⟩ ⟨2027, 10, 11⟩ = true ∧
+    oeProposalOnTime Law.Prazos.pt ⟨2027, none, false, none⟩ ⟨2027, 10, 12⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 151/2015 [anexo] art. 38 n.º 2 (vigor 2020-08-23). The Budget bill is voted within 50 days of its admission. -/
-def oeVoteOnTime (admission vote : Date) : Bool := withinDays admission 50 vote
+def oeVoteOnTime (C : Cal) (admission vote : Date) : Bool := withinDays C admission 50 vote
 
 /-- Source: Lei 151/2015 [anexo] art. 39 n.º 3 (vigor 2022-04-29). Under art. 39 the bill must be preceded by the art. 32 documents. -/
 def art39BillAdmissible (spPresented goPresented : Bool) : Bool := spPresented && goPresented
 
-/-- Source: Lei 151/2015 [anexo] art. 39 n.º 4 (vigor 2022-04-29). After a late Budget, the Grandes Opções for the subsequent year is due on 15 April or at the end of the 90-day period, whichever is later. -/
-def goAfterLateBudgetOnTime (lateBudgetYear : Nat) (posse act : Date) : Bool :=
-  decide (act.toDays ≤ max (Date.toDays ⟨lateBudgetYear + 1, 4, 15⟩) (posse.toDays + 90))
+/-- Source: Lei 151/2015 [anexo] art. 39 n.º 4 (vigor 2022-04-29). After a late Budget, the
+Grandes Opções for the subsequent year is due on 15 April or at the end of the 90-day period,
+whichever is later. `year`, as in `Art39Facts.year`, is the one in which the late Budget, for
+`year + 1`, should have been prepared; the Grandes Opções are those for `year + 2`. -/
+def goAfterLateBudgetOnTime (C : Cal) (year : Nat) (posse act : Date) : Bool :=
+  onTime C ⟨year + 1, 4, 15⟩ act || withinDays C posse 90 act
 
-/-- A posse anywhere in the art. 39 n.º 1 a) window gives a deadline strictly later than 10 October. -/
+/-- Posse on 30 March 2022, with the Budget for 2022 still to present: the Grandes Opções for 2023
+are due by 28 June 2022, 90 days after the posse. -/
+example :
+    goAfterLateBudgetOnTime Law.Prazos.pt 2021 ⟨2022, 3, 30⟩ ⟨2022, 6, 28⟩ = true ∧
+    goAfterLateBudgetOnTime Law.Prazos.pt 2021 ⟨2022, 3, 30⟩ ⟨2022, 6, 29⟩ = false := by
+  decide +kernel
+
+/-- A posse anywhere in the art. 39 n.º 1 a) window gives a deadline strictly later than 10 October,
+before any end is moved. -/
 theorem art39_window_later_than_10_october (y : Nat) (p : Date) (hm : p.m ≤ 12) (hd : p.d ≤ 31)
     (h1 : (⟨y, 7, 15⟩ : Date) ≤ p) (h2 : p ≤ ⟨y, 9, 30⟩) :
     (⟨y, 10, 10⟩ : Date).toDays < p.toDays + 90 := by
@@ -437,7 +545,7 @@ theorem art39_window_later_than_10_october (y : Nat) (p : Date) (hm : p.m ≤ 12
   rcases (by omega : p.m = 7 ∨ p.m = 8 ∨ p.m = 9) with h | h | h <;> simp [h] <;> omega
 
 /-- With posse on 30 September, the latest admissible vote (90 days to submit, admission the same day, 50 days to
-vote) falls after 1 January of the budget year. -/
+vote) falls after 1 January of the budget year, even if no end is moved. -/
 theorem art39_vote_after_new_year (y : Nat) :
     (⟨y + 1, 1, 1⟩ : Date).toDays < (⟨y, 9, 30⟩ : Date).toDays + 90 + 50 := by
   simp [Date.toDays]
@@ -445,7 +553,7 @@ theorem art39_vote_after_new_year (y : Nat) :
 /-! ## Anexo, art. 48 — programme managers -/
 
 /-- Source: Lei 151/2015 [anexo] art. 48 n.º 4 (vigor 1900-01-01). The managing entity's legal regime is due within 180 days of the approving law's entry into force. -/
-def managerRegimeOnTime (entry act : Date) : Bool := withinDays entry 180 act
+def managerRegimeOnTime (C : Cal) (entry act : Date) : Bool := withinDays C entry 180 act
 
 /-! ## Anexo, art. 65, 66, 71, 75, 75-A — accounts and political control -/
 
@@ -459,25 +567,42 @@ structure AccountsDelivery where
   otherLegalDocs : Bool
 
 /-- Source: Lei 151/2015 [anexo] art. 65 n.º 1 e n.º 2 (vigor 1900-01-01). ECE and public entities deliver their accounts by 31 March of the following year, to three recipients, with the listed documents. -/
-def accountsCompliant (accountsYear : Nat) (a : AccountsDelivery) : Bool :=
-  onTime ⟨accountsYear + 1, 3, 31⟩ a.date && a.toFinanceMinister && a.toSupervisingMinister &&
+def accountsCompliant (C : Cal) (accountsYear : Nat) (a : AccountsDelivery) : Bool :=
+  onTime C ⟨accountsYear + 1, 3, 31⟩ a.date && a.toFinanceMinister && a.toSupervisingMinister &&
     a.toCourtOfAuditors && a.managementReport && a.statements && a.otherLegalDocs
 
 /-- Source: Lei 151/2015 [anexo] art. 66 n.º 1 e n.º 4 (vigor 1900-01-01). The Conta Geral do Estado is submitted to the AR (and to the Court of Auditors) by 15 May of the following year. -/
-def cgeOnTime (accountsYear : Nat) (submission : Date) : Bool := onTime ⟨accountsYear + 1, 5, 15⟩ submission
+def cgeOnTime (C : Cal) (accountsYear : Nat) (submission : Date) : Bool :=
+  onTime C ⟨accountsYear + 1, 5, 15⟩ submission
 
 /-- Source: Lei 151/2015 [anexo] art. 66 n.º 5 e n.º 6 (vigor 1900-01-01). The Court of Auditors' opinion and certification are due by 30 September of the following year. -/
-def courtOpinionOnTime (accountsYear : Nat) (act : Date) : Bool := onTime ⟨accountsYear + 1, 9, 30⟩ act
+def courtOpinionOnTime (C : Cal) (accountsYear : Nat) (act : Date) : Bool :=
+  onTime C ⟨accountsYear + 1, 9, 30⟩ act
 
 /-- Source: Lei 151/2015 [anexo] art. 71 n.º 3 (vigor 1900-01-01). Each year the AR orders at least two audits from the Government and asks the Court for audits of two SCI bodies. -/
 def auditsMinimumMet (govAudits sciAudits : Nat) : Bool := decide (2 ≤ govAudits) && decide (2 ≤ sciAudits)
 
-/-- Source: Lei 151/2015 [anexo] art. 71 n.º 4 (vigor 1900-01-01). Audit results within one year, extendable to 18 months for duly justified reasons. -/
-def auditResultsDeadline (request : Date) (extended justified : Bool) : Date :=
-  if extended && justified then addMonths request 18 else addYears request 1
+/-- Source: Lei 151/2015 [anexo] art. 71 n.º 4 (vigor 1900-01-01). Audit results are sent within
+one year. `extendedTo`: months of the whole period after an extension, which needs duly justified
+reasons and goes up to 18. -/
+def auditResultsOnTime (C : Cal) (request : Date) (extendedTo : Option Nat) (justified : Bool)
+    (sent : Date) : Bool :=
+  let months := match extendedTo with
+    | some n => if justified then max 12 (min n 18) else 12
+    | none => 12
+  onTime C (addMonths request months) sent
+
+/-- Request of 10 March 2025: an extension to 15 months ends on 10 June 2026, a holiday, and
+passes to the 11th. -/
+example :
+    auditResultsOnTime Law.Prazos.pt ⟨2025, 3, 10⟩ none true ⟨2026, 3, 11⟩ = false ∧
+    auditResultsOnTime Law.Prazos.pt ⟨2025, 3, 10⟩ (some 15) true ⟨2026, 6, 11⟩ = true ∧
+    auditResultsOnTime Law.Prazos.pt ⟨2025, 3, 10⟩ (some 15) true ⟨2026, 6, 12⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 151/2015 [anexo] art. 71 n.º 5 (vigor 1900-01-01). The Government answers AR recommendations on those audits within 60 days. -/
-def recommendationAnswerOnTime (recommendation answer : Date) : Bool := withinDays recommendation 60 answer
+def recommendationAnswerOnTime (C : Cal) (recommendation answer : Date) : Bool :=
+  withinDays C recommendation 60 answer
 
 inductive Item75 | a | b | c | d | e | f | g | h | i | j | k
   deriving DecidableEq, Repr
@@ -492,16 +617,17 @@ def freq75 : Item75 → Freq
   | _ => .quarterly
 
 /-- Source: Lei 151/2015 [anexo] art. 75 n.º 2 (vigor 2020-08-23). Sending deadline: 60 days after the period reported on (j: 31 August of the year). -/
-def report75OnTime (item : Item75) (periodEnd sent : Date) : Bool :=
+def report75OnTime (C : Cal) (item : Item75) (periodEnd sent : Date) : Bool :=
   match freq75 item with
-  | .annualBy31Aug => onTime ⟨periodEnd.y, 8, 31⟩ sent
-  | _ => withinDays periodEnd 60 sent
+  | .annualBy31Aug => onTime C ⟨periodEnd.y, 8, 31⟩ sent
+  | _ => withinDays C periodEnd 60 sent
 
 /-- Source: Lei 151/2015 [anexo] art. 75 n.º 1 k) (vigor 2020-08-23). Structuring multi-year investments reported when worth more than 0,01 % of general government expenditure. -/
 def investmentReported (value ggExpenditure : Cents) : Bool := decide (value * 10000 > ggExpenditure)
 
 /-- Source: Lei 151/2015 [anexo] art. 75 n.º 4 (vigor 2020-08-23). Supplementary information requested by the AR within at most 60 days. -/
-def supplementaryInfoOnTime (request answer : Date) : Bool := withinDays request 60 answer
+def supplementaryInfoOnTime (C : Cal) (request answer : Date) : Bool :=
+  withinDays C request 60 answer
 
 /-- Source: Lei 151/2015 [anexo] art. 75-A n.º 3 (vigor 2020-08-23). UTAO analyses per parliamentary group of `g` among `n` deputies; reading A: «até um quinto» inclusive, b) before c). -/
 def analysesA (g n : Nat) : Nat :=
