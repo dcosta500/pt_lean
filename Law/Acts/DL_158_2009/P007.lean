@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 158/2009 (Sistema de Normalização Contabilística), batch 007
@@ -45,6 +46,8 @@ import Law.Common
 * 12 n.º 2 refers to art. 9 n.º 1 (micro-entities); the micro status is an input here.
 * 14 n.º 7 (competence), n.º 9 (subsidiary RGCO) carry no computation; n.º 6 factors are inputs to the graduation,
   which is left to the authority inside the frame.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * 6 n.º 1 b) v) vs b) i): depends on the reading. Subalínea i) lets the parent rebut control
@@ -80,6 +83,7 @@ import Law.Common
 namespace Law.Acts.DL_158_2009.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Euros to cents. -/
 def eur (x : Nat) : Nat := x * 100
@@ -261,12 +265,13 @@ structure IntermediateParent where
   largerSetAuditedByItsParent : Bool  -- n.º 4 b)
   publishedInPortuguese : Bool        -- n.º 4 c)
 
-/-- Source: DL 158/2009 [decreto] art. 7 n.º 3 b) (vigor 1900-01-01). A minority request blocks the 90 % exemption only
-if made at least six months before the end of the period. -/
+/-- Source: DL 158/2009 [decreto] art. 7 n.º 3 b) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. A minority request blocks the 90 % exemption only if made at
+least six months before the end of the period. -/
 def requestBlocks (req : Option Date) (periodEnd : Date) : Bool :=
   match req with
   | none => false
-  | some r => decide (addMonths r 6 ≤ periodEnd)
+  | some r => decide (r ≤ mesesAntes periodEnd 6)
 
 /-- Source: DL 158/2009 [decreto] art. 7 n.º 3, n.º 4 (vigor 1900-01-01). Intermediate-parent exemption before the
 n.º 5 bar: 100 % (ignoring officers' qualification shares) or ≥ 90 % without a timely minority request, plus the three
@@ -312,6 +317,9 @@ theorem eip_readings_differ :
 theorem six_month_window :
     requestBlocks (some ⟨2025, 6, 30⟩) ⟨2025, 12, 31⟩ = true ∧
     requestBlocks (some ⟨2025, 7, 31⟩) ⟨2025, 12, 31⟩ = false := by decide
+
+/-- Request on 31 August for a period that ends on 28 February: the last day was 28 August. -/
+example : requestBlocks (some ⟨2025, 8, 31⟩) ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Which limit set n.º 7 refers to. -/
 inductive N7Reading | smallSet | mediumSet

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 169/2012 (Sistema da Indústria Responsável, SIR, anexo) — batch 014
@@ -68,6 +69,8 @@ Nothing triaged (`results/triage/DL_169_2012_014.jsonl` is empty).
   findings.
 * Art. 48 n.º 2 "por igual período de tempo": one extension of four years.
 * Art. 77: n.º 2 (câmara as coordinating entity) is read as a special rule displacing n.º 1.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -98,6 +101,7 @@ duties and references with nothing to decide beyond what is encoded.
 namespace Law.Acts.DL_169_2012.P014
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Time helpers -/
 
@@ -320,8 +324,13 @@ def art38CommOnTime (fact comm : Nat) : Bool := within fact 30 comm
 /-- Source: DL 169/2012 [anexo] art. 38 n.º 1 (vigor 2015-06-01). DGAV is also notified for the listed sectors. -/
 def art38NotifyDGAV (foodAnimalRaw byProducts feed : Bool) : Bool := foodAnimalRaw || byProducts || feed
 
-/-- Source: DL 169/2012 [anexo] art. 38 n.º 2 (vigor 2015-06-01). RJPCIP cessation communicated at least three months before. -/
-def art38PcipCessationOnTime (comm cessation : Date) : Bool := decide (addMonths comm 3 ≤ cessation)
+/-- Source: DL 169/2012 [anexo] art. 38 n.º 2 (vigor 2015-06-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. RJPCIP cessation communicated at least three months before. -/
+def art38PcipCessationOnTime (comm cessation : Date) : Bool :=
+  decide (comm ≤ mesesAntes cessation 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : art38PcipCessationOnTime ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 inductive RestartRegime where
   | free | vistoria | newInstallation

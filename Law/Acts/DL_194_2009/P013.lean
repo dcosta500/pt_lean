@@ -44,6 +44,8 @@ import Law.Prazos.Counting
   (one inclusive, one strict: `art59_boundaries`); the rural extension is clamped to [100, 200] m.
 * Art. 61 n.º 9: the exemption is a disjunction ("menos de 10 000 m3 ... ou ... menos de 50 000 pessoas"), so a large
   supplier serving few people is exempt (`art61_n9_or`).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `art61_n5_readings_differ_for_water_supplier`: art. 61 n.º 5 binds «As entidades referidas no
@@ -70,7 +72,7 @@ art. 61 n.ºs 1-3, 6-7; art. 62 n.ºs 1, 5-7) are not modelled beyond the condit
 namespace Law.Acts.DL_194_2009.P013
 
 open Law
-open Law.Prazos (Cal addC addMonths)
+open Law.Prazos (Cal addC addMonths mesesAntes)
 
 /-! ## Art. 8 — duties of the entidade gestora -/
 
@@ -310,8 +312,12 @@ value (units of 10⁻⁵ cent). -/
 def art26_putPrice (acq : Cents) : Int := acq * 70000
 def art26_callPrice (acq : Cents) : Int := acq * 130000
 
-/-- Source: DL 194/2009 [corpo] art. 26 n.º 6 (vigor 1900-01-01). Exercise needs notice 18 months in advance. -/
-def art26_noticeOk (notice exercise : Date) : Bool := decide (addMonths notice 18 ≤ exercise)
+/-- Source: DL 194/2009 [corpo] art. 26 n.º 6 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Exercise needs notice 18 months in advance. -/
+def art26NoticeOk (notice exercise : Date) : Bool := decide (notice ≤ mesesAntes exercise 18)
+
+/-- Notice on 31 August 2024 for 28 February 2026: the last day was 28 August 2024. -/
+example : art26NoticeOk ⟨2024, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 theorem art26_spread (acq : Cents) (h : 0 ≤ acq) :
     art26_putPrice acq ≤ acq * 100000 ∧ acq * 100000 ≤ art26_callPrice acq ∧
@@ -428,9 +434,11 @@ def art49_notificationDeadline (signature : Nat) : Nat := signature + 30
 /-- Source: DL 194/2009 [corpo] art. 56 n.º 2 (vigor 1900-01-01). Sequestro may not exceed 120 days. -/
 def art56_sequestroValid (days : Nat) : Bool := decide (days ≤ 120)
 
-/-- Source: DL 194/2009 [corpo] art. 58 n.º 1 (vigor 1900-01-01). The grantor indicates the legal relations it will
-assume up to one year before the end of the concession. -/
-def art58_indicationTimely (indication concessionEnd : Date) : Bool := decide (addMonths indication 12 ≤ concessionEnd)
+/-- Source: DL 194/2009 [corpo] art. 58 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The grantor indicates the legal relations it will assume up to one
+year before the end of the concession. -/
+def art58IndicationTimely (indication concessionEnd : Date) : Bool :=
+  decide (indication ≤ mesesAntes concessionEnd 12)
 
 /-! ## Art. 54 — revision of the concession contract -/
 

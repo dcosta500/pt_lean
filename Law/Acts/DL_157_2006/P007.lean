@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Civil.GeralObrigacoes
 
 /-!
@@ -44,6 +45,8 @@ Unqualified article numbers are those of DL 157/2006 (ctx `corpo`).
   "despesas", so the 5 % is applied to the works only (`compensacao100`); applying it to the interest too gives a
   different amount exactly when interest is non-zero (`art22D_leituras_diferem_iff`).
 * Art. 45 n.º 4 (tentativa "especialmente atenuada") is not computed here (RGCO special attenuation not read).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Art. 22-D n.º 3 says "compensação devida nos termos do n.º 2"; the compensation is defined in n.º 1, but n.º 2
@@ -78,6 +81,7 @@ competences with nothing to decide.
 namespace Law.Acts.DL_157_2006.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 open Law.Civil.GeralObrigacoes (addMonths addYears dmax)
 
 /-! ## Art. 1 — scope -/
@@ -124,16 +128,22 @@ structure PedidoDesocupacao where
   /-- start of effective duration of the contract -/
   inicioContrato : Date
 
-/-- Source: DL 157/2006 [corpo] art. 3 n.º 1 a 3 e 5 (vigor 2015-01-18). The landlord may require the tenant to vacate:
-vacating indispensable, at least three months' notice, period at most 60 days, complete communication with analogous
-rehousing, faculty not used in the previous eight years, contract with at least two years of effective duration. -/
+/-- Source: DL 157/2006 [corpo] art. 3 n.º 1 a 3 e 5 (vigor 2015-01-18); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The landlord may require the tenant to vacate: vacating
+indispensable, at least three months' notice, period at most 60 days, complete communication,
+analogous rehousing, faculty unused for eight years, contract at least two years old. -/
 def pedidoValido (p : PedidoDesocupacao) : Bool :=
-  p.indispensavel && decide (addMonths p.comunicacao 3 ≤ p.dataDesocupacao) && decide (p.diasNecessarios ≤ 60) &&
+  p.indispensavel && decide (p.comunicacao ≤ mesesAntes p.dataDesocupacao 3) &&
+  decide (p.diasNecessarios ≤ 60) &&
   p.conteudoCompleto && p.realojamentoAnalogo &&
   (match p.usoAnterior with
    | none => true
    | some u => decide (addYears u 8 ≤ p.comunicacao)) &&
   decide (addYears p.inicioContrato 2 ≤ p.comunicacao)
+
+/-- Notice on 30 November to vacate on 28 February: the last day was 28 November. -/
+example : pedidoValido
+    ⟨true, ⟨2025, 11, 30⟩, ⟨2026, 2, 28⟩, 30, true, true, none, ⟨2020, 1, 1⟩⟩ = false := by decide
 
 /-- Source: DL 157/2006 [corpo] art. 3 n.º 4 (vigor 2015-01-18). The tenant is entitled to damages when the vacating
 lasts longer than the 60-day maximum. -/
@@ -314,11 +324,17 @@ structure ComunicacaoDenuncia where
   /-- n.º 2 c) copy of the art. 4 n.º 5 b) elements and municipal certificate -/
   copiaEAtestado : Bool
 
-/-- Source: DL 157/2006 [corpo] art. 8 n.ºs 1 e 2 (vigor 2019-02-13). The denúncia is effective only with six months'
-notice, the express ground, and the documents of n.º 2 (c) only for alteration or extension). -/
+/-- Source: DL 157/2006 [corpo] art. 8 n.ºs 1 e 2 (vigor 2019-02-13); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The denúncia is effective only with six months' notice, the
+express ground, and the documents of n.º 2 (c) only for alteration or extension). -/
 def denunciaEficaz (c : ComunicacaoDenuncia) : Bool :=
-  decide (addMonths c.comunicacao 6 ≤ c.dataPretendida) && c.fundamentoExpresso && c.comprovativoControloPrevio &&
+  decide (c.comunicacao ≤ mesesAntes c.dataPretendida 6) && c.fundamentoExpresso &&
+  c.comprovativoControloPrevio &&
   c.termoResponsabilidade && (!c.alteracaoOuAmpliacao || c.copiaEAtestado)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : denunciaEficaz
+    ⟨⟨2025, 8, 31⟩, ⟨2026, 2, 28⟩, true, true, true, false, false⟩ = false := by decide
 
 inductive ControloPrevio | licenca | comunicacaoPrevia
   deriving DecidableEq, Repr

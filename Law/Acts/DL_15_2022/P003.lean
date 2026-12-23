@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 15/2022 (regime of the Sistema Elétrico Nacional): self-consumption metering, insurance, accident reports,
@@ -46,6 +47,8 @@ renunciation, five-year bar), 138 (scope of the supplier of last resort), 139 (C
   alternative regimes; n.º 2 cases apply in both.
 * Art. 140 n.º 5: for the supplier-ceased case the six months run from the notification; for the no-offer case the CUR supplies
   until the absence ends.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `concession_term_conflict_RND`: art. 107 n.º 2 caps the term of the concession for the technical
@@ -67,6 +70,7 @@ art. 140 n.os 1, 3, 7, 10; art. 137 n.os 3, 9; art. 138 n.º 1 cross-reference t
 namespace Law.Acts.DL_15_2022.P003
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Same day-of-month `k` months later, clamped to the end of the month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -735,9 +739,11 @@ def registrationLapses (death dissolution cessation liquidationApproved : Bool) 
 def revocationForCauseAllowed (hearingHeld falseData lostCapacity breachedDuties : Bool) : Bool :=
   hearingHeld && (falseData || lostCapacity || breachedDuties)
 
-/-- Source: DL 15/2022 [decreto] art. 137 n.º 6 (vigor 1900-01-01). Revocation on renunciation: declaration through the single desk at least four months before the intended effect date. -/
+/-- Source: DL 15/2022 [decreto] art. 137 n.º 6 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Revocation on renunciation: declaration through the single desk
+at least four months before the intended effect date. -/
 def renunciationValid (declaration effectDate : Date) (throughSingleDesk : Bool) : Bool :=
-  throughSingleDesk && decide (addMonths declaration 4 ≤ effectDate)
+  throughSingleDesk && decide (declaration ≤ mesesAntes effectDate 4)
 
 /-- Source: DL 15/2022 [decreto] art. 137 n.º 7 (vigor 1900-01-01). The registration is personal and non-transferable except in corporate restructuring. -/
 def registrationTransferable (corporateRestructuring : Bool) : Bool := corporateRestructuring
@@ -756,8 +762,13 @@ theorem renunciation_exact_four_months :
     renunciationValid ⟨2025, 1, 31⟩ ⟨2025, 5, 31⟩ true = true ∧ renunciationValid ⟨2025, 1, 31⟩ ⟨2025, 5, 30⟩ true = false := by
   decide
 
+/-- Counted back, the last day for an effect on 28 February is 28 October, not the 31st; for an
+effect on 30 June it is 28 February, the end of a shorter month. -/
 theorem renunciation_clamped_to_month_end :
-    renunciationValid ⟨2025, 10, 31⟩ ⟨2026, 2, 28⟩ true = true := by decide
+    renunciationValid ⟨2025, 10, 28⟩ ⟨2026, 2, 28⟩ true = true ∧
+    renunciationValid ⟨2025, 10, 31⟩ ⟨2026, 2, 28⟩ true = false ∧
+    renunciationValid ⟨2026, 2, 28⟩ ⟨2026, 6, 30⟩ true = true ∧
+    renunciationValid ⟨2026, 3, 1⟩ ⟨2026, 6, 30⟩ true = false := by decide
 
 theorem other_revocations_do_not_bar (r t : Date) : isInhibited false r t = false := by
   simp [isInhibited]

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto Legislativo Regional n.º 29/2011/A (resíduos, Açores) — batch 004
@@ -58,6 +59,7 @@ natural resolution.)
 namespace Law.Acts.DLR_29_2011_A.P004
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -503,14 +505,18 @@ def CustosAterro.total (c : CustosAterro) : Cents :=
 def tarifasCobremCustos (receitaPrevista : Cents) (c : CustosAterro) (anosPosEncerramento : Nat) (aterroInertes : Bool) : Bool :=
   decide (c.total ≤ receitaPrevista) && decide (anosMinimosPosEncerramento aterroInertes ≤ anosPosEncerramento)
 
-/-- Source: DLR 29/2011/A [decreto] art. 206 n.º 3 (vigor 1900-01-01). The tariff and its grounds are communicated to ERSARA up to one month before it applies. -/
-def comunicacaoTarifarioAtempada (comunicacao aplicacao : Date) : Bool := onTime (addMonths comunicacao 1) aplicacao
+/-- Source: DLR 29/2011/A [decreto] art. 206 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The tariff and its grounds are communicated to ERSARA up to
+one month before it applies. -/
+def comunicacaoTarifarioAtempada (comunicacao aplicacao : Date) : Bool :=
+  onTime comunicacao (mesesAntes aplicacao 1)
 
 theorem inertes_prazo_menor : anosMinimosPosEncerramento true < anosMinimosPosEncerramento false := by decide
 
+/-- For a tariff that applies from 28 February, the last day is 28 January. -/
 theorem tarifario_fronteira :
-    comunicacaoTarifarioAtempada ⟨2025, 1, 31⟩ ⟨2025, 2, 28⟩ = true ∧
-    comunicacaoTarifarioAtempada ⟨2025, 1, 31⟩ ⟨2025, 2, 27⟩ = false ∧
+    comunicacaoTarifarioAtempada ⟨2025, 1, 28⟩ ⟨2025, 2, 28⟩ = true ∧
+    comunicacaoTarifarioAtempada ⟨2025, 1, 31⟩ ⟨2025, 2, 28⟩ = false ∧
     comunicacaoTarifarioAtempada ⟨2025, 3, 1⟩ ⟨2025, 3, 31⟩ = false := by decide
 
 /-! ## Art. 219 — Dever de informação e registos -/

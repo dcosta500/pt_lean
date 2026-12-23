@@ -43,6 +43,8 @@ import Law.Prazos.Counting
   when one was held).
 * 32 n.º 3: unamortized value = investment × (planned − elapsed) / planned (quotas constantes), in cents, truncated.
 * 35 n.º 3: the anexo II criterion for hydroelectric extensions is not in the batch; only the 75-year cap is encoded.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * 21 n.º 5 e): «Se durante o prazo referido na alínea b) forem apresentados pedidos idênticos». Only
@@ -417,10 +419,15 @@ def freeTransferAllowed (eligibleType sameBasin plannedInPlan publicSupplyToOthe
   eligibleType && sameBasin && plannedInPlan && !publicSupplyToOther && requirementsMet &&
   (!isWastewater || sameParameters)
 
-/-- Source: DL 226-A/2007 [decreto] art. 27 n.ºs 3–4 (vigor 1900-01-01). The transferor notifies at least one month
-before the effective date; the authority may exercise preference or object up to 15 days before that date. -/
+/-- Source: DL 226-A/2007 [decreto] art. 27 n.ºs 3–4 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The transferor notifies at least one month before the
+effective date; the authority may exercise preference or object up to 15 days before that date. -/
 def transferNoticeInTime (notified effective : Date) : Bool :=
-  decide ((addMonths notified 1).toDays ≤ effective.toDays)
+  decide (notified.toDays ≤ (mesesAntes effective 1).toDays)
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : transferNoticeInTime ⟨2027, 1, 31⟩ ⟨2027, 2, 28⟩ = false := by decide
+
 def authorityReactionInTime (reaction effective : Nat) : Bool := decide (reaction + 15 ≤ effective)
 
 /-! ## Article 29 -/

@@ -247,9 +247,14 @@ theorem caducity_jan1_almost_31_years :
 
 /-! ## Art. 6-C — objectives proposal -/
 
-/-- Source: DL 171/2001 [decreto] art. 6-C n.º 4 (vigor 2026-02-17). The objectives-and-targets proposal is on time
-if made at least three months before the submission of the five-year tariff project. -/
-def objectivesProposalOnTime (proposal submission : Date) : Bool := decide (addMonths proposal 3 ≤ submission)
+/-- Source: DL 171/2001 [decreto] art. 6-C n.º 4 (vigor 2026-02-17); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The objectives-and-targets proposal is on time if made at least
+three months before the submission of the five-year tariff project. -/
+def objectivesProposalOnTime (proposal submission : Date) : Bool :=
+  decide (proposal ≤ mesesAntes submission 3)
+
+/-- Proposal on 30 November for 28 February: the last day was 28 November. -/
+example : objectivesProposalOnTime ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## Art. 6-D — metering and billing -/
 

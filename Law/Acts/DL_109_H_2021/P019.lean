@@ -50,6 +50,8 @@ communication or 2 months), 24 (services without establishment: 1 month), 31 (in
   under the old regime during a seven-week window.
 * Decree 19 n.º 1: "até ao termo do referido prazo" is read as up to the intended start date.
 * Annex 10 n.º 2 (2 months) literally refers only to the consultations of n.º 1; n.º 4 extends "os números anteriores".
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `art13_art14_conflict`: depends on the reading. By annex 13 n.º 1 the authorisation «caduca se
@@ -70,7 +72,7 @@ Annex 37 n.º 5 c) refers to "alínea g) do n.º 2 do artigo anterior", not read
 namespace Law.Acts.DL_109_H_2021.P019
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Month arithmetic -/
 
@@ -560,9 +562,14 @@ def branchNoticeComplete (n : BranchNotice) : Bool :=
   n.memberState && n.programme && n.organisation && n.agentsInfo &&
     (!n.agentNoBranchInHost || n.agentProgramme) && n.documentsAddress
 
-/-- Source: DL 109-H/2021 [anexo] art. 19 n.º 2 (vigor 1900-01-01), applicable to services by art. 24 n.º 4. Changes
-communicated in writing at least one month before implementation. -/
-def changeNoticeOk (communicated implemented : Date) : Bool := decide (addMonths communicated 1 ≤ implemented)
+/-- Source: DL 109-H/2021 [anexo] art. 19 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Applies to services by art. 24 n.º 4. Changes communicated in
+writing at least one month before implementation. -/
+def changeNoticeOk (communicated implemented : Date) : Bool :=
+  decide (communicated ≤ mesesAntes implemented 1)
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : changeNoticeOk ⟨2027, 1, 31⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-- Source: DL 109-H/2021 [anexo] art. 20 n.º 1-2 (vigor 1900-01-01). CMVM forwards the branch notification within 3
 months, only if it is favourable; `none` otherwise. -/

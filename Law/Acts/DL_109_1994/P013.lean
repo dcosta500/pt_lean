@@ -43,6 +43,8 @@ import Law.Prazos.Counting
 * 36 n.º 6: demarcated areas are removed from the base on which the 50 % is computed.
 * 53 n.º 2: "número de meses que decorra entre a data da assinatura e o final do ano" is read either as whole
   months (a started month does not count) or as started months; `firstGuia_readings_differ` gives the cases.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -411,12 +413,16 @@ def renunciationWindow : RenunciationPoint → Bool
   | .endOfExtensionYear _ => false
   | .duringProduction => true
 
-/-- Source: DL 109/1994 [corpo] art. 63 n.ºs 2–3 (vigor 1900-01-01). Notice to the GPEP: at least 30 days before the
-date in the initial term; at least one year before effect in the production term. -/
+/-- Source: DL 109/1994 [corpo] art. 63 n.ºs 2–3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Notice to the GPEP: at least 30 days before the date in the
+initial term; at least one year before effect in the production term. -/
 def renunciationNoticeOK (p : RenunciationPoint) (notice effective : Date) : Bool :=
   match p with
-  | .duringProduction => decide ((addMonths notice 12).toDays ≤ effective.toDays)
+  | .duringProduction => decide (notice.toDays ≤ (mesesAntes effective 12).toDays)
   | _ => decide (notice.toDays + 30 ≤ effective.toDays)
+
+/-- Notice on 29 February 2028 for 28 February 2029: the last day was 28 February 2028. -/
+example : renunciationNoticeOK .duringProduction ⟨2028, 2, 29⟩ ⟨2029, 2, 28⟩ = false := by decide
 
 /-- Source: DL 109/1994 [corpo] art. 63 n.ºs 4–6 (vigor 1900-01-01). A renunciation is lawful in a window with due
 notice and, if partial, respecting the delimitation criteria of art. 36 n.ºs 3–4; a total one extinguishes the

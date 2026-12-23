@@ -52,6 +52,8 @@ eight weeks, 10 working days), 75 (time of receipt of a payment order).
   that order; if both are agreed n.º 6 wins (it is the last word of the article) — a reading.
 * Art. 75: an agreed date (n.º 4) replaces the moment of actual receipt; both are moved to the next business day of
   the payer's provider when not a business day (n.ºs 2 and 5) and the cut-off (n.º 3) moves a receipt to the next one.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. (The apparent clash between art. 33-D n.º 2 "pelo menos 2 %" and n.º 4 and the clash between art. 72 n.º 2 and
@@ -67,6 +69,7 @@ choice of method and of measures), 33-B n.ºs 2–3, 33-E n.ºs 1, 2, 7, 8, 33-G
 namespace Law.Acts.DL_242_2012.P001
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -466,9 +469,14 @@ def arts71_72_applyToEMoney (providerCanBlock : Bool) (storedNeverAbove150 : Boo
 
 /-! ## Art. 55 -/
 
-/-- Source: DL 242/2012 [anexo] art. 55 n.º 1 (vigor 1900-01-01). A change of the framework contract must be proposed at
-the latest two months before the proposed date of application. -/
-def changeProposedInTime (proposal application : Date) : Bool := decide (addMonths proposal 2 ≤ application)
+/-- Source: DL 242/2012 [anexo] art. 55 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. A change of the framework contract must be proposed at the latest
+two months before the proposed date of application. -/
+def changeProposedInTime (proposal application : Date) : Bool :=
+  decide (proposal ≤ mesesAntes application 2)
+
+/-- Proposal on 31 December for 28 February: the last day was 28 December. -/
+example : changeProposedInTime ⟨2025, 12, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 242/2012 [anexo] art. 55 n.º 2 (vigor 1900-01-01). If agreed under art. 53 f) i), the user is deemed to
 accept the change unless it notified refusal before the proposed date. -/

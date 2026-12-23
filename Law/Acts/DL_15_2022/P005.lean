@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 15/2022 (regime jurídico do SEN) — certificação, separação do ORD, monitorização, disposições transitórias
@@ -31,6 +32,8 @@ Statutory text: `data/dre.sqlite3`, act `DL 15/2022 [decreto]`.
   `conversion_can_exceed_1MW` (art. 277.º n.º 5 caps each unit, not the converted total).
 * Art. 289.º n.º 1 lists "MT, BTE e BTN" but gives dates only for BTE and BTN; the MT end date is a
   parameter (`mtEnd`), not invented.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## FINDINGS
 * `commission_deadline_can_precede_draft` (art. 229.º n.ºs 4, 6, 7): depends on the reading of the
@@ -52,6 +55,7 @@ coordination mechanisms) are only partly modelled; art. 291.º is triaged.
 namespace Law.Acts.DL_15_2022.P005
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -514,9 +518,13 @@ def equivalentRegimeOption (l : Level) (d : Date) : Bool :=
 the CUR and keep the network-access discount. -/
 def vulnerableMayUseCUR (vulnerable : Bool) : Bool := vulnerable
 
-/-- Source: DL 15/2022 [decreto] art. 289 n.º 7 (vigor 2025-04-24). Each CUR notifies its clients at least six
-months before the end date. -/
-def noticeInTime (sent endDate : Date) : Bool := decide (addMonths sent 6 ≤ endDate)
+/-- Source: DL 15/2022 [decreto] art. 289 n.º 7 (vigor 2025-04-24); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Each CUR notifies its clients at least six months before the
+end date. -/
+def noticeInTime (sent endDate : Date) : Bool := decide (sent ≤ mesesAntes endDate 6)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : noticeInTime ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 theorem forced_free_mono (mtEnd : Option Date) (l : Level) (d d' : Date) (h : d ≤ d')
     (hf : newContractMustBeFree mtEnd l d = true) : newContractMustBeFree mtEnd l d' = true := by
@@ -586,9 +594,10 @@ def caeDifferential (renCosts dismantlingCosts energyRevenue gasAuctionRevenue :
     (exploitationContinues : Bool) : Int :=
   (renCosts + (if exploitationContinues then 0 else dismantlingCosts)) - (energyRevenue + gasAuctionRevenue)
 
-/-- Source: DL 15/2022 [decreto] art. 300 n.º 4 (vigor 1900-01-01). The RNT concessionaire's technical assessment
-must be done at least six months before the last CAE plant lapses. -/
-def assessmentInTime (assessment lapse : Date) : Bool := decide (addMonths assessment 6 ≤ lapse)
+/-- Source: DL 15/2022 [decreto] art. 300 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The RNT concessionaire's technical assessment must be done at
+least six months before the last CAE plant lapses. -/
+def assessmentInTime (assessment lapse : Date) : Bool := decide (assessment ≤ mesesAntes lapse 6)
 
 /-- Source: DL 15/2022 [decreto] art. 300 n.º 1 (vigor 1900-01-01). CAE plants keep operating under their contract
 until its end. -/
