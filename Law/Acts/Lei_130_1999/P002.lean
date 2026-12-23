@@ -1,12 +1,13 @@
 import Law.Common
 
 /-!
-# Lei 130/1999 (Estatuto Político-Administrativo da Região Autónoma dos Açores) — batch 002
+# Lei 130/1999 (Estatuto Político-Administrativo da Região Autónoma da Madeira) — batch 002
 
-Articles formalized: 114 (long-term loans), 138 (regional adaptation of the tax system), 147 (dissolution),
+## Articles formalized
+114 (long-term loans), 138 (regional adaptation of the tax system), 147 (dissolution),
 151 (Banco de Portugal current account).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Art. 114: "prazo superior a um ano" is read as maturity strictly after the first anniversary of the contracting
   date. For a 29 February contracting date the anniversary does not exist; we compare date keys, so 1 March of the
   next year counts as "after" and 28 February does not.
@@ -17,13 +18,17 @@ Modelling choices and readings:
 * Art. 138 n.º 1, 3, 4 are modelled only as a classification of which regional measure the Assembly may adopt itself
   and which it only authorises the Government to grant (n.º 3); conditions "nos termos da lei"/"temporários e
   condicionados" are inputs.
-* Art. 147 n.º 1: "actos graves contrários à Constituição" is a Boolean input (judgment). n.º 2: the 60 days are
-  counted as calendar days from the dissolution date (the text does not say what starts them beyond "dissolução").
+* Art. 147 n.º 1: "actos graves contrários à Constituição" is a Boolean input (judgment). n.º 2: the
+  60 days are counted as calendar days from the dissolution date (the text does not say what starts
+  them beyond "dissolução"), and elections held before it are not those of this number.
 * Art. 151: "receitas correntes cobradas no penúltimo ano" is the revenue of year − 2, supplied as a function of year.
   "dificuldades de tesouraria" is a Boolean input. Rounding is not specified, so the cap is compared exactly.
 
-Findings: none.
-Left out: the "termos e prazos decorrentes do Tratado da União Europeia" (art. 151) are not in the text.
+## Findings
+None.
+
+## Left out
+The "termos e prazos decorrentes do Tratado da União Europeia" (art. 151) are not in the text.
 -/
 
 namespace Law.Acts.Lei_130_1999.P002
@@ -110,9 +115,11 @@ theorem no_increase (n r : Rate) (h : rateReductionAllowed n r) : r ≤ n := h.2
 def dissolutionValid (byPresident graveActsAgainstConstitution heardAR heardCouncilOfState : Bool) : Prop :=
   byPresident = true ∧ graveActsAgainstConstitution = true ∧ heardAR = true ∧ heardCouncilOfState = true
 
-/-- Source: Lei 130/1999 [anexo] art. 147 n.º 2 (vigor 1900-01-01). After dissolution of the Assembleia Legislativa Regional, elections within 60 days, for a new legislature. -/
+/-- Source: Lei 130/1999 [anexo] art. 147 n.º 2 (vigor 1900-01-01). After dissolution of the
+Assembleia Legislativa Regional, elections within 60 days, for a new legislature. -/
 def electionValid (dissolution election : Date) (newLegislature : Bool) : Prop :=
-  election.toDays ≤ (dissolution.addDays 60).toDays ∧ newLegislature = true
+  dissolution.toDays ≤ election.toDays ∧
+    election.toDays ≤ (dissolution.addDays 60).toDays ∧ newLegislature = true
 
 /-- Source: Lei 130/1999 [anexo] art. 147 n.º 2 (vigor 1900-01-01). Latest admissible election date: dissolution plus 60 days. -/
 def latestElection (dissolution : Date) : Date := dissolution.addDays 60
