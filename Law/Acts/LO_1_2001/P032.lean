@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # LO 1/2001 (eleições dos titulares dos órgãos das autarquias locais), arts. 58 to 91 (selection)
@@ -12,8 +13,24 @@ import Law.Common
 * arts. 87, 89 (delegates: deadline, immunity), art. 91 (ballot symbol areas).
 
 ## Modelling choices and readings
-* Deadlines "até ao N.º dia anterior ao da eleição" are on time when the act date is at least N days before the election
-  (`daysBefore`). "Até três dias antes" is read the same way. Periods in hours are plain hour counts.
+* Deadlines "até ao N.º dia anterior ao da eleição" are on time when the act date is at least N days
+  before the election (`daysBefore`). "Até três dias antes" is read the same way. They are counted
+  back from the election or the campaign, so that at least N days are left, and do not move.
+* Periods are counted by art. 229: «Os prazos previstos na presente lei são contínuos» (n.º 1), and
+  where public services take part the end «considera-se referido ao termo do horário normal dos
+  competentes serviços» (n.º 2). They run on Saturdays, Sundays and holidays. The day of the event
+  is out (read from art. 279 b) of the Código Civil, since the act does not say so).
+* A period of 24 hours ends on the day after the event, when the service closes: 24 hours later is
+  always on the next day, and n.º 2 refers the end to the closing.
+* The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
+  open. This is a reading: art. 229 is silent, and art. 231 applies to acts in court the Código de
+  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The alternative is that
+  nothing moves, which is `termoPrazo` with a court open every day.
+* Acts of the câmara and the juntas de freguesia are not in court, so their periods do not move: the
+  draw within 24 hours (art. 77 n.º 2) and the edital within two days (art. 78 n.º 1). The 20 days
+  of art. 66 n.º 1 are how long a right lasts, and do not move either.
+* The periods are those of the general elections. In by-elections art. 228 shortens them by 25 %
+  (batch 036).
 * Facts of judgment (art. 67 n.º 2 "sensivelmente superior", art. 59 n.º 1 expressions, gravity of fault) are Bool inputs
   or are left to the authority; only the bounds the text fixes are decided.
 * Art. 62 n.º 2: "entre 250 e 1000" is read inclusively at both ends, so that the bands overlap at
@@ -37,6 +54,31 @@ import Law.Common
 namespace Law.Acts.LO_1_2001.P032
 
 open Law
+open Law.Prazos (roll pt)
+
+/-! ## Counting of periods (arts. 229 and 231) -/
+
+/-- The court competent for the act: `aberto` says on which days (day numbers, `Date.toDays`) it is
+open to the public, `fecho` is the minute at which it normally closes. -/
+structure Tribunal where
+  aberto : Nat → Bool
+  fecho : Nat
+
+/-- The moment of an act: its day number and the minute of that day. -/
+structure Momento where
+  dia : Nat
+  minuto : Nat
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1, art. 231; Lei 41/2013 [anexo] art. 138 n.º 2 (vigor
+1900-01-01). Last day of a period of `dias` consecutive days for an act in court, moved to the next
+day on which the court is open if it is closed on the last one. -/
+def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court is in
+time before the last day or, on it, until the court closes. -/
+def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
+  decide (ato.dia < termoPrazo T evento dias) ||
+    (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho))
 
 /-- Whole days from act date `d` to reference date `e` (positive when `d` is before `e`). -/
 def daysBefore (d e : Date) : Int := (e.toDays : Int) - (d.toDays : Int)
@@ -99,11 +141,23 @@ theorem no_suspension_without_days (d : Nat) : suspensionLengthValid d 0 = false
 /-- Source: LO 1/2001 [anexo] art. 60 n.º 1 (vigor 2017-05-03). Only the Ministério Público requests suspension (own initiative or at a candidature's request). -/
 def mayRequestSuspension (isMinisterioPublico : Bool) : Bool := isMinisterioPublico
 
-/-- Source: LO 1/2001 [anexo] art. 60 n.º 2 (vigor 2017-05-03). Contest within 24 hours of notification. -/
-def contestOnTime (hoursSinceNotification : Nat) : Bool := hoursSinceNotification ≤ 24
+/-- Source: LO 1/2001 [anexo] art. 60 n.º 2 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231.
+Contest within 24 hours of notification. -/
+def contestOnTime (T : Tribunal) (notificacao : Nat) (contestacao : Momento) : Bool :=
+  atoNoPrazo T notificacao 1 contestacao
 
-/-- Source: LO 1/2001 [anexo] art. 60 n.º 4 (vigor 2017-05-03). Decision within 24 hours, no appeal. -/
-def suspensionDecisionOnTime (hours : Nat) : Bool := hours ≤ 24
+/-- Notified on Friday 3 October 2025, during the campaign: with the court closed at the weekend the
+24 hours end on Monday; if it opens on Saturday, they end on Saturday. -/
+theorem contestacao_exemplo :
+    termoPrazo ⟨pt.opn, 1080⟩ (⟨2025, 10, 3⟩ : Date).toDays 1 = (⟨2025, 10, 6⟩ : Date).toDays ∧
+      termoPrazo ⟨fun _ => true, 1080⟩ (⟨2025, 10, 3⟩ : Date).toDays 1 =
+        (⟨2025, 10, 4⟩ : Date).toDays := by
+  decide +kernel
+
+/-- Source: LO 1/2001 [anexo] art. 60 n.º 4 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231.
+Decision within 24 hours. The text does not say from when: `inicio` is an input. -/
+def suspensionDecisionOnTime (T : Tribunal) (inicio : Nat) (decisao : Momento) : Bool :=
+  atoNoPrazo T inicio 1 decisao
 
 /-- Source: LO 1/2001 [anexo] art. 60 n.º 4 (vigor 2017-05-03). The decision admits no appeal. -/
 def suspensionDecisionAppealable : Bool := false
@@ -202,15 +256,23 @@ def locationsCommunicatedOnTime (d election : Date) : Bool := doneAtLeastBefore 
 /-- Source: LO 1/2001 [anexo] art. 70 n.º 2 (vigor 2017-05-03). Parishes post edicts at least 28 days before the election. -/
 def locationEdictOnTime (d election : Date) : Bool := doneAtLeastBefore 28 d election
 
-/-- Source: LO 1/2001 [anexo] art. 70 n.º 4 (vigor 2017-05-03). Appeal within two days of edict posting, by the parish president or by (at least) 10 electors of that assembly. -/
-def locationAppealValid (daysAfterEdict : Nat) (isParishPresident : Bool) (electorsOfAssembly : Nat) : Bool :=
-  daysAfterEdict ≤ 2 && (isParishPresident || electorsOfAssembly ≥ 10)
+/-- Source: LO 1/2001 [anexo] art. 70 n.º 4 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. Appeal
+within two days of the posting of the edital (`afixacao`), by the parish president or by (at least)
+10 electors of that assembly. -/
+def locationAppealValid (T : Tribunal) (afixacao : Nat) (recurso : Momento)
+    (isParishPresident : Bool) (electorsOfAssembly : Nat) : Bool :=
+  atoNoPrazo T afixacao 2 recurso && (isParishPresident || electorsOfAssembly ≥ 10)
 
-/-- Source: LO 1/2001 [anexo] art. 70 n.º 4 (vigor 2017-05-03). The judge decides within the same two days. -/
-def locationAppealDecisionOnTime (days : Nat) : Bool := days ≤ 2
+/-- Source: LO 1/2001 [anexo] art. 70 n.º 4 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. The
+judge decides «em igual prazo»: two days, counted from the appeal. -/
+def locationAppealDecisionOnTime (T : Tribunal) (recurso : Nat) (decisao : Momento) : Bool :=
+  atoNoPrazo T recurso 2 decisao
 
-/-- Source: LO 1/2001 [anexo] art. 70 n.º 5 (vigor 2017-05-03). Further appeal to the Constitutional Court within one day, decided in plenary within one day. -/
-def tcAppealOnTime (daysToFile daysToDecide : Nat) : Bool := daysToFile ≤ 1 && daysToDecide ≤ 1
+/-- Source: LO 1/2001 [anexo] art. 70 n.º 5 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231.
+Further appeal to the Tribunal Constitucional within one day of the judge's decision (`decisao`),
+decided in plenary within one day of the appeal. -/
+def tcAppealOnTime (T : Tribunal) (decisao : Nat) (recurso acordao : Momento) : Bool :=
+  atoNoPrazo T decisao 1 recurso && atoNoPrazo T recurso.dia 1 acordao
 
 /-! ## Art. 71 -/
 
@@ -248,8 +310,12 @@ def proposalsOnTime (d election : Date) : Bool := doneAtLeastBefore 19 d electio
 /-- Source: LO 1/2001 [anexo] art. 77 n.º 2 (vigor 2021-06-05). Each representative proposes two electors per vacant seat. -/
 def proposalsRequired (vacancies : Nat) : Nat := 2 * vacancies
 
-/-- Source: LO 1/2001 [anexo] art. 77 n.º 2 (vigor 2021-06-05). Draw within 24 hours. -/
-def drawOnTime (hours : Nat) : Bool := hours ≤ 24
+/-- Source: LO 1/2001 [anexo] art. 77 n.º 2 (vigor 2021-06-05), art. 229 n.ºs 1, 2. Draw at the
+câmara within 24 hours, counted from the proposals: until the câmara closes (`fecho`) on the next
+day. -/
+def drawOnTime (fecho propostas : Nat) (sorteio : Momento) : Bool :=
+  decide (sorteio.dia ≤ propostas) ||
+    (decide (sorteio.dia = propostas + 1) && decide (sorteio.minuto ≤ fecho))
 
 /-- Source: LO 1/2001 [anexo] art. 77 n.º 3 and 4 (vigor 2021-06-05). Vacancies: no proposals leads to the pool of electoral agents; still vacant leads to a draw among electors. -/
 inductive VacancyFill where
@@ -269,11 +335,20 @@ theorem art77_window_before_proposals (d e : Date) (h : selectionMeetingOnTime d
 
 /-! ## Art. 78 -/
 
-/-- Source: LO 1/2001 [anexo] art. 78 n.º 1 (vigor 2021-06-05). Edict and notification within two days; complaint in the same period. -/
-def complaintOnTime (daysAfterDesignation : Nat) : Bool := daysAfterDesignation ≤ 2
+/-- Source: LO 1/2001 [anexo] art. 78 n.º 1 (vigor 2021-06-05), art. 229 n.º 1. The names of the
+members are posted by edital within two consecutive days of the designation. -/
+def boardEdictOnTime (designacao afixacao : Nat) : Bool := decide (afixacao ≤ designacao + 2)
 
-/-- Source: LO 1/2001 [anexo] art. 78 n.º 2 (vigor 2021-06-05). Judge decides within one day. -/
-def complaintDecisionOnTime (days : Nat) : Bool := days ≤ 1
+/-- Source: LO 1/2001 [anexo] art. 78 n.º 1 (vigor 2021-06-05), art. 229 n.ºs 1, 2, art. 231. Any
+elector may complain to the judge «no mesmo prazo»: two days, counted from the posting of the
+edital. -/
+def complaintOnTime (T : Tribunal) (afixacao : Nat) (reclamacao : Momento) : Bool :=
+  atoNoPrazo T afixacao 2 reclamacao
+
+/-- Source: LO 1/2001 [anexo] art. 78 n.º 2 (vigor 2021-06-05), art. 229 n.ºs 1, 2, art. 231. Judge
+decides within one day of the complaint. -/
+def complaintDecisionOnTime (T : Tribunal) (reclamacao : Nat) (decisao : Momento) : Bool :=
+  atoNoPrazo T reclamacao 1 decisao
 
 /-! ## Art. 79 -/
 

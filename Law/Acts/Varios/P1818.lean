@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1818: Lei 24/96, Lei 5/2007, DLR 13/2016/A, DL 80/2023, DR 10/2015, Lei 112/2017, Lei 7-A/2025,
@@ -30,9 +31,18 @@ DLR 7/2008/A
   except financial-sector holders), art. 17 (information notice within 60 days of election/appointment).
 
 ## Modelling choices and readings
-* Day periods use `Date.addDays` (trigger day + n). Working days (Lei 112/2017 art. 10 n.º 5) skip Saturdays,
-  Sundays and a `holiday` predicate given as input (no holiday calendar in the statute). Year periods keep day and
-  month (`addYears`); the statutes do not say how 29 February rolls.
+* Lei 7-A/2025 art. 5: art. 116 of Lei 2/2008, which it republishes in annex II, says that «Salvo
+  disposição em contrário no regulamento interno, à contagem dos prazos referidos nesta lei
+  aplica-se o disposto no Código do Procedimento Administrativo». Art. 5 belongs to Lei 7-A/2025
+  itself, which has no rule. Its 60 days are read by CPA art. 87 too, since the act is of the CEJ,
+  before its own Conselho Geral, on the internal regulation of Lei 2/2008: the day of entry into
+  force is out, Saturdays, Sundays and holidays do not count, and an end on a day when the service
+  is closed moves to the next working day (`cpaEnd`). The alternative is 60 consecutive days, by
+  art. 279 of the Código Civil.
+* The day periods of the other acts use `Date.addDays` (trigger day + n). Working days (Lei 112/2017
+  art. 10 n.º 5) skip Saturdays, Sundays and a `holiday` predicate given as input (no holiday
+  calendar in the statute). Year periods keep day and month (`addYears`); the statutes do not say
+  how 29 February rolls.
 * Entry-into-force dates, procedure-closing dates and election dates are parameters (not in the batch).
 * Judgment facts («necessidades permanentes», «vínculo jurídico adequado», «motivo não imputável ao Estado»,
   «interfira de forma significativa» with fisheries) are `Bool` inputs.
@@ -80,6 +90,7 @@ list of items a)-g).
 namespace Law.Acts.Varios.P1818
 
 open Law
+open Law.Prazos (Cal pt cpaEnd)
 
 /-- Same day and month `k` years later (no normalisation of 29 February). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -430,9 +441,18 @@ theorem supplement_preserves_pay (f n : Int) : n + supplement f n true = max f n
 
 /-! ## Lei 7-A/2025 -/
 
-/-- Source: Lei 7-A/2025 [decreto] art. 5 (vigor 1900-01-01). Changes to the internal regulation are presented to
-the Conselho Geral within 60 days of the entry into force. -/
-def regulationChangeDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 60
+/-- Source: Lei 7-A/2025 [decreto] art. 5; DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01).
+Last day (day number) to present the changes to the internal regulation to the Conselho Geral: 60
+days of the CPA from the entry into force. -/
+def regulationChangeDeadline (C : Cal) (entryIntoForce : Date) : Nat :=
+  cpaEnd C false entryIntoForce.toDays 60
+
+/-- In force on 31 January 2025, the day after publication (art. 8): the 60 days end on 29 April.
+Counted as consecutive days they would end on 1 April. -/
+theorem alteracoes_ate_29_abril :
+    regulationChangeDeadline pt ⟨2025, 1, 31⟩ = (⟨2025, 4, 29⟩ : Date).toDays ∧
+      Date.addDays ⟨2025, 1, 31⟩ 60 = ⟨2025, 4, 1⟩ := by
+  decide +kernel
 
 /-- Source: Lei 7-A/2025 [decreto] art. 5 (vigor 1900-01-01). The rights under art. 11 n.º 8 and art. 31 n.º 16 of
 Lei 2/2008 depend on the presentation of those changes. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 22/2023 — medically assisted death: clinical procedure, objection, CVA, entry into force (batch 007)
@@ -18,19 +19,31 @@ objecting health professionals, 5-year mandate renewable once, designation withi
 ## Modelling choices and readings
 * The art. 3 requirements and the designee of art. 11 n.º 2 are outside this batch: they are Bool inputs
   (`meetsArt3`, `signedByPatientOrDesignee`). Every medical opinion, doubt and reiteration is a Bool input.
-* Working days: Monday–Friday minus a holiday predicate (input); counting starts the day after the trigger.
-  The search for the next working day uses a fuel of 31 days (no real holiday run is that long).
+* Periods are counted by art. 32: «Os prazos previstos na presente lei contam-se nos termos do
+  disposto no artigo 87.º do Código do Procedimento Administrativo». The day of the event is out
+  (b), Saturdays, Sundays and holidays do not count (c), and an end on a day of tolerância de ponto
+  moves to the next working day (f, g). `Law.Prazos.cpaEnd` counts so, on a calendar `C` (input),
+  and gives a day number (`Date.toDays`).
+* That holds for the periods in «dias úteis» and also for the 90 days of art. 31, which are fewer
+  than six months (c, d). The alternative for art. 31 is 90 consecutive days, since art. 32 is not
+  in force while they run (art. 34).
+* The 24 hours of art. 21 n.º 2 are one day (87 e) counted in the same way. Their end does not move
+  under f): the refusal is told to the patient, not to a service.
+* The two months of art. 4 n.º 5 are a minimum wait, not a period for an act: they end on the
+  corresponding date (art. 279 c) of the Código Civil, since art. 87 speaks only of days and hours)
+  and do not move.
+* The 30 days of art. 34 are vacatio legis, not a period for an act: consecutive days, with no move.
+  The five years of art. 25 n.º 3 are how long a mandate lasts.
 * Art. 6 n.º 2 and 7 n.º 3 do not state the trigger of their 15-day periods; the consultation date is an input.
   In `stageChainEnd` each stage is assumed to start on the day the previous one ends (fastest handover).
-* Art. 4 n.º 5 "dois meses a contar da data do pedido": the period ends on the same day number two months later,
-  clamped to the month's last day (`addMonths`); execution is allowed from that day on. This is our counting
-  choice, not a statement about any other act.
+* Art. 4 n.º 5: the death may not take place «sem que decorra um período de dois meses a contar da
+  data do pedido». The period runs to the end of the same day number two months later (or of the
+  month's last day), so the death may take place from the day after (`earliestExecution`).
 * Non-reiteration of the will after an opinion is modelled as a stop (`notReiterated`); its consequences
   (revocation) are regulated outside this batch.
 * Art. 17 n.º 3: elements a)–c) always; d)–e) only when the death occurred; f) only on closure without death
   (reading, since d)/e) cannot exist and f) has no object otherwise).
-* Art. 31 / 34: "90 dias após a publicação", "30 dias após a publicação" counted with `Date.addDays`.
-  Publication date of the law 2023-05-25 (DR n.º 101/2023 header shown by `show`).
+* Publication date of the law 2023-05-25 (DR n.º 101/2023 header shown by `show`).
 
 ## Theorems
 * `ready_requires_all` / `ready_with_doubt_needs_psychiatry`: the cascade cannot end in execution unless every
@@ -38,7 +51,7 @@ objecting health professionals, 5-year mandate renewable once, designation withi
 * `pending_case_blocks`: a pending *maior acompanhado* case blocks the procedure in any phase.
 * `floor_binds_without_psychiatry` / `floor_not_binding_with_psychiatry`: with stages run to their maxima
   (40 working days without psychiatry, 55 with), the two-month floor of art. 4 n.º 5 is the binding constraint
-  only in the former case (concrete calendar example without holidays).
+  only in the former case (a request of 5 January 2026, with the national holidays).
 * `max_tenure_ten_years`, `objector_doctor_excluded`, `entry_if_regulation_on_time`.
 
 ## Notes (not findings)
@@ -58,32 +71,7 @@ objecting health professionals, 5-year mandate renewable once, designation withi
 namespace Law.Acts.Lei_22_2023.P007
 
 open Law
-
-/-! ## Working days and months -/
-
-/-- Working day: Monday–Friday and not a holiday (holiday predicate is an input). -/
-def isWorkingDay (hol : Date → Bool) (d : Date) : Bool := d.weekday < 5 && !hol d
-
-/-- The next working day strictly after `d` (fuel bounds the search). -/
-def nextWorkingDay (hol : Date → Bool) (d : Date) : Nat → Date
-  | 0 => d.addDays 1
-  | f + 1 =>
-    let n := d.addDays 1
-    if isWorkingDay hol n then n else nextWorkingDay hol n f
-
-/-- The `k`-th working day after `d` (end of a period of `k` "dias úteis"). -/
-def addWorkingDays (hol : Date → Bool) (d : Date) : Nat → Date
-  | 0 => d
-  | k + 1 => addWorkingDays hol (nextWorkingDay hol d 31) k
-
-/-- Same day number `k` months later, clamped to the end of the month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  let y := t.y + m0 / 12
-  let m := m0 % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-def noHolidays : Date → Bool := fun _ => false
+open Law.Prazos (Cal pt addC cpaEnd addMonths)
 
 /-! ## Periods (in working days unless stated) -/
 
@@ -109,19 +97,22 @@ def requestAdmissible (meetsArt3 writtenDated signedByPatientOrDesignee addresse
     maiorAcompanhadoPending : Bool) : Bool :=
   meetsArt3 && writtenDated && signedByPatientOrDesignee && addressedToOrientador && !maiorAcompanhadoPending
 
-/-- Source: Lei 22/2023 [corpo] art. 4 n.º 5 (vigor 1900-01-01). Earliest date on which the death may take place. -/
-def earliestExecution (requestDate : Date) : Date := addMonths requestDate minimumMonths
+/-- Source: Lei 22/2023 [corpo] art. 4 n.º 5; DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01).
+Earliest date on which the death may take place: the day after the two months end. -/
+def earliestExecution (requestDate : Date) : Date :=
+  (addMonths requestDate minimumMonths).addDays 1
 
 /-- Source: Lei 22/2023 [corpo] art. 4 n.º 5 (vigor 1900-01-01). The floor is met on `d` iff the two months have run. -/
 def floorMet (requestDate d : Date) : Bool := decide (earliestExecution requestDate ≤ d)
 
-/-- Source: Lei 22/2023 [corpo] art. 4 n.º 8 (vigor 1900-01-01). n.º 8–9: the consultation, scheduled by the orientador, must take
-place within 10 working days of the start, unless the patient expressly rejected the follow-up. -/
-def psychConsultCompliant (hol : Date → Bool) (start : Date) (expresslyRejected : Bool)
+/-- Source: Lei 22/2023 [corpo] art. 4 n.º 8, n.º 9, art. 32 (vigor 1900-01-01). The consultation,
+scheduled by the orientador, must take place within 10 working days of the start, unless the patient
+expressly rejected the follow-up. -/
+def psychConsultCompliant (C : Cal) (start : Date) (expresslyRejected : Bool)
     (consult : Option Date) : Bool :=
   expresslyRejected ||
     match consult with
-    | some c => decide (c ≤ addWorkingDays hol start psychConsultDays)
+    | some c => decide (c.toDays ≤ cpaEnd C false start.toDays psychConsultDays)
     | none => false
 
 /-! ## Arts. 4–8 — the opinion cascade -/
@@ -207,36 +198,41 @@ theorem pending_case_blocks (c : Case) (ha : c.admissible = true) (hp : c.pendin
     (r d : Date) : executionAllowed c r d = false := by
   simp [executionAllowed, outcome, ha, hp]
 
-/-- End of the stage chain with each opinion delivered on its last day (art. 5, 6, [7], 8). -/
-def stageChainEnd (hol : Date → Bool) (opening : Date) (withPsychiatry : Bool) : Date :=
-  let afterOrientador := addWorkingDays hol opening orientadorDays
-  let afterSpecialist := addWorkingDays hol afterOrientador specialistDays
-  let afterPsych := if withPsychiatry then addWorkingDays hol afterSpecialist psychiatristDays
-                    else afterSpecialist
-  addWorkingDays hol afterPsych cvaOpinionDays
+/-- Source: Lei 22/2023 [corpo] art. 5 n.º 1, art. 6 n.º 2, art. 7 n.º 3, art. 8 n.º 1, art. 32
+(vigor 1900-01-01). Last day (day number) of the chain of opinions, each delivered on its last
+day. -/
+def stageChainEnd (C : Cal) (opening : Date) (withPsychiatry : Bool) : Nat :=
+  let afterOrientador := cpaEnd C false opening.toDays orientadorDays
+  let afterSpecialist := cpaEnd C false afterOrientador specialistDays
+  let afterPsych :=
+    if withPsychiatry then cpaEnd C false afterSpecialist psychiatristDays else afterSpecialist
+  cpaEnd C false afterPsych cvaOpinionDays
 
-/-- Request on Monday 2024-01-01, no holidays, all stages at their maxima (40 working days): the CVA opinion
-is due 2024-02-26, before the floor 2024-03-01 — the two-month floor is what binds. -/
+/-- Request on Monday 5 January 2026, all stages at their maxima (40 working days): the CVA opinion
+is due on Monday 2 March, before the first day allowed by the floor, 6 March: the floor is what
+binds. -/
 theorem floor_binds_without_psychiatry :
-    stageChainEnd noHolidays ⟨2024, 1, 1⟩ false = ⟨2024, 2, 26⟩ ∧
-      earliestExecution ⟨2024, 1, 1⟩ = ⟨2024, 3, 1⟩ ∧
-      stageChainEnd noHolidays ⟨2024, 1, 1⟩ false < earliestExecution ⟨2024, 1, 1⟩ := by
+    stageChainEnd pt ⟨2026, 1, 5⟩ false = (⟨2026, 3, 2⟩ : Date).toDays ∧
+      earliestExecution ⟨2026, 1, 5⟩ = ⟨2026, 3, 6⟩ ∧
+      stageChainEnd pt ⟨2026, 1, 5⟩ false < (earliestExecution ⟨2026, 1, 5⟩).toDays := by
   decide +kernel
 
-/-- Same with a psychiatric opinion (55 working days): the chain ends 2024-03-18, after the floor. -/
+/-- Same with a psychiatric opinion (55 working days): the chain ends on 23 March, after the
+floor. -/
 theorem floor_not_binding_with_psychiatry :
-    stageChainEnd noHolidays ⟨2024, 1, 1⟩ true = ⟨2024, 3, 18⟩ ∧
-      earliestExecution ⟨2024, 1, 1⟩ < stageChainEnd noHolidays ⟨2024, 1, 1⟩ true := by
+    stageChainEnd pt ⟨2026, 1, 5⟩ true = (⟨2026, 3, 23⟩ : Date).toDays ∧
+      (earliestExecution ⟨2026, 1, 5⟩).toDays < stageChainEnd pt ⟨2026, 1, 5⟩ true := by
   decide +kernel
 
 /-! ## Art. 17 — final report -/
 
-/-- Source: Lei 22/2023 [corpo] art. 17 n.º 1 (vigor 1900-01-01). Report to CVA and IGAS within 15 working days after the death;
-n.º 2 keeps the obligation on closure without death but states no period (`none`). -/
-def reportDeadline (hol : Date → Bool) (deathDate : Option Date) : Option Date :=
-  deathDate.map (fun d => addWorkingDays hol d 15)
+/-- Source: Lei 22/2023 [corpo] art. 17 n.º 1, n.º 2, art. 32 (vigor 1900-01-01). Report to CVA and
+IGAS within 15 working days after the death; n.º 2 keeps the obligation on closure without death but
+states no period (`none`). -/
+def reportDeadline (C : Cal) (deathDate : Option Date) : Option Nat :=
+  deathDate.map (fun d => cpaEnd C false d.toDays 15)
 
-theorem report_deadline_none (hol : Date → Bool) : reportDeadline hol none = none := rfl
+theorem report_deadline_none (C : Cal) : reportDeadline C none = none := rfl
 
 structure ReportElements where
   identification : Bool   -- a)
@@ -254,8 +250,17 @@ def reportComplete (deathOccurred : Bool) (r : ReportElements) : Bool :=
 
 /-! ## Art. 21 — conscientious objection -/
 
-/-- Source: Lei 22/2023 [corpo] art. 21 n.º 2 (vigor 1900-01-01). Refusal communicated to the patient within 24 hours. -/
-def refusalOnTime (hoursAfterRequest : Nat) : Bool := hoursAfterRequest ≤ 24
+/-- Source: Lei 22/2023 [corpo] art. 21 n.º 2, art. 32; DL 4/2015 [anexo] art. 87 b), c), e) (vigor
+1900-01-01). Refusal communicated to the patient within 24 hours, that is, one day of the CPA. The
+text does not say from when: `inicio` is an input. -/
+def refusalOnTime (C : Cal) (inicio comunicacao : Date) : Bool :=
+  decide (comunicacao.toDays ≤ addC C.biz inicio.toDays 1)
+
+/-- From a Friday, the 24 hours end on Monday. -/
+theorem recusa_de_sexta_para_segunda :
+    refusalOnTime pt ⟨2026, 1, 9⟩ ⟨2026, 1, 12⟩ = true ∧
+      refusalOnTime pt ⟨2026, 1, 9⟩ ⟨2026, 1, 13⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 22/2023 [corpo] art. 21 n.º 1 (vigor 1900-01-01). A professional may be required to act only if not refusing;
 n.º 4–5: an objection, once made in a signed document (n.º 3), binds in every workplace, at any time, without grounds. -/
@@ -280,9 +285,10 @@ def memberEligible (seat : CvaSeat) (hasObjected : Bool) (mandatesServed : Nat) 
 /-- Source: Lei 22/2023 [corpo] art. 25 n.º 3 (vigor 1900-01-01). Mandate of five years. -/
 def mandateYears : Nat := 5
 
-/-- Source: Lei 22/2023 [corpo] art. 25 n.º 4 (vigor 1900-01-01). Members designated within 20 working days of entry into force. -/
-def designationDeadline (hol : Date → Bool) (entryIntoForce : Date) : Date :=
-  addWorkingDays hol entryIntoForce 20
+/-- Source: Lei 22/2023 [corpo] art. 25 n.º 4, art. 32 (vigor 1900-01-01). Members designated within
+20 working days of entry into force. -/
+def designationDeadline (C : Cal) (entryIntoForce : Date) : Nat :=
+  cpaEnd C false entryIntoForce.toDays 20
 
 theorem max_tenure_ten_years (n : Nat) (h : ∀ k, k < n → memberEligible .doctorOM false k = true) :
     n * mandateYears ≤ 10 := by
@@ -294,8 +300,10 @@ theorem objector_doctor_excluded (k : Nat) : memberEligible .doctorOM true k = f
 
 /-! ## Art. 26 — evaluation -/
 
-/-- Source: Lei 22/2023 [corpo] art. 26 n.º 2 (vigor 1900-01-01). CVA evaluates within 5 working days of receiving the final report. -/
-def cvaEvaluationDeadline (hol : Date → Bool) (received : Date) : Date := addWorkingDays hol received 5
+/-- Source: Lei 22/2023 [corpo] art. 26 n.º 2, art. 32 (vigor 1900-01-01). CVA evaluates within 5
+working days of receiving the final report. -/
+def cvaEvaluationDeadline (C : Cal) (received : Date) : Nat :=
+  cpaEnd C false received.toDays 5
 
 /-- Source: Lei 22/2023 [corpo] art. 26 n.º 3 (vigor 1900-01-01). Nonconformity ⇒ report sent to the MP and to the professional orders. -/
 def referToMpAndOrders (conform : Bool) : Bool := !conform
@@ -305,13 +313,20 @@ def referToMpAndOrders (conform : Bool) : Bool := !conform
 /-- Publication of Lei 22/2023 (DR n.º 101/2023, Série I, 2023-05-25). -/
 def publication : Date := ⟨2023, 5, 25⟩
 
-/-- Source: Lei 22/2023 [corpo] art. 31 (vigor 1900-01-01). Government regulation due 90 days after publication. -/
-def regulationDue : Date := publication.addDays 90
+/-- Source: Lei 22/2023 [corpo] art. 31, art. 32; DL 4/2015 [anexo] art. 87 b), c), f) (vigor
+1900-01-01). Last day (day number) for the Government's regulation: 90 days of the CPA after
+publication. -/
+def regulationDue (C : Cal) : Nat := cpaEnd C false publication.toDays 90
 
-/-- Source: Lei 22/2023 [corpo] art. 34 (vigor 1900-01-01). Entry into force 30 days after the regulation is published. -/
+/-- Source: Lei 22/2023 [corpo] art. 34 (vigor 1900-01-01). Entry into force 30 days after the
+regulation is published: consecutive days of vacatio. -/
 def entryIntoForce (regulationPublished : Date) : Date := regulationPublished.addDays 30
 
+/-- The regulation was due by 2 October 2023. Published on that day, it would have brought the law
+into force on 1 November. -/
 theorem entry_if_regulation_on_time :
-    regulationDue = ⟨2023, 8, 23⟩ ∧ entryIntoForce regulationDue = ⟨2023, 9, 22⟩ := by decide +kernel
+    regulationDue pt = (⟨2023, 10, 2⟩ : Date).toDays ∧
+      entryIntoForce ⟨2023, 10, 2⟩ = ⟨2023, 11, 1⟩ := by
+  decide +kernel
 
 end Law.Acts.Lei_22_2023.P007

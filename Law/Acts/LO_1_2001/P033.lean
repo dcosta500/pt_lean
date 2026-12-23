@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # LO 1/2001 [anexo] (eleição dos órgãos das autarquias locais), arts. 93-95, 102, 105-107, 109-112, 118-119,
@@ -23,6 +24,23 @@ import Law.Common
 * Days are `Nat` day numbers, `e` being the election day. "Até ao n.º dia anterior ao da eleição" is read as
   `d + n ≤ e` (the n-th day before is itself still in time); "entre o 10.º e o 5.º dias anteriores" as `d + 10 ≥ e ≥ d + 5`... that is
   `5 ≤ e - d ≤ 10`, bounds inclusive. Times of day are minutes after midnight (7h30 = 450, 8h = 480, 19h = 1140).
+* What is counted back from the election («até ao n.º dia anterior») does not move, so that at least
+  those days are left.
+* Periods are counted by art. 229: «Os prazos previstos na presente lei são contínuos» (n.º 1), and
+  where public services take part the end «considera-se referido ao termo do horário normal dos
+  competentes serviços» (n.º 2). They run on Saturdays, Sundays and holidays. The day of the event
+  is out (read from art. 279 b) of the Código Civil, since the act does not say so).
+* A period of 24 hours ends on the day after the event, when the service closes: 24 hours later is
+  always on the next day, and n.º 2 refers the end to the closing.
+* The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
+  open. This is a reading: art. 229 is silent, and art. 231 applies to acts in court the Código de
+  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The alternative is that
+  nothing moves, which is `termoPrazo` with a court open every day.
+* Not in court, and so not moved: the 48 hours for the new meeting of the counting assembly
+  (art. 148 n.º 2, whole hours), the 30 days of the CNE (art. 154), the three days of display
+  (art. 94 n.º 1) and the acts set for a day by number (arts. 95 n.º 2, 111, 147, 150).
+* The periods are those of the general elections. In by-elections art. 228 shortens them by 25 %
+  (batch 036).
 * Judgment facts ("grave perturbação", "grave calamidade", whether an irregularity is "superável") are `Bool` inputs.
 * Art. 95 n.º 1: "em número igual ao dos eleitores mais 10 %" is read as at least `1.1 × electors`, exactly
   (`10 * b ≥ 11 * e`); the text gives no rounding rule.
@@ -45,6 +63,32 @@ art. 111 n.º 4 (the mayor may appoint table members: encoded as `mayorMayAppoin
 -/
 
 namespace Law.Acts.LO_1_2001.P033
+
+open Law.Prazos (roll roll_mono)
+
+/-! ## Counting of periods (arts. 229 and 231) -/
+
+/-- The court competent for the act: `aberto` says on which days it is open to
+the public, `fecho` is the minute at which it normally closes. -/
+structure Tribunal where
+  aberto : Nat → Bool
+  fecho : Nat
+
+/-- The moment of an act: its day and the minute of that day. -/
+structure Momento where
+  dia : Nat
+  minuto : Nat
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1, art. 231; Lei 41/2013 [anexo] art. 138 n.º 2 (vigor
+1900-01-01). Last day of a period of `dias` consecutive days for an act in court, moved to the next
+day on which the court is open if it is closed on the last one. -/
+def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court is in
+time before the last day or, on it, until the court closes. -/
+def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
+  decide (ato.dia < termoPrazo T evento dias) ||
+    (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho))
 
 /-- `d` is at least `n` days before election day `e` (the n-th day before is still in time). -/
 def atLeastBefore (d e n : Nat) : Prop := d + n ≤ e
@@ -79,17 +123,26 @@ for at least three days. -/
 def proofsDisplayOk (startDay durationDays electionDay : Nat) : Prop :=
   atLeastBefore startDay electionDay 33 ∧ 3 ≤ durationDays
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03). A complaint is in time if lodged within 24 hours of the display. -/
-def proofComplaintInTime (hoursSinceDisplayStart : Nat) : Prop := hoursSinceDisplayStart ≤ 24
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. A
+complaint is in time if lodged within 24 hours, counted from the start of the display
+(`exposicao`). -/
+def proofComplaintInTime (T : Tribunal) (exposicao : Nat) (reclamacao : Momento) : Prop :=
+  atoNoPrazo T exposicao 1 reclamacao = true
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03). The judge decides within the same period of 24 hours. -/
-def proofComplaintDecisionInTime (hoursSinceComplaint : Nat) : Prop := hoursSinceComplaint ≤ 24
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. The
+judge decides within the same period of 24 hours, counted from the complaint. -/
+def proofComplaintDecisionInTime (T : Tribunal) (reclamacao : Nat) (decisao : Momento) : Prop :=
+  atoNoPrazo T reclamacao 1 decisao = true
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03). Appeal to the Constitutional Court within 24 hours of the decision. -/
-def proofAppealInTime (hoursSinceDecision : Nat) : Prop := hoursSinceDecision ≤ 24
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. Appeal
+to the Tribunal Constitucional within 24 hours of the decision. -/
+def proofAppealInTime (T : Tribunal) (decisao : Nat) (recurso : Momento) : Prop :=
+  atoNoPrazo T decisao 1 recurso = true
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03). The Constitutional Court decides within 24 hours. -/
-def proofAppealDecisionInTime (hoursSinceAppeal : Nat) : Prop := hoursSinceAppeal ≤ 24
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. The
+Tribunal Constitucional decides within 24 hours of the appeal. -/
+def proofAppealDecisionInTime (T : Tribunal) (recurso : Nat) (acordao : Momento) : Prop :=
+  atoNoPrazo T recurso 1 acordao = true
 
 /-- Source: LO 1/2001 [anexo] art. 94 n.º 3 (vigor 2017-05-03). Printing may start at once when the complaint stage and, if there was a
 complaint, the appeal stage are over (period elapsed without filing, or filed and decided), whatever the admission state of the lists. -/
@@ -109,8 +162,7 @@ theorem print_after_quiet_period (a b c d : Bool) :
     printingMayStart true false a b c d = true := by
   simp [printingMayStart]
 
-/-- Latest end of the display (start at day -33, three days) is still before the 30th day before the election, i.e. the
-whole display, complaint and appeal fit before printing is needed when the printers were chosen at day -60. -/
+/-- The three days of display are over by the 30th day before the election. -/
 theorem display_ends_by_day_30 (start e : Nat) (h : proofsDisplayOk start 3 e) : start + 3 + 30 ≤ e + 0 := by
   unfold proofsDisplayOk atLeastBefore at h; omega
 
@@ -350,8 +402,9 @@ def completionMeetingDay (voteOrRecognitionDay : Nat) : Nat := voteOrRecognition
 
 /-! ## Art. 148 -/
 
-/-- Source: LO 1/2001 [anexo] art. 148 n.º 2 (vigor 1900-01-01). If the data of some polling station are missing, counting starts with what was
-received and the president calls a new meeting within 48 hours. -/
+/-- Source: LO 1/2001 [anexo] art. 148 n.º 2, art. 229 n.º 1 (vigor 1900-01-01). If the data of some
+polling station are missing, counting starts with what was received and the president calls a new
+meeting within the next 48 hours. -/
 def newMeetingInTime (hoursAfterFirst : Nat) : Prop := hoursAfterFirst ≤ 48
 
 /-! ## Art. 150 -/
@@ -364,7 +417,9 @@ theorem proclamation_window (e : Nat) : (countingStart e).1 + 2 = e + 4 := by si
 
 /-! ## Art. 154 -/
 
-/-- Source: LO 1/2001 [anexo] art. 154 (vigor 1900-01-01). The CNE publishes the official national map within 30 days of receiving the records of all counting assemblies. -/
+/-- Source: LO 1/2001 [anexo] art. 154, art. 229 n.º 1 (vigor 1900-01-01). The CNE publishes the
+official national map within 30 consecutive days of receiving the records of all counting
+assemblies. -/
 def nationalMapInTime (publicationDay lastRecordsReceivedDay : Nat) : Prop := publicationDay ≤ lastRecordsReceivedDay + 30
 
 /-! ## Art. 159 -/
@@ -374,12 +429,26 @@ argued by telegraph, telex or fax up to the day before the Constitutional Court'
 def remoteFilingInTime (filingDay courtDecisionDeadlineDay : Nat) (assemblyInAutonomousRegion : Bool) : Prop :=
   assemblyInAutonomousRegion = true ∧ filingDay + 1 ≤ courtDecisionDeadlineDay
 
-/-- Source: LO 1/2001 [anexo] art. 159 n.º 3 (vigor 1900-01-01). Representatives are notified at once and answer within one day. -/
-def answerInTime (daysSinceNotification : Nat) : Prop := daysSinceNotification ≤ 1
+/-- Source: LO 1/2001 [anexo] art. 159 n.º 3, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01).
+Representatives are notified at once and answer within one day. -/
+def answerInTime (T : Tribunal) (notificacao : Nat) (resposta : Momento) : Prop :=
+  atoNoPrazo T notificacao 1 resposta = true
 
-/-- Source: LO 1/2001 [anexo] art. 159 n.º 4 (vigor 1900-01-01). The Constitutional Court decides definitively in plenary within two days after the end of the answer period. -/
-def courtDecisionInTime (daysSinceAnswerPeriodEnd : Nat) (inPlenary : Bool) : Prop :=
-  daysSinceAnswerPeriodEnd ≤ 2 ∧ inPlenary = true
+/-- Source: LO 1/2001 [anexo] art. 159 n.º 4, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). The
+Tribunal Constitucional decides definitively in plenary within two days after the end of the answer
+period (`termoResposta`). -/
+def courtDecisionInTime (T : Tribunal) (termoResposta : Nat) (acordao : Momento)
+    (inPlenary : Bool) : Prop :=
+  atoNoPrazo T termoResposta 2 acordao = true ∧ inPlenary = true
+
+/-- When the end of the answer moves, the end for the decision, counted from it, never comes earlier
+than the three days counted straight from the notification. -/
+theorem termo_acordao_ge (T : Tribunal) (notificacao : Nat) :
+    termoPrazo T notificacao 3 ≤ termoPrazo T (termoPrazo T notificacao 1) 2 := by
+  apply roll_mono
+  have := Law.Prazos.roll_ge T.aberto (notificacao + 1)
+  simp only [termoPrazo]
+  omega
 
 /-! ## Art. 164 -/
 

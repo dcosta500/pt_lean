@@ -30,7 +30,12 @@ import Law.Processo.Penal
 * Lei 23-A/2022 entry into force: art. 17 n.º 1 "no dia seguinte ao da sua publicação"; publication
   date 2022-12-09 (DR n.º 236/2022, 3.º Suplemento, from the DB header). The two months are counted
   by CC art. 279 c) (corresponding day, else last day of the month), from 2022-12-10, giving
-  2023-02-10 (`deadlineN1_value`).
+  2023-02-10 (`deadlineN1_value`). That day is a Friday, not a Sunday or a holiday, so art. 279 e)
+  does not move it. For n.º 3 the same two months are how long the powers last.
+* The law has no rule on periods for its own arts. 11 and 17, and so arts. 279 and 296 of the Código
+  Civil apply. The art. 12-A «os prazos estabelecidos no presente diploma são contínuos» is in the
+  annex, which republishes the RGICSF (DL 298/92): it is about the periods of the RGICSF. It would
+  change nothing here, as the two months are counted without suspension either way.
 * Asset amounts in cents.
 
 ## Theorems
