@@ -17,9 +17,16 @@ import Law.Processo.Administrativo
 ## Modelling choices and readings
 * An instant is a number of minutes, and day `n` (`Date.toDays` numbering) holds the minutes `1440 n … 1440 n + 1439`.
   "Dia útil" is a parameter `util : Nat → Bool`, so holidays are covered; examples use Monday to Friday.
-* Periods in days follow Código Civil art. 279 b) and e) (the day of the event is not counted; an end on a
-  non-working day moves to the next working day), applied through art. 296. Years use `addYears` (art. 279 c)).
-  Whether Saturdays are working days is left to `util`.
+* Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
+  estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte».
+  The 90 days of 145-AU, the three days of 152-A n.º 8 and the 24 hours of 145-AI are therefore
+  counted through weekends and holidays; the «dia útil seguinte» of 145-AB is the special rule. Art.
+  12-A n.ºs 2 and 3 interrupt only the periods «de 30 dias ou de um mês» for the exercise of powers
+  of the Banco de Portugal; there are none here.
+* The start and the end of periods in days follow Código Civil art. 279 b) and e) (the day of the
+  event is not counted; an end on a non-working day moves to the next working day), applied through
+  art. 296. Years use `addYears` (art. 279 c)). Whether Saturdays are working days is left to
+  `util`.
 * "Um ano, prorrogável até ao máximo de dois anos" (145-AB n.º 1 a), f)): two years is read as the total.
 * Assessments ("necessário", "muito improvável", "tornam provável", adequacy of protection) are `Bool` inputs.
 * 145-AB n.º 8 does not say from when the transferee-based rights can be exercised, while n.º 9 says "após o termo

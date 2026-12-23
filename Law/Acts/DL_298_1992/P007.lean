@@ -10,6 +10,11 @@ bridge institution), 145-P (bridge institution: formation, duration), 145-Q (its
 management vehicle), 145-X (contractual recognition of bail-in).
 
 ## Modelling choices and readings
+* Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
+  estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte».
+  So the 24 hours of 145-K run through weekends and holidays, and the months of 145-N and 145-O and
+  the years of 145-P by calendar date. Art. 12-A n.ºs 2 and 3 interrupt only the periods «de 30 dias
+  ou de um mês» for the exercise of powers of the Banco de Portugal; there are none here.
 * Dates are `Law.Date`; periods in months or years end as in art. 279 c) of the Código Civil (`addMonths`, `addYears`,
   reused from `Law.Civil.GeralObrigacoes`). The 24 hours of 145-K are counted on an hour scale (`Nat`). Money is `Cents`.
 * 145-K n.º 1: both groups of instruments (those that count for 138-BC and the own-funds instruments recognised on an

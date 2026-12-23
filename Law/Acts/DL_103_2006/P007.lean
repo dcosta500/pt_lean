@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 103/2006 — ERC fee regime (Regime de Taxas da ERC), batch 007
 
-Articles formalized (annex = Regime de Taxas):
+## Articles formalized (annex = Regime de Taxas)
 * art. 6  — subcategories (alta/média/baixa) of the regulation and supervision fee per category, and the
   five population bands (escalões A–E) for local radio.
 * art. 9  — acts subject to the licensing-title fee (licence vs authorisation) and the same five escalões.
@@ -16,12 +17,11 @@ Articles formalized (annex = Regime de Taxas):
 * art. 23 — juros indemnizatórios: when due; rate = legal interest rate (parameter).
 * art. 24 — collection schedule of the supervision fee (January + July in equal halves; January only below
   5 UC), 30-day period for the licensing-title fee.
+* art. 26 — how the periods of the regime are counted and when they start.
 * art. 29 — 90-day period for judicial impugnation.
 * art. 30 — 8-day payment notice and late-payment interest.
 
-Triaged: decreto art. 4 (2006-only transitional rule), decreto art. 5 (Government review clause).
-
-Modelling choices and notes:
+## Modelling choices and readings
 * Population bands are a function of the resident population of the municipality (art. 6 n.º 6: census
   available at the date of the facto tributário, art. 16). `escalao_titulos_eq_escalao_regulacao` checks
   that the band thresholds of art. 9 n.º 3 coincide with art. 6 n.º 5 (as art. 9 n.º 4 presupposes).
@@ -39,15 +39,35 @@ Modelling choices and notes:
   a non-leap target year. Art. 19 n.º 3 read as: after a qualifying stoppage, the time before the
   "autuação" plus the time after the first year of stoppage counts (reading A; the alternative "after the
   whole stoppage" would never resume counting during an endless stoppage).
-* Art. 29: the text gives 90 days but not the start of the period; the trigger is an input.
-* Art. 30: the 8 days run from the notification; calendar vs working days is not stated (input in days).
+* Periods: art. 26 n.º 1 says «Os prazos referidos no presente Regime de Taxas são contados nos
+  termos previstos no Código do Procedimento Administrativo». Under the CPA (art. 72 of the Code of
+  1991, now art. 87 of that of 2015) the day of the event is not counted, the period is suspended on
+  Saturdays, Sundays and holidays, and an end on a day when the service is closed passes to the next
+  working day (`Law.Prazos.cpaEnd`, `C : Cal` is any calendar). Periods set at more than six months
+  include those days: the years of arts. 18, 19 and 23 n.º 2 b) run by date.
+* Art. 26 n.ºs 2 to 4 say when «os prazos» start (`inicioPrazos`). Arts. 24 n.º 4 and 30 n.º 1 name
+  their own start, the notification; art. 29 n.º 3 names none, so it follows art. 26.
+* Art. 29: art. 26 n.º 1 has no reservation for the judicial challenge, so its 90 days are counted
+  under the CPA. The general rule for the challenge of taxes is the opposite (CPPT, DL 433/1999,
+  art. 20 n.º 1: «de modo contínuo e nos termos do artigo 279.º do Código Civil»); the letter of the
+  special regime is followed.
+* Art. 30: the 8 days run from the notification; the input is a number of days counted under the
+  CPA.
+* Art. 23 n.º 2 a): the 30th day after the decision is the moment from which interest runs, not the
+  end of a period for an act of the taxpayer; it is an input in calendar days. To the letter of art.
+  26 n.º 1 it may also be a period counted under the CPA.
 * Values outside the text (UC, encargo amounts fixed by portaria, legal interest rate) are parameters.
 
-Findings: none.
+## Findings
+None.
+
+## Left out
+Triaged: decreto art. 4 (2006-only transitional rule), decreto art. 5 (Government review clause).
 -/
 
 namespace Law.Acts.DL_103_2006.P007
 open Law
+open Law.Prazos (Cal cpaEnd)
 
 /-! ## Art. 6 — subcategories -/
 
@@ -317,26 +337,58 @@ theorem cobranca_cliff (uc : Int) :
   have h : 5 * uc - 1 < 5 * uc := by omega
   refine ⟨?_, ?_⟩ <;> simp [cobrancaTRS, h]
 
-/-- Source: DL 103/2006 [anexo] art. 24 n.º 4 (vigor 2022-01-01). The licensing-title fee is due within 30
-days of notification of the attribution/renewal decision; the title is issued only after payment. -/
-def pagamentoTituloTempestivo (notificacao pagamento : Date) : Bool :=
-  notificacao.toDays ≤ pagamento.toDays && pagamento.toDays ≤ notificacao.toDays + 30
+/-- Source: DL 103/2006 [anexo] art. 24 n.º 4 (vigor 2022-01-01), with art. 26 n.º 1. The
+licensing-title fee is due within 30 days of notification of the attribution/renewal decision; the
+title is issued only after payment. -/
+def pagamentoTituloTempestivo (C : Cal) (notificacao pagamento : Date) : Bool :=
+  notificacao.toDays ≤ pagamento.toDays &&
+    pagamento.toDays ≤ cpaEnd C false notificacao.toDays 30
 
 /-- Source: DL 103/2006 [anexo] art. 24 n.º 4 (vigor 2022-01-01). Title issuance requires payment. -/
 def tituloEmitido (pago : Bool) : Bool := pago
 
+/-! ## Art. 26 — periods -/
+
+/-- The cases of art. 26 n.ºs 2 to 4. -/
+inductive SituacaoPreparo
+  /-- n.º 2: no advance payment («preparo») is due, or the one made is enough -/
+  | suficienteOuNaoExigivel
+  /-- n.º 3: the advance payment is not enough; date of the notice to pay the rest of the fee -/
+  | insuficiente (notificacaoComplemento : Date)
+  /-- n.º 4: payment on delivery («à cobrança»); date of the notice by «aviso postal» -/
+  | aCobranca (avisoPostal : Date)
+  deriving DecidableEq, Repr
+
+/-- Source: DL 103/2006 [anexo] art. 26 n.ºs 2 to 4 (vigor 1900-01-01). Event from which the periods
+of the regime are counted. -/
+def inicioPrazos (liquidacao : Date) : SituacaoPreparo → Date
+  | .suficienteOuNaoExigivel => liquidacao
+  | .insuficiente notificacaoComplemento => notificacaoComplemento
+  | .aCobranca avisoPostal => avisoPostal
+
 /-! ## Art. 29 — impugnation -/
 
-/-- Source: DL 103/2006 [anexo] art. 29 n.º 3 (vigor 1900-01-01). Judicial impugnation is timely within 90
-days (start of the period not stated in the article: input). -/
-def impugnacaoTempestiva (inicio apresentacao : Date) : Bool :=
-  apresentacao.toDays ≤ inicio.toDays + 90
+/-- Source: DL 103/2006 [anexo] art. 29 n.º 3, with art. 26 (vigor 1900-01-01). Judicial impugnation
+is timely within 90 days, counted under the CPA from the event of art. 26 n.ºs 2 to 4. -/
+def impugnacaoTempestiva (C : Cal) (liquidacao : Date) (preparo : SituacaoPreparo)
+    (apresentacao : Date) : Bool :=
+  apresentacao.toDays ≤ cpaEnd C false (inicioPrazos liquidacao preparo).toDays 90
+
+/-- The 90 days are never fewer than 124 calendar days, whatever the holidays. -/
+theorem impugnacao_124_dias (C : Cal) (liquidacao : Date) (preparo : SituacaoPreparo)
+    (apresentacao : Date)
+    (h : apresentacao.toDays ≤ (inicioPrazos liquidacao preparo).toDays + 124) :
+    impugnacaoTempestiva C liquidacao preparo apresentacao = true := by
+  have := Law.Prazos.cpa_weekend_floor C (inicioPrazos liquidacao preparo).toDays 90 (by decide)
+  simp only [impugnacaoTempestiva, decide_eq_true_eq]
+  omega
 
 /-! ## Art. 30 — non-payment -/
 
-/-- Source: DL 103/2006 [anexo] art. 30 n.º 1-2 (vigor 1900-01-01). After notice of non-payment, the debtor
-has 8 days; if the amount is not fully paid within them, execution follows and default interest (legal
-rate) is due. `pagoNoDia = none` means still unpaid. -/
+/-- Source: DL 103/2006 [anexo] art. 30 n.º 1-2, with art. 26 n.º 1 (vigor 1900-01-01). After notice
+of non-payment, the debtor has 8 days; if the amount is not fully paid within them, execution
+follows and default interest (legal rate) is due. `pagoNoDia` numbers the days counted under the
+CPA; `none` means still unpaid. -/
 def moraEExecucao (montanteEmFalta : Cents) (pagoNoDia : Option Nat) : Bool :=
   0 < montanteEmFalta &&
     match pagoNoDia with

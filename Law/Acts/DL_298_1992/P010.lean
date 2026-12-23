@@ -12,6 +12,12 @@ Ministério Público), 228-A (suspensive effect and guarantee).
 ## Modelling choices and readings
 * A day is a day number (`Date.toDays`). "Dias úteis" are Monday to Friday except holidays, counted from the day after
   the trigger (`Law.Prazos.addC C.biz`); theorems hold for every calendar `C` unless they say otherwise.
+* Periods without "úteis": art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em
+  contrário, os prazos estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no
+  número seguinte». The other periods in days here say «dias úteis», which is the special rule;
+  the «20 dias» of 228-A do not, so they are consecutive days (`fimGarantia`). An end on a Sunday or
+  holiday moves on by Código Civil 279 e) and 296. The suspension of DL 433/82, 60 n.º 1, applicable
+  through RGICSF 232, is only for the period to challenge the decision.
 * For the appeal (228 n.º 1) an end on a day when the petition cannot be handed in moves to the next working day:
   that is art. 60 n.º 2 of DL 433/82, applicable through RGICSF 232. The other periods are not given a transfer rule.
 * 219-A n.º 1 does not say what starts the period; it is counted from the notification that fixes it.
@@ -26,8 +32,8 @@ Ministério Público), 228-A (suspensive effect and guarantee).
   `fimDivulgacaoMax` is the purposive reading (the later of the two dates).
 * 228-A: "não a pode prestar, no todo ou em parte" is read as reducing the guarantee to the part that the appellant can
   give. `efeitoSuspensivoDispensa` is the other reading (any proved inability releases from the whole guarantee).
-* 228-A gives a period of "20 dias" with neither its start nor its kind of day, so the last day is an input of
-  `efeitoSuspensivo` and the readings are compared in `garantia_corridos_acaba_antes` and the theorems next to it.
+* 228-A does not say when the 20 days start, so the last day is an input of `efeitoSuspensivo` and
+  the start one of `fimGarantia`.
 
 ## Findings
 * 227-B n.º 5: the exception for long accessory sanctions, which can only be meant to keep the information online for
@@ -36,11 +42,12 @@ Ministério Público), 228-A (suspensive effect and guarantee).
   is "imediatamente exequível" (227 n.º 2: its enforceability ends only with a court decision that
   definitively revokes it), so it can run while the appeal is pending, and the five years only start at finality. Depends on reading "duração
   superior" as the length of the sanction; `leituras_divulgacao` gives the exact cases in which the readings differ.
-* 228-A: the period for the guarantee has no starting point. If it were 20 consecutive days from knowledge of the
-  decision, it would never end after the 15 working days for appealing when the decision is known on a weekday
-  (`garantia_corridos_nunca_depois`), and would end before them in an ordinary week from Tuesday to Friday
-  (`garantia_corridos_acaba_antes`). Counted in working days it ends after them (`garantia_uteis_acaba_depois`).
-  Depends on the start being the knowledge of the decision; a start at the filing of the appeal avoids the problem.
+* 228-A: the period for the guarantee has no starting point. Its 20 days are consecutive (12-A n.º
+  1). If they ran from knowledge of the decision, they would never end after the 15 working days for
+  appealing when the decision is known on a weekday (`garantia_corridos_nunca_depois`), and would
+  end before them in an ordinary week from Tuesday to Friday (`garantia_corridos_acaba_antes`).
+  Depends on the start being the knowledge of the decision; a start at the filing of the appeal
+  avoids the problem.
   Neither 232 nor DL 433/82 supplies a start: 60 n.º 1 of DL 433/82 (suspension on weekends and holidays) speaks only
   of the period for impugnation, and 59 n.º 3 (20 days from knowledge) is the period for the appeal itself.
 
@@ -405,24 +412,16 @@ theorem leituras_garantia (coima fim : Nat) (g : Garantia) :
         simp [h, h1, hm]
     · simp [h]
 
-/-- The two ways of counting the "20 dias" of art. 228-A, which does not say which days count. -/
-inductive Contagem
-  /-- consecutive days, an end on a Sunday or holiday moving on (CC 279 e)). -/
-  | corridos
-  /-- working days, as in art. 228 and in DL 433/82, 60 n.º 1. -/
-  | uteis
-
-/-- Source: DL 298/1992 [corpo] art. 228-A (vigor 1900-01-01). Last day for the guarantee or for the proof of lack of
-means ("em igual prazo"): 20 days from `inicio`, which the article does not identify. -/
-def fimGarantia (C : Cal) (k : Contagem) (inicio : Nat) : Nat :=
-  match k with
-  | .corridos => ccEnd C inicio 20
-  | .uteis => fimUteis C inicio 20
+/-- Source: DL 298/1992 [corpo] art. 228-A (vigor 1900-01-01), with art. 12-A n.º 1. Last day for
+the guarantee or for the proof of lack of means ("em igual prazo"): 20 consecutive days from
+`inicio`, which the article does not identify; an end on a Sunday or holiday moves on (CC 279 e)).
+-/
+def fimGarantia (C : Cal) (inicio : Nat) : Nat := ccEnd C inicio 20
 
 /-- In consecutive days from knowledge of the decision (a weekday), the period for the guarantee never ends after the
 period for appealing, whatever the holidays. -/
-theorem garantia_corridos_nunca_depois (C : Cal) (hA : Adequate C.biz) (s : Nat) (hs : bizW s = true) :
-    fimGarantia C .corridos s ≤ fimRecurso C s := by
+theorem garantia_corridos_nunca_depois (C : Cal) (hA : Adequate C.biz) (s : Nat)
+    (hs : bizW s = true) : fimGarantia C s ≤ fimRecurso C s := by
   have hb : C.biz (addC C.biz s 15) = true := addC_hit C.biz hA s 14
   have ho : ccOpen C (addC C.biz s 15) = true := by
     simp only [Cal.biz, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hb
@@ -437,26 +436,15 @@ theorem garantia_corridos_nunca_depois (C : Cal) (hA : Adequate C.biz) (s : Nat)
 
 /-- In a calendar without holidays or closures, for a decision known from Tuesday to Friday, the same count ends
 the day before the last day for appealing: an appeal lodged on that day could no longer obtain suspensive effect. -/
-theorem garantia_corridos_acaba_antes (C : Cal) (s : Nat) (hd : 1 ≤ wd s ∧ wd s ≤ 4) (h : ∀ z, C.hol z = false)
-    (ht : ∀ z, C.tol z = false) : fimGarantia C .corridos s + 1 = fimRecurso C s := by
+theorem garantia_corridos_acaba_antes (C : Cal) (s : Nat) (hd : 1 ≤ wd s ∧ wd s ≤ 4)
+    (h : ∀ z, C.hol z = false) (ht : ∀ z, C.tol z = false) :
+    fimGarantia C s + 1 = fimRecurso C s := by
   rw [recurso_tres_semanas_exato C s (by simp [bizW]; omega) h ht]
   have : ccOpen C (s + 20) = true := by
     have : isSun (s + 20) = false := by simp only [isSun, wd, beq_eq_false_iff_ne] at *; omega
     simp [ccOpen, h, this]
   show roll (ccOpen C) (s + 20) + 1 = s + 21
   rw [roll_self _ _ this]
-
-/-- In working days from knowledge of the decision, the guarantee can be given after the period for appealing is over
-(no closures other than holidays). -/
-theorem garantia_uteis_acaba_depois (C : Cal) (hA : Adequate C.biz) (ht : ∀ z, C.tol z = false) (s : Nat) :
-    fimRecurso C s < fimGarantia C .uteis s := by
-  have hb : C.opn (addC C.biz s 15) = true := by
-    have := addC_hit C.biz hA s 14
-    simp only [Nat.reduceAdd] at this
-    simp [Cal.opn, this, ht]
-  show roll C.opn (addC C.biz s 15) < addC C.biz s 20
-  rw [roll_self _ _ hb]
-  exact addC_strict C.biz s (by omega)
 
 /-! ## Art. 227-B — publication of the decision -/
 

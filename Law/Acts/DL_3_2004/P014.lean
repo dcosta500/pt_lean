@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Coimas.Frames
+import Law.Prazos.Counting
 
 /-!
 # DL 3/2004 — CIRVER (hazardous-waste recovery centres): manager's rights and duties, prices,
@@ -14,16 +15,29 @@ by end of Q1, certified accounts by end of 1st semester), 88 (grounds for cassa�
 15-day payment period).
 
 ## Modelling choices and readings
-* Money in cents (`Nat`, as in `Law.Coimas.Frames`). Dates are `Law.Date`; day periods are counted on
-  `Date.toDays` (plain calendar days; weekend/holiday roll-over is not stated here and not modelled).
+* Money in cents (`Nat`, as in `Law.Coimas.Frames`). Dates are `Law.Date`.
+* Periods: art. 22 n.º 1 says «Com excepção do disposto no número seguinte, os prazos estabelecidos
+  no presente diploma contam-se nos termos do artigo 72.º do Código do Procedimento Administrativo».
+  Under that article (CPA of 1991, DL 442/1991; now art. 87 of the CPA of 2015, with the same rules)
+  the day of the event is not counted, the period «suspende-se nos sábados, domingos e feriados» and
+  an end on a day when the service is closed passes to the next working day (`Law.Prazos.cpaEnd`).
+  `C : Cal` is any calendar. The exception of n.º 2 is for presenting «candidaturas» and «projectos»
+  and maintaining the latter in the tender; the expansion project of art. 78 n.º 4, presented by who
+  already has a licence, is read as outside it.
+* So counted: the 15 days of arts. 78 n.º 3 and 95 n.º 8, the 10 days of art. 81 n.º 2 and the
+  notice of 30 days of art. 82 n.º 2. The 90 days of default of art. 81 n.º 1 and the months of art.
+  88 are how long a situation lasts, not periods for an act: they stay in calendar time.
+* The two months of art. 78 n.ºs 4 and 5 are not «mais de seis meses» (CPA art. 72 n.º 2), so the
+  CPA would also suspend them on weekends and holidays, but it does not say how in a period of
+  months; `addMonths` gives the earliest end. The years of art. 83 include weekends and holidays.
 * "N meses": `addMonths` gives the same day N months later, clamped to the month's last day (modelling
   choice). "N anos": same day N years later (`addYears`; a 29 February start is not normalised — harmless
   for comparisons via `Date.key`).
 * "Período superior a N meses" (art. 88): strictly after `addMonths start N`.
 * Art. 78 n.º 4: the two-month period for the expansion project has no stated trigger; read as running from
   the licensee's manifestation of intent. n.º 5: from the presentation of the project.
-* Art. 81 n.º 1 "mora … superior a 90 dias": more than 90 days late. n.º 2: 10 days from the refusal to receive
-  the waste, inclusive.
+* Art. 81 n.º 1 "mora … superior a 90 dias": more than 90 days late. n.º 2: 10 days from the refusal
+  to receive the waste, the last one included.
 * Art. 83 "dois anos sobre a respectiva facturação ou três anos sobre o serviço prestado": whichever comes
   first; if never invoiced only the 3-year leg runs. `presc_invoice_governs`: when the invoice is issued no
   more than one year after the service, the 3-year leg never matters.
@@ -67,6 +81,7 @@ organisational; art. 95 n.ºs 9–10 (impugnation, third-party fees) carry nothi
 namespace Law.Acts.DL_3_2004.P014
 
 open Law
+open Law.Prazos (Cal cpaEnd addC)
 
 /-! ## Calendar helpers -/
 
@@ -80,8 +95,10 @@ def addMonths (t : Date) (k : Nat) : Date :=
   let m := m0 % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- `b` is at most `k` calendar days after `a`. -/
-def withinDays (a b : Date) (k : Nat) : Bool := decide (b.toDays ≤ a.toDays + k)
+/-- Source: DL 3/2004 [corpo] art. 22 n.º 1 (vigor 1900-01-01). `b` is within a period of `k` days
+counted from `a` under the CPA. -/
+def withinDays (C : Cal) (a b : Date) (k : Nat) : Bool :=
+  decide (b.toDays ≤ cpaEnd C false a.toDays k)
 
 theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth
@@ -99,9 +116,10 @@ theorem key_addYears (t : Date) (k : Nat) : (addYears t k).key = t.key + 10000 *
 
 /-! ## Art. 78 — additional licences -/
 
-/-- Source: DL 3/2004 [corpo] art. 78 n.º 3 (vigor 1900-01-01). Licensees have 15 days from the
-notification to state their intention to adapt the licensed installations. -/
-def intentTimely (notified manifested : Date) : Bool := withinDays notified manifested 15
+/-- Source: DL 3/2004 [corpo] art. 78 n.º 3, with art. 22 n.º 1 (vigor 1900-01-01). Licensees have
+15 days from the notification to state their intention to adapt the licensed installations. -/
+def intentTimely (C : Cal) (notified manifested : Date) : Bool :=
+  withinDays C notified manifested 15
 
 /-- Source: DL 3/2004 [corpo] art. 78 n.º 4 (vigor 1900-01-01). Having manifested intent, the licensee has
 two months (read: from the manifestation) to present the expansion project. -/
@@ -121,29 +139,32 @@ structure ExpansionCase where
   presented : Option Date       -- date the expansion project was presented, if any
   projectUnacceptable : Bool    -- coordinator's judgment (n.º 5)
 
-/-- The licensee's intent counts only if manifested within 15 days (n.º 3). -/
-def ExpansionCase.intentValid (c : ExpansionCase) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 78 n.º 3, with art. 22 n.º 1 (vigor 1900-01-01). The licensee's
+intent counts only if manifested within 15 days. -/
+def ExpansionCase.intentValid (C : Cal) (c : ExpansionCase) : Bool :=
   match c.manifested with
-  | some d => intentTimely c.notified d
+  | some d => intentTimely C c.notified d
   | none => false
 
-/-- Intent manifested but no project within two months (gap in the text; treated as no intent). -/
-def ExpansionCase.intentLapsed (c : ExpansionCase) : Bool :=
-  c.intentValid &&
+/-- Source: DL 3/2004 [corpo] art. 78 n.ºs 3 and 4, with art. 22 n.º 1 (vigor 1900-01-01). Intent
+manifested but no project within two months (gap in the text; treated as no intent). -/
+def ExpansionCase.intentLapsed (C : Cal) (c : ExpansionCase) : Bool :=
+  c.intentValid C &&
     match c.manifested, c.presented with
     | some m, some p => !projectTimely m p
     | _, _ => true
 
-/-- Source: DL 3/2004 [corpo] art. 78 n.º 1 b) + n.º 2 + n.º 5 (vigor 1900-01-01). The number of licences fixed
-by the tender may be increased only if the production of hazardous waste has risen and either the licensees do
-not (validly) want to expand (n.º 2) or their expansion project is found unacceptable (n.º 5). -/
-def mayIncreaseLicences (c : ExpansionCase) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 78 n.ºs 1 b), 2 and 5, with art. 22 n.º 1 (vigor 1900-01-01). The
+number of licences fixed by the tender may be increased only if the production of hazardous waste
+has risen and either the licensees do not (validly) want to expand (n.º 2) or their expansion
+project is found unacceptable (n.º 5). -/
+def mayIncreaseLicences (C : Cal) (c : ExpansionCase) : Bool :=
   c.productionIncreased &&
-    (!c.intentValid || c.intentLapsed || c.projectUnacceptable)
+    (!c.intentValid C || c.intentLapsed C || c.projectUnacceptable)
 
 /-- Without a rise in hazardous-waste production the licence count is protected (n.º 1 b)). -/
-theorem no_increase_without_production (c : ExpansionCase) (h : c.productionIncreased = false) :
-    mayIncreaseLicences c = false := by
+theorem no_increase_without_production (C : Cal) (c : ExpansionCase)
+    (h : c.productionIncreased = false) : mayIncreaseLicences C c = false := by
   simp [mayIncreaseLicences, h]
 
 /-! ## Art. 79 — obligations of the manager -/
@@ -179,25 +200,28 @@ def art79Complies (o : Art79) (forYear : Nat) : Bool :=
 whose payment default exceeds 90 days. -/
 def maySuspendUser (daysInDefault : Nat) : Bool := decide (90 < daysInDefault)
 
-/-- Source: DL 3/2004 [corpo] art. 81 n.º 2 (vigor 1900-01-01). The suspension must be communicated to the
-coordinating entity within 10 days of the refusal to receive the waste (registered letter or filing). -/
-def suspensionCommunicated (refused communicated : Date) : Bool :=
-  decide (refused.toDays ≤ communicated.toDays) && withinDays refused communicated 10
+/-- Source: DL 3/2004 [corpo] art. 81 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). The suspension
+must be communicated to the coordinating entity within 10 days of the refusal to receive the waste
+(registered letter or filing). -/
+def suspensionCommunicated (C : Cal) (refused communicated : Date) : Bool :=
+  decide (refused.toDays ≤ communicated.toDays) && withinDays C refused communicated 10
 
-/-- Source: DL 3/2004 [corpo] art. 81 (vigor 1900-01-01). A refusal of service to a user is lawful under art. 81
-iff the default exceeded 90 days and the communication was timely. -/
-def suspensionLawful (daysInDefault : Nat) (refused : Date) (communicated : Option Date) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 81, with art. 22 n.º 1 for the communication (vigor 1900-01-01).
+A refusal of service to a user is lawful under art. 81 iff the default exceeded 90 days and the
+communication was timely. -/
+def suspensionLawful (C : Cal) (daysInDefault : Nat) (refused : Date)
+    (communicated : Option Date) : Bool :=
   maySuspendUser daysInDefault &&
     match communicated with
-    | some c => suspensionCommunicated refused c
+    | some c => suspensionCommunicated C refused c
     | none => false
 
 /-! ## Art. 82 — prices -/
 
-/-- Source: DL 3/2004 [corpo] art. 82 n.º 2 (vigor 1900-01-01). Prices (and changes) must be communicated to the
-coordinating entity at least 30 days before they are applied. -/
-def priceNoticeOk (communicated applied : Date) : Bool :=
-  decide (communicated.toDays + 30 ≤ applied.toDays)
+/-- Source: DL 3/2004 [corpo] art. 82 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). Prices (and
+changes) are communicated to the coordinating entity at least 30 days before they are applied. -/
+def priceNoticeOk (C : Cal) (communicated applied : Date) : Bool :=
+  decide (addC C.biz communicated.toDays 30 ≤ applied.toDays)
 
 /-- Source: DL 3/2004 [corpo] art. 82 n.ºs 1 + 3 (vigor 1900-01-01). A price charged for a service type is
 lawful if components were published and invoiced in detail (n.º 1, Bool input) and it does not exceed the
@@ -456,8 +480,15 @@ def actMayProceed (f : Fee) (paidOn : Option Date) (actOn : Date) : Bool :=
     | none => false
   else true
 
-/-- Source: DL 3/2004 [corpo] art. 95 n.º 8 (vigor 2011-06-18). Fees are paid to the coordinating entity within
-15 days of the notification of their liquidation. -/
-def feePaidInTime (notified paid : Date) : Bool := withinDays notified paid 15
+/-- Source: DL 3/2004 [corpo] art. 95 n.º 8 (vigor 2011-06-18), with art. 22 n.º 1. Fees are paid to
+the coordinating entity within 15 days of the notification of their liquidation. -/
+def feePaidInTime (C : Cal) (notified paid : Date) : Bool := withinDays C notified paid 15
+
+/-- The 15 days are never fewer than 19 calendar days, whatever the holidays. -/
+theorem feePaidInTime_19_dias (C : Cal) (notified paid : Date)
+    (h : paid.toDays ≤ notified.toDays + 19) : feePaidInTime C notified paid = true := by
+  have := Law.Prazos.cpa_weekend_floor C notified.toDays 15 (by decide)
+  simp only [feePaidInTime, withinDays, decide_eq_true_eq]
+  omega
 
 end Law.Acts.DL_3_2004.P014
