@@ -121,18 +121,19 @@ the three years following its admission loses the benefits received and is barre
 def art65Penalty (yearsSinceJoining : Nat) : Bool := yearsSinceJoining < 3
 
 /-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 and [anexo] art. 137 (vigor 1900-01-01). The
-abandonment right of n.º 2 – 5 exercised within 6 months after entry into force is exempt from art.
-65 n.º 2. -/
+abandonment right of n.º 2 – 5 exercised after the entry into force, and within 6 months of it, is
+exempt from art. 65 n.º 2. -/
 def abandonmentPenalty (C : Cal) (successionCase : Bool) (entry exercised : Date)
     (yearsSinceJoining : Nat) : Bool :=
-  if successionCase && decide (exercised.toDays ≤ roll C.opn (addMonths entry 6).toDays) then false
+  if successionCase && decide (entry.toDays ≤ exercised.toDays) &&
+      decide (exercised.toDays ≤ roll C.opn (addMonths entry 6).toDays) then false
   else art65Penalty yearsSinceJoining
 
 theorem penalty_waived_in_window (C : Cal) (entry exercised : Date) (y : Nat)
-    (h : exercised.toDays ≤ (addMonths entry 6).toDays) :
+    (h0 : entry.toDays ≤ exercised.toDays) (h : exercised.toDays ≤ (addMonths entry 6).toDays) :
     abandonmentPenalty C true entry exercised y = false := by
   have := roll_ge C.opn (addMonths entry 6).toDays
-  simp [abandonmentPenalty, Nat.le_trans h this]
+  simp [abandonmentPenalty, h0, Nat.le_trans h this]
 
 /-! ## Decreto art. 3 n.º 2 -/
 

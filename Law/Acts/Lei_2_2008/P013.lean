@@ -442,7 +442,7 @@ def secondExamHeld (C : Cal) (firstFavourable juryDecides : Bool) (notified : Na
     (request : Option Nat) : Bool :=
   !firstFavourable && (juryDecides ||
     match request with
-    | some d => decide (d ≤ cpaEnd C false notified 1)
+    | some d => decide (noPrazo C notified 1 d)
     | none => false)
 
 /-- Source: Lei 2/2008 [decreto] art. 21 n.º 3, 7, 8 (vigor 2025-01-31). Final psychological result: the first
