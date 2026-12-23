@@ -308,8 +308,9 @@ inductive GroundwaterDischargeCase
 discharge of pollutants into groundwater «pode ser autorizada»: in one of the seven situations
 (`some`), and without compromising the objectives.
 
-`some` takes for granted the conditions that its alínea sets, such as the «regras gerais
-obrigatórias» of e): they are not checked here. It does not say that it was authorised. -/
+`some` takes for granted the conditions that its alínea sets, such as «limitadas ao volume
+estritamente necessário para os fins em causa» of f): they are not checked here. It does not say
+that it was authorised. -/
 def directGroundwaterDischargeAuthorisable (situation : Option GroundwaterDischargeCase)
     (compromisesObjectives : Bool) : Bool :=
   situation.isSome && !compromisesObjectives
@@ -488,8 +489,8 @@ def environmentalGoalOnTime (yearReached : Nat) (ext : Option Extension) : Bool 
 
 /-- Source: Lei 58/2005 [corpo] art. 45 n.º 2, art. 51 (vigor 1900-01-01). No breach of the goal:
 reached in time, or excused by a derogation of art. 51 in force (`derogated`), which sets no new
-deadline. `none` means never reached, and not «not yet»: while an extended deadline still runs there
-is no breach, and the function is not to be asked. -/
+deadline. `none` means never reached, and not «not yet»: while the deadline (2015 or an extended
+one) still runs there is no breach, and the function is not to be asked. -/
 def goalNotBreached (yearReached : Option Nat) (ext : Option Extension) (derogated : Bool) : Bool :=
   derogated || (match yearReached with
     | some y => environmentalGoalOnTime y ext

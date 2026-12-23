@@ -630,13 +630,26 @@ structure PedidoLicenca where
 /-- Source: Lei 7/2009 [anexo] art. 317 n.º 2 (vigor 1900-01-01). Right to an unpaid leave of more than 60 days for an eligible course; other leaves depend on the employer (n.º 1). -/
 def PedidoLicenca.temDireito (p : PedidoLicenca) : Bool := decide (60 < p.dias) && p.cursoElegivel
 
-/-- Source: Lei 7/2009 [anexo] art. 317 n.º 3 a) to e) (vigor 1900-01-01). Grounds for refusal: training or leave in the last 24 months; less than three years of service; request made less than 90 days before; micro or small firm with no adequate substitute; key staff who cannot be replaced. -/
+/-- Grounds for refusal: training or leave in the last 24 months; less than three years of
+service; request made less than 90 days before; micro or small firm with no adequate substitute;
+key staff who cannot be replaced.
+
+Source: Lei 7/2009 [anexo] art. 317 n.º 3 a) to e) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. -/
 def PedidoLicenca.podeRecusar (p : PedidoLicenca) : Bool :=
-  (match p.ultimaFormacaoOuLicenca with | some u => dentroDe 24 u p.referencia | none => false) ||
+  (match p.ultimaFormacaoOuLicenca with
+    | some u => decide (mesesAntes p.referencia 24 ≤ u) && decide (u ≤ p.referencia)
+    | none => false) ||
   decide (p.referencia.toDays < (addMonths p.admissao 36).toDays) ||
   decide (p.inicio < p.pedido + 90) ||
   ((p.dimensao == .micro || p.dimensao == .pequena) && p.substituicaoAdequadaImpossivel) ||
   (p.quadroOuQualificado && p.semSubstituicaoSemPrejuizoSerio)
+
+/-- Measured on 29 February 2028: the 24 months before start on 28 February 2026. -/
+example :
+    let p (u : Date) : PedidoLicenca :=
+      ⟨90, true, 0, 90, ⟨2028, 2, 29⟩, ⟨2020, 1, 1⟩, some u, .grande, false, false, false⟩
+    (p ⟨2026, 2, 28⟩).podeRecusar = true ∧ (p ⟨2026, 2, 27⟩).podeRecusar = false := by decide
 
 /-- Source: Lei 7/2009 [anexo] art. 317 n.ºs 1, 2, 3, 5 (vigor 1900-01-01). Refusal of a leave the worker is entitled to, without one of the grounds: serious contra-ordenação. -/
 def sancao317 (p : PedidoLicenca) (concedida : Bool) : Option Grav :=
@@ -824,9 +837,20 @@ def remissaoPossivel (t : Titular) (transacaoJudicial : Bool) : Bool :=
 inductive Cessacao | despedimentoColectivo | extincaoDoPosto | outra
   deriving DecidableEq
 
-/-- Source: Lei 7/2009 [anexo] art. 338-A n.º 1 (vigor 1900-01-01). No external services for needs that were met by a worker whose contract ended in the last 12 months by collective dismissal or extinction of the post. -/
-def terceirizacaoProibida (mesmasNecessidades : Bool) (c : Cessacao) (cessacao aquisicao : Date) : Bool :=
-  mesmasNecessidades && decide (c ≠ .outra) && dentroDe 12 cessacao aquisicao
+/-- No external services for needs that were met by a worker whose contract ended in the last 12
+months by collective dismissal or extinction of the post.
+
+Source: Lei 7/2009 [anexo] art. 338-A n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
+def terceirizacaoProibida (mesmasNecessidades : Bool) (c : Cessacao) (cessacao aquisicao : Date) :
+    Bool :=
+  mesmasNecessidades && decide (c ≠ .outra) &&
+    decide (mesesAntes aquisicao 12 ≤ cessacao) && decide (cessacao ≤ aquisicao)
+
+/-- Services bought on 29 February 2028: the 12 months before start on 28 February 2027. -/
+example :
+    terceirizacaoProibida true .extincaoDoPosto ⟨2027, 2, 28⟩ ⟨2028, 2, 29⟩ = true ∧
+    terceirizacaoProibida true .extincaoDoPosto ⟨2027, 2, 27⟩ ⟨2028, 2, 29⟩ = false := by decide
 
 /-- Source: Lei 7/2009 [anexo] art. 338-A n.º 2 (vigor 1900-01-01). Very serious contra-ordenação, charged to the beneficiary of the services. -/
 def sancao338A (mesmasNecessidades : Bool) (c : Cessacao) (cessacao aquisicao : Date) : Option Grav :=

@@ -29,12 +29,15 @@ Ctx `corpo`, text as consolidated in the DRE snapshot. Unqualified "art." is of 
   - 30 March and the ends of the semesters (art. 113-A n.os 1 and 2) are the last days to deliver to
     a service: on a day when it is closed, the end passes to the next working day (`roll C.opn`, CPA
     art. 87 f), CC arts. 279 e) and 296).
-  - Only the 30 days of art. 129 do not move: they are the interval before the entry into force.
+  - Two ends do not move: that of the 30 days of art. 129, which are the interval before the entry
+    into force, and that of the four years of art. 113 n.º 2, which are the duration of the
+    programme.
 * Vigência. The powers of the DGTF over public real estate went to ESTAMO, S. A.: «São conferidos
-  à ESTAMO, S. A., todos os poderes e competências anteriormente cometidos à DGTF» (DL 60/2023
-  art. 2 n.º 1). References to the DGTF and to its director-general (arts. 110 and 113-A and the
-  field `designatedByDG`) are read as made to ESTAMO and to the president of its board (art. 19 n.º
-  1). The names below are those of the text of DL 280/2007.
+  à ESTAMO, S. A., todos os poderes e competências anteriormente cometidos à DGTF em matéria de
+  gestão integrada do património imobiliário do Estado e dos institutos públicos» (DL 60/2023 art.
+  2 n.º 1). References to the DGTF and to its director-general (arts. 110 and 113-A and the field
+  `designatedByDG`) are read as made to ESTAMO and to the president of its board (art. 19 n.º 1).
+  The names below are those of the text of DL 280/2007.
 * Art. 110 n.º 2: an answer that arrives late is read as not preventing the deemed absence of encumbrances ("sem o
   que se entende ..."); the text does not say what happens to a late answer, and the deemed rule is the only
   consequence it states.
@@ -166,7 +169,8 @@ theorem art110_inventory_default_cimi :
 
 /-! ## Art. 113 -/
 
-/-- The programme in force on `t`: it starts on `start` and lasts four years. -/
+/-- Source: DL 280/2007 [corpo] art. 113 n.º 2 (vigor 1900-01-01). End of the programme started on
+`start`: the first day on which it is no longer in force. -/
 def programmeEnd (start : Date) : Date := addMonths start 48
 
 /-- Source: DL 280/2007 [corpo] art. 113 n.º 2 (vigor 1900-01-01). The (State) property-management programme is

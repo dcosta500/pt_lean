@@ -537,16 +537,18 @@ def unlistedMethod (firmBids broadcastBids : Bool) : UnlistedMethod :=
 acquisition value usable up to 12 months after acquisition; transactions usable if within the last six months. -/
 def acquisitionValueUsable (acq valuation : Date) : Bool := decide (valuation ≤ Law.Prazos.addMonths acq 12)
 
-/-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 6 b) (vigor 2021-07-01); DL
-47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. Transactions «efetuadas nos
-últimos seis meses face ao momento da avaliação». -/
-def transactionUsable (tx valuation : Date) : Bool :=
-  decide (Law.Prazos.mesesAntes valuation 6 ≤ tx) && decide (tx ≤ valuation)
+/-- Transactions «materialmente relevantes, efetuadas nos últimos seis meses face ao momento da
+avaliação». Whether one is materially relevant is a judgment (`material`).
+
+Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 6 b) (vigor 2021-07-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def transactionUsable (material : Bool) (tx valuation : Date) : Bool :=
+  material && decide (Law.Prazos.mesesAntes valuation 6 ≤ tx) && decide (tx ≤ valuation)
 
 /-- Valuation on 31 August: a transaction of 28 February is usable, and one of the 27th is not. -/
 example :
-    transactionUsable ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
-    transactionUsable ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
+    transactionUsable true ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
+    transactionUsable true ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 /-- Source: Regulamento da CMVM 2/2015 [decreto] art. 32 n.º 8 (vigor 2021-07-01). Model valuation may be
 outsourced if the regulation provides it and the manager defines and reviews the assumptions. -/

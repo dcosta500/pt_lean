@@ -21,10 +21,11 @@ Title III: 176 and 177 (refusal of an act: reasons and petition).
   through artigo 296.º; every other number of days in this batch is taken as written.
 * Periods in years or months use `Law.Prazos.addMonths` (CC 279.º c)). "Decorrido o prazo de 10 anos" and "mais de cinco
   anos" are read as: strictly after the anniversary.
-* "Com antecedência não superior a" some months (arts. 63 n.º 2 and 98 n.º 2) is counted back from
-  the act, with `Law.Prazos.mesesAntes`: from the corresponding day, or the end of a shorter month.
-  With "um ano" (arts. 54 n.º 5 and 57 n.ºs 2 and 3) the year is counted from the issue: the result
-  differs only for an act of 29 February and a document of 28 February of the year before.
+* "Com antecedência não superior a" some months or a year (arts. 54 n.º 5, 57 n.ºs 2 and 3, 63 n.º 2
+  and 98 n.º 2) is counted back from the act, with `Law.Prazos.mesesAntes`: from the corresponding
+  day, or the end of a shorter month. A document valid for a period (arts. 49 and 54 n.º 6) and a
+  change «não ocorrida há mais de seis meses» (art. 48 n.º 2) are counted from the document or from
+  the change.
 * Hours (artigos 159.º n.º 2 and 176.º) are counted in continuous hours from the time of the request. Day-based reading
   of the 48 hours of artigo 176.º is compared in `leituras176`.
 * Facts left to judgment (the notary may ask for other documents, justification comprovada, urgency comprovada, a
@@ -423,12 +424,20 @@ inductive ProvaDescricao
   /-- Caderneta predial, updated; usable only for a property in a concelho where registo obrigatório was in force. -/
   | cadernetaPredial (actualizada concelhoComRegistoObrigatorio : Bool)
 
-/-- Source: DL 207/1995 [anexo] art. 54 n.º 5 (vigor 2022-04-10). The numbers of the descriptions and the references to the
-inscriptions are proved by a certidão de teor issued at most one year before, or by an updated caderneta predial for a
-property in a concelho where registo obrigatório was in force. -/
+/-- The numbers of the descriptions and the references to the inscriptions are proved by a
+certidão de teor issued at most one year before, or by an updated caderneta predial for a property
+in a concelho where registo obrigatório was in force.
+
+Source: DL 207/1995 [anexo] art. 54 n.º 5 (vigor 2022-04-10); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
 def provaDescricaoValida (acto : Date) : ProvaDescricao → Bool
-  | .certidaoDeTeor e => emitidoAte e acto 12
+  | .certidaoDeTeor e => dentroDaAntecedencia e acto 12
   | .cadernetaPredial a c => a && c
+
+/-- Act of 29 February 2028: the year before starts on 28 February 2027. -/
+example :
+    provaDescricaoValida ⟨2028, 2, 29⟩ (.certidaoDeTeor ⟨2027, 2, 28⟩) = true ∧
+    provaDescricaoValida ⟨2028, 2, 29⟩ (.certidaoDeTeor ⟨2027, 2, 27⟩) = false := by decide
 
 /-- Source: DL 207/1995 [anexo] art. 54 n.º 6 (vigor 2022-04-10). The absence of description is proved by a certidão valid for
 three months. -/
@@ -448,11 +457,19 @@ inductive ProvaMatriz
   | cadernetaPredial (actualizada : Bool)
   | certidaoDeTeor (emitidaEm : Date)
 
-/-- Source: DL 207/1995 [anexo] art. 57 n.º 2 (vigor 1999-10-25). The matrix articles are proved by an updated caderneta
-predial or by a certidão de teor of the matrix inscription issued at most one year before. -/
+/-- The matrix articles are proved by an updated caderneta predial or by a certidão de teor of the
+matrix inscription issued at most one year before.
+
+Source: DL 207/1995 [anexo] art. 57 n.º 2 (vigor 1999-10-25); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
 def provaArtigoMatricialValida (acto : Date) : ProvaMatriz → Bool
   | .cadernetaPredial a => a
-  | .certidaoDeTeor e => emitidoAte e acto 12
+  | .certidaoDeTeor e => dentroDaAntecedencia e acto 12
+
+/-- The same year as in art. 54 n.º 5. -/
+example :
+    provaArtigoMatricialValida ⟨2028, 2, 29⟩ (.certidaoDeTeor ⟨2027, 2, 28⟩) = true ∧
+    provaArtigoMatricialValida ⟨2028, 2, 29⟩ (.certidaoDeTeor ⟨2027, 2, 27⟩) = false := by decide
 
 /-- Proofs of the participation. -/
 inductive ProvaParticipacao
@@ -461,11 +478,19 @@ inductive ProvaParticipacao
   /-- Other document emanating from the finance office, authenticated with the white seal. -/
   | outroDocumento (autenticadoComSeloBranco : Bool)
 
-/-- Source: DL 207/1995 [anexo] art. 57 n.º 3 (vigor 1999-10-25). The participation is proved by the duplicate with the
-receipt, at most one year before, or by another document of the finance office authenticated with the white seal. -/
+/-- The participation is proved by the duplicate with the receipt, at most one year before, or by
+another document of the finance office authenticated with the white seal.
+
+Source: DL 207/1995 [anexo] art. 57 n.º 3 (vigor 1999-10-25); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
 def provaParticipacaoValida (acto : Date) : ProvaParticipacao → Bool
-  | .duplicadoComRecibo e => emitidoAte e acto 12
+  | .duplicadoComRecibo e => dentroDaAntecedencia e acto 12
   | .outroDocumento s => s
+
+/-- The same year as in art. 54 n.º 5. -/
+example :
+    provaParticipacaoValida ⟨2028, 2, 29⟩ (.duplicadoComRecibo ⟨2027, 2, 28⟩) = true ∧
+    provaParticipacaoValida ⟨2028, 2, 29⟩ (.duplicadoComRecibo ⟨2027, 2, 27⟩) = false := by decide
 
 /-! ## Artigo 58.º: harmony with matrix and registry -/
 

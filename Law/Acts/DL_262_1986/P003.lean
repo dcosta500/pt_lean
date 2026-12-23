@@ -538,10 +538,20 @@ structure Incentivo where
   data : Date
   valor : Cents
 
-/-- Source: DL 262/1986 [anexo] art. 140-D h) (vigor 1900-01-01). Incentives and subsidies to state: those received in the State of departure
-in the five years before the draft. -/
+/-- Incentives and subsidies to state: those received in the State of departure in the five years
+before the draft.
+
+Source: DL 262/1986 [anexo] art. 140-D h) (vigor 1900-01-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def incentivosADeclarar140D (projecto : Date) (recebidos : List Incentivo) : List Incentivo :=
-  recebidos.filter fun i => noPrazoMeses i.data 60 projecto
+  recebidos.filter fun i =>
+    decide (mesesAntes projecto 60 ≤ i.data) && decide (i.data ≤ projecto)
+
+/-- Draft of 29 February 2028: the five years before start on 28 February 2023. -/
+example :
+    let subsidio (d : Date) : Incentivo := ⟨d, 100⟩
+    (incentivosADeclarar140D ⟨2028, 2, 29⟩
+      [subsidio ⟨2023, 2, 28⟩, subsidio ⟨2023, 2, 27⟩]).length = 1 := by decide
 
 /-- Facts on which some elements depend. -/
 structure Contexto140D where

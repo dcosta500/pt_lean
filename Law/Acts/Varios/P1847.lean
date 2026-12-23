@@ -610,9 +610,18 @@ example :
     balanceRecentEnough ⟨2026, 8, 31⟩ ⟨2027, 2, 28⟩ = true ∧
     balanceRecentEnough ⟨2026, 8, 28⟩ ⟨2027, 2, 28⟩ = false := by decide
 
-/-- Source: Lei 61/2014 [anexo] art. 15 n.º 1 (vigor 2019-09-05). A conversion request belongs in the semi-annual report if made in the last ten years. -/
+/-- A conversion request belongs in the semi-annual report if received «nos últimos dez anos», the
+corresponding day included.
+
+Source: Lei 61/2014 [anexo] art. 15 n.º 1 (vigor 2019-09-05);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def inReportWindow (request report : Date) : Bool :=
-  decide (request ≤ report) && decide (report < addMonths request 120)
+  decide (mesesAntes report 120 ≤ request) && decide (request ≤ report)
+
+/-- Report of 30 June 2026: the ten years start on 30 June 2016. -/
+example :
+    inReportWindow ⟨2016, 6, 30⟩ ⟨2026, 6, 30⟩ = true ∧
+    inReportWindow ⟨2016, 6, 29⟩ ⟨2026, 6, 30⟩ = false := by decide
 
 /-- Source: Lei 61/2014 [anexo] art. 15 n.º 2 (vigor 2019-09-05). The report remains due while eligible DTAs remain on the balance sheets of financial institutions. -/
 def reportStillDue (eligibleDtaRemain : Bool) : Bool := eligibleDtaRemain

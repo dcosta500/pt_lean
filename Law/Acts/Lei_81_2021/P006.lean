@@ -23,7 +23,8 @@ bids).
   Code) took part directly and intentionally in conduct that would be a violation "nos últimos" N
   years/months. The window is counted back from the hiring date (`Law.Prazos.mesesAntes`): the
   conduct is on or after the corresponding day N months before, or the end of a shorter month, and
-  not after the hiring date.
+  not after the hiring date. The ten years of art. 21 (`mustDiscloseDecision`) are counted back
+  from the day of the disclosure in the same way.
 * 20.x "e/ou" in the bid rule is read as: reject if any of the three bodies (National Olympic Committee, National
   Paralympic Committee, national anti-doping organisation) is non-compliant, and only when 24.1.9 requires it.
 * 20.3.12 and 20.5.12: the automatic investigation is triggered by a violation that involves (20.3.12) or is committed
@@ -206,9 +207,21 @@ def nonMemberParticipationOk (regularMember onLongList available whereaboutsGive
 
 /-! ## Artigo 21 -/
 
-/-- Source: Lei 81/2021 [anexo2] art. 21 n.º 21.1.5, 21.2.4 e 21.3.2 (vigor 1900-01-01). An athlete, support person or other person must disclose to the national anti-doping organisation and the international federation any decision of a non-signatory finding a violation made in the last 10 years (120 months before `asOf`). -/
-def mustDiscloseDecision (decisionByNonSignatory findsViolation : Bool) (decision asOf : Date) : Bool :=
-  decisionByNonSignatory && findsViolation && decide (decision ≤ asOf) && decide (asOf ≤ addMonths decision 120)
+/-- An athlete, support person or other person must disclose to the national anti-doping
+organisation and the international federation any decision of a non-signatory finding a violation
+made in the last 10 years (120 months before `asOf`).
+
+Source: Lei 81/2021 [anexo2] art. 21 n.º 21.1.5, 21.2.4 e 21.3.2 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def mustDiscloseDecision (decisionByNonSignatory findsViolation : Bool) (decision asOf : Date) :
+    Bool :=
+  decisionByNonSignatory && findsViolation && decide (mesesAntes asOf 120 ≤ decision) &&
+    decide (decision ≤ asOf)
+
+/-- On 29 February 2028 the ten years start on 28 February 2018. -/
+example :
+    mustDiscloseDecision true true ⟨2018, 2, 28⟩ ⟨2028, 2, 29⟩ = true ∧
+    mustDiscloseDecision true true ⟨2018, 2, 27⟩ ⟨2028, 2, 29⟩ = false := by decide
 
 /-- Source: Lei 81/2021 [anexo2] art. 21 n.º 21.1.5, 21.2.4 e 21.3.2 (vigor 1900-01-01). The disclosure is complete only when made to both the national anti-doping organisation and the international federation. -/
 def disclosureComplete (duty toNado toIF : Bool) : Bool := !duty || (toNado && toIF)

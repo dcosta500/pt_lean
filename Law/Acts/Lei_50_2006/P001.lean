@@ -52,6 +52,9 @@ import Law.Prazos.Counting
   suspended: the new offence has to be of the same kind (`suspensionRevoked`). The other reading
   takes it of the conviction for the new offence, and then any new offence of the two kinds counts.
   Whether the new offence was committed is for the caller to establish.
+* Art. 61 does not say from when the five years run. `inicio` is the day from which they count, an
+  input: the day on which the costs could first be demanded, by the general rule of Código Civil
+  art. 306 n.º 1, or, in another reading, the day on which the decision became final.
 * Art. 32 n.º 1 does not say from when the three years run. The start is an input; art. 30 n.º 4
   counts them from the final decision.
 * Art. 60 n.º 3: interest by days, from the day after the notification, with an annual rate (DL
@@ -67,8 +70,9 @@ import Law.Prazos.Counting
   art. 30 n.º 1 b) allows it only for the graves and the muito graves; the conflict is in the
   activities that depend on a «título público ou de autorização ou homologação de autoridade
   pública», the only ones of that alínea. It depends on reading art. 32 as a sanction of its own:
-  as a mere condition of art. 30 n.º 1 b), it would add nothing to art. 31 n.º 2 (vigor 2009-09-05),
-  which has the same words as art. 32 n.º 2. Against that reading weighs art. 29, which provides for
+  as a mere condition of art. 30 n.º 1 b), its n.º 2 would add nothing to art. 31 n.º 2 (vigor
+  2009-09-05), which has the same words, and n.º 1 would add only the limit to the activity «a que a
+  contra-ordenação respeita». Against that reading weighs art. 29, which provides for
   accessory sanctions «relativamente às infracções graves e muito graves [...] nos termos previstos
   nos artigos seguintes», art. 32 among them (both with vigor 1900-01-01, the original text).
 
@@ -424,8 +428,8 @@ example :
     custasInterest 100000 5000 ⟨2025, 3, 3⟩ ⟨2028, 3, 2⟩ = 15000 := by decide
 
 /-- Source: Lei 50/2006 [corpo] art. 61 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor
-1900-01-01). The credit for costs prescribes in five years: it is prescribed from the day after the
-last one, whatever day of the week that is. -/
+1900-01-01). The credit for costs prescribes five years after `inicio` (see the header): it is
+prescribed from the day after the last one, whatever day of the week that is. -/
 def custasCreditPrescribed (inicio hoje : Date) : Bool := decide (addMonths inicio 60 < hoje)
 
 example :

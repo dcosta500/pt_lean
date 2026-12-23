@@ -363,7 +363,8 @@ def Work.installationOk (w : Work) (notification : Option WindNotification) : Bo
   | .wind .. => match notification with | some n => n.complete | none => false
   | _ => true
 
-theorem classified_never_scarce (L : Limits) (site : Site) (h : site.classified = true) (w : Work) :
+theorem classified_never_scarce (L : Limits) (site : Site)
+    (h : (site.classified || site.inClassifiedSet) = true) (w : Work) :
     w.scarce L site = false := by
   simp [Work.scarce, Work.excluded, h]
 

@@ -19,32 +19,38 @@ cancelamento do registo), 58 (restituição de imóveis cedidos), 61 (arrendamen
   passed (`<` today). An act before the event that starts the period is in time.
 * Counting of periods. The law has no rule of its own.
   - Steps of a procedure (arts. 33 n.º 3, 47 n.º 6, 84 n.º 3, 92 n.ºs 2 and 5, 93 and 103 n.º 4):
-    working days, `cpaEnd C false`, by CPA (DL 4/2015) arts. 2 n.º 5 and 87 b), c) and f).
+    working days, `cpaEnd C false`, by CPA (DL 4/2015) arts. 2 n.º 5 and 87 b), c) and f). The
+    dilação of CPA art. 88, for who lives or is outside the mainland, is not included: the period
+    then starts 5, 15 or 30 days later.
   - The application of art. 51 n.º 3 is made to the land registry, whose code counts continuous days
     and moves the end to a working day (DL 224/1984 art. 155 n.ºs 2 and 3), `fimRegisto`. The other
     reading takes it as a step of an administrative procedure, in working days.
   - Duties of the person outside a procedure (arts. 58 n.º 2, 64 n.º 3, 75, 76 and 94 n.º 1):
     continuous days, or date to date, and an end on a Sunday or a holiday moves, `ccEnd` (CC arts.
-    279 b), c) and e) and 296).
+    279 b), c) and e) and 296). The payment of art. 94 n.º 1 can also be read as a step of the
+    sale procedure, in working days (CPA art. 87 c)): it then ends later, and with it the day from
+    which the buyer loses the property and the amounts paid (94 n.º 3).
   - Minimum notices (arts. 58 n.º 1 and 102 n.º 1) and the interval of art. 109 n.º 2: continuous
     days, or date to date, and the end does not move. The notice of 102 n.º 1 is given within the
     negotiation; the other reading counts its five days as working days (CPA art. 87 c)).
   - "Há mais de N anos" (arts. 61 n.º 1 f) and 81 n.º 2 h) and j)): from the day after the
     corresponding day of the N-th year, `haMaisDe`.
 * Vigência. The powers of the DGTF over public real estate went to ESTAMO, S. A.: «São conferidos
-  à ESTAMO, S. A., todos os poderes e competências anteriormente cometidos à DGTF» (DL 60/2023
-  art. 2 n.º 1). References to the DGTF and to its director-general are read as made to ESTAMO and
-  to the president of its board (art. 19 n.º 1). The act entered into force on 2023-07-25 (art.
-  24), but the DGTF kept its powers until its restructuring was complete, which was due on
-  2023-08-31 (art. 16 n.ºs 5 and 6). The names below are those of the text of DL 280/2007.
+  à ESTAMO, S. A., todos os poderes e competências anteriormente cometidos à DGTF em matéria de
+  gestão integrada do património imobiliário do Estado e dos institutos públicos» (DL 60/2023 art.
+  2 n.º 1). References to the DGTF and to its director-general are read as made to ESTAMO and to
+  the president of its board (art. 19 n.º 1). The act entered into force on 2023-07-25 (art. 24),
+  but the DGTF kept its powers until its restructuring was complete, which was due on 2023-08-31
+  (art. 16 n.ºs 5 and 6). The names below are those of the text of DL 280/2007.
 * 51 n.º 3 speaks of the «alvará que titule a licença». Since 2026-10-01 a licence is «titulada,
-  para todos os efeitos legais, pelo comprovativo do pagamento das taxas e demais encargos devidos»,
-  with the last request and the notice of the approval or, if it is tacit, the proof of submission
-  (DL 555/1999 art. 4-A n.º 2). `alvara` is read as the date on which the last of these documents
-  exists. Art. 74, which gave the receipt of the fees as the title, was repealed (DL 108/2026 art.
-  10 b)). The new rules cover the procedures started after they entered into force and those still
-  in the preliminary check (art. 12 n.º 1); for the others `alvara` is the date of the title they
-  had.
+  para todos os efeitos legais, pelo comprovativo do pagamento das taxas e demais encargos
+  devidos», with the last request and the notice of the approval or, if it is tacit, the proof of
+  submission (DL 555/1999 art. 4-A n.º 2). In operations subject to cedências the title «inclui
+  ainda o comprovativo das cedências efetuadas» (n.º 5). `alvara` is read as the date on which the
+  last of these documents exists. Art. 74, which gave the receipt of the fees as the title, was
+  repealed (DL 108/2026 art. 10 b)). The new rules cover the procedures started after they entered
+  into force and those still in the preliminary check (art. 12 n.º 1); for the others `alvara` is
+  the date of the title they had.
 * Facts left to judgment ("interesse público", "adequado", "condições favoráveis", "globalmente menos favorável",
   "motivo justificado") are `Bool` inputs. "Pode" is encoded as what is open to the authority.
 * Authorisation by the finance minister alone for State property, and by the finance minister and the supervising
@@ -610,13 +616,7 @@ structure FactosAjuste81 where
 def fundamento81a (f : FactosAjuste81) : Bool := decide (f.valorImovel < 15000000)
 
 /-- Source: DL 280/2007 [corpo] art. 81 n.º 2 (vigor 1900-01-01). Direct award is admitted only in
-the situations a) to j) and l): value below 150 000 €, no proposals in the negotiation, empty
-auction, ruin or unhealthy property with an urgent sale and a recovery solution, or a ground in
-the buyer or in the public interest.
-
-The grounds in the buyer: the public sector, public utility for its own purposes, a property fund
-mostly held by the seller, the occupant of a property occupied for over 10 years, a co-owner, or
-the main party in litigation pending for over five years. -/
+one of the situations a) to j) and l). -/
 def ajusteDirectoVendaAdmitido (f : FactosAjuste81) (hoje : Date) : Bool :=
   fundamento81a f || f.semPropostasNaNegociacao || f.hastaPublicaDeserta
     || f.ameacaRuinaEUrgenciaESolucaoRecuperacao || f.adquirenteSetorPublicoOuEmpresarial

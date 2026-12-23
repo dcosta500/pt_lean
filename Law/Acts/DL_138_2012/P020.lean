@@ -587,12 +587,26 @@ def routesOk (distM routes motorwayRoutes : Nat) : Bool :=
 /-- Source: DL 138/2012 [anexo] art. 53 n.º 9 (vigor 2014-03-19). AM and B1 routes may not include motorways. -/
 def motorwayAllowedOnRoute (c : Cat) : Bool := !(c == .AM || c == .B1)
 
-/-- Source: DL 138/2012 [anexo] art. 53 n.ºs 8 b), 10, 12 (vigor 2014-03-19). Draw among at least two examiners;
-independent driving of at most 15 minutes; routes valid two years, renewal requested in the last three months. -/
+/-- Source: DL 138/2012 [anexo] art. 53 n.º 8 b) (vigor 2014-03-19). Draw among at least two
+examiners. -/
 def examinerDrawOk (available : Nat) : Bool := decide (2 ≤ available)
+
+/-- Source: DL 138/2012 [anexo] art. 53 n.º 10 (vigor 2014-03-19). At most 15 minutes. -/
 def independentDrivingOk (minutes : Nat) : Bool := decide (minutes ≤ 15)
+
+/-- The routes are valid for two years, and the renewal is requested «nos três meses que antecedem o
+fim daquele prazo».
+
+Source: DL 138/2012 [anexo] art. 53 n.º 12 (vigor 2014-03-19);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def renewalRequestInWindow (approved req : Date) : Bool :=
-  decide (addMonths approved 21 ≤ req ∧ req ≤ addMonths approved 24)
+  let fim := addMonths approved 24
+  decide (mesesAntes fim 3 ≤ req) && decide (req ≤ fim)
+
+/-- Routes approved on 29 February 2024 end on 28 February 2026: the window opens on 28 November. -/
+example :
+    renewalRequestInWindow ⟨2024, 2, 29⟩ ⟨2025, 11, 28⟩ = true ∧
+    renewalRequestInWindow ⟨2024, 2, 29⟩ ⟨2025, 11, 27⟩ = false := by decide
 
 /-- Finding: at exactly 20 km neither n.º 2 nor n.º 3 applies, and the text does not say whether the
 minimum is 2 or 4. `routesOk` checks only a stated minimum, so here it accepts a centre with no

@@ -151,11 +151,22 @@ structure Applicant where
   hiresOrOvertimeForCoveredFunctions : Bool
   coveredWorkers : Nat
 
-/-- Source: Portaria 282/2023 [corpo] art. 3 n.º 1 h) (vigor 2023-12-01). Conviction bars for 3 years or the longer
-period resulting from the sanction. -/
+/-- A conviction bars if it falls «nos últimos três anos», or in the longer period that results from
+the sanction, the corresponding day included.
+
+Source: Portaria 282/2023 [corpo] art. 3 n.º 1 h) (vigor 2023-12-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def convictionBars (submission : Date) : Option (Date × Nat) → Bool
   | none => false
-  | some (c, months) => decide (submission < addMonths c (max 36 months))
+  | some (c, months) =>
+      decide (mesesAntes submission (max 36 months) ≤ c) && decide (c ≤ submission)
+
+/-- Submission on 15 March 2026: a conviction of 15 March 2023 is still in the three years, and
+one of the 14th is not, unless the sanction gives a longer period. -/
+example :
+    convictionBars ⟨2026, 3, 15⟩ (some (⟨2023, 3, 15⟩, 12)) = true ∧
+    convictionBars ⟨2026, 3, 15⟩ (some (⟨2023, 3, 14⟩, 12)) = false ∧
+    convictionBars ⟨2026, 3, 15⟩ (some (⟨2023, 3, 14⟩, 48)) = true := by decide
 
 /-- Source: Portaria 282/2023 [corpo] art. 3 n.º 1 i) (vigor 2023-12-01); DL 47344/1966 [anexo]
 art. 279 c) (vigor 1900-01-01), counted back. Dismissal (not imputable) in the last 3 months, the
