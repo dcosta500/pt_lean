@@ -45,6 +45,8 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   constant figures the two agree.
 * An act that answers a request, or ends a suspension, counts only from the day of the request or of
   the suspension on. A procedure already open when a suspension starts does count (32-A n.º 3 d)).
+  The joint decision of 35-F n.º 3 is not an answer to a request: one taken before the assessment
+  is received counts as an agreement.
 * 21: the text does not say when the 12 months start; the start is an input.
 * 22 n.º 5: the BdP can waive liquidation only if every ground invoked is that of d) or i).
 * 23-B n.º 1 b): "limiares" is read both as covering the group threshold of 1-A n.º 2 b) and as a test of the firm's own
@@ -66,16 +68,24 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
     held as market maker makes a qualified holding of 10 %, while 5 % does not;
   - a rule that leaves out the larger stake leaves out, a fortiori, the smaller one held on the same
     terms (no part in the management). No defect.
-* 21-A n.º 1 (`art21A_alinea_c_sem_evento`, `art21A_alinea_c_exemplo`): a firm that is a credit institution only by the
-  decision of 1-A n.º 2 c) never meets event a) or b), so no date is set for its application. Depends on the two events
-  being exhaustive, as "o primeiro dos seguintes eventos" suggests, and on the supervisor's decision not itself fixing a
-  date. Whether n.º 2 ("nas situações previstas no número anterior") lets such a firm go on meanwhile is open: it does if
-  the "situation" is being a firm referred to in n.º 1, not if it is the occurrence of an event. The transitional rule
-  of DL 109-H/2021, 17.º does not fill the gap: it concerns firms already active on 24 December 2019.
+* 21-A n.º 1 (`art21A_alinea_c_sem_evento`, `art21A_alinea_c_exemplo`): a firm that is a credit
+  institution only by the decision of 1-A n.º 2 c) need not ever meet event a) or b), and then no
+  date is set for its application. It depends on:
+  - the reading of b). Tested month by month, neither event ever occurs for such a firm. On the
+    average of each company, b) can occur when the figures vary
+    (`art21A_alinea_c_evento_pela_media`); with constant figures it does not either;
+  - the two events being exhaustive, as "o primeiro dos seguintes eventos" suggests;
+  - the supervisor's decision not itself fixing a date.
+
+  Whether n.º 2 ("nas situações previstas no número anterior") lets such a firm go on meanwhile is
+  open: it does if the "situation" is being a firm referred to in n.º 1, not if it is the
+  occurrence of an event. The transitional rule of DL 109-H/2021, 17.º does not fill the gap: it
+  concerns firms already active on 24 December 2019.
 
 ## Other properties
 `art3_n4_n5_mesma_sancao`, `art13C_leituras`, `art23B_leituras`, `art33_peso_executivo`, `art33_leituras`,
 `dissolucao_tacita_dentro_do_preaviso`, `art21A_alinea_b_leituras`,
+`art21A_alinea_c_evento_pela_media`,
 `carteira_gerida_com_independencia`, `indeferimento_com_informacoes_em_falta`,
 `atos_anteriores_nao_contam`.
 
@@ -338,10 +348,12 @@ theorem somaMeses_lt (f : Nat → Cents) (L : Cents) (i : Nat) (h : ∀ m, f m <
       rw [Int.natCast_add (n + 1) 1, Int.add_mul]; simp]
     exact Int.add_lt_add ih h1
 
-/-- **Finding (21-A n.º 1).** While the firm's own assets and the total of the small active companies of its group stay
-below the threshold, neither event of 21-A n.º 1 ever occurs. This is the position of every firm that is a credit
-institution only through 1-A n.º 2 c), so the article sets no date for its application (unless the supervisor's decision
-under 1-A n.º 2 c) itself fixes one, which the text does not say). -/
+/-- **Finding that depends on the reading (21-A n.º 1).** While the firm's own assets and the total
+of the small active companies of its group stay below the threshold, neither event of 21-A n.º 1
+ever occurs, if b) is tested month by month. This is the position of every firm that is a credit
+institution only through 1-A n.º 2 c), so the article sets no date for its application (unless the
+supervisor's decision under 1-A n.º 2 c) itself fixes one, which the text does not say). On the
+average of each company, b) can occur: see `art21A_alinea_c_evento_pela_media`. -/
 theorem art21A_alinea_c_sem_evento (h : Historico) (g : Nat → Grupo) (hg : h.grupo = some g) (r : Bool)
     (h1 : ∀ m, h.ativos m < limiar30mM) (h2 : ∀ m, totalPequenas r (g m) < limiar30mM) (i : Nat) :
     evento r h i = false := by
@@ -350,6 +362,24 @@ theorem art21A_alinea_c_sem_evento (h : Historico) (g : Nat → Grupo) (hg : h.g
   simp only [evento, eventoA, eventoB, hg, Bool.or_eq_false_iff, Bool.and_eq_false_iff, decide_eq_false_iff_not]
   simp only [Nat.reduceAdd] at a b
   exact ⟨Int.not_le.mpr a, Or.inr (Int.not_le.mpr b)⟩
+
+/-- The limit of `art21A_alinea_c_sem_evento`. The firm has 900 million; the other company has
+31 000 million in the first month and 29 000 million in the next eleven. In no month do the small
+companies reach the threshold, but on the average of each company event b) occurs. -/
+theorem art21A_alinea_c_evento_pela_media :
+    let firma : Nat → Cents := fun _ => 90000000000
+    let outra : Nat → Cents := fun m => if m = 0 then 3100000000000 else 2900000000000
+    let grupo : Nat → Grupo := fun m =>
+      { empresas := [⟨firma m, firma m, true⟩, ⟨outra m, outra m, true⟩] }
+    (∀ m, totalPequenas true (grupo m) < limiar30mM) ∧
+      eventoBMediaPorEmpresa firma [⟨firma, firma, true⟩, ⟨outra, outra, true⟩] (fun _ => 0) 0 =
+        true := by
+  refine ⟨fun m => ?_, by decide⟩
+  by_cases h : m = 0
+  · simp only [h, if_true]
+    decide
+  · simp only [h, if_false]
+    decide
 
 /-- A group with a large bank (40 000 million) and a dealer (10 000 million), both dealing on own account. -/
 def grupoComBanco : Grupo :=
@@ -465,6 +495,8 @@ structure Bloco where
   qualidade : Qualidade := .ordinaria
   /-- Entity of those in n.º 2 that manages the fund or portfolio the shares are in, if any. -/
   gestora : Option Nat := none
+  /-- Companies associated with the pension fund the shares are in, if they are in one. -/
+  associadas : List Nat := []
   /-- The managing entity votes independently of the controlling or associated companies (conditions in 13.º-B). -/
   votoIndependente : Bool := false
 
@@ -475,11 +507,12 @@ structure Elo where
   criterio : Criterio
   blocos : List Nat
 
-/-- Source: DL 298/1992 [corpo] art. 13-A n.º 2 (vigor 1900-01-01). The block is in a fund or
-portfolio whose manager `p` controls, and the manager votes independently. -/
+/-- Source: DL 298/1992 [corpo] art. 13-A n.º 2 (vigor 1900-01-01). The manager of the fund or
+portfolio the block is in votes independently, and `p` controls that manager or is a company
+associated with the pension fund. -/
 def derrogacaoCarteira (elos : List Elo) (p : Nat) (b : Bloco) : Bool :=
-  b.votoIndependente && elos.any fun e =>
-    e.participante == p && e.criterio.porDominio && b.gestora == some e.titular
+  b.votoIndependente && (b.associadas.contains p || elos.any fun e =>
+    e.participante == p && e.criterio.porDominio && b.gestora == some e.titular)
 
 /-- Source: DL 298/1992 [corpo] art. 13-A n.ºs 1 and 2 (vigor 1900-01-01). Block attributable to `p`
 by one of a) to h); b) does not attribute the votes covered by n.º 2. -/
@@ -518,18 +551,25 @@ def votosComputados (blocos : List Bloco) (elos : List Elo) (totalVotos : Nat) (
 
 /-- 13-A n.º 2 in its typical case. Company 1 controls the manager 2, which votes at its discretion
 the 12 shares of fund 3. The manager has the 12 votes. The controlling company has none if the
-manager votes independently, and 12 if it does not. If the fund has a manager from outside the
-group (9) and it is the holder 3 that company 1 controls, n.º 2 does not apply. -/
+manager votes independently, and 12 if it does not.
+
+If the fund has a manager from outside the group (9) and it is the holder 3 that company 1 controls,
+n.º 2 protects company 1 only if it is associated with that pension fund and the manager votes
+independently. -/
 theorem carteira_gerida_com_independencia :
     let fundo (independente : Bool) : List Bloco :=
       [{ id := 0, votos := 12, titular := 3, gestora := some 2, votoIndependente := independente }]
     let elos : List Elo := [⟨2, 3, .poderesDiscricionarios, [0]⟩, ⟨1, 2, .dominioOuGrupo, [0]⟩]
-    let deFora : List Bloco :=
-      [{ id := 0, votos := 12, titular := 3, gestora := some 9, votoIndependente := true }]
+    let deFora (associadas : List Nat) (independente : Bool) : List Bloco :=
+      [{ id := 0, votos := 12, titular := 3, gestora := some 9, associadas := associadas,
+         votoIndependente := independente }]
+    let dominaTitular : List Elo := [⟨1, 3, .dominioOuGrupo, [0]⟩]
     votosComputados (fundo true) elos 100 ⟨2026, 1, 1⟩ 2 = 12 ∧
       votosComputados (fundo true) elos 100 ⟨2026, 1, 1⟩ 1 = 0 ∧
       votosComputados (fundo false) elos 100 ⟨2026, 1, 1⟩ 1 = 12 ∧
-      votosComputados deFora [⟨1, 3, .dominioOuGrupo, [0]⟩] 100 ⟨2026, 1, 1⟩ 1 = 12 := by
+      votosComputados (deFora [] true) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 12 ∧
+      votosComputados (deFora [1] true) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 0 ∧
+      votosComputados (deFora [1] false) dominaTitular 100 ⟨2026, 1, 1⟩ 1 = 12 := by
   decide
 
 /-- Source: DL 298/1992 [corpo] art. 13-A n.º 5 (vigor 1900-01-01). The base is the total of votes attached to shares with
@@ -712,8 +752,9 @@ def indeferimentoTacito (pedido : Date) (informacoes : Informacoes) (notificacao
   decide (limite < t) && !feitoEntre notificacao pedido limite
 
 /-- Application of 10 January 2026. With nothing asked for, it is presumed refused on 1 August. With
-information asked for and still missing, only after 12 months, and the arrival of the information on
-15 August does not undo a refusal already presumed. -/
+information asked for and still missing, there is no presumption before the 12 months end. If the
+information arrives on 15 August, the last day is 10 January 2027, when the 12 months end, and not
+15 February. -/
 theorem indeferimento_com_informacoes_em_falta :
     let pedido : Date := ⟨2026, 1, 10⟩
     indeferimentoTacito pedido .naoPedidas none ⟨2026, 8, 1⟩ = true ∧
@@ -1158,9 +1199,16 @@ inductive Desfecho35F where
   | semDecisor
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 35-F n.ºs 3 and 5 to 8 (vigor 2022-12-10). Outcome once the two months are over. -/
+/-- The EBA decided the matter referred to it: its decision is not from before the referral. -/
+def decidiuEBA (p : Processo35F) : Bool :=
+  match p.submissaoEBA, p.decisaoEBA with
+  | some s, some d => decide (s ≤ d)
+  | _, _ => false
+
+/-- Source: DL 298/1992 [corpo] art. 35-F n.ºs 3 and 5 to 8 (vigor 2022-12-10). Outcome once the two
+months are over. -/
 def desfecho35F (p : Processo35F) : Desfecho35F :=
-  if submissaoAdmissivel p then (if p.decisaoEBA.isSome then .conformeEBA else .aguardaEBA)
+  if submissaoAdmissivel p then (if decidiuEBA p then .conformeEBA else .aguardaEBA)
   else if p.decisaoConjunta.isSome then .acordo else .semDecisor
 
 /-- Source: DL 298/1992 [corpo] art. 35-G n.º 1 (vigor 2022-12-10). The coordinator's agreement is needed for a decision on a
@@ -1277,6 +1325,8 @@ theorem atos_anteriores_nao_contam :
       autorizacaoPreviaCaducou 100 (some 99) 161 = true ∧
       alteracaoAutorizadaTacitamente .firma 100 0 (some 99) 131 = true ∧
       submissaoAdmissivel { avaliacaoRecebida := pedido, submissaoEBA := some antigo } = false ∧
+      desfecho35F { avaliacaoRecebida := pedido, submissaoEBA := some ⟨2026, 2, 10⟩,
+                    decisaoEBA := some antigo } = .aguardaEBA ∧
       respostaUE false pedido (some antigo) none ⟨2026, 5, 1⟩ = .recusaPresumida ∧
       resposta42 pedido (some (antigo, true)) ⟨2026, 5, 1⟩ = .recusadaPorSilencio ∧
       Suspensao.vigora { inicio := 100, levantadaPeloBdP := some 99 } 110 = true := by
