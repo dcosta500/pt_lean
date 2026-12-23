@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Majorias.Votes
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1786: Lei 118/2019 art. 14, DL 11/2023 art. 34, DLR 19/2008/A (Parque Natural de São Miguel
@@ -29,19 +30,43 @@ import Law.Majorias.Votes
 Triaged: DL 11/2023 art. 1 (object), Lei 35/1994 art. 2 (sense of a legislative authorisation).
 
 ## Modelling choices and readings
-* "N dias após a publicação" / "no prazo de N dias a contar de X": X itself is not counted; last day = X + N.
-  Years are added on the calendar (`addYears`, clamping 29 February).
+* Counting rules. No act of the batch has a general rule of its own on periods, so each article
+  follows the rule for its subject. In every one the day of the event is not counted.
+  * DL 135/1999 arts. 38 n.º 5 a) and 39 n.º 2 (15 days) regulate how the Administration answers the
+    citizens, and the CPA applies to that conduct (DL 4/2015 [anexo] art. 2 n.º 1): the period is
+    suspended on Saturdays, Sundays and holidays, and an end on a day on which the service is closed
+    moves to the next working day (art. 87 b), c) and f)). They are the same days as the "dias
+    úteis" of arts. 15, 28-B and 32.
+  * Lei 2/2013 art. 4 n.º 2 a) (vigor 1900-01-01) sends what it does not regulate on the
+    associations' «atribuições» and «exercício dos poderes públicos» to the «Código do Procedimento
+    Administrativo, com as necessárias adaptações». So the days of art. 45 n.os 5 to 7 and of art.
+    53 n.º 3 are days of the CPA, and the 31 March of art. 48 n.º 1 moves if the service is closed.
+    The homologation is itself an administrative act, so the CPA also applies to it directly (art. 2
+    n.º 1). In 2013 the code was that of DL 442/1991 [anexo], whose art. 72 has the same rules.
+  * Lei 2/2013 art. 53 n.º 5 is the Government's initiative before the Assembleia da República,
+    which is not administrative activity: the Código Civil applies (DL 47344/1966 [anexo] arts. 279
+    b) and e) and 296), with consecutive days and a transfer if the end is a Sunday or a holiday.
+  * DL 11/2023 art. 34 has fixed dates to carry out measures, not for an act before a service: no
+    transfer. The rule «contam-se nos termos previstos no CPA» of [anexo12] art. 46 is that of the
+    DL 151-B/2013 republished there, and does not reach the articles of the decree.
+  * The other times are not periods for an act before a service either, so their end is not
+    transferred and may be a Sunday or a holiday: one year to start the plan (DLR 19/2008/A art.
+    44), to install the bodies and to cease activities (Lei 2/2013 arts. 50 and 53 n.º 7), the
+    mandates, and the appraisal in the parliamentary committee by 30 June (art. 48 n.º 2). The 60
+    days of public consultation of art. 3 n.º 2 c) and the 30 of the sanction of art. 53 n.º 9 are
+    consecutive.
+  * "N dias após a publicação" (entry into force) is publication + N calendar days, without
+    transfer.
+* Years are added on the calendar (`addYears`, clamping 29 February).
 * Publication dates are those in the DB headers: Lei 118/2019 2019-09-17, DLR 19/2008/A 2008-07-08, Lei 2/2013
   2013-01-10.
 * Business days are an input `isBD : Date → Bool` (holidays are not in the text). "Antecedência mínima de oito dias
   úteis" (DL 135/1999 art. 15 n.º 3) counts business days strictly between the convocation and the appearance day.
-* DL 135/1999 arts. 38 and 39: the 15-day period is given as elapsed days in whatever counting rule applies (the
-  articles do not say whether the days are business days).
 * Lei 2/2013 art. 43 n.º 3 «maioria absoluta»: the base (members in office or members present) is not stated;
   both readings are given (`feeDeliberationOk` takes the base as a parameter).
 * Lei 2/2013 art. 45 n.º 7 «não se suspendendo o prazo previsto no n.º 5, salvo se este prazo for ultrapassado»:
   «este prazo» is read as the association's 10-day answer period (the 90-day period cannot be suspended after it is
-  exceeded); the 90-day period is suspended for the days of delay beyond the 10th.
+  exceeded); the 90-day period is suspended for the days of delay (of the CPA) beyond the 10th.
 * Judgement facts ("dúvidas fundadas", "interesse público de especial relevo", "adequada, necessária e
   proporcional", consensus of the municipalities) are `Bool` inputs.
 
@@ -57,8 +82,8 @@ None.
   keeps annulment open, so this is recorded as a note.
 * Lei 2/2013 art. 53 n.º 9: the cumulative cap of €3 000 000 equals 30 days × €100 000, so it never binds once the
   30-day and daily limits hold (`art53_cumulative_cap_redundant`). Harmless redundancy.
-* Lei 2/2013 art. 53 n.º 3 starts counting before entry into force (art. 55 exempts it), and with weekdays as
-  business days its 30-day period ends one day after entry into force (`art53_n3_window_example`).
+* Lei 2/2013 art. 53 n.º 3 starts counting before entry into force (art. 55 exempts it), and its
+  30-day period ends on 22 February 2013, after the entry into force (`art53_windows_example`).
 * DLR 19/2008/A art. 40: with 15 members, one third is 5 (`art40_extraordinary_threshold`).
 
 ## Left out
@@ -71,6 +96,7 @@ inform).
 namespace Law.Acts.Varios.P1786
 
 open Law
+open Law.Prazos (Cal addC cpaEnd ccEnd roll pt)
 
 /-! ## Shared helpers -/
 
@@ -85,19 +111,9 @@ def addMonths (t : Date) (k : Nat) : Date :=
   let m := m0 % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- `act` is on or before the last day of a period of `n` days counted from `event` (day of `event` not counted). -/
-def withinDays (event act : Date) (n : Nat) : Bool := decide (act.toDays ≤ event.toDays + n)
-
 /-- Number of business days strictly between `a` and `b`. -/
 def bdStrictlyBetween (isBD : Date → Bool) (a b : Date) : Nat :=
   ((List.range (b.toDays - a.toDays - 1)).filter (fun i => isBD (Date.ofDays (a.toDays + 1 + i)))).length
-
-/-- First business day strictly after `t`, searching `fuel` days (none if not found). -/
-def nextBD (isBD : Date → Bool) (t : Date) : Nat → Option Date
-  | 0 => none
-  | fuel + 1 =>
-    let d := t.addDays 1
-    if isBD d then some d else nextBD isBD d fuel
 
 /-- Weekdays only (no holidays), used for examples. -/
 def weekdayBD (t : Date) : Bool := decide (t.weekday < 5)
@@ -280,21 +296,27 @@ def art32MayRequireOriginal (specialLaw foundedDoubts : Bool) : Bool := specialL
 /-- Source: DL 135/1999 [decreto] art. 32 n.º 2 (vigor 1900-01-01). The period fixed for showing the original must be at least five business days. -/
 def art32PeriodValid (businessDays : Nat) : Bool := decide (5 ≤ businessDays)
 
-/-- Source: DL 135/1999 [decreto] art. 38 n.º 5 a) (vigor 2017-06-22). The service replies to a complaint, with justification and measures, within at most 15 days. -/
-def art38ReplyTimely (elapsedDays : Nat) (justified : Bool) : Bool := justified && decide (elapsedDays ≤ 15)
+/-- Source: DL 135/1999 [decreto] art. 38 n.º 5 a) (vigor 2017-06-22); DL 4/2015 [anexo] art. 87
+(vigor 1900-01-01). The service replies to a complaint, with justification and measures, within at
+most 15 days. -/
+def art38ReplyTimely (C : Cal) (received replied : Nat) (justified : Bool) : Bool :=
+  justified && decide (replied ≤ cpaEnd C false received 15)
 
 /-- Content of the 15-day reply of art. 39 n.º 2. -/
 inductive ReplyKind | finalDecision | interimInformation | liminalRejection
   deriving DecidableEq, Repr
 
-/-- Source: DL 135/1999 [decreto] art. 39 n.os 1 e 2 (vigor 2014-05-18). Correspondence from identified authors must get, within 15 days, a final decision (when complexity and workload allow), interim information, or a liminal rejection (when the law so provides); anonymous correspondence is outside the duty. -/
-def art39Compliant (authorIdentified : Bool) (reply : Option (Nat × ReplyKind))
-    (decisionFeasible rejectionByLaw : Bool) : Bool :=
+/-- Source: DL 135/1999 [decreto] art. 39 n.os 1 e 2 (vigor 2014-05-18); DL 4/2015 [anexo] art. 87
+(vigor 1900-01-01). Correspondence from identified authors must get, within 15 days, a final
+decision (when complexity and workload allow), interim information, or a liminal rejection (when the
+law so provides); anonymous correspondence is outside the duty. -/
+def art39Compliant (C : Cal) (authorIdentified : Bool) (received : Nat)
+    (reply : Option (Nat × ReplyKind)) (decisionFeasible rejectionByLaw : Bool) : Bool :=
   !authorIdentified ||
     match reply with
     | none => false
-    | some (days, k) =>
-      decide (days ≤ 15) &&
+    | some (day, k) =>
+      decide (day ≤ cpaEnd C false received 15) &&
         match k with
         | .finalDecision => decisionFeasible
         | .interimInformation => true
@@ -344,23 +366,34 @@ def art43TaxExecution : Revenue → Bool
   | .quotas | .fees => true
   | _ => false
 
-/-- Source: Lei 2/2013 [corpo] art. 45 n.º 7 (vigor 1900-01-01). Days by which the 90-day period of n.º 5 is suspended: the association's delay beyond its 10-day answer period (reading of «este prazo» as the 10-day period). -/
+/-- Source: Lei 2/2013 [corpo] art. 45 n.º 7 (vigor 1900-01-01). Days (of the CPA, like
+`answerDays`) by which the 90-day period of n.º 5 is suspended: the association's delay beyond its
+10-day answer period (reading of «este prazo» as the 10-day period). -/
 def art45Suspension (answerDays : Nat) : Nat := answerDays - 10
 
-/-- Source: Lei 2/2013 [corpo] art. 45 n.os 5 e 7 (vigor 1900-01-01). Regulations on traineeships, access exams and specialties take effect after homologation, deemed given absent a contrary decision within 90 days of receipt (plus any suspension from a late answer). Returns the last day for a contrary decision. -/
-def art45TacitHomologationDay (received : Date) (answerDays : Option Nat) : Date :=
-  received.addDays (90 + match answerDays with | some n => art45Suspension n | none => 0)
+/-- Source: Lei 2/2013 [corpo] art. 45 n.os 5 e 7 and art. 4 n.º 2 a) (vigor 1900-01-01).
+Regulations on traineeships, access exams and specialties take effect after homologation, deemed
+given absent a contrary decision within 90 days of receipt (plus any suspension from a late answer).
+Returns the last day for a contrary decision. -/
+def art45TacitHomologationDay (C : Cal) (received : Date) (answerDays : Option Nat) : Nat :=
+  cpaEnd C false received.toDays
+    (90 + match answerDays with | some n => art45Suspension n | none => 0)
 
-/-- Source: Lei 2/2013 [corpo] art. 45 n.º 6 (vigor 1900-01-01). The Government member must request clarifications within 45 days of receipt. -/
-def art45RequestTimely (received request : Date) : Bool := withinDays received request 45
+/-- Source: Lei 2/2013 [corpo] art. 45 n.º 6 and art. 4 n.º 2 a) (vigor 1900-01-01). The Government
+member must request clarifications within 45 days of receipt. -/
+def art45RequestTimely (C : Cal) (received request : Date) : Bool :=
+  decide (request.toDays ≤ cpaEnd C false received.toDays 45)
 
 /-- An answer within the 10 days leaves the 90-day period untouched. -/
-theorem art45_timely_answer_no_suspension (r : Date) (n : Nat) (h : n ≤ 10) :
-    art45TacitHomologationDay r (some n) = r.addDays 90 := by
+theorem art45_timely_answer_no_suspension (C : Cal) (r : Date) (n : Nat) (h : n ≤ 10) :
+    art45TacitHomologationDay C r (some n) = cpaEnd C false r.toDays 90 := by
   simp [art45TacitHomologationDay, art45Suspension, Nat.sub_eq_zero_of_le h]
 
-/-- Source: Lei 2/2013 [corpo] art. 48 n.º 1 (vigor 2023-04-27). The annual report is presented to the Assembleia da República and the Government by 31 March of each year. -/
-def art48ReportTimely (year : Nat) (presented : Date) : Bool := decide (presented ≤ ⟨year, 3, 31⟩)
+/-- Source: Lei 2/2013 [corpo] art. 48 n.º 1 (vigor 2023-04-27) and art. 4 n.º 2 a) (vigor
+1900-01-01). The annual report is presented to the Assembleia da República and the Government by 31
+March of each year, or the next working day if the service is closed then. -/
+def art48ReportTimely (C : Cal) (year : Nat) (presented : Date) : Bool :=
+  decide (presented.toDays ≤ roll C.opn (Date.toDays ⟨year, 3, 31⟩))
 
 /-- Source: Lei 2/2013 [corpo] art. 48 n.º 2 (vigor 2023-04-27). The competent parliamentary committee appraises the reports by 30 June of each year. -/
 def art48AppraisalTimely (year : Nat) (appraised : Date) : Bool := decide (appraised ≤ ⟨year, 6, 30⟩)
@@ -377,17 +410,26 @@ def lei2EntryIntoForce : Date := lei2Publication.addDays 30
 
 example : lei2EntryIntoForce = ⟨2013, 2, 9⟩ := by decide +kernel
 
-/-- Source: Lei 2/2013 [corpo] art. 53 n.º 3 (vigor 1900-01-01). Each existing association presents its draft statute amendment within 30 days from the first business day after publication. -/
-def art53n3Deadline (isBD : Date → Bool) : Option Date :=
-  (nextBD isBD lei2Publication 15).map (·.addDays 30)
+/-- Source: Lei 2/2013 [corpo] art. 53 n.os 3 e 5 (vigor 1900-01-01). The «primeiro dia útil
+seguinte ao da publicação», from which both periods run. -/
+def art53Start (C : Cal) : Nat := addC C.biz lei2Publication.toDays 1
 
-/-- Source: Lei 2/2013 [corpo] art. 53 n.º 5 (vigor 1900-01-01). The Government presents the amendment proposals to the Assembleia within 90 days from the first business day after publication. -/
-def art53n5Deadline (isBD : Date → Bool) : Option Date :=
-  (nextBD isBD lei2Publication 15).map (·.addDays 90)
+/-- Source: Lei 2/2013 [corpo] art. 53 n.º 3 and art. 4 n.º 2 a) (vigor 1900-01-01). Each existing
+association presents its draft statute amendment to the Government within 30 days from the first
+business day after publication: last day. -/
+def art53n3Deadline (C : Cal) : Nat := cpaEnd C false (art53Start C) 30
 
-/-- With weekdays as business days, the n.º 3 window (from 2013-01-11) ends 2013-02-10, one day after entry into force. -/
-theorem art53_n3_window_example :
-    art53n3Deadline weekdayBD = some ⟨2013, 2, 10⟩ ∧ art53n5Deadline weekdayBD = some ⟨2013, 4, 11⟩ := by
+/-- Source: Lei 2/2013 [corpo] art. 53 n.º 5; DL 47344/1966 [anexo] art. 279 (vigor 1900-01-01). The
+Government presents the amendment proposals to the Assembleia within 90 days from the first business
+day after publication: last day. -/
+def art53n5Deadline (C : Cal) : Nat := ccEnd C (art53Start C) 90
+
+/-- Both windows run from 11 January 2013: the one of n.º 3 ends on 22 February, after the entry
+into force, and the one of n.º 5 on 11 April. -/
+theorem art53_windows_example :
+    art53n3Deadline pt = Date.toDays ⟨2013, 2, 22⟩ ∧
+      art53n5Deadline pt = Date.toDays ⟨2013, 4, 11⟩ ∧
+      lei2EntryIntoForce.toDays < art53n3Deadline pt := by
   decide +kernel
 
 /-- Source: Lei 2/2013 [corpo] art. 53 n.º 7 (vigor 1900-01-01). Commercial activities beyond the association's purposes cease within one year of entry into force. -/

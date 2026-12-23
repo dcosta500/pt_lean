@@ -1,14 +1,46 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 28/1982 (Lei do Tribunal Constitucional) — batch 006
 
-Articles formalized (context `corpo`): 15, 20, 26 (n.º 2-4), 31, 32, 62, 75-A, 77 (n.º 2, 4), 79, 79-A, 79-B, 79-D,
+## Articles formalized
+Context `corpo`: 15, 20, 26 (n.º 2-4), 31, 32, 62, 75-A, 77 (n.º 2, 4), 79, 79-A, 79-B, 79-D,
 90, 91-C, 97, 103-A, 107, 111.
 
 ## Modelling choices and readings
-* Time is a natural number of calendar days (`withinDays start event n`: `start ≤ event ≤ start + n`, last day counts).
-  The statute says "dias" without "úteis", so no business-day calendar is used.
+* Time is a day index on a calendar `C` (holidays, férias judiciais, days with the court closed).
+  `noPrazo start event last` is `start ≤ event ≤ last`: the day of the event is not counted and the
+  last day counts. The last day depends on the kind of proceeding, because the act has no single
+  rule:
+  * Abstract review (art. 62). Art. 56 (vigor 1998-02-27) governs «Os prazos referidos nos artigos
+    anteriores e nas secções seguintes», which are the sections of that subcapítulo: n.º 1, they
+    «são contínuos»; n.º 2, an end on a day on which «o Tribunal esteja encerrado, incluindo aqueles
+    em que for concedida tolerância de ponto, transfere-se [...] para o primeiro dia útil seguinte»;
+    n.º 3, in secções III and IV they «suspendem-se, no entanto, durante as férias judiciais»;
+    n.º 4, «acresce a dilação de 10 dias [...] quando os actos respeitem a órgão ou entidade
+    sediados fora do continente da República». Art. 62 is in secção III (`fimFiscalizacao`). The
+    dilação is an input for the author of the request; the acts of the registry and of the president
+    do not have it. N.º 3 suspends every period of these proceedings, so also the 5 days of the
+    registry; art. 43 n.º 7 («Na secretaria não há férias judiciais») is read as saying that the
+    registry stays open, not that its periods run.
+  * Appeals (arts. 75-A, 77, 79, 79-A, 79-B, 79-D). Art. 69 (vigor 1900-01-01) applies «as normas do
+    Código de Processo Civil»: Lei 41/2013 [anexo] art. 138, continuous periods, suspended in the
+    férias judiciais, with the same transfer. Art. 43 (vigor 2015-04-11) says when they run in the
+    férias (`RegimeFerias`, `fimRecurso`).
+  * Other proceedings (arts. 90, 91-C, 97, 103-A, 107, 111). By art. 43 n.º 2, «Relativamente aos
+    restantes processos não há férias judiciais». The act does not say how their periods are
+    counted; they are periods for procedural acts in court, so CPC art. 138 gives the rest:
+    continuous, with the transfer (`fimOutroProcesso`).
+  * Arts. 15 and 20 are not proceedings. The Código Civil applies (DL 47344/1966 [anexo] arts. 279
+    and 296): consecutive days, and the 10 days to take office are transferred if they end on a
+    Sunday or a holiday (`ccEnd`). The 2 days of art. 15 are counted backwards and not transferred.
+* Art. 43 n.º 1 also applies the férias to the «respostas nos processos de apreciação da
+  regularidade e da legalidade das contas de partidos políticos». Whether the appellant's reply of
+  art. 103-A, in an appeal against a coima on those accounts, is one of them is not settled by the
+  text, so `correEmFerias` is an input there.
+* The periods given only as numbers of days (75-A n.º 5, 77 n.º 2, 79 to 79-B and 79-D) are days of
+  the rule for appeals.
 * Judgment facts are Bool inputs (e.g. "quando o considerar necessário", "se a julgar imprescindível").
 * Art. 26 n.º 4: the maximum prison term is given in months, so that "superior a três anos" is strictly `> 36`.
 * Art. 31/32: the "vencimento", the ministers' subsidy and the ministers' daily allowance are parameters. The percentage
@@ -35,10 +67,56 @@ art. 97 n.º 1, 5; art. 103-A n.º 2; art. 107 n.º 3; art. 111 n.º 2.
 
 namespace Law.Acts.Lei_28_1982.P006
 
-/-- Helper: `event` falls within `n` days after `start` (both inclusive). -/
-def withinDays (start event n : Nat) : Prop := start ≤ event ∧ event ≤ start + n
+open Law.Prazos (Cal cpcEnd ccEnd addC_mono_s roll_mono roll_ge roll_self)
 
-instance (a b n : Nat) : Decidable (withinDays a b n) := by unfold withinDays; infer_instance
+/-- `event` is not before `start` nor after the last day `last`. -/
+def noPrazo (start event last : Nat) : Prop := start ≤ event ∧ event ≤ last
+
+instance (a b c : Nat) : Decidable (noPrazo a b c) := by
+  unfold noPrazo
+  infer_instance
+
+/-- Source: Lei 28/1982 [corpo] art. 56 n.ºs 1 to 4 (vigor 1998-02-27). Last day of `dias`
+consecutive days in secções III and IV: suspended in the férias judiciais, 10 more days when the act
+concerns an organ or entity seated outside the mainland, end moved if the Tribunal is closed. -/
+def fimFiscalizacao (C : Cal) (foraDoContinente : Bool) (inicio dias : Nat) : Nat :=
+  cpcEnd C false inicio (dias + if foraDoContinente then 10 else 0)
+
+/-- Source: Lei 28/1982 [corpo] art. 43 n.ºs 1 and 3 to 5 (vigor 2015-04-11). How the férias
+judiciais act on a period of an appeal. -/
+inductive RegimeFerias where
+  /-- n.º 1: the period is suspended in the férias. -/
+  | suspende
+  /-- It runs in the férias. n.º 3: appeals in criminal matters in which an interested party is
+  detained or imprisoned without a final conviction; n.º 5: by order of the relator, at the request
+  of an interested party, when the decision came from proceedings that their law calls urgent. -/
+  | corre
+  /-- n.º 4: pleadings or answers of the interested parties detained or imprisoned, suspended in
+  August, unless the relator orders otherwise; the party may still act in that month. -/
+  | suspendeEmAgosto
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 28/1982 [corpo] art. 43 n.ºs 1 and 3 to 5 (vigor 2015-04-11) and art. 69 (vigor
+1900-01-01); Lei 41/2013 [anexo] art. 138. Last day of `dias` days of an appeal. -/
+def fimRecurso (C : Cal) (r : RegimeFerias) (inicio dias : Nat) : Nat :=
+  match r with
+  | .suspende => cpcEnd C false inicio dias
+  | .corre => cpcEnd C true inicio dias
+  | .suspendeEmAgosto =>
+    cpcEnd { C with fer := fun n => (Law.Date.ofDays n).m == 8 } false inicio dias
+
+/-- Source: Lei 28/1982 [corpo] art. 43 n.º 2 (vigor 2015-04-11); Lei 41/2013 [anexo] art. 138 n.ºs
+1 to 3 (vigor 1900-01-01). Last day of `dias` days in the other proceedings: no férias judiciais. -/
+def fimOutroProcesso (C : Cal) (inicio dias : Nat) : Nat := cpcEnd C true inicio dias
+
+/-- 30 days from Friday 10 July 2026 end on 25 September if suspended in the férias, on 10 August if
+they run, and on 9 September if suspended only in August. -/
+theorem ferias_exemplo :
+    let s := Law.Date.toDays ⟨2026, 7, 10⟩
+    fimRecurso Law.Prazos.pt .suspende s 30 = Law.Date.toDays ⟨2026, 9, 25⟩ ∧
+      fimRecurso Law.Prazos.pt .corre s 30 = Law.Date.toDays ⟨2026, 8, 10⟩ ∧
+      fimRecurso Law.Prazos.pt .suspendeEmAgosto s 30 = Law.Date.toDays ⟨2026, 9, 9⟩ := by
+  decide +kernel
 
 /-! ## Art. 15 -/
 
@@ -47,8 +125,11 @@ def relationOrganisedInTime (organised meeting : Nat) : Prop := organised + 2 �
 
 /-! ## Art. 20 -/
 
-/-- Source: Lei 28/1982 [corpo] art. 20 n.º 1 (vigor 1900-01-01). A judge takes office before the President of the Republic within 10 days of the publication of the election or co-optation. -/
-def takesOfficeInTime (publication posse : Nat) : Prop := withinDays publication posse 10
+/-- Source: Lei 28/1982 [corpo] art. 20 n.º 1; DL 47344/1966 [anexo] arts. 279 and 296 (vigor
+1900-01-01). A judge takes office before the President of the Republic within 10 days of the
+publication of the election or co-optation. -/
+def takesOfficeInTime (C : Cal) (publication posse : Nat) : Prop :=
+  noPrazo publication posse (ccEnd C publication 10)
 
 /-! ## Art. 26 -/
 
@@ -133,21 +214,37 @@ theorem lisboa_no_local_reimbursement : ¬ localTravelReimbursable "Lisboa" true
 /-- Source: Lei 28/1982 [corpo] art. 62 n.º 1 (vigor 1998-02-27). Requests under art. 281 n.º 1 a)-c) CRP have no time limit. -/
 def requestTimely (_filed : Nat) : Prop := True
 
-/-- Source: Lei 28/1982 [corpo] art. 62 n.º 2 (vigor 1998-02-27). The registry records and presents the request to the president within 5 days. -/
-def registryInTime (received presented : Nat) : Prop := withinDays received presented 5
+/-- Source: Lei 28/1982 [corpo] art. 62 n.º 2 and art. 56 (vigor 1998-02-27). The registry records
+and presents the request to the president within 5 days. -/
+def registryInTime (C : Cal) (received presented : Nat) : Prop :=
+  noPrazo received presented (fimFiscalizacao C false received 5)
 
-/-- Source: Lei 28/1982 [corpo] art. 62 n.º 2 (vigor 1998-02-27). The president decides on admission (or uses the powers of art. 51 n.º 3 / 52 n.º 2) within 10 days. -/
-def presidentDecidesInTime (presented decided : Nat) : Prop := withinDays presented decided 10
+/-- Source: Lei 28/1982 [corpo] art. 62 n.º 2 and art. 56 (vigor 1998-02-27). The president decides
+on admission (or uses the powers of art. 51 n.º 3 / 52 n.º 2) within 10 days. -/
+def presidentDecidesInTime (C : Cal) (presented decided : Nat) : Prop :=
+  noPrazo presented decided (fimFiscalizacao C false presented 10)
 
-/-- Source: Lei 28/1982 [corpo] art. 62 n.º 3 (vigor 1998-02-27). The applicant supplies deficiencies within 10 days. -/
-def deficienciesSuppliedInTime (notified supplied : Nat) : Prop := withinDays notified supplied 10
+/-- Source: Lei 28/1982 [corpo] art. 62 n.º 3 and art. 56 (vigor 1998-02-27). The applicant supplies
+deficiencies within 10 days, plus the dilação if seated outside the mainland. -/
+def deficienciesSuppliedInTime (C : Cal) (foraDoContinente : Bool) (notified supplied : Nat) :
+    Prop :=
+  noPrazo notified supplied (fimFiscalizacao C foraDoContinente notified 10)
 
-/-- Source: Lei 28/1982 [corpo] art. 62 n.º 2 (vigor 1998-02-27). Latest date for the president's decision from receipt by the registry: 5 + 10 days. -/
-def latestAdmissionDecision (received : Nat) : Nat := received + 5 + 10
+/-- Source: Lei 28/1982 [corpo] art. 62 n.º 2 and art. 56 (vigor 1998-02-27). Latest date for the
+president's decision from receipt by the registry: the 10 days run from the end of the 5. -/
+def latestAdmissionDecision (C : Cal) (received : Nat) : Nat :=
+  fimFiscalizacao C false (fimFiscalizacao C false received 5) 10
 
-theorem decision_within_fifteen (r p d : Nat) (h1 : registryInTime r p) (h2 : presidentDecidesInTime p d) :
-    d ≤ latestAdmissionDecision r := by
-  simp only [registryInTime, presidentDecidesInTime, withinDays, latestAdmissionDecision] at *; omega
+/-- A later start never ends earlier. -/
+theorem fimFiscalizacao_mono (C : Cal) (b : Bool) {s s' : Nat} (h : s ≤ s') (n : Nat) :
+    fimFiscalizacao C b s n ≤ fimFiscalizacao C b s' n := by
+  simp only [fimFiscalizacao, cpcEnd, Bool.false_eq_true, ↓reduceIte]
+  exact roll_mono _ (addC_mono_s _ h _)
+
+/-- If both periods of n.º 2 are kept, the decision comes by `latestAdmissionDecision`. -/
+theorem decision_by_latest (C : Cal) (r p d : Nat) (h1 : registryInTime C r p)
+    (h2 : presidentDecidesInTime C p d) : d ≤ latestAdmissionDecision C r :=
+  Nat.le_trans h2.2 (fimFiscalizacao_mono C false h1.2 10)
 
 /-! ## Art. 75-A -/
 
@@ -199,8 +296,10 @@ theorem incomplete_unanswered_relator_deserto (n : Notice) (h : ¬ n.complete) :
     noticeOutcome n (some .relator) false = .deserto := by
   simp [noticeOutcome, h]
 
-/-- Source: Lei 28/1982 [corpo] art. 75-A n.º 5 (vigor 1998-02-27). The answer to the invitation is in time if within 10 days. -/
-def answerInTime (invited answered : Nat) : Prop := withinDays invited answered inviteDays
+/-- Source: Lei 28/1982 [corpo] art. 75-A n.º 5 (vigor 1998-02-27), art. 43 and art. 69. The
+answer to the invitation is in time if within 10 days. -/
+def answerInTime (C : Cal) (r : RegimeFerias) (invited answered : Nat) : Prop :=
+  noPrazo invited answered (fimRecurso C r invited inviteDays)
 
 /-! ## Art. 77 -/
 
@@ -221,8 +320,10 @@ def briefPeriodValid (art43Appeal : Bool) (days : Nat) : Prop :=
 
 instance (b : Bool) (d : Nat) : Decidable (briefPeriodValid b d) := by unfold briefPeriodValid; infer_instance
 
-/-- Source: Lei 28/1982 [corpo] art. 79 n.º 2 (vigor 1998-02-27). A brief is filed in time if within the applicable period from notification. -/
-def briefInTime (notified filed days : Nat) : Prop := withinDays notified filed days
+/-- Source: Lei 28/1982 [corpo] art. 79 n.º 2 (vigor 1998-02-27), art. 43 and art. 69. A brief is
+filed in time if within the applicable period from notification. -/
+def briefInTime (C : Cal) (r : RegimeFerias) (notified filed days : Nat) : Prop :=
+  noPrazo notified filed (fimRecurso C r notified days)
 
 theorem art43_brief_shorter (d : Nat) (h : briefPeriodValid true d) : d < 30 := by
   simp [briefPeriodValid] at h; omega
@@ -291,8 +392,10 @@ inductive Requester where
 /-- Source: Lei 28/1982 [corpo] art. 90 n.º 1 (vigor 1998-02-27). Only the President of the Assembleia da República requests the verification of loss of office. -/
 def canRequestLoss (r : Requester) : Prop := r = .presidentAR
 
-/-- Source: Lei 28/1982 [corpo] art. 90 n.º 2 (vigor 1998-02-27). The Tribunal meets in plenary within 2 days of the request. -/
-def plenaryMeetsInTime (request session : Nat) : Prop := withinDays request session 2
+/-- Source: Lei 28/1982 [corpo] art. 90 n.º 2 (vigor 1998-02-27) and art. 43 n.º 2. The Tribunal
+meets in plenary within 2 days of the request. -/
+def plenaryMeetsInTime (C : Cal) (request session : Nat) : Prop :=
+  noPrazo request session (fimOutroProcesso C request 2)
 
 /-! ## Art. 91-C -/
 
@@ -309,14 +412,20 @@ def hasStandingMEP (a : Applicant) (partyRepresented partyElectedThisMandate : B
   | .procuradorGeral => True
   | .other => False
 
-/-- Source: Lei 28/1982 [corpo] art. 91-C n.º 2 (vigor 2022-01-09). The case is distributed and registered within 5 days. -/
-def distributedInTime (filed registered : Nat) : Prop := withinDays filed registered 5
+/-- Source: Lei 28/1982 [corpo] art. 91-C n.º 2 (vigor 2022-01-09) and art. 43 n.º 2. The case is
+distributed and registered within 5 days. -/
+def distributedInTime (C : Cal) (filed registered : Nat) : Prop :=
+  noPrazo filed registered (fimOutroProcesso C filed 5)
 
-/-- Source: Lei 28/1982 [corpo] art. 91-C n.º 2 (vigor 2022-01-09). The MEP answers within 20 days of notification. -/
-def mepAnswersInTime (notified answered : Nat) : Prop := withinDays notified answered 20
+/-- Source: Lei 28/1982 [corpo] art. 91-C n.º 2 (vigor 2022-01-09) and art. 43 n.º 2. The MEP
+answers within 20 days of notification. -/
+def mepAnswersInTime (C : Cal) (notified answered : Nat) : Prop :=
+  noPrazo notified answered (fimOutroProcesso C notified 20)
 
-/-- Source: Lei 28/1982 [corpo] art. 91-C n.º 3 (vigor 2022-01-09). The Tribunal decides within 20 days from the end of the investigative steps. -/
-def tribunalDecidesInTime (investigationEnd decided : Nat) : Prop := withinDays investigationEnd decided 20
+/-- Source: Lei 28/1982 [corpo] art. 91-C n.º 3 (vigor 2022-01-09) and art. 43 n.º 2. The Tribunal
+decides within 20 days from the end of the investigative steps. -/
+def tribunalDecidesInTime (C : Cal) (investigationEnd decided : Nat) : Prop :=
+  noPrazo investigationEnd decided (fimOutroProcesso C investigationEnd 20)
 
 /-- Source: Lei 28/1982 [corpo] art. 91-C n.º 4 (vigor 2022-01-09). A final decision verifying the loss is communicated to the European Parliament. -/
 def mustCommunicateToEP (finalDecision verifiesLoss : Bool) : Bool := finalDecision && verifiesLoss
@@ -326,42 +435,71 @@ def mustCommunicateToEP (finalDecision verifiesLoss : Bool) : Bool := finalDecis
 /-- Source: Lei 28/1982 [corpo] art. 97 n.º 2 (vigor 1998-02-27). Number of medical experts requested to verify the candidate's incapacity. -/
 def expertsRequested : Nat := 3
 
-/-- Source: Lei 28/1982 [corpo] art. 97 n.º 3 (vigor 1998-02-27). The plenary verifies the death or appoints the experts within at most 1 day. -/
-def plenaryActsInTime (request acted : Nat) : Prop := withinDays request acted 1
+/-- Source: Lei 28/1982 [corpo] art. 97 n.º 3 (vigor 1998-02-27) and art. 43 n.º 2. The plenary
+verifies the death or appoints the experts within at most 1 day. -/
+def plenaryActsInTime (C : Cal) (request acted : Nat) : Prop :=
+  noPrazo request acted (fimOutroProcesso C request 1)
 
-/-- Source: Lei 28/1982 [corpo] art. 97 n.º 4 (vigor 1998-02-27). The experts' report is due in 1 day unless the Tribunal fixes another period. -/
-def reportDeadline (appointed : Nat) (fixedByTribunal : Option Nat) : Nat := appointed + fixedByTribunal.getD 1
+/-- Source: Lei 28/1982 [corpo] art. 97 n.º 4 (vigor 1998-02-27) and art. 43 n.º 2. The experts'
+report is due in 1 day unless the Tribunal fixes another period. -/
+def reportDeadline (C : Cal) (appointed : Nat) (fixedByTribunal : Option Nat) : Nat :=
+  fimOutroProcesso C appointed (fixedByTribunal.getD 1)
 
-theorem default_report_one_day (a : Nat) : reportDeadline a none = a + 1 := rfl
+/-- By default the report is due on the next day, if the Tribunal is open then. -/
+theorem default_report_one_day (C : Cal) (a : Nat) (h : C.opn (a + 1) = true) :
+    reportDeadline C a none = a + 1 := by
+  simp [reportDeadline, fimOutroProcesso, cpcEnd, roll_self _ _ h]
 
 /-! ## Art. 103-A and 111 -/
 
-/-- Source: Lei 28/1982 [corpo] art. 103-A n.º 1 (vigor 2018-04-20). The Ministério Público states its opinion within 10 days of vista. -/
-def mpOpinionInTime103 (vista opinion : Nat) : Prop := withinDays vista opinion 10
+/-- Source: Lei 28/1982 [corpo] art. 103-A n.º 1 (vigor 2018-04-20) and art. 43 n.º 2. The
+Ministério Público states its opinion within 10 days of vista. -/
+def mpOpinionInTime103 (C : Cal) (vista opinion : Nat) : Prop :=
+  noPrazo vista opinion (fimOutroProcesso C vista 10)
 
-/-- Source: Lei 28/1982 [corpo] art. 103-A n.º 1 (vigor 2018-04-20). Reading A: the appellant's reply falls in the same 10-day window as the MP's. -/
-def replyInTimeConcurrent103 (vista reply : Nat) : Prop := withinDays vista reply 10
+/-- Source: Lei 28/1982 [corpo] art. 103-A n.º 1 (vigor 2018-04-20) and art. 43 n.ºs 1 and 2.
+Reading A: the appellant's reply falls in the same 10-day window as the MP's. -/
+def replyInTimeConcurrent103 (C : Cal) (correEmFerias : Bool) (vista reply : Nat) : Prop :=
+  noPrazo vista reply (cpcEnd C correEmFerias vista 10)
 
-/-- Source: Lei 28/1982 [corpo] art. 103-A n.º 1 (vigor 2018-04-20). Reading B: the appellant has 10 days counted from the MP's opinion. -/
-def replyInTimeSequential103 (opinion reply : Nat) : Prop := withinDays opinion reply 10
+/-- Source: Lei 28/1982 [corpo] art. 103-A n.º 1 (vigor 2018-04-20) and art. 43 n.ºs 1 and 2.
+Reading B: the appellant has 10 days counted from the MP's opinion. -/
+def replyInTimeSequential103 (C : Cal) (correEmFerias : Bool) (opinion reply : Nat) : Prop :=
+  noPrazo opinion reply (cpcEnd C correEmFerias opinion 10)
 
 /-- Source: Lei 28/1982 [corpo] art. 103-A n.º 3 (vigor 2018-04-20). Appealing suspends the appealed decision. -/
 def appealSuspends103 : Bool := true
 
-theorem reply_readings_differ :
-    ∃ vista opinion reply, mpOpinionInTime103 vista opinion ∧ replyInTimeSequential103 opinion reply ∧
-      ¬ replyInTimeConcurrent103 vista reply :=
-  ⟨0, 10, 20, by simp [mpOpinionInTime103, withinDays], by simp [replyInTimeSequential103, withinDays],
-    by simp [replyInTimeConcurrent103, withinDays]⟩
+/-- Outside the férias the two readings differ for every vista: with the opinion on its last day, a
+reply on the last day of reading B is late under reading A. -/
+theorem reply_readings_differ (C : Cal) (vista : Nat) :
+    ∃ opinion reply, mpOpinionInTime103 C vista opinion ∧
+      replyInTimeSequential103 C true opinion reply ∧
+      ¬ replyInTimeConcurrent103 C true vista reply := by
+  have hg (s : Nat) : s + 10 ≤ cpcEnd C true s 10 := by
+    simpa [cpcEnd] using roll_ge C.opn (s + 10)
+  have h1 := hg vista
+  have h2 := hg (cpcEnd C true vista 10)
+  refine ⟨cpcEnd C true vista 10, cpcEnd C true (cpcEnd C true vista 10) 10, ?_, ?_, ?_⟩
+  · exact ⟨by omega, Nat.le_refl _⟩
+  · exact ⟨by omega, Nat.le_refl _⟩
+  · simp only [replyInTimeConcurrent103, noPrazo]
+    omega
 
-/-- Source: Lei 28/1982 [corpo] art. 111 n.º 1 (vigor 1900-01-01). The Ministério Público states its opinion within 10 days of vista. -/
-def mpOpinionInTime111 (vista opinion : Nat) : Prop := withinDays vista opinion 10
+/-- Source: Lei 28/1982 [corpo] art. 111 n.º 1 (vigor 1900-01-01) and art. 43 n.º 2. The Ministério
+Público states its opinion within 10 days of vista. -/
+def mpOpinionInTime111 (C : Cal) (vista opinion : Nat) : Prop :=
+  noPrazo vista opinion (fimOutroProcesso C vista 10)
 
-/-- Source: Lei 28/1982 [corpo] art. 111 n.º 1 (vigor 1900-01-01). Reading A of the appellant's reply: the same 10-day window. -/
-def replyInTimeConcurrent111 (vista reply : Nat) : Prop := withinDays vista reply 10
+/-- Source: Lei 28/1982 [corpo] art. 111 n.º 1 (vigor 1900-01-01) and art. 43 n.º 2. Reading A of
+the appellant's reply: the same 10-day window. -/
+def replyInTimeConcurrent111 (C : Cal) (vista reply : Nat) : Prop :=
+  noPrazo vista reply (fimOutroProcesso C vista 10)
 
-/-- Source: Lei 28/1982 [corpo] art. 111 n.º 1 (vigor 1900-01-01). Reading B of the appellant's reply: 10 days from the MP's opinion. -/
-def replyInTimeSequential111 (opinion reply : Nat) : Prop := withinDays opinion reply 10
+/-- Source: Lei 28/1982 [corpo] art. 111 n.º 1 (vigor 1900-01-01) and art. 43 n.º 2. Reading B of
+the appellant's reply: 10 days from the MP's opinion. -/
+def replyInTimeSequential111 (C : Cal) (opinion reply : Nat) : Prop :=
+  noPrazo opinion reply (fimOutroProcesso C opinion 10)
 
 /-- Source: Lei 28/1982 [corpo] art. 111 n.º 3 (vigor 1900-01-01). Appealing has suspensive effect. -/
 def appealSuspends111 : Bool := true
@@ -371,8 +509,10 @@ def appealSuspends111 : Bool := true
 /-- Source: Lei 28/1982 [corpo] art. 107 n.º 1 (vigor 1900-01-01). The file is sent to the Ministério Público when, after notification, the Entidade para a Transparência finds non-compliance. -/
 def sendsFileToMP (notified nonCompliance : Bool) : Bool := notified && nonCompliance
 
-/-- Source: Lei 28/1982 [corpo] art. 107 n.º 2 (vigor 1900-01-01). The declarant answers the MP's request within 20 days of notification. -/
-def declarantAnswersInTime (notified answered : Nat) : Prop := withinDays notified answered 20
+/-- Source: Lei 28/1982 [corpo] art. 107 n.º 2 (vigor 1900-01-01) and art. 43 n.º 2. The declarant
+answers the MP's request within 20 days of notification. -/
+def declarantAnswersInTime (C : Cal) (notified answered : Nat) : Prop :=
+  noPrazo notified answered (fimOutroProcesso C notified 20)
 
 /-- Source: Lei 28/1982 [corpo] art. 107 n.º 4 (vigor 1900-01-01). Exceptionally, further evidence before the Tribunal may be admitted (on request or ex officio) if it judges it indispensable. -/
 def complementaryEvidenceAdmissible (exceptional requestedOrOfficio indispensable : Bool) : Prop :=
