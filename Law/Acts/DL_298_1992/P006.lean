@@ -449,7 +449,9 @@ def respostaABE (C : Cal) (p : ProcessoMREL) (t : Date) : Bool :=
 /-- State of the process on day `t` (common text of 138.º-BJ and 138.º-BK; `desacordo`: the lack of
 a joint decision is due to a disagreement on the requirement concerned). Only n.º 1 asks for a
 disagreement: a request to the EBA made in time (n.º 2) binds without one. If the EBA is silent,
-n.º 3 leads back to n.º 1. -/
+n.º 3 leads back to n.º 1.
+
+Source: DL 298/1992 [corpo] arts. 138-BJ n.ºs 1 to 3, 138-BK n.ºs 1 to 3 (vigor 1900-01-01). -/
 def passo (C : Cal) (p : ProcessoMREL) (desacordo : Bool) (t : Date) : Passo :=
   let n1 : Passo := if desacordo then .individual else .semRegra
   if conjuntaNoPrazo C p t then .vigoraConjunta

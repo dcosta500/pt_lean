@@ -20,7 +20,8 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
   parameter `Contagem` (`uteis`, CPA 87 c), or `corridos`). For "48 horas" the parameter is `Leitura48`: 48 hours by the
   clock, or the two days of CPA 87 e). `leituras48` shows that neither reading is stricter than the other.
   The two days are counted back from the meeting: there must be two working days from the day of the
-  notice, which counts, to the eve of the meeting.
+  notice, which counts, to the eve of the meeting. The five days of arts. 25 n.º 1 and 79 n.º 3 are
+  counted back in the same way.
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`).
 * Facts left to judgment ("circunstâncias excecionais", "graves prejuízos", "justo impedimento") are `Bool` inputs.
 * Where an article does not say when a period starts (52 n.º 2, 75 n.º 2, 79 n.ºs 6 and 7, 81 n.º 1, 82 n.º 3, 84 n.º 3)

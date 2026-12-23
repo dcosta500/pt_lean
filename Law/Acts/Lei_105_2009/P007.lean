@@ -638,8 +638,8 @@ def inspecaoNoPrazo (util : Nat → Bool) (requerimento notificacao : Nat) : Boo
 def empregadorPodeMarcar (requerimento hoje : Nat) (dataMarcada : Bool) : Bool :=
   !dataMarcada && decide (requerimento + 90 ≤ hoje)
 
-/-- Source: Lei 105/2009 [corpo] art. 32-B n.ºs 4, 7 (vigor 2019-10-01). Workers are told in writing 20 days before the
-referendum; if approved, the start of the regime is set at least five business days ahead. -/
+/-- Source: Lei 105/2009 [corpo] art. 32-B n.º 4 (vigor 2019-10-01). Workers are told in writing 20
+days before the referendum. -/
 def comunicacaoTrabalhadores32B (comunicacao referendo : Nat) : Bool := decide (comunicacao + 20 ≤ referendo)
 
 /-- The day the regime starts is set at least five business days ahead, counted back from it («com a

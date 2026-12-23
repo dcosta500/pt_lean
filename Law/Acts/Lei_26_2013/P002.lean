@@ -26,7 +26,9 @@ duty on the legislator to revise a decree-law).
 * Art. 39 n.ºs 2 and 7: for a treatment on a closed day, a request in time may still be waiting for
   the DRAP on that day (example after `tacit_window_closes_by_working_day_treatment`). The
   treatment then waits for the authorisation, and the applicant can ask earlier: a note, not a
-  finding.
+  finding. For a treatment on a working day the window may close only at the end of that very day:
+  for one on Wednesday 2026-03-18, a request of Friday the 13th is in time, and the three working
+  days of the DRAP end on the 18th.
 * Art. 39 n.º 8: the 3 days of the DGAV and the 2 days for notifying its decision (n.º 11) are plain calendar days.
 * Facts left to judgment ("manifestamente impossível", "situações excecionais ... a avaliar em função das circunstâncias")
   are `Bool` inputs.

@@ -55,8 +55,8 @@ None.
   never apply together.
 * Art. 16 n.º 3 doubles the ARS decision period when there are more than 100 interested parties:
   `decisionPeriod_cliff` (100 → 10 days, 101 → 20).
-* Art. 7 n.º 2 b) (20 business days' notice to the ARS) and art. 17 n.ºs 1–3 can be met together
-  when the list is posted on a business day and the jury acts at once (`schedule_feasible`).
+* Art. 7 n.º 2 b) (20 business days' notice to the ARS) and art. 17 n.ºs 1–3 can be met together,
+  whatever the day of the posting, if the jury acts at once (`schedule_feasible`).
 
 ## Left out
 The listed content of the notice (art. 4 n.º 3) is a checklist and the CPA hearing is outside
@@ -314,25 +314,21 @@ example :
       scheduleOk pt (Date.toDays ⟨2026, 3, 12⟩) day.toDays (Date.toDays ⟨2026, 3, 27⟩) false
     convened ⟨2026, 3, 15⟩ = false ∧ convened ⟨2026, 3, 13⟩ = true := by decide +kernel
 
-/-- Art. 7 n.º 2 b) and art. 17 together can be met if the list is posted on a business day, the
-jury informs the ARS on that day and convenes on the next business day: the test on the 20th
-business day is in time. With a posting on a closed day, the ARS would have only 19 business days.
--/
-theorem schedule_feasible (C : Cal) (posting : Nat) (hpos : 1 ≤ posting)
-    (hopen : C.biz posting = true) :
-    scheduleOk C posting (addC C.biz posting 1) (addC C.biz posting 20) false = true ∧
-    arsNoticeOk C posting (addC C.biz posting 20) = true := by
+/-- Art. 7 n.º 2 b) and art. 17 can be met together for any posting, also on a closed day: the jury
+informs the ARS on the day of the posting and convenes on the next business day, and the test is on
+the 21st business day. Art. 17 n.º 3 allows up to 30. -/
+theorem schedule_feasible (C : Cal) (posting : Nat) :
+    scheduleOk C posting (addC C.biz posting 1) (addC C.biz posting 21) false = true ∧
+    arsNoticeOk C posting (addC C.biz posting 21) = true := by
   have h1 : posting < addC C.biz posting 1 := addC_lt C.biz posting 0
   have h2 : addC C.biz posting 1 ≤ addC C.biz posting 5 := addC_mono_k _ _ (by omega)
-  have h3 : addC C.biz (addC C.biz posting 1 - 1) 10 < addC C.biz posting 20 :=
+  have h3 : addC C.biz (addC C.biz posting 1 - 1) 10 < addC C.biz posting 21 :=
     Nat.lt_of_le_of_lt (addC_mono_s _ (Nat.sub_le _ 1) 10)
       (by rw [← addC_add]; exact addC_strict _ _ (by omega))
-  have h4 : addC C.biz posting 20 ≤ addC C.biz posting 30 := addC_mono_k _ _ (by omega)
-  have h5 : addC C.biz (posting - 1) 1 = posting := by
-    simp [addC, next, firstFrom, W, Nat.sub_add_cancel hpos, hopen]
-  have h6 : addC C.biz (posting - 1) 20 < addC C.biz posting 20 := by
-    rw [show 20 = 1 + 19 from rfl, addC_add, h5]; exact addC_strict _ _ (by omega)
-  simp [scheduleOk, arsNoticeOk, methodDeadline, h1, h2, h3, h4, h6]
+  have h4 : addC C.biz posting 21 ≤ addC C.biz posting 30 := addC_mono_k _ _ (by omega)
+  have h5 : addC C.biz (posting - 1) 20 < addC C.biz posting 21 :=
+    Nat.lt_of_le_of_lt (addC_mono_s _ (Nat.sub_le _ 1) 20) (addC_strict _ _ (by omega))
+  simp [scheduleOk, arsNoticeOk, methodDeadline, h1, h2, h3, h4, h5]
 
 /-! ### Art. 5 n.º 1 and art. 17 n.º 3: the last days of the two periods
 Two compatible maximums: an earlier designation meets both. -/

@@ -29,6 +29,8 @@ Triaged: none.
 * Business-day periods ("dias úteis") use the CPA regime of `Law.Prazos.cpaEnd` (start day excluded, weekends and
   holidays skipped), parametric in the calendar `C`; day numbers are `Date.toDays`. Month periods use
   `Law.Prazos.addMonths`; "seis meses antes" uses the mirror `subMonths` (day clamped to the month length).
+  The notice of 18 n.º 2 h) does not use `cpaEnd`: it is counted back from the execution with
+  `addC`, and the day of the notice counts while that of the execution does not.
 * 4 n.º 2: «numa área igual ou superior a 100 hectares» is read as the qualifying area itself being ≥ 100 ha
   (`scaleRelevant`); the other reading (operation ≥ 100 ha that includes some qualifying area) is
   `scaleRelevantWholeOp`, and `n4_readings_differ` shows they differ. Not a finding: a drafting ambiguity.
@@ -46,6 +48,9 @@ Triaged: none.
 * 25 n.º 3: «superior a 10 %» does not say 10 % of what; `base` chooses validated or declared (`n25_bases_differ`).
   «redução adicional no montante correspondente à diferença apurada» is read as the difference itself (money).
   The support is the validated amount × level; n.º 4 floors the payable support at 0.
+
+## Findings
+None.
 
 ## Notes (not findings)
 * 13 n.º 5 a) (3 M€ cap: ZIF, AIGP, baldio groups, EGF, UGF, Mata Nacional / Perímetro Florestal) and the n.º 9
