@@ -599,7 +599,8 @@ structure Cessation where
 
 /-- Source: Lei 2/2004 [decreto] art. 25 n.º 1 and n.º 2 (vigor 2011-12-23). At day `hoje` the
 commission has ended, by any of the facts of n.º 1.
- The despacho of e) requires the dirigente's prior hearing (n.º 2). A request (i)) ends the
+
+The despacho of e) requires the dirigente's prior hearing (n.º 2). A request (i)) ends the
 commission from the day asked for, once it is deemed granted. -/
 def Cessation.ends (C : Cal) (hoje : Date) (c : Cessation) : Bool :=
   c.termReached
