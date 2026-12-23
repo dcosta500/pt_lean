@@ -32,7 +32,8 @@ n.º 4). Triaged: none.
 * 23 n.º 3: the 12-month cap is lifted by «salvo por motivo não imputável ao beneficiário»; such an extension still
   needs authorisation but has no ceiling.
 * 25 n.º 12: the 30 working days for the refund are counted from the end of the n.º 11 period (the text gives no
-  start). 25 n.º 13: "seis meses antes" is tested as `addMonths submission 6 ≤ closure`.
+  start). 25 n.º 13: "seis meses antes" is counted back from the closure (`mesesAntes`): the last
+  day is the corresponding one, or the end of that month.
 * 29 n.º 3 does not say of what the 10 % is a percentage; the validated amount is taken as base (`excedeLimiar`),
   the other reading is `excedeLimiarDeclarado`. The support is computed on the validated amount ("reduzido na mesma
   proporção") and the gap is deducted again; n.º 4 floors the result at zero.
@@ -399,16 +400,21 @@ def ultimaPrestacaoAdmissivel (despesaTotalElegivel ultima : Nat) : Bool :=
 consecutive days of the liquidation of the previous one. -/
 def intercalarNoPrazo (liquidacaoAnterior pedido : Nat) : Bool := decide (pedido ≤ liquidacaoAnterior + 90)
 
-/-- Source: Portaria 267/2025 [decreto] art. 25 n.º 8, n.º 9 e n.º 13 (vigor 1900-01-01). The last request within
-90 days of conclusion (plus any IFAP extension), on pain of refusal; if filed in the PEPAC closure year, also at
-least six months before closure (literal reading). Day numbers for the 90 days. -/
+/-- Source: Portaria 267/2025 [decreto] art. 25 n.º 8, n.º 9 e n.º 13 (vigor 1900-01-01); DL
+47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. The last request within 90 days of
+conclusion (plus any IFAP extension), on pain of refusal; if filed in the PEPAC closure year, also
+at least six months before closure (literal reading). Day numbers for the 90 days. -/
 def ultimoPedidoNoPrazo (conclusao pedido : Date) (prorrogacaoIFAP : Nat) (encerramento : Date) : Bool :=
   decide (pedido.toDays ≤ conclusao.toDays + 90 + prorrogacaoIFAP) &&
-    (pedido.y != encerramento.y || decide (addMonths pedido 6 ≤ encerramento))
+    (pedido.y != encerramento.y || decide (pedido ≤ mesesAntes encerramento 6))
+
+/-- Last request on 31 March for a closure on 30 September: the last day was 30 March. -/
+example : ultimoPedidoNoPrazo ⟨2030, 1, 15⟩ ⟨2030, 3, 31⟩ 0 ⟨2030, 9, 30⟩ = false := by decide
 
 /-- 25 n.º 13 read purposively: a six-month cut-off before closure whatever the year of filing. -/
 def ultimoPedidoNoPrazoProposito (conclusao pedido : Date) (prorrogacaoIFAP : Nat) (encerramento : Date) : Bool :=
-  decide (pedido.toDays ≤ conclusao.toDays + 90 + prorrogacaoIFAP) && decide (addMonths pedido 6 ≤ encerramento)
+  decide (pedido.toDays ≤ conclusao.toDays + 90 + prorrogacaoIFAP) &&
+  decide (pedido ≤ mesesAntes encerramento 6)
 
 /-- With closure on 31 March 2030, a final request on 20 December 2029 is in time literally but not purposively. -/
 theorem n13_literal_lacuna :

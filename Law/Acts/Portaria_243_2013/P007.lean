@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria n.º 243/2013 (licensing of electricity generation in the special regime), batch 007
@@ -39,6 +40,8 @@ forfeiture of the caução), art. 33 (revocation grounds, 6-month interruption, 
   minister's acceptance; modelled as an alternative to the 5 % floor.
 * Art. 27 n.º 2 d) iii) / art. 28 n.º 3 c): hydro plants above 10 MW fall in «outras tecnologias» (cap set by despacho:
   a parameter). For art. 28 the 10 MW «total» is read on the resulting injection power.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Art. 25-A n.º 3 «tem de ser inferior à mais baixa» is implied by the 5 % floor of n.º 1 for any positive tariff
@@ -68,6 +71,7 @@ art. 25-A n.º 2 (DGEG assessment: input); art. 33 n.º 3 (weighing of cure: jud
 namespace Law.Acts.Portaria_243_2013.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Shared helpers -/
 
@@ -519,10 +523,14 @@ inductive Art32Ground
   | dissolution       -- i)
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 243/2013 [decreto] art. 32 n.º 1 g) (vigor 2015-05-18). The renunciation takes effect only with
-written notice at least six months before the intended date, unless the licensing entity consents to another. -/
+/-- Source: Portaria 243/2013 [decreto] art. 32 n.º 1 g) (vigor 2015-05-18); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. The renunciation takes effect only with written notice
+at least six months before the intended date, unless the licensing entity consents to another. -/
 def art32RenunciationValid (noticeDate effectDate : Date) (entityConsents : Bool) : Bool :=
-  entityConsents || decide (addMonths noticeDate 6 ≤ effectDate)
+  entityConsents || decide (noticeDate ≤ mesesAntes effectDate 6)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : art32RenunciationValid ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ false = false := by decide
 
 /-- Source: Portaria 243/2013 [decreto] art. 32 n.º 3 (vigor 2015-05-18). Caducity under a)-e) or g) forfeits the
 caução, except under d) if already returned (art. 19 n.º 3) and under g) if, the operator heard, there is no prejudice

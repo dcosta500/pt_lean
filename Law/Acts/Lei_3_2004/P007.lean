@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 3/2004 (Lei-quadro dos institutos públicos), arts. 20, 22, 25, 27, 28, 32, 44
@@ -25,8 +26,8 @@ import Law.Common
   the Estatuto do Pessoal Dirigente, the grounds of EPD art. 16 n.º 7 / 17 n.º 6, which this file does not encode)
   are `Bool` inputs.
 * Day periods (n.º 4 f of art. 20, n.º 2 of art. 28) are counted as consecutive days, the day of entry/receipt not
-  counted; no general counting rule from another act is applied. "Três meses" and "cinco anos" are calendar
-  months/years (`addMonths`, day clamped to month end).
+  counted; no general counting rule from another act is applied. "Cinco anos" are calendar years
+  (`addYears`, day clamped to month end).
 * 20 n.º 3 read literally ("não podem ser providos nos mesmos cargos ... antes de decorridos cinco anos") would also
   bar the renewal allowed by n.º 1; `literal_n3_blocks_renewal`. We read n.º 3 as applying to a new appointment
   after the member has left, renewal being governed by n.º 1 (`mayBeAppointed`).
@@ -42,6 +43,8 @@ import Law.Common
   `request_notice_shorter_than_renunciation` exhibits a date satisfying the first and not the second; since n.º 11
   governs the holdover after cessation, this is a note, not a finding.
 * 44 "dos últimos três anos": the three years before the current one.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -56,6 +59,7 @@ None.
 namespace Law.Acts.Lei_3_2004.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -262,9 +266,14 @@ theorem refund_le_indemnity (f : IndemnityFacts) (k : Nat) (h : 0 ≤ f.cdBasePa
     · exact Int.mul_nonneg hmi (by omega)
   · simp [hd]
 
-/-- Source: Lei 3/2004 [corpo] art. 20 n.º 11 (vigor 2012-01-18). During the holdover after cessation a member may
-renounce with at least three months' notice of the date on which he proposes to stop. -/
-def renunciationNoticeOk (notified proposedStop : Date) : Bool := decide (addMonths notified 3 ≤ proposedStop)
+/-- Source: Lei 3/2004 [corpo] art. 20 n.º 11 (vigor 2012-01-18); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. During the holdover after cessation a member may renounce with at
+least three months' notice of the date on which he proposes to stop. -/
+def renunciationNoticeOk (notified proposedStop : Date) : Bool :=
+  decide (notified ≤ mesesAntes proposedStop 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : renunciationNoticeOk ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 3/2004 [corpo] art. 20 n.º 11 (vigor 2012-01-18). After cessation the member stays in office until
 actually replaced, unless he has renounced with due notice and the proposed date has arrived. -/

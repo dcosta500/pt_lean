@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 1200/2010 — official industrial-property agents: recognition of EU professionals and
@@ -53,6 +54,8 @@ import Law.Common
 * Anexo art. 9: there is no pass mark for the final classification in the regulation (arts. 1–13 read):
   `admission_cliff` shows a candidate with 9,99 in the written test is excluded even if the mean with any oral
   mark would exceed that of an admitted candidate.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -65,6 +68,7 @@ None.
 namespace Law.Acts.Portaria_1200_2010.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -276,24 +280,25 @@ def agentInOffice (appointed today : Date) : Bool :=
 
 /-! ## [anexo] art. 5 — scheduling -/
 
-/-- Source: Portaria 1200/2010 [anexo] art. 5 n.º 1 (vigor 1900-01-01). The test is announced at least six months
-ahead, on the INPI portal and in the DR (both publications must meet the notice). -/
+/-- Source: Portaria 1200/2010 [anexo] art. 5 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The test is announced at least six months ahead, on the
+INPI portal and in the DR (both publications must meet the notice). -/
 def noticeOk (portalPub drPub test : Date) : Bool :=
-  decide (addMonths portalPub 6 ≤ test) && decide (addMonths drPub 6 ≤ test)
+  decide (portalPub ≤ mesesAntes test 6) && decide (drPub ≤ mesesAntes test 6)
+
+/-- Published on 31 August for a test on 28 February: the last day was 28 August. -/
+example : noticeOk ⟨2025, 8, 31⟩ ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Portaria 1200/2010 [anexo] art. 5 n.º 2 (vigor 1900-01-01). The application period lasts at least 30 days. -/
 def applicationPeriodOk (opens closes : Date) : Bool := decide (opens.addDays 30 ≤ closes)
 
 /-- A December test announced with six months' notice is necessarily announced before the 31 October
 cut-off of anexo art. 2 n.º 4. -/
-theorem december_notice_before_cutoff (pub : Date) (y dd : Nat) (hm : 1 ≤ pub.m) (hm' : pub.m ≤ 12)
-    (hd : pub.d ≤ 31) (hdd : dd ≤ 31) (h : addMonths pub 6 ≤ (⟨y, 12, dd⟩ : Date)) :
-    pub < (⟨y, 10, 31⟩ : Date) := by
-  revert h
-  show (addMonths pub 6).key ≤ (⟨y, 12, dd⟩ : Date).key → pub.key < (⟨y, 10, 31⟩ : Date).key
-  unfold addMonths Date.key
-  simp only
-  generalize min pub.d _ = d'
+theorem december_notice_before_cutoff (pub : Date) (y dd : Nat) (hdd : dd ≤ 31)
+    (h : pub ≤ mesesAntes ⟨y, 12, dd⟩ 6) : pub < (⟨y, 10, 31⟩ : Date) := by
+  have h' : pub.key ≤ (mesesAntes ⟨y, 12, dd⟩ 6).key := h
+  show pub.key < (⟨y, 10, 31⟩ : Date).key
+  simp only [mesesAntes, Date.key] at h' ⊢
   omega
 
 /-! ## [anexo] art. 9 — admission to the oral test -/

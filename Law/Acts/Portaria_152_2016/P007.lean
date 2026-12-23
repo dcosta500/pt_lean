@@ -29,11 +29,11 @@ import Law.Prazos.Counting
 * Judgment facts (coerência técnica, viabilidade via VAL, licenciamento, interesse reconhecido, motivo justificado) are
   `Bool` inputs. The VAL itself (discounted at the ECB REFI rate) is not computed.
 * Business-day periods (53, 55, 57 n.ºs 7-8) use `Law.Prazos.addC` over a calendar `Cal`; days are `Date.toDays`
-  numbers. Month periods (50, 56, 57 n.º 13) use `Law.Prazos.addMonths`; "cinco anos" = 60 months.
+  numbers. Month periods (50, 56) use `Law.Prazos.addMonths`; "cinco anos" = 60 months.
 * 55: the article does not say from when the 30 business days run; read as from notification of the approval.
 * 57 n.º 8: the 30 business days for repayment are read as running from the end of the 45-day regularisation period.
 * 57 n.º 11: "90 dias" (not "dias úteis", unlike the other periods of the article) is read as calendar days.
-* 57 n.º 13: "até três meses antes" is encoded as submission + 3 months ≤ closure date.
+* 57 n.º 13: "até três meses antes" is encoded as `submission ≤ mesesAntes closure 3`.
 * 45 g): "autonomia financeira (AF), pré-projeto de 20 %" is read as AF ≥ 20 % (as in 15 g) and 22 g)); an exact
   equality reading would be absurd.
 * 61 n.º 5 «redução ... em 25 %, incluindo a perda de majoração» has two readings: A, the majoração is removed and the
@@ -44,6 +44,8 @@ import Law.Prazos.Counting
   makes n.º 8 harsher: recorded as a reading, not a finding.
 * 26 n.º 2 (levels in annex VIII) is not encoded: the annex table is missing from the DB.
 * The cap "sem prejuízo do disposto no artigo 5.º" (de minimis regime of Reg. (UE) 1407/2013) is not modelled.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Theorems
 * `jobs_nonqualifying_irrelevant`: a hire failing 4 f) i)-iv) never changes the net job creation.
@@ -543,13 +545,17 @@ def requestsOk (requests : List Cents) (totalEligible : Cents) : Bool :=
     | some l => decide (l * 100 ≥ totalEligible * 20)
     | none => true
 
-/-- Source: Portaria 152/2016 [decreto] art. 57 n.ºs 11-13 (vigor 2025-06-18). The last request within 90 days of
-conclusion (unless IFAP extends); in the PDR 2020 closing year, also at least three months before the closing date. -/
+/-- Source: Portaria 152/2016 [decreto] art. 57 n.ºs 11-13 (vigor 2025-06-18); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. The last request within 90 days of conclusion (unless
+IFAP extends); in the PDR 2020 closing year, also at least three months before the closing date. -/
 def lastRequestOk (conclusion submitted : Date) (extended : Bool) (closing : Option Date) : Bool :=
   (extended || decide (submitted.toDays ≤ conclusion.toDays + 90)) &&
     match closing with
-    | some c => decide (addMonths submitted 3 ≤ c)
+    | some c => decide (submitted ≤ mesesAntes c 3)
     | none => true
+
+/-- Last request on 31 March for a closing date of 30 June: the last day was 30 March. -/
+example : lastRequestOk ⟨2026, 1, 15⟩ ⟨2026, 3, 31⟩ false (some ⟨2026, 6, 30⟩) = false := by decide
 
 /-! ## Article 61 — reductions and exclusions -/
 

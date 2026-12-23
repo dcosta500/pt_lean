@@ -27,7 +27,8 @@ import Law.Prazos.Counting
 * Times in minutes, dates as `Date`, money in integer cents; the unidade de referência (UR) and the values of the
   Portaria 1386/2004 table are parameters (they are not in this batch). Percentages use `Rate` (milli-percent),
   divisions floor.
-* 4 n.º 2: "com, pelo menos, um mês de antecedência" is read with CC month arithmetic (`Law.Prazos.addMonths`).
+* 4 n.º 2: "com, pelo menos, um mês de antecedência" is counted back from the escala
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 * 6: "dois dias úteis" are counted with `Law.Prazos.addC` over a business-day calendar parameter; the start is the
   day the interessado asks the segurança social.
 * 8-C n.º 1 and 15 n.º 1: the 30 days are read as continuous calendar days (`Date.addDays`); 15 n.º 1 does not
@@ -61,13 +62,18 @@ competences (32 n.º 3-4, 6), OA participation in the review (34 n.º 2).
 namespace Law.Acts.Portaria_10_2008.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Article 4 — escalas de prevenção -/
 
-/-- Source: Portaria 10/2008 [decreto] art. 4 n.º 2 (vigor 1900-01-01). Effective permanence on site is required
-only if the DGAJ asked the OA at least one month before the escala date. -/
+/-- Source: Portaria 10/2008 [decreto] art. 4 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Effective permanence on site is required only if the DGAJ
+asked the OA at least one month before the escala date. -/
 def permanenceRequired (dgajRequested : Bool) (requestDate escalaDate : Date) : Bool :=
-  dgajRequested && decide (Law.Prazos.addMonths requestDate 1 ≤ escalaDate)
+  dgajRequested && decide (requestDate ≤ mesesAntes escalaDate 1)
+
+/-- Request of 31 January for an escala of 28 February: the last day was 28 January. -/
+example : permanenceRequired true ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Portaria 10/2008 [decreto] art. 4 n.º 3 (vigor 1900-01-01). The entities contact directly only the
 number strictly necessary for the beneficiaries involved. -/

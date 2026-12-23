@@ -42,7 +42,8 @@ import Law.Prazos.Counting
 * Art. 29 / 31: working days use `Law.Prazos.addC` with a business-day predicate parameter. Art. 31 n.º 2 does not
   say from when the 30 working days run; the start day is a parameter.
 * Art. 33 n.º 8: the article does not say whether the 90 days are continuous; the counting predicate is a parameter
-  (`fun _ => true` = continuous). n.º 10 "até seis meses antes" is encoded as `addMonths submitted 6 ≤ closure`.
+  (`fun _ => true` = continuous). n.º 10 "até seis meses antes" is counted back from the closure
+  (`mesesAntes`): the last day is the corresponding one, or the end of that month.
 * Judgment facts (licensing compliance, justified motive, "casos excecionais e devidamente justificados") are `Bool`s
   or `Option` extensions.
 
@@ -59,6 +60,10 @@ import Law.Prazos.Counting
 
 ## Findings
 None.
+
+## Left out
+No article of the batch is triaged. The references of art. 37 n.ºs 1, 2 and 6 are left as
+references.
 -/
 
 namespace Law.Acts.Portaria_261_2015.P007
@@ -320,48 +325,27 @@ inductive PayMethod | transfer | debit | cheque | cash | other
 def expenseAccepted (simplifiedWalls : Bool) (m : PayMethod) (bankStatement : Bool) : Bool :=
   simplifiedWalls || (decide (m = .transfer ∨ m = .debit ∨ m = .cheque) && bankStatement)
 
-/-- Source: Portaria 261/2015 [decreto] art. 33 n.ºs 8–10 (vigor 2018-11-27). Last request within 90 days of conclusion
-(or an IFAP-authorised extension), else rejected; in the PDR closure year, also at least six months before closure. -/
+/-- Source: Portaria 261/2015 [decreto] art. 33 n.ºs 8–10 (vigor 2018-11-27); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Last request within 90 days of conclusion (or an
+IFAP-authorised extension), else rejected; in the PDR closure year, also at least six months before
+closure. -/
 def lastRequestTimely (cnt : Nat → Bool) (conclusion submitted : Date) (ext : Option Nat)
     (closureYear : Bool) (closure : Date) : Bool :=
   decide (submitted.toDays ≤ ext.getD (addC cnt conclusion.toDays 90)) &&
-  (!closureYear || decide (addMonths submitted 6 ≤ closure))
+  (!closureYear || decide (submitted ≤ mesesAntes closure 6))
 
-/-- `addMonths` is monotone on valid-looking dates (helper for the closure-year note). -/
-theorem addMonths_mono (a b : Date) (k : Nat) (ha1 : 1 ≤ a.m) (ha2 : a.m ≤ 12) (ha3 : a.d ≤ 31)
-    (hb1 : 1 ≤ b.m) (hb2 : b.m ≤ 12) (hb3 : b.d ≤ 31) (h : a ≤ b) : addMonths a k ≤ addMonths b k := by
-  obtain ⟨ay, am, ad⟩ := a
-  obtain ⟨by_, bm, bd⟩ := b
-  show Date.key _ ≤ Date.key _
-  have h' : ay * 10000 + am * 100 + ad ≤ by_ * 10000 + bm * 100 + bd := h
-  simp only at ha1 ha2 ha3 hb1 hb2 hb3
-  by_cases e : ay = by_ ∧ am = bm
-  · obtain ⟨rfl, rfl⟩ := e
-    simp only [addMonths, Date.key]
-    generalize Date.daysInMonth _ _ = x
-    omega
-  · simp only [addMonths, Date.key]
-    generalize Date.daysInMonth (ay + (am - 1 + k) / 12) ((am - 1 + k) % 12 + 1) = x
-    generalize Date.daysInMonth (by_ + (bm - 1 + k) / 12) ((bm - 1 + k) % 12 + 1) = z
-    omega
+/-- Last request on 31 March for a closure on 30 September: the last day was 30 March. -/
+example :
+    lastRequestTimely (fun _ => true) ⟨2025, 1, 15⟩ ⟨2025, 3, 31⟩ (some 800000) true
+      ⟨2025, 9, 30⟩ = false := by decide
 
 /-- Art. 33 n.º 10 vs art. 32: in the closure year, if the operation concludes less than six months before closure,
 a last request meeting n.º 10 must have been submitted before the conclusion date. -/
 theorem closure_year_squeeze (cnt : Nat → Bool) (conclusion submitted closure : Date) (ext : Option Nat)
-    (hc1 : 1 ≤ conclusion.m) (hc2 : conclusion.m ≤ 12) (hc3 : conclusion.d ≤ 31)
-    (hs1 : 1 ≤ submitted.m) (hs2 : submitted.m ≤ 12) (hs3 : submitted.d ≤ 31)
-    (hlate : closure < addMonths conclusion 6)
+    (hlate : mesesAntes closure 6 < conclusion)
     (h : lastRequestTimely cnt conclusion submitted ext true closure = true) : submitted < conclusion := by
   simp only [lastRequestTimely, Bool.and_eq_true, Bool.not_true, Bool.false_or, decide_eq_true_eq] at h
-  have hc := h.2
-  show Date.key _ < Date.key _
-  apply Nat.lt_of_not_le
-  intro hle
-  have h1 : (addMonths conclusion 6).key ≤ (addMonths submitted 6).key :=
-    addMonths_mono conclusion submitted 6 hc1 hc2 hc3 hs1 hs2 hs3 hle
-  have h2 : (addMonths submitted 6).key ≤ closure.key := hc
-  have h3 : closure.key < (addMonths conclusion 6).key := hlate
-  omega
+  exact Nat.lt_of_le_of_lt h.2 hlate
 
 /-! ## Art. 37 — reductions and exclusions -/
 

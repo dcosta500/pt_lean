@@ -45,6 +45,8 @@ selection criteria, discretionary revocation when the start of execution is not 
 * 33 n.º 6: "redução ... em 25 %, incluindo a perda de majoração" is read as a single 25 % reduction of all payments
   (made or to be made) in which the loss of the bonus is included, not added on top.
 * 33 n.ºs 3 and 7 ("suscetível de determinar") are discretionary: the authority's choice is a `Bool` input.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -298,9 +300,10 @@ def adiantamentoOk (adiantamento despesaPublica garantia : Cents) : Bool :=
 the advance request not counted (`true` marks an advance). -/
 def pedidosAnoOk (pedidos : List Bool) : Bool := decide ((pedidos.filter (! ·)).length ≤ 4)
 
-/-- Source: Portaria 324-A/2016 [decreto] art. 29 n.ºs 4–6 (vigor 2018-11-27). The last payment request is on time if
-submitted within 90 days of the conclusion of the plan (or the date IFAP extended it to) and, in the year of the
-closure of PDR2020, at least six months before the closure date. -/
+/-- Source: Portaria 324-A/2016 [decreto] art. 29 n.ºs 4–6 (vigor 2018-11-27); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. The last payment request is on time if submitted
+within 90 days of the conclusion of the plan (or the date IFAP extended it to) and, in the year of
+the closure of PDR2020, at least six months before the closure date. -/
 def ultimoPedidoATempo (conclusao submissao : Date) (prorrogacaoIFAP : Option Date) (encerramento : Option Date) : Bool :=
   let fim := Date.ofDays (conclusao.toDays + 90)
   let fim' := match prorrogacaoIFAP with
@@ -308,8 +311,12 @@ def ultimoPedidoATempo (conclusao submissao : Date) (prorrogacaoIFAP : Option Da
     | none => fim
   decide (submissao ≤ fim') &&
   match encerramento with
-  | some e => if e.y == submissao.y then decide (addMonths submissao 6 ≤ e) else true
+  | some e => if e.y == submissao.y then decide (submissao ≤ mesesAntes e 6) else true
   | none => true
+
+/-- Last request on 31 March for a closure on 30 September: the last day was 30 March. -/
+example :
+    ultimoPedidoATempo ⟨2025, 1, 15⟩ ⟨2025, 3, 31⟩ none (some ⟨2025, 9, 30⟩) = false := by decide
 
 /-- In the closure year, a plan concluded less than six months before the closure cannot have its last request
 on time (example: plan concluded 2025-09-01, closure 2025-12-31; any request on or after the conclusion fails). -/
