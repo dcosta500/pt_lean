@@ -25,18 +25,19 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   certificate. It repeats the definition of `Lei_9_2009/P002`, because a module of `Law/Acts/` does
   not import another. Years are counted by date, not in calendar years nor in blocks before the
   certificate.
-* Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)), and two weeks are 14
-  days in a row (`Date.addDays`). A period "ends" on its last day, so an act done on that day is on
-  time; an act dated before the event that starts the period is refused, except in arts. 51.º n.º 5
-  and 52.º-B n.º 3, which give a period without saying from when it runs (`proofIssuedOnTime`,
-  `changeReportedOnTime` check only the end). The transfer of a term that ends on a Sunday or
-  holiday is not modelled.
+* Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)), and two weeks are
+  14 days in a row (`Date.addDays`). A period "ends" on its last day, so an act done on that day
+  is on time; an act dated before the event that starts the period is refused, with three
+  exceptions. Arts. 51.º n.º 5 and 52.º-B n.º 3 give a period without saying from when it runs
+  (`proofIssuedOnTime`, `changeReportedOnTime` check only the end). For art. 47.º n.º 4, when the
+  start is the date of the complete file, `decisionOnTime` also accepts a decision between the
+  request and that date. The transfer of a term that ends on a Sunday or holiday is not modelled.
 * Periods in days (52.º-A n.ºs 1 and 6, 52.º-B n.º 3): the act does not say how the days are
   counted. They are counted on a calendar `c` (`addC`), so both readings are there. With every day
-  counted (`fun _ => true`) they are calendar days: the duties are between authorities and are not
-  steps of a procedure that leads to a decision (CPA art. 1.º n.º 1). With the working days they
-  follow CPA art. 87.º c), «O prazo fixado suspende-se nos sábados, domingos e feriados». The first
-  reading is the stricter (`calendar_days_stricter`).
+  counted (`fun _ => true`) they are calendar days. With the working days they follow CPA art. 87.º
+  c), «O prazo fixado suspende-se nos sábados, domingos e feriados». The law does not say whether
+  these duties, between authorities, are part of a procedure. For art. 52.º-A the first reading is
+  the stricter (`calendar_days_stricter`, on `withinDays`).
 * Judgments the statute leaves to authorities ("dúvida justificada", "efeito negativo na organização dos sistemas",
   "diferenças substanciais", "graves riscos") are Boolean inputs.
 * 40.º n.º 3: "tenha iniciado a formação antes de 18 de janeiro de 2016 e o requisito de admissão ... ou tenha concluído ...
@@ -697,7 +698,8 @@ the header). -/
 def decisionDeadline (start : Date) (extendable extended : Bool) : Date :=
   if extendable && extended then addMonths (addMonths start 3) 1 else addMonths start 3
 
-/-- The decision is not before the request and is on time. `start` may be later than the request
+/-- Source: Lei 9/2009 [decreto] art. 47 n.º 4 (vigor 2021-06-01). The decision is not before the
+request and is on time. `start` may be later than the request
 (the complete file), and a decision between the two is on time. -/
 def decisionOnTime (requested start decided : Date) (extendable extended : Bool) : Bool :=
   decide (requested ≤ decided) && decide (decided ≤ decisionDeadline start extendable extended)
