@@ -13,18 +13,30 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
 
 ## Modelling choices
 * Money is `Nat` cents, as in `Law.Publico.Contratos`, whose thresholds are reused.
-* Days are day numbers (`Date.toDays`). Article 470 fixes the counting: n.º 1 sends to the CPA (`Law.Prazos.cpaEnd`:
-  first day excluded, weekends and holidays skipped); n.º 3 makes the periods for submitting tenders and applications
-  continuous. So `fimUtil` is used for every period except those, which are plain sums of days. `C : Cal` is any
-  calendar of holidays and closures. Moving the end of a continuous period that falls on a closed day is general law
-  (CPA article 87 f)) and is not modelled: the minimum periods are lower bounds on the closing day.
+* Days are day numbers (`Date.toDays`). Article 470 fixes the counting: n.º 1 sends to the CPA
+  (`Law.Prazos.cpaEnd`: first day excluded, weekends and holidays skipped); n.º 3 makes the periods
+  for submitting tenders and applications continuous. So `fimUtil` is used for every period except
+  those, which are plain sums of days. `C : Cal` is any calendar of holidays and closures. Moving
+  the end of a continuous period that falls on a closed day is general law (CPA article 87 f)) and
+  is not modelled: the minimum periods are lower bounds on the closing day.
+* Article 470 n.º 2 is for the urgent tender only: to the period for tenders «não é aplicável o
+  disposto na alínea b) do artigo 87.º do Código do Procedimento Administrativo», so the first day
+  counts. The hours of article 158 run here from the first one.
+* Part II, where all these articles are, applies to social services (annex IX) only from the
+  threshold of article 474 (article 6-A n.º 1, and article 11 n.º 1 b) v) in the special sectors).
+  In those sectors it applies to works, goods and other services also only from their thresholds
+  (article 11 n.º 1 b) i) and iv)), except in the cases of article 11 n.ºs 2 and 3
+  (`parteIIAplicavel`). It is a condition of `urgente155`; elsewhere it is presupposed.
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`).
 * The "ano económico" is the calendar year, as in `Law.Publico.Contratos`.
 * Matters of judgment or proof are `Bool` inputs. `[Revogado]` paragraphs are skipped.
 
 ## Readings
-* 127-C: alínea b) names only the thresholds for goods, services and design contests, so social services (annex IX)
-  fall under those and not under the higher social-services thresholds.
+* 127-C: alínea b) names only the thresholds for goods, services and design contests, so social
+  services (annex IX) fall under those and not under the higher social-services thresholds. This
+  matters only where part II applies to them. By law it never does here: article 127-B wants a value
+  «inferior aos limiares referidos nos n.ºs 2, 3 ou 4 do artigo 474.º», and part II starts at that
+  threshold.
 * 129-A n.º 3: "apenas pelo período de um ano após o termo da vigência da declaração" is read as a last day, so awards
   while the declaration is in force are allowed; the strict reading (only after it ends) is `janela129AEstrita`.
 * 129-A n.º 6: the text does not say whether the 30 days from the start of execution are counted under article 470 or
@@ -39,9 +51,14 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
 * 155: "de uso corrente" qualifies goods and services alike, not works.
 * 158: "desde que o prazo decorra integralmente em dias úteis" is read literally, for the whole period that is fixed
   (`prazoUrgenteOK`). The softer reading, in which only working-day hours count, is `prazoUrgenteBrando`.
+* 167 n.º 3 c): the day of publication does not count (CPA article 87 b)), so the period to express
+  interest ends after that day.
 * 167 n.º 3 dispenses with "o anúncio previsto no número anterior", which literally is the EU notice of n.º 2. That leaves the
   national notice of n.º 1 in place; the other reading (a wrong cross-reference to n.º 1) is the second value of
   `Leitura167`.
+* 214 n.º 6: «pelos seus representantes legais ou pelos representantes comuns dos agrupamentos
+  candidatos, se existirem» can be an alternative, or can leave a group that has a common
+  representative with that one only (`Leitura214`).
 
 ## Findings
 * `art192_vazio`: article 192 lets special-sector entities go below the minimum of article 191 n.º 3, but never
@@ -62,6 +79,10 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
   n.º 5 is not applicable there although n.º 5 itself is.
 * `obras_urgente_inicio`, `prazoUrgente_max`: under the literal reading of article 158, a 72-hour period must start by
   the first instant of Wednesday, and no period can exceed 120 hours.
+* `urgente155_sociais_so_no_limiar`, `urgente155_setorial_so_no_limiar`: article 155 a) stops at the
+  thresholds of article 474, where part II begins for social services and, in the special sectors,
+  for goods and services. For these the urgent tender is open at one value only, the threshold; for
+  works in the special sectors, at none (`urgente155_obras_setorial`).
 * `propostas_antes_dos_documentos`: with no EU notice and for goods or services, the shortest tender period ends
   before the shortest period to prove technical and financial capacity, for a notification sent on a weekday.
 
@@ -339,14 +360,50 @@ def audienciaOK147 (propostas : Nat) (reduzida enviadoATodos : Bool) (prazo : Na
 
 /-! ## Urgent public tender -/
 
-/-- Source: DL 18/2008 [anexo] art. 155 a), b) (vigor 2026-10-01). When the urgent tender may be used: urgency, single-factor
-criterion, and either goods or services in current use up to the EU threshold, or works up to 300 000 €. -/
-def urgente155 (o : Objeto) (a : Adj) (valor : Nat) (urgencia usoCorrente : Bool) (c : Criterio) : Bool :=
-  urgencia && (c != .multifator) &&
+/-- Source: DL 18/2008 [anexo] art. 6-A n.º 1, art. 11 n.º 1 b) i), iv), v) (vigor 2026-10-01). Does
+part II apply to a contract of this value? `semLimiar11`: it is one of those of article 11 n.ºs 2
+and 3, to which it applies at any value. The exclusions of articles 4 to 5-B are not modelled. -/
+def parteIIAplicavel (o : Objeto) (a : Adj) (valor : Nat) (semLimiar11 : Bool) : Bool :=
+  match o, a with
+  | .sociais, _ => decide (limiar .sociais a ≤ valor)
+  | .obras, .sectorial | .bensServ, .sectorial => semLimiar11 || decide (limiar o a ≤ valor)
+  | _, _ => true
+
+/-- Source: DL 18/2008 [anexo] art. 155 a), b) (vigor 2026-10-01), with arts. 6-A n.º 1 and 11 n.º 1
+(`parteIIAplicavel`). When the urgent tender may be used: urgency, single-factor criterion, and
+either goods or services in current use up to the EU threshold, or works up to 300 000 €. -/
+def urgente155 (o : Objeto) (a : Adj) (valor : Nat) (semLimiar11 urgencia usoCorrente : Bool)
+    (c : Criterio) : Bool :=
+  parteIIAplicavel o a valor semLimiar11 && urgencia && (c != .multifator) &&
     match o with
     | .obras => decide (valor ≤ 30000000)
     | .bensServ | .sociais => usoCorrente && decide (valor ≤ limiar o a)
     | .concessao => false
+
+/-- Social services: below the threshold part II does not apply, and above it article 155 a) does
+not allow the urgent tender. -/
+theorem urgente155_sociais_so_no_limiar (a : Adj) (v : Nat) (s q : Bool) :
+    urgente155 .sociais a v s true true (.monofator q) = true ↔ v = limiar .sociais a := by
+  have hc : (Criterio.monofator q != .multifator) = true := by cases q <;> rfl
+  cases a <;> simp [urgente155, parteIIAplicavel, limiar, hc]
+  all_goals omega
+
+/-- The same for goods and services in the special sectors, outside article 11 n.ºs 2 and 3. -/
+theorem urgente155_setorial_so_no_limiar (v : Nat) (q : Bool) :
+    urgente155 .bensServ .sectorial v false true true (.monofator q) = true ↔
+      v = limiar .bensServ .sectorial := by
+  have hc : (Criterio.monofator q != .multifator) = true := by cases q <;> rfl
+  simp [urgente155, parteIIAplicavel, limiar, hc]
+  omega
+
+theorem urgente155_obras_setorial (v : Nat) (urgencia usoCorrente : Bool) (c : Criterio) :
+    urgente155 .obras .sectorial v false urgencia usoCorrente c = false := by
+  by_cases h : v ≤ 30000000
+  · have : ¬ limiar .obras .sectorial ≤ v := by
+      simp only [limiar, euThr]
+      omega
+    simp [urgente155, parteIIAplicavel, this]
+  · simp [urgente155, h]
 
 /-- The entity of `Law.Publico.Contratos` as an `Adj`. -/
 def adjDe : Contratos.Entidade → Adj
@@ -356,10 +413,12 @@ def adjDe : Contratos.Entidade → Adj
 /-- **Finding (depends on the urgent tender having no EU notice).** For goods and services, the
 urgent tender is open while a tender without EU notice is not (article 20 n.º 1 b)) at exactly one
 value: the EU threshold. -/
-theorem art155_limiar_exato (e : Contratos.Entidade) (v : Nat) (q : Bool) :
-    (urgente155 .bensServ (adjDe e) v true true (.monofator q) = true ∧ admissible (.bens e) v .concNac = false)
-      ↔ v = euThr (.bens e) := by
-  cases e <;> cases q <;> simp [urgente155, adjDe, limiar, admissible] <;> omega
+theorem art155_limiar_exato (e : Contratos.Entidade) (v : Nat) (s q : Bool) :
+    (urgente155 .bensServ (adjDe e) v s true true (.monofator q) = true ∧
+      admissible (.bens e) v .concNac = false) ↔ v = euThr (.bens e) := by
+  have hc : (Criterio.monofator q != .multifator) = true := by cases q <;> rfl
+  cases e <;> simp [urgente155, parteIIAplicavel, adjDe, limiar, admissible, hc]
+  all_goals omega
 
 /-- The other reading: with an EU notice, article 20 n.º 1 a) allows the tender at any value. This
 is a clause of the definition of `admissible`. It does not mention `urgente155`, but as it holds for
@@ -547,12 +606,13 @@ structure AnuncioPeriodico where
   indicaConcursoLimitado : Bool
   fimManifestacao : Option Date
 
-/-- Source: DL 18/2008 [anexo] art. 167 n.º 3 a), b), c) (vigor 1900-01-01). The periodic notice replaces the tender notice: it
-states the performances, the procedure, and a period to express interest of at most 11 months from publication. -/
+/-- Source: DL 18/2008 [anexo] art. 167 n.º 3 a), b), c) (vigor 1900-01-01). The periodic notice
+replaces the tender notice: it states the performances, the procedure, and a period to express
+interest that ends after the publication and at most 11 months from it. -/
 def periodicoSubstitui (a : AnuncioPeriodico) : Bool :=
   a.indicaPrestacoes && a.indicaConcursoLimitado &&
     match a.fimManifestacao with
-    | some f => decide (f ≤ Law.Prazos.addMonths a.publicacao 11)
+    | some f => decide (a.publicacao < f) && decide (f ≤ Law.Prazos.addMonths a.publicacao 11)
     | none => false
 
 /-- The two notices of a restricted tender: in the Diário da República (n.º 1) and in the EU Official Journal (n.º 2,
@@ -659,11 +719,25 @@ def estadoQualificacao188 (c : Comprovacao) (suprida imputavel : Bool) (adiciona
     | some true => .mantem
     | some false => .caduca
 
-/-- Source: DL 18/2008 [anexo] art. 188 n.º 4 (vigor 1900-01-01). When the qualification of `x` lapses, the next ranked candidate
-takes the place (article 86 n.º 6, adapted). `reservas`: ranked candidates left out, best first; empty when candidates
-are not ranked, that is, outside the selection system. -/
-def substitui188 {α : Type} [DecidableEq α] (qualificados reservas : List α) (x : α) : List α :=
-  qualificados.erase x ++ reservas.take 1
+/-- Source: DL 18/2008 [anexo] art. 188 n.º 4 (vigor 1900-01-01). When the qualification of `x`
+lapses, the next ranked candidate takes the place (article 86 n.º 6, adapted); if `x` was not
+qualified nothing changes. `reservas`: ranked candidates left out, best first; empty outside the
+selection system, where candidates are not ranked. -/
+def substitui188 {Candidato : Type} [DecidableEq Candidato]
+    (qualificados reservas : List Candidato) (x : Candidato) : List Candidato :=
+  if x ∈ qualificados then qualificados.erase x ++ reservas.take 1 else qualificados
+
+/-- A replacement never makes the list longer. -/
+theorem substitui188_length_le {Candidato : Type} [DecidableEq Candidato]
+    (qualificados reservas : List Candidato) (x : Candidato) :
+    (substitui188 qualificados reservas x).length ≤ qualificados.length := by
+  unfold substitui188
+  split
+  · rename_i h
+    have := List.length_pos_of_mem h
+    simp only [List.length_append, List.length_erase_of_mem h, List.length_take]
+    omega
+  · exact Nat.le_refl _
 
 /-! ## Restricted tender: invitation and tenders -/
 
@@ -758,9 +832,10 @@ one below the minimum of article 191 n.º 3 (`minimo191n3`), but never below 10 
 def prazoAcordavel192 (minimo191n3 : Nat) (sectorEspecial : Bool) (prazo : Nat) : Bool :=
   sectorEspecial && decide (prazo < minimo191n3) && decide (10 ≤ prazo)
 
-/-- Source: DL 18/2008 [anexo] art. 192 n.º 3, n.º 4 (vigor 1900-01-01). Is a written disagreement in time? Within two days of the
-day the candidate received the invitation. -/
-def discordanciaTempestiva192 (C : Cal) (rececao dia : Dia) : Bool := decide (dia ≤ fimUtil C rececao 2)
+/-- Source: DL 18/2008 [anexo] art. 192 n.º 3, n.º 4 (vigor 1900-01-01). Is a written disagreement
+in time? Not before the day the candidate received the invitation, and within two days of it. -/
+def discordanciaTempestiva192 (C : Cal) (rececao dia : Dia) : Bool :=
+  decide (rececao ≤ dia ∧ dia ≤ fimUtil C rececao 2)
 
 /-- Source: DL 18/2008 [anexo] art. 192 n.º 3, n.º 4 (vigor 1900-01-01). Tender period after the candidates' reaction: as fixed if
 no qualified candidate disagreed in time, otherwise 19 days from sending the invitation, notified to all at once. -/
@@ -806,10 +881,31 @@ def primeiraSessaoOK214 (C : Cal) (notificacao sessao : Dia) (dataHoraLocal aTod
 inductive Representante | legal | comumDoAgrupamento | tecnico
   deriving DecidableEq, Repr
 
-/-- Source: DL 18/2008 [anexo] art. 214 n.º 6 (vigor 1900-01-01). The candidate is duly represented: by its legal representatives
-or, for a group that has one, the common representative. Technicians may come along but do not suffice. -/
-def representacaoOK214 (representanteComum : Bool) (presentes : List Representante) : Bool :=
-  if representanteComum then presentes.contains .comumDoAgrupamento else presentes.contains .legal
+/-- Article 214 n.º 6: either representative will do, or only the common one if there is one. -/
+inductive Leitura214 | alternativa | soComum
+  deriving DecidableEq, Repr
+
+/-- Source: DL 18/2008 [anexo] art. 214 n.º 6 (vigor 1900-01-01). The candidate is duly represented,
+in each reading. Technicians may come along but do not suffice. `representanteComum`: the candidate
+is a group that has one. -/
+def representacaoOK214 (l : Leitura214) (representanteComum : Bool)
+    (presentes : List Representante) : Bool :=
+  let comum := representanteComum && presentes.contains .comumDoAgrupamento
+  match l with
+  | .alternativa => presentes.contains .legal || comum
+  | .soComum => if representanteComum then comum else presentes.contains .legal
+
+/-- The readings differ exactly when a group with a common representative sends only the legal
+representatives of its members. -/
+theorem leituras214 (r : Bool) (presentes : List Representante) :
+    representacaoOK214 .alternativa r presentes ≠ representacaoOK214 .soComum r presentes ↔
+      r = true ∧ presentes.contains .legal = true ∧
+        presentes.contains .comumDoAgrupamento = false := by
+  unfold representacaoOK214
+  generalize presentes.contains .legal = legal
+  generalize presentes.contains .comumDoAgrupamento = comum
+  revert r legal comum
+  decide
 
 /-- Source: DL 18/2008 [anexo] art. 214 n.º 2, n.º 4 (vigor 1900-01-01). A session is in order: the jury meets one candidate alone,
 gives no discriminatory information, and minutes are signed by those present or record the refusal to sign
