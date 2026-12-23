@@ -22,6 +22,13 @@ import Law.Common
 * **Calendar** — judicial holidays: Lei 62/2013 [decreto] art. 28 (vigor 1900-01-01) (`ferias`);
   compulsory holidays: Lei 7/2009 [anexo] art. 234 n.º 1 (vigor 2016-04-02) (`holiday`), with Easter
   by the Gregorian computus (`easter`).
+* **8 and 15 days** — the rules of CC art. 279 apply only in doubt («À fixação do termo são
+  aplicáveis, em caso de dúvida, as seguintes regras»), and art. 296 extends them to the periods
+  fixed by law only «na falta de disposição especial em contrário». So there are two possible counts: to the letter (8 and 15
+  days), and by d), «É havido, respectivamente, como prazo de uma ou duas semanas o designado por
+  oito ou quinze dias» (7 and 14 days). They are one day apart, before the transfer of e). `ccEff`,
+  `ccEnd`, `ccEndR2` and `ccEndJuizo` follow d). A module of `Law/Acts/` that counts 8 or 15 days to
+  the letter follows the other count; that alone is neither an error nor a finding.
 Day counting is generic: `addC c s k` is the day of the `k`-th day of kind `c` after `s`, `roll o e`
 the first day ≥ `e` of kind `o`; every regime is parametric in a calendar `Cal` (holidays, judicial
 holidays, tolerância de ponto), so the general theorems hold for **every** calendar (municipal
