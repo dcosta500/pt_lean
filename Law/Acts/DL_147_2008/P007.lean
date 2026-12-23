@@ -43,8 +43,10 @@ All text read from `data/dre.sqlite3`, `DL 147/2008 [decreto]` (vigor 1900-01-01
 ## Theorems
 * `proposal_impossible_if_late_discovery`: art. 16 n.º 1 runs from "data da ocorrência do dano", so a
   damage that becomes known more than 10 days after it occurred can never be met by a timely proposal.
-  Note, not a finding: the 10-day duty has its own exception (authority already defined the measures)
-  and n.º 2 lets the authority fix the measures anyway.
+  This holds without the transfer of Código Civil art. 279 e): with it, if the 10th day is a Sunday
+  or a holiday, a damage known on the next working day could still have a timely proposal on that
+  day. Note, not a finding: the 10-day duty has its own exception (authority already defined the
+  measures) and n.º 2 lets the authority fix the measures anyway.
 * `healthFirst_partition`: putting health-risk measures first always yields an order valid under
   art. 16 n.º 3, whatever the authority's ranking of the rest.
 * `recovery_start_ge_conclusion`, `recovery_window_unbounded`: the recovery right never prescribes
@@ -132,7 +134,7 @@ is timely. -/
 def proposalTimely (occurrence filed : Nat) : Bool := decide (filed ≤ proposalDue occurrence)
 
 /-- If the damage is discovered more than 10 days after it occurred, no proposal filed after
-discovery can be timely. -/
+discovery can be timely. The 10 days are counted without the transfer of CC art. 279 e). -/
 theorem proposal_impossible_if_late_discovery (occ known filed : Nat)
     (hlate : proposalDue occ < known) (hafter : known ≤ filed) :
     proposalTimely occ filed = false := by

@@ -54,6 +54,11 @@ import Law.Civil.GeralObrigacoes
   and 116), the 72 hours of art. 25, the 24 of art. 63, the retention of art. 155, and the lengths
   of time of arts. 13, 21, 28, 31, 39, 47, 129, 149 and 169. The 60 days could also be read as part
   of a procedure, since the notice to the TEP follows them; they would then end later.
+* The 72 hours of art. 25 n.º 2 and the 24 of art. 63 n.º 1 are not «relativos a procedimentos»: no
+  decision is prepared, taken or reviewed in them. In the first the prisoner is seen by the services
+  after a transfer already made; in the second the family is told of an illness. The 24 hours of
+  arts. 182, 194 and 220 (`P014`) are different: they send a decision to the court or to the
+  Ministério Público, for homologation or review.
 * The 60 days of decreto art. 4 are outside the Regulamento Geral and run by the calendar.
 * Hour/day periods with a stated trigger are `Nat` offsets from the trigger (hours or days). Working-day periods
   (art. 14, art. 128 n.º 3) take the number of working days elapsed as input (the calendar of holidays is outside

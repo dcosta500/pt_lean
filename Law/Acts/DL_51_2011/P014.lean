@@ -30,6 +30,9 @@ diligence), 253 (restrictions on internees), 254 (therapeutic and rehabilitation
   holidays; the Code of 1991 only had the latter rule. The inputs are the hours that count.
 * Read as «demais casos», in consecutive time: the 24 hours of notice of art. 232, whose visits «não
   dependem de autorização», and the lengths of time of arts. 183, 236, 241, 251 and 253.
+* The two months of art. 236 n.º 1 are the notice given to the SEF of a foreseeable date. The
+  expulsion was imposed by the court, and the prison service takes no decision on it: there is no
+  procedure of its own, and the notice is counted back from the release, with no end to transfer.
 * Units: hours for communication deadlines and diligences, minutes for activities, days for the
   admission stay and plan deadline, months (as indices) for notice and restriction periods, grams for food.
 * Facts left to judgment ("razões de ordem e segurança", "razões de saúde, higiene e segurança", "reúna as

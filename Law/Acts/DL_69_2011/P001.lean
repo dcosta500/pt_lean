@@ -27,7 +27,9 @@ Annex (`[anexo]`): 4 (alvará), 5 (validity of the alvará), 6 (título de regis
 * Periods in months or years end on the corresponding day (`addMonths`, `addYears` of
   `Law.LGT.Deadlines`). Those over six months include weekends and holidays (CPA 87 d)). For the six
   months of art. 20 n.º 5 the CPA would also suspend the count on those days, but it does not say
-  how in a period of months; `addMonths` gives the earliest end.
+  how in a period of months; `addMonths` gives the earliest end. All of them are validities,
+  durations of a sanction or a suspension, or times to wait before a new request. None is for an act
+  before a service, so the end is not transferred: it may be a Sunday or a holiday.
 * The 24 hours of art. 32 n.º 2 are an input in hours. Art. 87 e) of the CPA of 2015 takes a period
   of 24 hours as one day, which would then be a working day; the Code of 1991 had no such rule.
 * Art. 55 is in the annex, the regime of DL 12/2004 republished, and «presente diploma» is that
