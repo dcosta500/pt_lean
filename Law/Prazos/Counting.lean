@@ -3,6 +3,10 @@ import Law.Common
 /-!
 # Counting of legal periods: Código Civil, CPA and CPC regimes, and the judicial calendar
 
+The definitions of the three regimes and of the calendar, and the theorems that hold for every
+calendar. The facts proved over concrete years of the national calendar are in
+`Law/Prazos/Calendario.lean`: they take much longer to compile, and few modules need them.
+
 ## 1. What is formalized (all text from `data/dre.sqlite3`)
 * **CC regime** — DL 47344/1966 [anexo] art. 279 b)–e) and art. 296 (vigor 1900-01-01): start day
   excluded (b); months/years end on the corresponding day or the last day of the month (c,
@@ -36,6 +40,7 @@ import Law.Common
   only when one of the two dates is 29 February and the other is 28 February of a common year; which
   one is the reference date depends on whether the day of the limit is included. That alone does not
   call for a correction of each module.
+
 Day counting is generic: `addC c s k` is the day of the `k`-th day of kind `c` after `s`, `roll o e`
 the first day ≥ `e` of kind `o`; every regime is parametric in a calendar `Cal` (holidays, judicial
 holidays, tolerância de ponto), so the general theorems hold for **every** calendar (municipal
@@ -55,41 +60,29 @@ holidays, ad-hoc closures, …); `pt` is the national calendar. Days are `Date.t
   "365 dias" end ≥ 143 days after "um ano". Either reading is incoherent somewhere.
 * `six_months_span` (∀ valid dates): six months under CC 279 c) span 181–184 days, so a period of
   180 days is never and 185 days always "six months or more", while 181–184 days is start-dependent
-  (`day_vs_month_indeterminate`); CPA 87 d) (">") and CPC 138 n.º 1 ("≥") split exactly at
-  "seis meses"; `one_year_le`; `addMonths_not_additive`.
-* `cpc_cliff_2027`: CPC 138 n.º 1 cliff — for every start in 2027, "180 dias" (suspended in
-  judicial holidays) end ≥ 8 days after "6 meses" (continuous).
-* `ccEnd_mono` vs `ccR2_not_mono`: CC 279 e) is monotone in the period if *dia útil* in its
-  destination means "not Sunday nor holiday" (R1); if it means "business day" (R2) a longer period
-  can end earlier (10 vs 11 days from 15 Dec 2026: Mon 28 vs Sat 26 Dec). R1 is the coherent reading.
+  (`day_vs_month_indeterminate`, in `Calendario`); CPA 87 d) (">") and CPC 138 n.º 1 ("≥") split
+  exactly at "seis meses"; `one_year_le`; `addMonths_not_additive`.
+* `ccEnd_mono`: CC 279 e) is monotone in the period if *dia útil* in its destination means "not
+  Sunday nor holiday" (R1). If it means "business day" (R2) it is not (`ccR2_not_mono`, in
+  `Calendario`).
 * `ccEnd_15_eq_14` vs `cpa_weekend_floor`: under CC "15 dias" = "14 dias"; under CPA "15 dias" are
   ≥ 21 calendar days.
-* `divergence_10`, `divergence_10_tight`: for "10 dias" and every start in 2027, CPA ends 2–8 days
-  after CC, CPC 0–49 days after CC, and CPC between 8 days before and 45 days after CPA (both
-  bounds attained): neither the CPA nor the CPC regime dominates the other.
 * `cpc_susp_ge_cont`, `cpc_no_ferias`, `cpc_ge`: suspension only lengthens; without judicial
-  holidays it is idle. `cpc_end_in_ferias`: CPC 138 n.º 2 can transfer the end of a suspended period
-  *into* judicial holidays (Sat 15 Jul 2028 → Mon 17 Jul 2028).
-* `grace_A_le_B`, `grace_gap`: the reading of "dias úteis" in CPC 139 n.º 5 matters by up to 45
-  days (15 Jul 2026: window ends 20 Jul vs 3 Sep).
+  holidays it is idle.
+* `grace_A_le_B`: of the two readings of "dias úteis" in CPC 139 n.º 5, A never ends after B
+  (`grace_gap`, in `Calendario`, gives the difference in 2026).
 * `multa_mono_day`, `multa_ratio`, `multa_ratio_tight`, `multa_cap_binds`, `multaPenal_max`: the
   multa never decreases with the day; the 3rd-day multa is 4× to 14× the 1st-day one (both tight);
   the caps bind above 5 / 12 / 17,5 UC of taxa; with the n.º 6 penalty the maximum is 8,75 UC.
 * `dil_readings`, `dil_max_gap`: CPA 88 n.º 4 read cumulatively vs absorbing differs by exactly
   the n.º 1 dilação (up to 30 days: 60 vs 30 for an untranslated notification outside Europe).
-* Calendar: `ferias_69` (69 days of judicial holidays every year 2025–2074; the Easter period never
-  overlaps the others), `holiday_collisions` / `collision_years` (13 holidays on 13 days except
-  2038 — Easter = 25 de Abril — and 2066 — Corpo de Deus = 10 de Junho; 5 holidays always inside
-  judicial holidays, 6 when Easter is 24 April), `easter_range`, `gap_ok` (≤ 5 days to the next
-  business day, ≤ 48 to the next non-férias day, so the search fuel `W = 64` is never exhausted).
 
 ## 3. Left out
 Hours-based periods (CC 279 b) hours, CPA 87 e)); the CPC dilação (art. 245) and justo impedimento
 (140) beyond the multa window; urgent processes are only a flag; municipal holidays, Carnaval
 (Lei 7/2009 art. 235) and tolerância de ponto are calendar parameters, not data; CC 297 (changes of
 period length) and the interruption/suspension of prescription; period-specific special rules
-(CPPT 20, CPTA 58 n.º 2) are only remarked. Concrete-calendar facts are proved over stated year
-ranges (kernel time), the structural ones for every calendar.
+(CPPT 20, CPTA 58 n.º 2) are only remarked.
 -/
 
 namespace Law.Prazos
@@ -658,90 +651,11 @@ theorem dil_readings (w : Where) (u e : Bool) :
 
 theorem dil_max_gap : dilA .foraEuropa true false = 60 ∧ dilB .foraEuropa true false = 30 := by decide
 
-/-! ## The PT calendar (Lei 62/2013 art. 28, Lei 7/2009 art. 234): facts over concrete ranges -/
+/-! ## Days of a year (used in `Law/Prazos/Calendario.lean`) -/
 
 /-- Day number of a date (abbreviation for statements). -/
 def D (y m d : Nat) : Nat := toDays ⟨y, m, d⟩
 
 def yearDays (y : Nat) : List Nat := (List.range (D (y+1) 1 1 - D y 1 1)).map (D y 1 1 + ·)
-
-theorem easter_range : (List.range 200).all (fun i => let t := ofDays (easter (2000 + i));
-    weekday t == 6 && ((t.m == 3 && 22 ≤ t.d) || (t.m == 4 && t.d ≤ 25))) := by decide +kernel
-
-/-- 2025–2074: every year has exactly 69 days of judicial holidays (10 + 3 + 9 + 47): the Easter
-period never overlaps the Christmas or summer periods. -/
-theorem ferias_69 : (List.range 50).all (fun i =>
-    ((yearDays (2025 + i)).filter ferias).length == 69) := by decide +kernel
-
--- Without the option, the theorem does not compile: `isDefEq` reaches the default limit of 200000
--- heartbeats (deterministic timeout).
-set_option maxHeartbeats 4000000 in
-/-- 2025–2074: the 13 compulsory holidays fall on 13 distinct days, except when Corpo de Deus
-(E+60) coincides with 10 de Junho (Easter on 11 April: 2066) or Easter Sunday
-with 25 de Abril (2038); exactly 5 of them are in judicial holidays (1 Jan, Good
-Friday, Easter, 15 Aug, 25 Dec) — 6 when Easter is 24 April (25 de Abril becomes Segunda-Feira de
-Páscoa, inside the Easter judicial holidays; next in 2095). -/
-theorem holiday_collisions : (List.range 50).all (fun i =>
-    let y := 2025 + i
-    let hs := (yearDays y).filter holiday
-    let e := ofDays (easter y)
-    (hs.length == if e.m == 4 && (e.d == 11 || e.d == 25) then 12 else 13) &&
-    ((hs.filter ferias).length == if e.m == 4 && e.d == 24 then 6 else 5)) := by decide +kernel
-
-theorem collision_years : (List.range 50).filter (fun i =>
-    let e := ofDays (easter (2025 + i)); e.m == 4 && (e.d == 11 || e.d == 25)) =
-    [13, 41] := by decide +kernel
-
-/-- 2025–2029: a business day is never more than 5 days away (5 is reached when Corpo de Deus
-falls on 9 June — Easter on 10 April: 2039, 2050, 2061, 2072 — so Thu–Sun are all closed), and a non-judicial-holiday day is never more than 48
-days away: the fuel `W = 64` of every day search is never exhausted. -/
-theorem gap_ok : (List.range (D 2030 1 1 - D 2025 1 1)).all (fun i =>
-    let d := D 2025 1 1 + i
-    pt.biz (next pt.biz d) && d + 5 ≥ next pt.biz d && !(ferias (next (fun z => !ferias z) d)) &&
-      d + 48 ≥ next (fun z => !ferias z) d) := by decide +kernel
-
-/-! ## The three regimes on the real calendar -/
-
-/-- CC 279 e) reading R2 is not monotone: on 15 Dec 2026, "10 dias" ends Friday 25 Dec (holiday)
-and is moved to Monday 28 Dec, while "11 dias" ends on Saturday 26 Dec, which is neither Sunday nor
-holiday and stays: the longer period ends two days earlier. Reading R1 is monotone (`ccEnd_mono`). -/
-theorem ccR2_not_mono : ccEndR2 pt (D 2026 12 15) 11 < ccEndR2 pt (D 2026 12 15) 10 ∧
-    ofDays (ccEndR2 pt (D 2026 12 15) 10) = ⟨2026, 12, 28⟩ ∧
-    ofDays (ccEndR2 pt (D 2026 12 15) 11) = ⟨2026, 12, 26⟩ ∧
-    ofDays (ccEnd pt (D 2026 12 15) 10) = ⟨2026, 12, 26⟩ := by decide +kernel
-
-def starts2027 : List Nat := yearDays 2027
-
-/-- Worst-case divergence for the same nominal "10 dias" over every start day of 2027:
-CPA ends 2–8 days after CC; CPC ends 0–49 days after CC; CPC ends between 8 days *before* and
-45 days *after* CPA — neither of CPA/CPC dominates. -/
-theorem divergence_10 : starts2027.all (fun s =>
-    let cc := ccEnd pt s 10; let cpa := cpaEnd pt false s 10; let cpc := cpcEnd pt false s 10
-    cc + 2 ≤ cpa && cpa ≤ cc + 8 && cc ≤ cpc && cpc ≤ cc + 49 && cpa ≤ cpc + 8 && cpc ≤ cpa + 45) := by
-  decide +kernel
-
-theorem divergence_10_tight :
-    cpcEnd pt false (D 2027 11 26) 10 + 8 = cpaEnd pt false (D 2027 11 26) 10 ∧
-    cpcEnd pt false (D 2027 7 9) 10 = cpaEnd pt false (D 2027 7 9) 10 + 45 := by decide +kernel
-
-/-- CPC 139 n.º 5 readings: a period ending Wednesday 15 July 2026 gives the late-act window
-16, 17, 20 July under reading A and 1, 2, 3 September under reading B (45 days later). -/
-theorem grace_gap : ofDays (graceA pt (D 2026 7 15)) = ⟨2026, 7, 20⟩ ∧
-    ofDays (graceB pt (D 2026 7 15)) = ⟨2026, 9, 3⟩ := by decide +kernel
-
-/-- CPC 138 n.º 2 can move the end of a suspended period *into* judicial holidays: 10 days from
-5 July 2028 end on Saturday 15 July and are transferred to Monday 17 July, a day of férias. -/
-theorem cpc_end_in_ferias : ofDays (cpcEnd pt false (D 2028 7 5) 10) = ⟨2028, 7, 17⟩ ∧
-    ferias (cpcEnd pt false (D 2028 7 5) 10) = true := by decide +kernel
-
-/-- CPC 138 n.º 1 six-month cliff: for starts on the 1st, 8th, 15th and 22nd of every month of
-2027, "180 dias" (suspended in férias) end at least 8 days after "6 meses" (continuous). -/
-theorem cpc_cliff_2027 : ((List.range 12).flatMap fun m => [1, 8, 15, 22].map fun d => D 2027 (m+1) d).all (fun s =>
-    toDays (addMonths (ofDays s) 6) + 8 ≤ cpcEnd pt false s 180) := by decide +kernel
-
-/-- Day counts 181–184 are "more than six months" for some starts and not for others. -/
-theorem day_vs_month_indeterminate :
-    toDays (addMonths ⟨2027, 1, 1⟩ 6) - D 2027 1 1 = 181 ∧
-    toDays (addMonths ⟨2027, 7, 1⟩ 6) - D 2027 7 1 = 184 := by decide
 
 end Law.Prazos
