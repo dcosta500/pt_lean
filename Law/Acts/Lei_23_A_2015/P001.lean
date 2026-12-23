@@ -109,7 +109,8 @@ def geP (x base : Cents) (r : Rate) : Bool := decide (x * 100000 ≥ base * r)
 /-- `x` is more than `r` milli-percent of `base`. -/
 def gtP (x base : Cents) (r : Rate) : Bool := decide (x * 100000 > base * r)
 
-/-- `fim` is within `n` days counted from `inicio` by the Código Civil, art. 279 b) and e). -/
+/-- `fim` is not after the end of the `n` days counted from `inicio` by the Código Civil, art. 279
+b) and e). -/
 def noPrazoDias (C : Cal) (inicio : Date) (n : Nat) (fim : Date) : Bool :=
   decide (fim.toDays ≤ ccEnd C inicio.toDays n)
 
@@ -265,7 +266,11 @@ def participaObrigatoriamente : Instituicao → Bool
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 3 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 (vigor 1900-01-01). An institution that ceases to participate informs its depositors within 30 days
-from the cessation. -/
+from the cessation.
+
+«no prazo de 30 dias a contar do momento da cessação da participação»: the cessation fixes the end
+of the period. Depositors told ahead of the same cessation already know of it, and n.º 2 does not
+exclude an earlier notice. -/
 def informouCessacaoNoPrazo (C : Cal) (cessacao informacao : Date) : Bool :=
   noPrazoDias C cessacao 30 informacao
 
@@ -318,9 +323,10 @@ def notificacaoFusaoNoPrazo (notificacao efeitos : Date) (bdpAutorizouPrazoMaisC
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 5 n.º 13 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 (vigor 1900-01-01). Depositors have 90 days from the notification to withdraw or transfer, without
-penalty, the guaranteed amount that the operation makes exceed the limit of art. 12 n.º 1. -/
+penalty, the guaranteed amount that the operation makes exceed the limit of art. 12 n.º 1. Before
+the notification there is no such right. -/
 def resgateSemPenalizacaoAdmitido (C : Cal) (notificacao hoje : Date) : Bool :=
-  noPrazoDias C notificacao 90 hoje
+  decide (notificacao ≤ hoje) && noPrazoDias C notificacao 90 hoje
 
 /-- How the information may be given. -/
 inductive Canal | papel | eletronico
@@ -393,9 +399,13 @@ def dataReferenciaABE (ano : Nat) : Date := dt (ano - 1) 12 31
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 (vigor 1900-01-01). The initial contributions are delivered within 60 days from the entry into force
-of the diploma. -/
+of the diploma.
+
+«no prazo de 60 dias a contar da data de entrada em vigor» has two readings. Here the delivery comes
+after the entry into force, because the contribution only exists from then on. In the other, the
+period only fixes the end, and an earlier delivery also complies. -/
 def contribuicaoInicialNoPrazo (C : Cal) (entradaEmVigor entrega : Date) : Bool :=
-  noPrazoDias C entradaEmVigor 60 entrega
+  decide (entradaEmVigor ≤ entrega) && noPrazoDias C entradaEmVigor 60 entrega
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 2 (vigor 1900-01-01). The contribution the Banco de Portugal decides to make may not exceed the difference between what the participating institutions have contributed and what the Banco
 has contributed. -/
@@ -404,7 +414,10 @@ def contribuicaoBdPAdmissivel (nova contribuicoesInstituicoes contribuicoesBdPAn
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 (vigor 1900-01-01). A new participant delivers an initial contribution, in the amount set by the
-Banco de Portugal, within 30 days from the registration of the start of activity. -/
+Banco de Portugal, within 30 days from the registration of the start of activity.
+
+«No prazo de 30 dias contados do registo do início da sua atividade»: the registration fixes the end
+of the period. A contribution paid before it has been paid, and n.º 3 does not exclude it. -/
 def contribuicaoInicialNovaInstituicaoNoPrazo (C : Cal)
     (registoInicioAtividade entrega : Date) : Bool :=
   noPrazoDias C registoInicioAtividade 30 entrega
@@ -653,12 +666,15 @@ def reembolsoRevertido (jaReembolsado decisaoJudicialNegaODireito : Bool) : Bool
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.ºs 1, 2, 3 (vigor 1900-01-01); DL 47344/1966 [anexo]
 art. 279 (vigor 1900-01-01). Reimbursement within seven working days from the unavailability, or 90
 days in the cases of art. 12 n.º 4 e) and f). The Banco de Portugal may agree to defer the deadline
-on a ground of n.º 3, which fixes no length, so a deferred one is on time. -/
+on a ground of n.º 3, which fixes no length, so a deferred one is on time.
+
+In every case the reimbursement comes after the unavailability, without which nothing is
+reimbursed. -/
 def reembolsoEmTempo (C : Cal) (casoDe90Dias : Bool) (indisponibilidade reembolso : Date)
     (diferimentoAutorizado : Bool) : Bool :=
-  diferimentoAutorizado ||
+  decide (indisponibilidade ≤ reembolso) && (diferimentoAutorizado ||
     (if casoDe90Dias then noPrazoDias C indisponibilidade 90 reembolso
-     else noPrazoDiasUteis C indisponibilidade 7 reembolso)
+     else noPrazoDiasUteis C indisponibilidade 7 reembolso))
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 3 (vigor 1900-01-01). The grounds on which the Fundo may ask the Banco de Portugal to defer the deadline of n.º 1: a) uncertainty of the right; b) a judicial or administrative offence
 proceeding; c) restrictive measures; d) no operations in the last two years; e) deposits of art. 12 n.º 2; f) amount paid by the host-country scheme. -/
@@ -688,9 +704,11 @@ def dataIndisponibilidade (a b : Option Date) : Option Date :=
   | none, some y => some y
   | none, none => none
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 10 (vigor 1900-01-01). The institutions give the Fundo the list of depositors' credits within two working days of the request. -/
+/-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 10 (vigor 1900-01-01). The institutions give the
+Fundo the list of depositors' credits within two working days of the request, and not before it: the
+list is the one the Fundo asked for. -/
 def relacaoEntregueEmTempo (C : Cal) (pedido entrega : Date) : Bool :=
-  noPrazoDiasUteis C pedido 2 entrega
+  decide (pedido ≤ entrega) && noPrazoDiasUteis C pedido 2 entrega
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 14 (vigor 1900-01-01). The Fundo does stress tests at least every three years: the last one must be at most three years before `hoje`. -/
 def testeEsforcoEmDia (ultimo hoje : Date) : Bool := decide (hoje ≤ maisAnos ultimo 3)

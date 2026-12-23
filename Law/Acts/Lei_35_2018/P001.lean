@@ -52,6 +52,8 @@ Contexts: `decreto` (the act itself), `anexo` (annex I), `anexo2` (annex II), `a
   days and no minimum, so a regulation can ask for less than two.
 * Anexo2 art. 5 n.º 4 fixes a moment of its own for the CMVM products it lists, in place of the number of days.
 * Anexo3 art. 7 n.º 1 does not name the starting event of the 15 days; they are counted from the act.
+  What is communicated is the act «mediante os quais seja concretizada a aquisição», so a notice of
+  a mere intention, given before it, does not meet the duty.
 * Anexo3 art. 13 n.º 3: the 30 days of the CMVM can be counted by CC 279 or, as a period of an administrative authority,
   in working days by CPA 87. Both are given (`Contagem`).
 
@@ -840,10 +842,13 @@ inductive Ato7 | aquisicao | aumento | alienacao | diminuicao
 /-- Source: Lei 35/2018 [anexo3] art. 7 n.º 1 (vigor 2024-09-30). Last day for the holder to communicate the act (of any of the four kinds) to the CMVM and to the CSD: 15 days. -/
 def prazoComunicar7 (C : Cal) (_a : Ato7) (dia : Nat) : Nat := ccEnd C dia 15
 
-/-- Source: Lei 35/2018 [anexo3] art. 7 n.º 1 (vigor 2024-09-30). The duty is met only when both the CMVM and the CSD were told within the period. -/
+/-- Source: Lei 35/2018 [anexo3] art. 7 n.º 1 (vigor 2024-09-30). The duty is met only when both the
+CMVM and the CSD were told of the act, from the day it was done to the end of the period. -/
 def comunicacaoCumprida7 (C : Cal) (a : Ato7) (dia : Nat) (aCMVM aCSD : Option Nat) : Bool :=
   match aCMVM, aCSD with
-  | some m, some s => decide (m ≤ prazoComunicar7 C a dia) && decide (s ≤ prazoComunicar7 C a dia)
+  | some m, some s =>
+    decide (dia ≤ m) && decide (m ≤ prazoComunicar7 C a dia) &&
+      decide (dia ≤ s) && decide (s ≤ prazoComunicar7 C a dia)
   | _, _ => false
 
 /-- Source: Lei 35/2018 [anexo3] art. 10 a) (vigor 1900-01-01). What the board of the CSD publishes on the website about qualifying and controlling holdings: every purchase, increase, reduction and end, with the holder's identity, for voting capital and for total capital. -/
@@ -894,11 +899,13 @@ def prazoOposicao13 (C : Cal) : Contagem → Nat → Nat
   | .civil, recepcao => ccEnd C recepcao 30
   | .cpa, recepcao => cpaEnd C false recepcao 30
 
-/-- Source: Lei 35/2018 [anexo3] art. 13 n.ºs 3 and 4 (vigor 1900-01-01). A valid opposition: for lack of good repute or of professional qualification, within the period, and communicated to the persons concerned and to the CSD. -/
+/-- Source: Lei 35/2018 [anexo3] art. 13 n.ºs 3 and 4 (vigor 1900-01-01). A valid opposition: for
+lack of good repute or of professional qualification, from the receipt of the communication to the
+end of the period, and communicated to the persons concerned and to the CSD. -/
 def oposicaoValida13 (C : Cal) (r : Contagem) (recepcao dia : Nat)
     (faltaIdoneidade faltaQualificacao comunicadaInteressados comunicadaCSD : Bool) : Bool :=
-  (faltaIdoneidade || faltaQualificacao) && decide (dia ≤ prazoOposicao13 C r recepcao) &&
-    comunicadaInteressados && comunicadaCSD
+  (faltaIdoneidade || faltaQualificacao) && decide (recepcao ≤ dia) &&
+    decide (dia ≤ prazoOposicao13 C r recepcao) && comunicadaInteressados && comunicadaCSD
 
 /-- Source: Lei 35/2018 [anexo3] art. 13 n.ºs 3 and 5 (vigor 1900-01-01). A member may start on day `dia` only after the appointment, after the period to oppose has ended and without opposition; with no communication (`none`) the period never ends. -/
 def podeIniciar13 (C : Cal) (r : Contagem) (designacao : Nat) (recepcao : Option Nat) (oposicao : Bool) (dia : Nat) :

@@ -102,8 +102,8 @@ def uteis (s n : Nat) : Nat := addC pt.biz s n
 /-- A period of `n` working days counted from `s` has not ended on day `t`. -/
 def noPrazoUteis (s n t : Nat) : Bool := decide (t ≤ uteis s n)
 
-/-- `t` is within the period of `k` months counted from `s`. -/
-def emMeses (s : Date) (k : Nat) (t : Date) : Bool := decide (t ≤ addMonths s k)
+/-- `t` is within the period of `k` months counted from `s`, and not before `s`. -/
+def emMeses (s : Date) (k : Nat) (t : Date) : Bool := decide (s ≤ t) && decide (t ≤ addMonths s k)
 
 /-! ## Annex I, 299.º: equivalence of parents outside the Union -/
 
@@ -133,9 +133,9 @@ def decisaoRegular299 (consultou segueCriterios contrariaAto alteracoesSignifica
 
 /-- Source: Lei 147/2015 [anexo] art. 299 n.º 6 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
 authorities that disagree may submit the dispute to EIOPA within three months after the notification
-of the decision. -/
+of the decision, and not before it. -/
 def diferendoEmPrazo299 (C : Cal) (notificacao dia : Date) : Bool :=
-  decide (dia.toDays ≤ roll C.opn (addMonths notificacao 3).toDays)
+  decide (notificacao ≤ dia) && decide (dia.toDays ≤ roll C.opn (addMonths notificacao 3).toDays)
 
 /-- Source: Lei 147/2015 [anexo] art. 299 n.º 7 (vigor 2018-01-01). Without a delegated act determining equivalence under
 n.os 3 or 5, 301.º applies. -/
@@ -548,8 +548,12 @@ theorem aceitacao_sem_pagamento_sobreposicao :
 
 /-! ## Annex II, 17.º: witnesses and experts -/
 
-/-- Source: Lei 147/2015 [anexo2] art. 17 n.º 1 (vigor 2019-01-21). A witness or expert notified who does not attend and does not
-justify the absence within the following five working days is fined by the ASF up to 10 units of account (`uc`, in cents). -/
+/-- Source: Lei 147/2015 [anexo2] art. 17 n.º 1 (vigor 2019-01-21). A witness or expert notified who
+does not attend and does not justify the absence within the following five working days is fined by
+the ASF up to 10 units of account (`uc`, in cents).
+
+Whoever justifies the absence before the day of the act is not fined: n.º 1 fines those who «nem
+justificarem a falta». -/
 def sancaoFalta17 (notificado compareceu : Bool) (diaDaDiligencia diaJustificacao : Nat) : Bool :=
   notificado && !compareceu && !noPrazoUteis diaDaDiligencia 5 diaJustificacao
 
@@ -681,9 +685,9 @@ def indexavel26 : Bool := false
 /-! ## Annex II, 28.º: judicial challenge -/
 
 /-- Source: Lei 147/2015 [anexo2] art. 28 n.º 1 (vigor 1900-01-01). The challenge is filed with the ASF within 15 working days of
-the accused learning of the decision. -/
+the accused learning of the decision, and not before that. -/
 def impugnacaoTempestiva28 (conhecimento entrega : Nat) (juntoDaASF : Bool) : Bool :=
-  juntoDaASF && noPrazoUteis conhecimento 15 entrega
+  juntoDaASF && decide (conhecimento ≤ entrega) && noPrazoUteis conhecimento 15 entrega
 
 /-- Source: Lei 147/2015 [anexo2] art. 28 n.º 2 (vigor 1900-01-01). The ASF sends the file to the Public Prosecutor within 15
 working days of receiving the challenge. -/
