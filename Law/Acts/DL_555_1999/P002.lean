@@ -13,16 +13,28 @@ antecipadas), 84 and 85 (execução de obras pela câmara e por terceiro), 87 (r
 administrativa, despesas, arrendamento forçado), 110 (direito à informação), 114 (impugnação administrativa).
 
 ## Modelling choices and readings
-* Facts the statute leaves to judgment or to another act ("fins diversos", "necessária à execução de plano", "risco
-  iminente", "causa imputável") are named `Bool` inputs. Days are absolute day numbers (`Nat`, see `Law.Date.toDays`);
-  periods in days are nominal (end = trigger + n, no calendar rolling, see `Law.Prazos.Counting`); periods in months or
-  years use `Law.Prazos.addMonths` on `Law.Date`. Money is `Law.Cents`, rates milli-percent.
-* Art. 45 n.º 3 says "direito de reversão previsto no número anterior"; n.º 2 creates no right, so it is read as n.º 1.
+* Facts the statute leaves to judgment or to another act ("fins diversos", "necessária à execução de
+  plano", "risco iminente", "causa imputável") are named `Bool` inputs. Periods in months or years
+  use `Law.Prazos.addMonths` on `Law.Date`. Money is `Law.Cents`, rates milli-percent.
+* Periods in days: a day (`Nat`) is the number of a counted day and the end is trigger + n. The act
+  has no general rule of its own for counting days (art. 71 n.º 6 sends to CC art. 279, only for the
+  periods of art. 71), and art. 122 sends to the CPA: by CPA art. 87 b) to d) the day of the event
+  is not counted and a period of up to six months stops on Saturdays, Sundays and holidays. Whoever
+  gives the numbers counts the days in that way; with plain calendar days the ends come out earlier
+  than the legal ones. Only `autoNotificadoFim` (102-B n.º 6, «cinco dias úteis») receives the
+  calendar. The periods of court proceedings (69 n.º 3, 85 n.º 3) follow procedural law, which is
+  not reproduced.
 * Art. 45 n.º 6, "proprietários de, pelo menos, um terço dos lotes": read as owners holding together at least one third
   of the lots (lot count, not area).
 * Art. 48-A, "maioria da área dos lotes": strictly more than half of the total area of the lots.
-* Art. 69 n.º 5, "alargado para a duração do prazo de prescrição": read literally (replaces the three years); the
-  alternative "never shorter than three years" is `caducidadeNullity_max` and `nullity_readings_differ` gives the cases.
+* Art. 69 n.º 3: the text does not say from which day the 10 days of the judge count, so that day is
+  an input.
+* Art. 69 n.º 5: «é alargado para a duração do prazo de prescrição aplicável», so the prescription
+  period only extends the three years; a shorter one leaves them as they are.
+* Art. 73: n.º 1 opens with «Sem prejuízo do que se dispõe no número seguinte», so n.º 2 adds a case
+  of revocation of the licence and does not take away those of the general law.
+* Art. 102-A n.ºs 8 and 11: the only effect of the ex officio legalization is to recognise that the
+  works meet the urbanistic parameters, so it is possible only if they do.
 * Art. 73 n.º 2, "decorrido o prazo de seis meses": revocation is possible on days strictly after the end of the period.
 * Art. 92 n.º 4: main reading is a deadline ("no prazo de 45 dias"); the reading as a waiting period is `despejoOkB`.
 * Art. 107 n.º 8 with n.ºs 11-12: the posse lapses at the end of the prazo as extended/suspended (main reading,
@@ -30,7 +42,10 @@ administrativa, despesas, arrendamento forçado), 110 (direito à informação),
 * Art. 108 n.º 2: payment period of 20 days from the notification, last day = notification + 20.
 
 ## Findings
-None. (Art. 45 n.º 3, the dangling reference, and the art. 107 prazo wording are drafting points, not inconsistencies.)
+* `art45_3_cites_no_right`: art. 45 n.º 3 applies the Código das Expropriações to the «direito de
+  reversão previsto no número anterior», but n.º 2 creates no right, it only says when «não existe
+  alteração de afetação». The evident reading is the right of n.º 1, the one n.º 10 names («O
+  direito de reversão previsto no n.º 1»). The republication in DL 108/2026 keeps the same words.
 
 ## Left out
 Content of other acts (Código das Expropriações, CPTA, Lei 67/2007, CCP, CC 656.º ss.), the form of the notifications,
@@ -100,6 +115,24 @@ theorem reversao_implica_indemnizacao (c : Cedencia) (h : temReversao c = true) 
 theorem fim_art44_sem_reversao (c : Cedencia) (h : c.afetaFimArt44 = true) : temReversao c = false := by
   simp [temReversao, alteracaoAfetacao, h]
 
+/-- The two rights of the cedente that art. 45 n.º 3 could refer to. -/
+inductive DireitoArt45 | reversao | indemnizacao
+  deriving DecidableEq, Repr
+
+/-- Source: DL 555/1999 [corpo] art. 45 (vigor 2026-10-01). The number that gives the cedente the
+reversion (n.º 1) and the one that gives the indemnity in its place (n.º 4). Other powers and
+rights, such as those of n.ºs 7 and 8, are not listed. -/
+def direitoCriadoNo (numero : Nat) : Option DireitoArt45 :=
+  match numero with
+  | 1 => some .reversao
+  | 4 => some .indemnizacao
+  | _ => none
+
+/-- FINDING: n.º 3 speaks of the right of reversion «previsto no número anterior», and n.º 2 creates
+none. The right is that of n.º 1. -/
+theorem art45_3_cites_no_right :
+    direitoCriadoNo (3 - 1) = none ∧ direitoCriadoNo 1 = some .reversao := by decide
+
 /-- The one-third threshold is exact: 1 of 3 lots qualifies, 1 of 4 does not, 2 of 4 does. -/
 theorem umTerco_exemplos :
     legitimidadeUmTerco 1 3 = true ∧ legitimidadeUmTerco 1 4 = false ∧ legitimidadeUmTerco 2 4 = true := by decide
@@ -114,10 +147,16 @@ theorem reversao_nunca_equipamento (f : Fim) : fimAposReversao f ≠ .equipament
 its own initiative only if the change is necessary to carry out a municipal or intermunicipal plan or an ARU. -/
 def camaraPodeAlterarLoteamento (necessariaExecucaoPlano : Bool) : Bool := necessariaExecucaoPlano
 
-/-- Source: DL 555/1999 [corpo] art. 48 n.º 2 e 3 (vigor 1900-01-01). The deliberation must be reasoned, preceded by a
-hearing of the holders (30 days to comment on the draft), and noted on the title. -/
-def deliberacaoAlteracaoValida (fundamentada audienciaFeita averbada : Bool) : Bool :=
-  fundamentada && audienciaFeita && averbada
+/-- Source: DL 555/1999 [corpo] art. 48 n.º 2 e 3 (vigor 1900-01-01). The deliberation must be
+reasoned and preceded by a hearing of the holders (30 days to comment on the draft). -/
+def deliberacaoAlteracaoValida (fundamentada audienciaFeita : Bool) : Bool :=
+  fundamentada && audienciaFeita
+
+/-- Source: DL 555/1999 [corpo] art. 48 n.º 2 (vigor 1900-01-01). What the deliberation entails,
+«implica o averbamento» on the title, «bem como a publicação e o registo deste»: acts that follow it
+and are not conditions of its validity. -/
+def alteracaoPublicitada (averbada publicada registada : Bool) : Bool :=
+  averbada && publicada && registada
 
 /-- Source: DL 555/1999 [corpo] art. 48 n.º 3 (vigor 1900-01-01). Last day of the 30-day hearing period. -/
 def audienciaFim (notif : Nat) : Nat := notif + 30
@@ -181,29 +220,29 @@ theorem informacaoRegistal_depois (a : Date) (hd : a.d ≤ 31) : a.key < (inform
 
 /-! ## Art. 69: nulidade -/
 
-/-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Last day to declare the nullity and to bring the
-action (or popular action): three years from emission; if the facts are a crime, the prescription period (`prescMeses`
-months); never lapses for national monuments and their protection zone (`none`). -/
-def caducidadeNullity (emissao : Date) (monumentoNacional crime : Bool) (prescMeses : Nat) : Option Date :=
+/-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Months of the period: three
+years, «alargado» to the prescription period (`prescMeses`) if the facts are a crime. -/
+def prazoNulidadeMeses (crime : Bool) (prescMeses : Nat) : Nat :=
+  if crime then max 36 prescMeses else 36
+
+/-- Source: DL 555/1999 [corpo] art. 69 n.º 4 e 5 (vigor 2026-10-01). Last day to declare the
+nullity and to bring the action (or popular action), counted from the emission; it never lapses for
+national monuments and their protection zone (`none`). -/
+def caducidadeNullity (emissao : Date) (monumentoNacional crime : Bool) (prescMeses : Nat) :
+    Option Date :=
   if monumentoNacional then none
-  else if crime then some (Prazos.addMonths emissao prescMeses)
-  else some (Prazos.addMonths emissao 36)
+  else some (Prazos.addMonths emissao (prazoNulidadeMeses crime prescMeses))
 
-/-- Alternative reading of n.º 5: the prescription period only extends, never shortens, the three years. -/
-def caducidadeNullity_max (emissao : Date) (monumentoNacional crime : Bool) (prescMeses : Nat) : Option Date :=
-  if monumentoNacional then none
-  else if crime then some (Prazos.addMonths emissao (max 36 prescMeses))
-  else some (Prazos.addMonths emissao 36)
+/-- A crime never shortens the three years. -/
+theorem crime_nunca_encurta (c : Bool) (p : Nat) : 36 ≤ prazoNulidadeMeses c p := by
+  unfold prazoNulidadeMeses
+  split <;> omega
 
-/-- The two readings differ exactly when the crime is not a national monument and prescription is shorter than 36 months
-(and the date arithmetic separates them): e.g. a 24-month prescription. -/
-theorem nullity_readings_differ :
-    caducidadeNullity ⟨2020, 1, 15⟩ false true 24 ≠ caducidadeNullity_max ⟨2020, 1, 15⟩ false true 24 := by decide
-
-/-- Where prescription is at least three years, both readings agree. -/
-theorem nullity_readings_agree (e : Date) (m c : Bool) (p : Nat) (h : 36 ≤ p) :
-    caducidadeNullity e m c p = caducidadeNullity_max e m c p := by
-  simp [caducidadeNullity, caducidadeNullity_max, Nat.max_eq_right h]
+/-- A prescription of 24 months leaves the three years; one of 60 months extends them to five years.
+-/
+theorem prescricao_exemplo :
+    caducidadeNullity ⟨2020, 1, 15⟩ false true 24 = some ⟨2023, 1, 15⟩ ∧
+    caducidadeNullity ⟨2020, 1, 15⟩ false true 60 = some ⟨2025, 1, 15⟩ := by decide
 
 /-- National monuments never have a caducity date, whatever else holds. -/
 theorem monumento_sem_caducidade (e : Date) (c : Bool) (p : Nat) : caducidadeNullity e true c p = none := by
@@ -213,9 +252,10 @@ theorem monumento_sem_caducidade (e : Date) (c : Bool) (p : Nat) : caducidadeNul
 informação prévia with the nullity action does not stop the works (the nullity ground is one of art. 68). -/
 def trabalhosPodemContinuar (_citadoNaAcaoNulidade : Bool) : Bool := true
 
-/-- Source: DL 555/1999 [corpo] art. 69 n.º 3 (vigor 2026-10-01). Last day for the judge to decide on a precautionary
-measure requested by the Ministério Público: 10 days from the request. -/
-def medidaCautelarDecisaoFim (pedido : Nat) : Nat := pedido + 10
+/-- Source: DL 555/1999 [corpo] art. 69 n.º 3 (vigor 2026-10-01). Last day for the judge to decide
+on a precautionary measure requested by the Ministério Público, «no prazo de 10 dias»; `inicio` is
+the day from which they count, which the text does not say. -/
+def medidaCautelarDecisaoFim (inicio : Nat) : Nat := inicio + 10
 
 /-! ## Art. 73: revogação -/
 
@@ -224,9 +264,26 @@ the câmara once six months have elapsed from the end of the art. 105 n.º 1 per
 revocation. -/
 def podeRevogarLicenca105 (fimPrazo105 dia : Date) : Bool := decide ((Prazos.addMonths fimPrazo105 6).key < dia.key)
 
-/-- Source: DL 555/1999 [corpo] art. 73 n.º 1 (vigor 2026-10-01). Outside art. 105, a licence or favourable decision can be
-revoked only as the general law allows for acts that create rights (`revogavelNaLeiGeral`). -/
-def podeRevogarGeral (casoArt105 revogavelNaLeiGeral : Bool) : Bool := !casoArt105 && revogavelNaLeiGeral
+/-- Source: DL 555/1999 [corpo] art. 73 n.º 1 e 2 (vigor 2026-10-01). A licence or a favourable
+informação prévia can be revoked as the general law allows for acts that create rights
+(`revogavelNaLeiGeral`); a licence (`licenca`) also in the cases of art. 105 n.º 2 (`fimPrazo105`,
+the end of its period, if it is one of them). -/
+def podeRevogar (licenca revogavelNaLeiGeral : Bool) (fimPrazo105 : Option Date) (dia : Date) :
+    Bool :=
+  revogavelNaLeiGeral ||
+    (licenca && (match fimPrazo105 with
+      | some fim => podeRevogarLicenca105 fim dia
+      | none => false))
+
+/-- The case of art. 105 n.º 2 does not take away the revocation the general law allows. -/
+theorem caso105_nao_afasta_lei_geral (l : Bool) (fim : Option Date) (dia : Date) :
+    podeRevogar l true fim dia = true := by
+  simp [podeRevogar]
+
+/-- Outside the general law, only a licence can be revoked, not a favourable informação prévia. -/
+theorem informacao_previa_so_lei_geral (fim : Option Date) (dia : Date) :
+    podeRevogar false false fim dia = false := by
+  simp [podeRevogar]
 
 /-- Six months after 2024-03-31 is 2024-09-30: revocation is possible from 2024-10-01 but not on 2024-09-30. -/
 theorem revogacao_exemplo :
@@ -391,11 +448,17 @@ municipal representatives. -/
 def vistoriaRecepcaoValida (interessadoPresente : Bool) (representantesCamara : Nat) : Bool :=
   interessadoPresente && decide (2 ≤ representantesCamara)
 
-/-- Source: DL 555/1999 [corpo] art. 87 n.º 3 e 4 (vigor 2026-10-01). Partial provisional receptions are allowed even if the
-works were not licensed in phases, provided they follow the type of work or functionally autonomous infrastructure areas
-that can be put to public use. -/
-def recepcaoParcialAdmissivel (porTipoOuAreaAutonoma usoPublicoPossivel : Bool) : Bool :=
-  porTipoOuAreaAutonoma && usoPublicoPossivel
+/-- Source: DL 555/1999 [corpo] art. 87 n.º 3 e 4 (vigor 2026-10-01). Partial provisional receptions
+are allowed even if the works were not licensed in phases, by type of work or by infrastructure
+areas «que sejam funcionalmente autónomas e, como tal, possam ser afetas ao uso público»: the public
+use is a condition of the areas only. -/
+def recepcaoParcialAdmissivel (porTipoDeObra areaAutonoma usoPublicoPossivel : Bool) : Bool :=
+  porTipoDeObra || (areaAutonoma && usoPublicoPossivel)
+
+/-- A reception by type of work does not need the public use; one by area does. -/
+theorem uso_publico_so_nas_areas (a u : Bool) :
+    recepcaoParcialAdmissivel true a u = true ∧ recepcaoParcialAdmissivel false a u = (a && u) := by
+  simp [recepcaoParcialAdmissivel]
 
 /-- Source: DL 555/1999 [corpo] art. 87 n.º 1 (vigor 2026-10-01). Provisional reception follows completion; definitive
 reception follows the end of the guarantee period. -/
@@ -449,6 +512,15 @@ def tecnicosValidos (total habilitados : Nat) : Bool := decide (total = 3 ∧ 2 
 seven days before the vistoria. -/
 def notificacaoVistoriaTempestiva (expedicao vistoria : Nat) : Bool := decide (expedicao + 7 ≤ vistoria)
 
+/-- Source: DL 555/1999 [corpo] art. 90 n.º 2 (vigor 2019-06-20). The notification of the owner: the
+registered letter in time or, when it is not possible because the owner or their whereabouts are
+unknown (`cartaPossivel = false`), the edital under the CPA, with one posted on the property. The
+text gives the seven days only for the letter. -/
+def proprietarioNotificado (cartaPossivel : Bool) (expedicao vistoria : Nat)
+    (editalNosTermosDoCPA editalNoImovel : Bool) : Bool :=
+  if cartaPossivel then notificacaoVistoriaTempestiva expedicao vistoria
+  else editalNosTermosDoCPA && editalNoImovel
+
 /-- Source: DL 555/1999 [corpo] art. 90 n.º 3 e 7 (vigor 2019-06-20). The owner may name an expert up to the eve of the
 vistoria; otherwise it proceeds without the expert. -/
 def peritoAteVespera (indicacao vistoria : Nat) : Bool := decide (indicacao + 1 ≤ vistoria)
@@ -464,8 +536,10 @@ or grave danger to public health. -/
 def vistoriaFormalidadesDispensadas (riscoDesmoronamento perigoSaudePublica : Bool) : Bool :=
   riscoDesmoronamento || perigoSaudePublica
 
-/-- Source: DL 555/1999 [corpo] art. 90 n.º 1 a 3 e 8 (vigor 2019-06-20). The vistoria is regular iff the formalities are
-dispensed, or the technicians are valid, the notice is timely, and the owner's expert was timely. -/
+/-- Source: DL 555/1999 [corpo] art. 90 n.º 1, 2, 7 e 8 (vigor 2019-06-20). The vistoria is regular
+iff the formalities are dispensed, or the technicians are valid and the owner was notified
+(`notificacaoOk`, see `proprietarioNotificado`). Without an expert of the owner it takes place all
+the same (n.º 7). -/
 def vistoriaRegular (dispensada tecnicosOk notificacaoOk : Bool) : Bool := dispensada || (tecnicosOk && notificacaoOk)
 
 /-- A valid notice leaves the owner at least six days (from the letter's dispatch to the eve) to name an expert. -/
@@ -550,10 +624,13 @@ def normaTecnicaDispensavel (impossivelOuIrrazoavel cumpriuCondicoesDaData prova
 legalization within 15 days at most. -/
 def informacaoLegalizacaoFim (pedido : Nat) : Nat := pedido + 15
 
-/-- Source: DL 555/1999 [corpo] art. 102-A n.º 8 e 9 (vigor 2015-01-07). If the interested parties do not act, the câmara may
-legalize ex officio, charging the fees set by municipal regulation, only if no stability calculations are needed. -/
-def legalizacaoOficiosaPossivel (interessadosNaoPromoveram exigeCalculosEstabilidade : Bool) : Bool :=
-  interessadosNaoPromoveram && !exigeCalculosEstabilidade
+/-- Source: DL 555/1999 [corpo] art. 102-A n.º 8, 9 e 11 (vigor 2015-01-07). If the interested
+parties do not act, the câmara may legalize ex officio, charging the fees set by municipal
+regulation, only if no stability calculations are needed and the works meet the urbanistic
+parameters of the plans (`cumpreParametrosIGT`), the one thing the act recognises. -/
+def legalizacaoOficiosaPossivel
+    (interessadosNaoPromoveram exigeCalculosEstabilidade cumpreParametrosIGT : Bool) : Bool :=
+  interessadosNaoPromoveram && !exigeCalculosEstabilidade && cumpreParametrosIGT
 
 /-- Source: DL 555/1999 [corpo] art. 102-A n.º 10 (vigor 2015-01-07). Unpaid fees after notification lead to tax enforcement
 of the amount assessed. -/
@@ -567,7 +644,12 @@ def efeitoLegalizacaoOficiosa (cumpreParametrosIGT : Bool) : Bool := cumpreParam
 theorem dispensa_total_ou_nula (o : Bool) (d : Doc) : documentoDispensado o d = !o := rfl
 
 /-- Ex officio legalization is impossible when stability calculations are needed. -/
-theorem oficiosa_exclui_estabilidade (a : Bool) : legalizacaoOficiosaPossivel a true = false := by
+theorem oficiosa_exclui_estabilidade (a c : Bool) :
+    legalizacaoOficiosaPossivel a true c = false := by
+  simp [legalizacaoOficiosaPossivel]
+
+/-- Nor when the works do not meet the parameters. -/
+theorem oficiosa_exige_parametros (a e : Bool) : legalizacaoOficiosaPossivel a e false = false := by
   simp [legalizacaoOficiosaPossivel]
 
 /-! ## Art. 102-B and 104: embargo -/
@@ -638,14 +720,16 @@ theorem embargo_sem_prazo_exemplo :
     embargoCaduca ⟨2024, 1, 31⟩ none none false = ⟨2024, 7, 31⟩ ∧
     embargoCaduca ⟨2024, 1, 31⟩ none none true = ⟨2025, 1, 31⟩ := by decide
 
-/-- The notice is never earlier than five days after the embargo and within the calendar's maximum. -/
+/-- The last day for the notification is at least five calendar days after the day of the embargo.
+It is the end of the period: the notification may be made before it. -/
 theorem autoFim_minimo (c : Nat → Bool) (d : Nat) : d + 5 ≤ autoNotificadoFim c d := Prazos.addC_ge c d 5
 
 /-! ## Art. 106: demolição e reposição -/
 
-/-- Source: DL 555/1999 [corpo] art. 106 n.º 1 e 2 (vigor 2008-03-02). The president may order total or partial demolition or
-restoration of the land, setting a deadline, unless demolition can be avoided because the works can be licensed or notified,
-or be brought into conformity by correction works. -/
+/-- Source: DL 555/1999 [corpo] art. 106 n.º 1 e 2 (vigor 2008-03-02). The president may order total
+or partial demolition, setting a deadline, unless it can be avoided because the works can be
+licensed or notified, or be brought into conformity by correction works. N.º 2 speaks only of the
+demolition, so this exception does not cover the order to restore the land. -/
 def podeOrdenarDemolicao (suscetivelLicenciamentoOuComunicacao conformavelPorCorrecoes : Bool) : Bool :=
   !(suscetivelLicenciamentoOuComunicacao || conformavelPorCorrecoes)
 
@@ -737,8 +821,23 @@ def medianaRelevante (medianas : List (Option Cents)) : Option Cents := medianas
 the median rent per m² (exact: rent × 100 000 ≥ median × 80 000 in cents × milli-percent). -/
 def rendaAdmissivel (rendaPorM2 mediana : Cents) : Bool := decide (scaled mediana 80000 ≤ rendaPorM2 * 100000)
 
-/-- Source: DL 555/1999 [corpo] art. 108-B n.º 8 (vigor 1900-01-01). Conservation works during the letting: the contractor is the
-lowest of three quotes (when not by direct administration), and the final cost is added to the outstanding debt. -/
+/-- Source: DL 555/1999 [corpo] art. 108-B n.º 8 a) (vigor 1900-01-01). Except in direct
+administration, the choice follows the request of three quotes (`pedidos`) on a caderno de encargos,
+«se outro procedimento mais exigente não resultar da lei». If one does (`leiExigeMais`), what counts
+is having followed it, not the quotes. -/
+def procedimentoEscolhaRegular
+    (administracaoDireta leiExigeMais seguiuMaisExigente cadernoDeEncargos : Bool)
+    (pedidos : Nat) : Bool :=
+  administracaoDireta ||
+    (if leiExigeMais then seguiuMaisExigente else cadernoDeEncargos && decide (3 ≤ pedidos))
+
+/-- Where the law imposes a more demanding procedure, the number of quotes does not decide. -/
+theorem mais_exigente_afasta_orcamentos (s c : Bool) (p : Nat) :
+    procedimentoEscolhaRegular false true s c p = s := by
+  simp [procedimentoEscolhaRegular]
+
+/-- Source: DL 555/1999 [corpo] art. 108-B n.º 8 a) (vigor 1900-01-01). The lowest of the quotes
+received, however many answered the request (`procedimentoEscolhaRegular`). -/
 def escolheEmpreiteiro (orcamentos : List Cents) : Option Cents :=
   orcamentos.foldl (fun acc o => match acc with | none => some o | some m => some (min m o)) none
 
@@ -811,13 +910,22 @@ theorem acesso_antes_informacao (p : Nat) : acessoProcessoFim p < informacaoFim 
 inductive Impugnacao | pendente | decidida | deferidaTacitamente
   deriving DecidableEq, Repr
 
-/-- Source: DL 555/1999 [corpo] art. 114 n.º 3 (vigor 2026-10-01). The challenge must be decided within 30 days of filing; at
-the end of that period without a decision it is deemed granted. `decisao` is the day of the decision, if any. -/
+/-- Source: DL 555/1999 [corpo] art. 114 n.º 3 (vigor 2026-10-01). The challenge must be decided
+within «30 dias contados da respetiva apresentação»; at the end of that period without a decision it
+is deemed granted. `decisao` is the day of the decision, if any; one dated before the filing does
+not decide it. -/
 def estadoImpugnacao (apresentada hoje : Nat) (decisao : Option Nat) : Impugnacao :=
   match decisao with
-  | some d => if d ≤ apresentada + 30 ∧ d ≤ hoje then .decidida else
-              if apresentada + 30 < hoje then .deferidaTacitamente else .pendente
+  | some d =>
+      if apresentada ≤ d ∧ d ≤ apresentada + 30 ∧ d ≤ hoje then .decidida
+      else if apresentada + 30 < hoje then .deferidaTacitamente else .pendente
   | none => if apresentada + 30 < hoje then .deferidaTacitamente else .pendente
+
+/-- A decision dated before the filing does not decide the challenge. -/
+theorem decisao_anterior_nao_decide (a h d : Nat) (hd : d < a) :
+    estadoImpugnacao a h (some d) = estadoImpugnacao a h none := by
+  have h1 : ¬ a ≤ d := by omega
+  simp [estadoImpugnacao, h1]
 
 /-- Source: DL 555/1999 [corpo] art. 114 n.º 1 e 2 (vigor 2026-10-01). Express opinions may be challenged administratively on
 their own; opinions given in a procedural conference are challenged before the coordinating entity. -/
