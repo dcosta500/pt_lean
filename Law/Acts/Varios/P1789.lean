@@ -60,10 +60,15 @@ import Law.Prazos.Counting
 * DL 55/2018 art. 29 n.º 1 speaks of the learning of the cycle as a whole and gives no test. The
   test is an input (`judge`), which receives the subject of each result. Portaria 223-A/2018 art. 32
   n.º 6 has one for the general basic education, formalized in
-  `Law/Acts/Portaria_223_A_2018/P007.lean`; an example uses its alínea b).
+  `Law/Acts/Portaria_223_A_2018/P007.lean`; an example uses its alínea b). In the basic education
+  n.º 8 of that article also leaves out Oferta Complementar and, in the 1.º ciclo, Apoio ao Estudo.
+  DL 55/2018 art. 29 n.º 6 does not name them, so `progressesEndOfCycle` does not remove them:
+  whoever applies that test leaves them out of `results`.
 * DL 73/2015 art. 11 n.º 2: in both cases it is the coordinating entity that «pode determinar» the
   new regime, and only once the DL is in force. On its own initiative it may do so only after the 30
-  days the interested party has to object.
+  days the interested party has to object. A request or a communication made before the entry into
+  force counts, since the article does not exclude it: only the decision has to be later. In the
+  other reading both have to be made with the DL in force.
 * DL 177/2001 art. 2: a regulation submitted in time stays effective while the municipal bodies have
   not decided, and loses effect if they refuse to confirm it. The submission has to fall in the six
   months, which start with the entry into force.

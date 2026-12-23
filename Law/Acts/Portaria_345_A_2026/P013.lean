@@ -76,11 +76,13 @@ None.
   n.ºs 1, 2, 4 and 5, 33 n.ºs 2 to 4.
 * Contents of documents: arts. 7 n.º 3 (description of the artistic project), 26 n.ºs 1 to 3 (the
   platform and the register), 38 n.ºs 1 and 2 (the contract), 46 n.º 1 and 49 n.ºs 1 and 4.
-* What the aviso details: arts. 8 n.º 2, 12 n.º 2, 15 n.º 6, 27 n.ºs 2 and 3 and 37 n.º 2.
+* What the aviso details: arts. 8 n.º 2, 12 n.º 2, 15 n.º 6, 20 n.º 2 a) and c) to j) (content of
+  the announcement), 27 n.ºs 2 and 3 and 37 n.º 2.
 * How the applications are examined, ordered and recorded: arts. 8 n.º 5, 12 n.º 6, 24 n.ºs 1 and 2,
   30 n.º 1, 32 n.ºs 1 to 3, 5, 6, 8 and 9, 34 n.ºs 2 and 4 and 46 n.º 3.
-* What follows a decision: arts. 33 n.º 6 and 44 n.ºs 1, 5 and 6 (follow-up and publication), 38 n.º
-  5 (the lapse is declared by despacho, after the hearing) and 49 n.º 7 (use of the amount freed).
+* What follows a decision: arts. 33 n.º 6 and 44 n.ºs 1, 5 and 6 (follow-up and publication), 38
+  n.º 5 (the lapse is declared by despacho, after the hearing) and 49 n.º 7 (use of the amount
+  freed).
 -/
 
 namespace Law.Acts.Portaria_345_A_2026.P013
@@ -228,8 +230,9 @@ def art11Eligible (preselectedRecognised : Bool) (totalCost secured : Cents) : B
 
 /-! ## Art. 12 — project programme score -/
 
-/-- Source: Portaria 345-A/2026 [anexo] art. 12 n.ºs 1, 3 e 5 (vigor 1900-01-01). Default formula
-`PF = [(a×60)+(b×30)+(c×10)] ÷ 20` as `20 × PF`; the aviso may set other weights per domain (n.º 3). -/
+/-- Source: Portaria 345-A/2026 [anexo] art. 12 n.ºs 1, 3, 4 e 5 (vigor 1900-01-01). Default formula
+`PF = [(a×60)+(b×30)+(c×10)] ÷ 20` as `20 × PF`, with «cada critério [...] pontuado de 0 a 20»; the
+aviso may set other weights per domain (n.º 3). -/
 def art12PF20 (a b c : Nat) : Nat := 60 * a + 30 * b + 10 * c
 
 /-- Source: Portaria 345-A/2026 [anexo] art. 12 n.ºs 7–8 (vigor 1900-01-01). 60 % threshold; may be disapplied to

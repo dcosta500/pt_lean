@@ -43,9 +43,8 @@ Decreto art. 6 (transitional); Código arts. 2, 5, 8-C, 11, 12, 16-B, 28-A, 28-C
 * Art. 117-G n.º 2: "à sua notificação edital ou à dos seus herdeiros ... respectivamente": the absent holder is
   notified by edital, the heirs of a dead holder (without habilitação) also by edital.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
-  starts on the corresponding day, or at the end of a shorter month. The year of art. 44 n.º 2 is
-  counted from the issue: the result differs only for an act of 29 February and a document of 28
-  February of the year before.
+  starts on the corresponding day, or at the end of a shorter month. So is the year of
+  art. 44 n.º 2.
 
 ## Findings
 None. Checked: art. 12 lets voluntary mortgages above the value limit never lapse (a deliberate cliff, see
@@ -495,9 +494,17 @@ def mencoesObrigatoriasCompletas (haCertidoesApresentadas exigeRegistoPrevio haP
   m.identidadeDosSujeitos && m.descricaoDosPredios && (!haCertidoesApresentadas || m.certidoesIndicadas) &&
   (!exigeRegistoPrevio || m.registoPrevioOuUrgencia) && (!haPagamento || m.momentoEMeioDePagamento)
 
-/-- Source: DL 224/1984 [decreto] art. 44 n.º 2 (vigor 2017-11-19). The document proving the matriz inscription was issued
-at most one year before the act. -/
-def documentoMatricialRecente (emissao ato : Date) : Bool := decide (emissao ≤ ato) && dentroDeMeses emissao 12 ato
+/-- The document proving the matriz inscription was issued at most one year before the act.
+
+Source: DL 224/1984 [decreto] art. 44 n.º 2 (vigor 2017-11-19); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. -/
+def documentoMatricialRecente (emissao ato : Date) : Bool :=
+  decide (mesesAntes ato 12 ≤ emissao) && decide (emissao ≤ ato)
+
+/-- Act of 29 February 2028: the year before starts on 28 February 2027. -/
+example :
+    documentoMatricialRecente ⟨2027, 2, 28⟩ ⟨2028, 2, 29⟩ = true ∧
+    documentoMatricialRecente ⟨2027, 2, 27⟩ ⟨2028, 2, 29⟩ = false := by decide
 
 /-- Source: DL 224/1984 [decreto] art. 44 n.º 3 (vigor 2017-11-19); DL 47344/1966 [anexo] art. 279
 c) (vigor 1900-01-01), counted back. The certidão that the prédio is not described was issued at

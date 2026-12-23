@@ -230,14 +230,16 @@ def externallyCompatible (publicManager unionOrEmployerOrgan conflictingAssociat
 inductive VacantOffice | pmag | bastonario | other
   deriving DecidableEq, Repr
 
-/-- Source: Lei 131/2015 [anexo2] art. 18 n.ºs 6–8 (vigor 2024-03-01). An intercalary election is held:
-for the president of the AG table and the bastonário always; for other seats only if the vacancy
-breaks the quorum and does not fall within the year before the ordinary election (then the bastonário
-appoints interim members). -/
+/-- An intercalary election is held for the president of the AG table and the bastonário always; for
+other seats only if the vacancy breaks the quorum and does not fall in the year before the ordinary
+election, counted back from it, first day included (then the bastonário appoints interim members).
+
+Source: Lei 131/2015 [anexo2] art. 18 n.ºs 6–8 (vigor 2024-03-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def intercalaryElection (o : VacantOffice) (quorumLost : Bool) (vacancy ordinary : Date) : Prop :=
   match o with
   | .pmag | .bastonario => True
-  | .other => quorumLost = true ∧ addMonths vacancy 12 < ordinary
+  | .other => quorumLost = true ∧ vacancy < mesesAntes ordinary 12
 
 /-- Source: Lei 131/2015 [anexo2] art. 18 n.º 8 (vigor 2024-03-01), with DL 47344/1966 [anexo] art. 279
 c) (vigor 1900-01-01): election within six months, ending on the corresponding day (or last day of the
@@ -247,6 +249,13 @@ def specialElectionDeadline (vacancy : Date) : Date := addMonths vacancy 6
 theorem other_seat_last_year_no_election (q : Bool) :
     ¬ intercalaryElection .other q ⟨2026, 1, 15⟩ ⟨2026, 12, 1⟩ := by
   cases q <;> simp only [intercalaryElection] <;> decide
+
+/-- Ordinary election on 29 February 2028: the year before starts on 28 February 2027, and a vacancy
+of that day no longer leads to an intercalary election. -/
+example :
+    ¬ intercalaryElection .other true ⟨2027, 2, 28⟩ ⟨2028, 2, 29⟩ ∧
+    intercalaryElection .other true ⟨2027, 2, 27⟩ ⟨2028, 2, 29⟩ := by
+  simp only [intercalaryElection]; decide
 
 /-! ## Art. 19 — composition of the AG -/
 

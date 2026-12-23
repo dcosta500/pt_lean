@@ -779,11 +779,27 @@ structure DecisaoAnterior where
 /-- Source: Lei 35/2014 [anexo] art. 402 n.º 1 (vigor 1900-01-01). The arbitration may be under way at hour `h`: any day, from the notification of the arbitrators drawn. -/
 def arbitragemIniciada (notificacaoArbitros h : Nat) : Bool := decide (notificacaoArbitros ≤ h)
 
-/-- Source: Lei 35/2014 [anexo] art. 402 n.º 5 (vigor 1900-01-01). The tribunal may decide at once, without hearing the parties or taking evidence: at least three decisions to the same
-effect, with the same parties and identical relevant elements, the last less than three years old, and equal circumstances now. -/
-def decisaoImediataAdmissivel (anteriores : List DecisaoAnterior) (hoje : Date) (iguaisCircunstancias : Bool) : Bool :=
-  let l := anteriores.filter fun d => d.mesmasPartes && d.elementosRelevantesIdenticos && d.mesmoSentido
-  decide (3 ≤ l.length) && l.any (fun d => decide (d.data ≤ hoje) && decide (hoje < addMonths d.data 36)) && iguaisCircunstancias
+/-- The tribunal may decide at once, without hearing the parties or taking evidence: at least three
+decisions to the same effect, with the same parties and identical relevant elements, the last less
+than three years old, and equal circumstances now.
+
+Source: Lei 35/2014 [anexo] art. 402 n.º 5 (vigor 1900-01-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def decisaoImediataAdmissivel (anteriores : List DecisaoAnterior) (hoje : Date)
+    (iguaisCircunstancias : Bool) : Bool :=
+  let l := anteriores.filter fun d =>
+    d.mesmasPartes && d.elementosRelevantesIdenticos && d.mesmoSentido
+  decide (3 ≤ l.length) &&
+    l.any (fun d => decide (d.data ≤ hoje) && decide (mesesAntes hoje 36 < d.data)) &&
+    iguaisCircunstancias
+
+/-- On 28 February 2027 a last decision of 29 February 2024 is less than three years old. -/
+example :
+    let d (x : Date) : DecisaoAnterior := ⟨x, true, true, true⟩
+    let antigas := [d ⟨2022, 5, 2⟩, d ⟨2023, 5, 2⟩]
+    decisaoImediataAdmissivel (d ⟨2024, 2, 29⟩ :: antigas) ⟨2027, 2, 28⟩ true = true ∧
+    decisaoImediataAdmissivel (d ⟨2024, 2, 28⟩ :: antigas) ⟨2027, 2, 28⟩ true = false := by
+  decide
 
 /-! ## Art. 404.º: the decision -/
 

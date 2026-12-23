@@ -185,9 +185,16 @@ theorem lifetime_no_lapse_renewal (issue request : Date) (a e : Nat) (h : 55 ≤
 
 /-! ## Art. 15 — documents accompanying the request -/
 
-/-- Source: Lei 33/1999 [corpo] art. 15 n.º 1 a) (vigor 1900-01-01). Photos must have been taken less than a year
-before the request. -/
-def photoRecent (taken request : Date) : Bool := decide (request < addMonths taken 12)
+/-- Photos must have been «obtidas há menos de um ano» at the request.
+
+Source: Lei 33/1999 [corpo] art. 15 n.º 1 a) (vigor 1900-01-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def photoRecent (taken request : Date) : Bool := decide (mesesAntes request 12 < taken)
+
+/-- On 28 February 2025 a photo of 29 February 2024 is less than a year old. -/
+example :
+    photoRecent ⟨2024, 2, 29⟩ ⟨2025, 2, 28⟩ = true ∧
+    photoRecent ⟨2024, 2, 28⟩ ⟨2025, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 33/1999 [corpo] art. 15 n.º 2 (vigor 1900-01-01). Certificates are valid for 12 months from issue,
 except those concerning minors under 16, which have no time limit. `minorUnder16` per the chosen reading. -/

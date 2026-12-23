@@ -85,13 +85,24 @@ structure Good where
   exportRelief : Bool       -- benefited from an exemption/refund of turnover tax on export (n.º 2)
   deriving Repr
 
-/-- Source: DL 31/1989 [corpo] art. 3 n.º 1 a) b), n.º 2, n.º 3 (vigor 1900-01-01). Goods eligible for the
-removal-of-residence relief: possession and (if non-consumable) six months' use ending at `periodEnd`
-(waivable for special circumstances, and proven), same use, domestic tax paid, no export relief. -/
+/-- Goods eligible for the removal-of-residence relief: possession and, if non-consumable, use since
+at least six months before `periodEnd` (waivable for special circumstances, and proven), same use,
+domestic tax paid, no export relief.
+
+Source: DL 31/1989 [corpo] art. 3 n.º 1 a) b), n.º 2, n.º 3 (vigor 1900-01-01);
+DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def art3Eligible (g : Good) (periodEnd : Date) (specialCirc proved : Bool) : Bool :=
   let a := specialCirc ||
-    (g.possessed && (g.consumable || decide (addMonths g.usedSince 6 ≤ periodEnd)))
+    (g.possessed && (g.consumable || decide (g.usedSince ≤ mesesAntes periodEnd 6)))
   a && proved && g.sameUse && g.domesticTaxPaid && !g.exportRelief
+
+/-- Residence left on 28 February 2026: the use has to come from 28 August 2025, and a good used
+only since the 31st does not qualify. -/
+example :
+    let g (d : Date) : Good := ⟨true, false, d, true, true, false⟩
+    art3Eligible (g ⟨2025, 8, 28⟩) ⟨2026, 2, 28⟩ false true = true ∧
+    art3Eligible (g ⟨2025, 8, 31⟩) ⟨2026, 2, 28⟩ false true = false := by
+  decide
 
 /-- The special-circumstances waiver of n.º 1 a) never rescues goods that fail n.º 2 (export relief). -/
 theorem art3_waiver_does_not_cover_n2 (g : Good) (e : Date) (p : Bool) (h : g.exportRelief = true) :
