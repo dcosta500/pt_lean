@@ -18,16 +18,27 @@ by the Banco de Portugal), 110 (list of shareholders), 114 (acquisitions in repa
 * Days are day numbers (`Date.toDays`); a period that starts on a date takes a `Date`. Art. 12-A n.º 1 makes the
   periods of the act continuous; their end is the one of Código Civil 279, for any calendar `C`: start day excluded,
   months by corresponding day, an end on a Sunday or holiday moved to the next open day (`fimDias`, `fimMeses`).
-  A minimum notice ("com a antecedência de") is compared date to date, without moving any end.
+  A minimum notice ("com a antecedência de") counts back from the act (`mesesAntes` for months),
+  without moving any end.
 * Art. 12-A n.ºs 2 and 3 (requests for information stop periods of 30 days or one month of the Banco de Portugal, for
-  at most 60 days in all) reach arts. 43 n.º 2, 51 n.º 2 and 102-A n.º 3. They are modelled as days added to the end
-  (`fimComInterrupcao`); the other reading (the count restarts) is studied in `Law.Financeiro.RGICSF`. They do not
+  at most 60 days in all) reach arts. 43 n.º 2, 51 n.º 2 and 102-A n.º 3. They are modelled as days
+  added to the last day, before it is moved from a Sunday or holiday (`fimComInterrupcao`); the
+  other reading (the count restarts) is studied in `Law.Financeiro.RGICSF`. They do not
   reach the two and three months of arts. 42-A and 50. Art. 71 n.º 4 has its own rule, used alone here.
 * 42-A n.º 3 and 50: a decision given after the period is not considered; the text says nothing about it. 42-A does not
   say when the three months start: the day of the communication is used.
+* An answer (42-A n.º 3, 50 n.º 2) or an objection (71 n.º 4) counts only from the day of the
+  communication or request on. In 71 n.º 4 that is the request, also when further information was
+  asked for: an objection made before the information arrives counts.
 * 43-A: "participações que representem 10% ..." is read as the holding being acquired in the operation; `leituras_43A`
   gives the cases that change if the total holding after the operation counts instead.
+  «com sede no estrangeiro» is read as qualifying only «instituições de crédito», so a financial
+  institution counts wherever its seat is. The heading («em empresas com sede no estrangeiro»)
+  supports the other reading, in which both kinds must have the seat abroad.
 * 56-A: the "novo prazo de dois meses" starts at the end of the first one. Two readings of n.º 7, see below.
+  The joint decision of n.º 3 is an agreement between authorities, not an answer: one taken before
+  the request is received counts. The other reading takes only decisions «no prazo de dois meses a
+  contar da receção do pedido» (n.º 4).
 * 62 n.º 2: the extension "por igual período" is read as one period of six months from the registration.
 * 85 n.º 4: "em condições similares" is read as qualifying only the credit card case. 85 n.º 3 (acquisition of capital)
   can only concern companies and other entities. 85 n.º 8 has two readings, see Findings.
@@ -52,7 +63,8 @@ by the Banco de Portugal), 110 (list of shareholders), 114 (acquisitions in repa
   decisão de operações ... a sociedades ... de que sejam gestores ..., bem como na apreciação e decisão dos casos
   abrangidos pelo n.º 7". If the relative clause "de que sejam gestores ..." qualifies only the first object, every member
   is barred in the cases of n.º 7 and nobody is left to form the majority of the "restantes membros" that the same
-  paragraph requires (`literal85_sem_restantes`). The reading in which the bar reaches only members linked to the
+  paragraph requires (`literal85_sem_restantes`, `literal85_nunca_aprova`). The reading in which the
+  bar reaches only members linked to the
   beneficiary leaves a workable body (`coerente85_restantes`) and is the purposive one.
 
 ## Other results (readings and consequences, not errors)
@@ -93,10 +105,35 @@ def fimDias (C : Cal) (s n : Nat) : Nat := ccEnd C s n
 Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
 def fimMeses (C : Cal) (t : Date) (k : Nat) : Nat := roll (ccOpen C) (addMonths t k).toDays
 
-/-- End `e` of a 30-day or one-month period of the Banco de Portugal that was stopped for `parado` days by requests for
-information: at most 60 days in all.
-Source: DL 298/1992 [corpo] art. 12-A n.ºs 2, 3 (vigor 2022-12-10). -/
-def fimComInterrupcao (e parado : Nat) : Nat := e + min parado 60
+/-- Date `k` months before `t`, with the corresponding day or the last one of that month: the last
+day for an act that must come `k` months before `t`.
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
+def mesesAntes (t : Date) (k : Nat) : Date :=
+  let total := t.y * 12 + (t.m - 1) - k
+  let ano := total / 12
+  let mes := total % 12 + 1
+  ⟨ano, mes, min t.d (daysInMonth ano mes)⟩
+
+/-- End of a 30-day or one-month period of the Banco de Portugal that was stopped for `parado` days
+by requests for information, at most 60 days in all. `ultimo` is the last day of the period before
+any move: the end moves from a Sunday or holiday only once, after the stopped days are added.
+
+Source: DL 298/1992 [corpo] art. 12-A n.ºs 2, 3 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279
+e) (vigor 1900-01-01). -/
+def fimComInterrupcao (C : Cal) (ultimo parado : Nat) : Nat :=
+  roll (ccOpen C) (ultimo + min parado 60)
+
+/-- Without a stop, the period ends where `fimMeses` says. -/
+theorem fimComInterrupcao_sem_paragem (C : Cal) (t : Date) (k : Nat) :
+    fimComInterrupcao C (addMonths t k).toDays 0 = fimMeses C t k := rfl
+
+open Law.Prazos (pt) in
+/-- 30 days from 3 January 2026 end on Monday 2 February; with 6 days stopped they end on Sunday 8
+February and move to the 9th. From 2 January, with the same stop, they end on Saturday the 7th. -/
+example :
+    fimComInterrupcao pt (Date.toDays ⟨2026, 1, 3⟩ + 30) 6 = Date.toDays ⟨2026, 2, 9⟩ ∧
+    fimComInterrupcao pt (Date.toDays ⟨2026, 1, 2⟩ + 30) 6 = Date.toDays ⟨2026, 2, 7⟩ := by
+  decide +kernel
 
 /-- Authorities that receive or send communications. -/
 inductive Autoridade | bancoDePortugal | cmvm | supervisorAcolhimento | esma
@@ -117,14 +154,20 @@ def podeRecusar42A (situacaoFinanceiraInadequada outroMotivoFundado : Bool) : Bo
 inductive Estado | pendente | recusada | naoRecusada
   deriving DecidableEq
 
-/-- Source: DL 298/1992 [corpo] art. 42-A n.º 3 (vigor 1900-01-01). State on day `hoje` of a project communicated on `com`:
-`decisao` is the day of the decision and whether it is a refusal; three months of silence mean refusal. -/
+/-- State on day `hoje` of a project communicated on `com`: `decisao` is the day of the decision and
+whether it is a refusal; three months of silence mean refusal. A decision from before the
+communication does not decide the project: «A decisão será tomada no prazo de três meses».
+
+Source: DL 298/1992 [corpo] art. 42-A n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
 def estado42A (C : Cal) (com : Date) (decisao : Option (Nat × Bool)) (hoje : Nat) : Estado :=
   let silencio := if fimMeses C com 3 < hoje then Estado.recusada else .pendente
   match decisao with
   | none => silencio
   | some (d, recusa) =>
-    if d ≤ hoje ∧ d ≤ fimMeses C com 3 then (if recusa then .recusada else .naoRecusada) else silencio
+    if com.toDays ≤ d ∧ d ≤ hoje ∧ d ≤ fimMeses C com 3 then
+      (if recusa then .recusada else .naoRecusada)
+    else silencio
 
 /-! ## 43 — freedom to provide services in the Union -/
 
@@ -144,11 +187,14 @@ activities. -/
 def deveNotificar43 (sedePortugal : Bool) (s : Servico) : Bool :=
   sedePortugal && s.noutroEstadoMembro && s.naLista && s.autorizadoEmPortugal && !s.porEstabelecimento
 
-/-- Source: DL 298/1992 [corpo] art. 43 n.º 2 (vigor 2018-08-01). Last day for the Banco de Portugal to send the notification to
-the host supervisor and certify that the operations are covered by the authorisation: one month from the notification
-(plus days stopped, art. 12-A). -/
+/-- Last day for the Banco de Portugal to send the notification to the host supervisor and certify
+that the operations are covered by the authorisation: one month from the notification, plus the days
+stopped.
+
+Source: DL 298/1992 [corpo] art. 43 n.º 2 (vigor 2018-08-01), art. 12-A n.ºs 2, 3 (vigor
+2022-12-10); DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
 def fimComunicacao43 (C : Cal) (notificacao : Date) (parado : Nat) : Nat :=
-  fimComInterrupcao (fimMeses C notificacao 1) parado
+  fimComInterrupcao C (addMonths notificacao 1).toDays parado
 
 /-- Source: DL 298/1992 [corpo] art. 43 n.ºs 2, 4 (vigor 2018-08-01). Who receives the information from the Banco de Portugal:
 also the CMVM when some activity is financial intermediation. -/
@@ -161,10 +207,13 @@ def destinatarios43 (intermediacaoFinanceira : Bool) : List Autoridade :=
 inductive Alvo43A | instituicaoCreditoEstrangeira | instituicaoFinanceira | outra
   deriving DecidableEq
 
-/-- Source: DL 298/1992 [corpo] art. 43-A (vigor 2002-10-01). Prior communication by an institution with its seat in Portugal:
-the holding is 10% or more of the capital `capAlvo` of the target, or 2% or more of the capital `capProprio` of the
-acquirer. `parte` is the part of the target's capital acquired, directly or indirectly, and `valor` the amount compared with the acquirer's
-own capital. -/
+/-- Prior communication by an institution with its seat in Portugal: the holding is 10% or more of
+the capital `capAlvo` of the target, or 2% or more of the capital `capProprio` of the acquirer.
+`parte` is the part of the target's capital acquired, directly or indirectly, and `valor` the
+amount compared with the acquirer's own capital. A financial institution counts wherever its seat
+is: «instituições de crédito com sede no estrangeiro ou em instituições financeiras».
+
+Source: DL 298/1992 [corpo] art. 43-A (vigor 2002-10-01). -/
 def deveComunicar43A (alvo : Alvo43A) (parte capAlvo valor capProprio : Nat) : Prop :=
   alvo ≠ .outra ∧ (capAlvo ≤ 10 * parte ∨ 2 * capProprio ≤ 100 * valor)
 
@@ -205,17 +254,29 @@ structure Notificacao43C where
   /-- address where documents can be obtained and names of those who manage the agents -/
   indicaEnderecoEResponsaveis : Bool
 
-/-- Source: DL 298/1992 [corpo] art. 43-C n.º 1 f) (vigor 1900-01-01). The notification has everything required: the intention
-always, identity and State of the agents if they are used, the programme if there is no branch and the agent is in the
-host State, the address and the persons responsible. -/
+/-- The notification has what alínea f) adds: the intention always, identity and State of the agents
+if they are used, the programme if there is no branch and the agent is in the host State, the
+address and the persons responsible. What arts. 36 n.º 1 and 43 n.º 1 themselves require is still
+needed and is not tested here.
+
+Source: DL 298/1992 [corpo] art. 43-C n.º 1 f) (vigor 1900-01-01). -/
 def completa43C (n : Notificacao43C) : Bool :=
   n.indicaIntencao && (!n.recorreAgentes || n.indicaIdentidadeEEstado) &&
   (!(!n.temSucursal && n.agenteNoAcolhimento) || n.indicaPrograma) && n.indicaEnderecoEResponsaveis
 
-/-- Source: DL 298/1992 [corpo] art. 43-C n.º 1 g) (vigor 1900-01-01). A change is communicated in writing to both the Banco de
-Portugal and the CMVM at least one month before it is implemented. -/
+/-- A change is communicated in writing to both the Banco de Portugal and the CMVM at least one
+month before it is implemented, counted back: «com a antecedência mínima de um mês face à data da
+sua implementação».
+
+Source: DL 298/1992 [corpo] art. 43-C n.º 1 g) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01). -/
 def alteracaoRegular43C (comunicacao implementacao : Date) (porEscrito aoBdP aCMVM : Bool) : Prop :=
-  (addMonths comunicacao 1).toDays ≤ implementacao.toDays ∧ porEscrito ∧ aoBdP ∧ aCMVM
+  comunicacao.toDays ≤ (mesesAntes implementacao 1).toDays ∧ porEscrito ∧ aoBdP ∧ aCMVM
+
+/-- For a change on 28 February 2026 the last day is 28 January; the 31st is too late. -/
+example : alteracaoRegular43C ⟨2026, 1, 28⟩ ⟨2026, 2, 28⟩ true true true ∧
+    ¬ alteracaoRegular43C ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ true true true := by
+  unfold alteracaoRegular43C; decide
 
 /-- The subparagraphs of art. 43-C n.º 1. -/
 inductive Alinea43C | a | b | c | d | e | f | g | h
@@ -246,11 +307,15 @@ def medidas43C (notificadoIncumprimento competeAoAcolhimento : Bool) : Option (L
 
 /-! ## 50 and 51 — branches of institutions authorised in the Union -/
 
-/-- Source: DL 298/1992 [corpo] art. 50 n.ºs 1, 2 (vigor 2018-08-01). The branch can be established on day `hoje`: the Banco de
-Portugal has notified it (`notificacao` is the day of receipt), or two months have passed in silence since it received the
-communication of art. 49. -/
+/-- The branch can be established on day `hoje`: the Banco de Portugal has notified it
+(`notificacao` is the day of receipt), or two months have passed in silence since it received the
+communication of art. 49 (`rececao`). A notification from before that receipt does not count:
+«Recebida a comunicação […], após o que notificará a instituição de crédito».
+
+Source: DL 298/1992 [corpo] art. 50 n.ºs 1, 2 (vigor 2018-08-01); DL 47344/1966 [anexo] art. 279 c),
+e) (vigor 1900-01-01). -/
 def podeEstabelecer50 (C : Cal) (rececao : Date) (notificacao : Option Nat) (hoje : Nat) : Prop :=
-  (∃ d, notificacao = some d ∧ d ≤ hoje) ∨ fimMeses C rececao 2 < hoje
+  (∃ d, notificacao = some d ∧ rececao.toDays ≤ d ∧ d ≤ hoje) ∨ fimMeses C rececao 2 < hoje
 
 /-- Source: DL 298/1992 [corpo] art. 50 n.º 2 (vigor 2018-08-01). It can start its activity once the rules on registration are also
 complied with. -/
@@ -277,10 +342,13 @@ communicated on day `comunicacao`: in writing and 30 days ahead, or no communica
 def alteracaoRegular51 (e : Elemento49) (comunicacao alteracao : Nat) (porEscrito : Bool) : Prop :=
   alteracaoComunicavel51 e = true → comunicacao + 30 ≤ alteracao ∧ porEscrito = true
 
-/-- Source: DL 298/1992 [corpo] art. 51 n.º 2 (vigor 2015-03-31); art. 50 n.º 1 (vigor 2018-08-01). Period of the Banco de Portugal
-to organise supervision after a change: one month instead of two (plus days stopped, art. 12-A). -/
+/-- Period of the Banco de Portugal to organise supervision after a change: one month instead of
+two, plus the days stopped.
+
+Source: DL 298/1992 [corpo] art. 51 n.º 2 (vigor 2015-03-31), art. 50 n.º 1 (vigor 2018-08-01), art.
+12-A n.ºs 2, 3 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). -/
 def fimSupervisao51 (C : Cal) (comunicacao : Date) (parado : Nat) : Nat :=
-  fimComInterrupcao (fimMeses C comunicacao 1) parado
+  fimComInterrupcao C (addMonths comunicacao 1).toDays parado
 
 /-- One month after a date is later than 30 days after it exactly when the month of that date has 31 days and the next
 month has a corresponding day; the difference is then one day. So the minimum notice of 51 n.º 1 can expire before the
@@ -445,11 +513,16 @@ def inicio71 (pedidoInstruido : Nat) : Informacoes71 → Option Nat
   | .porReceber => none
   | .recebidas d => some d
 
-/-- Source: DL 298/1992 [corpo] art. 71 n.º 4 (vigor 2014-11-23). The registration is deemed made on day `hoje`: the 30 days are over
-and the Banco de Portugal did not object within them. -/
+/-- The registration is deemed made on day `hoje`: the 30 days are over and the Banco de Portugal
+did not object between the request and their end: «se o Banco de Portugal nada objectar no prazo de
+30 dias a contar da data em que receber o pedido devidamente instruído». An objection made after the
+request but before the further information arrives still counts.
+
+Source: DL 298/1992 [corpo] art. 71 n.º 4 (vigor 2014-11-23); DL 47344/1966 [anexo] art. 279 b), e)
+(vigor 1900-01-01). -/
 def registoTacito71 (C : Cal) (pedidoInstruido : Nat) (info : Informacoes71) (objecao : Option Nat) (hoje : Nat) : Prop :=
   ∃ s, inicio71 pedidoInstruido info = some s ∧ fimDias C s 30 < hoje ∧
-    ¬ ∃ o, objecao = some o ∧ o ≤ fimDias C s 30
+    ¬ ∃ dia, objecao = some dia ∧ pedidoInstruido ≤ dia ∧ dia ≤ fimDias C s 30
 
 /-- Source: DL 298/1992 [corpo] art. 71 n.º 5 (vigor 2014-11-23). Certificates for whoever shows a legitimate interest. -/
 def direitoCertidao71 (interesseLegitimo : Bool) : Bool := interesseLegitimo
@@ -542,15 +615,23 @@ def impedido85 (literal incluidaN1 casoN7 : Bool) (m : Membro85) : Bool :=
 def restantes85 (literal incluidaN1 casoN7 : Bool) (orgao : List Membro85) : List Membro85 :=
   orgao.filter (fun m => !impedido85 literal incluidaN1 casoN7 m)
 
-/-- Source: DL 298/1992 [corpo] art. 85 n.º 8 (vigor 2017-11-25). Approval in the cases of n.º 8: at least two thirds of the remaining
-members of the management body and a favourable opinion of the supervisory body. -/
+/-- Approval in the cases of n.º 8: at least two thirds of the remaining members of the management
+body, of whom there must be at least one, and a favourable opinion of the supervisory body.
+
+Source: DL 298/1992 [corpo] art. 85 n.º 8 (vigor 2017-11-25). -/
 def aprovada85 (restantes favoraveis : Nat) (parecerFavoravel : Bool) : Prop :=
-  favoraveis ≤ restantes ∧ 2 * restantes ≤ 3 * favoraveis ∧ parecerFavoravel = true
+  0 < restantes ∧ favoraveis ≤ restantes ∧ 2 * restantes ≤ 3 * favoraveis ∧ parecerFavoravel = true
 
 /-- Read literally, in the cases of n.º 7 no member of the management body is left to vote. -/
 theorem literal85_sem_restantes (incluidaN1 : Bool) (orgao : List Membro85) :
     restantes85 true incluidaN1 true orgao = [] := by
   simp [restantes85, impedido85]
+
+/-- So, read literally, no credit of n.º 7 can be approved. -/
+theorem literal85_nunca_aprova (incluidaN1 : Bool) (orgao : List Membro85) (favoraveis : Nat)
+    (parecer : Bool) :
+    ¬ aprovada85 (restantes85 true incluidaN1 true orgao).length favoraveis parecer := by
+  simp [aprovada85, literal85_sem_restantes]
 
 /-- With the other reading, in the cases of n.º 7 the remaining members are exactly those who are not managers of the beneficiary and have no qualifying holding in it. -/
 theorem coerente85_restantes (incluidaN1 : Bool) (orgao : List Membro85) (m : Membro85) :
@@ -676,11 +757,14 @@ the management. -/
 def podeDeclarar102A (factoRelevante comunicacaoOmitidaOuIncorreta podeAlterarInfluencia : Bool) : Bool :=
   (factoRelevante && comunicacaoOmitidaOuIncorreta) || podeAlterarInfluencia
 
-/-- Source: DL 298/1992 [corpo] art. 102-A n.º 3 (vigor 2002-10-01). Last day for the decision when the interested party asked for the
-assessment of n.º 2: 30 days from receipt of the request (plus days stopped, art. 12-A). `none`: no time limit when the Banco de
-Portugal acts on its own. The article attaches no effect to silence. -/
+/-- Last day for the decision when the interested party asked for the assessment of n.º 2: 30 days
+from receipt of the request, plus the days stopped. `none`: no time limit when the Banco de Portugal
+acts on its own. The article attaches no effect to silence.
+
+Source: DL 298/1992 [corpo] art. 102-A n.º 3 (vigor 2002-10-01), art. 12-A n.ºs 2, 3 (vigor
+2022-12-10); DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). -/
 def fimDecisao102A (C : Cal) (pedidoInteressado : Option Nat) (parado : Nat) : Option Nat :=
-  pedidoInteressado.map (fun r => fimComInterrupcao (fimDias C r 30) parado)
+  pedidoInteressado.map (fun pedido => fimComInterrupcao C (pedido + 30) parado)
 
 /-! ## 110 — list of shareholders -/
 
