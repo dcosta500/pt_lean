@@ -3,15 +3,17 @@ import Law.Common
 /-!
 # Lei n.º 14/2002 (trade-union rights of PSP police officers) — batch 007
 
-Articles formalized (context `corpo`): 12, 13, 14, 15, 17, 17-A, 18, 19, 21, 22, 23, 27, 30, 31, 34, 36, 37, 38.
-Nothing triaged.
+## Articles formalized
+Context `corpo`: 12, 13, 14, 15, 17, 17-A, 18, 19, 21, 22, 23, 27, 30, 31, 34, 36, 37, 38. Nothing
+triaged.
 
 ## Modelling choices and readings
 * Calendar periods are counted on day numbers (`Date.toDays`); "no prazo de N dias" after an event means the act's
   day number is at most the event's plus N. The statute does not say how periods are counted; this is a reading.
 * Working days ("dias úteis"): Monday–Friday that are not holidays; holidays are an input predicate `hol`.
-  "Com a antecedência de k dias úteis" is read as: at least k working days in the half-open interval
-  (communication, start] (`noticeOnTime`). The working-day search in `firstWorkingAfter` uses a 60-day fuel bound.
+  "Com a antecedência de k dias úteis" counts back from the start: at least k working days in the
+  half-open interval [communication, start) (`noticeOnTime`). The working-day search in
+  `firstWorkingAfter` uses a 60-day fuel bound.
 * "Até 15 de janeiro de cada ano": the communication date is on or before 15 January of that year.
 * Art. 12 n.º 2: the number of credit holders is 0 below 100 members, 1 from 100 to 200 inclusive, and one per 200
   "ou fração" above 200 (ceiling). `creditHolders_eq_ceil` shows that from 100 members on, alínea a) is just the
@@ -60,16 +62,32 @@ def workingDaysAfter (hol : Date → Bool) (a b : Date) : Nat :=
   ((List.range (b.toDays - a.toDays)).filter
     (fun i => isWorkingDay hol (Date.ofDays (a.toDays + i + 1)))).length
 
-/-- A communication on `comm` gives at least `k` working days' notice of `start`. -/
+/-- Number of working days in the half-open interval [a, b), on day numbers. -/
+def workingDaysBefore (hol : Date → Bool) (a b : Date) : Nat :=
+  ((List.range (b.toDays - a.toDays)).filter
+    (fun i => isWorkingDay hol (Date.ofDays (a.toDays + i)))).length
+
+/-- A communication on `comm` gives at least `k` working days' notice of `start`: `k` of them from
+the day of the communication, which counts, to the eve of `start`.
+
+Source: Lei 14/2002 [corpo] arts. 13 n.º 4, 15, 19 n.º 3, 27 n.º 3, 36 (vigor 2019-10-16); DL
+47344/1966 [anexo] art. 279 b) (vigor 1900-01-01), counted back. -/
 def noticeOnTime (hol : Date → Bool) (k : Nat) (comm start : Date) : Bool :=
-  decide (k ≤ workingDaysAfter hol comm start)
+  decide (k ≤ workingDaysBefore hol comm start)
+
+/-- With no holidays, two working days ahead of Tuesday 17 March 2026 is Friday the 13th; Sunday the
+15th is too late. -/
+example :
+    noticeOnTime (fun _ => false) 2 ⟨2026, 3, 13⟩ ⟨2026, 3, 17⟩ = true ∧
+    noticeOnTime (fun _ => false) 2 ⟨2026, 3, 15⟩ ⟨2026, 3, 17⟩ = false := by decide +kernel
 
 /-- A working-day notice of `k ≥ 1` days always implies at least `k` calendar days. -/
 theorem noticeOnTime_calendar (hol : Date → Bool) (k : Nat) (comm start : Date) (hk : 1 ≤ k)
     (h : noticeOnTime hol k comm start = true) : comm.toDays + k ≤ start.toDays := by
-  simp only [noticeOnTime, decide_eq_true_eq, workingDaysAfter] at h
+  simp only [noticeOnTime, decide_eq_true_eq, workingDaysBefore] at h
   have := List.length_filter_le
-    (fun i => isWorkingDay hol (Date.ofDays (comm.toDays + i + 1))) (List.range (start.toDays - comm.toDays))
+    (fun i => isWorkingDay hol (Date.ofDays (comm.toDays + i)))
+    (List.range (start.toDays - comm.toDays))
   simp only [List.length_range] at this
   omega
 

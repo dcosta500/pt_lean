@@ -22,7 +22,9 @@ referendum). Art. 1 (object) is triaged as reference-only.
   hours of the day (0–24).
 * Day-level periods use day numbers (e.g. `Date.toDays`), last day = trigger + n; hour-level periods ("48 horas",
   "vinte e quatro horas") use hour stamps. Business days ("dias úteis") are counted with a calendar predicate
-  `util : Nat → Bool` given as a parameter (`diasUteis a b` = business days in (a, b]). Periods in months or years use
+  `util : Nat → Bool` given as a parameter (`diasUteis a b` = business days in (a, b]). A minimum
+  notice in business days (6 n.º 2 d), 8 n.º 1, 32-B n.º 7) counts back from the act
+  (`diasUteisAntes a b` = business days in [a, b)). Periods in months or years use
   `Law.Prazos.addMonths`. Plain "n dias" periods addressed to a public body (art. 7 n.º 4, art. 10 n.º 8) are taken as
   calendar days; the general counting rules of `Law.Prazos.Counting` are not applied here.
 * Judgment is input: "risco para a segurança ou a saúde", "efeitos gravosos", "motivo atendível", "riscos graves",
@@ -76,6 +78,12 @@ open Law.Trabalho.Contraordenacoes (Grav)
 /-- Business days in the interval (a, b], for a calendar predicate `util`. -/
 def diasUteis (util : Nat → Bool) (a b : Nat) : Nat :=
   ((List.range (b - a)).filter (fun i => util (a + 1 + i))).length
+
+/-- Business days in the interval [a, b): those of a minimum notice given on `a` for an act of `b`.
+
+Source: DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01), counted back. -/
+def diasUteisAntes (util : Nat → Bool) (a b : Nat) : Nat :=
+  ((List.range (b - a)).filter (fun i => util (a + i))).length
 
 /-! ## Art. 2 — activities allowed to a minor -/
 
@@ -307,17 +315,19 @@ structure Pedido6 where
   parecerDesfavoravel : Bool
   apreciacaoPromotora : Bool
 
-/-- Source: Lei 105/2009 [corpo] art. 6 n.ºs 1-2, 4 (vigor 1900-01-01). The application (or renewal) is complete:
-all elements of n.º 1 (b) and the school declaration only for a minor in compulsory schooling); the opinions, or proof
-that they were requested at least five business days before the application day; the promoter's comments if an opinion
-is unfavourable. -/
+/-- The application (or renewal) is complete: all elements of n.º 1 (b) and the school declaration
+only for a minor in compulsory schooling); the opinions, or proof that they were requested at least
+five business days before the application day, counted back («pelo menos cinco dias úteis antes da
+apresentação do requerimento»); the promoter's comments if an opinion is unfavourable.
+
+Source: Lei 105/2009 [corpo] art. 6 n.ºs 1-2, 4 (vigor 1900-01-01). -/
 def pedidoCompleto (util : Nat → Bool) (abrangido : Bool) (diaApresentacao : Nat) (p : Pedido6) : Bool :=
   p.identificacaoENascimento && (!abrangido || p.estabelecimentoEnsino) && p.atividadeELocal && p.sinopse &&
   p.duracao && p.horasDiariasSemanais && p.pessoaVigilancia &&
   p.fichaAptidao && (!abrangido || p.declaracaoHorarioEscolar) && p.autorizacaoRepresentantes &&
   (p.pareceresRecebidos ||
     (match p.diaPedidoParecer with
-     | some s => decide (5 ≤ diasUteis util s diaApresentacao)
+     | some s => decide (5 ≤ diasUteisAntes util s diaApresentacao)
      | none => false)) &&
   (!p.parecerDesfavoravel || p.apreciacaoPromotora)
 
@@ -344,11 +354,22 @@ theorem tacito_ignora_documentos (e : Nat) :
 
 /-! ## Art. 8 — communication procedure -/
 
-/-- Source: Lei 105/2009 [corpo] art. 8 n.ºs 1-2 (vigor 1900-01-01). Written communication to the CPCJ at least five
-business days before the start, with the elements of 6 n.º 1, dates and hours, and documents 6 n.º 2 a)-c). -/
+/-- Written communication to the CPCJ at least five business days before the start, counted back
+(«com a antecedência mínima de cinco dias úteis»), with the elements of 6 n.º 1, dates and hours,
+and documents 6 n.º 2 a)-c).
+
+Source: Lei 105/2009 [corpo] art. 8 n.ºs 1-2 (vigor 1900-01-01). -/
 def comunicacaoValida (util : Nat → Bool) (diaComunicacao diaInicio : Nat)
     (elementos datasEHoras documentosAC : Bool) : Bool :=
-  decide (5 ≤ diasUteis util diaComunicacao diaInicio) && elementos && datasEHoras && documentosAC
+  decide (5 ≤ diasUteisAntes util diaComunicacao diaInicio) && elementos && datasEHoras &&
+    documentosAC
+
+/-- For a start on Friday 20 March 2026, a communication on Sunday the 15th is too late and one on
+Friday the 13th is in time. -/
+example :
+    let valida := fun dia : Date => comunicacaoValida Law.Prazos.pt.biz dia.toDays
+      (Date.toDays ⟨2026, 3, 20⟩) true true true
+    valida ⟨2026, 3, 15⟩ = false ∧ valida ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-! ## Art. 10 — change of school timetable or results -/
 
@@ -621,7 +642,11 @@ def empregadorPodeMarcar (requerimento hoje : Nat) (dataMarcada : Bool) : Bool :
 referendum; if approved, the start of the regime is set at least five business days ahead. -/
 def comunicacaoTrabalhadores32B (comunicacao referendo : Nat) : Bool := decide (comunicacao + 20 ≤ referendo)
 
+/-- The day the regime starts is set at least five business days ahead, counted back from it («com a
+antecedência mínima de cinco dias úteis»).
+
+Source: Lei 105/2009 [corpo] art. 32-B n.º 7 (vigor 2019-10-01). -/
 def inicioRegime32B (util : Nat → Bool) (aprovado : Bool) (designacao inicio : Nat) : Bool :=
-  aprovado && decide (5 ≤ diasUteis util designacao inicio)
+  aprovado && decide (5 ≤ diasUteisAntes util designacao inicio)
 
 end Law.Acts.Lei_105_2009.P007

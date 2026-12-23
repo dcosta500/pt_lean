@@ -514,13 +514,25 @@ theorem credit364_le_notice (y : Nat) : credit364 (notice363 y) ≤ 21 ∧
     5 * credit364 (notice363 y) ≤ 2 * notice363 y := by
   unfold credit364 notice363; split <;> (try split) <;> (try split) <;> omega
 
-/-- The worker may leave during the notice on 3 working days' notice, keeping compensation.
-Source: Lei 7/2009 [anexo] art. 365 (vigor 1900-01-01) "mediante declaração com a antecedência mínima de
-três dias úteis, mantendo o direito a compensação" -/
-def workerExit365 (declared : Nat) : Nat := addWD declared 3
+/-- The worker may leave during the notice on 3 working days' notice, keeping compensation. The
+result is the first day on which the worker can be out: the first with 3 working days from the day
+of the declaration, which counts, to its eve.
 
-theorem workerExit365_bounds (d : Nat) : d + 3 ≤ workerExit365 d ∧ workerExit365 d ≤ d + 5 :=
-  ⟨addWD_ge d 3, (addWD_small d).2.2.1⟩
+Source: Lei 7/2009 [anexo] art. 365 (vigor 1900-01-01) "mediante declaração com a antecedência
+mínima de três dias úteis"; DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01), counted back. -/
+def workerExit365 (declared : Nat) : Nat := addWD (declared - 1) 3 + 1
+
+theorem workerExit365_bounds (d : Nat) (hd : 1 ≤ d) :
+    d + 3 ≤ workerExit365 d ∧ workerExit365 d ≤ d + 5 := by
+  have h1 := addWD_ge (d - 1) 3
+  have h2 := (addWD_small (d - 1)).2.2.1
+  unfold workerExit365; omega
+
+/-- Declared on Sunday 15 March 2026, the exit is on Thursday the 19th; declared on Friday the
+13th, on Wednesday the 18th. -/
+example :
+    workerExit365 (dn 2026 3 15) = dn 2026 3 19 ∧
+    workerExit365 (dn 2026 3 13) = dn 2026 3 18 := by decide
 
 /-! ## 3. Extinção de posto de trabalho (arts. 368.º – 372.º) -/
 
@@ -756,9 +768,19 @@ theorem transfer_lead_time (i : Nat) : i + 16 ≤ earliestTransfer (designationE
     show (7:Nat) = 2 + 5 from rfl, addWD_add_five i 2 (by omega)]
   have := addWD_ge i 2; omega
 
-/-- With representatives: information ≥ 10 working days before the consultation.
-Source: Lei 7/2009 [anexo] art. 286 n.º 3 (vigor 2021-04-09) "pelo menos 10 dias úteis antes da consulta" -/
-def consultOk (i cons consEnd : Nat) : Prop := addWD i 10 ≤ cons ∧ cons ≤ consEnd
+/-- With representatives: information ≥ 10 working days before the consultation, counted back from
+it: 10 from the day of the information, which counts, to the eve of the consultation.
+
+Source: Lei 7/2009 [anexo] art. 286 n.º 3 (vigor 2021-04-09) "pelo menos 10 dias úteis antes da
+consulta"; DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01), counted back. -/
+def consultOk (i cons consEnd : Nat) : Prop := addWD (i - 1) 10 < cons ∧ cons ≤ consEnd
+
+/-- For a consultation on Friday 27 March 2026, information given on Sunday the 15th is too late
+and on Friday the 13th is in time. -/
+example :
+    let consulta := dn 2026 3 27
+    ¬ consultOk (dn 2026 3 15) consulta consulta ∧
+    consultOk (dn 2026 3 13) consulta consulta := by unfold consultOk; decide
 
 theorem addWD_mono (n a b : Nat) (h : a ≤ b) : addWD n a ≤ addWD n b := by
   obtain ⟨d, rfl⟩ : ∃ d, b = a + d := ⟨b - a, by omega⟩
@@ -782,9 +804,9 @@ theorem addWD_base_mono (m n k : Nat) (h : m ≤ n) : addWD m k ≤ addWD n k :=
 theorem transfer_lead_time_consult (i cons consEnd : Nat) (h : consultOk i cons consEnd) :
     i + 21 ≤ earliestTransfer consEnd := by
   unfold consultOk at h; unfold earliestTransfer
-  have h10 : i + 12 ≤ addWD i 10 := by
-    rw [show (10:Nat) = 5 + 5 from rfl, addWD_add_five i 5 (by omega)]
-    have := (addWD_five_le i).1; omega
+  have h10 : i - 1 + 12 ≤ addWD (i - 1) 10 := by
+    rw [show (10:Nat) = 5 + 5 from rfl, addWD_add_five (i - 1) 5 (by omega)]
+    have := (addWD_five_le (i - 1)).1; omega
   have := addWD_base_mono (i + 12) consEnd 7 (by omega)
   -- 7 working days from any day span ≥ 9 calendar days
   have h79 : i + 12 + 9 ≤ addWD (i + 12) 7 := by

@@ -16,8 +16,10 @@ chronic illness), 89, 92, 94 and 95 (working students), 101-B (carer's leave).
 
 ## Modelling choices and readings
 * Periods in days use day numbers (`Date.toDays`), last day = trigger + n; "com a antecedência de n dias" is
-  `informacao + n ≤ inicio`. Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`). The
-  general counting rules (transfer of an end falling on a closed day) are in `Law.Prazos.Counting`, not applied here.
+  `informacao + n ≤ inicio`. A notice in working days (101-B n.º 2) counts back from the act: there
+  are n of them from the day of the notice, which counts, to the eve of the act. Periods in months
+  or years end on the corresponding day (`Law.Prazos.addMonths`). The general counting rules
+  (transfer of an end falling on a closed day) are in `Law.Prazos.Counting`, not applied here.
 * The date of entry into force of Lei 7/2009 is a parameter: these articles do not state it.
 * Severity of a contra-ordenação is `Law.Trabalho.Contraordenacoes.Grav`; the amounts are in that module. The argument
   of each `coima…` function is the number of the paragraph infringed; `none` means that the article provides none.
@@ -947,15 +949,26 @@ def declaracao101B (membros : List MembroAgregado) : Bool :=
   membros.all fun m =>
     !m.exerceActividadeProfissional || !m.gozaMesmaLicencaNoMesmoPeriodo || m.impossibilitadoDePrestarAssistencia
 
-/-- Source: Lei 7/2009 [anexo] art. 101-B n.ºs 1, 2 and 3 (vigor 1900-01-01). The recognised carer (CT 101-A) is entitled to one leave a year, to
-assist the person cared for, on written information naming the days, given 10 working days before the start, with the
-declaration of n.º 3. `util` says which days are working days; the 10th working day after the information must not be
-later than the start. -/
+/-- The recognised carer (CT 101-A) is entitled to one leave a year, to assist the person cared
+for, on written information naming the days, with the declaration of n.º 3. `util` says which days
+are working days: there are 10 of them from the day of the information to the eve of the start
+(«com 10 dias úteis de antecedência relativamente ao seu início»).
+
+Source: Lei 7/2009 [anexo] art. 101-B n.ºs 1, 2 and 3 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 b) (vigor 1900-01-01), counted back. -/
 def direitoLicenca101B (util : Nat → Bool) (trabalhadorCuidador paraAssistencia jaGozadaNoAno : Bool)
     (informacaoEscritaComDias : Bool) (informacao inicio : Nat) (declaracaoJunta : Bool) (membros : List MembroAgregado) :
     Bool :=
   trabalhadorCuidador && paraAssistencia && !jaGozadaNoAno && informacaoEscritaComDias &&
-  decide (addC util informacao 10 ≤ inicio) && declaracaoJunta && declaracao101B membros
+  decide (addC util (informacao - 1) 10 < inicio) && declaracaoJunta && declaracao101B membros
+
+/-- For a leave that starts on Friday 27 March 2026, Sunday the 15th is too late and Friday the
+13th is in time. -/
+example :
+    let direito := fun informacao : Date =>
+      direitoLicenca101B Law.Prazos.pt.biz true true false true informacao.toDays
+        (Date.toDays ⟨2026, 3, 27⟩) true []
+    direito ⟨2026, 3, 15⟩ = false ∧ direito ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: Lei 7/2009 [anexo] art. 101-B n.ºs 1 and 7 (vigor 1900-01-01). Last day of the leave: five working days taken consecutively,
 starting on the working day `inicio`. Illness of the worker, informed and certified, that starts after `gozados` of the

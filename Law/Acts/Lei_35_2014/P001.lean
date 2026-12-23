@@ -825,9 +825,10 @@ def prestacaoRegular (disciplina direcao horario : Bool) (m : ModalidadeServico)
 
 /-- Source: Lei 35/2014 [anexo] art. 10 n.º 2 b) (vigor 1900-01-01). Either party may end an avença at any time with 60 days' notice, even with a clause of tacit renewal; no compensation is due.
 
-Whether the end on day `fim` respects the notice given on day `aviso`, and the compensation due. The
-60 days are running days or, if the notice is a period under art. 3 of the approving act, working
-days. -/
+Whether the end on day `fim` respects the notice given on day `aviso`, and the compensation due.
+«com aviso prévio de 60 dias» is a period that runs from the notice, not a minimum counted back, and
+`fim` is the last day of the contract, so it may be the 60th day itself. The 60 days are running
+days or, if the notice is a period under art. 3 of the approving act, working days. -/
 def cessacaoAvenca (C : Cal) (r : Contagem) (aviso fim : Nat)
     (_clausulaDeProrrogacaoTacita : Bool) : Bool × Cents :=
   match r with

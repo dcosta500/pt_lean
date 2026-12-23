@@ -434,10 +434,22 @@ the equality body. -/
 def naoRenovacaoProtegida (gravidaPuerperaOuLactante emLicencaParental cuidador : Bool) : Bool :=
   gravidaPuerperaOuLactante || emLicencaParental || cuidador
 
-/-- Source: Lei 7/2009 [anexo] art. 144 n.º 3 (vigor 2023-05-01). The reason must reach the equality body at least five
-business days before the day of the notice of non-renewal. -/
+/-- The reason must reach the equality body at least five business days before the day of the
+notice of non-renewal: five from the day of the communication, which counts, to the eve of the
+notice.
+
+Source: Lei 7/2009 [anexo] art. 144 n.º 3 (vigor 2023-05-01); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
 def motivoNaoRenovacaoATempo (C : Cal) (comunicacao avisoPrevio : Nat) : Bool :=
-  decide (addC C.biz comunicacao 5 ≤ avisoPrevio)
+  decide (addC C.biz (comunicacao - 1) 5 < avisoPrevio)
+
+/-- For a notice on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let aviso := Date.toDays ⟨2026, 3, 20⟩
+    motivoNaoRenovacaoATempo Law.Prazos.pt (Date.toDays ⟨2026, 3, 15⟩) aviso = false ∧
+    motivoNaoRenovacaoATempo Law.Prazos.pt (Date.toDays ⟨2026, 3, 13⟩) aviso = true := by
+  decide +kernel
 
 /-- Source: Lei 7/2009 [anexo] art. 144 n.º 5 (vigor 2023-05-01). -/
 def coima144 (n : Nat) : Option Grav :=
