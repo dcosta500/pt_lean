@@ -46,13 +46,19 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
 * 153-H n.º 6 and 161 n.º 8: the 30 % is taken of the contribution of the institution concerned. n.º 7 / n.º 9: the
   text does not say whether the "recursos financeiros disponíveis" include the commitments themselves; see
   `compromissos_leituras`.
+* 153-I n.º 2: "repartidas […] de acordo com o previsto nos n.os 2 e 3 do artigo anterior" is
+  encoded as shares proportional to the base of 153-H n.º 2 times the risk factor of n.º 3, to
+  within one cent.
 * 153-I n.º 2: the triple is encoded for each institution and for the aggregate; see `triplo_individual_agregado`.
 * 153-H n.º 3 and 161 n.º 2: the risk profile enters as a factor multiplying rate and base. The cycle is taken into
   account by the Banco de Portugal in fixing the rate. The concrete method is left by the law to the Banco de Portugal.
 * 158 n.º 2: "maioria dos votos dos membros presentes" is read as more than half of the members present; a tie of votes
   for and against is broken by the president. Abstentions therefore count against approval unless the votes tie.
 * 158 n.º 4: "renováveis até ao máximo de quatro mandatos" is four terms in all.
-* 165 n.º 1 d) and 167-A n.º 9: the two-year and twelve-month windows include the day of the event.
+* 157 n.º 7: "pelo menos uma vez por ano" is read in two ways: at most twelve months between two
+  deliveries (`fichaAnualConforme`) or one delivery in each calendar year (`fichaAnualPorAnoCivil`).
+* 165 n.º 1 d) and 167-A n.º 9: the two-year and twelve-month windows are counted back from the
+  event (`mesesAntes`) and include the day of the event.
 * 167-B n.º 1: limit a) applies to the bail-in and b) to every other measure. A measure combining both is not modelled.
 * 167-B n.º 4: "limite previsto no artigo 166.º" is the 100 000 € of n.º 1 or the regime of the whole article, which
   lifts the limit for the deposits of n.º 2; see `credito_transferencia_leituras`.
@@ -79,18 +85,23 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   loans it mentions, which are means of funding: c) has content, gives the same result as n.º 4, and
   there is no defect. The empty reading of the theorem is a construct for comparison, which the text
   does not impose.
+* 161 n.º 6 (`art161_n6_remissao`): the Banco de Portugal informs the European Banking Authority «do
+  método fixado nos termos do disposto no número anterior», but the number before, n.º 5, fixes a
+  rate and a minimum contribution. The method is the one of n.º 3, and n.º 4 says so: «O método
+  fixado pelo Banco de Portugal ao abrigo do número anterior». The reference should be to n.º 3.
 
 ## Left out
-153-F n.º 8 (terms to be agreed), 155 n.ºs 1 and 8 (object; website), 156 n.ºs 6 and 9, 157 n.ºs 9, 10 and 11, 158 n.ºs 1 and 5
-(composition, guests), 161 n.ºs 3, 4 and 6, 162 n.º 3 (portaria), n.º 14 (a portaria may require participants to provide
-guarantees for the loans of n.ºs 1 and 2) and n.º 16 (no duty of the State), 167-A n.ºs 7, 8, 10, 11,
-188 n.º 4 (further regime). 162 n.ºs 1 and 2 are missing from the DB text, which starts at n.º 3. 165 n.º 1 c) still cites
-Lei 25/2008, revoked by Lei 83/2017; whether the holder was identified is an input here.
+153-F n.º 8 (terms to be agreed), 155 n.ºs 1 and 8 (object; website), 156 n.ºs 6 and 9, 157 n.ºs 9,
+10 and 11, 158 n.ºs 1 and 5 (composition, guests), 161 n.º 4 and, but for the finding, n.ºs 3 and 6,
+162 n.º 3 (portaria), n.º 14 (a portaria may require participants to provide guarantees for the
+loans of n.ºs 1 and 2) and n.º 16 (no duty of the State), 167-A n.ºs 7, 8, 10, 11, 188 n.º 4
+(further regime). 162 n.ºs 1 and 2 are missing from the DB text, which starts at n.º 3. 165 n.º 1 c)
+still cites Lei 25/2008, revoked by Lei 83/2017; whether the holder was identified is an input here.
 -/
 
 namespace Law.Acts.DL_298_1992.P009
 
-open Law.Prazos (addMonths addC Cal ccOpen pt roll)
+open Law.Prazos (addMonths addC Cal ccOpen mesesAntes pt roll)
 open Law.Financeiro.RGICSF (nivelMinimoFGD gatilhoFGD limite166 garantido garantidoFGD Moldura moldura)
 
 /-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
@@ -343,22 +354,46 @@ theorem periodica_proporcional (taxa fator : Nat) (bases : List Nat) (b : Nat) :
   rw [Nat.mul_comm (taxa * b), Nat.mul_assoc, Nat.mul_assoc, Nat.mul_assoc]
   simp only [Nat.mul_comm, Nat.mul_left_comm, Nat.mul_assoc]
 
-/-- Source: DL 298/1992 [corpo] art. 153-I n.ºs 1, 2 (vigor 2015-03-31). Special contributions may be imposed by portaria if the
-resources are insufficient. Each pair is (special contribution, last periodic contribution) of one institution; none may
-exceed three times the last periodic one. -/
-def especiaisFdRIndividual (recursosInsuficientes portaria : Bool) (l : List (Nat × Nat)) : Prop :=
-  recursosInsuficientes = true ∧ portaria = true ∧ ∀ p ∈ l, p.1 ≤ 3 * p.2
+/-- The special contribution of one institution, with what its share depends on. -/
+structure QuotaEspecial where
+  especial : Nat
+  /-- Last periodic contribution paid (153-H). -/
+  ultimaPeriodica : Nat
+  /-- Present base of 153-H n.º 2 (`base153H`). -/
+  base : Nat
+  /-- Risk factor of 153-H n.º 3 (thousandths), as in `periodicaFdR`. -/
+  fatorRisco : Nat
 
-/-- Source: DL 298/1992 [corpo] art. 153-I n.ºs 1, 2 (vigor 2015-03-31). Same, with the triple read as a ceiling on the total of
-the special contributions. -/
-def especiaisFdRAgregado (recursosInsuficientes portaria : Bool) (l : List (Nat × Nat)) : Prop :=
-  recursosInsuficientes = true ∧ portaria = true ∧ (l.map (·.1)).sum ≤ 3 * (l.map (·.2)).sum
+/-- Weight of the institution in the division. -/
+def QuotaEspecial.peso (q : QuotaEspecial) : Nat := q.base * q.fatorRisco
+
+/-- Source: DL 298/1992 [corpo] art. 153-I n.º 2 (vigor 2015-03-31); art. 153-H n.ºs 2, 3 (vigor
+2020-01-01). Each institution bears the part of the total that its weight has in the sum of the
+weights, to within one cent (rounding). -/
+def repartidasPeloPeso (l : List QuotaEspecial) : Prop :=
+  let total := (l.map (·.especial)).sum
+  let pesos := (l.map QuotaEspecial.peso).sum
+  ∀ q ∈ l, total * q.peso < (q.especial + 1) * pesos ∧ q.especial * pesos < total * q.peso + pesos
+
+/-- Source: DL 298/1992 [corpo] art. 153-I n.ºs 1, 2 (vigor 2015-03-31). Special contributions may
+be imposed by portaria if the resources are insufficient, divided as in 153-H n.ºs 2 and 3. None may
+exceed three times the last periodic one. -/
+def especiaisFdRIndividual (recursosInsuficientes portaria : Bool) (l : List QuotaEspecial) :
+    Prop :=
+  recursosInsuficientes = true ∧ portaria = true ∧ repartidasPeloPeso l ∧
+    ∀ q ∈ l, q.especial ≤ 3 * q.ultimaPeriodica
+
+/-- Source: DL 298/1992 [corpo] art. 153-I n.ºs 1, 2 (vigor 2015-03-31). Same, with the triple read
+as a ceiling on the total of the special contributions. -/
+def especiaisFdRAgregado (recursosInsuficientes portaria : Bool) (l : List QuotaEspecial) : Prop :=
+  recursosInsuficientes = true ∧ portaria = true ∧ repartidasPeloPeso l ∧
+    (l.map (·.especial)).sum ≤ 3 * (l.map (·.ultimaPeriodica)).sum
 
 /-- The ceiling per institution implies the aggregate one. -/
-theorem triplo_individual_agregado (i p : Bool) (l : List (Nat × Nat)) (h : especiaisFdRIndividual i p l) :
-    especiaisFdRAgregado i p l := by
-  refine ⟨h.1, h.2.1, ?_⟩
-  have := h.2.2
+theorem triplo_individual_agregado (i p : Bool) (l : List QuotaEspecial)
+    (h : especiaisFdRIndividual i p l) : especiaisFdRAgregado i p l := by
+  refine ⟨h.1, h.2.1, h.2.2.1, ?_⟩
+  have := h.2.2.2
   clear h
   induction l with
   | nil => simp
@@ -367,14 +402,21 @@ theorem triplo_individual_agregado (i p : Bool) (l : List (Nat × Nat)) (h : esp
     have h2 := ih (fun q hq => this q (by simp [hq]))
     simp only [List.map_cons, List.sum_cons]; omega
 
-/-- The converse fails when an institution's base has grown since the last periodic contribution: shares follow the
-present bases, the ceiling the past payments. -/
+/-- The converse fails when an institution's base has grown since the last periodic contribution:
+shares follow the present bases (here 2 to 1), the ceiling the past payments. -/
 theorem triplo_agregado_nao_individual :
-    especiaisFdRAgregado true true [(400, 100), (200, 100)] ∧
-      ¬ especiaisFdRIndividual true true [(400, 100), (200, 100)] := by
+    let l : List QuotaEspecial := [⟨400, 100, 2000, 1000⟩, ⟨200, 100, 1000, 1000⟩]
+    especiaisFdRAgregado true true l ∧ ¬ especiaisFdRIndividual true true l := by
   constructor
-  · exact ⟨rfl, rfl, by decide⟩
-  · intro h; have := h.2.2 (400, 100) (by simp); omega
+  · exact ⟨rfl, rfl, by unfold repartidasPeloPeso; decide, by decide⟩
+  · intro h
+    exact absurd (h.2.2.2 ⟨400, 100, 2000, 1000⟩ (by simp)) (by decide)
+
+/-- Of two institutions with the same base and risk, one alone cannot be made to pay everything. -/
+theorem especiais_nao_recaem_numa_so :
+    ¬ especiaisFdRAgregado true true [⟨300, 100, 1000, 1000⟩, ⟨0, 100, 1000, 1000⟩] := by
+  intro h
+  exact absurd h.2.2.1 (by unfold repartidasPeloPeso; decide)
 
 /-- A suspension of the duty to pay special contributions. -/
 structure Suspensao where
@@ -524,6 +566,17 @@ def informacaoConforme (i : InformacaoPrestada) : Prop :=
 twelve months between one delivery and the next. -/
 def fichaAnualConforme (anterior seguinte : Date) : Prop := seguinte ≤ addMonths anterior 12
 
+/-- Source: DL 298/1992 [corpo] art. 157 n.º 7 (vigor 2015-03-31). The other reading: one delivery
+in each calendar year, so that no year passes between two of them. -/
+def fichaAnualPorAnoCivil (anterior seguinte : Date) : Prop := seguinte.y ≤ anterior.y + 1
+
+/-- Forms of 10 January 2025 and 20 December 2026: one in each year, but 23 months apart. -/
+theorem fichaAnual_leituras :
+    fichaAnualPorAnoCivil ⟨2025, 1, 10⟩ ⟨2026, 12, 20⟩ ∧
+      ¬ fichaAnualConforme ⟨2025, 1, 10⟩ ⟨2026, 12, 20⟩ := by
+  unfold fichaAnualPorAnoCivil fichaAnualConforme
+  decide
+
 /-- Source: DL 298/1992 [corpo] art. 157 n.ºs 5, 15 (vigor 2015-03-31). Admissible languages: the one agreed when the account was
 opened or the official language of the Member State of the branch; for branches in Portugal of non-EU institutions with an
 equivalent home scheme, Portuguese or the agreed one. -/
@@ -622,6 +675,28 @@ def taxaAdequadaFGD (l : LeituraNivel161) (recursosPrevistos depAutorizadas depP
   (match l with
     | .literal153F => nivelMinimoFdR depAutorizadas
     | .nivelProprio159 => nivelMinimoFGD depParticipantes) ≤ recursosPrevistos * 100000 ∧ adequado ≤ recursosPrevistos
+
+/-- What the Banco de Portugal fixes for the periodic contributions of the FGD. -/
+inductive ObjetoFixado
+  | metodoDeCalculo | taxaEContribuicaoMinima
+  deriving DecidableEq, Repr
+
+/-- Source: DL 298/1992 [corpo] art. 161 n.ºs 3, 5 (vigor 2020-01-01). What each number of the
+article fixes: «o método concreto de cálculo» in n.º 3, «uma taxa contributiva […] bem como uma
+contribuição mínima» in n.º 5. -/
+def fixadoNoNumero161 : Nat → Option ObjetoFixado
+  | 3 => some .metodoDeCalculo
+  | 5 => some .taxaEContribuicaoMinima
+  | _ => none
+
+/-- **Finding.** N.º 6 speaks of the method fixed under «o número anterior», which is n.º 5; the
+only number that fixes the method is n.º 3. -/
+theorem art161_n6_remissao :
+    fixadoNoNumero161 (6 - 1) ≠ some .metodoDeCalculo ∧
+      ∀ n, fixadoNoNumero161 n = some .metodoDeCalculo ↔ n = 3 := by
+  refine ⟨by decide, fun n => ?_⟩
+  unfold fixadoNoNumero161
+  split <;> simp_all
 
 /-- Source: DL 298/1992 [corpo] art. 161 n.º 7 (vigor 2020-01-01). After a loan from another scheme, later periodic contributions must
 cover its repayment and restore the level of 159.º n.º 2, as fast as possible. -/
@@ -737,8 +812,9 @@ structure Deposito where
   condenacaoBranqueamentoTransitada : Bool
   /-- The holder had been identified at the date of unavailability. -/
   titularIdentificado : Bool
-  /-- Capital of the institution, and direct or indirect holdings of the depositor (day, amount). -/
   capitalSocial : Nat
+  /-- Holdings of the depositor in the institution. Each entry is a day and the total held on it,
+  direct and indirect together. -/
   participacoes : List (Date × Nat)
   /-- Days on which the depositor was a member of the management bodies. -/
   diasNaAdministracao : List Date
@@ -748,8 +824,13 @@ structure Deposito where
   demonstradoNaoAgravou : Bool
   deriving Repr
 
-/-- `d` lies in the two years before `evento`. -/
-def nosDoisAnos (d evento : Date) : Bool := decide (d ≤ evento) && decide (evento ≤ addMonths d 24)
+/-- `d` lies in the two years before `evento`, counted back from it. -/
+def nosDoisAnos (d evento : Date) : Bool :=
+  decide (mesesAntes evento 24 ≤ d) && decide (d ≤ evento)
+
+/-- Two years back from 29 February 2028 is 28 February 2026, and a holding on that day counts. -/
+example : nosDoisAnos ⟨2026, 2, 28⟩ ⟨2028, 2, 29⟩ = true ∧
+    nosDoisAnos ⟨2026, 2, 27⟩ ⟨2028, 2, 29⟩ = false := by decide
 
 /-- Source: DL 298/1992 [corpo] art. 165 n.º 1 d) (vigor 2015-03-31). Link with the institution: in the two years before one of the
 `eventos` (unavailability of deposits, resolution measure), a holding of 2 % or more of the capital or membership of the
@@ -812,8 +893,12 @@ structure ContribuicaoPaga where
 /-- Source: DL 298/1992 [corpo] art. 167-A n.º 9 (vigor 2015-03-31). Contributions that count for the transfer to the new scheme: those
 paid in the 12 months before the institution left the FGD, except special contributions. -/
 def contribuicoesTransferiveis (cessacao : Date) (l : List ContribuicaoPaga) : Nat :=
-  ((l.filter (fun c => !c.especial && decide (c.data ≤ cessacao) && decide (cessacao ≤ addMonths c.data 12))).map
-    (·.valor)).sum
+  let doAno := fun c : ContribuicaoPaga =>
+    decide (mesesAntes cessacao 12 ≤ c.data) && decide (c.data ≤ cessacao)
+  ((l.filter (fun c => !c.especial && doAno c)).map (·.valor)).sum
+
+/-- A contribution of 28 February 2027 is within the 12 months before 29 February 2028. -/
+example : contribuicoesTransferiveis ⟨2028, 2, 29⟩ [⟨⟨2027, 2, 28⟩, 100, false⟩] = 100 := by decide
 
 /-- Source: DL 298/1992 [corpo] art. 167-A n.º 9 (vigor 2015-03-31). The FGD transfers `x`, the share of those contributions that
 corresponds to the covered deposits transferred (`depTransferidos` of `depTotais`). -/
