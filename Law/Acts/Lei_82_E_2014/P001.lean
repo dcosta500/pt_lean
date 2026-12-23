@@ -5,7 +5,13 @@ import Law.IRS.Rates
 /-!
 # Lei 82-E/2014 (IRS reform + CIRS), batch 001
 
-Articles formalized. [decreto]: 11, 12, 15. [anexo] = CIRS: 8, 12, 12-A, 13, 18, 20, 24, 27, 28, 30, 33, 38,
+## Validity
+Lei 7-A/2016 art. 215 n.º 1 j) revoked [decreto] art. 12, from 2016-03-31 (art. 218), with no
+saving clause. The DB still prints it as in force. For that article this module formalizes the
+text before the revocation.
+
+## Articles formalized
+[decreto]: 11, 12, 15. [anexo] = CIRS: 8, 12, 12-A, 13, 18, 20, 24, 27, 28, 30, 33, 38,
 39, 40-A, 41, 45.
 
 ## Conventions

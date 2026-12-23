@@ -4,6 +4,17 @@ import Law.Common
 # DL 387-C/1987 (organisation of medico-legal services), batch 007: secretariat, councils, expert lists,
 # staffing, careers, working time, transition
 
+## Validity
+* DL 11/1998 art. 91 n.º 1 d) revoked the whole act. That decree was published on 1998-01-24 and
+  sets no date for its entry into force. The DB still prints the act as in force. This module
+  formalizes the text before the revocation.
+* Art. 91 n.º 2 b) kept arts. 54 and 69 to 73 in force until the entry into force of the
+  regulation announced in art. 77 of DL 11/1998. DL 96/2001 art. 6 revoked art. 91 from
+  2001-03-27.
+* DL 229/2005 art. 2 j) also lists art. 81 among the rules that it revokes, from 2006-01-01 (art.
+  7). Its art. 6 keeps the 20 % for the service rendered up to 2005-12-31 (n.º 2), and the earlier
+  regime for those who met the retirement conditions by that date (n.º 1).
+
 ## Articles formalized
 DL 387-C/1987 arts. 8 (secretary of the Conselho Superior de Medicina Legal), 11 (meetings of the conselhos
 médico-legais), 34 (monthly lists of medical experts; shift pay branch), 36 (annual list of specialists: timetable),
@@ -37,12 +48,10 @@ overtime threshold), 79 (deadline for internal regulations), 80 (overtime cap), 
 None.
 
 ## Notes
-* The act is no longer in force: DL 11/98 art. 91 n.º 1 d) revoked it («O Decreto-Lei n.º 387-C/87,
-  de 29 de Dezembro»), and n.º 2 b) kept only arts. 54 and 69 to 73, for a time. The DB still prints
-  it without that note. `art85_transition_eq_none_iff` was listed as a finding and is withdrawn for
-  that reason. It shows that, by art. 85 n.º 1 a) («consoante tenham menos ou mais de três anos
-  naquela categoria»), a técnico auxiliar de 2.ª classe with exactly three years falls in neither
-  escalão, if the time is counted in days.
+* `art85_transition_eq_none_iff` was listed as a finding and is withdrawn, because the act is
+  revoked (see `## Validity`). It shows that, by art. 85 n.º 1 a) («consoante tenham menos ou mais
+  de três anos naquela categoria»), a técnico auxiliar de 2.ª classe with exactly three years
+  falls in neither escalão, if the time is counted in days.
 * Art. 45 n.º 1 refers to "artigo anterir" (sic) — DB spelling, harmless.
 * Art. 56 (list published by 15 December of the previous year) and art. 36 n.º 5 (specialist list published by
   15 December) share the same date; art. 57 opens the perito concurso by 15 September, after the art. 36 concurso

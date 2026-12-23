@@ -4,8 +4,16 @@ import Law.Justica.Magistrados
 /-!
 # Lei n.º 21/85 (Estatuto dos Magistrados Judiciais), batch 001
 
-## Formalized (ctx `decreto`)
-arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47, 47-A, 48, 51, 52, 53, 54, 62, 63, 64-B, 66.
+## Validity
+Lei 114/2017 art. 34 revoked art. 32-A, from 2018-01-01 (art. 333), with no saving clause. The DB
+still prints it as in force, with a note that Lei 67/2019 art. 5 altered it. The text printed is
+the earlier one: its n.º 2 places the subsídios de fixação and de compensação in arts. 24 and 29,
+which have other subjects since Lei 67/2019. For that article this module formalizes the text
+before the revocation.
+
+## Articles formalized
+Context `decreto`: arts. 7, 12, 15, 20, 25, 27, 29, 32-A, 38, 39, 43, 44, 45, 47, 47-A,
+48, 51, 52, 53, 54, 62, 63, 64-B, 66.
 
 ## Modelling choices and readings
 * Years of service and periods are in months, short deadlines in days; money in cents; rates in milli-percent.
