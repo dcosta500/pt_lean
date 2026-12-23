@@ -222,8 +222,8 @@ def removalDeadline (notified : Bool) (receptionDay firstAnnouncementDay : Nat) 
 notified owner of an aircraft subject to a mortgage, retention of title, attachment or equivalent
 must report it to the manager, identifying the creditors, within 10 days of the notification.
 
-The notification fixes the end of the period. The manager already knows what the owner reported
-before it, so an earlier report also complies. -/
+«no prazo de 10 dias a contar da notificação»: the notification fixes the end of the period. The
+manager already knows what the owner reported before it, so an earlier report also complies. -/
 def encumbranceReportInTime (C : Cal) (ownerNotified encumbered : Bool)
     (notificationDay reportDay : Nat) : Bool :=
   !(ownerNotified && encumbered) || decide (reportDay ≤ fimPrazo C notificationDay 10)

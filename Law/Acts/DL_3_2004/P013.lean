@@ -480,8 +480,11 @@ def newProposalDeadline (C : Cal) (returned : Nat) : Nat := cpaEnd C false retur
 
 /-- Source: DL 3/2004 [corpo] art. 63 n.º 3, n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). A
 re-invited project stays in only if it is conformed within 30 days of the invitation and changed
-only to meet later legislation. A change made before the invitation is not one of n.º 3, so n.º 4
-excludes the project. -/
+only to meet later legislation.
+
+That a change from before the invitation does not count is a reading: n.º 3 has the candidates
+«convidados a, no prazo de 30 dias, conformarem os respectivos projectos», so the changes that n.º 4
+allows are those made on that invitation. -/
 def reinvitedProjectAdmissible (C : Cal) (invited conformed : Nat) (onlyLegalChanges : Bool) :
     Bool :=
   onlyLegalChanges && decide (invited ≤ conformed) &&

@@ -406,10 +406,11 @@ def timetableDespachoDays : Nat := 30
 
 /-- Source: DL 51/2011 [anexo] art. 261 n.ºs 1–3, with art. 257 (vigor 1900-01-01). Accommodation
 opening hours and silence period approved by the director-geral on the directors' proposal; the
-director's despacho issued in the 30 days after the entry into force, under the CPA, and
-homologated by the director-geral.
+director's despacho on meals, open air, visits, telephones and activities issued in the 30 days
+after the entry into force, under the CPA, and homologated by the director-geral.
 
-Other reading: a despacho from before the entry into force also complies (see the header). -/
+Other reading of «No prazo de 30 dias após a entrada em vigor»: a despacho from before the entry
+into force also complies (see the header). -/
 def timetablesOK (C : Cal) (dgApprovedOnProposal : Bool) (entryDay despachoDay : Nat)
     (homologatedByDG : Bool) : Prop :=
   dgApprovedOnProposal = true ∧ entryDay ≤ despachoDay ∧

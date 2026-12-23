@@ -147,11 +147,12 @@ def intentTimely (C : Cal) (notified manifested : Date) : Bool :=
 
 /-- Source: DL 3/2004 [corpo] art. 78 n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). Having
 manifested intent, the licensee has two months (read: from the manifestation) to present the
-expansion project. A project handed in earlier already manifests the intent, so `manifested` is
-then the day of the project. -/
+expansion project.
+
+«dispõem de um prazo de dois meses para apresentarem o respectivo projecto»: the manifestation fixes
+the end of the period. A project handed in before it has been presented, and is not late. -/
 def projectTimely (C : Cal) (manifested presented : Date) : Bool :=
-  decide (manifested.toDays ≤ presented.toDays) &&
-    decide (presented.toDays ≤ fimTransferido C (addMonths manifested 2))
+  decide (presented.toDays ≤ fimTransferido C (addMonths manifested 2))
 
 /-- Source: DL 3/2004 [corpo] art. 78 n.º 5, with art. 22 n.º 1 (vigor 1900-01-01). The coordinating
 entity has two months from the presentation to appraise the project and make its proposal to the
@@ -190,6 +191,16 @@ project is found unacceptable (n.º 5). -/
 def mayIncreaseLicences (C : Cal) (c : ExpansionCase) : Bool :=
   c.productionIncreased &&
     (!c.intentValid C || c.intentLapsed C || c.projectUnacceptable)
+
+/-- A licensee notified on 1 June 2026 hands in an acceptable project on 5 June and states the
+intent on 10 June. The intent has not lapsed, and the number of licences cannot be increased. -/
+theorem projeto_antes_da_intencao :
+    let caso : ExpansionCase :=
+      { productionIncreased := true, notified := ⟨2026, 6, 1⟩, manifested := some ⟨2026, 6, 10⟩,
+        presented := some ⟨2026, 6, 5⟩, projectUnacceptable := false }
+    caso.intentLapsed Law.Prazos.pt = false ∧
+      mayIncreaseLicences Law.Prazos.pt caso = false := by
+  decide +kernel
 
 /-- Without a rise in hazardous-waste production the licence count is protected (n.º 1 b)). -/
 theorem no_increase_without_production (C : Cal) (c : ExpansionCase)
@@ -535,8 +546,10 @@ def actMayProceed (f : Fee) (paidOn : Option Date) (actOn : Date) : Bool :=
   else true
 
 /-- Source: DL 3/2004 [corpo] art. 95 n.º 8 (vigor 2011-06-18), with art. 22 n.º 1. Fees are paid to
-the coordinating entity within 15 days of the notification of their liquidation. The notification
-fixes the end of the period; whoever paid before it is not late. -/
+the coordinating entity within 15 days of the notification of their liquidation.
+
+«contados a partir da notificação da respectiva liquidação»: the notification fixes the end of the
+period, and whoever paid before it is not late. -/
 def feePaidInTime (C : Cal) (notified paid : Date) : Bool := notAfterDays C notified paid 15
 
 /-- The 15 days are never fewer than 19 calendar days, whatever the holidays. -/
