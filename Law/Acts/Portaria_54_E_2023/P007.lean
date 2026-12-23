@@ -32,8 +32,8 @@ Triaged: none.
 * Art. 39 n.º 3 / 27 n.º 2 cap of 1 750 € binds from a base above 11 666,67 € (`maj15_cap_binds`).
 * Art. 25 n.º 5 "reservar 10 %" is read as at least 10 % of the pasture area under commitment.
 * Art. 24 n.º 1 b) "elaborado há menos de três anos" is measured to a reference date (the application) given as input.
-* Art. 36 n.º 2 c) iii) "parido nos últimos 16 meses": calving date c satisfies c <= r <= c + 16 months (day kept;
-  month-end overflow not normalised).
+* Art. 36 n.º 2 c) iii) "parido nos últimos 16 meses": the calving is on or after the
+  corresponding day 16 months before the reference date (`mesesAntes`), and not after that date.
 * Art. 44 n.º 3 average: floored to a whole animal (the text does not round); conversion to CN is outside the article.
 * Art. 48 n.º 2: the ESIAE coefficients of anexo XIV are "ver documento original"; they are inputs, in milli-units.
 * Art. 55 n.º 5: c) is applied first (it redefines the determined area), then n.º 8, then a)/b). The 50 % of b) and

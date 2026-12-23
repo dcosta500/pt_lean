@@ -143,7 +143,9 @@ request. -/
 def mergerWithin3m (m : Merger) : Bool :=
   decide (mesesAntes m.requestDate 3 ≤ m.mergerDate) && decide (m.mergerDate ≤ m.requestDate)
 
-/-- Alternative reading: merger at least three months before the request, also counted back. -/
+/-- Source: Portaria 213/2024 [decreto] art. 5 n.º 3 d) (vigor 2026-08-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. The other reading: merger at least three months
+before the request. -/
 def mergerAtLeast3m (m : Merger) : Bool := decide (m.mergerDate ≤ mesesAntes m.requestDate 3)
 
 /-- Request of 31 May: a merger of 28 February is in time, and one of the 27th is not. -/
@@ -151,6 +153,12 @@ example :
     let fusao := fun d : Date => Merger.mk [] 0 false true d ⟨2026, 5, 31⟩
     mergerWithin3m (fusao ⟨2026, 2, 28⟩) = true ∧
     mergerWithin3m (fusao ⟨2026, 2, 27⟩) = false := by decide
+
+/-- In the other reading, for a request of 28 February the last day of the merger is 28 November. -/
+example :
+    let fusao := fun d : Date => Merger.mk [] 0 false true d ⟨2026, 2, 28⟩
+    mergerAtLeast3m (fusao ⟨2025, 11, 28⟩) = true ∧
+    mergerAtLeast3m (fusao ⟨2025, 11, 30⟩) = false := by decide
 
 /-- Source: Portaria 213/2024 [decreto] art. 5 n.º 3 a)–d) (vigor 2026-08-01). Viticulture: merger of
 two or more legal persons, none previously recognised, each ≥ 20 % of the OP turnover, new person or
