@@ -35,9 +35,12 @@ payment of the conta), 33 (reclamação da nota justificativa), 36 (IGFIJ revenu
   islands. Then a resident of one island whose process runs on another matches both a) and b),
   which gives 15 days when «o processo correr noutra ilha». Second reading: the process runs in the
   place of residence, on the mainland or on that island. Then the two do not overlap. In both
-  readings the answer is 15 days, because b) names the exact case; `dilacao` applies that. The
-  Código de Processo Civil (Lei 41/2013, anexo) has the same rule for service, in art. 245 n.º 2:
-  «correndo a ação no continente ou em outra ilha, ou vice-versa, a dilação é de 15 dias».
+  readings the answer is 15 days, because b) names the exact case; `dilacao` applies that.
+  `art28_readings_differ_iff` does not compare these two readings: it compares `dilacao` with a
+  variant of the first in which a) prevails and gives 5 days (`dilacaoAFirst`), which b), being the
+  special rule, rules out. The Código de Processo Civil (Lei 41/2013, anexo) has the same rule for
+  service, in art. 245 n.º 2: «correndo a ação no continente ou em outra ilha, ou vice-versa, a
+  dilação é de 15 dias».
 
 ## Notes (not findings)
 * Art. 17 n.º 4 lets acts/papéis avulsos below 1/4 UC be paid in cash at court, while n.º 2 makes every payment
@@ -206,7 +209,8 @@ def dilacao (r : Residence) (v : Venue) : Nat :=
   | .abroad => 30
   | _ => if caseB r v then 15 else 5
 
-/-- The reading of «nestas» as any island, with a) winning whenever it matches. -/
+/-- «Nestas» as any island, with a) winning whenever it matches: 5 days from island to island. It is
+neither of the two readings of the finding, which give 15 days. -/
 def dilacaoAFirst (r : Residence) (v : Venue) : Nat :=
   match r with
   | .abroad => 30
@@ -245,7 +249,8 @@ theorem art28_ab_overlap_if_any_island (i j : Nat) (h : i ≠ j) :
     caseA (.island i) (.island j) = true ∧ caseB (.island i) (.island j) = true := by
   simp [caseA, caseB, h]
 
-/-- The two readings of a)/b) differ exactly for island-to-other-island cases. -/
+/-- `dilacao` (15 days) and the variant in which a) prevails (5 days) differ exactly for a resident
+of one island whose process runs on another. -/
 theorem art28_readings_differ_iff (r : Residence) (v : Venue) :
     dilacao r v ≠ dilacaoAFirst r v ↔ ∃ i j, i ≠ j ∧ r = .island i ∧ v = .island j := by
   cases r <;> cases v <;> simp [dilacao, dilacaoAFirst, caseA, caseB]

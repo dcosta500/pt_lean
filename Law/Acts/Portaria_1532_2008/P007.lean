@@ -523,7 +523,8 @@ def cobre (l : LeituraEntre) (x : Escalao) (v : Nat) : Bool :=
   | .d => entre 200000 750000
   | .e => decide (750000 < v)
 
-/-- The tier of a volume, taking the more demanding one where two overlap (100 l and 200 l). -/
+/-- The tier of a volume in the reading where each tier starts at its lower end (see the finding).
+At 100 l and 200 l, where the tiers overlap if both ends are included, this is the higher tier. -/
 def escalao (v : Nat) : Escalao :=
   if v < 50000 then .a else if v < 100000 then .b else if v < 200000 then .c else if v ≤ 750000 then .d else .e
 

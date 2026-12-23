@@ -37,16 +37,16 @@ import Law.Prazos.Counting
   n.º 2 b), weighted by national average and fishing time) is an input `refAvg`.
 
 ## Findings
-* `art14_art16_agree_iff`, `art14_art16_disagree`, `art14_never_75_without_jobs` (depends on the
-  reading): two articles of chapter III fix the amount of the same «mobilidade profissional» aid.
-  Art. 14 n.º 2: «O apoio a conceder é igual à soma das seguintes componentes», rate × investment
-  (rate ≤ 60 %) and 12 × minimum wage per job. Art. 16 n.º 1: «O montante dos apoios a conceder no
-  âmbito da mobilidade profissional será de 75% das despesas elegíveis». First reading: both are
-  formulas for the amount. Then they conflict, because they agree only when jobs × 12 × SMN = (75 %
-  − rate) × investment. Second reading: art. 14 is the calculation and art. 16 a ceiling on it
-  (`art16CapReading`). Then there is one formula and no conflict; the ceiling limits the support to
-  75 % of the investment (`art16_cap_limits_support_to_75`). The words «será de 75%» do not say
-  «até», and no provision found in the act says which of the two articles prevails.
+* `art14_art16_agree_iff`, `art14_art16_disagree_if_formulas`, `art14_never_75_without_jobs`
+  (depends on the reading): two articles of chapter III fix the amount of the same «mobilidade
+  profissional» aid. Art. 14 n.º 2: «O apoio a conceder é igual à soma das seguintes componentes»,
+  rate × investment (rate ≤ 60 %) and 12 × minimum wage per job. Art. 16 n.º 1: «O montante dos
+  apoios a conceder no âmbito da mobilidade profissional será de 75% das despesas elegíveis». First
+  reading: both are formulas for the amount. Then they conflict, because they agree only when jobs ×
+  12 × SMN = (75 % − rate) × investment. Second reading: art. 14 is the calculation and art. 16 a
+  ceiling on it (`art16CapReading`). Then there is one formula and no conflict; the ceiling limits
+  the support to 75 % of the investment (`art16_cap_limits_support_to_75`). The words «será de 75%»
+  do not say «até», and no provision found in the act says which of the two articles prevails.
 
 ## Notes (not findings)
 * Art. 5 n.º 2 c) (chapter II) allows a cost «não ser superior» to 100 000 contos (≤), art. 12 n.º 2 d)
@@ -310,7 +310,7 @@ theorem art14_never_75_without_jobs (m : Bool) (rate : Rate) (inv smn : Nat) (hi
 
 /-- Witness for the same reading: rate 60 %, one job. The two articles disagree in
 both directions depending on investment size. -/
-theorem art14_art16_disagree :
+theorem art14_art16_disagree_if_formulas :
     art14Support 60000 1000000 1 50000 > aid75 1000000 ∧
     art14Support 60000 100000000 1 50000 < aid75 100000000 := by decide
 

@@ -125,7 +125,9 @@ def durationAfterRenewals (m r : Nat) : Nat := m * (r + 1)
 
 /-- **Finding.** A lawful 6-month agreed term (art. 5 n.º 2), renewed automatically twice under
 art. 6 n.º 1, reaches 18 months, above the one-year cap, with no conversion yet under art. 6 n.º 2.
-The consequence is not in this act but in the Código do Trabalho, through art. 37-A (not modelled).
+This act does not write the consequence. The Código do Trabalho applies through art. 37-A, but how
+its art. 147 n.º 2 b) applies to the one-year cap was not checked (see the header); it is not
+modelled.
 -/
 theorem art5_art6_automatic_renewal_breaches_cap :
     art5_agreedTermAllowed .certo 6 = true ∧

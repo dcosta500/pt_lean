@@ -104,7 +104,9 @@ def registrationDate (i : Art9Input) : Nat :=
   | .foundationNeedingTutelage => i.tutelaryDecision
   | .other => i.deferralDespacho
 
-/-- Source: Portaria 139/2007 [anexo] art. 23 n.º 1 (vigor 2019-11-01). The procedure continues only if the missing documents are supplied within 60 days. -/
+/-- Source: Portaria 139/2007 [anexo] art. 23 n.º 1 (vigor 2019-11-01). The first reading of
+the finding: the procedure continues only if the missing documents are supplied within 60 days. In
+the second reading it stops until they arrive. -/
 def procedureContinues (notified : Nat) (received : Option Nat) : Bool :=
   match received with
   | some r => docsOnTime notified r

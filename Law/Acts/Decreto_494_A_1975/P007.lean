@@ -70,9 +70,9 @@ None.
 
 ## Left out
 art. 6 n.º 2 (legal substitutes), art. 7 n.º 1 a)–m), o), p) (competences, no decidable condition),
-art. 8 n.ºs 2–3 (rights to documents and discretionary agenda insertion), art. 10
-n.º 2 (dissent in the minutes), art. 31 n.º 1 b)–e) (other revenue, no amount), art. 33 n.º 3
-(supplementary budgets), art. 35 n.º 1 (permanent fund).
+art. 8 n.ºs 2–3 (rights to documents and discretionary agenda insertion), art. 10 n.º 2 (dissent in
+the minutes), art. 31 n.º 1 b)–e) (other revenue, no amount), art. 33 n.º 3 (supplementary budgets),
+art. 35 n.º 1 (permanent fund).
 -/
 
 namespace Law.Acts.Decreto_494_A_1975.P007

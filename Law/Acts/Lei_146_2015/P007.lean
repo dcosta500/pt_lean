@@ -519,7 +519,10 @@ today, with the same letters (that these are the alíneas meant was not checked:
 def provisionalLapses (para : Nat) (g : LapseGround) : Bool :=
   [ 'c', 'd', 'e' ].contains g.letter && (art36Alineas para).contains g.letter
 
-/-- Source: Lei 146/2015 [decreto] art. 37 n.º 1 (vigor 1900-01-01). Six months, not renewable. -/
+/-- Source: Lei 146/2015 [decreto] art. 37 n.º 1 (vigor 1900-01-01). Six months, not renewable. The
+three cases in which it may be issued are not encoded: a) delivery of a new ship to the owner, b)
+change to the Portuguese flag, c) an owner that takes on the operation of a ship for the first
+time. -/
 def provisionalValidAt (issued now : Nat) : Bool := decide (now < issued + 6)
 
 /-- Lapse of the full certificate on any n.º 5 ground. -/
