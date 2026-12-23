@@ -5,13 +5,16 @@ import Law.Prazos.Counting
 /-!
 # Código Civil (DL 47344/1966 [anexo]), batch 005: filiation, parental responsibilities, tutelage, adoption
 
-Articles formalized: 1805, 1809, 1841, 1843, 1844, 1845, 1857, 1866, 1876, 1886, 1888, 1890, 1905, 1906, 1921,
+## Articles formalized
+1805, 1809, 1841, 1843, 1844, 1845, 1857, 1866, 1876, 1886, 1888, 1890, 1905, 1906, 1921,
 1933, 1934, 1940, 1947, 1950, 1957, 1978, 1982, 1983. Of the articles they refer to, only the parts needed here are
 encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of Lei 61/2008 as they bear on art. 1933 n.º 1 f).
 
 ## Conventions
 * Months and years: `addMonths` / `addYears` of `Law.Civil.GeralObrigacoes` (art. 279 c)). The last day of a period is
   included (it ends at 24 h), so "decorridos dois anos" is true only from the following day.
+* The three months of art. 1978 n.º 1 e) are counted back from the request
+  (`Law.Prazos.mesesAntes`).
 * Days: `dentroDeDias inicio k t`: the day of the event is not counted (art. 279 b)) and day `inicio + k` is included.
 * Art. 279 d) ("oito" and "quinze dias" are one and two weeks "em caso de dúvida") is applied to art. 1805 n.º 2 and to
   art. 1957 n.º 2 through `Law.Prazos.ccEff`. Both functions take the number of days as a parameter; the literal

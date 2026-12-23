@@ -43,7 +43,9 @@ Decreto art. 6 (transitional); Código arts. 2, 5, 8-C, 11, 12, 16-B, 28-A, 28-C
 * Art. 117-G n.º 2: "à sua notificação edital ou à dos seus herdeiros ... respectivamente": the absent holder is
   notified by edital, the heirs of a dead holder (without habilitação) also by edital.
 * A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
-  starts on the corresponding day, or at the end of a shorter month.
+  starts on the corresponding day, or at the end of a shorter month. The year of art. 44 n.º 2 is
+  counted from the issue: the result differs only for an act of 29 February and a document of 28
+  February of the year before.
 
 ## Findings
 None. Checked: art. 12 lets voluntary mortgages above the value limit never lapse (a deliberate cliff, see

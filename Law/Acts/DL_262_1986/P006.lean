@@ -907,7 +907,7 @@ structure Emitente348 where
 def haMaisDeUmAno (registo emissao : Date) : Bool := decide (addMonths registo 12 < emissao)
 
 /-- Source: DL 262/1986 [anexo] art. 348 n.ºs 2, 3 (vigor 2015-03-02); DL 47344/1966 [anexo] art.
-279 c) (vigor 1900-01-01), counted back in n.º 3 d). Seniority requirement: articles definitively
+279 c) (vigor 1900-01-01), counted back in n.º 2 d). Seniority requirement: articles definitively
 registered for more than a year, or one of the exceptions a) to d), or a waiver by portaria. -/
 def antiguidadeOuExcepcao348 (e : Emitente348) (emissao : Date) : Bool :=
   (e.registoDefinitivo.any fun r => haMaisDeUmAno r emissao) ||

@@ -47,7 +47,8 @@ import Law.Coimas.Ambiente
 * Art. 18: sample values and parametric values in a common integer unit; "excede … em mais de 75 %" is
   `100 * v > 175 * vp`.
 * Art. 13 n.º 3 reading A: request within the six months before the term; reading B: at least six months before.
-  For a term on 1 June they share one day, for one on 31 August none (`renewal_readings_overlap`);
+  They share a single day (`renewal_readings_overlap`): 1 December 2029 for a term on 1 June 2030,
+  and 28 February 2030 for one on 31 August 2030;
   `renewal_readings_differ` has a request that only A accepts and one that only B does.
 * Art. 13-B: a pronouncement after the 20 days does not extinguish the procedure (`late_unfavourable_no_effect`).
 * A notice due some months or years before an act is counted back from the act
