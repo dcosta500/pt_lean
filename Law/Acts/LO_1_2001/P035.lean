@@ -27,8 +27,12 @@ import Law.Common
 * Offences are encoded as a `Bool` condition over named facts; judgments ("ilegitimamente", "gravemente", "injustificadamente",
   "logo após") are input facts.
 * Art. 203: three kinds of offender; the organ is the list of applicable organs. n.º 2 is the residual ("nos demais casos").
-* Art. 215: the deadline for invoking the impediment is 3 days before the election; if the cause arose later, "logo após"
-  is an input judgment. Art. 217: times are minutes since midnight; arriving exactly one hour before is in time.
+* Art. 215 has the only period in days for an act: the impediment is invoked «até três dias antes da
+  eleição». By art. 229 n.º 1 («Os prazos previstos na presente lei são contínuos») these are
+  consecutive days, Saturdays, Sundays and holidays included. They are counted back from the
+  election, so that at least three days are left, and do not move. If the cause arose later, "logo
+  após" is an input judgment. Art. 217: times are minutes since midnight; arriving exactly one hour
+  before is in time.
 * Art. 210 refers to the duties of arts. 57 and 60 n.º 4, art. 213 to arts. 64 and 65; they are abstracted as a Bool
   "failed the duties". Art. 124 (armed force) is abstracted likewise.
 
