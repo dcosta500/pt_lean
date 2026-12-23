@@ -5,6 +5,19 @@ import Law.Common
 # Lei 32/2012 (urban rehabilitation: object, entry into force), DL 103/2017 (DGARTES arts funding),
 # DL 27-C/2000 (serviços mínimos bancários), DL 107/2017 (payment-account switching)
 
+## Validity
+DL 177/2009 [decreto] art. 36 a) revoked DL 73/1990 from 2009-08-09, except art. 24 n.ºs 5 to 9
+and 11 to 14 and art. 31 n.ºs 5 to 16. The other acts of this module are not in that revocation.
+* Arts. 24 and 31: the paragraphs formalized here are among those kept, but only for situations
+  that DL 177/2009 does not cover, where they do not contradict it, and «até ao início da vigência
+  do instrumento de regulamentação colectiva de trabalho referido no n.º 1 do artigo 35.º». The
+  first agreement for this career, ACT 2/2009, came into force on 2009-11-01 (cláusula 2.ª n.º 1)
+  and binds the members of the unions that signed it (cláusula 1.ª n.º 2). The DB still prints
+  these paragraphs as in force, and this module formalizes that text.
+* Arts. 9 and 11: revoked on 2009-08-09. The DB gives art. 9 as put back in force, and art. 11 as
+  amended, by DL 93/2011 art. 1, from 2011-08-02. That act is not in the DB, so its terms were not
+  read.
+
 ## Articles formalized
 * DL 73/1990 [decreto] art. 9 (regimes, 35 h / 42 h, dedicação exclusiva only for clínica geral and hospitalar,
   incompatibilities and the n.º 7 list of remunerations that do not break the renunciation), art. 11 n.ºs 3–4

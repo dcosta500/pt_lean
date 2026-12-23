@@ -3,7 +3,15 @@ import Law.Common
 /-!
 # Portaria 996/1998 — Tabela de emolumentos do notariado, arts. 18, 20, 22
 
-Articles formalized (all from `[anexo]`, the notarial fee table):
+## Validity
+DL 322-A/2001 [decreto] art. 2 n.º 1 b) revoked Portaria 996/98 from 2002-01-01 (art. 6), «excepto
+nas disposições relativas aos emolumentos pessoais e respectivas regras de distribuição». Art. 20
+is one of those rules and stays in force, «com as necessárias adaptações» (art. 4). Arts. 18 and
+22 are revoked, although the DB prints them as in force: for them this module formalizes the text
+before the revocation.
+
+## Articles formalized
+All from `[anexo]`, the notarial fee table:
 * art. 18 (vigor 1999-08-25) — percentage reductions (75 %, 50 %, 20 %) of the art. 5 emoluments for listed
   deeds, the "more favourable benefit" saving clause, and their extension to `instrumentos públicos avulsos`
   drawn up in place of a deed (n.º 4).
@@ -13,7 +21,7 @@ Articles formalized (all from `[anexo]`, the notarial fee table):
 * art. 22 (vigor 1900-01-01) — per-act ceiling of 15 000 000$00 and the value-tiered ceilings for the acts of
   art. 18 n.º 1 b).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Money is in whole escudos (`Nat`); the statute does not say how fractions are rounded, so reductions are kept
   exact in hundredths of an escudo (`reducedHundredths`) and pro-rata shares as exact numerator/denominator.
 * The art. 5 emolument itself (value-based scale) is an input: this batch only reduces it.
@@ -25,10 +33,10 @@ Modelling choices and readings:
   The other order (cap, then reduce) gives a different result (`reduce_then_cap_ne_cap_then_reduce`).
 * Judgment-laden facts (habitação própria permanente, "apenas" reproduce the pacto, etc.) are `Bool` inputs.
 
-Notes (not findings):
-* Art. 22 n.º 2 points to "alínea b) do n.º 1 do artigo 18.º". In the art. 18 text in force (1999 wording) that
-  is the 75 % head for deeds only changing seat/firm/reducing capital to cover losses; art. 22 is in its original
-  wording (vigor 1900-01-01). The DB `[anexo]` mixes several fee tables, so the original notarial art. 18 could
+## Notes (not findings)
+* Art. 22 n.º 2 points to "alínea b) do n.º 1 do artigo 18.º". In the last text of art. 18 (1999
+  wording) that is the 75 % head for deeds only changing seat/firm/reducing capital to cover losses;
+  art. 22 is in its original wording (vigor 1900-01-01). The DB `[anexo]` mixes several fee tables, so the original notarial art. 18 could
   not be read to check whether the reference was renumbered. Read literally it still yields an operative rule,
   formalized as written.
 * The tiered ceilings of art. 22 n.º 2 (max 1 000 000$00) are all below the general ceiling of n.º 1
@@ -36,7 +44,11 @@ Notes (not findings):
 * Art. 20 n.º 3 fixes the cap "em montante não superior a metade" of the salary: the actual amount is an input
   constrained to be ≤ salary/2.
 
-Findings: none.
+## Findings
+None.
+
+## Left out
+Art. 20 n.º 2 b): when the legal substitute takes the notary's share (vacancy or impediment).
 -/
 
 namespace Law.Acts.Portaria_996_1998.P014

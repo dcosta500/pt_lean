@@ -6,6 +6,16 @@ import Law.Common
 The annex contains several tables, each with its own article numbering, so the same article number recurs. Every
 docstring names the table after the citation.
 
+## Validity
+DL 322-A/2001 [decreto] art. 2 n.º 1 b) revoked Portaria 996/98 from 2002-01-01 (art. 6), «excepto
+nas disposições relativas aos emolumentos pessoais e respectivas regras de distribuição». Art. 4
+keeps those rules in force, «com as necessárias adaptações». The DB prints the whole text as in
+force.
+* Kept, because the tables call these emoluments personal: registo civil 11 n.º 6 and 16; registo
+  predial 16; registo comercial 20; registo de navios 16; notariado 4 n.º 3 and 16 (notariado 20
+  n.º 1).
+* Revoked: everything else in this module, which formalizes the text before the revocation.
+
 ## Articles formalized
 * Registo civil: 11 (certidões), 16 (personal emoluments and their split).
 * Registo predial: 2 (inscrição), 8 (urgência), 10 (certidões), 16 (requerimento, processo pré-registral).

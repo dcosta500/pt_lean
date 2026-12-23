@@ -4,6 +4,14 @@ import Law.Common
 # Varios batch 1814: Lei 53/2007, DL 198/90, DL 411/98, DL 16/99, DL 180/2009, Lei 12-A/2010,
 # Portaria 320-A/2011, DL 139/2012
 
+## Validity
+DL 55/2018 art. 37 a) revoked DL 139/2012 in stages (art. 38 n.º 1), by year of schooling: from
+2018/2019 for the 1st, 5th, 7th and 10th; 2019/2020 for the 2nd, 6th, 8th and 11th; 2020/2021 for
+the 3rd, 9th and 12th; 2021/2022 for the 4th. In the schools under Despacho 5908/2017, each stage
+after the first came one year earlier (n.º 2). Art. 36 keeps the rules on adult education and
+training courses and on ensino recorrente. For art. 4 of DL 139/2012 this module formalizes the
+text before the revocation.
+
 ## Articles formalized
 * Lei 53/2007 art. 59 (PSP intermediate 2nd-grade directors: three-year commission, intendentes or funcionários,
   only intendentes for technical-police services, renewal per art. 56 n.º 2-4), art. 68 (entry into force: 30 days,

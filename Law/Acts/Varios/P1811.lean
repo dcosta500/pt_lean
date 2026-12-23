@@ -3,7 +3,15 @@ import Law.Common
 /-!
 # Varios — batch 1811
 
-Articles formalized:
+## Validity
+DL 15/2022 [decreto] art. 305 h) revoked DL 138-A/2010 from 2022-01-15 (art. 307). For art. 8-A
+this module formalizes the text before the revocation. The DB prints 8-A, alone in the act, as in
+force. Art. 306 keeps «a regulamentação vigente e relativa aos decretos-leis revogados [...], bem
+como as respetivas disposições sancionatórias», where it does not contradict the new act, until
+updated. If «respetivas» refers to the revoked decree-laws, art. 8-A is still in force on those
+terms; if it refers to their regulation, art. 8-A ended with the rest of the act.
+
+## Articles formalized
 * Portaria 151/2016 [decreto] arts. 7, 10, 12, 14, 16, 17 (SAAF: monitoring committee composition and
   meetings, recognition procedure deadlines, annual report deadline, advisory service phases and
   deadlines, suspension and revocation grounds, transitional re-application).
