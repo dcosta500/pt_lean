@@ -3,6 +3,15 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 197/99 (decreto), batch 001: arts. 17-25 and 29
 
+## Validity
+DL 18/2008 [decreto] art. 14 n.º 1 f) revoked DL 197/1999 «com excepção dos artigos 16.º a 22.º e
+29.º», six months after its publication of 2008-01-29 (art. 18 n.º 1).
+* Arts. 23, 24 and 25 are revoked: this module formalizes their text before the revocation. The old
+  regime was kept for the procedures started up to and including that day: the new Code applies
+  only to those «iniciados após a data da sua entrada em vigor» (art. 16 n.º 1).
+* Arts. 17 to 22 and 29 are in force. The DB gives them as restored by Resolução da Assembleia da
+  República n.º 86/2011 from 2011-04-16; arts. 19 and 22 have later amendments.
+
 ## Formalized
 * art. 17: competence to authorize expenditure on lease/purchase of goods and services (general limits, limits for
   expenditure in ministerially approved activity plans, limits for legally approved multi-year plans).

@@ -3,6 +3,13 @@ import Law.Common
 /-!
 # DL 135/2004 (PROHABITA) — batch 007
 
+## Validity
+DL 37/2018 art. 85 n.º 1 b) revoked DL 135/2004 from 2018-06-05 (art. 87). This module formalizes
+the text before the revocation; the «vigor 2018-06-05» of the DB is the day of the revocation.
+* The agreements still in force on that day lapse five years later (art. 85 n.º 2).
+* DL 29/2018 art. 30 had already revoked arts. 23-E to 23-I from 2018-05-05. The agreements of
+  direct financing with less than five years were kept for at most three years (art. 28 n.º 2).
+
 ## Articles formalized ([corpo], all vigor 2018-06-05)
 3 (definitions: needy household < 3 RMNA, dependants, de facto union > 2 years, vacant dwellings, signs of
 vacancy), 6 (5-year collaboration agreements, extension, new agreements), 16 (financing ceilings per purpose),
@@ -35,8 +42,12 @@ vacancy), 6 (5-year collaboration agreements, extension, new agreements), 16 (fi
 * Art. 18 c): day-count basis (360 / 365) not stated; it is a parameter.
 
 ## Findings
+None. The act is revoked (see Validity), so the two conflicts below are notes.
+
+## Notes (not findings)
 1. Art. 16 n.º 1 b) caps the loan for purpose 12 c) at 40 % of the HCC maximum values; art. 16-A caps the same
-   loan, on the same base, at 50 %. Both are in force. `construction_loan_conflict`: any loan in (40 %, 50 %]
+   loan, on the same base, at 50 %. Both were in force until the revocation of the act.
+   `construction_loan_conflict`: any loan in (40 %, 50 %]
    is allowed by 16-A and forbidden by 16 n.º 1 b); read cumulatively, 16-A's 50 % is dead. (The grant ceilings
    30 % / 40 % nest, the stricter 30 % binds.) Depends on reading both "alínea c) do artigo 12.º" and
    "alínea c) do n.º 1 do artigo 12.º" as the same purpose (art. 12 in the DB has no numbered paragraphs).
@@ -44,8 +55,6 @@ vacancy), 6 (5-year collaboration agreements, extension, new agreements), 16 (fi
    the Portaria price each; art. 16-B n.º 1-2 caps them at 45 % of a reference value that is 1,5 × that price in
    ACRRU areas, i.e. 67,5 %. `acrru_conflict`: in ACRRU any amount in (50 %, 67,5 %] of the price is allowed by
    16-B and forbidden by 16 d); outside ACRRU the two nest (45 % binds, `outside_acrru_nested`).
-
-## Notes (not findings)
 * Art. 16 n.º 1 e) and art. 20 n.º 3 refer to art. 12 f), which is revoked: dead clauses.
 * Art. 16 n.º 1 c) (30 % of the per-dwelling Portaria price) and art. 16-C (45 % / 40 % of area × 50 % of the
   T5 price per m²) use different bases; both are encoded and applied cumulatively, no comparison is claimed.
@@ -223,8 +232,8 @@ area for housing and accessory parts, and the works target those areas and commo
 def art16CAccess (housingArea grossArea : Nat) (worksOnThoseAreas : Bool) : Bool :=
   decide (3 * housingArea > 2 * grossArea) && worksOnThoseAreas
 
-/-- Finding 1: for purpose 12 c) a loan in (40 %, 50 %] of the HCC values satisfies art. 16-A and violates
-art. 16 n.º 1 b). -/
+/-- Note 1, not a finding (the act is revoked): for purpose 12 c) a loan in (40 %, 50 %] of the HCC
+values satisfies art. 16-A and violates art. 16 n.º 1 b). -/
 theorem construction_loan_conflict (b : Bases) (grant loan : Cents) (hg : within grant b.hccValue 30000)
     (hlo : b.hccValue * 40000 < loan * 100000) (hhi : loan * 100000 ≤ b.hccValue * 50000) :
     art16AOk b.hccValue grant loan ∧ ¬ art16Ok b .c grant loan := by
@@ -238,8 +247,9 @@ theorem construction_grant_nested (hcc grant : Cents) (h0 : 0 ≤ hcc) (h : with
     within grant hcc 40000 := by
   unfold within Cents Rate at *; omega
 
-/-- Finding 2: in an ACRRU area an amount in (50 %, 67,5 %] of the price satisfies the 45 % ceiling of art. 16-B
-n.º 2 and violates art. 16 n.º 1 d) (purpose 12 e)). -/
+/-- Note 2, not a finding (the act is revoked): in an ACRRU area an amount in (50 %, 67,5 %] of the
+price satisfies the 45 % ceiling of art. 16-B n.º 2 and violates art. 16 n.º 1 d) (purpose
+12 e)). -/
 theorem acrru_conflict (b : Bases) (x : Cents)
     (hlo : b.portariaPrice * 50000 < x * 100000) (hhi : x * 100000 * 10 ≤ 15 * b.portariaPrice * 45000) :
     x * 100000 * 10 ≤ refValue16B10 b.portariaPrice true * 45000 ∧ ¬ within x (art16Ceiling b .e).1 (art16Ceiling b .e).2 := by

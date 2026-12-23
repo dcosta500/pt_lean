@@ -3,7 +3,14 @@ import Law.Common
 /-!
 # Decreto-Lei n.º 349-C/83 (REBAP) — batch 035
 
-Articles formalized (context `decreto`): 160 (cutting and bending of prestressing tendons), 176 (maintenance and
+## Validity
+DL 95/2019 art. 18 n.º 2 b) revoked the REBAP «no que diz respeito à aplicação a estruturas de betão
+para edifícios», from 2019-11-15 (120 days after the publication of 2019-07-18, art. 21). For
+buildings this module formalizes the text before the revocation; for other structures the REBAP is
+not revoked.
+
+## Articles formalized
+Context `decreto`: 160 (cutting and bending of prestressing tendons), 176 (maintenance and
 recommended inspection periodicity). Nothing triaged.
 
 ## Modelling choices and readings
@@ -24,6 +31,9 @@ recommended inspection periodicity). Nothing triaged.
 
 ## Findings
 None.
+
+## Left out
+Nothing: the parts that depend on judgment enter as inputs (see above).
 
 ## Theorems
 * `railway_within_road`: the railway-bridge range is contained in the road-bridge range.

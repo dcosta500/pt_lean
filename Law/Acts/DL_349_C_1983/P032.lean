@@ -3,6 +3,12 @@ import Law.Common
 /-!
 # DL 349-C/1983 (REBAP, reinforced and prestressed concrete), articles 53-78 (selection)
 
+## Validity
+DL 95/2019 art. 18 n.º 2 b) revoked the REBAP «no que diz respeito à aplicação a estruturas de betão
+para edifícios», from 2019-11-15 (120 days after the publication of 2019-07-18, art. 21). For
+buildings this module formalizes the text before the revocation; for other structures the REBAP is
+not revoked.
+
 ## Articles formalized
 * 53 (esforço transverso): V_Rd = V_cd + V_wd capped by τ₂ b_w d; the case factors of 53.2 a)-d) (near-support
   enhancement with its conditions, slab factor 0,6 (1,6 − d) ≥ 0,6, V_cd = 0 under significant tension, compression

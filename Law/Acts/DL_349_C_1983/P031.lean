@@ -3,6 +3,12 @@ import Law.Common
 /-!
 # DL 349-C/1983 — REBAP (reinforced and prestressed concrete), batch 031
 
+## Validity
+DL 95/2019 art. 18 n.º 2 b) revoked the REBAP «no que diz respeito à aplicação a estruturas de betão
+para edifícios», from 2019-11-15 (120 days after the publication of 2019-07-18, art. 21). For
+buildings this module formalizes the text before the revocation; for other structures the REBAP is
+not revoked.
+
 ## Articles formalized ([decreto])
 1 (scope: excluded structures, light / very dense concrete, LNEC homologation),
 13 (B15 only for minor structures, prestressed ≥ B30), 14 (300 kg/m³ cement floor, design as B15),
