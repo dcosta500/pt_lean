@@ -1051,10 +1051,21 @@ theorem late_knowledge_no_challenge (C : Cal) (k r filed : Date) (h1 : addYears 
 
 /-! ## 89 — operational rules of the centralised system -/
 
-/-- Source: DL 486/1999 [anexo] art. 89 n.º 2 (vigor 2022-01-01). Was the CMVM told in time of new or changed operational rules? The rules, with a
-short explanatory analysis, are sent at least 15 working days before the intended date of entry into force. -/
+/-- Was the CMVM told in time of new or changed operational rules? The rules, with a short
+explanatory analysis, are sent at least 15 working days before the intended date of entry into
+force, counted back from it: 15 from the day of sending, which counts, to its eve («com
+antecedência mínima de 15 dias úteis face à pretendida data de entrada em vigor»).
+
+Source: DL 486/1999 [anexo] art. 89 n.º 2 (vigor 2022-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def rulesNoticeOk (C : Cal) (withAnalysis : Bool) (sent entryIntoForce : Date) : Bool :=
-  withAnalysis && decide (Law.Prazos.addC C.biz sent.toDays 15 ≤ entryIntoForce.toDays)
+  withAnalysis && decide (Law.Prazos.addC C.biz (sent.toDays - 1) 15 < entryIntoForce.toDays)
+
+/-- For entry into force on Friday 20 March 2026, Sunday the 1st is too late and Friday 27 February
+is in time. -/
+example :
+    rulesNoticeOk Law.Prazos.pt true ⟨2026, 3, 1⟩ ⟨2026, 3, 20⟩ = false ∧
+    rulesNoticeOk Law.Prazos.pt true ⟨2026, 2, 27⟩ ⟨2026, 3, 20⟩ = true := by decide +kernel
 
 /-- Source: DL 486/1999 [anexo] art. 89 n.º 3 (vigor 2022-01-01). The managing entity discloses the rules with their date of entry into force. -/
 def rulesDisclosureOk (disclosed statesEntryIntoForce : Bool) : Bool := disclosed && statesEntryIntoForce

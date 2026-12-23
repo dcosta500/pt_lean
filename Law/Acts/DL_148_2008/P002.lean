@@ -23,8 +23,8 @@ content, 20/10-year use).
 * Dates: a period of `n` days counted from a trigger ends on the day `trigger + n` (the trigger day is not counted, as
   in art. 279 b) of the Código Civil); a period "has elapsed" when today is strictly after that last day. A document valid
   "no máximo n dias a contar da emissão" is valid up to and including the last day.
-* "Dias úteis" (art. 50 n.º 1 b)): Monday to Friday that are not in a caller-supplied holiday set; the notice is counted as
-  the number of working days in `(notification, application]`.
+* "Dias úteis" (art. 50 n.º 1 b)): Monday to Friday that are not in a caller-supplied holiday set;
+  the notice is counted back, as the number of working days in `[notification, application)`.
 * Facts left to judgment ("motivos para supor", "risco para a saúde", "reputada suficiente", "sofrimento inaceitável",
   "casos excepcionais, devidamente justificados") are Bool inputs.
 * Art. 41-A n.º 7: the certificate is of the kind "conformidade com a monografia" when the inspection was requested by the
@@ -90,9 +90,10 @@ def withinDays (issue today : Date) (n : Nat) : Bool := decide (issue ≤ today)
 /-- Working day: Monday to Friday and not a holiday. -/
 def isWorkingDay (holiday : Date → Bool) (d : Date) : Bool := decide (d.weekday < 5) && !holiday d
 
-/-- Number of working days in `(a, b]`. -/
+/-- Number of working days in `[a, b)`. -/
 def workingDaysBetween (holiday : Date → Bool) (a b : Date) : Nat :=
-  ((List.range (b.toDays - a.toDays)).filter (fun i => isWorkingDay holiday (Date.ofDays (a.toDays + i + 1)))).length
+  ((List.range (b.toDays - a.toDays)).filter
+    (fun i => isWorkingDay holiday (Date.ofDays (a.toDays + i)))).length
 
 /-- The later of two dates. -/
 def dmax (a b : Date) : Date := if a ≤ b then b else a
@@ -334,15 +335,28 @@ theorem no_tacit_renewal_before_expiry (v : Bool) (r e : Date) (p : Bool) (t : D
 
 /-! ## Art. 50: conditions for parallel import -/
 
-/-- Source: DL 148/2008 [decreto] art. 50 n.º 1 a), b), c) (vigor 1900-01-01). Conditions: a valid AIM in the member state of origin; prior
-notification by registered letter with return receipt at least 15 working days before the application to the AIM holder in
-the state of origin and 5 working days before to the AIM holder in Portugal; marketing in accordance with this decree-law. -/
+/-- Conditions: a valid AIM in the member state of origin; prior notification by registered letter
+with return receipt at least 15 working days before the application to the AIM holder in the state
+of origin and 5 working days before to the AIM holder in Portugal, counted back («sobre a data da
+apresentação do requerimento»); marketing in accordance with this decree-law.
+
+Source: DL 148/2008 [decreto] art. 50 n.º 1 a), b), c) (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 b) (vigor 1900-01-01), counted back. -/
 def parallelImportConditionsMet (holiday : Date → Bool) (validAIMInOrigin : Bool)
     (notifiedOrigin notifiedPortugal application : Date) (byRegisteredLetter marketedLawfully : Bool) : Bool :=
   validAIMInOrigin && byRegisteredLetter
     && decide (15 ≤ workingDaysBetween holiday notifiedOrigin application)
     && decide (5 ≤ workingDaysBetween holiday notifiedPortugal application)
     && marketedLawfully
+
+/-- For an application on Friday 20 March 2026 (no holidays), the last days are Friday 27 February
+and Friday 13 March; the Sundays after them are too late. -/
+example :
+    let conditions := fun origin portugal =>
+      parallelImportConditionsMet (fun _ => false) true origin portugal ⟨2026, 3, 20⟩ true true
+    conditions ⟨2026, 2, 27⟩ ⟨2026, 3, 13⟩ = true ∧
+    conditions ⟨2026, 3, 1⟩ ⟨2026, 3, 13⟩ = false ∧
+    conditions ⟨2026, 2, 27⟩ ⟨2026, 3, 15⟩ = false := by decide +kernel
 
 /-- Source: DL 148/2008 [decreto] art. 50 n.º 3 (vigor 1900-01-01). The notified AIM holders may, within 15 days, ask the director-general to
 refuse the authorisation; `notified` is the date of the notification they received. -/

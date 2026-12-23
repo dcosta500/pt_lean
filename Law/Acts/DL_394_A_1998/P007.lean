@@ -31,8 +31,9 @@ import Law.Prazos.Counting
 * Dates are `Law.Date`; day periods are compared through `Date.toDays`; months and years use the Civil Code month
   arithmetic `Law.Prazos.addMonths` (corresponding day, or last day of the month). Periods "before" a date are
   checked forward (`addMonths request 18 ≤ end`), so no date subtraction is needed. Working days use
-  `Law.Prazos.addC` over a caller-supplied calendar `Cal` (weekends and holidays excluded). Plain "dias" are read as
-  calendar days.
+  `Law.Prazos.addC` over a caller-supplied calendar `Cal` (weekends and holidays excluded); a
+  notice in working days ([anexo2] 9 n.º 2) counts back from the act, and the day of the notice
+  counts. Plain "dias" are read as calendar days.
 * Money in cents (`Cents`); percentages as `Rate` (milli-percent) or as exact cross-multiplication.
 * Judgments ("segundo a sua gravidade", "fundado receio", "urgência", "anormalmente depreciados") are `Bool` inputs.
 * Base XXVII n.º 2 is read as replacing n.º 1 once the concession is prorogued (`resgateAllowed`); the cumulative
@@ -41,6 +42,9 @@ import Law.Prazos.Counting
   (`indemnityCeiling` is an `Int`); the statute does not say what then happens.
 * anexo2 art. 1 does not give the holdings before the increase; `art1_art2_consistent_iff` proves the post-transfer
   split of art. 2 holds exactly when they were AMP 160 000, CP 30 000, ML 10 000 shares (of 200 000).
+
+## Findings
+None.
 
 ## Notes (not findings)
 * [anexo3] art. 12 in the DB still reads «fiscal único» with a four-year mandate, while art. 24 (vigor 2008-10-02)
@@ -390,9 +394,18 @@ theorem art5_threshold_gap :
 
 /-! ## [anexo2] art. 9 — shareholders' information -/
 
-/-- Source: DL 394-A/1998 [anexo2] art. 9 n.º 2 (vigor 1900-01-01). Written reasoned request at least 8 working days
-in advance; refusal only for manifest lack of reasons or founded fear of harm. -/
-def infoRequestTimely (C : Cal) (request exercise : Date) : Bool := decide (addC C.biz (dn request) 8 ≤ dn exercise)
+/-- The written reasoned request comes at least 8 working days before the exercise of the right,
+counted back from it: «com a antecedência de oito dias úteis».
+
+Source: DL 394-A/1998 [anexo2] art. 9 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
+def infoRequestTimely (C : Cal) (request exercise : Date) : Bool :=
+  decide (addC C.biz (dn request - 1) 8 < dn exercise)
+
+/-- For Wednesday 25 March 2026, a request on Sunday the 15th is too late and one on Friday the
+13th is in time. -/
+example : infoRequestTimely pt ⟨2026, 3, 15⟩ ⟨2026, 3, 25⟩ = false ∧
+    infoRequestTimely pt ⟨2026, 3, 13⟩ ⟨2026, 3, 25⟩ = true := by decide +kernel
 
 def refusalLawful (manifestLackOfReasons foundedFearOfHarm : Bool) : Bool := manifestLackOfReasons || foundedFearOfHarm
 

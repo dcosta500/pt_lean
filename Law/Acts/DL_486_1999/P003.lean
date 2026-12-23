@@ -1063,16 +1063,29 @@ def regrasConformes (p : Plataforma) (r : Regras209) : Bool :=
   r.transparentes && r.naoDiscriminatorias && r.criteriosObjetivos && r.materiasAaF &&
   (p == .negociacaoOrganizado || r.execucaoNaoDiscricionaria)
 
-/-- Source: DL 486/1999 [anexo] art. 209 n.ºs 3 e 6 (vigor 2026-09-01). Rules or changes may take effect on day `vigor` if sent to the CMVM, with a short explanation, at least
-15 working days before, and disclosed with the date of effect. -/
-def entradaEmVigorRegular (C : Cal) (comunicacao vigor : Nat) (analiseExplicativa divulgadasComData : Bool) : Prop :=
-  addC C.biz comunicacao 15 ≤ vigor ∧ analiseExplicativa = true ∧ divulgadasComData = true
+/-- Rules or changes may take effect on day `vigor` if sent to the CMVM, with a short explanation,
+at least 15 working days before, and disclosed with the date of effect. The 15 days count back from
+`vigor`: they run from the day of sending, which counts, to its eve («com antecedência mínima de 15
+dias úteis face à data de entrada em vigor pretendida»).
+
+Source: DL 486/1999 [anexo] art. 209 n.ºs 3 e 6 (vigor 2026-09-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
+def entradaEmVigorRegular (C : Cal) (comunicacao vigor : Nat)
+    (analiseExplicativa divulgadasComData : Bool) : Prop :=
+  addC C.biz (comunicacao - 1) 15 < vigor ∧ analiseExplicativa = true ∧ divulgadasComData = true
+
+/-- For effect on Friday 20 March 2026, Sunday the 1st is too late and Friday 27 February is in
+time. -/
+example :
+    ¬ entradaEmVigorRegular pt (toDays ⟨2026, 3, 1⟩) (toDays ⟨2026, 3, 20⟩) true true ∧
+    entradaEmVigorRegular pt (toDays ⟨2026, 2, 27⟩) (toDays ⟨2026, 3, 20⟩) true true := by
+  unfold entradaEmVigorRegular; decide +kernel
 
 /-- The 15 working days take at least 19 calendar days, for every calendar of holidays. -/
 theorem regras_dezanove_dias (C : Cal) (c v : Nat) (a b : Bool) (h : entradaEmVigorRegular C c v a b) :
     c + 19 ≤ v := by
-  have h1 := (bizW_bounds c 15 (by omega)).1
-  have h2 := addC_sub C.biz bizW (biz_sub_bizW C) c 15
+  have h1 := (bizW_bounds (c - 1) 15 (by omega)).1
+  have h2 := addC_sub C.biz bizW (biz_sub_bizW C) (c - 1) 15
   unfold entradaEmVigorRegular at h
   omega
 
