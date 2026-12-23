@@ -4,6 +4,20 @@ import Law.Prazos.Counting
 /-!
 # RGCO (DL 433/82): age, suspension and interruption of prescription, witnesses, challenge and appeal, revision, costs
 
+## Validity
+Art. 93 n.ºs 2 to 4 still stand in the consolidated text, with no note, but a later act rules the
+same case: the Regulamento das Custas Processuais (DL 34/2008, annex III), for cases begun from
+2009-04-20 (DL 34/2008 arts. 26 and 27, as amended by Lei 64-A/2008 art. 156).
+* RGCO 93 n.º 2: "Está também isenta de taxa de justiça a impugnação judicial de qualquer decisão
+  das autoridades administrativas." RCP 8 n.º 7: "É devida taxa de justiça pela impugnação das
+  decisões de autoridades administrativas, no âmbito de processos contra-ordenacionais, quando a
+  coima não tenha sido previamente liquidada, no montante de 1 UC".
+* RGCO 93 n.º 4: between 0,75 € and 374,10 €. RCP 8 n.º 9: "Nos restantes casos, a taxa de justiça é
+  paga a final, sendo fixada pelo juiz […] dentro dos limites fixados pela tabela iii."
+
+`devidaTaxa` and `taxaConforme` give the letter of the RGCO only; the fee of the later act is in
+`Law/Acts/DL_34_2008/P013.lean` (`impugnacaoFee`).
+
 ## Articles formalized
 * 10: criminal-style non-imputability of minors under 16 (`inimputavel`).
 * 27-A: suspension of the prescription of the procedure (`Pendencia`, `diasSusp`, `suspensaoEfectiva`);
@@ -25,24 +39,42 @@ import Law.Prazos.Counting
 * Days are `Date.toDays` numbers; the counting regimes are those of `Law.Prazos.Counting`. Deadlines whose
   counting the article does not fix are parametric in a calendar `C` (and in `cont`, whether the period runs
   in judicial holidays); art. 59 n.º 3 is counted as RGCO art. 60 says (suspended on Saturdays, Sundays and
-  holidays, end moved to the next open day), art. 62, 74 and 95 as CPC art. 138 (`cpcEnd`).
+  holidays, end moved to the next open day), arts. 62 and 74 as CPC art. 138 (`cpcEnd`).
+* Art. 95 n.º 1 (costs) is also counted as art. 60 says, because that article speaks of "a
+  impugnação da decisão da autoridade administrativa" without distinguishing. In the other reading
+  art. 60 covers only the decision that applies the coima, and the 10 days would run as in CPC art.
+  138.
 * A period in years or months is *elapsed* only after the day corresponding to its start (CC art. 279 c):
   `prescrita` and the five years of art. 80 n.º 2 b) use a strict `<`. Non-imputability by age ends *on* the
   16th birthday ("menores de 16 anos").
-* Art. 27-A n.º 2: "a suspensão não pode ultrapassar seis meses" in the cases b) and c) is read in two ways:
-  each pendency separately (`suspensaoEfectiva`, reading E) or all b) and c) pendencies together,
-  counted from the first of them (`suspensaoConjunta`, reading J). `leituras_27A_diferem` gives the case.
-* Art. 30-A n.º 2: the suspension periods are given in days (art. 30 is outside this batch); those after the
-  last interruption extend the normal period, all of them extend the absolute limit.
-* Art. 73 n.º 1 a) is transcribed as the DRE prints it: 49,40 €. (Art. 52 n.º 2 prints 49,88 €, and
-  art. 73 n.º 1 c) 249,40 €.) The figure is not checked against the original publication.
+* Art. 27-A n.º 1 suspends "durante o tempo em que o procedimento" is pending: a day on which two
+  pendencies overlap counts once.
+* Art. 27-A n.º 2: "a suspensão não pode ultrapassar seis meses" in the cases b) and c) is read in
+  two ways: each pendency separately (`suspensaoEfectiva`, reading E) or all b) and c) pendencies
+  together, up to the days of six months from the first of them (`suspensaoConjunta`, reading J).
+  `leituras_27A_diferem` gives the case.
+* Art. 30-A n.º 1: only a period still running can be interrupted, so an execution counts if it was
+  made up to the day of the question and before the period ended.
+* Art. 30-A n.º 2: the suspension periods are given in days (art. 30 is outside this batch), with
+  the start or the execution they follow (`Marco`).
+* Art. 73 n.º 2: n.º 1 speaks "da sentença ou do despacho judicial" and n.º 2 only of "o recurso da
+  sentença". `admiteRecurso` follows the letter: n.º 2 opens no appeal from a despacho. In the other
+  reading "sentença" stands for both decisions.
 * Judgments the text leaves open ("manifestamente necessário", "não colidindo com os direitos ou
   interesses das pessoas", fixing the taxa "em razão da situação económica") are `Bool` inputs.
 * Art. 58 n.º 3 a): "no prazo máximo de 10 dias" is the length of the period ordered in the decision.
 
 ## Findings
-None: see the readings above. `limite_30A` and `execucao_adia_so_ate_ao_limite` show the interplay of the
-two paragraphs of art. 30-A, which is coherent.
+* **Art. 73 n.º 1 a), 49,40 €.** The text in force opens the appeal for a coima "superior a (euro)
+  49,40" (DL 323/2001, art. 9), and c) says "(euro) 249,40". The previous text (republication by DL
+  244/95) had the same amount in both: "superior a 50000$00", which is 249,40 €. By the letter, a
+  coima from 49,41 € to 249,40 € now admits an appeal, and before the conversion it did not
+  (`conversao_baixou_limiar`). DL 323/2001 only converts amounts from escudos to euros, so the
+  origin seems to be a slip in the conversion. Both texts were checked on the official page of the
+  Diário da República.
+
+`limite_30A` and `execucao_adia_so_ate_ao_limite` show the interplay of the two paragraphs of art.
+30-A, which is coherent.
 
 ## Left out
 Arts. 54 (who starts and who investigates: organisational) — in the triage file.
@@ -101,17 +133,33 @@ by one pendency; in the cases b) and c) at most six months. -/
 def diasSusp (p : Pendencia) : Nat :=
   if p.limitada then min p.dias p.seisMeses else p.dias
 
-/-- Source: DL 433/1982 [corpo] art. 27-A n.º 1, n.º 2 (vigor 2001-12-29). Reading E: the six-month limit
-applies to each pendency b) or c) separately; the total suspension is the sum. -/
-def suspensaoEfectiva (ps : List Pendencia) : Nat := (ps.map diasSusp).foldl (· + ·) 0
+/-- The day is in one of the periods (start, end), the end day not included. -/
+def coberto (periodos : List (Nat × Nat)) (dia : Nat) : Bool :=
+  periodos.any (fun p => decide (p.1 ≤ dia ∧ dia < p.2))
 
-/-- Source: DL 433/1982 [corpo] art. 27-A n.º 1, n.º 2 (vigor 2001-12-29). Reading J: all pendencies b) and
-c) together are limited to the six months after the start of the first of them. -/
+/-- The days in at least one of the periods, in order and each only once. -/
+def diasCobertos : List (Nat × Nat) → List Nat
+  | [] => []
+  | p :: ps =>
+    let primeiro := ps.foldl (fun m q => min m q.1) p.1
+    let ultimo := ps.foldl (fun m q => max m q.2) p.2
+    (List.range' primeiro (ultimo - primeiro)).filter (coberto (p :: ps))
+
+/-- Source: DL 433/1982 [corpo] art. 27-A n.º 1, n.º 2 (vigor 2001-12-29). Reading E: the six-month limit
+applies to each pendency b) or c) separately. Counts the days suspended by at least one pendency. -/
+def suspensaoEfectiva (ps : List Pendencia) : Nat :=
+  (diasCobertos (ps.map fun p => (p.inicio.toDays, p.inicio.toDays + diasSusp p))).length
+
+/-- Source: DL 433/1982 [corpo] art. 27-A n.º 1, n.º 2 (vigor 2001-12-29). Reading J: the pendencies
+b) and c) together suspend at most as many days as the six months after the start of the first of
+them; the days of a) are added when they are not already counted. `ps` is in order of start. -/
 def suspensaoConjunta (ps : List Pendencia) : Nat :=
-  let ilim := ps.filter (fun p => !p.limitada)
-  let lim := ps.filter Pendencia.limitada
-  let teto := match lim with | [] => 0 | p :: _ => p.seisMeses
-  (ilim.map Pendencia.dias).foldl (· + ·) 0 + min ((lim.map Pendencia.dias).foldl (· + ·) 0) teto
+  let periodo := fun p : Pendencia => (p.inicio.toDays, p.inicio.toDays + p.dias)
+  let semLimite := (ps.filter (fun p => !p.limitada)).map periodo
+  let limitadas := ps.filter Pendencia.limitada
+  let teto := match limitadas with | [] => 0 | p :: _ => p.seisMeses
+  let contados := (diasCobertos (limitadas.map periodo)).take teto
+  (diasCobertos semLimite).length + (contados.filter (fun d => !coberto semLimite d)).length
 
 /-- Source: DL 433/1982 [corpo] art. 27-A n.º 1 (vigor 2001-12-29). The prescription date moves by the days
 suspended. -/
@@ -127,13 +175,32 @@ theorem diasSusp_limitada (p : Pendencia) (h : p.limitada = true) : diasSusp p �
 theorem leituras_27A_diferem :
     let ps := [Pendencia.remessaMP ⟨2020, 1, 1⟩ ⟨2021, 1, 1⟩, Pendencia.recurso ⟨2021, 1, 1⟩ ⟨2022, 1, 1⟩]
     suspensaoEfectiva ps = 363 ∧ suspensaoConjunta ps = 182 := by
-  decide
+  decide +kernel
+
+/-- Lack of authorisation from January to June 2020 and, within it, a sending to the Ministério
+Público from March to April: 182 days suspended, in both readings, and not 243. -/
+theorem sobreposicao_conta_uma_vez :
+    let ps := [Pendencia.autorizacao ⟨2020, 1, 1⟩ ⟨2020, 7, 1⟩,
+      Pendencia.remessaMP ⟨2020, 3, 1⟩ ⟨2020, 5, 1⟩]
+    suspensaoEfectiva ps = 182 ∧ suspensaoConjunta ps = 182 := by
+  decide +kernel
+
+theorem diasCobertos_um (a n : Nat) : diasCobertos [(a, a + n)] = List.range' a n := by
+  simp only [diasCobertos, List.foldl_nil, Nat.add_sub_cancel_left]
+  refine List.filter_eq_self.mpr fun d hd => ?_
+  have := List.mem_range'_1.mp hd
+  simp [coberto, this.1, this.2]
 
 /-- A single pendency gives the same days in the two readings. -/
 theorem leituras_27A_coincidem_uma (p : Pendencia) :
     suspensaoEfectiva [p] = suspensaoConjunta [p] := by
-  cases p <;> simp [suspensaoEfectiva, suspensaoConjunta, diasSusp, Pendencia.limitada, Pendencia.dias,
-    Pendencia.seisMeses, Pendencia.inicio, Pendencia.fim, List.filter]
+  have vazio : diasCobertos [] = [] := rfl
+  have livre : ∀ d, coberto [] d = false := fun _ => rfl
+  have todos : ∀ ds : List Nat, ds.filter (fun _ => true) = ds :=
+    fun _ => List.filter_eq_self.mpr fun _ _ => rfl
+  cases p <;>
+    simp [suspensaoEfectiva, suspensaoConjunta, diasSusp, Pendencia.limitada, diasCobertos_um,
+      vazio, livre, todos, Nat.min_comm]
 
 /-! ## Art. 30-A -/
 
@@ -143,30 +210,69 @@ suspension. -/
 def limiteAbsolutoCoima (anos : Nat) (inicio : Date) (suspTotal : Nat) : Date :=
   (addMonths inicio (18 * anos)).addDays suspTotal
 
-/-- Source: DL 433/1982 [corpo] art. 30-A n.º 1 (vigor 1990-01-15). End of the normal period: it starts again
-at the last execution (interruption), and the suspension after it is added. -/
-def fimPrazoNormalCoima (anos : Nat) (inicio : Date) (ultimaExecucao : Option Date)
-    (suspDesdeMarco : Nat) : Date :=
-  (addMonths (ultimaExecucao.getD inicio) (12 * anos)).addDays suspDesdeMarco
+/-- The start of the period or an execution. -/
+structure Marco where
+  dia : Date
+  /-- Days of suspension (art. 30) after this day, until the next one of the list, while the period
+  ran. -/
+  suspensos : Nat
+
+/-- End of a normal period that starts at `m`. -/
+def fimDesde (anos : Nat) (m : Marco) : Date := (addMonths m.dia (12 * anos)).addDays m.suspensos
+
+/-- Source: DL 433/1982 [corpo] art. 30-A n.º 1 (vigor 1990-01-15). End of the normal period on
+`hoje`: it starts again at each execution made up to `hoje` and before the period ended. `execucoes`
+is in order of date. -/
+def fimPrazoNormalCoima (anos : Nat) (inicio : Marco) (execucoes : List Marco)
+    (hoje : Date) : Date :=
+  execucoes.foldl
+    (fun termo e => if e.dia ≤ hoje ∧ e.dia ≤ termo then fimDesde anos e else termo)
+    (fimDesde anos inicio)
+
+/-- Days of suspension after the start and after the executions made up to `hoje`. -/
+def suspensaoTotal (inicio : Marco) (execucoes : List Marco) (hoje : Date) : Nat :=
+  execucoes.foldl (fun s e => if e.dia ≤ hoje then s + e.suspensos else s) inicio.suspensos
 
 /-- Source: DL 433/1982 [corpo] art. 30-A n.º 1, n.º 2 (vigor 1990-01-15). The coima has prescribed on `hoje`
 when the normal period (restarted by execution) or the absolute limit has elapsed. -/
-def coimaPrescrita (anos : Nat) (inicio : Date) (ultimaExecucao : Option Date)
-    (suspDesdeMarco suspTotal : Nat) (hoje : Date) : Bool :=
-  decide (fimPrazoNormalCoima anos inicio ultimaExecucao suspDesdeMarco < hoje) ||
-  decide (limiteAbsolutoCoima anos inicio suspTotal < hoje)
+def coimaPrescrita (anos : Nat) (inicio : Marco) (execucoes : List Marco) (hoje : Date) : Bool :=
+  decide (fimPrazoNormalCoima anos inicio execucoes hoje < hoje) ||
+  decide (limiteAbsolutoCoima anos inicio.dia (suspensaoTotal inicio execucoes hoje) < hoje)
 
 /-- Whatever the executions, a coima prescribes once the limit has elapsed. -/
-theorem limite_30A (anos : Nat) (inicio : Date) (ex : Option Date) (s s' : Nat) (hoje : Date)
-    (h : limiteAbsolutoCoima anos inicio s' < hoje) : coimaPrescrita anos inicio ex s s' hoje = true := by
+theorem limite_30A (anos : Nat) (inicio : Marco) (es : List Marco) (hoje : Date)
+    (h : limiteAbsolutoCoima anos inicio.dia (suspensaoTotal inicio es hoje) < hoje) :
+    coimaPrescrita anos inicio es hoje = true := by
   simp [coimaPrescrita, h]
+
+/-- An execution after the end of the period does not bring back a prescribed coima. -/
+theorem execucao_tardia_nao_interrompe (anos : Nat) (inicio e : Marco) (hoje : Date)
+    (h : fimDesde anos inicio < e.dia) (h' : e.dia ≤ hoje) :
+    coimaPrescrita anos inicio [e] hoje = true := by
+  have h1 : ¬ e.dia ≤ fimDesde anos inicio := Nat.not_le.mpr h
+  have h2 : fimDesde anos inicio < hoje := Nat.lt_of_lt_of_le h h'
+  simp [coimaPrescrita, fimPrazoNormalCoima, h1, h2]
+
+/-- An execution still to come changes nothing today. -/
+theorem execucao_futura_nao_conta (anos : Nat) (inicio e : Marco) (hoje : Date) (h : hoje < e.dia) :
+    coimaPrescrita anos inicio [e] hoje = coimaPrescrita anos inicio [] hoje := by
+  have h1 : ¬ e.dia ≤ hoje := Nat.not_le.mpr h
+  simp [coimaPrescrita, fimPrazoNormalCoima, suspensaoTotal, h1]
 
 /-- Execution postpones the normal end, but not the limit: one year from 2020-01-01, executed on
 2020-12-01: not prescribed on 2021-06-01 (without the execution it would be), prescribed on 2021-07-02. -/
 theorem execucao_adia_so_ate_ao_limite :
-    coimaPrescrita 1 ⟨2020, 1, 1⟩ none 0 0 ⟨2021, 6, 1⟩ = true ∧
-    coimaPrescrita 1 ⟨2020, 1, 1⟩ (some ⟨2020, 12, 1⟩) 0 0 ⟨2021, 6, 1⟩ = false ∧
-    coimaPrescrita 1 ⟨2020, 1, 1⟩ (some ⟨2020, 12, 1⟩) 0 0 ⟨2021, 7, 2⟩ = true := by
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ [] ⟨2021, 6, 1⟩ = true ∧
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ [⟨⟨2020, 12, 1⟩, 0⟩] ⟨2021, 6, 1⟩ = false ∧
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ [⟨⟨2020, 12, 1⟩, 0⟩] ⟨2021, 7, 2⟩ = true := by
+  decide
+
+/-- With an execution in time (2020-12-01) and another still to come (2021-12-15), the first one
+counts. -/
+theorem execucoes_varias :
+    let es : List Marco := [⟨⟨2020, 12, 1⟩, 0⟩, ⟨⟨2021, 12, 15⟩, 0⟩]
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ es ⟨2021, 6, 1⟩ = false ∧
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ es ⟨2021, 12, 15⟩ = true := by
   decide
 
 /-! ## Art. 52 -/
@@ -314,52 +420,84 @@ theorem retiradas_audiencia (a m : Bool) :
 /-- One infraction or one arguido of a judicial decision under art. 64. -/
 structure Item73 where
   /-- coima applied by the judge to the arguido (0 if none). -/
-  coimaAplicada : Cents
-  temSancaoAcessoria : Bool
-  absolvidoOuArquivado : Bool
+  coimaAplicada : Cents := 0
+  temSancaoAcessoria : Bool := false
+  absolvidoOuArquivado : Bool := false
   /-- coima applied by the administrative authority. -/
-  coimaAdministrativa : Cents
-  coimaReclamadaPeloMP : Bool
-  impugnacaoRejeitada : Bool
-  decidiuPorDespachoApesarDeOposicao : Bool
+  coimaAdministrativa : Cents := 0
+  /-- coima claimed by the Ministério Público (0 if none). -/
+  coimaReclamadaPeloMP : Cents := 0
+  impugnacaoRejeitada : Bool := false
+  /-- the judge decided by despacho, and not by sentence. -/
+  porDespacho : Bool := false
+  recorrenteOposSeAoDespacho : Bool := false
   /-- n.º 2: the arguido or the Ministério Público asked for the recurso to be accepted. -/
-  requerimentoN2 : Bool
+  requerimentoN2 : Bool := false
   /-- n.º 2: the Relação finds acceptance "manifestamente necessário" to improve the application of the law
   or the uniformity of case law. -/
-  relacaoAceita : Bool
+  relacaoAceita : Bool := false
 
-/-- Source: DL 433/1982 [corpo] art. 73 n.º 1 a) (vigor 2002-01-01): coima applied above 49,40 € (4940 cents). -/
+/-- Source: DL 433/1982 [corpo] art. 73 n.º 1 a) (vigor 2002-01-01): coima applied above 49,40 €
+(4940 cents), as printed; see the finding in the header. -/
 def alineaA (i : Item73) : Bool := decide (4940 < i.coimaAplicada)
 
-/-- Source: DL 433/1982 [corpo] art. 73 n.º 1 c) (vigor 2002-01-01): acquittal or archiving where the authority's
-coima was above 249,40 € (24940 cents) or the Ministério Público had claimed it. -/
+/-- Source: DL 433/1982 [corpo] art. 73 n.º 1 c) (vigor 2002-01-01): acquittal or archiving where
+the authority's coima was above 249,40 € (24940 cents) or "tal coima", one above the same amount,
+was claimed by the Ministério Público. -/
 def alineaC (i : Item73) : Bool :=
-  i.absolvidoOuArquivado && (decide (24940 < i.coimaAdministrativa) || i.coimaReclamadaPeloMP)
+  i.absolvidoOuArquivado &&
+    (decide (24940 < i.coimaAdministrativa) || decide (24940 < i.coimaReclamadaPeloMP))
 
-/-- Source: DL 433/1982 [corpo] art. 73 n.º 1 a)-e), n.º 2 (vigor 2002-01-01). A recurso to the Relação lies
-for this item: a) coima above 49,40 €; b) accessory sanctions; c) acquittal/archiving as above; d) challenge
-rejected; e) decided by despacho against the recorrente's opposition; or by n.º 2 when requested and
-accepted. -/
+/-- Source: DL 433/1982 [corpo] art. 73 n.º 1 a)-e), n.º 2 (vigor 2002-01-01). A recurso to the
+Relação lies for this item: a) coima above 49,40 €; b) accessory sanctions; c) acquittal/archiving
+as above; d) challenge rejected; e) decided by despacho against the recorrente's opposition; or,
+from a sentence, by n.º 2 when requested and accepted. -/
 def admiteRecurso (i : Item73) : Bool :=
   alineaA i || i.temSancaoAcessoria || alineaC i || i.impugnacaoRejeitada ||
-  i.decidiuPorDespachoApesarDeOposicao || (i.requerimentoN2 && i.relacaoAceita)
+  (i.porDespacho && i.recorrenteOposSeAoDespacho) ||
+  (!i.porDespacho && i.requerimentoN2 && i.relacaoAceita)
 
 /-- Source: DL 433/1982 [corpo] art. 73 n.º 3 (vigor 2002-01-01). With several infractions or arguidos, the
 recurso goes up only for those items that meet the conditions. -/
 def itensAdmitidos (xs : List Item73) : List Item73 := xs.filter admiteRecurso
 
 
-def itemBase : Item73 :=
-  ⟨0, false, false, 0, false, false, false, false, false⟩
+/-- Cents for an amount in escudos, at 200,482 escudos per euro, rounded to the nearest cent. -/
+def centimosDeEscudos (escudos : Nat) : Nat := (escudos * 100000 + 100241) / 200482
 
-/-- The threshold is not symmetric: a coima of 100 € applied by the judge opens the recurso, but the same
-coima applied by the authority and then dropped by the court (acquittal) does not, unless above 249,40 € or
-claimed by the Ministério Público. -/
+/-- Art. 73 n.º 1 a) before DL 323/2001, as republished by DL 244/95: "superior a 50000$00". -/
+def alineaAAntesDoEuro (i : Item73) : Bool :=
+  decide ((centimosDeEscudos 50000 : Int) < i.coimaAplicada)
+
+/-- 50 000$ are the 249,40 € of c), and 10 000$ the 49,88 € of art. 52 n.º 2; neither is 49,40 €. -/
+theorem conversao_dos_limiares :
+    centimosDeEscudos 50000 = 24940 ∧ centimosDeEscudos 10000 = 4988 := by
+  decide
+
+/-- **Finding.** A coima above 49,40 € and up to 249,40 € admits an appeal under a) as printed since
+the conversion to euros, and did not under the text it converts. -/
+theorem conversao_baixou_limiar (i : Item73) (h : 4940 < i.coimaAplicada)
+    (h' : i.coimaAplicada ≤ 24940) : alineaA i = true ∧ alineaAAntesDoEuro i = false := by
+  have h1 : (centimosDeEscudos 50000 : Int) = 24940 := by decide
+  simp only [alineaA, alineaAAntesDoEuro, h1, decide_eq_true_eq, decide_eq_false_iff_not]
+  exact ⟨h, Int.not_lt.mpr h'⟩
+
+/-- By the letter in force, a coima of 100 € applied by the judge opens the recurso, but one applied
+by the authority or claimed by the Ministério Público and then dropped (acquittal) opens it only
+above 249,40 €. The difference comes from the conversion to euros: before it, a) and c) had the same
+amount. -/
 theorem assimetria_condenacao_absolvicao :
-    admiteRecurso { itemBase with coimaAplicada := 10000 } = true ∧
-    admiteRecurso { itemBase with absolvidoOuArquivado := true, coimaAdministrativa := 10000 } = false ∧
-    admiteRecurso { itemBase with absolvidoOuArquivado := true, coimaAdministrativa := 10000,
-                                  coimaReclamadaPeloMP := true } = true := by
+    admiteRecurso { coimaAplicada := 10000 } = true ∧
+    admiteRecurso { absolvidoOuArquivado := true, coimaAdministrativa := 10000 } = false ∧
+    admiteRecurso { absolvidoOuArquivado := true, coimaReclamadaPeloMP := 10000 } = false ∧
+    admiteRecurso { absolvidoOuArquivado := true, coimaReclamadaPeloMP := 24941 } = true := by
+  decide
+
+/-- The request of n.º 2 opens the appeal from a sentence, not from a despacho. -/
+theorem requerimento_so_da_sentenca :
+    admiteRecurso { requerimentoN2 := true, relacaoAceita := true } = true ∧
+    admiteRecurso { requerimentoN2 := true, relacaoAceita := true, porDespacho := true } =
+      false := by
   decide
 
 /-- The coima applied can only open the recurso by a) if it is above the limit: monotone in the coima. -/
@@ -502,22 +640,38 @@ inductive Ato where
 
 /-- Source: DL 433/1982 [corpo] art. 93 n.º 1, n.º 2, n.º 3 (vigor 2002-01-01). No taxa de justiça for the
 administrative process nor for the judicial challenge; every judicial decision unfavourable to the arguido
-gives rise to it (the text says nothing of favourable decisions: none). -/
+gives rise to it (the text says nothing of favourable decisions: none).
+
+Only the letter of the RGCO: since 2009 the challenge may cost 1 UC (RCP art. 8 n.º 7; see the
+header). -/
 def devidaTaxa : Ato → Bool
   | .decisaoJudicial true => true
   | _ => false
 
 /-- Source: DL 433/1982 [corpo] art. 93 n.º 4 (vigor 2002-01-01). The taxa is between 0,75 € (75 cents) and
 374,10 € (37410 cents), set according to the offender's economic situation and the complexity of the process
-(`criteriosRespeitados`). -/
+(`criteriosRespeitados`).
+
+Only the letter of the RGCO: since 2009 the limits are those of table III of the RCP (see the
+header). -/
 def taxaConforme (t : Cents) (criteriosRespeitados : Bool) : Bool :=
   decide (75 ≤ t ∧ t ≤ 37410) && criteriosRespeitados
 
 
 
-/-- Source: DL 433/1982 [corpo] art. 95 n.º 1 (vigor 1995-10-01). Last day to challenge the authority's
-decision on costs: 10 days from knowing it, counted as CPC art. 138. -/
-def prazoImpugnacaoCustas (C : Cal) (cont : Bool) (conhecimento : Nat) : Nat := cpcEnd C cont conhecimento 10
+/-- Source: DL 433/1982 [corpo] art. 95 n.º 1 and art. 60 (vigor 1995-10-01). Last day to challenge
+the authority's decision on costs: 10 days from knowing it, suspended on Saturdays, Sundays and
+holidays, with the end moved to the next open day. -/
+def prazoImpugnacaoCustas (C : Cal) (conhecimento : Nat) : Nat :=
+  roll C.opn (addC C.biz conhecimento 10)
+
+/-- Known on Monday 2026-03-02 and with no holiday, the 10 days end on 2026-03-16, not on the 12th.
+-/
+theorem prazoImpugnacaoCustas_segunda :
+    prazoImpugnacaoCustas ⟨fun _ => false, fun _ => false, fun _ => false⟩
+        (Date.toDays ⟨2026, 3, 2⟩) =
+      Date.toDays ⟨2026, 3, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 433/1982 [corpo] art. 95 n.º 2 (vigor 1995-10-01). From the decision of the tribunal da comarca
 there is appeal to the Relação only if the amount exceeds that court's alçada (a parameter). -/
