@@ -9,7 +9,10 @@ this module formalizes the text before the revocation. The DB prints 8-A, alone 
 force. Art. 306 keeps «a regulamentação vigente e relativa aos decretos-leis revogados [...], bem
 como as respetivas disposições sancionatórias», where it does not contradict the new act, until
 updated. If «respetivas» refers to the revoked decree-laws, art. 8-A is still in force on those
-terms; if it refers to their regulation, art. 8-A ended with the rest of the act.
+terms; if it refers to their regulation, art. 8-A ended with the rest of the act. DL 15/2022 fixes
+no coima of its own: art. 196 n.º 8 punishes the false declarations «nos termos definidos no regime
+sancionatório do setor elétrico», and art. 273 n.º 3 leaves the regime to a «decreto-lei
+específico».
 
 ## Articles formalized
 * Portaria 151/2016 [decreto] arts. 7, 10, 12, 14, 16, 17 (SAAF: monitoring committee composition and

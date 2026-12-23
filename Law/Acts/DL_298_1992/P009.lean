@@ -29,7 +29,7 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   April (161 n.º 1, which n.º 8 calls the «prazo estabelecido no n.º 1»).
 * The 15 days of 104 n.º 1 are counted as 15, because art. 12-A n.º 1 makes the periods of this
   act continuous, with no exception for this one. In the other reading, Código Civil 279 d)
-  applies, «quinze dias» are two weeks, and the period ends one day earlier.
+  applies, «quinze dias» are two weeks, and the last day, before any move, is one day earlier.
 * What is not a period for an act does not move: the six years in which the level of 153-F n.º 3 is
   to be reached, which guide the amounts that the Banco de Portugal fixes, the terms of 158 n.º 4,
   the suspensions of 180 days, the exemption of 162 n.º 6, the yearly form of 157 n.º 7, the periods
@@ -89,6 +89,9 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   método fixado nos termos do disposto no número anterior», but the number before, n.º 5, fixes a
   rate and a minimum contribution. The method is the one of n.º 3, and n.º 4 says so: «O método
   fixado pelo Banco de Portugal ao abrigo do número anterior». The reference should be to n.º 3.
+  Depends on reading «o método» of n.º 6 as the «método concreto de cálculo» of n.º 3, which n.º 4
+  supports. If the rate and the minimum contribution of n.º 5 counted as a method, the reference
+  would be right.
 
 ## Left out
 153-F n.º 8 (terms to be agreed), 155 n.ºs 1 and 8 (object; website), 156 n.ºs 6 and 9, 157 n.ºs 9,
@@ -412,7 +415,8 @@ theorem triplo_agregado_nao_individual :
   · intro h
     exact absurd (h.2.2.2 ⟨400, 100, 2000, 1000⟩ (by simp)) (by decide)
 
-/-- Of two institutions with the same base and risk, one alone cannot be made to pay everything. -/
+/-- Of two institutions with the same base and risk, one alone cannot be made to pay the whole of a
+total of 300 cents. For a total of one cent it can, because of the margin for rounding. -/
 theorem especiais_nao_recaem_numa_so :
     ¬ especiaisFdRAgregado true true [⟨300, 100, 1000, 1000⟩, ⟨0, 100, 1000, 1000⟩] := by
   intro h

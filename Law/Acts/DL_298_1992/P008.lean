@@ -46,9 +46,14 @@ import Law.Processo.Administrativo
 * 145-AU n.ºs 4-5: the despacho is read as a condition of the loss deduction too, since it fixes its annual limits.
 * 147 n.º 1: the new limitation period starts either on adoption (Código Civil art. 326 n.º 1) or when the measure
   ends ("enquanto ela durar"): `LeituraInterrupcao`. The one-year cap is read as limiting only the stay.
-  The end of a limitation period is the calendar date, even on a Sunday or a holiday. In the other
-  reading, Código Civil art. 279 e), through art. 296, moves it to the next working day, and a
-  measure adopted on that day still interrupts it (three years from 2023-03-01 end on a Sunday).
+  The end of a limitation period is the calendar date, even on a Sunday or a holiday. The reason is
+  that Código Civil art. 279 e) has in view «o acto sujeito a prazo», and a limitation period
+  («prescrição») is complete once the time has passed, with no act due on its last day. The reason
+  is weaker for a lapse period («caducidade»), which only an act done «dentro do prazo» prevents
+  (art. 331 n.º 1). In the other reading, the letter of art. 279 e) («O prazo que termine em domingo
+  ou dia feriado transfere-se para o primeiro dia útil»), through art. 296, moves the end of both,
+  and a measure adopted on that day still interrupts the period (three years from 2023-03-01 end on
+  a Sunday).
 * 152-A n.º 8: literally, the Banco de Portugal waits for the three days even if the CMVM answers earlier.
   A declaration that the CMVM made before the communication counts as made in the three days:
   whoever declares earlier is not one who does not declare. To the letter («no prazo de três dias

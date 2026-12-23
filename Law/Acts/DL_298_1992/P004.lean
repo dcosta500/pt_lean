@@ -38,10 +38,11 @@ import Law.Prazos.Counting
   e)). A minimum notice in months (138-T n.º 3, 138-V n.º 7) counts back from the publication
   (`Law.Prazos.mesesAntes`), and nothing moves. The dates from which a rate applies do not move
   either.
-* Intervals between reviews (`revisaoAnualT`, `manutencaoConformeR`, `revisaoEmDiaU`): they say
-  how often a review takes place, and are not a period for one act, so an end on a Sunday does not
-  move. In the other reading each interval is a period, and a review that falls due on a Sunday can
-  be made on the Monday (Código Civil 279 e): «O prazo que termine em domingo ou dia feriado
+* Intervals between reviews (`revisaoAnualT`, `manutencaoConformeR`, `revisaoEmDiaU`, `deveReverAE`
+  for 138-AE n.º 6 a) and `deveReverAF` for 138-AF n.º 16 a)): they say how often a review takes
+  place, and are not a period for one act, so an end on a Sunday or holiday does not move. In the
+  other reading each interval is a period, and a review that falls due on a Sunday or holiday can be
+  made on the next open day (Código Civil 279 e): «O prazo que termine em domingo ou dia feriado
   transfere-se para o primeiro dia útil»).
 * Art. 12-A n.ºs 2 and 3 (interruption of the periods «de 30 dias ou de um mês» for the exercise
   of powers of the Banco de Portugal) do not reach the 30 days of 138-AF n.º 10, which are the

@@ -16,9 +16,11 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
 * Days are day numbers (`Date.toDays`). Article 470 fixes the counting: n.º 1 sends to the CPA
   (`Law.Prazos.cpaEnd`: first day excluded, weekends and holidays skipped); n.º 3 makes the periods
   for submitting tenders and applications continuous. So `fimUtil` is used for every period except
-  those, which are plain sums of days. `C : Cal` is any calendar of holidays and closures. Moving
-  the end of a continuous period that falls on a closed day is general law (CPA article 87 f)) and
-  is not modelled: the minimum periods are lower bounds on the closing day.
+  those, which are plain sums of days, and except two minimum notices, which are counted back from
+  the act with `addC C.biz` and whose last day does not move: `preInformacaoReduz` (article 191 n.º
+  2 a)) and `primeiraSessaoOK214` (article 214 n.º 1). `C : Cal` is any calendar of holidays and
+  closures. Moving the end of a continuous period that falls on a closed day is general law (CPA
+  article 87 f)) and is not modelled: the minimum periods are lower bounds on the closing day.
 * Article 470 n.º 2 is for the urgent tender only: to the period for tenders «não é aplicável o
   disposto na alínea b) do artigo 87.º do Código do Procedimento Administrativo», so the first day
   counts. The hours of article 158 run here from the first one.

@@ -36,8 +36,9 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
   opened by a notification, does not count when it is earlier than the notification. Where the
   article only asks that something be done, what was done before still counts: by the applicant,
   before the notification (art. 239 n.º 3); by the holder of the earlier mark, before the
-  notification (art. 263 n.º 4); by the defendant, before the invitation of the court, which is not
-  a notification (art. 266 n.º 6).
+  notification (art. 263 n.º 4); by the defendant, before the invitation of the court (art. 266 n.ºs
+  5 and 6). The article does not say whether that invitation is a notification; this module reads it
+  as not being one.
 * An extension must be requested before the deadline ends (art. 269 n.º 4 says "em devido tempo"; arts. 204 n.º 7,
   229 n.º 5 and 230 n.º 1 do not say it, and the same reading is applied to them).
 * "Decorrido o prazo" (arts. 205 n.º 2-3, 264 n.º 2-3): the renunciation produces its effects only once the one-month
