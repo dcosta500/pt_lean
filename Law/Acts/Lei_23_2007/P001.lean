@@ -14,11 +14,29 @@ missions), 31 (minors), 31-A (exit bans), 33 and 33-A (alerts), 38 (refusal of e
 
 ## Modelling choices
 * Days are day numbers (`Date.toDays`); hours are counted on any common clock. `C` is any calendar (`Law.Prazos.Cal`).
-* Periods in "dias úteis" (arts. 14, 16) use CPA 87 (`Law.Prazos.cpaEnd`): starting day excluded, only working days
-  counted. Art. 28 says only "três dias"; both the continuous count of CC 279 and the working-day count of CPA 87 are
-  given (`art28_cc_antes_de_cpa`: the first never ends later).
-* Periods in months and years end on the corresponding day (CC 279 c), `Law.Prazos.addMonths`). Limits on how long a
-  person may be held are not moved to a working day.
+* Counting of periods. Only arts. 14 and 16 say «dias úteis», and the law has no rule of its own.
+  The same rule is used in the four modules of the law:
+  - Steps of a procedure (decisions, opinions, documents asked for, the appeal of art. 166): working
+    days, `cpaEnd C false`. CPA (DL 4/2015) art. 2 n.º 5 («aplicam-se subsidiariamente aos
+    procedimentos administrativos especiais») and art. 87 b), c) and f). Periods in months end on
+    the corresponding day (CC art. 279 c)), and only that end moves: `roll C.opn`.
+  - Trial for judicial expulsion (arts. 154 and 155): continuous days, also in court holidays, and
+    the end moves to a day the court is open, `cpcEnd C true` (art. 156; CPP arts. 103 n.º 2 d) and
+    104; CPC art. 138 n.ºs 1 and 2).
+  - Duties of the person outside a procedure: continuous days, and an end on a Sunday or a holiday
+    moves, `ccEnd` (CC arts. 279 b), c), e) and 296). Weak point: an end on a Saturday does not
+    move, although the service is closed.
+  - Durations (visas, stays, absences, reflection, entry bans) and limits on liberty: continuous
+    days, and the end never moves. They are not periods for an act, and moving the end of a limit
+    on liberty would lengthen the restriction.
+  - Minimum notices: counted back in continuous days, and the limit does not move.
+  - Periods between States or for the legislature, and fixed dates: as written.
+  The other reading counts all of them in continuous days, because arts. 14 and 16 say «dias úteis»
+  and the other articles do not.
+  Here, the copy of art. 31-A n.º 7 is a duty outside a procedure; its 90 days are the duration of
+  the registration. Limits on liberty: detention, arts. 40-D and 40-I, and the 48 hours and 15 days
+  of art. 31-A n.º 4, which limit a restriction decided without a judge. Art. 28 says only «três
+  dias»; both counts are given (`art28_cc_antes_de_cpa`: CC art. 279 never ends later than the CPA).
 * Minor = has not completed 18 years (CC 122). Emancipation is not modelled.
 * Matters of judgment or of fact outside the text are named `Bool` inputs.
 * The coimas for breach are in other articles (196, 197, 199, 203) and are only named in the docstrings.
@@ -35,7 +53,8 @@ missions), 31 (minors), 31-A (exit bans), 33 and 33-A (alerts), 38 (refusal of e
   minor is refused even if an authorised person is waiting; reading "ou" as "e" removes this. This is an ambiguity of
   drafting, not a proven defect: both readings are encoded (`recusa31_leituras_iff` gives the exact cases where they differ).
 * Art. 31-A n.º 7: the 30 days and the 90 days run from the registration; without the copy of the court request the
-  registration is taken to lapse after the 30 days (the text does not say it expressly).
+  registration is taken to lapse with the period to deliver it, so that there is no day without
+  protection while the copy can still be delivered (the text does not say it expressly).
 * Art. 33 n.º 3: two readings of the first limb (`indicacaoFacultativa`).
 * Art. 42 n.º 4: "48 horas antes da chegada" is a latest time, like "até duas horas antes da saída".
 
@@ -478,14 +497,16 @@ inductive Prazo
   deriving DecidableEq
 
 /-- Source: Lei 23/2007 [corpo] art. 31-A n.º 4 (vigor 2023-10-29). Maximum period for the court to validate an alert issued
-without it: 48 hours for points c), d) and e); 15 days for point a). The text sets none for point b). -/
+without it: 48 hours for points c), d) and e); 15 days for point a). None for point b): it is about
+missing persons who need no protection, so there is no travel ban to validate. -/
 def prazoValidacao : Alinea32 → Option Prazo
   | .c | .d | .e => some (.horas 48)
   | .a => some (.dias 15)
   | .b => none
 
 /-- Source: Lei 23/2007 [corpo] art. 31-A n.º 4 (vigor 2023-10-29). The validation at hour `validacao` is in time, counted from the
-report to the judicial authority at hour `comunicacao` (same clock, from midnight of a first day). -/
+report to the judicial authority at hour `comunicacao` (same clock, from midnight of a first day). A
+limit on a restriction of liberty: the end does not move to a working day. -/
 def validadaATempo (k : Alinea32) (comunicacao validacao : Nat) : Bool :=
   match prazoValidacao k with
   | some (.horas n) => decide (validacao ≤ comunicacao + n)
@@ -505,21 +526,32 @@ security force: court protection cannot be had in time, and the declarant invoke
 def oposicaoAdmitida (tutelaJudicialATempo legitimidadeComprovada : Bool) : Bool :=
   !tutelaJudicialATempo && legitimidadeComprovada
 
-/-- The copy of the court request reached the security force in the first 30 days. -/
-def copiaATempo (inscricao : Nat) (copia : Option Nat) : Bool :=
+/-- Source: Lei 23/2007 [corpo] art. 31-A n.º 7 (vigor 2023-10-29); DL 47344/1966 [anexo] arts. 279
+b) and e) and 296 (vigor 1900-01-01). The copy of the court request reached the security force in
+the first 30 days; an end on a Sunday or a holiday moves. -/
+def copiaATempo (C : Cal) (inscricao : Nat) (copia : Option Nat) : Bool :=
   match copia with
-  | some d => decide (d ≤ inscricao + 30)
+  | some d => decide (d ≤ ccEnd C inscricao 30)
   | none => false
 
-/-- Source: Lei 23/2007 [corpo] art. 31-A n.º 7 (vigor 2023-10-29). Last possible day of the registered opposition: 90 days if the
-copy of the request for court confirmation arrives in the first 30 days; otherwise only those 30 days. -/
-def oposicaoAte (inscricao : Nat) (copia : Option Nat) : Nat :=
-  if copiaATempo inscricao copia then inscricao + 90 else inscricao + 30
+/-- Source: Lei 23/2007 [corpo] art. 31-A n.º 7 (vigor 2023-10-29). Last possible day of the
+registered opposition: 90 days, a duration, if the copy of the request for court confirmation
+arrives in time; otherwise the last day to deliver it. -/
+def oposicaoAte (C : Cal) (inscricao : Nat) (copia : Option Nat) : Nat :=
+  if copiaATempo C inscricao copia then inscricao + 90 else ccEnd C inscricao 30
+
+/-- Registered on Friday 9 October 2026: the 30th day is Sunday 8 November, so a copy of Monday the
+9th is in time and one of the 10th is not. Without a copy the registration lasts until the 9th. -/
+theorem copia_ao_domingo_passa :
+    copiaATempo pt (Date.toDays ⟨2026, 10, 9⟩) (some (Date.toDays ⟨2026, 11, 9⟩)) = true ∧
+    copiaATempo pt (Date.toDays ⟨2026, 10, 9⟩) (some (Date.toDays ⟨2026, 11, 10⟩)) = false ∧
+    oposicaoAte pt (Date.toDays ⟨2026, 10, 9⟩) none = Date.toDays ⟨2026, 11, 9⟩ := by
+  decide +kernel
 
 /-- Source: Lei 23/2007 [corpo] art. 31-A n.º 7 (vigor 2023-10-29). The opposition goes to the SIRENE office and into the SIS only if the copy
 arrived in time and the security force considers it necessary in the interests of the minor. -/
-def oposicaoParaSIS (inscricao : Nat) (copia : Option Nat) (necessaria : Bool) : Bool :=
-  copiaATempo inscricao copia && necessaria
+def oposicaoParaSIS (C : Cal) (inscricao : Nat) (copia : Option Nat) (necessaria : Bool) : Bool :=
+  copiaATempo C inscricao copia && necessaria
 
 /-! ## Arts. 33 and 33-A — alerts -/
 
@@ -579,10 +611,13 @@ inductive Indicacao
   | recusaEntrada
   deriving DecidableEq
 
-/-- Source: Lei 23/2007 [corpo] art. 33-A n.ºs 1, 3 and 4 (vigor 2025-08-21). Alert in force. An executed decision (including active
-readmission, conduction to the border and supported voluntary return) gives an alert for refusal of entry. While a period for voluntary departure is open
-there is an alert for return; when departure is proved or known it is deleted, and replaced by an alert for refusal of
-entry if the decision carries an entry ban. -/
+/-- Source: Lei 23/2007 [corpo] art. 33-A n.ºs 1, 3 and 4 (vigor 2025-08-21). Alert
+in force. An executed decision (including active readmission, conduction to the border and supported
+voluntary return) gives an alert for refusal of entry.
+
+If a period for voluntary departure was fixed, there is an alert for return, which stays after that
+period ends and until the departure is proved or known (n.º 4); it is then deleted, and replaced by
+an alert for refusal of entry if the decision carries an entry ban. -/
 def indicacaoVigente (a : Afastamento) : Option Indicacao :=
   match a.saida, a.prazoVoluntario with
   | none, true => some .regresso
