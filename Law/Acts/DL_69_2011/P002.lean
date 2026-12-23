@@ -15,9 +15,25 @@ Anexo I art. 44 (competence) is in the triage file.
 
 ## Modelling choices and readings
 * Dates are `Law.Date`; a period "de um ano / três anos / dois anos" is `Law.Prazos.addMonths` (Código Civil artigo 279.º c)).
-  A period of days is nominal and the start is excluded (`addDays`); the text says "dias" without "úteis", so the business-day
-  rule of the CPA is not applied. An act is in time through the end of the last day of the period; a fact lasting "um ano" lasts
+  An act is in time through the end of the last day of the period; a fact lasting "um ano" lasts
   through the anniversary day.
+* Periods in days: annex I has a general rule, its art. 55 («Na contagem de todos os prazos fixados
+  no presente diploma aplicam-se as regras do Código do Procedimento Administrativo»), but its arts.
+  41, 45 and 46 set none in days. That rule belongs to the regime republished in annex I (DL
+  12/2004). Annex II republishes another act (DL 211/2004), whose art. 55 is on the «caução», and
+  has no rule.
+* So for annex II the rule is an argument (`Contagem`), with two readings:
+  - `administrativa`: the periods run in procedures of the InCI or for acts before it, and the InCI
+    is a public institute (CPA of 1991 art. 2 n.º 2 b)). By n.º 7 of that article the Code applies
+    to special procedures «supletivamente […] desde que não envolvam diminuição das garantias dos
+    particulares». The period is suspended on Saturdays, Sundays and holidays, and an end on a day
+    when the service is closed passes to the next working day (art. 72, now art. 87 of the CPA of
+    2015; `cpaEnd`). This is the better reading for the procedures of arts. 9, 10 and 28;
+  - `civil`: Código Civil art. 296 applies art. 279 to the periods set by law «na falta de
+    disposição especial em contrário». The days are continuous, eight and fifteen days count as one
+    and two weeks (279 d)), and an end on a Sunday or holiday passes to the first working day
+  (`ccEnd`). In both the start day is not counted. `C : Cal` is any calendar of holidays and closed
+  days.
 * Money is in cents. Facts left to judgment ("formação adequada", "motivo", whether the gravity justifies a measure) are `Bool`
   inputs. The minimum compulsory schooling (artigo 26.º) is an input (it changes with the person).
 * Anexo I 41 n.º 1: the two conditions ("necessário para a instrução" or "fortes indícios") are alternatives; measure a) also
@@ -94,13 +110,28 @@ namespace Law.Acts.DL_69_2011.P002
 set_option linter.constructorNameAsVariable false
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths Cal ccEnd cpaEnd)
 
 /-- `a` is on or before `b`. -/
 def naoDepois (a b : Date) : Bool := decide (a.toDays ≤ b.toDays)
 
 /-- `a` is strictly before `b`. -/
 def antes (a b : Date) : Bool := decide (a.toDays < b.toDays)
+
+/-- The rule for counting the periods in days of annex II, on which it is silent. -/
+inductive Contagem
+  /-- continuous days, Código Civil arts. 279 and 296 -/
+  | civil
+  /-- working days, CPA art. 87 (art. 72 of the Code of 1991) -/
+  | administrativa
+  deriving DecidableEq, Repr
+
+/-- Source: DL 47344/1966 [anexo] arts. 279 and 296 (`civil`) or DL 4/2015 [anexo] art. 87
+(`administrativa`). Last day of a period of `dias` days counted from `inicio`. -/
+def fimPrazo (C : Cal) (regra : Contagem) (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (match regra with
+    | .civil => ccEnd C inicio.toDays dias
+    | .administrativa => cpaEnd C false inicio.toDays dias)
 
 /-! ## Precautionary measures, annex I art. 41 and annex II art. 43 -/
 
@@ -392,17 +423,21 @@ applied by the InCI by definitive decision. -/
 def pedidoPrecisaCorrecao (omissoesOuDeficiencias semComprovativoCoimas : Bool) : Bool :=
   omissoesOuDeficiencias || semComprovativoCoimas
 
-/-- Source: DL 69/2011 [anexo2] art. 9 n.º 2; DL 69/2011 [anexo2] art. 28 n.º 2 (vigor 1900-01-01). Last day to notify the applicant
-to correct: 10 days from the submission. -/
-def limiteNotificacaoCorrecao (apresentacao : Date) : Date := apresentacao.addDays 10
+/-- Source: DL 69/2011 [anexo2] arts. 9 n.º 2 and 28 n.º 2 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). Last day to notify the
+applicant to correct: 10 days from the submission. -/
+def limiteNotificacaoCorrecao (C : Cal) (regra : Contagem) (apresentacao : Date) : Date :=
+  fimPrazo C regra apresentacao 10
 
 /-- Source: DL 69/2011 [anexo2] art. 9 n.º 2; DL 69/2011 [anexo2] art. 28 n.º 2 (vigor 1900-01-01). The period fixed by the InCI for
 the correction cannot be shorter than 15 days. -/
 def prazoCorrecaoAdmissivel (dias : Nat) : Bool := decide (15 ≤ dias)
 
-/-- Source: DL 69/2011 [anexo2] art. 9 n.º 2; DL 69/2011 [anexo2] art. 28 n.º 2 (vigor 1900-01-01). End of the period to correct,
+/-- Source: DL 69/2011 [anexo2] arts. 9 n.º 2 and 28 n.º 2 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). End of the period to correct,
 counted from the notification. -/
-def fimPrazoCorrecao (notificacao : Date) (dias : Nat) : Date := notificacao.addDays dias
+def fimPrazoCorrecao (C : Cal) (regra : Contagem) (notificacao : Date) (dias : Nat) : Date :=
+  fimPrazo C regra notificacao dias
 
 /-- Source: DL 69/2011 [anexo2] art. 9 n.º 2; DL 69/2011 [anexo2] art. 28 n.º 2 (vigor 1900-01-01). The request is refused if the
 applicant was notified and did not correct (or deliver) within the period. -/
@@ -419,22 +454,38 @@ def inicioPrazoDecisao (recepcao : Date) (fimPrazo : Option Date) (entrega : Opt
     | some e => if naoDepois e f then e else f
     | none => f
 
-/-- Source: DL 69/2011 [anexo2] art. 9 n.º 4; DL 69/2011 [anexo2] art. 28 n.º 4 (vigor 1900-01-01). The InCI has 20 days for the
+/-- Source: DL 69/2011 [anexo2] arts. 9 n.º 4 and 28 n.º 4 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). The InCI has 20 days for the
 final decision. -/
-def limiteDecisao (inicio : Date) : Date := inicio.addDays 20
+def limiteDecisao (C : Cal) (regra : Contagem) (inicio : Date) : Date := fimPrazo C regra inicio 20
 
-/-- Source: DL 69/2011 [anexo2] art. 9 n.º 5; DL 69/2011 [anexo2] art. 28 n.º 5 (vigor 1900-01-01). The final decision is notified
+/-- Source: DL 69/2011 [anexo2] arts. 9 n.º 5 and 28 n.º 5 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). The final decision is notified
 within five days at most. -/
-def limiteNotificacaoDecisao (decisao : Date) : Date := decisao.addDays 5
+def limiteNotificacaoDecisao (C : Cal) (regra : Contagem) (decisao : Date) : Date :=
+  fimPrazo C regra decisao 5
 
-/-- Source: DL 69/2011 [anexo2] art. 9 n.º 6; DL 69/2011 [anexo2] art. 28 n.º 6 (vigor 1900-01-01). When the 20 days pass without a
-final decision, the request is tacitly approved. -/
-def deferimentoTacito (inicio : Date) (decisao : Option Date) (hoje : Date) : Bool :=
-  antes (limiteDecisao inicio) hoje && (match decisao with | none => true | some d => antes (limiteDecisao inicio) d)
+/-- Source: DL 69/2011 [anexo2] arts. 9 n.º 6 and 28 n.º 6 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). When the 20 days pass without
+a final decision, the request is tacitly approved. -/
+def deferimentoTacito (C : Cal) (regra : Contagem) (inicio : Date) (decisao : Option Date)
+    (hoje : Date) : Bool :=
+  antes (limiteDecisao C regra inicio) hoje &&
+    (match decisao with | none => true | some d => antes (limiteDecisao C regra inicio) d)
 
-/-- Source: DL 69/2011 [anexo2] art. 9 n.º 7; DL 69/2011 [anexo2] art. 28 n.º 7 (vigor 1900-01-01). The guide for payment of the fee
-is issued in the 10 days after the decision, or after the end of the 20 days if tacit. -/
-def limiteGuiaPagamento (decisaoOuFimDoPrazo : Date) : Date := decisaoOuFimDoPrazo.addDays 10
+/-- Source: DL 69/2011 [anexo2] arts. 9 n.º 7 and 28 n.º 7 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). The guide for payment of the
+fee is issued in the 10 days after the decision, or after the end of the 20 days if tacit. -/
+def limiteGuiaPagamento (C : Cal) (regra : Contagem) (decisaoOuFimDoPrazo : Date) : Date :=
+  fimPrazo C regra decisaoOuFimDoPrazo 10
+
+/-- Example with the national holidays: a request received on 3 December 2026 is tacitly approved
+from 24 December under the civil reading and only from 6 January 2027 under the administrative one,
+which skips the weekends and the holidays of 8 and 25 December and 1 January. -/
+theorem deferimento_tacito_leituras :
+    limiteDecisao Law.Prazos.pt .civil ⟨2026, 12, 3⟩ = ⟨2026, 12, 23⟩ ∧
+    limiteDecisao Law.Prazos.pt .administrativa ⟨2026, 12, 3⟩ = ⟨2027, 1, 5⟩ := by
+  decide +kernel
 
 /-- Source: DL 69/2011 [anexo2] art. 9 n.º 8 (vigor 1900-01-01). The approval of a licence takes effect only with the fee paid in
 time, the coimas owed paid, and the civil liability policy presented. -/
@@ -469,9 +520,11 @@ def revalidadaOficiosamente (f : FactosRevalidacao) : Bool :=
 only if the fee is paid in the period fixed. -/
 def revalidacaoEficaz (revalidada taxaPagaNoPrazo : Bool) : Bool := revalidada && taxaPagaNoPrazo
 
-/-- Source: DL 69/2011 [anexo2] art. 10 n.º 2 b) (vigor 1900-01-01). The interested parties are notified to present within 30 days
-the other elements that cannot be obtained by the InCI itself. -/
-def limiteElementosRevalidacao (notificacao : Date) : Date := notificacao.addDays 30
+/-- Source: DL 69/2011 [anexo2] art. 10 n.º 2 b) (vigor 1900-01-01), with DL 4/2015 [anexo] art. 87
+or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). The interested parties are notified to present
+within 30 days the other elements that cannot be obtained by the InCI itself. -/
+def limiteElementosRevalidacao (C : Cal) (regra : Contagem) (notificacao : Date) : Date :=
+  fimPrazo C regra notificacao 30
 
 /-- Source: DL 69/2011 [anexo2] art. 10 n.º 3 (vigor 1900-01-01). A company with its seat in another EU Member State must, when the
 InCI asks, present a copy of its balance sheet and income statement with translation. -/
@@ -530,15 +583,19 @@ def suspensaoLevantada (m : MotivoSuspensao) (empresaSolicitou comprovouRequisit
   | .aRequerimento => empresaSolicitou && comprovouRequisitos
   | .faltaDeRequisito => comprovouRequisitos
 
-/-- Source: DL 69/2011 [anexo2] art. 13 n.º 1; DL 69/2011 [anexo2] art. 30 n.º 2 (vigor 1900-01-01). Last day to hand over the
+/-- Source: DL 69/2011 [anexo2] arts. 13 n.º 1 and 30 n.º 2 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). Last day to hand over the
 licence and cards (the card, for a registration): eight days from the notification. -/
-def limiteEntregaTitulos (notificacao : Date) : Date := notificacao.addDays 8
+def limiteEntregaTitulos (C : Cal) (regra : Contagem) (notificacao : Date) : Date :=
+  fimPrazo C regra notificacao 8
 
-/-- Source: DL 69/2011 [anexo2] art. 13 n.º 1; DL 69/2011 [anexo2] art. 30 n.º 2 (vigor 1900-01-01). After the eight days without
+/-- Source: DL 69/2011 [anexo2] arts. 13 n.º 1 and 30 n.º 2 (vigor 1900-01-01), with DL 4/2015
+[anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). After the eight days without
 delivery the documents are immediately seized. -/
-def apreensaoImediata (notificacao hoje : Date) (entregueEm : Option Date) : Bool :=
-  antes (limiteEntregaTitulos notificacao) hoje &&
-    (match entregueEm with | none => true | some e => antes (limiteEntregaTitulos notificacao) e)
+def apreensaoImediata (C : Cal) (regra : Contagem) (notificacao hoje : Date)
+    (entregueEm : Option Date) : Bool :=
+  let fim := limiteEntregaTitulos C regra notificacao
+  antes fim hoje && (match entregueEm with | none => true | some e => antes fim e)
 
 /-- Source: DL 69/2011 [anexo2] art. 13 n.º 2; DL 69/2011 [anexo2] art. 30 n.º 3 (vigor 1900-01-01). On cancellation the company
 (angariador) must also send the copy of the declaration of alteration or cessation delivered to the tax authority. -/
@@ -706,11 +763,12 @@ def Dever35.arquivaContratos : Dever35 → Bool
   | .e => true
   | _ => false
 
-/-- Source: DL 69/2011 [anexo2] art. 21 n.º 1 a) e c); DL 69/2011 [anexo2] art. 35 n.º 1 a) e c) (vigor 1900-01-01). Last day of a
-communication with a period in days, counted from the occurrence; none for the other kinds of timing. -/
-def limiteComunicacao (p : Prazo) (ocorrencia : Date) : Option Date :=
+/-- Source: DL 69/2011 [anexo2] arts. 21 n.º 1 a), c) and 35 n.º 1 a), c) (vigor 1900-01-01), with
+DL 4/2015 [anexo] art. 87 or DL 47344/1966 [anexo] arts. 279 and 296 (`regra`). Last day of a
+communication with a period in days, counted from the occurrence; none for the other kinds. -/
+def limiteComunicacao (C : Cal) (regra : Contagem) (p : Prazo) (ocorrencia : Date) : Option Date :=
   match p with
-  | .dias n => some (ocorrencia.addDays n)
+  | .dias n => some (fimPrazo C regra ocorrencia n)
   | _ => none
 
 /-- Source: DL 69/2011 [anexo2] art. 21 n.º 2; DL 69/2011 [anexo2] art. 35 n.º 2 (vigor 1900-01-01). The contracts filed are kept

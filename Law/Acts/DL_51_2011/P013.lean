@@ -39,6 +39,22 @@ import Law.Civil.GeralObrigacoes
 * anexo art. 169: consultation of the disciplinary file; redaction; preparatory documents.
 
 ## Modelling choices and readings
+* Periods: art. 257 says «Os prazos previstos no presente Regulamento Geral contam-se de acordo com
+  as normas previstas no Código do Procedimento Administrativo quando se trate de prazos relativos a
+  procedimentos da administração penitenciária, contando-se em dias corridos nos demais casos».
+  Under the CPA (art. 72 of the Code of 1991, now art. 87 of that of 2015) the day of the event is
+  not counted, the period is suspended on Saturdays, Sundays and holidays, and an end on a day when
+  the service is closed passes to the next working day.
+* Read as periods of a procedure, in days counted under the CPA: the 15 days of art. 22 n.º 3 and
+  the 30 of art. 108 n.º 3 (accreditation: the card is issued «no mesmo prazo» of the guide). The
+  six months of art. 22 n.º 5 also belong to a procedure and are not «mais de seis meses» (CPA 87
+  d)), but the CPA does not say how to suspend a period of months; `addMonths` gives the earliest
+  end.
+* Read as «demais casos», in consecutive days or hours: the 60 days to collect objects (arts. 32, 33
+  and 116), the 72 hours of art. 25, the 24 of art. 63, the retention of art. 155, and the lengths
+  of time of arts. 13, 21, 28, 31, 39, 47, 129, 149 and 169. The 60 days could also be read as part
+  of a procedure, since the notice to the TEP follows them; they would then end later.
+* The 60 days of decreto art. 4 are outside the Regulamento Geral and run by the calendar.
 * Hour/day periods with a stated trigger are `Nat` offsets from the trigger (hours or days). Working-day periods
   (art. 14, art. 128 n.º 3) take the number of working days elapsed as input (the calendar of holidays is outside
   the text). Month/year periods use `Law.Civil.GeralObrigacoes.addMonths` (CC art. 279 c)).
@@ -68,7 +84,8 @@ import Law.Civil.GeralObrigacoes
   61st day to the last day before the anniversary the TEP has already been notified and they are
   not yet abandoned. If arts. 32 n.º 2 and 33 n.º 5 are the special rule for objects in deposit,
   with notice to the prisoner, and art. 39 the general one for what is left without it, as in an
-  escape or unlawful absence, there is no conflict. No rule says which.
+  escape or unlawful absence, there is no conflict. No rule says which. The days are consecutive
+  here; if the 60 were counted under the CPA (art. 257) the overlap would only start later.
 
 ## Notes (not findings)
 * art. 39 n.º 2 cites "alínea i) do n.º 2 do artigo 138.º do Código"; Lei 115/2009 art. 138 n.º 2 (read from the DB,
@@ -196,8 +213,8 @@ theorem three_months_not_enough :
 inductive TransferInitiative | director | centralServices | prisoner
   deriving DecidableEq, Repr
 
-/-- Source: DL 51/2011 [anexo] art. 22 n.º 3 (vigor 1900-01-01). The director forwards a prisoner's request to the
-director-general within 15 days. -/
+/-- Source: DL 51/2011 [anexo] art. 22 n.º 3, with art. 257 (vigor 1900-01-01). The director
+forwards a prisoner's request to the director-general within 15 days, counted under the CPA. -/
 def forwardDays : Nat := 15
 
 def forwardedInTime (daysTaken : Nat) : Prop := daysTaken ≤ forwardDays
@@ -281,8 +298,9 @@ def dgrspPaysTransport (r : Release) : Bool := r.prisonIsland != r.residenceIsla
 
 /-! ## arts. 32, 33, 39 — belongings after release -/
 
-/-- Source: DL 51/2011 [anexo] art. 32 n.º 2 and art. 33 n.º 5 (vigor 1900-01-01). Belongings left behind must be
-collected within 60 days; afterwards the TEP is notified (Código art. 138 n.º 4 i)). -/
+/-- Source: DL 51/2011 [anexo] art. 32 n.º 2 and art. 33 n.º 5, with art. 257 (vigor 1900-01-01).
+Belongings left behind must be collected within 60 days, read as consecutive; afterwards the TEP is
+notified (Código art. 138 n.º 4 i)). -/
 def collectDays : Nat := 60
 
 def tepNotifiedUnder32 (daysSinceRelease : Nat) (collected : Bool) : Bool :=
@@ -409,13 +427,13 @@ theorem sport_exclusion_readings_differ (u s : Nat) :
 
 /-! ## art. 108 — accreditation of visitors -/
 
-/-- Source: DL 51/2011 [anexo] art. 108 n.º 3 (vigor 1900-01-01). The provisional guide is valid 30 days; the card
-is issued within the same period. -/
+/-- Source: DL 51/2011 [anexo] art. 108 n.º 3, with art. 257 (vigor 1900-01-01). The provisional
+guide is valid 30 days, counted under the CPA; the card is issued within the same period. -/
 def guideValidDays : Nat := 30
 
 /-- Source: DL 51/2011 [anexo] art. 108 n.ºs 1–4 (vigor 1900-01-01). Visit `n` (1-based) is allowed: the first
 freely; the second only with the completed form; later ones with the card, or with the guide while it is valid
-(`daysSinceForm` = days since the form was delivered). -/
+(`daysSinceForm` = days since the form was delivered, counted under the CPA). -/
 def visitAllowed (n : Nat) (formDelivered hasCard : Bool) (daysSinceForm : Nat) : Bool :=
   if n ≤ 1 then true
   else if n = 2 then formDelivered
@@ -442,8 +460,9 @@ def goodAccepted (direct : Bool) (withinQuantities directorAuth : Bool) : VisitG
 theorem communicating_device_refused (q a : Bool) :
     goodAccepted false q a (.electronics true) = false := by simp [goodAccepted]
 
-/-- Source: DL 51/2011 [anexo] art. 116 n.º 8 (vigor 1900-01-01). Refused goods not collected go to a person named
-by the prisoner, and are seized if not collected within 60 days. -/
+/-- Source: DL 51/2011 [anexo] art. 116 n.º 8, with art. 257 (vigor 1900-01-01). Refused goods not
+collected go to a person named by the prisoner, and are seized if not collected within 60 days, read
+as consecutive. -/
 def refusedSeized (daysUncollected : Nat) (collected : Bool) : Bool :=
   !collected && decide (60 < daysUncollected)
 

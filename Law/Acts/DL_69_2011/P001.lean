@@ -1,5 +1,6 @@
 import Law.Common
 import Law.LGT.Deadlines
+import Law.Prazos.Counting
 
 /-!
 # DL 69/2011: construction activity (annex I, the InCI regime) and its transitional provisions
@@ -16,12 +17,30 @@ Annex (`[anexo]`): 4 (alvará), 5 (validity of the alvará), 6 (título de regis
 * The class table of the portaria (art. 4 n.º 5) is a parameter `Classes` (limit of each class, highest class).
   "Valor limite da classe anterior" is `limit (c - 1)`. Percentages are tested without rounding
   (`p * limit ≤ 100 * value`). Money is in cents (integers).
-* Periods in days are nominal (last day = trigger + n), on day numbers. Periods in months or years end on the
-  corresponding day (`addMonths`, `addYears` of `Law.LGT.Deadlines`).
+* Periods of the annex: its art. 55 says «Na contagem de todos os prazos fixados no presente diploma
+  aplicam-se as regras do Código do Procedimento Administrativo». Under that Code (art. 72 of that
+  of 1991, now art. 87 of that of 2015) the day of the event is not counted, the period is suspended
+  on Saturdays, Sundays and holidays, and an end on a day when the service before which the act is
+  done is closed passes to the next working day (`Law.Prazos.cpaEnd`; `C : Cal` is any calendar).
+  The 30 days of art. 8 n.º 6 b) and the 22 of art. 17 n.º 3 are not for an act before a service, so
+  their end is not transferred (`addC`).
+* Periods in months or years end on the corresponding day (`addMonths`, `addYears` of
+  `Law.LGT.Deadlines`). Those over six months include weekends and holidays (CPA 87 d)). For the six
+  months of art. 20 n.º 5 the CPA would also suspend the count on those days, but it does not say
+  how in a period of months; `addMonths` gives the earliest end.
+* The 24 hours of art. 32 n.º 2 are an input in hours. Art. 87 e) of the CPA of 2015 takes a period
+  of 24 hours as one day, which would then be a working day; the Code of 1991 had no such rule.
+* Art. 55 is in the annex, the regime of DL 12/2004 republished, and «presente diploma» is that
+  regime. The decree has no rule of its own, so for the 10 days of its art. 8 n.º 7 the rule is an
+  argument (`Contagem`): administrative, because the title is handed in to a public institute (CPA
+  of 1991 art. 2 n.º 2 b)), or civil (Código Civil arts. 279 and 296). The 60 days of its art. 10
+  n.º 3 are for regulations to be approved, not for a procedure: they are calendar days (Código
+  Civil 296).
 * Facts left to judgment (technical capacity "adequada", "razões atendíveis", "gravidade que o justifique") and
   facts that come from other provisions (minimum technical staff, art. 9 n.º 4) are named inputs.
 * Art. 8 n.º 6 b): a legal person whose representative is no longer idóneo stays idóneo for 30 days from the
-  knowledge of the fact and regains idoneidade if the representative is replaced.
+  knowledge of the fact (counted under the CPA) and regains idoneidade if the representative is
+  replaced.
 * Art. 18 n.º 2: each of the conditions b), c), d) and e) is satisfied by the last year or by the three-year
   average (the sum of the three years against three times the threshold); e) is taken as one unit (both indicators
   by the last year, or both by their averages). Art. 18 n.º 4 and the n.ºs 5 and 6 for holders of class 1 only are
@@ -79,6 +98,7 @@ re-read), the list of portarias of art. 10 decree n.º 1, and art. 26 n.º 3 a) 
 namespace Law.Acts.DL_69_2011.P001
 open Law
 open Law.LGT.Deadlines (addYears addMonths)
+open Law.Prazos (Cal cpaEnd ccEnd addC)
 
 /-! ## The class table and the financial tests -/
 
@@ -239,9 +259,10 @@ either the copy of the title (when it is enough and required) or other documents
 def dossierComplete (declaration titleCopy titleSufficientAndRequired otherDocuments : Bool) : Prop :=
   declaration = true ∧ ((titleCopy = true ∧ titleSufficientAndRequired = true) ∨ otherDocuments = true)
 
-/-- Source: DL 69/2011 [anexo] art. 6-A n.º 3 (vigor 1900-01-01). InCI verifies the requirements within 20 days of the
-submission and then issues the payment guide. -/
-def verificationInTime (submitted verified : Nat) : Prop := verified ≤ submitted + 20
+/-- Source: DL 69/2011 [anexo] art. 6-A n.º 3, with art. 55 (vigor 1900-01-01). InCI verifies the
+requirements within 20 days of the submission and then issues the payment guide. -/
+def verificationInTime (C : Cal) (submitted verified : Nat) : Prop :=
+  verified ≤ cpaEnd C false submitted 20
 
 /-- Source: DL 69/2011 [anexo] art. 6-A n.º 4 (vigor 1900-01-01). The registration is made automatically as soon as the fee is paid. -/
 def registrationMade (feePaid : Bool) : Prop := feePaid = true
@@ -342,25 +363,29 @@ structure RepresentativeLoss where
   knownOn : Nat
   replacedOn : Option Nat
 
-/-- Source: DL 69/2011 [anexo] art. 8 n.º 6 b) (vigor 1900-01-01). The company has failed to replace the representative: 30 days
-from knowledge passed without his replacement by `today`. -/
-def RepresentativeLoss.unreplaced (r : RepresentativeLoss) (today : Nat) : Prop :=
-  r.knownOn + 30 < today ∧ ¬ (∃ d, r.replacedOn = some d ∧ d ≤ today)
+/-- Source: DL 69/2011 [anexo] art. 8 n.º 6 b), with art. 55 (vigor 1900-01-01). The company has
+failed to replace the representative: 30 days from knowledge passed without the replacement by
+`today`. -/
+def RepresentativeLoss.unreplaced (C : Cal) (r : RepresentativeLoss) (today : Nat) : Prop :=
+  addC C.biz r.knownOn 30 < today ∧ ¬ (∃ d, r.replacedOn = some d ∧ d ≤ today)
 
 /-- A legal person: its own standing and the representatives who are not idóneos. -/
 structure Legal where
   standing : Standing
   lostRepresentatives : List RepresentativeLoss
 
-/-- Source: DL 69/2011 [anexo] art. 8 n.º 6 b) (vigor 1900-01-01). A legal person is idónea unless n.º 3 applies to it or a
-representative who is not idóneo was not replaced within 30 days from the knowledge of the fact. -/
-def Legal.idonea (l : Legal) (today : Date) (todayDay : Nat) : Prop :=
-  ¬ l.standing.barred today ∧ ∀ r ∈ l.lostRepresentatives, ¬ r.unreplaced todayDay
+/-- Source: DL 69/2011 [anexo] art. 8 n.º 6 b), with art. 55 (vigor 1900-01-01). A legal person is
+idónea unless n.º 3 applies to it or a representative who is not idóneo was not replaced within 30
+days from the knowledge of the fact. -/
+def Legal.idonea (C : Cal) (l : Legal) (today : Date) (todayDay : Nat) : Prop :=
+  ¬ l.standing.barred today ∧ ∀ r ∈ l.lostRepresentatives, ¬ r.unreplaced C todayDay
 
 /-- While a representative who has lost idoneidade is within his 30 days, the legal person is still idónea. -/
-theorem graca_30_dias (l : Legal) (r : RepresentativeLoss) (today : Date) (n : Nat) (hr : r ∈ l.lostRepresentatives)
-    (hn : n ≤ r.knownOn + 30) (hs : ¬ l.standing.barred today)
-    (hother : ∀ r' ∈ l.lostRepresentatives, r' ≠ r → ¬ r'.unreplaced n) : l.idonea today n := by
+theorem graca_30_dias (C : Cal) (l : Legal) (r : RepresentativeLoss) (today : Date) (n : Nat)
+    (hr : r ∈ l.lostRepresentatives) (hn : n ≤ addC C.biz r.knownOn 30)
+    (hs : ¬ l.standing.barred today)
+    (hother : ∀ r' ∈ l.lostRepresentatives, r' ≠ r → ¬ r'.unreplaced C n) :
+    l.idonea C today n := by
   refine ⟨hs, fun r' hr' => ?_⟩
   by_cases h : r' = r
   · subst h; intro ⟨h1, _⟩; omega
@@ -547,15 +572,17 @@ def Tecnico.compatible (t : Tecnico) : Prop :=
   t.alsoOnStaffOfAnotherRegisteredCompany = false ∧
     (t.technicalRoleInLicensingBodyOrPublicOwner = true → t.authorizedUnderIncompatibilityRules = true)
 
-/-- Source: DL 69/2011 [anexo] art. 17 n.º 2 (vigor 1900-01-01). A cessation of functions or a new incompatibility is communicated
-to InCI within 15 days, by the company or by the technician if he proves to InCI that he told the other. -/
-def communicationOk17 (occurrence submitted : Nat) (provedOtherWasTold : Bool) : Prop :=
-  submitted ≤ occurrence + 15 ∧ provedOtherWasTold = true
+/-- Source: DL 69/2011 [anexo] art. 17 n.º 2, with art. 55 (vigor 1900-01-01). A cessation of
+functions or a new incompatibility is communicated to InCI within 15 days, by the company or by the
+technician, with proof to InCI that the other was told. -/
+def communicationOk17 (C : Cal) (occurrence submitted : Nat) (provedOtherWasTold : Bool) : Prop :=
+  submitted ≤ cpaEnd C false occurrence 15 ∧ provedOtherWasTold = true
 
-/-- Source: DL 69/2011 [anexo] art. 17 n.º 3 (vigor 1900-01-01). A company left with too few technicians must regularize within
-22 days of the occurrence: it is in breach when still short after that day. -/
-def staffRegularizationBreached (occurrence today : Nat) (stillShort : Bool) : Prop :=
-  stillShort = true ∧ occurrence + 22 < today
+/-- Source: DL 69/2011 [anexo] art. 17 n.º 3, with art. 55 (vigor 1900-01-01). A company left with
+too few technicians must regularize within 22 days of the occurrence: it is in breach when still
+short after that day. -/
+def staffRegularizationBreached (C : Cal) (occurrence today : Nat) (stillShort : Bool) : Prop :=
+  stillShort = true ∧ addC C.biz occurrence 22 < today
 
 /-! ## Art. 25: duties towards InCI -/
 
@@ -570,18 +597,20 @@ def Duty25.period : Duty25 → Option Nat
   | .n3 => none
   | _ => some 22
 
-/-- Source: DL 69/2011 [anexo] art. 25 n.º 1 and n.º 2 (vigor 1900-01-01). The communication is in time when made within 22 days of
-the trigger (the event; the knowledge for n.º 1 d); the request for n.º 2 b)). -/
-def communicationInTime25 (d : Duty25) (trigger submitted : Nat) : Prop :=
+/-- Source: DL 69/2011 [anexo] art. 25 n.º 1 and n.º 2, with art. 55 (vigor 1900-01-01). The
+communication is in time when made within 22 days of the trigger (the event; the knowledge for n.º 1
+d); the request for n.º 2 b)). -/
+def communicationInTime25 (C : Cal) (d : Duty25) (trigger submitted : Nat) : Prop :=
   match d.period with
-  | some p => submitted ≤ trigger + p
+  | some p => submitted ≤ cpaEnd C false trigger p
   | none => True
 
-/-- Art. 17 against art. 25 (not a finding: the regime was revoked by Lei 41/2015): between day 16
-and day 22 after the cessation of a technician, a communication is in time for art. 25 n.º 1 a) and
-late for art. 17 n.º 2. -/
-theorem prazo_17_vs_25 (occ sub : Nat) (h1 : occ + 15 < sub) (h2 : sub ≤ occ + 22) :
-    communicationInTime25 Duty25.n1a occ sub ∧ ¬ communicationOk17 occ sub true := by
+/-- Art. 17 against art. 25 (not a finding: the regime was revoked by Lei 41/2015): after the end of
+the 15 days and up to the end of the 22 days counted from the cessation of a technician, a
+communication is in time for art. 25 n.º 1 a) and late for art. 17 n.º 2. -/
+theorem prazo_17_vs_25 (C : Cal) (occ sub : Nat) (h1 : cpaEnd C false occ 15 < sub)
+    (h2 : sub ≤ cpaEnd C false occ 22) :
+    communicationInTime25 C Duty25.n1a occ sub ∧ ¬ communicationOk17 C occ sub true := by
   refine ⟨?_, ?_⟩
   · simp only [communicationInTime25, Duty25.period]; omega
   · simp only [communicationOk17]; omega
@@ -681,10 +710,11 @@ inductive Sancao
 justifies it (a judgment; input), under the general regime of the contra-ordenações. -/
 def sancaoApplicable (_ : Sancao) (gravityJustifies : Bool) : Prop := gravityJustifies = true
 
-/-- Source: DL 69/2011 [anexo] art. 38 n.º 2 (vigor 1900-01-01). On suspension or interdiction the company communicates the works in
-progress to InCI within 10 days of the decision becoming final. -/
-def worksCommunicationInTime (s : Sancao) (finalDecision submitted : Nat) : Prop :=
-  (s = .interdicao ∨ s = .suspensao) → submitted ≤ finalDecision + 10
+/-- Source: DL 69/2011 [anexo] art. 38 n.º 2, with art. 55 (vigor 1900-01-01). On suspension or
+interdiction the company communicates the works in progress to InCI within 10 days of the decision
+becoming final. -/
+def worksCommunicationInTime (C : Cal) (s : Sancao) (finalDecision submitted : Nat) : Prop :=
+  (s = .interdicao ∨ s = .suspensao) → submitted ≤ cpaEnd C false finalDecision 10
 
 /-- Source: DL 69/2011 [anexo] art. 38 n.º 3 (vigor 1900-01-01). Each sanction lasts at most two years from the final convicting
 decision. -/
@@ -753,9 +783,10 @@ theorem n4_efeito_na_leitura_especial (r : Revalidation) (h : r.filing = Filing.
     r.revalidated Leitura.especial :=
   ⟨hn, ⟨Or.inr ⟨rfl, h, ha⟩, fun e => by rw [hs] at e; cases e⟩, hc, h1, h2, h3⟩
 
-/-- Source: DL 69/2011 [anexo] art. 19 n.º 5 (vigor 1900-01-01). A company with its seat in another Member State delivers the
-documents within 30 days of InCI's request. -/
-def foreignDocumentsOk (requested delivered : Nat) : Prop := delivered ≤ requested + 30
+/-- Source: DL 69/2011 [anexo] art. 19 n.º 5, with art. 55 (vigor 1900-01-01). A company with its
+seat in another Member State delivers the documents within 30 days of InCI's request. -/
+def foreignDocumentsOk (C : Cal) (requested delivered : Nat) : Prop :=
+  delivered ≤ cpaEnd C false requested 30
 
 /-- What happens to a habilitação in a revalidation or reassessment. -/
 inductive Resultado
@@ -836,38 +867,53 @@ structure Request where
   deficient : Bool
   /-- day on which InCI notified the applicant to correct -/
   notifiedToCorrect : Nat
-  /-- the period InCI gave the applicant -/
+  /-- the period InCI gave the applicant, in days counted under art. 55 -/
   periodGiven : Nat
   /-- day the corrections arrived, if they did -/
   correctionsReceived : Option Nat
 
-/-- Source: DL 69/2011 [anexo] art. 22 n.º 2 and n.º 3 (vigor 1900-01-01). InCI notifies the applicant to correct within 10 days of
-the submission, giving a period of at least 15 days. -/
-def correctionNoticeOk (q : Request) : Prop := q.notifiedToCorrect ≤ q.submitted + 10 ∧ 15 ≤ q.periodGiven
+/-- Source: DL 69/2011 [anexo] art. 22 n.º 2 and n.º 3, with art. 55 (vigor 1900-01-01). InCI
+notifies the applicant to correct within 10 days of the submission, with at least 15 days to do
+it. -/
+def correctionNoticeOk (C : Cal) (q : Request) : Prop :=
+  q.notifiedToCorrect ≤ cpaEnd C false q.submitted 10 ∧ 15 ≤ q.periodGiven
 
-/-- Source: DL 69/2011 [anexo] art. 22 n.º 4 (vigor 1900-01-01). InCI has 20 days to decide, counted from the receipt of the request
-or, when it was deficient, of the elements asked, or, if they did not arrive, from the end of the period given. -/
-def decisionStart (q : Request) : Nat :=
+/-- Source: DL 69/2011 [anexo] art. 22 n.º 4, with art. 55 (vigor 1900-01-01). InCI has 20 days to
+decide, counted from the receipt of the request or, when it was deficient, of the elements asked,
+or, if they did not arrive, from the end of the period given. -/
+def decisionStart (C : Cal) (q : Request) : Nat :=
   if q.deficient then
     match q.correctionsReceived with
     | some d => d
-    | none => q.notifiedToCorrect + q.periodGiven
+    | none => cpaEnd C false q.notifiedToCorrect q.periodGiven
   else q.submitted
 
-/-- Source: DL 69/2011 [anexo] art. 22 n.º 4 (vigor 1900-01-01). Last day of the 20 days to decide. -/
-def decisionDeadline (q : Request) : Nat := decisionStart q + 20
+/-- Source: DL 69/2011 [anexo] art. 22 n.º 4, with art. 55 (vigor 1900-01-01). Last day of the 20
+days to decide. -/
+def decisionDeadline (C : Cal) (q : Request) : Nat := cpaEnd C false (decisionStart C q) 20
 
-/-- Source: DL 69/2011 [anexo] art. 22 n.º 5 (vigor 1900-01-01). The decision is notified within five days. -/
-def notificationInTime (decided notified : Nat) : Prop := notified ≤ decided + 5
+/-- Source: DL 69/2011 [anexo] art. 22 n.º 5, with art. 55 (vigor 1900-01-01). The decision is
+notified within five days. -/
+def notificationInTime (C : Cal) (decided notified : Nat) : Prop :=
+  notified ≤ cpaEnd C false decided 5
 
-/-- Source: DL 69/2011 [anexo] art. 22 n.º 6 (vigor 1900-01-01). With no decision by the end of the 20 days, the request is
-tacitly granted (the grant is effective only by n.º 8). -/
-def tacitlyGranted (q : Request) (decision : Option Nat) (today : Nat) : Prop :=
-  decisionDeadline q < today ∧ ¬ (∃ d, decision = some d ∧ d ≤ decisionDeadline q)
+/-- Source: DL 69/2011 [anexo] art. 22 n.º 6, with art. 55 (vigor 1900-01-01). With no decision by
+the end of the 20 days, the request is tacitly granted (the grant is effective only by n.º 8). -/
+def tacitlyGranted (C : Cal) (q : Request) (decision : Option Nat) (today : Nat) : Prop :=
+  decisionDeadline C q < today ∧ ¬ (∃ d, decision = some d ∧ d ≤ decisionDeadline C q)
 
-/-- Source: DL 69/2011 [anexo] art. 22 n.º 7 (vigor 1900-01-01). InCI issues the payment guide within 10 days of the decision or
-of the tacit grant. -/
-def guideInTime (grantDay issued : Nat) : Prop := issued ≤ grantDay + 10
+/-- There is no tacit grant in the first 26 days after the start of the 20: they are working days
+and cross at least three weekends. -/
+theorem sem_deferimento_tacito_26_dias (C : Cal) (q : Request) (decision : Option Nat) (today : Nat)
+    (h : today ≤ decisionStart C q + 26) : ¬ tacitlyGranted C q decision today := by
+  have := Law.Prazos.cpa_weekend_floor C (decisionStart C q) 20 (by decide)
+  intro ⟨h1, _⟩
+  simp only [decisionDeadline] at h1
+  omega
+
+/-- Source: DL 69/2011 [anexo] art. 22 n.º 7, with art. 55 (vigor 1900-01-01). InCI issues the
+payment guide within 10 days of the decision or of the tacit grant. -/
+def guideInTime (C : Cal) (grantDay issued : Nat) : Prop := issued ≤ cpaEnd C false grantDay 10
 
 /-- Source: DL 69/2011 [anexo] art. 22 n.º 8 (vigor 1900-01-01). The grant is effective only if the fee was paid in the period and
 the fines of n.º 3 were paid. -/
@@ -884,9 +930,11 @@ def aggravatedFeeApplies (extinction newRequest : Date) : Prop := newRequest < a
 
 /-- InCI chooses the period of n.º 2 and the minimum of 15 days is the only limit: the 20 days of n.º 4 can be made to start
 as late as one likes. -/
-theorem prazo_decisao_sem_teto (N : Nat) : ∃ q : Request, N < decisionStart q := by
+theorem prazo_decisao_sem_teto (C : Cal) (N : Nat) : ∃ q : Request, N < decisionStart C q := by
   refine ⟨⟨0, true, 0, N + 15, none⟩, ?_⟩
-  simp [decisionStart]
+  have := Law.Prazos.cpa_ge_cont C 0 (N + 15)
+  simp only [decisionStart, if_true]
+  omega
 
 /-! ## Art. 26: consortia; art. 29: contracts; art. 32; art. 34 -/
 
@@ -1063,14 +1111,34 @@ met by consulting the habilitações on InCI's web page and obtaining proof that
 def referenciaPapel (consultedOnInCIPage obtainedProof : Bool) : Prop :=
   consultedOnInCIPage = true ∧ obtainedProof = true
 
-/-- Source: DL 69/2011 [decreto] art. 8 n.º 7 (vigor 1900-01-01). The paper title is handed in to InCI within 10 days of the
-notification of the final decision that changes the habilitações or imposes the accessory sanction of interdiction or
-suspension. -/
-def paperTitleHandedInTime (notified handedIn : Nat) : Prop := handedIn ≤ notified + 10
+/-- The rule for counting the 10 days of art. 8 n.º 7 of the decree, which does not state one. -/
+inductive Contagem
+  /-- continuous days, Código Civil arts. 279 and 296 -/
+  | civil
+  /-- working days, CPA art. 87 (art. 72 of the Code of 1991) -/
+  | administrativa
+  deriving DecidableEq, Repr
 
-/-- Source: DL 69/2011 [decreto] art. 8 n.º 8 (vigor 1900-01-01). When the 10 days pass without the title being handed in, InCI orders
-its seizure by the competent authorities. -/
-def seizureOrdered (notified today : Nat) (handedIn : Bool) : Prop := handedIn = false ∧ notified + 10 < today
+/-- Source: DL 69/2011 [decreto] art. 8 n.º 7 (vigor 1900-01-01), with DL 47344/1966 [anexo] arts.
+279 and 296 (`civil`) or DL 4/2015 [anexo] art. 87 (`administrativa`). Last of the 10 days to hand
+in the paper title. -/
+def fimEntregaTitulo (C : Cal) (regra : Contagem) (notified : Nat) : Nat :=
+  match regra with
+  | .civil => ccEnd C notified 10
+  | .administrativa => cpaEnd C false notified 10
+
+/-- Source: DL 69/2011 [decreto] art. 8 n.º 7 (vigor 1900-01-01), counted by DL 47344/1966 [anexo]
+art. 279 or DL 4/2015 [anexo] art. 87 (`regra`). The paper title is handed in to InCI within 10 days
+of the notification of the final decision that changes the habilitações or imposes the accessory
+sanction of interdiction or suspension. -/
+def paperTitleHandedInTime (C : Cal) (regra : Contagem) (notified handedIn : Nat) : Prop :=
+  handedIn ≤ fimEntregaTitulo C regra notified
+
+/-- Source: DL 69/2011 [decreto] art. 8 n.º 8 (vigor 1900-01-01), counted by DL 47344/1966 [anexo]
+art. 279 or DL 4/2015 [anexo] art. 87 (`regra`). When the 10 days pass without the title being
+handed in, InCI orders its seizure by the competent authorities. -/
+def seizureOrdered (C : Cal) (regra : Contagem) (notified today : Nat) (handedIn : Bool) : Prop :=
+  handedIn = false ∧ fimEntregaTitulo C regra notified < today
 
 /-- Source: DL 69/2011 [decreto] art. 10 n.º 1 (vigor 1900-01-01). A regulatory act approved under the old DL 12/2004 or DL
 211/2004 stays in force, adapted, when it is needed to apply them as changed and its provisions are compatible with the changed

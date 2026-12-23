@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 51/2011 (Regulamento Geral dos Estabelecimentos Prisionais, RGEP): arts. 182 to 261 (batch 014)
@@ -14,6 +15,21 @@ diligence), 253 (restrictions on internees), 254 (therapeutic and rehabilitation
 (open-regime requirements waived for inimputáveis), 261 (timetables).
 
 ## Modelling choices and readings
+* Periods: art. 257 says «Os prazos previstos no presente Regulamento Geral contam-se de acordo com
+  as normas previstas no Código do Procedimento Administrativo quando se trate de prazos relativos a
+  procedimentos da administração penitenciária, contando-se em dias corridos nos demais casos».
+  Under the CPA (art. 72 of the Code of 1991, now art. 87 of that of 2015) the day of the event is
+  not counted, the period is suspended on Saturdays, Sundays and holidays, and an end on a day when
+  the service is closed passes to the next working day.
+* Read as periods of a procedure: the 60 days of art. 254 n.º 1 (a plan approved after a hearing)
+  and the 30 of art. 261 n.º 2 (a despacho submitted to homologation). They are counted with
+  `Law.Prazos.cpaEnd`; `C : Cal` is any calendar.
+* The 24 hours of arts. 182 n.º 5, 194 n.º 2 and 220 also belong to a procedure. They are a ceiling
+  on a communication due «imediatamente» or «de imediato», and the input is a number of hours. Art.
+  87 e) of the CPA of 2015 takes a period of 24 hours as one day, and c) suspends it on weekends and
+  holidays; the Code of 1991 only had the latter rule. The inputs are the hours that count.
+* Read as «demais casos», in consecutive time: the 24 hours of notice of art. 232, whose visits «não
+  dependem de autorização», and the lengths of time of arts. 183, 236, 241, 251 and 253.
 * Units: hours for communication deadlines and diligences, minutes for activities, days for the
   admission stay and plan deadline, months (as indices) for notice and restriction periods, grams for food.
 * Facts left to judgment ("razões de ordem e segurança", "razões de saúde, higiene e segurança", "reúna as
@@ -54,6 +70,8 @@ Art. 183 n.º 2 (separate buildings) is kept as a Bool requirement; the content 
 -/
 
 namespace Law.Acts.DL_51_2011.P014
+
+open Law.Prazos (Cal cpaEnd)
 
 /-! ## Art. 182 — open-regime decision -/
 
@@ -314,12 +332,13 @@ theorem restriction_readings_differ :
 /-- Source: DL 51/2011 [anexo] art. 254 n.º 1 (vigor 2019-11-20). "completado no prazo de 60 dias". -/
 def planDeadlineDays : Nat := 60
 
-/-- Source: DL 51/2011 [anexo] art. 254 n.ºs 1–2 (vigor 2019-11-20). The plan is completed within 60 days
-of the (unstated) start day, approved by the director after hearing the technical council, then sent to
-the TEP. -/
-def planOK (startDay completedDay : Nat) (councilHeard directorApproved sentToTep : Bool) : Prop :=
-  completedDay ≤ startDay + planDeadlineDays ∧ councilHeard = true ∧ directorApproved = true ∧
-  sentToTep = true
+/-- Source: DL 51/2011 [anexo] art. 254 n.ºs 1–2 (vigor 2019-11-20), with art. 257. The plan is
+completed within 60 days of the (unstated) start day, counted under the CPA, approved by the
+director after hearing the technical council, then sent to the TEP. -/
+def planOK (C : Cal) (startDay completedDay : Nat)
+    (councilHeard directorApproved sentToTep : Bool) : Prop :=
+  completedDay ≤ cpaEnd C false startDay planDeadlineDays ∧ councilHeard = true ∧
+  directorApproved = true ∧ sentToTep = true
 
 /-- Source: DL 51/2011 [anexo] art. 254 n.º 3 (vigor 2019-11-20). A copy is handed to the internee only
 after TEP homologation (and where possible). -/
@@ -376,12 +395,13 @@ theorem quarter_implies_interior_time (x : OpenEligibility) (h : exteriorQuarter
 em vigor". -/
 def timetableDespachoDays : Nat := 30
 
-/-- Source: DL 51/2011 [anexo] art. 261 n.ºs 1–3 (vigor 1900-01-01). Accommodation opening hours and
-silence period approved by the director-geral on the directors' proposal; the director's despacho on meals,
-open air, visits, telephones and activities issued within 30 days of entry into force and homologated by
-the director-geral. -/
-def timetablesOK (dgApprovedOnProposal : Bool) (entryDay despachoDay : Nat) (homologatedByDG : Bool) :
-    Prop :=
-  dgApprovedOnProposal = true ∧ despachoDay ≤ entryDay + timetableDespachoDays ∧ homologatedByDG = true
+/-- Source: DL 51/2011 [anexo] art. 261 n.ºs 1–3, with art. 257 (vigor 1900-01-01). Accommodation
+opening hours and silence period approved by the director-geral on the directors' proposal; the
+director's despacho on meals, open air, visits, telephones and activities issued within 30 days of
+entry into force, counted under the CPA, and homologated by the director-geral. -/
+def timetablesOK (C : Cal) (dgApprovedOnProposal : Bool) (entryDay despachoDay : Nat)
+    (homologatedByDG : Bool) : Prop :=
+  dgApprovedOnProposal = true ∧
+  despachoDay ≤ cpaEnd C false entryDay timetableDespachoDays ∧ homologatedByDG = true
 
 end Law.Acts.DL_51_2011.P014

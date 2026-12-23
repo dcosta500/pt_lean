@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Fiscal.CPPT
+import Law.Prazos.Counting
 
 /-!
 # Código dos Contratos Públicos (DL 18/2008, anexo): arts. 283-A to 378, execution of contracts and public works
@@ -12,15 +13,23 @@ import Law.Fiscal.CPPT
 * Days are day numbers (`Date.toDays`); a period of `n` days counted from an event of day `e` ends on day `e + n`
   (art. 471 n.º 1 a), b)). Months and years go from a `Date` to the corresponding day (`Law.Fiscal.CPPT.addMonths`,
   same rule as art. 471 n.º 1 c)). Ends are nominal: the transfer of an end falling on a closed day (art. 471 n.º 1 d))
-  is not applied.
+  is not applied. Art. 471 n.º 1 is for the «fase de execução dos contratos públicos que revistam a
+  natureza de contrato administrativo».
+* Art. 283-A is the exception. The ten days of its n.º 1 b) (those of arts. 95 n.º 3 and 104 n.º 1
+  a)) and of n.º 2 c) come before the contract is made, so they fall under art. 470 n.º 1: «Os
+  prazos referidos no presente Código relativos aos procedimentos de formação de contratos contam-se
+  nos termos do disposto no artigo 87.º do Código do Procedimento Administrativo». They are working
+  days (`addC C.biz`, with `C : Cal` any calendar of holidays). Their end is not transferred,
+  because no act is done before a service on that day.
 * Money is in cents (`Nat`). Percentages are compared exactly; where an article gives a share of an amount, the
   definition returns the exact numerator and the docstring gives the divisor, because the Code has no rounding rule.
 * Judgments ("motivo atendível", "boa fé", "gravemente prejudicial", "adequado") are `Bool` inputs.
 * Silence (arts. 319-A, 345, 361, 373) goes through one function, `comSilencio`: an answer after the period has no
   effect, because acceptance has already happened.
 * Art. 283-A n.º 1 b): when the contract is not in writing (art. 95 n.º 3) the act compared with the standstill is the
-  start of execution, which is what art. 95 n.º 3 forbids. n.º 2 c): "não antes de 10 dias após" is day ≥ publication + 10,
-  while a standstill that must have "decorrido" is day > notification + 10.
+  start of execution, which is what art. 95 n.º 3 forbids. n.º 2 c): "não antes de 10 dias após"
+  lets the contract be made on the tenth day, while a standstill that must have "decorrido" lets it
+  be made only after that day.
 * Art. 295 n.º 5: "primeiro ano" etc. are the years of the period for correcting defects, counted from its start (the
   article does not name the trigger). n.º 2: "progressivamente" is read as proportional to what was delivered.
 * Art. 332 n.º 2: "nesse último caso" is read as the case where termination gravely harms the public interest.
@@ -91,6 +100,7 @@ namespace Law.Acts.DL_18_2008.P005
 
 open Law Law.Date
 open Law.Fiscal.CPPT (addMonths)
+open Law.Prazos (Cal addC)
 
 /-! ## Silence as acceptance (shared by arts. 319-A, 345, 361, 373) -/
 
@@ -146,30 +156,42 @@ def suspensaoAplicavel (c : Celebracao) : Bool :=
 /-- Source: DL 18/2008 [anexo] art. 283-A n.º 1 a) (vigor 2026-10-01). Ground a): no notice in the JOUE although one was required. -/
 def fundamentoSemAnuncio (c : Celebracao) : Bool := c.anuncioJOUEExigivel && !c.anuncioJOUE
 
-/-- Source: DL 18/2008 [anexo] art. 283-A n.º 1 b) (vigor 2026-10-01). Ground b): concluded before the applicable ten-day standstill has run. -/
-def fundamentoSuspensao (c : Celebracao) : Bool :=
-  suspensaoAplicavel c && decide (c.ato ≤ c.notificacao + 10)
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 1 b) (vigor 2026-10-01), with art. 470 n.º 1. Ground
+b): concluded before the applicable ten-day standstill has run. -/
+def fundamentoSuspensao (C : Cal) (c : Celebracao) : Bool :=
+  suspensaoAplicavel c && decide (c.ato ≤ addC C.biz c.notificacao 10)
 
-/-- Source: DL 18/2008 [anexo] art. 283-A n.º 2 (vigor 2026-10-01). Safe harbour against ground a): material ground, voluntary notice, and
-signature not before ten days after its publication, cumulatively. -/
-def salvaguarda (c : Celebracao) : Bool :=
+/-- Source: DL 18/2008 [anexo] art. 283-A n.º 2 (vigor 2026-10-01), with art. 470 n.º 1. Safe
+harbour against ground a): material ground, voluntary notice, and signature not before ten days
+after its publication, cumulatively. -/
+def salvaguarda (C : Cal) (c : Celebracao) : Bool :=
   c.criterioMaterial && match c.anuncioVoluntario with
-    | some p => decide (p + 10 ≤ c.ato)
+    | some p => decide (addC C.biz p 10 ≤ c.ato)
     | none => false
 
-/-- Source: DL 18/2008 [anexo] art. 283-A n.ºs 1, 2 (vigor 2026-10-01). The contract can be annulled. -/
-def anulavel (c : Celebracao) : Bool :=
-  (fundamentoSemAnuncio c && !salvaguarda c) || fundamentoSuspensao c || c.outroFundamento
+/-- Source: DL 18/2008 [anexo] art. 283-A n.ºs 1, 2 (vigor 2026-10-01), with art. 470 n.º 1. The
+contract can be annulled. -/
+def anulavel (C : Cal) (c : Celebracao) : Bool :=
+  (fundamentoSemAnuncio c && !salvaguarda C c) || fundamentoSuspensao C c || c.outroFundamento
 
 /-- The two named grounds never coexist. -/
-theorem fundamentos_exclusivos (c : Celebracao) :
-    ¬ (fundamentoSemAnuncio c = true ∧ fundamentoSuspensao c = true) := by
+theorem fundamentos_exclusivos (C : Cal) (c : Celebracao) :
+    ¬ (fundamentoSemAnuncio c = true ∧ fundamentoSuspensao C c = true) := by
   cases h : c.anuncioJOUE <;> simp [fundamentoSemAnuncio, fundamentoSuspensao, suspensaoAplicavel, h]
 
 /-- So a contract without a JOUE notice that meets n.º 2 is safe from both, although n.º 2 mentions only ground a). -/
-theorem salvaguarda_completa (c : Celebracao) (hs : salvaguarda c = true) (hj : c.anuncioJOUE = false)
-    (ho : c.outroFundamento = false) : anulavel c = false := by
+theorem salvaguarda_completa (C : Cal) (c : Celebracao) (hs : salvaguarda C c = true)
+    (hj : c.anuncioJOUE = false) (ho : c.outroFundamento = false) : anulavel C c = false := by
   simp [anulavel, fundamentoSuspensao, suspensaoAplicavel, hs, hj, ho]
+
+/-- Where the standstill applies, a contract made up to the 12th calendar day after the notification
+can be annulled whatever the holidays: ten working days cross at least one weekend. -/
+theorem suspensao_12_dias (C : Cal) (c : Celebracao) (hs : suspensaoAplicavel c = true)
+    (h : c.ato ≤ c.notificacao + 12) : anulavel C c = true := by
+  have h1 := (Law.Prazos.bizW_bounds c.notificacao 10 (by decide)).1
+  have h2 := Law.Prazos.addC_sub C.biz Law.Prazos.bizW (Law.Prazos.biz_sub_bizW C) c.notificacao 10
+  have h3 : c.ato ≤ addC C.biz c.notificacao 10 := by omega
+  simp [anulavel, fundamentoSuspensao, hs, h3]
 
 /-- Reason invoked to keep the contract in force. -/
 inductive RazaoManutencao
