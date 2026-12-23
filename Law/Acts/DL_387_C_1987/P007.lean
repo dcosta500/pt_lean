@@ -6,8 +6,9 @@ import Law.Common
 
 ## Validity
 * DL 11/1998 art. 91 n.º 1 d) revoked the whole act. That decree was published on 1998-01-24 and
-  sets no date for its entry into force. The DB still prints the act as in force. This module
-  formalizes the text before the revocation.
+  sets no date for its entry into force, so on the mainland it was in force from 1998-01-29, the 5th
+  day after the publication (Lei 6/1983 art. 2 n.ºs 1 and 2). The DB still prints
+  the act as in force. This module formalizes the text before the revocation.
 * Art. 91 n.º 2 b) kept arts. 54 and 69 to 73 in force until the entry into force of the
   regulation announced in art. 77 of DL 11/1998. DL 96/2001 art. 6 revoked art. 91 from
   2001-03-27.

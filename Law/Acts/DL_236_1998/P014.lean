@@ -4,7 +4,14 @@ import Law.Prazos.Counting
 /-!
 # DL 236/1998 (qualidade da água) — batch 014
 
-Articles formalized: 68, 71, 74, 77, 78, 80. Nothing is triaged.
+## Validity
+Art. 77 n.º 1 punishes only the breach of art. 22 n.ºs 1, 6 and 7. DL 243/2001 art. 24 revoked
+section III of chapter II (arts. 20 to 31), and art. 22 with it, from 2003-12-25 (its art. 25 n.º
+1). Since then the coima of art. 77 has no duty to apply to. The DB still prints art. 77 as in
+force. This module formalizes it as it stood before.
+
+## Articles formalized
+68, 71, 74, 77, 78, 80.
 
 * art. 68 (contratos de promoção ambiental): the three-month adhesion window counted from signature (n.º 4), the
   stricter-than-current discharge norm of the contract (n.º 3), the floor imposed on renewals of non-adherent firms
@@ -18,7 +25,7 @@ Articles formalized: 68, 71, 74, 77, 78, 80. Nothing is triaged.
   (n.º 3) and the collective-treatment carve-out (n.º 9).
 * art. 80: classification and inventory of irrigation waters due three years after publication (1998-08-01).
 
-Modelling choices and readings:
+## Modelling choices and readings
 * Emission limit values (VLE) are modelled per parameter as `Nat → Nat` (parameter index ↦ limit, in the unit fixed by
   the licence); a lower limit is "more demanding". "Não ... menos exigentes" = pointwise `≤`.
 * Months are counted by CC 279 c) via `Law.Prazos.addMonths`. The 15-day periods (art. 68/78 n.º 11) are plain
@@ -30,13 +37,19 @@ Modelling choices and readings:
   director-general (art. 68/78 n.º 8).
 * Amounts in art. 77 stay in escudos as written; the DB text gives no euro conversion.
 
-Notes (not findings):
+## Findings
+None.
+
+## Notes (not findings)
 * Art. 68 n.º 4 runs the adhesion window from signature, while n.º 11 allows publication up to 15 days after
   celebration, so the publicly known window can be shorter than three months (`art68_window_after_publication`, e.g.
   75 days for a contract signed 1 Jan 2025 and published on day 15). A design choice, not an inconsistency.
 * Art. 77 n.º 1 says "artigos 86.º e seguintes do Decreto-Lei n.º 46/94"; not read here (no fact about it is stated).
 * Art. 80 is a spent deadline (2001-08-01); formalized as written.
 * Art. 78 has no counterpart of art. 68 n.º 10 (floor for non-adherents); nothing in the batch text extends it.
+
+## Left out
+Nothing is triaged.
 -/
 
 namespace Law.Acts.DL_236_1998.P014

@@ -52,11 +52,14 @@ same case: the Regulamento das Custas Processuais (DL 34/2008, annex III), for c
 * Art. 27-A n.º 2: "a suspensão não pode ultrapassar seis meses" in the cases b) and c) is read in
   two ways: each pendency separately (`suspensaoEfectiva`, reading E) or all b) and c) pendencies
   together, up to the days of six months from the first of them (`suspensaoConjunta`, reading J).
-  `leituras_27A_diferem` gives the case.
+  `leituras_27A_diferem` gives the case. In both, a day already suspended under a) also uses up the
+  six months of b) and c).
 * Art. 30-A n.º 1: only a period still running can be interrupted, so an execution counts if it was
   made up to the day of the question and before the period ended.
 * Art. 30-A n.º 2: the suspension periods are given in days (art. 30 is outside this batch), with
   the start or the execution they follow (`Marco`).
+* Art. 30-A n.ºs 1 and 2 are coherent: `limite_30A` and `execucao_adia_so_ate_ao_limite` show how
+  they work together.
 * Art. 73 n.º 2: n.º 1 speaks "da sentença ou do despacho judicial" and n.º 2 only of "o recurso da
   sentença". `admiteRecurso` follows the letter: n.º 2 opens no appeal from a despacho. In the other
   reading "sentença" stands for both decisions.
@@ -72,9 +75,6 @@ same case: the Regulamento das Custas Processuais (DL 34/2008, annex III), for c
   (`conversao_baixou_limiar`). DL 323/2001 only converts amounts from escudos to euros, so the
   origin seems to be a slip in the conversion. Both texts were checked on the official page of the
   Diário da República.
-
-`limite_30A` and `execucao_adia_so_ate_ao_limite` show the interplay of the two paragraphs of art.
-30-A, which is coherent.
 
 ## Left out
 Arts. 54 (who starts and who investigates: organisational) — in the triage file.
@@ -267,13 +267,15 @@ theorem execucao_adia_so_ate_ao_limite :
     coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ [⟨⟨2020, 12, 1⟩, 0⟩] ⟨2021, 7, 2⟩ = true := by
   decide
 
-/-- With an execution in time (2020-12-01) and another still to come (2021-12-15), the first one
-counts. -/
+/-- An execution in time (2020-02-01) moves the end of the period to 2021-02-01, and a later one
+(2021-03-01) comes too late: on 2021-04-01 the coima has prescribed, before the limit of
+2021-07-01. -/
 theorem execucoes_varias :
-    let es : List Marco := [⟨⟨2020, 12, 1⟩, 0⟩, ⟨⟨2021, 12, 15⟩, 0⟩]
-    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ es ⟨2021, 6, 1⟩ = false ∧
-    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ es ⟨2021, 12, 15⟩ = true := by
-  decide
+    let es : List Marco := [⟨⟨2020, 2, 1⟩, 0⟩, ⟨⟨2021, 3, 1⟩, 0⟩]
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ es ⟨2021, 1, 15⟩ = false ∧
+    coimaPrescrita 1 ⟨⟨2020, 1, 1⟩, 0⟩ es ⟨2021, 4, 1⟩ = true ∧
+    limiteAbsolutoCoima 1 ⟨2020, 1, 1⟩ 0 = ⟨2021, 7, 1⟩ := by
+  decide +kernel
 
 /-! ## Art. 52 -/
 

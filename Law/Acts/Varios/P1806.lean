@@ -7,8 +7,10 @@ import Law.Common
 DL 171/2015 [corpo] art. 38 a) revoked DL 381/1998 from 2015-08-30, the 5th day after the
 publication of 2015-08-25 (Lei 74/1998 art. 2 n.º 2; the act fixes no day). Only arts. 33 and 38
 were kept for a time, and neither is formalized here. Lei 37/2015 art. 46 n.º 2 had kept DL
-381/1998 in force until that regulation. For its arts. 3, 32 and 36 this module formalizes the
-text before the revocation.
+381/1998 in force «até à publicação da regulamentação», which gives the earlier date of 2015-08-25.
+This module takes 2015-08-30: art. 38 a) itself revokes the act, except for two articles, and has
+no effect before DL 171/2015 is in force. For arts. 3, 32 and 36 this module formalizes the text
+before the revocation.
 
 ## Articles formalized
 * DL 42-A/2016 art. 13: fiscal único must be a registered ROC or SROC; five-year mandate renewable once only.

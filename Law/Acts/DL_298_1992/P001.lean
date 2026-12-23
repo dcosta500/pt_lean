@@ -36,7 +36,7 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   does not move. If they were a period for opening the procedure, it would.
 * The 15 days of 40 n.º 2 are counted as 15, because art. 12-A n.º 1 makes the periods of this act
   continuous, with no exception for this one. In the other reading, Código Civil 279 d) applies,
-  «quinze dias» are two weeks, and the period ends one day earlier.
+  «quinze dias» are two weeks, and the last day, before any move, is one day earlier.
 * Facts left to judgment are `Bool` inputs. "Pode" is encoded as what is open to the authority, not as a result.
 * Decree 3 n.º 3: "daquela data" is read as the date of publication, the only date the paragraph mentions.
 * 1-A: each group company has its own total assets and its contribution to the consolidated total. n.º 3 (branches in the
@@ -112,7 +112,7 @@ requirement. 35-G n.º 3: reservation of two other diplomas. 32-A n.º 3 d): the
 
 namespace Law.Acts.DL_298_1992.P001
 
-open Law.Prazos (addMonths addC Cal ccOpen pt roll)
+open Law.Prazos (addMonths addC Cal ccOpen mesesAntes pt roll)
 
 /-- End of a period for an act whose last day is `ultimo` (a day number): that day or, if it is a
 Sunday or holiday, the next open day.
@@ -126,15 +126,6 @@ def fimPrazo (C : Cal) (ultimo : Nat) : Nat := roll (ccOpen C) ultimo
 Source: DL 298/1992 [corpo] art. 12-A n.º 1 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279 e)
 (vigor 1900-01-01). -/
 def fimPrazoData (C : Cal) (ultimo : Date) : Date := Date.ofDays (fimPrazo C ultimo.toDays)
-
-/-- Date `k` months before `t`: the last day for an act due `k` months ahead of `t`.
-
-Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
-def mesesAntes (t : Date) (k : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) - k
-  let ano := total / 12
-  let mes := total % 12 + 1
-  ⟨ano, mes, min t.d (Date.daysInMonth ano mes)⟩
 
 /-- The earlier of two dates. -/
 def maisCedo (a b : Date) : Date := if a ≤ b then a else b

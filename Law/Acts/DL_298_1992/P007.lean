@@ -505,9 +505,10 @@ def anosSucessivos (d : Date) : Nat → Date
 
 /-- Source: DL 298/1992 [corpo] art. 145-P n.ºs 10 e 11 (vigor 1900-01-01). Last day of the bridge
 institution: two years from the last transfer to it of rights, obligations or shares of the
-institution under resolution, plus one year for each well-founded extension of that period. The
-transfers are those that `novaTransferenciaPermitida` allows, each made up to the end of the term
-before it. -/
+institution under resolution, plus one year for each well-founded extension of that period.
+
+The caller must give only transfers that `novaTransferenciaPermitida` allows, each made up to the
+end of the term before it. This is not checked: transfers in 2020 and in 2030 give 2032. -/
 def termoInstituicao (t0 : Date) (outras : List Date) (prorrogacoes : List Prorrogacao) : Date :=
   let ultima := ultimaTransferencia t0 outras
   anosSucessivos (addYears ultima 2)

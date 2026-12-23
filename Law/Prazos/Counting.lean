@@ -352,7 +352,9 @@ def addMonths (t : Date) (k : Nat) : Date :=
   ⟨y, m, min t.d (daysInMonth y m)⟩
 
 /-- CC 279 c) counted back: the date `k` months before `t`, with the corresponding day or the last
-one of that month. It is the last day for an act that must come `k` months before `t`. -/
+one of that month. It is the last day for an act that must come `k` months before `t`.
+
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. -/
 def mesesAntes (t : Date) (k : Nat) : Date :=
   let total := t.y * 12 + (t.m - 1) - k
   let ano := total / 12

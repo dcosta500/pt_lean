@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 349/1998 (regimes de crédito à habitação própria), batch 007
@@ -60,6 +61,7 @@ the free negotiation of interest (7 n.º 1, 11 n.º 4, 17 n.º 5).
 namespace Law.Acts.DL_349_1998.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Art. 4 — definitions -/
 
@@ -141,13 +143,6 @@ def amortizacaoExtraordinariaPermitida (dia diaFimPeriodo : Nat) (regime : Regim
   match regime with
   | .fixa => dia == diaFimPeriodo
   | .variavel => diaFimPeriodo ≤ dia
-
-/-- Calendar date `k` months earlier, day clamped to the length of the target month. -/
-def mesesAntes (t : Date) (k : Nat) : Date :=
-  let idx := t.y * 12 + (t.m - 1) - k
-  let y := idx / 12
-  let m := idx % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Source: DL 349/1998 [corpo] art. 7 n.º 8 (vigor 2001-04-14). The lender must inform the borrower of the
 variable-rate options at least two months before the end of the fixed-rate period (and copy the DGT or the regional
