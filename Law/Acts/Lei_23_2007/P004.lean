@@ -14,7 +14,30 @@ the coimas), 211 (communication of changes of nationality), 212 n.º 7 (retentio
   statute fixes only the frame, the amount inside it is for the deciding authority.
 * Whether the facts of the offence occurred (an unauthorised activity, a late filing) are named `Bool` inputs. The
   deadlines of other articles (art. 78 n.º 1) are parameters, because they are not in this batch.
-* "Dias" are counted as calendar days from the starting day (`Date.addDays`), the starting day excluded.
+* Counting of periods. Only arts. 14 and 16 say «dias úteis», and the law has no rule of its own.
+  The same rule is used in the four modules of the law:
+  - Steps of a procedure (decisions, opinions, documents asked for, the appeal of art. 166): working
+    days, `cpaEnd C false`. CPA (DL 4/2015) art. 2 n.º 5 («aplicam-se subsidiariamente aos
+    procedimentos administrativos especiais») and art. 87 b), c) and f). Periods in months end on
+    the corresponding day (CC art. 279 c)), and only that end moves: `roll C.opn`.
+  - Trial for judicial expulsion (arts. 154 and 155): continuous days, also in court holidays, and
+    the end moves to a day the court is open, `cpcEnd C true` (art. 156; CPP arts. 103 n.º 2 d) and
+    104; CPC art. 138 n.ºs 1 and 2).
+  - Duties of the person outside a procedure: continuous days, and an end on a Sunday or a holiday
+    moves, `ccEnd` (CC arts. 279 b), c), e) and 296). Weak point: an end on a Saturday does not
+    move, although the service is closed.
+  - Durations (visas, stays, absences, reflection, entry bans) and limits on liberty: continuous
+    days, and the end never moves. They are not periods for an act, and moving the end of a limit
+    on liberty would lengthen the restriction.
+  - Minimum notices: counted back in continuous days, and the limit does not move.
+  - Periods between States or for the legislature, and fixed dates: as written.
+  The other reading counts all of them in continuous days, because arts. 14 and 16 say «dias úteis»
+  and the other articles do not.
+  Here, the communication of art. 211 n.º 2 follows the first rule. It is between services, and not
+  a step of a procedure, but CPA art. 2 n.º 1 covers any conduct «adotada no exercício de poderes
+  públicos»; the text gives no consequence to a delay. The periods of art. 216 are for the
+  legislature and the dates of art. 198-C n.º 3 are fixed. Arts. 212 n.º 7 and 217 n.ºs 4 and 6 are
+  durations.
 * Art. 206: the statute gives percentages and no rule of rounding, so shares are given in hundredths of a cent
   (`total * pct`), which is exact.
 * Art. 196: "por cada viagem" is modelled as the number of voyages times the bounds.
@@ -177,14 +200,20 @@ theorem destino206_soma (total : Cents) :
 
 /-! ## Art. 211 -/
 
-/-- Source: Lei 23/2007 [corpo] art. 211 n.º 2 (vigor 2023-10-29). The communication of a change of nationality by the
-Conservatória dos Registos Centrais to AIMA must be made within 15 days of the registration. -/
-def prazo211 (registo : Date) : Date := registo.addDays 15
+/-- Source: Lei 23/2007 [corpo] art. 211 n.º 2 (vigor 2023-10-29); DL 4/2015 [anexo] art. 87 b), c)
+and f) (vigor 1900-01-01). The communication of a change of nationality by the Conservatória dos
+Registos Centrais to AIMA must be made within 15 working days of the registration. -/
+def prazo211 (C : Cal) (registo : Date) : Date := ofDays (cpaEnd C false registo.toDays 15)
+
+/-- Registered on Monday 2 March 2026: the period ends on 23 March. -/
+example : prazo211 pt ⟨2026, 3, 2⟩ = ⟨2026, 3, 23⟩ := by decide +kernel
 
 /-- Source: Lei 23/2007 [corpo] art. 211 n.ºs 1 and 2 (vigor 2023-10-29). The communication is due only for persons
-resident in the national territory, and is on time if made on or before the 15th day after the registration. -/
-def comunicacaoNacionalidadeAtempada (residenteEmPortugal : Bool) (registo comunicacao : Date) : Bool :=
-  !residenteEmPortugal || decide (comunicacao.toDays ≤ (prazo211 registo).toDays)
+resident in the national territory, and is on time if made on or before the 15th working day after
+the registration. -/
+def comunicacaoNacionalidadeAtempada (C : Cal) (residenteEmPortugal : Bool)
+    (registo comunicacao : Date) : Bool :=
+  !residenteEmPortugal || decide (comunicacao.toDays ≤ (prazo211 C registo).toDays)
 
 /-- Source: Lei 23/2007 [corpo] art. 211 n.º 3 (vigor 2023-10-29). AIMA reports the acquisition of nationality to the
 Member State(s) that issued an alert when the communication and the database consultation show one or more alerts for
@@ -193,13 +222,19 @@ def reportaAquisicao (indicacaoRegresso indicacaoRecusa : Bool) : Bool := indica
 
 /-! ## Art. 212 n.º 7 -/
 
-/-- Source: Lei 23/2007 [corpo] art. 212 n.º 7 (vigor 2023-10-29). Personal data are checked for the need to keep them 10
-years after the last issue of the holder's documents. -/
-def verificacaoNecessidade (ultimaEmissao : Date) : Date := ⟨ultimaEmissao.y + 10, ultimaEmissao.m, ultimaEmissao.d⟩
+/-- Source: Lei 23/2007 [corpo] art. 212 n.º 7 (vigor 2023-10-29); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01). Personal data are checked for the need to keep them 10 years after the last
+issue of the holder's documents. -/
+def verificacaoNecessidade (ultimaEmissao : Date) : Date := addMonths ultimaEmissao 120
 
-/-- Source: Lei 23/2007 [corpo] art. 212 n.º 7 (vigor 2023-10-29). The historical file may keep the data for 20 years after
-the date of that document (the last issue). -/
-def fimFicheiroHistorico (ultimaEmissao : Date) : Date := ⟨ultimaEmissao.y + 20, ultimaEmissao.m, ultimaEmissao.d⟩
+/-- Source: Lei 23/2007 [corpo] art. 212 n.º 7 (vigor 2023-10-29); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01). The historical file may keep the data for 20 years after the date of that
+document (the last issue). -/
+def fimFicheiroHistorico (ultimaEmissao : Date) : Date := addMonths ultimaEmissao 240
+
+/-- Issued on 29 February 2024: 2034 has no such day, and 2044 has. -/
+example : verificacaoNecessidade ⟨2024, 2, 29⟩ = ⟨2034, 2, 28⟩ ∧
+    fimFicheiroHistorico ⟨2024, 2, 29⟩ = ⟨2044, 2, 29⟩ := by decide
 
 /-- Source: Lei 23/2007 [corpo] art. 212 n.º 7 (vigor 2023-10-29). The data may be kept in the historical file at a given
 year only if the need check (10 years) has passed and the 20 years have not; before that they stay in the register as long
@@ -236,8 +271,9 @@ nationals, nationals of a State with a free movement agreement, or legally resid
 def ofertaADivulgar (diasSemPreencher : Nat) (contingenteDeterminado preenchidaPorElegivel : Bool) : Bool :=
   !contingenteDeterminado && decide (30 < diasSemPreencher) && !preenchidaPorElegivel
 
-/-- Source: Lei 23/2007 [corpo] art. 217 n.º 7 (vigor 1900-01-01). A residence visa for subordinate work may be granted up
-to the number of published offers, if the other legal conditions are met. -/
+/-- Source: Lei 23/2007 [corpo] art. 217 n.º 7 (vigor 1900-01-01). A residence visa for
+subordinate work may be granted up to the number of published offers, if the other legal conditions
+are met. `concedidos` already includes the visa in question. -/
 def vistoAteLimiteOfertas (concedidos ofertas : Nat) (demaisCondicoes : Bool) : Bool :=
   demaisCondicoes && decide (concedidos ≤ ofertas)
 
