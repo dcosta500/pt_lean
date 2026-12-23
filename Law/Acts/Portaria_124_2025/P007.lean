@@ -345,9 +345,21 @@ gaps between successive non-advance proofs never exceed 90 consecutive days (or 
 def noInterruption (gaps : List Nat) (allowed : Nat := 90) : Bool :=
   gaps.all (fun g => decide (g ≤ max 90 allowed))
 
-/-- Source: Portaria 124/2025 [decreto] art. 17 n.º 2 h) (vigor 2026-06-30). Drilling, fertilisation, pH
-correction and irrigation must be announced at least three dias úteis before execution. -/
-def noticeOk (C : Cal) (notice execution : Nat) : Bool := decide (addC C.biz notice 3 ≤ execution)
+/-- Execution of drilling, fertilisation, pH correction and irrigation must be notified at least
+three business days in advance: three from the day of the notice, which counts, to the eve of the
+execution («com uma antecedência mínima de três dias úteis»).
+
+Source: Portaria 124/2025 [decreto] art. 17 n.º 2 h) (vigor 2026-06-30); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
+def noticeOk (C : Cal) (notice execution : Nat) : Bool :=
+  decide (addC C.biz (notice - 1) 3 < execution)
+
+/-- For an execution on Wednesday 18 March 2026, Sunday the 15th is too late and Friday the 13th is
+in time. -/
+example :
+    let execution := Date.toDays ⟨2026, 3, 18⟩
+    noticeOk pt (Date.toDays ⟨2026, 3, 15⟩) execution = false ∧
+    noticeOk pt (Date.toDays ⟨2026, 3, 13⟩) execution = true := by decide +kernel
 
 /-- Source: Portaria 124/2025 [decreto] art. 17 n.ºs 5, 7 (vigor 2026-06-30). Ground for revoking the
 approval: breach of n.º 2 a) or f), or of the art. 18 execution deadlines. -/

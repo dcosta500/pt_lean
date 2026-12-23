@@ -34,9 +34,10 @@ import Law.Prazos.Counting
   reading, so `rciEligible` uses the route for every cost.
 * 126: where the article's condition fails (n.º 2-3) the coefficient comes from annex I of Reg. (UE) 2021/1060 (n.º 1),
   not in the DB text here: `none`. "Inferior em, pelo menos, 20 % ao requisito NZEB" = demand ≤ 80 % of NZEB.
-* 128 d) and i): business days use `Law.Prazos.addC` with a calendar `Cal`. d) is read as: the action takes place on
-  or after the 10th business day after the communication. `start_deadline_floor`: the 90 business days of i) are
-  never fewer than 124 calendar days, for every holiday calendar.
+* 128 d) and i): business days use `Law.Prazos.addC` with a calendar `Cal`. d) counts back from the
+  action: 10 business days from the day of the communication, which counts, to its eve.
+  `start_deadline_floor`: the 90 business days of i) are never fewer than 124 calendar days, for
+  every holiday calendar.
 * 133 n.º 7: "por cada ponto percentual" has two readings (whole points only, or proportional to fractions);
   `penalty_readings_differ`. The two alternatives of n.º 7 are not equivalent: a reduction of the rate removes at
   least as much support as the same reduction of the cost, equal only at a 100 % rate (`rate_mode_harsher`); n.º 8
@@ -178,10 +179,21 @@ theorem renovation_cliff :
 
 /-! ## Article 128 — beneficiary obligations -/
 
-/-- Source: Portaria 103-A/2023 [anexo] art. 128 d) (vigor 2023-10-31). Public dissemination actions must be
-communicated to the managing authority at least 10 business days in advance. -/
+/-- Public dissemination actions must be communicated to the managing authority at least 10
+business days in advance: 10 from the day of the communication, which counts, to the eve of the
+action («com uma antecedência nunca inferior a 10 dias úteis»).
+
+Source: Portaria 103-A/2023 [anexo] art. 128 d) (vigor 2023-10-31); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
 def disseminationNoticeOk (C : Cal) (commDay actionDay : Nat) : Bool :=
-  decide (addC C.biz commDay 10 ≤ actionDay)
+  decide (addC C.biz (commDay - 1) 10 < actionDay)
+
+/-- For an action on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let action := Date.toDays ⟨2026, 3, 27⟩
+    disseminationNoticeOk pt (Date.toDays ⟨2026, 3, 15⟩) action = false ∧
+    disseminationNoticeOk pt (Date.toDays ⟨2026, 3, 13⟩) action = true := by decide +kernel
 
 /-- Source: Portaria 103-A/2023 [anexo] art. 128 g) (vigor 2023-10-31). Assets bought under the operation may not be
 reassigned, leased, sold or encumbered during the period set at contracting (`lockEnd`) without prior authorisation. -/

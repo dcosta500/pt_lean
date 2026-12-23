@@ -382,9 +382,21 @@ of the last payment, is a breach (e) unless previously authorised by the managin
 def lockBreach (lastLiquidation event : Date) (authorised : Bool) : Bool :=
   !authorised && decide (event < addMonths lastLiquidation 60)
 
-/-- Source: Portaria 265/2026 [decreto] art. 19 n.º 2 h) (vigor 1900-01-01). Notice of the execution date of pit
-drilling, fertilisation, pH correction and irrigation at least three business days in advance. -/
-def noticeOk (C : Cal) (noticeDay execDay : Nat) : Bool := decide (addC C.biz noticeDay 3 ≤ execDay)
+/-- Execution of drilling, fertilisation, pH correction and irrigation must be notified at least
+three business days in advance: three from the day of the notice, which counts, to the eve of the
+execution («com uma antecedência mínima de três dias úteis»).
+
+Source: Portaria 265/2026 [decreto] art. 19 n.º 2 h) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87
+b), c) (vigor 1900-01-01), counted back. -/
+def noticeOk (C : Cal) (noticeDay execDay : Nat) : Bool :=
+  decide (addC C.biz (noticeDay - 1) 3 < execDay)
+
+/-- For an execution on Wednesday 18 March 2026, Sunday the 15th is too late and Friday the 13th is
+in time. -/
+example :
+    let execution := Date.toDays ⟨2026, 3, 18⟩
+    noticeOk pt (Date.toDays ⟨2026, 3, 15⟩) execution = false ∧
+    noticeOk pt (Date.toDays ⟨2026, 3, 13⟩) execution = true := by decide +kernel
 
 /-- Proof of a step of execution (art. 19 n.º 2 a), f), n.º 6). -/
 inductive Proof

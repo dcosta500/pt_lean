@@ -16,7 +16,11 @@ poles, partnerships, ≥ 150 final recipients, storage temperatures). Nothing is
 ## Modelling choices and readings
 * Days are `Date.toDays` numbers; "n dias úteis" after day `s` is `Law.Prazos.addC C.biz s n` (start day excluded,
   only business days of calendar `C`). Plain "dias" (art. 34 n.º 7) follow the CPA count `Law.Prazos.cpaEnd`.
-  "Antes de" counts are expressed forward: day `e` is "within 60 b.d. before `s`" iff `s ≤ addC C.biz e 60`.
+  "Antes de" counts go back from the later day, which does not count. A minimum («até 90 dias úteis
+  antes», 47 n.º 3) needs 90 b.d. from the day of the act, which counts, to the eve of the end. A
+  period («entre os 60 dias úteis anteriores», 58 n.º 3, 72 n.º 7) starts on the 60th business day
+  before `s`: day `e` is not before it iff `s ≤ addC C.biz e 60`. A closed day just before that
+  60th day is outside.
 * Suspensions "por uma única vez" (art. 34 n.ºs 3, 9; art. 36 n.º 3): a list of suspension lengths (in business days),
   only the first counts. Art. 48 n.º 4 has no such limit: all suspensions count.
 * Art. 19 n.º 5: the overshoot ceiling (certified-not-reimbursed expenditure + one average month) is read as a cap on
@@ -346,12 +350,24 @@ theorem nationalShare_bounds (x : Cents) :
 
 /-! ## Art. 47 — alterations -/
 
-/-- Source: Portaria 190-B/2015 [anexo] art. 47 n.º 3 (vigor 2022-01-20). Alterations needing express decision: a
-single request per civil year, submitted at least 90 business days before the end of the operation, save accepted
-exceptions. -/
+/-- Alterations needing express decision: a single request per civil year, submitted at least 90
+business days before the end of the operation, counted back from it («até 90 dias úteis antes do
+final da vigência da operação»), save accepted exceptions.
+
+Source: Portaria 190-B/2015 [anexo] art. 47 n.º 3 (vigor 2022-01-20); DL 4/2015 [anexo] art. 87 b),
+c) (vigor 1900-01-01), counted back. -/
 def alterationRequestAdmissible (C : Cal) (requestsThisYear : Nat) (submission operationEnd : Nat)
     (exceptional : Bool) : Bool :=
-  exceptional || (decide (requestsThisYear ≤ 1) && decide (bizAfter C submission 90 ≤ operationEnd))
+  exceptional ||
+    (decide (requestsThisYear ≤ 1) && decide (bizAfter C (submission - 1) 90 < operationEnd))
+
+/-- For an operation that ends on Thursday 25 June 2026, a request on Sunday 15 February is too
+late and one on Friday the 13th is in time. -/
+example :
+    let operationEnd := Date.toDays ⟨2026, 6, 25⟩
+    let admissible := fun day : Date =>
+      alterationRequestAdmissible Law.Prazos.pt 1 day.toDays operationEnd false
+    admissible ⟨2026, 2, 15⟩ = false ∧ admissible ⟨2026, 2, 13⟩ = true := by decide +kernel
 
 /-- Source: Portaria 190-B/2015 [anexo] art. 47 n.º 6 (vigor 2022-01-20). Alterations not needing express decision
 are tacitly approved 30 business days after receipt of the communication. -/
@@ -450,14 +466,27 @@ theorem lapse_iff_unauthorised_postponement (C : Cal) (today notif a ref s : Nat
 
 /-! ## Art. 58 / 72 / 85-G — expense window -/
 
-/-- Source: Portaria 190-B/2015 [anexo] art. 58 n.ºs 3–5 (vigor 2019-07-11); art. 72 n.ºs 7–9 (vigor 2019-07-11);
-art. 85-G n.º 2 (vigor 2022-01-20). Eligible expense days: from 60 b.d. before the application (or an authorised earlier
-start) to 45 b.d. after the conclusion (or the authorised new final-balance date). -/
+/-- Eligible expense days: from the 60th business day before the application («entre os 60 dias
+úteis anteriores à data da apresentação da candidatura»), or an authorised earlier start, to 45
+b.d. after the conclusion, or the authorised new final-balance date.
+
+Source: Portaria 190-B/2015 [anexo] art. 58 n.ºs 3–5 (vigor 2019-07-11); art. 72 n.ºs 7–9 (vigor
+2019-07-11); art. 85-G n.º 2 (vigor 2022-01-20); DL 4/2015 [anexo] art. 87 b), c) (vigor
+1900-01-01). -/
 def inExpenseWindow (C : Cal) (application conclusion expenseDay : Nat) (earlierStart newEnd : Option Nat) : Bool :=
   let startOk := match earlierStart with
     | some s => decide (s ≤ expenseDay)
     | none => decide (application ≤ bizAfter C expenseDay 60)
   startOk && decide (expenseDay ≤ newEnd.getD (bizAfter C conclusion 45))
+
+/-- For an application on Friday 27 March 2026 the 60th business day before it is Friday 2 January.
+An expense of that day is inside; one of the day before, a holiday, is outside. -/
+example :
+    let application := Date.toDays ⟨2026, 3, 27⟩
+    let conclusion := Date.toDays ⟨2026, 12, 31⟩
+    let inside := fun day : Date =>
+      inExpenseWindow Law.Prazos.pt application conclusion day.toDays none none
+    inside ⟨2026, 1, 2⟩ = true ∧ inside ⟨2026, 1, 1⟩ = false := by decide +kernel
 
 /-- Source: Portaria 190-B/2015 [anexo] art. 72 n.º 4 (vigor 2019-07-11). Accompanying-measure flat amount only with
 evidence of the measures with the final recipients. -/
