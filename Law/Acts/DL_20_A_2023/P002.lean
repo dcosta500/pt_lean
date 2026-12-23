@@ -7,9 +7,14 @@ import Law.Common
 Corpo: 28 (payments), 29 (suspension of payments), 33 (reduction or revocation of the financing), 34 (recovery).
 
 ## Modelling choices and readings
-* Days are day numbers (`Nat`); a period of n days from a trigger ends on day trigger + n (trigger not counted, no
-  transfer of an end falling on a closed day). Money is in cents (`Law.Cents`), rates in milli-percent (`Law.Rate`,
-  10 % = 10000).
+* Periods in days run in working days, without the day of the event (art. 9 n.ºs 1 and 2: «contam-se
+  por dias úteis»). A day is a `Nat`, the index of a working day, so a period of n days from day t
+  ends on day t + n. A trigger on a closed day takes the index of the working day before it, and an
+  act on a closed day the index of the next one, so the transfer of n.º 3 is already in the indices.
+  Default interest is the exception: it runs in calendar days, on dates (`defaultInterestDays`).
+* Art. 33 n.º 4 e): the 90 days of interruption are given by the caller. They are working days if
+  «prazo superior a 90 dias» is a period of art. 9, and calendar days if it is only a duration.
+* Money is in cents (`Law.Cents`), rates in milli-percent (`Law.Rate`, 10 % = 10000).
 * Facts left to the administration or to judgment (a justification accepted, "garantia idónea", "motivos não imputáveis
   ao beneficiário", gravity of an irregularity) are `Bool` inputs. Values the text does not give (the legal interest
   rate, the RMMG, the amount fixed yearly by the budget execution decree-law) are parameters.
@@ -93,16 +98,18 @@ def reimbursementPayable (kind : PaymentKind) (expenseOrIndicatorAccepted : Bool
   | _ => expenseOrIndicatorAccepted
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 8 and n.º 14 (vigor 2026-08-14). Last day for the managing authority to issue
-the payment order or give reasons for refusal (n.º 8: 30 days), or to decide the final balance (n.º 14: 45 days from
-submission); a single request for clarifications suspends the period for `suspended` days. -/
+the payment order or give reasons for refusal (n.º 8: 30 working days), or to decide the final
+balance (n.º 14: 45 from submission); a single request for clarifications suspends the period for
+`suspended` days. -/
 def decisionDeadline (received : Nat) (days : Nat) (suspended : Nat) : Nat := received + days + suspended
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 8 (vigor 2026-08-14). Last day to issue the payment order or give reasons
-for refusing a reimbursement: 30 days from receipt, plus the suspension. -/
+for refusing a reimbursement: 30 working days from receipt, plus the suspension. -/
 def payOrderDeadline (received suspended : Nat) : Nat := decisionDeadline received 30 suspended
 
-/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 14 (vigor 2026-08-14). Last day to decide the final-balance request: 45 days
-from submission, with the same one-time suspension of n.º 8. -/
+/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 14 (vigor 2026-08-14). Last day to decide the
+final-balance request: 45 working days from submission, with the same one-time suspension of n.º
+8. -/
 def balanceDecisionDeadline (submitted suspended : Nat) : Nat := decisionDeadline submitted 45 suspended
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 8 (vigor 2026-08-14). The managing authority complies if, by the deadline,
@@ -114,22 +121,23 @@ instance (a b c : Nat) : Decidable (payOrderTimely a b c) := by unfold payOrderT
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 9 and n.º 10 (vigor 2026-08-14). If the reimbursement order could not be
 issued in time for reasons not attributable to the beneficiary, the managing authority must issue an advance payment
-request (n.º 9); that advance becomes a reimbursement by validating the expense within at most 60 days (n.º 10).
-`mustIssueAdvance` is the n.º 9 duty. -/
+request (n.º 9); that advance becomes a reimbursement by validating the expense within at most 60
+working days (n.º 10). `mustIssueAdvance` is the n.º 9 duty. -/
 def mustIssueAdvance (received suspended today : Nat) (notAttributableToBeneficiary : Bool) : Bool :=
   decide (payOrderDeadline received suspended < today) && notAttributableToBeneficiary
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 10 (vigor 2026-08-14). Conversion of the advance of n.º 9 into reimbursement:
-validation of the expense in no more than 60 days (counted from the advance payment). -/
+validation of the expense in no more than 60 working days (counted from the advance payment). -/
 def conversionTimely (advancePaid validated : Nat) : Prop := validated ≤ advancePaid + 60
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 11 and n.º 18 (vigor 2026-08-14). For an advance against invoice, proof of full
-payment of the expense must be given within 30 days of the advance payment. -/
+payment of the expense must be given within 30 working days of the advance payment. -/
 def invoiceProofDeadline (advancePaid : Nat) : Nat := advancePaid + 30
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 11 and n.º 18 (vigor 2026-08-14). The advance is subject to recovery (and may
 lead to reduction or revocation) when it was not fully used, shown by reimbursement requests, or, for an advance against
-invoice, when the proofs were not given within the 30 days. `proofDay = none` means no proof was given. -/
+invoice, when the proofs were not given within the 30 working days. `proofDay = none` means no proof
+was given. -/
 def advanceRecoverable (modality : AdvanceModality) (advancePaid : Nat) (proofDay : Option Nat)
     (fullyJustifiedByReimbursements : Bool) : Bool :=
   !fullyJustifiedByReimbursements ||
@@ -138,21 +146,21 @@ def advanceRecoverable (modality : AdvanceModality) (advancePaid : Nat) (proofDa
      | .contraFatura, some d => decide (invoiceProofDeadline advancePaid < d)
      | _, _ => false)
 
-/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 12 and n.º 13 (vigor 2026-08-14). Admissible deadline for the final-balance
-request, in days from completion: with a deadline fixed by regulation or notice (`fixed = some n`) it must be at most 90, or
-more only when requested by the beneficiary in a duly justified case accepted by the managing authority; with none fixed
-the supplementary 45 days apply (then always admissible). -/
+/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 12 and n.º 13 (vigor 2026-08-14). Admissible period for
+the final-balance request, in working days from completion: at most 90 if fixed (`some n`), or more
+when the beneficiary asks, justifies and the authority accepts. With none fixed, the supplementary
+45 days are always admissible. -/
 def balanceRequestPeriodAdmissible (fixed : Option Nat) (requestedJustifiedAccepted : Bool) : Bool :=
   match fixed with
   | none => true
   | some n => decide (n ≤ 90) || requestedJustifiedAccepted
 
-/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 12 and n.º 13 (vigor 2026-08-14). Effective period, in days from completion,
-for the final-balance request. -/
+/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 12 and n.º 13 (vigor 2026-08-14). Effective period, in
+working days from completion, for the final-balance request. -/
 def balanceRequestPeriod (fixed : Option Nat) : Nat := fixed.getD 45
 
-/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 16 (vigor 2026-08-14). Payments are made in full within six days of the payment
-order; last day of payment. -/
+/-- Source: DL 20-A/2023 [corpo] art. 28 n.º 16 (vigor 2026-08-14). Payments are made in full within
+six working days of the payment order; last day of payment. -/
 def paymentDeadline (orderIssued : Nat) : Nat := orderIssued + 6
 
 /-- Source: DL 20-A/2023 [corpo] art. 28 n.º 17 (vigor 2026-08-14). Payment depends on all four conditions: treasury
@@ -174,8 +182,7 @@ theorem retained_at_least_five_percent (approved globalMax : Int)
   unfold retainedForBalance
   omega
 
-/-- Reimbursement paid on day 6 after the order is never before the order, and the whole chain from receipt to money is
-bounded: 30 days + suspension + 6. -/
+/-- The chain from receipt to money is bounded: 30 working days, the suspension and 6 more. -/
 theorem money_by_deadline (r s resp : Nat) (h : payOrderTimely r s resp) :
     paymentDeadline resp ≤ r + 36 + s := by
   unfold payOrderTimely payOrderDeadline decisionDeadline at h
@@ -208,14 +215,16 @@ structure SuspensionGrounds where
 def SuspensionGrounds.groundC (g : SuspensionGrounds) : Bool :=
   g.c_requestedElementsNotSentInTime && !g.c_justificationGivenAndAccepted
 
-/-- Alínea d): change of execution site or of domicile with impact on the operation, without communication and
-authorization. -/
+/-- Alínea d): change of execution site, or change of domicile with impact on the execution, without
+communication and authorization. «Sempre que esta tenha impacto» refers only to the domicile. -/
 def SuspensionGrounds.groundD (g : SuspensionGrounds) : Bool :=
-  (g.d_executionSiteChanged || g.domicileChanged) && g.changeImpactsExecution && !g.changeCommunicatedAndAuthorized
+  (g.d_executionSiteChanged || (g.domicileChanged && g.changeImpactsExecution)) &&
+    !g.changeCommunicatedAndAuthorized
 
 /-- Alínea e): change of domicile not covered by d), without prior communication. -/
 def SuspensionGrounds.groundE (g : SuspensionGrounds) : Bool :=
-  g.domicileChanged && !g.groundD && !g.e_domicileChangePriorCommunication
+  g.domicileChanged && !(g.changeImpactsExecution && !g.changeCommunicatedAndAuthorized) &&
+    !g.e_domicileChangePriorCommunication
 
 /-- Alínea f): change of bank account without prior communication. -/
 def SuspensionGrounds.groundF (g : SuspensionGrounds) : Bool :=
@@ -228,20 +237,27 @@ def mayRegisterSuspension (g : SuspensionGrounds) : Bool :=
   g.g_debtsToTrainees || g.h_art16Situations || g.i_investigations || g.j_risk
 
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 2 (vigor 2026-02-18). The grounds b) to e) and g) give the beneficiary a period
-of at most 60 days from notification to regularize. -/
+of at most 60 working days from notification to regularize. -/
 def regularizationGround (g : SuspensionGrounds) : Bool :=
   g.b_seriousDeficiencies || g.groundC || g.groundD || g.groundE || g.g_debtsToTrainees
 
+/-- Moving the execution site without authorization is a ground even with no impact on the
+execution. -/
+theorem mudanca_do_local_basta (g : SuspensionGrounds) (hl : g.d_executionSiteChanged = true)
+    (ha : g.changeCommunicatedAndAuthorized = false) :
+    mayRegisterSuspension g = true ∧ regularizationGround g = true := by
+  simp [mayRegisterSuspension, regularizationGround, SuspensionGrounds.groundD, hl, ha]
+
 /-- Source: DL 20-A/2023 [corpo] art. 29 n.º 2 (vigor 2026-02-18). Reduction or revocation may follow if, after the period
-(at most 60 days from notification) granted for a ground of `regularizationGround`, the situation persists. -/
+(at most 60 working days from notification) granted for a ground of `regularizationGround`, the
+situation persists. -/
 def mayReduceOrRevokeAfterRegularization (g : SuspensionGrounds) (notified today : Nat) (grantedDays : Nat)
     (persists : Bool) : Bool :=
   regularizationGround g && decide (grantedDays ≤ 60) && decide (notified + grantedDays < today) && persists
 
-/-- Source: DL 20-A/2023 [corpo] art. 29 n.º 3 (vigor 2026-02-18). For grounds h) to j), suspension continues until an
-adequate guarantee is given (art. 16) within at most 90 days (counted from `start`, a day the text does not name, here the
-start of the suspension); with no guarantee by then, the financing is revoked. `guaranteeGivenDay = none`: not given.
-Result: `true` when the financing stands revoked on `today`. -/
+/-- Source: DL 20-A/2023 [corpo] art. 29 n.º 3 (vigor 2026-02-18). On grounds h) to j), `true` when
+the financing stands revoked on `today`: no adequate guarantee within 90 working days of `start`, a
+day the text does not name (here, the start of the suspension). `none`: no guarantee given. -/
 def revokedForMissingGuarantee (g : SuspensionGrounds) (start today : Nat) (guaranteeGivenDay : Option Nat) : Bool :=
   (g.h_art16Situations || g.i_investigations || g.j_risk) && decide (start + 90 < today) &&
     (match guaranteeGivenDay with
@@ -331,22 +347,31 @@ def eligibleExpensePeriodEnd (requestDeadline : Nat) (lateJustificationAccepted 
 
 /-! ## Article 34 -/
 
-/-- Source: DL 20-A/2023 [corpo] art. 34 n.º 4 (vigor 2026-02-18). Last day to repay without default interest: 30 days from
-the notification by the Agência, I. P. (or IFAP, I. P.). -/
+/-- Source: DL 20-A/2023 [corpo] art. 34 n.º 4 (vigor 2026-02-18). Last day to repay without default
+interest: 30 working days from the notification by the Agência, I. P. (or IFAP, I. P.). -/
 def repaymentDeadline (notified : Nat) : Nat := notified + 30
 
 /-- Source: DL 20-A/2023 [corpo] art. 34 n.º 4 and n.º 5 (vigor 2026-02-18). Last day to repay, including an extension of at
-most 45 days that the Agência or IFAP may authorize in duly justified situations (`extension = none` if not granted;
-an extension above 45 days is not valid and is ignored). -/
+most 45 working days that the Agência or IFAP may authorize in duly justified situations (`extension
+= none` if not granted; an extension above 45 days is not valid and is ignored). -/
 def repaymentDeadlineExt (notified : Nat) (extension : Option Nat) : Nat :=
   match extension with
   | some e => if e ≤ 45 then notified + 30 + e else notified + 30
   | none => notified + 30
 
-/-- Source: DL 20-A/2023 [corpo] art. 34 n.º 4 and n.º 5 (vigor 2026-02-18). Default interest at the rate in force for tax
-debts to the State is due only for days after the (possibly extended) deadline. -/
-def defaultInterestDays (notified : Nat) (extension : Option Nat) (paidOn : Nat) : Nat :=
-  paidOn - repaymentDeadlineExt notified extension
+/-- Source: DL 20-A/2023 [corpo] art. 34 n.º 4 and n.º 5 (vigor 2026-02-18). Days of default
+interest: the calendar days after the (possibly extended) deadline. The deadline runs in working
+days; `dateOf` gives the date of a working-day index. -/
+def defaultInterestDays (dateOf : Nat → Date) (notified : Nat) (extension : Option Nat)
+    (paidOn : Date) : Nat :=
+  paidOn.toDays - (dateOf (repaymentDeadlineExt notified extension)).toDays
+
+/-- Paid on the first working day after a deadline that ends on a Friday, the debt bears three days
+of interest. The calendar of the example has no holidays and starts on Monday, 5 January 2026. -/
+theorem juros_contam_o_fim_de_semana :
+    let dateOf (i : Nat) : Date := Date.addDays ⟨2026, 1, 5⟩ (i / 5 * 7 + i % 5)
+    repaymentDeadlineExt 4 none = 34 ∧ defaultInterestDays dateOf 4 none (dateOf 35) = 3 := by
+  decide
 
 /-- Source: DL 20-A/2023 [corpo] art. 34 n.º 6 (vigor 2026-02-18). Instalment plan: at most 36 equal monthly instalments, each
 at least 200,00 EUR (20000 cents); the debt equals instalments times their value. -/
@@ -390,7 +415,8 @@ beneficiary during it allow set-off of the debt, wholly or partly. -/
 def planMustBeReformulated (guaranteeWaivedOrAbsent : Bool) (paymentsAllowSetOff : Bool) : Bool :=
   guaranteeWaivedOrAbsent && paymentsAllowSetOff
 
-/-- An extension never gives more than 75 days in all (30 + 45) and never ends before the basic deadline. -/
+/-- An extension never gives more than 75 working days in all (30 + 45) and never ends before the
+basic deadline. -/
 theorem repaymentDeadlineExt_bounds (n : Nat) (e : Option Nat) :
     repaymentDeadline n ≤ repaymentDeadlineExt n e ∧ repaymentDeadlineExt n e ≤ n + 75 := by
   cases e with
