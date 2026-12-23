@@ -1,13 +1,47 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
-# Lei 13/1991 (Estatuto Político-Administrativo da Região), batch 001
+# Lei 13/1991 (Estatuto Político-Administrativo da Região Autónoma da Madeira), batch 001
 
-Articles formalized, all [corpo]: 10, 14, 20, 32, 35, 36, 41, 43, 44, 46, 51, 72. No article is triaged.
+## Validity
+This module formalizes the text of 1991, which is no longer the text in force. Lei 130/1999,
+published on 1999-08-21, amended the Statute, and by its art. 72 n.º 2 «O Estatuto, no seu novo
+texto, é publicado em anexo à presente lei.» The DB still prints the 1991 text under Lei 13/1991,
+with no note. The new text is formalized in `Law/Acts/Lei_130_1999` (P001 and P002), except for
+anexo arts. 65, 113 and 115. What changed (new article in brackets):
+* 10 n.º 2 [anexo 15 n.º 2, text of 2000-06-26]: no circle elects fewer than two deputies. Later, LO
+  1/2006 arts. 11 and 12 set 47 deputies and a single circle.
+* 14 n.º 2 [147 n.º 2]: the elections are held within 60 days, not 90.
+* 20 n.ºs 2 and 3 [23 n.ºs 3 and 4]: the crime must be intentional («crime doloso»), and for that
+  crime the suspension «é obrigatória», instead of being left out of the decision of the Assembly.
+* 32 n.º 2 [99]: the 25 days of the Tribunal Constitucional are gone; 99 n.º 3 says that a decree
+  found unconstitutional is vetoed and returned.
+* 35 n.º 3 [50 n.º 9]: the competence goes to the «comissão especializada competente em função da
+  matéria».
+* 36 n.º 1 [52]: «a maioria dos seus membros», without the "número legal".
+* 46 n.º 2 [64 n.º 4]: the exception is the crime punishable with «a pena referida nos números
+  anteriores».
+* 72 n.º 1 [151]: adds «nos termos e prazos decorrentes do Tratado da União Europeia».
+* 72 n.ºs 2 and 3 [113 to 115]: long-term loans may also «substituir e amortizar empréstimos
+  anteriormente contraídos»; short-term loans are allowed for cash difficulties; above one year, the
+  Assembleia Legislativa Regional authorizes.
+* Same rule: 14 n.º 1 [21 n.º 1], 32 n.ºs 3 and 4 [84 n.ºs 1 and 2], 35 n.º 4 [50 n.º 4], 41 [59],
+  43 [61], 44 [62], 46 n.ºs 1 and 3 [64 n.º 1 and 65 n.º 2] and 51 n.º 2 [84 n.º 3].
+
+## Articles formalized
+All [corpo]: 10, 14, 20, 32, 35, 36, 41, 43, 44, 46, 51, 72. No article is triaged.
 
 ## Conventions
-* Days are plain day numbers (`Nat`); "no prazo de n dias a contar de d" is read as ending on day `d + n`
-  (the day of the event is not counted). Closed days are not modelled.
+* Days are plain day numbers (`Nat`) and run consecutively: the Statute sets no counting rule, so
+  Código Civil arts. 279 and 296 apply. The working days of the CPA are for the administrative
+  procedure, and these are acts of political bodies and of a court. "No prazo de n dias a contar de
+  d" ends on day `d + n` (279 b): the day of the event is not counted). An act that presupposes the
+  event cannot come before it, also where the text does not name the starting day (14 n.º 2 and the
+  25 days of 32 n.º 2).
+* By Código Civil art. 279 d), "em caso de dúvida", eight and fifteen days are one and two weeks.
+  Both counts are written (`LeituraDias`), for 32 n.ºs 2, 3 and 4. An end on a Sunday or holiday
+  (279 e)) is not modelled.
 * Money in cents (`Cents`).
 * Penalties are given as the maximum of the abstract penalty in months, so "superior a três anos" is `> 36`.
 * Facts left to judgment (justification of an absence, whether a loan is "exclusivamente destinado" to
@@ -19,23 +53,32 @@ Articles formalized, all [corpo]: 10, 14, 20, 32, 35, 36, 41, 43, 44, 46, 51, 72
 * 20 n.º 3 and 46 n.º 2: art. 46 n.º 2 excepts "crime punível com pena superior a três anos e em flagrante
   delito"; art. 20 n.º 3 excepts only "a pena referida no número anterior". Both are modelled as the penalty
   alone (`penaOnly`) and as penalty plus flagrante delito (`penaEFlagrante`); see `art20n3_leituras_diferem`.
-* 32 n.º 3: the 15 days run from receipt, or, if the Minister asked the Tribunal Constitucional, from publication
-  of its decision that does not find unconstitutionality.
+* 32 n.º 3: the 15 days run from receipt or, if the Minister asked the Tribunal Constitucional, from
+  publication of its decision that does not find unconstitutionality. No period runs while the
+  request is pending, nor after a decision that finds unconstitutionality, on which these articles
+  say nothing more (`FiscalizacaoPreventiva`).
 * 35 n.º 4 and 36 n.º 1: "maioria" is more than half (absolute majority), of the members for committees and of
   the "número legal" for the plenary.
-* 43 n.º 2: a motion may not be considered on a day earlier than presentation + 7.
+* 43 n.º 2: "decorridos sete dias" is seven whole days. The day of the presentation is not counted,
+  so they are over at the end of day presentation + 7, and the motion may be considered from the
+  next day on.
 * 44 n.º 1 d): "maioria absoluta dos deputados em efectividade de funções" is more than half of those in office.
 
 ## Findings
 None. (`art20n3_leituras_diferem` records a difference of wording between arts. 20 n.º 3 and 46 n.º 2, not a defect.)
 
 ## Left out
+Art. 43 n.º 1 (motions are moved by the parliamentary groups), art. 51 n.º 1 (decrees are sent to
+the Minister) and the end of art. 51 n.º 2 (the Government «poderá converter o decreto em
+proposta»).
 Art. 35 n.ºs 1, 2, 5, 6 (plenary and committees, publicity, Diário das Sessões, minutes), art. 36 n.ºs 2 and 3
 (urgency, Government members' right to speak): organisational, with no decidable condition; they are cited in no
 definition. Arts. 14 n.º 1, 20 n.º 1 and 46 n.º 1 are encoded as simple predicates.
 -/
 
 namespace Law.Acts.Lei_13_1991.P001
+
+open Law.Prazos (addMonths ccEff)
 
 /-! ## Art. 10 -/
 
@@ -65,14 +108,17 @@ example : assentos 1750 = 0 ∧ assentos 1751 = 1 ∧ assentos 5250 = 1 ∧ asse
 
 /-! ## Art. 14 -/
 
-/-- Source: Lei 13/1991 [corpo] art. 14 n.º 1 (vigor 1900-01-01). A deputy's mandate lasts four years: the year in
-which it ends. -/
-def fimMandato (inicio : Law.Date) : Law.Date := { inicio with y := inicio.y + 4 }
+/-- Source: Lei 13/1991 [corpo] art. 14 n.º 1 (vigor 1900-01-01). A deputy's mandate lasts four
+years: its last day (Código Civil art. 279 c): the last day of the month if there is no such day).
+-/
+def fimMandato (inicio : Law.Date) : Law.Date := addMonths inicio 48
 
-/-- Source: Lei 13/1991 [corpo] art. 14 n.º 2 (vigor 1900-01-01). After dissolution, elections must be held within
-90 days, for a new legislature. -/
+example : fimMandato ⟨2096, 2, 29⟩ = ⟨2100, 2, 28⟩ := by decide
+
+/-- Source: Lei 13/1991 [corpo] art. 14 n.º 2 (vigor 1900-01-01). After dissolution, elections must
+be held within 90 days, for a new legislature. -/
 def eleicoesAposDissolucaoValidas (dissolucao eleicao : Nat) (novaLegislatura : Bool) : Prop :=
-  eleicao ≤ dissolucao + 90 ∧ novaLegislatura = true
+  dissolucao ≤ eleicao ∧ eleicao ≤ dissolucao + 90 ∧ novaLegislatura = true
 
 /-! ## Art. 20 -/
 
@@ -115,41 +161,121 @@ theorem detencao_sem_autorizacao_exige_pena (p : Nat) (f : Bool)
 
 /-! ## Art. 32 -/
 
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 2 (vigor 1900-01-01). The Minister may ask the Tribunal Constitucional
-for preventive review within eight days of receipt. -/
-def pedidoFiscalizacaoTempestivo (recepcao pedido : Nat) : Prop := pedido ≤ recepcao + 8
-
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 2 (vigor 1900-01-01). The Tribunal Constitucional must rule within 25
-days (of the request). -/
-def decisaoTCTempestiva (pedido decisao : Nat) : Prop := decisao ≤ pedido + 25
-
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). Last day for the Minister to sign or veto: 15
-days from receipt or, after a decision of the Tribunal not finding unconstitutionality, from its publication. -/
-def ultimoDiaAssinarOuVetar (recepcao : Nat) (publicacaoDecisaoTC : Option Nat) : Nat :=
-  (publicacaoDecisaoTC.getD recepcao) + 15
-
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 4 (vigor 1900-01-01). A veto is confirmed by an absolute majority of
-the members in office; then the Minister must sign within eight days of receipt (returns that last day). -/
-def vetoConfirmado (votosConfirmacao membrosEmFuncoes : Nat) : Prop := 2 * votosConfirmacao > membrosEmFuncoes
-
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 4 (vigor 1900-01-01). Last day to sign a decree whose veto was
-confirmed. -/
-def ultimoDiaAssinarAposConfirmacao (recepcao : Nat) : Nat := recepcao + 8
-
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 1 (vigor 1900-01-01). Decrees of the Assembly go to the Minister to be
-signed and published; the Minister's act is a signature or a veto. -/
-inductive AtoMinistro | assina | vetoSolicitaNovaApreciacao
+/-- How "oito dias" and "15 dias" are counted: to the letter, or as one and two weeks. -/
+inductive LeituraDias | aLetra | semanas
   deriving DecidableEq, Repr
 
-/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). The Minister's act (signature or veto) is timely
-if on or before the last day. -/
-def atoTempestivo (recepcao : Nat) (pub : Option Nat) (dia : Nat) (_ : AtoMinistro) : Prop :=
-  dia ≤ ultimoDiaAssinarOuVetar recepcao pub
+/-- Source: DL 47344/1966 [anexo] art. 279 d) (vigor 1900-01-01), for `.semanas`. Length in days of
+a period that the law sets as `dias`. -/
+def duracaoPrazo : LeituraDias → Nat → Nat
+  | .aLetra, dias => dias
+  | .semanas, dias => ccEff dias
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 2 (vigor 1900-01-01). The Minister may ask the Tribunal
+Constitucional for preventive review within eight days of receipt. -/
+def pedidoFiscalizacaoTempestivo (l : LeituraDias) (recepcao pedido : Nat) : Prop :=
+  recepcao ≤ pedido ∧ pedido ≤ recepcao + duracaoPrazo l 8
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 2 (vigor 1900-01-01). The Tribunal Constitucional must
+rule within 25 days (of the request). -/
+def decisaoTCTempestiva (pedido decisao : Nat) : Prop :=
+  pedido ≤ decisao ∧ decisao ≤ pedido + 25
+
+/-- State of the preventive review of a decree on the day considered. `semInconstitucionalidade`
+carries the day on which the decision was published. -/
+inductive FiscalizacaoPreventiva
+  | semPedido
+  | pendente
+  | semInconstitucionalidade (publicacao : Nat)
+  | comInconstitucionalidade
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). The day from which the 15 days to
+sign or veto are counted; `none` if no period is running. -/
+def inicioPrazoAssinarOuVetar (recepcao : Nat) : FiscalizacaoPreventiva → Option Nat
+  | .semPedido => some recepcao
+  | .semInconstitucionalidade publicacao => some publicacao
+  | .pendente | .comInconstitucionalidade => none
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). Last day for the Minister to sign
+or veto, if a period is running. -/
+def ultimoDiaAssinarOuVetar (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva) :
+    Option Nat :=
+  (inicioPrazoAssinarOuVetar recepcao f).map (· + duracaoPrazo l 15)
+
+/-- The Minister has let the period of art. 32 n.º 3 go by. -/
+def prazoMinistroExcedido (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva)
+    (dia : Nat) : Prop :=
+  ∃ ultimo, ultimoDiaAssinarOuVetar l recepcao f = some ultimo ∧ ultimo < dia
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 4 (vigor 1900-01-01). A veto is confirmed by an absolute
+majority of the members in office («confirmar o voto», read as "o veto"). -/
+def vetoConfirmado (votosConfirmacao membrosEmFuncoes : Nat) : Prop :=
+  2 * votosConfirmacao > membrosEmFuncoes
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 4 (vigor 1900-01-01). Last day to sign a decree whose
+veto was confirmed: eight days from its receipt. -/
+def ultimoDiaAssinarAposConfirmacao (l : LeituraDias) (recepcao : Nat) : Nat :=
+  recepcao + duracaoPrazo l 8
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.ºs 1 e 3 (vigor 1900-01-01). The Minister signs the decree
+or vetoes it, asking for a new appreciation «em mensagem fundamentada». -/
+inductive AtoMinistro
+  | assina
+  | vetoSolicitaNovaApreciacao (mensagemFundamentada : Bool)
+  deriving DecidableEq, Repr
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). The day is within a running period
+of 15 days. While no period runs, no day is. -/
+def atoTempestivo (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva) (dia : Nat) :
+    Prop :=
+  ∃ inicio, inicioPrazoAssinarOuVetar recepcao f = some inicio ∧
+    recepcao ≤ inicio ∧ inicio ≤ dia ∧ dia ≤ inicio + duracaoPrazo l 15
+
+/-- Source: Lei 13/1991 [corpo] art. 32 n.º 3 (vigor 1900-01-01). The Minister's act is in time and,
+if it is a veto, has a reasoned message. -/
+def atoMinistroValido (l : LeituraDias) (recepcao : Nat) (f : FiscalizacaoPreventiva) (dia : Nat)
+    (ato : AtoMinistro) : Prop :=
+  atoTempestivo l recepcao f dia ∧ ato ≠ .vetoSolicitaNovaApreciacao false
+
+/-- Counting in weeks never gives more days. -/
+theorem semanas_le_aLetra (dias : Nat) :
+    duracaoPrazo .semanas dias ≤ duracaoPrazo .aLetra dias := by
+  unfold duracaoPrazo ccEff
+  dsimp only
+  split
+  · omega
+  · split <;> omega
+
+/-- The two counts differ: a request on the eighth day is in time to the letter, and late if the
+eight days are one week. -/
+theorem leituras_diferem_no_oitavo_dia (r : Nat) :
+    pedidoFiscalizacaoTempestivo .aLetra r (r + 8) ∧
+      ¬ pedidoFiscalizacaoTempestivo .semanas r (r + 8) := by
+  simp [pedidoFiscalizacaoTempestivo, duracaoPrazo, ccEff]
 
 /-- Waiting for the Tribunal never shortens the time to sign or veto. -/
-theorem prazo_nao_encurta_com_TC (r p : Nat) (h : r ≤ p) :
-    ultimoDiaAssinarOuVetar r none ≤ ultimoDiaAssinarOuVetar r (some p) := by
-  unfold ultimoDiaAssinarOuVetar; simp; omega
+theorem prazo_nao_encurta_com_TC (l : LeituraDias) (r p a b : Nat) (h : r ≤ p)
+    (ha : ultimoDiaAssinarOuVetar l r .semPedido = some a)
+    (hb : ultimoDiaAssinarOuVetar l r (.semInconstitucionalidade p) = some b) : a ≤ b := by
+  simp only [ultimoDiaAssinarOuVetar, inicioPrazoAssinarOuVetar, Option.map_some,
+    Option.some.injEq] at ha hb
+  omega
+
+/-- While the Tribunal has not decided, the Minister is never late. -/
+theorem pendente_nunca_excedido (l : LeituraDias) (r dia : Nat) :
+    ¬ prazoMinistroExcedido l r .pendente dia := by
+  simp [prazoMinistroExcedido, ultimoDiaAssinarOuVetar, inicioPrazoAssinarOuVetar]
+
+/-- Without a request, the 15 days from receipt are over on the 16th day. -/
+theorem sem_pedido_excedido_ao_16_dia (r : Nat) :
+    prazoMinistroExcedido .aLetra r .semPedido (r + 16) := by
+  simp [prazoMinistroExcedido, ultimoDiaAssinarOuVetar, inicioPrazoAssinarOuVetar, duracaoPrazo]
+
+/-- A veto without a reasoned message is not valid on any day. -/
+theorem veto_sem_mensagem_invalido (l : LeituraDias) (r dia : Nat) (f : FiscalizacaoPreventiva) :
+    ¬ atoMinistroValido l r f dia (.vetoSolicitaNovaApreciacao false) := by
+  simp [atoMinistroValido]
 
 /-- A veto confirmed with exactly half of the members is not confirmed. -/
 theorem veto_metade_nao_confirma (n : Nat) : ¬ vetoConfirmado n (2 * n) := by
@@ -177,8 +303,8 @@ theorem plenario_metade_nao_basta (n : Nat) : ¬ plenarioConstituido n (2 * n) :
 
 /-- Source: Lei 13/1991 [corpo] art. 41 n.º 1 (vigor 1900-01-01). The Government's Programme is presented, as a
 motion of confidence, within 30 days of the President's taking office. -/
-def programaApresentadoAtempo (posse apresentacao : Nat) (moçaoDeConfianca : Bool) : Prop :=
-  apresentacao ≤ posse + 30 ∧ moçaoDeConfianca = true
+def programaApresentadoAtempo (posse apresentacao : Nat) (mocaoDeConfianca : Bool) : Prop :=
+  posse ≤ apresentacao ∧ apresentacao ≤ posse + 30 ∧ mocaoDeConfianca = true
 
 /-- Source: Lei 13/1991 [corpo] art. 41 n.º 2 (vigor 1900-01-01). If the plenary is not in operation, the President
 must convene it for the Programme. -/
@@ -186,9 +312,15 @@ def presidenteDeveConvocar (plenarioEmFuncionamento : Bool) : Bool := !plenarioE
 
 /-! ## Art. 43 -/
 
-/-- Source: Lei 13/1991 [corpo] art. 43 n.º 2 (vigor 1900-01-01). A motion of censure may not be considered before
-seven days have elapsed since its presentation. -/
-def mocaoCensuraApreciavel (apresentacao dia : Nat) : Prop := apresentacao + 7 ≤ dia
+/-- Source: Lei 13/1991 [corpo] art. 43 n.º 2 (vigor 1900-01-01). A motion of censure may not be
+considered before seven days have elapsed since its presentation. -/
+def mocaoCensuraApreciavel (apresentacao dia : Nat) : Prop := apresentacao + 7 < dia
+
+/-- The first day on which the motion may be considered is the eighth after its presentation. -/
+theorem mocao_apreciavel_do_oitavo_dia (apresentacao dia : Nat) :
+    mocaoCensuraApreciavel apresentacao dia ↔ apresentacao + 8 ≤ dia := by
+  unfold mocaoCensuraApreciavel
+  omega
 
 /-- Source: Lei 13/1991 [corpo] art. 43 n.º 3 (vigor 1900-01-01). After a motion of censure is rejected, its
 signatories may not present another in the same legislative session. -/
@@ -247,7 +379,7 @@ def ultimoDiaAssinarOuRecusarDecretoGoverno (recepcao : Nat) : Nat := recepcao +
 /-- Source: Lei 13/1991 [corpo] art. 51 n.º 2 (vigor 1900-01-01). A refusal is valid only if timely and
 communicated in writing to the Regional Government. -/
 def recusaValida (recepcao dia : Nat) (porEscrito : Bool) : Prop :=
-  dia ≤ ultimoDiaAssinarOuRecusarDecretoGoverno recepcao ∧ porEscrito = true
+  recepcao ≤ dia ∧ dia ≤ ultimoDiaAssinarOuRecusarDecretoGoverno recepcao ∧ porEscrito = true
 
 /-! ## Art. 72 -/
 
@@ -270,8 +402,10 @@ theorem limite_mono {a b : Int} (h : a ≤ b) : limiteAdiantamento a ≤ limiteA
 inductive Emprestimo | interno | externo
   deriving DecidableEq, Repr
 
-/-- Source: Lei 13/1991 [corpo] art. 72 n.º 2 (vigor 1900-01-01). Medium and long term loans, internal or external,
-are allowed only if exclusively meant to finance investment. -/
+/-- Source: Lei 13/1991 [corpo] art. 72 n.º 2 (vigor 1900-01-01). Medium and long term loans,
+internal or external, are allowed only if exclusively meant to finance investment. The number says
+nothing of short-term loans: `true` there means only that this condition does not apply to them, not
+that they are authorized. -/
 def emprestimoMLPermitido (medioLongoPrazo exclusivamenteInvestimento : Bool) : Bool :=
   !medioLongoPrazo || exclusivamenteInvestimento
 
