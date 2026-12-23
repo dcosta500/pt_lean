@@ -6,14 +6,16 @@ import Law.Civil.GeralObrigacoes
 # procedure, competent authorities, alert mechanism, single point of contact
 
 ## Articles formalized
-40.º (acquired rights of midwives, n.ºs 1 to 5), 41.º (pharmacist training), 42.º (pharmacist activities and the proof
-of complementary experience), 43.º (architect training), 44.º (exceptions on architect training), 46.º (acquired
-rights of architects), 46.º-A (common training framework), 46.º-B (common training tests), 47.º (procedure: documents,
-time limits, appeal, verification through IMI), 51.º n.ºs 5 to 8 (competent authorities: evidence, time limit), 52.º
-(coordinating entity: time limits for support, biennial report), 52.º-A (alert mechanism), 52.º-B (single point of
-contact), 52.º-D n.º 4 (assistance centres: report to the Commission).
-Nothing is triaged: every article of the batch contains at least one decidable rule or time limit. The parts of 51.º,
-52.º, 52.º-B and 52.º-D that only distribute tasks between authorities are not encoded.
+40.º (acquired rights of midwives, n.ºs 1 to 5), 41.º (pharmacist training), 42.º (pharmacist
+activities and the proof of complementary experience), 43.º (architect training), 44.º (exceptions
+on architect training), 46.º (acquired rights of architects), 46.º-A (common training framework),
+46.º-B (common training tests), 47.º (procedure: documents, time limits, appeal, verification
+through IMI), 51.º n.ºs 5 to 8 (competent authorities: evidence, time limit), 52.º (coordinating
+entity: time limits for support, biennial report), 52.º-A (alert mechanism), 52.º-B (single point
+of contact), 52.º-D n.º 4 (assistance centres: report to the Commission). Also 54.º (counting of
+the periods), which is not in the batch. Nothing is triaged: every article of the batch contains
+at least one decidable rule or time limit. The parts of 51.º, 52.º, 52.º-B and 52.º-D that only
+distribute tasks between authorities are not encoded.
 
 ## Modelling choices and readings
 * The annexes (ii, iii) are not in the DB text of these articles. Membership of a title in an annex, the "data de

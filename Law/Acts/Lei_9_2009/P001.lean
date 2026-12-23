@@ -3,13 +3,19 @@ import Law.Common
 /-!
 # Lei 9/2009 (recognition of professional qualifications), batch P001
 
-Articles formalized: 1, 2 (only the decidable parts: n.º 1 u), n.º 1 m), n.º 2, n.º 4), 2-B, 2-C, 2-D, 2-E, 3, 5, 6, 9, 10, 11, 14.
+## Articles formalized
+1, 2 (only the decidable parts: n.º 1 u), n.º 1 m), n.º 2, n.º 4), 2-B, 2-C, 2-D, 2-E, 3, 5,
+6, 9, 10, 11, 14.
 
 ## Modelling choices and readings
-* Periods.  A "semana" is 7 days and a "mês" is a calendar month (`addMonths`; when the target month is shorter the
-  last day of that month is used).  Periods that follow one another are chained (`addMonths (addMonths d 1) 2`).
-  The statute does not say how days are counted (CPA/CC rules on the first day, weekends); we ignore that and
-  compare dates directly.  A decision on the last day of a period is in time (`deadline < d` means late).
+* Periods.  A "semana" is 7 days and a "mês" is a calendar month (`addMonths`; when the target
+  month is shorter the last day of that month is used).  Periods that follow one another are
+  chained (`addMonths (addMonths d 1) 2`). The periods run without stopping on weekends or
+  holidays: «A contagem dos prazos previstos na presente lei é efetuada em dias corridos» (Lei
+  9/2009 [decreto] art. 54, vigor 2021-06-01).  No period of this batch is fixed in days.  The day
+  of the event is not counted (Código Civil art. 279 b)).  The move of an end on a Sunday or a
+  holiday to the first working day (Código Civil art. 279 e)) is not modelled.  A decision on the
+  last day of a period is in time (`deadline < d` means late).
 * Tacit approval is `lapsedWithoutDecision`: the deadline has passed and no decision was made on or before it.
 * Art. 2-B n.º 3: we read "no prazo de uma semana" after "para corrigir" as the applicant's week to correct,
   starting at the notification (the authority itself has one week from receipt to acknowledge and notify).

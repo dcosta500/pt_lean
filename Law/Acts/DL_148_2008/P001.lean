@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 148/2008 (medicamentos veterinários), batch 001
@@ -13,9 +14,19 @@ art. 31 (suspension and notification). Chapter III (fabrico): art. 36 (manufactu
 art. 38 (holder's obligations, retention), art. 39 (decision deadlines), art. 41 (raw materials).
 
 ## Modelling choices and readings
-* "dias" are elapsed calendar days (the text never says "úteis"; art. 31 n.º 3 is the only working-day rule and takes a
-  working-day calendar as a parameter). Periods in years are compared on `Date.key` (`y*10000+m*100+d`), so
-  "three years after 29 February" is never an invalid date.
+* Periods in days: «Salvo disposição em contrário, todos os prazos previstos no presente
+  decreto-lei são fixados em dias consecutivos e contados nos termos do disposto no artigo 279.º
+  do Código Civil» (DL 148/2008 [decreto] art. 122 n.º 4, vigor 2009-10-29). In this batch only
+  art. 31 n.º 3 («primeiro dia útil seguinte») says otherwise, and it takes a working-day calendar
+  as a parameter.
+* The periods for an act that are computed from a date end on `ccEnd`: an end on a Sunday or a
+  holiday moves to the first working day (CC art. 279 e)), and a Saturday counts as one. The 15
+  days of art. 27 n.º 4 are two weeks (d)); counted to the letter, they end one day later. The
+  definitions that take a number of elapsed days do not see the calendar and leave that move out.
+  A notice in advance (arts. 14 n.º 2, 16 n.º 2 and 17 n.º 1 g)) is counted back from its date and
+  does not move.
+* Periods in years are compared on `Date.key` (`y*10000+m*100+d`), so "three years after 29
+  February" is never an invalid date.
 * A period "no prazo de N dias" is met when the elapsed days are at most N. "Após N dias" / a tacit approval that
   arises when the DGV did not act "no prazo de N dias" is read as strictly more than N elapsed days.
 * "Pelo menos" / "no mínimo" is at least; "de seis meses" (art. 4 n.º 5) is read as a minimum interval.
@@ -57,6 +68,7 @@ n.os 5 to 7; art. 38 n.º 1 a), b), d), e), f), i), j), l), m); art. 41 n.º 1 s
 namespace Law.Acts.DL_148_2008.P001
 
 open Law
+open Law.Prazos (ccEnd pt)
 
 /-! ## Art. 4: conditions to introduce a veterinary medicine -/
 
@@ -411,8 +423,13 @@ theorem renewal_deadline_before_expiry (expiry filed : Date) (h : renewalFiledOn
 
 /-! ## Art. 17: holder's obligations with numeric conditions -/
 
-/-- Source: DL 148/2008 [decreto] art. 17 n.º 1 c) (vigor 1900-01-01). A change to the AIM terms prompted by an amendment of the annexes of Regulamento (CEE) n.º 2377/90 must be requested within 60 days of its publication. -/
-def alterationRequestOnTime (publication request : Date) : Prop := request.toDays ≤ publication.toDays + 60
+/-- A change to the AIM terms prompted by an amendment of the annexes of Regulamento (CEE) n.º
+2377/90 is requested within 60 days of its publication.
+
+Source: DL 148/2008 [decreto] art. 17 n.º 1 c) (vigor 1900-01-01);
+DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
+def alterationRequestOnTime (publication request : Date) : Prop :=
+  request.toDays ≤ ccEnd pt publication.toDays 60
 
 /-- Source: DL 148/2008 [decreto] art. 17 n.º 1 g) (vigor 1900-01-01). Suspension of marketing must be notified at least 60 days ahead, except for justified exceptional circumstances. -/
 def suspensionNoticeOnTime (notice suspension : Date) (exceptionalJustified : Bool) : Prop :=
@@ -437,15 +454,32 @@ def directorRequirementMet : Option TechnicalDirector → Prop
   | some d => d.isVeterinarian = true ∧ d.permanentAndContinuous = true
   | none => False
 
-/-- Source: DL 148/2008 [decreto] art. 18 n.º 4 (vigor 1900-01-01). An interruption or change of director must be notified to the DGV within 30 days of knowledge by the director and by the holder. -/
+/-- An interruption or change of director is notified to the DGV, by the director and by the
+holder, within 30 days of its knowledge or occurrence.
+
+Source: DL 148/2008 [decreto] art. 18 n.º 4 (vigor 1900-01-01);
+DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
 def directorChangeNotified (known directorNotified holderNotified : Date) : Prop :=
-  directorNotified.toDays ≤ known.toDays + 30 ∧ holderNotified.toDays ≤ known.toDays + 30
+  directorNotified.toDays ≤ ccEnd pt known.toDays 30 ∧
+    holderNotified.toDays ≤ ccEnd pt known.toDays 30
+
+/-- Known on 6 March 2026: the 30th day is Easter Sunday, 5 April, and the notices of Monday 6 are
+in time. -/
+theorem director_change_after_easter :
+    directorChangeNotified ⟨2026, 3, 6⟩ ⟨2026, 4, 6⟩ ⟨2026, 4, 6⟩ ∧
+      ¬ directorChangeNotified ⟨2026, 3, 6⟩ ⟨2026, 4, 7⟩ ⟨2026, 4, 6⟩ := by
+  unfold directorChangeNotified
+  decide +kernel
 
 /-! ## Art. 19: laboratory control of immunological products -/
 
-/-- Source: DL 148/2008 [decreto] art. 19 n.º 7 (vigor 2009-10-29). The LOCMVI concludes its analyses within 60 days of receiving the samples, unless the Commission is informed that more time is needed. -/
+/-- The LOCMVI concludes its analyses within 60 days of receiving the samples (day numbers,
+`Date.toDays`), unless the Commission is informed that more time is needed.
+
+Source: DL 148/2008 [decreto] art. 19 n.º 7 (vigor 2009-10-29);
+DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
 def analysesOnTime (receivedDay doneDay : Nat) (commissionToldLongerNeeded : Bool) : Prop :=
-  commissionToldLongerNeeded = true ∨ doneDay ≤ receivedDay + 60
+  commissionToldLongerNeeded = true ∨ doneDay ≤ ccEnd pt receivedDay 60
 
 /-- Source: DL 148/2008 [decreto] art. 19 n.os 5 e 6 (vigor 2009-10-29). The list of LOCMVI tests may be reduced only by agreement of all member states involved; for centrally authorised products also after a favourable Agency opinion. -/
 def testListMayBeReduced (centralised allStatesAgree agencyFavourable : Bool) : Prop :=
@@ -507,8 +541,12 @@ def requestConforming (r : TransferRequest) : Prop :=
 def transferRefused (r : TransferRequest) : Prop :=
   r.transfersRequested ≠ 1 ∨ ¬ requestConforming r ∨ r.transfereeInEEA = false
 
-/-- Source: DL 148/2008 [decreto] art. 26 n.º 1 (vigor 1900-01-01). The director-general decides within 60 days of a valid request. -/
-def transferDecisionOnTime (validRequest decision : Date) : Prop := decision.toDays ≤ validRequest.toDays + 60
+/-- The director-general decides within 60 days of a valid request.
+
+Source: DL 148/2008 [decreto] art. 26 n.º 1 (vigor 1900-01-01);
+DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
+def transferDecisionOnTime (validRequest decision : Date) : Prop :=
+  decision.toDays ≤ ccEnd pt validRequest.toDays 60
 
 theorem non_eea_transferee_refused (r : TransferRequest) (h : r.transfereeInEEA = false) : transferRefused r :=
   Or.inr (Or.inr h)
@@ -519,9 +557,12 @@ theorem non_eea_transferee_refused (r : TransferRequest) (h : r.transfereeInEEA 
 def dgvMayIntervene (hoursSinceCommunication : Nat) (implemented : Bool) : Prop :=
   hoursSinceCommunication ≤ 24 ∧ implemented = false
 
-/-- Source: DL 148/2008 [decreto] art. 27 n.º 4 (vigor 1900-01-01). The variation request must be filed within 15 days of the start of implementing the urgent measures. -/
+/-- The variation request is filed within 15 days of the start of implementing the urgent measures.
+
+Source: DL 148/2008 [decreto] art. 27 n.º 4 (vigor 1900-01-01);
+DL 148/2008 [decreto] art. 122 n.º 4 (vigor 2009-10-29). -/
 def urgentVariationFiledOnTime (implementationStart filed : Date) : Prop :=
-  filed.toDays ≤ implementationStart.toDays + 15
+  filed.toDays ≤ ccEnd pt implementationStart.toDays 15
 
 theorem immediate_implementation_closes_window (h : Nat) : ¬ dgvMayIntervene h true := by
   simp [dgvMayIntervene]
