@@ -341,10 +341,13 @@ theorem cobranca_cliff (uc : Int) :
 
 /-- Source: DL 103/2006 [anexo] art. 24 n.º 4 (vigor 2022-01-01), with art. 26 n.º 1. The
 licensing-title fee is due within 30 days of notification of the attribution/renewal decision; the
-title is issued only after payment. -/
+title is issued only after payment.
+
+«no prazo de 30 dias a contar da data da notificação da decisão» has two readings. Here the
+notification only fixes the end, and whoever paid before it is not late. In the other, a
+payment made before it does not count. -/
 def pagamentoTituloTempestivo (C : Cal) (notificacao pagamento : Date) : Bool :=
-  notificacao.toDays ≤ pagamento.toDays &&
-    pagamento.toDays ≤ cpaEnd C false notificacao.toDays 30
+  decide (pagamento.toDays ≤ cpaEnd C false notificacao.toDays 30)
 
 /-- Source: DL 103/2006 [anexo] art. 24 n.º 4 (vigor 2022-01-01). Title issuance requires payment. -/
 def tituloEmitido (pago : Bool) : Bool := pago

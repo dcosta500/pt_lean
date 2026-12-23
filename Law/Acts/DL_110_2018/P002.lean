@@ -33,9 +33,11 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
   (`fimComProrrogacao`). `exemplo_prorrogacao_encadeada` shows the two ways of counting (2 months +
   1 month, or 3 months) differ for a 31 December notification.
 * The answer to the notification of arts. 205, 229 n.º 5 and 264, or a request to extend a period
-  opened by a notification, does not count when it is earlier than the notification. What the
-  applicant did before it still counts where the article only asks that something be done (arts. 239
-  n.º 3, 263 n.º 4 and 266 n.º 6).
+  opened by a notification, does not count when it is earlier than the notification. Where the
+  article only asks that something be done, what was done before still counts: by the applicant,
+  before the notification (art. 239 n.º 3); by the holder of the earlier mark, before the
+  notification (art. 263 n.º 4); by the defendant, before the invitation of the court, which is not
+  a notification (art. 266 n.º 6).
 * An extension must be requested before the deadline ends (art. 269 n.º 4 says "em devido tempo"; arts. 204 n.º 7,
   229 n.º 5 and 230 n.º 1 do not say it, and the same reading is applied to them).
 * "Decorrido o prazo" (arts. 205 n.º 2-3, 264 n.º 2-3): the renunciation produces its effects only once the one-month
@@ -267,7 +269,12 @@ inductive DesfechoRenuncia
   deriving DecidableEq, Repr
 
 /-- Source: DL 110/2018 [anexo] art. 27 (vigor 1900-01-01). Shared mechanism of the one-month answer
-(the period is `improrrogável`). -/
+of arts. 205 and 264 (the period is `improrrogável`).
+
+«notificado para, no prazo improrrogável de um mês, indicar se pretende continuar o processo» has
+two readings. Here the answer is to the notification: one given before it does not count, and the
+request is withdrawn if no other follows. In the other, an applicant who has already said that it
+wants to continue does not have to repeat it. -/
 def desfechoRenuncia (C : Cal) (notif hoje : Date)
     (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
   let fim := transfere C (addMonths notif 1)

@@ -150,7 +150,8 @@ manifested intent, the licensee has two months (read: from the manifestation) to
 expansion project.
 
 «dispõem de um prazo de dois meses para apresentarem o respectivo projecto»: the manifestation fixes
-the end of the period. A project handed in before it has been presented, and is not late. -/
+the end of the period. A project handed in before the manifestation has already been presented, and
+is not late. -/
 def projectTimely (C : Cal) (manifested presented : Date) : Bool :=
   decide (presented.toDays ≤ fimTransferido C (addMonths manifested 2))
 
