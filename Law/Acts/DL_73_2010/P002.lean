@@ -29,7 +29,8 @@ Open-textured facts and facts fixed by other acts are `Bool` inputs.
 * Periods counted from an event exclude its day, and periods in years or months end on the matching day
   (Código Civil 279.º b), c)), through `Date.addDays`, `addMonths`, `addYears`.
 * 67 n.º 5 a): the 50 litres are a condition on the producer, so the 51st litre loses the whole exemption.
-* 69 n.º 3: "no prazo de dois dias úteis anteriores à operação" is left as two readings (`denaturingNotice*`).
+* 69 n.º 3: "no prazo de dois dias úteis anteriores à operação" is left as two readings
+  (`denaturingNotice*`), both counted back from the operation, whose own day does not count.
 * 84 n.º 2: the text asks a starting business only to *declare* the estimated turnover and does not say
   that the estimate must pass the threshold; the estimate is therefore an input that is not compared.
 * 84 n.º 3 applies to every alcohol warehouse, also to the bodies that n.º 1 dispenses.
@@ -224,28 +225,74 @@ entity receiving it asks. -/
 def denaturingPlaceAllowed (authorised inTaxWarehouse atPlaceOfUse requestedByRecipient : Bool) : Bool :=
   authorised && (inTaxWarehouse || (atPlaceOfUse && requestedByRecipient))
 
-/-- Source: DL 73/2010 [anexo] art. 69 n.º 3 (vigor 1900-01-01). Reading 1: the declaration (kind and volume of
-alcohol, kind and quantity of denaturant) is lodged at least two business days before the operation. Dates
-are day numbers, `biz` says which days are business days. -/
-def denaturingNoticeMinimum (biz : Nat → Bool) (declared operation : Nat) : Prop :=
-  Law.Prazos.addC biz declared 2 ≤ operation
+/-- Reading 1: the declaration (kind and volume of alcohol, kind and quantity of denaturant) is
+lodged at least two business days before the operation: two of them from the day of the declaration
+to the eve of the operation. Dates are day numbers, `biz` says which days are business days.
 
-/-- Source: DL 73/2010 [anexo] art. 69 n.º 3 (vigor 1900-01-01). Reading 2, closer to the words "no prazo de dois
-dias úteis anteriores à operação": it is lodged before the operation and within the two business days that
-precede it. -/
+Source: DL 73/2010 [anexo] art. 69 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
+def denaturingNoticeMinimum (biz : Nat → Bool) (declared operation : Nat) : Prop :=
+  Law.Prazos.addC biz (declared - 1) 2 < operation
+
+/-- Reading 2, closer to the words "no prazo de dois dias úteis anteriores à operação": it is lodged
+before the operation and not before the second business day that precedes it, so at most one
+business day lies strictly between the two. A declaration on a closed day just before that second
+business day is outside the period.
+
+Source: DL 73/2010 [anexo] art. 69 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
 def denaturingNoticeWindow (biz : Nat → Bool) (declared operation : Nat) : Prop :=
   declared < operation ∧ operation ≤ Law.Prazos.addC biz declared 2
 
-/-- The two readings of 69 n.º 3 agree only when the operation falls exactly on the second business day
-after the declaration: an operator who wants to be safe has a single business day to declare. -/
-theorem denaturing_notice_readings (biz : Nat → Bool) (declared operation : Nat) :
-    (denaturingNoticeMinimum biz declared operation ∧ denaturingNoticeWindow biz declared operation) ↔
-      operation = Law.Prazos.addC biz declared 2 := by
-  have h1 : declared < Law.Prazos.addC biz declared 1 := Law.Prazos.next_gt biz declared
-  have h2 : Law.Prazos.addC biz declared 1 < Law.Prazos.addC biz declared 2 :=
-    Law.Prazos.next_gt biz (Law.Prazos.addC biz declared 1)
+/-- The first day of kind `biz` counted from `day` itself. -/
+theorem next_pred (biz : Nat → Bool) (hA : Law.Prazos.Adequate biz) (day : Nat)
+    (hd : 1 ≤ day) :
+    Law.Prazos.next biz (day - 1) = if biz day then day else Law.Prazos.next biz day := by
+  have hs : day - 1 + 1 = day := by omega
+  have hge := Law.Prazos.next_gt biz (day - 1)
+  split
+  · rename_i hb
+    have := Law.Prazos.firstFrom_self biz Law.Prazos.W day hb
+    unfold Law.Prazos.next; rw [hs]; exact this
+  · rename_i hb
+    have hmono := Law.Prazos.next_mono biz (Nat.sub_le day 1)
+    have hhit := Law.Prazos.next_hit biz hA (day - 1)
+    have hne : Law.Prazos.next biz (day - 1) ≠ day := fun h => hb (h ▸ hhit)
+    have hle : Law.Prazos.next biz day ≤ Law.Prazos.next biz (day - 1) :=
+      Law.Prazos.firstFrom_le_of biz Law.Prazos.W _ _
+        (by have := Law.Prazos.next_le biz (day - 1); omega) hhit
+    omega
+
+/-- The two readings of 69 n.º 3 agree only for a declaration on a business day, namely the second
+one before the operation: an operator who wants to be safe has a single day to declare. -/
+theorem denaturing_notice_readings (biz : Nat → Bool) (hA : Law.Prazos.Adequate biz)
+    (declared operation : Nat) (hd : 1 ≤ declared) :
+    (denaturingNoticeMinimum biz declared operation ∧
+        denaturingNoticeWindow biz declared operation) ↔
+      biz declared = true ∧ Law.Prazos.addC biz declared 1 < operation ∧
+        operation ≤ Law.Prazos.addC biz declared 2 := by
+  have h1 := Law.Prazos.next_gt biz declared
+  have h2 := next_pred biz hA declared hd
+  have h3 : Law.Prazos.addC biz (declared - 1) 2 =
+      Law.Prazos.next biz (Law.Prazos.next biz (declared - 1)) := rfl
+  have h4 : Law.Prazos.addC biz declared 2 =
+      Law.Prazos.next biz (Law.Prazos.addC biz declared 1) := rfl
+  have h5 : Law.Prazos.addC biz declared 1 = Law.Prazos.next biz declared := rfl
   unfold denaturingNoticeMinimum denaturingNoticeWindow
-  omega
+  rw [h3, h4, h5, h2]
+  cases biz declared
+  · simp only [Bool.false_eq_true, if_false, false_and, iff_false]
+    omega
+  · simp only [if_true, true_and]
+    omega
+
+/-- For an operation on Tuesday 17 March 2026, a declaration on Sunday the 15th misses the two
+business days of reading 1. The safe day is Friday the 13th. -/
+example :
+    ¬ denaturingNoticeMinimum Law.Prazos.pt.biz (toDays ⟨2026, 3, 15⟩) (toDays ⟨2026, 3, 17⟩) ∧
+    denaturingNoticeMinimum Law.Prazos.pt.biz (toDays ⟨2026, 3, 13⟩) (toDays ⟨2026, 3, 17⟩) ∧
+    denaturingNoticeWindow Law.Prazos.pt.biz (toDays ⟨2026, 3, 13⟩) (toDays ⟨2026, 3, 17⟩) := by
+  unfold denaturingNoticeMinimum denaturingNoticeWindow; decide +kernel
 
 /-- Source: DL 73/2010 [anexo] art. 69 n.º 4 (vigor 1900-01-01). On the mainland each operation must cover at
 least 20 hl (given in litres), unless customs authorises a smaller one for duly founded reasons. No minimum

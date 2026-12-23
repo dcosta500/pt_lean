@@ -28,7 +28,8 @@ import Law.Societario.CSC
 * 57 n.º 2: the two months are counted from the meeting where the nullity was made known (the text gives no start). The
   duty arises if neither event happened; `leituras57` gives the cases where the literal "ou" differs.
 * 59 n.º 3: `Leitura59` keeps two readings, an additional option ("pode") or a period that replaces n.º 2.
-* 63 n.º 3: the majority is by heads. n.º 6: the five business days use the calendar of `Law.Prazos`.
+* 63 n.º 3: the majority is by heads. n.º 6: the five business days use the calendar of `Law.Prazos`
+  and count back from the meeting: five from the day of delivery, which counts, to its eve.
 * 65-A: the duration runs from the first day to the last day of the financial year, both included.
 * 65-A and 9 n.º 1 i) refer to art. 7 of the IRC code, now about gambling income. This is not a finding: DL 198/2001
   art. 2 moves such references to the corresponding provision, today art. 8 of Lei 2/2014 [anexo].
@@ -913,10 +914,20 @@ structure Requerimento63 where
   entregueNaSede : Bool
   entrega : Date
 
-/-- The request is in writing, delivered at the seat five business days before the meeting. -/
+/-- The request is in writing, delivered at the seat five business days before the meeting, counted
+back («com cinco dias úteis de antecedência em relação à data da assembleia geral»).
+
+Source: DL 262/1986 [anexo] art. 63 n.º 6 (vigor 2006-06-30); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
 def requerimentoValido63 (C : Cal) (assembleia : Date) (r : Requerimento63) : Bool :=
   r.escritoDirigidoAAdministracao && r.entregueNaSede &&
-  decide (addC C.biz r.entrega.toDays 5 ≤ assembleia.toDays)
+  decide (addC C.biz (r.entrega.toDays - 1) 5 < assembleia.toDays)
+
+/-- For a meeting on Friday 20 March 2026, Sunday the 15th is too late and Friday the 13th is not.
+-/
+example :
+    requerimentoValido63 pt ⟨2026, 3, 20⟩ ⟨true, true, ⟨2026, 3, 15⟩⟩ = false ∧
+    requerimentoValido63 pt ⟨2026, 3, 20⟩ ⟨true, true, ⟨2026, 3, 13⟩⟩ = true := by decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 63 n.º 6 (vigor 2006-06-30). The minutes are drawn up by a notary if the meeting
 so decides at its start or a partner validly requests it. -/

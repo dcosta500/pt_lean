@@ -14,8 +14,10 @@ division and conversion of management companies), 261, 263, 264 and 265 (coopera
 * Days are day numbers (`Date.toDays`). The act says "dias" in some periods and "dias úteis" in others. Periods in
   "dias" take a parameter `c : Nat → Bool` saying which days count: `corridos` (all days) or `Cal.biz` (CPA 87 c),
   which suspends administrative periods on Saturdays, Sundays and holidays). Periods in "dias úteis" always use
-  `Cal.biz`. The day of the triggering event is excluded. The transfer of an end falling on a day when the service is
-  closed (CPA 87 f) is not applied; see `Law.Prazos.cpaEnd`.
+  `Cal.biz`. The day of the triggering event is excluded. A minimum notice (263 n.º 8 a)) counts
+  back from the day of the act, which is excluded, and the day of the notice counts. The transfer
+  of an end falling on a day when the service is closed (CPA 87 f) is not applied; see
+  `Law.Prazos.cpaEnd`.
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`).
 * 238 n.º 1: "OICVM envolvidos" are the merging funds and the receiving fund when it already exists; a fund created by
   the merger cannot be an applicant.
@@ -222,11 +224,12 @@ def disponibilizacaoRelatorio (c : Nat → Bool) (transfronteirica : Bool) (prod
 
 /-- The exchange ratio validated under n.º 1 c) is the one "determinada na data de cálculo dos termos de troca", so a
 report covering it is not earlier than that date (`hr`). The right to redeem ends five business days before the same date
-(art. 243 n.º 2, `hf`). Under every calendar, then, participants cannot have the validation of the actual ratio until at
-least five days after their right to leave has ended. -/
+(art. 243 n.º 2, `hf`), counted back from it. Under every calendar, then, participants cannot have
+the validation of the actual ratio until at least five days after their right to leave has ended. -/
 theorem relatorio_posterior_ao_resgate (C : Cal) (fimDoDireito calculo relatorio : Nat)
-    (hf : addC C.biz fimDoDireito 5 ≤ calculo) (hr : calculo ≤ relatorio) : fimDoDireito + 5 ≤ relatorio := by
-  have := addC_ge C.biz fimDoDireito 5
+    (hf : addC C.biz (fimDoDireito - 1) 5 < calculo) (hr : calculo ≤ relatorio) :
+    fimDoDireito + 5 ≤ relatorio := by
+  have := addC_ge C.biz (fimDoDireito - 1) 5
   omega
 
 /-! ## Art. 240 — decision and authorisation -/
@@ -556,12 +559,25 @@ structure NotificacaoRestricao where
   fundamentos : Bool
   indicaDataDeInicio : Bool
 
-/-- Source: DL 27/2023 [anexo] art. 263 n.º 8 (vigor 1900-01-01). The notification is made at least 10 days before the measure
-takes effect or is renewed, save in exceptional circumstances, and contains the measure, its grounds and its start date. The
-exception covers only the advance notice, not the content. -/
+/-- The notification is made at least 10 days before the measure takes effect or is renewed, counted
+back from that day («com, pelo menos, 10 dias de antecedência em relação à data»), save in
+exceptional circumstances, and contains the measure, its grounds and its start date. The exception
+covers only the advance notice, not the content.
+
+Source: DL 27/2023 [anexo] art. 263 n.º 8 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def notificacaoRegular (c : Nat → Bool) (circunstanciasExcecionais : Bool) (n : NotificacaoRestricao) : Bool :=
-  (circunstanciasExcecionais || decide (addC c n.dia 10 ≤ n.efeitosOuRenovacao)) &&
+  (circunstanciasExcecionais || decide (addC c (n.dia - 1) 10 < n.efeitosOuRenovacao)) &&
     n.elementosDaMedida && n.fundamentos && n.indicaDataDeInicio
+
+/-- In business days, a notification on Sunday 15 March 2026 is too late for a measure of Friday the
+27th; one on Friday the 13th is not. -/
+example :
+    let notificada : Date → NotificacaoRestricao := fun dia =>
+      ⟨dia.toDays, Date.toDays ⟨2026, 3, 27⟩, true, true, true⟩
+    notificacaoRegular Law.Prazos.pt.biz false (notificada ⟨2026, 3, 15⟩) = false ∧
+    notificacaoRegular Law.Prazos.pt.biz false (notificada ⟨2026, 3, 13⟩) = true := by
+  decide +kernel
 
 /-- Source: DL 27/2023 [anexo] art. 263 n.º 9 (vigor 1900-01-01). The CMVM must inform ESMA, giving reasons and asking for prior
 notice of any publication of them, when it proposes or adopts measures contrary to ESMA's opinion. -/

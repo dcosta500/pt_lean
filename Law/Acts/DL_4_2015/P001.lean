@@ -19,6 +19,8 @@ suspeição), 79 and 81 (procedural conferences), 82 and 84 (information and cer
 * Minimum notice before a meeting, and windows for its date, are not clearly "prazos" of CPA 87. The counting is the
   parameter `Contagem` (`uteis`, CPA 87 c), or `corridos`). For "48 horas" the parameter is `Leitura48`: 48 hours by the
   clock, or the two days of CPA 87 e). `leituras48` shows that neither reading is stricter than the other.
+  The two days are counted back from the meeting: there must be two working days from the day of the
+  notice, which counts, to the eve of the meeting.
 * Periods in months or years end on the corresponding day (`Law.Prazos.addMonths`).
 * Facts left to judgment ("circunstâncias excecionais", "graves prejuízos", "justo impedimento") are `Bool` inputs.
 * Where an article does not say when a period starts (52 n.º 2, 75 n.º 2, 79 n.ºs 6 and 7, 81 n.º 1, 82 n.º 3, 84 n.º 3)
@@ -72,6 +74,7 @@ n.ºs 2 and 3 prevailing over the older law.
 namespace Law.Acts.DL_4_2015.P001
 
 open Law.Prazos (Cal addC addMonths cpaEnd next addC_ge addC_mono_s addC_mono_k addC_add roll_mono roll_ge)
+open Law.Prazos (Adequate addC_lt addC_hit firstFrom_le_of W)
 
 /-- How days are counted when the article does not make clear that CPA 87 applies. -/
 inductive Contagem
@@ -98,17 +101,23 @@ def prazo (C : Cal) (s n : Nat) : Nat := cpaEnd C false s n
 inductive Leitura48
   /-- 48 hours by the clock. -/
   | relogio
-  /-- The two days of CPA 87 e), counted as in 87 b) and c). -/
+  /-- The two days of CPA 87 e): working days (87 c)), counted back from the day of the meeting,
+  which does not count (87 b)). -/
   | doisDias
   deriving DecidableEq
 
-/-- At least "48 horas" between the notice and the meeting (instants in hours). -/
+/-- At least "48 horas" between the notice and the meeting (instants in hours). As two days, there
+are at least two working days from the day of the notice to the eve of the meeting: «com uma
+antecedência mínima de 48 horas sobre a data da reunião».
+
+Source: DL 4/2015 [anexo] art. 87 b), c), e) (vigor 1900-01-01), counted back. -/
 def antecedencia48 (C : Cal) : Leitura48 → Nat → Nat → Bool
   | .relogio, aviso, reuniao => decide (aviso + 48 ≤ reuniao)
-  | .doisDias, aviso, reuniao => decide (addC C.biz (aviso / 24) 2 ≤ reuniao / 24)
+  | .doisDias, aviso, reuniao => decide (addC C.biz (aviso / 24 - 1) 2 < reuniao / 24)
 
 /-- Neither reading of "48 horas" implies the other. Notice on Monday 14 Dec 2026 at 18h for Wednesday at 9h: good
-under CPA 87 e), 39 hours by the clock. Notice on Friday 11 Dec 2026 at 18h for Sunday at 18h: 48 hours, no working day. -/
+under CPA 87 e), 39 hours by the clock. Notice on Friday 11 Dec 2026 at 18h for Sunday at 18h: 48
+hours, one working day. -/
 theorem leituras48 :
     let seg := (Date.toDays ⟨2026, 12, 14⟩) * 24 + 18
     let sex := (Date.toDays ⟨2026, 12, 11⟩) * 24 + 18
@@ -116,6 +125,13 @@ theorem leituras48 :
     antecedencia48 Law.Prazos.pt .relogio seg (seg + 39) = false ∧
     antecedencia48 Law.Prazos.pt .doisDias sex (sex + 48) = false ∧
     antecedencia48 Law.Prazos.pt .relogio sex (sex + 48) = true := by decide +kernel
+
+/-- Notice on Sunday 15 March 2026 for Tuesday the 17th: only Monday is a working day before the
+meeting, so the two days are missing. For Wednesday the 18th they are there. -/
+example :
+    let domingo := Date.toDays ⟨2026, 3, 15⟩ * 24 + 12
+    antecedencia48 Law.Prazos.pt .doisDias domingo (domingo + 48) = false ∧
+    antecedencia48 Law.Prazos.pt .doisDias domingo (domingo + 72) = true := by decide +kernel
 
 /-! ## Decree, art. 9 — entry into force -/
 
@@ -364,11 +380,12 @@ def divulgacaoAdmissivel (enderecosDeTodosRegistados : Bool) : Divulgacao24 → 
   | .enderecosEletronicos => enderecosDeTodosRegistados
   | .jornalELocaisDeEstilo => true
 
-/-- After a request, a valid date is still available exactly while the second day after the notice fits in the 15-day
-window ("48 horas" read as two days, either counting of the 15 days). -/
+/-- After a request, a valid date is still available exactly while the second working day, counted
+from the day of the notice, comes before the end of the 15-day window ("48 horas" read as two days,
+either counting of the 15 days). -/
 theorem ainda_ha_data_iff (C : Cal) (ct : Contagem) (p aviso : Nat) (h : p ≤ aviso / 24) :
     (∃ r, dataValida C ct .doisDias (some p) aviso r = true) ↔
-      addC C.biz (aviso / 24) 2 ≤ apos C ct p 15 := by
+      addC C.biz (aviso / 24 - 1) 2 < apos C ct p 15 := by
   simp only [dataValida, antecedencia48, Bool.and_eq_true, decide_eq_true_eq]
   constructor
   · rintro ⟨r, h1, _, h3⟩; omega
@@ -378,21 +395,48 @@ theorem ainda_ha_data_iff (C : Cal) (ct : Contagem) (p aviso : Nat) (h : p ≤ a
     rw [Nat.mul_div_cancel _ (by decide : 0 < 24)]
     exact ⟨hk, ⟨h, by omega⟩, Nat.le_refl _⟩
 
-/-- Counting in working days, a notice sent up to the 13th working day after the request still has a valid date. -/
-theorem convocar_ate_13 (C : Cal) (p aviso : Nat) (h : p ≤ aviso / 24) (h13 : aviso / 24 ≤ addC C.biz p 13) :
+/-- Counting in working days, a notice sent up to the 13th working day after the request still has a
+valid date, in a calendar with a working day in every window of `W` days. -/
+theorem convocar_ate_13 (C : Cal) (hA : Adequate C.biz) (p aviso : Nat) (h : p ≤ aviso / 24)
+    (h13 : aviso / 24 ≤ addC C.biz p 13) :
     ∃ r, dataValida C .uteis .doisDias (some p) aviso r = true := by
   rw [ainda_ha_data_iff C .uteis p aviso h]
-  have := addC_mono_s C.biz h13 2
-  rwa [← addC_add] at this
+  have hge := addC_ge C.biz p 13
+  -- the first working day counted from the notice is at most the 13th after the request
+  have h1 : addC C.biz (aviso / 24 - 1) 1 ≤ addC C.biz p 13 := by
+    by_cases hw : aviso / 24 - 1 ≤ addC C.biz p 12
+    · rw [show (13 : Nat) = 12 + 1 from rfl, addC_add]
+      exact addC_mono_s C.biz hw 1
+    · have hle := Law.Prazos.next_le C.biz (addC C.biz p 12)
+      have hhit := addC_hit C.biz hA p 12
+      rw [← Law.Prazos.addC_succ] at hle
+      show Law.Prazos.firstFrom C.biz W (aviso / 24 - 1 + 1) ≤ addC C.biz p 13
+      exact firstFrom_le_of C.biz W _ _ (by omega) hhit
+  have h2 := addC_mono_s C.biz h1 1
+  rw [← addC_add, ← addC_add] at h2
+  exact Nat.lt_of_le_of_lt h2 (addC_lt C.biz p 14)
 
 /-! ## CPA 25 — agenda -/
 
-/-- Source: DL 4/2015 [anexo] art. 25 n.º 1 (vigor 2020-11-17). A matter indicated by a "vogal" must be put on the agenda if
-it is within the competence of the body and was asked for in writing at least five days before the meeting, unless a
-special rule says otherwise. -/
-def inclusaoObrigatoria (C : Cal) (ct : Contagem) (regraEspecialContraria competenciaDoOrgao porEscrito : Bool)
-    (pedido reuniao : Nat) : Bool :=
-  !regraEspecialContraria && competenciaDoOrgao && porEscrito && decide (apos C ct pedido 5 ≤ reuniao)
+/-- A matter indicated by a "vogal" must be put on the agenda if it is within the competence of the
+body and was asked for in writing at least five days before the meeting, unless a special rule says
+otherwise. The five days are counted back from the meeting: from the day of the request, which
+counts, to the eve.
+
+Source: DL 4/2015 [anexo] art. 25 n.º 1 (vigor 2020-11-17), art. 87 b), c) (vigor 1900-01-01),
+counted back. -/
+def inclusaoObrigatoria (C : Cal) (ct : Contagem)
+    (regraEspecialContraria competenciaDoOrgao porEscrito : Bool) (pedido reuniao : Nat) : Bool :=
+  !regraEspecialContraria && competenciaDoOrgao && porEscrito &&
+    decide (apos C ct (pedido - 1) 5 < reuniao)
+
+/-- For a meeting on Friday 20 March 2026 and in working days, a request on Sunday the 15th is too
+late and one on Friday the 13th is in time. In consecutive days the Sunday is in time. -/
+example :
+    let pedida := fun (ct : Contagem) (dia : Date) =>
+      inclusaoObrigatoria Law.Prazos.pt ct false true true dia.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    pedida .uteis ⟨2026, 3, 15⟩ = false ∧ pedida .uteis ⟨2026, 3, 13⟩ = true ∧
+    pedida .corridos ⟨2026, 3, 15⟩ = true := by decide +kernel
 
 /-- Source: DL 4/2015 [anexo] art. 25 n.º 2 (vigor 2020-11-17). The agenda must reach all members at least 48 hours before the
 meeting (instants in hours, one per member). -/
@@ -412,8 +456,8 @@ no member who learns of it through the notice can still have a matter put on the
 theorem convocatoria_curta_sem_inclusao (C : Cal) (ct : Contagem) (e c w : Bool) (convocatoria pedido reuniao : Nat)
     (h1 : convocatoria ≤ pedido) (h2 : reuniao < convocatoria + 5) :
     inclusaoObrigatoria C ct e c w pedido reuniao = false := by
-  have := apos_ge C ct pedido 5
-  have h : ¬ apos C ct pedido 5 ≤ reuniao := by omega
+  have := apos_ge C ct (pedido - 1) 5
+  have h : ¬ apos C ct (pedido - 1) 5 < reuniao := by omega
   simp [inclusaoObrigatoria, h]
 
 /-! ## CPA 26 — matters that can be decided -/
@@ -847,9 +891,19 @@ def conferenciaConvocavel (situacaoConcreta iniciativaPropria : Bool) (interessa
 15 days. -/
 def prazoConvocar79 (C : Cal) (requerimento : Nat) : Nat := prazo C requerimento 15
 
-/-- Source: DL 4/2015 [anexo] art. 79 n.º 3 (vigor 1900-01-01). The first meeting is called at least five days ahead. -/
+/-- The first meeting is called at least five days ahead, counted back from it: from the day of the
+notice, which counts, to the eve.
+
+Source: DL 4/2015 [anexo] arts. 79 n.º 3, 87 b), c) (vigor 1900-01-01), counted back. -/
 def primeiraReuniaoValida (C : Cal) (ct : Contagem) (convocatoria reuniao : Nat) : Bool :=
-  decide (apos C ct convocatoria 5 ≤ reuniao)
+  decide (apos C ct (convocatoria - 1) 5 < reuniao)
+
+/-- For a meeting on Friday 20 March 2026 and in working days, a notice on Sunday the 15th is too
+late and one on Friday the 13th is in time. -/
+example :
+    let convocada := fun dia : Date =>
+      primeiraReuniaoValida Law.Prazos.pt .uteis dia.toDays (Date.toDays ⟨2026, 3, 20⟩)
+    convocada ⟨2026, 3, 15⟩ = false ∧ convocada ⟨2026, 3, 13⟩ = true := by decide +kernel
 
 /-- Source: DL 4/2015 [anexo] art. 79 n.º 3 (vigor 1900-01-01). A participating body may propose a postponement of at most 10 days, if it
 justifies that it cannot attend. -/
