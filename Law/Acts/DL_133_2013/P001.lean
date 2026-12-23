@@ -134,8 +134,8 @@ operation with credit institutions.
 Banned (n.º 1) except multilateral lenders; n.º 3 companies go to prior DGTF authorization (n.º 4),
 as do negative-equity companies; positive-equity companies negotiate directly, with prior IGCP
 opinion if the term exceeds one year or the operation is an interest or exchange derivative
-(n.º 5). Zero equity is covered by no rule in the literal reading, the one modelled; the header
-gives both readings. -/
+(n.º 5). Neither n.º 4 nor n.º 5 names zero equity (`semRegra`); the «Apenas» of n.º 5 bars such a
+company from direct financing. -/
 def regime (e : Empresa29) (op : Operacao) : Regime :=
   if regimeN1 e then
     if op.multilateral then .multilateralLivre
@@ -147,7 +147,8 @@ def regime (e : Empresa29) (op : Operacao) : Regime :=
 
 /-- Source: DL 133/2013 [corpo] art. 29 n.º 8 (vigor 2014-10-01). The IGCP opinions of n.os 4 and 5 are binding: where
 authorization or an opinion is required the operation is allowed only with a favourable opinion (and, for n.º 4, the DGTF
-authorization). `none` when no rule applies. -/
+authorization). `none` for `semRegra`: n.os 4 and 5 do not name zero equity, and the «Apenas» of
+n.º 5 bars direct financing. -/
 def operacaoPermitida (r : Regime) (autorizacaoDGTF parecerIGCPFavoravel : Bool) : Option Bool :=
   match r with
   | .proibido => some false
@@ -161,7 +162,9 @@ most 30 days after it is concluded. -/
 def comunicacaoTempestiva (celebracao comunicacao : Law.Date) : Bool :=
   decide (comunicacao ≤ celebracao.addDays 30)
 
-/-- A company is in no regime exactly when it is outside n.º 1 and has zero equity. -/
+/-- The companies that neither n.º 4 nor n.º 5 names (`semRegra`) are exactly those outside n.º 1
+with zero equity. They are not free of any rule: the «Apenas» of n.º 5 bars them from direct
+financing. -/
 theorem art29_semRegra_iff (e : Empresa29) (op : Operacao) :
     regime e op = .semRegra ↔ regimeN1 e = false ∧ e.capitalProprio = 0 := by
   unfold regime

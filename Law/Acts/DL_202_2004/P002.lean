@@ -15,8 +15,9 @@ coimas), 148 (revenue), 157 (municipal hunting councils).
 Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a pointer to Lei 173/99).
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (arts. 113 n.º 6, 117 n.º 4, 133 n.º 1 and 134).
+* These also refuse an act dated before the event that starts the period:
+  `comunicacaoResultadoTempestiva`, `remessaPAETempestiva`, `defesaTempestiva` and
+  `propostaTempestiva`.
 * Periods in days are calendar days added to a start date (`Law.Date.addDays`); periods in months/years end on the
   corresponding day (`Law.Prazos.addMonths`). The statute says "dias" without "úteis". "Mais de três meses", "decorridos
   cinco anos" and similar are read as strictly after the date on which the period ends. "Findo o prazo" is read as the

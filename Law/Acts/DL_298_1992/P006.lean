@@ -189,7 +189,7 @@ divided by the total risk exposure (or total exposure measure) of the *resolutio
 def percentagem138BD (montante exposicaoEntidadeResolucao : Nat) : Percentagem :=
   ⟨montante, exposicaoEntidadeResolucao⟩
 
-/-- Reading A: an institution holding `detido` in own funds and eligible credits meets the
+/-- An institution holding `detido` in own funds and eligible credits meets the
 percentage `p` of its own exposure `exposicao` (138.º-AO n.º 2: "em percentagem [...] da instituição
 de crédito"): detido / exposicao ≥ p. -/
 def cumprePercentagem (p : Percentagem) (exposicao detido : Nat) : Prop :=

@@ -14,8 +14,7 @@ commission), 20 (acceleration / resolution for consumer default), 23 (overrunnin
 None (see `results/triage/DL_133_2009_007.jsonl`, empty).
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (art. 32 n.º 3).
+* `adrCompliant` (art. 32 n.º 3) also refuses an act dated before the event that starts the period.
 * Money in cents, rates in milli-percent (`Law.Common`). Products of money and rate are kept exact in units of
   10⁻⁵ cent (`scaled`); the statute gives no rounding.
 * "prazo de N dias" (calendar) is `start.addDays N`, a deed is in time when its date is `≤` that date. "N mês(es)"

@@ -26,8 +26,9 @@ import Law.Coimas.Frames
   default frame (DL 433/1982 art. 17, imported from `Law.Coimas.Frames`).
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (arts. 23 n.º 3, 24, 29 n.º 3, 30 and 32 n.º 4).
+* These also refuse an act dated before the event that starts the period: `decisionTimely`,
+  `findReportedOnTime`, `forwardedOnTime`, `jurisdictionNoticeOnTime`, `valueCommunicatedOnTime`,
+  `arbitrationRequestTimely`, `deptArbitratorTimely` and `planProposalTimely`.
 * Time is a `Nat` count in the unit the article uses (hours, days, working days, months). The act does not say
   how its "dias" are counted; no counting rule (calendar vs working days) is imposed here.
 * 11 n.º 1: "no prazo de quarenta e oito horas antes do início" is read as "at least 48 hours before".

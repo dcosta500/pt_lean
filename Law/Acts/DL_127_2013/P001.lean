@@ -21,8 +21,8 @@ import Law.Common
 * art. 37: n.º 1 to 5 (the APA's first look at the request, 45 days, liminar rejection).
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (art. 19 n.º 7 a)).
+* `batUpdateOnTime` (art. 19 n.º 7 a)) also refuses an act dated before the event that starts the
+  period.
 * Deadlines in days are `Nat` counts of elapsed days; the statute does not say whether they are calendar or business days
   (the CPA counts business days in administrative procedure), so the counting rule is left to whoever computes `elapsed`.
   Suspension (art. 19 n.º 5, art. 29 n.º 4, art. 37 n.º 3) is a number of suspended days that is subtracted.

@@ -26,8 +26,8 @@ import Law.Prazos.Counting
   62 (exchange of municipal licences, guia de substituição, coima 120-600 €).
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (art. 41 n.º 1).
+* `absenceRemedyOk` (art. 41 n.º 1) also refuses an act dated before the event that starts the
+  period.
 * Days are day numbers (`Date.toDays`); working days use `Cal.biz` of `Law.Prazos` for an arbitrary calendar;
   months use `Law.Prazos.addMonths`. Two-year holdings are compared with a `twoY` parameter (the day length of the
   two years counted from the start), since the statute does not fix a counting rule.
