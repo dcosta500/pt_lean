@@ -1,25 +1,44 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 137/2014 (Portugal 2020 governance), batch 001
+
+## Validity
+The act is not revoked, and DL 5/2023 art. 73 a) makes it subsidiary to the rules of Portugal 2030.
+But since 2023-01-26 (DL 5/2023 art. 74) the bodies of arts. 10, 19, 31 and 33 have been replaced,
+and the DB does not mark it in those articles:
+* DL 5/2023 art. 72 n.º 1: "A CIC Portugal 2030 assume as competências da comissão interministerial
+  de coordenação do Acordo de Parceria - CIC Portugal 2020."
+* DL 5/2023 art. 72 n.os 2 and 3: the managing authorities of the mainland programmes, of the PDR
+  2020, of the PRORURAL+ and of the PRODERAM 2020 "são extintas", on the date fixed by despacho
+  (n.os 4 and 5), and the authorities of Portugal 2030 and of the PEPAC take over their powers, as
+  they do those of the Mar 2020.
 
 ## Formalized (ctx `corpo`)
 arts. 2 (f, p), 10 (n.º 2 p), 19, 20, 31 (n.º 1 m), 33 (n.º 1 b), 48, 56 (b), 58 (a), 65, 66, 68, 71, 80.
 
 ## Modelling choices and readings
-* Money in cents, rates in milli-percent (`Law.Rate`), periods as `Nat` counts of months or dias úteis. Elapsed time
-  is an input; the calendar of dias úteis is not modelled.
+* Money in cents, rates in milli-percent (`Law.Rate`). Periods in dias úteis are `Nat` counts
+  already made: they always end on a dia útil. Periods in months run between dates (Código Civil
+  art. 279 c)).
+* Arts. 56 b), 58 a) and 80 n.º 3 set a term for an act, so an end on a Sunday or holiday moves to
+  the next open day (Código Civil art. 279 e)); an act before the start of the period is in time.
+* The 6 % of arts. 2 p), 65 n.º 10 and 66 n.º 9 are rounded down to the cent (the act does not say
+  how).
 * Art. 2 f) "financiamento público" = custo total elegível aprovado minus contribuição privada minus own revenue of
   the project (the text says "deduzido do montante da contribuição privada ... e das receitas próprias dos projetos,
   quando existam"); it is truncated at zero. Art. 2 p) gives the 6 % performance reserve (rate 6000).
 * Art. 10 n.º 2 p): "superior a 25 milhões de euros" is strict (> 2 500 000 000 cents).
 * Art. 19 n.º 4: a contrary vote of the president/gestor makes the deliberation adoptable only in a new meeting held
-  within 60 dias úteis; the new meeting's date is an input. n.º 11 b): the deemed concordance applies to a mandatory
-  non-binding parecer not issued in time and "salvo disposição legal expressa em contrário" is an input.
+  within 60 dias úteis, if the new vote approves it; the days and the result are inputs. n.º 11 b):
+  the deemed concordance applies to a mandatory non-binding parecer not issued in time and "salvo
+  disposição legal expressa em contrário" is an input.
 * Art. 20 n.º 2 b): the contract deadline may exceed the general-regime deadline by at most 20 %
   (`contract * 100 ≤ regime * 120`). n.º 3: dismissal ground arises on breach of b) or c); the exception "salvo se,
   mediante decisão fundamentada, forem mantidos" is an input.
-* Art. 48: the framework agreement lasts four years = 48 months; the pre-qualification procedure is a list of
+* Art. 48: the framework agreement lasts four years, up to the corresponding day. That is a
+  duration, so its end does not move to an open day; the pre-qualification procedure is a list of
   Bool conditions.
 * Art. 68 n.º 7: the limit is read as a cap on the total transferable to the Conta PO (availability may be raised up
   to certified-but-unreimbursed expenditure plus one average month of financial programming), or any higher value in
@@ -27,19 +46,24 @@ arts. 2 (f, p), 10 (n.º 2 p), 19, 20, 31 (n.º 1 m), 33 (n.º 1 b), 48, 56 (b),
 * Art. 71 n.º 3: the cap is a percentage of the programmed amount, with floor division in cents (the statute does not
   say how to round); it covers FSE (85 %), FEDER and FC (95 %) only. n.º 7: the suspended amount during a phased
   repayment plan is the debt times the share of the plan still unpaid (floor division).
-* Art. 80 n.º 3: "nos três meses seguintes" is read as at most 3 months elapsed.
+* Art. 80 n.º 3: "nos três meses seguintes" ends on the corresponding day of the third month.
 
 ## Findings
 None claimed.
 
 ## Left out
-Arts. 2 (other definitions), 10 (other competences), 19 n.º 1-3, 7-10, 20 n.º 1, 31, 33, 56, 58 (other competences),
-48 n.º 2, 66 n.º 1-6, 8 are statements of competence, composition or purpose without a decidable condition.
+Statements of competence, composition, purpose or procedure without a decidable condition: arts. 2
+(other definitions), 10 (other competences), 19 n.os 1 to 3 and 8 to 10, 20 n.os 1 and 2 a) and d),
+31, 33, 56 and 58 (other competences), 48 n.º 2, 65 n.os 1, 2, 5 to 7 and 11, 66 n.os 1 to 6 and 8,
+68 n.os 1 to 4 and 8, 71 n.os 1, 2, 5 and 6, and 80 n.º 2. Arts. 31 n.º 2 and 33 n.º 2 (opening of
+candidaturas outside the plan) repeat for the PDR 2020 and the Mar 2020 the rule of art. 19 n.º 6
+(`aberturaForaDoPlanoPermitida`).
 -/
 
 namespace Law.Acts.DL_137_2014.P001
 
-open Law (Cents Rate)
+open Law (Cents Rate Date)
+open Law.Prazos (Cal pt ccOpen roll addMonths)
 
 /-! ## Art. 2 — Definições -/
 
@@ -60,21 +84,30 @@ def reservaDesempenho (recursos : Cents) : Cents := recursos * reservaDesempenho
 
 /-- Source: DL 137/2014 [corpo] art. 10 n.º 2 p) (vigor 2019-08-30). Approval decisions of an autoridade de gestão are
 homologated by the CIC when the total eligible cost exceeds 25 million euros, except decisions of the PO and PDR of the
-autonomous regions. -/
+autonomous regions. Only alínea p): by alínea d) the CIC may subject other types of operation to
+homologation, so `false` does not mean that none is needed. -/
 def needsCICHomologation (custoTotalElegivel : Cents) (regiaoAutonoma : Bool) : Bool :=
   decide (custoTotalElegivel > 2500000000) && !regiaoAutonoma
 
 /-! ## Art. 19 — Autoridades de gestão -/
 
-/-- Source: DL 137/2014 [corpo] art. 19 n.º 4 (vigor 2026-02-18). If the president/gestor votes against the majority,
-the deliberation is adopted only by a vote in a new meeting held within 60 dias úteis. `votoContrario` is the contrary
-vote; `novaReuniaoDiasUteis` is the delay of the new meeting (none if not held). -/
-def deliberacaoAdotada (votoContrario : Bool) (votadaNaReuniao : Bool) (novaReuniaoDiasUteis : Option Nat) : Bool :=
+/-- The vote in the new meeting of art. 19 n.º 4. -/
+structure NovaVotacao where
+  /-- dias úteis from the first meeting to the new one -/
+  diasUteis : Nat
+  /-- the new vote approves the deliberation -/
+  aprovada : Bool
+
+/-- Source: DL 137/2014 [corpo] art. 19 n.º 4 (vigor 2026-02-18). If the president or gestor votes
+against the majority, the deliberation is adopted only by a vote in a new meeting held within 60
+dias úteis. `votoContrario` and `aprovada` are of the first meeting, `nova` is the new one, if
+held. -/
+def deliberacaoAdotada (votoContrario aprovada : Bool) (nova : Option NovaVotacao) : Bool :=
   if votoContrario then
-    match novaReuniaoDiasUteis with
-    | some d => decide (d ≤ 60)
+    match nova with
+    | some n => decide (n.diasUteis ≤ 60) && n.aprovada
     | none => false
-  else votadaNaReuniao
+  else aprovada
 
 /-- Source: DL 137/2014 [corpo] art. 19 n.º 5 (vigor 2026-02-18). The plano de abertura de candidaturas covers a period
 never shorter than 12 months. -/
@@ -131,19 +164,44 @@ after a concurso limitado por prévia qualificação, published in the JOUE, run
 def acordoQuadroRegular (concursoLimitadoPrevQualif publicadoJOUE porAutoridadeAuditoria : Bool) : Bool :=
   concursoLimitadoPrevQualif && publicadoJOUE && porAutoridadeAuditoria
 
-/-- Source: DL 137/2014 [corpo] art. 48 n.º 1 (vigor 1900-01-01). The framework agreement is valid for four years
-(48 months). -/
-def acordoQuadroVigente (mesesDesdeCelebracao : Nat) : Bool := decide (mesesDesdeCelebracao ≤ 48)
+/-- Source: DL 137/2014 [corpo] art. 48 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01). The framework agreement is valid for four years. -/
+def acordoQuadroVigente (celebracao dia : Date) : Bool :=
+  decide (celebracao ≤ dia ∧ dia ≤ addMonths celebracao 48)
+
+/-- An agreement of 2015-01-10 is valid up to 2019-01-10. -/
+theorem acordo_quadro_fronteira :
+    acordoQuadroVigente ⟨2015, 1, 10⟩ ⟨2019, 1, 10⟩ = true ∧
+    acordoQuadroVigente ⟨2015, 1, 10⟩ ⟨2019, 1, 11⟩ = false ∧
+    acordoQuadroVigente ⟨2015, 1, 10⟩ ⟨2019, 2, 5⟩ = false := by
+  decide
 
 /-! ## Art. 56 e 58 — Comissões de acompanhamento -/
 
-/-- Source: DL 137/2014 [corpo] art. 56 b) (vigor 1900-01-01). The FEADER comissão de acompanhamento issues its parecer
-on selection criteria within four months of the approval decision of the programme. -/
-def pareceCriteriosFEADEROportuno (mesesDesdeAprovacao : Nat) : Bool := decide (mesesDesdeAprovacao ≤ 4)
+/-- Source: DL 47344/1966 [anexo] art. 279 c) and e) (vigor 1900-01-01). Last day for an act due
+within `k` months of the date `t`. -/
+def fimMeses (C : Cal) (t : Date) (k : Nat) : Nat := roll (ccOpen C) (addMonths t k).toDays
 
-/-- Source: DL 137/2014 [corpo] art. 58 a) (vigor 1900-01-01). The Mar 2020 comissão approves selection criteria within
-six months of the approval of the programme. -/
-def criteriosMarAprovadosOportunamente (mesesDesdeAprovacao : Nat) : Bool := decide (mesesDesdeAprovacao ≤ 6)
+/-- Source: DL 137/2014 [corpo] art. 56 b) (vigor 1900-01-01). The FEADER comissão de acompanhamento
+issues its parecer on the selection criteria within four months of the approval decision of the
+programme. -/
+def pareceCriteriosFEADEROportuno (C : Cal) (aprovacao parecer : Date) : Bool :=
+  decide (parecer.toDays ≤ fimMeses C aprovacao 4)
+
+/-- Source: DL 137/2014 [corpo] art. 58 a) (vigor 1900-01-01). The Mar 2020 comissão approves the
+selection criteria within six months of the approval of the programme. -/
+def criteriosMarAprovadosOportunamente (C : Cal) (aprovacao criterios : Date) : Bool :=
+  decide (criterios.toDays ≤ fimMeses C aprovacao 6)
+
+/-- From 2014-12-15, the four months end on Wednesday 2015-04-15 and the six on Monday 2015-06-15.
+From 2014-12-10, the six end on a holiday (10 June) and move to the 11th. -/
+theorem criterios_fronteira :
+    pareceCriteriosFEADEROportuno pt ⟨2014, 12, 15⟩ ⟨2015, 4, 15⟩ = true ∧
+    pareceCriteriosFEADEROportuno pt ⟨2014, 12, 15⟩ ⟨2015, 4, 16⟩ = false ∧
+    criteriosMarAprovadosOportunamente pt ⟨2014, 12, 15⟩ ⟨2015, 6, 16⟩ = false ∧
+    criteriosMarAprovadosOportunamente pt ⟨2014, 12, 10⟩ ⟨2015, 6, 11⟩ = true ∧
+    criteriosMarAprovadosOportunamente pt ⟨2014, 12, 10⟩ ⟨2015, 6, 12⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 65 — Pactos para o desenvolvimento e coesão territorial -/
 
@@ -200,8 +258,10 @@ def reafetacaoDLBC (verbaInicial : Cents) (incumpriu : Bool) : Cents :=
 
 /-! ## Art. 68 — Circuitos financeiros -/
 
-/-- Source: DL 137/2014 [corpo] art. 68 n.º 5 e 6 (vigor 1900-01-01). Ordinarily the Agência transfers to the Conta PO
-no more than the treasury availability, i.e. the European contributions received for the PO. -/
+/-- Source: DL 137/2014 [corpo] art. 68 n.º 5 e 6 (vigor 1900-01-01). Ordinarily the Agência
+transfers to the Conta PO no more than the treasury availability, i.e. the European contributions
+received for the PO. `montante` is the total: what was already transferred to the Conta PO plus the
+new transfer. -/
 def transferenciaOrdinariaAdmissivel (montante contribuicoesRecebidas : Cents) : Bool :=
   decide (montante ≤ contribuicoesRecebidas)
 
@@ -277,10 +337,20 @@ national paper. -/
 def publicitacaoCompleta (assistenciaTecnica jornalLocal jornalNacional : Bool) : Bool :=
   assistenciaTecnica || (jornalLocal && jornalNacional)
 
-/-- Source: DL 137/2014 [corpo] art. 80 n.º 3 (vigor 1900-01-01). The autoridade de gestão ensures the publicity within
-three months of the signature of the termo de aceitação or of the contract. -/
-def publicitacaoNoPrazo (assistenciaTecnica : Bool) (mesesDesdeAssinatura : Nat) (publicada : Bool) : Bool :=
-  assistenciaTecnica || (publicada && decide (mesesDesdeAssinatura ≤ 3))
+/-- Source: DL 137/2014 [corpo] art. 80 n.º 3 (vigor 1900-01-01). The autoridade de gestão ensures
+the publicity within three months of the signature of the termo de aceitação or of the contract.
+`publicacao` is `none` while there is none. -/
+def publicitacaoNoPrazo (C : Cal) (assistenciaTecnica : Bool) (assinatura : Date)
+    (publicacao : Option Date) : Bool :=
+  assistenciaTecnica || publicacao.any (fun p => decide (p.toDays ≤ fimMeses C assinatura 3))
+
+/-- Signed on 2026-01-15: in time up to Wednesday 2026-04-15, and not on 2026-05-10. -/
+theorem publicitacao_fronteira :
+    publicitacaoNoPrazo pt false ⟨2026, 1, 15⟩ (some ⟨2026, 4, 15⟩) = true ∧
+    publicitacaoNoPrazo pt false ⟨2026, 1, 15⟩ (some ⟨2026, 4, 16⟩) = false ∧
+    publicitacaoNoPrazo pt false ⟨2026, 1, 15⟩ (some ⟨2026, 5, 10⟩) = false ∧
+    publicitacaoNoPrazo pt false ⟨2026, 1, 15⟩ none = false := by
+  decide +kernel
 
 /-! ## Theorems -/
 
@@ -325,6 +395,16 @@ theorem suspenso_plano_cumprido (d : Cents) (t : Nat) (h : 0 < t) : montanteSusp
 /-- A deliberation after a contrary vote is never adopted in the first meeting. -/
 theorem voto_contrario_exige_nova_reuniao (v : Bool) :
     deliberacaoAdotada true v none = false := rfl
+
+/-- After a contrary vote, a proposal rejected in the new meeting is not adopted, even with a
+majority in the first one. -/
+theorem nova_reuniao_tem_de_aprovar (v : Bool) (d : Nat) :
+    deliberacaoAdotada true v (some ⟨d, false⟩) = false := by
+  simp [deliberacaoAdotada]
+
+example : deliberacaoAdotada true true (some ⟨10, false⟩) = false ∧
+    deliberacaoAdotada true true (some ⟨10, true⟩) = true ∧
+    deliberacaoAdotada true true (some ⟨61, true⟩) = false := by decide
 
 /-- A deadline of 120 % of the regime is admissible, 121 % is not (art. 20 n.º 2 b)). -/
 theorem prazo_120 : prazoContratualAdmissivel 100 120 = true ∧ prazoContratualAdmissivel 100 121 = false := by decide
