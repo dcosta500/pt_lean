@@ -27,8 +27,10 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   certificate.
 * Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)), and two weeks are 14
   days in a row (`Date.addDays`). A period "ends" on its last day, so an act done on that day is on
-  time; an act dated before the event that starts the period is refused. The transfer of a term that
-  ends on a Sunday or holiday is not modelled.
+  time; an act dated before the event that starts the period is refused, except in arts. 51.º n.º 5
+  and 52.º-B n.º 3, which give a period without saying from when it runs (`proofIssuedOnTime`,
+  `changeReportedOnTime` check only the end). The transfer of a term that ends on a Sunday or
+  holiday is not modelled.
 * Periods in days (52.º-A n.ºs 1 and 6, 52.º-B n.º 3): the act does not say how the days are
   counted. They are counted on a calendar `c` (`addC`), so both readings are there. With every day
   counted (`fun _ => true`) they are calendar days: the duties are between authorities and are not
@@ -697,9 +699,10 @@ the header). -/
 def decisionDeadline (start : Date) (extendable extended : Bool) : Date :=
   if extendable && extended then addMonths (addMonths start 3) 1 else addMonths start 3
 
-/-- The decision is on time. -/
-def decisionOnTime (start decided : Date) (extendable extended : Bool) : Bool :=
-  decide (start ≤ decided) && decide (decided ≤ decisionDeadline start extendable extended)
+/-- The decision is not before the request and is on time. `start` may be later than the request
+(the complete file), and a decision between the two is on time. -/
+def decisionOnTime (requested start decided : Date) (extendable extended : Bool) : Bool :=
+  decide (requested ≤ decided) && decide (decided ≤ decisionDeadline start extendable extended)
 
 /-- The extension moves the deadline strictly later, whatever the start date. -/
 theorem extension_strictly_later (start : Date) (h : 1 ≤ start.d) :
@@ -751,7 +754,8 @@ def mayUseIMI (justifiedDoubt : Bool) : Bool := justifiedDoubt
 /-- Source: Lei 9/2009 [decreto] art. 51 n.º 5 (vigor 2021-06-01). The national authority issues, within two months, the proofs of
 the requirements of artigo 47.º n.º 1 d) and e) for proceedings in another Member State (counted from the request, which the
 text does not state). -/
-def proofIssuedOnTime (requested issued : Date) : Bool := withinMonths requested issued 2
+def proofIssuedOnTime (requested issued : Date) : Bool :=
+  decide (issued ≤ addMonths requested 2)
 
 /-- Source: Lei 9/2009 [decreto] art. 51 n.º 6 (vigor 2021-06-01). Where practice in another Member State depends on the absence of
 misconduct or serious professional fault and there is no competent national authority, the professional may prove it by a
@@ -862,7 +866,7 @@ def portalName : String := "Portal ePortugal"
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 3 (vigor 2021-06-01). The authorities supply the information and report any change to
 the portal's administrator within 15 days (counted from the change, which the text does not state). -/
 def changeReportedOnTime (c : Nat → Bool) (changed reported : Date) : Bool :=
-  withinDays c changed reported 15
+  decide (reported.toDays ≤ addC c changed.toDays 15)
 
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 5 (vigor 2021-06-01). The authorities answer users' requests for information within
 two weeks (14 days) of the request. -/
