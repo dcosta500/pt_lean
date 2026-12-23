@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Idades.Ages
 
 /-!
@@ -96,6 +97,7 @@ None.
 namespace Law.Acts.Varios.P1809
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Local helper: add `k` months, keeping the day and clamping to the last day of the month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -160,9 +162,13 @@ def firstSaleFeePayer : Party → Bool
   | .buyer => true
   | .other => false
 
-/-- Source: DL 81/2005 [corpo] art. 13 n.º 7 (vigor 1900-01-01). Fees are published (incl. Internet)
-until one month before their entry into force. -/
-def feePublicationOk (published entry : Date) : Bool := decide (addMonths published 1 ≤ entry)
+/-- Source: DL 81/2005 [corpo] art. 13 n.º 7 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Fees are published (incl. Internet) until one month before their
+entry into force. -/
+def feePublicationOk (published entry : Date) : Bool := decide (published ≤ mesesAntes entry 1)
+
+/-- Published on 31 January for entry on 28 February: the last day was 28 January. -/
+example : feePublicationOk ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 theorem firstSaleFee_mono (v w : Cents) (r : Rate) (hr : 0 ≤ r) (h : v ≤ w) :
     firstSaleFee v r ≤ firstSaleFee w r := by

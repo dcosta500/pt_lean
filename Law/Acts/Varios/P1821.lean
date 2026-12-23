@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1821 — DLR 15/93/M (regional roads), DLR 50/2006/A (BEP-Açores), DLR 16/2009/M,
@@ -60,6 +61,8 @@ art. 12 (organisational).
   it get no option from art. 6.
 * DL 204/2005 art. 12 + RGCO art. 17 n.º 4: art. 12 n.º 2 punishes negligence without a distinct
   maximum, so the negligent maximum is half of the doloso one.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Theorems
 * `coima19_frame_nonempty`: the 250 € floor is below every RGCO maximum (also negligent
@@ -125,6 +128,7 @@ Besides the triaged articles above:
 namespace Law.Acts.Varios.P1821
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Month addition.
 Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01). Month periods end on the corresponding
@@ -436,15 +440,18 @@ def noticeMonths : Service → Option Nat
 exceeding six months per year. -/
 def seasonalEligible (monthsPerYear : Nat) : Bool := decide (monthsPerYear ≤ 6)
 
-/-- Source: DL 204/2005 [decreto] art. 8 n.ºs 1–3 (vigor 2024-12-09). The communication is on time
-when made at least the required months before the start of operation (`none`: no communication
-made). -/
+/-- Source: DL 204/2005 [decreto] art. 8 n.ºs 1–3 (vigor 2024-12-09); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. The communication is on time when made at least the required
+months before the start of operation (`none`: no communication made). -/
 def noticeOnTime (s : Service) (notice : Option Date) (start : Date) : Bool :=
   match noticeMonths s with
   | none => true
   | some k => match notice with
-    | some n => decide (addMonths n k ≤ start)
+    | some n => decide (n ≤ mesesAntes start k)
     | none => false
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : noticeOnTime .seasonal (some ⟨2025, 11, 30⟩) ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 204/2005 [decreto] art. 12 n.º 1 a)–c) (vigor 1900-01-01). Infractions: sailing
 without the art. 9 certificate, sailing in a zone without adequate certification, failing the art. 8

@@ -43,6 +43,8 @@ import Law.Prazos.Counting
   parameter (it is not in the text).
 * DL 141/1988 art. 2 n.º 1 "aos seus parentes ou afins ou a outras pessoas que com ele coabitem há mais de um ano":
   reading N = the cohabitation clause qualifies only "outras pessoas"; reading W = it qualifies relatives too.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -266,28 +268,31 @@ def statePaymentDeadline (endDay : Nat) : Nat := endDay + 30
 sent within six months of receiving the grantor's notification. -/
 def optionTimely (received sent : Date) : Bool := decide (sent ≤ addMonths received 6)
 
-/-- Source: DL 92/2013 [corpo] art. 10 n.º 4 (vigor 1900-01-01). Notification "No prazo de 18 meses antes do
-termo": reading A, at least 18 months before the term; reading B, within the last 18 months. -/
-def notifiedReadingA (notified term : Date) : Bool := decide (addMonths notified 18 ≤ term)
+/-- Source: DL 92/2013 [corpo] art. 10 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Notification "No prazo de 18 meses antes do termo": reading A, at
+least 18 months before the term; reading B, within the last 18 months. -/
+def notifiedReadingA (notified term : Date) : Bool := decide (notified ≤ mesesAntes term 18)
 def notifiedReadingB (notified term : Date) : Bool :=
   decide (term ≤ addMonths notified 18) && decide (notified ≤ term)
+
+/-- Notified on 31 August for a term on 28 February: the last day was 28 August. -/
+example : notifiedReadingA ⟨2039, 8, 31⟩ ⟨2041, 2, 28⟩ = false := by decide
 
 theorem readingB_window_past_term :
     notifiedReadingB ⟨2040, 11, 1⟩ ⟨2040, 12, 31⟩ = true ∧ optionTimely ⟨2040, 11, 1⟩ ⟨2041, 3, 1⟩ = true ∧
       (⟨2040, 12, 31⟩ : Date) < ⟨2041, 3, 1⟩ := by decide
 
-theorem readingA_window_before_term (n t : Date) (h : notifiedReadingA n t = true) (hv : n.valid = true) :
-    addMonths n 6 < t := by
+theorem readingA_window_before_term (n t : Date) (h : notifiedReadingA n t = true)
+    (hv : n.valid = true) (ht : t.valid = true) (hy : 2 ≤ t.y) : addMonths n 6 < t := by
   simp only [notifiedReadingA, decide_eq_true_eq] at h
-  have h' : (addMonths n 18).key ≤ t.key := h
+  have h' : n.key ≤ (mesesAntes t 18).key := h
   show (addMonths n 6).key < t.key
-  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv
-  obtain ⟨⟨⟨hm1, hm2⟩, hd1⟩, _⟩ := hv
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv ht
   have hd : ∀ y m, 28 ≤ Date.daysInMonth y m ∧ Date.daysInMonth y m ≤ 31 := by
     intro y m; unfold Date.daysInMonth; split <;> (try split) <;> omega
   have a := hd (n.y + (n.m - 1 + 6) / 12) ((n.m - 1 + 6) % 12 + 1)
-  have b := hd (n.y + (n.m - 1 + 18) / 12) ((n.m - 1 + 18) % 12 + 1)
-  simp only [addMonths, Date.key] at *
+  have b := hd n.y n.m
+  simp only [addMonths, mesesAntes, Date.key] at h' ⊢
   omega
 
 /-! ## DL 64/2017 — biomass power plants -/

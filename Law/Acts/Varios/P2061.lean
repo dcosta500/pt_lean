@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 2061: Aviso 50/2023 art. 6, Decretos 37/2001, 29/2003, 23-A/2004, 22/2009, 6/2011, 19/2012,
@@ -34,8 +35,9 @@ import Law.Common
   is the date of the deposit that first makes the count reach ceil(2n/3).
 * Decreto 6/2011 art. 3: the semester is the six months from the first entry; the stay is allowed iff the days of
   presence in that semester are <= 90. Art. 2 a): "pelo menos, três meses" is inclusive.
-* Decreto do Governo 51/1984 art. 9: "até 3 meses antes de expirar" is inclusive (a denunciation exactly three
-  months before the end of a period stops the renewal); a later denunciation takes effect at the next period end.
+* Decreto do Governo 51/1984 art. 9: "até 3 meses antes de expirar" is inclusive (counted back from
+  the end of the period with `Law.Prazos.mesesAntes`, that day still stops the renewal); a later
+  denunciation takes effect at the next period end.
 * DLR 21/1985/M art. 1: the national class values are a parameter (not in the batch); the regional value is kept
   exact as national * 140 (hundredths of a cent), with no rounding, since the statute gives none.
 * DLR 2-A/2003/A art. 11: capital shares are `Nat` amounts of capital; "pelo menos 10 %" and "pelo menos 51 %" are
@@ -69,6 +71,7 @@ members: no rule in these articles uses it), art. 10 n.ºs 1, 2; DLR 2-A/2003/A 
 namespace Law.Acts.Varios.P2061
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -240,10 +243,15 @@ theorem twoThirds_least (n : Nat) : 2 * n ≤ 3 * twoThirds n ∧ 3 * (twoThirds
 then successive one-year renewals. -/
 def periodEnd (start : Date) (k : Nat) : Date := addYears start (5 + k)
 
-/-- Source: Decreto do Governo 51/1984 [decreto] art. 9 (vigor 1900-01-01). A written denunciation stops the renewal
-at the first period end that is at least three months after it. Search over `fuel` periods. -/
+/-- Source: Decreto do Governo 51/1984 [decreto] art. 9 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. A written denunciation stops the renewal at the first
+period end that is at least three months after it. Search over `fuel` periods. -/
 def terminationDate (start denunciation : Date) (fuel : Nat) : Option Date :=
-  ((List.range fuel).find? (fun k => decide (addMonths denunciation 3 ≤ periodEnd start k))).map (periodEnd start)
+  ((List.range fuel).find? (fun k => decide (denunciation ≤ mesesAntes (periodEnd start k) 3))).map
+    (periodEnd start)
+
+/-- For a period that ends on 28 February 1990, the last day is 28 November: 30 November is late. -/
+example : terminationDate ⟨1985, 2, 28⟩ ⟨1989, 11, 30⟩ 10 = some ⟨1991, 2, 28⟩ := by decide +kernel
 
 /-- A denunciation exactly three months before the first end stops the renewal; one day later costs a year. -/
 theorem denunciation_cliff :

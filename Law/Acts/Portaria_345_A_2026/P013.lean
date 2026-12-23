@@ -53,6 +53,8 @@ Triaged: none.
 * Art. 38 n.º 4: documents are late when not submitted within the five working days of n.º 3; signing is late when
   not done within 15 working days of the contract being sent.
 * Judgment calls ("fundamentadas", "motivo devidamente fundamentado e aceite", "causa imputável") are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -239,10 +241,14 @@ theorem art12_a_needs_seven (a b c : Nat) (hb : b ≤ 20) (hc : c ≤ 20) (h : a
 
 /-! ## Art. 13 — partnership -/
 
-/-- Source: Portaria 345-A/2026 [anexo] art. 13 n.º 7 (vigor 1900-01-01). Multi-year partnership support is
-contracted at least three months before the activities start. -/
+/-- Source: Portaria 345-A/2026 [anexo] art. 13 n.º 7 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Multi-year partnership support is contracted at least three
+months before the activities start. -/
 def art13ContractOk (plurianual : Bool) (contract start : Date) : Bool :=
-  !plurianual || decide ((addMonths contract 3).key ≤ start.key)
+  !plurianual || decide (contract ≤ mesesAntes start 3)
+
+/-- Contract of 30 November for a start on 28 February: the last day was 28 November. -/
+example : art13ContractOk true ⟨2026, 11, 30⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-! ## Art. 15 — new creators -/
 

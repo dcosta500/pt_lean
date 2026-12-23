@@ -49,6 +49,8 @@ Nothing triaged (empty triage file).
   usable in the year of assessment and the next three.
 * DL 79/2014 art. 11 n.º 3: the service record is given year by year for the last 10 years (true = a complete
   year of teaching in the scientific area rated at least Bom); the rating scale itself is not modelled.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -251,10 +253,14 @@ the coima of art. 16 n.º 1 is applied; the destruction proceeds go to the State
 def meansSeized (_coimaApplied : Bool) (meansUsed : Bool) : Bool := meansUsed
 def stateProceeds (product inmcCosts : Cents) : Cents := max 0 (product - inmcCosts)
 
-/-- Source: DL 246/2007 [corpo] art. 20 (vigor 1900-01-01). Information to the Commission six months before the
-commemorative coins enter circulation. -/
+/-- Source: DL 246/2007 [corpo] art. 20 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor
+1900-01-01), counted back. Information to the Commission six months before the commemorative coins
+enter circulation. -/
 def commissionInfoInTime (sent circulation : Date) : Bool :=
-  decide (addMonths sent 6 ≤ circulation)
+  decide (sent ≤ mesesAntes circulation 6)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : commissionInfoInTime ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## DL 54/2018 — inclusive education -/
 

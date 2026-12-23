@@ -42,6 +42,8 @@ import Law.Prazos.Counting
 * Art. 23 n.ºs 3, 7 say "fundamento suscetível de determinar": they yield a ground, not an automatic sanction.
 * Judgment facts (fit with art. 2 objectives, reasoned plan elements, art. 5 n.º 1 d) relevance, firm in difficulty
   under the EU Guidelines) are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Theorems
 `support_cap_binds` (the 550 000 € cap binds from 733 333,34 € of eligible cost), `prep_cap_binds` (15 000 € binds
@@ -277,11 +279,16 @@ and approved application, the advance excluded. -/
 def requestsPerYearOk (reqs : List PaymentRequest) (year : Nat) : Bool :=
   decide ((reqs.filter fun r => !r.advance && r.date.y == year).length ≤ 4)
 
-/-- Source: Portaria 402/2015 [decreto] art. 19 n.ºs 5–7 (vigor 2025-06-18). Last request within 90 days of
-conclusion (or the IFAP extension, n.º 6); in the PDR 2020 closing year, at least three months before closure. -/
+/-- Source: Portaria 402/2015 [decreto] art. 19 n.ºs 5–7 (vigor 2025-06-18); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Last request within 90 days of conclusion (or the IFAP
+extension, n.º 6); in the PDR 2020 closing year, at least three months before closure. -/
 def lastRequestOk (conclusion submitted : Date) (ifapExtended : Option Date) (pdrClosure : Date) : Bool :=
   decide (submitted.toDays ≤ (ifapExtended.map Date.toDays).getD (conclusion.toDays + 90)) &&
-  (submitted.y != pdrClosure.y || decide (addMonths submitted 3 ≤ pdrClosure))
+  (submitted.y != pdrClosure.y || decide (submitted ≤ mesesAntes pdrClosure 3))
+
+/-- Last request on 31 March for a closure on 30 June: the last day was 30 March. -/
+example :
+    lastRequestOk ⟨2025, 1, 15⟩ ⟨2025, 3, 31⟩ none ⟨2025, 6, 30⟩ = false := by decide
 
 /-- Source: Portaria 402/2015 [decreto] art. 19 n.º 9 (vigor 2025-06-18). One advance up to 50 % of the approved
 public expenditure, against a guarantee of 100 % of the advance. -/

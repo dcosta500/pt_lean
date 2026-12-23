@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios — batch 1926
 
-Articles formalized:
+## Articles formalized
 * Portaria 8/2014 [anexo] arts. 11, 14, 18 (obstetrics and neonatology units: licensing documents and the
   60-day staff-list deadline; staffing per shift; construction dimensions). Art. 2 (unit types) is read
   from the DB for the unit typology that art. 14 n.º 7 cites.
@@ -17,6 +18,7 @@ Articles formalized:
 * Portaria 138/2020 [corpo] arts. 1–4 (2020 collector coins: list, face values, technical specifications,
   issue limits).
 
+## Left out
 Nothing triaged.
 
 ## Modelling choices and readings
@@ -40,7 +42,8 @@ Nothing triaged.
 * Portaria 268/2015 art. 19 n.º 2 "cinco pedidos de pagamento anuais": whether the advance of n.º 3
   counts among the five is not said; the advance is counted (parameterised by the caller's count).
 * Portaria 268/2015 art. 19 n.º 6 "até seis meses antes da ... data de encerramento" is
-  `addMonths submission 6 ≤ closure`.
+  counted back from the closure (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or
+  the end of that month.
 * Portaria 138/2020 art. 4: a mintage is lawful when the total face value of all coins minted does not
   exceed the limit and each proof count is within its cap.
 
@@ -76,6 +79,7 @@ None.
 namespace Law.Acts.Varios.P1926
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Same day `k` months later, clamped to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -369,12 +373,19 @@ def requestsPerYearOk (n : Nat) : Bool := n ≤ 5
 def advanceOk (approvedPublic advance guarantee : Cents) : Bool :=
   0 ≤ advance && 100 * advance ≤ 20 * approvedPublic && advance ≤ guarantee
 
-/-- Source: Portaria 268/2015 [decreto] art. 19 n.ºs 4-6 (vigor 2018-11-27). Last payment request within 90 days of completion (else rejected), unless IFAP extends; in the PDR closing year, at least six months before the closure date. -/
+/-- Source: Portaria 268/2015 [decreto] art. 19 n.ºs 4-6 (vigor 2018-11-27); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Last payment request within 90 days of completion
+(else rejected), unless IFAP extends; in the PDR closing year, at least six months before the
+closure date. -/
 def lastRequestAdmissible (completion submission : Date) (extension : Option Date)
     (closure : Option Date) : Bool :=
   (decide (submission ≤ completion.addDays 90) ||
     match extension with | some e => decide (submission ≤ e) | none => false) &&
-  (match closure with | some c => decide (addMonths submission 6 ≤ c) | none => true)
+  (match closure with | some c => decide (submission ≤ mesesAntes c 6) | none => true)
+
+/-- Last request on 31 March for a closure on 30 September: the last day was 30 March. -/
+example :
+    lastRequestAdmissible ⟨2025, 1, 15⟩ ⟨2025, 3, 31⟩ none (some ⟨2025, 9, 30⟩) = false := by decide
 
 /-- Source: Portaria 268/2015 [decreto] art. 22 (vigor 1900-01-01). The operation is subject to control from the authenticated submission of the acceptance term until one year after delivery of the last execution report. -/
 def underControl (acceptance lastReport d : Date) : Bool :=

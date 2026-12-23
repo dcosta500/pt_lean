@@ -58,6 +58,8 @@ Nothing triaged.
 * art. 76 n.º 2 a): "quatro vezes o encargo com o consumo médio mensal dos últimos 12 meses" computed exactly
   as 4 × (sum of the 12 monthly charges) / 12, rounded down to the cent; the detailed method of
   Despacho 4186/2000 that the text refers to was not read and is not encoded.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * art. 22 n.º 3 (bulk operators: "um mês") and art. 71 n.º 8 (retail operators: "30 dias") use different
@@ -140,9 +142,13 @@ def receptionPointChangeOk (priorArticulation : Bool) : Bool := priorArticulatio
 /-- Source: Regulamento 594/2018 [corpo] art. 22 n.º 1 (vigor 1900-01-01). Bulk contracts are subject to written form. -/
 def bulkContractFormOk (written : Bool) : Bool := written
 
-/-- Source: Regulamento 594/2018 [corpo] art. 22 n.º 3 (vigor 1900-01-01). Notice of an intended change of contract
-conditions given at least one month before the change. -/
-def bulkChangeNoticeOk (notice change : Date) : Bool := decide (addMonths notice 1 ≤ change)
+/-- Source: Regulamento 594/2018 [corpo] art. 22 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Notice of an intended change of contract conditions
+given at least one month before the change. -/
+def bulkChangeNoticeOk (notice change : Date) : Bool := decide (notice ≤ mesesAntes change 1)
+
+/-- Notice on 31 January for 28 February: the last day was 28 January. -/
+example : bulkChangeNoticeOk ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## art. 28 — metering of water services -/
 
