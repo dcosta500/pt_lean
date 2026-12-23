@@ -17,6 +17,10 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   numbers (12.º-A n.º 1: "contínuos"), periods in business days use `Law.Prazos.addC` over a calendar. The transfer of an
   end falling on a Sunday or holiday is not applied. The interruption of 30-day and one-month BdP periods (12.º-A n.ºs
   2-3) is modelled in `Law.Financeiro.RGICSF`; here it appears as the `suspensao` input of 33 n.º 11, 34 n.º 2 and 40 n.º 2 (the one-month period).
+  It is not applied to the 30 days of 32-A n.º 3 d): they run «sem que seja instaurado
+  procedimento», and 12.º-A n.º 2 speaks of information needed «à instrução do respetivo
+  procedimento». To the letter they may also be a period for the exercise of a power of the BdP, and
+  then the suspension could last up to 60 days more.
 * Facts left to judgment are `Bool` inputs. "Pode" is encoded as what is open to the authority, not as a result.
 * Decree 3 n.º 3: "daquela data" is read as the date of publication, the only date the paragraph mentions.
 * 1-A: each group company has its own total assets and its contribution to the consolidated total. n.º 3 (branches in the

@@ -20,10 +20,23 @@ import Law.Financeiro.RGICSF
 * 138-BA (vigor 1900-01-01): subordination amount of the other resolution entities and its cap.
 
 ## Modelling choices and readings
-* Periods: the statute says only "quatro meses", "um mês", "15 dias", "a contar de". The counting rule is a parameter
-  (`Contagem`), because AL n.º 12 refers to conciliation periods of EU law while the others are national
-  administrative periods, for which art. 87 c) of the CPA suspends the count at weekends and holidays.
-  `Contagem.corrida` is the calendar count (months by art. 279 c) of the Código Civil); theorems that use it say so.
+* Periods: art. 12-A n.º 1 (vigor 2022-12-10) says «Salvo norma especial em contrário, os prazos
+  estabelecidos no presente diploma são contínuos, sem prejuízo do disposto no número seguinte». The
+  periods of AK, AL and AM are set in this act and no article of this module has a special rule, so
+  weekends and holidays count (`Date.addDays`) and art. 87 c) of the CPA, which suspends the count
+  on those days, does not apply. Months end on the corresponding day (`addMonths`, Código Civil 279
+  c)). The transfer of an end falling on a Sunday or holiday is not applied.
+* AL n.º 12 sets «prazos de conciliação na aceção da legislação da União Europeia». They are set in
+  this act too, so they are counted in the same way; that legislation is not in the database.
+* Art. 12-A n.ºs 2 and 3: the periods «de 30 dias ou de um mês estabelecidos no presente diploma
+  para o exercício de competências conferidas ao Banco de Portugal» are interrupted, for at most 60
+  days in all, whenever BdP asks the interested parties for information it considers necessary to
+  the procedure. They do not reach the month of AK n.º 9 (the entity's) nor that of AL n.º 15 (the
+  EBA's). Whether they reach the month of AL n.º 12 a) ii), for a decision that BdP takes jointly
+  with other authorities, is not settled by the text; no interruption is added here, nor to the
+  monthly reassessments of AM n.ºs 5 and 7, which are a frequency.
+* The nine months of AM n.º 6 and the maturities of AR n.ºs 1 b) and 6 f) are lengths of time
+  between two dates, not periods for an act; they also run by calendar date.
 * Amounts taken from Regulation (UE) 575/2013 (total risk exposure, leverage exposure, requirements of its art. 92,
   eligibility under its arts. 72-A to 72-C and 197) are inputs: that text is not in the database.
 * Judgments left to the authorities ("eficazmente", "adequado", "exequível e credível", "coerente com a estratégia
@@ -89,14 +102,6 @@ namespace Law.Acts.DL_298_1992.P005
 open Law
 open Law.Civil.GeralObrigacoes (addMonths addMonths_mono addMonths_chain_le le_trans' WF wf_addMonths)
 
-/-- Rule for counting a period from an event: end date of `n` days and of `n` months. -/
-structure Contagem where
-  dias : Date → Nat → Date
-  meses : Date → Nat → Date
-
-/-- Calendar counting: continuous days; months from date to date. -/
-def Contagem.corrida : Contagem := ⟨Date.addDays, addMonths⟩
-
 /-- Sum of a list of amounts. -/
 def soma : List Cents → Cents
   | [] => 0
@@ -147,11 +152,12 @@ inductive Proposta
   | cumprirMREL
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 138-AK n.ºs 2 and 3 (vigor 2022-12-10). What the entity must present to BdP and
-until when, both periods counted from receipt of the notice of n.º 1: four months, and 15 days in the cases of n.º 3. -/
-def propostasDevidas (c : Contagem) (rececao : Date) (s : SituacaoReservas) : List (Proposta × Date) :=
-  (.reduzirImpedimentos, c.meses rececao 4) ::
-    (if casoN3 s then [(.cumprirMREL, c.dias rececao 15)] else [])
+/-- Source: DL 298/1992 [corpo] art. 138-AK n.ºs 2 and 3, with art. 12-A n.º 1 (vigor 2022-12-10).
+What the entity must present to BdP and until when, both periods counted from receipt of the notice
+of n.º 1: four months, and 15 continuous days in the cases of n.º 3. -/
+def propostasDevidas (rececao : Date) (s : SituacaoReservas) : List (Proposta × Date) :=
+  (.reduzirImpedimentos, addMonths rececao 4) ::
+    (if casoN3 s then [(.cumprirMREL, rececao.addDays 15)] else [])
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 4 (vigor 2022-12-10). The proposal of n.º 3 must state the timetable of
 the measures, taking into account the grounds of the impediments; n.º 2 has no such requirement. -/
@@ -231,7 +237,7 @@ def exigenciaRegular (eficazes medidasDisponiveis fundamentaAdequacao fundamenta
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 9 (vigor 2022-12-10). Last day for the entity's implementation plan: one
 month after receipt of the notice of n.º 6. -/
-def prazoPlanoExecucao (c : Contagem) (rececaoN6 : Date) : Date := c.meses rececaoN6 1
+def prazoPlanoExecucao (rececaoN6 : Date) : Date := addMonths rececaoN6 1
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 11 (vigor 2022-12-10). With substantial impediments, the resolution plan
 can be approved only if a) the proposed measures were considered adequate or b) alternative measures were required
@@ -251,13 +257,14 @@ inductive Via
   | mrel
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 6, 7 and 9 (vigor 2022-12-10). Last day for the EU parent undertaking:
-four months from receipt of the report (it "pode" present observations and alternative measures), or 15 days from
-receipt of the notice of n.º 7 (it must present measures and their timetable). -/
-def prazoEmpresaMae (c : Contagem) (v : Via) (rececao : Date) : Date :=
+/-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 6, 7 and 9, with art. 12-A n.º 1 (vigor
+2022-12-10). Last day for the EU parent undertaking: four months from receipt of the report (it
+"pode" present observations and alternative measures), or 15 continuous days from receipt of the
+notice of n.º 7 (it must present measures and their timetable). -/
+def prazoEmpresaMae (v : Via) (rececao : Date) : Date :=
   match v with
-  | .geral => c.meses rececao 4
-  | .mrel => c.dias rececao 15
+  | .geral => addMonths rececao 4
+  | .mrel => rececao.addDays 15
 
 /-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 2, 8 and 10 (vigor 2022-12-10). Prior consultations: the supervisory
 college and the supervision and resolution authorities of significant branches (so far as relevant to them) before the joint decision; the
@@ -276,17 +283,17 @@ procedure: the measures and their timetable, taking into account the grounds of 
 def elementosN9 (propostaMedidas calendarioComFundamentos : Bool) : Bool :=
   propostaMedidas && calendarioComFundamentos
 
-/-- Source: DL 298/1992 [corpo] art. 138-AL n.º 12 (vigor 2022-12-10). Last day for the joint decision, given the day on
-which the parent presented observations (n.º 6) or the elements of n.º 9. a) i) four months from the observations; a)
-ii) without observations, one month from the end of the period of n.º 6; b) 15 days from the elements of n.º 9, with
-nothing said for the case in which they are not presented (`none`: no period runs). -/
-def prazoDecisaoConjunta (c : Contagem) (v : Via) (rececao : Date) (apresentacao : Option Date) : Option Date :=
+/-- Source: DL 298/1992 [corpo] art. 138-AL n.º 12, with art. 12-A n.º 1 (vigor 2022-12-10). Last
+day for the joint decision. a) i) four months from the observations of n.º 6; a) ii) without them,
+one month from the end of the period of n.º 6; b) 15 continuous days from the elements of n.º 9
+(`none`: they were not presented and no period runs). -/
+def prazoDecisaoConjunta (v : Via) (rececao : Date) (apresentacao : Option Date) : Option Date :=
   match v, apresentacao with
   | .geral, some o =>
-      if o ≤ prazoEmpresaMae c .geral rececao then some (c.meses o 4)
-      else some (c.meses (prazoEmpresaMae c .geral rececao) 1)
-  | .geral, none => some (c.meses (prazoEmpresaMae c .geral rececao) 1)
-  | .mrel, some o => some (c.dias o 15)
+      if o ≤ prazoEmpresaMae .geral rececao then some (addMonths o 4)
+      else some (addMonths (prazoEmpresaMae .geral rececao) 1)
+  | .geral, none => some (addMonths (prazoEmpresaMae .geral rececao) 1)
+  | .mrel, some o => some (o.addDays 15)
   | .mrel, none => none
 
 /-- A referral to the EBA and, if already taken, the date of its decision. -/
@@ -314,8 +321,8 @@ def questaoTempestiva (prazo conjunta : Option Date) (q : QuestaoABE) : Bool :=
 timely referral it waits for the EBA and decides in accordance with its decision; if none comes within one month
 (counted here from the referral), it decides individually on the alternative measures of 138.º-AK n.ºs 6 and 7.
 Without a referral it applies the joint decision, or decides individually once the period of n.º 12 ends without one. -/
-def passo (c : Contagem) (prazo : Option Date) (conjunta : Option Date) (abe : Option QuestaoABE) (hoje : Date) :
-    Passo :=
+def passo (prazo : Option Date) (conjunta : Option Date) (abe : Option QuestaoABE)
+    (hoje : Date) : Passo :=
   let semABE : Passo :=
     match conjunta with
     | some _ => .aplicaDecisaoConjunta
@@ -329,8 +336,8 @@ def passo (c : Contagem) (prazo : Option Date) (conjunta : Option Date) (abe : O
     if questaoTempestiva prazo conjunta q then
       match q.decisao with
       | some e =>
-        if e ≤ c.meses q.submissao 1 then .decideConformeABE else .decideIndividualmente
-      | none => if hoje ≤ c.meses q.submissao 1 then .aguardaABE else .decideIndividualmente
+        if e ≤ addMonths q.submissao 1 then .decideConformeABE else .decideIndividualmente
+      | none => if hoje ≤ addMonths q.submissao 1 then .aguardaABE else .decideIndividualmente
     else semABE
 
 /-- The capacities in which BdP may act under AL n.ºs 14 to 17. -/
@@ -372,30 +379,31 @@ def decisaoDefinitivaRegular (conjunta fundamentada notificadaEmpresaMae atendeP
 and the period of n.º 12 b) starts only with that presentation (`prazoDecisaoConjunta` encodes this
 reading), no day comes on which BdP is called to decide individually, even if a question is put to
 the EBA. No defect if the period then counts from the end of the 15 days of n.º 9. -/
-theorem mrel_sem_proposta_sem_prazo (c : Contagem) (rececao hoje : Date) (abe : Option QuestaoABE) :
-    passo c (prazoDecisaoConjunta c .mrel rececao none) none abe hoje = .prossegueConciliacao := by
+theorem mrel_sem_proposta_sem_prazo (rececao hoje : Date) (abe : Option QuestaoABE) :
+    passo (prazoDecisaoConjunta .mrel rececao none) none abe hoje = .prossegueConciliacao := by
   cases abe <;> simp [passo, prazoDecisaoConjunta, questaoTempestiva]
 
 /-- The contrast: in the general procedure the parent's silence leads to an individual decision as soon as four months
 and then one month have passed. -/
-theorem geral_silencio_tem_prazo (c : Contagem) (rececao hoje : Date)
-    (h : ¬ hoje ≤ c.meses (c.meses rececao 4) 1) :
-    passo c (prazoDecisaoConjunta c .geral rececao none) none none hoje = .decideIndividualmente := by
+theorem geral_silencio_tem_prazo (rececao hoje : Date)
+    (h : ¬ hoje ≤ addMonths (addMonths rececao 4) 1) :
+    passo (prazoDecisaoConjunta .geral rececao none) none none hoje = .decideIndividualmente := by
   simp [passo, prazoDecisaoConjunta, prazoEmpresaMae, h]
 
-/-- Outer limit of the general procedure in calendar months: whatever the parent does, the period for the joint decision
-ends at most eight months after the report was received. -/
-theorem geral_maximo_oito_meses (rececao : Date) (ap : Option Date) (hw : ∀ o, ap = some o → WF o) (l : Date)
-    (h : prazoDecisaoConjunta .corrida .geral rececao ap = some l) : l ≤ addMonths rececao 8 := by
+/-- Outer limit of the general procedure: whatever the parent does, the period for the joint
+decision ends at most eight months after the report was received. -/
+theorem geral_maximo_oito_meses (rececao : Date) (ap : Option Date)
+    (hw : ∀ o, ap = some o → WF o) (l : Date)
+    (h : prazoDecisaoConjunta .geral rececao ap = some l) : l ≤ addMonths rececao 8 := by
   have silencio : addMonths (addMonths rececao 4) 1 ≤ addMonths rececao 8 :=
     le_trans' (addMonths_chain_le rececao 4 1)
       (Law.Civil.GeralObrigacoes.lt_le (Law.Civil.GeralObrigacoes.addMonths_strict rececao (by decide)))
   cases ap with
   | none =>
-    simp only [prazoDecisaoConjunta, prazoEmpresaMae, Contagem.corrida, Option.some.injEq] at h
+    simp only [prazoDecisaoConjunta, prazoEmpresaMae, Option.some.injEq] at h
     exact h ▸ silencio
   | some o =>
-    simp only [prazoDecisaoConjunta, prazoEmpresaMae, Contagem.corrida] at h
+    simp only [prazoDecisaoConjunta, prazoEmpresaMae] at h
     split at h
     · rename_i ho
       simp only [Option.some.injEq] at h
@@ -463,8 +471,9 @@ def avaliacaoN4Completa (a : AvaliacaoN4) (incapazDeSubstituirCreditos : Bool) :
 /-- Source: DL 298/1992 [corpo] art. 138-AM n.ºs 5 and 7 (vigor 1900-01-01). Last day for the next reassessment: at least
 monthly while the situation of n.º 1 lasts (n.º 5), and monthly for a decision not to exercise the power under n.º 6
 (n.º 7). `none`: nothing to reassess. -/
-def proximaReavaliacao (c : Contagem) (s : SituacaoReservas) (naoExercicioN6 : Bool) (ultima : Date) : Option Date :=
-  if situacaoN1 s || naoExercicioN6 then some (c.meses ultima 1) else none
+def proximaReavaliacao (s : SituacaoReservas) (naoExercicioN6 : Bool) (ultima : Date) :
+    Option Date :=
+  if situacaoN1 s || naoExercicioN6 then some (addMonths ultima 1) else none
 
 /-- Facts behind the conditions of AM n.º 6, as BdP considers them. -/
 structure FactosN6 where
@@ -498,10 +507,11 @@ def excecaoN6 (f : FactosN6) : Bool := decide (2 ≤ (condicoesN6 f).count true)
 
 /-- Source: DL 298/1992 [corpo] art. 138-AM n.º 6 (vigor 1900-01-01). BdP must exercise the power of n.º 1 when the breach
 lasts more than nine months counted from the institution's notice of n.º 3, unless the exception applies. -/
-def deveExercer (c : Contagem) (s : SituacaoReservas) (comunicacao : Option Date) (hoje : Date) (f : FactosN6) : Bool :=
+def deveExercer (s : SituacaoReservas) (comunicacao : Option Date) (hoje : Date)
+    (f : FactosN6) : Bool :=
   situacaoN1 s && !excecaoN6 f &&
     (match comunicacao with
-      | some d => decide (c.meses d 9 < hoje)
+      | some d => decide (addMonths d 9 < hoje)
       | none => false)
 
 /-- Four of the five conditions depend on a serious market disturbance, so "two of five" cannot be met without one: harm to
@@ -512,8 +522,9 @@ theorem excecao_exige_perturbacao (f : FactosN6) (h : excecaoN6 f = true) : f.pe
 
 /-- An institution in the situation of AM n.º 1 is always in the case of AK n.º 3 a): if BdP notifies impediments to its
 resolvability, it has the 15-day duty as well as the four-month one. -/
-theorem situacaoAM_implica_15_dias (c : Contagem) (rececao : Date) (s : SituacaoReservas) (h : situacaoN1 s = true) :
-    (Proposta.cumprirMREL, c.dias rececao 15) ∈ propostasDevidas c rececao s := by
+theorem situacaoAM_implica_15_dias (rececao : Date) (s : SituacaoReservas)
+    (h : situacaoN1 s = true) :
+    (Proposta.cumprirMREL, rececao.addDays 15) ∈ propostasDevidas rececao s := by
   have : casoN3 s = true := by
     unfold situacaoN1 at h; unfold casoN3; rw [h]; rfl
   simp [propostasDevidas, this]
@@ -668,9 +679,9 @@ inductive ElementoAR
 /-- Source: DL 298/1992 [corpo] art. 138-AR n.º 1 (vigor 2025-03-22). Whether an element counts, on day `hoje`, for the own
 funds and eligible credits of an entity of 138.º-BC: a) credits; b) tier 2 with residual maturity "superior a um ano";
 c) CET1; d) AT1 and tier 2 held in the group, or outside it if control is not endangered. -/
-def ElementoAR.releva (c : Contagem) (hoje : Date) : ElementoAR → Bool
+def ElementoAR.releva (hoje : Date) : ElementoAR → Bool
   | .credito x => x.cumpreA
-  | .tier2Residual cumpre venc => cumpre && decide (c.meses hoje 12 < venc)
+  | .tier2Residual cumpre venc => cumpre && decide (addMonths hoje 12 < venc)
   | .cet1 => true
   | .at1OuTier2 doGrupo afeta => doGrupo || !afeta
 
@@ -779,18 +790,20 @@ structure Compromisso where
 /-- Source: DL 298/1992 [corpo] art. 138-AR n.º 6 a), c) to g) (vigor 2025-03-22). Requirements of the commitment on day
 `hoje`: amount at least the replaced requirement; guarantee of at least 50 % of the commitment; eligible collateral worth at
 least the guarantee after haircuts, unencumbered, maturing in more than one year, enforceable without impediment. -/
-def Compromisso.valido (c : Contagem) (hoje : Date) (k : Compromisso) : Prop :=
+def Compromisso.valido (hoje : Date) (k : Compromisso) : Prop :=
   k.requisitoSubstituido ≤ k.montante ∧ k.montante ≤ 2 * k.garantia ∧ k.objetoElegivel = true ∧
-    k.garantia ≤ k.valorAposMargens ∧ k.onerado = false ∧ c.meses hoje 12 < k.vencimentoObjeto ∧
+    k.garantia ≤ k.valorAposMargens ∧ k.onerado = false ∧
+    addMonths hoje 12 < k.vencimentoObjeto ∧
     k.impedimentoExecucao = false
 
 /-- Source: DL 298/1992 [corpo] art. 138-AR n.ºs 5 and 6 (vigor 2025-03-22). BdP may let the MREL of a subsidiary be replaced,
 in whole or in part, by the commitment when both entities, of the same resolution group, are established in Portugal and
 the resolution entity meets its own MREL. -/
-def podePermitirCompromisso (c : Contagem) (hoje : Date) (mesmoGrupoResolucao filialEmPortugal resolucaoEmPortugal
-    resolucaoCumpreMREL : Bool) (requisitoFilial : Cents) (k : Compromisso) : Prop :=
+def podePermitirCompromisso (hoje : Date)
+    (mesmoGrupoResolucao filialEmPortugal resolucaoEmPortugal resolucaoCumpreMREL : Bool)
+    (requisitoFilial : Cents) (k : Compromisso) : Prop :=
   mesmoGrupoResolucao = true ∧ filialEmPortugal = true ∧ resolucaoEmPortugal = true ∧ resolucaoCumpreMREL = true ∧
-    k.requisitoSubstituido ≤ requisitoFilial ∧ k.valido c hoje
+    k.requisitoSubstituido ≤ requisitoFilial ∧ k.valido hoje
 
 /-- Source: DL 298/1992 [corpo] art. 138-AR n.º 6 b) (vigor 2025-03-22). Day on which the commitment becomes payable: the
 subsidiary's inability to meet its obligations or the determination under 145.º-I n.º 2, whichever comes first. -/

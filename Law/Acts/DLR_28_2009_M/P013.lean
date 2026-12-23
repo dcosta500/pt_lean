@@ -17,9 +17,24 @@ inspection between one and three years), 49 (six-month cap on precautionary meas
 sanctions: two-year cap, publicity), 56 (30-day payment; non-payment extinguishes the procedure).
 
 ## Modelling choices and readings
-* Day counts are `Nat` offsets from the trigger the article names ("a contar de", "contados a partir de"); the text does
-  not say whether they are business days, and we do not decide it. Year periods (arts. 12, 30, 44, 47) are counted on
-  `Law.Date` with `addYears` (same day and month k years later; 29 February is not treated specially).
+* Periods: art. 68 says «Os prazos previstos no presente diploma contam-se nos termos do disposto do
+  artigo 72.º do Código do Procedimento Administrativo». Under that article (CPA of 1991, DL
+  442/1991) the day of the event is not counted, the period «suspende-se nos sábados, domingos e
+  feriados», and an end on a day when the service «não esteja aberto ao público, ou não funcione
+  durante o período normal» passes to the next working day. DL 4/2015 revoked that Code; art. 87 of
+  the CPA of 2015 keeps these rules.
+* The day counts of this module are therefore numbers of working days (`Nat`) after the trigger the
+  article names. A working day on which the service is closed is still counted; if it is the last
+  one, the end passes to the next day the service is open, and the module does not represent that.
+* The minimum notices are counted in the same way: art. 41 n.º 2 calls the notice of n.º 1 a
+  «prazo». So the 30 and 15 days of art. 41 and the 20 of art. 42 are in the same unit. The notices
+  of arts. 22 n.º 2, 27 n.º 3, 34 n.º 3, 37 n.º 7 and 44 n.º 4 («antecedência») are read likewise.
+* Art. 68 does not reach the periods of the special regimes of arts. 17 n.º 3 and 31 n.º 2, which
+  are set in those regimes.
+* Year periods (arts. 12, 30, 44, 47) are not counted in working days: CPA art. 72 n.º 2 includes
+  «os sábados, domingos e feriados» in periods «legalmente fixados em mais de seis meses». They run
+  on `Law.Date` with `addYears` (same day and month k years later; 29 February is not treated
+  specially). The six months of art. 49 and the two years of art. 53 are compared as given.
 * Art. 4: n.os 2 to 4 are encoded literally as three predicates (`inType1`, `inType2`, `inType3`). The second clause of
   n.º 4 ("bem como os estabelecimentos da actividade industrial temporária e os operadores da actividade produtiva local")
   puts those in type 3 without the "não abrangidos pelos tipos 1 e 2" proviso of the first clause. A temporary activity with
