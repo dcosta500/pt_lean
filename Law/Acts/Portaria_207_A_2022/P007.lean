@@ -339,7 +339,9 @@ def admitida (C : Cal) (D : Nat) (c : Candidatura) (notificacao suprida : Option
   decide (c.entregue + 60 ≤ D) && decide (100 ≤ c.proponentesValidos) &&
   (match notificacao with
    | none => true
-   | some n => match suprida with | some s => decide (s ≤ termoPrazo C n 3) | none => false) &&
+   | some n => match suprida with
+     | some s => decide (n ≤ s) && decide (s ≤ termoPrazo C n 3)
+     | none => false) &&
   conformeArt8 D c
 
 /-- Fewer than 100 valid proponents can never be remedied. -/
@@ -523,8 +525,9 @@ duty after a request: a late request is answered in writing within 2 days of rec
 places and alternatives); an accepted one is answered by mailing the ballot, two envelopes and the
 programmes by 12 days before `D`. -/
 def respostaTempestiva (C : Cal) (preenchidoAssinado : Bool) (rececao D resposta : Nat) : Bool :=
-  if pedidoCorrespondenciaAceite preenchidoAssinado rececao D then decide (resposta + 12 ≤ D)
-  else decide (resposta ≤ termoPrazo C rececao 2)
+  decide (rececao ≤ resposta) &&
+    if pedidoCorrespondenciaAceite preenchidoAssinado rececao D then decide (resposta + 12 ≤ D)
+    else decide (resposta ≤ termoPrazo C rececao 2)
 
 /-- Source: Portaria 207-A/2022 [anexo] art. 17 n.º 5, n.º 6, n.º 7, n.º 8 (vigor 1900-01-01). A postal vote is
 valid iff folded in four inside a plain opaque white envelope, put with a letter bearing name, number and a
