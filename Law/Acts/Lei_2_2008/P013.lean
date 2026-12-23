@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 2/2008 (ingresso nas magistraturas, formação de magistrados, CEJ), arts. 4 – 51 (selected)
@@ -23,9 +24,23 @@ import Law.Common
   placement), 51 (non-judicial stages sum ≤ two months).
 
 ## Modelling choices and readings
-* Procedural deadlines in days are over abstract day numbers (`Nat`): "no prazo de k dias a contar de t" is
-  `t ≤ x ≤ t + k`. Counting rules from outside this batch (working days, suspension) are not modelled.
-  Hour deadlines (17, 21 n.º 5, 23 n.º 3) are in hours.
+* General rule, art. 116 (vigor 2025-01-31): «Salvo disposição em contrário no regulamento interno,
+  à contagem dos prazos referidos nesta lei aplica-se o disposto no Código do Procedimento
+  Administrativo.» The regulamento interno of the CEJ is not in the DB, so an exception in it would
+  not be seen here. By DL 4/2015 [anexo] art. 87 the day of the event is not counted (b)), the
+  period is suspended on Saturdays, Sundays and holidays (c)), 24 hours are one day (e)), and an end
+  on a day on which the service is closed moves to the next working day (f)).
+* So "no prazo de k dias a contar de t" is `noPrazo C t k x`, with day numbers and a calendar `C`.
+  The 10 days before a selection method (13 n.º 8) are ten counted days between the two.
+* 24 hours (21 n.º 5, 23 n.º 3) are the counted day after the event. For the 72 hours of 17 n.º 4,
+  CPA 87 e) names only 24 and 48 hours; the two readings are in `Leitura72`. Both skip the days of
+  c), because n.º 4 says «no prazo de 72 horas». In art. 17 times are hours: hour `t` is in the day
+  `t / 24`.
+* The fixed dates for an act of the service (4 n.ºs 2 and 3, 7) move if the service is closed on
+  them. The dates of the cycles (35) do not: they are not periods for an act, and n.º 1 has its own
+  rule for 4 January.
+* Not periods of art. 116: the interval between tests (16 n.º 8), in running days; the three years
+  of the reserve (28 n.ºs 5 and 7), the durations of the stages (42, 51) and the five years of 33.
 * Calendar-fixed dates (4, 7, 35) use `Law.Date` (lexicographic order on `key`).
 * Grades ("valores", 0 – 20) are in tenths of a valor: 10 valores = `100`.
 * Judgment facts ("motivos especiais e razoavelmente atendíveis", "insuficiência económica", "falta de adequação",
@@ -57,8 +72,10 @@ import Law.Common
 * `cycles_inside_activity_year`, `extension_leaves_activity_year`: the cycles of art. 35 (even when the start is
   deferred to 4 January) lie inside the activity years of art. 4; the 6-month extension of the 2nd cycle
   (35 n.º 4) runs past 31 July.
-* `despacho_to_definitive_list_le_80`: arts. 10 – 12 chain: definitive admitted list ≤ 80 days after the despacho.
-* `revision_timeline_le_264h`: art. 17: the revision request is due at most 264 h after the grades are published.
+* `despacho_to_definitive_list_le_80`: arts. 10 – 12 chain: without tolerância de ponto, the
+  definitive admitted list comes at most 80 counted days after the despacho.
+* `revision_timeline_le_11_days`: art. 17: without tolerância de ponto, the revision request is due
+  at most 11 counted days after the grades are published, in either reading of the 72 hours.
 * `exclusion_b_iff_not_passed`: 24 n.º 2 b) is exactly the negation of the admission thresholds of 16 n.º 13
   and 19 n.º 7.
 * `written_phase_span`: three judicial written tests 3 days apart span ≥ 6 days.
@@ -83,14 +100,28 @@ their number is used), 16 n.º 6, 10 – 12 (design, consultation, publication o
 namespace Law.Acts.Lei_2_2008.P013
 
 open Law
+open Law.Prazos (Cal Adequate addC addC_add addC_mono_s cpaEnd cpa_transfer_idle roll roll_ge)
 
 theorem date_le_iff (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
 theorem date_lt_iff (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
 
-/-- Abstract day-number deadline: `x` falls within `k` days counted from `t`. -/
-def withinDays (t k x : Nat) : Prop := t ≤ x ∧ x ≤ t + k
+/-- Source: Lei 2/2008 [decreto] art. 116 (vigor 2025-01-31); DL 4/2015 [anexo] art. 87. Day `x`
+falls within `k` days counted from day `t`. -/
+def noPrazo (C : Cal) (t k x : Nat) : Prop := t ≤ x ∧ x ≤ cpaEnd C false t k
 
-instance (t k x : Nat) : Decidable (withinDays t k x) := by unfold withinDays; infer_instance
+instance (C : Cal) (t k x : Nat) : Decidable (noPrazo C t k x) := by
+  unfold noPrazo
+  infer_instance
+
+/-- Source: Lei 2/2008 [decreto] art. 116 (vigor 2025-01-31); DL 4/2015 [anexo] art. 87 f). A fixed
+date, moved to the next working day if the service is closed on it. -/
+def dataTransferida (C : Cal) (d : Date) : Nat := roll C.opn d.toDays
+
+/-- Without tolerância de ponto, a period ends on its last counted day. -/
+theorem cpaEnd_sem_tolerancia (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (t k : Nat) (hk : 0 < k) : cpaEnd C false t k = addC C.biz t k := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  exact cpa_transfer_idle C ht ha t j
 
 /-! ## Art. 4 and 7: activity year and annual information -/
 
@@ -98,15 +129,18 @@ instance (t k x : Nat) : Decidable (withinDays t k x) := by unfold withinDays; i
 starts on 1 September `y` (it ends on 31 July `y + 1`). -/
 def inActivityYear (y : Nat) (t : Date) : Prop := (⟨y, 9, 1⟩ : Date) ≤ t ∧ t ≤ ⟨y + 1, 7, 31⟩
 
-/-- Source: Lei 2/2008 [decreto] art. 4 n.º 2 (vigor 1900-01-01). The plan for the activity year starting
-1 September `y` is approved in time iff approved by 31 July `y` ("imediatamente anterior"). -/
-def planOnTime (y : Nat) (approval : Date) : Bool := decide (approval ≤ ⟨y, 7, 31⟩)
+/-- Source: Lei 2/2008 [decreto] art. 4 n.º 2 (vigor 1900-01-01) and art. 116. The plan for the
+activity year starting 1 September `y` is approved in time iff approved by 31 July `y`
+("imediatamente anterior"). -/
+def planOnTime (C : Cal) (y : Nat) (approval : Date) : Bool :=
+  decide (approval.toDays ≤ dataTransferida C ⟨y, 7, 31⟩)
 
-/-- Source: Lei 2/2008 [decreto] art. 4 n.º 3 (vigor 1900-01-01). The annual report on the activity year starting
-1 September `y` is submitted to the Minister in time iff the conselho geral has appraised it first and it is
-submitted by 31 December `y + 1` (reading: first 31 December after the year closes). -/
-def reportOnTime (y : Nat) (conselhoGeralAppraised : Bool) (submission : Date) : Bool :=
-  conselhoGeralAppraised && decide (submission ≤ ⟨y + 1, 12, 31⟩)
+/-- Source: Lei 2/2008 [decreto] art. 4 n.º 3 (vigor 1900-01-01) and art. 116. The annual report on
+the activity year starting 1 September `y` is submitted to the Minister in time iff the conselho
+geral has appraised it first and it is submitted by 31 December `y + 1` (reading: first 31 December
+after the year closes). -/
+def reportOnTime (C : Cal) (y : Nat) (conselhoGeralAppraised : Bool) (submission : Date) : Bool :=
+  conselhoGeralAppraised && decide (submission.toDays ≤ dataTransferida C ⟨y + 1, 12, 31⟩)
 
 /-- Art. 4 n.º 1: no day of August belongs to any activity year. -/
 theorem august_outside_activity_year (y y' d : Nat) (hd : d ≤ 31) :
@@ -114,9 +148,11 @@ theorem august_outside_activity_year (y y' d : Nat) (hd : d ≤ 31) :
   simp only [inActivityYear, date_le_iff, Date.key]
   omega
 
-/-- Source: Lei 2/2008 [decreto] art. 7 (vigor 2025-01-31). The CSM, CSTAF and PGR's reasoned information on the
-number of magistrates needed is on time in year `y` iff transmitted by 1 July `y`. -/
-def needsInfoOnTime (y : Nat) (sent : Date) : Bool := decide (sent ≤ ⟨y, 7, 1⟩)
+/-- Source: Lei 2/2008 [decreto] art. 7 and art. 116 (vigor 2025-01-31). The CSM, CSTAF and PGR's
+reasoned information on the number of magistrates needed is on time in year `y` iff transmitted by 1
+July `y`. -/
+def needsInfoOnTime (C : Cal) (y : Nat) (sent : Date) : Bool :=
+  decide (sent.toDays ≤ dataTransferida C ⟨y, 7, 1⟩)
 
 /-! ## Art. 5: admission requirements -/
 
@@ -160,9 +196,9 @@ theorem nonlaw_degree_eligible_via_experience :
 
 /-! ## Arts. 10 – 13: opening, applications, admitted list, juries -/
 
-/-- Source: Lei 2/2008 [decreto] art. 10 n.º 1 (vigor 2025-01-31). The director publishes the aviso within 30 days
-of the publication of the despacho of art. 8 n.º 1. -/
-def avisoOnTime (despacho aviso : Nat) : Prop := withinDays despacho 30 aviso
+/-- Source: Lei 2/2008 [decreto] art. 10 n.º 1 and art. 116 (vigor 2025-01-31). The director
+publishes the aviso within 30 days of the publication of the despacho of art. 8 n.º 1. -/
+def avisoOnTime (C : Cal) (despacho aviso : Nat) : Prop := noPrazo C despacho 30 aviso
 
 /-- Mandatory contents of the aviso. -/
 structure AvisoContents where
@@ -174,10 +210,11 @@ def avisoComplete (c : AvisoContents) : Bool :=
   c.requisitos && c.metodos && c.materias && c.sistemaClassificacao && c.entidadePrazoForma &&
     c.avisoNaoAdmissao && c.publicitacao
 
-/-- Source: Lei 2/2008 [decreto] art. 11 n.º 1, 4 (vigor 2025-01-31). An application is regular iff filed within
-15 days of the aviso and it states the option of magistracy (and whether the other one is acceptable). -/
-def applicationRegular (aviso filed : Nat) (optionDeclared : Bool) : Prop :=
-  withinDays aviso 15 filed ∧ optionDeclared = true
+/-- Source: Lei 2/2008 [decreto] art. 11 n.º 1, 4 and art. 116 (vigor 2025-01-31). An application is
+regular iff filed within 15 days of the aviso and it states the option of magistracy (and whether
+the other one is acceptable). -/
+def applicationRegular (C : Cal) (aviso filed : Nat) (optionDeclared : Bool) : Prop :=
+  noPrazo C aviso 15 filed ∧ optionDeclared = true
 
 /-- Source: Lei 2/2008 [decreto] art. 11 n.º 6 – 8 (vigor 2025-01-31). Comparticipação due: one single fee
 (`fee`, fixed yearly by despacho) whether the candidate applies to the judicial concurso, the TAF concurso or
@@ -189,24 +226,39 @@ def feeDue (fee : Nat) (judicial taf : Bool) (totalDispensation : Bool) (partial
     | some p => min p fee
     | none => fee
 
-/-- Source: Lei 2/2008 [decreto] art. 12 n.º 2 (vigor 2025-01-31). The provisional list is published within 15
-days of the end of the application period. -/
-def provisionalListOnTime (endApplications pub : Nat) : Prop := withinDays endApplications 15 pub
+/-- Source: Lei 2/2008 [decreto] art. 12 n.º 2 and art. 116 (vigor 2025-01-31). The provisional list
+is published within 15 days of the end of the application period. -/
+def provisionalListOnTime (C : Cal) (endApplications pub : Nat) : Prop :=
+  noPrazo C endApplications 15 pub
 
-/-- Source: Lei 2/2008 [decreto] art. 12 n.º 3 (vigor 2025-01-31). A reclamation is on time iff filed within
-5 days of publication of the list. -/
-def reclamationOnTime (pub filed : Nat) : Prop := withinDays pub 5 filed
+/-- Source: Lei 2/2008 [decreto] art. 12 n.º 3 and art. 116 (vigor 2025-01-31). A reclamation is on
+time iff filed within 5 days of publication of the list. -/
+def reclamationOnTime (C : Cal) (pub filed : Nat) : Prop := noPrazo C pub 5 filed
 
-/-- Source: Lei 2/2008 [decreto] art. 12 n.º 4 (vigor 2025-01-31). The reclamations are decided (and the definitive
-list published) within 15 days of the end of the reclamation period. -/
-def definitiveListOnTime (endReclamations defin : Nat) : Prop := withinDays endReclamations 15 defin
+/-- Source: Lei 2/2008 [decreto] art. 12 n.º 4 and art. 116 (vigor 2025-01-31). The reclamations are
+decided (and the definitive list published) within 15 days of the end of the reclamation period. -/
+def definitiveListOnTime (C : Cal) (endReclamations defin : Nat) : Prop :=
+  noPrazo C endReclamations 15 defin
 
-/-- Arts. 10 – 12: worst case from the despacho to the definitive list is 30 + 15 + 15 + 5 + 15 = 80 days. -/
-theorem despacho_to_definitive_list_le_80 (despacho aviso pub defin : Nat)
-    (h10 : avisoOnTime despacho aviso) (h12 : provisionalListOnTime (aviso + 15) pub)
-    (h12b : definitiveListOnTime (pub + 5) defin) : defin ≤ despacho + 80 := by
-  unfold avisoOnTime provisionalListOnTime definitiveListOnTime withinDays at *
-  omega
+/-- Arts. 10 – 12: without tolerância de ponto, the worst case from the despacho to the definitive
+list is 30 + 15 + 15 + 5 + 15 = 80 counted days. -/
+theorem despacho_to_definitive_list_le_80 (C : Cal) (ht : ∀ z, C.tol z = false)
+    (ha : Adequate C.biz) (despacho aviso pub defin : Nat) (h10 : avisoOnTime C despacho aviso)
+    (h12 : provisionalListOnTime C (cpaEnd C false aviso 15) pub)
+    (h12b : definitiveListOnTime C (cpaEnd C false pub 5) defin) :
+    defin ≤ cpaEnd C false despacho 80 := by
+  have e := cpaEnd_sem_tolerancia C ht ha
+  have hAviso := h10.2
+  have hPub := h12.2
+  have hDefin := h12b.2
+  rw [e _ 30 (by decide)] at hAviso
+  rw [e _ 15 (by decide), e _ 15 (by decide)] at hPub
+  rw [e _ 15 (by decide), e _ 5 (by decide)] at hDefin
+  have m1 := addC_mono_s C.biz (addC_mono_s C.biz hAviso 15) 15
+  have m2 := addC_mono_s C.biz (addC_mono_s C.biz (Nat.le_trans hPub m1) 5) 15
+  have soma : (80 : Nat) = 30 + 15 + 15 + 5 + 15 := rfl
+  rw [e _ 80 (by decide), soma, addC_add, addC_add, addC_add, addC_add]
+  exact Nat.le_trans hDefin m2
 
 /-- Composition of a selection jury. -/
 structure Jury where
@@ -228,9 +280,9 @@ prosecutor remain. -/
 def oralJuryChangeOk (changed forceMajeure : Bool) (after : Jury) : Bool :=
   !changed || (forceMajeure && decide (1 ≤ after.judges) && decide (1 ≤ after.prosecutors))
 
-/-- Source: Lei 2/2008 [decreto] art. 13 n.º 8 (vigor 2025-01-31). The jury's composition is published at least
-10 days before the selection method is applied. -/
-def juryNoticeOnTime (notice method : Nat) : Prop := notice + 10 ≤ method
+/-- Source: Lei 2/2008 [decreto] art. 13 n.º 8 and art. 116 (vigor 2025-01-31). The jury's
+composition is published at least 10 days before the selection method is applied. -/
+def juryNoticeOnTime (C : Cal) (notice method : Nat) : Prop := addC C.biz notice 10 ≤ method
 
 /-! ## Arts. 16 – 19: written and oral phases -/
 
@@ -271,22 +323,66 @@ def admittedToOral (written : List Nat) : Bool := written.all (fun g => decide (
 doctrine is allowed in the written tests except the cultural/social/economic essay (n.º 2 c)). -/
 def consultationAllowed (essay : Bool) : Bool := !essay
 
-/-- Source: Lei 2/2008 [decreto] art. 17 n.º 4 (vigor 2025-01-31). The request for a copy of the test is on time
-iff made within 72 hours of the publication of the grades; it must be satisfied within the next 72 hours. -/
-def copyTimeline (publishedH requestH deliveredH : Nat) : Prop :=
-  publishedH ≤ requestH ∧ requestH ≤ publishedH + 72 ∧ requestH ≤ deliveredH ∧ deliveredH ≤ requestH + 72
+/-- Source: Lei 2/2008 [decreto] art. 116 (vigor 2025-01-31); DL 4/2015 [anexo] art. 87. Last hour
+of a period of `k` days from an event at hour `t`. -/
+def ultimaHora (C : Cal) (t k : Nat) : Nat := cpaEnd C false (t / 24) k * 24 + 23
 
-/-- Source: Lei 2/2008 [decreto] art. 17 n.º 3, 5, 7 (vigor 2025-01-31). A revision request is admissible iff
-filed within five days (120 h) of delivery of the copy and it names the defects (otherwise rejected); then a
-different jury is designated. -/
-def revisionAdmissible (deliveredH filedH : Nat) (defectsIndicated : Bool) : Bool :=
-  decide (deliveredH ≤ filedH ∧ filedH ≤ deliveredH + 5 * 24) && defectsIndicated
+/-- How the 72 hours of 17 n.º 4 are counted. -/
+inductive Leitura72
+  /-- three days, by analogy with CPA 87 e) -/
+  | tresDias
+  /-- 72 hours that skip Saturdays, Sundays and holidays (CPA 87 c)) -/
+  | horasUteis
+  deriving DecidableEq, Repr
 
-/-- Art. 17: the revision request is due at most 72 + 72 + 120 = 264 hours after the grades are published. -/
-theorem revision_timeline_le_264h (p r d f : Nat) (hc : copyTimeline p r d) (defects : Bool)
-    (hr : revisionAdmissible d f defects = true) : f ≤ p + 264 := by
-  unfold copyTimeline at hc
-  simp [revisionAdmissible] at hr
+/-- Source: Lei 2/2008 [decreto] art. 17 n.º 4 and art. 116 (vigor 2025-01-31). Last of the 72 hours
+after hour `t`. In `horasUteis`, an event on a day that does not count starts to run at the first
+hour of the next one that does, and tolerância de ponto on the last day moves the end. -/
+def limite72 (C : Cal) (t : Nat) : Leitura72 → Nat
+  | .tresDias => ultimaHora C t 3
+  | .horasUteis =>
+    if C.opn (addC C.biz (t / 24) 3) && C.biz (t / 24) then addC C.biz (t / 24) 3 * 24 + t % 24
+    else ultimaHora C t 3
+
+/-- Neither reading ends after three days. -/
+theorem limite72_le_tres_dias (C : Cal) (t : Nat) (l : Leitura72) :
+    limite72 C t l ≤ ultimaHora C t 3 := by
+  have h2 := roll_ge C.opn (addC C.biz (t / 24) 3)
+  cases l <;> simp only [limite72, ultimaHora, cpaEnd, Bool.false_eq_true, ↓reduceIte] <;>
+    (try split) <;> omega
+
+/-- Source: Lei 2/2008 [decreto] art. 17 n.º 4 and art. 116 (vigor 2025-01-31). The request for a
+copy of the test is on time iff made within 72 hours of the publication of the grades; it must be
+satisfied within the next 72 hours. -/
+def copyTimeline (C : Cal) (l : Leitura72) (publishedH requestH deliveredH : Nat) : Prop :=
+  publishedH ≤ requestH ∧ requestH ≤ limite72 C publishedH l ∧
+    requestH ≤ deliveredH ∧ deliveredH ≤ limite72 C requestH l
+
+/-- Source: Lei 2/2008 [decreto] art. 17 n.º 3, 5, 7 and art. 116 (vigor 2025-01-31). A revision
+request is admissible iff filed within five days of delivery of the copy and it names the defects
+(otherwise rejected); then a different jury is designated. -/
+def revisionAdmissible (C : Cal) (deliveredH filedH : Nat) (defectsIndicated : Bool) : Bool :=
+  decide (deliveredH ≤ filedH ∧ filedH ≤ ultimaHora C deliveredH 5) && defectsIndicated
+
+/-- Art. 17: without tolerância de ponto, the revision request is due at most 3 + 3 + 5 = 11 counted
+days after the grades are published, in either reading of the 72 hours. -/
+theorem revision_timeline_le_11_days (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (l : Leitura72) (p r d f : Nat) (hc : copyTimeline C l p r d) (defects : Bool)
+    (hr : revisionAdmissible C d f defects = true) : f ≤ ultimaHora C p 11 := by
+  have e := cpaEnd_sem_tolerancia C ht ha
+  have hPedido := Nat.le_trans hc.2.1 (limite72_le_tres_dias C p l)
+  have hEntrega := Nat.le_trans hc.2.2.2 (limite72_le_tres_dias C r l)
+  simp only [revisionAdmissible, Bool.and_eq_true, decide_eq_true_eq] at hr
+  have hRevisao := hr.1.2
+  unfold ultimaHora at hPedido hEntrega hRevisao ⊢
+  rw [e _ 3 (by decide)] at hPedido hEntrega
+  rw [e _ 5 (by decide)] at hRevisao
+  have soma : (11 : Nat) = 3 + 3 + 5 := rfl
+  rw [e _ 11 (by decide), soma, addC_add, addC_add]
+  have d1 : r / 24 ≤ addC C.biz (p / 24) 3 := by omega
+  have d2 : d / 24 ≤ addC C.biz (r / 24) 3 := by omega
+  have m1 := Nat.le_trans d2 (addC_mono_s C.biz d1 3)
+  have m2 := addC_mono_s C.biz m1 5
   omega
 
 /-- Source: Lei 2/2008 [decreto] art. 17 n.º 6 (vigor 2025-01-31). Net cost of a revision for the candidate: the
@@ -326,10 +422,15 @@ def admittedToPsych (oral : List Nat) : Bool := oral.all (fun g => decide (100 �
 /-- Source: Lei 2/2008 [decreto] art. 21 n.º 2 (vigor 2025-01-31). Minimum duration of the assessment (minutes). -/
 def psychMinMinutes : Nat := 120
 
-/-- Source: Lei 2/2008 [decreto] art. 21 n.º 5 (vigor 2025-01-31). A second exam is held iff the first parecer is
-«não favorável» and the jury so decides or the candidate requests it within 24 h of notification. -/
-def secondExamHeld (firstFavourable juryDecides : Bool) (requestH : Option Nat) : Bool :=
-  !firstFavourable && (juryDecides || match requestH with | some h => decide (h ≤ 24) | none => false)
+/-- Source: Lei 2/2008 [decreto] art. 21 n.º 5 and art. 116 (vigor 2025-01-31). A second exam is
+held iff the first parecer is «não favorável» and the jury so decides or the candidate requests it
+within 24 hours (one day) of its notification. -/
+def secondExamHeld (C : Cal) (firstFavourable juryDecides : Bool) (notified : Nat)
+    (request : Option Nat) : Bool :=
+  !firstFavourable && (juryDecides ||
+    match request with
+    | some d => decide (d ≤ cpaEnd C false notified 1)
+    | none => false)
 
 /-- Source: Lei 2/2008 [decreto] art. 21 n.º 3, 7, 8 (vigor 2025-01-31). Final psychological result: the first
 parecer if no second exam; if the two coincide, binding; if they diverge, the jury's reasoned decision. -/
@@ -371,12 +472,17 @@ theorem candidate_never_pays_when_changed (req a b : Bool) (h : a ≠ b) :
 inductive Phase | written | oral | psych
   deriving DecidableEq, Repr
 
-/-- Source: Lei 2/2008 [decreto] art. 23 (vigor 2025-01-31). An absence is justified iff it is the first
-justified absence in that phase (one per phase of knowledge tests, n.º 1; once for the oral tests and once for
-the psychological exam, n.º 2), the request reached the director within 24 h of the scheduled start (n.º 3) and
-he accepts it; every other absence is unjustified (n.º 5). A justified absence gets a new date (n.º 4). -/
-def absenceJustified (_ : Phase) (priorJustifiedInPhase : Nat) (requestH : Option Nat) (accepted : Bool) : Bool :=
-  priorJustifiedInPhase == 0 && accepted && (match requestH with | some h => decide (h ≤ 24) | none => false)
+/-- Source: Lei 2/2008 [decreto] art. 23 and art. 116 (vigor 2025-01-31). An absence is justified
+iff it is the first justified one in that phase (one per phase of knowledge tests, n.º 1; one for
+the oral tests and one for the psychological exam, n.º 2), the request came within 24 hours (one
+day) of the scheduled start (n.º 3) and the director accepts it; if not, it is unjustified
+(n.º 5). -/
+def absenceJustified (C : Cal) (_ : Phase) (priorJustifiedInPhase scheduled : Nat)
+    (request : Option Nat) (accepted : Bool) : Bool :=
+  priorJustifiedInPhase == 0 && accepted &&
+    match request with
+    | some d => decide (d ≤ cpaEnd C false scheduled 1)
+    | none => false
 
 /-- Exclusion inputs of art. 24 n.º 2. -/
 structure ExclusionFacts where
@@ -457,17 +563,18 @@ def reserveAfterNewTests (old : Nat) (new : Option Nat) : Option Nat :=
   | none => none
   | some g => some (max old g)
 
-/-- Source: Lei 2/2008 [decreto] art. 28 n.º 8 (vigor 2025-01-31). Reserve candidates declare continued interest
-within 10 days of the publication of the graduation list. -/
-def reserveInterestOnTime (listPub declared : Nat) : Prop := withinDays listPub 10 declared
+/-- Source: Lei 2/2008 [decreto] art. 28 n.º 8 and art. 116 (vigor 2025-01-31). Reserve candidates
+declare continued interest within 10 days of the publication of the graduation list. -/
+def reserveInterestOnTime (C : Cal) (listPub declared : Nat) : Prop :=
+  noPrazo C listPub 10 declared
 
 /-- Magistracies of the judicial courts. -/
 inductive Mag | judicial | mp
   deriving DecidableEq, Repr
 
-/-- Source: Lei 2/2008 [decreto] art. 29 n.º 1 (vigor 2025-01-31). Change of option within five days of
-publication of the habilitados. -/
-def optionChangeOnTime (pub filed : Nat) : Prop := withinDays pub 5 filed
+/-- Source: Lei 2/2008 [decreto] art. 29 n.º 1 and art. 116 (vigor 2025-01-31). Change of option
+within five days of publication of the habilitados. -/
+def optionChangeOnTime (C : Cal) (pub filed : Nat) : Prop := noPrazo C pub 5 filed
 
 /-- Source: Lei 2/2008 [decreto] art. 29 n.º 2 – 3 (vigor 2025-01-31). Allocation of the options, in order of
 graduation, against the judicial (`j`) and MP (`p`) vacancies: a candidate gets his option iff a place is left. -/
@@ -478,11 +585,15 @@ def allocate : Nat → Nat → List Mag → List (Option Mag)
   | j, p, .mp :: cs =>
       if 0 < p then some .mp :: allocate j (p - 1) cs else none :: allocate j p cs
 
-/-- Source: Lei 2/2008 [decreto] art. 29 n.º 4 – 5 (vigor 2025-01-31). A candidate without a place for his
-option keeps a place iff within three days he asks to change and a place exists in the other magistracy;
-otherwise he is excluded from the course. -/
-def keepsPlaceAfterNoVacancy (infoPub : Nat) (request : Option Nat) (otherVacancy : Bool) : Bool :=
-  otherVacancy && (match request with | some t => decide (infoPub ≤ t ∧ t ≤ infoPub + 3) | none => false)
+/-- Source: Lei 2/2008 [decreto] art. 29 n.º 4 – 5 and art. 116 (vigor 2025-01-31). A candidate
+without a place for his option keeps a place iff within three days he asks to change and a place
+exists in the other magistracy; otherwise he is excluded from the course. -/
+def keepsPlaceAfterNoVacancy (C : Cal) (infoPub : Nat) (request : Option Nat)
+    (otherVacancy : Bool) : Bool :=
+  otherVacancy &&
+    match request with
+    | some t => decide (noPrazo C infoPub 3 t)
+    | none => false
 
 def countMag (m : Mag) : List (Option Mag) → Nat
   | [] => 0
@@ -533,9 +644,9 @@ five days; a habilitado without a place in the preferred location who refuses an
 reserve. Result: `true` = attends the course, `false` = reserve. -/
 def attendsFirstCycle (placeInPreferred acceptsOther : Bool) : Bool := placeInPreferred || acceptsOther
 
-/-- Source: Lei 2/2008 [decreto] art. 30 n.º 3 (vigor 2025-01-31). Preference stated within five days of the
-publication of the list of habilitados. -/
-def locationPreferenceOnTime (pub filed : Nat) : Prop := withinDays pub 5 filed
+/-- Source: Lei 2/2008 [decreto] art. 30 n.º 3 and art. 116 (vigor 2025-01-31). Preference stated
+within five days of the publication of the list of habilitados. -/
+def locationPreferenceOnTime (C : Cal) (pub filed : Nat) : Prop := noPrazo C pub 5 filed
 
 /-! ## Arts. 31 and 33: auditor status, bolsa, reimbursement -/
 
@@ -637,10 +748,10 @@ def apto (overall : Nat) (subjectFailOrInadequate councilFinal : Bool)
 theorem apto_imp_aproveitamento (o : Nat) (a b c d : Bool) (h : apto o a b c d = true) : 100 ≤ o := by
   simp [apto, aproveitamento] at h; exact h.1.1
 
-/-- Source: Lei 2/2008 [decreto] art. 48 n.º 2, 4 (vigor 2025-01-31). Preferences for the 2nd-cycle courts are
-stated within three days of the publication of the graduation lists (the director may still place otherwise for
-special training needs). -/
-def placementPreferenceOnTime (pub filed : Nat) : Prop := withinDays pub 3 filed
+/-- Source: Lei 2/2008 [decreto] art. 48 n.º 2, 4 and art. 116 (vigor 2025-01-31). Preferences for
+the 2nd-cycle courts are stated within three days of the publication of the graduation lists (the
+director may still place otherwise for special training needs). -/
+def placementPreferenceOnTime (C : Cal) (pub filed : Nat) : Prop := noPrazo C pub 3 filed
 
 /-- Source: Lei 2/2008 [decreto] art. 51 n.º 3 (vigor 2025-01-31). The non-judicial stages and actions of the
 2nd cycle must not exceed two months in total (`twoMonthsDays`, in days). -/

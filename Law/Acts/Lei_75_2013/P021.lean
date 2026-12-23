@@ -26,10 +26,18 @@ import Law.Prazos.Counting
 * Money in cents; the President's base pay and the vereador base pay (fixed in other acts) are parameters.
   Amounts are kept exact in units of 10⁻⁵ cent (`Law.scaled`); `rep_exact_*` prove that the representation
   allowances need no rounding.
-* Day counts ("cinco dias", "30 dias") are taken as a parameter `addP : Date → Nat → Date`: the text does not say
-  whether calendar or CPA business-day counting applies (art. 120 n.º 2 makes the CPA subsidiary for contracts).
-  `Date.addDays` is the calendar reading. "Seis meses" uses `Law.Prazos.addMonths` (same day of the month,
-  clamped to the month's end).
+* General rule, [anexo] art. 137: «Salvo disposição em contrário, os prazos previstos na presente
+  lei são contínuos.» So Saturdays, Sundays and holidays count, which departs from DL 4/2015 [anexo]
+  (CPA) art. 87 c). The rest of the CPA applies to local authorities (art. 2 n.ºs 1 and 4 b)): the
+  day of the event is not counted (87 b)), and an end on a day on which the service is closed moves
+  to the next working day (87 f)).
+* The 30 days of 127 and the six months of 126 and 129 are periods for acts sent to a public service
+  or to a public contracting party: their end moves. For the contracts, art. 120 n.º 2 makes the CCP
+  and the CPA subsidiary, and DL 18/2008 [anexo] art. 471 n.º 1 b) and d) has the same two rules.
+  "Seis meses" uses `Law.Prazos.addMonths` (same day of the month, clamped to the month's end).
+* The five days of 100 are running days whose end is not moved: taking office happens in a meeting
+  of the organ, which is not a service and may meet on any day.
+* The terms of the contracts (126 n.º 1, 129 n.º 1) are durations.
 * Art. 102 n.º 1 says the facts determine the dismissal "da comissão executiva metropolitana e do secretariado
   executivo intermunicipal": read distributively, each fact dismissing the executive body of its own entity.
   Art. 102 a) counts assemblies only ("maioria das assembleias municipais"), strictly more than half.
@@ -38,6 +46,9 @@ import Law.Prazos.Counting
   secretariado), art. 84 f) (assembleia intermunicipal approves censure motions to the secretariado). All correct.
 * Art. 74 n.º 7 (election of the comissão executiva metropolitana) is restated locally to compare it with art. 102 a).
 
+## Findings
+None.
+
 ## Notes (not findings)
 * `elect_dismiss_gap`: with an even number of municipalities, a list voted by exactly half of the assemblies (and a
   majority of the weighted electors) is elected under art. 74 n.º 7, while censure by exactly half of the assemblies
@@ -45,13 +56,16 @@ import Law.Prazos.Counting
 * Art. 97 n.º 5 requires unanimity for the decision of art. 90 n.º 1 o), which does not mention it: special rule,
   no conflict.
 * Art. 129 has no counterpart of art. 126 n.º 4 (no denúncia by deliberative organs): an asymmetry only.
-* Left out: n.º 8-9 of art. 97 (protection from prejudice, no decidable condition), n.º 12 (reference to arts. 78-79
-  of the Estatuto da Aposentação), art. 127 n.º 2-3 (register and consultation, organisational).
+
+## Left out
+N.º 8-9 of art. 97 (protection from prejudice, no decidable condition), n.º 12 (reference to arts.
+78-79 of the Estatuto da Aposentação), art. 127 n.º 2-3 (register and consultation, organisational).
 -/
 
 namespace Law.Acts.Lei_75_2013.P021
 
 open Law
+open Law.Prazos (Cal addMonths pt roll)
 
 /-! ## Art. 97 — pay and status of the secretariado executivo intermunicipal -/
 
@@ -190,10 +204,12 @@ def possePerante : ExecBody → Organ
   | .comissaoExecutivaMetropolitana => .conselhoMetropolitano
   | .secretariadoExecutivoIntermunicipal => .assembleiaIntermunicipal
 
-/-- Source: Lei 75/2013 [anexo] art. 100 (vigor 1900-01-01). Taking office is timely if before the right organ, not
-before the election (art. 74 / 94) and within at most five days after it (`addP` = day-counting rule). -/
-def posseTimely (addP : Date → Nat → Date) (b : ExecBody) (before : Organ) (election posse : Date) : Bool :=
-  before == possePerante b && decide (election ≤ posse) && decide (posse ≤ addP election 5)
+/-- Source: Lei 75/2013 [anexo] art. 100 and art. 137 (vigor 1900-01-01). Taking office is timely if
+before the right organ, not before the election (art. 74 / 94) and within at most five running days
+after it. -/
+def posseTimely (b : ExecBody) (before : Organ) (election posse : Date) : Bool :=
+  before == possePerante b && decide (election ≤ posse) &&
+    decide (posse.toDays ≤ election.toDays + 5)
 
 /-! ## Art. 102 — dismissal -/
 
@@ -247,15 +263,19 @@ mandate, unless a duly justified exceptional case fixes another end. -/
 def termEnd126 (governmentMandateEnd : Date) (exceptional : Option Date) : Date :=
   exceptional.getD governmentMandateEnd
 
-/-- Six-month window "no prazo de seis meses após" the trigger. -/
-def withinSixMonths (trigger d : Date) : Bool :=
-  decide (trigger ≤ d) && decide (d ≤ Law.Prazos.addMonths trigger 6)
+/-- Source: Lei 75/2013 [anexo] art. 126 n.º 3, art. 129 n.º 3 and art. 137 (vigor 1900-01-01);
+DL 4/2015 [anexo] art. 87 b) and f). Six months after the trigger, for the denúncia. -/
+def withinSixMonths (C : Cal) (trigger d : Date) : Bool :=
+  decide (trigger ≤ d) && decide (d.toDays ≤ roll C.opn (addMonths trigger 6).toDays)
 
-/-- Source: Lei 75/2013 [anexo] art. 126 n.º 3 (vigor 1900-01-01). Denúncia by an outorgante is timely within six
-months after the Government takes office or after the autarchic organ is installed; n.º 4: never by a deliberative
-organ of a local authority or intermunicipal entity. -/
-def mayDenounce126 (isDeliberativeOrgan : Bool) (governmentPosse organInstalled d : Date) : Bool :=
-  !isDeliberativeOrgan && (withinSixMonths governmentPosse d || withinSixMonths organInstalled d)
+/-- Source: Lei 75/2013 [anexo] art. 126 n.º 3 and art. 137 (vigor 1900-01-01). Denúncia by an
+outorgante is timely within six months after the Government takes office or after the autarchic
+organ is installed; n.º 4: never by a deliberative organ of a local authority or intermunicipal
+entity. -/
+def mayDenounce126 (C : Cal) (isDeliberativeOrgan : Bool)
+    (governmentPosse organInstalled d : Date) : Bool :=
+  !isDeliberativeOrgan &&
+    (withinSixMonths C governmentPosse d || withinSixMonths C organInstalled d)
 
 /-- Source: Lei 75/2013 [anexo] art. 126 n.º 2 (vigor 1900-01-01). The contract is renewed after the new Government
 takes office unless validly denounced under n.º 3. -/
@@ -263,12 +283,12 @@ def renewed126 (denounced : Bool) : Bool := !denounced
 
 /-- Renewal does not close the denúncia window: on the day the new Government takes office (contract renewed under
 n.º 2) a non-deliberative outorgante may still denounce, and the window ends six months later. -/
-example : mayDenounce126 false ⟨2024, 4, 2⟩ ⟨2021, 10, 18⟩ ⟨2024, 4, 2⟩ = true ∧
-    mayDenounce126 false ⟨2024, 4, 2⟩ ⟨2021, 10, 18⟩ ⟨2024, 10, 3⟩ = false := by
-  decide
+example : mayDenounce126 pt false ⟨2024, 4, 2⟩ ⟨2021, 10, 18⟩ ⟨2024, 4, 2⟩ = true ∧
+    mayDenounce126 pt false ⟨2024, 4, 2⟩ ⟨2021, 10, 18⟩ ⟨2024, 10, 3⟩ = false := by
+  decide +kernel
 
 /-- A deliberative organ can never denounce, whatever the dates. -/
-theorem deliberative_never (g o d : Date) : mayDenounce126 true g o d = false := by
+theorem deliberative_never (C : Cal) (g o d : Date) : mayDenounce126 C true g o d = false := by
   simp [mayDenounce126]
 
 /-! ## Art. 127 — communication -/
@@ -279,12 +299,13 @@ inductive ContractEvent where
   | cessation
   deriving DecidableEq, Repr
 
-/-- Source: Lei 75/2013 [anexo] art. 127 n.º 1 (vigor 1900-01-01). The governmental departments' communication of the
-conclusion, amendment or cessation of a contract to the central service is compliant if electronic, accompanied by a
-copy, and made within 30 days of the event (`addP` = day-counting rule). -/
-def communicationCompliant (addP : Date → Nat → Date) (_ev : ContractEvent) (eventDate commDate : Date)
+/-- Source: Lei 75/2013 [anexo] art. 127 n.º 1 and art. 137 (vigor 1900-01-01). The governmental
+departments' communication of the conclusion, amendment or cessation of a contract to the central
+service is compliant if electronic, accompanied by a copy, and made within 30 days of the event. -/
+def communicationCompliant (C : Cal) (_ev : ContractEvent) (eventDate commDate : Date)
     (electronic withCopy : Bool) : Bool :=
-  electronic && withCopy && decide (eventDate ≤ commDate) && decide (commDate ≤ addP eventDate 30)
+  electronic && withCopy && decide (eventDate ≤ commDate) &&
+    decide (commDate.toDays ≤ roll C.opn (eventDate.toDays + 30))
 
 /-! ## Art. 129 — municipal delegation contracts -/
 
@@ -293,16 +314,22 @@ municipal deliberative organ, unless a duly justified exceptional case fixes ano
 def termEnd129 (assemblyMandateEnd : Date) (exceptional : Option Date) : Date :=
   exceptional.getD assemblyMandateEnd
 
-/-- Source: Lei 75/2013 [anexo] art. 129 n.º 3 (vigor 1900-01-01). Denúncia is timely within six months after the
-installation of the municipal deliberative organ (n.º 2: otherwise the contract is renewed on that installation). -/
-def mayDenounce129 (assemblyInstalled d : Date) : Bool := withinSixMonths assemblyInstalled d
+/-- Source: Lei 75/2013 [anexo] art. 129 n.º 3 and art. 137 (vigor 1900-01-01). Denúncia is timely
+within six months after the installation of the municipal deliberative organ (n.º 2: otherwise the
+contract is renewed on that installation). -/
+def mayDenounce129 (C : Cal) (assemblyInstalled d : Date) : Bool :=
+  withinSixMonths C assemblyInstalled d
 
 /-- Source: Lei 75/2013 [anexo] art. 129 n.º 2 (vigor 1900-01-01). Renewal after the installation of the municipal
 deliberative organ unless validly denounced. -/
 def renewed129 (denounced : Bool) : Bool := !denounced
 
-/-- The window is genuinely six months: on a 2025 installation (1 Oct), 1 Apr 2026 is the last day. -/
-example : mayDenounce129 ⟨2025, 10, 1⟩ ⟨2026, 4, 1⟩ = true ∧ mayDenounce129 ⟨2025, 10, 1⟩ ⟨2026, 4, 2⟩ = false := by
-  decide
+/-- After an installation on 1 October 2025 the last day is 1 April 2026, a Wednesday; after one on
+3 November 2025 it is Monday 4 May 2026, because 3 May is a Sunday. -/
+example : mayDenounce129 pt ⟨2025, 10, 1⟩ ⟨2026, 4, 1⟩ = true ∧
+    mayDenounce129 pt ⟨2025, 10, 1⟩ ⟨2026, 4, 2⟩ = false ∧
+    mayDenounce129 pt ⟨2025, 11, 3⟩ ⟨2026, 5, 4⟩ = true ∧
+    mayDenounce129 pt ⟨2025, 11, 3⟩ ⟨2026, 5, 5⟩ = false := by
+  decide +kernel
 
 end Law.Acts.Lei_75_2013.P021

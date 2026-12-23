@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 2/2008 (ingresso nas magistraturas, formação de magistrados e CEJ), batch 014
@@ -30,7 +31,18 @@ import Law.Common
 * Art. 70 n.º 1: "1 de setembro subsequente à aprovação" is read strictly: approval on or after 1 September of a year
   moves the start to the next year. Months are added keeping the day of month (or the last day).
 * Art. 66 n.º 1: the bar runs while the concurso date is before the fifth anniversary of the decision.
-* Art. 77: day periods are calendar days counted from the day after the trigger (`Date.addDays`).
+* General rule, art. 116 (vigor 2025-01-31): «Salvo disposição em contrário no regulamento interno,
+  à contagem dos prazos referidos nesta lei aplica-se o disposto no Código do Procedimento
+  Administrativo.» The regulamento interno of the CEJ is not in the DB, so an exception in it would
+  not be seen here. By DL 4/2015 [anexo] art. 87 the day of the event is not counted (b)), the
+  period is suspended on Saturdays, Sundays and holidays (c)), and an end on a day on which the
+  service is closed moves to the next working day (f)).
+* So the periods of arts. 56 n.º 2 (5 days), 70 n.º 2 (15) and 77 n.º 4 (30) are days of the CPA,
+  and the dates of 77 n.ºs 1 and 2 (15 and 30 September) move if the service is closed on them. Art.
+  70 n.º 2 sets no act, but its 15 days are a period of the act, counted by the same rule.
+* The suspensions (61, 63), the bar of 66, the 12 months and the extension of the stage (70 n.ºs 1
+  and 6) and the terms of office are durations: consecutive days, months or years, whose end is not
+  moved and may be a Sunday or a holiday.
 * Art. 100: "maioria" is read as more votes in favour than against among those voting; on a tie the president's vote
   decides. "Maioria do número legal" is strict: `2·present > legal`.
 
@@ -57,6 +69,7 @@ art. 95 n.ºs 2, 8 (portfolios, substitution). Art. 115 is triaged (spent transi
 namespace Law.Acts.Lei_2_2008.P014
 
 open Law
+open Law.Prazos (Cal cpaEnd roll pt)
 
 /-! ### Calendar helpers -/
 
@@ -191,12 +204,16 @@ theorem rankedBefore_asymm (a b : Auditor) (h : rankedBefore a b = true) : ranke
 
 /-! ### Art. 56 — preference for the stage location -/
 
-/-- Source: Lei 2/2008 [decreto] art. 56 n.º 2 (vigor 2025-01-31). Last day to indicate, in decreasing order of
-preference, the courts for the stage: five days from publication of the list of art. 55 n.º 3. -/
-def preferenceDeadline (listPublished : Date) : Date := Date.addDays listPublished 5
+/-- Source: Lei 2/2008 [decreto] art. 56 n.º 2 and art. 116 (vigor 2025-01-31). Last day to
+indicate, in decreasing order of preference, the courts for the stage: five days from publication of
+the list of art. 55 n.º 3. -/
+def preferenceDeadline (C : Cal) (listPublished : Date) : Nat :=
+  cpaEnd C false listPublished.toDays 5
 
-/-- Source: Lei 2/2008 [decreto] art. 56 n.º 2 (vigor 2025-01-31). Request is timely. -/
-def preferenceTimely (listPublished filed : Date) : Bool := decide (filed ≤ preferenceDeadline listPublished)
+/-- Source: Lei 2/2008 [decreto] art. 56 n.º 2 and art. 116 (vigor 2025-01-31). Request is
+timely. -/
+def preferenceTimely (C : Cal) (listPublished filed : Date) : Bool :=
+  decide (filed.toDays ≤ preferenceDeadline C listPublished)
 
 /-! ### Arts. 61, 63, 66 — discipline -/
 
@@ -243,10 +260,11 @@ example : validPenalty ⟨2027, 2, 1⟩ (.suspensao 28) = true ∧ validPenalty 
 
 /-! ### Art. 70 — the stage -/
 
-/-- Source: Lei 2/2008 [decreto] art. 70 n.ºs 1–2 (vigor 1900-01-01). Start of the stage: 1 September following the
-approval in the course; when the 2.º ciclo was extended (art. 35), 15 days after publication of the graduation list. -/
-def stageStart (approval : Date) (cicloExtended : Bool) (listPublished : Date) : Date :=
-  if cicloExtended then Date.addDays listPublished 15
+/-- Source: Lei 2/2008 [decreto] art. 70 n.ºs 1–2 (vigor 1900-01-01) and art. 116. Start of the
+stage: 1 September following the approval in the course; when the 2.º ciclo was extended (art. 35),
+15 days after publication of the graduation list. -/
+def stageStart (C : Cal) (approval : Date) (cicloExtended : Bool) (listPublished : Date) : Date :=
+  if cicloExtended then Date.ofDays (cpaEnd C false listPublished.toDays 15)
   else if approval < ⟨approval.y, 9, 1⟩ then ⟨approval.y, 9, 1⟩ else ⟨approval.y + 1, 9, 1⟩
 
 /-- Source: Lei 2/2008 [decreto] art. 70 n.º 6 (vigor 1900-01-01). The Conselho Superior may extend the stage, after
@@ -261,21 +279,26 @@ def stageEnd (start : Date) (extensionMonths : Nat) : Date := addMonths start (1
 theorem stage_length_le_18 (j h : Bool) (m : Nat) (hm : extensionAllowed j h m = true) : 12 + m ≤ 18 := by
   simp [extensionAllowed] at hm; omega
 
-example : preferenceDeadline ⟨2026, 7, 20⟩ < stageStart ⟨2026, 7, 20⟩ true ⟨2026, 7, 20⟩ := by decide
+example : preferenceDeadline pt ⟨2026, 7, 20⟩ <
+    (stageStart pt ⟨2026, 7, 20⟩ true ⟨2026, 7, 20⟩).toDays := by
+  decide +kernel
 
 /-! ### Art. 77 — continuing training -/
 
-/-- Source: Lei 2/2008 [decreto] art. 77 n.º 1 (vigor 1900-01-01). The plan is disclosed to all magistrates by 15
-September. -/
-def planOnTime (year : Nat) (disclosed : Date) : Bool := decide (disclosed ≤ ⟨year, 9, 15⟩)
+/-- Source: Lei 2/2008 [decreto] art. 77 n.º 1 (vigor 1900-01-01) and art. 116. The plan is
+disclosed to all magistrates by 15 September. -/
+def planOnTime (C : Cal) (year : Nat) (disclosed : Date) : Bool :=
+  decide (disclosed.toDays ≤ roll C.opn (Date.toDays ⟨year, 9, 15⟩))
 
-/-- Source: Lei 2/2008 [decreto] art. 77 n.º 2 (vigor 1900-01-01). Requests for authorisation to the Conselhos
-Superiores by 30 September. -/
-def requestOnTime (year : Nat) (filed : Date) : Bool := decide (filed ≤ ⟨year, 9, 30⟩)
+/-- Source: Lei 2/2008 [decreto] art. 77 n.º 2 (vigor 1900-01-01) and art. 116. Requests for
+authorisation to the Conselhos Superiores by 30 September. -/
+def requestOnTime (C : Cal) (year : Nat) (filed : Date) : Bool :=
+  decide (filed.toDays ≤ roll C.opn (Date.toDays ⟨year, 9, 30⟩))
 
-/-- Source: Lei 2/2008 [decreto] art. 77 n.º 4 (vigor 1900-01-01). The CEJ informs those authorised within the 30 days
-following the Conselho Superior's communication (n.º 3). -/
-def cejNoticeDeadline (communication : Date) : Date := Date.addDays communication 30
+/-- Source: Lei 2/2008 [decreto] art. 77 n.º 4 (vigor 1900-01-01) and art. 116. The CEJ informs
+those authorised within the 30 days following the Conselho Superior's communication (n.º 3). -/
+def cejNoticeDeadline (C : Cal) (communication : Date) : Nat :=
+  cpaEnd C false communication.toDays 30
 
 /-! ### Terms of office (arts. 80, 84, 86, 94, 95) -/
 

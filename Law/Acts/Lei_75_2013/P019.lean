@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Majorias.Votes
+import Law.Prazos.Counting
 
 /-!
 # Lei 75/2013 (regime jurídico das autarquias locais), decreto arts. 2 – 3 and anexo I arts. 9 – 29 (selected)
@@ -19,8 +20,18 @@ import Law.Majorias.Votes
   capped at 2500), 29 (municipal mesa: 5-day justification, appeal).
 
 ## Modelling choices and readings
-* Deadlines are whole days counted from the triggering day (day `0`); "com a antecedência de cinco dias" is
-  `sent + 5 ≤ start`. Art. 2 n.º 8 "no prazo de 6 meses" is counted in whole months elapsed (`< 6`).
+* General rule, [anexo] art. 137: «Salvo disposição em contrário, os prazos previstos na presente
+  lei são contínuos.» So Saturdays, Sundays and holidays count, which departs from DL 4/2015 [anexo]
+  (CPA) art. 87 c). The rest of the CPA applies to local authorities (art. 2 n.ºs 1 and 4 b)): the
+  day of the event is not counted (87 b)), and an end on a day on which the service is closed moves
+  to the next working day (87 f)).
+* `fimPrazo` moves the end of what a service or organ files, sends or decides: the statutes and the
+  exit of decreto art. 2 n.ºs 6 and 8, the justification of 13 n.º 2 and 29 n.º 2, and the duties of
+  18 n.º 1. The six months of n.º 8 end on the same day of the sixth month.
+* Convening and holding a meeting (12, 22, 28) are not acts before a service, and the law fixes the
+  days on which the meeting may be held: those ends are not moved.
+* "Com a antecedência de cinco dias" (9, 11, 21, 22, 25, 27) is `sent + 5 ≤ start`, in running days.
+  It has no end to move, since it is counted back from the meeting.
 * Money is in cents; the RMMG is a parameter. "Superior a" a limit means strictly greater.
 * Art. 12 n.º 1 c): "aquele número de cidadãos eleitores" is read as the number of electors registered in the
   freguesia. The other reading (the product `30 × members`) would make the 50× branch apply only above 166
@@ -51,7 +62,7 @@ import Law.Majorias.Votes
 * `municipal_cap_binding_iff`: the 2500 cap of art. 28 n.º 1 c) binds iff electors > 50 000.
 * `art16d_twoThirds_reuse`: art. 16 d) majority equals `Law.Majorias.Votes.twoThirdsEff`.
 
-## Notes / left out
+## Left out
 * Pure lists of competences (art. 9 n.º 1 – 2 except e), 13 n.º 1, 16 n.º 1 except c) – d), 18 n.º 1 – 3 except
   the deadlines and n.º 4, 25 n.º 1 – 2 except i) and c), 29 n.º 1) are organisational; they are not encoded as
   separate rules beyond the delegability table of art. 18 n.º 4.
@@ -62,6 +73,13 @@ import Law.Majorias.Votes
 namespace Law.Acts.Lei_75_2013.P019
 
 open Law
+open Law.Prazos (Cal addMonths roll roll_ge pt)
+
+/-! ## Counting of periods -/
+
+/-- Source: Lei 75/2013 [anexo] art. 137 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b) and f).
+Last day of a period of `dias` running days from day `inicio`, for an act of a service or organ. -/
+def fimPrazo (C : Cal) (inicio dias : Nat) : Nat := roll C.opn (inicio + dias)
 
 /-! ## Decreto art. 2: succession of the CIM -/
 
@@ -84,9 +102,11 @@ def successors : CimChange → Nat
   | .divided k => k
   | .municipalityLeft => 1
 
-/-- Source: Lei 75/2013 [decreto] art. 2 n.º 6 (vigor 1900-01-01). New CIMs approve, and altered CIMs revise,
-their statutes within 90 days. `day` counted from the entry into force. -/
-def statuteDeadlineMet (needsAction : Bool) (day : Nat) : Bool := !needsAction || day ≤ 90
+/-- Source: Lei 75/2013 [decreto] art. 2 n.º 6 and [anexo] art. 137 (vigor 1900-01-01). New CIMs
+approve, and altered CIMs revise, their statutes within 90 days, counted here from the entry into
+force. -/
+def statuteDeadlineMet (C : Cal) (needsAction : Bool) (entry approved : Nat) : Bool :=
+  !needsAction || approved ≤ fimPrazo C entry 90
 
 /-- Does the art. 2 change require statute action under n.º 6 (new CIM or altered area)? -/
 def statuteActionNeeded : CimChange → Bool
@@ -98,13 +118,19 @@ def statuteActionNeeded : CimChange → Bool
 the three years following its admission loses the benefits received and is barred for two years. -/
 def art65Penalty (yearsSinceJoining : Nat) : Bool := yearsSinceJoining < 3
 
-/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 (vigor 1900-01-01). The abandonment right of n.º 2 – 5 exercised within
-6 months after entry into force is exempt from art. 65 n.º 2. -/
-def abandonmentPenalty (successionCase : Bool) (monthsAfterEntry yearsSinceJoining : Nat) : Bool :=
-  if successionCase && monthsAfterEntry < 6 then false else art65Penalty yearsSinceJoining
+/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 and [anexo] art. 137 (vigor 1900-01-01). The
+abandonment right of n.º 2 – 5 exercised within 6 months after entry into force is exempt from art.
+65 n.º 2. -/
+def abandonmentPenalty (C : Cal) (successionCase : Bool) (entry exercised : Date)
+    (yearsSinceJoining : Nat) : Bool :=
+  if successionCase && decide (exercised.toDays ≤ roll C.opn (addMonths entry 6).toDays) then false
+  else art65Penalty yearsSinceJoining
 
-theorem penalty_waived_in_window (y m : Nat) (hm : m < 6) : abandonmentPenalty true m y = false := by
-  simp [abandonmentPenalty, hm]
+theorem penalty_waived_in_window (C : Cal) (entry exercised : Date) (y : Nat)
+    (h : exercised.toDays ≤ (addMonths entry 6).toDays) :
+    abandonmentPenalty C true entry exercised y = false := by
+  have := roll_ge C.opn (addMonths entry 6).toDays
+  simp [abandonmentPenalty, Nat.le_trans h this]
 
 /-! ## Decreto art. 3 n.º 2 -/
 
@@ -283,10 +309,10 @@ theorem extra_session_window (c s : Nat) (h : extraScheduleOk c s = true) : 3 �
 
 /-! ## Art. 13 and 29: the mesa -/
 
-/-- Source: Lei 75/2013 [anexo] art. 13 n.º 2 (vigor 1900-01-01). Absence justification: in writing to the mesa within
-five days of the session or meeting. Also art. 29 n.º 2 for the assembleia municipal (vigor 1900-01-01). -/
-def justificationTimely (written : Bool) (sessionDay requestDay : Nat) : Bool :=
-  written && decide (sessionDay ≤ requestDay) && decide (requestDay ≤ sessionDay + 5)
+/-- Source: Lei 75/2013 [anexo] art. 13 n.º 2, art. 29 n.º 2 and art. 137 (vigor 1900-01-01).
+Absence justification: in writing to the mesa within five days of the session or meeting. -/
+def justificationTimely (C : Cal) (written : Bool) (sessionDay requestDay : Nat) : Bool :=
+  written && decide (sessionDay ≤ requestDay) && decide (requestDay ≤ fimPrazo C sessionDay 5)
 
 /-- Source: Lei 75/2013 [anexo] art. 13 n.º 3 (vigor 1900-01-01). Appeal from the mesa's deliberations lies to the
 plenary; same in art. 29 n.º 3 (vigor 1900-01-01). -/
@@ -305,8 +331,16 @@ def presDeadlineDays : PresDeadline → Nat
   | .forwardAudit => 10
   | .answerCitizens => 20
 
-def presTimely (k : PresDeadline) (receivedDay actDay : Nat) : Bool :=
-  decide (actDay ≤ receivedDay + presDeadlineDays k)
+/-- Source: Lei 75/2013 [anexo] art. 18 n.º 1 d), r), x) (vigor 2017-01-01) and art. 137. -/
+def presTimely (C : Cal) (k : PresDeadline) (receivedDay actDay : Nat) : Bool :=
+  decide (actDay ≤ fimPrazo C receivedDay (presDeadlineDays k))
+
+/-- An audit report received on Wednesday 4 March 2026 may be forwarded until Monday 16, because the
+tenth day is a Saturday. -/
+example :
+    presTimely pt .forwardAudit (Date.toDays ⟨2026, 3, 4⟩) (Date.toDays ⟨2026, 3, 16⟩) = true ∧
+    presTimely pt .forwardAudit (Date.toDays ⟨2026, 3, 4⟩) (Date.toDays ⟨2026, 3, 17⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 75/2013 [anexo] art. 18 n.º 4 (vigor 2017-01-01). The president may delegate to the vogais the
 alíneas d), g), h), i), j), l), m), n), p), u), w), x), y) of n.º 1 (letters as characters). -/
