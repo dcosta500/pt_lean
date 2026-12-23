@@ -30,6 +30,8 @@ import Law.Prazos.Counting
   publication of 2013-07-19).
 
 ## Modelling choices and readings
+* Periods counted from an event are checked at both ends: an act dated before the event is refused
+  (arts. 5 n.º 4 and 17 n.º 3).
 * Areas in m² (0,5 ha = 5 000, 2 ha = 20 000, 10 ha = 100 000, 100 ha = 1 000 000); heights in cm; cover in %.
 * Periods in days are day numbers (`Date.toDays`); administrative periods (arts. 4 n.º 5, 9 n.º 4, 10 n.º 5,
   11, 14 n.º 4) are counted with an abstract calendar `c` (`Law.Prazos.addC`), so every result holds for the
@@ -49,14 +51,6 @@ import Law.Prazos.Counting
 * Art. 23: "90 dias após a sua publicação" read as the 90th day after 2013-07-19.
 
 ## Findings
-* `decision_due_before_tacit`: depends on the reading. By art. 4 n.º 5 the requests «são decididos
-  no prazo de 45 dias contados a partir da respetiva apresentação»; by art. 11 n.º 1 those «que não
-  forem decididos no prazo de 60 dias contados da data de apresentação do respetivo pedido» are
-  tacitly approved. For every calendar and every suspension the first period ends before the second.
-  - the two are the same period for the decision, since art. 11 n.º 2 calls the 60 days «prazo de
-    decisão»: they do not agree, and for 15 counting days the decision is overdue with no tacit act;
-  - the 45 days are the period to decide and the 60 the one that gives the silence an effect, with a
-    deliberate margin between them: both can be met. No defect.
 * `comm_unsanctioned_iff`, `g_cites_no_duty`: art. 15 n.º 1 g) punishes failure to communicate «no n.º 6 do
   artigo 13.º», but art. 13 n.º 6 is the execução fiscal rule; the communication duty is in art. 13 n.º 7.
   In Lei 77/2017 [anexo] the duty was art. 13 n.º 6; in DL 12/2019 [anexo] it is n.º 7, and g) still
@@ -65,6 +59,10 @@ import Law.Prazos.Counting
   the numbers cited, art. 13 n.º 7 is the one duty left out (12-A n.º 4 falls under m)).
 
 ## Notes (not findings)
+* `decision_due_before_tacit`: withdrawn as a finding. By art. 4 n.º 5 the requests «são decididos
+  no prazo de 45 dias», and by art. 11 n.º 1 those «que não forem decididos no prazo de 60 dias» are
+  tacitly approved. The first is the period to decide and the second gives the silence an effect;
+  whoever decides in 45 days meets both.
 * Art. 15 n.º 1 b) «executadas fora do prazo referido no n.º 3 do artigo 5.º»: n.º 3 is the 45-day antecedence,
   the two-year execution period is n.º 4; executing early is still "fora do prazo" and executing after two years
   is an action with no valid communication (first half of b)), so no rule is lost.
@@ -221,7 +219,8 @@ def commStartOk (subDay startDay : Nat) : Bool := decide (subDay + 45 ≤ startD
 
 /-- Source: DL 96/2013 [corpo] art. 5 n.º 4 (vigor 2020-12-28). Executed "no prazo de dois anos a contar da data
 da sua apresentação sob pena de ser necessário submeter novo pedido". `false` = new request needed. -/
-def commExecOk (sub endExec : Date) : Bool := decide (endExec ≤ addMonths sub 24)
+def commExecOk (sub endExec : Date) : Bool :=
+  decide (sub ≤ endExec) && decide (endExec ≤ addMonths sub 24)
 
 /-- Under reading B of art. 5 n.º 1 a) iv) the "salvo" clause never yields a comunicação prévia: a changed-species
 rearborização admitted only thanks to it is eucalyptus, hence excluded by n.º 2. -/
@@ -280,9 +279,9 @@ def tacitApproved (c susp : Nat → Bool) (s : Site) (sub : Nat) (decidedOn : Op
   !tacitExcluded s && decide (tacitDay c susp sub < today) &&
     (match decidedOn with | none => true | some d => decide (tacitDay c susp sub < d))
 
-/-- Finding that depends on the reading: the 45 days of art. 4 n.º 5 always end strictly before the
-tacit approval of art. 11 (60 days, plus suspensions), for every calendar. It is a defect only if
-both are the same period for the decision, and none if the difference is a deliberate margin. -/
+/-- The 45 days of art. 4 n.º 5 always end strictly before the tacit approval of art. 11 (60 days,
+plus suspensions), for every calendar. Not a conflict: one is the period to decide, the other gives
+the silence an effect. -/
 theorem decision_due_before_tacit (c susp : Nat → Bool) (sub : Nat) :
     authDecisionDue c sub < tacitDay c susp sub := by
   have h1 : addC c sub 45 < addC c sub 60 := addC_strict c sub (by decide)
@@ -436,7 +435,8 @@ theorem g_cites_no_duty (d : CommDuty) : d.loc ≠ (.a13, 6) := by
 
 /-- Source: DL 96/2013 [corpo] art. 17 n.º 3 (vigor 1900-01-01). "Os autos de notícia são remetidos no prazo
 máximo de cinco dias ao ICNF". -/
-def autoTimely (issuedDay sentDay : Nat) : Bool := decide (sentDay ≤ issuedDay + 5)
+def autoTimely (issuedDay sentDay : Nat) : Bool :=
+  decide (issuedDay ≤ sentDay ∧ sentDay ≤ issuedDay + 5)
 
 /-- Source: DL 96/2013 [corpo] art. 18 (vigor 2020-12-28). Split of the coima (cents, truncated): 10 % entidade
 autuante, 20 % município, 10 % ICNF, 25 % Fundo Florestal Permanente, 35 % Estado. -/

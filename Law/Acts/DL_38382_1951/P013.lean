@@ -55,12 +55,12 @@ Triaged: art. 38 (`data-gap`: the table of timber roof sections is "ver document
   «deve ser prevista no projecto a possibilidade de todos os pisos serem servidos por meios
   mecânicos de comunicação vertical instalados a posteriori» (3.2.2). With five floors or more the
   permission of 3.2.1 does not apply. The two acts do not measure the height in the same way.
-* Art. 69 n.º 1 d) (depends on the reading): "um círculo de diâmetro não inferior a 2,70 cm",
-  against metres in a) to c) ("2,70 m" in c)). Read in metres, like the rest of the article, there
-  is no problem: this is a slip of unit in the consolidated text. It was not checked against the
-  publication of 1986, which is not in the DB, so it may come from the transcription. Only to the
-  letter would a room of ≥ 15 m² with openings on both far walls be allowed to be narrower than a 9
-  m² room (`room_literal_nonmonotone`).
+* Art. 69 n.º 1 d) asks for «um círculo de diâmetro não inferior a 2,70 cm», where c) has «um
+  círculo de diâmetro não inferior a 2,70 m». The unit is wrong in any reading: «cm» stands for «m».
+  Only this slip is claimed. That a room of 15 m² or more may be as narrow as a circle of 2,7 cm is
+  not (`room_literal_nonmonotone` shows where the letter would lead). The text was not checked
+  against the publication of 1986, which is not in the DB, so the slip may come from the
+  transcription.
 
 ## Left out
 Art. 19 n.º 2 (admissible soil pressure: engineering data, inputs only), art. 44 last paragraph and art. 76
@@ -406,9 +406,9 @@ def roomOk (dCircleMm : Nat) (r : Room) : Bool :=
 def roomOkLiteral := roomOk 27
 def roomOkIntended := roomOk 2700
 
-/-- Effect of the slip of unit in art. 69 n.º 1 d) ("cm" for "m"), only to the letter: a 15 m² room
-1,5 m wide with openings on both far walls passes, while a 9 m² room of the same width fails. In
-metres the first fails too. -/
+/-- Finding, in the unit only (art. 69 n.º 1 d), «cm» for «m»). To the letter, a 15 m² room 1,5 m
+wide with openings on both far walls passes, while a 9 m² room of the same width fails; in metres
+the first fails too, and that is the rule. -/
 theorem room_literal_nonmonotone :
     roomOkLiteral ⟨150000, 1500, 1500, 10000, 1500, true⟩ = true ∧
     roomOkIntended ⟨150000, 1500, 1500, 10000, 1500, true⟩ = false ∧

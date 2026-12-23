@@ -13,6 +13,8 @@ of coimas), 35 (deemed licence of existing companies, 3–6 month regulatory per
 Triaged: art. 36 (superseded, expired 1995-06-30). See `results/triage/DL_298_1993_007.jsonl`.
 
 ## Modelling choices and readings
+* Periods counted from an event are checked at both ends: an act dated before the event is refused
+  (art. 23).
 * Money is in escudos (`Escudos := Int`), as in the text; no euro conversion is made. "10000 contos" is
   10 000 000$00 (1 conto = 1 000$00, unit convention).
 * Month periods: `addMonths t k` keeps the day, clamped to the last day of the target month. Day periods: `Date.addDays`.
@@ -26,13 +28,12 @@ Triaged: art. 36 (superseded, expired 1995-06-30). See `results/triage/DL_298_19
 * Art. 29 n.º 2: years of a concession are numbered 1..term; year k is in "os últimos cinco anos" iff term − 5 < k.
 
 ## Findings
-* Art. 14 n.ºs 1 and 2: depends on the reading. n.º 1 exempts whoever has already lodged a caução
-  «de montante superior ao exigido»; n.º 2 imputes one «de montante inferior ao exigido» to the
-  amount due.
-  - Each number covers only the case it names: a caução equal to the required amount is in neither,
-    and the full amount is due again (`caucaoDue_equal_gap`, `caucaoDue_not_monotone`).
-  - Whoever has lodged the required amount already meets n.º 1, or has it imputed under n.º 2 as a
-    lower one would be: nothing is left to lodge. No defect. No theorem encodes this reading.
+* Art. 14 n.ºs 1 and 2: n.º 1 exempts whoever has already lodged a caução «de montante superior ao
+  exigido», and n.º 2 imputes one «de montante inferior ao exigido» to the amount due. A caução
+  equal to the required amount is in neither (`caucaoDue_equal_gap`). Only this gap in the words is
+  claimed. That the full amount is due again is not: if n.º 2 deducts a lower caução, it deducts an
+  equal one all the more, and nothing is left to lodge. `caucaoDue` encodes the words as printed
+  (`caucaoDue_literal_around_required`).
 * `art13_art16_deadlines_differ`: depends on the reading. The requirements left for after the
   licensing (art. 13 n.º 2) must be met «nos três meses posteriores ao licenciamento» (art. 13
   n.º 4) and «nos três meses posteriores à data da notificação registada ou oficializada do
@@ -202,16 +203,16 @@ def caucaoDue (required : Escudos) (existing : Option Escudos) : Escudos :=
 deferred): 10 000 contos, returned whether the licence is granted or refused. -/
 def deferredRequirementsCaucao : Escudos := 10000000
 
-/-- Finding that depends on the reading: if each number covers only the case it names, an existing
-caução equal to the required amount gives no relief. If it is imputed as a lower one would be, there
-is no defect. -/
+/-- Finding, in the words only: an existing caução equal to the required amount is neither
+«superior» (n.º 1) nor «inferior» (n.º 2), so to the letter it gives no relief. It is not the effect
+of the law, since an equal amount is imputed like a lower one. -/
 theorem caucaoDue_equal_gap (r : Escudos) : caucaoDue r (some r) = r := by
   simp [caucaoDue]
 
-/-- The same finding, under the same reading: the amount due is not monotone in the existing caução:
-a slightly smaller existing caução leaves only 1$00 to lodge, an equal one the whole amount, a
-slightly larger one nothing. -/
-theorem caucaoDue_not_monotone (r : Escudos) (h : 2 ≤ r) :
+/-- To the letter, an existing caução 1$00 below the required amount leaves 1$00 to lodge, an equal
+one the whole amount, and one 1$00 above it nothing. It shows the gap at the equal amount, not what
+is due. -/
+theorem caucaoDue_literal_around_required (r : Escudos) (h : 2 ≤ r) :
     caucaoDue r (some (r - 1)) = 1 ∧ caucaoDue r (some r) = r ∧ caucaoDue r (some (r + 1)) = 0 ∧
     caucaoDue r (some (r - 1)) < caucaoDue r (some r) := by
   unfold Escudos at *
@@ -261,11 +262,12 @@ def mustRevoke (f : RevocationFacts) (today : Date) : Prop :=
 after the licensing, or within 30 days after notification of the licensing, extendable once by 30 days on a reasoned
 request made within that period (art. 16 regime). -/
 def policyInTime (licensing notification submission : Date) (request : Option (Date × Bool)) : Prop :=
-  submission ≤ licensing.addDays 30 ∨
+  licensing ≤ submission ∧ (submission ≤ licensing.addDays 30 ∨
   (let base := notification.addDays 30
    match request with
-   | some (r, reasoned) => submission ≤ (if reasoned && decide (r ≤ base) then base.addDays 30 else base)
-   | none => submission ≤ base)
+   | some (r, reasoned) =>
+     submission ≤ (if reasoned && decide (r ≤ base) then base.addDays 30 else base)
+   | none => submission ≤ base))
 
 /-! ## Art. 29 — concession term -/
 

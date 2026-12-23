@@ -48,17 +48,14 @@ import Law.Common
   definitions are given «Em relação à Austrália», and art. 2 n.º 1 b) says which laws are
   Australian. The intended items are b) i) and b) ii) (the superannuation guarantee, which only fits
   Part III); probably a reference copied from a text that lists Australia first.
-* Art. 17 n.ºs 1/3 and 5/7 (depends on the reading). A person who receives an Australian benefit
-  only by the Convention and moves temporarily into Australia is under n.º 3 (n.ºs 1 and 2
-  «continuam a aplicar-se durante um período de 26 semanas a uma pessoa que se desloque
-  temporariamente para a Austrália») and also under n.º 5 («a uma pessoa que esteja na Austrália,
-  apenas por aplicação da presente Convenção»), which is subject only to n.º 6. If neither rule
-  prevails, the two overlap (`art17_n3_n5_overlap`) and their methods give different amounts
-  (`art17_methods_differ`); the same happens in a temporary absence (n.º 7 against n.º 1). If n.ºs 3
-  and 7 prevail as special rules for temporary stays and absences, only one method applies and the
-  defect disappears; no definition encodes that precedence.
 
 ## Notes (not findings)
+* Art. 17 n.ºs 1/3 and 5/7: withdrawn as a finding. A person paid only by the Convention who moves
+  temporarily into Australia fits the words of n.º 5 («a uma pessoa que esteja na Austrália») as
+  well as those of n.º 3 (`art17_n3_and_n5_words_both_met`), and the two methods give different
+  amounts (`art17_methods_differ`). N.º 3 is itself the rule for that case: n.ºs 1 and 2 «continuam
+  a aplicar-se durante um período de 26 semanas». N.º 7 is its mirror for a temporary absence. If
+  n.º 5 also applied, n.º 3 would have no object. No definition encodes that precedence.
 * Art. 16 n.º 1 deems Portuguese periods only "para completar o período mínimo": the total never exceeds the
   minimum (`art16_total_le_required`).
 * Art. 16 n.º 4: an Australian resident needs no working-life residence; a non-resident needs 12 months with 6
@@ -406,15 +403,16 @@ theorem art17_part_mono (n m : Nat) (a : Cents) (ha : 0 ≤ a) (h : n ≤ m) :
   have hm : ((min n 300 : Nat) : Int) ≤ ((min m 300 : Nat) : Int) := by omega
   exact Int.ediv_le_ediv (by decide) (Int.mul_le_mul_of_nonneg_right hm ha)
 
-/-- Finding (depends on the reading): a proportional-rate Convention beneficiary temporarily in
-Australia (10 weeks) falls under both n.º 3 (n.º 1 continues) and n.º 5 (in Australia, paid only by
-the Convention). If n.º 3 prevails as the special rule, there is no conflict. -/
-theorem art17_n3_n5_overlap :
+/-- A proportional-rate Convention beneficiary temporarily in Australia (10 weeks) fits the words of
+n.º 3 and those of n.º 5. Not a conflict: n.º 3 is the rule for that case and keeps n.º 1 in force
+for the 26 weeks. -/
+theorem art17_n3_and_n5_words_both_met :
     specialIncomeTestApplies false (some 10) true = true ∧ deductionMethodApplies true true none = true := by
   decide
 
-/-- Finding (depends on the reading, as above): the two methods give different amounts (identity
-taper `max − income`, AU max 1000 €, PT benefit 600 €, 120 months in Australia, no other income). -/
+/-- The two methods give different amounts (identity taper `max − income`, AU max 1000 €, PT benefit
+600 €, 120 months in Australia, no other income). Not a conflict: n.ºs 3 and 7 say which one
+applies. -/
 theorem art17_methods_differ :
     let taper : Cents → Cents → Cents := fun base inc => base - inc
     specialTestAmount taper 100000 0 60000 120 ≠ deductionMethodAmount taper 100000 60000 0 := by decide
