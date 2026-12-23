@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 98/2015 (regime jurídico da ourivesaria e das contrastarias, RJOC), batch 001
@@ -15,8 +16,14 @@ heirs, precarious possession), art. 36 (reform of the punch), art. 41 (start of 
 cancellation), art. 47 (appraisers, tolerances), art. 62 (exposure for sale), art. 65 (auctions).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; "prazo de N dias a contar de X" ends on `X + N` days (inclusive), so a breach exists only on
-  days strictly after it. The publication date 2015-08-18 is taken from the header of the act in the DB.
+* Dates are `Law.Date`. The last day of a period is inside it, so a breach exists only on the days
+  after it. The publication date 2015-08-18 is taken from the header of the act in the DB.
+* Periods of the annex: «À contagem dos prazos previstos no RJOC aplica-se o Código do
+  Procedimento Administrativo» (Lei 98/2015 [anexo] art. 108 n.º 1, vigor 2017-11-01). They run in
+  working days and an end on a day the service is closed moves (`fimPrazo`, CPA art. 87 b), c) and
+  f)). The dilação of CPA art. 88 is not included.
+* Periods of the decree (arts. 3 to 7 and 9): art. 108 speaks only of the RJOC, which is the annex.
+  They run in continuous days, and an end on a Sunday or a holiday is not moved.
 * Art. 9 (decreto): "entra em vigor no prazo de 90 dias a contar da data da sua publicação" is read as entry into
   force exactly 90 days after publication.
 * Art. 7 n.º 2 does not say when its 180 days start; the start date is an input.
@@ -35,14 +42,22 @@ cancellation), art. 47 (appraisers, tolerances), art. 62 (exposure for sale), ar
   rule (375) for the others; `art15_readingB_makes_a_vacuous` shows the other (cumulative permissions) reading
   would empty a).
 * Art. 28 n.º 4: "interrompendo-se o prazo" is either a suspension (the days used count) or a restart. Both are
-  defined; `art28_suspension_vs_restart_differ` gives a case.
+  defined; `art28_suspension_vs_restart_differ` gives a case. The pauses are taken inside the
+  period and without overlap.
 * Art. 30 n.º 2 b): "puníveis com pena de prisão superior a seis meses" is read as the maximum of the penalty frame.
   "nos últimos cinco anos" is read as up to the fifth anniversary of the insolvency decision (inclusive).
 * Art. 32 n.º 7 sanctions "n.os 1 ou 2"; n.º 1 only grants a faculty, so it is read as keeping a single mark for
   two activities without having requested it.
+* Art. 34 n.º 3: the 150 days are the duration of a possession, not a period for an act, and are
+  read as continuous days. If art. 108 also covers them, the 150 days are working days, and the
+  420 stay continuous (more than six months, CPA art. 87 d)).
 * Art. 34 n.º 3: the 150 days run from the start of the precarious possession; "uso para além do prazo máximo de
   prorrogação" is read as use beyond 420 days in total (or with more than 3 extensions); other overruns of the
   authorised period are the "primeira parte do n.º 3" (leve).
+* Art. 41 n.º 7: the "antecedência de 15 dias" is counted back from the start of the fair, in
+  working days, because art. 108 does not leave it out (`art41FairParticipationOk`). The other
+  reading takes 15 continuous days (`art41FairParticipationOkContinuous`); art. 65 n.º 2 says
+  «dias seguidos» when it wants them. `art41_notice_readings_differ` gives a case.
 * Art. 47 n.º 5: the tolerance is a percentage of the true value of the item ("seu valor"); the DB gives no other base.
 * Art. 62 n.º 7 / art. 65 n.º 1 b): artists are exempt unconditionally, retailers only when they sell exclusively
   special-interest or proven over-50-year used articles (`art62_exemption_readings_differ`).
@@ -72,6 +87,7 @@ art. 41 n.º 3, art. 43 n.º 3, art. 47 n.º 3, art. 62 n.º 5.
 namespace Law.Acts.Lei_98_2015.P001
 
 open Law
+open Law.Prazos (cpaEnd pt)
 
 /-- Classes of economic offence ("contraordenação económica") used by the RJOC; the coima frames are in the RJCE. -/
 inductive Gravity where
@@ -85,6 +101,17 @@ def addYears (d : Date) (n : Nat) : Date := ⟨d.y + n, d.m, d.d⟩
 
 /-- Number of days from `a` to `b` (0 if `b` is not later). -/
 def daysBetween (a b : Date) : Nat := b.toDays - a.toDays
+
+/-- Last day of a period of `n` days of the RJOC that starts with an event on `d`: working days, and
+an end on a day the service is closed moves to the next working day.
+
+Source: Lei 98/2015 [anexo] art. 108 n.º 1 (vigor 2017-11-01);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def fimPrazo (d : Date) (n : Nat) : Date := Date.ofDays (cpaEnd pt false d.toDays n)
+
+/-- Number of working days from `a` (counted) to `b` (not counted). -/
+def diasUteisEntre (a b : Date) : Nat :=
+  (List.range (daysBetween a b)).countP (fun i => pt.biz (a.toDays + i))
 
 /-! ## Lei body: decreto -/
 
@@ -329,9 +356,11 @@ be confused with the Portuguese contrastaria marks. -/
 def art12CanAccept (r : DepositRequest) (confusableWithContrastariaMarks : Bool) : Bool :=
   r.complete && !confusableWithContrastariaMarks
 
-/-- Source: Lei 98/2015 [anexo] art. 12 n.º 4 (vigor 2021-07-28). The analysis of the request takes 20 days (counted from
-the request). -/
-def art12AnalysisDeadline (requestedOn : Date) : Date := requestedOn.addDays 20
+/-- The analysis of the request takes 20 days (counted from the request).
+
+Source: Lei 98/2015 [anexo] art. 12 n.º 4 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
+def art12AnalysisDeadline (requestedOn : Date) : Date := fimPrazo requestedOn 20
 
 /-- Source: Lei 98/2015 [anexo] art. 12 n.º 5 (vigor 2021-07-28). Not requesting a required deposit is a very grave
 economic offence. -/
@@ -390,26 +419,39 @@ def art15AToqueAccepted (art14Legal : Nat) (metal : PreciousMetal) (watchOrSpect
 
 /-! ## Annex: art. 28 -/
 
-/-- Source: Lei 98/2015 [anexo] art. 28 n.º 4 (vigor 2021-07-28). The Contrastaria has 15 days to approve the design;
-requests for clarification or a new design (`pauses`: request date, receipt date) interrupt the period. Reading S:
-suspension, the elapsed days still count. -/
-def art28DesignDeadlineSuspension (submitted : Date) (pauses : List (Date × Date)) : Date :=
-  submitted.addDays (15 + (pauses.map (fun p => daysBetween p.1 p.2)).foldl (· + ·) 0)
+/-- The Contrastaria has 15 days to approve the design; requests for clarification or a new design
+(`pauses`: request date, receipt date) interrupt the period. Reading S: suspension, the elapsed
+days still count.
 
-/-- Source: Lei 98/2015 [anexo] art. 28 n.º 4 (vigor 2021-07-28). Reading R of the same interruption: the 15 days restart
-at the receipt of the last clarification or new design. -/
+Source: Lei 98/2015 [anexo] art. 28 n.º 4 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
+def art28DesignDeadlineSuspension (submitted : Date) (pauses : List (Date × Date)) : Date :=
+  let pausa (p : Date × Date) := diasUteisEntre (p.1.addDays 1) (p.2.addDays 1)
+  fimPrazo submitted (15 + (pauses.map pausa).sum)
+
+/-- Reading R of the same interruption: the 15 days restart at the receipt of the last
+clarification or new design.
+
+Source: Lei 98/2015 [anexo] art. 28 n.º 4 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
 def art28DesignDeadlineRestart (submitted : Date) (pauses : List (Date × Date)) : Date :=
   match pauses.getLast? with
-  | none => submitted.addDays 15
-  | some p => p.2.addDays 15
+  | none => fimPrazo submitted 15
+  | some p => fimPrazo p.2 15
 
-/-- Source: Lei 98/2015 [anexo] art. 28 n.º 6 (vigor 2021-07-28). The Contrastaria has 10 days to confirm that the support
-reproduces the approved design faithfully and clearly (counted from presentation of the support). -/
-def art28SupportDeadline (presentedOn : Date) : Date := presentedOn.addDays 10
+/-- The Contrastaria has 10 days to confirm that the support reproduces the approved design
+faithfully and clearly (counted from presentation of the support).
 
-/-- Source: Lei 98/2015 [anexo] art. 28 n.º 9 (vigor 2021-07-28). A change of the declared data must be communicated to the
-Contrastaria within 30 days after the change. -/
-def art28ChangeDeadline (changedOn : Date) : Date := changedOn.addDays 30
+Source: Lei 98/2015 [anexo] art. 28 n.º 6 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
+def art28SupportDeadline (presentedOn : Date) : Date := fimPrazo presentedOn 10
+
+/-- A change of the declared data must be communicated to the Contrastaria within 30 days after
+the change.
+
+Source: Lei 98/2015 [anexo] art. 28 n.º 9 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
+def art28ChangeDeadline (changedOn : Date) : Date := fimPrazo changedOn 30
 
 /-- Source: Lei 98/2015 [anexo] art. 28 n.º 13 e 14 (vigor 2021-07-28). Using an unapproved mark or unregistered support is a
 very grave economic offence; not communicating a change on time is a grave one. -/
@@ -508,9 +550,13 @@ requested it (n.º 1), or not annotating a change of name (n.º 2), is a very gr
 def art32Offence (singleMarkWithoutRequest changeOfNameNotAnnotated : Bool) : Option Gravity :=
   if singleMarkWithoutRequest || changeOfNameNotAnnotated then some .muitoGrave else none
 
-/-- Source: Lei 98/2015 [anexo] art. 34 n.º 1 (vigor 2021-07-28). Heirs have 60 days from the death or dissolution to ask for
-transfer of the mark or precarious possession. -/
-def art34RequestDeadline (deathOrDissolution : Date) : Date := deathOrDissolution.addDays 60
+/-- Heirs have 60 days from the death or dissolution to ask for transfer of the mark or precarious
+possession.
+
+Source: Lei 98/2015 [anexo] art. 34 n.º 1 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
+def art34RequestDeadline (deathOrDissolution : Date) : Date :=
+  fimPrazo deathOrDissolution 60
 
 /-- Source: Lei 98/2015 [anexo] art. 34 n.º 1 (vigor 2021-07-28). Only a duly habilitated heir with the consent of the other
 heirs may ask. -/
@@ -531,9 +577,12 @@ def art34PossessionOffence (daysHeld extensionsGranted authorisedTotalDays : Nat
   else if art34PossessionLawful daysHeld extensionsGranted authorisedTotalDays then none
   else some .leve
 
-/-- Source: Lei 98/2015 [anexo] art. 36 n.º 2 (vigor 2017-11-01). The punch must be reformed within 10 days of the
-Contrastaria's communication that it is barely legible. -/
-def art36ReformDeadline (communicatedOn : Date) : Date := communicatedOn.addDays 10
+/-- The punch must be reformed within 10 days of the Contrastaria's communication that it is
+barely legible.
+
+Source: Lei 98/2015 [anexo] art. 36 n.º 2 (vigor 2017-11-01); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
+def art36ReformDeadline (communicatedOn : Date) : Date := fimPrazo communicatedOn 10
 
 /-! ## Annex: art. 41, 43 -/
 
@@ -571,10 +620,28 @@ a technical manager, a mark of responsibility and the punches of the metals and 
 def art41EnsaiadorFundidorMayStart (technicalManager markOfResponsibility punchesForMetalsAndToques : Bool) : Bool :=
   technicalManager && markOfResponsibility && punchesForMetalsAndToques
 
-/-- Source: Lei 98/2015 [anexo] art. 41 n.º 7 (vigor 2021-07-28). Occasional participation in a national fair or exhibition
-requires notice to INCM and ASAE 15 days in advance and at most 30 days a year. -/
+/-- Occasional participation in a national fair or exhibition requires notice to INCM and ASAE 15
+working days in advance, counted back from the start of the fair, and at most 30 days a year.
+
+Source: Lei 98/2015 [anexo] art. 41 n.º 7 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º 1
+(vigor 2017-11-01). -/
 def art41FairParticipationOk (noticeGivenOn fairStart : Date) (fairDaysInYear : Nat) : Bool :=
+  decide (15 ≤ diasUteisEntre noticeGivenOn fairStart) && decide (fairDaysInYear ≤ 30)
+
+/-- Other reading of the 15 days: continuous days, counted back from the start of the fair.
+
+Source: Lei 98/2015 [anexo] art. 41 n.º 7 (vigor 2021-07-28). -/
+def art41FairParticipationOkContinuous (noticeGivenOn fairStart : Date) (fairDaysInYear : Nat) :
+    Bool :=
   decide (noticeGivenOn.addDays 15 ≤ fairStart) && decide (fairDaysInYear ≤ 30)
+
+/-- For a fair that starts on Monday 23 March 2026, notice is due by 2 March in working days and
+by 8 March in continuous days. -/
+theorem art41_notice_readings_differ :
+    art41FairParticipationOk ⟨2026, 3, 2⟩ ⟨2026, 3, 23⟩ 5 = true ∧
+      art41FairParticipationOk ⟨2026, 3, 3⟩ ⟨2026, 3, 23⟩ 5 = false ∧
+      art41FairParticipationOkContinuous ⟨2026, 3, 8⟩ ⟨2026, 3, 23⟩ 5 = true := by
+  decide +kernel
 
 /-- Source: Lei 98/2015 [anexo] art. 41 n.º 8 (vigor 2021-07-28). Operators from another EU/EEA State are subject to the same
 fair rule when selling occasionally under freedom to provide services and legally established there with proof. -/
@@ -585,13 +652,24 @@ def art41ForeignOperatorSubjectToFairRule (occasionalFreeProvision legallyEstabl
 economic offence. -/
 def art41Offence (breached : Bool) : Option Gravity := if breached then some .muitoGrave else none
 
-/-- Source: Lei 98/2015 [anexo] art. 43 n.º 1 e 5 (vigor 2021-07-28). A change of the elements of the title is communicated
-within 30 days after it occurs; late communication is a leve economic offence. -/
-def art43ChangeDeadline (occurredOn : Date) : Date := occurredOn.addDays 30
+/-- A change of the elements of the title is communicated within 30 working days after it occurs;
+late communication is a leve economic offence.
+
+Source: Lei 98/2015 [anexo] art. 43 n.º 1 e 5 (vigor 2021-07-28); Lei 98/2015 [anexo] art. 108 n.º
+1 (vigor 2017-11-01). -/
+def art43ChangeDeadline (occurredOn : Date) : Date := fimPrazo occurredOn 30
 
 /-- Source: Lei 98/2015 [anexo] art. 43 n.º 5 (vigor 2021-07-28). Late communication of a change: leve. -/
 def art43Offence (occurredOn communicatedOn : Date) : Option Gravity :=
   if (art43ChangeDeadline occurredOn).key < communicatedOn.key then some .leve else none
+
+/-- A change on 2 March 2026 may be communicated until 14 April: on 10 April there is no offence. In
+continuous days, the period would end on 1 April. -/
+theorem art43_change_working_days :
+    art43ChangeDeadline ⟨2026, 3, 2⟩ = ⟨2026, 4, 14⟩ ∧
+      art43Offence ⟨2026, 3, 2⟩ ⟨2026, 4, 10⟩ = none ∧
+      art43Offence ⟨2026, 3, 2⟩ ⟨2026, 4, 15⟩ = some .leve := by
+  decide +kernel
 
 /-- Source: Lei 98/2015 [anexo] art. 43 n.º 2 (vigor 2021-07-28). The Contrastaria cancels of its own motion the activity upon
 cessation for tax purposes, final conviction for a crime related to the activity, unfitness (art. 30), or any
@@ -861,11 +939,13 @@ theorem art15A_old_gold_below_legal :
     art15AToqueAccepted 800 .gold false (some 99) true 795 = true ∧
     art15AToqueAccepted 800 .gold false (some 99) false 795 = false := by decide
 
-/-- Art. 28 n.º 4: the two readings of "interrompendo-se o prazo" give different deadlines (suspension 20 days after
-submission, restart 24 days after). -/
+/-- Art. 28 n.º 4: the two readings of "interrompendo-se o prazo" give different deadlines.
+Submitted on 2 August 2021, with a pause from 6 to 11 August, the suspension ends on 26 August and
+the restart on 1 September. -/
 theorem art28_suspension_vs_restart_differ :
-    art28DesignDeadlineSuspension ⟨2021, 8, 2⟩ [(⟨2021, 8, 6⟩, ⟨2021, 8, 11⟩)] = ⟨2021, 8, 22⟩ ∧
-    art28DesignDeadlineRestart ⟨2021, 8, 2⟩ [(⟨2021, 8, 6⟩, ⟨2021, 8, 11⟩)] = ⟨2021, 8, 26⟩ := by decide +kernel
+    art28DesignDeadlineSuspension ⟨2021, 8, 2⟩ [(⟨2021, 8, 6⟩, ⟨2021, 8, 11⟩)] = ⟨2021, 8, 26⟩ ∧
+      art28DesignDeadlineRestart ⟨2021, 8, 2⟩ [(⟨2021, 8, 6⟩, ⟨2021, 8, 11⟩)] = ⟨2021, 9, 1⟩ := by
+  decide +kernel
 
 /-- Art. 30: a conviction that has been definitively cancelled never disqualifies. -/
 theorem art30_cancelled_never_disqualifies (c : Conviction) (h : c.recordDefinitivelyCancelled = true) :

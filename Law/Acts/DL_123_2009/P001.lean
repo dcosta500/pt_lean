@@ -14,11 +14,20 @@ import Law.LGT.Deadlines
 Nothing is triaged: every article of the batch has at least one decidable condition, deadline or tacit rule.
 
 ## Modelling choices and readings
-* Days are plain `Nat` day numbers. The statute almost never says whether "dias" are calendar or working
-  days; that choice is left to the caller (see `Law.Prazos`). Only art. 25 n.º 6, which says "dia útil",
-  takes a working-day predicate `c`.
-* "Prazo máximo de n dias" is `fim ≤ inicio + n` (`dentroDe`). A tacit rule fires when the whole period has
-  passed, `inicio + n < hoje` (`passou`): the first day is excluded, as in CC art. 279.
+* Days are `Nat` day numbers (`Date.toDays`). The first day is not counted.
+* Administrative periods: «À contagem dos prazos administrativos previstos no presente decreto-lei
+  aplicam-se as regras constantes do artigo 87.º do Código do Procedimento Administrativo» (art.
+  107, vigor 2017-08-01). They run in working days and an end on a day the service is closed moves
+  (`fimPrazo`, `dentroDe`). The answers of an entity of art. 2 to an access or information request
+  (arts. 13 n.º 3, 20 n.º 3 and 24 n.ºs 4 and 6) are read as administrative, also when the entity
+  is a company; in the other reading they are continuous days.
+* Periods read as not administrative are continuous days: the works and the new agreement between
+  the parties (arts. 20 n.º 4 and 20-A n.º 4) and the installation by the owners (art. 32 n.º 3
+  a)), where an end on a Sunday or holiday moves (`fimCorrido`); the announcement of works (art. 9
+  n.ºs 3, 5 and 6); and the 30 days that must have passed without agreement or removal (arts. 19
+  n.º 7, 22 n.º 4 and 33 n.º 5; `passou`), which are elapsed time and are not moved. If art. 107
+  also covers them, they are working days.
+* Art. 25 n.º 6 says "dia útil" and takes a working-day predicate `c`.
 * Tacit decisions (`silencio`): within the period an express decision counts; if none was taken within it,
   the silence has the effect the article gives (approval, acceptance, favourable opinion, deferral). A decision
   taken after the period does not undo the tacit effect (the statute does not say otherwise).
@@ -40,7 +49,8 @@ Nothing is triaged: every article of the batch has at least one decidable condit
 ## Findings
 None claimed. Observed readings: `leituras22_disjuntas`, `n4_vazio_na_leitura_exclusiva`,
 `leituras52_divergem`; gaps without sanction: `sem_novo_acordo_condicoes_originais_persistem`,
-`janela_aceitacao_tacita_ate_litigio`, `adesao_sem_limite_superior`.
+`janela_aceitacao_tacita_ate_litigio` (not in every calendar:
+`litigio_antes_da_aceitacao_tacita`), `adesao_sem_limite_superior`.
 
 ## Left out
 Principles and purely programmatic text: art. 6 n.º 2 "preferencialmente por meios eletrónicos", art. 9 n.º 7 and
@@ -52,6 +62,7 @@ art. 33 n.º 1 and 6. References to other acts (Lei 5/2004, Lei 9/2009, CPA) are
 namespace Law.Acts.DL_123_2009.P001
 open Law Law.Date
 open Law.LGT.Deadlines (addYears)
+open Law.Prazos (addC addC_mono_k ccEnd cpaEnd pt roll_ge roll_mono)
 
 /-! ## Common pieces -/
 
@@ -65,48 +76,65 @@ inductive Resultado
 /-- The period of `n` days after `inicio` has fully passed on day `hoje`. -/
 def passou (n inicio hoje : Nat) : Bool := decide (inicio + n < hoje)
 
-/-- An act done on day `fim` is within `n` days of `inicio` (`fim ≤ inicio + n`). -/
-def dentroDe (n inicio fim : Nat) : Bool := decide (fim ≤ inicio + n)
+/-- Last day of an administrative period of `n` days that starts with an event on `inicio`.
 
-/-- Every act (day numbers) is within `n` days of `inicio`. -/
+Source: DL 123/2009 [decreto] art. 107 (vigor 2017-08-01);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def fimPrazo (inicio n : Nat) : Nat := cpaEnd pt false inicio n
+
+/-- Last day of a period of `n` continuous days that starts with an event on `inicio`.
+
+Source: DL 47344/1966 [anexo] art. 279 b) e e) (vigor 1900-01-01). -/
+def fimCorrido (inicio n : Nat) : Nat := ccEnd pt inicio n
+
+/-- A longer administrative period with the same start does not end earlier. -/
+theorem fimPrazo_mono (inicio : Nat) {a b : Nat} (h : a ≤ b) :
+    fimPrazo inicio a ≤ fimPrazo inicio b := by
+  simp only [fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact roll_mono pt.opn (addC_mono_k pt.biz inicio h)
+
+/-- An act done on day `fim` is within an administrative period of `n` days from `inicio`. -/
+def dentroDe (n inicio fim : Nat) : Bool := decide (fim ≤ fimPrazo inicio n)
+
+/-- Every act (day numbers) is within an administrative period of `n` days from `inicio`. -/
 def todasDentroDe (n inicio : Nat) (fins : List Nat) : Bool := fins.all (dentroDe n inicio)
 
-/-- Tacit rule: `decisao = some (d, fav)` is an express decision on day `d` (counted from the start of the
-period) with the given sense; `decorrido` is the number of days that have run. An express decision counts only
-if taken within `prazo` and already taken; otherwise, once the period has passed, the silence applies. -/
-def silencio (prazo : Nat) (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado :=
+/-- Tacit rule: `fim` is the last day of the period and `decisao = some (d, fav)` an express
+decision on day `d` with the given sense. An express decision counts only if taken by `fim` and
+already taken on `hoje`; otherwise, once the period has passed, the silence applies. -/
+def silencio (fim : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
   match decisao with
   | some (d, fav) =>
-    if d ≤ prazo ∧ d ≤ decorrido then .expresso fav
-    else if prazo < decorrido then .tacito else .pendente
-  | none => if prazo < decorrido then .tacito else .pendente
+    if d ≤ fim ∧ d ≤ hoje then .expresso fav
+    else if fim < hoje then .tacito else .pendente
+  | none => if fim < hoje then .tacito else .pendente
 
-theorem silencio_apos_prazo (prazo decorrido : Nat) (h : prazo < decorrido) :
-    silencio prazo none decorrido = .tacito := by
+theorem silencio_apos_prazo (fim hoje : Nat) (h : fim < hoje) :
+    silencio fim none hoje = .tacito := by
   simp [silencio, h]
 
-theorem decisao_tempestiva_prevalece (prazo d decorrido : Nat) (fav : Bool)
-    (h1 : d ≤ prazo) (h2 : d ≤ decorrido) :
-    silencio prazo (some (d, fav)) decorrido = .expresso fav := by
+theorem decisao_tempestiva_prevalece (fim d hoje : Nat) (fav : Bool)
+    (h1 : d ≤ fim) (h2 : d ≤ hoje) :
+    silencio fim (some (d, fav)) hoje = .expresso fav := by
   simp [silencio, h1, h2]
 
 /-- A decision taken after the period does not stop the tacit effect (reading: the statute is silent). -/
-theorem decisao_tardia_nao_desfaz (prazo d decorrido : Nat) (fav : Bool)
-    (h1 : prazo < d) (h2 : prazo < decorrido) :
-    silencio prazo (some (d, fav)) decorrido = .tacito := by
-  have : ¬ (d ≤ prazo) := by omega
+theorem decisao_tardia_nao_desfaz (fim d hoje : Nat) (fav : Bool)
+    (h1 : fim < d) (h2 : fim < hoje) :
+    silencio fim (some (d, fav)) hoje = .tacito := by
+  have : ¬ (d ≤ fim) := by omega
   simp [silencio, this, h2]
 
-theorem nunca_pendente_apos_prazo (prazo : Nat) (decisao : Option (Nat × Bool)) (decorrido : Nat)
-    (h : prazo < decorrido) : silencio prazo decisao decorrido ≠ .pendente := by
+theorem nunca_pendente_apos_prazo (fim : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat)
+    (h : fim < hoje) : silencio fim decisao hoje ≠ .pendente := by
   unfold silencio
   rcases decisao with _ | ⟨d, fav⟩
   · simp [h]
-  · by_cases hd : d ≤ prazo ∧ d ≤ decorrido <;> simp [hd, h]
+  · by_cases hd : d ≤ fim ∧ d ≤ hoje <;> simp [hd, h]
 
-theorem pendente_sem_decisao_no_prazo (prazo decorrido : Nat) (h : decorrido ≤ prazo) :
-    silencio prazo none decorrido = .pendente := by
-  have : ¬ (prazo < decorrido) := by omega
+theorem pendente_sem_decisao_no_prazo (fim hoje : Nat) (h : hoje ≤ fim) :
+    silencio fim none hoje = .pendente := by
+  have : ¬ (fim < hoje) := by omega
   simp [silencio, this]
 
 /-- Prior opinion of a consulted entity: satisfied if it exists (express or tacit) or if the entity is not
@@ -114,18 +142,21 @@ subject to the consultation. -/
 def parecerPrevio (aplica : Bool) (r : Resultado) : Bool := !aplica || decide (r ≠ .pendente)
 
 /-- After the period of the opinion the prior-opinion requirement is always met: silence is an opinion. -/
-theorem parecer_previo_cumprido_apos_prazo (prazo : Nat) (dec : Option (Nat × Bool)) (decorrido : Nat)
-    (aplica : Bool) (h : prazo < decorrido) : parecerPrevio aplica (silencio prazo dec decorrido) = true := by
-  have := nunca_pendente_apos_prazo prazo dec decorrido h
+theorem parecer_previo_cumprido_apos_prazo (fim : Nat) (dec : Option (Nat × Bool)) (hoje : Nat)
+    (aplica : Bool) (h : fim < hoje) :
+    parecerPrevio aplica (silencio fim dec hoje) = true := by
+  have := nunca_pendente_apos_prazo fim dec hoje h
   simp [parecerPrevio, this]
 
 /-- Duty to justify specifically a decision contrary to an opinion. -/
 def fundamentacaoEspecifica (contraria fundamentou : Bool) : Bool := !contraria || fundamentou
 
-/-- A deadline for ANACOM to decide, "salvo circunstâncias excecionais", that applies only while the
-condition on the applicant (`prazoAplica`, e.g. complete request) holds. -/
-def decisaoDentroDoPrazo (limite : Nat) (excecionais prazoAplica : Bool) (dias : Nat) : Bool :=
-  excecionais || !prazoAplica || decide (dias ≤ limite)
+/-- A deadline of `limite` days from `inicio` for ANACOM to decide, "salvo circunstâncias
+excecionais", that applies only while the condition on the applicant (`prazoAplica`, e.g. complete
+request) holds. -/
+def decisaoDentroDoPrazo (limite : Nat) (excecionais prazoAplica : Bool) (inicio decisao : Nat) :
+    Bool :=
+  excecionais || !prazoAplica || dentroDe limite inicio decisao
 
 /-! ## Art. 6 -/
 
@@ -144,11 +175,21 @@ def regulamentoRegular6 (c : Conteudo6) (noSIC : Bool) : Bool :=
   c.elementosDoPedido && (!c.reservaAplicavel || c.reservaDeEspaco) && c.reparacao && c.caucoes
     && c.desobstrucao && c.anuncioPrevio && noSIC
 
-/-- Source: DL 123/2009 [decreto] art. 6 n.º 4 e 5 (vigor 2017-08-01). Procedures of a concessionaire need the grantor's approval within 20 days of receipt; silence is approval. -/
-def aprovacao6 (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado := silencio 20 decisao decorrido
+/-- Procedures of a concessionaire need the grantor's approval within 20 days of receipt; silence
+is approval.
 
-/-- Source: DL 123/2009 [decreto] art. 6 n.º 6 (vigor 2017-08-01). Municipal public-domain rights of way: at most 30 days from the request to the decision; if the câmara does not decide, the right is granted. -/
-def atribuicaoMunicipal6 (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado := silencio 30 decisao decorrido
+Source: DL 123/2009 [decreto] art. 6 n.º 4 e 5 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def aprovacao6 (recepcao : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
+  silencio (fimPrazo recepcao 20) decisao hoje
+
+/-- Municipal public-domain rights of way: at most 30 days from the request to the decision; if
+the câmara does not decide, the right is granted.
+
+Source: DL 123/2009 [decreto] art. 6 n.º 6 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def atribuicaoMunicipal6 (pedido : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
+  silencio (fimPrazo pedido 30) decisao hoje
 
 /-! ## Art. 9 -/
 
@@ -188,7 +229,10 @@ theorem adesao_sem_limite_superior :
 
 /-! ## Art. 11 -/
 
-/-- Source: DL 123/2009 [decreto] art. 11 n.º 1 (vigor 2017-08-01). Technical instructions must be published in the SIIA within five days of their approval. -/
+/-- Technical instructions must be published in the SIIA within five days of their approval.
+
+Source: DL 123/2009 [decreto] art. 11 n.º 1 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def publicacaoInstrucoes11 (aprovacao publicacao : Nat) : Bool := dentroDe 5 aprovacao publicacao
 
 /-- Source: DL 123/2009 [decreto] art. 11 n.º 3 (vigor 2017-08-01). A company is bound only by instructions already published in the SIIA on the day the request or prior communication is filed. -/
@@ -212,7 +256,10 @@ theorem publicacao_tempestiva_pode_nao_vincular (aprov pub pedido : Nat)
 def acessoRegular13 (entidadeDoArt2 condicoesJustas igualdade transparencia naoDiscriminacao remuneracaoOrientadaCustos : Bool) : Bool :=
   !entidadeDoArt2 || (condicoesJustas && igualdade && transparencia && naoDiscriminacao && remuneracaoOrientadaCustos)
 
-/-- Source: DL 123/2009 [decreto] art. 13 n.º 3 (vigor 2017-08-01). Every access request must be assessed and answered within 20 days of effective receipt. -/
+/-- Every access request must be assessed and answered within 20 days of effective receipt.
+
+Source: DL 123/2009 [decreto] art. 13 n.º 3 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def respostaTempestiva13 (recepcao resposta : Nat) : Bool := dentroDe 20 recepcao resposta
 
 /-- Source: DL 123/2009 [decreto] art. 13 n.º 4 (vigor 2017-08-01). Remuneration is due for the use of apt infrastructure of the public or private domain of local authorities. -/
@@ -244,15 +291,24 @@ def audicoesCompletas16 (a : Audicoes16) : Bool :=
     && (!a.entidadePublicaIndicada || a.ouviuEntidadePublicaIndicada)
     && (!a.pedidoPorTerceiro || a.ouviuRequerente)
 
-/-- Source: DL 123/2009 [decreto] art. 16 n.º 4 (vigor 2017-08-01). Consulted entities have 15 days; not giving an opinion within it counts as a favourable opinion. -/
-def parecer16 (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado := silencio 15 decisao decorrido
+/-- Consulted entities have 15 days; not giving an opinion within it counts as a favourable
+opinion.
+
+Source: DL 123/2009 [decreto] art. 16 n.º 4 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def parecer16 (consulta : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
+  silencio (fimPrazo consulta 15) decisao hoje
 
 /-- Source: DL 123/2009 [decreto] art. 16 n.º 5 (vigor 2017-08-01). A decision contrary, in whole or part, to the opinions of public entities must give specific reasons for not following them. -/
 def fundamentacao16 (contrariaAosPareceres fundamentou : Bool) : Bool := fundamentacaoEspecifica contrariaAosPareceres fundamentou
 
-/-- Source: DL 123/2009 [decreto] art. 16 n.º 6 a) (vigor 2017-08-01). Barring exceptional circumstances, ANACOM decides within 120 days of the complete request, provided the applicant supplied all facts. -/
-def prazoDecisao16 (excecionais requerenteFacultouTudo : Bool) (diasDesdePedidoCompleto : Nat) : Bool :=
-  decisaoDentroDoPrazo 120 excecionais requerenteFacultouTudo diasDesdePedidoCompleto
+/-- Barring exceptional circumstances, ANACOM decides within 120 days of the complete request,
+provided the applicant supplied all facts.
+
+Source: DL 123/2009 [decreto] art. 16 n.º 6 a) (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def prazoDecisao16 (excecionais requerenteFacultouTudo : Bool) (pedido decisao : Nat) : Bool :=
+  decisaoDentroDoPrazo 120 excecionais requerenteFacultouTudo pedido decisao
 
 /-- Source: DL 123/2009 [decreto] art. 16 n.º 8 (vigor 2017-08-01). The request must be made within one year of the start of the dispute (the anniversary day is inside). -/
 def pedidoTempestivo16 (inicioLitigio pedido : Date) : Bool := decide (pedido ≤ addYears inicioLitigio 1)
@@ -278,8 +334,13 @@ def regrasAcesso18 (r : Regras18) (noSIC : Bool) : Bool :=
   r.entidadeEPontosDeContacto && r.elementosDoPedido && r.prazosERenovacao && r.condicoesTipoEFormularios
     && r.condicoesRemuneratorias && r.instrucoesTecnicas && r.sancoes && r.outrasExigencias && noSIC
 
-/-- Source: DL 123/2009 [decreto] art. 18 n.º 2 e 3 (vigor 2017-08-01). Access rules of a concessionaire need the grantor's approval within 20 days of receipt; silence is approval. -/
-def aprovacao18 (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado := silencio 20 decisao decorrido
+/-- Access rules of a concessionaire need the grantor's approval within 20 days of receipt;
+silence is approval.
+
+Source: DL 123/2009 [decreto] art. 18 n.º 2 e 3 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def aprovacao18 (recepcao : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
+  silencio (fimPrazo recepcao 20) decisao hoje
 
 /-! ## Art. 19 -/
 
@@ -300,18 +361,29 @@ def competenteMetodologia19 (infraestruturaDeAutarquia : Bool) : Competente19 :=
 /-- Source: DL 123/2009 [decreto] art. 19 n.º 5 (vigor 2017-08-01). The methodology must yield both the return on the investment made and the return for managing and maintaining the infrastructure. -/
 def metodologiaCompleta19 (remuneraInvestimento remuneraGestaoEManutencao : Bool) : Bool := remuneraInvestimento && remuneraGestaoEManutencao
 
-/-- Source: DL 123/2009 [decreto] art. 19 n.º 6 (vigor 2017-08-01). The managing entity gives ANACOM the evidence within 30 days. -/
+/-- The managing entity gives ANACOM the evidence within 30 days.
+
+Source: DL 123/2009 [decreto] art. 19 n.º 6 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def elementosAnacom19 (pedido entrega : Nat) : Bool := dentroDe 30 pedido entrega
 
 /-- Source: DL 123/2009 [decreto] art. 19 n.º 7 (vigor 2017-08-01). The parties may go to ANACOM about specific terms once 30 days have passed since the access request was received. -/
 def podeRecorrerAnacom19 (recepcaoPedidoAcesso hoje : Nat) : Bool := passou 30 recepcaoPedidoAcesso hoje
 
-/-- Source: DL 123/2009 [decreto] art. 19 n.º 7 a) (vigor 2017-08-01). Barring exceptional circumstances ANACOM decides within 60 days of the request, provided the applicant supplied all facts. -/
-def prazoDecisao19 (excecionais requerenteFacultouTudo : Bool) (dias : Nat) : Bool :=
-  decisaoDentroDoPrazo 60 excecionais requerenteFacultouTudo dias
+/-- Barring exceptional circumstances ANACOM decides within 60 days of the request, provided the
+applicant supplied all facts.
 
-/-- Source: DL 123/2009 [decreto] art. 19 n.º 8 (vigor 2017-08-01). The sector regulator has an unextendable 15 days; no opinion counts as a favourable opinion. -/
-def parecerRegulador19 (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado := silencio 15 decisao decorrido
+Source: DL 123/2009 [decreto] art. 19 n.º 7 a) (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def prazoDecisao19 (excecionais requerenteFacultouTudo : Bool) (pedido decisao : Nat) : Bool :=
+  decisaoDentroDoPrazo 60 excecionais requerenteFacultouTudo pedido decisao
+
+/-- The sector regulator has an unextendable 15 days; no opinion counts as a favourable opinion.
+
+Source: DL 123/2009 [decreto] art. 19 n.º 8 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def parecerRegulador19 (consulta : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
+  silencio (fimPrazo consulta 15) decisao hoje
 
 /-- Source: DL 123/2009 [decreto] art. 19 n.º 8 (vigor 2017-08-01). When the entity is regulated, ANACOM must have the sector regulator's opinion (express or tacit) before deciding. -/
 def parecerPrevio19 (entidadeRegulada : Bool) (r : Resultado) : Bool := parecerPrevio entidadeRegulada r
@@ -325,40 +397,69 @@ def fundamentacao19 (contraria fundamentou : Bool) : Bool := fundamentacaoEspeci
 def pedidoCompleto20 (dirigidoAoDetentor especificaElementos especificaZona especificaCalendario : Bool) : Bool :=
   dirigidoAoDetentor && especificaElementos && especificaZona && especificaCalendario
 
-/-- Source: DL 123/2009 [decreto] art. 20 n.º 3 (vigor 2017-08-01). The request is decided within 20 days of effective receipt; with no express decision it is deemed accepted. -/
-def pedidoAcesso20 (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado := silencio 20 decisao decorrido
+/-- The request is decided within 20 days of effective receipt; with no express decision it is
+deemed accepted.
 
-/-- Source: DL 123/2009 [decreto] art. 20 n.º 4 (vigor 2017-08-01). After deferral the installation must be finished within 120 days or the right lapses; `conclusao = none` means not yet finished on day `hoje`. -/
+Source: DL 123/2009 [decreto] art. 20 n.º 3 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def pedidoAcesso20 (recepcao : Nat) (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
+  silencio (fimPrazo recepcao 20) decisao hoje
+
+/-- After deferral the installation must be finished within 120 days or the right lapses;
+`conclusao = none` means not yet finished on day `hoje`.
+
+Source: DL 123/2009 [decreto] art. 20 n.º 4 (vigor 2017-08-01); DL 47344/1966 [anexo] art. 279 b)
+e e) (vigor 1900-01-01). -/
 def caducou20 (deferimento : Nat) (conclusao : Option Nat) (hoje : Nat) : Bool :=
-  match conclusao with
-  | some c => decide (deferimento + 120 < c)
-  | none => decide (deferimento + 120 < hoje)
+  decide (fimCorrido deferimento 120 < hoje)
+    && conclusao.all (fun c => decide (fimCorrido deferimento 120 < c))
 
 /-- Source: DL 123/2009 [decreto] art. 20 n.º 5 (vigor 2017-08-01). The holder issues the declaration certifying the right together with the deferral. -/
 def declaracaoConjunta20 (deferimento declaracao : Nat) : Bool := decide (declaracao = deferimento)
 
-/-- Source: DL 123/2009 [decreto] art. 20 n.º 6 (vigor 2017-08-01). For a tacitly accepted request ANACOM certifies the right within 10 days of the certification request, which must include proof of the access request. -/
+/-- For a tacitly accepted request ANACOM certifies the right within 10 days of the certification
+request, which must include proof of the access request.
+
+Source: DL 123/2009 [decreto] art. 20 n.º 6 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def certificacaoTempestiva20 (pedidoCertificacao certificacao : Nat) (comprovativoDoPedido : Bool) : Bool :=
   comprovativoDoPedido && dentroDe 10 pedidoCertificacao certificacao
 
-/-- An answer within the 20 days of art. 13 n.º 3 (taken as the express decision of art. 20 n.º 3) rules out tacit acceptance. -/
-theorem resposta_tempestiva_exclui_aceitacao_tacita (recepcao resposta : Nat) (b : Bool) (hoje : Nat)
-    (h : respostaTempestiva13 recepcao (recepcao + resposta) = true) (hh : resposta ≤ hoje) :
-    pedidoAcesso20 (some (resposta, b)) hoje ≠ .tacito := by
-  simp [respostaTempestiva13, dentroDe] at h
+/-- An answer within the 20 days of art. 13 n.º 3 (taken as the express decision of art. 20 n.º 3)
+rules out tacit acceptance. -/
+theorem resposta_tempestiva_exclui_aceitacao_tacita (recepcao resposta : Nat) (b : Bool)
+    (hoje : Nat) (h : respostaTempestiva13 recepcao resposta = true) (hh : resposta ≤ hoje) :
+    pedidoAcesso20 recepcao (some (resposta, b)) hoje ≠ .tacito := by
+  simp only [respostaTempestiva13, dentroDe, decide_eq_true_eq] at h
   simp [pedidoAcesso20, silencio, h, hh]
 
-/-- A request accepted tacitly on day 21 cannot yet be taken to ANACOM (art. 19 n.º 7) before day 31. -/
-theorem janela_aceitacao_tacita_ate_litigio :
-    ∀ hoje, 20 < hoje → hoje ≤ 30 →
-      pedidoAcesso20 none hoje = .tacito ∧ podeRecorrerAnacom19 0 hoje = false := by
-  intro hoje h1 h2
-  refine ⟨by simp [pedidoAcesso20, silencio, h1], ?_⟩
-  simp [podeRecorrerAnacom19, passou]; omega
+/-- Request received on 2 March 2026: an answer on 30 March is in time, one on 31 March is not. In
+continuous days the period would have ended on 22 March. -/
+theorem resposta13_dias_uteis :
+    respostaTempestiva13 (toDays ⟨2026, 3, 2⟩) (toDays ⟨2026, 3, 30⟩) = true ∧
+      respostaTempestiva13 (toDays ⟨2026, 3, 2⟩) (toDays ⟨2026, 3, 31⟩) = false := by
+  decide +kernel
 
-/-- The 120 days: finishing on the last day is in time; one day later the right has lapsed. -/
+/-- A request received on 2 March 2026 is accepted tacitly from 31 March, and on 1 April it cannot
+yet be taken to ANACOM (art. 19 n.º 7). -/
+theorem janela_aceitacao_tacita_ate_litigio :
+    pedidoAcesso20 (toDays ⟨2026, 3, 2⟩) none (toDays ⟨2026, 3, 31⟩) = .tacito ∧
+      podeRecorrerAnacom19 (toDays ⟨2026, 3, 2⟩) (toDays ⟨2026, 4, 1⟩) = false := by
+  decide +kernel
+
+/-- That window does not always exist: a request received on 6 March 2026 can be taken to ANACOM
+on 6 April, the last of the 20 working days, when there is no tacit acceptance yet. -/
+theorem litigio_antes_da_aceitacao_tacita :
+    pedidoAcesso20 (toDays ⟨2026, 3, 6⟩) none (toDays ⟨2026, 4, 6⟩) = .pendente ∧
+      podeRecorrerAnacom19 (toDays ⟨2026, 3, 6⟩) (toDays ⟨2026, 4, 6⟩) = true := by
+  decide +kernel
+
+/-- The 120 days: finishing on the last day is in time; one day later the right has lapsed. On the
+last day itself nothing has lapsed yet. -/
 theorem caducidade20_limite (d : Nat) :
-    caducou20 d (some (d + 120)) (d + 500) = false ∧ caducou20 d (some (d + 121)) (d + 500) = true := by
+    let fim := fimCorrido d 120
+    caducou20 d (some fim) (fim + 400) = false ∧ caducou20 d (some (fim + 1)) (fim + 400) = true ∧
+      caducou20 d none fim = false := by
   simp [caducou20]
 
 /-! ## Art. 20-A -/
@@ -375,8 +476,12 @@ def exoneradoDePagarATerceiros20A (pagouAEntidadeQueDeferiu pagouNosTermos : Boo
 def deveRestituir20A (sentencaTransitada titularDiversoDoQueDeferiu : Bool) : Bool :=
   sentencaTransitada && titularDiversoDoQueDeferiu
 
-/-- Source: DL 123/2009 [decreto] art. 20-A n.º 4 (vigor 2017-08-01). The new access agreement is due within 30 days of the judgment becoming final. -/
-def novoAcordoTempestivo20A (transito acordo : Nat) : Bool := dentroDe 30 transito acordo
+/-- The new access agreement is due within 30 days of the judgment becoming final.
+
+Source: DL 123/2009 [decreto] art. 20-A n.º 4 (vigor 2017-08-01); DL 47344/1966 [anexo] art. 279
+b) e e) (vigor 1900-01-01). -/
+def novoAcordoTempestivo20A (transito acordo : Nat) : Bool :=
+  decide (acordo ≤ fimCorrido transito 30)
 
 /-- Source: DL 123/2009 [decreto] art. 20-A n.º 4 (vigor 2017-08-01). Until the new agreement is made all the conditions of the original agreement, remuneration included, keep applying. -/
 def aplicamCondicoesOriginais20A (novoAcordo : Option Nat) (hoje : Nat) : Bool :=
@@ -416,12 +521,22 @@ theorem leituras22_disjuntas (pedido hoje : Nat) (r : Bool) :
     ¬ (entidadePodeRemover22 .aposOPrazo pedido hoje r = true ∧ entidadePodeRemover22 .dentroDoPrazo pedido hoje r = true) := by
   simp [entidadePodeRemover22, passou]; omega
 
-/-- Source: DL 123/2009 [decreto] art. 22 n.º 6 (vigor 2017-08-01). Disputes under this article follow art. 16 n.ºs 6 and 8; barring exceptional circumstances ANACOM decides within 60 days of the complete request. -/
-def prazoDecisao22 (excecionais pedidoCompleto : Bool) (dias : Nat) : Bool := decisaoDentroDoPrazo 60 excecionais pedidoCompleto dias
+/-- Disputes under this article follow art. 16 n.ºs 6 and 8; barring exceptional circumstances
+ANACOM decides within 60 days of the complete request.
 
-/-- Source: DL 123/2009 [decreto] art. 22 n.º 7 (vigor 2017-08-01). For regulated holders the decision must be preceded by the sector regulator's opinion, which has 15 days; silence is a favourable opinion. -/
-def parecerPrevio22 (entidadeRegulada : Bool) (decisao : Option (Nat × Bool)) (decorrido : Nat) : Bool :=
-  parecerPrevio entidadeRegulada (silencio 15 decisao decorrido)
+Source: DL 123/2009 [decreto] art. 22 n.º 6 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def prazoDecisao22 (excecionais pedidoCompleto : Bool) (pedido decisao : Nat) : Bool :=
+  decisaoDentroDoPrazo 60 excecionais pedidoCompleto pedido decisao
+
+/-- For regulated holders the decision must be preceded by the sector regulator's opinion, which
+has 15 days; silence is a favourable opinion.
+
+Source: DL 123/2009 [decreto] art. 22 n.º 7 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def parecerPrevio22 (entidadeRegulada : Bool) (consulta : Nat) (decisao : Option (Nat × Bool))
+    (hoje : Nat) : Bool :=
+  parecerPrevio entidadeRegulada (silencio (fimPrazo consulta 15) decisao hoje)
 
 /-- Source: DL 123/2009 [decreto] art. 22 n.º 8 (vigor 2017-08-01). A decision contrary to the regulator's opinion must give specific reasons. -/
 def fundamentacao22 (contraria fundamentou : Bool) : Bool := fundamentacaoEspecifica contraria fundamentou
@@ -433,7 +548,11 @@ inductive Razao23
   | ambiente | saudePublica | segurancaPublica | patrimonioCultural | ordenamentoDoTerritorio | paisagem
   deriving DecidableEq, Repr
 
-/-- Source: DL 123/2009 [decreto] art. 23 n.º 2 (vigor 2017-08-01). Sharing agreements between companies must be communicated to ICP-ANACOM within 10 days of being made. -/
+/-- Sharing agreements between companies must be communicated to ICP-ANACOM within 10 days of
+being made.
+
+Source: DL 123/2009 [decreto] art. 23 n.º 2 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def comunicacaoAcordo23 (celebracao comunicacao : Nat) : Bool := dentroDe 10 celebracao comunicacao
 
 /-- Source: DL 123/2009 [decreto] art. 23 n.º 3 (vigor 2017-08-01). ICP-ANACOM may order sharing only if occupation prevents hosting more equipment, a listed reason leaves no viable alternative to new infrastructure, sharing is technically viable, and existing resources are not harmed. -/
@@ -457,10 +576,17 @@ def cadastroCompleto24 (c : Cadastro24) (atualizado : Bool) : Bool :=
   atualizado && c.descritivoGeorreferenciado && c.localizacao && c.georreferenciacao && c.tracado
     && c.afetacaoPrincipal && c.caracteristicasTecnicas && c.dimensaoTipoEUtilizacao
 
-/-- Source: DL 123/2009 [decreto] art. 24 n.º 4 a) (vigor 2017-08-01). Information requests from interested companies are answered within 10 days. -/
+/-- Information requests from interested companies are answered within 10 days.
+
+Source: DL 123/2009 [decreto] art. 24 n.º 4 a) (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def respostaPedidoInformacao24 (pedido resposta : Nat) : Bool := dentroDe 10 pedido resposta
 
-/-- Source: DL 123/2009 [decreto] art. 24 n.º 4 b) (vigor 2017-08-01). Clarifying information on location and available capacity is supplied within 10 days of the request. -/
+/-- Clarifying information on location and available capacity is supplied within 10 days of the
+request.
+
+Source: DL 123/2009 [decreto] art. 24 n.º 4 b) (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def informacaoCapacidade24 (pedido fornecimento : Nat) : Bool := dentroDe 10 pedido fornecimento
 
 /-- Source: DL 123/2009 [decreto] art. 24 n.º 5 (vigor 2017-08-01). In doubt about aptness, ICP-ANACOM decides on inclusion in the cadastre on the entities' request, weighing their grounds and the infrastructure's usefulness. -/
@@ -469,12 +595,22 @@ def anacomDecideInclusao24 (duvidaSobreAptidao pedidoDaEntidade : Bool) : Bool :
 /-- Source: DL 123/2009 [decreto] art. 24 n.º 6 (vigor 2017-08-01). Non-inclusion in the cadastre does not prejudice the right of access to an apt infrastructure. -/
 def direitoDeAcesso24 (infraestruturaApta _incluidaNoCadastro : Bool) : Bool := infraestruturaApta
 
-/-- Source: DL 123/2009 [decreto] art. 24 n.º 6 a) e b) (vigor 2017-08-01). Even if not in the cadastre, information requests are answered, and field surveys authorised, within 10 days (surveys on proportionate, non-discriminatory, transparent terms, for reasonable requests that name the network elements). -/
+/-- Even if not in the cadastre, information requests are answered, and field surveys authorised,
+within 10 days (surveys on proportionate, non-discriminatory, transparent terms, for reasonable
+requests that name the network elements).
+
+Source: DL 123/2009 [decreto] art. 24 n.º 6 a) e b) (vigor 2017-08-01); DL 123/2009 [decreto] art.
+107 (vigor 2017-08-01). -/
 def levantamentoNoTerreno24 (pedidoRazoavel especificaElementos : Bool) (pedido autorizacao : Nat) : Bool :=
   pedidoRazoavel && especificaElementos && dentroDe 10 pedido autorizacao
 
-/-- Source: DL 123/2009 [decreto] art. 24 n.º 7 (vigor 2017-08-01). Disputes follow art. 16 n.ºs 6 and 8; barring exceptional circumstances ANACOM decides within 60 days of the complete request. -/
-def prazoDecisao24 (excecionais pedidoCompleto : Bool) (dias : Nat) : Bool := decisaoDentroDoPrazo 60 excecionais pedidoCompleto dias
+/-- Disputes follow art. 16 n.ºs 6 and 8; barring exceptional circumstances ANACOM decides within
+60 days of the complete request.
+
+Source: DL 123/2009 [decreto] art. 24 n.º 7 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def prazoDecisao24 (excecionais pedidoCompleto : Bool) (pedido decisao : Nat) : Bool :=
+  decisaoDentroDoPrazo 60 excecionais pedidoCompleto pedido decisao
 
 /-- Source: DL 123/2009 [decreto] art. 24 n.º 3 (vigor 2017-08-01). The entities must post the n.º 2 information in the SIIA, in the format ANACOM sets and within the periods of art. 25 n.ºs 3 to 5. -/
 def cadastroNoSIIA24 (publicado : Bool) (c : Cadastro24) : Bool := publicado && cadastroCompleto24 c true
@@ -485,16 +621,28 @@ def cadastroNoSIIA24 (publicado : Bool) (c : Cadastro24) : Bool := publicado && 
 def dispensaConcedida24A (infraestruturaCritica acessoDeveSerRestringido decisaoDeAnacom : Bool) : Bool :=
   (infraestruturaCritica || acessoDeveSerRestringido) && decisaoDeAnacom
 
-/-- Source: DL 123/2009 [decreto] art. 24-A n.º 2 (vigor 2017-08-01). The holder communicates to ANACOM, within 15 days of taking possession or management, the exact location, grounds and competent entities for the exclusion it seeks. -/
+/-- The holder communicates to ANACOM, within 15 days of taking possession or management, the
+exact location, grounds and competent entities for the exclusion it seeks.
+
+Source: DL 123/2009 [decreto] art. 24-A n.º 2 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def comunicacaoExclusao24A (posse comunicacao : Nat) (indicaLocalizacaoFundamentosEEntidades : Bool) : Bool :=
   indicaLocalizacaoFundamentosEEntidades && dentroDe 15 posse comunicacao
 
 /-! ## Art. 25 -/
 
-/-- Source: DL 123/2009 [decreto] art. 25 n.º 4 (vigor 2017-08-01). Entities granting rights of way post the art. 25 n.º 1 a) information within 20 days of being given the power. -/
+/-- Entities granting rights of way post the art. 25 n.º 1 a) information within 20 days of being
+given the power.
+
+Source: DL 123/2009 [decreto] art. 25 n.º 4 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def inclusaoProcedimentosDireitosDePassagem25 (poderes inclusao : Nat) : Bool := dentroDe 20 poderes inclusao
 
-/-- Source: DL 123/2009 [decreto] art. 25 n.º 5 (vigor 2017-08-01). Holders or managers of apt infrastructure post the cadastre and access information within 30 days of taking possession or management. -/
+/-- Holders or managers of apt infrastructure post the cadastre and access information within 30
+days of taking possession or management.
+
+Source: DL 123/2009 [decreto] art. 25 n.º 5 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def inclusaoCadastroEAcesso25 (posse inclusao : Nat) : Bool := dentroDe 30 posse inclusao
 
 /-- Source: DL 123/2009 [decreto] art. 25 n.º 6 (vigor 2017-08-01). Changes must be in the SIIA by the fifth working day after approval or occurrence; `c` says which days are working days. -/
@@ -505,17 +653,22 @@ def alteracaoDisponibilizada25 (c : Nat → Bool) (aprovacao disponibilizacao : 
 def informacaoSIIA25 (qualidade fiabilidade tempestividade atualizada prestouEsclarecimentos : Bool) : Bool :=
   qualidade && fiabilidade && tempestividade && atualizada && prestouEsclarecimentos
 
-/-- Art. 24-A n.º 2 (15 days) falls before art. 25 n.º 5 (30 days), both counted from taking possession or management. -/
-theorem exclusao_comunicada_antes_do_prazo_de_publicacao (posse : Nat) :
-    ∀ x, comunicacaoExclusao24A posse x true = true → ∀ y, inclusaoCadastroEAcesso25 posse y = false → x < y := by
-  intro x hx y hy
-  simp [comunicacaoExclusao24A, dentroDe] at hx
-  simp [inclusaoCadastroEAcesso25, dentroDe] at hy
+/-- Art. 24-A n.º 2 (15 days) falls before art. 25 n.º 5 (30 days), both counted from taking
+possession or management. -/
+theorem exclusao_comunicada_antes_do_prazo_de_publicacao (posse x y : Nat)
+    (hx : comunicacaoExclusao24A posse x true = true)
+    (hy : inclusaoCadastroEAcesso25 posse y = false) : x < y := by
+  have h := fimPrazo_mono posse (show 15 ≤ 30 by decide)
+  simp only [comunicacaoExclusao24A, dentroDe, Bool.true_and, decide_eq_true_eq] at hx
+  simp only [inclusaoCadastroEAcesso25, dentroDe, decide_eq_false_iff_not] at hy
   omega
 
-/-- Art. 11 n.º 1 read as five calendar days never ends after the fifth working day of art. 25 n.º 6. -/
-theorem cinco_dias_11_nao_excedem_25n6 (c : Nat → Bool) (aprov : Nat) :
-    aprov + 5 ≤ Law.Prazos.addC c aprov 5 := Law.Prazos.addC_ge c aprov 5
+/-- The fifth working day of art. 25 n.º 6 never falls after the end of the five days of art. 11
+n.º 1. -/
+theorem quinto_dia_util_25n6_nao_excede_11 (aprov : Nat) :
+    addC pt.biz aprov 5 ≤ fimPrazo aprov 5 := by
+  simp only [fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact roll_ge pt.opn _
 
 /-! ## Art. 32 -/
 
@@ -525,12 +678,14 @@ inductive Leitura32
   | n4Acresce
   deriving DecidableEq, Repr
 
-/-- Source: DL 123/2009 [decreto] art. 32 n.º 3 a) (vigor 2017-08-01). Opposition is allowed if, after the communication, the owners installed within 60 days a collective infrastructure giving the same services and technology. -/
-def instalouColetiva32a (comunicacao : Nat) (instalacao : Option Nat) (mesmosServicosETecnologia : Bool) : Bool :=
-  mesmosServicosETecnologia &&
-    match instalacao with
-    | some i => dentroDe 60 comunicacao i
-    | none => false
+/-- Opposition is allowed if, after the communication, the owners installed within 60 days a
+collective infrastructure giving the same services and technology.
+
+Source: DL 123/2009 [decreto] art. 32 n.º 3 a) (vigor 2017-08-01); DL 47344/1966 [anexo] art. 279
+b) e e) (vigor 1900-01-01). -/
+def instalouColetiva32a (comunicacao : Nat) (instalacao : Option Nat)
+    (mesmosServicosETecnologia : Bool) : Bool :=
+  mesmosServicosETecnologia && instalacao.any (fun i => decide (i ≤ fimCorrido comunicacao 60))
 
 /-- Source: DL 123/2009 [decreto] art. 32 n.º 4 (vigor 2017-08-01). Where the owners decided not to install, or the collective infrastructure is not available after the 60 days, and they do not bear the cost of the change, they may oppose only by a resolution of owners representing at least two thirds of the capital invested. -/
 def n4Aplica32 (decidiramNaoInstalar prazoDecorridoSemDisponibilidade encargoSobreOsProprietarios : Bool) : Bool :=
@@ -585,9 +740,13 @@ def podeIniciarServicos33 (gestoraTambemPrestaServicos condicoesPublicadas : Boo
 /-- Source: DL 123/2009 [decreto] art. 33 n.º 5 (vigor 2017-08-01). If no agreement on public ITUR access is reached within 30 days of receiving the request, either party may ask ANACOM for a binding decision. -/
 def podeSolicitarAnacom33 (houveAcordo : Bool) (recepcao hoje : Nat) : Bool := !houveAcordo && passou 30 recepcao hoje
 
-/-- Source: DL 123/2009 [decreto] art. 33 n.º 7 (vigor 2017-08-01). Barring exceptional circumstances ANACOM decides within 60 days of the request, provided the applicant supplied all facts. -/
-def prazoDecisao33 (excecionais requerenteFacultouTudo : Bool) (dias : Nat) : Bool :=
-  decisaoDentroDoPrazo 60 excecionais requerenteFacultouTudo dias
+/-- Barring exceptional circumstances ANACOM decides within 60 days of the request, provided the
+applicant supplied all facts.
+
+Source: DL 123/2009 [decreto] art. 33 n.º 7 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def prazoDecisao33 (excecionais requerenteFacultouTudo : Bool) (pedido decisao : Nat) : Bool :=
+  decisaoDentroDoPrazo 60 excecionais requerenteFacultouTudo pedido decisao
 
 /-- Art. 33 n.º 2 protects only private ITUR: for public ITUR payment may be asked. -/
 theorem n2_so_protege_privadas : condicionamentoPermitido33 false true = true ∧ condicionamentoPermitido33 true true = false := by
@@ -611,7 +770,12 @@ structure Projetista38 where
   confirmouNoLivroDeObra : Bool
   horasDeFormacao : Nat
 
-/-- Source: DL 123/2009 [decreto] art. 38 (vigor 2017-08-01). The designer follows the art. 39 rules, issues the responsibility statement, submits it to ANACOM and the promoter within 10 days of signing the project, follows the works and confirms in the site book, and trains 50 hours per five years. -/
+/-- The designer follows the art. 39 rules, issues the responsibility statement, submits it to
+ANACOM and the promoter within 10 days of signing the project, follows the works and confirms in
+the site book, and trains 50 hours per five years.
+
+Source: DL 123/2009 [decreto] art. 38 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107 (vigor
+2017-08-01). -/
 def cumpre38 (p : Projetista38) : Bool :=
   p.projetoConformeAoArt39 && p.termoEmitido && todasDentroDe 10 p.assinaturaDoProjeto p.submissoesDoTermo
     && p.acompanhouAObra && p.confirmouNoLivroDeObra && formacaoContinua p.horasDeFormacao
@@ -630,13 +794,18 @@ def exigeTitulo42 (c : Instalador41) : Bool :=
   | .tecnicoDeAreasAfins => true
   | .cidadaoUEEEE => false
 
-/-- Source: DL 123/2009 [decreto] art. 42 n.º 2 e 3 (vigor 2013-09-08). A recognition of foreign qualifications (n.º 2) issues the title with its own decision; otherwise ICP-ANACOM has 20 days from the request and silence is deferral. -/
-def decisaoTitulo42 (reconhecimentoDeQualificacoesEstrangeiras : Bool) (decisao : Option (Nat × Bool)) (decorrido : Nat) : Resultado :=
+/-- A recognition of foreign qualifications (n.º 2) issues the title with its own decision;
+otherwise ICP-ANACOM has 20 days from the request and silence is deferral.
+
+Source: DL 123/2009 [decreto] art. 42 n.º 2 e 3 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
+def decisaoTitulo42 (reconhecimentoDeQualificacoesEstrangeiras : Bool) (pedido : Nat)
+    (decisao : Option (Nat × Bool)) (hoje : Nat) : Resultado :=
   if reconhecimentoDeQualificacoesEstrangeiras then
     match decisao with
-    | some (_, fav) => .expresso fav
+    | some (d, fav) => if d ≤ hoje then .expresso fav else .pendente
     | none => .pendente
-  else silencio 20 decisao decorrido
+  else silencio (fimPrazo pedido 20) decisao hoje
 
 /-- Source: DL 123/2009 [decreto] art. 42 n.º 3 (vigor 2013-09-08). In tacit deferral the proofs of submission of the request and of paying the fee serve as the title. -/
 def tituloValido42 (r : Resultado) (comprovativoDoPedido taxaPaga : Bool) : Bool :=
@@ -661,7 +830,12 @@ structure Instalador43 where
   submissoesDoTermo : List Nat
   horasDeFormacao : Nat
 
-/-- Source: DL 123/2009 [decreto] art. 43 n.º 1 (vigor 2017-08-01). The installer keeps the title information current (where it applies), uses conforming equipment, installs per the project, issues the execution statement and submits it to all recipients within 10 days of finishing, and trains 50 hours per five years. -/
+/-- The installer keeps the title information current (where it applies), uses conforming
+equipment, installs per the project, issues the execution statement and submits it to all
+recipients within 10 days of finishing, and trains 50 hours per five years.
+
+Source: DL 123/2009 [decreto] art. 43 n.º 1 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def cumpre43 (i : Instalador43) (temTituloAnacom : Bool) : Bool :=
   (!temTituloAnacom || i.informacaoDoTituloAtualizada) && i.materiaisConformes && i.instalouConformeAoProjeto
     && i.termoDeExecucaoEmitido && todasDentroDe 10 i.conclusaoDaInstalacao i.submissoesDoTermo
@@ -677,13 +851,17 @@ def ligacaoPermitida43 (termoEmitido submetidoAAnacom : Bool) : Bool := termoEmi
 def alteracaoRegular50 (projetoSimplificado projetistaHabilitado instaladorHabilitado conformeAoManual : Bool) : Bool :=
   projetoSimplificado && projetistaHabilitado && instaladorHabilitado && conformeAoManual
 
-/-- Source: DL 123/2009 [decreto] art. 50 n.º 2 (vigor 2017-08-01). Designer and installer deliver their responsibility statements to the owner or administration, the requesting owners or users, and ICP-ANACOM within 10 days of completion. -/
+/-- Designer and installer deliver their responsibility statements to the owner or administration,
+the requesting owners or users, and ICP-ANACOM within 10 days of completion.
+
+Source: DL 123/2009 [decreto] art. 50 n.º 2 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def termosEntregues50 (conclusao : Nat) (entregasDoProjetista entregasDoInstalador : List Nat) : Bool :=
   todasDentroDe 10 conclusao entregasDoProjetista && todasDentroDe 10 conclusao entregasDoInstalador
 
 /-- Delivery to every recipient is within the period iff the latest delivery is. -/
 theorem todasDentroDe_iff (n i : Nat) (l : List Nat) :
-    todasDentroDe n i l = true ↔ ∀ x ∈ l, x ≤ i + n := by
+    todasDentroDe n i l = true ↔ ∀ x ∈ l, x ≤ fimPrazo i n := by
   simp [todasDentroDe, dentroDe, List.all_eq_true]
 
 /-! ## Arts. 45 and 49 -/
@@ -691,7 +869,11 @@ theorem todasDentroDe_iff (n i : Nat) (l : List Nat) :
 /-- Source: DL 123/2009 [decreto] art. 45 n.º 1 (vigor 2013-09-08). ICP-ANACOM certifies private ITUR training bodies, following the general certification rules with the listed adaptations. -/
 def certificadoraCompetente45 (entidade : Bool) : Bool := entidade
 
-/-- Source: DL 123/2009 [decreto] art. 45 n.º 2 (vigor 2013-09-08). The certification, express or tacit, is reported electronically to the ministry's central service within 10 days. -/
+/-- The certification, express or tacit, is reported electronically to the ministry's central
+service within 10 days.
+
+Source: DL 123/2009 [decreto] art. 45 n.º 2 (vigor 2013-09-08); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01). -/
 def comunicacaoCertificacao45 (certificacao comunicacao : Nat) (porMeioEletronico : Bool) : Bool :=
   porMeioEletronico && dentroDe 10 certificacao comunicacao
 
@@ -710,7 +892,12 @@ structure Formadora49 where
   inicioDaAcao : Nat
   indicaLocalDataHora : Bool
 
-/-- Source: DL 123/2009 [decreto] art. 49 (vigor 2017-08-01). The body gives courses, uses equipment meeting ANACOM's requirements, uses qualified trainers, calibrates equipment under a documented plan, reports trainees' results within 15 days of the end of each course, and tells ANACOM beforehand of each action with place, date and time. -/
+/-- The body gives courses, uses equipment meeting ANACOM's requirements, uses qualified trainers,
+calibrates equipment under a documented plan, reports trainees' results within 15 days of the end
+of each course, and tells ANACOM beforehand of each action with place, date and time.
+
+Source: DL 123/2009 [decreto] art. 49 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107 (vigor
+2017-08-01). -/
 def cumpre49 (f : Formadora49) : Bool :=
   f.ministraCursos && f.equipamentosConformes && f.formadoresHabilitados && f.planoDeCalibracao
     && dentroDe 15 f.fimDoCurso f.informacaoDeFormandos
