@@ -26,24 +26,37 @@ import Law.Prazos.Counting
   `5 ≤ e - d ≤ 10`, bounds inclusive. Times of day are minutes after midnight (7h30 = 450, 8h = 480, 19h = 1140).
 * What is counted back from the election («até ao n.º dia anterior») does not move, so that at least
   those days are left.
-* Periods are counted by art. 229: «Os prazos previstos na presente lei são contínuos» (n.º 1), and
-  where public services take part the end «considera-se referido ao termo do horário normal dos
-  competentes serviços» (n.º 2). They run on Saturdays, Sundays and holidays. The day of the event
-  is out (read from art. 279 b) of the Código Civil, since the act does not say so).
-* A period of 24, 48 or 72 hours ends on the first, second or third day after the event, when the
-  service closes. This is a reading, based on n.º 2, which refers the end of a period to the
-  closing. The alternative is to count hour by hour. The Tribunal Constitucional did so for the 48
-  hours of art. 31 n.º 2, and moved an end on a Saturday to the opening of the court on Monday
-  (Acórdão 444/2005, https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html). An act can
-  be in time here and late there: with 48 hours from Monday at 10:00, an act on Wednesday at 16:00
-  comes after 54 hours.
-* The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
-  open. This is a reading: art. 229 is silent, and art. 231 applies to acts in court the Código de
-  Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The suspension of
-  art. 138 n.º 1 in the court holidays yields to art. 229 n.º 1. The alternative is that nothing
+* Periods in days are counted by art. 229: «Os prazos previstos na presente lei são contínuos»
+  (n.º 1), and where public services take part the end «considera-se referido ao termo do horário
+  normal dos competentes serviços» (n.º 2). They run on Saturdays, Sundays and holidays. The day of
+  the event is out (read from art. 279 b) of the Código Civil, since the act does not say so).
+* A period of 24, 48 or 72 hours for an act in court (`termoHoras`) is counted hour by hour, from
+  the minute of the event. If the court is closed when it ends, the end moves to the opening of the
+  next day on which it is open (art. 231 and CPC art. 138 n.º 2). This is a reading, the settled
+  case law of the Tribunal Constitucional, which decides these appeals:
+  - Acórdão 444/2005 (https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html), on the 48
+    hours of art. 31 n.º 2. It says that the court had held so several times, and cites, among
+    others, 689/97, 693/97, 1/98, 6/98 and 439/2005;
+  - Acórdãos 486/2017, 491/2017 and 524/2017, on the 48 hours of art. 29 n.º 1. The first two
+    do not apply art. 229 n.º 2 to these periods, and move an end after the closing hour too.
+* The rulings are on what the parties lodge. The periods in hours of this module for a decision are
+  read in the same way.
+* The alternatives for those periods:
+  - they end when the court closes on the first, second or third day after the event, by art. 229
+    n.º 2 and art. 279 d) of the Código Civil, for which 24 or 48 hours are one or two days
+    (`atoNoPrazo`). With 48 hours from Monday at 10:00, an act on Wednesday at 16:00, 54 hours
+    later, is late here and in time there;
+  - the hour of the event is left out (art. 279 b) of the Código Civil), which gives up to one hour
+    more. Acórdão 439/2005 admits it; 524/2017 counts from the minute of the notification.
+* The end of a period in days for an act in court (`termoPrazo`) moves to the next day on which the
+  court is open. This is a reading: art. 229 is silent, and art. 231 applies to acts in court the
+  Código de Processo Civil except art. 139 n.os 4 and 5, and so also art. 138 n.º 2. The suspension
+  of art. 138 n.º 1 in the court holidays yields to art. 229 n.º 1. The alternative is that nothing
   moves, which is `termoPrazo` with a court open every day.
-* Not in court, and so not moved: the 48 hours for the new meeting of the counting assembly
-  (art. 148 n.º 2, counted hour by hour), the 30 days of the CNE (art. 154), the three days of
+* The 48 hours for the new meeting of the counting assembly (art. 148 n.º 2) are not for an act in
+  court, so art. 231 does not reach them. They are counted hour by hour and do not move: the
+  assembly has no normal hours to which art. 229 n.º 2 could refer the end.
+* Not in court either, and so not moved: the 30 days of the CNE (art. 154), the three days of
   display (art. 94 n.º 1) and the acts set for a day by number (arts. 95 n.º 2, 111, 147, 150).
 * The periods are those of the general elections. In by-elections art. 228 shortens by 25 % «os
   prazos em dias», and so not those of 24, 48 or 72 hours (batch 036).
@@ -74,27 +87,50 @@ open Law.Prazos (roll roll_mono)
 
 /-! ## Counting of periods (arts. 229 and 231) -/
 
-/-- The court competent for the act: `aberto` says on which days it is open to
-the public, `fecho` is the minute at which it normally closes. -/
+/-- The court competent for the act: `aberto` says on which days it is open to the public,
+`abertura` and `fecho` are the minutes at which it normally opens and closes. -/
 structure Tribunal where
   aberto : Nat → Bool
+  abertura : Nat
   fecho : Nat
 
 /-- The moment of an act: its day and the minute of that day. -/
 structure Momento where
   dia : Nat
   minuto : Nat
+  deriving DecidableEq
+
+/-- Minutes since 00:00 of day 0. -/
+def Momento.instante (m : Momento) : Nat := m.dia * 1440 + m.minuto
 
 /-- Source: LO 1/2001 [anexo] art. 229 n.º 1, art. 231; Lei 41/2013 [anexo] art. 138 n.º 2 (vigor
 1900-01-01). Last day of a period of `dias` consecutive days for an act in court, moved to the next
 day on which the court is open if it is closed on the last one. -/
 def termoPrazo (T : Tribunal) (evento dias : Nat) : Nat := roll T.aberto (evento + dias)
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court is in
-time from the day of the event on, before the last day or, on it, until the court closes. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court with
+a period in days is in time from the day of the event on, before the last day or, on it, until the
+court closes. -/
 def atoNoPrazo (T : Tribunal) (evento dias : Nat) (ato : Momento) : Bool :=
   decide (evento ≤ ato.dia) && (decide (ato.dia < termoPrazo T evento dias) ||
     (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho)))
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231;
+Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). End of a period of `horas` hours for an act
+in court, counted hour by hour. If the court is then closed, it is the opening of the next day on
+which it is open. -/
+def termoHoras (T : Tribunal) (evento : Momento) (horas : Nat) : Momento :=
+  let fim := evento.instante + 60 * horas
+  let dia := fim / 1440
+  let minuto := fim % 1440
+  let util := roll T.aberto (if T.fecho < minuto then dia + 1 else dia)
+  if util = dia then ⟨dia, max minuto T.abertura⟩ else ⟨util, T.abertura⟩
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231 (vigor 1900-01-01). An act
+in court with a period in hours is in time from the event until `termoHoras`. -/
+def atoNasHoras (T : Tribunal) (evento : Momento) (horas : Nat) (ato : Momento) : Bool :=
+  decide (evento.instante ≤ ato.instante) &&
+    decide (ato.instante ≤ (termoHoras T evento horas).instante)
 
 /-- `d` is at least `n` days before election day `e` (the n-th day before is still in time). -/
 def atLeastBefore (d e n : Nat) : Prop := d + n ≤ e
@@ -129,26 +165,28 @@ for at least three days. -/
 def proofsDisplayOk (startDay durationDays electionDay : Nat) : Prop :=
   atLeastBefore startDay electionDay 33 ∧ 3 ≤ durationDays
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. A
-complaint is in time if lodged within 24 hours, counted from the start of the display
-(`exposicao`). -/
-def proofComplaintInTime (T : Tribunal) (exposicao : Nat) (reclamacao : Momento) : Prop :=
-  atoNoPrazo T exposicao 1 reclamacao = true
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. A complaint is in time if lodged within 24 hours, counted from the start
+of the display (`exposicao`). -/
+def proofComplaintInTime (T : Tribunal) (exposicao reclamacao : Momento) : Prop :=
+  atoNasHoras T exposicao 24 reclamacao = true
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. The
-judge decides within the same period of 24 hours, counted from the complaint. -/
-def proofComplaintDecisionInTime (T : Tribunal) (reclamacao : Nat) (decisao : Momento) : Prop :=
-  atoNoPrazo T reclamacao 1 decisao = true
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 1 (vigor 2017-05-03); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. The judge decides within the same period of 24 hours, counted from the
+complaint. -/
+def proofComplaintDecisionInTime (T : Tribunal) (reclamacao decisao : Momento) : Prop :=
+  atoNasHoras T reclamacao 24 decisao = true
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. Appeal
-to the Tribunal Constitucional within 24 hours of the decision. -/
-def proofAppealInTime (T : Tribunal) (decisao : Nat) (recurso : Momento) : Prop :=
-  atoNoPrazo T decisao 1 recurso = true
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. Appeal to the Tribunal Constitucional within 24 hours of the decision.
+-/
+def proofAppealInTime (T : Tribunal) (decisao recurso : Momento) : Prop :=
+  atoNasHoras T decisao 24 recurso = true
 
-/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03), art. 229 n.ºs 1, 2, art. 231. The
-Tribunal Constitucional decides within 24 hours of the appeal. -/
-def proofAppealDecisionInTime (T : Tribunal) (recurso : Nat) (acordao : Momento) : Prop :=
-  atoNoPrazo T recurso 1 acordao = true
+/-- Source: LO 1/2001 [anexo] art. 94 n.º 2 (vigor 2017-05-03); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. The Tribunal Constitucional decides within 24 hours of the appeal. -/
+def proofAppealDecisionInTime (T : Tribunal) (recurso acordao : Momento) : Prop :=
+  atoNasHoras T recurso 24 acordao = true
 
 /-- Source: LO 1/2001 [anexo] art. 94 n.º 3 (vigor 2017-05-03). Printing may start at once when the complaint stage and, if there was a
 complaint, the appeal stage are over (period elapsed without filing, or filed and decided), whatever the admission state of the lists. -/
@@ -415,8 +453,11 @@ def newMeetingInTime (hoursAfterFirst : Nat) : Prop := hoursAfterFirst ≤ 48
 
 /-! ## Art. 150 -/
 
-/-- Source: LO 1/2001 [anexo] art. 150 (vigor 1900-01-01). Results are proclaimed by the 4th day after the vote. -/
-def proclamationInTime (proclamationDay voteDay : Nat) : Prop := proclamationDay ≤ voteDay + 4
+/-- Source: LO 1/2001 [anexo] art. 150 (vigor 1900-01-01). Results are proclaimed by the 4th day
+after the vote, and not on the day of the vote or before: the counting assembly first meets on a
+later day (art. 147). -/
+def proclamationInTime (proclamationDay voteDay : Nat) : Prop :=
+  voteDay < proclamationDay ∧ proclamationDay ≤ voteDay + 4
 
 /-- Counting starts on day +2 and proclamation is due by day +4: at most two days remain after the start. -/
 theorem proclamation_window (e : Nat) : (countingStart e).1 + 2 = e + 4 := by simp [countingStart]
@@ -425,8 +466,9 @@ theorem proclamation_window (e : Nat) : (countingStart e).1 + 2 = e + 4 := by si
 
 /-- Source: LO 1/2001 [anexo] art. 154, art. 229 n.º 1 (vigor 1900-01-01). The CNE publishes the
 official national map within 30 consecutive days of receiving the records of all counting
-assemblies. -/
-def nationalMapInTime (publicationDay lastRecordsReceivedDay : Nat) : Prop := publicationDay ≤ lastRecordsReceivedDay + 30
+assemblies, and not before it has them all. -/
+def nationalMapInTime (publicationDay lastRecordsReceivedDay : Nat) : Prop :=
+  lastRecordsReceivedDay ≤ publicationDay ∧ publicationDay ≤ lastRecordsReceivedDay + 30
 
 /-! ## Art. 159 -/
 

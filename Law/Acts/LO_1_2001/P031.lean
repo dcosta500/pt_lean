@@ -15,26 +15,36 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
 ## Modelling choices and readings
 * Days are day numbers (`Day := Nat`, e.g. `Law.Date.toDays`) and times of day are minutes since
   00:00.
-* Periods are counted by art. 229: «Os prazos previstos na presente lei são contínuos» (n.º 1), and
-  where public services take part the end «considera-se referido ao termo do horário normal dos
-  competentes serviços» (n.º 2; 18:00 for the filing of lists, n.º 3). They run on Saturdays,
-  Sundays and holidays. The day of the event is out: the act does not say so, and it is read from
-  art. 279 b) of the Código Civil.
-* A period of 24, 48 or 72 hours ends on the first, second or third day after the event, when the
-  service closes. This is a reading, based on n.º 2, which refers the end of a period to the
-  closing. The alternative is to count hour by hour. The Tribunal Constitucional did so for the 48
-  hours of art. 31 n.º 2, and moved an end on a Saturday to the opening of the court on Monday
-  (Acórdão 444/2005, https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html). An act can
-  be in time here and late there: with 48 hours from Monday at 10:00, an act on Wednesday at 16:00
-  comes after 54 hours.
-  Both count to the same day (`horas_em_dias`).
-* The end of a period for an act in court (`termoPrazo`) moves to the next day on which the court is
-  open. This is a reading. Art. 229 is silent; art. 231 applies the Código de Processo Civil to acts
-  in court, except art. 139 n.os 4 and 5, and so not except art. 138 n.º 2, which moves the end. Its
-  suspension in the court holidays (n.º 1) yields to art. 229 n.º 1. The alternative is that
-  art. 229 is complete and nothing moves: it is `termoPrazo` with a court open every day
-  (`tribunal_sempre_aberto`), and is also the result if the courts do open on those days for the
-  elections.
+* Periods in days are counted by art. 229: «Os prazos previstos na presente lei são contínuos»
+  (n.º 1), and where public services take part the end «considera-se referido ao termo do horário
+  normal dos competentes serviços» (n.º 2; 18:00 for the filing of lists, n.º 3). They run on
+  Saturdays, Sundays and holidays. The day of the event is out: the act does not say so, and it is
+  read from art. 279 b) of the Código Civil.
+* A period of 24, 48 or 72 hours for an act in court (`termoHoras`) is counted hour by hour, from
+  the minute of the event. If the court is closed when it ends, the end moves to the opening of the
+  next day on which it is open (art. 231 and CPC art. 138 n.º 2). This is a reading, the settled
+  case law of the Tribunal Constitucional, which decides these appeals:
+  - Acórdão 444/2005 (https://www.tribunalconstitucional.pt/tc/acordaos/20050444.html), on the 48
+    hours of art. 31 n.º 2. It says that the court had held so several times, and cites, among
+    others, 689/97, 693/97, 1/98, 6/98 and 439/2005;
+  - Acórdãos 486/2017, 491/2017 and 524/2017, on the 48 hours of art. 29 n.º 1. The first two
+    do not apply art. 229 n.º 2 to these periods, and move an end after the closing hour too.
+* The rulings are on what the parties lodge. The periods in hours of this module for a decision are
+  read in the same way.
+* The alternatives for those periods:
+  - they end when the court closes on the first, second or third day after the event, by art. 229
+    n.º 2 and art. 279 d) of the Código Civil, for which 24 or 48 hours are one or two days
+    (`atoNoPrazo`). With 48 hours from Monday at 10:00, an act on Wednesday at 16:00, 54 hours
+    later, is late here and in time there;
+  - the hour of the event is left out (art. 279 b) of the Código Civil), which gives up to one hour
+    more. Acórdão 439/2005 admits it; 524/2017 counts from the minute of the notification.
+* The end of a period in days for an act in court (`termoPrazo`) moves to the next day on which the
+  court is open. This is a reading. Art. 229 is silent; art. 231 applies the Código de Processo
+  Civil to acts in court, except art. 139 n.os 4 and 5, and so not except art. 138 n.º 2, which
+  moves the end. Its suspension in the court holidays (n.º 1) yields to art. 229 n.º 1. The
+  alternative is that art. 229 is complete and nothing moves: it is `termoPrazo` with a court open
+  every day (`tribunal_sempre_aberto`), and is also the result if the courts do open on those days
+  for the elections.
 * What does not move: "até ao N.º dia anterior" (`d + N ≤ election`), counted back from the election
   so that at least N days are left; the periods with no act in court (arts. 19-A n.º 4 b), 35
   n.º 1, 57 n.º 5); the acts with a fixed day (arts. 18 n.º 1, 20 n.º 3, 30 n.º 1); the months of
@@ -60,8 +70,10 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
   days run from the end of the response period of n.º 2 and 3. The statute does not say from when the 48 hours of art. 18
   n.º 3, art. 31 n.º 3 (72 hours) run for the Court's decision; they are counted from the lodging of the appeal.
 * Art. 36 n.º 1: "até quarenta e oito horas antes do dia das eleições" is read as 48 hours before
-  00:00 of election day, that is, the end of the third day before. The withdrawal is given to the
-  judge, so by art. 229 n.º 2 it is in time until the court closes on that day.
+  00:00 of election day, that is, the end of the third day before. It is counted back from a day,
+  and is not a period that runs from an event, so the case law above does not reach it: the end does
+  not move forward, which would leave less than 48 hours. The withdrawal is given to the judge, so
+  by art. 229 n.º 2 it is in time until the court closes on that day. The alternative is 24:00.
 * Art. 37 n.º 2: "até ao 6.º mês posterior à data das eleições gerais, inclusive" is read as: the new election may be held
   on any day up to the end of the calendar month 6 (resp. 3) months after the month of the general election.
 * Art. 44 n.º 2 / art. 50 n.º 7: sound propaganda is allowed from 09:00 to 22:00 inclusive; at the rallies of art. 50 n.º 7 the
@@ -94,42 +106,103 @@ abbrev Day := Nat
 
 /-! ## Counting of periods (arts. 229 and 231) -/
 
-/-- The court competent for the act: `aberto` says on which days it is open to the public, `fecho`
-is the minute at which it normally closes. -/
+/-- The court competent for the act: `aberto` says on which days it is open to the public,
+`abertura` and `fecho` are the minutes at which it normally opens and closes. -/
 structure Tribunal where
   aberto : Day → Bool
+  abertura : Nat
   fecho : Nat
 
 /-- The moment of an act: its day and the minute of that day. -/
 structure Momento where
   dia : Nat
   minuto : Nat
+  deriving DecidableEq
+
+/-- Minutes since 00:00 of day 0. -/
+def Momento.instante (m : Momento) : Nat := m.dia * 1440 + m.minuto
 
 /-- Source: LO 1/2001 [anexo] art. 229 n.º 1, art. 231; Lei 41/2013 [anexo] art. 138 n.º 2 (vigor
 1900-01-01). Last day of a period of `dias` consecutive days for an act in court, moved to the next
 day on which the court is open if it is closed on the last one. -/
 def termoPrazo (T : Tribunal) (evento : Day) (dias : Nat) : Day := roll T.aberto (evento + dias)
 
-/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court is in
-time from the day of the event on, before the last day or, on it, until the court closes. -/
+/-- Source: LO 1/2001 [anexo] art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). An act in court with
+a period in days is in time from the day of the event on, before the last day or, on it, until the
+court closes. -/
 def atoNoPrazo (T : Tribunal) (evento : Day) (dias : Nat) (ato : Momento) : Bool :=
   decide (evento ≤ ato.dia) && (decide (ato.dia < termoPrazo T evento dias) ||
     (decide (ato.dia = termoPrazo T evento dias) && decide (ato.minuto ≤ T.fecho)))
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231;
+Lei 41/2013 [anexo] art. 138 n.º 2 (vigor 1900-01-01). End of a period of `horas` hours for an act
+in court, counted hour by hour. If the court is then closed, it is the opening of the next day on
+which it is open. -/
+def termoHoras (T : Tribunal) (evento : Momento) (horas : Nat) : Momento :=
+  let fim := evento.instante + 60 * horas
+  let dia := fim / 1440
+  let minuto := fim % 1440
+  let util := roll T.aberto (if T.fecho < minuto then dia + 1 else dia)
+  if util = dia then ⟨dia, max minuto T.abertura⟩ else ⟨util, T.abertura⟩
+
+/-- Source: LO 1/2001 [anexo] art. 229 n.º 1; LO 1/2001 [anexo] art. 231 (vigor 1900-01-01). An act
+in court with a period in hours is in time from the event until `termoHoras`. -/
+def atoNasHoras (T : Tribunal) (evento : Momento) (horas : Nat) (ato : Momento) : Bool :=
+  decide (evento.instante ≤ ato.instante) &&
+    decide (ato.instante ≤ (termoHoras T evento horas).instante)
 
 /-- `24 * k` hours after any minute of day `d` is a moment of day `d + k`. -/
 theorem horas_em_dias (d minuto k : Nat) (h : minuto < 1440) :
     (d * 1440 + minuto + 60 * (24 * k)) / 1440 = d + k := by
   omega
 
-/-- The other reading, in which nothing moves, is that of a court open every day. -/
-theorem tribunal_sempre_aberto (fecho : Nat) (evento : Day) (dias : Nat) :
-    termoPrazo ⟨fun _ => true, fecho⟩ evento dias = evento + dias :=
+/-- For a period in days, the other reading, in which nothing moves, is that of a court open every
+day. -/
+theorem tribunal_sempre_aberto (abertura fecho : Nat) (evento : Day) (dias : Nat) :
+    termoPrazo ⟨fun _ => true, abertura, fecho⟩ evento dias = evento + dias :=
   roll_self _ _ rfl
 
 /-- The move never shortens the period. -/
 theorem termoPrazo_ge (T : Tribunal) (evento : Day) (dias : Nat) :
     evento + dias ≤ termoPrazo T evento dias :=
   roll_ge _ _
+
+/-- Hour by hour, the end never comes before the hours have passed. -/
+theorem termoHoras_ge (T : Tribunal) (evento : Momento) (horas : Nat) :
+    evento.instante + 60 * horas ≤ (termoHoras T evento horas).instante := by
+  simp only [termoHoras]
+  generalize evento.instante + 60 * horas = fim
+  have h : fim / 1440 ≤
+      roll T.aberto (if T.fecho < fim % 1440 then fim / 1440 + 1 else fim / 1440) := by
+    refine Nat.le_trans ?_ (roll_ge _ _)
+    split <;> omega
+  generalize roll T.aberto _ = util at h ⊢
+  split
+  · simp only [Momento.instante]
+    omega
+  · simp only [Momento.instante]
+    omega
+
+/-- For an event before the closing hour, the count hour by hour never ends after the other reading,
+the closing of the `k`-th day. After the closing hour it can: `reclamacao_depois_do_fecho`. -/
+theorem termoHoras_le_fecho (T : Tribunal) (evento : Momento) (k : Nat)
+    (hd : T.fecho < 1440) (ha : T.abertura ≤ T.fecho) (he : evento.minuto ≤ T.fecho) :
+    (termoHoras T evento (24 * k)).instante ≤
+      (termoPrazo T evento.dia k) * 1440 + T.fecho := by
+  have hq : (evento.instante + 60 * (24 * k)) / 1440 = evento.dia + k := by
+    simp only [Momento.instante]
+    omega
+  have hr : (evento.instante + 60 * (24 * k)) % 1440 = evento.minuto := by
+    simp only [Momento.instante]
+    omega
+  have hn : ¬ T.fecho < evento.minuto := by omega
+  simp only [termoHoras, termoPrazo, hq, hr, hn, if_false]
+  split
+  · rename_i h
+    simp only [Momento.instante, h]
+    omega
+  · simp only [Momento.instante]
+    omega
 
 /-! ## Electoral capacity (arts. 2 and 5) -/
 
@@ -239,15 +312,17 @@ def coalitionExists (now : Day) (definitiveResultPublic : Option Day) (transform
 /-- Source: LO 1/2001 [anexo] art. 18 n.º 1 (vigor 1900-01-01). The Tribunal Constitucional verifies the coalition on the day after the communication. -/
 def coalitionReviewDay (communication : Day) : Day := communication + 1
 
-/-- Source: LO 1/2001 [anexo] art. 18 n.º 3, art. 229 n.ºs 1, 2 (vigor 1900-01-01). Appeal to the
-plenary of the Tribunal Constitucional within 24 hours of the posting of the edital (`afixacao`). -/
-def coalitionAppealInTime (T : Tribunal) (afixacao : Day) (recurso : Momento) : Bool :=
-  atoNoPrazo T afixacao 1 recurso
+/-- Source: LO 1/2001 [anexo] art. 18 n.º 3 (vigor 1900-01-01); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. Appeal to the plenary of the Tribunal Constitucional within 24 hours of
+the posting of the edital (`afixacao`). -/
+def coalitionAppealInTime (T : Tribunal) (afixacao recurso : Momento) : Bool :=
+  atoNasHoras T afixacao 24 recurso
 
-/-- Source: LO 1/2001 [anexo] art. 18 n.º 3, art. 229 n.ºs 1, 2 (vigor 1900-01-01). The plenary
-decides the appeal within 48 hours (counted from the appeal; the text does not say from when). -/
-def coalitionAppealDecisionInTime (T : Tribunal) (recurso : Day) (decisao : Momento) : Bool :=
-  atoNoPrazo T recurso 2 decisao
+/-- Source: LO 1/2001 [anexo] art. 18 n.º 3 (vigor 1900-01-01); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. The plenary decides the appeal within 48 hours (counted from the appeal;
+the text does not say from when). -/
+def coalitionAppealDecisionInTime (T : Tribunal) (recurso decisao : Momento) : Bool :=
+  atoNasHoras T recurso 48 decisao
 
 /-- Source: LO 1/2001 [anexo] art. 18 n.º 5 (vigor 1900-01-01). Coalitions already constituted and registered under the party law are exempt from the formalities of n.º 1 to 4 (but not from art. 17 n.º 2). -/
 def subjectToCourtFormalities (previouslyRegistered : Bool) : Bool := !previouslyRegistered
@@ -393,7 +468,7 @@ fifth day after it is Saturday the 23rd: with the court closed at weekends the r
 Monday the 25th. -/
 theorem revisao_2025_ate_segunda :
     (⟨2025, 8, 18⟩ : Law.Date).toDays + 55 = (⟨2025, 10, 12⟩ : Law.Date).toDays ∧
-      termoPrazo ⟨pt.opn, 1080⟩ (⟨2025, 8, 18⟩ : Law.Date).toDays 5 =
+      termoPrazo ⟨pt.opn, 540, 1080⟩ (⟨2025, 8, 18⟩ : Law.Date).toDays 5 =
         (⟨2025, 8, 25⟩ : Law.Date).toDays := by
   decide +kernel
 
@@ -403,11 +478,11 @@ there are none. -/
 def cureInTime (T : Tribunal) (notificacao : Day) (resposta : Momento) : Bool :=
   atoNoPrazo T notificacao 3 resposta
 
-/-- Source: LO 1/2001 [anexo] art. 26 n.º 3, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). A
-list lacking the required number of effective or substitute candidates must be completed within 48
-hours. -/
-def completionInTime (T : Tribunal) (notificacao : Day) (entrega : Momento) : Bool :=
-  atoNoPrazo T notificacao 2 entrega
+/-- Source: LO 1/2001 [anexo] art. 26 n.º 3 (vigor 1900-01-01); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. A list lacking the required number of effective or substitute candidates
+must be completed within 48 hours. -/
+def completionInTime (T : Tribunal) (notificacao entrega : Momento) : Bool :=
+  atoNasHoras T notificacao 48 entrega
 
 /-- Source: LO 1/2001 [anexo] art. 26 n.º 4 and 5 (vigor 1900-01-01). A citizens' list may be changed by replacement for death, withdrawal or ineligibility, and the replacements may not exceed one third of the effective candidates; no new declaration of proposal is needed. -/
 def citizenListReplacementAllowed (cause : Bool) (replacements effective : Nat) : Bool :=
@@ -428,10 +503,11 @@ def readjust (effective substitutes : List Cand) : List Cand :=
 def listAdmitted (effective substitutes : List Cand) : Bool :=
   (readjust effective substitutes).length == effective.length
 
-/-- Source: LO 1/2001 [anexo] art. 27 n.º 2, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01). The
-agent has 24 hours to replace ineligible candidates before the list is readjusted. -/
-def replacementInTime (T : Tribunal) (notificacao : Day) (entrega : Momento) : Bool :=
-  atoNoPrazo T notificacao 1 entrega
+/-- Source: LO 1/2001 [anexo] art. 27 n.º 2 (vigor 1900-01-01); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. The agent has 24 hours to replace ineligible candidates before the list
+is readjusted. -/
+def replacementInTime (T : Tribunal) (notificacao entrega : Momento) : Bool :=
+  atoNasHoras T notificacao 24 entrega
 
 theorem readjust_all_ok (e s : List Cand) : ∀ c ∈ readjust e s, c.ok = true := by
   intro c hc
@@ -451,26 +527,50 @@ theorem listAdmitted_iff (e s : List Cand) :
 
 /-! ## Complaints, draw, appeal (arts. 29 to 35) -/
 
-/-- Source: LO 1/2001 [anexo] art. 29 n.º 1, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01).
-Complaints against filing decisions are lodged within 48 hours of notification. -/
-def complaintInTime (T : Tribunal) (notificacao : Day) (reclamacao : Momento) : Bool :=
-  atoNoPrazo T notificacao 2 reclamacao
+/-- Source: LO 1/2001 [anexo] art. 29 n.º 1 (vigor 1900-01-01); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. Complaints against filing decisions are lodged within 48 hours of
+notification. -/
+def complaintInTime (T : Tribunal) (notificacao reclamacao : Momento) : Bool :=
+  atoNasHoras T notificacao 48 reclamacao
 
-/-- A decision notified on Thursday: the 48 hours end on Saturday, so the complaint is in time on
-Monday until the court closes, and not after. -/
+/-- A decision notified on Thursday at 11:54: the 48 hours end on Saturday, so the complaint is in
+time on Monday until the court opens, at 9:00, and not after (the dates of Acórdão 524/2017, where
+the complaint of 9:25 was late). -/
 theorem reclamacao_exemplo :
-    complaintInTime ⟨pt.opn, 1080⟩ (⟨2025, 8, 28⟩ : Law.Date).toDays
-        ⟨(⟨2025, 9, 1⟩ : Law.Date).toDays, 1080⟩ = true ∧
-      complaintInTime ⟨pt.opn, 1080⟩ (⟨2025, 8, 28⟩ : Law.Date).toDays
-        ⟨(⟨2025, 9, 1⟩ : Law.Date).toDays, 1081⟩ = false := by
+    let T : Tribunal := ⟨pt.opn, 540, 1020⟩
+    let notificacao : Momento := ⟨(⟨2017, 8, 17⟩ : Law.Date).toDays, 714⟩
+    let segunda := (⟨2017, 8, 21⟩ : Law.Date).toDays
+    complaintInTime T notificacao ⟨segunda, 540⟩ = true ∧
+      complaintInTime T notificacao ⟨segunda, 565⟩ = false := by
   decide +kernel
 
-/-- Source: LO 1/2001 [anexo] art. 29 n.º 2, n.º 3, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01).
-The answer to a complaint is due in 48 hours. Against an admission the agent and representatives of
-the list are notified; against an ineligibility or rejection, those of all the other lists, even if
-not admitted. -/
-def answerInTime (T : Tribunal) (notificacao : Day) (resposta : Momento) : Bool :=
-  atoNoPrazo T notificacao 2 resposta
+/-- Where the readings differ: notified on Monday at 10:00, a complaint on Wednesday at 16:00 comes
+54 hours later. It is late hour by hour, and in time if the 48 hours are two days. -/
+theorem reclamacao_54_horas :
+    let T : Tribunal := ⟨pt.opn, 540, 1020⟩
+    let segunda := (⟨2025, 8, 25⟩ : Law.Date).toDays
+    complaintInTime T ⟨segunda, 600⟩ ⟨segunda + 2, 960⟩ = false ∧
+      atoNoPrazo T segunda 2 ⟨segunda + 2, 960⟩ = true := by
+  decide +kernel
+
+/-- Notified on Monday 14 August 2017 at 19:02, after the closing hour: the 48 hours end on
+Wednesday with the court closed, so the end is its opening on Thursday (in Acórdão 491/2017 no clear
+start came before that Monday at 19:02, and the complaint of Wednesday at 19:02 was held in time).
+In the other reading it is late. -/
+theorem reclamacao_depois_do_fecho :
+    let T : Tribunal := ⟨pt.opn, 540, 1020⟩
+    let segunda := (⟨2017, 8, 14⟩ : Law.Date).toDays
+    termoHoras T ⟨segunda, 1142⟩ 48 = ⟨segunda + 3, 540⟩ ∧
+      complaintInTime T ⟨segunda, 1142⟩ ⟨segunda + 2, 1142⟩ = true ∧
+      atoNoPrazo T segunda 2 ⟨segunda + 2, 1142⟩ = false := by
+  decide +kernel
+
+/-- Source: LO 1/2001 [anexo] art. 29 n.º 2, n.º 3 (vigor 1900-01-01); LO 1/2001 [anexo] art. 229
+n.º 1; LO 1/2001 [anexo] art. 231. The answer to a complaint is due in 48 hours. Against an
+admission the agent and representatives of the list are notified; against an ineligibility or
+rejection, those of all the other lists, even if not admitted. -/
+def answerInTime (T : Tribunal) (notificacao resposta : Momento) : Bool :=
+  atoNasHoras T notificacao 48 resposta
 
 /-- Who is notified to answer a complaint. -/
 inductive ComplaintAgainst where
@@ -508,17 +608,29 @@ def validGroupSymbol (n : Nat) : Bool := decide (1 ≤ n ∧ n ≤ 20)
 /-- Source: LO 1/2001 [anexo] art. 30 n.º 4 (vigor 1900-01-01). Names, acronyms and symbols are sent to the municipalities and court by the 40th day before the election. -/
 def symbolsSentInTime (sent election : Day) : Bool := sent + 40 ≤ election
 
-/-- Source: LO 1/2001 [anexo] art. 31 n.º 2 (vigor 2020-08-22), art. 229 n.ºs 1, 2, art. 231. Appeal
-to the Tribunal Constitucional within 48 hours of the posting of the list of admitted lists (art. 29
-n.º 5). -/
-def appealInTime (T : Tribunal) (afixacao : Day) (recurso : Momento) : Bool :=
-  atoNoPrazo T afixacao 2 recurso
+/-- Source: LO 1/2001 [anexo] art. 31 n.º 2 (vigor 2020-08-22); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. Appeal to the Tribunal Constitucional within 48 hours of the posting of
+the list of admitted lists (art. 29 n.º 5). The court has repeatedly counted them hour by hour
+(Acórdão 444/2005 and those in the header). -/
+def appealInTime (T : Tribunal) (afixacao recurso : Momento) : Bool :=
+  atoNasHoras T afixacao 48 recurso
 
-/-- Source: LO 1/2001 [anexo] art. 31 n.º 3 (vigor 2020-08-22), art. 229 n.ºs 1, 2, art. 231.
-Appeals on names, acronyms and symbols of citizens' groups are urgent and are decided within 72
-hours. -/
-def symbolAppealDecisionInTime (T : Tribunal) (recurso : Day) (decisao : Momento) : Bool :=
-  atoNoPrazo T recurso 3 decisao
+/-- The case of Acórdão 444/2005: lists posted on Thursday 1 September 2005 at 15:30. The 48 hours
+end on Saturday, and the end moves to the opening of the court on Monday, here at 9:00. The appeal
+sent that Monday at 16:40 is late. -/
+theorem recurso_do_acordao_444_2005 :
+    let T : Tribunal := ⟨pt.opn, 540, 1020⟩
+    let afixacao : Momento := ⟨(⟨2005, 9, 1⟩ : Law.Date).toDays, 930⟩
+    let segunda := (⟨2005, 9, 5⟩ : Law.Date).toDays
+    termoHoras T afixacao 48 = ⟨segunda, 540⟩ ∧
+      appealInTime T afixacao ⟨segunda, 1000⟩ = false := by
+  decide +kernel
+
+/-- Source: LO 1/2001 [anexo] art. 31 n.º 3 (vigor 2020-08-22); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. Appeals on names, acronyms and symbols of citizens' groups are urgent
+and are decided within 72 hours. -/
+def symbolAppealDecisionInTime (T : Tribunal) (recurso decisao : Momento) : Bool :=
+  atoNasHoras T recurso 72 decisao
 
 /-- Source: LO 1/2001 [anexo] art. 33 n.º 2, n.º 3, art. 229 n.ºs 1, 2, art. 231 (vigor 1900-01-01).
 The answer to an appeal is due in two days. For a favourable decision the agent of the list
@@ -660,10 +772,10 @@ def policeRequestAllowed (isNotifyingEntity : Bool) : Bool := isNotifyingEntity
 
 def organiserResponsibleForOrder (requested : Bool) : Bool := !requested
 
-/-- Source: LO 1/2001 [anexo] art. 50 n.º 8 (vigor 2011-12-01), art. 229 n.ºs 1, 2, art. 231. Appeal
-to the Tribunal Constitucional within 48 hours. -/
-def assemblyAppealInTime (T : Tribunal) (decisao : Day) (recurso : Momento) : Bool :=
-  atoNoPrazo T decisao 2 recurso
+/-- Source: LO 1/2001 [anexo] art. 50 n.º 8 (vigor 2011-12-01); LO 1/2001 [anexo] art. 229 n.º 1;
+LO 1/2001 [anexo] art. 231. Appeal to the Tribunal Constitucional within 48 hours. -/
+def assemblyAppealInTime (T : Tribunal) (decisao recurso : Momento) : Bool :=
+  atoNasHoras T decisao 48 recurso
 
 /-- A daily airtime block, in minutes since 00:00. -/
 structure Block where
