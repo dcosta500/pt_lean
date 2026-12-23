@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Counting
 
 /-!
 # Lei 9/2009 (recognition of professional qualifications): midwives, pharmacists, architects, common training,
@@ -18,13 +19,22 @@ Nothing is triaged: every article of the batch contains at least one decidable r
 ## Modelling choices and readings
 * The annexes (ii, iii) are not in the DB text of these articles. Membership of a title in an annex, the "data de
   referência" of annex ii point 5.2, and the "ano académico de referência" of annex iii are inputs (`Bool`, `Date`, `Nat`).
-* Years of professional practice "no decurso dos cinco anos que precederam a emissão do certificado" are modelled by a
-  function `practised : Nat → Bool` (`practised i` = the person practised effectively and lawfully during the i-th year
-  before the issue, `i = 0` being the year immediately before). `consecutiveRun practised k w` says that some `k`
-  consecutive years inside the window of the last `w` years were practised. The year is a 12-month period, not a calendar year.
-* Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)); periods in days and weeks count calendar days
-  (`Date.addDays`, two weeks = 14 days). A period "ends" on its last day, so an act done on that day is on time.
-  The transfer of a term that ends on a Sunday or holiday is not modelled.
+* "Pelo menos dois anos consecutivos no decurso dos cinco que precederam a emissão do certificado"
+  (art. 40.º n.º 1; the same with other numbers in arts. 40.º n.º 5 and 46.º n.º 5) is
+  `Practice.consecutiveWithin`, on the dates of one uninterrupted period of practice and of the
+  certificate. It repeats the definition of `Lei_9_2009/P002`, because a module of `Law/Acts/` does
+  not import another. Years are counted by date, not in calendar years nor in blocks before the
+  certificate.
+* Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)), and two weeks are 14
+  days in a row (`Date.addDays`). A period "ends" on its last day, so an act done on that day is on
+  time; an act dated before the event that starts the period is refused. The transfer of a term that
+  ends on a Sunday or holiday is not modelled.
+* Periods in days (52.º-A n.ºs 1 and 6, 52.º-B n.º 3): the act does not say how the days are
+  counted. They are counted on a calendar `c` (`addC`), so both readings are there. With every day
+  counted (`fun _ => true`) they are calendar days: the duties are between authorities and are not
+  steps of a procedure that leads to a decision (CPA art. 1.º n.º 1). With the working days they
+  follow CPA art. 87.º c), «O prazo fixado suspende-se nos sábados, domingos e feriados». The first
+  reading is the stricter (`calendar_days_stricter`).
 * Judgments the statute leaves to authorities ("dúvida justificada", "efeito negativo na organização dos sistemas",
   "diferenças substanciais", "graves riscos") are Boolean inputs.
 * 40.º n.º 3: "tenha iniciado a formação antes de 18 de janeiro de 2016 e o requisito de admissão ... ou tenha concluído ...
@@ -36,11 +46,17 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   menos um ano". Both readings are defined (`architectRouteB 24`, `architectRouteB 12`).
 * 46.º n.º 4: the reference date depends on the Member State group; `StateGroup` has one constructor per line a) to f).
   The group "Os outros Estados membros" (line d) is the residual one.
-* 47.º n.º 4: the text does not say what starts the three months. `decisionDeadline` takes the start as input; the call
-  site chooses the date of the application (n.º 1) or of the complete file (n.º 3 suggests documents may still be missing).
-  The extension of one month is for the cases of "secções i e ii" (a Boolean).
-* 52.º-A: the three days run from the date the decision is adopted (n.º 1) or from its approval of revocation (n.º 6).
-  For n.º 3 (false qualifications) the text gives no time limit; the same three days are not assumed.
+* 47.º n.º 4: the text does not say what starts the three months. `decisionDeadline` takes the start
+  as input; the call site chooses the date of the application (n.º 1) or of the complete file (n.º 3
+  suggests documents may still be missing). The period is only «prorrogável», and only in the cases
+  of "secções i e ii": whether the case is one of those and whether the period was in fact extended
+  are separate Booleans. The extra month is counted from the end of the three, as the extensions in
+  `Lei_9_2009/P001`. Four months counted at once may end a day or more later, never earlier
+  (`extended_deadline_le_four_months`).
+* 52.º-A: the three days run from the date the decision is adopted (n.º 1) or from its approval of
+  revocation (n.º 6). For n.º 3 (false qualifications) the text gives no time limit; the same three
+  days are not assumed. N.º 3 is about recognition «para o acesso e exercício de uma profissão
+  regulamentada em território nacional», of any category.
 
 ## Findings
 * `architect_traineeship_readings_differ`, `architect_traineeship_gap`: depends on the reading. 43.º
@@ -50,15 +66,17 @@ Nothing is triaged: every article of the batch contains at least one decidable r
     traineeship: one of 12 to 23 months meets one text and not the other;
   - the two rules fit together: one year is the only floor, or the two years are the rule and the
     year of n.º 4 c) is the minimum for the part done under n.º 4. No defect.
-* `common_framework_exceptions_literal`, `common_framework_readings_differ`: 46.º-A n.º 4 makes the exceptions (no
-  institutions, negative effect, substantial differences with grave risk) a limit on "o número anterior", which is n.º 3
-  (who may propose frameworks to the Commission). Depends on the reading. If the reference is a slip
-  for n.º 2, the circumstances limit the authority's duty to give the same effect to titles, which
-  is what they are about ("no território nacional"). If it is kept as written, they limit the
-  proposals of n.º 3 and not that duty, and the reference is not wrong. Both readings are defined;
-  nothing in the article corrects the reference. N.º 6 b) repeats the offset: «As situações
-  abrangidas pelo número anterior, devidamente justificadas» points to n.º 5 (specialisations),
-  while the situations to be justified look like the circumstances of n.º 4. It is not formalized.
+* `common_framework_readings_differ`, `common_framework_proposals_differ`: 46.º-A n.º 4 makes the
+  exceptions (no institutions, negative effect, substantial differences with grave risk) a limit on
+  "o número anterior", which is n.º 3 (who may propose frameworks to the Commission). Depends on the
+  reading. If the reference is a slip for n.º 2, the circumstances limit the authority's duty to
+  give the same effect to titles, which is what they are about ("no território nacional"):
+  `sameEffectOwedIntended`, `mayProposeCommonFramework`. If it is kept as written, they limit the
+  proposals of n.º 3 and not that duty, and the reference is not wrong: `sameEffectOwedLiteral`,
+  `mayProposeCommonFrameworkLiteral`. Nothing in the article corrects the reference. N.º 6 b)
+  repeats the offset: «As situações abrangidas pelo número anterior, devidamente justificadas»
+  points to n.º 5 (specialisations), while the situations to be justified look like the
+  circumstances of n.º 4. It is not formalized.
 
 ## Notes (not findings)
 * 46.º-B n.º 3 («condições previstas no número anterior», where the conditions are in n.º 1) and
@@ -77,26 +95,55 @@ and competences lists beyond "acquired or not", the organisational duties of 51.
 namespace Law.Acts.Lei_9_2009.P003
 
 open Law
-open Law.Civil.GeralObrigacoes (addMonths addMonths_strict)
+open Law.Civil.GeralObrigacoes
+  (addMonths addMonths_strict addMonths_chain_le addMonths_zero valid_addMonths)
+open Law.Prazos (addC addC_ge)
 
 /-! ## Helpers -/
 
-/-- Some `k` consecutive years inside the window of the last `w` years were practised (`practised i`: year `i` before
-the issue of the certificate, `i = 0` the most recent). -/
-def consecutiveRun (practised : Nat → Bool) (k window : Nat) : Bool :=
-  decide (k ≤ window) &&
-    (List.range (window + 1 - k)).any fun s => (List.range k).all fun j => practised (s + j)
+/-- One uninterrupted period of effective and lawful practice, with its certificate. -/
+structure Practice where
+  start : Date
+  /-- the day after the last day of practice, so that a practice from 2010-01-01 to 2012-12-31 has
+  three years; the date of issue of the certificate if the practice still goes on -/
+  stop : Date
+  /-- date of issue of the certificate -/
+  issued : Date
 
-theorem consecutiveRun_le {p : Nat → Bool} {k w : Nat} (h : consecutiveRun p k w = true) : k ≤ w := by
-  unfold consecutiveRun at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  exact h.1
+/-- «pelo menos, `years` anos consecutivos no decurso dos `window`» before the certificate. The last
+`years` years of the period fall inside the window iff the practice stopped at most
+`window - years` years before the certificate. A longer period also counts. -/
+def Practice.consecutiveWithin (p : Practice) (years window : Nat) : Bool :=
+  decide (addMonths p.start (12 * years) ≤ p.stop) && decide (p.stop ≤ p.issued) &&
+    decide (p.issued ≤ addMonths p.stop (12 * (window - years)))
 
-/-- A period of `k` months counted from `start` has not ended on `done` (the last day still counts). -/
-def withinMonths (start done : Date) (k : Nat) : Bool := decide (done ≤ addMonths start k)
+/-- The years need not start on an anniversary of the certificate: three years in a row that ended
+18 months before it are inside the last five, and so are two. Three that ended 30 months before it
+are not. -/
+theorem consecutive_years_by_date :
+    Practice.consecutiveWithin ⟨⟨2019, 7, 1⟩, ⟨2022, 7, 1⟩, ⟨2024, 1, 1⟩⟩ 3 5 = true ∧
+    Practice.consecutiveWithin ⟨⟨2020, 7, 1⟩, ⟨2022, 7, 1⟩, ⟨2024, 1, 1⟩⟩ 2 5 = true ∧
+    Practice.consecutiveWithin ⟨⟨2018, 7, 1⟩, ⟨2021, 7, 1⟩, ⟨2024, 1, 1⟩⟩ 3 5 = false := by decide
 
-/-- Same, for a period of `k` calendar days. -/
-def withinDays (start done : Date) (k : Nat) : Bool := decide (done ≤ start.addDays k)
+/-- `done` is not before `start`, and a period of `k` months counted from `start` has not ended on
+`done` (the last day still counts). -/
+def withinMonths (start done : Date) (k : Nat) : Bool :=
+  decide (start ≤ done) && decide (done ≤ addMonths start k)
+
+/-- Same, for a period of two weeks (14 days in a row). -/
+def withinTwoWeeks (start done : Date) : Bool :=
+  decide (start ≤ done) && decide (done ≤ start.addDays 14)
+
+/-- Same, for a period of `k` days, counting only the days of the calendar `c`: every day, or the
+working days of CPA art. 87.º c). -/
+def withinDays (c : Nat → Bool) (start done : Date) (k : Nat) : Bool :=
+  decide (start.toDays ≤ done.toDays) && decide (done.toDays ≤ addC c start.toDays k)
+
+/-- An act on time in calendar days is on time on any other calendar, working days included. -/
+theorem calendar_days_stricter (c : Nat → Bool) (start done : Date) (k : Nat)
+    (h : withinDays (fun _ => true) start done k = true) : withinDays c start done k = true := by
+  simp only [withinDays, Law.Prazos.addC_all, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  exact ⟨h.1, Nat.le_trans h.2 (addC_ge c _ k)⟩
 
 /-- "Pelo menos um terço" of `n` Member States: `k` of them. -/
 def atLeastOneThird (k n : Nat) : Bool := decide (n ≤ 3 * k)
@@ -115,14 +162,14 @@ structure MidwifeTitle where
   meetsMinimumTraining : Bool               -- satisfies the minimum training of artigo 37.º
   situationRequiringPractice : Bool         -- one of the situations of artigo 38.º whose n.º 2 requires a certificate
   hasCertificate : Bool                     -- accompanied by the certificate of practice
-  practised : Nat → Bool                    -- years of lawful, effective practice before the certificate
+  practice : Practice                       -- lawful, effective practice shown by the certificate
 
 /-- Source: Lei 9/2009 [decreto] art. 40 n.º 1 (vigor 2017-06-01). The title is recognised if issued before the reference
 date, meeting the minimum training, in a situation that requires practice, with a certificate of two consecutive years of
 practice in the five years before issue. -/
 def midwifeRecognisedN1 (t : MidwifeTitle) : Bool :=
   t.issuedBeforeReferenceDate && t.meetsMinimumTraining && t.situationRequiringPractice && t.hasCertificate &&
-    consecutiveRun t.practised 2 5
+    t.practice.consecutiveWithin 2 5
 
 /-- Source: Lei 9/2009 [decreto] art. 40 n.º 2 (vigor 2017-06-01). The rule of n.º 1 applies to a title obtained in the
 territory of the former German Democratic Republic that attests training begun before 3 October 1990. -/
@@ -149,18 +196,31 @@ special upgrading programmes listed. -/
 def midwifePolishN4 (completion : Date) (meetsMinimumTraining : Bool) (bachelorFromSpecialProgramme : Bool) : Bool :=
   decide (completion < (⟨2004, 5, 1⟩ : Date)) && !meetsMinimumTraining && bachelorFromSpecialProgramme
 
-/-- Source: Lei 9/2009 [decreto] art. 40 n.º 5 (vigor 2017-06-01). Romanian nurse-midwife titles issued before 2007-01-01
-that do not meet the minimum training, with a certificate of five consecutive years of practice in the seven before issue. -/
-def midwifeRomanianN5 (issued : Date) (meetsMinimumTraining : Bool) (hasCertificate : Bool) (practised : Nat → Bool) : Bool :=
-  decide (issued < (⟨2007, 1, 1⟩ : Date)) && !meetsMinimumTraining && hasCertificate && consecutiveRun practised 5 7
+/-- Source: Lei 9/2009 [decreto] art. 40 n.º 5 (vigor 2017-06-01). Romanian nurse-midwife titles
+issued before 2007-01-01 that do not meet the minimum training, with a certificate of five
+consecutive years of practice «na Roménia» (`inRomania`) in the seven before issue. -/
+def midwifeRomanianN5 (issued : Date) (meetsMinimumTraining hasCertificate inRomania : Bool)
+    (practice : Practice) : Bool :=
+  decide (issued < (⟨2007, 1, 1⟩ : Date)) && !meetsMinimumTraining && hasCertificate && inRomania &&
+    practice.consecutiveWithin 5 7
 
-/-- Five consecutive years out of seven include at least two consecutive years in the last five: whoever meets the
-Romanian practice requirement also meets the one of n.º 1 (the Romanian route is stricter in practice, but with no
-requirement on the training). Checked over all 128 patterns of the seven years. -/
-theorem romanian_practice_implies_general :
-    ∀ a b c d e f g : Bool,
-      consecutiveRun (fun i => [a, b, c, d, e, f, g].getD i false) 5 7 = true →
-      consecutiveRun (fun i => [a, b, c, d, e, f, g].getD i false) 2 5 = true := by decide
+/-- Five consecutive years out of seven include two consecutive years in the last five: whoever
+meets the practice requirement of n.º 5 also meets the one of n.º 1. -/
+theorem romanian_practice_implies_general (p : Practice) (h : p.consecutiveWithin 5 7 = true) :
+    p.consecutiveWithin 2 5 = true := by
+  simp only [Practice.consecutiveWithin, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  have hs : (addMonths p.start 24).key < (addMonths p.start 60).key :=
+    addMonths_strict p.start (by decide)
+  have he : (addMonths p.stop 24).key < (addMonths p.stop 36).key :=
+    addMonths_strict p.stop (by decide)
+  have h1' : (addMonths p.start 60).key ≤ p.stop.key := h1
+  have h3' : p.issued.key ≤ (addMonths p.stop 24).key := h3
+  refine ⟨⟨?_, h2⟩, ?_⟩
+  · show (addMonths p.start 24).key ≤ p.stop.key
+    omega
+  · show p.issued.key ≤ (addMonths p.stop 36).key
+    omega
 
 /-! ## Art. 41.º — pharmacist training -/
 
@@ -408,13 +468,13 @@ def referenceDate : StateGroup → Date
 structure ArchitectCertificate where
   group : StateGroup
   authorisedToUseTitleOn : Date
-  practised : Nat → Bool       -- years of effective practice before the certificate was issued
+  practice : Practice          -- effective practice shown by the certificate
 
 /-- Source: Lei 9/2009 [decreto] art. 46 n.º 4 e 5 (vigor 2017-06-01). The certificate of a Member State of the group attests
 that the holder was authorised to use the title of architect at the latest on the reference date of the group and practised
 the activities for at least three consecutive years in the five years before issue. -/
 def architectCertificateRecognised (c : ArchitectCertificate) : Bool :=
-  decide (c.authorisedToUseTitleOn ≤ referenceDate c.group) && consecutiveRun c.practised 3 5
+  decide (c.authorisedToUseTitleOn ≤ referenceDate c.group) && c.practice.consecutiveWithin 3 5
 
 /-- Croatia, the last Member State to join, has the latest reference date; the residual group has the earliest. -/
 theorem reference_date_extremes :
@@ -469,7 +529,7 @@ def commonFrameworkConditionsMet (n : Nat) (c : CommonFrameworkConditions) : Boo
 /-- Source: Lei 9/2009 [decreto] art. 46-A n.º 2 (vigor 2021-06-01). Read literally the authority must give titles acquired
 under a common training framework the same effect as national titles whenever the conditions are met; the circumstances of
 n.º 4 are not a limit (their text limits "o número anterior", that is n.º 3). -/
-def sameEffectOwedLiteral (n : Nat) (c : CommonFrameworkConditions) (_e : CommonFrameworkExceptions) : Bool :=
+def sameEffectOwedLiteral (n : Nat) (c : CommonFrameworkConditions) : Bool :=
   commonFrameworkConditionsMet n c
 
 /-- Source: Lei 9/2009 [decreto] art. 46-A n.º 4 (vigor 2021-06-01). Intended reading: the circumstances of n.º 4 limit the
@@ -488,6 +548,12 @@ def mayProposeCommonFramework (n : Nat) (unionLevelOrganisation : Bool) (organis
     (c : CommonFrameworkConditions) : Bool :=
   (unionLevelOrganisation || atLeastOneThird organisationsOrAuthoritiesOfStates n) && commonFrameworkConditionsMet n c
 
+/-- Source: Lei 9/2009 [decreto] art. 46-A n.º 3 e 4 (vigor 2021-06-01). With «o número anterior» of
+n.º 4 kept as written, its circumstances limit the proposals of n.º 3. -/
+def mayProposeCommonFrameworkLiteral (n : Nat) (unionLevelOrganisation : Bool) (states : Nat)
+    (c : CommonFrameworkConditions) (e : CommonFrameworkExceptions) : Bool :=
+  mayProposeCommonFramework n unionLevelOrganisation states c && !e.any
+
 /-- Source: Lei 9/2009 [decreto] art. 46-A n.º 5 (vigor 2021-06-01). The article also applies to a specialisation of a
 profession when the activities are regulated in Member States where the profession has automatic recognition but not the
 specialisation. -/
@@ -503,15 +569,20 @@ def frameworkInformationOnTime (entryIntoForce informed : Date) : Bool := within
 clarification within three months of receiving it. -/
 def frameworkClarificationOnTime (received answered : Date) : Bool := withinMonths received answered 3
 
-/-- With n.º 4 kept as written (a limit on n.º 3), its circumstances do not change the duty of
-n.º 2. -/
-theorem common_framework_exceptions_literal (n : Nat) (c : CommonFrameworkConditions) (e e' : CommonFrameworkExceptions) :
-    sameEffectOwedLiteral n c e = sameEffectOwedLiteral n c e' := rfl
+/-- The other side of the same finding: on who may propose, the two readings differ exactly when the
+proposal meets n.º 3 and one of the circumstances of n.º 4 holds. -/
+theorem common_framework_proposals_differ (n : Nat) (u : Bool) (k : Nat)
+    (c : CommonFrameworkConditions) (e : CommonFrameworkExceptions) :
+    (mayProposeCommonFramework n u k c = true ∧
+        mayProposeCommonFrameworkLiteral n u k c e = false) ↔
+      (mayProposeCommonFramework n u k c = true ∧ e.any = true) := by
+  unfold mayProposeCommonFrameworkLiteral
+  cases e.any <;> simp
 
 /-- FINDING, if «número anterior» is a slip for n.º 2: the two readings differ exactly when the
 conditions hold and one of the circumstances of n.º 4 also holds. -/
 theorem common_framework_readings_differ (n : Nat) (c : CommonFrameworkConditions) (e : CommonFrameworkExceptions) :
-    (sameEffectOwedLiteral n c e = true ∧ sameEffectOwedIntended n c e = false) ↔
+    (sameEffectOwedLiteral n c = true ∧ sameEffectOwedIntended n c e = false) ↔
       (commonFrameworkConditionsMet n c = true ∧ e.any = true) := by
   unfold sameEffectOwedLiteral sameEffectOwedIntended
   cases commonFrameworkConditionsMet n c <;> cases e.any <;> simp
@@ -529,17 +600,27 @@ structure CommonTestExceptions where
   doesNotReduceGraveRisks : Bool              -- b)
   makesAccessLessAttractive : Bool            -- c)
 
+/-- Source: Lei 9/2009 [decreto] art. 46-B n.º 1 a) to d) (vigor 2021-06-01). The four conditions of
+the test, `n` being the number of Member States. -/
+def commonTestConditionsMet (n : Nat) (c : CommonTestConditions) : Bool :=
+  c.facilitatesMobility && atLeastOneThird c.statesRegulating n && c.regularTransparentProcess &&
+    c.noMembershipRequired
+
 /-- Source: Lei 9/2009 [decreto] art. 46-B n.º 1 e 2 (vigor 2021-06-01). Passing a common training test held in a Member State
 gives the right to practise nationally on the same terms as national holders, if the four conditions hold and none of the
 three circumstances of n.º 2 does. -/
 def commonTestGivesRight (n : Nat) (c : CommonTestConditions) (e : CommonTestExceptions) : Bool :=
-  c.facilitatesMobility && atLeastOneThird c.statesRegulating n && c.regularTransparentProcess && c.noMembershipRequired &&
+  commonTestConditionsMet n c &&
     !(e.professionNotRegulatedNationally || e.doesNotReduceGraveRisks || e.makesAccessLessAttractive)
 
-/-- Source: Lei 9/2009 [decreto] art. 46-B n.º 3 (vigor 2021-06-01). Union-level professional organisations, or national
-professional organisations or authorities of at least a third of the Member States, may propose tests to the Commission. -/
-def mayProposeCommonTest (n : Nat) (unionLevelOrganisation : Bool) (organisationsOrAuthoritiesOfStates : Nat) : Bool :=
-  unionLevelOrganisation || atLeastOneThird organisationsOrAuthoritiesOfStates n
+/-- Source: Lei 9/2009 [decreto] art. 46-B n.º 3 (vigor 2021-06-01). Union-level professional
+organisations, or national professional organisations or authorities of at least a third of the
+Member States, may propose tests to the Commission, if the tests meet the conditions (those of
+n.º 1). -/
+def mayProposeCommonTest (n : Nat) (unionLevelOrganisation : Bool)
+    (organisationsOrAuthoritiesOfStates : Nat) (c : CommonTestConditions) : Bool :=
+  (unionLevelOrganisation || atLeastOneThird organisationsOrAuthoritiesOfStates n) &&
+    commonTestConditionsMet n c
 
 /-- Source: Lei 9/2009 [decreto] art. 46-B n.º 4 (vigor 2021-06-01). The information to the Commission and the other Member
 States is given within six months of the entry into force of the Commission act. -/
@@ -609,24 +690,47 @@ def documentFresh (issued presented : Date) : Bool := withinMonths issued presen
 within one month. -/
 def acknowledgementOnTime (received acknowledged : Date) : Bool := withinMonths received acknowledged 1
 
-/-- Source: Lei 9/2009 [decreto] art. 47 n.º 4 (vigor 2021-06-01). The request for authorisation to practise a regulated profession
-is decided within three months, extended by one month in the cases of secções i and ii. `start` is the date from which the text
-means the period to run (see the header). -/
-def decisionDeadline (start : Date) (extendedCase : Bool) : Date := addMonths start (if extendedCase then 4 else 3)
+/-- Source: Lei 9/2009 [decreto] art. 47 n.º 4 (vigor 2021-06-01). The request is decided within
+three months, «prorrogável por mais um mês» in the cases of secções i and ii (`extendable`);
+`extended` says whether it was. `start` is the date from which the text means the period to run (see
+the header). -/
+def decisionDeadline (start : Date) (extendable extended : Bool) : Date :=
+  if extendable && extended then addMonths (addMonths start 3) 1 else addMonths start 3
 
 /-- The decision is on time. -/
-def decisionOnTime (start decided : Date) (extendedCase : Bool) : Bool := decide (decided ≤ decisionDeadline start extendedCase)
+def decisionOnTime (start decided : Date) (extendable extended : Bool) : Bool :=
+  decide (start ≤ decided) && decide (decided ≤ decisionDeadline start extendable extended)
 
 /-- The extension moves the deadline strictly later, whatever the start date. -/
-theorem extension_strictly_later (start : Date) :
-    decisionDeadline start false < decisionDeadline start true := by
-  unfold decisionDeadline
-  simpa using addMonths_strict start (show 3 < 4 by decide)
+theorem extension_strictly_later (start : Date) (h : 1 ≤ start.d) :
+    decisionDeadline start true false < decisionDeadline start true true := by
+  have hs := addMonths_strict (addMonths start 3) (show 0 < 1 by decide)
+  rw [addMonths_zero (valid_addMonths h 3)] at hs
+  simpa [decisionDeadline] using hs
 
-/-- Source: Lei 9/2009 [decreto] art. 47 n.º 5 (vigor 2021-06-01). The decision, or the lack of one in the period, can be appealed
-in the national courts: appeal is available once a decision exists or the period has run out. -/
-def judicialAppealAvailable (decision : Option Date) (start today : Date) (extendedCase : Bool) : Bool :=
-  decision.isSome || decide (decisionDeadline start extendedCase < today)
+/-- An extended period never ends after four months counted at once from the start. -/
+theorem extended_deadline_le_four_months (start : Date) :
+    decisionDeadline start true true ≤ addMonths start 4 :=
+  addMonths_chain_le start 3 1
+
+/-- The two ways of counting the extension may differ: from 30 November 2023 the period ends on 29
+March 2024 month by month, and on 30 March counted at once. -/
+theorem extended_deadline_counts_differ :
+    decisionDeadline ⟨2023, 11, 30⟩ true true = ⟨2024, 3, 29⟩ ∧
+    addMonths ⟨2023, 11, 30⟩ 4 = ⟨2024, 3, 30⟩ := by decide
+
+/-- Source: Lei 9/2009 [decreto] art. 47 n.º 5 (vigor 2021-06-01). The decision, or the lack of one
+in the period, can be appealed in the national courts: appeal is available once a decision exists or
+the period has run out. -/
+def judicialAppealAvailable (decision : Option Date) (start today : Date)
+    (extendable extended : Bool) : Bool :=
+  decision.isSome || decide (decisionDeadline start extendable extended < today)
+
+/-- In a case that could be extended, silence can be appealed in the fourth month unless the period
+was in fact extended. -/
+theorem appeal_in_fourth_month :
+    judicialAppealAvailable none ⟨2024, 1, 10⟩ ⟨2024, 4, 20⟩ true false = true ∧
+    judicialAppealAvailable none ⟨2024, 1, 10⟩ ⟨2024, 4, 20⟩ true true = false := by decide
 
 /-- Source: Lei 9/2009 [decreto] art. 47 n.º 6 (vigor 2021-06-01). Where the training was received in whole or in part in a Member
 State other than the one that issued the title, the authority may, in case of doubt, check with the issuing State that the title
@@ -672,7 +776,8 @@ def assistanceCentresMaySupplyInformation (professionRegulatedInHomeState : Bool
 the support and information requested within two weeks (14 days) of the request, or one month where the request is for the
 biennial report of n.º 1 d). -/
 def supportOnTime (isBiennialReportRequest : Bool) (requested provided : Date) : Bool :=
-  if isBiennialReportRequest then withinMonths requested provided 1 else withinDays requested provided 14
+  if isBiennialReportRequest then withinMonths requested provided 1
+  else withinTwoWeeks requested provided
 
 /-- Source: Lei 9/2009 [decreto] art. 52 n.º 1 d) (vigor 2021-06-01). The report to the European Commission is presented every
 two years; the next one is due two years after the previous one. -/
@@ -696,20 +801,25 @@ def AlertCategory.needsRegulated : AlertCategory → Bool
 two only if the profession is regulated in the Member State. -/
 def alertCategoryCovered (c : AlertCategory) (regulatedInState : Bool) : Bool := !c.needsRegulated || regulatedInState
 
-/-- Source: Lei 9/2009 [decreto] art. 52-A n.º 1 e 3 (vigor 2021-06-01). An alert is required when a covered professional's
-activity is prohibited, restricted or suspended by a judicial or administrative decision (n.º 1), or when use of false
-qualifications is established by such a decision (n.º 3). -/
-def alertRequired (c : AlertCategory) (regulatedInState : Bool) (restrictedByDecision falseQualificationsEstablished : Bool) : Bool :=
-  (restrictedByDecision && alertCategoryCovered c regulatedInState) || falseQualificationsEstablished
+/-- Source: Lei 9/2009 [decreto] art. 52-A n.º 1 e 3 (vigor 2021-06-01). An alert is required when a
+covered professional's activity is prohibited, restricted or suspended by a judicial or
+administrative decision (n.º 1), or when such a decision establishes the use of false qualifications
+in the recognition for a profession regulated in national territory (n.º 3). -/
+def alertRequired (c : AlertCategory) (regulatedInState : Bool)
+    (restrictedByDecision falseQualificationsEstablished : Bool) : Bool :=
+  (restrictedByDecision && alertCategoryCovered c regulatedInState) ||
+    (falseQualificationsEstablished && regulatedInState)
 
 /-- Source: Lei 9/2009 [decreto] art. 52-A n.º 1 (vigor 2021-06-01). The alert is sent through the IMI within three days of the
 adoption of the decision, with the four items of information a) to d); n.º 4: the professional is informed in writing at the same
 time. -/
-def alertSentOnTime (decision sent : Date) : Bool := withinDays decision sent 3
+def alertSentOnTime (c : Nat → Bool) (decision sent : Date) : Bool :=
+  withinDays c decision sent 3
 
 /-- Source: Lei 9/2009 [decreto] art. 52-A n.º 6 (vigor 2021-06-01). On revocation or expiry of the prohibition, suspension or
 restriction the alert is deleted within three days of the approval of the decision. -/
-def alertDeletedOnTime (revocationDecision deleted : Date) : Bool := withinDays revocationDecision deleted 3
+def alertDeletedOnTime (c : Nat → Bool) (revocationDecision deleted : Date) : Bool :=
+  withinDays c revocationDecision deleted 3
 
 /-- Source: Lei 9/2009 [decreto] art. 52-A n.º 5 (vigor 2021-06-01). On the professional's complaint or appeal the authority must
 add that mention to the alert. -/
@@ -720,8 +830,13 @@ theorem pharmacist_midwife_alert_covered (r : Bool) :
     alertCategoryCovered .pharmacist r = true ∧ alertCategoryCovered .midwife r = true := by
   simp [alertCategoryCovered, AlertCategory.needsRegulated]
 
-/-- The alert sent on the third day is on time; on the fourth it is not (for a decision on 2024-03-10). -/
-example : alertSentOnTime ⟨2024, 3, 10⟩ ⟨2024, 3, 13⟩ = true ∧ alertSentOnTime ⟨2024, 3, 10⟩ ⟨2024, 3, 14⟩ = false := by decide
+/-- For a decision on Friday 2024-03-08, the last day is Monday 11 in calendar days and Wednesday 13
+in working days. -/
+theorem alert_last_day_by_reading :
+    alertSentOnTime (fun _ => true) ⟨2024, 3, 8⟩ ⟨2024, 3, 11⟩ = true ∧
+    alertSentOnTime (fun _ => true) ⟨2024, 3, 8⟩ ⟨2024, 3, 12⟩ = false ∧
+    alertSentOnTime Law.Prazos.pt.biz ⟨2024, 3, 8⟩ ⟨2024, 3, 13⟩ = true ∧
+    alertSentOnTime Law.Prazos.pt.biz ⟨2024, 3, 8⟩ ⟨2024, 3, 14⟩ = false := by decide
 
 /-! ## Art. 52.º-B — single point of contact -/
 
@@ -746,11 +861,13 @@ def portalName : String := "Portal ePortugal"
 
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 3 (vigor 2021-06-01). The authorities supply the information and report any change to
 the portal's administrator within 15 days (counted from the change, which the text does not state). -/
-def changeReportedOnTime (changed reported : Date) : Bool := withinDays changed reported 15
+def changeReportedOnTime (c : Nat → Bool) (changed reported : Date) : Bool :=
+  withinDays c changed reported 15
 
 /-- Source: Lei 9/2009 [decreto] art. 52-B n.º 5 (vigor 2021-06-01). The authorities answer users' requests for information within
 two weeks (14 days) of the request. -/
-def userRequestAnsweredOnTime (requested answered : Date) : Bool := withinDays requested answered 14
+def userRequestAnsweredOnTime (requested answered : Date) : Bool :=
+  withinTwoWeeks requested answered
 
 /-- The portal is incomplete as soon as one item is missing. -/
 theorem portal_needs_every_item (published : PortalItem → Bool) (i : PortalItem) (h : published i = false) :
