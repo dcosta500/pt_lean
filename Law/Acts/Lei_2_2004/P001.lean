@@ -5,14 +5,18 @@ import Law.Prazos.Counting
 # Lei 2/2004 — Estatuto do pessoal dirigente (scope, kinds of post, recruitment, commission, cessation, substitution)
 
 ## Articles formalized (`Lei 2/2004 [decreto]`)
-1, 2, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26-A, 27.
-Triaged (see `results/triage/Lei_2_2004_001.jsonl`): 7 (competences listed, no decidable condition) and 33 (support
-staff, the supplement is fixed by another act).
+1, 2, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26-A, 27, 33.
+Triaged (see `results/triage/Lei_2_2004_001.jsonl`): 7 (competences listed, no decidable condition).
 
 ## Modelling choices and readings
-* Periods in "dias" are taken as numbers of elapsed days supplied by the caller; the law has no counting rule here, so
-  the choice between civil and administrative counting is left outside. "No prazo de N dias" is `elapsed ≤ N`;
-  "com a antecedência mínima de N dias" is `N ≤ advance`; "por mais de N dias" is `N < days`.
+* Counting of periods. The law has no rule of its own.
+  - Steps of a procedure (arts. 18 n.º 5, 19 n.ºs 1, 10 and 12, 21 n.º 1, 25 n.º 1 i) for the
+    refusal, and 27 n.º 4): working days, `cpaEnd C false`, by CPA (DL 4/2015) arts. 2 n.º 5 and
+    87 b), c) and f). The other reading counts them in continuous days.
+  - Durations (arts. 17 n.º 4, 19 n.º 14, 24 n.º 4, 26-A and 27 n.ºs 1 and 3) and minimum notices
+    (arts. 22 to 25): continuous days, or date to date, and the end never moves. The last day
+    belongs to the period: a period in years ends «às 24 horas do dia que corresponda» (CC art.
+    279 c)).
 * Judgment matters ("competência técnica, aptidão, experiência", "fundamentação", the grounds of 25 n.º 1 e)) are `Bool`
   inputs.
 * A "grau" is a `Nat`; superior posts have grau 1 or 2 (art. 2 n.º 2), intermediate ones any grau ≥ 1.
@@ -20,18 +24,39 @@ staff, the supplement is fixed by another act).
   falling under n.º 6 (tacit homologation of the Commission's proposal).
 * 19 n.º 13: the ban runs from the convocation/demission until the parliamentary investiture, the investiture day
   itself being free.
-* 26 n.º 2/3: the indemnity is the monthly difference between base remuneration of the post and of the category of
-  origin, times the months left of the commission, capped at the annual difference including the holiday and Christmas
-  subsidies, read as 14 monthly payments.
-* 27 n.º 3: "passados 90 dias" is read as 90 elapsed days (`90 ≤ elapsed`).
+* 19 n.º 14: the wait of five years is read as applying only once the 10 consecutive years, of
+  which the first part of the sentence speaks, are used up (`mayReappoint`). In the other reading
+  it follows every commission (`mayReappointAfterAny`); `reappointment_readings_differ` shows a
+  case.
+* 20 n.ºs 3 and 4: the two extensions are read as lifting only the licenciatura; the bond, the
+  years of experience and the competence of n.º 1 are still asked for. In the other reading the
+  workers of those careers need no experience, because n.º 1 counts it in functions that require
+  the degree that they do not have.
+* 26 n.º 2/3: the indemnity is the monthly difference between base remuneration of the post and of
+  the category of origin, times the months left of the commission, capped at the annual difference
+  including the holiday and Christmas subsidies, read as 14 monthly payments. The months left are
+  whole months, and a fraction of a month is not paid; «em função do tempo que faltar» also admits
+  paying it in proportion.
+* 26 n.º 5: when the cap acts, the indemnity received is read as covering 14 months, one for each
+  monthly difference paid (`repayment`). If it covers all the months left, the repayment has to be
+  limited to what was received (`repaymentByMonthsLeft`). A third reading takes the annual
+  difference as covering 12 months.
+* 27 n.º 4: applies whenever a procedure is under way («em qualquer caso»), also before the 90
+  days of n.º 3. The proposal is that of art. 19 n.º 8, so the rule is only for superior posts.
+* 27 n.º 5: «interrompido […] retomando-se» is read as a suspension, so that only the days that
+  are left run after the investiture. In the other reading the 45 days start again (`recomeca`).
+  The day of the convocation and the day of the investiture do not count.
 
 ## Findings
 None.
 
 ## Left out
 Art. 1 n.ºs 1-4, 6, 7 (who designates, adaptation by regional or local act), 2 n.º 5-6, 9 n.º 4, 17 n.º 2-3, 18 n.º 2-4 and 7
-(who conducts the procedure and what the Commission defines), 19 n.º 2, 3, 7, 16-21 (publication in the DR, non-suspensive
-effect, no hearing), 21 n.º 2, 5, 8, 10-16, 26 n.º 6, 27 n.º 2, 6-8.
+(who conducts the procedure and what the Commission defines), 19 n.º 2, 3, 6 b) to d) (who the other
+members of the jury are), 7, 16-21 (publication in the DR, non-suspensive effect, no hearing), 21
+n.º 2, 5, 8, 11-16, 24 n.º 3 (who ensures the functions after a non-renewal), 26 n.º 6, 26-A n.º 3
+and 27 n.º 7 (the time counts as service), 27 n.º 8 (pay of the substitute), 33 n.ºs 1, 5 and 6.
+Art. 17 n.º 6 only gives a ground of cessation: it is in `Cessation.referredCases`.
 -/
 
 namespace Law.Acts.Lei_2_2004.P001
@@ -128,15 +153,17 @@ def Holder.isDirigente : Holder → Bool
   | .superior1 | .superior2 | .intermedia => true
   | _ => false
 
-/-- Source: Lei 2/2004 [decreto] art. 9 n.º 1, 2 and 3 (vigor 2011-12-23). Delegation that this article allows: members
-of the Government to grau-1 superior holders (competences on the attributions); grau-1 superior holders to every level
-and grau of dirigentes (own competences); signature of correspondence and instruction paperwork to any public employee
-(delegator not restricted). Delegations allowed by other laws are outside this predicate. -/
+/-- Source: Lei 2/2004 [decreto] art. 9 n.º 1, 2 and 3 (vigor 2011-12-23). Delegation that this
+article allows: Government to grau-1 superior holders (attributions); grau-1 superior holders to
+all dirigentes (own competences); signature to any public employee, whoever delegates.
+
+A member of the Government is not a «trabalhador em funções públicas» and receives no signature.
+Delegations allowed by other laws are outside this predicate. -/
 def mayDelegate (from_ to : Holder) (what : Delegated) : Bool :=
   match what with
   | .atribuicoes => from_ == .membroGoverno && to == .superior1
   | .propria => from_ == .superior1 && to.isDirigente
-  | .assinatura => true
+  | .assinatura => to != .membroGoverno
 
 /-- A grau-2 superior holder cannot receive a delegation of the Government's attributions under art. 9 n.º 1. -/
 theorem no_government_delegation_below_grau1 :
@@ -149,24 +176,25 @@ theorem no_government_delegation_below_grau1 :
 governing bodies of a legal person only if it is non-profit (and the law otherwise permits). -/
 def mayJoinCorporateBody (nonProfit permittedByLaw : Bool) : Bool := nonProfit && permittedByLaw
 
-/-- Source: Lei 2/2004 [decreto] art. 17 n.º 4 and n.º 5 (vigor 2011-12-23). A person who held a superior post (or was a
-member of a government cabinet) is barred from the post of inspector-geral or subinspector-geral (or equivalents) in the
-sector of their former activity or advice for three years from cessation; the bar does not stop a return to the
-activity held when they took office. `appointment` is the date of the new designation. -/
-def barredFromInspection (ceased appointment : Date) (sameSector returnsToPriorActivity : Bool) : Bool :=
-  sameSector && !returnsToPriorActivity && decide (appointment.toDays < (addMonths ceased 36).toDays)
+/-- Source: Lei 2/2004 [decreto] art. 17 n.º 4 and n.º 5 (vigor 2011-12-23); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01). Who held a superior post, or was in a government cabinet, may not
+be inspector-geral or subinspector-geral (or equivalent) in the same sector for three years.
 
-/-- Source: Lei 2/2004 [decreto] art. 17 n.º 6 (vigor 2011-12-23). Violation of art. 17 is a ground for ending the
-commission. -/
-def violationEndsCommission (violated : Bool) : Bool := violated
+The bar does not stop a return to the activity held when they took office. `appointment` is a day
+after the cessation on which the person would hold the new post. -/
+def barredFromInspection (ceased appointment : Date) (sameSector returnsToPriorActivity : Bool) : Bool :=
+  sameSector && !returnsToPriorActivity &&
+    decide (appointment.toDays ≤ (addMonths ceased 36).toDays)
 
 /-- A return to the prior activity is never barred by n.º 4. -/
 theorem return_to_prior_not_barred (c a : Date) (s : Bool) : barredFromInspection c a s true = false := by
   simp [barredFromInspection]
 
-/-- The bar lifts at the third anniversary of the cessation (on the day itself it no longer applies). -/
-theorem bar_ends_after_three_years (c : Date) : barredFromInspection c (addMonths c 36) true false = false := by
-  simp [barredFromInspection]
+/-- The third anniversary of the cessation is still barred; the days after it are free. -/
+theorem bar_lasts_through_third_anniversary (c a : Date) (h : (addMonths c 36).toDays < a.toDays) :
+    barredFromInspection c (addMonths c 36) true false = true ∧
+      barredFromInspection c a true false = false := by
+  simp [barredFromInspection, h]
 
 /-! ## Art. 18 — recruitment for superior posts -/
 
@@ -197,26 +225,35 @@ inductive ProfileAction
 inductive ProfileOutcome | homologated | altered | tacitlyHomologated
   deriving DecidableEq, Repr
 
-/-- Source: Lei 2/2004 [decreto] art. 18 n.º 5 and n.º 6 (vigor 2015-10-01). Within 20 days of the presentation of the
-proposal the member of the Government either homologates it or alters it with express reasons; otherwise (no action
-within 20 days, or an alteration without reasons) the proposal is tacitly homologated. `response` is the days elapsed
-when the action was taken, with the action. -/
-def profileOutcome : Option (Nat × ProfileAction) → ProfileOutcome
-  | some (d, .homologates) => if d ≤ 20 then .homologated else .tacitlyHomologated
-  | some (d, .altersFundamented) => if d ≤ 20 then .altered else .tacitlyHomologated
-  | some (_, .altersUnfundamented) => .tacitlyHomologated
+/-- Source: Lei 2/2004 [decreto] art. 18 n.º 5 and n.º 6 (vigor 2015-10-01); DL 4/2015 [anexo]
+art. 87 b), c) and f) (vigor 1900-01-01). Within 20 working days of the presentation of the
+proposal, the member of the Government homologates it or alters it with express reasons; otherwise
+it is tacitly homologated.
+
+`response` is the action and its date. The outcome is the one after the 20 days. -/
+def profileOutcome (C : Cal) (apresentacao : Date) (response : Option (Date × ProfileAction)) :
+    ProfileOutcome :=
+  match response with
+  | some (d, a) =>
+    if d.toDays ≤ cpaEnd C false apresentacao.toDays 20 then
+      match a with
+      | .homologates => .homologated
+      | .altersFundamented => .altered
+      | .altersUnfundamented => .tacitlyHomologated
+    else .tacitlyHomologated
   | none => .tacitlyHomologated
 
-/-- The profile is altered only by a reasoned alteration within 20 days. -/
-theorem altered_iff (r : Option (Nat × ProfileAction)) :
-    profileOutcome r = .altered ↔ ∃ d, r = some (d, .altersFundamented) ∧ d ≤ 20 := by
+/-- The profile is altered only by a reasoned alteration within the 20 working days. -/
+theorem altered_iff (C : Cal) (p : Date) (r : Option (Date × ProfileAction)) :
+    profileOutcome C p r = .altered ↔
+      ∃ d, r = some (d, .altersFundamented) ∧ d.toDays ≤ cpaEnd C false p.toDays 20 := by
   rcases r with _ | ⟨d, a⟩
   · simp [profileOutcome]
-  · cases a <;> by_cases h : d ≤ 20 <;> simp [profileOutcome, h]
+  · cases a <;> by_cases h : d.toDays ≤ cpaEnd C false p.toDays 20 <;> simp [profileOutcome, h]
 
 /-! ## Art. 19 — selection and appointment for superior posts -/
 
-/-- Days of publicity of the concurso (art. 19 n.º 1). -/
+/-- Working days of publicity of the concurso (art. 19 n.º 1). -/
 def superiorPublicityDays : Nat := 10
 
 /-- The publicity given to a concurso for a superior post. -/
@@ -224,16 +261,20 @@ structure SuperiorPublicity where
   bep : Bool
   governmentPlatform : Bool
   otherPlatforms : Nat
-  days : Nat
+  /-- first and last day on which the notice is on all of them -/
+  primeiroDia : Date
+  ultimoDia : Date
   indicatesRequirementsProfileMethods : Bool
   avaliacaoCurricular : Bool
   entrevista : Bool
 
-/-- Source: Lei 2/2004 [decreto] art. 19 n.º 1 (vigor 2015-10-01). The concurso is published on the BEP, the government's
-electronic platform and at least two other platforms for 10 days, with the requirements, profile and methods, and always
-uses curriculum evaluation and an evaluation interview. -/
-def SuperiorPublicity.valid (p : SuperiorPublicity) : Bool :=
-  p.bep && p.governmentPlatform && decide (2 ≤ p.otherPlatforms) && decide (superiorPublicityDays ≤ p.days) &&
+/-- Source: Lei 2/2004 [decreto] art. 19 n.º 1 (vigor 2015-10-01); DL 4/2015 [anexo] art. 87 b)
+and c) (vigor 1900-01-01). The concurso is published on the BEP, the government's electronic
+platform and at least two other platforms for 10 working days, with the requirements, profile and
+methods, and always uses curriculum evaluation and an evaluation interview. -/
+def SuperiorPublicity.valid (C : Cal) (p : SuperiorPublicity) : Bool :=
+  p.bep && p.governmentPlatform && decide (2 ≤ p.otherPlatforms) &&
+    decide (cpaEnd C false p.primeiroDia.toDays superiorPublicityDays ≤ p.ultimoDia.toDays) &&
     p.indicatesRequirementsProfileMethods && p.avaliacaoCurricular && p.entrevista
 
 /-- Source: Lei 2/2004 [decreto] art. 19 n.º 4 and n.º 5 (vigor 2015-10-01). A holder of the post immediately below, in
@@ -251,14 +292,15 @@ Commission, who has the casting vote: `yes` and `no` count the votes; on a tie t
 def juryDecides (yes no : Nat) (chairYes : Bool) : Bool :=
   if yes = no then chairYes else decide (no < yes)
 
-/-- With the four members the jury always reaches a decision, and the casting vote matters exactly on a 2-2 tie. -/
-theorem jury_always_decides (yes no : Nat) (_h : yes + no = superiorJurySize) (c : Bool) :
-    (juryDecides yes no c = true ∨ juryDecides yes no c = false) ∧
-    (yes ≠ no → juryDecides yes no c = decide (no < yes)) := by
-  refine ⟨by cases juryDecides yes no c <;> simp, fun h' => by simp [juryDecides, h']⟩
-
-/-- The tie is possible with four members. -/
-theorem tie_possible : ∃ yes no, yes + no = superiorJurySize ∧ yes = no := ⟨2, 2, by decide, rfl⟩
+/-- With the four members, the casting vote matters exactly on a 2-2 tie. -/
+theorem casting_vote_matters_iff (yes no : Nat) (h : yes + no = superiorJurySize) :
+    juryDecides yes no true ≠ juryDecides yes no false ↔ yes = 2 ∧ no = 2 := by
+  unfold superiorJurySize at h
+  by_cases e : yes = no
+  · simp [juryDecides, e]
+    omega
+  · simp [juryDecides, e]
+    omega
 
 /-- Number of candidates in the jury's proposal of designation (art. 19 n.º 8). -/
 def proposalSize : Nat := 3
@@ -275,29 +317,83 @@ def nextStep (candidates : Nat) (repeated : Bool) : Next :=
   if proposalSize ≤ candidates then .designateFromProposal
   else if repeated then .recruitByChoice else .repeatNotice
 
-/-- Source: Lei 2/2004 [decreto] art. 19 n.º 10 and n.º 11 (vigor 2015-10-01). If, within 20 days of the proposal being
-presented, candidates drop out, the jury may be asked for others; if it cannot, n.º 9 applies. -/
-def withdrawalReplacement (daysSinceProposal : Nat) (withdrawals : Bool) (juryCanReplace : Bool) : Option Bool :=
-  if withdrawals && daysSinceProposal ≤ 20 then some juryCanReplace else none
+/-- Source: Lei 2/2004 [decreto] art. 19 n.º 10 and n.º 11 (vigor 2015-10-01); DL 4/2015 [anexo]
+art. 87 b), c) and f) (vigor 1900-01-01). Candidates of the proposal who drop out in the 20
+working days after its presentation. `none`: n.º 10 does not apply (nobody dropped out in that
+time); `some true`: the jury indicates other candidates; `some false`: it cannot, and n.º 9
+applies (`nextStep`). -/
+def withdrawalReplacement (C : Cal) (apresentacao : Date) (desistencia : Option Date)
+    (juryCanReplace : Bool) : Option Bool :=
+  match desistencia with
+  | some d =>
+    if apresentacao.toDays ≤ d.toDays ∧ d.toDays ≤ cpaEnd C false apresentacao.toDays 20 then
+      some juryCanReplace
+    else none
+  | none => none
 
-/-- Source: Lei 2/2004 [decreto] art. 19 n.º 12 (vigor 2015-10-01). The post is filled by despacho within 45 days of
-receiving the proposal(s), by commission of 5 years, renewable once by an equal period without concurso. -/
-def superiorDespachoInTime (daysSinceProposal : Nat) : Bool := daysSinceProposal ≤ 45
+/-- Source: Lei 2/2004 [decreto] art. 19 n.º 12 (vigor 2015-10-01); DL 4/2015 [anexo] art. 87 b), c)
+and f) (vigor 1900-01-01). The post is filled by despacho within 45 working days of receiving the
+proposal of n.º 8 or n.º 10, by commission of 5 years, renewable once by an equal period without
+concurso. -/
+def superiorDespachoInTime (C : Cal) (rececao despacho : Date) : Bool :=
+  decide (despacho.toDays ≤ cpaEnd C false rececao.toDays 45)
+
+/-- Proposal received on 2 March 2026: the 45 working days end on 6 May, 65 days later. -/
+theorem despacho_em_dias_uteis :
+    superiorDespachoInTime pt ⟨2026, 3, 2⟩ ⟨2026, 5, 6⟩ = true ∧
+    superiorDespachoInTime pt ⟨2026, 3, 2⟩ ⟨2026, 5, 7⟩ = false := by decide +kernel
 
 /-- Years of the commission for superior posts. -/
 def superiorCommissionYears : Nat := 5
 
-/-- Source: Lei 2/2004 [decreto] art. 19 n.º 14 (vigor 2015-10-01). The commission with its renewals may not exceed 10
-consecutive years in total; the same holder cannot be appointed to the same post of the service again before 5 years. -/
-def commissionWithinCap (totalConsecutiveYears : Nat) : Bool := decide (totalConsecutiveYears ≤ 10)
+/-- Source: Lei 2/2004 [decreto] art. 19 n.º 14 (vigor 2015-10-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01). The commission that began at `inicio`, with its renewals, may not exceed 10
+consecutive years in total: its last day is at most the 10th anniversary. -/
+def commissionWithinCap (inicio fim : Date) : Bool := decide (fim ≤ addMonths inicio 120)
 
-/-- Source: Lei 2/2004 [decreto] art. 19 n.º 14 (vigor 2015-10-01). Re-appointment to the same post of the same service
-is allowed only after 5 years. -/
-def mayReappoint (yearsSinceEnd : Nat) : Bool := decide (5 ≤ yearsSinceEnd)
+/-- Source: Lei 2/2004 [decreto] art. 19 n.º 14 (vigor 2015-10-01). Appointment to the same post
+of the same service after the end (`fim`) of the last commission: once the 10 consecutive years
+are used up (`dezAnosEsgotados`), only when five years have passed. -/
+def mayReappoint (dezAnosEsgotados : Bool) (fim designacao : Date) : Bool :=
+  !dezAnosEsgotados || decide (addMonths fim 60 < designacao)
+
+/-- The other reading of art. 19 n.º 14: the five years follow the end of any commission. -/
+def mayReappointAfterAny (fim designacao : Date) : Bool := decide (addMonths fim 60 < designacao)
+
+/-- One commission of five years that ended on 2 March 2026: the holder may win the concurso of the
+following year in the first reading and not in the second. After 10 years the two agree. -/
+theorem reappointment_readings_differ :
+    mayReappoint false ⟨2026, 3, 2⟩ ⟨2027, 3, 2⟩ = true ∧
+    mayReappointAfterAny ⟨2026, 3, 2⟩ ⟨2027, 3, 2⟩ = false ∧
+    ∀ fim d, mayReappoint true fim d = mayReappointAfterAny fim d := by
+  refine ⟨by decide, by decide, fun fim d => ?_⟩
+  simp [mayReappoint, mayReappointAfterAny]
 
 /-- Five-year terms fit the ten-year cap exactly twice: the first appointment and one renewal. -/
-theorem at_most_two_terms (n : Nat) : commissionWithinCap (n * superiorCommissionYears) = true ↔ n ≤ 2 := by
-  simp [commissionWithinCap, superiorCommissionYears]; omega
+theorem at_most_two_terms (t : Date) (hv : t.valid = true) (n : Nat) :
+    commissionWithinCap t (addMonths t (n * (12 * superiorCommissionYears))) = true ↔ n ≤ 2 := by
+  have hm : 1 ≤ t.m ∧ t.m ≤ 12 := by
+    simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hv
+    omega
+  have hd (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+    unfold Date.daysInMonth
+    split <;> (try split) <;> omega
+  have ano (k : Nat) : (t.m - 1 + k * 60) / 12 = 5 * k ∧ (t.m - 1 + k * 60) % 12 = t.m - 1 := by
+    omega
+  have h1 := hd (t.y + 5 * n) (t.m - 1 + 1)
+  have h2 := hd (t.y + 5 * 2) (t.m - 1 + 1)
+  have chave (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
+  simp only [commissionWithinCap, superiorCommissionYears, decide_eq_true_eq, chave]
+  simp only [addMonths, Date.key, ano n, show 12 * 5 = 60 from rfl, show 120 = 2 * 60 from rfl,
+    ano 2]
+  constructor
+  · intro h
+    omega
+  · intro h
+    rcases Nat.lt_or_eq_of_le h with h | h
+    · omega
+    · subst h
+      exact Nat.le_refl _
 
 /-- Source: Lei 2/2004 [decreto] art. 19 n.º 13 (vigor 2015-10-01). No designation to a superior post between the
 convocation of elections to the Assembleia da República (or the Government's demission) and the investiture of the new
@@ -314,16 +410,66 @@ def effectiveDate (despacho : Date) (fixed : Option Date) : Date := fixed.getD d
 
 /-! ## Art. 20 — intermediate posts: recruitment area -/
 
-/-- Source: Lei 2/2004 [decreto] art. 20 n.º 1 (vigor 2011-12-23). Years of experience in functions needing a licenciatura:
-6 for grau 1 and 4 for grau 2. -/
-def intermediateExperienceYears (grau : Nat) : Nat := if grau == 1 then 6 else 4
+/-- Source: Lei 2/2004 [decreto] art. 20 n.º 1 and n.º 2 (vigor 2011-12-23). Years of experience in
+functions needing a licenciatura: 6 for grau 1 and 4 for grau 2. `none` from grau 3 on, where the
+organic act of the service sets the requirements. -/
+def intermediateExperienceYears : Nat → Option Nat
+  | 1 => some 6
+  | 2 => some 4
+  | _ => none
 
-/-- Source: Lei 2/2004 [decreto] art. 20 n.º 1 (vigor 2011-12-23). A candidate to an intermediate post of grau 1 or 2: a
-public employee under a contract or designation of indefinite term, a licenciado, with the years of experience of the
-grau, and (judgment input) technical competence and aptitude. -/
-def eligibleIntermediate (grau : Nat) (publicEmployeeIndefinite licenciado : Bool) (experienceYears : Nat)
-    (competent : Bool) : Bool :=
-  publicEmployeeIndefinite && licenciado && decide (intermediateExperienceYears grau ≤ experienceYears) && competent
+/-- What makes a candidate to an intermediate post qualified (art. 20 n.ºs 1, 3 and 4). -/
+inductive Habilitacao
+  /-- n.º 1 -/
+  | licenciatura
+  /-- n.º 3: a higher course that does not give the licenciatura -/
+  | cursoSuperiorSemLicenciatura
+  /-- n.º 4: no higher course -/
+  | semCursoSuperior
+  deriving DecidableEq, Repr
+
+/-- The extensions of the area of recruitment of art. 20 n.ºs 3 and 4 that cover the candidate. -/
+structure Alargamento where
+  /-- n.º 3: the unit's competences are essentially ensured by careers of grau 3 of functional
+  complexity with a specific activity, and the candidate is in one of them -/
+  carreiraDaUnidade : Bool
+  /-- n.º 4: the organic law expressly provides for it, and the candidate is in a specific career of
+  the service -/
+  carreiraEspecifica : Bool
+
+/-- Source: Lei 2/2004 [decreto] art. 20 n.ºs 1, 3 and 4 (vigor 2011-12-23). The licenciatura, or an
+extension that does without it: n.º 3 still asks for a higher course, n.º 4 («ainda que não
+possuidores de curso superior») does not. -/
+def habilitacaoSuficiente (a : Alargamento) : Habilitacao → Bool
+  | .licenciatura => true
+  | .cursoSuperiorSemLicenciatura => a.carreiraDaUnidade || a.carreiraEspecifica
+  | .semCursoSuperior => a.carreiraEspecifica
+
+/-- Source: Lei 2/2004 [decreto] art. 20 n.ºs 1 to 4 (vigor 2011-12-23). A candidate to an
+intermediate post. Grau 1 or 2: a public employee under a contract or designation of indefinite
+term, qualified, with the years of experience of the grau, and (judgment input) technical
+competence and aptitude. Grau 3 or below: whoever meets the requirements of the organic act
+(`cumpreDiplomaOrganico`). -/
+def eligibleIntermediate (grau : Nat) (publicEmployeeIndefinite : Bool) (h : Habilitacao)
+    (a : Alargamento) (experienceYears : Nat) (competent cumpreDiplomaOrganico : Bool) : Bool :=
+  match intermediateExperienceYears grau with
+  | some anos => publicEmployeeIndefinite && habilitacaoSuficiente a h &&
+      decide (anos ≤ experienceYears) && competent
+  | none => cumpreDiplomaOrganico
+
+/-- Without the licenciatura, a candidate to a post of grau 1 or 2 is only admitted by one of the
+two extensions. -/
+theorem sem_licenciatura_so_por_alargamento (g : Nat) (p : Bool) (h : Habilitacao) (e : Nat)
+    (c o : Bool) (hg : g = 1 ∨ g = 2) (hl : h ≠ .licenciatura) :
+    eligibleIntermediate g p h ⟨false, false⟩ e c o = false := by
+  rcases hg with rfl | rfl <;> cases h <;>
+    simp_all [eligibleIntermediate, intermediateExperienceYears, habilitacaoSuficiente]
+
+/-- A higher course without licenciatura in a career of the unit (n.º 3), and a post of grau 3 whose
+organic act asks for less than four years (n.º 2). -/
+example :
+    eligibleIntermediate 2 true .cursoSuperiorSemLicenciatura ⟨true, false⟩ 10 true false = true ∧
+    eligibleIntermediate 3 true .licenciatura ⟨false, false⟩ 2 true true = true := by decide
 
 /-- Source: Lei 2/2004 [decreto] art. 20 n.º 5 (vigor 2011-12-23). A person without a public bond may be recruited, in a
 subsequent concurso, only if the first was deserted or no candidate could be designated (art. 21 n.º 7), the candidate is a
@@ -335,13 +481,17 @@ def externalIntermediateRecruitment (firstDesertedOrNoneDesignable licenciadoMee
 
 /-! ## Art. 21 — intermediate posts: selection and appointment -/
 
-/-- Days of publicity of a concurso for an intermediate post (art. 21 n.º 1). -/
+/-- Working days of publicity of a concurso for an intermediate post (art. 21 n.º 1). -/
 def intermediatePublicityDays : Nat := 10
 
-/-- Source: Lei 2/2004 [decreto] art. 21 n.º 1 (vigor 2011-12-23). The concurso is published on the BEP for 10 days with
-the requirements, the profile, the jury and the methods, which necessarily include a final phase of public interviews. -/
-def intermediatePublicityValid (onBep : Bool) (days : Nat) (indications : Bool) (publicInterviews : Bool) : Bool :=
-  onBep && decide (intermediatePublicityDays ≤ days) && indications && publicInterviews
+/-- Source: Lei 2/2004 [decreto] art. 21 n.º 1 (vigor 2011-12-23); DL 4/2015 [anexo] art. 87 b)
+and c) (vigor 1900-01-01). The concurso is published on the BEP for 10 working days (from
+`primeiroDia` to `ultimoDia`) with the requirements, the profile, the jury and the methods, which
+necessarily include a final phase of public interviews. -/
+def intermediatePublicityValid (C : Cal) (onBep : Bool) (primeiroDia ultimoDia : Date)
+    (indications publicInterviews : Bool) : Bool :=
+  onBep && indications && publicInterviews &&
+    decide (cpaEnd C false primeiroDia.toDays intermediatePublicityDays ≤ ultimoDia.toDays)
 
 /-- Source: Lei 2/2004 [decreto] art. 21 n.º 3 and n.º 4 (vigor 2011-12-23). Composition of the jury. For grau 1 and 2
 (n.º 3): the superior-1 holder (or designee) presiding, a dirigente of equal or higher level and grau from another
@@ -397,6 +547,32 @@ def gestaoCorrenteOk (days : Nat) : Bool := decide (days ≤ 90)
 
 /-! ## Art. 25 — cessation -/
 
+/-- A request to end the commission (art. 25 n.º 1 i)). -/
+structure Requerimento where
+  /-- entry in the service -/
+  entrada : Date
+  /-- the day on which the holder asks to leave -/
+  saida : Date
+  indeferimento : Option Date
+
+/-- Source: Lei 2/2004 [decreto] art. 25 n.º 1 i) (vigor 2011-12-23); DL 4/2015 [anexo] art. 87
+b), c) and f) (vigor 1900-01-01). At day `hoje`, a request filed at least 60 days ahead is deemed
+granted if the 30 working days from its entry have passed without a refusal. -/
+def requestDeemedGranted (C : Cal) (r : Requerimento) (hoje : Date) : Bool :=
+  let limite := cpaEnd C false r.entrada.toDays 30
+  decide (r.entrada.toDays + 60 ≤ r.saida.toDays) && decide (limite < hoje.toDays) &&
+    (match r.indeferimento with
+      | some d => decide (limite < d.toDays)
+      | none => true)
+
+/-- Request of 2 March 2026: the 30 working days end on 14 April. Before that nothing is granted,
+and a refusal of that day is still in time. -/
+theorem deferimento_so_depois_dos_30_dias :
+    let pedido (i : Option Date) : Requerimento := ⟨⟨2026, 3, 2⟩, ⟨2026, 5, 4⟩, i⟩
+    requestDeemedGranted pt (pedido none) ⟨2026, 4, 14⟩ = false ∧
+    requestDeemedGranted pt (pedido none) ⟨2026, 4, 15⟩ = true ∧
+    requestDeemedGranted pt (pedido (some ⟨2026, 4, 14⟩)) ⟨2026, 4, 15⟩ = false := by decide +kernel
+
 /-- Facts that may end a commission. -/
 structure Cessation where
   /-- a) the commission has ended (decision of art. 24 n.º 1 taken) -/
@@ -418,16 +594,14 @@ structure Cessation where
   disciplinary : Bool
   /-- g) non-attendance for an imputable cause, or failure, in the course of art. 12 n.º 1 -/
   courseFailure : Bool
-  /-- i) request filed at least 60 days ahead and not refused within 30 days of its entry -/
-  requestAdvance : Option Nat
-  refusalWithin30 : Bool
+  /-- i) request of the holder -/
+  requerimento : Option Requerimento
 
-/-- Source: Lei 2/2004 [decreto] art. 25 n.º 1 and n.º 2 (vigor 2011-12-23). The commission ends on any of: a) its term; b)
-taking office and exercising another post (unless suspension or permitted accumulation); c) extinction or reorganisation
-of the unit unless the commission is kept in the successor; d) the cases cross-referred; e) a reasoned despacho on one of
-four grounds, which requires the dirigente's prior hearing (n.º 2); f) a disciplinary sanction; g) failure in the course
-of art. 12; i) a request filed 60 days ahead and not refused within 30 days of its entry. -/
-def Cessation.ends (c : Cessation) : Bool :=
+/-- Source: Lei 2/2004 [decreto] art. 25 n.º 1 and n.º 2 (vigor 2011-12-23). At day `hoje` the
+commission has ended, by any of the facts of n.º 1.
+ The despacho of e) requires the dirigente's prior hearing (n.º 2). A request (i)) ends the
+commission from the day asked for, once it is deemed granted. -/
+def Cessation.ends (C : Cal) (hoje : Date) (c : Cessation) : Bool :=
   c.termReached
   || (c.otherPost && !c.suspensionOrAccumulation)
   || (c.unitReorganised && !c.keptInSuccessor)
@@ -435,21 +609,15 @@ def Cessation.ends (c : Cessation) : Bool :=
   || (c.despachoGround && c.despachoFundamented && c.heard)
   || c.disciplinary
   || c.courseFailure
-  || (match c.requestAdvance with
-      | some n => decide (60 ≤ n) && !c.refusalWithin30
+  || (match c.requerimento with
+      | some r => requestDeemedGranted C r hoje && decide (r.saida.toDays ≤ hoje.toDays)
       | none => false)
 
-/-- Source: Lei 2/2004 [decreto] art. 25 n.º 1 i) (vigor 2011-12-23). A request to end the commission, filed with at least
-60 days of advance, is deemed granted if no refusal follows within 30 days of its entry. `refusalAfter` is the day on
-which a refusal was issued, if any. -/
-def requestDeemedGranted (advance : Nat) (refusalAfter : Option Nat) : Bool :=
-  decide (60 ≤ advance) && (match refusalAfter with | some d => decide (30 < d) | none => true)
-
 /-- A despacho without the prior hearing never ends the commission by itself. -/
-theorem despacho_needs_hearing (c : Cessation) (h : c.heard = false) (a : c.termReached = false)
-    (b : c.otherPost = false) (d : c.unitReorganised = false) (e : c.referredCases = false)
-    (f : c.disciplinary = false) (g : c.courseFailure = false) (i : c.requestAdvance = none) :
-    c.ends = false := by
+theorem despacho_needs_hearing (C : Cal) (hoje : Date) (c : Cessation) (h : c.heard = false)
+    (a : c.termReached = false) (b : c.otherPost = false) (d : c.unitReorganised = false)
+    (e : c.referredCases = false) (f : c.disciplinary = false) (g : c.courseFailure = false)
+    (i : c.requerimento = none) : c.ends C hoje = false := by
   simp [Cessation.ends, h, a, b, d, e, f, g, i]
 
 /-! ## Art. 26 — indemnity -/
@@ -466,9 +634,11 @@ def indemnityRight (reason : EndReason) (monthsInOffice : Nat) (followedImmediat
   (reason == .reorganisation || reason == .newManagementOrientation) && decide (12 ≤ monthsInOffice) &&
     !followedImmediatelyByEquivalent
 
-/-- Source: Lei 2/2004 [decreto] art. 26 n.º 2 and n.º 3 (vigor 2011-12-23). Indemnity in cents: the monthly difference
-between the base remuneration of the post and that of the category of origin (never negative), times the months left to
-the end of the commission, capped at the annual difference including the holiday and Christmas subsidies (14 payments). -/
+/-- Source: Lei 2/2004 [decreto] art. 26 n.º 2 and n.º 3 (vigor 2011-12-23). Indemnity in cents:
+the monthly difference between the base remuneration of the post and that of the category of
+origin (never negative), times the months left to the end of the commission, capped at the annual
+difference including the holiday and Christmas subsidies (14 payments). `monthsLeft` are whole
+months. -/
 def indemnity (basePost baseOrigin : Cents) (monthsLeft : Nat) : Cents :=
   let diff := max 0 (basePost - baseOrigin)
   min (diff * monthsLeft) (diff * 14)
@@ -478,11 +648,18 @@ def indemnityDue (reason : EndReason) (monthsInOffice : Nat) (followedImmediatel
     (basePost baseOrigin : Cents) (monthsLeft : Nat) : Cents :=
   if indemnityRight reason monthsInOffice followedImmediatelyByEquivalent then indemnity basePost baseOrigin monthsLeft else 0
 
-/-- Source: Lei 2/2004 [decreto] art. 26 n.º 5 (vigor 2011-12-23). If, within the period the indemnity covers, a function of
-n.º 4 is taken up, the dirigente repays the difference between the months compensated and the months up to the new
-designation, at the monthly difference. -/
-def repayment (basePost baseOrigin : Cents) (monthsCompensated monthsUntilNew : Nat) : Cents :=
-  max 0 (basePost - baseOrigin) * ((monthsCompensated : Int) - monthsUntilNew |> max 0)
+/-- Source: Lei 2/2004 [decreto] art. 26 n.º 5 (vigor 2011-12-23). If, within the period the
+indemnity covers, a function of n.º 4 is taken up, the dirigente repays the difference between the
+months compensated and the months up to the new designation, at the monthly difference. The
+indemnity received covers the months left, at most 14 (the cap of n.º 3). -/
+def repayment (basePost baseOrigin : Cents) (monthsLeft monthsUntilNew : Nat) : Cents :=
+  max 0 (basePost - baseOrigin) * ((min monthsLeft 14 - monthsUntilNew : Nat) : Int)
+
+/-- The other reading of art. 26 n.º 5: the indemnity covers all the months left, even if the cap
+acts, and nobody repays more than was received. -/
+def repaymentByMonthsLeft (basePost baseOrigin : Cents) (monthsLeft monthsUntilNew : Nat) : Cents :=
+  min (max 0 (basePost - baseOrigin) * ((monthsLeft - monthsUntilNew : Nat) : Int))
+    (indemnity basePost baseOrigin monthsLeft)
 
 /-- The indemnity never exceeds the annual difference (14 monthly differences). -/
 theorem indemnity_le_annual (a b : Cents) (m : Nat) : indemnity a b m ≤ max 0 (a - b) * 14 := by
@@ -509,9 +686,36 @@ theorem cap_binds_iff (a b : Int) (m : Nat) (h : 0 < a - b) :
   simp only [hm]
   exact key _ h
 
-/-- Full repayment of the compensated months is due if the new function starts at once. -/
-theorem repayment_full (a b : Cents) (m : Nat) : repayment a b m 0 = max 0 (a - b) * m := by
-  simp [repayment]
+/-- The indemnity as a number of monthly differences: the months left, at most 14. -/
+theorem indemnity_eq_months (a b : Cents) (m : Nat) :
+    indemnity a b m = max 0 (a - b) * ((min m 14 : Nat) : Int) := by
+  have hk : 0 ≤ max 0 (a - b) := Int.le_max_left _ _
+  simp only [indemnity]
+  rcases Nat.le_total m 14 with h | h
+  · rw [Nat.min_eq_left h]
+    exact Int.min_eq_left (Int.mul_le_mul_of_nonneg_left (by omega) hk)
+  · rw [Nat.min_eq_right h]
+    exact Int.min_eq_right (Int.mul_le_mul_of_nonneg_left (by omega) hk)
+
+/-- If the new function starts at once, exactly what was received is repaid, also when the cap
+acts. -/
+theorem repayment_full (a b : Cents) (m : Nat) : repayment a b m 0 = indemnity a b m := by
+  rw [indemnity_eq_months, repayment, Nat.sub_zero]
+
+/-- Nobody repays more than was received, and the other reading never asks for less. -/
+theorem repayment_le (a b : Cents) (m n : Nat) :
+    repayment a b m n ≤ repaymentByMonthsLeft a b m n ∧
+      repaymentByMonthsLeft a b m n ≤ indemnity a b m := by
+  have hk : 0 ≤ max 0 (a - b) := Int.le_max_left _ _
+  refine ⟨Int.le_min.mpr ⟨?_, ?_⟩, Int.min_le_right _ _⟩
+  · exact Int.mul_le_mul_of_nonneg_left (by omega) hk
+  · rw [indemnity_eq_months]
+    exact Int.mul_le_mul_of_nonneg_left (by omega) hk
+
+/-- A difference of 1 000 € and 24 months left give 14 000 €. With a new post after two months, 12
+000 € are repaid, or all the 14 000 € in the other reading. -/
+example : indemnity 400000 300000 24 = 1400000 ∧ repayment 400000 300000 24 2 = 1200000 ∧
+    repaymentByMonthsLeft 400000 300000 24 2 = 1400000 := by decide
 
 /-! ## Art. 26-A — suspension -/
 
@@ -540,34 +744,118 @@ def mayDesignateSubstitute (vacant : Bool) (absentOrImpeded : Bool) (expectedDay
     Bool :=
   (vacant || (absentOrImpeded && decide (60 < expectedDays))) && meetsRequirementsExceptConcurso
 
-/-- Source: Lei 2/2004 [decreto] art. 27 n.º 5 (vigor 2015-10-01). The 45-day period of n.º 4 is interrupted from the
-convocation of elections or the Government's demission and resumes at the investiture, so only the days outside that
-interval count. -/
-def effectiveDays (elapsed pausedDays : Nat) : Nat := elapsed - pausedDays
+/-- The time between the convocation of elections (or the Government's demission) and the
+investiture of the new Government, `none` if there is none yet. -/
+structure PausaEleitoral where
+  inicio : Date
+  investidura : Option Date
 
-/-- Source: Lei 2/2004 [decreto] art. 27 n.º 3, n.º 4 and n.º 6 (vigor 2015-10-01). The substitution ends when the holder
-resumes; or 90 days after the vacancy, unless a procedure to name a new holder is under way; in that case it ends
-imperatively if the competent member of the Government has not designated within 45 days (counted without the pause of n.º 5)
-after the jury's proposal of art. 19 n.º 8; or at any time by decision of the competent entity or at the substitute's
-request once granted. `daysSinceProposal = none` if the jury has not yet delivered its proposal. -/
-def substitutionEnds (holderResumed : Bool) (vacancy : Bool) (daysSinceVacancy : Nat) (procedureUnderway : Bool)
-    (daysSinceProposal : Option Nat) (designated : Bool) (endedByEntityOrGrantedRequest : Bool) : Bool :=
-  holderResumed
-  || (vacancy && decide (90 ≤ daysSinceVacancy) && !procedureUnderway)
-  || (vacancy && decide (90 ≤ daysSinceVacancy) && procedureUnderway && !designated &&
-        (match daysSinceProposal with | some d => decide (45 < d) | none => false))
-  || endedByEntityOrGrantedRequest
+/-- Working days after `s` and before `e`. -/
+def diasUteisEntre (C : Cal) (s e : Nat) : Nat :=
+  ((List.range (e - s - 1)).filter fun i => C.biz (s + 1 + i)).length
+
+/-- Source: Lei 2/2004 [decreto] art. 27 n.ºs 4 and 5 (vigor 2015-10-01); DL 4/2015 [anexo] art.
+87 b), c) and f) (vigor 1900-01-01). Last day of the 45 working days after the jury's proposal;
+`none` while the pause goes on. After the investiture run the days that were left or, with
+`recomeca`, all 45. -/
+def fimPrazoDesignacao (C : Cal) (recomeca : Bool) (proposta : Date)
+    (pausa : Option PausaEleitoral) : Option Nat :=
+  let semPausa := cpaEnd C false proposta.toDays 45
+  match pausa with
+  | none => some semPausa
+  | some p =>
+    if semPausa < p.inicio.toDays then some semPausa
+    else p.investidura.map fun i =>
+      cpaEnd C false (max proposta.toDays i.toDays)
+        (45 - if recomeca then 0 else diasUteisEntre C proposta.toDays p.inicio.toDays)
+
+/-- The facts of a designation in substitution. -/
+structure Substituicao where
+  titularRetomou : Bool
+  /-- the date of the vacancy; `none` if the holder is only absent or impeded -/
+  vacatura : Option Date
+  procedimentoEmCurso : Bool
+  /-- delivery of the jury's proposal of art. 19 n.º 8 -/
+  proposta : Option Date
+  designacao : Option Date
+  pausa : Option PausaEleitoral
+  /-- decision of the competent entity, or request of the substitute already granted -/
+  decisaoOuPedidoDeferido : Bool
+
+/-- Source: Lei 2/2004 [decreto] art. 27 n.ºs 4 and 5 (vigor 2015-10-01). At day `hoje` the 45
+working days after the proposal have passed and nobody was designated within them. -/
+def Substituicao.semDesignacaoEmPrazo (C : Cal) (recomeca : Bool) (s : Substituicao) (hoje : Date) :
+    Bool :=
+  match s.proposta.bind (fimPrazoDesignacao C recomeca · s.pausa) with
+  | some fim => decide (fim < hoje.toDays) && s.designacao.all fun d => decide (fim < d.toDays)
+  | none => false
+
+/-- Source: Lei 2/2004 [decreto] art. 27 n.º 3, n.º 4 and n.º 6 (vigor 2015-10-01). At day `hoje`
+the substitution has ended: the holder resumed; or 90 days have passed since the vacancy with no
+procedure to name a new holder under way; or there is one, and nobody was designated in time after
+the jury's proposal, whatever the age of the vacancy; or by decision or granted request. -/
+def substitutionEnds (C : Cal) (recomeca : Bool) (s : Substituicao) (hoje : Date) : Bool :=
+  s.titularRetomou
+  || (!s.procedimentoEmCurso && s.vacatura.any fun v => decide (v.toDays + 90 < hoje.toDays))
+  || (s.procedimentoEmCurso && s.semDesignacaoEmPrazo C recomeca hoje)
+  || s.decisaoOuPedidoDeferido
 
 /-- While a procedure is under way and the jury has not yet proposed, a substitution in a vacancy does not end merely by
 passing 90 days. -/
-theorem substitution_vs_gestao_corrente (d : Nat) :
-    substitutionEnds false true d true none false false = false := by
-  simp [substitutionEnds]
+theorem substitution_vs_gestao_corrente (C : Cal) (r : Bool) (v hoje : Date)
+    (p : Option PausaEleitoral) :
+    substitutionEnds C r ⟨false, some v, true, none, none, p, false⟩ hoje = false := by
+  simp [substitutionEnds, Substituicao.semDesignacaoEmPrazo]
 
-/-- Once the 45 days have run (without pause) after the proposal and no designation was made, the substitution in a vacancy
-ends, whatever its age past the 90 days. -/
-theorem substitution_ends_after_45 (d dd : Nat) (h : 90 ≤ d) (h2 : 45 < dd) :
-    substitutionEnds false true d true (some dd) false false = true := by
-  simp [substitutionEnds, h, h2]
+/-- Once the 45 working days have run after the proposal and no designation was made, the
+substitution ends, whatever the date of the vacancy. -/
+theorem substitution_ends_after_45 (C : Cal) (r : Bool) (v : Option Date) (proposta hoje : Date)
+    (h : cpaEnd C false proposta.toDays 45 < hoje.toDays) :
+    substitutionEnds C r ⟨false, v, true, some proposta, none, none, false⟩ hoje = true := by
+  simp [substitutionEnds, Substituicao.semDesignacaoEmPrazo, fimPrazoDesignacao, h]
+
+/-- Vacancy of 16 February 2026 and proposal of 2 March: the substitution ends on 7 May, after 80
+days. Without a procedure it goes on to the 90th day, 17 May. -/
+theorem substituicao_exemplos :
+    let s (emCurso : Bool) (proposta : Option Date) : Substituicao :=
+      ⟨false, some ⟨2026, 2, 16⟩, emCurso, proposta, none, none, false⟩
+    substitutionEnds pt false (s true (some ⟨2026, 3, 2⟩)) ⟨2026, 5, 6⟩ = false ∧
+    substitutionEnds pt false (s true (some ⟨2026, 3, 2⟩)) ⟨2026, 5, 7⟩ = true ∧
+    substitutionEnds pt false (s false none) ⟨2026, 5, 17⟩ = false ∧
+    substitutionEnds pt false (s false none) ⟨2026, 5, 18⟩ = true := by decide +kernel
+
+/-- Proposal of 2 March 2026, elections called on the 16th and investiture on 1 June: nine working
+days had run. The other 36 end on 23 July, and all 45 on 5 August. -/
+theorem pausa_leituras_diferem :
+    let fim (recomeca : Bool) := fimPrazoDesignacao pt recomeca ⟨2026, 3, 2⟩
+      (some ⟨⟨2026, 3, 16⟩, some ⟨2026, 6, 1⟩⟩)
+    fim false = some (Date.toDays ⟨2026, 7, 23⟩) ∧ fim true = some (Date.toDays ⟨2026, 8, 5⟩) := by
+  decide +kernel
+
+/-! ## Art. 33 — secretariat -/
+
+/-- The secretariat staff of a holder. -/
+structure Secretariado where
+  nivel : Level
+  grau : Nat
+  /-- designated by despacho of the holder, with the employee's agreement -/
+  designacao : Date
+  /-- cessation or suspension of the functions of the holder who designated -/
+  fimDoTitular : Option Date
+  /-- end on the initiative of the holder or of the employee -/
+  iniciativa : Option Date
+
+/-- Source: Lei 2/2004 [decreto] art. 33 n.ºs 2 to 4 (vigor 2011-12-23). At day `hoje` the
+employee is in secretariat functions: only for a grau-1 superior holder, and until the date on
+which the holder ceases or is suspended, or on which either of them puts an end to it. -/
+def Secretariado.emFuncoes (s : Secretariado) (hoje : Date) : Bool :=
+  s.nivel == .superior && s.grau == 1 && decide (s.designacao ≤ hoje) &&
+    s.fimDoTitular.all (fun d => decide (hoje < d)) && s.iniciativa.all fun d => decide (hoje < d)
+
+/-- The functions never outlast those of the holder who designated the employee. -/
+theorem secretariado_cessa_com_titular (s : Secretariado) (fim hoje : Date)
+    (h : s.fimDoTitular = some fim) (hf : fim ≤ hoje) : s.emFuncoes hoje = false := by
+  have : ¬ hoje < fim := Nat.not_lt.mpr hf
+  simp [Secretariado.emFuncoes, h, this]
 
 end Law.Acts.Lei_2_2004.P001
