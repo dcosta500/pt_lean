@@ -60,10 +60,36 @@ class OldBranch(FakeApi):
         return super().__call__(path, paginate, raw, repo, binary)
 
 
+class SettingsAndAgent(OldBranch):
+    """The PR #9 that changes .claude/settings.json and an agent; tips counts how often the tip of main is asked."""
+
+    def __init__(self, **pr):
+        super().__init__(SETTINGS, cfg(deny=("a", "x")), cfg(deny=("a", "x")), cfg(deny=("a",)), **pr)
+        self.tips = 0
+        for sha in (FORK, BASE, HEAD, TIP):
+            self.trees[sha][AGENT] = agent("permissionMode: plan" if sha == HEAD else "model: a")
+
+    def pull(self):
+        return {**super().pull(), "changed_files": 2}
+
+    def answer(self, path, repo):
+        if path == "pulls/9/files":
+            return [{"filename": p, "status": "modified", "additions": 1} for p in (SETTINGS, AGENT)]
+        return super().answer(path, repo)
+
+    def __call__(self, path, paginate=False, raw=False, repo=None, binary=False):
+        self.tips += path == "git/ref/heads/main" and repo != UPSTREAM
+        return super().__call__(path, paginate, raw, repo, binary)
+
+
 def policy(*args, **pr):
+    return check_with(OldBranch(*args, **pr))
+
+
+def check_with(api):
     """(exit status, output) of the check of the PR; a FAIL of the API gives the status 1, as in ci_check.py."""
     out = io.StringIO()
-    with mock.patch.object(sources, "gh_api", OldBranch(*args, **pr)), contextlib.redirect_stdout(out):
+    with mock.patch.object(sources, "gh_api", api), contextlib.redirect_stdout(out):
         try:
             status = checker.check(argparse.Namespace(pr=9, issue=None, base=""))
         except ApiError as e:
@@ -134,6 +160,15 @@ def permission_cases(case):
                  NEEDS in out and reason in out)
 
 
+def once_cases(case):
+    # the two files are compared with the same tip, even if main moves during the check
+    for kind, pr in (("a branch", {}), ("a sync branch", SYNC)):
+        api = SettingsAndAgent(**pr)
+        _, out = check_with(api)
+        case(f"base: {kind} that changes the settings and an agent asks for the tip of main once",
+             api.tips == 1 and 'permissions.deny loses: "x"' in out and "frontmatter key permissionMode changed" in out)
+
+
 def untouched_cases(case):
     # the tip is read only for the files of the permissions
     for kind, pr in (("a branch", {}), ("a sync branch", SYNC)):
@@ -168,5 +203,5 @@ def unread_cases(case):
 
 
 def all_cases(case):
-    for group in (style_cases, permission_cases, untouched_cases, unread_cases):
+    for group in (style_cases, permission_cases, once_cases, untouched_cases, unread_cases):
         group(case)
