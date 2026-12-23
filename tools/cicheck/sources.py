@@ -26,16 +26,17 @@ def git_records(*args):
 
 
 def with_paths(records):
-    """(status, path) of each file of git diff --name-status -z or --raw -z; a renamed or copied file has two paths, the old
-    and the new, and gives the new."""
+    """(status, path, old) of each file of git diff --name-status -z or --raw -z; a renamed or copied file has two paths, the
+    old and the new, and any other file has None as old."""
     records = iter(records)
     for status in records:
         path = next(records)
-        yield status, next(records) if status.split()[-1][0] in "RC" else path
+        yield (status, next(records), path) if status.split()[-1][0] in "RC" else (status, path, None)
 
 
 def changes(base, worktree):
-    """{path: added lines} for files added or modified, and the list of deleted paths."""
+    """{path: added lines} for files added or modified, and the list of deleted paths, with the old name of a renamed file,
+    as in listed_files."""
     ref = sh("git", "merge-base", base, "HEAD").strip() if worktree else f"{base}...HEAD"
     added, deleted = {}, []
     records = iter(git_records("diff", "--numstat", "-z", "-M", ref))
@@ -44,10 +45,12 @@ def changes(base, worktree):
         if not path:                         # rename: the old and the new name are the next two records
             _, path = next(records), next(records)
         added[path] = int(a) if a != "-" else 0
-    for status, path in with_paths(git_records("diff", "--name-status", "-z", "-M", ref)):
+    for status, path, old in with_paths(git_records("diff", "--name-status", "-z", "-M", ref)):
         if status == "D":
             deleted.append(path)
             added.pop(path, None)
+        elif status[0] == "R":
+            deleted.append(old)
     if worktree:
         for path in git_records("ls-files", "-z", "--others", "--exclude-standard"):
             try:
@@ -263,7 +266,7 @@ def local_change(base):
             return None
 
     def modes():
-        out = {path: meta.split()[1] for meta, path in with_paths(git_records("diff", "--raw", "-z", "-M", ref))}
+        out = {path: meta.split()[1] for meta, path, _ in with_paths(git_records("diff", "--raw", "-z", "-M", ref))}
         return {**{p: "120000" for p in added if os.path.islink(p)}, **out}
 
     def clashes():

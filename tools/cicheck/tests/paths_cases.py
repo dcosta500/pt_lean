@@ -11,6 +11,10 @@ MODULE, OTHER, MOVED = f"{FOLDER}/P002.lean", f"{FOLDER}/P003.lean", "Law/Acts/R
 ODD = 'Law/a\tb "c" d\\e\n{f => g}.lean'                             # git quotes it even with core.quotepath off
 TEXT = "/-! header -/\n" + "".join(f"theorem um_mais_{n} : 1 + {n} = {n} + 1 := by decide\n" for n in range(9))
 SORRY = "theorem t_qa : False := by sorry\n"
+# with quotes too, because core.quotepath off already gives a path with only accents as it is
+QUOTED, CLASH = (f'Law/Acts/Resolução/a "é"/{name}' for name in ("Ção.lean", "ção.lean"))
+SUBMODULE = 'Law/Acts/Resolução/a "submódulo"'
+OUTSIDE = "tools/Aprovação/P002.lean"                                 # not in SCOPE
 FORBIDDEN = "forbidden construct outside comments: sorry"
 SCOPE = f"### Âmbito\n`{FOLDER}/**`\n`Law/Acts/Resolução/**`\n`Law/a*`\n"
 
@@ -67,6 +71,22 @@ def link():
     git("add", "-A")
 
 
+def index(mode, sha, path):
+    """The path gets this entry in the index of git."""
+    git("update-index", "-z", "--add", "--index-info", data=f"{mode} {sha}\t{path}\0".encode())
+
+
+def clash():
+    """A new file spelled like QUOTED but for the case; only the index has both on a disk that does not tell them apart."""
+    write(CLASH, TEXT)
+    index("100644", git("hash-object", "-w", CLASH).decode().strip(), CLASH)
+
+
+def submodule():
+    os.makedirs(SUBMODULE)
+    index("160000", "1" * 40, SUBMODULE)
+
+
 def refused(result, path, added=1):
     """The sorry fails with the path as it is on the disk, the added lines count and the path is in the scope."""
     status, out = result
@@ -103,6 +123,29 @@ def odd_cases(case):
         case(f"{name} in a deleted file", status == 0 and out.startswith("1 files changed"))
 
 
+def tree_cases(case):
+    # what the whole tree or the mode says of a path that git writes between quotes
+    for quote in ("on", "off"):
+        name = f"paths (quotepath {quote}):"
+        status, out = local(clash, quote, (QUOTED,))
+        case(f"{name} a path with accents and quotes that differs from another only in the case fails",
+             status == 1 and f"FAIL {CLASH}: spelled like another path of the tree, but for the case" in out)
+        status, out = local(submodule, quote)
+        case(f"{name} a submodule with accents and quotes fails",
+             status == 1 and f"FAIL {SUBMODULE}: is a submodule (mode 160000)" in out and "cannot be read" not in out)
+
+
+def moved_cases(case):
+    # the old name of a renamed file is in the change too
+    for quote in ("on", "off"):
+        name = f"paths (quotepath {quote}): a file renamed"
+        status, out = local(lambda: rename(OUTSIDE, MODULE, TEXT), quote, (OUTSIDE,))
+        case(f"{name} from outside the scope into it fails with its old name",
+             status == 1 and f"FAIL outside the scope of #57: {OUTSIDE}\n" in out and out.startswith("2 files changed"))
+        _, out = local(lambda: rename(MODULE, MOVED, TEXT), quote)
+        case(f"{name} inside the scope is not outside it", "outside the scope" not in out and out.startswith("2 files changed"))
+
+
 def not_utf8():
     """main gets a file whose name is not UTF-8, only in git, because APFS refuses it; so the change deletes it."""
     blob = git("hash-object", "-w", "--stdin", data=b"x").strip()
@@ -129,5 +172,5 @@ def ascii_cases(case):
 
 
 def all_cases(case):
-    for group in (accent_cases, odd_cases, unread_cases, ascii_cases):
+    for group in (accent_cases, odd_cases, tree_cases, moved_cases, unread_cases, ascii_cases):
         group(case)
