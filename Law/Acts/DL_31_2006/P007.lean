@@ -4,7 +4,8 @@ import Law.Prazos.Counting
 /-!
 # Decreto-Lei n.º 31/2006 (Sistema Petrolífero Nacional) — batch 007
 
-Articles formalized (context `corpo`): 3 (definitions with a decidable content: o), e)/f), g)/h), b)), 12-A n.º 1,
+## Articles formalized
+Context `corpo`: 3 (definitions with a decidable content: o), e)/f), g)/h), b)), 12-A n.º 1,
 3 a), 4, 5, 6 (separation; capital caps), 12-E (certification: suspension, caducity, revocation, renunciation,
 inhibition), 12-F (bank guarantee of 3 000 000 €), 23-B n.º 2 a) (10-day communication), 24 n.º 1, 2 a), 4 a)
 (third-party access; 30-day reporting; 10 % short-term reserve), 32 n.º 4, 5 (ENMC participation for one year),
@@ -22,7 +23,8 @@ Triaged: none (empty triage file).
   with `Date.addDays` from the trigger, last day included. Art. 23-B n.º 2 a) does not say what starts the 10 days;
   it is read as the detection of the irregularity (the end of the audit is the other plausible trigger: an input).
 * Months/years: same day N months/years later, clamped to the last day of the month (`addMonths`, `addYears`).
-* Art. 12-E n.º 6: the renunciation is on time when `submission + 4 months ≤ effect date`.
+* Art. 12-E n.º 6: the four months are counted back from the effect date (`Law.Prazos.mesesAntes`):
+  the last day is the corresponding one, or the end of that month.
 * Art. 12-E n.º 5 c): "grave, reiterado ou revelador de risco sério" is a disjunction of three judgment inputs.
 * Art. 12-E n.º 8 applies only to revocation "nos termos do n.º 5"; revocation after renunciation (n.º 6) carries no
   inhibition (theorem `renunciation_no_inhibition`). Whether a revocation under art. 12-F n.º 7 (guarantee not
@@ -39,6 +41,9 @@ Triaged: none (empty triage file).
   Attempt by negligence is not modelled.
 * Art. 40-C n.º 2 raises the interdiction (RGCO art. 21 n.º 1 b)) to five years; the other accessory sanctions keep
   the RGCO art. 21 n.º 2 maximum of two years (as read from the DB text of DL 433/82, vigor 1995-10-01).
+
+## Findings
+None.
 
 ## Notes (not findings)
 * DB artefact: the text of art. 12-F in the DB also carries art. 12-G (information sharing AT → DGEG/ENSE). Art. 12-G
@@ -255,7 +260,7 @@ def renunciationOnTime (viaPlatform : Bool) (filed effect : Date) : Bool :=
   viaPlatform && decide (filed ≤ mesesAntes effect 4)
 
 /-- Notice on 31 October for 28 February: the last day was 28 October. -/
-example : renunciationOnTime true ⟨2027, 10, 31⟩ ⟨2028, 2, 28⟩ = false := by decide
+example : renunciationOnTime true ⟨2028, 10, 31⟩ ⟨2029, 2, 28⟩ = false := by decide
 
 /-- Basis of an actual revocation. -/
 inductive RevocationBasis | n5 | renunciation | otherLaw

@@ -23,7 +23,7 @@ import Law.Prazos.Counting
   counted from the entry into force of the decree-law (the only trigger in sight).
 * Anexo art. 16: days are `Nat` day numbers; "nos 90 dias seguintes" = days 1..90 after the local election day;
   "antecedência mínima de 30 dias" = convocation day + 30 <= election day.
-* Month periods (anexo arts. 12 n.ºs 2-3, 18 n.º 2 b), 18 n.º 5) use `Law.Prazos.addMonths` (CC art. 279 c)).
+* Month periods (anexo arts. 12 n.ºs 2-3, 18 n.º 5) use `Law.Prazos.addMonths` (CC art. 279 c)).
 * Anexo art. 12 n.º 3: "caducando a respetiva designação quando ultrapassado este prazo por causa imputável ao membro
   do conselho diretivo ou o prazo estabelecido no número anterior" is read as two grounds: the contract deadline
   missed by the member's fault, or the proposal deadline of n.º 2 missed (no fault requirement is attached to it).

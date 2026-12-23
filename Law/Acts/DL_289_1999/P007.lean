@@ -32,7 +32,8 @@ import Law.Coimas.Frames
 * 7 n.º 11: "será interrompido" is read in two ways: suspension (the period stops while the information is
   pending and then continues) or interruption proper (a fresh 320-day period runs from the answer).
   `art7_readings_gap` shows the restart reading is later by exactly the days already elapsed before the request.
-* 19 n.º 3: "pelo menos um ano antes da data em que caduca" is checked as `submitted + 12 months ≤ expiry`.
+* 19 n.º 3: "pelo menos um ano antes da data em que caduca" is checked as
+  `submitted ≤ mesesAntes expiry 12`.
 * 20 n.º 1 b): "ou de 1 de Outubro de 1999, se esta data preceder a primeira" is read literally, with "esta
   data" = 1 Oct 1999 and "a primeira" = the first authorization: the period starts at the earlier date
   (`Reading.literal`). The alternative (`Reading.later`) starts at the later date. See Findings.
