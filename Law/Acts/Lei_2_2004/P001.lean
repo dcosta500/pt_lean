@@ -17,6 +17,10 @@ Triaged (see `results/triage/Lei_2_2004_001.jsonl`): 7 (competences listed, no d
     (arts. 22 to 25): continuous days, or date to date, and the end never moves. The last day
     belongs to the period: a period in years ends «às 24 horas do dia que corresponda» (CC art.
     279 c)).
+    This departs from the letter of CC art. 279 e), which art. 296 extends to the periods fixed by
+    law: «O prazo que termine em domingo ou dia feriado transfere-se para o primeiro dia útil». In
+    that reading, the substitution of `substituicao_exemplos` without a procedure, whose 90th day
+    (2026-05-17) is a Sunday, still holds on Monday the 18th.
 * Judgment matters ("competência técnica, aptidão, experiência", "fundamentação", the grounds of 25 n.º 1 e)) are `Bool`
   inputs.
 * A "grau" is a `Nat`; superior posts have grau 1 or 2 (art. 2 n.º 2), intermediate ones any grau ≥ 1.
@@ -320,8 +324,8 @@ def nextStep (candidates : Nat) (repeated : Bool) : Next :=
 /-- Source: Lei 2/2004 [decreto] art. 19 n.º 10 and n.º 11 (vigor 2015-10-01); DL 4/2015 [anexo]
 art. 87 b), c) and f) (vigor 1900-01-01). Candidates of the proposal who drop out in the 20
 working days after its presentation. `none`: n.º 10 does not apply (nobody dropped out in that
-time); `some true`: the jury indicates other candidates; `some false`: it cannot, and n.º 9
-applies (`nextStep`). -/
+time); `some true`: the member of the Government may ask the jury for other candidates, and the
+jury can indicate them; `some false`: it cannot, and n.º 9 applies (`nextStep`). -/
 def withdrawalReplacement (C : Cal) (apresentacao : Date) (desistencia : Option Date)
     (juryCanReplace : Bool) : Option Bool :=
   match desistencia with
@@ -839,18 +843,21 @@ theorem pausa_leituras_diferem :
 structure Secretariado where
   nivel : Level
   grau : Nat
-  /-- designated by despacho of the holder, with the employee's agreement -/
+  /-- designation by despacho of the holder -/
   designacao : Date
+  /-- «com o seu acordo»: the employee agrees with the designation -/
+  acordoTrabalhador : Bool
   /-- cessation or suspension of the functions of the holder who designated -/
   fimDoTitular : Option Date
   /-- end on the initiative of the holder or of the employee -/
   iniciativa : Option Date
 
 /-- Source: Lei 2/2004 [decreto] art. 33 n.ºs 2 to 4 (vigor 2011-12-23). At day `hoje` the
-employee is in secretariat functions: only for a grau-1 superior holder, and until the date on
-which the holder ceases or is suspended, or on which either of them puts an end to it. -/
+employee is in secretariat functions: only for a grau-1 superior holder, with the employee's
+agreement, and until the date on which the holder ceases or is suspended, or on which either of them
+puts an end to it. -/
 def Secretariado.emFuncoes (s : Secretariado) (hoje : Date) : Bool :=
-  s.nivel == .superior && s.grau == 1 && decide (s.designacao ≤ hoje) &&
+  s.nivel == .superior && s.grau == 1 && s.acordoTrabalhador && decide (s.designacao ≤ hoje) &&
     s.fimDoTitular.all (fun d => decide (hoje < d)) && s.iniciativa.all fun d => decide (hoje < d)
 
 /-- The functions never outlast those of the holder who designated the employee. -/
