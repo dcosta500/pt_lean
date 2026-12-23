@@ -4,6 +4,14 @@ import Law.Prazos.Counting
 /-!
 # Lei 35/2004, Capítulo XXV (falta de pagamento pontual de retribuições): arts. 301, 302, 303, 306, 308, 310, 311, 312, 314
 
+## Validity
+Lei 7/2009 [decreto] art. 12 n.º 1 b) revoked Lei 35/2004. This module formalizes the text before
+the revocation.
+* Arts. 301, 302, 303 and 308: from 2009-02-17, the 5th day after the publication of 2009-02-12 (Lei
+  74/1998 art. 2 n.º 2; art. 14 of Lei 7/2009 fixes no general day).
+* Arts. 306 and 310 to 314: only from the entry into force of the act on the same matter (art. 12
+  n.º 6 n)). Lei 105/2009, arts. 25 to 30, covers that matter, in force since 2009-09-15 (art. 37).
+
 ## Articles formalized
 301 (acts forbidden to an employer in arrears; lifting by two thirds of the workers), 302 (annulment of acts of
 disposal), 303 (suspension of the contract: threshold, notice, declaration of the arrears), 306 (unemployment benefit),
