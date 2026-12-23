@@ -4,6 +4,12 @@ import Law.Common
 # Varios batch 1904: DL 74/2010, DL 25/2011, DL 127/2011, DL 65/2012, DL 30/2012, DL 42/2013, DL 54/2013,
 DL 140/2013
 
+## Validity
+DL 129/2019 art. 20 revoked DL 25/2011, from 2019-08-30 (art. 21). The DB still prints its
+articles as in force. Appliances and equipment that comply with DL 25/2011 and were placed on the
+market or put into service before 2018-04-21 may still be made available or put into service (art.
+19). For DL 25/2011 this module formalizes the text before the revocation.
+
 ## Articles formalized
 * DL 74/2010 [corpo] 5: labelling of foods for special diets (no disease claims, mandatory particulars, the
   < 50 kJ substitute mention, «dietético»/«de regime» qualifiers).

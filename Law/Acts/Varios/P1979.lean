@@ -6,6 +6,13 @@ import Law.Prazos.Counting
 # concessions, bank deposits, a music conservatory, display-screen workstations, condominium savings accounts, navy
 # embarkation supplement, a prison clinic, business formality centres, local-authority publicity
 
+## Validity
+DL 192/2015 art. 17 n.º 1 b) revoked DL 54-A/1999, except points 2.9, 3.3 and 8.3.1 of its
+accounting plan, which are not formalized here. For the local administration the effect was put
+off from 2018-01-01 (art. 18 n.º 1) to 2020-01-01 (DL 33/2018 art. 79 n.º 1, DL 84/2019 art. 86
+n.º 1). The DB still prints art. 4 as in force. For that article this module formalizes the text
+before the revocation.
+
 ## Articles formalized
 * DL 243/1986 [anexo] art. 10 (ventilation: ≥ 30 m³/h per worker, may be raised to 50), 11 (temperature 18–22 °C,
   25 °C in certain climatic conditions; humidity 50–70 %), 14 (glazed surface ≥ 1/3 of the floor, up to 1/2 when the

@@ -3,6 +3,15 @@ import Law.Common
 /-!
 # Varios batch 1952: Lei 79/1998, Lei 25/2009, Lei 76/2019, LO 3/2020, Portaria 129/1980, Portaria 1085-A/2004
 
+## Validity
+Lei 88/2017 art. 49 revoked Lei 25/2009, from 2017-08-22 (art. 50), «no que respeita à execução
+das decisões de apreensão de elementos de prova». The DB still prints its articles as in force and
+does not mark this. Lei 25/2009 stays in force for the seizure of property with a view to its
+confiscation. It also still governs the recognition and execution of decisions to seize evidence
+«emitidas por outros Estados membros e recebidas antes da entrada em vigor da presente lei» (Lei
+88/2017 art. 46 n.º 2), that is, before 2017-08-22. For decisions to seize evidence received from
+that date on, this module formalizes the text before the revocation.
+
 ## Articles formalized
 * Lei 79/1998 [corpo] 32: entry into force 90 days after publication (1998-11-24), chapter II only from the
   Regional Budget for 2000.
@@ -51,8 +60,11 @@ None.
   not punishability, so the omission has no effect. Art. 7 n.º 5 repeats the art. 3 n.º 1 test for requests a).
 * Portaria 1085-A/2004 art. 13: a process with an initial fee below 0,5 UC reaches the suspension threshold earlier
   than one with no initial fee (2 UC) — a cliff the text chose (`suspension_cliff`).
-* Left out: Lei 25/2009 art. 12 n.º 1-2, 4-5 (competence, procedure), LO 3/2020 art. 4 n.º 2, 4, 7-8 (logistics),
-  Portaria 129/1980 art. 3 n.º 2-3, 5-9 and art. 70 n.º 1 (venue, contents, salting method).
+
+## Left out
+Lei 25/2009 art. 12 n.º 1-2, 4-5 (competence, procedure), LO 3/2020 art. 4 n.º 2, 4, 7-8
+(logistics), Portaria 129/1980 art. 3 n.º 2-3, 5-9 and art. 70 n.º 1 (venue, contents, salting
+method).
 -/
 
 namespace Law.Acts.Varios.P1952

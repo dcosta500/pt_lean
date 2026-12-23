@@ -4,6 +4,15 @@ import Law.Common
 # Varios batch 1815: DL 139/2012, Lei 45/2004, DL 185/93, DL 69/2004, Lei 7/98, Portaria 49/2007,
 # DLR 34/2008/M, DL 277/99
 
+## Validity
+DL 55/2018 art. 37 a) revoked DL 139/2012, whose arts. 9 and 26-A are formalized here, by school
+year (art. 38 n.º 1): 2018/2019 for the 1.º, 5.º, 7.º and 10.º anos, 2019/2020 for the 2.º, 6.º,
+8.º and 11.º, 2020/2021 for the 3.º, 9.º and 12.º, and 2021/2022 for the 4.º. In the schools of
+Despacho n.º 5908/2017 it came one school year earlier, except for the 1.º, 5.º, 7.º and 10.º anos
+(art. 38 n.º 2). The rules on adult education and training courses and on the «ensino recorrente»
+stay in force (art. 36). For the rest of DL 139/2012 this module formalizes the text before the
+revocation.
+
 ## Articles formalized
 * DL 139/2012 art. 9 (English compulsory from the 3.º ano through the 2.º and 3.º ciclos, seven years; optional
   early foreign language from the 1.º ano; second foreign language compulsory in the 3.º ciclo), art. 26-A
@@ -75,6 +84,16 @@ None.
   the sponsor keeps the paper until maturity; art. 15 does not say for how long.
 * DLR 34/2008/M art. 8-B: the regional cap (3 %) is below the national CCP art. 89 n.º 1 cap (5 %, read from the DB),
   and the regional default for n.º 2 (10 %) equals the national cap of n.º 2, which the region leaves unchanged.
+
+## Left out
+DL 139/2012 art. 26-A n.º 4 (content of the individual or class plan); Lei 45/2004 art. 10 n.º 1,
+3 and 4 (access to information, channels, secrecy) and art. 25 n.º 1 (collecting the sample); DL
+69/2004 art. 1 n.º 1 (subject), art. 12 n.º 4 and 5 (scope of the note, advertising), art. 15 n.º
+4, 6 and 7 (market making, information, report) and art. 16 n.º 1 and 3 (trading venues, prior
+note); Lei 7/98 art. 8 n.º 2 (loans integrated in the later budget) and art. 14 n.º 3 (suspension
+and interruption of the prescription); Portaria 49/2007 art. 8 n.º 1 and 4, art. 12 n.º 1, 3, 6
+and 9 and art. 13 n.º 1 and 2 (competence, content of the decision, funding by despacho, when the
+reduction applies); DL 277/99 art. 2 c) and e) (used PCB, decontamination).
 -/
 
 namespace Law.Acts.Varios.P1815
