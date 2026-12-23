@@ -10,7 +10,11 @@ Lei 52/2019 art. 24 n.º 1 a) revoked Lei 4/1983, from the first day of the XIV 
 force. Until the statutes of the autonomous regions are amended, art. 24 n.º 2 keeps the
 provisions that apply to the office-holders of «alínea h) do n.º 1 do artigo 4.º» of Lei 4/1983.
 In the wording of the DB, h) is the governador civil and the members of the regional bodies are in
-e). For the others this module formalizes the text before the revocation.
+e). Art. 23 makes the application of Lei 52/2019 to those members depend «da adoção do regime nela
+previsto nos Estatutos Político-Administrativos das Regiões Autónomas». So whether Lei 4/1983
+still applies to e) depends on the reading: to the letter of h) it does not; if art. 24 n.º 2
+means the regional members of art. 23, it does until the statutes are amended. For the others this
+module formalizes the text before the revocation.
 
 ## Articles formalized
 * DL 60/2023 art. 11 (ESTAMO: 5 % of the product of operations on State / public-law-person property is ESTAMO

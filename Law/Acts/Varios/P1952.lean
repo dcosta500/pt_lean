@@ -7,8 +7,10 @@ import Law.Common
 Lei 88/2017 art. 49 revoked Lei 25/2009, from 2017-08-22 (art. 50), «no que respeita à execução
 das decisões de apreensão de elementos de prova». The DB still prints its articles as in force and
 does not mark this. Lei 25/2009 stays in force for the seizure of property with a view to its
-confiscation. For the execution of decisions that seize evidence, this module formalizes the text
-before the revocation.
+confiscation. It also still governs the recognition and execution of decisions to seize evidence
+«emitidas por outros Estados membros e recebidas antes da entrada em vigor da presente lei» (Lei
+88/2017 art. 46 n.º 2), that is, before 2017-08-22. For decisions to seize evidence received from
+that date on, this module formalizes the text before the revocation.
 
 ## Articles formalized
 * Lei 79/1998 [corpo] 32: entry into force 90 days after publication (1998-11-24), chapter II only from the

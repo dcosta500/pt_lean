@@ -86,13 +86,14 @@ None.
   and the regional default for n.º 2 (10 %) equals the national cap of n.º 2, which the region leaves unchanged.
 
 ## Left out
-DL 139/2012 art. 26-A n.º 4 (content of the individual or class plan); Lei 45/2004 art. 10 n.º 1, 3
-and 4 (access to information, channels, secrecy) and art. 25 n.º 1 (collecting the sample); DL
-69/2004 art. 1 n.º 1 (subject), art. 12 n.º 4 and 5 (scope of the note, advertising), art. 15 n.º 4,
-6 and 7 (market making, information, report) and art. 16 n.º 1 and 3 (trading venues, prior note);
-Lei 7/98 art. 8 n.º 2 (loans integrated in the later budget); Portaria 49/2007 art. 8 n.º 1 and 4,
-art. 12 n.º 1, 3, 6 and 9 and art. 13 n.º 1 and 2 (competence, content of the decision, funding by
-despacho, when the reduction applies); DL 277/99 art. 2 c) and e) (used PCB, decontamination).
+DL 139/2012 art. 26-A n.º 4 (content of the individual or class plan); Lei 45/2004 art. 10 n.º 1,
+3 and 4 (access to information, channels, secrecy) and art. 25 n.º 1 (collecting the sample); DL
+69/2004 art. 1 n.º 1 (subject), art. 12 n.º 4 and 5 (scope of the note, advertising), art. 15 n.º
+4, 6 and 7 (market making, information, report) and art. 16 n.º 1 and 3 (trading venues, prior
+note); Lei 7/98 art. 8 n.º 2 (loans integrated in the later budget) and art. 14 n.º 3 (suspension
+and interruption of the prescription); Portaria 49/2007 art. 8 n.º 1 and 4, art. 12 n.º 1, 3, 6
+and 9 and art. 13 n.º 1 and 2 (competence, content of the decision, funding by despacho, when the
+reduction applies); DL 277/99 art. 2 c) and e) (used PCB, decontamination).
 -/
 
 namespace Law.Acts.Varios.P1815

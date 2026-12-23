@@ -16,8 +16,8 @@ import Law.Prazos.Counting
   since 2014-10-01, art. 21 n.º 2 also keeps it for the purposes of DL 94/2006 art. 1 n.º 2, which
   is not in the DB, and of DL 18/2010 art. 2 n.º 3, on the traineeships of the autonomous regions
   and the local administration.
-* The DB still prints the articles of both acts as in force. Outside those exceptions this module
-  formalizes the text before the revocation.
+* The DB still prints the articles of both acts that are formalized here as in force. Outside
+  those exceptions this module formalizes the text before the revocation.
 
 ## Articles formalized
 * DL 54-A/1999 art. 6 (copy to the CCR within 30 days of approval; seat rule for several CCRs), 7 (INE, 30 days),
