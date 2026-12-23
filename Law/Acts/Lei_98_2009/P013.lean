@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.SegSocial.AcidentesTrabalho
 
 /-!
@@ -22,10 +23,23 @@ All text from `data/dre.sqlite3`, act `Lei 98/2009 [corpo]`, vigor 1900-01-01 (o
   art. 164 n.º 4 (two-year agreements).
 
 ## Modelling choices and readings
-* Periods in "dias" are calendar days counted by the caller from the stated trigger (day numbers `Nat`);
-  "no prazo de N dias" means on time iff elapsed ≤ N. Art. 180 (CPC/CPA counting rules) is not applied.
-  Periods in years run to the anniversary (`oneYearAfter`; 29 February maps to an invalid 29 Feb, whose key
-  still orders correctly between 28 Feb and 1 Mar).
+* Periods in days: «Os prazos fixados para as normas relativas aos acidentes de trabalho contam-se
+  nos termos previstos no Código de Processo Civil e os previstos para as doenças profissionais são
+  contados nos termos do Código do Procedimento Administrativo» (art. 180). For an accident the days
+  are continuous and stop in the judicial holidays (CPC art. 138); for an occupational disease they
+  are working days (CPA art. 87). In both an end on a closed day moves (`fimPrazo`).
+* Situation of each period: arts. 35 n.º 5 and 45 n.º 1 are accident rules; arts. 109 n.º 2, 142
+  n.º 3 and 153 are occupational-disease rules; art. 156 n.º 1 covers both and takes the
+  situation.
+* Art. 45 n.º 1: the period is set by the judge in the accident action, which is urgent (CPT art. 26
+  n.º 1 e)), so it also runs in the judicial holidays (CPC art. 138 n.º 1).
+* Art. 35 n.º 5: the delivery of the bulletins is not an act of a case, and it can be argued that
+  the suspension in the judicial holidays does not fit it. The letter of art. 180 makes no
+  exception.
+* Arts. 82 n.º 4 and 158 n.º 6 (notices N days before) are counted back in continuous days. If
+  art. 180 also covers them, the days are those of the CPC or of the CPA.
+* Periods in years run to the anniversary (`oneYearAfter`; 29 February maps to an invalid 29 Feb,
+  whose key still orders correctly between 28 Feb and 1 Mar).
 * Money in cents; rates and degrees in milli-percent (100 % = 100000). Products of cents and rates are kept
   exact (units stated per definition); IAS and the dismissal indemnity are parameters.
 * Art. 17 n.ºs 2–3: n.º 2 applies when the third-party indemnity is strictly greater than the employer's
@@ -63,7 +77,25 @@ judgment ("prudente arbítrio", "razões ponderosas") taken as inputs where they
 namespace Law.Acts.Lei_98_2009.P013
 
 open Law
+open Law.Prazos (cpaEnd cpcEnd pt)
 open Law.SegSocial.AcidentesTrabalho (ipaRate itaRate tiMaxMonths)
+
+/-- The two situations art. 180 tells apart to count periods. -/
+inductive Situacao
+  | acidente
+  | doencaProfissional
+  deriving DecidableEq, Repr
+
+/-- Last day of a period of `n` days that starts with an event on `inicio`: by the CPC for accidents
+at work (suspended in the judicial holidays), by the CPA for occupational diseases (working days).
+
+Source: Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01);
+Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def fimPrazo (s : Situacao) (inicio n : Nat) : Nat :=
+  match s with
+  | .acidente => cpcEnd pt false inicio n
+  | .doencaProfissional => cpaEnd pt false inicio n
 
 /-- The anniversary one year after `d` (end of a period "de um ano a contar" from `d`). -/
 def oneYearAfter (d : Date) : Date := ⟨d.y + 1, d.m, d.d⟩
@@ -138,9 +170,18 @@ def recipients : Bulletin → List Recipient
 theorem bulletin_copies_match (b : Bulletin) : (recipients b).length = copies b := by
   cases b <;> rfl
 
-/-- Source: Lei 98/2009 [corpo] art. 35 n.º 5 (vigor 1900-01-01). Copies delivered within 30 days after the
-acts (day numbers). -/
-def bulletinOnTime (actDay deliveryDay : Nat) : Bool := deliveryDay ≤ actDay + 30
+/-- Copies delivered within 30 days after the acts (day numbers).
+
+Source: Lei 98/2009 [corpo] art. 35 n.º 5 (vigor 1900-01-01); Lei 98/2009 [corpo] art. 180 (vigor
+1900-01-01). -/
+def bulletinOnTime (actDay deliveryDay : Nat) : Bool :=
+  decide (deliveryDay ≤ fimPrazo .acidente actDay 30)
+
+/-- Bulletin of 6 July 2026: delivery on 21 September is in time, on 22 September it is not. -/
+theorem bulletinOnTime_example :
+    bulletinOnTime (Date.toDays ⟨2026, 7, 6⟩) (Date.toDays ⟨2026, 9, 21⟩) = true ∧
+      bulletinOnTime (Date.toDays ⟨2026, 7, 6⟩) (Date.toDays ⟨2026, 9, 22⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 98/2009 [corpo] art. 35 n.ºs 5–6 (vigor 1900-01-01). Whether the bulletin goes to court: for a
 victim in charge of an insurer, the central, regional or local administration or another entity exempt from
@@ -184,10 +225,22 @@ responsible entity unjustifiably refuses or delays the technical aids or fails t
 def depositOrder (unjustified refusesOrDelays missingDeposit42 : Bool) : Bool :=
   unjustified && (refusesOrDelays || missingDeposit42)
 
-/-- Source: Lei 98/2009 [corpo] art. 45 n.ºs 1–2 (vigor 1900-01-01). The deposit is due within 10 days of the
-notification; after that, if not deposited, the entity is executed. -/
+/-- The deposit is due within 10 days of the notification; after that, if not deposited, the
+entity is executed. The action is urgent, so the period runs in the judicial holidays.
+
+Source: Lei 98/2009 [corpo] art. 45 n.ºs 1 e 2 (vigor 1900-01-01);
+Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01);
+DL 480/1999 [anexo] art. 26 n.º 1 e) (vigor 2019-10-09);
+Lei 41/2013 [anexo] art. 138 n.ºs 1 e 2 (vigor 1900-01-01). -/
 def executionAvailable (notifiedDay today : Nat) (deposited : Bool) : Bool :=
-  !deposited && decide (notifiedDay + 10 < today)
+  !deposited && decide (cpcEnd pt true notifiedDay 10 < today)
+
+/-- Notified on 5 March 2026: the tenth day is Sunday 15 March, so the entity can still deposit on
+Monday 16 March. -/
+theorem executionAvailable_example :
+    executionAvailable (Date.toDays ⟨2026, 3, 5⟩) (Date.toDays ⟨2026, 3, 16⟩) false = false ∧
+      executionAvailable (Date.toDays ⟨2026, 3, 5⟩) (Date.toDays ⟨2026, 3, 17⟩) false = true := by
+  decide +kernel
 
 /-! ## Art. 50: temporary and permanent incapacity -/
 
@@ -347,10 +400,20 @@ def provisionalAmount (conditionsMet notImputable : Bool) (expectedMonths : Nat)
 
 /-! ## Art. 109: reimbursement of benefits in kind -/
 
-/-- Source: Lei 98/2009 [corpo] art. 109 n.ºs 1–2 (vigor 1900-01-01). Reimbursement is due when the applicable
-condition of n.º 1 a)–c) holds, and must be paid within 30 days of delivery of the proof of expense. -/
+/-- Reimbursement is due when the applicable condition of n.º 1 a)–c) holds, and must be paid
+within 30 days of delivery of the proof of expense.
+
+Source: Lei 98/2009 [corpo] art. 109 n.ºs 1–2 (vigor 1900-01-01); Lei 98/2009 [corpo] art. 180
+(vigor 1900-01-01). -/
 def reimbursementOnTime (conditionHolds : Bool) (proofDay payDay : Nat) : Bool :=
-  !conditionHolds || decide (payDay ≤ proofDay + 30)
+  !conditionHolds || decide (payDay ≤ fimPrazo .doencaProfissional proofDay 30)
+
+/-- Proof delivered on 2 March 2026: payment is in time until 14 April (30 working days), not 1
+April. -/
+theorem reimbursementOnTime_example :
+    reimbursementOnTime true (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 4, 14⟩) = true ∧
+      reimbursementOnTime true (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 4, 15⟩) = false := by
+  decide +kernel
 
 /-! ## Art. 111: reference retribution (occupational disease) -/
 
@@ -433,9 +496,18 @@ theorem art128_readings_differ :
 incapacity of 50 % or more are equated with general-scheme invalidity pensioners. -/
 def equatedInvalidity (g : Rate) : Bool := decide (50000 ≤ g)
 
-/-- Source: Lei 98/2009 [corpo] art. 142 n.º 3 (vigor 1900-01-01). The doctor's participation is sent within
-eight days of the (presumptive) diagnosis. -/
-def participationOnTime (diagnosisDay sentDay : Nat) : Bool := sentDay ≤ diagnosisDay + 8
+/-- The doctor's participation is sent within eight days of the (presumptive) diagnosis.
+
+Source: Lei 98/2009 [corpo] art. 142 n.º 3 (vigor 1900-01-01); Lei 98/2009 [corpo] art. 180 (vigor
+1900-01-01). -/
+def participationOnTime (diagnosisDay sentDay : Nat) : Bool :=
+  decide (sentDay ≤ fimPrazo .doencaProfissional diagnosisDay 8)
+
+/-- Diagnosis on 2 March 2026: the participation is in time on 12 March, not on 13 March. -/
+theorem participationOnTime_example :
+    participationOnTime (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 12⟩) = true ∧
+      participationOnTime (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 13⟩) = false := by
+  decide +kernel
 
 inductive Duty153 | riskActivity | marriageOrUnion | death
   deriving DecidableEq, Repr
@@ -448,18 +520,39 @@ def duty153Days : Duty153 → Nat
   | .marriageOrUnion => 30
   | .death => 60
 
-def duty153OnTime (d : Duty153) (eventDay noticeDay : Nat) : Bool := noticeDay ≤ eventDay + duty153Days d
+/-- The notice is given within the period of the duty, counted from the event.
+
+Source: Lei 98/2009 [corpo] art. 153 n.ºs 1 a 3 (vigor 1900-01-01);
+Lei 98/2009 [corpo] art. 180 (vigor 1900-01-01). -/
+def duty153OnTime (d : Duty153) (eventDay noticeDay : Nat) : Bool :=
+  decide (noticeDay ≤ fimPrazo .doencaProfissional eventDay (duty153Days d))
+
+/-- Risk activity started on 2 March 2026: notice is in time on 16 March, not on 17 March. -/
+theorem duty153OnTime_example :
+    duty153OnTime .riskActivity (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 16⟩) = true ∧
+      duty153OnTime .riskActivity (Date.toDays ⟨2026, 3, 2⟩) (Date.toDays ⟨2026, 3, 17⟩) =
+        false := by
+  decide +kernel
 
 /-! ## Arts. 156, 158: occupation, part-time and leave -/
 
-/-- Source: Lei 98/2009 [corpo] art. 156 n.º 1 (vigor 1900-01-01). The occupation duty ends if the worker,
-without justification, does not present himself within 10 days of the communication of the incapacity
-(`presentedDay` = none if never). -/
-def occupationDutyCeases (communicationDay : Nat) (presentedDay : Option Nat) (justified : Bool) : Bool :=
-  !justified &&
-    (match presentedDay with
-     | none => true
-     | some p => decide (communicationDay + 10 < p))
+/-- The occupation duty ends if the worker, without justification, does not present himself within
+10 days of the communication of the incapacity (`presentedDay` = none if never).
+
+Source: Lei 98/2009 [corpo] art. 156 n.º 1 (vigor 1900-01-01); Lei 98/2009 [corpo] art. 180 (vigor
+1900-01-01). -/
+def occupationDutyCeases (s : Situacao) (communicationDay : Nat) (presentedDay : Option Nat)
+    (justified : Bool) : Bool :=
+  !justified && presentedDay.all (fun p => decide (fimPrazo s communicationDay 10 < p))
+
+/-- Communication on 2 March 2026 and worker present on 16 March: in time for an occupational
+disease, late for an accident (the tenth day is 12 March). -/
+theorem occupationDutyCeases_example :
+    occupationDutyCeases .doencaProfissional (Date.toDays ⟨2026, 3, 2⟩)
+        (some (Date.toDays ⟨2026, 3, 16⟩)) false = false ∧
+      occupationDutyCeases .acidente (Date.toDays ⟨2026, 3, 2⟩)
+        (some (Date.toDays ⟨2026, 3, 16⟩)) false = true := by
+  decide +kernel
 
 /-- Source: Lei 98/2009 [corpo] art. 156 n.º 2 (vigor 1900-01-01). An employer not providing effective
 occupation pays the retribution of art. 157 n.º 2, unless the contract has lawfully ended. -/

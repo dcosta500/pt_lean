@@ -1,9 +1,10 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 1213/2010 — LNG-supplied gas distribution licences (anexo I arts. 4, 5, 7, 10, 12, 15, 17, 18, 21, 22, 23; anexo II art. 2)
 
-Formalized:
+## Articles formalized
 * anexo I art. 4 — correction period (≥ 5 days) and grounds for liminary rejection (n.º 2 discretionary
   for the DGEG, n.º 3 by the minister on public-interest grounds, a judgment input).
 * anexo I art. 5 — the aviso period (strictly more than 6 and less than 7 months) and the route it announces
@@ -22,25 +23,36 @@ Formalized:
   release within 60 days.
 * anexo II art. 2 — weighted score `P = 60 % P₃ + 40 % P₆`.
 
-Modelling choices:
-* Days are abstract day numbers (`Nat`); the counting rule (calendar vs. working days, CPA rules) is not
-  stated in these articles and is not applied here. Months use a local `addMonths` clamping to month end.
+## Modelling choices and readings
+* Days are day numbers (`Date.toDays`). The periods of the tender are counted «nos termos do n.º 1
+  do artigo 470.º do CCP» (anexo I art. 24 n.º 1), which sends to CPA art. 87: working days, and
+  an end on a closed day moves (`fimPrazo`). The periods fixed under arts. 5 n.º 1, 10 n.º 2 and
+  12 n.º 2 «são contínuos» (art. 24 n.º 2): the lengths in arts. 10 and 12 are continuous days.
+* The 44 days of the single declarant (art. 15 n.º 3) are read as a period of the same procedure, in
+  working days. Art. 24 n.º 1 names only the tender; without it CPA art. 87 gives the same count.
+* Arts. 18 n.º 3 and 23 n.º 5 are outside the tender and have no counting rule in the anexo: they
+  are administrative periods, counted by CPA art. 87. The 60 days of art. 22 n.º 4 before the
+  transfer and the 90 days of art. 23 n.º 3 are lengths given by the caller.
+* Months use a local `addMonths` clamping to month end.
 * Money in cents, rates in milli-percent (`Law.Common`). The anexo II score is kept exact, scaled by
   10 000 (percent × percent); criterion values are integer inputs (their own formulas are arts. 3–6 of
   anexo II, outside this batch).
 * Judgment facts ("inoportunidade", "possível e adequado") are `Bool` inputs.
 
-Notes (not findings):
-* Single declarant (art. 15 n.º 3) gets exactly 44 days for the elements of art. 10 n.º 3 *and* art. 12
-  n.º 4 ff., whereas in a tender the two phases give at least 37 + 36 = 73 days (`single_declarant_shorter`).
-  A policy choice, not an inconsistency.
+## Notes (not findings)
+* Single declarant (art. 15 n.º 3) gets exactly 44 working days for the elements of art. 10 n.º 3
+  *and* art. 12 n.º 4 ff., whereas in a tender the two phases give at least 37 + 36 = 73
+  continuous days. The 44 working days end sooner for every start in 2026
+  (`single_declarant_shorter_2026`). A policy choice, not an inconsistency.
 * Because `D` enters `P₃` and `P₆` with the same value (anexo II art. 2 n.º 3), the overall weights are
   C 15 %, D 20 %, E 25 %, F 40 % split 60/40 across years 3 and 6 (`score_expanded`).
-* Art. 7 n.º 2 (5 days) fits inside art. 10 n.º 1 (20 days) (`conformity_before_invitation`).
+* Art. 7 n.º 2 (5 days) fits inside art. 10 n.º 1 (20 days) (`conformity_not_after_invitation`).
 
-Findings: none.
+## Findings
+None.
 
-Left out: lists of documents (art. 10 n.º 3, art. 12 n.º 4, art. 22 n.º 4), content of the aviso
+## Left out
+Lists of documents (art. 10 n.º 3, art. 12 n.º 4, art. 22 n.º 4), content of the aviso
 (art. 5 n.º 2 a)–f)), technical requirements of art. 17 n.º 1, n.º 5, and the asset list of art. 18 n.º 1
 beyond the valve boundary.
 -/
@@ -48,6 +60,21 @@ beyond the valve boundary.
 namespace Law.Acts.Portaria_1213_2010.P007
 
 open Law
+open Law.Prazos (addC_mono_k addC_mono_s cpaEnd pt roll_mono)
+
+/-! ## Art. 24 — counting of periods -/
+
+/-- Last day of a period of `n` working days that starts with an event on `inicio`.
+
+Source: Portaria 1213/2010 [anexo] art. 24 n.º 1 (vigor 1900-01-01);
+DL 18/2008 [anexo] art. 470 n.º 1 (vigor 2018-01-01);
+DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def fimPrazo (inicio n : Nat) : Nat := cpaEnd pt false inicio n
+
+/-- A later start or a longer period does not end earlier. -/
+theorem fimPrazo_mono {a b n k : Nat} (h : a ≤ b) (hn : n ≤ k) : fimPrazo a n ≤ fimPrazo b k := by
+  simp only [fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact roll_mono pt.opn (Nat.le_trans (addC_mono_s pt.biz h n) (addC_mono_k pt.biz b hn))
 
 /-! ## Art. 4 — appraisal of the request -/
 
@@ -98,11 +125,19 @@ def commonAvisoAllowed (possibleAndAdequate individualised : Bool) : Bool :=
 
 /-! ## Art. 7 and art. 10 — conformity check and invitation to candidates -/
 
-/-- Source: Portaria 1213/2010 [anexo] art. 7 n.º 2 (vigor 2013-05-28). Last day for the DGEG's conformity check: five days after the end of the aviso period. -/
-def conformityDeadline (avisoEnd : Nat) : Nat := avisoEnd + 5
+/-- Last day for the DGEG's conformity check: five days after the end of the aviso period.
 
-/-- Source: Portaria 1213/2010 [anexo] art. 10 n.º 1 (vigor 1900-01-01). Last day to send the invitations: 20 days after the end of the aviso, extended by days suspended under n.º 4. -/
-def invitationDeadline (avisoEnd suspendedDays : Nat) : Nat := avisoEnd + 20 + suspendedDays
+Source: Portaria 1213/2010 [anexo] art. 7 n.º 2 (vigor 2013-05-28); Portaria 1213/2010 [anexo]
+art. 24 n.º 1 (vigor 1900-01-01). -/
+def conformityDeadline (avisoEnd : Nat) : Nat := fimPrazo avisoEnd 5
+
+/-- Last day to send the invitations: 20 days after the end of the aviso, extended by days
+suspended under n.º 4.
+
+Source: Portaria 1213/2010 [anexo] art. 10 n.º 1 (vigor 1900-01-01); Portaria 1213/2010 [anexo]
+art. 24 n.º 1 (vigor 1900-01-01). -/
+def invitationDeadline (avisoEnd suspendedDays : Nat) : Nat :=
+  fimPrazo avisoEnd (20 + suspendedDays)
 
 /-- Source: Portaria 1213/2010 [anexo] art. 10 n.º 4 (vigor 1900-01-01). Only days on which the procedure cannot proceed for reasons not attributable to the DGEG suspend the n.º 1 period. -/
 def suspendedDays (blocked : List Bool) (attributableToDGEG : List Bool) : Nat :=
@@ -124,8 +159,11 @@ def annexIIHorizonValid (years : Nat) : Bool := 15 ≤ years
 
 /-! ## Art. 15 — single declarant -/
 
-/-- Source: Portaria 1213/2010 [anexo] art. 15 n.º 3 (vigor 1900-01-01). The single declarant must file all elements within 44 days of dispatch of the DGEG notice. -/
-def singleDeclarantDeadline (noticeSent : Nat) : Nat := noticeSent + 44
+/-- The single declarant must file all elements within 44 days of dispatch of the DGEG notice.
+
+Source: Portaria 1213/2010 [anexo] art. 15 n.º 3 (vigor 1900-01-01); Portaria 1213/2010 [anexo]
+art. 24 n.º 1 (vigor 1900-01-01). -/
+def singleDeclarantDeadline (noticeSent : Nat) : Nat := fimPrazo noticeSent 44
 
 /-- Source: Portaria 1213/2010 [anexo] art. 15 n.º 4 (vigor 1900-01-01). Preliminary report, hearing and final report take place only in a tender; for a single declarant only the n.º 5 hearing before a rejection proposal. -/
 def reportsAndHearing (r : Route) (rejectionProposed : Bool) : Bool :=
@@ -137,17 +175,41 @@ def reportsAndHearing (r : Route) (rejectionProposed : Bool) : Bool :=
 def mayProposeRejection (wouldBeExcluded publicInterestObjection : Bool) : Bool :=
   wouldBeExcluded || publicInterestObjection
 
-/-- In a tender the two phases give at least 73 days; the single declarant gets 44 for the same elements. -/
-theorem single_declarant_shorter (c p : Nat)
-    (hc : candidaturePeriodValid c = true) (hp : proposalPeriodValid p = true) :
-    singleDeclarantDeadline 0 < c + p := by
-  simp [candidaturePeriodValid, proposalPeriodValid, singleDeclarantDeadline] at *
-  omega
+/-- For blocks of four days in 2026, the 44 working days counted from the last day of the block end
+before the 73rd continuous day from the first. -/
+theorem single_declarant_blocks_2026 :
+    (List.range 92).all (fun i =>
+      decide (singleDeclarantDeadline (Date.toDays ⟨2026, 1, 1⟩ + 4 * i + 3)
+        < Date.toDays ⟨2026, 1, 1⟩ + 4 * i + 73)) = true := by
+  decide +kernel
 
-/-- The art. 7 n.º 2 check always falls before the art. 10 n.º 1 invitation deadline. -/
-theorem conformity_before_invitation (e s : Nat) :
-    conformityDeadline e < invitationDeadline e s := by
-  simp [conformityDeadline, invitationDeadline]; omega
+/-- In a tender the two phases give at least 73 continuous days; for every notice sent in 2026 the
+44 working days of the single declarant, for the same elements, end before that. -/
+theorem single_declarant_shorter_2026 (s c p : Nat) (h1 : Date.toDays ⟨2026, 1, 1⟩ ≤ s)
+    (h2 : s < Date.toDays ⟨2026, 1, 1⟩ + 365)
+    (hc : candidaturePeriodValid c = true) (hp : proposalPeriodValid p = true) :
+    singleDeclarantDeadline s < s + c + p := by
+  simp only [candidaturePeriodValid, proposalPeriodValid, decide_eq_true_eq] at hc hp
+  have hb := List.all_eq_true.mp single_declarant_blocks_2026
+  revert h1 h2 hb
+  generalize Date.toDays ⟨2026, 1, 1⟩ = d
+  intro h1 h2 hb
+  have h := of_decide_eq_true (hb ((s - d) / 4) (List.mem_range.mpr (by omega)))
+  have hs : s ≤ d + 4 * ((s - d) / 4) + 3 := by omega
+  exact Nat.lt_of_le_of_lt (fimPrazo_mono hs (Nat.le_refl 44)) (Nat.lt_of_lt_of_le h (by omega))
+
+/-- Aviso that ends on 2 March 2026: conformity check by 9 March, invitations by 30 March. Notice
+sent to the single declarant on the same day: 5 May (15 April in continuous days). -/
+theorem tender_deadlines_example :
+    conformityDeadline (Date.toDays ⟨2026, 3, 2⟩) = Date.toDays ⟨2026, 3, 9⟩ ∧
+      invitationDeadline (Date.toDays ⟨2026, 3, 2⟩) 0 = Date.toDays ⟨2026, 3, 30⟩ ∧
+      singleDeclarantDeadline (Date.toDays ⟨2026, 3, 2⟩) = Date.toDays ⟨2026, 5, 5⟩ := by
+  decide +kernel
+
+/-- The art. 7 n.º 2 check is never due after the art. 10 n.º 1 invitations. -/
+theorem conformity_not_after_invitation (e s : Nat) :
+    conformityDeadline e ≤ invitationDeadline e s :=
+  fimPrazo_mono (Nat.le_refl e) (by omega)
 
 /-! ## Art. 17 — financial requirement -/
 
@@ -195,9 +257,13 @@ def assetClass : GasPoint → AssetClass
   | .clientCutValve => .notAffected
   | .clientInstallation => .notAffected
 
-/-- Source: Portaria 1213/2010 [anexo] art. 18 n.º 3 (vigor 1900-01-01). A write-off request is authorised if the DGEG approves, or tacitly if it has not objected within 30 days of receipt. -/
+/-- A write-off request is authorised if the DGEG approves, or tacitly if it has not objected
+within 30 days of receipt.
+
+Source: Portaria 1213/2010 [anexo] art. 18 n.º 3 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) e f) (vigor 1900-01-01). -/
 def writeOffAuthorised (received today : Nat) (approved objected : Bool) : Bool :=
-  approved || (!objected && decide (received + 30 < today))
+  approved || (!objected && decide (fimPrazo received 30 < today))
 
 /-- Source: Portaria 1213/2010 [anexo] art. 18 n.º 4 (vigor 1900-01-01). Alienating or encumbering licence assets requires prior ministerial authorisation. -/
 def mayAlienate (ministerAuthorised : Bool) : Bool := ministerAuthorised
@@ -249,8 +315,11 @@ def bondProofPeriodValid (days : Nat) : Bool := days ≤ 90
 /-- Source: Portaria 1213/2010 [anexo] art. 23 n.º 5 (vigor 1900-01-01). The bond may be reduced once ≥ 50 % of the minimum commitments are met (share in milli-percent). -/
 def bondReducible (commitmentsMet : Rate) : Bool := decide (commitmentsMet ≥ 50000)
 
-/-- Source: Portaria 1213/2010 [anexo] art. 23 n.º 5 (vigor 1900-01-01). Release at the latest 60 days after full compliance. -/
-def bondReleaseDeadline (fullCompliance : Nat) : Nat := fullCompliance + 60
+/-- Release at the latest 60 days after full compliance.
+
+Source: Portaria 1213/2010 [anexo] art. 23 n.º 5 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b),
+c) e f) (vigor 1900-01-01). -/
+def bondReleaseDeadline (fullCompliance : Nat) : Nat := fimPrazo fullCompliance 60
 
 /-- Source: Portaria 1213/2010 [anexo] art. 23 n.º 4 (vigor 1900-01-01). The DGEG may forfeit the bond, without court decision, on breach of award obligations or minimum commitments. -/
 def bondForfeitable (breach : Bool) : Bool := breach
