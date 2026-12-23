@@ -17,8 +17,11 @@ import Law.Common
 * art. 29 (proposal, 10 + 10 + 8 days), art. 33 (subsequent application).
 
 ## Modelling choices and readings
-* Day, working-day and month counts are inputs already measured by the caller (`Nat`). The text does not say how
-  "dias" are counted for the challenge deadlines; no calendar is built here.
+* Day, working-day and month counts are inputs already measured by the caller (`Nat`). The caller
+  counts them by the rule of the law: «Salvo as exceções previstas na presente lei, os prazos nela
+  previstos são contados em conformidade com o artigo 73.º do Regulamento (UE) 2024/1348» (art.
+  84-A, in force since 2026-09-11). That regulation is not in the database and no calendar is
+  built here.
 * Judgment facts ("suspeitas graves", "motivos válidos", "necessário", "complexidade") are `Bool` inputs.
 * Art. 2 definitions: "family already constituted before arrival" is an input. Item v) (adult responsible for a minor) is read
   as the adult responsible for a minor applicant or beneficiary. The definition of applicant uses the statute's "decisão final".

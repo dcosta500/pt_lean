@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Portaria 703/2008 — Disciplinary regulation of volunteer firefighters (anexo), batch 007
@@ -23,6 +24,11 @@ suspension, publication within 10 working days, trainees: only advertência, exc
 * Art. 17 / 19 n.º 1 lists are open ("nomeadamente") in art. 17: an `other` Bool input is kept; art. 19 n.º 1 is
   closed. Judgment items (zeal, "serviços relevantes", "vontade determinada") are Bool inputs.
 * Art. 21 n.º 1 "não inferior a um ano nem superior a três" encoded as 12–36 months.
+* Art. 29 gives the rules on counting: the day of the event does not count, the period «corre
+  continuadamente, incluindo-se sábados, domingos e feriados», and an end on a day «em que os
+  serviços administrativos estejam encerrados» moves to the first working day, so also from a
+  Saturday (`periodEnd`, with the national calendar). The five days for the written defence exclude
+  Saturdays, Sundays and holidays (n.º 2).
 * Art. 28 n.º 4: the CPA art. 168 n.º 2 period was not read; it is the parameter `cpaPeriodDays`.
 
 ## Notes (not findings)
@@ -50,6 +56,7 @@ art. 26 n.º 3 (information duty), art. 28 n.º 5 (contentious review, general t
 namespace Law.Acts.Portaria_703_2008.P007
 
 open Law
+open Law.Prazos (pt roll roll_mono)
 
 /-- Same day `n` months later, clamped to the last day of the target month. -/
 def addMonths (t : Date) (n : Nat) : Date :=
@@ -254,10 +261,10 @@ theorem exec_suspension_outlasts (d : Nat) (n : Nat) (h : penaPrescriptionMonths
 disciplinary proceedings; (n.º 2) advertência and repreensão do not, but require hearing and defence. -/
 def requiresProcess (p : Pena) : Bool := decide (2 ≤ p.rank)
 
-/-- Source: Portaria 703/2008 [anexo] art. 23 n.º 4 (vigor 2014-02-08). Written defence within at most
-5 days; (n.º 3) for repreensão, an auto of diligences is drawn up at the accused's request, before two
-witnesses named by the accused. -/
-def writtenDefenceOnTime (daysElapsed : Nat) : Bool := decide (daysElapsed ≤ 5)
+/-- Source: Portaria 703/2008 [anexo] art. 23 n.º 4 (vigor 2014-02-08). Written defence within at
+most 5 days, which are working days (art. 29 n.º 2); (n.º 3) for repreensão, an auto of diligences
+is drawn up at the accused's request, before two witnesses named by the accused. -/
+def writtenDefenceOnTime (workingDaysElapsed : Nat) : Bool := decide (workingDaysElapsed ≤ 5)
 
 def autoRequired (p : Pena) (accusedRequested : Bool) : Bool := p == .repreensao && accusedRequested
 
@@ -265,27 +272,40 @@ def autoWitnesses : Nat := 2
 
 /-! ## Art. 26 — instruction -/
 
+/-- Source: Portaria 703/2008 [anexo] art. 29 n.º 1 (vigor 1900-01-01). Last day (as a day number)
+of a period of `n` days counted from `day`: an end on a day on which the services are closed moves
+to the first working day. -/
+def periodEnd (day n : Nat) : Nat := roll pt.opn (day + n)
+
 /-- Source: Portaria 703/2008 [anexo] art. 26 n.º 1 (vigor 1900-01-01). Instruction must start within 10 days
 of the instructor's notification. -/
-def instructionStartDeadline (instructorNotified : Date) : Date := instructorNotified.addDays 10
+def instructionStartDeadline (instructorNotified : Date) : Date :=
+  Date.ofDays (periodEnd instructorNotified.toDays 10)
 
 /-- Source: Portaria 703/2008 [anexo] art. 26 n.º 2 (vigor 1900-01-01). Instruction ends within 45 days of its
 effective start, unless (n.º 1) the commander extends it on a reasoned proposal in cases of exceptional
 complexity (`none` = no fixed deadline). -/
 def instructionEndDeadline (effectiveStart : Date) (proposal exceptionalComplexity commanderOrder : Bool) :
     Option Date :=
-  if proposal && exceptionalComplexity && commanderOrder then none else some (effectiveStart.addDays 45)
+  if proposal && exceptionalComplexity && commanderOrder then none
+  else some (Date.ofDays (periodEnd effectiveStart.toDays 45))
 
 theorem extension_needs_all (s : Date) (a b c : Bool) :
     instructionEndDeadline s a b c = none ↔ (a = true ∧ b = true ∧ c = true) := by
   cases a <;> cases b <;> cases c <;> simp [instructionEndDeadline]
 
-/-- Without extension, an instruction started on time ends at most 55 days after the instructor's notification
-(day count). -/
-theorem default_instruction_span (n s : Date) (hs : s.toDays ≤ (instructionStartDeadline n).toDays)
-    (hn : (n.addDays 10).toDays = n.toDays + 10) (hs' : (s.addDays 45).toDays = s.toDays + 45) :
-    (s.addDays 45).toDays ≤ n.toDays + 55 := by
-  simp only [instructionStartDeadline] at hs; omega
+/-- An instruction started on time (`start`) ends, without extension, no later than one started on
+the last day of the 10 after the notification (day numbers). -/
+theorem default_instruction_span (notified start : Nat) (h : start ≤ periodEnd notified 10) :
+    periodEnd start 45 ≤ periodEnd (periodEnd notified 10) 45 :=
+  roll_mono _ (Nat.add_le_add_right h 45)
+
+/-- Notified on 11 March 2026: the 10 days end on Saturday, the 21st, and pass to Monday. Started on
+16 April: the 45 days end on Sunday, 31 May, and pass to 1 June. -/
+example :
+    instructionStartDeadline ⟨2026, 3, 11⟩ = ⟨2026, 3, 23⟩ ∧
+    instructionEndDeadline ⟨2026, 4, 16⟩ false false false = some ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-! ## Art. 27 — effects of penalties -/
 

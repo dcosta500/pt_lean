@@ -4,17 +4,26 @@ import Law.Civil.GeralObrigacoes
 /-!
 # DL 248-A/1999 (batch 019): motorway concession bases — goods, term, shareholders, works
 
-Formalized (15), all in the annex (bases da concessão): VII, IX, XI, XII, XIII, XIV, XV, XXIII, XXV (n.º 3 and 4),
-XXVII, XXX, XXXI, XXXII, XXXIII, XXXIV. Triaged (1): base I (definitions).
+## Articles formalized
+Fifteen, all in the annex (bases da concessão): VII, IX, XI, XII, XIII, XIV, XV, XXIII, XXV (n.º 3
+and 4), XXVII, XXX, XXXI, XXXII, XXXIII, XXXIV. Triaged (1): base I (definitions).
 
 ## Units and time
 * Money is in cents (`Cents`); the rate 6,08 % is milli-percent (`6080`).
+* The periods of the bases «contam-se em dias ou meses seguidos de calendário, salvo quando
+  contenham a indicação de dias úteis, caso em que apenas se contam os dias em que os serviços da
+  Administração Pública se encontrem abertos ao público em Lisboa» (base LXXXVI-A). The base does
+  not say what happens to an end on a closed day, and the ends are not moved here. Other reading:
+  CC arts. 279 e) and 296, under which an end on a Sunday or a holiday passes to the first working
+  day.
 * Calendar periods in days are counted on `Law.Date` via `addDays`; months and years use
   `Law.Civil.GeralObrigacoes.addMonths` / `addYears` (art. 279 c) CC). Periods in "dias úteis" and the day-by-day
-  approval periods of bases XXVII and XXX are counted on a day index (`Nat`, day 0 = the triggering event), since
-  the holiday calendar is not in the text.
-* Tacit authorisations ("consideram-se tacitamente concedidas se não forem recusadas, por escrito, no prazo de N
-  dias") use one helper `tacita`: granted once N days have run with no written refusal on or before day N.
+  approval periods of bases XXVII and XXX are counted on a day index (`Nat`, day 0 = the triggering
+  event). For "dias úteis" the index is that of the days on which the services are open in Lisboa,
+  so neither the municipal holiday nor a "tolerância de ponto" counts.
+* Tacit authorisations ("consideram-se tacitamente concedidas se não forem recusadas, por escrito,
+  no prazo de N dias") use one helper `tacita`: granted after day N with no written refusal on or
+  before it. On day N the grantor can still refuse.
 * Judgments ("comprovadamente tenham perdido função económica", "no entender do Concedente", "infundadamente
   recusado", "imputável ao Concedente") are `Bool` inputs.
 
@@ -74,10 +83,11 @@ theorem minDate_le_right (a b : Date) : minDate a b ≤ b := by
   · assumption
   · show b.key ≤ b.key; exact Nat.le_refl _
 
-/-- Tacit authorisation: granted once `prazo` days (of whatever kind) have run since the request, if no written
-refusal was given on or before day `prazo`. `recusa` is the day of the written refusal, if any. -/
+/-- Tacit authorisation: granted after day `prazo` (of whatever kind) from the request, if no
+written refusal was given on or before that day. `recusa` is the day of the written refusal, if
+any. -/
 def tacita (prazo : Nat) (recusa : Option Nat) (decorridos : Nat) : Bool :=
-  decide (prazo ≤ decorridos) &&
+  decide (prazo < decorridos) &&
     match recusa with
     | none => true
     | some r => decide (prazo < r)
@@ -89,6 +99,12 @@ def autorizado (expressa : Bool) (prazo : Nat) (recusa : Option Nat) (decorridos
 theorem tacita_recusa_tempestiva_impede (prazo r d : Nat) (h : r ≤ prazo) :
     tacita prazo (some r) d = false := by
   unfold tacita; simp; omega
+
+/-- In a period of 30 days: nothing is granted on day 30, on which a refusal still counts, and
+silence grants on day 31. -/
+example :
+    tacita 30 none 30 = false ∧ tacita 30 none 31 = true ∧ tacita 30 (some 30) 31 = false := by
+  decide
 
 /-! ## Base VII — goods of the concession -/
 
@@ -362,16 +378,20 @@ theorem xxv_leituras_diferem :
 within 30 days of the signature. -/
 def prazoProgramaEstudos (assinatura : Date) : Date := addDays assinatura 30
 
-/-- Source: DL 248-A/1999 [anexo] art. Base XXVII n.º 3 (vigor 2010-05-06). Business day (from delivery) on which
-the programme is tacitly approved: 30 business days, plus the business days suspended by clarification requests. -/
+/-- Source: DL 248-A/1999 [anexo] art. Base XXVII n.º 3 (vigor 2010-05-06). Last business day
+(from delivery) of the period: 30 business days, plus the business days suspended by clarification
+requests. Without a decision, the programme is tacitly approved after it. -/
 def diaAprovacaoTacitaXXVII (diasSuspensos : Nat) : Nat := 30 + diasSuspensos
 
 /-! ## Base XXX — approval of studies and projects -/
 
 /-- Source: DL 248-A/1999 [anexo] art. Base XXX n.º 1 (vigor 2015-06-19); Base XXX n.º 2 (vigor 2015-06-19); Base
-XXX n.º 3 (vigor 2015-06-19). Day of tacit approval, counted from the start (presentation, or for estudos prévios
-receipt of the MAOTE opinion). `pedido = some (p, r)`: request for corrections on day `p`, answered on day `r ≥ p`.
-A request within 20 days restarts the 60 days from the answer; a later one suspends them. -/
+XXX n.º 3 (vigor 2015-06-19).
+
+Last day of the period, after which silence approves, counted from the start (presentation, or for
+estudos prévios receipt of the MAOTE opinion). `pedido = some (p, r)`: request for corrections on
+day `p`, answered on day `r ≥ p`. A request within 20 days restarts the 60 days from the answer; a
+later one suspends them. -/
 def diaAprovacaoTacitaXXX (pedido : Option (Nat × Nat)) : Nat :=
   match pedido with
   | none => 60
@@ -386,7 +406,7 @@ increase or revenue loss. -/
 def modificacaoSubstancial (tuneisNovos foraCorredor aumentoCustos perdaReceitas : Bool) : Bool :=
   (tuneisNovos || foraCorredor) && (aumentoCustos || perdaReceitas)
 
-/-- Approval is never before day 60. -/
+/-- The period never ends before day 60. -/
 theorem xxx_nunca_antes_60 (o : Option (Nat × Nat)) : 60 ≤ diaAprovacaoTacitaXXX o := by
   unfold diaAprovacaoTacitaXXX; split
   · exact Nat.le_refl _

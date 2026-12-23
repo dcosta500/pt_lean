@@ -14,9 +14,13 @@ for infrastructure works), 9 (announcement of works), 13 (right of access), 16 (
 64 (alteration of ITED infrastructure), 67 and 68 (ITED designers), 79 (ITED training entities).
 
 ## Modelling choices and readings
-* Periods in days are natural numbers counted from the stated trigger (`elapsed`, `daysAfter...`); "no prazo de N dias"
-  is `≤ N`, "decorrido o prazo" is `N <`. Periods in months/years use `addMonths` (day kept, clipped to the end of a
-  shorter month); a term "valid for three years" is read as valid up to and including the anniversary.
+* Periods in days are natural numbers counted from the stated trigger (`elapsed`, `daysAfter...`);
+  "no prazo de N dias" is `≤ N`, "decorrido o prazo" is `N <`. The caller counts the days: «À
+  contagem dos prazos administrativos previstos no presente decreto-lei aplicam-se as regras
+  constantes do artigo 72.º do Código do Procedimento Administrativo» (art. 107), and the CPA then
+  in force (DL 442/91) leaves out Saturdays, Sundays and holidays, except in periods of more than
+  six months. Periods in months/years use `addMonths` (day kept, clipped to the end of a shorter
+  month); a term "valid for three years" is read as valid up to and including the anniversary.
 * Tacit decisions (6 n.º 5, 16 n.º 4, 18 n.º 3, 19 n.º 5, 20 n.º 2, 22 n.º 7, 24 n.º 7) are modelled by one function,
   `tacitDecision`: an express decision counts only if taken within the period; after the period with no timely
   decision the outcome is approval / favourable opinion / acceptance. A decision taken after the period is read as

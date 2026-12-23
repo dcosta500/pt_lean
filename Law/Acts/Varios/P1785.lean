@@ -40,7 +40,14 @@ Triaged: DL 74/2006 art. 83 (spent transitional rule, superseded).
 
 ## Modelling choices and readings
 * "No prazo de N dias a contar de X": the day of X is not counted, the last day is X + N calendar days. Months and
-  years are added on the calendar, the day clamped to the target month (`addMonths`).
+  years are added on the calendar, the day clamped to the target month (`addMonths`). An end on a
+  Sunday or a holiday is not moved, except in DL 20/2013.
+* DL 20/2013 art. 7 n.os 4 and 10: the periods for an act end on `art7PeriodEnd`. They are
+  «fixados em dias consecutivos, obedecendo o seu cômputo ao disposto no artigo 279.º do Código
+  Civil» (DL 176/2006 art. 196 n.º 1, republished in DL 20/2013 [anexo2]); CC art. 296 leads to
+  the same rule. An end on a Sunday or a holiday moves to the first working day (e)), and the 15
+  days of n.º 10 are two weeks (d)); counted to the letter, they end one day later. The date of
+  n.º 1, 21 September 2013, was a Saturday and does not move.
 * Entry-into-force dates come from the acts' own articles read from the DB: DL 24/2024 art. 21 (day after
   publication 2024-03-26 → 2024-03-27), DL 10-A/2020 art. 36 (day after 2020-03-13 → 2020-03-14), DL 92/2017 art. 10
   (first day of the month after publication 2017-07-31 → 2017-08-01), DL 20/2013 art. 9 (day after 2013-02-14 →
@@ -97,7 +104,7 @@ DL 123/2009 art. 89 coima frames, DL 23/2010) and the TRU level-2 amount (parame
 namespace Law.Acts.Varios.P1785
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (ccEnd mesesAntes pt)
 
 /-! ## Shared helpers -/
 
@@ -232,10 +239,17 @@ def art7FirstAuditTimely (audit : Date) : Bool := decide (audit ≤ ⟨2013, 9, 
 def art7RmsRequired (granted : Date) (riskConcerns imposed revokedAfterHearing : Bool) : Option Bool :=
   if granted < cutoff2012 then some (riskConcerns && imposed && !revokedAfterHearing) else none
 
+/-- Last day of a period of `n` days for an act under art. 7, counted from `trigger`.
+
+Source: DL 20/2013 [anexo2] art. 196 n.º 1 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def art7PeriodEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
+
 /-- Source: DL 20/2013 [decreto] art. 7 n.º 4 (vigor 2013-09-06). INFARMED must grant a written hearing when the holder asks within 30 days of the notification. -/
 def art7HearingOwed (notified : Date) (request : Option Date) : Bool :=
   match request with
-  | some r => decide (notified ≤ r) && withinDays notified r 30
+  | some r => decide (notified ≤ r) && decide (r ≤ art7PeriodEnd notified 30)
   | none => false
 
 /-- Source: DL 20/2013 [decreto] art. 7 n.º 6 (vigor 2013-09-06). Pre-2012-07-21 authorisations without PSUR conditions follow art. 173-A n.º 2 until another periodicity, other dates, or a decision under art. 173-A n.os 3-4. -/
@@ -274,7 +288,17 @@ def art7SeriousRecipient (nationalTerritory memberStateRequest : Bool) : Recipie
   if nationalTerritory then .infarmed else if memberStateRequest then .agencyAndOnRequestMS else .agency
 
 /-- Source: DL 20/2013 [decreto] art. 7 n.º 10 (vigor 2013-09-06). 15-day notification deadline from knowledge. -/
-def art7SeriousTimely (knowledge notified : Date) : Bool := withinDays knowledge notified 15
+def art7SeriousTimely (knowledge notified : Date) : Bool :=
+  decide (notified ≤ art7PeriodEnd knowledge 15)
+
+/-- Notified on 15 May 2015, the 30 days end on Sunday, 14 June, and a request on Monday is in time.
+Known on Monday, 2 March 2015, a reaction is notified until Monday, the 16th. -/
+example :
+    art7HearingOwed ⟨2015, 5, 15⟩ (some ⟨2015, 6, 15⟩) = true ∧
+    art7HearingOwed ⟨2015, 5, 15⟩ (some ⟨2015, 6, 16⟩) = false ∧
+    art7SeriousTimely ⟨2015, 3, 2⟩ ⟨2015, 3, 16⟩ = true ∧
+    art7SeriousTimely ⟨2015, 3, 2⟩ ⟨2015, 3, 17⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 20/2013 [decreto] art. 7 n.º 11 (vigor 2013-09-06). Non-serious national reactions are notified to INFARMED only on its request, while Eudravigilance is not functional. -/
 def art7NonSeriousDuty (eudraFunctional infarmedRequested : Bool) : Bool := !eudraFunctional && infarmedRequested

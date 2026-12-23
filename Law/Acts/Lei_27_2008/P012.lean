@@ -13,10 +13,13 @@ art. 35 (resettlement and humanitarian admission: registration content, 7 + 3 mo
 82 (notification), 83-A (retention of data, 10 years), 89 (entry into force).
 
 ## Modelling choices and readings
-* Periods are `Nat` counts of days, working days or months supplied by the caller, measured "a contar da" the trigger.
-  A period is respected when the elapsed count is at most the limit; the day of the trigger is not counted.
-  Week periods are 7 days and "oito dias" is 8 days. "Um mês" is a calendar month counted by the caller in art. 35 n.º 6, and
-  taken as 30 days in art. 40 n.º 2.
+* Periods are `Nat` counts of days, working days or months supplied by the caller, measured "a
+  contar da" the trigger. A period is respected when the elapsed count is at most the limit; the
+  day of the trigger is not counted. The rule is that of the regulation: «Salvo as exceções
+  previstas na presente lei, os prazos nela previstos são contados em conformidade com o artigo
+  73.º do Regulamento (UE) 2024/1348» (art. 84-A, in force since 2026-09-11), which is not in the
+  database. Week periods are 7 days and "oito dias" is 8 days. "Um mês" is a calendar month
+  counted by the caller in art. 35 n.º 6, and taken as 30 days in art. 40 n.º 2.
 * Facts left to judgment (individual assessment, "motivo de segurança", "interesse superior", "fundadas dúvidas")
   are `Bool` inputs.
 * Art. 35-B n.º 1 and n.º 10: 12 weeks (84 days) before the challenge of the non-acceptance decision; 180 days, extendable

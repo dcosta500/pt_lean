@@ -16,12 +16,13 @@ pro-rata of the availability tariff and tier limits), 98 n.º 5 (only the final 
 115 (one-year aditamento period), 117 (entry into force).
 
 ## Modelling choices and readings
-* Days are day numbers (`Date.toDays`); "dias úteis" are counted with `Law.Prazos.addC` over a calendar
-  parameter `C : Cal` (start day excluded, `C.biz` = Monday–Friday non-holiday). The Regulamento does not
-  say which general counting regime applies; this is a modelling choice. Periods in months use
-  `Law.Prazos.addMonths`. The notice of art. 106 n.º 3 is counted back from the suspension: there
-  are at least ten "dias úteis" from the day of the notice, which counts, to the eve. The ten of
-  art. 101 n.º 1 run forward, "contados da sua apresentação".
+* Days are day numbers (`Date.toDays`); "dias úteis" are counted with `Law.Prazos.addC` over a
+  calendar parameter `C : Cal` (start day excluded, `C.biz` = Monday–Friday non-holiday). The
+  other periods run in consecutive days: «Sem prejuízo de outra indicação específica, os prazos
+  estabelecidos no presente Regulamento são contados em dias corridos» (art. 116). Periods in
+  months use `Law.Prazos.addMonths`. The notice of art. 106 n.º 3 is counted back from the
+  suspension: there are at least ten "dias úteis" from the day of the notice, which counts, to the
+  eve. The ten of art. 101 n.º 1 run forward, "contados da sua apresentação".
 * Money: tariffs in 10⁻⁴ € (art. 81 n.º 5: four decimals), volumes in hundredths of m³ (art. 97 n.º 10: two
   decimals), so a tier charge is in 10⁻⁶ € (micro-euro). Rounding to cents (art. 98 n.º 5) is half-up; the
   Regulamento sends the method to "legislação em vigor", not read here.
@@ -38,6 +39,11 @@ pro-rata of the availability tariff and tier limits), 98 n.º 5 (only the final 
 * Art. 117: "90 dias após a sua publicação" read as publication date + 90 days (2018-12-03).
 * Judgment-based facts (imputability, "motivo imputável", user finds the option "mais favorável",
   satisfactory answer) are Bool inputs.
+* Art. 116 does not say what happens to an end on a closed day, so the Código Civil applies (art.
+  296): the periods for an act of arts. 79 n.º 2 and 115 n.º 2 move from a Sunday or a holiday to
+  the first working day (art. 279 e)), and a Saturday counts as one. The 15 days of art. 79 n.º 2
+  are two weeks (d)); counted to the letter, they end one day later. Notices in advance, the
+  prescription and the entry into force do not move.
 
 ## Notes (not findings)
 * Art. 92 n.º 4 repeats the ten-day notice of n.º 3 (`thirdVisit_n4_redundant`).
@@ -100,8 +106,21 @@ def userDenunciaEffect (written newAddress : Bool) : ReadingOutcome → Option N
   | .notDoneOther => none
 
 /-- Source: Regulamento 594/2018 [corpo] art. 79 n.º 2 (vigor 1900-01-01). The user must give access within the
-15 days following the communication. -/
-def userAccessInTime (commDay accessDay : Nat) : Bool := commDay ≤ accessDay && accessDay ≤ commDay + 15
+15 days following the communication.
+
+Source: Regulamento 594/2018 [corpo] art. 116 (vigor 1900-01-01).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def userAccessInTime (C : Cal) (commDay accessDay : Nat) : Bool :=
+  commDay ≤ accessDay && accessDay ≤ ccEnd C commDay 15
+
+/-- Told on Sunday, 8 March 2026: the two weeks end on Sunday, the 22nd, and pass to Monday. Told on
+Monday, the 2nd, they end on Monday, the 16th. -/
+example :
+    let access := fun told day : Date => userAccessInTime pt told.toDays day.toDays
+    access ⟨2026, 3, 8⟩ ⟨2026, 3, 23⟩ = true ∧ access ⟨2026, 3, 8⟩ ⟨2026, 3, 24⟩ = false ∧
+    access ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ = true ∧ access ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ = false := by
+  decide +kernel
 
 /-- Source: Regulamento 594/2018 [corpo] art. 79 n.º 4-5 (vigor 1900-01-01). The entidade gestora may denounce
 when, after interruption for mora, the debt is not paid within two months, by written notice at least twenty
@@ -464,10 +483,15 @@ existing at entry into force, saving effects already produced. -/
 def appliesToContract (effectAlreadyProduced : Bool) : Bool := !effectAlreadyProduced
 
 /-- Source: Regulamento 594/2018 [corpo] art. 115 n.º 2 (vigor 1900-01-01). Existing contracts must be amended,
-where needed, within at most one year (from entry into force). -/
-def aditamentoDeadline : Date := addMonths entryIntoForce 12
+where needed, within at most one year (from entry into force).
+
+Source: DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01). The end, a Tuesday, does not
+move. -/
+def aditamentoDeadline : Date :=
+  Date.ofDays (roll (ccOpen pt) (addMonths entryIntoForce 12).toDays)
 
 theorem entry_and_aditamento :
-    entryIntoForce = ⟨2018, 12, 3⟩ ∧ aditamentoDeadline = ⟨2019, 12, 3⟩ := by decide
+    entryIntoForce = ⟨2018, 12, 3⟩ ∧ aditamentoDeadline = ⟨2019, 12, 3⟩ := by
+  decide +kernel
 
 end Law.Acts.Regulamento_594_2018.P014

@@ -12,7 +12,12 @@ Base LXXXVII (arbitration; the DB row also carries the text headed LXXXVIII, pre
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Common`). Euribor, IPC, holidays, the concession term (base IX, not in
   this batch) and the Caso Base figures are parameters.
-* Business days ("dias úteis"): Monday to Friday, minus a holiday list given as a parameter.
+* The periods of the bases «contam-se em dias ou meses seguidos de calendário, salvo quando
+  contenham a indicação de dias úteis, caso em que apenas se contam os dias em que os serviços da
+  Administração Pública se encontrem abertos ao público em Lisboa» (base LXXXVI-A). Business days
+  are Monday to Friday, minus the list `hol`, a parameter. It must hold every weekday on which
+  those services are closed: the national holidays, the municipal holiday of Lisboa and the days
+  of "tolerância de ponto".
 * LXXV n.º 2: on delay in opening a Lanço, the n.º 1 fine is applied per day: each daily fine lies between the n.º 1
   minimum and the tier cap of c) for that day; the total is capped by b). The daily caps rise with the delay and all
   lie inside the n.º 1 frame (`dailyCap_mono`, `dailyCap_within_frame`); the sum of the maximum daily fines first
@@ -81,6 +86,9 @@ def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
 /-- Subtract `k` years, clamping 29 February. -/
 def subYears (t : Date) (k : Nat) : Date := ⟨t.y - k, t.m, min t.d (Date.daysInMonth (t.y - k) t.m)⟩
 
+/-- Source: DL 248-A/1999 [anexo] art. Base LXXXVI-A (vigor 1900-01-01). `hol`: the weekdays on
+which the public services are closed in Lisboa, the municipal holiday and "tolerância de ponto"
+included. -/
 def isBusinessDay (hol : List Date) (t : Date) : Bool := t.weekday < 5 && !(hol.contains t)
 
 /-- Next business day after `t` (searching at most `fuel` days). -/

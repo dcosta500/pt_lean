@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 109/2008 — slot coordination at Portuguese airports, batch 007
@@ -25,6 +26,13 @@ Triaged: decree art. 10 (competence / publicity / pointers to DL 10/2004).
   not stated; we encode the constraints an allocation must meet (`ValidAirlineAllocation`), not an algorithm.
 * Annex art. 28 / 36 / 37 "dois terços dos membros": read as head count of CNC members (the weighted 1000-vote
   scale of art. 23 n.º 1 governs ordinary deliberations "nos termos dos presentes estatutos"); noted only.
+* Periods in days: «Os prazos constantes do presente decreto-lei são contínuos, não se suspendendo
+  aos sábados, domingos e feriados» (art. 11-E). The article does not say what happens to an end on
+  a closed day, so the Código Civil applies (art. 296): it moves from a Sunday or a holiday to the
+  first working day (art. 279 e)), a Saturday counts as one, and the 15 days of art. 5-B n.º 7 are
+  two weeks (d)); counted to the letter, they end one day later (`actEnd`, national calendar).
+  Other reading, for the periods of ANAC: CPA art. 87 f), under which an end on a Saturday moves
+  too.
 
 ## Notes (not findings)
 * Art. 9 n.º 4 opens "Para efeitos do disposto nas alíneas e) do n.º 1 e b) do n.º 2", but the alínea of n.º 1
@@ -63,6 +71,7 @@ adjustments), quarterly meeting cadence of art. 27 n.º 1 beyond a predicate.
 
 namespace Law.Acts.DL_109_2008.P007
 open Law
+open Law.Prazos (ccEnd pt)
 
 /-- Same day and month, `k` years later (calendar anniversary). -/
 def plusYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -113,13 +122,27 @@ def inquiryOutcome (q : Inquiry) : Option Outcome :=
     else some .proceedsToLossOfOffice
   else some .proceedsToLossOfOffice
 
+/-- Last day of a period of `n` days for an act, counted from `trigger`: an end on a Sunday or a
+holiday moves to the first working day.
+
+Source: DL 109/2008 [decreto] art. 11-E (vigor 2018-11-24).
+
+Source: DL 47344/1966 [anexo] arts. 279 and 296 (vigor 1900-01-01). -/
+def actEnd (trigger : Date) (n : Nat) : Date := Date.ofDays (ccEnd pt trigger.toDays n)
+
 /-- Source: DL 109/2008 [decreto] art. 5-B n.º 7 (vigor 2018-11-24). After loss of office, the coordinator must name a
 new manager within at most 15 days (service continues through the substitutes). -/
-def newManagerDeadline (lossDecided : Date) : Date := lossDecided.addDays 15
+def newManagerDeadline (lossDecided : Date) : Date := actEnd lossDecided 15
 
 /-- Source: DL 109/2008 [decreto] art. 5-B n.º 7 (vigor 2018-11-24). Appointment on time. -/
 def appointmentOnTime (lossDecided appointed : Date) : Bool :=
   decide (appointed ≤ newManagerDeadline lossDecided)
+
+/-- Loss decided on Monday, 2 March 2026: two weeks, until Monday, the 16th. -/
+example :
+    appointmentOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, 16⟩ = true ∧
+    appointmentOnTime ⟨2026, 3, 2⟩ ⟨2026, 3, 17⟩ = false := by
+  decide +kernel
 
 theorem no_decision_without_hearing (q : Inquiry) (h : q.heard = false) : inquiryOutcome q = none := by
   simp [inquiryOutcome, h]
@@ -327,19 +350,20 @@ theorem fee_readings_differ :
 
 /-- Source: DL 109/2008 [decreto] art. 11-B n.º 2 (vigor 2018-11-24). Consultation of operators and airport
 managers lasts 30 days. -/
-def consultationEnd (start : Date) : Date := start.addDays 30
+def consultationEnd (start : Date) : Date := actEnd start 30
 
-/-- Source: DL 109/2008 [decreto] art. 11-B n.º 3 (vigor 2018-11-24). CNC opinion: 30 days, silence counts as a
-favourable opinion. `reply = none` = no opinion issued. -/
-def cncOpinionFavourable (reply : Option Bool) (daysElapsed : Nat) : Option Bool :=
+/-- Source: DL 109/2008 [decreto] art. 11-B n.º 3 (vigor 2018-11-24). CNC opinion: 30 days,
+silence counts as a favourable opinion. `reply = none` = no opinion issued. On the last day the
+CNC can still issue it, so silence counts from the next day. -/
+def cncOpinionFavourable (reply : Option Bool) (requested today : Date) : Option Bool :=
   match reply with
   | some b => some b
-  | none => if 30 ≤ daysElapsed then some true else none
+  | none => if actEnd requested 30 < today then some true else none
 
 /-- Source: DL 109/2008 [decreto] art. 11-B n.º 1, n.º 4 (vigor 2018-11-24). ANAC fixes the amount on a proposal
 instructed with the consultation and the mandatory CNC opinion, deciding within 30 days of accepting the complete
 file. -/
-def anacDecisionDeadline (completeFileAccepted : Date) : Date := completeFileAccepted.addDays 30
+def anacDecisionDeadline (completeFileAccepted : Date) : Date := actEnd completeFileAccepted 30
 
 /-- Source: DL 109/2008 [decreto] art. 11-B n.º 1 (vigor 2018-11-24). The proposal is ready for decision. -/
 def proposalInstructed (consultationDone : Bool) (opinion : Option Bool) : Bool :=
@@ -349,8 +373,19 @@ def proposalInstructed (consultationDone : Bool) (opinion : Option Bool) : Bool 
 costs in a year are carried into later tariff adjustments. -/
 def excessToCarry (collected actualCosts : Cents) : Cents := max 0 (collected - actualCosts)
 
-theorem silence_is_favourable (d : Nat) (h : 30 ≤ d) : cncOpinionFavourable none d = some true := by
+theorem silence_is_favourable (requested today : Date) (h : actEnd requested 30 < today) :
+    cncOpinionFavourable none requested today = some true := by
   simp [cncOpinionFavourable, h]
+
+/-- Requested on 2 March 2026, the opinion can be issued until 1 April. Requested on 1 May, the 30
+days end on Sunday, the 31st, and pass to 1 June, as do the consultation and the decision. -/
+example :
+    cncOpinionFavourable none ⟨2026, 3, 2⟩ ⟨2026, 4, 1⟩ = none ∧
+    cncOpinionFavourable none ⟨2026, 3, 2⟩ ⟨2026, 4, 2⟩ = some true ∧
+    cncOpinionFavourable none ⟨2026, 5, 1⟩ ⟨2026, 6, 1⟩ = none ∧
+    consultationEnd ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ ∧
+    anacDecisionDeadline ⟨2026, 5, 1⟩ = ⟨2026, 6, 1⟩ := by
+  decide +kernel
 
 /-- Source: DL 109/2008 [decreto] art. 11-C n.º 2 (vigor 2018-11-24). The payment period fixed by the coordinator
 may not be shorter than 20 days from invoice issuance. -/
@@ -359,10 +394,17 @@ def paymentPeriodValid (days : Nat) : Bool := 20 ≤ days
 /-- Source: DL 109/2008 [decreto] art. 11-C n.º 2, n.º 3, n.º 4 (vigor 2018-11-24). Payment after the deadline
 incurs default interest and triggers coercive collection in tax enforcement. -/
 def inDefault (invoice : Date) (periodDays : Nat) (paidOn : Option Date) (today : Date) : Bool :=
-  let due := invoice.addDays (max 20 periodDays)
+  let due := actEnd invoice (max 20 periodDays)
   match paidOn with
   | some p => decide (due < p)
   | none => decide (due < today)
+
+/-- Invoice of 2 March 2026: the 20 days end on Sunday, the 22nd, and payment on Monday is in
+time. -/
+example :
+    inDefault ⟨2026, 3, 2⟩ 20 (some ⟨2026, 3, 23⟩) ⟨2026, 4, 1⟩ = false ∧
+    inDefault ⟨2026, 3, 2⟩ 20 (some ⟨2026, 3, 24⟩) ⟨2026, 4, 1⟩ = true := by
+  decide +kernel
 
 /-- Purpose and documentation of an operation (art. 11-D). -/
 structure Operation where

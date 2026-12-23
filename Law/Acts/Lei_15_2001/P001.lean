@@ -5,14 +5,19 @@ import Law.Coimas.Frames
 /-!
 # Lei 15/2001 (approval decree and RGIT), batch 001
 
-Articles formalized. [decreto]: 6, 10, 14. [anexo] = RGIT: 8, 17, 28, 28-A, 32-A, 36, 38, 42, 52, 63, 70, 72,
+## Articles formalized
+[decreto]: 6, 10, 14. [anexo] = RGIT: 8, 17, 28, 28-A, 32-A, 36, 38, 42, 52, 63, 70, 72,
 73, 75, 76, 78, 79, 80, 81, 83, 84.
 
 ## Conventions
 * Money in integer cents (`Cents`). Dates are day numbers (`Dia`, i.e. `Date.toDays`) except where months or
   years are counted, which uses `Law.LGT.Deadlines.addMonths/addYears` (Código Civil art. 279 c)).
 * A period of `n` days from day `d` ends on `d + n` (the day of the event is not counted). The move of a deadline
-  ending on a closed day to the next working day is not modelled.
+  ending on a closed day to the next working day is not modelled. The CPPT orders it for the periods
+  of the tax procedure, «transferindo-se o seu termo, quando os prazos terminarem em dia em que os
+  serviços ou os tribunais estiverem encerrados, para o primeiro dia útil seguinte» (DL 433/1999
+  [anexo] art. 20 n.º 1), and DL 433/1982 art. 60 n.º 2 for the appeal against a coima. So an end
+  that falls on a closed day is really later than the one given here.
 * Facts left to judgment or to evidence are `Bool` inputs whose names say what has to be established.
 
 ## Readings

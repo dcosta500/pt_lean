@@ -30,8 +30,11 @@ import Law.Common
 ## Modelling choices and readings
 * Periods in months are computed on calendar dates with `addMonths` (same day k months later, clamped to the last
   day of the month). "superior a N meses" is strict: the end date is after `addMonths start N`.
-* Periods in business days ("dias úteis") are taken as already-counted naturals (the holiday calendar is outside
-  the text). Calendar-day spans (two weeks between attempts) use `Date.toDays`.
+* Periods in business days ("dias úteis") are taken as already-counted naturals (the holiday
+  calendar is outside the text). Art. 72: «À contagem dos prazos previstos no presente Regulamento
+  são aplicáveis as regras constantes do artigo 87.º do Código do Procedimento Administrativo»,
+  which leaves out Saturdays, Sundays and holidays. Calendar-day spans (two weeks between
+  attempts) use `Date.toDays`.
 * Art. 46 n.º 2 «rendas ou dívidas em atraso de valor superior a três meses» is read as an amount: arrears above
   three times the monthly rent. Art. 64 a) «mora ... por período igual ou superior a três meses» is a duration.
 * Judgment facts ("fundamentada", "gravidade", "adequada", "situação sociofamiliar") are `Bool` inputs.

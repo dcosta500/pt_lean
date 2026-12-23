@@ -25,7 +25,9 @@ import Law.Comunicacoes.Lei16_2022
   n.ºs 1 to 3, 9, 10, 11, 169 n.ºs 1, 2 and 6, 173, 174 n.ºs 2, 5 to 7, 177 n.º 1 and 2 a), 124 n.ºs 5 and 6, 126 n.ºs 1
   and 2 and 3 a) to c), f), g), j)) are left out of the definitions.
 * Hours, days and working days are plain naturals as the text counts them. No calendar of closed days is applied; a
-  count of "dias úteis" is an input.
+  count of "dias úteis" is an input. The caller follows art. 187 n.º 1: «à contagem dos prazos
+  administrativos previstos na presente lei aplicam-se as regras constantes do artigo 87.º do Código
+  do Procedimento Administrativo», which leaves out Saturdays, Sundays and holidays.
 * Periods of years (art. 163 n.º 4, art. 177 n.º 2 b)): same month and day n years later. The text does not say what
   happens when that day does not exist (29 February); this module takes the last day of the month (`addYears`).
 * Art. 126 n.º 6: read literally, the n.º 5 power does not apply at all to universal-service providers ("não é

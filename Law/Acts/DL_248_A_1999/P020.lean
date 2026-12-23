@@ -38,8 +38,12 @@ import Law.Common
 ## Modelling choices and readings
 * Money in cents (`Cents`), percentages in milli-percent (`Rate`); a percentage of an amount is kept exact with
   `scaled` (10⁻⁵ cent). Per-km tariffs of Base XLVIII are in tenths of a cent (€ 0,045 = 45).
-* "Dias úteis" are input counts (no holiday calendar). "Um ano"/"seis meses"/"um mês" are calendar months added with
-  the day clamped to the end of the target month (`addMonths`).
+* The periods of the bases «contam-se em dias ou meses seguidos de calendário, salvo quando
+  contenham a indicação de dias úteis, caso em que apenas se contam os dias em que os serviços da
+  Administração Pública se encontrem abertos ao público em Lisboa» (base LXXXVI-A). "Dias úteis"
+  are input counts of those days, so neither the municipal holiday of Lisboa nor a "tolerância de
+  ponto" counts. "Um ano"/"seis meses"/"um mês" are calendar months added with the day clamped to
+  the end of the target month (`addMonths`).
 * Judgment conditions (accessibility "imprescindíveis", "razões atendíveis", "motivos inerentes ao serviço",
   level-of-service B, safety conditions) are `Bool` inputs.
 * Base XLVIII n.º 2: the two conditions a) and b) are read as cumulative (adhesion to electronic tolling and proof of
