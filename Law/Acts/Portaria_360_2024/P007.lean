@@ -33,6 +33,10 @@ Triaged: none.
   the determined area. a) has a cliff at the threshold (`n28_cliff_at_threshold`) and at 50 % (`n28_cliff_at_half`).
 
 ## Notes (not findings)
+* 28 n.º 2 a) and c) (`n28_c_decides_small_differences`): a difference of at most 0,1 ha can also be
+  above the 3 % of a). Alínea c) settles it: «considera-se a superfície determinada igual à
+  candidata», so the condition of a), «Se a superfície candidata exceder a superfície determinada»,
+  no longer holds. `n28_areaX2` applies c) first.
 * 20 n.º 4 counts the animals «do próprio, em pastoreio», n.º 6 counts «a totalidade dos animais» of the exploration;
   n.º 6 is the specific computation rule and is followed (`n20_readings_differ` shows the two can differ).
 * 14-A and 19-A are verbatim the same rule for the two chapters; one definition encodes both.
@@ -42,14 +46,7 @@ Triaged: none.
   (`rice_admitted_fully_paid`).
 
 ## Findings
-* 28 n.º 2 a) and c) (depends on the reading) overlap: a difference ≤ 0,1 ha that is above 3 % of
-  the determined area but ≤ 20 % of the candidate area falls under both. n.º 2 states no order
-  between them.
-  - If both apply on the same footing, a) pays determined − 1,5 × difference and c) («considera-se a
-    superfície determinada igual à candidata») pays the full candidate area. With 1,0 ha candidate
-    and 0,9 ha determined, a) gives 0,75 ha and c) 1,0 ha (`n28_a_c_overlap`).
-  - If c) is a prior tolerance for small differences, applied first (`n28_areaX2`), no difference is
-    left for a) and the defect disappears.
+None.
 
 ## Left out
 Content of the OT, the TRACES certificate, the registry formats, the anexo V densities, the IFAP communication
@@ -261,9 +258,10 @@ determined − 1,5 × difference, in half-m² (×2) to stay exact. -/
 def n28_a_areaX2 (candidate determined : Nat) : Int :=
   2 * (determined : Int) - 3 * ((candidate : Int) - determined)
 
-/-- Source: Portaria 360/2024 [decreto] art. 28 n.º 2 e n.º 6 (vigor 2026-01-01). Area basis (×2, half-m²) for the aid
-after on-the-spot checks, with c) applied first (one of the two readings, see `n28_a_c_overlap`); determined ≥
-candidate uses the candidate area (n.º 6); a difference below the a) thresholds pays the determined area. -/
+/-- Source: Portaria 360/2024 [decreto] art. 28 n.º 2 e n.º 6 (vigor 2026-01-01). Area basis (×2,
+half-m²) for the aid after on-the-spot checks, with c) before a) (see
+`n28_c_decides_small_differences`); determined ≥ candidate uses the candidate area (n.º 6); a
+difference below the a) thresholds pays the determined area. -/
 def n28_areaX2 (candidate determined : Nat) : Int :=
   if candidate ≤ determined then 2 * (candidate : Int)
   else if n28_c_applies candidate determined then 2 * (candidate : Int)
@@ -276,10 +274,9 @@ on breach of any eligibility criterion or no payment claim in two consecutive ye
 def totalRefund (eligibilityBreached noClaimTwoConsecutiveYears : Bool) : Bool :=
   eligibilityBreached || noClaimTwoConsecutiveYears
 
-/-- Finding (depends on the reading): a) and c) overlap. 1,0 ha candidate, 0,9 ha determined: a)
-gives 0,75 ha, c) gives 1,0 ha. If c) is a prior tolerance, applied first, only its result
-counts. -/
-theorem n28_a_c_overlap :
+/-- 1,0 ha candidate, 0,9 ha determined: by the figures alone a) would give 0,75 ha, but c) takes
+the determined area as equal to the candidate one, and the result is 1,0 ha. -/
+theorem n28_c_decides_small_differences :
     n28_a_applies 10000 9000 = true ∧ n28_c_applies 10000 9000 = true ∧
     n28_a_areaX2 10000 9000 = 2 * 7500 ∧ n28_areaX2 10000 9000 = 2 * 10000 := by decide
 

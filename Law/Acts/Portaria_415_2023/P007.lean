@@ -51,15 +51,12 @@ Triaged: none.
 * Art. 37 e): the 50 % stake is a milli-percent `Rate` (50 % = 50000), strictly greater disqualifies.
 
 ## Findings
-* Art. 7 n.º 3 (depends on the reading) allows exceeding the ceiling when the support «implique um
-  número de horas semanais de apoio superior ao estabelecido no número anterior», but n.º 2 sets a
-  *monthly* ceiling («240 horas por mês»).
-  - If the weekly hours are compared with the figure of 240 (`literalWeeklyTrigger`), the condition
-    can never hold, since a week has at most 168 hours, so the exception, and its 24 h/day cap,
-    never applies (`art7_literal_exception_unreachable`).
-  - If they are compared with the monthly limit converted into weeks, the exception applies and the
-    defect disappears. `hoursAllowed` gives it that effect, counting the month as a whole
-    (`art7_purposive_exception_reachable`).
+* Art. 7 n.º 3 compares hours per week with a limit per month: the ceiling may be exceeded when the
+  support «implique um número de horas semanais de apoio superior ao estabelecido no número
+  anterior», but n.º 2 only sets «240 horas por mês», and no weekly number. A week has at most 168
+  hours, so the figure of 240 cannot be the weekly one (`art7_weekly_hours_never_reach_240`). The
+  exception does apply: the limit it lifts is the monthly one, and `hoursAllowed` counts the month
+  as a whole (`art7_exception_lifts_monthly_limit`).
 
 ## Notes (not findings)
 * Art. 19 n.º 2 starts at 10 persons, exactly the minimum of art. 25 n.º 3, and its band c) is open-ended ("ou um
@@ -100,18 +97,17 @@ def literalWeeklyTrigger (weeklyHoursNeeded : Nat) : Bool := weeklyHoursNeeded >
 or accessibility only when justified in the individual personal-assistance plan. -/
 def complementaryFinancingAllowed (justifiedInPlan : Bool) : Bool := justifiedInPlan
 
-/-- Finding (depends on the reading): a week has at most 24 × 7 = 168 hours, so weekly hours
-compared with the figure of 240 never fire the trigger. Compared with the monthly limit converted
-into weeks, they can, and the defect disappears. -/
-theorem art7_literal_exception_unreachable (w : Nat) (h : w ≤ dailyCap * 7) :
+/-- Finding: n.º 3 speaks of weekly hours above the limit of n.º 2, which is monthly. A week has at
+most 24 × 7 = 168 hours, so the 240 cannot be a weekly figure. -/
+theorem art7_weekly_hours_never_reach_240 (w : Nat) (h : w ≤ dailyCap * 7) :
     literalWeeklyTrigger w = false := by
   unfold literalWeeklyTrigger monthlyCeiling
   unfold dailyCap at h
   simp only [decide_eq_false_iff_not]
   omega
 
-/-- Under the purposive (monthly) reading the exception is reachable in every month. -/
-theorem art7_purposive_exception_reachable (d : Nat) (hd : 28 ≤ d) :
+/-- With the monthly limit of n.º 2, the exception applies in every month. -/
+theorem art7_exception_lifts_monthly_limit (d : Nat) (hd : 28 ≤ d) :
     hoursAllowed true d (monthlyCeiling + 1) = true ∧ hoursAllowed false d (monthlyCeiling + 1) = false := by
   unfold hoursAllowed monthlyCeiling dailyCap
   constructor

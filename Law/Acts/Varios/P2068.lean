@@ -50,15 +50,12 @@ Triaged: Lei 37/1997 art. 4 (parish boundary descriptions).
 * Judgement facts (adequate cultural level, work of high merit, transitory nature) are `Bool` inputs.
 
 ## Findings
-* Lei 16/1997 [corpo] art. 1 b) (depends on the reading): «Isenção até 31 de Dezembro de 1990 de
-  imposto do selo» for REFER, E. P., in an authorization law of 1997-06-06 whose art. 2 allows
-  retroactivity only «à data de constituição da REFER, E. P.».
-  - If the year is 1990, as the DB text says, the exemption window closed years before the law and
-    before REFER existed, so alínea b) authorizes no exemption at all (`refer_stamp_window_empty`),
-    and an exemption running until 1999 exceeds the authorization (`dl288_exceeds_authorization`).
-    `referStampExempt` encodes this reading.
-  - If 1990 is a slip for 1999, as it seems, since an authorization of 1997 would not end an
-    exemption before its own date, the defect disappears. No definition encodes this reading.
+* Lei 16/1997 [corpo] art. 1 b) (`refer_constituted_after_1990`, `day_of_1998_after_1990_limit`):
+  «Isenção até 31 de Dezembro de 1990 de imposto do selo» for REFER, E. P., in an authorization law
+  of 1997-06-06 whose art. 2 allows retroactivity only «à data de constituição da REFER, E. P.». The
+  year is before the law and before REFER itself, in any reading, so it is wrong. The authorization
+  is not empty: a law of 1997 does not authorize an exemption that had ended before it, and 1990
+  looks like a slip for 1999. `referStampExempt` keeps the year of the text.
   - The DB says that art. 1 was rectified by the Declaração de Rectificação 14/97 (vigor
     1997-07-24), but does not have its text: whether it corrected this year is still to be checked.
   - DL 288/97, issued under this authorization, is not in the DB either, so its end date of
@@ -398,10 +395,9 @@ April, «com exceção do n.º 1 do artigo 1.º, no que respeita à criação da
 of that decree-law, taken as the constitution of REFER; its text is not in the DB. -/
 def referConstitution : Date := ⟨1997, 4, 29⟩
 
-/-- Finding (depends on the reading): if the year of alínea b) is 1990, then even with the
-retroactivity of art. 2 (back to REFER's constitution) no day on or after the constitution falls in
-the window. If 1990 is a slip for 1999, the window is not empty. -/
-theorem refer_stamp_window_empty (d : Date) (h : referConstitution ≤ d) :
+/-- Finding: the year of alínea b), 1990, is before the constitution of REFER. No day from the
+constitution on, the earliest that art. 2 allows, is within that limit. -/
+theorem refer_constituted_after_1990 (d : Date) (h : referConstitution ≤ d) :
     referStampExempt false d = false := by
   have h1 : 19970429 ≤ d.y * 10000 + d.m * 100 + d.d := h
   simp only [referStampExempt, Bool.false_or, decide_eq_false_iff_not]
@@ -413,9 +409,9 @@ theorem refer_stamp_window_empty (d : Date) (h : referConstitution ≤ d) :
 That decree-law is not in the DB, so the date is an unchecked value. -/
 def dl288StampExempt (d : Date) : Bool := decide (d ≤ (⟨1999, 12, 31⟩ : Date))
 
-/-- Finding (depends on the reading): if the year of alínea b) is 1990, an exemption in force in
-1998 exceeds the authorization. If it is a slip for 1999, it does not. -/
-theorem dl288_exceeds_authorization :
+/-- Example of the same finding: a day of 1998 is within the exemption of DL 288/97 and after the
+year 1990 of alínea b). -/
+theorem day_of_1998_after_1990_limit :
     dl288StampExempt ⟨1998, 1, 1⟩ = true ∧ referStampExempt false ⟨1998, 1, 1⟩ = false := by decide
 
 /-! ## Lei 64/2008 -/

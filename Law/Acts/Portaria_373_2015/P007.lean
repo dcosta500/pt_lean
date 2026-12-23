@@ -35,19 +35,6 @@ DL 118/2008 certificates), 51 (card valid 3 years), 55 (transitional rules).
 * 28 n.º 2 a): area in hundredths of m²; pool sizes in cm.
 
 ## Findings
-* `tacit14_before_inspection11`: depends on the reading. By art. 11 the ISN «dispõe de 90 dias úteis
-  para validar o requerimento e agendar a vistoria» (n.º 1), and from there to the inspection «não
-  pode resultar período de tempo superior a 180 dias» (n.º 2). By art. 14 n.º 2 the application
-  «considera-se tacitamente deferido caso a decisão não for proferida no prazo de 180 dias», counted
-  from its delivery with proof of the fee (n.º 3).
-  - If the periods of art. 11 can be used in full while the one of art. 14 keeps running, the last
-    inspection day falls after the tacit approval, for every calendar and either counting of plain
-    "dias": an EFNSP can be certified without inspection although the ISN kept every deadline of
-    art. 11. This needs all the periods to be used up and none suspended; the portaria provides for
-    no suspension.
-  - If the periods of art. 11 are only maxima, and the ISN must inspect in time to decide within the
-    180 days, or if that period is suspended during the corrections asked of the applicant (art. 12
-    n.º 5), the articles fit together. No defect. No theorem encodes this reading.
 * `caducidade19_overrides_cure18`: depends on the reading. Art. 19 n.º 1 c) makes «O incumprimento
   dos requisitos do referencial de certificação» a cause of caducidade, with no qualification. Art.
   18 sends the same breach to revocation only «quando comprometa de forma determinante a prossecução
@@ -59,6 +46,12 @@ DL 118/2008 certificates), 51 (card valid 3 years), 55 (transitional rules).
     together. No defect. No theorem encodes this reading.
 
 ## Notes (not findings)
+* `tacit14_before_inspection11`: the ISN has «90 dias úteis para validar o requerimento e agendar a
+  vistoria» (art. 11 n.º 1), then at most 180 days until the inspection (n.º 2), and the application
+  «considera-se tacitamente deferido caso a decisão não for proferida no prazo de 180 dias» (art. 14
+  n.º 2). They are compatible maximums, all of them for the ISN: one that inspects in time to decide
+  within the 180 days meets them all, and the tacit approval is the consequence of missing the last
+  one.
 * 12 n.º 7 and 14 n.º 1 have identical text (redundant).
 * 46 n.º 2 repeats the hours of 31 n.º 2 b) and also requires the coordinator course with aproveitamento, so it adds
   nothing beyond the normal route, except that the transitional waiver of 55 n.º 3 is not mentioned for it.
@@ -170,11 +163,9 @@ def deferimentoTacito (C : Cal) (k : DayKind) (entregaComTaxa : Nat) (decisao : 
     | none => true
     | some d => decide (fim < d)
 
-/-- Finding that depends on the reading: if the periods of art. 11 can be used in full (90 business
-days to validate, then 180 days) while the 180 days of art. 14 keep running, the last inspection day
-is strictly after the tacit approval, for every calendar and either counting of plain "dias". If the
-periods of art. 11 are only maxima, or the one of art. 14 is suspended during corrections, there is
-no defect. -/
+/-- The last day of the periods of art. 11 (90 business days to validate, then 180 days) is strictly
+after the 180 days of art. 14, for every calendar and either counting of plain "dias". Not a defect:
+they are maximums, and an earlier inspection meets them all. -/
 theorem tacit14_before_inspection11 (C : Cal) (k : DayKind) (s : Nat) :
     dEnd C k s 180 < vistoriaPrazo C k (validacaoPrazo C s) := by
   unfold vistoriaPrazo validacaoPrazo
