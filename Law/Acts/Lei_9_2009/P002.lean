@@ -43,11 +43,11 @@ dentists), 35 (veterinary), 36 (acquired rights of veterinarians), 37 (midwife),
   seguinte", so the certificate is the one of alínea c), and a title under c) does require it. The
   `.literal` reading of the module applies the two letters as written and leaves out those words of
   alínea c); it is there for comparison only.
-* `Art25.gap_on_2006_01_01`: depends on the reading. Art. 25 n.º 2 a) is for the titles issued
-  «antes de 1 de Janeiro de 2006» (two years) and b) for those «emitidos após a data referida na
-  alínea anterior» (three years).
-  - «após» is strictly after: a title issued exactly on 1 January 2006 has no minimum duration;
-  - the two alíneas divide all the titles, and that day is the first one of b). No gap.
+* `Art25.gap_on_2006_01_01`: art. 25 n.º 2 a) is for the titles issued «antes de 1 de Janeiro de
+  2006» (two years) and b) for those «emitidos após a data referida na alínea anterior» (three
+  years), so a title issued on that very day is in neither. The training still has a minimum: n.º 5
+  a) asks, with no distinction of dates, for six months in a hospital and, «por igual período
+  mínimo», six in general practice. `Leitura25.desdeEsseDia` is the reading that puts the day in b).
 
 ## Left out
 Lists of competences (art. 21 n.º 4, 28 n.º 5 and 8 to 9, 31 n.º 4 and 5, 35 n.º 4, 37 n.º 5), the programmes of
@@ -485,8 +485,8 @@ def admission25 (g : GPTraining) : Prop := 6 ≤ g.priorStudyYears
 def fullTime25 (g : GPTraining) : Prop := g.fullTime = true
 
 /-- Source: Lei 9/2009 [decreto] art. 25 n.º 2 (vigor 1900-01-01). The duration requirement, with
-the credit of n.º 3, which only counts for the three years of alínea b). Without a minimum, any
-duration will do. -/
+the credit of n.º 3, which only counts for the three years of alínea b). Where n.º 2 sets
+no minimum, only that of n.º 5 a) is left. -/
 def durationOk25 (l : Leitura25) (g : GPTraining) : Prop :=
   match minMonths25 l g.issued with
   | none => True
@@ -507,8 +507,9 @@ def mayGrantEquivalent25 (equivalentLevelProven : Bool) (gpExperienceMonths : Na
 /-- Source: Lei 9/2009 [decreto] art. 25 n.º 8 (vigor 1900-01-01). In the cases of n.º 7 the authority decides to what extent the complementary training and experience replace the training; this extent is a judgment and is the input `replacedMonths`, bounded by the full requirement. -/
 def replacedWithinBounds25 (replacedMonths required : Nat) : Prop := replacedMonths ≤ required
 
-/-- Finding that depends on the reading: if «após» is strictly after, a title issued on 1 January
-2006 has no minimum duration under n.º 2. No gap if that day is the first one of alínea b). -/
+/-- Finding: by the words of n.º 2, a title issued on 1 January 2006 is in neither alínea. The
+minimum periods of n.º 5 a) still apply to it. The second part is the reading that puts that day in
+b). -/
 theorem gap_on_2006_01_01 :
     minMonths25 .estritamenteApos ⟨2006, 1, 1⟩ = none ∧
     minMonths25 .desdeEsseDia ⟨2006, 1, 1⟩ = some 36 := by decide

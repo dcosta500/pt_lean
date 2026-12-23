@@ -41,15 +41,15 @@ classes, sensitive places, water buffers, slope), 37 (PAA submission), 38 (PAA a
   alternatives, annex contents, the entry-into-force date) are `Bool`/`Date` parameters.
 
 ## Findings
-* `paa_deadlines_leave_no_room`: depends on the reading. Art. 37 n.º 1 requires the PAA «com a
-  antecedência mínima de 60 dias» before the treatments start. The statutory maxima of art. 37 n.º 5
-  (30 days, DRAP) and art. 38 n.ºs 1 and 2 (15 + 15 days, opinions and then decision, «Findo o prazo
-  referido no número anterior») already add up to 60 days, before the two working days of art. 38
-  n.º 4 to notify and before DGAV's own evaluation, which has no deadline.
-  - the 60 days are meant to be enough for the procedure: if every authority uses its whole period,
-    the decision is notified after the planned start;
-  - the 60 days are a minimum and the periods of the authorities are maxima: they may decide
-    earlier, or the party may submit earlier, and the treatments wait for the decision. No defect.
+None.
+
+## Notes (not findings)
+* `paa_worst_case_after_planned_start`: the PAA is submitted «com a antecedência mínima de 60 dias»
+  (art. 37 n.º 1), and the periods of the authorities add up to 60 days (art. 37 n.º 5, «no prazo de
+  30 dias após a sua receção»; art. 38 n.ºs 1 and 2, 15 days each), before the two working days of
+  art. 38 n.º 4 to notify. There is no contradiction: the 60 days are a minimum and those periods
+  are maximums. An earlier submission or a quicker decision meets them all, and the 60 days do not
+  promise a decision within them.
 
 ## Left out
 Art. 5 n.º 6 and art. 19 n.º 7 / art. 28 n.º 3 (content of other legislation), art. 16 n.º 1 a)-e), n.º 2 a)-b) and n.º 3
@@ -657,11 +657,11 @@ are non-working. -/
 def paaWorstCaseNotification (submitted : Date) : Date :=
   paaNotificationDue (fun _ => false) (dgavPaaDecisionDue (drapOpinionOnPaaDue submitted))
 
-/-- Finding that depends on the reading: for a PAA submitted at the last permitted moment, and with
-every authority using its whole period, the notification falls after the planned start of the
-treatments (checked for 800 consecutive start dates from 2027-03-01, not for every date). No defect
-if the 60 days are only a minimum and the authorities decide earlier. -/
-theorem paa_deadlines_leave_no_room :
+/-- For a PAA submitted at the last permitted moment, and with every authority using its whole
+period, the notification falls after the planned start of the treatments (checked for 800
+consecutive start dates from 2027-03-01, not for every date). Not a defect: the 60 days are a
+minimum and the other periods are maximums. -/
+theorem paa_worst_case_after_planned_start :
     (List.range 800).all (fun k =>
       let start := (Date.ofDays (Date.toDays ⟨2027, 3, 1⟩ + k))
       decide (start < paaWorstCaseNotification (paaLatestSubmission start))) = true := by decide +kernel

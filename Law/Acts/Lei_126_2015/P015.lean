@@ -37,17 +37,15 @@ import Law.Profissoes.Ordens
   "com a antecedência mínima de 60 dias em relação à data marcada para as eleições", with no exception for
   interim elections. Together, every candidacy for an interim election must be filed on or before the very
   day of the vacancy that triggers it (art. 38 n.ºs 2 and 4): after the fact no candidacy can be timely.
-* `supervision_no_common_electorate`: depends on the reading. By art. 29-A n.º 2 the a) and b)
-  members of the conselho de supervisão «são eleitos por sufrágio universal, direto, secreto e
-  periódico». By art. 16 c) it is for the conselho geral to «Eleger o conselho fiscal e os membros
-  eleitos que compõem o conselho de supervisão», and art. 17 n.º 1 a) convenes it for that. Both are
-  in the 2024-03-01 text.
-  - the two rules of the Statute are applied together: no electorate satisfies both. Lei 2/2013 art.
-    15-A n.º 4 leaves the terms of the election to the statutes («nos termos a definir nos
-    respetivos estatutos»);
-  - Lei 2/2013 decides: by art. 15-A n.º 4 these members «são eleitos pelos inscritos na associação
-    pública profissional», and by art. 52 n.º 1 its rules «prevalecem sobre as normas legais ou
-    estatutárias que as contrariem». The direct election of art. 29-A n.º 2 stands. No defect.
+* `supervision_no_common_electorate`: two articles of the same Statute give the election of the same
+  members to different voters. By art. 29-A n.º 2 the a) and b) members of the conselho de
+  supervisão «são eleitos por sufrágio universal, direto, secreto e periódico». By art. 16 c) it is
+  for the conselho geral to «Eleger o conselho fiscal e os membros eleitos que compõem o conselho de
+  supervisão», and art. 17 n.º 1 a) convenes it for that. All are in the 2024-03-01 text. The
+  election itself is not blocked: by Lei 2/2013 art. 15-A n.º 4 these members «são eleitos pelos
+  inscritos na associação pública profissional», and by art. 52 n.º 1 its rules «prevalecem sobre as
+  normas legais ou estatutárias que as contrariem». The direct election of art. 29-A n.º 2 stands,
+  and arts. 16 c) and 17 n.º 1 a) are what is wrong.
 
 ## Notes (not findings)
 * `transitional_four_consecutive`: art. 4 n.º 5 counts only organs elected after entry into force, so a
@@ -341,9 +339,8 @@ def electorate29A : Electorate := .universalSuffrage
 (vigor 2024-03-01). The conselho geral elects "os membros eleitos que compõem o conselho de supervisão". -/
 def electorate16c : Electorate := .conselhoGeral
 
-/-- Finding that depends on the reading: if art. 29-A n.º 2 and art. 16 c) are applied together, no
-electorate satisfies both. No defect if Lei 2/2013 arts. 15-A n.º 4 and 52 n.º 1 decide for the
-direct election. -/
+/-- Finding: art. 29-A n.º 2 and art. 16 c) name different voters for the same members. The election
+can still take place: Lei 2/2013 arts. 15-A n.º 4 and 52 n.º 1 make the direct election prevail. -/
 theorem supervision_no_common_electorate : ¬ ∃ e : Electorate, e = electorate29A ∧ e = electorate16c := by
   intro ⟨e, h1, h2⟩; rw [h1] at h2; cases h2
 

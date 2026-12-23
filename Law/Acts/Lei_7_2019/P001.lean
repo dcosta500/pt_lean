@@ -46,17 +46,12 @@ contract with the insurer), 60 (communication of changes).
   - the law is binding only «depois de publicada no jornal oficial» (Código Civil, DL 47344/1966
     [anexo] art. 5 n.º 1), so the periods run only after the publication or the entry into force. No
     defect, but the text does not say from which day.
-* `conflito_34_60`: depends on the reading. Annex 34 n.º 1 c) gives 30 days to inform the ASF of
-  changes to «circunstâncias relevantes para o preenchimento das condições de acesso», and annex 60
-  n.º 1 «nunca superior a 15 dias» for changes to the «elementos relevantes para aferição das
-  condições de acesso» of sections ii and iii of chapter ii. Alínea b) of 34 yields to a «prazo
-  especial distinto»; alínea c) does not.
-  - the two expressions mean the same and neither rule yields: from the day after the shorter period
-    to the 30th day, a report is in time under one article and late under the other;
-  - annex 60 is the special rule for the conditions of those sections and prevails, and 34 n.º 1 c)
-    is left for the other changes. No defect.
 
 ## Remarks that are not findings
+* `prazo60_dentro_do_prazo34c`: annex 34 n.º 1 c) gives «no prazo de 30 dias» to inform the ASF of
+  changes relevant to the conditions of access, and annex 60 n.º 1 «num prazo nunca superior a 15
+  dias». They are two maximum periods for the same report, of the same person to the same authority:
+  whoever reports within 15 days meets both.
 * `presuncao_fechada_em_2019`: decree 9 n.º 3 counts only experience after the entry into force, so in 2019 the presumption
   of annex 13 based on the preceding year could not be used without conformity with the new rules.
 * `acessorio_sem_presuncao_geral`: a salesperson of an ancillary intermediary benefits from annex 13 n.º 1 c), because
@@ -730,10 +725,10 @@ theorem aux_conflito (a c : Nat) :
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
     simpa using (by omega : c ≤ a + 30)
 
-/-- Finding that depends on the reading: between the end of the period of annex 60 and the 30th day,
-the report of the same change is in time under annex 34 n.º 1 c) and late under annex 60; whatever
-is in time under 60 is in time under 34. No defect if annex 60 prevails as the special rule. -/
-theorem conflito_34_60 (a c : Dia) :
+/-- Whatever is in time under annex 60 is in time under annex 34 n.º 1 c); a report between the end
+of the shorter period and the 30th day meets only the longer one. The two maximums are compatible.
+-/
+theorem prazo60_dentro_do_prazo34c (a c : Dia) :
     ((emTempo34c a c = true ∧ ∀ s, emTempo60 s a c = false) ↔ (a + 14 < c ∧ c ≤ a + 30)) ∧
     (∀ s, emTempo60 s a c = true → emTempo34c a c = true) := by
   have e : ccEff 15 = 14 := by decide
