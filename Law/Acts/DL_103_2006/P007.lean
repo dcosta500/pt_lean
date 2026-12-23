@@ -44,13 +44,15 @@ import Law.Prazos.Counting
   1991, now art. 87 of that of 2015) the day of the event is not counted, the period is suspended on
   Saturdays, Sundays and holidays, and an end on a day when the service is closed passes to the next
   working day (`Law.Prazos.cpaEnd`, `C : Cal` is any calendar). Periods set at more than six months
-  include those days: the years of arts. 18, 19 and 23 n.º 2 b) run by date.
+  include those days: the years of arts. 18, 19 and 23 n.º 2 b) run by date. Their end is not
+  transferred: none of them is for an act before a service.
 * Art. 26 n.ºs 2 to 4 say when «os prazos» start (`inicioPrazos`). Arts. 24 n.º 4 and 30 n.º 1 name
   their own start, the notification; art. 29 n.º 3 names none, so it follows art. 26.
 * Art. 29: art. 26 n.º 1 has no reservation for the judicial challenge, so its 90 days are counted
   under the CPA. The general rule for the challenge of taxes is the opposite (CPPT, DL 433/1999,
   art. 20 n.º 1: «de modo contínuo e nos termos do artigo 279.º do Código Civil»); the letter of the
-  special regime is followed.
+  special regime is followed. Art. 2 supports it: the LGT and the CPPT apply only
+  «subsidiariamente».
 * Art. 30: the 8 days run from the notification; the input is a number of days counted under the
   CPA.
 * Art. 23 n.º 2 a): the 30th day after the decision is the moment from which interest runs, not the
@@ -349,7 +351,8 @@ def tituloEmitido (pago : Bool) : Bool := pago
 
 /-! ## Art. 26 — periods -/
 
-/-- The cases of art. 26 n.ºs 2 to 4. -/
+/-- Source: DL 103/2006 [anexo] art. 26 n.ºs 2 to 4 (vigor 1900-01-01). The cases that decide when
+the periods start. -/
 inductive SituacaoPreparo
   /-- n.º 2: no advance payment («preparo») is due, or the one made is enough -/
   | suficienteOuNaoExigivel

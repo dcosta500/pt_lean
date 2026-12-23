@@ -19,7 +19,9 @@ Ministério Público), 228-A (suspensive effect and guarantee).
   holiday moves on by Código Civil 279 e) and 296. The suspension of DL 433/82, 60 n.º 1, applicable
   through RGICSF 232, is only for the period to challenge the decision.
 * For the appeal (228 n.º 1) an end on a day when the petition cannot be handed in moves to the next working day:
-  that is art. 60 n.º 2 of DL 433/82, applicable through RGICSF 232. The other periods are not given a transfer rule.
+  that is art. 60 n.º 2 of DL 433/82, applicable through RGICSF 232. The end of the
+  20 days of 228-A moves on by the Código Civil, as said above. The other periods, in «dias úteis»,
+  are not given a transfer rule.
 * 219-A n.º 1 does not say what starts the period; it is counted from the notification that fixes it.
 * 219-A n.º 3: the witnesses who speak only about the economic situation and conduct are read as part of the total of
   12, and as outside the limit of 3 per infraction because they do not speak about any infraction. A witness may speak

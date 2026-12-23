@@ -18,7 +18,10 @@ import Law.Publico.Contratos
 * "Nomeadamente" and "designadamente" lists keep an open case (`outra`) where the list decides the result.
 * Periods in days of the formation stage are counted with `Law.Prazos.cpaEnd` (470.º n.º 1 of the CCP refers to
   87.º of the CPA: Saturdays, Sundays and holidays do not count). Their ends are day numbers (`Date.toDays`).
-  Periods in months use `Law.Prazos.addMonths` (corresponding day), without transfer to a business day.
+  Periods in months use `Law.Prazos.addMonths` (corresponding day), without transfer to a business
+  day: 24.º n.º 2 b) and n.º 13 and 25.º are for decisions of the contracting entity itself, and not
+  for acts before a service (CPA 87.º f)). If the transfer applied, a decision on the first working
+  day after an end on a closed day would still be in time.
 * 470.º n.º 1 covers «Os prazos referidos no presente Código relativos aos procedimentos de formação
   de contratos». By n.º 3 those «para a apresentação das propostas, das candidaturas e das soluções
   são contínuos»: here they are inputs (the end of the period), and the days of delay added to them
@@ -63,7 +66,9 @@ import Law.Publico.Contratos
 * 3.º, 10.º and 11.º [decreto]: these periods are not in the Code, so 470.º n.º 1 does not name
   them. The three and five days are administrative periods, so they count business days under the
   CPA. For the «vinte e quatro horas» of 3.º n.º 2 there are two readings (`Leitura24`): one day, as
-  87.º e) of the CPA says of a period of 24 hours, or 24 running hours.
+  87.º e) of the CPA says of a period of 24 hours, or 24 running hours. The second has only the
+  letter («prazo máximo de vinte e quatro horas»). Código Civil 279.º d) also takes 24 hours as one
+  day, but «em caso de dúvida»; that day would be continuous, without skipping the weekend.
 
 ## Findings
 None.

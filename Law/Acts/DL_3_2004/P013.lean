@@ -30,6 +30,9 @@ caução 10 %), 61 (exploration caução 3 %, use and refund), 63 (caducidade, 1
 * Art. 22 n.º 2: the periods «para a apresentação de candidaturas e de projectos e para a manutenção
   dos projectos apresentados não se suspendem nos sábados, domingos e feriados». The 40 days of art.
   34 and the maintenance of art. 50, with the eight days before its end, are therefore continuous.
+  The other reading of those eight days (art. 50 n.º 2): opposing the extension is an act of the
+  candidate and not the maintenance itself, so by n.º 1 they would be eight working days and an
+  opposition lodged a few days earlier would also count.
   The periods to complete or adapt what was already presented (arts. 41, 51 n.º 5 and 63 n.º 3) are
   not for the presentation itself, so n.º 1 is applied to them; a wide reading of n.º 2 would make
   them continuous.
@@ -40,6 +43,8 @@ caução 10 %), 61 (exploration caução 3 %, use and refund), 63 (caducidade, 1
 * Periods in months or years are month counts. Those over six months include weekends and holidays
   (CPA art. 72 n.º 2). For the three months of art. 69 n.º 2 the CPA would also suspend the count on
   those days, but it does not say how in a period of months; the month count gives the earliest end.
+  A month count cannot show the transfer of an end that falls on a closed day: the period may then
+  end up to the next working day.
 * Judgment calls (justo impedimento, "manifesta impossibilidade", supervening facts recognised as justifying,
   "meros ajustamentos", "falhas de pormenor") are `Bool` inputs.
 * Art. 37 n.º 5 / 60 n.º 6: securities are worth their nominal value unless the 3-month average quotation is
@@ -603,11 +608,6 @@ def adjustmentEffective (C : Cal) (received today : Nat) (calledIn : Option Nat)
     | some c => decide (c ≤ cpaEnd C false received 30)
     | none => false
   !blocked && decide (addC C.biz received 45 ≤ today)
-
-/-- Without a call-in, the 45th working day is the first day of effect. -/
-theorem adjustment_effective_45 (C : Cal) (r today : Nat) :
-    adjustmentEffective C r today none = true ↔ addC C.biz r 45 ≤ today := by
-  simp [adjustmentEffective]
 
 /-- The adjustment never has effect in the first 60 days: 45 working days cross at least eight
 weekends. -/

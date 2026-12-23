@@ -24,12 +24,21 @@ by end of Q1, certified accounts by end of 1st semester), 88 (grounds for cassa�
   `C : Cal` is any calendar. The exception of n.º 2 is for presenting «candidaturas» and «projectos»
   and maintaining the latter in the tender; the expansion project of art. 78 n.º 4, presented by who
   already has a licence, is read as outside it.
-* So counted: the 15 days of arts. 78 n.º 3 and 95 n.º 8, the 10 days of art. 81 n.º 2 and the
-  notice of 30 days of art. 82 n.º 2. The 90 days of default of art. 81 n.º 1 and the months of art.
-  88 are how long a situation lasts, not periods for an act: they stay in calendar time.
+* So counted: the 15 days of arts. 78 n.º 3 and 95 n.º 8 and the 10 days of art. 81 n.º 2.
+* The transfer of the end is for every period to do an act before a service, whatever its unit
+  (`fimTransferido`). It also applies to the two months of art. 78 n.ºs 4 and 5 and to the ends of
+  a quarter or semester of arts. 79 e), 86 n.ºs 2 and 3 and 93 n.º 2: with 31 March 2024 on a
+  Sunday, the report on 2023 can be sent on 1 April (`fim_transferido_exemplos`).
 * The two months of art. 78 n.ºs 4 and 5 are not «mais de seis meses» (CPA art. 72 n.º 2), so the
   CPA would also suspend them on weekends and holidays, but it does not say how in a period of
-  months; `addMonths` gives the earliest end. The years of art. 83 include weekends and holidays.
+  months; `addMonths` gives the earliest end, and the transfer is applied to it.
+* Without the transfer, because no act is done before a service at the end of the period:
+  - the 30 days of notice of art. 82 n.º 2, which are working days; the prices can be applied from
+    the 30th on, even if the service is closed on that day;
+  - the two and three years of art. 83, after which a credit is prescribed; they include weekends
+    and holidays (CPA art. 72 n.º 2), and the credit is prescribed even if they end on one.
+* The 90 days of default of art. 81 n.º 1 and the months of art. 88 are how long a situation lasts,
+  not periods for an act: they stay in calendar time, without suspension or transfer.
 * "N meses": `addMonths` gives the same day N months later, clamped to the month's last day (modelling
   choice). "N anos": same day N years later (`addYears`; a 29 February start is not normalised — harmless
   for comparisons via `Date.key`).
@@ -81,7 +90,7 @@ organisational; art. 95 n.ºs 9–10 (impugnation, third-party fees) carry nothi
 namespace Law.Acts.DL_3_2004.P014
 
 open Law
-open Law.Prazos (Cal cpaEnd addC)
+open Law.Prazos (Cal cpaEnd addC roll)
 
 /-! ## Calendar helpers -/
 
@@ -99,6 +108,15 @@ def addMonths (t : Date) (k : Nat) : Date :=
 counted from `a` under the CPA. -/
 def withinDays (C : Cal) (a b : Date) (k : Nat) : Bool :=
   decide (b.toDays ≤ cpaEnd C false a.toDays k)
+
+/-- Source: DL 3/2004 [corpo] art. 22 n.º 1 (vigor 1900-01-01), with DL 442/1991 [anexo] art. 72 n.º
+1 c). Day number on which a period whose nominal end is `fim` ends: the next working day if the
+service is closed on `fim`. -/
+def fimTransferido (C : Cal) (fim : Date) : Nat := roll C.opn fim.toDays
+
+/-- The transfer never makes a period shorter. -/
+theorem fimTransferido_ge (C : Cal) (fim : Date) : fim.toDays ≤ fimTransferido C fim :=
+  Law.Prazos.roll_ge C.opn fim.toDays
 
 theorem daysInMonth_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth
@@ -121,15 +139,17 @@ theorem key_addYears (t : Date) (k : Nat) : (addYears t k).key = t.key + 10000 *
 def intentTimely (C : Cal) (notified manifested : Date) : Bool :=
   withinDays C notified manifested 15
 
-/-- Source: DL 3/2004 [corpo] art. 78 n.º 4 (vigor 1900-01-01). Having manifested intent, the licensee has
-two months (read: from the manifestation) to present the expansion project. -/
-def projectTimely (manifested presented : Date) : Bool :=
-  decide (presented ≤ addMonths manifested 2)
+/-- Source: DL 3/2004 [corpo] art. 78 n.º 4, with art. 22 n.º 1 (vigor 1900-01-01). Having
+manifested intent, the licensee has two months (read: from the manifestation) to present the
+expansion project. -/
+def projectTimely (C : Cal) (manifested presented : Date) : Bool :=
+  decide (presented.toDays ≤ fimTransferido C (addMonths manifested 2))
 
-/-- Source: DL 3/2004 [corpo] art. 78 n.º 5 (vigor 1900-01-01). The coordinating entity has two months from
-the presentation to appraise the project and make its proposal. -/
-def appraisalTimely (presented proposed : Date) : Bool :=
-  decide (proposed ≤ addMonths presented 2)
+/-- Source: DL 3/2004 [corpo] art. 78 n.º 5, with art. 22 n.º 1 (vigor 1900-01-01). The coordinating
+entity has two months from the presentation to appraise the project and make its proposal to the
+licensing entity. -/
+def appraisalTimely (C : Cal) (presented proposed : Date) : Bool :=
+  decide (proposed.toDays ≤ fimTransferido C (addMonths presented 2))
 
 /-- Inputs of the art. 78 n.ºs 2–5 procedure. -/
 structure ExpansionCase where
@@ -151,7 +171,7 @@ manifested but no project within two months (gap in the text; treated as no inte
 def ExpansionCase.intentLapsed (C : Cal) (c : ExpansionCase) : Bool :=
   c.intentValid C &&
     match c.manifested, c.presented with
-    | some m, some p => !projectTimely m p
+    | some m, some p => !projectTimely C m p
     | _, _ => true
 
 /-- Source: DL 3/2004 [corpo] art. 78 n.ºs 1 b), 2 and 5, with art. 22 n.º 1 (vigor 1900-01-01). The
@@ -169,9 +189,9 @@ theorem no_increase_without_production (C : Cal) (c : ExpansionCase)
 
 /-! ## Art. 79 — obligations of the manager -/
 
-/-- Source: DL 3/2004 [corpo] art. 79 e) (vigor 1900-01-01). The budget for year `y + 1` is due to the
-coordinating entity by the end of the 3rd quarter of year `y`. -/
-def budgetDeadline (forYear : Nat) : Date := ⟨forYear - 1, 9, 30⟩
+/-- Source: DL 3/2004 [corpo] art. 79 e), with art. 22 n.º 1 (vigor 1900-01-01). The budget for year
+`y + 1` is due to the coordinating entity by the end of the 3rd quarter of year `y`. Day number. -/
+def budgetDeadline (C : Cal) (forYear : Nat) : Nat := fimTransferido C ⟨forYear - 1, 9, 30⟩
 
 /-- Compliance flags for art. 79 a)–i); e) is checked by date. -/
 structure Art79 where
@@ -185,13 +205,14 @@ structure Art79 where
   corrections : Bool          -- h)
   equalAccess : Bool          -- i)
 
-/-- Source: DL 3/2004 [corpo] art. 79 (vigor 1900-01-01). The manager complies with art. 79 for the budget of
-`forYear` iff every listed duty is met and the budget is submitted by 30 September of the preceding year. -/
-def art79Complies (o : Art79) (forYear : Nat) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 79, with art. 22 n.º 1 for e) (vigor 1900-01-01). The manager
+complies with art. 79 for the budget of `forYear` iff every listed duty is met and the budget is
+submitted by the end of the 3rd quarter of the preceding year. -/
+def art79Complies (C : Cal) (o : Art79) (forYear : Nat) : Bool :=
   o.respectsLicence && o.complianceLaw && o.technicalRules && o.approvedEquipment &&
   o.allowsInspection && o.providesInfo && o.corrections && o.equalAccess &&
   match o.budgetSubmitted with
-  | some d => decide (d ≤ budgetDeadline forYear)
+  | some d => decide (d.toDays ≤ budgetDeadline C forYear)
   | none => false
 
 /-! ## Art. 81 — suspension of the individual service -/
@@ -256,21 +277,32 @@ theorem presc_cap_three_years (service now : Date) (inv : Option Date)
 
 /-! ## Art. 86 — annual report and accounts -/
 
-/-- Source: DL 3/2004 [corpo] art. 86 n.º 2 (vigor 1900-01-01). The final report on year `y` (contents a)–d)) is
-due by the end of the 1st quarter of `y + 1`. -/
-def reportDeadline (y : Nat) : Date := ⟨y + 1, 3, 31⟩
+/-- Source: DL 3/2004 [corpo] art. 86 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). The final report
+on year `y` (contents a)–d)) is due by the end of the 1st quarter of `y + 1`. Day number. -/
+def reportDeadline (C : Cal) (y : Nat) : Nat := fimTransferido C ⟨y + 1, 3, 31⟩
 
-/-- Source: DL 3/2004 [corpo] art. 86 n.º 3 (vigor 1900-01-01). The ROC-certified accounts of year `y` are due by
-the end of the 1st semester of `y + 1`. -/
-def accountsDeadline (y : Nat) : Date := ⟨y + 1, 6, 30⟩
+/-- Source: DL 3/2004 [corpo] art. 86 n.º 3, with art. 22 n.º 1 (vigor 1900-01-01). The
+ROC-certified accounts of year `y` are due by the end of the 1st semester of `y + 1`. Day number. -/
+def accountsDeadline (C : Cal) (y : Nat) : Nat := fimTransferido C ⟨y + 1, 6, 30⟩
 
-/-- Source: DL 3/2004 [corpo] art. 86 n.ºs 2–3 (vigor 1900-01-01). Compliance for year `y`: the report holds all
-four items a)–d) and is sent in time, and certified accounts are sent in time. -/
-def art86Complies (y : Nat) (wastesIn wastesOut monitoring budget : Bool) (reportSent : Option Date)
-    (accountsCertified : Bool) (accountsSent : Option Date) : Bool :=
+/-- Source: DL 3/2004 [corpo] art. 86 n.ºs 2–3, with art. 22 n.º 1 (vigor 1900-01-01). Compliance
+for year `y`: the report holds all four items a)–d) and is sent in time, and certified accounts are
+sent in time. -/
+def art86Complies (C : Cal) (y : Nat) (wastesIn wastesOut monitoring budget : Bool)
+    (reportSent : Option Date) (accountsCertified : Bool) (accountsSent : Option Date) : Bool :=
   wastesIn && wastesOut && monitoring && budget && accountsCertified &&
-  (match reportSent with | some d => decide (d ≤ reportDeadline y) | none => false) &&
-  (match accountsSent with | some d => decide (d ≤ accountsDeadline y) | none => false)
+  (match reportSent with | some d => decide (d.toDays ≤ reportDeadline C y) | none => false) &&
+  (match accountsSent with | some d => decide (d.toDays ≤ accountsDeadline C y) | none => false)
+
+/-- Two ends moved by a weekend, with the national holidays. The report on 2023 can be sent on
+Monday, 1 April 2024 (31 March was a Sunday), and not on the 2nd. With the intent of art. 78 n.º 3
+manifested on 1 June 2026, the project can be presented on Monday, 3 August (the 1st is a Saturday).
+-/
+theorem fim_transferido_exemplos :
+    reportDeadline Law.Prazos.pt 2023 = Date.toDays ⟨2024, 4, 1⟩ ∧
+    projectTimely Law.Prazos.pt ⟨2026, 6, 1⟩ ⟨2026, 8, 3⟩ = true ∧
+    projectTimely Law.Prazos.pt ⟨2026, 6, 1⟩ ⟨2026, 8, 4⟩ = false := by
+  decide +kernel
 
 /-! ## Art. 88 — grounds for cassação -/
 
@@ -426,12 +458,14 @@ theorem state_ge_60pct (c : Nat) : c * 60 ≤ (coimaSplit c).2.2 * 100 := by
 
 /-! ## Art. 93 n.º 2 — Observatório -/
 
-/-- Source: DL 3/2004 [corpo] art. 93 n.º 2 (vigor 1900-01-01). By the end of the 1st quarter of each year the
-managers send the Observatório a copy of all documents sent to the coordinating entity. -/
-def observatoryDeadline (y : Nat) : Date := ⟨y, 3, 31⟩
+/-- Source: DL 3/2004 [corpo] art. 93 n.º 2, with art. 22 n.º 1 (vigor 1900-01-01). By the end of
+the 1st quarter of each year the managers send the Observatório a copy of all documents sent to the
+coordinating entity. Day number. -/
+def observatoryDeadline (C : Cal) (y : Nat) : Nat := fimTransferido C ⟨y, 3, 31⟩
 
 /-- The copy of the annual report on year `y` (art. 86 n.º 2) falls due the same day as the report itself. -/
-theorem observatory_same_day_as_report (y : Nat) : observatoryDeadline (y + 1) = reportDeadline y := rfl
+theorem observatory_same_day_as_report (C : Cal) (y : Nat) :
+    observatoryDeadline C (y + 1) = reportDeadline C y := rfl
 
 /-! ## Art. 95 — fees -/
 
