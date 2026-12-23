@@ -351,6 +351,14 @@ def addMonths (t : Date) (k : Nat) : Date :=
   let m := m0 % 12 + 1
   ⟨y, m, min t.d (daysInMonth y m)⟩
 
+/-- CC 279 c) counted back: the date `k` months before `t`, with the corresponding day or the last
+one of that month. It is the last day for an act that must come `k` months before `t`. -/
+def mesesAntes (t : Date) (k : Nat) : Date :=
+  let total := t.y * 12 + (t.m - 1) - k
+  let ano := total / 12
+  let mes := total % 12 + 1
+  ⟨ano, mes, min t.d (daysInMonth ano mes)⟩
+
 /-! ## Regime 2 — CPA (DL 4/2015) art. 87.º -/
 
 /-- Source: DL 4/2015 [anexo] art. 87 b), c), d), f), g) (vigor 1900-01-01): start day excluded (b);

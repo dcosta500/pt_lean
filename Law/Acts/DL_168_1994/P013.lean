@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Civil.GeralObrigacoes
+import Law.Prazos.Counting
 
 /-!
 # DL 168/1994 (batch 013): Vasco da Gama bridge concession — interim phase and bases XI to XLVI
@@ -53,6 +54,7 @@ n.os 2, 4, 5 and base XXXVII n.os 2, 3, 5 (qualitative). Base XLV n.º 3 equival
 
 namespace Law.Acts.DL_168_1994.P013
 open Law Law.Date Law.Civil.GeralObrigacoes
+open Law.Prazos (mesesAntes)
 
 /-- Escudos (whole units). -/
 abbrev Escudos := Int
@@ -554,11 +556,6 @@ def dataTransferencia : Date := ⟨1996, 1, 1⟩
 the concessionária: on or after the transfer date, after the inspection of base XLVI. -/
 def portagemPermitida (vistoriaRealizada : Bool) (d : Date) : Bool :=
   vistoriaRealizada && decide (dataTransferencia ≤ d)
-
-/-- `k` months before `t` (same day, clamped). -/
-def mesesAntes (t : Date) (k : Nat) : Date :=
-  let n := monthIndex t - k
-  ⟨n / 12, n % 12 + 1, min t.d (daysInMonth (n / 12) (n % 12 + 1))⟩
 
 /-- Source: DL 168/1994 [anexo] art. Base XLV n.º 2 (vigor 1900-01-01). Last day for JAE workers to opt. -/
 def prazoOpcaoTrabalhadores : Date := mesesAntes dataTransferencia 3
