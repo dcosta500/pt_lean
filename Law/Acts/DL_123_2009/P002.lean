@@ -20,7 +20,8 @@ professional associations); 103 (updating of ITED technicians).
   decreto-lei aplicam-se as regras constantes do artigo 87.º do Código do Procedimento
   Administrativo» (art. 107, vigor 2017-08-01). They run in working days and an end on a day the
   service is closed moves (`fimPrazo`). These are the periods of arts. 69 n.º 1 c), 75 n.º 3,
-  76 n.º 1 e), 78 n.º 2, 79 e), 83 n.º 2, 90 n.º 2 and 101.
+  76 n.º 1 e), 78 n.º 2, 79 e), 83 n.º 2, 90 n.º 2 and 101. The year of art. 103 n.ºs 3 and 4 runs
+  from date to date, and its end moves in the same way.
 * Periods that are not administrative stay in continuous days: the 60 days of art. 64 n.º 1 a),
   between the interested person and the owners (CC art. 279 b) and e), `ccEnd`), the five days
   before the meeting of art. 64 n.º 4, and the 30 days of art. 100, which bound the application of
@@ -70,7 +71,7 @@ deadline (who must train, associations' duty).
 namespace Law.Acts.DL_123_2009.P002
 
 open Law
-open Law.Prazos (ccEnd cpaEnd pt)
+open Law.Prazos (ccEnd cpaEnd pt roll)
 
 /-- `n` euros in cents. -/
 def eur (n : Nat) : Cents := (n : Int) * 100
@@ -185,12 +186,13 @@ theorem sem_oposicao_se_encargo (p : Pedido64) (h : p.encargoDosProprietarios = 
 theorem limiar_dois_tercos :
     (3 * 2 ≥ 2 * 3) ∧ ¬ (3 * 1 ≥ 2 * 3) ∧ ¬ (3 * 66 ≥ 2 * 100) ∧ (3 * 67 ≥ 2 * 100) := by decide
 
-/-- After a communication on 3 March 2026, a collective infrastructure installed on 2 May (60th day)
-supports opposition under alínea a), and one installed on 3 May does not. -/
-theorem dia_61_nao_basta :
+/-- After a communication on 4 March 2026, the 60th day is Sunday, 3 May: a collective
+infrastructure installed on Monday, 4 May, still supports opposition under alínea a), and one
+installed on the 5th does not. -/
+theorem fim_ao_domingo_passa :
     let p (d : Date) : Pedido64 :=
-      ⟨⟨2026, 3, 3⟩, none, some (⟨true, true⟩, d), false, false, false, 0, 0⟩
-    oposicaoAlineaA (p ⟨2026, 5, 2⟩) = true ∧ oposicaoAlineaA (p ⟨2026, 5, 3⟩) = false := by
+      ⟨⟨2026, 3, 4⟩, none, some (⟨true, true⟩, d), false, false, false, 0, 0⟩
+    oposicaoAlineaA (p ⟨2026, 5, 4⟩) = true ∧ oposicaoAlineaA (p ⟨2026, 5, 5⟩) = false := by
   decide +kernel
 
 /-! ## Artigo 67: who may be an ITED designer -/
@@ -429,6 +431,12 @@ theorem titulo_desde_a_decisao :
 header). -/
 theorem recusa_tardia_nao_desfaz :
     deferimentoTacito true ⟨2026, 3, 2⟩ (some (⟨2026, 3, 31⟩, false)) ⟨2026, 4, 10⟩ = true := by
+  decide +kernel
+
+/-- A decision of 2 April does not make the grant tacit on 25 March, when the 20 working days are
+still running. -/
+theorem sem_deferimento_tacito_antes_do_fim :
+    deferimentoTacito true ⟨2026, 3, 2⟩ (some (⟨2026, 4, 2⟩, false)) ⟨2026, 3, 25⟩ = false := by
   decide +kernel
 
 /-! ## Artigo 83: alteration of infrastructures in buildings -/
@@ -798,9 +806,13 @@ def acordoNoPrazo (entradaEmVigor acordo : Date) : Bool :=
 
 /-! ## Artigo 103: updating of ITED technicians -/
 
-/-- Source: DL 123/2009 [decreto] art. 103 n.º 3 (vigor 1900-01-01). The training actions must be done within one year of the publication of
-the aviso of artigo 106 n.º 2 (last day inclusive). -/
-def prazoFormacaoFim (aviso : Date) : Date := addMonths aviso 12
+/-- The training actions must be done within one year of the publication of the aviso of artigo 106
+n.º 2. The last day is inside and, if the service is closed on it, passes to the next working day.
+
+Source: DL 123/2009 [decreto] art. 103 n.ºs 3 e 4 (vigor 1900-01-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def prazoFormacaoFim (aviso : Date) : Date :=
+  Date.ofDays (roll pt.opn (addMonths aviso 12).toDays)
 
 /-- Source: DL 123/2009 [decreto] art. 103 n.º 3, n.º 4 (vigor 1900-01-01). A technician not covered by a professional association must prove
 to ICP-ANACOM, within that year, that he did the training, otherwise his registration is liable to revocation. `prova` is the date of
@@ -811,12 +823,13 @@ def inscricaoSujeitaARevogacao (naoAbrangidoPorAssociacao : Bool) (aviso hoje : 
      | none => decide (prazoFormacaoFim aviso < hoje)
      | some p => decide (prazoFormacaoFim aviso < p))
 
-/-- Proof on the last day of the year is in time, one day later is not; without proof the registration is exposed only after
-the year ended. -/
+/-- Aviso of 10 January 2020: the year ends on Sunday, 10 January 2021, so the proof of the 11th is
+in time and that of the 12th is not. Without proof the registration is exposed from the 12th. -/
 theorem prazo_um_ano :
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 10⟩ none = false ∧
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ none = true ∧
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 10⟩) = false ∧
-    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 11⟩) = true := by decide
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 11⟩ none = false ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2021, 1, 12⟩ none = true ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 11⟩) = false ∧
+    inscricaoSujeitaARevogacao true ⟨2020, 1, 10⟩ ⟨2022, 1, 1⟩ (some ⟨2021, 1, 12⟩) = true := by
+  decide +kernel
 
 end Law.Acts.DL_123_2009.P002

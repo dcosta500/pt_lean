@@ -24,9 +24,10 @@ Nothing is triaged: every article of the batch has at least one decidable condit
 * Periods read as not administrative are continuous days: the works and the new agreement between
   the parties (arts. 20 n.º 4 and 20-A n.º 4) and the installation by the owners (art. 32 n.º 3
   a)), where an end on a Sunday or holiday moves (`fimCorrido`); the announcement of works (art. 9
-  n.ºs 3, 5 and 6); and the 30 days that must have passed without agreement or removal (arts. 19
-  n.º 7, 22 n.º 4 and 33 n.º 5; `passou`), which are elapsed time and are not moved. If art. 107
-  also covers them, they are working days.
+  n.ºs 3, 5 and 6), where the end is not moved: the adhesion period is a number of days that the
+  promoter sets, read as a duration (in the other reading its end moves too); and the 30 days that
+  must have passed without agreement or removal (arts. 19 n.º 7, 22 n.º 4 and 33 n.º 5; `passou`),
+  which are elapsed time and are not moved. If art. 107 also covers them, they are working days.
 * Art. 25 n.º 6 says "dia útil" and takes a working-day predicate `c`.
 * Tacit decisions (`silencio`): within the period an express decision counts; if none was taken within it,
   the silence has the effect the article gives (approval, acceptance, favourable opinion, deferral). A decision
@@ -62,7 +63,7 @@ art. 33 n.º 1 and 6. References to other acts (Lei 5/2004, Lei 9/2009, CPA) are
 namespace Law.Acts.DL_123_2009.P001
 open Law Law.Date
 open Law.LGT.Deadlines (addYears)
-open Law.Prazos (addC addC_mono_k ccEnd cpaEnd pt roll_ge roll_mono)
+open Law.Prazos (addC_mono_k ccEnd cpaEnd pt roll roll_mono)
 
 /-! ## Common pieces -/
 
@@ -310,8 +311,20 @@ Source: DL 123/2009 [decreto] art. 16 n.º 6 a) (vigor 2017-08-01); DL 123/2009 
 def prazoDecisao16 (excecionais requerenteFacultouTudo : Bool) (pedido decisao : Nat) : Bool :=
   decisaoDentroDoPrazo 120 excecionais requerenteFacultouTudo pedido decisao
 
-/-- Source: DL 123/2009 [decreto] art. 16 n.º 8 (vigor 2017-08-01). The request must be made within one year of the start of the dispute (the anniversary day is inside). -/
-def pedidoTempestivo16 (inicioLitigio pedido : Date) : Bool := decide (pedido ≤ addYears inicioLitigio 1)
+/-- The request must be made within one year of the start of the dispute. The anniversary is inside
+and, if the service is closed on it, the end passes to the next working day.
+
+Source: DL 123/2009 [decreto] art. 16 n.º 8 (vigor 2017-08-01); DL 123/2009 [decreto] art. 107
+(vigor 2017-08-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
+def pedidoTempestivo16 (inicioLitigio pedido : Date) : Bool :=
+  decide (pedido.toDays ≤ roll pt.opn (addYears inicioLitigio 1).toDays)
+
+/-- Dispute started on 7 March 2025: the anniversary is a Saturday, and a request on Monday, 9 March
+2026, is still in time. -/
+example :
+    pedidoTempestivo16 ⟨2025, 3, 7⟩ ⟨2026, 3, 9⟩ = true ∧
+      pedidoTempestivo16 ⟨2025, 3, 7⟩ ⟨2026, 3, 10⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 123/2009 [decreto] art. 16 n.º 8 (vigor 2017-08-01). After the year ANACOM may (not must) refuse to intervene. -/
 def anacomPodeRecusar16 (inicioLitigio pedido : Date) : Bool := !pedidoTempestivo16 inicioLitigio pedido
@@ -462,6 +475,21 @@ theorem caducidade20_limite (d : Nat) :
       caducou20 d none fim = false := by
   simp [caducou20]
 
+/-- Deferral on 28 February 2026: the 120th day is Sunday, 28 June, so finishing on the 29th is in
+time and on the 30th is not. -/
+theorem caducidade20_fim_ao_domingo :
+    caducou20 (toDays ⟨2026, 2, 28⟩) (some (toDays ⟨2026, 6, 29⟩)) (toDays ⟨2026, 7, 10⟩) = false ∧
+      caducou20 (toDays ⟨2026, 2, 28⟩) (some (toDays ⟨2026, 6, 30⟩)) (toDays ⟨2026, 7, 10⟩) =
+        true := by
+  decide +kernel
+
+/-- With the same deferral, works that will only finish on 10 July have not lapsed on 10 March: the
+120 days are still running. -/
+theorem sem_caducidade20_antes_do_fim :
+    caducou20 (toDays ⟨2026, 2, 28⟩) (some (toDays ⟨2026, 7, 10⟩)) (toDays ⟨2026, 3, 10⟩) =
+      false := by
+  decide +kernel
+
 /-! ## Art. 20-A -/
 
 /-- Source: DL 123/2009 [decreto] art. 20-A n.º 1 (vigor 2017-08-01). A dispute over ownership is no ground to refuse access or end an access agreement if the request went to the entity that sent the art. 17 information, or the entity presents itself as holder or possessor and acts as such. -/
@@ -482,6 +510,13 @@ Source: DL 123/2009 [decreto] art. 20-A n.º 4 (vigor 2017-08-01); DL 47344/1966
 b) e e) (vigor 1900-01-01). -/
 def novoAcordoTempestivo20A (transito acordo : Nat) : Bool :=
   decide (acordo ≤ fimCorrido transito 30)
+
+/-- Judgment final on 6 March 2026: the 30th day is Easter Sunday, 5 April, and an agreement on the
+6th is still in time. -/
+example :
+    novoAcordoTempestivo20A (toDays ⟨2026, 3, 6⟩) (toDays ⟨2026, 4, 6⟩) = true ∧
+      novoAcordoTempestivo20A (toDays ⟨2026, 3, 6⟩) (toDays ⟨2026, 4, 7⟩) = false := by
+  decide +kernel
 
 /-- Source: DL 123/2009 [decreto] art. 20-A n.º 4 (vigor 2017-08-01). Until the new agreement is made all the conditions of the original agreement, remuneration included, keep applying. -/
 def aplicamCondicoesOriginais20A (novoAcordo : Option Nat) (hoje : Nat) : Bool :=
@@ -663,13 +698,6 @@ theorem exclusao_comunicada_antes_do_prazo_de_publicacao (posse x y : Nat)
   simp only [inclusaoCadastroEAcesso25, dentroDe, decide_eq_false_iff_not] at hy
   omega
 
-/-- The fifth working day of art. 25 n.º 6 never falls after the end of the five days of art. 11
-n.º 1. -/
-theorem quinto_dia_util_25n6_nao_excede_11 (aprov : Nat) :
-    addC pt.biz aprov 5 ≤ fimPrazo aprov 5 := by
-  simp only [fimPrazo, cpaEnd, Bool.false_eq_true, ↓reduceIte]
-  exact roll_ge pt.opn _
-
 /-! ## Art. 32 -/
 
 /-- Readings of how n.º 3 and n.º 4 fit together. -/
@@ -686,6 +714,13 @@ b) e e) (vigor 1900-01-01). -/
 def instalouColetiva32a (comunicacao : Nat) (instalacao : Option Nat)
     (mesmosServicosETecnologia : Bool) : Bool :=
   mesmosServicosETecnologia && instalacao.any (fun i => decide (i ≤ fimCorrido comunicacao 60))
+
+/-- Communication on 4 March 2026: the 60th day is Sunday, 3 May, and an installation on the 4th
+still counts. -/
+example :
+    instalouColetiva32a (toDays ⟨2026, 3, 4⟩) (some (toDays ⟨2026, 5, 4⟩)) true = true ∧
+      instalouColetiva32a (toDays ⟨2026, 3, 4⟩) (some (toDays ⟨2026, 5, 5⟩)) true = false := by
+  decide +kernel
 
 /-- Source: DL 123/2009 [decreto] art. 32 n.º 4 (vigor 2017-08-01). Where the owners decided not to install, or the collective infrastructure is not available after the 60 days, and they do not bear the cost of the change, they may oppose only by a resolution of owners representing at least two thirds of the capital invested. -/
 def n4Aplica32 (decidiramNaoInstalar prazoDecorridoSemDisponibilidade encargoSobreOsProprietarios : Bool) : Bool :=

@@ -23,7 +23,9 @@ cancellation), art. 47 (appraisers, tolerances), art. 62 (exposure for sale), ar
   working days and an end on a day the service is closed moves (`fimPrazo`, CPA art. 87 b), c) and
   f)). The dilação of CPA art. 88 is not included.
 * Periods of the decree (arts. 3 to 7 and 9): art. 108 speaks only of the RJOC, which is the annex.
-  They run in continuous days, and an end on a Sunday or a holiday is not moved.
+  They run in continuous days. An end on a Sunday or a holiday is not moved here: this is a
+  limitation of the module, since CC art. 279 e), through art. 296, would move it. The 180 days of
+  art. 5 end on Sunday, 14 February 2016, and `art5OnTime` refuses the 15th.
 * Art. 9 (decreto): "entra em vigor no prazo de 90 dias a contar da data da sua publicação" is read as entry into
   force exactly 90 days after publication.
 * Art. 7 n.º 2 does not say when its 180 days start; the start date is an input.
