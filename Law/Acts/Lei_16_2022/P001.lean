@@ -29,6 +29,8 @@ import Law.Prazos.Counting
 * LCE art. 23 n.º 7: compensation is read as due whenever a right of use is restricted or revoked before its term under n.º 6.
 * LCE art. 96 n.º 2 c) and art. 100 n.º 11 contain cross-references that point to provisions with another content; the
   two readings are modelled side by side (see findings).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * Art. 96 n.º 2 c) lets a firm with "as caraterísticas enumeradas no n.º 1 do artigo 100.º" publish
@@ -58,7 +60,7 @@ no artigo 4.º" while the general objectives are in art. 5 (art. 4 is on the ind
 namespace Law.Acts.Lei_16_2022.P001
 
 open Law
-open Law.Prazos (addMonths)
+open Law.Prazos (addMonths mesesAntes)
 
 /-! ## Decreto, art. 10, 12, 13 -/
 
@@ -347,11 +349,12 @@ def limiteDaAnalise75 (aprovacaoDaAnaliseMaisRecente : Option Date) (aprovacaoDa
   | some x, none => some x
   | none, y => y
 
-/-- Source: Lei 16/2022 [anexo] art. 75 n.º 2 (vigor 1900-01-01). The five-year period of a) may exceptionally be extended by one year if the ARN
-submitted a justified proposal to the Commission at least four months before its end and the Commission did not object within one
-month of the submission. -/
+/-- Source: Lei 16/2022 [anexo] art. 75 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The five-year period of a) may exceptionally be extended by one
+year if the ARN submitted a justified proposal to the Commission at least four months before its end
+and the Commission did not object within one month of the submission. -/
 def prorrogacaoAdmitida75 (fimDoPrazo apresentacao : Date) (objecaoDaComissao : Option Date) : Bool :=
-  decide (addMonths apresentacao 4 ≤ fimDoPrazo) &&
+  decide (apresentacao ≤ mesesAntes fimDoPrazo 4) &&
   (match objecaoDaComissao with
    | none => true
    | some o => decide (addMonths apresentacao 1 < o))
@@ -489,10 +492,16 @@ theorem condicaoC_art101_dispensa (c : Coinvestimento) (h1 : c.empresaExclusivam
     (h2 : c.publicadaAtempadamente = true) : condicaoC .art101 c = true := by
   simp [condicaoC, h1, h2]
 
-/-- Source: Lei 16/2022 [anexo] art. 99 n.º 1 (vigor 1900-01-01). A vertically integrated company designated with SMP must inform the ARN at least three
-months before transferring its local access assets (or a substantial part) to a separate legal entity or setting up a separate
-business entity offering fully equivalent access. -/
-def informacaoTempestiva99 (informadaEm implementacaoEm : Date) : Bool := decide (addMonths informadaEm 3 ≤ implementacaoEm)
+/-- Source: Lei 16/2022 [anexo] art. 99 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. A vertically integrated company designated with SMP must inform
+the ARN at least three months before transferring its local access assets (or a substantial part) to
+a separate legal entity or setting up a separate business entity offering fully equivalent access.
+-/
+def informacaoTempestiva99 (informadaEm implementacaoEm : Date) : Bool :=
+  decide (informadaEm ≤ mesesAntes implementacaoEm 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : informacaoTempestiva99 ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 16/2022 [anexo] art. 100 n.º 4 (vigor 1900-01-01). The ARN must run a market test on the proposed commitments, except when they manifestly do not meet one
 or more of the relevant conditions or criteria. -/

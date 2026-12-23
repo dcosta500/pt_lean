@@ -35,7 +35,8 @@ for the auditor and the responsible actuary), 138 (monitoring committee), 144 (r
   the financial year.
 * Art. 159: the annual information (by 30 June of the following year) and the on-request information (30 days) are two
   separate duties.
-* Art. 162 n.º 2: "pelo menos três meses antes" is `addMonths information 3 ≤ application`.
+* Art. 162 n.º 2: "pelo menos três meses antes" is counted back from the application
+  (`mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -579,9 +580,14 @@ def notificacaoCessacaoVinculoTempestiva (contributivoComContribuicoesProprias p
 pensions and payment options, by the end of the first half of the year following the one concerned (30 June). -/
 def prazoInformacaoBeneficiarios (ano : Nat) : Date := ⟨ano + 1, 6, 30⟩
 
-/-- Source: Lei 27/2020 [anexo] art. 162 n.º 2 (vigor 1900-01-01). In cross-border activity, beneficiaries are informed without
-delay and at least three months before a final decision reducing benefits is applied. -/
-def informacaoReducaoTempestiva (informacao aplicacao : Date) : Bool := decide (addMonths informacao 3 ≤ aplicacao)
+/-- Source: Lei 27/2020 [anexo] art. 162 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. In cross-border activity, beneficiaries are informed without delay
+and at least three months before a final decision reducing benefits is applied. -/
+def informacaoReducaoTempestiva (informacao aplicacao : Date) : Bool :=
+  decide (informacao ≤ mesesAntes aplicacao 3)
+
+/-- Information on 30 November for 28 February: the last day was 28 November. -/
+example : informacaoReducaoTempestiva ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 27/2020 [anexo] art. 162 n.º 5 (vigor 1900-01-01). For defined-benefit plans that do not provide for pension
 updating, the annual information of n.º 1 may be replaced by a declaration of no change. -/

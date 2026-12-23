@@ -54,8 +54,9 @@ Triaged: 121.º (the annex formula is missing from the DB), 126.º (no formula).
   covers the certificate is a parameter (`certificadoTacito`).
 * 186.º c) and 201.º b) apply "na falta" of the earlier communications, so the branch may start at the first of the three
   (two) moments.
-* 187.º, 192.º n.º 6, 197.º, 202.º: "pelo menos um mês antes" is read as: one month counted from the notice ends on or
-  before the day of the change. Only written notices are entered.
+* 187.º, 192.º n.º 6, 197.º, 202.º: "pelo menos um mês antes" is counted back from the change
+  (`mesesAntes`): the last day is the corresponding one, or the end of that month. Only written
+  notices are entered.
 * 215.º n.º 1 e): the absolute lower limit of 147.º n.º 3 is an input, since 17.º revises it; `limite147` gives the base
   amounts. The text does not say whether the deposit counts among the assets; the two amounts are separate inputs.
 * 219.º n.º 1: the 12 months count from the initial filing, taken as the date of receipt of the application.
@@ -106,7 +107,7 @@ open Law
 open Law.Civil.GeralObrigacoes
   (addMonths addMonths_eq monthIndex monthIndex_addMonths WF wf_addMonths)
 open Law.Processo.Administrativo (F leapCount leapCount_succ toDays_F)
-open Law.Prazos (Cal cpaEnd roll roll_ge pt)
+open Law.Prazos (Cal cpaEnd roll roll_ge pt mesesAntes)
 open Law.Financeiro.SegurosFundos (Perfil pisoMCR pisoResseguro)
 
 /-! ## Dates -/
@@ -747,9 +748,13 @@ inductive Elemento183 | a | b | c | d | e
 inductive Destinatario | asf | autoridadeAcolhimento | autoridadeOrigem
   deriving DecidableEq, Repr
 
-/-- The change of day `alteracao` was notified in writing to every addressee at least one month before. -/
+/-- Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted back. The change of day
+`alteracao` was notified in writing to every addressee at least one month before. -/
 def notificada (dest : List Destinatario) (notificacao : Destinatario → Option Date) (alteracao : Date) : Bool :=
-  dest.all fun x => (notificacao x).any (fun n => decide (addMonths n 1 ≤ alteracao))
+  dest.all fun x => (notificacao x).any (fun n => decide (n ≤ mesesAntes alteracao 1))
+
+/-- Notice on 31 January for a change on 28 February: the last day was 28 January. -/
+example : notificada [.asf] (fun _ => some ⟨2026, 1, 31⟩) ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 147/2015 [anexo] art. 187 (vigor 1900-01-01). Addressees of a change by an insurer with a branch in another
 Member State: items b) to d) go to the ASF and to the host authority. -/

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 26/2016 (acesso à informação administrativa e reutilização): scope, restrictions, procedure, CADA, sanctions
@@ -47,6 +48,8 @@ Triaged: art. 30 (competences of CADA, organisational).
   governments is a parameter (`nRegional`), so the size of CADA is `9 + nRegional`.
 * Art. 29 n.º 6 "renováveis duas vezes": at most three mandates of the same member; art. 46 n.º 4 excludes mandates
   prior to / running at the entry into force of the law from the count.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `art38_gap_n2`: art. 38 n.º 1 punishes the false declaration of a "interesse direto, pessoal, legítimo e
@@ -82,6 +85,7 @@ multa in art. 38, art. 41 n.º 2.
 namespace Law.Acts.Lei_26_2016.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -479,12 +483,14 @@ def mustNameRightHolder (ownershipIsGround libraryMuseumArchive : Bool) : Bool :
 
 /-! ## Art. 25 — exclusivity agreements -/
 
-/-- Source: Lei 26/2016 [corpo] art. 25 n.ºs 1-5 (vigor 2021-08-27). Outside cultural digitisation, agreements create no
-exclusivity unless needed for a service of public interest; then the justification is reviewed at least every three
-years and the agreement is published on dados.gov at least two months before entry into force. -/
+/-- Source: Lei 26/2016 [corpo] art. 25 n.ºs 1-5 (vigor 2021-08-27); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Outside cultural digitisation, agreements create no exclusivity
+unless needed for a service of public interest; then the justification is reviewed at least every
+three years and the agreement is published on dados.gov at least two months before entry into force.
+-/
 def exclusivityOk (cultural neededPublicService : Bool) (published entry lastReview nextReview : Date) : Bool :=
   cultural ||
-    (neededPublicService && decide (addMonths published 2 ≤ entry) &&
+    (neededPublicService && decide (published ≤ mesesAntes entry 2) &&
       decide (nextReview ≤ addYears lastReview 3))
 
 /-- Source: Lei 26/2016 [corpo] art. 25 n.ºs 6-8 (vigor 2021-08-27). Cultural digitisation: exclusivity should not exceed
@@ -494,10 +500,15 @@ def culturalReviewYears (durationYears horizon : Nat) : List Nat :=
   if durationYears ≤ 10 then []
   else (List.range (horizon + 1)).filter (fun y => decide (11 ≤ y ∧ y ≤ durationYears ∧ (y - 11) % 7 = 0))
 
-/-- Source: Lei 26/2016 [corpo] art. 25 n.ºs 9-10 (vigor 2021-08-27). Provisions or practices that limit reuse without
-formal exclusivity: published two months before entry into force, reviewed at least every three years. -/
+/-- Source: Lei 26/2016 [corpo] art. 25 n.ºs 9-10 (vigor 2021-08-27); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Provisions or practices that limit reuse without formal
+exclusivity: published two months before entry into force, reviewed at least every three years. -/
 def limitingPracticeOk (published entry lastReview nextReview : Date) : Bool :=
-  decide (addMonths published 2 ≤ entry) && decide (nextReview ≤ addYears lastReview 3)
+  decide (published ≤ mesesAntes entry 2) && decide (nextReview ≤ addYears lastReview 3)
+
+/-- Published on 31 December for 28 February: the last day was 28 December. -/
+example :
+    limitingPracticeOk ⟨2025, 12, 31⟩ ⟨2026, 2, 28⟩ ⟨2026, 2, 28⟩ ⟨2027, 2, 28⟩ = false := by decide
 
 /-- n.º 5 lifts n.º 4 for cultural digitisation: such an agreement is acceptable even if never published in advance. -/
 theorem cultural_no_publication_duty (p e l n : Date) : exclusivityOk true false p e l n = true := rfl

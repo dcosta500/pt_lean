@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 76/2019 — electricity production licensing, registo prévio, security of supply, RNT/RND (batch 026)
@@ -45,6 +46,8 @@ All articles are in [anexo3] (the republished DL 172/2006 regime), all `vigor 19
   not fit closes the quota); a greedy reading that skips it gives a different allocation (`quota_readings_differ`).
 * Judgment calls (best practice, "prejuízos materiais importantes", "fundamentadamente", "justificada e
   eficiente") are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Withdrawn as a finding: art. 20 n.º 3 releases the caução when the exploration starts and forfeits
@@ -74,6 +77,7 @@ art. 36-A n.os 4–6 and 12 (scope of the opinions).
 namespace Law.Acts.DL_76_2019.P026
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -288,9 +292,11 @@ structure CaducityFacts where
   dissolution : Bool        -- f)
   deriving Repr
 
-/-- Source: DL 76/2019 [anexo3] art. 24 n.º 1 e) (vigor 1900-01-01). Renunciation needs at least six months' written notice unless the licensing entity accepts less. -/
+/-- Source: DL 76/2019 [anexo3] art. 24 n.º 1 e) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Renunciation needs at least six months' written notice unless
+the licensing entity accepts less. -/
 def renunciationValid (declaration effect : Date) (shorterConsented : Bool) : Bool :=
-  shorterConsented || decide (addMonths declaration 6 ≤ effect)
+  shorterConsented || decide (declaration ≤ mesesAntes effect 6)
 
 /-- Source: DL 76/2019 [anexo3] art. 24 n.º 1 (vigor 1900-01-01). The licence lapses on any listed ground. -/
 def licenceLapses (f : CaducityFacts) : Bool :=
@@ -299,8 +305,9 @@ def licenceLapses (f : CaducityFacts) : Bool :=
 /-- Source: DL 76/2019 [anexo3] art. 24 n.º 2 (vigor 1900-01-01). Lapse on b) or e) implies loss of the art. 20 caução, reverting to the CIEG. -/
 def caducityForfeitsCaucao (f : CaducityFacts) : Bool := f.noTimelyStart || f.renounced
 
-example : renunciationValid ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ false = true := by decide
-example : renunciationValid ⟨2025, 9, 1⟩ ⟨2026, 2, 28⟩ false = false := by decide
+/-- For an effect on 28 February the last day is 28 August. -/
+example : renunciationValid ⟨2025, 8, 28⟩ ⟨2026, 2, 28⟩ false = true := by decide
+example : renunciationValid ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ false = false := by decide
 
 /-! ## Art. 25 — revocation -/
 
@@ -478,9 +485,11 @@ def rmsaPublicationDue (y : Nat) : Date := ⟨y, 7, 31⟩
 /-- Source: DL 76/2019 [anexo3] art. 33 n.º 1 (vigor 1900-01-01). The minister may launch a tender for needs identified in the RMSA not satisfiable under the general regime. -/
 def mayLaunchTender (needInRMSA notSatisfiableGeneral : Bool) : Bool := needInRMSA && notSatisfiableGeneral
 
-/-- Source: DL 76/2019 [anexo3] art. 33 n.º 4 (vigor 1900-01-01). Published in DR and OJEU at least six months before the candidature deadline. -/
+/-- Source: DL 76/2019 [anexo3] art. 33 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Published in DR and OJEU at least six months before the
+candidature deadline. -/
 def tenderPublicityTimely (publication candidatureDeadline : Date) : Bool :=
-  decide (addMonths publication 6 ≤ candidatureDeadline)
+  decide (publication ≤ mesesAntes candidatureDeadline 6)
 
 /-! ## Art. 33-D — metering -/
 

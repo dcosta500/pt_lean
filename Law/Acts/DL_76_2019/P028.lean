@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 76/2019 — Anexo III: bases of the electricity concessions (RNT, RND, BT), batch 028
@@ -33,6 +34,8 @@ the caução after 30 days), extinction (causes, quitação presumed after 1 yea
   ERSE-approved assets count (`indemnityRef_rnd_le_rnt`).
 * Judgment ("interesse público", "medidas adequadas", "força maior", "violação grave", agreement of the
   concedente with the creditors' solution) is a `Bool` input.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Anexo V Base III n.º 1 fixes 20 years while n.º 2 says the term "é estabelecido no caderno de encargos";
@@ -63,6 +66,7 @@ contract (Base XXXIV/XXXVI n.º 7); the forms of caução (n.º 5) are an enum w
 namespace Law.Acts.DL_76_2019.P028
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helper -/
 
@@ -98,13 +102,19 @@ def termYearsBT : Nat := 20
 
 def termEnd (contract : Date) (years : Nat) : Date := addYears contract years
 
-/-- Source: DL 76/2019 [anexo3] art. Base III n.º 2 a n.º 4 (vigor 1900-01-01). Anexo IV: renewal needs public interest
-and either the concedente's notice (via DGEG) at least 2 years before the term, or an agreement reached up to the term. -/
+/-- Source: DL 76/2019 [anexo3] art. Base III n.º 2 a n.º 4 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. Anexo IV: renewal needs public interest and
+either the concedente's notice (via DGEG) at least 2 years before the term, or an agreement reached
+up to the term. -/
 def renewalValidRND (contract : Date) (publicInterest : Bool) (notice agreement : Option Date) : Bool :=
   let e := termEnd contract termYearsRND
   publicInterest &&
-    ((match notice with | some n => decide (addYears n 2 ≤ e) | none => false) ||
+    ((match notice with | some n => decide (n ≤ mesesAntes e 24) | none => false) ||
      (match agreement with | some a => decide (a ≤ e) | none => false))
+
+/-- Contract of 28 February 2023, so the term ends on 28 February 2058: a notice of 29 February 2056
+is a day late. -/
+example : renewalValidRND ⟨2023, 2, 28⟩ true (some ⟨2056, 2, 29⟩) none = false := by decide
 
 /-! ## Resgate (Anexo III Base XXXVII, Anexo IV Base XXXV, Anexo V Base XXXVII) -/
 

@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 63/1985 (Código do Direito de Autor e dos Direitos Conexos): terms, contracts, droit de suite, publishing
@@ -32,7 +33,8 @@ import Law.Common
 * Art. 65 n.º 3: "dentro de 30 dias a contar da primeira publicação, incluindo esta" is read as the first day being day 1,
   so a second publication is simultaneous iff it is at most 29 days after the first.
 * Art. 74-C n.º 2: "nos seis meses anteriores ao início" is read literally as publication inside the six-month window
-  before the start (reading W); the reading "at least six months before" (reading L) is also defined.
+  before the start (reading W); the reading "at least six months before" (reading L), counted back
+  from the start (`Law.Prazos.mesesAntes`), is also defined.
 * Art. 94 n.º 5: the "5 %" threshold is `5 * price / 100` rounded down; justification by new circumstances gives no rule.
 * Art. 48 n.º 2: proportional reduction is `remuneration * 10 / term`, rounded down.
 * Judgment facts (force majeure, justified retention of proofs, weighty moral reasons, "desproporcionadamente baixa",
@@ -51,6 +53,7 @@ art. 59 n.º 2 purpose test; art. 70 n.os 1-2; art. 74-C n.os 1 and 3; art. 86 n
 namespace Law.Acts.DL_63_1985.P001
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -584,14 +587,30 @@ window). -/
 def publicityInWindow (publication useStart : Date) : Bool :=
   (addMonths publication 6).key ≥ useStart.key && publication.key ≤ useStart.key
 
-/-- Reading L of art. 74-C n.º 2: publication at least six months before the use. -/
-def publicityAtLeastSixMonths (publication useStart : Date) : Bool := (addMonths publication 6).key ≤ useStart.key
+/-- Source: DL 63/1985 [anexo] art. 74-C n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Reading L: publication at least six months before the use. -/
+def publicityAtLeastSixMonths (publication useStart : Date) : Bool :=
+  publication.key ≤ (mesesAntes useStart 6).key
 
-/-- The two readings of art. 74-C n.º 2 agree only on the boundary day: a publication satisfying both has the use starting
-exactly six months later. -/
-theorem publicity_readings_overlap (p u : Date) (h1 : publicityInWindow p u = true)
-    (h2 : publicityAtLeastSixMonths p u = true) : (addMonths p 6).key = u.key := by
+/-- Published on 31 August for a use from 28 February: the last day was 28 August. -/
+example : publicityAtLeastSixMonths ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
+
+/-- A month has at most 31 days. -/
+theorem daysInMonth_le_31 (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth
+  split <;> (try split) <;> omega
+
+/-- The two readings of art. 74-C n.º 2 agree only on the boundary day: a publication satisfying
+both is made on the last day that is six months before the use. -/
+theorem publicity_readings_overlap (p u : Date) (hp : p.valid = true) (hu : u.valid = true)
+    (hy : 1 ≤ u.y) (h1 : publicityInWindow p u = true)
+    (h2 : publicityAtLeastSixMonths p u = true) : p.key = (mesesAntes u 6).key := by
   simp only [publicityInWindow, publicityAtLeastSixMonths, Bool.and_eq_true, decide_eq_true_eq] at h1 h2
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hp hu
+  have a := h1.1
+  have d1 := daysInMonth_le_31 p.y p.m
+  have d2 := daysInMonth_le_31 u.y u.m
+  simp only [mesesAntes, addMonths, Date.key] at a h2 ⊢
   omega
 
 /-! ## Art. 86 -/

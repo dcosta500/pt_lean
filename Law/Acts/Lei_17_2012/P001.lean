@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 17/2012 (Lei Postal) — batch 001
@@ -30,6 +31,8 @@ access), 44 and 44-A (fees and financial contribution), 45 (information), 48 (no
   percentage is an input. The calendar year is taken as the financial year for the advance payment and refund.
 * Art. 49: the 32 alíneas of n.º 1 are encoded as labels; `classification_complete` checks each belongs to exactly one
   of the leve/grave/muito grave lists of n.º 3 to 5.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `only_37_1_k_not_cited_in_49`: art. 49 n.º 1 o), p) and q) punish the breach of the obligations
@@ -52,6 +55,7 @@ destination) beyond what is encoded; the amounts of the fees and the tiers of an
 namespace Law.Acts.Lei_17_2012.P001
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Date `k` months after `t`, the day clamped to the length of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -328,12 +332,17 @@ def requestOnTime (year : Nat) (submitted : Date) : Prop := submitted ≤ reques
 
 instance (y : Nat) (d : Date) : Decidable (requestOnTime y d) := inferInstanceAs (Decidable (_ ≤ _))
 
-/-- Source: Lei 17/2012 [decreto] art. 18 n.º 5 (vigor 1900-01-01). Providers expecting net costs in year `year` inform ANACOM by the end of that year and at least four months before submitting the request. -/
+/-- Source: Lei 17/2012 [decreto] art. 18 n.º 5 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Providers expecting net costs in year `year` inform ANACOM by
+the end of that year and at least four months before submitting the request. -/
 def estimateNoticeOk (year : Nat) (notified requestSubmitted : Date) : Prop :=
-  notified ≤ ⟨year, 12, 31⟩ ∧ addMonths notified 4 ≤ requestSubmitted
+  notified ≤ ⟨year, 12, 31⟩ ∧ notified ≤ mesesAntes requestSubmitted 4
 
 instance (y : Nat) (n r : Date) : Decidable (estimateNoticeOk y n r) := by
   unfold estimateNoticeOk; infer_instance
+
+/-- Notice on 31 October for a request on 28 February: the last day was 28 October. -/
+example : ¬ estimateNoticeOk 2025 ⟨2025, 10, 31⟩ ⟨2026, 2, 28⟩ := by decide
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 6 (vigor 1900-01-01). ANACOM pronounces on the existence of a net cost and on whether it is an unreasonable burden within 120 days of submission. -/
 def anacomDecisionDeadline (submitted : Date) : Date := submitted.addDays 120

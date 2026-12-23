@@ -47,6 +47,8 @@ import Law.Coimas.Frames
 * Art. 15 n.º 4 (DGEG list within 60 days of entry into force) is a one-off administrative task, not modelled.
   Art. 33 is spent (deadline 2018-08-10, `art33_deadline`). Art. 34 n.ºs 1, 2, 4 only keep old forms and procedures
   in use until the platform exists: not modelled. Arts. 25 n.ºs 3–6 and 31 n.ºs 1–2 are organisational.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `art21_remodelled_never_due`: depends on the reading. Art. 21 n.º 1 says «Todas as instalações de
@@ -259,9 +261,13 @@ months; if the inspection is still not done the distributor cuts the supply (aft
 def art21CutOff (notified today : Date) (inspected : Bool) : Bool :=
   !inspected && decide (addMonths notified 3 < today)
 
-/-- Source: DL 97/2017 [corpo] art. 21 n.º 4 (vigor 2018-08-26). DGEG's warning must come six months before the date
-the inspection becomes due. -/
-def art21WarningTimely (warning due : Date) : Bool := decide (addMonths warning 6 ≤ due)
+/-- Source: DL 97/2017 [corpo] art. 21 n.º 4 (vigor 2018-08-26); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. DGEG's warning must come six months before the date the inspection
+becomes due. -/
+def art21WarningTimely (warning due : Date) : Bool := decide (warning ≤ mesesAntes due 6)
+
+/-- Notice on 31 August for 28 February: the last day was 28 August. -/
+example : art21WarningTimely ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- An old, unremodelled installation in a public building falls under both a) and b). -/
 theorem art21_overlap (a : Nat) (h : 10 < a) :

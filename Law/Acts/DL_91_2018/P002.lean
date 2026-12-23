@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 91/2018 (Regime Jurídico dos Serviços de Pagamento e da Moeda Eletrónica, annex), batch 002
@@ -31,6 +32,8 @@ Unqualified article numbers are those of the Regime Jurídico in the annex (ctx 
   duties of art. 110 deliberately without fraud. The function returns the most the payer can bear under art. 115; it
   returns 0 when art. 115 puts nothing on the payer (the refund of art. 114 then applies).
 * Art. 139 n.º 3: a) "antes do termo fixado para o contrato" needs a fixed term; a contract without term has none.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## What the theorems show
 * Art. 43 n.º 2 and art. 44 n.º 1: the one-month transmission date never falls after the three-month decision date
@@ -77,6 +80,7 @@ Unqualified article numbers are those of the Regime Jurídico in the annex (ctx 
 namespace Law.Acts.DL_91_2018.P002
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -372,9 +376,16 @@ def art102_n2_aplicaArts114e115AMoedaEletronica (podeBloquearConta : Bool) (fund
 
 /-! ## Art. 93 -/
 
-/-- Source: DL 91/2018 [anexo] art. 93 n.º 1 (vigor 1900-01-01). The provider must propose a change at the latest two
-months before the proposed date of application. -/
-def art93_n1_propostaTempestiva (proposta aplicacao : Date) : Prop := addMonths proposta 2 ≤ aplicacao
+/-- Source: DL 91/2018 [anexo] art. 93 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The provider must propose a change at the latest two months before
+the proposed date of application. -/
+def art93N1PropostaTempestiva (proposta aplicacao : Date) : Prop :=
+  proposta ≤ mesesAntes aplicacao 2
+
+/-- Proposal on 31 December for 28 February: the last day was 28 December. -/
+example : ¬ art93N1PropostaTempestiva ⟨2025, 12, 31⟩ ⟨2026, 2, 28⟩ := by
+  unfold art93N1PropostaTempestiva
+  decide
 
 /-- Source: DL 91/2018 [anexo] art. 93 n.º 3 (vigor 1900-01-01). The user is deemed to accept the change if the framework
 contract so provides (art. 91 f) i)), the provider told the user, and the user did not refuse before the date. -/

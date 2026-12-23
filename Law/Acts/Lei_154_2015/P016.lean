@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 154/2015 (Estatuto da Ordem dos Solicitadores e dos Agentes de Execução), batch 016
@@ -39,6 +40,8 @@ profissionais, conselhos regionais and delegações distritais), 48 (assembleias
 * Art. 72 n.º 2: whether the trigger falls in the last year of the mandate is a `Bool` (the mandate length is art. 71,
   not in this batch). Art. 74 n.º 3: an escusa motivated by an impeding fact takes effect on presentation (the text only
   fixes the 30 days for the other cases).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `readingA_quorum_redundant` / `readings_differ`: depends on the reading. Art. 24 n.º 4 requires «a
@@ -79,6 +82,7 @@ n.º 3, 4; art. 53 n.º 3; art. 72 n.º 1 b), c), n.º 4; art. 74 n.º 1 (ground
 namespace Law.Acts.Lei_154_2015.P016
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -661,10 +665,16 @@ three quarters of the conselho geral members present, or an absolute majority of
 def extraordinaryCongressDecided (byBastonario : Bool) (cgFavourable cgPresent agFavourable agPresent : Nat) : Prop :=
   byBastonario = true ∨ atLeast 3 4 cgFavourable cgPresent ∨ moreThan 1 2 agFavourable agPresent
 
-/-- Source: Lei 154/2015 [anexo] art. 38 n.º 3 (vigor 1900-01-01). The congress is convened at least six months ahead
-(ordinary) or one month (extraordinary). -/
+/-- Source: Lei 154/2015 [anexo] art. 38 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The congress is convened at least six months ahead (ordinary) or
+one month (extraordinary). -/
 def congressNoticeOk (ordinary : Bool) (convoked congress : Date) : Prop :=
-  addMonths convoked (if ordinary then 6 else 1) ≤ congress
+  convoked ≤ mesesAntes congress (if ordinary then 6 else 1)
+
+/-- Convened on 31 August for 28 February: the last day was 28 August. -/
+example : ¬ congressNoticeOk true ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ := by
+  unfold congressNoticeOk
+  decide
 
 /-- Source: Lei 154/2015 [anexo] art. 41 n.º 1 a) e b) (vigor 1900-01-01). Colleges' assemblies meet by 15 October (plan and
 budget) and by 31 March (opinion on the report). -/

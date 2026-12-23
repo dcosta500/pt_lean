@@ -36,6 +36,8 @@ retention), LIV (release of caução and retention).
   years and the text gives no rounding. Base LIII / LIV percentages are rounded down to the cent and the remainder goes
   to the last instalment, so the instalments always add up.
 * Judgment criteria (interesse público, gravidade, "razões ponderosas", fault) are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * Base XXVI n.º 1 vs Base XXII n.º 1 c) (as amended by Lei 75-B/2020 art. 429, in force 2021-01-01
@@ -74,6 +76,7 @@ n.ºs 1, 6–9, 11 (qualitative or by reference); the commercial interest rate i
 namespace Law.Acts.DL_96_2014.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Calendar months, CC 279 c) style (from `Law.Prazos`). -/
 abbrev addMonths := Law.Prazos.addMonths
@@ -469,7 +472,8 @@ of the contract term elapsed (days `start`..`stop`, checked at the effect date `
 at least one year before the effect date. -/
 def twoThirdsElapsed (start stop eff : Nat) : Bool := 3 * (eff - start) ≥ 2 * (stop - start)
 def resgateAllowed (publicInterest : Bool) (start stop : Nat) (notice effect : Date) : Bool :=
-  publicInterest && twoThirdsElapsed start stop effect.toDays && decide (addYears notice 1 ≤ effect)
+  publicInterest && twoThirdsElapsed start stop effect.toDays &&
+  decide (notice ≤ mesesAntes effect 12)
 
 /-- With art. 9 n.º 7, a later start of the counted term (the effects of the modification) can only postpone the
 point at which the 2/3 condition is met. -/
@@ -492,9 +496,15 @@ def indemnityAfterSetOff (indemThirds : Int) (debts : Cents) : Int := indemThird
 
 /-! ## Base LII — end of the term -/
 
-/-- Source: DL 96/2014 [anexo] art. Base LII n.º 2 (vigor 1900-01-01). Option notice "no prazo de 18 meses antes do
-termo"; the municipalities answer within six months of receipt. Reading A: notice at least 18 months before the term. -/
-def noticeOkA (notice term : Date) : Bool := decide (addMonths notice 18 ≤ term)
+/-- Source: DL 96/2014 [anexo] art. Base LII n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Option notice "no prazo de 18 meses antes do termo"; the
+municipalities answer within six months of receipt. Reading A: notice at least 18 months before the
+term. -/
+def noticeOkA (notice term : Date) : Bool := decide (notice ≤ mesesAntes term 18)
+
+/-- Notice on 31 August 2062 for a term on 28 February 2064: the last day was 28 August. -/
+example : noticeOkA ⟨2062, 8, 31⟩ ⟨2064, 2, 28⟩ = false := by decide
+
 /-- Reading B: notice within the last 18 months before the term. -/
 def noticeOkB (notice term : Date) : Bool := decide (term ≤ addMonths notice 18) && decide (notice ≤ term)
 def optionReplyDeadline (received : Date) : Date := addMonths received 6
