@@ -431,10 +431,21 @@ def arrestoDeNavio (C : Cal) (requisitosGerais penhoraAdmissivel : Bool) (oferta
 
 /-! ## Art. 423 — when documents are presented -/
 
-/-- The day `acto` is at least 20 days before the final hearing. `saltaFerias` chooses the reading in which judicial
-holidays do not count (138 n.º 1) instead of plain calendar days. -/
+/-- The day `acto` is at least 20 days before the final hearing: 20 from the day of the act, which
+counts if it is not skipped, to the eve of the hearing. `saltaFerias` chooses the reading in which
+judicial holidays do not count (138 n.º 1) instead of plain calendar days.
+
+Source: Lei 41/2013 [anexo] art. 423 n.º 2 (vigor 1900-01-01) «até 20 dias antes da data em que se
+realize a audiência final»; DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01), counted back. -/
 def vinteDiasAntes (C : Cal) (saltaFerias : Bool) (acto audiencia : Nat) : Bool :=
-  decide (addC (conta C (!saltaFerias)) acto 20 ≤ audiencia)
+  decide (addC (conta C (!saltaFerias)) (acto - 1) 20 < audiencia)
+
+/-- If judicial holidays are skipped, an act of 31 August 2027 is one day short for a hearing on
+Monday 20 September. The last day in time is 15 July, the eve of the holidays. -/
+example :
+    let audiencia := Date.toDays ⟨2027, 9, 20⟩
+    vinteDiasAntes pt true (Date.toDays ⟨2027, 8, 31⟩) audiencia = false ∧
+    vinteDiasAntes pt true (Date.toDays ⟨2027, 7, 15⟩) audiencia = true := by decide +kernel
 
 inductive Admissao
   | admitido
@@ -455,15 +466,16 @@ def apresentacaoDocumento (C : Cal) (saltaFerias : Bool) (comOArticulado provaQu
   else .rejeitado
 
 /-- On plain calendar days the limit is `acto + 20 ≤ audiencia`; skipping judicial holidays is never more generous. -/
-theorem vinte_dias_leituras (C : Cal) (a h : Nat) :
+theorem vinte_dias_leituras (C : Cal) (a h : Nat) (ha : 1 ≤ a) :
     (vinteDiasAntes C false a h = true ↔ a + 20 ≤ h) ∧
     (vinteDiasAntes C true a h = true → vinteDiasAntes C false a h = true) := by
   have e : conta C true = fun _ => true := by funext d; rfl
   constructor
-  · simp [vinteDiasAntes, e, addC_all]
+  · simp only [vinteDiasAntes, Bool.not_false, e, addC_all, decide_eq_true_eq]
+    omega
   · simp only [vinteDiasAntes, Bool.not_true, Bool.not_false, e, addC_all, decide_eq_true_eq]
     intro h1
-    have := addC_ge (conta C false) a 20
+    have := addC_ge (conta C false) (a - 1) 20
     omega
 
 -- `decide` goes back over the judicial holidays day by day; without the option: maximum recursion

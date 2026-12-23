@@ -23,8 +23,9 @@ court decision), 89-A (execution), 101 (entry into force).
   `Bool` inputs, not restated.
 
 ## Readings
-* Art. 64 n.º 2: "antecedência mínima de 10 dias úteis" is met when the inspection takes place on or after the tenth
-  working day counted from the day after notification.
+* Art. 64 n.º 2: "antecedência mínima de 10 dias úteis" counts back from the inspection: it is met
+  when there are ten working days from the day of the notification, which counts, to the eve of the
+  inspection.
 * Art. 66 n.º 1: the public discussion of the draft lasts at least 30 working days counted from the day after the
   publication of the draft.
 * Art. 79 n.º 1: the individual's benefit presupposes that the undertaking benefits (`exigeBeneficioEmpresa`); the text
@@ -104,10 +105,20 @@ def obrigadoColaborar : Colaborante → Bool
   | .terceiro => false
   | _ => true
 
-/-- Source: Lei 19/2012 [corpo] art. 64 n.º 2 (vigor 2022-09-16). Inspections are notified with at least 10 working
-days' notice: the inspection day is on or after the 10th working day after the notification. -/
+/-- Inspections are notified with at least 10 working days' notice: 10 from the day of the
+notification, which counts, to the eve of the inspection («com a antecedência mínima de 10 dias
+úteis relativamente à sua realização»).
+
+Source: Lei 19/2012 [corpo] art. 64 n.º 2 (vigor 2022-09-16); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def avisoSuficiente (notificacao realizacao : Date) : Bool :=
-  decide (uteis notificacao 10 ≤ realizacao.toDays)
+  decide (addC pt.biz (notificacao.toDays - 1) 10 < realizacao.toDays)
+
+/-- For an inspection on Friday 27 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    avisoSuficiente ⟨2026, 3, 15⟩ ⟨2026, 3, 27⟩ = false ∧
+    avisoSuficiente ⟨2026, 3, 13⟩ ⟨2026, 3, 27⟩ = true := by decide +kernel
 
 /-- An inspection as carried out. -/
 structure Inspecao where
@@ -134,10 +145,9 @@ def podeExercer (i : Inspecao) (_ : PoderInspecao) : Bool := inspecaoRegular i
 /-- Ten working days of notice always give at least ten calendar days. -/
 theorem inspecao_aviso_pelo_menos_10_dias (n r : Date) (h : avisoSuficiente n r = true) :
     n.toDays + 10 ≤ r.toDays := by
-  have h1 := uteis_ge_corridos n 10
+  have h1 := addC_ge pt.biz (n.toDays - 1) 10
   unfold avisoSuficiente at h
   simp only [decide_eq_true_eq] at h
-  unfold corridos at h1
   omega
 
 /-! ## Art. 66 — regulations -/

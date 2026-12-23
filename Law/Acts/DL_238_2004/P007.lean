@@ -409,8 +409,21 @@ def foreignStayOk (stayDays : Nat) (authMonths : Option Nat) (ownerChangedSinceA
     | some m => decide (m ≤ 36) && !ownerChangedSinceAuth
     | none => false
 
-/-- Source: DL 238/2004 [decreto] art. 36-A n.º 3 (vigor 2007-08-14). Request on time if filed at least 10 business days before the 90-day term (arrival = day 0). -/
-def extensionRequestOnTime (C : Cal) (arrival request : Nat) : Bool := decide (addC C.biz request 10 ≤ arrival + 90)
+/-- Request on time if filed at least 10 business days before the 90-day term (the day of arrival
+does not count): 10 from the day of the request, which counts, to the eve of the term («até 10 dias
+úteis antes do termo do prazo»).
+
+Source: DL 238/2004 [decreto] art. 36-A n.º 3 (vigor 2007-08-14); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
+def extensionRequestOnTime (C : Cal) (arrival request : Nat) : Bool :=
+  decide (addC C.biz (request - 1) 10 < arrival + 90)
+
+/-- After an arrival on 27 December 2025 the term is Friday 27 March 2026: a request on Sunday the
+15th is too late and one on Friday the 13th is in time. -/
+example :
+    let arrival := Date.toDays ⟨2025, 12, 27⟩
+    extensionRequestOnTime pt arrival (Date.toDays ⟨2026, 3, 15⟩) = false ∧
+    extensionRequestOnTime pt arrival (Date.toDays ⟨2026, 3, 13⟩) = true := by decide +kernel
 
 /-- Source: DL 238/2004 [decreto] art. 36-A n.º 7 (vigor 2007-08-14). New owner requests a new authorization within 10 business days of the transfer. -/
 def newOwnerAuthDeadline (C : Cal) (transfer : Nat) : Nat := addC C.biz transfer 10

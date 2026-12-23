@@ -19,9 +19,14 @@ duty on the legislator to revise a decree-law).
 ## Modelling choices and readings
 * Working-day periods use `Law.Prazos.addC` over an arbitrary working-day predicate `c : Nat → Bool` over day numbers
   ("the k-th working day after s", start day excluded). Periods in plain "dias" are calendar-day additions.
-* Art. 39 n.º 2: "com, pelo menos, três dias úteis de antecedência" is read as: the treatment day is not before the 3rd
-  working day after the day of the request. Art. 39 n.º 7: the DRAP is in time if it notifies on or before the 3rd working
-  day after the day of entry; a later notification does not stop the tacit authorisation.
+* Art. 39 n.º 2: "com, pelo menos, três dias úteis de antecedência" counts back from the treatment:
+  there are three working days from the day of the request, which counts, to the eve of the
+  treatment. Art. 39 n.º 7: the DRAP is in time if it notifies on or before the 3rd working day
+  after the day of entry; a later notification does not stop the tacit authorisation.
+* Art. 39 n.ºs 2 and 7: for a treatment on a closed day, a request in time may still be waiting for
+  the DRAP on that day (example after `tacit_window_closes_by_working_day_treatment`). The
+  treatment then waits for the authorisation, and the applicant can ask earlier: a note, not a
+  finding.
 * Art. 39 n.º 8: the 3 days of the DGAV and the 2 days for notifying its decision (n.º 11) are plain calendar days.
 * Facts left to judgment ("manifestamente impossível", "situações excecionais ... a avaliar em função das circunstâncias")
   are `Bool` inputs.
@@ -99,9 +104,20 @@ def Request.wellFormed (r : Request) : Bool :=
   r.changesViaArt64Means &&
   (if r.severalDRAPAreas then r.lodgedWithOneOfThem && r.otherDRAPsInformed else r.lodgedWithCompetentDRAP)
 
-/-- Source: Lei 26/2013 [decreto] art. 39 n.º 2 (vigor 1900-01-01). The request, lodged on day `req`, is timely for a
-treatment planned on day `treat` iff at least three working days separate them. -/
-def timely (c : Cal) (req treat : Nat) : Bool := decide (addC c req 3 ≤ treat)
+/-- The request, lodged on day `req`, is timely for a treatment planned on day `treat` iff there
+are at least three working days from `req`, which counts, to the eve of `treat` («com, pelo menos,
+três dias úteis de antecedência relativamente aos tratamentos fitossanitários previstos»).
+
+Source: Lei 26/2013 [decreto] art. 39 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
+def timely (c : Cal) (req treat : Nat) : Bool := decide (addC c (req - 1) 3 < treat)
+
+/-- For a treatment on Wednesday 18 March 2026, a request on Sunday the 15th is too late and one on
+Friday the 13th is in time. -/
+example :
+    let treat := Date.toDays ⟨2026, 3, 18⟩
+    timely Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 15⟩) treat = false ∧
+    timely Law.Prazos.pt.biz (Date.toDays ⟨2026, 3, 13⟩) treat = true := by decide +kernel
 
 /-- Source: Lei 26/2013 [decreto] art. 39 n.º 7 (vigor 1900-01-01). With an approved PAA, a request entered on `entry` is
 deemed authorised unless the DRAP notified its decision within three working days of the entry (`notifiedOn`, `none` =
@@ -128,11 +144,23 @@ def dgavNotificationDeadline (decisionDay : Nat) : Nat := decisionDay + 2
 /-- Source: Lei 26/2013 [decreto] art. 39 n.º 6 (vigor 1900-01-01). The DRAP notifies its decision within two working days. -/
 def drapNotificationDeadline (c : Cal) (decisionDay : Nat) : Nat := addC c decisionDay 2
 
-/-- A timely request is deemed authorised at the latest on the planned treatment day: the tacit-authorisation window
-closes no later than the treatment day. -/
-theorem tacit_window_closes_before_treatment (c : Cal) (req treat : Nat) (h : timely c req treat = true) :
-    addC c req 3 ≤ treat := by
-  simpa [timely] using h
+/-- For a treatment on a working day, a timely request is deemed authorised at the latest on that
+day: the tacit-authorisation window closes no later than the treatment day. -/
+theorem tacit_window_closes_by_working_day_treatment (c : Cal) (req treat : Nat)
+    (ht : c treat = true) (h : timely c req treat = true) : addC c req 3 ≤ treat := by
+  simp only [timely, decide_eq_true_eq] at h
+  have h1 : req ≤ addC c (req - 1) 1 := by
+    have := Law.Prazos.addC_ge c (req - 1) 1; omega
+  have h2 := Law.Prazos.addC_mono_s c h1 3
+  rw [← Law.Prazos.addC_add, Nat.add_comm 1 3, Law.Prazos.addC_succ] at h2
+  exact Nat.le_trans h2 (Law.Prazos.firstFrom_le_of c Law.Prazos.W _ treat h ht)
+
+/-- On a closed day it can close later: a request on Wednesday 18 March 2026 is timely for a
+treatment on Saturday the 21st, but the three working days of the DRAP end on Monday the 23rd. -/
+example :
+    let req := Date.toDays ⟨2026, 3, 18⟩
+    timely Law.Prazos.pt.biz req (Date.toDays ⟨2026, 3, 21⟩) = true ∧
+    addC Law.Prazos.pt.biz req 3 = Date.toDays ⟨2026, 3, 23⟩ := by decide +kernel
 
 /-- The emergency route never produces tacit authorisation, whatever the DRAP did. -/
 theorem emergency_never_tacit (c : Cal) (p : Bool) (e : Nat) (n : Option Nat) :

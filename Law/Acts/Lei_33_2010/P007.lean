@@ -17,7 +17,8 @@ archive and destruction of data), 38 (entry into force).
 * Day numbers are `Date.toDays` values; working days ("dias úteis") use `addC C.biz` of `Law.Prazos.Counting` over a
   calendar parameter `C`. Hour-based periods (48 h, 24 h) are absolute hour counts (`day * 24 + hour`).
 * "até cinco dias úteis antes" (art. 17, 21, 25) and "com pelo menos três dias úteis de antecedência" (art. 6 e)):
-  the act on day `r` is in time when the 5th (3rd) working day after `r` is not later than the target day.
+  they count back from the target day. The act on day `r` is in time when there are 5 (3) working
+  days from `r`, which counts, to the eve of the target day.
 * Art. 4 n.º 4 "maiores de 16 anos": with ages in completed years, a cohabitant aged 16 or more must consent.
   Art. 4 n.º 7 dispenses only "o disposto no n.º 1" (the arguido's own consent); the cohabitants' consent (n.º 4)
   remains required (`no_discernment_still_needs_cohabitants`).
@@ -119,15 +120,26 @@ def Duties.compliant (x : Duties) (eNotice fUrgent : Bool) : Bool :=
   x.a_stay && x.b_plan && x.c_voice && x.d_receive && eNotice && fUrgent && x.g_justify && x.h_noTamper &&
     x.i_report && x.j_removal
 
-/-- Source: Lei 33/2010 [corpo] art. 6 e) e f) (vigor 1900-01-01). A planned exceptional absence needs judicial
-authorization requested through the services at least 3 working days ahead (e); an unforeseen and urgent one is
-authorized by the services (f). Returns whether the request on day `contact` is in time for the absence day. -/
+/-- A planned exceptional absence needs judicial authorization requested through the services at
+least 3 working days ahead (e), counted back from the absence («com pelo menos três dias úteis de
+antecedência»); an unforeseen and urgent one is authorized by the services (f). Returns whether the
+request on day `contact` is in time for the absence day.
+
+Source: Lei 33/2010 [corpo] art. 6 e) e f) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b)
+(vigor 1900-01-01), counted back. -/
 def absenceRequestOk (C : Cal) (urgent : Bool) (contact absence : Nat) : Bool :=
-  urgent || decide (addC C.biz contact 3 ≤ absence)
+  urgent || decide (addC C.biz (contact - 1) 3 < absence)
+
+/-- For an absence on Wednesday 18 March 2026, Sunday the 15th is too late and Friday the 13th is in
+time. -/
+example :
+    let absence := Date.toDays ⟨2026, 3, 18⟩
+    absenceRequestOk pt false (Date.toDays ⟨2026, 3, 15⟩) absence = false ∧
+    absenceRequestOk pt false (Date.toDays ⟨2026, 3, 13⟩) absence = true := by decide +kernel
 
 /-- A planned absence always needs the request at least 3 calendar days before. -/
 theorem planned_absence_lead (C : Cal) (c a : Nat) (h : absenceRequestOk C false c a = true) : c + 3 ≤ a := by
-  have := addC_ge C.biz c 3
+  have := addC_ge C.biz (c - 1) 3
   simp [absenceRequestOk] at h; omega
 
 /-! ## Art. 8 and 19 — start of execution (hours) -/
@@ -189,9 +201,20 @@ theorem termo_no_rule_e_f (t fd : Nat) :
 three months after the previous one, counted from the decision. -/
 def reexame (decision : Date) (k : Nat) : Date := addMonths decision (3 * k)
 
-/-- Source: Lei 33/2010 [corpo] art. 17 (vigor 1900-01-01). A report on day `r` is in time for the target day if
-presented at least 5 working days before it (also used for art. 21 and 25). -/
-def fiveBizOk (C : Cal) (r target : Nat) : Bool := decide (addC C.biz r 5 ≤ target)
+/-- A report on day `r` is in time for the target day if presented at least 5 working days before
+it, counted back: 5 from `r`, which counts, to the eve of the target («até cinco dias úteis antes
+do prazo para o respectivo reexame»; also used for art. 21 and 25).
+
+Source: Lei 33/2010 [corpo] art. 17 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 b) (vigor
+1900-01-01), counted back. -/
+def fiveBizOk (C : Cal) (r target : Nat) : Bool := decide (addC C.biz (r - 1) 5 < target)
+
+/-- For a target on Friday 20 March 2026, a report on Sunday the 15th is too late and one on Friday
+the 13th is in time. -/
+example :
+    let target := Date.toDays ⟨2026, 3, 20⟩
+    fiveBizOk pt (Date.toDays ⟨2026, 3, 15⟩) target = false ∧
+    fiveBizOk pt (Date.toDays ⟨2026, 3, 13⟩) target = true := by decide +kernel
 
 /-- Source: Lei 33/2010 [corpo] art. 17 (vigor 1900-01-01). The quarterly report k is in time for re-examination k. -/
 def quarterlyReportOk (C : Cal) (decision : Date) (k r : Nat) : Bool :=
@@ -199,7 +222,7 @@ def quarterlyReportOk (C : Cal) (decision : Date) (k r : Nat) : Bool :=
 
 /-- A report in time is at least 5 calendar days before its target, whatever the calendar. -/
 theorem report_lead (C : Cal) (r t : Nat) (h : fiveBizOk C r t = true) : r + 5 ≤ t := by
-  have := addC_ge C.biz r 5
+  have := addC_ge C.biz (r - 1) 5
   simp [fiveBizOk] at h; omega
 
 /-! ## Art. 20, 21 — prison sentence at home -/
