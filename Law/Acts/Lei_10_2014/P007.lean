@@ -342,7 +342,7 @@ def art35OrdinaryOk (meetingsInYear : Nat) : Bool := decide (2 ≤ meetingsInYea
 def art35ExtraordinaryOk (presidentInitiative boardPresidentRequest : Bool) (requesters members : Nat) : Bool :=
   presidentInitiative || boardPresidentRequest || decide (3 * requesters ≥ members)
 
-/-- Outcome of the art. 35 n.º 12 procedure. -/
+/-- Outcome of the art. 35 n.º 12 procedure. `noRule`: neither c) nor d) names the case. -/
 inductive RepOutcome | invite | presidentDecides | noRule
   deriving DecidableEq, Repr
 

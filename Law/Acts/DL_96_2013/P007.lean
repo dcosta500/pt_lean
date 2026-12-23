@@ -30,8 +30,8 @@ import Law.Prazos.Counting
   publication of 2013-07-19).
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (arts. 5 n.º 4 and 17 n.º 3).
+* These also refuse an act dated before the event that starts the period: `commExecOk` (art. 5
+  n.º 4) and `autoTimely` (art. 17 n.º 3).
 * Areas in m² (0,5 ha = 5 000, 2 ha = 20 000, 10 ha = 100 000, 100 ha = 1 000 000); heights in cm; cover in %.
 * Periods in days are day numbers (`Date.toDays`); administrative periods (arts. 4 n.º 5, 9 n.º 4, 10 n.º 5,
   11, 14 n.º 4) are counted with an abstract calendar `c` (`Law.Prazos.addC`), so every result holds for the

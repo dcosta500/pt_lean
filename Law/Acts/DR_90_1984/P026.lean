@@ -436,7 +436,9 @@ inductive Art95Regime
   | art94n2
   deriving DecidableEq, Repr
 
-/-- Source: DR 90/1984 [anexo] art. 95 (vigor 1900-01-01). Breaking force of the resistant element < 500 daN → art. 93 n.º 2; > 500 daN → art. 94 n.º 2; exactly 500: no rule (`none`). -/
+/-- Source: DR 90/1984 [anexo] art. 95 (vigor 1900-01-01). Breaking force of the resistant element
+< 500 daN → art. 93 n.º 2; > 500 daN → art. 94 n.º 2; exactly 500: in neither sentence (`none`), so
+only the general distances of art. 94 n.º 1 apply. -/
 def art95Regime (breakingForceDaN : Nat) : Option Art95Regime :=
   if breakingForceDaN < 500 then some .asBareArt93n2
   else if breakingForceDaN > 500 then some .art94n2

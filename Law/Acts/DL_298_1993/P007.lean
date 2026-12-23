@@ -13,8 +13,7 @@ of coimas), 35 (deemed licence of existing companies, 3–6 month regulatory per
 Triaged: art. 36 (superseded, expired 1995-06-30). See `results/triage/DL_298_1993_007.jsonl`.
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (art. 23).
+* `policyInTime` (art. 23) also refuses an act dated before the event that starts the period.
 * Money is in escudos (`Escudos := Int`), as in the text; no euro conversion is made. "10000 contos" is
   10 000 000$00 (1 conto = 1 000$00, unit convention).
 * Month periods: `addMonths t k` keeps the day, clamped to the last day of the target month. Day periods: `Date.addDays`.
@@ -193,7 +192,8 @@ def requiredCaucao (firstYear : Bool) (prevYearPortFees shareCapital : Escudos) 
 
 /-- Source: DL 298/1993 [corpo] art. 14 n.º 1 e 2 (vigor 1900-01-01). Caução still to be lodged with the application,
 given an existing caução (if any) lodged for a private-use concession or licence: none if the existing one is higher,
-the difference if it is lower; an equal one is in neither number (first reading, see Findings). -/
+the difference if it is lower; an equal one is in neither number (words as printed,
+see Findings). -/
 def caucaoDue (required : Escudos) (existing : Option Escudos) : Escudos :=
   match existing with
   | none => required

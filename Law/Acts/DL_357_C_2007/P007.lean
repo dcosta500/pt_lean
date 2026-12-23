@@ -29,9 +29,10 @@ sistemas de liquidação / centralizados): selected articles of Títulos II-IV
 * 40 n.º 3: legal reserve of at least 10 % of net profit up to the share capital.
 
 ## Modelling choices and readings
-* Periods counted from an event are checked at both ends: an act dated before the event is refused
-  (arts. 11-A n.º 2, 12 n.º 1, 17 n.º 3, 31 n.º 1, 32-A n.º 5 and 36 n.º 4). Art. 17 n.º 1 is left
-  with its end only, since n.º 2 lets the company communicate the intention before the designation.
+* These also refuse an act dated before the event that starts the period: `postCompletionTimely`
+  (and `disposalTimely`, which uses it), `art17OppositionTimely`, `art31OppositionTimely`,
+  `art32AReplyTimely` and `art36CommTimely`. `art17CommTimely` has only the end, since art. 17 n.º 2
+  lets the company communicate the intention before the designation.
 * Money in integer cents. Fractions of capital / votes as `held / total` pairs compared by cross-multiplication,
   so "um terço" is exact. The CVM arts. 16.º-A, 18.º, 20.º, 20.º-A, 21.º imputation is done by the caller:
   inputs are already-imputed counts.
