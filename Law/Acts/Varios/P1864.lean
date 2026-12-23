@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios 1864: Lei 21/2023 (startups, effects), Portaria 1535/2008 (electronic deposit of authenticated private
@@ -41,6 +42,8 @@ bags, Azores) and DL 47947/1967 (foreign fishing vessels)
   both encoded (`aggravation_readings_differ`).
 * Judgment facts (motivo justificado, casos devidamente fundamentados, prova de capacidade, circunstâncias) are
   `Bool` inputs.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Notes (not findings)
 * Lei 21/2023 art. 12 n.º 3 counts the CFI art. 38 n.º 7 c) periods «desde a data de produção de efeitos da presente
@@ -81,6 +84,7 @@ art. 8 n.º 2, 4, 5 (content of messages), DL 47947/1967 art. 4 n.º 1 (retentio
 namespace Law.Acts.Varios.P1864
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Same day, `k` months later, clamped to the end of the month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -172,10 +176,11 @@ def depositEffective (paidByCard : Bool) (refGenerated : Date) (paidOn : Option 
 from the confirmation of payment. -/
 def renewedUntil (paymentConfirmed : Date) : Date := addMonths paymentConfirmed 12
 
-/-- Source: Portaria 1535/2008 [corpo] art. 12-C n.º 4 (vigor 2012-10-01). Renewal (asked by anyone with the
-identification code, n.º 1) may be requested from one month before expiry, and also after expiry. -/
+/-- Source: Portaria 1535/2008 [corpo] art. 12-C n.º 4 (vigor 2012-10-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Renewal (asked by anyone with the identification
+code, n.º 1) may be requested from one month before expiry, and also after expiry. -/
 def renewalRequestAllowed (hasIdCode : Bool) (expiry request : Date) : Bool :=
-  hasIdCode && decide (expiry ≤ addMonths request 1)
+  hasIdCode && decide (mesesAntes expiry 1 ≤ request)
 
 /-- Source: Portaria 1535/2008 [corpo] art. 22 n.º 2 (vigor 1900-01-01). Registration charges paid within five days of
 the reference (unless paid by card at once), else the request is void; n.º 3: other modalities allowed by despacho
@@ -190,10 +195,13 @@ def registrationRequestValid (paidByCard otherModalityUsed : Bool) (refGenerated
 /-- A renewal can be requested after expiry (n.º 4 «mesmo depois de findo»). -/
 theorem renewal_after_expiry : renewalRequestAllowed true ⟨2025, 3, 1⟩ ⟨2026, 3, 1⟩ = true := by decide
 
-/-- One day too early is refused: the window opens one month before expiry. -/
+/-- One day too early is refused: the window opens one month before expiry. For an expiry on 31
+March, it opens on 28 February. -/
 theorem renewal_window_opens :
     renewalRequestAllowed true ⟨2025, 4, 30⟩ ⟨2025, 3, 30⟩ = true ∧
-      renewalRequestAllowed true ⟨2025, 4, 30⟩ ⟨2025, 3, 29⟩ = false := by decide
+    renewalRequestAllowed true ⟨2025, 4, 30⟩ ⟨2025, 3, 29⟩ = false ∧
+    renewalRequestAllowed true ⟨2026, 3, 31⟩ ⟨2026, 2, 28⟩ = true ∧
+    renewalRequestAllowed true ⟨2026, 3, 31⟩ ⟨2026, 2, 27⟩ = false := by decide
 
 /-! ## Portaria 262/2011 (creche) -/
 

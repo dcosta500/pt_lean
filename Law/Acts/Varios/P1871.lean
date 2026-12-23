@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1871: DL 145/2019, DN 61-A/95, Lei 92/95, Lei 74/98, Lei 66/2015, Lei 90/2019, Lei 119/2019,
@@ -34,7 +35,7 @@ Portaria 199/2010
 ## Modelling choices and readings
 * Money in cents; percentages applied exactly with `Law.scaled` (units of 10⁻⁵ cent) where the statute does not round.
 * Day periods: `Date.addDays` (trigger day + n). Working days skip Saturdays, Sundays and a `holiday` predicate given
-  as input. Month/year periods keep the day number (`addMonths`, `addYears`); the statutes do not say how
+  as input. Year periods keep the day number (`addYears`); the statutes do not say how
   end-of-month days roll. Dates are compared through `Date.key`.
 * Entry-into-force dates not given in the batch (Lei 92/95, Portaria 199/2010, the next State Budget, the DMIS) are
   parameters.
@@ -45,6 +46,8 @@ Portaria 199/2010
 * Lei 92/95 art. 12 n.º 3: the attempt uses the consummated frame; the special mitigation is not computed.
 * Lei 74/98 art. 6 n.º 3 b) «mais de 20 % do articulado» is `5 · amended > total` articles.
 * Portaria 199/2010: volumes are natural numbers in any common unit; «pelo menos 85 %» is `100 · v ≥ 85 · total`.
+* A notice of some months before an act is counted back from the act (`Law.Prazos.mesesAntes`): the
+  last day is the corresponding one, or the end of a shorter month.
 
 ## Findings
 * DL 145/2019 art. 6 n.º 4 (depends on the reading): «O subsídio previsto no n.º 2 substitui os
@@ -101,13 +104,9 @@ competence after consulting the municipality), art. 16 n.º 1; Portaria 199/2010
 namespace Law.Acts.Varios.P1871
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
-
-/-- Same day number `k` months later (no end-of-month normalisation). -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let m0 := t.m - 1 + k
-  ⟨t.y + m0 / 12, m0 % 12 + 1, t.d⟩
 
 /-- Same day and month `k` years later (no normalisation of 29 February). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -193,11 +192,17 @@ after one year of service in the Azores and while it lasts. -/
 def holidayFlightsDue (monthsInAzores flightsThisYear : Nat) (stillInAzores : Bool) : Bool :=
   stillInAzores && decide (12 ≤ monthsInAzores) && flightsThisYear == 0
 
-/-- Source: DL 145/2019 [decreto] art. 7 n.º 3 (vigor 1900-01-01). Request deadline: at least 15 days before
-boarding for n.º 1 trips, at least two months before boarding for n.º 2 holiday flights. -/
+/-- Source: DL 145/2019 [decreto] art. 7 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Request deadline: at least 15 days before boarding for n.º 1
+trips, at least two months before boarding for n.º 2 holiday flights. -/
 def travelRequestOnTime (holidayFlight : Bool) (request boarding : Date) : Bool :=
-  if holidayFlight then decide ((addMonths request 2).key ≤ boarding.key)
+  if holidayFlight then decide (request ≤ mesesAntes boarding 2)
   else decide (request.toDays + 15 ≤ boarding.toDays)
+
+/-- Boarding on 28 February 2026: the last day for the request is 28 December. -/
+example :
+    travelRequestOnTime true ⟨2025, 12, 28⟩ ⟨2026, 2, 28⟩ = true ∧
+    travelRequestOnTime true ⟨2025, 12, 29⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 example : travelRequestOnTime true ⟨2026, 11, 15⟩ ⟨2027, 1, 15⟩ = true := by decide
 example : travelRequestOnTime true ⟨2026, 11, 16⟩ ⟨2027, 1, 15⟩ = false := by decide

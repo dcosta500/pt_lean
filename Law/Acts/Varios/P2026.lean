@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 2026: Portaria 1092/2000 (agro-research projects, AGRO), Portaria 632/2001 (irrigation, COTR),
@@ -58,6 +59,8 @@ import Law.Common
 * P586 art. 12 c): the text does not say which limit applies to a room mixing children up to 12 and above; such rooms
   are given the stricter older-group limits (an assumption, note).
 * P1386 art. 2 n.º 2: two thirds kept exact, in thirds of a cent. The annexed table itself is outside this article.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -71,6 +74,7 @@ None.
 namespace Law.Acts.Varios.P2026
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Same day number `k` months later. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -223,9 +227,11 @@ def p1215Aid (eligible : Cents) : Cents := eligible
 inductive P1215Item | studies | networks | substations | supervision
   deriving DecidableEq, Repr
 
-/-- Source: Portaria 1215/2002 [anexo] art. 7 n.º 3 (vigor 1900-01-01). Only expenses made after the application are eligible, except studies and projects (n.º 1 a)), also eligible in the six months before. -/
+/-- Source: Portaria 1215/2002 [anexo] art. 7 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Only expenses made after the application are eligible,
+except studies and projects (n.º 1 a)), also eligible in the six months before. -/
 def p1215TimingEligible (k : P1215Item) (application spent : Date) : Bool :=
-  decide (application < spent) || (k == .studies && decide (addMonths spent 6 ≥ application))
+  decide (application < spent) || (k == .studies && decide (mesesAntes application 6 ≤ spent))
 
 /-- Source: Portaria 1215/2002 [anexo] art. 7 (vigor 1900-01-01). Total eligible: n.º 1 items (timing per n.º 3 applied upstream); n.º 2 for EDP applications, internal costs up to 10 % of the other eligible expenses and within Community limits (input). -/
 def p1215Eligible (others internal : Cents) (byEDP withinEU : Bool) : Cents :=
@@ -235,10 +241,13 @@ theorem p1215_internal_cap (o i : Cents) (b w : Bool) (ho : 0 ≤ o) :
     10 * (p1215Eligible o i b w - o) ≤ o := by
   unfold p1215Eligible; unfold Cents at *; split <;> omega
 
+/-- For an application of 31 August, the window of the studies opens on 28 February. -/
 theorem p1215_study_window :
     p1215TimingEligible .studies ⟨2003, 6, 1⟩ ⟨2002, 12, 1⟩ = true ∧
     p1215TimingEligible .networks ⟨2003, 6, 1⟩ ⟨2002, 12, 1⟩ = false ∧
-    p1215TimingEligible .studies ⟨2003, 6, 1⟩ ⟨2002, 11, 30⟩ = false := by decide
+    p1215TimingEligible .studies ⟨2003, 6, 1⟩ ⟨2002, 11, 30⟩ = false ∧
+    p1215TimingEligible .studies ⟨2003, 8, 31⟩ ⟨2003, 2, 28⟩ = true ∧
+    p1215TimingEligible .studies ⟨2003, 8, 31⟩ ⟨2003, 2, 27⟩ = false := by decide
 
 /-- Source: Portaria 1215/2002 [anexo] art. 13 (vigor 2003-09-28). Contract within 30 days of the communication of the approval to the applicant and to the IFADAP (from the later of the two). -/
 def p1215ContractOnTime (commApplicant commIfadap contract : Date) : Bool :=

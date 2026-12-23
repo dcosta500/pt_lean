@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1947: DLR 3/2014/A (SOREFIL cultural support, Azores), DLR 18/2020/A (family-farming statute,
@@ -52,6 +53,8 @@ import Law.Common
   more than the current pay; "escalão seguinte" applies when the pay that progression in the old category would give
   is higher than that escalão's pay (if no following escalão exists, the found one is kept).
 * DL 268/1994 art. 1-A: "a maioria dos condóminos" is read as more than half of the condominium owners by number.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -87,6 +90,7 @@ owners' contact data (DL 268/1994 art. 3 n.os 1-2).
 namespace Law.Acts.Varios.P1947
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -248,9 +252,16 @@ theorem no_c_revocation_within_six_months (expiry today : Date) (r : Option Date
 /-- Source: DLR 1/2023/M [corpo] art. 5 m) (vigor 1900-01-01). Reference date: 31 July 2022. -/
 def referenceDate : Date := ⟨2022, 7, 31⟩
 
-/-- Source: DLR 1/2023/M [corpo] art. 4 n.º 2 (vigor 1900-01-01). Support is granted only once the applicant proves a renegotiation diligence with the credit institution in the six months before the application. -/
+/-- Source: DLR 1/2023/M [corpo] art. 4 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Support is granted only once the applicant proves a
+renegotiation diligence with the credit institution in the six months before the application. -/
 def renegotiatedInTime (diligence application : Date) : Bool :=
-  decide (diligence ≤ application) && decide (application ≤ addMonths diligence 6)
+  decide (mesesAntes application 6 ≤ diligence) && decide (diligence ≤ application)
+
+/-- Application of 31 August: a diligence of 28 February counts, and one of the 27th does not. -/
+example :
+    renegotiatedInTime ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ = true ∧
+    renegotiatedInTime ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ = false := by decide
 
 inductive HhKin
   | spouse

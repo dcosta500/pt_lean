@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios — batch 1932
@@ -52,6 +53,8 @@ Triaged: DR 29/2012 arts. 4, 9; DR 30/2012 arts. 3, 10 (composition of bodies / 
 * Lei 142/1985 art. 4: density = electors / km² compared by cross-multiplication; "superior a" strict, "número
   mínimo" ≥. "Deverá ter em conta" is read as the list of cumulative requirements.
 * Lei 142/1985 art. 6 n.º 1: forbidden window = [start of the legal election period − 6 months, start).
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Theorems
 * `dl70_deadline_eq_entry`: the approval deadline of art. 27 n.º 2 is the entry-into-force date of art. 31
@@ -77,13 +80,16 @@ None.
   density; bands 2 and 3 share the 12 000 electors threshold.
 * DL 21/2024 art. 4 n.º 3 a) caps the consigned amount at 75 % of the revenue while n.º 4 forbids a decrease of the
   transfers; n.º 9 resolves any shortfall by reinforcement, so no conflict.
-* Left out: DL 70/2019 art. 27 n.º 1 (working group, organisational); DL 4/2023 art. 12 n.ºs 1–3, 5–7
+
+## Left out
+* DL 70/2019 art. 27 n.º 1 (working group, organisational); DL 4/2023 art. 12 n.ºs 1–3, 5–7
   (competence, form of signature); lists of obligations without decidable condition (DL 4/2023 art. 11 a)–c), e),
   f), h), i)); Lei 142/1985 art. 9 a), b), d), e) (contents of the law).
 -/
 
 namespace Law.Acts.Varios.P1932
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Same day `k` months later, clamped to the last day of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -454,11 +460,13 @@ art. 5 n.º 1 requires a favourable opinion of every parish assembly to be integ
 def consultationOk (daysToReply : Nat) (parishOpinionsFavourable : List Bool) : Bool :=
   daysToReply ≤ 60 && parishOpinionsFavourable.all id
 
-/-- Source: Lei 142/1985 [corpo] art. 6 n.º 1 (vigor 1900-01-01). Creating, extinguishing or modifying municipalities
-is forbidden in the six months before the legal period for general elections; for by-elections (n.º 2) from the
-triggering fact until the vote, and for regional/local by-elections only for the municipalities involved. -/
+/-- Source: Lei 142/1985 [corpo] art. 6 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Creating, extinguishing or modifying municipalities is
+forbidden in the six months before the legal period for general elections; for by-elections (n.º
+2) from the triggering fact until the vote, and for regional/local by-elections only for the
+municipalities involved. -/
 def changeForbidden (act electionPeriodStart : Date) (byElection : Option (Date × Date × Bool)) : Bool :=
-  (decide (act < electionPeriodStart) && decide (electionPeriodStart ≤ addMonths act 6)) ||
+  (decide (mesesAntes electionPeriodStart 6 ≤ act) && decide (act < electionPeriodStart)) ||
   match byElection with
   | some (fact, vote, involvedOrNational) => involvedOrNational && decide (fact ≤ act) && decide (act ≤ vote)
   | none => false
@@ -466,6 +474,11 @@ def changeForbidden (act electionPeriodStart : Date) (byElection : Option (Date 
 theorem election_period_not_covered :
     changeForbidden ⟨2025, 9, 15⟩ ⟨2025, 9, 1⟩ none = false ∧
     changeForbidden ⟨2025, 8, 15⟩ ⟨2025, 9, 1⟩ none = true := by decide
+
+/-- Election period that starts on 31 August: the prohibition starts on 28 February. -/
+example :
+    changeForbidden ⟨2026, 2, 28⟩ ⟨2026, 8, 31⟩ none = true ∧
+    changeForbidden ⟨2026, 2, 27⟩ ⟨2026, 8, 31⟩ none = false := by decide
 
 /-- Source: Lei 142/1985 [corpo] art. 7 n.º 2 (vigor 1900-01-01). The Government's report is due 90 days after the
 opening is communicated, extendable by the Assembleia on reasoned request (n.º 4). -/

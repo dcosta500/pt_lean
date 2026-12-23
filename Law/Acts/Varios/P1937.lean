@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1937: Portaria 29-A/2022 art. 8 (PRR student housing prices), Portaria 282/2023 (Programa Qualifica
@@ -58,6 +59,8 @@ Triaged: Portaria 105/2024 art. 4 (organisational).
   (3$125), and recipients above 2 l fall in no n.º 2 class: notes only, since the base table is missing.
   Art. 12: the "proportional" J.N.V./A.G.A. amount for other capacities is an input (the reference is not stated).
 * Judgement facts (industrial sector, adequacy, "casos excepcionais") are `Bool` inputs.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -69,6 +72,7 @@ revenue heads); RAR 80-B/1999 art. 3 n.os 3-4 (declarations); DL 3/1974 art. 3 n
 
 namespace Law.Acts.Varios.P1937
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Calendar month addition, day clamped to the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -152,10 +156,19 @@ def convictionBars (submission : Date) : Option (Date × Nat) → Bool
   | none => false
   | some (c, months) => decide (submission < addMonths c (max 36 months))
 
-/-- Source: Portaria 282/2023 [corpo] art. 3 n.º 1 i) (vigor 2023-12-01). Dismissal (not imputable) in the last 3 months. -/
+/-- Source: Portaria 282/2023 [corpo] art. 3 n.º 1 i) (vigor 2023-12-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Dismissal (not imputable) in the last 3 months, the
+corresponding day included. -/
 def dismissalBars (submission : Date) : Option Date → Bool
   | none => false
-  | some d => decide (d ≤ submission) && decide (submission < addMonths d 3)
+  | some d => decide (mesesAntes submission 3 ≤ d) && decide (d ≤ submission)
+
+/-- Submitted on 31 May: a dismissal of 28 February bars, and one of the 27th does not. For 15 June,
+the window opens on 15 March. -/
+example :
+    dismissalBars ⟨2026, 5, 31⟩ (some ⟨2026, 2, 28⟩) = true ∧
+    dismissalBars ⟨2026, 5, 31⟩ (some ⟨2026, 2, 27⟩) = false ∧
+    dismissalBars ⟨2026, 6, 15⟩ (some ⟨2026, 3, 15⟩) = true := by decide
 
 /-- Source: Portaria 282/2023 [corpo] art. 3 n.º 1 b) (vigor 2023-12-01). Size condition with n.º 2: certified PME,
 or a large firm whose application covers at most 100 workers. -/
@@ -488,13 +501,20 @@ def needsMinisterAuth : Operation → Bool
 def dl3Publication : Date := ⟨1974, 1, 8⟩
 
 /-- Source: DL 3/1974 [corpo] art. 3 n.os 3-4 (vigor 2000-01-12). Provisional registration request: within 60 days of
-publication, with an inspection approval less than six months old or proof it was requested (when inspection
+publication, with an inspection approval less than six months old (counted back from the request:
+DL 47344/1966 [anexo] art. 279 c), vigor 1900-01-01) or proof it was requested (when inspection
 applies). Otherwise the activity may not continue. -/
 def provisionalRequestOk (request : Date) (inspectionApplies : Bool) (approval : Option Date)
     (inspectionRequested : Bool) : Bool :=
   withinDays dl3Publication request 60 &&
   (!inspectionApplies || inspectionRequested ||
-    match approval with | none => false | some a => decide (request < addMonths a 6))
+    match approval with | none => false | some a => decide (mesesAntes request 6 < a))
+
+/-- Request of 28 February 1974: an approval of 31 August is less than six months old, one of the
+28th is not. -/
+example :
+    provisionalRequestOk ⟨1974, 2, 28⟩ true (some ⟨1973, 8, 31⟩) false = true ∧
+    provisionalRequestOk ⟨1974, 2, 28⟩ true (some ⟨1973, 8, 28⟩) false = false := by decide
 
 theorem dl3_last_day : withinDays dl3Publication ⟨1974, 3, 9⟩ 60 = true ∧
     withinDays dl3Publication ⟨1974, 3, 10⟩ 60 = false := by decide

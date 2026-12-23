@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1807: DL 42/2005, Lei 71/2013, DL 193/2005 (anexo), Lei 37/2003, Lei 27/2006
@@ -41,6 +42,8 @@ import Law.Common
   on values outside the DB text, so it is a note, not a finding.
 * Lei 27/2006 art. 27-28: the start of the two-year periods is not stated; it is a parameter (`start`).
 * Lei 27/2006 art. 6 n.º 4: penalty limits in any unit; results are in thirds of that unit to stay exact.
+* A window of some months before a date is counted back from that date (`Law.Prazos.mesesAntes`): it
+  starts on the corresponding day, or at the end of a shorter month.
 
 ## Findings
 None.
@@ -61,6 +64,7 @@ duties (Lei 27/2006 art. 6 n.º 1-3, 5), plan suspension and preventive measures
 namespace Law.Acts.Varios.P1807
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -374,9 +378,15 @@ from issue. -/
 def certificateCovers (issued retention : Date) : Bool :=
   decide (issued ≤ retention) && decide (retention ≤ addMonths issued 36)
 
-/-- Source: DL 193/2005 [anexo] art. 18 n.º 2 (vigor 2013-12-10). Reading A of the issue-date condition: issued
-no more than three months before the date the withholding is due. -/
-def issueOkA (issued retention : Date) : Bool := decide (retention ≤ addMonths issued 3)
+/-- Source: DL 193/2005 [anexo] art. 18 n.º 2 (vigor 2013-12-10); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Reading A of the issue-date condition: issued no more than
+three months before the date the withholding is due. -/
+def issueOkA (issued retention : Date) : Bool := decide (mesesAntes retention 3 ≤ issued)
+
+/-- Withholding due on 31 May: a document of 28 February serves, and one of the 27th does not. -/
+example :
+    issueOkA ⟨2026, 2, 28⟩ ⟨2026, 5, 31⟩ = true ∧
+    issueOkA ⟨2026, 2, 27⟩ ⟨2026, 5, 31⟩ = false := by decide
 
 /-- Source: DL 193/2005 [anexo] art. 18 n.º 2 (vigor 2013-12-10). Reading B (literal "não pode ser posterior a
 três meses"): issued no later than three months after the date the withholding is due. -/
