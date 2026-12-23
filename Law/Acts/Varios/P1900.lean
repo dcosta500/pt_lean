@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios — batch 1900
@@ -87,6 +88,7 @@ Nothing triaged.
 namespace Law.Acts.Varios.P1900
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -587,8 +589,14 @@ def termoValidoAte (emissao : Date) : Date := addMonths emissao 6
 /-- Source: Portaria 328/2018 [corpo] art. 8 n.º 1 (vigor 2022-01-29). Certification is valid for five years, renewable for equal periods. -/
 def certificacaoValidaAte (inicio : Date) (renovacoes : Nat) : Date := addYears inicio (5 * (renovacoes + 1))
 
-/-- Source: Portaria 328/2018 [corpo] art. 8-A n.º 2 (vigor 2022-01-29). The renewal request is timely if made at least one month before the certification ends. -/
-def renovacaoTempestiva (pedido fimCertificacao : Date) : Bool := decide (addMonths pedido 1 ≤ fimCertificacao)
+/-- Source: Portaria 328/2018 [corpo] art. 8-A n.º 2 (vigor 2022-01-29); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The renewal request is timely if made at least one month
+before the certification ends. -/
+def renovacaoTempestiva (pedido fimCertificacao : Date) : Bool :=
+  decide (pedido ≤ mesesAntes fimCertificacao 1)
+
+/-- Request of 31 January for a term on 28 February: the last day was 28 January. -/
+example : renovacaoTempestiva ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Portaria 328/2018 [corpo] art. 8-A n.º 1 (vigor 2022-01-29). On renewal the art. 4 n.º 1 b) ceiling is recomputed (on the ERSS before the renewal request, art. 4 n.º 3 c)). -/
 def limiteRenovacao (trabalhadoresPrograma totalERSSRenovacao colaboradoresInterior colaboradoresTotal : Nat) : Bool :=

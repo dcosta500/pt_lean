@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1967: Regulamento 944/2023 (Portugal 2030 incentive payments), Regimento do Conselho de Ministros
@@ -35,7 +36,8 @@ import Law.Common
   payment year + 3; the deadline is the earliest of that, the PTRF submission and the end of eligibility.
 * Decreto 12704/1926 art. 20: «não ter completado N anos até o dia 20 de Outubro» means the N-th birthday falls
   after 20 October of the year of enrolment; height in millimetres.
-* RCM 95-A/2015 art. 22 n.º 3: «seis meses» counted as the same day six months earlier (clamped to month length).
+* RCM 95-A/2015 art. 22 n.º 3: «seis meses» counted back from the end of the period
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `literal_interest_zero_within_extension`, `interest_readings_differ` (depend on the reading): by
@@ -71,6 +73,7 @@ Decreto 12704/1926 arts. 3 and 38.
 namespace Law.Acts.Varios.P1967
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -89,13 +92,6 @@ def nextBusinessDay (holidays : List Date) (t : Date) : Nat → Date
 def addBusinessDays (holidays : List Date) (t : Date) : Nat → Date
   | 0 => t
   | k + 1 => nextBusinessDay holidays (addBusinessDays holidays t k) 30
-
-/-- Same day `n` months later, clamped to that month's length. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let idx := (t.m - 1) + n
-  let y := t.y + idx / 12
-  let m := idx % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Earliest of two dates. -/
 def minDate (a b : Date) : Date := if a ≤ b then a else b
@@ -337,9 +333,15 @@ def signatureTimely (approvedOn signed : Date) (urgentAtMeeting : Bool) : Bool :
 /-- Source: RCM 95-A/2015 [corpo] art. 22 n.º 1 (vigor 1900-01-01). The Foreign Minister informs the competent ministers of the transposition deadline within eight days of publication in the OJEU. -/
 def transpositionNoticeDeadline (ojPublication : Date) : Date := ojPublication.addDays 8
 
-/-- Source: RCM 95-A/2015 [corpo] art. 22 n.º 3 (vigor 1900-01-01). Transposition drafts sent for scheduling at least six months before the end of the transposition period, save exceptional situations. -/
+/-- Source: RCM 95-A/2015 [corpo] art. 22 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Transposition drafts sent for scheduling at least six months
+before the end of the transposition period, save exceptional situations. -/
 def transpositionDraftTimely (submitted transpositionEnd : Date) (exceptional : Bool) : Bool :=
-  exceptional || decide (addMonths submitted 6 ≤ transpositionEnd)
+  exceptional || decide (submitted ≤ mesesAntes transpositionEnd 6)
+
+/-- Sent on 31 August for a period that ends on 28 February: the last day was 28 August. -/
+example :
+    transpositionDraftTimely ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ false = false := by decide
 
 /-- Source: RCM 95-A/2015 [corpo] art. 31 n.º 1-2 (vigor 2017-03-29). The opinion request must be made by the date the draft is presented; without it the draft is rejected and returned. -/
 def draftAccepted (requestDate : Option Date) (presented : Date) : Bool :=

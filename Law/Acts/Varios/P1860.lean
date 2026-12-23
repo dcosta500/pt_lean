@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1860: DL 176/1985 art. 60, DL 289/1988 arts. 4, 7, 8, 9, 10, 15, DL 111/1991 arts. 5, 12,
@@ -46,6 +47,8 @@ import Law.Common
 * DL 6/2004 art. 6: coefficients in hundredths; indices as positive naturals. "Somatório de parcelas com uma
   aproximação de seis casas decimais e arredondadas para mais quando ... sétima casa ... ≥ 5" is read as each
   parcel rounded half-up to 6 decimals, then summed (micro-units).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -77,6 +80,7 @@ art. 10 n.º 1 b) sanction of DL 111/1991 are not read and not encoded.
 namespace Law.Acts.Varios.P1860
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Helpers -/
 
@@ -487,14 +491,24 @@ theorem phaseout_needs_five_years (initial : Nat) (rs : List Nat) (h : rs.all (r
   have : rs.length * initial < 5 * initial := Nat.mul_lt_mul_of_pos_right hk hpos
   omega
 
-/-- Source: DL 293/2003 [decreto] art. 10 n.º 1 a) (vigor 1900-01-01). Public notice six months before the a) measures. -/
+/-- Source: DL 293/2003 [decreto] art. 10 n.º 1 a) (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Public notice six months before the a) measures. -/
 def prenoticeA (measureStart : Date) (noticeGiven : Date) : Bool :=
-  decide (addMonths noticeGiven 6 ≤ measureStart)
+  decide (noticeGiven ≤ mesesAntes measureStart 6)
 
-/-- Source: DL 293/2003 [decreto] art. 10 n.º 1 b), c) (vigor 1900-01-01). Public notice one year before the b) or art. 6
-n.º 2 measures, and two months before the slot-scheduling conference for all art. 6 measures. -/
+/-- Notice on 31 August for measures from 28 February: the last day was 28 August. -/
+example : prenoticeA ⟨2026, 2, 28⟩ ⟨2025, 8, 31⟩ = false := by decide
+
+/-- Source: DL 293/2003 [decreto] art. 10 n.º 1 b), c) (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 c) (vigor 1900-01-01), counted back. Public notice one year before the b) or art. 6 n.º 2
+measures, and two months before the slot-scheduling conference for all art. 6 measures. -/
 def prenoticeB (measureStart conference noticeGiven : Date) : Bool :=
-  decide (addYears noticeGiven 1 ≤ measureStart) && decide (addMonths noticeGiven 2 ≤ conference)
+  decide (noticeGiven ≤ mesesAntes measureStart 12) &&
+  decide (noticeGiven ≤ mesesAntes conference 2)
+
+/-- Notice on 31 December for a conference on 28 February: the last day was 28 December. -/
+example :
+    prenoticeB ⟨2027, 1, 1⟩ ⟨2026, 2, 28⟩ ⟨2025, 12, 31⟩ = false := by decide
 
 /-- At the earliest a) date, the notice must be given on the decision date itself (example decision). -/
 theorem prenotice_a_at_decision :

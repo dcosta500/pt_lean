@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Civil.GeralObrigacoes
 
 /-!
@@ -80,6 +81,7 @@ None.
 namespace Law.Acts.Varios.P1968
 
 open Law
+open Law.Prazos (mesesAntes)
 open Law.Civil.GeralObrigacoes (addMonths addYears)
 
 /-! ## DLR 13/2021/M art. 13-A — coordenador dos serviços administrativos escolares -/
@@ -297,7 +299,14 @@ def canAppoint (p : GovPhase) : Bool := p == .inOffice
 /-- Source: DLR 6/2022/A [corpo] art. 7 n.º 4 (vigor 1900-01-01). Mandate of 3 years, renewable; n.º 8 renunciation with at least 3 months' notice. -/
 def mandateEnd (start : Date) : Date := addYears start 3
 
-def renunciationValid (notice cessation : Date) : Bool := decide (addMonths notice 3 ≤ cessation)
+/-- Source: DLR 6/2022/A [corpo] art. 7 n.º 8 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. Renunciation with at least three months' notice of the date of
+cessation. -/
+def renunciationValid (notice cessation : Date) : Bool :=
+  decide (notice ≤ mesesAntes cessation 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : renunciationValid ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 theorem art7_mandate_example : mandateEnd ⟨2024, 2, 29⟩ = ⟨2027, 2, 28⟩ := by decide
 

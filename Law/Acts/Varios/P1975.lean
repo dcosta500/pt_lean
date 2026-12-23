@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1975: fishing VMS exemption (Portaria 286-D/2014), FATCA reporting (Portaria 302-A/2016),
@@ -46,6 +47,8 @@ import Law.Common
 * Portaria 60/2021 art. 12 n.º 6: a motion passes when yes votes exceed half the members present; on a tie (yes =
   no) the president's vote decides. With abstentions a motion may have more yes than no and still fail
   (`abstention_blocks_plurality`).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -73,6 +76,7 @@ data-flow details (art. 2 n.º 4, 6, 7; art. 3 n.º 1 d)-n)); judgement-based ex
 namespace Law.Acts.Varios.P1975
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -354,9 +358,14 @@ def validityEnd (t : Terrain) (start : Date) (municipalityCease : Option Date) (
     | some c => if c < e then c else e
     | none => e
 
-/-- Source: Portaria 147/2018 [corpo] art. 7 n.º 2 (vigor 2018-12-12). Renewal outside hunting zones must be requested at least 2 months before the term. -/
+/-- Source: Portaria 147/2018 [corpo] art. 7 n.º 2 (vigor 2018-12-12); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Renewal outside hunting zones must be requested at least 2
+months before the term. -/
 def renewalTimely (request validityEnd : Date) : Bool :=
-  decide (addMonths request 2 ≤ validityEnd)
+  decide (request ≤ mesesAntes validityEnd 2)
+
+/-- Request of 31 December for a term on 28 February: the last day was 28 December. -/
+example : renewalTimely ⟨2025, 12, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Art. 4 n.º 3 and art. 7 n.º 4 give the same window exactly when the trial lasts at most 5 days. -/
 theorem trial_windows_agree (n : Nat) : trialAuthorisationDays n = n + 5 ↔ n ≤ 5 := by

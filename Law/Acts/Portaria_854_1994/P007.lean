@@ -30,9 +30,10 @@ Triaged: none (21 n.º 1–2, 23 n.º 1 and 24 n.º 1 are procedural paragraphs 
   interested; iii) (keeping ownership for non-agricultural use) is read together with art. 8, which binds a farmer who
   keeps ownership; transmission to the land reserve is open only inside a perimeter.
 * 3 n.º 3: "por ordem de preferência" is read as: b) only when a) is not achievable (`aViavel = false`).
-* 4 c) "três meses antes" is read as "at the latest three months before" (request + 3 months ≤ entitlement date);
-  21 n.º 3 likewise as application + 1 year ≤ date of reaching the normal retirement age. Months use
-  `Law.Prazos.addMonths` (CC 279 c) end-of-month rule).
+* 4 c) "três meses antes" is read as "at the latest three months before" the entitlement date;
+  21 n.º 3 likewise as at the latest one year before reaching the normal retirement age. Both are
+  counted back from that date (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or
+  the end of that month.
 * 7 f): i) the increase must be ≥ 15 % of the new holder's own farm area *or* of the transmitted farm (the text gives
   both bases with "ou"); ii) and iii) "em pelo menos 15%" are read against the transmitted farm. UDE in tenths.
 * 9: annual amount = base (2 656,5 or, art. 6, 4 347 ECU) + 289,8 ECU/ha irrigated/vineyard/orchard + 72,5 ECU/ha dry
@@ -74,6 +75,7 @@ Decision 85/377/EEC; the computation of the pensions deducted under 9 n.º 6–7
 namespace Law.Acts.Portaria_854_1994.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- One hectare in m². -/
 def ha : Nat := 10000
@@ -182,9 +184,14 @@ def cessacaoTempestiva (aprovacao cessacao : Date) : Bool :=
 /-- Source: Portaria 854/1994 [corpo] art. 4 b) (vigor 1900-01-01). The yearly parish declaration is sent in January. -/
 def declaracaoTempestiva (envio : Date) : Bool := envio.m == 1
 
-/-- Source: Portaria 854/1994 [corpo] art. 4 c) (vigor 1900-01-01). Old-age pension requested at the latest three months before entitlement. -/
+/-- Source: Portaria 854/1994 [corpo] art. 4 c) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Old-age pension requested at the latest three months before
+entitlement. -/
 def pedidoPensaoTempestivo (pedido condicoes : Date) : Bool :=
-  decide ((Law.Prazos.addMonths pedido 3).toDays ≤ condicoes.toDays)
+  decide (pedido.toDays ≤ (mesesAntes condicoes 3).toDays)
+
+/-- Request of 30 November for 28 February: the last day was 28 November. -/
+example : pedidoPensaoTempestivo ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## Art. 5 — self-consumption reserve -/
 
@@ -398,9 +405,11 @@ theorem art13_prestacao_max_exata : 5 * prestacaoAgencia 4347030 = 4347030 := by
 
 /-! ## Art. 21–24 — procedure -/
 
-/-- Source: Portaria 854/1994 [corpo] art. 21 n.º 3 (vigor 1900-01-01). Application at the latest one year before the normal retirement age. -/
+/-- Source: Portaria 854/1994 [corpo] art. 21 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Application at the latest one year before the normal
+retirement age. -/
 def candidaturaTempestiva (apresentacao dataIdadeReforma : Date) : Bool :=
-  decide ((Law.Prazos.addMonths apresentacao 12).toDays ≤ dataIdadeReforma.toDays)
+  decide (apresentacao.toDays ≤ (mesesAntes dataIdadeReforma 12).toDays)
 
 open Law.Prazos in
 /-- Source: Portaria 854/1994 [corpo] art. 22 n.º 2 (vigor 1998-07-22). Regional opinion within 60 working days of the application (day numbers). -/

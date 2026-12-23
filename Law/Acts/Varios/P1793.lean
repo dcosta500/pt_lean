@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1793: DL 107/2017 (cross-border account opening, ADR), DL 87-A/2025 (State real estate),
@@ -56,6 +57,8 @@ import Law.Common
 * Entry-into-force dates read from the DB in this session: DL 76/2024 art. 7 («no primeiro dia do mês seguinte ao
   da sua publicação», published 2024-10-23) and DLR 46/2008/A art. 37 («no dia seguinte ao da sua publicação»,
   published 2008-11-07).
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None.
@@ -83,6 +86,7 @@ Portaria 268/2025 amended texts without a decidable rule; DL 36/2014 art. 7 n.º
 namespace Law.Acts.Varios.P1793
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Add `k` calendar months, keeping the day number (clamped to the length of the target month). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -390,9 +394,14 @@ def excessAllowed (despachoAllows : Bool) (candidates places : Nat) (resourcesNo
 /-- Source: DL 36/2014 [corpo] art. 7 n.º 4 (vigor 2021-08-28). The limits despacho is issued by 1 October of the year before the academic year starting in `startYear`. -/
 def limitsDespachoInTime (startYear : Nat) (issued : Date) : Bool := decide (issued ≤ ⟨startYear - 1, 10, 1⟩)
 
-/-- Source: DL 36/2014 [corpo] art. 14 n.º 3 (vigor 2018-08-07). The regulation (and amendments) is published at least three months before applications open. -/
+/-- Source: DL 36/2014 [corpo] art. 14 n.º 3 (vigor 2018-08-07); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. The regulation (and amendments) is published at least three months
+before applications open. -/
 def regulationInTime (published applicationsOpen : Date) : Bool :=
-  decide (addMonths published 3 ≤ applicationsOpen)
+  decide (published ≤ mesesAntes applicationsOpen 3)
+
+/-- Published on 30 November for applications from 28 February: the last day was 28 November. -/
+example : regulationInTime ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## DLR 46/2008/A -/
 

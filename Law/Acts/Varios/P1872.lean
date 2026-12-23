@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1872: 2015 purse-seine temporary cessation (Portaria 260-A/2015), working-time records in road
@@ -45,7 +46,8 @@ import Law.Common
   derived from art. 3 alone (rate + reduction), not read from that Portaria.
 * DLR 28/2008/M art. 2 is modelled as a `forbidden` predicate on an operation; cases the article does not address
   are not forbidden by it. Art. 20 n.º 3 "no prazo de três meses antes do respectivo termo" has two readings: within
-  the three months preceding the term (`renewalWithin`) or at least three months before it (`renewalAtLeast`); they
+  the three months preceding the term (`renewalWithin`) or at least three months before it
+  (`renewalAtLeast`), counted back from the term (`Law.Prazos.mesesAntes`); they
   share only the day exactly three months before (`renewal_readings_meet_once`). Art. 7 n.º 3: the text says the
   indemnity "terá em conta" net assets and the 3-year average profit, not how to combine them; the two factors are
   computed, the amount is left as an input.
@@ -86,6 +88,7 @@ a consequence flag; art. 8/9/14/15 obligations it lists are Bool inputs.
 namespace Law.Acts.Varios.P1872
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -496,9 +499,13 @@ def titleReturnDue (term : Date) : Date := term.addDays 15
 def renewalWithin (term req : Date) (conditionsHold : Bool) : Bool :=
   conditionsHold && decide (term ≤ addMonths req 3) && decide (req ≤ term)
 
-/-- Reading B of art. 20 n.º 3: at least three months before the term. -/
+/-- Source: DLR 28/2008/M [corpo] art. 20 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+c) (vigor 1900-01-01), counted back. Reading B: at least three months before the term. -/
 def renewalAtLeast (term req : Date) (conditionsHold : Bool) : Bool :=
-  conditionsHold && decide (addMonths req 3 ≤ term)
+  conditionsHold && decide (req ≤ mesesAntes term 3)
+
+/-- Request of 30 November for a term on 28 February: the last day was 28 November. -/
+example : renewalAtLeast ⟨2026, 2, 28⟩ ⟨2025, 11, 30⟩ true = false := by decide
 
 /-- Source: DLR 28/2008/M [corpo] art. 20 n.º 4 (vigor 1900-01-01). Pebble-collection licence: renewal requested
     within the 15 days before the term (same two readings possible; reading A shown). -/

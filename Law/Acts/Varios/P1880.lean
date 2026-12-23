@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1880: DRR 21/1987/M anexo (Caniçal free zone licences), DRR 6/2011/A (Azores projects of regional
@@ -36,6 +37,8 @@ import Law.Common
   amount and the October payment as 14 times it ("correspondendo a 14 mensalidades").
 * Lei 67/2003 art. 7 n.º 1: "prorrogada por períodos de seis meses, até ao limite máximo de um ano" bounds the
   extensions (at most two), so the automatic maximum is 24 months.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * DRR 6/2011/A art. 2 n.º 1 a) requires an investment «superior a 5 000 000 de euros» and n.º 3
@@ -65,6 +68,7 @@ n.os 1, 2, 5 (competences); art. 7 n.º 3 attenuation is left to DL 433/82 (not 
 namespace Law.Acts.Varios.P1880
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-- Add `k` months to a date, keeping the day and clamping it to the end of the target month. -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -81,9 +85,14 @@ def lastDay (y m : Nat) : Date := ⟨y, m, Date.daysInMonth y m⟩
 /-- Source: DRR 21/1987/M [anexo] art. 8 n.º 1 (vigor 1900-01-01). The initial licence term is at least five years. -/
 def initialTermValid (years : Nat) : Bool := 5 ≤ years
 
-/-- Source: DRR 21/1987/M [anexo] art. 8 n.º 1 (vigor 1900-01-01). An extension is for at least two years and must be requested at least six months before the end of the current term. -/
+/-- Source: DRR 21/1987/M [anexo] art. 8 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. An extension is for at least two years and must be requested at
+least six months before the end of the current term. -/
 def extensionValid (years : Nat) (request termEnd : Date) : Bool :=
-  decide (2 ≤ years) && decide (addMonths request 6 ≤ termEnd)
+  decide (2 ≤ years) && decide (request ≤ mesesAntes termEnd 6)
+
+/-- Request of 31 August for a term on 28 February: the last day was 28 August. -/
+example : extensionValid 2 ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DRR 21/1987/M [anexo] art. 8 n.º 2 (vigor 1900-01-01). On total and definitive early stop, the concessionaire is owed the annual fees for the whole licensed term and for the extensions already granted. -/
 def feesOwedOnEarlyStop (annualFee : Cents) (licensedYears grantedExtensionYears : Nat) : Cents :=
