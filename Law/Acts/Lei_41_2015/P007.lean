@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 41/2015 (regime jurídico da atividade da construção), batch 007
@@ -33,9 +34,23 @@ Articles 7, 9, 10, 11, 12, 14, 15, 18, 25, 26, 28, 30, 33, 36, 37, 38, 44, 50, 5
 ## Modelling choices
 * Money in cents, rates in milli-percent (`Law.Common`). Class limits come from the portaria of art. 6 n.º 2 and are
   parameters (`lim1` = class-1 limit; `lim : Nat → Cents` for others).
-* Day periods are added to abstract day numbers (`Nat`); the statute does not fix the counting regime here
-  (CPA rules not read). Art. 55 is computed with `Date.addDays` on the publication date 2015-06-03 shown in the DB
-  header, under plain continuous counting.
+* Counting: art. 52, «Na contagem de todos os prazos fixados na presente lei aplicam-se as normas do
+  Código do Procedimento Administrativo» (DL 4/2015 [anexo] art. 87). Periods in days are counted on
+  day numbers (`Date.toDays`) with `Law.Prazos.cpaEnd`, for any calendar `C`: the day of the event
+  is left out, Saturdays, Sundays and holidays do not count, and an end on a day the service is
+  closed moves to the next working day. The dates of art. 30 n.º 2 for sending the lists move in the
+  same way.
+* Art. 9 n.º 5 b): replacing a representative is not an act before a service, so its 30 days are
+  counted in the same days but the end does not move.
+* Periods in months and years end on the corresponding date (`addMonths`). None of them is a
+  deadline for an act before a service (they are durations and time limits on the relevance of a
+  fact), so their end does not move. That the CPA, silent on this point, leaves the end to the rule
+  of art. 279 c) of the Código Civil is a reading; counting 365 days to the year is the alternative.
+  A fact of «há menos de» N years stops counting on the anniversary; a period that must have run
+  («decurso», «decorrido») is over on the day after it.
+* Art. 55: the 30 days before the entry into force are read as consecutive days from the publication
+  on 2015-06-03 (date in the DB header), because art. 52 is not yet in force while they run. The
+  alternative is to count them too by the CPA, since art. 52 speaks of «todos os prazos».
 * Judgment facts (irregularity "sanável", "fortes indícios", technical and financial means, owner's acceptance) are
   `Bool` inputs. Art. 9 n.ºs 3-6 are "podem": they yield a permission (`mayDeclareNotIdoneo`), not an outcome.
 * Art. 37 n.º 5 (tentativa "especialmente atenuada") refers to the general regime, not read: not computed.
@@ -68,7 +83,13 @@ art. 30 n.º 1 (communication duty without deadline), art. 36 n.º 4 and art. 53
 
 namespace Law.Acts.Lei_41_2015.P007
 
-open Law
+open Law Law.Prazos
+
+/-- Without tolerância de ponto, the end by the CPA is always a counted day and never moves. -/
+theorem cpaEnd_sem_tolerancia (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (t k : Nat) (hk : 0 < k) : cpaEnd C false t k = addC C.biz t k := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  exact cpa_transfer_idle C ht ha t j
 
 /-! ## Articles 7 and 25: certificates -/
 
@@ -104,19 +125,19 @@ theorem publicas_implies_particulares (i t s : Bool) :
 
 /-! ## Article 9: idoneidade comercial -/
 
-/-- Facts relevant to commercial good standing. Periods in days / years are counted by the caller. -/
+/-- Facts relevant to commercial good standing. -/
 structure IdoneidadeFacts where
   insolvent : Bool
   insolvencyPlan : Bool          -- plano de insolvência decretado judicialmente
   prohibitionInForce : Bool      -- proibição do exercício do comércio / da construção em vigor
   /-- number of definitive convictions for wilful very serious infractions of this law, aggregated per n.º 4 -/
   dolosoMuitoGraveCount : Nat
-  /-- days since full compliance with the last sanction (n.º 7) -/
-  daysSinceLastSanctionCompliance : Nat
+  /-- day of full compliance with the last sanction (n.º 7); `none` while there is none -/
+  lastSanctionCompliance : Option Date
   /-- effective prison for an n.º 6 crime, in the criminal record -/
   prisonForListedCrime : Bool
-  /-- days since the criminal conviction became final (n.º 8) -/
-  daysSinceCriminalFinal : Nat
+  /-- day on which the criminal conviction became final (n.º 8) -/
+  criminalFinal : Date
   rehabilitated : Bool           -- n.º 9
 
 /-- Source: Lei 41/2015 [decreto] art. 9 n.º 1 (vigor 1900-01-01). Mandatory lack of good standing: insolvency
@@ -124,30 +145,33 @@ without a court-approved plan, or (n.º 2) a prohibition still in force. -/
 def notIdoneoMandatory (f : IdoneidadeFacts) : Bool :=
   (f.insolvent && !f.insolvencyPlan) || f.prohibitionInForce
 
-/-- Source: Lei 41/2015 [decreto] art. 9 n.º 7 (vigor 1900-01-01). Two years (read as 730 days) after full compliance
-with the last sanction the n.º 3 convictions no longer count. -/
-def convictionsRelevant (f : IdoneidadeFacts) : Bool :=
-  decide (f.daysSinceLastSanctionCompliance < 730)
+/-- Source: Lei 41/2015 [decreto] art. 9 n.º 7 (vigor 1900-01-01). The n.º 3 convictions no longer
+count «após o decurso do prazo de dois anos» from full compliance with the last sanction. -/
+def convictionsRelevant (f : IdoneidadeFacts) (today : Date) : Bool :=
+  f.lastSanctionCompliance.all fun d => decide (today ≤ addMonths d 24)
 
-/-- Source: Lei 41/2015 [decreto] art. 9 n.º 8 (vigor 1900-01-01). Criminal convictions count only if final less than
-five years ago (read as 1826 days) and (n.º 9) the person was not rehabilitated. -/
-def criminalRelevant (f : IdoneidadeFacts) : Bool :=
-  f.prisonForListedCrime && decide (f.daysSinceCriminalFinal < 1826) && !f.rehabilitated
+/-- Source: Lei 41/2015 [decreto] art. 9 n.º 8 (vigor 1900-01-01). Criminal convictions count only
+if final «há menos de cinco anos» and (n.º 9) the person was not rehabilitated. -/
+def criminalRelevant (f : IdoneidadeFacts) (today : Date) : Bool :=
+  f.prisonForListedCrime && decide (today < addMonths f.criminalFinal 60) && !f.rehabilitated
 
 /-- Source: Lei 41/2015 [decreto] art. 9 n.º 3 (vigor 1900-01-01). The IMPIC may (n.ºs 3, 5, 6) declare lack of
 good standing: three wilful very serious convictions still relevant, or a relevant criminal conviction; it must
 then give reasons (n.º 10). -/
-def mayDeclareNotIdoneo (f : IdoneidadeFacts) : Bool :=
-  notIdoneoMandatory f || (decide (3 ≤ f.dolosoMuitoGraveCount) && convictionsRelevant f) || criminalRelevant f
+def mayDeclareNotIdoneo (f : IdoneidadeFacts) (today : Date) : Bool :=
+  notIdoneoMandatory f || (decide (3 ≤ f.dolosoMuitoGraveCount) && convictionsRelevant f today) ||
+    criminalRelevant f today
 
-/-- Source: Lei 41/2015 [decreto] art. 9 n.º 5 b) (vigor 1900-01-01). A legal person whose legal representative is
-not idóneo keeps good standing only if it replaces him within 30 days of knowing the fact. -/
-def legalPersonLosesStanding (repNotIdoneo replaced : Bool) (daysToReplace : Nat) : Bool :=
-  repNotIdoneo && !(replaced && decide (daysToReplace ≤ 30))
+/-- Source: Lei 41/2015 [decreto] art. 9 n.º 5 b), art. 52 (vigor 1900-01-01). A legal person whose
+legal representative is not idóneo keeps good standing only if it replaces that person within 30
+days, in the days of the CPA, of knowing the fact. -/
+def legalPersonLosesStanding (C : Cal) (repNotIdoneo : Bool) (known : Nat)
+    (replaced : Option Nat) : Bool :=
+  repNotIdoneo && !replaced.any fun d => decide (d ≤ addC C.biz known 30)
 
 /-- The discretionary power always covers the mandatory cases. -/
-theorem mandatory_within_power (f : IdoneidadeFacts) :
-    notIdoneoMandatory f = true → mayDeclareNotIdoneo f = true := by
+theorem mandatory_within_power (f : IdoneidadeFacts) (today : Date) :
+    notIdoneoMandatory f = true → mayDeclareNotIdoneo f today = true := by
   intro h; simp [mayDeclareNotIdoneo, h]
 
 /-- An insolvency with a court-approved plan does not by itself exclude good standing. -/
@@ -163,9 +187,10 @@ function, unless authorized. -/
 def technicianCounts (designatedCompany company : Nat) (incompatible authorized : Bool) : Bool :=
   decide (designatedCompany = company) && (!incompatible || authorized)
 
-/-- Source: Lei 41/2015 [decreto] art. 10 n.º 5 (vigor 1900-01-01). Last day to communicate cessation or
-incompatibility of a technician: 20 days after the fact (both company and technician). -/
-def technicianCommunicationDeadline (factDay : Nat) : Nat := factDay + 20
+/-- Source: Lei 41/2015 [decreto] art. 10 n.º 5, art. 52 (vigor 1900-01-01). Last day to communicate
+cessation or incompatibility of a technician: 20 days after the fact (both company and
+technician). -/
+def technicianCommunicationDeadline (C : Cal) (factDay : Nat) : Nat := cpaEnd C false factDay 20
 
 theorem technician_counts_once (d c₁ c₂ : Nat) (i a : Bool)
     (h₁ : technicianCounts d c₁ i a = true) (h₂ : technicianCounts d c₂ i a = true) : c₁ = c₂ := by
@@ -210,53 +235,64 @@ structure Pedido where
   correction : Option (Nat × Nat × Option Nat)
   decisionDay : Option Nat
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 2 (vigor 1900-01-01). The correction request is lawful when notified
-within 10 days of presentation and grants at least 15 days. -/
-def correctionLawful (p : Pedido) : Bool :=
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 2, art. 52 (vigor 1900-01-01). The correction request
+is lawful when notified within 10 days of presentation and grants at least 15 days. -/
+def correctionLawful (C : Cal) (p : Pedido) : Bool :=
   match p.correction with
   | none => true
-  | some (n, period, _) => decide (n ≤ p.presented + 10) && decide (15 ≤ period)
+  | some (n, period, _) => decide (n ≤ cpaEnd C false p.presented 10) && decide (15 ≤ period)
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 4 (vigor 1900-01-01). Start of the 20-day decision period: receipt of
-the request, receipt of the requested elements, or the end of the period granted if they were not delivered. -/
-def decisionStart (p : Pedido) : Nat :=
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 4, art. 52 (vigor 1900-01-01). Start of the 20-day
+decision period: receipt of the request, receipt of the requested elements, or the end of the period
+granted if they were not delivered. -/
+def decisionStart (C : Cal) (p : Pedido) : Nat :=
   match p.correction with
   | none => p.presented
   | some (_, _, some d) => d
-  | some (n, period, none) => n + period
+  | some (n, period, none) => cpaEnd C false n period
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 4 (vigor 1900-01-01). Last day for the final decision. -/
-def decisionDeadline (p : Pedido) : Nat := decisionStart p + 20
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 4, art. 52 (vigor 1900-01-01). Last day for the final
+decision. -/
+def decisionDeadline (C : Cal) (p : Pedido) : Nat := cpaEnd C false (decisionStart C p) 20
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 6 (vigor 1900-01-01). Tacit approval when no final decision has been
-taken within the n.º 4 period. -/
-def tacitlyApproved (p : Pedido) : Bool :=
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 6, art. 52 (vigor 1900-01-01). Tacit approval when no
+final decision has been taken within the n.º 4 period, once that period is over. -/
+def tacitlyApproved (C : Cal) (p : Pedido) : Bool :=
   match p.decisionDay with
   | none => true
-  | some d => decide (decisionDeadline p < d)
+  | some d => decide (decisionDeadline C p < d)
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 5 (vigor 1900-01-01). Last day to notify the final decision. -/
-def notificationDeadline (decision : Nat) : Nat := decision + 5
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 5, art. 52 (vigor 1900-01-01). Last day to notify the
+final decision. -/
+def notificationDeadline (C : Cal) (decision : Nat) : Nat := cpaEnd C false decision 5
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 7 (vigor 1900-01-01). Last day to issue the payment guia after the
-decision or the tacit approval. -/
-def guiaDeadline (decisionOrTacit : Nat) : Nat := decisionOrTacit + 10
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 7, art. 52 (vigor 1900-01-01). Last day to issue the
+payment guia after the decision or the tacit approval. -/
+def guiaDeadline (C : Cal) (decisionOrTacit : Nat) : Nat := cpaEnd C false decisionOrTacit 10
 
 /-- Source: Lei 41/2015 [decreto] art. 12 n.º 8 (vigor 1900-01-01). The approval takes effect only if the fee is paid
 within the period of the guia and any coimas due are paid. -/
 def approvalEffective (approved feePaidInTime coimasPaid : Bool) : Bool :=
   approved && feePaidInTime && coimasPaid
 
-/-- Source: Lei 41/2015 [decreto] art. 12 n.º 10 (vigor 1900-01-01). After extinction for non-payment, a new request
-within one year (read as 365 days) of the extinction carries an aggravated fee. -/
-def aggravatedFee (extinctionDay newRequestDay : Nat) : Bool :=
-  decide (newRequestDay < extinctionDay + 365)
+/-- Source: Lei 41/2015 [decreto] art. 12 n.º 10 (vigor 1900-01-01). After extinction for
+non-payment, a new request made «antes de decorrido um ano» from the extinction carries an
+aggravated fee. -/
+def aggravatedFee (extinction newRequest : Date) : Bool :=
+  decide (newRequest ≤ addMonths extinction 12)
 
-/-- If the IMPIC stays silent, the request is approved at the latest the day after
-`presented + 10 + period + 20`, where `period` is the correction period granted. -/
-theorem silent_worst_case (pr n period : Nat) (hn : n ≤ pr + 10) :
-    decisionDeadline ⟨pr, some (n, period, none), none⟩ ≤ pr + 10 + period + 20 := by
-  simp [decisionDeadline, decisionStart]; omega
+/-- If the IMPIC stays silent after a correction request notified in time, and nothing is delivered,
+the decision period ends at the latest `10 + period + 20` days of the CPA after the presentation,
+where `period` is the correction period granted (on a calendar without tolerância de ponto). -/
+theorem silent_worst_case (C : Cal) (ht : ∀ z, C.tol z = false) (ha : Adequate C.biz)
+    (pr n period : Nat) (hn : n ≤ cpaEnd C false pr 10) (hp : 0 < period) :
+    decisionDeadline C ⟨pr, some (n, period, none), none⟩ ≤
+      cpaEnd C false pr (10 + period + 20) := by
+  have e := cpaEnd_sem_tolerancia C ht ha
+  rw [e _ _ (by omega)] at hn
+  simp only [decisionDeadline, decisionStart]
+  rw [e _ _ (by omega), e _ _ hp, e _ _ (by omega), addC_add, addC_add]
+  exact addC_mono_s _ (addC_mono_s _ hn _) _
 
 /-! ## Article 14: alteração e cancelamento -/
 
@@ -282,9 +318,9 @@ financial means and the owner accepts. -/
 def provisionalTitle (c : CausaCancelamento) (worksInProgress means ownerAccepts : Bool) : Bool :=
   decide (c = .falecimentoInterdicao) && worksInProgress && means && ownerAccepts
 
-/-- Source: Lei 41/2015 [decreto] art. 14 n.º 8 (vigor 1900-01-01). Last day of the prior hearing of the holder:
-15 days after notification of the intended change or cancellation. -/
-def contraditorioDeadline (notified : Nat) : Nat := notified + 15
+/-- Source: Lei 41/2015 [decreto] art. 14 n.º 8, art. 52 (vigor 1900-01-01). Last day of the prior
+hearing of the holder: 15 days after notification of the intended change or cancellation. -/
+def contraditorioDeadline (C : Cal) (notified : Nat) : Nat := cpaEnd C false notified 15
 
 /-! ## Article 15: controlo oficioso -/
 
@@ -300,10 +336,11 @@ theorem insolvency_carveout_ends (m : Nat) (h : 9 ≤ m) :
 
 /-! ## Article 18: duties towards the IMPIC -/
 
-/-- Source: Lei 41/2015 [decreto] art. 18 n.º 1 (vigor 1900-01-01). Last day to communicate an occurrence: 15 days
-after it; the duty is dispensed (n.º 4) once the company knows of a protocol covering it (`none`). -/
-def art18Deadline (occurrence : Nat) (protocolKnown : Bool) : Option Nat :=
-  if protocolKnown then none else some (occurrence + 15)
+/-- Source: Lei 41/2015 [decreto] art. 18 n.º 1, art. 52 (vigor 1900-01-01). Last day to communicate
+an occurrence: 15 days after it is verified; the duty is dispensed (n.º 4) once the company knows of
+a protocol covering it (`none`). -/
+def art18Deadline (C : Cal) (occurrence : Nat) (protocolKnown : Bool) : Option Nat :=
+  if protocolKnown then none else some (cpaEnd C false occurrence 15)
 
 /-- Paragraphs / alíneas of art. 18 that state duties. -/
 inductive Art18 | n1a | n1b | n1c | n1d | n1e | n1f | n1g | n2 | n5
@@ -350,9 +387,9 @@ anyone except the company hired by the owner. -/
 def mayInvokeNullity (lim1 value : Cents) (written isContractor : Bool) : Bool :=
   writtenFormRequired lim1 value && !written && !isContractor
 
-/-- Source: Lei 41/2015 [decreto] art. 26 n.º 4 (vigor 1900-01-01). Contracts are archived for 10 years (read as
-10 × 365 days, calendar effect not modelled) from acceptance of the works. -/
-def archiveUntil (acceptance : Nat) : Nat := acceptance + 3650
+/-- Source: Lei 41/2015 [decreto] art. 26 n.º 4 (vigor 1900-01-01). Contracts are archived for 10
+years from acceptance of the works. -/
+def archiveUntil (acceptance : Date) : Date := addMonths acceptance 120
 
 /-- Private-works certificate holders work in the band (10 %, 20 %] of class 1 only under written contracts. -/
 theorem written_band (lim1 v : Cents) (h1 : lim1 * 10 < v * 100) (h2 : certParticularesCovers lim1 v = true) :
@@ -376,13 +413,13 @@ or the form of n.º 3 is submitted, even before registration. -/
 def mayStartNow (meetsN1 priorControl declared : Bool) : Bool :=
   meetsN1 && (!priorControl || declared)
 
-/-- Source: Lei 41/2015 [decreto] art. 28 n.º 4 a) (vigor 1900-01-01). Period for the provider to present the
-missing declaration: 10 days from the authority's notice. -/
-def declarationDeadline (notice : Nat) : Nat := notice + 10
+/-- Source: Lei 41/2015 [decreto] art. 28 n.º 4 a), art. 52 (vigor 1900-01-01). Last day for the
+provider to present the missing declaration: 10 days from the authority's notice. -/
+def declarationDeadline (C : Cal) (notice : Nat) : Nat := cpaEnd C false notice 10
 
-/-- Source: Lei 41/2015 [decreto] art. 28 n.º 4 b) (vigor 1900-01-01). Period for the authority to send the IMPIC the
-information on an unregistered provider: five days. -/
-def authorityReportDeadline (check : Nat) : Nat := check + 5
+/-- Source: Lei 41/2015 [decreto] art. 28 n.º 4 b), art. 52 (vigor 1900-01-01). Last day for the
+authority to send the IMPIC the information on an unregistered provider: five days. -/
+def authorityReportDeadline (C : Cal) (check : Nat) : Nat := cpaEnd C false check 5
 
 /-! ## Article 30: statistics -/
 
@@ -390,13 +427,20 @@ def authorityReportDeadline (check : Nat) : Nat := check + 5
 of the class-1 limit. -/
 def statisticsReportable (lim1 value : Cents) : Bool := decide (lim1 * 20 < value * 100)
 
-/-- Source: Lei 41/2015 [decreto] art. 30 n.º 2 a) (vigor 1900-01-01). Monthly list of works of month `m` of year
-`y` due by day 15 of the following month. -/
-def monthlyDue (y m : Nat) : Date := if m = 12 then ⟨y + 1, 1, 15⟩ else ⟨y, m + 1, 15⟩
+/-- Source: Lei 41/2015 [decreto] art. 30 n.º 2 a), art. 52 (vigor 1900-01-01). Last day to send the
+list of works of month `m` of year `y`: day 15 of the following month, or the next working day. -/
+def monthlyDue (C : Cal) (y m : Nat) : Nat :=
+  roll C.opn (if m = 12 then ⟨y + 1, 1, 15⟩ else ⟨y, m + 1, 15⟩ : Date).toDays
 
-/-- Source: Lei 41/2015 [decreto] art. 30 n.º 2 b) (vigor 1900-01-01). Half-yearly list due 31 July (first half of
-`y`) or 31 January of `y+1` (second half). -/
-def semesterDue (y : Nat) (firstHalf : Bool) : Date := if firstHalf then ⟨y, 7, 31⟩ else ⟨y + 1, 1, 31⟩
+/-- Source: Lei 41/2015 [decreto] art. 30 n.º 2 b), art. 52 (vigor 1900-01-01). Last day to send the
+half-yearly list: 31 July (first half of `y`) or 31 January of `y + 1` (second half), or the next
+working day. -/
+def semesterDue (C : Cal) (y : Nat) (firstHalf : Bool) : Nat :=
+  roll C.opn (if firstHalf then ⟨y, 7, 31⟩ else ⟨y + 1, 1, 31⟩ : Date).toDays
+
+/-- 31 January 2027 is a Sunday: the list of the second half of 2026 may be sent on Monday. -/
+theorem semestre_2026_ate_1_fevereiro : semesterDue pt 2026 false = D 2027 2 1 := by
+  decide +kernel
 
 /-- Works within a certificate's scope are never in the statistical list (art. 25 n.º 2 vs art. 30 n.º 2). -/
 theorem certificate_works_not_reported (lim1 v : Cents) :
@@ -456,11 +500,11 @@ theorem advertencia_muito_grave_singular (n : Bool) :
 
 /-! ## Articles 36 and 38: interim measures and accessory sanctions -/
 
-/-- Source: Lei 41/2015 [decreto] art. 36 n.º 3 (vigor 1900-01-01). An interim suspension is in force until lifted
-(by the IMPIC president or a court), replaced by an interdiction sanction, or one year (read as 365 days) from the
-decision imposing it. -/
-def interimInForce (imposed today : Nat) (lifted interdictionApplied : Bool) : Bool :=
-  !lifted && !interdictionApplied && decide (today < imposed + 365)
+/-- Source: Lei 41/2015 [decreto] art. 36 n.º 3 (vigor 1900-01-01). An interim suspension is in
+force until lifted (by the IMPIC president or a court), replaced by an interdiction sanction, or
+«pelo decurso do prazo de um ano» from the decision imposing it. -/
+def interimInForce (imposed today : Date) (lifted interdictionApplied : Bool) : Bool :=
+  !lifted && !interdictionApplied && decide (today ≤ addMonths imposed 12)
 
 /-- Source: Lei 41/2015 [decreto] art. 38 n.º 1 (vigor 1900-01-01). Accessory sanctions are possible only with a coima
 for a very serious or serious infraction. -/
@@ -468,13 +512,15 @@ def accessoryAllowed : Gravidade → Bool
   | .muitoGrave | .grave => true
   | .leve => false
 
-/-- Source: Lei 41/2015 [decreto] art. 38 n.º 3 (vigor 1900-01-01). Maximum duration of an accessory sanction: two
-years (730 days) from the definitive decision; a requested duration is capped. -/
-def accessoryEnd (definitive requested : Nat) : Nat := definitive + min requested 730
+/-- Source: Lei 41/2015 [decreto] art. 38 n.º 3 (vigor 1900-01-01). Last day of an accessory
+sanction: the end fixed in it, at most two years from the definitive decision. -/
+def accessoryEnd (definitive fixedEnd : Date) : Date :=
+  if fixedEnd ≤ addMonths definitive 24 then fixedEnd else addMonths definitive 24
 
-/-- Source: Lei 41/2015 [decreto] art. 38 n.º 2 (vigor 1900-01-01). After interdiction or suspension the company lists
-its works in progress within 10 days of the decision becoming definitive. -/
-def worksListDeadline (definitive : Nat) : Nat := definitive + 10
+/-- Source: Lei 41/2015 [decreto] art. 38 n.º 2, art. 52 (vigor 1900-01-01). After interdiction or
+suspension the company tells the IMPIC its works in progress within 10 days of the decision becoming
+definitive. -/
+def worksListDeadline (C : Cal) (definitive : Nat) : Nat := cpaEnd C false definitive 10
 
 /-! ## Article 44: proceeds -/
 
@@ -488,25 +534,26 @@ theorem art44_shares_total (b : Bool) : (art44Shares b).foldl (· + ·) 0 = 1000
 
 /-! ## Article 50: publication -/
 
-/-- Source: Lei 41/2015 [decreto] art. 50 n.º 1 g) (vigor 1900-01-01). Cancelled titles stay listed for less than one
-year (read as 365 days) after cancellation. -/
-def cancelledListed (cancelled today : Nat) : Bool := decide (today < cancelled + 365)
+/-- Source: Lei 41/2015 [decreto] art. 50 n.º 1 g) (vigor 1900-01-01). The list has the titles
+cancelled «há menos de um ano». -/
+def cancelledListed (cancelled today : Date) : Bool := decide (today < addMonths cancelled 12)
 
-/-- Source: Lei 41/2015 [decreto] art. 50 n.º 2 (vigor 1900-01-01). End of publication of a sanction: main sanctions
-two years (730 days) from definitiveness (a); accessory sanctions and interim measures for their duration or until
-lifted (b, c). -/
-def publicationEnd (mainSanction : Bool) (definitive measureEnd : Nat) : Nat :=
-  if mainSanction then definitive + 730 else measureEnd
+/-- Source: Lei 41/2015 [decreto] art. 50 n.º 2 (vigor 1900-01-01). End of publication of a
+sanction: main sanctions two years from definitiveness (a); accessory sanctions and interim measures
+for their duration or until lifted or revoked (b, c). -/
+def publicationEnd (mainSanction : Bool) (definitive measureEnd : Date) : Date :=
+  if mainSanction then addMonths definitive 24 else measureEnd
 
 /-! ## Articles 53 and 55: transitional and entry into force -/
 
-/-- Source: Lei 41/2015 [decreto] art. 55 (vigor 1900-01-01). Entry into force: 30 days after publication
-(DR 2015-06-03), continuous counting. -/
+/-- Source: Lei 41/2015 [decreto] art. 55 (vigor 1900-01-01). Entry into force: 30 days after
+publication (DR 2015-06-03), read as consecutive days (see the header). -/
 def entryIntoForce : Date := Date.addDays ⟨2015, 6, 3⟩ 30
 
-/-- Source: Lei 41/2015 [decreto] art. 53 n.º 3 (vigor 1900-01-01). Last day to request the raising of the
-subcategory classes to the empreiteiro-geral class: 120 days after entry into force. -/
-def art53RequestDeadline : Date := Date.addDays entryIntoForce 120
+/-- Source: Lei 41/2015 [decreto] art. 53 n.º 3, art. 52 (vigor 1900-01-01). Last day to request the
+raising of the subcategory classes to the empreiteiro-geral class: 120 days after entry into
+force. -/
+def art53RequestDeadline (C : Cal) : Nat := cpaEnd C false entryIntoForce.toDays 120
 
 /-- Source: Lei 41/2015 [decreto] art. 53 n.º 2 (vigor 1900-01-01). Old alvarás valid on entry into force become
 alvarás de obras públicas of indefinite validity; old registration titles become public-works certificates (n.º 4). -/
@@ -518,7 +565,16 @@ into force). `true` = alvará de empreiteiro de obras públicas, `false` = certi
 def convert (t : OldTitle) (validOnEntry : Bool) : Option Bool :=
   if validOnEntry then some (t = .alvara) else none
 
-theorem entry_dates : entryIntoForce = ⟨2015, 7, 3⟩ ∧ art53RequestDeadline = ⟨2015, 10, 31⟩ := by
-  constructor <;> decide +kernel
+theorem entry_date : entryIntoForce = ⟨2015, 7, 3⟩ := by
+  decide +kernel
+
+/-- The request of art. 53 n.º 3 could be made at least until 18 December 2015: 120 weekdays after
+the entry into force. Every holiday on a weekday moves the end further, whatever the calendar. -/
+theorem art53_deadline_ge (C : Cal) : D 2015 12 18 ≤ art53RequestDeadline C := by
+  have h : D 2015 12 18 = addC bizW entryIntoForce.toDays 120 := by
+    decide +kernel
+  have h1 := addC_sub C.biz bizW (biz_sub_bizW C) entryIntoForce.toDays 120
+  simp only [art53RequestDeadline, cpaEnd, Bool.false_eq_true, ↓reduceIte]
+  exact Nat.le_trans (Nat.le_trans (Nat.le_of_eq h) h1) (roll_ge _ _)
 
 end Law.Acts.Lei_41_2015.P007

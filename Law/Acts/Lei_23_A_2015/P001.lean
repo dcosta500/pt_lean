@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 23-A/2015: transitional provisions (art. 14) and the Fundo de Garantia do Crédito Agrícola Mútuo (Anexo II, arts. 3 to 21)
@@ -17,10 +18,21 @@ committee), 7 (financial resources, minimum level), 8 (initial contributions), 9
 * Money is in cents (`Cents`), percentages in milli-percent (`Rate`): 0,8 % is 800, 0,5 % is 500, 30 % is 30000. A
   comparison "x is at most r % of b" is `x * 100000 <= b * r`, exact, with no rounding. Where a statute amount must be
   produced (contributions, shares) integer division rounds down; the statute is silent on rounding.
-* "Dias úteis" depend on a calendar the statute does not give, so every function with working days takes
-  `util : Date → Bool` as a parameter. A period "a contar de" a date starts the day after: the day of the event is not
-  counted (`diasUteisEntre`). "Dias" are calendar days (`noPrazoDias`). A period in years ends on the same day and month
-  of a later year, compared through `Date.key` (a 29 February start is harmless for a comparison).
+* Counting: neither art. 14 of the decreto nor annex II has a rule. The art. 12-A of the [anexo],
+  «Salvo norma especial em contrário, os prazos estabelecidos no presente diploma são contínuos», is
+  of the Regime Geral (DL 298/92), which that annex republishes, and does not reach DL 345/98 (annex
+  II). The periods are read by the Código Civil, art. 279, which art. 296 extends to the periods
+  fixed by law: the day of the event is left out, all days count, and an end on a Sunday or holiday
+  moves to the next working day (`ccEnd`). In its favour, annex II says «dias úteis» where it wants
+  them (14 n.ºs 1, 7 a) and 10). The alternative is the CPA (DL 4/2015 [anexo] art. 87) for acts
+  before the Fundo or the Banco de Portugal: working days in 8 n.ºs 1 and 3 and 14 n.º 2, and an end
+  that also moves from a Saturday.
+* `C` is any calendar. A period in "dias úteis" ends on its last working day (`addC`). The yearly
+  date of 31 March (7 n.º 4, 21) and the five years of a loan (10 n.º 12) move by the same rule. The
+  30 days of 5 n.º 12 are counted back from the operation and do not move. The limits of a state or
+  a right (the year of 12 n.º 2, the two years of 13 n.º 1 d), the three years between tests of 14
+  n.º 14) do not move either; they are compared through `Date.key` (a 29 February start is
+  harmless).
 * Facts of judgment ("fundadas dúvidas", "baixo risco", "estabilidade do sistema financeiro", "pró-cíclicas") are `Bool`
   inputs.
 * Art. 14 decreto n.ºs 3, 8, 15: "antes da data" is read as strictly before the base date; "redução ... superior a
@@ -78,6 +90,7 @@ the Regime Geral and of DL 345/98 to which the decreto points (145.º-U, 153.º-
 namespace Law.Acts.Lei_23_A_2015.P001
 
 open Law (Cents Rate Date)
+open Law.Prazos (Cal addC ccEnd ccOpen roll addMonths pt)
 
 /-! ## Helpers (not tied to an article) -/
 
@@ -96,8 +109,13 @@ def geP (x base : Cents) (r : Rate) : Bool := decide (x * 100000 ≥ base * r)
 /-- `x` is more than `r` milli-percent of `base`. -/
 def gtP (x base : Cents) (r : Rate) : Bool := decide (x * 100000 > base * r)
 
-/-- `fim` is within `n` calendar days counted from `inicio` (the day of `inicio` is day 0). -/
-def noPrazoDias (inicio : Date) (n : Nat) (fim : Date) : Bool := decide (fim.toDays ≤ inicio.toDays + n)
+/-- `fim` is within `n` days counted from `inicio` by the Código Civil, art. 279 b) and e). -/
+def noPrazoDias (C : Cal) (inicio : Date) (n : Nat) (fim : Date) : Bool :=
+  decide (fim.toDays ≤ ccEnd C inicio.toDays n)
+
+/-- `fim` is not after `limite` or, if it is a Sunday or holiday, the next working day. -/
+def ateData (C : Cal) (limite fim : Date) : Bool :=
+  decide (fim.toDays ≤ roll (ccOpen C) limite.toDays)
 
 /-- The same day and month, `n` years later (compared through `Date.key`; may be an invalid date on 29 February). -/
 def maisAnos (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
@@ -105,21 +123,14 @@ def maisAnos (t : Date) (n : Nat) : Date := ⟨t.y + n, t.m, t.d⟩
 /-- The same day and month, `n` years earlier. -/
 def menosAnos (t : Date) (n : Nat) : Date := ⟨t.y - n, t.m, t.d⟩
 
-/-- Number of working days in the interval (`inicio`, `fim`]: the day of `inicio` is not counted. -/
-def diasUteisEntre (util : Date → Bool) (inicio fim : Date) : Nat :=
-  ((List.range (fim.toDays - inicio.toDays)).filter
-    (fun i => util (Date.ofDays (inicio.toDays + 1 + i)))).length
-
-/-- `fim` is within `n` working days counted from `inicio`. -/
-def noPrazoDiasUteis (util : Date → Bool) (inicio : Date) (n : Nat) (fim : Date) : Bool :=
-  decide (diasUteisEntre util inicio fim ≤ n)
+/-- `fim` is not after the `n`-th working day counted from `inicio`. -/
+def noPrazoDiasUteis (C : Cal) (inicio : Date) (n : Nat) (fim : Date) : Bool :=
+  decide (fim.toDays ≤ addC C.biz inicio.toDays n)
 
 /-- Last working day of month `mes` of year `ano`, if any. -/
-def ultimoDiaUtilDoMes (util : Date → Bool) (ano mes : Nat) : Option Date :=
-  ((List.range (Date.daysInMonth ano mes)).reverse.map (fun i => (⟨ano, mes, i + 1⟩ : Date))).find? util
-
-/-- Monday to Friday, no holidays: only for examples. -/
-def segASex (t : Date) : Bool := decide (t.weekday < 5)
+def ultimoDiaUtilDoMes (C : Cal) (ano mes : Nat) : Option Date :=
+  ((List.range (Date.daysInMonth ano mes)).reverse.map
+    (fun i => (⟨ano, mes, i + 1⟩ : Date))).find? fun t => C.biz t.toDays
 
 /-- The Fundo that a provision speaks of. -/
 inductive Fundo | resolucao | garantiaDepositos | creditoAgricolaMutuo
@@ -184,10 +195,10 @@ def contribuicaoAdicionalAdmitida (apoioAMedidaDeResolucao : Bool) (dataMedida :
 /-- Source: Lei 23-A/2015 [decreto] art. 14 n.º 5 (vigor 2015-10-04). The additional contributions do not count towards the minimum level of art. 153.º-F n.º 2. -/
 def contaParaNivelMinimo (contribuicaoAdicional : Bool) : Bool := !contribuicaoAdicional
 
-/-- Source: Lei 23-A/2015 [decreto] art. 14 n.º 6 (vigor 2015-10-04). The additional periodic contributions are delivered by the last working day of April (`ano` is the year of the
-delivery). -/
-def entregaAdicionalNoPrazo (util : Date → Bool) (ano : Nat) (entrega : Date) : Bool :=
-  match ultimoDiaUtilDoMes util ano 4 with
+/-- Source: Lei 23-A/2015 [decreto] art. 14 n.º 6 (vigor 2015-10-04). The additional periodic
+contributions are delivered by the last working day of April (`ano` is the year of the delivery). -/
+def entregaAdicionalNoPrazo (C : Cal) (ano : Nat) (entrega : Date) : Bool :=
+  match ultimoDiaUtilDoMes C ano 4 with
   | some u => decide (entrega ≤ u)
   | none => false
 
@@ -252,8 +263,11 @@ def participaObrigatoriamente : Instituicao → Bool
   | .caixaAssociadaDaCentral => true
   | .outra => false
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 3 n.º 2 (vigor 1900-01-01). An institution that ceases to participate informs its depositors within 30 days from the cessation. -/
-def informouCessacaoNoPrazo (cessacao informacao : Date) : Bool := noPrazoDias cessacao 30 informacao
+/-- Source: Lei 23-A/2015 [anexo2] art. 3 n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+(vigor 1900-01-01). An institution that ceases to participate informs its depositors within 30 days
+from the cessation. -/
+def informouCessacaoNoPrazo (C : Cal) (cessacao informacao : Date) : Bool :=
+  noPrazoDias C cessacao 30 informacao
 
 /-! ## Anexo II, art. 4: concept of deposit -/
 
@@ -302,8 +316,11 @@ def publicidadeAdmissivel (soReferenciaFactual aludeACoberturaIlimitada : Bool) 
 def notificacaoFusaoNoPrazo (notificacao efeitos : Date) (bdpAutorizouPrazoMaisCurto : Bool) : Bool :=
   bdpAutorizouPrazoMaisCurto || decide (notificacao.toDays + 30 ≤ efeitos.toDays)
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 5 n.º 13 (vigor 1900-01-01). Depositors have 90 days from the notification to withdraw or transfer, without penalty, the guaranteed amount that the operation makes exceed the limit of art. 12 n.º 1. -/
-def resgateSemPenalizacaoAdmitido (notificacao hoje : Date) : Bool := noPrazoDias notificacao 90 hoje
+/-- Source: Lei 23-A/2015 [anexo2] art. 5 n.º 13 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+(vigor 1900-01-01). Depositors have 90 days from the notification to withdraw or transfer, without
+penalty, the guaranteed amount that the operation makes exceed the limit of art. 12 n.º 1. -/
+def resgateSemPenalizacaoAdmitido (C : Cal) (notificacao hoje : Date) : Bool :=
+  noPrazoDias C notificacao 90 hoje
 
 /-- How the information may be given. -/
 inductive Canal | papel | eletronico
@@ -364,25 +381,33 @@ def bdpDeveFixarContribuicoes (nivelJaAtingido : Bool) (recursos depositosGarant
 /-- Source: Lei 23-A/2015 [anexo2] art. 7 n.º 3 (vigor 1900-01-01). The period, in years, for restoring the minimum level. -/
 def prazoRestabelecimentoAnos : Nat := 6
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 7 n.º 4 (vigor 1900-01-01). By 31 March each year the Banco de Portugal informs the EBA of the covered deposits and of the resources at 31 December of the previous year. -/
-def informouABENoPrazo (ano : Nat) (data : Date) : Bool := decide (data ≤ dt ano 3 31)
+/-- Source: Lei 23-A/2015 [anexo2] art. 7 n.º 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+(vigor 1900-01-01). By 31 March each year the Banco de Portugal informs the EBA of the covered
+deposits and of the resources at 31 December of the previous year. -/
+def informouABENoPrazo (C : Cal) (ano : Nat) (data : Date) : Bool := ateData C (dt ano 3 31) data
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 7 n.º 4 (vigor 1900-01-01). The reference date of the amounts reported to the EBA in year `ano`: 31 December of the previous year. -/
 def dataReferenciaABE (ano : Nat) : Date := dt (ano - 1) 12 31
 
 /-! ## Anexo II, art. 8: initial contributions -/
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 1 (vigor 1900-01-01). The initial contributions are delivered within 60 days from the entry into force of the diploma. -/
-def contribuicaoInicialNoPrazo (entradaEmVigor entrega : Date) : Bool := noPrazoDias entradaEmVigor 60 entrega
+/-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+(vigor 1900-01-01). The initial contributions are delivered within 60 days from the entry into force
+of the diploma. -/
+def contribuicaoInicialNoPrazo (C : Cal) (entradaEmVigor entrega : Date) : Bool :=
+  noPrazoDias C entradaEmVigor 60 entrega
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 2 (vigor 1900-01-01). The contribution the Banco de Portugal decides to make may not exceed the difference between what the participating institutions have contributed and what the Banco
 has contributed. -/
 def contribuicaoBdPAdmissivel (nova contribuicoesInstituicoes contribuicoesBdPAnteriores : Cents) : Bool :=
   decide (nova ≤ contribuicoesInstituicoes - contribuicoesBdPAnteriores)
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 3 (vigor 1900-01-01). A new participant delivers an initial contribution, in the amount set by the Banco de Portugal, within 30 days from the registration of the start of activity. -/
-def contribuicaoInicialNovaInstituicaoNoPrazo (registoInicioAtividade entrega : Date) : Bool :=
-  noPrazoDias registoInicioAtividade 30 entrega
+/-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+(vigor 1900-01-01). A new participant delivers an initial contribution, in the amount set by the
+Banco de Portugal, within 30 days from the registration of the start of activity. -/
+def contribuicaoInicialNovaInstituicaoNoPrazo (C : Cal)
+    (registoInicioAtividade entrega : Date) : Bool :=
+  noPrazoDias C registoInicioAtividade 30 entrega
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 8 n.º 4 (vigor 1900-01-01). Institutions resulting from mergers or demergers between participants, and transition institutions, are exempt from the initial contribution. -/
 def dispensadaContribuicaoInicial (resultaDeFusaoOuCisaoEntreParticipantes eInstituicaoDeTransicao : Bool) : Bool :=
@@ -464,8 +489,10 @@ def emprestimoAdmissivel (c : CondicoesEmprestimo) (depositosGarantidos : Cents)
 /-- Source: Lei 23-A/2015 [anexo2] art. 10 n.º 11 (vigor 1900-01-01). A loan under n.º 8 or n.º 10 bears at least the rate of the ECB's marginal lending facility during the term. -/
 def taxaJuroAdmissivel (taxa taxaBCE : Rate) : Bool := decide (taxa ≥ taxaBCE)
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 10 n.º 12 (vigor 1900-01-01). The loans of n.ºs 8 and 10 are repaid within five years (the date compared is the fifth anniversary of the loan). -/
-def reembolsoEmprestimoNoPrazo (inicio reembolso : Date) : Bool := decide (reembolso ≤ maisAnos inicio 5)
+/-- Source: Lei 23-A/2015 [anexo2] art. 10 n.º 12 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
+(vigor 1900-01-01). The loans of n.ºs 8 and 10 are repaid within five years of the loan. -/
+def reembolsoEmprestimoNoPrazo (C : Cal) (inicio reembolso : Date) : Bool :=
+  ateData C (addMonths inicio 60) reembolso
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 10 n.º 12 (vigor 1900-01-01). Interest on those loans falls due only at the repayment date. -/
 def jurosVencemSe (hoje dataReembolso : Date) : Bool := decide (dataReembolso ≤ hoje)
@@ -623,14 +650,15 @@ def reembolsoRevertido (jaReembolsado decisaoJudicialNegaODireito : Bool) : Bool
 
 /-! ## Anexo II, art. 14: reimbursement -/
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 14 n.ºs 1, 2, 3 (vigor 1900-01-01). Reimbursement within seven working days from the unavailability (without any request), or 90 days in the cases of art. 12 n.º 4 e) and f);
-the deadline may be deferred if the Banco de Portugal agrees to the Fundo's request on one of the grounds of n.º 3 (which fixes
-no length of deferral, so a deferred reimbursement is on time). -/
-def reembolsoEmTempo (util : Date → Bool) (casoDe90Dias : Bool) (indisponibilidade reembolso : Date)
+/-- Source: Lei 23-A/2015 [anexo2] art. 14 n.ºs 1, 2, 3 (vigor 1900-01-01); DL 47344/1966 [anexo]
+art. 279 (vigor 1900-01-01). Reimbursement within seven working days from the unavailability, or 90
+days in the cases of art. 12 n.º 4 e) and f). The Banco de Portugal may agree to defer the deadline
+on a ground of n.º 3, which fixes no length, so a deferred one is on time. -/
+def reembolsoEmTempo (C : Cal) (casoDe90Dias : Bool) (indisponibilidade reembolso : Date)
     (diferimentoAutorizado : Bool) : Bool :=
   diferimentoAutorizado ||
-    (if casoDe90Dias then noPrazoDias indisponibilidade 90 reembolso
-     else noPrazoDiasUteis util indisponibilidade 7 reembolso)
+    (if casoDe90Dias then noPrazoDias C indisponibilidade 90 reembolso
+     else noPrazoDiasUteis C indisponibilidade 7 reembolso)
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 3 (vigor 1900-01-01). The grounds on which the Fundo may ask the Banco de Portugal to defer the deadline of n.º 1: a) uncertainty of the right; b) a judicial or administrative offence
 proceeding; c) restrictive measures; d) no operations in the last two years; e) deposits of art. 12 n.º 2; f) amount paid by the host-country scheme. -/
@@ -647,10 +675,10 @@ def naoReembolsavelPorCusto (semOperacoes2Anos : Bool) (montante custosAdministr
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.ºs 7, 8 (vigor 1900-01-01). Alínea a): unavailability exists when the system cannot reimburse for financial reasons and the Banco de Portugal verifies, within five working days of
 knowing (public information on the cessation of payments is knowledge), that it cannot and does not expect to. Returns the date of the verification
 if the conditions hold. -/
-def verificacaoAlineaA (util : Date → Bool) (semPossibilidadeDeReembolsar : Bool) (conhecimento verificacao : Date) :
-    Option Date :=
+def verificacaoAlineaA (C : Cal) (semPossibilidadeDeReembolsar : Bool)
+    (conhecimento verificacao : Date) : Option Date :=
   if semPossibilidadeDeReembolsar && decide (conhecimento ≤ verificacao) &&
-      noPrazoDiasUteis util conhecimento 5 verificacao then some verificacao else none
+      noPrazoDiasUteis C conhecimento 5 verificacao then some verificacao else none
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 7 (vigor 1900-01-01). The date of unavailability: the verification of alínea a) or, if earlier, the public decision to revoke the institution's authorisation (alínea b). -/
 def dataIndisponibilidade (a b : Option Date) : Option Date :=
@@ -661,7 +689,8 @@ def dataIndisponibilidade (a b : Option Date) : Option Date :=
   | none, none => none
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 10 (vigor 1900-01-01). The institutions give the Fundo the list of depositors' credits within two working days of the request. -/
-def relacaoEntregueEmTempo (util : Date → Bool) (pedido entrega : Date) : Bool := noPrazoDiasUteis util pedido 2 entrega
+def relacaoEntregueEmTempo (C : Cal) (pedido entrega : Date) : Bool :=
+  noPrazoDiasUteis C pedido 2 entrega
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 14 (vigor 1900-01-01). The Fundo does stress tests at least every three years: the last one must be at most three years before `hoje`. -/
 def testeEsforcoEmDia (ultimo hoje : Date) : Bool := decide (hoje ≤ maisAnos ultimo 3)
@@ -752,10 +781,13 @@ def semCreditoSobreOFundo (transferido : Cents) : Bool := decide (transferido �
 
 /-! ## Anexo II, art. 21: annual report -/
 
-/-- Source: Lei 23-A/2015 [anexo2] art. 21 (vigor 1900-01-01). By 31 March each year the Fundo submits to the Minister of Finance, for approval, the report and accounts as at 31 December of the previous year, with the opinion of the Banco de
+/-- Source: Lei 23-A/2015 [anexo2] art. 21 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 (vigor
+1900-01-01). By 31 March each year the Fundo submits to the Minister of Finance, for approval, the
+report and accounts as at 31 December of the previous year, with the opinion of the Banco de
 Portugal's audit council. -/
-def relatorioApresentadoEmTempo (ano : Nat) (entrega : Date) (comParecerDoConselhoDeAuditoria : Bool) : Bool :=
-  decide (entrega ≤ dt ano 3 31) && comParecerDoConselhoDeAuditoria
+def relatorioApresentadoEmTempo (C : Cal) (ano : Nat) (entrega : Date)
+    (comParecerDoConselhoDeAuditoria : Bool) : Bool :=
+  ateData C (dt ano 3 31) entrega && comParecerDoConselhoDeAuditoria
 
 /-! ## Theorems -/
 
@@ -865,10 +897,10 @@ theorem leituras_escalonamento_diferem :
     escalonamentoExigido (dt 2028 12 31) (dt 2026 1 1) false = true := by decide
 
 /-- The last working day of April is not always 30 April: in 2023 the 30th is a Sunday. -/
-example : ultimoDiaUtilDoMes segASex 2023 4 = some (dt 2023 4 28) := by decide
+example : ultimoDiaUtilDoMes pt 2023 4 = some (dt 2023 4 28) := by decide +kernel
 
 /-- A 30 April working day in 2026 is the last. -/
-example : ultimoDiaUtilDoMes segASex 2026 4 = some (dt 2026 4 30) := by decide
+example : ultimoDiaUtilDoMes pt 2026 4 = some (dt 2026 4 30) := by decide +kernel
 
 /-- Art. 7 n.º 3: the trigger (below two thirds) is stricter than being below the minimum, so there is a band between
 two thirds and the minimum in which the level is not met and no duty to raise contributions arises. -/
@@ -995,8 +1027,12 @@ example : obrigaSe (fun m => m == Membro.presidente) = false ∧
 
 /-- Art. 5 n.ºs 12 and 13: notified exactly 30 days before the operation, the depositors' 90-day window ends 60 days
 after it has taken effect. -/
-example : resgateSemPenalizacaoAdmitido (dt 2026 1 1) (dt 2026 3 25) = true ∧
-    notificacaoFusaoNoPrazo (dt 2026 1 1) (dt 2026 1 31) false = true := by decide
+example : resgateSemPenalizacaoAdmitido pt (dt 2026 1 1) (dt 2026 4 1) = true ∧
+    resgateSemPenalizacaoAdmitido pt (dt 2026 1 1) (dt 2026 4 2) = false ∧
+    notificacaoFusaoNoPrazo (dt 2026 1 1) (dt 2026 1 31) false = true := by decide +kernel
+
+/-- 31 March 2024 was Easter Sunday: the report of art. 21 could be submitted on Monday. -/
+example : relatorioApresentadoEmTempo pt 2024 (dt 2024 4 1) true = true := by decide +kernel
 
 /-- Art. 4: an investment operation is not a deposit, but a pre-July-2014 certificate to an identified holder is. -/
 example : eDeposito (Saldo.mk true true none false false true) = false := by decide
@@ -1008,13 +1044,16 @@ theorem data_indisponibilidade_minimo (x y : Date) :
   simp [dataIndisponibilidade]
   split <;> simp_all
 
-/-- Art. 14 n.º 7 a): a verification more than five working days after knowledge does not count. -/
-example : verificacaoAlineaA segASex true (dt 2026 3 2) (dt 2026 3 9) = some (dt 2026 3 9) := by decide
-example : verificacaoAlineaA segASex true (dt 2026 3 2) (dt 2026 3 10) = none := by decide
+/-- Art. 14 n.º 7 a): a verification after the fifth working day from knowledge does not count, even
+on the Saturday that follows a period ended on Friday 13 March. -/
+example : verificacaoAlineaA pt true (dt 2026 3 2) (dt 2026 3 9) = some (dt 2026 3 9) := by
+  decide +kernel
+example : verificacaoAlineaA pt true (dt 2026 3 2) (dt 2026 3 10) = none := by decide +kernel
+example : verificacaoAlineaA pt true (dt 2026 3 6) (dt 2026 3 14) = none := by decide +kernel
 
 /-- Art. 14 n.º 1: seven working days. 2026-03-02 is a Monday; the seventh working day after is 2026-03-11. -/
-example : reembolsoEmTempo segASex false (dt 2026 3 2) (dt 2026 3 11) false = true ∧
-    reembolsoEmTempo segASex false (dt 2026 3 2) (dt 2026 3 12) false = false := by decide
+example : reembolsoEmTempo pt false (dt 2026 3 2) (dt 2026 3 11) false = true ∧
+    reembolsoEmTempo pt false (dt 2026 3 2) (dt 2026 3 12) false = false := by decide +kernel
 
 /-- Art. 15-A n.º 5: special contributions are never transferred. -/
 theorem so_especiais_nada_se_transfere (cs : List Contribuicao) (cessacao : Date) (t g : Cents)

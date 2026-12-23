@@ -18,10 +18,20 @@ Contexts: `decreto` (the act itself), `anexo` (annex I), `anexo2` (annex II), `a
 
 ## Modelling choices
 * Periods in days and working days use day numbers (`Date.toDays`) and an arbitrary calendar `C : Law.Prazos.Cal`;
-  periods in months and years use `Date` and `Law.Prazos.addMonths` (CC 279 c)), without moving an end that falls on a
-  Sunday or holiday.
-* Periods to communicate something to an authority are counted by CC 279 (`ccEnd`), which applies to periods fixed by
-  law through CC 296: the day of the event is excluded, "15 dias" are two weeks, an end on a Sunday or holiday moves on.
+  periods in months and years use `Date` and `Law.Prazos.addMonths` (CC 279 c)).
+* Counting: neither the decreto nor annexes I to III have a rule. The art. 12-A of the [anexo5],
+  «Salvo norma especial em contrário, os prazos estabelecidos no presente diploma são contínuos», is
+  of the Regime Geral (DL 298/92), which that annex republishes, and does not reach the texts of
+  this module.
+* Periods to communicate something to an authority are read by CC 279 (`ccEnd`), which applies to
+  periods fixed by law through CC 296: the day of the event is excluded, "15 dias" are two weeks, an
+  end on a Sunday or holiday moves on. The alternative, for annex I 20.º and annex III 7.º, 13.º n.º
+  1 and 16.º, is the CPA (DL 4/2015 [anexo] art. 87): 15 working days, with an end that also moves
+  from a Saturday.
+* The periods in months and years are not periods for an act before a service, so their end does not
+  move: the two years of decreto 26, the 36 months of annex I 17.º n.º 14 c), the four years and the
+  yearly evaluation of 18.º, the limits of the bans and of the publication (annex II 11.º and 13.º)
+  and the 12 months of annex III 6.º n.º 2 a).
 * Judgments left to the authorities or courts ("adequada supervisão", "manifestamente desproporcionados") are `Bool`
   inputs. The alçada of the first-instance courts is a parameter.
 * Amounts in cents; `Rate` in milli-percent. Percentages of money are kept exact, in units of 10⁻⁵ cent.

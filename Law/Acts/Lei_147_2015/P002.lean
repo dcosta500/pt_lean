@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Civil.GeralObrigacoes
 
 /-!
@@ -12,9 +13,19 @@ import Law.Civil.GeralObrigacoes
 120.º (basic SCR).
 
 ## Modelling choices and readings
-* Periods in months run by calendar date (`addMonths`, Código Civil 279.º c)): the last day still belongs to the period,
-  and "decorrido o prazo" is the day after it. Periods in days use `Date.addDays`. The transfer of a deadline that ends on
-  a Sunday or holiday is not modelled. Dates not yet reached are `Option Date := none`.
+* Counting: [anexo] art. 13, «Salvo disposição especial, os prazos estabelecidos no presente regime
+  e respetiva regulamentação são contados nos termos do Código do Procedimento Administrativo» (DL
+  4/2015 [anexo] art. 87). The day of the event is left out, the periods in days (69.º n.º 5, 71.º
+  n.º 3 d), 85.º n.º 2) leave out Saturdays, Sundays and holidays, and an end on a day the ASF is
+  closed moves to the next working day. `C` is any calendar.
+* Months end on the corresponding date (`addMonths`, Código Civil 279.º c); that this is so under
+  the CPA, which only speaks of days and hours, is a reading). The last day still belongs to the
+  period, and "decorrido o prazo" is the day after it. The end moves in the periods to send a plan
+  to the ASF (84.º n.º 2) and in the dates for filing the accounts (85.º n.º 3). It does not move
+  where no act before the ASF ends the period: the age of a document (68.º n.º 12), the time to
+  correct a breach or restore the conditions (84.º n.ºs 4 and 5, 96.º n.º 6) and the ban of 24
+  months (96.º n.º 6). The alternative is to move the ends of 84.º n.ºs 4 and 5 and 96.º n.º 6 too.
+* Dates not yet reached are `Option Date := none`.
 * Assessments left to the ASF or to a court (gravity of a circumstance, "excessivamente oneroso", "adequado") are Boolean
   inputs. A `pode...` definition says that the legal conditions of a power are met, not that it must be used.
 * 68.º n.º 3 to 5 list circumstances to be weighed "pelo menos": they are modelled as lists that an assessment must
@@ -23,8 +34,9 @@ import Law.Civil.GeralObrigacoes
 * 68.º n.º 12: "emitidos há mais de três meses" is read as: a document is accepted on the day of presentation if the
   presentation is not after the day that closes the three months counted from issue.
 * 69.º n.º 5: "antecedência mínima de 30 dias" and "na falta de decisão dentro desse prazo": the notice is on time if
-  the start is at least 30 days after the notice; silence is tacit non-opposition once the 30th day after the notice
-  has passed.
+  the start is not before the 30th day counted from the notice, which does not move, since the start
+  is not an act before the ASF; silence is tacit non-opposition once the period of the ASF, whose
+  end moves, is over.
 * 71.º n.º 3 d): the suspension ends when 30 days have run since the suspension without the procedure having been
   started (and notified). A procedure started in time keeps the suspension alive; no maximum is set.
 * 77.º n.º 6 c): "cinco anos consecutivos ou interpolados durante os sete anos que antecedem o pedido" is five years of
@@ -36,7 +48,8 @@ import Law.Civil.GeralObrigacoes
 * 84.º: the months run from the date on which the breach "se verificou" (n.º 2) or "da sua constatação" (n.º 4, 5);
   both are taken as the same date, the input `incumprimento`.
 * 85.º n.º 2 and 3 are cumulative ("sem prejuízo"): the accounts are late if they are after 15 days from the general
-  meeting or after 15 April (15 June for consolidated accounts) of the year after the financial year.
+  meeting or after 15 April (15 June for consolidated accounts) of the year after the financial
+  year, each of the two ends moved to the next working day if the ASF is closed on it.
 * 96.º n.º 1: each condition is an input, except those with a number (e: the list of risks, f: 5 %, g: the surrender
   value, h: the assets with n.º 2 and 3). 96.º n.º 4 and n.º 6 are read together: the ban on going back to a calculation
   without the adjustment is lifted when n.º 6 makes the undertaking stop applying it.
@@ -68,7 +81,8 @@ import Law.Civil.GeralObrigacoes
 * `maioria_minima`: the majority of 70.º n.º 3 and 4 needs more than half, so half of an even body does not suffice.
 * `suspensao_sem_limite_com_procedimento`: 71.º n.º 3 has no end date for a suspension while a procedure is open.
 * `inicio_no_ultimo_dia`: with exactly 30 days' notice (69.º n.º 5) tacit non-opposition is not yet formed on the start day.
-* `entrega_iff_prazo`, `prazo85_no_maximo_abril`: the filing deadline of 85.º is never later than 15 April (15 June if consolidated).
+* `entrega_iff_prazo`, `prazo85_no_maximo_abril`: the filing deadline of 85.º is never later than 15
+  April (15 June if consolidated) or the next working day.
 * `combinacao_simetrica`: 96.º n.º 7 and 98.º n.º 11 forbid the same combination (one definition, `combinacaoCAVAValida`).
 * `limite_5_por_cento_mortalidade`, `risco_fora_da_lista`, `proibicao_exemplo`: the edges of 96.º n.º 1 f), e) and n.º 6.
 * `va_pais_com_acrescimo`, `acrescimo_monotono`: with the country add-on the volatility adjustment is 65 % of the country spread less the
@@ -91,6 +105,7 @@ import Law.Civil.GeralObrigacoes
 namespace Law.Acts.Lei_147_2015.P002
 open Law
 open Law.Civil.GeralObrigacoes (addMonths)
+open Law.Prazos (Cal addC cpaEnd roll roll_ge pt D)
 
 /-! ## Dates -/
 
@@ -100,8 +115,15 @@ def emMeses (s : Date) (k : Nat) (t : Date) : Bool := decide (t ≤ addMonths s 
 /-- `t` is after the day that closes `k` months counted from `s`. -/
 def depoisDeMeses (s : Date) (k : Nat) (t : Date) : Bool := decide (addMonths s k < t)
 
-/-- `t` is after the day that closes `k` days counted from `s`. -/
-def depoisDeDias (s : Date) (k : Nat) (t : Date) : Bool := decide (s.addDays k < t)
+/-- Last day (day number) of a period of `k` months counted from `s`, for an act before the ASF. -/
+def fimMeses (C : Cal) (s : Date) (k : Nat) : Nat := roll C.opn (addMonths s k).toDays
+
+/-- Last day (day number) of a period of `n` days counted from `s` by the CPA. -/
+def fimDias (C : Cal) (s : Date) (n : Nat) : Nat := cpaEnd C false s.toDays n
+
+/-- The period that ends on day `fim` is over on `hoje`, and the event did not happen within it. -/
+def semAtoNoPrazo (fim : Nat) (ato : Option Date) (hoje : Date) : Bool :=
+  decide (fim < hoje.toDays) && !ato.any fun d => decide (d.toDays ≤ fim)
 
 /-- The event has happened on or before `t`. -/
 def ocorreuAte (e : Option Date) (t : Date) : Bool :=
@@ -203,21 +225,25 @@ inductive Via69
 def via69 (entidadeSupervisionadaPelaASF : Bool) : Via69 :=
   if entidadeSupervisionadaPelaASF then .pedidoDeAutorizacao else .comunicacaoPrevia30Dias
 
-/-- Source: Lei 147/2015 [anexo] art. 69 n.º 5 (vigor 1900-01-01). The notice is on time if given at least 30 days before
-the date planned for starting the new functions. -/
-def avisoAtempado (comunicacao inicio : Date) : Bool := decide (comunicacao.addDays 30 ≤ inicio)
+/-- Source: Lei 147/2015 [anexo] art. 69 n.º 5, art. 13 (vigor 1900-01-01). The notice is on time if
+given at least 30 days, in the days of the CPA, before the date planned for starting the new
+functions. -/
+def avisoAtempado (C : Cal) (comunicacao inicio : Date) : Bool :=
+  decide (addC C.biz comunicacao.toDays 30 ≤ inicio.toDays)
 
-/-- Source: Lei 147/2015 [anexo] art. 69 n.º 5 (vigor 1900-01-01). On day `hoje` the ASF is deemed not to oppose: 30 days
-have passed since the notice and it had not decided within them. -/
-def naoOposicaoTacita (comunicacao : Date) (decisao : Option Date) (hoje : Date) : Bool :=
-  depoisDeDias comunicacao 30 hoje && !ocorreuAte decisao (comunicacao.addDays 30)
+/-- Source: Lei 147/2015 [anexo] art. 69 n.º 5, art. 13 (vigor 1900-01-01). On day `hoje` the ASF is
+deemed not to oppose: 30 days have passed since the notice and it had not decided within them. -/
+def naoOposicaoTacita (C : Cal) (comunicacao : Date) (decisao : Option Date) (hoje : Date) : Bool :=
+  semAtoNoPrazo (fimDias C comunicacao 30) decisao hoje
 
-/-- With exactly 30 days' notice the tacit non-opposition is not yet formed on the day the functions start: the 30th day
-after the notice is still within the period in which the ASF may decide. -/
-theorem inicio_no_ultimo_dia (c : Date) : naoOposicaoTacita c none (c.addDays 30) = false := by
-  have h1 : ¬ (c.addDays 30 < c.addDays 30) := by
-    intro h; exact absurd (show (c.addDays 30).key < (c.addDays 30).key from h) (Nat.lt_irrefl _)
-  simp [naoOposicaoTacita, depoisDeDias, h1]
+/-- With exactly 30 days' notice the tacit non-opposition is not yet formed on the day the functions
+start: the 30th day after the notice is still within the period in which the ASF may decide. -/
+theorem inicio_no_ultimo_dia (C : Cal) (c inicio : Date)
+    (h : inicio.toDays = addC C.biz c.toDays 30) : naoOposicaoTacita C c none inicio = false := by
+  have h1 : inicio.toDays ≤ fimDias C c 30 := by
+    simp only [fimDias, cpaEnd, Bool.false_eq_true, ↓reduceIte, h]
+    exact roll_ge _ _
+  simp [naoOposicaoTacita, semAtoNoPrazo, Nat.not_lt.mpr h1]
 
 /-! ## Art. 70.º: independence (majorities) -/
 
@@ -240,19 +266,21 @@ def podeSuspender (urgenciaJustificada riscoGraveGestao riscoGraveEstabilidade :
 preventive character. -/
 def comunicacaoSuspensaoValida (mencionaCaraterPreventivo : Bool) : Bool := mencionaCaraterPreventivo
 
-/-- Source: Lei 147/2015 [anexo] art. 71 n.º 3 (vigor 2018-01-01). The suspension ends by decision of the ASF (a), by
-cancellation of the registration (b), by a measure of 45.º n.º 3 (c), or when 30 days have run since the suspension without a
-procedure having been started to decide b) or c) (d). -/
-def cessaSuspensao (decisaoAsf registoCancelado medida45_3 : Bool) (suspensao : Date) (procedimentoIniciado : Option Date)
-    (hoje : Date) : Bool :=
-  decisaoAsf || registoCancelado || medida45_3 ||
-    (depoisDeDias suspensao 30 hoje && !ocorreuAte procedimentoIniciado (suspensao.addDays 30))
+/-- Source: Lei 147/2015 [anexo] art. 71 n.º 3 (vigor 2018-01-01), art. 13 (vigor 1900-01-01). The
+suspension ends by decision of the ASF (a), by cancellation of the registration (b), by a measure of
+45.º n.º 3 (c), or when 30 days have run since the suspension without a procedure having been
+started to decide b) or c) (d). -/
+def cessaSuspensao (C : Cal) (decisaoAsf registoCancelado medida45n3 : Bool) (suspensao : Date)
+    (procedimentoIniciado : Option Date) (hoje : Date) : Bool :=
+  decisaoAsf || registoCancelado || medida45n3 ||
+    semAtoNoPrazo (fimDias C suspensao 30) procedimentoIniciado hoje
 
 /-- If the procedure is started within the 30 days, and none of a) to c) happens, the suspension never ends by the passing
 of time: the text sets no maximum duration. -/
-theorem suspensao_sem_limite_com_procedimento (s p hoje : Date) (hp : p ≤ s.addDays 30) :
-    cessaSuspensao false false false s (some p) hoje = false := by
-  simp [cessaSuspensao, ocorreuAte, hp]
+theorem suspensao_sem_limite_com_procedimento (C : Cal) (s p hoje : Date)
+    (hp : p.toDays ≤ fimDias C s 30) :
+    cessaSuspensao C false false false s (some p) hoje = false := by
+  simp [cessaSuspensao, semAtoNoPrazo, hp]
 
 /-! ## Art. 77.º: responsible actuary -/
 
@@ -363,16 +391,26 @@ def avaliacaoOnerosidadeCompleta (consideradas : List Fator82) : Bool :=
 
 /-! ## Art. 84.º: important events and updates of the report -/
 
-/-- Source: Lei 147/2015 [anexo] art. 84 n.º 2 a) (vigor 1900-01-01). Important event after a breach of the MCR on
-`incumprimento`: the ASF considers that the undertaking cannot present a short-term financing plan, or the plan did not reach
-the ASF within one month of the breach (checked on `hoje`). -/
-def eventoImportanteMCR (incumprimento : Date) (asfConsideraSemPlano : Bool) (plano : Option Date) (hoje : Date) : Bool :=
-  asfConsideraSemPlano || (depoisDeMeses incumprimento 1 hoje && !ocorreuAte plano (addMonths incumprimento 1))
+/-- Source: Lei 147/2015 [anexo] art. 84 n.º 2 a), art. 13 (vigor 1900-01-01). Important event after
+a breach of the MCR on `incumprimento`: the ASF considers that the undertaking cannot present a
+short-term financing plan, or the plan did not reach the ASF within one month of the breach (checked
+on `hoje`). -/
+def eventoImportanteMCR (C : Cal) (incumprimento : Date) (asfConsideraSemPlano : Bool)
+    (plano : Option Date) (hoje : Date) : Bool :=
+  asfConsideraSemPlano || semAtoNoPrazo (fimMeses C incumprimento 1) plano hoje
 
-/-- Source: Lei 147/2015 [anexo] art. 84 n.º 2 b) (vigor 1900-01-01). Important event after a significant breach of the SCR:
-no reasoned recovery plan reached the ASF within two months of the breach. -/
-def eventoImportanteSCR (incumprimentoSignificativo : Bool) (incumprimento : Date) (plano : Option Date) (hoje : Date) : Bool :=
-  incumprimentoSignificativo && depoisDeMeses incumprimento 2 hoje && !ocorreuAte plano (addMonths incumprimento 2)
+/-- Source: Lei 147/2015 [anexo] art. 84 n.º 2 b), art. 13 (vigor 1900-01-01). Important event after
+a significant breach of the SCR: no reasoned recovery plan reached the ASF within two months of the
+breach. -/
+def eventoImportanteSCR (C : Cal) (incumprimentoSignificativo : Bool) (incumprimento : Date)
+    (plano : Option Date) (hoje : Date) : Bool :=
+  incumprimentoSignificativo && semAtoNoPrazo (fimMeses C incumprimento 2) plano hoje
+
+/-- The two months from 27 October 2026 end on Sunday 27 December: a plan sent on Monday is on
+time. -/
+theorem plano_em_dia_util_seguinte :
+    eventoImportanteSCR pt true ⟨2026, 10, 27⟩ (some ⟨2026, 12, 28⟩) ⟨2027, 1, 4⟩ = false := by
+  decide +kernel
 
 /-- Source: Lei 147/2015 [anexo] art. 84 n.º 4 (vigor 1900-01-01). After a short-term financing plan was presented, an MCR
 breach not corrected within three months of its finding must be disclosed immediately with reasons. -/
@@ -396,50 +434,51 @@ theorem corrigido_no_ultimo_dia :
 
 /-! ## Art. 85.º: filing of the accounts -/
 
-/-- Latest date of 85.º n.º 3 for the financial year `ano`: 15 April, or 15 June for consolidated accounts, of the next year. -/
-def limite85_3 (ano : Nat) (consolidadas : Bool) : Date := ⟨ano + 1, if consolidadas then 6 else 4, 15⟩
+/-- Source: Lei 147/2015 [anexo] art. 85 n.º 3, art. 13 (vigor 1900-01-01). Latest day (day number)
+for the financial year `ano`: 15 April, or 15 June for consolidated accounts, of the next year, or
+the next working day. -/
+def limite85n3 (C : Cal) (ano : Nat) (consolidadas : Bool) : Nat :=
+  roll C.opn (⟨ano + 1, if consolidadas then 6 else 4, 15⟩ : Date).toDays
 
-/-- Source: Lei 147/2015 [anexo] art. 85 n.º 2 e 3 (vigor 1900-01-01). The accounts of the financial year `ano` reach the ASF
-within 15 days of the annual general meeting that approves them, and in any case by 15 April (15 June for consolidated
-accounts), even if not yet approved (`assembleia = none`). -/
-def entregaTempestiva85 (ano : Nat) (consolidadas : Bool) (assembleia : Option Date) (entrega : Date) : Bool :=
-  decide (entrega ≤ limite85_3 ano consolidadas) &&
-    (match assembleia with
-     | some a => decide (entrega ≤ a.addDays 15)
-     | none => true)
+/-- Source: Lei 147/2015 [anexo] art. 85 n.º 2 e 3, art. 13 (vigor 1900-01-01). The accounts of the
+financial year `ano` reach the ASF within 15 days of the annual general meeting that approves them,
+and in any case by the day of n.º 3, even if not yet approved (`assembleia = none`). -/
+def entregaTempestiva85 (C : Cal) (ano : Nat) (consolidadas : Bool) (assembleia : Option Date)
+    (entrega : Date) : Bool :=
+  decide (entrega.toDays ≤ limite85n3 C ano consolidadas) &&
+    assembleia.all fun a => decide (entrega.toDays ≤ fimDias C a 15)
 
-/-- The effective last day under n.º 2 and 3 together. -/
-def prazoEfetivo85 (ano : Nat) (consolidadas : Bool) (assembleia : Option Date) : Date :=
+/-- The effective last day (day number) under n.º 2 and 3 together. -/
+def prazoEfetivo85 (C : Cal) (ano : Nat) (consolidadas : Bool) (assembleia : Option Date) : Nat :=
   match assembleia with
-  | some a => if a.addDays 15 ≤ limite85_3 ano consolidadas then a.addDays 15 else limite85_3 ano consolidadas
-  | none => limite85_3 ano consolidadas
+  | some a => min (fimDias C a 15) (limite85n3 C ano consolidadas)
+  | none => limite85n3 C ano consolidadas
 
-/-- Source: Lei 147/2015 [anexo] art. 85 n.º 1 e 4 (vigor 1900-01-01). Annual filing, with the accounts certified by the statutory
-auditor. -/
-def entregaConforme85 (ano : Nat) (consolidadas : Bool) (assembleia : Option Date) (entrega : Date)
-    (certificadasPeloRoc : Bool) : Bool :=
-  entregaTempestiva85 ano consolidadas assembleia entrega && certificadasPeloRoc
+/-- Source: Lei 147/2015 [anexo] art. 85 n.º 1 e 4 (vigor 1900-01-01). Annual filing, with the
+accounts certified by the statutory auditor. -/
+def entregaConforme85 (C : Cal) (ano : Nat) (consolidadas : Bool) (assembleia : Option Date)
+    (entrega : Date) (certificadasPeloRoc : Bool) : Bool :=
+  entregaTempestiva85 C ano consolidadas assembleia entrega && certificadasPeloRoc
 
-theorem entrega_iff_prazo (ano : Nat) (c : Bool) (a : Option Date) (e : Date) :
-    entregaTempestiva85 ano c a e = true ↔ e ≤ prazoEfetivo85 ano c a := by
+theorem entrega_iff_prazo (C : Cal) (ano : Nat) (c : Bool) (a : Option Date) (e : Date) :
+    entregaTempestiva85 C ano c a e = true ↔ e.toDays ≤ prazoEfetivo85 C ano c a := by
   cases a with
   | none => simp [entregaTempestiva85, prazoEfetivo85]
   | some d =>
-    unfold entregaTempestiva85 prazoEfetivo85
-    have key : ∀ x y : Date, (x ≤ y ↔ x.key ≤ y.key) := fun _ _ => Iff.rfl
-    by_cases h : d.addDays 15 ≤ limite85_3 ano c
-    · simp only [h, if_true, Bool.and_eq_true, decide_eq_true_eq]
-      constructor
-      · intro ⟨_, h2⟩; exact h2
-      · intro h2; exact ⟨(key _ _).2 (Nat.le_trans ((key _ _).1 h2) ((key _ _).1 h)), h2⟩
-    · simp only [h, if_false, Bool.and_eq_true, decide_eq_true_eq]
-      have h' : limite85_3 ano c ≤ d.addDays 15 := by
-        have : ¬ (d.addDays 15).key ≤ (limite85_3 ano c).key := fun x => h x
-        show (limite85_3 ano c).key ≤ (d.addDays 15).key
-        omega
-      constructor
-      · intro ⟨h1, _⟩; exact h1
-      · intro h2; exact ⟨h2, (key _ _).2 (Nat.le_trans ((key _ _).1 h2) ((key _ _).1 h'))⟩
+    simp only [entregaTempestiva85, prazoEfetivo85, Option.all_some, Bool.and_eq_true,
+      decide_eq_true_eq]
+    omega
+
+theorem prazo85_no_maximo_abril (C : Cal) (ano : Nat) (c : Bool) (a : Option Date) :
+    prazoEfetivo85 C ano c a ≤ limite85n3 C ano c := by
+  cases a with
+  | none => exact Nat.le_refl _
+  | some d => exact Nat.min_le_right _ _
+
+/-- For 2027 the latest day is Monday 17 April 2028: 14 April is Good Friday and the 15th a
+Saturday. -/
+theorem limite85_exercicio_2027 : limite85n3 pt 2027 false = D 2028 4 17 := by
+  decide +kernel
 
 /-! ## Art. 96.º: matching adjustment (conditions) -/
 
