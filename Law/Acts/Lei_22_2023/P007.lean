@@ -64,8 +64,13 @@ objecting health professionals, 5-year mandate renewable once, designation withi
 * Art. 34 makes entry into force depend on the Government's regulation; it has no upper bound if the
   regulation is late. The DB vigor 1900-01-01 is a placeholder of the DB.
 * Art. 25 n.º 7: attendance fees are set by despacho of the PAR — not modelled (amount outside the text).
-* Left out: art. 4 n.º 6–7 (rights to palliative care / psychology follow-up, no condition), art. 8 n.º 2
-  (CVA may summon doctors — discretionary), art. 25 n.º 5–6 (internal rules, seat).
+
+## Findings
+None.
+
+## Left out
+Art. 4 n.ºs 6 and 7 (rights to palliative care and psychology follow-up, no condition), art. 8 n.º 2
+(the CVA may summon doctors, discretionary), art. 25 n.ºs 5 and 6 (internal rules, seat).
 -/
 
 namespace Law.Acts.Lei_22_2023.P007

@@ -56,6 +56,10 @@ import Law.Processo.Penal
 
 ## Findings
 None.
+
+## Left out
+The content of the special legislation of CP art. 9, and CPP art. 1 n.º 1 a) to e), g) and h)
+(definitions with nothing to compute).
 -/
 
 namespace Law.Acts.Varios.P1781
