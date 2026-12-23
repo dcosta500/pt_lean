@@ -111,7 +111,6 @@ def acts_cases(case):
     case("style: C5 with 'Observations (not counted as findings)' fails",
          "C5" in tags(None, MODULE.replace("## Findings", "## Observations (not counted as findings)"), ACTS))
     case("style: C5 with 'Findings (none)' passes", "C5" not in tags(None, MODULE.replace("## Findings", "## Findings (none)"), ACTS))
-    case("style: C5 with 'Finding' passes", "C5" not in tags(None, MODULE.replace("## Findings", "## Finding"), ACTS))
     for title, ok in (("No findings", True), ("Findings: there are no findings", True), ("Findings (none)", True),
                       ("Observations (not findings)", False), ("Remarks that are not findings", False)):
         case(f"style: C5 with '{title}' {'passes' if ok else 'fails'}",

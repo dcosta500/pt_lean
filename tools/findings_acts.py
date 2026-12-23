@@ -4,8 +4,12 @@
 
 Reviewed batches (results/acts_reviews.jsonl) contribute the reviewer's verdict and wording. Every other module
 contributes the bullets of the `## Findings` section of its header. A bullet that only says there is none is skipped.
+A header with a section of findings under another title (`Findings:`, `## Finding`) would stay out: the script lists
+those lines, writes nothing and exits with 1.
 """
 import collections, datetime, glob, json, re, sys, unicodedata
+
+from cicheck.style import stray_findings
 
 OUT = "results/FINDINGS_ACTS.md"
 nfc = lambda s: unicodedata.normalize("NFC", s)
@@ -28,6 +32,14 @@ def header_findings(text):
     return [re.sub(r"^[*-]\s+", "", i) for i in items if re.match(r"[*-] ", i) and not NONE.match(i[2:])]
 
 
+def stray_titles(path):
+    """'path:line: title' of the lines of the header that look like the title of the findings and are not read."""
+    text = open(path, encoding="utf-8").read()
+    m = re.search(r"/-!(.*?)-/", text, re.S)
+    first = text.count("\n", 0, m.start()) + 1 if m else 0
+    return [f"{path}:{first + row}: {title}" for row, title in stray_findings(m and m.group(1))]
+
+
 def acts_of(b, path):
     acts = sorted({a["act"] for a in b["articles"]}) if b else []
     return ", ".join(acts) if acts else path.split("/")[2].replace("_", " ")
@@ -35,6 +47,9 @@ def acts_of(b, path):
 
 confirmed, reading, rejected, unreviewed = [], [], [], []
 modules = sorted(nfc(p) for p in glob.glob("Law/Acts/**/*.lean", recursive=True))
+stray = [line for path in modules for line in stray_titles(path)]
+if stray:
+    sys.exit("\n".join(stray) + f"\n{len(stray)} titles of findings that are not '## Findings': {OUT} not written")
 mods_with = set()
 for path in modules:
     b = by_module.get(path)

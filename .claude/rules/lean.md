@@ -105,10 +105,11 @@ e de linha só nas linhas acrescentadas ou mudadas. Um `example` conta como prov
   - Bom: `-- a Wednesday` (`Law/Common.lean:86`).
   - Mau: `-- #eval addMonths d 3`.
   - Verifica: `ci_check`.
-- **C5.** O cabeçalho `/-! -/` tem as quatro secções de `FORMALIZING.md` e não repete as docstrings.
+- **C5.** O cabeçalho `/-! -/` tem as quatro secções de `FORMALIZING.md` e não repete as docstrings. A dos achados tem o
+  título `## Findings`, o único que `tools/findings_acts.py` lê.
   - Bom: `DR_84_2007/P001.lean`.
   - Mau: `Law/Prazos/Counting.lean` (prosa longa por teorema); 24 módulos sem secção de achados.
-  - Verifica: `ci_check` nas secções; o revisor no conteúdo.
+  - Verifica: `ci_check` nas secções e no título dos achados; o revisor no conteúdo.
 
 ### Formatação
 
