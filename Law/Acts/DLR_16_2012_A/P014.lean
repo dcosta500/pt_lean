@@ -62,15 +62,18 @@ operating in the social-support sector (at the SIADS start). -/
 def covered (alreadyConstituted alreadyOperating : Bool) : Bool :=
   alreadyConstituted || alreadyOperating
 
-/-- Source: DLR 16/2012/A [anexo] art. 109 (vigor 1900-01-01). Last day (day number) of the 120-day
-registration period, counted from the SIADS start date (start day excluded). -/
+/-- Source: DLR 16/2012/A [anexo] art. 109 (vigor 1900-01-01), with DL 47344/1966 [anexo] arts. 279
+and 296 (`civil`) or DL 4/2015 [anexo] art. 87 (`administrativa`). Last day (day number) of the
+120-day registration period, counted from the SIADS start date (start day excluded). -/
 def deadline (C : Cal) (regra : Contagem) (siadsStart : Date) : Nat :=
   fimPrazo C regra siadsStart.toDays registrationPeriodDays
 
-/-- Source: DLR 16/2012/A [anexo] art. 109 (vigor 1900-01-01). Whether a covered entity's registration on
-`registeredOn` is within the transitional period (registration before the SIADS operates is impossible, so it
-must fall on or after the start date and no later than the end of the period). Non-covered entities:
-`none`. -/
+/-- Source: DLR 16/2012/A [anexo] art. 109 (vigor 1900-01-01), with DL 47344/1966 [anexo] arts. 279
+and 296 (`civil`) or DL 4/2015 [anexo] art. 87 (`administrativa`). Whether a covered entity's
+registration on `registeredOn` is within the transitional period; `none` for the other entities.
+
+Registration before the SIADS operates is impossible, so it must fall on or after the start date and
+no later than the end of the period. -/
 def registeredInTime (C : Cal) (regra : Contagem) (alreadyConstituted alreadyOperating : Bool)
     (siadsStart registeredOn : Date) : Option Bool :=
   if covered alreadyConstituted alreadyOperating then

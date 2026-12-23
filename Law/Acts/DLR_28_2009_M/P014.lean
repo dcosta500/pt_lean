@@ -18,9 +18,10 @@ import Law.Common
   Code; art. 87 of the CPA of 2015 keeps these rules.
 * The day indices of art. 59 therefore number the working days, and a period of n days from t ends
   on t + n. An event on a closed day takes the index of the working day before it; an act on a
-  closed day, that of the working day after it. A working day on which the service is closed has an
-  index; if it is the last one, the end passes to the next index, and the module does not represent
-  that.
+  closed day, that of the working day after it. The pronouncement of n.º 4 is both: as the date
+  that starts the 20 days it takes the earlier index, and compared with an end the later. A
+  working day on which the service is closed has an index; if it is the last one, the end passes
+  to the next index, and the module does not represent that.
 * Art. 59 n.º 4: "ou, no caso de haver lugar a consultas, nos 20 dias subsequentes à pronúncia ou ao termo do
   respectivo prazo" — read as: the 20 days start at the earlier of the actual pronouncement and the end of the
   40-day consultation period (n.º 3 refers back to the n.º 2 period). Whether to consult is a judgment

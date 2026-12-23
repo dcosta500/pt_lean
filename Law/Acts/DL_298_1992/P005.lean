@@ -25,7 +25,11 @@ import Law.Financeiro.RGICSF
   periods of AK, AL and AM are set in this act and no article of this module has a special rule, so
   weekends and holidays count (`Date.addDays`) and art. 87 c) of the CPA, which suspends the count
   on those days, does not apply. Months end on the corresponding day (`addMonths`, Código Civil 279
-  c)). The transfer of an end falling on a Sunday or holiday is not applied.
+  c)). The transfer of an end falling on a Sunday or holiday is not applied: when the last day is
+  one of those, the date given here comes before the one that results from Código Civil 279 e).
+* The «15 dias» of AK n.º 3 and AL n.ºs 9 and 12 b) are counted as 15. Código Civil 279 d) takes
+  «quinze dias» as two weeks, but only «em caso de dúvida»; here the number is written and art. 12-A
+  n.º 1 says that the days are continuous.
 * AL n.º 12 sets «prazos de conciliação na aceção da legislação da União Europeia». They are set in
   this act too, so they are counted in the same way; that legislation is not in the database.
 * Art. 12-A n.ºs 2 and 3: the periods «de 30 dias ou de um mês estabelecidos no presente diploma
@@ -235,8 +239,8 @@ def exigenciaRegular (eficazes medidasDisponiveis fundamentaAdequacao fundamenta
     (fundamentaAdequacao && fundamentaNecessidade && fundamentaRazoabilidade) && p.completa &&
     (!(intermediacaoFinanceira || emiteAdmitidosNegociacao) || cmvmConsultada)
 
-/-- Source: DL 298/1992 [corpo] art. 138-AK n.º 9 (vigor 2022-12-10). Last day for the entity's implementation plan: one
-month after receipt of the notice of n.º 6. -/
+/-- Source: DL 298/1992 [corpo] art. 138-AK n.º 9, with art. 12-A n.º 1 (vigor 2022-12-10). Last day
+for the entity's implementation plan: one month after receipt of the notice of n.º 6. -/
 def prazoPlanoExecucao (rececaoN6 : Date) : Date := addMonths rececaoN6 1
 
 /-- Source: DL 298/1992 [corpo] art. 138-AK n.º 11 (vigor 2022-12-10). With substantial impediments, the resolution plan
@@ -317,10 +321,13 @@ def questaoTempestiva (prazo conjunta : Option Date) (q : QuestaoABE) : Bool :=
   (match prazo with | some l => decide (q.submissao ≤ l) | none => false) &&
     (match conjunta with | some d => decide (q.submissao < d) | none => true)
 
-/-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 14 and 15 (vigor 2022-12-10). BdP's next step on day `hoje`. With a
-timely referral it waits for the EBA and decides in accordance with its decision; if none comes within one month
-(counted here from the referral), it decides individually on the alternative measures of 138.º-AK n.ºs 6 and 7.
-Without a referral it applies the joint decision, or decides individually once the period of n.º 12 ends without one. -/
+/-- Source: DL 298/1992 [corpo] art. 138-AL n.ºs 14 and 15, with art. 12-A n.º 1 (vigor 2022-12-10).
+BdP's next step on day `hoje`. With a timely referral it waits for the EBA and follows its decision;
+if none comes within one month (counted here from the referral), it decides individually.
+
+The individual decision is on the alternative measures of 138.º-AK n.ºs 6 and 7. Without a referral
+BdP applies the joint decision, or decides individually once the period of n.º 12 ends without one.
+-/
 def passo (prazo : Option Date) (conjunta : Option Date) (abe : Option QuestaoABE)
     (hoje : Date) : Passo :=
   let semABE : Passo :=

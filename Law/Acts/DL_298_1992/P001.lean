@@ -20,7 +20,9 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   It is not applied to the 30 days of 32-A n.º 3 d): they run «sem que seja instaurado
   procedimento», and 12.º-A n.º 2 speaks of information needed «à instrução do respetivo
   procedimento». To the letter they may also be a period for the exercise of a power of the BdP, and
-  then the suspension could last up to 60 days more.
+  then a request for information would interrupt them. The 60 days of 12.º-A n.º 3 limit how long
+  they can take only if «interrompem-se» is read as a suspension; if the count restarts, there is no
+  limit (`Law.Financeiro.RGICSF`, `prazo12A_interrupcao_ilimitado`).
 * Facts left to judgment are `Bool` inputs. "Pode" is encoded as what is open to the authority, not as a result.
 * Decree 3 n.º 3: "daquela data" is read as the date of publication, the only date the paragraph mentions.
 * 1-A: each group company has its own total assets and its contribution to the consolidated total. n.º 3 (branches in the
