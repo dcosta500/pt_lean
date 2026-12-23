@@ -27,8 +27,9 @@ supervision of financial companies), 200 (crime), 207 (injunctions), 215 (search
   196 n.º 2) moves from a Sunday or holiday to the next open day (`fimPrazo`, Código Civil 279 e)),
   for any calendar `C`. So do the last days fixed as a date: 31 March (153-T, 172) and the end of
   April (161 n.º 1, which n.º 8 calls the «prazo estabelecido no n.º 1»).
-* The 15 days of 104 n.º 1 are counted as 15. Código Civil 279 d) takes «quinze dias» as two weeks,
-  but only «em caso de dúvida»; here the number is written.
+* The 15 days of 104 n.º 1 are counted as 15, because art. 12-A n.º 1 makes the periods of this
+  act continuous, with no exception for this one. In the other reading, Código Civil 279 d)
+  applies, «quinze dias» are two weeks, and the period ends one day earlier.
 * What is not a period for an act does not move: the six years in which the level of 153-F n.º 3 is
   to be reached, which guide the amounts that the Banco de Portugal fixes, the terms of 158 n.º 4,
   the suspensions of 180 days, the exemption of 162 n.º 6, the yearly form of 157 n.º 7, the periods

@@ -34,8 +34,9 @@ application), 19 (decision), 21 (caducity), 21-A and 23-B (special authorization
   for the BdP to decide («na falta de decisão dentro desse prazo»), and only as such do they move.
 * 32-A n.º 3 d): the suspension ends «Pelo decurso de 30 dias», read as a duration, so the 30th day
   does not move. If they were a period for opening the procedure, it would.
-* The 15 days of 40 n.º 2 are counted as 15. Código Civil 279 d) takes «quinze dias» as two weeks,
-  but only «em caso de dúvida»; here the number is written.
+* The 15 days of 40 n.º 2 are counted as 15, because art. 12-A n.º 1 makes the periods of this act
+  continuous, with no exception for this one. In the other reading, Código Civil 279 d) applies,
+  «quinze dias» are two weeks, and the period ends one day earlier.
 * Facts left to judgment are `Bool` inputs. "Pode" is encoded as what is open to the authority, not as a result.
 * Decree 3 n.º 3: "daquela data" is read as the date of publication, the only date the paragraph mentions.
 * 1-A: each group company has its own total assets and its contribution to the consolidated total. n.º 3 (branches in the

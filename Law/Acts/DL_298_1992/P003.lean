@@ -17,10 +17,10 @@ buffer), 138.º-G and 138.º-H (countercyclical buffer rate and when it applies)
   Judgments of the Banco de Portugal (BdP) are named `Bool` inputs. Periods in months end on the corresponding day (`Law.Prazos.addMonths`); periods in days are continuous
   (12.º-A n.º 1) unless the text says "dias úteis", counted with `Law.Prazos.addC` for any
   business-day calendar.
-* The end of a period for an act (116.º-K n.ºs 1, 5 and 7; 116.º-O n.ºs 3, 5, 6 and 8; 116.º-R n.ºs
-  3 and 8; 135.º-C n.º 2) moves from a Sunday or holiday to the next open day (`fimPrazo`, Código
-  Civil 279 e)), for any calendar `C`; suspended days are added first. The period that the BdP fixes
-  under 116.º-K n.º 6 enters as its last day.
+* The end of a period for an act (116.º-K n.ºs 1, 5 and 7; 116.º-O n.ºs 3, 5, 6 and 8; 116.º-R
+  n.ºs 3 and 8; 116.º-X n.º 6; 135.º-C n.º 2) moves from a Sunday or holiday to the next open day
+  (`fimPrazo`, Código Civil 279 e)), for any calendar `C`; suspended days are added first. The
+  period that the BdP fixes under 116.º-K n.º 6 enters as its last day.
 * The intervals between reviews, evaluations, updates and publications (116.º-I, 116.º-AE, 116.º-AH,
   135.º-C n.º 11, 138.º-G), the five years of 120.º n.º 6 and the 12 months after which a rate
   applies (138.º-H) are not periods for an act, and do not move.
@@ -621,10 +621,21 @@ supervisor of the beneficiary and the EBA (116.º-W n.º 1 b) to d)). -/
 inductive Notificado
   | supervisorConsolidado | supervisorBeneficiaria | autoridadeBancariaEuropeia
 
-/-- Source: DL 298/1992 [corpo] art. 116-X n.º 6 (vigor 2022-12-10). The BdP, as consolidating supervisor or supervisor of the beneficiary,
-may take to the EBA a decision of the supervisor of the provider with which it disagrees, within two days of its notification. -/
-def podeSubmeterABE (supervisorConsolidado supervisorBeneficiaria discorda : Bool) (notificacao hoje : Nat) : Bool :=
-  (supervisorConsolidado || supervisorBeneficiaria) && discorda && decide (hoje ≤ notificacao + 2)
+/-- Source: DL 298/1992 [corpo] art. 116-X n.º 6 (vigor 2022-12-10); DL 47344/1966 [anexo] art. 279
+b), e) (vigor 1900-01-01). The BdP, as consolidating supervisor or supervisor of the beneficiary,
+may take to the EBA a decision of the supervisor of the provider with which it disagrees, within two
+days of its notification. -/
+def podeSubmeterABE (C : Cal) (supervisorConsolidado supervisorBeneficiaria discorda : Bool)
+    (notificacao hoje : Nat) : Bool :=
+  (supervisorConsolidado || supervisorBeneficiaria) && discorda &&
+    decide (hoje ≤ fimPrazo C (notificacao + 2))
+
+/-- Notified on Friday 2 January 2026: the second day is a Sunday, so the last day is Monday the
+5th. -/
+example :
+    let submetida := fun dia : Date =>
+      podeSubmeterABE Law.Prazos.pt true false true (Date.toDays ⟨2026, 1, 2⟩) dia.toDays
+    submetida ⟨2026, 1, 5⟩ = true ∧ submetida ⟨2026, 1, 6⟩ = false := by decide +kernel
 
 /-- Source: DL 298/1992 [corpo] art. 116-X n.º 10 (vigor 2022-12-10). What the BdP may ask as supervisor of the beneficiary. -/
 inductive PedidoPlano
