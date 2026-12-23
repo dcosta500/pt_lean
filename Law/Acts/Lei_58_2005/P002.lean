@@ -10,15 +10,28 @@ Art. 66 (n.ºs 1, 2), 67 (n.ºs 2, 3, 4), 68 (n.ºs 3-6, 8), 69 (n.ºs 1-7), 72 
 87 (n.º 6), 97 (n.ºs 3-5), 99, 102 (n.ºs 1-3).
 
 ## Modelling choices and readings
-* Periods in months use `Law.Prazos.addMonths` (same day of the month, or the last day); periods in days are plain
-  calendar days (`Date.addDays`): the text says only "dias" (art. 68 n.º 5, art. 72 n.º 1 and 6).
-* Art. 66 n.º 1: "no prazo de dois meses" is read as: a decision communicated on or before the day two months after the
-  request blocks tacit approval; tacit approval exists from the day after. A refusal ground ("pressupostos que impusesse
-  o indeferimento") is a `Bool` input.
+* Periods in months use `Law.Prazos.addMonths` (same day of the month, or the last day). The two
+  months of art. 66 n.º 1 and the six of art. 72 n.º 9 are not «mais de seis meses» (CPA art. 87
+  d)), so to the letter weekends and holidays would suspend them; the CPA does not say how in a
+  period of months, and `addMonths` gives the earliest end.
+* Periods in days: the articles only say «dias». The 20 days of art. 72 n.º 6 are for an
+  administrative decision, so CPA art. 87 c) applies (`Law.Prazos.cpaEnd`): Saturdays, Sundays and
+  holidays do not count. The 30 days of art. 68 n.º 5, for requests in an administrative procedure,
+  count the same way. The 10 days of art. 72 n.º 1 are a notice before a private act, with no
+  procedure running: they are read as consecutive (CC arts. 279 and 296), and
+  `privateTransferOkWorkingDays` is the other reading.
+* Periods counted from an event are checked at both ends: a decision dated before the request, a
+  lapse declared before the transfer or a copy sent before the publication does not count (arts. 66
+  n.º 1, 72 n.ºs 6 and 9, 87 n.º 6).
+* Art. 66 n.º 1: "no prazo de dois meses" is read as: a decision communicated on or before the day
+  two months after the request blocks tacit approval; tacit approval exists from the day after. A
+  refusal ground ("pressupostos que impusesse o indeferimento") is a `Bool` input.
 * Art. 67 n.º 2: "prazo máximo de 10 anos" is the end date not later than the issue date plus 120 months.
-* Art. 68 n.º 5: the 30-day period "contados a partir da afixação dos editais e da publicação" is a parameter (the number
-  of days the call actually stayed open, counted from the later of the two acts); direct choice needs at least 30 days and
-  no other request in that period.
+* Art. 68 n.º 5: the 30-day period "contados a partir da afixação dos editais e da publicação" is a
+  parameter (the number of working days the call actually stayed open, counted from the later of the
+  two acts); direct choice needs at least 30 days and no other request in that period.
+* Art. 68 n.º 6: the 75 years run between dates, from the start of the concession to the end of its
+  term. The text does not say from when they count, so the start is an input.
 * Art. 69 n.º 2 b): "salvo se a administração optar pela reversão" is read as qualifying both limbs (removal and
   demolition). Art. 69 n.º 1: the title is extinct from the day after its end date.
 * Art. 69 n.º 4 c)/d): the period of non-use (one year) and of non-payment (six months) is measured from a start date
@@ -26,20 +39,42 @@ Art. 66 (n.ºs 1, 2), 67 (n.ºs 2, 3, 4), 68 (n.ºs 3-6, 8), 69 (n.ºs 1-7), 72 
 * Art. 69 n.º 7: "método das quotas constantes" gives the non-amortised part as investment × (planned - elapsed) / planned;
   the text does not say how to round, so integer division (rounding down, in the debtor's favour) is used and the bound
   theorems hold for it.
-* Art. 72 n.º 1: "desde que se mantenham os requisitos" is read as a condition of the title being transferable by mere
-  communication; a transfer without timely communication, or without the requirements, violates n.º 1 (n.º 8).
-  Art. 72 n.º 6: an authorisation decision that is notified within 20 days decides; otherwise tacit approval arises even if
-  the requirements of n.º 3 are not met (`tacit_grant_ignores_requirements`). Art. 72 n.º 8 sanctions only violations of
-  n.ºs 1, 2 and 5.
+* Art. 72 n.º 1: "desde que se mantenham os requisitos" is read as a condition of the title being
+  transferable by mere communication; a transfer without timely communication, or without the
+  requirements, violates n.º 1 (n.º 8). Art. 72 n.º 8 sanctions only violations of n.ºs 1, 2 and 5.
+  It annuls the act of «transmissão ou oneração», but n.ºs 1, 2 and 5 only speak of the transfer:
+  read as asking the same communication or authorisation of the act that encumbers the title.
+* Art. 72 n.º 6: a decision counts from the day it is notified. Until then the request is pending,
+  or tacitly approved if the 20 days are over, even if the requirements of n.º 3 are not met
+  (`tacit_grant_ignores_requirements`). To the letter the decision must be notified within the 20
+  days. CPA art. 130 n.º 2, of the same date, looks at the dispatch of the notice, «até ao primeiro
+  dia útil seguinte ao termo do prazo da decisão»: `authorizationOutcomeCpa130` is that reading. It
+  may also reach art. 66 n.º 1, where the text asks that the decision be communicated within the
+  period, and only the letter is modelled. The suspension of CPA art. 130 n.º 3 is not modelled.
 * Art. 85 n.º 2: "até três anos antes do início do período" is `addMonths publication 12k ≤ start`.
 * Art. 97: coimas are in cents; n.º 4 ("sempre que possível") and n.º 5 ("sempre") are encoded as stated.
-* Art. 99 and 102: the entry-into-force date of the act is not in these articles' text and is a parameter. "Até 2009" is
-  read as up to and including 31 December 2009. The art. 99 items apply only to matters "ainda por executar".
+* Arts. 99 and 102: the act came into force on 2005-12-30 (`entryIntoForce`), the day after its
+  publication on 2005-12-29 (art. 107). "Até" a year (2006, 2009, 2010, 2012, 2015) is read as up to
+  and including 31 December of that year. The art. 99 items apply only to matters "ainda por
+  executar": today every deadline has passed (`art99_all_passed_after_2015`).
+* Art. 99 a), b) and d) refer to alíneas of art. 9 n.º 6, revoked on 2012-06-23. The deadlines are
+  kept as the text has them.
 
 ## Findings
-None. (Art. 97 n.º 5 requires a coima strictly above the unpaid fee, and n.º 3 caps it at 2 500 000 euros; the two
-cannot both hold when the estimated fee is at least the cap, `coima_n5_n3_conflict`. That is a corner of the text, not
-a finding: art. 97 n.º 4 and n.º 5 are not otherwise reconciled and no realistic fee reaches the cap.)
+* `art69_6_cites_number_without_cases`: art. 69 n.º 6 allows a revocation «fora dos casos previstos
+  no número anterior», but n.º 5 has no cases of revocation: it deals with the end of the use after
+  one. The evident reading is n.º 4 («Constituem causas de revogação»), used in
+  `revocableOutsideN4`.
+* `art99_c_cites_approval`: art. 99 c) sets the deadline of «a revisão do Plano Nacional da Água
+  prevista no n.º 4 do artigo 28.º», but n.º 4 is on the approval of the plan («é aprovado por
+  decreto-lei»). The evident reading is n.º 5, which has the review and the same deadline, «até
+  final de 2010».
+
+## Notes (not findings)
+* Art. 97 n.º 5 requires a coima strictly above the unpaid fee, and n.º 3 caps it at 2 500 000
+  euros; the two cannot both hold when the estimated fee is at least the cap
+  (`coima_n5_n3_conflict`). That is a corner of the text: art. 97 n.º 4 and n.º 5 are not otherwise
+  reconciled and no realistic fee reaches the cap.
 
 ## Left out
 Art. 66 n.º 3, 67 n.ºs 1 and 5, 68 n.ºs 1, 2, 7, 9, 72 n.º 10 (rights conferred, delegation to regulation, content left to
@@ -50,10 +85,7 @@ the contract or to other acts); art. 85 n.ºs 1 and 3 (scope and duty to give ac
 namespace Law.Acts.Lei_58_2005.P002
 
 open Law
-open Law.Prazos (addMonths)
-
-theorem Date.le_def (a b : Date) : a ≤ b ↔ a.key ≤ b.key := Iff.rfl
-theorem Date.lt_def (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
+open Law.Prazos (Cal cpaEnd addC next addMonths)
 
 /-! ## Art. 66 — authorisations -/
 
@@ -61,14 +93,14 @@ theorem Date.lt_def (a b : Date) : a < b ↔ a.key < b.key := Iff.rfl
 two months after the request. -/
 def authDeadline (request : Date) : Date := addMonths request 2
 
-/-- Source: Lei 58/2005 [corpo] art. 66 n.º 1 (vigor 1900-01-01). The authorisation is deemed granted at `now` when no
-decision was communicated within two months (`decision` is the date a decision was communicated, if any) and no ground
-imposing refusal exists. -/
+/-- Source: Lei 58/2005 [corpo] art. 66 n.º 1 (vigor 1900-01-01). The authorisation is deemed
+granted at `now` when no decision on the request was communicated within two months (`decision`: the
+date one was communicated, if any) and no ground imposing refusal exists. -/
 def tacitlyAuthorized (request : Date) (decision : Option Date) (refusalGround : Bool) (now : Date) : Bool :=
   decide (authDeadline request < now) &&
   (match decision with
    | none => true
-   | some d => decide (authDeadline request < d)) &&
+   | some d => !(decide (request ≤ d) && decide (d ≤ authDeadline request))) &&
   !refusalGround
 
 /-- Source: Lei 58/2005 [corpo] art. 66 n.º 2 (vigor 1900-01-01). A water-resources fee is due once the title has been
@@ -79,16 +111,18 @@ theorem tacit_no_refusal_ground (r : Date) (d : Option Date) (n : Date) :
     tacitlyAuthorized r d true n = false := by
   simp [tacitlyAuthorized]
 
-theorem tacit_blocked_by_timely_decision (r d n : Date) (g : Bool) (h : d ≤ authDeadline r) :
-    tacitlyAuthorized r (some d) g n = false := by
-  have h' : ¬ authDeadline r < d := by
-    rw [Date.lt_def]; rw [Date.le_def] at h; omega
-  simp [tacitlyAuthorized, h']
+theorem tacit_blocked_by_timely_decision (r d n : Date) (g : Bool) (h0 : r ≤ d)
+    (h : d ≤ authDeadline r) : tacitlyAuthorized r (some d) g n = false := by
+  simp [tacitlyAuthorized, h0, h]
+
+/-- A decision of 2020 does not decide a request of 2024. -/
+theorem earlier_decision_does_not_block :
+    tacitlyAuthorized ⟨2024, 1, 10⟩ (some ⟨2020, 5, 4⟩) false ⟨2024, 3, 11⟩ = true := by decide
 
 theorem tacit_persists (r : Date) (d : Option Date) (g : Bool) (n n' : Date) (h : n ≤ n')
     (ht : tacitlyAuthorized r d g n = true) : tacitlyAuthorized r d g n' = true := by
-  rw [Date.le_def] at h
-  cases d <;> cases g <;> simp [tacitlyAuthorized, Date.lt_def] at ht ⊢ <;> omega
+  simp only [tacitlyAuthorized, Bool.and_eq_true, decide_eq_true_eq] at ht ⊢
+  exact ⟨⟨Nat.lt_of_lt_of_le ht.1.1 h, ht.1.2⟩, ht.2⟩
 
 /-! ## Art. 67 — licences -/
 
@@ -128,8 +162,10 @@ def routeAllowed (r : ChoiceRoute) (publicEnterprise multipurposeOrEquivalent : 
   | .concursoPublico => true
   | .pedidoDoInteressado => true
 
-/-- Source: Lei 58/2005 [corpo] art. 68 n.º 5 (vigor 1900-01-01). The administration may choose the applicant directly
-when the call stayed open for at least 30 days and no other request for the same purpose was received in it. -/
+/-- Source: Lei 58/2005 [corpo] art. 68 n.º 5 (vigor 1900-01-01). The administration may choose the
+applicant directly when the call stayed open for at least 30 days (`openDays`, without Saturdays,
+Sundays and holidays, CPA art. 87 c)) and no other request for the same purpose was received in it.
+-/
 def directChoiceAllowed (openDays : Nat) (otherRequestReceived : Bool) : Bool :=
   decide (30 ≤ openDays) && !otherRequestReceived
 
@@ -138,10 +174,20 @@ during the period, the administration opens a competitive procedure among the in
 having preference when conditions are equal). -/
 def mustOpenCompetition (otherRequestReceived : Bool) : Bool := otherRequestReceived
 
-/-- Source: Lei 58/2005 [corpo] art. 68 n.º 6 (vigor 1900-01-01). The concession contract states all rights and duties
-of the parties and its term, which is not more than 75 years. -/
-def concessionContractOk (statesRightsAndDuties statesTerm : Bool) (termYears : Nat) : Bool :=
-  statesRightsAndDuties && statesTerm && decide (termYears ≤ 75)
+/-- Source: Lei 58/2005 [corpo] art. 68 n.º 6 (vigor 1900-01-01). The concession contract states all
+rights and duties of the parties and its term (`none`: not stated), «que não é superior a 75 anos»
+from the start of the concession. -/
+def concessionContractOk (statesRightsAndDuties : Bool) (start : Date)
+    (term : Option Date) : Bool :=
+  statesRightsAndDuties &&
+  (match term with
+   | none => false
+   | some t => decide (t ≤ addMonths start (75 * 12)))
+
+/-- 75 years to the day are allowed; 75 years and six months are not. -/
+theorem concession_term_boundary :
+    concessionContractOk true ⟨2024, 1, 1⟩ (some ⟨2099, 1, 1⟩) = true ∧
+    concessionContractOk true ⟨2024, 1, 1⟩ (some ⟨2099, 7, 1⟩) = false := by decide
 
 /-- Source: Lei 58/2005 [corpo] art. 68 n.º 8 (vigor 1900-01-01). In return for use of the public water domain a
 water-resources fee is due and, where public assets and equipment are assigned to the concessionaire's use, a rent as
@@ -246,8 +292,17 @@ the former holder continuing or resuming use after a revoked title has been comm
 def presumedGraveDamage (revoked communicated formerHolderUses : Bool) : Bool :=
   revoked && communicated && formerHolderUses
 
-/-- Source: Lei 58/2005 [corpo] art. 69 n.º 6 (vigor 1900-01-01). Outside the n.º 4 cases a title may be revoked for
-greater protection of water resources or changed circumstances, when revision is not possible. -/
+/-- Whether number `n` of art. 69 lists cases of revocation: only n.º 4 does. -/
+def art69ListsRevocationCases (n : Nat) : Bool := n = 4
+
+/-- FINDING: art. 69 n.º 6 cites the cases «previstos no número anterior», and n.º 5 has none. They
+are in n.º 4. -/
+theorem art69_6_cites_number_without_cases :
+    art69ListsRevocationCases 5 = false ∧ art69ListsRevocationCases 4 = true := by decide
+
+/-- Source: Lei 58/2005 [corpo] art. 69 n.º 6 (vigor 1900-01-01). Outside the n.º 4 cases (the text
+says «no número anterior») a title may be revoked for greater protection of water resources or
+changed circumstances, when revision is not possible. -/
 def revocableOutsideN4 (greaterProtection changedCircumstances revisionPossible : Bool) : Bool :=
   (greaterProtection || changedCircumstances) && !revisionPossible
 
@@ -308,14 +363,34 @@ inductive TransferKind
   | controllingShares
   deriving DecidableEq, Repr
 
-/-- Source: Lei 58/2005 [corpo] art. 72 n.º 1 (vigor 2023-02-11). A title for private resources is transferable by mere
-prior communication to the issuing authority at least 10 days before the transfer, provided the requirements for its
-grant are maintained. -/
-def privateTransferOk (communicated : Option Date) (transferDate : Date) (requirementsKept : Bool) : Bool :=
+/-- Source: Lei 58/2005 [corpo] art. 72 n.º 1 (vigor 2023-02-11). A title for private resources is
+transferable by mere prior communication to the issuing authority at least 10 days before the
+transfer, provided the requirements for its grant are maintained. Consecutive days. -/
+def privateTransferOk (communicated : Option Date) (transferDate : Date)
+    (requirementsKept : Bool) : Bool :=
   requirementsKept &&
   (match communicated with
    | none => false
-   | some c => decide (c.addDays 10 ≤ transferDate))
+   | some c => decide (c.toDays + 10 ≤ transferDate.toDays))
+
+/-- The other reading of the 10 days of art. 72 n.º 1: without Saturdays, Sundays and holidays (CPA
+art. 87 c)). -/
+def privateTransferOkWorkingDays (C : Cal) (communicated : Option Date) (transferDate : Date)
+    (requirementsKept : Bool) : Bool :=
+  requirementsKept &&
+  (match communicated with
+   | none => false
+   | some c => decide (addC C.biz c.toDays 10 ≤ transferDate.toDays))
+
+/-- A communication in time under the working-day reading is in time under the other. -/
+theorem working_days_notice_is_enough (C : Cal) (c : Option Date) (t : Date) (r : Bool)
+    (h : privateTransferOkWorkingDays C c t r = true) : privateTransferOk c t r = true := by
+  cases c with
+  | none => simp [privateTransferOkWorkingDays] at h
+  | some c =>
+    simp only [privateTransferOkWorkingDays, privateTransferOk, Bool.and_eq_true,
+      decide_eq_true_eq] at h ⊢
+    exact ⟨h.1, Nat.le_trans (Law.Prazos.addC_ge C.biz c.toDays 10) h.2⟩
 
 /-- Source: Lei 58/2005 [corpo] art. 72 n.º 3 (vigor 2023-02-11). The authorisation is granted if it is shown that the
 requirements for the grant of the title are maintained. -/
@@ -326,50 +401,104 @@ transferor and transferee and the transferee's demonstration that it meets the c
 def requestComplete (identifiesParties transfereeShowsRequirements : Bool) : Bool :=
   identifiesParties && transfereeShowsRequirements
 
-/-- Source: Lei 58/2005 [corpo] art. 72 n.º 6 (vigor 2023-02-11). Outcome of an authorisation request at `now`: if a
-decision (date notified, grant or refusal) is notified within 20 days of the request it governs; if none is notified by
-the end of the 20 days, tacit approval arises. `none` means still pending. -/
-def authorizationOutcome (request : Date) (decision : Option (Date × Bool)) (now : Date) : Option Bool :=
+/-- Source: Lei 58/2005 [corpo] art. 72 n.º 6 (vigor 2023-02-11), DL 4/2015 [anexo] art. 87 c). Last
+day (a day number) of the 20 days for the decision, «contados desde a data da apresentação do
+pedido». -/
+def authorizationEnd (C : Cal) (request : Date) : Nat := cpaEnd C false request.toDays 20
+
+/-- Outcome at `now` of a request that may be decided (date, grant or refusal) until the day `last`:
+`none` means still pending. A decision counts once its date has come. -/
+def outcomeWithLastDay (last : Nat) (request : Date) (decision : Option (Date × Bool))
+    (now : Date) : Option Bool :=
+  let tacit := if last < now.toDays then some true else none
   match decision with
-  | some (d, grant) => if d ≤ request.addDays 20 then some grant else some true
-  | none => if request.addDays 20 < now then some true else none
+  | some (d, grant) =>
+    if request.toDays ≤ d.toDays ∧ d.toDays ≤ last ∧ d.toDays ≤ now.toDays then some grant
+    else tacit
+  | none => tacit
 
-/-- Source: Lei 58/2005 [corpo] art. 72 n.º 2, 3, 5 e 6 (vigor 2023-02-11). A transfer of a public-domain title (or of
-controlling shares) complies when it was authorised, expressly or tacitly, by the date of the transfer. -/
-def publicTransferAuthorized (request : Date) (decision : Option (Date × Bool)) (transferDate : Date) : Bool :=
-  authorizationOutcome request decision transferDate == some true
+/-- Source: Lei 58/2005 [corpo] art. 72 n.º 6 (vigor 2023-02-11). Outcome of a request at `now`: the
+decision notified within the 20 days, from its date; or tacit approval, «caso a decisão não seja
+notificada aos requerentes findo esse prazo». -/
+def authorizationOutcome (C : Cal) (request : Date) (decision : Option (Date × Bool))
+    (now : Date) : Option Bool :=
+  outcomeWithLastDay (authorizationEnd C request) request decision now
 
-/-- Source: Lei 58/2005 [corpo] art. 72 n.º 8 (vigor 2023-02-11). The act of transfer is null when n.º 1, 2 or 5 is
-violated: no timely communication (private title), or no authorisation (public-domain title or controlling shares). -/
+/-- Source: DL 4/2015 [anexo] art. 130 n.º 2 (vigor 2023-02-11). The same with the general rule on
+tacit approval: the notice (the date in `dispatched`) must be sent «até ao primeiro dia útil
+seguinte ao termo do prazo da decisão». -/
+def authorizationOutcomeCpa130 (C : Cal) (request : Date) (dispatched : Option (Date × Bool))
+    (now : Date) : Option Bool :=
+  outcomeWithLastDay (next C.biz (authorizationEnd C request)) request dispatched now
+
+/-- Source: Lei 58/2005 [corpo] art. 72 n.º 2, 3, 5 e 6 (vigor 2023-02-11). A transfer of a
+public-domain title (or of controlling shares) complies when it was authorised, expressly or
+tacitly, by the date of the transfer. -/
+def publicTransferAuthorized (C : Cal) (request : Date) (decision : Option (Date × Bool))
+    (transferDate : Date) : Bool :=
+  authorizationOutcome C request decision transferDate == some true
+
+/-- Source: Lei 58/2005 [corpo] art. 72 n.º 8 (vigor 2023-02-11). The «ato de transmissão ou
+oneração do título» is null when n.º 1, 2 or 5 is violated: no timely communication of the act
+(private title), or no authorisation (public-domain title or controlling shares). -/
 def transferNull (k : TransferKind) (privateOk publicOk : Bool) : Bool :=
   match k with
   | .privateResources => !privateOk
   | .publicDomain => !publicOk
   | .controllingShares => !publicOk
 
-/-- Source: Lei 58/2005 [corpo] art. 72 n.º 9 (vigor 2023-02-11). A natural person's title passes to heirs and legatees;
-the authority may declare it lapsed within six months of the transfer if the conditions for the title no longer exist or
-the new holder does not give guarantees of compliance. -/
+/-- Source: Lei 58/2005 [corpo] art. 72 n.º 9 (vigor 2023-02-11). A natural person's title passes to
+heirs and legatees; the authority may declare it lapsed «no prazo de seis meses após a transmissão»
+if the conditions for the title no longer exist or the new holder does not give guarantees of
+compliance. -/
 def lapseDeclarationAllowed (transfer declaration : Date) (conditionsSubsist guaranteesGiven : Bool) : Bool :=
-  decide (declaration ≤ addMonths transfer 6) && (!conditionsSubsist || !guaranteesGiven)
+  decide (transfer ≤ declaration) && decide (declaration ≤ addMonths transfer 6) &&
+    (!conditionsSubsist || !guaranteesGiven)
 
 /-- Source: Lei 58/2005 [corpo] art. 72 n.º 7 (vigor 2023-02-11). Upon authorisation the decision is entered on the
 title, which is sent to the new holder. -/
 def mustEnterOnTitle (outcome : Option Bool) : Bool := outcome == some true
 
-theorem tacit_grant_ignores_requirements (request : Date) (now : Date) (h : request.addDays 20 < now) :
-    authorizationOutcome request none now = some true := by
-  simp [authorizationOutcome, h]
+theorem tacit_grant_ignores_requirements (C : Cal) (request now : Date)
+    (h : authorizationEnd C request < now.toDays) :
+    authorizationOutcome C request none now = some true := by
+  simp [authorizationOutcome, outcomeWithLastDay, h]
 
-theorem late_refusal_is_ineffective (request d : Date) (h : request.addDays 20 < d) :
-    authorizationOutcome request (some (d, false)) d = some true := by
-  have : ¬ d ≤ request.addDays 20 := by
-    rw [Date.le_def]; rw [Date.lt_def] at h; omega
-  simp [authorizationOutcome, this]
+theorem late_refusal_is_ineffective (C : Cal) (request d : Date)
+    (h : authorizationEnd C request < d.toDays) :
+    authorizationOutcome C request (some (d, false)) d = some true := by
+  have : ¬ d.toDays ≤ authorizationEnd C request := by omega
+  simp [authorizationOutcome, outcomeWithLastDay, h, this]
 
-theorem timely_refusal_stands (request d : Date) (h : d ≤ request.addDays 20) :
-    authorizationOutcome request (some (d, false)) d = some false := by
-  simp [authorizationOutcome, h]
+theorem timely_refusal_stands (C : Cal) (request d now : Date) (h0 : request.toDays ≤ d.toDays)
+    (h : d.toDays ≤ authorizationEnd C request) (hn : d.toDays ≤ now.toDays) :
+    authorizationOutcome C request (some (d, false)) now = some false := by
+  simp [authorizationOutcome, outcomeWithLastDay, h0, h, hn]
+
+/-- Before the decision is notified, and within the 20 days, nothing authorises the transfer,
+whatever the decision will be. -/
+theorem no_transfer_before_decision (C : Cal) (request d t : Date) (grant : Bool)
+    (hd : t.toDays < d.toDays) (ht : t.toDays ≤ authorizationEnd C request) :
+    publicTransferAuthorized C request (some (d, grant)) t = false := by
+  have h1 : ¬ d.toDays ≤ t.toDays := by omega
+  have h2 : ¬ authorizationEnd C request < t.toDays := by omega
+  simp [publicTransferAuthorized, authorizationOutcome, outcomeWithLastDay, h1, h2]
+
+/-- A request of 1 March 2024: the 20 days end on 1 April (29 March is Good Friday), and an
+authorisation of 2020 does not decide it. -/
+theorem tacit_approval_example :
+    authorizationOutcome Law.Prazos.pt ⟨2024, 3, 1⟩ none ⟨2024, 4, 1⟩ = none ∧
+    authorizationOutcome Law.Prazos.pt ⟨2024, 3, 1⟩ none ⟨2024, 4, 2⟩ = some true ∧
+    authorizationOutcome Law.Prazos.pt ⟨2024, 3, 1⟩ (some (⟨2020, 5, 4⟩, true)) ⟨2024, 3, 5⟩ =
+      none := by decide +kernel
+
+/-- The two rules on the notice differ: a refusal of the first working day after the 20 days is late
+to the letter of art. 72 n.º 6, and in time under CPA art. 130 n.º 2. -/
+theorem notice_readings_differ :
+    authorizationOutcome Law.Prazos.pt ⟨2024, 3, 1⟩ (some (⟨2024, 4, 2⟩, false)) ⟨2024, 4, 3⟩ =
+      some true ∧
+    authorizationOutcomeCpa130 Law.Prazos.pt ⟨2024, 3, 1⟩ (some (⟨2024, 4, 2⟩, false))
+      ⟨2024, 4, 3⟩ = some false := by decide +kernel
 
 theorem private_needs_notice (t : Date) (r : Bool) :
     privateTransferOk none t r = false := by
@@ -407,11 +536,11 @@ theorem publication_lead_decreasing :
 
 /-! ## Art. 87 — transmission to the European Commission -/
 
-/-- Source: Lei 58/2005 [corpo] art. 87 n.º 6 (vigor 2012-06-23). Copies of the basin plans, their updates, the interim
-reports, the analyses and monitoring programmes must be sent to the Commission and any interested Member State within
-three months of their publication. -/
+/-- Source: Lei 58/2005 [corpo] art. 87 n.º 6 (vigor 2012-06-23). Copies of the basin plans, their
+updates, the interim reports, the analyses and monitoring programmes must be sent to the Commission
+and any interested Member State «num prazo de três meses a contar da sua publicação». -/
 def sentToCommissionOnTime (publication sent : Date) : Bool :=
-  decide (sent ≤ addMonths publication 3)
+  decide (publication ≤ sent) && decide (sent ≤ addMonths publication 3)
 
 /-! ## Art. 97 — coimas -/
 
@@ -464,11 +593,16 @@ inductive Art99Item
   | environmentalObjectives          -- h)
   deriving DecidableEq, Repr
 
-/-- Source: Lei 58/2005 [corpo] art. 99 a) a h) (vigor 1900-01-01). Last day for each matter, given the date the act came
-into force: six months after it (a, b), end of 2010 (c), 2006 (d), 2009 (e), 2010 (f), 2012 (g), 2015 (h). -/
-def art99Deadline (entry : Date) : Art99Item → Date
-  | .drinkingWaterAndProtectedZones => addMonths entry 6
-  | .regionAnalysisAndEconomics => addMonths entry 6
+/-- Source: Lei 58/2005 [corpo] art. 107 (vigor 1900-01-01). «No dia seguinte ao da sua publicação»,
+of 2005-12-29. -/
+def entryIntoForce : Date := ⟨2005, 12, 30⟩
+
+/-- Source: Lei 58/2005 [corpo] art. 99 a) a h) (vigor 1900-01-01). Last day for each matter: six
+months after the entry into force (a, b), end of 2010 (c), 2006 (d), 2009 (e), 2010 (f), 2012 (g),
+2015 (h). -/
+def art99Deadline : Art99Item → Date
+  | .drinkingWaterAndProtectedZones => addMonths entryIntoForce 6
+  | .regionAnalysisAndEconomics => addMonths entryIntoForce 6
   | .revisePlanoNacional => ⟨2010, 12, 31⟩
   | .monitoringProgrammes => ⟨2006, 12, 31⟩
   | .basinPlans => ⟨2009, 12, 31⟩
@@ -476,23 +610,48 @@ def art99Deadline (entry : Date) : Art99Item → Date
   | .measuresAndCombinedApproach => ⟨2012, 12, 31⟩
   | .environmentalObjectives => ⟨2015, 12, 31⟩
 
-/-- Source: Lei 58/2005 [corpo] art. 99 (vigor 1900-01-01). A matter is overdue when it is still unexecuted and its
-deadline has passed. -/
-def art99Overdue (entry : Date) (item : Art99Item) (executed : Bool) (now : Date) : Bool :=
-  !executed && decide (art99Deadline entry item < now)
+/-- Subjects of art. 28 n.ºs 4 and 5. -/
+inductive Art28Subject
+  | approval
+  | review
+  deriving DecidableEq, Repr
 
-theorem art99_monitoring_before_plans (e : Date) :
-    art99Deadline e .monitoringProgrammes < art99Deadline e .basinPlans := by
-  simp [art99Deadline, Date.lt_def, Date.key]
+/-- Source: Lei 58/2005 [corpo] art. 28 n.º 4 e 5 (vigor 2012-06-23). N.º 4: the plan «é aprovado
+por decreto-lei»; n.º 5: it «deve ser revisto periodicamente», first «até final de 2010». -/
+def art28Subject : Nat → Option Art28Subject
+  | 4 => some .approval
+  | 5 => some .review
+  | _ => none
 
-theorem art99_plans_before_measures (e : Date) :
-    art99Deadline e .basinPlans < art99Deadline e .measuresAndCombinedApproach ∧
-    art99Deadline e .measuresAndCombinedApproach < art99Deadline e .environmentalObjectives := by
-  simp [art99Deadline, Date.lt_def, Date.key]
+/-- FINDING: art. 99 c) cites n.º 4 of art. 28 for the review of the Plano Nacional da Água, and n.º
+4 is on its approval. The review is in n.º 5. -/
+theorem art99_c_cites_approval :
+    art28Subject 4 = some .approval ∧ art28Subject 5 = some .review := by decide
 
-theorem art99_executed_never_overdue (e : Date) (i : Art99Item) (n : Date) :
-    art99Overdue e i true n = false := by
+/-- Source: Lei 58/2005 [corpo] art. 99 (vigor 1900-01-01). A matter is overdue when it is still
+unexecuted and its deadline has passed. -/
+def art99Overdue (item : Art99Item) (executed : Bool) (now : Date) : Bool :=
+  !executed && decide (art99Deadline item < now)
+
+theorem art99_monitoring_before_plans :
+    art99Deadline .monitoringProgrammes < art99Deadline .basinPlans := by decide
+
+theorem art99_plans_before_measures :
+    art99Deadline .basinPlans < art99Deadline .measuresAndCombinedApproach ∧
+    art99Deadline .measuresAndCombinedApproach < art99Deadline .environmentalObjectives := by
+  decide
+
+theorem art99_executed_never_overdue (i : Art99Item) (n : Date) :
+    art99Overdue i true n = false := by
   simp [art99Overdue]
+
+/-- After 2015 no deadline of art. 99 is still running: what is unexecuted is overdue. -/
+theorem art99_all_passed_after_2015 (i : Art99Item) (n : Date) (h : ⟨2015, 12, 31⟩ < n) :
+    art99Overdue i false n = true := by
+  have hi : art99Deadline i ≤ ⟨2015, 12, 31⟩ := by
+    cases i <;> decide
+  simp only [art99Overdue, Bool.not_false, Bool.true_and, decide_eq_true_eq]
+  exact Nat.lt_of_le_of_lt hi h
 
 /-! ## Art. 102 — complementary rules -/
 
@@ -504,18 +663,18 @@ inductive Art102Duty
 
 /-- Source: Lei 58/2005 [corpo] art. 102 n.º 1, 2 e 3 (vigor 1900-01-01). The Government's deadline, counted from the
 entry into force of the act: one month (n.º 1), three months (n.º 2), one year (n.º 3). -/
-def art102Deadline (entry : Date) : Art102Duty → Date
-  | .complementaryNormsForDirectiveAnnexes => addMonths entry 1
-  | .complementaryDecreesLaw => addMonths entry 3
-  | .regulationOfListedMatters => addMonths entry 12
+def art102Deadline : Art102Duty → Date
+  | .complementaryNormsForDirectiveAnnexes => addMonths entryIntoForce 1
+  | .complementaryDecreesLaw => addMonths entryIntoForce 3
+  | .regulationOfListedMatters => addMonths entryIntoForce 12
 
 /-- Source: Lei 58/2005 [corpo] art. 102 n.º 1, 2 e 3 (vigor 1900-01-01). The Government is in default when the deadline has
 passed without approval. -/
-def art102InDefault (entry : Date) (d : Art102Duty) (approved : Bool) (now : Date) : Bool :=
-  !approved && decide (art102Deadline entry d < now)
+def art102InDefault (d : Art102Duty) (approved : Bool) (now : Date) : Bool :=
+  !approved && decide (art102Deadline d < now)
 
-theorem art102_approved_not_default (e : Date) (d : Art102Duty) (n : Date) :
-    art102InDefault e d true n = false := by
+theorem art102_approved_not_default (d : Art102Duty) (n : Date) :
+    art102InDefault d true n = false := by
   simp [art102InDefault]
 
 end Law.Acts.Lei_58_2005.P002
