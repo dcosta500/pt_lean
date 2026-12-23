@@ -36,7 +36,8 @@ All from `[anexo]`, the notarial fee table:
 ## Notes (not findings)
 * Art. 22 n.º 2 points to "alínea b) do n.º 1 do artigo 18.º". In the last text of art. 18 (1999
   wording) that is the 75 % head for deeds only changing seat/firm/reducing capital to cover losses;
-  art. 22 is in its original wording (vigor 1900-01-01). The DB `[anexo]` mixes several fee tables, so the original notarial art. 18 could
+  art. 22 is in its original wording (vigor 1900-01-01).
+  The DB `[anexo]` mixes several fee tables, so the original notarial art. 18 could
   not be read to check whether the reference was renumbered. Read literally it still yields an operative rule,
   formalized as written.
 * The tiered ceilings of art. 22 n.º 2 (max 1 000 000$00) are all below the general ceiling of n.º 1
