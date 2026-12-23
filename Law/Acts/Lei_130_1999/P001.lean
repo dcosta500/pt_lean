@@ -1,22 +1,33 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 130/1999 (Estatuto Político-Administrativo da Região Autónoma da Madeira) — batch 001
 
-Articles formalized (ctx `anexo`, the consolidated Statute): 15 (electoral circles), 21 (mandate), 22 (powers of
-deputies), 23 (immunities), 29 (temporary replacement), 42 (legislature), 43 (legislative session), 49 (internal
-competence), 50 (plenary and committees), 52 (quorum), 59 (Government programme), 61 (censure motions), 62
-(dismissal of the Government), 64 (members of the Government: liability and immunities), 75 (remuneration of
-political office holders), 84 (signature and veto), 97 (abstract review), 99 (preventive review).
-Articles formalized (ctx `decreto`, amending text): 19 (only the art. 45 rule it inserts: limits on initiative), 33
-(only the art. 44 rule it inserts: legislative initiative).
+## Articles formalized
+In ctx `anexo`, the consolidated Statute: 15 (electoral circles), 21 (mandate), 22 (powers of
+deputies), 23 (immunities), 29 (temporary replacement), 42 (legislature), 43 (legislative session),
+49 (internal competence), 50 (plenary and committees), 52 (quorum), 59 (Government programme), 61
+(censure motions), 62 (dismissal of the Government), 64 (members of the Government: liability and
+immunities), 75 (remuneration of political office holders), 84 (signature and veto), 97 (abstract
+review), 99 (preventive review). In ctx `decreto`, the amending text: 19 (only the art. 45 rule it
+inserts: limits on initiative), 33 (only the art. 44 rule it inserts: legislative initiative).
 Triaged: decreto arts. 20, 34, 40 (same text as anexo arts. 23, 50, 64, formalized there) and 71 (list of epigraphs).
 
 ## Modelling choices and readings
-* Days: periods "de N dias" are counted in calendar days from the triggering date (`Date.addDays`); the statute gives
-  no counting rule, and holidays or judicial vacations are not modelled. "Maioria" of members is strictly more than
-  half. "Maioria absoluta dos deputados em efectividade de funções" is strictly more than half of the deputies in
-  office; "maioria absoluta dos deputados presentes" (art. 23 n.º 6) is strictly more than half of those present.
+* Days: periods "de N dias" run consecutively from the day of the event, which is not counted. The
+  Statute gives no counting rule, so Código Civil arts. 279 and 296 apply. An act that presupposes
+  the event cannot come before it. By art. 279 d), «em caso de dúvida», eight and fifteen days are
+  one and two weeks: both counts are written (`DayReading`), for arts. 84 n.ºs 1 and 2 and 99 n.º 2.
+  The "15.º dia posterior" of art. 42 n.º 1 is a day, not a period of fifteen days. An end on a
+  Sunday or holiday (279 e)) is not modelled.
+* Art. 99 n.º 2: Lei 28/1982 has special rules for the request to the Tribunal Constitucional. Its
+  art. 56 n.º 1 says that the periods «são contínuos», and n.º 4 adds «de 2 dias quando os actos
+  respeitem a órgão ou entidade sediados fora do continente da República». `preventiveRequestOnTime`
+  has the eight days of the Statute only, without the two days nor the transfer of n.º 2.
+* "Maioria" of members is strictly more than half. "Maioria absoluta dos deputados em efectividade
+  de funções" is strictly more than half of the deputies in office; "maioria absoluta dos deputados
+  presentes" (art. 23 n.º 6) is strictly more than half of those present.
 * Crimes: "crime doloso a que corresponda pena de prisão cujo limite máximo seja superior a três anos" is
   `Crime.grave`: intentional and maximum penalty above 36 months. Facts left to judgment ("fortes indícios",
   "motivo relevante", "natureza inadiável", "assunto relevante") are Boolean inputs.
@@ -31,8 +42,12 @@ Triaged: decreto arts. 20, 34, 40 (same text as anexo arts. 23, 50, 64, formaliz
   monthly vencimento (an input). In n.º 16 a) the condition "se residirem em círculo diferente do Funchal" is read as
   governing the whole alínea (transport subsidy and ajudas). "Excedam 5 km" is strictly more than 5000 metres.
   N.º 8 shares the extraordinary pay of the year in proportion to days served, ignoring holders with fewer than 15 days.
-* Art. 84: the 15-day period of n.º 1 runs from receipt, or from publication of the Tribunal Constitucional's decision
-  when preventive review was requested (`signingStart`).
+* Art. 61 n.º 2: «decorridos sete dias» is seven whole days. They are over at the end of day
+  presentation + 7, and the motion may be considered from the next day on.
+* Art. 84: the 15-day period of n.º 1 runs from receipt or, if preventive review was requested, from
+  publication of the decision that does not find unconstitutionality. No period runs while the
+  request is pending, nor after a decision that finds it, when the decree must be vetoed under
+  art. 99 n.º 3 (`ReviewState`, `signingStart`).
 * D'Hondt (art. 50 n.º 7 and 13): posts are given one at a time to the party with the largest quotient
   seats / (posts already won + 1); the statute does not say how ties are broken, so ties go to the earlier party in the list.
 
@@ -49,6 +64,7 @@ encoded. Art. 75 n.º 19 (reference to Lei 4/85) is not encoded. Art. 84 n.º 4 
 namespace Law.Acts.Lei_130_1999.P001
 
 open Law
+open Law.Prazos (ccEff)
 
 /-! ## Helpers (not tied to one article) -/
 
@@ -217,11 +233,13 @@ instance (r : Bool) (l : List Nat) : Decidable (replacementRequestValid r l) := 
 
 /-! ## Art. 42, 43 -/
 
-/-- Source: Lei 130/1999 [anexo] art. 42 n.º 1 (vigor 1900-01-01). The Assembly meets by right up to the 15th day after the election results are tallied. -/
+/-- Source: Lei 130/1999 [anexo] art. 42 n.º 1 (vigor 1900-01-01). The Assembly meets by right up to
+the 15th day after the election results are tallied, and not before that. -/
 def firstMeetingOnTime (resultsTallied firstMeeting : Date) : Prop :=
-  firstMeeting.toDays ≤ resultsTallied.toDays + 15
+  resultsTallied.toDays ≤ firstMeeting.toDays ∧ firstMeeting.toDays ≤ resultsTallied.toDays + 15
 
-instance (a b : Date) : Decidable (firstMeetingOnTime a b) := inferInstanceAs (Decidable (_ ≤ _))
+instance (a b : Date) : Decidable (firstMeetingOnTime a b) :=
+  inferInstanceAs (Decidable (_ ∧ _))
 
 /-- Source: Lei 130/1999 [anexo] art. 42 n.º 2 (vigor 1900-01-01). A legislature lasts four legislative sessions. -/
 def legislatureSessions : Nat := 4
@@ -371,9 +389,12 @@ instance (p m : Nat) : Decidable (plenaryConstituted p m) := inferInstanceAs (De
 
 /-! ## Art. 59, 61, 62 -/
 
-/-- Source: Lei 130/1999 [anexo] art. 59 n.º 1 (vigor 1900-01-01). The Government programme is presented within 30 days of the President of the Government taking office, as a confidence motion. -/
+/-- Source: Lei 130/1999 [anexo] art. 59 n.º 1 (vigor 1900-01-01). The Government programme is
+presented within 30 days of the President of the Government taking office, not before it, and as a
+confidence motion. -/
 def programmeOnTime (taking presented : Date) (asConfidenceMotion : Bool) : Prop :=
-  presented.toDays ≤ taking.toDays + 30 ∧ asConfidenceMotion = true
+  taking.toDays ≤ presented.toDays ∧ presented.toDays ≤ taking.toDays + 30 ∧
+    asConfidenceMotion = true
 
 instance (a b : Date) (c : Bool) : Decidable (programmeOnTime a b c) := by
   unfold programmeOnTime; infer_instance
@@ -381,9 +402,17 @@ instance (a b : Date) (c : Bool) : Decidable (programmeOnTime a b c) := by
 /-- Source: Lei 130/1999 [anexo] art. 59 n.º 2 (vigor 1900-01-01). If the plenary is not in operation, the President must convene it. -/
 def presidentMustConvene (plenaryInOperation : Bool) : Prop := plenaryInOperation = false
 
-/-- Source: Lei 130/1999 [anexo] art. 61 n.º 1, 2 (vigor 1900-01-01). A censure motion is moved by parliamentary groups and cannot be considered before seven days after presentation. -/
+/-- Source: Lei 130/1999 [anexo] art. 61 n.ºs 1, 2 (vigor 1900-01-01). A censure motion is moved by
+parliamentary groups and may not be considered before seven days have elapsed since its
+presentation. -/
 def censureMayBeConsidered (presented today : Date) (byParliamentaryGroups : Bool) : Prop :=
-  byParliamentaryGroups = true ∧ presented.toDays + 7 ≤ today.toDays
+  byParliamentaryGroups = true ∧ presented.toDays + 7 < today.toDays
+
+/-- The first day on which the motion may be considered is the eighth after its presentation. -/
+theorem censure_from_eighth_day (presented today : Date) :
+    censureMayBeConsidered presented today true ↔ presented.toDays + 8 ≤ today.toDays := by
+  simp only [censureMayBeConsidered, true_and]
+  omega
 
 instance (a b : Date) (c : Bool) : Decidable (censureMayBeConsidered a b c) := by
   unfold censureMayBeConsidered; infer_instance
@@ -566,29 +595,85 @@ example : missionAjuda 5000 100 = 0 ∧ missionAjuda 5001 100 = 100 := by decide
 
 /-! ## Art. 84 -/
 
-/-- Start of the 15-day period of n.º 1: receipt, or publication of the Tribunal Constitucional's favourable decision. -/
-def signingStart (received : Date) (tcDecisionPublished : Option Date) : Date :=
-  match tcDecisionPublished with
-  | none => received
-  | some p => p
+/-- How "oito dias" and "15 dias" are counted: to the letter, or as one and two weeks. -/
+inductive DayReading | literal | weeks
+  deriving DecidableEq, Repr
 
-/-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The Minister of the Republic must sign or veto an Assembly decree within 15 days. -/
-def signOrVetoOnTime (received : Date) (tcDecisionPublished : Option Date) (acted : Date) : Prop :=
-  acted.toDays ≤ (signingStart received tcDecisionPublished).toDays + 15
+/-- Source: DL 47344/1966 [anexo] art. 279 d) (vigor 1900-01-01), for `.weeks`. Length in days of a
+period that the law sets as `days`. -/
+def periodLength : DayReading → Nat → Nat
+  | .literal, days => days
+  | .weeks, days => ccEff days
 
-instance (r : Date) (t : Option Date) (a : Date) : Decidable (signOrVetoOnTime r t a) := by
-  unfold signOrVetoOnTime; infer_instance
+/-- State of the preventive review of a decree (art. 99) on the day considered. All but
+`notRequested` suppose a request in time (`preventiveRequestOnTime`); a late one counts as
+`notRequested`. -/
+inductive ReviewState
+  | notRequested
+  | pending
+  | notUnconstitutional (published : Date)
+  | unconstitutional
+  deriving DecidableEq, Repr
 
-/-- Source: Lei 130/1999 [anexo] art. 84 n.º 2 (vigor 1900-01-01). If the Assembly confirms the vetoed decree by absolute majority of deputies in office, the Minister must sign within eight days of receipt. -/
-def mustSignAfterConfirmation (confirmationVotes deputiesInOffice : Nat) (reReceived signed : Date) : Prop :=
-  moreThanHalf confirmationVotes deputiesInOffice ∧ signed.toDays ≤ reReceived.toDays + 8
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The day from which the 15 days
+are counted; `none` if no period is running. -/
+def signingStart (received : Date) : ReviewState → Option Date
+  | .notRequested => some received
+  | .notUnconstitutional published => some published
+  | .pending | .unconstitutional => none
 
-instance (v d : Nat) (r s : Date) : Decidable (mustSignAfterConfirmation v d r s) := by
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The Minister of the Republic
+signs or vetoes an Assembly decree within the 15 days. While no period runs no day is in time; the
+veto that art. 99 n.º 3 requires is not under this number (`mustVetoAndReturn`). -/
+def signOrVetoOnTime (l : DayReading) (received : Date) (s : ReviewState) (acted : Date) : Prop :=
+  match signingStart received s with
+  | none => False
+  | some start => received.toDays ≤ start.toDays ∧ start.toDays ≤ acted.toDays ∧
+      acted.toDays ≤ start.toDays + periodLength l 15
+
+instance (l : DayReading) (r : Date) (s : ReviewState) (a : Date) :
+    Decidable (signOrVetoOnTime l r s a) := by
+  unfold signOrVetoOnTime
+  split <;> infer_instance
+
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 1 (vigor 1900-01-01). The Minister has let the 15 days
+go by. -/
+def signingPeriodOver (l : DayReading) (received : Date) (s : ReviewState) (today : Date) : Prop :=
+  match signingStart received s with
+  | none => False
+  | some start => start.toDays + periodLength l 15 < today.toDays
+
+/-- While the Tribunal has not decided, the Minister is never late. -/
+theorem pending_never_over (l : DayReading) (received today : Date) :
+    ¬ signingPeriodOver l received .pending today := by
+  simp [signingPeriodOver, signingStart]
+
+/-- An act before the decree was received is never in time. -/
+theorem act_before_receipt_not_on_time (l : DayReading) (received acted : Date) (s : ReviewState)
+    (h : acted.toDays < received.toDays) : ¬ signOrVetoOnTime l received s acted := by
+  unfold signOrVetoOnTime
+  split
+  · exact id
+  · omega
+
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 2 (vigor 1900-01-01). The Assembly confirmed the vetoed
+decree by absolute majority of the deputies in office, and the Minister signed it within eight days
+of receiving it again. -/
+def mustSignAfterConfirmation (l : DayReading) (confirmationVotes deputiesInOffice : Nat)
+    (reReceived signed : Date) : Prop :=
+  moreThanHalf confirmationVotes deputiesInOffice ∧ reReceived.toDays ≤ signed.toDays ∧
+    signed.toDays ≤ reReceived.toDays + periodLength l 8
+
+instance (l : DayReading) (v d : Nat) (r s : Date) :
+    Decidable (mustSignAfterConfirmation l v d r s) := by
   unfold mustSignAfterConfirmation; infer_instance
 
-/-- Source: Lei 130/1999 [anexo] art. 84 n.º 3 (vigor 1900-01-01). A Government decree must be signed or refused (in writing, to the Government) within 20 days of receipt. -/
-def governmentDecreeActedOnTime (received acted : Date) (refusalCommunicatedInWriting refused : Bool) : Prop :=
-  acted.toDays ≤ received.toDays + 20 ∧ (refused = true → refusalCommunicatedInWriting = true)
+/-- Source: Lei 130/1999 [anexo] art. 84 n.º 3 (vigor 1900-01-01). A Government decree must be
+signed or refused (in writing, to the Government) within 20 days of receipt. -/
+def governmentDecreeActedOnTime (received acted : Date)
+    (refusalCommunicatedInWriting refused : Bool) : Prop :=
+  received.toDays ≤ acted.toDays ∧ acted.toDays ≤ received.toDays + 20 ∧
+    (refused = true → refusalCommunicatedInWriting = true)
 
 instance (r a : Date) (w f : Bool) : Decidable (governmentDecreeActedOnTime r a w f) := by
   unfold governmentDecreeActedOnTime; infer_instance
@@ -640,11 +725,21 @@ theorem review_threshold_matches_art22 (s t : Nat) :
 
 /-! ## Art. 99 -/
 
-/-- Source: Lei 130/1999 [anexo] art. 99 n.º 1, 2 (vigor 1900-01-01). The Minister may request preventive review of a decree sent for signature, within eight days of receipt. -/
-def preventiveRequestOnTime (received requested : Date) : Prop :=
-  requested.toDays ≤ received.toDays + 8
+/-- Source: Lei 130/1999 [anexo] art. 99 n.ºs 1, 2 (vigor 1900-01-01). The Minister may request
+preventive review of a decree sent for signature, within eight days of receipt. -/
+def preventiveRequestOnTime (l : DayReading) (received requested : Date) : Prop :=
+  received.toDays ≤ requested.toDays ∧ requested.toDays ≤ received.toDays + periodLength l 8
 
-instance (a b : Date) : Decidable (preventiveRequestOnTime a b) := inferInstanceAs (Decidable (_ ≤ _))
+instance (l : DayReading) (a b : Date) : Decidable (preventiveRequestOnTime l a b) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+/-- The two counts differ: a request on the eighth day is in time to the letter, and late if the
+eight days are one week. -/
+theorem readings_differ_on_eighth_day (received requested : Date)
+    (h : requested.toDays = received.toDays + 8) :
+    preventiveRequestOnTime .literal received requested ∧
+      ¬ preventiveRequestOnTime .weeks received requested := by
+  simp [preventiveRequestOnTime, periodLength, ccEff, h]
 
 /-- Source: Lei 130/1999 [anexo] art. 99 n.º 3 (vigor 1900-01-01). If the Court finds a norm unconstitutional the Minister must veto and return the decree to the Assembly. -/
 def mustVetoAndReturn (courtFoundUnconstitutional : Bool) : Prop := courtFoundUnconstitutional = true
@@ -659,9 +754,12 @@ instance (a b : Bool) : Decidable (mayBeSigned a b) := by
 /-- Source: Lei 130/1999 [anexo] art. 99 n.º 5 (vigor 1900-01-01). A reformulated decree may be sent again to preventive review for any of its norms. -/
 def mayRequestAgain (reformulated : Bool) : Prop := reformulated = true
 
-/-- The eight-day request window of art. 99 n.º 2 ends before the 15-day signing window of art. 84 n.º 1 (both from receipt). -/
-theorem request_window_inside_signing_window (received d : Date) (h : preventiveRequestOnTime received d) :
-    d.toDays ≤ (signingStart received none).toDays + 15 := by
-  unfold preventiveRequestOnTime at h; unfold signingStart; simp; omega
+/-- In either count, a request in time (art. 99 n.º 2) comes while the Minister can still sign or
+veto (art. 84 n.º 1): both periods run from receipt. -/
+theorem request_window_inside_signing_window (l : DayReading) (received d : Date)
+    (h : preventiveRequestOnTime l received d) : signOrVetoOnTime l received .notRequested d := by
+  unfold preventiveRequestOnTime at h
+  cases l <;> simp [signOrVetoOnTime, signingStart, periodLength, ccEff] at h ⊢
+  all_goals omega
 
 end Law.Acts.Lei_130_1999.P001
