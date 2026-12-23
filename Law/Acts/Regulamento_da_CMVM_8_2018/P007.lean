@@ -29,11 +29,13 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Days are `Date.toDays` numbers; business days use `Law.Prazos.addC C.biz` over a calendar `C`
   (`Law.Prazos.pt` for concrete dates). "Within k business days after e" = sent ≤ `addC C.biz e k`.
-* "Com antecedência mínima de k dias úteis relativamente a D" is read as `addC C.biz sent k ≤ D` (D is at least
-  the k-th business day after sending). A stricter reading (k full business days strictly between) is not used.
-  Art. 9 n.º 5 ("até às 0 horas (GMT) do segundo dia útil anterior") is encoded as `addC C.biz sent 2 < start`:
-  two business days must lie strictly between sending and the start of the irrevocability period
-  (`art9_single_stricter`: it implies the art. 8-style 2-day antecedência, not conversely).
+* "Com antecedência mínima de k dias úteis relativamente a D" counts back from D, which is excluded:
+  there are k business days from the day of sending, which counts, to the eve of D, that is
+  `addC C.biz (sent - 1) k < D`. A stricter reading (k full business days strictly between) is not
+  used. Art. 9 n.º 5 ("até às 0 horas (GMT) do segundo dia útil anterior") is encoded as
+  `addC C.biz sent 2 < start`: two business days must lie strictly between sending and the start of
+  the irrevocability period (`art9_single_stricter`: it implies the art. 8-style 2-day antecedência,
+  not conversely).
 * "Um mês" (12 n.º 2) and "anos" (13) use `Law.Prazos.addMonths` (corresponding day or end of month); the year
   of art. 21 / 19 counts calendar days with the start day excluded.
 * Judgment inputs (significant change under the Delegated Regulation criteria, whether a communication "se
@@ -56,7 +58,9 @@ import Law.Prazos.Counting
 * 11 n.º 5 disapplies "os números anteriores" including n.º 4, but the two scopes are disjoint anyway
   (n.º 5 covers PRIIPs not marketed on platforms).
 * 19 is spent (deadline 2019-03-21) but is encoded as stated.
-* Left out: the content of Anexos 1–8, the substantive criteria of the Regulamento Delegado DIF (inputs), 11
+
+## Left out
+* The content of Anexos 1–8, the substantive criteria of the Regulamento Delegado DIF (inputs), 11
   n.º 9 (CMVM may publish) and 11 n.º 6 / 5 n.º 1 (file format), 13 "normas mais exigentes" (a floor only).
 -/
 
@@ -95,16 +99,19 @@ structure Art5Facts where
   /-- Date the entity started / ceased marketing (n.º 3). -/
   marketingEvent : Nat
 
-/-- Source: Regulamento da CMVM 8/2018 [decreto] art. 5 n.º 1, n.º 2, n.º 3, n.º 7 (vigor 2025-04-18). Whether a
-file sent on day `sent` meets the deadline of the given communication: n.º 7 (≤ 2 business days after prospectus
-approval for public offers with a CMVM-approved prospectus, otherwise ≥ 2 business days before the DIF publication
-date), n.º 2 (≥ 2 business days before availability), n.º 3 (within the 2 following business days). -/
+/-- Whether a file sent on day `sent` meets the deadline of the given communication: n.º 7 (≤ 2
+business days after prospectus approval for public offers with a CMVM-approved prospectus, otherwise
+≥ 2 business days before the DIF publication date), n.º 2 (≥ 2 business days before availability),
+n.º 3 (within the 2 following business days). The days «de antecedência» count back.
+
+Source: Regulamento da CMVM 8/2018 [decreto] art. 5 n.º 1, n.º 2, n.º 3, n.º 7 (vigor 2025-04-18);
+DL 4/2015 [anexo] art. 87 b), c) (vigor 1900-01-01). -/
 def art5Timely (C : Cal) (f : Art5Facts) (sent : Nat) : Art5Comm → Bool
   | .priorNotification =>
       if f.publicOfferCmvmProspectus then
         decide (f.prospectusApproval ≤ sent) && decide (sent ≤ addC C.biz f.prospectusApproval 2)
-      else decide (addC C.biz sent 2 ≤ f.difPublication)
-  | .otherLanguage => decide (addC C.biz sent 2 ≤ f.languageAvailability)
+      else decide (addC C.biz (sent - 1) 2 < f.difPublication)
+  | .otherLanguage => decide (addC C.biz (sent - 1) 2 < f.languageAvailability)
   | .startMarketing | .ceaseMarketing =>
       decide (f.marketingEvent ≤ sent) && decide (sent ≤ addC C.biz f.marketingEvent 2)
 
@@ -172,14 +179,32 @@ differs from what was reported in Anexo 1. -/
 def art8MustNotify (s : Significance) (annex4FieldDiffers : Bool) : Bool :=
   s.significant || annex4FieldDiffers
 
-/-- Source: Regulamento da CMVM 8/2018 [decreto] art. 8 n.º 3 (vigor 2025-04-18). The Anexo 4 file is sent at least
-2 business days before the date indicated for disclosure of the DIF on the producer's website. -/
+/-- The Anexo 4 file is sent at least 2 business days before the date indicated for disclosure of
+the DIF on the producer's website, counted back from that date («com antecedência mínima de 2 dias
+úteis relativamente à data indicada»).
+
+Source: Regulamento da CMVM 8/2018 [decreto] art. 8 n.º 3 (vigor 2025-04-18); DL 4/2015 [anexo] art.
+87 b), c) (vigor 1900-01-01). -/
 def art8Timely (C : Cal) (sent difPublication : Nat) : Bool :=
-  decide (addC C.biz sent 2 ≤ difPublication)
+  decide (addC C.biz (sent - 1) 2 < difPublication)
+
+/-- For Tuesday 17 March 2026, a file sent on Sunday the 15th is too late and one sent on Friday the
+13th is in time, in art. 8 n.º 3 and in art. 5 n.ºs 2 and 7. -/
+example :
+    let alvo := Law.Date.toDays ⟨2026, 3, 17⟩
+    let facts : Art5Facts := ⟨false, 0, alvo, alvo, 0⟩
+    let sunday := Law.Date.toDays ⟨2026, 3, 15⟩
+    let friday := Law.Date.toDays ⟨2026, 3, 13⟩
+    art8Timely pt sunday alvo = false ∧ art8Timely pt friday alvo = true ∧
+    art5Timely pt facts sunday .priorNotification = false ∧
+    art5Timely pt facts friday .priorNotification = true ∧
+    art5Timely pt facts sunday .otherLanguage = false ∧
+    art5Timely pt facts friday .otherLanguage = true := by decide +kernel
 
 /-- The art. 9 n.º 5 single-communication deadline is strictly tighter than a 2-business-day antecedência. -/
 theorem art9_single_stricter (C : Cal) (n : Nat) (sub : Bool) (sent start : Nat)
     (h : art9SingleTimely C n sub sent start = true) : art8Timely C sent start = true := by
+  have hmono := addC_mono_s C.biz (Nat.sub_le sent 1) 2
   simp [art9SingleTimely, art8Timely] at *
   omega
 

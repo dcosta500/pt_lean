@@ -82,11 +82,15 @@ def fim (r : Contagem) (C : Cal) (s n : Nat) : Nat :=
 /-- Last day of a period of `k` months that starts on `t` (corresponding day, moved off a Sunday or holiday). -/
 def fimMeses (C : Cal) (t : Date) (k : Nat) : Nat := roll (ccOpen C) (addMonths t k).toDays
 
-/-- At least `n` days lie between the notice on day `s` and day `d`. -/
+/-- A notice on day `s` is given at least `n` days before day `d`. The days count back from `d`,
+which is excluded; in working days there are `n` of them from `s`, which counts, to the eve of `d`.
+
+Source: DL 47344/1966 [anexo] art. 279 b) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def antecedencia (r : Contagem) (C : Cal) (s n d : Nat) : Prop :=
   match r with
   | .civil => s + n ≤ d
-  | .administrativa => addC C.biz s n ≤ d
+  | .administrativa => addC C.biz (s - 1) n < d
 
 /-! ## Art. 229: admission of shares -/
 
@@ -612,8 +616,23 @@ def sujeitaACompensacao (exigidaPelaUE mercadoRegulamentado derivadoEouF ressalv
 only after it is registered with it. -/
 def eficazPeranteCCP (registo : Option Nat) (x : Nat) : Prop := ∃ r, registo = some r ∧ r ≤ x
 
-/-- At least 15 working days between the notice and the intended entry into force. -/
-def quinzeDiasUteis (C : Cal) (comunicacao entrada : Nat) : Prop := addC C.biz comunicacao 15 ≤ entrada
+/-- The notice comes at least 15 working days before the intended entry into force, counted back: 15
+from the day of the notice, which counts, to the eve («com uma antecedência mínima de 15 dias úteis
+face à data pretendida para a respetiva entrada em vigor»).
+
+Source: DL 486/1999 [anexo] arts. 265 n.º 5, 269 n.º 2 (vigor 2022-01-01); DL 4/2015 [anexo] art.
+87 b), c) (vigor 1900-01-01), counted back. -/
+def quinzeDiasUteis (C : Cal) (comunicacao entrada : Nat) : Prop :=
+  addC C.biz (comunicacao - 1) 15 < entrada
+
+/-- For Friday 20 March 2026, a notice on Sunday the 1st is too late and one on Friday 27 February
+is in time. The same holds for the 15 days of art. 303 n.º 2 counted in working days. -/
+example :
+    ¬ quinzeDiasUteis pt (toDays ⟨2026, 3, 1⟩) (toDays ⟨2026, 3, 20⟩) ∧
+    quinzeDiasUteis pt (toDays ⟨2026, 2, 27⟩) (toDays ⟨2026, 3, 20⟩) ∧
+    ¬ antecedencia .administrativa pt (toDays ⟨2026, 3, 1⟩) 15 (toDays ⟨2026, 3, 20⟩) ∧
+    antecedencia .administrativa pt (toDays ⟨2026, 2, 27⟩) 15 (toDays ⟨2026, 3, 20⟩) := by
+  unfold quinzeDiasUteis antecedencia; decide +kernel
 
 /-- Source: DL 486/1999 [anexo] art. 265 n.ºs 5, 6, art. 258 n.ºs 5, 6 (vigor 2022-01-01). Rules of a central counterparty
 and their changes enter into force on day `entrada` only if sent to the CMVM, with a short explanation, 15
@@ -639,8 +658,8 @@ def regraSistemaRegular (C : Cal) (entrada : Nat) : FonteRegra → Prop
 
 /-- Whatever the holidays, the notice must be given at least 19 calendar days ahead. -/
 theorem quinze_dias_uteis_min_19 (C : Cal) (c e : Nat) (h : quinzeDiasUteis C c e) : c + 19 ≤ e := by
-  have h1 := (bizW_bounds c 15 (by decide)).1
-  have h2 := addC_sub C.biz bizW (biz_sub_bizW C) c 15
+  have h1 := (bizW_bounds (c - 1) 15 (by decide)).1
+  have h2 := addC_sub C.biz bizW (biz_sub_bizW C) (c - 1) 15
   unfold quinzeDiasUteis at h; omega
 
 /-! ## Art. 294: investment advice -/

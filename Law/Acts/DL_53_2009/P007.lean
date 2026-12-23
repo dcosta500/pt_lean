@@ -22,8 +22,8 @@ under 16, 60/40 split), 28 (entry into force).
   are `Bool`/numeric inputs.
 * Minority in art. 3 n.º 4 is an input (`isMinor`): the age of majority is in civil law, not in this act.
 * Art. 6 n.º 3 "até 30 dias antes do termo": inclusive (communication day + 30 ≤ expiry day).
-* Art. 14 n.º 4 "antecedência mínima de 10 dias úteis": the 10th working day after the request day must fall no
-  later than the intended start day.
+* Art. 14 n.º 4 "antecedência mínima de 10 dias úteis" counts back from the intended start day:
+  there are 10 working days from the day of the request, which counts, to the eve of the start.
 * Art. 19 n.º 4 a)/b) are read by calendar year of birth: reduced before the year one turns 25, full from it;
   full up to and including the year one turns 65, reduced after it.
 * Art. 16 n.º 4: proration of the ICOA fee is `fee × daysUsed / daysOfPeriod`, floored to the cent (the text does
@@ -295,11 +295,21 @@ theorem elections_before_accounts (y : Nat) : electionsFilingDue y < accountsFil
 
 /-! ## Art. 14 — special authorisations -/
 
-/-- Source: DL 53/2009 [corpo] art. 14 n.ºs 3-5 (vigor 2026-08-25). A request (with the exclusive promotional or
-experimental purpose of n.º 3) is admissible if filed at least 10 working days before the intended start, unless
-ANACOM dispenses the period in a justified exceptional case. -/
+/-- A request (with the exclusive promotional or experimental purpose of n.º 3) is admissible if
+filed at least 10 working days before the intended start, counted back («relativamente à data
+pretendida para o início»), unless ANACOM dispenses the period in a justified exceptional case.
+
+Source: DL 53/2009 [corpo] art. 14 n.ºs 3-5 (vigor 2026-08-25); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def specialAuthRequestOk (C : Cal) (purposeOk dispensed : Bool) (request start : Date) : Bool :=
-  purposeOk && (dispensed || decide (addC C.biz request.toDays 10 ≤ start.toDays))
+  purposeOk && (dispensed || decide (addC C.biz (request.toDays - 1) 10 < start.toDays))
+
+/-- For a start on Friday 27 March 2026, a request on Sunday the 15th is too late and one on Friday
+the 13th is in time. -/
+example :
+    specialAuthRequestOk Law.Prazos.pt true false ⟨2026, 3, 15⟩ ⟨2026, 3, 27⟩ = false ∧
+    specialAuthRequestOk Law.Prazos.pt true false ⟨2026, 3, 13⟩ ⟨2026, 3, 27⟩ = true := by
+  decide +kernel
 
 /-- Source: DL 53/2009 [corpo] art. 14 n.º 2 (vigor 2026-08-25). Non-qualified individuals may use stations at events
 only under supervision of an amateur of category 1, 2, A or B. -/

@@ -611,12 +611,23 @@ structure SlaughterNotice where
   individualIds : Bool
   count : Option Nat
 
-/-- Source: DL 85/2012 [anexo] art. 38 n.º 1 (vigor 1900-01-01). Notice to DGAV at least 2 business days
-before slaughter, after the results were notified, naming the slaughterhouse, the day, the permit (with
-individual identification) and the number of pigs. -/
+/-- Notice to DGAV at least 2 business days before slaughter, counted back from it («com
+antecedência mínima de dois dias úteis»), after the results were notified, naming the
+slaughterhouse, the day, the permit (with individual identification) and the number of pigs.
+
+Source: DL 85/2012 [anexo] art. 38 n.º 1 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 b), c)
+(vigor 1900-01-01), counted back. -/
 def noticeOk (biz : Nat → Bool) (resultsNotifDay : Nat) (n : SlaughterNotice) : Bool :=
-  decide (resultsNotifDay ≤ n.noticeDay) && decide (addC biz n.noticeDay 2 ≤ n.slaughterDay) &&
-    n.slaughterhouse.isSome && n.movementPermit.isSome && n.individualIds && n.count.isSome
+  decide (resultsNotifDay ≤ n.noticeDay) && decide (addC biz (n.noticeDay - 1) 2 < n.slaughterDay)
+  && n.slaughterhouse.isSome && n.movementPermit.isSome && n.individualIds && n.count.isSome
+
+/-- For a slaughter on Tuesday 17 March 2026, a notice on Sunday the 15th is too late and one on
+Friday the 13th is in time. -/
+example :
+    let notice : Date → SlaughterNotice := fun day =>
+      ⟨day.toDays, some "", Date.toDays ⟨2026, 3, 17⟩, some "", true, some 1⟩
+    noticeOk pt.biz 0 (notice ⟨2026, 3, 15⟩) = false ∧
+    noticeOk pt.biz 0 (notice ⟨2026, 3, 13⟩) = true := by decide +kernel
 
 /-- Source: DL 85/2012 [anexo] art. 38 n.º 2 (vigor 1900-01-01). No compensation for voluntary slaughter. -/
 def voluntarySlaughterCompensation (_pigs : Nat) : Cents := 0
