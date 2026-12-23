@@ -257,11 +257,19 @@ inductive BodyAnswer
   | insufficientGrounds       -- other grounds, not sufficient under n.º 6
   deriving DecidableEq, Repr
 
-/-- Source: DL 135/1999 [decreto] art. 28-B n.º 3 e n.º 5 b) ii) (vigor 1900-01-01). The body is silent if it does not answer within three business days of receiving the request. -/
+/-- Source: DL 135/1999 [decreto] art. 28-B n.º 3 e n.º 5 b) ii) (vigor 1900-01-01). The body is
+silent if it does not answer within three business days of receiving the request. A statement from
+before the request is not an answer to it («após a receção do pedido de informação»). -/
 def art28BSilent (isBD : Date → Bool) (requestReceived : Date) (answered : Option Date) : Bool :=
   match answered with
   | none => true
-  | some d => decide (3 < bdStrictlyBetween isBD requestReceived d + (if isBD d then 1 else 0))
+  | some d => decide (d < requestReceived) ||
+      decide (3 < bdStrictlyBetween isBD requestReceived d + (if isBD d then 1 else 0))
+
+/-- Request received on Wednesday 9 December 2026: a statement of the day before leaves the body
+silent, and an answer on the same day does not. -/
+example : art28BSilent weekdayBD ⟨2026, 12, 9⟩ (some ⟨2026, 12, 8⟩) = true ∧
+    art28BSilent weekdayBD ⟨2026, 12, 9⟩ (some ⟨2026, 12, 9⟩) = false := by decide +kernel
 
 /-- Source: DL 135/1999 [decreto] art. 28-B n.os 2, 5, 6 e 7 (vigor 1900-01-01). The certificate is issued iff the scanned initial application was delivered, the requirements for tacit approval are met (n.º 5 a)), and the body confirms no express act, stays silent, or gives no sufficient ground (n.º 6). Unpaid fees are irrelevant (n.º 7: not an input). -/
 def art28BIssue (scannedCopy requirementsMet : Bool) (ans : BodyAnswer) : Bool :=

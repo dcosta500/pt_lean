@@ -268,9 +268,10 @@ def participaObrigatoriamente : Instituicao → Bool
 (vigor 1900-01-01). An institution that ceases to participate informs its depositors within 30 days
 from the cessation.
 
-«no prazo de 30 dias a contar do momento da cessação da participação»: the cessation fixes the end
-of the period. Depositors told ahead of the same cessation already know of it, and n.º 2 does not
-exclude an earlier notice. -/
+«no prazo de 30 dias a contar do momento da cessação da participação» has two readings. Here the
+cessation only fixes the end of the period: depositors told ahead already know of it, and n.º 2 does
+not exclude an earlier notice. In the other, «informar os respetivos depositantes de tal facto»
+supposes that the cessation has happened, and an earlier notice does not count. -/
 def informouCessacaoNoPrazo (C : Cal) (cessacao informacao : Date) : Bool :=
   noPrazoDias C cessacao 30 informacao
 
@@ -416,8 +417,10 @@ def contribuicaoBdPAdmissivel (nova contribuicoesInstituicoes contribuicoesBdPAn
 (vigor 1900-01-01). A new participant delivers an initial contribution, in the amount set by the
 Banco de Portugal, within 30 days from the registration of the start of activity.
 
-«No prazo de 30 dias contados do registo do início da sua atividade»: the registration fixes the end
-of the period. A contribution paid before it has been paid, and n.º 3 does not exclude it. -/
+«No prazo de 30 dias contados do registo do início da sua atividade» has two readings. Here the
+registration only fixes the end of the period: a contribution paid before it has been paid, and
+n.º 3 does not exclude it. In the other, the contribution only exists from the registration on, and
+an earlier delivery does not count. -/
 def contribuicaoInicialNovaInstituicaoNoPrazo (C : Cal)
     (registoInicioAtividade entrega : Date) : Bool :=
   noPrazoDias C registoInicioAtividade 30 entrega
@@ -665,16 +668,24 @@ def reembolsoRevertido (jaReembolsado decisaoJudicialNegaODireito : Bool) : Bool
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.ºs 1, 2, 3 (vigor 1900-01-01); DL 47344/1966 [anexo]
 art. 279 (vigor 1900-01-01). Reimbursement within seven working days from the unavailability, or 90
-days in the cases of art. 12 n.º 4 e) and f). The Banco de Portugal may agree to defer the deadline
-on a ground of n.º 3, which fixes no length, so a deferred one is on time.
+days in the cases of art. 12 n.º 4 e) and f).
+
+The Banco de Portugal may agree to defer «o prazo referido no n.º 1», the seven working days, on a
+ground of n.º 3, which fixes no length, so a deferred one is on time. The 90 days are of n.º 2 and
+cannot be deferred.
 
 In every case the reimbursement comes after the unavailability, without which nothing is
 reimbursed. -/
 def reembolsoEmTempo (C : Cal) (casoDe90Dias : Bool) (indisponibilidade reembolso : Date)
     (diferimentoAutorizado : Bool) : Bool :=
-  decide (indisponibilidade ≤ reembolso) && (diferimentoAutorizado ||
+  decide (indisponibilidade ≤ reembolso) &&
     (if casoDe90Dias then noPrazoDias C indisponibilidade 90 reembolso
-     else noPrazoDiasUteis C indisponibilidade 7 reembolso))
+     else diferimentoAutorizado || noPrazoDiasUteis C indisponibilidade 7 reembolso)
+
+/-- The deferral sets aside the seven working days, and not the 90 days: two years later, only the
+reimbursement of the first case is on time. -/
+example : reembolsoEmTempo pt false (dt 2026 3 2) (dt 2028 3 2) true = true ∧
+    reembolsoEmTempo pt true (dt 2026 3 2) (dt 2028 3 2) true = false := by decide +kernel
 
 /-- Source: Lei 23-A/2015 [anexo2] art. 14 n.º 3 (vigor 1900-01-01). The grounds on which the Fundo may ask the Banco de Portugal to defer the deadline of n.º 1: a) uncertainty of the right; b) a judicial or administrative offence
 proceeding; c) restrictive measures; d) no operations in the last two years; e) deposits of art. 12 n.º 2; f) amount paid by the host-country scheme. -/

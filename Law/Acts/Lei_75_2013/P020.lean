@@ -230,10 +230,17 @@ president or on requisition of at least one third of the members. -/
 def extraordinaryInitiativeOk (byPresident : Bool) (requesters members : Nat) : Bool :=
   byPresident || decide (3 * requesters ≥ members)
 
-/-- Source: Lei 75/2013 [anexo] art. 41 n.ºs 2 – 3 (vigor 1900-01-01). On requisition received on day `r`, the
-president convenes (on day `conv`, by protocol, ≥ 2 days ahead) a meeting on one of the 8 following days. -/
+/-- Source: Lei 75/2013 [anexo] art. 41 n.ºs 2 – 3 (vigor 1900-01-01). On requisition received on
+day `r`, the president convenes (on day `conv`, by protocol, ≥ 2 days ahead) a meeting on one of the
+8 following days. The convocation is the one «que lhe tenha sido requerida» (n.º 4), so it does not
+come before the requisition. -/
 def presidentialConvocationOk (r conv meeting : Nat) : Bool :=
-  decide (r < meeting ∧ meeting ≤ r + 8 ∧ conv + 2 ≤ meeting)
+  decide (r ≤ conv ∧ r < meeting ∧ meeting ≤ r + 8 ∧ conv + 2 ≤ meeting)
+
+/-- A convocation from the day before the requisition does not answer it; one from the same day
+does. -/
+example : presidentialConvocationOk 10 9 15 = false ∧
+    presidentialConvocationOk 10 10 15 = true := by decide
 
 /-- Source: Lei 75/2013 [anexo] art. 41 n.º 4 (vigor 1900-01-01). If the president does not convene as required,
 the requesters may convene directly (the 8-day window and 2-day notice applying, from their convocation day). -/

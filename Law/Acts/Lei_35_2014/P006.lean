@@ -459,11 +459,20 @@ inductive Leitura389
   deriving DecidableEq, Repr
 
 /-- Source: Lei 35/2014 [anexo] art. 389 n.º 1 (vigor 1900-01-01) and [decreto] art. 3. The
-conciliator summoned the parties in time: within 15 days of the request, and not before it. -/
+conciliator summoned the parties in time: within 15 days of the request, and not before it. In both
+readings the summons comes after the request, which it answers; a summons on the same day counts. -/
 def convocatoriaEmTempo (C : Cal) (r : Leitura389) (pedido convocatoria inicio : Nat) : Bool :=
   match r with
   | .convocatoria => decide (pedido ≤ convocatoria) && decide (convocatoria ≤ fimPrazo C pedido 15)
-  | .inicio => decide (pedido ≤ inicio) && decide (inicio ≤ fimPrazo C pedido 15)
+  | .inicio => decide (pedido ≤ convocatoria) && decide (pedido ≤ inicio) &&
+      decide (inicio ≤ fimPrazo C pedido 15)
+
+/-- A summons from the day before the request is refused, in both readings, and one from the same
+day is accepted. -/
+example (r : Leitura389) :
+    convocatoriaEmTempo pt r 1000 999 1005 = false ∧
+      convocatoriaEmTempo pt r 1000 1000 1005 = true := by
+  cases r <;> decide +kernel
 
 /-- Source: Lei 35/2014 [anexo] art. 389 n.º 3 (vigor 1900-01-01). Whether the conciliator must invite someone who takes part in the negotiation: when the
 conciliation is about the revision of an agreement and that party did not ask for it. -/
