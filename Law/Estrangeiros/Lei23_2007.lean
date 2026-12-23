@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei de Estrangeiros (Lei 23/2007) — durations, renewal chains, entry bans, crime and coima frames
@@ -35,6 +36,12 @@ import Law.Common
 Units: money in cents; prison in months; permit lengths in months or years as stated; day-based
 deadlines in days. Where day and month/year units mix, the month length `mo` and year length `yr`
 (in days) are parameters and theorems hold for every admissible value.
+
+Counting: the periods to decide of art. 82 n.ºs 5 and 6 are steps of a procedure, so they are
+working days, `cpaEnd C false` (CPA, DL 4/2015, arts. 2 n.º 5 and 87 b), c) and f)), as in the
+modules of `Law/Acts/Lei_23_2007`. The stay of the residence visa (58 n.º 2) and the effect of the
+receipt (78 n.º 7) are durations: continuous days, and their end never moves. The other reading
+counts art. 82 in continuous days too, because only arts. 14 and 16 say «dias úteis».
 
 ## FINDINGS (all proved below)
 * `seasonal_90_gap` (∀ d): a seasonal job of exactly 90 days is the only duration that gets the
@@ -79,9 +86,6 @@ deadlines in days. Where day and month/year units mix, the month length `mo` and
 * `continuous_stay_violates` (∀ presence function, cap < window): a continuous stay of cap + 1 days
   breaches "até cap dias em qualquer período de window dias"; hence 91 continuous days breach 51 n.º 2,
   121-L n.º 1, 124-E n.º 1, 181 days breach 91-C n.º 1.
-* `residence_visa_decision_overrun` (∀ mo ≥ 30, filing day k): the AR decision deadline (82 n.º 5:
-  90 + 30 days) falls after the 4-month residence-visa stay (58 n.º 2) iff k > 4·mo − 120; with
-  30-day months every filing after day 0 risks overrun (the visa holder relies on 72 n.º 2).
 * `leave_periods_meet` (∀): every period fixed under 160 n.º 1 (10–20 days, removal) is ≤ every period
   under 138 n.º 1 (20–30 days, refusal/cancellation); they share only the value 20.
   `detention_total` (∀ mo ≥ 30): 146 n.º 3 (180 + 180) plus 160 n.º 3 a) (180) = 540 days ≤ 18 months.
@@ -123,6 +127,16 @@ deadlines in days. Where day and month/year units mix, the month length `mo` and
   maxima already exceed RGCO 17 n.º 1. `update_mono` (∀): the 208 update with rounding up to the euro
   is monotone in the amount and in the growth rate.
 
+## Other results
+* `residence_visa_decision_overrun` (∀ calendar, day of entry and filing day): the AR decision
+  deadline (82 n.º 5: 90 working days, or 120) always falls after the 4-month stay of the residence
+  visa (58 n.º 2), even for a request filed on the day of entry. Not a finding: art. 72 n.º 2 lets
+  the stay be extended beyond the limits of n.º 1 «na pendência de pedido de autorização de
+  residência».
+* `receipt_ends_before_decision_period` (∀ calendar and filing day): the 60 days of the renewal
+  receipt (78 n.º 7) always end before the 60 working days of the decision (82 n.º 6). Not a
+  finding: the receipt is «renovável», and in `receipt_renewed_once_2026` one renewal is enough.
+
 ## Deliberately left out
 * Qualitative conditions (77 n.º 1, 52, 101, 116, 121-B n.º 1 b)–g), 124-B n.º 1 b) "três a 12 meses"
   — a band fixed by the host company, not a rule), procedural rights, data-protection, Schengen
@@ -131,10 +145,13 @@ deadlines in days. Where day and month/year units mix, the month length `mo` and
 * Fees (209–210), the content of portarias (means of subsistence, IAS and average wage values —
   parameters), the Return Directive's 18-month ceiling (not in the DB; `detention_total` is stated
   against 18 months only as arithmetic).
-* Calendar-exact counting (months of 28–31 days are handled by the `mo` / `yr` parameters).
+* Calendar-exact counting, but for art. 82 (months of 28–31 days are handled by the `mo` / `yr`
+  parameters).
 -/
 
 namespace Law.Estrangeiros
+
+open Law.Prazos (Cal cpaEnd addMonths cpa_weekend_floor pt)
 
 /-! ## 1. Visas, stays, extensions -/
 
@@ -228,30 +245,52 @@ def extAdmissible (late : Nat) : Bool := late ≤ 30
 Source: Lei 23/2007 [corpo] art. 58 n.º 2 (vigor 1900-01-01). -/
 def residenceVisaMonths : Nat := 4
 
-/-- AR decision deadline: "decidido no prazo de 90 dias, o qual pode ser prorrogado por 30 dias".
-Source: Lei 23/2007 [corpo] art. 82 n.º 5 (vigor 2026-09-11). -/
-def arDecisionMax : Nat := 90 + 30
+/-- AR decision deadline, in working days: "decidido no prazo de 90 dias".
+Source: Lei 23/2007 [corpo] art. 82 n.º 5 (vigor 2026-09-11); DL 4/2015 [anexo] art. 87 c) (vigor
+1900-01-01). -/
+def arDecision : Nat := 90
 
-/-- Renewal: "deve ser decidido no prazo de 60 dias". Source: Lei 23/2007 [corpo] art. 82 n.º 6
-(vigor 2026-09-11). -/
+/-- With the extension: "o qual pode ser prorrogado por 30 dias", also working days.
+Source: Lei 23/2007 [corpo] art. 82 n.º 5 (vigor 2026-09-11). -/
+def arDecisionMax : Nat := arDecision + 30
+
+/-- Renewal, in working days: "deve ser decidido no prazo de 60 dias". Source: Lei 23/2007 [corpo]
+art. 82 n.º 6 (vigor 2026-09-11); DL 4/2015 [anexo] art. 87 c) (vigor 1900-01-01). -/
 def renewalDecision : Nat := 60
 
-/-- Renewal receipt: "produz os mesmos efeitos do título de residência durante um prazo de 60 dias,
-renovável". Source: Lei 23/2007 [corpo] art. 78 n.º 7 (vigor 2026-09-11). -/
+/-- Renewal receipt, in continuous days (a duration): "produz os mesmos efeitos do título de
+residência durante um prazo de 60 dias, renovável". Source: Lei 23/2007 [corpo] art. 78 n.º 7 (vigor
+2026-09-11). -/
 def receiptDays : Nat := 60
 
-/-- **Finding.** With an application lodged on day `k` of the residence visa, the (extended) decision
-deadline overruns the visa's 4-month stay iff `k > 4·mo − 120`; with 30-day months every filing after
-day 0 risks overrun. -/
-theorem residence_visa_decision_overrun (mo k : Nat) (hmo : 30 ≤ mo) :
-    (k + arDecisionMax > residenceVisaMonths * mo ↔ k > 4 * mo - 120) ∧
-    (mo = 30 → (k + arDecisionMax > residenceVisaMonths * mo ↔ 0 < k)) := by
-  simp [arDecisionMax, residenceVisaMonths]; omega
+/-- With an application lodged on day `k` of the residence visa, the decision deadline, extended or
+not, falls after the 4-month stay, whatever `k`. `h` holds for every date: four calendar months have
+at most 123 days. -/
+theorem residence_visa_decision_overrun (C : Cal) (entry : Date) (k : Nat)
+    (h : (addMonths entry residenceVisaMonths).toDays ≤ entry.toDays + 123) :
+    (addMonths entry residenceVisaMonths).toDays < cpaEnd C false (entry.toDays + k) arDecision ∧
+    (addMonths entry residenceVisaMonths).toDays <
+      cpaEnd C false (entry.toDays + k) arDecisionMax := by
+  have h1 := cpa_weekend_floor C (entry.toDays + k) arDecision (by decide)
+  have h2 := cpa_weekend_floor C (entry.toDays + k) arDecisionMax (by decide)
+  simp only [arDecisionMax, arDecision] at h1 h2 ⊢
+  omega
 
-/-- The renewal receipt covers the whole renewal-decision period (no uncovered day if the decision
-is on time), for every filing date. -/
-theorem receipt_covers (filed : Nat) : filed + renewalDecision ≤ filed + receiptDays := by
-  simp [renewalDecision, receiptDays]
+/-- The receipt, counted from the filing, ends before the last day to decide the renewal: a decision
+may be on time and come after the receipt, if it is not renewed (78 n.º 7). -/
+theorem receipt_ends_before_decision_period (C : Cal) (filed : Nat) :
+    filed + receiptDays < cpaEnd C false filed renewalDecision := by
+  have h := cpa_weekend_floor C filed renewalDecision (by decide)
+  simp only [renewalDecision, receiptDays] at h ⊢
+  omega
+
+/-- Filed on 2 March 2026: the 60 working days end on 27 May, 86 days later. The receipt ends on 1
+May, and one renewal covers the rest. -/
+theorem receipt_renewed_once_2026 :
+    let filed := Date.toDays ⟨2026, 3, 2⟩
+    cpaEnd pt false filed renewalDecision = Date.toDays ⟨2026, 5, 27⟩ ∧
+    filed + receiptDays = Date.toDays ⟨2026, 5, 1⟩ ∧
+    cpaEnd pt false filed renewalDecision ≤ filed + 2 * receiptDays := by decide +kernel
 
 /-! ## 2. Residence permits as renewal chains -/
 
@@ -365,7 +404,8 @@ theorem reunification_never_before_first_deadline (yr : Nat) (h : 30 < yr) :
   simp [reunifWait, tempAR, renewDeadline]; omega
 
 /-- Reunification decision: 9 months, extendable by an equal period "com exceção dos casos previstos
-nos n.os 1 e 2 do artigo 98.º". Source: Lei 23/2007 [corpo] art. 105 n.ºs 1–2 (vigor 2025-10-23). -/
+nos n.os 1 e 2 do artigo 98.º". Counted date to date, and only the end moves to a working day (CPA
+art. 87 f)). Source: Lei 23/2007 [corpo] art. 105 n.ºs 1–2 (vigor 2025-10-23). -/
 def reunifDecisionMax (exempt : Bool) : Nat := if exempt then 9 + 9 else 9
 
 /-- Worst-case months from first AR to decision: exempt cases (with extension) are still faster than
@@ -533,7 +573,7 @@ theorem loseLTBlue_weaker (a : Away) : loseLTBlue a = true → loseLT a = true :
 
 /-- Long-term status decision: 6 months, + 3 in exceptional cases, silence after 9 months =
 deferimento. Source: Lei 23/2007 [corpo] art. 129 n.ºs 4–6 (vigor 2023-10-29). Likewise 117 n.ºs 4,
-5, 7 (3 + 3, silence at 6). -/
+5, 7 (3 + 3, silence at 6). Counted date to date, and only the end moves (CPA art. 87 f)). -/
 def ltDecision : Nat × Nat × Nat := (6, 3, 9)
 def ltOtherMSDecision : Nat × Nat × Nat := (3, 3, 6)
 
