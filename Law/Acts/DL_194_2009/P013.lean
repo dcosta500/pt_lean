@@ -46,29 +46,20 @@ import Law.Prazos.Counting
   supplier serving few people is exempt (`art61_n9_or`).
 
 ## Findings
-* `tariff_submission_conflict`: depends on the reading. Art. 13 n.º 2 has the tariffs and the
-  approving deliberation sent «no prazo de 10 dias após a respectiva aprovação»; art. 11-A n.º 3
-  (added later, vigor 2014-03-11) has them sent, with the economic grounds, «no prazo de 15 dias
-  após a sua aprovação». Sending everything within 10 days meets both; the question is which
-  prevails.
-  - the two are separate duties, each with its own deadline: a submission on day 11 to 15 meets one
-    and breaks the other;
-  - art. 11-A n.º 3, later and more complete, replaces the deadline of art. 13 n.º 2 for the
-    tariffs. No defect.
-* `accounts_submission_conflict`: depends on the reading. Art. 13 n.º 3 has the accounts sent «até
-  ao termo do 1.º semestre do ano seguinte»; art. 11-B n.º 6 (added later, vigor 2014-03-11) has the
-  «relatórios e contas ou documento equivalente de prestação de contas» sent «até 30 de abril do ano
-  seguinte». Sending them by 30 April meets both; the question is which prevails. Lei 12/2014, which
-  added art. 11-B, is not in the DB (a limit of the DB).
-  - the two are separate duties, each with its own deadline: accounts sent in May meet art. 13 and
-    break art. 11-B;
-  - art. 11-B n.º 6, later and special, replaces the deadline of art. 13 n.º 3 for the accounts. No
-    defect.
 * `art61_n5_readings_differ_for_water_supplier`: art. 61 n.º 5 binds «As entidades referidas no
   número anterior», but n.º 4 is «(Revogado.)». Only the reference to a revoked number is claimed.
   That nobody has to publish the efficiency and the losses each year is not claimed: «devem,
   igualmente, assegurar a divulgação anual» ties n.º 5 to the duty of n.º 3, and so to the
   «entidades gestoras do serviço de abastecimento de água» (`Art61N5Reading.previousNonRevoked`).
+
+## Notes (not findings)
+* `tariff_submission_day_11_to_15`: withdrawn as a finding. Art. 13 n.º 2 has the tariffs sent «no
+  prazo de 10 dias após a respectiva aprovação» and art. 11-A n.º 3, with the economic grounds, «no
+  prazo de 15 dias após a sua aprovação». Both are maximum periods, and sending everything within 10
+  days meets the two.
+* `accounts_submission_on_15_may`: withdrawn as a finding. Art. 13 n.º 3 has the accounts sent «até
+  ao termo do 1.º semestre do ano seguinte» and art. 11-B n.º 6 «até 30 de abril do ano seguinte».
+  Both are latest dates for the same act, and accounts sent by 30 April meet the two.
 
 ## Left out
 Purely descriptive lists of contract content and duties (art. 8 n.ºs 1-2, 4; art. 11 n.ºs 2-4, 9; art. 20 n.ºs 1, 3, 4,
@@ -214,18 +205,16 @@ def art13_accountsDeadline (y : Nat) : Date := ⟨y + 1, 6, 30⟩
 must be certified by an independent external auditor. -/
 def art13_certificationRequired (empresarial : Bool) : Bool := empresarial
 
-/-- Finding that depends on the reading: if arts. 11-A n.º 3 and 13 n.º 2 are separate duties, a
-submission `k` days after approval, `10 < k ≤ 15`, is timely under the first and late under the
-second. No defect if art. 11-A n.º 3 replaces the older deadline. -/
-theorem tariff_submission_conflict (approval k : Nat) (h1 : 10 < k) (h2 : k ≤ 15) :
+/-- A submission 11 to 15 days after approval meets art. 11-A n.º 3 and misses art. 13 n.º 2. Not a
+conflict: both are maximum periods, and a submission within 10 days meets the two. -/
+theorem tariff_submission_day_11_to_15 (approval k : Nat) (h1 : 10 < k) (h2 : k ≤ 15) :
     approval + k ≤ art11A_tariffSubmissionDeadline approval ∧
     ¬ approval + k ≤ art13_tariffSubmissionDeadline approval := by
   unfold art11A_tariffSubmissionDeadline art13_tariffSubmissionDeadline; omega
 
-/-- Finding that depends on the reading: if arts. 13 n.º 3 and 11-B n.º 6 are separate duties,
-accounts of year `y` sent on 15 May of `y+1` are timely under the first and late under the second.
-No defect if art. 11-B n.º 6 replaced the earlier deadline. -/
-theorem accounts_submission_conflict (y : Nat) :
+/-- Accounts of year `y` sent on 15 May of `y+1` meet art. 13 n.º 3 and miss art. 11-B n.º 6. Not a
+conflict: both are latest dates, and accounts sent by 30 April meet the two. -/
+theorem accounts_submission_on_15_may (y : Nat) :
     (⟨y + 1, 5, 15⟩ : Date) ≤ art13_accountsDeadline y ∧ ¬ (⟨y + 1, 5, 15⟩ : Date) ≤ art11B_accountsDeadline y := by
   unfold art13_accountsDeadline art11B_accountsDeadline
   show Date.key _ ≤ Date.key _ ∧ ¬ (Date.key _ ≤ Date.key _)

@@ -49,16 +49,15 @@ import Law.Common
 * Art. 38: "15 dias após a data da sua publicação" = publication date + 15 calendar days.
 
 ## Findings
-* `finShare_gap_at_40`, `avg_gap_at_10`, `size_gap_at_6bn`, `transitional_not_monotone`: depends on
-  the reading. Art. 3 asks for a ratio that must «exceder 40%», an average «superior a 10%» or a
-  total that must «exceder 6 mil milhões de euros». For the conglomerates already supervised, art. 4
-  n.ºs 3 and 4 (wording in force since 2014-06-25) give lower limits for three years if the ratios
-  are «inferiores, respectivamente, a 40% e a 10%» or the total «inferior a 6 mil milhões de euros».
-  - «inferior» is strict: a supervised conglomerate at exactly 40 %, 10 % or 6 000 M€ fails both the
-    statutory test and the condition for the lower limit, and loses its status, while one at 39 %
-    keeps it;
-  - the stated purpose, «por forma a evitar alterações súbitas de regime», extends the lower limit
-    to the exact value: the status is kept there too. No defect.
+* `finShare_gap_at_40`, `avg_gap_at_10`, `size_gap_at_6bn`: art. 3 asks for a ratio that must
+  «exceder 40%», an average «superior a 10%» or a total that must «exceder 6 mil milhões de euros».
+  For the conglomerates already supervised, art. 4 n.ºs 3 and 4 give lower limits for three years if
+  the ratios are «inferiores, respectivamente, a 40% e a 10%» or the total «inferior a 6 mil milhões
+  de euros». The exact values are in neither: they do not exceed the limit and are not below it.
+  Only this gap in the words is claimed. That a conglomerate at exactly 40 % loses its status
+  (`transitional_literal_at_40`) is not: if one at 39 % keeps it, one at 40 % does all the more, the
+  stated aim is «evitar alterações súbitas de regime», and the authorities may take the thresholds
+  into account for three years (art. 4 n.º 1 b)).
 
 ## Left out
 * Art. 2 a)-e), h), j), l)-p), s)-y): qualitative definitions (used only through `Bool` inputs); art. 2 n) iii)
@@ -322,9 +321,8 @@ def isConglomerateArt4 (st : TransitionalStatus) (g : GroupData) : Bool :=
         && ratioPasses st.on 10 8 (g.avgNum .bankingInvestment) g.avgDen)
       || amountPasses st.on 600000000000 500000000000 (g.bal g.smaller))
 
-/-- Finding that depends on the reading: if «inferiores» in art. 4 n.º 3 is strict, at exactly 40 %
-the share test fails under the transitional regime, while 39 % passes. No defect if the purpose of
-n.º 3 extends the lower limit to the exact value. -/
+/-- Finding, in the words only: at exactly 40 % the share neither exceeds the limit of art. 3 nor is
+«inferior» to it (art. 4 n.º 3), while 39 % passes under the lower limit. -/
 theorem finShare_gap_at_40 (num den : Nat) :
     (100 * num = 40 * den → ratioPasses true 40 35 num den = false)
     ∧ (35 * den < 100 * num → 100 * num < 40 * den → ratioPasses true 40 35 num den = true) := by
@@ -333,7 +331,7 @@ theorem finShare_gap_at_40 (num den : Nat) :
   · intro h; simp [h]
   · intro h1 h2; simp [h1, h2]
 
-/-- The same for the average, at exactly 10 % (art. 4 n.º 3), on the strict reading. -/
+/-- The same gap in the words for the average, at exactly 10 % (art. 4 n.º 3). -/
 theorem avg_gap_at_10 (num den : Nat) :
     (100 * num = 10 * den → ratioPasses true 10 8 num den = false)
     ∧ (8 * den < 100 * num → 100 * num < 10 * den → ratioPasses true 10 8 num den = true) := by
@@ -342,16 +340,16 @@ theorem avg_gap_at_10 (num den : Nat) :
   · intro h; simp [h]
   · intro h1 h2; simp [h1, h2]
 
-/-- The same for the smaller subsector, at exactly 6 000 M€ (art. 4 n.º 4), on the strict
-reading. -/
+/-- The same gap in the words for the smaller subsector, at exactly 6 000 M€ (art. 4 n.º 4). -/
 theorem size_gap_at_6bn :
     amountPasses true 600000000000 500000000000 600000000000 = false
     ∧ amountPasses true 600000000000 500000000000 599999999999 = true := by decide
 
-/-- A whole group, on the strict reading: a supervised conglomerate with financial-sector share 39 %
-keeps its status, one with 40 % loses it (all else equal; insurance and banking 50/50, smaller
-subsector 500 M€). -/
-theorem transitional_not_monotone :
+/-- A whole group under the strict words of art. 4 n.º 3: with a financial-sector share of 39 % it
+is a conglomerate, with 40 % it is not (all else equal; insurance and banking 50/50, smaller
+subsector 500 M€). Not a finding: the aim of n.º 3, and 39 % keeping the status, extend the lower
+limit to 40 %. -/
+theorem transitional_literal_at_40 :
     let st : TransitionalStatus := ⟨true, true, false⟩
     let g39 : GroupData := ⟨false, false, true, 256410256410, 50000000000, 50000000000, 1, 1, true, true, .insurance⟩
     let g40 : GroupData := ⟨false, false, true, 250000000000, 50000000000, 50000000000, 1, 1, true, true, .insurance⟩

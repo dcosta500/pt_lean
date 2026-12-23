@@ -26,6 +26,8 @@ import Law.Prazos.Counting
   62 (exchange of municipal licences, guia de substituição, coima 120-600 €).
 
 ## Modelling choices and readings
+* Periods counted from an event are checked at both ends: an act dated before the event is refused
+  (art. 41 n.º 1).
 * Days are day numbers (`Date.toDays`); working days use `Cal.biz` of `Law.Prazos` for an arbitrary calendar;
   months use `Law.Prazos.addMonths`. Two-year holdings are compared with a `twoY` parameter (the day length of the
   two years counted from the start), since the statute does not fix a counting rule.
@@ -58,13 +60,10 @@ import Law.Prazos.Counting
   rejected reading, which shows the mismatch). The reference in 33 n.º 2 f) is off in the same way:
   it cites «as alíneas e) e f) do n.º 1 do artigo 20.º», whereas D and DE are in alínea g); the
   first branch (public-transport company) does not depend on it.
-* `motorway_routes_gap_at_20km`: depends on the reading. Art. 53 n.º 2 asks for 4 motorway routes
-  «Quando o centro de exames distar menos de 20 km» and n.º 3 for 2 «Caso o centro de exames diste
-  mais de 20 km».
-  - «menos de» and «mais de» are strict: neither n.º 2 nor n.º 3 covers a centre at exactly 20 km,
-    which has no minimum of motorway routes;
-  - the two numbers are meant to cover every centre, and the limit belongs to one of them, so that a
-    centre at 20 km has a minimum. No defect.
+* `motorway_routes_gap_at_20km`: art. 53 n.º 2 asks for 4 motorway routes «Quando o centro de exames
+  distar menos de 20 km» and n.º 3 for 2 «Caso o centro de exames diste mais de 20 km». The two
+  leave out a centre at exactly 20 km. Only this gap is claimed: the text does not say whether that
+  centre needs 2 or 4. That it has no minimum is not claimed: both numbers ask for at least 2.
 
 ## Notes
 * 18 n.º 3 a) requires "pelo menos dois anos" of A1 (net of bans) for the A2 dispensation through an
@@ -463,7 +462,8 @@ def sameCentreRequired (residenceChange workOrStudyMove : Bool) : Bool := !(resi
 /-- Source: DL 138/2012 [anexo] art. 41 n.ºs 1, 2 (vigor 2021-01-08). With justo impedimento, a new date (no new
 fee) or a refund may be requested within three working days of the absence. -/
 def absenceRemedyOk (C : Cal) (justoImpedimento : Bool) (absenceDay requestDay : Nat) : Bool :=
-  justoImpedimento && decide (requestDay ≤ addC C.biz absenceDay 3)
+  justoImpedimento &&
+    decide (absenceDay ≤ requestDay ∧ requestDay ≤ addC C.biz absenceDay 3)
 
 /-- Source: DL 138/2012 [anexo] art. 41 n.º 4 (vigor 2021-01-08). Exam tests are null, with loss of fees, if the
 candidate holds another valid title for the category, is banned, is in the post-cassation period, gave false
@@ -581,9 +581,9 @@ def independentDrivingOk (minutes : Nat) : Bool := decide (minutes ≤ 15)
 def renewalRequestInWindow (approved req : Date) : Bool :=
   decide (addMonths approved 21 ≤ req ∧ req ≤ addMonths approved 24)
 
-/-- Finding that depends on the reading: if «menos de» and «mais de» are strict, at exactly 20 km
-neither n.º 2 nor n.º 3 applies, and a centre with no motorway route passes. No defect if one of
-them includes the limit. -/
+/-- Finding: at exactly 20 km neither n.º 2 nor n.º 3 applies, and the text does not say whether the
+minimum is 2 or 4. `routesOk` checks only a stated minimum, so here it accepts a centre with no
+motorway route; the law asks for at least 2 on both sides of the limit. -/
 theorem motorway_routes_gap_at_20km :
     minMotorwayRoutes 20000 = none ∧ routesOk 20000 10 0 = true ∧ routesOk 19999 10 0 = false ∧
     routesOk 20001 10 0 = false := by decide

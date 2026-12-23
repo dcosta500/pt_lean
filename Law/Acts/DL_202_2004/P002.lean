@@ -15,6 +15,8 @@ coimas), 148 (revenue), 157 (municipal hunting councils).
 Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a pointer to Lei 173/99).
 
 ## Modelling choices and readings
+* Periods counted from an event are checked at both ends: an act dated before the event is refused
+  (arts. 113 n.º 6, 117 n.º 4, 133 n.º 1 and 134).
 * Periods in days are calendar days added to a start date (`Law.Date.addDays`); periods in months/years end on the
   corresponding day (`Law.Prazos.addMonths`). The statute says "dias" without "úteis". "Mais de três meses", "decorridos
   cinco anos" and similar are read as strictly after the date on which the period ends. "Findo o prazo" is read as the
@@ -56,16 +58,13 @@ Art. 135 (competence to apply coimas) and art. 136 (voluntary payment, only a po
     (bracket f)) and j) (bracket a));
   - n.º 2 f) is the frame of individuals, and the general maximum for legal persons of DL 433/82
     art. 17 n.º 2 applies («Se o contrário não resultar de lei», 44 891,81 EUR): no inversion.
-* `limite_100m_diverge`: depends on the reading. Art. 79 n.º 6 exempts movements between waiting
-  posts «distanciados de menos de 100 m» (firearms); art. 80 n.º 3 exempts those where the distance
-  «não exceda 100 m» (bow and crossbow). At exactly 100 m they differ, and only there
-  (`limite_100m_so_diverge_em_100`).
-  - two parallel rules with the same purpose: the limit should be the same, and the difference is a
-    drafting slip;
-  - two separate regimes: no weapon falls under both, and the one for firearms is stricter in other
-    points too (unloaded and in a case, art. 79 n.º 5; only in a case, art. 80 n.º 2). No defect.
 
 ## Notes (not findings)
+* `limite_100m_diverge`: withdrawn as a finding. Art. 79 n.º 6 exempts movements between waiting
+  posts «distanciados de menos de 100 m» (firearms), and art. 80 n.º 3 those where the distance «não
+  exceda 100 m» (bow and crossbow). They differ only at exactly 100 m
+  (`limite_100m_so_diverge_em_100`), and they are two rules for different weapons: no situation is
+  under both.
 * `transporte_recolha_mais_grave`: not collecting empty cartridges (art. 79 n.º 4, n.º 1 o)) has a
   higher frame than using forbidden ammunition (art. 79 n.º 3, n.º 1 u)). Withdrawn as a finding:
   the order of gravity is a choice of the legislator, and no rule asks for another one.
@@ -256,6 +255,8 @@ def transporteArcoPermitido (acondicionado : Bool) (distanciaEntreEsperas : Opti
     | none => false
   acondicionado || entreEsperas
 
+/-- At exactly 100 m the exemption for firearms (art. 79 n.º 6) does not apply and that for bows
+(art. 80 n.º 3) does. Not a finding: they are rules for different weapons. -/
 theorem limite_100m_diverge :
     transporteArmaPermitido false false (some 100) false = false
     ∧ transporteArcoPermitido false (some 100) = true := by decide
@@ -566,7 +567,7 @@ def correcaoPermitida (finalidadeLegitima autorizada : Bool) : Bool := finalidad
 
 /-- Source: DL 202/2004 [decreto] art. 113 n.º 6 (vigor 1900-01-01). The result is reported to the DGRF within 30 days of the end of the action. -/
 def comunicacaoResultadoTempestiva (fimAcao comunicacao : Date) : Bool :=
-  decide (comunicacao ≤ fimAcao.addDays 30)
+  decide (fimAcao ≤ comunicacao) && decide (comunicacao ≤ fimAcao.addDays 30)
 
 theorem classificada_dobra : prazoDecisaoCorrecao true = 2 * prazoDecisaoCorrecao false := by decide
 
@@ -592,7 +593,7 @@ def parecerPAEPodeDispensar (recebidoNoICN hoje : Date) (pedidoInfo : Option (Da
 
 /-- Source: DL 202/2004 [decreto] art. 117 n.º 4 (vigor 2005-11-29). The DGRF has five days to forward the PAE to the ICN. -/
 def remessaPAETempestiva (recebidoNaDGRF remetido : Date) : Bool :=
-  decide (remetido ≤ recebidoNaDGRF.addDays 5)
+  decide (recebidoNaDGRF ≤ remetido) && decide (remetido ≤ recebidoNaDGRF.addDays 5)
 
 /-- Source: DL 202/2004 [decreto] art. 117 n.º 7 (vigor 2005-11-29). In classified areas hunting is not allowed until the PAE is approved. -/
 def cacaPermitidaAreaClassificada (areaClassificada paeAprovado : Bool) : Bool := !areaClassificada || paeAprovado
@@ -670,14 +671,16 @@ def fimInstrucao (inicio : Date) (prorrogacaoDias : Option Nat) (fundadasRazoes 
   | none => inicio.addDays 60
 
 /-- Source: DL 202/2004 [decreto] art. 133 n.º 1 (vigor 1900-01-01). The accused answers, lists witnesses, files documents or appears within 15 days of the notification. -/
-def defesaTempestiva (notificacao resposta : Date) : Bool := decide (resposta ≤ notificacao.addDays 15)
+def defesaTempestiva (notificacao resposta : Date) : Bool :=
+  decide (notificacao ≤ resposta) && decide (resposta ≤ notificacao.addDays 15)
 
 /-- Source: DL 202/2004 [decreto] art. 133 n.º 3 (vigor 1900-01-01). The accused may replace witnesses until the day set for the hearing, bringing them himself. -/
 def substituicaoTestemunhaPermitida (hoje diaDaAudicao : Date) (apresentadaPeloArguido : Bool) : Bool :=
   decide (hoje ≤ diaDaAudicao) && apresentadaPeloArguido
 
 /-- Source: DL 202/2004 [decreto] art. 134 n.º 1 (vigor 1900-01-01). The investigator drafts the reasoned decision proposal within 20 days after the investigation ends. -/
-def propostaTempestiva (fimDaInstrucao proposta : Date) : Bool := decide (proposta ≤ fimDaInstrucao.addDays 20)
+def propostaTempestiva (fimDaInstrucao proposta : Date) : Bool :=
+  decide (fimDaInstrucao ≤ proposta) && decide (proposta ≤ fimDaInstrucao.addDays 20)
 
 theorem prorrogacao_sem_razoes (d : Date) (k : Nat) : fimInstrucao d (some k) false = d.addDays 60 := by
   simp [fimInstrucao]

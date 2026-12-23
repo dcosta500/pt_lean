@@ -14,6 +14,8 @@ commission), 20 (acceleration / resolution for consumer default), 23 (overrunnin
 None (see `results/triage/DL_133_2009_007.jsonl`, empty).
 
 ## Modelling choices and readings
+* Periods counted from an event are checked at both ends: an act dated before the event is refused
+  (art. 32 n.º 3).
 * Money in cents, rates in milli-percent (`Law.Common`). Products of money and rate are kept exact in units of
   10⁻⁵ cent (`scaled`); the statute gives no rounding.
 * "prazo de N dias" (calendar) is `start.addDays N`, a deed is in time when its date is `≤` that date. "N mês(es)"
@@ -54,15 +56,13 @@ None (see `results/triage/DL_133_2009_007.jsonl`, empty).
   of art. 2 n.º 4 has «artigos 26.º e seguintes», and that of n.º 2 «artigos 24.º e seguintes»; both
   include art. 28. Reading n.º 2 (three months) as also describing a one-month overdraft
   (`overdraft_regimes_overlap`) is a choice of this module.
-* `guarantee_release_deadlines_differ`: depends on the reading. For the document that releases a
-  real guarantee, art. 14 n.º 6 gives the creditor «um prazo de 14 dias úteis após o termo do
-  contrato», and art. 23-A b) a «prazo máximo de quatorze (14) dias». A document sent within the
-  shorter period meets both; the question is which one prevails.
-  - the 14 days of art. 23-A b) are calendar days and still bind: the business-day period ends at
-    least 4 days later, so a document sent on day 15 to 18 meets art. 14 n.º 6 and breaks art. 23-A
-    b);
-  - art. 14 n.º 6, in the later wording (in force since 2025-12-10), sets the deadline, or the 14
-    days of art. 23-A b) are the same business days. No defect.
+
+## Notes (not findings)
+* `guarantee_release_deadlines_differ`, `guarantee_release_example`: withdrawn as a finding. For the
+  document that releases a real guarantee, art. 14 n.º 6 gives «um prazo de 14 dias úteis após o
+  termo do contrato» and art. 23-A b) a «prazo máximo de quatorze (14) dias». Both are maximum
+  periods for the same act, and a document sent within 14 calendar days meets the two: the periods
+  differ, but the rules do not conflict.
 
 ## Left out
 Art. 8 n.º 1, 3 (format), 9-10 (copy of the draft, distance contracts: encoded only as the timing rule of n.º 10);
@@ -301,9 +301,9 @@ def commissionProhibited : CommissionKind → Bool
   | .debtDeclarationForSocialSupport k => decide (k ≤ 6)
   | .other => false
 
-/-- Finding that depends on the reading: the 14 business days of art. 14 n.º 6 are, with no holidays
-and from any weekday, at least 18 calendar days, later than the 14 days of art. 23-A b) if these are
-calendar days that still bind. No defect if art. 14 n.º 6 alone sets the deadline. -/
+/-- The 14 business days of art. 14 n.º 6 are, with no holidays and from any weekday, at least 18
+calendar days, more than the 14 days of art. 23-A b). Not a conflict: both are maximum periods, and
+the shorter one meets the two. -/
 theorem guarantee_release_deadlines_differ : ∀ wd, wd < 7 → 18 ≤ spanWeekdays wd 14 := by decide
 
 /-- Concrete case: contract ending Tuesday 2026-12-15; the document sent on 2026-12-31 meets art. 14 n.º 6 (no
@@ -478,6 +478,7 @@ theorem revenue_split_complete (x : Int) : (revenueSplitScaled x).1 + (revenueSp
 ADR entities under Lei 144/2015 and (n.º 3) communicates them to the Banco de Portugal within 15 days of adhesion;
 cross-border routing to a FIN-NET entity (n.º 4) is an input. -/
 def adrCompliant (entities : Nat) (adhesion communicated : Date) (finNetRouting : Bool) : Bool :=
-  decide (2 ≤ entities) && decide (communicated ≤ adhesion.addDays 15) && finNetRouting
+  decide (2 ≤ entities) && decide (adhesion ≤ communicated) &&
+    decide (communicated ≤ adhesion.addDays 15) && finNetRouting
 
 end Law.Acts.DL_133_2009.P007

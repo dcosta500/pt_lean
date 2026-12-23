@@ -33,6 +33,12 @@ school years, one or two periods, 8 working days minimum), 27-B (what counts as 
   adequate, homologation) are Bool inputs.
 
 ## Notes (not findings)
+* Art. 30 n.º 2: withdrawn as a finding. The indemnity is «Três dias de remuneração base por cada
+  mês de duração do vínculo» while the commission «não exceda seis meses» (a)) and «Dois dias» for
+  each month when it exceeds them (b)). A commission ended after 7 or 8 months therefore yields less
+  (14 or 16 days) than one ended at 6 months (18 days): `indemnity_drops_after_six_months`. The fall
+  follows from the rates the law chose in express words, and no other provision asks for an amount
+  that always grows.
 * Art. 25 n.º 3 cites "subalínea i) da alínea a) do n.º 1", but n.º 1 a) has no subalíneas; read as n.º 1 a)
   (professors, 22–25 h). Its floor "pelo menos vinte e duas horas" equals the minimum of that range, so n.º 3 never
   admits a schedule n.º 1 a) rejects (`monodocencia_floor_adds_nothing`). Dead clause after the 2012 amendment.
@@ -44,16 +50,7 @@ school years, one or two periods, 8 working days minimum), 27-B (what counts as 
 * Art. 15 n.º 6, 23 n.º 1/13/15, 18-B n.º 1/4, 36 n.º 1/6/8 only point to other acts or internal rules.
 
 ## Findings
-* Art. 30 n.º 2: depends on the reading. The indemnity is «Três dias de remuneração base por cada
-  mês de duração do vínculo» while the commission «não exceda seis meses» (a)) and «Dois dias» when
-  it exceeds them (b)). With each rate applied to all the months served, a commission ended after 7
-  or 8 months yields less (14 / 16 days) than one ended at 6 months (18 days):
-  `indemnity_drops_after_six_months`.
-  - The indemnity is meant to grow with the service: the fall is a defect.
-  - The two alíneas are tiers chosen by the law, with a lower rate for the longer commissions: the
-    amount falls, but no provision contradicts another. No defect.
-  If b) paid the 2 days only for the months after the sixth there would be no fall, but its text
-  says «por cada mês de duração do vínculo».
+None.
 
 ## Left out
 Art. 25 n.º 2 (completion activities), 26 n.º 1-3 (content of the non-lective component, except i)),
@@ -401,9 +398,8 @@ def indemnityDue : Ground → Bool
 base pay: 3 per month if the commission served does not exceed six months, 2 per month otherwise. -/
 def indemnityDays (months : Nat) : Nat := if months ≤ 6 then 3 * months else 2 * months
 
-/-- Finding that depends on the reading: with each rate applied to all the months, 7 and 8 months
-pay less than 6. It is no defect if the lower rate for longer commissions is a choice of the law, by
-tiers. -/
+/-- With the rate of each alínea applied to all the months, as the text says, 7 and 8 months pay
+less than 6. Not a finding: the law chose the lower rate for the longer commissions. -/
 theorem indemnity_drops_after_six_months :
     indemnityDays 7 < indemnityDays 6 ∧ indemnityDays 8 < indemnityDays 6 ∧
     ∀ m, 6 < m → m < 9 → indemnityDays m < indemnityDays 6 := by
