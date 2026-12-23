@@ -26,8 +26,10 @@ Ctx `corpo`, text as consolidated in the DRE snapshot. Unqualified "art." is of 
   - The report of art. 115 n.º 3 and the duties of the occupant (arts. 126 n.º 3 and 127 n.º 1) are
     outside a procedure: continuous days, or date to date, and an end on a Sunday or a holiday
     moves (`ccEnd`, `ccOpen`, CC arts. 279 b), c) and e) and 296).
-  - 30 March and the ends of the semesters (art. 113-A) are fixed dates, and the 30 days of art. 129
-    are the interval before the entry into force: neither moves.
+  - 30 March and the ends of the semesters (art. 113-A n.os 1 and 2) are the last days to deliver to
+    a service: on a day when it is closed, the end passes to the next working day (`roll C.opn`, CPA
+    art. 87 f), CC arts. 279 e) and 296).
+  - Only the 30 days of art. 129 do not move: they are the interval before the entry into force.
 * Vigência. The powers of the DGTF over public real estate went to ESTAMO, S. A.: «São conferidos
   à ESTAMO, S. A., todos os poderes e competências anteriormente cometidos à DGTF» (DL 60/2023
   art. 2 n.º 1). References to the DGTF and to its director-general (arts. 110 and 113-A and the
@@ -83,7 +85,8 @@ and f) (vigor 1900-01-01). Last day of the 10 working days that the sector body 
 the notification by the DGTF. -/
 def ultimoDiaInformacao (C : Cal) (notificado : Date) : Nat := cpaEnd C false notificado.toDays 10
 
-/-- The sector body's answer on encumbrances arrived in time (no answer: `none`). -/
+/-- Source: DL 280/2007 [corpo] art. 110 n.º 2 (vigor 1900-01-01). The sector body's answer on
+encumbrances arrived in time (no answer: `none`). -/
 def answeredInTime (C : Cal) (notificado : Date) (resposta : Option Date) : Bool :=
   resposta.any fun d => decide (d.toDays ≤ ultimoDiaInformacao C notificado)
 
@@ -117,7 +120,8 @@ def valuationMethod (p : Purpose) (classified nonMarket cimiInconclusive : Bool)
     | .realEstateOperation => .marketValueByPortariaCriteria
     | .inventory => if cimiInconclusive then .threeExpertCommittee else .cimiCriteria
 
-/-- The other reading of n.º 4: the committee exists only in the inventory valuations of n.º 3. -/
+/-- Source: DL 280/2007 [corpo] art. 110 n.os 3 and 4 (vigor 1900-01-01). The other reading of
+n.º 4: the committee exists only in the inventory valuations of n.º 3. -/
 def valuationMethodInventoryOnly (p : Purpose) (classified nonMarket cimiInconclusive : Bool) :
     Method :=
   match p with
@@ -197,18 +201,27 @@ theorem art113_example : programmeEnd ⟨2020, 1, 1⟩ = ⟨2024, 1, 1⟩ := by 
 /-- 30 March of year `y`. -/
 def march30 (y : Nat) : Date := ⟨y, 3, 30⟩
 
-/-- Source: DL 280/2007 [corpo] art. 113-A n.º 1 a), b) and n.º 2 (vigor 2011-01-01). The annual submission (valuation
-programme, data for registry regularisation, space-occupancy and conservation plans) is on time iff made by 30 March of
-that year. -/
-def annualSubmissionOnTime (year : Nat) (submitted : Date) : Bool := decide (submitted ≤ march30 year)
+/-- Source: DL 280/2007 [corpo] art. 113-A n.º 1 a), b) and n.º 2 (vigor 2011-01-01); DL 4/2015
+[anexo] art. 87 f) (vigor 1900-01-01); DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor
+1900-01-01).
+
+The annual submission (valuation programme, data for registry regularisation, space-occupancy and
+conservation plans) is on time iff made by 30 March of that year, or by the next working day if the
+service is closed on it. -/
+def annualSubmissionOnTime (C : Cal) (year : Nat) (submitted : Date) : Bool :=
+  decide (submitted.toDays ≤ roll C.opn (march30 year).toDays)
 
 /-- Last day of the semester ending in `semester` (1 or 2) of year `y`: 30 June or 31 December. -/
 def semesterEnd (y : Nat) (semester : Nat) : Date := if semester == 1 then ⟨y, 6, 30⟩ else ⟨y, 12, 31⟩
 
-/-- Source: DL 280/2007 [corpo] art. 113-A n.º 1 c) (vigor 2011-01-01). The report to the DGTF on properties still to
-regularise and those regularised is due at the end of each calendar semester: on time iff made by that date. -/
-def semesterReportOnTime (y semester : Nat) (reported : Date) : Bool :=
-  decide (reported ≤ semesterEnd y semester)
+/-- Source: DL 280/2007 [corpo] art. 113-A n.º 1 c) (vigor 2011-01-01); DL 4/2015 [anexo] art. 87
+f) (vigor 1900-01-01); DL 47344/1966 [anexo] arts. 279 e) and 296 (vigor 1900-01-01).
+
+The report to the DGTF on properties still to regularise and those regularised is due at the end of
+each calendar semester: on time iff made by that date, or by the next working day if the service is
+closed on it. -/
+def semesterReportOnTime (C : Cal) (y semester : Nat) (reported : Date) : Bool :=
+  decide (reported.toDays ≤ roll C.opn (semesterEnd y semester).toDays)
 
 /-- Consequences of a violation. -/
 structure Violation113A where
@@ -229,9 +242,16 @@ theorem art113A_consequences_cumulative (v : Bool) :
 
 theorem art113A_no_violation_none : consequences false = ⟨false, false, false⟩ := rfl
 
-/-- A submission on 30 March is in time, and one on 31 March is not. -/
-theorem art113A_cliff : annualSubmissionOnTime 2024 ⟨2024, 3, 30⟩ = true ∧
-    annualSubmissionOnTime 2024 ⟨2024, 3, 31⟩ = false := by decide
+/-- 30 March 2026 is a Monday: a submission on that day is in time, and one on the 31st is not. -/
+theorem art113A_cliff : annualSubmissionOnTime pt 2026 ⟨2026, 3, 30⟩ = true ∧
+    annualSubmissionOnTime pt 2026 ⟨2026, 3, 31⟩ = false := by decide +kernel
+
+/-- 30 March 2025 and 30 June 2024 are Sundays: the end passes to the Monday. -/
+example :
+    annualSubmissionOnTime pt 2025 ⟨2025, 3, 31⟩ = true ∧
+    annualSubmissionOnTime pt 2025 ⟨2025, 4, 1⟩ = false ∧
+    semesterReportOnTime pt 2024 1 ⟨2024, 7, 1⟩ = true ∧
+    semesterReportOnTime pt 2024 1 ⟨2024, 7, 2⟩ = false := by decide +kernel
 
 /-! ## Art. 115 -/
 
@@ -256,6 +276,8 @@ b) and e) and 296 (vigor 1900-01-01). The report on civil year `y` is due within
 following the end of the year: 30 January of `y + 1`, or the next day that is open. -/
 def reportDeadline (C : Cal) (y : Nat) : Nat := ccEnd C (Date.toDays ⟨y, 12, 31⟩) 30
 
+/-- Source: DL 280/2007 [corpo] art. 115 n.º 3 (vigor 1900-01-01). The report on civil year `y` was
+presented after the end of the year and within its deadline. -/
 def reportOnTime (C : Cal) (y : Nat) (presented : Date) : Bool :=
   decide (⟨y, 12, 31⟩ < presented) && decide (presented.toDays ≤ reportDeadline C y)
 
@@ -329,8 +351,10 @@ theorem art126_vacate_example :
 /-! ## Art. 127 -/
 
 /-- Source: DL 280/2007 [corpo] art. 127 n.º 1 (vigor 1900-01-01). The notice to return the
-functional housing gives at most two years; `fim` is the last day that it sets. -/
-def noticePeriodValid (notified fim : Date) : Bool := decide (fim ≤ addMonths notified 24)
+functional housing gives at most two years; `fim` is the last day that it sets, never before the
+notification. -/
+def noticePeriodValid (notified fim : Date) : Bool :=
+  decide (notified.toDays ≤ fim.toDays) && decide (fim ≤ addMonths notified 24)
 
 /-- Source: DL 280/2007 [corpo] art. 127 n.ºs 1 and 2 (vigor 1900-01-01); DL 47344/1966 [anexo]
 arts. 279 e) and 296 (vigor 1900-01-01). Eviction under art. 76 of a title-less occupant is
@@ -345,6 +369,13 @@ example :
     evictionAvailable pt ⟨2025, 12, 1⟩ ⟨2026, 3, 1⟩ ⟨2026, 3, 2⟩ false false = false ∧
     evictionAvailable pt ⟨2025, 12, 1⟩ ⟨2026, 3, 1⟩ ⟨2026, 3, 3⟩ false false = true := by
   decide +kernel
+
+/-- There is no eviction until the day of the notification, whatever last day the notice sets. -/
+theorem art127_no_eviction_before_notice (C : Cal) (n fim t : Date) (r g : Bool)
+    (h : t.toDays ≤ n.toDays) : evictionAvailable C n fim t r g = false := by
+  have passa := Law.Prazos.roll_ge (ccOpen C) fim.toDays
+  simp only [evictionAvailable, noticePeriodValid, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+  omega
 
 theorem art127_regularised_no_eviction (C : Cal) (n fim t : Date) (r : Bool) :
     evictionAvailable C n fim t r true = false := by
