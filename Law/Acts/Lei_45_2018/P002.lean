@@ -115,7 +115,7 @@ def renovacaoOperadorAtempo (pedido termoValidade : Date) : Bool :=
   leD pedido (mesesAntes termoValidade 6)
 
 /-- Request on 31 August for a term on 28 February: the last day was 28 August. -/
-example : renovacaoOperadorAtempo ⟨2027, 8, 31⟩ ⟨2028, 2, 28⟩ = false := by decide
+example : renovacaoOperadorAtempo ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: Lei 45/2018 [corpo] art. 3 n.º 10 (vigor 2026-09-01). Changes to the access or exercise requirements must be
 communicated to the IMT within 10 days of the change. -/

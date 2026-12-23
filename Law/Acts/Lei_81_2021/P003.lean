@@ -150,13 +150,6 @@ def mustDestroyWhereabouts (stillRelevantForAllowedPurpose : Bool) : Bool := !st
 /-- Source: Lei 81/2021 [anexo2] art. 5 n.º 5 (vigor 1900-01-01). The athlete must be notified before entering the target pool and on leaving it. -/
 def notificationDuties (entering leaving : Bool) : Bool := entering || leaving
 
-/-- Add calendar months to a date; the day is clamped to the last day of the resulting month. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let total := t.y * 12 + (t.m - 1) + n
-  let y := total / 12
-  let m := total % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
 /-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
 c) (vigor 1900-01-01), counted back. An international-level athlete, or a national-level one in a
 target pool, who retired may not compete again before having been available for testing on written
@@ -216,9 +209,6 @@ exception of 5.6.1 has no counterpart there. -/
 theorem suspended_retiree_waits_longer :
     mayCompeteAfterRetirement true (some ⟨2025, 1, 10⟩) ⟨2025, 7, 10⟩ false = true ∧
     mayCompeteAfterSuspendedRetirement (some ⟨2025, 1, 10⟩) ⟨2025, 7, 10⟩ 24 = false := by decide
-
-/-- Month-end clamping: a notice on 31 August is satisfied on 28 February. -/
-theorem addMonths_clamp : addMonths ⟨2025, 8, 31⟩ 6 = ⟨2026, 2, 28⟩ := by decide
 
 /-- Outside the target pool no whereabouts failure under 2.4 can arise. -/
 theorem no_art24_outside_pool : art24Consequences false = false := rfl

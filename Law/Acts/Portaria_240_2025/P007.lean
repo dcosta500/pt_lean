@@ -26,6 +26,8 @@ capped at full recovery).
   start day excluded, end on a closed day moved to the next open day); "dias seguidos" are
   continuous day numbers (`Date.toDays`); months / years with `Law.Prazos.addMonths` (years = 12
   months). This counting regime is a reading: the portaria itself states none.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 * Art. 8 n.º 4: a) applies to the *whole* expense when it is ≤ 10 000 €, and is read as taking
   precedence over b) for an insured beneficiary with expense ≤ 10 000 € (c) excludes "as alíneas
   anteriores", b) is silent). The three alíneas apply the rate to the «despesa total elegível»,

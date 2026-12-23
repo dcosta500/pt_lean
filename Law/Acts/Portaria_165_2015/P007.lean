@@ -22,7 +22,8 @@ Triaged: none.
 * Working-day periods (14, 16) are counted on day numbers (`Date.toDays`) with `Law.Prazos.addC` over the
   business days of an input calendar `C : Cal`; the start day is excluded. The trigger of the 16 n.º 2 period is
   not stated in the text; it is an input (`inicio`).
-* Month periods (10 h), 17 n.º 1, 18 n.º 7) use `Law.Prazos.addMonths` (corresponding day, or last day of month).
+* Month periods (10 h), 17 n.º 1) use `Law.Prazos.addMonths` (corresponding day, or last day of the
+  month).
   "até três meses antes da respetiva data de encerramento" (18 n.º 7) is counted back from the
   closing date (`mesesAntes`): the last day is the corresponding one, or the end of that month.
 * 10 n.º 1 k) speaks of "o prazo definido para o efeito" without naming it; the deadline is an input

@@ -26,8 +26,8 @@ import Law.Prazos.Counting
   the Estatuto do Pessoal Dirigente, the grounds of EPD art. 16 n.º 7 / 17 n.º 6, which this file does not encode)
   are `Bool` inputs.
 * Day periods (n.º 4 f of art. 20, n.º 2 of art. 28) are counted as consecutive days, the day of entry/receipt not
-  counted; no general counting rule from another act is applied. "Três meses" and "cinco anos" are calendar
-  months/years (`addMonths`, day clamped to month end).
+  counted; no general counting rule from another act is applied. "Cinco anos" are calendar years
+  (`addYears`, day clamped to month end).
 * 20 n.º 3 read literally ("não podem ser providos nos mesmos cargos ... antes de decorridos cinco anos") would also
   bar the renewal allowed by n.º 1; `literal_n3_blocks_renewal`. We read n.º 3 as applying to a new appointment
   after the member has left, renewal being governed by n.º 1 (`mayBeAppointed`).

@@ -29,11 +29,11 @@ import Law.Prazos.Counting
 * Judgment facts (coerência técnica, viabilidade via VAL, licenciamento, interesse reconhecido, motivo justificado) are
   `Bool` inputs. The VAL itself (discounted at the ECB REFI rate) is not computed.
 * Business-day periods (53, 55, 57 n.ºs 7-8) use `Law.Prazos.addC` over a calendar `Cal`; days are `Date.toDays`
-  numbers. Month periods (50, 56, 57 n.º 13) use `Law.Prazos.addMonths`; "cinco anos" = 60 months.
+  numbers. Month periods (50, 56) use `Law.Prazos.addMonths`; "cinco anos" = 60 months.
 * 55: the article does not say from when the 30 business days run; read as from notification of the approval.
 * 57 n.º 8: the 30 business days for repayment are read as running from the end of the 45-day regularisation period.
 * 57 n.º 11: "90 dias" (not "dias úteis", unlike the other periods of the article) is read as calendar days.
-* 57 n.º 13: "até três meses antes" is encoded as submission + 3 months ≤ closure date.
+* 57 n.º 13: "até três meses antes" is encoded as `submission ≤ mesesAntes closure 3`.
 * 45 g): "autonomia financeira (AF), pré-projeto de 20 %" is read as AF ≥ 20 % (as in 15 g) and 22 g)); an exact
   equality reading would be absurd.
 * 61 n.º 5 «redução ... em 25 %, incluindo a perda de majoração» has two readings: A, the majoração is removed and the
