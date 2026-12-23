@@ -180,8 +180,8 @@ example : renewalTimelyB ⟨2025, 8, 31⟩ ⟨2026, 2, 28⟩ = false := by decid
 kept (possibly after a new risk assessment, input). -/
 def renewalGranted (timely conditionsKept : Bool) : Bool := timely && conditionsKept
 
-/-- The two readings meet in one day at most. For a term on 1 June 2030, a request of the two years
-before it is timely under both only on 1 December 2029; for a term on 31 August 2030, on no day. -/
+/-- For a term on 1 June 2030, a request of the two years before it is timely under both readings
+only on 1 December 2029; for a term on 31 August 2030, on no day. -/
 theorem renewal_readings_overlap :
     ((List.range 730).all fun n =>
       let r := Date.ofDays ((⟨2030, 6, 1⟩ : Date).toDays - n)

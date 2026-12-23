@@ -48,8 +48,10 @@ Annex (statutes, `[anexo]`, vigor 1900-01-01):
 ## Modelling choices
 * Money in cents, rates in milli-percent (`Law.Common`). Percent thresholds are cross-multiplied
   (`a * 100 ≥ 51 * b`), exactly as worded ("pelo menos" = ≥, "superior" = >).
-* Days are `Date.toDays` numbers; "N dias" are continuous calendar days with the start day excluded; "dias úteis"
-  and "1.º dia útil" use the national calendar `Law.Prazos.pt`; months / years use CC 279 c) `addMonths`.
+* Days are `Date.toDays` numbers; "N dias" are continuous calendar days with the start day
+  excluded; "dias úteis" and "1.º dia útil" use the national calendar `Law.Prazos.pt`; months /
+  years use CC 279 c) `addMonths`. Notices are counted back from the act (`mesesAntes`, in
+  `objectivesProposalOnTime`): the last day is the corresponding one, or the end of that month.
 * All judgment calls (justified technical reasons, equity, ERSAR acceptance, force majeure, accepted
   justification, company interest) are `Bool` inputs. Index values (HICP, construction index) are parameters.
 * B shares are assumed to carry one vote each, like A shares (the text speaks of "capital social com direito a
@@ -89,7 +91,15 @@ Annex (statutes, `[anexo]`, vigor 1900-01-01):
 * Art. 9, 10, 15 n.º 3, 16 n.ºs 2–3 and 17 are spent start-up rules (2001); they are formalized with their dates.
 * Annex art. 15 n.º 1 only refers to the CSC; the n.º 2 request rule is encoded.
 
-Findings: none.
+## Findings
+None.
+
+## Left out
+Numbers that no definition cites: ownership, scope of the concession and duties with no figure or
+condition of their own. Decreto: 5 n.º 1; 6 n.ºs 2 to 4; 6-C n.ºs 1 to 3; 6-D n.ºs 1, 3, 4, 12, 14
+and 15; 6-F n.º 1; 7-A n.ºs 1, 3 and 7; 7-B n.ºs 2, 4 to 6 and 10; 8-A n.ºs 3, 4 and 9 to 11; 8-B
+n.ºs 1, 4, 5, 7 and 8; 10 n.º 2; 13-A n.ºs 4 and 7; 14-A n.ºs 1 and 4 to 6; 15 n.ºs 1, 5 and 6; 16
+n.º 7; 17 n.º 3. Annex: 6 n.º 4 (who may hold class A shares), 8 n.ºs 4 and 6, 11 n.º 1, 13 n.º 2.
 -/
 
 namespace Law.Acts.DL_171_2001.P013

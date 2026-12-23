@@ -151,9 +151,12 @@ def mustDestroyWhereabouts (stillRelevantForAllowedPurpose : Bool) : Bool := !st
 def notificationDuties (entering leaving : Bool) : Bool := entering || leaving
 
 /-- Source: Lei 81/2021 [anexo2] art. 5 n.º 6.1 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279
-c) (vigor 1900-01-01), counted back. An international-level athlete, or a national-level one in a
-target pool, who retired may not compete again before having been available for testing on written
-notice to the federation and NADO six months ahead, unless WADA grants an exception. -/
+c) (vigor 1900-01-01), counted back.
+
+An international-level athlete, or a national-level one in a
+target pool, who retired may not compete again in international or national events before having
+been available for testing on written notice to the federation and NADO six months ahead, unless
+WADA grants an exception. -/
 def mayCompeteAfterRetirement (applies : Bool) (notice : Option Date) (competition : Date)
     (wadaException : Bool) : Bool :=
   !applies || wadaException ||

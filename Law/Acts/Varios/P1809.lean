@@ -54,6 +54,8 @@ import Law.Idades.Ages
   The day of the triggering event is excluded (deadline = trigger + N days); this is a modelling choice.
 * Months: corresponding day of the target month, clamped to its last day (`addMonths`), a local
   modelling choice.
+  Notices are counted back from the act (`mesesAntes`, in `feePublicationOk`): the last day is the
+  corresponding one, or the end of that month.
 * Money in cents; IAS is a parameter. The art. 30 allowance is in units of 10⁻⁵ cent (exact).
 * "Até 6 anos de idade" (art. 30 n.º 3 a)) is read as completed years ≤ 6 (`upTo6Incl`); the strict
   reading (< 6) is `upTo6Strict`; they differ exactly at 6 completed years (`upTo6_readings_differ`).
@@ -92,6 +94,14 @@ import Law.Idades.Ages
 
 ## Findings
 None.
+
+## Left out
+Numbers that no definition cites: competences, contents of documents and procedure.
+* DL 81/2005: 8 n.º 3; 13 n.ºs 1, 2 and 4 to 6.
+* DL 139/2019: 10 n.ºs 2 and 3; 22 n.ºs 1 and 2; 28 n.º 3; 30 n.º 1.
+* DL 55/2020: 14 n.ºs 1 to 5, 8, 9, 11, 12 and 14 to 16; 16 n.º 5; 17 n.º 1.
+* DL 29-B/2021: 5 n.ºs 1, 2, 4, 6 and 7; 6 n.ºs 1, 2 and 6 to 11; 9 n.ºs 1 to 4 and 7; 10-A n.ºs 3,
+  4, 9 to 11, 13 and 14.
 -/
 
 namespace Law.Acts.Varios.P1809

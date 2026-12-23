@@ -133,7 +133,8 @@ structure PedidoDesocupacao where
 /-- Source: DL 157/2006 [corpo] art. 3 n.º 1 a 3 e 5 (vigor 2015-01-18); DL 47344/1966 [anexo] art.
 279 c) (vigor 1900-01-01), counted back. The landlord may require the tenant to vacate: vacating
 indispensable, at least three months' notice, period at most 60 days, complete communication,
-analogous rehousing, faculty unused for eight years, contract at least two years old. -/
+analogous rehousing, faculty unused for eight years, contract with at least two years of effective
+duration. -/
 def pedidoValido (p : PedidoDesocupacao) : Bool :=
   p.indispensavel && decide (p.comunicacao ≤ mesesAntes p.dataDesocupacao 3) &&
   decide (p.diasNecessarios ≤ 60) &&

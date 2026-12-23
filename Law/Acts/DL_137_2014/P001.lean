@@ -6,24 +6,31 @@ import Law.Prazos.Counting
 
 ## Validity
 The act is not revoked, and DL 5/2023 art. 73 a) makes it subsidiary to the rules of Portugal 2030.
-But since 2023-01-26 (DL 5/2023 art. 74) the bodies of arts. 10, 19, 31 and 33 have been replaced,
-and the DB does not mark it in those articles:
-* DL 5/2023 art. 72 n.º 1: "A CIC Portugal 2030 assume as competências da comissão interministerial
-  de coordenação do Acordo de Parceria - CIC Portugal 2020."
+But DL 5/2023 replaces the bodies of arts. 10, 19, 31 and 33, and the DB does not mark it in those
+articles:
+* DL 5/2023 art. 72 n.º 1, since 2023-01-26 (art. 74): "A CIC Portugal 2030 assume as competências
+  da comissão interministerial de coordenação do Acordo de Parceria - CIC Portugal 2020."
 * DL 5/2023 art. 72 n.os 2 and 3: the managing authorities of the mainland programmes, of the PDR
-  2020, of the PRORURAL+ and of the PRODERAM 2020 "são extintas", on the date fixed by despacho
-  (n.os 4 and 5), and the authorities of Portugal 2030 and of the PEPAC take over their powers, as
-  they do those of the Mar 2020.
+  2020, of the PRORURAL+ and of the PRODERAM 2020 are extinguished "nas condições previstas nos
+  números seguintes", and the authorities of Portugal 2030 and of the PEPAC take over their powers,
+  as they do those of the Mar 2020. For the mainland the date is not 2023-01-26: a despacho fixes it
+  for each authority (n.os 4 and 5). Those of the autonomous regions follow the terms "a estabelecer
+  pelos competentes membros dos respetivos governos regionais" (n.º 12). None of these acts is in
+  the articles read here.
 
 ## Formalized (ctx `corpo`)
 arts. 2 (f, p), 10 (n.º 2 p), 19, 20, 31 (n.º 1 m), 33 (n.º 1 b), 48, 56 (b), 58 (a), 65, 66, 68, 71, 80.
 
 ## Modelling choices and readings
 * Money in cents, rates in milli-percent (`Law.Rate`). Periods in dias úteis are `Nat` counts
-  already made: they always end on a dia útil. Periods in months run between dates (Código Civil
-  art. 279 c)).
+  already made: they always end on a dia útil. The periods in months of arts. 48, 56 b), 58 a) and
+  80 n.º 3 run between dates (Código Civil art. 279 c)); `planoAberturaValido`, `planoPDRValido` and
+  `planoMarValido` take the number of months the plan covers.
 * Arts. 56 b), 58 a) and 80 n.º 3 set a term for an act, so an end on a Sunday or holiday moves to
   the next open day (Código Civil art. 279 e)); an act before the start of the period is in time.
+  The Código Civil is chosen because its art. 296 covers every period fixed by law «na falta de
+  disposição especial em contrário». The other reading takes the CPA, which art. 84 d) makes
+  subsidiary: an end on a Saturday would move too (DL 4/2015, art. 87 f)).
 * The 6 % of arts. 2 p), 65 n.º 10 and 66 n.º 9 are rounded down to the cent (the act does not say
   how).
 * Art. 2 f) "financiamento público" = custo total elegível aprovado minus contribuição privada minus own revenue of
@@ -46,18 +53,21 @@ arts. 2 (f, p), 10 (n.º 2 p), 19, 20, 31 (n.º 1 m), 33 (n.º 1 b), 48, 56 (b),
 * Art. 71 n.º 3: the cap is a percentage of the programmed amount, with floor division in cents (the statute does not
   say how to round); it covers FSE (85 %), FEDER and FC (95 %) only. n.º 7: the suspended amount during a phased
   repayment plan is the debt times the share of the plan still unpaid (floor division).
-* Art. 80 n.º 3: "nos três meses seguintes" ends on the corresponding day of the third month.
+* Art. 80 n.º 3: "nos três meses seguintes à data da assinatura" ends on the corresponding day of
+  the third month, and is read as setting only that end: publicity before the signature is
+  accepted. In the other reading the window starts at the signature, and earlier publicity does
+  not count.
 
 ## Findings
 None claimed.
 
 ## Left out
 Statements of competence, composition, purpose or procedure without a decidable condition: arts. 2
-(other definitions), 10 (other competences), 19 n.os 1 to 3 and 8 to 10, 20 n.os 1 and 2 a) and d),
-31, 33, 56 and 58 (other competences), 48 n.º 2, 65 n.os 1, 2, 5 to 7 and 11, 66 n.os 1 to 6 and 8,
-68 n.os 1 to 4 and 8, 71 n.os 1, 2, 5 and 6, and 80 n.º 2. Arts. 31 n.º 2 and 33 n.º 2 (opening of
-candidaturas outside the plan) repeat for the PDR 2020 and the Mar 2020 the rule of art. 19 n.º 6
-(`aberturaForaDoPlanoPermitida`).
+(other definitions), 10 (other competences), 19 n.os 1 to 3, 8 to 10 and 11 a), 20 n.os 1 and 2 a)
+and d), 31, 33, 56 and 58 (other competences), 48 n.º 2, 65 n.os 1, 2, 5 to 7 and 11, 66 n.os 1 to
+6 and 8, 68 n.os 1 to 4 and 8, 71 n.os 1, 2, 5 and 6, and 80 n.º 2. Arts. 31 n.º 2 and 33 n.º 2
+(opening of candidaturas outside the plan) repeat for the PDR 2020 and the Mar 2020 the rule of
+art. 19 n.º 6 (`aberturaForaDoPlanoPermitida`).
 -/
 
 namespace Law.Acts.DL_137_2014.P001
@@ -91,7 +101,7 @@ def needsCICHomologation (custoTotalElegivel : Cents) (regiaoAutonoma : Bool) : 
 
 /-! ## Art. 19 — Autoridades de gestão -/
 
-/-- The vote in the new meeting of art. 19 n.º 4. -/
+/-- Source: DL 137/2014 [corpo] art. 19 n.º 4 (vigor 2026-02-18). The vote in the new meeting. -/
 structure NovaVotacao where
   /-- dias úteis from the first meeting to the new one -/
   diasUteis : Nat
@@ -339,7 +349,7 @@ def publicitacaoCompleta (assistenciaTecnica jornalLocal jornalNacional : Bool) 
 
 /-- Source: DL 137/2014 [corpo] art. 80 n.º 3 (vigor 1900-01-01). The autoridade de gestão ensures
 the publicity within three months of the signature of the termo de aceitação or of the contract.
-`publicacao` is `none` while there is none. -/
+`publicacao` is `none` while there is none; one before the signature counts (see the header). -/
 def publicitacaoNoPrazo (C : Cal) (assistenciaTecnica : Bool) (assinatura : Date)
     (publicacao : Option Date) : Bool :=
   assistenciaTecnica || publicacao.any (fun p => decide (p.toDays ≤ fimMeses C assinatura 3))

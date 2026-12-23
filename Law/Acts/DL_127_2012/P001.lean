@@ -51,7 +51,7 @@ None.
 Art. 3 (definitions of the persons concerned) is in the triage file. Art. 5 n.º 4 (who
 communicates), art. 7 n.os 4 to 6, art. 17 n.º 3 (individual internal registers are kept regardless;
 not a decidable condition), art. 18 n.º 1 (who draws up the plan and what it lists), art. 22 n.os 5
-and 6 (competence and destination of fines) and art. 23 n.os 2, 5 are organisational. Art. 5 n.º 5
+and 6 (competence and destination of fines) and art. 23 n.º 2 are organisational. Art. 5 n.º 5
 (the financial year is irrelevant) has no effect on the sum.
 -/
 
@@ -144,7 +144,7 @@ instance (f : Funds) : Decidable (qrenCounts f) := by unfold qrenCounts; infer_i
 
 /-- Source: DL 127/2012 [corpo] art. 5 n.º 4 (vigor 2026-09-10). The amounts of alíneas a), b) and
 d) of n.º 1 together, up to the limit communicated by the Entidade Orçamental, if any. -/
-def limitedFunds (f : Funds) : Cents :=
+def fundosLimitados (f : Funds) : Cents :=
   let total := f.dotacao + f.transfersOE + f.ownRevenueForecast
   match f.ceiling with
   | none => total
@@ -154,13 +154,13 @@ def limitedFunds (f : Funds) : Cents :=
 n.º 1 a) to g) plus n.º 3 a) to c), with the n.º 2 condition on f) and the n.º 4 limit on a), b) and
 d). -/
 def fundosDisponiveis (f : Funds) : Cents :=
-  limitedFunds f + f.ownRevenueCollected
+  fundosLimitados f + f.ownRevenueCollected
   + f.loans + (if qrenCounts f then f.qrenTransfers else 0) + f.otherAuthorised
   + f.carriedOverAuthorised + f.overdueReceiptsInPlan + f.financialAssetsRevenue
 
 /-- The QREN item adds nothing when the six-month correction rate is 10 % or more. -/
 theorem qren_excluded_at_ten_percent (f : Funds) (h : 10000 ≤ f.correctionRate6m) :
-    fundosDisponiveis f = limitedFunds f + f.ownRevenueCollected
+    fundosDisponiveis f = fundosLimitados f + f.ownRevenueCollected
       + f.loans + f.otherAuthorised
       + f.carriedOverAuthorised + f.overdueReceiptsInPlan + f.financialAssetsRevenue := by
   have hn : ¬ qrenCounts f := by
@@ -174,17 +174,17 @@ theorem qren_excluded_at_ten_percent (f : Funds) (h : 10000 ≤ f.correctionRate
   omega'
 
 /-- A communicated limit never raises the total of alíneas a), b) and d). -/
-theorem limitedFunds_le (f : Funds) :
-    limitedFunds f ≤ f.dotacao + f.transfersOE + f.ownRevenueForecast := by
-  unfold limitedFunds
+theorem fundosLimitados_le (f : Funds) :
+    fundosLimitados f ≤ f.dotacao + f.transfersOE + f.ownRevenueForecast := by
+  unfold fundosLimitados
   cases f.ceiling with
   | none => exact Int.le_refl _
   | some c => dsimp only; split <;> omega'
 
 /-- The three alíneas together never pass the limit communicated. -/
-theorem limitedFunds_le_ceiling (f : Funds) (c : Cents) (h : f.ceiling = some c) :
-    limitedFunds f ≤ c := by
-  unfold limitedFunds
+theorem fundosLimitados_le_ceiling (f : Funds) (c : Cents) (h : f.ceiling = some c) :
+    fundosLimitados f ≤ c := by
+  unfold fundosLimitados
   rw [h]
   dsimp only
   split <;> omega'
@@ -192,8 +192,8 @@ theorem limitedFunds_le_ceiling (f : Funds) (c : Cents) (h : f.ceiling = some c)
 /-- With a limit of 100 € and 100 € in each of the three alíneas, they count 100 €, not 300 €. -/
 example (f : Funds) (ha : f.dotacao = 10000) (hb : f.transfersOE = 10000)
     (hd : f.ownRevenueForecast = 10000) (hc : f.ceiling = some 10000) :
-    limitedFunds f = 10000 := by
-  simp [limitedFunds, ha, hb, hd, hc]
+    fundosLimitados f = 10000 := by
+  simp [fundosLimitados, ha, hb, hd, hc]
 
 /-! ### Art. 7: assunção de compromissos -/
 
@@ -393,7 +393,7 @@ theorem minimum_threshold_depends_on_month :
 /-- Source: DL 127/2012 [corpo] art. 23 n.º 1 (vigor 2015-06-03). Consecutive days to adapt or
 acquire IT systems: 45, or those of the despacho that extends them (`extendedTo`), which only the
 external peripheral services of the Ministério dos Negócios Estrangeiros may have. -/
-def transitionalDays (externalServiceMNE : Bool) (extendedTo : Option Nat) : Nat :=
+def diasTransitorios (externalServiceMNE : Bool) (extendedTo : Option Nat) : Nat :=
   if externalServiceMNE then max 45 (extendedTo.getD 45) else 45
 
 /-- Source: DL 127/2012 [corpo] art. 23 n.º 1 (vigor 2015-06-03). `today` is in the transitional
@@ -401,7 +401,7 @@ period, counted from the entry into force (an input). -/
 def inTransitionalPeriod (entryInForce today : Date) (externalServiceMNE : Bool)
     (extendedTo : Option Nat) : Prop :=
   entryInForce ≤ today ∧
-    today ≤ entryInForce.addDays (transitionalDays externalServiceMNE extendedTo)
+    today ≤ entryInForce.addDays (diasTransitorios externalServiceMNE extendedTo)
 
 instance (e t : Date) (m : Bool) (x : Option Nat) : Decidable (inTransitionalPeriod e t m x) := by
   unfold inTransitionalPeriod; infer_instance
@@ -416,7 +416,7 @@ theorem extension_only_for_mne :
 
 /-- An assistance programme of art. 23 n.º 4: the PAEL or the extraordinary programme for the debts
 to the SNS. -/
-structure AssistanceProgramme where
+structure ProgramaAssistencia where
   /-- date of the contract by which the entity joined -/
   contracted : Date
   /-- start of the payments of the programme; `none` if they have not started -/
@@ -424,18 +424,18 @@ structure AssistanceProgramme where
 
 /-- Source: DL 127/2012 [corpo] art. 23 n.º 4 (vigor 2015-06-03). The programme was contracted by 30
 September 2012 and the commitment was assumed up to the start of its payments. -/
-def coveredByProgramme (commitmentDate : Date) (p : AssistanceProgramme) : Prop :=
+def abrangidoPeloPrograma (commitmentDate : Date) (p : ProgramaAssistencia) : Prop :=
   p.contracted ≤ ⟨2012, 9, 30⟩ ∧ ∀ s, p.paymentsStart = some s → commitmentDate ≤ s
 
 /-- Source: DL 127/2012 [corpo] art. 23 n.os 3 and 4 (vigor 2015-06-03). Culpa is presumed excluded,
 for art. 11 LCPA, for commitments assumed up to the entry into force, or covered by a programme. The
 commitment is assumed to be "em desconformidade com as regras procedimentais", as n.º 3 requires. -/
 def culpaPresumedExcluded (commitmentDate entryInForce : Date)
-    (programme : Option AssistanceProgramme) : Prop :=
-  commitmentDate ≤ entryInForce ∨ ∃ p, programme = some p ∧ coveredByProgramme commitmentDate p
+    (programme : Option ProgramaAssistencia) : Prop :=
+  commitmentDate ≤ entryInForce ∨ ∃ p, programme = some p ∧ abrangidoPeloPrograma commitmentDate p
 
 /-- Once the payments of the programme have started, a later commitment has no presumption. -/
-theorem no_presumption_after_payments (c e s : Date) (p : AssistanceProgramme)
+theorem no_presumption_after_payments (c e s : Date) (p : ProgramaAssistencia)
     (hs : p.paymentsStart = some s) (he : e < c) (hc : s < c) :
     ¬ culpaPresumedExcluded c e (some p) := by
   rintro (h | ⟨q, hq, -, h⟩)
@@ -455,6 +455,26 @@ example :
     cases hs
     decide
   · exact no_presumption_after_payments _ _ _ _ rfl (by decide) (by decide)
+
+/-- How the authorisation of art. 11 n.º 1 for multiannual commitments is given: by the portaria de
+extensão de encargos, or by the act of exception of art. 22 n.º 7 of DL 197/99. -/
+inductive FormaAutorizacao
+  | portariaExtensao
+  | atoExcecionamento
+  deriving DecidableEq
+
+/-- Source: DL 127/2012 [corpo] art. 23 n.º 5 (vigor 2015-06-03). The binding prior opinion that the
+law asks for (`exigidoPorLei`) is not needed when the authorisation was given by portaria. `none`:
+there is no authorisation of art. 11 n.º 1. -/
+def parecerPrevioNecessario (exigidoPorLei : Bool) (autorizacao : Option FormaAutorizacao) :
+    Bool :=
+  exigidoPorLei && autorizacao != some .portariaExtensao
+
+/-- The act of exception is an authorisation of art. 11 n.º 1 too, but does not dispense with the
+opinion: n.º 5 names only the portaria. -/
+theorem so_a_portaria_dispensa_parecer (a : Option FormaAutorizacao) :
+    parecerPrevioNecessario true a = false ↔ a = some .portariaExtensao := by
+  simp [parecerPrevioNecessario]
 
 /-- Source: DL 127/2012 [corpo] art. 23 n.º 6 (vigor 2015-06-03). For art. 16 LCPA, arrears dated 1 January to 21 February 2012 are added. -/
 def addedArrearDate (d : Date) : Prop := (⟨2012, 1, 1⟩ : Date) ≤ d ∧ d ≤ ⟨2012, 2, 21⟩

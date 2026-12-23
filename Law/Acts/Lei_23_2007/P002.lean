@@ -35,7 +35,8 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
   The other reading counts all of them in continuous days, because arts. 14 and 16 say «dias úteis»
   and the other articles do not.
   Here, steps of a procedure: arts. 53 n.º 9, 54 n.º 3, 56-C n.ºs 5 to 7, 61 n.º 3, 65 n.º 3 and 96
-  n.ºs 4 and 5. Duties outside one: arts. 79 n.º 2 and 86. The rest are durations. The extra time of
+  n.ºs 4 and 5. Duties outside one: arts. 79 n.º 2 and 86. The statistics of arts. 56-G n.º 2 and
+  97-C n.º 2 are sent to the Commission by a fixed date. The rest are durations. The extra time of
   CPA art. 88 (dilação) for a person notified abroad (art. 56-C n.º 5) is not modelled.
 * Facts the text leaves to judgment or to another instrument (means of subsistence defined by portaria, danger to
   public order, "razões atendíveis", "proporcional", whether the general conditions of art. 77 or art. 89 are met) are
@@ -83,8 +84,11 @@ mentions), 97-C (statistics deadline), 99 (family members), 109 (victims of traf
   analysis is suspended (n.º 5) are added to the period.
 * Art. 93 n.º 2: validity is 24 months for a long internship; otherwise the duration of the
   programme plus 3 months if it is shorter than 6 months, and 6 months in the other cases. The
-  permit and the programme are taken to start on the same day. What a "long" internship is is a
-  `Bool` input (the article does not say).
+  permit and the programme are taken to start on the same day, and the first day is not counted (CC
+  art. 279 b)): a programme from 5 January to 4 July is shorter than six months, and gives a permit
+  until 4 October, while one until 5 July gives a permit only until that day. Counting the first
+  day, the one until 4 July has six months already. What a "long" internship is is a `Bool` input
+  (the article does not say).
 * Art. 96 n.º 5: the shorter 60 days apply to the higher-education student and to the researcher admitted by a
   recognised host (the words "admitido em entidade de acolhimento" are read as qualifying the researcher only).
 * Art. 109 n.º 3: the authorization may be granted before the end of the reflection period if b) is met clearly; a) and c)
@@ -315,7 +319,9 @@ when the applicant was convicted in Portugal by final judgment to prison of more
 if not served, or suffered more than one conviction to the same penalty, even if suspended.
 `suspensaConta`: the first limb includes suspended sentences.
 
-It is for the caller to use it only for the visas of n.ºs 1 and 2, the only ones that n.º 5 covers.
+For the opinion of n.º 5, it is for the caller to use it only for the visas of n.ºs 1 and 2, the
+only ones that n.º 5 covers. `indeferido81n3` uses it for permits, as art. 81 n.º 3 b) has the
+same words.
 -/
 def negativoUCFE53n5 (suspensaConta : Bool) (cs : List Condenacao) : Bool :=
   cs.any (fun c => c.maisDeUmAno && (suspensaConta || !c.suspensa)) ||
@@ -816,7 +822,7 @@ def concedida93 (vistoArt62 condicoesGerais77 coberturaSaude cumpreArt62n7 : Boo
 /-- Source: Lei 23/2007 [corpo] art. 93 n.º 2 (vigor 2026-09-11). Last day of the permit for a
 programme from `inicio` to `fimPrograma`: two years for a long internship; otherwise the duration of
 the programme plus three months if it is shorter than six months, and six months in the other cases.
--/
+The first day of the programme is not counted (see the header). -/
 def validadeAte93 (longa : Bool) (inicio fimPrograma : Date) : Date :=
   if longa then addMonths inicio 24
   else if fimPrograma < addMonths inicio 6 then addMonths fimPrograma 3
@@ -828,10 +834,12 @@ def renovacaoAte93 (longa jaRenovada : Bool) (inicio fimPrograma : Date) : Optio
   if longa && !jaRenovada && decide (addMonths inicio 24 < fimPrograma) then some fimPrograma
   else none
 
-/-- A programme of 5 months and 20 days gives a permit until 25 September; one of six months, only
-until 5 July. A long programme of two years leaves nothing to renew. -/
+/-- A programme of 5 months and 20 days gives a permit until 25 September, and one that ends the
+day before six months, until 4 October; one of six months, only until 5 July. A long programme of
+two years leaves nothing to renew. -/
 theorem validade_estagio_exemplos :
     validadeAte93 false ⟨2026, 1, 5⟩ ⟨2026, 6, 25⟩ = ⟨2026, 9, 25⟩ ∧
+    validadeAte93 false ⟨2026, 1, 5⟩ ⟨2026, 7, 4⟩ = ⟨2026, 10, 4⟩ ∧
     validadeAte93 false ⟨2026, 1, 5⟩ ⟨2026, 7, 5⟩ = ⟨2026, 7, 5⟩ ∧
     renovacaoAte93 true false ⟨2026, 1, 5⟩ ⟨2028, 1, 5⟩ = none ∧
     renovacaoAte93 true false ⟨2026, 1, 5⟩ ⟨2028, 7, 5⟩ = some ⟨2028, 7, 5⟩ := by decide

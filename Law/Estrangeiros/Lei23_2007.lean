@@ -128,7 +128,8 @@ counts art. 82 in continuous days too, because only arts. 14 and 16 say «dias �
   is monotone in the amount and in the growth rate.
 
 ## Other results
-* `residence_visa_decision_overrun` (∀ calendar, day of entry and filing day): the AR decision
+* `residence_visa_decision_overrun` (∀ calendar, day of entry and filing day, with the hypothesis
+  that the four months have at most 123 days, as they do for every valid date): the AR decision
   deadline (82 n.º 5: 90 working days, or 120) always falls after the 4-month stay of the residence
   visa (58 n.º 2), even for a request filed on the day of entry. Not a finding: art. 72 n.º 2 lets
   the stay be extended beyond the limits of n.º 1 «na pendência de pedido de autorização de
@@ -238,7 +239,11 @@ theorem ext_order (yr : Nat) (h : 365 ≤ yr) :
 
 /-- Late extension requests: "não são deferidos os pedidos … apresentados decorridos 30 dias após o
 termo do período de permanência autorizado". Source: Lei 23/2007 [corpo] art. 72 n.º 5
-(vigor 2023-10-29). `late` = days after the end of the authorised stay. -/
+(vigor 2023-10-29); DL 47344/1966 [anexo] arts. 279 b) and e) and 296 (vigor 1900-01-01).
+
+`late` = days after the end of the authorised stay. This is a duty of the person outside a
+procedure: an end on a Sunday or a holiday moves to the next working day, so for a request of that
+day the caller gives 30. -/
 def extAdmissible (late : Nat) : Bool := late ≤ 30
 
 /-- Residence visa: "habilita o seu titular a nele permanecer por um período de quatro meses".
@@ -404,8 +409,9 @@ theorem reunification_never_before_first_deadline (yr : Nat) (h : 30 < yr) :
   simp [reunifWait, tempAR, renewDeadline]; omega
 
 /-- Reunification decision: 9 months, extendable by an equal period "com exceção dos casos previstos
-nos n.os 1 e 2 do artigo 98.º". Counted date to date, and only the end moves to a working day (CPA
-art. 87 f)). Source: Lei 23/2007 [corpo] art. 105 n.ºs 1–2 (vigor 2025-10-23). -/
+nos n.os 1 e 2 do artigo 98.º". Counted date to date, and only the end moves to a working day.
+Source: Lei 23/2007 [corpo] art. 105 n.ºs 1–2 (vigor 2025-10-23); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
 def reunifDecisionMax (exempt : Bool) : Nat := if exempt then 9 + 9 else 9
 
 /-- Worst-case months from first AR to decision: exempt cases (with extension) are still faster than
@@ -572,8 +578,9 @@ theorem loseLTBlue_weaker (a : Away) : loseLTBlue a = true → loseLT a = true :
   simp [loseLTBlue, loseLT]; omega
 
 /-- Long-term status decision: 6 months, + 3 in exceptional cases, silence after 9 months =
-deferimento. Source: Lei 23/2007 [corpo] art. 129 n.ºs 4–6 (vigor 2023-10-29). Likewise 117 n.ºs 4,
-5, 7 (3 + 3, silence at 6). Counted date to date, and only the end moves (CPA art. 87 f)). -/
+deferimento. Likewise 117 n.ºs 4, 5, 7 (3 + 3, silence at 6). Counted date to date, and only the end
+moves. Source: Lei 23/2007 [corpo] art. 129 n.ºs 4–6 (vigor 2023-10-29); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). -/
 def ltDecision : Nat × Nat × Nat := (6, 3, 9)
 def ltOtherMSDecision : Nat × Nat × Nat := (3, 3, 6)
 

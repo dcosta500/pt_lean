@@ -1265,7 +1265,11 @@ theorem cc_never_after_cpa (C : Cal) (hA : Adequate C.opn) (s n : Nat) : endDays
         omega) hcc
 
 /-- 151.º n.ºs 5 and 6, 162.º n.ºs 8 and 9: a letter or file change announced exactly one month ahead on any day of 2027. The
-15 business days the CMVM has to oppose it end before the change, with the national holidays. -/
+15 business days the CMVM has to oppose it end before the change, with the national holidays.
+
+The change is put on the day `addMonths` gives, never later than the first one `oneMonthAhead`
+accepts. They differ at the end of a month: announced on 31 January 2027, the theorem uses 28
+February, and `oneMonthAhead` accepts only from 1 March. -/
 theorem opposition_fits_in_notice_2027 :
     starts2027.all (fun s => decide (endBusiness pt s 15 <
       (Civil.GeralObrigacoes.addMonths (Date.ofDays s) 1).toDays)) = true := by
