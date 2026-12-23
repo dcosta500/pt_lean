@@ -3,6 +3,11 @@ import Law.Common
 /-!
 # DL 60/1999 (IMOPPI, successor of the CMOPP): transition of assets and staff, transitional regimes, councils
 
+## Validity
+DL 144/2007 art. 26 a) revoked DL 60/1999, statutes included, «com excepção do n.º 1 do artigo 5.º»,
+from 2007-05-01 (art. 27). This module formalizes the text before the revocation; only art. 5 n.º 1
+of the decree was kept. The DB has DL 144/2007 only as republished by DL 69/2011 [anexo3].
+
 ## Articles formalized
 * decreto art. 3 (património: 90-day deadline for the asset list, transitional allocation regime until it is approved,
   approved list as title of acquisition, exemption of the transfer from taxas and emolumentos);

@@ -6,7 +6,17 @@ import Law.Fiscal.Selo
 /-!
 # Código do Imposto do Selo (Lei 150/1999, anexo): declarations, assessment, limitation, compensation
 
-Articles formalized: 26, 28, 33, 34, 35, 39, 50, 51, 52-A, 53, 55, 57, 62, 63-B, 65, 66, 69, 70, 70-A.
+## Validity
+Three articles of this module are revoked, although the DB prints them as in force. For them the
+module formalizes the text before the revocation.
+* Art. 50: Lei 64-B/2011 [decreto] art. 131, from 2012-01-01 (art. 215).
+* Art. 51: Lei 119/2019 art. 25 g). That law is in force since 2019-10-01 and the changes to this
+  Code have effect from 2020-01-01 (art. 26). For periods before the monthly declaration of 52-A,
+  art. 24 n.º 1 gives a reclamação graciosa within two years.
+* Art. 66: Lei 3-B/2010 [decreto] art. 99 n.º 1, from 2010-04-29 (art. 176).
+
+## Articles formalized
+26, 28, 33, 34, 35, 39, 50, 51, 52-A, 53, 55, 57, 62, 63-B, 65, 66, 69, 70, 70-A.
 None triaged. Rates, valuation and payment of the tax are in `Law.Fiscal.Selo`.
 
 ## Units and dates
@@ -36,21 +46,25 @@ modelled.
 * 65 n.º 4: the months from the start of activity to the year end are counted with or without the starting
   month (`mesesComInicio`, `mesesSemInicio`); see `letras_leituras`.
 
-## Findings
-* `compensacao_fechada_antes_do_prazo`: 51 n.º 3 gives two years to compensate, but 51 n.º 4 requires
+## Notes (not findings)
+* `compensacao_fechada_antes_do_prazo`: not a finding, because the law that wrote 52-A n.º 3 also
+  revoked 51 (see Validity). 51 n.º 3 gives two years to compensate, but 51 n.º 4 requires
   evidence "nos termos da alínea d) do n.º 3 do artigo 53.º", and that alínea now records only changes
   made by the substitute declaration of 52-A n.º 3, which closes after one year when the tax goes down.
   In the 2003 republication (DL 287/2003 [anexo3] art. 53) alínea d) was "O valor do imposto compensado".
   It depends on reading 51 n.º 4 as requiring exactly the entry of alínea d); if any clear accounting
   entry of the compensation is enough, the two years are fully usable.
+* `sem_verba_de_entradas_de_capital`: not a finding, because Lei 3-B/2010 art. 99 revoked both 66
+  (n.º 1) and verba 26 of the Tabela (n.º 2; "Entradas de capital" in DL 287/2003 [anexo3]). 66
+  defined "entradas de capital" and "constituição de sociedades de capitais" for the Code, and no
+  other article of the Code uses these terms.
+
+## Findings
 * `isencao_perdida_ja_caducada`: 39 n.º 4, read literally, also replaces the starting point "data em que
   a isenção ficou sem efeito" for acts made by authenticated private document, so the right to assess
   may have lapsed before the exemption is lost. It depends on that reading and on no suspension applying
   (LGT 46 n.º 2 c) suspends the period for benefits subject to a condition). It does not arise for the
   exemption of 7.º-A, lost under CIMT 11 n.º 8 by facts within six years of the acquisition.
-* `sem_verba_de_entradas_de_capital`: 66 defines "entradas de capital" and "constituição de sociedades de
-  capitais" for the Code, but verba 26 of the Tabela ("Entradas de capital" in DL 287/2003 [anexo3]) is
-  revoked and no other article of the Code uses these terms, so the article is left without effect.
 
 ## Left out
 26 n.º 2 (contents of the form) and the place of delivery in n.º 3; 28 n.º 4's link to the sealing
@@ -552,7 +566,8 @@ theorem janelas (t : Date) (ht : Valid t) (devido : Date)
     omega
   · exact addMonths_strict _ (by decide)
 
-/-- FINDING. When the error is discovered after the year of 52-A n.º 3 b), every substitute declaration
+/-- Note, not a finding (51 is revoked, see Validity). When the error is discovered after the
+year of 52-A n.º 3 b), every substitute declaration
 that lowers the tax (filed on or after the discovery `desc`) is refused, so under the literal reading of
 51 n.º 4 and 53 n.º 3 d) no compensation is possible, although the two years of 51 n.º 3 are
 still running: part (2) shows there are always such dates. -/
@@ -696,7 +711,8 @@ theorem maioria_em_duas_operacoes (total a b : Nat) (h1 : 2 * a ≤ total) (h2 :
   have h3 : ¬ total < 2 * a := by omega
   simp [aquisicoesReestruturacao, h2, h3]
 
-/-- FINDING. The table of rates transcribed in `Law.Fiscal.Selo` has no verba 26 (the DB text of the
+/-- Note, not a finding (66 is revoked, see Validity). The table of rates transcribed in
+`Law.Fiscal.Selo` has no verba 26 (the DB text of the
 Tabela reads "26 – (Revogado.)"; in DL 287/2003 [anexo3] it was "Entradas de capital", with 26.1 on the
 formation of a "sociedade de capitais"). No other article of the Code uses the concepts of artigo 66.º (checked
 by text search, not by this theorem), so its definitions have no effect. -/

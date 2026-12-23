@@ -4,6 +4,11 @@ import Law.Common
 # Código dos Regimes Contributivos (`Lei 110/2009 [anexo]`), arts. 105–182 — special groups of employees,
 # self-employed workers, voluntary social insurance
 
+## Validity
+Lei 55-A/2010 [decreto] art. 71 n.º 2 revoked art. 153 from 2011-01-01 (art. 187), the day on which
+the Code itself came into force. The DB still prints it as in force. For art. 153 this module
+formalizes the revoked text; the other articles are not in that revocation.
+
 ## Articles formalized
 105, 108, 117, 119, 120, 124, 128, 135, 138, 139, 140-A, 145, 149, 151-A, 153, 155, 166, 169, 174, 177, 179,
 180 (n.º 2 in full, n.º 1 with its table as a parameter), 181, 182. None triaged.
@@ -40,7 +45,8 @@ Not claimed as findings, because a sensible reading removes them: `foreign_regim
 not repeat the qualification of art. 169 n.º 1), `late_restart_inverts` (art. 145 n.os 3 and 4),
 `spouse_readings_differ` (art. 166 n.º 1 says "base" but art. 166 n.º 2 speaks of the "rendimento relevante ... que lhes
 foi aplicado", so n.º 1 fixes the spouse's relevant income, 70 % of the worker's, and the base follows by art. 163 n.º 1;
-the literal reading is only an artefact of the 2018 wording) and the status of contracting entities at art. 153 (art.
+the literal reading is only an artefact of the 2018 wording) and the status of contracting
+entities at art. 153, now revoked (see Validity) (art.
 150 n.º 3: the institution itself "apura oficiosamente o valor dos serviços", from these declarations, so art. 153 binds
 every entity that acquires services from self-employed workers and its declaration is what settles the status of art.
 140; there is no circularity to report).
