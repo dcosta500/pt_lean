@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei n.º 26/2015 (entidades de gestão coletiva), batch 001
@@ -28,6 +29,8 @@ arts. 5, 11, 12, 20, 23, 24, 26-A, 29, 30, 31, 32, 33, 34, 35, 36, 36-A, 36-B, 3
   end of the exercise (when that is later).
 * Art. 43 n.º 3 b): "30 dias da falta de acordo" counted from the end of the 60 days of n.º 2.
 * Art. 46 n.º 1: all five conditions are cumulative; d) is revoked and ignored.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 None. (`timeline_before_prescription` shows that the information duties of art. 34 n.º 4-5 end before the
@@ -44,6 +47,7 @@ n.º 1, 3, 9; art. 42 n.º 2 b) details; art. 44 n.º 1, 4, 7-12; art. 46 n.º 2
 namespace Law.Acts.Lei_26_2015.P001
 
 open Law (Cents Rate Date)
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -488,9 +492,27 @@ def remunerationOwedForActualUse (useMadeUnderLicence : Bool) : Bool := useMadeU
 
 /-! ## Art. 36.º-B — Procedimento e publicitação -/
 
-/-- Source: Lei 26/2015 [decreto] art. 36-B (vigor 2023-07-04). Licences may be offered only six months after both the electronic communication to IGAC (a) and the website notice (b). -/
+/-- Source: Lei 26/2015 [decreto] art. 36-B (vigor 2023-07-04); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. First day on which licences may be offered: the electronic
+communication to IGAC (a) and the website notice (b) both come at least six months before it. -/
 def earliestExtendedLicenceDate (communicatedToIgac publishedOnWebsite : Date) : Date :=
-  addMonths (if communicatedToIgac ≤ publishedOnWebsite then publishedOnWebsite else communicatedToIgac) 6
+  let notice :=
+    if communicatedToIgac ≤ publishedOnWebsite then publishedOnWebsite else communicatedToIgac
+  let d := addMonths notice 6
+  if notice ≤ mesesAntes d 6 then d else d.addDays 1
+
+/-- Notices on 31 August: 28 February is too early (its last day is 28 August), 1 March is not. -/
+example : earliestExtendedLicenceDate ⟨2025, 8, 31⟩ ⟨2025, 8, 1⟩ = ⟨2026, 3, 1⟩ := by decide +kernel
+
+/-- For every notice of 2024 to 2027, that day is the first one with the notice six months before.
+-/
+theorem earliestExtendedLicenceDate_first_bounded :
+    ((List.range 1461).all fun k =>
+      let a := Date.ofDays (Date.toDays ⟨2024, 1, 1⟩ + k)
+      let d := earliestExtendedLicenceDate a a
+      decide (a ≤ mesesAntes d 6) &&
+        decide (mesesAntes (Date.ofDays (d.toDays - 1)) 6 < a)) = true := by
+  decide +kernel
 
 /-- Source: Lei 26/2015 [decreto] art. 36-B (vigor 2023-07-04). Both steps must have been done and the six months elapsed. -/
 def mayOfferExtendedLicences (igacDone websiteDone : Bool) (igacDate webDate offerDate : Date) : Bool :=

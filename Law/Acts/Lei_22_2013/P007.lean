@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 22/2013 (Estatuto do Administrador Judicial), batch 007
@@ -56,6 +57,8 @@ import Law.Common
   `liqCap_readings_differ`.
 * 29 n.º 9 is read as: the provision (or its undocumented part) is returned unless documented expenses justify it.
 * 30 n.º 3, 5: the Ministry pays the part of the amount due that exceeds the massa's assets; liquidity is ignored.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Findings
 * `suspension_literal_loophole`, `suspension_literal_allows_back_to_back`: depends on the reading.
@@ -95,6 +98,7 @@ general regime and judgment), 29 n.ºs 6, 10-11, 13-14.
 namespace Law.Acts.Lei_22_2013.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helpers -/
 
@@ -246,10 +250,12 @@ theorem estagio_components_sum : 2 + 4 = estagioDurationMonths := rfl
 (scores in hundredths). -/
 def examPassed (scoreHundredths : Nat) : Bool := 1000 ≤ scoreHundredths && scoreHundredths ≤ 2000
 
-/-- Source: Lei 22/2013 [corpo] art. 9 n.º 1, n.º 2 (vigor 2019-05-17). The exam is held at the end of the
-estágio and its date is published at least four months before it and 30 days before the estágio starts. -/
+/-- Source: Lei 22/2013 [corpo] art. 9 n.º 1, n.º 2 (vigor 2019-05-17); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. The exam is held at the end of the estágio and its date is
+published at least four months before it and 30 days before the estágio starts. -/
 def examNoticeOk (publication estagioStart exam : Date) : Bool :=
-  exam == estagioEnd estagioStart && addMonths publication 4 ≤ exam && publication.addDays 30 ≤ estagioStart
+  exam == estagioEnd estagioStart && publication ≤ mesesAntes exam 4 &&
+  publication.addDays 30 ≤ estagioStart
 
 /-- Source: Lei 22/2013 [corpo] art. 9 n.º 4 (vigor 2019-05-17). Results and ranking published within 10 days. -/
 def resultsDeadline (exam : Date) : Date := exam.addDays 10
@@ -263,7 +269,7 @@ theorem exam_four_month_notice_implied (pub start exam : Nat)
 estágio already satisfies the 4-month notice before the exam held at its end. -/
 theorem exam_notice_redundant_2024_2027 :
     ∀ i < 1461, let p := Date.ofDays (Date.toDays ⟨2024, 1, 1⟩ + i)
-      addMonths p 4 ≤ estagioEnd (p.addDays 30) := by
+      p ≤ mesesAntes (estagioEnd (p.addDays 30)) 4 := by
   decide +kernel
 
 /-! ## Art. 10 — official lists -/

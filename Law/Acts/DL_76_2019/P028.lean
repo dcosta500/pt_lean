@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 76/2019 — Anexo III: bases of the electricity concessions (RNT, RND, BT), batch 028
@@ -33,6 +34,8 @@ the caução after 30 days), extinction (causes, quitação presumed after 1 yea
   ERSE-approved assets count (`indemnityRef_rnd_le_rnt`).
 * Judgment ("interesse público", "medidas adequadas", "força maior", "violação grave", agreement of the
   concedente with the creditors' solution) is a `Bool` input.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Anexo V Base III n.º 1 fixes 20 years while n.º 2 says the term "é estabelecido no caderno de encargos";
@@ -63,6 +66,7 @@ contract (Base XXXIV/XXXVI n.º 7); the forms of caução (n.º 5) are an enum w
 namespace Law.Acts.DL_76_2019.P028
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helper -/
 
@@ -74,15 +78,6 @@ def addMonths (t : Date) (k : Nat) : Date :=
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
-
-theorem le_addMonths (t : Date) (h1 : 1 ≤ t.m) (h2 : t.m ≤ 12) (h3 : t.d ≤ 31) (k : Nat) (hk : 1 ≤ k) :
-    t ≤ addMonths t k := by
-  show t.key ≤ (addMonths t k).key
-  unfold addMonths Date.key
-  simp only
-  generalize Date.daysInMonth _ _ = X
-  have : min t.d X ≥ 0 := Nat.zero_le _
-  omega
 
 /-- The three concessions of the context: Anexo III (RNT), Anexo IV (RND MT/AT), Anexo V (BT). -/
 inductive Annex | rnt | rnd | bt
@@ -98,13 +93,19 @@ def termYearsBT : Nat := 20
 
 def termEnd (contract : Date) (years : Nat) : Date := addYears contract years
 
-/-- Source: DL 76/2019 [anexo3] art. Base III n.º 2 a n.º 4 (vigor 1900-01-01). Anexo IV: renewal needs public interest
-and either the concedente's notice (via DGEG) at least 2 years before the term, or an agreement reached up to the term. -/
+/-- Source: DL 76/2019 [anexo3] art. Base III n.º 2 a n.º 4 (vigor 1900-01-01); DL 47344/1966
+[anexo] art. 279 c) (vigor 1900-01-01), counted back. Anexo IV: renewal needs public interest and
+either the concedente's notice (via DGEG) at least 2 years before the term, or an agreement reached
+up to the term. -/
 def renewalValidRND (contract : Date) (publicInterest : Bool) (notice agreement : Option Date) : Bool :=
   let e := termEnd contract termYearsRND
   publicInterest &&
-    ((match notice with | some n => decide (addYears n 2 ≤ e) | none => false) ||
+    ((match notice with | some n => decide (n ≤ mesesAntes e 24) | none => false) ||
      (match agreement with | some a => decide (a ≤ e) | none => false))
+
+/-- Contract of 28 February 2023, so the term ends on 28 February 2058: a notice of 29 February 2056
+is a day late. -/
+example : renewalValidRND ⟨2023, 2, 28⟩ true (some ⟨2056, 2, 29⟩) none = false := by decide
 
 /-! ## Resgate (Anexo III Base XXXVII, Anexo IV Base XXXV, Anexo V Base XXXVII) -/
 
@@ -118,28 +119,38 @@ def resgateMinYears : Annex → Nat
 /-- Source: DL 76/2019 [anexo3] art. Base XXXVII n.º 2 (Anexo III / Anexo V), art. Base XXXV n.º 2 (Anexo IV) (vigor 1900-01-01). Registered letter at least one year before the effective date. -/
 def resgateNoticeYears : Nat := 1
 
-/-- Reading E: the waiting period must have run at the effective date of the resgate. -/
+/-- Source: DL 76/2019 [anexo3] art. Base XXXVII n.ºs 1 e 2 (Anexos III e V), art. Base XXXV n.ºs 1
+e 2 (Anexo IV) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted
+back. Reading E: the waiting period must have run at the effective date of the resgate. -/
 def resgateOkEffect (a : Annex) (start notice eff : Date) (publicInterest : Bool) : Bool :=
   publicInterest && decide (addYears start (resgateMinYears a) ≤ eff) &&
-    decide (addYears notice resgateNoticeYears ≤ eff)
+    decide (notice ≤ mesesAntes eff (12 * resgateNoticeYears))
 
-/-- Reading N: the waiting period must have run when the resgate notice is sent. -/
+/-- Notice on 29 February 2056 for 28 February 2057: the last day was 28 February 2056. -/
+example : resgateOkEffect .rnt ⟨2040, 1, 1⟩ ⟨2056, 2, 29⟩ ⟨2057, 2, 28⟩ true = false := by decide
+
+/-- Source: DL 76/2019 [anexo3] art. Base XXXVII n.ºs 1 e 2 (Anexos III e V), art. Base XXXV n.ºs 1
+e 2 (Anexo IV) (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01), counted
+back. Reading N: the waiting period must have run when the resgate notice is sent. -/
 def resgateOkNotice (a : Annex) (start notice eff : Date) (publicInterest : Bool) : Bool :=
   publicInterest && decide (addYears start (resgateMinYears a) ≤ notice) &&
-    decide (addYears notice resgateNoticeYears ≤ eff)
+    decide (notice ≤ mesesAntes eff (12 * resgateNoticeYears))
+
+/-- A notice given at least one year before a date is not after that date. -/
+theorem mesesAntes_12_le (e : Date) (h1 : 1 ≤ e.m) (h2 : e.m ≤ 12) :
+    (mesesAntes e 12).key ≤ e.key := by
+  simp only [mesesAntes, Date.key]
+  omega
 
 theorem resgate_notice_reading_stricter (a : Annex) (s n e : Date) (pi : Bool)
-    (h1 : 1 ≤ n.m) (h2 : n.m ≤ 12) (h3 : n.d ≤ 31) :
+    (h1 : 1 ≤ e.m) (h2 : e.m ≤ 12) :
     resgateOkNotice a s n e pi = true → resgateOkEffect a s n e pi = true := by
   unfold resgateOkNotice resgateOkEffect
   simp only [Bool.and_eq_true, decide_eq_true_eq]
-  intro ⟨⟨hp, hs⟩, he⟩
-  have hn := le_addMonths n h1 h2 h3 12 (by decide)
-  refine ⟨⟨hp, ?_⟩, he⟩
+  intro ⟨⟨hp, hs⟩, hn⟩
   have a1 : (addYears s (resgateMinYears a)).key ≤ n.key := hs
-  have a2 : n.key ≤ (addMonths n 12).key := hn
-  have a3 : (addMonths n 12).key ≤ e.key := he
-  exact Nat.le_trans a1 (Nat.le_trans a2 a3)
+  have a2 : n.key ≤ (mesesAntes e 12).key := hn
+  exact ⟨⟨hp, Nat.le_trans a1 (Nat.le_trans a2 (mesesAntes_12_le e h1 h2))⟩, hn⟩
 
 /-- RND concession signed 2020-01-01: notice on 2029-06-01 for 2030-06-01 passes reading E, fails reading N. -/
 theorem resgate_readings_differ :

@@ -46,6 +46,10 @@ years), XLIV (rescue after 15 years with one year's notice; net book value).
 * Base XXXIX n.º 8 updates "o valor máximo das multas" yearly; whether the separate 5 000 000 € global ceiling of the
   periodic penalty (n.º 2 b)) is also updated is not said. `spcTotal` takes both ceilings as parameters;
   `spc_cap_day20` shows that with the base values the global ceiling is reached exactly on day 20.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
+  The year of the rescue notice (Base XLIV) runs from the notice instead, as its n.º 2 says:
+  «decorrido o período de um ano sobre a notificação do resgate».
 
 ## Notes (not findings)
 * Art. 143 n.º 9 exempts "a forma de comunicação prevista na alínea e) do n.º 2"; communication / image is in
@@ -318,20 +322,34 @@ theorem art158_deadlines_spent :
 /-- Source: DL 62/2020 [anexo] art. Base III n.º 1 (vigor 1900-01-01). Term ≤ 30 years from signature. -/
 def concessionTermOk (signature termEnd : Date) : Bool := decide (termEnd ≤ addMonths signature 360)
 
-/-- Source: DL 62/2020 [anexo] art. Base III n.º 2 (vigor 1900-01-01). Intention to renew notified at least two
-years before the term. -/
-def renewalNoticeTimely (notice termEnd : Date) : Bool := decide (addMonths notice 24 ≤ termEnd)
+/-- Source: DL 62/2020 [anexo] art. Base III n.º 2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Intention to renew notified at least two years before the
+term. -/
+def renewalNoticeTimely (notice termEnd : Date) : Bool := decide (notice ≤ mesesAntes termEnd 24)
+
+/-- Notice on 29 February 2028 for 28 February 2030: the last day was 28 February 2028. -/
+example : renewalNoticeTimely ⟨2028, 2, 29⟩ ⟨2030, 2, 28⟩ = false := by decide
 
 /-- Source: DL 62/2020 [anexo] art. Base XLII n.º 1 (vigor 1900-01-01). The concedente's transition powers apply
 in the last two years of the term. -/
 def inFinalTwoYears (today termEnd : Date) : Bool := decide (today < termEnd ∧ termEnd ≤ addMonths today 24)
 
-theorem renewal_notice_not_inside_window (n e : Date)
-    (h1 : renewalNoticeTimely n e = true) (h2 : inFinalTwoYears n e = true) :
-    (addMonths n 24).key = e.key := by
+/-- A month has at most 31 days. -/
+theorem daysInMonth_le_31 (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
+  unfold Date.daysInMonth
+  split <;> (try split) <;> omega
+
+/-- A timely notice inside the final two years was given on the last day. -/
+theorem renewal_notice_not_inside_window (n e : Date) (hn : n.valid = true) (he : e.valid = true)
+    (hy : 2 ≤ e.y) (h1 : renewalNoticeTimely n e = true) (h2 : inFinalTwoYears n e = true) :
+    n.key = (mesesAntes e 24).key := by
   simp only [renewalNoticeTimely, inFinalTwoYears, decide_eq_true_eq] at h1 h2
-  have a : (addMonths n 24).key ≤ e.key := h1
+  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at hn he
+  have a : n.key ≤ (mesesAntes e 24).key := h1
   have c : e.key ≤ (addMonths n 24).key := h2.2
+  have d1 := daysInMonth_le_31 n.y n.m
+  have d2 := daysInMonth_le_31 e.y e.m
+  simp only [mesesAntes, addMonths, Date.key] at a c ⊢
   omega
 
 /-- Source: DL 62/2020 [anexo] art. Base XLIV n.º 1 (vigor 1900-01-01). Reading A: public interest, notice sent

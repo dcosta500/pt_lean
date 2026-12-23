@@ -27,7 +27,8 @@ months), 17 (non-conformity check within six months). Nothing triaged.
   judgment inputs; only the equiparation clauses are computed.
 * Art. 4 n.º 4: refusal of a compliant vehicle/part on "sério risco" is discretionary ("pode recusar"); the
   risk assessment is a `Bool` input.
-* Art. 6 n.º 3: "com, pelo menos, três meses de antecedência" read as notification date + 3 months ≤ request date.
+* Art. 6 n.º 3: "com, pelo menos, três meses de antecedência" counted back from the request
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 * Art. 9 n.º 1 and art. 10 n.º 1: the quantitative limits of anexo V sections A and B are not in the article
   text; they are parameters (not a data gap: the articles' own rules are formalized around them).
 * Art. 10 n.º 3 fixes periods only for complete (24 months) and completed (30 months) vehicles. Reading taken:
@@ -36,6 +37,9 @@ months), 17 (non-conformity check within six months). Nothing triaged.
   previsto no n.º 3"; both lead to the same rule (noted, harmless).
 * Art. 11 n.º 3: "não podendo nunca o período de validade ... ser inferior a 36 meses" is a lower bound on the
   validity granted (inclusive).
+
+## Findings
+None.
 
 ## Notes (not findings)
 * Art. 2 l)/m) classification gap (`art2_gap_ratio_three`, `art2_gap_treatment_heavy`): a towed vehicle
@@ -60,6 +64,7 @@ art. 9 n.ºs 2–3 (periodic / on-request transmissions without a computable per
 namespace Law.Acts.DL_74_2005.P007
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Art. 1 — scope -/
 
@@ -187,11 +192,15 @@ an approved type must be accompanied by a certificate of conformity drawn up by 
 def art6_vehicleCompliant (builtToApprovedType hasCoC : Bool) : Bool :=
   !builtToApprovedType || hasCoC
 
-/-- Source: DL 74/2005 [anexo] art. 6 n.º 3 (vigor 1900-01-01). For taxation or registration DGV may request extra
-elements in the certificate only after notifying the Commission and Member States at least three months in
-advance, and only for elements stated in, or derivable by simple calculation from, the approval dossier. -/
-def art6_extraElementsAllowed (notified request : Date) (inDossier derivableSimply : Bool) : Bool :=
-  decide (Law.Prazos.addMonths notified 3 ≤ request) && (inDossier || derivableSimply)
+/-- Source: DL 74/2005 [anexo] art. 6 n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c)
+(vigor 1900-01-01), counted back. For taxation or registration DGV may request extra elements in the
+certificate only after notifying the Commission and Member States at least three months in advance,
+and only for elements stated in, or derivable by simple calculation from, the approval dossier. -/
+def art6ExtraElementsAllowed (notified request : Date) (inDossier derivableSimply : Bool) : Bool :=
+  decide (notified ≤ mesesAntes request 3) && (inDossier || derivableSimply)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : art6ExtraElementsAllowed ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ true true = false := by decide
 
 /-- Source: DL 74/2005 [anexo] art. 6 n.º 4 (vigor 1900-01-01). Each system/component/technical unit built to an
 approved type must bear the manufacturer's or trade mark, the type indication and, if the specific directive so

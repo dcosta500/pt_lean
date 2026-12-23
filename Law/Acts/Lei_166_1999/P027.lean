@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Lei 166/1999 (Lei Tutelar Educativa), batch 027 — execution of tutelary measures
@@ -56,6 +57,8 @@ None.
 * Art. 202 n.º 2: the interruption restarts the period from the communication, if made before expiry.
 * Judgment calls ("excessivamente onerosa", "desajustada", "conveniente", "interesse do menor", "prejudicial para a
   saúde") are `Bool` inputs. Cross-referenced situations (arts. 25, 27, 145) are `Bool` inputs.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * Art. 18 (read in this session) fixes the internamento at 6 months to 2 years (3 years in the case of n.º 3). With
@@ -88,6 +91,7 @@ a)–p) (rights without a decidable condition), art. 183 n.ºs 1, 4 (time "tido 
 namespace Law.Acts.Lei_166_1999.P027
 
 open Law
+open Law.Prazos (mesesAntes)
 
 /-! ## Calendar helper -/
 
@@ -371,10 +375,14 @@ theorem art158A_year_needs_24 (d : Nat) : art158A_lengthOk d 12 = true ↔ 24 �
 
 /-! ## Art. 158-B — post-internamento follow-up -/
 
-/-- Source: Lei 166/1999 [anexo] art. 158-B n.ºs 1, 2 (vigor 2015-02-14). Follow-up applies when no supervisão
-intensiva was ordered; the director informs the services at least 3 months before cessation. -/
-def art158B_noticeOk (supervisionOrdered : Bool) (noticeDate cessation : Date) : Bool :=
-  supervisionOrdered || decide (addMonths noticeDate 3 ≤ cessation)
+/-- Source: Lei 166/1999 [anexo] art. 158-B n.ºs 1, 2 (vigor 2015-02-14); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Follow-up applies when no supervisão intensiva was ordered;
+the director informs the services at least 3 months before cessation. -/
+def art158BNoticeOk (supervisionOrdered : Bool) (noticeDate cessation : Date) : Bool :=
+  supervisionOrdered || decide (noticeDate ≤ mesesAntes cessation 3)
+
+/-- Notice on 30 November for 28 February: the last day was 28 November. -/
+example : art158BNoticeOk false ⟨2025, 11, 30⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-! ## Art. 164 — projecto educativo pessoal -/
 

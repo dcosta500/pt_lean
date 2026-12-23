@@ -70,6 +70,8 @@ import Law.Prazos.Counting
 * 54 n.º 1 ("enquanto se mantiverem funcionais", no end date) vs n.º 2 (acceptance obligation until 2027-12-31):
   read as a permission and an obligation, which differ after 2027 (`ldr_readings_differ`). Not a finding: n.º 1
   does not by itself oblige anyone to accept.
+* A notice due some months or years before an act is counted back from the act
+  (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
 ## Notes (not findings)
 * 10 n.º 8 and 11 n.º 4 speak of the authorization "dada nos termos do n.º 5 do artigo 4.º"; the authorization is
@@ -91,7 +93,7 @@ Art. 48 (reference-only: sends accessory sanctions to the RGCO).
 namespace Law.Acts.DL_84_C_2022.P007
 
 open Law
-open Law.Prazos (Cal roll roll_ge)
+open Law.Prazos (Cal roll roll_ge mesesAntes)
 
 /-! ## Date helpers -/
 
@@ -294,18 +296,23 @@ def coveragePublicationTimely (granted published : Date) : Bool :=
 
 /-! ## Art. 15 and 30 — sector regulation and accreditation -/
 
-/-- Source: DL 84-C/2022 [decreto] art. 15 n.º 2, 4 (vigor 1900-01-01). Accreditation (or re-accreditation) obtained
-at least one month before the new or modified system starts. -/
-def accreditationInTime (accredited start : Date) : Bool := decide (addMonths accredited 1 ≤ start)
+/-- Source: DL 84-C/2022 [decreto] art. 15 n.º 2, 4 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Accreditation (or re-accreditation) obtained at least one
+month before the new or modified system starts. -/
+def accreditationInTime (accredited start : Date) : Bool := decide (accredited ≤ mesesAntes start 1)
+
+/-- Accredited on 31 January for a start on 28 February: the last day was 28 January. -/
+example : accreditationInTime ⟨2026, 1, 31⟩ ⟨2026, 2, 28⟩ = false := by decide
 
 /-- Source: DL 84-C/2022 [decreto] art. 15 n.º 6 (vigor 1900-01-01). Sector regulation admissible: non-discriminatory
 and not tied to technical solutions that block interoperability. -/
 def sectorRegulationAdmissible (discriminatory blocksInteroperability : Bool) : Bool :=
   !discriminatory && !blocksInteroperability
 
-/-- Source: DL 84-C/2022 [decreto] art. 30 n.º 1-2 (vigor 1900-01-01). Assessment plan published in the sector
-regulation at least one month before the new / modified system starts. -/
-def planPublishedInTime (published start : Date) : Bool := decide (addMonths published 1 ≤ start)
+/-- Source: DL 84-C/2022 [decreto] art. 30 n.º 1-2 (vigor 1900-01-01); DL 47344/1966 [anexo] art.
+279 c) (vigor 1900-01-01), counted back. Assessment plan published in the sector regulation at least
+one month before the new / modified system starts. -/
+def planPublishedInTime (published start : Date) : Bool := decide (published ≤ mesesAntes start 1)
 
 /-- Source: DL 84-C/2022 [decreto] art. 30 n.º 6-7 (vigor 1900-01-01). Components with CE marking or a declaration
 of conformity / suitability are accepted; a check already done in that procedure cannot be required again. -/
