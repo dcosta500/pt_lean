@@ -34,6 +34,10 @@ import Law.Processo.Administrativo
 * 145-AB n.º 9 covers only claims to which bail-in was not applied. Contracts not transferred, bailed in and not
   communicated are outside n.ºs 7-9 (`semRegra_iff`). This is not reported as a finding: the suspension of
   alíneas d)/e) has ended by then, and art. 145-AV n.ºs 1 and 3 governs the right.
+* 145-AI n.ºs 3 and 4: the opinion is about «as medidas notificadas», so one given before the
+  notification does not count, and the situation is that of silence.
+* 145-AI n.º 11: «quando tomada por outras autoridades» is in the singular and goes with «a decisão
+  individual». Joint decisions are always final for the Banco de Portugal.
 * 145-AI: "24 horas" has three counts (`LeituraHoras`), because Código Civil art. 279 b) excludes the hour of the event
   and 279 d) treats 24 hours as one day. In n.º 6, "as medidas que lhe foram notificadas" is read as covering also
   the revocation of authorization, which n.º 5 submits to the same assessment.
@@ -42,7 +46,13 @@ import Law.Processo.Administrativo
 * 145-AU n.ºs 4-5: the despacho is read as a condition of the loss deduction too, since it fixes its annual limits.
 * 147 n.º 1: the new limitation period starts either on adoption (Código Civil art. 326 n.º 1) or when the measure
   ends ("enquanto ela durar"): `LeituraInterrupcao`. The one-year cap is read as limiting only the stay.
+  The end of a limitation period is the calendar date, even on a Sunday or a holiday. In the other
+  reading, Código Civil art. 279 e), through art. 296, moves it to the next working day, and a
+  measure adopted on that day still interrupts it (three years from 2023-03-01 end on a Sunday).
 * 152-A n.º 8: literally, the Banco de Portugal waits for the three days even if the CMVM answers earlier.
+  A declaration that the CMVM made before the communication counts as made in the three days:
+  whoever declares earlier is not one who does not declare. To the letter («no prazo de três dias
+  após a receção dessa comunicação»), only one made in them would count.
   If the CMVM makes the declaration, it is read as "essa declaração", i.e. the one of art. 145-E n.º 2 a);
   `declaracao_leitura_literal` shows why a reading that demands a declaration by the Banco itself cannot be right.
 * 153-E n.º 2: votes are for or against. The quorum of two is in the CPA (DL 4/2015, art. 29 n.º 4), not here.
@@ -62,8 +72,9 @@ import Law.Processo.Administrativo
   With a limit of `n` periods, the two differ for every period after the n-th.
 
 ## Left out
-* 145-AB: n.ºs 3, 5, 24 (what must be weighed), 13 (no prior notification duties), 14 (similar powers), 15 (orders to
-  administrators in third countries); the amount of the daily access of n.ºs 4 and 22 is fixed by the Banco.
+* 145-AB: n.ºs 3, 5, 21, 24 (what must be weighed), 13 (no prior notification duties), 14 (similar
+  powers), 15 (orders to administrators in third countries); the amount of the daily access of
+  n.ºs 4 and 22 is fixed by the Banco.
 * 145-AI n.ºs 8 and 13; 145-AU n.º 1 beyond its scope (the regime is in CIRC arts. 74 and 75-A); 152-A n.ºs 2, 3, 9-11;
   153-E n.ºs 6, 8 and 10 beyond who votes.
 -/
@@ -261,11 +272,14 @@ theorem exclusoes_diferem_iff (est aut rec : Bool) (h : aut = true → est = tru
       (Contraparte.contraparteCentral est aut rec).excluidaN1 ↔ est = true ∧ aut = false := by
   revert h; cases est <;> cases aut <;> cases rec <;> decide
 
-/-- Source: DL 298/1992 [corpo] art. 145-AB n.º 1 b), n.º 2 b), n.º 3, n.º 18, n.º 19, n.º 20 (vigor 2022-12-10). Payment and
-delivery obligations of a contract with the institution are suspended at `t`: the Banco de Portugal included them
-(`incluida`), the creditor of the institution is not excluded, and `t` is in the window. The obligations of the
-counterparty under the same contract are suspended for the same period, so one function serves both parties.
-`n18` = the suspension is the one of n.º 18; `fimFixado` = the (shorter) end fixed under n.º 23 a), if any. -/
+/-- Source: DL 298/1992 [corpo] art. 145-AB n.º 1 b), n.º 2 b), n.º 3, n.ºs 18 to 21 (vigor
+2022-12-10). Payment and delivery obligations of a contract with the institution are suspended at
+`t`.
+
+The Banco de Portugal included them (`incluida`), the creditor of the institution is not excluded,
+and `t` is in the window. The obligations of the counterparty under the same contract are suspended
+for the same period, so one function serves both parties. `n18` = the suspension is the one of n.º
+18; `fimFixado` = the (shorter) end fixed under n.º 23 a), if any. -/
 def pagamentoSuspenso (util : Nat → Bool) (n18 : Bool) (fimFixado : Option Instante) (incluida : Bool)
     (c : Contraparte) (pub t : Instante) : Bool :=
   incluida && !(if n18 then c.excluidaN18 else c.excluidaN1) && naJanela util pub t &&
@@ -560,14 +574,19 @@ structure Parecer where
 def fimParecer (l : LeituraHoras) (notificacao : Instante) (acordado : Option Instante) : Instante :=
   max (fim24h l notificacao) (acordado.getD 0)
 
-/-- Source: DL 298/1992 [corpo] art. 145-AI n.ºs 3-4 (vigor 2022-12-10). At `t` the Banco de Portugal can apply the notified measures
-or revoke the authorisation: from a timely opinion that they do not make contagion likely, or, if no opinion was given
-in the 24 hours (or longer agreed period) from the notification, once that period has passed. -/
+/-- Source: DL 298/1992 [corpo] art. 145-AI n.ºs 3-4 (vigor 2022-12-10). At `t` the Banco de
+Portugal can apply the notified measures or revoke the authorisation.
+
+It can do so from a timely opinion that they do not make contagion likely, or, if no opinion was
+given in the 24 hours (or longer agreed period) from the notification, once that period has passed.
+An opinion from before the notification is not about «as medidas notificadas» and does not count. -/
 def podeAvancar (l : LeituraHoras) (notificacao : Instante) (acordado : Option Instante)
     (parecer : Option Parecer) (t : Instante) : Bool :=
   let fim := fimParecer l notificacao acordado
   match parecer with
-  | some p => if p.instante ≤ fim then decide (p.instante ≤ t) && !p.tornaProvavel else decide (fim < t)
+  | some p =>
+    if notificacao ≤ p.instante ∧ p.instante ≤ fim then decide (p.instante ≤ t) && !p.tornaProvavel
+    else decide (fim < t)
   | none => decide (fim < t)
 
 /-- An adverse opinion only stops the Banco de Portugal if it arrives in time: after the period, its content is
@@ -577,12 +596,19 @@ theorem parecer_tardio (l : LeituraHoras) (n : Instante) (a : Option Instante) (
   have : ¬ p.instante ≤ fimParecer l n a := Nat.not_le.2 h
   simp [podeAvancar, this]
 
+/-- An opinion from before the notification, for or against, is the same as silence. -/
+theorem parecer_anterior (l : LeituraHoras) (n : Instante) (a : Option Instante) (p : Parecer)
+    (t : Instante) (h : p.instante < n) :
+    podeAvancar l n a (some p) t = podeAvancar l n a none t := by
+  have : ¬ n ≤ p.instante := Nat.not_le.2 h
+  simp [podeAvancar, this]
+
 /-- A timely adverse opinion blocks under n.ºs 3-4 at every instant. (The way forward is then the group programme of
 n.ºs 6-7, or the reasoned dissent of n.º 9.) -/
 theorem parecer_adverso_bloqueia (l : LeituraHoras) (n : Instante) (a : Option Instante) (p : Parecer)
-    (t : Instante) (h : p.instante ≤ fimParecer l n a) (hp : p.tornaProvavel = true) :
-    podeAvancar l n a (some p) t = false := by
-  simp [podeAvancar, h, hp]
+    (t : Instante) (hn : n ≤ p.instante) (h : p.instante ≤ fimParecer l n a)
+    (hp : p.tornaProvavel = true) : podeAvancar l n a (some p) t = false := by
+  simp [podeAvancar, hn, h, hp]
 
 inductive AtuacaoNivelGrupo
   /-- n.º 6 a): draw up a proposal of group resolution programme and submit it to the college -/
@@ -647,10 +673,13 @@ inductive DecisaoPrograma
   | individual
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 145-AI n.º 11 (vigor 2022-12-10). Decisions the Banco de Portugal recognises as final: joint
-ones, and individual ones of dissenting authorities, when taken by other members of the college. -/
-def reconhecidaDefinitiva (_ : DecisaoPrograma) (tomadaPorOutrasAutoridades : Bool) : Bool :=
-  tomadaPorOutrasAutoridades
+/-- Source: DL 298/1992 [corpo] art. 145-AI n.º 11 (vigor 2022-12-10). Decisions the Banco de
+Portugal recognises as final: the joint ones, and an individual one «quando tomada por outras
+autoridades de resolução» of the college. -/
+def reconhecidaDefinitiva (d : DecisaoPrograma) (tomadaPorOutrasAutoridades : Bool) : Bool :=
+  match d with
+  | .conjunta => true
+  | .individual => tomadaPorOutrasAutoridades
 
 /-- Source: DL 298/1992 [corpo] art. 145-AI n.º 12 (vigor 2022-12-10). Duty to inform the college fully and regularly: no group
 programme is applied and the Banco de Portugal applies measures to a subsidiary. -/
@@ -833,7 +862,8 @@ theorem execucao_retoma (e : Execucao) (a : Date) (f : Option Date) (t : Date) (
   have h' : ¬ t ≤ addYears a 1 := Nat.not_le.2 h
   simp [Execucao.suspensa, h']
 
-/-- When the interrupted period starts again. -/
+/-- When the interrupted period starts again. In the second reading, a period that begins while the
+measure lasts runs only from its end. -/
 inductive LeituraInterrupcao
   /-- on adoption of the measure (Código Civil 326 n.º 1) -/
   | desdeAdocao
@@ -841,9 +871,12 @@ inductive LeituraInterrupcao
   | desdeFimDaMedida
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 147 n.º 1 (vigor 1900-01-01). End of a limitation or lapse period of `anos` years, counted from
-`inicio`, that the institution could invoke: if still running when the measure is adopted it is interrupted, so the time
-elapsed is lost and the whole period runs again; if already complete it is not affected. -/
+/-- Source: DL 298/1992 [corpo] art. 147 n.º 1 (vigor 1900-01-01). End of a limitation or lapse
+period of `anos` years, counted from `inicio`, that the institution could invoke.
+
+If still running when the measure is adopted it is interrupted, so the time elapsed is lost and the
+whole period runs again; if already complete it is not affected. The end is not moved to a working
+day (see the header for the other reading). -/
 def fimPrescricao (l : LeituraInterrupcao) (inicio : Date) (anos : Nat) (adocao fimMedida : Date) : Date :=
   match l with
   | .desdeAdocao =>
@@ -919,13 +952,19 @@ structure Norma where
   alinea : String := ""
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 152-A n.º 6 a) (vigor 2012-12-10). Competences that need prior consultation of the CMVM. -/
+/-- Source: DL 298/1992 [corpo] art. 152-A n.º 6 a) (vigor 2012-12-10). Competences that need prior
+consultation of the CMVM. An entry without alínea covers the whole number. -/
 def normasConsultaPrevia : List Norma :=
   [⟨"138-AE", 1, ""⟩, ⟨"138-AF", 1, "b"⟩, ⟨"138-AJ", 1, ""⟩, ⟨"138-AJ", 2, ""⟩, ⟨"138-AK", 1, ""⟩,
    ⟨"138-AK", 5, ""⟩, ⟨"138-AK", 6, ""⟩, ⟨"138-AL", 1, ""⟩, ⟨"138-AL", 3, ""⟩, ⟨"138-AL", 10, ""⟩,
    ⟨"138-AM", 4, ""⟩, ⟨"138-AM", 6, ""⟩, ⟨"138-AS", 1, ""⟩, ⟨"138-AV", 5, "b"⟩, ⟨"138-AV", 8, ""⟩,
    ⟨"138-AW", 3, ""⟩, ⟨"138-AZ", 6, ""⟩, ⟨"138-BA", 1, ""⟩, ⟨"138-BC", 2, ""⟩, ⟨"138-BD", 5, "b"⟩,
    ⟨"138-BE", 1, "d"⟩, ⟨"138-BE", 2, "d"⟩, ⟨"145-W", 9, ""⟩, ⟨"145-W", 10, ""⟩, ⟨"145-AB", 18, ""⟩]
+
+/-- `lista` covers `alvo`: the same article and number, and the alínea when the list has one. -/
+def Norma.abrange (lista alvo : Norma) : Bool :=
+  lista.artigo == alvo.artigo && lista.numero == alvo.numero &&
+    (lista.alinea == "" || lista.alinea == alvo.alinea)
 
 inductive Consulta
   /-- the Banco de Portugal must consult the CMVM first -/
@@ -940,18 +979,30 @@ inductive Consulta
 /-- Source: DL 298/1992 [corpo] art. 152-A n.ºs 6-7, 12 (vigor 2012-12-10). Consultation between the Banco de Portugal and the CMVM when a
 competence is exercised for an investment firm; art. 145-AJ n.º 1 only if there is a resolution college. -/
 def consultaCMVM (n : Norma) (colegioResolucao : Bool) : Consulta :=
-  if n ∈ normasConsultaPrevia then .obrigatoria
+  if normasConsultaPrevia.any (·.abrange n) then .obrigatoria
   else if n.artigo = "145-AJ" ∧ n.numero = 1 ∧ colegioResolucao then .obrigatoria
   else if n.artigo = "138-AI" ∧ n.numero = 1 then .facultativa
   else if n.artigo = "138-BQ" then .mutua
   else .semPrevisao
 
-/-- Source: DL 298/1992 [corpo] art. 152-A n.º 8 (vigor 2012-12-10). On day `t` the Banco de Portugal can declare an investment firm failing or
-likely to fail (145-E n.º 2 a)): the CMVM received the communication of its intention on day `rececao`, the three days are
-over and the CMVM did not make the declaration in them (`cmvm` = day of its declaration, if any). -/
+/-- An alínea of a number listed as a whole needs the consultation; where the list names one alínea,
+the others do not. -/
+theorem consulta_por_alinea :
+    consultaCMVM ⟨"138-AS", 1, "b"⟩ false = .obrigatoria ∧
+      consultaCMVM ⟨"145-AB", 18, "a"⟩ false = .obrigatoria ∧
+      consultaCMVM ⟨"138-AV", 5, "b"⟩ false = .obrigatoria ∧
+      consultaCMVM ⟨"138-AV", 5, "a"⟩ false = .semPrevisao := by
+  decide
+
+/-- Source: DL 298/1992 [corpo] art. 152-A n.º 8 (vigor 2012-12-10). On day `t` the Banco de
+Portugal can declare an investment firm failing or likely to fail (145-E n.º 2 a)).
+
+The CMVM received the communication of its intention on day `rececao`, the three days are over and
+the CMVM did not make the declaration by their end (`cmvm` = day of its declaration, if any; one
+from before the communication counts). -/
 def bancoPodeDeclarar (util : Nat → Bool) (rececao : Nat) (cmvm : Option Nat) (t : Nat) : Bool :=
   decide (rececao ≤ t) && !dentroDoPrazo util rececao 3 t &&
-    (match cmvm with | some c => !dentroDoPrazo util rececao 3 c | none => true)
+    (match cmvm with | some c => !nenhumUtil util (rececao + 3) c | none => true)
 
 /-- The Banco de Portugal can never declare before the fourth day after the day of receipt. -/
 theorem banco_espera (util : Nat → Bool) (r : Nat) (c : Option Nat) (t : Nat)
@@ -965,10 +1016,12 @@ theorem banco_espera (util : Nat → Bool) (r : Nat) (c : Option Nat) (t : Nat)
     exact ⟨h1, fun d h4 h5 => by omega⟩
   rw [this] at h2; cases h2
 
-/-- If the CMVM declares in the three days, the Banco de Portugal can never do so. Hence a reading of art. 145-E n.º 2 a)
-that asked for a declaration by the Banco itself would make resolution impossible precisely when the supervisor of
-the firm finds it failing; the declaration of the CMVM must count. -/
-theorem declaracao_leitura_literal (util : Nat → Bool) (r c : Nat) (h : dentroDoPrazo util r 3 c = true) :
+/-- If the CMVM declares by the end of the three days, the Banco de Portugal can never do so. Hence
+a reading of art. 145-E n.º 2 a) that asked for a declaration by the Banco itself would make
+resolution impossible precisely when the supervisor of the firm finds it failing; the declaration of
+the CMVM must count. -/
+theorem declaracao_leitura_literal (util : Nat → Bool) (r c : Nat)
+    (h : nenhumUtil util (r + 3) c = true) :
     ∀ t, bancoPodeDeclarar util r (some c) t = false := by
   intro t; simp [bancoPodeDeclarar, h]
 

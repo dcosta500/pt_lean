@@ -23,18 +23,25 @@ management vehicle), 145-X (contractual recognition of bail-in).
   hence one definition. "nos dois anos anteriores" is read as at any moment of those two years. Direct and indirect
   holdings are added. "Sem prejuízo do disposto no n.º ..." is read as letting a claim follow a contractual position
   that is transferred as a whole.
-* 145-N n.º 3 b): "mediante autorização deste" is read with the return of rights and obligations only, not with the
-  return of shares, because the words stand before "ou devolver a titularidade de ações".
+* 145-N n.º 3 b): «mediante autorização deste» has two readings. Here it goes with the return of
+  rights and obligations only, because the words stand before «ou devolver a titularidade de ações».
+  In the other, the return of shares needs the authorisation of the acquirer too.
 * Price paid: 145-L n.º 4 a) lets the Banco de Portugal and the Fundo de Resolução deduct their expenses from it. The
   expenses recovered in this way are an input. `reversao` deducts them from what is due after the ceiling;
   `reversaoDeducaoPrevia` deducts them from the price before the ceiling. `leituras_deducao` gives the cases that differ.
-* 145-P n.º 10 and 11: each extension of one year starts at the end of the period before it. No maximum number of
-  extensions is stated, nor when an extension must be decided. 145-P n.º 8 mentions only the transfer of 145-O n.º 1,
+* 145-P n.º 10 and 11: each extension of one year starts at the end of the period before it, and
+  extends the two years counted from one transfer. A new transfer starts two new years, and the
+  extensions of the earlier period are spent, even if they went further. In the other reading, the
+  later of the two ends counts. No maximum number of extensions is stated, nor when an extension
+  must be decided. 145-P n.º 8 mentions only the transfer of 145-O n.º 1,
   while n.º 14 mentions n.ºs 1 and 2; the letter is kept.
 * 145-N n.º 12 and 145-O n.º 14: the start of the period is an input. The 24 months limit the period first fixed; no
-  limit is stated for its extension.
+  limit is stated for its extension. An extension counts if it was asked for and granted; a refused
+  one leaves the period as it was.
 * 145-T n.º 11 applies 145-R "com as devidas adaptações". Whether that includes the two-year term of 145-P n.º 10 is not
-  said, so the term enters `cessacaoVeiculo` as an optional date.
+  said, so the term enters `cessacaoVeiculo` as an optional date. 145-R n.º 2 applies as well: a
+  vehicle can receive from several institutions of one group (145-S n.º 2), and then it is the
+  rights and obligations that enter liquidation, not the vehicle.
 * 145-X n.º 9 c) and 10: whether a contract that gives rise to a claim is an "instrumento" is an input. If every contract
   is one, only claims with a security can be the object of the notification of n.º 8 (`notificacao_so_com_garantia`).
 * 145-X n.º 16: the amounts of the two groups of claims are taken as not overlapping.
@@ -45,6 +52,9 @@ management vehicle), 145-X (contractual recognition of bail-in).
   fundos e, se for o caso, através do exercício do poder"), so a capital subscribed wholly by conversion is not regular.
 
 ## Findings
+None.
+
+## Notes (not findings)
 * 145-X n.º 18 says that claims under instruments "que não incluam a cláusula prevista no n.º 3 não relevam" for own
   funds and eligible liabilities, "exceto quando for aplicável o disposto no n.º 4". To the letter this also excludes
   claims for which n.º 3 requires no clause, such as those governed by Portuguese law, which can never be within the
@@ -54,6 +64,8 @@ management vehicle), 145-X (contractual recognition of bail-in).
   reading "instrumentos ou contratos" in n.º 18 as every instrument.
 
 ## Left out
+Powers to choose, with no condition: 145-N n.º 3 a) (further sales), 145-Q n.º 1 and 145-T n.º 1
+(selection of what is transferred), 145-T n.º 7 a) (further transfers to vehicles).
 Rules with no decidable condition: 145-N n.º 1 (commercial conditions, State aid), 145-O n.ºs 4, 10 and 11, 145-P
 n.ºs 2, 12 (assessment "sempre que possível") and 13, 145-X n.ºs 5, 11 and 14 (powers to ask for opinions, information
 or changes of practice). 145-X n.ºs 1 and 2 are revoked. The limits on the support by the two funds (145-AA, 145-U,
@@ -147,13 +159,27 @@ structure Alternativa where
   /-- likely to answer the situations of art. 145-I n.º 2 "num prazo adequado". -/
   respondeEmPrazoAdequado : Bool
 
-/-- Source: DL 298/1992 [corpo] art. 145-K n.ºs 4 a 6 (vigor 1900-01-01). Whether the Banco de Portugal exercises the
-powers of art. 145-I n.º 1 after notifying and consulting: it must when no alternative is both viable and timely. The
-determination of alínea c) can be made only by joint decision. `requisito` = the situation of 145-I n.º 2 exists. -/
-def exercePoderes (det : Determinacao) (requisito notificou consultou decisaoConjunta : Bool)
-    (alternativas : List Alternativa) : Bool :=
-  requisito && notificou && consultou && (det != .c || decisaoConjunta) &&
-    !alternativas.any (fun x => x.viavel && x.respondeEmPrazoAdequado)
+/-- Source: DL 298/1992 [corpo] art. 145-K n.ºs 1 and 4 to 6, with art. 145-I n.º 2 (vigor
+1900-01-01). Whether the Banco de Portugal exercises the powers of art. 145-I n.º 1.
+`requisito` = the situation of 145-I n.º 2 exists.
+
+Where there is a duty to notify, it must notify and consult first, and no alternative may be both
+viable and timely (n.º 4: «Na sequência do disposto nos n.os 1 e 2»). In the other cases the
+requirement of 145-I n.º 2 is enough. Alínea c) always needs a joint decision (n.º 6). -/
+def exercePoderes (det : Determinacao) (i : InstrumentoGrupo)
+    (requisito notificou consultou decisaoConjunta : Bool) (alternativas : List Alternativa) :
+    Bool :=
+  requisito && (det != .c || decisaoConjunta) &&
+    (!deveNotificar det i || (notificou && consultou &&
+      !alternativas.any (fun x => x.viavel && x.respondeEmPrazoAdequado)))
+
+/-- Without the duty to notify, neither a missing notification nor a viable alternative stops the
+Banco de Portugal. For alínea a) there is never such a duty. -/
+theorem exerce_sem_dever_de_notificar (det : Determinacao) (i : InstrumentoGrupo)
+    (notificou consultou conjunta : Bool) (alternativas : List Alternativa)
+    (hdever : deveNotificar det i = false) (hdet : det ≠ .c) :
+    exercePoderes det i true notificou consultou conjunta alternativas = true := by
+  simp [exercePoderes, hdever, hdet]
 
 /-- Source: DL 298/1992 [corpo] art. 145-K n.º 7 (vigor 1900-01-01). Whether the Banco de Portugal, as the authority
 relevant for a parent with its seat in Portugal, takes part in the joint decision on the viability of the group: there
@@ -178,7 +204,9 @@ def Periodo.nosDoisAnosAnteriores (p : Periodo) (d : Date) : Bool :=
     | none => true
     | some f => decide (d ≤ f) || decide (d ≤ addYears f 2)
 
-/-- A holding in the capital of the institution during a period (milli-percent: 2 % = 2000). -/
+/-- What someone holds in the capital of the institution during a period (milli-percent: 2 % =
+2000). Each entry is the total of that period, because `Credor.ligado` looks at one entry at a time:
+two holdings at the same time are one entry, with the sum. -/
 structure Participacao where
   periodo : Periodo
   direta : Rate
@@ -298,6 +326,10 @@ structure ProrrogacaoAcesso where
   concedida : Bool
   meses : Nat
 
+/-- Source: DL 298/1992 [corpo] art. 145-N n.º 12 (vigor 1900-01-01). «prorrogável mediante
+requerimento do adquirente»: an extension counts when asked for and granted. -/
+def ProrrogacaoAcesso.eficaz (x : ProrrogacaoAcesso) : Bool := x.requerida && x.concedida
+
 /-- Source: DL 298/1992 [corpo] art. 145-N n.º 12 (vigor 1900-01-01). The period fixed by the Banco de Portugal in which
 the rights are exercised although the criteria of the system are not met. -/
 structure PeriodoTransitorio where
@@ -305,13 +337,20 @@ structure PeriodoTransitorio where
   meses : Nat
   prorrogacoes : List ProrrogacaoAcesso
 
-/-- Source: DL 298/1992 [corpo] art. 145-N n.º 12 (vigor 1900-01-01). "não superior a 24 meses". -/
-def PeriodoTransitorio.legal (p : PeriodoTransitorio) : Bool :=
-  decide (p.meses ≤ 24) && p.prorrogacoes.all (fun x => x.requerida && x.concedida)
+/-- Source: DL 298/1992 [corpo] art. 145-N n.º 12 (vigor 1900-01-01). The period fixed is «não
+superior a 24 meses». -/
+def PeriodoTransitorio.legal (p : PeriodoTransitorio) : Bool := decide (p.meses ≤ 24)
 
-/-- Last day of the period with its extensions. -/
-def PeriodoTransitorio.fim (p : PeriodoTransitorio) : Date :=
-  addMonths p.inicio (p.meses + (p.prorrogacoes.map (·.meses)).sum)
+/-- Last day of the period with the extensions that count. -/
+def PeriodoTransitorio.ultimoDia (p : PeriodoTransitorio) : Date :=
+  addMonths p.inicio
+    (p.meses + ((p.prorrogacoes.filter ProrrogacaoAcesso.eficaz).map (·.meses)).sum)
+
+/-- A refused extension changes nothing. -/
+theorem prorrogacao_recusada_nao_conta (p : PeriodoTransitorio) (x : ProrrogacaoAcesso)
+    (h : x.eficaz = false) :
+    ({ p with prorrogacoes := x :: p.prorrogacoes }).ultimoDia = p.ultimoDia := by
+  simp [PeriodoTransitorio.ultimoDia, h]
 
 /-- Source: DL 298/1992 [corpo] art. 145-N n.ºs 10 e 12 (vigor 1900-01-01). Whether the acquirer exercises, on `dia`, the
 rights of participation in a system needed for the activity transferred: when it meets the criteria, or during a lawful
@@ -321,7 +360,7 @@ def exerceDireitosAdquirente (necessarioAtividade reuneRestantesCriterios _semRa
     (periodo : Option PeriodoTransitorio) (dia : Date) : Bool :=
   necessarioAtividade && (reuneRestantesCriterios ||
     match periodo with
-    | some p => p.legal && decide (p.inicio ≤ dia) && decide (dia ≤ p.fim)
+    | some p => p.legal && decide (p.inicio ≤ dia) && decide (dia ≤ p.ultimoDia)
     | none => false)
 
 /-- Source: DL 298/1992 [corpo] art. 145-O n.ºs 12 e 14 (vigor 1900-01-01). The same rule for the bridge institution. -/
@@ -351,9 +390,10 @@ inductive Objeto
   | acoesOuTitulos
   deriving DecidableEq, Repr
 
-/-- Source: DL 298/1992 [corpo] art. 145-N n.º 3 b) (vigor 1900-01-01). Whether the Banco de Portugal may, at any time
-after the sale, return what was sold: rights and obligations with the authorisation of the acquirer; shares without that
-condition. The opposition of the institution or of the former holders has no effect. -/
+/-- Source: DL 298/1992 [corpo] art. 145-N n.º 3 b) (vigor 1900-01-01). Whether the Banco de
+Portugal may, at any time after the sale, return what was sold: rights and obligations with the
+authorisation of the acquirer; shares without that condition (see the header for the other reading).
+The opposition of the institution or of the former holders has no effect. -/
 def devolucaoPermitida (o : Objeto) (autorizacaoAdquirente _oposicaoInstituicaoOuTitulares : Bool) : Bool :=
   match o with
   | .direitosEObrigacoes => autorizacaoAdquirente
@@ -441,6 +481,8 @@ def responsavelPerante (ilicito noExercicioDeFuncoes dano nexo : Bool) (c : Culp
 
 /-- Source: DL 298/1992 [corpo] art. 145-P n.º 11 (vigor 1900-01-01). An extension of one year and its grounds. -/
 structure Prorrogacao where
+  /-- the transfer from which the extended period is counted. -/
+  prazoDesde : Date
   /-- a) well-founded reasons of public interest, such as risks to financial stability. -/
   interessePublico : Bool
   /-- b) need to secure the continuity of essential services. -/
@@ -461,11 +503,28 @@ def anosSucessivos (d : Date) : Nat → Date
   | 0 => d
   | n + 1 => addYears (anosSucessivos d n) 1
 
-/-- Source: DL 298/1992 [corpo] art. 145-P n.ºs 10 e 11 (vigor 1900-01-01). Last day of the bridge institution: two years
-from the last transfer to it of rights, obligations or shares of the institution under resolution, plus one year for
-each well-founded extension. -/
+/-- Source: DL 298/1992 [corpo] art. 145-P n.ºs 10 e 11 (vigor 1900-01-01). Last day of the bridge
+institution: two years from the last transfer to it of rights, obligations or shares of the
+institution under resolution, plus one year for each well-founded extension of that period. The
+transfers are those that `novaTransferenciaPermitida` allows, each made up to the end of the term
+before it. -/
 def termoInstituicao (t0 : Date) (outras : List Date) (prorrogacoes : List Prorrogacao) : Date :=
-  anosSucessivos (addYears (ultimaTransferencia t0 outras) 2) (prorrogacoes.countP Prorrogacao.fundada)
+  let ultima := ultimaTransferencia t0 outras
+  anosSucessivos (addYears ultima 2)
+    (prorrogacoes.countP fun p => p.fundada && decide (p.prazoDesde = ultima))
+
+/-- Extensions of the periods counted from earlier transfers are spent with the new transfer: if
+the first period was extended from 2022-01-01 to 2023-01-01, a transfer of 2022-06-01 still gives
+2024-06-01. -/
+theorem prorrogacao_anterior_gasta (t0 : Date) (outras : List Date) (ps : List Prorrogacao)
+    (h : ∀ p ∈ ps, p.prazoDesde ≠ ultimaTransferencia t0 outras) :
+    termoInstituicao t0 outras ps = addYears (ultimaTransferencia t0 outras) 2 := by
+  have hzero : ps.countP (fun p =>
+      p.fundada && decide (p.prazoDesde = ultimaTransferencia t0 outras)) = 0 := by
+    rw [List.countP_eq_zero]
+    intro p hp
+    simp [h p hp]
+  simp only [termoInstituicao, hzero, anosSucessivos]
 
 /-- Source: DL 298/1992 [corpo] art. 145-P n.º 14 (vigor 1900-01-01). For competition law: the decision to transfer and the
 extensions are communicated to the Autoridade da Concorrência (first component) and are not a concentration (second).
@@ -573,9 +632,11 @@ n.º 1, or to ease the end of the bridge institution. The conditions of 145-T n.
 def transicaoParaVeiculo (asseguraFinalidades facilitaCessacao situacaoVeiculo : Bool) : Bool :=
   (asseguraFinalidades || facilitaCessacao) && situacaoVeiculo
 
-/-- Source: DL 298/1992 [corpo] art. 145-Q n.º 4 b) (vigor 2020-01-01). New transfers to the bridge institution are possible
-on any day from the first transfer on. -/
-def novaTransferenciaPermitida (primeira dia : Date) : Bool := decide (primeira ≤ dia)
+/-- Source: DL 298/1992 [corpo] art. 145-Q n.º 4 b), with art. 145-P n.º 10 (vigor 2020-01-01). New
+transfers to the bridge institution are possible on any day («a todo o tempo») from the first
+transfer on, while the bridge institution lasts: `termo` is the last day of its term. -/
+def novaTransferenciaPermitida (primeira termo dia : Date) : Bool :=
+  decide (primeira ≤ dia) && decide (dia ≤ termo)
 
 /-! ## Art. 145-T — asset management vehicle -/
 
@@ -632,6 +693,16 @@ structure SituacaoVeiculo where
   /-- f) most of what was transferred was sold and the Banco de Portugal finds that keeping the vehicle is not
   justified. -/
   maiorParteAlienadaSemJustificacao : Bool
+  /-- 145-R n.º 2: the vehicle received from more than one institution under resolution. -/
+  variasInstituicoes : Bool
+
+/-- What enters liquidation when the vehicle ceases its activity. -/
+inductive Liquidacao
+  | nenhuma
+  | veiculo
+  /-- 145-R n.º 2: the rights and obligations, and not the vehicle. -/
+  | direitosEObrigacoes
+  deriving DecidableEq, Repr
 
 /-- Source: DL 298/1992 [corpo] art. 145-T n.º 11 (vigor 2020-01-01). Whether the term has run out on day `dia`. -/
 def SituacaoVeiculo.prazoDecorrido (s : SituacaoVeiculo) (dia : Date) : Bool :=
@@ -639,12 +710,19 @@ def SituacaoVeiculo.prazoDecorrido (s : SituacaoVeiculo) (dia : Date) : Bool :=
   | some t => decide (t < dia)
   | none => false
 
-/-- Source: DL 298/1992 [corpo] art. 145-T n.º 11 (vigor 2020-01-01). Whether the Banco de Portugal determines the end of the
-activity of the vehicle (first component), and whether it enters liquidation (second: only alíneas e) and f)). -/
-def cessacaoVeiculo (s : SituacaoVeiculo) (dia : Date) : Bool × Bool :=
-  let liquidacao := s.prazoDecorrido dia || s.maiorParteAlienadaSemJustificacao
+/-- Source: DL 298/1992 [corpo] art. 145-T n.º 11 (vigor 2020-01-01), applying art. 145-R n.ºs 1 and
+2. Whether the Banco de Portugal determines the end of the activity (first component), and what
+enters liquidation (second: only alíneas e) and f)).
+
+With several institutions the liquidation «aplica-se aos direitos e obrigações e não à instituição
+de transição». n.º 2 does not say whether the vehicle goes on with the rest. -/
+def cessacaoVeiculo (s : SituacaoVeiculo) (dia : Date) : Bool × Liquidacao :=
+  let liquida := s.prazoDecorrido dia || s.maiorParteAlienadaSemJustificacao
   (s.finalidadesAsseguradas || s.alienadaTotalidadeDireitos || s.alienadaTotalidadeAcoes ||
-    (s.fusao && !s.fundoTitularNaFusao) || s.deixouDeCumprirRequisitos || liquidacao, liquidacao)
+    (s.fusao && !s.fundoTitularNaFusao) || s.deixouDeCumprirRequisitos || liquida,
+   if !liquida then .nenhuma
+   else if s.variasInstituicoes then .direitosEObrigacoes
+   else .veiculo)
 
 /-! ## Art. 145-X — contractual recognition of bail-in -/
 
@@ -744,10 +822,10 @@ theorem leituras_n18 (c : Contrato) :
   simp only [relevaLetra, relevaLimitada]
   cases c.temClausula <;> cases c.afastadoN4 <;> cases c.abrangido <;> decide
 
-/-- Finding that depends on the reading. To the letter, a claim that is not governed by the law of a
-third country never counts without the clause, although n.º 3 never requires the clause in it and
-the exception of n.º 4 can never apply. It counts if n.º 18 is limited to the instruments of n.º 3
-(`relevaLimitada`). -/
+/-- It depends on the reading, and is not a finding (see the notes in the header). To the letter, a
+claim that is not governed by the law of a third country never counts without the clause, although
+n.º 3 never requires the clause in it and the exception of n.º 4 can never apply. It counts if n.º
+18 is limited to the instruments of n.º 3 (`relevaLimitada`). -/
 theorem letra_exclui_lei_portuguesa (c : Contrato) (h : c.leiPaisTerceiro = false) (hc : c.temClausula = false) :
     c.abrangido = false ∧ relevaLetra c = false ∧ relevaLimitada c = true := by
   simp [relevaLetra, relevaLimitada, Contrato.abrangido, Contrato.afastadoN4, h, hc]
