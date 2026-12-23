@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 108/2018 (proteção contra radiações ionizantes), batch 003
@@ -20,7 +21,22 @@ remediation plan: 90 and 40 days), 147 and 148 (radon at workplaces), 150 n.º 3
 * Doses are natural numbers in microsievert (1 mSv = 1000 µSv). Limits of other articles (art. 67 for workers, the
   national radon reference level, the reference level for crews) are parameters.
 * Dates use `Law.Date`; "N anos" is added to the year field (`addYears`); the 29 February corner case is ignored.
-  "Prazo de N dias" counts calendar days with `Date.addDays`; the last day is the date N days after the trigger.
+* General rule, art. 189 (vigor 1900-01-01): «Os prazos previstos no presente decreto-lei contam-se
+  nos termos previstos no Código do Procedimento Administrativo.» By DL 4/2015 [anexo] art. 87, the
+  day of the event is not counted (b)), the period is suspended on Saturdays, Sundays and holidays
+  (c)) unless it has more than six months (d)), and an end on a day on which the service is closed
+  moves to the next working day (f)).
+* So the periods in days are counted by `cpaEnd C false` from the day of the trigger. The notices of
+  123 n.º 7, 166 n.º 2 and 174 n.º 1 ("antecedência", "dias antes") count the same days (`addC
+  C.biz`) but only require them to have run, without transfer; so do the 10 days of 174 n.º 3, given
+  to correct a non-conformity and not to act before a service.
+* The transfer also applies to the acts before a service with a period in years or a fixed last day:
+  the plan of 150 n.º 3 (three years), the accreditation certificate of 167 n.º 4 (two years) and
+  the report of 174 n.º 2 (31 January).
+* The other times are not periods for an act before a service, so their end is not transferred and
+  may be a Sunday or a holiday: the keeping of the medical file (88) and the validity of the
+  recognitions (161 n.º 2, 166 n.º 1). The tests of 123 n.os 7 and 8 and the measurements of 147 are
+  frequencies.
 * Judgment facts ("todos os esforços razoáveis", "sempre que apropriado", "clinicamente significativa",
   "exceção" circumstances) are Bool inputs.
 * Art. 88 n.º 1: the retention end is the later of the 75th birthday (or the day the worker would have turned 75) and
@@ -67,12 +83,15 @@ list of the plan, "regularmente"); art. 157-A n.º 5; art. 159 n.os 1-5, 8; art.
 namespace Law.Acts.DL_108_2018.P003
 
 open Law
+open Law.Prazos (Cal cpaEnd roll addC pt)
 
 /-- Add whole years to a date (29 February is not corrected). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
 
-/-- `n` days notice before `due`: `trigger + n days ≤ due`. -/
-def noticeGiven (trigger : Date) (n : Nat) (due : Date) : Bool := decide (trigger.addDays n ≤ due)
+/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). `n` days of the CPA run between the
+notice (its day is not counted) and `due`. -/
+def noticeGiven (C : Cal) (notice : Date) (n : Nat) (due : Date) : Bool :=
+  decide (addC C.biz notice.toDays n ≤ due.toDays)
 
 /-! ## Art. 88: ficha médica -/
 
@@ -218,11 +237,15 @@ def mustInform (clinicallySignificant : Bool) : List Recipient :=
 /-- Source: DL 108/2018 [decreto] art. 107 n.º 2 (vigor 1900-01-01). The event is communicated to the authority at once (delay 0 days). -/
 def eventCommunicatedInTime (delayDays : Nat) : Bool := decide (delayDays = 0)
 
-/-- Source: DL 108/2018 [decreto] art. 107 n.º 3 (vigor 1900-01-01). Analysis and corrective measures must be concluded and communicated to the authority within 90 days of detection. -/
-def analysisDeadline (detection : Date) : Date := detection.addDays 90
+/-- Source: DL 108/2018 [decreto] art. 107 n.º 3 and art. 189 (vigor 1900-01-01). Analysis and
+corrective measures must be concluded and communicated to the authority within 90 days of detection.
+-/
+def analysisDeadline (C : Cal) (detection : Date) : Nat := cpaEnd C false detection.toDays 90
 
-/-- Source: DL 108/2018 [decreto] art. 107 n.º 3 (vigor 1900-01-01). Compliance: communication date not after the 90th day. -/
-def analysisInTime (detection communication : Date) : Bool := decide (communication ≤ analysisDeadline detection)
+/-- Source: DL 108/2018 [decreto] art. 107 n.º 3 and art. 189 (vigor 1900-01-01). Compliance:
+communication not after the last day. -/
+def analysisInTime (C : Cal) (detection communication : Date) : Bool :=
+  decide (communication.toDays ≤ analysisDeadline C detection)
 
 theorem not_significant_nobody_informed : mustInform false = [] := rfl
 
@@ -243,8 +266,10 @@ def triennialFullTestOk (full : Nat → Bool) (first last : Nat) : Bool :=
   (List.range (last + 1 - first)).all fun i =>
     first + i + 2 > last || full (first + i) || full (first + i + 1) || full (first + i + 2)
 
-/-- Source: DL 108/2018 [decreto] art. 123 n.º 7 (vigor 2024-01-01). The authority (and, if an external plan is approved, the territorial civil protection authority and ANPC) must be notified 10 days before the test. -/
-def testNoticeOk (notified testDate : Date) : Bool := noticeGiven notified 10 testDate
+/-- Source: DL 108/2018 [decreto] art. 123 n.º 7 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+The authority (and, if an external plan is approved, the territorial civil protection authority and
+ANPC) must be notified 10 days before the test. -/
+def testNoticeOk (C : Cal) (notified testDate : Date) : Bool := noticeGiven C notified 10 testDate
 
 /-- Source: DL 108/2018 [decreto] art. 123 n.º 7 (vigor 2024-01-01). Recipients of the notice. -/
 def noticeRecipients (externalPlanApproved : Bool) : Nat := if externalPlanApproved then 3 else 1
@@ -254,9 +279,11 @@ theorem partial_tests_not_enough :
     annualTestsOk (fun _ => true) (fun _ => false) 2024 2026 = true ∧
     triennialFullTestOk (fun _ => false) 2024 2026 = false := by decide
 
-/-- A notice given exactly 10 days before is in time; 9 days is not. -/
+/-- For a test on Monday 17 March 2025, a notice on Monday 3 March is in time (10 working days); on
+the 4th it is not, although 13 calendar days are left. -/
 theorem notice_boundary :
-    testNoticeOk ⟨2025, 3, 1⟩ ⟨2025, 3, 11⟩ = true ∧ testNoticeOk ⟨2025, 3, 2⟩ ⟨2025, 3, 11⟩ = false := by decide
+    testNoticeOk pt ⟨2025, 3, 3⟩ ⟨2025, 3, 17⟩ = true ∧
+      testNoticeOk pt ⟨2025, 3, 4⟩ ⟨2025, 3, 17⟩ = false := by decide +kernel
 
 /-! ## Art. 126 and 134: reference levels for the public -/
 
@@ -327,21 +354,27 @@ theorem feasible_limit_binds (lim d : Nat) (e : Bool) (h : lim ≤ d) : emergenc
 
 /-! ## Art. 143: default on the remediation plan -/
 
-/-- Source: DL 108/2018 [decreto] art. 143 n.º 1 (vigor 1900-01-01). The State may take the entity's place if the remediation plan has not been presented within 90 days of notification. -/
-def mayTakeOverNoPlan (notified today : Date) (planPresented : Bool) : Bool :=
-  !planPresented && decide (notified.addDays 90 < today)
+/-- Source: DL 108/2018 [decreto] art. 143 n.º 1 and art. 189 (vigor 1900-01-01). The State may take
+the entity's place if the remediation plan has not been presented within 90 days of notification. -/
+def mayTakeOverNoPlan (C : Cal) (notified today : Date) (planPresented : Bool) : Bool :=
+  !planPresented && decide (cpaEnd C false notified.toDays 90 < today.toDays)
 
 /-- Source: DL 108/2018 [decreto] art. 143 n.º 2 (vigor 1900-01-01). The State may also take over if the plan is not concluded in the time foreseen. -/
 def mayTakeOverNotConcluded (plannedEnd today : Date) (concluded : Bool) : Bool :=
   !concluded && decide (plannedEnd < today)
 
-/-- Source: DL 108/2018 [decreto] art. 143 n.º 3-4 (vigor 1900-01-01). The entity reimburses the State on notification; unpaid after 40 days, collection proceeds by tax execution. -/
-def mayCollectCoercively (notified today : Date) (paid : Bool) : Bool :=
-  !paid && decide (notified.addDays 40 < today)
+/-- Source: DL 108/2018 [decreto] art. 143 n.º 3-4 and art. 189 (vigor 1900-01-01). The entity
+reimburses the State on notification; unpaid after 40 days, collection proceeds by tax execution. -/
+def mayCollectCoercively (C : Cal) (notified today : Date) (paid : Bool) : Bool :=
+  !paid && decide (cpaEnd C false notified.toDays 40 < today.toDays)
 
-theorem takeover_day90_not_yet :
-    mayTakeOverNoPlan ⟨2025, 1, 1⟩ (Date.addDays ⟨2025, 1, 1⟩ 90) false = false ∧
-    mayTakeOverNoPlan ⟨2025, 1, 1⟩ (Date.addDays ⟨2025, 1, 1⟩ 91) false = true := by decide
+/-- The State can never take over in the first 124 calendar days after the notification: 90 days of
+the CPA always take in at least 34 days of weekends. -/
+theorem takeover_day90_not_yet (C : Cal) (n t : Date) (p : Bool)
+    (h : t.toDays ≤ n.toDays + 124) : mayTakeOverNoPlan C n t p = false := by
+  have := Law.Prazos.cpa_weekend_floor C n.toDays 90 (by decide)
+  have h' : ¬ cpaEnd C false n.toDays 90 < t.toDays := by omega
+  simp [mayTakeOverNoPlan, h']
 
 /-! ## Art. 147 and 148: radon at workplaces -/
 
@@ -377,11 +410,16 @@ theorem six_mSv_boundary :
 
 /-! ## Art. 150 n.º 3: national radon plan -/
 
-/-- Source: DL 108/2018 [decreto] art. 150 n.º 3 (vigor 1900-01-01). The national radon plan must be presented within three years of the decree-law's entry into force (a parameter: the date is not in these articles). -/
-def radonPlanDeadline (entryIntoForce : Date) : Date := addYears entryIntoForce 3
+/-- Source: DL 108/2018 [decreto] art. 150 n.º 3 and art. 189 (vigor 1900-01-01). The national radon
+plan must be presented within three years of the decree-law's entry into force (a parameter: the
+date is not in these articles); an end on a closed day moves to the next working day. -/
+def radonPlanDeadline (C : Cal) (entryIntoForce : Date) : Nat :=
+  roll C.opn (addYears entryIntoForce 3).toDays
 
-/-- Source: DL 108/2018 [decreto] art. 150 n.º 3 (vigor 1900-01-01). Compliance with the three-year deadline. -/
-def radonPlanOnTime (entryIntoForce presented : Date) : Bool := decide (presented ≤ radonPlanDeadline entryIntoForce)
+/-- Source: DL 108/2018 [decreto] art. 150 n.º 3 and art. 189 (vigor 1900-01-01). Compliance with
+the three-year deadline. -/
+def radonPlanOnTime (C : Cal) (entryIntoForce presented : Date) : Bool :=
+  decide (presented.toDays ≤ radonPlanDeadline C entryIntoForce)
 
 /-! ## Art. 157-A, 159, 159-A, 161, 162: experts and officers -/
 
@@ -444,8 +482,10 @@ theorem four_trainers_one_outsider : trainersCompositionOk 4 1 = true ∧ traine
 /-- Source: DL 108/2018 [decreto] art. 162 n.º 1-3 (vigor 1900-01-01). A medical physicist must hold professional liability insurance unless already covered by the health unit's policy. -/
 def insuranceRequired (coveredByUnitPolicy : Bool) : Bool := !coveredByUnitPolicy
 
-/-- Source: DL 108/2018 [decreto] art. 162 n.º 4 (vigor 1900-01-01). The policy number must be communicated within 30 days of the recognition. -/
-def policyCommunicatedInTime (recognition communicated : Date) : Bool := decide (communicated ≤ recognition.addDays 30)
+/-- Source: DL 108/2018 [decreto] art. 162 n.º 4 and art. 189 (vigor 1900-01-01). The policy number
+must be communicated within 30 days of the recognition. -/
+def policyCommunicatedInTime (C : Cal) (recognition communicated : Date) : Bool :=
+  decide (communicated.toDays ≤ cpaEnd C false recognition.toDays 30)
 
 /-! ## Art. 165 to 167, 174: service entities -/
 
@@ -469,14 +509,17 @@ def applicationComplete (a : Application) (priorAccreditationApplicable priorAct
   a.radiologicalProtectionProcedures && a.fees && a.declarationToComply && a.testProtocols &&
   (!trainingRequested || (a.dgertCertificate && a.iefpPedagogicalCertificate))
 
-/-- Source: DL 108/2018 [decreto] art. 165 n.º 3 (vigor 1900-01-01). The authority decides at most 90 days after the request. The text does not say what happens if it does not. -/
-def decisionInTime (request decision : Date) : Bool := decide (decision ≤ request.addDays 90)
+/-- Source: DL 108/2018 [decreto] art. 165 n.º 3 and art. 189 (vigor 1900-01-01). The authority
+decides at most 90 days after the request. The text does not say what happens if it does not. -/
+def decisionInTime (C : Cal) (request decision : Date) : Bool :=
+  decide (decision.toDays ≤ cpaEnd C false request.toDays 90)
 
 /-- Source: DL 108/2018 [decreto] art. 166 n.º 1 (vigor 1900-01-01). Recognition lasts five years, renewable for equal periods: the term is the fifth anniversary. -/
 def recognitionTerm (recognition : Date) : Date := addYears recognition 5
 
-/-- Source: DL 108/2018 [decreto] art. 166 n.º 2 (vigor 1900-01-01). Renewal must be requested at least 90 days before the end of the term. -/
-def renewalRequestInTime (request term : Date) : Bool := decide (request.addDays 90 ≤ term)
+/-- Source: DL 108/2018 [decreto] art. 166 n.º 2 and art. 189 (vigor 1900-01-01). Renewal must be
+requested at least 90 days before the end of the term. -/
+def renewalRequestInTime (C : Cal) (request term : Date) : Bool := noticeGiven C request 90 term
 
 /-- Valências of art. 163 n.º 2, named by letter. -/
 inductive Valencia | a | b | c | d | e
@@ -487,41 +530,55 @@ def needsAccreditation : Valencia → Bool
   | .a | .e | .c => true
   | .b | .d => false
 
-/-- Source: DL 108/2018 [decreto] art. 167 n.º 4-5 (vigor 1900-01-01). Two years from the recognition to present accreditation; without it by then the recognition lapses. -/
-def accreditationDeadline (recognition : Date) : Date := addYears recognition 2
+/-- Source: DL 108/2018 [decreto] art. 167 n.º 4-5 and art. 189 (vigor 1900-01-01). Two years from
+the recognition to present accreditation to the authority; without it by then the recognition
+lapses. An end on a closed day moves to the next working day. -/
+def accreditationDeadline (C : Cal) (recognition : Date) : Nat :=
+  roll C.opn (addYears recognition 2).toDays
 
-/-- Source: DL 108/2018 [decreto] art. 166 n.º 3 and 167 n.º 5 (vigor 1900-01-01). Whether the recognition for a valência is in force on `today`: not withdrawn, inside the five-year term, and (if accreditation is needed) accredited by the end of the two-year period. -/
-def recognitionInForce (v : Valencia) (recognition today : Date) (withdrawn : Bool) (accreditedOn : Option Date) : Bool :=
+/-- Source: DL 108/2018 [decreto] art. 166 n.º 3; DL 108/2018 [decreto] art. 167 n.º 5;
+DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). Whether the recognition for a valência is in
+force on `today`: not withdrawn, inside the five-year term, and (if accreditation is needed)
+accredited by the end of the two-year period. -/
+def recognitionInForce (C : Cal) (v : Valencia) (recognition today : Date) (withdrawn : Bool)
+    (accreditedOn : Option Date) : Bool :=
   !withdrawn && decide (today < recognitionTerm recognition) &&
   (!needsAccreditation v ||
     match accreditedOn with
-    | some d => decide (d ≤ accreditationDeadline recognition)
-    | none => decide (today ≤ accreditationDeadline recognition))
+    | some d => decide (d.toDays ≤ accreditationDeadline C recognition)
+    | none => decide (today.toDays ≤ accreditationDeadline C recognition))
 
-/-- For an accredited valência, the effective validity is the two-year deadline when accreditation never arrives: the
-five-year term is never reached. -/
-theorem unaccredited_lapses_before_term (r today : Date) (v : Valencia) (hv : needsAccreditation v = true)
-    (h : addYears r 2 < today) :
-    recognitionInForce v r today false none = false := by
-  simp [recognitionInForce, hv, accreditationDeadline]
-  intro _; exact Nat.not_le.mpr h
+/-- For an accredited valência, the effective validity is the two-year deadline when accreditation
+never arrives: the five-year term is never reached. -/
+theorem unaccredited_lapses_before_term (C : Cal) (r today : Date) (v : Valencia)
+    (hv : needsAccreditation v = true) (h : accreditationDeadline C r < today.toDays) :
+    recognitionInForce C v r today false none = false := by
+  simp [recognitionInForce, hv, h]
 
-theorem not_accredited_valencias_unaffected (r today : Date) :
-    recognitionInForce .b r today false none = decide (today < recognitionTerm r) := by
+theorem not_accredited_valencias_unaffected (C : Cal) (r today : Date) :
+    recognitionInForce C .b r today false none = decide (today < recognitionTerm r) := by
   simp [recognitionInForce, needsAccreditation]
 
-/-- Source: DL 108/2018 [decreto] art. 174 n.º 1 (vigor 1900-01-01). An entity that ceases activity communicates it at least 60 days before the planned cessation date. -/
-def cessationNoticeOk (communicated plannedCessation : Date) : Bool := decide (communicated.addDays 60 ≤ plannedCessation)
+/-- Source: DL 108/2018 [decreto] art. 174 n.º 1 and art. 189 (vigor 1900-01-01). An entity that
+ceases activity communicates it at least 60 days before the planned cessation date. -/
+def cessationNoticeOk (C : Cal) (communicated plannedCessation : Date) : Bool :=
+  noticeGiven C communicated 60 plannedCessation
 
-/-- Source: DL 108/2018 [decreto] art. 174 n.º 2 (vigor 1900-01-01). The activity report is due by 31 January of each year (read as the report for the previous year, listing all installations served). -/
-def annualReportDeadline (year : Nat) : Date := ⟨year, 1, 31⟩
+/-- Source: DL 108/2018 [decreto] art. 174 n.º 2 and art. 189 (vigor 1900-01-01). The activity
+report is due by 31 January of each year, or the next working day if the authority's service is
+closed then (read as the report for the previous year, listing all installations served). -/
+def annualReportDeadline (C : Cal) (year : Nat) : Nat := roll C.opn (Date.toDays ⟨year, 1, 31⟩)
 
-/-- Source: DL 108/2018 [decreto] art. 174 n.º 2 (vigor 1900-01-01). Compliance with the 31 January deadline. -/
-def annualReportInTime (year : Nat) (sent : Date) : Bool := decide (sent ≤ annualReportDeadline year)
+/-- Source: DL 108/2018 [decreto] art. 174 n.º 2 and art. 189 (vigor 1900-01-01). Compliance with
+the 31 January deadline. -/
+def annualReportInTime (C : Cal) (year : Nat) (sent : Date) : Bool :=
+  decide (sent.toDays ≤ annualReportDeadline C year)
 
-/-- Source: DL 108/2018 [decreto] art. 174 n.º 3 (vigor 1900-01-01). A copy of a verification or quality-control report must go to the authority when its non-conformities are not corrected within 10 days of notification. -/
-def mustSendCopy (notified today : Date) (nonConformitiesCorrected : Bool) : Bool :=
-  !nonConformitiesCorrected && decide (notified.addDays 10 < today)
+/-- Source: DL 108/2018 [decreto] art. 174 n.º 3 and art. 189 (vigor 1900-01-01). A copy of a
+verification or quality-control report must go to the authority when its non-conformities are not
+corrected within 10 days of notification. -/
+def mustSendCopy (C : Cal) (notified today : Date) (nonConformitiesCorrected : Bool) : Bool :=
+  !nonConformitiesCorrected && decide (addC C.biz notified.toDays 10 < today.toDays)
 
 /-! ## Art. 184, 184-A, 184-B: offences -/
 

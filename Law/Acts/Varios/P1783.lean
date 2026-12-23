@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Varios batch 1783: DL 329-A/1995 (CPC reform: transitional rules), DL 92/2010 (services directive),
@@ -24,14 +25,33 @@ import Law.Common
 * Lei 58/2020 [decreto] art. 21 (three-year limit from entry into force for the coordination commission's proposals).
 
 ## Modelling choices and readings
-* Business days are indices in a business-day calendar (`Nat`) supplied by the caller; calendar-day periods use
-  `Date.addDays` with the trigger day not counted. Years are added by changing the year field (29 February not handled).
+* Counting of periods: each act has its own rule.
+  - DL 329-A/1995 arts. 19 n.º 2 and 29 are procedural periods of 30 days. Art. 18 n.º 2 applies to
+    those that begin under the new law «o nela estabelecido quanto ao modo de contagem», which is
+    art. 144 CPC as amended by art. 1: «O prazo processual [...] é contínuo, suspendendo-se, no
+    entanto, durante as férias judiciais», and an end on a day on which the courts are closed moves
+    «para o primeiro dia útil seguinte». `cpcEnd C false` counts that way; the exceptions of n.º 1
+    (six months or more, urgent proceedings) are not modelled. The preamble says the same:
+    «restabelece-se a regra da continuidade dos prazos processuais, na sua forma mitigada (os prazos
+    suspendem-se durante as férias judiciais)». The dates of the férias judiciais of the time are
+    part of the calendar `C`.
+  - DL 92/2010 arts. 22 n.º 2 and 28 d) say «dias úteis»: business days are indices in a
+    business-day calendar (`Nat`) supplied by the caller.
+  - DL 111-B/2017: art. 470 of the CCP (`[anexo3]`) sends to art. 87 CPA «os prazos referidos no
+    presente Código relativos aos procedimentos de formação de contratos». The dates of art. 9 of
+    the decree are not in the Code: they mark when an obligation begins and when a permission ends,
+    so nothing is counted and nothing is transferred, even if the date is a Sunday or a holiday.
+  - DL 296-A/1998 (31 May of art. 20-A n.º 8; its art. 40 leaves the other dates to a yearly
+    despacho), DL 92/2010 art. 23 n.º 5 and Lei 58/2020 art. 21 (three years) have no counting rule
+    in the act: the date or the anniversary is the last day, with no transfer.
+* Years are added by changing the year field (29 February not handled).
 * DL 329-A/1995 art. 6: the exception in a) (secretaria, mero expediente, urgent processes) applies only to a);
   periods of 40 days or more are unchanged; `subsidiaryCPC` says whether art. 144 CPC applies subsidiarily.
 * DL 329-A/1995 art. 14 n.º 2: «não podendo, todavia, exceder 20 UC» is read as prevailing over the triple floor, so
   for debts above 20/3 UC the frame collapses to exactly 20 UC (`multa_frame_collapses`). UC is a parameter.
 * DL 329-A/1995 art. 19 n.º 2: the author may ask once the 30 days after the despacho have run out without citation
-  (request date strictly after despacho + 30). n.º 3: «remetido após a entrada em vigor» read as on or after that date.
+  (request date strictly after the end of that period). n.º 3: «remetido após a entrada em vigor»
+  read as on or after that date.
 * DL 92/2010 art. 28 n.º 1 b) (answer of the State of establishment) is modelled as a pressuposto, as the chapeau says.
 * DL 296-A/1998 art. 26: weights in milli-percent (`Rate`, 1 % = 1000), summing to 100 % because the formula integrates
   «exclusivamente» the three components; pré-requisitos weigh 0 when not required. The 0–20 → 0–200 conversion of
@@ -75,6 +95,7 @@ Triaged: DL 296-A/1998 art. 46, Lei 45/1985 arts. 26 and 89.
 namespace Law.Acts.Varios.P1783
 
 open Law
+open Law.Prazos (Cal cpcEnd)
 
 /-- Add `k` years to a date (29 February not adjusted). -/
 def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, t.d⟩
@@ -149,20 +170,27 @@ def processHalted (missingInitialPreparo : Bool) (p : PreparoParty) (preparoPaid
 ordered, the new citation regime applies. -/
 def newCitationRegimeApplies (pending citationOrdered : Bool) : Bool := pending && !citationOrdered
 
-/-- Source: DL 329-A/1995 [decreto] art. 19 n.º 2 (vigor 1996-09-30). In pending cases with personal citation already
-ordered, the author may ask for citation under the new law once 30 days after the despacho ran out without it. -/
-def authorMayRequestNewCitation (pending personalOrdered effected : Bool) (despacho request : Date) : Bool :=
-  pending && personalOrdered && !effected && decide (despacho.addDays 30 < request)
+/-- Source: DL 329-A/1995 [decreto] art. 19 n.º 2; DL 329-A/1995 [decreto] art. 18 n.º 2 (vigor
+1996-09-30); DL 329-A/1995 [decreto] art. 1, for CPC 144 n.ºs 1 and 2 (vigor 1900-01-01). In pending
+cases with personal citation already ordered, the author may ask for citation under the new law once
+30 days after the despacho ran out without it. -/
+def authorMayRequestNewCitation (C : Cal) (pending personalOrdered effected : Bool)
+    (despacho request : Date) : Bool :=
+  pending && personalOrdered && !effected &&
+    decide (cpcEnd C false despacho.toDays 30 < request.toDays)
 
 /-- Source: DL 329-A/1995 [decreto] art. 19 n.º 3 (vigor 1996-09-30). Notifications in pending cases whose expediente
 is sent on or after the entry into force follow arts. 253–260 CPC as amended. -/
 def notificationNewRegime (pending : Bool) (entry dispatched : Date) : Bool :=
   pending && decide (entry ≤ dispatched)
 
-/-- Source: DL 329-A/1995 [decreto] art. 29 (vigor 1996-09-30). Renewal of the instance: case covered by art. 28, the
-missing pressuposto is curable under the new law, and the request comes within 30 days of the res judicata. -/
-def mayRenewInstance (coveredByArt28 curable : Bool) (transito request : Date) : Bool :=
-  coveredByArt28 && curable && decide (transito ≤ request) && decide (request ≤ transito.addDays 30)
+/-- Source: DL 329-A/1995 [decreto] art. 29; DL 329-A/1995 [decreto] art. 18 n.º 2 (vigor
+1996-09-30); DL 329-A/1995 [decreto] art. 1, for CPC 144 n.ºs 1 and 2 (vigor 1900-01-01). Renewal of
+the instance: case covered by art. 28, the missing pressuposto is curable under the new law, and the
+request comes within 30 days of the res judicata. -/
+def mayRenewInstance (C : Cal) (coveredByArt28 curable : Bool) (transito request : Date) : Bool :=
+  coveredByArt28 && curable && decide (transito ≤ request) &&
+    decide (request.toDays ≤ cpcEnd C false transito.toDays 30)
 
 /-! ## DL 92/2010 — services -/
 

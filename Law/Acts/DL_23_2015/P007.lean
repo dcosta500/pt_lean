@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 23/2015 (incentivos do Estado à comunicação social regional e local), batch 007
@@ -23,6 +24,15 @@ consecutive financial years, majorações included).
   pornographic content, "imputável", "motivo") are `Bool` inputs.
 * Durations "dois anos" counted on dates: completed when the application date is on or after the same calendar day
   two years later (`yearsCompleted`, via `Date.key`).
+* General rule, art. 43: «Os prazos previstos no presente decreto-lei contam-se nos termos do Código
+  do Procedimento Administrativo.» By DL 4/2015 [anexo] art. 87, the day of the event is not counted
+  (b)), the period is suspended on Saturdays, Sundays and holidays (c)), and an end on a day on
+  which the service is closed moves to the next working day (f)).
+* It applies to the 30 days of 35 n.º 1 (`finalReportTimely`) and to the change request of 32 n.º 2:
+  its end, 31 December, is a fixed date, so only the transfer acts on it (`changeRequestTimely`).
+* The years of arts. 8, 21 n.º 4, 24, 26, 28 and 38 and the months of 19 n.º 4 are requirements of
+  past activity or durations, not periods for an act before a service: no transfer, and the last day
+  may be a Sunday or a holiday. 32 n.º 4 compares two lengths in days and computes no deadline.
 * 13: "isolada ou cumulativamente". Two readings of "majoração de 5 %": percentage points added to the base rate
   (`rateWithMajPP`) or a relative increase of the base rate (`rateWithMajRel`). b) refers to "os postos de trabalho
   previstos na alínea anterior", so b) presupposes a); b) can never apply "isolada" (`maj_b_requires_a`, note only).
@@ -63,6 +73,7 @@ a), c), d), n.º 4 are kept only as Boolean eligibility inputs or omitted (no de
 namespace Law.Acts.DL_23_2015.P007
 
 open Law
+open Law.Prazos (Cal cpaEnd roll)
 
 /-- 100 % in milli-percent. -/
 def full : Rate := 100000
@@ -254,8 +265,11 @@ def schoolSubscriptionOk (schoolYears : Nat) (projectRunning : Bool) : Bool := 1
 
 /-! ## Art. 32 — execution -/
 
-/-- Source: DL 23/2015 [corpo] art. 32 n.º 2 (vigor 1900-01-01). A change request is timely if filed by 31 December of the award year. -/
-def changeRequestTimely (award request : Date) : Bool := decide (request ≤ ⟨award.y, 12, 31⟩)
+/-- Source: DL 23/2015 [corpo] art. 32 n.º 2 and art. 43 (vigor 1900-01-01). A change request is
+timely if filed by 31 December of the award year, or on the next working day if the service is
+closed then (DL 4/2015 [anexo] art. 87 f)). -/
+def changeRequestTimely (C : Cal) (award request : Date) : Bool :=
+  decide (request.toDays ≤ roll C.opn (Date.toDays ⟨award.y, 12, 31⟩))
 
 /-- Source: DL 23/2015 [corpo] art. 32 n.º 3 (vigor 1900-01-01). Extension: only once, on reasoned request, at most one third of the initial period (n.º 4). -/
 def extensionAllowed (previousExtensions initialDays extDays : Nat) (reasoned : Bool) : Bool :=
@@ -268,10 +282,11 @@ theorem extension_total_bound (p i e : Nat) (r : Bool) (h : extensionAllowed p i
 
 /-! ## Art. 35 — final report -/
 
-/-- Source: DL 23/2015 [corpo] art. 35 n.º 1 (vigor 1900-01-01). Final report due within 30 days of the end of execution (or of the execution deadline, if earlier). -/
-def finalReportTimely (endExec deadline sent : Date) : Bool :=
+/-- Source: DL 23/2015 [corpo] art. 35 n.º 1 and art. 43 (vigor 1900-01-01). Final report due within
+30 days, counted by the CPA, of the end of execution (or of the execution deadline, if earlier). -/
+def finalReportTimely (C : Cal) (endExec deadline sent : Date) : Bool :=
   let trigger := if endExec ≤ deadline then endExec else deadline
-  decide (sent.toDays ≤ trigger.toDays + 30)
+  decide (sent.toDays ≤ cpaEnd C false trigger.toDays 30)
 
 /-- Source: DL 23/2015 [corpo] art. 35 n.º 3 (vigor 1900-01-01). Restitution: always if the non-approval is imputable to the beneficiary (n.º 4); otherwise at the CCDR's discretion (input). -/
 def restitutionDue (reportApproved imputable ccdrDecides : Bool) : Bool :=

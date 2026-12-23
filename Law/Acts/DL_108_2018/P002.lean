@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 108/2018 (proteção contra radiações ionizantes), batch 002
@@ -12,8 +13,21 @@ individual monitoring, records and the central dose register); art. 78 (zones); 
 classification and appeal).
 
 ## Modelling choices and readings
-* Deadlines are counted in elapsed calendar days from the stated trigger (the text says only "dias"); "dia 0" is the
-  trigger. A deadline "no prazo de N dias" is met when the act happens on day N or earlier.
+* General rule, art. 189 (vigor 1900-01-01): «Os prazos previstos no presente decreto-lei contam-se
+  nos termos previstos no Código do Procedimento Administrativo.» By DL 4/2015 [anexo] art. 87, the
+  day of the event is not counted (b)), the period is suspended on Saturdays, Sundays and holidays
+  (c)) unless it has more than six months (d)), and an end on a day on which the service is closed
+  moves to the next working day (f)).
+* So the periods in days are counted by `cpaEnd C false` from the day of the trigger, and every day
+  is a day index on the calendar `C`. The notices of 35 n.º 6 a), 37 n.º 4 and 39 n.º 1 ("dias
+  antes", "antecedência") count the same days (`addC C.biz`) but only require them to have run: no
+  act is due on the last one, so there is no transfer. The inventory of 49 n.º 1 b) has a fixed last
+  day, 31 January, and only the transfer acts on it.
+* The other times are not periods for an act before a service, so their end is not transferred and
+  may be a Sunday or a holiday: the validity of the registo and of the licence (35 n.º 5, 38 n.º 2
+  h)), the year to start the practice (35 n.º 8 a), 41 n.º 5) and the keeping of records (75, 76).
+  All have more than six months. The yearly review of 78 n.º 5 is a frequency. "Imediatamente" (49)
+  is no period.
 * Doses are natural numbers of microsievert (1 mSv = 1000 uSv) per year; equivalent doses likewise.
 * "Um ano" and "cinco anos" in dates use `addYears`, which keeps month and day; 29 February maps to 28 February
   (the text does not say).
@@ -78,6 +92,7 @@ whether they are all in place); art. 75 n.º 3, 4; art. 76 n.os 1, 2, 4 to 7 (or
 namespace Law.Acts.DL_108_2018.P002
 
 open Law
+open Law.Prazos (Cal cpaEnd roll addC addC_mono_s roll_mono)
 
 /-! ## Shared helpers -/
 
@@ -85,9 +100,10 @@ open Law
 def addYears (t : Date) (n : Nat) : Date :=
   ⟨t.y + n, t.m, if t.m = 2 ∧ t.d = 29 then 28 else t.d⟩
 
-/-- A filing is at least `days` days before the expiry date. -/
-def filedAtLeastDaysBefore (filing expiry : Date) (days : Nat) : Bool :=
-  decide (filing.toDays + days ≤ expiry.toDays)
+/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). At least `days` days of the CPA run
+between `first` (not counted) and `last`: the notice required before an expiry or a visit. -/
+def filedAtLeastDaysBefore (C : Cal) (first last : Date) (days : Nat) : Bool :=
+  decide (addC C.biz first.toDays days ≤ last.toDays)
 
 /-- Annual doses in microsievert (effective and the three equivalent doses). -/
 structure AnnualDoses where
@@ -111,26 +127,34 @@ structure Person where
 inductive Despacho | convite | indeferimentoLiminar
   deriving DecidableEq, Repr
 
-/-- Source: DL 108/2018 [decreto] art. 34 n.º 1 (vigor 2024-01-01). Days the authority has to issue the despacho after submission. -/
-def art34n1Days : Nat := 20
+/-- Source: DL 108/2018 [decreto] art. 34 n.º 1 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+Last day for the despacho: 20 days from the submission. -/
+def art34n1Deadline (C : Cal) (submitted : Nat) : Nat := cpaEnd C false submitted 20
 
 /-- Source: DL 108/2018 [decreto] art. 34 n.º 1 (vigor 2024-01-01). Kind of despacho: convite if the defect can be cured (a), indeferimento liminar if not (b). -/
 def art34n1Kind (correctable : Bool) : Despacho :=
   if correctable then .convite else .indeferimentoLiminar
 
-/-- Source: DL 108/2018 [decreto] art. 34 n.º 1 (vigor 2024-01-01). A non-conforming application requires, within 20 days of submission, the despacho of the right kind (day counted from submission). -/
-def art34n1Complied (conforms correctable : Bool) (issued : Option (Despacho × Nat)) : Bool :=
+/-- Source: DL 108/2018 [decreto] art. 34 n.º 1 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+A non-conforming application requires, within 20 days of submission, the despacho of the right kind.
+-/
+def art34n1Complied (C : Cal) (conforms correctable : Bool) (submitted : Nat)
+    (issued : Option (Despacho × Nat)) : Bool :=
   conforms ||
     match issued with
     | none => false
-    | some (k, day) => decide (day ≤ art34n1Days) && decide (k = art34n1Kind correctable)
+    | some (k, day) =>
+      decide (day ≤ art34n1Deadline C submitted) && decide (k = art34n1Kind correctable)
 
-/-- Source: DL 108/2018 [decreto] art. 34 n.º 2 (vigor 2024-01-01). After a convite the application is rejected if the elements are not delivered within 60 days of notification, or are delivered deficiently; `today` and `deliveredDay` count days from the notification. -/
-def art34n2Rejected (invited : Bool) (deliveredDay : Option Nat) (deficient : Bool) (today : Nat) : Bool :=
+/-- Source: DL 108/2018 [decreto] art. 34 n.º 2 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+After a convite the application is rejected if the elements are not delivered within 60 days of the
+notification (`notified`), or are delivered deficiently. -/
+def art34n2Rejected (C : Cal) (invited : Bool) (notified : Nat) (deliveredDay : Option Nat)
+    (deficient : Bool) (today : Nat) : Bool :=
   invited &&
     match deliveredDay with
-    | none => decide (60 < today)
-    | some d => decide (60 < d) || deficient
+    | none => decide (cpaEnd C false notified 60 < today)
+    | some d => decide (cpaEnd C false notified 60 < d) || deficient
 
 /-- Source: DL 108/2018 [decreto] art. 34 n.º 3 (vigor 2024-01-01). For licensed practices, activity may start only after the licence is issued and notified. -/
 def art34n3MayStartLicensed (licenceIssued licenceNotified : Bool) : Bool :=
@@ -138,9 +162,11 @@ def art34n3MayStartLicensed (licenceIssued licenceNotified : Bool) : Bool :=
 
 /-! ## Art. 35: registo -/
 
-/-- Source: DL 108/2018 [decreto] art. 35 n.os 1 and 2 (vigor 2024-01-01). Day (from submission) by which the inscription must be made and the number notified: 30 days after day 20, or 30 days after the applicant's answer to a convite. -/
-def art35n1Deadline (invited : Bool) (responseDay : Nat) : Nat :=
-  if invited then responseDay + 30 else art34n1Days + 30
+/-- Source: DL 108/2018 [decreto] art. 35 n.os 1 and 2 (vigor 2024-01-01) and art. 189 (vigor
+1900-01-01). Last day to make the inscription and notify the number: 30 days after the end of the
+period of art. 34 n.º 1, or after the applicant's answer to a convite. -/
+def art35n1Deadline (C : Cal) (invited : Bool) (submitted responseDay : Nat) : Nat :=
+  cpaEnd C false (if invited then responseDay else art34n1Deadline C submitted) 30
 
 /-- Source: DL 108/2018 [decreto] art. 35 n.º 3 (vigor 2024-01-01). The elements the inscription must contain. -/
 structure InscriptionContent where
@@ -155,28 +181,37 @@ def art35n3Complete (c : InscriptionContent) : Bool :=
   c.nameAndSeat && c.practiceAndLocation && c.operatingLimitsAndConditions && c.radiationProtectionDelegate
     && c.designCharacteristics
 
-/-- Source: DL 108/2018 [decreto] art. 35 n.º 4 (vigor 2024-01-01). The practice may start (a) strictly after day 20 if no convite or indeferimento liminar was issued in time, (b) otherwise after the inscription date notified by the authority. -/
-def art35n4MayStart (despachoIssuedInTime : Bool) (inscriptionDay : Option Nat) (today : Nat) : Bool :=
+/-- Source: DL 108/2018 [decreto] art. 35 n.º 4 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+The practice may start (a) once the 20 days after submission have run if no convite or indeferimento
+liminar was issued in time, (b) otherwise after the inscription date notified by the authority. -/
+def art35n4MayStart (C : Cal) (submitted : Nat) (despachoIssuedInTime : Bool)
+    (inscriptionDay : Option Nat) (today : Nat) : Bool :=
   if despachoIssuedInTime then
     match inscriptionDay with
     | none => false
     | some d => decide (d < today)
-  else decide (art34n1Days < today)
+  else decide (art34n1Deadline C submitted < today)
 
 /-- Source: DL 108/2018 [decreto] art. 35 n.º 5 (vigor 2024-01-01). The registo is valid for five years: last day of validity counted from the inscription date. -/
 def art35n5Expiry (inscription : Date) : Date := addYears inscription 5
 
-/-- Source: DL 108/2018 [decreto] art. 35 n.º 6 (vigor 2024-01-01). A renewal request is regular if filed at least 60 days before the expiry (a) and instructed with the elements of art. 32 (b). -/
-def art35n6RenewalRegular (filing expiry : Date) (instructedWithArt32 : Bool) : Bool :=
-  filedAtLeastDaysBefore filing expiry 60 && instructedWithArt32
+/-- Source: DL 108/2018 [decreto] art. 35 n.º 6 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+A renewal request is regular if filed at least 60 days before the expiry (a) and instructed with the
+elements of art. 32 (b). -/
+def art35n6RenewalRegular (C : Cal) (filing expiry : Date) (instructedWithArt32 : Bool) : Bool :=
+  filedAtLeastDaysBefore C filing expiry 60 && instructedWithArt32
 
-/-- Source: DL 108/2018 [decreto] art. 35 n.º 7 (vigor 2024-01-01). Automatic renewal: no decision within 60 days of submission (`today` counted from submission), request filed in time and no changes to the installation or equipment. -/
-def art35n7AutoRenewed (decisionDay : Option Nat) (today : Nat) (filedInTime changed : Bool) : Bool :=
+/-- Source: DL 108/2018 [decreto] art. 35 n.º 7 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+Automatic renewal: no decision within 60 days of the submission, request filed in time and no
+changes to the installation or equipment. -/
+def art35n7AutoRenewed (C : Cal) (submitted : Nat) (decisionDay : Option Nat) (today : Nat)
+    (filedInTime changed : Bool) : Bool :=
+  let deadline := cpaEnd C false submitted 60
   let decidedInTime :=
     match decisionDay with
     | none => false
-    | some d => decide (d ≤ 60)
-  decide (60 < today) && !decidedInTime && filedInTime && !changed
+    | some d => decide (d ≤ deadline)
+  decide (deadline < today) && !decidedInTime && filedInTime && !changed
 
 /-- Source: DL 108/2018 [decreto] art. 35 n.º 8 (vigor 2024-01-01). The registo may be suspended when the practice was not started one year after notification (a), the operation does not match the registo (b) or inspection conditions were not implemented (c). -/
 def art35n8MaySuspend (notified today : Date) (started nonConforming conditionsNotImplemented : Bool) : Bool :=
@@ -187,25 +222,31 @@ def art35n9Lapses (modified followedArt40 : Bool) : Bool := modified && !followe
 
 /-! ## Art. 37: safety assessment -/
 
-/-- Source: DL 108/2018 [decreto] art. 37 n.º 4 (vigor 1900-01-01). The vistoria date must be communicated at least two days ahead. -/
-def art37n4NoticeOk (noticeDays : Nat) : Bool := decide (2 ≤ noticeDays)
+/-- Source: DL 108/2018 [decreto] art. 37 n.º 4 and art. 189 (vigor 1900-01-01). The vistoria date
+must be communicated at least two days ahead. -/
+def art37n4NoticeOk (C : Cal) (communicated vistoria : Date) : Bool :=
+  filedAtLeastDaysBefore C communicated vistoria 2
 
-/-- Source: DL 108/2018 [decreto] art. 37 n.º 7 (vigor 1900-01-01). The applicant has 10 days from the communication of the results to respond. -/
-def art37n7ResponseInTime (daysAfterCommunication : Nat) : Bool := decide (daysAfterCommunication ≤ 10)
+/-- Source: DL 108/2018 [decreto] art. 37 n.º 7 and art. 189 (vigor 1900-01-01). The applicant has
+10 days from the communication of the results to respond. -/
+def art37n7ResponseInTime (C : Cal) (communicated response : Nat) : Bool :=
+  decide (response ≤ cpaEnd C false communicated 10)
 
 /-! ## Art. 38: licensing decision -/
 
-/-- Source: DL 108/2018 [decreto] art. 38 n.º 1 (vigor 1900-01-01). Deadline for the final decision: 30 days from the latest of the applicable triggers (assessment communicated, documents delivered, end of the corrective period); `none` if no trigger occurred. -/
-def art38n1Deadline (triggerDays : List Nat) : Option Nat :=
+/-- Source: DL 108/2018 [decreto] art. 38 n.º 1 and art. 189 (vigor 1900-01-01). Deadline for the
+final decision: 30 days from the latest of the applicable triggers (assessment communicated,
+documents delivered, end of the corrective period); `none` if no trigger occurred. -/
+def art38n1Deadline (C : Cal) (triggerDays : List Nat) : Option Nat :=
   match triggerDays.max? with
   | none => none
-  | some m => some (m + 30)
+  | some m => some (cpaEnd C false m 30)
 
 /-- The alternative reading of art. 38 n.º 1: the 30 days run from the earliest trigger. -/
-def art38n1DeadlineEarliest (triggerDays : List Nat) : Option Nat :=
+def art38n1DeadlineEarliest (C : Cal) (triggerDays : List Nat) : Option Nat :=
   match triggerDays.min? with
   | none => none
-  | some m => some (m + 30)
+  | some m => some (cpaEnd C false m 30)
 
 /-- Content of a licence. -/
 structure LicenceContent where
@@ -236,8 +277,10 @@ def art38n2Complete (c : LicenceContent) : Bool :=
 
 /-! ## Art. 39: renewal of the licence -/
 
-/-- Source: DL 108/2018 [decreto] art. 39 n.º 1 (vigor 1900-01-01). The renewal request is filed at least 60 days before the licence expires. -/
-def art39n1FiledInTime (filing expiry : Date) : Bool := filedAtLeastDaysBefore filing expiry 60
+/-- Source: DL 108/2018 [decreto] art. 39 n.º 1 and art. 189 (vigor 1900-01-01). The renewal request
+is filed at least 60 days before the licence expires. -/
+def art39n1FiledInTime (C : Cal) (filing expiry : Date) : Bool :=
+  filedAtLeastDaysBefore C filing expiry 60
 
 /-- Source: DL 108/2018 [decreto] art. 39 n.º 2 (vigor 1900-01-01). The request is a requerimento with the elements of art. 33. -/
 def art39n2Instructed (requerimento elementsOfArt33 : Bool) : Bool := requerimento && elementsOfArt33
@@ -245,11 +288,10 @@ def art39n2Instructed (requerimento elementsOfArt33 : Bool) : Bool := requerimen
 /-- Source: DL 108/2018 [decreto] art. 39 n.º 3 (vigor 1900-01-01). A document that instructed the previous request and is still valid need not be filed again. -/
 def art39n3MustFileAgain (instructedPrevious stillValid : Bool) : Bool := !(instructedPrevious && stillValid)
 
-/-- Source: DL 108/2018 [decreto] art. 39 n.º 4 (vigor 1900-01-01). Renewal decision deadline: 60 days from the request, or from the vistoria if one is held (days from the request). -/
-def art39n4Deadline (vistoriaDay : Option Nat) : Nat :=
-  match vistoriaDay with
-  | none => 60
-  | some v => v + 60
+/-- Source: DL 108/2018 [decreto] art. 39 n.º 4 and art. 189 (vigor 1900-01-01). Renewal decision
+deadline: 60 days from the request, or from the vistoria if one is held. -/
+def art39n4Deadline (C : Cal) (requested : Nat) (vistoriaDay : Option Nat) : Nat :=
+  cpaEnd C false (vistoriaDay.getD requested) 60
 
 /-- Source: DL 108/2018 [decreto] art. 39 n.º 6 (vigor 1900-01-01). An unfavourable decision must be accompanied by a corrective period or a notification to request an alteration under art. 40. -/
 def art39n6Complied (favourable correctivePeriodFixed alterationRequested : Bool) : Bool :=
@@ -297,8 +339,10 @@ def art45n2Complete (a : Art45Annex) : Bool :=
   (!a.drawingsNeeded || a.drawings) && a.disposalArrangements && a.accessPrevention && a.cautionProof
     && (!a.insuranceApplicable || a.insurancePolicy)
 
-/-- Source: DL 108/2018 [decreto] art. 45 n.º 4 (vigor 2024-01-01). The holder reports the date of receipt of the sources within 10 days of receipt. -/
-def art45n4ReportInTime (daysAfterReceipt : Nat) : Bool := decide (daysAfterReceipt ≤ 10)
+/-- Source: DL 108/2018 [decreto] art. 45 n.º 4 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
+The holder reports the date of receipt of the sources within 10 days of receipt. -/
+def art45n4ReportInTime (C : Cal) (received reported : Nat) : Bool :=
+  decide (reported ≤ cpaEnd C false received 10)
 
 /-- A sealed source or equipment for the caução. -/
 structure SourceCost where
@@ -322,14 +366,21 @@ def art46n3Refundable (returnedToSupplier transferred : Bool) : Bool := returned
 /-- Source: DL 108/2018 [decreto] art. 47 n.º 2 (vigor 1900-01-01). The transferee's caução equals the transferor's, whatever the contract type. -/
 def art47n2TransfereeCaution (transferorCaution : Int) : Int := transferorCaution
 
-/-- Source: DL 108/2018 [decreto] art. 47 n.º 3 (vigor 1900-01-01). The release of the transferor's caução is due within 30 days of the transfer. -/
-def art47n3ReleaseInTime (transferDay releaseDay : Nat) : Bool := decide (releaseDay ≤ transferDay + 30)
+/-- Source: DL 108/2018 [decreto] art. 47 n.º 3 and art. 189 (vigor 1900-01-01). The release of the
+transferor's caução is due within 30 days of the transfer. -/
+def art47n3ReleaseInTime (C : Cal) (transferDay releaseDay : Nat) : Bool :=
+  decide (releaseDay ≤ cpaEnd C false transferDay 30)
 
-/-- Source: DL 108/2018 [decreto] art. 49 n.º 1 b) (vigor 1900-01-01). The inventory for year `y` is sent by 31 January of the following year. -/
-def art49n1bDeadline (inventoryYear : Nat) : Date := ⟨inventoryYear + 1, 1, 31⟩
+/-- Source: DL 108/2018 [decreto] art. 49 n.º 1 b) and art. 189 (vigor 1900-01-01). Last day to send
+the inventory of a year: 31 January of the following year, or the next working day if the
+authority's service is closed then. -/
+def art49n1bDeadline (C : Cal) (inventoryYear : Nat) : Nat :=
+  roll C.opn (Date.toDays ⟨inventoryYear + 1, 1, 31⟩)
 
-/-- Source: DL 108/2018 [decreto] art. 49 n.º 1 b) (vigor 1900-01-01). The inventory is sent on time if on or before the deadline. -/
-def art49n1bInTime (inventoryYear : Nat) (sent : Date) : Bool := decide (sent ≤ art49n1bDeadline inventoryYear)
+/-- Source: DL 108/2018 [decreto] art. 49 n.º 1 b) and art. 189 (vigor 1900-01-01). The inventory is
+sent on time if on or before the deadline. -/
+def art49n1bInTime (C : Cal) (inventoryYear : Nat) (sent : Date) : Bool :=
+  decide (sent.toDays ≤ art49n1bDeadline C inventoryYear)
 
 /-- Source: DL 108/2018 [decreto] art. 49 n.º 1 f) and i) (vigor 1900-01-01). Loss, theft, unauthorised use, incident or accident must be notified "imediatamente", read as zero elapsed days. -/
 def art49n1fiImmediate (elapsedDays : Nat) : Bool := decide (elapsedDays = 0)
@@ -696,8 +747,10 @@ def art84n3Complied (likelyEffectiveDoseMicroSv : Nat) (hasPregnantCrew : Bool) 
 inductive MedicalClass | apto | aptoCondicionalmente | inaptoTemporariamente | inaptoDefinitivamente
   deriving DecidableEq, Repr
 
-/-- Source: DL 108/2018 [decreto] art. 86 n.º 2 (vigor 1900-01-01). The appeal to the ACT is lodged within 15 days of notification of the classification. -/
-def art86n2AppealInTime (daysAfterNotification : Nat) : Bool := decide (daysAfterNotification ≤ 15)
+/-- Source: DL 108/2018 [decreto] art. 86 n.º 2 and art. 189 (vigor 1900-01-01). The appeal to the
+ACT is lodged within 15 days of notification of the classification. -/
+def art86n2AppealInTime (C : Cal) (notified appealed : Nat) : Bool :=
+  decide (appealed ≤ cpaEnd C false notified 15)
 
 /-- Source: DL 108/2018 [decreto] art. 86 n.º 3 (vigor 1900-01-01). The second doctor of the board is designated by the worker, or by the ACT if the worker does not. -/
 inductive Designator | worker | act
@@ -705,28 +758,43 @@ inductive Designator | worker | act
 
 def art86n3SecondDoctorDesignator (workerDesignated : Bool) : Designator := if workerDesignated then .worker else .act
 
-/-- Source: DL 108/2018 [decreto] art. 86 n.º 4 (vigor 1900-01-01). The board meets within 60 days of the appeal (days from the appeal). -/
-def art86n4BoardInTime (meetingDay : Nat) : Bool := decide (meetingDay ≤ 60)
+/-- Source: DL 108/2018 [decreto] art. 86 n.º 4 and art. 189 (vigor 1900-01-01). The board meets
+within 60 days of the appeal. -/
+def art86n4BoardInTime (C : Cal) (appealed meetingDay : Nat) : Bool :=
+  decide (meetingDay ≤ cpaEnd C false appealed 60)
 
-/-- Source: DL 108/2018 [decreto] art. 86 n.os 4 and 5 (vigor 1900-01-01). Deadline for the decision: 30 days from the board meeting, plus the days during which the period was suspended awaiting additional examinations. -/
-def art86n45DecisionDeadline (meetingDay suspendedDays : Nat) : Nat := meetingDay + 30 + suspendedDays
+/-- Source: DL 108/2018 [decreto] art. 86 n.os 4 and 5 and art. 189 (vigor 1900-01-01). Deadline for
+the decision: 30 days from the board meeting, plus the working days (`suspendedDays`) of that period
+during which it was suspended awaiting additional examinations. -/
+def art86n45DecisionDeadline (C : Cal) (meetingDay suspendedDays : Nat) : Nat :=
+  cpaEnd C false meetingDay (30 + suspendedDays)
 
-/-- Source: DL 108/2018 [decreto] art. 86 n.º 4 (vigor 1900-01-01). The decision is in time if on or before the deadline. -/
-def art86n45DecisionInTime (meetingDay suspendedDays decisionDay : Nat) : Bool :=
-  decide (decisionDay ≤ art86n45DecisionDeadline meetingDay suspendedDays)
+/-- Source: DL 108/2018 [decreto] art. 86 n.º 4 and art. 189 (vigor 1900-01-01). The decision is in
+time if on or before the deadline. -/
+def art86n45DecisionInTime (C : Cal) (meetingDay suspendedDays decisionDay : Nat) : Bool :=
+  decide (decisionDay ≤ art86n45DecisionDeadline C meetingDay suspendedDays)
 
-/-- The latest possible decision day from the appeal: board at day 60, decision 30 days later without suspension. -/
-theorem art86_latest_without_suspension (m : Nat) (h : art86n4BoardInTime m = true) :
-    art86n45DecisionDeadline m 0 ≤ 90 := by
-  unfold art86n4BoardInTime at h
+/-- The latest possible decision day without suspension: the board meets on the last of the 60 days
+and the 30 days run from then. -/
+theorem art86_latest_without_suspension (C : Cal) (a m : Nat)
+    (h : art86n4BoardInTime C a m = true) :
+    art86n45DecisionDeadline C m 0 ≤ cpaEnd C false (cpaEnd C false a 60) 30 := by
+  have hm : m ≤ cpaEnd C false a 60 := of_decide_eq_true h
+  have hc (s n : Nat) : cpaEnd C false s n = roll C.opn (addC C.biz s n) := by simp [cpaEnd]
   unfold art86n45DecisionDeadline
-  simp at h
-  omega
+  rw [Nat.add_zero, hc m, hc (cpaEnd C false a 60)]
+  exact roll_mono C.opn (addC_mono_s C.biz hm 30)
 
 /-! ## Art. 38 reading check -/
 
-/-- With triggers on day 10 and day 40, reading the period from the latest gives day 70, from the earliest day 40. -/
+/-- With triggers on Monday 2 March and Monday 13 April 2026, reading the period from the latest
+gives 26 May, from the earliest 14 April. -/
 theorem art38_trigger_readings_differ :
-    art38n1Deadline [10, 40] = some 70 ∧ art38n1DeadlineEarliest [10, 40] = some 40 := by decide
+    art38n1Deadline Law.Prazos.pt [Date.toDays ⟨2026, 3, 2⟩, Date.toDays ⟨2026, 4, 13⟩] =
+        some (Date.toDays ⟨2026, 5, 26⟩) ∧
+      art38n1DeadlineEarliest Law.Prazos.pt
+        [Date.toDays ⟨2026, 3, 2⟩, Date.toDays ⟨2026, 4, 13⟩] =
+        some (Date.toDays ⟨2026, 4, 14⟩) := by
+  decide +kernel
 
 end Law.Acts.DL_108_2018.P002
