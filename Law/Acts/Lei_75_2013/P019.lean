@@ -25,10 +25,11 @@ import Law.Prazos.Counting
   (CPA) art. 87 c). The rest of the CPA applies to local authorities (art. 2 n.ºs 1 and 4 b)): the
   day of the event is not counted (87 b)), and an end on a day on which the service is closed moves
   to the next working day (87 f)).
-* `fimPrazo` moves the end of what a service or organ files, sends or decides: the statutes and the
-  exit of decreto art. 2 n.ºs 6 and 8, the justification of 13 n.º 2 and 29 n.º 2, the duties of 18
-  n.º 1, and the five days to convene a session by edital and letter (12 n.º 2, 28 n.º 2). The six
-  months of n.º 8 end on the same day of the sixth month.
+* `fimPrazo` moves the end of what a service or organ files, sends or decides: the statutes of
+  decreto art. 2 n.º 6, the justification of 13 n.º 2 and 29 n.º 2, the duties of 18 n.º 1, and the
+  five days to convene a session by edital and letter (12 n.º 2, 28 n.º 2).
+* The six months of decreto art. 2 n.º 8 are counted in months already elapsed (`< 6`), without the
+  transfer of the end.
 * Holding a meeting (12 n.º 3, 22 n.º 2, 28 n.º 3) is not an act before a service, and the law fixes
   the days on which it may be held: those ends are not moved.
 * "Com a antecedência de cinco dias" (9, 11, 21, 22, 25, 27) is `sent + 5 ≤ start`, in running days.
@@ -75,7 +76,7 @@ import Law.Prazos.Counting
 namespace Law.Acts.Lei_75_2013.P019
 
 open Law
-open Law.Prazos (Cal D addMonths roll roll_ge pt)
+open Law.Prazos (Cal D roll pt)
 
 /-! ## Counting of periods -/
 
@@ -120,20 +121,13 @@ def statuteActionNeeded : CimChange → Bool
 the three years following its admission loses the benefits received and is barred for two years. -/
 def art65Penalty (yearsSinceJoining : Nat) : Bool := yearsSinceJoining < 3
 
-/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 and [anexo] art. 137 (vigor 1900-01-01). The
-abandonment right of n.º 2 – 5 exercised after the entry into force, and within 6 months of it, is
-exempt from art. 65 n.º 2. -/
-def abandonmentPenalty (C : Cal) (successionCase : Bool) (entry exercised : Date)
-    (yearsSinceJoining : Nat) : Bool :=
-  if successionCase && decide (entry.toDays ≤ exercised.toDays) &&
-      decide (exercised.toDays ≤ roll C.opn (addMonths entry 6).toDays) then false
-  else art65Penalty yearsSinceJoining
+/-- Source: Lei 75/2013 [decreto] art. 2 n.º 8 (vigor 1900-01-01). The abandonment right of n.º 2 – 5 exercised within
+6 months after entry into force is exempt from art. 65 n.º 2. -/
+def abandonmentPenalty (successionCase : Bool) (monthsAfterEntry yearsSinceJoining : Nat) : Bool :=
+  if successionCase && monthsAfterEntry < 6 then false else art65Penalty yearsSinceJoining
 
-theorem penalty_waived_in_window (C : Cal) (entry exercised : Date) (y : Nat)
-    (h0 : entry.toDays ≤ exercised.toDays) (h : exercised.toDays ≤ (addMonths entry 6).toDays) :
-    abandonmentPenalty C true entry exercised y = false := by
-  have := roll_ge C.opn (addMonths entry 6).toDays
-  simp [abandonmentPenalty, h0, Nat.le_trans h this]
+theorem penalty_waived_in_window (y m : Nat) (hm : m < 6) : abandonmentPenalty true m y = false := by
+  simp [abandonmentPenalty, hm]
 
 /-! ## Decreto art. 3 n.º 2 -/
 
