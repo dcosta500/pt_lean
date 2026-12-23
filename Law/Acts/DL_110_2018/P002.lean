@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 110/2018 (Código da Propriedade Industrial, `anexo`), batch 002: procedure for nullity, annulment, renunciation,
@@ -11,10 +12,26 @@ a provisional refusal, refusal grounds); 239 (conversion of an EU mark); 252, 25
 289, 298 (logotipos: refusal grounds, caducidade).
 
 ## Modelling choices and readings
-* Deadlines are dates. A deadline "de N meses" is `addMonths` (same day N months later, or the last day of the month
-  when that day does not exist); the day of the notification is the starting point, which is a parameter. An extension
-  "por mais um mês" runs from the end of the original deadline (`fimComProrrogacao`). `exemplo_prorrogacao_encadeada`
-  shows the two ways of counting (2 months + 1 month, or 3 months) differ for a 31 December notification.
+* General rule, art. 27 (vigor 1900-01-01): «Os prazos estabelecidos no presente Código são
+  contínuos.» It does not say whether the day of the event counts, nor what happens when the end
+  falls on a closed day. The CPA fills both, since it applies to the special administrative
+  procedures (DL 4/2015 [anexo] art. 2 n.ºs 1 and 5): the day of the event is not counted (art. 87
+  b)) and an end on a day on which the service is closed moves to the next working day (87 f)).
+* So a period is not suspended on any day, and `transfere` moves its end for the acts before the
+  INPI and for the INPI's own despachos: arts. 204, 205, 229, 230, 239, 262, 263, 264, 266 n.º 5,
+  269 and 298.
+* Art. 258 n.º 3 is a period to bring an action in court, not an act before the INPI. Its end moves
+  by the Código Civil (DL 47344/1966 [anexo] art. 279 e), through art. 296): not a Sunday, a holiday
+  or a day of the férias judiciais (`transfereJuizo`).
+* The five years of arts. 230, 252, 263 and 298 (registration, use) are durations, not periods for
+  an act: their end is not transferred and may be a Sunday or a holiday. The months of arts. 204
+  n.ºs 8 and 9 and 262 n.ºs 8 and 9 are only given as numbers; they too are calendar months.
+* Deadlines are dates. A deadline "de N meses" is `addMonths` (same day N months later, or the last
+  day of the month when that day does not exist); the day of the notification is the starting point,
+  which is a parameter. An extension "por mais um mês" runs from the last day of the original
+  months, before any transfer, because it is still one period, whose end is transferred once
+  (`fimComProrrogacao`). `exemplo_prorrogacao_encadeada` shows the two ways of counting (2 months +
+  1 month, or 3 months) differ for a 31 December notification.
 * An extension must be requested before the deadline ends (art. 269 n.º 4 says "em devido tempo"; arts. 204 n.º 7,
   229 n.º 5 and 230 n.º 1 do not say it, and the same reading is applied to them).
 * "Decorrido o prazo" (arts. 205 n.º 2-3, 264 n.º 2-3): the renunciation produces its effects only once the one-month
@@ -56,6 +73,7 @@ Arts. 204 n.º 10 / 262 n.º 10 (application of art. 18), 229 n.º 1 and n.º 9,
 namespace Law.Acts.DL_110_2018.P002
 
 open Law
+open Law.Prazos (Cal roll ccJuizoOpen pt)
 
 /-! ## Shared helpers (no article is cited on these) -/
 
@@ -71,13 +89,22 @@ def subYears (d : Date) (k : Nat) : Date :=
   let y := d.y - k
   ⟨y, d.m, min d.d (Date.daysInMonth y d.m)⟩
 
-/-- Deadline of `base` months from the notification, extended once by `ext` months from its end when the
-extension was requested before it ended. -/
-def fimComProrrogacao (notif : Date) (base ext : Nat) (pedido : Option Date) : Date :=
+/-- Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). The end `fim` of a period for an act
+before the INPI, moved to the next working day if the service is closed on it. -/
+def transfere (C : Cal) (fim : Date) : Date := Date.ofDays (roll C.opn fim.toDays)
+
+/-- Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). The end `fim` of a period for an
+act in court, moved past Sundays, holidays and férias judiciais. -/
+def transfereJuizo (C : Cal) (fim : Date) : Date := Date.ofDays (roll (ccJuizoOpen C) fim.toDays)
+
+/-- Source: DL 110/2018 [anexo] art. 27 (vigor 1900-01-01). Deadline of `base` consecutive months
+from the notification, extended once by `ext` months when the extension was requested before it
+ended; the end is transferred. -/
+def fimComProrrogacao (C : Cal) (notif : Date) (base ext : Nat) (pedido : Option Date) : Date :=
   let fim := addMonths notif base
   match pedido with
-  | some p => if p ≤ fim then addMonths fim ext else fim
-  | none => fim
+  | some p => if p ≤ transfere C fim then transfere C (addMonths fim ext) else transfere C fim
+  | none => transfere C fim
 
 /-- An act done on `quando` is in time if it is not after `fim`. -/
 def noPrazo (quando fim : Date) : Bool := quando ≤ fim
@@ -126,11 +153,13 @@ theorem qualificada_leituras_iff (repro imit : Bool) (rel : Relacao) (q : Bool) 
       (repro = true ∧ rel = .afins ∧ q = false ∧ ¬(imit = true ∧ q = true)) := by
   cases repro <;> cases imit <;> cases rel <;> cases q <;> simp [qualificada, qualificadaSoImitacao]
 
-/-- Counting "2 months, then 1 more" from the end of the first deadline differs from counting 3 months from the
-notification: for a notification on 31 December the first gives 28 March and the second 31 March. -/
+/-- Counting "2 months, then 1 more" from the end of the first deadline differs from counting 3
+months from the notification: for a notification on 31 December the first gives 28 March, a Saturday
+that moves to Monday 30 March, and the second 31 March, a Tuesday. -/
 theorem exemplo_prorrogacao_encadeada :
-    fimComProrrogacao ⟨2025, 12, 31⟩ 2 1 (some ⟨2026, 2, 1⟩) = ⟨2026, 3, 28⟩ ∧
-    addMonths ⟨2025, 12, 31⟩ 3 = ⟨2026, 3, 31⟩ := by decide
+    fimComProrrogacao pt ⟨2025, 12, 31⟩ 2 1 (some ⟨2026, 2, 1⟩) = ⟨2026, 3, 30⟩ ∧
+      transfere pt (addMonths ⟨2025, 12, 31⟩ 3) = ⟨2026, 3, 31⟩ := by
+  decide +kernel
 
 /-! ## Arts. 204 and 262: nullity and annulment procedure -/
 
@@ -162,10 +191,11 @@ def art204_n4_indeferidoDeImediato (reconvencaoPendente anteriorAoPedido mesmoOb
 def art204_n5_fundamentoAdmitido (artigo32 artigo33 artigo202 artigo203 : Bool) : Bool :=
   artigo32 || artigo33 || artigo202 || artigo203
 
-/-- Source: DL 110/2018 [anexo] art. 204 n.º 6-7 (vigor 1900-01-01). The holder answers within two months of the
-notification; on request (before the end) the deadline is extended once by one month. -/
-def art204_n6_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  fimComProrrogacao notif 2 1 pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 204 n.º 6-7 and art. 27 (vigor 1900-01-01). The holder
+answers within two months of the notification; on request (before the end) the deadline is extended
+once by one month. -/
+def art204n6FimPrazoResposta (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao C notif 2 1 pedidoProrrogacao
 
 /-- Source: DL 110/2018 [anexo] art. 204 n.º 8 (vigor 1900-01-01). Ex officio or on a party's request, each party may
 be given a non-extendable period of two months for statements (months, `none` if not granted). -/
@@ -201,9 +231,10 @@ def art262_n4_indeferidoDeImediato (reconvencaoPendente anteriorAoPedido mesmoOb
 def art262_n5_fundamentoAdmitido (artigo32 artigo33 artigo259 artigo260 : Bool) : Bool :=
   artigo32 || artigo33 || artigo259 || artigo260
 
-/-- Source: DL 110/2018 [anexo] art. 262 n.º 6-7 (vigor 1900-01-01). Two months to answer, extendable once by one month. -/
-def art262_n6_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  fimComProrrogacao notif 2 1 pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 262 n.º 6-7 and art. 27 (vigor 1900-01-01). Two months to
+answer, extendable once by one month. -/
+def art262n6FimPrazoResposta (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao C notif 2 1 pedidoProrrogacao
 
 /-- Source: DL 110/2018 [anexo] art. 262 n.º 8 (vigor 1900-01-01). Statements: two non-extendable months for each party. -/
 def art262_n8_prazoExposicoes (concedido : Bool) : Option Nat := if concedido then some 2 else none
@@ -225,21 +256,25 @@ inductive DesfechoRenuncia
   | decideSePeloArtigoSeguinte -- the procedure continues and is decided under art. 206 (205) / 265 (264)
   deriving DecidableEq, Repr
 
-/-- Shared mechanism of the one-month answer (the period is `improrrogável`). -/
-def desfechoRenuncia (notif hoje : Date) (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
-  let fim := addMonths notif 1
+/-- Source: DL 110/2018 [anexo] art. 27 (vigor 1900-01-01). Shared mechanism of the one-month answer
+(the period is `improrrogável`). -/
+def desfechoRenuncia (C : Cal) (notif hoje : Date)
+    (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
+  let fim := transfere C (addMonths notif 1)
   if hoje ≤ fim then .suspensa
   else
     match resposta with
     | some (.continuar, d) => if noPrazo d fim then .decideSePeloArtigoSeguinte else .efetivaPedidoRetirado
     | _ => .efetivaPedidoRetirado
 
-/-- Source: DL 110/2018 [anexo] art. 205 n.º 1-3 (vigor 1900-01-01). The holder's renunciation suspends the decision;
-the applicant has one non-extendable month to say if it wants to continue; after it, no answer or an answer to close
-the procedure gives effect to the renunciation and the request is withdrawn; an answer to continue sends the case
-to the decision of the next article. -/
-def art205_n1_desfecho (notif hoje : Date) (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
-  desfechoRenuncia notif hoje resposta
+/-- Source: DL 110/2018 [anexo] art. 205 n.º 1-3 and art. 27 (vigor 1900-01-01). The holder's
+renunciation suspends the decision; the applicant has one non-extendable month to say if it wants to
+continue; after it, no answer or an answer to close the procedure gives effect to the renunciation
+and the request is withdrawn; an answer to continue sends the case to the decision of the next
+article. -/
+def art205n1Desfecho (C : Cal) (notif hoje : Date)
+    (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
+  desfechoRenuncia C notif hoje resposta
 
 /-- Source: DL 110/2018 [anexo] art. 205 n.º 4-5 (vigor 1900-01-01). After the decision: the renunciation has effect for a
 product only if the registration was not declared null or annulled for it (for all products: no effect, n.º 4; for
@@ -247,11 +282,13 @@ some: effect on the others, n.º 5; for none: read as effect on all). -/
 def art205_n4_renunciaProduz (declaradoNulo : Nat → Bool) (produtos : List Nat) : List Nat :=
   produtos.filter (fun p => !declaradoNulo p)
 
-/-- Source: DL 110/2018 [anexo] art. 264 n.º 1-3 (vigor 1900-01-01). Same mechanism for mark registrations: one
-non-extendable month to say if the applicant continues; otherwise the renunciation takes effect and the request is
-withdrawn; if it continues, the decision follows the next article. -/
-def art264_n1_desfecho (notif hoje : Date) (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
-  desfechoRenuncia notif hoje resposta
+/-- Source: DL 110/2018 [anexo] art. 264 n.º 1-3 and art. 27 (vigor 1900-01-01). Same mechanism for
+mark registrations: one non-extendable month to say if the applicant continues; otherwise the
+renunciation takes effect and the request is withdrawn; if it continues, the decision follows the
+next article. -/
+def art264n1Desfecho (C : Cal) (notif hoje : Date)
+    (resposta : Option (RespostaRequerente × Date)) : DesfechoRenuncia :=
+  desfechoRenuncia C notif hoje resposta
 
 /-- Source: DL 110/2018 [anexo] art. 264 n.º 4-5 (vigor 1900-01-01). Effect of the renunciation after the decision,
 product by product: only on those the registration was not declared null or annulled for. -/
@@ -268,15 +305,17 @@ theorem art205_n4_caso_especial_do_n5 (declaradoNulo : Nat → Bool) (produtos :
   simp [h p hp]
 
 /-- While the one-month period runs nothing is decided, whatever the applicant answered. -/
-theorem desfecho_suspensa_no_prazo (notif hoje : Date) (r : Option (RespostaRequerente × Date))
-    (h : hoje ≤ addMonths notif 1) : art205_n1_desfecho notif hoje r = .suspensa := by
-  simp [art205_n1_desfecho, desfechoRenuncia, h]
+theorem desfecho_suspensa_no_prazo (C : Cal) (notif hoje : Date)
+    (r : Option (RespostaRequerente × Date)) (h : hoje ≤ transfere C (addMonths notif 1)) :
+    art205n1Desfecho C notif hoje r = .suspensa := by
+  simp [art205n1Desfecho, desfechoRenuncia, h]
 
 /-- A late answer to continue is the same as no answer: the renunciation takes effect. -/
-theorem resposta_tardia_equivale_a_silencio (notif hoje d : Date)
-    (hh : ¬ hoje ≤ addMonths notif 1) (hd : ¬ d ≤ addMonths notif 1) :
-    art205_n1_desfecho notif hoje (some (.continuar, d)) = art205_n1_desfecho notif hoje none := by
-  simp [art205_n1_desfecho, desfechoRenuncia, hh, noPrazo, hd]
+theorem resposta_tardia_equivale_a_silencio (C : Cal) (notif hoje d : Date)
+    (hh : ¬ hoje ≤ transfere C (addMonths notif 1)) (hd : ¬ d ≤ transfere C (addMonths notif 1)) :
+    art205n1Desfecho C notif hoje (some (.continuar, d)) =
+      art205n1Desfecho C notif hoje none := by
+  simp [art205n1Desfecho, desfechoRenuncia, hh, noPrazo, hd]
 
 /-! ## Art. 229: examination of a mark application -/
 
@@ -302,17 +341,17 @@ theorem art229_condicoes_particao (fundamentoDetetado reclamacaoProcedente : Boo
         (fundamentoDetetado = true ∧ reclamacaoProcedente = false)) := by
   cases fundamentoDetetado <;> cases reclamacaoProcedente <;> simp [art229_n2_decisaoExame]
 
-/-- Source: DL 110/2018 [anexo] art. 229 n.º 5 (vigor 1900-01-01). The applicant answers a provisional refusal within one
-month, extendable once by the same period on request; if it does not and the objections remain, the refusal becomes
-definitive. -/
-def art229_n5_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  fimComProrrogacao notif 1 1 pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 5 and art. 27 (vigor 1900-01-01). The applicant answers
+a provisional refusal within one month, extendable once by the same period on request; if it does
+not and the objections remain, the refusal becomes definitive. -/
+def art229n5FimPrazoResposta (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao C notif 1 1 pedidoProrrogacao
 
-/-- Source: DL 110/2018 [anexo] art. 229 n.º 5 (vigor 1900-01-01). The refusal becomes definitive when the applicant did not
-answer in time and the objections remain. -/
-def art229_n5_recusaTorna_se_definitiva (notif : Date) (pedidoProrrogacao : Option Date) (resposta : Option Date)
-    (objecoesMantidas : Bool) : Bool :=
-  let fim := art229_n5_fimPrazoResposta notif pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 5 and art. 27 (vigor 1900-01-01). The refusal becomes
+definitive when the applicant did not answer in time and the objections remain. -/
+def art229n5RecusaTornaSeDefinitiva (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date)
+    (resposta : Option Date) (objecoesMantidas : Bool) : Bool :=
+  let fim := art229n5FimPrazoResposta C notif pedidoProrrogacao
   let emTempo := match resposta with | some d => noPrazo d fim | none => false
   !emTempo && objecoesMantidas
 
@@ -323,13 +362,14 @@ inductive SeguimentoResposta
   | despachoDefinitivo
   deriving DecidableEq, Repr
 
-/-- Source: DL 110/2018 [anexo] art. 229 n.º 6-8 (vigor 1900-01-01). If the answer leads to notifying the holder of the
-invoked mark (art. 230 n.º 1), the procedure of art. 230 follows (n.º 6); if the refusal is unfounded or the objections
-cured, the decision is within one month of the answer (n.º 7); if the assessment does not change, a definitive despacho
-(n.º 8). -/
-def art229_n6_seguimento (haLugarAoArt230 recusaSemFundamentoOuSanada : Bool) (resposta : Date) : SeguimentoResposta :=
+/-- Source: DL 110/2018 [anexo] art. 229 n.º 6-8 and art. 27 (vigor 1900-01-01). If the answer leads
+to notifying the holder of the invoked mark (art. 230 n.º 1), the procedure of art. 230 follows (n.º
+6); if the refusal is unfounded or the objections cured, the decision is within one month of the
+answer (n.º 7); if the assessment does not change, a definitive despacho (n.º 8). -/
+def art229n6Seguimento (C : Cal) (haLugarAoArt230 recusaSemFundamentoOuSanada : Bool)
+    (resposta : Date) : SeguimentoResposta :=
   if haLugarAoArt230 then .notificaTitularDaMarcaInvocada
-  else if recusaSemFundamentoOuSanada then .despachoAte (addMonths resposta 1)
+  else if recusaSemFundamentoOuSanada then .despachoAte (transfere C (addMonths resposta 1))
   else .despachoDefinitivo
 
 /-! ## Art. 230: lack of serious use invoked in the answer to a provisional refusal -/
@@ -347,10 +387,10 @@ def art230_n1_pode (recusaFundadaNaMarca : Bool) (registoAnterior pedido : Date)
 def art230_n1_periodoDeUso (pedido : Date) (prioridade : Option Date) : Date × Date :=
   (subYears (dataReferencia pedido prioridade) 5, dataReferencia pedido prioridade)
 
-/-- Source: DL 110/2018 [anexo] art. 230 n.º 1 (vigor 1900-01-01). The holder has one month, extendable by one more, to
-present the evidence. -/
-def art230_n1_fimPrazoProva (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  fimComProrrogacao notif 1 1 pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 1 and art. 27 (vigor 1900-01-01). The holder has one
+month, extendable by one more, to present the evidence. -/
+def art230n1FimPrazoProva (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao C notif 1 1 pedidoProrrogacao
 
 /-- Source: DL 110/2018 [anexo] art. 230 n.º 2-3 (vigor 1900-01-01). The products of the earlier mark considered in the
 appreciation of the refusal are those for which serious use or a justo motivo was shown; if there are none, the
@@ -368,9 +408,10 @@ theorem art230_n2_iff_nenhum_produto (registados : List Nat) (u j : Nat → Bool
     art230_n2_objecoesSanadas registados u j = true ↔ art230_n3_produtosConsiderados registados u j = [] := by
   simp [art230_n2_objecoesSanadas, art230_n3_produtosConsiderados]
 
-/-- Source: DL 110/2018 [anexo] art. 230 n.º 2 (vigor 1900-01-01). Latest date of the despacho after the objections are
-cured: one month. -/
-def art230_n2_limiteDespacho (fimPrazo : Date) : Date := addMonths fimPrazo 1
+/-- Source: DL 110/2018 [anexo] art. 230 n.º 2 and art. 27 (vigor 1900-01-01). Latest date of the
+despacho after the objections are cured: one month. -/
+def art230n2LimiteDespacho (C : Cal) (fimPrazo : Date) : Date :=
+  transfere C (addMonths fimPrazo 1)
 
 /-- Source: DL 110/2018 [anexo] art. 230 n.º 4 (vigor 1900-01-01). If proof was given and the assessment is unchanged, the
 provisional refusal gets a definitive despacho. -/
@@ -509,13 +550,16 @@ applicant to complete, within two months of the notification, the form in Portug
 def art239_n2_requisitosCumpridos (formularioPT representacao moradaOuContacto taxaPaga moradaExigida : Bool) : Bool :=
   formularioPT && representacao && (moradaOuContacto || !moradaExigida) && taxaPaga
 
-/-- Source: DL 110/2018 [anexo] art. 239 n.º 2 (vigor 1900-01-01). Two months from the notification. -/
-def art239_n2_fimPrazo (notif : Date) : Date := addMonths notif 2
+/-- Source: DL 110/2018 [anexo] art. 239 n.º 2 and art. 27 (vigor 1900-01-01). Two months from the
+notification. -/
+def art239n2FimPrazo (C : Cal) (notif : Date) : Date := transfere C (addMonths notif 2)
 
-/-- Source: DL 110/2018 [anexo] art. 239 n.º 3 (vigor 1900-01-01). A national process number is assigned once the
-requirements were fulfilled (in time) after the request was found admissible. -/
-def art239_n3_atribuiNumeroDeProcesso (admissivel requisitosCumpridos : Bool) (notif dataCumprimento : Date) : Bool :=
-  admissivel && requisitosCumpridos && noPrazo dataCumprimento (art239_n2_fimPrazo notif)
+/-- Source: DL 110/2018 [anexo] art. 239 n.ºs 2 and 3 and art. 27 (vigor 1900-01-01). A national
+process number is assigned once the requirements were fulfilled (in time) after the request was
+found admissible. -/
+def art239n3AtribuiNumeroDeProcesso (C : Cal) (admissivel requisitosCumpridos : Bool)
+    (notif dataCumprimento : Date) : Bool :=
+  admissivel && requisitosCumpridos && noPrazo dataCumprimento (art239n2FimPrazo C notif)
 
 /-- Source: DL 110/2018 [anexo] art. 239 n.º 4 (vigor 1900-01-01). Seniority claimed for an EU mark ends when it is later
 found that the national or international registration it was based on was extinguished or renounced, provided the
@@ -565,11 +609,13 @@ an infringement action only with the holder's consent. -/
 def art258_n2_licenciadoPodeAgirComConsentimento (estipulacaoContraria consentimentoDoTitular : Bool) : Bool :=
   estipulacaoContraria || consentimentoDoTitular
 
-/-- Source: DL 110/2018 [anexo] art. 258 n.º 3 (vigor 1900-01-01). The exclusive licensee may sue if, after notifying the holder,
-the holder does not sue within a period that cannot exceed six months. -/
-def art258_n3_licenciadoExclusivoPodeAgir (exclusiva : Bool) (notif hoje : Date) (prazoFixadoMeses : Nat)
-    (titularInstaurou : Bool) : Bool :=
-  exclusiva && !titularInstaurou && addMonths notif (min prazoFixadoMeses 6) < hoje
+/-- Source: DL 110/2018 [anexo] art. 258 n.º 3 and art. 27; DL 47344/1966 [anexo] art. 279 e) (vigor
+1900-01-01). The exclusive licensee may sue if, after notifying the holder, the holder does not sue
+within a period that cannot exceed six months. -/
+def art258n3LicenciadoExclusivoPodeAgir (C : Cal) (exclusiva : Bool) (notif hoje : Date)
+    (prazoFixadoMeses : Nat) (titularInstaurou : Bool) : Bool :=
+  exclusiva && !titularInstaurou &&
+    transfereJuizo C (addMonths notif (min prazoFixadoMeses 6)) < hoje
 
 /-- Source: DL 110/2018 [anexo] art. 258 n.º 4 (vigor 1900-01-01). Any licensee may intervene in the infringement action, within
 the terms and deadlines of civil procedure, to obtain reparation. -/
@@ -577,19 +623,21 @@ def art258_n4_podeIntervir (acaoPendente licenciado nosTermosEPrazosProcessuais 
   acaoPendente && licenciado && nosTermosEPrazosProcessuais
 
 /-- The licensee's overall standing to bring the action: n.º 2 or n.º 3. -/
-def licenciadoPodeInstaurar (estip consent exclusiva : Bool) (notif hoje : Date) (prazo : Nat) (titularInstaurou : Bool) : Bool :=
+def licenciadoPodeInstaurar (C : Cal) (estip consent exclusiva : Bool) (notif hoje : Date)
+    (prazo : Nat) (titularInstaurou : Bool) : Bool :=
   art258_n2_licenciadoPodeAgirComConsentimento estip consent ||
-    art258_n3_licenciadoExclusivoPodeAgir exclusiva notif hoje prazo titularInstaurou
+    art258n3LicenciadoExclusivoPodeAgir C exclusiva notif hoje prazo titularInstaurou
 
-/-- However long the period the notification fixes, an exclusive licensee whose holder did not sue can act after six
-months (exact bound of n.º 3). -/
-theorem art258_n3_limite_seis_meses (notif hoje : Date) (p : Nat) (h : addMonths notif 6 < hoje) :
-    art258_n3_licenciadoExclusivoPodeAgir true notif hoje p false = true ∨ p < 6 := by
+/-- However long the period the notification fixes, an exclusive licensee whose holder did not sue
+can act after six months, once the end is transferred (exact bound of n.º 3). -/
+theorem art258_n3_limite_seis_meses (C : Cal) (notif hoje : Date) (p : Nat)
+    (h : transfereJuizo C (addMonths notif 6) < hoje) :
+    art258n3LicenciadoExclusivoPodeAgir C true notif hoje p false = true ∨ p < 6 := by
   by_cases hp : p < 6
   · exact Or.inr hp
   · left
     have : min p 6 = 6 := by omega
-    simp [art258_n3_licenciadoExclusivoPodeAgir, this, h]
+    simp [art258n3LicenciadoExclusivoPodeAgir, this, h]
 
 /-! ## Art. 263: lack of serious use invoked in annulment proceedings -/
 
@@ -612,16 +660,18 @@ def art263_n2_periodosDeProva (registoAnterior pedidoAnulacao pedidoPosterior : 
 request or in the statements of art. 262 n.º 8-9. -/
 def art263_n3_momentoValido (naResposta nasExposicoes : Bool) : Bool := naResposta || nasExposicoes
 
-/-- Source: DL 110/2018 [anexo] art. 263 n.º 4 (vigor 1900-01-01). The holder of the earlier mark has one month from the
-notification, extendable by one more, to prove use or a justo motivo. -/
-def art263_n4_fimPrazoProva (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  fimComProrrogacao notif 1 1 pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 4 and art. 27 (vigor 1900-01-01). The holder of the
+earlier mark has one month from the notification, extendable by one more, to prove use or a justo
+motivo. -/
+def art263n4FimPrazoProva (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao C notif 1 1 pedidoProrrogacao
 
-/-- Source: DL 110/2018 [anexo] art. 263 n.º 4 (vigor 1900-01-01). If, after notification, the holder does not prove serious
-use (n.os 1-2) or a justo motivo in time, the annulment request is dismissed. -/
-def art263_n4_pedidoImprocedente (notif : Date) (pedidoProrrogacao : Option Date) (provaEm : Option Date)
-    (provaSuficiente : Bool) : Bool :=
-  let fim := art263_n4_fimPrazoProva notif pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 263 n.º 4 and art. 27 (vigor 1900-01-01). If, after
+notification, the holder does not prove serious use (n.os 1-2) or a justo motivo in time, the
+annulment request is dismissed. -/
+def art263n4PedidoImprocedente (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date)
+    (provaEm : Option Date) (provaSuficiente : Bool) : Bool :=
+  let fim := art263n4FimPrazoProva C notif pedidoProrrogacao
   let emTempo := match provaEm with | some d => noPrazo d fim | none => false
   !(emTempo && provaSuficiente)
 
@@ -679,14 +729,15 @@ claimant's request, after hearing the other parties, inviting the defendant to f
 def art266_n5_podeSuspender (reconvencaoDeduzida requerenteRequereu partesOuvidas : Bool) : Bool :=
   reconvencaoDeduzida && requerenteRequereu && partesOuvidas
 
-/-- Source: DL 110/2018 [anexo] art. 266 n.º 5-6 (vigor 1900-01-01). The end of the 10-day period counted from the invitation. -/
-def art266_n5_fimPrazo (convite : Date) : Date := Date.addDays convite 10
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 5-6 and art. 27 (vigor 1900-01-01). The end of the
+10-day period to file at the INPI, counted from the invitation. -/
+def art266n5FimPrazo (C : Cal) (convite : Date) : Date := transfere C (Date.addDays convite 10)
 
-/-- Source: DL 110/2018 [anexo] art. 266 n.º 6 (vigor 1900-01-01). If the defendant does not file at the INPI in time, the
-counterclaim is deemed withdrawn. -/
-def art266_n6_reconvencaoRetirada (convite : Date) (apresentouEm : Option Date) : Bool :=
+/-- Source: DL 110/2018 [anexo] art. 266 n.º 6 and art. 27 (vigor 1900-01-01). If the defendant does
+not file at the INPI in time, the counterclaim is deemed withdrawn. -/
+def art266n6ReconvencaoRetirada (C : Cal) (convite : Date) (apresentouEm : Option Date) : Bool :=
   match apresentouEm with
-  | some d => !noPrazo d (art266_n5_fimPrazo convite)
+  | some d => !noPrazo d (art266n5FimPrazo C convite)
   | none => true
 
 /-- Reading of "pendente no tribunal" in art. 262 n.º 4 / art. 204 n.º 4: whether a counterclaim whose proceedings are
@@ -698,30 +749,34 @@ later than the counterclaim, between the same parties and on the same object. If
 counterclaim is still «pendente» (art. 262 n.º 4), the INPI rejects it at once; if it is not, the
 INPI admits it. Of art. 266 n.os 5 and 6, only n.º 6 says what follows, and only when the request
 is not filed. -/
-theorem art266_n5_pedido_e_art262_n4 (convite apresentouEm : Date) (h : apresentouEm ≤ art266_n5_fimPrazo convite) :
-    art266_n6_reconvencaoRetirada convite (some apresentouEm) = false ∧
+theorem art266_n5_pedido_e_art262_n4 (C : Cal) (convite apresentouEm : Date)
+    (h : apresentouEm ≤ art266n5FimPrazo C convite) :
+    art266n6ReconvencaoRetirada C convite (some apresentouEm) = false ∧
     art266_n5_podeSuspender true true true = true ∧
     art262_n4_indeferidoDeImediato (pendenteNoTribunal true true) true true true = true ∧
     art262_n4_indeferidoDeImediato (pendenteNoTribunal false true) true true true = false := by
   refine ⟨?_, rfl, rfl, rfl⟩
-  simp [art266_n6_reconvencaoRetirada, noPrazo, h]
+  simp [art266n6ReconvencaoRetirada, noPrazo, h]
 
 /-! ## Art. 269: declaration of caducidade -/
 
 /-- Source: DL 110/2018 [anexo] art. 269 n.º 2 (vigor 1900-01-01). Grounds: any of those of art. 268 n.os 1 to 3. -/
 def art269_n2_fundamento (n1 n2 n3 : Bool) : Bool := n1 || n2 || n3
 
-/-- Source: DL 110/2018 [anexo] art. 269 n.º 3-4 (vigor 1900-01-01). The holder is always notified and answers within one month;
-on request in due time the deadline is extended once by one month. -/
-def art269_n3_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  fimComProrrogacao notif 1 1 pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 3-4 and art. 27 (vigor 1900-01-01). The holder is
+always notified and answers within one month; on request in due time the deadline is extended once
+by one month. -/
+def art269n3FimPrazoResposta (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  fimComProrrogacao C notif 1 1 pedidoProrrogacao
 
 /-- Source: DL 110/2018 [anexo] art. 269 n.º 5 (vigor 1900-01-01). The holder or licensee must prove use; without proof the mark is
 presumed not used. -/
 def art269_n5_presumeNaoUsada (usoProvadoPeloTitularOuLicenciado : Bool) : Bool := !usoProvadoPeloTitularOuLicenciado
 
-/-- Source: DL 110/2018 [anexo] art. 269 n.º 6 (vigor 1900-01-01). After the answer period the INPI decides within one month. -/
-def art269_n6_limiteDecisao (fimPrazoResposta : Date) : Date := addMonths fimPrazoResposta 1
+/-- Source: DL 110/2018 [anexo] art. 269 n.º 6 and art. 27 (vigor 1900-01-01). After the answer
+period the INPI decides within one month. -/
+def art269n6LimiteDecisao (C : Cal) (fimPrazoResposta : Date) : Date :=
+  transfere C (addMonths fimPrazoResposta 1)
 
 /-- Source: DL 110/2018 [anexo] art. 269 n.º 7 (vigor 1900-01-01). The procedure ends if the request is withdrawn before the decision. -/
 def art269_n7_extingue (desistenciaEm decisaoEm : Date) : Bool := desistenciaEm < decisaoEm
@@ -857,9 +912,10 @@ def art298_n1_caduca (fundamentoArt36 encerramentoELiquidacao extincaoDaEntidade
     (mesesSemUsoConsecutivos : Nat) (justoMotivo : Bool) : Bool :=
   fundamentoArt36 || (encerramentoELiquidacao || extincaoDaEntidade) || (60 ≤ mesesSemUsoConsecutivos && !justoMotivo)
 
-/-- Source: DL 110/2018 [anexo] art. 298 n.º 2 (vigor 1900-01-01). The caducidade procedure follows arts. 267 to 269 with adaptations:
-the holder's answer period is that of art. 269 n.º 3-4. -/
-def art298_n2_fimPrazoResposta (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
-  art269_n3_fimPrazoResposta notif pedidoProrrogacao
+/-- Source: DL 110/2018 [anexo] art. 298 n.º 2 and art. 27 (vigor 1900-01-01). The caducidade
+procedure follows arts. 267 to 269 with adaptations: the holder's answer period is that of art. 269
+n.º 3-4. -/
+def art298n2FimPrazoResposta (C : Cal) (notif : Date) (pedidoProrrogacao : Option Date) : Date :=
+  art269n3FimPrazoResposta C notif pedidoProrrogacao
 
 end Law.Acts.DL_110_2018.P002

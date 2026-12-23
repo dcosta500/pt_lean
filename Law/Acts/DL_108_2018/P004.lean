@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # Decreto-Lei n.º 108/2018 (proteção contra radiações ionizantes), batch 004
@@ -11,8 +12,21 @@ sectors with radioactive material), art. 199 (existing exposure situations), art
 
 ## Modelling choices and readings
 * The decreto-lei was published on 2018-12-03 (DR n.º 232/2018, Série I). Art. 207 n.º 1: "entra em vigor 120 dias após
-  a sua publicação" is read as the date 120 calendar days after publication (`entryIntoForce`). Every "a contar da data
-  de entrada em vigor" deadline below is counted from that date, in elapsed days, and the last day is inclusive.
+  a sua publicação" is read as the date 120 calendar days after publication (`entryIntoForce`). It
+  fixes the day on which the act starts to bind, before art. 189 itself is in force, so it is not
+  counted by the CPA nor transferred.
+* General rule, art. 189 (vigor 1900-01-01): «Os prazos previstos no presente decreto-lei contam-se
+  nos termos previstos no Código do Procedimento Administrativo.» By DL 4/2015 [anexo] art. 87, the
+  day of the event is not counted (b)), the period is suspended on Saturdays, Sundays and holidays
+  (c)) unless it has more than six months (d)), and an end on a day on which the service is closed
+  moves to the next working day (f)).
+* So the 30 days of arts. 194 n.º 1 and 195 n.º 3 and the 120 days of art. 205 are counted by
+  `cpaEnd C false` from the entry into force, whose day is not counted; the last day is inclusive.
+* The 12 months of arts. 195 n.º 2, 196 n.º 2, 198 and 199 n.º 2 are consecutive (more than six
+  months), and the end is transferred, because the act is done before the authority.
+* The five years of art. 195 n.º 5 (to conform to the new regime) and the 24 months of art. 199
+  n.º 3 (to carry out the plan) are not periods for an act before a service: the end is not
+  transferred and may be a Sunday or a holiday.
 * "12 meses" is the same calendar day twelve months later (`addMonths`; the day is clamped to the end of a shorter month).
 * Art. 186: percentages are `Rate` in milli-percent. The statute does not say how to round cents; shares are exact
   (`share`, in units of 10^-5 cent) and `shareCents` rounds down; the up to two leftover cents are unassigned
@@ -21,7 +35,8 @@ sectors with radioactive material), art. 199 (existing exposure situations), art
   declares caducous every licence issued up to 2012-12-31. Read as: n.º 2 is the specific exception to n.º 1 (it wins);
   the other reading (n.º 1 only, ignoring n.º 2) is `licenceInForceLiteral` and `readings_differ` gives the exact case.
   Art. 196 n.º 2 repeats art. 195 n.º 2 word for word; it is encoded once (`caducous`) and cited from both.
-* Art. 195 n.º 4: after the 30-day deadline of n.º 3 has passed (the day after it), the holder may submit proof himself.
+* Art. 195 n.º 4: after the 30-day deadline of n.º 3 has passed (from the day after it), the holder
+  may submit proof himself.
 * Art. 197 n.º 1 and 2: "antes de 6 de fevereiro de 2018" is strict; n.º 3: "após" is strict. 1 MeV is "superior" in n.º 1.
   Equipment installed exactly on 2018-02-06 is covered by none of the three numbers (`feb6_in_no_clause`): it is not
   dispensed and n.º 3 does not apply to it; the general requirement elsewhere in the decreto-lei applies. Not a defect
@@ -42,6 +57,7 @@ Nothing; all nine articles are formalized.
 namespace Law.Acts.DL_108_2018.P004
 
 open Law
+open Law.Prazos (Cal cpaEnd roll pt)
 
 /-! ## Dates -/
 
@@ -60,11 +76,19 @@ def entryIntoForce : Date := publication.addDays 120
 
 theorem entryIntoForce_date : entryIntoForce = ⟨2019, 4, 2⟩ := by decide +kernel
 
-/-- Deadline "no prazo de 30 dias, a contar da data da entrada em vigor" (last day, inclusive). -/
-def thirtyDayDeadline : Date := entryIntoForce.addDays 30
+/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). Deadline "no prazo de 30 dias, a
+contar da data da entrada em vigor" (last day, inclusive), in days of the CPA. -/
+def thirtyDayDeadline (C : Cal) : Nat := cpaEnd C false entryIntoForce.toDays 30
 
-/-- Deadline "no prazo de 12 meses" after entry into force (last day, inclusive). -/
-def twelveMonthDeadline : Date := addMonths entryIntoForce 12
+/-- Source: DL 108/2018 [decreto] art. 189 (vigor 1900-01-01). Deadline "no prazo de 12 meses" after
+entry into force (last day, inclusive), moved to the next working day if the service is closed. -/
+def twelveMonthDeadline (C : Cal) : Nat := roll C.opn (addMonths entryIntoForce 12).toDays
+
+/-- On the national calendar the 30 days end on 17 May 2019 and the 12 months on 2 April 2020. -/
+theorem deadlines_dates :
+    thirtyDayDeadline pt = Date.toDays ⟨2019, 5, 17⟩ ∧
+      twelveMonthDeadline pt = Date.toDays ⟨2020, 4, 2⟩ := by
+  decide +kernel
 
 /-! ## Art. 186: product of the coimas -/
 
@@ -114,9 +138,13 @@ theorem rounded_shares_bounds (c : Int) :
 
 /-! ## Art. 194: pending processes -/
 
-/-- Source: DL 108/2018 [decreto] art. 194 n.º 1 (vigor 1900-01-01). DGS, IST and COMRSIN must forward every pending licensing, registo, comunicação prévia or recognition process (pending on the entry-into-force date) to the competent authority within 30 days of entry into force, and inform the interested parties. -/
-def pendingProcessesForwardedInTime (forwardedOn : Date) (interestedPartiesInformed : Bool) : Bool :=
-  decide (forwardedOn ≤ thirtyDayDeadline) && interestedPartiesInformed
+/-- Source: DL 108/2018 [decreto] art. 194 n.º 1 and art. 189 (vigor 1900-01-01). DGS, IST and
+COMRSIN must forward every pending licensing, registo, comunicação prévia or recognition process
+(pending on the entry-into-force date) to the competent authority within 30 days of entry into
+force, and inform the interested parties. -/
+def pendingProcessesForwardedInTime (C : Cal) (forwardedOn : Date)
+    (interestedPartiesInformed : Bool) : Bool :=
+  decide (forwardedOn.toDays ≤ thirtyDayDeadline C) && interestedPartiesInformed
 
 /-- A process pending on the entry-into-force date. -/
 def isPending (openedOn : Date) (concludedOn : Option Date) : Bool :=
@@ -137,8 +165,10 @@ def caducous (issuedOn : Date) : Bool := decide (issuedOn ≤ ⟨2012, 12, 31⟩
 /-- Source: DL 108/2018 [decreto] art. 196 n.º 2 (vigor 1900-01-01). Word for word the same rule as art. 195 n.º 2: licences or authorisations issued up to 2012-12-31 are caducous at entry into force. -/
 def caducousArt196 (issuedOn : Date) : Bool := caducous issuedOn
 
-/-- Source: DL 108/2018 [decreto] art. 195 n.º 2 (vigor 1900-01-01). The holder of a caducous licence who wants to go on must regularise within 12 months of entry into force. -/
-def regularisationInTime (regularisedOn : Date) : Bool := decide (regularisedOn ≤ twelveMonthDeadline)
+/-- Source: DL 108/2018 [decreto] art. 195 n.º 2 and art. 189 (vigor 1900-01-01). The holder of a
+caducous licence who wants to go on must regularise within 12 months of entry into force. -/
+def regularisationInTime (C : Cal) (regularisedOn : Date) : Bool :=
+  decide (regularisedOn.toDays ≤ twelveMonthDeadline C)
 
 /-- Source: DL 108/2018 [decreto] art. 195 n.º 1 and 2 (vigor 1900-01-01). A licence issued before entry into force is in force on `on` (not earlier than entry into force) until its original expiry, unless caducous under n.º 2 (specific rule wins). -/
 def licenceInForce (issuedOn originalExpiry on : Date) : Bool :=
@@ -162,18 +192,22 @@ theorem readings_agree_after_2012 (i e o : Date) (h : ¬ i ≤ ⟨2012, 12, 31�
 /-- Art. 196 n.º 2 and art. 195 n.º 2 are the same rule. -/
 theorem art196_n2_eq_art195_n2 (d : Date) : caducousArt196 d = caducous d := rfl
 
-/-- Source: DL 108/2018 [decreto] art. 195 n.º 3 (vigor 1900-01-01). DGS, IST and COMRSIN send, electronically, copies of licences they issued that remain in force, within 30 days of entry into force. -/
-def copiesSentInTime (sentOn : Date) (electronically : Bool) : Bool :=
-  decide (sentOn ≤ thirtyDayDeadline) && electronically
+/-- Source: DL 108/2018 [decreto] art. 195 n.º 3 and art. 189 (vigor 1900-01-01). DGS, IST and
+COMRSIN send, electronically, copies of licences they issued that remain in force, within 30 days of
+entry into force. -/
+def copiesSentInTime (C : Cal) (sentOn : Date) (electronically : Bool) : Bool :=
+  decide (sentOn.toDays ≤ thirtyDayDeadline C) && electronically
 
-/-- Source: DL 108/2018 [decreto] art. 195 n.º 4 (vigor 1900-01-01). Once the 30-day period of n.º 3 has ended without the entities having sent proof, holders may submit proof of issue electronically. -/
-def holderMaySubmitProof (today : Date) (entitySentProof : Bool) : Bool :=
-  decide (thirtyDayDeadline < today) && !entitySentProof
+/-- Source: DL 108/2018 [decreto] art. 195 n.º 4 and art. 189 (vigor 1900-01-01). Once the 30-day
+period of n.º 3 has ended without the entities having sent proof, holders may submit proof of issue
+electronically. -/
+def holderMaySubmitProof (C : Cal) (today : Date) (entitySentProof : Bool) : Bool :=
+  decide (thirtyDayDeadline C < today.toDays) && !entitySentProof
 
 /-- Holders cannot submit their own proof on or before the last day of the entities' period. -/
-theorem holder_proof_not_before_deadline (d : Date) (s : Bool) (h : d ≤ thirtyDayDeadline) :
-    holderMaySubmitProof d s = false := by
-  have : ¬ thirtyDayDeadline < d := Nat.not_lt.mpr h
+theorem holder_proof_not_before_deadline (C : Cal) (d : Date) (s : Bool)
+    (h : d.toDays ≤ thirtyDayDeadline C) : holderMaySubmitProof C d s = false := by
+  have : ¬ thirtyDayDeadline C < d.toDays := Nat.not_lt.mpr h
   simp [holderMaySubmitProof, this]
 
 /-- Source: DL 108/2018 [decreto] art. 195 n.º 5 (vigor 1900-01-01). Every holder of a pre-existing licence must comply with the new regime within 5 years of entry into force, and whenever renewal is requested. -/
@@ -233,16 +267,20 @@ theorem ir_dispensed_xor_obliged (d : Date) :
 
 /-! ## Art. 198 and 199 -/
 
-/-- Source: DL 108/2018 [decreto] art. 198 (vigor 1900-01-01). Entities covered by art. 60 must present the radiological safety assessment of art. 61 to the competent authority within 12 months of entry into force. -/
-def safetyAssessmentInTime (coveredByArt60 : Bool) (presentedOn : Date) : Bool :=
-  !coveredByArt60 || decide (presentedOn ≤ twelveMonthDeadline)
+/-- Source: DL 108/2018 [decreto] art. 198 and art. 189 (vigor 1900-01-01). Entities covered by art.
+60 must present the radiological safety assessment of art. 61 to the competent authority within 12
+months of entry into force. -/
+def safetyAssessmentInTime (C : Cal) (coveredByArt60 : Bool) (presentedOn : Date) : Bool :=
+  !coveredByArt60 || decide (presentedOn.toDays ≤ twelveMonthDeadline C)
 
 /-- Source: DL 108/2018 [decreto] art. 199 n.º 1 (vigor 1900-01-01). An operator already carrying out, at entry into force, an art. 60 activity (or another whose impact cannot be ignored) must carry out the radiological characterisation of the area. -/
 def mustCharacterise (activeAtEntry : Bool) (art60Activity impactNotIgnorable : Bool) : Bool :=
   activeAtEntry && (art60Activity || impactNotIgnorable)
 
-/-- Source: DL 108/2018 [decreto] art. 199 n.º 2 (vigor 1900-01-01). Characterisation plans must be submitted within 12 months of entry into force. -/
-def planSubmittedInTime (submittedOn : Date) : Bool := decide (submittedOn ≤ twelveMonthDeadline)
+/-- Source: DL 108/2018 [decreto] art. 199 n.º 2 and art. 189 (vigor 1900-01-01). Characterisation
+plans must be submitted within 12 months of entry into force. -/
+def planSubmittedInTime (C : Cal) (submittedOn : Date) : Bool :=
+  decide (submittedOn.toDays ≤ twelveMonthDeadline C)
 
 /-- Source: DL 108/2018 [decreto] art. 199 n.º 3 (vigor 1900-01-01). The authority approves the plans and fixes the execution period, which should not exceed 24 months (months counted from approval). -/
 def executionPeriodAcceptable (approvedOn executionEnd : Date) : Bool :=
@@ -253,13 +291,18 @@ def isExistingExposureSituation (authorityDecides : Bool) : Bool := authorityDec
 
 /-! ## Art. 205 and 207 -/
 
-/-- Source: DL 108/2018 [decreto] art. 205 (vigor 1900-01-01). The regulations foreseen are to be approved within 120 days of entry into force. -/
-def regulationDeadline : Date := entryIntoForce.addDays 120
+/-- Source: DL 108/2018 [decreto] art. 205 and art. 189 (vigor 1900-01-01). The regulations foreseen
+are to be approved within 120 days of entry into force: last day. -/
+def regulationDeadline (C : Cal) : Nat := cpaEnd C false entryIntoForce.toDays 120
 
-theorem regulationDeadline_date : regulationDeadline = ⟨2019, 7, 31⟩ := by decide +kernel
+/-- On the national calendar the 120 days end on 25 September 2019. -/
+theorem regulationDeadline_date : regulationDeadline pt = Date.toDays ⟨2019, 9, 25⟩ := by
+  decide +kernel
 
-/-- Source: DL 108/2018 [decreto] art. 205 (vigor 1900-01-01). Regulation approved in time. -/
-def regulationInTime (approvedOn : Date) : Bool := decide (approvedOn ≤ regulationDeadline)
+/-- Source: DL 108/2018 [decreto] art. 205 and art. 189 (vigor 1900-01-01). Regulation approved in
+time. -/
+def regulationInTime (C : Cal) (approvedOn : Date) : Bool :=
+  decide (approvedOn.toDays ≤ regulationDeadline C)
 
 /-- Source: DL 108/2018 [decreto] art. 207 n.º 1 (vigor 2023-01-01). The decreto-lei is in force on `d` iff `d` is not before the entry-into-force date. -/
 def inForce (d : Date) : Bool := decide (entryIntoForce ≤ d)

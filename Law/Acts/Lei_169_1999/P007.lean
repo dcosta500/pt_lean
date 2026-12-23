@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 import Law.Eleicoes.Hondt
 
 /-!
@@ -8,6 +9,21 @@ import Law.Eleicoes.Hondt
 arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77, 78, 102.
 
 ## Modelling choices and readings
+* General rule, art. 99-A (vigor 2002-01-16): «Salvo disposição em contrário, os prazos previstos na
+  presente lei são contínuos.» So no day suspends a period. The article does not say whether the day
+  of the event counts, nor what happens when the end falls on a closed day. The CPA fills both,
+  since it applies to the organs of the autarquias (DL 4/2015 [anexo] art. 2 n.ºs 1 and 4 b)): the
+  day of the event is not counted (art. 87 b)) and an end on a day on which the service is closed
+  moves to the next working day (87 f)).
+* The transfer (`fimPrazo`) applies to the acts done before an organ or service, and to the act by
+  which the Government or the câmara marks the elections: the 30 days of arts. 11 n.º 2, 29 n.º 2
+  and 47 n.º 2, the 8 days of art. 29 n.º 3 and the 30 days to justify an absence (art. 76 n.º 5).
+* No transfer for the rest, so the end may be a Sunday or a holiday: the convocations and first
+  meetings (7, 25, 43, 61) and the installations (8, 44, 60), which are days for a meeting or for
+  calling the people elected, not for an act before a service; the days on which the elections are
+  held (6, 11, 29, 47, 59), usually a Sunday; the six months of the commission (6 n.º 4) and the
+  days of suspension or absence (77, 78), which are durations. Art. 77 n.º 4 has its own rule for
+  the day after the 365 days: «no primeiro dia útil seguinte».
 * Electors are `Nat`. Days are `Nat` day numbers; "nos cinco dias subsequentes ao do apuramento" (art. 7 n.º 2,
   art. 43 n.º 2) is days `a+1 … a+5`; the fallback "nos cinco dias imediatamente seguintes ao esgotamento do prazo"
   (n.º 3) is `a+6 … a+10`; "até ao 20.º dia posterior" (arts. 8, 44) and "no prazo de 20 dias a contar" (art. 60) are
@@ -29,7 +45,7 @@ arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77
   LO 1/2001 art. 15 n.º 1 (read this session; that article speaks of *general* elections, so its use for the new
   elections of art. 6 n.º 5 is an assumption).
 * Art. 102: "entra em vigor 30 dias após a sua publicação" read as publication date + 30 days; publication date
-  1999-09-18 from the DB header.
+  1999-09-18 from the DB header. It fixes the day on which the act starts to bind: no transfer.
 * Art. 59 n.º 7: the 5-member commission of n.º 6 b) is allocated by `Law.Eleicoes.Hondt.hondt` (seat-by-seat
   D'Hondt, with that module's non-statutory lowest-index fallback for equal-vote ties).
 
@@ -44,7 +60,7 @@ arts. 5, 6, 7, 8, 10, 11, 25, 27, 29, 43, 44, 46, 47, 57, 59, 60, 61, 75, 76, 77
   practice, but n.º 6 b) does cover the case, so it is recorded only as a note.
 * Arts. 11, 47 and 59 set no deadline for the president's communication (art. 29 n.º 3 sets 8 days for the
   freguesia executive), and art. 59 n.º 2 sets no deadline for the Government's marking (arts. 11/47: 30 days).
-  `parish_executive_chain_le_98` bounds the art. 29 chain; arts. 11/47/59 have no such bound.
+  `parish_executive_chain_bounds` bounds the art. 29 chain; arts. 11/47/59 have no such bound.
 * Art. 10 n.º 1 does not say the mesa election is secret (art. 46 n.º 1 does); art. 9 n.º 1 (read this session)
   provides "escrutínio secreto" for the first election of the freguesia mesa.
 * `most_voted_gets_commission_seat`: with a strict plurality, the party that indicates the commission president
@@ -64,6 +80,12 @@ art. 76 n.ºs 1–3, 7, art. 77 n.ºs 1–2, 6–7 (procedure), art. 79 substitu
 namespace Law.Acts.Lei_169_1999.P007
 
 open Law
+open Law.Prazos (Cal roll roll_mono roll_self)
+
+/-- Source: Lei 169/1999 [corpo] art. 99-A (vigor 2002-01-16); DL 4/2015 [anexo] art. 87 b) and f).
+Last day of a period of `dias` consecutive days after `inicio`, moved to the next working day if the
+service is closed. -/
+def fimPrazo (C : Cal) (inicio dias : Nat) : Nat := roll C.opn (inicio + dias)
 
 /-! ## Art. 5.º — Composição da assembleia de freguesia -/
 
@@ -253,24 +275,30 @@ theorem one_absence_no_election (p f s r : Bool) (h : (if p then 0 else 1) + (if
 /-- Generic trigger: substitution exhausted and the members in office are not a majority of the legal number. -/
 def noMajorityInOffice (exhausted : Bool) (inOffice legal : Nat) : Bool := exhausted && 2 * inOffice ≤ legal
 
-/-- Source: Lei 169/1999 [corpo] art. 11 n.º 2 (vigor 2011-12-01). Parish assembly: intercalary elections when
-substitution (art. 79) is exhausted and a majority of the legal number is not in office; Government marks within 30
-days of the communication `comm`, and (n.º 3) elections fall 40–60 days after marking. -/
-def parishAssemblyIntercalaryOk (exhausted : Bool) (inOffice legal comm marking election : Nat) : Bool :=
+/-- Source: Lei 169/1999 [corpo] art. 11 n.º 2 (vigor 2011-12-01) and art. 99-A (vigor 2002-01-16).
+Parish assembly: intercalary elections when substitution (art. 79) is exhausted and a majority of
+the legal number is not in office; Government marks within 30 days of the communication `comm`, and
+(n.º 3) elections fall 40–60 days after marking. -/
+def parishAssemblyIntercalaryOk (C : Cal) (exhausted : Bool)
+    (inOffice legal comm marking election : Nat) : Bool :=
   noMajorityInOffice exhausted inOffice legal &&
-    comm ≤ marking && marking ≤ comm + 30 && marking + 40 ≤ election && election ≤ marking + 60
+    comm ≤ marking && marking ≤ fimPrazo C comm 30 &&
+    marking + 40 ≤ election && election ≤ marking + 60
 
-/-- Source: Lei 169/1999 [corpo] art. 47 n.º 2 (vigor 2011-12-01). Same rule for the assembleia municipal (n.º 3:
-40–60 days after marking). -/
-def municipalAssemblyIntercalaryOk (exhausted : Bool) (inOffice legal comm marking election : Nat) : Bool :=
+/-- Source: Lei 169/1999 [corpo] art. 47 n.º 2 (vigor 2011-12-01) and art. 99-A (vigor 2002-01-16).
+Same rule for the assembleia municipal (n.º 3: 40–60 days after marking). -/
+def municipalAssemblyIntercalaryOk (C : Cal) (exhausted : Bool)
+    (inOffice legal comm marking election : Nat) : Bool :=
   noMajorityInOffice exhausted inOffice legal &&
-    comm ≤ marking && marking ≤ comm + 30 && marking + 40 ≤ election && election ≤ marking + 60
+    comm ≤ marking && marking ≤ fimPrazo C comm 30 &&
+    marking + 40 ≤ election && election ≤ marking + 60
 
-/-- Source: Lei 169/1999 [corpo] art. 29 n.º 2 (vigor 1900-01-01). Vacancy of the junta presidency definitively
-impossible to fill: the assembly president communicates within 8 days (n.º 3), the câmara marks new assembly
-elections within 30 days, held 40–60 days after marking (art. 11 n.º 3). Days from the impossibility `i`. -/
-def parishExecutiveElectionOk (i comm marking election : Nat) : Bool :=
-  i ≤ comm && comm ≤ i + 8 && comm ≤ marking && marking ≤ comm + 30 &&
+/-- Source: Lei 169/1999 [corpo] art. 29 n.º 2 (vigor 1900-01-01) and art. 99-A (vigor 2002-01-16).
+Vacancy of the junta presidency definitively impossible to fill: the assembly president communicates
+within 8 days (n.º 3), the câmara marks new assembly elections within 30 days, held 40–60 days after
+marking (art. 11 n.º 3). Days from the impossibility `i`. -/
+def parishExecutiveElectionOk (C : Cal) (i comm marking election : Nat) : Bool :=
+  i ≤ comm && comm ≤ fimPrazo C i 8 && comm ≤ marking && marking ≤ fimPrazo C comm 30 &&
     marking + 40 ≤ election && election ≤ marking + 60
 
 /-- Source: Lei 169/1999 [corpo] art. 29 n.º 1 (vigor 1900-01-01). Vacancies in the junta: the presidency is filled
@@ -284,10 +312,22 @@ inductive JuntaVacancyRoute
 def juntaVacancyRoute (isPresident : Bool) : JuntaVacancyRoute :=
   if isPresident then .art79Succession else .assemblyElection
 
-/-- The art. 29 chain ends at most 98 days after the impossibility is verified, and never before 40 days. -/
-theorem parish_executive_chain_le_98 (i c m e : Nat) (h : parishExecutiveElectionOk i c m e = true) :
-    i + 40 ≤ e ∧ e ≤ i + 98 := by
-  unfold parishExecutiveElectionOk at h; simp at h; omega
+/-- The art. 29 chain never ends before 40 days after the impossibility is verified, and ends at
+most 60 days after the last day to mark the elections. -/
+theorem parish_executive_chain_bounds (C : Cal) (i c m e : Nat)
+    (h : parishExecutiveElectionOk C i c m e = true) :
+    i + 40 ≤ e ∧ e ≤ fimPrazo C (fimPrazo C i 8) 30 + 60 := by
+  simp only [parishExecutiveElectionOk, Bool.and_eq_true, decide_eq_true_eq] at h
+  have hr : fimPrazo C c 30 ≤ fimPrazo C (fimPrazo C i 8) 30 := roll_mono C.opn (by omega)
+  omega
+
+/-- If the services are open on the last day of both periods, the chain takes at most 98 days. -/
+theorem parish_executive_chain_le_98 (C : Cal) (i c m e : Nat)
+    (h : parishExecutiveElectionOk C i c m e = true) (h8 : C.opn (i + 8) = true)
+    (h38 : C.opn (i + 8 + 30) = true) : e ≤ i + 98 := by
+  have hb := (parish_executive_chain_bounds C i c m e h).2
+  simp only [fimPrazo, roll_self _ _ h8, roll_self _ _ h38] at hb
+  omega
 
 /-- Art. 59 n.º 6: interim management of the câmara during the transition. -/
 inductive Interim
@@ -337,7 +377,8 @@ theorem most_voted_gets_commission_seat (v : Nat → Nat) {n i : Nat} (hi : i < 
   have hsum := commissionSeats_total v hn
   apply Nat.pos_of_ne_zero
   intro h0
-  obtain ⟨j, hj, hpos⟩ := sumTo_pos_exists (s := commissionSeats v n) n (by omega)
+  have hpositiva : 0 < Law.Eleicoes.Hondt.sumTo (commissionSeats v n) n := by omega
+  obtain ⟨j, hj, hpos⟩ := sumTo_pos_exists n hpositiva
   have hji : j ≠ i := by intro e; subst e; omega
   have key := hs j hj i hi
   unfold commissionSeats at h0 hpos
@@ -472,13 +513,15 @@ theorem intercalary_shorter (s y : Nat) (h : s < y) : intercalaryMandateEnd s y 
 
 /-! ## Arts. 76.º–78.º — Renúncia, suspensão, ausência -/
 
-/-- Source: Lei 169/1999 [corpo] art. 76 n.º 5 (vigor 1900-01-01). Absence from the installation act equals
-renúncia unless justified in writing within 30 days and accepted (n.º 7: by the organ); `justifiedOnDay` counted from
-the act. n.º 6: same for a convened substitute absent from the act of taking office. -/
-def absenceIsRenuncia (absent : Bool) (justifiedOnDay : Option Nat) (accepted : Bool) : Bool :=
+/-- Source: Lei 169/1999 [corpo] art. 76 n.º 5 (vigor 1900-01-01) and art. 99-A (vigor 2002-01-16).
+Absence from the installation act (day `act`) equals renúncia unless justified in writing within 30
+days and accepted (n.º 7: by the organ). n.º 6: same for a convened substitute absent from the act
+of taking office. -/
+def absenceIsRenuncia (C : Cal) (act : Nat) (absent : Bool) (justifiedOnDay : Option Nat)
+    (accepted : Bool) : Bool :=
   absent && match justifiedOnDay with
     | none => true
-    | some d => 30 < d || !accepted
+    | some d => fimPrazo C act 30 < d || !accepted
 
 /-- Source: Lei 169/1999 [corpo] art. 76 n.º 4 (vigor 1900-01-01). The substitute is convened between the
 communication of the renúncia and the next meeting; immediate substitution when the renúncia is handed in at the

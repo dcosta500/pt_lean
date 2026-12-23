@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Counting
 
 /-!
 # DL 84-C/2022 (serviço eletrónico europeu e nacional de portagem, SEEP / SENP), batch 007
@@ -39,10 +40,25 @@ import Law.Common
   publication 2022-12-09 per the DB header), the two-year transitional periods of n.º 6-7, automatic
   authorization of pre-existing entities (n.º 4-5).
 
-## Triaged
-* 48 (reference-only: sends accessory sanctions to the RGCO).
-
 ## Modelling choices and readings
+* General rule, art. 50 (vigor 1900-01-01), n.º 2: «Os prazos referidos no presente decreto-lei são
+  contínuos, com exceção dos que são estabelecidos expressamente em dias úteis.» N.º 1: «Aos casos
+  omissos, aplicam-se as normas do Código do Procedimento Administrativo». N.º 2 leaves open the day
+  of the event, which is not counted, and an end on a day on which the service is closed, which
+  moves to the next working day (DL 4/2015 [anexo] art. 87 b) and f)).
+* So the periods of the AMT (19 n.ºs 4 and 6, 23 n.º 4) are consecutive, and their end is
+  transferred.
+* No transfer where nothing is done before a service, so the end may be a Sunday or a holiday: the
+  60 days for the toll charger to contract (10 n.º 6), the publication on the provider's own
+  platform (12 n.º 3), the opinion of the Electronic Toll Committee, a body of the Union (33 n.º 4),
+  the report to the Commission, with a fixed date (51), the adaptation periods (54 n.ºs 6-7), the
+  validity of the authorization (4 n.º 4) and the keeping of data (40, 41). The notices of 4 n.º 6
+  (120 days), 15 and 30 (one month) are counted backwards, in consecutive days or months, and only
+  have to have run.
+* The 36, 24 and 12 months of 10 and 11 come as a number of months elapsed since the registration or
+  the first contract. They are consecutive; whether the last day was moved because the IMT was
+  closed is left to the caller, and so is it with the 60 days of 10 n.º 6, given as a number.
+* Art. 56 (entry into force) fixes the day on which the act starts to bind: calendar days.
 * Periods in working days are modelled by the index of the working day on which the act happens (1 = first working
   day after the trigger); the holiday calendar is outside the text.
 * Month and year arithmetic: `addMonths` clamps the day to the month length; `addYears` keeps month and day (a
@@ -67,11 +83,15 @@ import Law.Common
 
 ## Findings
 None.
+
+## Left out
+Art. 48 (reference-only: sends accessory sanctions to the RGCO).
 -/
 
 namespace Law.Acts.DL_84_C_2022.P007
 
 open Law
+open Law.Prazos (Cal roll roll_ge)
 
 /-! ## Date helpers -/
 
@@ -307,22 +327,35 @@ theorem plan_minimum_insufficient_for_accreditation :
 of receiving the communication (working-day index). -/
 def counterpartTimely (workingDayIndex : Nat) : Bool := workingDayIndex ≤ 10
 
-/-- Source: DL 84-C/2022 [decreto] art. 19 n.º 4 (vigor 1900-01-01). AMT pronounces on the file within 30 days of
-receipt of the request. -/
-def instructionDeadline (receipt : Date) : Date := receipt.addDays 30
+/-- Source: DL 84-C/2022 [decreto] art. 50 n.ºs 1 and 2 (vigor 1900-01-01); DL 4/2015 [anexo] art.
+87 b) and f). Last day of a period of `dias` consecutive days after `inicio`, moved to the next
+working day if the service is closed. -/
+def fimPrazo (C : Cal) (inicio dias : Nat) : Nat := roll C.opn (inicio + dias)
 
-/-- Source: DL 84-C/2022 [decreto] art. 19 n.º 6 (vigor 1900-01-01). Opinion within six months of receipt. -/
-def opinionDeadline (receipt : Date) : Date := addMonths receipt 6
+/-- Source: DL 84-C/2022 [decreto] art. 19 n.º 4 and art. 50 (vigor 1900-01-01). AMT pronounces on
+the file within 30 days of receipt of the request: last day. -/
+def instructionDeadline (C : Cal) (receipt : Date) : Nat := fimPrazo C receipt.toDays 30
+
+/-- Source: DL 84-C/2022 [decreto] art. 19 n.º 6 and art. 50 (vigor 1900-01-01). Opinion within six
+months of receipt: last day. -/
+def opinionDeadline (C : Cal) (receipt : Date) : Nat := roll C.opn (addMonths receipt 6).toDays
 
 /-! ## Art. 23 — adhesion contracts -/
 
-/-- Source: DL 84-C/2022 [decreto] art. 23 n.º 3-4 (vigor 1900-01-01). Drafts sent before start of activity; the
-AMT may order corrections within 30 days; no notification in time = favourable opinion. `notice` = day (counted
-from sending) of an AMT correction notice, if any. -/
-def tacitFavourable (notice : Option Nat) : Bool :=
+/-- Source: DL 84-C/2022 [decreto] art. 23 n.º 3-4 and art. 50 (vigor 1900-01-01). Drafts sent
+before start of activity; the AMT may order corrections within 30 days; no notification in time =
+favourable opinion. `sent` = day of sending, `notice` = day of an AMT correction notice, if any. -/
+def tacitFavourable (C : Cal) (sent : Nat) (notice : Option Nat) : Bool :=
   match notice with
   | none => true
-  | some k => decide (30 < k)
+  | some k => decide (fimPrazo C sent 30 < k)
+
+/-- A correction notice up to the 30th consecutive day always prevents the tacit opinion. -/
+theorem notice_within_thirty_days_prevents_tacit (C : Cal) (sent k : Nat) (h : k ≤ sent + 30) :
+    tacitFavourable C sent (some k) = false := by
+  have := roll_ge C.opn (sent + 30)
+  simp only [tacitFavourable, fimPrazo, decide_eq_false_iff_not]
+  omega
 
 /-! ## Art. 25 — payment without on-board equipment -/
 
