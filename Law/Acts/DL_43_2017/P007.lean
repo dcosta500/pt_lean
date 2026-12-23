@@ -51,7 +51,8 @@ import Law.Civil.GeralObrigacoes
   inscriptions of anexo III n.º 2. Only this is claimed: the reference to n.º 1 f) to h) and to
   n.º 3 cites requirements that do not bind that manufacturer. That such an instrument cannot be
   imported is not: it holds only if the importer has to ensure requirements that do not bind the
-  manufacturer (reading B). In reading A that part of the reference has no application
+  manufacturer (reading B). In reading A the importer ensures, of the requirements cited, only those
+  that bind the manufacturer of that instrument, and the rest of the reference has no application
   (`art9n3_readings_differ`, `art9n3_readingB_exceeds_manufacturer`).
 
 ## Left out

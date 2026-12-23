@@ -15,8 +15,10 @@ professional organisations).
 Triaged: none.
 
 ## Modelling choices and readings
-* Calendar-day periods: an act is on time when it is not before the trigger and
-  `act.toDays ≤ trigger.toDays + k` (trigger day not counted).
+* Calendar-day periods: an act is on time when `act.toDays ≤ trigger.toDays + k` (trigger day not
+  counted). `pactDeliveredOnTime` and `defenceOnTime` also refuse an act dated before the trigger,
+  because their articles count «a contar da data» of it. Arts. 64 n.ºs 1 g) and 2 and 101 n.º 3 only
+  say «no prazo de», so an earlier act is on time there.
   Year periods use `addYears` (same day `n` years later, 29 February clamped to 28).
 * Art. 62 n.º 2: grades on the 0–20 scale, here in tenths of a valor. "Superior a 8 valores" in the written
   test (strict), oral ≥ 10 and "no conjunto das duas provas perfaçam no mínimo igual média" read as
@@ -83,13 +85,11 @@ open Law
 
 /-! ## Calendar helpers -/
 
-/-- `act` is not before `trigger` and is within `k` calendar days after it (trigger day not counted,
-last day counted). -/
-def withinDays (trigger act : Date) (k : Nat) : Prop :=
-  trigger.toDays ≤ act.toDays ∧ act.toDays ≤ trigger.toDays + k
+/-- `act` is within `k` calendar days after `trigger` (trigger day not counted, last day counted). -/
+def withinDays (trigger act : Date) (k : Nat) : Prop := act.toDays ≤ trigger.toDays + k
 
 instance (t a : Date) (k : Nat) : Decidable (withinDays t a k) :=
-  inferInstanceAs (Decidable (_ ∧ _))
+  inferInstanceAs (Decidable (_ ≤ _))
 
 /-- Same day `n` years later (29 February → 28 February in a common year). -/
 def addYears (t : Date) (n : Nat) : Date :=
@@ -123,7 +123,7 @@ def companyActLawful (authorisedByConselhoDiretivo : Bool) : Bool := authorisedB
 /-- Source: Lei 112/2015 [anexo2] art. 64 n.º 1 i) (vigor 2024-03-01). The updated articles of association
 are delivered to the conselho diretivo within 30 days of the constitution or amendment. -/
 def pactDeliveredOnTime (constitutionOrAmendment delivery : Date) : Prop :=
-  withinDays constitutionOrAmendment delivery 30
+  constitutionOrAmendment.toDays ≤ delivery.toDays ∧ withinDays constitutionOrAmendment delivery 30
 
 /-- Source: Lei 112/2015 [anexo2] art. 64 n.º 2 (vigor 2024-03-01). After the treasurer's registered-letter
 notice, the contribution is paid within 15 days. -/
@@ -352,7 +352,8 @@ theorem sanction_prescription_monotone :
 
 /-- Source: Lei 112/2015 [anexo2] art. 85 n.º 2 (vigor 1900-01-01). The defence is filed within 20 days of
 notification of the accusation. -/
-def defenceOnTime (notification filing : Date) : Prop := withinDays notification filing 20
+def defenceOnTime (notification filing : Date) : Prop :=
+  notification.toDays ≤ filing.toDays ∧ withinDays notification filing 20
 
 /-- Source: Lei 112/2015 [anexo2] art. 85 n.º 5 (vigor 1900-01-01). At most 3 witnesses per fact and 10 in total. -/
 def witnessesAdmissible (perFact : List Nat) : Prop :=

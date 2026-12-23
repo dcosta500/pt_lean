@@ -55,7 +55,8 @@ import Law.Common
   well as those of n.º 3 (`art17_n3_and_n5_words_both_met`), and the two methods give different
   amounts (`art17_methods_differ`). N.º 3 is itself the rule for that case: n.ºs 1 and 2 «continuam
   a aplicar-se durante um período de 26 semanas». N.º 7 is its mirror for a temporary absence. If
-  n.º 5 also applied, n.º 3 would have no object. No definition encodes that precedence.
+  n.º 5 also applied to that person, n.º 3 would have no effect for them. No definition encodes that
+  precedence.
 * Art. 16 n.º 1 deems Portuguese periods only "para completar o período mínimo": the total never exceeds the
   minimum (`art16_total_le_required`).
 * Art. 16 n.º 4: an Australian resident needs no working-life residence; a non-resident needs 12 months with 6
