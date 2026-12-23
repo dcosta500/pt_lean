@@ -227,14 +227,14 @@ def answerDeadline (C : Cal) (r : InfoRequest) (requested : Nat) : Nat :=
   if r.emergency then requested else cpaEnd C false requested (allowedDays r)
 
 /-- Source: DL 108/2018 [decreto] art. 11 n.º 1 and art. 189 (vigor 1900-01-01). The titular
-complies if it answers by the last day. -/
+complies if it answers by the last day, and not before the request. -/
 def respondsInTime (C : Cal) (r : InfoRequest) (requested answered : Nat) : Bool :=
-  decide (answered ≤ answerDeadline C r requested)
+  decide (requested ≤ answered) && decide (answered ≤ answerDeadline C r requested)
 
 /-- Source: DL 108/2018 [decreto] art. 10 n.º 1 and art. 189 (vigor 1900-01-01). Stated rule: the
 titular provides all relevant information within 10 days of the request. -/
 def art10Compliant (C : Cal) (requested answered : Nat) : Bool :=
-  decide (answered ≤ cpaEnd C false requested 10)
+  decide (requested ≤ answered) && decide (answered ≤ cpaEnd C false requested 10)
 
 /-- Source: DL 108/2018 [decreto] art. 10 n.º 2 (vigor 1900-01-01). The titular must give the authority access at any time, announced or not. -/
 def accessDutyMet (granted : Bool → Nat → Bool) : Prop := ∀ announced time, granted announced time = true
@@ -261,7 +261,7 @@ theorem art10_art11_differ (C : Cal) (r : InfoRequest) (s : Nat) (h : r.emergenc
   have := cpa_ge_cont C s 10
   constructor
   · simp [respondsInTime, answerDeadline, h]
-  · simp only [art10Compliant, decide_eq_true_eq]
+  · simp only [art10Compliant, Bool.and_eq_true, decide_eq_true_eq]
     omega
 
 /-- They also differ with a valid extension that ends after the 10 days: the last day of the
@@ -271,9 +271,11 @@ theorem art10_art11_differ_extension (C : Cal) (r : InfoRequest) (s : Nat)
     (hd : cpaEnd C false s 10 < cpaEnd C false s r.extensionDays) :
     respondsInTime C r s (cpaEnd C false s r.extensionDays) = true ∧
       art10Compliant C s (cpaEnd C false s r.extensionDays) = false := by
+  have := cpa_ge_cont C s r.extensionDays
   constructor
   · simp [respondsInTime, answerDeadline, allowedDays, h, hv]
-  · simp only [art10Compliant, decide_eq_false_iff_not]
+    omega
+  · simp only [art10Compliant, Bool.and_eq_false_iff, decide_eq_false_iff_not]
     omega
 
 /-- Without emergency or valid extension art. 11 gives the same last day as art. 10 n.º 1. -/

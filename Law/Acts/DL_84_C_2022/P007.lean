@@ -344,17 +344,20 @@ def opinionDeadline (C : Cal) (receipt : Date) : Nat := roll C.opn (addMonths re
 
 /-- Source: DL 84-C/2022 [decreto] art. 23 n.º 3-4 and art. 50 (vigor 1900-01-01). Drafts sent
 before start of activity; the AMT may order corrections within 30 days; no notification in time =
-favourable opinion. `sent` = day of sending, `notice` = day of an AMT correction notice, if any. -/
+favourable opinion. `sent` = day of sending, `notice` = day of an AMT correction notice, if any: a
+notice before the sending is not one on these drafts. -/
 def tacitFavourable (C : Cal) (sent : Nat) (notice : Option Nat) : Bool :=
   match notice with
   | none => true
-  | some k => decide (fimPrazo C sent 30 < k)
+  | some k => decide (k < sent) || decide (fimPrazo C sent 30 < k)
 
-/-- A correction notice up to the 30th consecutive day always prevents the tacit opinion. -/
-theorem notice_within_thirty_days_prevents_tacit (C : Cal) (sent k : Nat) (h : k ≤ sent + 30) :
+/-- A correction notice from the sending up to the 30th consecutive day always prevents the tacit
+opinion. -/
+theorem notice_within_thirty_days_prevents_tacit (C : Cal) (sent k : Nat) (h0 : sent ≤ k)
+    (h : k ≤ sent + 30) :
     tacitFavourable C sent (some k) = false := by
   have := roll_ge C.opn (sent + 30)
-  simp only [tacitFavourable, fimPrazo, decide_eq_false_iff_not]
+  simp only [tacitFavourable, fimPrazo, Bool.or_eq_false_iff, decide_eq_false_iff_not]
   omega
 
 /-! ## Art. 25 — payment without on-board equipment -/

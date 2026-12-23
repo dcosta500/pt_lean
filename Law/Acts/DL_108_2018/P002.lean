@@ -144,15 +144,17 @@ def art34n1Complied (C : Cal) (conforms correctable : Bool) (submitted : Nat)
     match issued with
     | none => false
     | some (k, day) =>
-      decide (day ≤ art34n1Deadline C submitted) && decide (k = art34n1Kind correctable)
+      decide (submitted ≤ day) && decide (day ≤ art34n1Deadline C submitted) &&
+        decide (k = art34n1Kind correctable)
 
 /-- Source: DL 108/2018 [decreto] art. 34 n.º 2 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
 After a convite the application is rejected if the elements are not delivered within 60 days of the
-notification (`notified`), or are delivered deficiently. -/
+notification (`notified`), or are delivered deficiently. What was delivered before the notification
+does not answer it. -/
 def art34n2Rejected (C : Cal) (invited : Bool) (notified : Nat) (deliveredDay : Option Nat)
     (deficient : Bool) (today : Nat) : Bool :=
   invited &&
-    match deliveredDay with
+    match deliveredDay.filter (notified ≤ ·) with
     | none => decide (cpaEnd C false notified 60 < today)
     | some d => decide (cpaEnd C false notified 60 < d) || deficient
 
@@ -183,13 +185,14 @@ def art35n3Complete (c : InscriptionContent) : Bool :=
 
 /-- Source: DL 108/2018 [decreto] art. 35 n.º 4 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
 The practice may start (a) once the 20 days after submission have run if no convite or indeferimento
-liminar was issued in time, (b) otherwise after the inscription date notified by the authority. -/
+liminar was issued in time, (b) otherwise after the inscription date notified by the authority, for
+an inscription not earlier than the submission. -/
 def art35n4MayStart (C : Cal) (submitted : Nat) (despachoIssuedInTime : Bool)
     (inscriptionDay : Option Nat) (today : Nat) : Bool :=
   if despachoIssuedInTime then
     match inscriptionDay with
     | none => false
-    | some d => decide (d < today)
+    | some d => decide (submitted ≤ d) && decide (d < today)
   else decide (art34n1Deadline C submitted < today)
 
 /-- Source: DL 108/2018 [decreto] art. 35 n.º 5 (vigor 2024-01-01). The registo is valid for five years: last day of validity counted from the inscription date. -/
@@ -210,7 +213,7 @@ def art35n7AutoRenewed (C : Cal) (submitted : Nat) (decisionDay : Option Nat) (t
   let decidedInTime :=
     match decisionDay with
     | none => false
-    | some d => decide (d ≤ deadline)
+    | some d => decide (submitted ≤ d) && decide (d ≤ deadline)
   decide (deadline < today) && !decidedInTime && filedInTime && !changed
 
 /-- Source: DL 108/2018 [decreto] art. 35 n.º 8 (vigor 2024-01-01). The registo may be suspended when the practice was not started one year after notification (a), the operation does not match the registo (b) or inspection conditions were not implemented (c). -/
@@ -230,7 +233,7 @@ def art37n4NoticeOk (C : Cal) (communicated vistoria : Date) : Bool :=
 /-- Source: DL 108/2018 [decreto] art. 37 n.º 7 and art. 189 (vigor 1900-01-01). The applicant has
 10 days from the communication of the results to respond. -/
 def art37n7ResponseInTime (C : Cal) (communicated response : Nat) : Bool :=
-  decide (response ≤ cpaEnd C false communicated 10)
+  decide (communicated ≤ response) && decide (response ≤ cpaEnd C false communicated 10)
 
 /-! ## Art. 38: licensing decision -/
 
@@ -342,7 +345,7 @@ def art45n2Complete (a : Art45Annex) : Bool :=
 /-- Source: DL 108/2018 [decreto] art. 45 n.º 4 (vigor 2024-01-01) and art. 189 (vigor 1900-01-01).
 The holder reports the date of receipt of the sources within 10 days of receipt. -/
 def art45n4ReportInTime (C : Cal) (received reported : Nat) : Bool :=
-  decide (reported ≤ cpaEnd C false received 10)
+  decide (received ≤ reported) && decide (reported ≤ cpaEnd C false received 10)
 
 /-- A sealed source or equipment for the caução. -/
 structure SourceCost where
@@ -750,7 +753,7 @@ inductive MedicalClass | apto | aptoCondicionalmente | inaptoTemporariamente | i
 /-- Source: DL 108/2018 [decreto] art. 86 n.º 2 and art. 189 (vigor 1900-01-01). The appeal to the
 ACT is lodged within 15 days of notification of the classification. -/
 def art86n2AppealInTime (C : Cal) (notified appealed : Nat) : Bool :=
-  decide (appealed ≤ cpaEnd C false notified 15)
+  decide (notified ≤ appealed) && decide (appealed ≤ cpaEnd C false notified 15)
 
 /-- Source: DL 108/2018 [decreto] art. 86 n.º 3 (vigor 1900-01-01). The second doctor of the board is designated by the worker, or by the ACT if the worker does not. -/
 inductive Designator | worker | act
@@ -761,7 +764,7 @@ def art86n3SecondDoctorDesignator (workerDesignated : Bool) : Designator := if w
 /-- Source: DL 108/2018 [decreto] art. 86 n.º 4 and art. 189 (vigor 1900-01-01). The board meets
 within 60 days of the appeal. -/
 def art86n4BoardInTime (C : Cal) (appealed meetingDay : Nat) : Bool :=
-  decide (meetingDay ≤ cpaEnd C false appealed 60)
+  decide (appealed ≤ meetingDay) && decide (meetingDay ≤ cpaEnd C false appealed 60)
 
 /-- Source: DL 108/2018 [decreto] art. 86 n.os 4 and 5 and art. 189 (vigor 1900-01-01). Deadline for
 the decision: 30 days from the board meeting, plus the working days (`suspendedDays`) of that period
@@ -779,7 +782,9 @@ and the 30 days run from then. -/
 theorem art86_latest_without_suspension (C : Cal) (a m : Nat)
     (h : art86n4BoardInTime C a m = true) :
     art86n45DecisionDeadline C m 0 ≤ cpaEnd C false (cpaEnd C false a 60) 30 := by
-  have hm : m ≤ cpaEnd C false a 60 := of_decide_eq_true h
+  have hm : m ≤ cpaEnd C false a 60 := by
+    simp only [art86n4BoardInTime, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.2
   have hc (s n : Nat) : cpaEnd C false s n = roll C.opn (addC C.biz s n) := by simp [cpaEnd]
   unfold art86n45DecisionDeadline
   rw [Nat.add_zero, hc m, hc (cpaEnd C false a 60)]

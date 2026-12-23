@@ -515,7 +515,8 @@ theorem intercalary_shorter (s y : Nat) (h : s < y) : intercalaryMandateEnd s y 
 
 /-- Source: Lei 169/1999 [corpo] art. 76 n.º 5 (vigor 1900-01-01) and art. 99-A (vigor 2002-01-16).
 Absence from the installation act (day `act`) equals renúncia unless justified in writing within 30
-days and accepted (n.º 7: by the organ). n.º 6: same for a convened substitute absent from the act
+days and accepted (n.º 7: by the organ). A justification given before the act counts too: n.º 5 only
+fixes its last day. n.º 6: same for a convened substitute absent from the act
 of taking office. -/
 def absenceIsRenuncia (C : Cal) (act : Nat) (absent : Bool) (justifiedOnDay : Option Nat)
     (accepted : Bool) : Bool :=
