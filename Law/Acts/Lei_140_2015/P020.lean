@@ -41,14 +41,6 @@ import Law.Profissoes.Ordens
 * 142 n.º 2 a) vs 118 n.ºs 3-4: modelled as two outcome functions (see Findings).
 
 ## Findings
-* `art72_dominated_by_art91n4`, `art72_gap_months`: depends on the reading. For audits of entities
-  that are not EIP, art. 72 n.º 1 b) bars the ROC or the sócio principal from the administration of
-  the audited entity «antes de decorrido um prazo mínimo de um ano». Art. 91 n.º 4 bars from the
-  same organ those «que nos últimos dois anos tenham exercido funções de revisão legal das contas».
-  - both bars apply: they can be observed together, but the one-year period of alínea b) has no
-    effect for the ROC or the sócio principal. It still operates in alíneas a) and c) and in n.º 2;
-  - art. 72 is the special rule for moving to the audited entity: the bar is of one year, as
-    `barred72` encodes it. No defect.
 * `art142_vs_art118`: depends on the reading. By art. 142 n.º 2 a) the dissolution «produz-se» «Se
   deixarem de estar cumpridos os requisitos previstos no artigo 118.º». By art. 118 n.ºs 3 and 4 the
   registration of that firm is suspended, and is cancelled only if the situation is not regularized
@@ -57,6 +49,14 @@ import Law.Profissoes.Ordens
     which art. 118 still lets it regularize;
   - art. 118 n.ºs 3 and 4 are the special rule that says when the failure becomes final: the firm is
     dissolved only after the 60 days. No defect.
+
+## Notes (not findings)
+* `art72_dominated_by_art91n4`, `months_barred_only_by_art91n4`: for audits of entities that are not
+  EIP, art. 72 n.º 1 b) bars the ROC or the sócio principal from the administration of the audited
+  entity for «um prazo mínimo de um ano», and art. 91 n.º 4 bars those «que nos últimos dois anos
+  tenham exercido funções de revisão legal das contas». They are two compatible minimums: whoever
+  waits two years meets both. The one year still counts in alíneas a) and c) of art. 72 n.º 1 and in
+  its n.º 2.
 
 ## Left out
 Record-keeping contents (75 n.ºs 1-2, 4-10, 12; 77 n.ºs 12-14), the CMVM's supervisory powers, the procedural
@@ -95,17 +95,15 @@ who performed the statutory audit of an entity in the last two years cannot sit 
 management, nor on that of a company participating in it or in which it participates. -/
 def barred91n4 (monthsSinceAudit : Nat) : Bool := decide (monthsSinceAudit < 24)
 
-/-- Finding that depends on the reading: if both bars apply, art. 91 n.º 4 covers every month in
-which art. 72 bars a principal from the administration, and the shorter period has no effect. No
-defect if art. 72 is the special rule for moving to the audited entity. -/
+/-- Art. 91 n.º 4 covers every month in which art. 72 bars a principal from the administration. The
+two minimums are compatible: the longer one meets both. -/
 theorem art72_dominated_by_art91n4 (eip : Bool) (m : Nat) :
     barred72 .principal eip true m = true → barred91n4 m = true := by
   cases eip <;> simp [barred72, cooling72, barred91n4] <;> omega
 
-/-- Finding that depends on the reading, as above: months 12-23 after a non-EIP audit are free under
-art. 72, which prevails when read as the special rule, and barred by art. 91 n.º 4 if both bars
-apply. -/
-theorem art72_gap_months (m : Nat) :
+/-- After a non-EIP audit, months 12 to 23 are barred by art. 91 n.º 4 only: the year of art. 72 is
+over, and the two years are not. -/
+theorem months_barred_only_by_art91n4 (m : Nat) :
     (barred72 .principal false true m = false ∧ barred91n4 m = true) ↔ (12 ≤ m ∧ m < 24) := by
   simp [barred72, cooling72, barred91n4]
 

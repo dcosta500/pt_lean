@@ -42,19 +42,15 @@ import Law.Profissoes.Ordens
   `lappMandateOk` (Lei 2/2013 art. 15 n.º 5), `genderOk` / `gender_feasible_iff` (art. 15 n.º 13),
   `splitOk` (art. 15-A n.º 3), `binding` (art. 21 n.º 5).
 
-## FINDINGS
-* `convocation_candidacy_window_zero`, `min_notice_forces_same_day`: depends on the reading. Art. 52
-  requires the convocation of elections «com a antecedência mínima de 60 dias», and art. 64 n.º 2
-  requires candidacies (each with 100 subscribers, n.º 3, and acceptance statements and programmes,
-  n.º 1) «com a antecedência de 60 dias em relação à data designada para as eleições». The time
-  between the two equals (notice − 60) days.
-  - A convocation at the legal minimum is enough, and candidacies open with it: a list can then only
-    be lodged on the very day the convocation is published.
-  - The 60 days of art. 52 are only a minimum: whoever convenes has to leave time for the
-    candidacies, which the three months of art. 65 n.º 2 allow for early elections too, and no rule
-    bars a list lodged before the convocation. No defect. No theorem encodes this reading.
+## Findings
+None.
 
 ## Notes (not findings)
+* `candidacy_window_is_notice_beyond_60_days`, `min_notice_forces_same_day`: the convocation needs
+  «a antecedência mínima de 60 dias» (art. 52), and the candidacies are lodged «com a antecedência
+  de 60 dias em relação à data designada para as eleições» (art. 64 n.º 2). They are two compatible
+  minimums: whoever convenes more than 60 days ahead, as the law allows, leaves time for the
+  candidacies. Art. 52 sets no period for the candidates.
 * `mesa_lists_need_exception`: the mesas of the AGN (art. 32 n.º 2), of the AR (art. 34 n.º 2) and of the
   section assemblies (art. 43 n.º 3) have three members elected "em lista"; a list of three can never meet the
   40 % rule of art. 64 n.º 6 (one of three is 33 %). Compliance needs either suplentes counted in the list
@@ -326,17 +322,14 @@ def candidacyOnTime (s E : Nat) : Prop := s + 60 ≤ E
 /-- Days available between the convocation and the candidacy deadline. -/
 def candidacyWindow (conv E : Nat) : Nat := E - 60 - conv
 
-/-- The window is exactly the notice in excess of 60 days; at the legal minimum it is zero. Finding
-that depends on the reading: if whoever convenes must give more than the minimum notice, so as to
-leave time for the candidacies, there is no defect. -/
-theorem convocation_candidacy_window_zero (conv E : Nat) (h : convocationOk conv E) :
+/-- The time between the convocation and the last day for candidacies is the notice in excess of 60
+days; at the legal minimum it is zero. Not a defect: art. 52 sets only a minimum. -/
+theorem candidacy_window_is_notice_beyond_60_days (conv E : Nat) (h : convocationOk conv E) :
     candidacyWindow conv E = (E - conv) - 60 ∧ (E = conv + 60 → candidacyWindow conv E = 0) := by
   unfold candidacyWindow convocationOk at *; omega
 
-/-- With minimum notice, the only day from the convocation on (`hs`) on which a list can be lodged
-is the convocation day itself. Same dependence on the reading as
-`convocation_candidacy_window_zero`; lists lodged before the convocation are outside the statement.
--/
+/-- With the minimum notice, the only day from the convocation on (`hs`) on which a list can be
+lodged is that of the convocation. Lists lodged before it are outside the statement. -/
 theorem min_notice_forces_same_day (conv s : Nat) (hs : conv ≤ s)
     (h : candidacyOnTime s (conv + 60)) : s = conv ∧ convocationOk conv (conv + 60) := by
   unfold candidacyOnTime convocationOk at *; omega

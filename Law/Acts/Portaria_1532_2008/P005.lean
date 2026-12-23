@@ -53,14 +53,6 @@ import Law.Civil.GeralObrigacoes
   satisfy article 16 without a grade.
 
 ## Findings
-* `fossa_area_inerte`: depends on the reading. Art. 188 n.º 2 sizes the pits for the flows of
-  art. 186 n.º 2 «durante o período de uma hora», and the fixed «valor mínimo de 500 l/min» alone
-  gives 30 m³. N.º 3 asks, «Sem prejuízo do mencionado no número anterior», for «0,5 m3 por cada
-  1 000 m2 ou fracção do maior compartimento corta-fogo». No provision says whether the two
-  capacities add up.
-  - n.º 3 is a separate minimum and the larger one counts: up to 60 000 m² it never asks for more
-    than n.º 2. The two minimums are compatible, and n.º 3 has effect above that area;
-  - the capacity of n.º 3 is added to that of n.º 2: it always has effect. No defect.
 * `classe_nao_superior_exclui_A1`, `classe_nao_superior_n8_impossivel`: depends on the reading. Art.
   217 n.º 4 asks, only for the «condutas de água não permanentemente cheias», for a «classe de
   reação ao fogo não superior a A2(índice L)-s1, d0», and no provision says what «superior» means
@@ -72,6 +64,11 @@ import Law.Civil.GeralObrigacoes
     and n.º 8 can be met. No defect.
 
 ## Observations (not counted as findings)
+* `fossa_area_maior_so_acima_de_60000m2`: art. 188 n.º 2 sizes the pits for the flows of art. 186
+  n.º 2 during one hour, at least 30 m³, and n.º 3 asks for 0,5 m³ for each 1 000 m² of the largest
+  compartment, «Sem prejuízo do mencionado no número anterior». They are two compatible minimums,
+  and the larger one counts: with no automatic network or curtain, n.º 3 is the larger above 60 000
+  m².
 * `formacao_depois_de_sair`: someone who works in the building for 31 to 59 consecutive days must be trained, but the
   60-day limit of article 206 n.º 3 allows a session scheduled after they have left.
 * Article 229 n.º 1 a) i) names "óxido de acetileno". The sterilizing gas in common use is ethylene oxide ("óxido de
@@ -416,11 +413,10 @@ def conforme188 (p : PisoEnterrado) (maiorCompartimentoDm2 : Nat) (f : Fossas) :
   fossaCaudal p.redesAutomaticasLMin p.cortinasLMin ≤ f.capacidadeL ∧
   (p.ut = .II → fossaArea maiorCompartimentoDm2 ≤ f.capacidadeL)
 
-/-- Finding that depends on the reading: if art. 188 n.º 3 is a separate minimum, it never asks for
-more than n.º 2 while the compartment has at most 60 000 m², whatever the other flows; with no
-automatic network or curtain it asks for more as soon as that area is passed. No defect if the two
-capacities add up. -/
-theorem fossa_area_inerte (a : Nat) :
+/-- The minimum of art. 188 n.º 3 never asks for more than that of n.º 2 while the compartment has
+at most 60 000 m², whatever the other flows; with no automatic network or curtain it asks for more
+as soon as that area is passed. -/
+theorem fossa_area_maior_so_acima_de_60000m2 (a : Nat) :
     (a ≤ 6000000 → ∀ r c, fossaArea a ≤ fossaCaudal r c) ∧ (6000000 < a ↔ fossaCaudal 0 0 < fossaArea a) := by
   constructor
   · intro h r c

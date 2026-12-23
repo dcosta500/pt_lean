@@ -50,14 +50,12 @@ Articles 32, 33, 34-A (n.º 6), 36, 39, 40, 43, 44, 45, 46, 47, 52, 57, 59, 60, 
   - n.º 1 binds «Os operadores de televisão» for their programming as a whole, and n.º 2 each of «Os
     serviços de programas […] classificados como generalistas»: an operator may reach the 10 % with
     another service, and n.º 2 then still asks for 5 % in the generalist one. No defect.
-* `literal_sem_efeito_util_74`: depends on the reading. Art. 74 n.º 1 provides a crime («prisão até
-  2 anos ou com multa até 240 dias») and no coima, but n.º 2 reduces the limits «das
-  contra-ordenações previstas no número anterior» and n.º 3 those «das coimas previstos nos números
-  anteriores». The two numbers have the same words as art. 75 n.ºs 2 and 3, where n.º 1 does provide
-  coimas.
-  - literal: they touch only coimas, and there is none in n.º 1 to reduce;
-  - they apply to the penalties of n.º 1, the reading encoded as the other case of `maximos74`: the
-    reductions are real. No such defect, only an inexact word.
+* `remissao_74_sem_coimas_no_n1`: art. 74 n.º 2 reduces the limits «das contra-ordenações previstas
+  no número anterior» and n.º 3 those «das coimas previstos nos números anteriores», but n.º 1 has
+  neither: it provides a crime («é punido com prisão até 2 anos ou com multa até 240 dias»). The
+  words are those of art. 75 n.ºs 2 and 3, where n.º 1 does provide coimas. The two numbers are not
+  without effect: applied to the penalties of n.º 1, the other case of `maximos74`, the reductions
+  are real.
 * `leitura_sobreEmissao_nao_exige_portugal` and `leitura_sobreQuota_exige_portugal`: art. 44 n.º 5
   has two readings that decide whether the 20 % quota of n.º 3 may be met without any Portuguese programme.
 
@@ -737,10 +735,10 @@ theorem director_abaixo_do_tipo_abaixo_do_agravado (m : Moldura) (h : 0 < m.maxi
   simp only [molduraDirector71, molduraAgravada71]
   omega
 
-/-- Finding that depends on the reading: if art. 74 n.ºs 2 and 3 touch only coimas, they reduce
-nothing, and a negligent act in a local service has the same upper limit as an intentional one in a
-national service. No defect if they apply to the penalties of n.º 1. -/
-theorem literal_sem_efeito_util_74 (cobLocal negligencia : Bool) :
+/-- Finding: art. 74 n.ºs 2 and 3 refer to contra-ordenações and coimas, and n.º 1 has none. Taken
+by those words, they find nothing to reduce, in any case; applied to the penalties of n.º 1, they do
+reduce. -/
+theorem remissao_74_sem_coimas_no_n1 (cobLocal negligencia : Bool) :
     maximos74 .soCoimas cobLocal negligencia = maximos74 .soCoimas false false := by
   simp [maximos74]
 

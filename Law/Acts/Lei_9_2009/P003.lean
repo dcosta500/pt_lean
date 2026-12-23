@@ -44,8 +44,9 @@ Nothing is triaged: every article of the batch contains at least one decidable r
 * 40.º n.º 2: the title from the former GDR is recognised under the conditions of n.º 1 (which includes the date of
   reference), with the extra fact that training began before 3 October 1990.
 * 41.º n.º 2 and 43.º n.º 3: the expression of years as ECTS credits is not modelled (the DB text gives no credits per year).
-* 43.º n.º 1 b) requires "estágio profissional de dois anos, nos termos do n.º 4"; n.º 4 c) says the traineeship lasts "pelo
-  menos um ano". Both readings are defined (`architectRouteB 24`, `architectRouteB 12`).
+* 43.º n.º 1 b) requires "estágio profissional de dois anos, nos termos do n.º 4"; n.º 4 c) says the
+  traineeship lasts "pelo menos um ano". Two years meet both: `architectRouteB 24` checks them, and
+  `architectRouteB 12` only n.º 4 c).
 * 46.º n.º 4: the reference date depends on the Member State group; `StateGroup` has one constructor per line a) to f).
   The group "Os outros Estados membros" (line d) is the residual one.
 * 47.º n.º 4: the text does not say what starts the three months. `decisionDeadline` takes the start
@@ -61,13 +62,6 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   regulamentada em território nacional», of any category.
 
 ## Findings
-* `architect_traineeship_readings_differ`, `architect_traineeship_gap`: depends on the reading. 43.º
-  n.º 1 b) asks for «um estágio profissional de dois anos, nos termos do n.º 4», and n.º 4 c) says
-  that the same traineeship must «Ter a duração de pelo menos um ano».
-  - «dois anos» is the length required (24 months) and n.º 4 c) sets another for the same
-    traineeship: one of 12 to 23 months meets one text and not the other;
-  - the two rules fit together: one year is the only floor, or the two years are the rule and the
-    year of n.º 4 c) is the minimum for the part done under n.º 4. No defect.
 * `common_framework_readings_differ`, `common_framework_proposals_differ`: 46.º-A n.º 4 makes the
   exceptions (no institutions, negative effect, substantial differences with grave risk) a limit on
   "o número anterior", which is n.º 3 (who may propose frameworks to the Commission). Depends on the
@@ -81,6 +75,10 @@ Nothing is triaged: every article of the batch contains at least one decidable r
   circumstances of n.º 4. It is not formalized.
 
 ## Notes (not findings)
+* `architect_traineeship_minimums_differ`, `architect_traineeship_between_minimums`: 43.º n.º 1 b)
+  asks for «um estágio profissional de dois anos, nos termos do n.º 4», and n.º 4 c) says that it
+  must «Ter a duração de pelo menos um ano». They are two compatible minimums for the same
+  traineeship: whoever does the two years meets both.
 * 46.º-B n.º 3 («condições previstas no número anterior», where the conditions are in n.º 1) and
   46.º-B n.º 4 a) («quadro de formação comum», in an article on tests) look like copy slips. They
   are not findings because each reference has only one possible target: n.º 2 states
@@ -365,9 +363,10 @@ university-level examination, with the content of n.º 2. -/
 def architectRouteA (t : ArchitectTraining) : Bool :=
   decide (5 ≤ t.fullTimeUniversityYears) && t.universityExamPassed && architectContent t
 
-/-- Source: Lei 9/2009 [decreto] art. 43 n.º 1 b) (vigor 2017-06-01). At least four years of full-time study proved by a
-university examination, with a certificate of a professional traineeship under n.º 4. `minTraineeMonths` is 24 on the reading
-that "dois anos" is the length required, and 12 on the reading that only n.º 4 c) sets the floor. -/
+/-- Source: Lei 9/2009 [decreto] art. 43 n.º 1 b) (vigor 2017-06-01). At least four years of
+full-time study proved by a university examination, with a certificate of a professional traineeship
+under n.º 4. `minTraineeMonths` is 24 for the "dois anos" of n.º 1 b), and 12 to check only the year
+of n.º 4 c). -/
 def architectRouteB (minTraineeMonths : Nat) (t : ArchitectTraining) : Bool :=
   decide (4 ≤ t.fullTimeUniversityYears) && t.universityExamPassed && architectContent t &&
     match t.traineeship with
@@ -379,9 +378,8 @@ holds, with the reading of b) chosen by `minTraineeMonths`. -/
 def architectTrainingConforms (minTraineeMonths : Nat) (t : ArchitectTraining) : Bool :=
   architectRouteA t || architectRouteB minTraineeMonths t
 
-/-- Auxiliary to the finding that depends on the reading (`architect_traineeship_readings_differ`):
-the two readings of the traineeship length are nested; the stricter one implies the looser. -/
-theorem architect_traineeship_readings_nested (t : ArchitectTraining) :
+/-- A traineeship that meets the two years of art. 43 n.º 1 b) meets the one year of n.º 4 c). -/
+theorem architect_traineeship_minimums_nested (t : ArchitectTraining) :
     architectRouteB 24 t = true → architectRouteB 12 t = true := by
   unfold architectRouteB
   cases h : t.traineeship with
@@ -392,11 +390,11 @@ theorem architect_traineeship_readings_nested (t : ArchitectTraining) :
     have : 12 ≤ s.months := by omega
     simp_all
 
-/-- Finding that depends on the reading: exactly the traineeships of 12 to 23 months separate the
-one-year and the two-year readings. Whenever route b) holds on the first but not on the second, the
-traineeship lasted between 12 and 23 months. No defect if art. 43 n.ºs 1 b) and 4 c) are read
-together. -/
-theorem architect_traineeship_gap (t : ArchitectTraining) (s : Traineeship) (hs : t.traineeship = some s)
+/-- Exactly the traineeships of 12 to 23 months separate the two minimums. Whenever route b) holds
+with the one year of n.º 4 c) but not with the two years of n.º 1 b), the traineeship lasted between
+12 and 23 months. -/
+theorem architect_traineeship_between_minimums (t : ArchitectTraining) (s : Traineeship)
+    (hs : t.traineeship = some s)
     (h12 : architectRouteB 12 t = true) (h24 : architectRouteB 24 t = false) :
     12 ≤ s.months ∧ s.months < 24 := by
   unfold architectRouteB at h12 h24
@@ -405,9 +403,9 @@ theorem architect_traineeship_gap (t : ArchitectTraining) (s : Traineeship) (hs 
   refine ⟨h9, Nat.lt_of_not_le fun h => ?_⟩
   simp_all
 
-/-- Example of the same finding. A training of four years with a valid 18-month traineeship is
-architect training on the one-year reading but not on the two-year reading. -/
-theorem architect_traineeship_readings_differ :
+/-- Example: a training of four years with a valid 18-month traineeship meets the one year of n.º 4
+c) but not the two years of n.º 1 b). -/
+theorem architect_traineeship_minimums_differ :
     ∃ t : ArchitectTraining, architectTrainingConforms 12 t = true ∧ architectTrainingConforms 24 t = false := by
   refine ⟨⟨4, true, true, fun _ => true, some ⟨18, true, true, true, true, true⟩⟩, ?_, ?_⟩ <;> decide
 

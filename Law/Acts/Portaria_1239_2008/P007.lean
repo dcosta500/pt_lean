@@ -48,17 +48,14 @@ import Law.Prazos.Counting
   "motivo comprovado" (8 n.º 7), ERC possession of the information (8 n.º 8).
 
 ## Findings
-* 23 n.º 1 vs 18 n.º 5 (`start_window_breach_without_forfeiture`; depends on the reading): the 12
-  months for starting broadcasts run from the «data da atribuição deste título habilitador» in art.
-  23, but from the «data da emissão da licença» in art. 18 n.º 5 (n.º 3 also counts from the issue).
-  Attribution (art. 15 n.º 2) precedes issue (art. 19 n.º 1). If the two articles mean the same
-  period, they give it two starts, and a licensee that starts in the window between the two ends
-  breaches art. 23 n.º 1 yet keeps the caução. If art. 18 only governs the caução and art. 23 the
-  duty to start, they are two periods and the defect disappears. Lei 27/2007 art. 20 counts the 12
-  months from the «data da decisão final de atribuição do correspondente título habilitador», like
-  art. 23, and does not say when the caução is lost.
+None.
 
 ## Notes (not findings)
+* 23 n.º 1 and 18 n.º 5 (`start_window_breach_without_forfeiture`): the 12 months to start the
+  broadcasts run from «data da atribuição deste título habilitador» in art. 23, and from the issue
+  of the licence in art. 18 n.º 5, which comes later. They are two periods with different effects:
+  one is the duty to start, the other says when «a caução considera-se quebrada». Whoever starts
+  within 12 months of the attribution meets both.
 * 13: when total, criterion a) and criterion c) are all equal the regulation gives no further tie-break
   (`residual_tie_possible`); left to the ERC.
 * 13 n.º 3: an entrant without prior licences gets the full 5 % of criterion d), never less than an incumbent
@@ -524,10 +521,9 @@ months of the attribution of the licence, save delay from a cause not imputable 
 def startBreach (attribution startDate : Date) (notImputable : Bool) : Bool :=
   !notImputable && decide (Law.Prazos.addMonths attribution 12 < startDate)
 
-/-- Finding (depends on the reading): attribution (art. 15 n.º 2) on 2009-03-02, issue (art. 19 n.º
-1) on 2009-05-04, start on 2010-04-01: art. 23 n.º 1 is breached, yet the caução of art. 18 n.º 5 is
-not forfeited. It is a defect if both articles mean the same period, and not if art. 18 only governs
-the caução. -/
+/-- Attribution (art. 15 n.º 2) on 2009-03-02, issue (art. 19 n.º 1) on 2009-05-04, start on
+2010-04-01: the duty of art. 23 n.º 1 is breached and the caução of art. 18 n.º 5 is not forfeited.
+The two periods have different effects. -/
 theorem start_window_breach_without_forfeiture :
     startBreach ⟨2009, 3, 2⟩ ⟨2010, 4, 1⟩ false = true ∧
     definitiveForfeited ⟨2009, 5, 4⟩ ⟨2010, 4, 1⟩ true false = false := by
