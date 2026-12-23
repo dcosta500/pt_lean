@@ -43,8 +43,9 @@ Anexo I art. 44 (competence) is in the triage file.
     as one and two weeks (279 d)), and an end on a Sunday or holiday passes to the first working day
     (`ccEnd`). The start day is not counted either.
 * The periods in months and years are validities, durations of a measure, a suspension or a
-  contract, and times that must pass before a fact stops counting. None is for an act before a
-  service, so the end is not transferred: it may be a Sunday or a holiday.
+  contract, times that must pass before a fact stops counting, and the five calendar years for
+  which the contracts are kept (anexo II arts. 21 n.º 2 and 35 n.º 2, `conservacaoExigivel`). None
+  is for an act before a service, so the end is not transferred: it may be a Sunday or a holiday.
 * Money is in cents. Facts left to judgment ("formação adequada", "motivo", whether the gravity justifies a measure) are `Bool`
   inputs. The minimum compulsory schooling (artigo 26.º) is an input (it changes with the person).
 * Anexo I 41 n.º 1: the two conditions ("necessário para a instrução" or "fortes indícios") are alternatives; measure a) also
