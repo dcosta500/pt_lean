@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 82-B/2014 (Orçamento do Estado para 2015), ctx `corpo` — batch 009
@@ -101,22 +102,9 @@ n.º 7 and 8, art. 79 n.º 2, 3, 9, 11, art. 80 n.º 1 (means-test regime of DL 
 namespace Law.Acts.Lei_82_B_2014.P009
 
 open Law
-open Law.Prazos (addMonths ccOpen cpaEnd pt roll)
+open Law.Prazos (addMonths calendario ccOpen cpaEnd roll)
 
 /-! ## Date helpers -/
-
-/-- The holidays that did not count from 2013 to 2015: Corpo de Deus, 5 October, 1 November and 1
-December. Source: Lei 23/2012 [corpo] art. 10 n.º 1 (vigor 2013-10-01); they are back in Lei 7/2009
-[anexo] art. 234 n.º 1 (vigor 2016-04-02). -/
-def feriadoSuspenso (n : Nat) : Bool :=
-  let d := Date.ofDays n
-  decide (2013 ≤ d.y ∧ d.y ≤ 2015) &&
-    (n == Law.Prazos.easter d.y + 60 || (d.m == 10 && d.d == 5) || (d.m == 11 && d.d == 1) ||
-      (d.m == 12 && d.d == 1))
-
-/-- The national calendar, without those holidays in 2013 to 2015. -/
-def calendario : Law.Prazos.Cal :=
-  { pt with hol := fun n => pt.hol n && !feriadoSuspenso n }
 
 /-- A fixed date for an act: a Sunday or holiday passes to the next working day.
 Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
