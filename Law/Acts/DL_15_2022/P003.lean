@@ -35,8 +35,8 @@ renunciation, five-year bar), 138 (scope of the supplier of last resort), 139 (C
 * Art. 95 n.º 12: "para qualquer nível de potência" is read as lifting the 4 kW threshold of n.º 1 for the ACC commissioning
   test only; it does not by itself create a production-meter obligation in n.º 1 (`accCommissioningAllowed`).
 * Art. 98 n.º 2: "até 31 de janeiro de cada ano" is read as a yearly cycle: the proof for year Y is
-  delivered after the last day of the year before and by 31 Jan Y. The other reading, only proofs
-  dated in year Y, would refuse one delivered in December of Y-1.
+  delivered after the last day of the cycle before (31 Jan Y-1) and by 31 Jan Y. The other reading,
+  only proofs dated in year Y, would refuse one delivered in December of Y-1.
 * Art. 98 n.º 4: the capital is raised by the previous year's consumer-price index (milli-percent) from 31 March; the
   statute does not say how to round, so integer division (floor) is used.
 * Art. 98 n.º 8: the notice is on time only if given within 30 days of the termination taking effect; otherwise the
@@ -267,7 +267,7 @@ example : installationDeadline ⟨2026, 1, 1⟩ false = ⟨2026, 5, 2⟩ ∧
 def insuranceRequired (activityInArt11n2to4 : Bool) : Bool := activityInArt11n2to4
 
 /-- Source: DL 15/2022 [decreto] art. 98 n.º 2 (vigor 1900-01-01). The proof of the contract is
-repeated each year until 31 January: the one of `year` comes after the last day of the year before
+repeated each year until 31 January: the one of `year` comes after the last day of the cycle before
 and by that of `year`, each passed from a Sunday or holiday. -/
 def annualProofOnTime (year : Nat) (submitted : Date) : Bool :=
   decide (passaFim ⟨year - 1, 1, 31⟩ < submitted) && decide (submitted ≤ passaFim ⟨year, 1, 31⟩)

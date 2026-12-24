@@ -26,8 +26,8 @@ Triaged: 206 (competences of ERSE), 211 (only refers to the Regulamento Tarifár
   or holiday, pass to the next working day (CC art. 279 e)). Licence terms do not move. Art. 193
   n.º 1 read as the first act of a procedure would also move from a Saturday; a fixed date is kept.
 * "Até ... de cada ano" (arts. 193 n.º 1, 198 n.º 3, 208 n.º 6, 212 n.º 4) is a yearly cycle: the
-  act of a year comes after the last day of the year before. The other reading, only acts dated in
-  the year itself, is stricter.
+  act of a year comes after the last day of the cycle before. The other reading, only acts dated
+  in the year itself, is stricter.
 * Facts the statute leaves to judgment or to other acts are `Bool` / parameter inputs (e.g. whether a sector is
   "em risco", whether the CIEG amounts are known).
 * Art. 145 n.º 3: the 30 days run "do pedido ou da remessa dos elementos adicionais", read as: from the later of the two
@@ -62,10 +62,13 @@ The republication of DL 99/2024 has the same words at the points of both items.
   numbers they are about. N.º 8 confines «o disposto nos n.os 5 e 6» to the oceanic ZLT, but the
   tasks of the DGRM, at sea, are in n.os 6 and 7; n.º 11 confines «o disposto nos n.os 8 e 9» to the
   Mira ZLT, but the tasks of the DGADR are in n.os 9 and 10. So the automatic rejection of n.º 5
-  depends on the reading. N.º 8 as written, taken alone: only in the oceanic ZLT
-  (`rejeitadoAutomaticamente`). N.º 11 as written also confines n.º 8 to projects of the Mira ZLT,
-  so that nothing confines n.º 5 outside it (`rejeitadoPelaLetraDoN11`). References read as n.os
-  6-7 (in n.º 8) and 9-10 (in n.º 11): in every ZLT (`rejeitadoRemissoesCorrigidas`).
+  depends on the reading. The main one is n.º 8 as written, taken alone: only in the oceanic ZLT
+  (`rejeitadoAutomaticamente`). N.º 8 says so in words that make sense, while n.º 11, applied to
+  it, would keep a rule on the ZLT at sea for projects of an irrigation perimeter on land, where
+  that ZLT never is; so n.º 11 is set aside as to n.º 8. The other two change the result outside
+  the sea. N.º 11 as written also confines n.º 8 to projects of the Mira ZLT, so that nothing
+  confines n.º 5 outside it (`rejeitadoPelaLetraDoN11`). References read as n.os 6-7 (in n.º 8) and
+  9-10 (in n.º 11): in every ZLT (`rejeitadoRemissoesCorrigidas`); this one corrects the text.
 * Wrong number in art. 208 n.º 10: it speaks of the "repercussão em anos seguintes dos CIEG
   referidos no número anterior". N.º 9 is the exemption of art. 195; the spreading over later years
   is in n.º 8.
@@ -78,7 +81,8 @@ Art. 145 n.º 1, 6 (where requests are filed / list published), art. 148 n.º 1 
 who is acquired from), art. 149/153/175 n.º 2 (competence of the member of Government is only a `Bool`), art. 163-E (the
 content of the portaria), art. 174 n.º 1-2, art. 184 n.º 7-8 (regulation and supervision by ERSE), art. 186 n.º 1, 4-5
 (regulation by ERSE), art. 195 n.º 6, art. 198 n.º 2 (the amount of the discount), art. 201 n.º 1, art. 208 n.º 1-5,
-10-12, art. 212 n.º 3, 7-8, art. 221 n.º 6-7, 9-11 (DGRM / DGADR tasks), art. 227 n.º 1-5, 7, 9-12.
+10-12, art. 212 n.º 3, 7-8, art. 221 n.º 6-7, 9-10 (DGRM / DGADR tasks),
+art. 227 n.º 1-5, 7, 9-12.
 Art. 226 n.º 3 (what the rights of n.º 2 a) to d) include, judged inside those `Bool`s) and the end
 of n.º 4: the cap and n.º 3 do not affect the domain relations, within the group of the RNT
 operator, that existed when DL 112/2012 entered into force.
@@ -740,7 +744,7 @@ def atribuicaoAdmissivel (excessivo : Bool) (pedida atribuida : Nat) : Bool :=
 
 /-- Source: DL 15/2022 [decreto] art. 221 n.º 5 (vigor 1900-01-01). Automatic rejection when there
 is no injection capacity available; by n.º 8 as written, taken alone, only for the ZLT of renewable
-sources of oceanic origin or location. -/
+sources of oceanic origin or location. This is the main reading (see the findings). -/
 def rejeitadoAutomaticamente (zltOceanica : Bool) (capacidadeDisponivel : Nat) : Bool :=
   zltOceanica && decide (capacidadeDisponivel = 0)
 
