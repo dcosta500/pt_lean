@@ -45,8 +45,10 @@ Triaged: art. 10 (organisational), art. 18 (reference-only: every value is in an
   Commission (30 Sep), which precedes the APA annual report (31 Dec); the 30 Nov CCDR forecast precedes the
   31 Dec APA forecast.
 * Arts. 34 to 36: the fixed dates and the periods after the end of a year pass from a Sunday or
-  holiday to the next working day (Código Civil, art. 279 e), `passaFim`). The periods from a
-  variable day (`programmeDeadline`, `requestDeadline`) are still nominal.
+  holiday to the next working day (Código Civil, art. 279 e), `passaFim`).
+* The periods of months from a variable day, arts. 27 n.º 1 and 36 n.º 4, end in the same way. The
+  other reading (Código do Procedimento Administrativo, art. 87 f)): the end passes from a Saturday
+  too.
 
 ## Findings
 None.
@@ -234,7 +236,11 @@ theorem archiveUntil_year (t : Date) (hm : 1 ≤ t.m) (hm' : t.m ≤ 12) : (arch
 
 /-- Source: DL 102/2010 [decreto] art. 27 n.º 1 (vigor 1900-01-01). The CCDR submit the proposed implementation
 programme within six months of the publication of the portaria approving the air quality plan. -/
-def programmeDeadline (portariaPublished : Date) : Date := Law.Prazos.addMonths portariaPublished 6
+def programmeDeadline (portariaPublished : Date) : Date :=
+  passaFim (Law.Prazos.addMonths portariaPublished 6)
+
+/-- Six months from 15 May 2026 end on Sunday, 15 November. -/
+example : programmeDeadline ⟨2026, 5, 15⟩ = ⟨2026, 11, 16⟩ := by decide +kernel
 
 inductive MeasureOwner | municipal | supramunicipal | other
   deriving DecidableEq, Repr
@@ -292,7 +298,10 @@ def apaForecastDeadline (y : Nat) : Date := passaFim ⟨y, 12, 31⟩
 
 /-- Source: DL 102/2010 [decreto] art. 36 n.º 4 (vigor 2017-05-11). Annex iv section D information within three
 months of receipt of the Commission's request. -/
-def requestDeadline (received : Date) : Date := Law.Prazos.addMonths received 3
+def requestDeadline (received : Date) : Date := passaFim (Law.Prazos.addMonths received 3)
+
+/-- Three months from 15 August 2026 end on Sunday, 15 November. -/
+example : requestDeadline ⟨2026, 8, 15⟩ = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- Source: DL 102/2010 [decreto] art. 36 n.º 5 (vigor 2017-05-11). Transmitted data are definitive unless expressly
 marked provisional. -/

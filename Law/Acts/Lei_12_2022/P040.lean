@@ -40,6 +40,8 @@ Triaged: art. 204 (debate and pilot study on new work models, limited by its tex
 * Art. 230 n.º 3: the 30 days to decide an application run in an administrative procedure: working
   days, by the Código do Procedimento Administrativo, art. 87 c). The other reading: consecutive
   days.
+* Arts. 220 n.º 6 (the six months) and 222 n.º 7 (the 15th): an end on a Sunday or a holiday passes
+  to the next working day (Código Civil, art. 279 e), `passaFim`).
 * Art. 205 n.º 5: the advance is capped by both 25 % of the last approved year and 25 % of the budgeted amount, i.e. by
   the smaller. Three monthly twelfths of a value are exactly 25 % of it (`tres_duodecimos_eq_25pct`), so the cap and the
   "três primeiros meses ... duodécimos" schedule fit.
@@ -80,7 +82,7 @@ art. 230 n.º 7–9 procedure; art. 232 n.º 1, 2, 5–7 (naming and mandates).
 namespace Law.Acts.Lei_12_2022.P040
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd)
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
 
 /-- The last of `dias` consecutive days after `inicio`; an end on a Sunday or holiday passes to the
 next working day.
@@ -313,7 +315,11 @@ def seisMesesApos (t : Date) : Date :=
 /-- Source: Lei 12/2022 [corpo] art. 220 n.º 6 (vigor 1900-01-01). The companies must be the object of a dissolution
 resolution within six months of the formal acquisition. -/
 def dissolucaoAtempada (aquisicao deliberacao : Date) : Bool :=
-  decide (deliberacao ≤ seisMesesApos aquisicao)
+  decide (deliberacao ≤ passaFim (seisMesesApos aquisicao))
+
+/-- Acquired on 1 July 2022: the six months end on Sunday, 1 January 2023, a holiday. -/
+example : [⟨2023, 1, 2⟩, ⟨2023, 1, 3⟩].map (dissolucaoAtempada ⟨2022, 7, 1⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 220 n.º 4, n.º 5, n.º 8 (vigor 1900-01-01). Taking over the company's debt (or loans
 for the acquisition) is not barred by the Lei 73/2013 art. 52 n.º 1 limit; if the limit is exceeded the municipality must
@@ -363,9 +369,13 @@ theorem deducaoSequencial_total (srcs : List Int) :
 def fontesAML (fef irs iva derrama imi : Cents) : List Int := [fef, irs, iva, derrama, imi]
 
 /-- Source: Lei 12/2022 [corpo] art. 222 n.º 7 (vigor 1900-01-01). Paid monthly in twelfths (12 × instalment = amount)
-by day 15 of each month. -/
-def amlDuodecimoConforme (montante prestacao : Cents) (diaPagamento : Nat) : Bool :=
-  decide (12 * prestacao = montante) && decide (diaPagamento ≤ 15)
+by day 15 of each month (of 2022). -/
+def amlDuodecimoConforme (montante prestacao : Cents) (mes : Nat) (pagamento : Date) : Bool :=
+  decide (12 * prestacao = montante) && decide (pagamento ≤ passaFim ⟨2022, mes, 15⟩)
+
+/-- 15 May 2022 is a Sunday. -/
+example : [⟨2022, 5, 16⟩, ⟨2022, 5, 17⟩].map (amlDuodecimoConforme 1200 100 5) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 223 -/
 

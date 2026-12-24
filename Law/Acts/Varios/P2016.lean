@@ -33,7 +33,8 @@ import Law.Prazos.Auxiliares
   390/2019 art. 3 says "30 dias" unqualified: `periodEnd` has a flag for business days (CPA reading) vs continuous
   days; `businessReading_ge` shows the business reading never ends earlier.
 * Periods in years (20-year PROF validity, 3-year PGF transition, 3-year renewal) use `Law.Prazos.addMonths`
-  (CC 279 c)). The PROF approval date is not in the text: it is a parameter.
+  (CC 279 c)). The PROF approval date is not in the text: it is a parameter. The 20 and the three
+  years are lengths of validity or effect and do not pass from a Sunday or holiday.
 * PROF art. 37 n.º 3 (ZIF exclusion) is read as applying to every exploration, n.º 1 included, since it names
   "as explorações florestais e agroflorestais" without restriction.
 * Portaria 244/2020 art. 2 n.º 1: "bonificação correspondente à diferença entre este e a tarifa" is encoded as the
@@ -44,6 +45,10 @@ import Law.Prazos.Auxiliares
   is `14 ≤ d`, "há mais de 11 dias e menos de 180 dias" is `11 < d < 180`.
 * Portaria 244/2020 art. 3 n.º 4: a last day on a Sunday or holiday passes to the next
   working day (Código Civil, art. 279 e), `passaFim`).
+* The same for the deadlines for an act: Portaria 390/2019 art. 3 n.ºs 2-3 (the two periods of 30
+  days) and Portaria 73/2019 art. 5 (the three-year "prazo de renovação"; other reading: a validity
+  of the title, which would not pass). The yearly check of Portaria 390/2019 is a periodicity and
+  does not pass.
 
 ## Findings
 None.
@@ -243,16 +248,25 @@ def p390Publication : Nat := Date.toDays ⟨2019, 10, 29⟩
 /-- The Ordem dos Médicos and Ordem dos Médicos Dentistas report the unadapted prescribers within 30 days of
 publication; SPMS notifies eligibility within 30 days of receipt, and re-verifies eligibility yearly.
 Source: Portaria 390/2019 [corpo] art. 3 n.ºs 2-3 (vigor 2022-07-13). -/
-def ordensDeadline (C : Cal) (business : Bool) : Nat := periodEnd C business p390Publication 30
+def ordensDeadline (C : Cal) (business : Bool) : Nat :=
+  roll (ccOpen C) (periodEnd C business p390Publication 30)
 
-def spmsNotificationDeadline (C : Cal) (business : Bool) (receipt : Nat) : Nat := periodEnd C business receipt 30
+def spmsNotificationDeadline (C : Cal) (business : Bool) (receipt : Nat) : Nat :=
+  roll (ccOpen C) (periodEnd C business receipt 30)
+
+/-- Thirty days from 16 October 2026 end on Sunday, 15 November. -/
+example : spmsNotificationDeadline calendario false (Date.toDays ⟨2026, 10, 16⟩) =
+    Date.toDays ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 def nextVerification (lastVerification : Date) : Date := addMonths lastVerification 12
 
-/-- Continuous reading: if the Ordens use their whole period, SPMS must notify within 60 days of publication. -/
-theorem notification_chain_continuous (C : Cal) :
-    spmsNotificationDeadline C false (ordensDeadline C false) = p390Publication + 60 := by
-  simp [spmsNotificationDeadline, ordensDeadline, periodEnd]
+/-- Continuous reading, national calendar: if the Ordens use their whole period, SPMS has until the
+60th day after publication. -/
+theorem notification_chain_sixty_days :
+    spmsNotificationDeadline calendario false (ordensDeadline calendario false) =
+      p390Publication + 60 := by
+  decide +kernel
 
 /-! ## Portaria 73/2019: Estatuto da Agricultura Familiar -/
 
@@ -269,12 +283,12 @@ theorem decision_at_least_26_days (C : Cal) (s : Nat) : s + 26 ≤ decisionDeadl
 /-- The title is renewed every 3 years, counted from its issue date; the renewed title is issued within 10
 business days of the renewal request.
 Source: Portaria 73/2019 [corpo] art. 5 n.ºs 1-3 (vigor 2021-11-10). -/
-def renewalDue (issue : Date) : Date := addMonths issue 36
+def renewalDue (issue : Date) : Date := passaFim (addMonths issue 36)
 
 def renewalIssueDeadline (C : Cal) (request : Nat) : Nat := addC C.biz request 10
 
-/-- A title issued on 29 February is due on 28 February three years later. -/
-example : renewalDue ⟨2024, 2, 29⟩ = ⟨2027, 2, 28⟩ := by decide
+/-- Three years from 29 February 2024 end on 28 February 2027, a Sunday. -/
+example : renewalDue ⟨2024, 2, 29⟩ = ⟨2027, 3, 1⟩ := by decide +kernel
 
 /-- The holder must communicate any change of the DL 64/2018 art. 5 requirements within 10 business days.
 Source: Portaria 73/2019 [corpo] art. 8 a) (vigor 1900-01-01). -/
