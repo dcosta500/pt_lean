@@ -14,9 +14,10 @@ fallback cascade), 55 (composition and elections of the comissão paritária), 6
 74 (QUAR calendar), 79 (transitional survival of the repealed regime for performances up to 2011).
 
 ## Modelling choices and readings
-* Scores are in thousandths (`4000` = 4,000), because art. 33 n.º 12 and art. 47 n.º 6 say scores are expressed "até às
-  centésimas e, quando possível, milésimas". Rounding is not stated; we truncate. The bands of art. 47 n.º 5 are then a
-  partition of `[1000, 5000]` (`mention_total`, `mention_unique`).
+* Scores are in thousandths (`4000` = 4,000), because art. 33 n.º 12 and art. 47 n.º 6 say scores
+  are expressed "até às centésimas e, quando possível, milésimas". Rounding is not stated; we
+  truncate. The bands of art. 47 n.º 5 then cover `[1000, 5000]` with no gap (`mention_total`),
+  and by their limits they do not overlap.
 * Weights are percentages adding to 100; the minimum for "Resultados" is a parameter, because art. 33 n.º 13 and art. 47 n.º 4
   allow other limits by despacho.
 * Prizes (art. 30 n.º 3, art. 36 n.os 11 to 13, art. 49 n.os 5 to 7): "um vencimento base majorado em X % deste" = base × (100 + X) / 100,

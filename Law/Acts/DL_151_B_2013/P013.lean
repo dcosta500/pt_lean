@@ -35,9 +35,9 @@ before lapse, 60 / 50 days, once only, tacit), 25 (alteration of the DIA: 45 / 4
   counted.
 * 16 n.º 6: the DIA term runs from the earlier of the end of the interruption fixed under n.º 3 and the delivery of
   the reformulated elements.
-* 19 n.º 2 b) and c) overlap (an industrial project whose EIA conformity is checked by an accredited entity); no
-  priority is given. `dia_deadline` applies c) (70 days) first, as the more specific route; `art19_b_c_overlap`
-  shows the two readings differ by 20 days.
+* 19 n.º 2 b) and c) overlap (an industrial project whose EIA conformity is checked by an
+  accredited entity); no priority is given. `diaTermDays` applies c) (70 days) first, as the more
+  specific route; `art19_b_c_overlap` shows the two readings differ by 20 days.
 
 ## Findings
 * 3 n.º 1 assigns to the licensing entity the decision on projects «submetidos a uma análise caso a

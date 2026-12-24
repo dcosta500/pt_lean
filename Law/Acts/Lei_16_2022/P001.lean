@@ -20,7 +20,7 @@ import Law.Prazos.Counting
 * Facts left to judgment ("circunstâncias excecionais devidamente fundamentadas", "objetivas, proporcionais,
   transparentes e não discriminatórias") are `Bool` inputs.
 * Decreto art. 13 n.º 1: "90 dias após a sua publicação" is read as publication date + 90 days; with publication on
-  2022-08-16 this gives 2022-11-14, the vigor date the DB shows (`entrada_geral_exemplo`).
+  2022-08-16 this gives 2022-11-14, the vigor date the DB shows (example after `entradaEmVigor`).
 * LCE art. 71 n.º 5: the "prazo adicional de dois meses" is counted from the Commission's notice of serious doubts; the text
   does not say from when. LCE art. 14 n.º 5: "aguarda quatro meses pelo parecer" is read as: the ARN may adopt the
   definitive measure once the opinion has arrived or four months have run, whichever comes first.

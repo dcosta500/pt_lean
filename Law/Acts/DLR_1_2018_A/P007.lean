@@ -30,10 +30,11 @@ Triaged: art. 42 (superseded).
   n.º 3 is excluded for a delocalisation from another island (n.º 4). Terceira is not among the islands of n.º 2 a),
   so a) and n.º 3 never overlap; for a qualifying biotech project n.º 3 never matters
   (`art33_terceira_never_decisive_for_biotech`).
-* Art. 38: the article does not say from when the 60/60/90/180 days run; read from a start date given as input
-  (natural candidate: 1 January 2018, art. 59), counted as calendar days. Each obligation is met if done on or
-  before its deadline. `art38_list_after_compliance`: the list of n.º 4 is due after the compliance deadlines of
-  n.os 1 and 3, so the order is coherent.
+* Art. 38: the article does not say from when the 60/60/90/180 days run; read from a start date
+  given as input (natural candidate: 1 January 2018, art. 59), counted as calendar days. Each
+  obligation is met if done on or before its deadline. `art38_deadlines_from_effects`: from 1
+  January 2018, the list of n.º 4 is due on 1 April, after the deadlines of n.os 1 and 3 (2
+  March), so the order is coherent.
 * Art. 47: "31 de dezembro do ano letivo seguinte" read as 31 December of the calendar year in which the next school
   year starts (input); payment from the next 1 January (n.º 2).
 * Art. 48 n.º 3: repayment of the full amount within one year after completing the master's.

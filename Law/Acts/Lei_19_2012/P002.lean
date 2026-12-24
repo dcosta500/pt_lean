@@ -49,7 +49,7 @@ None. See the "Other results" below.
 * `leituras_80C_n6_divergem`: for a completion later than the application the two readings of 80-C n.º 6 differ.
 * `leituras_86A_divergem`: the earlier and later start of art. 86-A n.º 1 differ when knowledge comes later.
 * `entrada_em_vigor_19_2012`: the Lei entered into force on 2012-07-07 (a Saturday).
-* `regulamento_sem_publicacao_invalido`: without the final publication in the 2.ª série no regulation is regular.
+* `regulamentoRegular`, a definition, requires the final publication in the 2.ª série.
 
 ## Left out
 Art. 64 n.º 1 (general power), n.º 3 as a list of powers (kept as `PoderInspecao`), n.º 4 (duty, encoded as a predicate).

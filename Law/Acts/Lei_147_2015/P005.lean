@@ -71,14 +71,15 @@ None.
 ## Other properties
 * `validacao_ate_96h`: the data request of annex II 3.º n.º 1 d) is validated at most 96 hours after the request: 48 hours for
   the MP's authorisation plus 48 for the judge's silence (no consequence is stated if the MP is late).
-* `prazo_total312_le_24`, `prazo_total311_eq_312`: the supervisory committee and the provisional directors both end at
-  most two years after the start.
+* `prazo_total312_le_24`: the supervisory committee serves for two years at most. For the
+  provisional directors the two years are the limit of 311.º n.º 5 itself (`mandato311Regular`).
 * `impugnacao_remessa_ate_30`: the file reaches the MP at most 30 working days after the accused learns of the decision.
 * `pagamento20_nao_depois_de_23`: payment deadlines of 20.º n.º 2 and 23.º n.º 1.
 * `custas22_menor_se_absolvido`: the ASF recovers less than the total costs if any accused is not convicted.
 * `remicao8n5_mono`, `remicao8n5_sem_contribuicoes`: the capital limit of annex III 8.º n.º 5 grows with the participant's
   contributions and is that of n.º 2 when there are none.
-* `coima15_concurso_mais_larga`, `coima15_concurso_cinco`: the cap of the single fine in the summary procedure.
+* `coima15_concurso_cinco`: in the summary procedure, the cap of the single fine for five offences
+  with the same minimum is below the sum of the five separate caps.
 
 ## Left out
 * 299.º: the content of "equivalente à prevista no título iii" and the EIOPA assistance. 305.º n.º 7, n.º 8 (annual report,

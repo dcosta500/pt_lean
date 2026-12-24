@@ -25,8 +25,8 @@ concessionaire), 52, 53 (non-hunting land, protection areas), 66 (hunting licenc
 * Art. 66 n.º 1 a) "mais de 16 anos": strictly after the 16th birthday. `idade16_leituras` shows the difference with
   "16 completed years" on the birthday itself.
 * Art. 42 n.º 1 g): "os dois anos precedentes" is read as the two seasons that precede the last two years of the
-  concession (one average for both years). The per-year reading is `limiteSedentarias42gAno`; `leituras_42g` gives
-  numbers on which they differ.
+  concession (one average for both years). The per-year reading is `limiteSedentarias42gAno`;
+  `leituras_42g_diferem` gives numbers on which they differ.
 * Art. 48 n.º 5: the late filing without fee is the three months after the end of the n.º 4 window; later, up to the
   end of the concession, only with the fee.
 * Art. 48 n.º 4 to 7: the five classes of `EntradaRenovacao`; a request before the 12-month window (`cedo`) is not

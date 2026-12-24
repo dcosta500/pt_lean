@@ -84,15 +84,17 @@ import Law.Civil.GeralObrigacoes
   start day can come before the tacit non-opposition is formed.
 * `entrega_iff_prazo`, `prazo85_no_maximo_abril`: the filing deadline of 85.º is never later than 15
   April (15 June if consolidated) or the next working day.
-* `combinacao_simetrica`: 96.º n.º 7 and 98.º n.º 11 forbid the same combination (one definition, `combinacaoCAVAValida`).
-* `limite_5_por_cento_mortalidade`, `risco_fora_da_lista`, `proibicao_exemplo`: the edges of 96.º n.º 1 f), e) and n.º 6.
+* 96.º n.º 7 and 98.º n.º 11 forbid the same combination, so both use one definition,
+  `combinacaoCAVAValida`.
+* `limite_5_por_cento_mortalidade`, `proibicao_exemplo`: the edges of 96.º n.º 1 f) and n.º 6.
 * `va_pais_com_acrescimo`, `acrescimo_monotono`: with the country add-on the volatility adjustment is 65 % of the country spread less the
   currency spread.
-* `risco_em_falta`, `sem_parametros_proprios_fora_da_subscricao`: 117.º n.º 5 and 120.º n.º 9 as closed lists.
+* The six risks of 117.º n.º 5 are all required (`riscosMinimos117`), and 120.º n.º 9 allows own
+  parameters only in the underwriting modules (`eModuloDeSubscricao`). Both are definitions.
 * `fs_ajustado_limita_ca`: the increase of the fundamental spread in 97.º n.º 4 is the smallest one that keeps the adjustment
   for non-investment-grade assets from exceeding that of investment grade.
-* `prefixo_dentro_limite`, `prefixo_respeita_prioridade`: choosing undertakings by increasing market share until the
-  20 % cap is reached satisfies 82.º n.º 3 and 4.
+* `dividir` takes the market shares in the order given while they fit in the 20 % cap of 82.º n.º 3.
+  The module proves nothing about it.
 
 ## Left out
 * 68.º n.º 2, 4: the weighing of suitability (open-textured). 69.º n.º 2, 3, 6; 70.º n.º 1, 2: assessment criteria and

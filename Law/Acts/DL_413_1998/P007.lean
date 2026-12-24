@@ -44,7 +44,8 @@ anexo arts. 12, 20, 29, 36, 42, 49, 56, 58-A, 59, 60, 62, 63-A, 64
   still caps the art. 29 period (window 10-30) or that art. 29 n.º 4 replaces it (at least 10, no ceiling);
   `art29_period_readings_differ`. A note: the law does not settle it, but neither reading removes a rule.
 * art. 20 n.º 1 a): "em linha recta ou colateral até ao 3.º grau" is read with the degree cap applying to the
-  collateral line only (`lineal_anyDegree`); the other reading caps both. `art20a_readings_differ`.
+  collateral line only (`coveredPerson`); the other reading caps both (`coveredPersonCapBoth`).
+  `art20a_readings_differ` shows where they differ.
 * art. 20 n.º 1 d): "nos cinco anos anteriores ao do início" is read as the five calendar years before the year of
   the start (years Y-5 .. Y-1). See finding below.
 * art. 12 n.º 4 + art. 63-A n.º 2: `contingency_report_before_filing_deadline`: a timely request (90 days before the
