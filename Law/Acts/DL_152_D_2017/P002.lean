@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Auxiliares
+import Law.Prazos.Suspensos
 
 /-!
 # DL 152-D/2017 (RJGFEFR, gestão de fluxos específicos de resíduos), arts. 11-16 and 18: entidades gestoras
@@ -28,8 +30,9 @@ import Law.Common
 * Money is `Cents`, percentages are milli-percent (70 % = `70000`, 0,05 = 5 % = `5000`). Exact arithmetic: a percentage of
   an amount is kept as `amount * rate` (units of 10⁻⁵ cent), compared with `amount * 100000`; the statute gives no rounding.
 * Calendar-day terms: day of the act not counted, last day = start + n (`Date.addDays`). Working-day terms depend on a
-  calendar the statute does not give, a parameter `cal : Nat → Bool` over `Date.toDays`; a date `t` is inside an n-working-day
-  term when at most n working days lie in (start, t].
+  calendar the statute does not give, a parameter `cal : Nat → Bool` over `Date.toDays`; the term
+  ends on its last working day, and not on the weekend or holiday that follows it
+  (`withinWorkingDays`).
 * Judgments (conflict of interest, "motivo", adequacy, "deficiências significativas") are `Bool` inputs.
 * Art. 11 n.º 5: "o saldo entre capitais próprios ... e o capital social ou subscrito, as reservas legais e as reservas
   estatutárias" is read as equity minus all three (`reservesBase`); the narrower reading subtracts only the capital
@@ -60,6 +63,7 @@ art. 18 n.ºs 4, 8, 9), and the content of the n.º 4 differentiation criteria o
 namespace Law.Acts.DL_152_D_2017.P002
 
 open Law
+open Law.Prazos (calendario dentroDeDiasUteis)
 
 /-! ## Helpers -/
 
@@ -69,13 +73,15 @@ def addYears (t : Date) (k : Nat) : Date := ⟨t.y + k, t.m, min t.d (Date.daysI
 /-- `t` lies after `start` and no later than `start + n` calendar days. -/
 def withinDays (start t : Date) (n : Nat) : Bool := decide (start ≤ t ∧ t ≤ start.addDays n)
 
-/-- Number of working days in `(start, t]` for the calendar `cal` over day numbers. -/
-def workingDaysBetween (cal : Nat → Bool) (start t : Date) : Nat :=
-  ((List.range (t.toDays - start.toDays)).filter (fun i => cal (start.toDays + 1 + i))).length
-
-/-- `t` is not before `start` and at most `n` working days after it. -/
+/-- `t` is not before `start` nor after the last of the `n` working days that follow it. -/
 def withinWorkingDays (cal : Nat → Bool) (start t : Date) (n : Nat) : Bool :=
-  decide (start ≤ t) && decide (workingDaysBetween cal start t ≤ n)
+  decide (start ≤ t) && dentroDeDiasUteis cal start n t
+
+/-- Ten working days from Friday, 30 October 2026, end on Friday, 13 November. Neither Saturday
+the 14th nor Sunday the 15th is still within them. -/
+example : [13, 14, 15].map (fun d =>
+    withinWorkingDays calendario.biz ⟨2026, 10, 30⟩ ⟨2026, 11, d⟩ 10) = [true, false, false] := by
+  decide +kernel
 
 /-- `x` is at least `r` milli-percent of `base`. -/
 def atLeastRate (x base : Cents) (r : Rate) : Bool := decide (x * 100000 ≥ base * r)
