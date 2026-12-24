@@ -652,7 +652,6 @@ def signOrVetoValid (l : DayReading) (received : Date) (s : ReviewState) (acted 
     (act : MinisterAct) : Prop :=
   signOrVetoOnTime l received s acted ∧ act ≠ .vetoes false
 
-/-- A veto without a reasoned message is not valid on any day. -/
 theorem veto_without_message_invalid (l : DayReading) (received acted : Date) (s : ReviewState) :
     ¬ signOrVetoValid l received s acted (.vetoes false) := by
   simp [signOrVetoValid]

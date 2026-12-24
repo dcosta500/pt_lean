@@ -26,7 +26,8 @@ import Law.Financeiro.CVM
   alike (batches 002 and 003). The other reading moves both. If the right is exercised in court,
   the end of the six months also moves out of the judicial holidays, which is not computed.
 * 251-F n.º 3: "no prazo de três meses após o deferimento" fixes the last day of the purchase; an
-  earlier purchase, before the CMVM grants the delisting, is not excluded.
+  earlier purchase, before the CMVM grants the delisting, is not excluded. It cannot come before
+  the general meeting, because the shares are those held "à data da assembleia geral".
 * "Imediatamente", "grau suficiente", "datas próximas", "adequado" and the like are named inputs.
 * 229 n.º 3 does not name the denominator when the float is tested on all admitted shares: both the
   subscribed capital of the category and the admitted shares are kept (`Base229`).
@@ -273,7 +274,8 @@ theorem admissao_em_prazo_recusada (C : Cal) (p d n hoje : Nat) (hn : n ≤ hoje
 
 /-! ## Art. 237: concurrent requests and foreign prospectuses -/
 
-/-- The articles that Lei 99-A/2021, artigo 21.º, revoked among those named by 237. -/
+/-- Articles 145.º to 148.º, all revoked by Lei 99-A/2021, artigo 21.º. The 146.º is not named by
+237. -/
 def revogadosEm2022 : List Nat := [145, 146, 147, 148]
 
 /-- Source: DL 486/1999 [anexo] art. 237 n.º 1 (vigor 2007-11-01). Artigo 145.º applies when requests for the same
@@ -390,19 +392,23 @@ general meeting by shareholders who did not vote for the delisting (against, abs
 def acoesAAdquirir (l : List Acionista) : Nat := somaSe (fun a => !a.votouAFavor) l
 
 /-- The company buys, or names someone bound by the day of the general meeting; the last day of the
-purchase is three months after the CMVM grants the delisting, and an earlier one is not excluded.
+purchase is three months after the CMVM grants the delisting, and an earlier one is not excluded,
+unless it comes before the general meeting (day `ag`).
 
 Source: DL 486/1999 [anexo] art. 251-F n.º 3 (vigor 1900-01-01); DL 47344/1966 [anexo] art. 279 c),
 e) (vigor 1900-01-01). -/
 def aquisicaoRegular (C : Cal) (ag : Nat) (quem : Adquirente) (deferimento : Date) (compra : Nat) : Prop :=
   (match quem with | .sociedade => True | .indicado v => v ≤ ag) ∧
-  compra ≤ fimMeses C deferimento 3
+  ag ≤ compra ∧ compra ≤ fimMeses C deferimento 3
 
-/-- Granted on 15 June 2026: a purchase on the 12th is regular, and the last day is 15 September. -/
+/-- General meeting on 20 April 2026, granted on 15 June: a purchase of 12 June is regular, the last
+day is 15 September, and a purchase of 17 April does not count. -/
 example :
-    aquisicaoRegular pt 0 .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 6, 12⟩) ∧
-    aquisicaoRegular pt 0 .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 9, 15⟩) ∧
-    ¬ aquisicaoRegular pt 0 .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 9, 16⟩) := by
+    let ag := toDays ⟨2026, 4, 20⟩
+    aquisicaoRegular pt ag .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 6, 12⟩) ∧
+    aquisicaoRegular pt ag .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 9, 15⟩) ∧
+    ¬ aquisicaoRegular pt ag .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 9, 16⟩) ∧
+    ¬ aquisicaoRegular pt ag .sociedade ⟨2026, 6, 15⟩ (toDays ⟨2026, 4, 17⟩) := by
   unfold aquisicaoRegular
   decide +kernel
 

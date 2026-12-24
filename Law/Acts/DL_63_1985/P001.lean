@@ -244,15 +244,29 @@ def inPublicDomainUnpublished (termFromDeath : Bool) (creation : Date) (lawfulPu
     | none => false
   !termFromDeath && !publishedInTime && deadline.key < t.key
 
-/-- Source: DL 63/1985 [anexo] art. 39 n.º 1 (vigor 1997-11-02). Whoever lawfully publishes an unpublished work after the
-copyright has lapsed is protected for 25 years from publication (equivalent to the author's economic rights). -/
+/-- Source: DL 63/1985 [anexo] art. 39 n.º 1 (vigor 1997-11-02). Whoever lawfully publishes an
+unpublished work after the copyright has lapsed is protected for 25 years from publication
+(equivalent to the author's economic rights).
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01): the 25th anniversary is still
+protected. -/
 def publisherProtectedUnpublished (copyrightLapsed : Bool) (publication t : Date) : Bool :=
-  copyrightLapsed && publication.key ≤ t.key && t.key < (addYears publication 25).key
+  copyrightLapsed && publication.key ≤ t.key && t.key ≤ (addYears publication 25).key
 
 /-- Source: DL 63/1985 [anexo] art. 39 n.º 2 (vigor 1997-11-02). Critical and scientific publications of public-domain works
-are protected for 25 years from first lawful publication. -/
+are protected for 25 years from first lawful publication.
+Source: DL 47344/1966 [anexo] art. 279 c) (vigor 1900-01-01): the 25th anniversary is still
+protected. -/
 def criticalEditionProtected (workInPublicDomain : Bool) (firstLawfulPublication t : Date) : Bool :=
-  workInPublicDomain && firstLawfulPublication.key ≤ t.key && t.key < (addYears firstLawfulPublication 25).key
+  workInPublicDomain && firstLawfulPublication.key ≤ t.key &&
+    t.key ≤ (addYears firstLawfulPublication 25).key
+
+/-- Published on 10 May 2001: protected on 10 May 2026 and no longer on the 11th. -/
+example :
+    publisherProtectedUnpublished true ⟨2001, 5, 10⟩ ⟨2026, 5, 10⟩ = true ∧
+    publisherProtectedUnpublished true ⟨2001, 5, 10⟩ ⟨2026, 5, 11⟩ = false ∧
+    criticalEditionProtected true ⟨2001, 5, 10⟩ ⟨2026, 5, 10⟩ = true ∧
+    criticalEditionProtected true ⟨2001, 5, 10⟩ ⟨2026, 5, 11⟩ = false := by
+  decide
 
 /-- The 70-year anniversary precedes the lapse date, which is less than a year after it. -/
 theorem lapse_after_anniversary (e : Date) (hm : e.m ≤ 12) (hd : e.d ≤ 31) (hm1 : 1 ≤ e.m) (hd1 : 1 ≤ e.d) :

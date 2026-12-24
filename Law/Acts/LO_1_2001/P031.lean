@@ -71,12 +71,13 @@ deadline of filing), 25 (publication and verification), 26 (procedural irregular
   n.º 3, art. 31 n.º 3 (72 hours) run for the Court's decision; they are counted from the lodging of the appeal.
 * Art. 36 n.º 1: "até quarenta e oito horas antes do dia das eleições" is read as 48 hours before
   00:00 of election day, that is, the end of the third day before. It is counted back from a day,
-  and is not a period that runs from an event, so the case law above does not reach it: the end does
-  not move forward, which would leave less than 48 hours. The withdrawal is given to the judge, so
-  by art. 229 n.º 2 it is in time until the court closes on that day. This departs from the general
-  sentence of the two rulings, «não se aplicando aos prazos eleitorais em horas o disposto no n.º 2
-  do artigo 229.º da LEOAL» (486/2017, point 10): they judged a period that runs forward from a
-  notification, and this one is counted back from a day. The alternative is 24:00.
+  and is not a period that runs from an event, so the case law above does not reach it: the end
+  does not move forward, which would leave less than 48 hours. The withdrawal is given to the
+  judge, so by art. 229 n.º 2 it is in time until the court closes on that day. This departs from
+  the general sentence of Acórdãos 486/2017 and 491/2017, «não se aplicando aos prazos eleitorais
+  em horas o disposto no n.º 2 do artigo 229.º da LEOAL» (486/2017, point 10): they judged a
+  period that runs forward from a notification, and this one is counted back from a day. The
+  alternative is 24:00.
 * Art. 37 n.º 2: "até ao 6.º mês posterior à data das eleições gerais, inclusive" is read as: the new election may be held
   on any day up to the end of the calendar month 6 (resp. 3) months after the month of the general election.
 * Art. 44 n.º 2 / art. 50 n.º 7: sound propaganda is allowed from 09:00 to 22:00 inclusive; at the rallies of art. 50 n.º 7 the

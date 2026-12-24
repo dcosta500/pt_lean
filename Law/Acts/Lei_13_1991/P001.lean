@@ -24,10 +24,11 @@ anexo arts. 65, 113 and 115. What changed (new article in brackets):
   anteriores».
 * 72 n.º 1 [151]: adds «nos termos e prazos decorrentes do Tratado da União Europeia».
 * 72 n.ºs 2 and 3 [113 to 115]: long-term loans may also «substituir e amortizar empréstimos
-  anteriormente contraídos»; short-term loans are allowed for cash difficulties; above one year, the
-  Assembleia Legislativa Regional authorizes. The prior authorisation of the Assembleia da República
-  for external loans (n.º 3, `emprestimoAutorizado`) is no longer written: 113 n.º 3 says only «é
-  feita nos termos deste Estatuto e da lei».
+  anteriormente contraídos»; the limit of purpose covered loans «a médio e longo prazo» and 113
+  n.º 2 covers only those «a longo prazo»; short-term loans are allowed for cash difficulties;
+  above one year, the Assembleia Legislativa Regional authorizes. The prior authorisation of the
+  Assembleia da República for external loans (n.º 3, `emprestimoAutorizado`) is no longer written:
+  113 n.º 3 says only «é feita nos termos deste Estatuto e da lei».
 * Same rule: 10 n.º 1 [15 n.º 1], 14 n.º 1 [21 n.º 1], 20 n.º 1 [23 n.º 1], 32 n.ºs 3 and 4 [84
   n.ºs 1 and 2], 35 n.º 4 [50 n.º 4], 41 [59], 43 [61], 44 [62], 46 n.ºs 1 and 3 [64 n.º 1 and 65
   n.º 2] and 51 n.º 2 [84 n.º 3].
@@ -51,7 +52,8 @@ All [corpo]: 10, 14, 20, 32, 35, 36, 41, 43, 44, 46, 51, 72. No article is triag
   in the preventive review, for a body «fora do continente da República»; whether that reaches
   this request depends on the reading (`dilacaoLiteral` and `dilacaoAll` in
   `Law/CRP/LeiTribunalConstitucional.lean`). `pedidoFiscalizacaoTempestivo` has neither the
-  transfer nor the two days. The article does not say whether eight days are a week.
+  transfer nor the two days, and `decisaoTCTempestiva` has no transfer either. The article does
+  not say whether eight days are a week.
 * Money in cents (`Cents`).
 * Penalties are given as the maximum of the abstract penalty in months, so "superior a três anos" is `> 36`.
 * Facts left to judgment (justification of an absence, whether a loan is "exclusivamente destinado" to

@@ -27,7 +27,7 @@ are `Bool` inputs. A nominal value in another currency is given as its euro equi
   `Date.addDays`, `addMonths`, `addYears`. The last day of a period for an act moves off a Sunday
   or a holiday (279.º e)): 26 n.º 3, 26-L n.º 9, 29-G n.º 1, 29-I n.º 1, 29-J n.º 1, 29-L n.º 2, 44
   n.º 2, 64-A n.º 4 and 77 n.º 3. Judicial holidays count too for the acts in court of 51 n.º 5 and
-  79 n.º 3. Durations do not move: 26-G n.º 5, 26-L n.º 6, the 10 years of 29-G n.º 1, 48 n.º 1 and
+  79 n.º 3. Durations do not move: 26-G n.º 5, 26-L n.º 5, the 10 years of 29-G n.º 1, 48 n.º 1 and
   51 n.º 3.
 * "15 dias": two weeks under Código Civil 279.º d), or 15 working days if the CPA (87.º) governs. 26-L n.º 9 uses
   the first; for 29-L n.º 2 both are given (`waiverDeadlineCivil`, `waiverDeadlineCPA`).
@@ -538,8 +538,9 @@ half-year? For issuers that consolidate only if they contain significant informa
 def halfYearIndividualAccounts (mustConsolidate individualSignificant : Bool) : Bool :=
   !mustConsolidate || individualSignificant
 
-/-- The end of the same period of the preceding year: the last day of a month gives the last day of
-that month, also in February. -/
+/-- Source: DL 486/1999 [anexo] art. 29-J n.º 5 c) (vigor 2022-01-01). The end of the «período
+homólogo do exercício precedente»: the last day of a month gives the last day of that month, also
+in February. -/
 def samePeriodEnd (halfEnd : Date) : Date :=
   let last := daysInMonth (halfEnd.y - 1) halfEnd.m
   let isMonthEnd := halfEnd.d = daysInMonth halfEnd.y halfEnd.m
