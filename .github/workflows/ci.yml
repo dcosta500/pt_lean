@@ -31,8 +31,9 @@ jobs:
       - name: Check the Lean toolchain
         run: |
           # elan runs the toolchain's lean --version outside the sandbox: only the pinned toolchain may get there.
-          if [ "$(tr -d '[:space:]' < lean-toolchain)" != "$LEAN_TOOLCHAIN" ]; then
-            echo "::error::lean-toolchain is not $LEAN_TOOLCHAIN, the toolchain that ci.yml pins"; exit 1
+          # The whole file is compared, because elan reads only its first line: no second line, CRLF, BOM or spaces (#46).
+          if ! printf '%s\n' "$LEAN_TOOLCHAIN" | cmp - lean-toolchain; then
+            echo "::error::lean-toolchain is not exactly $LEAN_TOOLCHAIN and a newline, the toolchain that ci.yml pins"; exit 1
           fi
 
       - name: Install elan
@@ -107,7 +108,8 @@ jobs:
           set -euo pipefail
           ws=$GITHUB_WORKSPACE
           tc=$(cat "$RUNNER_TEMP/toolchain-bin")
-          exec bwrap --unshare-all --hostname sandbox --die-with-parent --new-session --clearenv \
+          # env -i: process 1 of the sandbox is bwrap itself, and --clearenv does not clear its /proc/1/environ (#46).
+          exec env -i /usr/bin/bwrap --unshare-all --hostname sandbox --die-with-parent --new-session --clearenv \
             --seccomp 3 \
             --setenv PATH "$tc:/usr/bin" --setenv HOME "$HOME" --setenv LANG C.UTF-8 --setenv GIT_OPTIONAL_LOCKS 0 \
             --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \
@@ -179,17 +181,55 @@ jobs:
           [ "$("$S" cat /proc/sysvipc/shm | wc -l)" -le 1 ] || bad "the sandbox sees shared memory segments"
           [ "$("$S" cat /proc/net/dev | awk -F: 'NR > 2 { gsub(/ /, "", $1); print $1 }')" = lo ] || bad "the sandbox has a network interface other than lo"
 
-          # 4. Sockets: AF_VSOCK opens outside the sandbox and is refused inside it (seccomp).
-          vsock='import socket; socket.socket(socket.AF_VSOCK, socket.SOCK_STREAM)'
-          python3 -I -c "$vsock" || bad "control: no AF_VSOCK socket outside the sandbox"
-          vs=$("$S" python3 -I -c "$vsock" 2>&1)
-          echo "$vs"
-          echo "$vs" | grep -q 'Errno 97' || bad "the sandbox opens AF_VSOCK sockets"
+          # 4. The seccomp filter: each call works, or fails with another error, outside the sandbox.
+          cat > "$RUNNER_TEMP/seccomp-test.py" <<'PY'
+          import ctypes, errno, mmap, socket
+          libc = ctypes.CDLL(None, use_errno=True)
+          def name(result):
+              return "open" if result >= 0 else errno.errorcode.get(-result, str(-result))
+          def syscall(nr, *args):
+              return name(-ctypes.get_errno() if libc.syscall(nr, *args) == -1 else 0)
+          def family(f):
+              try:
+                  socket.socket(f, socket.SOCK_STREAM).close()
+                  return "open"
+              except OSError as e:
+                  return name(-e.errno)
+          def i386_getpid():   # mov eax, 20; int 0x80; ret: a system call of the i386 architecture
+              page = mmap.mmap(-1, mmap.PAGESIZE, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC)
+              page.write(b"\xb8\x14\x00\x00\x00\xcd\x80\xc3")
+              return name(ctypes.CFUNCTYPE(ctypes.c_int)(ctypes.addressof(ctypes.c_char.from_buffer(page)))())
+          print("vsock", family(socket.AF_VSOCK))
+          print("other families", *sorted({family(f) for f in range(46) if f not in (1, 2, 10, 16)}))
+          for nr in 425, 426, 427:   # io_uring_setup, io_uring_enter, io_uring_register
+              print("io-uring", nr, syscall(nr, -1, 0, 0, 0, 0, 0))
+          print("x32", syscall(0x40000000 + 39))   # getpid
+          print("i386", i386_getpid())
+          PY
+          ctl=$(python3 -I "$RUNNER_TEMP/seccomp-test.py" 2>&1)
+          sec=$("$S" python3 -I - < "$RUNNER_TEMP/seccomp-test.py" 2>&1)
+          printf 'seccomp, outside the sandbox:\n%s\nseccomp, inside:\n%s\n' "$ctl" "$sec"
+          echo "$ctl" | grep -qx 'vsock open' || bad "control: no AF_VSOCK socket outside the sandbox"
+          while read -r what want; do
+            what=${what//_/ }
+            echo "$sec" | grep -qx "$what $want" || bad "seccomp: $what is not refused with $want inside the sandbox"
+            echo "$ctl" | grep -q "^$what [A-Za-z]" || bad "control: no result for $what outside the sandbox"
+            echo "$ctl" | grep -qx "$what $want" && bad "control: $what gives $want outside the sandbox too"
+          done <<'CASES'
+          vsock EAFNOSUPPORT
+          other_families EAFNOSUPPORT
+          io-uring_425 ENOSYS
+          io-uring_426 ENOSYS
+          io-uring_427 ENOSYS
+          x32 EPERM
+          i386 EPERM
+          CASES
 
           # 5. The environment holds only these five variables (bwrap sets PWD with --chdir).
           vars=$("$S" /usr/bin/env | cut -d= -f1 | sort | tr '\n' ' ')
           echo "environment: $vars"
           [ "$vars" = "GIT_OPTIONAL_LOCKS HOME LANG PATH PWD " ] || bad "the sandbox environment is not the expected one"
+          [ "$("$S" sh -c 'wc -c < /proc/1/environ')" = 0 ] || bad "process 1 of the sandbox has environment variables"
 
           # 6. Nothing written inside the sandbox shows outside it.
           if [ -e "$RUNNER_TEMP/escape" ] || [ -e .git/escape ]; then bad "a file written in the sandbox is visible outside it"; fi
