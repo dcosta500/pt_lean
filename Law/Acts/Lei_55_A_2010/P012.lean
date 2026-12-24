@@ -1,4 +1,6 @@
 import Law.Common
+import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Lei n.º 55-A/2010 (Orçamento do Estado para 2011), batch 012
@@ -18,6 +20,17 @@ No article is triaged.
 ## Modelling choices and readings
 * Money is `Cents` (EUR 25 000 000 000 = 2 500 000 000 000 cents); percentages are `Rate` in milli-percent and
   `scaled x r` is exact in units of 10^-5 cent. Nothing is rounded.
+* Periods for an act and dates fixed for one (arts. 137 n.º 2, 141, 158 n.º 3, 168 n.º 2 and 183 n.º
+  7) follow the Código Civil, art. 279: consecutive days on `calendario`, and an end on a Sunday or
+  holiday passes to the next working day.
+  - Art. 141: the regime applies the lei geral tributária and the Código de Procedimento e de
+    Processo Tributário (art. 7), and DL 398/98 [anexo] art. 57 n.º 3 sends to that article. Since
+    27 February 2021, DL 433/99 [anexo] art. 20 n.º 1 also passes an end on any day on which the
+    services are closed, such as a Saturday. That rule is not modelled.
+  - Art. 158 n.º 3: the days are consecutive, as DL 113/2011 [corpo] art. 8.º-A n.º 1 now says ("10
+    dias seguidos após notificação").
+  - Art. 168 n.º 2: an order of transfer to a bank is not an act of an administrative procedure, so
+    the days are consecutive.
 * Art. 86: the ceiling is the sum of a) the art. 84 and 92 limits (input), b) amortisations (contractual value at maturity,
   expected market cost if anticipated; those made by the FRDP out of privatisation revenue are excluded by n.º 2) and
   c) other debt-reducing operations at market cost. "Não exceda" is non-strict; the 50-year term is non-strict.
@@ -32,25 +45,37 @@ No article is triaged.
 * Art. 141: art. 2 n.º 2 (definitions by reference to the RGICSF), art. 7 and 8 (subsidiary law, regulation) are not
   modelled. Rates are in parts per million (0,01 % = 100). The base of art. 3 a) may be negative; the text does not
   clamp it and neither do we.
-* Art. 142 / 148: "duração de 90 (180) dias" is read as valid on the start date and the following 90 (180) days
-  (last valid day is start + duration). Art. 158 n.º 3: "decorridos 10 dias" is read as more than 10 days.
+* Art. 141, later law: the regime was kept every year and changed after 2010: the base in Lei
+  64-B/2011, the rates in Leis 83-C/2013 and 82-B/2014, and the taxpayers, the base and the rates in
+  Lei 7-A/2016. `bankLevyTaxpayer`, `baseA`, `rateAValid` and `rateBValid` follow the text of 2010.
+* Art. 162, later law: Lei 64-B/2011 art. 20 n.º 1 kept n.os 2 and 3 in force in 2012.
+* Art. 142 / 148: "duração de 90 (180) dias" is read as valid on the start date and the following 90
+  (180) days (last valid day is start + duration). Art. 158 n.º 3: with "decorridos 10 dias", a
+  payment on the last day is in time.
 * Art. 169: prescribed once the date is strictly after the fifth anniversary of the notification.
-* Art. 183 n.º 7: the deadline is the last day of the month after the semester end.
+* Art. 183 n.º 7: the deadline is the last day of the month after the semester end, or the next
+  working day.
 
 ## Findings
 None.
 
 ## Left out
-Art. 90 n.º 1-3; art. 93 n.º 4 (settlement of accounts); art. 112 n.º 2; art. 141 art. 2 n.º 2, 7, 8; art. 146 n.º 3 c)-d), f)-l)
-(content of the authorised decree without a figure); art. 158 n.º 1-2; art. 183 n.º 1, 3, 5, 6, 11, 13 (organisational).
--/
+Art. 90 n.º 1-3; art. 93 n.º 4 (settlement of accounts); art. 112 n.º 2; art. 141 art. 2 n.º 2, 7,
+8; art. 146 n.º 3 a), c)-l) (content of the authorised decree without a figure); art. 158 n.º 1-2;
+art. 162 n.º 4 (information duty); art. 183 n.º 1, 3, 5, 6, 11, 13 (organisational). -/
 
 namespace Law.Acts.Lei_55_A_2010.P012
 
 open Law
+open Law.Prazos (calendario ccEnd passaFim)
 
 /-- Euros to cents. -/
 @[simp] def eur (n : Int) : Int := n * 100
+
+/-- The last of `days` days after `start`, or the next working day.
+Source: DL 47344/1966 [anexo] art. 279 b) e e) (vigor 1900-01-01). -/
+def lastDay (start : Date) (days : Nat) : Date :=
+  Date.ofDays (ccEnd calendario start.toDays days)
 
 /-! ## Art. 86 -/
 
@@ -278,9 +303,17 @@ structure Art137Facts where
   nonResidentCreditor : Bool
   noPermanentEstablishment : Bool
 
-/-- Source: Lei 55-A/2010 [decreto] art. 137 n.º 2 (vigor 1900-01-01). Verification of non-residence must be made by the payment date or, if the beneficial owner is unknown then, within 60 days after (offset in days from the payment date). -/
-def art137n2VerificationOnTime (ownerKnownAtPayment : Bool) (verificationOffsetDays : Int) : Prop :=
-  if ownerKnownAtPayment then verificationOffsetDays ≤ 0 else verificationOffsetDays ≤ 60
+/-- Source: Lei 55-A/2010 [decreto] art. 137 n.º 2 (vigor 1900-01-01). Verification of non-residence
+must be made by the payment date or, if the beneficial owner is unknown then, within the 60 days
+after. -/
+def art137n2VerificationOnTime (ownerKnownAtPayment : Bool) (payment verification : Date) : Bool :=
+  if ownerKnownAtPayment then decide (verification ≤ payment)
+  else decide (verification ≤ lastDay payment 60)
+
+/-- Interest paid on 2 March 2011: the 60 days end on Sunday, 1 May. -/
+example : art137n2VerificationOnTime false ⟨2011, 3, 2⟩ ⟨2011, 5, 2⟩ = true ∧
+    art137n2VerificationOnTime false ⟨2011, 3, 2⟩ ⟨2011, 5, 3⟩ = false ∧
+    art137n2VerificationOnTime true ⟨2011, 3, 2⟩ ⟨2011, 3, 3⟩ = false := by decide +kernel
 
 /-- Source: Lei 55-A/2010 [decreto] art. 137 n.º 1 e 2 (vigor 1900-01-01). Interest on IGCP Schuldscheindarlehen loans is exempt from IRS/IRC when the creditor is a non-resident without a permanent establishment to which the loan is attributed, subject to the timely verification. -/
 def art137Exempt (f : Art137Facts) (verifiedOnTime : Bool) : Bool :=
@@ -307,18 +340,28 @@ def bankLevyTaxpayer : BankEntity → Bool
 def baseA (liabilities tier1 tier2 guaranteedDeposits : Int) : Int :=
   liabilities - tier1 - tier2 - guaranteedDeposits
 
-/-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 4 n.º 1) (vigor 1900-01-01). Int on base a) in parts per million: between 0,01 % (100) and 0,05 % (500). -/
+/-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 4 n.º 1) (vigor 1900-01-01). Rate on base
+a) in parts per million: between 0,01 % (100) and 0,05 % (500). -/
 def rateAValid (r : Int) : Prop := 100 ≤ r ∧ r ≤ 500
 
-/-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 4 n.º 2) (vigor 1900-01-01). Int on base b) (notional of off-balance derivatives) in parts per million: between 0,000 10 % (1) and 0,000 20 % (2). -/
+/-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 4 n.º 2) (vigor 1900-01-01). Rate on base
+b) (notional of off-balance derivatives) in parts per million: between 0,000 10 % (1) and 0,000 20 %
+(2). -/
 def rateBValid (r : Int) : Prop := 1 ≤ r ∧ r ≤ 2
 
 /-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 3 e 4) (vigor 1900-01-01). Contribution, in units of 10^-6 cent, from both bases and their rates in parts per million. -/
 def bankLevy (baseA : Int) (rateA : Int) (notionalDerivatives : Int) (rateB : Int) : Int :=
   baseA * rateA + notionalDerivatives * rateB
 
-/-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 5 e 6 n.º 1) (vigor 1900-01-01). Declaration (annual, electronic) and payment are due by the last day of June of the year. -/
-def bankLevyDeadline (year : Nat) : Date := ⟨year, 6, 30⟩
+/-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 5 e 6 n.º 1) (vigor 1900-01-01).
+Declaration (annual, electronic) and payment are due by the last day of June of the year, or the
+next working day. -/
+def bankLevyDeadline (year : Nat) : Date := passaFim ⟨year, 6, 30⟩
+
+/-- 30 June was a Sunday in 2013, 2019 and 2024. -/
+example : bankLevyDeadline 2011 = ⟨2011, 6, 30⟩ ∧ bankLevyDeadline 2013 = ⟨2013, 7, 1⟩ ∧
+    bankLevyDeadline 2019 = ⟨2019, 7, 1⟩ ∧ bankLevyDeadline 2024 = ⟨2024, 7, 1⟩ := by
+  decide +kernel
 
 /-- Source: Lei 55-A/2010 [decreto] art. 141 (regime art. 5 e 6 n.º 1) (vigor 1900-01-01). Declaration or payment on date `d` is on time for `year`. -/
 def bankLevyOnTime (year : Nat) (d : Date) : Prop := d ≤ bankLevyDeadline year
@@ -373,17 +416,32 @@ def art146DurationOk (legallyRequiredForQualification : Bool) (months : Nat) : P
 
 /-! ## Art. 158 n.º 3 -/
 
-/-- Source: Lei 55-A/2010 [decreto] art. 158 n.º 3 (vigor 1900-01-01). Moderator fee unpaid more than 10 days after notification becomes five times the original fee, never below EUR 100. -/
-def art158n3Fee (original : Int) (daysSinceNotification : Nat) : Int :=
-  if daysSinceNotification > 10 then max (original * 5) (eur 100) else original
+/-- Source: Lei 55-A/2010 [decreto] art. 158 n.º 3 (vigor 1900-01-01). Last day to pay the moderator
+fee without the surcharge. -/
+def art158n3Deadline (notification : Date) : Date := lastDay notification 10
 
-theorem art158n3_min100 (o : Int) (n : Nat) (h : n > 10) : eur 100 ≤ art158n3Fee o n := by
-  simp only [art158n3Fee, eur]; rw [if_pos h]; omega
+/-- Source: Lei 55-A/2010 [decreto] art. 158 n.º 3 (vigor 1900-01-01). The fee owed on day
+`payment`: after the 10 days from the notification, five times the original one, never below EUR
+100. -/
+def art158n3Fee (original : Int) (notification payment : Date) : Int :=
+  if art158n3Deadline notification < payment then max (original * 5) (eur 100) else original
+
+/-- Notified on Thursday, 10 March 2011: the 10 days end on Sunday, the 20th, and pass to Monday. -/
+example : art158n3Fee 500 ⟨2011, 3, 10⟩ ⟨2011, 3, 21⟩ = 500 ∧
+    art158n3Fee 500 ⟨2011, 3, 10⟩ ⟨2011, 3, 22⟩ = eur 100 := by decide +kernel
+
+theorem art158n3_min100 (o : Int) (n p : Date) (h : art158n3Deadline n < p) :
+    eur 100 ≤ art158n3Fee o n p := by
+  simp only [art158n3Fee, eur]
+  rw [if_pos h]
+  omega
 
 /-- A fee below EUR 20 is raised to exactly EUR 100, so the surcharge is then more than five times. -/
-theorem art158n3_floor_binds (o : Int) (n : Nat) (h : n > 10) (ho : 0 ≤ o) (hl : o < eur 20) :
-    art158n3Fee o n = eur 100 := by
-  simp only [art158n3Fee, eur] at *; rw [if_pos h]; omega
+theorem art158n3_floor_binds (o : Int) (n p : Date) (h : art158n3Deadline n < p) (ho : 0 ≤ o)
+    (hl : o < eur 20) : art158n3Fee o n p = eur 100 := by
+  simp only [art158n3Fee, eur] at *
+  rw [if_pos h]
+  omega
 
 /-! ## Art. 162 -/
 
@@ -413,8 +471,12 @@ def art167JusticeFundShare (forfeitedUnderListedProvisions : Bool) (proceeds : I
 /-- Source: Lei 55-A/2010 [decreto] art. 168 n.º 1 (vigor 1900-01-01). Compulsory deposits held at CGD on 1 January 2004 and not yet transferred to IGFIJ are transferred immediately, with no formality or court order. -/
 def art168n1MustTransfer (existedOn2004Jan1 alreadyTransferred : Bool) : Bool := existedOn2004Jan1 && !alreadyTransferred
 
-/-- Source: Lei 55-A/2010 [decreto] art. 168 n.º 2 (vigor 1900-01-01). IGFIJ may notify CGD to transfer later-identified deposits within 30 days; last day of the term. -/
-def art168n2Deadline (notification : Date) : Date := notification.addDays 30
+/-- Source: Lei 55-A/2010 [decreto] art. 168 n.º 2 (vigor 1900-01-01). IGFIJ may notify CGD to
+transfer later-identified deposits within 30 days; last day of the term. -/
+def art168n2Deadline (notification : Date) : Date := lastDay notification 30
+
+/-- Notified on 4 March 2011: the 30 days end on Sunday, 3 April. -/
+example : art168n2Deadline ⟨2011, 3, 4⟩ = ⟨2011, 4, 4⟩ := by decide +kernel
 
 /-- Source: Lei 55-A/2010 [decreto] art. 169 n.º 1 (vigor 1900-01-01). The right to the return of court deposits prescribes five years after the holder's notification, unless a special rule says otherwise. -/
 def art169Prescribed (specialRuleOtherwise : Bool) (notified today : Date) : Prop :=
@@ -442,11 +504,14 @@ def lastDayNextMonth (d : Date) : Date :=
   let y' := if d.m = 12 then d.y + 1 else d.y
   ⟨y', m', Date.daysInMonth y' m'⟩
 
-/-- Source: Lei 55-A/2010 [decreto] art. 183 n.º 7 (vigor 1900-01-01). The IGF publishes its summary by the end of the month following the end of the semester. -/
-def art183n7Deadline (semesterEnd : Date) : Date := lastDayNextMonth semesterEnd
+/-- Source: Lei 55-A/2010 [decreto] art. 183 n.º 7 (vigor 1900-01-01). The IGF publishes its summary
+by the end of the month following the end of the semester, or the next working day. -/
+def art183n7Deadline (semesterEnd : Date) : Date := passaFim (lastDayNextMonth semesterEnd)
 
+/-- 31 July 2011 is a Sunday. -/
 theorem art183n7_deadlines :
-    art183n7Deadline ⟨2011, 6, 30⟩ = ⟨2011, 7, 31⟩ ∧ art183n7Deadline ⟨2011, 12, 31⟩ = ⟨2012, 1, 31⟩ := by decide
+    art183n7Deadline ⟨2011, 6, 30⟩ = ⟨2011, 8, 1⟩ ∧
+      art183n7Deadline ⟨2011, 12, 31⟩ = ⟨2012, 1, 31⟩ := by decide +kernel
 
 /-- Source: Lei 55-A/2010 [decreto] art. 183 n.º 8 (vigor 1900-01-01). Tables for the situation at 31 December 2010 must be published by the end of March 2011. -/
 def art183n8OnTime (d : Date) : Prop := d ≤ ⟨2011, 3, 31⟩

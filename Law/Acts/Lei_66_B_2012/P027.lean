@@ -382,14 +382,20 @@ theorem overtime_scope_cliff (r : Cents) (h : Nat) :
 
 /-! ## Art. 54 -/
 
-/-- Source: Lei 66-B/2012 [corpo] art. 54 n.º 1 (vigor 1900-01-01). A mobility existing at the law's entry into force
-whose maximum duration ends in 2013 (or that ends on 2012-12-31, n.º 2) may be extended by agreement up to
-2013-12-31; a cedência de interesse público also needs the favourable opinion of n.º 3 (n.º 4: of the executive body
-in local authorities). -/
-def mobilityExtensionAllowed (existiaAEntradaEmVigor : Bool) (termo : Date) (acordo cedencia parecerFavoravel : Bool)
-    (novoTermo : Date) : Bool :=
-  existiaAEntradaEmVigor && (termo.y == 2013 || termo == ⟨2012, 12, 31⟩) && acordo &&
+/-- Source: Lei 66-B/2012 [corpo] art. 54 n.º 1 a 4 (vigor 1900-01-01). By agreement, a mobility may
+be extended up to 2013-12-31 if it exists at the law's entry into force and its maximum duration
+ends in 2013 (n.º 1), or if it ended on 2012-12-31 (n.º 2). A cedência de interesse público also
+needs the favourable opinion of n.º 3 (n.º 4: of the executive body in local authorities). -/
+def mobilityExtensionAllowed (existiaAEntradaEmVigor : Bool) (termo : Date)
+    (acordo cedencia parecerFavoravel : Bool) (novoTermo : Date) : Bool :=
+  ((existiaAEntradaEmVigor && termo.y == 2013) || termo == ⟨2012, 12, 31⟩) && acordo &&
     (!cedencia || parecerFavoravel) && decide (novoTermo ≤ ⟨2013, 12, 31⟩)
+
+/-- A mobility that ended on 2012-12-31 no longer exists on 2013-01-01 and may still be extended.
+One whose limit is in 2013 has to exist on that day. -/
+example : mobilityExtensionAllowed false ⟨2012, 12, 31⟩ true false false ⟨2013, 12, 31⟩ = true ∧
+    mobilityExtensionAllowed false ⟨2013, 6, 30⟩ true false false ⟨2013, 12, 31⟩ = false := by
+  decide
 
 /-! ## Art. 55 -/
 
