@@ -17,6 +17,13 @@ licences), 136 and 138 (classification, accessory sanction), 150 (insurance), 15
 * Dates use `Law.Date`. "N anos" of an anniversary is the same day and month N years later (`maisAnos`); comparison is by date order.
   Where the text counts days, `Date.addDays` is used; the statute does not say whether the day of the event counts, so the
   deadline is the date reached by adding the days (day of the event not counted).
+* The end of a period for an act passes from a Sunday or holiday to the next working day (Código
+  Civil, art. 279 e), `passaFim`): the communications of 118 n.os 3 to 5, the request of 119 n.º 4,
+  and the exchange of 125 n.º 4 and 128 n.º 7 c) and d). They are duties of the owner or driver
+  before any procedure, so their days are counted one after the other. In the other reading the
+  Código do Procedimento Administrativo (art. 87) counts them: the days of 118, 119 and 125 are
+  working days, and a Saturday moves the end too.
+* The 185 days of 125 n.º 3 are how long the driver may use the title, so their end does not pass.
 * 114 n.º 4, 6; 115 n.º 3: the coima and the seizure of the vehicle are one sanction; with `maisGrave` both fall (115 n.º 3,
   "se sanção mais grave não for aplicável, sendo ainda apreendido o veículo": the seizure follows the coima).
 * 117 n.º 3: the machines named there are an input (`maquinaDoN3`); whether they need a plate is fixed in regulation
@@ -52,7 +59,10 @@ licences), 136 and 138 (classification, accessory sanction), 150 (insurance), 15
 * 157 n.º 3: the 48 hours are counted from the positive screening test, which is a reading: the text gives no start. Pedestrians are
   not barred by that paragraph. n.ºs 5 and 6 (transport of the examinees, reference to arts. 155 and 156) are procedure and left out.
 * 160 n.º 3: "15 dias úteis" counts from the day after the notification; working days come from an input predicate (holidays are not in
-  the statute). 160 n.º 2 b): the justification is on time if given at most five days after the absence.
+  the statute). A title handed in before the notification is on time.
+* 160 n.º 2 b): the justification is an act of the procedure of the exam, so the five days are
+  working days (Código do Procedimento Administrativo, art. 87 c), `cpaEnd`). In the other reading
+  they are counted one after the other.
 * 161: alínea i) of n.º 1 is revoked and left out. The guides of n.ºs 3 to 6 are separate predicates because the text does not say how they combine.
 * 162 n.º 6 and 7: "satisfeitas as indemnizações" is read as satisfied by anyone; n.º 7 (paid by the Fundo de Garantia Automóvel) is
   carried as one more way to have the indemnities covered. The proof of insurance is required in every case ("sem prejuízo"). A deposit
@@ -80,7 +90,7 @@ n.º 7, 8; 121 n.ºs 7, 9, 10), revoked paragraphs, the content of the RHLC, and
 namespace Law.Acts.Lei_72_2013.P005
 
 open Law (Cents Date)
-open Law.Prazos (dentroDeDiasUteis porData)
+open Law.Prazos (addMonths calendario cpaEnd dentroDeDiasUteis passaFim porData)
 
 /-- A coima frame: minimum and maximum, in cents. -/
 structure Coima where
@@ -218,8 +228,15 @@ theorem reboque_300kg :
 /-! ## Art. 118 — identification document -/
 
 /-- Source: Lei 72/2013 [anexo] art. 118 n.ºs 3, 4, 5 (vigor 1900-01-01). The acquirer, the seller and the holder who changes name or
-address must communicate within 30 days of the event: on time when the communication date is at most the event plus 30 days. -/
-def comunicouEmTempo118 (facto comunicacao : Date) : Bool := decide (comunicacao ≤ facto.addDays 30)
+address must communicate within 30 days of the event, and the end of the period passes. -/
+def comunicouEmTempo118 (facto comunicacao : Date) : Bool :=
+  decide (comunicacao ≤ passaFim (facto.addDays 30))
+
+/-- Bought on Friday, 5 June 2026: day 30 is Sunday, 5 July, and Monday the 6th is still in time.
+Bought the day before, the last day is Saturday the 4th, which does not move. -/
+example : [6, 7].map (fun d => comunicouEmTempo118 ⟨2026, 6, 5⟩ ⟨2026, 7, d⟩) = [true, false] ∧
+    [4, 6].map (fun d => comunicouEmTempo118 ⟨2026, 6, 4⟩ ⟨2026, 7, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 72/2013 [anexo] art. 118 n.º 10 (vigor 1900-01-01). Infringing n.ºs 3, 4, 7 or 8, or circulating with a vehicle whose
 characteristics do not match the document: coima 120 to 600 €, if no graver sanction applies. -/
@@ -276,10 +293,15 @@ theorem leituras119n4_diferem :
     ∧ (∀ f, f ∈ [Fundamento119.fimDeVida, .novaMatricula, .faltaInspecao] → prazo119n4 f = false ∧ prazo119n4Alt f = false) := by
   decide
 
-/-- Source: Lei 72/2013 [anexo] art. 119 n.º 4, 13 (vigor 2023-01-08). Request within 30 days of the event (event date input);
-infringing the deadline: coima 60 to 300 €. -/
+/-- Source: Lei 72/2013 [anexo] art. 119 n.º 4, 13 (vigor 2023-01-08). Request within 30 days of the
+event (event date input), whose end passes; infringing the deadline: coima 60 to 300 €. -/
 def coima119n13 (f : Fundamento119) (evento pedido : Date) : Option Coima :=
-  seViola (prazo119n4 f && decide (pedido > evento.addDays 30)) (eur 60 300)
+  seViola (prazo119n4 f && decide (pedido > passaFim (evento.addDays 30))) (eur 60 300)
+
+/-- The 30 days from 5 June 2026 end on a Sunday: the request of Monday, 6 July, has no coima. -/
+example : [6, 7].map (fun d => coima119n13 .inutilizado ⟨2026, 6, 5⟩ ⟨2026, 7, d⟩) =
+    [none, some (eur 60 300)] := by
+  decide +kernel
 
 /-- Source: Lei 72/2013 [anexo] art. 119 n.º 5 (vigor 2023-01-08). If the owner is not the holder of the identification document,
 the request is made jointly by both. -/
@@ -433,8 +455,13 @@ def autorizadoNaoResidente125n3 (t : Titulo125) (residente : Bool) (entrada hoje
   t.dosNumeros3e4 && !residente && decide (hoje ≤ entrada.addDays 185)
 
 /-- Source: Lei 72/2013 [anexo] art. 125 n.º 4 (vigor 2022-08-01). Having fixed residence in Portugal, the holder of those titles must
-exchange the title within 90 days (the last day is the day of the fixing plus 90). -/
-def trocouEmTempo125n4 (fixacaoResidencia troca : Date) : Bool := decide (troca ≤ fixacaoResidencia.addDays 90)
+exchange the title within 90 days of the fixing, and the end of the period passes. -/
+def trocouEmTempo125n4 (fixacaoResidencia troca : Date) : Bool :=
+  decide (troca ≤ passaFim (fixacaoResidencia.addDays 90))
+
+/-- The 90 days from 6 April 2026 end on Sunday, 5 July: the exchange of Monday is in time. -/
+example : [6, 7].map (fun d => trocouEmTempo125n4 ⟨2026, 4, 6⟩ ⟨2026, 7, d⟩) = [true, false] := by
+  decide +kernel
 
 /-- The conditions of n.º 5 about the person and the state of the title. -/
 structure Condicoes125n5 where
@@ -573,8 +600,8 @@ situations of n.º 2 b) the exchange was not requested within two years of fixin
 exchanged until two years after the end of the exchange period; or e) a practical test taken in Portugal after the foreign title
 was failed. Alíneas a) and b) are revoked. -/
 def exigeProvaPratica128n7 (p : Pratica128n7) : Bool :=
-  (p.situacaoN2b && decide (maisAnos p.fixacaoResidencia 2 < p.pedido))
-  || (p.vitalicioUeEee && decide (maisAnos p.fimPrazoTroca 2 < p.pedido))
+  (p.situacaoN2b && decide (passaFim (addMonths p.fixacaoResidencia 24) < p.pedido))
+  || (p.vitalicioUeEee && decide (passaFim (addMonths p.fimPrazoTroca 24) < p.pedido))
   || p.reprovadoPraticaEmPortugalDepoisDoTitulo
 
 /-- Source: Lei 72/2013 [anexo] art. 128 n.º 8 (vigor 2022-08-01). The exchange requires passing a theory test when there is a record
@@ -588,8 +615,17 @@ def podeRestituir128n9 (categoriaHabilitadaEmPortugal cumpreRHLCSemExame : Bool)
 
 theorem prova_pratica_limiar :
     let p : Pratica128n7 := ⟨true, ⟨2020, 5, 10⟩, false, ⟨2020, 1, 1⟩, ⟨2022, 5, 10⟩, false⟩
-    exigeProvaPratica128n7 p = false ∧ exigeProvaPratica128n7 { p with pedido := ⟨2022, 5, 11⟩ } = true := by
-  decide
+    exigeProvaPratica128n7 p = false ∧
+      exigeProvaPratica128n7 { p with pedido := ⟨2022, 5, 11⟩ } = true := by
+  decide +kernel
+
+/-- The two years end on Sunday, 5 July 2026, in c) and in d): the request of Monday the 6th is
+still in time, and needs no practical test. -/
+example : [6, 7].map (fun d => exigeProvaPratica128n7
+      ⟨true, ⟨2024, 7, 5⟩, false, ⟨2024, 1, 1⟩, ⟨2026, 7, d⟩, false⟩) = [false, true] ∧
+    [6, 7].map (fun d => exigeProvaPratica128n7
+      ⟨false, ⟨2024, 1, 1⟩, true, ⟨2024, 7, 5⟩, ⟨2026, 7, d⟩, false⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 129 — new examinations -/
 
@@ -841,26 +877,34 @@ theorem janela48h :
 inhibition of driving. -/
 def deveApreenderTitulo160n1 (cumprimentoCassacaoProibicaoOuInibicao : Bool) : Bool := cumprimentoCassacaoProibicaoOuInibicao
 
-/-- Source: Lei 72/2013 [anexo] art. 160 n.º 2 (vigor 1900-01-01). The authority must also order seizure when: a) an exam under 129 n.ºs 1 or
-5 shows technical incapacity or physical, mental or psychological inaptitude; b) the driver does not show up for such an exam or the
-one in 129 n.º 3, unless he justifies the absence within five days; c) the title has lapsed under 130 n.ºs 1 and 2. `falta` is the
-date of the absence and `justificacao` the date the justification was given, if any. -/
+/-- Source: Lei 72/2013 [anexo] art. 160 n.º 2 (vigor 1900-01-01). Seizure is also ordered when: a)
+an exam of 129 n.os 1 or 5 shows the driver unfit; b) the driver misses such an exam, or the one of
+129 n.º 3, and does not justify it within five working days; c) the title lapsed under 130 n.os 1
+and 2.
+
+`falta` is the day of the absence and `justificacao` the day it was justified, if any. -/
 def deveApreenderTitulo160n2 (exameRevelaInaptidao : Bool) (faltouAExame : Bool) (falta : Date) (justificacao : Option Date)
     (caducou : Bool) : Bool :=
   let justificada := match justificacao with
-    | some j => decide (j ≤ falta.addDays 5)
+    | some j => decide (j.toDays ≤ cpaEnd calendario false falta.toDays 5)
     | none => false
   exameRevelaInaptidao || (faltouAExame && !justificada) || caducou
+
+/-- Absent on Friday, 26 June 2026: the fifth working day is Friday, 3 July. The justification of
+that day stops the seizure, and the one of Saturday does not. -/
+example : [3, 4].map (fun d => deveApreenderTitulo160n2 false true ⟨2026, 6, 26⟩
+    (some ⟨2026, 7, d⟩) false) = [false, true] := by
+  decide +kernel
 
 /-- Source: Lei 72/2013 [anexo] art. 160 n.º 3 (vigor 1900-01-01). When the title is to be seized the driver is notified to hand it in
 within 15 working days (counted from the day after the notification), under pain of a crime of disobedience. `ehUtil` is the calendar. -/
 def entregouEmTempo160n3 (ehUtil : Date → Bool) (notificacao entrega : Date) : Bool :=
-  decide (notificacao ≤ entrega) &&
-    dentroDeDiasUteis (porData ehUtil) notificacao 15 entrega
+  dentroDeDiasUteis (porData ehUtil) notificacao 15 entrega
 
 /-- Source: Lei 72/2013 [anexo] art. 160 n.ºs 3, 4 (vigor 1900-01-01). On the day `hoje`, the 15
-working days have ended and the title was not handed in by their last day. A later `entrega` does
-not undo the breach. -/
+working days have ended and the title was not handed in by their last day. The driver commits a
+crime of disobedience, and the authority may order the seizure through the police. A later `entrega`
+does not undo the breach. -/
 def prazoDeEntregaIncumprido160 (ehUtil : Date → Bool) (notificacao hoje : Date)
     (entrega : Option Date) : Bool :=
   let emPrazo := dentroDeDiasUteis (porData ehUtil) notificacao 15
@@ -875,6 +919,11 @@ example : [30, 31].map (fun d => entregouEmTempo160n3 segASex ⟨2026, 1, 9⟩ �
       [true, false] ∧
     [30, 31].map (fun d => prazoDeEntregaIncumprido160 segASex ⟨2026, 1, 9⟩ ⟨2026, 1, d⟩ none) =
       [false, true] := by decide +kernel
+
+/-- A title handed in the day before the notification is on time, and there is no breach. -/
+example : entregouEmTempo160n3 segASex ⟨2026, 1, 9⟩ ⟨2026, 1, 8⟩ = true ∧
+    prazoDeEntregaIncumprido160 segASex ⟨2026, 1, 9⟩ ⟨2026, 1, 31⟩ (some ⟨2026, 1, 8⟩) =
+      false := by decide +kernel
 
 /-- The title is handed in only on 2 February, after the end. On 15 January the period is still
 running and there is no breach; on 31 January there is one, and handing it in does not undo it. -/

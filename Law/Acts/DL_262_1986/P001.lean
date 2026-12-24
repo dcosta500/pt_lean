@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 import Law.Societario.CSC
@@ -81,16 +82,6 @@ open Law Law.Prazos
 open Law.Societario.CSC (lda265 saQualified saMinCapitalE)
 
 /-! ## Helpers -/
-
-/-- The end of a period for an act in court, passed from a Sunday, a holiday or a day of the
-judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def passaFimEmJuizo (fim : Date) : Date := Date.ofDays (ccEndJuizo calendario fim.toDays 0)
-
-/-- The end of a period of the commercial registry, passed from a Saturday, Sunday or holiday to the
-next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
-403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
-def passaFimNoRegisto (fim : Date) : Date := Date.ofDays (roll calendario.opn fim.toDays)
 
 /-- `x` is inside the period from `ini` to `fim`, both included. -/
 def noPrazo (ini fim x : Date) : Bool := decide (ini ≤ x) && decide (x ≤ fim)
