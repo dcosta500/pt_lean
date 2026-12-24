@@ -47,7 +47,7 @@ Triaged: 343 (one-year mandate to ICNF limited to 2021).
   days worked (an input: the per-day value is left to the portaria). `n4_eq_n2_when_cap_binds`: from 5 × IAS base
   pay, both regimes pay the same 50 % IAS for a full month; `n4_le_n2` otherwise n.º 4 never pays more.
 * 299: "lançados ... nos meses de maio ou junho e outubro ou novembro, mas nunca depois de decorrido o prazo de 30
-  dias sobre a homologação". Read conjunctively, a homologation before April makes the normal season impossible
+  dias sobre a homologação". Read together, a homologation on 1 March rules out the normal season
   (`conjunctive_impossible_early_homologation`); read with the 30-day limit prevailing ("mas nunca"), the
   competition is simply launched earlier. Both readings are encoded; `readings299_differ`. Not reported as a finding:
   the "mas nunca" wording plausibly resolves it in favour of the 30-day limit.
@@ -63,9 +63,13 @@ Triaged: 343 (one-year mandate to ICNF limited to 2021).
 * 353 n.º 2: `largeFire_iff_min`: the fire is large iff 10 × burnt area ≥ min(concelho area, 45 000 ha), i.e. the
   10 % criterion only matters for concelhos under 45 000 ha. For a fire spanning several concelhos, "do concelho
   atingido" is read per concelho (any one suffices) — an input choice.
-* 304 n.º 7, 333 n.º 3 and 349: an end or date on a Sunday or holiday passes to the next working day
-  (Código Civil, art. 279 e), `passaFim`). The end of art. 352 falls on a Tuesday. The periods of
-  arts. 299, 308 and 321, which run from a variable day, are still nominal.
+* 304 n.º 7, 321 n.º 2, 333 n.º 3 and 349: an end or date on a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`).
+* 299 (the opening of the competition) and 308 n.º 4 (the decision of the managing committee) run in
+  an administrative procedure: working days (Código do Procedimento Administrativo, art. 87,
+  `cpaEnd`). The other reading: consecutive days.
+* The end of art. 352 (2 March 2021) and the fixed dates of arts. 297, 300, 321 n.º 1 and 350 fall
+  on working days.
 
 ## Findings
 None.
@@ -77,7 +81,7 @@ table of 304 n.º 5 (data gap).
 
 namespace Law.Acts.Lei_75_B_2020.P047
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (calendario cpaEnd passaFim)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 445 (vigor 1900-01-01). Entry into force of the law: 1 January 2021. -/
 def entryIntoForce : Date := ⟨2021, 1, 1⟩
@@ -155,28 +159,38 @@ def inWindow299 : Season → Date → Bool
   | .normal, d => d.y == 2021 && (d.m == 5 || d.m == 6)
   | .special, d => d.y == 2021 && (d.m == 10 || d.m == 11)
 
+/-- Source: Lei 75-B/2020 [decreto] art. 299 (vigor 1900-01-01). Last day to open the competition:
+the 30th working day after the homologation of the final list. -/
+def fimPrazo299 (homologation : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false homologation.toDays 30)
+
+/-- Homologation on 3 May 2021: the 30th working day is 16 June. -/
+example : fimPrazo299 ⟨2021, 5, 3⟩ = ⟨2021, 6, 16⟩ := by decide +kernel
+
 /-- Source: Lei 75-B/2020 [decreto] art. 299 (vigor 1900-01-01). Conjunctive reading: launched in the season's months
 and never later than 30 days after homologation of the final classification list. -/
 def launchOk299 (s : Season) (launch homologation : Date) : Bool :=
-  inWindow299 s launch && decide (launch ≤ homologation.addDays 30)
+  inWindow299 s launch && decide (launch ≤ fimPrazo299 homologation)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 299 (vigor 1900-01-01). Reading where the 30-day limit prevails ("mas
 nunca"): the window applies only if it can still be met within the 30 days. -/
 def launchOk299Prevailing (s : Season) (launch homologation : Date) (windowReachable : Bool) : Bool :=
-  decide (launch ≤ homologation.addDays 30) && (!windowReachable || inWindow299 s launch)
+  decide (launch ≤ fimPrazo299 homologation) && (!windowReachable || inWindow299 s launch)
 
 /-- With homologation on 1 March 2021, no date satisfies the conjunctive reading for the normal season. -/
 theorem conjunctive_impossible_early_homologation (launch : Date) :
     launchOk299 .normal launch ⟨2021, 3, 1⟩ = false := by
-  have h : (Date.addDays ⟨2021, 3, 1⟩ 30) = ⟨2021, 3, 31⟩ := by decide
+  have h : fimPrazo299 ⟨2021, 3, 1⟩ = ⟨2021, 4, 13⟩ := by decide +kernel
   unfold launchOk299 inWindow299
   rw [h]
   cases launch with
   | mk y m d =>
     by_cases hy : y = 2021
     · by_cases hm : m = 5 ∨ m = 6
-      · have hk : ¬ (Date.key ⟨y, m, d⟩ ≤ Date.key ⟨2021, 3, 31⟩) := by simp only [Date.key]; omega
-        have : decide ((⟨y, m, d⟩ : Date) ≤ ⟨2021, 3, 31⟩) = false := decide_eq_false hk
+      · have hk : ¬ (Date.key ⟨y, m, d⟩ ≤ Date.key ⟨2021, 4, 13⟩) := by
+          simp only [Date.key]
+          omega
+        have : decide ((⟨y, m, d⟩ : Date) ≤ ⟨2021, 4, 13⟩) = false := decide_eq_false hk
         rw [this]; simp
       · have h1 : (m == 5) = false := by simp; omega
         have h2 : (m == 6) = false := by simp; omega
@@ -186,7 +200,7 @@ theorem conjunctive_impossible_early_homologation (launch : Date) :
 
 theorem readings299_differ :
     launchOk299 .normal ⟨2021, 3, 20⟩ ⟨2021, 3, 1⟩ = false ∧
-    launchOk299Prevailing .normal ⟨2021, 3, 20⟩ ⟨2021, 3, 1⟩ false = true := by decide
+    launchOk299Prevailing .normal ⟨2021, 3, 20⟩ ⟨2021, 3, 1⟩ false = true := by decide +kernel
 
 /-! ## Art. 300 — exceptional access to specialised training -/
 
@@ -332,9 +346,13 @@ def grantOk308 (p : Priority) (contribution grant : Cents) : Prop :=
 /-- Source: Lei 75-B/2020 [decreto] art. 308 n.º 7 (vigor 1900-01-01). The rest of the contribution is repayable. -/
 def repayable308 (contribution grant : Cents) : Cents := contribution - grant
 
-/-- Source: Lei 75-B/2020 [decreto] art. 308 n.º 4 (vigor 1900-01-01). Decision notified within 30 days of the
-application. -/
-def decisionDeadline308 (application : Date) : Date := application.addDays 30
+/-- Source: Lei 75-B/2020 [decreto] art. 308 n.º 4 (vigor 1900-01-01). Decision notified within 30
+(working) days of the application. -/
+def decisionDeadline308 (application : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false application.toDays 30)
+
+/-- Application of 1 June 2021: the 30th working day is 15 July. -/
+example : decisionDeadline308 ⟨2021, 6, 1⟩ = ⟨2021, 7, 15⟩ := by decide +kernel
 
 /-- Source: Lei 75-B/2020 [decreto] art. 308 n.º 5 (vigor 1900-01-01). Contribution attributed only once the
 financing contract is concluded. -/
@@ -384,7 +402,10 @@ def banTimely321 (d : Date) : Bool := decide (d ≤ ⟨2021, 7, 1⟩)
 
 /-- Source: Lei 75-B/2020 [decreto] art. 321 n.º 2 (vigor 1900-01-01). Regulation within 90 days after the ban norms
 enter into force. -/
-def regulationDeadline321 (normsInForce : Date) : Date := normsInForce.addDays 90
+def regulationDeadline321 (normsInForce : Date) : Date := passaFim (normsInForce.addDays 90)
+
+/-- The 90th day, 3 October 2021, is a Sunday. -/
+example : regulationDeadline321 ⟨2021, 7, 5⟩ = ⟨2021, 10, 4⟩ := by decide +kernel
 
 /-! ## Art. 328 — coloured diesel top-up -/
 

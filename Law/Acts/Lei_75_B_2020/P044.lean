@@ -35,7 +35,10 @@ Triaged: art. 131 (legislative authorisation limited by its own n.º 5 to the 20
   published PIB (`covid2021_mais_restritivo`), and the 2021 50 % debt test excludes the 2020 COVID debt.
 * Art. 101 n.º 1: the period "entre as referidas datas e 9 de novembro de 2021" is read as attached to the Flores
   supply actions only (`dispensa101`); the alternative attaching it also to recovery works is `dispensa101Ampla`;
-  `leituras101_diferem`. The 30 days for sending to the Tribunal de Contas run from the contract date (calendar days).
+  `leituras101_diferem`. The 30 days for sending to the Tribunal de Contas run from the contract
+  date: consecutive days, and an end on a Sunday or holiday passes to the next working day (Código
+  Civil, art. 279 e), `passaFim`). The other reading: the judicial holidays also count as holidays,
+  because the file goes to a court.
 * Art. 105: 489 407 693 € is not divisible by 12 in cents; `duodecimo105` floors and the statute does not say where the
   remainder goes.
 * Art. 106: the "média aritmética simples das cobranças ... em período homólogo, nos últimos 24 meses" is the mean of
@@ -55,9 +58,11 @@ Triaged: art. 131 (legislative authorisation limited by its own n.º 5 to the 20
 * Art. 129 n.º 13: the 180 days are read as the window for the 30 % interest benefit; agreements remain possible in
   2021 under n.º 1 without the benefit.
 * Art. 142 n.º 1: "pagamento integral ... até a um valor igual ao triplo da RMMG" = min(normal pay, 3 × RMMG).
-* Arts. 105 n.º 2 (the 15th) and 144 n.º 2 (the 10th): a Sunday or a holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`).
-  The other fixed dates of the module are still nominal.
+* Arts. 105 n.º 2 (the 15th), 144 n.º 2 (the 10th), 134 n.º 5 (the decree-law) and 139 (31 January
+  2021, a Sunday): a last day on a Sunday or a holiday passes to the next working day (Código Civil,
+  art. 279 e), `passaFim`). The ends of arts. 78 n.º 2, 80 n.º 4, 129 n.º 13 and 132 n.º 2 fall on
+  working days. The 25 April 2024 of arts. 81 n.º 2 c) and 125 n.º 2, a holiday, does not pass: it
+  is read as the limit of the investment financed, not as the last day of an act.
 * Art. 113: n.º 2 and n.º 6 speak of the loan of n.º 1, and n.º 5 extends them to the agreements.
   The loan of n.º 8 has neither those conditions nor the 35 years.
 
@@ -256,7 +261,10 @@ def dispensa101Ampla (t : TipoContrato101) (o : Objeto101) (d : Date) : Bool :=
 
 /-- Source: Lei 75-B/2020 [decreto] art. 101 n.º 1 (vigor 1900-01-01). Dispensed contracts are sent to the Tribunal de
 Contas within 30 days (from the contract date). -/
-def prazoEnvio101 (dataContrato : Date) : Date := dataContrato.addDays 30
+def prazoEnvio101 (dataContrato : Date) : Date := passaFim (dataContrato.addDays 30)
+
+/-- The 30th day, 4 April 2021, is Easter Sunday. -/
+example : prazoEnvio101 ⟨2021, 3, 5⟩ = ⟨2021, 4, 5⟩ := by decide +kernel
 
 theorem leituras101_diferem :
     dispensa101 .empreitada .recuperacaoLorenzo ⟨2022, 1, 10⟩ = true ∧
@@ -529,13 +537,19 @@ def receitaTransferivel134 (impostos novasConcessoes rendas ivaIrc imi : Cents) 
 
 /-- Source: Lei 75-B/2020 [decreto] art. 134 n.º 5 (vigor 1900-01-01). The decree-law on the fund is due 90 days after
 the transfer of the concession. -/
-def prazoDecretoLei134 (trespasse : Date) : Date := trespasse.addDays 90
+def prazoDecretoLei134 (trespasse : Date) : Date := passaFim (trespasse.addDays 90)
+
+/-- The 90th day, 4 April 2021, is Easter Sunday. -/
+example : prazoDecretoLei134 ⟨2021, 1, 4⟩ = ⟨2021, 4, 5⟩ := by decide +kernel
 
 /-! ## Art. 139 — Linha Nacional de Emergência Social -/
 
-/-- Source: Lei 75-B/2020 [decreto] art. 139 (vigor 1900-01-01). By 2021-01-31 the ISS doubles the line's capacity. -/
+/-- Source: Lei 75-B/2020 [decreto] art. 139 (vigor 1900-01-01). By 2021-01-31 the ISS doubles the
+line's capacity; the 31st is a Sunday, so the last day is 1 February. -/
 def cumpre139 (capacidadeInicial capacidade : Nat) (data : Date) : Bool :=
-  decide (data ≤ ⟨2021, 1, 31⟩) && decide (2 * capacidadeInicial ≤ capacidade)
+  decide (data ≤ passaFim ⟨2021, 1, 31⟩) && decide (2 * capacidadeInicial ≤ capacidade)
+
+example : [⟨2021, 2, 1⟩, ⟨2021, 2, 2⟩].map (cumpre139 1 2) = [true, false] := by decide +kernel
 
 /-! ## Art. 141 — subsequent social unemployment benefit -/
 

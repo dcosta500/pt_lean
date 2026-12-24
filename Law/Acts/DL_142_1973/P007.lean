@@ -20,9 +20,13 @@ inscription time).
   art. 31 n.º 1) is half-up to whole escudos, `roundHalfUp`.
 * Periods in years/months are counted with `addMonths` (same day; last day of the month if it does not exist);
   an act on the last day of the period is in time.
-* Arts. 30 n.º 1, 41 n.º 3 and 48 n.º 3: a last day on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`). The prescriptions of arts. 22 and 35 do not
-  pass. The other fixed dates and periods of the module are still nominal.
+* A fixed date or a period for an act whose last day is a Sunday or holiday passes to the next
+  working day (Código Civil, art. 279 e), `passaFim`): arts. 16 n.º 2, 17 n.os 1 and 3, 19 n.os 2
+  and 4, 24 n.º 7, 29 n.º 2, 30 n.os 1, 8 and 9, 41 n.º 3 and 48 n.º 3. The act sets no counting
+  rule; other reading for the periods that run inside the procedure before the Caixa or the
+  Montepio (arts. 24 n.º 7 and 29 n.º 2): working days. The "quinze dias" of arts. 29 n.º 2 and
+  30 n.º 9 are counted as 15 days; other reading: two weeks (art. 279 d). The prescriptions of
+  arts. 22 and 35 do not pass.
 * Art. 16 n.º 3: the statement becomes definitive on the day of confirmation, or on the 6th of the following month.
   Art. 17 n.º 3: "até ao dia 15 do mês em que aquela seja emitida" is read as the month in which the definitive
   statement is emitted; `art17_early_confirmation_reading` shows that, if "emitida" meant the day of the
@@ -177,7 +181,10 @@ example : roundEscudos 149 = 100 ∧ roundEscudos 150 = 200 := by decide
 def provisionalDate (y m : Nat) : Date := ⟨y, m, 19⟩
 
 /-- Source: DL 142/1973 [corpo] art. 16 n.º 2 (vigor 2012-02-14). The service may amend and confirm until the 6th of the following month. -/
-def confirmDeadline (y m : Nat) : Date := addMonths ⟨y, m, 6⟩ 1
+def confirmDeadline (y m : Nat) : Date := passaFim (addMonths ⟨y, m, 6⟩ 1)
+
+/-- 6 September 2026 is a Sunday. -/
+example : confirmDeadline 2026 8 = ⟨2026, 9, 7⟩ := by decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 16 n.º 3 (vigor 2012-02-14). The statement becomes definitive on the day of the service's confirmation, or on the last day available if it does not act (a late confirmation does not postpone it). -/
 def definitiveDate (y m : Nat) (confirmedOn : Option Date) : Date :=
@@ -186,10 +193,16 @@ def definitiveDate (y m : Nat) (confirmedOn : Option Date) : Date :=
   | none => confirmDeadline y m
 
 /-- Source: DL 142/1973 [corpo] art. 17 n.º 1 (vigor 2012-02-14). The Caixa publishes the amounts due by the 7th of each month (here: of the month after the provisional statement). -/
-def publicationDeadline (y m : Nat) : Date := addMonths ⟨y, m, 7⟩ 1
+def publicationDeadline (y m : Nat) : Date := passaFim (addMonths ⟨y, m, 7⟩ 1)
+
+/-- 7 June 2026 is a Sunday. -/
+example : publicationDeadline 2026 5 = ⟨2026, 6, 8⟩ := by decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 17 n.º 3 (vigor 2012-02-14). Services pay the definitive statement by the 15th of the month in which it is emitted (read: the month after the provisional statement). -/
-def paymentDeadline (y m : Nat) : Date := addMonths ⟨y, m, 15⟩ 1
+def paymentDeadline (y m : Nat) : Date := passaFim (addMonths ⟨y, m, 15⟩ 1)
+
+/-- 15 November 2026 is a Sunday. -/
+example : paymentDeadline 2026 10 = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- The definitive date never exceeds the confirmation deadline. -/
 theorem definitive_le_deadline (y m : Nat) (c : Option Date) :
@@ -205,18 +218,21 @@ theorem definitive_le_deadline (y m : Nat) (c : Option Date) :
 
 /-- The cycle for December 2025: provisional 19 Dec, definitive by 6 Jan, totals by 7 Jan, payment by 15 Jan. -/
 example : confirmDeadline 2025 12 = ⟨2026, 1, 6⟩ ∧ publicationDeadline 2025 12 = ⟨2026, 1, 7⟩ ∧
-    paymentDeadline 2025 12 = ⟨2026, 1, 15⟩ := by decide
+    paymentDeadline 2025 12 = ⟨2026, 1, 15⟩ := by decide +kernel
 
 /-- If "emitida" meant the day of confirmation, a service confirming on 20 March would have to pay by 15 March,
 before the statement exists. -/
 theorem art17_early_confirmation_reading :
     let c : Date := ⟨2026, 3, 20⟩
-    definitiveDate 2026 3 (some c) = c ∧ (⟨c.y, c.m, 15⟩ : Date) < c := by decide
+    definitiveDate 2026 3 (some c) = c ∧ passaFim ⟨c.y, c.m, 15⟩ < c := by decide +kernel
 
 /-! ### Art. 19 — direct payment and late payment -/
 
 /-- Source: DL 142/1973 [corpo] art. 19 n.º 2 (vigor 1979-07-01). A directly paid quota is due by the last day of the month it refers to. -/
-def directPaymentDeadline (y m : Nat) : Date := lastOfMonth ⟨y, m, 1⟩
+def directPaymentDeadline (y m : Nat) : Date := passaFim (lastOfMonth ⟨y, m, 1⟩)
+
+/-- 31 May 2026 is a Sunday. -/
+example : directPaymentDeadline 2026 5 = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 19 n.º 3 b) (vigor 1979-07-01). Arrears with simple interest at 4% a year, for `days` of delay (365-day year), rounded down. -/
 def interestSimple (arrears : Centavos) (days : Nat) : Centavos := arrears * 4 * days / 36500
@@ -242,8 +258,13 @@ def lateOutcome (late boardDeliberated : Bool) (notifiedOn : Option Date) (paidI
         | none => false
         | some n => match paidInFullOn with
           | none => true
-          | some p => decide (Date.addDays n 30 < p) }
+          | some p => decide (passaFim (Date.addDays n 30) < p) }
   else { interestDue := false, timeDeducted := false }
+
+/-- Thirty days from 16 October 2026 end on Sunday, 15 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (fun p =>
+    (lateOutcome true true (some ⟨2026, 10, 16⟩) (some p)).timeDeducted) = [false, true] := by
+  decide +kernel
 
 /-- No time deduction without notification (art. 19 n.º 4). -/
 theorem no_deduction_without_notice (l b : Bool) (p : Option Date) :
@@ -299,7 +320,17 @@ def planValid (c : DebtCase) (minInstalment debt n : Nat) : Bool :=
 /-- Source: DL 142/1973 [corpo] art. 24 n.º 6 (vigor 1985-06-30). The 250$00 minimum instalment (default value of the parameter). -/
 def defaultMinInstalment : Centavos := 25000
 
-/-- Source: DL 142/1973 [corpo] art. 24 n.ºs 6, 7 (vigor 1985-06-30). Number of instalments: the declared choice within 30 days of the notice; otherwise the maximum admissible in the case. -/
+/-- Source: DL 142/1973 [corpo] art. 24 n.º 7 (vigor 1985-06-30). The declaration is made within
+30 days of the dispatch of the notice. -/
+def declarationTimely (dispatch declared : Date) : Bool :=
+  decide (declared ≤ passaFim (dispatch.addDays 30))
+
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (declarationTimely ⟨2026, 10, 16⟩) =
+    [true, false] := by
+  decide +kernel
+
+/-- Source: DL 142/1973 [corpo] art. 24 n.ºs 6, 7 (vigor 1985-06-30). Number of instalments:
+`declared` is the choice made in time (`declarationTimely`); otherwise the maximum admissible. -/
 def instalmentsChosen (c : DebtCase) (minInstalment debt : Nat) (declared : Option Nat) : Nat :=
   match declared with
   | some n => n
@@ -331,8 +362,13 @@ theorem cap96_only_pension (c : DebtCase) : 60 < instalmentCap c ↔ c = .art8n4
 def deficientRequestOutcome (periodDays : Nat) (notified : Date) (completedOn : Option Date) : Option Bool :=
   if periodDays < 15 then none
   else some (match completedOn with
-    | some c => decide (c ≤ Date.addDays notified periodDays)
+    | some c => decide (c ≤ passaFim (Date.addDays notified periodDays))
     | none => false)
+
+/-- Fifteen days from 31 October 2026 end on Sunday, 15 November. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map
+    (fun c => deficientRequestOutcome 15 ⟨2026, 10, 31⟩ (some c)) = [some true, some false] := by
+  decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 1 (vigor 2019-08-18). Start of the survivor's pension: 1st of the month after death if requested within 12 months of death; otherwise 1st of the month after the request. -/
 def pensionStart (death request : Date) : Date :=
@@ -356,12 +392,21 @@ def deathMonthAccrualN4 (pension : Centavos) (death : Date) : Centavos :=
 
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 8 (vigor 2019-08-18). Death of a pensioner: provisional pension of half the retirement pension, paid within 60 days of death. Returns (amount, deadline). -/
 def provisionalOnPensionerDeath (retirementPension : Centavos) (death : Date) : Centavos × Date :=
-  (retirementPension / 2, Date.addDays death 60)
+  (retirementPension / 2, passaFim (Date.addDays death 60))
+
+/-- Sixty days from 16 September 2026 end on Sunday, 15 November. -/
+example : (provisionalOnPensionerDeath 1000 ⟨2026, 9, 16⟩).2 = ⟨2026, 11, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 9 (vigor 2019-08-18). Death of an active CGA subscriber: the service sends the biographical note within 15 days; payment within 60 days of the moment both request and note are at the Montepio. Returns (note deadline, payment deadline). -/
 def provisionalOnActiveDeath (death request noteReceived : Date) : Date × Date :=
   let both := if request ≤ noteReceived then noteReceived else request
-  (Date.addDays death 15, Date.addDays both 60)
+  (passaFim (Date.addDays death 15), passaFim (Date.addDays both 60))
+
+/-- 15 November 2026 and 17 January 2027 are Sundays. -/
+example : provisionalOnActiveDeath ⟨2026, 10, 31⟩ ⟨2026, 11, 18⟩ ⟨2026, 11, 18⟩ =
+    (⟨2026, 11, 16⟩, ⟨2027, 1, 18⟩) := by
+  decide +kernel
 
 /-- Source: DL 142/1973 [corpo] art. 30 n.º 11 (vigor 2019-08-18). Monthly recovery of an overpayment: the rest of the debt, at most 10% of each pension. -/
 def overpaymentDeduction (pension remainingDebt : Centavos) : Centavos := min remainingDebt (pension / 10)

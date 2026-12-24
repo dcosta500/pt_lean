@@ -59,6 +59,10 @@ Nothing triaged.
 * The transfer of art. 56 n.º 2 is an act, and the sendings of art. 95 n.os 2 and 3 are duties to
   report: the end passes from a Sunday or holiday
   to the next working day (Código Civil, art. 279 e), `passaFim`).
+* So does the end of the 30 days of art. 75 n.º 3 (sending to the Tribunal de Contas). The other
+  reading: the judicial holidays also count as holidays, because the file goes to a court. The ends
+  counted from entry into force (arts. 42, 55, 66, 72 and 79) fall on working days or on a Saturday.
+  The 25 April 2024 of art. 47, a holiday, does not pass: it is read as the limit of the investment.
 
 ## Notes (not findings)
 * Art. 62 n.º 7 compares 31 December 2022 with September 2021 while art. 63 uses September 2022 as base: the window looks
@@ -523,7 +527,10 @@ def dividaRelevante75 (dividaTotal emprestimosHabitacao emprestimosPRR : Cents) 
 
 /-- Source: Lei 24-D/2022 [decreto] art. 75 n.º 3 (vigor 1900-01-01). IHRU/PRR loan contracts are exempt from prior audit
 and sent to the Tribunal de Contas within 30 days from the start of execution. -/
-def prazoRemessaTC75 (inicioExecucao : Date) : Date := Date.addDays inicioExecucao 30
+def prazoRemessaTC75 (inicioExecucao : Date) : Date := passaFim (inicioExecucao.addDays 30)
+
+/-- Execution from 3 March 2023: the 30th day, 2 April, is a Sunday. -/
+example : prazoRemessaTC75 ⟨2023, 3, 3⟩ = ⟨2023, 4, 3⟩ := by decide +kernel
 
 /-! ## Art. 78 -/
 

@@ -48,7 +48,12 @@ All 24 articles of the batch are formalized; none is triaged.
 * Art. 57 n.º 2 (the 15th) and art. 80 n.º 4 (the 90 days, consecutive by DL 220/2006 art. 72 n.º 1,
   through n.º 11): an end on a Sunday or a holiday passes to the next working day
   (Código Civil, art. 279 e), `passaFim`).
-  The other fixed dates of the module are still nominal.
+* Art. 72 n.os 2 and 3: the sendings are duties to report, so an end on a Sunday or a holiday passes
+  to the next working day (`passaFim`).
+* Art. 85 n.os 1 and 7: "até ao final do exercício orçamental de 2017" is the close of an accounting
+  period and stays at 31 December 2017, a Sunday. The other reading: the regularisation may be made
+  on 2 January 2018.
+* The other fixed dates of the module fall on working days or on a Saturday.
 
 ## Findings
 None.
@@ -250,7 +255,10 @@ theorem sem_teto_com_contrato64 (o m : Cents) : orcamentacaoLicita64 o m true = 
 
 /-- Source: Lei 7-A/2016 [corpo] art. 72 n.º 2 (vigor 1900-01-01). Social security and CGA send AT the social benefits paid
 in year `y - 1` by the end of February of year `y`. -/
-def prazoEnvioPrestacoes72 (y : Nat) : Date := ⟨y, 2, Date.daysInMonth y 2⟩
+def prazoEnvioPrestacoes72 (y : Nat) : Date := passaFim ⟨y, 2, Date.daysInMonth y 2⟩
+
+/-- 28 February 2021 is a Sunday. -/
+example : prazoEnvioPrestacoes72 2021 = ⟨2021, 3, 1⟩ := by decide +kernel
 
 /-- End of the second month after the month of `t`. -/
 def fimSegundoMesSeguinte (t : Date) : Date :=
@@ -264,8 +272,13 @@ filing deadline (`prazoDeclaracao`, an input) and, on any alteration on date `al
 following month. -/
 def prazoEnvioRendimentos72 (prazoDeclaracao : Date) (alteracao : Option Date) : Date :=
   match alteracao with
-  | none => prazoDeclaracao.addDays 60
-  | some a => fimSegundoMesSeguinte a
+  | none => passaFim (prazoDeclaracao.addDays 60)
+  | some a => passaFim (fimSegundoMesSeguinte a)
+
+/-- 31 July 2016 is a Sunday, on both branches. -/
+example : [none, some ⟨2016, 5, 10⟩].map (prazoEnvioRendimentos72 ⟨2016, 6, 1⟩) =
+    [⟨2016, 8, 1⟩, ⟨2016, 8, 1⟩] := by
+  decide +kernel
 
 /-! ## Art. 73 -/
 

@@ -25,8 +25,13 @@ force "no dia seguinte ao da sua publicação" ([decreto] art. 4), i.e. 2024-03-
 * [anexo] art. 20 — causes of cessation of executive mandates.
 
 ## Modelling choices and readings
-* Periods "de 180 dias" / "15 dias" are counted in calendar days with the start day excluded
-  (`Date.addDays`); the 5 "dias úteis" use `Law.Prazos.addC (Cal.biz C)` for any calendar `C`.
+* Anexo art. 22 applies the Código do Procedimento Administrativo to what the statutes do not
+  provide for. So the periods of 180 days (decreto art. 3, read as part of the same procedure) and
+  15 days (anexo art. 3 n.º 2) run in working days (art. 87 c): 180 days are not more than six
+  months), and the dates of art. 10 n.º 5 c) pass from a Saturday too (art. 87 f)). Other reading:
+  calendar days, the end passed from a Sunday or holiday (Código Civil, art. 279 e)). The 5 "dias
+  úteis" use `Law.Prazos.addC (Cal.biz C)` for any calendar `C`. The notices of anexo arts. 14
+  and 18 are antecedências and do not pass.
 * "Publicação dos presentes estatutos" (anexo art. 3 n.º 2) is read as the publication of the
   portaria (the statutes are its Anexo I), 2024-03-06.
 * Weighted vote (art. 15 n.º 3 with art. 10 n.º 3): each group contributes its share times the
@@ -34,9 +39,6 @@ force "no dia seguinte ao da sua publicação" ([decreto] art. 4), i.e. 2024-03-
   represented (art. 10 n.º 5 b)), elsewhere one per member (art. 10 n.º 2). Approval iff the
   weighted yes ≥ 75 % of 100 %. The comparison is exact (cross-multiplied).
 * Judgment calls are `Bool` inputs (`idoneidadeAffected`, "incumpram as regras de cogestão", …).
-* [anexo] art. 10 n.º 5 c): a last day on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`). The periods of 180 and 15 days are still
-  nominal.
 
 ## Findings
 * `election_ban_readings`: anexo art. 10 n.º 10 bans «a representação constante do n.º 4» in the
@@ -67,7 +69,7 @@ measures of DL 73/2020 art. 17 n.º 1 and the reservation of DL 73/2020 art. 14 
 namespace Law.Acts.Portaria_84_2024.P007
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (calendario cpaEnd)
 
 /-- Publication of Portaria 84/2024 (DB header: DR n.º 47/2024, Série I de 2024-03-06). -/
 def publication : Date := ⟨2024, 3, 6⟩
@@ -79,7 +81,7 @@ def entryIntoForce : Date := publication.addDays 1
 
 /-- Source: Portaria 84/2024 [decreto] art. 3 (vigor 1900-01-01). Last day for the Comité de Cogestão
 to submit the octopus management plan: 180 days after entry into force. -/
-def planDeadline : Date := entryIntoForce.addDays 180
+def planDeadline : Date := Date.ofDays (cpaEnd calendario false entryIntoForce.toDays 180)
 
 /-- Source: Portaria 84/2024 [decreto] art. 3 (vigor 1900-01-01). Submission on `d` is timely. -/
 def planOnTime (d : Date) : Bool := d.toDays ≤ planDeadline.toDays
@@ -90,7 +92,8 @@ Comité to the fisheries minister and contains at least one measure of DL 73/202
 def planValid (byComite toFisheriesMinister : Bool) (art17Measures : Nat) (d : Date) : Bool :=
   byComite && toFisheriesMinister && decide (1 ≤ art17Measures) && planOnTime d
 
-theorem planDeadline_eq : planDeadline = ⟨2024, 9, 3⟩ := by decide +kernel
+/-- 180 calendar days would end on 3 September. -/
+theorem planDeadline_eq : planDeadline = ⟨2024, 11, 25⟩ := by decide +kernel
 
 /-- Other measures alone never satisfy art. 3. -/
 theorem plan_needs_art17 (b t : Bool) (d : Date) : planValid b t 0 d = false := by
@@ -151,9 +154,10 @@ theorem groupSizes (n : Nat) :
 
 /-- Source: Portaria 84/2024 [anexo] art. 3 n.º 2 (vigor 1900-01-01). Representatives are designated
 within 15 days of publication of the statutes. -/
-def designationDeadline : Date := publication.addDays 15
+def designationDeadline : Date := Date.ofDays (cpaEnd calendario false publication.toDays 15)
 
-theorem designationDeadline_eq : designationDeadline = ⟨2024, 3, 21⟩ := by decide +kernel
+/-- 15 calendar days would end on 21 March. -/
+theorem designationDeadline_eq : designationDeadline = ⟨2024, 3, 27⟩ := by decide +kernel
 
 /-! ## [anexo] art. 4 — rights -/
 
@@ -193,17 +197,19 @@ def memberWeight (g : Group) (licences : Nat) : Nat := if g = .pesca then licenc
 
 /-- Source: Portaria 84/2024 [anexo] art. 10 n.º 5 c) (vigor 1900-01-01). Deadline (31 Dec of year
 `y`) for associations/POs to send DGRM the list of represented holders for year `y+1`. -/
-def assocListDeadline (y : Nat) : Date := passaFim ⟨y, 12, 31⟩
+def assocListDeadline (y : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true (⟨y, 12, 31⟩ : Date).toDays 0)
 
-/-- 31 December 2028 is a Sunday. -/
-example : assocListDeadline 2028 = ⟨2029, 1, 2⟩ := by decide +kernel
+/-- 31 December 2022 is a Saturday, and 31 December 2028 a Sunday. -/
+example : [2022, 2028].map assocListDeadline = [⟨2023, 1, 2⟩, ⟨2029, 1, 2⟩] := by decide +kernel
 
 /-- Source: Portaria 84/2024 [anexo] art. 10 n.º 5 c) (vigor 1900-01-01). Deadline (31 Jan of year
 `y`) for DGRM to send members the updated list of licensed vessels and their representatives. -/
-def dgrmListDeadline (y : Nat) : Date := passaFim ⟨y, 1, 31⟩
+def dgrmListDeadline (y : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true (⟨y, 1, 31⟩ : Date).toDays 0)
 
-/-- 31 January 2027 is a Sunday. -/
-example : dgrmListDeadline 2027 = ⟨2027, 2, 1⟩ := by decide +kernel
+/-- 31 January 2026 is a Saturday, and 31 January 2027 a Sunday. -/
+example : [2026, 2027].map dgrmListDeadline = [⟨2026, 2, 2⟩, ⟨2027, 2, 1⟩] := by decide +kernel
 
 /-- Which representativeness governs the fishing-group weights in a year. -/
 inductive Representativeness | annualList | constitutionConsultation

@@ -67,10 +67,11 @@ Triaged: art. 256 (programme mandate with an aspirational 15 % target; nothing d
 * Art. 327: supplement = max(0, maximum deduction − (family allowance + deduction obtained)); the sum then reaches the
   maximum exactly (`complemento_atinge_maximo`).
 * Arts. 266, 280 n.os 3 and 4 and 327 n.º 4: a last day on a Sunday or holiday passes to the next
-  working day (Código Civil, art. 279 e), `passaFim`). The periods in days of arts. 258, 300 and 314
-  are still nominal. Art. 321 n.º 1: 31 August does not pass, because the text says
-  "independentemente de ser útil". The 25 August of n.º 2 is still nominal (in 2022 it is a
-  Thursday).
+  working day (Código Civil, art. 279 e), `passaFim`). So do the ends of the periods of arts. 258
+  n.º 4, 300 n.os 6 and 7 and 314, all consecutive days. For art. 300 the other reading: working
+  days (Código do Procedimento Administrativo, art. 87). Art. 321 n.º 1: 31 August does not pass,
+  because the text says "independentemente de ser útil". The 25 August of n.º 2 is still nominal (in
+  2022 it is a Thursday).
 
 ## Findings
 None.
@@ -168,7 +169,10 @@ def desconto258 (ano : Nat) (regimeAprovado : Bool) (b : Beneficiario258) (c : C
 
 /-- Source: Lei 12/2022 [corpo] art. 258 n.º 4 (vigor 1900-01-01). Regulating portaria within 30 days of entry into
 force of this law. -/
-def prazoPortaria258 (entradaEmVigor : Date) : Date := entradaEmVigor.addDays 30
+def prazoPortaria258 (entradaEmVigor : Date) : Date := passaFim (entradaEmVigor.addDays 30)
+
+/-- The 30th day, 10 July 2022, is a Sunday. -/
+example : prazoPortaria258 ⟨2022, 6, 10⟩ = ⟨2022, 7, 11⟩ := by decide +kernel
 
 /-- Petrol and LPG get the same discount per unit. -/
 theorem desconto258_igual_gasolina_gpl (a : Nat) (r : Bool) (b : Beneficiario258) (g p : Int) (q : Nat) :
@@ -509,7 +513,7 @@ def isencao300 (elegivel arValida documentos : Bool) (anoPedido : Nat) (ultimaIs
     | some a => decide (a + 10 ≤ anoPedido)
 
 /-- Source: Lei 12/2022 [corpo] art. 300 n.º 6, n.º 7 (vigor 1900-01-01). After the permit ends, 30 days to act. -/
-def prazo300 (cessacao : Date) : Date := cessacao.addDays 30
+def prazo300 (cessacao : Date) : Date := passaFim (cessacao.addDays 30)
 
 inductive Papel300 | proprietario | detentor
   deriving DecidableEq, Repr
@@ -545,6 +549,12 @@ def introducaoIlegal (p : Papel300) (cessacao : Date) (pedido : Option (Date × 
   match pedido with
   | none => true
   | some (dt, dest) => !(decide (dt ≤ prazo300 cessacao) && destinoPermitido p dest sef docs aut)
+
+/-- Permit ended on 2 December 2022: the 30th day is Sunday, 1 January 2023, a holiday. -/
+example : [⟨2023, 1, 2⟩, ⟨2023, 1, 3⟩].map
+    (fun d => introducaoIlegal .proprietario ⟨2022, 12, 2⟩ (some (d, .a)) false false false) =
+    [false, true] := by
+  decide +kernel
 
 /-! ## Art. 308 -/
 
@@ -586,7 +596,10 @@ def regimeStartupAplica (ano : Nat) (ganho : Cents) : Bool := ano == 2022 && dec
 
 /-- Source: Lei 12/2022 [corpo] art. 314 (vigor 1900-01-01). Decree-law on the forest contribution within 90 days of
 entry into force. -/
-def prazo314 (entradaEmVigor : Date) : Date := entradaEmVigor.addDays 90
+def prazo314 (entradaEmVigor : Date) : Date := passaFim (entradaEmVigor.addDays 90)
+
+/-- The 90th day, 10 July 2022, is a Sunday. -/
+example : prazo314 ⟨2022, 4, 11⟩ = ⟨2022, 7, 11⟩ := by decide +kernel
 
 /-! ## Art. 316 -/
 

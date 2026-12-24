@@ -20,9 +20,21 @@ import Law.Prazos.Auxiliares
   art. 63 (inventory contributions), art. 64 (communications).
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; a period "de N dias" is `noPrazo`: the act is on or after the trigger and at most N days
-  after it (day count by `toDays`, no calendar of closed days). Periods of months or years use `addMonths`: same day
-  `n` months later, or the last day of the month if it does not exist (the statute is silent).
+* Dates are `Law.Date`. A period of N days for an act of the internal organisation of the Ordem
+  (decreto art. 6 n.os 2 and 3; annex arts. 9 n.º 4, 12 n.º 5, 20, 29 n.º 4 and 42 n.º 2), for a
+  payment or a report of an associate (arts. 63 n.º 2 and 64 n.º 1 c)) or in «dias seguidos» (art.
+  53 n.º 3) is `noPrazo`: the act is on or after the trigger and not after the N-th calendar day,
+  which passes from a Sunday or holiday to the next working day (Código Civil, art. 279 e); art.
+  95 b) of the annex for the internal organisation). The one year of decreto art. 6 n.º 4 passes
+  too.
+* The opinion of art. 33 n.º 4 l) and the payment of art. 53 n.º 1, on request, are acts of the
+  public powers, under the Código do Procedimento Administrativo (art. 95 a) of the annex):
+  `noPrazoUtil`, working days (art. 87). The other reading for all the periods of both bullets:
+  the other way of counting.
+* The «quinze dias» of art. 42 n.º 2 are kept as 15 days; other reading (Código Civil, art. 279 d)):
+  two weeks. The quarterly meetings of arts. 34 and 36 are a rhythm and do not pass.
+* Periods of months or years use `addMonths`: same day `n` months later, or the last day of the
+  month if it does not exist (the statute is silent).
 * Decreto art. 9 n.º 1: "30 dias após a sua publicação" is read as publication date plus 30 days.
 * Decreto art. 6 n.º 2 does not say from when its 180 days run; like n.º 3 it is read from the entry into force.
 * Decreto art. 6 n.º 1: stages "que se iniciem após" the entry into force (strictly after) but disciplinary
@@ -58,8 +70,7 @@ import Law.Prazos.Auxiliares
 * Annex art. 53 n.º 2: the value is the annual figure minus the gross fees, never negative (a negative difference
   means the office is not in deficit); art. 52, which defines the requirements, is outside this batch.
 * Annex arts. 29 n.º 1, 41 n.º 1 g), 50 n.º 1 and 51: the dates are for an act, and pass from a
-  Sunday or holiday to the next working day (Código Civil, art. 279 e), `passaFim`). The periods of
-  `noPrazo` are still nominal.
+  Sunday or holiday to the next working day (Código Civil, art. 279 e), `passaFim`).
 
 ## Findings
 * Art. 11 n.º 2 against arts. 17 n.º 2 and 33 n.º 2 b): depends on the reading. For the posts of
@@ -81,7 +92,7 @@ and art. 36 n.º 3 (competence or procedure without a decidable condition), art.
 namespace Law.Acts.Lei_155_2015.P001
 
 open Law
-open Law.Prazos (passaFim)
+open Law.Prazos (passaFim calendario cpaEnd)
 
 /-! ## Helpers -/
 
@@ -92,9 +103,15 @@ def addMonths (t : Date) (n : Nat) : Date :=
   let m := tot % 12 + 1
   ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
-/-- `fim` is on or after `inicio` and at most `dias` days after it. -/
+/-- `fim` is on or after `inicio` and not after the `dias`-th day, passed from a Sunday or holiday
+to the next working day. -/
 def noPrazo (inicio fim : Date) (dias : Nat) : Bool :=
-  decide (inicio.toDays ≤ fim.toDays) && decide (fim.toDays ≤ inicio.toDays + dias)
+  decide (inicio.toDays ≤ fim.toDays) && decide (fim ≤ passaFim (inicio.addDays dias))
+
+/-- `fim` is on or after `inicio` and not after the `dias`-th working day. -/
+def noPrazoUtil (inicio fim : Date) (dias : Nat) : Bool :=
+  decide (inicio.toDays ≤ fim.toDays) &&
+    decide (fim.toDays ≤ cpaEnd calendario false inicio.toDays dias)
 
 /-- `reuniao` is at least `dias` days after `convocacao` (minimum notice). -/
 def comAntecedencia (convocacao reuniao : Date) (dias : Nat) : Bool :=
@@ -175,6 +192,12 @@ theorem n1_dia_da_entrada_em_vigor (entrada : Date) :
 adaptations for the election and installation of the new organs within 180 days (read from the entry into force). -/
 def adaptacoesAtempadas (entrada feitas : Date) : Bool := noPrazo entrada feitas 180
 
+/-- 180 days from 18 May 2015 end on Saturday, 14 November: it does not move. From 19 May they end
+on Sunday the 15th. -/
+example : adaptacoesAtempadas ⟨2015, 5, 18⟩ ⟨2015, 11, 16⟩ = false ∧
+    adaptacoesAtempadas ⟨2015, 5, 19⟩ ⟨2015, 11, 16⟩ = true := by
+  decide +kernel
+
 /-- Source: Lei 155/2015 [decreto] art. 6 n.º 3 (vigor 1900-01-01). The elections for the new organs are held within
 180 days after the entry into force. -/
 def eleicoesTransitoriasAtempadas (entrada eleicao : Date) : Bool := noPrazo entrada eleicao 180
@@ -185,7 +208,12 @@ theorem prazo_eleicoes_transitorias_155 :
 /-- Source: Lei 155/2015 [decreto] art. 6 n.º 4 (vigor 1900-01-01). The general assembly approves the missing
 regulations and adapts the existing ones within one year of taking office. -/
 def regulamentosAtempados (posse aprovacao : Date) : Bool :=
-  decide (posse ≤ aprovacao) && decide (aprovacao ≤ addMonths posse 12)
+  decide (posse ≤ aprovacao) && decide (aprovacao ≤ passaFim (addMonths posse 12))
+
+/-- 15 November 2026 is a Sunday. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (regulamentosAtempados ⟨2025, 11, 15⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- The bodies between which pending disciplinary processes are moved. -/
 inductive OrgaoProcessos where
@@ -214,6 +242,11 @@ def temDireitoDeVoto (inscricaoEmVigor plenoExercicio : Bool) : Bool := inscrica
 
 /-- The justification must be given to the direction within 15 days of the election. -/
 def justificacaoNoPrazo (eleicao apresentacao : Date) : Bool := noPrazo eleicao apresentacao 15
+
+/-- 30 November 2025 is a Sunday and 1 December a holiday. -/
+example : [⟨2025, 12, 2⟩, ⟨2025, 12, 3⟩].map (justificacaoNoPrazo ⟨2025, 11, 15⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 155/2015 [anexo] art. 9 n.º 3, n.º 4 (vigor 2024-03-01). The associate who does not vote pays a fine of
 twice the monthly fee (cents), unless the absence was justified in time and the direction accepted it. -/
@@ -495,6 +528,11 @@ theorem cooptacao_exige_tres_de_quatro (f : Nat) (hf : f ≤ 4) :
 mesa within 10 days of the closing of the electoral assembly. -/
 def posseAtempada (encerramento posse : Date) : Bool := noPrazo encerramento posse 10
 
+/-- 15 November 2026 is a Sunday. -/
+example : [⟨2026, 11, 16⟩, ⟨2026, 11, 17⟩].map (posseAtempada ⟨2026, 11, 5⟩) =
+    [true, false] := by
+  decide +kernel
+
 /-! ## Annex art. 26 -/
 
 /-- Source: Lei 155/2015 [anexo] art. 26 n.º 2 b) (vigor 2024-03-01). More than three consecutive, or more than five
@@ -631,7 +669,12 @@ def destituicaoDoProvedorAdmitida (faltaGrave direcaoOuvida : Bool) : Bool := fa
 
 /-- Source: Lei 155/2015 [anexo] art. 33 n.º 4 l) (vigor 2024-03-01). The binding opinion of the agency on the
 non-overlap of exam subjects is to be given within 120 days of the request. -/
-def parecerDaAgenciaAtempado (pedido emissao : Date) : Bool := noPrazo pedido emissao 120
+def parecerDaAgenciaAtempado (pedido emissao : Date) : Bool := noPrazoUtil pedido emissao 120
+
+/-- 120 calendar days from 5 January 2026 would end on 5 May. -/
+example : [⟨2026, 6, 26⟩, ⟨2026, 6, 27⟩].map (parecerDaAgenciaAtempado ⟨2026, 1, 5⟩) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 155/2015 [anexo] art. 33 n.º 4 m) (vigor 2024-03-01). The remuneration of the members of the organs is
 fixed by regulation of the council on the proposal of the general assembly. -/
@@ -760,7 +803,7 @@ def pedidoDePrestacaoAtempado (ano tri : Nat) (pedido : Date) : Bool := noPrazo 
 
 /-- Source: Lei 155/2015 [anexo] art. 53 n.º 1 (vigor 1900-01-01). The payment is delivered within 30 days of the
 request. -/
-def entregaDaPrestacaoAtempada (pedido entrega : Date) : Bool := noPrazo pedido entrega 30
+def entregaDaPrestacaoAtempada (pedido entrega : Date) : Bool := noPrazoUtil pedido entrega 30
 
 /-- Source: Lei 155/2015 [anexo] art. 54 n.º 2 (vigor 2024-03-01). The disciplinary council may suspend the balancing
 payment until the situation is cured, if the evaluation shows irregularities, deficient installations or lack of
@@ -782,13 +825,13 @@ theorem prestacao_decresce_com_honorarios (v h1 h2 : Int) (h : h1 ≤ h2) :
   show max 0 (v - h2) ≤ max 0 (v - h1)
   omega
 
-theorem prestacao_prazo_total_pedido_e_entrega (ano tri : Nat) (p e : Date)
-    (h1 : pedidoDePrestacaoAtempado ano tri p = true) (h2 : entregaDaPrestacaoAtempada p e = true) :
-    e.toDays ≤ (fimDoTrimestre ano tri).toDays + 40 := by
-  unfold pedidoDePrestacaoAtempado noPrazo at h1
-  unfold entregaDaPrestacaoAtempada noPrazo at h2
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h1 h2
-  omega
+/-- The request and the delivery, both in time, may take 53 days from the end of the quarter: 31
+December 2026, request on 11 January 2027, delivery on 22 February. -/
+theorem prestacao_pode_passar_dos_quarenta_dias :
+    pedidoDePrestacaoAtempado 2026 4 ⟨2027, 1, 11⟩ = true ∧
+    entregaDaPrestacaoAtempada ⟨2027, 1, 11⟩ ⟨2027, 2, 22⟩ = true ∧
+    (fimDoTrimestre 2026 4).toDays + 53 = (⟨2027, 2, 22⟩ : Date).toDays := by
+  decide +kernel
 
 /-! ## Annex art. 63, 64 -/
 
@@ -809,14 +852,13 @@ waiver of prior payment of costs or legal aid, and the amount of fees that canno
 def comunicacaoCompleta (existemBeneficiarios identificaTodos indicaMontante : Bool) : Bool :=
   !existemBeneficiarios || (identificaTodos && indicaMontante)
 
-/-- The latest payment is 20 days after the note: 10 for the communication and 10 for the payment. -/
-theorem prazo_maximo_do_pagamento_desde_a_nota (n c p : Date)
-    (h1 : comunicacaoDeHonorariosDoProcessoAtempada n c = true) (h2 : pagamentoCaixaAtempado c p = true) :
-    p.toDays ≤ n.toDays + 20 := by
-  unfold comunicacaoDeHonorariosDoProcessoAtempada noPrazo at h1
-  unfold pagamentoCaixaAtempado noPrazo at h2
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h1 h2
-  omega
+/-- Payment may come 21 days after the note, and not only 10 + 10: the communication of a note of
+5 November 2026 may wait until Monday the 16th. -/
+theorem pagamento_pode_passar_dos_vinte_dias :
+    comunicacaoDeHonorariosDoProcessoAtempada ⟨2026, 11, 5⟩ ⟨2026, 11, 16⟩ = true ∧
+    pagamentoCaixaAtempado ⟨2026, 11, 16⟩ ⟨2026, 11, 26⟩ = true ∧
+    (⟨2026, 11, 5⟩ : Date).toDays + 21 = (⟨2026, 11, 26⟩ : Date).toDays := by
+  decide +kernel
 
 theorem inventario_paga_dez_vezes_mais_que_ordinario (h : Cents) :
     contribuicaoCaixaInventario h = 10 * comparticipacaoOrdinaria h 0 := by

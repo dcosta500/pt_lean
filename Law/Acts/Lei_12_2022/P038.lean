@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei 12/2022 (Orçamento do Estado para 2022), batch 038: arts. 60 to 101
@@ -48,6 +49,19 @@ Triaged: none.
   parameter.
 * Art. 87 n.º 6 refers to Lei 73/2013 art. 51 n.º 3; the DB only holds the 2024 version of art. 51, whose n.º 3 sets
   no term, so the ordinary maximum term is a parameter; only the 35-year exceptional ceiling is encoded.
+* Art. 87: n.º 2 governs the loan of n.º 1, which n.º 5 extends to agreements; n.º 6 ("Ao empréstimo
+  previsto no n.º 1") is read as binding that loan in both cases. The n.º 8 loan (private stake)
+  carries neither; its term is left to the general regime of Lei 73/2013 and is not tested. The
+  other reading: the n.º 6 term also binds it.
+* Arts. 60 n.º 7, 62 n.º 2, 76 n.º 1, 78 n.º 2, 79 n.º 2 (the 15th) and 98 n.º 3: an end on a Sunday
+  or a holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`). The 15 days
+  of art. 78 n.º 2 are counted as fifteen; the other reading: two weeks (art. 279 d)). For
+  art. 60 n.º 7 the other reading: working days, if the communication is taken as an act of the
+  contracting procedure (Código do Procedimento Administrativo, art. 87). For the
+  remittances to the Tribunal de Contas the other reading also counts the judicial holidays as
+  holidays. The 25 April 2024 of arts. 67 n.º 2 c) and 98 n.º 2, a holiday, does not pass: it is
+  read as the limit of the investment financed. The other fixed dates fall on working days or on a
+  Saturday.
 * Art. 89 n.º 4 c): school age is in completed years; a recovered school counts from its recovery.
 * Art. 97 n.º 2 sets no upper bound when a sale contract exists: any amount is then admitted.
 * Art. 101 widens Lei 73/2013 art. 39 (read in the DB): the 20 % base also includes the IVA participation
@@ -83,6 +97,7 @@ procedure); 86 n.º 4; 89 n.os 2, 3, 5 to 11 (transfer procedure); 95 n.os 1 to 
 namespace Law.Acts.Lei_12_2022.P038
 
 open Law
+open Law.Prazos (passaFim)
 
 /-- Number of cents in one euro. -/
 def euro : Cents := 100
@@ -129,7 +144,12 @@ def parecerPossivel (naoSubordinado vinculoInconveniente cabimento : Bool) : Boo
 /-- Source: Lei 12/2022 [corpo] art. 60 n.º 7 (vigor 1900-01-01). For n.º 5 f) contracts: communication to the finance
 minister within 30 days of signature (day count from signature), and charges never above global charges paid in 2021. -/
 def conforme60n7 (assinatura comunicacao : Date) (encargos encargos2021 : Cents) : Bool :=
-  decide (comunicacao ≤ Date.addDays assinatura 30) && decide (encargos ≤ encargos2021)
+  decide (comunicacao ≤ passaFim (assinatura.addDays 30)) && decide (encargos ≤ encargos2021)
+
+/-- Signed on 1 July 2022, the 30th day is a Sunday (31 July). -/
+example : [⟨2022, 8, 1⟩, ⟨2022, 8, 2⟩].map (fun d => conforme60n7 ⟨2022, 7, 1⟩ d 0 0) =
+    [true, false] := by
+  decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 60 n.º 8 (vigor 1900-01-01). Validity of the contract: null when a required
 parecer is missing or the n.º 7 rule is broken. -/
@@ -162,7 +182,10 @@ def atualizacaoAdmitida (elegivel : Bool) (aumento estritamenteNecessario : Cent
 
 /-- Source: Lei 12/2022 [corpo] art. 62 n.º 2 (vigor 1900-01-01). The portaria is due within 10 days of entry into
 force of this law (parameter). -/
-def prazoPortaria62 (entradaEmVigor : Date) : Date := Date.addDays entradaEmVigor 10
+def prazoPortaria62 (entradaEmVigor : Date) : Date := passaFim (entradaEmVigor.addDays 10)
+
+/-- The 10th day, 10 July 2022, is a Sunday. -/
+example : prazoPortaria62 ⟨2022, 6, 30⟩ = ⟨2022, 7, 11⟩ := by decide +kernel
 
 /-! ## Art. 63 -/
 
@@ -315,7 +338,12 @@ def dispensaFiscalizacao76 (lorenzoOuFlores fretamentoNavioUrgente : Bool) (data
 
 /-- Source: Lei 12/2022 [corpo] art. 76 n.º 1 (vigor 1900-01-01). The exempted contract must still be sent to the TdC
 within 30 days (day count from the contract). -/
-def remessaTempestiva76 (contrato envio : Date) : Bool := decide (envio ≤ Date.addDays contrato 30)
+def remessaTempestiva76 (contrato envio : Date) : Bool :=
+  decide (envio ≤ passaFim (contrato.addDays 30))
+
+/-- Contract of 1 July 2022: the 30th day is a Sunday (31 July). -/
+example : [⟨2022, 8, 1⟩, ⟨2022, 8, 2⟩].map (remessaTempestiva76 ⟨2022, 7, 1⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Arts. 78 and 79 -/
 
@@ -332,7 +360,10 @@ def subvencaoFreguesias : Cents := 276892717 * euro
 
 /-- Source: Lei 12/2022 [corpo] art. 78 n.º 2 (vigor 1900-01-01). DGAL communicates the elements to each municipality
 within 15 days of entry into force. -/
-def prazoDGAL78 (entradaEmVigor : Date) : Date := Date.addDays entradaEmVigor 15
+def prazoDGAL78 (entradaEmVigor : Date) : Date := passaFim (entradaEmVigor.addDays 15)
+
+/-- The 15th day, 10 July 2022, is a Sunday. -/
+example : prazoDGAL78 ⟨2022, 6, 25⟩ = ⟨2022, 7, 11⟩ := by decide +kernel
 
 /-- Source: Lei 12/2022 [corpo] art. 79 n.º 1 a) (vigor 1900-01-01). Variable IRS participation transferred. -/
 def participacaoVariavelIRS : Cents := 497456189 * euro
@@ -340,7 +371,11 @@ def participacaoVariavelIRS : Cents := 497456189 * euro
 /-- Source: Lei 12/2022 [corpo] art. 79 n.º 2 (vigor 1900-01-01). Each monthly twelfth is due by day 15 of its
 month. -/
 def duodecimoTempestivo (mes : Nat) (pagamento : Date) : Bool :=
-  decide (pagamento ≤ ⟨2022, mes, 15⟩)
+  decide (pagamento ≤ passaFim ⟨2022, mes, 15⟩)
+
+/-- 15 May 2022 is a Sunday. -/
+example : [⟨2022, 5, 16⟩, ⟨2022, 5, 17⟩].map (duodecimoTempestivo 5) = [true, false] := by
+  decide +kernel
 
 /-- The variable IRS amount is below the 5 % participation (col. 7 vs col. 5). -/
 theorem variavel_abaixo_cinco : participacaoVariavelIRS < participacaoIRS5 := by decide
@@ -457,16 +492,22 @@ def finalidadeAdmitida : Finalidade87 → Bool
   | .participacaoSocial q => q
   | .outra => false
 
-/-- Source: Lei 12/2022 [corpo] art. 87 n.º 2 a), b), n.º 6 (vigor 1900-01-01). Conditions on the loan (n.º 2 a) and
-b) only for the n.º 1 / n.º 5 cases): PV of charges ≤ the payments due; margin at contracting ≥ margin at the start of
-2022; term up to the ordinary maximum (parameter) or 35 years in exceptional reasoned cases. -/
-def emprestimo87 (f : Finalidade87) (vaEncargos pagamentos margemAtual margemInicio2022 : Cents) (anos prazoOrdinario : Nat)
-    (excecionalFundamentado : Bool) : Bool :=
+/-- Source: Lei 12/2022 [corpo] art. 87 n.º 2 a), b), n.º 6, n.º 8 (vigor 1900-01-01). Conditions on
+the loan of n.º 1 and n.º 5: PV of charges ≤ the payments due; margin at contracting ≥ margin at the
+start of 2022; term up to the ordinary maximum (parameter), or 35 years in exceptional reasoned
+cases. The n.º 8 loan carries none of them. -/
+def emprestimo87 (f : Finalidade87) (vaEncargos pagamentos margemAtual margemInicio2022 : Cents)
+    (anos prazoOrdinario : Nat) (excecionalFundamentado : Bool) : Bool :=
   finalidadeAdmitida f &&
     (match f with
      | .participacaoSocial _ => true
-     | _ => decide (vaEncargos ≤ pagamentos) && decide (margemInicio2022 ≤ margemAtual)) &&
-    (decide (anos ≤ prazoOrdinario) || (excecionalFundamentado && decide (anos ≤ 35)))
+     | _ => decide (vaEncargos ≤ pagamentos) && decide (margemInicio2022 ≤ margemAtual) &&
+       (decide (anos ≤ prazoOrdinario) || (excecionalFundamentado && decide (anos ≤ 35))))
+
+/-- A 40-year loan passes to buy the private stake, not to comply with a court decision. -/
+example : [Finalidade87.participacaoSocial true, .decisaoJudicial].map
+    (fun f => emprestimo87 f 0 0 0 0 40 20 true) = [true, false] := by
+  decide
 
 /-- Source: Lei 12/2022 [corpo] art. 87 n.º 3, n.º 4 (vigor 1900-01-01). At the end of 2022, excluding the loan, the
 margin must not be below that at the start; failure counts as exceeding the art. 52 n.º 1 limit for financial
@@ -474,10 +515,14 @@ responsibility. -/
 def equiparadoUltrapassagem (margemFim2022SemEmprestimo margemInicio2022 : Cents) : Bool :=
   decide (margemFim2022SemEmprestimo < margemInicio2022)
 
-/-- No term above 35 years is ever admitted. -/
-theorem prazo87_max (f : Finalidade87) (a b c d : Cents) (n p : Nat) (e : Bool) (hp : p ≤ 35)
-    (h : emprestimo87 f a b c d n p e = true) : n ≤ 35 := by
-  simp [emprestimo87] at h; omega
+/-- No term above 35 years is admitted for a loan of n.º 1 or n.º 5. -/
+theorem prazo87_n1_max (f : Finalidade87) (a b c d : Cents) (n p : Nat) (e : Bool) (hp : p ≤ 35)
+    (hf : ∀ q, f ≠ .participacaoSocial q) (h : emprestimo87 f a b c d n p e = true) : n ≤ 35 := by
+  cases f with
+  | participacaoSocial q => exact absurd rfl (hf q)
+  | _ =>
+    simp [emprestimo87] at h
+    omega
 
 /-! ## Art. 89 -/
 
@@ -553,7 +598,12 @@ def excecaoHabitacao (arrendamentoOuDL37 : Bool) (conclusao : Date) (prrHabitaca
 
 /-- Source: Lei 12/2022 [corpo] art. 98 n.º 3 (vigor 1900-01-01). PRR loan contracts with IHRU are exempt from prior
 review and sent to the TdC within 30 days of the start of execution. -/
-def remessaTempestiva98 (inicioExecucao envio : Date) : Bool := decide (envio ≤ Date.addDays inicioExecucao 30)
+def remessaTempestiva98 (inicioExecucao envio : Date) : Bool :=
+  decide (envio ≤ passaFim (inicioExecucao.addDays 30))
+
+/-- Execution from 1 July 2022: the 30th day is a Sunday (31 July). -/
+example : [⟨2022, 8, 1⟩, ⟨2022, 8, 2⟩].map (remessaTempestiva98 ⟨2022, 7, 1⟩) = [true, false] := by
+  decide +kernel
 
 /-! ## Art. 101 -/
 

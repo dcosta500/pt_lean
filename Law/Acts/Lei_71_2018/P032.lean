@@ -36,7 +36,9 @@ states it), since the text carries a computable rule.
   `max(base, regular)` (`aumento_total_113`).
 * Art. 83 n.º 2: a 15th that is a Sunday or a holiday passes to the next working day
   (Código Civil, art. 279 e), `passaFim`).
-  The other fixed dates of the module are still nominal.
+* Art. 84 n.º 2: the 1st quarter of 2019 ends on a Sunday, so the option may still be requested on
+  1 April (Código Civil, art. 279 e), `passaFim`). The 25 April 2024 of art. 69 n.º 2 c), a holiday,
+  does not pass: it is read as the limit of the investment financed.
 
 ## Notes (not findings)
 * art. 78: half of the estimated programme 265 983 447,05 € is not a whole number of cents
@@ -334,15 +336,19 @@ theorem duodecimo_resto : participacaoVariavel % 12 = 8 := by decide
 /-- Source: Lei 71/2018 [corpo] art. 84 n.º 1 (vigor 1900-01-01). Amount distributed in 2019: 8 003 084 €. -/
 def montanteEleitosFreguesia : Cents := 800308400
 /-- Source: Lei 71/2018 [corpo] art. 84 n.º 2 (vigor 1900-01-01). Option deadline: end of 1st quarter 2019. -/
-def prazoOpcaoPermanencia : Date := ⟨2019, 3, 31⟩
+def prazoOpcaoPermanencia : Date := passaFim ⟨2019, 3, 31⟩
 
 /-- Source: Lei 71/2018 [corpo] art. 84 n.º 1-2 (vigor 1900-01-01). Amount for a parish: pay and charges of the
 president in permanence, minus the monthly compensation he would have had in non-permanence; zero if the option was
-not filed with DGAL by 31 March 2019. -/
+not filed with DGAL by the end of the 1st quarter of 2019. -/
 def verbaFreguesia (opcao : Option Date) (remuneracoesEncargos compensacaoNaoPermanencia : Cents) : Cents :=
   match opcao with
   | some d => if d ≤ prazoOpcaoPermanencia then remuneracoesEncargos - compensacaoNaoPermanencia else 0
   | none => 0
+
+/-- Filed on Monday, 1 April 2019, the option still counts; on 2 April it does not. -/
+example : [⟨2019, 4, 1⟩, ⟨2019, 4, 2⟩].map (fun d => verbaFreguesia (some d) 100 30) = [70, 0] := by
+  decide +kernel
 
 theorem opcao_tardia_84 (d : Date) (r c : Cents) (h : prazoOpcaoPermanencia < d) :
     verbaFreguesia (some d) r c = 0 := by

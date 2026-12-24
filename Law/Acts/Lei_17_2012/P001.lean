@@ -13,18 +13,29 @@ access), 44 and 44-A (fees and financial contribution), 45 (information), 48 (no
 50 (accessory sanctions).
 
 ## Modelling choices and readings
-* Deadlines "no prazo de N dias" are counted in calendar days (`Date.addDays`) from the stated trigger, and a
-  deadline met means the act is done on or before the last day. The statute does not say whether the day of the
-  trigger is excluded or whether business days count; the calendar-day reading is used throughout.
+* Art. 60: the periods of this law are counted by art. 87 of the Código do Procedimento
+  Administrativo («À contagem de prazos previstos na presente lei aplicam-se as regras constantes
+  do artigo 87.º»). A period in days runs in working days (`prazoUteis`). A period of more than six
+  months (art. 16 n.º 4 a), 200 days), or in «dias seguidos» (art. 35 n.º 1), and a fixed date
+  (arts. 14 n.º 6, 18 n.os 3 and 5, 44 n.º 6 and 44-A) run in calendar days (`prazoSeguido`). In
+  both, an end on a Saturday, Sunday or holiday passes to the next working day, and a deadline met
+  means the act is done on or before the last day.
+* The 180 days of art. 18 n.º 2 are not «mais de seis meses» and run in working days. The other
+  reading: calendar days, as a period of about six months.
+* The notices of arts. 14 n.º 8 and 37 n.º 1 d) and e) (antecedências) and the time elapsed of
+  art. 26 n.º 2 are calendar days and do not pass. The other reading: art. 60 counts them in
+  working days too. Where the number of days is an input (arts. 9, 14 n.º 10, 31 n.º 2, 45 and 48
+  n.º 1), it is a number of working days.
 * Facts left to judgment ("razões de urgência devidamente fundamentadas", "encargo financeiro não razoável",
   "interesse público", "lucro razoável", "gravidade e culpa") are `Bool` inputs.
 * Art. 12 n.º 1: the "até 2 kg" is read as attaching to catalogues, books, newspapers and periodicals (the
   list it follows), while correspondence has no weight cap in the text. The alternative reading, where 2 kg caps
   correspondence as well, is `inScopeWide`; `scope_readings_differ` gives the exact difference.
 * Art. 14: the periods are read as running from the trigger named in each number; the suspension of n.º 11 is
-  read as lasting until the providers answer (the text says when it starts, not when it ends).
-  `price_chain_within_notice` shows the 70-day notice of n.º 8 covers the worst chain of n.º 9 to 14 only when the
-  total suspension is at most 10 days (40 days if there is no revision round). Not an inconsistency: n.º 16 lets
+  read as lasting until the providers answer (the text says when it starts, not when it ends),
+  and it adds the working days of that wait (`suspensionDays`).
+  `revision_round_can_outlast_notice` shows a case where the chain of n.º 9 to 14, with a revision
+  round, ends after the 70 days of n.º 8, and without it before. Not an inconsistency: n.º 16 lets
   providers practise the prices if the Government stays silent.
 * Art. 28 n.º 2: the grounds for refusal are the three alternatives a), b), c).
 * Art. 38 n.º 4: requirements a) and b) are read as cumulative.
@@ -34,9 +45,7 @@ access), 44 and 44-A (fees and financial contribution), 45 (information), 48 (no
   of the leve/grave/muito grave lists of n.º 3 to 5.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
-* Arts. 14 n.º 6, 18 n.os 3 and 5 (end of the year), 44 n.º 6 and 44-A: a last day on a Sunday or
-  holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`), and the 20 days of
-  art. 14 n.º 7 run from there. The other periods in days are still nominal.
+* Art. 14 n.º 7 runs from the passed date of n.º 6.
 
 ## Findings
 * `only_37_1_k_not_cited_in_49`: art. 49 n.º 1 o), p) and q) punish the breach of the obligations
@@ -59,12 +68,17 @@ destination) beyond what is encoded; the amounts of the fees and the tiers of an
 namespace Law.Acts.Lei_17_2012.P001
 
 open Law
-open Law.Prazos (mesesAntes passaFim)
+open Law.Prazos (mesesAntes calendario cpaEnd uteisEntre)
 
-/-- `d` is on or before the `limit`-day deadline counted from `start`. -/
-def withinDays (start d : Date) (limit : Nat) : Prop := d ≤ start.addDays limit
+/-- Source: Lei 17/2012 [decreto] art. 60 (vigor 2022-02-08). Last day of a period of `dias` days
+of this law: working days (CPA art. 87 c), f)). -/
+def prazoUteis (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false inicio.toDays dias)
 
-instance (s d : Date) (n : Nat) : Decidable (withinDays s d n) := inferInstanceAs (Decidable (_ ≤ _))
+/-- Source: Lei 17/2012 [decreto] art. 60 (vigor 2022-02-08). Last day of a period in calendar
+days, passed from a Saturday, Sunday or holiday (CPA art. 87 d), f)); with `dias = 0`, of a date. -/
+def prazoSeguido (inicio : Date) (dias : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario true inicio.toDays dias)
 
 /-! ## Art. 9 -/
 
@@ -203,7 +217,7 @@ def pricePrinciplesMet (accessible costOriented transparentNonDiscriminatory sus
   accessible = true ∧ costOriented = true ∧ transparentNonDiscriminatory = true ∧ sustainabilityConsidered = true
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 6 (vigor 2022-02-08). The Convénio is concluded, signed and notified by 30 July of the year before the one to which the criteria apply. -/
-def convenioDeadline (applyYear : Nat) : Date := passaFim ⟨applyYear - 1, 7, 30⟩
+def convenioDeadline (applyYear : Nat) : Date := prazoSeguido ⟨applyYear - 1, 7, 30⟩ 0
 
 /-- 30 July 2023 is a Sunday. -/
 example : convenioDeadline 2024 = ⟨2023, 7, 31⟩ := by decide +kernel
@@ -214,7 +228,11 @@ def convenioOnTime (notified : Date) (applyYear : Nat) : Prop := notified ≤ co
 instance (n : Date) (y : Nat) : Decidable (convenioOnTime n y) := inferInstanceAs (Decidable (_ ≤ _))
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 7 (vigor 2022-02-08). If no agreement is reached by the Convénio deadline, the member of the Government has at most 20 days (counted from that deadline) to set the criteria for three years. -/
-def ministerCriteriaDeadline (applyYear : Nat) : Date := (convenioDeadline applyYear).addDays 20
+def ministerCriteriaDeadline (applyYear : Nat) : Date :=
+  prazoUteis (convenioDeadline applyYear) 20
+
+/-- Twenty days from 31 July 2023 would end on Sunday, 20 August. -/
+example : ministerCriteriaDeadline 2024 = ⟨2023, 8, 29⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 8 (vigor 2022-02-08). Providers notify ANACOM of prices, and changes, at least 70 days before they take effect. -/
 def priceNoticeOk (notified effective : Date) : Prop := notified.addDays 70 ≤ effective
@@ -222,33 +240,53 @@ def priceNoticeOk (notified effective : Date) : Prop := notified.addDays 70 ≤ 
 instance (n e : Date) : Decidable (priceNoticeOk n e) := inferInstanceAs (Decidable (_ ≤ _))
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 9 a) (vigor 2022-02-08). ANACOM sends its conformity report within 20 days of the notification, plus any suspension under n.º 11. -/
-def anacomReportDeadline (notified : Date) (suspendedDays : Nat) : Date := notified.addDays (20 + suspendedDays)
+def anacomReportDeadline (notified : Date) (suspendedDays : Nat) : Date :=
+  prazoUteis notified (20 + suspendedDays)
+
+example : anacomReportDeadline ⟨2026, 1, 5⟩ 0 = ⟨2026, 2, 2⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 10 (vigor 2022-02-08). The period fixed by ANACOM to answer a request for clarification is reasonable: not less than 5 nor more than 10 days. -/
 def clarificationPeriodOk (days : Nat) : Prop := 5 ≤ days ∧ days ≤ 10
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 11 (vigor 2022-02-08). A request for clarification suspends the counting of the periods from the date the providers receive it, until they answer (reading). -/
-def suspensionDays (requestReceived answered : Date) : Nat := answered.toDays - requestReceived.toDays
+def suspensionDays (requestReceived answered : Date) : Nat :=
+  uteisEntre calendario.biz requestReceived.toDays answered.toDays
+
+/-- Ten days, five of them working days: 5 October 2026 is a holiday. -/
+example : suspensionDays ⟨2026, 10, 2⟩ ⟨2026, 10, 12⟩ = 5 := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 12 (vigor 2022-02-08). The member of the Government decides on the price proposal within 10 days. -/
 def ministerDecisionDeadline (proposalReceived : Date) (suspendedDays : Nat) : Date :=
-  proposalReceived.addDays (10 + suspendedDays)
+  prazoUteis proposalReceived (10 + suspendedDays)
+
+example : ministerDecisionDeadline ⟨2026, 10, 2⟩ 0 = ⟨2026, 10, 19⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 13 (vigor 2022-02-08). Providers submit a new proposal with revised prices within 10 days of being notified that prices do not comply. -/
-def revisedProposalDeadline (notifiedNonCompliance : Date) : Date := notifiedNonCompliance.addDays 10
+def revisedProposalDeadline (notifiedNonCompliance : Date) : Date :=
+  prazoUteis notifiedNonCompliance 10
+
+example : revisedProposalDeadline ⟨2026, 10, 2⟩ = ⟨2026, 10, 19⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 14 (vigor 2022-02-08). On a new proposal ANACOM has 10 days for a new report and proposal, then the member of the Government 10 days to decide. -/
 def secondRoundDays : Nat := 10 + 10
 
-/-- Source: Lei 17/2012 [decreto] art. 14 n.º 9, 12 a 14 (vigor 2022-02-08). Longest period, in days from the notification, until the Government decision, without (30) or with (60) a revision round, plus suspension days. -/
+/-- Source: Lei 17/2012 [decreto] art. 14 n.º 9, 12 a 14 (vigor 2022-02-08). Longest period, in
+working days from the notification, until the Government decision, without (30) or with (60) a
+revision round, plus suspension days. -/
 def maxDecisionDays (revision : Bool) (suspended : Nat) : Nat :=
   20 + 10 + (if revision then 10 + secondRoundDays else 0) + suspended
 
-/-- The 70-day notice covers the whole chain exactly when the total suspension is at most 10 days
-(in the revision case); without revision it covers up to 40 days of suspension. -/
-theorem price_chain_within_notice (revision : Bool) (s : Nat) :
-    maxDecisionDays revision s ≤ 70 ↔ (if revision then s ≤ 10 else s ≤ 40) := by
-  cases revision <;> simp [maxDecisionDays, secondRoundDays] <;> omega
+/-- Source: Lei 17/2012 [decreto] art. 14 n.º 9, 12 a 14 (vigor 2022-02-08). Last day of the
+chain, when each step takes its whole period. -/
+def lastDecisionDay (revision : Bool) (suspended : Nat) (notified : Date) : Date :=
+  prazoUteis notified (maxDecisionDays revision suspended)
+
+/-- Prices notified on 5 January 2026, to apply 70 days later (16 March): without a revision round
+the chain ends before that day, with one it ends on 30 March. -/
+theorem revision_round_can_outlast_notice :
+    lastDecisionDay false 0 ⟨2026, 1, 5⟩ < (⟨2026, 1, 5⟩ : Date).addDays 70 ∧
+    (⟨2026, 1, 5⟩ : Date).addDays 70 < lastDecisionDay true 0 ⟨2026, 1, 5⟩ := by
+  decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 14 n.º 16 (vigor 2022-02-08). If the member of the Government has not pronounced by the end of the deadline of n.º 12 or 14, providers may practise the notified prices. -/
 def mayPractiseNotifiedPrices (deadline today : Date) (governmentPronounced : Bool) : Prop :=
@@ -310,7 +348,10 @@ def otherSystemAllowed (compatible previouslyApproved : Bool) : Prop :=
   compatible = true ∧ previouslyApproved = true
 
 /-- Source: Lei 17/2012 [decreto] art. 16 n.º 4 a) (vigor 1900-01-01). ANACOM approves a cost accounting system within 200 days of its submission. -/
-def approvalDeadline (submitted : Date) : Date := submitted.addDays 200
+def approvalDeadline (submitted : Date) : Date := prazoSeguido submitted 200
+
+/-- Two hundred days from 6 January 2026 would end on Saturday, 25 July. -/
+example : approvalDeadline ⟨2026, 1, 6⟩ = ⟨2026, 7, 27⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 16 n.º 4 b) e c) (vigor 1900-01-01). ANACOM ensures an independent entity supervises correct application and publishes, each year, a conformity declaration and the results. -/
 def anacomAccountingDuties (independentSupervision declarationsPublishedThisYear : Bool) : Prop :=
@@ -322,13 +363,15 @@ def anacomAccountingDuties (independentSupervision declarationsPublishedThisYear
 def entitledToCompensation (unreasonableBurden : Bool) : Prop := unreasonableBurden = true
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 2 (vigor 1900-01-01). ANACOM defines "encargo financeiro não razoável" within 180 days of the law's entry into force. -/
-def burdenDefinitionDeadline (entryIntoForce : Date) : Date := entryIntoForce.addDays 180
+def burdenDefinitionDeadline (entryIntoForce : Date) : Date := prazoUteis entryIntoForce 180
+
+example : burdenDefinitionDeadline ⟨2026, 1, 5⟩ = ⟨2026, 9, 18⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 3 (vigor 1900-01-01). The compensation request for a calendar year is due six months after the year ends (30 June of the next year). -/
-def requestDeadline (year : Nat) : Date := passaFim ⟨year + 1, 6, 30⟩
+def requestDeadline (year : Nat) : Date := prazoSeguido ⟨year + 1, 6, 30⟩ 0
 
-/-- 30 June 2024 is a Sunday. -/
-example : requestDeadline 2023 = ⟨2024, 7, 1⟩ := by decide +kernel
+/-- 30 June 2024 is a Sunday, and 30 June 2029 a Saturday. -/
+example : [2023, 2028].map requestDeadline = [⟨2024, 7, 1⟩, ⟨2029, 7, 2⟩] := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 3 (vigor 1900-01-01). Request on time. -/
 def requestOnTime (year : Nat) (submitted : Date) : Prop := submitted ≤ requestDeadline year
@@ -339,7 +382,7 @@ instance (y : Nat) (d : Date) : Decidable (requestOnTime y d) := inferInstanceAs
 c) (vigor 1900-01-01), counted back. Providers expecting net costs in year `year` inform ANACOM by
 the end of that year and at least four months before submitting the request. -/
 def estimateNoticeOk (year : Nat) (notified requestSubmitted : Date) : Prop :=
-  notified ≤ passaFim ⟨year, 12, 31⟩ ∧ notified ≤ mesesAntes requestSubmitted 4
+  notified ≤ prazoSeguido ⟨year, 12, 31⟩ 0 ∧ notified ≤ mesesAntes requestSubmitted 4
 
 instance (y : Nat) (n r : Date) : Decidable (estimateNoticeOk y n r) := by
   unfold estimateNoticeOk; infer_instance
@@ -352,7 +395,9 @@ example : estimateNoticeOk 2023 ⟨2024, 1, 2⟩ ⟨2024, 6, 28⟩ ∧
     ¬ estimateNoticeOk 2023 ⟨2024, 1, 3⟩ ⟨2024, 6, 28⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 6 (vigor 1900-01-01). ANACOM pronounces on the existence of a net cost and on whether it is an unreasonable burden within 120 days of submission. -/
-def anacomDecisionDeadline (submitted : Date) : Date := submitted.addDays 120
+def anacomDecisionDeadline (submitted : Date) : Date := prazoUteis submitted 120
+
+example : anacomDecisionDeadline ⟨2026, 7, 1⟩ = ⟨2026, 12, 21⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 18 n.º 4 e 7 (vigor 1900-01-01). The accounts are audited by ANACOM or an independent entity and then approved by ANACOM, and ANACOM's decision is communicated to the Government member and to the providers. -/
 def compensationProcessOk (audited approvedByAnacom decisionCommunicated : Bool) : Prop :=
@@ -390,11 +435,14 @@ def fundCompensates (unreasonableBurden : Bool) : Prop := unreasonableBurden = t
 /-- Source: Lei 17/2012 [decreto] art. 20 n.º 2 (vigor 1900-01-01). The fund is set up within 120 days of the closing date of the first complete financial year after approval of the cost accounting system (financial year read as the calendar year). -/
 def fundDeadline (approval : Date) : Date :=
   let firstComplete := if approval.m = 1 ∧ approval.d = 1 then approval.y else approval.y + 1
-  (Date.mk firstComplete 12 31).addDays 120
+  prazoUteis ⟨firstComplete, 12, 31⟩ 120
 
 /-- Approval on 1 January makes that same year the first complete one. -/
-theorem fund_deadline_jan1 (y : Nat) : fundDeadline ⟨y, 1, 1⟩ = (Date.mk y 12 31).addDays 120 := by
+theorem fund_deadline_jan1 (y : Nat) :
+    fundDeadline ⟨y, 1, 1⟩ = prazoUteis ⟨y, 12, 31⟩ 120 := by
   simp [fundDeadline]
+
+example : fundDeadline ⟨2025, 6, 1⟩ = ⟨2027, 6, 23⟩ := by decide +kernel
 
 /-! ## Art. 26 -/
 
@@ -433,7 +481,10 @@ def mustRefuse (meetsRequirements applicantSuspendedOrBarred linkedToSuspendedOr
 instance (a b c : Bool) : Decidable (mustRefuse a b c) := by unfold mustRefuse; infer_instance
 
 /-- Source: Lei 17/2012 [decreto] art. 28 n.º 3 e 5 (vigor 1900-01-01). The licence is decided within 40 days; the period is suspended while requested documents (n.º 1 b) or clarifications (n.º 1 c) are outstanding. -/
-def licenceDecisionDeadline (filed : Date) (suspendedDays : Nat) : Date := filed.addDays (40 + suspendedDays)
+def licenceDecisionDeadline (filed : Date) (suspendedDays : Nat) : Date :=
+  prazoUteis filed (40 + suspendedDays)
+
+example : licenceDecisionDeadline ⟨2026, 10, 2⟩ 0 = ⟨2026, 11, 30⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 28 n.º 4 (vigor 1900-01-01). When the deadline passes without a decision, a proof of tacit approval is issued automatically. -/
 def tacitApproval (deadline today : Date) (decided : Bool) : Prop := decided = false ∧ deadline < today
@@ -456,7 +507,11 @@ def alterationAllowed (byAnacom newNormsRequireIt publicInterest proportionate l
 def alterationCommentPeriodOk (days : Nat) : Prop := 10 ≤ days
 
 /-- Source: Lei 17/2012 [decreto] art. 35 n.º 1 (vigor 1900-01-01). ANACOM issues the declaration of registration within 10 consecutive days of receiving the communication. -/
-def registrationDeadline (communicationReceived : Date) : Date := communicationReceived.addDays 10
+def registrationDeadline (communicationReceived : Date) : Date :=
+  prazoSeguido communicationReceived 10
+
+/-- Ten days from 1 October 2026 would end on Sunday the 11th. -/
+example : registrationDeadline ⟨2026, 10, 1⟩ = ⟨2026, 10, 12⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 35 n.º 2 (vigor 1900-01-01). Registration is cancelled whenever the provider ceases its activity. -/
 def mustCancelRegistration (ceasedActivity : Bool) : Prop := ceasedActivity = true
@@ -475,9 +530,12 @@ def suspensionNoticeOk (announced effective : Date) (fortuitousOrForceMajeure : 
 instance (a e : Date) (b : Bool) : Decidable (suspensionNoticeOk a e b) := by unfold suspensionNoticeOk; infer_instance
 
 /-- Source: Lei 17/2012 [decreto] art. 37 n.º 1 h) (vigor 2026-01-15). Changes to the registered data are communicated to ANACOM within 30 days of occurring. -/
-def registerChangeReportedOk (changeOccurred reported : Date) : Prop := reported ≤ changeOccurred.addDays 30
+def registerChangeReportedOk (changeOccurred reported : Date) : Prop :=
+  reported ≤ prazoUteis changeOccurred 30
 
 instance (c r : Date) : Decidable (registerChangeReportedOk c r) := inferInstanceAs (Decidable (_ ≤ _))
+
+example : registerChangeReportedOk ⟨2026, 10, 2⟩ ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- The thirteen obligations of art. 37 n.º 1, each as "complied with". -/
 structure Obligations where
@@ -525,9 +583,11 @@ def accessGranted (transparentNonDiscriminatory agreementOffered : Bool) : Prop 
   transparentNonDiscriminatory = true ∧ agreementOffered = true
 
 /-- Source: Lei 17/2012 [decreto] art. 38 n.º 2 (vigor 1900-01-01). Access agreements are sent to ANACOM within 10 days of being concluded. -/
-def agreementSentOk (concluded sent : Date) : Prop := sent ≤ concluded.addDays 10
+def agreementSentOk (concluded sent : Date) : Prop := sent ≤ prazoUteis concluded 10
 
 instance (c s : Date) : Decidable (agreementSentOk c s) := inferInstanceAs (Decidable (_ ≤ _))
+
+example : agreementSentOk ⟨2026, 10, 2⟩ ⟨2026, 10, 19⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 38 n.º 3 e 4 (vigor 1900-01-01). Where no agreement is reached and a party appeals to ANACOM, ANACOM may set the terms, including prices, when needed for effective competition or users' interests and both: the elements are ones without which entry is difficult, and access does not harm network security, efficiency and integrity or the universal service. -/
 def anacomMayDetermineAccess (noAgreement partyAppealed necessary entryDifficultWithoutIt noHarmToNetworkOrUniversalService : Bool) : Prop :=
@@ -570,7 +630,7 @@ theorem cap_never_increases (r : Cents) (p c : Rate) (h : 0 ≤ r) :
   exact Int.mul_le_mul_of_nonneg_left (Int.min_le_left p c) h
 
 /-- Source: Lei 17/2012 [decreto] art. 44 n.º 6 (vigor 2026-01-15). The declaration of relevant revenue of the previous calendar year is sent by 30 June each year. -/
-def declarationDeadline (year : Nat) : Date := passaFim ⟨year, 6, 30⟩
+def declarationDeadline (year : Nat) : Date := prazoSeguido ⟨year, 6, 30⟩ 0
 
 /-- 30 June 2030 is a Sunday. -/
 example : declarationDeadline 2030 = ⟨2030, 7, 1⟩ := by decide +kernel
@@ -579,13 +639,13 @@ example : declarationDeadline 2030 = ⟨2030, 7, 1⟩ := by decide +kernel
 def assessmentMonth (yearN : Nat) : Nat × Nat := (yearN + 1, 11)
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 1 a) (vigor 2026-01-15). The payment on account is made by the end of December of the year the contribution relates to. -/
-def advancePaymentDeadline (year : Nat) : Date := passaFim ⟨year, 12, 31⟩
+def advancePaymentDeadline (year : Nat) : Date := prazoSeguido ⟨year, 12, 31⟩ 0
 
 /-- 31 December 2028 is a Sunday. -/
 example : advancePaymentDeadline 2028 = ⟨2029, 1, 2⟩ := by decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 1 b) (vigor 2026-01-15). The balance is due by 30 November of the following year. -/
-def balanceDeadline (year : Nat) : Date := passaFim ⟨year + 1, 11, 30⟩
+def balanceDeadline (year : Nat) : Date := prazoSeguido ⟨year + 1, 11, 30⟩ 0
 
 /-- 30 November 2031 is a Sunday, and 1 December a holiday. -/
 example : balanceDeadline 2030 = ⟨2031, 12, 2⟩ := by decide +kernel
@@ -604,7 +664,14 @@ theorem refund_iff_negative_balance (a b : Cents) : refundDue a b ↔ balance a 
   exact ⟨fun h => Int.sub_neg_of_lt h, fun h => Int.lt_of_sub_neg h⟩
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 2 (vigor 2026-01-15). The refund is made by the end of November (of the year after the payment on account). -/
-def refundDeadline (year : Nat) : Date := passaFim ⟨year + 1, 11, 30⟩
+def refundDeadline (year : Nat) : Date := prazoSeguido ⟨year + 1, 11, 30⟩ 0
+
+/-- Fixed dates that fall on a Saturday: 30 July 2022, 30 June 2029, 31 December 2022 and
+30 November 2024. -/
+example : convenioDeadline 2023 = ⟨2022, 8, 1⟩ ∧ declarationDeadline 2029 = ⟨2029, 7, 2⟩ ∧
+    advancePaymentDeadline 2022 = ⟨2023, 1, 2⟩ ∧ balanceDeadline 2023 = ⟨2024, 12, 2⟩ ∧
+    refundDeadline 2023 = ⟨2024, 12, 2⟩ ∧ estimateNoticeOk 2022 ⟨2023, 1, 2⟩ ⟨2023, 6, 28⟩ := by
+  decide +kernel
 
 /-- Source: Lei 17/2012 [decreto] art. 44-A n.º 3 (vigor 2026-01-15). The payment on account is self-assessed from the estimated administrative costs of year n and the previous year's total relevant revenue of tier 2; the percentage `t2Estimate` is milli-percent (the formula is in the omitted anexo). -/
 def advancePayment (previousYearRevenue : Cents) (t2Estimate : Rate) : Int := previousYearRevenue * t2Estimate
@@ -639,7 +706,9 @@ def correctionDays (shorterJustifiedDays : Option Nat) : Nat :=
 
 /-- Source: Lei 17/2012 [decreto] art. 48 n.º 3 (vigor 1900-01-01). Deadline to obey the correction order. -/
 def correctionDeadline (orderDate : Date) (shorterJustifiedDays : Option Nat) : Date :=
-  orderDate.addDays (correctionDays shorterJustifiedDays)
+  prazoUteis orderDate (correctionDays shorterJustifiedDays)
+
+example : correctionDeadline ⟨2026, 10, 2⟩ none = ⟨2026, 11, 16⟩ := by decide +kernel
 
 /-- A shorter justified period never extends the 30 days. -/
 theorem correction_never_beyond_30 (s : Option Nat) : correctionDays s ≤ 30 := by
@@ -653,7 +722,9 @@ def mayEscalate (graveOrRepeated measuresFailed : Bool) : Prop :=
 def suspensionDurationOk (months : Nat) : Prop := months ≤ 6
 
 /-- Source: Lei 17/2012 [decreto] art. 48 n.º 5 (vigor 1900-01-01). If during the suspension the provider takes the measures needed to regularise, ANACOM lifts it within 10 days. -/
-def liftingDeadline (regularised : Date) : Date := regularised.addDays 10
+def liftingDeadline (regularised : Date) : Date := prazoUteis regularised 10
+
+example : liftingDeadline ⟨2026, 10, 2⟩ = ⟨2026, 10, 19⟩ := by decide +kernel
 
 /-! ## Art. 49 -/
 

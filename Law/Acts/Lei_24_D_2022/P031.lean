@@ -61,6 +61,10 @@ Triaged: none.
   of the Government (n.º 3) and the hearing of the board (n.º 4) are part of a procedure: working
   days (Código do Procedimento Administrativo, art. 87, `fimDiasUteis`). The other reading:
   consecutive days in both. Until the period to decide ends, the n.º 3 effects do not arise.
+* Art. 41 n.º 7: the communication "no prazo de 30 dias contados da assinatura" that ends on a
+  Sunday or a holiday passes to the next working day (Código Civil, art. 279 e), `passaFim`). The
+  other reading: working days, if it is taken as an act of the contracting procedure (Código do
+  Procedimento Administrativo, art. 87).
 * Art. 39 n.º 1 b), c): "2022 acrescidos de 2 %" is read as 102 % of the 2022 amount.
 
 ## Year-on-year comparison (from Lei 82/2023, read in this session)
@@ -109,7 +113,7 @@ art. 25 n.os 3, 6; art. 26 n.os 5, 6, 9, 10; art. 31 n.os 3, 4, 9; art. 35 n.º 
 namespace Law.Acts.Lei_24_D_2022.P031
 
 open Law
-open Law.Prazos (calendario ccEnd cpaEnd emFalta)
+open Law.Prazos (calendario ccEnd cpaEnd emFalta passaFim)
 
 /-- The last of `dias` working days after `inicio`, in an administrative procedure.
 Source: DL 4/2015 [anexo] art. 87 b), c), f) (vigor 1900-01-01). -/
@@ -950,7 +954,13 @@ def prazoComunicacaoF : Nat := 30
 /-- Source: Lei 24-D/2022 [decreto] art. 41 n.º 7 (vigor 1900-01-01). An n.º 5 f) contract must be communicated to the
 finance minister within 30 days of signature, and may never exceed the global charges paid in 2022. -/
 def contratoFConforme (assinatura comunicacao : Date) (encargos2022 encargos : Cents) : Bool :=
-  decide (comunicacao ≤ assinatura.addDays prazoComunicacaoF) && decide (encargos ≤ encargos2022)
+  decide (comunicacao ≤ passaFim (assinatura.addDays prazoComunicacaoF)) &&
+    decide (encargos ≤ encargos2022)
+
+/-- Signed on 3 March 2023: the 30th day, 2 April, is a Sunday. -/
+example : [⟨2023, 4, 3⟩, ⟨2023, 4, 4⟩].map (fun d => contratoFConforme ⟨2023, 3, 3⟩ d 0 0) =
+    [true, false] := by
+  decide +kernel
 
 /-- 101 % of the 2022 charges passes art. 39 n.º 1 but not art. 41 n.º 7. -/
 theorem f_sem_margem_2pct : cumpreN1 10000 10100 = true ∧
