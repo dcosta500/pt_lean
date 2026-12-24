@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 15/2022 (SEN) — production licence revocation, ZAER sector programme, environmental incidences, municipal
@@ -8,10 +9,33 @@ import Law.Common
 39, 40-C, 40-D, 42-A, 45, 46, 48, 49, 50, 57, 64, 69, 81-A, 82, 84, 85, 86, 87, 89, 91, 94 (the whole batch).
 
 ## Modelling choices and readings
-* Periods in "dias" are day numbers (`Day := Nat`) and are added as plain calendar days; the statute gives no counting
-  rule here. Periods in months or years use `Law.Date` with `addMonths`, which clamps the day to the end of the month.
-* Power is in watts (W) or volt-amperes (VA); 1 MW = 1 000 000 W. Only art. 49 uses kVA, so that the compensation of
-  € 1 500 per MVA is an exact integer number of cents (150 cents per kVA).
+* Periods of the administrative procedure (arts. 40-C n.º 7, 40-D n.º 3, 42-A n.os 4–6, 45, 46, 57
+  n.º 5, 69 n.º 9 and 81-A n.º 3) are working days: art. 4 n.º 2 of the decree-law sends its
+  procedures to the CPA, whose art. 87 b), c) and f) excludes the first day and Saturdays, Sundays
+  and holidays. They are counted with `cpaEnd` and the national calendar (`Law.Prazos.calendario`),
+  and are day numbers (`Date.toDays`). The dilação of CPA art. 88 and tolerância de ponto are not
+  applied. A specific period of art. 45 n.º 6 is counted in the same way. The 30 days of public
+  consultation of art. 40-C n.º 6 are read as working days too.
+* Art. 45 n.º 4: the five days run from the receipt of the elements that open the procedure (those
+  of n.º 1 when the file conforms, the additional ones otherwise). See the first finding.
+* Art. 69 n.º 9: the 30 days are working days, because the integration or transformation is a change
+  to the title that follows its procedure (n.º 7). The other reading, calendar days with the end
+  passing from a Sunday or holiday, is not encoded.
+* Periods between private parties and dates for a duty (arts. 57 n.º 8, 85 n.os 4–6 and 86 n.º 1)
+  run in calendar days, months or years and, ending on a Sunday or holiday, pass to the next working
+  day (CC art. 279 e), `passaFim`). Notice periods (art. 85 n.os 2 and 7) do not move. Months and
+  years end on the corresponding day, or on the last day of the month (`addMonths`).
+* Art. 57 n.º 10: an inspection made after the eight years does not undo the failure. The other
+  reading, that it does while the registration is not yet revoked, is not encoded.
+* An answer or act dated after the last day of its period does not undo a silence or a failure.
+* Renewable source is that of art. 3 hh): «a energia de fontes renováveis não fósseis, a saber,
+  energia eólica, solar (térmica e fotovoltaica), geotérmica, ... e biogás». Art. 48 n.º 1 asks it
+  of plants («centros eletroprodutores de fontes de energia renovável»), not of storage; a UPAC has
+  it by definition (art. 3 vvv)). Art. 49 n.º 1 asks it of plants, not of storage.
+* Power is in watts (W) or volt-amperes (VA); 1 MW = 1 000 000 W. Art. 49 takes the connection power
+  in kVA, so that the compensation of € 1 500 per MVA is an exact integer number of cents (150 cents
+  per kVA), and the UPAC in W: 1 % of 1 kVA is 10 W. «Com capacidade equivalente», the charging
+  points have that same figure.
 * Matters left to judgment (the complexity that allows an extension, the justified need for an exemption, whether a
   beneficiary opposes on a listed ground) are `Bool` inputs.
 * A deemed approval or deemed issue ("equivale a parecer favorável", "deferimento tácito", "considera-se atribuído")
@@ -28,7 +52,20 @@ import Law.Common
 * 49 n.º 7: the share of each municipality is proportional to its area, kept as a numerator over the total area.
 
 ## Findings
-None.
+* `literal_remission_no_opening_date` (art. 45 n.º 4): the five days run «a contar da receção dos
+  elementos mencionados no n.º 2 ou da receção dos elementos adicionais referidos no número
+  anterior». The elements of n.º 2 are the «elementos instrutórios adicionais», the very ones of n.º
+  3, so the two limbs are one and a file that conforms when first delivered (n.º 1) has no day to
+  count from. The first limb evidently means n.º 1. Depends on reading «elementos mencionados no n.º
+  2» as those n.º 2 itself names, not as the elements whose non-conformity it refers to. The
+  republication made by DL 99/2024 has the same words.
+* `upac_readings_differ` (art. 81-A n.º 1): UPAC certification follows art. 57 «com exceção do prazo
+  previsto no n.º 4», but art. 57 n.º 4 fixes no period; the period of 10 days is in n.º 5. Reading
+  A, literal: the exception excludes nothing and the certificate waits for the 10 days
+  (`upacCertificateWithPeriod`). Reading B: it excludes those 10 days and the certificate is issued
+  with the report (`upacCertificateNoPeriod`). The error is in DL 99/2024 itself: its art. 3 gave
+  new wording to art. 57 n.os 4 and 5 (the former n.º 5 became n.º 6), its art. 4 added art. 81-A,
+  and the republication annexed to it repeats both texts.
 
 ## Left out
 * 39 n.º 3 (weight given to a cure is a matter of the decision), 40-C n.º 1, n.º 3–5, n.º 9–11 (competence, environmental
@@ -44,19 +81,64 @@ None.
 namespace Law.Acts.DL_15_2022.P002
 
 open Law
+open Law.Prazos (addMonths calendario passaFim emFalta cpaEnd Adequate addC addC_add addC_mono_s
+  addC_mono_k addC_strict roll_mono cpa_transfer_idle)
 
-/-- A day, as a day number. -/
+/-- A day, as a day number (`Date.toDays`). -/
 abbrev Day := Nat
-
-/-- Add `k` months to a date; the day is clamped to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let n := t.y * 12 + (t.m - 1) + k
-  let y := n / 12
-  let m := n % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
 
 /-- Add `k` years to a date; 29 February in a year without it becomes 28 February. -/
 def addYears (t : Date) (k : Nat) : Date := addMonths t (12 * k)
+
+/-! ## Periods of the procedure and silence (shared helpers) -/
+
+/-- Last of `n` working days after day `s` (CPA art. 87 b), c) and f)). -/
+def workingDaysEnd (s : Day) (n : Nat) : Day := cpaEnd calendario false s n
+
+theorem working_days_mono (s : Day) {n m : Nat} (h : n ≤ m) :
+    workingDaysEnd s n ≤ workingDaysEnd s m := by
+  unfold workingDaysEnd cpaEnd
+  exact roll_mono _ (addC_mono_k _ _ h)
+
+/-- With a working day in every stretch of 64 days, the end is the `k + 1`-th working day. -/
+theorem working_days_eq (hA : Adequate calendario.biz) (s : Day) (k : Nat) :
+    workingDaysEnd s (k + 1) = addC calendario.biz s (k + 1) :=
+  cpa_transfer_idle calendario (fun _ => rfl) hA s k
+
+theorem working_days_strict (hA : Adequate calendario.biz) (s : Day) {j k : Nat} (h : j < k) :
+    workingDaysEnd s (j + 1) < workingDaysEnd s (k + 1) := by
+  rw [working_days_eq hA, working_days_eq hA]
+  exact addC_strict _ _ (by omega)
+
+/-- Two periods in working days in a row end no later than their sum. -/
+theorem working_days_chain (hA : Adequate calendario.biz) {s r : Day} {a : Nat}
+    (h : r ≤ workingDaysEnd s (a + 1)) (b : Nat) :
+    workingDaysEnd r (b + 1) ≤ workingDaysEnd s (a + 1 + (b + 1)) := by
+  rw [working_days_eq hA] at h
+  rw [working_days_eq hA r b, show a + 1 + (b + 1) = (a + b + 1) + 1 by omega,
+    working_days_eq hA, show a + b + 1 + 1 = (a + 1) + (b + 1) by omega,
+    addC_add calendario.biz s (a + 1) (b + 1)]
+  exact addC_mono_s _ h _
+
+/-- A period that starts on or after the end of another ends no earlier than their sum. -/
+theorem working_days_chain_ge (hA : Adequate calendario.biz) {s r : Day} {a : Nat}
+    (h : workingDaysEnd s (a + 1) ≤ r) (b : Nat) :
+    workingDaysEnd s (a + 1 + (b + 1)) ≤ workingDaysEnd r (b + 1) := by
+  rw [working_days_eq hA] at h
+  rw [working_days_eq hA r b, show a + 1 + (b + 1) = (a + b + 1) + 1 by omega,
+    working_days_eq hA, show a + b + 1 + 1 = (a + 1) + (b + 1) by omega,
+    addC_add calendario.biz s (a + 1) (b + 1)]
+  exact addC_mono_s _ h _
+
+/-- An answer dated after the last day counts as none: it does not undo the effect of silence. -/
+theorem late_answer_is_silence (limit today answer : Date) (h : limit < answer) :
+    emFalta limit today (some answer) = emFalta limit today none := by
+  have hn : ¬ answer ≤ limit := by
+    intro hle
+    change answer.key ≤ limit.key at hle
+    change limit.key < answer.key at h
+    omega
+  simp [emFalta, hn]
 
 /-! ## Art. 39 — revocation of the production licence -/
 
@@ -117,14 +199,15 @@ def dgegPreemption (h : Holder) (revokedForGroundE : Bool) (sale : Bool) : Bool 
 
 /-- Who must be told of a revocation. -/
 inductive Recipient
-  | networkOperators | globalSystemManager | cur
+  | networkOperators | globalSystemManager | curOrLastResortAggregator
   deriving DecidableEq, Repr
 
 /-- Source: DL 15/2022 [decreto] art. 39 n.º 5 (vigor 1900-01-01). The revocation is communicated to the network
 operators and the global SEN manager, and also to the CUR or last-resort aggregator when the plant is under guaranteed
 remuneration or another supported regime. -/
 def revocationRecipients (supported : Bool) : List Recipient :=
-  [.networkOperators, .globalSystemManager] ++ (if supported then [.cur] else [])
+  [.networkOperators, .globalSystemManager] ++
+    (if supported then [.curOrLastResortAggregator] else [])
 
 /-- Five months out in a year is not a ground under e). -/
 theorem five_months_not_ground (h : Holder) (hm : h.monthsOutInYear = 5) : groundE h = false := by
@@ -137,6 +220,9 @@ theorem one_failure_not_ground (h : Holder) (hf : h.consecutiveReportFailures = 
 /-- Without a hearing no revocation is lawful, whatever the grounds. -/
 theorem no_hearing_unlawful (h : Holder) : revocationLawful h false = false := by
   simp [revocationLawful]
+
+example : revocationRecipients true =
+    [.networkOperators, .globalSystemManager, .curOrLastResortAggregator] := by decide
 
 /-! ## Art. 40-C — drawing up the ZAER sector programme -/
 
@@ -155,43 +241,56 @@ def mustHearOperators (coversNetworkOrStorage : Bool) : Bool := coversNetworkOrS
 /-- Source: DL 15/2022 [decreto] art. 40-C n.º 6 (vigor 1900-01-01). Public consultation lasts at least 30 days. -/
 def consultationLengthOk (days : Nat) : Bool := decide (30 ≤ days)
 
-/-- Source: DL 15/2022 [decreto] art. 40-C n.º 7 (vigor 1900-01-01). The municipalities concerned are notified with the
-submission to public consultation and have 30 days to pronounce themselves. -/
-def municipalDeadline (submission : Day) : Day := submission + 30
+/-- Source: DL 15/2022 [decreto] art. 40-C n.º 7 (vigor 1900-01-01). The municipalities concerned
+are notified with the submission to public consultation and have 30 working days from that
+notification to pronounce themselves. -/
+def municipalDeadline (notified : Date) : Day := workingDaysEnd notified.toDays 30
 
 /-- Source: DL 15/2022 [decreto] art. 40-C n.º 8 (vigor 1900-01-01). If some municipality is unfavourable, the author must
 seek to reconcile the final version with its grounds. -/
 def mustReconcile (anyMunicipalityUnfavourable : Bool) : Bool := anyMunicipalityUnfavourable
 
-/-- A municipality notified on the day of the submission answers no later than the earliest end of the public
-consultation, so its pronouncement can still be taken into account in the consultation report. -/
-theorem municipal_window_within_consultation (submission len : Nat) (h : consultationLengthOk len = true) :
-    municipalDeadline submission ≤ submission + len := by
-  simp [consultationLengthOk, municipalDeadline] at *
-  omega
+/-- A municipality notified on the day of the submission answers no later than the end of a public
+consultation of at least 30 working days, so its pronouncement can still be taken into account. -/
+theorem municipal_window_within_working_day_consultation (submission : Date) (len : Nat)
+    (h : consultationLengthOk len = true) :
+    municipalDeadline submission ≤ workingDaysEnd submission.toDays len :=
+  working_days_mono _ (by simpa [consultationLengthOk] using h)
+
+/-- Notified on 2 March 2026, a municipality has until 14 April. A consultation of 30 calendar days
+would have closed on 1 April. -/
+example : municipalDeadline ⟨2026, 3, 2⟩ = Date.toDays ⟨2026, 4, 14⟩ ∧
+    Date.toDays (Date.addDays ⟨2026, 3, 2⟩ 30) = Date.toDays ⟨2026, 4, 1⟩ := by
+  decide +kernel
 
 /-! ## Art. 40-D — advisory commission -/
 
-/-- Source: DL 15/2022 [decreto] art. 40-D n.º 3 (vigor 1900-01-01). The opinion is due in 30 days, and the period may be
-extended by an equal period given the complexity of the matter. -/
-def opinionDeadline (start : Day) (extendedForComplexity : Bool) : Day :=
-  start + (if extendedForComplexity then 30 + 30 else 30)
+/-- Source: DL 15/2022 [decreto] art. 40-D n.º 3 (vigor 1900-01-01). The opinion is due in 30
+working days, extendable by an equal period given the complexity of the matter. The text names no
+first day: `start` is read as the day the commission is asked. -/
+def opinionDeadline (start : Date) (extendedForComplexity : Bool) : Day :=
+  workingDaysEnd start.toDays (if extendedForComplexity then 30 + 30 else 30)
 
-/-- The opinion is never due later than 60 days after the start. -/
-theorem opinion_deadline_le_60 (start : Day) (e : Bool) : opinionDeadline start e ≤ start + 60 := by
-  cases e <;> simp [opinionDeadline]
+/-- The opinion is never due later than 60 working days after the start. -/
+theorem opinion_deadline_le_60_working_days (start : Date) (e : Bool) :
+    opinionDeadline start e ≤ workingDaysEnd start.toDays 60 :=
+  working_days_mono _ (by split <;> omega)
+
+example : opinionDeadline ⟨2026, 3, 2⟩ false = Date.toDays ⟨2026, 4, 14⟩ ∧
+    opinionDeadline ⟨2026, 3, 2⟩ true = Date.toDays ⟨2026, 5, 27⟩ := by
+  decide +kernel
 
 /-! ## Art. 42-A — environmental conformity of projects in ZAER -/
 
-/-- Source: DL 15/2022 [decreto] art. 42-A n.º 4–5 (vigor 2026-08-28). The result of the environmental appraisal is notified
-within 45 days of the day all sufficient information was filed, or 30 days for repowering of renewable plants and their
-connection or storage infrastructure. -/
-def appraisalDeadline (complete : Day) (repowering : Bool) : Day :=
-  complete + (if repowering then 30 else 45)
+/-- Source: DL 15/2022 [decreto] art. 42-A n.º 4–5 (vigor 2026-08-28). The result of the
+environmental appraisal is notified within 45 working days of the day all sufficient information was
+filed, or 30 for repowering of renewable plants and their connection or storage infrastructure. -/
+def appraisalDeadline (complete : Date) (repowering : Bool) : Day :=
+  workingDaysEnd complete.toDays (if repowering then 30 else 45)
 
-/-- Source: DL 15/2022 [decreto] art. 42-A n.º 6 (vigor 2026-08-28). The AIA authority consulted by DGEG answers within 25
-days of receiving the request. -/
-def aiaOpinionDeadline (receipt : Day) : Day := receipt + 25
+/-- Source: DL 15/2022 [decreto] art. 42-A n.º 6 (vigor 2026-08-28). The AIA authority consulted by
+DGEG answers within 25 working days of receiving the request. -/
+def aiaOpinionDeadline (receipt : Date) : Day := workingDaysEnd receipt.toDays 25
 
 /-- Source: DL 15/2022 [decreto] art. 42-A n.º 7 (vigor 2026-08-28). The project must undergo an environmental impact
 assessment when DGEG concludes, with reasons, that it is likely to cause significant adverse impacts not identified in the
@@ -206,10 +305,13 @@ def eiaMonthsAllowed (extraordinary : Bool) (extensionMonths : Nat) : Option Nat
   else if extraordinary && decide (extensionMonths ≤ 6) then some (6 + extensionMonths)
   else none
 
-/-- Source: DL 15/2022 [decreto] art. 42-A n.º 9 (vigor 2026-08-28). The member of the Government for energy may exempt wind and
-solar PV projects (with hybridisation, repowering, over-equipment, storage and grid connections) from the n.º 1 duty, when the
-need to accelerate renewables is duly justified. -/
-def exemptionPossible (windOrSolarPV : Bool) (justifiedNeed : Bool) : Bool := windOrSolarPV && justifiedNeed
+/-- Source: DL 15/2022 [decreto] art. 42-A n.º 9 (vigor 2026-08-28). The member of the Government
+for energy may exempt wind and solar PV projects (with hybridisation, repowering, over-equipment,
+storage and grid connections) from the n.º 1 duty, on a duly justified need to accelerate renewables
+and grid or storage projects, «ou para alcançar as metas nacionais de utilização de energia
+renovável». -/
+def exemptionPossible (windOrSolarPV accelerationNeed nationalTargets : Bool) : Bool :=
+  windOrSolarPV && (accelerationNeed || nationalTargets)
 
 /-- How an exempted project compensates its adverse effects. -/
 inductive Compensation
@@ -223,23 +325,43 @@ def compensationAllowed (c : Compensation) (alternativePossible : Bool) : Bool :
   | .monetary => !alternativePossible
   | _ => true
 
-/-- Source: DL 15/2022 [decreto] art. 42-A n.º 11 (vigor 2026-08-28). If the adverse effects include the loss of protection of
-species and ecosystems, the applicant must pay monetary compensation to protection programmes throughout the plant's
+/-- Source: DL 15/2022 [decreto] art. 42-A n.º 11 (vigor 2026-08-28). If the adverse effects of an
+exempted project («referidos no número anterior») include the loss of protection of species and
+ecosystems, the applicant pays monetary compensation to protection programmes throughout the plant's
 operating life. -/
-def mustPayMonetaryForSpecies (effectsIncludeLossOfProtection : Bool) : Bool := effectsIncludeLossOfProtection
+def mustPayMonetaryForSpecies (exempted effectsIncludeLossOfProtection : Bool) : Bool :=
+  exempted && effectsIncludeLossOfProtection
 
-/-- Repowering is never given more than 30 days for the appraisal, and the AIA authority consulted on the day the file is
-complete (25 days) answers inside that period. -/
-theorem aia_fits_repowering (complete : Day) :
-    aiaOpinionDeadline complete ≤ appraisalDeadline complete true := by
-  simp [aiaOpinionDeadline, appraisalDeadline]
+/-- An AIA authority consulted on the day the file is complete (25 working days) answers within the
+30 of the repowering appraisal. -/
+theorem aia_fits_repowering (complete : Date) :
+    aiaOpinionDeadline complete ≤ appraisalDeadline complete true :=
+  working_days_mono _ (by decide)
 
-/-- The AIA authority has 25 days from the request, so a request later than day 5 after completeness (repowering) or day 20
-(other projects) can run past the appraisal deadline: the statute does not say by when DGEG must consult. -/
-theorem aia_may_overrun (complete : Day) :
-    appraisalDeadline complete true < aiaOpinionDeadline (complete + 6) ∧
-    appraisalDeadline complete false < aiaOpinionDeadline (complete + 21) := by
-  simp [aiaOpinionDeadline, appraisalDeadline]; try omega
+/-- The statute does not say by when DGEG must consult: consulting on the 6th working day after
+completeness or later (repowering), or on the 21st or later (other projects), gives the AIA
+authority a period that ends after the appraisal deadline. -/
+theorem aia_may_overrun (hA : Adequate calendario.biz) (complete late : Date) :
+    (workingDaysEnd complete.toDays 6 ≤ late.toDays →
+      appraisalDeadline complete true < aiaOpinionDeadline late) ∧
+    (workingDaysEnd complete.toDays 21 ≤ late.toDays →
+      appraisalDeadline complete false < aiaOpinionDeadline late) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · exact Nat.lt_of_lt_of_le (working_days_strict hA _ (j := 29) (k := 30) (by decide))
+      (working_days_chain_ge hA (a := 5) h 24)
+  · exact Nat.lt_of_lt_of_le (working_days_strict hA _ (j := 44) (k := 45) (by decide))
+      (working_days_chain_ge hA (a := 20) h 24)
+
+/-- Complete on 2 March 2026: 45 working days end on 6 May and the AIA authority's 25 on 7 April. -/
+example : appraisalDeadline ⟨2026, 3, 2⟩ false = Date.toDays ⟨2026, 5, 6⟩ ∧
+    appraisalDeadline ⟨2026, 3, 2⟩ true = Date.toDays ⟨2026, 4, 14⟩ ∧
+    aiaOpinionDeadline ⟨2026, 3, 2⟩ = Date.toDays ⟨2026, 4, 7⟩ := by
+  decide +kernel
+
+/-- A project that was not exempted owes no payment under n.º 11; the national targets alone support
+an exemption. -/
+example : mustPayMonetaryForSpecies false true = false ∧
+    exemptionPossible true false true = true := by decide
 
 /-- With an extension for extraordinary circumstances the assessment takes at most twelve months. -/
 theorem eia_at_most_twelve (e : Bool) (x n : Nat) (h : eiaMonthsAllowed e x = some n) : n ≤ 12 := by
@@ -257,47 +379,95 @@ theorem eia_no_extension_without_reason (x : Nat) (hx : x ≠ 0) : eiaMonthsAllo
 
 /-! ## Art. 45 — procedure for analysing environmental incidences -/
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 1 (vigor 1900-01-01). The CCDR has 10 days from receipt to check conformity. -/
-def conformityCheckDeadline (receipt : Day) : Day := receipt + 10
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 1 (vigor 1900-01-01). The CCDR has 10 working days from
+receipt to check conformity. -/
+def conformityCheckDeadline (receipt : Date) : Day := workingDaysEnd receipt.toDays 10
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 2 (vigor 1900-01-01). On non-conformity the CCDR asks once for additional
-documents and fixes a period of at most 50 days; the later periods of the procedure are suspended meanwhile. -/
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 2 (vigor 1900-01-01). On non-conformity the CCDR asks
+once for additional documents and fixes a period of at most 50 days, read as working days; the later
+periods of the procedure are suspended meanwhile. -/
 def additionalPeriodOk (requestsSoFar : Nat) (fixedDays : Nat) : Bool :=
   decide (requestsSoFar = 0) && decide (fixedDays ≤ 50)
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 3 (vigor 1900-01-01). The procedure is closed when the additional documents
-are not supplied or are insufficient. -/
-def procedureClosed (requested : Bool) (supplied sufficient : Bool) : Bool :=
-  requested && !(supplied && sufficient)
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 2 (vigor 1900-01-01). Last day to supply the additional
+documents asked on `asked`, in the period fixed. -/
+def additionalElementsDeadline (asked : Date) (fixedDays : Nat) : Day :=
+  workingDaysEnd asked.toDays fixedDays
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 4 (vigor 1900-01-01). Within five days of receiving the documents (n.º 2) or
-the additional ones, the CCDR informs the licensing entity and opens a public consultation of 20 days. -/
-def consultationOpenDeadline (documentsReceived : Day) : Day := documentsReceived + 5
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 3 (vigor 1900-01-01). The procedure is closed when the
+documents asked for (`asked`) are not supplied within the period, or are insufficient. -/
+def procedureClosed (asked : Option Date) (fixedDays : Nat) (supplied : Option Date)
+    (sufficient : Bool) (today : Date) : Bool :=
+  asked.any fun a =>
+    emFalta (Date.ofDays (additionalElementsDeadline a fixedDays)) today supplied ||
+      (supplied.any (fun s => decide (s ≤ today)) && !sufficient)
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 4 (vigor 1900-01-01). The public consultation runs for 20 days from its opening. -/
-def consultationEnd (opened : Day) : Day := opened + 20
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 4 (vigor 1900-01-01). Within five working days of
+receiving the documents (those of n.º 1, or the additional ones), the CCDR informs the licensing
+entity and opens a public consultation of 20 days. -/
+def consultationOpenDeadline (documentsReceived : Date) : Day :=
+  workingDaysEnd documentsReceived.toDays 5
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 5 (vigor 1900-01-01). The CCDR writes the consultation report within 10 days. -/
-def reportDeadline (consultationEnded : Day) : Day := consultationEnded + 10
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 4 (vigor 1900-01-01). The literal trigger: only the
+receipt of the «elementos ... no n.º 2», the additional ones, which are also those of n.º 3. -/
+def literalOpenDeadline (additionalReceived : Option Date) : Option Day :=
+  additionalReceived.map consultationOpenDeadline
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 6 (vigor 1900-01-01). The consulted entities have 20 days to pronounce
-themselves, unless specific legislation sets another period. -/
-def entityDeadline (consulted : Day) (specific : Option Nat) : Day := consulted + specific.getD 20
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 4 (vigor 1900-01-01). The public consultation runs for
+20 working days from its opening. -/
+def consultationEnd (opened : Date) : Day := workingDaysEnd opened.toDays 20
 
-/-- Source: DL 15/2022 [decreto] art. 45 n.º 8 (vigor 1900-01-01). Silence of an entity within the n.º 6 period, counted
-from the day the consultation was promoted, is a favourable opinion; the deemed opinion exists from the day after. -/
-def deemedFavourable (consulted : Day) (specific : Option Nat) (opinionIssued : Bool) (today : Day) : Bool :=
-  !opinionIssued && decide (entityDeadline consulted specific < today)
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 5 (vigor 1900-01-01). The CCDR writes the consultation
+report within 10 working days. -/
+def reportDeadline (consultationEnded : Date) : Day := workingDaysEnd consultationEnded.toDays 10
+
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 6 (vigor 1900-01-01). The consulted entities have 20
+working days to pronounce themselves, unless specific legislation sets another period. -/
+def entityDeadline (consulted : Date) (specific : Option Nat) : Day :=
+  workingDaysEnd consulted.toDays (specific.getD 20)
+
+/-- Source: DL 15/2022 [decreto] art. 45 n.º 8 (vigor 1900-01-01). No opinion within the n.º 6
+period, counted from the day the consultation was promoted, is a favourable opinion, from the day
+after. `opinion`: the date of the entity's opinion. -/
+def deemedFavourable (consulted : Date) (specific : Option Nat) (opinion : Option Date)
+    (today : Date) : Bool :=
+  emFalta (Date.ofDays (entityDeadline consulted specific)) today opinion
 
 /-- Source: DL 15/2022 [decreto] art. 45 n.º 9 (vigor 1900-01-01). The consultations are dispensed when the applicant
 files opinions no more than one year old. -/
 def consultationDispensed (opinionDate filed : Date) : Bool := decide (filed ≤ addYears opinionDate 1)
 
-/-- The 5 days of n.º 4 (counted from the receipt of the documents) are shorter than the 10 days of n.º 1 to check conformity,
-so the consultation of n.º 4 must be opened before the n.º 1 check period ends. -/
-theorem check_vs_opening (receipt : Day) :
-    consultationOpenDeadline receipt < conformityCheckDeadline receipt := by
-  simp [consultationOpenDeadline, conformityCheckDeadline]
+/-- Counted from the first delivery, the 5 working days of n.º 4 end before the 10 of n.º 1 to check
+conformity, so the consultation must be opened before the check period ends. -/
+theorem check_vs_opening (hA : Adequate calendario.biz) (receipt : Date) :
+    consultationOpenDeadline receipt < conformityCheckDeadline receipt :=
+  working_days_strict hA _ (j := 4) (k := 9) (by decide)
+
+/-- **Finding.** Read literally, n.º 4 gives a day to open the consultation only when additional
+documents were supplied: a file that conforms when first delivered has none. -/
+theorem literal_remission_no_opening_date (additionalReceived : Option Date) :
+    literalOpenDeadline additionalReceived = none ↔ additionalReceived = none := by
+  cases additionalReceived <;> simp [literalOpenDeadline]
+
+/-- From 2 March 2026: the check ends on the 16th, the consultation opens by the 9th, and 50 days to
+supply documents end on 13 May. -/
+example : conformityCheckDeadline ⟨2026, 3, 2⟩ = Date.toDays ⟨2026, 3, 16⟩ ∧
+    consultationOpenDeadline ⟨2026, 3, 2⟩ = Date.toDays ⟨2026, 3, 9⟩ ∧
+    additionalElementsDeadline ⟨2026, 3, 2⟩ 50 = Date.toDays ⟨2026, 5, 13⟩ := by
+  decide +kernel
+
+/-- Documents supplied on 13 May are in time; on the 14th the procedure is closed. -/
+example : [13, 14].map (fun d => procedureClosed (some ⟨2026, 3, 2⟩) 50
+      (some ⟨2026, 5, d⟩) true ⟨2026, 5, 20⟩) = [false, true] := by
+  decide +kernel
+
+/-- Consulted on 2 March 2026, an entity has until the 30th. A later opinion does not undo the
+favourable one. -/
+example : [30, 31].map (fun d => deemedFavourable ⟨2026, 3, 2⟩ none none ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    deemedFavourable ⟨2026, 3, 2⟩ none (some ⟨2026, 3, 30⟩) ⟨2026, 4, 10⟩ = false ∧
+    deemedFavourable ⟨2026, 3, 2⟩ none (some ⟨2026, 3, 31⟩) ⟨2026, 4, 10⟩ = true := by
+  decide +kernel
 
 /-- Without an extra request already made, a single request up to 50 days is allowed; a second request never is. -/
 theorem second_request_never_ok (n d : Nat) (h : n ≠ 0) : additionalPeriodOk n d = false := by
@@ -305,27 +475,44 @@ theorem second_request_never_ok (n d : Nat) (h : n ≠ 0) : additionalPeriodOk n
 
 /-! ## Art. 46 — decision on the incidences procedure -/
 
-/-- Source: DL 15/2022 [decreto] art. 46 n.º 1 (vigor 1900-01-01). The CCDR decides within 20 days of the consultation report
-or of the entities' pronouncement, whichever is later. -/
-def decisionDeadline (report entities : Day) : Day := max report entities + 20
+/-- Source: DL 15/2022 [decreto] art. 46 n.º 1 (vigor 1900-01-01). The CCDR decides within 20
+working days of the consultation report or of the entities' pronouncement, whichever is later. -/
+def decisionDeadline (report entities : Date) : Day :=
+  workingDaysEnd (max report.toDays entities.toDays) 20
 
-/-- Source: DL 15/2022 [decreto] art. 46 n.º 2 (vigor 1900-01-01). With no decision in time, the application is tacitly granted. -/
-def tacitGrant (report entities : Day) (decidedInTime : Bool) (today : Day) : Bool :=
-  !decidedInTime && decide (decisionDeadline report entities < today)
+/-- Source: DL 15/2022 [decreto] art. 46 n.º 2 (vigor 1900-01-01). With no decision in time, the
+application is tacitly granted. `decision`: the date of the CCDR's decision. -/
+def tacitGrant (report entities : Date) (decision : Option Date) (today : Date) : Bool :=
+  emFalta (Date.ofDays (decisionDeadline report entities)) today decision
 
 /-- Source: DL 15/2022 [decreto] art. 46 n.º 3 (vigor 1900-01-01). The opinion under DL 140/99 art. 9 n.º 2 is dispensed
 when the incidences decision, or where applicable the AIA, is favourable or conditionally favourable. -/
 def opinionDispensed (incidencesFavourableOrConditional aiaFavourableOrConditional : Bool) : Bool :=
   incidencesFavourableOrConditional || aiaFavourableOrConditional
 
-/-- Counted from the start of the consultation, the longest the procedure can take until the decision deadline, with
-all the other periods at their maximum and no suspension, is 5 + 20 + 10 + 20 days after the documents are complete
-(the entity period of 20 days runs in parallel with the consultation). -/
-theorem decision_chain (docs : Day) :
-    decisionDeadline (reportDeadline (consultationEnd (consultationOpenDeadline docs)))
-        (entityDeadline (consultationOpenDeadline docs) none) = docs + 5 + 20 + 10 + 20 := by
-  simp [decisionDeadline, reportDeadline, consultationEnd, consultationOpenDeadline, entityDeadline]
-  try omega
+/-- With each act on its last day or earlier, no suspension and the general 20 days for the
+entities, the decision is due at most 55 working days after the documents. -/
+theorem decision_within_55_working_days (hA : Adequate calendario.biz)
+    (docs opened ended report entities : Date)
+    (hOpen : opened.toDays ≤ consultationOpenDeadline docs)
+    (hEnd : ended.toDays ≤ consultationEnd opened)
+    (hReport : report.toDays ≤ reportDeadline ended)
+    (hEntities : entities.toDays ≤ entityDeadline opened none) :
+    decisionDeadline report entities ≤ workingDaysEnd docs.toDays 55 := by
+  have h25 := Nat.le_trans hEnd (working_days_chain hA (a := 4) hOpen 19)
+  have h35 := Nat.le_trans hReport (working_days_chain hA (a := 24) h25 9)
+  have hEnt : entities.toDays ≤ workingDaysEnd docs.toDays 35 :=
+    Nat.le_trans (Nat.le_trans hEntities (working_days_chain hA (a := 4) hOpen 19))
+      (working_days_mono _ (by decide))
+  exact working_days_chain hA (a := 34) (Nat.max_le.mpr ⟨h35, hEnt⟩) 19
+
+/-- Report and pronouncement on 2 March 2026: 20 working days end on the 30th. A decision dated
+later does not undo the tacit grant. -/
+example : [30, 31].map (fun d => tacitGrant ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ none ⟨2026, 3, d⟩) =
+      [false, true] ∧
+    tacitGrant ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ (some ⟨2026, 3, 30⟩) ⟨2026, 4, 10⟩ = false ∧
+    tacitGrant ⟨2026, 3, 2⟩ ⟨2026, 3, 2⟩ (some ⟨2026, 3, 31⟩) ⟨2026, 4, 10⟩ = true := by
+  decide +kernel
 
 /-! ## Art. 48 — urbanisation and building regime -/
 
@@ -334,12 +521,14 @@ inductive Install | plant | storage | upac
   deriving DecidableEq, Repr
 
 /-- Result of art. 48 on prior control under the RJUE. -/
-inductive Control | notSubject | priorCommunication | rjueArt6AG
+inductive Control | notSubject | priorCommunication | rjueArt6AG | outsideArt48
   deriving DecidableEq, Repr
 
 /-- Facts of a project for art. 48. -/
 structure Project48 where
   kind : Install
+  /-- the plant's primary source is renewable (art. 3 hh)); not asked of storage or a UPAC -/
+  renewable : Bool
   /-- installed power, in W -/
   powerW : Nat
   inZAER : Bool
@@ -349,6 +538,13 @@ structure Project48 where
   classifiedHeritage : Bool
   /-- the installation falls under art. 6.º-A n.º 1 g) of the RJUE -/
   rjue6AG : Bool
+
+/-- Source: DL 15/2022 [decreto] art. 48 n.º 1 (vigor 2026-08-28). The projects of n.º 1: renewable
+plants, storage installations and UPAC. -/
+def inArt48 (p : Project48) : Bool :=
+  match p.kind with
+  | .plant => p.renewable
+  | .storage | .upac => true
 
 /-- Source: DL 15/2022 [decreto] art. 48 n.º 3 a) and n.º 4 (vigor 2026-08-28). PV panels on pre-existing structures or ground
 in delimited areas are exempt, except on classified heritage. -/
@@ -360,13 +556,17 @@ def exemptB (p : Project48) : Bool := decide (p.powerW ≤ 1000000)
 /-- Source: DL 15/2022 [decreto] art. 48 n.º 3 c) (vigor 2026-08-28). Renewable projects located in a ZAER. -/
 def exemptC (p : Project48) : Bool := p.inZAER
 
-/-- Source: DL 15/2022 [decreto] art. 48 n.º 3 (vigor 2026-08-28). Not subject to prior control under the RJUE. -/
-def exemptFromRJUE (p : Project48) : Bool := exemptA p || exemptB p || exemptC p
+/-- Source: DL 15/2022 [decreto] art. 48 n.º 3 (vigor 2026-08-28). Not subject to prior control
+under the RJUE: a project of n.º 1 under a), b) or c). -/
+def exemptFromRJUE (p : Project48) : Bool :=
+  inArt48 p && (exemptA p || exemptB p || exemptC p)
 
-/-- Source: DL 15/2022 [decreto] art. 48 n.º 1 (vigor 2026-08-28). Plants, storage and UPAC are subject to prior communication
-under the RJUE, unless exempt under n.º 3 or governed by art. 6.º-A n.º 1 g) of the RJUE. -/
+/-- Source: DL 15/2022 [decreto] art. 48 n.º 1 (vigor 2026-08-28). Renewable plants, storage and
+UPAC are subject to prior communication under the RJUE, unless exempt under n.º 3 or governed by
+art. 6.º-A n.º 1 g) of the RJUE. A non-renewable plant is outside the article. -/
 def control (p : Project48) : Control :=
-  if exemptFromRJUE p then .notSubject
+  if !inArt48 p then .outsideArt48
+  else if exemptFromRJUE p then .notSubject
   else if p.rjue6AG then .rjueArt6AG
   else .priorCommunication
 
@@ -380,28 +580,43 @@ the declaration of responsibility. -/
 def notificationComplete (location heightAndFootprint termoResponsabilidade : Bool) : Bool :=
   location && heightAndFootprint && termoResponsabilidade
 
-/-- Every project of 1 MW or less is exempt, classified heritage included (n.º 4 limits only limb a). -/
-theorem small_always_exempt (p : Project48) (h : p.powerW ≤ 1000000) : control p = .notSubject := by
-  simp [control, exemptFromRJUE, exemptB, h]
+/-- Every project of n.º 1 of 1 MW or less is exempt, classified heritage included (n.º 4 limits
+only limb a). -/
+theorem small_project_of_n1_exempt (p : Project48) (hr : inArt48 p = true)
+    (h : p.powerW ≤ 1000000) : control p = .notSubject := by
+  simp [control, exemptFromRJUE, exemptB, hr, h]
 
-/-- A project above 1 MW outside a ZAER with no PV exemption needs prior communication (or 6.º-A g) RJUE). -/
-theorem large_outside_zaer (p : Project48) (h : 1000000 < p.powerW) (hz : p.inZAER = false)
-    (ha : exemptA p = false) : control p ≠ .notSubject := by
+/-- A project of n.º 1 above 1 MW outside a ZAER with no PV exemption needs prior communication (or
+6.º-A g) RJUE). -/
+theorem large_outside_zaer (p : Project48) (hr : inArt48 p = true) (h : 1000000 < p.powerW)
+    (hz : p.inZAER = false) (ha : exemptA p = false) : control p ≠ .notSubject := by
   have : ¬ p.powerW ≤ 1000000 := by omega
-  simp [control, exemptFromRJUE, exemptB, exemptC, this, hz, ha]
+  simp [control, exemptFromRJUE, exemptB, exemptC, hr, this, hz, ha]
   split <;> simp
+
+/-- A 900 kW gas plant is outside art. 48; a 900 kW storage installation is exempt. -/
+example : control ⟨.plant, false, 900000, false, false, false, false⟩ = .outsideArt48 ∧
+    control ⟨.storage, false, 900000, false, false, false, false⟩ = .notSubject := by
+  decide
 
 /-! ## Art. 49 — transfers to municipalities -/
 
-/-- Source: DL 15/2022 [decreto] art. 49 n.º 1 and n.º 8 (vigor 2024-12-18). The obligation applies to a renewable plant or
-storage installation with attributed connection power above 1 MVA; it does not apply to changes of the prior-control title
-for repowering or over-equipment, nor to the issue of a title for hybridisation. -/
-def transferApplies (connKVA : Nat) (repoweringOrOverEquipmentChange hybridisationTitle : Bool) : Bool :=
-  decide (1000 < connKVA) && !repoweringOrOverEquipmentChange && !hybridisationTitle
+/-- Source: DL 15/2022 [decreto] art. 49 n.º 1 and n.º 8 (vigor 2024-12-18). Applies to a renewable
+plant or a storage installation with attributed connection power above 1 MVA; not to changes of the
+title for repowering or over-equipment, nor to a title for hybridisation. -/
+def transferApplies (storage renewable : Bool) (connKVA : Nat)
+    (repoweringOrOverEquipmentChange hybridisationTitle : Bool) : Bool :=
+  (storage || renewable) && decide (1000 < connKVA) &&
+    !repoweringOrOverEquipmentChange && !hybridisationTitle
 
-/-- Source: DL 15/2022 [decreto] art. 49 n.º 1 (vigor 2024-12-18). The UPAC to be handed over has installed power equal to 1 %
-of the connection power (both in the same unit, kW against kVA as the text does). -/
-def upacMeetsTransfer (connKVA upacKW : Nat) : Bool := decide (100 * upacKW = connKVA)
+/-- Source: DL 15/2022 [decreto] art. 49 n.º 1 (vigor 2024-12-18). The UPAC handed over has
+installed power equal to 1 % of the connection power: 10 W for each kVA. -/
+def upacMeetsTransfer (connKVA upacW : Nat) : Bool := decide (upacW = 10 * connKVA)
+
+/-- Source: DL 15/2022 [decreto] art. 49 n.º 1 (vigor 2024-12-18). The alternative: electric-vehicle
+charging points «com capacidade equivalente», in public space and for public use. -/
+def chargingPointsMeetTransfer (connKVA capacityW : Nat) (publicSpace publicUse : Bool) : Bool :=
+  upacMeetsTransfer connKVA capacityW && publicSpace && publicUse
 
 /-- Source: DL 15/2022 [decreto] art. 49 n.º 3 (vigor 2024-12-18). The cash compensation the municipality may choose instead:
 € 1 500 per MVA of attributed connection power, that is 150 cents per kVA, in cents. -/
@@ -426,8 +641,16 @@ theorem shares_sum (total : Nat) (areas : List Nat) :
 
 /-- At exactly 1 MVA nothing is due, one kVA above it the compensation is 150 000 + 150 cents. -/
 theorem threshold_1MVA :
-    transferApplies 1000 false false = false ∧ transferApplies 1001 false false = true ∧
+    transferApplies false true 1000 false false = false ∧
+    transferApplies false true 1001 false false = true ∧
     cashCompensationCents 1000 = 150000 := by decide
+
+/-- A 2 MVA gas plant owes nothing, storage of the same size does; for 1 050 kVA the UPAC is of
+10,5 kW. -/
+example : transferApplies false false 2000 false false = false ∧
+    transferApplies true false 2000 false false = true ∧
+    upacMeetsTransfer 1050 10500 = true := by
+  decide
 
 /-- The protocol requirement does not bind when the transfer does not apply. -/
 theorem no_protocol_needed_if_not_applicable (p : Bool) : operatingLicenceMayIssue false p = true := by
@@ -440,10 +663,11 @@ RAN land under DL 73/2009 art. 22 n.º 1 d) must be accompanied by an agricultur
 def ranRequestComplete (coversRAN : Bool) (agriculturalProjectAttached : Bool) : Bool :=
   !coversRAN || agriculturalProjectAttached
 
-/-- Source: DL 15/2022 [decreto] art. 50 n.º 2 (vigor 2026-08-28). RAN areas in the perimeter are deemed usable for renewable
-production when they are under 10 % of the total contracted area and under 1 hectare (10 000 m²). Areas in m². -/
-def ranAreaDeemedUsable (ranM2 totalContractedM2 : Nat) : Bool :=
-  decide (10 * ranM2 < totalContractedM2) && decide (ranM2 < 10000)
+/-- Source: DL 15/2022 [decreto] art. 50 n.º 2 (vigor 2026-08-28). In the perimeter of a renewable
+plant and its lines, RAN areas are deemed usable for renewable production when under 10 % of the
+total contracted area and under 1 hectare (10 000 m²). Areas in m². -/
+def ranAreaDeemedUsable (renewablePlant : Bool) (ranM2 totalContractedM2 : Nat) : Bool :=
+  renewablePlant && decide (10 * ranM2 < totalContractedM2) && decide (ranM2 < 10000)
 
 /-- Source: DL 15/2022 [decreto] art. 50 n.º 3 (vigor 2026-08-28). Compliance with DL 73/2009 art. 22 is presumed when use of RAN
 for supports and for the passage of internal and connection lines imposes no easement restriction harming the dominant crop. -/
@@ -454,11 +678,17 @@ activity if they respect the rules of the regulations (arts. 244 and 245) and th
 def agrivoltaicIsAgricultural (respectsRegulations keepsAptitude : Bool) : Bool := respectsRegulations && keepsAptitude
 
 /-- A RAN area of 1 hectare or more is never deemed usable, however large the contracted area. -/
-theorem one_hectare_never (ran total : Nat) (h : 10000 ≤ ran) : ranAreaDeemedUsable ran total = false := by
-  simp [ranAreaDeemedUsable]; omega
+theorem one_hectare_never (renewablePlant : Bool) (ran total : Nat) (h : 10000 ≤ ran) :
+    ranAreaDeemedUsable renewablePlant ran total = false := by
+  simp [ranAreaDeemedUsable]
+  omega
 
 /-- Both conditions are strict: exactly 10 % of the area is not enough. -/
-theorem ten_percent_strict : ranAreaDeemedUsable 5000 50000 = false ∧ ranAreaDeemedUsable 4999 50000 = true := by decide
+theorem ten_percent_strict :
+    ranAreaDeemedUsable true 5000 50000 = false ∧ ranAreaDeemedUsable true 4999 50000 = true := by
+  decide
+
+example : ranAreaDeemedUsable false 4999 50000 = false := by decide
 
 /-! ## Art. 57 — certification and connection -/
 
@@ -466,26 +696,43 @@ theorem ten_percent_strict : ranAreaDeemedUsable 5000 50000 = false ∧ ranAreaD
 of a provisional operating certificate. -/
 def provisionalCertificate (filed paid : Bool) : Bool := filed && paid
 
-/-- Source: DL 15/2022 [decreto] art. 57 n.º 5 (vigor 2024-12-18). If the issue of the certificate is not refused within 10 days
-of submission of the inspection report attesting conformity, the certificate is deemed granted and the definitive connection
-authorised. -/
-def certificateDeemedGranted (reportDay : Day) (reportAttestsConformity refused : Bool) (today : Day) : Bool :=
-  reportAttestsConformity && !refused && decide (reportDay + 10 < today)
+/-- Source: DL 15/2022 [decreto] art. 57 n.º 5 (vigor 2024-12-18). Last day to refuse the
+certificate: 10 working days after the inspection report is submitted. -/
+def certificateRefusalDeadline (report : Date) : Day := workingDaysEnd report.toDays 10
 
-/-- Source: DL 15/2022 [decreto] art. 57 n.º 8 (vigor 2024-12-18). The registration holder must have periodic inspections every
-eight years. -/
-def nextPeriodicInspection (last : Date) : Date := addYears last 8
+/-- Source: DL 15/2022 [decreto] art. 57 n.º 5 (vigor 2024-12-18). With a report attesting
+conformity and no refusal in the period, the certificate is deemed granted and the definitive
+connection authorised. `refusal`: the date of a refusal. -/
+def certificateDeemedGranted (report : Date) (reportAttestsConformity : Bool)
+    (refusal : Option Date) (today : Date) : Bool :=
+  reportAttestsConformity &&
+    emFalta (Date.ofDays (certificateRefusalDeadline report)) today refusal
 
-/-- Source: DL 15/2022 [decreto] art. 57 n.º 10 (vigor 2024-12-18). Failing the periodic inspection for a cause attributable to the
-holder leads to revocation of the registration by DGEG under art. 58 n.º 4 (after prior hearing, where the holder has not
-followed DGEG's recommendations). -/
-def periodicInspectionLeadsToRevocation (today : Date) (last : Date) (inspectedSince attributable : Bool) : Bool :=
-  !inspectedSince && attributable && decide (nextPeriodicInspection last < today)
+/-- Source: DL 15/2022 [decreto] art. 57 n.º 8 (vigor 2024-12-18). Periodic inspections every eight
+years: the last day for the next one, passed from a Sunday or holiday (CC art. 279 e)). -/
+def nextPeriodicInspection (last : Date) : Date := passaFim (addYears last 8)
 
-/-- A report filed on day d with no refusal is deemed granted from day d + 11 and not before. -/
-theorem deemed_grant_from_day_11 (d : Day) :
-    certificateDeemedGranted d true false (d + 10) = false ∧ certificateDeemedGranted d true false (d + 11) = true := by
-  simp [certificateDeemedGranted]
+/-- Source: DL 15/2022 [decreto] art. 57 n.º 10 (vigor 2024-12-18). Missing the periodic inspection
+for a cause attributable to the holder leads to revocation of the registration by DGEG under art. 58
+n.º 4. `inspection`: the date of the inspection that followed `last`. -/
+def periodicInspectionLeadsToRevocation (today last : Date) (inspection : Option Date)
+    (attributable : Bool) : Bool :=
+  attributable && emFalta (nextPeriodicInspection last) today inspection
+
+/-- Report of 2 March 2026: the period to refuse ends on the 16th. A later refusal comes too late.
+-/
+example : [13, 16, 17].map (fun d =>
+      certificateDeemedGranted ⟨2026, 3, 2⟩ true none ⟨2026, 3, d⟩) = [false, false, true] ∧
+    [16, 17].map (fun d =>
+      certificateDeemedGranted ⟨2026, 3, 2⟩ true (some ⟨2026, 3, d⟩) ⟨2026, 4, 10⟩) =
+      [false, true] := by
+  decide +kernel
+
+/-- Eight years from 1 March 2018 end on a Sunday, so the inspection of Monday the 2nd is in time.
+-/
+example : [2, 3].map (fun d => periodicInspectionLeadsToRevocation ⟨2026, 4, 1⟩ ⟨2018, 3, 1⟩
+      (some ⟨2026, 3, d⟩) true) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 64 — energy of over-equipment -/
 
@@ -509,41 +756,63 @@ person controlled by the holder of the plant, with a contract between them prese
 def separationValid (distinctPerson controlledByHolder contractPresented : Bool) : Bool :=
   distinctPerson && controlledByHolder && contractPresented
 
-/-- Source: DL 15/2022 [decreto] art. 69 n.º 9 (vigor 1900-01-01). When the contract ends and neither integration nor
-transformation (n.º 7) occurs within the following 30 days, the effects of the title cease for the over-equipment. -/
-def effectsCease (contractEnd : Day) (integratedOn : Option Day) (today : Day) : Bool :=
-  decide (contractEnd + 30 < today) &&
-  (match integratedOn with
-   | none => true
-   | some d => decide (contractEnd + 30 < d))
+/-- Source: DL 15/2022 [decreto] art. 69 n.º 9 (vigor 1900-01-01). When the contract ends and
+neither integration nor transformation (n.º 7) occurs within the following 30 working days, the
+effects of the title cease for the over-equipment. -/
+def effectsCease (contractEnd : Date) (integratedOn : Option Date) (today : Date) : Bool :=
+  emFalta (Date.ofDays (workingDaysEnd contractEnd.toDays 30)) today integratedOn
 
 /-- Source: DL 15/2022 [decreto] art. 69 n.º 10 (vigor 1900-01-01). When the over-equipment becomes an independent plant, its injection
 capacity is secured and the remaining capacity is freed for new allocation. -/
 def remainingCapacity (totalCapacity overEquipmentCapacity : Nat) : Nat := totalCapacity - overEquipmentCapacity
 
-/-- Integration on the thirtieth day saves the over-equipment, on the thirty-first it does not. -/
-theorem integration_day_30 (e : Day) :
-    effectsCease e (some (e + 30)) (e + 31) = false ∧ effectsCease e (some (e + 31)) (e + 32) = true := by
-  simp [effectsCease]
+/-- Contract ended on 2 March 2026: the 30th working day is 14 April. Integration that day saves the
+over-equipment, the next day does not. -/
+example : [14, 15].map (fun d => effectsCease ⟨2026, 3, 2⟩ none ⟨2026, 4, d⟩) = [false, true] ∧
+    [14, 15].map (fun d =>
+      effectsCease ⟨2026, 3, 2⟩ (some ⟨2026, 4, d⟩) ⟨2026, 4, 20⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 81-A — operating certificate for UPAC -/
 
-/-- Source: DL 15/2022 [decreto] art. 81-A n.º 1 (vigor 1900-01-01). UPAC certification follows art. 57 but without the n.º 4
-period, and the certificate is issued automatically under art. 57 n.º 5. -/
-def upacCertificateAutomatic (reportAttestsConformity refused : Bool) : Bool := reportAttestsConformity && !refused
+/-- Source: DL 15/2022 [decreto] art. 81-A n.º 1 (vigor 1900-01-01). Reading A: «com exceção do
+prazo previsto no n.º 4» excludes nothing, as art. 57 n.º 4 has no period; the 10 days of n.º 5
+apply. -/
+def upacCertificateWithPeriod (report : Date) (reportAttestsConformity : Bool)
+    (refusal : Option Date) (today : Date) : Bool :=
+  certificateDeemedGranted report reportAttestsConformity refusal today
+
+/-- Source: DL 15/2022 [decreto] art. 81-A n.º 1 (vigor 1900-01-01). Reading B: the exception
+removes the 10 days of art. 57 n.º 5, so a conforming report gives the certificate at once, unless
+refused by that day. -/
+def upacCertificateNoPeriod (report : Date) (reportAttestsConformity : Bool)
+    (refusal : Option Date) (today : Date) : Bool :=
+  reportAttestsConformity && decide (report ≤ today) &&
+    !(refusal.any fun d => decide (d ≤ report))
+
+/-- **Finding.** On the day of a conforming report the certificate exists under reading B only. -/
+theorem upac_readings_differ :
+    upacCertificateNoPeriod ⟨2026, 3, 2⟩ true none ⟨2026, 3, 2⟩ = true ∧
+    upacCertificateWithPeriod ⟨2026, 3, 2⟩ true none ⟨2026, 3, 2⟩ = false := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 81-A n.º 2 (vigor 1900-01-01). DGEG may audit the procedures up to two years after they end. -/
 def auditable (concluded today : Date) : Bool := decide (today ≤ addYears concluded 2)
 
-/-- Source: DL 15/2022 [decreto] art. 81-A n.º 3 and n.º 4 (vigor 1900-01-01). On an irregularity DGEG notifies the holder to regularise
-within 30 days at most; the period may be extended once, at the holder's request, by `ext` days (the text fixes no length);
-failing which the certificate is revoked. -/
-def regularisationDeadline (notified : Day) (extensionsGranted ext : Nat) : Option Day :=
-  if extensionsGranted ≤ 1 then some (notified + 30 + (if extensionsGranted = 1 then ext else 0)) else none
+/-- Source: DL 15/2022 [decreto] art. 81-A n.º 3 and n.º 4 (vigor 1900-01-01). On an irregularity
+DGEG notifies the holder to regularise within 30 working days at most, extendable once, on request,
+by `ext` working days (the text fixes no length); failing which the certificate is revoked. -/
+def regularisationDeadline (notified : Date) (extensionsGranted ext : Nat) : Option Day :=
+  if extensionsGranted ≤ 1 then
+    some (workingDaysEnd notified.toDays (30 + (if extensionsGranted = 1 then ext else 0)))
+  else none
 
 /-- A second extension is not available. -/
-theorem no_second_extension (n e : Nat) : regularisationDeadline n 2 e = none := by
+theorem no_second_extension (n : Date) (e : Nat) : regularisationDeadline n 2 e = none := by
   simp [regularisationDeadline]
+
+example : regularisationDeadline ⟨2026, 3, 2⟩ 0 0 = some (Date.toDays ⟨2026, 4, 14⟩) := by
+  decide +kernel
 
 /-! ## Art. 82 — changes to the self-consumption prior-control procedure -/
 
@@ -644,35 +913,51 @@ structure OppositionGrounds where
   blocksAccessToEquipment : Bool
   endangersPeopleOrProperty : Bool
 
-/-- Source: DL 15/2022 [decreto] art. 85 n.º 4 (vigor 1900-01-01). The administration or the owner may oppose within 20 days of receiving the
-communication, and only on one of the four listed grounds. -/
-def oppositionValid (g : OppositionGrounds) (received opposed : Day) : Bool :=
-  (g.harmsArchitecturalLine || g.disproportionatelyRestrictsOthers || g.blocksAccessToEquipment || g.endangersPeopleOrProperty)
-    && decide (opposed ≤ received + 20)
+/-- Source: DL 15/2022 [decreto] art. 85 n.º 4 (vigor 1900-01-01). Last day to oppose: 20 days from
+receipt of the communication, passed from a Sunday or holiday (CC art. 279 e)). -/
+def oppositionEnd (received : Date) : Date := passaFim (Date.addDays received 20)
 
-/-- Source: DL 15/2022 [decreto] art. 85 n.º 5 (vigor 1900-01-01). An appeal to the assembly is convened as soon as possible and at most 30 days
-after it was requested. -/
-def assemblyLatest (requested : Day) : Day := requested + 30
+/-- Source: DL 15/2022 [decreto] art. 85 n.º 4 (vigor 1900-01-01). The administration or the owner
+may oppose in that period, and only on one of the four listed grounds. -/
+def oppositionValid (g : OppositionGrounds) (received opposed : Date) : Bool :=
+  (g.harmsArchitecturalLine || g.disproportionatelyRestrictsOthers || g.blocksAccessToEquipment ||
+      g.endangersPeopleOrProperty) && decide (opposed ≤ oppositionEnd received)
 
-/-- Source: DL 15/2022 [decreto] art. 85 n.º 6 (vigor 1900-01-01). Without a reply, the prior communication is sufficient title to occupy the
-common part. A valid opposition prevents it; the title arises on the day after the 20 days. -/
-def communicationIsTitle (received : Day) (replied : Bool) (today : Day) : Bool :=
-  !replied && decide (received + 20 < today)
+/-- Source: DL 15/2022 [decreto] art. 85 n.º 5 (vigor 1900-01-01). An appeal to the assembly is
+convened as soon as possible and at most 30 days after it was requested, the end passing from a
+Sunday or holiday. -/
+def assemblyLatest (requested : Date) : Date := passaFim (Date.addDays requested 30)
+
+/-- Source: DL 15/2022 [decreto] art. 85 n.º 6 (vigor 1900-01-01). With no reply (`reply`: its date)
+in the 20 days of n.º 4, the communication is title to occupy the common part, from the day after.
+The title does not waive the 60 days of notice of n.º 2 (`noticeInTime`). -/
+def communicationIsTitle (received : Date) (reply : Option Date) (today : Date) : Bool :=
+  emFalta (oppositionEnd received) today reply
 
 /-- Source: DL 15/2022 [decreto] art. 85 n.º 7 (vigor 1900-01-01). Dismantling is preceded by communication at least 60 days ahead. -/
 def dismantlingNoticeInTime (notice dismantling : Day) : Bool := decide (notice + 60 ≤ dismantling)
 
-/-- Worst case, an opposition on day 20 and an assembly 30 days after the request made the same day end by day 50, inside the 60 days of
-notice: the notice period is long enough to settle an appeal if the appeal is requested at once. -/
-theorem appeal_fits_notice (received : Day) :
-    assemblyLatest (received + 20) ≤ received + 60 := by
-  simp [assemblyLatest]
+/-- An opposition on its last day and an appeal requested that same day still give an assembly
+within the 60 days of notice, whatever the day of 2026 on which the communication arrived. -/
+theorem appeal_fits_notice_2026 :
+    (List.range 365).all (fun i =>
+      let received := Date.addDays ⟨2026, 1, 1⟩ i
+      decide ((assemblyLatest (oppositionEnd received)).toDays ≤ received.toDays + 60)) = true := by
+  decide +kernel
+
+/-- Received on 9 February 2026, the 20 days end on Sunday 1 March: a reply of Monday the 2nd is in
+time, one of the 3rd is not. -/
+example : [2, 3].map (fun d =>
+      communicationIsTitle ⟨2026, 2, 9⟩ (some ⟨2026, 3, d⟩) ⟨2026, 4, 1⟩) = [false, true] ∧
+    [2, 3].map (fun d => communicationIsTitle ⟨2026, 2, 9⟩ none ⟨2026, 3, d⟩) = [false, true] := by
+  decide +kernel
 
 /-! ## Art. 86 — collective self-consumption (ACC) -/
 
-/-- Source: DL 15/2022 [decreto] art. 86 n.º 1 (vigor 2026-08-28). The internal regulation is uploaded to the platform within three months of
-the UPAC entering operation. -/
-def regulationDeadline (operationStart : Date) : Date := addMonths operationStart 3
+/-- Source: DL 15/2022 [decreto] art. 86 n.º 1 (vigor 2026-08-28). The internal regulation is
+uploaded to the platform within three months of the UPAC entering operation, the end passing from a
+Sunday or holiday (CC art. 279 e)). -/
+def regulationDeadline (operationStart : Date) : Date := passaFim (addMonths operationStart 3)
 
 /-- Source: DL 15/2022 [decreto] art. 86 n.º 7 (vigor 2026-08-28). The EGAC or a third party may hold or manage storage or renewable
 production of up to 6 MW assigned to the ACC without being a self-consumer, unless it is one of the participants in the sharing. -/
@@ -690,9 +975,12 @@ def egacSubjectToArt136 (h : Housing) (capacityW : Nat) : Bool :=
   | .singleFamily => decide (30000 < capacityW)
   | .apartmentBlock => decide (100000 < capacityW)
 
-/-- Three months from 30 November end on 28 or 29 February (clamped), never on a later day than the end of the month. -/
+/-- Three months from 30 November end on the last day of February (29 or 28), both working days. -/
 theorem regulation_clamped : regulationDeadline ⟨2023, 11, 30⟩ = ⟨2024, 2, 29⟩ ∧
-    regulationDeadline ⟨2024, 11, 30⟩ = ⟨2025, 2, 28⟩ := by decide
+    regulationDeadline ⟨2024, 11, 30⟩ = ⟨2025, 2, 28⟩ := by decide +kernel
+
+/-- In operation on 1 February 2026: 1 May is a holiday, so the last day is Saturday the 2nd. -/
+example : regulationDeadline ⟨2026, 2, 1⟩ = ⟨2026, 5, 2⟩ := by decide +kernel
 
 /-! ## Art. 87 — energy sharing -/
 
