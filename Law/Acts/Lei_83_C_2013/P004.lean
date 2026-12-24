@@ -44,6 +44,11 @@ import Law.Prazos.Suspensos
   are working days (CPA of 1991, art. 72 n.º 1 b)). They are counted with `calendario`, without the
   four holidays that Lei 23/2012 art. 10 n.º 1 took out from 2013 to 2015.
 * Art. 157: the five years run from notification; they are elapsed on the day after `addMonths notified 60`.
+* Fixed dates and reporting periods (arts. 126, 152 and 156 n.º 2): an end on a Sunday or holiday
+  passes to the next working day (DL 47344/1966 [anexo] art. 279 e)). 15 February 2015 (art. 126) is
+  a Sunday, so the payments and the closing of the account can be made on the 16th. In the other
+  reading, 15 February in n.º 1 is a condition of the expense, not a period for an act, and does not
+  move. The five years of art. 157 extinguish a right, and do not move.
 * Art. 176: `annualRmmg` and `rmmg` are parameters. The deduction of n.º 2 a) is taken from the coleta of the
   surcharge and cannot make it negative; the surcharge is due when positive, and a negative balance is a refund.
 * Art. 196: unit hundredths of a cent per litre (0,005 EUR/l = 50). The 3 % retained by the AT comes off the
@@ -61,7 +66,7 @@ procedure); art. 163 n.º 1 (authorization itself); art. 176 n.º 3, 4, 6, 8 (re
 namespace Law.Acts.Lei_83_C_2013.P004
 
 open Law
-open Law.Prazos (calendario cpaEnd)
+open Law.Prazos (calendario ccEnd cpaEnd passaFim)
 
 /-- Whole euros as cents. -/
 def eur (n : Int) : Cents := n * 100
@@ -254,16 +259,23 @@ theorem guarantees_total_bound (g : Guarantees) (h : stateGuaranteesAllowed g) :
     g.general + g.insurance + g.contragarantia ≤ eur 6130000000 := by
   unfold stateGuaranteesAllowed eur at *; omega
 
-/-- Source: Lei 83-C/2013 [decreto] art. 126 n.º 1 (vigor 1900-01-01). A balance of the listed rubrics of chapter 60 of
-the Ministry of Finance may pay an expense when it is payable by 15 February 2015, the obligation was constituted by
-31 December 2014 and the amount is known or estimable on that date. -/
+/-- Source: Lei 83-C/2013 [decreto] art. 126 n.º 1 (vigor 1900-01-01). A balance of the listed
+rubrics of chapter 60 of the Ministry of Finance may pay an expense when it is payable by 15
+February 2015 (a Sunday, so the 16th), the obligation was constituted by 31 December 2014 and the
+amount is known or estimable on that date. -/
 def balanceUsable (rubricListed : Bool) (obligationConstituted payable : Date) (amountKnownOrEstimable : Bool) : Prop :=
-  rubricListed = true ∧ obligationConstituted ≤ ⟨2014, 12, 31⟩ ∧ payable ≤ ⟨2015, 2, 15⟩ ∧
-  amountKnownOrEstimable = true
+  rubricListed = true ∧ obligationConstituted ≤ ⟨2014, 12, 31⟩ ∧
+    payable ≤ passaFim ⟨2015, 2, 15⟩ ∧ amountKnownOrEstimable = true
 
 /-- Source: Lei 83-C/2013 [decreto] art. 126 n.º 2 (vigor 1900-01-01). The special account must be closed by
-15 February 2015. -/
-def specialAccountClosedInTime (closing : Date) : Prop := closing ≤ ⟨2015, 2, 15⟩
+15 February 2015, or by the next working day. -/
+def specialAccountClosedInTime (closing : Date) : Prop := closing ≤ passaFim ⟨2015, 2, 15⟩
+
+/-- 15 February 2015 is a Sunday: the account can be closed on Monday, the 16th. -/
+example :
+    specialAccountClosedInTime ⟨2015, 2, 16⟩ ∧ ¬ specialAccountClosedInTime ⟨2015, 2, 17⟩ := by
+  unfold specialAccountClosedInTime
+  decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 128 (vigor 1900-01-01). Government may pay up to 401 500 000 EUR of capital of
 the European Stability Mechanism. -/
@@ -391,18 +403,22 @@ theorem transfers_totals :
 /-! ## Articles 152 to 157 and 163 -/
 
 /-- Source: Lei 83-C/2013 [decreto] art. 152 n.º 1 (vigor 1900-01-01). Social security and CGA send the benefits paid in
-the previous year to the AT until the end of February of each year. -/
-def benefitsDataDeadline (year : Nat) : Date := lastDay year 2
+the previous year to the AT until the end of February of each year, or the next working day. -/
+def benefitsDataDeadline (year : Nat) : Date := passaFim (lastDay year 2)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 152 n.º 2 (vigor 1900-01-01). The AT sends the income declared in annexes A, B,
 C, D and J of the IRS return 60 days after the deadline for filing the return. -/
-def incomeDataDeadline (irsFilingDeadline : Date) : Date := Date.addDays irsFilingDeadline 60
+def incomeDataDeadline (irsFilingDeadline : Date) : Date :=
+  Date.ofDays (ccEnd calendario irsFilingDeadline.toDays 60)
 
 /-- Source: Lei 83-C/2013 [decreto] art. 152 n.º 2 (vigor 1900-01-01). When the income changes, the AT sends the new data
 until the end of the second month following the change. -/
 def incomeChangeDeadline (change : Date) : Date :=
   let t := change.y * 12 + (change.m - 1) + 2
-  lastDay (t / 12) (t % 12 + 1)
+  passaFim (lastDay (t / 12) (t % 12 + 1))
+
+/-- 31 August 2014 is a Sunday: a change of June is sent by 1 September. -/
+example : incomeChangeDeadline ⟨2014, 6, 10⟩ = ⟨2014, 9, 1⟩ := by decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 154 n.º 2 (vigor 1900-01-01); DL 442/1991 [anexo] art. 72
 n.º 1 b) (vigor 2015-04-07). The câmara decides on the new land use within 60 working days of the
@@ -427,8 +443,12 @@ def mustTransferImmediately (existedOn2004_01_01 alreadyTransferred : Bool) : Bo
   existedOn2004_01_01 && !alreadyTransferred
 
 /-- Source: Lei 83-C/2013 [decreto] art. 156 n.º 2 (vigor 1900-01-01). Deposits found later: the IGFEJ may notify the CGD
-to transfer them within 30 days (last day of the period). -/
-def laterTransferDeadline (notified : Date) : Date := Date.addDays notified 30
+to transfer them within 30 days (last day of the period, or the next working day). -/
+def laterTransferDeadline (notified : Date) : Date :=
+  Date.ofDays (ccEnd calendario notified.toDays 30)
+
+/-- Notified on 21 March 2014, the 30th day is Easter Sunday, 20 April. -/
+example : laterTransferDeadline ⟨2014, 3, 21⟩ = ⟨2014, 4, 21⟩ := by decide +kernel
 
 /-- Source: Lei 83-C/2013 [decreto] art. 157 n.º 1 (vigor 1900-01-01). The right to the return of money deposited in judicial
 proceedings prescribes five years after the holder is notified of the right to apply for it (unless a special rule
