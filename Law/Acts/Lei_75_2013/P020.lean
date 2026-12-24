@@ -50,9 +50,11 @@ import Law.Prazos.Counting
 * Art. 74 n.º 7: "maioria dos votos favoráveis" in an assembly is read as favourable > half of votes cast there;
   the weighted test is favourable weighted votes > half of the total electors (computed exactly on a common
   denominator, the product of the assemblies' sizes).
-* Art. 65: "nos três anos seguintes" and "durante um período de dois anos" add years to the date (29 February
-  aside); judgment facts ("motivo de urgência", "circunstâncias excecionais", "devidamente justificadas") are
-  `Bool` inputs. Values outside the text (RMMG, vereador pay, PR pay) are parameters.
+* Art. 65: "nos três anos seguintes" and "durante um período de dois anos" end on the corresponding
+  day (`addMonths`), and that day still counts (Código Civil, art. 279 c)). They are not periods for
+  an act, and their end does not pass; judgment facts ("motivo de urgência", "circunstâncias
+  excecionais", "devidamente justificadas") are `Bool` inputs. Values outside the text (RMMG,
+  vereador pay, PR pay) are parameters.
 
 ## Findings
 * `ddd_delegable_but_o_p_not`: depends on the reading. The list of exceptions of art. 34 n.º 1 to
@@ -93,7 +95,7 @@ art. 80 n.ºs 1 – 3 (constitution by contract, statutory contents).
 namespace Law.Acts.Lei_75_2013.P020
 
 open Law
-open Law.Prazos (Cal roll)
+open Law.Prazos (Cal addMonths roll)
 
 /-! ## Calendar helpers -/
 
@@ -140,8 +142,10 @@ theorem real_estate_cases_disjoint (v r : Cents) (h b : Bool) (f e : Nat) :
 delegation: a), b), c), e), i), j), k), m), n), o), p), s), u), z), aa), hh), oo), vv), aaa), ccc). -/
 def art34Excepted : List Nat := [1, 2, 3, 5, 9, 10, 11, 13, 14, 15, 16, 19, 21, 26, 27, 34, 41, 48, 53, 55]
 
-/-- Source: Lei 75/2013 [anexo] art. 34 n.º 1 (vigor 1900-01-01). Whether the câmara may delegate alínea `k` of
-art. 33 n.º 1 (alíneas a – ddd, numbered 1 – 56) in its president, with possible subdelegation in vereadores. -/
+/-- Source: Lei 75/2013 [anexo] art. 34 n.º 1 (vigor 1900-01-01). Whether the câmara may delegate
+alínea `k` of art. 33 n.º 1 (alíneas a – ddd, numbered 1 – 56) in its president, with possible
+subdelegation in vereadores. The regimento (art. 39 a)), which is not one of these alíneas, cannot
+be delegated either. -/
 def delegableInPresident (k : Nat) : Bool := decide (1 ≤ k ∧ k ≤ 56) && !(art34Excepted.contains k)
 
 /-- Source: Lei 75/2013 [anexo] art. 34 n.º 3 (vigor 1900-01-01). An appeal to the câmara against a delegated
@@ -229,6 +233,11 @@ def scheduleChangeOk (justified byProtocol : Bool) (communicated meeting : Nat) 
 president or on requisition of at least one third of the members. -/
 def extraordinaryInitiativeOk (byPresident : Bool) (requesters members : Nat) : Bool :=
   byPresident || decide (3 * requesters ≥ members)
+
+/-- Source: Lei 75/2013 [anexo] art. 41 n.ºs 1, 2 (vigor 1900-01-01). A meeting on the president's
+own initiative has the two days of notice, by protocol, and no window of eight days. -/
+def ownInitiativeConvocationOk (byProtocol : Bool) (conv meeting : Nat) : Bool :=
+  byProtocol && decide (conv + 2 ≤ meeting)
 
 /-- Source: Lei 75/2013 [anexo] art. 41 n.ºs 2 – 4 (vigor 1900-01-01). On requisition received on
 day `r`, the president convenes (on day `conv`, by protocol, ≥ 2 days ahead) a meeting on one of the
@@ -443,25 +452,46 @@ def certidaoCharge : Cents := 0
 
 /-! ## Art. 65: leaving an association -/
 
-/-- Source: Lei 75/2013 [anexo] art. 65 n.º 2 (vigor 1900-01-01). Leaving within the 3 years after joining
-(before the third anniversary) entails loss of the benefits received and a 2-year ban. -/
-def earlyLeave (joined left : Date) : Bool := decide (left < ⟨joined.y + 3, joined.m, joined.d⟩)
+/-- Source: Lei 75/2013 [anexo] art. 65 n.º 2 (vigor 1900-01-01). Leaving within the 3 years after
+joining, the third anniversary included, entails loss of the benefits received and a 2-year ban. -/
+def earlyLeave (joined left : Date) : Bool := decide (left ≤ addMonths joined 36)
 
 /-- Source: Lei 75/2013 [anexo] art. 65 n.ºs 1 – 2 (vigor 1900-01-01). Leaving is allowed at any time by plurality
 of the deliberative organ; after an early leave, joining another association with the same purpose at `t` is
-barred for two years. -/
+barred until the end of the second anniversary. -/
 def mayJoinSamePurpose (joined left t : Date) : Bool :=
-  !earlyLeave joined left || decide (⟨left.y + 2, left.m, left.d⟩ ≤ t)
+  !earlyLeave joined left || decide (addMonths left 24 < t)
 
+/-- Joined on 10 March 2020: leaving on 10 March 2023 is still early, and on the 11th no longer.
+After leaving on 10 March 2022, the ban lasts until the end of 10 March 2024. -/
+example : earlyLeave ⟨2020, 3, 10⟩ ⟨2023, 3, 10⟩ = true ∧
+    earlyLeave ⟨2020, 3, 10⟩ ⟨2023, 3, 11⟩ = false ∧
+    mayJoinSamePurpose ⟨2020, 3, 10⟩ ⟨2022, 3, 10⟩ ⟨2024, 3, 10⟩ = false ∧
+    mayJoinSamePurpose ⟨2020, 3, 10⟩ ⟨2022, 3, 10⟩ ⟨2024, 3, 11⟩ = true := by decide
+
+theorem addMonths_years_key_le (t : Date) (k : Nat) (h1 : 1 ≤ t.m) (h2 : t.m ≤ 12) :
+    (addMonths t (12 * k)).key ≤ t.key + 10000 * k := by
+  have hy : (t.m - 1 + 12 * k) / 12 = k := by omega
+  have hm : (t.m - 1 + 12 * k) % 12 + 1 = t.m := by omega
+  simp only [addMonths, Date.key, hy, hm]
+  have := Nat.min_le_left t.d (Date.daysInMonth (t.y + k) t.m)
+  omega
+
+/-- After the fifth anniversary of joining, no ban of art. 65 n.º 2 is left. -/
 theorem association_ban_within_five_years (joined left t : Date)
-    (ht : (⟨joined.y + 5, joined.m, joined.d⟩ : Date) ≤ t) :
+    (hj : 1 ≤ joined.m ∧ joined.m ≤ 12) (hl : 1 ≤ left.m ∧ left.m ≤ 12)
+    (ht : (⟨joined.y + 5, joined.m, joined.d⟩ : Date) < t) :
     mayJoinSamePurpose joined left t = true := by
   unfold mayJoinSamePurpose earlyLeave
-  by_cases h : left < (⟨joined.y + 3, joined.m, joined.d⟩ : Date)
-  · have h' : (⟨left.y + 2, left.m, left.d⟩ : Date) ≤ t := by
-      show Date.key _ ≤ Date.key _
-      have h1 : Date.key left < Date.key ⟨joined.y + 3, joined.m, joined.d⟩ := h
-      have h2 : Date.key ⟨joined.y + 5, joined.m, joined.d⟩ ≤ Date.key t := ht
+  by_cases h : left ≤ addMonths joined 36
+  · have h1 : (addMonths joined 36).key ≤ joined.key + 30000 :=
+      addMonths_years_key_le joined 3 hj.1 hj.2
+    have h2 : (addMonths left 24).key ≤ left.key + 20000 :=
+      addMonths_years_key_le left 2 hl.1 hl.2
+    have h' : addMonths left 24 < t := by
+      show Date.key _ < Date.key _
+      have h3 : Date.key left ≤ Date.key (addMonths joined 36) := h
+      have h4 : Date.key ⟨joined.y + 5, joined.m, joined.d⟩ < Date.key t := ht
       simp only [Date.key] at *
       omega
     simp [h']
@@ -526,8 +556,9 @@ theorem majorities_but_weighted_fails :
 theorem weighted_but_too_few_assemblies :
     metroListElected [⟨20000, 20, 20, 0⟩, ⟨20000, 20, 20, 0⟩, ⟨500000, 50, 50, 50⟩] true = false := by decide
 
-/-- Source: Lei 75/2013 [anexo] art. 77 n.ºs 1, 3 (vigor 1900-01-01). First secretary: 45 % of the President of
-the Republic's base pay (`prPay`), plus 30 % representation (exact, 10⁻⁵ cent). -/
+/-- Source: Lei 75/2013 [anexo] art. 77 n.º 1 (vigor 1900-01-01). First secretary: base pay of 45 %
+of the President of the Republic's (`prPay`), exact, in 10⁻⁵ cent. The representation is
+`representationRate`. -/
 def firstSecretaryPay (prPay : Cents) : Int := scaled prPay 45000
 
 /-- Source: Lei 75/2013 [anexo] art. 77 n.º 3 (vigor 1900-01-01). Representation: 30 % (first secretary) and
