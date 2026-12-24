@@ -84,8 +84,11 @@ tender), 167 (notice of a restricted tender), 173, 190, 191, 192, 198 (minimum p
   the first instant of Wednesday, and no period can exceed 120 hours.
 * `urgente155_sociais_so_no_limiar`, `urgente155_setorial_so_no_limiar`: article 155 a) stops at the
   thresholds of article 474, where part II begins for social services and, in the special sectors,
-  for goods and services. For these the urgent tender is open at one value only, the threshold; for
-  works in the special sectors, at none (`urgente155_obras_setorial`).
+  for goods and services. For these article 155 a) opens the urgent tender at one value only, the
+  threshold; for works in the special sectors, at none (`urgente155_obras_setorial_nunca`). For
+  social services even that value depends on the reading of `art155_limiar_exato`: from the
+  threshold up, articles 250-A and 250-B n.º 1 ask for a notice «no Jornal Oficial da União Europeia
+  e no Diário da República». If the urgent tender cannot have an EU notice, no value is left.
 * `propostas_antes_dos_documentos`: with no EU notice and for goods or services, the shortest tender period ends
   before the shortest period to prove technical and financial capacity, for a notification sent on a weekday.
 
@@ -399,7 +402,9 @@ theorem urgente155_setorial_so_no_limiar (v : Nat) (q : Bool) :
   simp [urgente155, parteIIAplicavel, limiar, hc]
   omega
 
-theorem urgente155_obras_setorial (v : Nat) (urgencia usoCorrente : Bool) (c : Criterio) :
+/-- Works in the special sectors, outside article 11 n.ºs 2 and 3: the limit of 300 000 € is below
+the threshold at which part II begins, so the urgent tender is open at no value. -/
+theorem urgente155_obras_setorial_nunca (v : Nat) (urgencia usoCorrente : Bool) (c : Criterio) :
     urgente155 .obras .sectorial v false urgencia usoCorrente c = false := by
   by_cases h : v ≤ 30000000
   · have : ¬ limiar .obras .sectorial ≤ v := by
