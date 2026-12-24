@@ -24,7 +24,10 @@ import Law.Societario.CSC
 * An act dated after `hoje` does not exist yet: it is left out before the period is checked.
 * "Valor" of a share is the nominal value or, for shares without one, the issue value: CSC 341 and 345 say so, and for
   every other reference to "valor nominal" DL 49/2010 art. 5 does. So 346 and 347 n.º 7 b) have no gap here.
-* 286 n.º 2: the second notice goes out after one month and up to two months from the first.
+* 286 n.º 2: the second notice goes out after one month and up to two months from the first. The end
+  of that second month does not pass, as in 285 n.º 4: "durante o segundo desses meses" says in
+  which month the notice is repeated. In the other reading it is a period for an act, and its end
+  passes from a Sunday or holiday.
 * 288 n.º 4: a company with a site discharges the duty by publishing on it; one without a site, by e-mail on request.
 * 288 n.º 1 b): the three years are counted forward from the meeting. Counting them back from today
   differs only around 29 February.

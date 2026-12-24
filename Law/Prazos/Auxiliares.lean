@@ -5,13 +5,15 @@ import Law.Prazos.Suspensos
 /-!
 # Acts done, or still missing, at the end of a period
 
-Definitions shared by the modules of `Law/Acts/`. They codify no article by themselves: the module
-that uses them quotes the article that sets the period.
+Definitions shared by the modules of `Law/Acts/`. The module that uses them quotes the article that
+sets the period; here are only the rules on how it ends.
 
 ## Formalized
 * An act not yet done is only missing when its last day has passed (`emFalta`).
 * An act done by the last of `n` working days (`dentroDeDiasUteis`; `dentroDeUteis` over day
   numbers).
+* An act within some months of an event (`atoEmMeses`), an act in court by the end of a period
+  (`ateFimEmJuizo`), and the end of a period in months of the registry (`fimNoRegisto`).
 
 ## Interpretations
 * A period in working days ends on its last working day, and not on the weekend or holiday that
@@ -22,7 +24,9 @@ that uses them quotes the article that sets the period.
 * The calendar is a predicate of working days over day numbers: `C.biz` for a calendar `C`, and
   `porData` or `semFeriados` for the modules that decide the day, or the holiday, by date.
 * `dentroDeDiasUteis` accepts an act done before the period starts. A module where that makes no
-  sense adds the condition.
+  sense adds the condition. `atoEmMeses` does not accept it: the act comes on or after the event.
+* In court the judicial holidays count as Sundays (`ateFimEmJuizo`), and a Saturday does not move
+  the end. In the registry a Saturday moves it (`fimNoRegisto`).
 
 ## Findings
 None.
@@ -42,6 +46,42 @@ def emFalta (limite hoje : Date) (ato : Option Date) : Bool :=
 theorem nada_em_falta_no_prazo (limite hoje : Date) (ato : Option Date) (h : ¬ limite < hoje) :
     emFalta limite hoje ato = false := by
   simp [emFalta, h]
+
+/-- `x` is within the `n` months that follow the event of day `d`, for an act: the end passes from a
+Sunday or holiday to the next working day. Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor
+1900-01-01). -/
+def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
+  decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
+
+/-- `x` is not later than the end `fim` of a period for an act in court. The end passes from a
+Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
+Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
+def ateFimEmJuizo (fim x : Date) : Bool :=
+  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
+
+/-- An act no later than the last day of the period, before any passing, is in time. -/
+theorem ateFimEmJuizo_of_le (fim x : Date) (h : x.toDays ≤ fim.toDays) :
+    ateFimEmJuizo fim x = true := by
+  simp only [ateFimEmJuizo, ccEndJuizo, decide_eq_true_eq]
+  exact Nat.le_trans h (roll_ge _ _)
+
+theorem ateFimEmJuizo_self (d : Date) : ateFimEmJuizo d d = true :=
+  ateFimEmJuizo_of_le d d (Nat.le_refl _)
+
+/-- Last day of a period of `n` months for an act of the commercial registry or before it, passed to
+the next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
+403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
+def fimNoRegisto (d : Date) (n : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths d n).toDays)
+
+/-- The three ends differ. One month from Thursday, 26 November 2026, ends on Saturday, 26 December:
+an act stays on that day, the registry goes to Monday the 28th, and the court to 4 January, after
+the judicial holidays. -/
+example : [26, 27].map (fun d => atoEmMeses ⟨2026, 11, 26⟩ 1 ⟨2026, 12, d⟩) = [true, false] ∧
+    fimNoRegisto ⟨2026, 11, 26⟩ 1 = ⟨2026, 12, 28⟩ ∧
+    [4, 5].map (fun d => ateFimEmJuizo (addMonths ⟨2026, 11, 26⟩ 1) ⟨2027, 1, d⟩) =
+      [true, false] := by
+  decide +kernel
 
 /-- The number of days of kind `util` after day `a` and up to day `b`. -/
 def uteisEntre (util : Nat → Bool) (a b : Nat) : Nat :=

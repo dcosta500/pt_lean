@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 import Law.Societario.CSC
@@ -108,28 +109,9 @@ def ateMeses (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decid
 /-- `x` is within the `n` days that follow `d`. -/
 def ateDias (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x.toDays ≤ d.toDays + n)
 
-/-- As `ateMeses`, for an act: the end passes from a Sunday or holiday to the next working day. -/
-def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
-  decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
-
 /-- As `ateDias`, for an act: the end passes from a Sunday or holiday to the next working day. -/
 def atoEmDias (d : Date) (n : Nat) (x : Date) : Bool :=
   decide (d ≤ x) && decide (x ≤ passaFim (d.addDays n))
-
-/-- `x` is not later than the end `fim` of a period for a request to the court. The end passes
-from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def ateFimEmJuizo (fim x : Date) : Bool :=
-  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
-
-theorem ateFimEmJuizo_self (d : Date) : ateFimEmJuizo d d = true :=
-  decide_eq_true (roll_ge (ccJuizoOpen calendario) d.toDays)
-
-/-- Last day of a period of `n` months for an act of the commercial registry or before it, passed to
-the next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
-403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
-def fimNoRegisto (d : Date) (n : Nat) : Date :=
-  Date.ofDays (roll calendario.opn (addMonths d n).toDays)
 
 /-- On day `x`, event `d` happened at least `n` days ago. -/
 def haPeloMenos (n : Nat) (d x : Date) : Bool := decide (d.toDays + n ≤ x.toDays)
@@ -602,8 +584,9 @@ def oposicaoAdmissivel101A (publicacao constituicaoDoCredito : Date) (prejuizo :
   ateFimEmJuizo (addMonths publicacao 3) p.pedido &&
   haPeloMenos 15 p.solicitacao p.pedido && !p.atendida
 
-/-- A creditor who makes his demand up to 74 days after the publication can always oppose in time; the three months do not
-protect one who waits for the last two weeks to address the company. -/
+/-- A creditor who makes his demand up to 74 days after the publication can always oppose in time.
+One who addresses the company only in the last two weeks can do so only if the end of the three
+months passes. -/
 theorem solicitacao_a_tempo101A (pub cred s : Date) (hv : pub.valid = true) (hy : 1 ≤ pub.y) (hc : cred < pub)
     (hs : s.toDays ≤ pub.toDays + 74) : ∃ x, oposicaoAdmissivel101A pub cred true ⟨s, false, x⟩ = true := by
   refine ⟨addMonths pub 3, ?_⟩

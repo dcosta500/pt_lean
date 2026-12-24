@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 import Law.Majorias.Votes
@@ -29,7 +30,8 @@ meeting), 140-I (members), 140-J (creditors), 140-K (certificate and registratio
   through the Código do Registo Comercial, art. 115; `fimNoRegisto`).
 * 140-I n.º 5 sends to arts. 1068 and 1069 of the Código de Processo Civil. It is read as a
   reference to those two articles only. The other reading makes it a period of that Code (art. 138):
-  the six months would not stop in the judicial holidays, and the end would pass a Saturday too.
+  the six months would not stop in the judicial holidays, and the end would pass a Saturday but
+  not those holidays, when the courts are not closed.
 * 129-H n.º 1 and 140-J n.º 1: a request made before the publication is accepted, because the text
   does not exclude it. The other reading takes "a contar da publicação" as the start of the right.
 * Any other right "no prazo de ... a contar de" an event is open from the day of the event to the
@@ -94,27 +96,10 @@ open Law Law.Prazos
 /-- `x` is inside the period of `n` months that starts with the event of day `d`. -/
 def noPrazoMeses (d : Date) (n : Nat) (x : Date) : Bool := decide (d ≤ x) && decide (x ≤ addMonths d n)
 
-/-- As `noPrazoMeses`, for an act: the end passes from a Sunday or holiday to the next working
-day. -/
-def atoEmMeses (d : Date) (n : Nat) (x : Date) : Bool :=
-  decide (d ≤ x) && decide (x ≤ passaFim (addMonths d n))
-
 /-- Length in months of a control by the registry: three, plus an extension of up to three. Source:
 DL 262/1986 [anexo] art. 129-I n.ºs 2, 6 and art. 140-K n.ºs 5, 8 (vigor 1900-01-01). -/
 def mesesDeControlo (informacoesOuInvestigacao : Bool) (mesesDeProrrogacao : Nat) : Nat :=
   if informacoesOuInvestigacao then 3 + min mesesDeProrrogacao 3 else 3
-
-/-- `x` is not later than the end `fim` of a period for a request to the court. The end passes
-from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def ateFimEmJuizo (fim x : Date) : Bool :=
-  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
-
-/-- Last day of a period of `n` months for an act of the commercial registry or before it, passed to
-the next working day. Source: DL 224/1984 [decreto] art. 155 n.º 3 (vigor 2013-09-01), through DL
-403/1986 [anexo] art. 115 (vigor 1990-01-01). -/
-def fimNoRegisto (d : Date) (n : Nat) : Date :=
-  Date.ofDays (roll calendario.opn (addMonths d n).toDays)
 
 /-- Every item of `l` that is required is present. -/
 def completo {α : Type} (l : List α) (exigido presente : α → Bool) : Bool := l.all fun e => !exigido e || presente e

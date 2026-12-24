@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 import Law.Societario.CSC
@@ -24,11 +25,14 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
   168 n.º 3, in the limitation of 174, in the durations of 185 and 229, in the minimum of
   211 n.º 1, nor in the day a credit falls due (217).
 * 183 n.º 2 and 196 n.º 1: the request is an act in court, so the judicial holidays count as Sundays
-  and the end passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`).
+  and the end passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`). In the other
+  reading a request can be filed during the judicial holidays, so they are not like Sundays and the
+  end passes only Sundays and holidays.
 * An act dated after `hoje` does not exist yet: it is left out before the period is checked.
 * An exact share "na proporção de" is the relation `Proporcional` (cross-multiplication), so no rounding is invented.
-* 165: the extension by the court has no maximum in the text; its new end is an input. An extension voted by the
-  partners, possible in a normal liquidation (CSC 150 n.º 2), has no effect here.
+* 165: the liquidation has to be finished within the period, so its end passes, as in 150 n.º 1. The
+  extension by the court has no maximum in the text; its new end is an input. An extension voted by
+  the partners, possible in a normal liquidation (CSC 150 n.º 2), has no effect here.
 * 168: registration, publication, knowledge and impossibility are judged at the date of the operation. "Antes de terem
   decorrido dezasseis dias" is read with the Código Civil 279 b): day 16 after publication is still inside the period.
 * 174 n.º 1 b): the period starts when both events have happened: end of the conduct (or its disclosure, if hidden) and
@@ -48,8 +52,12 @@ other members), 211 (supplementary payments), 217 (profits), 221 (division of qu
 * 194 n.º 1: a clause allowing a majority below three quarters is treated as no authorization (unanimity applies).
 * 203 n.º 1: "o prazo equivalente a metade da duração da sociedade" is a period of that length counted from the same event as the
   five years (the contract, or the resolution to increase the capital).
-* 203 n.º 1 and 217 n.º 2 give the last day of the period: "a partir do momento em que se cumpra" is
-  the end of that day. 229 n.º 1, "uma vez decorridos", is true only from the next day on.
+* 203 n.º 1 gives the last day of the period: "a partir do momento em que se cumpra" is the end of
+  that day. 229 n.º 1, "uma vez decorridos", is true only from the next day on.
+* 217 n.º 2, "vence-se decorridos 30 dias": `vencimento217` is the last of those days, when the
+  company still pays in time; it is late from the next day on. The day does not pass, because it is
+  when the credit falls due. The other reading takes "a extensão daquele prazo" as naming a period
+  for the act of paying, so its end passes from a Sunday or holiday.
 * 205 n.º 4: any opposition filed in time blocks the sale until the final judgment; whether the price reached the real
   value (n.º 3) is the merit of the opposition.
 * 217 n.º 2: an extension voted for more than 60 days counts as 60.
@@ -78,12 +86,6 @@ def ateDias (d : Date) (n : Nat) (x : Date) : Bool := decide (x ≤ d.addDays n)
 /-- `x` is not later than `n` days after `d`, for an act: the end passes from a Sunday or holiday to
 the next working day. -/
 def atoEmDias (d : Date) (n : Nat) (x : Date) : Bool := decide (x ≤ passaFim (d.addDays n))
-
-/-- `x` is not later than the end `fim` of a period for a request to the court. The end passes
-from a Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def ateFimEmJuizo (fim x : Date) : Bool :=
-  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
 
 /-- `some x` with `x` on or before `t`. -/
 def ocorridoAte (x : Option Date) (t : Date) : Bool := x.any fun d => decide (d ≤ t)
@@ -122,11 +124,18 @@ inductive Orgao | tribunal | socios
   deriving DecidableEq
 
 /-- Source: DL 262/1986 [anexo] art. 165 n.º 1 b) (vigor 1900-01-01). Last day of the out-of-court liquidation: two
-years from the declaration of nullity or annulment; only an extension granted by the court counts. -/
+years from the declaration of nullity or annulment; only an extension granted by the court counts.
+The end passes from a Sunday or holiday. -/
 def termo165 (declaracao : Date) (prorrogacao : Option (Orgao × Date)) : Date :=
-  match prorrogacao with
-  | some (.tribunal, novo) => novo
-  | _ => addMonths declaracao 24
+  passaFim (match prorrogacao with
+    | some (.tribunal, novo) => novo
+    | _ => addMonths declaracao 24)
+
+/-- Declared on 4 October 2024: the two years end on Sunday, 4 October 2026, and Monday is a
+holiday, so the last day is Tuesday the 6th. An extension voted by the partners changes nothing. -/
+example : [none, some (.socios, ⟨2027, 10, 4⟩)].map (termo165 ⟨2024, 10, 4⟩) =
+    [⟨2026, 10, 6⟩, ⟨2026, 10, 6⟩] := by
+  decide +kernel
 
 /-- Source: DL 262/1986 [anexo] art. 165 n.º 1 a) (vigor 1900-01-01). Liquidators must be appointed unless the company
 had not started its activity. -/

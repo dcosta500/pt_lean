@@ -55,7 +55,9 @@ Sociedades anónimas: 273 (number of shareholders), 279 to 281 (constitution wit
 * 270-C n.º 4: the dissolution is "por via administrativa", so the days are working days (CPA, art.
   87, `cpaEnd`). In the other reading the period runs in a registry service, whose periods are
   continuous (Código do Registo Predial, art. 155 n.º 2).
-* 270-C n.º 4: "prorrogado até 90 dias" is a total of 90 days from the grant, not 90 more.
+* 270-C n.º 4: the days are counted from the notification that grants them (DL 76-A/2006, anexo III,
+  arts. 8 n.º 3 and 9 n.º 1 b)). "Prorrogado até 90 dias" is a total of 90 days
+  from it, not 90 more.
 * 279 n.º 2: the minimum capital is that of 276 n.º 5 (see Findings), in euros (the DB text of 276 omits the unit; DL 49/2010
   art. 2 has "50 000 euros").
 * 281: votes are votes cast, as in CSC 386 n.º 1. The text does not give the majority for a second date at which half of the
@@ -117,7 +119,7 @@ def feitoEmPrazo (d : Date) (n : Nat) (hoje x : Date) : Bool :=
 /-- Passing never brings the end of a period forward. -/
 theorem fimDias_le_fimParaActo (d : Date) (n : Nat) : fimDias d n ≤ fimParaActo d n := roll_ge _ _
 
-/-- Except for 8 and 15 days, the end is at least `n` days after `d`. -/
+/-- For 16 days or more, the end is at least `n` days after `d`. -/
 theorem fimParaActo_ge (d : Date) (n : Nat) (h : 16 ≤ n) : d.toDays + n ≤ fimParaActo d n := by
   have h1 := fimDias_le_fimParaActo d n
   have h2 : ccEff n = n := by
@@ -1114,21 +1116,23 @@ def viola270C : SocioUnico270C → Bool
   | .outraPessoaColectiva => false
 
 /-- Source: DL 262/1986 [anexo] art. 270-C n.º 4 (vigor 2006-06-30). Working days to regularize,
-counted from the grant: 30, or up to 90 in all if the persons concerned ask for an extension
+counted from the notification: 30, or up to 90 in all if the persons concerned ask for an extension
 (`prorrogadoPara`: total granted). -/
 def diasParaRegularizar270C (prorrogadoPara : Option Nat) : Nat :=
   match prorrogadoPara with
   | some n => max 30 (min n 90)
   | none => 30
 
-/-- Source: DL 262/1986 [anexo] art. 270-C n.ºs 3, 4 (vigor 2006-06-30). An administrative dissolution asked for by any interested person may go ahead on day `hoje`:
-there is a breach, the period is over and the situation was not regularized in it. -/
-def dissolucaoPodeProsseguir270C (s : SocioUnico270C) (requeridaPorInteressado : Bool) (concessao : Date)
+/-- Source: DL 262/1986 [anexo] art. 270-C n.ºs 3, 4 (vigor 2006-06-30). An administrative
+dissolution asked for by any interested person may go ahead on day `hoje`: there is a breach, the
+period that starts with the `notificacao` is over and the situation was not regularized in it. -/
+def dissolucaoPodeProsseguir270C (s : SocioUnico270C) (requeridaPorInteressado : Bool)
+    (notificacao : Date)
     (prorrogadoPara : Option Nat) (regularizacao : Option Date) (hoje : Date) : Bool :=
-  let fim := cpaEnd calendario false concessao.toDays (diasParaRegularizar270C prorrogadoPara)
+  let fim := cpaEnd calendario false notificacao.toDays (diasParaRegularizar270C prorrogadoPara)
   viola270C s && requeridaPorInteressado && decide (fim < hoje.toDays) && !(regularizacao.any fun d => decide (d.toDays ≤ fim))
 
-/-- Period granted on 1 September 2026: the 30 working days end on 14 October. -/
+/-- Period notified on 1 September 2026: the 30 working days end on 14 October. -/
 example :
     dissolucaoPodeProsseguir270C (.pessoaSingular 2) true ⟨2026, 9, 1⟩ none none ⟨2026, 10, 14⟩
       = false ∧

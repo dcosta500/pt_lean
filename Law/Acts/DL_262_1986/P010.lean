@@ -1,4 +1,5 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 import Law.Prazos.Counting
 import Law.Prazos.Suspensos
 import Law.Societario.CSC
@@ -46,6 +47,8 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
   b) (through 528 n.º 1), 533 n.º 1 and the day fixed under 533 n.º 3. It does not pass in the
   maximum of five years of 533 n.º 3, in the five years of 538 or in 540 n.º 1. In the other
   reading of 533 n.º 3 the maximum is itself a period for the act of paying up, so its end passes.
+  In a third one the day is chosen by the company and is not the end of a period set by law, so
+  neither passes.
 * 531 n.º 4: the claim is an act in court, so the judicial holidays count as Sundays and the end
   passes them (Código Civil, art. 279 e), second part; `ateFimEmJuizo`). In the other reading an
   action can be filed during the judicial holidays, so they are not like Sundays and the end passes
@@ -85,18 +88,6 @@ quotas, own shares), 540 (reciprocal holdings), 541 (squeeze-out).
 namespace Law.Acts.DL_262_1986.P010
 
 open Law Law.Prazos
-
-/-- `x` is not later than the end `fim` of a period for an act in court. The end passes from a
-Sunday, a holiday or a day of the judicial holidays to the next day that is none of them.
-Source: DL 47344/1966 [anexo] art. 279 e) (vigor 1900-01-01). -/
-def ateFimEmJuizo (fim x : Date) : Bool :=
-  decide (x.toDays ≤ ccEndJuizo calendario fim.toDays 0)
-
-/-- An act no later than the last day of the period, before any passing, is in time. -/
-theorem ateFimEmJuizo_of_le (fim x : Date) (h : x.toDays ≤ fim.toDays) :
-    ateFimEmJuizo fim x = true := by
-  simp only [ateFimEmJuizo, ccEndJuizo, decide_eq_true_eq]
-  exact Nat.le_trans h (roll_ge _ _)
 
 /-! ## Penalty frames -/
 

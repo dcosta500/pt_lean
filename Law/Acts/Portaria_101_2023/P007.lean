@@ -380,9 +380,11 @@ obligation or award premise, imputable to the beneficiary. -/
 def podeRevogar (incumprimento imputavel : Bool) : Bool := incumprimento && imputavel
 
 /-- Source: Portaria 101/2023 [anexo] art. 16 n.º 2 (vigor 2026-10-17). Refund of the support received plus default
-interest at the legal rate (computed amount is an input), within 60 working days of notification. -/
+interest at the legal rate (computed amount is an input). -/
 def montanteDevolver (recebido jurosMora : Cents) : Cents := recebido + jurosMora
 
+/-- Source: Portaria 101/2023 [anexo] art. 16 n.º 2 (vigor 2026-10-17). The refund is made by the
+last of the 60 working days after the notification. -/
 def devolucaoEmPrazo (isWorkingDay : Date → Bool) (notificacao pagamento : Date) : Bool :=
   dentroDeDiasUteis (porData isWorkingDay) notificacao 60 pagamento
 
