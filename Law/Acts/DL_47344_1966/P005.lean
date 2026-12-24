@@ -40,8 +40,10 @@ encoded: 1804 n.º 1, 1842 n.º 1 a) and n.º 2 (husband), and arts. 8 to 10 of 
 * 1921 n.º 2: read parent by parent like n.º 1.
 * 1844 n.º 2: the 90 days limit the filing of a new action; no period is stated there for carrying on a pending one.
 * 1857 n.º 4: the notification is asked of the court («requerer judicialmente»), so the answer is
-  read as given in that proceeding, an act in court. The other reading: it may be given in another
-  form of n.º 2, out of court, and only a Sunday or holiday moves the end.
+  read as given in that proceeding, an act in court. Two other readings: it may be given in another
+  form of n.º 2, out of court, and only a Sunday or holiday moves the end; or the 30 days are a
+  procedural period, suspended in the judicial holidays (Lei 41/2013 [anexo] art. 138), and one
+  notified on 1 July 2026 has until 16 September, not 1 September.
 * 1857 n.º 1: when several adult descendants of a predeceased child are alive, all must assent ("estes").
 * 1890 n.ºs 1, 2: the 30 days apply to accepting as well as to applying to the court (n.º 2: "nada tiverem providenciado").
 * 1906 n.º 1: the urgency exception belongs to the joint regime, not to the sole exercise decided under n.º 2.
