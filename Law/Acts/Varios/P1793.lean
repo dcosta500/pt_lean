@@ -1,5 +1,6 @@
 import Law.Common
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1793: DL 107/2017 (cross-border account opening, ADR), DL 87-A/2025 (State real estate),
@@ -36,7 +37,11 @@ import Law.Prazos.Counting
 ## Modelling choices and readings
 * Business days are indices in a business-day calendar supplied by the caller (as in `Varios.P1792`); calendar
   periods use `Date.addDays` (trigger day not counted); month/year periods use `addMonths` (same day number, clamped
-  to the month's length). How CPA/CPC rules count the 45/15/20-day periods is left to the caller (day counts).
+  to the month's length). How CPA/CPC rules count the 45/15-day periods is
+  left to the caller (day counts).
+* DL 232/2007 art. 3 n.º 3: the 20 days are working days. The act has no rule of its own for
+  counting, and the Código do Procedimento Administrativo applies: DL 4/2015 [anexo] art. 87 c), and
+  before it art. 72 of the code of 1991.
 * DL 107/2017 art. 23 n.º 2: the specified date must be at least the 6th business day after receipt of the
   authorisation; a missing or too-early date falls back to that 6th day, by the art. 17 n.º 4 rule that art. 23
   n.º 1 c) cites. Pending obligations block the closure (n.º 3).
@@ -86,7 +91,7 @@ Portaria 268/2025 amended texts without a decidable rule; DL 36/2014 art. 7 n.º
 namespace Law.Acts.Varios.P1793
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (calendario cpaEnd mesesAntes)
 
 /-- Add `k` calendar months, keeping the day number (clamped to the length of the target month). -/
 def addMonths (t : Date) (k : Nat) : Date :=
@@ -419,9 +424,15 @@ theorem park_plan_deadline : parkPlanDeadline = ⟨2009, 11, 8⟩ := by decide
 def subjectToSEA (listedSector frameworkAnnexProjects natura framework qualifiedSignificant : Bool) : Bool :=
   (listedSector && frameworkAnnexProjects) || natura || (framework && qualifiedSignificant)
 
-/-- Source: DL 232/2007 [decreto] art. 3 n.ºs 3, 4 (vigor 1900-01-01). Observations from consulted entities count only if given within 20 days. -/
-def opinionConsidered (dayGiven : Nat) : Bool := decide (dayGiven ≤ 20)
+/-- Source: DL 232/2007 [decreto] art. 3 n.ºs 3, 4 (vigor 1900-01-01). Observations from consulted
+entities count only if given within 20 working days of the request (DL 4/2015 [anexo] art. 87). -/
+def opinionConsidered (requested given : Date) : Bool :=
+  decide (given.toDays ≤ cpaEnd calendario false requested.toDays 20)
 
-theorem day21_opinion_ignored : opinionConsidered 21 = false := by decide
+/-- Requested on Monday, 1 March 2027, with Good Friday on the 26th: the last day is Tuesday, the
+30th. -/
+theorem opinion_after_the_20th_working_day_ignored :
+    opinionConsidered ⟨2027, 3, 1⟩ ⟨2027, 3, 30⟩ = true ∧
+      opinionConsidered ⟨2027, 3, 1⟩ ⟨2027, 3, 31⟩ = false := by decide +kernel
 
 end Law.Acts.Varios.P1793

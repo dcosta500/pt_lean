@@ -1,6 +1,7 @@
 import Law.Common
 import Law.Majorias.Votes
 import Law.Prazos.Counting
+import Law.Prazos.Suspensos
 
 /-!
 # Varios batch 1794: DL 232/2007 (strategic environmental assessment), Lei 53/2008 (internal security), Lei 25/2006
@@ -32,9 +33,14 @@ import Law.Prazos.Counting
   CNPD opinion), n.º 3 (emergency calls).
 
 ## Modelling choices and readings
-* Day periods: the trigger day is excluded (`Date.addDays`). Year periods use `Law.Prazos.addMonths` (12 k months,
-  day clamped to the month length). Working-day counts (Lei 25/2006 art. 10) and hours (Lei 53/2008 art. 33) are
-  inputs counted by the caller.
+* DL 232/2007: the periods of the opinions and consultations are working days (`lastDay`). The act
+  has no rule of its own for counting, and the Código do Procedimento Administrativo applies:
+  DL 4/2015 [anexo] art. 87 c), and before it art. 72 of the code of 1991. The minimum length of the
+  public consultation (art. 7 n.º 7) is a number of working days, because it runs inside the
+  procedure. The other reading: consecutive days, as the length of an effect.
+* The other day periods: the trigger day is excluded (`Date.addDays`). Year periods use
+  `Law.Prazos.addMonths` (12 k months, day clamped to the month length). Working-day counts (Lei
+  25/2006 art. 10) and hours (Lei 53/2008 art. 33) are inputs counted by the caller.
 * Judgement-laden conditions («não prejudiquem o funcionamento», «circunstâncias excepcionais», «adequado»,
   proportionality, conjuntura económica) are `Bool` inputs.
 * Money in cents; escudo amounts of DL 597/1973 in centavos (1$00 = 100). Shares in milli-percent.
@@ -60,9 +66,9 @@ import Law.Prazos.Counting
     nothing beyond the 25 € floor (`cumulB_max_eq_sum_when_above_floor`).
 
 ## Notes (not findings)
-* DL 232/2007 art. 4 n.º 2 gives 30 days for the opinion on whether a small-area plan has significant effects, while
-  the general consultation on subjection of art. 3 n.º 3 gives 20 days and art. 3 n.º 4 disregards late opinions
-  (`smallArea_window_longer`). Read as lex specialis; noted only.
+* DL 232/2007 art. 4 n.º 2 gives 30 days for the opinion on whether a small-area plan has
+  significant effects, while the general consultation on subjection of art. 3 n.º 3 gives 20 days
+  and art. 3 n.º 4 disregards late opinions. Read as lex specialis; noted only.
 * Lei 25/2006 art. 19 n.º 1: the 120-day adaptation deadline ends on the same day the law enters into force
   (`adaptation_deadline_eq_entry`), though art. 19 itself is in force from the day after publication.
 * Lei 25/2006 art. 17 n.º 1 still names DGCI and InIR (bodies since restructured); n.º 4 already says AT. Harmless.
@@ -79,11 +85,17 @@ Lei 25/2006 art. 15 n.º 1, art. 17 n.os 4-5, art. 17-A n.º 1 (competence of th
 namespace Law.Acts.Varios.P1794
 
 open Law
+open Law.Prazos (calendario cpaEnd)
 
 /-- Euros to cents. -/
 def eur (n : Int) : Cents := n * 100
 
 /-! ## DL 232/2007 -/
+
+/-- The last of `n` working days after `trigger`, in the administrative procedure.
+Source: DL 4/2015 [anexo] art. 87 b), c) e f) (vigor 1900-01-01). -/
+def lastDay (trigger : Date) (n : Nat) : Date :=
+  Date.ofDays (cpaEnd calendario false trigger.toDays n)
 
 /-- Source: DL 232/2007 [decreto] art. 4 n.º 1 (vigor 1900-01-01). A plan of art. 3 n.º 1 a)/b) that only uses small
 areas at local level or is a minor change needs assessment only if found to have significant effects; `none` means
@@ -91,40 +103,46 @@ the article does not apply (art. 3 governs). -/
 def smallAreaAssessmentRequired (inArt3n1ab smallAreaOrMinorChange significantEffects : Bool) : Option Bool :=
   if inArt3n1ab && smallAreaOrMinorChange then some significantEffects else none
 
-/-- Source: DL 232/2007 [decreto] art. 4 n.º 2 (vigor 1900-01-01). Optional opinion on significant effects: 30 days. -/
-def smallAreaOpinionDays : Nat := 30
+/-- Source: DL 232/2007 [decreto] art. 4 n.º 2 (vigor 1900-01-01). Last day of the optional opinion
+on significant effects: 30 working days after the request. -/
+def smallAreaOpinionDue (requested : Date) : Date := lastDay requested 30
 
-/-- Source: DL 232/2007 [decreto] art. 3 n.º 3 (vigor 1900-01-01). General consultation on subjection: 20 days. -/
-def subjectionOpinionDays : Nat := 20
+/-- Source: DL 232/2007 [decreto] art. 3 n.º 3 (vigor 1900-01-01). Last day of the general
+consultation on subjection: 20 working days after the request. -/
+def subjectionOpinionDue (requested : Date) : Date := lastDay requested 20
 
 /-- Source: DL 232/2007 [decreto] art. 5 n.º 2 (vigor 1900-01-01). Effects better assessed at another level of the
 system of plans are excluded from the scope. -/
 def effectInScope (inSystemOfPlans betterAssessedAtOtherLevel : Bool) : Bool :=
   !(inSystemOfPlans && betterAssessedAtOtherLevel)
 
-/-- Source: DL 232/2007 [decreto] art. 5 n.º 3-4 (vigor 1900-01-01). Scoping opinions are due 20 days after the
-request. -/
-def scopingOpinionDue (requested : Date) : Date := requested.addDays 20
+/-- Source: DL 232/2007 [decreto] art. 5 n.º 3-4 (vigor 1900-01-01). Scoping opinions are due 20
+working days after the request. -/
+def scopingOpinionDue (requested : Date) : Date := lastDay requested 20
+
+/-- Requested on Monday, 1 March 2027, with Good Friday on the 26th: the 20 days end on Tuesday, the
+30th, and the 30 days of art. 4 n.º 2 on 13 April. -/
+example : scopingOpinionDue ⟨2027, 3, 1⟩ = ⟨2027, 3, 30⟩ ∧
+    subjectionOpinionDue ⟨2027, 3, 1⟩ = ⟨2027, 3, 30⟩ ∧
+    smallAreaOpinionDue ⟨2027, 3, 1⟩ = ⟨2027, 4, 13⟩ := by decide +kernel
 
 /-- Source: DL 232/2007 [decreto] art. 5 n.º 5 (vigor 1900-01-01). When an art. 3 n.º 3 opinion is requested it must
 also cover the scope and the reach of the information. -/
 def subjectionOpinionMustCoverScope (art3n3Requested : Bool) : Bool := art3n3Requested
 
-theorem smallArea_window_longer : subjectionOpinionDays < smallAreaOpinionDays := by decide
-
 /-- Who is consulted under art. 7. -/
 inductive Consultee | entity | publicAudience
   deriving DecidableEq, Repr
 
-/-- Source: DL 232/2007 [decreto] art. 7 n.º 3, n.º 7 e n.º 9 (vigor 1900-01-01). Consultation period: entities 30
-days, public at least 30 days; shorter only under a joint despacho recognising exceptional circumstances, and the
-period must still be adequate. -/
-def consultationPeriodValid (who : Consultee) (days : Nat)
+/-- Source: DL 232/2007 [decreto] art. 7 n.º 3, n.º 7 e n.º 9 (vigor 1900-01-01). Consultation
+period in working days: entities 30, public at least 30; shorter only under a joint despacho
+recognising exceptional circumstances, and the period must still be adequate. -/
+def consultationPeriodValid (who : Consultee) (workingDays : Nat)
     (exceptionalJointDespacho adequate : Bool) : Bool :=
   let normal := match who with
-    | .entity => days == 30
-    | .publicAudience => decide (30 ≤ days)
-  normal || (exceptionalJointDespacho && adequate && decide (days < 30))
+    | .entity => workingDays == 30
+    | .publicAudience => decide (30 ≤ workingDays)
+  normal || (exceptionalJointDespacho && adequate && decide (workingDays < 30))
 
 /-- Source: DL 232/2007 [decreto] art. 7 n.º 7 (vigor 1900-01-01). Publicity: electronic means always; newspaper
 notices in at least two successive editions when the scope justifies it. -/
