@@ -376,9 +376,9 @@ reimburses the State on notification; unpaid after 40 days, collection proceeds 
 def mayCollectCoercively (C : Cal) (notified today : Date) (paid : Bool) : Bool :=
   !paid && decide (cpaEnd C false notified.toDays 40 < today.toDays)
 
-/-- The State can never take over in the first 124 calendar days after the notification: 90 days of
-the CPA always take in at least 34 days of weekends. -/
-theorem takeover_day90_not_yet (C : Cal) (n t : Date) (p : Bool)
+/-- For want of a plan, the State can never take over in the first 124 calendar days after the
+notification: 90 days of the CPA always take in at least 34 days of weekends. -/
+theorem no_takeover_in_first_124_days (C : Cal) (n t : Date) (p : Bool)
     (h : t.toDays ≤ n.toDays + 124) : mayTakeOverNoPlan C n t p = false := by
   have := Law.Prazos.cpa_weekend_floor C n.toDays 90 (by decide)
   have h' : ¬ cpaEnd C false n.toDays 90 < t.toDays := by omega

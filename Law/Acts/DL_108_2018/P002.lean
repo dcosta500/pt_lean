@@ -57,7 +57,8 @@ classification and appeal).
   inputs. "Três décimas de um dos limites" of art. 67 is read against the annual limits (effective 20 mSv, lens 20 mSv,
   skin and extremities 500 mSv). Where both apply the controlled zone prevails (the stricter classification).
 * Art. 84: the 1 mSv trigger is strict ("superior a").
-* Art. 86 n.º 5: additional examinations suspend the 30-day period; the days of suspension are added to the deadline.
+* Art. 86 n.º 5: additional examinations suspend the 30-day period; the working days of suspension
+  are added to the 30.
 * Judgment facts (adequacy, relevance, "significativos") are Bool inputs, never decided here.
 
 ## Observation (not claimed as a finding)
@@ -254,7 +255,8 @@ def art38n1Deadline (C : Cal) (triggerDays : List Nat) : Option Nat :=
   | none => none
   | some m => some (cpaEnd C false m 30)
 
-/-- The alternative reading of art. 38 n.º 1: the 30 days run from the earliest trigger. -/
+/-- Source: DL 108/2018 [decreto] art. 38 n.º 1 and art. 189 (vigor 1900-01-01). The alternative
+reading: the 30 days run from the earliest trigger. -/
 def art38n1DeadlineEarliest (C : Cal) (triggerDays : List Nat) : Option Nat :=
   match triggerDays.min? with
   | none => none

@@ -22,10 +22,13 @@ follow-up), art. 22 (practices subject to registo or licence), art. 23 (exemptio
   the day of the request, even if the service is closed.
 * The five years of art. 14 n.º 2 are the length of a term, not a period for an act before a
   service: the end is not transferred and may be a Sunday or a holiday.
-* Art. 11 n.º 2: an extension must be decided by the authority, on a ground (complexity or the titular's request),
-  must go beyond 10 days and not beyond 30. Art. 10 n.º 1 repeats the 10 days without the emergency rule or the
-  extension; `art10_art11_differ` shows the exact cases where the two numbers give different answers. Art. 11 is
-  read as the specific rule, art. 10 n.º 1 as the general statement; this is a drafting redundancy, not a finding.
+* Art. 11 n.º 2: an extension must be decided by the authority, on a ground (complexity or the
+  titular's request), must go beyond 10 days and not beyond 30. Art. 10 n.º 1 repeats the 10 days
+  without the emergency rule or the extension; `art10_art11_differ` (emergency) and
+  `art10_art11_differ_extension` (valid extension) show that the two numbers give different
+  answers, and `plain_term` that without either the last day is the same. Art. 11 is read as the
+  specific rule, art. 10 n.º 1 as the general statement; this is a drafting redundancy, not a
+  finding.
 * Art. 4 n.º 1 cy (zona vigiada) and ct (trabalhador exposto): the statute speaks of "limites de dose" in the plural;
   each relevant dose quantity is a pair (probable annual dose, limit) in the same unit. Zona vigiada: some dose is
   above 1/10 of its limit and none is above 3/10. Trabalhador exposto: some probable dose is above the limit for

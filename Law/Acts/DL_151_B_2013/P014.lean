@@ -75,7 +75,7 @@ from Lei 50/2006 art. 22, publicity above half the maximum).
   before the refusal of n.º 6 can (`art31E_tacit_precedes_default`); depends on APA's choice, so not
   claimed.
 * 26 n.º 6: the entities' 10 days fit inside the authority's 30 if it asks by the 20th working day
-  (`art26_entity_fits`), and not if it asks after it (`art26_entity_does_not_fit`).
+  (`art26_entity_fits`), and not if it asks on the 21st or later (`art26_entity_does_not_fit`).
 
 ## Left out
 26 n.ºs 1, 2, 4, 9, 10 and 31-D n.ºs 2, 3, 5 (competence and qualitative duties), 30 n.ºs 3, 5 (availability with
@@ -302,7 +302,8 @@ def art31CTacitLiteral (C : Cal) (submitted : Nat) (aae : Bool) (notified : Opti
   let lim := cpaEnd C false submitted (art31CN9Period aae)
   decide (lim < today) && (match notified with | some n => decide (lim < n) | none => true)
 
-/-- Alternative reading of n.º 13: the period meant is the 100 days of n.º 11. -/
+/-- Source: DL 151-B/2013 [decreto] art. 31-C n.os 11 and 13 (vigor 2023-02-11) and art. 46 (vigor
+2018-01-01). Alternative reading of n.º 13: the period meant is the 100 days of n.º 11. -/
 def art31CTacitN11 (C : Cal) (submitted : Nat) (notified : Option Nat) (today : Nat) : Bool :=
   let lim := cpaEnd C false submitted 100
   decide (lim < today) && (match notified with | some n => decide (lim < n) | none => true)
