@@ -1,67 +1,90 @@
 import Law.Common
+import Law.Prazos.Auxiliares
 
 /-!
 # Lei n.º 50/2012 (regime jurídico da atividade empresarial local), batch 001
 
-## Formalized
+## Articles formalized
 Arts. 8, 12, 16, 18 (serviços municipalizados), 19, 22, 25, 44, 54, 55 n.º 5, 61, 62, 68 and 70.
 
-## Modelling choices
-* Money is integer cents; rates are milli-percent (`Law.Rate`); dates are `Law.Date`.
-* "No prazo de 15 dias" is a closed window of calendar days that starts at the event and ends 15 days later
-  (`withinDays`). Where the text does not say what starts the period, the natural event is a parameter:
-  art. 8 n.º 4 (creation), art. 16 n.º 4 (the agreement), art. 18 n.º 3 (the extinction), art. 22 n.º 2 (the
-  constitution or participation), art. 25 n.º 7 (the opinion), art. 54 n.º 2 (the acquisition), art. 61 n.º 3 (the
-  deliberation).
-* Periods in months use `addMonths`, which clamps the day to the length of the target month.
-* Facts left to judgment or to other articles (whether a society is under "influência dominante", whether a study
-  is adequate, whether art. 66 applies) are `Bool` inputs.
-* Art. 62 n.º 1 says "nos últimos três anos" in each of a) to d). `Leitura.soma` reads the three years together
-  (sums of the three exercícios), `Leitura.cadaAno` reads that the situation holds in each of the three.
-  `art62_cadaAno_implica_soma` and `art62_soma_nao_implica_cadaAno` show the first reading is strictly narrower.
-* Art. 62 n.º 1 c) is encoded literally: operating result minus amortizações e depreciações is negative.
-* Art. 62 n.º 16: for the entities of art. 58 n.º 3, only exercícios that begin on or after the start of the count
-  (a parameter: the entry into force of Lei 69/2015 is not given in the DB text) enter the three years.
-* Arts. 68 and 70 are transitional rules counted from the entry into force of the law, which the DB text does not
-  state; it is a parameter `entrada`.
+## Modelling choices and readings
+* Money is integer cents; rates are milli-percent (`Law.Rate`); dates are `Law.Date`; periods in
+  months use `Law.Prazos.addMonths`.
+* The law states no rule of its own for counting. The «15 dias» and the six months are continuous,
+  and an end on a Sunday or holiday passes to the next working day (DL 47344/1966 [anexo] art. 279.º
+  e), `passaFim`). The other reading, for the communications and deliberations as acts of an
+  administrative procedure (CPA art. 87.º): 15 working days, and an end in months passes from
+  Saturday too.
+* «15 dias» is counted as fifteen days. The other reading: two weeks (art. 279.º d)), one day less.
+* Where the text does not say what starts a period of 15 days, the natural event is a parameter:
+  art. 8 n.º 4 (creation), art. 16 n.º 4 (the agreement), art. 18 n.º 3 (the extinction), art. 22
+  n.º 2 (the constitution or participation), art. 25 n.º 7 (the opinion), art. 54 n.º 2 (the
+  acquisition), art. 61 n.º 3 (the deliberation).
+* Durations, antecedences and windows do not pass: the three-year mandate of art. 12 n.º 3, which
+  runs to the end of its last day (art. 279.º c)); the 30 days of art. 44 n.º 1; the 12 months of
+  art. 62 n.º 9 (the other reading: a period to open the competition, which passes); the year of
+  art. 62 n.º 11, counted back from the deliberation (`Law.Prazos.mesesAntes`).
+* Facts left to judgment or to other articles (whether a society is under "influência dominante",
+  whether a study is adequate, whether art. 66 applies) are `Bool` inputs.
+* Art. 62 n.º 1 says "nos últimos três anos" in each of a) to d). `Leitura.soma` reads the three
+  years together (sums of the three exercícios), `Leitura.cadaAno` reads that the situation holds in
+  each of the three. `art62_cadaAno_implica_soma` and `art62_soma_nao_implica_cadaAno` show that
+  `cadaAno` is strictly narrower.
+* Art. 62 n.º 1 c) is encoded literally: operating result minus amortizações e depreciações is
+  negative. Where «resultado operacional» is the accounting figure, from which they are already
+  deducted, the letter deducts them twice. The law does not define it, so this is not a finding.
+* Art. 62 n.º 16: for the entities of art. 58 n.º 3, only exercícios that begin on or after the
+  start of the count (a parameter: the entry into force of Lei 69/2015 is not given in the DB text)
+  enter the three years.
+* Arts. 68 and 70 are transitional rules counted from the entry into force of the law, the parameter
+  `entrada`: 1-9-2012 (`entradaEmVigor`, art. 72.º).
+* Art. 70 n.º 4, «nos três anos imediatamente anteriores à entrada em vigor»: the last three closed
+  exercícios (2009 to 2011 for calendar years), the only ones with accounts. The other reading: the
+  exercícios begun in the 36 months before the entry into force (2010 to 2012, the last still
+  running).
 
 ## What the theorems show
-* Art. 62 n.º 1: the two readings of "últimos três anos" (above); the exemption of n.º 15 removes every ground.
-* Art. 16 n.º 2: what may be handed to the municipality is the positive result minus the debt, never below zero
-  (`resultadoEntregavel_le`, `entregavel_mais_retido`).
-* Art. 25: the second remunerated member needs a three-year sum of proveitos of at least 15 million euros
-  (`art25_limiar`).
+* Art. 62 n.º 1: the two readings of "últimos três anos" (above); the exemption of n.º 15 removes
+  every ground.
+* Art. 16 n.º 2: what may be handed to the municipality is the positive result minus the debt, never
+  below zero (`resultadoEntregavel_le`, `entregavel_mais_retido`).
+* Art. 25: the second remunerated member needs a three-year sum of proveitos of at least 15 million
+  euros (`art25_limiar`).
 * Art. 44: reincidence doubles the retention; demonstrating exercise of the company rights removes it.
+* Art. 70 n.º 2: the duty arises only after the period, and adapting the statutes later does not
+  remove it (`art70_adequacao_tardia_mantem_dever`).
 
 ## Findings
 None.
 
 ## Left out
-Art. 8 n.º 1, 2, 5; art. 12 n.º 2 (nomination by the câmara, with free dismissal) beyond the mandate; art. 16 n.º 1
-(budget attachment is encoded only as equality of totals); art. 19 n.º 2, 3 (only a Bool); art. 22 n.º 3, 4 (duties of
-the conservatória and of the DGAL); art. 25 n.º 1, 6 (competences of the fiscal único, except the 15-day report of
-n.º 7); art. 44 n.º 6; art. 55 n.º 1, 2, 3, 4 (internal control, balanced results, information, application of other
-articles); art. 62 n.º 4 to 6, 10, 18 (cross-references and employment-law consequences); art. 70 n.º 5.
+Art. 8 n.º 1, 2, 5; art. 12 n.º 2 (nomination by the câmara, with free dismissal) beyond the
+mandate; art. 16 n.º 1 (budget attachment is encoded only as equality of totals); art. 19 n.º 2, 3
+(only a Bool); art. 22 n.º 3, 4 (duties of the conservatória and of the DGAL); art. 25 n.º 1, 6
+(competences of the fiscal único, except the 15-day report of n.º 7); art. 44 n.º 6; art. 55 n.º 1,
+2, 3, 4 (internal control, balanced results, information, application of other articles); art. 62
+n.º 4, 5, 10, 18 (cross-references and employment-law consequences) and the condition of n.º 6 that
+the workers be assigned to, and needed for, the integrated activities; the six months of art. 70
+n.º 3; art. 70 n.º 5.
 -/
 
 namespace Law.Acts.Lei_50_2012.P001
 
 open Law
+open Law.Prazos (addMonths emFalta mesesAntes passaFim)
 
-/-- A closed window of `n` calendar days starting at `start`. -/
+/-- Source: DL 47344/1966 [anexo] art. 279 b), e) (vigor 1900-01-01). `done` is within the `n` days
+after `start`; an end on a Sunday or holiday passes to the next working day. -/
 def withinDays (start done : Date) (n : Nat) : Bool :=
-  decide (start ≤ done) && decide (done ≤ start.addDays n)
+  decide (start ≤ done) && decide (done ≤ passaFim (start.addDays n))
 
-/-- Add `k` months to a date, clamping the day to the length of the target month. -/
-def addMonths (t : Date) (k : Nat) : Date :=
-  let tot := t.y * 12 + (t.m - 1) + k
-  let y := tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
-
-/-- A closed window of `k` months starting at `start`. -/
+/-- Source: DL 47344/1966 [anexo] art. 279 c), e) (vigor 1900-01-01). The same for `k` months. -/
 def withinMonths (start done : Date) (k : Nat) : Bool :=
-  decide (start ≤ done) && decide (done ≤ addMonths start k)
+  decide (start ≤ done) && decide (done ≤ passaFim (addMonths start k))
+
+/-- Source: Lei 50/2012 [corpo] art. 72 (vigor 1900-01-01). The law enters into force on the 1st of
+the month after its publication, of 31-8-2012. -/
+def entradaEmVigor : Date := ⟨2012, 9, 1⟩
 
 /-! ## Artigo 8 -/
 
@@ -77,6 +100,11 @@ def estudoCompleto (e : EstudoCriacao) : Bool := e.economico && e.tecnico && e.f
 /-- Source: Lei 50/2012 [corpo] art. 8 n.º 4 (vigor 2015-07-17). The creation is communicated to the DGAL within 15 days. -/
 def art8ComunicacaoNoPrazo (criacao comunicacao : Date) : Bool := withinDays criacao comunicacao 15
 
+/-- Created on 14 March 2026: the 15th day is Sunday, the 29th, and passes to Monday. -/
+example : art8ComunicacaoNoPrazo ⟨2026, 3, 14⟩ ⟨2026, 3, 30⟩ = true ∧
+    art8ComunicacaoNoPrazo ⟨2026, 3, 14⟩ ⟨2026, 3, 31⟩ = false := by
+  decide +kernel
+
 /-- Source: Lei 50/2012 [corpo] art. 8 n.º 3 (vigor 2015-07-17). The creation is regular only if the complete study was done on or before the creation date. -/
 def art8CriacaoRegular (e : EstudoCriacao) (estudoFeitoEm criacao : Date) : Bool :=
   estudoCompleto e && decide (estudoFeitoEm ≤ criacao)
@@ -91,10 +119,15 @@ def fimMandato (nomeacao : Date) : Date := addMonths nomeacao 36
 
 /-- Source: Lei 50/2012 [corpo] art. 12 n.º 2 (vigor 2020-04-01). A member is in office until the end of the three-year mandate, unless dismissed earlier (dismissal at any time by the câmara). -/
 def emFuncoes (nomeacao hoje : Date) (exoneracao : Option Date) : Bool :=
-  decide (nomeacao ≤ hoje) && decide (hoje < fimMandato nomeacao) &&
+  decide (nomeacao ≤ hoje) && decide (hoje ≤ fimMandato nomeacao) &&
     (match exoneracao with
      | none => true
      | some e => decide (hoje < e))
+
+/-- Appointed on 15 March 2023: still in office on Sunday, 15 March 2026, and not on the 16th. -/
+example : emFuncoes ⟨2023, 3, 15⟩ ⟨2026, 3, 15⟩ none = true ∧
+    emFuncoes ⟨2023, 3, 15⟩ ⟨2026, 3, 16⟩ none = false := by
+  decide
 
 /-! ## Artigo 16 -/
 
@@ -368,22 +401,61 @@ def contagemArt58 (inicioContagem : Date) (t : Trienio) : Bool :=
 def dissolucaoObrigatoriaArt58 (inicioContagem : Date) (l : Leitura) (t : Trienio) (a b c : Bool) : Bool :=
   contagemArt58 inicioContagem t && dissolucaoObrigatoria l t a b c
 
-/-- Source: Lei 50/2012 [corpo] art. 62 n.º 1 e 2 (vigor 2025-01-01). The dissolution deliberation is due within six months of the situation (also for the regimes of arts. 63 to 65). -/
-def art62PrazoDeliberacao (situacao deliberacao : Date) : Bool := decide (situacao ≤ deliberacao) && decide (deliberacao ≤ addMonths situacao 6)
+/-- Source: Lei 50/2012 [corpo] art. 62 n.º 1 e 2 (vigor 2025-01-01). The dissolution deliberation
+is due within six months of the situation (also for the regimes of arts. 63 to 65). -/
+def art62PrazoDeliberacao (situacao deliberacao : Date) : Bool :=
+  withinMonths situacao deliberacao 6
 
-/-- Source: Lei 50/2012 [corpo] art. 62 n.º 7 (vigor 2025-01-01). The cedência agreements are made within six months after the dissolution deliberation, otherwise they are void; this is true if the agreement is valid as to time. -/
-def art62AcordoCedenciaValido (deliberacao acordo : Date) : Bool := withinMonths deliberacao acordo 6
+/-- A situation of 1 November 2025: 1 May 2026 is a holiday, so Saturday the 2nd is in time. -/
+example : art62PrazoDeliberacao ⟨2025, 11, 1⟩ ⟨2026, 5, 2⟩ = true ∧
+    art62PrazoDeliberacao ⟨2025, 11, 1⟩ ⟨2026, 5, 3⟩ = false := by
+  decide +kernel
 
-/-- Source: Lei 50/2012 [corpo] art. 62 n.º 8, 9 e 13 (vigor 2025-01-01). A seconded permanent worker may apply to a public-employment-only competition opened within 12 months of the agreement, for posts matching the work being done. -/
-def art62PodeCandidatar (contratoSemTermo cedenciaN6 postoCorrespondeAFuncoes : Bool) (acordo abertura : Date) : Bool :=
-  contratoSemTermo && cedenciaN6 && postoCorrespondeAFuncoes && withinMonths acordo abertura 12
-
-/-- Source: Lei 50/2012 [corpo] art. 62 n.º 11 (vigor 2025-01-01). Art. 62 n.º 6 to 10 apply only to permanent workers admitted at least one year before the dissolution deliberation. -/
+/-- Source: Lei 50/2012 [corpo] art. 62 n.º 11 (vigor 2025-01-01). Art. 62 n.º 6 to 10 apply only to
+permanent workers admitted at least one year before the dissolution deliberation. -/
 def art62TrabalhadorAbrangido (contratoSemTermo : Bool) (admissao deliberacao : Date) : Bool :=
-  contratoSemTermo && decide (addMonths admissao 12 ≤ deliberacao)
+  contratoSemTermo && decide (admissao ≤ mesesAntes deliberacao 12)
 
-/-- Source: Lei 50/2012 [corpo] art. 62 n.º 11 (vigor 2025-01-01). No compensation for the extinction of the former post when a public employment relationship is formed. -/
-def art62CompensacaoDevida : Bool := false
+/-- For a deliberation of 28 February 2025, admission on 29 February 2024 is one day short. -/
+example : art62TrabalhadorAbrangido true ⟨2024, 2, 29⟩ ⟨2025, 2, 28⟩ = false ∧
+    art62TrabalhadorAbrangido true ⟨2024, 2, 28⟩ ⟨2025, 2, 28⟩ = true := by
+  decide
+
+/-- Source: Lei 50/2012 [corpo] art. 62 n.º 6, 7 e 11 (vigor 2025-01-01). A cedência agreement of a
+company in liquidation, for a covered worker, made within six months after the dissolution
+deliberation (otherwise void). -/
+def art62AcordoCedenciaValido (contratoSemTermo emLiquidacao : Bool)
+    (admissao deliberacao acordo : Date) : Bool :=
+  emLiquidacao && art62TrabalhadorAbrangido contratoSemTermo admissao deliberacao &&
+    withinMonths deliberacao acordo 6
+
+/-- Deliberation of 1 November 2025: an agreement of 2 May 2026 is valid; one for a worker admitted
+three months before the deliberation is not. -/
+example : art62AcordoCedenciaValido true true ⟨2020, 1, 6⟩ ⟨2025, 11, 1⟩ ⟨2026, 5, 2⟩ = true ∧
+    art62AcordoCedenciaValido true true ⟨2025, 8, 1⟩ ⟨2025, 11, 1⟩ ⟨2026, 5, 2⟩ = false := by
+  decide +kernel
+
+/-- Source: Lei 50/2012 [corpo] art. 62 n.º 8, 9, 11 e 13 (vigor 2025-01-01). While dissolution or
+liquidation is pending, a covered seconded worker may apply to a public-employment-only competition
+opened within 12 months of the agreement, for posts matching the work being done. -/
+def art62PodeCandidatar (contratoSemTermo cedenciaN6 postoCorrespondeAFuncoes emPendencia : Bool)
+    (admissao deliberacao acordo abertura : Date) : Bool :=
+  art62TrabalhadorAbrangido contratoSemTermo admissao deliberacao && cedenciaN6 &&
+    postoCorrespondeAFuncoes && emPendencia &&
+    decide (acordo ≤ abertura) && decide (abertura ≤ addMonths acordo 12)
+
+/-- A worker admitted three months before the deliberation may not apply; one admitted a full year
+before may. -/
+example : art62PodeCandidatar true true true true
+      ⟨2025, 8, 1⟩ ⟨2025, 11, 1⟩ ⟨2025, 12, 1⟩ ⟨2026, 3, 2⟩ = false ∧
+    art62PodeCandidatar true true true true
+      ⟨2024, 11, 1⟩ ⟨2025, 11, 1⟩ ⟨2025, 12, 1⟩ ⟨2026, 3, 2⟩ = true := by
+  decide
+
+/-- Source: Lei 50/2012 [corpo] art. 62 n.º 11 (vigor 2025-01-01). A covered worker who forms a
+permanent public employment relationship is owed no compensation for the former post. -/
+def art62CompensacaoAfastada (trabalhadorAbrangido constituiEmpregoPublico : Bool) : Bool :=
+  trabalhadorAbrangido && constituiEmpregoPublico
 
 /-- Source: Lei 50/2012 [corpo] art. 62 n.º 12 (vigor 2025-01-01). A dissolution deliberation implying integration or internalisation comes with a plan listing the activities, the posts and the budget availability. -/
 def art62PlanoCompleto (implicaIntegracao atividades postos disponibilidades : Bool) : Bool :=
@@ -444,6 +516,11 @@ def art68DissolvidaOuAlienada (entrada : Date) (dissolucao alienacao : Option Da
   (match dissolucao with | some d => withinMonths entrada d 6 | none => false) ||
   (match alienacao with | some d => withinMonths entrada d 6 | none => false)
 
+/-- The six months from the entry into force end on Friday, 1 March 2013. -/
+example : art68DissolvidaOuAlienada entradaEmVigor (some ⟨2013, 3, 1⟩) none = true ∧
+    art68DissolvidaOuAlienada entradaEmVigor (some ⟨2013, 3, 2⟩) none = false := by
+  decide +kernel
+
 /-- Source: Lei 50/2012 [corpo] art. 68 n.º 3 (vigor 1900-01-01). Within the same six months the empresas locais sell in full their holdings in other companies and leave associations, foundations and cooperatives. -/
 def art68Desinvestimento (entrada : Date) (alienacaoSociedades saidaAssociacoes : Option Date) : Bool :=
   (match alienacaoSociedades with | some d => withinMonths entrada d 6 | none => false) &&
@@ -457,16 +534,31 @@ def art68AquisicaoDaLugarAPreferencia : Bool := false
 /-- Source: Lei 50/2012 [corpo] art. 70 n.º 1 (vigor 1900-01-01). Pre-existing entities and companies adapt their statutes within six months of entry into force. -/
 def art70EstatutosAdequados (entrada adequacao : Date) : Bool := withinMonths entrada adequacao 6
 
-/-- Source: Lei 50/2012 [corpo] art. 70 n.º 2 (vigor 1900-01-01). After the deadline without adaptation, the participant must dissolve the entity or sell its holding in full. -/
-def art70DeveDissolverOuAlienar (entrada hoje : Date) (estatutosAdequados : Bool) : Bool :=
-  decide (addMonths entrada 6 < hoje) && !estatutosAdequados
+/-- Source: Lei 50/2012 [corpo] art. 70 n.º 2 (vigor 1900-01-01). On the day `hoje` the participant
+must dissolve or sell in full: the period is over and the statutes were not adapted within it
+(`adequacao` is the date they were, if ever). -/
+def art70DeveDissolverOuAlienar (entrada hoje : Date) (adequacao : Option Date) : Bool :=
+  emFalta (passaFim (addMonths entrada 6)) hoje adequacao
+
+/-- Statutes adapted on 1 June 2013, after the end on 1 March: the duty remains. -/
+example : art70DeveDissolverOuAlienar entradaEmVigor ⟨2013, 6, 2⟩ (some ⟨2013, 6, 1⟩) = true ∧
+    art70DeveDissolverOuAlienar entradaEmVigor ⟨2013, 6, 2⟩ (some ⟨2013, 3, 1⟩) = false := by
+  decide +kernel
 
 /-- Source: Lei 50/2012 [corpo] art. 70 n.º 3 (vigor 1900-01-01). Within six months of entry into force the participant must decide to dissolve or sell in full when the entity is in a situation of art. 62 n.º 1 or art. 66 (art. 66 is an input). -/
 def art70DeveDeterminarN3 (situacaoArt62n1 situacaoArt66 : Bool) : Bool := situacaoArt62n1 || situacaoArt66
 
-/-- Source: Lei 50/2012 [corpo] art. 70 n.º 4 (vigor 1900-01-01). The check of art. 25 n.º 4 and art. 62 n.º 1 a) to d) covers the three years immediately before the entry into force. -/
+/-- Source: Lei 50/2012 [corpo] art. 70 n.º 4 (vigor 1900-01-01). The check of art. 25 n.º 4 and
+art. 62 n.º 1 a) to d) covers the three immediately previous years: here, a yearly exercício closed
+by the entry into force and among the last three so closed. -/
 def art70ExercicioAbrangido (inicioExercicio entrada : Date) : Bool :=
-  decide (addMonths inicioExercicio 36 ≥ entrada) && decide (inicioExercicio < entrada)
+  decide (addMonths inicioExercicio 12 ≤ entrada) &&
+    decide (entrada < addMonths inicioExercicio 48)
+
+/-- Of the calendar years 2008 to 2012, those of 2009, 2010 and 2011 are covered. -/
+example : [2008, 2009, 2010, 2011, 2012].map (fun ano =>
+    art70ExercicioAbrangido ⟨ano, 1, 1⟩ entradaEmVigor) = [false, true, true, true, false] := by
+  decide
 
 /-- Source: Lei 50/2012 [corpo] art. 70 n.º 6 (vigor 1900-01-01). Municipalities adapt their municipalized services to chapter II within six months of entry into force. -/
 def art70ServicosAdaptados (entrada adaptacao : Date) : Bool := withinMonths entrada adaptacao 6
@@ -474,13 +566,18 @@ def art70ServicosAdaptados (entrada adaptacao : Date) : Bool := withinMonths ent
 /-- Source: Lei 50/2012 [corpo] art. 70 n.º 7 (vigor 1900-01-01). The workers of art. 62 n.º 8 do not count towards the hiring limits of the State Budget law. -/
 def art70ContaParaLimitesContratacao : Bool := false
 
-theorem art70_prazo_fecha (entrada hoje : Date) :
-    art70DeveDissolverOuAlienar entrada hoje false = true → ¬ hoje ≤ addMonths entrada 6 := by
-  intro h
-  simp [art70DeveDissolverOuAlienar] at h
-  intro h2
-  have : hoje.key ≤ (addMonths entrada 6).key := h2
-  have h3 : (addMonths entrada 6).key < hoje.key := h
-  omega
+theorem art70_dever_so_apos_prazo (entrada hoje : Date) (adequacao : Option Date)
+    (h : art70DeveDissolverOuAlienar entrada hoje adequacao = true) :
+    passaFim (addMonths entrada 6) < hoje := by
+  simp only [art70DeveDissolverOuAlienar, emFalta, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
+
+/-- Adapting the statutes after the period does not undo the duty to dissolve or sell. -/
+theorem art70_adequacao_tardia_mantem_dever (entrada hoje adequacao : Date)
+    (hPrazo : passaFim (addMonths entrada 6) < hoje)
+    (hTarde : passaFim (addMonths entrada 6) < adequacao) :
+    art70DeveDissolverOuAlienar entrada hoje (some adequacao) = true := by
+  have h : ¬ adequacao ≤ passaFim (addMonths entrada 6) := Nat.not_le.mpr hTarde
+  simp [art70DeveDissolverOuAlienar, emFalta, hPrazo, h]
 
 end Law.Acts.Lei_50_2012.P001

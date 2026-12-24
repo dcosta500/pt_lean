@@ -1,5 +1,5 @@
 import Law.Common
-import Law.Prazos.Counting
+import Law.Prazos.Auxiliares
 
 /-!
 # DL 15/2022 (regime jurídico do SEN) — certificação, separação do ORD, monitorização, disposições transitórias
@@ -19,43 +19,73 @@ Statutory text: `data/dre.sqlite3`, act `DL 15/2022 [decreto]`.
   operator), 293.º (social tariff review windows), 295.º, 296.º, 297.º, 300.º (CAE), 301.º, 303.º.
 
 ## Modelling choices and readings
-* Dates are `Law.Date`; "N meses" is `addMonths` (same day N months later, clamped to the last day of
-  the month, as in Código Civil art. 279.º); "N dias" is `Date.addDays` (calendar days). The statute does
-  not say whether the days of arts. 252.º n.º 2, 286.º and 292.º n.º 4 are continuous or business days;
-  we use calendar days and say so in each docstring.
-* "Data de entrada em vigor do presente decreto-lei" is a parameter (`inForce`): it is not in the
-  articles of this batch. Likewise the publication date is read from the DB header (2022-01-14).
+* Dates are `Law.Date`; "N meses" is `Law.Prazos.addMonths` (the same day N months later, or the
+  last day of a shorter month, Código Civil art. 279.º c)).
+* How an end is counted. No article of the act states a rule; art. 4.º n.º 2 subjects its procedures
+  to the general principles of the CPA.
+  - Arts. 229.º n.ºs 4, 6, 9 and 276.º n.º 4 (periods in months of an administrative procedure): the
+    end passes from a day on which the service is closed, Saturday included (CPA art. 87.º f),
+    `monthsEndAtService`).
+  - Art. 252.º n.º 2 (hearing): ten working days (CPA art. 87.º, `hearingEnd`). The other reading,
+    for a network operator outside the CPA: ten calendar days, the end passing from a Sunday or
+    holiday. The whole period must pass, even if the holder has already answered.
+  - The other deadlines and fixed dates for an act (arts. 247.º, 279.º, 282.º, 285.º, 286.º, 292.º,
+    295.º to 297.º, 301.º, 303.º): calendar days or months, the end passing from a Sunday or holiday
+    (Código Civil art. 279.º e), `passaFim`). The other reading, for an act in an administrative
+    procedure: the end passes from Saturday too and, for arts. 286.º and 292.º n.º 4, the days are
+    working days.
+  - Antecedences (arts. 289.º n.º 7 and 300.º n.º 4), the dates of arts. 289.º n.º 1 and 290.º and
+    the windows of art. 293.º do not pass.
+* The Commission's period of art. 229.º n.º 6 follows the European rules for periods, which are
+  outside the base. It is counted here like ERSE's, with the Portuguese holidays (reading). The
+  other reading: it ends on the corresponding day.
+* A default or a silence exists only after the last day (`today`, `Law.Prazos.emFalta`).
+* "Data de entrada em vigor do presente decreto-lei" is the parameter `inForce`; the date is
+  15-1-2022 (`inForceDate`, art. 307.º). The publication date, 14-1-2022, is in the DB header.
+* Art. 233.º n.º 7: «que não excedam os termos do plano financeiro aprovado» is read as qualifying
+  only the decisions on construction and upgrade, so no instruction on daily operation is allowed.
+  The other reading, that it qualifies daily operation too, allows an instruction on daily operation
+  that goes beyond the plan.
+* Art. 303.º does not say from when the 18 months run: from entry into force (reading). The other:
+  from publication, one day earlier.
+* Art. 229.º n.º 6, the «pedido» (an observation on the wording, not a finding). Main reading, B: it
+  is the request for an opinion made by sending the draft under n.º 5. The opinion is «sobre o
+  projeto de decisão remetido nos termos do número anterior» and the extension serves consultations
+  «sobre o referido projeto de decisão», which cannot start before the draft exists. Directive (EU)
+  2019/944, art. 53.º n.ºs 5 and 6, outside the base, is read the same way: the two months run from
+  the regulator's request for an opinion. The other reading, A: it is the «pedido de certificação»
+  of n.ºs 2, 4 and 8, and then the Commission's two months can end before ERSE's four months for the
+  draft (`commission_deadline_can_precede_draft_A`).
 * Facts left to judgment (indications "fortes", "suscetíveis", "adequados") are `Bool` inputs.
 * Properties recorded as theorems, which are not defects of the law: `bt_complementary` (arts. 233.º
   n.º 9 and 234.º n.º 1 are exactly complementary on LV operators of integrated companies),
   `compliance_reading_strict` (the two readings of "igual período" in art. 234.º n.º 6),
   `conversion_can_exceed_1MW` (art. 277.º n.º 5 caps each unit, not the converted total).
-* Art. 289.º n.º 1 lists "MT, BTE e BTN" but gives dates only for BTE and BTN; the MT end date is a
-  parameter (`mtEnd`), not invented.
+* The MT end date of art. 289.º n.º 1 is a parameter (`mtEnd`), not invented.
 * A notice due some months or years before an act is counted back from the act
   (`Law.Prazos.mesesAntes`): the last day is the corresponding one, or the end of that month.
 
-## FINDINGS
-* `commission_deadline_can_precede_draft` (art. 229.º n.ºs 4, 6, 7): depends on the reading of the
-  "pedido" of n.º 6. Reading A: it is the request for certification notified to the Commission under
-  n.º 2 (the only request the article names: «pedido de certificação» in n.os 2, 4 and 8), so the
-  Commission's two-month period can end before ERSE has even had to produce the draft (four months),
-  and n.º 7 would deem "no objections" to a draft that did not yet exist. Reading B: it is the
-  request for an opinion that the sending of the draft under n.º 5 constitutes, so the period counts
-  from receipt of the draft and there is no conflict (`commission_after_draft_B`). The text of n.º 6
-  favours B: the opinion is «sobre o projeto de decisão remetido nos termos do número anterior» and
-  the extension serves consultations «sobre o referido projeto de decisão», which cannot start
-  before the draft exists.
+## Findings
+* `mt_no_cutoff` (art. 289.º n.º 1): the CUR must keep supplying «clientes finais com consumos em
+  MT, BTE e BTN que não exerçam o direito de mudança para um comercializador de mercado livre, até
+  às seguintes datas», but a) dates only «31 de dezembro de 2022, no caso de clientes finais com
+  consumos em BTE» and b) «31 de dezembro de 2027, no caso de clientes finais com consumos em BTN >
+  20,7 kVA e de clientes finais com consumos em BTN ≤ 20,7 kVA». No date is given for MT, so the
+  article sets no end for it; n.ºs 4 and 5 only refer back to the dates of n.º 1. The
+  republication by DL 99/2024 gave no MT date either (and its n.º 3 cited an alínea c) of n.º 1 that
+  it did not have). Reading: the date is sought in this article. A rule of the revoked decrees kept
+  in force by art. 306.º could give one; a keyword search of the base found none.
 
 ## Left out
-Art. 229.º n.ºs 8, 10, 11 and art. 233.º n.º 6 a) modalities (publication, content of notices,
-coordination mechanisms) are only partly modelled; art. 291.º is triaged.
+Art. 229.º n.ºs 8, 10 and 11, art. 233.º n.º 4 c) (complaint to ERSE) and the modalities of art.
+233.º n.º 6 a), and art. 276.º n.ºs 6 and 9 (application of arts. 56.º and 49.º) are not modelled or
+only partly (publication, content of notices, coordination mechanisms); art. 291.º is triaged.
 -/
 
 namespace Law.Acts.DL_15_2022.P005
 
 open Law
-open Law.Prazos (mesesAntes)
+open Law.Prazos (addMonths calendario cpaEnd emFalta mesesAntes passaFim roll)
 
 /-! ## Calendar helpers -/
 
@@ -63,35 +93,14 @@ theorem dim_le (y m : Nat) : Date.daysInMonth y m ≤ 31 := by
   unfold Date.daysInMonth
   split <;> (try split) <;> omega
 
-/-- `n` calendar months after `t`; if the target month is shorter, the last day of that month
-(Código Civil art. 279.º). Helper, not a statute definition. -/
-def addMonths (t : Date) (n : Nat) : Date :=
-  let tot := t.y * 12 + (t.m - 1) + n
-  let y := tot / 12
-  let m := tot % 12 + 1
-  ⟨y, m, min t.d (Date.daysInMonth y m)⟩
+/-- Source: DL 15/2022 [decreto] art. 307 (vigor 1900-01-01). The act enters into force the day
+after its publication, of 14-1-2022. -/
+def inForceDate : Date := ⟨2022, 1, 15⟩
 
-theorem addMonths_mono (a b : Date) (n : Nat) (ha : a.valid = true) (hb : b.valid = true)
-    (h : a ≤ b) : addMonths a n ≤ addMonths b n := by
-  simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at ha hb
-  have h' : a.key ≤ b.key := h
-  simp only [Date.key] at h'
-  show (addMonths a n).key ≤ (addMonths b n).key
-  simp only [addMonths, Date.key]
-  have h1 := dim_le ((a.y * 12 + (a.m - 1) + n) / 12) ((a.y * 12 + (a.m - 1) + n) % 12 + 1)
-  have h2 := dim_le ((b.y * 12 + (b.m - 1) + n) / 12) ((b.y * 12 + (b.m - 1) + n) % 12 + 1)
-  have h3 := dim_le a.y a.m
-  have h4 := dim_le b.y b.m
-  have hd : a.y * 12 + (a.m - 1) ≤ b.y * 12 + (b.m - 1) := by omega
-  by_cases hlt : a.y * 12 + (a.m - 1) < b.y * 12 + (b.m - 1)
-  · omega
-  · have heq : a.y * 12 + (a.m - 1) = b.y * 12 + (b.m - 1) := by omega
-    have hy : a.y = b.y := by omega
-    have hm : a.m = b.m := by omega
-    have hdd : a.d ≤ b.d := by omega
-    have e1 : (a.y * 12 + (a.m - 1) + n) = (b.y * 12 + (b.m - 1) + n) := by omega
-    rw [e1]
-    omega
+/-- Source: DL 4/2015 [anexo] art. 87 f) (vigor 1900-01-01). The end of a period in months of an
+administrative procedure passes from a day on which the service is closed. -/
+def monthsEndAtService (start : Date) (months : Nat) : Date :=
+  Date.ofDays (roll calendario.opn (addMonths start months).toDays)
 
 /-! ## §1 Art. 229.º — certification relative to third countries -/
 
@@ -100,29 +109,40 @@ concessionaire is controlled by a person or persons from third countries (non-EU
 def thirdCountryProcedure (controlledByThirdCountry : Bool) : Bool := controlledByThirdCountry
 
 /-- Source: DL 15/2022 [decreto] art. 229 n.º 4 (vigor 1900-01-01). ERSE's draft decision is due at most
-four months after the request is submitted. -/
-def draftDeadline (request : Date) : Date := addMonths request 4
+four months after the request is submitted; the end passes from a day the service is closed. -/
+def draftDeadline (request : Date) : Date := monthsEndAtService request 4
+
+/-- A request of 1 January 2026: 1 May is a holiday, so the draft is due on Monday, 4 May. -/
+example : draftDeadline ⟨2026, 1, 1⟩ = ⟨2026, 5, 4⟩ := by decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 229 n.º 6 (vigor 1900-01-01). The Commission's opinion is due two
 months after receipt (reading: of the date `received`), four if it consults ACER, the energy member of
 Government or interested parties. -/
 def commissionDeadline (received : Date) (consults : Bool) : Date :=
-  addMonths received (if consults then 4 else 2)
+  monthsEndAtService received (if consults then 4 else 2)
 
-/-- Source: DL 15/2022 [decreto] art. 229 n.º 7 (vigor 1900-01-01). No opinion within the period means
-the Commission is deemed to have no objection (reading: an opinion issued after the deadline does not
-count as an opinion "no prazo"). -/
-def deemedNoObjection (opinion : Option Date) (deadline : Date) : Bool :=
-  match opinion with
-  | none => true
-  | some d => decide (deadline < d)
+/-- Received on 1 January 2026: 1 March is a Sunday, so the two months end on the 2nd. -/
+example : commissionDeadline ⟨2026, 1, 1⟩ false = ⟨2026, 3, 2⟩ := by decide +kernel
+
+/-- Source: DL 15/2022 [decreto] art. 229 n.º 7 (vigor 1900-01-01). On the day `today` the
+Commission is deemed to have no objection: the period is over without an opinion issued within it.
+-/
+def deemedNoObjection (today : Date) (opinion : Option Date) (deadline : Date) : Bool :=
+  emFalta deadline today opinion
+
+/-- A period that ends on 4 May 2026: nothing is deemed on that day, only on the next. -/
+example : deemedNoObjection ⟨2026, 5, 4⟩ none ⟨2026, 5, 4⟩ = false ∧
+    deemedNoObjection ⟨2026, 5, 5⟩ none ⟨2026, 5, 4⟩ = true := by decide
 
 /-- Source: DL 15/2022 [decreto] art. 229 n.º 9 (vigor 1900-01-01). ERSE's final decision is due two
 months after receiving the opinion, or after the end of the period for it if no (timely) opinion came. -/
 def finalDeadline (opinion : Option Date) (deadline : Date) : Date :=
   match opinion with
-  | some d => if d ≤ deadline then addMonths d 2 else addMonths deadline 2
-  | none => addMonths deadline 2
+  | some d => monthsEndAtService (if d ≤ deadline then d else deadline) 2
+  | none => monthsEndAtService deadline 2
+
+/-- No opinion by 2 March 2026: the two months end on Saturday, 2 May, and pass to Monday. -/
+example : finalDeadline none ⟨2026, 3, 2⟩ = ⟨2026, 5, 4⟩ := by decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 229 n.º 3 (vigor 1900-01-01). ERSE must immediately notify the
 Commission of changes or transactions that may lead to third-country control of the concessionaire or
@@ -140,40 +160,43 @@ def opinionTopics : List String :=
   ["independencia e separacao juridica e patrimonial (art. 226.º)", "seguranca do abastecimento da UE"]
 
 /-- Reading A: the Commission's period of n.º 6 runs from the request notified under n.º 2. -/
-def commissionDeadlineA (request : Date) (consults : Bool) : Date := commissionDeadline request consults
+def commissionDeadlineA (request : Date) (consults : Bool) : Date :=
+  commissionDeadline request consults
 
-/-- Reading B: it runs from the date ERSE sends the draft (n.º 5). -/
-def commissionDeadlineB (draftSent : Date) (consults : Bool) : Date := commissionDeadline draftSent consults
+/-- Reading B, the main one: it runs from the date ERSE sends the draft (n.º 5). -/
+def commissionDeadlineB (draftSent : Date) (consults : Bool) : Date :=
+  commissionDeadline draftSent consults
 
-/-- Under reading A, the Commission's two-month period ends before ERSE's four-month draft deadline:
-ERSE may validly send the draft on the last day and "no objection" is already deemed. -/
-theorem commission_deadline_can_precede_draft :
-    ∃ request : Date, request.valid = true ∧
-      commissionDeadlineA request false < draftDeadline request ∧
-      deemedNoObjection none (commissionDeadlineA request false) = true := by
-  refine ⟨⟨2030, 1, 15⟩, by decide, by decide, by decide⟩
+/-- Under the other reading, A, the Commission's two months end before ERSE's four: on a day still
+within ERSE's period, "no objection" is already deemed. -/
+theorem commission_deadline_can_precede_draft_A :
+    ∃ request today : Date, request.valid = true ∧
+      commissionDeadlineA request false < today ∧ today < draftDeadline request ∧
+      deemedNoObjection today none (commissionDeadlineA request false) = true := by
+  refine ⟨⟨2030, 1, 15⟩, ⟨2030, 4, 1⟩, by decide, by decide +kernel, by decide +kernel,
+    by decide +kernel⟩
 
 /-- Under reading A even the extended (four-month) period only ties with the draft deadline. -/
 theorem commission_extended_A_ties (request : Date) :
     commissionDeadlineA request true = draftDeadline request := rfl
 
-/-- Under reading B the opinion deadline always follows the sending of the draft (valid date). -/
-theorem commission_after_draft_B (draftSent : Date) (c : Bool) (h : draftSent.valid = true) :
-    draftSent < commissionDeadlineB draftSent c := by
+/-- Under reading B the two or four months of n.º 6 end after the sending of the draft (valid date);
+passing the end from a closed day only moves it later (`Law.Prazos.roll_ge`). -/
+theorem commission_months_end_after_draft_B (draftSent : Date) (consults : Bool)
+    (h : draftSent.valid = true) :
+    draftSent < addMonths draftSent (if consults then 4 else 2) := by
   simp only [Date.valid, Bool.and_eq_true, decide_eq_true_eq] at h
-  show draftSent.key < (commissionDeadline draftSent c).key
+  show draftSent.key < (addMonths draftSent (if consults then 4 else 2)).key
   have := dim_le draftSent.y draftSent.m
-  have := dim_le ((draftSent.y * 12 + (draftSent.m - 1) + (if c then 4 else 2)) / 12)
-    ((draftSent.y * 12 + (draftSent.m - 1) + (if c then 4 else 2)) % 12 + 1)
-  unfold commissionDeadline addMonths Date.key
-  simp only []
+  have := dim_le (draftSent.y + (draftSent.m - 1 + (if consults then 4 else 2)) / 12)
+    ((draftSent.m - 1 + (if consults then 4 else 2)) % 12 + 1)
+  simp only [Law.Prazos.addMonths, Date.key]
   split <;> omega
-
 
 /-! ## §2 Arts. 233.º and 234.º — distribution system operator (ORD) -/
 
 /-- Facts about an ORD. Judgment-laden facts (`effectiveDecisionPower`, "recursos necessários") are inputs. -/
-structure ORD where
+structure DistributionOperator where
   /-- LV (BT) network operator -/
   lowVoltage : Bool
   /-- number of clients served -/
@@ -198,41 +221,61 @@ structure ORD where
   hasResources : Bool
   /-- effective, independent decision power over network assets (n.º 5) -/
   effectiveDecisionPower : Bool
-  /-- the integrated company gives instructions beyond the approved financial plan (n.º 7) -/
-  instructionsBeyondPlan : Bool
+  /-- the integrated company gives instructions on the daily operation (n.º 7) -/
+  instructionsOnDailyOperation : Bool
+  /-- it gives instructions on construction or upgrade decisions that stay within the approved
+  financial plan (n.º 7) -/
+  instructionsOnWorksWithinPlan : Bool
 
 /-- Source: DL 15/2022 [decreto] art. 233 n.º 9 (vigor 1900-01-01). Legal separation (n.º 1) and the
 distinct-image rule (n.º 3 d)) are not required of LV operators serving fewer than 100 000 clients. -/
-def exemptFromSeparation (o : ORD) : Bool := o.lowVoltage && decide (o.clients < 100000)
+def exemptFromSeparation (o : DistributionOperator) : Bool :=
+  o.lowVoltage && decide (o.clients < 100000)
 
 /-- Source: DL 15/2022 [decreto] art. 233 n.º 1 (vigor 1900-01-01). The ORD must be legally independent
 of other, non-distribution activities, unless exempt under n.º 9. -/
-def legalSeparationOK (o : ORD) : Bool := exemptFromSeparation o || o.legallySeparate
+def legalSeparationOK (o : DistributionOperator) : Bool :=
+  exemptFromSeparation o || o.legallySeparate
 
 /-- Source: DL 15/2022 [decreto] art. 233 n.º 3 a)-e), n.º 4 a)-b), n.º 8 (vigor 1900-01-01). Minimum
 criteria: managers not on / not linked to / not paid by generation, transport or supply companies, nor
 paid by results of the group; code of conduct; no equity in such companies; distinct image unless exempt
 (n.º 9; reading: n.º 9 exempts only the form of communication of d), not a), b), c), e)). -/
-def minimumCriteriaOK (o : ORD) : Bool :=
+def minimumCriteriaOK (o : DistributionOperator) : Bool :=
   !o.managersInOtherBodies && !o.managersHaveLinks && !o.managersReceiveBenefit && !o.payDependsOnGroup &&
   o.hasPublishedCode && (exemptFromSeparation o || o.distinctImage) && !o.holdsEquity
 
 /-- Source: DL 15/2022 [decreto] art. 233 n.º 5 and n.º 7 (vigor 1900-01-01). An ORD of a vertically
-integrated company needs the resources and an effective independent decision power, and the integrated
-company may not instruct beyond the approved financial plan (n.º 6 b) allows the plan and debt ceilings). -/
-def integratedIndependenceOK (o : ORD) : Bool :=
-  !o.verticallyIntegrated || (o.hasResources && o.effectiveDecisionPower && !o.instructionsBeyondPlan)
+integrated company needs the resources and an effective independent decision power; the company may
+not instruct on daily operation, nor on works that stay within the approved financial plan. -/
+def integratedIndependenceOK (o : DistributionOperator) : Bool :=
+  !o.verticallyIntegrated || (o.hasResources && o.effectiveDecisionPower &&
+    !o.instructionsOnDailyOperation && !o.instructionsOnWorksWithinPlan)
+
+/-- An integrated company that instructs on a work of the approved plan, or on the daily operation,
+breaks n.º 7; with neither instruction the operator passes. -/
+example :
+    let base : DistributionOperator :=
+      ⟨false, 200000, true, true, false, false, false, false, true, true, false, true, true,
+        false, false⟩
+    integratedIndependenceOK base = true ∧
+    integratedIndependenceOK { base with instructionsOnWorksWithinPlan := true } = false ∧
+    integratedIndependenceOK { base with instructionsOnDailyOperation := true } = false := by
+  decide
 
 /-- Source: DL 15/2022 [decreto] art. 233 n.º 1, 3, 5, 7, 9 (vigor 1900-01-01). All of art. 233.º satisfied. -/
-def ordCompliant (o : ORD) : Bool := legalSeparationOK o && minimumCriteriaOK o && integratedIndependenceOK o
+def ordCompliant (o : DistributionOperator) : Bool :=
+  legalSeparationOK o && minimumCriteriaOK o && integratedIndependenceOK o
 
 /-- Source: DL 15/2022 [decreto] art. 234 n.º 1 (vigor 1900-01-01). A compliance programme is required
 of an ORD of a vertically integrated company serving at least 100 000 clients. -/
-def complianceProgrammeRequired (o : ORD) : Bool := o.verticallyIntegrated && decide (100000 ≤ o.clients)
+def complianceProgrammeRequired (o : DistributionOperator) : Bool :=
+  o.verticallyIntegrated && decide (100000 ≤ o.clients)
 
 /-- Arts. 233.º n.º 9 and 234.º n.º 1 are exactly complementary for an integrated LV operator: it is
 exempt from separation iff it need not have a compliance programme. -/
-theorem bt_complementary (o : ORD) (hbt : o.lowVoltage = true) (hvi : o.verticallyIntegrated = true) :
+theorem bt_complementary (o : DistributionOperator) (hbt : o.lowVoltage = true)
+    (hvi : o.verticallyIntegrated = true) :
     exemptFromSeparation o = !complianceProgrammeRequired o := by
   unfold exemptFromSeparation complianceProgrammeRequired
   rw [hbt, hvi]
@@ -242,11 +285,13 @@ theorem bt_complementary (o : ORD) (hbt : o.lowVoltage = true) (hvi : o.vertical
     omega
 
 /-- An operator that is not LV never gets the exemption, whatever its size. -/
-theorem non_bt_never_exempt (o : ORD) (h : o.lowVoltage = false) : exemptFromSeparation o = false := by
+theorem non_bt_never_exempt (o : DistributionOperator) (h : o.lowVoltage = false) :
+    exemptFromSeparation o = false := by
   simp [exemptFromSeparation, h]
 
 /-- The exemption only relaxes: whatever complies when not exempt complies when exempt. -/
-theorem exempt_relaxes (o : ORD) (h : exemptFromSeparation o = false) (ho : ordCompliant o = true) :
+theorem exempt_relaxes (o : DistributionOperator) (_h : exemptFromSeparation o = false)
+    (ho : ordCompliant o = true) :
     ordCompliant { o with lowVoltage := true, clients := 0 } = true := by
   simp [ordCompliant, legalSeparationOK, minimumCriteriaOK, integratedIndependenceOK,
     exemptFromSeparation] at *
@@ -297,12 +342,18 @@ def programmeValid (hasVerification hasCode approvedByERSE : Bool) : Bool :=
 /-! ## §3 Art. 247.º — supply-security monitoring reports -/
 
 /-- Source: DL 15/2022 [decreto] art. 247 n.º 1 (vigor 2026-08-28). The RMSA is due from DGEG by 31 May of
-each even year. -/
-def rmsaDue (y : Nat) : Option Date := if y % 2 = 0 then some ⟨y, 5, 31⟩ else none
+each even year, passed from a Sunday or holiday. -/
+def rmsaDue (y : Nat) : Option Date :=
+  if y % 2 = 0 then some (passaFim ⟨y, 5, 31⟩) else none
 
 /-- Source: DL 15/2022 [decreto] art. 247 n.º 2 (vigor 2026-08-28). The simplified report is due by 31 May of
-each odd year. -/
-def simplifiedDue (y : Nat) : Option Date := if y % 2 = 1 then some ⟨y, 5, 31⟩ else none
+each odd year, passed from a Sunday or holiday. -/
+def simplifiedDue (y : Nat) : Option Date :=
+  if y % 2 = 1 then some (passaFim ⟨y, 5, 31⟩) else none
+
+/-- 31 May 2026 is a Sunday: the RMSA is due on 1 June. That of 2027 stays on Monday, 31 May. -/
+example : rmsaDue 2026 = some ⟨2026, 6, 1⟩ ∧ simplifiedDue 2027 = some ⟨2027, 5, 31⟩ := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 247 n.º 9 (vigor 2026-08-28). Only the RMSA (n.º 1) goes to the
 Commission, not the simplified report. -/
@@ -315,16 +366,15 @@ def rmsaHorizonsOK (balanceYears outlookFrom outlookTo interconnectionYears : Na
   decide (balanceYears = 5) && decide (outlookFrom = 5) && decide (outlookTo = 15) &&
     decide (5 ≤ interconnectionYears)
 
-/-- Each year exactly one of the two reports falls due, always on 31 May. -/
-theorem one_report_per_year (y : Nat) :
-    ((rmsaDue y).isSome ≠ (simplifiedDue y).isSome) ∧
-    ((rmsaDue y).getD ⟨0,0,0⟩ = ⟨y,5,31⟩ ∨ (simplifiedDue y).getD ⟨0,0,0⟩ = ⟨y,5,31⟩) := by
+/-- Each year exactly one of the two reports falls due, on 31 May or the day it passes to. -/
+theorem one_report_each_year_from_31_may (y : Nat) :
+    (rmsaDue y).isSome ≠ (simplifiedDue y).isSome ∧
+    (rmsaDue y).or (simplifiedDue y) = some (passaFim ⟨y, 5, 31⟩) := by
   unfold rmsaDue simplifiedDue
   by_cases h : y % 2 = 0
-  · have h' : ¬ y % 2 = 1 := by omega
-    simp [h, h']
+  · simp [h]
   · have h' : y % 2 = 1 := by omega
-    simp [h, h']
+    simp [h']
 
 /-! ## §4 Art. 252.º — interruption of injection or supply -/
 
@@ -333,31 +383,59 @@ strong indications of unlawful appropriation of energy (AIE) or of installation 
 people or property. -/
 def interruptionGround (aie unsafeInstallation : Bool) : Bool := aie || unsafeInstallation
 
-/-- Source: DL 15/2022 [decreto] art. 252 n.º 2-3 (vigor 1900-01-01). The interruption is preceded by a
-hearing of the contract holder, who has 10 days (reading: the full period must elapse, counted here
-in whichever days the caller uses) and, in the regulated cases, by a reduction of contracted power. -/
-def interruptionAllowed (ground heardNotified : Bool) (daysElapsed : Nat)
-    (reductionCase reductionDone : Bool) : Bool :=
-  ground && heardNotified && decide (10 ≤ daysElapsed) && (!reductionCase || reductionDone)
+/-- Source: DL 15/2022 [decreto] art. 252 n.º 2 (vigor 1900-01-01); DL 4/2015 [anexo] art. 87 (vigor
+1900-01-01). Last day of the ten working days the holder has to be heard, from the notification. -/
+def hearingEnd (notified : Date) : Date :=
+  Date.ofDays (cpaEnd calendario false notified.toDays 10)
 
-/-- No interruption before the hearing period has run. -/
-theorem no_interruption_before_hearing (g h : Bool) (d : Nat) (r r' : Bool) (hd : d < 10) :
-    interruptionAllowed g h d r r' = false := by
-  simp [interruptionAllowed]; omega
+/-- Source: DL 15/2022 [decreto] art. 252 n.º 2-3 (vigor 1900-01-01). The interruption comes after
+the last day of the hearing (`none`: no hearing) and, in the regulated cases, after a reduction of
+contracted power. -/
+def interruptionAfterHearing (ground : Bool) (hearingLast : Option Date) (interruption : Date)
+    (reductionCase reductionDone : Bool) : Bool :=
+  ground && (hearingLast.any fun last => decide (last < interruption)) &&
+    (!reductionCase || reductionDone)
+
+/-- Source: DL 15/2022 [decreto] art. 252 n.º 2 (vigor 1900-01-01). The same from the date of the
+notification to the holder (`none`: not notified). -/
+def interruptionAllowed (ground : Bool) (notified : Option Date) (interruption : Date)
+    (reductionCase reductionDone : Bool) : Bool :=
+  interruptionAfterHearing ground (notified.map hearingEnd) interruption reductionCase reductionDone
+
+/-- Notified on Monday, 2 March 2026, the holder has until Monday the 16th: the interruption can
+only come on the 17th. -/
+example : interruptionAllowed true (some ⟨2026, 3, 2⟩) ⟨2026, 3, 16⟩ false false = false ∧
+    interruptionAllowed true (some ⟨2026, 3, 2⟩) ⟨2026, 3, 17⟩ false false = true := by
+  decide +kernel
+
+/-- No interruption up to the last day of the hearing period, whatever that day is. -/
+theorem no_interruption_within_hearing (ground : Bool) (last interruption : Date)
+    (reductionCase reductionDone : Bool) (h : interruption ≤ last) :
+    interruptionAfterHearing ground (some last) interruption reductionCase reductionDone =
+      false := by
+  have h' : ¬ last < interruption := Nat.not_lt.mpr h
+  simp [interruptionAfterHearing, h']
 
 /-! ## §5 Transitional chapter -/
 
 /-- Source: DL 15/2022 [decreto] art. 276 n.º 4 (vigor 1900-01-01). A beneficiary of injection capacity granted
 before DL 76/2019 without licence/registration/certificate has six months from entry into force to
 apply, on pain of the procedure being archived and the capacity released. -/
-def pending4Deadline (inForce : Date) : Date := addMonths inForce 6
+def pending4Deadline (inForce : Date) : Date := monthsEndAtService inForce 6
 
-/-- Source: DL 15/2022 [decreto] art. 276 n.º 4 (vigor 1900-01-01). Archived iff no request was lodged by the
-deadline (`applied` is the date of the request, if any). -/
-def pending4Archived (inForce : Date) (applied : Option Date) : Bool :=
-  match applied with
-  | none => true
-  | some d => decide (pending4Deadline inForce < d)
+/-- Source: DL 15/2022 [decreto] art. 276 n.º 4 (vigor 1900-01-01). On the day `today` the
+procedure is archived: the period is over without a request (`applied` is the date of the request,
+if any). -/
+def pending4Archived (inForce today : Date) (applied : Option Date) : Bool :=
+  emFalta (pending4Deadline inForce) today applied
+
+/-- The six months end on Friday, 15 July 2022: on the day the act enters into force nothing is
+archived yet. -/
+example : pending4Deadline inForceDate = ⟨2022, 7, 15⟩ ∧
+    pending4Archived inForceDate inForceDate none = false ∧
+    pending4Archived inForceDate ⟨2022, 7, 15⟩ none = false ∧
+    pending4Archived inForceDate ⟨2022, 7, 16⟩ none = true := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 276 n.º 2 (vigor 1900-01-01). Deadlines running in pending prior-control
 procedures keep the length of the regime in force when counting began. -/
@@ -422,24 +500,34 @@ def convertToUPAC (inOperationAsSmallUnit : Bool) : Bool := inOperationAsSmallUn
 
 /-- Source: DL 15/2022 [decreto] art. 279 n.º 1 (vigor 1900-01-01). The last licence holder of a plant that
 stopped before entry into force (or its successor) must give DGEG a closure plan within six months. -/
-def closurePlanDeadline (inForce : Date) : Date := addMonths inForce 6
+def closurePlanDeadline (inForce : Date) : Date := passaFim (addMonths inForce 6)
 
-/-- Source: DL 15/2022 [decreto] art. 279 n.º 1 (vigor 1900-01-01). Plan is late if absent or filed after
-the deadline. -/
-def closurePlanLate (inForce : Date) (filed : Option Date) : Bool :=
-  match filed with
-  | none => true
-  | some d => decide (closurePlanDeadline inForce < d)
+/-- Source: DL 15/2022 [decreto] art. 279 n.º 1 (vigor 1900-01-01). On the day `today` the plan is
+late: the period is over without it. -/
+def closurePlanLate (inForce today : Date) (filed : Option Date) : Bool :=
+  emFalta (closurePlanDeadline inForce) today filed
 
-/-- Source: DL 15/2022 [decreto] art. 279 n.º 2-3 (vigor 1900-01-01). The last holder bears all dismantling
-costs; the RESP operator dismantles unneeded RESP infrastructure (after the grantor's authorisation) at
-the last holder's expense. Result: the share of dismantling costs of the last holder, in cents. -/
-def lastHolderCost (plantCosts respInfraCosts : Nat) : Nat := plantCosts + respInfraCosts
+/-- No plan is late on the day the act enters into force; it is from 16 July 2022. -/
+example : closurePlanLate inForceDate inForceDate none = false ∧
+    closurePlanLate inForceDate ⟨2022, 7, 16⟩ none = true := by
+  decide +kernel
+
+/-- Source: DL 15/2022 [decreto] art. 279 n.º 2-3 (vigor 1900-01-01). The last holder bears the
+dismantling costs, the restoration of the land where due (0 otherwise), and the RESP operator's
+costs of dismantling the unneeded RESP infrastructure. In cents. -/
+def lastHolderCost (plantCosts landRestoration respInfraCosts : Nat) : Nat :=
+  plantCosts + landRestoration + respInfraCosts
+
+example : lastHolderCost 1000 200 30 = 1230 := by decide
 
 /-- Source: DL 15/2022 [decreto] art. 279 n.º 4 (vigor 1900-01-01). Failure to comply with n.º 3
-bars new injection capacity for the holder and for companies it controls. -/
-def barredFromNewCapacity (holderBreached controlledByBreacher : Bool) : Bool :=
-  holderBreached || controlledByBreacher
+bars new injection capacity for the holder and for the companies in a control relationship with it,
+whether it controls them or they control it. -/
+def barredFromNewCapacity (holderBreached controlsBreacher controlledByBreacher : Bool) : Bool :=
+  holderBreached || controlsBreacher || controlledByBreacher
+
+/-- The parent company of the holder in breach is barred too. -/
+example : barredFromNewCapacity false true false = true := by decide
 
 /-- Source: DL 15/2022 [decreto] art. 282 n.º 1 (vigor 1900-01-01). Once ERSE studies find smart meters economically viable,
 the Government approves a schedule ensuring 100 % coverage of final clients until 2024 (reading: through 31
@@ -449,7 +537,7 @@ def smartMeterBreach (viable scheduleApproved : Bool) (installed total : Nat) (t
 
 /-- Source: DL 15/2022 [decreto] art. 282 n.º 2 (vigor 1900-01-01). ERSE presents, within six months of entry
 into force, a schedule by area with quarterly phasing for LV networks. -/
-def ersePresentationDeadline (inForce : Date) : Date := addMonths inForce 6
+def ersePresentationDeadline (inForce : Date) : Date := passaFim (addMonths inForce 6)
 
 /-- Source: DL 15/2022 [decreto] art. 285 n.º 1-2 (vigor 1900-01-01). LV concession contracts are extended
 automatically, even if their term has passed, until the new operator actually starts. -/
@@ -468,14 +556,17 @@ def amendmentPermitted (newTech mobilityTransition smartGrids : Bool) : Bool :=
 
 /-- Source: DL 15/2022 [decreto] art. 285 n.º 5 (vigor 1900-01-01). Within three months of entry into force the
 concessionaire agrees the contractual amendments with ANMP. -/
-def amendmentAgreementDeadline (inForce : Date) : Date := addMonths inForce 3
+def amendmentAgreementDeadline (inForce : Date) : Date := passaFim (addMonths inForce 3)
+
+/-- 15 April 2022 is Good Friday: the three months end on Saturday the 16th. -/
+example : amendmentAgreementDeadline inForceDate = ⟨2022, 4, 16⟩ := by decide +kernel
 
 /-- Publication date of the act (header of the DB row: DR n.º 10/2022, 2022-01-14). -/
 def publication : Date := ⟨2022, 1, 14⟩
 
 /-- Source: DL 15/2022 [decreto] art. 286 n.º 1 (vigor 1900-01-01). DGEG sets the accreditation criteria of the
 closed-distribution operator within 120 days of publication (calendar days, reading). -/
-def accreditationCriteriaDeadline : Date := publication.addDays 120
+def accreditationCriteriaDeadline : Date := passaFim (publication.addDays 120)
 
 example : accreditationCriteriaDeadline = ⟨2022, 5, 14⟩ := by decide +kernel
 
@@ -539,7 +630,8 @@ theorem forced_free_mono (mtEnd : Option Date) (l : Level) (d d' : Date) (h : d 
 theorem bte_ends_before_btn : newContractMustBeFree none .bte ⟨2023, 1, 1⟩ = true ∧
     newContractMustBeFree none .btnSmall ⟨2023, 1, 1⟩ = false := by decide
 
-/-- Without a date for MT the text imposes no cut-off at all. -/
+/-- **Finding.** Art. 289 n.º 1 names MT but dates only BTE and BTN: with no date for MT, the
+article imposes no cut-off for it. -/
 theorem mt_no_cutoff (d : Date) : newContractMustBeFree none .mt d = false := rfl
 
 /-- Source: DL 15/2022 [decreto] art. 290 n.º 1 (vigor 1900-01-01). Only tariff adjustments for guaranteed or
@@ -552,12 +644,15 @@ def switchingOperatorIsLicensed (licenceGranted : Bool) : Bool := licenceGranted
 
 /-- Source: DL 15/2022 [decreto] art. 292 n.º 3 (vigor 1900-01-01). The competitive procedure for the OLMCA
 licence runs within one year of entry into force. -/
-def olmcaProcedureDeadline (inForce : Date) : Date := addMonths inForce 12
+def olmcaProcedureDeadline (inForce : Date) : Date := passaFim (addMonths inForce 12)
 
 /-- Source: DL 15/2022 [decreto] art. 292 n.º 4 (vigor 1900-01-01). If the licence holder asks, ADENE and the global
 manager have 60 days (calendar, reading) to transfer systems, hand over data free of charge and
 identify staff. -/
-def handoverDeadline (request : Date) : Date := request.addDays 60
+def handoverDeadline (request : Date) : Date := passaFim (request.addDays 60)
+
+/-- A request of 1 April 2026: the 60th day is Sunday, 31 May, and passes to 1 June. -/
+example : handoverDeadline ⟨2026, 4, 1⟩ = ⟨2026, 6, 1⟩ := by decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 293 n.º 1 (vigor 1900-01-01). The social tariff regime is reviewed in the
 last six months of each four-year period counted from entry into force: window `k` (k ≥ 1) is
@@ -574,17 +669,27 @@ def inReviewWindow (inForce d : Date) : Bool :=
 
 /-- Source: DL 15/2022 [decreto] art. 295 n.º 1 (vigor 1900-01-01). ERSE's study on ocean renewables is due one year
 after entry into force. -/
-def oceanStudyDeadline (inForce : Date) : Date := addMonths inForce 12
+def oceanStudyDeadline (inForce : Date) : Date := passaFim (addMonths inForce 12)
 
 /-- Source: DL 15/2022 [decreto] art. 296 n.º 2 (vigor 1900-01-01). The flow-reversal study is carried out by an
 independent entity chosen by prior consultation inviting at least three entities, and submitted within
 one year of entry into force. -/
 def fluxStudyValid (invited : Nat) (submitted inForce : Date) : Bool :=
-  decide (3 ≤ invited) && decide (submitted ≤ addMonths inForce 12)
+  decide (3 ≤ invited) && decide (submitted ≤ passaFim (addMonths inForce 12))
+
+/-- 15 January 2023 is a Sunday: the study is still in time on the 16th, not on the 17th. -/
+example : fluxStudyValid 3 ⟨2023, 1, 16⟩ inForceDate = true ∧
+    fluxStudyValid 3 ⟨2023, 1, 17⟩ inForceDate = false := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 297 n.º 1 (vigor 1900-01-01). DGEG's market-agent registration platform is due
 one year after entry into force. -/
-def platformDeadline (inForce : Date) : Date := addMonths inForce 12
+def platformDeadline (inForce : Date) : Date := passaFim (addMonths inForce 12)
+
+/-- The one-year periods of arts. 292 n.º 3, 295 and 297 end on Monday, 16 January 2023. -/
+example : [olmcaProcedureDeadline inForceDate, oceanStudyDeadline inForceDate,
+    platformDeadline inForceDate] = List.replicate 3 ⟨2023, 1, 16⟩ := by
+  decide +kernel
 
 /-- Source: DL 15/2022 [decreto] art. 300 n.º 3 (vigor 1900-01-01). Amount to pass into the global system use tariff
 (cents; negative = net revenue): costs of REN Trading and the RNT concessionaire under the CAEs plus
@@ -618,7 +723,7 @@ theorem caeDifferential_continuing (c d r g : Int) (d' : Int) :
 /-- Source: DL 15/2022 [decreto] art. 301 n.º 1-2 (vigor 1900-01-01). The line easement regime is to be submitted
 by DGEG within six months of entry into force; until the new legislation enters into force, DL 43335
 keeps governing installation and easements. -/
-def easementProjectDeadline (inForce : Date) : Date := addMonths inForce 6
+def easementProjectDeadline (inForce : Date) : Date := passaFim (addMonths inForce 6)
 
 /-- Source: DL 15/2022 [decreto] art. 301 n.º 2 (vigor 1900-01-01). Old regime applies strictly before the new
 legislation starts (none yet: always). -/
@@ -628,7 +733,10 @@ def oldEasementRegimeApplies (newLawStart : Option Date) (d : Date) : Bool :=
   | some s => decide (d < s)
 
 /-- Source: DL 15/2022 [decreto] art. 303 n.º 1 (vigor 1900-01-01). The regulations of art. 235.º must be updated
-within 18 months. -/
-def regulationUpdateDeadline (inForce : Date) : Date := addMonths inForce 18
+within 18 months, counted here from entry into force (reading). -/
+def regulationUpdateDeadline (inForce : Date) : Date := passaFim (addMonths inForce 18)
+
+/-- 15 July 2023 is a Saturday, which does not move the end. -/
+example : regulationUpdateDeadline inForceDate = ⟨2023, 7, 15⟩ := by decide +kernel
 
 end Law.Acts.DL_15_2022.P005
